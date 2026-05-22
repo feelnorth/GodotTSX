@@ -33,6 +33,7 @@
     "test:wechat-render-strategies": "node tests/wechat-render-strategies-regression.cjs",
     "test:wechat-basketball-package": "node tests/run-wechat-basketball-package.cjs",
     "test:wechat-basketball-runtime-log": "node tests/run-wechat-basketball-runtime-log.cjs",
+    "test:wechat-basketball-direct-diagnostic": "node tests/run-wechat-basketball-direct-diagnostic.cjs",
     "test:wechat-runtime-report": "node tests/wechat-runtime-report-regression.cjs",
     "test:devtools-screenshot-analyzer": "node tests/devtools-screenshot-analyzer-regression.cjs",
     "test:wechat-remote-assets": "npm run test:godot-web-export && node tests/validate-wechat-remote-assets.cjs",
