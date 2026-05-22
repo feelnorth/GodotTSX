@@ -1,0 +1,276 @@
+const assert = require("assert");
+const childProcess = require("child_process");
+const fs = require("fs");
+const path = require("path");
+const { PNG } = require("pngjs");
+
+const root = path.resolve(__dirname, "..");
+const outputDir = path.join(root, ".generated-checks");
+const screenshotPath =
+  process.env.WECHAT_DEVTOOLS_SCREENSHOT_PATH ||
+  path.join(outputDir, "wechat-devtools-console-screenshot.png");
+const reportPath =
+  process.env.WECHAT_DEVTOOLS_SCREENSHOT_REPORT ||
+  path.join(outputDir, "wechat-devtools-console-screenshot.json");
+const defaultConsoleDarkRedThreshold = 500;
+const defaultVisualMarkerThreshold = 80;
+
+function main() {
+  fs.mkdirSync(outputDir, { recursive: true });
+  fs.mkdirSync(path.dirname(screenshotPath), { recursive: true });
+  fs.mkdirSync(path.dirname(reportPath), { recursive: true });
+  removeStaleArtifact(screenshotPath);
+  removeStaleArtifact(reportPath);
+
+  try {
+    captureVisibleDevToolsWindow(screenshotPath);
+  } catch (error) {
+    const report = {
+      status: "failed",
+      phase: "capture",
+      screenshotPath,
+      error: error && error.message ? error.message : String(error),
+      generatedAt: new Date().toISOString(),
+    };
+    fs.writeFileSync(reportPath, `${JSON.stringify(report, null, 2)}\n`, "utf8");
+    throw error;
+  }
+
+  const report = analyzeScreenshot(screenshotPath);
+  fs.writeFileSync(reportPath, `${JSON.stringify(report, null, 2)}\n`, "utf8");
+
+  assert.ok(
+    report.looksLikeDevToolsWindow,
+    `Screenshot does not look like a real WeChat DevTools window. whiteRatio=${report.whiteRatio}, darkUiPixels=${report.darkUiPixels}, size=${report.width}x${report.height}. Screenshot: ${screenshotPath}`,
+  );
+
+  assert.ok(
+    report.consoleDarkRedPixels <= report.threshold,
+    `WeChat DevTools Console appears to contain red error output: ${report.consoleDarkRedPixels} dark-red pixel(s), threshold ${report.threshold}. Screenshot: ${screenshotPath}`,
+  );
+
+  if (report.requireVisualMarkers) {
+    assert.ok(
+      report.visualMarkerPresent,
+      `WeChat simulator does not show the JS-driven Godot visual markers. orange=${report.orangeMarkerPixels}, cyan=${report.cyanMarkerPixels}, yellow=${report.yellowMarkerPixels}, threshold=${report.visualMarkerThreshold}. Screenshot: ${screenshotPath}`,
+    );
+  }
+
+  console.log(
+    `WeChat DevTools screenshot passed: ${report.consoleDarkRedPixels} dark-red pixel(s), visual markers ${report.visualMarkerPresent ? "present" : "not-required"}, screenshot ${screenshotPath}`,
+  );
+}
+
+function removeStaleArtifact(filePath) {
+  try {
+    fs.rmSync(filePath, { force: true });
+  } catch {
+    // Stale reports must not mask the current capture result.
+  }
+}
+
+function captureVisibleDevToolsWindow(outputPath) {
+  const script = String.raw`
+$ErrorActionPreference = 'Stop'
+$outputPath = [Environment]::GetEnvironmentVariable('JSBRADGE_CAPTURE_OUTPUT')
+Add-Type -AssemblyName System.Drawing
+Add-Type -AssemblyName System.Windows.Forms
+Add-Type @'
+using System;
+using System.Runtime.InteropServices;
+public static class JsBradgeWinCapture {
+  [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
+  [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+  [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
+  [DllImport("user32.dll")] public static extern bool BringWindowToTop(IntPtr hWnd);
+  [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int X, int Y, int cx, int cy, UInt32 uFlags);
+  [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left; public int Top; public int Right; public int Bottom; }
+}
+'@
+$process = Get-Process |
+  Where-Object { $_.ProcessName -match 'wechatdevtools' -and $_.MainWindowHandle -ne 0 } |
+  Sort-Object @{ Expression = { if ($_.MainWindowTitle -like '*jsbradge*') { 0 } else { 1 } } }, Id |
+  Select-Object -First 1
+if (-not $process) { throw 'No visible wechatdevtools window found.' }
+$hwnd = $process.MainWindowHandle
+[JsBradgeWinCapture]::ShowWindow($hwnd, 9) | Out-Null
+[JsBradgeWinCapture]::SetWindowPos($hwnd, [IntPtr](-1), 0, 0, 0, 0, 0x0001 -bor 0x0002 -bor 0x0040) | Out-Null
+[JsBradgeWinCapture]::BringWindowToTop($hwnd) | Out-Null
+[JsBradgeWinCapture]::SetForegroundWindow($hwnd) | Out-Null
+Start-Sleep -Milliseconds 1200
+[JsBradgeWinCapture]::SetWindowPos($hwnd, [IntPtr](-2), 0, 0, 0, 0, 0x0001 -bor 0x0002 -bor 0x0040) | Out-Null
+$rect = New-Object JsBradgeWinCapture+RECT
+[JsBradgeWinCapture]::GetWindowRect($hwnd, [ref]$rect) | Out-Null
+$screen = [System.Windows.Forms.SystemInformation]::VirtualScreen
+$left = [Math]::Max($rect.Left, $screen.Left)
+$top = [Math]::Max($rect.Top, $screen.Top)
+$right = [Math]::Min($rect.Right, $screen.Right)
+$bottom = [Math]::Min($rect.Bottom, $screen.Bottom)
+if (($right -le $left) -or ($bottom -le $top)) {
+  $targetWidth = [Math]::Min(1480, [Math]::Max(800, $screen.Width - 40))
+  $targetHeight = [Math]::Min(1000, [Math]::Max(600, $screen.Height - 40))
+  [JsBradgeWinCapture]::SetWindowPos($hwnd, [IntPtr](-1), $screen.Left + 20, $screen.Top + 20, $targetWidth, $targetHeight, 0x0040) | Out-Null
+  Start-Sleep -Milliseconds 800
+  [JsBradgeWinCapture]::SetWindowPos($hwnd, [IntPtr](-2), 0, 0, 0, 0, 0x0001 -bor 0x0002 -bor 0x0040) | Out-Null
+  [JsBradgeWinCapture]::GetWindowRect($hwnd, [ref]$rect) | Out-Null
+  $left = [Math]::Max($rect.Left, $screen.Left)
+  $top = [Math]::Max($rect.Top, $screen.Top)
+  $right = [Math]::Min($rect.Right, $screen.Right)
+  $bottom = [Math]::Min($rect.Bottom, $screen.Bottom)
+}
+$width = $right - $left
+$height = $bottom - $top
+if ($width -le 0 -or $height -le 0) { throw "Invalid visible window size: $width x $height from rect $($rect.Left),$($rect.Top),$($rect.Right),$($rect.Bottom) screen $($screen.Left),$($screen.Top),$($screen.Right),$($screen.Bottom)" }
+$bitmap = New-Object System.Drawing.Bitmap($width, $height)
+$graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+try {
+  $graphics.CopyFromScreen($left, $top, 0, 0, $bitmap.Size)
+} finally {
+  $graphics.Dispose()
+}
+$bitmap.Save($outputPath, [System.Drawing.Imaging.ImageFormat]::Png)
+$bitmap.Dispose()
+Write-Output $outputPath
+`;
+
+  const result = childProcess.spawnSync(
+    "powershell",
+    ["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", script],
+    {
+      cwd: root,
+      env: {
+        ...process.env,
+        JSBRADGE_CAPTURE_OUTPUT: outputPath,
+      },
+      encoding: "utf8",
+      stdio: "pipe",
+      timeout: 30000,
+      windowsHide: true,
+    },
+  );
+  if (result.stdout) {
+    process.stdout.write(result.stdout);
+  }
+  if (result.stderr) {
+    process.stderr.write(result.stderr);
+  }
+  if (result.error) {
+    throw result.error;
+  }
+  assert.strictEqual(result.status, 0, "PowerShell screenshot capture failed.");
+  assert.ok(fs.existsSync(outputPath), `Screenshot was not created: ${outputPath}`);
+}
+
+function analyzeScreenshot(filePath) {
+  const png = PNG.sync.read(fs.readFileSync(filePath));
+  const startX = Math.floor(png.width * 0.06);
+  const startY = Math.floor(png.height * 0.16);
+  const endY = Math.floor(png.height * 0.9);
+  const visualStartX = Math.floor(png.width * 0.04);
+  const visualEndX = Math.floor(png.width * 0.34);
+  const visualStartY = Math.floor(png.height * 0.12);
+  const visualEndY = Math.floor(png.height * 0.86);
+  let consoleDarkRedPixels = 0;
+  let whitePixels = 0;
+  let darkUiPixels = 0;
+  let orangeMarkerPixels = 0;
+  let cyanMarkerPixels = 0;
+  let yellowMarkerPixels = 0;
+
+  for (let y = 0; y < png.height; y += 1) {
+    for (let x = 0; x < png.width; x += 1) {
+      const offset = (y * png.width + x) * 4;
+      const red = png.data[offset];
+      const green = png.data[offset + 1];
+      const blue = png.data[offset + 2];
+      if (red > 245 && green > 245 && blue > 245) {
+        whitePixels += 1;
+      }
+      if (red >= 20 && red <= 75 && green >= 20 && green <= 75 && blue >= 20 && blue <= 75) {
+        darkUiPixels += 1;
+      }
+      if (x >= startX && y >= startY && y < endY && red >= 45 && red <= 130 && green <= 35 && blue <= 35) {
+        consoleDarkRedPixels += 1;
+      }
+      if (x >= visualStartX && x < visualEndX && y >= visualStartY && y < visualEndY) {
+        if (red >= 210 && green >= 95 && green <= 175 && blue <= 70) {
+          orangeMarkerPixels += 1;
+        }
+        if (red >= 20 && red <= 90 && green >= 150 && green <= 230 && blue >= 135 && blue <= 230) {
+          cyanMarkerPixels += 1;
+        }
+        if (red >= 200 && green >= 165 && blue >= 20 && blue <= 110) {
+          yellowMarkerPixels += 1;
+        }
+      }
+    }
+  }
+
+  const threshold = resolveThreshold();
+  const requireVisualMarkers = shouldRequireVisualMarkers();
+  const visualMarkerThreshold = resolveVisualMarkerThreshold();
+  const visualMarkerPresent =
+    orangeMarkerPixels >= visualMarkerThreshold &&
+    cyanMarkerPixels >= visualMarkerThreshold &&
+    yellowMarkerPixels >= visualMarkerThreshold;
+  const totalPixels = png.width * png.height;
+  const whiteRatio = totalPixels > 0 ? whitePixels / totalPixels : 1;
+  const looksLikeDevToolsWindow = png.width >= 800 && png.height >= 600 && whiteRatio < 0.8 && darkUiPixels > 10000;
+  return {
+    status: looksLikeDevToolsWindow && consoleDarkRedPixels <= threshold && (!requireVisualMarkers || visualMarkerPresent) ? "passed" : "failed",
+    screenshotPath: filePath,
+    width: png.width,
+    height: png.height,
+    scannedRegion: {
+      x: startX,
+      y: startY,
+      width: png.width - startX,
+      height: endY - startY,
+    },
+    visualScanRegion: {
+      x: visualStartX,
+      y: visualStartY,
+      width: visualEndX - visualStartX,
+      height: visualEndY - visualStartY,
+    },
+    looksLikeDevToolsWindow,
+    whiteRatio,
+    whitePixels,
+    darkUiPixels,
+    consoleDarkRedPixels,
+    threshold,
+    requireVisualMarkers,
+    visualMarkerPresent,
+    visualMarkerThreshold,
+    orangeMarkerPixels,
+    cyanMarkerPixels,
+    yellowMarkerPixels,
+    generatedAt: new Date().toISOString(),
+  };
+}
+
+function resolveThreshold() {
+  const value = (process.env.WECHAT_DEVTOOLS_CONSOLE_DARK_RED_THRESHOLD || "").trim();
+  if (!value) {
+    return defaultConsoleDarkRedThreshold;
+  }
+  const parsed = Number(value);
+  assert.ok(Number.isFinite(parsed) && parsed >= 0, `Invalid WECHAT_DEVTOOLS_CONSOLE_DARK_RED_THRESHOLD: ${value}`);
+  return parsed;
+}
+
+function shouldRequireVisualMarkers() {
+  return (process.env.WECHAT_DEVTOOLS_REQUIRE_VISUAL_MARKERS || "0").trim() !== "0";
+}
+
+function resolveVisualMarkerThreshold() {
+  const value = (process.env.WECHAT_DEVTOOLS_VISUAL_MARKER_THRESHOLD || "").trim();
+  if (!value) {
+    return defaultVisualMarkerThreshold;
+  }
+  const parsed = Number(value);
+  assert.ok(Number.isFinite(parsed) && parsed >= 0, `Invalid WECHAT_DEVTOOLS_VISUAL_MARKER_THRESHOLD: ${value}`);
+  return parsed;
+}
+
+main();

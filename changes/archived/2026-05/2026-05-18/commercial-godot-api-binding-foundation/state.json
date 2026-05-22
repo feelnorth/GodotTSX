@@ -1,0 +1,31 @@
+{
+  "version": "1.0",
+  "feature": "commercial-godot-api-binding-foundation",
+  "mode": "full",
+  "status": "archived",
+  "current_step": "archived",
+  "affects": [
+    "js-core",
+    "godot-js-bridge-demo/scripts",
+    "tests",
+    "docs/project"
+  ],
+  "completed": [
+    "adr",
+    "api_change_doc",
+    "archived",
+    "code_review",
+    "design_doc",
+    "implementation_complete",
+    "index_regenerated",
+    "plan_doc",
+    "proposal_complete",
+    "skill_updated",
+    "tasks_complete",
+    "tests_passed",
+    "verification_passed"
+  ],
+  "pending": [],
+  "blocked_by": [],
+  "last_updated": "2026-05-18T10:58:00.000Z"
+}

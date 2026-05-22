@@ -1,0 +1,27 @@
+{
+  "version": "1.0",
+  "feature": "verify-wechat-devtools-preview",
+  "mode": "full",
+  "status": "archived",
+  "current_step": "archived",
+  "affects": [
+    "tools",
+    "tests",
+    "package.json",
+    "docs/project"
+  ],
+  "completed": [
+    "archived",
+    "code_review_passed",
+    "implementation_complete",
+    "index_regenerated",
+    "proposal_complete",
+    "skill_updated",
+    "tasks_complete",
+    "tests_passed",
+    "verification_passed"
+  ],
+  "pending": [],
+  "blocked_by": [],
+  "last_updated": "2026-05-19T13:25:16+08:00"
+}

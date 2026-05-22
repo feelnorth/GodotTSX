@@ -1,0 +1,56 @@
+[gd_scene load_steps=3 format=3 uid="uid://jsbradge_main_scene"]
+
+[ext_resource type="Script" path="res://scripts/main_scene.gd" id="1_main"]
+[ext_resource type="Script" path="res://scripts/bridge/bridge_runtime.gd" id="2_bridge"]
+
+[node name="Main" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_main")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.0745098, 0.101961, 0.137255, 1)
+
+[node name="BridgeRuntime" type="Node" parent="."]
+script = ExtResource("2_bridge")
+status_label_path = NodePath("../StatusLabel")
+log_label_path = NodePath("../LogLabel")
+player_path = NodePath("../Player")
+
+[node name="StatusLabel" type="Label" parent="."]
+layout_mode = 0
+offset_left = 32.0
+offset_top = 28.0
+offset_right = 840.0
+offset_bottom = 72.0
+theme_override_colors/font_color = Color(0.92549, 0.968627, 1, 1)
+text = "JsBradge bridge demo"
+
+[node name="LogLabel" type="Label" parent="."]
+layout_mode = 0
+offset_left = 32.0
+offset_top = 84.0
+offset_right = 900.0
+offset_bottom = 200.0
+theme_override_colors/font_color = Color(0.713726, 0.807843, 0.894118, 1)
+text = "BridgeRuntime is waiting for host commands."
+
+[node name="Player" type="ColorRect" parent="."]
+layout_mode = 0
+offset_left = 48.0
+offset_top = 172.0
+offset_right = 96.0
+offset_bottom = 220.0
+mouse_filter = 2
+color = Color(0.996078, 0.623529, 0.109804, 1)

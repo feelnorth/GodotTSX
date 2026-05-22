@@ -1,0 +1,16 @@
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "module": "ES2020",
+    "moduleResolution": "node",
+    "lib": ["ES2020"],
+    "rootDir": "js-core",
+    "outDir": "dist/js-core",
+    "declaration": true,
+    "sourceMap": false,
+    "strict": true,
+    "noEmitOnError": true,
+    "skipLibCheck": true
+  },
+  "include": ["js-core/**/*.ts"]
+}

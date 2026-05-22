@@ -1,0 +1,26 @@
+{
+  "version": "1.0",
+  "feature": "fix-wechat-local-pck-runtime",
+  "mode": "full",
+  "status": "archived",
+  "current_step": "archived",
+  "affects": [
+    "tests",
+    "docs"
+  ],
+  "completed": [
+    "archived",
+    "code_review",
+    "implementation_complete",
+    "index_regenerated",
+    "proposal_complete",
+    "review_complete",
+    "skill_updated",
+    "tasks_complete",
+    "tests_passed",
+    "verification_passed"
+  ],
+  "pending": [],
+  "blocked_by": [],
+  "last_updated": "2026-05-19T21:46:00+08:00"
+}

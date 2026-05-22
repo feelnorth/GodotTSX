@@ -1,0 +1,174 @@
+extends Node3D
+class_name BasketballGameManager
+
+signal basketball_ball_spawned(ball: RigidBody3D)
+signal basketball_ball_shot(power: float, velocity: Vector3)
+signal basketball_score_changed(score: int)
+
+@export var bridge_runtime_path: NodePath = NodePath("BridgeRuntime")
+@export var ball_spawn_point_path: NodePath = NodePath("BallSpawnPoint")
+@export var prescore_trigger_path: NodePath = NodePath("PrescoreTrigger")
+@export var scored_trigger_path: NodePath = NodePath("ScoredTrigger")
+
+var current_ball: RigidBody3D
+var score := 0
+var pressed_at_msec := 0
+var use_touch := false
+
+var _prescore_bodies: Dictionary = {}
+
+
+func _ready() -> void:
+	_install_static_scene()
+	_connect_score_triggers()
+	spawn_ball()
+	var bridge := get_node_or_null(bridge_runtime_path)
+	if bridge != null and bridge.has_method("initialize"):
+		bridge.initialize()
+
+
+func begin_press(touch: bool = false, now_msec: int = -1) -> void:
+	use_touch = touch
+	pressed_at_msec = Time.get_ticks_msec() if now_msec < 0 else now_msec
+
+
+func release_press(now_msec: int = -1) -> float:
+	if pressed_at_msec <= 0:
+		return 0.0
+	var end_msec := Time.get_ticks_msec() if now_msec < 0 else now_msec
+	var held_msec = clampi(end_msec - pressed_at_msec, 0, 1000)
+	pressed_at_msec = 0
+	var power := float(held_msec) / 1000.0
+	shoot_ball(power)
+	return power
+
+
+func spawn_ball() -> RigidBody3D:
+	if current_ball != null and is_instance_valid(current_ball):
+		current_ball.queue_free()
+	current_ball = _create_ball()
+	add_child(current_ball)
+	var spawn_point := get_node_or_null(ball_spawn_point_path) as Node3D
+	if spawn_point != null:
+		current_ball.global_position = spawn_point.global_position
+	current_ball.freeze = true
+	current_ball.linear_velocity = Vector3.ZERO
+	_prescore_bodies.erase(current_ball.get_instance_id())
+	basketball_ball_spawned.emit(current_ball)
+	return current_ball
+
+
+func shoot_ball(power: float) -> void:
+	if current_ball == null or not is_instance_valid(current_ball):
+		spawn_ball()
+	var clamped_power = clampf(power, 0.0, 1.0)
+	var velocity := Vector3(1.0 + 2.0 * clamped_power, 3.0 + 6.0 * clamped_power, 0.0)
+	current_ball.freeze = false
+	current_ball.linear_velocity = velocity
+	basketball_ball_shot.emit(clamped_power, velocity)
+
+
+func get_game_state() -> Dictionary:
+	var ball_position := Vector3.ZERO
+	var ball_velocity := Vector3.ZERO
+	var ball_frozen := true
+	if current_ball != null and is_instance_valid(current_ball):
+		ball_position = current_ball.global_position
+		ball_velocity = current_ball.linear_velocity
+		ball_frozen = current_ball.freeze
+	return {
+		"score": score,
+		"pressed": pressed_at_msec > 0,
+		"useTouch": use_touch,
+		"hasBall": current_ball != null and is_instance_valid(current_ball),
+		"ballFrozen": ball_frozen,
+		"ballPosition": ball_position,
+		"ballVelocity": ball_velocity
+	}
+
+
+func reset_game() -> void:
+	score = 0
+	pressed_at_msec = 0
+	use_touch = false
+	_prescore_bodies.clear()
+	spawn_ball()
+	basketball_score_changed.emit(score)
+
+
+func _connect_score_triggers() -> void:
+	var prescore := get_node_or_null(prescore_trigger_path) as Area3D
+	if prescore != null and not prescore.body_entered.is_connected(_on_prescore_body_entered):
+		prescore.body_entered.connect(_on_prescore_body_entered)
+	var scored := get_node_or_null(scored_trigger_path) as Area3D
+	if scored != null and not scored.body_entered.is_connected(_on_scored_body_entered):
+		scored.body_entered.connect(_on_scored_body_entered)
+
+
+func _on_prescore_body_entered(body: Node3D) -> void:
+	if body is RigidBody3D:
+		_prescore_bodies[body.get_instance_id()] = true
+
+
+func _on_scored_body_entered(body: Node3D) -> void:
+	if body is RigidBody3D and bool(_prescore_bodies.get(body.get_instance_id(), false)):
+		score += 1
+		_prescore_bodies.erase(body.get_instance_id())
+		print("score")
+		basketball_score_changed.emit(score)
+
+
+func _create_ball() -> RigidBody3D:
+	var ball := RigidBody3D.new()
+	ball.name = "BasketballBall"
+	ball.contact_monitor = true
+	ball.max_contacts_reported = 4
+	ball.add_to_group("basketball_ball")
+
+	var mesh_instance := MeshInstance3D.new()
+	mesh_instance.name = "BallMesh"
+	var sphere := SphereMesh.new()
+	sphere.radius = 0.24
+	sphere.height = 0.48
+	mesh_instance.mesh = sphere
+	mesh_instance.material_override = _material(Color(1.0, 0.45, 0.08, 1.0))
+	ball.add_child(mesh_instance)
+
+	var collision := CollisionShape3D.new()
+	collision.name = "BallCollision"
+	var shape := SphereShape3D.new()
+	shape.radius = 0.24
+	collision.shape = shape
+	ball.add_child(collision)
+
+	return ball
+
+
+func _install_static_scene() -> void:
+	if get_node_or_null("BasketballCourtAsset") == null:
+		_ensure_mesh_box("Court", Vector3(12.0, 0.1, 8.0), Vector3(0.0, -0.05, 0.0), Color(0.06, 0.37, 0.32, 1.0))
+	if get_node_or_null("BasketballStandAsset") == null:
+		_ensure_mesh_box("Backboard", Vector3(0.16, 1.2, 1.8), Vector3(3.6, 2.35, 0.0), Color(0.92, 0.96, 1.0, 1.0))
+		_ensure_mesh_box("Hoop", Vector3(0.16, 0.08, 1.0), Vector3(3.25, 2.05, 0.0), Color(0.95, 0.2, 0.05, 1.0))
+
+
+func _ensure_mesh_box(node_name: String, size: Vector3, position: Vector3, color: Color) -> MeshInstance3D:
+	var existing := get_node_or_null(node_name) as MeshInstance3D
+	if existing != null:
+		return existing
+	var mesh_instance := MeshInstance3D.new()
+	mesh_instance.name = node_name
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	mesh_instance.mesh = mesh
+	mesh_instance.position = position
+	mesh_instance.material_override = _material(color)
+	add_child(mesh_instance)
+	return mesh_instance
+
+
+func _material(color: Color) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = 0.75
+	return material

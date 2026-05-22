@@ -1,0 +1,187 @@
+const fs = require("fs");
+const path = require("path");
+const { spawnSync } = require("child_process");
+
+const root = path.resolve(__dirname, "..");
+const projectPath = path.join(root, "godot-js-bridge-demo");
+const buildDir = path.join(projectPath, "build", "web");
+const generatedWechatPackageDir = path.join(projectPath, "build", "wechatgame");
+const outputPath = path.join(buildDir, "index.html");
+const templatesDir = path.join(process.env.APPDATA ?? "", "Godot", "export_templates", "4.6.2.stable");
+const projectConfigPath = path.join(projectPath, "project.godot");
+const webExportMetadataPath = path.join(buildDir, "jsbradge.web-export.json");
+const exportProfiles = {
+  default: {
+    name: "default",
+    mainScene: "res://scenes/main.tscn",
+  },
+  basketball: {
+    name: "basketball",
+    mainScene: "res://scenes/basketball/basketball_demo.tscn",
+  },
+};
+
+const candidates = [
+  process.env.GODOT_BIN,
+  process.env.GODOT4_BIN,
+  "D:\\soft\\Godot_v4.6.2\\Godot_v4.6.2-stable_win64_console.exe",
+  "D:\\soft\\Godot_v4.6.2\\Godot_v4.6.2-stable_win64.exe",
+  path.join(root, ".tools", "godot", "Godot_v4.6.2-stable_win64_console.exe"),
+  path.join(root, ".tools", "godot", "Godot_v4.6.2-stable_win64.exe"),
+  "godot",
+  "godot4",
+].filter(Boolean);
+
+function existsOrCommand(candidate) {
+  return candidate === "godot" || candidate === "godot4" || fs.existsSync(candidate);
+}
+
+function assertInside(child, parent) {
+  const resolvedChild = path.resolve(child);
+  const resolvedParent = path.resolve(parent);
+  if (!resolvedChild.startsWith(resolvedParent)) {
+    throw new Error(`Refusing to write outside project: ${resolvedChild}`);
+  }
+}
+
+if (!fs.existsSync(path.join(projectPath, "export_presets.cfg"))) {
+  console.error("Missing godot-js-bridge-demo/export_presets.cfg.");
+  process.exit(1);
+}
+
+if (!fs.existsSync(templatesDir)) {
+  console.error(`Missing Godot 4.6.2 export templates: ${templatesDir}`);
+  process.exit(1);
+}
+
+const godot = candidates.find(existsOrCommand);
+if (!godot) {
+  console.error("Godot executable not found. Set GODOT_BIN or install Godot under D:\\soft\\Godot_v4.6.2.");
+  process.exit(1);
+}
+
+assertInside(buildDir, projectPath);
+assertInside(generatedWechatPackageDir, projectPath);
+removeGeneratedWechatPackageIfPossible();
+fs.rmSync(buildDir, { recursive: true, force: true });
+fs.mkdirSync(buildDir, { recursive: true });
+
+const exportProfile = resolveExportProfile();
+const originalProjectConfig = fs.readFileSync(projectConfigPath, "utf8");
+const patchedProjectConfig = patchProjectMainScene(originalProjectConfig, exportProfile.mainScene);
+let restoredProjectConfig = false;
+
+try {
+  if (patchedProjectConfig !== originalProjectConfig) {
+    fs.writeFileSync(projectConfigPath, patchedProjectConfig, "utf8");
+  }
+
+  const result = spawnSync(godot, ["--headless", "--path", projectPath, "--export-release", "Web", outputPath], {
+    cwd: projectPath,
+    encoding: "utf8",
+    stdio: "pipe",
+  });
+
+  if (result.stdout) {
+    process.stdout.write(result.stdout);
+  }
+  if (result.stderr) {
+    process.stderr.write(result.stderr);
+  }
+  if (result.error) {
+    console.error(result.error.message);
+    process.exitCode = 1;
+    return;
+  }
+  if (result.status !== 0) {
+    process.exitCode = result.status ?? 1;
+    return;
+  }
+
+  for (const filename of ["index.html", "index.js", "index.wasm", "index.pck"]) {
+    const filePath = path.join(buildDir, filename);
+    if (!fs.existsSync(filePath)) {
+      console.error(`Missing exported file: ${filePath}`);
+      process.exitCode = 1;
+      return;
+    }
+    if (fs.statSync(filePath).size <= 0) {
+      console.error(`Exported file is empty: ${filePath}`);
+      process.exitCode = 1;
+      return;
+    }
+  }
+
+  writeWebExportMetadata(exportProfile, godot);
+console.log(`Godot Web/WASM export smoke validation passed for profile ${exportProfile.name}.`);
+} finally {
+  if (patchedProjectConfig !== originalProjectConfig) {
+    fs.writeFileSync(projectConfigPath, originalProjectConfig, "utf8");
+    restoredProjectConfig = true;
+  }
+  if (restoredProjectConfig) {
+    console.log("Restored godot-js-bridge-demo/project.godot after temporary export main_scene override.");
+  }
+}
+
+function resolveExportProfile(env = process.env) {
+  const requested = (env.JSBRADGE_WECHAT_PROFILE || "default").trim().toLowerCase();
+  const normalized = requested === "puerts-basketball" ? "basketball" : requested;
+  const baseProfile = exportProfiles[normalized];
+  if (!baseProfile) {
+    console.error(`Invalid JSBRADGE_WECHAT_PROFILE: ${requested}. Expected one of: ${Object.keys(exportProfiles).join(", ")}`);
+    process.exit(1);
+  }
+  const explicitMainScene = (env.JSBRADGE_GODOT_MAIN_SCENE || "").trim();
+  const mainScene = explicitMainScene || baseProfile.mainScene;
+  assertValidResourceScene(mainScene);
+  return {
+    name: baseProfile.name,
+    mainScene,
+  };
+}
+
+function assertValidResourceScene(mainScene) {
+  if (!/^res:\/\/[A-Za-z0-9_./-]+\.tscn$/.test(mainScene)) {
+    throw new Error(`Invalid Godot main scene resource path: ${mainScene}`);
+  }
+  const projectRelativePath = mainScene.replace(/^res:\/\//, "");
+  const filePath = path.join(projectPath, projectRelativePath);
+  assertInside(filePath, projectPath);
+  if (!fs.existsSync(filePath)) {
+    throw new Error(`Godot main scene does not exist: ${filePath}`);
+  }
+}
+
+function patchProjectMainScene(source, mainScene) {
+  if (!/run\/main_scene="[^"]+"/.test(source)) {
+    throw new Error("Unable to find run/main_scene in godot-js-bridge-demo/project.godot.");
+  }
+  return source.replace(/run\/main_scene="[^"]+"/, `run/main_scene="${mainScene}"`);
+}
+
+function writeWebExportMetadata(exportProfile, godotExecutable) {
+  const metadata = {
+    generatedBy: "tests/run-godot-web-export.cjs",
+    exportedAt: new Date().toISOString(),
+    profile: exportProfile.name,
+    mainScene: exportProfile.mainScene,
+    godot: String(godotExecutable),
+  };
+  fs.writeFileSync(webExportMetadataPath, `${JSON.stringify(metadata, null, 2)}\n`, "utf8");
+}
+
+function removeGeneratedWechatPackageIfPossible() {
+  try {
+    fs.rmSync(generatedWechatPackageDir, { recursive: true, force: true });
+  } catch (error) {
+    if (error && (error.code === "EBUSY" || error.code === "EPERM")) {
+      console.warn(
+        `Skipping locked generated WeChat package: ${generatedWechatPackageDir}. ` +
+          "Godot export presets exclude build/**, so this locked DevTools directory will not be packed into the Web export.",
+      );
+      return;
+    }
+    throw error;
+  }
+}

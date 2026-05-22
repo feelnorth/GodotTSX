@@ -1,0 +1,27 @@
+{
+  "version": "1.0",
+  "feature": "add-wechat-style-host-adapter",
+  "mode": "full",
+  "status": "archived",
+  "current_step": "archived",
+  "affects": [
+    "wechat-host",
+    "tests",
+    "docs"
+  ],
+  "completed": [
+    "api_change_doc",
+    "archived",
+    "code_review",
+    "implementation_complete",
+    "index_regenerated",
+    "proposal_complete",
+    "skill_updated",
+    "tasks_complete",
+    "tests_passed",
+    "verification_passed"
+  ],
+  "pending": [],
+  "blocked_by": [],
+  "last_updated": "2026-05-18T10:45:00.000Z"
+}

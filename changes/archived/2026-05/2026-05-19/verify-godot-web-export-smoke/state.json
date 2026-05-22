@@ -1,0 +1,29 @@
+{
+  "version": "1.0",
+  "feature": "verify-godot-web-export-smoke",
+  "mode": "full",
+  "status": "archived",
+  "current_step": "archived",
+  "affects": [
+    "godot-js-bridge-demo",
+    "tests",
+    "package.json",
+    "docs/project"
+  ],
+  "completed": [
+    "archived",
+    "code_review",
+    "design_doc",
+    "docs_updated",
+    "implementation_complete",
+    "index_regenerated",
+    "proposal_complete",
+    "skill_updated",
+    "tasks_complete",
+    "tests_passed",
+    "verification_passed"
+  ],
+  "pending": [],
+  "blocked_by": [],
+  "last_updated": "2026-05-19T12:40:00+08:00"
+}

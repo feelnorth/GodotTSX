@@ -1,0 +1,7 @@
+.tools/
+.godot/
+.godot-api-dumps/
+.generated-checks/
+node_modules/
+js-core/generated/godot.full.generated.ts
+godot-js-bridge-demo/build/

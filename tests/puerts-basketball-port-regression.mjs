@@ -1,0 +1,147 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const root = path.resolve(__dirname, "..");
+const outputDir = path.join(root, ".generated-checks", "puerts-basketball-resources-test");
+const require = createRequire(import.meta.url);
+const { buildMiniGameJsResources } = require("../tools/build-minigame-js-resources/build-minigame-js-resources.cjs");
+
+fs.rmSync(outputDir, { recursive: true, force: true });
+buildMiniGameJsResources({
+  root,
+  sourceDir: "sample-game/puerts-basketball",
+  outputDir,
+});
+fs.writeFileSync(path.join(outputDir, "package.json"), JSON.stringify({ type: "commonjs" }), "utf8");
+
+for (const resource of [
+  "entry.js",
+  "entry.mjs.js",
+  "JSGameManager.js",
+  "JSBallBehaviour.js",
+  "Base/base.js",
+  "Base/godot.js",
+  "jsbradge.minigame-resources.json",
+]) {
+  assert.ok(fs.existsSync(path.join(outputDir, resource)), `Missing Basketball resource: ${resource}`);
+}
+
+const entry = require(path.join(outputDir, "entry.js"));
+assert.equal(typeof entry.JSGameManager, "function");
+assert.equal(typeof entry.JSBallBehaviour, "function");
+assert.equal(typeof entry.createGodotJsBehaviourHost, "function");
+
+const calls = [];
+const scheduled = [];
+const bridge = {
+  call(op, params) {
+    calls.push({ op, params });
+    if (op === "papi.object.call" && params.method === "spawn_ball") {
+      return { __godotType: "ObjectRef", handle: `ball_${calls.length}`, className: "RigidBody3D" };
+    }
+    if (op === "papi.object.call" && params.method === "get_game_state") {
+      return { score: 0 };
+    }
+    return null;
+  },
+};
+const managerRef = {
+  bridge,
+  handle: "basketball_manager",
+  className: "BasketballGameManager",
+  call(method, args) {
+    return bridge.call("papi.object.call", {
+      target: this.handle,
+      method,
+      args,
+    });
+  },
+};
+const context = {
+  bridge,
+  input: { mouseDown: false, mouseUp: false, touchCount: 0 },
+  now: () => currentNow,
+  setTimeout(callback, ms) {
+    scheduled.push({ callback, ms });
+    return scheduled.length;
+  },
+};
+let currentNow = 1000;
+
+const manager = entry.JSGameManager(managerRef, context);
+await manager.Start();
+context.input.mouseDown = true;
+await manager.Update();
+context.input.mouseDown = false;
+context.input.mouseUp = true;
+currentNow = 1750;
+await manager.Update();
+
+assert.ok(calls.some(call => call.op === "papi.object.call" && call.params.method === "spawn_ball"));
+assert.ok(calls.some(call => call.op === "papi.object.set" && call.params.property === "freeze" && call.params.value === false));
+const velocitySet = calls.find(call => call.op === "papi.object.set" && call.params.property === "linear_velocity");
+assert.deepEqual(velocitySet.params.value, { __godotType: "Vector3", x: 2.5, y: 7.5, z: 0 });
+assert.equal(scheduled[0].ms, 500);
+scheduled[0].callback();
+assert.ok(calls.filter(call => call.op === "papi.object.call" && call.params.method === "spawn_ball").length >= 2);
+
+const entrySource = fs.readFileSync(path.join(outputDir, "entry.mjs.js"), "utf8");
+assert.match(entrySource, /JSGameManager/);
+const managerSource = fs.readFileSync(path.join(outputDir, "JSGameManager.js"), "utf8");
+assert.match(managerSource, /linear_velocity/);
+const godotFacadeSource = fs.readFileSync(path.join(outputDir, "Base", "godot.js"), "utf8");
+assert.match(godotFacadeSource, /papi\.object\.set/);
+assert.match(godotFacadeSource, /class GodotJsBehaviourHost/);
+
+const host = entry.createGodotJsBehaviourHost(bridge, context);
+assert.equal(host.snapshot.instanceCount, 0);
+const startResult = await host.dispatchEvent({
+  type: "godot.behaviour.start",
+  payload: {
+    className: "JSGameManager",
+    handle: "basketball_manager",
+    object: { __godotType: "ObjectRef", handle: "basketball_manager", className: "BasketballGameManager" },
+  },
+});
+assert.deepEqual(startResult, { status: "started", handle: "basketball_manager" });
+assert.equal(host.snapshot.instanceCount, 1);
+
+currentNow = 3000;
+await host.dispatchEvent({ type: "wechat.touch_start", payload: { touches: [{ identifier: 1 }] } });
+await host.dispatchEvent({ type: "godot.behaviour.update", payload: { handle: "basketball_manager", delta: 0.016 } });
+currentNow = 3800;
+await host.dispatchEvent({ type: "wechat.touch_end", payload: { touches: [] } });
+await host.dispatchEvent({ type: "godot.behaviour.update", payload: { handle: "basketball_manager", delta: 0.016 } });
+assert.ok(
+  calls.some(
+    call =>
+      call.op === "papi.object.set" &&
+      call.params.property === "linear_velocity" &&
+      call.params.value?.__godotType === "Vector3" &&
+      call.params.value.y > 7,
+  ),
+);
+
+await host.dispatchEvent({
+  type: "godot.behaviour.start",
+  payload: {
+    className: "JSBallBehaviour",
+    handle: "ball_behaviour",
+    object: { __godotType: "ObjectRef", handle: "ball_behaviour", className: "RigidBody3D" },
+  },
+});
+const triggerResult = await host.dispatchEvent({
+  type: "godot.behaviour.trigger_enter",
+  payload: {
+    handle: "ball_behaviour",
+    other: { __godotType: "ObjectRef", handle: "prescore_trigger", className: "Area3D" },
+  },
+});
+assert.deepEqual(triggerResult, { status: "triggered", handle: "ball_behaviour" });
+
+console.log("Puerts Basketball Godot TS port regression passed.");

@@ -1,0 +1,149 @@
+extends SceneTree
+
+var _failures: Array[String] = []
+
+
+func _init() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
+	var packed_scene := load("res://scenes/basketball/basketball_demo.tscn") as PackedScene
+	_check(packed_scene != null, "basketball_scene_loads")
+	if packed_scene == null:
+		_finish()
+		return
+
+	var scene := packed_scene.instantiate()
+	root.add_child(scene)
+	await process_frame
+
+	var bridge := scene.get_node_or_null("BridgeRuntime")
+	var behaviour_host := scene.get_node_or_null("JSGameManagerHost")
+	var court_asset := scene.get_node_or_null("BasketballCourtAsset")
+	var stand_asset := scene.get_node_or_null("BasketballStandAsset")
+	var manager := scene
+	_check(bridge != null, "basketball_bridge_runtime_exists")
+	_check(behaviour_host != null, "basketball_js_behaviour_host_exists")
+	_check(court_asset != null, "basketball_puerts_court_asset_instanced")
+	_check(stand_asset != null, "basketball_puerts_stand_asset_instanced")
+	_check(manager != null and manager.has_method("get_game_state"), "basketball_manager_script_exists")
+	if bridge == null or manager == null or not manager.has_method("get_game_state"):
+		_finish()
+		return
+
+	var initial_state = manager.get_game_state()
+	_check(initial_state.get("hasBall") == true, "basketball_initial_ball_spawned")
+	_check(initial_state.get("ballFrozen") == true, "basketball_initial_ball_frozen")
+	if behaviour_host != null and behaviour_host.has_method("get_debug_events"):
+		await process_frame
+		await process_frame
+		var behaviour_events: Array = behaviour_host.get_debug_events()
+		_check(_has_event_type(behaviour_events, "godot.behaviour.start"), "basketball_js_behaviour_start_event")
+		_check(_has_event_type(behaviour_events, "godot.behaviour.update"), "basketball_js_behaviour_update_event")
+		behaviour_host.emit_trigger_enter(manager.get("current_ball"))
+		var trigger_events: Array = behaviour_host.get_debug_events()
+		_check(_has_event_type(trigger_events, "godot.behaviour.trigger_enter"), "basketball_js_behaviour_trigger_event")
+
+	var get_manager = _api(bridge, "papi.node.get", {
+		"path": "/root/BasketballDemo",
+		"handle": "basketball_manager",
+		"typeHint": "BasketballGameManager"
+	})
+	_check(get_manager.get("ok") == true, "basketball_papi_get_manager")
+
+	var spawn_result = _api(bridge, "papi.object.call", {
+		"target": "basketball_manager",
+		"method": "spawn_ball",
+		"args": []
+	})
+	_check(spawn_result.get("ok") == true, "basketball_papi_spawn_ball")
+	_check(spawn_result.get("value", {}).get("__godotType") == "ObjectRef", "basketball_spawn_returns_object_ref")
+	_check(String(spawn_result.get("value", {}).get("handle", "")) != "", "basketball_spawn_return_has_handle")
+
+	var shoot_result = _api(bridge, "papi.object.call", {
+		"target": "basketball_manager",
+		"method": "shoot_ball",
+		"args": [0.75]
+	})
+	_check(shoot_result.get("ok") == true, "basketball_papi_shoot_ball")
+
+	var state_result = _api(bridge, "papi.object.call", {
+		"target": "basketball_manager",
+		"method": "get_game_state",
+		"args": []
+	})
+	_check(state_result.get("ok") == true, "basketball_papi_get_game_state")
+	var state = state_result.get("value", {})
+	_check(state.get("ballFrozen") == false, "basketball_shot_unfreezes_ball")
+	_check(state.get("ballVelocity", {}).get("__godotType") == "Vector3", "basketball_velocity_encoded")
+	_check(float(state.get("ballVelocity", {}).get("y", 0.0)) > 3.0, "basketball_velocity_power_applied")
+
+	var get_prescore = _api(bridge, "papi.node.get", {
+		"path": "/root/BasketballDemo/PrescoreTrigger",
+		"handle": "prescore_trigger",
+		"typeHint": "Area3D"
+	})
+	_check(get_prescore.get("ok") == true, "basketball_papi_get_prescore")
+
+	var connect_result = _api(bridge, "papi.signal.connect", {
+		"target": "prescore_trigger",
+		"signalName": "body_entered",
+		"callbackId": "callback_prescore_body"
+	})
+	_check(connect_result.get("ok") == true, "basketball_signal_connect_with_arg")
+
+	var prescore := scene.get_node_or_null("PrescoreTrigger") as Area3D
+	prescore.body_entered.emit(manager.get("current_ball"))
+	await process_frame
+	var events = bridge.get_state_snapshot().get("apiEvents", [])
+	_check(events.size() > 0, "basketball_signal_event_recorded")
+	if events.size() > 0:
+		var event = events[events.size() - 1]
+		_check(event.get("callbackId") == "callback_prescore_body", "basketball_signal_callback_id")
+		_check(event.get("args", []).size() == 1, "basketball_signal_arg_count")
+		_check(event.get("args", [])[0].get("__godotType") == "ObjectRef", "basketball_signal_arg_object_ref")
+
+	_api(bridge, "papi.signal.disconnect", {
+		"target": "prescore_trigger",
+		"signalName": "body_entered",
+		"callbackId": "callback_prescore_body"
+	})
+
+	scene.queue_free()
+	await process_frame
+	_finish()
+
+
+func _api(bridge: Object, op: String, params: Dictionary) -> Dictionary:
+	return bridge.dispatch({
+		"type": "api_call",
+		"payload": {
+			"op": op,
+			"params": params
+		}
+	})
+
+
+func _check(condition: bool, name: String) -> void:
+	if condition:
+		print("[PASS] ", name)
+	else:
+		print("[FAIL] ", name)
+		_failures.append(name)
+
+
+func _has_event_type(events: Array, event_type: String) -> bool:
+	for event in events:
+		if typeof(event) == TYPE_DICTIONARY and String(event.get("type", "")) == event_type:
+			return true
+	return false
+
+
+func _finish() -> void:
+	if _failures.is_empty():
+		print("Godot Puerts Basketball migration headless validation passed.")
+		quit(0)
+	else:
+		push_error("Godot Puerts Basketball migration headless validation failed: %s" % ", ".join(_failures))
+		quit(1)

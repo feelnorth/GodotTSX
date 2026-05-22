@@ -1,0 +1,2095 @@
+(function installJsBradgeWeChatGodotAdapter(root) {
+  "use strict";
+
+  const wx = root.wx || null;
+  const nativeFetch = shouldUseNativeFetch() && typeof root.fetch === "function" ? root.fetch.bind(root) : null;
+  const eventTargets = new WeakMap();
+  const wasmBufferUrls = typeof WeakMap === "function" ? new WeakMap() : null;
+  const canvases = [];
+  const recentHostActivity = [];
+  const systemInfo = readSystemInfo();
+  let screenCanvas = null;
+  let canvasSeed = 0;
+
+  ensureGlobalAliases();
+  installRuntimeLogForwarder();
+  installWebAssemblyBridge();
+  installTiming();
+  installLocation();
+  installNavigator();
+  installDialogFallbacks();
+  installBinaryObjectFallbacks();
+  installEventTarget(root);
+  installCanvasElement();
+  createCanvas("godot-canvas");
+  installDocument();
+  installWechatLifecycleAndInput();
+  installFetch();
+  installCrypto();
+  installAudioContextFallback();
+  disableStreamingForMiniGameResponses();
+
+  root.__jsbradgeCreateCanvas = createCanvas;
+  root.__jsbradgeInstantiateWasm = instantiateWasmResponse;
+  root.__jsbradgeRecordHostActivity = recordHostActivity;
+  root.__jsbradgeWechatGodotAdapter = {
+    version: "0.1.0",
+    createCanvas,
+    getCanvases: function getCanvases() {
+      return canvases.slice();
+    },
+    getScreenCanvas: function getScreenCanvas() {
+      return screenCanvas;
+    },
+    getInputLifecycle: function getInputLifecycle() {
+      return root.__jsbradgeWechatInputLifecycle || null;
+    },
+    instantiateWasm: instantiateWasmResponse,
+  };
+  emitRuntimeLog("info", "adapter-installed", { version: "0.1.0" });
+
+  function shouldUseNativeFetch() {
+    try {
+      if (wx && String(root.__jsbradgePreferNativeFetch || "").toLowerCase() !== "true") {
+        return false;
+      }
+    } catch (error) {
+      return false;
+    }
+    return true;
+  }
+
+  function ensureGlobalAliases() {
+    if (!root.window) {
+      safeSetValue(root, "window", root);
+    }
+    if (!root.self) {
+      safeSetValue(root, "self", root);
+    }
+  }
+
+  function recordHostActivity(source, detail) {
+    try {
+      recentHostActivity.push({
+        source,
+        detail: normalizeRuntimeLogArg(detail),
+        timestamp: Date.now(),
+      });
+      if (recentHostActivity.length > 50) {
+        recentHostActivity.splice(0, recentHostActivity.length - 50);
+      }
+    } catch (error) {
+      // Activity diagnostics must not affect runtime behavior.
+    }
+  }
+
+  function installWebAssemblyBridge() {
+    const nativeWebAssembly = safeGetValue(root, "WebAssembly");
+    const wxWebAssembly = safeGetValue(root, "WXWebAssembly");
+    const hostWebAssembly = nativeWebAssembly || wxWebAssembly;
+
+    if (!hostWebAssembly) {
+      emitRuntimeLog("warn", "webassembly-unavailable", {
+        hasWebAssembly: false,
+        hasWXWebAssembly: false,
+      });
+      return;
+    }
+
+    const wasmInstantiateMode = String(safeGetValue(root, "__jsbradgeWasmInstantiateMode") || "").toLowerCase();
+    const forceArrayBufferInstantiate = wasmInstantiateMode === "arraybuffer";
+    const bridgedWebAssembly = createWebAssemblyBridge(hostWebAssembly, {
+      pathBasedInstantiate: !forceArrayBufferInstantiate && hostWebAssembly === wxWebAssembly && nativeWebAssembly !== wxWebAssembly,
+    });
+    safeSetValue(root, "WebAssembly", bridgedWebAssembly);
+    if (!wxWebAssembly) {
+      safeSetValue(root, "WXWebAssembly", bridgedWebAssembly);
+    }
+    emitRuntimeLog("info", "webassembly-bridge-installed", {
+      source: nativeWebAssembly ? "WebAssembly" : "WXWebAssembly",
+      hasInstantiate: typeof bridgedWebAssembly.instantiate === "function",
+      hasInstantiateStreaming: typeof bridgedWebAssembly.instantiateStreaming === "function",
+      instantiateMode: forceArrayBufferInstantiate ? "arraybuffer" : "path",
+    });
+  }
+
+  function createWebAssemblyBridge(hostWebAssembly, options) {
+    const bridge = {};
+    const bridgeOptions = options || {};
+    copyWebAssemblyProperty(hostWebAssembly, bridge, "Module");
+    copyWebAssemblyProperty(hostWebAssembly, bridge, "Instance");
+    copyWebAssemblyProperty(hostWebAssembly, bridge, "Memory");
+    copyWebAssemblyProperty(hostWebAssembly, bridge, "Table");
+    copyWebAssemblyProperty(hostWebAssembly, bridge, "Global");
+    copyWebAssemblyProperty(hostWebAssembly, bridge, "CompileError");
+    copyWebAssemblyProperty(hostWebAssembly, bridge, "LinkError");
+    copyWebAssemblyProperty(hostWebAssembly, bridge, "RuntimeError");
+    ensureWebAssemblyErrorConstructor(bridge, "CompileError");
+    ensureWebAssemblyErrorConstructor(bridge, "LinkError");
+    ensureWebAssemblyErrorConstructor(bridge, "RuntimeError");
+    bindWebAssemblyMethod(hostWebAssembly, bridge, "compile");
+    bindWebAssemblyInstantiate(hostWebAssembly, bridge, bridgeOptions);
+    bindWebAssemblyMethod(hostWebAssembly, bridge, "validate");
+    safeSetValue(bridge, "__jsbradgePathBasedInstantiate", Boolean(bridgeOptions.pathBasedInstantiate));
+    bridge.instantiateStreaming = undefined;
+    return bridge;
+  }
+
+  function copyWebAssemblyProperty(source, target, name) {
+    const value = safeGetValue(source, name);
+    if (value !== undefined) {
+      safeSetValue(target, name, value);
+    }
+  }
+
+  function ensureWebAssemblyErrorConstructor(target, name) {
+    if (typeof safeGetValue(target, name) === "function") {
+      return;
+    }
+    safeSetValue(target, name, createWebAssemblyErrorConstructor(name));
+  }
+
+  function createWebAssemblyErrorConstructor(name) {
+    function WebAssemblyBridgeError(message) {
+      this.name = "WebAssembly." + name;
+      this.message = message == null ? "" : String(message);
+      try {
+        this.stack = new Error(this.message).stack;
+      } catch (error) {
+        this.stack = "";
+      }
+    }
+    WebAssemblyBridgeError.prototype = Object.create(Error.prototype);
+    WebAssemblyBridgeError.prototype.constructor = WebAssemblyBridgeError;
+    return WebAssemblyBridgeError;
+  }
+
+  function bindWebAssemblyMethod(source, target, name) {
+    const method = safeGetValue(source, name);
+    if (typeof method !== "function") {
+      return;
+    }
+    safeSetValue(target, name, function bridgedWebAssemblyMethod() {
+      return method.apply(source, arguments);
+    });
+  }
+
+  function bindWebAssemblyInstantiate(source, target, options) {
+    const method = safeGetValue(source, "instantiate");
+    if (typeof method !== "function") {
+      return;
+    }
+    safeSetValue(target, "instantiate", function bridgedWebAssemblyInstantiate(wasmSource, imports) {
+      if (!options || !options.pathBasedInstantiate || typeof wasmSource === "string") {
+        return method.apply(source, arguments);
+      }
+      const pathSource = resolvePathBasedWasmSource(wasmSource);
+      if (pathSource !== wasmSource) {
+        return method.call(source, pathSource, imports);
+      }
+      emitRuntimeLog("warn", "webassembly-instantiate-buffer-without-package-path", {
+        reason: "WXWebAssembly requires a package .wasm/.wasm.br path; no tagged path was available.",
+      });
+      return method.call(source, wasmSource, imports);
+    });
+  }
+
+  function instantiateWasmResponse(response, imports, onSuccess, fallbackUrl) {
+    const wasmUrl = String(fallbackUrl || "") || getResponseUrl(response);
+    const webAssembly = safeGetValue(root, "WebAssembly") || safeGetValue(root, "WXWebAssembly");
+    if (!webAssembly || typeof webAssembly.instantiate !== "function") {
+      return Promise.reject(new Error("WebAssembly.instantiate is unavailable in WeChat runtime."));
+    }
+    if (isPathBasedWebAssembly(webAssembly)) {
+      const pathSource = resolvePathBasedWasmSource(null, wasmUrl);
+      if (!pathSource) {
+        return Promise.reject(new Error("WXWebAssembly.instantiate requires a package .wasm/.wasm.br path."));
+      }
+      return Promise.resolve()
+        .then(function instantiateWithPackagePath() {
+          recordHostActivity("webassembly.instantiate.path", { pathSource });
+          return webAssembly.instantiate(pathSource, imports);
+        })
+        .then(function completeWasmInstantiate(result) {
+          if (typeof onSuccess === "function") {
+            onSuccess(result.instance, result.module);
+          }
+          return result;
+        })
+        .catch(function reportWasmInstantiateError(error) {
+          emitRuntimeLog("error", "webassembly-instantiate-failed", error);
+          throw error;
+        });
+    }
+    if (!response || typeof response.arrayBuffer !== "function") {
+      return Promise.reject(new Error("Godot wasm response does not expose arrayBuffer()."));
+    }
+    return response
+      .arrayBuffer()
+      .then(function instantiateTaggedWasm(buffer) {
+        recordHostActivity("webassembly.instantiate.buffer", { byteLength: buffer && buffer.byteLength ? buffer.byteLength : 0 });
+        return webAssembly.instantiate(buffer, imports);
+      })
+      .then(function completeWasmInstantiate(result) {
+        if (typeof onSuccess === "function") {
+          onSuccess(result.instance, result.module);
+        }
+        return result;
+      })
+      .catch(function reportWasmInstantiateError(error) {
+        emitRuntimeLog("error", "webassembly-instantiate-failed", error);
+        throw error;
+      });
+  }
+
+  function isPathBasedWebAssembly(webAssembly) {
+    try {
+      return Boolean(webAssembly && webAssembly.__jsbradgePathBasedInstantiate);
+    } catch (error) {
+      return false;
+    }
+  }
+
+  function resolvePathBasedWasmSource(wasmSource, explicitWasmUrl) {
+    const rawWasmUrl = String(explicitWasmUrl || "") || getWasmBufferUrl(wasmSource);
+    const packagePath = resolvePackageWasmPath(rawWasmUrl);
+    if (packagePath) {
+      emitRuntimeLog("info", "webassembly-instantiate-package-path", {
+        source: rawWasmUrl || packagePath,
+        packagePath,
+      });
+      return packagePath;
+    }
+    if (!rawWasmUrl) {
+      return wasmSource;
+    }
+    emitRuntimeLog("warn", "webassembly-instantiate-non-package-path", {
+      source: rawWasmUrl,
+      reason: "WXWebAssembly.instantiate rejects http:, wxfile:, and ArrayBuffer sources in DevTools.",
+    });
+    return wasmSource;
+  }
+
+  function getResponseUrl(response) {
+    try {
+      return response && response.url ? String(response.url) : "";
+    } catch (error) {
+      return "";
+    }
+  }
+
+  function resolvePackageWasmPath(wasmUrl) {
+    const compressedPath = resolveCompressedPackageWasmPath(wasmUrl);
+    if (compressedPath) {
+      return compressedPath;
+    }
+    const normalized = normalizePackageWasmPath(wasmUrl);
+    if (normalized) {
+      return normalized;
+    }
+    const remoteKey = findRemoteAssetKeyForUrl(wasmUrl);
+    return normalizePackageWasmPath(remoteKey);
+  }
+
+  function resolveCompressedPackageWasmPath(wasmUrl) {
+    const compressedAssets = root.__jsbradgeCompressedGodotWasmAssets || {};
+    const normalized = normalizePackageWasmPath(wasmUrl);
+    const candidates = [];
+    if (normalized) {
+      candidates.push(normalized);
+    }
+    const remoteKey = findRemoteAssetKeyForUrl(wasmUrl);
+    if (remoteKey) {
+      candidates.push(remoteKey);
+    }
+    for (const candidate of candidates) {
+      const compressed = normalizePackageWasmPath(compressedAssets[candidate]);
+      if (compressed) {
+        return compressed;
+      }
+    }
+    return "";
+  }
+
+  function normalizePackageWasmPath(wasmUrl) {
+    const cleaned = String(wasmUrl || "")
+      .split("?")[0]
+      .split("#")[0]
+      .replace(/\\/g, "/")
+      .replace(/^wechatgame:\/\//, "")
+      .replace(/^\/+/, "")
+      .replace(/^\.\//, "");
+    if (!cleaned || /^(?:https?:|wxfile:|file:|blob:|data:)/i.test(cleaned)) {
+      return "";
+    }
+    return /\.wasm(?:\.br)?$/i.test(cleaned) ? cleaned : "";
+  }
+
+  function findRemoteAssetKeyForUrl(url) {
+    const remoteAssets = root.__jsbradgeRemoteGodotAssets || {};
+    const target = stripUrlNoise(url);
+    if (!target) {
+      return "";
+    }
+    for (const key of Object.keys(remoteAssets)) {
+      if (stripUrlNoise(remoteAssets[key]) === target) {
+        return key;
+      }
+    }
+    return "";
+  }
+
+  function stripUrlNoise(url) {
+    return String(url || "").split("#")[0].split("?")[0].replace(/\/+$/, "");
+  }
+
+  function needsPersistedWasmPath(wasmUrl) {
+    return /^https?:\/\//i.test(String(wasmUrl || ""));
+  }
+
+  function persistWasmBuffer(wasmSource, wasmUrl) {
+    const fsManager = wx && typeof wx.getFileSystemManager === "function" ? wx.getFileSystemManager() : null;
+    const userDataPath = wx && wx.env && wx.env.USER_DATA_PATH ? String(wx.env.USER_DATA_PATH) : "";
+    if (!fsManager || !userDataPath) {
+      return "";
+    }
+
+    const directory = userDataPath.replace(/\/+$/, "") + "/jsbradge-wasm";
+    const filePath = directory + "/" + createWasmFilename(wasmUrl);
+    try {
+      if (typeof fsManager.mkdirSync === "function") {
+        fsManager.mkdirSync(directory, true);
+      }
+    } catch (error) {
+      // Directory may already exist in WeChat's sandbox.
+    }
+    try {
+      if (typeof fsManager.writeFileSync === "function") {
+        fsManager.writeFileSync(filePath, wasmSource);
+        return filePath;
+      }
+    } catch (error) {
+      warn("wx.writeFileSync failed for wasm bridge: " + filePath, error);
+    }
+    return "";
+  }
+
+  function createWasmFilename(wasmUrl) {
+    const withoutQuery = String(wasmUrl || "index.wasm").split("?")[0].split("#")[0];
+    const basename = withoutQuery.split("/").filter(Boolean).pop() || "index.wasm";
+    if (/\.wasm(?:\.br)?$/i.test(basename)) {
+      return basename;
+    }
+    return basename + ".wasm";
+  }
+
+  function rememberWasmBufferUrl(buffer, url) {
+    if (!buffer || !url || !/\.wasm(?:\.br)?(?:[?#]|$)/i.test(String(url))) {
+      return buffer;
+    }
+    try {
+      if (wasmBufferUrls) {
+        wasmBufferUrls.set(buffer, String(url));
+      }
+    } catch (error) {
+      // Keep URL tagging best-effort.
+    }
+    try {
+      Object.defineProperty(buffer, "__jsbradgeWasmUrl", {
+        value: String(url),
+        configurable: true,
+      });
+    } catch (error) {
+      // ArrayBuffer metadata is optional; WeakMap is preferred when available.
+    }
+    return buffer;
+  }
+
+  function getWasmBufferUrl(buffer) {
+    if (!buffer) {
+      return "";
+    }
+    try {
+      if (wasmBufferUrls && wasmBufferUrls.has(buffer)) {
+        return wasmBufferUrls.get(buffer);
+      }
+    } catch (error) {
+      // Keep URL lookup best-effort.
+    }
+    try {
+      return String(buffer.__jsbradgeWasmUrl || "");
+    } catch (error) {
+      return "";
+    }
+  }
+
+  function readSystemInfo() {
+    if (wx && typeof wx.getSystemInfoSync === "function") {
+      try {
+        return wx.getSystemInfoSync();
+      } catch (error) {
+        warn("wx.getSystemInfoSync failed", error);
+      }
+    }
+    return {
+      pixelRatio: 1,
+      screenWidth: 750,
+      screenHeight: 1334,
+      windowWidth: 750,
+      windowHeight: 1334,
+      language: "zh_CN",
+      platform: "wechat",
+    };
+  }
+
+  function installRuntimeLogForwarder() {
+    safeSetValue(root, "__jsbradgeEmitRuntimeLog", emitRuntimeLog);
+    wrapConsoleMethod("error");
+    wrapConsoleMethod("warn");
+
+    if (typeof wx.onError === "function") {
+      wx.onError(function onWxError(message) {
+        emitRuntimeLog("error", "wx.onError", { message });
+      });
+    }
+    if (typeof wx.onUnhandledRejection === "function") {
+      wx.onUnhandledRejection(function onWxUnhandledRejection(event) {
+        emitRuntimeLog("error", "wx.onUnhandledRejection", {
+          event: normalizeRuntimeLogArg(event),
+          recentHostActivity: recentHostActivity.slice(-20),
+        });
+      });
+    }
+
+    const previousOnError = root.onerror;
+    safeSetValue(root, "onerror", function onGlobalError(message, source, lineno, colno, error) {
+      emitRuntimeLog("error", "window.onerror", {
+        message,
+        source,
+        lineno,
+        colno,
+        error: normalizeRuntimeLogArg(error),
+      });
+      if (typeof previousOnError === "function") {
+        return previousOnError.apply(this, arguments);
+      }
+      return false;
+    });
+  }
+
+  function wrapConsoleMethod(method) {
+    const consoleObject = root.console || {};
+    const original = typeof consoleObject[method] === "function" ? consoleObject[method].bind(consoleObject) : null;
+    safeSetDefault(root, "console", consoleObject);
+    safeSetValue(consoleObject, method, function wrappedConsoleMethod() {
+      const args = Array.prototype.slice.call(arguments);
+      if (original) {
+        original.apply(consoleObject, arguments);
+      }
+      emitRuntimeLog(
+        method,
+        "console." + method,
+        args.map(function normalizeConsoleLogArg(value) {
+          return normalizeRuntimeLogArg(value);
+        }),
+      );
+    });
+  }
+
+  function emitRuntimeLog(level, source, detail) {
+    const entry = createRuntimeLogEntry(level, source, detail);
+    rememberRuntimeLog(entry);
+
+    const endpoint = String(root.__jsbradgeRuntimeLogEndpoint || "");
+    if (!endpoint || !wx || typeof wx.request !== "function") {
+      return;
+    }
+    try {
+      recordHostActivity("runtime-log.request", { endpoint, source });
+      wx.request({
+        url: endpoint,
+        method: "POST",
+        header: {
+          "content-type": "application/json",
+        },
+        data: entry,
+        fail: function ignoreRuntimeLogRequestFailure() {},
+        complete: function completeRuntimeLogRequest() {},
+      });
+    } catch (error) {
+      // Logging must never become another runtime failure.
+    }
+  }
+
+  function createRuntimeLogEntry(level, source, detail) {
+    return {
+      level,
+      source,
+      detail: normalizeRuntimeLogArg(detail),
+      session: String(root.__jsbradgeRuntimeLogSession || ""),
+      timestamp: Date.now(),
+    };
+  }
+
+  function rememberRuntimeLog(entry) {
+    try {
+      const logs = Array.isArray(root.__jsbradgeRuntimeLogs) ? root.__jsbradgeRuntimeLogs : [];
+      logs.push(entry);
+      if (logs.length > 200) {
+        logs.splice(0, logs.length - 200);
+      }
+      safeSetValue(root, "__jsbradgeRuntimeLogs", logs);
+      persistRuntimeLogSnapshot(logs, entry);
+    } catch (error) {
+      // Keep diagnostics best-effort.
+    }
+  }
+
+  function persistRuntimeLogSnapshot(logs, entry) {
+    const session = String((entry && entry.session) || root.__jsbradgeRuntimeLogSession || "");
+    if (!session || !wx || !wx.env || !wx.env.USER_DATA_PATH || typeof wx.getFileSystemManager !== "function") {
+      return;
+    }
+    try {
+      const fsManager = wx.getFileSystemManager();
+      if (!fsManager || typeof fsManager.writeFileSync !== "function") {
+        return;
+      }
+      const safeSession = session.replace(/[^a-zA-Z0-9_.-]/g, "_").slice(0, 80);
+      const filePath = String(wx.env.USER_DATA_PATH).replace(/\/+$/, "") + "/jsbradge-runtime-log-" + safeSession + ".json";
+      fsManager.writeFileSync(filePath, JSON.stringify({ session, logs: logs.slice(-200) }), "utf8");
+    } catch (error) {
+      // Persistent diagnostics are best-effort and must never affect game startup.
+    }
+  }
+
+  function normalizeRuntimeLogArg(value, depth, seen) {
+    const nextDepth = Number(depth) || 0;
+    const visited = seen || new WeakSet();
+    if (value instanceof Error || isErrorLike(value)) {
+      return {
+        name: value.name,
+        message: value.message,
+        stack: value.stack,
+      };
+    }
+    if (value == null || typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
+      return value;
+    }
+    if (nextDepth >= 4) {
+      return String(value);
+    }
+    if (Array.isArray(value)) {
+      return value.slice(0, 20).map(function mapRuntimeLogArg(item) {
+        return normalizeRuntimeLogArg(item, nextDepth + 1, visited);
+      });
+    }
+    if (typeof value === "object") {
+      if (visited.has(value)) {
+        return "[Circular]";
+      }
+      visited.add(value);
+      const result = {};
+      for (const key of Object.keys(value).slice(0, 20)) {
+        try {
+          result[key] = normalizeRuntimeLogArg(value[key], nextDepth + 1, visited);
+        } catch (error) {
+          result[key] = "[Unreadable]";
+        }
+      }
+      return result;
+    }
+    return String(value);
+  }
+
+  function isErrorLike(value) {
+    return Boolean(
+      value &&
+        typeof value === "object" &&
+        typeof value.message === "string" &&
+        (typeof value.stack === "string" || typeof value.name === "string"),
+    );
+  }
+
+  function installTiming() {
+    const performance = ensureObjectProperty("performance", {
+      now: function now() {
+        return Date.now();
+      },
+    });
+    if (typeof performance.now !== "function") {
+      safeSetDefault(performance, "now", function now() {
+        return Date.now();
+      });
+    }
+
+    if (typeof root.requestAnimationFrame !== "function") {
+      safeSetDefault(root, "requestAnimationFrame", function requestAnimationFrame(callback) {
+        return root.setTimeout(function frame() {
+          callback(performance.now());
+        }, 16);
+      });
+    }
+    wrapRequestAnimationFrame(performance);
+    if (typeof root.cancelAnimationFrame !== "function") {
+      safeSetDefault(root, "cancelAnimationFrame", function cancelAnimationFrame(handle) {
+        root.clearTimeout(handle);
+      });
+    }
+  }
+
+  function wrapRequestAnimationFrame(performance) {
+    const original = typeof root.requestAnimationFrame === "function" ? root.requestAnimationFrame : null;
+    if (!original || original.__jsbradgeRafWrapped) {
+      return;
+    }
+    const wrapped = function jsbradgeRequestAnimationFrame(callback) {
+      root.__jsbradgeRafRequestCount = (Number(root.__jsbradgeRafRequestCount) || 0) + 1;
+      const requestCount = root.__jsbradgeRafRequestCount;
+      if (requestCount === 1 || requestCount % 60 === 0) {
+        emitRuntimeLog("info", "request-animation-frame-requested", { count: requestCount });
+      }
+      return original.call(this, function jsbradgeAnimationFrame(time) {
+        root.__jsbradgeRafCallbackCount = (Number(root.__jsbradgeRafCallbackCount) || 0) + 1;
+        const callbackCount = root.__jsbradgeRafCallbackCount;
+        if (callbackCount === 1 || callbackCount % 60 === 0) {
+          emitRuntimeLog("info", "request-animation-frame-fired", {
+            count: callbackCount,
+            time: Number.isFinite(Number(time)) ? Number(time) : performance.now(),
+          });
+        }
+        return callback(time);
+      });
+    };
+    try {
+      Object.defineProperty(wrapped, "__jsbradgeRafWrapped", { value: true });
+    } catch (error) {
+      wrapped.__jsbradgeRafWrapped = true;
+    }
+    safeSetValue(root, "requestAnimationFrame", wrapped);
+  }
+
+  function installLocation() {
+    const location = ensureObjectProperty("location", {
+      href: "wechatgame://game.js",
+      origin: "wechatgame://",
+      protocol: "wechatgame:",
+      host: "",
+      pathname: "/game.js",
+    });
+    safeSetDefault(location, "href", "wechatgame://game.js");
+    safeSetDefault(location, "origin", "wechatgame://");
+    safeSetDefault(location, "protocol", "wechatgame:");
+    safeSetDefault(location, "host", "");
+    safeSetDefault(location, "pathname", "/game.js");
+
+    safeSetDefault(root, "isSecureContext", true);
+    safeSetDefault(root, "crossOriginIsolated", false);
+
+    const windowWidth = Number(systemInfo.windowWidth || systemInfo.screenWidth) || 750;
+    const windowHeight = Number(systemInfo.windowHeight || systemInfo.screenHeight) || 1334;
+    const screenWidth = Number(systemInfo.screenWidth || windowWidth) || windowWidth;
+    const screenHeight = Number(systemInfo.screenHeight || windowHeight) || windowHeight;
+    const pixelRatio = Number(systemInfo.pixelRatio) || 1;
+    if (wx) {
+      safeSetValue(root, "devicePixelRatio", pixelRatio);
+      safeSetValue(root, "innerWidth", windowWidth);
+      safeSetValue(root, "innerHeight", windowHeight);
+    } else {
+      safeSetDefault(root, "devicePixelRatio", pixelRatio);
+      safeSetDefault(root, "innerWidth", windowWidth);
+      safeSetDefault(root, "innerHeight", windowHeight);
+    }
+
+    const screen = ensureObjectProperty("screen", {});
+    if (wx) {
+      safeSetValue(screen, "width", screenWidth);
+      safeSetValue(screen, "height", screenHeight);
+      safeSetValue(screen, "availWidth", screenWidth);
+      safeSetValue(screen, "availHeight", screenHeight);
+    } else {
+      safeSetDefault(screen, "width", screenWidth);
+      safeSetDefault(screen, "height", screenHeight);
+      safeSetDefault(screen, "availWidth", screenWidth);
+      safeSetDefault(screen, "availHeight", screenHeight);
+    }
+  }
+
+  function installNavigator() {
+    const language = normalizeLanguage(systemInfo.language || systemInfo.lang || "zh_CN");
+    const navigator = ensureObjectProperty("navigator", {});
+    safeSetDefault(
+      navigator,
+      "userAgent",
+      "Mozilla/5.0 (Linux; Android 12; WeChat MiniGame) AppleWebKit/537.36 " +
+        "(KHTML, like Gecko) Chrome/120.0.0.0 Mobile MicroMessenger/8.0.0 MiniGame",
+    );
+    safeSetDefault(navigator, "language", language);
+    safeSetDefault(navigator, "languages", [language]);
+    safeSetDefault(navigator, "platform", String(systemInfo.platform || "wechat"));
+    safeSetDefault(navigator, "hardwareConcurrency", 4);
+  }
+
+  function installDialogFallbacks() {
+    if (typeof safeGetValue(root, "alert") === "function") {
+      return;
+    }
+    safeSetDefault(root, "alert", function alert(message) {
+      const text = message == null ? "" : String(message);
+      if (/Your browser seems not to support WebGL 2/i.test(text)) {
+        emitRuntimeLog("info", "window-alert-skipped", { reason: "godot-webgl2-probe" });
+        return;
+      }
+      emitRuntimeLog("warn", "window-alert", { message: text });
+    });
+  }
+
+  function installBinaryObjectFallbacks() {
+    if (typeof safeGetValue(root, "Blob") !== "function") {
+      safeSetDefault(root, "Blob", function MiniBlob(parts, options) {
+        this.parts = Array.isArray(parts) ? parts.slice() : [];
+        this.type = options && options.type ? String(options.type) : "";
+        this.size = this.parts.reduce(function sumBlobPart(total, part) {
+          if (typeof part === "string") {
+            return total + part.length;
+          }
+          if (part && typeof part.byteLength === "number") {
+            return total + part.byteLength;
+          }
+          if (part && typeof part.length === "number") {
+            return total + part.length;
+          }
+          return total;
+        }, 0);
+      });
+    }
+    const url = ensureObjectProperty("URL", {});
+    let objectUrlSeed = 0;
+    if (!url.__jsbradgeCreateObjectURLPatched) {
+      safeSetValue(url, "__jsbradgeCreateObjectURLPatched", true);
+      safeSetValue(url, "createObjectURL", function createObjectURL(value) {
+        objectUrlSeed += 1;
+        const dataUrl = createDataUrlFromBlob(value);
+        emitRuntimeLog("warn", "create-object-url-fallback", {
+          size: value && typeof value.size === "number" ? value.size : 0,
+          type: value && value.type ? String(value.type) : "",
+          strategy: dataUrl ? "data-url" : "opaque-url",
+        });
+        if (dataUrl) {
+          return dataUrl;
+        }
+        return "blob:jsbradge/" + objectUrlSeed;
+      });
+    }
+    if (typeof url.revokeObjectURL !== "function") {
+      safeSetDefault(url, "revokeObjectURL", function revokeObjectURL() {});
+    }
+  }
+
+  function createDataUrlFromBlob(value) {
+    const type = value && value.type ? String(value.type) : "";
+    if (!/^image\//i.test(type) || !Array.isArray(value.parts)) {
+      return "";
+    }
+    const bytes = concatBlobParts(value.parts);
+    if (!bytes || bytes.byteLength > 256 * 1024) {
+      return "";
+    }
+    const encoded = bytesToBase64(bytes);
+    return encoded ? "data:" + type + ";base64," + encoded : "";
+  }
+
+  function concatBlobParts(parts) {
+    const chunks = [];
+    let total = 0;
+    for (const part of parts) {
+      const chunk = blobPartToUint8Array(part);
+      chunks.push(chunk);
+      total += chunk.byteLength;
+    }
+    const output = new Uint8Array(total);
+    let offset = 0;
+    for (const chunk of chunks) {
+      output.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
+    return output;
+  }
+
+  function blobPartToUint8Array(part) {
+    if (!part) {
+      return new Uint8Array(0);
+    }
+    if (part instanceof Uint8Array) {
+      return part;
+    }
+    if (part instanceof ArrayBuffer) {
+      return new Uint8Array(part);
+    }
+    if (ArrayBuffer.isView(part)) {
+      return new Uint8Array(part.buffer, part.byteOffset, part.byteLength);
+    }
+    if (typeof part === "string") {
+      const bytes = new Uint8Array(part.length);
+      for (let i = 0; i < part.length; i += 1) {
+        bytes[i] = part.charCodeAt(i) & 255;
+      }
+      return bytes;
+    }
+    return new Uint8Array(0);
+  }
+
+  function bytesToBase64(bytes) {
+    try {
+      if (wx && typeof wx.arrayBufferToBase64 === "function") {
+        return wx.arrayBufferToBase64(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
+      }
+    } catch (error) {
+      // Fall back to btoa/manual encoding below.
+    }
+    let binary = "";
+    for (let i = 0; i < bytes.byteLength; i += 1) {
+      binary += String.fromCharCode(bytes[i]);
+    }
+    if (typeof root.btoa === "function") {
+      return root.btoa(binary);
+    }
+    const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let output = "";
+    for (let i = 0; i < binary.length; i += 3) {
+      const first = binary.charCodeAt(i);
+      const second = i + 1 < binary.length ? binary.charCodeAt(i + 1) : 0;
+      const third = i + 2 < binary.length ? binary.charCodeAt(i + 2) : 0;
+      const triplet = (first << 16) | (second << 8) | third;
+      output += alphabet[(triplet >> 18) & 63];
+      output += alphabet[(triplet >> 12) & 63];
+      output += i + 1 < binary.length ? alphabet[(triplet >> 6) & 63] : "=";
+      output += i + 2 < binary.length ? alphabet[triplet & 63] : "=";
+    }
+    return output;
+  }
+
+  function ensureObjectProperty(name, fallback) {
+    const current = safeGetValue(root, name);
+    if (current && (typeof current === "object" || typeof current === "function")) {
+      return current;
+    }
+    safeSetValue(root, name, fallback);
+    const installed = safeGetValue(root, name);
+    return installed && (typeof installed === "object" || typeof installed === "function") ? installed : fallback;
+  }
+
+  function safeSetDefault(target, name, value) {
+    const current = safeGetValue(target, name);
+    if (current !== undefined && current !== null && current !== "") {
+      return current;
+    }
+    safeSetValue(target, name, value);
+    return safeGetValue(target, name);
+  }
+
+  function safeGetValue(target, name) {
+    try {
+      return target[name];
+    } catch (error) {
+      warn("Unable to read host property: " + String(name), error);
+      return undefined;
+    }
+  }
+
+  function safeSetValue(target, name, value) {
+    try {
+      target[name] = value;
+      if (target[name] === value) {
+        return true;
+      }
+    } catch (error) {
+      // Some WeChat DevTools globals are accessor-only properties.
+    }
+    try {
+      Object.defineProperty(target, name, {
+        value,
+        configurable: true,
+        enumerable: true,
+        writable: true,
+      });
+      return true;
+    } catch (error) {
+      warn("Unable to patch read-only host property: " + String(name), error);
+      return false;
+    }
+  }
+
+  function installEventTarget(target) {
+    if (typeof target.addEventListener !== "function") {
+      safeSetDefault(target, "addEventListener", function addEventListener(type, listener) {
+        addListener(target, type, listener);
+      });
+    }
+    if (typeof target.removeEventListener !== "function") {
+      safeSetDefault(target, "removeEventListener", function removeEventListener(type, listener) {
+        removeListener(target, type, listener);
+      });
+    }
+    if (typeof target.dispatchEvent !== "function") {
+      safeSetDefault(target, "dispatchEvent", function dispatchEvent(event) {
+        dispatch(target, event);
+        return true;
+      });
+    }
+  }
+
+  function installWechatLifecycleAndInput() {
+    const installed = [];
+    registerWxEvent("onTouchStart", "touchstart", createTouchEvent);
+    registerWxEvent("onTouchMove", "touchmove", createTouchEvent);
+    registerWxEvent("onTouchEnd", "touchend", createTouchEvent);
+    registerWxEvent("onTouchCancel", "touchcancel", createTouchEvent);
+    registerWxEvent("onShow", "show", createLifecycleEvent);
+    registerWxEvent("onHide", "hide", createLifecycleEvent);
+    registerWxEvent("onWindowResize", "resize", createResizeEvent);
+    safeSetValue(root, "__jsbradgeWechatInputLifecycle", {
+      version: "0.1.0",
+      installed: installed.slice(),
+      dispatchTargets: ["window", "document", "screen-canvas"],
+    });
+    emitRuntimeLog("info", "wechat-input-lifecycle-installed", root.__jsbradgeWechatInputLifecycle);
+
+    function registerWxEvent(apiName, eventType, createEvent) {
+      if (!wx || typeof wx[apiName] !== "function") {
+        return;
+      }
+      try {
+        wx[apiName](function handleWechatHostEvent(payload) {
+          const event = createEvent(eventType, payload || {});
+          dispatchWechatHostEvent(event);
+        });
+        installed.push({ api: apiName, event: eventType });
+      } catch (error) {
+        emitRuntimeLog("warn", "wechat-input-lifecycle-register-failed", { api: apiName, error });
+      }
+    }
+  }
+
+  function createTouchEvent(type, payload) {
+    const touches = normalizeWechatTouches(payload && payload.touches);
+    const changedTouches = normalizeWechatTouches(payload && (payload.changedTouches || payload.touches));
+    return createHostEvent(type, {
+      touches,
+      changedTouches,
+      targetTouches: touches,
+      wxEvent: normalizeRuntimeLogArg(payload),
+    });
+  }
+
+  function normalizeWechatTouches(touches) {
+    if (!Array.isArray(touches)) {
+      return [];
+    }
+    return touches.map(function normalizeWechatTouch(touch, index) {
+      const clientX = numberOr(touch && (touch.clientX != null ? touch.clientX : touch.x), 0);
+      const clientY = numberOr(touch && (touch.clientY != null ? touch.clientY : touch.y), 0);
+      const identifier = numberOr(touch && (touch.identifier != null ? touch.identifier : touch.id), index);
+      return {
+        identifier,
+        clientX,
+        clientY,
+        pageX: numberOr(touch && touch.pageX, clientX),
+        pageY: numberOr(touch && touch.pageY, clientY),
+        screenX: numberOr(touch && touch.screenX, clientX),
+        screenY: numberOr(touch && touch.screenY, clientY),
+        force: numberOr(touch && touch.force, 1),
+      };
+    });
+  }
+
+  function createLifecycleEvent(type, payload) {
+    const hidden = type === "hide";
+    const document = safeGetValue(root, "document");
+    if (document && typeof document === "object") {
+      safeSetValue(document, "hidden", hidden);
+      safeSetValue(document, "visibilityState", hidden ? "hidden" : "visible");
+    }
+    return createHostEvent(type, {
+      detail: normalizeRuntimeLogArg(payload),
+      hidden,
+      visibilityState: hidden ? "hidden" : "visible",
+    });
+  }
+
+  function createResizeEvent(type, payload) {
+    const size = payload && typeof payload === "object" ? payload.size || payload : {};
+    const windowWidth = numberOr(size.windowWidth != null ? size.windowWidth : size.width, numberOr(root.innerWidth, 0));
+    const windowHeight = numberOr(size.windowHeight != null ? size.windowHeight : size.height, numberOr(root.innerHeight, 0));
+    if (windowWidth > 0) {
+      safeSetValue(root, "innerWidth", windowWidth);
+    }
+    if (windowHeight > 0) {
+      safeSetValue(root, "innerHeight", windowHeight);
+    }
+    const canvas = getHostScreenCanvas();
+    if (canvas) {
+      if (windowWidth > 0) {
+        safeSetValue(canvas, "width", windowWidth);
+        safeSetValue(canvas, "clientWidth", windowWidth);
+      }
+      if (windowHeight > 0) {
+        safeSetValue(canvas, "height", windowHeight);
+        safeSetValue(canvas, "clientHeight", windowHeight);
+      }
+    }
+    return createHostEvent(type, {
+      windowWidth,
+      windowHeight,
+      detail: normalizeRuntimeLogArg(payload),
+    });
+  }
+
+  function createHostEvent(type, fields) {
+    const event = Object.assign(
+      {
+        type,
+        timeStamp: Date.now(),
+        defaultPrevented: false,
+        cancelBubble: false,
+        preventDefault: function preventDefault() {
+          this.defaultPrevented = true;
+        },
+        stopPropagation: function stopPropagation() {
+          this.cancelBubble = true;
+        },
+      },
+      fields || {},
+    );
+    const canvas = getHostScreenCanvas();
+    safeSetDefault(event, "target", canvas || root);
+    safeSetDefault(event, "currentTarget", canvas || root);
+    return event;
+  }
+
+  function dispatchWechatHostEvent(event) {
+    if (!event || !event.type) {
+      return;
+    }
+    const canvas = getHostScreenCanvas();
+    if (canvas) {
+      safeSetValue(event, "currentTarget", canvas);
+      dispatch(canvas, event);
+    }
+    const document = safeGetValue(root, "document");
+    if (document && typeof document === "object") {
+      safeSetValue(event, "currentTarget", document);
+      dispatch(document, event);
+    }
+    safeSetValue(event, "currentTarget", root);
+    dispatch(root, event);
+    recordWechatInputLifecycleEvent(event);
+  }
+
+  function recordWechatInputLifecycleEvent(event) {
+    const counters = root.__jsbradgeWechatInputEventCounts || {};
+    const type = String(event.type || "unknown");
+    const count = Number(counters[type] || 0) + 1;
+    counters[type] = count;
+    safeSetValue(root, "__jsbradgeWechatInputEventCounts", counters);
+    if (count !== 1 && count % 30 !== 0) {
+      return;
+    }
+    emitRuntimeLog("info", "wechat-input-lifecycle-event", {
+      type,
+      count,
+      touches: Array.isArray(event.touches) ? event.touches.length : 0,
+      changedTouches: Array.isArray(event.changedTouches) ? event.changedTouches.length : 0,
+      width: numberOr(event.windowWidth, numberOr(root.innerWidth, 0)),
+      height: numberOr(event.windowHeight, numberOr(root.innerHeight, 0)),
+    });
+  }
+
+  function numberOr(value, fallback) {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : fallback;
+  }
+
+  function installCanvasElement() {
+    if (!safeGetValue(root, "HTMLCanvasElement")) {
+      function MiniGameCanvasElement() {}
+      Object.defineProperty(MiniGameCanvasElement, Symbol.hasInstance, {
+        value: function hasInstance(value) {
+          return Boolean(value && value.__jsbradgeCanvasElement === true);
+        },
+      });
+      safeSetValue(root, "HTMLCanvasElement", MiniGameCanvasElement);
+    }
+  }
+
+  function installDocument() {
+    if (root.document) {
+      patchDocument(root.document);
+      return;
+    }
+
+    safeSetValue(root, "document", patchDocument({
+      currentScript: {
+        src: "wechatgame://game.js",
+      },
+      body: createElement("body"),
+      documentElement: createElement("html"),
+      createElement,
+      getElementById: function getElementById(id) {
+        if (isScreenCanvasId(id)) {
+          return canvases[0] || createCanvas(id);
+        }
+        return null;
+      },
+      getElementsByTagName: function getElementsByTagName(tagName) {
+        const normalized = String(tagName || "").toLowerCase();
+        if (normalized === "canvas") {
+          return canvases.length > 0 ? canvases.slice() : [createCanvas("godot-canvas")];
+        }
+        if (normalized === "script") {
+          return [this.currentScript];
+        }
+        if (normalized === "body") {
+          return [this.body];
+        }
+        return [];
+      },
+    }));
+  }
+
+  function patchDocument(document) {
+    installEventTarget(document);
+    safeSetValue(document, "currentScript", { src: "wechatgame://game.js" });
+    safeSetValue(document, "head", createElement("head"));
+    safeSetValue(document, "body", createElement("body"));
+    safeSetValue(document, "documentElement", createElement("html"));
+    safeSetValue(document, "createElement", createElement);
+    safeSetValue(document, "getElementById", function getElementById(id) {
+      if (isScreenCanvasId(id)) {
+        return canvases[0] || createCanvas(String(id || "godot-canvas"));
+      }
+      return null;
+    });
+    safeSetValue(document, "getElementsByTagName", function getElementsByTagName(tagName) {
+      const normalized = String(tagName || "").toLowerCase();
+      if (normalized === "canvas") {
+        return canvases.length > 0 ? canvases.slice() : [createCanvas("godot-canvas")];
+      }
+      if (normalized === "script") {
+        return [this.currentScript];
+      }
+      if (normalized === "head") {
+        return [this.head];
+      }
+      if (normalized === "body") {
+        return [this.body];
+      }
+      return [];
+    });
+    safeSetValue(document, "querySelector", function querySelector(selector) {
+      return queryDocumentSelector(document, selector);
+    });
+    safeSetValue(document, "querySelectorAll", function querySelectorAll(selector) {
+      const element = queryDocumentSelector(document, selector);
+      return element ? [element] : [];
+    });
+    return document;
+  }
+
+  function queryDocumentSelector(document, selector) {
+    const normalized = String(selector || "").trim();
+    if (!normalized) {
+      return null;
+    }
+    if (normalized[0] === "#" && typeof document.getElementById === "function") {
+      return document.getElementById(normalized.slice(1));
+    }
+    const lowered = normalized.toLowerCase();
+    if (lowered === "canvas" && typeof document.getElementsByTagName === "function") {
+      const canvasesByTag = document.getElementsByTagName("canvas");
+      return canvasesByTag && canvasesByTag.length ? canvasesByTag[0] : null;
+    }
+    if (lowered === "body") {
+      return document.body || null;
+    }
+    if (lowered === "html" || lowered === ":root") {
+      return document.documentElement || null;
+    }
+    return null;
+  }
+
+  function createElement(tagName) {
+    const normalized = String(tagName || "").toLowerCase();
+    recordHostActivity("document.createElement.shim", { tagName: normalized });
+    if (normalized === "canvas") {
+      const width = Number(systemInfo.windowWidth || systemInfo.screenWidth) || 750;
+      const height = Number(systemInfo.windowHeight || systemInfo.screenHeight) || 1334;
+      return createFallbackCanvas(width, height);
+    }
+    const element = {
+      tagName: normalized.toUpperCase(),
+      __jsbradgeDomShimElement: true,
+      style: {},
+      children: [],
+      appendChild: function appendChild(child) {
+        this.children.push(child);
+        safeSetValue(child, "parentNode", this);
+        return child;
+      },
+      removeChild: function removeChild(child) {
+        const index = this.children.indexOf(child);
+        if (index >= 0) {
+          this.children.splice(index, 1);
+        }
+        if (child && child.parentNode === this) {
+          safeSetValue(child, "parentNode", null);
+        }
+        return child;
+      },
+      setAttribute: function setAttribute(name, value) {
+        safeSetValue(this, name, String(value));
+      },
+      getAttribute: function getAttribute(name) {
+        const value = safeGetValue(this, name);
+        return value == null ? null : String(value);
+      },
+      remove: function remove() {
+        if (this.parentNode && typeof this.parentNode.removeChild === "function") {
+          this.parentNode.removeChild(this);
+        }
+      },
+    };
+    installEventTarget(element);
+    return element;
+  }
+
+  function createCanvas(id) {
+    const width = Number(systemInfo.windowWidth || systemInfo.screenWidth) || 750;
+    const height = Number(systemInfo.windowHeight || systemInfo.screenHeight) || 1334;
+    let canvas = getHostScreenCanvas();
+    let source = canvas ? "host-screen-canvas" : "wx.createCanvas";
+
+    if (!canvas && wx && typeof wx.createCanvas === "function") {
+      canvas = wx.createCanvas();
+    }
+    if (!canvas) {
+      canvas = createFallbackCanvas(width, height);
+      source = "fallback-canvas";
+    }
+
+    canvasSeed += 1;
+    safeSetDefault(canvas, "id", id || "jsbradge-canvas-" + canvasSeed);
+    safeSetDefault(canvas, "type", "canvas");
+    safeSetDefault(canvas, "width", width);
+    safeSetDefault(canvas, "height", height);
+    safeSetDefault(canvas, "clientWidth", getNumberProperty(canvas, "width", width));
+    safeSetDefault(canvas, "clientHeight", getNumberProperty(canvas, "height", height));
+    const style = safeSetDefault(canvas, "style", {});
+    if (style && typeof style === "object") {
+      safeSetDefault(style, "width", width + "px");
+      safeSetDefault(style, "height", height + "px");
+      safeSetDefault(style, "display", "block");
+    }
+    const canvasParent = createElement("body");
+    safeSetValue(canvas, "parentElement", canvasParent);
+    safeSetValue(canvas, "parentNode", canvasParent);
+    safeSetDefault(canvas, "tabIndex", 0);
+    safeSetValue(canvas, "__jsbradgeCanvasElement", true);
+    wrapCanvasGetContext(canvas);
+    safeSetDefault(canvas, "getBoundingClientRect", function getBoundingClientRect() {
+      const clientWidth = getNumberProperty(canvas, "clientWidth", getNumberProperty(canvas, "width", width));
+      const clientHeight = getNumberProperty(canvas, "clientHeight", getNumberProperty(canvas, "height", height));
+      return {
+        left: 0,
+        top: 0,
+        right: clientWidth,
+        bottom: clientHeight,
+        width: clientWidth,
+        height: clientHeight,
+      };
+    });
+    safeSetDefault(canvas, "focus", function focus() {});
+    safeSetDefault(canvas, "blur", function blur() {});
+    installEventTarget(canvas);
+    exposeScreenCanvas(canvas);
+    screenCanvas = canvas;
+    if (canvases.indexOf(canvas) < 0) {
+      canvases.push(canvas);
+    }
+    emitRuntimeLog("info", "canvas-created", {
+      id: safeGetValue(canvas, "id"),
+      source,
+      width: getNumberProperty(canvas, "width", width),
+      height: getNumberProperty(canvas, "height", height),
+      clientWidth: getNumberProperty(canvas, "clientWidth", width),
+      clientHeight: getNumberProperty(canvas, "clientHeight", height),
+    });
+    return canvas;
+  }
+
+  function getHostScreenCanvas() {
+    if (isUsableCanvas(screenCanvas)) {
+      return screenCanvas;
+    }
+    const rootCanvas = safeGetValue(root, "canvas");
+    if (isUsableCanvas(rootCanvas)) {
+      return rootCanvas;
+    }
+    const gameGlobal = safeGetValue(root, "GameGlobal");
+    if (gameGlobal && typeof gameGlobal === "object") {
+      const gameGlobalCanvas = safeGetValue(gameGlobal, "canvas");
+      if (isUsableCanvas(gameGlobalCanvas)) {
+        return gameGlobalCanvas;
+      }
+    }
+    return null;
+  }
+
+  function isUsableCanvas(value) {
+    return Boolean(value && typeof value === "object" && typeof value.getContext === "function");
+  }
+
+  function isScreenCanvasId(id) {
+    const normalized = String(id || "");
+    if (normalized === "canvas" || normalized === "godot-canvas") {
+      return true;
+    }
+    const canvas = getHostScreenCanvas();
+    return Boolean(canvas && normalized && normalized === String(safeGetValue(canvas, "id") || ""));
+  }
+
+  function exposeScreenCanvas(canvas) {
+    safeSetValue(root, "canvas", canvas);
+    const gameGlobal = safeGetValue(root, "GameGlobal");
+    if (gameGlobal && typeof gameGlobal === "object") {
+      safeSetValue(gameGlobal, "canvas", canvas);
+    }
+  }
+
+  function getNumberProperty(target, name, fallback) {
+    const value = Number(safeGetValue(target, name));
+    return Number.isFinite(value) && value > 0 ? value : fallback;
+  }
+
+  function createFallbackCanvas(width, height) {
+    return {
+      width,
+      height,
+      __jsbradgeCanvasElement: true,
+      __jsbradgeFallbackCanvas: true,
+      style: {},
+      getContext: function getContext(type) {
+        const contextType = String(type || "");
+        recordHostActivity("fallback-canvas.getContext", { type: contextType });
+        if (isWebGLContextType(contextType)) {
+          return createProbeWebGLContext(contextType);
+        }
+        warn("Using fallback canvas context for " + contextType + ". Use wx.createCanvas in WeChat.");
+        return null;
+      },
+    };
+  }
+
+  function isWebGLContextType(type) {
+    return type === "webgl" || type === "experimental-webgl" || type === "webgl2";
+  }
+
+  function createProbeWebGLContext(type) {
+    return {
+      __jsbradgeProbeWebGLContext: true,
+      type,
+      canvas: null,
+      getExtension: function getExtension() {
+        return null;
+      },
+      getSupportedExtensions: function getSupportedExtensions() {
+        return [];
+      },
+      isContextLost: function isContextLost() {
+        return false;
+      },
+      getParameter: function getParameter() {
+        return null;
+      },
+    };
+  }
+
+  function wrapCanvasGetContext(canvas) {
+    const original = canvas && typeof canvas.getContext === "function" ? canvas.getContext : null;
+    if (!original || original.__jsbradgeGetContextWrapped) {
+      return;
+    }
+    const wrapped = function jsbradgeCanvasGetContext(type) {
+      const contextType = String(type || "");
+      recordHostActivity("canvas.getContext", { type: contextType });
+      if (!isWebGLContextType(contextType)) {
+        return original.apply(this, arguments);
+      }
+      const attributes = sanitizeWebGLContextAttributes(arguments.length > 1 ? arguments[1] : undefined);
+      let context = null;
+      try {
+        context = original.call(this, contextType, attributes);
+      } catch (error) {
+        warn("wx canvas getContext failed for " + contextType + " with sanitized attributes.", error);
+      }
+      if (!context && arguments.length > 1) {
+        try {
+          context = original.call(this, contextType);
+        } catch (error) {
+          warn("wx canvas getContext failed for " + contextType + " without attributes.", error);
+        }
+      }
+      recordHostActivity("canvas.getContext.result", {
+        type: contextType,
+        hasContext: Boolean(context),
+      });
+      if (contextType === "webgl" || contextType === "webgl2") {
+        if (context) {
+          wrapWebGLContext(context, canvas, contextType);
+        }
+        emitRuntimeLog("info", "canvas-get-context-result", {
+          type: contextType,
+          hasContext: Boolean(context),
+          canvasId: String(safeGetValue(canvas, "id") || ""),
+          width: getNumberProperty(canvas, "width", 0),
+          height: getNumberProperty(canvas, "height", 0),
+          attributes,
+        });
+      }
+      return context;
+    };
+    try {
+      Object.defineProperty(wrapped, "__jsbradgeGetContextWrapped", {
+        value: true,
+      });
+    } catch (error) {
+      wrapped.__jsbradgeGetContextWrapped = true;
+    }
+    safeSetValue(canvas, "getContext", wrapped);
+  }
+
+  function wrapWebGLContext(context, canvas, contextType) {
+    if (!context || context.__jsbradgeWebGLWrapped) {
+      return;
+    }
+    const counters = {};
+    const wrapMethod = function wrapMethod(name, sampleEvery) {
+      const original = context[name];
+      if (typeof original !== "function") {
+        return;
+      }
+      try {
+        context[name] = function jsbradgeWebGLMethod() {
+          counters[name] = (counters[name] || 0) + 1;
+          const count = counters[name];
+          if (count === 1 || (sampleEvery > 0 && count % sampleEvery === 0)) {
+            emitRuntimeLog("info", "webgl-call", {
+              method: name,
+              count,
+              contextType,
+              canvasId: String(safeGetValue(canvas, "id") || ""),
+              width: getNumberProperty(canvas, "width", 0),
+              height: getNumberProperty(canvas, "height", 0),
+              args: normalizeWebGLArgs(arguments),
+            });
+          }
+          return original.apply(this, arguments);
+        };
+      } catch (error) {
+        // Some host contexts expose read-only methods. Diagnostics are best-effort.
+      }
+    };
+    wrapMethod("clearColor", 60);
+    wrapMethod("clear", 60);
+    wrapMethod("viewport", 60);
+    wrapMethod("drawArrays", 60);
+    wrapMethod("drawElements", 60);
+    wrapMethod("flush", 60);
+    wrapMethod("finish", 60);
+    try {
+      Object.defineProperty(context, "__jsbradgeWebGLWrapped", { value: true });
+      Object.defineProperty(context, "__jsbradgeWebGLCounters", { value: counters });
+    } catch (error) {
+      context.__jsbradgeWebGLWrapped = true;
+      context.__jsbradgeWebGLCounters = counters;
+    }
+  }
+
+  function normalizeWebGLArgs(args) {
+    const result = [];
+    for (let index = 0; index < Math.min(args.length, 6); index += 1) {
+      const value = args[index];
+      if (typeof value === "number" || typeof value === "boolean" || typeof value === "string") {
+        result.push(value);
+      } else if (value == null) {
+        result.push(value);
+      } else {
+        result.push(Object.prototype.toString.call(value));
+      }
+    }
+    return result;
+  }
+
+  function sanitizeWebGLContextAttributes(attributes) {
+    const source = attributes && typeof attributes === "object" ? attributes : {};
+    const allowed = {};
+    for (const key of [
+      "alpha",
+      "depth",
+      "stencil",
+      "antialias",
+      "premultipliedAlpha",
+      "preserveDrawingBuffer",
+      "failIfMajorPerformanceCaveat",
+      "xrCompatible",
+      "desynchronized",
+    ]) {
+      if (typeof source[key] === "boolean") {
+        allowed[key] = source[key];
+      }
+    }
+    if (typeof source.powerPreference === "string") {
+      allowed.powerPreference = source.powerPreference;
+    }
+    return allowed;
+  }
+
+  function installFetch() {
+    safeSetValue(root, "Headers", MiniHeaders);
+    safeSetValue(root, "ReadableStream", MiniReadableStream);
+    safeSetValue(root, "Response", MiniResponse);
+    safeSetValue(root, "fetch", fetchMiniGameFile);
+  }
+
+  function fetchMiniGameFile(input) {
+    const url = normalizeFetchUrl(input);
+    const pathOnlyWasmResponse = createPathOnlyWasmResponse(url);
+    if (pathOnlyWasmResponse) {
+      return Promise.resolve(pathOnlyWasmResponse);
+    }
+    const embeddedResponse = readEmbeddedAsset(url);
+    if (embeddedResponse) {
+      return Promise.resolve(embeddedResponse);
+    }
+    if (/^https?:\/\//i.test(url)) {
+      emitRuntimeLog("info", "fetch-remote", { url });
+      return requestRemote(url);
+    }
+    const remoteUrl = resolveRemoteAssetUrl(url);
+    if (remoteUrl) {
+      emitRuntimeLog("info", "fetch-remote", { url, remoteUrl });
+      return requestRemote(remoteUrl);
+    }
+    return readLocalFile(url);
+  }
+
+  function createPathOnlyWasmResponse(filePath) {
+    if (!shouldUsePathOnlyWasmResponse(filePath)) {
+      return null;
+    }
+    const packagePath = resolveCompressedPackageWasmPath(filePath);
+    emitRuntimeLog("info", "fetch-wasm-path-only", { url: filePath, packagePath });
+    recordHostActivity("fetch.wasm-path-only", { filePath, packagePath });
+    return new MiniResponse(new ArrayBuffer(0), {
+      status: 200,
+      url: filePath,
+      headers: { "content-type": "application/wasm" },
+    });
+  }
+
+  function shouldUsePathOnlyWasmResponse(filePath) {
+    const normalizedPath = String(filePath || "");
+    if (!/\.wasm(?:[?#]|$)/i.test(normalizedPath)) {
+      return false;
+    }
+    if (/^https?:\/\//i.test(normalizedPath) || resolveRemoteAssetUrl(normalizedPath)) {
+      return false;
+    }
+    const wasmInstantiateMode = String(safeGetValue(root, "__jsbradgeWasmInstantiateMode") || "").toLowerCase();
+    if (wasmInstantiateMode === "arraybuffer") {
+      return false;
+    }
+    const webAssembly = safeGetValue(root, "WebAssembly") || safeGetValue(root, "WXWebAssembly");
+    if (!isPathBasedWebAssembly(webAssembly)) {
+      return false;
+    }
+    return Boolean(resolveCompressedPackageWasmPath(filePath));
+  }
+
+  function readEmbeddedAsset(filePath) {
+    const normalized = String(filePath || "").replace(/\\/g, "/").replace(/^\/+/, "").replace(/^\.\//, "");
+    const embeddedAssets = root.__jsbradgeEmbeddedGodotAssets || {};
+    const encoded = embeddedAssets[normalized] || embeddedAssets["./" + normalized];
+    if (!encoded) {
+      return null;
+    }
+    try {
+      emitRuntimeLog("info", "fetch-embedded", { url: normalized });
+      return new MiniResponse(decodeBase64ToArrayBuffer(String(encoded)), { status: 200, url: normalized });
+    } catch (error) {
+      emitRuntimeLog("error", "fetch-embedded.failed", error);
+      return new MiniResponse(new ArrayBuffer(0), { status: 500, url: normalized });
+    }
+  }
+
+  function normalizeFetchUrl(input) {
+    const raw = typeof input === "string" ? input : String(input && input.url ? input.url : input);
+    return raw.replace(/^wechatgame:\/\//, "").replace(/^\.\//, "").split("?")[0].split("#")[0];
+  }
+
+  function resolveRemoteAssetUrl(filePath) {
+    const normalized = String(filePath || "").replace(/\\/g, "/").replace(/^\/+/, "").replace(/^\.\//, "");
+    const remoteAssets = root.__jsbradgeRemoteGodotAssets || {};
+    if (remoteAssets[normalized]) {
+      return remoteAssets[normalized];
+    }
+    if (remoteAssets["./" + normalized]) {
+      return remoteAssets["./" + normalized];
+    }
+    return "";
+  }
+
+  function readLocalFile(filePath) {
+    emitRuntimeLog("info", "fetch-local", { url: filePath });
+    recordHostActivity("fetch.local", { filePath });
+    const fsManager = wx && typeof wx.getFileSystemManager === "function" ? wx.getFileSystemManager() : null;
+    if (!fsManager || typeof fsManager.readFile !== "function") {
+      return Promise.resolve(new MiniResponse(new ArrayBuffer(0), { status: 404, url: filePath }));
+    }
+    return new Promise(function resolveFile(resolve) {
+      fsManager.readFile({
+        filePath,
+        success: function success(result) {
+          resolve(new MiniResponse(result.data || new ArrayBuffer(0), { status: 200, url: filePath }));
+        },
+        fail: function fail(error) {
+          warn("wx.readFile failed: " + filePath, error);
+          resolve(new MiniResponse(new ArrayBuffer(0), { status: 404, url: filePath }));
+        },
+      });
+    });
+  }
+
+  function requestRemote(url) {
+    recordHostActivity("fetch.remote", { url });
+    if (!wx) {
+      return Promise.resolve(new MiniResponse(new ArrayBuffer(0), { status: 404, url }));
+    }
+    if (nativeFetch) {
+      return requestRemoteNativeFetch(url);
+    }
+    if (typeof wx.downloadFile === "function") {
+      return downloadRemoteFile(url);
+    }
+    if (typeof wx.request !== "function") {
+      return Promise.resolve(new MiniResponse(new ArrayBuffer(0), { status: 404, url }));
+    }
+    return requestRemoteArrayBuffer(url);
+  }
+
+  function requestRemoteNativeFetch(url) {
+    recordHostActivity("native-fetch.remote", { url });
+    return nativeFetch(url)
+      .then(function handleNativeFetchResponse(response) {
+        if (!response || typeof response.arrayBuffer !== "function") {
+          throw new Error("Native fetch response is missing arrayBuffer().");
+        }
+        const status = response.status || 200;
+        if (status < 200 || status >= 300) {
+          return new MiniResponse(new ArrayBuffer(0), { status, url });
+        }
+        return response.arrayBuffer().then(function createNativeFetchResponse(buffer) {
+          emitRuntimeLog("info", "native-fetch.remote.success", { url, status });
+          return new MiniResponse(buffer || new ArrayBuffer(0), {
+            status,
+            url: response.url || url,
+            headers: response.headers || {},
+          });
+        });
+      })
+      .catch(function handleNativeFetchError(error) {
+        emitRuntimeLog("warn", "native-fetch.remote.fallback", normalizeRuntimeLogArg(error));
+        if (typeof wx.downloadFile === "function") {
+          return downloadRemoteFile(url);
+        }
+        if (typeof wx.request === "function") {
+          return requestRemoteArrayBuffer(url);
+        }
+        return new MiniResponse(new ArrayBuffer(0), { status: 500, url });
+      });
+  }
+
+  function downloadRemoteFile(url) {
+    const fsManager = wx && typeof wx.getFileSystemManager === "function" ? wx.getFileSystemManager() : null;
+    if (!fsManager || typeof fsManager.readFile !== "function") {
+      return requestRemoteArrayBuffer(url);
+    }
+    return new Promise(function resolveDownload(resolve) {
+      wx.downloadFile({
+        url,
+        success: function success(result) {
+          const status = result.statusCode || 200;
+          const filePath = result.tempFilePath || result.filePath || "";
+          emitRuntimeLog("info", "wx.downloadFile.success", { url, status, hasFilePath: Boolean(filePath) });
+          if (status < 200 || status >= 300 || !filePath) {
+            resolve(new MiniResponse(new ArrayBuffer(0), { status: status || 500, url }));
+            return;
+          }
+          fsManager.readFile({
+            filePath,
+            success: function successRead(readResult) {
+              emitRuntimeLog("info", "wx.downloadFile.readFile.success", { url });
+              resolve(new MiniResponse(readResult.data || new ArrayBuffer(0), { status, url }));
+            },
+            fail: function failRead(error) {
+              warn("wx.readFile failed for downloaded file: " + url, error);
+              resolve(new MiniResponse(new ArrayBuffer(0), { status: 500, url }));
+            },
+          });
+        },
+        fail: function fail(error) {
+          warn("wx.downloadFile failed: " + url, error);
+          resolve(new MiniResponse(new ArrayBuffer(0), { status: 500, url }));
+        },
+        complete: function completeDownload() {},
+      });
+    });
+  }
+
+  function requestRemoteArrayBuffer(url) {
+    return new Promise(function resolveRequest(resolve) {
+      wx.request({
+        url,
+        responseType: "arraybuffer",
+        success: function success(result) {
+          resolve(new MiniResponse(result.data || new ArrayBuffer(0), { status: result.statusCode || 200, url }));
+        },
+        fail: function fail(error) {
+          warn("wx.request failed: " + url, error);
+          resolve(new MiniResponse(new ArrayBuffer(0), { status: 500, url }));
+        },
+        complete: function completeRequest() {},
+      });
+    });
+  }
+
+  function MiniHeaders(init) {
+    this.values = {};
+    if (Array.isArray(init)) {
+      for (const pair of init) {
+        this.set(pair[0], pair[1]);
+      }
+    } else if (init && typeof init === "object") {
+      for (const key of Object.keys(init)) {
+        this.set(key, init[key]);
+      }
+    }
+  }
+
+  MiniHeaders.prototype.get = function get(name) {
+    return this.values[String(name).toLowerCase()] || null;
+  };
+
+  MiniHeaders.prototype.set = function set(name, value) {
+    this.values[String(name).toLowerCase()] = String(value);
+  };
+
+  MiniHeaders.prototype.forEach = function forEach(callback, thisArg) {
+    for (const name of Object.keys(this.values)) {
+      callback.call(thisArg, this.values[name], name, this);
+    }
+  };
+
+  function MiniReadableStream(source) {
+    this.chunks = [];
+    this.closed = false;
+    this.error = null;
+    this.waiters = [];
+
+    if (source && typeof source.start === "function") {
+      try {
+        source.start({
+          enqueue: this.enqueue.bind(this),
+          close: this.close.bind(this),
+          error: this.fail.bind(this),
+        });
+      } catch (error) {
+        this.fail(error);
+      }
+    }
+  }
+
+  MiniReadableStream.from = function from(value) {
+    const stream = new MiniReadableStream();
+    stream.enqueue(toUint8Array(value));
+    stream.close();
+    return stream;
+  };
+
+  MiniReadableStream.prototype.enqueue = function enqueue(chunk) {
+    this.chunks.push(toUint8Array(chunk));
+    this.flushWaiters();
+  };
+
+  MiniReadableStream.prototype.close = function close() {
+    this.closed = true;
+    this.flushWaiters();
+  };
+
+  MiniReadableStream.prototype.fail = function fail(error) {
+    this.error = error;
+    this.closed = true;
+    this.flushWaiters();
+  };
+
+  MiniReadableStream.prototype.flushWaiters = function flushWaiters() {
+    const waiters = this.waiters.splice(0, this.waiters.length);
+    for (const waiter of waiters) {
+      waiter();
+    }
+  };
+
+  MiniReadableStream.prototype.getReader = function getReader() {
+    const stream = this;
+    let index = 0;
+    function readChunk() {
+      if (stream.error) {
+        return Promise.reject(stream.error);
+      }
+      if (index < stream.chunks.length) {
+        const value = stream.chunks[index];
+        index += 1;
+        return Promise.resolve({ value, done: false });
+      }
+      if (stream.closed) {
+        return Promise.resolve({ value: undefined, done: true });
+      }
+      return new Promise(function wait(resolve, reject) {
+        stream.waiters.push(function retry() {
+          readChunk().then(resolve).catch(reject);
+        });
+      });
+    }
+    return {
+      read: readChunk,
+    };
+  };
+
+  MiniReadableStream.prototype.arrayBuffer = function arrayBuffer() {
+    const reader = this.getReader();
+    const chunks = [];
+    return readNext().then(function done() {
+      return concatChunks(chunks).buffer;
+    });
+
+    function readNext() {
+      return reader.read().then(function handle(result) {
+        if (result.done) {
+          return Promise.resolve();
+        }
+        chunks.push(toUint8Array(result.value));
+        return readNext();
+      });
+    }
+  };
+
+  function MiniResponse(body, init) {
+    const options = init || {};
+    this.__jsbradgeMiniResponse = true;
+    this.status = options.status || 200;
+    this.ok = this.status >= 200 && this.status < 300;
+    this.url = options.url || "";
+    this.headers = options.headers instanceof MiniHeaders ? options.headers : new MiniHeaders(options.headers || {});
+    this._body = body instanceof MiniReadableStream ? body : MiniReadableStream.from(body || new ArrayBuffer(0));
+  }
+
+  Object.defineProperty(MiniResponse.prototype, "body", {
+    get: function body() {
+      return this._body;
+    },
+  });
+
+  MiniResponse.prototype.arrayBuffer = function arrayBuffer() {
+    const responseUrl = this.url;
+    return this._body.arrayBuffer().then(function tagWasmBuffer(buffer) {
+      return rememberWasmBufferUrl(buffer, responseUrl);
+    });
+  };
+
+  MiniResponse.prototype.clone = function clone() {
+    return new MiniResponse(this._body, {
+      status: this.status,
+      url: this.url,
+      headers: this.headers,
+    });
+  };
+
+  MiniResponse.prototype.abort = function abort() {
+    recordHostActivity("mini-response.abort", { url: this.url || "" });
+    emitRuntimeLog("warn", "mini-response.abort-ignored", { url: this.url || "" });
+    return undefined;
+  };
+
+  function toUint8Array(value) {
+    if (!value) {
+      return new Uint8Array(0);
+    }
+    if (value instanceof Uint8Array) {
+      return value;
+    }
+    if (value instanceof ArrayBuffer) {
+      return new Uint8Array(value);
+    }
+    if (ArrayBuffer.isView(value)) {
+      return new Uint8Array(value.buffer, value.byteOffset, value.byteLength);
+    }
+    if (typeof value === "string") {
+      if (root.TextEncoder) {
+        return new root.TextEncoder().encode(value);
+      }
+      const bytes = new Uint8Array(value.length);
+      for (let i = 0; i < value.length; i += 1) {
+        bytes[i] = value.charCodeAt(i) & 255;
+      }
+      return bytes;
+    }
+    return new Uint8Array(0);
+  }
+
+  function decodeBase64ToArrayBuffer(value) {
+    if (wx && typeof wx.base64ToArrayBuffer === "function") {
+      return wx.base64ToArrayBuffer(value);
+    }
+    if (typeof root.atob === "function") {
+      const binary = root.atob(value);
+      const bytes = new Uint8Array(binary.length);
+      for (let index = 0; index < binary.length; index += 1) {
+        bytes[index] = binary.charCodeAt(index) & 0xff;
+      }
+      return bytes.buffer;
+    }
+    return decodeBase64Manually(value).buffer;
+  }
+
+  function decodeBase64Manually(value) {
+    const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    const clean = String(value || "").replace(/[^A-Za-z0-9+/=]/g, "");
+    const output = [];
+    for (let index = 0; index < clean.length; index += 4) {
+      const a = alphabet.indexOf(clean.charAt(index));
+      const b = alphabet.indexOf(clean.charAt(index + 1));
+      const c = clean.charAt(index + 2) === "=" ? -1 : alphabet.indexOf(clean.charAt(index + 2));
+      const d = clean.charAt(index + 3) === "=" ? -1 : alphabet.indexOf(clean.charAt(index + 3));
+      if (a < 0 || b < 0) {
+        continue;
+      }
+      const triple = (a << 18) | (b << 12) | ((c < 0 ? 0 : c) << 6) | (d < 0 ? 0 : d);
+      output.push((triple >> 16) & 0xff);
+      if (c >= 0) {
+        output.push((triple >> 8) & 0xff);
+      }
+      if (d >= 0) {
+        output.push(triple & 0xff);
+      }
+    }
+    return Uint8Array.from(output);
+  }
+
+  function concatChunks(chunks) {
+    let length = 0;
+    for (const chunk of chunks) {
+      length += chunk.byteLength;
+    }
+    const bytes = new Uint8Array(length);
+    let offset = 0;
+    for (const chunk of chunks) {
+      bytes.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
+    return bytes;
+  }
+
+  function installCrypto() {
+    if (root.crypto && typeof root.crypto.getRandomValues === "function") {
+      return;
+    }
+    const crypto = ensureObjectProperty("crypto", {});
+    safeSetDefault(crypto, "getRandomValues", function getRandomValues(view) {
+      for (let i = 0; i < view.length; i += 1) {
+        view[i] = Math.floor(Math.random() * 256);
+      }
+      return view;
+    });
+  }
+
+  function installAudioContextFallback() {
+    if (root.AudioContext || root.webkitAudioContext) {
+      return;
+    }
+    function MiniAudioContext() {}
+    MiniAudioContext.prototype.resume = function resume() {
+      return Promise.resolve();
+    };
+    MiniAudioContext.prototype.close = function close() {
+      return Promise.resolve();
+    };
+    safeSetDefault(root, "AudioContext", MiniAudioContext);
+  }
+
+  function disableStreamingForMiniGameResponses() {
+    if (!root.WebAssembly || typeof root.WebAssembly.instantiateStreaming !== "function") {
+      return;
+    }
+    try {
+      root.WebAssembly.instantiateStreaming = undefined;
+      emitRuntimeLog("info", "webassembly-streaming-disabled", {});
+    } catch (error) {
+      warn("Unable to disable WebAssembly.instantiateStreaming", error);
+    }
+  }
+
+  function addListener(target, type, listener) {
+    if (typeof listener !== "function") {
+      return;
+    }
+    let byType = eventTargets.get(target);
+    if (!byType) {
+      byType = {};
+      eventTargets.set(target, byType);
+    }
+    const key = String(type);
+    byType[key] = byType[key] || [];
+    byType[key].push(listener);
+  }
+
+  function removeListener(target, type, listener) {
+    const byType = eventTargets.get(target);
+    const listeners = byType && byType[String(type)];
+    if (!listeners) {
+      return;
+    }
+    const index = listeners.indexOf(listener);
+    if (index >= 0) {
+      listeners.splice(index, 1);
+    }
+  }
+
+  function dispatch(target, event) {
+    const type = String(event && event.type ? event.type : event);
+    const byType = eventTargets.get(target);
+    const listeners = byType && byType[type] ? byType[type].slice() : [];
+    for (const listener of listeners) {
+      listener.call(target, event);
+    }
+  }
+
+  function normalizeLanguage(language) {
+    return String(language).replace("_", "-") || "zh-CN";
+  }
+
+  function warn(message, error) {
+    if (root.console && typeof root.console.warn === "function") {
+      root.console.warn("[JsBradge WeChat adapter] " + message, error || "");
+    }
+  }
+})(typeof globalThis !== "undefined" ? globalThis : this);

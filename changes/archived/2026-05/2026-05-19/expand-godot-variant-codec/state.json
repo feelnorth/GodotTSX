@@ -1,0 +1,30 @@
+{
+  "version": "1.0",
+  "feature": "expand-godot-variant-codec",
+  "mode": "full",
+  "status": "archived",
+  "current_step": "archived",
+  "affects": [
+    "js-core",
+    "godot-js-bridge-demo",
+    "tests",
+    "docs/project"
+  ],
+  "completed": [
+    "api_change_doc",
+    "archived",
+    "code_review",
+    "design_doc",
+    "docs_updated",
+    "implementation_complete",
+    "index_regenerated",
+    "proposal_complete",
+    "skill_updated",
+    "tasks_complete",
+    "tests_passed",
+    "verification_passed"
+  ],
+  "pending": [],
+  "blocked_by": [],
+  "last_updated": "2026-05-19T11:55:00+08:00"
+}

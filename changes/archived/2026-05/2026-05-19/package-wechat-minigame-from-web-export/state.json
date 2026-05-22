@@ -1,0 +1,27 @@
+{
+  "version": "1.0",
+  "feature": "package-wechat-minigame-from-web-export",
+  "mode": "full",
+  "status": "archived",
+  "current_step": "archived",
+  "affects": [
+    "tools",
+    "wechat-host",
+    "tests",
+    "package.json",
+    "docs/project"
+  ],
+  "completed": [
+    "archived",
+    "implementation_complete",
+    "index_regenerated",
+    "proposal_complete",
+    "skill_updated",
+    "tasks_complete",
+    "tests_passed",
+    "verification_passed"
+  ],
+  "pending": [],
+  "blocked_by": [],
+  "last_updated": "2026-05-19T12:37:08+08:00"
+}

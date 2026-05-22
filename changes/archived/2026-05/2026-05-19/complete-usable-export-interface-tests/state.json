@@ -1,0 +1,32 @@
+{
+  "version": "1.0",
+  "feature": "complete-usable-export-interface-tests",
+  "mode": "full",
+  "status": "archived",
+  "current_step": "archived",
+  "affects": [
+    "js-core",
+    "tools/generate-godot-api",
+    "godot-js-bridge-demo",
+    "wechat-host",
+    "sample-game",
+    "tests",
+    "docs/project"
+  ],
+  "completed": [
+    "archived",
+    "commercial_features_complete",
+    "docs_updated",
+    "export_interface_tests_written",
+    "implementation_complete",
+    "index_regenerated",
+    "proposal_complete",
+    "skill_updated",
+    "tasks_complete",
+    "tests_passed",
+    "verification_passed"
+  ],
+  "pending": [],
+  "blocked_by": [],
+  "last_updated": "2026-05-19T00:25:00.000Z"
+}

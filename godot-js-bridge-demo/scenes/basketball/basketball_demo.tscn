@@ -1,0 +1,59 @@
+[gd_scene load_steps=8 format=3 uid="uid://jsbradge_basketball_demo"]
+
+[ext_resource type="Script" path="res://scripts/basketball/basketball_game_manager.gd" id="1_game"]
+[ext_resource type="Script" path="res://scripts/bridge/bridge_runtime.gd" id="2_bridge"]
+[ext_resource type="Script" path="res://scripts/bridge/js_behaviour_host.gd" id="3_js_host"]
+[ext_resource type="PackedScene" path="res://assets/basketball/models/Basketball_Court.fbx" id="4_court"]
+[ext_resource type="PackedScene" path="res://assets/basketball/models/basketball_stand.fbx" id="5_stand"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_prescore"]
+size = Vector3(0.35, 1.2, 1.2)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_scored"]
+size = Vector3(0.35, 0.8, 0.8)
+
+[node name="BasketballDemo" type="Node3D"]
+script = ExtResource("1_game")
+
+[node name="BridgeRuntime" type="Node" parent="."]
+script = ExtResource("2_bridge")
+
+[node name="JSGameManagerHost" type="Node" parent="."]
+script = ExtResource("3_js_host")
+bridge_runtime_path = NodePath("../BridgeRuntime")
+target_node_path = NodePath("..")
+js_class_name = "JSGameManager"
+object_handle = "basketball_manager"
+
+[node name="BasketballCourtAsset" parent="." instance=ExtResource("4_court")]
+
+[node name="BasketballStandAsset" parent="." instance=ExtResource("5_stand")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.2, 0, 0)
+
+[node name="Camera3D" type="Camera3D" parent="."]
+transform = Transform3D(0.87206, -0.174837, 0.456978, 0, 0.93358, 0.358368, -0.489399, -0.312508, 0.814079, -6.2, 3.4, 6.4)
+current = true
+fov = 50.0
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.707107, -0.353553, 0.612372, 0, 0.866025, 0.5, -0.707107, -0.353553, 0.612372, 0, 5, 0)
+light_energy = 1.8
+
+[node name="BallSpawnPoint" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.2, 0.7, 0)
+
+[node name="PrescoreTrigger" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.8, 2.05, 0)
+monitoring = true
+monitorable = true
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="PrescoreTrigger"]
+shape = SubResource("BoxShape3D_prescore")
+
+[node name="ScoredTrigger" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.25, 1.85, 0)
+monitoring = true
+monitorable = true
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="ScoredTrigger"]
+shape = SubResource("BoxShape3D_scored")

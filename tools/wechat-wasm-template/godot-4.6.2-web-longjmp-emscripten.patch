@@ -1,0 +1,19 @@
+diff --git a/platform/web/detect.py b/platform/web/detect.py
+--- a/platform/web/detect.py
++++ b/platform/web/detect.py
+@@ -313,9 +313,13 @@ def configure(env: "SConsEnvironment"):
+     # Wrap the JavaScript support code around a closure named Godot.
+     env.Append(LINKFLAGS=["-sMODULARIZE=1", "-sEXPORT_NAME='Godot'"])
+ 
+-    # Force long jump mode to 'wasm'
+-    env.Append(CCFLAGS=["-sSUPPORT_LONGJMP='wasm'"])
+-    env.Append(LINKFLAGS=["-sSUPPORT_LONGJMP='wasm'"])
++    # JsBradge / WeChat Mini Game compatibility:
++    # current WXWebAssembly in WeChat DevTools rejects the Wasm EH exception
++    # section emitted by SUPPORT_LONGJMP='wasm'. Use Emscripten JS longjmp
++    # support for custom WeChat templates.
++    env.Append(CCFLAGS=["-sSUPPORT_LONGJMP='emscripten'"])
++    env.Append(LINKFLAGS=["-sSUPPORT_LONGJMP='emscripten'"])
+ 
+     # Allow increasing memory buffer size during runtime. This is efficient
+     # when using WebAssembly (in comparison to asm.js) and works well for

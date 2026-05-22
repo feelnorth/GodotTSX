@@ -1,0 +1,511 @@
+const fs = require("fs");
+const path = require("path");
+
+const [, , inputPath, outputPath] = process.argv;
+
+if (!inputPath || !outputPath) {
+  console.error("Usage: node tools/generate-godot-api/generate-godot-api.cjs <extension-api.json> <output.ts>");
+  process.exit(1);
+}
+
+const api = JSON.parse(fs.readFileSync(inputPath, "utf8"));
+const classes = Array.isArray(api.classes) ? api.classes : [];
+const singletons = Array.isArray(api.singletons) ? api.singletons : [];
+const classByName = new Map(classes.map(cls => [cls.name, cls]));
+
+const TYPESCRIPT_RESERVED_IDENTIFIERS = new Set([
+  "abstract",
+  "any",
+  "arguments",
+  "as",
+  "asserts",
+  "async",
+  "await",
+  "bigint",
+  "boolean",
+  "break",
+  "case",
+  "catch",
+  "class",
+  "const",
+  "constructor",
+  "continue",
+  "debugger",
+  "declare",
+  "default",
+  "delete",
+  "do",
+  "else",
+  "enum",
+  "eval",
+  "export",
+  "extends",
+  "false",
+  "finally",
+  "for",
+  "from",
+  "function",
+  "get",
+  "global",
+  "if",
+  "implements",
+  "import",
+  "in",
+  "infer",
+  "instanceof",
+  "interface",
+  "is",
+  "keyof",
+  "let",
+  "module",
+  "namespace",
+  "never",
+  "new",
+  "null",
+  "number",
+  "object",
+  "of",
+  "out",
+  "override",
+  "package",
+  "private",
+  "protected",
+  "public",
+  "readonly",
+  "require",
+  "return",
+  "satisfies",
+  "set",
+  "static",
+  "string",
+  "super",
+  "switch",
+  "symbol",
+  "this",
+  "throw",
+  "true",
+  "try",
+  "type",
+  "typeof",
+  "undefined",
+  "unique",
+  "unknown",
+  "var",
+  "void",
+  "while",
+  "with",
+  "yield",
+]);
+
+function sanitizeIdentifier(name, fallback = "value") {
+  const raw = name === undefined || name === null || name === "" ? fallback : String(name);
+  let cleaned = sanitizeNamePart(raw, fallback);
+  if (TYPESCRIPT_RESERVED_IDENTIFIERS.has(cleaned)) {
+    cleaned = `${cleaned}Value`;
+  }
+  return cleaned;
+}
+
+function sanitizeNamePart(name, fallback = "value") {
+  const raw = name === undefined || name === null || name === "" ? fallback : String(name);
+  let cleaned = raw.replace(/[^a-zA-Z0-9_$]/g, "_");
+  if (!cleaned) {
+    cleaned = fallback;
+  }
+  if (!/^[a-zA-Z_$]/.test(cleaned)) {
+    cleaned = `_${cleaned}`;
+  }
+  return cleaned;
+}
+
+function uniqueIdentifier(name, usedNames, fallback = "value") {
+  const base = sanitizeIdentifier(name, fallback);
+  let candidate = base;
+  let suffix = 2;
+  while (usedNames.has(candidate)) {
+    candidate = `${base}${suffix}`;
+    suffix += 1;
+  }
+  usedNames.add(candidate);
+  return candidate;
+}
+
+function camelFromSanitized(identifier) {
+  return identifier.replace(/_+([a-zA-Z0-9_$])/g, (_, c) => c.toUpperCase());
+}
+
+function methodName(name) {
+  const raw = String(name);
+  const sanitized = sanitizeNamePart(raw);
+  if (raw.startsWith("_")) {
+    const body = sanitized.replace(/^_+/, "");
+    const camelBody = camelFromSanitized(body);
+    return camelBody ? `private${camelBody[0].toUpperCase()}${camelBody.slice(1)}` : "privateMethod";
+  }
+  return camelFromSanitized(sanitized);
+}
+
+function pascalName(name) {
+  const camel = methodName(name);
+  return camel[0].toUpperCase() + camel.slice(1);
+}
+
+function isKnownClassType(godotType) {
+  return classByName.has(godotType);
+}
+
+function classInherits(godotName, expectedBase) {
+  let current = classByName.get(godotName);
+  while (current) {
+    if (current.name === expectedBase || current.inherits === expectedBase) {
+      return true;
+    }
+    current = current.inherits ? classByName.get(current.inherits) : null;
+  }
+  return false;
+}
+
+function classKindFor(cls) {
+  if (classInherits(cls.name, "Resource")) {
+    return "resource";
+  }
+  if (classInherits(cls.name, "Node")) {
+    return "node";
+  }
+  return "object";
+}
+
+function tsType(godotType, position = "value") {
+  switch (godotType) {
+    case "void":
+      return "void";
+    case "bool":
+      return "boolean";
+    case "int":
+    case "float":
+      return "number";
+    case "String":
+    case "StringName":
+    case "NodePath":
+      return "string";
+    case "Vector2":
+      return "GodotVector2";
+    case "Vector2i":
+      return "GodotVector2i";
+    case "Vector3":
+      return "GodotVector3";
+    case "Vector3i":
+      return "GodotVector3i";
+    case "Vector4":
+      return "GodotVector4";
+    case "Vector4i":
+      return "GodotVector4i";
+    case "Rect2":
+      return "GodotRect2";
+    case "Rect2i":
+      return "GodotRect2i";
+    case "Color":
+      return "GodotColor";
+    case "Quaternion":
+      return "GodotQuaternion";
+    case "Array":
+      return position === "argument" ? "readonly GodotVariantInput[]" : "readonly GodotVariant[]";
+    case "Dictionary":
+      return position === "argument" ? "{ readonly [key: string]: GodotVariantInput }" : "{ readonly [key: string]: GodotVariant }";
+    default:
+      if (isKnownClassType(godotType)) {
+        return position === "argument" ? "GodotPapiObjectProxy | ObjectRef | GodotObjectHandle" : `${sanitizeIdentifier(godotType)}Api`;
+      }
+      return "GodotVariant";
+  }
+}
+
+function collectInheritedItems(cls, field) {
+  const chain = [];
+  let current = cls;
+  while (current) {
+    chain.unshift(current);
+    current = current.inherits ? classByName.get(current.inherits) : null;
+  }
+
+  const byName = new Map();
+  for (const chainItem of chain) {
+    for (const item of chainItem[field] ?? []) {
+      byName.set(item.name, item);
+    }
+  }
+  return [...byName.values()];
+}
+
+function methodNamesFor(items, prefix = "") {
+  return items.map(item => `${prefix}${pascalName(item.name)}`);
+}
+
+const BASE_RESERVED_METHODS = [
+  "handle",
+  "className",
+  "toVariant",
+  "setProperty",
+  "getProperty",
+  "callMethod",
+  "signal",
+  "release",
+  "isValid",
+];
+
+function hasDefaultValue(arg) {
+  return Boolean(arg.default_value !== undefined || arg.has_default_value);
+}
+
+function emitConstructor(className) {
+  return [
+    `  constructor(private readonly generatedRuntime: GodotPapiRuntime, ref: ObjectRef) {`,
+    `    super(generatedRuntime, ref);`,
+    `  }`,
+  ].join("\n");
+}
+
+function emitProperty(prop, reservedNames) {
+  const name = sanitizeIdentifier(prop.name);
+  const getterName = reservedNames.has(name) ? `${name}Property` : name;
+  const propKey = JSON.stringify(prop.name);
+  const setterName = `set${pascalName(prop.name)}`;
+  const lines = [];
+  if (isKnownClassType(prop.type)) {
+    lines.push(
+      `  get ${getterName}(): Promise<${tsType(prop.type)}> {`,
+      `    return this.getProperty<GodotPapiObjectProxy>(${propKey}).then(ref => wrapGeneratedPapiObject<${tsType(prop.type)}>(this.generatedRuntime, ref));`,
+      "  }",
+    );
+  } else {
+    lines.push(
+      `  get ${getterName}(): Promise<${tsType(prop.type)}> {`,
+      `    return this.getProperty<${tsType(prop.type)}>(${propKey});`,
+      "  }",
+    );
+  }
+  lines.push(
+    `  set${pascalName(prop.name)}Property(value: ${tsType(prop.type, "argument")}): Promise<void> {`,
+    `    return this.setProperty(${propKey}, toGeneratedPapiArg(value));`,
+    "  }",
+  );
+  if (!reservedNames.has(setterName)) {
+    lines.push(
+      `  ${setterName}(value: ${tsType(prop.type, "argument")}): Promise<void> {`,
+      `    return this.setProperty(${propKey}, toGeneratedPapiArg(value));`,
+      "  }",
+    );
+  }
+  return lines.join("\n");
+}
+
+function emitMethod(method) {
+  const name = `call${pascalName(method.name)}`;
+  const args = Array.isArray(method.arguments) ? method.arguments : [];
+  const usedArgNames = new Set();
+  const generatedArgs = args.map((arg, index) => ({
+    source: arg,
+    localName: uniqueIdentifier(arg.name || `arg${index}`, usedArgNames, `arg${index}`),
+  }));
+  const params = generatedArgs
+    .map(({ source, localName }) => {
+      const optional = hasDefaultValue(source) ? "?" : "";
+      return `${localName}${optional}: ${tsType(source.type, "argument")}`;
+    })
+    .join(", ");
+  const returnGodotType = method.return_value?.type ?? "void";
+  const returnType = tsType(returnGodotType);
+  const bodyReturnType = returnType === "void" ? "void" : returnType;
+  const lines = [`  ${name}(${params}): Promise<${bodyReturnType}> {`, "    const callArgs: GodotVariantInput[] = [];"];
+  for (const { source, localName } of generatedArgs) {
+    if (hasDefaultValue(source)) {
+      lines.push(`    if (${localName} !== undefined) {`);
+      lines.push(`      callArgs.push(toGeneratedPapiArg(${localName}));`);
+      lines.push("    }");
+    } else {
+      lines.push(`    callArgs.push(toGeneratedPapiArg(${localName}));`);
+    }
+  }
+  if (returnGodotType === "void") {
+    lines.push(`    return this.callMethod(${JSON.stringify(method.name)}, callArgs).then(() => undefined);`);
+  } else if (isKnownClassType(returnGodotType)) {
+    lines.push(`    return this.callMethod<GodotPapiObjectProxy>(${JSON.stringify(method.name)}, callArgs).then(ref => wrapGeneratedPapiObject<${returnType}>(this.generatedRuntime, ref));`);
+  } else {
+    lines.push(`    return this.callMethod<${returnType}>(${JSON.stringify(method.name)}, callArgs);`);
+  }
+  lines.push("  }");
+  return lines.join("\n");
+}
+
+function emitSignal(signal) {
+  const name = `on${pascalName(signal.name)}`;
+  return [
+    `  ${name}(callback: GodotSignalCallback): Promise<GodotPapiSignalConnection> {`,
+    `    return this.signal(${JSON.stringify(signal.name)}).connect(callback);`,
+    "  }",
+  ].join("\n");
+}
+
+function emitClassDefinition(cls) {
+  return {
+    className: cls.name,
+    superClassName: cls.inherits,
+    kind: classKindFor(cls),
+    properties: (cls.properties ?? []).map(prop => ({
+      name: prop.name,
+      godotName: prop.name,
+      type: prop.type,
+      readOnly: Boolean(prop.read_only),
+    })),
+    methods: (cls.methods ?? []).map(method => ({
+      name: methodName(method.name),
+      godotName: method.name,
+      returnType: method.return_value?.type ?? "void",
+      argumentTypes: (method.arguments ?? []).map(arg => arg.type ?? "Variant"),
+    })),
+    signals: (cls.signals ?? []).map(signal => ({
+      name: methodName(signal.name),
+      godotName: signal.name,
+      argumentTypes: (signal.arguments ?? []).map(arg => arg.type ?? "Variant"),
+    })),
+  };
+}
+
+const lines = [];
+lines.push("/* Auto-generated by tools/generate-godot-api/generate-godot-api.cjs. */");
+lines.push("/* eslint-disable */");
+lines.push("import { GodotColor, GodotObjectHandle, GodotQuaternion, GodotRect2, GodotRect2i, GodotSignalCallback, GodotVariant, GodotVariantInput, GodotVector2, GodotVector2i, GodotVector3, GodotVector3i, GodotVector4, GodotVector4i, ObjectRef } from \"../godot-api.js\";");
+lines.push("import { GodotPapiObjectProxy, GodotPapiRuntime, GodotPapiSignalConnection, type GodotPapiClassDefinition } from \"../puerts-style-runtime.js\";");
+lines.push("");
+
+const registry = [];
+const classDefinitions = [];
+const coverage = {
+  classes: classes.length,
+  singletons: singletons.length,
+  generatedClasses: 0,
+  generatedProperties: 0,
+  generatedMethods: 0,
+  generatedSignals: 0,
+  generatedSingletonAccessors: 0,
+};
+
+for (const cls of classes) {
+  const className = sanitizeIdentifier(`${cls.name}Api`);
+  const properties = collectInheritedItems(cls, "properties");
+  const methods = collectInheritedItems(cls, "methods");
+  const signals = collectInheritedItems(cls, "signals");
+  coverage.generatedClasses += 1;
+  coverage.generatedProperties += properties.length;
+  coverage.generatedMethods += methods.length;
+  coverage.generatedSignals += signals.length;
+  const reservedNames = new Set([
+    ...BASE_RESERVED_METHODS,
+    ...methodNamesFor(methods, "call"),
+    ...methodNamesFor(signals, "on"),
+  ]);
+  registry.push([cls.name, className]);
+  classDefinitions.push(emitClassDefinition(cls));
+  lines.push(`export class ${className} extends GodotPapiObjectProxy {`);
+  lines.push(emitConstructor(className));
+  for (const prop of properties) {
+    lines.push(emitProperty(prop, reservedNames));
+  }
+  for (const method of methods) {
+    lines.push(emitMethod(method));
+  }
+  for (const signal of signals) {
+    lines.push(emitSignal(signal));
+  }
+  lines.push("}");
+  lines.push("");
+}
+
+lines.push("export const GODOT_GENERATED_PAPI_CLASS_DEFINITIONS: readonly GodotPapiClassDefinition[] = ");
+lines.push(`${JSON.stringify(classDefinitions, null, 2)};`);
+lines.push("");
+lines.push("type GeneratedPapiConstructor = new (runtime: GodotPapiRuntime, ref: ObjectRef) => GodotPapiObjectProxy;");
+lines.push("");
+lines.push("export const GODOT_GENERATED_CLASS_REGISTRY = {");
+for (const [godotName, className] of registry) {
+  lines.push(`  ${JSON.stringify(godotName)}: ${className},`);
+}
+lines.push("} as const;");
+lines.push("");
+
+lines.push("export const GODOT_GENERATED_SINGLETONS = {");
+for (const singleton of singletons) {
+  lines.push(`  ${JSON.stringify(singleton.name)}: ${JSON.stringify(singleton.type)},`);
+}
+lines.push("} as const;");
+lines.push("");
+
+lines.push("export function registerGeneratedGodotClasses(runtime: GodotPapiRuntime): void {");
+lines.push("  for (const definition of GODOT_GENERATED_PAPI_CLASS_DEFINITIONS) {");
+lines.push("    if (!runtime.classRegistry.has(definition.className)) {");
+lines.push("      runtime.defineClass(definition);");
+lines.push("    }");
+lines.push("  }");
+lines.push("}");
+lines.push("");
+
+lines.push("export function wrapGeneratedPapiObject<TRef extends GodotPapiObjectProxy = GodotPapiObjectProxy>(");
+lines.push("  runtime: GodotPapiRuntime,");
+lines.push("  value: GodotPapiObjectProxy | ObjectRef | GodotObjectHandle,");
+lines.push("): TRef {");
+lines.push("  const proxy = runtime.wrapObject(value);");
+lines.push("  const ApiClass = GODOT_GENERATED_CLASS_REGISTRY[proxy.className as keyof typeof GODOT_GENERATED_CLASS_REGISTRY] as GeneratedPapiConstructor | undefined;");
+lines.push("  if (!ApiClass) {");
+lines.push("    return proxy as TRef;");
+lines.push("  }");
+lines.push("  return new ApiClass(runtime, proxy.ref) as TRef;");
+lines.push("}");
+lines.push("");
+
+lines.push("function toGeneratedPapiArg(value: GodotVariantInput | GodotPapiObjectProxy): GodotVariantInput {");
+lines.push("  return value instanceof GodotPapiObjectProxy ? value.toVariant() : value;");
+lines.push("}");
+lines.push("");
+
+lines.push("export class GeneratedGodotApi {");
+lines.push("  constructor(private readonly runtime: GodotPapiRuntime) {");
+lines.push("    registerGeneratedGodotClasses(runtime);");
+lines.push("  }");
+lines.push("  getNode(path: string): Promise<NodeApi> {");
+lines.push("    return this.runtime.getNode(path, \"Node\").then(ref => wrapGeneratedPapiObject<NodeApi>(this.runtime, ref));");
+lines.push("  }");
+for (const [godotName, className] of registry) {
+  const cls = classByName.get(godotName);
+  const kind = classKindFor(cls);
+  if (kind === "node") {
+    lines.push(`  create${sanitizeIdentifier(godotName)}(): Promise<${className}> {`);
+    lines.push(`    return this.runtime.createObject(${JSON.stringify(godotName)}).then(ref => wrapGeneratedPapiObject<${className}>(this.runtime, ref));`);
+    lines.push("  }");
+  } else if (kind === "resource") {
+    lines.push(`  load${sanitizeIdentifier(godotName)}(resourcePath: string): Promise<${className}> {`);
+    lines.push(`    return this.runtime.loadResource(resourcePath, ${JSON.stringify(godotName)}).then(ref => wrapGeneratedPapiObject<${className}>(this.runtime, ref));`);
+    lines.push("  }");
+  }
+}
+for (const singleton of singletons) {
+  const singletonName = sanitizeIdentifier(singleton.name);
+  const singletonType = singleton.type ?? singleton.name;
+  const singletonClass = classByName.has(singletonType) ? `${sanitizeIdentifier(singletonType)}Api` : "GodotPapiObjectProxy";
+  lines.push(`  get${pascalName(singletonName)}(): Promise<${singletonClass}> {`);
+  if (classByName.has(singletonType)) {
+    lines.push(`    return this.runtime.getSingleton(${JSON.stringify(singleton.name)}, ${JSON.stringify(singletonType)}).then(ref => wrapGeneratedPapiObject<${singletonClass}>(this.runtime, ref));`);
+  } else {
+    lines.push(`    return this.runtime.getSingleton(${JSON.stringify(singleton.name)}, ${JSON.stringify(singletonType)});`);
+  }
+  lines.push("  }");
+  coverage.generatedSingletonAccessors += 1;
+}
+lines.push("}");
+
+fs.mkdirSync(path.dirname(outputPath), { recursive: true });
+fs.writeFileSync(outputPath, `${lines.join("\n")}\n`);
+fs.writeFileSync(
+  path.join(path.dirname(outputPath), "godot.generated.coverage.json"),
+  `${JSON.stringify(coverage, null, 2)}\n`,
+);
+console.log(`Generated ${outputPath} from ${inputPath}`);

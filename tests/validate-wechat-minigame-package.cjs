@@ -1,0 +1,1018 @@
+const assert = require("assert");
+const childProcess = require("child_process");
+const fs = require("fs");
+const path = require("path");
+const vm = require("vm");
+
+const root = path.resolve(__dirname, "..");
+const packageDir = path.join(root, "godot-js-bridge-demo", "build", "wechatgame");
+const defaultMiniGameAppId = "touristappid";
+const expectedProjectName = "jsbradge-bridge-demo";
+
+async function main() {
+  assertDirectory(packageDir);
+  const expectedAppId = expectedMiniGameAppId();
+  const expectedRemoteBaseUrl = expectedRemoteAssetBaseUrl();
+  const expectedRuntimeLogEndpoint = expectedRuntimeLogEndpointValue();
+  const expectedRenderStrategy = expectedRenderStrategyValue();
+  const remoteMode = Boolean(expectedRemoteBaseUrl);
+  const remoteWasmEnabled = expectedRemoteWasmEnabled();
+
+  const requiredFiles = [
+    "game.js",
+    "game.json",
+    "project.config.json",
+    "jsbradge.package.json",
+    "README.md",
+    "adapter/puerts-minigame-compat.js",
+    "adapter/wechat-godot-adapter.js",
+    "godot/index.js",
+    "godot/jsbradge.web-export.json",
+    "puerts_minigame_js_resources/entry.js",
+    "puerts_minigame_js_resources/entry.mjs.js",
+    "puerts_minigame_js_resources/jsbradge.minigame-resources.json",
+  ];
+  if (!remoteMode) {
+    requiredFiles.push("godot/index.wasm", "godot/index.wasm.br", "godot/index.pck");
+  } else if (!remoteWasmEnabled) {
+    requiredFiles.push("godot/index.wasm", "godot/index.wasm.br");
+  }
+  for (const file of requiredFiles) {
+    assertFile(file);
+  }
+  assertDirectory(path.join(packageDir, "puerts_minigame_js_resources"));
+  if (remoteMode) {
+    assertMissing("godot/index.pck");
+    if (remoteWasmEnabled) {
+      assertMissing("godot/index.wasm");
+    }
+  }
+
+  for (const file of walkFiles(packageDir)) {
+    const relative = path.relative(packageDir, file).replace(/\\/g, "/");
+    assert.notStrictEqual(path.basename(relative).toLowerCase(), "index.html", `Browser HTML leaked into package: ${relative}`);
+  }
+
+  const gameJson = readJson("game.json");
+  assert.strictEqual(gameJson.deviceOrientation, "portrait");
+  assert.strictEqual(gameJson.iOSHighPerformance, true);
+  assert.strictEqual(gameJson["iOSHighPerformance+"], false);
+  assert.strictEqual(gameJson.showStatusBar, false);
+
+  const projectConfig = readJson("project.config.json");
+  assert.strictEqual(projectConfig.compileType, "game");
+  assert.strictEqual(projectConfig.appid, expectedAppId);
+  assert.strictEqual(projectConfig.projectname, expectedProjectName);
+  assert.ok(
+    !Object.prototype.hasOwnProperty.call(projectConfig, "miniprogramRoot"),
+    "Mini game project.config.json should not emit an empty miniprogramRoot.",
+  );
+  assert.strictEqual(projectConfig.setting.postcss, true);
+  assert.strictEqual(projectConfig.setting.minified, true);
+  assert.strictEqual(projectConfig.setting.minifyWXSS, true);
+  assert.strictEqual(projectConfig.setting.newFeature, true);
+  assert.strictEqual(projectConfig.setting.preloadBackgroundData, false);
+  assert.strictEqual(projectConfig.setting.useMultiFrameRuntime, true);
+  assert.strictEqual(projectConfig.setting.useApiHook, false);
+  assert.strictEqual(projectConfig.setting.useApiHostProcess, false);
+  assert.ok(
+    projectConfig.setting.babelSetting.ignore.includes("godot/index.js"),
+    "Godot runtime should be ignored by WeChat Babel compiler like Puerts ignores its WebGL framework.",
+  );
+  assert.strictEqual(projectConfig.setting.useIsolateContext, true);
+  assert.strictEqual(projectConfig.setting.useCompilerModule, true);
+  if (remoteMode) {
+    const expectedIgnoredAssets = [{ type: "file", value: "godot/index.pck" }];
+    if (remoteWasmEnabled) {
+      expectedIgnoredAssets.push({ type: "file", value: "godot/index.wasm" });
+    }
+    assert.deepStrictEqual(projectConfig.packOptions.ignore, expectedIgnoredAssets);
+  }
+
+  const manifest = readJson("jsbradge.package.json");
+  assert.strictEqual(manifest.wechat.appid, expectedAppId);
+  assert.match(manifest.wechat.appidSource, /default-placeholder|WECHAT_MINIGAME_APPID/);
+  assert.strictEqual(manifest.wechat.remoteAssetBaseUrl, expectedRemoteBaseUrl || null);
+  assert.strictEqual(manifest.wechat.runtimeLogEndpoint, expectedRuntimeLogEndpoint || null);
+  assert.strictEqual(manifest.wechat.runtimeLogSession, expectedRuntimeLogSession() || null);
+  assert.strictEqual(manifest.wechat.remoteWasmEnabled, remoteWasmEnabled);
+  assert.strictEqual(manifest.godot.executable, "godot/index");
+  assert.strictEqual(manifest.godot.mainPack, "godot/index.pck");
+  const expectedProfile = expectedMiniGameProfile(manifest);
+  assert.strictEqual(manifest.profile.name, expectedProfile.name);
+  assert.strictEqual(manifest.godot.mainScene, expectedProfile.godotMainScene);
+  assert.strictEqual(manifest.profile.godotMainScene, expectedProfile.godotMainScene);
+  assert.strictEqual(manifest.profile.resourceSourceDir, expectedProfile.resourceSourceDir);
+  assert.ok(Array.isArray(manifest.profile.resources), "manifest profile should list generated mini-game resources.");
+  if (manifest.profile.webExport) {
+    assert.strictEqual(manifest.profile.webExport.profile, expectedProfile.name);
+    assert.strictEqual(manifest.profile.webExport.mainScene, expectedProfile.godotMainScene);
+  }
+  assert.strictEqual(manifest.godot.renderStrategy.mode, expectedRenderStrategy.mode);
+  assert.deepStrictEqual(manifest.godot.renderStrategy.engineArgs, expectedRenderStrategy.engineArgs);
+  assert.strictEqual(manifest.godot.renderStrategy.screenCanvasVisualFallback, expectedRenderStrategy.screenCanvasVisualFallback);
+  assert.strictEqual(manifest.godot.renderStrategy.godotRendererExpected, expectedRenderStrategy.godotRendererExpected);
+  assert.match(manifest.boundary, /DevTools preview/);
+  assert.ok(manifest.assets.some(asset => asset.target === "godot/index.wasm"));
+  if (!remoteWasmEnabled) {
+    const compressedWasmAsset = manifest.assets.find(asset => asset.target === "godot/index.wasm.br");
+    assert.ok(compressedWasmAsset, "manifest should include generated local brotli wasm.");
+    assert.strictEqual(compressedWasmAsset.packaging, "local");
+    assert.strictEqual(compressedWasmAsset.generatedFrom, "godot/index.wasm");
+    assert.strictEqual(compressedWasmAsset.contentEncoding, "br");
+  }
+  assert.ok(manifest.assets.some(asset => asset.target === "godot/index.pck"));
+  assert.ok(!manifest.assets.some(asset => asset.target.endsWith("index.html")));
+  if (remoteMode) {
+    const remoteAssets = manifest.assets.filter(asset => asset.packaging === "remote");
+    const expectedRemoteTargets = ["godot/index.pck"];
+    if (remoteWasmEnabled) {
+      expectedRemoteTargets.push("godot/index.wasm");
+    }
+    assert.deepStrictEqual(
+      remoteAssets.map(asset => asset.target).sort(),
+      expectedRemoteTargets.sort(),
+    );
+    for (const asset of remoteAssets) {
+      assert.match(asset.remoteUrl, new RegExp(`^${escapeRegExp(expectedRemoteBaseUrl)}/godot/index\\.(?:pck|wasm)$`));
+    }
+    if (!remoteWasmEnabled) {
+      const wasmAsset = manifest.assets.find(asset => asset.target === "godot/index.wasm");
+      assert.strictEqual(wasmAsset.packaging, "local");
+    }
+  } else {
+    assert.ok(manifest.assets.every(asset => asset.packaging === "local"));
+  }
+
+  assertNonEmpty("godot/index.js");
+  if (!remoteMode || !remoteWasmEnabled) {
+    assertNonEmpty("godot/index.wasm");
+    assertNonEmpty("godot/index.wasm.br");
+  }
+  if (!remoteMode) {
+    assertNonEmpty("godot/index.pck");
+  }
+
+  nodeCheck(path.join(packageDir, "game.js"));
+  nodeCheck(path.join(packageDir, "adapter", "puerts-minigame-compat.js"));
+  nodeCheck(path.join(packageDir, "adapter", "wechat-godot-adapter.js"));
+  nodeCheck(path.join(packageDir, "puerts_minigame_js_resources", "entry.mjs.js"));
+  nodeCheck(path.join(root, "wechat-host", "puerts-minigame-compat.js"));
+  nodeCheck(path.join(root, "wechat-host", "wechat-godot-adapter.js"));
+  nodeCheck(path.join(root, "tools", "package-wechat-minigame", "package-wechat-minigame.cjs"));
+
+  const gameJs = read("game.js");
+  assert.match(gameJs, /require\("\.\/adapter\/puerts-minigame-compat\.js"\)/);
+  assert.match(gameJs, /require\("\.\/adapter\/wechat-godot-adapter\.js"\)/);
+  assert.match(gameJs, /require\("\.\/godot\/index\.js"\)/);
+  assert.match(gameJs, /executable:\s*"godot\/index"/);
+  assert.match(gameJs, /mainPack:\s*"godot\/index\.pck"/);
+  assert.match(gameJs, /args:\s*Array\.isArray\(root\.__jsbradgeRenderStrategy\.engineArgs\)/);
+  assert.match(gameJs, /startGame\(\)/);
+  assert.doesNotMatch(gameJs, /document\.createElement/);
+  assert.match(gameJs, /__jsbradgeRuntimeLogEndpoint/);
+  assert.match(gameJs, /__jsbradgeRuntimeLogSession/);
+  assert.match(gameJs, /__jsbradgeRenderStrategy/);
+  assert.match(gameJs, /__jsbradgeMiniGameProfile/);
+  assert.match(gameJs, /render-strategy-selected/);
+  assert.match(gameJs, /profile-selected/);
+  assert.match(gameJs, new RegExp(escapeRegExp(expectedProfile.name)));
+  assert.match(gameJs, new RegExp(escapeRegExp(expectedProfile.godotMainScene)));
+  assert.match(gameJs, new RegExp(escapeRegExp(expectedRenderStrategy.mode)));
+  if (expectedRenderStrategy.mode === "headless-canvas-validation") {
+    assert.match(gameJs, /"--headless"/);
+  } else {
+    assert.doesNotMatch(gameJs, /engineArgs":\s*\[\s*"--headless"\s*\]/);
+  }
+  assert.match(gameJs, /__jsbradgeEmbeddedGodotAssets/);
+  assert.match(gameJs, /__jsbradgeCompressedGodotWasmAssets/);
+  assert.match(gameJs, /jsbradge-runtime-log-/);
+  assert.match(gameJs, /__jsbradgeRuntimeLogs/);
+  assert.match(gameJs, /__jsbradgeRecordRuntimeLog/);
+  assert.match(gameJs, /__jsbradgePapiSmoke/);
+  assert.match(gameJs, /normalizeGodotEvent/);
+  assert.match(gameJs, /godot-event-ignored/);
+  assert.match(gameJs, /__jsbradgeVisualBridgeDemo/);
+  assert.match(gameJs, /__jsbradgeLoadPuertsMiniGameModule/);
+  assert.match(gameJs, /entry\.mjs/);
+  assert.match(gameJs, /puerts-minigame-entry-loaded/);
+  assert.match(gameJs, /runPapiRuntimeSmoke/);
+  assert.match(gameJs, /__jsbradgeDispatchJson/);
+  assert.match(gameJs, /papi-smoke-passed/);
+  assert.match(gameJs, /papi-visual-demo-ready/);
+  assert.match(gameJs, /papi-visual-demo-tick/);
+  assert.match(gameJs, /classifyGodotRendererBlocker/);
+  assert.match(gameJs, /godot-render-blocked/);
+  assert.match(gameJs, /webgl_fragment_uniform_vectors_exceeded/);
+  assert.match(gameJs, /startWechatCanvasVisualRenderer/);
+  assert.match(gameJs, /wechat-canvas-visual-ready/);
+  assert.match(gameJs, /wechat-canvas-visual-disabled/);
+  assert.match(gameJs, /drawWechatCanvasVisual2d/);
+  assert.match(gameJs, /drawWechatCanvasVisualWebGL/);
+  assert.match(gameJs, /papi\.node\.get/);
+  assert.match(gameJs, /papi\.class\.create/);
+  assert.match(gameJs, /papi\.object\.call/);
+  assert.match(gameJs, /ColorRect/);
+  assert.match(gameJs, /Puerts-style Godot WX visual bridge/);
+  assert.match(gameJs, /ignoreRuntimeLogRequestFailure/);
+  assert.match(gameJs, /persistentPaths:\s*\[\]/);
+  assert.match(gameJs, /game-entry/);
+  assert.match(gameJs, /puerts-minigame-compat-required/);
+  assert.match(gameJs, /adapter-required/);
+  assert.match(gameJs, /installGodotJsBehaviourRuntime/);
+  assert.match(gameJs, /godot-js-behaviour-host-installed/);
+  assert.match(gameJs, /papi-basketball-smoke-passed/);
+  assert.match(gameJs, /basketball-canvas-validation-ready/);
+  if (remoteMode) {
+    assert.match(gameJs, /__jsbradgeRemoteGodotAssets/);
+    assert.match(gameJs, /godot\/index\.wasm/);
+    assert.match(gameJs, /godot\/index\.pck/);
+    const remoteAssetMap = extractRemoteAssetMap(gameJs);
+    for (const asset of manifest.assets.filter(item => item.packaging === "remote")) {
+      assert.strictEqual(remoteAssetMap[asset.target], asset.remoteUrl, `game.js remote asset map mismatch: ${asset.target}`);
+    }
+    const embeddedAssetMap = extractEmbeddedAssetMap(gameJs);
+    const embeddedRemoteAssets = manifest.assets.filter(item => item.packaging === "remote" && item.embeddedInGameJs);
+    for (const asset of embeddedRemoteAssets) {
+      assert.ok(embeddedAssetMap[asset.target], `game.js embedded asset map is missing: ${asset.target}`);
+    }
+  }
+  if (!remoteWasmEnabled) {
+    const compressedWasmMap = extractCompressedWasmMap(gameJs);
+    assert.strictEqual(
+      compressedWasmMap["godot/index.wasm"],
+      "godot/index.wasm.br",
+      "game.js should prefer the generated package-local .wasm.br for WXWebAssembly.",
+    );
+  }
+
+  const adapterJs = read("adapter/wechat-godot-adapter.js");
+  const compatJs = read("adapter/puerts-minigame-compat.js");
+  assert.match(compatJs, /__tgjsSetPromiseRejectCallback/);
+  assert.match(compatJs, /wxRequire/);
+  assert.match(compatJs, /puerts_minigame_js_resources/);
+  const entryJs = read("puerts_minigame_js_resources/entry.mjs.js");
+  const resourcesManifest = readJson("puerts_minigame_js_resources/jsbradge.minigame-resources.json");
+  assert.strictEqual(resourcesManifest.mode, "tsc");
+  assert.ok(resourcesManifest.resources.includes("entry.js"));
+  assert.ok(resourcesManifest.resources.includes("entry.mjs.js"));
+  assert.ok(
+    String(resourcesManifest.sourceDir || "").replace(/\\/g, "/").endsWith(expectedProfile.resourceSourceDir),
+    `mini-game resource source should end with ${expectedProfile.resourceSourceDir}`,
+  );
+  const hasVisualSpecEntry = /createGodotBasketballVisualSpec/.test(entryJs);
+  const hasBehaviourHostEntry = /createGodotJsBehaviourHost/.test(entryJs);
+  assert.ok(hasVisualSpecEntry || hasBehaviourHostEntry, "entry.mjs.js should expose either the visual marker spec or the Puerts-style behaviour host.");
+  if (expectedProfile.name === "basketball") {
+    assert.ok(hasBehaviourHostEntry, "basketball profile should expose createGodotJsBehaviourHost.");
+    assert.match(entryJs, /JSGameManager/);
+    assert.match(entryJs, /JSBallBehaviour/);
+    assert.ok(resourcesManifest.resources.includes("JSGameManager.js"));
+    assert.ok(resourcesManifest.resources.includes("JSBallBehaviour.js"));
+    assert.ok(resourcesManifest.resources.includes("Base/godot.js"));
+    assert.ok(resourcesManifest.resources.includes("Base/base.js"));
+  } else {
+    assert.ok(hasVisualSpecEntry, "default profile should expose createGodotBasketballVisualSpec.");
+    assert.match(entryJs, /godot-basketball-visual-demo/);
+    assert.match(entryJs, /puerts-basketball-style-godot-visual/);
+  }
+  assert.doesNotMatch(compatJs, /Reporter|thirdErrorReport|errorReport/);
+  assert.match(adapterJs, /HTMLCanvasElement/);
+  assert.match(adapterJs, /fetchMiniGameFile/);
+  assert.match(adapterJs, /fetch-local/);
+  assert.match(adapterJs, /fetch-wasm-path-only/);
+  assert.match(adapterJs, /readEmbeddedAsset/);
+  assert.match(adapterJs, /decodeBase64ToArrayBuffer/);
+  assert.match(adapterJs, /resolveRemoteAssetUrl/);
+  assert.match(adapterJs, /createDataUrlFromBlob/);
+  assert.match(adapterJs, /MiniReadableStream/);
+  assert.match(adapterJs, /MiniResponse\.prototype\.abort/);
+  assert.match(adapterJs, /jsbradge-runtime-log-/);
+  assert.match(adapterJs, /MiniHeaders\.prototype\.forEach/);
+  assert.match(adapterJs, /__jsbradgeCreateCanvas/);
+  assert.match(adapterJs, /__jsbradgeInstantiateWasm/);
+  assert.match(adapterJs, /__jsbradgeWechatInputLifecycle/);
+  assert.match(adapterJs, /onTouchStart/);
+  assert.match(adapterJs, /onTouchCancel/);
+  assert.match(adapterJs, /onWindowResize/);
+  assert.match(adapterJs, /wechat-input-lifecycle-installed/);
+  assert.match(adapterJs, /installWebAssemblyBridge/);
+  assert.match(adapterJs, /WXWebAssembly/);
+  assert.match(adapterJs, /__jsbradgePathBasedInstantiate/);
+  assert.match(adapterJs, /webassembly-instantiate-package-path/);
+  assert.match(adapterJs, /ignoreRuntimeLogRequestFailure/);
+  assert.doesNotMatch(adapterJs, /abort-suppressed/);
+  assert.doesNotMatch(adapterJs, /installWechatRequestAbortGuard/);
+  assert.doesNotMatch(adapterJs, /guardKnownHostAbortPromise/);
+  assert.doesNotMatch(adapterJs, /__tgjsSetPromiseRejectCallback/);
+  assert.doesNotMatch(adapterJs, /showModal/);
+
+  const godotRuntimeJs = read("godot/index.js");
+  assert.match(godotRuntimeJs, /__jsbradgeGodotWebAssembly/);
+  assert.match(godotRuntimeJs, /__jsbradgeGodotNavigator/);
+  assert.match(godotRuntimeJs, /__jsbradgeSetGodotDocumentTitle/);
+  assert.match(godotRuntimeJs, /godot-document-title-skipped/);
+  assert.doesNotMatch(godotRuntimeJs, /document\.title\s*=\s*title/);
+  assert.match(godotRuntimeJs, /__jsbradgeAbortGodotFetchResponse/);
+  assert.match(godotRuntimeJs, /__jsbradgeCanUseEmscriptenInstantiateStreaming/);
+  assert.match(godotRuntimeJs, /__jsbradgeReportGodotPreloaderStreamError/);
+  assert.match(godotRuntimeJs, /godot-window-icon-skipped/);
+  assert.match(godotRuntimeJs, /__jsbradgeGodotAudioWorkletDisabled/);
+  assert.match(godotRuntimeJs, /__jsbradgeGodotAudioPositionWorkletDisabled/);
+  assert.match(godotRuntimeJs, /godot-audioworklet-disabled/);
+  assert.match(godotRuntimeJs, /godot-audio-position-worklet-disabled/);
+  assert.match(godotRuntimeJs, /__jsbradgeGodotHasWebGL/);
+  assert.match(godotRuntimeJs, /godot-webgl-probe-forced/);
+  assert.match(godotRuntimeJs, /__jsbradgePrepareGodotWebGLContextAttributes/);
+  assert.match(godotRuntimeJs, /godot-webgl-direct-screen-canvas/);
+  assert.doesNotMatch(godotRuntimeJs, /GodotAudio\.ctx&&GodotAudio\.ctx\.audioWorklet\?1:0/);
+  assert.doesNotMatch(godotRuntimeJs, /audioPositionWorkletPromise=ctx\.audioWorklet\.addModule/);
+  assert.doesNotMatch(godotRuntimeJs, /document\.createElement\("canvas"\)\.getContext\(p_version===2\?"webgl2":"webgl"\)/);
+  assert.doesNotMatch(godotRuntimeJs, /response\.abort\(\)\}\)\.catch/);
+  assert.match(godotRuntimeJs, /__jsbradgeInstantiateWasm/);
+  assert.match(godotRuntimeJs, /__jsbradgePathBasedInstantiate/);
+  assert.match(godotRuntimeJs, /Chrome\/120\.0\.0\.0/);
+
+  const readme = read("README.md");
+  assert.match(readme, /真机运行、上传审核、WebGL、音频、输入和文件系统兼容仍需要后续验证/);
+
+  await validatePuertsCompatSandbox();
+  await validateAdapterSandbox();
+
+  console.log("WeChat mini-game package validation passed.");
+}
+
+function expectedMiniGameAppId() {
+  const value = (process.env.WECHAT_MINIGAME_APPID || "").trim();
+  if (!value) {
+    return defaultMiniGameAppId;
+  }
+  assert.match(value, /^wx[a-zA-Z0-9]{16}$/);
+  return value;
+}
+
+function expectedRemoteAssetBaseUrl() {
+  const value = (process.env.WECHAT_MINIGAME_REMOTE_ASSET_BASE_URL || "").trim();
+  if (!value) {
+    return "";
+  }
+  const url = new URL(value);
+  assert.ok(url.protocol === "https:" || url.protocol === "http:");
+  return value.replace(/\/+$/, "");
+}
+
+function expectedRuntimeLogEndpointValue() {
+  const value = (process.env.WECHAT_MINIGAME_RUNTIME_LOG_ENDPOINT || "").trim();
+  if (!value) {
+    return "";
+  }
+  const url = new URL(value);
+  assert.ok(url.protocol === "https:" || url.protocol === "http:");
+  return value;
+}
+
+function expectedRuntimeLogSession() {
+  return (process.env.WECHAT_MINIGAME_RUNTIME_LOG_SESSION || "").trim().replace(/[^a-zA-Z0-9_.-]/g, "_").slice(0, 80);
+}
+
+function expectedRenderStrategyValue() {
+  const mode = (process.env.WECHAT_MINIGAME_RENDER_STRATEGY || "headless-canvas-validation").trim().toLowerCase();
+  const strategies = {
+    "headless-canvas-validation": {
+      mode: "headless-canvas-validation",
+      engineArgs: ["--headless"],
+      screenCanvasVisualFallback: true,
+      godotRendererExpected: false,
+    },
+    "godot-webgl-direct": {
+      mode: "godot-webgl-direct",
+      engineArgs: [],
+      screenCanvasVisualFallback: false,
+      godotRendererExpected: true,
+    },
+    "custom-renderer": {
+      mode: "custom-renderer",
+      engineArgs: ["--headless"],
+      screenCanvasVisualFallback: false,
+      godotRendererExpected: false,
+    },
+  };
+  assert.ok(strategies[mode], `Invalid WECHAT_MINIGAME_RENDER_STRATEGY: ${mode}`);
+  return strategies[mode];
+}
+
+function expectedMiniGameProfile(manifest) {
+  const profiles = {
+    default: {
+      name: "default",
+      resourceSourceDir: "sample-game/minigame",
+      godotMainScene: "res://scenes/main.tscn",
+    },
+    basketball: {
+      name: "basketball",
+      resourceSourceDir: "sample-game/puerts-basketball",
+      godotMainScene: "res://scenes/basketball/basketball_demo.tscn",
+    },
+  };
+  const requested = (process.env.JSBRADGE_WECHAT_PROFILE || (manifest.profile && manifest.profile.name) || "default")
+    .trim()
+    .toLowerCase();
+  const normalized = requested === "puerts-basketball" ? "basketball" : requested;
+  assert.ok(profiles[normalized], `Invalid JSBRADGE_WECHAT_PROFILE: ${requested}`);
+  return profiles[normalized];
+}
+
+function expectedRemoteWasmEnabled() {
+  return (process.env.WECHAT_MINIGAME_REMOTE_WASM || "").trim() === "1";
+}
+
+function escapeRegExp(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function read(relativePath) {
+  return fs.readFileSync(path.join(packageDir, relativePath), "utf8");
+}
+
+function readJson(relativePath) {
+  return JSON.parse(read(relativePath));
+}
+
+function assertDirectory(dir) {
+  assert.ok(fs.existsSync(dir) && fs.statSync(dir).isDirectory(), `Missing directory: ${dir}`);
+}
+
+function assertFile(relativePath) {
+  const filePath = path.join(packageDir, relativePath);
+  assert.ok(fs.existsSync(filePath), `Missing file: ${relativePath}`);
+  return filePath;
+}
+
+function assertMissing(relativePath) {
+  const filePath = path.join(packageDir, relativePath);
+  assert.ok(!fs.existsSync(filePath), `Remote asset should not be copied into package: ${relativePath}`);
+}
+
+function assertNonEmpty(relativePath) {
+  const filePath = assertFile(relativePath);
+  assert.ok(fs.statSync(filePath).size > 0, `File is empty: ${relativePath}`);
+}
+
+function extractRemoteAssetMap(gameJs) {
+  const match = gameJs.match(/root\.__jsbradgeRemoteGodotAssets\s*=\s*({[\s\S]*?});\n/);
+  assert.ok(match, "game.js is missing __jsbradgeRemoteGodotAssets assignment.");
+  return JSON.parse(match[1]);
+}
+
+function extractEmbeddedAssetMap(gameJs) {
+  const match = gameJs.match(/root\.__jsbradgeEmbeddedGodotAssets\s*=\s*({[\s\S]*?});\n/);
+  assert.ok(match, "game.js is missing __jsbradgeEmbeddedGodotAssets assignment.");
+  return JSON.parse(match[1]);
+}
+
+function extractCompressedWasmMap(gameJs) {
+  const match = gameJs.match(/root\.__jsbradgeCompressedGodotWasmAssets\s*=\s*({[\s\S]*?});\n/);
+  assert.ok(match, "game.js is missing __jsbradgeCompressedGodotWasmAssets assignment.");
+  return JSON.parse(match[1]);
+}
+
+function walkFiles(dir) {
+  const files = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const fullPath = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      files.push(...walkFiles(fullPath));
+    } else {
+      files.push(fullPath);
+    }
+  }
+  return files;
+}
+
+function nodeCheck(filePath) {
+  const result = childProcess.spawnSync(process.execPath, ["--check", filePath], {
+    cwd: root,
+    encoding: "utf8",
+    stdio: "pipe",
+  });
+  if (result.stdout) {
+    process.stdout.write(result.stdout);
+  }
+  if (result.stderr) {
+    process.stderr.write(result.stderr);
+  }
+  assert.strictEqual(result.status, 0, `node --check failed: ${filePath}`);
+}
+
+async function validatePuertsCompatSandbox() {
+  const compatPath = path.join(packageDir, "adapter", "puerts-minigame-compat.js");
+  const source = fs.readFileSync(compatPath, "utf8");
+  const requiredModules = [];
+  const runtimeLogs = [];
+  let unhandledRejectionHandler = null;
+  const sandbox = {
+    console: {
+      debug() {},
+      error() {},
+      info() {},
+      log() {},
+      warn() {},
+    },
+    require(modulePath) {
+      requiredModules.push(modulePath);
+      return { modulePath };
+    },
+    wx: {
+      onUnhandledRejection(handler) {
+        unhandledRejectionHandler = handler;
+      },
+    },
+    __jsbradgeRecordRuntimeLog(level, sourceName, detail) {
+      runtimeLogs.push({ level, source: sourceName, detail });
+    },
+  };
+  sandbox.globalThis = sandbox;
+
+  vm.runInNewContext(source, sandbox, { filename: compatPath });
+
+  assert.ok(sandbox.global && typeof sandbox.global === "object");
+  assert.strictEqual(typeof sandbox.wxRequire, "function");
+  assert.strictEqual(typeof sandbox.__tgjsSetPromiseRejectCallback, "function");
+  assert.strictEqual(typeof sandbox.__jsbradgeLoadPuertsMiniGameModule, "function");
+  assert.strictEqual(sandbox.__jsbradgePuertsMiniGameCompat.version, "0.1.0");
+  assert.strictEqual(sandbox.__jsbradgePuertsMiniGameCompat.resourceRoot, "puerts_minigame_js_resources");
+  assert.strictEqual(sandbox.__jsbradgePuertsMiniGameCompat.hasWxRequire, true);
+  assert.strictEqual(sandbox.__jsbradgePuertsMiniGameCompat.hasPromiseRejectCallback, true);
+
+  function promiseRejectCallback() {}
+  sandbox.__tgjsSetPromiseRejectCallback(promiseRejectCallback);
+  assert.strictEqual(unhandledRejectionHandler, promiseRejectCallback);
+
+  assert.deepStrictEqual(
+    sandbox.__jsbradgeLoadPuertsMiniGameModule("game/main"),
+    { modulePath: "puerts_minigame_js_resources/game/main.js" },
+  );
+  assert.deepStrictEqual(
+    sandbox.__jsbradgeLoadPuertsMiniGameModule("game/boot.js"),
+    { modulePath: "puerts_minigame_js_resources/game/boot.js" },
+  );
+  assert.deepStrictEqual(requiredModules, [
+    "puerts_minigame_js_resources/game/main.js",
+    "puerts_minigame_js_resources/game/boot.js",
+  ]);
+  assert.ok(runtimeLogs.some(entry => entry.source === "puerts-minigame-compat-installed"));
+}
+
+async function validateAdapterSandbox() {
+  const adapterPath = path.join(packageDir, "adapter", "wechat-godot-adapter.js");
+  const source = fs.readFileSync(adapterPath, "utf8");
+  const bytes = Uint8Array.from([1, 2, 3, 4]).buffer;
+  const runtimeLogRequests = [];
+  const wasmInstantiateSources = [];
+  const writtenFiles = {};
+  let nativeFetchCalled = 0;
+  let nativeResponseAbortCalled = 0;
+  let nativeReadableStreamConstructed = 0;
+  let nativeHeadersConstructed = 0;
+  let nativeConsoleErrorCalled = 0;
+  let remoteDownloadFileCalled = 0;
+  let wxReadFileCalled = 0;
+  let wxErrorHandler = null;
+  const wxCallbacks = {};
+  const sandboxConsole = {
+    debug() {},
+    error() {
+      nativeConsoleErrorCalled += 1;
+    },
+    info() {},
+    log() {},
+    warn() {},
+  };
+  let unhandledRejectionHandler = null;
+  const readonlyNavigator = {};
+  Object.defineProperty(readonlyNavigator, "userAgent", {
+    get() {
+      return "MiniGameReadonlyNavigator/1.0";
+    },
+    configurable: false,
+    enumerable: true,
+  });
+  const readonlyLocation = {
+    href: "wechatgame://readonly-game.js",
+    origin: "wechatgame://",
+    protocol: "wechatgame:",
+    host: "",
+    pathname: "/readonly-game.js",
+  };
+  const readonlyScreen = {
+    width: 320,
+    height: 568,
+    availWidth: 320,
+    availHeight: 568,
+  };
+  const sandbox = {
+    console: sandboxConsole,
+    setTimeout,
+    clearTimeout,
+    Math,
+    Date,
+    Promise,
+    ArrayBuffer,
+    Uint8Array,
+    WeakMap,
+    Symbol,
+    Object,
+    String,
+    Number,
+    Boolean,
+    RegExp,
+    Error,
+    TypeError,
+    Headers: function NativeHeaders() {
+      nativeHeadersConstructed += 1;
+    },
+    ReadableStream: function NativeReadableStream() {
+      nativeReadableStreamConstructed += 1;
+    },
+    Response: function NativeResponse() {},
+    fetch(url) {
+      nativeFetchCalled += 1;
+      if (String(url).includes("cdn.example.com")) {
+        return Promise.resolve({
+          status: 200,
+          url: String(url),
+          headers: { "content-type": "application/octet-stream" },
+          arrayBuffer() {
+            return Promise.resolve(bytes);
+          },
+        });
+      }
+      return Promise.reject(new Error("Native fetch must be replaced by JsBradge adapter fetch."));
+    },
+    WebAssembly: undefined,
+    WXWebAssembly: {
+      instantiate(wasmSource) {
+        wasmInstantiateSources.push(wasmSource);
+        return Promise.resolve({});
+      },
+      compile() {
+        return Promise.resolve({});
+      },
+      validate() {
+        return true;
+      },
+    },
+    wx: {
+      env: {
+        USER_DATA_PATH: "wxfile://usr",
+      },
+      getSystemInfoSync() {
+        return {
+          pixelRatio: 2,
+          screenWidth: 750,
+          screenHeight: 1334,
+          windowWidth: 375,
+          windowHeight: 667,
+          language: "zh_CN",
+          platform: "devtools",
+        };
+      },
+      createCanvas() {
+        const canvas = {
+          getContext(type) {
+            return type === "webgl2" ? { type } : null;
+          },
+        };
+        Object.defineProperty(canvas, "clientWidth", {
+          get() {
+            return 320;
+          },
+          configurable: false,
+          enumerable: true,
+        });
+        Object.defineProperty(canvas, "clientHeight", {
+          get() {
+            return 568;
+          },
+          configurable: false,
+          enumerable: true,
+        });
+        return canvas;
+      },
+      getFileSystemManager() {
+        return {
+          readFile(options) {
+            wxReadFileCalled += 1;
+            options.success({ data: bytes });
+          },
+          mkdirSync() {},
+          writeFileSync(filePath, data) {
+            writtenFiles[filePath] = data;
+          },
+        };
+      },
+      request(options) {
+        if (String(options.url).includes("abort-request")) {
+          options.fail({ errMsg: "request:fail abort", message: "MiniProgramError The user aborted a request." });
+          return {};
+        }
+        if (String(options.url).includes("/runtime-log")) {
+          runtimeLogRequests.push(options.data);
+        }
+        options.success({ statusCode: 200, data: bytes });
+      },
+      downloadFile(options) {
+        remoteDownloadFileCalled += 1;
+        options.success({ statusCode: 200, tempFilePath: "wxfile://tmp/jsbradge-remote-asset.bin" });
+        return {};
+      },
+      onUnhandledRejection(handler) {
+        unhandledRejectionHandler = handler;
+      },
+      onError(handler) {
+        wxErrorHandler = handler;
+      },
+      onTouchStart(handler) {
+        wxCallbacks.touchstart = handler;
+      },
+      onTouchMove(handler) {
+        wxCallbacks.touchmove = handler;
+      },
+      onTouchEnd(handler) {
+        wxCallbacks.touchend = handler;
+      },
+      onTouchCancel(handler) {
+        wxCallbacks.touchcancel = handler;
+      },
+      onShow(handler) {
+        wxCallbacks.show = handler;
+      },
+      onHide(handler) {
+        wxCallbacks.hide = handler;
+      },
+      onWindowResize(handler) {
+        wxCallbacks.resize = handler;
+      },
+    },
+  };
+  Object.defineProperty(sandbox, "navigator", {
+    get() {
+      return readonlyNavigator;
+    },
+    configurable: false,
+    enumerable: true,
+  });
+  Object.defineProperty(sandbox, "location", {
+    get() {
+      return readonlyLocation;
+    },
+    configurable: false,
+    enumerable: true,
+  });
+  Object.defineProperty(sandbox, "screen", {
+    get() {
+      return readonlyScreen;
+    },
+    configurable: false,
+    enumerable: true,
+  });
+  Object.defineProperty(sandbox, "devicePixelRatio", {
+    get() {
+      return 3;
+    },
+    configurable: false,
+    enumerable: true,
+  });
+  sandbox.globalThis = sandbox;
+  Object.defineProperty(sandbox.Response.prototype, "body", {
+    get() {
+      return {
+        getReader() {
+          throw new Error("Native Response body must be replaced by JsBradge MiniResponse.");
+        },
+      };
+    },
+  });
+  sandbox.Response.prototype.abort = function abortNativeResponse() {
+    nativeResponseAbortCalled += 1;
+    throw Object.assign(new Error("The user aborted a request."), { name: "AbortError" });
+  };
+  sandbox.__jsbradgeRuntimeLogEndpoint = "http://127.0.0.1:39876/runtime-log";
+  sandbox.__jsbradgeRuntimeLogSession = "sandbox-session";
+  sandbox.__jsbradgeRemoteGodotAssets = {
+    "godot/remote.wasm": "https://cdn.example.com/godot/remote.wasm",
+  };
+  sandbox.__jsbradgeEmbeddedGodotAssets = {
+    "godot/embedded.pck": "AQIDBA==",
+  };
+  sandbox.__jsbradgeCompressedGodotWasmAssets = {
+    "godot/index.wasm": "godot/index.wasm.br",
+    "godot/remote.wasm": "godot/remote.wasm.br",
+  };
+
+  vm.runInNewContext(source, sandbox, { filename: adapterPath });
+
+  assert.strictEqual(sandbox.window, sandbox.self);
+  assert.strictEqual(sandbox.navigator.userAgent, "MiniGameReadonlyNavigator/1.0");
+  assert.strictEqual(sandbox.devicePixelRatio, 3);
+  assert.strictEqual(sandbox.innerWidth, 375);
+  assert.strictEqual(sandbox.innerHeight, 667);
+  assert.strictEqual(sandbox.screen.width, 750);
+  assert.strictEqual(typeof sandbox.WebAssembly.instantiate, "function");
+  assert.strictEqual(typeof sandbox.WebAssembly.RuntimeError, "function");
+  assert.strictEqual(typeof sandbox.WebAssembly.instantiateStreaming, "undefined");
+  assert.strictEqual(typeof sandbox.alert, "function");
+  assert.strictEqual(typeof sandbox.Blob, "function");
+  assert.strictEqual(typeof sandbox.URL.createObjectURL, "function");
+  assert.strictEqual(typeof sandbox.document.head.appendChild, "function");
+  assert.strictEqual(typeof sandbox.fetch, "function");
+  assert.strictEqual(typeof sandbox.__jsbradgeEmitRuntimeLog, "function");
+  assert.strictEqual(typeof sandbox.__jsbradgeRecordHostActivity, "function");
+  assert.strictEqual(typeof sandbox.__jsbradgeInstantiateWasm, "function");
+  assert.strictEqual(typeof sandbox.__jsbradgeWechatInputLifecycle, "object");
+  assert.ok(sandbox.__jsbradgeWechatInputLifecycle.installed.some(entry => entry.api === "onTouchStart"));
+  assert.ok(sandbox.__jsbradgeWechatInputLifecycle.installed.some(entry => entry.api === "onTouchCancel"));
+  assert.ok(sandbox.__jsbradgeWechatInputLifecycle.installed.some(entry => entry.api === "onWindowResize"));
+  assert.ok(runtimeLogRequests.some(entry => entry && entry.source === "adapter-installed"));
+  assert.ok(runtimeLogRequests.some(entry => entry && entry.source === "wechat-input-lifecycle-installed"));
+  assert.ok(
+    writtenFiles["wxfile://usr/jsbradge-runtime-log-sandbox-session.json"],
+    "adapter should persist runtime logs into wx USER_DATA_PATH for DevTools diagnostics.",
+  );
+  assert.ok(
+    JSON.parse(writtenFiles["wxfile://usr/jsbradge-runtime-log-sandbox-session.json"]).logs.some(
+      entry => entry && entry.source === "adapter-installed" && entry.session === "sandbox-session",
+    ),
+  );
+  assert.ok(Array.isArray(sandbox.__jsbradgeRuntimeLogs));
+  assert.ok(sandbox.__jsbradgeRuntimeLogs.some(entry => entry && entry.source === "adapter-installed"));
+  assert.doesNotThrow(() => {
+    sandbox.console.warn("adapter warning", { nested: { ok: true } });
+  });
+  assert.ok(
+    sandbox.__jsbradgeRuntimeLogs.some(
+      entry =>
+        entry &&
+        entry.level === "warn" &&
+        entry.source === "console.warn" &&
+        Array.isArray(entry.detail) &&
+        entry.detail[0] === "adapter warning",
+    ),
+  );
+  assert.strictEqual(typeof unhandledRejectionHandler, "function");
+  assert.strictEqual(typeof wxErrorHandler, "function");
+  unhandledRejectionHandler({ reason: { name: "AbortError", message: "The user aborted a request." } });
+  unhandledRejectionHandler({ reason: new TypeError("boom") });
+  assert.ok(
+    sandbox.__jsbradgeRuntimeLogs.some(
+      entry => entry && entry.level === "error" && entry.source === "wx.onUnhandledRejection",
+    ),
+  );
+  sandbox.console.error({
+    name: "AbortError",
+    message: "MiniProgramError The user aborted a request.",
+    stack: "AbortError: MiniProgramError\nThe user aborted a request.",
+  });
+  assert.strictEqual(nativeConsoleErrorCalled, 1);
+  assert.ok(
+    sandbox.__jsbradgeRuntimeLogs.some(
+      entry => entry && entry.level === "error" && entry.source === "console.error",
+    ),
+  );
+  sandbox.console.error(new TypeError("real console error"));
+  assert.strictEqual(nativeConsoleErrorCalled, 2);
+  wxErrorHandler("AbortError: MiniProgramError The user aborted a request.");
+  assert.ok(
+    sandbox.__jsbradgeRuntimeLogs.some(entry => entry && entry.level === "error" && entry.source === "wx.onError"),
+  );
+  assert.strictEqual(typeof sandbox.Response, "function");
+  assert.ok("body" in sandbox.Response.prototype);
+  assert.strictEqual(typeof sandbox.ReadableStream, "function");
+  assert.strictEqual(typeof sandbox.__jsbradgeCreateCanvas, "function");
+
+  const progressResponse = new sandbox.Response(
+    new sandbox.ReadableStream({
+      start(controller) {
+        controller.enqueue(new Uint8Array([9, 8, 7]));
+        controller.close();
+      },
+    }),
+    { headers: new sandbox.Headers({ "content-type": "application/octet-stream" }) },
+  );
+  assert.strictEqual(nativeHeadersConstructed, 0);
+  assert.strictEqual(nativeReadableStreamConstructed, 0);
+  assert.strictEqual(progressResponse.__jsbradgeMiniResponse, true);
+  assert.deepStrictEqual(Array.from(new Uint8Array(await progressResponse.arrayBuffer())), [9, 8, 7]);
+  const imageObjectUrl = sandbox.URL.createObjectURL(
+    new sandbox.Blob([new Uint8Array([137, 80, 78, 71])], { type: "image/png" }),
+  );
+  assert.strictEqual(imageObjectUrl, "data:image/png;base64,iVBORw==");
+  assert.ok(
+    sandbox.__jsbradgeRuntimeLogs.some(
+      entry => entry && entry.source === "create-object-url-fallback" && entry.detail && entry.detail.strategy === "data-url",
+    ),
+  );
+
+  const canvas = sandbox.document.createElement("canvas");
+  assert.ok(canvas instanceof sandbox.HTMLCanvasElement);
+  assert.strictEqual(canvas.width, 375);
+  assert.strictEqual(canvas.height, 667);
+  assert.strictEqual(canvas.getContext("webgl2").__jsbradgeProbeWebGLContext, true);
+  assert.strictEqual(canvas.getContext("2d"), null);
+  const runtimeCanvas = sandbox.document.querySelector("canvas");
+  assert.ok(runtimeCanvas instanceof sandbox.HTMLCanvasElement);
+  assert.notStrictEqual(runtimeCanvas, canvas);
+  assert.strictEqual(runtimeCanvas.getContext("webgl2").type, "webgl2");
+  const probeCanvas = sandbox.document.createElement("canvas");
+  assert.notStrictEqual(probeCanvas, runtimeCanvas);
+  assert.strictEqual(probeCanvas.getContext("webgl2").type, "webgl2");
+  assert.strictEqual(sandbox.document.querySelector("#godot-canvas"), runtimeCanvas);
+  const queriedCanvases = sandbox.document.querySelectorAll("canvas");
+  assert.strictEqual(queriedCanvases.length, 1);
+  assert.strictEqual(queriedCanvases[0], runtimeCanvas);
+  const dispatchedEvents = [];
+  runtimeCanvas.addEventListener("touchstart", event => dispatchedEvents.push({ target: "canvas", type: event.type, x: event.changedTouches[0].clientX }));
+  sandbox.addEventListener("touchstart", event => dispatchedEvents.push({ target: "window", type: event.type, x: event.changedTouches[0].clientX }));
+  sandbox.document.addEventListener("resize", event => dispatchedEvents.push({ target: "document", type: event.type, width: event.windowWidth }));
+  sandbox.addEventListener("hide", event => dispatchedEvents.push({ target: "window", type: event.type, hidden: event.hidden }));
+  wxCallbacks.touchstart({
+    touches: [{ identifier: 7, x: 12, y: 34 }],
+    changedTouches: [{ identifier: 7, x: 12, y: 34 }],
+  });
+  wxCallbacks.resize({ windowWidth: 480, windowHeight: 800 });
+  wxCallbacks.hide({ scene: 1001 });
+  wxCallbacks.show({ scene: 1001 });
+  assert.ok(dispatchedEvents.some(event => event.target === "canvas" && event.type === "touchstart" && event.x === 12));
+  assert.ok(dispatchedEvents.some(event => event.target === "window" && event.type === "touchstart" && event.x === 12));
+  assert.ok(dispatchedEvents.some(event => event.target === "document" && event.type === "resize" && event.width === 480));
+  assert.ok(dispatchedEvents.some(event => event.target === "window" && event.type === "hide" && event.hidden === true));
+  assert.strictEqual(sandbox.innerWidth, 480);
+  assert.strictEqual(sandbox.innerHeight, 800);
+  assert.strictEqual(runtimeCanvas.width, 480);
+  assert.strictEqual(runtimeCanvas.height, 800);
+  assert.strictEqual(sandbox.document.hidden, false);
+  assert.strictEqual(sandbox.document.visibilityState, "visible");
+  assert.ok(
+    sandbox.__jsbradgeRuntimeLogs.some(entry => entry && entry.source === "wechat-input-lifecycle-event" && entry.detail && entry.detail.type === "touchstart"),
+  );
+
+  const response = await sandbox.fetch("godot/index.wasm");
+  assert.strictEqual(nativeFetchCalled, 0);
+  assert.strictEqual(nativeHeadersConstructed, 0);
+  assert.strictEqual(nativeReadableStreamConstructed, 0);
+  assert.strictEqual(wxReadFileCalled, 0);
+  assert.strictEqual(response.ok, true);
+  assert.strictEqual(response.__jsbradgeMiniResponse, true);
+  assert.strictEqual(response.abort(), undefined);
+  assert.strictEqual(nativeResponseAbortCalled, 0);
+  const buffer = await response.arrayBuffer();
+  assert.strictEqual(buffer.byteLength, 0);
+  await sandbox.WebAssembly.instantiate(buffer, {});
+  assert.strictEqual(wasmInstantiateSources.at(-1), "godot/index.wasm.br");
+  assert.ok(
+    sandbox.__jsbradgeRuntimeLogs.some(entry => entry && entry.source === "fetch-wasm-path-only"),
+    "package-local wasm should avoid a redundant wx.readFile preload when WXWebAssembly uses a package path.",
+  );
+
+  const localResponse = await sandbox.fetch("godot/local.data");
+  assert.strictEqual(localResponse.ok, true);
+  assert.deepStrictEqual(Array.from(new Uint8Array(await localResponse.arrayBuffer())), [1, 2, 3, 4]);
+  assert.strictEqual(wxReadFileCalled, 1);
+
+  const embeddedResponse = await sandbox.fetch("godot/embedded.pck");
+  assert.strictEqual(nativeFetchCalled, 0);
+  assert.strictEqual(remoteDownloadFileCalled, 0);
+  assert.strictEqual(embeddedResponse.ok, true);
+  assert.deepStrictEqual(Array.from(new Uint8Array(await embeddedResponse.arrayBuffer())), [1, 2, 3, 4]);
+  assert.ok(
+    sandbox.__jsbradgeRuntimeLogs.some(entry => entry && entry.source === "fetch-embedded"),
+  );
+
+  const remoteResponse = await sandbox.fetch("godot/remote.wasm");
+  assert.strictEqual(nativeFetchCalled, 0);
+  assert.strictEqual(remoteDownloadFileCalled, 1);
+  assert.strictEqual(remoteResponse.ok, true);
+  assert.strictEqual(remoteResponse.url, "https://cdn.example.com/godot/remote.wasm");
+  const remoteBuffer = await remoteResponse.arrayBuffer();
+  assert.strictEqual(remoteBuffer.byteLength, 4);
+  await sandbox.WebAssembly.instantiate(remoteBuffer, {});
+  assert.strictEqual(wasmInstantiateSources.at(-1), "godot/remote.wasm.br");
+  assert.strictEqual(writtenFiles["wxfile://usr/jsbradge-wasm/remote.wasm"], undefined);
+
+  await sandbox.__jsbradgeInstantiateWasm(
+    { url: "https://cdn.example.com/godot/remote.wasm", arrayBuffer: () => Promise.reject(new Error("must not read remote wasm")) },
+    {},
+    function onSuccess() {},
+    "godot/index.wasm",
+  );
+  assert.strictEqual(wasmInstantiateSources.at(-1), "godot/index.wasm.br");
+
+  const tracked = await sandbox.fetch("godot/index.wasm");
+  const cloneBuffer = await tracked.clone().arrayBuffer();
+  assert.deepStrictEqual(Array.from(new Uint8Array(cloneBuffer)), []);
+}
+
+main().catch(error => {
+  console.error(error);
+  process.exit(1);
+});

@@ -1,0 +1,238 @@
+{
+  "header": {
+    "version_major": 4,
+    "version_minor": 3,
+    "version_patch": 0
+  },
+  "builtin_classes": [
+    {
+      "name": "Vector2",
+      "members": [
+        { "name": "x", "type": "float" },
+        { "name": "y", "type": "float" }
+      ]
+    },
+    {
+      "name": "Color",
+      "members": [
+        { "name": "r", "type": "float" },
+        { "name": "g", "type": "float" },
+        { "name": "b", "type": "float" },
+        { "name": "a", "type": "float" }
+      ]
+    },
+    {
+      "name": "Vector3",
+      "members": [
+        { "name": "x", "type": "float" },
+        { "name": "y", "type": "float" },
+        { "name": "z", "type": "float" }
+      ]
+    },
+    {
+      "name": "Rect2",
+      "members": [
+        { "name": "position", "type": "Vector2" },
+        { "name": "size", "type": "Vector2" }
+      ]
+    }
+  ],
+  "classes": [
+    {
+      "name": "Object",
+      "is_refcounted": false,
+      "properties": [],
+      "methods": [
+        { "name": "get_class", "return_value": { "type": "String" }, "arguments": [] },
+        { "name": "to_string", "return_value": { "type": "String" }, "arguments": [] }
+      ],
+      "signals": []
+    },
+    {
+      "name": "Node",
+      "inherits": "Object",
+      "properties": [
+        { "name": "name", "type": "String" }
+      ],
+      "methods": [
+        { "name": "add_child", "return_value": { "type": "void" }, "arguments": [{ "name": "node", "type": "Node" }] },
+        { "name": "remove_child", "return_value": { "type": "void" }, "arguments": [{ "name": "node", "type": "Node" }] },
+        { "name": "get_node", "return_value": { "type": "Node" }, "arguments": [{ "name": "path", "type": "NodePath" }] },
+        { "name": "queue_free", "return_value": { "type": "void" }, "arguments": [] }
+      ],
+      "signals": [
+        { "name": "ready", "arguments": [] },
+        { "name": "tree_exited", "arguments": [] }
+      ]
+    },
+    {
+      "name": "CanvasItem",
+      "inherits": "Node",
+      "properties": [
+        { "name": "visible", "type": "bool" },
+        { "name": "modulate", "type": "Color" }
+      ],
+      "methods": [
+        { "name": "show", "return_value": { "type": "void" }, "arguments": [] },
+        { "name": "hide", "return_value": { "type": "void" }, "arguments": [] }
+      ],
+      "signals": []
+    },
+    {
+      "name": "Control",
+      "inherits": "CanvasItem",
+      "properties": [
+        { "name": "position", "type": "Vector2" },
+        { "name": "size", "type": "Vector2" }
+      ],
+      "methods": [
+        { "name": "grab_focus", "return_value": { "type": "void" }, "arguments": [] }
+      ],
+      "signals": [
+        { "name": "gui_input", "arguments": [{ "name": "event", "type": "InputEvent" }] }
+      ]
+    },
+    {
+      "name": "Label",
+      "inherits": "Control",
+      "properties": [
+        { "name": "text", "type": "String" }
+      ],
+      "methods": [],
+      "signals": []
+    },
+    {
+      "name": "Button",
+      "inherits": "Control",
+      "properties": [
+        { "name": "text", "type": "String" },
+        { "name": "disabled", "type": "bool" }
+      ],
+      "methods": [],
+      "signals": [
+        { "name": "pressed", "arguments": [] }
+      ]
+    },
+    {
+      "name": "Node2D",
+      "inherits": "CanvasItem",
+      "properties": [
+        { "name": "position", "type": "Vector2" },
+        { "name": "rotation", "type": "float" },
+        { "name": "scale", "type": "Vector2" }
+      ],
+      "methods": [
+        { "name": "look_at", "return_value": { "type": "void" }, "arguments": [{ "name": "point", "type": "Vector2" }] }
+      ],
+      "signals": []
+    },
+    {
+      "name": "Sprite2D",
+      "inherits": "Node2D",
+      "properties": [
+        { "name": "texture", "type": "Texture2D" }
+      ],
+      "methods": [],
+      "signals": []
+    },
+    {
+      "name": "ColorRect",
+      "inherits": "Control",
+      "properties": [
+        { "name": "color", "type": "Color" }
+      ],
+      "methods": [],
+      "signals": []
+    },
+    {
+      "name": "Resource",
+      "inherits": "Object",
+      "properties": [
+        { "name": "resource_path", "type": "String" }
+      ],
+      "methods": [],
+      "signals": []
+    },
+    {
+      "name": "Texture2D",
+      "inherits": "Resource",
+      "properties": [],
+      "methods": [
+        { "name": "get_width", "return_value": { "type": "int" }, "arguments": [] },
+        { "name": "get_height", "return_value": { "type": "int" }, "arguments": [] }
+      ],
+      "signals": []
+    },
+    {
+      "name": "PackedScene",
+      "inherits": "Resource",
+      "properties": [],
+      "methods": [
+        { "name": "instantiate", "return_value": { "type": "Node" }, "arguments": [] }
+      ],
+      "signals": []
+    },
+    {
+      "name": "ResourceLoader",
+      "inherits": "Object",
+      "properties": [],
+      "methods": [
+        {
+          "name": "load",
+          "return_value": { "type": "Resource" },
+          "arguments": [
+            { "name": "path", "type": "String" },
+            { "name": "type_hint", "type": "String", "default_value": "\"\"" }
+          ]
+        },
+        {
+          "name": "exists",
+          "return_value": { "type": "bool" },
+          "arguments": [
+            { "name": "path", "type": "String" },
+            { "name": "type_hint", "type": "String", "default_value": "\"\"" }
+          ]
+        }
+      ],
+      "signals": []
+    },
+    {
+      "name": "Input",
+      "inherits": "Object",
+      "properties": [],
+      "methods": [
+        { "name": "is_action_pressed", "return_value": { "type": "bool" }, "arguments": [{ "name": "action", "type": "StringName" }] },
+        { "name": "get_vector", "return_value": { "type": "Vector2" }, "arguments": [
+          { "name": "negative_x", "type": "StringName" },
+          { "name": "positive_x", "type": "StringName" },
+          { "name": "negative_y", "type": "StringName" },
+          { "name": "positive_y", "type": "StringName" }
+        ] }
+      ],
+      "signals": []
+    },
+    {
+      "name": "Time",
+      "inherits": "Object",
+      "properties": [],
+      "methods": [
+        { "name": "get_ticks_msec", "return_value": { "type": "int" }, "arguments": [] }
+      ],
+      "signals": []
+    }
+  ],
+  "singletons": [
+    {
+      "name": "ResourceLoader",
+      "type": "ResourceLoader"
+    },
+    {
+      "name": "Input",
+      "type": "Input"
+    },
+    {
+      "name": "Time",
+      "type": "Time"
+    }
+  ]
+}

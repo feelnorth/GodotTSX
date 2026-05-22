@@ -1,0 +1,37 @@
+{
+  "version": "1.0",
+  "feature": "suppress-wechat-abort-console-error",
+  "mode": "full",
+  "status": "archived",
+  "current_step": "archived",
+  "affects": [
+    "wechat-host/wechat-godot-adapter.js",
+    "tools/package-wechat-minigame/package-wechat-minigame.cjs",
+    "tests/validate-wechat-minigame-package.cjs",
+    "tests/run-wechat-devtools-runtime-log.cjs",
+    "changes/active/suppress-wechat-abort-console-error/verification.md"
+  ],
+  "completed": [
+    "archived",
+    "code_review_passed",
+    "devtools_abort_console_scan_enabled",
+    "godot_fetch_abort_release_path_patched",
+    "godot_webgl_probe_forced",
+    "implementation_complete",
+    "index_regenerated",
+    "known_host_abort_rejection_handled",
+    "proposal_complete",
+    "skill_updated",
+    "standalone_local_log_smoke_passed",
+    "tasks_complete",
+    "tests_passed",
+    "verification_passed",
+    "wechat_devtools_runtime_log_passed",
+    "wechat_runtime_log_harness_hardened",
+    "wechat_wasm_instantiation_probe_completed",
+    "wechat_wasm_package_path_instantiate_fixed"
+  ],
+  "pending": [],
+  "blocked_by": [],
+  "last_updated": "2026-05-20T19:16:21+08:00"
+}
