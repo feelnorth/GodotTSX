@@ -249,6 +249,7 @@ async function main() {
     const godotRenderDiagnosticLogs = logs.filter(entry => entry && entry.source === "godot-render-diagnostic");
     const godotRenderBlockedLogs = logs.filter(entry => entry && entry.source === "godot-render-blocked");
     const godotWebglDirectScreenCanvasLogs = logs.filter(entry => entry && entry.source === "godot-webgl-direct-screen-canvas");
+    const wechatCanvasVisualReadyLogs = logs.filter(entry => entry && entry.source === "wechat-canvas-visual-ready");
     const wechatCanvasVisualDisabledLogs = logs.filter(entry => entry && entry.source === "wechat-canvas-visual-disabled");
     const devtoolsLogSnippets = collectLatestDevToolsLogSnippets(runStartedAtMs);
     const devtoolsLogSignals = collectLatestDevToolsLogSignals(runStartedAtMs);
@@ -283,6 +284,7 @@ async function main() {
     result.godotRenderBlockedCount = godotRenderBlockedLogs.length;
     result.godotRenderBlockedLogs = godotRenderBlockedLogs.slice(-20);
     result.godotWebglDirectScreenCanvasCount = godotWebglDirectScreenCanvasLogs.length;
+    result.wechatCanvasVisualReadyCount = wechatCanvasVisualReadyLogs.length;
     result.wechatCanvasVisualDisabledCount = wechatCanvasVisualDisabledLogs.length;
     result.devtoolsAbortErrorLogs = devtoolsAbortErrorLogs;
     result.runtimeState = await readRuntimeState(miniProgram);
@@ -296,6 +298,9 @@ async function main() {
       packageSnapshot: result.packageSnapshot,
       consoleScreenshot: result.consoleScreenshot,
     });
+    if (isGodotWebglDirectStrategy() && result.wechatCanvasVisualReadyCount > 0) {
+      throw new Error(`godot-webgl-direct must not pass through marker fallback logs. See ${outputPath}`);
+    }
     writeResult(result);
 
     if (fatalLogs.length > 0) {
@@ -591,7 +596,10 @@ function runDevToolsConsoleScreenshotCheck(label) {
       ...process.env,
       WECHAT_DEVTOOLS_SCREENSHOT_PATH: screenshotPath,
       WECHAT_DEVTOOLS_SCREENSHOT_REPORT: reportPath,
-      WECHAT_DEVTOOLS_REQUIRE_VISUAL_MARKERS: process.env.WECHAT_DEVTOOLS_REQUIRE_VISUAL_MARKERS || "1",
+      WECHAT_DEVTOOLS_VISUAL_MODE: isGodotWebglDirectStrategy() ? "godot-direct" : "markers",
+      WECHAT_DEVTOOLS_REQUIRE_VISUAL_MARKERS: isGodotWebglDirectStrategy()
+        ? "0"
+        : process.env.WECHAT_DEVTOOLS_REQUIRE_VISUAL_MARKERS || "1",
     },
     encoding: "utf8",
     stdio: "pipe",

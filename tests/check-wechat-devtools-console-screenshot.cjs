@@ -49,7 +49,12 @@ function main() {
     `WeChat DevTools Console appears to contain red error output: ${report.consoleDarkRedPixels} dark-red pixel(s), threshold ${report.threshold}. Screenshot: ${screenshotPath}`,
   );
 
-  if (report.requireVisualMarkers) {
+  if (report.visualMode === "godot-direct") {
+    assert.ok(
+      report.directVisualPresent,
+      `WeChat simulator does not show the direct Godot renderer output. orange=${report.orangeMarkerPixels}, cyan=${report.cyanMarkerPixels}, yellow=${report.yellowMarkerPixels}, threshold=${report.visualMarkerThreshold}. Screenshot: ${screenshotPath}`,
+    );
+  } else if (report.requireVisualMarkers) {
     assert.ok(
       report.visualMarkerPresent,
       `WeChat simulator does not show the JS-driven Godot visual markers. orange=${report.orangeMarkerPixels}, cyan=${report.cyanMarkerPixels}, yellow=${report.yellowMarkerPixels}, threshold=${report.visualMarkerThreshold}. Screenshot: ${screenshotPath}`,
@@ -57,7 +62,7 @@ function main() {
   }
 
   console.log(
-    `WeChat DevTools screenshot passed: ${report.consoleDarkRedPixels} dark-red pixel(s), visual markers ${report.visualMarkerPresent ? "present" : "not-required"}, screenshot ${screenshotPath}`,
+    `WeChat DevTools screenshot passed: ${report.consoleDarkRedPixels} dark-red pixel(s), visual mode ${report.visualMode}, visual ${report.visualMode === "godot-direct" ? (report.directVisualPresent ? "present" : "missing") : report.visualMarkerPresent ? "present" : "not-required"}, screenshot ${screenshotPath}`,
   );
 }
 
@@ -161,8 +166,9 @@ Write-Output $outputPath
   assert.ok(fs.existsSync(outputPath), `Screenshot was not created: ${outputPath}`);
 }
 
-function analyzeScreenshot(filePath) {
+function analyzeScreenshot(filePath, options = {}) {
   const png = PNG.sync.read(fs.readFileSync(filePath));
+  const visualMode = (options.visualMode || resolveVisualMode()).trim().toLowerCase();
   const startX = Math.floor(png.width * 0.06);
   const startY = Math.floor(png.height * 0.16);
   const endY = Math.floor(png.height * 0.9);
@@ -175,6 +181,8 @@ function analyzeScreenshot(filePath) {
   let darkUiPixels = 0;
   let orangeMarkerPixels = 0;
   let cyanMarkerPixels = 0;
+  let lightCyanDirectPixels = 0;
+  let courtFieldDirectPixels = 0;
   let yellowMarkerPixels = 0;
 
   for (let y = 0; y < png.height; y += 1) {
@@ -199,6 +207,12 @@ function analyzeScreenshot(filePath) {
         if (red >= 20 && red <= 90 && green >= 150 && green <= 230 && blue >= 135 && blue <= 230) {
           cyanMarkerPixels += 1;
         }
+        if (red >= 180 && red <= 245 && green >= 200 && green <= 255 && blue >= 200 && blue <= 255) {
+          lightCyanDirectPixels += 1;
+        }
+        if (red <= 60 && green >= 70 && green <= 130 && blue >= 60 && blue <= 120) {
+          courtFieldDirectPixels += 1;
+        }
         if (red >= 200 && green >= 165 && blue >= 20 && blue <= 110) {
           yellowMarkerPixels += 1;
         }
@@ -213,11 +227,17 @@ function analyzeScreenshot(filePath) {
     orangeMarkerPixels >= visualMarkerThreshold &&
     cyanMarkerPixels >= visualMarkerThreshold &&
     yellowMarkerPixels >= visualMarkerThreshold;
+  const directVisualPresent =
+    orangeMarkerPixels >= visualMarkerThreshold &&
+    lightCyanDirectPixels >= visualMarkerThreshold &&
+    courtFieldDirectPixels >= visualMarkerThreshold &&
+    yellowMarkerPixels >= visualMarkerThreshold;
   const totalPixels = png.width * png.height;
   const whiteRatio = totalPixels > 0 ? whitePixels / totalPixels : 1;
   const looksLikeDevToolsWindow = png.width >= 800 && png.height >= 600 && whiteRatio < 0.8 && darkUiPixels > 10000;
+  const visualGatePassed = visualMode === "godot-direct" ? directVisualPresent : !requireVisualMarkers || visualMarkerPresent;
   return {
-    status: looksLikeDevToolsWindow && consoleDarkRedPixels <= threshold && (!requireVisualMarkers || visualMarkerPresent) ? "passed" : "failed",
+    status: looksLikeDevToolsWindow && consoleDarkRedPixels <= threshold && visualGatePassed ? "passed" : "failed",
     screenshotPath: filePath,
     width: png.width,
     height: png.height,
@@ -239,14 +259,23 @@ function analyzeScreenshot(filePath) {
     darkUiPixels,
     consoleDarkRedPixels,
     threshold,
+    visualMode,
     requireVisualMarkers,
     visualMarkerPresent,
+    directVisualPresent,
+    markerFallbackAccepted: visualMode !== "godot-direct",
     visualMarkerThreshold,
     orangeMarkerPixels,
     cyanMarkerPixels,
+    lightCyanDirectPixels,
+    courtFieldDirectPixels,
     yellowMarkerPixels,
     generatedAt: new Date().toISOString(),
   };
+}
+
+function resolveVisualMode() {
+  return (process.env.WECHAT_DEVTOOLS_VISUAL_MODE || "markers").trim().toLowerCase();
 }
 
 function resolveThreshold() {
@@ -273,4 +302,10 @@ function resolveVisualMarkerThreshold() {
   return parsed;
 }
 
-main();
+if (require.main === module) {
+  main();
+}
+
+module.exports = {
+  analyzeScreenshot,
+};

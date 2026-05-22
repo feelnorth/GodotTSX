@@ -4,6 +4,8 @@ const path = require("path");
 
 const root = path.resolve(__dirname, "..");
 const reportPath = path.join(root, ".generated-checks", "wechat-devtools-runtime-log.json");
+const renderStrategy = (process.env.WECHAT_MINIGAME_RENDER_STRATEGY || "").trim().toLowerCase();
+const directRenderer = renderStrategy === "godot-webgl-direct";
 
 const env = {
   ...process.env,
@@ -18,7 +20,7 @@ const env = {
   WECHAT_RUNTIME_USE_EXTERNAL_REMOTE_ASSETS: process.env.WECHAT_RUNTIME_USE_EXTERNAL_REMOTE_ASSETS || "1",
   WECHAT_RUNTIME_POST_SMOKE_STABLE_WAIT_MS: process.env.WECHAT_RUNTIME_POST_SMOKE_STABLE_WAIT_MS || "20000",
   WECHAT_RUNTIME_CAPTURE_CONSOLE_SCREENSHOT: process.env.WECHAT_RUNTIME_CAPTURE_CONSOLE_SCREENSHOT || "1",
-  WECHAT_DEVTOOLS_REQUIRE_VISUAL_MARKERS: process.env.WECHAT_DEVTOOLS_REQUIRE_VISUAL_MARKERS || "1",
+  WECHAT_DEVTOOLS_REQUIRE_VISUAL_MARKERS: process.env.WECHAT_DEVTOOLS_REQUIRE_VISUAL_MARKERS || (directRenderer ? "0" : "1"),
   WECHAT_RUNTIME_VERIFY_STANDALONE_PACKAGE: process.env.WECHAT_RUNTIME_VERIFY_STANDALONE_PACKAGE || "0",
   WECHAT_DEVTOOLS_PRUNE_PROJECT_CACHE: process.env.WECHAT_DEVTOOLS_PRUNE_PROJECT_CACHE || "1",
   WECHAT_DEVTOOLS_RUNTIME_RESTARTS: process.env.WECHAT_DEVTOOLS_RUNTIME_RESTARTS || "2",
