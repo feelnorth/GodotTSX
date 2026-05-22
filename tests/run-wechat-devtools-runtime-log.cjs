@@ -8,6 +8,7 @@ const Connection = require("miniprogram-automator/out/Connection").default;
 const MiniProgram = require("miniprogram-automator/out/MiniProgram").default;
 
 const { resolveWechatDevToolsCli } = require("../tools/wechat-devtools/resolve-wechat-devtools.cjs");
+const { buildRendererRuntimeReport } = require("../tools/wechat-runtime-report/wechat-runtime-report.cjs");
 
 const root = path.resolve(__dirname, "..");
 const demoRoot = path.join(root, "godot-js-bridge-demo");
@@ -290,6 +291,11 @@ async function main() {
     result.devtoolsLogSnippets = devtoolsLogSnippets;
     result.devtoolsLogSignals = devtoolsLogSignals;
     result.consoleScreenshot = consoleScreenshot;
+    result.rendererRuntimeReport = buildRendererRuntimeReport({
+      logs,
+      packageSnapshot: result.packageSnapshot,
+      consoleScreenshot: result.consoleScreenshot,
+    });
     writeResult(result);
 
     if (fatalLogs.length > 0) {
@@ -380,6 +386,11 @@ async function main() {
         };
       }
     }
+    result.rendererRuntimeReport = buildRendererRuntimeReport({
+      logs,
+      packageSnapshot: result.packageSnapshot,
+      consoleScreenshot: result.consoleScreenshot,
+    });
     writeResult(result);
     throw error;
   } finally {

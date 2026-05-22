@@ -1,0 +1,99 @@
+"use strict";
+
+function buildRendererRuntimeReport(input = {}) {
+  const logs = Array.isArray(input.logs) ? input.logs : [];
+  const packageSnapshot = input.packageSnapshot || {};
+  const manifest = packageSnapshot.manifest || {};
+  const strategyLog = lastLog(logs, "render-strategy-selected");
+  const startedLog = lastLog(logs, "godot-started");
+  const blockedLog = lastLog(logs, "godot-render-blocked");
+  const capabilityLog = findLatestCapabilityLog(logs);
+  const screenshotReport = input.consoleScreenshot && input.consoleScreenshot.report
+    ? input.consoleScreenshot.report
+    : {};
+  const capability = capabilityLog && capabilityLog.detail && capabilityLog.detail.detail
+    ? capabilityLog.detail.detail
+    : {};
+  const blockedDetail = blockedLog && blockedLog.detail ? blockedLog.detail : null;
+  return {
+    renderStrategy:
+      read(strategyLog, "detail.mode") ||
+      read(manifest, "godot.renderStrategy.mode") ||
+      null,
+    profileName: read(manifest, "profile.name") || null,
+    godotStarted: Boolean(startedLog),
+    godotRenderBlocked: Boolean(blockedDetail),
+    blockedReason: blockedDetail ? blockedDetail.code || null : null,
+    webglVersion: capability.contextType || capability.webglVersion || null,
+    maxFragmentUniformVectors: numberOrNull(capability.maxFragmentUniformVectors),
+    maxVertexUniformVectors: numberOrNull(capability.maxVertexUniformVectors),
+    maxTextureImageUnits: numberOrNull(capability.maxTextureImageUnits),
+    canvas: {
+      id: capability.canvasId || null,
+      width: numberOrNull(capability.width),
+      height: numberOrNull(capability.height),
+    },
+    shaderFailures: collectShaderFailures(logs),
+    directVisualPresent: Boolean(screenshotReport.directVisualPresent),
+    visualFrameChanged: Boolean(screenshotReport.visualFrameChanged),
+  };
+}
+
+function findLatestCapabilityLog(logs) {
+  for (let index = logs.length - 1; index >= 0; index -= 1) {
+    const entry = logs[index];
+    if (!entry || entry.source !== "godot-render-diagnostic") {
+      continue;
+    }
+    const detail = entry.detail && entry.detail.detail ? entry.detail.detail : {};
+    if (
+      detail.contextType ||
+      detail.webglVersion ||
+      detail.maxFragmentUniformVectors ||
+      detail.maxVertexUniformVectors ||
+      detail.canvasId ||
+      detail.width ||
+      detail.height ||
+      detail.handle
+    ) {
+      return entry;
+    }
+  }
+  return null;
+}
+
+function collectShaderFailures(logs) {
+  return logs
+    .filter(entry => entry && entry.source === "godot-render-blocked" && entry.detail && entry.detail.code)
+    .map(entry => ({
+      code: entry.detail.code,
+      message: String(entry.detail.message || ""),
+    }));
+}
+
+function lastLog(logs, source) {
+  for (let index = logs.length - 1; index >= 0; index -= 1) {
+    if (logs[index] && logs[index].source === source) {
+      return logs[index];
+    }
+  }
+  return null;
+}
+
+function read(value, dottedPath) {
+  return dottedPath.split(".").reduce((current, key) => {
+    if (current && typeof current === "object" && Object.prototype.hasOwnProperty.call(current, key)) {
+      return current[key];
+    }
+    return null;
+  }, value);
+}
+
+function numberOrNull(value) {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+module.exports = {
+  buildRendererRuntimeReport,
+};
