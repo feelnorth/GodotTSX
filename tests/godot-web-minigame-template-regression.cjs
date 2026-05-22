@@ -4,6 +4,7 @@ const os = require("os");
 const path = require("path");
 const {
   inspectPatchedGodotRuntime,
+  patchGodotRuntimeJs,
   validateGodotWebMiniGameTemplate,
 } = require("../tools/godot-web-minigame-template/godot-web-minigame-template.cjs");
 
@@ -26,6 +27,22 @@ assert.strictEqual(inspection.hasRenderDiagnosticsPatch, true);
 assert.strictEqual(inspection.hasDirectScreenCanvasPatch, true);
 assert.strictEqual(inspection.hasFetchAbortPatch, true);
 assert.strictEqual(inspection.hasWechatUserAgentPatch, true);
+assert.match(runtimeSource, /__jsbradgeGodotRenderDiag/);
+const diagnosticPatchSource = fs.readFileSync(
+  path.join(process.cwd(), "tools/godot-web-minigame-template/godot-web-minigame-template.cjs"),
+  "utf8",
+);
+assert.match(diagnosticPatchSource, /__jsbradgeCollectWebGLCapabilities/);
+assert.match(diagnosticPatchSource, /MAX_FRAGMENT_UNIFORM_VECTORS/);
+assert.match(diagnosticPatchSource, /MAX_VERTEX_UNIFORM_VECTORS/);
+assert.match(diagnosticPatchSource, /MAX_TEXTURE_IMAGE_UNITS/);
+
+const webRuntimePath = path.join(process.cwd(), "godot-js-bridge-demo/build/web/index.js");
+if (fs.existsSync(webRuntimePath)) {
+  const patchedWebRuntime = patchGodotRuntimeJs(fs.readFileSync(webRuntimePath, "utf8"));
+  assert.match(patchedWebRuntime, /;__jsbradgeCollectWebGLCapabilities\(/);
+  assert.match(patchedWebRuntime, /MAX_FRAGMENT_UNIFORM_VECTORS/);
+}
 
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-template-"));
 const runtimePath = path.join(tmpDir, "index.js");

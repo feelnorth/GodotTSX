@@ -8,12 +8,17 @@ function buildRendererRuntimeReport(input = {}) {
   const startedLog = lastLog(logs, "godot-started");
   const blockedLog = lastLog(logs, "godot-render-blocked");
   const capabilityLog = findLatestCapabilityLog(logs);
+  const canvasLog = findLatestCanvasLog(logs);
   const screenshotReport = input.consoleScreenshot && input.consoleScreenshot.report
     ? input.consoleScreenshot.report
     : {};
-  const capability = capabilityLog && capabilityLog.detail && capabilityLog.detail.detail
+  const capabilityDetail = capabilityLog && capabilityLog.detail && capabilityLog.detail.detail
     ? capabilityLog.detail.detail
     : {};
+  const canvasDetail = canvasLog && canvasLog.detail && canvasLog.detail.detail
+    ? canvasLog.detail.detail
+    : {};
+  const capability = { ...canvasDetail, ...capabilityDetail };
   const blockedDetail = blockedLog && blockedLog.detail ? blockedLog.detail : null;
   return {
     renderStrategy:
@@ -28,6 +33,9 @@ function buildRendererRuntimeReport(input = {}) {
     maxFragmentUniformVectors: numberOrNull(capability.maxFragmentUniformVectors),
     maxVertexUniformVectors: numberOrNull(capability.maxVertexUniformVectors),
     maxTextureImageUnits: numberOrNull(capability.maxTextureImageUnits),
+    maxCombinedTextureImageUnits: numberOrNull(capability.maxCombinedTextureImageUnits),
+    highpFragmentPrecision: capability.highpFragmentPrecision || null,
+    mediumpFragmentPrecision: capability.mediumpFragmentPrecision || null,
     canvas: {
       id: capability.canvasId || null,
       width: numberOrNull(capability.width),
@@ -56,6 +64,20 @@ function findLatestCapabilityLog(logs) {
       detail.height ||
       detail.handle
     ) {
+      return entry;
+    }
+  }
+  return null;
+}
+
+function findLatestCanvasLog(logs) {
+  for (let index = logs.length - 1; index >= 0; index -= 1) {
+    const entry = logs[index];
+    if (!entry || entry.source !== "godot-render-diagnostic") {
+      continue;
+    }
+    const detail = entry.detail && entry.detail.detail ? entry.detail.detail : {};
+    if (detail.canvasId || detail.width || detail.height || detail.handle) {
       return entry;
     }
   }

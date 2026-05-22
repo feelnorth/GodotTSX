@@ -19,6 +19,8 @@ const report = buildRendererRuntimeReport({
           maxFragmentUniformVectors: 261,
           maxVertexUniformVectors: 1024,
           maxTextureImageUnits: 8,
+          maxCombinedTextureImageUnits: 16,
+          highpFragmentPrecision: { rangeMin: 127, rangeMax: 127, precision: 23 },
         },
       },
     },
@@ -49,6 +51,8 @@ assert.strictEqual(report.webglVersion, "webgl1");
 assert.strictEqual(report.maxFragmentUniformVectors, 261);
 assert.strictEqual(report.maxVertexUniformVectors, 1024);
 assert.strictEqual(report.maxTextureImageUnits, 8);
+assert.strictEqual(report.maxCombinedTextureImageUnits, 16);
+assert.deepStrictEqual(report.highpFragmentPrecision, { rangeMin: 127, rangeMax: 127, precision: 23 });
 assert.strictEqual(report.godotRenderBlocked, true);
 assert.strictEqual(report.blockedReason, "webgl_fragment_uniform_vectors_exceeded");
 assert.strictEqual(report.canvas.width, 480);
@@ -89,6 +93,28 @@ assert.strictEqual(canvasOnlyReport.canvas.id, "godot-canvas");
 assert.strictEqual(canvasOnlyReport.canvas.width, 960);
 assert.strictEqual(canvasOnlyReport.canvas.height, 540);
 assert.strictEqual(canvasOnlyReport.webglVersion, null);
+
+const canvasThenMissingGlReport = buildRendererRuntimeReport({
+  logs: [
+    {
+      source: "godot-render-diagnostic",
+      detail: {
+        source: "webgl.create_context.result",
+        detail: { canvasId: "godot-canvas", width: 960, height: 540 },
+      },
+    },
+    {
+      source: "godot-render-diagnostic",
+      detail: {
+        source: "webgl.create_context.result",
+        detail: { contextType: "unavailable", reason: "missing-gl" },
+      },
+    },
+  ],
+});
+assert.strictEqual(canvasThenMissingGlReport.canvas.id, "godot-canvas");
+assert.strictEqual(canvasThenMissingGlReport.canvas.width, 960);
+assert.strictEqual(canvasThenMissingGlReport.canvas.height, 540);
 
 const emptyReport = buildRendererRuntimeReport();
 assert.strictEqual(emptyReport.renderStrategy, null);

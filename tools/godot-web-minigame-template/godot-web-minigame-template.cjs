@@ -254,7 +254,7 @@ function patchGodotRenderDiagnostics(source) {
   );
   patched = patched.replace(
     /var contextHandle=GL\.createContext\(canvas,contextAttributes\);return contextHandle\};/,
-    'var contextHandle=GL.createContext(canvas,contextAttributes);__jsbradgeGodotRenderDiag("webgl.create_context.result",{handle:contextHandle,canvasId:canvas&&canvas.id?String(canvas.id):"",width:canvas&&canvas.width||0,height:canvas&&canvas.height||0,explicitSwapControl:!!contextAttributes.explicitSwapControl,renderViaOffscreenBackBuffer:!!contextAttributes.renderViaOffscreenBackBuffer});return contextHandle};',
+    'var contextHandle=GL.createContext(canvas,contextAttributes);__jsbradgeGodotRenderDiag("webgl.create_context.result",{handle:contextHandle,canvasId:canvas&&canvas.id?String(canvas.id):"",width:canvas&&canvas.width||0,height:canvas&&canvas.height||0,explicitSwapControl:!!contextAttributes.explicitSwapControl,renderViaOffscreenBackBuffer:!!contextAttributes.renderViaOffscreenBackBuffer});var glContext=GL&&typeof GL.getContext==="function"&&contextHandle?GL.getContext(contextHandle):null;__jsbradgeCollectWebGLCapabilities(glContext&&glContext.GLctx?glContext.GLctx:null,canvas,"webgl.create_context.result");return contextHandle};',
   );
   if (patched === source) {
     throw new Error("Unable to patch Godot WebGL render diagnostics in index.js.");
@@ -273,7 +273,7 @@ function createGodotRenderDiagnosticPatch() {
     const key = String(source || "unknown");
     counts[key] = (counts[key] || 0) + 1;
     const count = counts[key];
-    if (count !== 1 && count % 60 !== 0) {
+    if (key !== "webgl.create_context.result" && count !== 1 && count % 60 !== 0) {
       return;
     }
     globalThis.__jsbradgeEmitRuntimeLog("info", "godot-render-diagnostic", {
@@ -283,6 +283,54 @@ function createGodotRenderDiagnosticPatch() {
     });
   } catch (error) {
     // Render diagnostics must not affect Godot runtime behavior.
+  }
+}
+
+function __jsbradgeCollectWebGLCapabilities(gl, canvas, source) {
+  try {
+    if (!gl || typeof gl.getParameter !== "function") {
+      __jsbradgeGodotRenderDiag(source || "webgl.capabilities", {
+        contextType: "unavailable",
+        reason: "missing-gl"
+      });
+      return;
+    }
+    const contextType =
+      typeof WebGL2RenderingContext !== "undefined" && gl instanceof WebGL2RenderingContext
+        ? "webgl2"
+        : "webgl1";
+    __jsbradgeGodotRenderDiag(source || "webgl.capabilities", {
+      contextType,
+      canvasId: canvas && canvas.id ? String(canvas.id) : "",
+      width: canvas && canvas.width || 0,
+      height: canvas && canvas.height || 0,
+      maxFragmentUniformVectors: gl.getParameter(gl.MAX_FRAGMENT_UNIFORM_VECTORS),
+      maxVertexUniformVectors: gl.getParameter(gl.MAX_VERTEX_UNIFORM_VECTORS),
+      maxTextureImageUnits: gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS),
+      maxCombinedTextureImageUnits: gl.getParameter(gl.MAX_COMBINED_TEXTURE_IMAGE_UNITS),
+      highpFragmentPrecision: __jsbradgeReadShaderPrecision(gl, gl.FRAGMENT_SHADER, gl.HIGH_FLOAT),
+      mediumpFragmentPrecision: __jsbradgeReadShaderPrecision(gl, gl.FRAGMENT_SHADER, gl.MEDIUM_FLOAT)
+    });
+  } catch (error) {
+    __jsbradgeGodotRenderDiag("webgl.capabilities.failed", {
+      message: error && error.message ? error.message : String(error)
+    });
+  }
+}
+
+function __jsbradgeReadShaderPrecision(gl, shaderType, precisionType) {
+  try {
+    const format = gl.getShaderPrecisionFormat(shaderType, precisionType);
+    if (!format) {
+      return null;
+    }
+    return {
+      rangeMin: format.rangeMin,
+      rangeMax: format.rangeMax,
+      precision: format.precision
+    };
+  } catch (error) {
+    return null;
   }
 }`;
 }
