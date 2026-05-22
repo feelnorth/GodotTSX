@@ -1,171 +1,175 @@
-# Godot Renderer-first Puerts Basketball Design
+# Godot 渲染器优先的 Puerts 篮球设计方案
 
-## Context
+## 背景
 
-JsBradge is migrating a Unity Puerts mini-game solution to Godot, with the near-term goal of building Godot projects for WeChat mini-games and the later goal of supporting other major domestic mini-game platforms.
+JsBradge 正在把 Unity Puerts 小游戏方案迁移到 Godot。近期目标是让 Godot 项目可以构建到微信小游戏，后续再扩展到抖音等国内主流小游戏平台。
 
-The project already has a working Puerts-style `papi.*` bridge path:
+项目目前已经具备一条可工作的 Puerts 风格 `papi.*` 桥接路径：
 
-- TypeScript business logic runs in the host mini-game JavaScript VM.
-- `js-core/` provides the Puerts-style runtime, object mapper, class registry, variant codec, and generated Godot API wrappers.
-- `godot-js-bridge-demo/scripts/bridge/bridge_runtime.gd` dispatches `papi.*` operations into Godot objects, resources, scenes, singletons, and signals.
-- `tools/package-wechat-minigame/package-wechat-minigame.cjs` can package Godot Web exports into a WeChat mini-game project.
-- `sample-game/puerts-basketball/` ports the Puerts `2_Basketball` TypeScript entry structure to Godot.
-- Basketball-specific Godot headless and WeChat DevTools smoke gates already pass.
+- TypeScript 业务逻辑运行在小游戏宿主 JavaScript VM 中。
+- `js-core/` 提供 Puerts 风格运行时、对象映射、类注册、Variant 编解码，以及生成的 Godot API 包装层。
+- `godot-js-bridge-demo/scripts/bridge/bridge_runtime.gd` 把 `papi.*` 操作分发到 Godot 对象、资源、场景、单例和信号。
+- `tools/package-wechat-minigame/package-wechat-minigame.cjs` 可以把 Godot Web 导出结果打包为微信小游戏项目。
+- `sample-game/puerts-basketball/` 已经把 Puerts `2_Basketball` 的 TypeScript 入口结构迁移到 Godot。
+- 篮球相关的 Godot headless 测试与微信开发者工具 smoke gate 已经可以通过。
 
-The remaining blocker for final Puerts Basketball acceptance is not the TypeScript bridge. It is renderer correctness. The current `headless-canvas-validation` strategy proves bridge semantics and draws WeChat canvas markers, but that is not equivalent to running a Godot game. The final acceptance path must render the real Godot scene to the mini-game canvas.
+最终阻塞 Puerts Basketball 验收的不是 TypeScript 桥接，而是渲染正确性。当前 `headless-canvas-validation` 策略可以证明桥接语义，并且可以在微信 canvas 上画诊断标记，但这不等价于运行一个真正的 Godot 游戏。最终验收路径必须把真实 Godot 场景渲染到小游戏 canvas。
 
-## Puerts Reference Finding
+## 文档约定
 
-The newly added `puerts/puerts_unity_webgl_demo` reference confirms that Puerts Basketball uses Unity WebGL renderer output, not a custom JavaScript re-render of the game:
+从本方案开始，后续项目设计、实现计划、验收记录和问题诊断文档默认使用中文输出。必要的代码标识符、命令、配置项、错误码、路径和平台 API 名称保留英文原文。
 
-- `minigame.md` instructs the build to use WeChat's Unity WebGL transform, then add `puerts-runtime.js`.
-- `build-minigame/2_Basketball/minigame/game.js` imports `webgl.wasm.framework.unityweb`, `unity-sdk`, and `puerts-runtime`, then creates a `UnityManager` through `requirePlugin("UnityPlugin")`.
-- `build-minigame/2_Basketball/minigame/game.json` declares `UnityPlugin`, `wasmcode`, and `data-package` subpackages.
-- Puerts WebGL itself keeps JavaScript logic in the host JS VM and bridges Unity APIs through `puerts.jslib` / `PuertsWebGL`, while Unity remains responsible for rendering, physics, resources, and scene output.
+## Puerts 参考结论
 
-The Godot migration should mirror this structure:
+新增的 `puerts/puerts_unity_webgl_demo` 参考工程确认：Puerts Basketball 使用的是 Unity WebGL 渲染器输出，而不是在 JavaScript 侧自定义重绘游戏画面。
+
+- `minigame.md` 指示构建流程先使用微信的 Unity WebGL 转换方案，再添加 `puerts-runtime.js`。
+- `build-minigame/2_Basketball/minigame/game.js` 导入 `webgl.wasm.framework.unityweb`、`unity-sdk` 和 `puerts-runtime`，再通过 `requirePlugin("UnityPlugin")` 创建 `UnityManager`。
+- `build-minigame/2_Basketball/minigame/game.json` 声明了 `UnityPlugin`、`wasmcode` 和 `data-package` 分包。
+- Puerts WebGL 自身让 JavaScript 逻辑继续运行在宿主 JS VM 中，并通过 `puerts.jslib` / `PuertsWebGL` 桥接 Unity API；Unity 仍然负责渲染、物理、资源和场景输出。
+
+Godot 迁移方案应该镜像这个结构：
 
 ```text
-WeChat mini-game JS VM
-  -> JsBradge Puerts-style runtime / TypeScript business logic
-  -> Godot Web adapter + WASM transport
+微信小游戏 JS VM
+  -> JsBradge Puerts 风格运行时 / TypeScript 业务逻辑
+  -> Godot Web 适配层 + WASM 通信
   -> Godot WASM + Godot Renderer
-  -> Mini-game canvas displays the real Godot 3D Basketball scene
+  -> 小游戏 canvas 显示真实 Godot 3D Basketball 场景
 ```
 
-## Goals
+## 目标
 
-1. Make `godot-webgl-direct` the A-stage mainline renderer strategy.
-2. Treat Godot Renderer direct output as the only final Puerts Basketball acceptance route.
-3. Preserve the existing `papi.*` ABI and Basketball TypeScript port.
-4. Split renderer strategy, Godot Web mini-game template, JavaScript resource build, package generation, and runtime diagnostics into clearer modules, following Puerts' separation of responsibilities.
-5. Complete WeChat Basketball acceptance first, then use the validated shape to design Douyin and other mini-game platform support.
+1. 把 `godot-webgl-direct` 作为 A 阶段主线渲染策略。
+2. 只接受 Godot Renderer 直接输出作为 Puerts Basketball 的最终验收路线。
+3. 保持现有 `papi.*` ABI 和 Basketball TypeScript 迁移代码不变。
+4. 参考 Puerts 的职责拆分方式，拆清渲染策略、Godot Web 小游戏模板、JavaScript 资源构建、包生成和运行时诊断模块。
+5. 先完成微信 Basketball 验收，再基于验证过的形态设计抖音和其他小游戏平台支持。
 
-## Non-goals
+## 非目标
 
-- Do not accept JavaScript canvas re-rendering as the final Basketball solution.
-- Do not replace Godot's renderer, physics, scene, or resource ownership with a mini-game-side custom renderer.
-- Do not treat `headless-canvas-validation` marker output as commercial renderer completion.
-- Do not begin broad multi-platform packaging before the WeChat Godot Renderer direct path has passed final Basketball acceptance.
+- 不把 JavaScript canvas 重绘作为 Basketball 最终方案。
+- 不用小游戏侧自定义 renderer 替代 Godot 对渲染、物理、场景和资源的所有权。
+- 不把 `headless-canvas-validation` 标记输出视为商业渲染完成。
+- 不在微信 Godot Renderer 直出路径通过最终 Basketball 验收前，启动宽泛的多平台打包抽象。
 
-## Renderer Strategy Semantics
+## 渲染策略语义
 
 `headless-canvas-validation`
 
-- Purpose: bridge smoke and diagnostic validation.
-- Godot runs headless for `papi.*` semantics.
-- WeChat canvas marker output is allowed only to prove mini-game canvas access.
-- This strategy cannot satisfy final Puerts Basketball acceptance.
+- 用途：桥接 smoke 测试和诊断校验。
+- Godot 以 headless 方式运行，用于验证 `papi.*` 语义。
+- 微信 canvas 标记输出只允许用于证明小游戏 canvas 可访问。
+- 该策略不能满足 Puerts Basketball 最终验收。
 
 `godot-webgl-direct`
 
-- Purpose: final A-stage mainline.
-- Godot Web/WASM owns rendering and draws the real Basketball scene to the mini-game canvas.
-- The runtime must not pass `--headless`.
-- DevTools and device validation must reject marker fallback as a substitute success signal.
+- 用途：A 阶段最终主线。
+- Godot Web/WASM 拥有渲染所有权，并把真实 Basketball 场景绘制到小游戏 canvas。
+- 运行时不能传入 `--headless`。
+- 开发者工具和真机验证必须拒绝把 marker fallback 当作成功信号。
 
 `custom-renderer`
 
-- Purpose: research or emergency diagnostics only.
-- It does not count as final acceptance because it bypasses Godot renderer ownership.
-- It can remain in manifests as an experimental strategy, but implementation priority belongs to `godot-webgl-direct`.
+- 用途：仅用于研究或紧急诊断。
+- 因为它绕过了 Godot 渲染器所有权，所以不计入最终验收。
+- 可以继续作为实验策略保留在 manifest 中，但实现优先级属于 `godot-webgl-direct`。
 
-## Architecture
+## 架构
 
-The implementation should retain the existing bridge layers:
+实现应继续保留现有桥接层次：
 
 ```text
 sample-game/puerts-basketball
-  -> generated Puerts-style mini-game resources
-  -> wechat-host Puerts-compatible public boundary
-  -> WeChat Godot adapter
-  -> WeChat/Godot WASM transport
-  -> Godot BridgeRuntime papi.* dispatcher
-  -> Godot Basketball scene and renderer
+  -> 生成的 Puerts 风格小游戏资源
+  -> wechat-host Puerts 兼容公开边界
+  -> 微信 Godot 适配层
+  -> 微信/Godot WASM 通信
+  -> Godot BridgeRuntime papi.* 分发器
+  -> Godot Basketball 场景与渲染器
 ```
 
-The key change is that renderer work becomes a first-class subsystem instead of being embedded inside the package generator.
+关键变化是：渲染工作要成为一等子系统，而不是继续嵌在 package generator 内部。
 
-### Module Boundaries
+### 模块边界
 
 `tools/wechat-render-strategies/`
 
-- Owns `WECHAT_MINIGAME_RENDER_STRATEGY` parsing.
-- Emits the `godot.renderStrategy` manifest block.
-- Defines per-strategy expected runtime logs.
-- Provides direct-renderer diagnostic helpers.
-- Keeps WeChat-specific strategy logic out of `package-wechat-minigame.cjs`.
+- 负责解析 `WECHAT_MINIGAME_RENDER_STRATEGY`。
+- 负责生成 `godot.renderStrategy` manifest 块。
+- 定义不同策略各自期望的运行时日志。
+- 提供 direct renderer 诊断辅助能力。
+- 避免微信特定渲染策略逻辑继续堆在 `package-wechat-minigame.cjs` 中。
 
 `tools/godot-web-minigame-template/`
 
-- Owns Godot 4.6.2 Web export template customization for mini-games.
-- Stores renderer patches under `patches/`.
-- Builds or validates a mini-game-ready Web template.
-- Records Godot version, patch hash, disabled renderer features, Wasm compatibility, and audio worklet handling.
+- 负责 Godot 4.6.2 Web 导出模板的小程序定制。
+- 在 `patches/` 下保存渲染器补丁。
+- 构建或校验小游戏可用的 Web 模板。
+- 记录 Godot 版本、补丁哈希、被禁用的渲染特性、Wasm 兼容性和 audio worklet 处理方式。
 
 `tools/build-minigame-js-resources/`
 
-- Continues to own business TypeScript to `puerts_minigame_js_resources` compilation.
-- Should stay close to the Puerts `webgl-jsbuild` split: resource collection/building is separate from package generation.
+- 继续负责把业务 TypeScript 编译为 `puerts_minigame_js_resources`。
+- 拆分方式应贴近 Puerts `webgl-jsbuild`：资源收集/构建与包生成相互独立。
 
 `tools/package-wechat-minigame/`
 
-- Owns WeChat package structure only.
-- Calls renderer strategy and JavaScript resource modules.
-- Writes package manifest and generated `game.js`.
-- Should not become the owner of renderer patching, diagnostics, or resource build internals.
+- 只负责微信包结构。
+- 调用渲染策略模块和 JavaScript 资源模块。
+- 写入 package manifest 和生成的 `game.js`。
+- 不应继续成为渲染补丁、诊断逻辑或资源构建内部细节的所有者。
 
 `tests/run-wechat-devtools-runtime-log.cjs`
 
-- Owns DevTools runtime evidence gathering.
-- In direct mode it must capture renderer capabilities, shader failures, Godot renderer status, and screenshot/pixel evidence.
+- 负责收集开发者工具运行时证据。
+- direct 模式下必须捕获渲染器能力、shader 失败、Godot 渲染器状态，以及截图/像素证据。
 
-`godot-js-bridge-demo/scenes/basketball/` and `godot-js-bridge-demo/scripts/basketball/`
+`godot-js-bridge-demo/scenes/basketball/` 和 `godot-js-bridge-demo/scripts/basketball/`
 
-- Own the real Godot 3D Basketball scene, physics, triggers, camera, materials, and prefab behavior.
-- Headless tests verify engine semantics.
-- Direct renderer tests verify visual output.
+- 负责真实 Godot 3D Basketball 场景、物理、触发器、相机、材质和 prefab 行为。
+- headless 测试验证引擎语义。
+- direct renderer 测试验证视觉输出。
 
-## Renderer Investigation Path
+## 渲染调查路径
 
-The current direct probe blocks on:
+当前 direct probe 阻塞在：
 
 ```text
 Fragment shader active uniforms exceed GL_MAX_FRAGMENT_UNIFORM_VECTORS (261)
 ```
 
-The next implementation phase should turn this into a stable renderer capability report before changing engine code. The report should capture:
+下一阶段实现应先把这个问题沉淀为稳定的渲染器能力报告，再修改引擎代码。报告需要捕获：
 
-- WebGL version and context type.
-- `MAX_FRAGMENT_UNIFORM_VECTORS`.
-- `MAX_VERTEX_UNIFORM_VECTORS`.
-- Texture unit limits.
-- Precision formats.
-- Canvas source and dimensions.
-- Godot renderer method and engine arguments.
-- Failing shader names, including `CanvasShaderGLES3` and `SceneShaderGLES3`.
-- Whether the failure occurs during shader compile, link, or first draw.
+- WebGL 版本和 context 类型。
+- `MAX_FRAGMENT_UNIFORM_VECTORS`。
+- `MAX_VERTEX_UNIFORM_VECTORS`。
+- 纹理单元限制。
+- precision format。
+- canvas 来源和尺寸。
+- Godot renderer method 与引擎启动参数。
+- 失败的 shader 名称，包括 `CanvasShaderGLES3` 和 `SceneShaderGLES3`。
+- 失败发生在 shader compile、link，还是 first draw 阶段。
 
-After the report is stable, fix work should proceed in this order:
+能力报告稳定后，修复顺序如下：
 
-1. Disable Basketball-unneeded renderer features in project/template configuration: shadows, fog, reflection, post-processing, particles, skeletal features, and complex material branches.
-2. Reduce Basketball materials to a conservative mobile/simple profile while preserving real Godot meshes and renderer ownership.
-3. If configuration is insufficient, patch Godot's Web/Compatibility shader generation for a mini-game export profile.
-4. Build a dedicated `web_minigame` export template and rerun direct DevTools gates.
-5. Re-enable visual features only after the direct path renders reliably.
+1. 在项目/模板配置中关闭 Basketball 不需要的渲染特性：阴影、雾、反射、后处理、粒子、骨骼特性和复杂材质分支。
+2. 把 Basketball 材质降到保守的 mobile/simple profile，同时保留真实 Godot mesh 和渲染器所有权。
+3. 如果配置不足以解决问题，再为小游戏导出 profile patch Godot Web/Compatibility 的 shader 生成逻辑。
+4. 构建专用 `web_minigame` 导出模板，并重新运行 direct DevTools gates。
+5. 只有在 direct path 稳定渲染后，才逐步重新启用视觉特性。
 
-## Basketball Scene Acceptance Shape
+## Basketball 场景验收形态
 
-The Basketball scene should remain a real Godot 3D scene:
+Basketball 场景必须保持为真实 Godot 3D 场景：
 
-- Puerts source FBX court and stand assets remain the main visual assets.
-- Ball remains a Godot `RigidBody3D` with mesh and collision.
-- Score triggers remain Godot `Area3D` / signal behavior.
-- Camera, scale, hoop collision, ball radius, spawn point, and velocity are calibrated against Puerts `projects/2_Basketball`.
-- Materials start simple and renderer-safe, then move closer to source visuals after direct rendering is stable.
+- Puerts 源 FBX 球场和篮架资源继续作为主要视觉资产。
+- 篮球继续是带 mesh 和 collision 的 Godot `RigidBody3D`。
+- 计分触发继续使用 Godot `Area3D` / signal 行为。
+- 相机、比例、篮筐碰撞、篮球半径、出生点和发射速度都要对齐 Puerts `projects/2_Basketball`。
+- 材质先采用简单且渲染安全的版本，direct 渲染稳定后再逐步接近源工程视觉效果。
 
-The TypeScript gameplay flow remains:
+TypeScript 玩法流程保持不变：
 
 ```text
 entry.ts
@@ -175,11 +179,11 @@ entry.ts
   -> Godot BasketballGameManager
 ```
 
-## Error Handling And Diagnostics
+## 错误处理与诊断
 
-Direct renderer failures must stay visible. The runtime must not suppress console errors, abort rejections, shader failures, or Godot print errors.
+direct renderer 失败必须保持可见。运行时不得吞掉 console error、abort rejection、shader failure 或 Godot print error。
 
-Renderer reports should classify failures with stable codes, including:
+渲染报告应使用稳定错误码分类失败，包括：
 
 - `webgl_fragment_uniform_vectors_exceeded`
 - `webgl_context_unavailable`
@@ -188,19 +192,19 @@ Renderer reports should classify failures with stable codes, including:
 - `godot_renderer_canvas_blank`
 - `godot_renderer_started_without_scene_visual`
 
-Every failed DevTools run should preserve:
+每次失败的开发者工具运行都应保留：
 
-- JSON runtime report under `.generated-checks/`.
-- Console screenshot.
-- Relevant DevTools/runtime logs.
-- Package manifest snapshot.
-- Renderer capability snapshot.
+- `.generated-checks/` 下的 JSON runtime report。
+- console 截图。
+- 相关 DevTools/runtime 日志。
+- package manifest 快照。
+- renderer capability 快照。
 
-## Test Gates
+## 测试门禁
 
-### Gate 1: Bridge Semantics Do Not Regress
+### Gate 1：桥接语义不回退
 
-Commands:
+命令：
 
 ```powershell
 npm run check
@@ -209,15 +213,15 @@ npm run test:puerts-basketball-port
 npm run test:godot-basketball
 ```
 
-Acceptance:
+验收：
 
-- Existing `papi.*` bridge remains the only commercial path.
-- Basketball TypeScript port continues to drive `spawn_ball`, `shoot_ball`, `get_game_state`, and signal events.
-- Godot headless validates object returns, signal arguments, and physics state.
+- 现有 `papi.*` 桥接仍然是唯一商业路径。
+- Basketball TypeScript 迁移代码继续驱动 `spawn_ball`、`shoot_ball`、`get_game_state` 和 signal events。
+- Godot headless 验证对象返回、信号参数和物理状态。
 
-### Gate 2: Godot Web Mini-game Template Is Valid
+### Gate 2：Godot Web 小游戏模板有效
 
-Commands:
+命令：
 
 ```powershell
 npm run test:godot-web-export
@@ -225,24 +229,24 @@ npm run diagnose:wechat-wasm
 node tools/godot-web-minigame-template/validate-template.cjs
 ```
 
-Acceptance:
+验收：
 
-- Export template is tied to Godot 4.6.2 or an explicitly recorded version.
-- Template report includes patch hash and renderer feature flags.
-- No rejected Wasm EH section is present.
-- Godot audio worklet abort path remains disabled for mini-games.
-- Direct renderer mode does not pass `--headless`.
+- 导出模板绑定 Godot 4.6.2，或绑定另一个被明确记录的版本。
+- 模板报告包含 patch hash 和 renderer feature flags。
+- 不存在被拒绝的 Wasm EH section。
+- Godot audio worklet abort path 在小游戏中保持禁用。
+- direct renderer 模式不会传入 `--headless`。
 
-### Gate 3: WeChat DevTools Direct Renderer Diagnostic
+### Gate 3：微信开发者工具 direct renderer 诊断
 
-Command:
+命令：
 
 ```powershell
 $env:WECHAT_MINIGAME_RENDER_STRATEGY="godot-webgl-direct"
 npm run test:wechat-basketball-runtime-log
 ```
 
-Diagnostic failure is acceptable during development only if it produces actionable structured output:
+开发期间允许诊断失败，但必须产出可行动的结构化输出：
 
 ```json
 {
@@ -255,16 +259,16 @@ Diagnostic failure is acceptable during development only if it produces actionab
 }
 ```
 
-Passing acceptance:
+通过验收：
 
-- `godot-started` is reported.
-- `godot-render-blocked` is absent.
-- Godot renderer canvas pixels change over time.
-- Marker fallback logs are not accepted as success.
+- 报告 `godot-started`。
+- 不存在 `godot-render-blocked`。
+- Godot renderer canvas 像素会随时间变化。
+- marker fallback 日志不能作为成功依据。
 
-### Gate 4: Puerts Basketball Final Acceptance
+### Gate 4：Puerts Basketball 最终验收
 
-Command:
+命令：
 
 ```powershell
 $env:WECHAT_MINIGAME_RENDER_STRATEGY="godot-webgl-direct"
@@ -272,43 +276,43 @@ $env:JSBRADGE_WECHAT_PROFILE="basketball"
 npm run test:wechat-basketball-runtime-log
 ```
 
-Acceptance:
+验收：
 
-- `profile.name` is `basketball`.
-- `renderStrategy.mode` is `godot-webgl-direct`.
-- DevTools has no fatal runtime error, abort rejection, or shader blocker.
-- Screenshot/pixel gate detects real Godot Basketball scene elements: court, stand/hoop, ball, and shot state.
-- Runtime logs prove TypeScript business logic triggered `spawn_ball`, `shoot_ball`, and score-chain events.
-- At least one real device run preserves package, screenshot, logs, device model, WeChat version, and base library version.
+- `profile.name` 为 `basketball`。
+- `renderStrategy.mode` 为 `godot-webgl-direct`。
+- 开发者工具没有 fatal runtime error、abort rejection 或 shader blocker。
+- 截图/像素门禁能检测到真实 Godot Basketball 场景元素：球场、篮架/篮筐、篮球和投篮状态。
+- 运行时日志证明 TypeScript 业务逻辑触发了 `spawn_ball`、`shoot_ball` 和计分链路事件。
+- 至少保留一次真机运行证据包：package、截图、日志、设备型号、微信版本和基础库版本。
 
-## B-stage Platform Expansion
+## B 阶段平台扩展
 
-Douyin and other mini-game platforms start only after Gate 4 passes for WeChat.
+抖音和其他小游戏平台只在微信 Gate 4 通过后启动。
 
-B-stage should reuse the boundaries established in A-stage:
+B 阶段应复用 A 阶段确立的边界：
 
-- Platform package profile.
-- Platform adapter.
-- Platform resource publishing rules.
-- Platform renderer capability diagnostics.
-- Shared Godot Web mini-game template pipeline where possible.
-- Per-platform final device gate.
+- 平台 package profile。
+- 平台 adapter。
+- 平台资源发布规则。
+- 平台 renderer capability diagnostics。
+- 尽可能共享 Godot Web 小游戏模板流水线。
+- 每个平台各自的最终真机 gate。
 
-This keeps platform abstraction from spreading an unresolved renderer problem across multiple targets.
+这样可以避免在渲染问题尚未解决时，把平台抽象扩散到多个目标。
 
-## Risks
+## 风险
 
-| Risk | Impact | Mitigation |
+| 风险 | 影响 | 缓解 |
 | --- | --- | --- |
-| Godot Compatibility renderer cannot be reduced enough for WeChat WebGL limits | Direct renderer remains blocked | Patch Godot Web shader generation for a `web_minigame` profile and keep diagnostics precise |
-| WeChat's UnityPlugin has private advantages unavailable to regular mini-games | Godot direct path may need deeper template/runtime work | Measure raw WebGL caps first, then isolate differences between plugin and regular canvas behavior |
-| Renderer patch makes Godot visuals too limited | Basketball looks unlike Puerts source | First pass accepts conservative materials, then re-enable visual features incrementally |
-| Package generator keeps accumulating responsibilities | Multi-platform expansion becomes brittle | Split renderer strategy, template, resource build, and package writing modules before B-stage |
-| Device behavior differs from DevTools | DevTools pass is misleading | Require at least one device evidence bundle for final A-stage acceptance |
+| Godot Compatibility renderer 无法压低到微信 WebGL 限制以内 | direct renderer 继续阻塞 | 为 `web_minigame` profile patch Godot Web shader 生成，并保持诊断精确 |
+| 微信 `UnityPlugin` 拥有普通小游戏拿不到的私有能力 | Godot direct path 可能需要更深的模板/运行时工作 | 先测量原始 WebGL caps，再隔离 plugin 与普通 canvas 行为差异 |
+| 渲染补丁导致 Godot 视觉过度受限 | Basketball 看起来不像 Puerts 源工程 | 第一阶段接受保守材质，然后逐步重新启用视觉特性 |
+| package generator 继续堆积职责 | 多平台扩展变脆 | B 阶段前拆分渲染策略、模板、资源构建和包写入模块 |
+| 真机行为与开发者工具不同 | DevTools 通过可能误导 | A 阶段最终验收必须至少保留一次真机证据包 |
 
-## Open Decisions Resolved
+## 已解决的开放决策
 
-- Final A-stage renderer route: `godot-webgl-direct`.
-- Final acceptance definition: real Godot Renderer output, not mini-game canvas re-rendering.
-- `custom-renderer`: non-final diagnostic/research path.
-- Priority order: WeChat Puerts Basketball first, multi-platform package abstraction second.
+- A 阶段最终渲染路线：`godot-webgl-direct`。
+- 最终验收定义：真实 Godot Renderer 输出，而不是小游戏 canvas 重绘。
+- `custom-renderer`：非最终的诊断/研究路径。
+- 优先级：先微信 Puerts Basketball，再多平台包抽象。
