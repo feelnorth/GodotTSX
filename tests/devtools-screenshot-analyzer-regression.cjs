@@ -22,7 +22,6 @@ writeDevToolsLikePng(directPath, ({ png }) => {
   fillRect(png, 72, 145, 230, 270, [18, 98, 83, 255]);
   fillRect(png, 235, 180, 50, 20, [220, 235, 238, 255]);
   fillRect(png, 178, 260, 28, 28, [230, 120, 30, 255]);
-  fillRect(png, 86, 420, 140, 18, [210, 190, 60, 255]);
 });
 
 const markerReport = analyzeScreenshot(markerPath, { visualMode: "markers" });
@@ -30,6 +29,7 @@ assert.strictEqual(markerReport.visualMarkerPresent, true);
 assert.strictEqual(markerReport.directVisualPresent, false);
 
 const directReport = analyzeScreenshot(directPath, { visualMode: "godot-direct" });
+assert.strictEqual(directReport.yellowMarkerPixels, 0);
 assert.strictEqual(directReport.directVisualPresent, true);
 assert.strictEqual(directReport.status, "passed");
 

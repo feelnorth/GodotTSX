@@ -3,6 +3,7 @@ const childProcess = require("child_process");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
+const { PNG } = require("pngjs");
 
 const root = path.resolve(__dirname, "..");
 const validatorScript = path.join(root, "tools", "wechat-device-evidence", "validate-evidence.cjs");
@@ -17,22 +18,26 @@ const passingRenderer = {
 };
 
 const passingReport = {
+  status: "passed",
   rendererRuntimeReport: passingRenderer,
   fatalCount: 0,
   abortRejectionCount: 0,
   papiBasketballSmokePassedCount: 1,
 };
 
+test("device evidence accepts complete direct basketball evidence", () => {
+  const evidenceDir = createValidEvidence();
+  const result = runValidator(evidenceDir);
+
+  assert.strictEqual(result.status, 0, result.stderr || result.stdout);
+});
+
 test("device evidence rejects reports without godotStarted", () => {
-  const evidenceDir = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-evidence-"));
-  writeJson(path.join(evidenceDir, "jsbradge.package.json"), { name: "jsbradge" });
-  fs.writeFileSync(path.join(evidenceDir, "screenshot.png"), "png");
-  writeJson(path.join(evidenceDir, "device.json"), {
-    model: "Test Device",
-    wechatVersion: "8.0.0",
-    baseLibraryVersion: "3.4.10",
-  });
+  const evidenceDir = createValidEvidence();
   writeJson(path.join(evidenceDir, "wechat-devtools-runtime-log.json"), {
+    status: "passed",
+    fatalCount: 0,
+    abortRejectionCount: 0,
     rendererRuntimeReport: {
       renderStrategy: "godot-webgl-direct",
       profileName: "basketball",
@@ -42,18 +47,38 @@ test("device evidence rejects reports without godotStarted", () => {
     },
   });
 
-  const result = childProcess.spawnSync(process.execPath, [validatorScript], {
-    cwd: root,
-    env: {
-      ...process.env,
-      JSBRADGE_WECHAT_DEVICE_EVIDENCE_DIR: evidenceDir,
-    },
-    encoding: "utf8",
-    windowsHide: true,
-  });
+  const result = runValidator(evidenceDir);
 
   assert.notStrictEqual(result.status, 0, "validator must fail when godotStarted is false");
   assert.match(result.stderr, /godotStarted/);
+});
+
+test("device evidence rejects package manifest strategy/profile mismatch", () => {
+  const evidenceDir = createValidEvidence();
+  writeJson(path.join(evidenceDir, "jsbradge.package.json"), {
+    profile: { name: "default" },
+    godot: { renderStrategy: { mode: "headless-canvas-validation" } },
+  });
+
+  const result = runValidator(evidenceDir);
+
+  assert.notStrictEqual(result.status, 0, "validator must fail when package manifest is not direct basketball");
+  assert.match(result.stderr, /godot-webgl-direct|basketball/);
+});
+
+test("device evidence rejects marker fallback screenshot for direct renderer", () => {
+  const evidenceDir = createValidEvidence();
+  writeDevToolsLikePng(path.join(evidenceDir, "screenshot.png"), ({ png }) => {
+    fillRect(png, 50, 120, 260, 300, [14, 95, 85, 255]);
+    fillRect(png, 226, 154, 54, 14, [38, 198, 188, 255]);
+    fillRect(png, 44, 250, 34, 34, [242, 140, 24, 255]);
+    fillRect(png, 44, 438, 120, 13, [244, 209, 61, 255]);
+  });
+
+  const result = runValidator(evidenceDir);
+
+  assert.notStrictEqual(result.status, 0, "validator must fail when screenshot only shows marker fallback");
+  assert.match(result.stderr, /direct Godot renderer screenshot|directVisualPresent|screenshot/i);
 });
 
 test("final acceptance reports godotStarted assertion before child failure", () => {
@@ -96,4 +121,59 @@ function test(name, fn) {
 
 function writeJson(filePath, value) {
   fs.writeFileSync(filePath, `${JSON.stringify(value, null, 2)}\n`);
+}
+
+function createValidEvidence() {
+  const evidenceDir = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-evidence-"));
+  writeJson(path.join(evidenceDir, "jsbradge.package.json"), {
+    profile: { name: "basketball" },
+    godot: { renderStrategy: { mode: "godot-webgl-direct" } },
+  });
+  writeJson(path.join(evidenceDir, "device.json"), {
+    model: "Test Device",
+    wechatVersion: "8.0.0",
+    baseLibraryVersion: "3.4.10",
+  });
+  writeJson(path.join(evidenceDir, "wechat-devtools-runtime-log.json"), passingReport);
+  writeDevToolsLikePng(path.join(evidenceDir, "screenshot.png"), ({ png }) => {
+    fillRect(png, 72, 145, 230, 270, [18, 98, 83, 255]);
+    fillRect(png, 235, 180, 50, 20, [220, 235, 238, 255]);
+    fillRect(png, 178, 260, 28, 28, [230, 120, 30, 255]);
+  });
+  return evidenceDir;
+}
+
+function runValidator(evidenceDir) {
+  return childProcess.spawnSync(process.execPath, [validatorScript], {
+    cwd: root,
+    env: {
+      ...process.env,
+      JSBRADGE_WECHAT_DEVICE_EVIDENCE_DIR: evidenceDir,
+    },
+    encoding: "utf8",
+    windowsHide: true,
+  });
+}
+
+function writeDevToolsLikePng(filePath, draw) {
+  const width = 1000;
+  const height = 720;
+  const png = new PNG({ width, height });
+  fillRect(png, 0, 0, width, height, [42, 42, 42, 255]);
+  fillRect(png, 0, 0, width, 60, [32, 32, 32, 255]);
+  fillRect(png, 360, 90, 560, 560, [245, 245, 245, 255]);
+  draw({ png, width, height });
+  fs.writeFileSync(filePath, PNG.sync.write(png));
+}
+
+function fillRect(png, x, y, width, height, rgba) {
+  for (let yy = y; yy < y + height; yy += 1) {
+    for (let xx = x; xx < x + width; xx += 1) {
+      const offset = (yy * png.width + xx) * 4;
+      png.data[offset] = rgba[0];
+      png.data[offset + 1] = rgba[1];
+      png.data[offset + 2] = rgba[2];
+      png.data[offset + 3] = rgba[3];
+    }
+  }
 }

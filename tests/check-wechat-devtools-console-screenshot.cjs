@@ -52,7 +52,7 @@ function main() {
   if (report.visualMode === "godot-direct") {
     assert.ok(
       report.directVisualPresent,
-      `WeChat simulator does not show the direct Godot renderer output. orange=${report.orangeMarkerPixels}, cyan=${report.cyanMarkerPixels}, yellow=${report.yellowMarkerPixels}, threshold=${report.visualMarkerThreshold}. Screenshot: ${screenshotPath}`,
+      `WeChat simulator does not show the direct Godot renderer output. orangeMarkerPixels=${report.orangeMarkerPixels}, lightCyanDirectPixels=${report.lightCyanDirectPixels}, courtFieldDirectPixels=${report.courtFieldDirectPixels}, yellowMarkerPixels=${report.yellowMarkerPixels}, threshold=${report.visualMarkerThreshold}. Screenshot: ${screenshotPath}`,
     );
   } else if (report.requireVisualMarkers) {
     assert.ok(
@@ -230,8 +230,7 @@ function analyzeScreenshot(filePath, options = {}) {
   const directVisualPresent =
     orangeMarkerPixels >= visualMarkerThreshold &&
     lightCyanDirectPixels >= visualMarkerThreshold &&
-    courtFieldDirectPixels >= visualMarkerThreshold &&
-    yellowMarkerPixels >= visualMarkerThreshold;
+    courtFieldDirectPixels >= visualMarkerThreshold;
   const totalPixels = png.width * png.height;
   const whiteRatio = totalPixels > 0 ? whitePixels / totalPixels : 1;
   const looksLikeDevToolsWindow = png.width >= 800 && png.height >= 600 && whiteRatio < 0.8 && darkUiPixels > 10000;

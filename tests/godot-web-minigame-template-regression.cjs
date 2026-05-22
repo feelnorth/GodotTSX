@@ -13,6 +13,8 @@ const runtimeSource = [
   "function __jsbradgeGodotAudioWorkletDisabled(){}",
   "function __jsbradgeGodotImeInitSkipped(){}",
   "function __jsbradgeGodotRenderDiag(){}",
+  "function __jsbradgeGodotHasWebGL(){}",
+  "function __jsbradgeCollectWebGLCapabilities(){}",
   "function __jsbradgePrepareGodotWebGLContextAttributes(){}",
   "function __jsbradgeAbortGodotFetchResponse(){}",
   "Chrome/120.0.0.0",
@@ -24,6 +26,8 @@ assert.strictEqual(inspection.hasWasmInstantiationPatch, true);
 assert.strictEqual(inspection.hasAudioWorkletDisablePatch, true);
 assert.strictEqual(inspection.hasImeDomPatch, true);
 assert.strictEqual(inspection.hasRenderDiagnosticsPatch, true);
+assert.strictEqual(inspection.hasWebGLProbePatch, true);
+assert.strictEqual(inspection.hasWebGLCapabilitiesPatch, true);
 assert.strictEqual(inspection.hasDirectScreenCanvasPatch, true);
 assert.strictEqual(inspection.hasFetchAbortPatch, true);
 assert.strictEqual(inspection.hasWechatUserAgentPatch, true);
@@ -55,6 +59,8 @@ assert.strictEqual(report.status, "passed");
 assert.strictEqual(report.godotVersion, "4.6.2");
 assert.strictEqual(report.disabledFeatures.audioWorklet, true);
 assert.strictEqual(report.disabledFeatures.imeDom, true);
+assert.strictEqual(report.renderer.webglProbePatch, true);
+assert.strictEqual(report.renderer.webglCapabilitiesPatch, true);
 assert.strictEqual(report.renderer.directScreenCanvasPatch, true);
 
 assert.throws(
@@ -76,6 +82,28 @@ assert.throws(
     expectedGodotVersion: "4.6.2",
   }),
   /fetchAbortPatch/,
+);
+
+const runtimeWithoutWebGLProbe = runtimeSource.replace("function __jsbradgeGodotHasWebGL(){}\n", "");
+const missingWebGLProbeRuntimePath = path.join(tmpDir, "missing-webgl-probe.js");
+fs.writeFileSync(missingWebGLProbeRuntimePath, runtimeWithoutWebGLProbe, "utf8");
+assert.throws(
+  () => validateGodotWebMiniGameTemplate({
+    runtimeJsPath: missingWebGLProbeRuntimePath,
+    expectedGodotVersion: "4.6.2",
+  }),
+  /webglProbePatch/,
+);
+
+const runtimeWithoutWebGLCapabilities = runtimeSource.replace("function __jsbradgeCollectWebGLCapabilities(){}\n", "");
+const missingWebGLCapabilitiesRuntimePath = path.join(tmpDir, "missing-webgl-capabilities.js");
+fs.writeFileSync(missingWebGLCapabilitiesRuntimePath, runtimeWithoutWebGLCapabilities, "utf8");
+assert.throws(
+  () => validateGodotWebMiniGameTemplate({
+    runtimeJsPath: missingWebGLCapabilitiesRuntimePath,
+    expectedGodotVersion: "4.6.2",
+  }),
+  /webglCapabilitiesPatch/,
 );
 
 console.log("Godot Web mini-game template regression passed.");

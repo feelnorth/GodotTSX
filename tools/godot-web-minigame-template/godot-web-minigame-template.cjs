@@ -687,6 +687,8 @@ function inspectPatchedGodotRuntime(source) {
     hasAudioWorkletDisablePatch: text.includes("__jsbradgeGodotAudioWorkletDisabled"),
     hasImeDomPatch: text.includes("__jsbradgeGodotImeInitSkipped"),
     hasRenderDiagnosticsPatch: text.includes("__jsbradgeGodotRenderDiag"),
+    hasWebGLProbePatch: text.includes("__jsbradgeGodotHasWebGL"),
+    hasWebGLCapabilitiesPatch: text.includes("__jsbradgeCollectWebGLCapabilities"),
     hasDirectScreenCanvasPatch: text.includes("__jsbradgePrepareGodotWebGLContextAttributes"),
     hasFetchAbortPatch: text.includes("__jsbradgeAbortGodotFetchResponse"),
     hasWechatUserAgentPatch: text.includes("Chrome/120.0.0.0"),
@@ -716,7 +718,8 @@ function validateGodotWebMiniGameTemplate(options) {
     renderer: {
       renderDiagnosticsPatch: inspection.hasRenderDiagnosticsPatch,
       directScreenCanvasPatch: inspection.hasDirectScreenCanvasPatch,
-      webglProbePatch: runtimeSource.includes("__jsbradgeGodotHasWebGL"),
+      webglProbePatch: inspection.hasWebGLProbePatch,
+      webglCapabilitiesPatch: inspection.hasWebGLCapabilitiesPatch,
     },
     wasmCompatibility: {
       instantiatePatch: inspection.hasWasmInstantiationPatch,
@@ -736,6 +739,8 @@ function createMissingTemplatePatches(inspection) {
     ["audioWorkletDisablePatch", inspection.hasAudioWorkletDisablePatch],
     ["imeDomPatch", inspection.hasImeDomPatch],
     ["renderDiagnosticsPatch", inspection.hasRenderDiagnosticsPatch],
+    ["webglProbePatch", inspection.hasWebGLProbePatch],
+    ["webglCapabilitiesPatch", inspection.hasWebGLCapabilitiesPatch],
     ["directScreenCanvasPatch", inspection.hasDirectScreenCanvasPatch],
     ["fetchAbortPatch", inspection.hasFetchAbortPatch],
     ["wechatUserAgentPatch", inspection.hasWechatUserAgentPatch],
