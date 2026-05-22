@@ -28,8 +28,10 @@ assert.ok(device.wechatVersion, "device.json must include wechatVersion.");
 assert.ok(device.baseLibraryVersion, "device.json must include baseLibraryVersion.");
 
 const runtimeReport = JSON.parse(fs.readFileSync(path.join(evidenceDir, "wechat-devtools-runtime-log.json"), "utf8"));
+assert.ok(runtimeReport.rendererRuntimeReport, "runtime report must include rendererRuntimeReport.");
 assert.strictEqual(runtimeReport.rendererRuntimeReport.renderStrategy, "godot-webgl-direct");
 assert.strictEqual(runtimeReport.rendererRuntimeReport.profileName, "basketball");
+assert.strictEqual(runtimeReport.rendererRuntimeReport.godotStarted, true, "rendererRuntimeReport.godotStarted must be true.");
 assert.strictEqual(runtimeReport.rendererRuntimeReport.godotRenderBlocked, false);
 assert.strictEqual(runtimeReport.rendererRuntimeReport.directVisualPresent, true);
 

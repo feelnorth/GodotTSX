@@ -13,19 +13,53 @@ const env = {
   WECHAT_DEVTOOLS_REQUIRE_VISUAL_MARKERS: "0",
 };
 
-run("tests/run-wechat-basketball-runtime-log.cjs", env);
-const report = JSON.parse(fs.readFileSync(reportPath, "utf8"));
-const renderer = report.rendererRuntimeReport || {};
-assertFinal(renderer.renderStrategy === "godot-webgl-direct", "renderStrategy must be godot-webgl-direct");
-assertFinal(renderer.profileName === "basketball", "profileName must be basketball");
-assertFinal(renderer.godotStarted === true, "Godot must report godot-started");
-assertFinal(renderer.godotRenderBlocked === false, "Godot renderer must not be blocked");
-assertFinal(renderer.directVisualPresent === true, "direct Godot Basketball visual must be present");
-assertFinal((report.fatalCount || 0) === 0, "fatal runtime logs must be absent");
-assertFinal((report.abortRejectionCount || 0) === 0, "abort rejections must be absent");
-assertFinal((report.papiBasketballSmokePassedCount || 0) > 0, "Basketball PAPI smoke must pass");
+if (require.main === module) {
+  main();
+}
 
-console.log("Puerts Basketball final WeChat direct-renderer acceptance passed.");
+module.exports = {
+  assertFinalReport,
+  readRuntimeReport,
+  run,
+};
+
+function main() {
+  const childResult = run("tests/run-wechat-basketball-runtime-log.cjs", env);
+  const report = readRuntimeReport();
+  assertFinalReport(report, childResult);
+  console.log("Puerts Basketball final WeChat direct-renderer acceptance passed.");
+}
+
+function readRuntimeReport(customReportPath = reportPath) {
+  try {
+    return JSON.parse(fs.readFileSync(customReportPath, "utf8"));
+  } catch (error) {
+    throw new Error(`Final acceptance failed: runtime report missing/invalid. See ${customReportPath}`);
+  }
+}
+
+function assertFinalReport(report, childResult = { status: 0 }, customReportPath = reportPath) {
+  const renderer = report.rendererRuntimeReport || {};
+  assertFinal(renderer.renderStrategy === "godot-webgl-direct", "renderStrategy must be godot-webgl-direct", customReportPath);
+  assertFinal(renderer.profileName === "basketball", "profileName must be basketball", customReportPath);
+  assertFinal(renderer.godotStarted === true, "Godot must report godot-started", customReportPath);
+  assertFinal(renderer.godotRenderBlocked === false, "Godot renderer must not be blocked", customReportPath);
+  assertFinal(renderer.directVisualPresent === true, "direct Godot Basketball visual must be present", customReportPath);
+  assertFinal((report.fatalCount || 0) === 0, "fatal runtime logs must be absent", customReportPath);
+  assertFinal((report.abortRejectionCount || 0) === 0, "abort rejections must be absent", customReportPath);
+  assertFinal((report.papiBasketballSmokePassedCount || 0) > 0, "Basketball PAPI smoke must pass", customReportPath);
+
+  if (childResult.error) {
+    throw new Error(
+      `Final acceptance failed: runtime-log child command failed: ${childResult.error.message}. See ${customReportPath}`
+    );
+  }
+  if (childResult.status !== 0) {
+    throw new Error(
+      `Final acceptance failed: runtime-log child command failed with status ${childResult.status ?? 1}. See ${customReportPath}`
+    );
+  }
+}
 
 function run(script, env) {
   const result = childProcess.spawnSync(process.execPath, [script], {
@@ -36,16 +70,14 @@ function run(script, env) {
     timeout: Number(process.env.JSBRADGE_BASKETBALL_FINAL_TIMEOUT_MS || 900000),
     windowsHide: true,
   });
-  if (result.error) {
-    throw result.error;
-  }
-  if (result.status !== 0) {
-    process.exit(result.status ?? 1);
-  }
+  return {
+    error: result.error,
+    status: result.status,
+  };
 }
 
-function assertFinal(condition, message) {
+function assertFinal(condition, message, customReportPath = reportPath) {
   if (!condition) {
-    throw new Error(`Final acceptance failed: ${message}. See ${reportPath}`);
+    throw new Error(`Final acceptance failed: ${message}. See ${customReportPath}`);
   }
 }
