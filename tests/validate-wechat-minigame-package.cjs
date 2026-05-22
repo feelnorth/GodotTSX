@@ -3,6 +3,7 @@ const childProcess = require("child_process");
 const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
+const { validateGodotWebMiniGameTemplate } = require("../tools/godot-web-minigame-template/godot-web-minigame-template.cjs");
 const { resolveRenderStrategy } = require("../tools/wechat-render-strategies/wechat-render-strategies.cjs");
 
 const root = path.resolve(__dirname, "..");
@@ -162,6 +163,8 @@ async function main() {
   nodeCheck(path.join(root, "wechat-host", "puerts-minigame-compat.js"));
   nodeCheck(path.join(root, "wechat-host", "wechat-godot-adapter.js"));
   nodeCheck(path.join(root, "tools", "package-wechat-minigame", "package-wechat-minigame.cjs"));
+  nodeCheck(path.join(root, "tools", "godot-web-minigame-template", "godot-web-minigame-template.cjs"));
+  nodeCheck(path.join(root, "tools", "godot-web-minigame-template", "validate-template.cjs"));
 
   const gameJs = read("game.js");
   assert.match(gameJs, /require\("\.\/adapter\/puerts-minigame-compat\.js"\)/);
@@ -310,6 +313,11 @@ async function main() {
   assert.doesNotMatch(adapterJs, /showModal/);
 
   const godotRuntimeJs = read("godot/index.js");
+  const templateReport = validateGodotWebMiniGameTemplate({
+    runtimeJsPath: path.join(packageDir, "godot", "index.js"),
+  });
+  assert.strictEqual(templateReport.status, "passed");
+  assert.strictEqual(templateReport.godotVersion, "4.6.2");
   assert.match(godotRuntimeJs, /__jsbradgeGodotWebAssembly/);
   assert.match(godotRuntimeJs, /__jsbradgeGodotNavigator/);
   assert.match(godotRuntimeJs, /__jsbradgeSetGodotDocumentTitle/);

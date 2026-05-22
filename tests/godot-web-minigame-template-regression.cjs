@@ -1,0 +1,64 @@
+const assert = require("assert");
+const fs = require("fs");
+const os = require("os");
+const path = require("path");
+const {
+  inspectPatchedGodotRuntime,
+  validateGodotWebMiniGameTemplate,
+} = require("../tools/godot-web-minigame-template/godot-web-minigame-template.cjs");
+
+const runtimeSource = [
+  "function __jsbradgeInstantiateWasm(){}",
+  "function __jsbradgeGodotAudioWorkletDisabled(){}",
+  "function __jsbradgeGodotImeInitSkipped(){}",
+  "function __jsbradgeGodotRenderDiag(){}",
+  "function __jsbradgePrepareGodotWebGLContextAttributes(){}",
+  "function __jsbradgeAbortGodotFetchResponse(){}",
+  "Chrome/120.0.0.0",
+  "godot-webgl-direct-screen-canvas",
+].join("\n");
+
+const inspection = inspectPatchedGodotRuntime(runtimeSource);
+assert.strictEqual(inspection.hasWasmInstantiationPatch, true);
+assert.strictEqual(inspection.hasAudioWorkletDisablePatch, true);
+assert.strictEqual(inspection.hasImeDomPatch, true);
+assert.strictEqual(inspection.hasRenderDiagnosticsPatch, true);
+assert.strictEqual(inspection.hasDirectScreenCanvasPatch, true);
+assert.strictEqual(inspection.hasFetchAbortPatch, true);
+assert.strictEqual(inspection.hasWechatUserAgentPatch, true);
+
+const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-template-"));
+const runtimePath = path.join(tmpDir, "index.js");
+fs.writeFileSync(runtimePath, runtimeSource, "utf8");
+const report = validateGodotWebMiniGameTemplate({
+  runtimeJsPath: runtimePath,
+  expectedGodotVersion: "4.6.2",
+});
+assert.strictEqual(report.status, "passed");
+assert.strictEqual(report.godotVersion, "4.6.2");
+assert.strictEqual(report.disabledFeatures.audioWorklet, true);
+assert.strictEqual(report.disabledFeatures.imeDom, true);
+assert.strictEqual(report.renderer.directScreenCanvasPatch, true);
+
+assert.throws(
+  () => validateGodotWebMiniGameTemplate({
+    runtimeJsPath: path.join(tmpDir, "missing.js"),
+    expectedGodotVersion: "4.6.2",
+  }),
+  /Missing Godot runtime JS/,
+);
+
+const runtimeWithoutFetchAbort = runtimeSource
+  .replace("function __jsbradgeAbortGodotFetchResponse(){}\n", "")
+  .concat("\nfunction __jsbradgePathBasedInstantiate(){}");
+const missingFetchAbortRuntimePath = path.join(tmpDir, "missing-fetch-abort.js");
+fs.writeFileSync(missingFetchAbortRuntimePath, runtimeWithoutFetchAbort, "utf8");
+assert.throws(
+  () => validateGodotWebMiniGameTemplate({
+    runtimeJsPath: missingFetchAbortRuntimePath,
+    expectedGodotVersion: "4.6.2",
+  }),
+  /fetchAbortPatch/,
+);
+
+console.log("Godot Web mini-game template regression passed.");
