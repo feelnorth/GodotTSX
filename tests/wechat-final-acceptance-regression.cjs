@@ -135,11 +135,7 @@ function createValidEvidence() {
     baseLibraryVersion: "3.4.10",
   });
   writeJson(path.join(evidenceDir, "wechat-devtools-runtime-log.json"), passingReport);
-  writeDevToolsLikePng(path.join(evidenceDir, "screenshot.png"), ({ png }) => {
-    fillRect(png, 72, 145, 230, 270, [18, 98, 83, 255]);
-    fillRect(png, 235, 180, 50, 20, [220, 235, 238, 255]);
-    fillRect(png, 178, 260, 28, 28, [230, 120, 30, 255]);
-  });
+  writePhoneGamePng(path.join(evidenceDir, "screenshot.png"));
   return evidenceDir;
 }
 
@@ -163,6 +159,16 @@ function writeDevToolsLikePng(filePath, draw) {
   fillRect(png, 0, 0, width, 60, [32, 32, 32, 255]);
   fillRect(png, 360, 90, 560, 560, [245, 245, 245, 255]);
   draw({ png, width, height });
+  fs.writeFileSync(filePath, PNG.sync.write(png));
+}
+
+function writePhoneGamePng(filePath) {
+  const width = 390;
+  const height = 844;
+  const png = new PNG({ width, height });
+  fillRect(png, 0, 0, width, height, [18, 98, 83, 255]);
+  fillRect(png, 90, 145, 38, 18, [220, 235, 238, 255]);
+  fillRect(png, 70, 220, 22, 22, [230, 120, 30, 255]);
   fs.writeFileSync(filePath, PNG.sync.write(png));
 }
 

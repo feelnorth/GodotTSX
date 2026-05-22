@@ -43,7 +43,10 @@ assert.strictEqual(runtimeReport.rendererRuntimeReport.godotStarted, true, "rend
 assert.strictEqual(runtimeReport.rendererRuntimeReport.godotRenderBlocked, false);
 assert.strictEqual(runtimeReport.rendererRuntimeReport.directVisualPresent, true);
 
-const screenshotReport = analyzeScreenshot(path.join(evidenceDir, "screenshot.png"), { visualMode: "godot-direct" });
+const screenshotReport = analyzeScreenshot(path.join(evidenceDir, "screenshot.png"), {
+  visualMode: "godot-direct",
+  requireDevToolsWindow: false,
+});
 assert.strictEqual(
   screenshotReport.directVisualPresent,
   true,

@@ -169,6 +169,7 @@ Write-Output $outputPath
 function analyzeScreenshot(filePath, options = {}) {
   const png = PNG.sync.read(fs.readFileSync(filePath));
   const visualMode = (options.visualMode || resolveVisualMode()).trim().toLowerCase();
+  const requireDevToolsWindow = options.requireDevToolsWindow !== false;
   const startX = Math.floor(png.width * 0.06);
   const startY = Math.floor(png.height * 0.16);
   const endY = Math.floor(png.height * 0.9);
@@ -234,9 +235,10 @@ function analyzeScreenshot(filePath, options = {}) {
   const totalPixels = png.width * png.height;
   const whiteRatio = totalPixels > 0 ? whitePixels / totalPixels : 1;
   const looksLikeDevToolsWindow = png.width >= 800 && png.height >= 600 && whiteRatio < 0.8 && darkUiPixels > 10000;
+  const devToolsWindowGatePassed = !requireDevToolsWindow || looksLikeDevToolsWindow;
   const visualGatePassed = visualMode === "godot-direct" ? directVisualPresent : !requireVisualMarkers || visualMarkerPresent;
   return {
-    status: looksLikeDevToolsWindow && consoleDarkRedPixels <= threshold && visualGatePassed ? "passed" : "failed",
+    status: devToolsWindowGatePassed && consoleDarkRedPixels <= threshold && visualGatePassed ? "passed" : "failed",
     screenshotPath: filePath,
     width: png.width,
     height: png.height,
@@ -253,6 +255,7 @@ function analyzeScreenshot(filePath, options = {}) {
       height: visualEndY - visualStartY,
     },
     looksLikeDevToolsWindow,
+    requireDevToolsWindow,
     whiteRatio,
     whitePixels,
     darkUiPixels,
