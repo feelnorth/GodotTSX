@@ -224,15 +224,13 @@ npm run test:godot-basketball
 命令：
 
 ```powershell
-npm run test:godot-web-export
-npm run diagnose:wechat-wasm
-node tools/godot-web-minigame-template/validate-template.cjs
+npm run test:wechat-godot-template-gate
 ```
 
 验收：
 
 - 导出模板绑定 Godot 4.6.2，或绑定另一个被明确记录的版本。
-- 模板报告包含 patch hash 和 renderer feature flags。
+- 模板报告 `.generated-checks/godot-web-minigame-template.json` 包含 runtime sha、renderer feature flags 和模板元数据。
 - 不存在被拒绝的 Wasm EH section。
 - Godot audio worklet abort path 在小游戏中保持禁用。
 - direct renderer 模式不会传入 `--headless`。
@@ -242,8 +240,7 @@ node tools/godot-web-minigame-template/validate-template.cjs
 命令：
 
 ```powershell
-$env:WECHAT_MINIGAME_RENDER_STRATEGY="godot-webgl-direct"
-npm run test:wechat-basketball-runtime-log
+npm run test:wechat-basketball-direct-diagnostic
 ```
 
 开发期间允许诊断失败，但必须产出可行动的结构化输出：
@@ -271,9 +268,7 @@ npm run test:wechat-basketball-runtime-log
 命令：
 
 ```powershell
-$env:WECHAT_MINIGAME_RENDER_STRATEGY="godot-webgl-direct"
-$env:JSBRADGE_WECHAT_PROFILE="basketball"
-npm run test:wechat-basketball-runtime-log
+npm run test:wechat-basketball-final-acceptance
 ```
 
 验收：
@@ -284,6 +279,8 @@ npm run test:wechat-basketball-runtime-log
 - 截图/像素门禁能检测到真实 Godot Basketball 场景元素：球场、篮架/篮筐、篮球和投篮状态。
 - 运行时日志证明 TypeScript 业务逻辑触发了 `spawn_ball`、`shoot_ball` 和计分链路事件。
 - 至少保留一次真机运行证据包：package、截图、日志、设备型号、微信版本和基础库版本。
+- 真机证据包用 `npm run validate:wechat-device-evidence` 校验。
+- 最终验收 wrapper 的轻量回归边界是 `node tests/wechat-final-acceptance-regression.cjs`。
 
 ## B 阶段平台扩展
 
