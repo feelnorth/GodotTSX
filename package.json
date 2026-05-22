@@ -28,6 +28,7 @@
     "package:wechat-minigame": "node tools/package-wechat-minigame/package-wechat-minigame.cjs",
     "publish:wechat-remote-assets": "node tools/publish-wechat-remote-assets/publish-wechat-remote-assets.cjs",
     "test:wechat-minigame-package": "npm run test:godot-web-export && npm run package:wechat-minigame && node tests/validate-wechat-minigame-package.cjs",
+    "test:wechat-render-strategies": "node tests/wechat-render-strategies-regression.cjs",
     "test:wechat-basketball-package": "node tests/run-wechat-basketball-package.cjs",
     "test:wechat-basketball-runtime-log": "node tests/run-wechat-basketball-runtime-log.cjs",
     "test:wechat-remote-assets": "npm run test:godot-web-export && node tests/validate-wechat-remote-assets.cjs",

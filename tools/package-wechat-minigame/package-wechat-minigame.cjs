@@ -2,6 +2,10 @@ const fs = require("fs");
 const path = require("path");
 const zlib = require("zlib");
 const { buildMiniGameJsResources } = require("../build-minigame-js-resources/build-minigame-js-resources.cjs");
+const {
+  createGodotRendererBlockerClassifierSource,
+  resolveRenderStrategy,
+} = require("../wechat-render-strategies/wechat-render-strategies.cjs");
 
 const root = path.resolve(__dirname, "..", "..");
 const demoRoot = path.join(root, "godot-js-bridge-demo");
@@ -1801,31 +1805,7 @@ function createGameJs(
     return Number.isFinite(parsed) ? parsed : fallback;
   }
 
-  function classifyGodotRendererBlocker(message) {
-    const text = String(message || "");
-    if (!text) {
-      return null;
-    }
-    if (/GL_MAX_FRAGMENT_UNIFORM_VECTORS|active uniforms exceed/i.test(text)) {
-      return {
-        code: "webgl_fragment_uniform_vectors_exceeded",
-        renderer: "godot-webgl-direct",
-        message: text,
-        likelyCause: "Godot Compatibility CanvasShaderGLES3 exceeds the fragment uniform-vector limit exposed by WeChat WebGL.",
-        requiredAction: "Use a custom/cut Godot Web renderer shader path or switch to a custom renderer strategy; do not treat this as a JS bridge failure."
-      };
-    }
-    if (/CanvasShaderGLES3|Program linking failed|shader_gles3|compile_specialization/i.test(text)) {
-      return {
-        code: "godot_canvas_shader_link_failed",
-        renderer: "godot-webgl-direct",
-        message: text,
-        likelyCause: "Stock Godot Compatibility canvas shader failed to link inside the WeChat WebGL runtime.",
-        requiredAction: "Collect the following shader/linker line and validate whether an engine shader trim or custom renderer is required."
-      };
-    }
-    return null;
-  }
+${createGodotRendererBlockerClassifierSource()}
 
   function waitForGodotPapiDispatcher() {
     const timeoutMs = Number(root.__jsbradgePapiSmokeTimeoutMs || 15000);
@@ -2072,43 +2052,6 @@ function createProjectConfig(miniGameAppId, assets) {
 
 function resolveMiniGameLibVersion() {
   return (process.env.WECHAT_MINIGAME_LIB_VERSION || "3.4.10").trim();
-}
-
-function resolveRenderStrategy(env = process.env) {
-  const mode = (env.WECHAT_MINIGAME_RENDER_STRATEGY || "headless-canvas-validation").trim().toLowerCase();
-  const strategies = {
-    "headless-canvas-validation": {
-      mode: "headless-canvas-validation",
-      engineArgs: ["--headless"],
-      screenCanvasVisualFallback: true,
-      godotRendererExpected: false,
-      purpose:
-        "DevTools bridge validation: Godot runs headless for papi.* semantics while WeChat screen canvas draws Puerts Basketball-style markers.",
-      commercialReadiness:
-        "validation-only",
-    },
-    "godot-webgl-direct": {
-      mode: "godot-webgl-direct",
-      engineArgs: [],
-      screenCanvasVisualFallback: false,
-      godotRendererExpected: true,
-      purpose: "Commercial renderer target: Godot WebGL owns the screen canvas directly.",
-      commercialReadiness: "experimental",
-    },
-    "custom-renderer": {
-      mode: "custom-renderer",
-      engineArgs: ["--headless"],
-      screenCanvasVisualFallback: false,
-      godotRendererExpected: false,
-      purpose: "Future renderer target: business renderer draws from JS while Godot provides engine/object semantics.",
-      commercialReadiness: "planned",
-    },
-  };
-  const strategy = strategies[mode];
-  if (!strategy) {
-    throw new Error(`Invalid WECHAT_MINIGAME_RENDER_STRATEGY: ${mode}. Expected one of: ${Object.keys(strategies).join(", ")}`);
-  }
-  return strategy;
 }
 
 function createPackageManifest(assets, miniGameAppId, remoteAssetBaseUrl, runtimeLogEndpoint, runtimeLogSession, renderStrategy, runtimeProfile) {

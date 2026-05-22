@@ -3,6 +3,7 @@ const childProcess = require("child_process");
 const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
+const { resolveRenderStrategy } = require("../tools/wechat-render-strategies/wechat-render-strategies.cjs");
 
 const root = path.resolve(__dirname, "..");
 const packageDir = path.join(root, "godot-js-bridge-demo", "build", "wechatgame");
@@ -112,6 +113,7 @@ async function main() {
   assert.deepStrictEqual(manifest.godot.renderStrategy.engineArgs, expectedRenderStrategy.engineArgs);
   assert.strictEqual(manifest.godot.renderStrategy.screenCanvasVisualFallback, expectedRenderStrategy.screenCanvasVisualFallback);
   assert.strictEqual(manifest.godot.renderStrategy.godotRendererExpected, expectedRenderStrategy.godotRendererExpected);
+  assert.deepStrictEqual(manifest.godot.renderStrategy.expectedRuntimeLogs, expectedRenderStrategy.expectedRuntimeLogs);
   assert.match(manifest.boundary, /DevTools preview/);
   assert.ok(manifest.assets.some(asset => asset.target === "godot/index.wasm"));
   if (!remoteWasmEnabled) {
@@ -376,29 +378,7 @@ function expectedRuntimeLogSession() {
 }
 
 function expectedRenderStrategyValue() {
-  const mode = (process.env.WECHAT_MINIGAME_RENDER_STRATEGY || "headless-canvas-validation").trim().toLowerCase();
-  const strategies = {
-    "headless-canvas-validation": {
-      mode: "headless-canvas-validation",
-      engineArgs: ["--headless"],
-      screenCanvasVisualFallback: true,
-      godotRendererExpected: false,
-    },
-    "godot-webgl-direct": {
-      mode: "godot-webgl-direct",
-      engineArgs: [],
-      screenCanvasVisualFallback: false,
-      godotRendererExpected: true,
-    },
-    "custom-renderer": {
-      mode: "custom-renderer",
-      engineArgs: ["--headless"],
-      screenCanvasVisualFallback: false,
-      godotRendererExpected: false,
-    },
-  };
-  assert.ok(strategies[mode], `Invalid WECHAT_MINIGAME_RENDER_STRATEGY: ${mode}`);
-  return strategies[mode];
+  return resolveRenderStrategy(process.env);
 }
 
 function expectedMiniGameProfile(manifest) {
