@@ -167,6 +167,11 @@ function writeWebExportMetadata(exportProfile, godotExecutable) {
     profile: exportProfile.name,
     mainScene: exportProfile.mainScene,
     godot: String(godotExecutable),
+    template: {
+      kind: "web_minigame",
+      godotVersion: "4.6.2",
+      rendererProfile: "gl_compatibility_minigame",
+    },
   };
   fs.writeFileSync(webExportMetadataPath, `${JSON.stringify(metadata, null, 2)}\n`, "utf8");
 }
