@@ -27,6 +27,11 @@ func _run() -> void:
 	_check(behaviour_host != null, "basketball_js_behaviour_host_exists")
 	_check(court_asset != null, "basketball_puerts_court_asset_instanced")
 	_check(stand_asset != null, "basketball_puerts_stand_asset_instanced")
+	var render_profile = manager.get_render_profile_snapshot() if manager.has_method("get_render_profile_snapshot") else {}
+	_check(render_profile.get("meshInstanceCount", 0) >= 2, "basketball_render_profile_meshes_present")
+	_check(render_profile.get("shadowCastingDisabled", false) == true, "basketball_render_profile_shadows_disabled")
+	_check(render_profile.get("usesUnshadedMaterials", false) == true, "basketball_render_profile_unshaded_materials")
+	_check(render_profile.get("usesGodot3DRenderer", false) == true, "basketball_render_profile_godot_3d")
 	_check(manager != null and manager.has_method("get_game_state"), "basketball_manager_script_exists")
 	if bridge == null or manager == null or not manager.has_method("get_game_state"):
 		_finish()

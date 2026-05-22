@@ -16,10 +16,17 @@ var pressed_at_msec := 0
 var use_touch := false
 
 var _prescore_bodies: Dictionary = {}
+var _render_profile := {
+	"meshInstanceCount": 0,
+	"shadowCastingDisabled": true,
+	"usesUnshadedMaterials": true,
+	"usesGodot3DRenderer": true
+}
 
 
 func _ready() -> void:
 	_install_static_scene()
+	_apply_mobile_safe_scene_profile()
 	_connect_score_triggers()
 	spawn_ball()
 	var bridge := get_node_or_null(bridge_runtime_path)
@@ -87,6 +94,10 @@ func get_game_state() -> Dictionary:
 	}
 
 
+func get_render_profile_snapshot() -> Dictionary:
+	return _render_profile.duplicate(true)
+
+
 func reset_game() -> void:
 	score = 0
 	pressed_at_msec = 0
@@ -152,6 +163,37 @@ func _install_static_scene() -> void:
 		_ensure_mesh_box("Hoop", Vector3(0.16, 0.08, 1.0), Vector3(3.25, 2.05, 0.0), Color(0.95, 0.2, 0.05, 1.0))
 
 
+func _apply_mobile_safe_scene_profile() -> void:
+	_render_profile = {
+		"meshInstanceCount": 0,
+		"shadowCastingDisabled": true,
+		"usesUnshadedMaterials": true,
+		"usesGodot3DRenderer": true
+	}
+	var court := get_node_or_null("BasketballCourtAsset")
+	if court != null:
+		_apply_mobile_safe_materials(court, _material(Color(0.06, 0.37, 0.32, 1.0)))
+	var stand := get_node_or_null("BasketballStandAsset")
+	if stand != null:
+		_apply_mobile_safe_materials(stand, _material(Color(0.92, 0.96, 1.0, 1.0)))
+	var light := get_node_or_null("DirectionalLight3D") as Light3D
+	if light != null:
+		light.shadow_enabled = false
+		light.light_energy = 1.0
+
+
+func _apply_mobile_safe_materials(node: Node, material: Material) -> void:
+	if node is MeshInstance3D:
+		var mesh_instance := node as MeshInstance3D
+		mesh_instance.material_override = material
+		mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_render_profile["meshInstanceCount"] = int(_render_profile.get("meshInstanceCount", 0)) + 1
+		_render_profile["shadowCastingDisabled"] = bool(_render_profile.get("shadowCastingDisabled", true)) and mesh_instance.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_render_profile["usesUnshadedMaterials"] = bool(_render_profile.get("usesUnshadedMaterials", true)) and material is StandardMaterial3D and (material as StandardMaterial3D).shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED
+	for child in node.get_children():
+		_apply_mobile_safe_materials(child, material)
+
+
 func _ensure_mesh_box(node_name: String, size: Vector3, position: Vector3, color: Color) -> MeshInstance3D:
 	var existing := get_node_or_null(node_name) as MeshInstance3D
 	if existing != null:
@@ -171,4 +213,5 @@ func _material(color: Color) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.albedo_color = color
 	material.roughness = 0.75
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	return material
