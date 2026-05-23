@@ -5,6 +5,7 @@ const path = require("path");
 const {
   inspectPatchedGodotRuntime,
   patchGodotRuntimeJs,
+  patchGodotMiniGameShaderSource,
   validateGodotWebMiniGameTemplate,
 } = require("../tools/godot-web-minigame-template/godot-web-minigame-template.cjs");
 
@@ -15,6 +16,7 @@ const runtimeSource = [
   "function __jsbradgeGodotRenderDiag(){}",
   "function __jsbradgeGodotHasWebGL(){}",
   "function __jsbradgeCollectWebGLCapabilities(){}",
+  "function __jsbradgePatchGodotMiniGameShaderSource(){}",
   "function __jsbradgeReportProgramLinkStatus(){}",
   "function __jsbradgePrepareGodotWebGLContextAttributes(){}",
   "function __jsbradgeAbortGodotFetchResponse(){}",
@@ -29,6 +31,7 @@ assert.strictEqual(inspection.hasImeDomPatch, true);
 assert.strictEqual(inspection.hasRenderDiagnosticsPatch, true);
 assert.strictEqual(inspection.hasWebGLProbePatch, true);
 assert.strictEqual(inspection.hasWebGLCapabilitiesPatch, true);
+assert.strictEqual(inspection.hasShaderSourceProfilePatch, true);
 assert.strictEqual(inspection.hasProgramLinkDiagnosticsPatch, true);
 assert.strictEqual(inspection.hasDirectScreenCanvasPatch, true);
 assert.strictEqual(inspection.hasFetchAbortPatch, true);
@@ -45,15 +48,35 @@ assert.match(diagnosticPatchSource, /MAX_TEXTURE_IMAGE_UNITS/);
 assert.match(diagnosticPatchSource, /__jsbradgeReportProgramLinkStatus/);
 assert.match(diagnosticPatchSource, /godot-webgl-program-link-failed/);
 assert.match(diagnosticPatchSource, /__jsbradgeExtractShaderSourceSnippets/);
+assert.match(diagnosticPatchSource, /__jsbradgePatchGodotMiniGameShaderSource/);
 
 const webRuntimePath = path.join(process.cwd(), "godot-js-bridge-demo/build/web/index.js");
 if (fs.existsSync(webRuntimePath)) {
   const patchedWebRuntime = patchGodotRuntimeJs(fs.readFileSync(webRuntimePath, "utf8"));
   assert.match(patchedWebRuntime, /;__jsbradgeCollectWebGLCapabilities\(/);
   assert.match(patchedWebRuntime, /__jsbradgeReportProgramLinkStatus\(GLctx,program,jsbradgeProgramId\)/);
+  assert.match(patchedWebRuntime, /source=__jsbradgePatchGodotMiniGameShaderSource\(source\)/);
   assert.match(patchedWebRuntime, /__jsbradgeRememberShaderSource\(GL\.shaders\[shader\],shader,source\)/);
   assert.match(patchedWebRuntime, /MAX_FRAGMENT_UNIFORM_VECTORS/);
 }
+
+const sceneShaderSource = [
+  "#version 300 es",
+  "#define MAX_LIGHT_DATA_STRUCTS 64",
+  "#define MAX_FORWARD_LIGHTS 8",
+  "#define MAX_DIRECTIONAL_LIGHT_DATA_STRUCTS 4",
+  "#define MAX_GLOBAL_SHADER_UNIFORMS 256",
+  "uniform OmniLightData { LightData omni_lights[MAX_LIGHT_DATA_STRUCTS]; };",
+  "uniform uint omni_light_indices[MAX_FORWARD_LIGHTS];",
+  "uniform DirectionalLights { DirectionalLightData directional_lights[MAX_DIRECTIONAL_LIGHT_DATA_STRUCTS]; };",
+  "void main(){}",
+].join("\n");
+const patchedSceneShaderSource = patchGodotMiniGameShaderSource(sceneShaderSource);
+assert.match(patchedSceneShaderSource, /#define MAX_LIGHT_DATA_STRUCTS 1/);
+assert.match(patchedSceneShaderSource, /#define MAX_FORWARD_LIGHTS 1/);
+assert.match(patchedSceneShaderSource, /#define MAX_DIRECTIONAL_LIGHT_DATA_STRUCTS 1/);
+assert.match(patchedSceneShaderSource, /#define MAX_GLOBAL_SHADER_UNIFORMS 8/);
+assert.strictEqual(patchGodotMiniGameShaderSource("void main(){}"), "void main(){}");
 
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-template-"));
 const runtimePath = path.join(tmpDir, "index.js");
@@ -68,6 +91,7 @@ assert.strictEqual(report.disabledFeatures.audioWorklet, true);
 assert.strictEqual(report.disabledFeatures.imeDom, true);
 assert.strictEqual(report.renderer.webglProbePatch, true);
 assert.strictEqual(report.renderer.webglCapabilitiesPatch, true);
+assert.strictEqual(report.renderer.shaderSourceProfilePatch, true);
 assert.strictEqual(report.renderer.programLinkDiagnosticsPatch, true);
 assert.strictEqual(report.renderer.directScreenCanvasPatch, true);
 
@@ -112,6 +136,17 @@ assert.throws(
     expectedGodotVersion: "4.6.2",
   }),
   /webglCapabilitiesPatch/,
+);
+
+const runtimeWithoutShaderSourceProfile = runtimeSource.replace("function __jsbradgePatchGodotMiniGameShaderSource(){}\n", "");
+const missingShaderSourceProfileRuntimePath = path.join(tmpDir, "missing-shader-source-profile.js");
+fs.writeFileSync(missingShaderSourceProfileRuntimePath, runtimeWithoutShaderSourceProfile, "utf8");
+assert.throws(
+  () => validateGodotWebMiniGameTemplate({
+    runtimeJsPath: missingShaderSourceProfileRuntimePath,
+    expectedGodotVersion: "4.6.2",
+  }),
+  /shaderSourceProfilePatch/,
 );
 
 const runtimeWithoutProgramLinkDiagnostics = runtimeSource.replace("function __jsbradgeReportProgramLinkStatus(){}\n", "");

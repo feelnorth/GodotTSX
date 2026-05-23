@@ -244,7 +244,7 @@ function patchGodotWebGLProgramLinkDiagnostics(source) {
   const shaderSourcePattern =
     /var _emscripten_glShaderSource=\(shader,count,string,length\)=>\{var source=GL\.getSource\(shader,count,string,length\);GLctx\.shaderSource\(GL\.shaders\[shader\],source\)\}/;
   const shaderSourceReplacement =
-    "var _emscripten_glShaderSource=(shader,count,string,length)=>{var source=GL.getSource(shader,count,string,length);__jsbradgeRememberShaderSource(GL.shaders[shader],shader,source);GLctx.shaderSource(GL.shaders[shader],source)}";
+    "var _emscripten_glShaderSource=(shader,count,string,length)=>{var source=GL.getSource(shader,count,string,length);source=__jsbradgePatchGodotMiniGameShaderSource(source);__jsbradgeRememberShaderSource(GL.shaders[shader],shader,source);GLctx.shaderSource(GL.shaders[shader],source)}";
   const linkProgramPattern =
     /var _emscripten_glLinkProgram=program=>\{program=GL\.programs\[program\];GLctx\.linkProgram\(program\);program\.uniformLocsById=0;program\.uniformSizeAndIdsByName=\{\}\}/;
   const linkProgramReplacement =
@@ -257,8 +257,91 @@ function patchGodotWebGLProgramLinkDiagnostics(source) {
   return `${createGodotWebGLProgramLinkDiagnosticsPatch()}\n${patched}`;
 }
 
+function patchGodotMiniGameShaderSource(source) {
+  const original = String(source || "");
+  if (!isGodotMiniGameSceneShaderSource(original)) {
+    return original;
+  }
+  const limits = {
+    MAX_LIGHT_DATA_STRUCTS: 1,
+    MAX_FORWARD_LIGHTS: 1,
+    MAX_DIRECTIONAL_LIGHT_DATA_STRUCTS: 1,
+    MAX_GLOBAL_SHADER_UNIFORMS: 8,
+  };
+  let patched = original;
+  for (const [name, value] of Object.entries(limits)) {
+    const pattern = new RegExp(`(#define\\s+${name}\\s+)\\d+`, "g");
+    patched = patched.replace(pattern, `$1${value}`);
+  }
+  return patched;
+}
+
+function isGodotMiniGameSceneShaderSource(source) {
+  const text = String(source || "");
+  return (
+    text.includes("MAX_LIGHT_DATA_STRUCTS") ||
+    text.includes("MAX_FORWARD_LIGHTS") ||
+    text.includes("MAX_DIRECTIONAL_LIGHT_DATA_STRUCTS") ||
+    text.includes("MAX_GLOBAL_SHADER_UNIFORMS")
+  ) && (
+    text.includes("SceneDataBlock") ||
+    text.includes("DirectionalLights") ||
+    text.includes("omni_lights") ||
+    text.includes("spot_lights") ||
+    text.includes("refprobe1_")
+  );
+}
+
+function createGodotMiniGameShaderSourcePatch() {
+  return `function __jsbradgePatchGodotMiniGameShaderSource(source) {
+  const original = String(source || "");
+  if (!__jsbradgeIsGodotMiniGameSceneShaderSource(original)) {
+    return original;
+  }
+  const limits = {
+    MAX_LIGHT_DATA_STRUCTS: 1,
+    MAX_FORWARD_LIGHTS: 1,
+    MAX_DIRECTIONAL_LIGHT_DATA_STRUCTS: 1,
+    MAX_GLOBAL_SHADER_UNIFORMS: 8
+  };
+  let patched = original;
+  for (const name in limits) {
+    const pattern = new RegExp("(#define\\\\s+" + name + "\\\\s+)\\\\d+", "g");
+    patched = patched.replace(pattern, "$1" + limits[name]);
+  }
+  try {
+    if (patched !== original && typeof globalThis !== "undefined" && typeof globalThis.__jsbradgeEmitRuntimeLog === "function") {
+      globalThis.__jsbradgeEmitRuntimeLog("info", "godot-webgl-shader-source-profile-applied", {
+        profile: "wechat-minigame-basketball-direct",
+        limits
+      });
+    }
+  } catch (error) {
+    // Shader profile diagnostics must stay best-effort.
+  }
+  return patched;
+}
+
+function __jsbradgeIsGodotMiniGameSceneShaderSource(source) {
+  const text = String(source || "");
+  return (
+    text.indexOf("MAX_LIGHT_DATA_STRUCTS") >= 0 ||
+    text.indexOf("MAX_FORWARD_LIGHTS") >= 0 ||
+    text.indexOf("MAX_DIRECTIONAL_LIGHT_DATA_STRUCTS") >= 0 ||
+    text.indexOf("MAX_GLOBAL_SHADER_UNIFORMS") >= 0
+  ) && (
+    text.indexOf("SceneDataBlock") >= 0 ||
+    text.indexOf("DirectionalLights") >= 0 ||
+    text.indexOf("omni_lights") >= 0 ||
+    text.indexOf("spot_lights") >= 0 ||
+    text.indexOf("refprobe1_") >= 0
+  );
+}`;
+}
+
 function createGodotWebGLProgramLinkDiagnosticsPatch() {
-  return `function __jsbradgeRememberShaderSource(shader, shaderId, source) {
+  return `${createGodotMiniGameShaderSourcePatch()}
+function __jsbradgeRememberShaderSource(shader, shaderId, source) {
   try {
     const text = String(source || "");
     const root = typeof globalThis !== "undefined" ? globalThis : {};
@@ -888,6 +971,7 @@ function inspectPatchedGodotRuntime(source) {
     hasRenderDiagnosticsPatch: text.includes("__jsbradgeGodotRenderDiag"),
     hasWebGLProbePatch: text.includes("__jsbradgeGodotHasWebGL"),
     hasWebGLCapabilitiesPatch: text.includes("__jsbradgeCollectWebGLCapabilities"),
+    hasShaderSourceProfilePatch: text.includes("__jsbradgePatchGodotMiniGameShaderSource"),
     hasProgramLinkDiagnosticsPatch: text.includes("__jsbradgeReportProgramLinkStatus"),
     hasDirectScreenCanvasPatch: text.includes("__jsbradgePrepareGodotWebGLContextAttributes"),
     hasFetchAbortPatch: text.includes("__jsbradgeAbortGodotFetchResponse"),
@@ -920,6 +1004,7 @@ function validateGodotWebMiniGameTemplate(options) {
       directScreenCanvasPatch: inspection.hasDirectScreenCanvasPatch,
       webglProbePatch: inspection.hasWebGLProbePatch,
       webglCapabilitiesPatch: inspection.hasWebGLCapabilitiesPatch,
+      shaderSourceProfilePatch: inspection.hasShaderSourceProfilePatch,
       programLinkDiagnosticsPatch: inspection.hasProgramLinkDiagnosticsPatch,
     },
     wasmCompatibility: {
@@ -942,6 +1027,7 @@ function createMissingTemplatePatches(inspection) {
     ["renderDiagnosticsPatch", inspection.hasRenderDiagnosticsPatch],
     ["webglProbePatch", inspection.hasWebGLProbePatch],
     ["webglCapabilitiesPatch", inspection.hasWebGLCapabilitiesPatch],
+    ["shaderSourceProfilePatch", inspection.hasShaderSourceProfilePatch],
     ["programLinkDiagnosticsPatch", inspection.hasProgramLinkDiagnosticsPatch],
     ["directScreenCanvasPatch", inspection.hasDirectScreenCanvasPatch],
     ["fetchAbortPatch", inspection.hasFetchAbortPatch],
@@ -953,6 +1039,7 @@ function createMissingTemplatePatches(inspection) {
 module.exports = {
   EXPECTED_GODOT_VERSION,
   patchGodotRuntimeJs,
+  patchGodotMiniGameShaderSource,
   inspectPatchedGodotRuntime,
   validateGodotWebMiniGameTemplate,
 };
