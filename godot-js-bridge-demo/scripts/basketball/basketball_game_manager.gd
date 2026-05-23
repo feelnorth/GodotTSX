@@ -27,9 +27,10 @@ var _render_profile := {
 
 func _ready() -> void:
 	_install_static_scene()
-	_ensure_direct_visual_anchor_meshes()
-	_configure_direct_visual_camera()
 	_apply_mobile_safe_scene_profile()
+	_ensure_direct_visual_anchor_meshes()
+	_ensure_direct_visual_canvas_layer()
+	_configure_direct_visual_camera()
 	_connect_score_triggers()
 	spawn_ball()
 	var bridge := get_node_or_null(bridge_runtime_path)
@@ -167,20 +168,47 @@ func _install_static_scene() -> void:
 
 
 func _ensure_direct_visual_anchor_meshes() -> void:
-	_ensure_mesh_box("DirectVisualCourt", Vector3(5.8, 0.08, 3.6), Vector3(0.0, 0.04, 0.0), Color(0.08, 0.48, 0.42, 1.0))
-	_ensure_mesh_box("DirectVisualBackboard", Vector3(0.12, 1.1, 1.6), Vector3(2.75, 1.55, 0.0), Color(0.86, 0.94, 0.92, 1.0))
+	_ensure_mesh_box("DirectVisualCourt", Vector3(6.4, 0.12, 4.2), Vector3(0.0, 0.22, 0.0), Color(0.08, 0.48, 0.42, 1.0), true)
+	_ensure_mesh_box("DirectVisualBackboard", Vector3(1.8, 1.2, 0.12), Vector3(1.05, 1.55, -1.35), Color(0.86, 0.94, 0.92, 1.0), true)
 	var ball := get_node_or_null("DirectVisualBall") as MeshInstance3D
 	if ball == null:
 		ball = MeshInstance3D.new()
 		ball.name = "DirectVisualBall"
 		var sphere := SphereMesh.new()
-		sphere.radius = 0.36
-		sphere.height = 0.72
+		sphere.radius = 0.46
+		sphere.height = 0.92
 		ball.mesh = sphere
 		add_child(ball)
-	ball.position = Vector3(1.25, 0.5, -0.65)
-	ball.material_override = _material(Color(1.0, 0.45, 0.08, 1.0))
+	ball.position = Vector3(0.1, 1.05, -1.2)
+	ball.material_override = _direct_visual_material(Color(1.0, 0.45, 0.08, 1.0))
 	ball.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func _ensure_direct_visual_canvas_layer() -> void:
+	var overlay := get_node_or_null("DirectVisualOverlay") as CanvasLayer
+	if overlay == null:
+		overlay = CanvasLayer.new()
+		overlay.name = "DirectVisualOverlay"
+		add_child(overlay)
+	overlay.layer = 100
+	overlay.visible = true
+	_ensure_overlay_rect(overlay, "DirectVisualCourtOverlay", Vector2(52, 196), Vector2(536, 644), Color(0.08, 0.48, 0.42, 1.0))
+	_ensure_overlay_rect(overlay, "DirectVisualBackboardOverlay", Vector2(452, 308), Vector2(108, 28), Color(0.86, 0.94, 0.92, 1.0))
+	_ensure_overlay_rect(overlay, "DirectVisualBallOverlay", Vector2(88, 876), Vector2(68, 68), Color(1.0, 0.45, 0.08, 1.0))
+
+
+func _ensure_overlay_rect(overlay: CanvasLayer, node_name: String, position: Vector2, size: Vector2, color: Color) -> ColorRect:
+	var rect := overlay.get_node_or_null(node_name) as ColorRect
+	if rect == null:
+		rect = ColorRect.new()
+		rect.name = node_name
+		overlay.add_child(rect)
+	rect.position = position
+	rect.size = size
+	rect.color = color
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rect.visible = true
+	return rect
 
 
 func _configure_direct_visual_camera() -> void:
@@ -227,11 +255,11 @@ func _apply_mobile_safe_materials(node: Node, material: Material) -> void:
 		_apply_mobile_safe_materials(child, material)
 
 
-func _ensure_mesh_box(node_name: String, size: Vector3, position: Vector3, color: Color) -> MeshInstance3D:
+func _ensure_mesh_box(node_name: String, size: Vector3, position: Vector3, color: Color, direct_visual: bool = false) -> MeshInstance3D:
 	var existing := get_node_or_null(node_name) as MeshInstance3D
 	if existing != null:
 		existing.position = position
-		existing.material_override = _material(color)
+		existing.material_override = _direct_visual_material(color) if direct_visual else _material(color)
 		existing.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		return existing
 	var mesh_instance := MeshInstance3D.new()
@@ -240,10 +268,19 @@ func _ensure_mesh_box(node_name: String, size: Vector3, position: Vector3, color
 	mesh.size = size
 	mesh_instance.mesh = mesh
 	mesh_instance.position = position
-	mesh_instance.material_override = _material(color)
+	mesh_instance.material_override = _direct_visual_material(color) if direct_visual else _material(color)
 	mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mesh_instance)
 	return mesh_instance
+
+
+func _direct_visual_material(color: Color) -> ShaderMaterial:
+	var shader := Shader.new()
+	shader.code = "shader_type spatial;\nrender_mode unshaded, depth_test_disabled, cull_disabled;\nvoid fragment() {\n\tALBEDO = vec3(%.4f, %.4f, %.4f);\n\tALPHA = %.4f;\n}\n" % [color.r, color.g, color.b, color.a]
+	var material := ShaderMaterial.new()
+	material.shader = shader
+	material.set_meta("direct_visual_color", color)
+	return material
 
 
 func _material(color: Color) -> StandardMaterial3D:

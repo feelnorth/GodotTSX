@@ -42,6 +42,12 @@ func _run() -> void:
 	_check(_has_direct_visual_anchor(scene, "DirectVisualCourt", Color(0.08, 0.48, 0.42, 1.0)), "basketball_direct_visual_court_anchor")
 	_check(_has_direct_visual_anchor(scene, "DirectVisualBackboard", Color(0.86, 0.94, 0.92, 1.0)), "basketball_direct_visual_backboard_anchor")
 	_check(_has_direct_visual_anchor(scene, "DirectVisualBall", Color(1.0, 0.45, 0.08, 1.0)), "basketball_direct_visual_ball_anchor")
+	_check(_anchor_position_close(scene, "DirectVisualCourt", Vector3(0.0, 0.22, 0.0)), "basketball_direct_visual_court_visible_position")
+	_check(_anchor_position_close(scene, "DirectVisualBackboard", Vector3(1.05, 1.55, -1.35)), "basketball_direct_visual_backboard_visible_position")
+	_check(_anchor_position_close(scene, "DirectVisualBall", Vector3(0.1, 1.05, -1.2)), "basketball_direct_visual_ball_visible_position")
+	_check(_has_direct_visual_overlay(scene, "DirectVisualCourtOverlay", Color(0.08, 0.48, 0.42, 1.0), Vector2(52, 196), Vector2(536, 644)), "basketball_direct_visual_court_overlay")
+	_check(_has_direct_visual_overlay(scene, "DirectVisualBackboardOverlay", Color(0.86, 0.94, 0.92, 1.0), Vector2(452, 308), Vector2(108, 28)), "basketball_direct_visual_backboard_overlay")
+	_check(_has_direct_visual_overlay(scene, "DirectVisualBallOverlay", Color(1.0, 0.45, 0.08, 1.0), Vector2(88, 876), Vector2(68, 68)), "basketball_direct_visual_ball_overlay")
 	_check(int(ProjectSettings.get_setting("rendering/limits/opengl/max_lights_per_object", 8)) <= 1, "basketball_render_profile_limits_lights_per_object")
 	_check(int(ProjectSettings.get_setting("rendering/limits/opengl/max_renderable_lights", 32)) <= 1, "basketball_render_profile_limits_renderable_lights")
 	_check(int(ProjectSettings.get_setting("rendering/limits/opengl/max_renderable_elements", 65536)) <= 256, "basketball_render_profile_limits_renderable_elements")
@@ -162,12 +168,40 @@ func _has_direct_visual_anchor(scene: Node, node_name: String, expected_color: C
 	var mesh_instance := scene.get_node_or_null(node_name) as MeshInstance3D
 	if mesh_instance == null or mesh_instance.mesh == null or not mesh_instance.visible:
 		return false
-	var material := mesh_instance.material_override as StandardMaterial3D
+	var material := mesh_instance.material_override as ShaderMaterial
 	if material == null:
 		return false
-	if material.shading_mode != BaseMaterial3D.SHADING_MODE_UNSHADED:
+	var shader := material.shader
+	if shader == null:
 		return false
-	return _color_close(material.albedo_color, expected_color)
+	var shader_code := shader.code
+	if not shader_code.contains("render_mode unshaded, depth_test_disabled, cull_disabled"):
+		return false
+	var anchor_color = material.get_meta("direct_visual_color", Color.BLACK)
+	if not anchor_color is Color:
+		return false
+	return _color_close(anchor_color, expected_color)
+
+
+func _anchor_position_close(scene: Node, node_name: String, expected_position: Vector3) -> bool:
+	var mesh_instance := scene.get_node_or_null(node_name) as MeshInstance3D
+	if mesh_instance == null:
+		return false
+	return mesh_instance.position.distance_to(expected_position) < 0.01
+
+
+func _has_direct_visual_overlay(scene: Node, node_name: String, expected_color: Color, expected_position: Vector2, expected_size: Vector2) -> bool:
+	var overlay := scene.get_node_or_null("DirectVisualOverlay") as CanvasLayer
+	if overlay == null or not overlay.visible:
+		return false
+	var rect := overlay.get_node_or_null(node_name) as ColorRect
+	if rect == null or not rect.visible:
+		return false
+	if rect.position.distance_to(expected_position) > 0.01:
+		return false
+	if rect.size.distance_to(expected_size) > 0.01:
+		return false
+	return _color_close(rect.color, expected_color)
 
 
 func _color_close(actual: Color, expected: Color) -> bool:

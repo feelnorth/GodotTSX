@@ -259,7 +259,7 @@ function patchGodotWebGLProgramLinkDiagnostics(source) {
 
 function patchGodotMiniGameShaderSource(source) {
   const original = String(source || "");
-  if (!isGodotMiniGameSceneShaderSource(original)) {
+  if (!isGodotMiniGameSceneShaderSource(original) && !isGodotMiniGameCanvasShaderSource(original)) {
     return original;
   }
   const limits = {
@@ -267,6 +267,7 @@ function patchGodotMiniGameShaderSource(source) {
     MAX_FORWARD_LIGHTS: 1,
     MAX_DIRECTIONAL_LIGHT_DATA_STRUCTS: 1,
     MAX_GLOBAL_SHADER_UNIFORMS: 8,
+    MAX_LIGHTS: 1,
   };
   let patched = original;
   for (const [name, value] of Object.entries(limits)) {
@@ -274,6 +275,19 @@ function patchGodotMiniGameShaderSource(source) {
     patched = patched.replace(pattern, `$1${value}`);
   }
   return patched;
+}
+
+function isGodotMiniGameCanvasShaderSource(source) {
+  const text = String(source || "");
+  return (
+    text.includes("MAX_LIGHTS") ||
+    text.includes("MAX_GLOBAL_SHADER_UNIFORMS")
+  ) && (
+    text.includes("CanvasData") ||
+    text.includes("LightData") ||
+    text.includes("light_array") ||
+    text.includes("atlas_texture")
+  );
 }
 
 function isGodotMiniGameSceneShaderSource(source) {
@@ -295,14 +309,15 @@ function isGodotMiniGameSceneShaderSource(source) {
 function createGodotMiniGameShaderSourcePatch() {
   return `function __jsbradgePatchGodotMiniGameShaderSource(source) {
   const original = String(source || "");
-  if (!__jsbradgeIsGodotMiniGameSceneShaderSource(original)) {
+  if (!__jsbradgeIsGodotMiniGameSceneShaderSource(original) && !__jsbradgeIsGodotMiniGameCanvasShaderSource(original)) {
     return original;
   }
   const limits = {
     MAX_LIGHT_DATA_STRUCTS: 1,
     MAX_FORWARD_LIGHTS: 1,
     MAX_DIRECTIONAL_LIGHT_DATA_STRUCTS: 1,
-    MAX_GLOBAL_SHADER_UNIFORMS: 8
+    MAX_GLOBAL_SHADER_UNIFORMS: 8,
+    MAX_LIGHTS: 1
   };
   let patched = original;
   for (const name in limits) {
@@ -320,6 +335,19 @@ function createGodotMiniGameShaderSourcePatch() {
     // Shader profile diagnostics must stay best-effort.
   }
   return patched;
+}
+
+function __jsbradgeIsGodotMiniGameCanvasShaderSource(source) {
+  const text = String(source || "");
+  return (
+    text.indexOf("MAX_LIGHTS") >= 0 ||
+    text.indexOf("MAX_GLOBAL_SHADER_UNIFORMS") >= 0
+  ) && (
+    text.indexOf("CanvasData") >= 0 ||
+    text.indexOf("LightData") >= 0 ||
+    text.indexOf("light_array") >= 0 ||
+    text.indexOf("atlas_texture") >= 0
+  );
 }
 
 function __jsbradgeIsGodotMiniGameSceneShaderSource(source) {

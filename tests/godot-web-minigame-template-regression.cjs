@@ -76,6 +76,19 @@ assert.match(patchedSceneShaderSource, /#define MAX_LIGHT_DATA_STRUCTS 1/);
 assert.match(patchedSceneShaderSource, /#define MAX_FORWARD_LIGHTS 1/);
 assert.match(patchedSceneShaderSource, /#define MAX_DIRECTIONAL_LIGHT_DATA_STRUCTS 1/);
 assert.match(patchedSceneShaderSource, /#define MAX_GLOBAL_SHADER_UNIFORMS 8/);
+
+const canvasShaderSource = [
+  "#version 300 es",
+  "#define MAX_LIGHTS 256",
+  "#define MAX_GLOBAL_SHADER_UNIFORMS 256",
+  "uniform CanvasData { mat4 canvas_transform; };",
+  "uniform LightData { Light light_array[MAX_LIGHTS]; };",
+  "uniform sampler2D atlas_texture;",
+  "void main(){}",
+].join("\n");
+const patchedCanvasShaderSource = patchGodotMiniGameShaderSource(canvasShaderSource);
+assert.match(patchedCanvasShaderSource, /#define MAX_LIGHTS 1/);
+assert.match(patchedCanvasShaderSource, /#define MAX_GLOBAL_SHADER_UNIFORMS 8/);
 assert.strictEqual(patchGodotMiniGameShaderSource("void main(){}"), "void main(){}");
 
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-template-"));
