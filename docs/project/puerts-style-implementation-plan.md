@@ -6,9 +6,10 @@ tags: ["project", "plan", "puerts", "godot", "wechat-minigame"]
 
 # Godot Puerts-style 商业桥接实施计划
 
-> 关联 change: `changes/active/align-godot-bridge-with-puerts-webgl`
+> 关联 Superpowers 规格: `docs/superpowers/specs/2026-05-22-godot-renderer-first-puerts-basketball-design.md`
+> 关联 Superpowers 计划: `docs/superpowers/plans/2026-05-22-godot-webgl-direct-puerts-basketball.md`
 > 创建日期: 2026-05-21
-> 状态: 执行中
+> 状态: A 阶段 Gate 4 已通过，后续事项见 Superpowers 历史快照
 
 ## 1. 技术方案概述
 

@@ -13,4 +13,4 @@
 
 ## 当前阶段
 
-当前只提供工程骨架和桥接 API 占位。完整协议执行会在后续 OSpec change 中实现。
+当前工程已经承载 Puerts-style Godot bridge、Basketball 3D 验收场景和微信小游戏导出验证。后续协议、平台扩展和渲染能力继续通过 Superpowers 规格与实施计划推进。

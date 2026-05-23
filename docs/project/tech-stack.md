@@ -20,7 +20,7 @@ tags: ["project", "tech-stack", "architecture"]
 - Node.js：开发期编译、静态校验和 mock 回归。
 - Godot `extension_api.json` 风格 fixture：驱动 API 生成器和继承链回归。
 - 微信小游戏 API facade：通过 `MiniGamePlatform` 隔离微信生命周期、存储、触摸、音频和资源路径。
-- OSpec：中文 change 管理和归档验证。
+- Superpowers：中文设计规格、实施计划、执行验证和分支收尾流程。
 
 ## 后续必需
 
