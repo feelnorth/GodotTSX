@@ -15,6 +15,7 @@ const runtimeSource = [
   "function __jsbradgeGodotRenderDiag(){}",
   "function __jsbradgeGodotHasWebGL(){}",
   "function __jsbradgeCollectWebGLCapabilities(){}",
+  "function __jsbradgeReportProgramLinkStatus(){}",
   "function __jsbradgePrepareGodotWebGLContextAttributes(){}",
   "function __jsbradgeAbortGodotFetchResponse(){}",
   "Chrome/120.0.0.0",
@@ -28,6 +29,7 @@ assert.strictEqual(inspection.hasImeDomPatch, true);
 assert.strictEqual(inspection.hasRenderDiagnosticsPatch, true);
 assert.strictEqual(inspection.hasWebGLProbePatch, true);
 assert.strictEqual(inspection.hasWebGLCapabilitiesPatch, true);
+assert.strictEqual(inspection.hasProgramLinkDiagnosticsPatch, true);
 assert.strictEqual(inspection.hasDirectScreenCanvasPatch, true);
 assert.strictEqual(inspection.hasFetchAbortPatch, true);
 assert.strictEqual(inspection.hasWechatUserAgentPatch, true);
@@ -40,11 +42,16 @@ assert.match(diagnosticPatchSource, /__jsbradgeCollectWebGLCapabilities/);
 assert.match(diagnosticPatchSource, /MAX_FRAGMENT_UNIFORM_VECTORS/);
 assert.match(diagnosticPatchSource, /MAX_VERTEX_UNIFORM_VECTORS/);
 assert.match(diagnosticPatchSource, /MAX_TEXTURE_IMAGE_UNITS/);
+assert.match(diagnosticPatchSource, /__jsbradgeReportProgramLinkStatus/);
+assert.match(diagnosticPatchSource, /godot-webgl-program-link-failed/);
+assert.match(diagnosticPatchSource, /__jsbradgeExtractShaderSourceSnippets/);
 
 const webRuntimePath = path.join(process.cwd(), "godot-js-bridge-demo/build/web/index.js");
 if (fs.existsSync(webRuntimePath)) {
   const patchedWebRuntime = patchGodotRuntimeJs(fs.readFileSync(webRuntimePath, "utf8"));
   assert.match(patchedWebRuntime, /;__jsbradgeCollectWebGLCapabilities\(/);
+  assert.match(patchedWebRuntime, /__jsbradgeReportProgramLinkStatus\(GLctx,program,jsbradgeProgramId\)/);
+  assert.match(patchedWebRuntime, /__jsbradgeRememberShaderSource\(GL\.shaders\[shader\],shader,source\)/);
   assert.match(patchedWebRuntime, /MAX_FRAGMENT_UNIFORM_VECTORS/);
 }
 
@@ -61,6 +68,7 @@ assert.strictEqual(report.disabledFeatures.audioWorklet, true);
 assert.strictEqual(report.disabledFeatures.imeDom, true);
 assert.strictEqual(report.renderer.webglProbePatch, true);
 assert.strictEqual(report.renderer.webglCapabilitiesPatch, true);
+assert.strictEqual(report.renderer.programLinkDiagnosticsPatch, true);
 assert.strictEqual(report.renderer.directScreenCanvasPatch, true);
 
 assert.throws(
@@ -104,6 +112,17 @@ assert.throws(
     expectedGodotVersion: "4.6.2",
   }),
   /webglCapabilitiesPatch/,
+);
+
+const runtimeWithoutProgramLinkDiagnostics = runtimeSource.replace("function __jsbradgeReportProgramLinkStatus(){}\n", "");
+const missingProgramLinkDiagnosticsRuntimePath = path.join(tmpDir, "missing-program-link-diagnostics.js");
+fs.writeFileSync(missingProgramLinkDiagnosticsRuntimePath, runtimeWithoutProgramLinkDiagnostics, "utf8");
+assert.throws(
+  () => validateGodotWebMiniGameTemplate({
+    runtimeJsPath: missingProgramLinkDiagnosticsRuntimePath,
+    expectedGodotVersion: "4.6.2",
+  }),
+  /programLinkDiagnosticsPatch/,
 );
 
 console.log("Godot Web mini-game template regression passed.");

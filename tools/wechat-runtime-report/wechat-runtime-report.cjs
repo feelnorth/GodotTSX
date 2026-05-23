@@ -42,6 +42,7 @@ function buildRendererRuntimeReport(input = {}) {
       height: numberOrNull(capability.height),
     },
     shaderFailures: collectShaderFailures(logs),
+    programLinkFailures: collectProgramLinkFailures(logs),
     directVisualPresent: Boolean(screenshotReport.directVisualPresent),
     visualFrameChanged: Boolean(screenshotReport.visualFrameChanged),
   };
@@ -91,6 +92,28 @@ function collectShaderFailures(logs) {
       code: entry.detail.code,
       message: String(entry.detail.message || ""),
     }));
+}
+
+function collectProgramLinkFailures(logs) {
+  return logs
+    .filter(entry => entry && entry.source === "godot-webgl-program-link-failed" && entry.detail)
+    .slice(-10)
+    .map(entry => {
+      const detail = entry.detail || {};
+      const failure = {
+        programId: numberOrNull(detail.programId),
+        activeUniformCount: numberOrNull(detail.activeUniformCount),
+        maxFragmentUniformVectors: numberOrNull(detail.maxFragmentUniformVectors),
+        uniformNames: Array.isArray(detail.uniformNames) ? detail.uniformNames.map(String).slice(0, 96) : [],
+      };
+      if (detail.infoLog) {
+        failure.infoLog = String(detail.infoLog);
+      }
+      if (Array.isArray(detail.attachedShaders)) {
+        failure.attachedShaders = detail.attachedShaders;
+      }
+      return failure;
+    });
 }
 
 function lastLog(logs, source) {

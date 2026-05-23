@@ -32,6 +32,15 @@ const report = buildRendererRuntimeReport({
         message: "Fragment shader active uniforms exceed GL_MAX_FRAGMENT_UNIFORM_VECTORS (261)",
       },
     },
+    {
+      source: "godot-webgl-program-link-failed",
+      detail: {
+        programId: 7,
+        activeUniformCount: 314,
+        maxFragmentUniformVectors: 261,
+        uniformNames: ["directional_lights[0].direction", "omni_lights[0].position"],
+      },
+    },
   ],
   packageSnapshot: {
     manifest: {
@@ -61,6 +70,14 @@ assert.deepStrictEqual(report.shaderFailures, [
   {
     code: "webgl_fragment_uniform_vectors_exceeded",
     message: "Fragment shader active uniforms exceed GL_MAX_FRAGMENT_UNIFORM_VECTORS (261)",
+  },
+]);
+assert.deepStrictEqual(report.programLinkFailures, [
+  {
+    programId: 7,
+    activeUniformCount: 314,
+    maxFragmentUniformVectors: 261,
+    uniformNames: ["directional_lights[0].direction", "omni_lights[0].position"],
   },
 ]);
 
@@ -120,5 +137,6 @@ const emptyReport = buildRendererRuntimeReport();
 assert.strictEqual(emptyReport.renderStrategy, null);
 assert.strictEqual(emptyReport.godotRenderBlocked, false);
 assert.deepStrictEqual(emptyReport.shaderFailures, []);
+assert.deepStrictEqual(emptyReport.programLinkFailures, []);
 
 console.log("WeChat runtime renderer report regression passed.");

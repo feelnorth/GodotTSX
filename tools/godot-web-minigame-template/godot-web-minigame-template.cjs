@@ -13,6 +13,7 @@ function patchGodotRuntimeJs(source) {
   runtimeSource = patchGodotImeDom(runtimeSource);
   runtimeSource = patchGodotWebGLProbe(runtimeSource);
   runtimeSource = patchGodotRenderDiagnostics(runtimeSource);
+  runtimeSource = patchGodotWebGLProgramLinkDiagnostics(runtimeSource);
   runtimeSource = patchGodotWebGLDirectScreenCanvas(runtimeSource);
   runtimeSource = patchGodotFetchAbort(runtimeSource);
   runtimeSource = patchGodotEmscriptenStreamingProbe(runtimeSource);
@@ -233,6 +234,204 @@ function createGodotWebGLDirectScreenCanvasPatch() {
     // Startup diagnostics must stay best-effort.
   }
   return contextAttributes;
+}`;
+}
+
+function patchGodotWebGLProgramLinkDiagnostics(source) {
+  if (source.includes("__jsbradgeReportProgramLinkStatus")) {
+    return source;
+  }
+  const shaderSourcePattern =
+    /var _emscripten_glShaderSource=\(shader,count,string,length\)=>\{var source=GL\.getSource\(shader,count,string,length\);GLctx\.shaderSource\(GL\.shaders\[shader\],source\)\}/;
+  const shaderSourceReplacement =
+    "var _emscripten_glShaderSource=(shader,count,string,length)=>{var source=GL.getSource(shader,count,string,length);__jsbradgeRememberShaderSource(GL.shaders[shader],shader,source);GLctx.shaderSource(GL.shaders[shader],source)}";
+  const linkProgramPattern =
+    /var _emscripten_glLinkProgram=program=>\{program=GL\.programs\[program\];GLctx\.linkProgram\(program\);program\.uniformLocsById=0;program\.uniformSizeAndIdsByName=\{\}\}/;
+  const linkProgramReplacement =
+    "var _emscripten_glLinkProgram=program=>{var jsbradgeProgramId=program;program=GL.programs[program];GLctx.linkProgram(program);__jsbradgeReportProgramLinkStatus(GLctx,program,jsbradgeProgramId);program.uniformLocsById=0;program.uniformSizeAndIdsByName={}}";
+  const shaderPatched = source.replace(shaderSourcePattern, shaderSourceReplacement);
+  const patched = shaderPatched.replace(linkProgramPattern, linkProgramReplacement);
+  if (shaderPatched === source || patched === shaderPatched) {
+    throw new Error("Unable to patch Godot WebGL program link diagnostics in index.js.");
+  }
+  return `${createGodotWebGLProgramLinkDiagnosticsPatch()}\n${patched}`;
+}
+
+function createGodotWebGLProgramLinkDiagnosticsPatch() {
+  return `function __jsbradgeRememberShaderSource(shader, shaderId, source) {
+  try {
+    const text = String(source || "");
+    const root = typeof globalThis !== "undefined" ? globalThis : {};
+    if (!root.__jsbradgeShaderSourceMap && typeof WeakMap === "function") {
+      root.__jsbradgeShaderSourceMap = new WeakMap();
+    }
+    if (root.__jsbradgeShaderSourceMap && shader) {
+      root.__jsbradgeShaderSourceMap.set(shader, text);
+    }
+    if (shader) {
+      shader.__jsbradgeSource = text;
+      shader.__jsbradgeShaderId = shaderId;
+    }
+  } catch (error) {
+    // Shader source capture is diagnostic-only.
+  }
+}
+
+function __jsbradgeReportProgramLinkStatus(gl, program, programId) {
+  try {
+    if (!gl || !program || typeof gl.getProgramParameter !== "function") {
+      return;
+    }
+    const linked = !!gl.getProgramParameter(program, gl.LINK_STATUS);
+    if (linked) {
+      return;
+    }
+    const detail = {
+      programId,
+      infoLog: typeof gl.getProgramInfoLog === "function" ? String(gl.getProgramInfoLog(program) || "") : "",
+      activeUniformCount: __jsbradgeReadProgramParameter(gl, program, gl.ACTIVE_UNIFORMS),
+      activeAttribCount: __jsbradgeReadProgramParameter(gl, program, gl.ACTIVE_ATTRIBUTES),
+      maxFragmentUniformVectors: __jsbradgeReadGlParameter(gl, gl.MAX_FRAGMENT_UNIFORM_VECTORS),
+      maxVertexUniformVectors: __jsbradgeReadGlParameter(gl, gl.MAX_VERTEX_UNIFORM_VECTORS),
+      maxTextureImageUnits: __jsbradgeReadGlParameter(gl, gl.MAX_TEXTURE_IMAGE_UNITS),
+      uniformNames: __jsbradgeReadActiveUniformNames(gl, program),
+      attachedShaders: __jsbradgeReadAttachedShaderDiagnostics(gl, program)
+    };
+    if (typeof globalThis !== "undefined" && typeof globalThis.__jsbradgeEmitRuntimeLog === "function") {
+      globalThis.__jsbradgeEmitRuntimeLog("error", "godot-webgl-program-link-failed", detail);
+    }
+  } catch (error) {
+    try {
+      if (typeof globalThis !== "undefined" && typeof globalThis.__jsbradgeEmitRuntimeLog === "function") {
+        globalThis.__jsbradgeEmitRuntimeLog("warn", "godot-webgl-program-link-diagnostic-failed", {
+          programId,
+          message: error && error.message ? String(error.message) : String(error || "")
+        });
+      }
+    } catch (logError) {
+      // Diagnostics must not affect Godot runtime behavior.
+    }
+  }
+}
+
+function __jsbradgeReadProgramParameter(gl, program, parameter) {
+  try {
+    if (parameter == null || typeof gl.getProgramParameter !== "function") {
+      return null;
+    }
+    const value = gl.getProgramParameter(program, parameter);
+    return Number.isFinite(Number(value)) ? Number(value) : null;
+  } catch (error) {
+    return null;
+  }
+}
+
+function __jsbradgeReadGlParameter(gl, parameter) {
+  try {
+    if (parameter == null || typeof gl.getParameter !== "function") {
+      return null;
+    }
+    const value = gl.getParameter(parameter);
+    return Number.isFinite(Number(value)) ? Number(value) : null;
+  } catch (error) {
+    return null;
+  }
+}
+
+function __jsbradgeReadActiveUniformNames(gl, program) {
+  const count = __jsbradgeReadProgramParameter(gl, program, gl.ACTIVE_UNIFORMS);
+  if (!count || typeof gl.getActiveUniform !== "function") {
+    return [];
+  }
+  const names = [];
+  for (let index = 0; index < Math.min(count, 96); index += 1) {
+    try {
+      const uniform = gl.getActiveUniform(program, index);
+      if (uniform && uniform.name) {
+        names.push(String(uniform.name));
+      }
+    } catch (error) {
+      break;
+    }
+  }
+  return names;
+}
+
+function __jsbradgeReadAttachedShaderDiagnostics(gl, program) {
+  try {
+    if (typeof gl.getAttachedShaders !== "function") {
+      return [];
+    }
+    const attachedShaders = gl.getAttachedShaders(program) || [];
+    return Array.prototype.slice.call(attachedShaders, 0, 4).map(function readShader(shader) {
+      const source = __jsbradgeReadRememberedShaderSource(shader);
+      return {
+        shaderId: shader && shader.__jsbradgeShaderId != null ? shader.__jsbradgeShaderId : null,
+        type: __jsbradgeReadShaderTypeName(gl, shader),
+        sourceLength: source.length,
+        uniformDeclarationCount: __jsbradgeExtractUniformDeclarations(source).length,
+        uniformDeclarations: __jsbradgeExtractUniformDeclarations(source).slice(0, 80),
+        sourceSnippets: __jsbradgeExtractShaderSourceSnippets(source)
+      };
+    });
+  } catch (error) {
+    return [];
+  }
+}
+
+function __jsbradgeReadRememberedShaderSource(shader) {
+  try {
+    const root = typeof globalThis !== "undefined" ? globalThis : {};
+    if (root.__jsbradgeShaderSourceMap && shader) {
+      const source = root.__jsbradgeShaderSourceMap.get(shader);
+      if (source) {
+        return String(source);
+      }
+    }
+    if (shader && shader.__jsbradgeSource) {
+      return String(shader.__jsbradgeSource);
+    }
+  } catch (error) {
+    // Keep diagnostics best-effort.
+  }
+  return "";
+}
+
+function __jsbradgeReadShaderTypeName(gl, shader) {
+  try {
+    const type = typeof gl.getShaderParameter === "function" ? gl.getShaderParameter(shader, gl.SHADER_TYPE) : null;
+    if (type === gl.VERTEX_SHADER) {
+      return "vertex";
+    }
+    if (type === gl.FRAGMENT_SHADER) {
+      return "fragment";
+    }
+    return type == null ? "" : String(type);
+  } catch (error) {
+    return "";
+  }
+}
+
+function __jsbradgeExtractUniformDeclarations(source) {
+  const text = String(source || "");
+  const matches = text.match(/uniform\\s+[^;]+;/g) || [];
+  return matches.map(function trimUniform(declaration) {
+    return declaration.replace(/\\s+/g, " ").slice(0, 180);
+  });
+}
+
+function __jsbradgeExtractShaderSourceSnippets(source) {
+  const text = String(source || "");
+  const tokens = ["refprobe1", "radiance_map", "omni_lights", "directional_lights", "MAX_FORWARD_LIGHTS"];
+  const snippets = {};
+  for (let index = 0; index < tokens.length; index += 1) {
+    const token = tokens[index];
+    const foundAt = text.indexOf(token);
+    if (foundAt >= 0) {
+      snippets[token] = text.slice(Math.max(0, foundAt - 700), Math.min(text.length, foundAt + 1300));
+    }
+  }
+  return snippets;
 }`;
 }
 
@@ -689,6 +888,7 @@ function inspectPatchedGodotRuntime(source) {
     hasRenderDiagnosticsPatch: text.includes("__jsbradgeGodotRenderDiag"),
     hasWebGLProbePatch: text.includes("__jsbradgeGodotHasWebGL"),
     hasWebGLCapabilitiesPatch: text.includes("__jsbradgeCollectWebGLCapabilities"),
+    hasProgramLinkDiagnosticsPatch: text.includes("__jsbradgeReportProgramLinkStatus"),
     hasDirectScreenCanvasPatch: text.includes("__jsbradgePrepareGodotWebGLContextAttributes"),
     hasFetchAbortPatch: text.includes("__jsbradgeAbortGodotFetchResponse"),
     hasWechatUserAgentPatch: text.includes("Chrome/120.0.0.0"),
@@ -720,6 +920,7 @@ function validateGodotWebMiniGameTemplate(options) {
       directScreenCanvasPatch: inspection.hasDirectScreenCanvasPatch,
       webglProbePatch: inspection.hasWebGLProbePatch,
       webglCapabilitiesPatch: inspection.hasWebGLCapabilitiesPatch,
+      programLinkDiagnosticsPatch: inspection.hasProgramLinkDiagnosticsPatch,
     },
     wasmCompatibility: {
       instantiatePatch: inspection.hasWasmInstantiationPatch,
@@ -741,6 +942,7 @@ function createMissingTemplatePatches(inspection) {
     ["renderDiagnosticsPatch", inspection.hasRenderDiagnosticsPatch],
     ["webglProbePatch", inspection.hasWebGLProbePatch],
     ["webglCapabilitiesPatch", inspection.hasWebGLCapabilitiesPatch],
+    ["programLinkDiagnosticsPatch", inspection.hasProgramLinkDiagnosticsPatch],
     ["directScreenCanvasPatch", inspection.hasDirectScreenCanvasPatch],
     ["fetchAbortPatch", inspection.hasFetchAbortPatch],
     ["wechatUserAgentPatch", inspection.hasWechatUserAgentPatch],
