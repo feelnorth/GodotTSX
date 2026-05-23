@@ -45,7 +45,8 @@
     "test:wechat-devtools-console-screenshot": "node tests/check-wechat-devtools-console-screenshot.cjs",
     "test:wechat-wasm-instantiation-probe": "node tests/run-wechat-wasm-instantiation-probe.cjs",
     "diagnose:wechat-wasm": "node tools/wechat-wasm-template/check-wechat-wasm-compatibility.cjs",
-    "test:wechat-godot-template-gate": "npm run test:godot-web-export && npm run package:wechat-minigame && npm run diagnose:wechat-wasm && npm run validate:godot-web-minigame-template"
+    "test:wechat-godot-template-gate": "npm run test:godot-web-export && npm run package:wechat-minigame && npm run diagnose:wechat-wasm && npm run validate:godot-web-minigame-template",
+    "test:superpowers-workflow": "node tests/superpowers-workflow-regression.cjs"
   },
   "devDependencies": {
     "miniprogram-automator": "0.12.1"
