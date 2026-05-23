@@ -33,6 +33,15 @@ func _run() -> void:
 	_check(render_profile.get("usesUnshadedMaterials", false) == true, "basketball_render_profile_unshaded_materials")
 	_check(render_profile.get("usesGodot3DRenderer", false) == true, "basketball_render_profile_godot_3d")
 	_check(render_profile.get("lightsDisabled", false) == true, "basketball_render_profile_lights_disabled")
+	var camera := scene.get_node_or_null("Camera3D") as Camera3D
+	_check(camera != null, "basketball_direct_camera_exists")
+	if camera != null:
+		var camera_forward := -camera.global_transform.basis.z.normalized()
+		var to_play_area := (Vector3(0.0, 0.7, 0.0) - camera.global_position).normalized()
+		_check(camera_forward.dot(to_play_area) > 0.85, "basketball_direct_camera_faces_play_area")
+	_check(_has_direct_visual_anchor(scene, "DirectVisualCourt", Color(0.08, 0.48, 0.42, 1.0)), "basketball_direct_visual_court_anchor")
+	_check(_has_direct_visual_anchor(scene, "DirectVisualBackboard", Color(0.86, 0.94, 0.92, 1.0)), "basketball_direct_visual_backboard_anchor")
+	_check(_has_direct_visual_anchor(scene, "DirectVisualBall", Color(1.0, 0.45, 0.08, 1.0)), "basketball_direct_visual_ball_anchor")
 	_check(int(ProjectSettings.get_setting("rendering/limits/opengl/max_lights_per_object", 8)) <= 1, "basketball_render_profile_limits_lights_per_object")
 	_check(int(ProjectSettings.get_setting("rendering/limits/opengl/max_renderable_lights", 32)) <= 1, "basketball_render_profile_limits_renderable_lights")
 	_check(int(ProjectSettings.get_setting("rendering/limits/opengl/max_renderable_elements", 65536)) <= 256, "basketball_render_profile_limits_renderable_elements")
@@ -147,6 +156,27 @@ func _has_event_type(events: Array, event_type: String) -> bool:
 		if typeof(event) == TYPE_DICTIONARY and String(event.get("type", "")) == event_type:
 			return true
 	return false
+
+
+func _has_direct_visual_anchor(scene: Node, node_name: String, expected_color: Color) -> bool:
+	var mesh_instance := scene.get_node_or_null(node_name) as MeshInstance3D
+	if mesh_instance == null or mesh_instance.mesh == null or not mesh_instance.visible:
+		return false
+	var material := mesh_instance.material_override as StandardMaterial3D
+	if material == null:
+		return false
+	if material.shading_mode != BaseMaterial3D.SHADING_MODE_UNSHADED:
+		return false
+	return _color_close(material.albedo_color, expected_color)
+
+
+func _color_close(actual: Color, expected: Color) -> bool:
+	return (
+		absf(actual.r - expected.r) < 0.01
+		and absf(actual.g - expected.g) < 0.01
+		and absf(actual.b - expected.b) < 0.01
+		and absf(actual.a - expected.a) < 0.01
+	)
 
 
 func _finish() -> void:

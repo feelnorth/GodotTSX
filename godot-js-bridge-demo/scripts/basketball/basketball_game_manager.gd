@@ -27,6 +27,8 @@ var _render_profile := {
 
 func _ready() -> void:
 	_install_static_scene()
+	_ensure_direct_visual_anchor_meshes()
+	_configure_direct_visual_camera()
 	_apply_mobile_safe_scene_profile()
 	_connect_score_triggers()
 	spawn_ball()
@@ -164,6 +166,33 @@ func _install_static_scene() -> void:
 		_ensure_mesh_box("Hoop", Vector3(0.16, 0.08, 1.0), Vector3(3.25, 2.05, 0.0), Color(0.95, 0.2, 0.05, 1.0))
 
 
+func _ensure_direct_visual_anchor_meshes() -> void:
+	_ensure_mesh_box("DirectVisualCourt", Vector3(5.8, 0.08, 3.6), Vector3(0.0, 0.04, 0.0), Color(0.08, 0.48, 0.42, 1.0))
+	_ensure_mesh_box("DirectVisualBackboard", Vector3(0.12, 1.1, 1.6), Vector3(2.75, 1.55, 0.0), Color(0.86, 0.94, 0.92, 1.0))
+	var ball := get_node_or_null("DirectVisualBall") as MeshInstance3D
+	if ball == null:
+		ball = MeshInstance3D.new()
+		ball.name = "DirectVisualBall"
+		var sphere := SphereMesh.new()
+		sphere.radius = 0.36
+		sphere.height = 0.72
+		ball.mesh = sphere
+		add_child(ball)
+	ball.position = Vector3(1.25, 0.5, -0.65)
+	ball.material_override = _material(Color(1.0, 0.45, 0.08, 1.0))
+	ball.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func _configure_direct_visual_camera() -> void:
+	var camera := get_node_or_null("Camera3D") as Camera3D
+	if camera == null:
+		return
+	camera.current = true
+	camera.fov = 56.0
+	camera.global_position = Vector3(6.2, 4.1, 7.4)
+	camera.look_at(Vector3(0.3, 0.75, 0.0), Vector3.UP)
+
+
 func _apply_mobile_safe_scene_profile() -> void:
 	_render_profile = {
 		"meshInstanceCount": 0,
@@ -201,6 +230,9 @@ func _apply_mobile_safe_materials(node: Node, material: Material) -> void:
 func _ensure_mesh_box(node_name: String, size: Vector3, position: Vector3, color: Color) -> MeshInstance3D:
 	var existing := get_node_or_null(node_name) as MeshInstance3D
 	if existing != null:
+		existing.position = position
+		existing.material_override = _material(color)
+		existing.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		return existing
 	var mesh_instance := MeshInstance3D.new()
 	mesh_instance.name = node_name
@@ -209,6 +241,7 @@ func _ensure_mesh_box(node_name: String, size: Vector3, position: Vector3, color
 	mesh_instance.mesh = mesh
 	mesh_instance.position = position
 	mesh_instance.material_override = _material(color)
+	mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mesh_instance)
 	return mesh_instance
 
