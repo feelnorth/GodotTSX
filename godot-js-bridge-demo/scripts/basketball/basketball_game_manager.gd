@@ -20,7 +20,8 @@ var _render_profile := {
 	"meshInstanceCount": 0,
 	"shadowCastingDisabled": true,
 	"usesUnshadedMaterials": true,
-	"usesGodot3DRenderer": true
+	"usesGodot3DRenderer": true,
+	"lightsDisabled": true
 }
 
 
@@ -168,7 +169,8 @@ func _apply_mobile_safe_scene_profile() -> void:
 		"meshInstanceCount": 0,
 		"shadowCastingDisabled": true,
 		"usesUnshadedMaterials": true,
-		"usesGodot3DRenderer": true
+		"usesGodot3DRenderer": true,
+		"lightsDisabled": true
 	}
 	var court := get_node_or_null("BasketballCourtAsset")
 	if court != null:
@@ -179,7 +181,9 @@ func _apply_mobile_safe_scene_profile() -> void:
 	var light := get_node_or_null("DirectionalLight3D") as Light3D
 	if light != null:
 		light.shadow_enabled = false
-		light.light_energy = 1.0
+		light.light_energy = 0.0
+		light.visible = false
+		_render_profile["lightsDisabled"] = not light.visible and is_zero_approx(light.light_energy)
 
 
 func _apply_mobile_safe_materials(node: Node, material: Material) -> void:

@@ -36,8 +36,9 @@ current = true
 fov = 50.0
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+visible = false
 transform = Transform3D(0.707107, -0.353553, 0.612372, 0, 0.866025, 0.5, -0.707107, -0.353553, 0.612372, 0, 5, 0)
-light_energy = 1.0
+light_energy = 0.0
 shadow_enabled = false
 
 [node name="BallSpawnPoint" type="Marker3D" parent="."]

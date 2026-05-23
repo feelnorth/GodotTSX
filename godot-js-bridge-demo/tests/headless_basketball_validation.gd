@@ -32,6 +32,10 @@ func _run() -> void:
 	_check(render_profile.get("shadowCastingDisabled", false) == true, "basketball_render_profile_shadows_disabled")
 	_check(render_profile.get("usesUnshadedMaterials", false) == true, "basketball_render_profile_unshaded_materials")
 	_check(render_profile.get("usesGodot3DRenderer", false) == true, "basketball_render_profile_godot_3d")
+	_check(render_profile.get("lightsDisabled", false) == true, "basketball_render_profile_lights_disabled")
+	_check(int(ProjectSettings.get_setting("rendering/limits/opengl/max_lights_per_object", 8)) <= 1, "basketball_render_profile_limits_lights_per_object")
+	_check(int(ProjectSettings.get_setting("rendering/limits/opengl/max_renderable_lights", 32)) <= 1, "basketball_render_profile_limits_renderable_lights")
+	_check(int(ProjectSettings.get_setting("rendering/limits/opengl/max_renderable_elements", 65536)) <= 256, "basketball_render_profile_limits_renderable_elements")
 	_check(manager != null and manager.has_method("get_game_state"), "basketball_manager_script_exists")
 	if bridge == null or manager == null or not manager.has_method("get_game_state"):
 		_finish()
