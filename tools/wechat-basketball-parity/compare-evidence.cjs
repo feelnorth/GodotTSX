@@ -53,8 +53,15 @@ function compareEvidence(referenceDir, candidateDir) {
   if (referenceEvidence.kind !== "puerts-unity-wechat-reference") {
     throw new Error("reference evidence kind must be puerts-unity-wechat-reference");
   }
-  if (referenceEvidence.status === "environment-blocked") {
-    throw new Error("reference evidence must not be environment-blocked");
+  if (referenceEvidence.status !== "captured") {
+    throw new Error("reference evidence status must be captured before parity can pass");
+  }
+  const referenceRuntimeLog = readJson(path.join(referenceDir, "runtime-log.json"), "reference runtime-log");
+  if (referenceRuntimeLog.status !== "passed") {
+    throw new Error("reference runtime-log status must be passed");
+  }
+  if ((referenceRuntimeLog.fatalCount || 0) !== 0) {
+    throw new Error("reference runtime-log fatalCount must be 0");
   }
 
   assertBasketballScreenshot(path.join(referenceDir, "screenshot.png"), "reference screenshot");
@@ -78,12 +85,12 @@ function compareEvidence(referenceDir, candidateDir) {
     true,
     "rendererRuntimeReport.fallbackRejected must be true",
   );
-  requirePositive(runtimeLog, renderer, "basketballCommercialSmokePassedCount", "commercial smoke");
-  requirePositive(runtimeLog, renderer, "basketballTouchInputObservedCount", "touch input");
-  requirePositive(runtimeLog, renderer, "basketballShotStateChangedCount", "shot state");
-  requirePositive(runtimeLog, renderer, "basketballScoreChainObservedCount", "score chain");
-  requireZero(runtimeLog, renderer, "basketballCanvasValidationReadyCount", "canvas validation fallback");
-  requireZero(runtimeLog, renderer, "papiVisualDemoTickCount", "PAPI visual demo tick");
+  requireTopLevelPositive(runtimeLog, "basketballCommercialSmokePassedCount", "commercial smoke");
+  requireTopLevelPositive(runtimeLog, "basketballTouchInputObservedCount", "touch input");
+  requireTopLevelPositive(runtimeLog, "basketballShotStateChangedCount", "shot state");
+  requireTopLevelPositive(runtimeLog, "basketballScoreChainObservedCount", "score chain");
+  requireTopLevelZero(runtimeLog, "basketballCanvasValidationReadyCount", "canvas validation fallback");
+  requireTopLevelZero(runtimeLog, "papiVisualDemoTickCount", "PAPI visual demo tick");
 
   assertBasketballScreenshot(path.join(candidateDir, "screenshot.png"), "candidate screenshot");
 }
@@ -98,7 +105,7 @@ function assertBasketballScreenshot(filePath, label) {
   if (stats.isBlack) {
     throw new Error(`${label} must not be black`);
   }
-  if (!stats.hasBasketballLikePixels) {
+  if (!stats.hasBasketballLikePixels || !stats.hasBasketballGeometry) {
     throw new Error(
       `${label} must include basketball-like pixels: orange basketball, green court, light backboard`,
     );
@@ -113,8 +120,14 @@ function analyzeScreenshotPixels(png) {
   let orangePixels = 0;
   let greenPixels = 0;
   let lightPixels = 0;
+  const orangeBounds = createBounds();
+  const greenBounds = createBounds();
+  const lightBounds = createBounds();
 
   for (let offset = 0; offset < png.data.length; offset += 4) {
+    const pixelIndex = offset / 4;
+    const x = pixelIndex % png.width;
+    const y = Math.floor(pixelIndex / png.width);
     const alpha = png.data[offset + 3];
     if (alpha === 0) {
       continue;
@@ -130,12 +143,15 @@ function analyzeScreenshotPixels(png) {
     }
     if (red >= 175 && green >= 50 && green <= 165 && blue <= 95 && red > green + 40) {
       orangePixels += 1;
+      includePoint(orangeBounds, x, y);
     }
     if (red <= 80 && green >= 70 && green <= 160 && blue >= 45 && blue <= 135 && green > red + 25) {
       greenPixels += 1;
+      includePoint(greenBounds, x, y);
     }
     if (red >= 190 && green >= 190 && blue >= 190 && Math.max(red, green, blue) - Math.min(red, green, blue) <= 55) {
       lightPixels += 1;
+      includePoint(lightBounds, x, y);
     }
   }
 
@@ -146,16 +162,50 @@ function analyzeScreenshotPixels(png) {
     orangePixels >= Math.max(50, totalPixels * 0.0005) &&
     greenPixels >= Math.max(500, totalPixels * 0.005) &&
     lightPixels >= Math.max(50, totalPixels * 0.0005);
+  const hasBasketballGeometry =
+    hasBounds(orangeBounds) &&
+    hasBounds(greenBounds) &&
+    hasBounds(lightBounds) &&
+    orangeBounds.minY > lightBounds.minY &&
+    orangeBounds.minY > greenBounds.minY &&
+    orangeBounds.maxY <= greenBounds.maxY + png.height * 0.15 &&
+    boundsOverlapX(orangeBounds, greenBounds) &&
+    boundsOverlapX(lightBounds, greenBounds);
 
   return {
     averageLuminance,
     greenPixels,
+    hasBasketballGeometry,
     hasBasketballLikePixels,
     isBlack,
     lightPixels,
     nonBlackPixels,
     orangePixels,
   };
+}
+
+function createBounds() {
+  return {
+    minX: Number.POSITIVE_INFINITY,
+    minY: Number.POSITIVE_INFINITY,
+    maxX: Number.NEGATIVE_INFINITY,
+    maxY: Number.NEGATIVE_INFINITY,
+  };
+}
+
+function includePoint(bounds, x, y) {
+  bounds.minX = Math.min(bounds.minX, x);
+  bounds.minY = Math.min(bounds.minY, y);
+  bounds.maxX = Math.max(bounds.maxX, x);
+  bounds.maxY = Math.max(bounds.maxY, y);
+}
+
+function hasBounds(bounds) {
+  return Number.isFinite(bounds.minX) && Number.isFinite(bounds.minY);
+}
+
+function boundsOverlapX(left, right) {
+  return left.minX <= right.maxX && right.minX <= left.maxX;
 }
 
 function requireValue(args, index, name) {
@@ -194,23 +244,27 @@ function requireStrictEqual(actual, expected, message) {
   }
 }
 
-function requirePositive(runtimeLog, renderer, field, label) {
-  const value = getRuntimeEvidenceValue(runtimeLog, renderer, field);
+function requireTopLevelPositive(runtimeLog, field, label) {
+  const value = requireTopLevelNumber(runtimeLog, field, label);
   if (!(value > 0)) {
     throw new Error(`candidate runtime-log ${field} (${label}) must be greater than 0`);
   }
 }
 
-function requireZero(runtimeLog, renderer, field, label) {
-  const value = getRuntimeEvidenceValue(runtimeLog, renderer, field) || 0;
+function requireTopLevelZero(runtimeLog, field, label) {
+  const value = requireTopLevelNumber(runtimeLog, field, label);
   if (value !== 0) {
     throw new Error(`candidate runtime-log ${field} (${label}) must be 0`);
   }
 }
 
-function getRuntimeEvidenceValue(runtimeLog, renderer, field) {
-  if (Object.prototype.hasOwnProperty.call(runtimeLog, field)) {
-    return runtimeLog[field];
+function requireTopLevelNumber(runtimeLog, field, label) {
+  if (!Object.prototype.hasOwnProperty.call(runtimeLog, field)) {
+    throw new Error(`candidate runtime-log ${field} (${label}) must be present at the top level`);
   }
-  return renderer[field];
+  const value = runtimeLog[field];
+  if (typeof value !== "number") {
+    throw new Error(`candidate runtime-log ${field} (${label}) must be a number`);
+  }
+  return value;
 }

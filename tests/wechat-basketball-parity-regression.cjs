@@ -59,7 +59,37 @@ runTest("environment-blocked reference fails", () => {
   const result = runCompare(fixture.referenceDir, fixture.candidateDir);
 
   assert.notStrictEqual(result.status, 0, "blocked reference evidence must fail.");
-  assert.match(result.stderr, /reference.*environment-blocked/i);
+  assert.match(result.stderr, /status must be captured/i);
+});
+
+runTest("pending reference fails", () => {
+  const fixture = createFixture();
+  fs.writeFileSync(
+    path.join(fixture.referenceDir, "reference-evidence.json"),
+    `${JSON.stringify(
+      {
+        kind: "puerts-unity-wechat-reference",
+        status: "pending-devtools-capture",
+      },
+      null,
+      2,
+    )}\n`,
+  );
+
+  const result = runCompare(fixture.referenceDir, fixture.candidateDir);
+
+  assert.notStrictEqual(result.status, 0, "pending reference evidence must fail.");
+  assert.match(result.stderr, /status must be captured/i);
+});
+
+runTest("missing reference runtime log fails", () => {
+  const fixture = createFixture();
+  fs.rmSync(path.join(fixture.referenceDir, "runtime-log.json"));
+
+  const result = runCompare(fixture.referenceDir, fixture.candidateDir);
+
+  assert.notStrictEqual(result.status, 0, "reference runtime-log must be required.");
+  assert.match(result.stderr, /reference runtime-log.*missing/i);
 });
 
 runTest("candidate canvas fallback evidence fails", () => {
@@ -73,6 +103,43 @@ runTest("candidate canvas fallback evidence fails", () => {
 
   assert.notStrictEqual(result.status, 0, "canvas validation fallback evidence must fail.");
   assert.match(result.stderr, /basketballCanvasValidationReadyCount|canvas validation fallback/i);
+});
+
+runTest("candidate missing fallback instrumentation fails", () => {
+  const fixture = createFixture();
+  const runtimeLogPath = path.join(fixture.candidateDir, "runtime-log.json");
+  const runtimeLog = JSON.parse(fs.readFileSync(runtimeLogPath, "utf8"));
+  delete runtimeLog.basketballCanvasValidationReadyCount;
+  fs.writeFileSync(runtimeLogPath, `${JSON.stringify(runtimeLog, null, 2)}\n`);
+
+  const result = runCompare(fixture.referenceDir, fixture.candidateDir);
+
+  assert.notStrictEqual(result.status, 0, "missing fallback instrumentation must fail.");
+  assert.match(result.stderr, /basketballCanvasValidationReadyCount.*top level/i);
+});
+
+runTest("candidate gameplay counters under renderer do not pass", () => {
+  const fixture = createFixture();
+  const runtimeLogPath = path.join(fixture.candidateDir, "runtime-log.json");
+  const runtimeLog = JSON.parse(fs.readFileSync(runtimeLogPath, "utf8"));
+  runtimeLog.rendererRuntimeReport.basketballScoreChainObservedCount = runtimeLog.basketballScoreChainObservedCount;
+  delete runtimeLog.basketballScoreChainObservedCount;
+  fs.writeFileSync(runtimeLogPath, `${JSON.stringify(runtimeLog, null, 2)}\n`);
+
+  const result = runCompare(fixture.referenceDir, fixture.candidateDir);
+
+  assert.notStrictEqual(result.status, 0, "renderer gameplay counters must not satisfy top-level evidence.");
+  assert.match(result.stderr, /basketballScoreChainObservedCount.*top level/i);
+});
+
+runTest("candidate separated color blocks fail geometry", () => {
+  const fixture = createFixture();
+  writeSeparatedColorBlocksPng(path.join(fixture.candidateDir, "screenshot.png"));
+
+  const result = runCompare(fixture.referenceDir, fixture.candidateDir);
+
+  assert.notStrictEqual(result.status, 0, "separated color blocks must not pass basketball geometry.");
+  assert.match(result.stderr, /basketball-like pixels/i);
 });
 
 console.log("WeChat Basketball parity evidence regression passed.");
@@ -110,13 +177,24 @@ function createFixture() {
     `${JSON.stringify(
       {
         kind: "puerts-unity-wechat-reference",
-        status: "passed",
+        status: "captured",
       },
       null,
       2,
     )}\n`,
   );
   writeBasketballPng(path.join(referenceDir, "screenshot.png"));
+  fs.writeFileSync(
+    path.join(referenceDir, "runtime-log.json"),
+    `${JSON.stringify(
+      {
+        status: "passed",
+        fatalCount: 0,
+      },
+      null,
+      2,
+    )}\n`,
+  );
 
   fs.writeFileSync(
     path.join(candidateDir, "runtime-log.json"),
@@ -159,6 +237,17 @@ function writeBasketballPng(filePath) {
   fillRect(png, 98, 158, 10, 95, [226, 232, 235, 255]);
   fillRect(png, 85, 248, 36, 9, [224, 231, 234, 255]);
   fillCircleWithEdge(png, 103, 454, 29, [224, 95, 31, 255], [237, 130, 48, 255]);
+  fs.writeFileSync(filePath, PNG.sync.write(png));
+}
+
+function writeSeparatedColorBlocksPng(filePath) {
+  const width = 390;
+  const height = 844;
+  const png = new PNG({ width, height });
+  fillRect(png, 0, 0, width, height, [13, 19, 25, 255]);
+  fillRect(png, 0, 0, 320, 455, [27, 103, 84, 255]);
+  fillRect(png, 330, 0, 58, 44, [230, 236, 238, 255]);
+  fillCircleWithEdge(png, 360, 800, 29, [224, 95, 31, 255], [237, 130, 48, 255]);
   fs.writeFileSync(filePath, PNG.sync.write(png));
 }
 
