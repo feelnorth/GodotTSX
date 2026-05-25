@@ -24,6 +24,7 @@
     "test:godot-demo": "node tests/run-godot-demo-validation.cjs",
     "test:godot-basketball": "node tests/run-godot-basketball-validation.cjs",
     "test:puerts-basketball-reference": "node tests/puerts-basketball-reference-regression.cjs",
+    "test:wechat-basketball-reference": "node tests/wechat-basketball-reference-regression.cjs",
     "test:godot-basketball-review-regression": "node tests/godot-basketball-review-regression.cjs",
     "test:godot-basketball-parity": "npm run test:godot-basketball-review-regression && node tests/run-godot-basketball-parity.cjs",
     "test:godot-web-export": "node tests/run-godot-web-export.cjs",
