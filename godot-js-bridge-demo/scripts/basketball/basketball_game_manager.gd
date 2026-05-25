@@ -9,6 +9,8 @@ signal basketball_score_changed(score: int)
 @export var ball_spawn_point_path: NodePath = NodePath("BallSpawnPoint")
 @export var prescore_trigger_path: NodePath = NodePath("PrescoreTrigger")
 @export var scored_trigger_path: NodePath = NodePath("ScoredTrigger")
+@export var diagnostics_visual_enabled := false
+@export var wechat_canvas_fallback_allowed := false
 
 var current_ball: RigidBody3D
 var score := 0
@@ -28,9 +30,11 @@ var _render_profile := {
 func _ready() -> void:
 	_install_static_scene()
 	_apply_mobile_safe_scene_profile()
-	_ensure_direct_visual_anchor_meshes()
-	_ensure_direct_visual_canvas_layer()
-	_configure_direct_visual_camera()
+	if diagnostics_visual_enabled:
+		_ensure_direct_visual_anchor_meshes()
+		_ensure_direct_visual_canvas_layer()
+	_configure_commercial_camera()
+	_hide_direct_visual_overlay_when_disabled()
 	_connect_score_triggers()
 	spawn_ball()
 	var bridge := get_node_or_null(bridge_runtime_path)
@@ -100,6 +104,23 @@ func get_game_state() -> Dictionary:
 
 func get_render_profile_snapshot() -> Dictionary:
 	return _render_profile.duplicate(true)
+
+
+func get_commercial_scene_snapshot() -> Dictionary:
+	var overlay := get_node_or_null("DirectVisualOverlay") as CanvasLayer
+	return {
+		"profile": "basketball-commercial",
+		"godotOwnsSceneAndPhysics": true,
+		"wechatCanvasFallbackAllowed": wechat_canvas_fallback_allowed,
+		"directVisualOverlayVisible": overlay != null and overlay.visible,
+		"courtAssetPresent": get_node_or_null("BasketballCourtAsset") != null,
+		"standAssetPresent": get_node_or_null("BasketballStandAsset") != null,
+		"camera": _snapshot_node3d(get_node_or_null("Camera3D") as Node3D),
+		"ballSpawnPoint": _snapshot_node3d(get_node_or_null(ball_spawn_point_path) as Node3D),
+		"prescoreTrigger": _snapshot_area3d(get_node_or_null(prescore_trigger_path) as Area3D),
+		"scoredTrigger": _snapshot_area3d(get_node_or_null(scored_trigger_path) as Area3D),
+		"ball": _snapshot_current_ball()
+	}
 
 
 func reset_game() -> void:
@@ -211,7 +232,7 @@ func _ensure_overlay_rect(overlay: CanvasLayer, node_name: String, position: Vec
 	return rect
 
 
-func _configure_direct_visual_camera() -> void:
+func _configure_commercial_camera() -> void:
 	var camera := get_node_or_null("Camera3D") as Camera3D
 	if camera == null:
 		return
@@ -219,6 +240,64 @@ func _configure_direct_visual_camera() -> void:
 	camera.fov = 56.0
 	camera.global_position = Vector3(6.2, 4.1, 7.4)
 	camera.look_at(Vector3(0.3, 0.75, 0.0), Vector3.UP)
+
+
+func _hide_direct_visual_overlay_when_disabled() -> void:
+	if diagnostics_visual_enabled:
+		return
+	var overlay := get_node_or_null("DirectVisualOverlay") as CanvasLayer
+	if overlay != null:
+		overlay.visible = false
+		for child in overlay.get_children():
+			if child is CanvasItem:
+				(child as CanvasItem).visible = false
+	for node_name in ["DirectVisualCourt", "DirectVisualBackboard", "DirectVisualBall"]:
+		var direct_visual := get_node_or_null(node_name) as Node3D
+		if direct_visual != null:
+			direct_visual.visible = false
+
+
+func _snapshot_node3d(node: Node3D) -> Dictionary:
+	if node == null:
+		return {
+			"present": false
+		}
+	return {
+		"present": true,
+		"name": node.name,
+		"path": str(node.get_path()),
+		"visible": node.visible,
+		"position": node.position,
+		"globalPosition": node.global_position,
+		"rotation": node.rotation,
+		"scale": node.scale
+	}
+
+
+func _snapshot_area3d(area: Area3D) -> Dictionary:
+	var snapshot := _snapshot_node3d(area)
+	if area == null:
+		return snapshot
+	snapshot["monitoring"] = area.monitoring
+	snapshot["monitorable"] = area.monitorable
+	snapshot["collisionLayer"] = area.collision_layer
+	snapshot["collisionMask"] = area.collision_mask
+	return snapshot
+
+
+func _snapshot_current_ball() -> Dictionary:
+	if current_ball == null or not is_instance_valid(current_ball):
+		return {
+			"present": false
+		}
+	var snapshot := _snapshot_node3d(current_ball)
+	snapshot["frozen"] = current_ball.freeze
+	snapshot["linearVelocity"] = current_ball.linear_velocity
+	snapshot["angularVelocity"] = current_ball.angular_velocity
+	snapshot["mass"] = current_ball.mass
+	snapshot["contactMonitor"] = current_ball.contact_monitor
+	snapshot["maxContactsReported"] = current_ball.max_contacts_reported
+	return snapshot
 
 
 func _apply_mobile_safe_scene_profile() -> void:
