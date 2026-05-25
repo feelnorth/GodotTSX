@@ -63,6 +63,10 @@ Godot 迁移时，微信/Puerts 宿主边界继续对齐 Puerts；Unity C# wrapp
 
 Task 10 正在记录全量回归和阶段验收。当前本机 `npm run test:wechat-basketball-final-acceptance` 在 304 秒处超时，`.generated-checks/wechat-devtools-runtime-log.json` 已采集到商业玩法证据计数各 2 次且 fallback 计数为 0，但 `.generated-checks/wechat-devtools-console-runtime.json` 显示截图捕获阶段失败：`PowerShell screenshot capture failed`。因此本机 final acceptance 尚未完整通过，不能声明微信商业验收通过。剩余验收项是：在可用的微信 DevTools/automator 截图环境中重新跑通 final acceptance，并在真机上采集 `jsbradge.package.json`、`wechat-devtools-runtime-log.json`、`screenshot.png`、`device.json` 后运行 `npm run validate:wechat-device-evidence`。
 
+## 表现一致性前置阶段
+
+微信商业版验收前必须先完成 Puerts Basketball 到 Godot 的表现一致性基线。该阶段以 `docs/superpowers/specs/2026-05-25-puerts-basketball-godot-parity-design.md` 和对应实施计划为准：先采集 Puerts Unity 原版与 Puerts 微信 reference 证据，再校准 Godot 本地场景和玩法，最后对比 Puerts 微信 reference 与 Godot 微信 candidate。只有 Godot candidate 自己的 runtime 字段通过，不足以说明原版迁移完成。
+
 ## 未完成硬阻塞
 
 - Renderer：`godot-webgl-direct` 当前被 Godot Compatibility shader uniform 限制阻塞，必须走 Godot shader 裁剪/改写或商业 custom renderer，不能用 marker fallback 验收最终篮球项目。

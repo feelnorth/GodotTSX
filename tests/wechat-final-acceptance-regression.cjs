@@ -120,6 +120,23 @@ test("final acceptance reports godotStarted assertion before child failure", () 
   );
 });
 
+test("final acceptance failure mentions parity baseline before commercial completion", () => {
+  assert.throws(
+    () =>
+      finalAcceptance.assertFinalReport(
+        {
+          ...passingReport,
+          rendererRuntimeReport: {
+            ...passingRenderer,
+            basketballCommercialScenePresent: false,
+          },
+        },
+        { status: 0 }
+      ),
+    /parity|Puerts reference/i
+  );
+});
+
 test("final acceptance fails when child fails after report assertions pass", () => {
   assert.throws(
     () => finalAcceptance.assertFinalReport(passingReport, { status: 1 }),
