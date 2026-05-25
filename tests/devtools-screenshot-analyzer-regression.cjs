@@ -129,6 +129,11 @@ assert.strictEqual(
 );
 assert.strictEqual(noSeamBasketballLikeReport.status, "failed");
 
+assert.throws(
+  () => analyzeScreenshot(markerPath, { visualMode: "surprise-me" }),
+  /Invalid WECHAT_DEVTOOLS_VISUAL_MODE/,
+);
+
 function writeDevToolsLikePng(filePath, draw) {
   const width = 1000;
   const height = 720;
@@ -158,7 +163,7 @@ function writePhoneCommercialBasketballPng(filePath) {
   fillRect(png, 38, 180, 315, 445, [28, 102, 82, 255]);
   fillRect(png, 72, 118, 54, 58, [218, 228, 232, 255]);
   fillRect(png, 76, 174, 48, 16, [224, 82, 34, 255]);
-  fillRect(png, 68, 420, 54, 54, [222, 90, 32, 255]);
+  fillCircle(png, 95, 447, 27, [222, 90, 32, 255]);
   fillRect(png, 92, 420, 6, 54, [112, 58, 28, 255]);
   fillRect(png, 68, 444, 54, 6, [112, 58, 28, 255]);
   fs.writeFileSync(filePath, PNG.sync.write(png));
@@ -181,6 +186,7 @@ function writeGenericGreenPanelPng(filePath) {
     fillRect(png, 70, 150, 66, 54, [218, 228, 232, 255]);
     fillRect(png, 76, 218, 58, 16, [224, 82, 34, 255]);
     fillRect(png, 78, 360, 60, 60, [222, 90, 32, 255]);
+    fillRect(png, 105, 360, 6, 60, [112, 58, 28, 255]);
   });
 }
 
@@ -192,13 +198,29 @@ function writeNoSeamBasketballLikePng(filePath) {
   fillRect(png, 38, 180, 315, 445, [28, 102, 82, 255]);
   fillRect(png, 72, 118, 54, 58, [218, 228, 232, 255]);
   fillRect(png, 76, 174, 48, 16, [224, 82, 34, 255]);
-  fillRect(png, 68, 420, 54, 54, [222, 90, 32, 255]);
+  fillCircle(png, 95, 447, 27, [222, 90, 32, 255]);
   fs.writeFileSync(filePath, PNG.sync.write(png));
 }
 
 function fillRect(png, x, y, width, height, rgba) {
   for (let yy = y; yy < y + height; yy += 1) {
     for (let xx = x; xx < x + width; xx += 1) {
+      const offset = (yy * png.width + xx) * 4;
+      png.data[offset] = rgba[0];
+      png.data[offset + 1] = rgba[1];
+      png.data[offset + 2] = rgba[2];
+      png.data[offset + 3] = rgba[3];
+    }
+  }
+}
+
+function fillCircle(png, centerX, centerY, radius, rgba) {
+  const radiusSquared = radius * radius;
+  for (let yy = centerY - radius; yy <= centerY + radius; yy += 1) {
+    for (let xx = centerX - radius; xx <= centerX + radius; xx += 1) {
+      if ((xx - centerX) ** 2 + (yy - centerY) ** 2 > radiusSquared) {
+        continue;
+      }
       const offset = (yy * png.width + xx) * 4;
       png.data[offset] = rgba[0];
       png.data[offset + 1] = rgba[1];

@@ -21,6 +21,7 @@ function main() {
   fs.mkdirSync(path.dirname(reportPath), { recursive: true });
   removeStaleArtifact(screenshotPath);
   removeStaleArtifact(reportPath);
+  resolveVisualMode();
 
   try {
     captureVisibleDevToolsWindow(screenshotPath);
@@ -183,7 +184,8 @@ Write-Output $outputPath
 
 function analyzeScreenshot(filePath, options = {}) {
   const png = PNG.sync.read(fs.readFileSync(filePath));
-  const visualMode = (options.visualMode || resolveVisualMode()).trim().toLowerCase();
+  const visualMode =
+    options.visualMode === undefined ? resolveVisualMode() : normalizeVisualMode(options.visualMode);
   const requireDevToolsWindow = options.requireDevToolsWindow !== false;
   const startX = Math.floor(png.width * 0.06);
   const startY = Math.floor(png.height * 0.16);
@@ -213,6 +215,11 @@ function analyzeScreenshot(filePath, options = {}) {
   const commercialHoopBounds = createPixelBounds();
   const commercialBallBounds = createPixelBounds();
   const commercialBallSeamBounds = createPixelBounds();
+  const commercialCourtMask = createPixelMask(png);
+  const commercialBackboardMask = createPixelMask(png);
+  const commercialHoopMask = createPixelMask(png);
+  const commercialBallSurfaceMask = createPixelMask(png);
+  const commercialBallSeamMask = createPixelMask(png);
 
   for (let y = 0; y < png.height; y += 1) {
     for (let x = 0; x < png.width; x += 1) {
@@ -245,25 +252,38 @@ function analyzeScreenshot(filePath, options = {}) {
         if (red >= 200 && green >= 165 && blue >= 20 && blue <= 110) {
           yellowMarkerPixels += 1;
         }
-        if (red <= 55 && green >= 70 && green <= 135 && blue >= 55 && blue <= 120) {
+        const commercialCourtPixel = red <= 55 && green >= 70 && green <= 135 && blue >= 55 && blue <= 120;
+        const commercialBackboardPixel = red >= 180 && green >= 190 && blue >= 190;
+        const commercialHoopPixel = y <= commercialHoopUpperY && red >= 180 && green <= 105 && blue <= 80;
+        const commercialBallPixel = y >= commercialBallLowerY && red >= 180 && green >= 70 && green <= 160 && blue <= 80;
+        const commercialBallSeamPixel = red >= 80 && red <= 150 && green >= 35 && green <= 90 && blue <= 60;
+        if (commercialCourtPixel) {
           commercialCourtPixels += 1;
           includePixel(commercialCourtBounds, x, y);
+          setPixelMask(commercialCourtMask, png, x, y);
         }
-        if (red >= 180 && green >= 190 && blue >= 190) {
+        if (commercialBackboardPixel) {
           commercialBackboardPixels += 1;
           includePixel(commercialBackboardBounds, x, y);
+          setPixelMask(commercialBackboardMask, png, x, y);
         }
-        if (y <= commercialHoopUpperY && red >= 180 && green <= 105 && blue <= 80) {
+        if (commercialHoopPixel) {
           commercialHoopPixels += 1;
           includePixel(commercialHoopBounds, x, y);
+          setPixelMask(commercialHoopMask, png, x, y);
         }
-        if (y >= commercialBallLowerY && red >= 180 && green >= 70 && green <= 160 && blue <= 80) {
+        if (commercialBallPixel) {
           commercialBallPixels += 1;
           includePixel(commercialBallBounds, x, y);
+          setPixelMask(commercialBallSurfaceMask, png, x, y);
         }
-        if (red >= 80 && red <= 150 && green >= 35 && green <= 90 && blue <= 60) {
+        if (commercialBallSeamPixel) {
           commercialBallSeamPixels += 1;
           includePixel(commercialBallSeamBounds, x, y);
+          setPixelMask(commercialBallSeamMask, png, x, y);
+          if (y >= commercialBallLowerY) {
+            setPixelMask(commercialBallSurfaceMask, png, x, y);
+          }
         }
       }
     }
@@ -285,31 +305,23 @@ function analyzeScreenshot(filePath, options = {}) {
   const commercialHoopRegion = finalizePixelBounds(commercialHoopBounds);
   const commercialBallRegion = finalizePixelBounds(commercialBallBounds);
   const commercialBallSeamRegion = finalizePixelBounds(commercialBallSeamBounds);
+  const commercialComponentEvidence = findCommercialBasketballComponents({
+    png,
+    visualStartX,
+    visualEndX,
+    visualStartY,
+    visualEndY,
+    visualRegionHeight,
+    visualMarkerThreshold,
+    commercialCourtMask,
+    commercialBackboardMask,
+    commercialHoopMask,
+    commercialBallSurfaceMask,
+    commercialBallSeamMask,
+  });
   const commercialBasketballGeometryPresent =
-    Boolean(
-      commercialCourtRegion &&
-        commercialBackboardRegion &&
-        commercialHoopRegion &&
-        commercialBallRegion &&
-        commercialCourtRegion.centerY >= visualStartY + visualRegionHeight * 0.45 &&
-        commercialCourtRegion.maxY >= visualStartY + visualRegionHeight * 0.65 &&
-        commercialBackboardRegion.maxY <= visualStartY + visualRegionHeight * 0.36 &&
-        commercialHoopRegion.maxY <= visualStartY + visualRegionHeight * 0.46 &&
-        commercialBallRegion.centerY >= commercialCourtRegion.minY &&
-        commercialBallRegion.centerY <= commercialCourtRegion.maxY &&
-        commercialBallRegion.minY >= commercialHoopRegion.maxY + 20,
-    );
-  const commercialBallSeamRegionPresent =
-    Boolean(
-      commercialBallRegion &&
-        commercialBallSeamRegion &&
-        commercialBallSeamPixels >= Math.max(12, Math.floor(visualMarkerThreshold / 4)) &&
-        commercialBallSeamPixels <= commercialBallPixels * 0.6 &&
-        commercialBallSeamRegion.minX >= commercialBallRegion.minX - 4 &&
-        commercialBallSeamRegion.maxX <= commercialBallRegion.maxX + 4 &&
-        commercialBallSeamRegion.minY >= commercialBallRegion.minY - 4 &&
-        commercialBallSeamRegion.maxY <= commercialBallRegion.maxY + 4,
-    );
+    commercialComponentEvidence.geometryPresent;
+  const commercialBallSeamRegionPresent = commercialComponentEvidence.ballSeamPresent;
   const godotBasketballScenePresent =
     commercialCourtPixels >= visualMarkerThreshold * 8 &&
     commercialBackboardPixels >= visualMarkerThreshold &&
@@ -375,7 +387,221 @@ function analyzeScreenshot(filePath, options = {}) {
     commercialHoopRegion,
     commercialBallRegion,
     commercialBallSeamRegion,
+    commercialComponentEvidence,
     generatedAt: new Date().toISOString(),
+  };
+}
+
+function createPixelMask(png) {
+  return new Uint8Array(png.width * png.height);
+}
+
+function setPixelMask(mask, png, x, y) {
+  mask[y * png.width + x] = 1;
+}
+
+function findCommercialBasketballComponents({
+  png,
+  visualStartX,
+  visualEndX,
+  visualStartY,
+  visualEndY,
+  visualRegionHeight,
+  visualMarkerThreshold,
+  commercialCourtMask,
+  commercialBackboardMask,
+  commercialHoopMask,
+  commercialBallSurfaceMask,
+  commercialBallSeamMask,
+}) {
+  const visualWidth = visualEndX - visualStartX;
+  const courtComponents = findPixelComponents(commercialCourtMask, png.width, png.height, {
+    startX: visualStartX,
+    endX: visualEndX,
+    startY: visualStartY,
+    endY: visualEndY,
+  });
+  const backboardComponents = findPixelComponents(commercialBackboardMask, png.width, png.height, {
+    startX: visualStartX,
+    endX: visualEndX,
+    startY: visualStartY,
+    endY: visualEndY,
+  });
+  const hoopComponents = findPixelComponents(commercialHoopMask, png.width, png.height, {
+    startX: visualStartX,
+    endX: visualEndX,
+    startY: visualStartY,
+    endY: visualEndY,
+  });
+  const ballSurfaceComponents = findPixelComponents(commercialBallSurfaceMask, png.width, png.height, {
+    startX: visualStartX,
+    endX: visualEndX,
+    startY: visualStartY,
+    endY: visualEndY,
+  });
+
+  const courtComponent = largestComponent(
+    courtComponents.filter(
+      (component) =>
+        component.area >= visualMarkerThreshold * 8 &&
+        component.width >= visualWidth * 0.35 &&
+        component.height >= visualRegionHeight * 0.25 &&
+        component.centerY >= visualStartY + visualRegionHeight * 0.45 &&
+        component.maxY >= visualStartY + visualRegionHeight * 0.65,
+    ),
+  );
+  const backboardComponent = largestComponent(
+    backboardComponents.filter(
+      (component) =>
+        component.area >= visualMarkerThreshold &&
+        component.width <= visualWidth * 0.6 &&
+        component.height <= visualRegionHeight * 0.18 &&
+        component.fillRatio >= 0.6 &&
+        component.maxY <= visualStartY + visualRegionHeight * 0.38,
+    ),
+  );
+  const hoopComponent = largestComponent(
+    hoopComponents.filter(
+      (component) =>
+        component.area >= Math.floor(visualMarkerThreshold / 2) &&
+        component.width >= component.height * 1.8 &&
+        component.height <= visualRegionHeight * 0.08 &&
+        component.maxY <= visualStartY + visualRegionHeight * 0.46,
+    ),
+  );
+  const ballComponent = largestComponent(
+    ballSurfaceComponents.filter((component) => {
+      const aspectRatio = component.width / component.height;
+      return (
+        component.area >= Math.floor(visualMarkerThreshold / 2) &&
+        component.width >= 18 &&
+        component.height >= 18 &&
+        component.width <= visualWidth * 0.6 &&
+        component.height <= visualRegionHeight * 0.2 &&
+        aspectRatio >= 0.75 &&
+        aspectRatio <= 1.25 &&
+        component.fillRatio >= 0.55 &&
+        component.fillRatio <= 0.9 &&
+        component.centerY >= visualStartY + visualRegionHeight * 0.45
+      );
+    }),
+  );
+
+  const seamPixelsInBall = ballComponent ? countMaskPixelsInBounds(commercialBallSeamMask, png.width, ballComponent) : 0;
+  const ballSeamPresent =
+    Boolean(ballComponent) &&
+    seamPixelsInBall >= Math.max(12, Math.floor(visualMarkerThreshold / 4)) &&
+    seamPixelsInBall <= ballComponent.area * 0.45;
+  const geometryPresent = Boolean(
+    courtComponent &&
+      backboardComponent &&
+      hoopComponent &&
+      ballComponent &&
+      hoopComponent.centerX >= backboardComponent.minX - backboardComponent.width * 0.5 &&
+      hoopComponent.centerX <= backboardComponent.maxX + backboardComponent.width * 0.5 &&
+      hoopComponent.centerY >= backboardComponent.centerY &&
+      ballComponent.centerX >= courtComponent.minX &&
+      ballComponent.centerX <= courtComponent.maxX &&
+      ballComponent.centerY >= courtComponent.minY &&
+      ballComponent.centerY <= courtComponent.maxY &&
+      ballComponent.minY >= hoopComponent.maxY + 20,
+  );
+
+  return {
+    geometryPresent,
+    ballSeamPresent,
+    seamPixelsInBall,
+    courtComponent: summarizeComponent(courtComponent),
+    backboardComponent: summarizeComponent(backboardComponent),
+    hoopComponent: summarizeComponent(hoopComponent),
+    ballComponent: summarizeComponent(ballComponent),
+  };
+}
+
+function findPixelComponents(mask, width, height, scanRegion) {
+  const visited = new Uint8Array(mask.length);
+  const components = [];
+  const stack = [];
+  for (let y = scanRegion.startY; y < scanRegion.endY; y += 1) {
+    for (let x = scanRegion.startX; x < scanRegion.endX; x += 1) {
+      const index = y * width + x;
+      if (!mask[index] || visited[index]) {
+        continue;
+      }
+      visited[index] = 1;
+      stack.push(index);
+      const bounds = createPixelBounds();
+      let area = 0;
+      while (stack.length > 0) {
+        const current = stack.pop();
+        const currentX = current % width;
+        const currentY = Math.floor(current / width);
+        area += 1;
+        includePixel(bounds, currentX, currentY);
+        pushComponentNeighbor(mask, visited, stack, width, height, currentX - 1, currentY, scanRegion);
+        pushComponentNeighbor(mask, visited, stack, width, height, currentX + 1, currentY, scanRegion);
+        pushComponentNeighbor(mask, visited, stack, width, height, currentX, currentY - 1, scanRegion);
+        pushComponentNeighbor(mask, visited, stack, width, height, currentX, currentY + 1, scanRegion);
+      }
+      const region = finalizePixelBounds(bounds);
+      components.push({
+        ...region,
+        area,
+        fillRatio: area / (region.width * region.height),
+      });
+    }
+  }
+  return components;
+}
+
+function pushComponentNeighbor(mask, visited, stack, width, height, x, y, scanRegion) {
+  if (
+    x < scanRegion.startX ||
+    x >= scanRegion.endX ||
+    y < scanRegion.startY ||
+    y >= scanRegion.endY ||
+    x < 0 ||
+    x >= width ||
+    y < 0 ||
+    y >= height
+  ) {
+    return;
+  }
+  const index = y * width + x;
+  if (!mask[index] || visited[index]) {
+    return;
+  }
+  visited[index] = 1;
+  stack.push(index);
+}
+
+function largestComponent(components) {
+  return components.reduce((best, component) => (!best || component.area > best.area ? component : best), null);
+}
+
+function countMaskPixelsInBounds(mask, width, bounds) {
+  let pixels = 0;
+  for (let y = bounds.minY; y <= bounds.maxY; y += 1) {
+    for (let x = bounds.minX; x <= bounds.maxX; x += 1) {
+      pixels += mask[y * width + x] ? 1 : 0;
+    }
+  }
+  return pixels;
+}
+
+function summarizeComponent(component) {
+  if (!component) {
+    return null;
+  }
+  return {
+    minX: component.minX,
+    minY: component.minY,
+    maxX: component.maxX,
+    maxY: component.maxY,
+    width: component.width,
+    height: component.height,
+    area: component.area,
+    fillRatio: Number(component.fillRatio.toFixed(3)),
   };
 }
 
@@ -414,7 +640,17 @@ function finalizePixelBounds(bounds) {
 }
 
 function resolveVisualMode() {
-  return (process.env.WECHAT_DEVTOOLS_VISUAL_MODE || "markers").trim().toLowerCase();
+  return normalizeVisualMode(process.env.WECHAT_DEVTOOLS_VISUAL_MODE || "markers");
+}
+
+function normalizeVisualMode(value) {
+  const visualMode = String(value || "markers").trim().toLowerCase();
+  const allowedVisualModes = new Set(["markers", "default", "godot-direct", "godot-basketball-commercial"]);
+  assert.ok(
+    allowedVisualModes.has(visualMode),
+    `Invalid WECHAT_DEVTOOLS_VISUAL_MODE: ${value}. Expected one of: markers, default, godot-direct, godot-basketball-commercial.`,
+  );
+  return visualMode;
 }
 
 function resolveThreshold() {
