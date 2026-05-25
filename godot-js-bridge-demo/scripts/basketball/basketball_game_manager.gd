@@ -64,7 +64,9 @@ func release_press(now_msec: int = -1) -> float:
 
 func spawn_ball() -> RigidBody3D:
 	if current_ball != null and is_instance_valid(current_ball):
+		var old_ball_id := current_ball.get_instance_id()
 		current_ball.queue_free()
+		_prescore_bodies.erase(old_ball_id)
 	current_ball = _create_ball()
 	add_child(current_ball)
 	var spawn_point := get_node_or_null(ball_spawn_point_path) as Node3D
@@ -72,7 +74,6 @@ func spawn_ball() -> RigidBody3D:
 		current_ball.global_position = spawn_point.global_position
 	current_ball.freeze = true
 	current_ball.linear_velocity = Vector3.ZERO
-	_prescore_bodies.erase(current_ball.get_instance_id())
 	basketball_ball_spawned.emit(current_ball)
 	return current_ball
 

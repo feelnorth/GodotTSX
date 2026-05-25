@@ -37,7 +37,7 @@ func _run() -> void:
 	_check(camera != null, "basketball_direct_camera_exists")
 	if camera != null:
 		var camera_forward := -camera.global_transform.basis.z.normalized()
-		var to_play_area := (Vector3(0.0, 0.7, 0.0) - camera.global_position).normalized()
+		var to_play_area := (Vector3(5.69, 2.8, 0.0) - camera.global_position).normalized()
 		_check(camera_forward.dot(to_play_area) > 0.85, "basketball_direct_camera_faces_play_area")
 	_check(manager.has_method("get_commercial_scene_snapshot"), "basketball_commercial_snapshot_method_exists")
 	var commercial_snapshot = manager.get_commercial_scene_snapshot() if manager.has_method("get_commercial_scene_snapshot") else {}
@@ -144,6 +144,16 @@ func _run() -> void:
 		_check(event.get("callbackId") == "callback_prescore_body", "basketball_signal_callback_id")
 		_check(event.get("args", []).size() == 1, "basketball_signal_arg_count")
 		_check(event.get("args", [])[0].get("__godotType") == "ObjectRef", "basketball_signal_arg_object_ref")
+
+	var scored := scene.get_node_or_null("ScoredTrigger") as Area3D
+	_check(scored != null, "basketball_scored_trigger_exists")
+	if prescore != null and scored != null:
+		var replaced_ball := manager.get("current_ball") as RigidBody3D
+		var score_before_replacement := int(manager.get_game_state().get("score", -1))
+		prescore.body_entered.emit(replaced_ball)
+		manager.spawn_ball()
+		scored.body_entered.emit(replaced_ball)
+		_check(int(manager.get_game_state().get("score", -1)) == score_before_replacement, "basketball_spawn_clears_replaced_ball_prescore_state")
 
 	_api(bridge, "papi.signal.disconnect", {
 		"target": "prescore_trigger",
