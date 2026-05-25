@@ -101,6 +101,9 @@ func _run() -> void:
 	var spawned_ball := manager.get("current_ball") as RigidBody3D
 	_check(spawned_ball != null, "basketball_spawned_ball_exists")
 	_check(spawned_ball != null and spawned_ball.get_node_or_null("JSBallBehaviourHost") != null, "basketball_spawned_ball_js_behaviour_host_exists")
+	var ball_behaviour_host := spawned_ball.get_node_or_null("JSBallBehaviourHost") if spawned_ball != null else null
+	var prescore := scene.get_node_or_null("PrescoreTrigger") as Area3D
+	var scored := scene.get_node_or_null("ScoredTrigger") as Area3D
 	_check(manager.has_method("record_prescore"), "basketball_manager_record_prescore_exists")
 	_check(manager.has_method("record_score"), "basketball_manager_record_score_exists")
 	var record_prescore_result = _api(bridge, "papi.object.call", {
@@ -116,6 +119,36 @@ func _run() -> void:
 	})
 	_check(record_score_result.get("ok") == true, "basketball_papi_record_score")
 	_check(int(manager.get_game_state().get("score", 0)) >= 1, "basketball_ts_score_entry_increments_score")
+	var score_after_current_ball_score := int(manager.get_game_state().get("score", 0))
+	manager.spawn_ball()
+	var stale_prescore_result = _api(bridge, "papi.object.call", {
+		"target": "basketball_manager",
+		"method": "record_prescore",
+		"args": [spawn_result.get("value")]
+	})
+	_check(stale_prescore_result.get("ok") == true, "basketball_papi_stale_record_prescore_no_error")
+	var stale_score_result = _api(bridge, "papi.object.call", {
+		"target": "basketball_manager",
+		"method": "record_score",
+		"args": [spawn_result.get("value")]
+	})
+	_check(stale_score_result.get("ok") == true, "basketball_papi_stale_record_score_no_error")
+	_check(int(manager.get_game_state().get("score", -1)) == score_after_current_ball_score, "basketball_papi_stale_ball_does_not_score")
+	spawned_ball = manager.get("current_ball") as RigidBody3D
+	ball_behaviour_host = spawned_ball.get_node_or_null("JSBallBehaviourHost") if spawned_ball != null else null
+	_check(ball_behaviour_host != null, "basketball_current_ball_js_behaviour_host_exists")
+	if ball_behaviour_host != null and ball_behaviour_host.has_method("get_debug_events"):
+		await process_frame
+		await process_frame
+		prescore = scene.get_node_or_null("PrescoreTrigger") as Area3D
+		scored = scene.get_node_or_null("ScoredTrigger") as Area3D
+		if prescore != null:
+			prescore.body_entered.emit(spawned_ball)
+		if scored != null:
+			scored.body_entered.emit(spawned_ball)
+		var ball_trigger_events: Array = ball_behaviour_host.get_debug_events()
+		_check(_has_trigger_other_handle(ball_trigger_events, "prescore_trigger"), "basketball_ball_host_prescore_trigger_source_ref")
+		_check(_has_trigger_other_handle(ball_trigger_events, "scored_trigger"), "basketball_ball_host_scored_trigger_source_ref")
 
 	var shoot_result = _api(bridge, "papi.object.call", {
 		"target": "basketball_manager",
@@ -149,7 +182,6 @@ func _run() -> void:
 	})
 	_check(connect_result.get("ok") == true, "basketball_signal_connect_with_arg")
 
-	var prescore := scene.get_node_or_null("PrescoreTrigger") as Area3D
 	_check(prescore != null, "basketball_prescore_trigger_exists")
 	var events = []
 	if prescore != null:
@@ -164,7 +196,6 @@ func _run() -> void:
 		_check(signal_args.size() == 1, "basketball_signal_arg_count")
 		_check(signal_args.size() > 0 and signal_args[0].get("__godotType") == "ObjectRef", "basketball_signal_arg_object_ref")
 
-	var scored := scene.get_node_or_null("ScoredTrigger") as Area3D
 	_check(scored != null, "basketball_scored_trigger_exists")
 	if prescore != null and scored != null:
 		var replaced_ball := manager.get("current_ball") as RigidBody3D
@@ -206,6 +237,17 @@ func _check(condition: bool, name: String) -> void:
 func _has_event_type(events: Array, event_type: String) -> bool:
 	for event in events:
 		if typeof(event) == TYPE_DICTIONARY and String(event.get("type", "")) == event_type:
+			return true
+	return false
+
+
+func _has_trigger_other_handle(events: Array, expected_handle: String) -> bool:
+	for event in events:
+		if typeof(event) != TYPE_DICTIONARY or String(event.get("type", "")) != "godot.behaviour.trigger_enter":
+			continue
+		var payload: Dictionary = event.get("payload", {})
+		var other = payload.get("other")
+		if other is Dictionary and String(other.get("handle", "")) == expected_handle:
 			return true
 	return false
 

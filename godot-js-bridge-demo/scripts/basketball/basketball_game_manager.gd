@@ -140,16 +140,36 @@ func reset_game() -> void:
 
 
 func record_prescore(ball: Object) -> void:
-	if ball is RigidBody3D:
-		_prescore_bodies[ball.get_instance_id()] = true
+	if not _is_current_scoring_ball(ball):
+		_clear_prescore_body(ball)
+		return
+	_prescore_bodies[ball.get_instance_id()] = true
 
 
 func record_score(ball: Object) -> void:
-	if ball is RigidBody3D and bool(_prescore_bodies.get(ball.get_instance_id(), false)):
+	if not _is_current_scoring_ball(ball):
+		_clear_prescore_body(ball)
+		return
+	if bool(_prescore_bodies.get(ball.get_instance_id(), false)):
 		score += 1
 		_prescore_bodies.erase(ball.get_instance_id())
 		print("score")
 		basketball_score_changed.emit(score)
+
+
+func _is_current_scoring_ball(ball: Object) -> bool:
+	return (
+		ball is RigidBody3D
+		and is_instance_valid(ball)
+		and current_ball != null
+		and is_instance_valid(current_ball)
+		and ball == current_ball
+	)
+
+
+func _clear_prescore_body(ball: Object) -> void:
+	if ball != null and is_instance_valid(ball):
+		_prescore_bodies.erase(ball.get_instance_id())
 
 
 func _register_commercial_handles() -> void:
@@ -227,7 +247,8 @@ func _attach_ball_behaviour_host(ball: RigidBody3D) -> void:
 	host.set("js_class_name", "JSBallBehaviour")
 	host.set("object_handle", "basketball_ball_%d" % ball.get_instance_id())
 	host.set("auto_process_updates", false)
-	host.set("trigger_sources", [NodePath("../../PrescoreTrigger"), NodePath("../../ScoredTrigger")])
+	var trigger_sources: Array[NodePath] = [NodePath("../../PrescoreTrigger"), NodePath("../../ScoredTrigger")]
+	host.set("trigger_sources", trigger_sources)
 	ball.add_child(host)
 
 
