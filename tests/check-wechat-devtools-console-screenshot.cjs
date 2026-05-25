@@ -185,6 +185,11 @@ function analyzeScreenshot(filePath, options = {}) {
   let lightCyanDirectPixels = 0;
   let courtFieldDirectPixels = 0;
   let yellowMarkerPixels = 0;
+  let commercialCourtPixels = 0;
+  let commercialBackboardPixels = 0;
+  let commercialHoopPixels = 0;
+  let commercialBallPixels = 0;
+  let commercialBallSeamPixels = 0;
 
   for (let y = 0; y < png.height; y += 1) {
     for (let x = 0; x < png.width; x += 1) {
@@ -217,6 +222,21 @@ function analyzeScreenshot(filePath, options = {}) {
         if (red >= 200 && green >= 165 && blue >= 20 && blue <= 110) {
           yellowMarkerPixels += 1;
         }
+        if (red <= 55 && green >= 70 && green <= 135 && blue >= 55 && blue <= 120) {
+          commercialCourtPixels += 1;
+        }
+        if (red >= 180 && green >= 190 && blue >= 190) {
+          commercialBackboardPixels += 1;
+        }
+        if (red >= 180 && green <= 105 && blue <= 80) {
+          commercialHoopPixels += 1;
+        }
+        if (red >= 180 && green >= 70 && green <= 160 && blue <= 80) {
+          commercialBallPixels += 1;
+        }
+        if (red >= 80 && red <= 150 && green >= 35 && green <= 90 && blue <= 60) {
+          commercialBallSeamPixels += 1;
+        }
       }
     }
   }
@@ -232,11 +252,21 @@ function analyzeScreenshot(filePath, options = {}) {
     orangeMarkerPixels >= visualMarkerThreshold &&
     lightCyanDirectPixels >= visualMarkerThreshold &&
     courtFieldDirectPixels >= visualMarkerThreshold;
+  const godotBasketballScenePresent =
+    commercialCourtPixels >= visualMarkerThreshold * 8 &&
+    commercialBackboardPixels >= visualMarkerThreshold &&
+    commercialHoopPixels >= Math.floor(visualMarkerThreshold / 2) &&
+    commercialBallPixels >= Math.floor(visualMarkerThreshold / 2);
   const totalPixels = png.width * png.height;
   const whiteRatio = totalPixels > 0 ? whitePixels / totalPixels : 1;
   const looksLikeDevToolsWindow = png.width >= 800 && png.height >= 600 && whiteRatio < 0.8 && darkUiPixels > 10000;
   const devToolsWindowGatePassed = !requireDevToolsWindow || looksLikeDevToolsWindow;
-  const visualGatePassed = visualMode === "godot-direct" ? directVisualPresent : !requireVisualMarkers || visualMarkerPresent;
+  const visualGatePassed =
+    visualMode === "godot-basketball-commercial"
+      ? godotBasketballScenePresent
+      : visualMode === "godot-direct"
+        ? directVisualPresent
+        : !requireVisualMarkers || visualMarkerPresent;
   return {
     status: devToolsWindowGatePassed && consoleDarkRedPixels <= threshold && visualGatePassed ? "passed" : "failed",
     screenshotPath: filePath,
@@ -265,13 +295,19 @@ function analyzeScreenshot(filePath, options = {}) {
     requireVisualMarkers,
     visualMarkerPresent,
     directVisualPresent,
-    markerFallbackAccepted: visualMode !== "godot-direct",
+    godotBasketballScenePresent,
+    markerFallbackAccepted: visualMode !== "godot-direct" && visualMode !== "godot-basketball-commercial",
     visualMarkerThreshold,
     orangeMarkerPixels,
     cyanMarkerPixels,
     lightCyanDirectPixels,
     courtFieldDirectPixels,
     yellowMarkerPixels,
+    commercialCourtPixels,
+    commercialBackboardPixels,
+    commercialHoopPixels,
+    commercialBallPixels,
+    commercialBallSeamPixels,
     generatedAt: new Date().toISOString(),
   };
 }

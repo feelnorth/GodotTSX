@@ -11,6 +11,7 @@ const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-shot-"));
 const markerPath = path.join(tmpDir, "markers.png");
 const directPath = path.join(tmpDir, "direct.png");
 const phoneDirectPath = path.join(tmpDir, "phone-direct.png");
+const phoneCommercialBasketballPath = path.join(tmpDir, "phone-commercial-basketball.png");
 
 writeDevToolsLikePng(markerPath, ({ png }) => {
   fillRect(png, 50, 120, 260, 300, [14, 95, 85, 255]);
@@ -26,6 +27,7 @@ writeDevToolsLikePng(directPath, ({ png }) => {
 });
 
 writePhoneGamePng(phoneDirectPath);
+writePhoneCommercialBasketballPng(phoneCommercialBasketballPath);
 
 const markerReport = analyzeScreenshot(markerPath, { visualMode: "markers" });
 assert.strictEqual(markerReport.visualMarkerPresent, true);
@@ -55,6 +57,30 @@ assert.strictEqual(phoneDirectDeviceEvidenceReport.looksLikeDevToolsWindow, fals
 assert.strictEqual(phoneDirectDeviceEvidenceReport.directVisualPresent, true);
 assert.strictEqual(phoneDirectDeviceEvidenceReport.status, "passed");
 
+const commercialBasketballReport = analyzeScreenshot(phoneCommercialBasketballPath, {
+  visualMode: "godot-basketball-commercial",
+  requireDevToolsWindow: false,
+});
+assert.strictEqual(
+  commercialBasketballReport.godotBasketballScenePresent,
+  true,
+  "godotBasketballScenePresent should be true for commercial basketball screenshots",
+);
+assert.strictEqual(commercialBasketballReport.directVisualPresent, false);
+assert.strictEqual(commercialBasketballReport.markerFallbackAccepted, false);
+assert.strictEqual(commercialBasketballReport.status, "passed");
+
+const markerAsCommercialBasketballReport = analyzeScreenshot(markerPath, {
+  visualMode: "godot-basketball-commercial",
+});
+assert.strictEqual(
+  markerAsCommercialBasketballReport.godotBasketballScenePresent,
+  false,
+  "godotBasketballScenePresent should reject marker fallback screenshots",
+);
+assert.strictEqual(markerAsCommercialBasketballReport.markerFallbackAccepted, false);
+assert.strictEqual(markerAsCommercialBasketballReport.status, "failed");
+
 function writeDevToolsLikePng(filePath, draw) {
   const width = 1000;
   const height = 720;
@@ -73,6 +99,20 @@ function writePhoneGamePng(filePath) {
   fillRect(png, 0, 0, width, height, [18, 98, 83, 255]);
   fillRect(png, 90, 145, 38, 18, [220, 235, 238, 255]);
   fillRect(png, 70, 220, 22, 22, [230, 120, 30, 255]);
+  fs.writeFileSync(filePath, PNG.sync.write(png));
+}
+
+function writePhoneCommercialBasketballPng(filePath) {
+  const width = 390;
+  const height = 844;
+  const png = new PNG({ width, height });
+  fillRect(png, 0, 0, width, height, [12, 18, 24, 255]);
+  fillRect(png, 38, 180, 315, 445, [28, 102, 82, 255]);
+  fillRect(png, 72, 118, 54, 58, [218, 228, 232, 255]);
+  fillRect(png, 76, 174, 48, 16, [224, 82, 34, 255]);
+  fillRect(png, 68, 420, 54, 54, [222, 90, 32, 255]);
+  fillRect(png, 92, 420, 6, 54, [112, 58, 28, 255]);
+  fillRect(png, 68, 444, 54, 6, [112, 58, 28, 255]);
   fs.writeFileSync(filePath, PNG.sync.write(png));
 }
 
