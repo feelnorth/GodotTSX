@@ -143,5 +143,15 @@ const triggerResult = await host.dispatchEvent({
   },
 });
 assert.deepEqual(triggerResult, { status: "triggered", handle: "ball_behaviour" });
+const scoredTriggerResult = await host.dispatchEvent({
+  type: "godot.behaviour.trigger_enter",
+  payload: {
+    handle: "ball_behaviour",
+    other: { __godotType: "ObjectRef", handle: "scored_trigger", className: "Area3D" },
+  },
+});
+assert.deepEqual(scoredTriggerResult, { status: "triggered", handle: "ball_behaviour" });
+assert.ok(calls.some(call => call.op === "papi.object.call" && call.params.method === "record_prescore"));
+assert.ok(calls.some(call => call.op === "papi.object.call" && call.params.method === "record_score"));
 
 console.log("Puerts Basketball Godot TS port regression passed.");
