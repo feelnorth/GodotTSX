@@ -9,7 +9,7 @@ const env = {
   JSBRADGE_WECHAT_PROFILE: "basketball",
   WECHAT_MINIGAME_RENDER_STRATEGY: "godot-webgl-direct",
   WECHAT_RUNTIME_CAPTURE_CONSOLE_SCREENSHOT: "1",
-  WECHAT_DEVTOOLS_VISUAL_MODE: "godot-direct",
+  WECHAT_DEVTOOLS_VISUAL_MODE: "godot-basketball-commercial",
   WECHAT_DEVTOOLS_REQUIRE_VISUAL_MARKERS: "0",
 };
 
@@ -44,7 +44,8 @@ function assertFinalReport(report, childResult = { status: 0 }, customReportPath
   assertFinal(renderer.profileName === "basketball", "profileName must be basketball", customReportPath);
   assertFinal(renderer.godotStarted === true, "Godot must report godot-started", customReportPath);
   assertFinal(renderer.godotRenderBlocked === false, "Godot renderer must not be blocked", customReportPath);
-  assertFinal(renderer.directVisualPresent === true, "direct Godot Basketball visual must be present", customReportPath);
+  assertFinal(renderer.basketballCommercialScenePresent === true, "real Godot Basketball commercial scene must be present", customReportPath);
+  assertFinal(renderer.fallbackRejected === true, "marker/canvas fallback must be rejected", customReportPath);
   assertFinal((report.fatalCount || 0) === 0, "fatal runtime logs must be absent", customReportPath);
   assertFinal((report.abortRejectionCount || 0) === 0, "abort rejections must be absent", customReportPath);
   assertFinal((report.papiBasketballSmokePassedCount || 0) > 0, "Basketball PAPI smoke must pass", customReportPath);

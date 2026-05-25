@@ -41,17 +41,24 @@ assert.strictEqual(runtimeReport.rendererRuntimeReport.renderStrategy, "godot-we
 assert.strictEqual(runtimeReport.rendererRuntimeReport.profileName, "basketball");
 assert.strictEqual(runtimeReport.rendererRuntimeReport.godotStarted, true, "rendererRuntimeReport.godotStarted must be true.");
 assert.strictEqual(runtimeReport.rendererRuntimeReport.godotRenderBlocked, false);
-assert.strictEqual(runtimeReport.rendererRuntimeReport.directVisualPresent, true);
+assert.strictEqual(runtimeReport.rendererRuntimeReport.basketballCommercialScenePresent, true);
+assert.strictEqual(runtimeReport.rendererRuntimeReport.fallbackRejected, true);
+assert.ok((runtimeReport.basketballCommercialSmokePassedCount || 0) > 0, "runtime report must include basketball commercial smoke.");
+assert.ok((runtimeReport.basketballTouchInputObservedCount || 0) > 0, "runtime report must include touch input evidence.");
+assert.ok((runtimeReport.basketballShotStateChangedCount || 0) > 0, "runtime report must include shot state evidence.");
+assert.ok((runtimeReport.basketballScoreChainObservedCount || 0) > 0, "runtime report must include score chain evidence.");
+assert.strictEqual(runtimeReport.basketballCanvasValidationReadyCount || 0, 0);
+assert.strictEqual(runtimeReport.papiVisualDemoTickCount || 0, 0);
 
 const screenshotReport = analyzeScreenshot(path.join(evidenceDir, "screenshot.png"), {
-  visualMode: "godot-direct",
+  visualMode: "godot-basketball-commercial",
   requireDevToolsWindow: false,
 });
 assert.strictEqual(
-  screenshotReport.directVisualPresent,
+  screenshotReport.godotBasketballScenePresent,
   true,
-  "direct Godot renderer screenshot must show Basketball direct visual output.",
+  "screenshot must show the real Godot Basketball commercial scene.",
 );
-assert.strictEqual(screenshotReport.status, "passed", "direct Godot renderer screenshot analysis must pass.");
+assert.strictEqual(screenshotReport.status, "passed", "commercial Godot Basketball screenshot analysis must pass.");
 
 console.log(`WeChat device evidence validation passed: ${evidenceDir}`);

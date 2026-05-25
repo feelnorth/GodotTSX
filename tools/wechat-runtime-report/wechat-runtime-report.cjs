@@ -44,6 +44,8 @@ function buildRendererRuntimeReport(input = {}) {
     shaderFailures: collectShaderFailures(logs),
     programLinkFailures: collectProgramLinkFailures(logs),
     directVisualPresent: Boolean(screenshotReport.directVisualPresent),
+    basketballCommercialScenePresent: Boolean(screenshotReport.godotBasketballScenePresent),
+    fallbackRejected: screenshotReport.markerFallbackAccepted === false,
     visualFrameChanged: Boolean(screenshotReport.visualFrameChanged),
   };
 }

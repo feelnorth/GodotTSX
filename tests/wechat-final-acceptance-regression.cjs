@@ -15,6 +15,8 @@ const passingRenderer = {
   godotStarted: true,
   godotRenderBlocked: false,
   directVisualPresent: true,
+  basketballCommercialScenePresent: true,
+  fallbackRejected: true,
 };
 
 const passingReport = {
@@ -31,7 +33,7 @@ const passingReport = {
   papiVisualDemoTickCount: 0,
 };
 
-test("device evidence accepts complete direct basketball evidence", () => {
+test("device evidence accepts complete commercial basketball evidence", () => {
   const evidenceDir = createValidEvidence();
   const result = runValidator(evidenceDir);
 
@@ -85,6 +87,19 @@ test("device evidence rejects marker fallback screenshot for direct renderer", (
 
   assert.notStrictEqual(result.status, 0, "validator must fail when screenshot only shows marker fallback");
   assert.match(result.stderr, /direct Godot renderer screenshot|directVisualPresent|screenshot/i);
+});
+
+test("device evidence rejects missing commercial gameplay evidence", () => {
+  const evidenceDir = createValidEvidence();
+  writeJson(path.join(evidenceDir, "wechat-devtools-runtime-log.json"), {
+    ...passingReport,
+    basketballScoreChainObservedCount: 0,
+  });
+
+  const result = runValidator(evidenceDir);
+
+  assert.notStrictEqual(result.status, 0, "validator must fail without commercial gameplay evidence");
+  assert.match(result.stderr, /score chain|basketballScoreChainObservedCount|gameplay/i);
 });
 
 test("final acceptance reports godotStarted assertion before child failure", () => {
@@ -172,20 +187,42 @@ function writePhoneGamePng(filePath) {
   const width = 390;
   const height = 844;
   const png = new PNG({ width, height });
-  fillRect(png, 0, 0, width, height, [18, 98, 83, 255]);
-  fillRect(png, 90, 145, 38, 18, [220, 235, 238, 255]);
-  fillRect(png, 70, 220, 22, 22, [230, 120, 30, 255]);
+  fillRect(png, 0, 0, width, height, [28, 38, 46, 255]);
+  fillRect(png, 20, 500, 112, 220, [18, 98, 83, 255]);
+  fillRect(png, 70, 150, 50, 45, [220, 235, 238, 255]);
+  fillRect(png, 82, 205, 38, 8, [228, 72, 24, 255]);
+  fillCircle(png, 70, 560, 18, [230, 120, 30, 255]);
   fs.writeFileSync(filePath, PNG.sync.write(png));
+}
+
+function fillCircle(png, centerX, centerY, radius, rgba) {
+  const radiusSquared = radius * radius;
+  for (let yy = centerY - radius; yy <= centerY + radius; yy += 1) {
+    for (let xx = centerX - radius; xx <= centerX + radius; xx += 1) {
+      const dx = xx - centerX;
+      const dy = yy - centerY;
+      if (dx * dx + dy * dy <= radiusSquared) {
+        setPixel(png, xx, yy, rgba);
+      }
+    }
+  }
 }
 
 function fillRect(png, x, y, width, height, rgba) {
   for (let yy = y; yy < y + height; yy += 1) {
     for (let xx = x; xx < x + width; xx += 1) {
-      const offset = (yy * png.width + xx) * 4;
-      png.data[offset] = rgba[0];
-      png.data[offset + 1] = rgba[1];
-      png.data[offset + 2] = rgba[2];
-      png.data[offset + 3] = rgba[3];
+      setPixel(png, xx, yy, rgba);
     }
   }
+}
+
+function setPixel(png, x, y, rgba) {
+  if (x < 0 || x >= png.width || y < 0 || y >= png.height) {
+    return;
+  }
+  const offset = (y * png.width + x) * 4;
+  png.data[offset] = rgba[0];
+  png.data[offset + 1] = rgba[1];
+  png.data[offset + 2] = rgba[2];
+  png.data[offset + 3] = rgba[3];
 }
