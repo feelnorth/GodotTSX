@@ -80,6 +80,7 @@ async function main() {
 
     runNodeScript("tools/package-wechat-minigame/package-wechat-minigame.cjs", env);
     runNodeScript("tests/validate-wechat-minigame-package.cjs", env);
+    assertBasketballTouchSmokeAwaitsDispatch();
     if (externalRemoteAssetBaseUrl && (env.WECHAT_MINIGAME_REMOTE_ASSET_OUTPUT_DIR || "").trim()) {
       runNodeScript("tools/publish-wechat-remote-assets/publish-wechat-remote-assets.cjs", env);
       result.remoteAssetPublish = readRemoteAssetPublishSnapshot(env.WECHAT_MINIGAME_REMOTE_ASSET_OUTPUT_DIR);
@@ -459,6 +460,34 @@ function resolveRuntimeLogTransport() {
 function createRuntimeLogSession() {
   const suffix = crypto.randomBytes(4).toString("hex");
   return `runtime-${Date.now()}-${suffix}`;
+}
+
+function assertBasketballTouchSmokeAwaitsDispatch() {
+  if (!isBasketballProfile()) {
+    return;
+  }
+  const gameJsPath = path.join(packageDir, "game.js");
+  const gameJs = fs.readFileSync(gameJsPath, "utf8");
+  assert.match(
+    gameJs,
+    /Basketball behaviour host is missing for touch input smoke\./,
+    "basketball touch input smoke must fail when the behaviour host is missing.",
+  );
+  assert.match(
+    gameJs,
+    /assertBehaviourUpdateResult/,
+    "basketball touch input smoke must validate async update dispatch results.",
+  );
+  assert.match(
+    gameJs,
+    /missing_instance/,
+    "basketball touch input smoke must reject missing manager instance updates.",
+  );
+  assert.match(
+    gameJs,
+    /return Promise\.resolve\(\)[\s\S]*basketball-touch-input-observed/,
+    "basketball touch input smoke must await dispatch promise chain before recording success.",
+  );
 }
 
 function createRuntimeSupportServer(logs, seenLogs) {
