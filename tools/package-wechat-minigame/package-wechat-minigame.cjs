@@ -776,7 +776,11 @@ function createBasketballPapiRuntimeSource() {
     return runBasketballPapiRuntimeSmoke();
   }
 
-  function runBasketballPapiRuntimeSmoke() {
+${createBasketballPapiSmokeSource()}`;
+}
+
+function createBasketballPapiSmokeSource() {
+  return `  function runBasketballPapiRuntimeSmoke() {
     const handles = {
       manager: "basketball_manager"
     };
@@ -875,6 +879,12 @@ function createBasketballPapiRuntimeSource() {
           payload: { touches: [{ identifier: 1, x: 120, y: 320 }], changedTouches: [{ identifier: 1, x: 120, y: 320 }] }
         });
       })
+      .then(function assertTouchStartApplied() {
+        assertBasketballTouchInputState("touch start", {
+          mouseDown: true,
+          minTouchCount: 1
+        });
+      })
       .then(function dispatchFirstUpdate() {
         return behaviourHost.dispatchEvent({
           type: "godot.behaviour.update",
@@ -890,6 +900,12 @@ function createBasketballPapiRuntimeSource() {
           payload: { touches: [], changedTouches: [{ identifier: 1, x: 120, y: 320 }] }
         });
       })
+      .then(function assertTouchEndApplied() {
+        assertBasketballTouchInputState("touch end", {
+          mouseUp: true,
+          touchCount: 0
+        });
+      })
       .then(function dispatchSecondUpdate() {
         return behaviourHost.dispatchEvent({
           type: "godot.behaviour.update",
@@ -903,6 +919,26 @@ function createBasketballPapiRuntimeSource() {
           source: "wechat-touch-to-puerts-host"
         });
       });
+  }
+
+  function assertBasketballTouchInputState(label, expected) {
+    const context = root.__jsbradgeGodotJsBehaviourContext;
+    const input = context && context.input;
+    if (!input || typeof input !== "object") {
+      throw new Error("Basketball behaviour " + label + " missing input context.");
+    }
+    if (Object.prototype.hasOwnProperty.call(expected, "mouseDown") && input.mouseDown !== expected.mouseDown) {
+      throw new Error("Basketball behaviour " + label + " expected mouseDown " + expected.mouseDown + ": " + JSON.stringify(normalizeRuntimeLogValue(input)));
+    }
+    if (Object.prototype.hasOwnProperty.call(expected, "mouseUp") && input.mouseUp !== expected.mouseUp) {
+      throw new Error("Basketball behaviour " + label + " expected mouseUp " + expected.mouseUp + ": " + JSON.stringify(normalizeRuntimeLogValue(input)));
+    }
+    if (Object.prototype.hasOwnProperty.call(expected, "touchCount") && Number(input.touchCount || 0) !== expected.touchCount) {
+      throw new Error("Basketball behaviour " + label + " expected touchCount " + expected.touchCount + ": " + JSON.stringify(normalizeRuntimeLogValue(input)));
+    }
+    if (Object.prototype.hasOwnProperty.call(expected, "minTouchCount") && Number(input.touchCount || 0) < expected.minTouchCount) {
+      throw new Error("Basketball behaviour " + label + " expected touchCount >= " + expected.minTouchCount + ": " + JSON.stringify(normalizeRuntimeLogValue(input)));
+    }
   }
 
   function assertBehaviourUpdateResult(result, label) {
@@ -923,6 +959,7 @@ function createVisualBridgePapiRuntimeSource() {
     return runVisualBridgePapiRuntimeSmoke();
   }
 
+${createBasketballPapiSmokeSource()}
   function runVisualBridgePapiRuntimeSmoke() {
     const handles = {
       root: "wechat_smoke_root",
@@ -1128,141 +1165,6 @@ function createVisualBridgePapiRuntimeSource() {
       recordRuntimeLog("error", "papi-smoke-failed", root.__jsbradgePapiSmoke);
       throw error;
     });
-  }
-
-  function runBasketballPapiRuntimeSmoke() {
-    const handles = {
-      manager: "basketball_manager"
-    };
-    root.__jsbradgePapiSmoke = {
-      status: "running",
-      profile: "basketball",
-      startedAt: Date.now()
-    };
-    return waitForGodotPapiDispatcher().then(function runBasketballSmokeCalls() {
-      const managerRef = callPapiSmoke("papi.node.get", {
-        path: "/root/BasketballDemo",
-        handle: handles.manager,
-        typeHint: "BasketballGameManager"
-      });
-      assertPapiObjectRef(managerRef, handles.manager);
-
-      const initialState = callPapiSmoke("papi.object.call", {
-        target: handles.manager,
-        method: "get_game_state",
-        args: []
-      });
-      if (!initialState || initialState.hasBall !== true) {
-        throw new Error("Basketball profile smoke expected an initial frozen ball.");
-      }
-
-      const spawnedBall = callPapiSmoke("papi.object.call", {
-        target: handles.manager,
-        method: "spawn_ball",
-        args: []
-      });
-      if (!spawnedBall || spawnedBall.__godotType !== "ObjectRef") {
-        throw new Error("Basketball spawn_ball did not return a Godot ObjectRef.");
-      }
-
-      callPapiSmoke("papi.object.call", {
-        target: handles.manager,
-        method: "shoot_ball",
-        args: [0.75]
-      });
-      const shotState = callPapiSmoke("papi.object.call", {
-        target: handles.manager,
-        method: "get_game_state",
-        args: []
-      });
-      const velocity = shotState && shotState.ballVelocity;
-      if (!shotState || shotState.ballFrozen !== false || !velocity || velocity.__godotType !== "Vector3" || Number(velocity.y || 0) <= 3) {
-        throw new Error("Basketball profile smoke did not observe a launched ball.");
-      }
-
-      return runBasketballTouchInputSmoke(handles).then(function finishBasketballSmoke() {
-        recordRuntimeLog("info", "basketball-shot-state-changed", {
-          profile: "basketball",
-          ballFrozen: shotState.ballFrozen,
-          ballVelocity: velocity
-        });
-        recordRuntimeLog("info", "basketball-commercial-smoke-passed", {
-          profile: "basketball",
-          managerHandle: handles.manager,
-          spawnedBallHandle: spawnedBall.handle || "",
-          initialState: initialState,
-          shotState: shotState
-        });
-        root.__jsbradgePapiSmoke = {
-          status: "passed",
-          profile: "basketball",
-          completedAt: Date.now(),
-          operations: 5,
-          managerHandle: handles.manager,
-          spawnedBallHandle: spawnedBall.handle || "",
-          ballVelocity: velocity
-        };
-        recordRuntimeLog("info", "papi-basketball-smoke-passed", root.__jsbradgePapiSmoke);
-        recordRuntimeLog("info", "papi-smoke-passed", root.__jsbradgePapiSmoke);
-      });
-    }).catch(function onBasketballPapiSmokeError(error) {
-      root.__jsbradgePapiSmoke = {
-        status: "failed",
-        profile: "basketball",
-        completedAt: Date.now(),
-        error: normalizeRuntimeLogValue(error)
-      };
-      recordRuntimeLog("error", "papi-smoke-failed", root.__jsbradgePapiSmoke);
-      throw error;
-    });
-  }
-
-  function runBasketballTouchInputSmoke(handles) {
-    const behaviourHost = root.__jsbradgeGodotJsBehaviourHost;
-    if (!behaviourHost || typeof behaviourHost.dispatchEvent !== "function") {
-      throw new Error("Basketball behaviour host is missing for touch input smoke.");
-    }
-    return Promise.resolve()
-      .then(function dispatchTouchStart() {
-        return behaviourHost.dispatchEvent({
-          type: "wechat.touch_start",
-          payload: { touches: [{ identifier: 1, x: 120, y: 320 }], changedTouches: [{ identifier: 1, x: 120, y: 320 }] }
-        });
-      })
-      .then(function dispatchFirstUpdate() {
-        return behaviourHost.dispatchEvent({
-          type: "godot.behaviour.update",
-          payload: { handle: handles.manager, delta: 0.016 }
-        });
-      })
-      .then(function assertFirstUpdate(result) {
-        assertBehaviourUpdateResult(result, "first touch update");
-      })
-      .then(function dispatchTouchEnd() {
-        return behaviourHost.dispatchEvent({
-          type: "wechat.touch_end",
-          payload: { touches: [], changedTouches: [{ identifier: 1, x: 120, y: 320 }] }
-        });
-      })
-      .then(function dispatchSecondUpdate() {
-        return behaviourHost.dispatchEvent({
-          type: "godot.behaviour.update",
-          payload: { handle: handles.manager, delta: 0.016 }
-        });
-      })
-      .then(function assertSecondUpdate(result) {
-        assertBehaviourUpdateResult(result, "second touch update");
-        recordRuntimeLog("info", "basketball-touch-input-observed", {
-          profile: "basketball",
-          source: "wechat-touch-to-puerts-host"
-        });
-      });
-  }
-
-  function assertBehaviourUpdateResult(result, label) {
-    if (!result || result.status === "missing_instance" || result.status !== "updated") {
-      throw new Error("Basketball behaviour " + label + " failed: " + JSON.stringify(normalizeRuntimeLogValue(result)));
-    }
   }
 
   function startBasketballCanvasValidationDemo(state) {

@@ -485,6 +485,21 @@ function assertBasketballTouchSmokeAwaitsDispatch() {
   );
   assert.match(
     gameJs,
+    /__jsbradgeGodotJsBehaviourContext[\s\S]*\.input/,
+    "basketball touch input smoke must inspect the Godot JS behaviour input context.",
+  );
+  assert.match(
+    gameJs,
+    /mouseDown[\s\S]*touchCount/,
+    "basketball touch input smoke must validate touch start applies pressed input state.",
+  );
+  assert.match(
+    gameJs,
+    /mouseUp[\s\S]*touchCount/,
+    "basketball touch input smoke must validate touch end applies released input state.",
+  );
+  assert.match(
+    gameJs,
     /return Promise\.resolve\(\)[\s\S]*basketball-touch-input-observed/,
     "basketball touch input smoke must await dispatch promise chain before recording success.",
   );
