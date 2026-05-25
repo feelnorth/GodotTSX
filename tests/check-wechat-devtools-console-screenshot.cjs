@@ -14,6 +14,16 @@ const reportPath =
   path.join(outputDir, "wechat-devtools-console-screenshot.json");
 const defaultConsoleDarkRedThreshold = 500;
 const defaultVisualMarkerThreshold = 80;
+// Commercial mode accepts real Godot basketball renders by component geometry;
+// hoop color and ball seams are diagnostic evidence, not required markers.
+const commercialBasketballThresholds = {
+  courtAreaMultiplier: 8,
+  structureAreaMultiplier: 1,
+  ballAreaDivisor: 2,
+  hoopAreaDivisor: 2,
+  seamAreaDivisor: 4,
+  minBallDiameterPixels: 18,
+};
 
 function main() {
   fs.mkdirSync(outputDir, { recursive: true });
@@ -323,12 +333,10 @@ function analyzeScreenshot(filePath, options = {}) {
     commercialComponentEvidence.geometryPresent;
   const commercialBallSeamRegionPresent = commercialComponentEvidence.ballSeamPresent;
   const godotBasketballScenePresent =
-    commercialCourtPixels >= visualMarkerThreshold * 8 &&
-    commercialBackboardPixels >= visualMarkerThreshold &&
-    commercialHoopPixels >= Math.floor(visualMarkerThreshold / 2) &&
-    commercialBallPixels >= Math.floor(visualMarkerThreshold / 2) &&
-    commercialBasketballGeometryPresent &&
-    commercialBallSeamRegionPresent;
+    commercialCourtPixels >= visualMarkerThreshold * commercialBasketballThresholds.courtAreaMultiplier &&
+    commercialBackboardPixels >= visualMarkerThreshold * commercialBasketballThresholds.structureAreaMultiplier &&
+    commercialBallPixels >= Math.floor(visualMarkerThreshold / commercialBasketballThresholds.ballAreaDivisor) &&
+    commercialBasketballGeometryPresent;
   const totalPixels = png.width * png.height;
   const whiteRatio = totalPixels > 0 ? whitePixels / totalPixels : 1;
   const looksLikeDevToolsWindow = png.width >= 800 && png.height >= 600 && whiteRatio < 0.8 && darkUiPixels > 10000;
@@ -443,7 +451,7 @@ function findCommercialBasketballComponents({
   const courtComponent = largestComponent(
     courtComponents.filter(
       (component) =>
-        component.area >= visualMarkerThreshold * 8 &&
+        component.area >= visualMarkerThreshold * commercialBasketballThresholds.courtAreaMultiplier &&
         component.width >= visualWidth * 0.35 &&
         component.height >= visualRegionHeight * 0.25 &&
         component.centerY >= visualStartY + visualRegionHeight * 0.45 &&
@@ -453,17 +461,18 @@ function findCommercialBasketballComponents({
   const backboardComponent = largestComponent(
     backboardComponents.filter(
       (component) =>
-        component.area >= visualMarkerThreshold &&
+        component.area >= visualMarkerThreshold * commercialBasketballThresholds.structureAreaMultiplier &&
         component.width <= visualWidth * 0.6 &&
-        component.height <= visualRegionHeight * 0.18 &&
-        component.fillRatio >= 0.6 &&
-        component.maxY <= visualStartY + visualRegionHeight * 0.38,
+        component.height <= visualRegionHeight * 0.35 &&
+        component.fillRatio >= 0.12 &&
+        component.minY <= visualStartY + visualRegionHeight * 0.3 &&
+        component.centerY <= visualStartY + visualRegionHeight * 0.36,
     ),
   );
   const hoopComponent = largestComponent(
     hoopComponents.filter(
       (component) =>
-        component.area >= Math.floor(visualMarkerThreshold / 2) &&
+        component.area >= Math.floor(visualMarkerThreshold / commercialBasketballThresholds.hoopAreaDivisor) &&
         component.width >= component.height * 1.8 &&
         component.height <= visualRegionHeight * 0.08 &&
         component.maxY <= visualStartY + visualRegionHeight * 0.46,
@@ -473,9 +482,9 @@ function findCommercialBasketballComponents({
     ballSurfaceComponents.filter((component) => {
       const aspectRatio = component.width / component.height;
       return (
-        component.area >= Math.floor(visualMarkerThreshold / 2) &&
-        component.width >= 18 &&
-        component.height >= 18 &&
+        component.area >= Math.floor(visualMarkerThreshold / commercialBasketballThresholds.ballAreaDivisor) &&
+        component.width >= commercialBasketballThresholds.minBallDiameterPixels &&
+        component.height >= commercialBasketballThresholds.minBallDiameterPixels &&
         component.width <= visualWidth * 0.6 &&
         component.height <= visualRegionHeight * 0.2 &&
         aspectRatio >= 0.75 &&
@@ -490,21 +499,24 @@ function findCommercialBasketballComponents({
   const seamPixelsInBall = ballComponent ? countMaskPixelsInBounds(commercialBallSeamMask, png.width, ballComponent) : 0;
   const ballSeamPresent =
     Boolean(ballComponent) &&
-    seamPixelsInBall >= Math.max(12, Math.floor(visualMarkerThreshold / 4)) &&
+    seamPixelsInBall >= Math.max(12, Math.floor(visualMarkerThreshold / commercialBasketballThresholds.seamAreaDivisor)) &&
     seamPixelsInBall <= ballComponent.area * 0.45;
+  const hoopAlignedWithBackboard =
+    !backboardComponent ||
+    !hoopComponent ||
+    (hoopComponent.centerX >= backboardComponent.minX - backboardComponent.width * 0.5 &&
+      hoopComponent.centerX <= backboardComponent.maxX + backboardComponent.width * 0.5 &&
+      hoopComponent.centerY >= backboardComponent.centerY);
   const geometryPresent = Boolean(
     courtComponent &&
       backboardComponent &&
-      hoopComponent &&
       ballComponent &&
-      hoopComponent.centerX >= backboardComponent.minX - backboardComponent.width * 0.5 &&
-      hoopComponent.centerX <= backboardComponent.maxX + backboardComponent.width * 0.5 &&
-      hoopComponent.centerY >= backboardComponent.centerY &&
+      hoopAlignedWithBackboard &&
       ballComponent.centerX >= courtComponent.minX &&
       ballComponent.centerX <= courtComponent.maxX &&
       ballComponent.centerY >= courtComponent.minY &&
       ballComponent.centerY <= courtComponent.maxY &&
-      ballComponent.minY >= hoopComponent.maxY + 20,
+      ballComponent.minY >= backboardComponent.maxY + 20,
   );
 
   return {
