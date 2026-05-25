@@ -165,6 +165,12 @@ async function main() {
   nodeCheck(path.join(root, "tools", "package-wechat-minigame", "package-wechat-minigame.cjs"));
   nodeCheck(path.join(root, "tools", "godot-web-minigame-template", "godot-web-minigame-template.cjs"));
   nodeCheck(path.join(root, "tools", "godot-web-minigame-template", "validate-template.cjs"));
+  const packageToolSource = fs.readFileSync(path.join(root, "tools", "package-wechat-minigame", "package-wechat-minigame.cjs"), "utf8");
+  assert.doesNotMatch(
+    packageToolSource,
+    /removeGeneratedFunctionSource/,
+    "profile-specific game.js generation should not rely on a hand-written JS function pruner.",
+  );
 
   const gameJs = read("game.js");
   assert.match(gameJs, /require\("\.\/adapter\/puerts-minigame-compat\.js"\)/);
@@ -229,9 +235,14 @@ async function main() {
       canvasFallbackAllowed: false,
       directVisualOverlayAllowed: false,
     });
+    assert.doesNotMatch(gameJs, /__jsbradgeVisualBridgeDemo/);
     assert.doesNotMatch(gameJs, /basketball-canvas-validation-ready/);
     assert.doesNotMatch(gameJs, /startBasketballCanvasValidationDemo/);
+    assert.doesNotMatch(gameJs, /papi-visual-demo-ready/);
     assert.doesNotMatch(gameJs, /papi-visual-demo-tick/);
+    assert.doesNotMatch(gameJs, /wechat-canvas-visual-ready/);
+    assert.doesNotMatch(gameJs, /wechat-canvas-visual-disabled/);
+    assert.doesNotMatch(gameJs, /startWechatCanvasVisualRenderer/);
     assert.doesNotMatch(gameJs, /drawWechatCanvasVisual2d/);
     assert.doesNotMatch(gameJs, /drawWechatCanvasVisualWebGL/);
   } else {

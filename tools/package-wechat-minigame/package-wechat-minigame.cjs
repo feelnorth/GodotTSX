@@ -322,8 +322,10 @@ function createGameJs(
   const runtimeLogEndpointJson = JSON.stringify(runtimeLogEndpoint);
   const runtimeLogSessionJson = JSON.stringify(runtimeLogSession);
   const wasmInstantiateModeJson = JSON.stringify((process.env.WECHAT_MINIGAME_WASM_INSTANTIATE_MODE || "path").trim().toLowerCase());
-  const renderStrategyJson = JSON.stringify(renderStrategy, null, 2).replace(/\n/g, "\n    ");
   const runtimeProfileJson = JSON.stringify(runtimeProfile, null, 2).replace(/\n/g, "\n    ");
+  const runtimeRenderStrategy = createRuntimeRenderStrategy(renderStrategy, runtimeProfile);
+  const renderStrategyJson = JSON.stringify(runtimeRenderStrategy, null, 2).replace(/\n/g, "\n    ");
+  const profileRuntimeSource = createProfileRuntimeSource(runtimeProfile);
   const source = `(function bootJsBradgeGodotMiniGame() {
   "use strict";
 
@@ -570,7 +572,288 @@ function createGameJs(
       });
   }
 
-  function runPapiRuntimeSmoke() {
+${profileRuntimeSource}
+${createGodotRendererBlockerClassifierSource()}
+
+  function waitForGodotPapiDispatcher() {
+    const timeoutMs = Number(root.__jsbradgePapiSmokeTimeoutMs || 15000);
+    const startedAt = Date.now();
+    return new Promise(function waitForDispatcher(resolve, reject) {
+      function pollDispatcher() {
+        if (typeof root.__jsbradgeDispatchJson === "function") {
+          resolve();
+          return;
+        }
+        if (Date.now() - startedAt > timeoutMs) {
+          reject(new Error("Timed out waiting for Godot __jsbradgeDispatchJson."));
+          return;
+        }
+        setTimeout(pollDispatcher, 100);
+      }
+      pollDispatcher();
+    });
+  }
+
+  function callPapiSmoke(op, params) {
+    if (typeof root.__jsbradgeDispatchJson !== "function") {
+      throw new Error("Godot PAPI dispatcher is not available.");
+    }
+    const command = {
+      id: "wechat_papi_smoke_" + op.replace(/[^a-zA-Z0-9_]+/g, "_") + "_" + Date.now(),
+      type: "api_call",
+      payload: {
+        op,
+        params
+      }
+    };
+    const rawResult = root.__jsbradgeDispatchJson(JSON.stringify(command));
+    const result = typeof rawResult === "string" ? JSON.parse(rawResult) : rawResult;
+    if (!result || result.ok !== true) {
+      throw new Error("PAPI smoke op failed: " + op + " " + JSON.stringify(result || null));
+    }
+    return result.value;
+  }
+
+  function assertPapiObjectRef(value, expectedHandle, expectedClassName) {
+    if (!value || value.__godotType !== "ObjectRef") {
+      throw new Error("Expected Godot ObjectRef, got: " + JSON.stringify(value || null));
+    }
+    if (value.handle !== expectedHandle) {
+      throw new Error("Unexpected Godot ObjectRef handle: " + String(value.handle));
+    }
+    if (expectedClassName && value.className !== expectedClassName) {
+      throw new Error("Unexpected Godot ObjectRef class: " + String(value.className));
+    }
+  }
+
+  function recordRuntimeLog(level, source, detail) {
+    const entry = {
+      level,
+      source,
+      detail: normalizeRuntimeLogValue(detail),
+      session: String(root.__jsbradgeRuntimeLogSession || ""),
+      timestamp: Date.now()
+    };
+    try {
+      const logs = Array.isArray(root.__jsbradgeRuntimeLogs) ? root.__jsbradgeRuntimeLogs : [];
+      logs.push(entry);
+      if (logs.length > 200) {
+        logs.splice(0, logs.length - 200);
+      }
+      root.__jsbradgeRuntimeLogs = logs;
+    } catch (error) {
+      // Runtime diagnostics must not break startup.
+    }
+
+    persistRuntimeLogSnapshot();
+
+    const endpoint = String(root.__jsbradgeRuntimeLogEndpoint || "");
+    if (!endpoint || !root.wx || typeof root.wx.request !== "function") {
+      return;
+    }
+    try {
+      if (typeof root.__jsbradgeRecordHostActivity === "function") {
+        root.__jsbradgeRecordHostActivity("game-runtime-log.request", { endpoint, source });
+      }
+      root.wx.request({
+        url: endpoint,
+        method: "POST",
+        header: {
+          "content-type": "application/json"
+        },
+        data: entry,
+        fail: function ignoreRuntimeLogRequestFailure() {},
+        complete: function completeRuntimeLogRequest() {}
+      });
+    } catch (error) {
+      // Keep logging best-effort in host runtimes.
+    }
+  }
+
+  function persistRuntimeLogSnapshot() {
+    const session = String(root.__jsbradgeRuntimeLogSession || "");
+    if (!session || !root.wx || !root.wx.env || !root.wx.env.USER_DATA_PATH || typeof root.wx.getFileSystemManager !== "function") {
+      return;
+    }
+    try {
+      const fsManager = root.wx.getFileSystemManager();
+      if (!fsManager || typeof fsManager.writeFileSync !== "function") {
+        return;
+      }
+      const safeSession = session.replace(/[^a-zA-Z0-9_.-]/g, "_").slice(0, 80);
+      const filePath = String(root.wx.env.USER_DATA_PATH).replace(/\\/+$/, "") + "/jsbradge-runtime-log-" + safeSession + ".json";
+      const logs = Array.isArray(root.__jsbradgeRuntimeLogs) ? root.__jsbradgeRuntimeLogs.slice(-200) : [];
+      fsManager.writeFileSync(filePath, JSON.stringify({ session, logs }), "utf8");
+    } catch (error) {
+      // Persistent diagnostics are best-effort and must never affect game startup.
+    }
+  }
+
+  function normalizeRuntimeLogValue(value, depth, seen) {
+    const nextDepth = Number(depth) || 0;
+    const visited = seen || new WeakSet();
+    if (value instanceof Error || isErrorLike(value)) {
+      return {
+        name: value.name,
+        message: value.message,
+        stack: value.stack
+      };
+    }
+    if (value == null || typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
+      return value;
+    }
+    if (nextDepth >= 4) {
+      return String(value);
+    }
+    if (Array.isArray(value)) {
+      return value.slice(0, 20).map(function mapRuntimeLogValue(item) {
+        return normalizeRuntimeLogValue(item, nextDepth + 1, visited);
+      });
+    }
+    if (typeof value === "object") {
+      if (visited.has(value)) {
+        return "[Circular]";
+      }
+      visited.add(value);
+      const result = {};
+      for (const key of Object.keys(value).slice(0, 20)) {
+        try {
+          result[key] = normalizeRuntimeLogValue(value[key], nextDepth + 1, visited);
+        } catch (error) {
+          result[key] = "[Unreadable]";
+        }
+      }
+      return result;
+    }
+    return String(value);
+  }
+
+  function isErrorLike(value) {
+    return Boolean(
+      value &&
+        typeof value === "object" &&
+        typeof value.message === "string" &&
+        (typeof value.stack === "string" || typeof value.name === "string")
+    );
+  }
+})();
+`;
+  return source;
+}
+
+function createRuntimeRenderStrategy(renderStrategy, runtimeProfile) {
+  if (
+    !runtimeProfile ||
+    runtimeProfile.name !== "basketball" ||
+    !runtimeProfile.commercialPolicy ||
+    runtimeProfile.commercialPolicy.canvasFallbackAllowed !== false
+  ) {
+    return renderStrategy;
+  }
+  const runtimeRenderStrategy = { ...(renderStrategy || {}) };
+  runtimeRenderStrategy.screenCanvasVisualFallback = false;
+  runtimeRenderStrategy.expectedRuntimeLogs = Array.isArray(runtimeRenderStrategy.expectedRuntimeLogs)
+    ? runtimeRenderStrategy.expectedRuntimeLogs.filter(source => !/^wechat-canvas-visual-/.test(String(source || "")))
+    : [];
+  if (typeof runtimeRenderStrategy.purpose === "string") {
+    runtimeRenderStrategy.purpose = runtimeRenderStrategy.purpose.replace(
+      / while the WeChat canvas may draw validation markers\./,
+      ".",
+    );
+  }
+  return runtimeRenderStrategy;
+}
+
+function createProfileRuntimeSource(runtimeProfile) {
+  if (runtimeProfile && runtimeProfile.name === "basketball") {
+    return createBasketballPapiRuntimeSource();
+  }
+  return createVisualBridgePapiRuntimeSource();
+}
+
+function createBasketballPapiRuntimeSource() {
+  return `  function runPapiRuntimeSmoke() {
+    return runBasketballPapiRuntimeSmoke();
+  }
+
+  function runBasketballPapiRuntimeSmoke() {
+    const handles = {
+      manager: "basketball_manager"
+    };
+    root.__jsbradgePapiSmoke = {
+      status: "running",
+      profile: "basketball",
+      startedAt: Date.now()
+    };
+    return waitForGodotPapiDispatcher().then(function runBasketballSmokeCalls() {
+      const managerRef = callPapiSmoke("papi.node.get", {
+        path: "/root/BasketballDemo",
+        handle: handles.manager,
+        typeHint: "BasketballGameManager"
+      });
+      assertPapiObjectRef(managerRef, handles.manager);
+
+      const initialState = callPapiSmoke("papi.object.call", {
+        target: handles.manager,
+        method: "get_game_state",
+        args: []
+      });
+      if (!initialState || initialState.hasBall !== true) {
+        throw new Error("Basketball profile smoke expected an initial frozen ball.");
+      }
+
+      const spawnedBall = callPapiSmoke("papi.object.call", {
+        target: handles.manager,
+        method: "spawn_ball",
+        args: []
+      });
+      if (!spawnedBall || spawnedBall.__godotType !== "ObjectRef") {
+        throw new Error("Basketball spawn_ball did not return a Godot ObjectRef.");
+      }
+
+      callPapiSmoke("papi.object.call", {
+        target: handles.manager,
+        method: "shoot_ball",
+        args: [0.75]
+      });
+      const shotState = callPapiSmoke("papi.object.call", {
+        target: handles.manager,
+        method: "get_game_state",
+        args: []
+      });
+      const velocity = shotState && shotState.ballVelocity;
+      if (!shotState || shotState.ballFrozen !== false || !velocity || velocity.__godotType !== "Vector3" || Number(velocity.y || 0) <= 3) {
+        throw new Error("Basketball profile smoke did not observe a launched ball.");
+      }
+
+      root.__jsbradgePapiSmoke = {
+        status: "passed",
+        profile: "basketball",
+        completedAt: Date.now(),
+        operations: 5,
+        managerHandle: handles.manager,
+        spawnedBallHandle: spawnedBall.handle || "",
+        ballVelocity: velocity
+      };
+      recordRuntimeLog("info", "papi-basketball-smoke-passed", root.__jsbradgePapiSmoke);
+      recordRuntimeLog("info", "papi-smoke-passed", root.__jsbradgePapiSmoke);
+    }).catch(function onBasketballPapiSmokeError(error) {
+      root.__jsbradgePapiSmoke = {
+        status: "failed",
+        profile: "basketball",
+        completedAt: Date.now(),
+        error: normalizeRuntimeLogValue(error)
+      };
+      recordRuntimeLog("error", "papi-smoke-failed", root.__jsbradgePapiSmoke);
+      throw error;
+    });
+  }
+
+`;
+}
+
+function createVisualBridgePapiRuntimeSource() {
+  return `  function runPapiRuntimeSmoke() {
     const profileName = root.__jsbradgeMiniGameProfile && root.__jsbradgeMiniGameProfile.name;
     if (profileName === "basketball") {
       return runBasketballPapiRuntimeSmoke();
@@ -1186,265 +1469,7 @@ function createGameJs(
     const parsed = Number(value);
     return Number.isFinite(parsed) ? parsed : fallback;
   }
-
-${createGodotRendererBlockerClassifierSource()}
-
-  function waitForGodotPapiDispatcher() {
-    const timeoutMs = Number(root.__jsbradgePapiSmokeTimeoutMs || 15000);
-    const startedAt = Date.now();
-    return new Promise(function waitForDispatcher(resolve, reject) {
-      function pollDispatcher() {
-        if (typeof root.__jsbradgeDispatchJson === "function") {
-          resolve();
-          return;
-        }
-        if (Date.now() - startedAt > timeoutMs) {
-          reject(new Error("Timed out waiting for Godot __jsbradgeDispatchJson."));
-          return;
-        }
-        setTimeout(pollDispatcher, 100);
-      }
-      pollDispatcher();
-    });
-  }
-
-  function callPapiSmoke(op, params) {
-    if (typeof root.__jsbradgeDispatchJson !== "function") {
-      throw new Error("Godot PAPI dispatcher is not available.");
-    }
-    const command = {
-      id: "wechat_papi_smoke_" + op.replace(/[^a-zA-Z0-9_]+/g, "_") + "_" + Date.now(),
-      type: "api_call",
-      payload: {
-        op,
-        params
-      }
-    };
-    const rawResult = root.__jsbradgeDispatchJson(JSON.stringify(command));
-    const result = typeof rawResult === "string" ? JSON.parse(rawResult) : rawResult;
-    if (!result || result.ok !== true) {
-      throw new Error("PAPI smoke op failed: " + op + " " + JSON.stringify(result || null));
-    }
-    return result.value;
-  }
-
-  function assertPapiObjectRef(value, expectedHandle, expectedClassName) {
-    if (!value || value.__godotType !== "ObjectRef") {
-      throw new Error("Expected Godot ObjectRef, got: " + JSON.stringify(value || null));
-    }
-    if (value.handle !== expectedHandle) {
-      throw new Error("Unexpected Godot ObjectRef handle: " + String(value.handle));
-    }
-    if (expectedClassName && value.className !== expectedClassName) {
-      throw new Error("Unexpected Godot ObjectRef class: " + String(value.className));
-    }
-  }
-
-  function recordRuntimeLog(level, source, detail) {
-    const entry = {
-      level,
-      source,
-      detail: normalizeRuntimeLogValue(detail),
-      session: String(root.__jsbradgeRuntimeLogSession || ""),
-      timestamp: Date.now()
-    };
-    try {
-      const logs = Array.isArray(root.__jsbradgeRuntimeLogs) ? root.__jsbradgeRuntimeLogs : [];
-      logs.push(entry);
-      if (logs.length > 200) {
-        logs.splice(0, logs.length - 200);
-      }
-      root.__jsbradgeRuntimeLogs = logs;
-    } catch (error) {
-      // Runtime diagnostics must not break startup.
-    }
-
-    persistRuntimeLogSnapshot();
-
-    const endpoint = String(root.__jsbradgeRuntimeLogEndpoint || "");
-    if (!endpoint || !root.wx || typeof root.wx.request !== "function") {
-      return;
-    }
-    try {
-      if (typeof root.__jsbradgeRecordHostActivity === "function") {
-        root.__jsbradgeRecordHostActivity("game-runtime-log.request", { endpoint, source });
-      }
-      root.wx.request({
-        url: endpoint,
-        method: "POST",
-        header: {
-          "content-type": "application/json"
-        },
-        data: entry,
-        fail: function ignoreRuntimeLogRequestFailure() {},
-        complete: function completeRuntimeLogRequest() {}
-      });
-    } catch (error) {
-      // Keep logging best-effort in host runtimes.
-    }
-  }
-
-  function persistRuntimeLogSnapshot() {
-    const session = String(root.__jsbradgeRuntimeLogSession || "");
-    if (!session || !root.wx || !root.wx.env || !root.wx.env.USER_DATA_PATH || typeof root.wx.getFileSystemManager !== "function") {
-      return;
-    }
-    try {
-      const fsManager = root.wx.getFileSystemManager();
-      if (!fsManager || typeof fsManager.writeFileSync !== "function") {
-        return;
-      }
-      const safeSession = session.replace(/[^a-zA-Z0-9_.-]/g, "_").slice(0, 80);
-      const filePath = String(root.wx.env.USER_DATA_PATH).replace(/\\/+$/, "") + "/jsbradge-runtime-log-" + safeSession + ".json";
-      const logs = Array.isArray(root.__jsbradgeRuntimeLogs) ? root.__jsbradgeRuntimeLogs.slice(-200) : [];
-      fsManager.writeFileSync(filePath, JSON.stringify({ session, logs }), "utf8");
-    } catch (error) {
-      // Persistent diagnostics are best-effort and must never affect game startup.
-    }
-  }
-
-  function normalizeRuntimeLogValue(value, depth, seen) {
-    const nextDepth = Number(depth) || 0;
-    const visited = seen || new WeakSet();
-    if (value instanceof Error || isErrorLike(value)) {
-      return {
-        name: value.name,
-        message: value.message,
-        stack: value.stack
-      };
-    }
-    if (value == null || typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
-      return value;
-    }
-    if (nextDepth >= 4) {
-      return String(value);
-    }
-    if (Array.isArray(value)) {
-      return value.slice(0, 20).map(function mapRuntimeLogValue(item) {
-        return normalizeRuntimeLogValue(item, nextDepth + 1, visited);
-      });
-    }
-    if (typeof value === "object") {
-      if (visited.has(value)) {
-        return "[Circular]";
-      }
-      visited.add(value);
-      const result = {};
-      for (const key of Object.keys(value).slice(0, 20)) {
-        try {
-          result[key] = normalizeRuntimeLogValue(value[key], nextDepth + 1, visited);
-        } catch (error) {
-          result[key] = "[Unreadable]";
-        }
-      }
-      return result;
-    }
-    return String(value);
-  }
-
-  function isErrorLike(value) {
-    return Boolean(
-      value &&
-        typeof value === "object" &&
-        typeof value.message === "string" &&
-        (typeof value.stack === "string" || typeof value.name === "string")
-    );
-  }
-})();
-`;
-  return createProfiledGameJsSource(source, runtimeProfile);
-}
-
-function createProfiledGameJsSource(source, runtimeProfile) {
-  if (!runtimeProfile || runtimeProfile.name !== "basketball") {
-    return source;
-  }
-
-  let profiledSource = source.replace(
-    `  function runPapiRuntimeSmoke() {
-    const profileName = root.__jsbradgeMiniGameProfile && root.__jsbradgeMiniGameProfile.name;
-    if (profileName === "basketball") {
-      return runBasketballPapiRuntimeSmoke();
-    }
-    return runVisualBridgePapiRuntimeSmoke();
-  }
-`,
-    `  function runPapiRuntimeSmoke() {
-    return runBasketballPapiRuntimeSmoke();
-  }
-`,
-  );
-  profiledSource = profiledSource.replace("      startBasketballCanvasValidationDemo(shotState);\n", "");
-
-  for (const functionName of [
-    "runVisualBridgePapiRuntimeSmoke",
-    "startBasketballCanvasValidationDemo",
-    "createPapiVisualNode",
-    "startPapiVisualDemo",
-    "startWechatCanvasVisualRenderer",
-    "drawWechatCanvasVisualDemo",
-    "drawWechatCanvasVisual2d",
-    "fillRect2d",
-    "createWechatCanvasWebGLRenderer",
-    "compileWechatVisualShader",
-    "drawWechatCanvasVisualWebGL",
-    "drawWebGLRect",
-    "loadPuertsMiniGameVisualSpec",
-    "vector2",
-    "color",
-    "colorFromSpec",
-    "numberOrFallback",
-  ]) {
-    profiledSource = removeGeneratedFunctionSource(profiledSource, functionName);
-  }
-
-  return profiledSource;
-}
-
-function removeGeneratedFunctionSource(source, functionName) {
-  const marker = `\n  function ${functionName}(`;
-  const start = source.indexOf(marker);
-  if (start === -1) {
-    return source;
-  }
-  const bodyStart = source.indexOf("{", start + marker.length);
-  if (bodyStart === -1) {
-    throw new Error(`Generated game.js function has no body: ${functionName}`);
-  }
-
-  let depth = 0;
-  let inString = "";
-  let escaped = false;
-  for (let index = bodyStart; index < source.length; index += 1) {
-    const character = source[index];
-    if (inString) {
-      if (escaped) {
-        escaped = false;
-      } else if (character === "\\") {
-        escaped = true;
-      } else if (character === inString) {
-        inString = "";
-      }
-      continue;
-    }
-    if (character === "\"" || character === "'") {
-      inString = character;
-      continue;
-    }
-    if (character === "{") {
-      depth += 1;
-    } else if (character === "}") {
-      depth -= 1;
-      if (depth === 0) {
-        let end = index + 1;
-        while (source[end] === "\r" || source[end] === "\n") {
-          end += 1;
-        }
-        return `${source.slice(0, start)}\n${source.slice(end)}`;
-      }
-    }
-  }
-  throw new Error(`Generated game.js function was not closed: ${functionName}`);
+`;
 }
 
 function createGameJson() {
