@@ -1,6 +1,8 @@
 extends SceneTree
 
 var _failures: Array[String] = []
+var _reference_manifest: Dictionary = {}
+var _reference_manifest_required := false
 
 
 func _init() -> void:
@@ -17,6 +19,10 @@ func _run() -> void:
 	var scene := packed_scene.instantiate()
 	root.add_child(scene)
 	await process_frame
+	_reference_manifest = _load_reference_manifest()
+	_reference_manifest_required = OS.get_environment("JSBRADGE_BASKETBALL_REFERENCE_MANIFEST").strip_edges() != ""
+	if _reference_manifest_required:
+		_check(not _reference_manifest.is_empty(), "basketball_reference_manifest_loaded")
 
 	var bridge := scene.get_node_or_null("BridgeRuntime")
 	var behaviour_host := scene.get_node_or_null("JSGameManagerHost")
@@ -33,6 +39,8 @@ func _run() -> void:
 	_check(render_profile.get("usesUnshadedMaterials", false) == true, "basketball_render_profile_unshaded_materials")
 	_check(render_profile.get("usesGodot3DRenderer", false) == true, "basketball_render_profile_godot_3d")
 	_check(render_profile.get("lightsDisabled", false) == true, "basketball_render_profile_lights_disabled")
+	_check(_has_visible_mesh(court_asset), "basketball_parity_court_has_visible_mesh")
+	_check(_has_visible_mesh(stand_asset), "basketball_parity_stand_has_visible_mesh")
 	var camera := scene.get_node_or_null("Camera3D") as Camera3D
 	_check(camera != null, "basketball_direct_camera_exists")
 	if camera != null:
@@ -52,14 +60,32 @@ func _run() -> void:
 	var prescore_snapshot: Dictionary = commercial_snapshot.get("prescoreTrigger", {})
 	var scored_snapshot: Dictionary = commercial_snapshot.get("scoredTrigger", {})
 	var ball_snapshot: Dictionary = commercial_snapshot.get("ball", {})
-	_check(_vector3_close(camera_snapshot.get("position", Vector3.ZERO), Vector3(-1.26, 10.76, -7.29), 0.35), "basketball_commercial_camera_position")
-	_check(_vector3_close(spawn_snapshot.get("position", Vector3.ZERO), Vector3(2.95, 1.87, 0.0), 0.25), "basketball_commercial_spawn_position")
-	_check(_vector3_close(prescore_snapshot.get("position", Vector3.ZERO), Vector3(5.69, 3.056, 0.0), 0.25), "basketball_commercial_prescore_position")
-	_check(_vector3_close(scored_snapshot.get("position", Vector3.ZERO), Vector3(5.69, 2.707, 0.0), 0.25), "basketball_commercial_scored_position")
-	_check(_vector3_close(prescore_snapshot.get("size", Vector3.ZERO), Vector3(0.7, 0.1, 0.7), 0.05), "basketball_commercial_prescore_size")
-	_check(_vector3_close(scored_snapshot.get("size", Vector3.ZERO), Vector3(0.5, 0.1, 0.5), 0.05), "basketball_commercial_scored_size")
-	_check(absf(float(ball_snapshot.get("mass", 0.0)) - 1.0) < 0.01, "basketball_commercial_ball_mass")
-	_check(absf(float(ball_snapshot.get("radius", 0.0)) - 0.15) < 0.02, "basketball_commercial_ball_radius")
+	_check(ball_snapshot.get("present") == true, "basketball_parity_ball_present_for_first_frame")
+	if not _reference_manifest.is_empty():
+		var reference_scene: Dictionary = _reference_manifest.get("scene", {})
+		var reference_ball: Dictionary = _reference_manifest.get("ball", {})
+		var reference_camera: Dictionary = reference_scene.get("camera", {})
+		var reference_spawn: Dictionary = reference_scene.get("ballSpawnPoint", {})
+		var reference_prescore: Dictionary = reference_scene.get("prescoreTrigger", {})
+		var reference_scored: Dictionary = reference_scene.get("scoredTrigger", {})
+		_check(_vector3_close(camera_snapshot.get("position", Vector3.ZERO), _dict_vector3(reference_camera.get("position", {})), 0.35), "basketball_commercial_camera_position_matches_reference")
+		_check(absf(float(camera_snapshot.get("fov", reference_camera.get("fov", 0.0))) - float(reference_camera.get("fov", 0.0))) < 0.1, "basketball_commercial_camera_fov_matches_reference")
+		_check(_vector3_close(spawn_snapshot.get("position", Vector3.ZERO), _dict_vector3(reference_spawn.get("position", {})), 0.25), "basketball_commercial_spawn_position_matches_reference")
+		_check(_vector3_close(prescore_snapshot.get("position", Vector3.ZERO), _dict_vector3(reference_prescore.get("position", {})), 0.25), "basketball_commercial_prescore_position_matches_reference")
+		_check(_vector3_close(scored_snapshot.get("position", Vector3.ZERO), _dict_vector3(reference_scored.get("position", {})), 0.25), "basketball_commercial_scored_position_matches_reference")
+		_check(_vector3_close(prescore_snapshot.get("size", Vector3.ZERO), _dict_vector3(reference_prescore.get("size", {})), 0.05), "basketball_commercial_prescore_size_matches_reference")
+		_check(_vector3_close(scored_snapshot.get("size", Vector3.ZERO), _dict_vector3(reference_scored.get("size", {})), 0.05), "basketball_commercial_scored_size_matches_reference")
+		_check(absf(float(ball_snapshot.get("mass", 0.0)) - float(reference_ball.get("mass", 0.0))) < 0.01, "basketball_commercial_ball_mass_matches_reference")
+		_check(absf(float(ball_snapshot.get("radius", 0.0)) - float(reference_ball.get("effectiveRadius", 0.0))) < 0.02, "basketball_commercial_ball_radius_matches_reference")
+	else:
+		_check(_vector3_close(camera_snapshot.get("position", Vector3.ZERO), Vector3(-1.26, 10.76, -7.29), 0.35), "basketball_commercial_camera_position")
+		_check(_vector3_close(spawn_snapshot.get("position", Vector3.ZERO), Vector3(2.95, 1.87, 0.0), 0.25), "basketball_commercial_spawn_position")
+		_check(_vector3_close(prescore_snapshot.get("position", Vector3.ZERO), Vector3(5.69, 3.056, 0.0), 0.25), "basketball_commercial_prescore_position")
+		_check(_vector3_close(scored_snapshot.get("position", Vector3.ZERO), Vector3(5.69, 2.707, 0.0), 0.25), "basketball_commercial_scored_position")
+		_check(_vector3_close(prescore_snapshot.get("size", Vector3.ZERO), Vector3(0.7, 0.1, 0.7), 0.05), "basketball_commercial_prescore_size")
+		_check(_vector3_close(scored_snapshot.get("size", Vector3.ZERO), Vector3(0.5, 0.1, 0.5), 0.05), "basketball_commercial_scored_size")
+		_check(absf(float(ball_snapshot.get("mass", 0.0)) - 1.0) < 0.01, "basketball_commercial_ball_mass")
+		_check(absf(float(ball_snapshot.get("radius", 0.0)) - 0.15) < 0.02, "basketball_commercial_ball_radius")
 	_check(absf(float(ball_snapshot.get("bounce", 0.0)) - 0.8) < 0.05, "basketball_commercial_ball_bounce")
 	_check(absf(float(ball_snapshot.get("friction", 0.0)) - 0.6) < 0.05, "basketball_commercial_ball_friction")
 	_check(int(ProjectSettings.get_setting("rendering/limits/opengl/max_lights_per_object", 8)) <= 1, "basketball_render_profile_limits_lights_per_object")
@@ -305,6 +331,36 @@ func _vector3_close(actual: Variant, expected: Vector3, tolerance: float) -> boo
 	if not actual is Vector3:
 		return false
 	return (actual as Vector3).distance_to(expected) <= tolerance
+
+
+func _load_reference_manifest() -> Dictionary:
+	var manifest_path := OS.get_environment("JSBRADGE_BASKETBALL_REFERENCE_MANIFEST")
+	if manifest_path.strip_edges() == "":
+		return {}
+	if not FileAccess.file_exists(manifest_path):
+		return {}
+	var content := FileAccess.get_file_as_string(manifest_path)
+	var parsed = JSON.parse_string(content)
+	if parsed is Dictionary:
+		return parsed
+	return {}
+
+
+func _dict_vector3(value: Variant) -> Vector3:
+	if value is Dictionary:
+		return Vector3(float(value.get("x", 0.0)), float(value.get("y", 0.0)), float(value.get("z", 0.0)))
+	return Vector3.ZERO
+
+
+func _has_visible_mesh(node: Node) -> bool:
+	if node == null:
+		return false
+	if node is MeshInstance3D and (node as MeshInstance3D).visible and (node as MeshInstance3D).mesh != null:
+		return true
+	for child in node.get_children():
+		if _has_visible_mesh(child):
+			return true
+	return false
 
 
 func _finish() -> void:

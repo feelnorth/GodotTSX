@@ -334,7 +334,7 @@ func _snapshot_node3d(node: Node3D) -> Dictionary:
 		return {
 			"present": false
 		}
-	return {
+	var result := {
 		"present": true,
 		"name": node.name,
 		"path": str(node.get_path()),
@@ -344,6 +344,9 @@ func _snapshot_node3d(node: Node3D) -> Dictionary:
 		"rotation": node.rotation,
 		"scale": node.scale
 	}
+	if node is Camera3D:
+		result["fov"] = (node as Camera3D).fov
+	return result
 
 
 func _snapshot_area3d(area: Area3D) -> Dictionary:
