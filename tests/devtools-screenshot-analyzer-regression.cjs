@@ -12,6 +12,9 @@ const markerPath = path.join(tmpDir, "markers.png");
 const directPath = path.join(tmpDir, "direct.png");
 const phoneDirectPath = path.join(tmpDir, "phone-direct.png");
 const phoneCommercialBasketballPath = path.join(tmpDir, "phone-commercial-basketball.png");
+const decoratedDirectPath = path.join(tmpDir, "decorated-direct.png");
+const genericGreenPanelPath = path.join(tmpDir, "generic-green-panel.png");
+const noSeamBasketballLikePath = path.join(tmpDir, "no-seam-basketball-like.png");
 
 writeDevToolsLikePng(markerPath, ({ png }) => {
   fillRect(png, 50, 120, 260, 300, [14, 95, 85, 255]);
@@ -28,6 +31,9 @@ writeDevToolsLikePng(directPath, ({ png }) => {
 
 writePhoneGamePng(phoneDirectPath);
 writePhoneCommercialBasketballPng(phoneCommercialBasketballPath);
+writeDecoratedDirectLikePng(decoratedDirectPath);
+writeGenericGreenPanelPng(genericGreenPanelPath);
+writeNoSeamBasketballLikePng(noSeamBasketballLikePath);
 
 const markerReport = analyzeScreenshot(markerPath, { visualMode: "markers" });
 assert.strictEqual(markerReport.visualMarkerPresent, true);
@@ -57,6 +63,17 @@ assert.strictEqual(phoneDirectDeviceEvidenceReport.looksLikeDevToolsWindow, fals
 assert.strictEqual(phoneDirectDeviceEvidenceReport.directVisualPresent, true);
 assert.strictEqual(phoneDirectDeviceEvidenceReport.status, "passed");
 
+const phoneDirectAsCommercialBasketballReport = analyzeScreenshot(phoneDirectPath, {
+  visualMode: "godot-basketball-commercial",
+  requireDevToolsWindow: false,
+});
+assert.strictEqual(
+  phoneDirectAsCommercialBasketballReport.godotBasketballScenePresent,
+  false,
+  "godotBasketballScenePresent should reject old direct screenshots in commercial mode",
+);
+assert.strictEqual(phoneDirectAsCommercialBasketballReport.status, "failed");
+
 const commercialBasketballReport = analyzeScreenshot(phoneCommercialBasketballPath, {
   visualMode: "godot-basketball-commercial",
   requireDevToolsWindow: false,
@@ -80,6 +97,37 @@ assert.strictEqual(
 );
 assert.strictEqual(markerAsCommercialBasketballReport.markerFallbackAccepted, false);
 assert.strictEqual(markerAsCommercialBasketballReport.status, "failed");
+
+const decoratedDirectAsCommercialBasketballReport = analyzeScreenshot(decoratedDirectPath, {
+  visualMode: "godot-basketball-commercial",
+});
+assert.strictEqual(
+  decoratedDirectAsCommercialBasketballReport.godotBasketballScenePresent,
+  false,
+  "godotBasketballScenePresent should reject direct-like screenshots with white/red/orange decoration",
+);
+assert.strictEqual(decoratedDirectAsCommercialBasketballReport.status, "failed");
+
+const genericGreenPanelReport = analyzeScreenshot(genericGreenPanelPath, {
+  visualMode: "godot-basketball-commercial",
+});
+assert.strictEqual(
+  genericGreenPanelReport.godotBasketballScenePresent,
+  false,
+  "godotBasketballScenePresent should reject generic green UI panels with white/red/orange blocks",
+);
+assert.strictEqual(genericGreenPanelReport.status, "failed");
+
+const noSeamBasketballLikeReport = analyzeScreenshot(noSeamBasketballLikePath, {
+  visualMode: "godot-basketball-commercial",
+  requireDevToolsWindow: false,
+});
+assert.strictEqual(
+  noSeamBasketballLikeReport.godotBasketballScenePresent,
+  false,
+  "godotBasketballScenePresent should reject basketball-like screenshots without ball seams",
+);
+assert.strictEqual(noSeamBasketballLikeReport.status, "failed");
 
 function writeDevToolsLikePng(filePath, draw) {
   const width = 1000;
@@ -113,6 +161,38 @@ function writePhoneCommercialBasketballPng(filePath) {
   fillRect(png, 68, 420, 54, 54, [222, 90, 32, 255]);
   fillRect(png, 92, 420, 6, 54, [112, 58, 28, 255]);
   fillRect(png, 68, 444, 54, 6, [112, 58, 28, 255]);
+  fs.writeFileSync(filePath, PNG.sync.write(png));
+}
+
+function writeDecoratedDirectLikePng(filePath) {
+  writeDevToolsLikePng(filePath, ({ png }) => {
+    fillRect(png, 72, 145, 230, 270, [18, 98, 83, 255]);
+    fillRect(png, 235, 180, 50, 20, [220, 235, 238, 255]);
+    fillRect(png, 178, 260, 28, 28, [230, 120, 30, 255]);
+    fillRect(png, 80, 175, 58, 46, [218, 228, 232, 255]);
+    fillRect(png, 84, 220, 52, 14, [224, 82, 34, 255]);
+    fillRect(png, 82, 350, 42, 42, [222, 90, 32, 255]);
+  });
+}
+
+function writeGenericGreenPanelPng(filePath) {
+  writeDevToolsLikePng(filePath, ({ png }) => {
+    fillRect(png, 44, 130, 255, 420, [26, 106, 86, 255]);
+    fillRect(png, 70, 150, 66, 54, [218, 228, 232, 255]);
+    fillRect(png, 76, 218, 58, 16, [224, 82, 34, 255]);
+    fillRect(png, 78, 360, 60, 60, [222, 90, 32, 255]);
+  });
+}
+
+function writeNoSeamBasketballLikePng(filePath) {
+  const width = 390;
+  const height = 844;
+  const png = new PNG({ width, height });
+  fillRect(png, 0, 0, width, height, [12, 18, 24, 255]);
+  fillRect(png, 38, 180, 315, 445, [28, 102, 82, 255]);
+  fillRect(png, 72, 118, 54, 58, [218, 228, 232, 255]);
+  fillRect(png, 76, 174, 48, 16, [224, 82, 34, 255]);
+  fillRect(png, 68, 420, 54, 54, [222, 90, 32, 255]);
   fs.writeFileSync(filePath, PNG.sync.write(png));
 }
 

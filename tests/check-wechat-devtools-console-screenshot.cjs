@@ -54,6 +54,11 @@ function main() {
       report.directVisualPresent,
       `WeChat simulator does not show the direct Godot renderer output. orangeMarkerPixels=${report.orangeMarkerPixels}, lightCyanDirectPixels=${report.lightCyanDirectPixels}, courtFieldDirectPixels=${report.courtFieldDirectPixels}, yellowMarkerPixels=${report.yellowMarkerPixels}, threshold=${report.visualMarkerThreshold}. Screenshot: ${screenshotPath}`,
     );
+  } else if (report.visualMode === "godot-basketball-commercial") {
+    assert.ok(
+      report.godotBasketballScenePresent,
+      `WeChat simulator does not show the commercial basketball scene. court=${report.commercialCourtPixels}, backboard=${report.commercialBackboardPixels}, hoop=${report.commercialHoopPixels}, ball=${report.commercialBallPixels}, seams=${report.commercialBallSeamPixels}, geometry=${report.commercialBasketballGeometryPresent}, seamRegion=${report.commercialBallSeamRegionPresent}, threshold=${report.visualMarkerThreshold}. Screenshot: ${screenshotPath}`,
+    );
   } else if (report.requireVisualMarkers) {
     assert.ok(
       report.visualMarkerPresent,
@@ -62,8 +67,18 @@ function main() {
   }
 
   console.log(
-    `WeChat DevTools screenshot passed: ${report.consoleDarkRedPixels} dark-red pixel(s), visual mode ${report.visualMode}, visual ${report.visualMode === "godot-direct" ? (report.directVisualPresent ? "present" : "missing") : report.visualMarkerPresent ? "present" : "not-required"}, screenshot ${screenshotPath}`,
+    `WeChat DevTools screenshot passed: ${report.consoleDarkRedPixels} dark-red pixel(s), visual mode ${report.visualMode}, visual ${summarizeVisualGate(report)}, screenshot ${screenshotPath}`,
   );
+}
+
+function summarizeVisualGate(report) {
+  if (report.visualMode === "godot-direct") {
+    return report.directVisualPresent ? "direct-present" : "direct-missing";
+  }
+  if (report.visualMode === "godot-basketball-commercial") {
+    return `basketball=${report.godotBasketballScenePresent ? "present" : "missing"} court=${report.commercialCourtPixels} backboard=${report.commercialBackboardPixels} hoop=${report.commercialHoopPixels} ball=${report.commercialBallPixels} seams=${report.commercialBallSeamPixels}`;
+  }
+  return report.visualMarkerPresent ? "markers-present" : "markers-not-required";
 }
 
 function removeStaleArtifact(filePath) {
@@ -177,6 +192,9 @@ function analyzeScreenshot(filePath, options = {}) {
   const visualEndX = Math.floor(png.width * 0.34);
   const visualStartY = Math.floor(png.height * 0.12);
   const visualEndY = Math.floor(png.height * 0.86);
+  const visualRegionHeight = visualEndY - visualStartY;
+  const commercialHoopUpperY = visualStartY + visualRegionHeight * 0.46;
+  const commercialBallLowerY = visualStartY + visualRegionHeight * 0.42;
   let consoleDarkRedPixels = 0;
   let whitePixels = 0;
   let darkUiPixels = 0;
@@ -190,6 +208,11 @@ function analyzeScreenshot(filePath, options = {}) {
   let commercialHoopPixels = 0;
   let commercialBallPixels = 0;
   let commercialBallSeamPixels = 0;
+  const commercialCourtBounds = createPixelBounds();
+  const commercialBackboardBounds = createPixelBounds();
+  const commercialHoopBounds = createPixelBounds();
+  const commercialBallBounds = createPixelBounds();
+  const commercialBallSeamBounds = createPixelBounds();
 
   for (let y = 0; y < png.height; y += 1) {
     for (let x = 0; x < png.width; x += 1) {
@@ -224,18 +247,23 @@ function analyzeScreenshot(filePath, options = {}) {
         }
         if (red <= 55 && green >= 70 && green <= 135 && blue >= 55 && blue <= 120) {
           commercialCourtPixels += 1;
+          includePixel(commercialCourtBounds, x, y);
         }
         if (red >= 180 && green >= 190 && blue >= 190) {
           commercialBackboardPixels += 1;
+          includePixel(commercialBackboardBounds, x, y);
         }
-        if (red >= 180 && green <= 105 && blue <= 80) {
+        if (y <= commercialHoopUpperY && red >= 180 && green <= 105 && blue <= 80) {
           commercialHoopPixels += 1;
+          includePixel(commercialHoopBounds, x, y);
         }
-        if (red >= 180 && green >= 70 && green <= 160 && blue <= 80) {
+        if (y >= commercialBallLowerY && red >= 180 && green >= 70 && green <= 160 && blue <= 80) {
           commercialBallPixels += 1;
+          includePixel(commercialBallBounds, x, y);
         }
         if (red >= 80 && red <= 150 && green >= 35 && green <= 90 && blue <= 60) {
           commercialBallSeamPixels += 1;
+          includePixel(commercialBallSeamBounds, x, y);
         }
       }
     }
@@ -252,11 +280,43 @@ function analyzeScreenshot(filePath, options = {}) {
     orangeMarkerPixels >= visualMarkerThreshold &&
     lightCyanDirectPixels >= visualMarkerThreshold &&
     courtFieldDirectPixels >= visualMarkerThreshold;
+  const commercialCourtRegion = finalizePixelBounds(commercialCourtBounds);
+  const commercialBackboardRegion = finalizePixelBounds(commercialBackboardBounds);
+  const commercialHoopRegion = finalizePixelBounds(commercialHoopBounds);
+  const commercialBallRegion = finalizePixelBounds(commercialBallBounds);
+  const commercialBallSeamRegion = finalizePixelBounds(commercialBallSeamBounds);
+  const commercialBasketballGeometryPresent =
+    Boolean(
+      commercialCourtRegion &&
+        commercialBackboardRegion &&
+        commercialHoopRegion &&
+        commercialBallRegion &&
+        commercialCourtRegion.centerY >= visualStartY + visualRegionHeight * 0.45 &&
+        commercialCourtRegion.maxY >= visualStartY + visualRegionHeight * 0.65 &&
+        commercialBackboardRegion.maxY <= visualStartY + visualRegionHeight * 0.36 &&
+        commercialHoopRegion.maxY <= visualStartY + visualRegionHeight * 0.46 &&
+        commercialBallRegion.centerY >= commercialCourtRegion.minY &&
+        commercialBallRegion.centerY <= commercialCourtRegion.maxY &&
+        commercialBallRegion.minY >= commercialHoopRegion.maxY + 20,
+    );
+  const commercialBallSeamRegionPresent =
+    Boolean(
+      commercialBallRegion &&
+        commercialBallSeamRegion &&
+        commercialBallSeamPixels >= Math.max(12, Math.floor(visualMarkerThreshold / 4)) &&
+        commercialBallSeamPixels <= commercialBallPixels * 0.6 &&
+        commercialBallSeamRegion.minX >= commercialBallRegion.minX - 4 &&
+        commercialBallSeamRegion.maxX <= commercialBallRegion.maxX + 4 &&
+        commercialBallSeamRegion.minY >= commercialBallRegion.minY - 4 &&
+        commercialBallSeamRegion.maxY <= commercialBallRegion.maxY + 4,
+    );
   const godotBasketballScenePresent =
     commercialCourtPixels >= visualMarkerThreshold * 8 &&
     commercialBackboardPixels >= visualMarkerThreshold &&
     commercialHoopPixels >= Math.floor(visualMarkerThreshold / 2) &&
-    commercialBallPixels >= Math.floor(visualMarkerThreshold / 2);
+    commercialBallPixels >= Math.floor(visualMarkerThreshold / 2) &&
+    commercialBasketballGeometryPresent &&
+    commercialBallSeamRegionPresent;
   const totalPixels = png.width * png.height;
   const whiteRatio = totalPixels > 0 ? whitePixels / totalPixels : 1;
   const looksLikeDevToolsWindow = png.width >= 800 && png.height >= 600 && whiteRatio < 0.8 && darkUiPixels > 10000;
@@ -296,6 +356,8 @@ function analyzeScreenshot(filePath, options = {}) {
     visualMarkerPresent,
     directVisualPresent,
     godotBasketballScenePresent,
+    commercialBasketballGeometryPresent,
+    commercialBallSeamRegionPresent,
     markerFallbackAccepted: visualMode !== "godot-direct" && visualMode !== "godot-basketball-commercial",
     visualMarkerThreshold,
     orangeMarkerPixels,
@@ -308,7 +370,46 @@ function analyzeScreenshot(filePath, options = {}) {
     commercialHoopPixels,
     commercialBallPixels,
     commercialBallSeamPixels,
+    commercialCourtRegion,
+    commercialBackboardRegion,
+    commercialHoopRegion,
+    commercialBallRegion,
+    commercialBallSeamRegion,
     generatedAt: new Date().toISOString(),
+  };
+}
+
+function createPixelBounds() {
+  return {
+    minX: Infinity,
+    minY: Infinity,
+    maxX: -Infinity,
+    maxY: -Infinity,
+  };
+}
+
+function includePixel(bounds, x, y) {
+  bounds.minX = Math.min(bounds.minX, x);
+  bounds.minY = Math.min(bounds.minY, y);
+  bounds.maxX = Math.max(bounds.maxX, x);
+  bounds.maxY = Math.max(bounds.maxY, y);
+}
+
+function finalizePixelBounds(bounds) {
+  if (!Number.isFinite(bounds.minX)) {
+    return null;
+  }
+  const width = bounds.maxX - bounds.minX + 1;
+  const height = bounds.maxY - bounds.minY + 1;
+  return {
+    minX: bounds.minX,
+    minY: bounds.minY,
+    maxX: bounds.maxX,
+    maxY: bounds.maxY,
+    width,
+    height,
+    centerX: bounds.minX + width / 2,
+    centerY: bounds.minY + height / 2,
   };
 }
 
