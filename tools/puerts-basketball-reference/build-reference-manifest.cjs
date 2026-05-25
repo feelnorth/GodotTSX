@@ -46,6 +46,17 @@ const ballBehaviourTsPath = path.join(
   "Typescripts",
   "JSBallBehaviour.mts"
 );
+const ballPhysicMaterialPath = path.join(
+  root,
+  "puerts",
+  "puerts_unity_webgl_demo",
+  "projects",
+  "2_Basketball",
+  "Assets",
+  "Art",
+  "Models",
+  "Ball.physicMaterial"
+);
 const wechatReferenceDir = path.join(
   root,
   "puerts",
@@ -57,7 +68,14 @@ const wechatReferenceDir = path.join(
 
 const outDir = parseOutDir(process.argv.slice(2));
 
-for (const requiredPath of [scenePath, ballPrefabPath, gameManagerTsPath, ballBehaviourTsPath, wechatReferenceDir]) {
+for (const requiredPath of [
+  scenePath,
+  ballPrefabPath,
+  gameManagerTsPath,
+  ballBehaviourTsPath,
+  ballPhysicMaterialPath,
+  wechatReferenceDir,
+]) {
   if (!fs.existsSync(requiredPath)) {
     throw new Error(`Puerts reference source missing: ${requiredPath}`);
   }
@@ -139,9 +157,22 @@ fs.writeFileSync(outPath, `${JSON.stringify(manifest, null, 2)}\n`, "utf8");
 console.log(`Puerts Basketball reference manifest written: ${outPath}`);
 
 function parseOutDir(args) {
-  const index = args.indexOf("--out");
-  if (index >= 0 && args[index + 1]) {
-    return path.resolve(args[index + 1]);
+  let out = null;
+  for (let index = 0; index < args.length; index += 1) {
+    const arg = args[index];
+    if (arg === "--out") {
+      const value = args[index + 1];
+      if (!value || value.startsWith("--")) {
+        throw new Error("--out requires a value.");
+      }
+      out = path.resolve(value);
+      index += 1;
+      continue;
+    }
+    throw new Error(`Unknown argument: ${arg}`);
+  }
+  if (out) {
+    return out;
   }
   return path.join(root, ".generated-checks", "puerts-reference", "basketball-unity");
 }
@@ -150,6 +181,7 @@ function assertSourceEvidence() {
   assertSourceContains(scenePath, "m_Name: Main Camera");
   assertSourceContains(scenePath, "field of view: 60");
   assertSourceContains(scenePath, "m_LocalPosition: {x: -1.26, y: 10.76, z: -7.29}");
+  assertSourceContains(scenePath, "m_LocalEulerAnglesHint: {x: 45.144, y: 48.361, z: 0}");
   assertSourceContains(scenePath, "m_Name: BallSpawnPoint");
   assertSourceContains(scenePath, "m_LocalPosition: {x: 2.95, y: 1.87, z: 0}");
   assertSourceContains(scenePath, "m_Name: PrescoreTrigger");
@@ -158,25 +190,44 @@ function assertSourceEvidence() {
   assertSourceContains(scenePath, "m_Name: ScoredTrigger");
   assertSourceContains(scenePath, "m_LocalPosition: {x: 5.69, y: 2.707, z: 0}");
   assertSourceContains(scenePath, "m_Size: {x: 0.5, y: 0.1, z: 0.5}");
-  assertSourceContains(ballPrefabPath, "m_LocalScale: {x: 0.3, y: 0.3, z: 0.3}");
-  assertSourceContains(ballPrefabPath, "m_Radius: 0.5");
+  assertEffectiveRadiusEvidence();
   assertSourceContains(ballPrefabPath, "m_Mass: 1");
   assertSourceContains(ballPrefabPath, "m_UseGravity: 1");
   assertSourceContains(ballPrefabPath, "m_CollisionDetection: 3");
+  assertSourceContains(ballPhysicMaterialPath, "dynamicFriction: 0.6");
+  assertSourceContains(ballPhysicMaterialPath, "staticFriction: 0.6");
+  assertSourceContains(ballPhysicMaterialPath, "bounciness: 0.8");
+  assertSourceContains(gameManagerTsPath, "const expectPressTimeMax = 1000");
   assertSourceContains(
     gameManagerTsPath,
     "rigidbody.velocity = new CS.UnityEngine.Vector3(1 + 2 * power, 3 + 6 * power, 0)"
   );
+  assertSourceContains(gameManagerTsPath, "rigidbody.isKinematic = true");
   assertSourceContains(gameManagerTsPath, "setTimeout(()=>");
   assertSourceContains(gameManagerTsPath, "}, 500)");
   assertSourceContains(ballBehaviourTsPath, "PrescoreTrigger");
   assertSourceContains(ballBehaviourTsPath, "ScoredTrigger");
+  assertSourceContains(ballBehaviourTsPath, 'console.log("得分")');
 }
 
-function assertSourceContains(filePath, expected) {
+function assertEffectiveRadiusEvidence() {
+  assertSourceContains(
+    ballPrefabPath,
+    "m_LocalScale: {x: 0.3, y: 0.3, z: 0.3}",
+    "effectiveRadius evidence requires Ball prefab scale 0.3"
+  );
+  assertSourceContains(
+    ballPrefabPath,
+    "m_Radius: 0.5",
+    "effectiveRadius evidence requires sphere collider radius 0.5; 0.3 * 0.5 = 0.15"
+  );
+}
+
+function assertSourceContains(filePath, expected, context) {
   const source = fs.readFileSync(filePath, "utf8");
   if (!source.includes(expected)) {
-    throw new Error(`Expected ${slash(path.relative(root, filePath))} to contain ${expected}`);
+    const prefix = context ? `${context}: ` : "";
+    throw new Error(`${prefix}Expected ${slash(path.relative(root, filePath))} to contain ${JSON.stringify(expected)}`);
   }
 }
 
