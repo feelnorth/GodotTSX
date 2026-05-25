@@ -38,14 +38,18 @@ assert.equal(typeof entry.createGodotJsBehaviourHost, "function");
 
 const calls = [];
 const scheduled = [];
+const allowedObjectCallMethods = new Set(["spawn_ball", "get_game_state", "record_prescore", "record_score"]);
 const bridge = {
   call(op, params) {
     calls.push({ op, params });
-    if (op === "papi.object.call" && params.method === "spawn_ball") {
-      return { __godotType: "ObjectRef", handle: `ball_${calls.length}`, className: "RigidBody3D" };
-    }
-    if (op === "papi.object.call" && params.method === "get_game_state") {
-      return { score: 0 };
+    if (op === "papi.object.call") {
+      assert.ok(allowedObjectCallMethods.has(params.method), `Unexpected papi.object.call method: ${params.method}`);
+      if (params.method === "spawn_ball") {
+        return { __godotType: "ObjectRef", handle: `ball_${calls.length}`, className: "RigidBody3D" };
+      }
+      if (params.method === "get_game_state") {
+        return { score: 0 };
+      }
     }
     return null;
   },
@@ -135,6 +139,23 @@ await host.dispatchEvent({
     object: { __godotType: "ObjectRef", handle: "ball_behaviour", className: "RigidBody3D" },
   },
 });
+const triggerCallStart = calls.length;
+const unprescoredScoreResult = await host.dispatchEvent({
+  type: "godot.behaviour.trigger_enter",
+  payload: {
+    handle: "ball_behaviour",
+    other: { __godotType: "ObjectRef", handle: "scored_trigger", className: "Area3D" },
+  },
+});
+assert.deepEqual(unprescoredScoreResult, { status: "triggered", handle: "ball_behaviour" });
+const nonAreaPrescoreResult = await host.dispatchEvent({
+  type: "godot.behaviour.trigger_enter",
+  payload: {
+    handle: "ball_behaviour",
+    other: { __godotType: "ObjectRef", handle: "prescore_trigger", className: "Node3D" },
+  },
+});
+assert.deepEqual(nonAreaPrescoreResult, { status: "triggered", handle: "ball_behaviour" });
 const triggerResult = await host.dispatchEvent({
   type: "godot.behaviour.trigger_enter",
   payload: {
@@ -143,6 +164,22 @@ const triggerResult = await host.dispatchEvent({
   },
 });
 assert.deepEqual(triggerResult, { status: "triggered", handle: "ball_behaviour" });
+const duplicatePrescoreResult = await host.dispatchEvent({
+  type: "godot.behaviour.trigger_enter",
+  payload: {
+    handle: "ball_behaviour",
+    other: { __godotType: "ObjectRef", handle: "prescore_trigger", className: "Area3D" },
+  },
+});
+assert.deepEqual(duplicatePrescoreResult, { status: "triggered", handle: "ball_behaviour" });
+const notScoredTriggerResult = await host.dispatchEvent({
+  type: "godot.behaviour.trigger_enter",
+  payload: {
+    handle: "ball_behaviour",
+    other: { __godotType: "ObjectRef", handle: "NotScoredTrigger", className: "Area3D" },
+  },
+});
+assert.deepEqual(notScoredTriggerResult, { status: "triggered", handle: "ball_behaviour" });
 const scoredTriggerResult = await host.dispatchEvent({
   type: "godot.behaviour.trigger_enter",
   payload: {
@@ -151,7 +188,49 @@ const scoredTriggerResult = await host.dispatchEvent({
   },
 });
 assert.deepEqual(scoredTriggerResult, { status: "triggered", handle: "ball_behaviour" });
-assert.ok(calls.some(call => call.op === "papi.object.call" && call.params.method === "record_prescore"));
-assert.ok(calls.some(call => call.op === "papi.object.call" && call.params.method === "record_score"));
+const triggerCalls = calls.slice(triggerCallStart).filter(call => call.op === "papi.object.call");
+assert.deepEqual(
+  triggerCalls.map(call => call.params.method),
+  ["record_prescore", "record_score"],
+);
+for (const call of triggerCalls) {
+  assert.equal(call.params.target, "basketball_manager");
+  assert.equal(call.params.args.length, 1);
+  assert.ok(["ball_behaviour"].includes(call.params.args[0]?.handle));
+}
+
+await host.dispatchEvent({
+  type: "godot.behaviour.start",
+  payload: {
+    className: "JSBallBehaviour",
+    handle: "ball_behaviour_path",
+    object: { __godotType: "ObjectRef", handle: "ball_behaviour_path", className: "RigidBody3D" },
+  },
+});
+const pathTriggerCallStart = calls.length;
+await host.dispatchEvent({
+  type: "godot.behaviour.trigger_enter",
+  payload: {
+    handle: "ball_behaviour_path",
+    other: { __godotType: "ObjectRef", handle: "Court/PrescoreTrigger", className: "Area3D" },
+  },
+});
+await host.dispatchEvent({
+  type: "godot.behaviour.trigger_enter",
+  payload: {
+    handle: "ball_behaviour_path",
+    other: { __godotType: "ObjectRef", handle: "Court/ScoredTrigger", className: "Area3D" },
+  },
+});
+const pathTriggerCalls = calls.slice(pathTriggerCallStart).filter(call => call.op === "papi.object.call");
+assert.deepEqual(
+  pathTriggerCalls.map(call => call.params.method),
+  ["record_prescore", "record_score"],
+);
+for (const call of pathTriggerCalls) {
+  assert.equal(call.params.target, "basketball_manager");
+  assert.equal(call.params.args.length, 1);
+  assert.ok(["ball_behaviour_path"].includes(call.params.args[0]?.handle));
+}
 
 console.log("Puerts Basketball Godot TS port regression passed.");

@@ -7,22 +7,33 @@ class JSBallBehaviour extends GodotJsBehaviour<GodotObjectRef> {
 
   async OnTriggerEnter(trigger: GodotObjectRef): Promise<void> {
     if (this.isPrescoreTrigger(trigger)) {
-      this.prescore = true;
+      if (this.prescore) {
+        return;
+      }
       await JSGameManager.instance._mb.call("record_prescore", [this._mb]);
+      this.prescore = true;
     }
     if (this.prescore && this.isScoredTrigger(trigger)) {
-      this.prescore = false;
       await JSGameManager.instance._mb.call("record_score", [this._mb]);
-      console.log("得分");
+      this.prescore = false;
+      console.log("score");
     }
   }
 
   protected isPrescoreTrigger(trigger: GodotObjectRef): boolean {
-    return trigger.handle === "prescore_trigger" || trigger.handle.includes("PrescoreTrigger");
+    return this.isAreaTriggerHandle(trigger, "prescore_trigger", "PrescoreTrigger");
   }
 
   protected isScoredTrigger(trigger: GodotObjectRef): boolean {
-    return trigger.handle === "scored_trigger" || trigger.handle.includes("ScoredTrigger");
+    return this.isAreaTriggerHandle(trigger, "scored_trigger", "ScoredTrigger");
+  }
+
+  protected isAreaTriggerHandle(trigger: GodotObjectRef, exactHandle: string, nodeName: string): boolean {
+    if (trigger.className !== "Area3D") {
+      return false;
+    }
+    const handle = trigger.handle;
+    return handle === exactHandle || handle === nodeName || handle.endsWith(`/${nodeName}`) || handle.includes(`/${nodeName}/`);
   }
 }
 
