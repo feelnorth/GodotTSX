@@ -197,28 +197,17 @@ async function main() {
   assert.match(gameJs, /__jsbradgePapiSmoke/);
   assert.match(gameJs, /normalizeGodotEvent/);
   assert.match(gameJs, /godot-event-ignored/);
-  assert.match(gameJs, /__jsbradgeVisualBridgeDemo/);
   assert.match(gameJs, /__jsbradgeLoadPuertsMiniGameModule/);
   assert.match(gameJs, /entry\.mjs/);
   assert.match(gameJs, /puerts-minigame-entry-loaded/);
   assert.match(gameJs, /runPapiRuntimeSmoke/);
   assert.match(gameJs, /__jsbradgeDispatchJson/);
   assert.match(gameJs, /papi-smoke-passed/);
-  assert.match(gameJs, /papi-visual-demo-ready/);
-  assert.match(gameJs, /papi-visual-demo-tick/);
   assert.match(gameJs, /classifyGodotRendererBlocker/);
   assert.match(gameJs, /godot-render-blocked/);
   assert.match(gameJs, /webgl_fragment_uniform_vectors_exceeded/);
-  assert.match(gameJs, /startWechatCanvasVisualRenderer/);
-  assert.match(gameJs, /wechat-canvas-visual-ready/);
-  assert.match(gameJs, /wechat-canvas-visual-disabled/);
-  assert.match(gameJs, /drawWechatCanvasVisual2d/);
-  assert.match(gameJs, /drawWechatCanvasVisualWebGL/);
   assert.match(gameJs, /papi\.node\.get/);
-  assert.match(gameJs, /papi\.class\.create/);
   assert.match(gameJs, /papi\.object\.call/);
-  assert.match(gameJs, /ColorRect/);
-  assert.match(gameJs, /Puerts-style Godot WX visual bridge/);
   assert.match(gameJs, /ignoreRuntimeLogRequestFailure/);
   assert.match(gameJs, /persistentPaths:\s*\[\]/);
   assert.match(gameJs, /game-entry/);
@@ -227,7 +216,38 @@ async function main() {
   assert.match(gameJs, /installGodotJsBehaviourRuntime/);
   assert.match(gameJs, /godot-js-behaviour-host-installed/);
   assert.match(gameJs, /papi-basketball-smoke-passed/);
-  assert.match(gameJs, /basketball-canvas-validation-ready/);
+  if (expectedProfile.name === "basketball") {
+    assert.strictEqual(
+      manifest.profile.acceptanceRole,
+      "wechat-commercial-basketball",
+      "basketball profile must be the commercial WeChat acceptance profile.",
+    );
+    assert.deepStrictEqual(manifest.profile.commercialPolicy, {
+      platformOwnsGameplay: false,
+      godotOwnsSceneAndPhysics: true,
+      puertsTsOwnsBusinessLogic: true,
+      canvasFallbackAllowed: false,
+      directVisualOverlayAllowed: false,
+    });
+    assert.doesNotMatch(gameJs, /basketball-canvas-validation-ready/);
+    assert.doesNotMatch(gameJs, /startBasketballCanvasValidationDemo/);
+    assert.doesNotMatch(gameJs, /papi-visual-demo-tick/);
+    assert.doesNotMatch(gameJs, /drawWechatCanvasVisual2d/);
+    assert.doesNotMatch(gameJs, /drawWechatCanvasVisualWebGL/);
+  } else {
+    assert.match(gameJs, /__jsbradgeVisualBridgeDemo/);
+    assert.match(gameJs, /papi-visual-demo-ready/);
+    assert.match(gameJs, /papi-visual-demo-tick/);
+    assert.match(gameJs, /startWechatCanvasVisualRenderer/);
+    assert.match(gameJs, /wechat-canvas-visual-ready/);
+    assert.match(gameJs, /wechat-canvas-visual-disabled/);
+    assert.match(gameJs, /drawWechatCanvasVisual2d/);
+    assert.match(gameJs, /drawWechatCanvasVisualWebGL/);
+    assert.match(gameJs, /papi\.class\.create/);
+    assert.match(gameJs, /ColorRect/);
+    assert.match(gameJs, /Puerts-style Godot WX visual bridge/);
+    assert.match(gameJs, /basketball-canvas-validation-ready/);
+  }
   if (remoteMode) {
     assert.match(gameJs, /__jsbradgeRemoteGodotAssets/);
     assert.match(gameJs, /godot\/index\.wasm/);

@@ -31,10 +31,17 @@ const miniGameProfiles = {
   },
   basketball: {
     name: "basketball",
-    displayName: "Puerts 2_Basketball Godot migration",
+    displayName: "Puerts 2_Basketball Godot commercial WeChat",
     resourceSourceDir: "sample-game/puerts-basketball",
     godotMainScene: "res://scenes/basketball/basketball_demo.tscn",
-    acceptanceRole: "puerts-final-acceptance-candidate",
+    acceptanceRole: "wechat-commercial-basketball",
+    commercialPolicy: Object.freeze({
+      platformOwnsGameplay: false,
+      godotOwnsSceneAndPhysics: true,
+      puertsTsOwnsBusinessLogic: true,
+      canvasFallbackAllowed: false,
+      directVisualOverlayAllowed: false,
+    }),
   },
 };
 
@@ -183,6 +190,7 @@ function createRuntimeProfile(profile, godotMainScene, minigameResources, webExp
     name: profile.name,
     displayName: profile.displayName,
     acceptanceRole: profile.acceptanceRole,
+    commercialPolicy: profile.commercialPolicy ? { ...profile.commercialPolicy } : null,
     godotMainScene,
     resourceSourceDir: normalizeManifestPath(minigameResources.sourceDir),
     resourceMode: minigameResources.mode,
@@ -316,7 +324,7 @@ function createGameJs(
   const wasmInstantiateModeJson = JSON.stringify((process.env.WECHAT_MINIGAME_WASM_INSTANTIATE_MODE || "path").trim().toLowerCase());
   const renderStrategyJson = JSON.stringify(renderStrategy, null, 2).replace(/\n/g, "\n    ");
   const runtimeProfileJson = JSON.stringify(runtimeProfile, null, 2).replace(/\n/g, "\n    ");
-  return `(function bootJsBradgeGodotMiniGame() {
+  const source = `(function bootJsBradgeGodotMiniGame() {
   "use strict";
 
   const root = typeof globalThis !== "undefined" ? globalThis : this;
@@ -1344,6 +1352,99 @@ ${createGodotRendererBlockerClassifierSource()}
   }
 })();
 `;
+  return createProfiledGameJsSource(source, runtimeProfile);
+}
+
+function createProfiledGameJsSource(source, runtimeProfile) {
+  if (!runtimeProfile || runtimeProfile.name !== "basketball") {
+    return source;
+  }
+
+  let profiledSource = source.replace(
+    `  function runPapiRuntimeSmoke() {
+    const profileName = root.__jsbradgeMiniGameProfile && root.__jsbradgeMiniGameProfile.name;
+    if (profileName === "basketball") {
+      return runBasketballPapiRuntimeSmoke();
+    }
+    return runVisualBridgePapiRuntimeSmoke();
+  }
+`,
+    `  function runPapiRuntimeSmoke() {
+    return runBasketballPapiRuntimeSmoke();
+  }
+`,
+  );
+  profiledSource = profiledSource.replace("      startBasketballCanvasValidationDemo(shotState);\n", "");
+
+  for (const functionName of [
+    "runVisualBridgePapiRuntimeSmoke",
+    "startBasketballCanvasValidationDemo",
+    "createPapiVisualNode",
+    "startPapiVisualDemo",
+    "startWechatCanvasVisualRenderer",
+    "drawWechatCanvasVisualDemo",
+    "drawWechatCanvasVisual2d",
+    "fillRect2d",
+    "createWechatCanvasWebGLRenderer",
+    "compileWechatVisualShader",
+    "drawWechatCanvasVisualWebGL",
+    "drawWebGLRect",
+    "loadPuertsMiniGameVisualSpec",
+    "vector2",
+    "color",
+    "colorFromSpec",
+    "numberOrFallback",
+  ]) {
+    profiledSource = removeGeneratedFunctionSource(profiledSource, functionName);
+  }
+
+  return profiledSource;
+}
+
+function removeGeneratedFunctionSource(source, functionName) {
+  const marker = `\n  function ${functionName}(`;
+  const start = source.indexOf(marker);
+  if (start === -1) {
+    return source;
+  }
+  const bodyStart = source.indexOf("{", start + marker.length);
+  if (bodyStart === -1) {
+    throw new Error(`Generated game.js function has no body: ${functionName}`);
+  }
+
+  let depth = 0;
+  let inString = "";
+  let escaped = false;
+  for (let index = bodyStart; index < source.length; index += 1) {
+    const character = source[index];
+    if (inString) {
+      if (escaped) {
+        escaped = false;
+      } else if (character === "\\") {
+        escaped = true;
+      } else if (character === inString) {
+        inString = "";
+      }
+      continue;
+    }
+    if (character === "\"" || character === "'") {
+      inString = character;
+      continue;
+    }
+    if (character === "{") {
+      depth += 1;
+    } else if (character === "}") {
+      depth -= 1;
+      if (depth === 0) {
+        let end = index + 1;
+        while (source[end] === "\r" || source[end] === "\n") {
+          end += 1;
+        }
+        return `${source.slice(0, start)}\n${source.slice(end)}`;
+      }
+    }
+  }
+  throw new Error(`Generated game.js function was not closed: ${functionName}`);
 }
 
 function createGameJson() {
