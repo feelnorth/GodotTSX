@@ -76,6 +76,7 @@ function main() {
     logger: message => console.log(message),
   });
   const runtimeProfile = createRuntimeProfile(miniGameProfile, godotMainScene, minigameResources, webExportMetadata);
+  const runtimeRenderStrategy = createRuntimeRenderStrategy(renderStrategy, runtimeProfile);
 
   const fileSizes = createFileSizeMap(assets);
   const remoteAssetMap = createRemoteAssetMap(assets);
@@ -90,7 +91,7 @@ function main() {
       compressedWasmMap,
       runtimeLogEndpoint,
       runtimeLogSession,
-      renderStrategy,
+      runtimeRenderStrategy,
       runtimeProfile,
     ),
   );
@@ -104,7 +105,7 @@ function main() {
       remoteAssetBaseUrl,
       runtimeLogEndpoint,
       runtimeLogSession,
-      renderStrategy,
+      runtimeRenderStrategy,
       runtimeProfile,
     ),
   );
@@ -115,7 +116,7 @@ function main() {
       remoteAssetBaseUrl,
       runtimeLogEndpoint,
       runtimeLogSession,
-      renderStrategy,
+      runtimeRenderStrategy,
       runtimeProfile,
     ),
   );
@@ -323,8 +324,7 @@ function createGameJs(
   const runtimeLogSessionJson = JSON.stringify(runtimeLogSession);
   const wasmInstantiateModeJson = JSON.stringify((process.env.WECHAT_MINIGAME_WASM_INSTANTIATE_MODE || "path").trim().toLowerCase());
   const runtimeProfileJson = JSON.stringify(runtimeProfile, null, 2).replace(/\n/g, "\n    ");
-  const runtimeRenderStrategy = createRuntimeRenderStrategy(renderStrategy, runtimeProfile);
-  const renderStrategyJson = JSON.stringify(runtimeRenderStrategy, null, 2).replace(/\n/g, "\n    ");
+  const renderStrategyJson = JSON.stringify(renderStrategy, null, 2).replace(/\n/g, "\n    ");
   const profileRuntimeSource = createProfileRuntimeSource(runtimeProfile);
   const source = `(function bootJsBradgeGodotMiniGame() {
   "use strict";
@@ -1600,7 +1600,9 @@ function createGeneratedReadme(miniGameAppId, remoteAssetBaseUrl, runtimeLogEndp
     : "当前包未启用测试期运行时日志回传；设置 `WECHAT_MINIGAME_RUNTIME_LOG_ENDPOINT` 后会把模拟器内错误回传给本机自动化脚本。";
   const renderStrategyLine =
     renderStrategy && renderStrategy.mode === "headless-canvas-validation"
-      ? "当前渲染策略是 `headless-canvas-validation`：Godot 以 `--headless` 验证 `papi.*` 语义，微信屏幕 canvas 绘制 Puerts Basketball-style 标记。这是阶段性验证画面，不代表 Puerts Basketball 最终渲染已还原。"
+      ? renderStrategy.screenCanvasVisualFallback === false
+        ? "当前渲染策略是 `headless-canvas-validation`：Godot 以 `--headless` 验证 `papi.*` 语义。WeChat canvas visual fallback is disabled by the commercial basketball profile."
+        : "当前渲染策略是 `headless-canvas-validation`：Godot 以 `--headless` 验证 `papi.*` 语义，微信屏幕 canvas 绘制 Puerts Basketball-style 标记。这是阶段性验证画面，不代表 Puerts Basketball 最终渲染已还原。"
       : `当前渲染策略是 \`${renderStrategy && renderStrategy.mode ? renderStrategy.mode : "unknown"}\`：${renderStrategy && renderStrategy.purpose ? renderStrategy.purpose : "未声明用途"}`;
   const profileLine = `当前 profile 是 \`${runtimeProfile.name}\`：${runtimeProfile.displayName}；Godot 主场景 \`${runtimeProfile.godotMainScene}\`，业务资源目录 \`${runtimeProfile.resourceSourceDir}\`。`;
 

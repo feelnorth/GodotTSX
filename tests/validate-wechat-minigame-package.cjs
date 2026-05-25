@@ -16,7 +16,7 @@ async function main() {
   const expectedAppId = expectedMiniGameAppId();
   const expectedRemoteBaseUrl = expectedRemoteAssetBaseUrl();
   const expectedRuntimeLogEndpoint = expectedRuntimeLogEndpointValue();
-  const expectedRenderStrategy = expectedRenderStrategyValue();
+  let expectedRenderStrategy = expectedRenderStrategyValue();
   const remoteMode = Boolean(expectedRemoteBaseUrl);
   const remoteWasmEnabled = expectedRemoteWasmEnabled();
 
@@ -101,6 +101,7 @@ async function main() {
   assert.strictEqual(manifest.godot.executable, "godot/index");
   assert.strictEqual(manifest.godot.mainPack, "godot/index.pck");
   const expectedProfile = expectedMiniGameProfile(manifest);
+  expectedRenderStrategy = expectedRenderStrategyForProfile(expectedRenderStrategy, manifest.profile);
   assert.strictEqual(manifest.profile.name, expectedProfile.name);
   assert.strictEqual(manifest.godot.mainScene, expectedProfile.godotMainScene);
   assert.strictEqual(manifest.profile.godotMainScene, expectedProfile.godotMainScene);
@@ -235,6 +236,11 @@ async function main() {
       canvasFallbackAllowed: false,
       directVisualOverlayAllowed: false,
     });
+    assert.strictEqual(manifest.godot.renderStrategy.screenCanvasVisualFallback, false);
+    assert.ok(
+      !manifest.godot.renderStrategy.expectedRuntimeLogs.some(source => /^wechat-canvas-visual-/.test(source)),
+      "basketball commercial render strategy must not expect WeChat canvas visual fallback logs.",
+    );
     assert.doesNotMatch(gameJs, /__jsbradgeVisualBridgeDemo/);
     assert.doesNotMatch(gameJs, /basketball-canvas-validation-ready/);
     assert.doesNotMatch(gameJs, /startBasketballCanvasValidationDemo/);
@@ -375,6 +381,10 @@ async function main() {
   assert.match(godotRuntimeJs, /Chrome\/120\.0\.0\.0/);
 
   const readme = read("README.md");
+  if (expectedProfile.name === "basketball") {
+    assert.doesNotMatch(readme, /微信屏幕 canvas 绘制/);
+    assert.match(readme, /WeChat canvas visual fallback is disabled/);
+  }
   assert.match(readme, /真机运行、上传审核、WebGL、音频、输入和文件系统兼容仍需要后续验证/);
 
   await validatePuertsCompatSandbox();
@@ -418,6 +428,19 @@ function expectedRuntimeLogSession() {
 
 function expectedRenderStrategyValue() {
   return resolveRenderStrategy(process.env);
+}
+
+function expectedRenderStrategyForProfile(renderStrategy, profile) {
+  if (!profile || profile.name !== "basketball" || !profile.commercialPolicy || profile.commercialPolicy.canvasFallbackAllowed !== false) {
+    return renderStrategy;
+  }
+  return {
+    ...renderStrategy,
+    screenCanvasVisualFallback: false,
+    expectedRuntimeLogs: Array.isArray(renderStrategy.expectedRuntimeLogs)
+      ? renderStrategy.expectedRuntimeLogs.filter(source => !/^wechat-canvas-visual-/.test(String(source || "")))
+      : [],
+  };
 }
 
 function expectedMiniGameProfile(manifest) {
