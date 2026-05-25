@@ -3,7 +3,9 @@ const path = require("path");
 
 const root = path.resolve(__dirname, "..", "..");
 const packagePath = "puerts/puerts_unity_webgl_demo/build-minigame/2_Basketball/minigame";
-const referenceDir = path.join(root, ...packagePath.split("/"));
+const referenceDir = path.resolve(
+  process.env.JSBRADGE_PUERTS_WECHAT_REFERENCE_DIR || path.join(root, ...packagePath.split("/")),
+);
 const defaultOutDir = path.join(root, ".generated-checks", "puerts-reference", "basketball-wechat");
 
 const requiredFiles = {
@@ -12,6 +14,8 @@ const requiredFiles = {
   puertsRuntime: "puerts-runtime.js",
   unityFramework: "webgl.wasm.framework.unityweb.js",
   projectConfig: "project.config.json",
+  wasmCodeDir: "wasmcode",
+  dataPackageDir: "data-package",
 };
 
 function parseArgs(argv) {
@@ -64,7 +68,7 @@ function main() {
   }
 
   if (!fs.existsSync(referenceDir) || !fs.statSync(referenceDir).isDirectory()) {
-    console.error(`Puerts Unity WeChat reference package was not found: ${packagePath}`);
+    console.error(`Puerts Unity WeChat reference package was not found: ${packagePath} (${referenceDir})`);
     process.exitCode = 1;
     return;
   }
@@ -88,7 +92,7 @@ function main() {
     status: options.noDevtools ? "environment-blocked" : "pending-devtools-capture",
     blockedReason: options.noDevtools
       ? "Reference package exists, but WeChat DevTools capture was skipped by --no-devtools; no screenshot or runtime log was generated."
-      : null,
+      : "Reference package exists. DevTools screenshot/runtime capture is still pending and was not attempted by this script.",
     expectedEvidenceFiles: ["reference-evidence.json", "screenshot.png", "runtime-log.json"],
   };
 

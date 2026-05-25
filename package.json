@@ -9,7 +9,7 @@
     "build": "tsc -p tsconfig.json",
     "check": "tsc -p tsconfig.json --noEmit",
     "pretest": "npm run generate:godot-api",
-    "test": "npm run test:scaffold && npm run test:js-core && npm run test:gdscript-bridge && npm run test:wechat-host && npm run test:wechat-wasm-transport && npm run test:godot-api && npm run test:puerts-style-runtime && npm run test:puerts-basketball-port && npm run test:puerts-basketball-reference && npm run test:generator && npm run test:commercial && npm run test:exports",
+    "test": "npm run test:scaffold && npm run test:js-core && npm run test:gdscript-bridge && npm run test:wechat-host && npm run test:wechat-wasm-transport && npm run test:godot-api && npm run test:puerts-style-runtime && npm run test:puerts-basketball-port && npm run test:puerts-basketball-reference && npm run test:wechat-basketball-reference && npm run test:generator && npm run test:commercial && npm run test:exports",
     "test:scaffold": "node tests/validate-godot-scaffold.cjs",
     "test:js-core": "npm run build && node tests/js-core-regression.mjs",
     "test:gdscript-bridge": "node tests/validate-gdscript-bridge-runtime.cjs",

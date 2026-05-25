@@ -24,8 +24,31 @@ assert.strictEqual(manifest.kind, "puerts-unity-wechat-reference");
 assert.strictEqual(manifest.status, "environment-blocked");
 assert.strictEqual(manifest.packagePath, "puerts/puerts_unity_webgl_demo/build-minigame/2_Basketball/minigame");
 assert.strictEqual(manifest.files.gameJs, true);
+assert.strictEqual(manifest.files.gameJson, true);
 assert.strictEqual(manifest.files.puertsRuntime, true);
 assert.strictEqual(manifest.files.unityFramework, true);
+assert.strictEqual(manifest.files.projectConfig, true);
+assert.strictEqual(manifest.files.wasmCodeDir, true);
+assert.strictEqual(manifest.files.dataPackageDir, true);
 assert.match(manifest.blockedReason, /--no-devtools/);
+assert.deepStrictEqual(manifest.expectedEvidenceFiles, ["reference-evidence.json", "screenshot.png", "runtime-log.json"]);
+assert.strictEqual(fs.existsSync(path.join(evidenceDir, "screenshot.png")), false);
+assert.strictEqual(fs.existsSync(path.join(evidenceDir, "runtime-log.json")), false);
+
+const strippedPackageDir = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-wechat-reference-stripped-"));
+for (const fileName of ["game.js", "game.json", "puerts-runtime.js", "webgl.wasm.framework.unityweb.js", "project.config.json"]) {
+  fs.writeFileSync(path.join(strippedPackageDir, fileName), "");
+}
+const strippedResult = childProcess.spawnSync(process.execPath, [script, "--out", evidenceDir, "--no-devtools"], {
+  cwd: root,
+  encoding: "utf8",
+  env: {
+    ...process.env,
+    JSBRADGE_PUERTS_WECHAT_REFERENCE_DIR: strippedPackageDir,
+  },
+  windowsHide: true,
+});
+assert.notStrictEqual(strippedResult.status, 0, "stripped reference package without payload directories must fail.");
+assert.match(strippedResult.stderr, /wasmcode|data-package/);
 
 console.log("WeChat Basketball reference evidence regression passed.");
