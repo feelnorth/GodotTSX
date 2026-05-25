@@ -40,6 +40,9 @@ console.log(
     `${report.received || 0} log(s)`,
     `profile=${report.packageSnapshot?.manifest?.profile?.name || "unknown"}`,
     `basketballSmoke=${report.papiBasketballSmokePassedCount || 0}`,
+    `commercialSmoke=${report.basketballCommercialSmokePassedCount || 0}`,
+    `touch=${report.basketballTouchInputObservedCount || 0}`,
+    `shot=${report.basketballShotStateChangedCount || 0}`,
     `visual=${report.consoleScreenshot?.report?.orangeMarkerPixels || 0}/` +
       `${report.consoleScreenshot?.report?.cyanMarkerPixels || 0}/` +
       `${report.consoleScreenshot?.report?.yellowMarkerPixels || 0}`,

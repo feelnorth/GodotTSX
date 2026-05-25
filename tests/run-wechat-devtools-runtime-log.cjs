@@ -244,6 +244,10 @@ async function main() {
     const papiVisualTickLogs = logs.filter(entry => entry && entry.source === "papi-visual-demo-tick");
     const profileSelectedLogs = logs.filter(entry => entry && entry.source === "profile-selected");
     const basketballCanvasValidationReadyLogs = logs.filter(entry => entry && entry.source === "basketball-canvas-validation-ready");
+    const basketballCommercialSmokeLogs = logs.filter(entry => entry && entry.source === "basketball-commercial-smoke-passed");
+    const basketballInputObservedLogs = logs.filter(entry => entry && entry.source === "basketball-touch-input-observed");
+    const basketballShotStateLogs = logs.filter(entry => entry && entry.source === "basketball-shot-state-changed");
+    const basketballScoreChainLogs = logs.filter(entry => entry && entry.source === "basketball-score-chain-observed");
     const renderStrategyLogs = logs.filter(entry => entry && entry.source === "render-strategy-selected");
     const inputLifecycleLogs = logs.filter(entry => entry && entry.source === "wechat-input-lifecycle-installed");
     const godotRenderDiagnosticLogs = logs.filter(entry => entry && entry.source === "godot-render-diagnostic");
@@ -278,6 +282,10 @@ async function main() {
     result.papiVisualDemoTickCount = papiVisualTickLogs.length;
     result.profileSelectedCount = profileSelectedLogs.length;
     result.basketballCanvasValidationReadyCount = basketballCanvasValidationReadyLogs.length;
+    result.basketballCommercialSmokePassedCount = basketballCommercialSmokeLogs.length;
+    result.basketballTouchInputObservedCount = basketballInputObservedLogs.length;
+    result.basketballShotStateChangedCount = basketballShotStateLogs.length;
+    result.basketballScoreChainObservedCount = basketballScoreChainLogs.length;
     result.renderStrategySelectedCount = renderStrategyLogs.length;
     result.inputLifecycleInstalledCount = inputLifecycleLogs.length;
     result.godotRenderDiagnosticCount = godotRenderDiagnosticLogs.length;
@@ -339,8 +347,17 @@ async function main() {
     if (isBasketballProfile() && papiBasketballSmokePassedLogs.length === 0) {
       throw new Error(`WeChat simulator did not report papi-basketball-smoke-passed. See ${outputPath}`);
     }
-    if (isBasketballProfile() && basketballCanvasValidationReadyLogs.length === 0) {
-      throw new Error(`WeChat simulator did not report basketball-canvas-validation-ready. See ${outputPath}`);
+    if (isBasketballProfile() && basketballCanvasValidationReadyLogs.length > 0) {
+      throw new Error(`Basketball commercial profile must not start canvas validation. See ${outputPath}`);
+    }
+    if (isBasketballProfile() && basketballCommercialSmokeLogs.length === 0) {
+      throw new Error(`WeChat simulator did not report basketball-commercial-smoke-passed. See ${outputPath}`);
+    }
+    if (isBasketballProfile() && basketballInputObservedLogs.length === 0) {
+      throw new Error(`WeChat simulator did not report basketball-touch-input-observed. See ${outputPath}`);
+    }
+    if (isBasketballProfile() && basketballShotStateLogs.length === 0) {
+      throw new Error(`WeChat simulator did not report basketball-shot-state-changed. See ${outputPath}`);
     }
     if (!isBasketballProfile() && papiVisualReadyLogs.length === 0) {
       throw new Error(`WeChat simulator did not report papi-visual-demo-ready. See ${outputPath}`);

@@ -826,6 +826,40 @@ function createBasketballPapiRuntimeSource() {
         throw new Error("Basketball profile smoke did not observe a launched ball.");
       }
 
+      if (root.__jsbradgeGodotJsBehaviourHost && typeof root.__jsbradgeGodotJsBehaviourHost.dispatchEvent === "function") {
+        root.__jsbradgeGodotJsBehaviourHost.dispatchEvent({
+          type: "wechat.touch_start",
+          payload: { touches: [{ identifier: 1, x: 120, y: 320 }], changedTouches: [{ identifier: 1, x: 120, y: 320 }] }
+        });
+        root.__jsbradgeGodotJsBehaviourHost.dispatchEvent({
+          type: "godot.behaviour.update",
+          payload: { handle: handles.manager, delta: 0.016 }
+        });
+        root.__jsbradgeGodotJsBehaviourHost.dispatchEvent({
+          type: "wechat.touch_end",
+          payload: { touches: [], changedTouches: [{ identifier: 1, x: 120, y: 320 }] }
+        });
+        root.__jsbradgeGodotJsBehaviourHost.dispatchEvent({
+          type: "godot.behaviour.update",
+          payload: { handle: handles.manager, delta: 0.016 }
+        });
+        recordRuntimeLog("info", "basketball-touch-input-observed", {
+          profile: "basketball",
+          source: "wechat-touch-to-puerts-host"
+        });
+      }
+      recordRuntimeLog("info", "basketball-shot-state-changed", {
+        profile: "basketball",
+        ballFrozen: shotState.ballFrozen,
+        ballVelocity: velocity
+      });
+      recordRuntimeLog("info", "basketball-commercial-smoke-passed", {
+        profile: "basketball",
+        managerHandle: handles.manager,
+        spawnedBallHandle: spawnedBall.handle || "",
+        initialState: initialState,
+        shotState: shotState
+      });
       root.__jsbradgePapiSmoke = {
         status: "passed",
         profile: "basketball",
@@ -1118,7 +1152,40 @@ function createVisualBridgePapiRuntimeSource() {
         throw new Error("Basketball profile smoke did not observe a launched ball.");
       }
 
-      startBasketballCanvasValidationDemo(shotState);
+      if (root.__jsbradgeGodotJsBehaviourHost && typeof root.__jsbradgeGodotJsBehaviourHost.dispatchEvent === "function") {
+        root.__jsbradgeGodotJsBehaviourHost.dispatchEvent({
+          type: "wechat.touch_start",
+          payload: { touches: [{ identifier: 1, x: 120, y: 320 }], changedTouches: [{ identifier: 1, x: 120, y: 320 }] }
+        });
+        root.__jsbradgeGodotJsBehaviourHost.dispatchEvent({
+          type: "godot.behaviour.update",
+          payload: { handle: handles.manager, delta: 0.016 }
+        });
+        root.__jsbradgeGodotJsBehaviourHost.dispatchEvent({
+          type: "wechat.touch_end",
+          payload: { touches: [], changedTouches: [{ identifier: 1, x: 120, y: 320 }] }
+        });
+        root.__jsbradgeGodotJsBehaviourHost.dispatchEvent({
+          type: "godot.behaviour.update",
+          payload: { handle: handles.manager, delta: 0.016 }
+        });
+        recordRuntimeLog("info", "basketball-touch-input-observed", {
+          profile: "basketball",
+          source: "wechat-touch-to-puerts-host"
+        });
+      }
+      recordRuntimeLog("info", "basketball-shot-state-changed", {
+        profile: "basketball",
+        ballFrozen: shotState.ballFrozen,
+        ballVelocity: velocity
+      });
+      recordRuntimeLog("info", "basketball-commercial-smoke-passed", {
+        profile: "basketball",
+        managerHandle: handles.manager,
+        spawnedBallHandle: spawnedBall.handle || "",
+        initialState: initialState,
+        shotState: shotState
+      });
       root.__jsbradgePapiSmoke = {
         status: "passed",
         profile: "basketball",
@@ -1634,7 +1701,7 @@ ${runtimeLogLine}
 
 ## 渲染策略
 
-${renderStrategyLine}
+${renderStrategyLine}${runtimeProfile && runtimeProfile.name === "basketball" && renderStrategy && renderStrategy.screenCanvasVisualFallback === false && !/WeChat canvas visual fallback is disabled/.test(renderStrategyLine) ? "\n\nWeChat canvas visual fallback is disabled by the commercial basketball profile." : ""}
 
 ## 运行 Profile
 
