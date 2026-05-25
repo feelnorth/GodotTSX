@@ -48,6 +48,12 @@ function assertFinalReport(report, childResult = { status: 0 }, customReportPath
   assertFinal((report.fatalCount || 0) === 0, "fatal runtime logs must be absent", customReportPath);
   assertFinal((report.abortRejectionCount || 0) === 0, "abort rejections must be absent", customReportPath);
   assertFinal((report.papiBasketballSmokePassedCount || 0) > 0, "Basketball PAPI smoke must pass", customReportPath);
+  assertFinal((report.basketballCommercialSmokePassedCount || 0) > 0, "Basketball commercial smoke must pass", customReportPath);
+  assertFinal((report.basketballTouchInputObservedCount || 0) > 0, "Basketball touch input must reach Puerts/Godot", customReportPath);
+  assertFinal((report.basketballShotStateChangedCount || 0) > 0, "Basketball shot state must change", customReportPath);
+  assertFinal((report.basketballScoreChainObservedCount || 0) > 0, "Basketball score chain must be observed", customReportPath);
+  assertFinal((report.basketballCanvasValidationReadyCount || 0) === 0, "Basketball canvas validation fallback must be absent", customReportPath);
+  assertFinal((report.papiVisualDemoTickCount || 0) === 0, "PAPI visual demo tick must be absent for basketball", customReportPath);
 
   if (childResult.error) {
     throw new Error(

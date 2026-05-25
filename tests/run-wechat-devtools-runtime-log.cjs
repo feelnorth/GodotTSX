@@ -360,6 +360,9 @@ async function main() {
     if (isBasketballProfile() && basketballShotStateLogs.length === 0) {
       throw new Error(`WeChat simulator did not report basketball-shot-state-changed. See ${outputPath}`);
     }
+    if (isBasketballProfile() && basketballScoreChainLogs.length === 0) {
+      throw new Error(`Basketball score chain must be observed. See ${outputPath}`);
+    }
     if (!isBasketballProfile() && papiVisualReadyLogs.length === 0) {
       throw new Error(`WeChat simulator did not report papi-visual-demo-ready. See ${outputPath}`);
     }

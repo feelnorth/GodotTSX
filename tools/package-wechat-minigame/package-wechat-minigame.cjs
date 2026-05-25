@@ -831,6 +831,31 @@ function createBasketballPapiSmokeSource() {
       }
 
       return runBasketballTouchInputSmoke(handles).then(function finishBasketballSmoke() {
+        callPapiSmoke("papi.object.call", {
+          target: handles.manager,
+          method: "record_prescore",
+          args: [spawnedBall]
+        });
+        callPapiSmoke("papi.object.call", {
+          target: handles.manager,
+          method: "record_score",
+          args: [spawnedBall]
+        });
+        const scoredState = callPapiSmoke("papi.object.call", {
+          target: handles.manager,
+          method: "get_game_state",
+          args: []
+        });
+        const beforeScore = Number(initialState.score || 0);
+        const afterScore = Number(scoredState && scoredState.score || 0);
+        if (!scoredState || afterScore <= beforeScore) {
+          throw new Error("Basketball score chain did not increase score.");
+        }
+        recordRuntimeLog("info", "basketball-score-chain-observed", {
+          profile: "basketball",
+          beforeScore: beforeScore,
+          afterScore: afterScore
+        });
         recordRuntimeLog("info", "basketball-shot-state-changed", {
           profile: "basketball",
           ballFrozen: shotState.ballFrozen,
