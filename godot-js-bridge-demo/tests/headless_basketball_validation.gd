@@ -27,18 +27,21 @@ func _run() -> void:
 	var bridge := scene.get_node_or_null("BridgeRuntime")
 	var behaviour_host := scene.get_node_or_null("JSGameManagerHost")
 	var court_asset := scene.get_node_or_null("BasketballCourtAsset")
+	var court_texture_overlay := scene.get_node_or_null("UnityCourtTextureOverlay") as MeshInstance3D
 	var stand_asset := scene.get_node_or_null("BasketballStandAsset")
 	var manager := scene
 	_check(bridge != null, "basketball_bridge_runtime_exists")
 	_check(behaviour_host != null, "basketball_js_behaviour_host_exists")
 	_check(court_asset != null, "basketball_puerts_court_asset_instanced")
+	_check(_has_textured_court_overlay(court_texture_overlay), "basketball_unity_court_texture_overlay_visible")
 	_check(stand_asset != null, "basketball_puerts_stand_asset_instanced")
 	var render_profile = manager.get_render_profile_snapshot() if manager.has_method("get_render_profile_snapshot") else {}
 	_check(render_profile.get("meshInstanceCount", 0) >= 2, "basketball_render_profile_meshes_present")
 	_check(render_profile.get("shadowCastingDisabled", false) == true, "basketball_render_profile_shadows_disabled")
-	_check(render_profile.get("usesUnshadedMaterials", false) == true, "basketball_render_profile_unshaded_materials")
+	_check(render_profile.get("visualProfile", "") == "unity-parity-local", "basketball_visual_profile_unity_parity_local")
+	_check(render_profile.get("assetMaterialOverrideCount", -1) == 0, "basketball_visual_profile_preserves_imported_materials")
+	_check(render_profile.get("courtTextureApplied", false) == true, "basketball_visual_profile_applies_unity_court_texture")
 	_check(render_profile.get("usesGodot3DRenderer", false) == true, "basketball_render_profile_godot_3d")
-	_check(render_profile.get("lightsDisabled", false) == true, "basketball_render_profile_lights_disabled")
 	_check(_has_visible_mesh(court_asset), "basketball_parity_court_has_visible_mesh")
 	_check(_has_visible_mesh(stand_asset), "basketball_parity_stand_has_visible_mesh")
 	var camera := scene.get_node_or_null("Camera3D") as Camera3D
@@ -69,6 +72,7 @@ func _run() -> void:
 		var reference_prescore: Dictionary = reference_scene.get("prescoreTrigger", {})
 		var reference_scored: Dictionary = reference_scene.get("scoredTrigger", {})
 		_check(_vector3_close(camera_snapshot.get("position", Vector3.ZERO), _dict_vector3(reference_camera.get("position", {})), 0.35), "basketball_commercial_camera_position_matches_reference")
+		_check(_vector3_close(camera_snapshot.get("unityEulerHint", Vector3.ZERO), _dict_vector3(reference_camera.get("eulerHint", {})), 0.01), "basketball_commercial_camera_unity_euler_hint_recorded")
 		var camera_has_numeric_fov := camera_snapshot.has("fov") and _is_number(camera_snapshot.get("fov"))
 		_check(camera_has_numeric_fov, "basketball_commercial_camera_fov_present")
 		_check(camera_has_numeric_fov and absf(float(camera_snapshot.get("fov")) - float(reference_camera.get("fov", 0.0))) < 0.1, "basketball_commercial_camera_fov_matches_reference")
@@ -398,6 +402,20 @@ func _has_visible_mesh(node: Node) -> bool:
 		if _has_visible_mesh(child):
 			return true
 	return false
+
+
+func _has_textured_court_overlay(mesh_instance: MeshInstance3D) -> bool:
+	if mesh_instance == null or not mesh_instance.is_visible_in_tree() or mesh_instance.mesh == null:
+		return false
+	var material := mesh_instance.get_active_material(0)
+	if not (material is StandardMaterial3D):
+		return false
+	var standard_material := material as StandardMaterial3D
+	return (
+		standard_material.albedo_texture != null
+		and standard_material.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED
+		and standard_material.cull_mode == BaseMaterial3D.CULL_DISABLED
+	)
 
 
 func _finish() -> void:

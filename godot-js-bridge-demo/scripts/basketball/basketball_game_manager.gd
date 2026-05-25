@@ -16,6 +16,7 @@ const JS_BEHAVIOUR_HOST_SCRIPT := preload("res://scripts/bridge/js_behaviour_hos
 @export var scored_trigger_path: NodePath = NodePath("ScoredTrigger")
 @export var diagnostics_visual_enabled := false
 @export var wechat_canvas_fallback_allowed := false
+@export var mobile_safe_materials_enabled := false
 
 var current_ball: RigidBody3D
 var score := 0
@@ -311,6 +312,7 @@ func _configure_commercial_camera() -> void:
 	camera.current = true
 	camera.fov = 60.0
 	camera.global_position = Vector3(-1.26, 10.76, -7.29)
+	camera.set_meta("unity_euler_hint", Vector3(45.144, 48.361, 0.0))
 	camera.look_at(Vector3(5.69, 2.8, 0.0), Vector3.UP)
 
 
@@ -342,10 +344,13 @@ func _snapshot_node3d(node: Node3D) -> Dictionary:
 		"position": node.position,
 		"globalPosition": node.global_position,
 		"rotation": node.rotation,
+		"rotationDegrees": node.rotation_degrees,
 		"scale": node.scale
 	}
 	if node is Camera3D:
 		result["fov"] = (node as Camera3D).fov
+		if node.has_meta("unity_euler_hint"):
+			result["unityEulerHint"] = node.get_meta("unity_euler_hint")
 	return result
 
 
@@ -390,16 +395,21 @@ func _apply_mobile_safe_scene_profile() -> void:
 	_render_profile = {
 		"meshInstanceCount": 0,
 		"shadowCastingDisabled": true,
-		"usesUnshadedMaterials": true,
+		"usesUnshadedMaterials": mobile_safe_materials_enabled,
 		"usesGodot3DRenderer": true,
-		"lightsDisabled": true
+		"lightsDisabled": true,
+		"visualProfile": "wechat-mobile-safe" if mobile_safe_materials_enabled else "unity-parity-local",
+		"assetMaterialOverrideCount": 0,
+		"usesImportedMaterials": not mobile_safe_materials_enabled
 	}
 	var court := get_node_or_null("BasketballCourtAsset")
 	if court != null:
-		_apply_mobile_safe_materials(court, _material(Color(0.06, 0.37, 0.32, 1.0)))
+		_apply_scene_asset_profile(court, _material(Color(0.06, 0.37, 0.32, 1.0)))
+		if not mobile_safe_materials_enabled:
+			_render_profile["courtTextureApplied"] = _apply_unity_court_texture(court)
 	var stand := get_node_or_null("BasketballStandAsset")
 	if stand != null:
-		_apply_mobile_safe_materials(stand, _material(Color(0.92, 0.96, 1.0, 1.0)))
+		_apply_scene_asset_profile(stand, _material(Color(0.92, 0.96, 1.0, 1.0)))
 	var light := get_node_or_null("DirectionalLight3D") as Light3D
 	if light != null:
 		light.shadow_enabled = false
@@ -408,16 +418,47 @@ func _apply_mobile_safe_scene_profile() -> void:
 		_render_profile["lightsDisabled"] = not light.visible and is_zero_approx(light.light_energy)
 
 
-func _apply_mobile_safe_materials(node: Node, material: Material) -> void:
+func _apply_scene_asset_profile(node: Node, material: Material) -> void:
 	if node is MeshInstance3D:
 		var mesh_instance := node as MeshInstance3D
-		mesh_instance.material_override = material
+		if mobile_safe_materials_enabled:
+			mesh_instance.material_override = material
 		mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_render_profile["meshInstanceCount"] = int(_render_profile.get("meshInstanceCount", 0)) + 1
 		_render_profile["shadowCastingDisabled"] = bool(_render_profile.get("shadowCastingDisabled", true)) and mesh_instance.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_render_profile["usesUnshadedMaterials"] = bool(_render_profile.get("usesUnshadedMaterials", true)) and material is StandardMaterial3D and (material as StandardMaterial3D).shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED
+		if mesh_instance.material_override != null:
+			_render_profile["assetMaterialOverrideCount"] = int(_render_profile.get("assetMaterialOverrideCount", 0)) + 1
+		if mobile_safe_materials_enabled:
+			_render_profile["usesUnshadedMaterials"] = bool(_render_profile.get("usesUnshadedMaterials", true)) and material is StandardMaterial3D and (material as StandardMaterial3D).shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED
 	for child in node.get_children():
-		_apply_mobile_safe_materials(child, material)
+		_apply_scene_asset_profile(child, material)
+
+
+func _apply_unity_court_texture(node: Node) -> bool:
+	var texture := load("res://assets/basketball/models/12.jpeg") as Texture2D
+	if texture == null:
+		return false
+	return _apply_texture_to_named_mesh(node, "Court", texture)
+
+
+func _apply_texture_to_named_mesh(node: Node, mesh_name: String, texture: Texture2D) -> bool:
+	var applied := false
+	if node is MeshInstance3D and node.name == mesh_name:
+		var mesh_instance := node as MeshInstance3D
+		var mesh := mesh_instance.mesh
+		if mesh != null and mesh.get_surface_count() > 0:
+			var base_material := mesh.surface_get_material(0)
+			var material := StandardMaterial3D.new()
+			if base_material is StandardMaterial3D:
+				material = (base_material as StandardMaterial3D).duplicate(true)
+			material.albedo_color = Color.WHITE
+			material.albedo_texture = texture
+			material.roughness = 0.75
+			mesh_instance.set_surface_override_material(0, material)
+			applied = true
+	for child in node.get_children():
+		applied = _apply_texture_to_named_mesh(child, mesh_name, texture) or applied
+	return applied
 
 
 func _ensure_mesh_box(node_name: String, size: Vector3, position: Vector3, color: Color, direct_visual: bool = false) -> MeshInstance3D:
