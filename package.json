@@ -23,6 +23,7 @@
     "test:exports": "npm run build && node tests/export-interface-regression.mjs && tsc --noEmit --target ES2020 --module ES2020 --moduleResolution node --strict --skipLibCheck tests/export-interface-types.ts",
     "test:godot-demo": "node tests/run-godot-demo-validation.cjs",
     "test:godot-basketball": "node tests/run-godot-basketball-validation.cjs",
+    "test:puerts-basketball-reference": "node tests/puerts-basketball-reference-regression.cjs",
     "test:godot-web-export": "node tests/run-godot-web-export.cjs",
     "test:real-godot-api": "node tests/real-godot-api-generation.cjs",
     "package:wechat-minigame": "node tools/package-wechat-minigame/package-wechat-minigame.cjs",
