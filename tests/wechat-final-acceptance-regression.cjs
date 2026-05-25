@@ -133,7 +133,7 @@ test("final acceptance failure mentions parity baseline before commercial comple
         },
         { status: 0 }
       ),
-    /parity|Puerts reference/i
+    /Puerts reference parity baseline/i
   );
 });
 
