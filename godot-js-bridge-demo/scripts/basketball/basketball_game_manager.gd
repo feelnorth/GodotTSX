@@ -5,6 +5,10 @@ signal basketball_ball_spawned(ball: RigidBody3D)
 signal basketball_ball_shot(power: float, velocity: Vector3)
 signal basketball_score_changed(score: int)
 
+const COMMERCIAL_BALL_RADIUS := 0.15
+const COMMERCIAL_BALL_BOUNCE := 0.8
+const COMMERCIAL_BALL_FRICTION := 0.6
+
 @export var bridge_runtime_path: NodePath = NodePath("BridgeRuntime")
 @export var ball_spawn_point_path: NodePath = NodePath("BallSpawnPoint")
 @export var prescore_trigger_path: NodePath = NodePath("PrescoreTrigger")
@@ -157,15 +161,22 @@ func _on_scored_body_entered(body: Node3D) -> void:
 func _create_ball() -> RigidBody3D:
 	var ball := RigidBody3D.new()
 	ball.name = "BasketballBall"
+	ball.mass = 1.0
+	ball.gravity_scale = 1.0
+	ball.continuous_cd = true
 	ball.contact_monitor = true
 	ball.max_contacts_reported = 4
 	ball.add_to_group("basketball_ball")
+	var physics_material := PhysicsMaterial.new()
+	physics_material.bounce = COMMERCIAL_BALL_BOUNCE
+	physics_material.friction = COMMERCIAL_BALL_FRICTION
+	ball.physics_material_override = physics_material
 
 	var mesh_instance := MeshInstance3D.new()
 	mesh_instance.name = "BallMesh"
 	var sphere := SphereMesh.new()
-	sphere.radius = 0.24
-	sphere.height = 0.48
+	sphere.radius = COMMERCIAL_BALL_RADIUS
+	sphere.height = COMMERCIAL_BALL_RADIUS * 2.0
 	mesh_instance.mesh = sphere
 	mesh_instance.material_override = _material(Color(1.0, 0.45, 0.08, 1.0))
 	ball.add_child(mesh_instance)
@@ -173,7 +184,7 @@ func _create_ball() -> RigidBody3D:
 	var collision := CollisionShape3D.new()
 	collision.name = "BallCollision"
 	var shape := SphereShape3D.new()
-	shape.radius = 0.24
+	shape.radius = COMMERCIAL_BALL_RADIUS
 	collision.shape = shape
 	ball.add_child(collision)
 
@@ -237,9 +248,9 @@ func _configure_commercial_camera() -> void:
 	if camera == null:
 		return
 	camera.current = true
-	camera.fov = 56.0
-	camera.global_position = Vector3(6.2, 4.1, 7.4)
-	camera.look_at(Vector3(0.3, 0.75, 0.0), Vector3.UP)
+	camera.fov = 60.0
+	camera.global_position = Vector3(-1.26, 10.76, -7.29)
+	camera.look_at(Vector3(5.69, 2.8, 0.0), Vector3.UP)
 
 
 func _hide_direct_visual_overlay_when_disabled() -> void:
@@ -282,6 +293,10 @@ func _snapshot_area3d(area: Area3D) -> Dictionary:
 	snapshot["monitorable"] = area.monitorable
 	snapshot["collisionLayer"] = area.collision_layer
 	snapshot["collisionMask"] = area.collision_mask
+	var collision := area.get_node_or_null("CollisionShape3D") as CollisionShape3D
+	var box := collision.shape as BoxShape3D if collision != null else null
+	if box != null:
+		snapshot["size"] = box.size
 	return snapshot
 
 
@@ -295,8 +310,15 @@ func _snapshot_current_ball() -> Dictionary:
 	snapshot["linearVelocity"] = current_ball.linear_velocity
 	snapshot["angularVelocity"] = current_ball.angular_velocity
 	snapshot["mass"] = current_ball.mass
+	snapshot["gravityScale"] = current_ball.gravity_scale
 	snapshot["contactMonitor"] = current_ball.contact_monitor
 	snapshot["maxContactsReported"] = current_ball.max_contacts_reported
+	var material := current_ball.physics_material_override
+	var collision := current_ball.get_node_or_null("BallCollision") as CollisionShape3D
+	var sphere := collision.shape as SphereShape3D if collision != null else null
+	snapshot["radius"] = sphere.radius if sphere != null else 0.0
+	snapshot["bounce"] = material.bounce if material != null else 0.0
+	snapshot["friction"] = material.friction if material != null else 0.0
 	return snapshot
 
 
@@ -340,6 +362,8 @@ func _ensure_mesh_box(node_name: String, size: Vector3, position: Vector3, color
 		existing.position = position
 		existing.material_override = _direct_visual_material(color) if direct_visual else _material(color)
 		existing.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if direct_visual:
+			existing.visible = true
 		return existing
 	var mesh_instance := MeshInstance3D.new()
 	mesh_instance.name = node_name

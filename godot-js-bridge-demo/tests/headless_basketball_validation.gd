@@ -47,6 +47,21 @@ func _run() -> void:
 	_check(commercial_snapshot.get("wechatCanvasFallbackAllowed") == false, "basketball_commercial_canvas_fallback_forbidden")
 	_check(commercial_snapshot.get("courtAssetPresent") == true, "basketball_commercial_court_asset_present")
 	_check(commercial_snapshot.get("standAssetPresent") == true, "basketball_commercial_stand_asset_present")
+	var camera_snapshot: Dictionary = commercial_snapshot.get("camera", {})
+	var spawn_snapshot: Dictionary = commercial_snapshot.get("ballSpawnPoint", {})
+	var prescore_snapshot: Dictionary = commercial_snapshot.get("prescoreTrigger", {})
+	var scored_snapshot: Dictionary = commercial_snapshot.get("scoredTrigger", {})
+	var ball_snapshot: Dictionary = commercial_snapshot.get("ball", {})
+	_check(_vector3_close(camera_snapshot.get("position", Vector3.ZERO), Vector3(-1.26, 10.76, -7.29), 0.35), "basketball_commercial_camera_position")
+	_check(_vector3_close(spawn_snapshot.get("position", Vector3.ZERO), Vector3(2.95, 1.87, 0.0), 0.25), "basketball_commercial_spawn_position")
+	_check(_vector3_close(prescore_snapshot.get("position", Vector3.ZERO), Vector3(5.69, 3.056, 0.0), 0.25), "basketball_commercial_prescore_position")
+	_check(_vector3_close(scored_snapshot.get("position", Vector3.ZERO), Vector3(5.69, 2.707, 0.0), 0.25), "basketball_commercial_scored_position")
+	_check(_vector3_close(prescore_snapshot.get("size", Vector3.ZERO), Vector3(0.7, 0.1, 0.7), 0.05), "basketball_commercial_prescore_size")
+	_check(_vector3_close(scored_snapshot.get("size", Vector3.ZERO), Vector3(0.5, 0.1, 0.5), 0.05), "basketball_commercial_scored_size")
+	_check(absf(float(ball_snapshot.get("mass", 0.0)) - 1.0) < 0.01, "basketball_commercial_ball_mass")
+	_check(absf(float(ball_snapshot.get("radius", 0.0)) - 0.15) < 0.02, "basketball_commercial_ball_radius")
+	_check(absf(float(ball_snapshot.get("bounce", 0.0)) - 0.8) < 0.05, "basketball_commercial_ball_bounce")
+	_check(absf(float(ball_snapshot.get("friction", 0.0)) - 0.6) < 0.05, "basketball_commercial_ball_friction")
 	_check(int(ProjectSettings.get_setting("rendering/limits/opengl/max_lights_per_object", 8)) <= 1, "basketball_render_profile_limits_lights_per_object")
 	_check(int(ProjectSettings.get_setting("rendering/limits/opengl/max_renderable_lights", 32)) <= 1, "basketball_render_profile_limits_renderable_lights")
 	_check(int(ProjectSettings.get_setting("rendering/limits/opengl/max_renderable_elements", 65536)) <= 256, "basketball_render_profile_limits_renderable_elements")
@@ -117,9 +132,12 @@ func _run() -> void:
 	_check(connect_result.get("ok") == true, "basketball_signal_connect_with_arg")
 
 	var prescore := scene.get_node_or_null("PrescoreTrigger") as Area3D
-	prescore.body_entered.emit(manager.get("current_ball"))
-	await process_frame
-	var events = bridge.get_state_snapshot().get("apiEvents", [])
+	_check(prescore != null, "basketball_prescore_trigger_exists")
+	var events = []
+	if prescore != null:
+		prescore.body_entered.emit(manager.get("current_ball"))
+		await process_frame
+		events = bridge.get_state_snapshot().get("apiEvents", [])
 	_check(events.size() > 0, "basketball_signal_event_recorded")
 	if events.size() > 0:
 		var event = events[events.size() - 1]
@@ -210,6 +228,12 @@ func _color_close(actual: Color, expected: Color) -> bool:
 		and absf(actual.b - expected.b) < 0.01
 		and absf(actual.a - expected.a) < 0.01
 	)
+
+
+func _vector3_close(actual: Variant, expected: Vector3, tolerance: float) -> bool:
+	if not actual is Vector3:
+		return false
+	return (actual as Vector3).distance_to(expected) <= tolerance
 
 
 func _finish() -> void:
