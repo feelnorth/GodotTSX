@@ -174,13 +174,13 @@ async function main() {
   );
   assert.match(
     packageToolSource,
-    /Number\.isFinite\(beforeScore\).*Number\.isFinite\(afterScore\).*afterScore <= beforeScore/s,
-    "basketball score chain smoke must reject non-finite score evidence before logging success.",
+    /const beforeScore = initialState\.score;[\s\S]*const afterScore = scoredState && scoredState\.score;[\s\S]*typeof beforeScore !== "number"[\s\S]*Number\.isFinite\(beforeScore\)[\s\S]*typeof afterScore !== "number"[\s\S]*Number\.isFinite\(afterScore\)[\s\S]*afterScore <= beforeScore/,
+    "basketball score chain smoke must require raw finite numeric score evidence before logging success.",
   );
   assert.doesNotMatch(
     packageToolSource,
-    /Number\((?:initialState\.score|scoredState && scoredState\.score) \|\| 0\)/,
-    "basketball score chain smoke must not normalize invalid score evidence with || 0.",
+    /Number\((?:initialState\.score|scoredState && scoredState\.score|beforeScore|afterScore)(?:\s*\|\|\s*0)?\)/,
+    "basketball score chain smoke must not coerce raw score evidence before validation.",
   );
 
   const gameJs = read("game.js");

@@ -846,9 +846,16 @@ function createBasketballPapiSmokeSource() {
           method: "get_game_state",
           args: []
         });
-        const beforeScore = Number(initialState.score);
-        const afterScore = Number(scoredState && scoredState.score);
-        if (!scoredState || !Number.isFinite(beforeScore) || !Number.isFinite(afterScore) || afterScore <= beforeScore) {
+        const beforeScore = initialState.score;
+        const afterScore = scoredState && scoredState.score;
+        if (
+          !scoredState ||
+          typeof beforeScore !== "number" ||
+          !Number.isFinite(beforeScore) ||
+          typeof afterScore !== "number" ||
+          !Number.isFinite(afterScore) ||
+          afterScore <= beforeScore
+        ) {
           throw new Error("Basketball score chain did not increase score.");
         }
         recordRuntimeLog("info", "basketball-score-chain-observed", {
