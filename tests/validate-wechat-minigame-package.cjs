@@ -172,6 +172,16 @@ async function main() {
     /removeGeneratedFunctionSource/,
     "profile-specific game.js generation should not rely on a hand-written JS function pruner.",
   );
+  assert.match(
+    packageToolSource,
+    /Number\.isFinite\(beforeScore\).*Number\.isFinite\(afterScore\).*afterScore <= beforeScore/s,
+    "basketball score chain smoke must reject non-finite score evidence before logging success.",
+  );
+  assert.doesNotMatch(
+    packageToolSource,
+    /Number\((?:initialState\.score|scoredState && scoredState\.score) \|\| 0\)/,
+    "basketball score chain smoke must not normalize invalid score evidence with || 0.",
+  );
 
   const gameJs = read("game.js");
   assert.match(gameJs, /require\("\.\/adapter\/puerts-minigame-compat\.js"\)/);
