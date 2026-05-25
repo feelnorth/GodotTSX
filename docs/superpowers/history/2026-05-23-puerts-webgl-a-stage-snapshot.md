@@ -6,7 +6,7 @@
 
 ## 最终结论
 
-Puerts Basketball A 阶段已经以 `godot-webgl-direct` 路线通过 Gate 3 和 Gate 4 自动化验收。最终验收要求 Godot Renderer 直接输出到小游戏 canvas，不能用小游戏 JS/canvas 重绘或 marker fallback 冒充直出结果。
+Puerts Basketball A 阶段已经以 `godot-webgl-direct` 路线通过 Gate 3 和 Gate 4 自动化验收。A 阶段最终验收要求 Godot Renderer 直接输出到小游戏 canvas，不能用小游戏 JS/canvas 重绘或 marker fallback 冒充直出结果。
 
 ## 关键提交
 
