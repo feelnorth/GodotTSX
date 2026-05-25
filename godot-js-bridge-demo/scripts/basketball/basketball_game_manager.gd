@@ -8,6 +8,7 @@ signal basketball_score_changed(score: int)
 const COMMERCIAL_BALL_RADIUS := 0.15
 const COMMERCIAL_BALL_BOUNCE := 0.8
 const COMMERCIAL_BALL_FRICTION := 0.6
+const JS_BEHAVIOUR_HOST_SCRIPT := preload("res://scripts/bridge/js_behaviour_host.gd")
 
 @export var bridge_runtime_path: NodePath = NodePath("BridgeRuntime")
 @export var ball_spawn_point_path: NodePath = NodePath("BallSpawnPoint")
@@ -40,6 +41,7 @@ func _ready() -> void:
 	_configure_commercial_camera()
 	_hide_direct_visual_overlay_when_disabled()
 	_connect_score_triggers()
+	_register_commercial_handles()
 	spawn_ball()
 	var bridge := get_node_or_null(bridge_runtime_path)
 	if bridge != null and bridge.has_method("initialize"):
@@ -137,6 +139,32 @@ func reset_game() -> void:
 	basketball_score_changed.emit(score)
 
 
+func record_prescore(ball: Object) -> void:
+	if ball is RigidBody3D:
+		_prescore_bodies[ball.get_instance_id()] = true
+
+
+func record_score(ball: Object) -> void:
+	if ball is RigidBody3D and bool(_prescore_bodies.get(ball.get_instance_id(), false)):
+		score += 1
+		_prescore_bodies.erase(ball.get_instance_id())
+		print("score")
+		basketball_score_changed.emit(score)
+
+
+func _register_commercial_handles() -> void:
+	var bridge := get_node_or_null(bridge_runtime_path)
+	if bridge == null or not bridge.has_method("register_external_object"):
+		return
+	bridge.register_external_object("basketball_manager", self)
+	var prescore := get_node_or_null(prescore_trigger_path)
+	if prescore != null:
+		bridge.register_external_object("prescore_trigger", prescore)
+	var scored := get_node_or_null(scored_trigger_path)
+	if scored != null:
+		bridge.register_external_object("scored_trigger", scored)
+
+
 func _connect_score_triggers() -> void:
 	var prescore := get_node_or_null(prescore_trigger_path) as Area3D
 	if prescore != null and not prescore.body_entered.is_connected(_on_prescore_body_entered):
@@ -152,11 +180,8 @@ func _on_prescore_body_entered(body: Node3D) -> void:
 
 
 func _on_scored_body_entered(body: Node3D) -> void:
-	if body is RigidBody3D and bool(_prescore_bodies.get(body.get_instance_id(), false)):
-		score += 1
-		_prescore_bodies.erase(body.get_instance_id())
-		print("score")
-		basketball_score_changed.emit(score)
+	if body is RigidBody3D:
+		basketball_ball_shot.emit(0.0, body.linear_velocity)
 
 
 func _create_ball() -> RigidBody3D:
@@ -189,7 +214,21 @@ func _create_ball() -> RigidBody3D:
 	collision.shape = shape
 	ball.add_child(collision)
 
+	_attach_ball_behaviour_host(ball)
 	return ball
+
+
+func _attach_ball_behaviour_host(ball: RigidBody3D) -> void:
+	var host := Node.new()
+	host.name = "JSBallBehaviourHost"
+	host.set_script(JS_BEHAVIOUR_HOST_SCRIPT)
+	host.set("bridge_runtime_path", NodePath("../../BridgeRuntime"))
+	host.set("target_node_path", NodePath(".."))
+	host.set("js_class_name", "JSBallBehaviour")
+	host.set("object_handle", "basketball_ball_%d" % ball.get_instance_id())
+	host.set("auto_process_updates", false)
+	host.set("trigger_sources", [NodePath("../../PrescoreTrigger"), NodePath("../../ScoredTrigger")])
+	ball.add_child(host)
 
 
 func _install_static_scene() -> void:

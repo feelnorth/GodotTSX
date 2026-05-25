@@ -109,23 +109,26 @@ func _connect_trigger_sources() -> void:
 		var source := get_node_or_null(source_path)
 		if source == null:
 			continue
-		var callable := Callable(self, "_on_body_entered")
+		var callable := Callable(self, "_on_body_entered").bind(source)
 		if source.has_signal("body_entered") and not source.is_connected("body_entered", callable):
 			source.connect("body_entered", callable)
 		elif source.has_signal("area_entered") and not source.is_connected("area_entered", callable):
 			source.connect("area_entered", callable)
 
 
-func _on_body_entered(other: Object) -> void:
+func _on_body_entered(other: Object, source: Object = null) -> void:
 	if not _started:
 		return
-	var other_ref = null
-	if _bridge != null and _bridge.has_method("ensure_object_ref"):
-		other_ref = _bridge.ensure_object_ref(other)
+	var trigger_ref = null
+	if _bridge != null and _bridge.has_method("ensure_object_ref") and source != null:
+		var preferred := "scored_trigger"
+		if source is Node and String((source as Node).name) == "PrescoreTrigger":
+			preferred = "prescore_trigger"
+		trigger_ref = _bridge.ensure_object_ref(source, preferred)
 	_emit_behaviour_event("godot.behaviour.trigger_enter", {
 		"className": js_class_name,
 		"handle": object_handle,
-		"other": other_ref
+		"other": trigger_ref
 	})
 
 

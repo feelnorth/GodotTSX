@@ -98,6 +98,24 @@ func _run() -> void:
 	_check(spawn_result.get("ok") == true, "basketball_papi_spawn_ball")
 	_check(spawn_result.get("value", {}).get("__godotType") == "ObjectRef", "basketball_spawn_returns_object_ref")
 	_check(String(spawn_result.get("value", {}).get("handle", "")) != "", "basketball_spawn_return_has_handle")
+	var spawned_ball := manager.get("current_ball") as RigidBody3D
+	_check(spawned_ball != null, "basketball_spawned_ball_exists")
+	_check(spawned_ball != null and spawned_ball.get_node_or_null("JSBallBehaviourHost") != null, "basketball_spawned_ball_js_behaviour_host_exists")
+	_check(manager.has_method("record_prescore"), "basketball_manager_record_prescore_exists")
+	_check(manager.has_method("record_score"), "basketball_manager_record_score_exists")
+	var record_prescore_result = _api(bridge, "papi.object.call", {
+		"target": "basketball_manager",
+		"method": "record_prescore",
+		"args": [spawn_result.get("value")]
+	})
+	_check(record_prescore_result.get("ok") == true, "basketball_papi_record_prescore")
+	var record_score_result = _api(bridge, "papi.object.call", {
+		"target": "basketball_manager",
+		"method": "record_score",
+		"args": [spawn_result.get("value")]
+	})
+	_check(record_score_result.get("ok") == true, "basketball_papi_record_score")
+	_check(int(manager.get_game_state().get("score", 0)) >= 1, "basketball_ts_score_entry_increments_score")
 
 	var shoot_result = _api(bridge, "papi.object.call", {
 		"target": "basketball_manager",
@@ -142,8 +160,9 @@ func _run() -> void:
 	if events.size() > 0:
 		var event = events[events.size() - 1]
 		_check(event.get("callbackId") == "callback_prescore_body", "basketball_signal_callback_id")
-		_check(event.get("args", []).size() == 1, "basketball_signal_arg_count")
-		_check(event.get("args", [])[0].get("__godotType") == "ObjectRef", "basketball_signal_arg_object_ref")
+		var signal_args: Array = event.get("args", [])
+		_check(signal_args.size() == 1, "basketball_signal_arg_count")
+		_check(signal_args.size() > 0 and signal_args[0].get("__godotType") == "ObjectRef", "basketball_signal_arg_object_ref")
 
 	var scored := scene.get_node_or_null("ScoredTrigger") as Area3D
 	_check(scored != null, "basketball_scored_trigger_exists")
