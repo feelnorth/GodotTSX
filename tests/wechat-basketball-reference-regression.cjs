@@ -11,6 +11,7 @@ const evidenceDir = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-wechat-refer
 const result = childProcess.spawnSync(process.execPath, [script, "--out", evidenceDir, "--no-devtools"], {
   cwd: root,
   encoding: "utf8",
+  env: withoutReferenceDirOverride(process.env),
   windowsHide: true,
 });
 
@@ -43,7 +44,8 @@ const strippedResult = childProcess.spawnSync(process.execPath, [script, "--out"
   cwd: root,
   encoding: "utf8",
   env: {
-    ...process.env,
+    ...withoutReferenceDirOverride(process.env),
+    JSBRADGE_ALLOW_REFERENCE_DIR_OVERRIDE: "1",
     JSBRADGE_PUERTS_WECHAT_REFERENCE_DIR: strippedPackageDir,
   },
   windowsHide: true,
@@ -52,3 +54,10 @@ assert.notStrictEqual(strippedResult.status, 0, "stripped reference package with
 assert.match(strippedResult.stderr, /wasmcode|data-package/);
 
 console.log("WeChat Basketball reference evidence regression passed.");
+
+function withoutReferenceDirOverride(env) {
+  const cleanEnv = { ...env };
+  delete cleanEnv.JSBRADGE_ALLOW_REFERENCE_DIR_OVERRIDE;
+  delete cleanEnv.JSBRADGE_PUERTS_WECHAT_REFERENCE_DIR;
+  return cleanEnv;
+}

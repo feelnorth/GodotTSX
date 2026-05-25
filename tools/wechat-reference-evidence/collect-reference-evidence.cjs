@@ -3,9 +3,10 @@ const path = require("path");
 
 const root = path.resolve(__dirname, "..", "..");
 const packagePath = "puerts/puerts_unity_webgl_demo/build-minigame/2_Basketball/minigame";
-const referenceDir = path.resolve(
-  process.env.JSBRADGE_PUERTS_WECHAT_REFERENCE_DIR || path.join(root, ...packagePath.split("/")),
-);
+const referenceDir =
+  process.env.JSBRADGE_ALLOW_REFERENCE_DIR_OVERRIDE === "1" && process.env.JSBRADGE_PUERTS_WECHAT_REFERENCE_DIR
+    ? path.resolve(process.env.JSBRADGE_PUERTS_WECHAT_REFERENCE_DIR)
+    : path.join(root, ...packagePath.split("/"));
 const defaultOutDir = path.join(root, ".generated-checks", "puerts-reference", "basketball-wechat");
 
 const requiredFiles = {
