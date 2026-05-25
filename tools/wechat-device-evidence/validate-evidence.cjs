@@ -29,26 +29,62 @@ assert.ok(device.wechatVersion, "device.json must include wechatVersion.");
 assert.ok(device.baseLibraryVersion, "device.json must include baseLibraryVersion.");
 
 const manifest = JSON.parse(fs.readFileSync(path.join(evidenceDir, "jsbradge.package.json"), "utf8"));
-assert.strictEqual(manifest.godot && manifest.godot.renderStrategy && manifest.godot.renderStrategy.mode, "godot-webgl-direct");
-assert.strictEqual(manifest.profile && manifest.profile.name, "basketball");
+assert.strictEqual(
+  manifest.godot && manifest.godot.renderStrategy && manifest.godot.renderStrategy.mode,
+  "godot-webgl-direct",
+  "manifest godot.renderStrategy.mode must be godot-webgl-direct.",
+);
+assert.strictEqual(
+  manifest.profile && manifest.profile.name,
+  "basketball",
+  "manifest profile.name must be basketball.",
+);
 
 const runtimeReport = JSON.parse(fs.readFileSync(path.join(evidenceDir, "wechat-devtools-runtime-log.json"), "utf8"));
 assert.strictEqual(runtimeReport.status, "passed", "runtime report status must be passed.");
 assert.strictEqual(runtimeReport.fatalCount || 0, 0, "runtime report fatalCount must be 0.");
 assert.strictEqual(runtimeReport.abortRejectionCount || 0, 0, "runtime report abortRejectionCount must be 0.");
 assert.ok(runtimeReport.rendererRuntimeReport, "runtime report must include rendererRuntimeReport.");
-assert.strictEqual(runtimeReport.rendererRuntimeReport.renderStrategy, "godot-webgl-direct");
-assert.strictEqual(runtimeReport.rendererRuntimeReport.profileName, "basketball");
+assert.strictEqual(
+  runtimeReport.rendererRuntimeReport.renderStrategy,
+  "godot-webgl-direct",
+  "rendererRuntimeReport.renderStrategy must be godot-webgl-direct.",
+);
+assert.strictEqual(
+  runtimeReport.rendererRuntimeReport.profileName,
+  "basketball",
+  "rendererRuntimeReport.profileName must be basketball.",
+);
 assert.strictEqual(runtimeReport.rendererRuntimeReport.godotStarted, true, "rendererRuntimeReport.godotStarted must be true.");
-assert.strictEqual(runtimeReport.rendererRuntimeReport.godotRenderBlocked, false);
-assert.strictEqual(runtimeReport.rendererRuntimeReport.basketballCommercialScenePresent, true);
-assert.strictEqual(runtimeReport.rendererRuntimeReport.fallbackRejected, true);
+assert.strictEqual(
+  runtimeReport.rendererRuntimeReport.godotRenderBlocked,
+  false,
+  "rendererRuntimeReport.godotRenderBlocked must be false.",
+);
+assert.strictEqual(
+  runtimeReport.rendererRuntimeReport.basketballCommercialScenePresent,
+  true,
+  "rendererRuntimeReport.basketballCommercialScenePresent must be true.",
+);
+assert.strictEqual(
+  runtimeReport.rendererRuntimeReport.fallbackRejected,
+  true,
+  "rendererRuntimeReport.fallbackRejected must be true.",
+);
 assert.ok((runtimeReport.basketballCommercialSmokePassedCount || 0) > 0, "runtime report must include basketball commercial smoke.");
 assert.ok((runtimeReport.basketballTouchInputObservedCount || 0) > 0, "runtime report must include touch input evidence.");
 assert.ok((runtimeReport.basketballShotStateChangedCount || 0) > 0, "runtime report must include shot state evidence.");
 assert.ok((runtimeReport.basketballScoreChainObservedCount || 0) > 0, "runtime report must include score chain evidence.");
-assert.strictEqual(runtimeReport.basketballCanvasValidationReadyCount || 0, 0);
-assert.strictEqual(runtimeReport.papiVisualDemoTickCount || 0, 0);
+assert.strictEqual(
+  runtimeReport.basketballCanvasValidationReadyCount || 0,
+  0,
+  "runtime report basketballCanvasValidationReadyCount must be 0.",
+);
+assert.strictEqual(
+  runtimeReport.papiVisualDemoTickCount || 0,
+  0,
+  "runtime report papiVisualDemoTickCount must be 0.",
+);
 
 const screenshotReport = analyzeScreenshot(path.join(evidenceDir, "screenshot.png"), {
   visualMode: "godot-basketball-commercial",

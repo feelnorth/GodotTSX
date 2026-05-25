@@ -651,6 +651,26 @@ function isBasketballProfile() {
   }
 }
 
+function resolveDevToolsConsoleScreenshotVisualMode() {
+  const requested = (process.env.WECHAT_DEVTOOLS_VISUAL_MODE || "").trim();
+  if (requested) {
+    return process.env.WECHAT_DEVTOOLS_VISUAL_MODE;
+  }
+  return isGodotWebglDirectStrategy() ? "godot-direct" : "markers";
+}
+
+function createDevToolsConsoleScreenshotEnv({ screenshotPath, reportPath }) {
+  return {
+    ...process.env,
+    WECHAT_DEVTOOLS_SCREENSHOT_PATH: screenshotPath,
+    WECHAT_DEVTOOLS_SCREENSHOT_REPORT: reportPath,
+    WECHAT_DEVTOOLS_VISUAL_MODE: resolveDevToolsConsoleScreenshotVisualMode(),
+    WECHAT_DEVTOOLS_REQUIRE_VISUAL_MARKERS: isGodotWebglDirectStrategy()
+      ? "0"
+      : process.env.WECHAT_DEVTOOLS_REQUIRE_VISUAL_MARKERS || "1",
+  };
+}
+
 function runDevToolsConsoleScreenshotCheck(label) {
   const safeLabel = String(label || "runtime").replace(/[^a-zA-Z0-9_.-]/g, "_").slice(0, 40);
   const screenshotPath = path.join(outputDir, `wechat-devtools-console-${safeLabel}.png`);
@@ -659,15 +679,7 @@ function runDevToolsConsoleScreenshotCheck(label) {
   removeStaleFile(reportPath);
   const result = childProcess.spawnSync(process.execPath, ["tests/check-wechat-devtools-console-screenshot.cjs"], {
     cwd: root,
-    env: {
-      ...process.env,
-      WECHAT_DEVTOOLS_SCREENSHOT_PATH: screenshotPath,
-      WECHAT_DEVTOOLS_SCREENSHOT_REPORT: reportPath,
-      WECHAT_DEVTOOLS_VISUAL_MODE: isGodotWebglDirectStrategy() ? "godot-direct" : "markers",
-      WECHAT_DEVTOOLS_REQUIRE_VISUAL_MARKERS: isGodotWebglDirectStrategy()
-        ? "0"
-        : process.env.WECHAT_DEVTOOLS_REQUIRE_VISUAL_MARKERS || "1",
-    },
+    env: createDevToolsConsoleScreenshotEnv({ screenshotPath, reportPath }),
     encoding: "utf8",
     stdio: "pipe",
     timeout: Number(process.env.WECHAT_RUNTIME_CONSOLE_SCREENSHOT_TIMEOUT_MS || 45000),
@@ -3039,7 +3051,14 @@ function delay(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
 
-main().catch(error => {
-  console.error(error);
-  process.exit(1);
-});
+if (require.main === module) {
+  main().catch(error => {
+    console.error(error);
+    process.exit(1);
+  });
+}
+
+module.exports = {
+  createDevToolsConsoleScreenshotEnv,
+  resolveDevToolsConsoleScreenshotVisualMode,
+};

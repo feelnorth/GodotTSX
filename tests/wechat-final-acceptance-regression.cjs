@@ -8,13 +8,13 @@ const { PNG } = require("pngjs");
 const root = path.resolve(__dirname, "..");
 const validatorScript = path.join(root, "tools", "wechat-device-evidence", "validate-evidence.cjs");
 const finalAcceptance = require("./run-wechat-basketball-final-acceptance.cjs");
+const runtimeLogScript = path.join(root, "tests", "run-wechat-devtools-runtime-log.cjs");
 
 const passingRenderer = {
   renderStrategy: "godot-webgl-direct",
   profileName: "basketball",
   godotStarted: true,
   godotRenderBlocked: false,
-  directVisualPresent: true,
   basketballCommercialScenePresent: true,
   fallbackRejected: true,
 };
@@ -51,7 +51,8 @@ test("device evidence rejects reports without godotStarted", () => {
       profileName: "basketball",
       godotStarted: false,
       godotRenderBlocked: false,
-      directVisualPresent: true,
+      basketballCommercialScenePresent: true,
+      fallbackRejected: true,
     },
   });
 
@@ -74,7 +75,7 @@ test("device evidence rejects package manifest strategy/profile mismatch", () =>
   assert.match(result.stderr, /godot-webgl-direct|basketball/);
 });
 
-test("device evidence rejects marker fallback screenshot for direct renderer", () => {
+test("device evidence rejects marker fallback screenshot without commercial basketball scene", () => {
   const evidenceDir = createValidEvidence();
   writeDevToolsLikePng(path.join(evidenceDir, "screenshot.png"), ({ png }) => {
     fillRect(png, 50, 120, 260, 300, [14, 95, 85, 255]);
@@ -85,8 +86,8 @@ test("device evidence rejects marker fallback screenshot for direct renderer", (
 
   const result = runValidator(evidenceDir);
 
-  assert.notStrictEqual(result.status, 0, "validator must fail when screenshot only shows marker fallback");
-  assert.match(result.stderr, /direct Godot renderer screenshot|directVisualPresent|screenshot/i);
+  assert.notStrictEqual(result.status, 0, "validator must fail when screenshot lacks the commercial basketball scene");
+  assert.match(result.stderr, /commercial Godot Basketball|basketball commercial scene|screenshot/i);
 });
 
 test("device evidence rejects missing commercial gameplay evidence", () => {
@@ -128,6 +129,39 @@ test("final acceptance fails when child fails after report assertions pass", () 
 
 test("final acceptance passes when report and child result pass", () => {
   finalAcceptance.assertFinalReport(passingReport, { status: 0 });
+});
+
+test("runtime-log screenshot keeps explicit commercial visual mode for direct renderer", () => {
+  const result = childProcess.spawnSync(
+    process.execPath,
+    [
+      "-e",
+      `
+const runtimeLog = require(${JSON.stringify(runtimeLogScript)});
+process.env.WECHAT_MINIGAME_RENDER_STRATEGY = "godot-webgl-direct";
+process.env.WECHAT_DEVTOOLS_VISUAL_MODE = "godot-basketball-commercial";
+delete process.env.WECHAT_DEVTOOLS_REQUIRE_VISUAL_MARKERS;
+const env = runtimeLog.createDevToolsConsoleScreenshotEnv({
+  screenshotPath: "shot.png",
+  reportPath: "report.json",
+});
+if (env.WECHAT_DEVTOOLS_VISUAL_MODE !== "godot-basketball-commercial") {
+  throw new Error("explicit WECHAT_DEVTOOLS_VISUAL_MODE was overwritten: " + env.WECHAT_DEVTOOLS_VISUAL_MODE);
+}
+if (env.WECHAT_DEVTOOLS_REQUIRE_VISUAL_MARKERS !== "0") {
+  throw new Error("direct renderer marker requirement changed: " + env.WECHAT_DEVTOOLS_REQUIRE_VISUAL_MARKERS);
+}
+      `,
+    ],
+    {
+      cwd: root,
+      env: { ...process.env },
+      encoding: "utf8",
+      windowsHide: true,
+    }
+  );
+
+  assert.strictEqual(result.status, 0, result.stderr || result.stdout);
 });
 
 function test(name, fn) {
