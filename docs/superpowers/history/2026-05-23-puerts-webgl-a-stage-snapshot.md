@@ -56,3 +56,7 @@ Puerts Basketball A 阶段已经以 `godot-webgl-direct` 路线通过 Gate 3 和
 - 抖音和其他小游戏平台属于后续独立阶段。
 - 全导出接口自动化测试需要等商业功能完整后统一生成。
 - 若后续继续强化 Renderer 路线，必须保持 Godot Renderer 直出原则，不能退回小游戏 JS/canvas 重绘。
+
+## 商业版承接说明
+
+A 阶段只保留为 Godot renderer 直出链路证明；微信商业版 Basketball 的完成定义已迁移到 `docs/superpowers/specs/2026-05-23-wechat-puerts-basketball-commercial-design.md` 和对应实施计划 `docs/superpowers/plans/2026-05-23-wechat-puerts-basketball-commercial.md`。后续验收不再接受 DirectVisual 色块、marker fallback 或 canvas validation 作为最终完成条件，必须以真实 Godot Basketball 商业场景截图、Puerts/Godot 输入与投篮状态、预得分到得分链路、runtime report 和真机证据包为准。

@@ -55,6 +55,14 @@ Godot 迁移时，微信/Puerts 宿主边界继续对齐 Puerts；Unity C# wrapp
 - `WeChatGodotWasmBridgeTransport` 已提供 `installGlobalEventReceiver()`；生成的微信 `game.js` 也会把 `__jsbradgeReceiveGodotEvent` 收到的 Godot 事件转发给业务 JS host。
 - 已导入 Puerts 源资产：`Basketball_Court.fbx`、`basketball_stand.fbx`、`12.jpeg`，并补齐 FBX 内部引用的 `Users/zombieyang/Downloads/12.jpg` 贴图路径；Godot Web export 已验证这些导入资源会进入 pck。
 
+## 微信商业版闭环推进记录
+
+微信商业版不再把 `DirectVisualOverlay`、marker fallback 或微信侧 canvas validation 作为完成条件。最终包仍然是 Godot 游戏导出的微信小游戏：微信 `game.js` 只负责启动、资源加载、输入与生命周期转发、日志证据采集；Puerts-style TypeScript 业务脚本通过 PAPI 驱动 Godot 对象；Godot 拥有真实 3D 场景、物理、触发器、相机和渲染输出。
+
+截至 2026-05-25 的 Task 10 记录，Task 1-9 已把 `JSBRADGE_WECHAT_PROFILE=basketball` 的 gate 切到微信商业篮球场景/玩法证据：包结构要求 `wechat-commercial-basketball` profile，篮球 profile 禁止 canvas fallback 与 DirectVisual overlay；Godot headless gate 要求商业场景 snapshot、真实球场/篮架资产、球体物理参数、触发器位置与 TS 记分链路；DevTools/runtime report gate 要求 `basketballCommercialSmokePassedCount`、`basketballTouchInputObservedCount`、`basketballShotStateChangedCount`、`basketballScoreChainObservedCount`，并要求 `basketballCanvasValidationReadyCount` 与 `papiVisualDemoTickCount` 为 0。
+
+Task 10 正在记录全量回归和阶段验收。当前本机 `npm run test:wechat-basketball-final-acceptance` 在 304 秒处超时，`.generated-checks/wechat-devtools-runtime-log.json` 已采集到商业玩法证据计数各 2 次且 fallback 计数为 0，但 `.generated-checks/wechat-devtools-console-runtime.json` 显示截图捕获阶段失败：`PowerShell screenshot capture failed`。因此本机 final acceptance 尚未完整通过，不能声明微信商业验收通过。剩余验收项是：在可用的微信 DevTools/automator 截图环境中重新跑通 final acceptance，并在真机上采集 `jsbradge.package.json`、`wechat-devtools-runtime-log.json`、`screenshot.png`、`device.json` 后运行 `npm run validate:wechat-device-evidence`。
+
 ## 未完成硬阻塞
 
 - Renderer：`godot-webgl-direct` 当前被 Godot Compatibility shader uniform 限制阻塞，必须走 Godot shader 裁剪/改写或商业 custom renderer，不能用 marker fallback 验收最终篮球项目。
