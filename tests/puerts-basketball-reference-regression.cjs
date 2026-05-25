@@ -41,7 +41,7 @@ assert.deepStrictEqual(manifest.scene.prescoreTrigger.size, { x: 0.7, y: 0.1, z:
 assert.deepStrictEqual(manifest.scene.scoredTrigger.position, { x: 5.69, y: 2.707, z: 0 });
 assert.deepStrictEqual(manifest.scene.scoredTrigger.size, { x: 0.5, y: 0.1, z: 0.5 });
 
-assert.strictEqual(manifest.ball.prefabScale.x, 0.3);
+assert.deepStrictEqual(manifest.ball.prefabScale, { x: 0.3, y: 0.3, z: 0.3 });
 assert.strictEqual(manifest.ball.colliderRadius, 0.5);
 assert.strictEqual(manifest.ball.effectiveRadius, 0.15);
 assert.strictEqual(manifest.ball.mass, 1);
