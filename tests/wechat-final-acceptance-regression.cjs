@@ -23,6 +23,12 @@ const passingReport = {
   fatalCount: 0,
   abortRejectionCount: 0,
   papiBasketballSmokePassedCount: 1,
+  basketballCommercialSmokePassedCount: 1,
+  basketballTouchInputObservedCount: 1,
+  basketballShotStateChangedCount: 1,
+  basketballScoreChainObservedCount: 1,
+  basketballCanvasValidationReadyCount: 0,
+  papiVisualDemoTickCount: 0,
 };
 
 test("device evidence accepts complete direct basketball evidence", () => {

@@ -351,6 +351,9 @@ async function main() {
     if (isBasketballProfile() && basketballCanvasValidationReadyLogs.length > 0) {
       throw new Error(`Basketball commercial profile must not start canvas validation. See ${outputPath}`);
     }
+    if (isBasketballProfile() && papiVisualTickLogs.length > 0) {
+      throw new Error(`PAPI visual demo tick must be absent for basketball/commercial profile. See ${outputPath}`);
+    }
     if (isBasketballProfile() && basketballCommercialSmokeLogs.length === 0) {
       throw new Error(`WeChat simulator did not report basketball-commercial-smoke-passed. See ${outputPath}`);
     }
