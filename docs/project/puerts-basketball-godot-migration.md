@@ -70,6 +70,7 @@ Task 10 正在记录全量回归和阶段验收。当前本机 `npm run test:wec
 ### 表现一致性阶段执行记录
 
 - `npm run check`：PASS。
+- `npm test`：PASS，主回归已包含 Godot 本地 parity、微信 reference evidence、微信双包 parity fixture，以及 final acceptance regression。
 - `npm run test:puerts-basketball-reference`：PASS，已生成 `.generated-checks/puerts-reference/basketball-unity/reference-manifest.json`。
 - `npm run test:godot-basketball-parity`：PASS，本机 Godot `v4.6.2.stable.official.71f334935` 可执行并完成 headless basketball parity validation。
 - `npm run test:wechat-basketball-reference`：PASS，reference evidence 结构回归通过。

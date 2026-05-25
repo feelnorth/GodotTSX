@@ -4,6 +4,8 @@ const path = require("path");
 
 const root = path.resolve(__dirname, "..");
 const reportPath = path.join(root, ".generated-checks", "wechat-devtools-runtime-log.json");
+const defaultReferenceEvidenceDir = path.join(root, ".generated-checks", "puerts-reference", "basketball-wechat");
+const defaultCandidateEvidenceDir = path.join(root, ".generated-checks", "wechat-basketball-candidate");
 const env = {
   ...process.env,
   JSBRADGE_WECHAT_PROFILE: "basketball",
@@ -18,15 +20,23 @@ if (require.main === module) {
 }
 
 module.exports = {
-  assertFinalReport,
+  assertCandidateRuntimeReport,
+  assertFinalAcceptance,
   readRuntimeReport,
   run,
+  writeCandidateEvidence,
 };
 
 function main() {
   const childResult = run("tests/run-wechat-basketball-runtime-log.cjs", env);
   const report = readRuntimeReport();
-  assertFinalReport(report, childResult);
+  const candidateDir = writeCandidateEvidence(report);
+  assertFinalAcceptance({
+    report,
+    childResult,
+    referenceDir: resolveEvidenceDir("JSBRADGE_WECHAT_REFERENCE_EVIDENCE_DIR", defaultReferenceEvidenceDir),
+    candidateDir,
+  });
   console.log("Puerts Basketball final WeChat direct-renderer acceptance passed.");
 }
 
@@ -38,7 +48,7 @@ function readRuntimeReport(customReportPath = reportPath) {
   }
 }
 
-function assertFinalReport(report, childResult = { status: 0 }, customReportPath = reportPath) {
+function assertCandidateRuntimeReport(report, childResult = { status: 0 }, customReportPath = reportPath) {
   const renderer = report.rendererRuntimeReport || {};
   assertFinal(renderer.renderStrategy === "godot-webgl-direct", "renderStrategy must be godot-webgl-direct", customReportPath);
   assertFinal(renderer.profileName === "basketball", "profileName must be basketball", customReportPath);
@@ -70,6 +80,50 @@ function assertFinalReport(report, childResult = { status: 0 }, customReportPath
       `Final acceptance failed: runtime-log child command failed with status ${childResult.status ?? 1}. See ${customReportPath}`
     );
   }
+}
+
+function assertFinalAcceptance({ report, childResult = { status: 0 }, referenceDir, candidateDir, customReportPath = reportPath }) {
+  assertCandidateRuntimeReport(report, childResult, customReportPath);
+  runParityEvidenceComparison(referenceDir, candidateDir, customReportPath);
+}
+
+function runParityEvidenceComparison(referenceDir, candidateDir, customReportPath = reportPath) {
+  assertFinal(referenceDir, "Puerts reference parity baseline evidence directory must be provided", customReportPath);
+  assertFinal(candidateDir, "Godot candidate parity evidence directory must be provided", customReportPath);
+  const result = childProcess.spawnSync(
+    process.execPath,
+    ["tools/wechat-basketball-parity/compare-evidence.cjs", "--reference", referenceDir, "--candidate", candidateDir],
+    {
+      cwd: root,
+      encoding: "utf8",
+      windowsHide: true,
+    }
+  );
+  if (result.error) {
+    throw new Error(
+      `Final acceptance failed: Puerts reference parity baseline comparison could not run: ${result.error.message}. See ${customReportPath}`
+    );
+  }
+  if (result.status !== 0) {
+    throw new Error(
+      `Final acceptance failed: Puerts reference parity baseline comparison failed. ${result.stderr || result.stdout || ""}`.trim()
+    );
+  }
+}
+
+function writeCandidateEvidence(report, candidateDir = resolveEvidenceDir("JSBRADGE_WECHAT_CANDIDATE_EVIDENCE_DIR", defaultCandidateEvidenceDir)) {
+  fs.mkdirSync(candidateDir, { recursive: true });
+  fs.writeFileSync(path.join(candidateDir, "runtime-log.json"), `${JSON.stringify(report, null, 2)}\n`, "utf8");
+  const screenshotPath = report && report.consoleScreenshot && report.consoleScreenshot.screenshotPath;
+  if (screenshotPath && fs.existsSync(screenshotPath)) {
+    fs.copyFileSync(screenshotPath, path.join(candidateDir, "screenshot.png"));
+  }
+  return candidateDir;
+}
+
+function resolveEvidenceDir(envName, defaultDir) {
+  const value = (process.env[envName] || "").trim();
+  return value ? path.resolve(value) : defaultDir;
 }
 
 function run(script, env) {

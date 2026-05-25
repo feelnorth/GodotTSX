@@ -106,7 +106,7 @@ test("device evidence rejects missing commercial gameplay evidence", () => {
 test("final acceptance reports godotStarted assertion before child failure", () => {
   assert.throws(
     () =>
-      finalAcceptance.assertFinalReport(
+      finalAcceptance.assertCandidateRuntimeReport(
         {
           ...passingReport,
           rendererRuntimeReport: {
@@ -123,7 +123,7 @@ test("final acceptance reports godotStarted assertion before child failure", () 
 test("final acceptance failure mentions parity baseline before commercial completion", () => {
   assert.throws(
     () =>
-      finalAcceptance.assertFinalReport(
+      finalAcceptance.assertCandidateRuntimeReport(
         {
           ...passingReport,
           rendererRuntimeReport: {
@@ -137,15 +137,39 @@ test("final acceptance failure mentions parity baseline before commercial comple
   );
 });
 
-test("final acceptance fails when child fails after report assertions pass", () => {
+test("candidate runtime gate fails when child fails after report assertions pass", () => {
   assert.throws(
-    () => finalAcceptance.assertFinalReport(passingReport, { status: 1 }),
+    () => finalAcceptance.assertCandidateRuntimeReport(passingReport, { status: 1 }),
     /runtime-log child command failed/
   );
 });
 
-test("final acceptance passes when report and child result pass", () => {
-  finalAcceptance.assertFinalReport(passingReport, { status: 0 });
+test("candidate runtime gate passes when report and child result pass", () => {
+  finalAcceptance.assertCandidateRuntimeReport(passingReport, { status: 0 });
+});
+
+test("final acceptance fails without Puerts reference parity evidence", () => {
+  const candidateDir = createCandidateParityEvidence();
+  assert.throws(
+    () =>
+      finalAcceptance.assertFinalAcceptance({
+        report: passingReport,
+        childResult: { status: 0 },
+        referenceDir: path.join(candidateDir, "missing-reference"),
+        candidateDir,
+      }),
+    /Puerts reference parity baseline comparison failed|reference directory does not exist/i
+  );
+});
+
+test("final acceptance passes only with captured Puerts reference parity evidence", () => {
+  const { referenceDir, candidateDir } = createParityEvidencePair();
+  finalAcceptance.assertFinalAcceptance({
+    report: passingReport,
+    childResult: { status: 0 },
+    referenceDir,
+    candidateDir,
+  });
 });
 
 test("runtime-log screenshot keeps explicit commercial visual mode for direct renderer", () => {
@@ -211,6 +235,32 @@ function createValidEvidence() {
   return evidenceDir;
 }
 
+function createParityEvidencePair() {
+  const rootDir = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-final-parity-"));
+  const referenceDir = path.join(rootDir, "reference");
+  fs.mkdirSync(referenceDir);
+  writeJson(path.join(referenceDir, "reference-evidence.json"), {
+    kind: "puerts-unity-wechat-reference",
+    status: "captured",
+  });
+  writeJson(path.join(referenceDir, "runtime-log.json"), {
+    status: "passed",
+    fatalCount: 0,
+  });
+  writeParityBasketballPng(path.join(referenceDir, "screenshot.png"));
+
+  const candidateDir = createCandidateParityEvidence(rootDir);
+  return { referenceDir, candidateDir };
+}
+
+function createCandidateParityEvidence(parentDir = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-final-candidate-"))) {
+  const candidateDir = path.join(parentDir, "candidate");
+  fs.mkdirSync(candidateDir, { recursive: true });
+  writeJson(path.join(candidateDir, "runtime-log.json"), passingReport);
+  writeParityBasketballPng(path.join(candidateDir, "screenshot.png"));
+  return candidateDir;
+}
+
 function runValidator(evidenceDir) {
   return childProcess.spawnSync(process.execPath, [validatorScript], {
     cwd: root,
@@ -243,6 +293,19 @@ function writePhoneGamePng(filePath) {
   fillRect(png, 70, 150, 50, 45, [220, 235, 238, 255]);
   fillRect(png, 82, 205, 38, 8, [228, 72, 24, 255]);
   fillCircle(png, 70, 560, 18, [230, 120, 30, 255]);
+  fs.writeFileSync(filePath, PNG.sync.write(png));
+}
+
+function writeParityBasketballPng(filePath) {
+  const width = 390;
+  const height = 844;
+  const png = new PNG({ width, height });
+  fillRect(png, 0, 0, width, height, [13, 19, 25, 255]);
+  fillRect(png, 34, 190, 320, 455, [27, 103, 84, 255]);
+  fillRect(png, 75, 118, 58, 44, [230, 236, 238, 255]);
+  fillRect(png, 98, 158, 10, 95, [226, 232, 235, 255]);
+  fillRect(png, 85, 248, 36, 9, [224, 231, 234, 255]);
+  fillCircle(png, 103, 454, 29, [224, 95, 31, 255]);
   fs.writeFileSync(filePath, PNG.sync.write(png));
 }
 
