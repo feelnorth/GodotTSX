@@ -41,6 +41,8 @@ function run(command, args, options) {
     throw result.error;
   }
   if (result.status !== 0) {
-    throw new Error(`${command} ${args.join(" ")} failed with status ${result.status}`);
+    throw new Error(
+      `${command} ${args.join(" ")} failed with cwd: ${options.cwd}, status: ${result.status}, signal: ${result.signal}`,
+    );
   }
 }

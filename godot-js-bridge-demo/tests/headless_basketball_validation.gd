@@ -19,8 +19,8 @@ func _run() -> void:
 	var scene := packed_scene.instantiate()
 	root.add_child(scene)
 	await process_frame
-	_reference_manifest = _load_reference_manifest()
 	_reference_manifest_required = OS.get_environment("JSBRADGE_BASKETBALL_REFERENCE_MANIFEST").strip_edges() != ""
+	_reference_manifest = _load_reference_manifest()
 	if _reference_manifest_required:
 		_check(not _reference_manifest.is_empty(), "basketball_reference_manifest_loaded")
 
@@ -69,7 +69,9 @@ func _run() -> void:
 		var reference_prescore: Dictionary = reference_scene.get("prescoreTrigger", {})
 		var reference_scored: Dictionary = reference_scene.get("scoredTrigger", {})
 		_check(_vector3_close(camera_snapshot.get("position", Vector3.ZERO), _dict_vector3(reference_camera.get("position", {})), 0.35), "basketball_commercial_camera_position_matches_reference")
-		_check(absf(float(camera_snapshot.get("fov", reference_camera.get("fov", 0.0))) - float(reference_camera.get("fov", 0.0))) < 0.1, "basketball_commercial_camera_fov_matches_reference")
+		var camera_has_numeric_fov := camera_snapshot.has("fov") and _is_number(camera_snapshot.get("fov"))
+		_check(camera_has_numeric_fov, "basketball_commercial_camera_fov_present")
+		_check(camera_has_numeric_fov and absf(float(camera_snapshot.get("fov")) - float(reference_camera.get("fov", 0.0))) < 0.1, "basketball_commercial_camera_fov_matches_reference")
 		_check(_vector3_close(spawn_snapshot.get("position", Vector3.ZERO), _dict_vector3(reference_spawn.get("position", {})), 0.25), "basketball_commercial_spawn_position_matches_reference")
 		_check(_vector3_close(prescore_snapshot.get("position", Vector3.ZERO), _dict_vector3(reference_prescore.get("position", {})), 0.25), "basketball_commercial_prescore_position_matches_reference")
 		_check(_vector3_close(scored_snapshot.get("position", Vector3.ZERO), _dict_vector3(reference_scored.get("position", {})), 0.25), "basketball_commercial_scored_position_matches_reference")
@@ -338,12 +340,24 @@ func _load_reference_manifest() -> Dictionary:
 	if manifest_path.strip_edges() == "":
 		return {}
 	if not FileAccess.file_exists(manifest_path):
+		_check(false, "basketball_reference_manifest_file_exists")
+		push_error("Basketball reference manifest does not exist: %s" % manifest_path)
 		return {}
 	var content := FileAccess.get_file_as_string(manifest_path)
 	var parsed = JSON.parse_string(content)
-	if parsed is Dictionary:
-		return parsed
-	return {}
+	if not (parsed is Dictionary):
+		_check(false, "basketball_reference_manifest_json_parses")
+		push_error("Basketball reference manifest must parse to a Dictionary: %s" % manifest_path)
+		return {}
+	var manifest := parsed as Dictionary
+	if not _reference_manifest_has_required_fields(manifest):
+		_check(false, "basketball_reference_manifest_has_required_fields")
+		push_error("Basketball reference manifest is missing required scene/ball fields: %s" % manifest_path)
+		return {}
+	_check(true, "basketball_reference_manifest_file_exists")
+	_check(true, "basketball_reference_manifest_json_parses")
+	_check(true, "basketball_reference_manifest_has_required_fields")
+	return manifest
 
 
 func _dict_vector3(value: Variant) -> Vector3:
@@ -352,10 +366,33 @@ func _dict_vector3(value: Variant) -> Vector3:
 	return Vector3.ZERO
 
 
+func _reference_manifest_has_required_fields(manifest: Dictionary) -> bool:
+	if not manifest.has("scene") or not (manifest.get("scene") is Dictionary):
+		return false
+	if not manifest.has("ball") or not (manifest.get("ball") is Dictionary):
+		return false
+	var scene: Dictionary = manifest.get("scene", {})
+	if not (scene.get("camera") is Dictionary):
+		return false
+	if not (scene.get("ballSpawnPoint") is Dictionary):
+		return false
+	if not (scene.get("prescoreTrigger") is Dictionary):
+		return false
+	if not (scene.get("scoredTrigger") is Dictionary):
+		return false
+	var camera: Dictionary = scene.get("camera", {})
+	var ball: Dictionary = manifest.get("ball", {})
+	return camera.has("position") and camera.has("fov") and _is_number(camera.get("fov")) and ball.has("mass") and ball.has("effectiveRadius")
+
+
+func _is_number(value: Variant) -> bool:
+	return typeof(value) == TYPE_INT or typeof(value) == TYPE_FLOAT
+
+
 func _has_visible_mesh(node: Node) -> bool:
 	if node == null:
 		return false
-	if node is MeshInstance3D and (node as MeshInstance3D).visible and (node as MeshInstance3D).mesh != null:
+	if node is MeshInstance3D and (node as MeshInstance3D).is_visible_in_tree() and (node as MeshInstance3D).mesh != null:
 		return true
 	for child in node.get_children():
 		if _has_visible_mesh(child):
