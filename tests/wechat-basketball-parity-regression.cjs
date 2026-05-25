@@ -142,6 +142,16 @@ runTest("candidate separated color blocks fail geometry", () => {
   assert.match(result.stderr, /basketball-like pixels/i);
 });
 
+runTest("candidate aligned fake rectangles fail ball shape", () => {
+  const fixture = createFixture();
+  writeAlignedFakeRectanglesPng(path.join(fixture.candidateDir, "screenshot.png"));
+
+  const result = runCompare(fixture.referenceDir, fixture.candidateDir);
+
+  assert.notStrictEqual(result.status, 0, "aligned fake rectangles must not pass basketball geometry.");
+  assert.match(result.stderr, /basketball-like pixels/i);
+});
+
 console.log("WeChat Basketball parity evidence regression passed.");
 
 function runTest(name, fn) {
@@ -248,6 +258,17 @@ function writeSeparatedColorBlocksPng(filePath) {
   fillRect(png, 0, 0, 320, 455, [27, 103, 84, 255]);
   fillRect(png, 330, 0, 58, 44, [230, 236, 238, 255]);
   fillCircleWithEdge(png, 360, 800, 29, [224, 95, 31, 255], [237, 130, 48, 255]);
+  fs.writeFileSync(filePath, PNG.sync.write(png));
+}
+
+function writeAlignedFakeRectanglesPng(filePath) {
+  const width = 390;
+  const height = 844;
+  const png = new PNG({ width, height });
+  fillRect(png, 0, 0, width, height, [13, 19, 25, 255]);
+  fillRect(png, 40, 190, 300, 455, [27, 103, 84, 255]);
+  fillRect(png, 150, 118, 70, 44, [230, 236, 238, 255]);
+  fillRect(png, 160, 454, 70, 70, [224, 95, 31, 255]);
   fs.writeFileSync(filePath, PNG.sync.write(png));
 }
 

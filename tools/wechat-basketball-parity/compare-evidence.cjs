@@ -170,7 +170,11 @@ function analyzeScreenshotPixels(png) {
     orangeBounds.minY > greenBounds.minY &&
     orangeBounds.maxY <= greenBounds.maxY + png.height * 0.15 &&
     boundsOverlapX(orangeBounds, greenBounds) &&
-    boundsOverlapX(lightBounds, greenBounds);
+    boundsOverlapX(lightBounds, greenBounds) &&
+    boundsRoundish(orangeBounds, orangePixels, 0.45, 0.95) &&
+    boundsWidth(orangeBounds) >= 12 &&
+    boundsHeight(orangeBounds) >= 12 &&
+    boundsWidth(lightBounds) >= boundsWidth(orangeBounds) * 0.8;
 
   return {
     averageLuminance,
@@ -206,6 +210,26 @@ function hasBounds(bounds) {
 
 function boundsOverlapX(left, right) {
   return left.minX <= right.maxX && right.minX <= left.maxX;
+}
+
+function boundsWidth(bounds) {
+  return bounds.maxX - bounds.minX + 1;
+}
+
+function boundsHeight(bounds) {
+  return bounds.maxY - bounds.minY + 1;
+}
+
+function boundsArea(bounds) {
+  return boundsWidth(bounds) * boundsHeight(bounds);
+}
+
+function boundsRoundish(bounds, pixels, minFill, maxFill) {
+  const width = boundsWidth(bounds);
+  const height = boundsHeight(bounds);
+  const aspect = width / height;
+  const fill = pixels / boundsArea(bounds);
+  return aspect >= 0.65 && aspect <= 1.45 && fill >= minFill && fill <= maxFill;
 }
 
 function requireValue(args, index, name) {
