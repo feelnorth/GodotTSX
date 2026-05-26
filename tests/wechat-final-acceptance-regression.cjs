@@ -205,6 +205,41 @@ if (env.WECHAT_DEVTOOLS_REQUIRE_VISUAL_MARKERS !== "0") {
   assert.strictEqual(result.status, 0, result.stderr || result.stdout);
 });
 
+test("runtime-log keeps GPU enabled by default for Godot WebGL direct renderer", () => {
+  const result = childProcess.spawnSync(
+    process.execPath,
+    [
+      "-e",
+      `
+const runtimeLog = require(${JSON.stringify(runtimeLogScript)});
+process.env.WECHAT_MINIGAME_RENDER_STRATEGY = "godot-webgl-direct";
+delete process.env.WECHAT_DEVTOOLS_DISABLE_GPU;
+if (runtimeLog.resolveDevToolsDisableGpu() !== false) {
+  throw new Error("Godot WebGL direct renderer must not launch DevTools with --disable-gpu by default.");
+}
+process.env.WECHAT_MINIGAME_RENDER_STRATEGY = "headless-canvas-validation";
+delete process.env.WECHAT_DEVTOOLS_DISABLE_GPU;
+if (runtimeLog.resolveDevToolsDisableGpu() !== true) {
+  throw new Error("non-direct renderer default changed unexpectedly.");
+}
+process.env.WECHAT_DEVTOOLS_DISABLE_GPU = "1";
+process.env.WECHAT_MINIGAME_RENDER_STRATEGY = "godot-webgl-direct";
+if (runtimeLog.resolveDevToolsDisableGpu() !== true) {
+  throw new Error("explicit WECHAT_DEVTOOLS_DISABLE_GPU=1 must still be honored.");
+}
+      `,
+    ],
+    {
+      cwd: root,
+      env: { ...process.env },
+      encoding: "utf8",
+      windowsHide: true,
+    }
+  );
+
+  assert.strictEqual(result.status, 0, result.stderr || result.stdout);
+});
+
 function test(name, fn) {
   try {
     fn();

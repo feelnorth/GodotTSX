@@ -107,7 +107,7 @@ function assertBasketballScreenshot(filePath, label) {
   }
   if (!stats.hasBasketballLikePixels || !stats.hasBasketballGeometry) {
     throw new Error(
-      `${label} must include basketball-like pixels: orange basketball, green court, light backboard`,
+      `${label} must include basketball-like pixels: visible court, light structures, and basketball scene geometry`,
     );
   }
 }
@@ -120,9 +120,13 @@ function analyzeScreenshotPixels(png) {
   let orangePixels = 0;
   let greenPixels = 0;
   let lightPixels = 0;
+  let unityBrightCourtPixels = 0;
+  let unityMutedCourtPixels = 0;
   const orangeBounds = createBounds();
   const greenBounds = createBounds();
   const lightBounds = createBounds();
+  const unityBrightCourtBounds = createBounds();
+  const unityMutedCourtBounds = createBounds();
 
   for (let offset = 0; offset < png.data.length; offset += 4) {
     const pixelIndex = offset / 4;
@@ -153,16 +157,32 @@ function analyzeScreenshotPixels(png) {
       lightPixels += 1;
       includePoint(lightBounds, x, y);
     }
+    if (red >= 205 && red <= 255 && green >= 145 && green <= 220 && blue >= 95 && blue <= 185) {
+      unityBrightCourtPixels += 1;
+      includePoint(unityBrightCourtBounds, x, y);
+    }
+    if (
+      (red >= 25 && red <= 70 && green >= 55 && green <= 105 && blue >= 85 && blue <= 145) ||
+      (red >= 80 && red <= 135 && green >= 65 && green <= 115 && blue >= 55 && blue <= 100)
+    ) {
+      unityMutedCourtPixels += 1;
+      includePoint(unityMutedCourtBounds, x, y);
+    }
   }
 
   const visiblePixels = opaquePixels || totalPixels;
   const averageLuminance = luminanceTotal / visiblePixels;
   const isBlack = nonBlackPixels / visiblePixels < 0.01 || averageLuminance < 5;
-  const hasBasketballLikePixels =
+  const hasLegacyBasketballPixels =
     orangePixels >= Math.max(50, totalPixels * 0.0005) &&
     greenPixels >= Math.max(500, totalPixels * 0.005) &&
     lightPixels >= Math.max(50, totalPixels * 0.0005);
-  const hasBasketballGeometry =
+  const hasUnityImportedPixels =
+    (unityBrightCourtPixels >= Math.max(500, totalPixels * 0.004) ||
+      unityMutedCourtPixels >= Math.max(500, totalPixels * 0.004)) &&
+    lightPixels >= Math.max(50, totalPixels * 0.0005);
+  const hasLegacyBasketballGeometry =
+    hasLegacyBasketballPixels &&
     hasBounds(orangeBounds) &&
     hasBounds(greenBounds) &&
     hasBounds(lightBounds) &&
@@ -175,6 +195,17 @@ function analyzeScreenshotPixels(png) {
     boundsWidth(orangeBounds) >= 12 &&
     boundsHeight(orangeBounds) >= 12 &&
     boundsWidth(lightBounds) >= boundsWidth(orangeBounds) * 0.8;
+  const unityCourtBounds = hasBounds(unityMutedCourtBounds) ? unityMutedCourtBounds : unityBrightCourtBounds;
+  const hasUnityImportedGeometry =
+    hasUnityImportedPixels &&
+    hasBounds(unityCourtBounds) &&
+    hasBounds(lightBounds) &&
+    boundsWidth(unityCourtBounds) >= png.width * 0.15 &&
+    boundsHeight(unityCourtBounds) >= png.height * 0.08 &&
+    boundsWidth(lightBounds) >= png.width * 0.1 &&
+    boundsOverlapX(lightBounds, unityCourtBounds);
+  const hasBasketballLikePixels = hasLegacyBasketballPixels || hasUnityImportedPixels;
+  const hasBasketballGeometry = hasLegacyBasketballGeometry || hasUnityImportedGeometry;
 
   return {
     averageLuminance,
@@ -185,6 +216,8 @@ function analyzeScreenshotPixels(png) {
     lightPixels,
     nonBlackPixels,
     orangePixels,
+    unityBrightCourtPixels,
+    unityMutedCourtPixels,
   };
 }
 

@@ -19,6 +19,16 @@ runTest("visible reference and commercial candidate pass", () => {
   assert.match(result.stdout, /WeChat Basketball parity evidence passed/);
 });
 
+runTest("unity imported reference without visible ball passes", () => {
+  const fixture = createFixture();
+  writeUnityImportedCourtPng(path.join(fixture.referenceDir, "screenshot.png"));
+
+  const result = runCompare(fixture.referenceDir, fixture.candidateDir);
+
+  assert.strictEqual(result.status, 0, result.stderr || result.stdout);
+  assert.match(result.stdout, /WeChat Basketball parity evidence passed/);
+});
+
 runTest("candidate black screenshot fails", () => {
   const fixture = createFixture();
   writeBlackPng(path.join(fixture.candidateDir, "screenshot.png"));
@@ -247,6 +257,19 @@ function writeBasketballPng(filePath) {
   fillRect(png, 98, 158, 10, 95, [226, 232, 235, 255]);
   fillRect(png, 85, 248, 36, 9, [224, 231, 234, 255]);
   fillCircleWithEdge(png, 103, 454, 29, [224, 95, 31, 255], [237, 130, 48, 255]);
+  fs.writeFileSync(filePath, PNG.sync.write(png));
+}
+
+function writeUnityImportedCourtPng(filePath) {
+  const width = 390;
+  const height = 844;
+  const png = new PNG({ width, height });
+  fillRect(png, 0, 0, width, height, [45, 45, 45, 255]);
+  fillRect(png, 30, 210, 310, 190, [100, 82, 70, 255]);
+  fillRect(png, 50, 255, 230, 130, [230, 170, 125, 255]);
+  fillRect(png, 285, 160, 72, 120, [210, 216, 218, 255]);
+  fillRect(png, 70, 150, 250, 18, [220, 226, 228, 255]);
+  fillRect(png, 45, 180, 22, 230, [205, 212, 215, 255]);
   fs.writeFileSync(filePath, PNG.sync.write(png));
 }
 

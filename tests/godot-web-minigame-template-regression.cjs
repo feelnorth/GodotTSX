@@ -17,6 +17,7 @@ const runtimeSource = [
   "function __jsbradgeGodotHasWebGL(){}",
   "function __jsbradgeCollectWebGLCapabilities(){}",
   "function __jsbradgePatchGodotMiniGameShaderSource(){}",
+  "function __jsbradgeReportShaderCompileStatus(){}",
   "function __jsbradgeReportProgramLinkStatus(){}",
   "function __jsbradgePrepareGodotWebGLContextAttributes(){}",
   "function __jsbradgeAbortGodotFetchResponse(){}",
@@ -32,6 +33,7 @@ assert.strictEqual(inspection.hasRenderDiagnosticsPatch, true);
 assert.strictEqual(inspection.hasWebGLProbePatch, true);
 assert.strictEqual(inspection.hasWebGLCapabilitiesPatch, true);
 assert.strictEqual(inspection.hasShaderSourceProfilePatch, true);
+assert.strictEqual(inspection.hasShaderCompileDiagnosticsPatch, true);
 assert.strictEqual(inspection.hasProgramLinkDiagnosticsPatch, true);
 assert.strictEqual(inspection.hasDirectScreenCanvasPatch, true);
 assert.strictEqual(inspection.hasFetchAbortPatch, true);
@@ -46,6 +48,8 @@ assert.match(diagnosticPatchSource, /MAX_FRAGMENT_UNIFORM_VECTORS/);
 assert.match(diagnosticPatchSource, /MAX_VERTEX_UNIFORM_VECTORS/);
 assert.match(diagnosticPatchSource, /MAX_TEXTURE_IMAGE_UNITS/);
 assert.match(diagnosticPatchSource, /__jsbradgeReportProgramLinkStatus/);
+assert.match(diagnosticPatchSource, /__jsbradgeReportShaderCompileStatus/);
+assert.match(diagnosticPatchSource, /godot-webgl-shader-compile-failed/);
 assert.match(diagnosticPatchSource, /godot-webgl-program-link-failed/);
 assert.match(diagnosticPatchSource, /__jsbradgeExtractShaderSourceSnippets/);
 assert.match(diagnosticPatchSource, /__jsbradgePatchGodotMiniGameShaderSource/);
@@ -54,6 +58,7 @@ const webRuntimePath = path.join(process.cwd(), "godot-js-bridge-demo/build/web/
 if (fs.existsSync(webRuntimePath)) {
   const patchedWebRuntime = patchGodotRuntimeJs(fs.readFileSync(webRuntimePath, "utf8"));
   assert.match(patchedWebRuntime, /;__jsbradgeCollectWebGLCapabilities\(/);
+  assert.match(patchedWebRuntime, /__jsbradgeReportShaderCompileStatus\(GLctx,jsbradgeShader,jsbradgeShaderId\)/);
   assert.match(patchedWebRuntime, /__jsbradgeReportProgramLinkStatus\(GLctx,program,jsbradgeProgramId\)/);
   assert.match(patchedWebRuntime, /source=__jsbradgePatchGodotMiniGameShaderSource\(source\)/);
   assert.match(patchedWebRuntime, /__jsbradgeRememberShaderSource\(GL\.shaders\[shader\],shader,source\)/);
@@ -74,7 +79,7 @@ const sceneShaderSource = [
 const patchedSceneShaderSource = patchGodotMiniGameShaderSource(sceneShaderSource);
 assert.match(patchedSceneShaderSource, /#define MAX_LIGHT_DATA_STRUCTS 1/);
 assert.match(patchedSceneShaderSource, /#define MAX_FORWARD_LIGHTS 1/);
-assert.match(patchedSceneShaderSource, /#define MAX_DIRECTIONAL_LIGHT_DATA_STRUCTS 1/);
+assert.match(patchedSceneShaderSource, /#define MAX_DIRECTIONAL_LIGHT_DATA_STRUCTS 4/);
 assert.match(patchedSceneShaderSource, /#define MAX_GLOBAL_SHADER_UNIFORMS 8/);
 
 const canvasShaderSource = [
@@ -105,6 +110,7 @@ assert.strictEqual(report.disabledFeatures.imeDom, true);
 assert.strictEqual(report.renderer.webglProbePatch, true);
 assert.strictEqual(report.renderer.webglCapabilitiesPatch, true);
 assert.strictEqual(report.renderer.shaderSourceProfilePatch, true);
+assert.strictEqual(report.renderer.shaderCompileDiagnosticsPatch, true);
 assert.strictEqual(report.renderer.programLinkDiagnosticsPatch, true);
 assert.strictEqual(report.renderer.directScreenCanvasPatch, true);
 

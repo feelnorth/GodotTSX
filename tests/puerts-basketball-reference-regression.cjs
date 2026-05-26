@@ -49,8 +49,51 @@ assert.strictEqual(manifest.wechatReference.files.wasmCodeDir, true);
 assert.strictEqual(manifest.wechatReference.files.dataPackageDir, true);
 
 assert.deepStrictEqual(manifest.scene.camera.position, { x: -1.26, y: 10.76, z: -7.29 });
+assert.deepStrictEqual(manifest.scene.camera.rotation, { x: 0.3501655, y: 0.3782354, z: -0.15722738, w: 0.8423786 });
 assert.deepStrictEqual(manifest.scene.camera.eulerHint, { x: 45.144, y: 48.361, z: 0 });
+assert.strictEqual(manifest.scene.camera.clearFlags, 1);
+assert.strictEqual(manifest.scene.camera.clearFlagsName, "Skybox");
+assert.deepStrictEqual(manifest.scene.camera.backgroundColor, { r: 0.19215687, g: 0.3019608, b: 0.4745098, a: 0 });
 assert.strictEqual(manifest.scene.camera.fov, 60);
+assert.strictEqual(manifest.scene.camera.nearClipPlane, 0.3);
+assert.strictEqual(manifest.scene.camera.farClipPlane, 1000);
+assert.strictEqual(manifest.scene.camera.projectionMatrixMode, 1);
+assert.strictEqual(manifest.scene.camera.gateFitMode, 2);
+assert.strictEqual(manifest.scene.camera.fovAxisMode, 0);
+assert.deepStrictEqual(manifest.scene.camera.sensorSize, { x: 36, y: 24 });
+assert.deepStrictEqual(manifest.scene.camera.lensShift, { x: 0, y: 0 });
+assert.deepStrictEqual(manifest.scene.camera.normalizedViewportRect, { x: 0, y: 0, width: 1, height: 1 });
+assert.strictEqual(manifest.scene.camera.depth, -1);
+assert.strictEqual(manifest.scene.camera.renderingPath, -1);
+assert.strictEqual(manifest.scene.camera.targetDisplay, 0);
+assert.strictEqual(manifest.scene.camera.hdr, true);
+assert.strictEqual(manifest.scene.camera.allowMsaa, true);
+assert.strictEqual(manifest.scene.camera.allowDynamicResolution, false);
+assert.strictEqual(manifest.scene.camera.occlusionCulling, true);
+assert.strictEqual(manifest.scene.renderSettings.skyboxMaterial.fileId, 10304);
+assert.strictEqual(manifest.scene.renderSettings.skyboxMaterial.name, "Default-Skybox");
+assert.strictEqual(manifest.scene.renderSettings.skyboxMaterial.kind, "builtin");
+assert.deepStrictEqual(manifest.scene.directionalLight.position, { x: 0, y: 3, z: 0 });
+assert.deepStrictEqual(manifest.scene.directionalLight.rotation, { x: 0.40821788, y: -0.23456968, z: 0.10938163, w: 0.8754261 });
+assert.deepStrictEqual(manifest.scene.directionalLight.eulerHint, { x: 50, y: -30, z: 0 });
+assert.deepStrictEqual(manifest.scene.directionalLight.color, { r: 1, g: 0.95686275, b: 0.8392157, a: 1 });
+assert.strictEqual(manifest.scene.directionalLight.enabled, true);
+assert.strictEqual(manifest.scene.directionalLight.intensity, 1);
+assert.strictEqual(manifest.scene.directionalLight.shadowType, 2);
+assert.strictEqual(manifest.scene.directionalLight.shadowResolution, -1);
+assert.strictEqual(manifest.scene.directionalLight.shadowCustomResolution, -1);
+assert.strictEqual(manifest.scene.directionalLight.shadowStrength, 1);
+assert.strictEqual(manifest.scene.directionalLight.shadowBias, 0.05);
+assert.strictEqual(manifest.scene.directionalLight.shadowNormalBias, 0.4);
+assert.strictEqual(manifest.scene.directionalLight.shadowNearPlane, 0.2);
+assert.strictEqual(manifest.scene.directionalLight.cookieSize, 10);
+assert.strictEqual(manifest.scene.directionalLight.renderMode, 0);
+assert.strictEqual(manifest.scene.directionalLight.lightmapping, 1);
+assert.deepStrictEqual(manifest.scene.directionalLight.areaSize, { x: 1, y: 1 });
+assert.strictEqual(manifest.scene.directionalLight.bounceIntensity, 1);
+assert.strictEqual(manifest.scene.directionalLight.colorTemperature, 6570);
+assert.strictEqual(manifest.scene.directionalLight.useColorTemperature, false);
+assert.deepStrictEqual(manifest.scene.content.scale, { x: 3, y: 3, z: 3 });
 assert.deepStrictEqual(manifest.scene.ballSpawnPoint.position, { x: 2.95, y: 1.87, z: 0 });
 assert.deepStrictEqual(manifest.scene.prescoreTrigger.position, { x: 5.69, y: 3.056, z: 0 });
 assert.deepStrictEqual(manifest.scene.prescoreTrigger.size, { x: 0.7, y: 0.1, z: 0.7 });
@@ -63,16 +106,67 @@ assert.strictEqual(manifest.ball.effectiveRadius, 0.15);
 assert.strictEqual(manifest.ball.mass, 1);
 assert.strictEqual(manifest.ball.useGravity, true);
 assert.strictEqual(manifest.ball.startsKinematicInTs, true);
+assert.strictEqual(manifest.ball.startsKinematicInPrefab, false);
 assert.strictEqual(manifest.ball.collisionDetection, 3);
-assert.deepStrictEqual(manifest.ball.physicMaterial, { friction: 0.6, bounce: 0.8 });
+assert.deepStrictEqual(manifest.ball.meshMaterial.defaultColor, { r: 1, g: 1, b: 1, a: 1 });
+assert.deepStrictEqual(manifest.ball.physicMaterial, { friction: 0.6, staticFriction: 0.6, bounce: 0.8 });
 
 assert.strictEqual(manifest.gameplay.maxPressMs, 1000);
 assert.strictEqual(manifest.gameplay.velocityFormula.expression, "Vector3(1 + 2 * power, 3 + 6 * power, 0)");
 assert.deepStrictEqual(manifest.gameplay.velocityFormula.power0, { x: 1, y: 3, z: 0 });
 assert.deepStrictEqual(manifest.gameplay.velocityFormula.power1, { x: 3, y: 9, z: 0 });
 assert.strictEqual(manifest.gameplay.respawnDelayMs, 500);
+assert.strictEqual(manifest.gameplay.keepsPreviousShotBalls, true);
 assert.strictEqual(manifest.gameplay.scoreOrder, "PrescoreTrigger -> ScoredTrigger");
 assert.strictEqual(manifest.gameplay.scoreLogText, "得分");
+
+assert.strictEqual(manifest.projectSettings.quality.currentQuality, 5);
+assert.strictEqual(manifest.projectSettings.quality.perPlatformDefaultQuality.WebGL, 3);
+assert.strictEqual(manifest.projectSettings.quality.perPlatformDefaultQuality.iPhone, 2);
+assert.deepStrictEqual(manifest.projectSettings.quality.profiles[3], {
+  name: "High",
+  pixelLightCount: 2,
+  shadows: 2,
+  shadowResolution: 1,
+  shadowProjection: 1,
+  shadowCascades: 2,
+  shadowDistance: 40,
+  antiAliasing: 0,
+});
+assert.deepStrictEqual(manifest.projectSettings.quality.profiles[2], {
+  name: "Medium",
+  pixelLightCount: 1,
+  shadows: 1,
+  shadowResolution: 0,
+  shadowProjection: 1,
+  shadowCascades: 1,
+  shadowDistance: 20,
+  antiAliasing: 0,
+});
+assert.deepStrictEqual(manifest.projectSettings.player, {
+  defaultScreenOrientation: 4,
+  defaultScreenWidthWeb: 960,
+  defaultScreenHeightWeb: 600,
+  activeColorSpace: 0,
+  webGLPowerPreference: 2,
+  webGLMemorySize: 32,
+  webGLInitialMemorySize: 32,
+  webGLMaximumMemorySize: 2048,
+  webGLCompressionFormat: 1,
+});
+assert.deepStrictEqual(manifest.projectSettings.time, {
+  fixedTimestep: 0.02,
+  maximumAllowedTimestep: 0.33333334,
+  timeScale: 1,
+});
+assert.deepStrictEqual(manifest.projectSettings.physics, {
+  gravity: { x: 0, y: -9.81, z: 0 },
+  bounceThreshold: 2,
+  defaultSolverIterations: 6,
+  defaultSolverVelocityIterations: 1,
+  defaultContactOffset: 0.01,
+  simulationMode: 0,
+});
 
 const missingOutResult = childProcess.spawnSync(process.execPath, [script, "--out"], {
   cwd: root,

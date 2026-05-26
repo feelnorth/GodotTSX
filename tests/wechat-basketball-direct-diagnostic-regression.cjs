@@ -51,7 +51,9 @@ const env = sandboxModule.exports.createDirectDiagnosticEnv({
 assert.strictEqual(env.WECHAT_RUNTIME_CAPTURE_CONSOLE_SCREENSHOT, "1");
 assert.strictEqual(env.JSBRADGE_WECHAT_PROFILE, "basketball");
 assert.strictEqual(env.WECHAT_MINIGAME_RENDER_STRATEGY, "godot-webgl-direct");
-assert.strictEqual(env.WECHAT_DEVTOOLS_VISUAL_MODE, "godot-direct");
+assert.strictEqual(env.WECHAT_DEVTOOLS_VISUAL_MODE, "godot-basketball-commercial");
 assert.strictEqual(env.WECHAT_DEVTOOLS_REQUIRE_VISUAL_MARKERS, "0");
+assert.strictEqual(env.WECHAT_DEVTOOLS_DISABLE_GPU, "0");
+assert.strictEqual(env.WECHAT_DEVTOOLS_ENABLE_GPU, "1");
 
 console.log("WeChat basketball direct diagnostic regression passed.");

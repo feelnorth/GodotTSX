@@ -25,8 +25,10 @@ function createDirectDiagnosticEnv(baseEnv = process.env) {
     JSBRADGE_WECHAT_PROFILE: "basketball",
     WECHAT_MINIGAME_RENDER_STRATEGY: "godot-webgl-direct",
     WECHAT_RUNTIME_CAPTURE_CONSOLE_SCREENSHOT: "1",
-    WECHAT_DEVTOOLS_VISUAL_MODE: "godot-direct",
+    WECHAT_DEVTOOLS_VISUAL_MODE: "godot-basketball-commercial",
     WECHAT_DEVTOOLS_REQUIRE_VISUAL_MARKERS: "0",
+    WECHAT_DEVTOOLS_DISABLE_GPU: "0",
+    WECHAT_DEVTOOLS_ENABLE_GPU: "1",
   };
 }
 

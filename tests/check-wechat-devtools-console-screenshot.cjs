@@ -115,6 +115,7 @@ public static class JsBradgeWinCapture {
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
   [DllImport("user32.dll")] public static extern bool BringWindowToTop(IntPtr hWnd);
   [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int X, int Y, int cx, int cy, UInt32 uFlags);
+  [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr hWnd, IntPtr hdcBlt, UInt32 nFlags);
   [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left; public int Top; public int Right; public int Bottom; }
 }
 '@
@@ -155,7 +156,20 @@ if ($width -le 0 -or $height -le 0) { throw "Invalid visible window size: $width
 $bitmap = New-Object System.Drawing.Bitmap($width, $height)
 $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
 try {
-  $graphics.CopyFromScreen($left, $top, 0, 0, $bitmap.Size)
+  try {
+    $graphics.CopyFromScreen($left, $top, 0, 0, $bitmap.Size)
+  } catch {
+    $graphics.Clear([System.Drawing.Color]::Black)
+    $hdc = $graphics.GetHdc()
+    try {
+      $printed = [JsBradgeWinCapture]::PrintWindow($hwnd, $hdc, 2)
+      if (-not $printed) {
+        throw
+      }
+    } finally {
+      $graphics.ReleaseHdc($hdc)
+    }
+  }
 } finally {
   $graphics.Dispose()
 }
@@ -201,7 +215,7 @@ function analyzeScreenshot(filePath, options = {}) {
   const startY = Math.floor(png.height * 0.16);
   const endY = Math.floor(png.height * 0.9);
   const visualStartX = Math.floor(png.width * 0.04);
-  const visualEndX = Math.floor(png.width * 0.34);
+  const visualEndX = Math.floor(png.width * 0.42);
   const visualStartY = Math.floor(png.height * 0.12);
   const visualEndY = Math.floor(png.height * 0.86);
   const visualRegionHeight = visualEndY - visualStartY;
@@ -220,6 +234,9 @@ function analyzeScreenshot(filePath, options = {}) {
   let commercialHoopPixels = 0;
   let commercialBallPixels = 0;
   let commercialBallSeamPixels = 0;
+  let commercialUnitySkyPixels = 0;
+  let commercialUnityDarkGeometryPixels = 0;
+  let commercialUnityMutedCourtPixels = 0;
   const commercialCourtBounds = createPixelBounds();
   const commercialBackboardBounds = createPixelBounds();
   const commercialHoopBounds = createPixelBounds();
@@ -230,6 +247,10 @@ function analyzeScreenshot(filePath, options = {}) {
   const commercialHoopMask = createPixelMask(png);
   const commercialBallSurfaceMask = createPixelMask(png);
   const commercialBallSeamMask = createPixelMask(png);
+  const commercialUnitySkyMask = createPixelMask(png);
+  const commercialUnityDarkGeometryMask = createPixelMask(png);
+  const commercialUnityBrightCourtMask = createPixelMask(png);
+  const commercialUnityMutedCourtMask = createPixelMask(png);
 
   for (let y = 0; y < png.height; y += 1) {
     for (let x = 0; x < png.width; x += 1) {
@@ -267,6 +288,13 @@ function analyzeScreenshot(filePath, options = {}) {
         const commercialHoopPixel = y <= commercialHoopUpperY && red >= 180 && green <= 105 && blue <= 80;
         const commercialBallPixel = y >= commercialBallLowerY && red >= 180 && green >= 70 && green <= 160 && blue <= 80;
         const commercialBallSeamPixel = red >= 80 && red <= 150 && green >= 35 && green <= 90 && blue <= 60;
+        const commercialUnitySkyPixel = red >= 40 && red <= 80 && green >= 65 && green <= 105 && blue >= 105 && blue <= 165;
+        const commercialUnityDarkGeometryPixel = red <= 32 && green <= 38 && blue <= 46;
+        const commercialUnityBrightCourtPixel = red >= 205 && red <= 255 && green >= 145 && green <= 220 && blue >= 95 && blue <= 185;
+        const commercialUnityMutedCourtPixel =
+          ((red >= 25 && red <= 70 && green >= 55 && green <= 105 && blue >= 85 && blue <= 145) ||
+            (red >= 80 && red <= 135 && green >= 65 && green <= 115 && blue >= 55 && blue <= 100)) &&
+          y >= visualStartY + visualRegionHeight * 0.18;
         if (commercialCourtPixel) {
           commercialCourtPixels += 1;
           includePixel(commercialCourtBounds, x, y);
@@ -295,6 +323,21 @@ function analyzeScreenshot(filePath, options = {}) {
             setPixelMask(commercialBallSurfaceMask, png, x, y);
           }
         }
+        if (commercialUnitySkyPixel) {
+          commercialUnitySkyPixels += 1;
+          setPixelMask(commercialUnitySkyMask, png, x, y);
+        }
+        if (commercialUnityDarkGeometryPixel) {
+          commercialUnityDarkGeometryPixels += 1;
+          setPixelMask(commercialUnityDarkGeometryMask, png, x, y);
+        }
+        if (commercialUnityBrightCourtPixel) {
+          setPixelMask(commercialUnityBrightCourtMask, png, x, y);
+        }
+        if (commercialUnityMutedCourtPixel) {
+          commercialUnityMutedCourtPixels += 1;
+          setPixelMask(commercialUnityMutedCourtMask, png, x, y);
+        }
       }
     }
   }
@@ -309,7 +352,8 @@ function analyzeScreenshot(filePath, options = {}) {
   const directVisualPresent =
     orangeMarkerPixels >= visualMarkerThreshold &&
     lightCyanDirectPixels >= visualMarkerThreshold &&
-    courtFieldDirectPixels >= visualMarkerThreshold;
+    courtFieldDirectPixels >= visualMarkerThreshold &&
+    yellowMarkerPixels < visualMarkerThreshold;
   const commercialCourtRegion = finalizePixelBounds(commercialCourtBounds);
   const commercialBackboardRegion = finalizePixelBounds(commercialBackboardBounds);
   const commercialHoopRegion = finalizePixelBounds(commercialHoopBounds);
@@ -328,15 +372,27 @@ function analyzeScreenshot(filePath, options = {}) {
     commercialHoopMask,
     commercialBallSurfaceMask,
     commercialBallSeamMask,
+    commercialUnitySkyMask,
+    commercialUnityDarkGeometryMask,
+    commercialUnityBrightCourtMask,
+    commercialUnityMutedCourtMask,
   });
   const commercialBasketballGeometryPresent =
     commercialComponentEvidence.geometryPresent;
   const commercialBallSeamRegionPresent = commercialComponentEvidence.ballSeamPresent;
-  const godotBasketballScenePresent =
+  const coloredBasketballScenePresent =
     commercialCourtPixels >= visualMarkerThreshold * commercialBasketballThresholds.courtAreaMultiplier &&
     commercialBackboardPixels >= visualMarkerThreshold * commercialBasketballThresholds.structureAreaMultiplier &&
     commercialBallPixels >= Math.floor(visualMarkerThreshold / commercialBasketballThresholds.ballAreaDivisor) &&
     commercialBasketballGeometryPresent;
+  const godotUnityImportedScenePresent =
+    commercialComponentEvidence.unityImportedScenePresent ||
+    Boolean(
+      commercialComponentEvidence.unityBrightCourtComponent &&
+      commercialComponentEvidence.unityBrightCourtComponent.area >= visualMarkerThreshold * 20 &&
+      commercialBackboardPixels >= visualMarkerThreshold * 20
+    );
+  const godotBasketballScenePresent = coloredBasketballScenePresent || godotUnityImportedScenePresent;
   const totalPixels = png.width * png.height;
   const whiteRatio = totalPixels > 0 ? whitePixels / totalPixels : 1;
   const looksLikeDevToolsWindow = png.width >= 800 && png.height >= 600 && whiteRatio < 0.8 && darkUiPixels > 10000;
@@ -376,6 +432,7 @@ function analyzeScreenshot(filePath, options = {}) {
     visualMarkerPresent,
     directVisualPresent,
     godotBasketballScenePresent,
+    godotUnityImportedScenePresent,
     commercialBasketballGeometryPresent,
     commercialBallSeamRegionPresent,
     markerFallbackAccepted: visualMode !== "godot-direct" && visualMode !== "godot-basketball-commercial",
@@ -390,6 +447,9 @@ function analyzeScreenshot(filePath, options = {}) {
     commercialHoopPixels,
     commercialBallPixels,
     commercialBallSeamPixels,
+    commercialUnitySkyPixels,
+    commercialUnityDarkGeometryPixels,
+    commercialUnityMutedCourtPixels,
     commercialCourtRegion,
     commercialBackboardRegion,
     commercialHoopRegion,
@@ -421,6 +481,10 @@ function findCommercialBasketballComponents({
   commercialHoopMask,
   commercialBallSurfaceMask,
   commercialBallSeamMask,
+  commercialUnitySkyMask,
+  commercialUnityDarkGeometryMask,
+  commercialUnityBrightCourtMask,
+  commercialUnityMutedCourtMask,
 }) {
   const visualWidth = visualEndX - visualStartX;
   const courtComponents = findPixelComponents(commercialCourtMask, png.width, png.height, {
@@ -442,6 +506,30 @@ function findCommercialBasketballComponents({
     endY: visualEndY,
   });
   const ballSurfaceComponents = findPixelComponents(commercialBallSurfaceMask, png.width, png.height, {
+    startX: visualStartX,
+    endX: visualEndX,
+    startY: visualStartY,
+    endY: visualEndY,
+  });
+  const unitySkyComponents = findPixelComponents(commercialUnitySkyMask, png.width, png.height, {
+    startX: visualStartX,
+    endX: visualEndX,
+    startY: visualStartY,
+    endY: visualEndY,
+  });
+  const unityDarkGeometryComponents = findPixelComponents(commercialUnityDarkGeometryMask, png.width, png.height, {
+    startX: visualStartX,
+    endX: visualEndX,
+    startY: visualStartY,
+    endY: visualEndY,
+  });
+  const unityBrightCourtComponents = findPixelComponents(commercialUnityBrightCourtMask, png.width, png.height, {
+    startX: visualStartX,
+    endX: visualEndX,
+    startY: visualStartY,
+    endY: visualEndY,
+  });
+  const unityMutedCourtComponents = findPixelComponents(commercialUnityMutedCourtMask, png.width, png.height, {
     startX: visualStartX,
     endX: visualEndX,
     startY: visualStartY,
@@ -518,15 +606,76 @@ function findCommercialBasketballComponents({
       ballComponent.centerY <= courtComponent.maxY &&
       ballComponent.minY >= backboardComponent.maxY + 20,
   );
+  const unitySkyComponent = largestComponent(
+    unitySkyComponents.filter(
+      (component) =>
+        component.area >= visualMarkerThreshold * 8 &&
+        component.width >= visualWidth * 0.28 &&
+        component.height >= visualRegionHeight * 0.12 &&
+        component.centerY <= visualStartY + visualRegionHeight * 0.55,
+    ),
+  );
+  const unityMutedCourtComponent = largestComponent(
+    unityMutedCourtComponents.filter(
+      (component) =>
+        component.area >= visualMarkerThreshold * 8 &&
+        component.width >= visualWidth * 0.28 &&
+        component.height >= visualRegionHeight * 0.10 &&
+        component.fillRatio >= 0.08 &&
+        component.centerY >= visualStartY + visualRegionHeight * 0.25,
+    ),
+  );
+  const unityDarkGeometryComponent = largestComponent(
+    unityDarkGeometryComponents.filter(
+      (component) =>
+        component.area >= visualMarkerThreshold * 12 &&
+        component.width >= visualWidth * 0.35 &&
+        component.height >= visualRegionHeight * 0.18 &&
+        component.centerY >= visualStartY + visualRegionHeight * 0.2 &&
+        component.centerY <= visualStartY + visualRegionHeight * 0.75,
+    ),
+  );
+  const unityImportedScenePresent = Boolean(
+    (
+      unitySkyComponent &&
+      unityDarkGeometryComponent &&
+      unityDarkGeometryComponent.minY <= unitySkyComponent.maxY + visualRegionHeight * 0.35 &&
+      unityDarkGeometryComponent.centerY >= unitySkyComponent.centerY
+    ) ||
+    (
+      largestComponent(
+        unityBrightCourtComponents.filter(
+          (component) =>
+            component.area >= visualMarkerThreshold * 20 &&
+            component.width >= visualWidth * 0.25 &&
+            component.height >= visualRegionHeight * 0.12 &&
+            component.centerY >= visualStartY + visualRegionHeight * 0.35,
+        ),
+      ) &&
+      backboardComponent &&
+      backboardComponent.area >= visualMarkerThreshold * 20
+    ) ||
+    (
+      unitySkyComponent &&
+      unityMutedCourtComponent &&
+      unityMutedCourtComponent.centerY >= unitySkyComponent.centerY - visualRegionHeight * 0.12 &&
+      unityMutedCourtComponent.minY <= unitySkyComponent.maxY + visualRegionHeight * 0.45
+    ),
+  );
 
   return {
     geometryPresent,
+    unityImportedScenePresent,
     ballSeamPresent,
     seamPixelsInBall,
     courtComponent: summarizeComponent(courtComponent),
     backboardComponent: summarizeComponent(backboardComponent),
     hoopComponent: summarizeComponent(hoopComponent),
     ballComponent: summarizeComponent(ballComponent),
+    unitySkyComponent: summarizeComponent(unitySkyComponent),
+    unityDarkGeometryComponent: summarizeComponent(unityDarkGeometryComponent),
+    unityBrightCourtComponent: summarizeComponent(largestComponent(unityBrightCourtComponents)),
+    unityMutedCourtComponent: summarizeComponent(unityMutedCourtComponent),
   };
 }
 

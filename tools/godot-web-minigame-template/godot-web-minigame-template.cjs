@@ -245,13 +245,18 @@ function patchGodotWebGLProgramLinkDiagnostics(source) {
     /var _emscripten_glShaderSource=\(shader,count,string,length\)=>\{var source=GL\.getSource\(shader,count,string,length\);GLctx\.shaderSource\(GL\.shaders\[shader\],source\)\}/;
   const shaderSourceReplacement =
     "var _emscripten_glShaderSource=(shader,count,string,length)=>{var source=GL.getSource(shader,count,string,length);source=__jsbradgePatchGodotMiniGameShaderSource(source);__jsbradgeRememberShaderSource(GL.shaders[shader],shader,source);GLctx.shaderSource(GL.shaders[shader],source)}";
+  const compileShaderPattern =
+    /var _emscripten_glCompileShader=shader=>\{GLctx\.compileShader\(GL\.shaders\[shader\]\)\};/;
+  const compileShaderReplacement =
+    "var _emscripten_glCompileShader=shader=>{var jsbradgeShaderId=shader;var jsbradgeShader=GL.shaders[shader];GLctx.compileShader(jsbradgeShader);__jsbradgeReportShaderCompileStatus(GLctx,jsbradgeShader,jsbradgeShaderId)};";
   const linkProgramPattern =
     /var _emscripten_glLinkProgram=program=>\{program=GL\.programs\[program\];GLctx\.linkProgram\(program\);program\.uniformLocsById=0;program\.uniformSizeAndIdsByName=\{\}\}/;
   const linkProgramReplacement =
     "var _emscripten_glLinkProgram=program=>{var jsbradgeProgramId=program;program=GL.programs[program];GLctx.linkProgram(program);__jsbradgeReportProgramLinkStatus(GLctx,program,jsbradgeProgramId);program.uniformLocsById=0;program.uniformSizeAndIdsByName={}}";
   const shaderPatched = source.replace(shaderSourcePattern, shaderSourceReplacement);
-  const patched = shaderPatched.replace(linkProgramPattern, linkProgramReplacement);
-  if (shaderPatched === source || patched === shaderPatched) {
+  const compilePatched = shaderPatched.replace(compileShaderPattern, compileShaderReplacement);
+  const patched = compilePatched.replace(linkProgramPattern, linkProgramReplacement);
+  if (shaderPatched === source || compilePatched === shaderPatched || patched === compilePatched) {
     throw new Error("Unable to patch Godot WebGL program link diagnostics in index.js.");
   }
   return `${createGodotWebGLProgramLinkDiagnosticsPatch()}\n${patched}`;
@@ -265,7 +270,7 @@ function patchGodotMiniGameShaderSource(source) {
   const limits = {
     MAX_LIGHT_DATA_STRUCTS: 1,
     MAX_FORWARD_LIGHTS: 1,
-    MAX_DIRECTIONAL_LIGHT_DATA_STRUCTS: 1,
+    MAX_DIRECTIONAL_LIGHT_DATA_STRUCTS: 4,
     MAX_GLOBAL_SHADER_UNIFORMS: 8,
     MAX_LIGHTS: 1,
   };
@@ -315,7 +320,7 @@ function createGodotMiniGameShaderSourcePatch() {
   const limits = {
     MAX_LIGHT_DATA_STRUCTS: 1,
     MAX_FORWARD_LIGHTS: 1,
-    MAX_DIRECTIONAL_LIGHT_DATA_STRUCTS: 1,
+    MAX_DIRECTIONAL_LIGHT_DATA_STRUCTS: 4,
     MAX_GLOBAL_SHADER_UNIFORMS: 8,
     MAX_LIGHTS: 1
   };
@@ -385,6 +390,42 @@ function __jsbradgeRememberShaderSource(shader, shaderId, source) {
     }
   } catch (error) {
     // Shader source capture is diagnostic-only.
+  }
+}
+
+function __jsbradgeReportShaderCompileStatus(gl, shader, shaderId) {
+  try {
+    if (!gl || !shader || typeof gl.getShaderParameter !== "function") {
+      return;
+    }
+    const compiled = !!gl.getShaderParameter(shader, gl.COMPILE_STATUS);
+    if (compiled) {
+      return;
+    }
+    const source = __jsbradgeReadRememberedShaderSource(shader);
+    const detail = {
+      shaderId,
+      type: __jsbradgeReadShaderTypeName(gl, shader),
+      infoLog: typeof gl.getShaderInfoLog === "function" ? String(gl.getShaderInfoLog(shader) || "") : "",
+      sourceLength: source.length,
+      uniformDeclarationCount: __jsbradgeExtractUniformDeclarations(source).length,
+      uniformDeclarations: __jsbradgeExtractUniformDeclarations(source).slice(0, 80),
+      sourceSnippets: __jsbradgeExtractShaderSourceSnippets(source)
+    };
+    if (typeof globalThis !== "undefined" && typeof globalThis.__jsbradgeEmitRuntimeLog === "function") {
+      globalThis.__jsbradgeEmitRuntimeLog("error", "godot-webgl-shader-compile-failed", detail);
+    }
+  } catch (error) {
+    try {
+      if (typeof globalThis !== "undefined" && typeof globalThis.__jsbradgeEmitRuntimeLog === "function") {
+        globalThis.__jsbradgeEmitRuntimeLog("warn", "godot-webgl-shader-compile-diagnostic-failed", {
+          shaderId,
+          message: error && error.message ? String(error.message) : String(error || "")
+        });
+      }
+    } catch (logError) {
+      // Diagnostics must not affect Godot runtime behavior.
+    }
   }
 }
 
@@ -1000,6 +1041,7 @@ function inspectPatchedGodotRuntime(source) {
     hasWebGLProbePatch: text.includes("__jsbradgeGodotHasWebGL"),
     hasWebGLCapabilitiesPatch: text.includes("__jsbradgeCollectWebGLCapabilities"),
     hasShaderSourceProfilePatch: text.includes("__jsbradgePatchGodotMiniGameShaderSource"),
+    hasShaderCompileDiagnosticsPatch: text.includes("__jsbradgeReportShaderCompileStatus"),
     hasProgramLinkDiagnosticsPatch: text.includes("__jsbradgeReportProgramLinkStatus"),
     hasDirectScreenCanvasPatch: text.includes("__jsbradgePrepareGodotWebGLContextAttributes"),
     hasFetchAbortPatch: text.includes("__jsbradgeAbortGodotFetchResponse"),
@@ -1033,6 +1075,7 @@ function validateGodotWebMiniGameTemplate(options) {
       webglProbePatch: inspection.hasWebGLProbePatch,
       webglCapabilitiesPatch: inspection.hasWebGLCapabilitiesPatch,
       shaderSourceProfilePatch: inspection.hasShaderSourceProfilePatch,
+      shaderCompileDiagnosticsPatch: inspection.hasShaderCompileDiagnosticsPatch,
       programLinkDiagnosticsPatch: inspection.hasProgramLinkDiagnosticsPatch,
     },
     wasmCompatibility: {
@@ -1056,6 +1099,7 @@ function createMissingTemplatePatches(inspection) {
     ["webglProbePatch", inspection.hasWebGLProbePatch],
     ["webglCapabilitiesPatch", inspection.hasWebGLCapabilitiesPatch],
     ["shaderSourceProfilePatch", inspection.hasShaderSourceProfilePatch],
+    ["shaderCompileDiagnosticsPatch", inspection.hasShaderCompileDiagnosticsPatch],
     ["programLinkDiagnosticsPatch", inspection.hasProgramLinkDiagnosticsPatch],
     ["directScreenCanvasPatch", inspection.hasDirectScreenCanvasPatch],
     ["fetchAbortPatch", inspection.hasFetchAbortPatch],

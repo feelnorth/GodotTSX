@@ -24,6 +24,7 @@ async function main() {
     "game.js",
     "game.json",
     "project.config.json",
+    "project.private.config.json",
     "jsbradge.package.json",
     "README.md",
     "adapter/puerts-minigame-compat.js",
@@ -56,7 +57,7 @@ async function main() {
   }
 
   const gameJson = readJson("game.json");
-  assert.strictEqual(gameJson.deviceOrientation, "portrait");
+  assert.strictEqual(gameJson.deviceOrientation, "landscape");
   assert.strictEqual(gameJson.iOSHighPerformance, true);
   assert.strictEqual(gameJson["iOSHighPerformance+"], false);
   assert.strictEqual(gameJson.showStatusBar, false);
@@ -65,6 +66,8 @@ async function main() {
   assert.strictEqual(projectConfig.compileType, "game");
   assert.strictEqual(projectConfig.appid, expectedAppId);
   assert.strictEqual(projectConfig.projectname, expectedProjectName);
+  assert.strictEqual(projectConfig.simulatorType, "wechat");
+  assert.deepStrictEqual(projectConfig.simulatorPluginLibVersion, {});
   assert.ok(
     !Object.prototype.hasOwnProperty.call(projectConfig, "miniprogramRoot"),
     "Mini game project.config.json should not emit an empty miniprogramRoot.",
@@ -83,6 +86,11 @@ async function main() {
   );
   assert.strictEqual(projectConfig.setting.useIsolateContext, true);
   assert.strictEqual(projectConfig.setting.useCompilerModule, true);
+
+  const projectPrivateConfig = readJson("project.private.config.json");
+  assert.strictEqual(projectPrivateConfig.compileType, projectConfig.compileType);
+  assert.strictEqual(projectPrivateConfig.appid, projectConfig.appid);
+  assert.strictEqual(projectPrivateConfig.projectname, projectConfig.projectname);
   if (remoteMode) {
     const expectedIgnoredAssets = [{ type: "file", value: "godot/index.pck" }];
     if (remoteWasmEnabled) {
@@ -138,7 +146,7 @@ async function main() {
       expectedRemoteTargets.sort(),
     );
     for (const asset of remoteAssets) {
-      assert.match(asset.remoteUrl, new RegExp(`^${escapeRegExp(expectedRemoteBaseUrl)}/godot/index\\.(?:pck|wasm)$`));
+      assert.match(asset.remoteUrl, new RegExp(`^${escapeRegExp(expectedRemoteBaseUrl)}/godot/index\\.(?:pck|wasm)\\?v=[a-f0-9]{12}$`));
     }
     if (!remoteWasmEnabled) {
       const wasmAsset = manifest.assets.find(asset => asset.target === "godot/index.wasm");
@@ -219,6 +227,8 @@ async function main() {
   assert.match(gameJs, /puerts-minigame-entry-loaded/);
   assert.match(gameJs, /runPapiRuntimeSmoke/);
   assert.match(gameJs, /__jsbradgeDispatchJson/);
+  assert.match(gameJs, /papi-dispatcher-ready/);
+  assert.match(gameJs, /godot-start-dispatcher-fallback-skipped/);
   assert.match(gameJs, /papi-smoke-passed/);
   assert.match(gameJs, /classifyGodotRendererBlocker/);
   assert.match(gameJs, /godot-render-blocked/);
@@ -234,6 +244,7 @@ async function main() {
   assert.match(gameJs, /godot-js-behaviour-host-installed/);
   assert.match(gameJs, /papi-basketball-smoke-passed/);
   if (expectedProfile.name === "basketball") {
+    assertWechatCompatibleBasketballTextureImport();
     assert.strictEqual(
       manifest.profile.acceptanceRole,
       "wechat-commercial-basketball",
@@ -282,6 +293,7 @@ async function main() {
     const remoteAssetMap = extractRemoteAssetMap(gameJs);
     for (const asset of manifest.assets.filter(item => item.packaging === "remote")) {
       assert.strictEqual(remoteAssetMap[asset.target], asset.remoteUrl, `game.js remote asset map mismatch: ${asset.target}`);
+      assert.match(remoteAssetMap[asset.target], /\?v=[a-f0-9]{12}$/, `Remote Godot asset URL must be cache-busted: ${asset.target}`);
     }
     const embeddedAssetMap = extractEmbeddedAssetMap(gameJs);
     const embeddedRemoteAssets = manifest.assets.filter(item => item.packaging === "remote" && item.embeddedInGameJs);
@@ -488,6 +500,14 @@ function read(relativePath) {
 
 function readJson(relativePath) {
   return JSON.parse(read(relativePath));
+}
+
+function assertWechatCompatibleBasketballTextureImport() {
+  const importPath = path.join(root, "godot-js-bridge-demo", "assets", "basketball", "models", "12.jpeg.import");
+  const source = fs.readFileSync(importPath, "utf8");
+  assert.match(source, /"vram_texture": false/, "Basketball court texture must use a Web/WeChat-safe non-VRAM import.");
+  assert.match(source, /^compress\/mode=0$/m, "Basketball court texture must avoid platform VRAM compression for WeChat WebGL.");
+  assert.doesNotMatch(source, /s3tc|bptc/i, "Basketball court texture must not depend on S3TC/BPTC in WeChat.");
 }
 
 function assertDirectory(dir) {

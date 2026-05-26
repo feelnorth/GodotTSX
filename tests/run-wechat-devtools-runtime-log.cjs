@@ -75,7 +75,12 @@ async function main() {
     const resolved = resolveWechatDevToolsCli();
     cliPath = resolved.cliPath;
     result.cliPath = cliPath;
-    stopDevToolsProcesses(cliPath);
+    const preserveOpenProject = shouldPreserveOpenDevToolsProject();
+    if (preserveOpenProject) {
+      result.devtoolsProcessReset = { skipped: true, reason: "preserve-open-project" };
+    } else {
+      stopDevToolsProcesses(cliPath);
+    }
     await delay(Number(process.env.WECHAT_DEVTOOLS_PRE_PACKAGE_WAIT_MS || 2000));
 
     runNodeScript("tools/package-wechat-minigame/package-wechat-minigame.cjs", env);
@@ -87,18 +92,27 @@ async function main() {
       writeResult(result);
     }
 
-    stopDevToolsProcesses(cliPath);
-    result.prunedDevToolsProjectCache =
-      (process.env.WECHAT_DEVTOOLS_PRUNE_PROJECT_CACHE || "0").trim() === "1"
+    if (!preserveOpenProject) {
+      stopDevToolsProcesses(cliPath);
+    }
+    result.prunedDevToolsProjectCache = preserveOpenProject
+      ? [{ action: "skipped", reason: "preserve-open-project" }]
+      : (process.env.WECHAT_DEVTOOLS_PRUNE_PROJECT_CACHE || "0").trim() === "1"
         ? pruneDevToolsProjectCache(cliPath, packageDir)
         : [{ action: "skipped", reason: "disabled-by-default" }];
-    result.trustedDevToolsProjectCache = ensureDevToolsProjectCacheTrusted(cliPath, packageDir, appid);
+    result.trustedDevToolsProjectCache = preserveOpenProject
+      ? [{ action: "skipped", reason: "preserve-open-project" }]
+      : ensureDevToolsProjectCacheTrusted(cliPath, packageDir, appid);
     ensureDevToolsAutomationSettings(cliPath);
     result.devtoolsBeforeReset = collectDevToolsLocalSnapshot(cliPath, appid);
-    result.resetPortFiles = resetDevToolsPortFiles(cliPath);
+    result.resetPortFiles = preserveOpenProject
+      ? [{ action: "skipped", reason: "preserve-open-project" }]
+      : resetDevToolsPortFiles(cliPath);
     result.devtoolsAfterReset = collectDevToolsLocalSnapshot(cliPath, appid);
     await delay(Number(process.env.WECHAT_DEVTOOLS_RESTART_WAIT_MS || 1000));
-    result.devtoolsProjectWarmup = await openDevToolsProjectBeforeAutomation(cliPath, appid, runStartedAtMs);
+    result.devtoolsProjectWarmup = preserveOpenProject
+      ? { skipped: true, reason: "preserve-open-project" }
+      : await openDevToolsProjectBeforeAutomation(cliPath, appid, runStartedAtMs);
     writeResult(result);
     const launched = await launchMiniProgramWithRetries(cliPath, {
       attempts: Number(process.env.WECHAT_AUTOMATOR_LAUNCH_ATTEMPTS || 2),
@@ -925,7 +939,7 @@ async function openDevToolsProjectBeforeAutomation(cliPath, appid, runStartedAtM
   }
 
   const extraArgs = parseExtraDevToolsArgs(process.env.WECHAT_DEVTOOLS_OPEN_EXTRA_ARGS || "");
-  const disableGpu = (process.env.WECHAT_DEVTOOLS_DISABLE_GPU || "1").trim() !== "0";
+  const disableGpu = resolveDevToolsDisableGpu();
   const args = [
     "open",
     "--project",
@@ -1020,7 +1034,7 @@ async function launchMiniProgram(cliPath, options = {}) {
   const autoPort = Number(options.autoPort || process.env.WECHAT_AUTOMATOR_PORT || 9420);
   const timeoutMs = Number(options.timeoutMs || process.env.WECHAT_AUTOMATOR_LAUNCH_TIMEOUT_MS || 120000);
   const extraArgs = parseExtraDevToolsArgs(process.env.WECHAT_DEVTOOLS_EXTRA_ARGS || "");
-  const disableGpu = (process.env.WECHAT_DEVTOOLS_DISABLE_GPU || "1").trim() !== "0";
+  const disableGpu = resolveDevToolsDisableGpu();
   const cliEnv = createDevToolsCliEnv();
   const command = createCommand(cliPath, [
     "auto",
@@ -1102,6 +1116,10 @@ function createDevToolsCliEnv() {
       nodeOptions: env.NODE_OPTIONS,
     },
   };
+}
+
+function shouldPreserveOpenDevToolsProject() {
+  return (process.env.WECHAT_DEVTOOLS_PRESERVE_OPEN_PROJECT || "0").trim() === "1";
 }
 
 function writeDevToolsCliServicePortPreload() {
@@ -2172,7 +2190,7 @@ function ensureDevToolsAutomationSettings(cliPath) {
     const hasBom = originalBytes.length >= 3 && originalBytes[0] === 0xef && originalBytes[1] === 0xbb && originalBytes[2] === 0xbf;
     settings.general = settings.general && typeof settings.general === "object" ? settings.general : {};
     settings.security = settings.security && typeof settings.security === "object" ? settings.security : {};
-    settings.general.enableGPU = (process.env.WECHAT_DEVTOOLS_ENABLE_GPU || "").trim() === "1";
+    settings.general.enableGPU = resolveDevToolsEnableGpu();
     settings.security.enableServicePort = true;
     settings.security.trustWhenAuto = true;
     settings.security.port = Number(settings.security.port) || Number(process.env.WECHAT_DEVTOOLS_SERVICE_PORT || 44982);
@@ -3051,6 +3069,22 @@ function delay(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
 
+function resolveDevToolsDisableGpu(env = process.env) {
+  const explicit = (env.WECHAT_DEVTOOLS_DISABLE_GPU || "").trim();
+  if (explicit) {
+    return explicit !== "0";
+  }
+  return (env.WECHAT_MINIGAME_RENDER_STRATEGY || "").trim().toLowerCase() !== "godot-webgl-direct";
+}
+
+function resolveDevToolsEnableGpu(env = process.env) {
+  const explicit = (env.WECHAT_DEVTOOLS_ENABLE_GPU || "").trim();
+  if (explicit) {
+    return explicit === "1";
+  }
+  return !resolveDevToolsDisableGpu(env);
+}
+
 if (require.main === module) {
   main().catch(error => {
     console.error(error);
@@ -3061,4 +3095,6 @@ if (require.main === module) {
 module.exports = {
   createDevToolsConsoleScreenshotEnv,
   resolveDevToolsConsoleScreenshotVisualMode,
+  resolveDevToolsDisableGpu,
+  resolveDevToolsEnableGpu,
 };

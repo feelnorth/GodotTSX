@@ -8,6 +8,16 @@ signal basketball_score_changed(score: int)
 const COMMERCIAL_BALL_RADIUS := 0.15
 const COMMERCIAL_BALL_BOUNCE := 0.8
 const COMMERCIAL_BALL_FRICTION := 0.6
+const UNITY_CAMERA_BACKGROUND := Color(0.19215687, 0.3019608, 0.4745098, 0.0)
+const UNITY_CONTENT_SCALE := Vector3(3.0, 3.0, 3.0)
+const UNITY_SKYBOX_TOP_COLOR := Color(0.50, 0.70, 1.0, 1.0)
+const UNITY_SKYBOX_HORIZON_COLOR := Color(1.0, 1.0, 1.0, 1.0)
+const UNITY_SKYBOX_GROUND_COLOR := Color(0.37, 0.35, 0.34, 1.0)
+const UNITY_CAMERA_POSITION := Vector3(-1.26, 10.76, -7.29)
+const UNITY_CAMERA_ROTATION := Quaternion(0.3501655, 0.3782354, -0.15722738, 0.8423786)
+const UNITY_DIRECTIONAL_LIGHT_POSITION := Vector3(0.0, 3.0, 0.0)
+const UNITY_DIRECTIONAL_LIGHT_ROTATION := Quaternion(0.40821788, -0.23456968, 0.10938163, 0.8754261)
+const UNITY_DIRECTIONAL_LIGHT_COLOR := Color(1.0, 0.95686275, 0.8392157, 1.0)
 const JS_BEHAVIOUR_HOST_SCRIPT := preload("res://scripts/bridge/js_behaviour_host.gd")
 
 @export var bridge_runtime_path: NodePath = NodePath("BridgeRuntime")
@@ -22,6 +32,7 @@ var current_ball: RigidBody3D
 var score := 0
 var pressed_at_msec := 0
 var use_touch := false
+var _respawn_remaining_sec := -1.0
 
 var _prescore_bodies: Dictionary = {}
 var _render_profile := {
@@ -35,7 +46,9 @@ var _render_profile := {
 
 func _ready() -> void:
 	_install_static_scene()
+	_apply_unity_content_transform()
 	_apply_mobile_safe_scene_profile()
+	_configure_local_parity_environment()
 	if diagnostics_visual_enabled:
 		_ensure_direct_visual_anchor_meshes()
 		_ensure_direct_visual_canvas_layer()
@@ -47,6 +60,28 @@ func _ready() -> void:
 	var bridge := get_node_or_null(bridge_runtime_path)
 	if bridge != null and bridge.has_method("initialize"):
 		bridge.initialize()
+
+
+func _process(delta: float) -> void:
+	if _respawn_remaining_sec < 0.0:
+		return
+	_respawn_remaining_sec -= delta
+	if _respawn_remaining_sec <= 0.0:
+		_respawn_remaining_sec = -1.0
+		spawn_ball()
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			begin_press(false)
+		else:
+			release_press()
+	elif event is InputEventScreenTouch:
+		if event.pressed:
+			begin_press(true)
+		else:
+			release_press()
 
 
 func begin_press(touch: bool = false, now_msec: int = -1) -> void:
@@ -68,7 +103,6 @@ func release_press(now_msec: int = -1) -> float:
 func spawn_ball() -> RigidBody3D:
 	if current_ball != null and is_instance_valid(current_ball):
 		var old_ball_id := current_ball.get_instance_id()
-		current_ball.queue_free()
 		_prescore_bodies.erase(old_ball_id)
 	current_ball = _create_ball()
 	add_child(current_ball)
@@ -89,6 +123,7 @@ func shoot_ball(power: float) -> void:
 	current_ball.freeze = false
 	current_ball.linear_velocity = velocity
 	basketball_ball_shot.emit(clamped_power, velocity)
+	_schedule_next_ball()
 
 
 func get_game_state() -> Dictionary:
@@ -132,10 +167,12 @@ func get_commercial_scene_snapshot() -> Dictionary:
 
 
 func reset_game() -> void:
+	_respawn_remaining_sec = -1.0
 	score = 0
 	pressed_at_msec = 0
 	use_touch = false
 	_prescore_bodies.clear()
+	_clear_spawned_balls()
 	spawn_ball()
 	basketball_score_changed.emit(score)
 
@@ -225,7 +262,8 @@ func _create_ball() -> RigidBody3D:
 	sphere.radius = COMMERCIAL_BALL_RADIUS
 	sphere.height = COMMERCIAL_BALL_RADIUS * 2.0
 	mesh_instance.mesh = sphere
-	mesh_instance.material_override = _material(Color(1.0, 0.45, 0.08, 1.0))
+	mesh_instance.material_override = _lit_material(Color.WHITE)
+	mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	ball.add_child(mesh_instance)
 
 	var collision := CollisionShape3D.new()
@@ -237,6 +275,16 @@ func _create_ball() -> RigidBody3D:
 
 	_attach_ball_behaviour_host(ball)
 	return ball
+
+
+func _schedule_next_ball() -> void:
+	_respawn_remaining_sec = 0.5
+
+
+func _clear_spawned_balls() -> void:
+	for node in get_tree().get_nodes_in_group("basketball_ball"):
+		if node is Node and is_instance_valid(node):
+			(node as Node).queue_free()
 
 
 func _attach_ball_behaviour_host(ball: RigidBody3D) -> void:
@@ -259,6 +307,16 @@ func _install_static_scene() -> void:
 	if get_node_or_null("BasketballStandAsset") == null:
 		_ensure_mesh_box("Backboard", Vector3(0.16, 1.2, 1.8), Vector3(3.6, 2.35, 0.0), Color(0.92, 0.96, 1.0, 1.0))
 		_ensure_mesh_box("Hoop", Vector3(0.16, 0.08, 1.0), Vector3(3.25, 2.05, 0.0), Color(0.95, 0.2, 0.05, 1.0))
+
+
+func _apply_unity_content_transform() -> void:
+	for node_name in ["BasketballCourtAsset", "BasketballStandAsset"]:
+		var visual_node := get_node_or_null(node_name) as Node3D
+		if visual_node != null:
+			visual_node.position = Vector3.ZERO
+			visual_node.scale = UNITY_CONTENT_SCALE
+			if node_name == "BasketballStandAsset":
+				visual_node.rotation_degrees = Vector3(0.0, 180.0, 0.0)
 
 
 func _ensure_direct_visual_anchor_meshes() -> void:
@@ -311,9 +369,46 @@ func _configure_commercial_camera() -> void:
 		return
 	camera.current = true
 	camera.fov = 60.0
-	camera.global_position = Vector3(-1.26, 10.76, -7.29)
+	camera.near = 0.3
+	camera.far = 1000.0
+	camera.global_transform = Transform3D(_unity_camera_basis(UNITY_CAMERA_ROTATION), UNITY_CAMERA_POSITION)
 	camera.set_meta("unity_euler_hint", Vector3(45.144, 48.361, 0.0))
-	camera.look_at(Vector3(5.69, 2.8, 0.0), Vector3.UP)
+	camera.set_meta("unity_fov_hint", 60.0)
+	camera.set_meta("unity_rotation", UNITY_CAMERA_ROTATION)
+
+
+func _configure_local_parity_environment() -> void:
+	if mobile_safe_materials_enabled:
+		return
+	var world := get_node_or_null("UnityParityWorldEnvironment") as WorldEnvironment
+	if world == null:
+		world = WorldEnvironment.new()
+		world.name = "UnityParityWorldEnvironment"
+		add_child(world)
+	var environment := Environment.new()
+	var sky_material := ProceduralSkyMaterial.new()
+	sky_material.sky_top_color = UNITY_SKYBOX_TOP_COLOR
+	sky_material.sky_horizon_color = UNITY_SKYBOX_HORIZON_COLOR
+	sky_material.ground_bottom_color = UNITY_SKYBOX_GROUND_COLOR
+	sky_material.ground_horizon_color = UNITY_SKYBOX_HORIZON_COLOR
+	var sky := Sky.new()
+	sky.sky_material = sky_material
+	environment.background_mode = Environment.BG_SKY
+	environment.sky = sky
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	environment.ambient_light_color = Color(0.212, 0.227, 0.259, 1.0)
+	environment.ambient_light_energy = 1.0
+	world.environment = environment
+	_render_profile["cameraBackgroundColor"] = UNITY_CAMERA_BACKGROUND
+	_render_profile["cameraClearFlags"] = "Skybox"
+	_render_profile["skyboxMaterial"] = "Default-Skybox"
+	_render_profile["skyboxImplementation"] = "GodotProceduralSkyMaterial"
+	_render_profile["skyboxTopColor"] = UNITY_SKYBOX_TOP_COLOR
+	_render_profile["skyboxHorizonColor"] = UNITY_SKYBOX_HORIZON_COLOR
+	_render_profile["ambientSkyColor"] = Color(0.212, 0.227, 0.259, 1.0)
+	_render_profile["ambientLightSource"] = "Skybox"
+	_render_profile["ambientMode"] = 0
+	_render_profile["ambientIntensity"] = 1.0
 
 
 func _hide_direct_visual_overlay_when_disabled() -> void:
@@ -351,6 +446,10 @@ func _snapshot_node3d(node: Node3D) -> Dictionary:
 		result["fov"] = (node as Camera3D).fov
 		if node.has_meta("unity_euler_hint"):
 			result["unityEulerHint"] = node.get_meta("unity_euler_hint")
+		if node.has_meta("unity_fov_hint"):
+			result["unityFovHint"] = node.get_meta("unity_fov_hint")
+		if node.has_meta("unity_rotation"):
+			result["unityRotation"] = node.get_meta("unity_rotation")
 	return result
 
 
@@ -383,11 +482,14 @@ func _snapshot_current_ball() -> Dictionary:
 	snapshot["contactMonitor"] = current_ball.contact_monitor
 	snapshot["maxContactsReported"] = current_ball.max_contacts_reported
 	var material := current_ball.physics_material_override
+	var mesh := current_ball.get_node_or_null("BallMesh") as MeshInstance3D
+	var mesh_material := mesh.material_override as StandardMaterial3D if mesh != null else null
 	var collision := current_ball.get_node_or_null("BallCollision") as CollisionShape3D
 	var sphere := collision.shape as SphereShape3D if collision != null else null
 	snapshot["radius"] = sphere.radius if sphere != null else 0.0
 	snapshot["bounce"] = material.bounce if material != null else 0.0
 	snapshot["friction"] = material.friction if material != null else 0.0
+	snapshot["meshColor"] = mesh_material.albedo_color if mesh_material != null else Color.BLACK
 	return snapshot
 
 
@@ -412,9 +514,16 @@ func _apply_mobile_safe_scene_profile() -> void:
 		_apply_scene_asset_profile(stand, _material(Color(0.92, 0.96, 1.0, 1.0)))
 	var light := get_node_or_null("DirectionalLight3D") as Light3D
 	if light != null:
-		light.shadow_enabled = false
-		light.light_energy = 0.0
-		light.visible = false
+		light.global_transform = Transform3D(Basis(UNITY_DIRECTIONAL_LIGHT_ROTATION), UNITY_DIRECTIONAL_LIGHT_POSITION)
+		light.light_color = UNITY_DIRECTIONAL_LIGHT_COLOR
+		if mobile_safe_materials_enabled:
+			light.shadow_enabled = false
+			light.light_energy = 0.0
+			light.visible = false
+		else:
+			light.shadow_enabled = true
+			light.light_energy = 1.0
+			light.visible = true
 		_render_profile["lightsDisabled"] = not light.visible and is_zero_approx(light.light_energy)
 
 
@@ -423,7 +532,7 @@ func _apply_scene_asset_profile(node: Node, material: Material) -> void:
 		var mesh_instance := node as MeshInstance3D
 		if mobile_safe_materials_enabled:
 			mesh_instance.material_override = material
-		mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if mobile_safe_materials_enabled else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		_render_profile["meshInstanceCount"] = int(_render_profile.get("meshInstanceCount", 0)) + 1
 		_render_profile["shadowCastingDisabled"] = bool(_render_profile.get("shadowCastingDisabled", true)) and mesh_instance.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if mesh_instance.material_override != null:
@@ -497,3 +606,17 @@ func _material(color: Color) -> StandardMaterial3D:
 	material.roughness = 0.75
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	return material
+
+
+func _lit_material(color: Color) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = 0.75
+	return material
+
+
+func _unity_camera_basis(unity_rotation: Quaternion) -> Basis:
+	var right := unity_rotation * Vector3.RIGHT
+	var up := unity_rotation * Vector3.UP
+	var forward := unity_rotation * Vector3(0.0, 0.0, 1.0)
+	return Basis(right, up, -forward).orthonormalized()

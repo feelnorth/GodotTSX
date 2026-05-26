@@ -27,20 +27,24 @@ func _run() -> void:
 	var bridge := scene.get_node_or_null("BridgeRuntime")
 	var behaviour_host := scene.get_node_or_null("JSGameManagerHost")
 	var court_asset := scene.get_node_or_null("BasketballCourtAsset")
-	var court_texture_overlay := scene.get_node_or_null("UnityCourtTextureOverlay") as MeshInstance3D
 	var stand_asset := scene.get_node_or_null("BasketballStandAsset")
 	var manager := scene
 	_check(bridge != null, "basketball_bridge_runtime_exists")
 	_check(behaviour_host != null, "basketball_js_behaviour_host_exists")
 	_check(court_asset != null, "basketball_puerts_court_asset_instanced")
-	_check(_has_textured_court_overlay(court_texture_overlay), "basketball_unity_court_texture_overlay_visible")
+	_check(scene.get_node_or_null("UnityCourtTextureOverlay") == null, "basketball_visual_has_no_non_unity_court_texture_overlay")
 	_check(stand_asset != null, "basketball_puerts_stand_asset_instanced")
 	var render_profile = manager.get_render_profile_snapshot() if manager.has_method("get_render_profile_snapshot") else {}
 	_check(render_profile.get("meshInstanceCount", 0) >= 2, "basketball_render_profile_meshes_present")
-	_check(render_profile.get("shadowCastingDisabled", false) == true, "basketball_render_profile_shadows_disabled")
+	_check(render_profile.get("shadowCastingDisabled", true) == false, "basketball_local_parity_keeps_unity_shadows")
+	_check(render_profile.get("lightsDisabled", true) == false, "basketball_local_parity_keeps_unity_light")
 	_check(render_profile.get("visualProfile", "") == "unity-parity-local", "basketball_visual_profile_unity_parity_local")
 	_check(render_profile.get("assetMaterialOverrideCount", -1) == 0, "basketball_visual_profile_preserves_imported_materials")
 	_check(render_profile.get("courtTextureApplied", false) == true, "basketball_visual_profile_applies_unity_court_texture")
+	_check(render_profile.get("cameraClearFlags", "") == "Skybox", "basketball_visual_profile_uses_unity_camera_skybox_clear_flags")
+	_check(render_profile.get("skyboxMaterial", "") == "Default-Skybox", "basketball_visual_profile_uses_unity_default_skybox")
+	_check(render_profile.get("ambientLightSource", "") == "Skybox", "basketball_visual_profile_uses_unity_skybox_ambient_source")
+	_check(_court_mesh_uses_unity_texture(court_asset), "basketball_visual_court_mesh_uses_unity_texture")
 	_check(render_profile.get("usesGodot3DRenderer", false) == true, "basketball_render_profile_godot_3d")
 	_check(_has_visible_mesh(court_asset), "basketball_parity_court_has_visible_mesh")
 	_check(_has_visible_mesh(stand_asset), "basketball_parity_stand_has_visible_mesh")
@@ -64,18 +68,62 @@ func _run() -> void:
 	var scored_snapshot: Dictionary = commercial_snapshot.get("scoredTrigger", {})
 	var ball_snapshot: Dictionary = commercial_snapshot.get("ball", {})
 	_check(ball_snapshot.get("present") == true, "basketball_parity_ball_present_for_first_frame")
+	_check(_color_close(ball_snapshot.get("meshColor", Color.BLACK), Color.WHITE), "basketball_parity_ball_uses_unity_default_white")
 	if not _reference_manifest.is_empty():
 		var reference_scene: Dictionary = _reference_manifest.get("scene", {})
 		var reference_ball: Dictionary = _reference_manifest.get("ball", {})
 		var reference_camera: Dictionary = reference_scene.get("camera", {})
+		var reference_light: Dictionary = reference_scene.get("directionalLight", {})
+		var reference_content: Dictionary = reference_scene.get("content", {})
 		var reference_spawn: Dictionary = reference_scene.get("ballSpawnPoint", {})
 		var reference_prescore: Dictionary = reference_scene.get("prescoreTrigger", {})
 		var reference_scored: Dictionary = reference_scene.get("scoredTrigger", {})
+		var reference_skybox: Dictionary = reference_scene.get("renderSettings", {}).get("skyboxMaterial", {})
+		var reference_settings: Dictionary = _reference_manifest.get("projectSettings", {})
+		var reference_player: Dictionary = reference_settings.get("player", {})
+		var reference_time: Dictionary = reference_settings.get("time", {})
+		var reference_physics: Dictionary = reference_settings.get("physics", {})
+		var reference_quality: Dictionary = reference_settings.get("quality", {})
+		_check(render_profile.get("cameraClearFlags", "") == reference_camera.get("clearFlagsName", ""), "basketball_visual_profile_camera_clear_flags_matches_reference")
+		_check(render_profile.get("skyboxMaterial", "") == reference_skybox.get("name", ""), "basketball_visual_profile_skybox_material_matches_reference")
+		_check(render_profile.get("ambientMode", -1) == int(reference_scene.get("renderSettings", {}).get("ambientMode", -999)), "basketball_visual_profile_ambient_mode_matches_reference")
 		_check(_vector3_close(camera_snapshot.get("position", Vector3.ZERO), _dict_vector3(reference_camera.get("position", {})), 0.35), "basketball_commercial_camera_position_matches_reference")
 		_check(_vector3_close(camera_snapshot.get("unityEulerHint", Vector3.ZERO), _dict_vector3(reference_camera.get("eulerHint", {})), 0.01), "basketball_commercial_camera_unity_euler_hint_recorded")
+		_check(_quaternion_close(camera_snapshot.get("unityRotation", Quaternion.IDENTITY), _dict_quaternion(reference_camera.get("rotation", {})), 0.0001), "basketball_commercial_camera_unity_rotation_recorded")
+		_check(absf(float(camera_snapshot.get("unityFovHint", 0.0)) - float(reference_camera.get("fov", 0.0))) < 0.1, "basketball_commercial_camera_unity_fov_hint_recorded")
 		var camera_has_numeric_fov := camera_snapshot.has("fov") and _is_number(camera_snapshot.get("fov"))
 		_check(camera_has_numeric_fov, "basketball_commercial_camera_fov_present")
 		_check(camera_has_numeric_fov and absf(float(camera_snapshot.get("fov")) - float(reference_camera.get("fov", 0.0))) < 0.1, "basketball_commercial_camera_fov_matches_reference")
+		if camera != null:
+			_check(absf(camera.near - float(reference_camera.get("nearClipPlane", 0.0))) < 0.001, "basketball_commercial_camera_near_matches_reference")
+			_check(absf(camera.far - float(reference_camera.get("farClipPlane", 0.0))) < 0.001, "basketball_commercial_camera_far_matches_reference")
+			_check(camera.projection == Camera3D.PROJECTION_PERSPECTIVE, "basketball_commercial_camera_projection_matches_reference")
+			_check(_basis_close(camera.global_transform.basis, _unity_camera_basis(_dict_quaternion(reference_camera.get("rotation", {}))), 0.001), "basketball_commercial_camera_basis_matches_unity_quaternion")
+		_check(int(ProjectSettings.get_setting("display/window/size/viewport_width", 0)) == int(reference_player.get("defaultScreenWidthWeb", -1)), "basketball_project_viewport_width_matches_unity_web")
+		_check(int(ProjectSettings.get_setting("display/window/size/viewport_height", 0)) == int(reference_player.get("defaultScreenHeightWeb", -1)), "basketball_project_viewport_height_matches_unity_web")
+		var expected_ticks := int(round(1.0 / float(reference_time.get("fixedTimestep", 0.02))))
+		_check(int(ProjectSettings.get_setting("physics/common/physics_ticks_per_second", 60)) == expected_ticks, "basketball_project_fixed_timestep_matches_reference")
+		_check(_vector3_close(ProjectSettings.get_setting("physics/3d/default_gravity_vector", Vector3.DOWN), _dict_vector3(reference_physics.get("gravity", {})).normalized(), 0.001), "basketball_project_gravity_direction_matches_reference")
+		_check(absf(float(ProjectSettings.get_setting("physics/3d/default_gravity", 0.0)) - absf(_dict_vector3(reference_physics.get("gravity", {})).y)) < 0.001, "basketball_project_gravity_magnitude_matches_reference")
+		var light := scene.get_node_or_null("DirectionalLight3D") as DirectionalLight3D
+		_check(light != null, "basketball_directional_light_exists")
+		if light != null:
+			_check(light.visible == bool(reference_light.get("enabled", false)), "basketball_directional_light_visibility_matches_reference")
+			_check(absf(light.light_energy - float(reference_light.get("intensity", 0.0))) < 0.001, "basketball_directional_light_intensity_matches_reference")
+			_check(_color_close(light.light_color, _dict_color(reference_light.get("color", {}))), "basketball_directional_light_color_matches_reference")
+			_check(light.shadow_enabled == (int(reference_light.get("shadowType", 0)) > 0), "basketball_directional_light_shadow_enabled_matches_reference")
+			_check(_vector3_close(light.global_position, _dict_vector3(reference_light.get("position", {})), 0.001), "basketball_directional_light_position_matches_reference")
+			_check(_basis_close(light.global_transform.basis, Basis(_dict_quaternion(reference_light.get("rotation", {}))), 0.001), "basketball_directional_light_rotation_matches_reference")
+			var webgl_quality_index := int(reference_quality.get("perPlatformDefaultQuality", {}).get("WebGL", -1))
+			var quality_profiles: Array = reference_quality.get("profiles", [])
+			var webgl_quality: Dictionary = quality_profiles[webgl_quality_index] if webgl_quality_index >= 0 and webgl_quality_index < quality_profiles.size() else {}
+			_check(int(ProjectSettings.get_setting("rendering/lights_and_shadows/directional_shadow/size", 0)) >= _unity_shadow_resolution_min_size(int(webgl_quality.get("shadowResolution", 0))), "basketball_directional_shadow_resolution_matches_unity_web_quality")
+		_check(_color_close(render_profile.get("cameraBackgroundColor", Color.BLACK), _dict_color(reference_camera.get("backgroundColor", {}))), "basketball_local_parity_uses_unity_camera_background")
+		_check(_vector3_close(_visual_asset_scale(scene.get_node_or_null("BasketballCourtAsset")), _dict_vector3(reference_content.get("scale", {})), 0.01), "basketball_visual_court_uses_unity_content_scale")
+		_check(_vector3_close(_visual_asset_scale(scene.get_node_or_null("BasketballStandAsset")), _dict_vector3(reference_content.get("scale", {})), 0.01), "basketball_visual_stand_uses_unity_content_scale")
+		_check(_vector3_close(_visual_asset_position(scene.get_node_or_null("BasketballCourtAsset")), Vector3.ZERO, 0.01), "basketball_visual_court_uses_unity_content_origin")
+		_check(_vector3_close(_visual_asset_position(scene.get_node_or_null("BasketballStandAsset")), Vector3.ZERO, 0.01), "basketball_visual_stand_uses_unity_content_origin")
+		_check(_visual_mesh_center_x_matches(scene.get_node_or_null("BasketballStandAsset"), "Basketball_Net", _dict_vector3(reference_scored.get("position", {})).x, 0.2), "basketball_visual_net_aligns_with_unity_score_x")
 		_check(_vector3_close(spawn_snapshot.get("position", Vector3.ZERO), _dict_vector3(reference_spawn.get("position", {})), 0.25), "basketball_commercial_spawn_position_matches_reference")
 		_check(_vector3_close(prescore_snapshot.get("position", Vector3.ZERO), _dict_vector3(reference_prescore.get("position", {})), 0.25), "basketball_commercial_prescore_position_matches_reference")
 		_check(_vector3_close(scored_snapshot.get("position", Vector3.ZERO), _dict_vector3(reference_scored.get("position", {})), 0.25), "basketball_commercial_scored_position_matches_reference")
@@ -199,6 +247,50 @@ func _run() -> void:
 	_check(state.get("ballFrozen") == false, "basketball_shot_unfreezes_ball")
 	_check(state.get("ballVelocity", {}).get("__godotType") == "Vector3", "basketball_velocity_encoded")
 	_check(float(state.get("ballVelocity", {}).get("y", 0.0)) > 3.0, "basketball_velocity_power_applied")
+	if not _reference_manifest.is_empty():
+		var reference_velocity: Dictionary = _reference_manifest.get("gameplay", {}).get("velocityFormula", {})
+		var expected_power0 := _dict_vector3(reference_velocity.get("power0", {}))
+		var expected_power1 := _dict_vector3(reference_velocity.get("power1", {}))
+		var expected_velocity := expected_power0.lerp(expected_power1, 0.75)
+		var actual_velocity := Vector3(
+			float(state.get("ballVelocity", {}).get("x", 0.0)),
+			float(state.get("ballVelocity", {}).get("y", 0.0)),
+			float(state.get("ballVelocity", {}).get("z", 0.0))
+		)
+		_check(_vector3_close(actual_velocity, expected_velocity, 0.001), "basketball_shot_velocity_matches_puerts_formula")
+	manager.reset_game()
+	var mouse_down := InputEventMouseButton.new()
+	mouse_down.button_index = MOUSE_BUTTON_LEFT
+	mouse_down.pressed = true
+	Input.parse_input_event(mouse_down)
+	await process_frame
+	var input_pressed_state = manager.get_game_state()
+	_check(input_pressed_state.get("pressed") == true, "basketball_engine_mouse_press_starts_charge")
+	var mouse_up := InputEventMouseButton.new()
+	mouse_up.button_index = MOUSE_BUTTON_LEFT
+	mouse_up.pressed = false
+	Input.parse_input_event(mouse_up)
+	await process_frame
+	var input_shot_state = manager.get_game_state()
+	_check(input_shot_state.get("ballFrozen") == false, "basketball_engine_mouse_release_shoots_ball")
+	_check(input_shot_state.get("ballVelocity") is Vector3 and (input_shot_state.get("ballVelocity") as Vector3).length() > 0.0, "basketball_engine_mouse_release_applies_velocity")
+	if input_shot_state.get("ballVelocity") is Vector3:
+		var shot_velocity := (input_shot_state.get("ballVelocity") as Vector3).normalized()
+		var hoop_direction := ((scene.get_node("ScoredTrigger") as Node3D).global_position - (scene.get_node("BallSpawnPoint") as Node3D).global_position).normalized()
+		_check(shot_velocity.dot(hoop_direction) > 0.25, "basketball_shot_velocity_points_toward_unity_hoop")
+	var input_ball := manager.get("current_ball") as RigidBody3D
+	var input_ball_id := input_ball.get_instance_id() if input_ball != null else 0
+	var input_ball_position := input_ball.global_position if input_ball != null else Vector3.ZERO
+	for physics_step in range(5):
+		await physics_frame
+	var moved_ball_position := input_ball.global_position if input_ball != null and is_instance_valid(input_ball) else Vector3.ZERO
+	_check(input_ball != null and moved_ball_position.distance_to(input_ball_position) > 0.01, "basketball_engine_mouse_release_moves_ball")
+	manager._process(0.6)
+	var respawned_input_ball := manager.get("current_ball") as RigidBody3D
+	_check(respawned_input_ball != null and respawned_input_ball.get_instance_id() != input_ball_id, "basketball_shot_respawns_next_ball")
+	var respawned_state = manager.get_game_state()
+	_check(respawned_state.get("ballFrozen") == true, "basketball_respawned_ball_is_ready")
+	_check(_count_valid_basketball_balls(scene) >= 2, "basketball_shot_keeps_previous_ball_like_unity")
 
 	var get_prescore = _api(bridge, "papi.node.get", {
 		"path": "/root/BasketballDemo/PrescoreTrigger",
@@ -370,13 +462,68 @@ func _dict_vector3(value: Variant) -> Vector3:
 	return Vector3.ZERO
 
 
+func _dict_quaternion(value: Variant) -> Quaternion:
+	if value is Dictionary:
+		return Quaternion(float(value.get("x", 0.0)), float(value.get("y", 0.0)), float(value.get("z", 0.0)), float(value.get("w", 1.0)))
+	return Quaternion.IDENTITY
+
+
+func _dict_color(value: Variant) -> Color:
+	if value is Dictionary:
+		return Color(float(value.get("r", 0.0)), float(value.get("g", 0.0)), float(value.get("b", 0.0)), float(value.get("a", 1.0)))
+	return Color.BLACK
+
+
+func _quaternion_close(actual: Variant, expected: Quaternion, tolerance: float) -> bool:
+	if not actual is Quaternion:
+		return false
+	var actual_quaternion := actual as Quaternion
+	return (
+		absf(actual_quaternion.x - expected.x) <= tolerance
+		and absf(actual_quaternion.y - expected.y) <= tolerance
+		and absf(actual_quaternion.z - expected.z) <= tolerance
+		and absf(actual_quaternion.w - expected.w) <= tolerance
+	)
+
+
+func _basis_close(actual: Basis, expected: Basis, tolerance: float) -> bool:
+	return (
+		actual.x.distance_to(expected.x) <= tolerance
+		and actual.y.distance_to(expected.y) <= tolerance
+		and actual.z.distance_to(expected.z) <= tolerance
+	)
+
+
+func _unity_camera_basis(unity_rotation: Quaternion) -> Basis:
+	var right := unity_rotation * Vector3.RIGHT
+	var up := unity_rotation * Vector3.UP
+	var forward := unity_rotation * Vector3(0.0, 0.0, 1.0)
+	return Basis(right, up, -forward).orthonormalized()
+
+
+func _unity_shadow_resolution_min_size(unity_shadow_resolution: int) -> int:
+	match unity_shadow_resolution:
+		0:
+			return 512
+		1:
+			return 1024
+		2:
+			return 2048
+		_:
+			return 512
+
+
 func _reference_manifest_has_required_fields(manifest: Dictionary) -> bool:
 	if not manifest.has("scene") or not (manifest.get("scene") is Dictionary):
 		return false
 	if not manifest.has("ball") or not (manifest.get("ball") is Dictionary):
 		return false
+	if not manifest.has("projectSettings") or not (manifest.get("projectSettings") is Dictionary):
+		return false
 	var scene: Dictionary = manifest.get("scene", {})
 	if not (scene.get("camera") is Dictionary):
+		return false
+	if not (scene.get("directionalLight") is Dictionary):
 		return false
 	if not (scene.get("ballSpawnPoint") is Dictionary):
 		return false
@@ -386,7 +533,20 @@ func _reference_manifest_has_required_fields(manifest: Dictionary) -> bool:
 		return false
 	var camera: Dictionary = scene.get("camera", {})
 	var ball: Dictionary = manifest.get("ball", {})
-	return camera.has("position") and camera.has("fov") and _is_number(camera.get("fov")) and ball.has("mass") and ball.has("effectiveRadius")
+	var settings: Dictionary = manifest.get("projectSettings", {})
+	return (
+		camera.has("position")
+		and camera.has("fov")
+		and _is_number(camera.get("fov"))
+		and camera.has("nearClipPlane")
+		and camera.has("farClipPlane")
+		and ball.has("mass")
+		and ball.has("effectiveRadius")
+		and settings.has("quality")
+		and settings.has("player")
+		and settings.has("time")
+		and settings.has("physics")
+	)
 
 
 func _is_number(value: Variant) -> bool:
@@ -404,17 +564,149 @@ func _has_visible_mesh(node: Node) -> bool:
 	return false
 
 
-func _has_textured_court_overlay(mesh_instance: MeshInstance3D) -> bool:
-	if mesh_instance == null or not mesh_instance.is_visible_in_tree() or mesh_instance.mesh == null:
+func _court_mesh_uses_unity_texture(court_asset: Node) -> bool:
+	var court_mesh := _find_mesh_instance(court_asset, "Court")
+	if court_mesh == null or court_mesh.mesh == null:
 		return false
-	var material := mesh_instance.get_active_material(0)
+	var material := court_mesh.get_active_material(0)
 	if not (material is StandardMaterial3D):
 		return false
 	var standard_material := material as StandardMaterial3D
+	var texture := standard_material.albedo_texture
+	if texture == null:
+		return false
+	return texture.resource_path.ends_with("12.jpeg")
+
+
+func _visual_bounds_max_y(node: Node) -> float:
+	var found := false
+	var max_y := -INF
+	if node is MeshInstance3D:
+		var mesh_instance := node as MeshInstance3D
+		var mesh := mesh_instance.mesh
+		if mesh != null:
+			var bounds := mesh_instance.global_transform * mesh.get_aabb()
+			max_y = maxf(max_y, bounds.position.y + bounds.size.y)
+			found = true
+	for child in node.get_children():
+		var child_max_y := _visual_bounds_max_y(child)
+		if is_finite(child_max_y):
+			max_y = maxf(max_y, child_max_y)
+			found = true
+	return max_y if found else NAN
+
+
+func _visual_asset_scale(node: Node) -> Vector3:
+	if node is Node3D:
+		return (node as Node3D).scale
+	return Vector3.ZERO
+
+
+func _visual_asset_position(node: Node) -> Vector3:
+	if node is Node3D:
+		return (node as Node3D).position
+	return Vector3.ZERO
+
+
+func _visual_mesh_center_x_matches(node: Node, mesh_name: String, expected_x: float, tolerance: float) -> bool:
+	var mesh := _find_mesh_instance(node, mesh_name)
+	if mesh == null or mesh.mesh == null:
+		return false
+	var aabb := mesh.get_aabb()
+	var center := mesh.global_transform * (aabb.position + aabb.size * 0.5)
+	return absf(center.x - expected_x) <= tolerance
+
+
+func _find_mesh_instance(node: Node, mesh_name: String) -> MeshInstance3D:
+	if node == null:
+		return null
+	if node is MeshInstance3D and node.name == mesh_name:
+		return node as MeshInstance3D
+	for child in node.get_children():
+		var found := _find_mesh_instance(child, mesh_name)
+		if found != null:
+			return found
+	return null
+
+
+func _count_valid_basketball_balls(scene: Node) -> int:
+	var count := 0
+	for node in scene.get_tree().get_nodes_in_group("basketball_ball"):
+		if node is RigidBody3D and is_instance_valid(node):
+			count += 1
+	return count
+
+
+func _camera_frames_mesh(camera: Camera3D, mesh_instance: MeshInstance3D) -> bool:
+	if camera == null or mesh_instance == null or mesh_instance.mesh == null:
+		return false
+	var aabb := mesh_instance.get_aabb()
+	var corners: Array[Vector3] = []
+	for x in [aabb.position.x, aabb.position.x + aabb.size.x]:
+		for y in [aabb.position.y, aabb.position.y + aabb.size.y]:
+			for z in [aabb.position.z, aabb.position.z + aabb.size.z]:
+				corners.append(mesh_instance.global_transform * Vector3(x, y, z))
+	var min_screen := Vector2(INF, INF)
+	var max_screen := Vector2(-INF, -INF)
+	for point in corners:
+		if camera.is_position_behind(point):
+			return false
+		var screen_point := camera.unproject_position(point)
+		min_screen.x = minf(min_screen.x, screen_point.x)
+		min_screen.y = minf(min_screen.y, screen_point.y)
+		max_screen.x = maxf(max_screen.x, screen_point.x)
+		max_screen.y = maxf(max_screen.y, screen_point.y)
+	var viewport_size := Vector2(
+		float(ProjectSettings.get_setting("display/window/size/viewport_width", 960)),
+		float(ProjectSettings.get_setting("display/window/size/viewport_height", 540))
+	)
+	if viewport_size.x <= 0.0 or viewport_size.y <= 0.0:
+		return false
+	var rect_size := max_screen - min_screen
+	var visible_min := Vector2(maxf(min_screen.x, 0.0), maxf(min_screen.y, 0.0))
+	var visible_max := Vector2(minf(max_screen.x, viewport_size.x), minf(max_screen.y, viewport_size.y))
+	var visible_size := visible_max - visible_min
 	return (
-		standard_material.albedo_texture != null
-		and standard_material.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED
-		and standard_material.cull_mode == BaseMaterial3D.CULL_DISABLED
+		visible_size.x > viewport_size.x * 0.18
+		and visible_size.y > viewport_size.y * 0.16
+		and rect_size.x < viewport_size.x * 2.0
+		and rect_size.y < viewport_size.y * 2.0
+	)
+
+
+func _camera_focuses_hoop_half(camera: Camera3D, mesh_instance: MeshInstance3D) -> bool:
+	if camera == null or mesh_instance == null or mesh_instance.mesh == null:
+		return false
+	var viewport_size := Vector2(
+		float(ProjectSettings.get_setting("display/window/size/viewport_width", 960)),
+		float(ProjectSettings.get_setting("display/window/size/viewport_height", 540))
+	)
+	var ball_spawn := camera.unproject_position(Vector3(2.95, 1.87, 0.0))
+	var hoop := camera.unproject_position(Vector3(5.69, 3.056, 0.0))
+	var center := camera.unproject_position(Vector3(0.0, 0.0, 0.0))
+	return (
+		hoop.x > viewport_size.x * 0.40
+		and hoop.y < viewport_size.y * 0.48
+		and ball_spawn.x > viewport_size.x * 0.25
+		and ball_spawn.y < viewport_size.y * 0.78
+		and center.y > viewport_size.y * 0.70
+	)
+
+
+func _camera_frames_world_point(camera: Camera3D, point: Vector3, margin_ratio: float) -> bool:
+	if camera == null or camera.is_position_behind(point):
+		return false
+	var viewport_size := Vector2(
+		float(ProjectSettings.get_setting("display/window/size/viewport_width", 960)),
+		float(ProjectSettings.get_setting("display/window/size/viewport_height", 540))
+	)
+	var margin := viewport_size * margin_ratio
+	var screen_point := camera.unproject_position(point)
+	return (
+		screen_point.x >= margin.x
+		and screen_point.y >= margin.y
+		and screen_point.x <= viewport_size.x - margin.x
+		and screen_point.y <= viewport_size.y - margin.y
 	)
 
 

@@ -15,6 +15,9 @@ const phoneCommercialBasketballPath = path.join(tmpDir, "phone-commercial-basket
 const decoratedDirectPath = path.join(tmpDir, "decorated-direct.png");
 const genericGreenPanelPath = path.join(tmpDir, "generic-green-panel.png");
 const godotPlainBasketballPath = path.join(tmpDir, "godot-plain-basketball.png");
+const godotUnityImportedBasketballPath = path.join(tmpDir, "godot-unity-imported-basketball.png");
+const godotUnityBrightImportedBasketballPath = path.join(tmpDir, "godot-unity-bright-imported-basketball.png");
+const godotUnityMutedImportedBasketballPath = path.join(tmpDir, "godot-unity-muted-imported-basketball.png");
 const flatNoSeamFallbackPath = path.join(tmpDir, "flat-no-seam-fallback.png");
 
 writeDevToolsLikePng(markerPath, ({ png }) => {
@@ -35,6 +38,9 @@ writePhoneCommercialBasketballPng(phoneCommercialBasketballPath);
 writeDecoratedDirectLikePng(decoratedDirectPath);
 writeGenericGreenPanelPng(genericGreenPanelPath);
 writeGodotPlainBasketballPng(godotPlainBasketballPath);
+writeGodotUnityImportedBasketballPng(godotUnityImportedBasketballPath);
+writeGodotUnityBrightImportedBasketballPng(godotUnityBrightImportedBasketballPath);
+writeGodotUnityMutedImportedBasketballPng(godotUnityMutedImportedBasketballPath);
 writeFlatNoSeamFallbackPng(flatNoSeamFallbackPath);
 
 const markerReport = analyzeScreenshot(markerPath, { visualMode: "markers" });
@@ -107,6 +113,42 @@ assert.strictEqual(godotPlainBasketballReport.commercialBallSeamRegionPresent, f
 assert.strictEqual(godotPlainBasketballReport.commercialHoopPixels, 0);
 assert.strictEqual(godotPlainBasketballReport.markerFallbackAccepted, false);
 assert.strictEqual(godotPlainBasketballReport.status, "passed");
+
+const godotUnityImportedBasketballReport = analyzeScreenshot(godotUnityImportedBasketballPath, {
+  visualMode: "godot-basketball-commercial",
+});
+assert.strictEqual(
+  godotUnityImportedBasketballReport.godotBasketballScenePresent,
+  true,
+  "godotBasketballScenePresent should accept the Unity-imported blue-sky dark-court basketball scene",
+);
+assert.strictEqual(godotUnityImportedBasketballReport.godotUnityImportedScenePresent, true);
+assert.strictEqual(godotUnityImportedBasketballReport.markerFallbackAccepted, false);
+assert.strictEqual(godotUnityImportedBasketballReport.status, "passed");
+
+const godotUnityBrightImportedBasketballReport = analyzeScreenshot(godotUnityBrightImportedBasketballPath, {
+  visualMode: "godot-basketball-commercial",
+});
+assert.strictEqual(
+  godotUnityBrightImportedBasketballReport.godotBasketballScenePresent,
+  true,
+  "godotBasketballScenePresent should accept the Unity-imported bright skybox basketball scene",
+);
+assert.strictEqual(godotUnityBrightImportedBasketballReport.godotUnityImportedScenePresent, true);
+assert.strictEqual(godotUnityBrightImportedBasketballReport.markerFallbackAccepted, false);
+assert.strictEqual(godotUnityBrightImportedBasketballReport.status, "passed");
+
+const godotUnityMutedImportedBasketballReport = analyzeScreenshot(godotUnityMutedImportedBasketballPath, {
+  visualMode: "godot-basketball-commercial",
+});
+assert.strictEqual(
+  godotUnityMutedImportedBasketballReport.godotBasketballScenePresent,
+  true,
+  "godotBasketballScenePresent should accept the Unity-imported muted blue/brown court render from Godot WebGL",
+);
+assert.strictEqual(godotUnityMutedImportedBasketballReport.godotUnityImportedScenePresent, true);
+assert.strictEqual(godotUnityMutedImportedBasketballReport.markerFallbackAccepted, false);
+assert.strictEqual(godotUnityMutedImportedBasketballReport.status, "passed");
 
 const markerAsCommercialBasketballReport = analyzeScreenshot(markerPath, {
   visualMode: "godot-basketball-commercial",
@@ -222,6 +264,37 @@ function writeGodotPlainBasketballPng(filePath) {
   fillRect(png, 85, 248, 36, 9, [224, 231, 234, 255]);
   fillCircleWithEdge(png, 103, 454, 29, [224, 95, 31, 255], [237, 130, 48, 255]);
   fs.writeFileSync(filePath, PNG.sync.write(png));
+}
+
+function writeGodotUnityImportedBasketballPng(filePath) {
+  writeDevToolsLikePng(filePath, ({ png }) => {
+    fillRect(png, 30, 120, 390, 160, [55, 78, 122, 255]);
+    fillRect(png, 128, 210, 250, 150, [5, 8, 12, 255]);
+    fillRect(png, 190, 185, 42, 120, [8, 10, 14, 255]);
+    fillRect(png, 82, 260, 280, 110, [7, 9, 13, 255]);
+  });
+}
+
+function writeGodotUnityBrightImportedBasketballPng(filePath) {
+  writeDevToolsLikePng(filePath, ({ png }) => {
+    fillRect(png, 30, 120, 390, 160, [95, 88, 84, 255]);
+    fillRect(png, 120, 235, 295, 160, [244, 192, 148, 255]);
+    fillRect(png, 108, 210, 285, 56, [76, 147, 184, 255]);
+    fillRect(png, 62, 180, 78, 70, [215, 231, 238, 255]);
+    fillRect(png, 70, 250, 190, 12, [236, 240, 242, 255]);
+  });
+}
+
+function writeGodotUnityMutedImportedBasketballPng(filePath) {
+  writeDevToolsLikePng(filePath, ({ png }) => {
+    fillRect(png, 30, 120, 390, 165, [55, 78, 122, 255]);
+    fillRect(png, 96, 230, 305, 145, [35, 76, 118, 255]);
+    fillRect(png, 122, 260, 225, 105, [105, 88, 78, 255]);
+    fillRect(png, 135, 248, 170, 5, [125, 165, 205, 255]);
+    fillRect(png, 185, 282, 5, 76, [125, 165, 205, 255]);
+    fillRect(png, 240, 202, 46, 22, [160, 170, 180, 255]);
+    fillRect(png, 245, 224, 34, 5, [120, 145, 180, 255]);
+  });
 }
 
 function writeFlatNoSeamFallbackPng(filePath) {
