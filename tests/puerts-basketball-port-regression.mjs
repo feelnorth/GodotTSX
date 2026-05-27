@@ -32,6 +32,7 @@ for (const resource of [
 }
 
 const entry = require(path.join(outputDir, "entry.js"));
+const { JSGameManager: JSGameManagerClass } = require(path.join(outputDir, "JSGameManager.js"));
 assert.equal(typeof entry.JSGameManager, "function");
 assert.equal(typeof entry.JSBallBehaviour, "function");
 assert.equal(typeof entry.createGodotJsBehaviourHost, "function");
@@ -76,6 +77,78 @@ const context = {
   },
 };
 let currentNow = 1000;
+
+JSGameManagerClass.instance = undefined;
+const raceCalls = [];
+let resolveDelayedSpawn;
+const delayedBridge = {
+  call(op, params) {
+    raceCalls.push({ op, params });
+    if (op === "papi.object.call") {
+      if (params.method === "spawn_ball") {
+        return new Promise(resolve => {
+          resolveDelayedSpawn = resolve;
+        });
+      }
+      if (params.method === "record_prescore") {
+        return null;
+      }
+    }
+    return null;
+  },
+};
+const delayedContext = {
+  bridge: delayedBridge,
+  input: { mouseDown: false, mouseUp: false, touchCount: 0 },
+  now: () => currentNow,
+  setTimeout(callback, ms) {
+    scheduled.push({ callback, ms });
+    return scheduled.length;
+  },
+};
+const raceHost = entry.createGodotJsBehaviourHost(delayedBridge, delayedContext);
+const raceManagerStart = raceHost.dispatchEvent({
+  type: "godot.behaviour.start",
+  payload: {
+    className: "JSGameManager",
+    handle: "race_manager",
+    object: { __godotType: "ObjectRef", handle: "race_manager", className: "BasketballGameManager" },
+  },
+});
+await raceHost.dispatchEvent({
+  type: "godot.behaviour.start",
+  payload: {
+    className: "JSBallBehaviour",
+    handle: "race_ball",
+    object: { __godotType: "ObjectRef", handle: "race_ball", className: "RigidBody3D" },
+  },
+});
+let raceTriggerError = null;
+let raceTriggerResult = null;
+try {
+  raceTriggerResult = await raceHost.dispatchEvent({
+    type: "godot.behaviour.trigger_enter",
+    payload: {
+      handle: "race_ball",
+      other: { __godotType: "ObjectRef", handle: "prescore_trigger", className: "Area3D" },
+    },
+  });
+} catch (error) {
+  raceTriggerError = error;
+}
+assert.equal(typeof resolveDelayedSpawn, "function");
+resolveDelayedSpawn({ __godotType: "ObjectRef", handle: "race_spawned_ball", className: "RigidBody3D" });
+assert.deepEqual(await raceManagerStart, { status: "started", handle: "race_manager" });
+assert.equal(raceTriggerError, null);
+assert.deepEqual(raceTriggerResult, { status: "triggered", handle: "race_ball" });
+assert.ok(
+  raceCalls.some(
+    call =>
+      call.op === "papi.object.call" &&
+      call.params.target === "race_manager" &&
+      call.params.method === "record_prescore",
+  ),
+);
 
 const manager = entry.JSGameManager(managerRef, context);
 await manager.Start();

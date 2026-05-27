@@ -22,8 +22,8 @@ class JSGameManager extends GodotJsBehaviour<GodotObjectRef> {
   }
 
   async Start(): Promise<void> {
-    await this.spawnBall();
     JSGameManager.instance = this;
+    await this.spawnBall();
   }
 
   async Update(): Promise<void> {
