@@ -4,6 +4,11 @@ var _failures: Array[String] = []
 var _reference_manifest: Dictionary = {}
 var _reference_manifest_required := false
 
+const UNITY_STANDARD_GAMMA_TEXTURE_COMPENSATION := Color(1.045, 1.205, 1.43, 1.0)
+const UNITY_STANDARD_COMPAT_DIFFUSE_MODE := 1
+const UNITY_STANDARD_COMPAT_ROUGHNESS := 0.65
+const UNITY_STANDARD_COMPAT_METALLIC := 0.025
+const UNITY_STANDARD_COMPAT_SPECULAR := 0.7
 
 func _init() -> void:
 	call_deferred("_run")
@@ -12,11 +17,37 @@ func _init() -> void:
 func _run() -> void:
 	var packed_scene := load("res://scenes/basketball/basketball_demo.tscn") as PackedScene
 	_check(packed_scene != null, "basketball_scene_loads")
+	_check(int(ProjectSettings.get_setting("rendering/anti_aliasing/quality/msaa_3d", 0)) == int(Viewport.MSAA_8X), "basketball_project_msaa_matches_unity_editor_reference")
 	if packed_scene == null:
 		_finish()
 		return
 
 	var scene := packed_scene.instantiate()
+	_check(_static_court_mesh_uses_unity_texture(scene.get_node_or_null("BasketballCourtAsset")), "basketball_editor_static_court_uses_unity_texture")
+	_check(_static_court_material_matches_unity_standard(scene.get_node_or_null("BasketballCourtAsset")), "basketball_editor_static_court_material_matches_unity_standard")
+	_check(_unity_imported_materials_match(scene, Color(0.8645, 0.8645, 0.836, 1.0)), "basketball_editor_static_imported_materials_match_unity_renderer_report")
+	var static_light := scene.get_node_or_null("DirectionalLight3D") as DirectionalLight3D
+	_check(static_light != null, "basketball_editor_static_directional_light_exists")
+	if static_light != null:
+		_check(static_light.visible, "basketball_editor_static_directional_light_visible")
+		_check(absf(static_light.light_energy - 1.0) < 0.001, "basketball_editor_static_directional_light_intensity")
+		_check(static_light.shadow_enabled, "basketball_editor_static_directional_light_shadow_enabled")
+		_check(absf(static_light.shadow_bias - 0.05) < 0.001, "basketball_editor_static_directional_light_shadow_bias")
+		_check(absf(static_light.shadow_normal_bias - 0.4) < 0.001, "basketball_editor_static_directional_light_shadow_normal_bias")
+		_check(absf(static_light.shadow_blur - 0.25) < 0.001, "basketball_editor_static_directional_light_shadow_blur")
+		_check(absf(static_light.shadow_opacity - 0.83) < 0.001, "basketball_editor_static_directional_light_shadow_opacity")
+		_check(absf(static_light.light_angular_distance - 0.8) < 0.001, "basketball_editor_static_directional_light_angular_distance")
+		_check(absf(static_light.directional_shadow_max_distance - 65.0) < 0.001, "basketball_editor_static_directional_shadow_distance")
+	var static_world := scene.get_node_or_null("UnityParityWorldEnvironment") as WorldEnvironment
+	_check(static_world != null, "basketball_editor_static_world_environment_exists")
+	if static_world != null:
+		var static_environment := static_world.environment
+		_check(static_environment != null, "basketball_editor_static_world_environment_resource_exists")
+		if static_environment != null:
+			_check(static_environment.background_mode == Environment.BG_COLOR, "basketball_editor_static_world_uses_unity_default_skybox_color_sample")
+			_check(_color_close(static_environment.background_color, Color(0.411765, 0.384314, 0.360784, 1.0)), "basketball_editor_static_background_matches_unity_frame_sample")
+			_check(static_environment.ambient_light_source == Environment.AMBIENT_SOURCE_COLOR, "basketball_editor_static_ambient_uses_unity_probe_color")
+			_check(_color_close(static_environment.ambient_light_color, Color(0.118220739, 0.190076739, 0.340963334, 1.0)), "basketball_editor_static_ambient_probe_floor_color")
 	root.add_child(scene)
 	await process_frame
 	_reference_manifest_required = OS.get_environment("JSBRADGE_BASKETBALL_REFERENCE_MANIFEST").strip_edges() != ""
@@ -43,8 +74,15 @@ func _run() -> void:
 	_check(render_profile.get("courtTextureApplied", false) == true, "basketball_visual_profile_applies_unity_court_texture")
 	_check(render_profile.get("cameraClearFlags", "") == "Skybox", "basketball_visual_profile_uses_unity_camera_skybox_clear_flags")
 	_check(render_profile.get("skyboxMaterial", "") == "Default-Skybox", "basketball_visual_profile_uses_unity_default_skybox")
-	_check(render_profile.get("ambientLightSource", "") == "Skybox", "basketball_visual_profile_uses_unity_skybox_ambient_source")
+	_check(_color_close(render_profile.get("skyboxBackgroundColor", Color.BLACK), Color(0.411765, 0.384314, 0.360784, 1.0)), "basketball_visual_profile_uses_unity_skybox_frame_color")
+	_check(render_profile.get("ambientLightSource", "") == "UnityAmbientProbe", "basketball_visual_profile_uses_unity_ambient_probe")
+	_check(_color_close(render_profile.get("ambientProbeFloorColor", Color.BLACK), Color(0.118220739, 0.190076739, 0.340963334, 1.0)), "basketball_visual_profile_uses_unity_probe_floor_color")
 	_check(_court_mesh_uses_unity_texture(court_asset), "basketball_visual_court_mesh_uses_unity_texture")
+	_check(_court_mesh_uses_unity_standard_gamma_compensation(court_asset), "basketball_visual_court_uses_unity_standard_gamma_compensation")
+	_check(_color_close(render_profile.get("untexturedMaterialCompensationScale", Color.WHITE), Color(0.8645, 0.8645, 0.836, 1.0), 0.002), "basketball_visual_profile_untextured_material_compensation_scale")
+	_check(int(render_profile.get("untexturedMaterialCompensationSurfaceCount", 0)) > 0, "basketball_visual_profile_untextured_material_compensation_applied")
+	_check(_unity_imported_materials_match(scene, Color(0.8645, 0.8645, 0.836, 1.0)), "basketball_visual_imported_materials_match_unity_renderer_report")
+	_check(_count_unity_mesh_colliders(scene) >= 3, "basketball_visual_has_unity_mesh_colliders")
 	_check(render_profile.get("usesGodot3DRenderer", false) == true, "basketball_render_profile_godot_3d")
 	_check(_has_visible_mesh(court_asset), "basketball_parity_court_has_visible_mesh")
 	_check(_has_visible_mesh(stand_asset), "basketball_parity_stand_has_visible_mesh")
@@ -75,6 +113,7 @@ func _run() -> void:
 		var reference_camera: Dictionary = reference_scene.get("camera", {})
 		var reference_light: Dictionary = reference_scene.get("directionalLight", {})
 		var reference_content: Dictionary = reference_scene.get("content", {})
+		var reference_court_asset: Dictionary = reference_scene.get("courtAsset", {})
 		var reference_spawn: Dictionary = reference_scene.get("ballSpawnPoint", {})
 		var reference_prescore: Dictionary = reference_scene.get("prescoreTrigger", {})
 		var reference_scored: Dictionary = reference_scene.get("scoredTrigger", {})
@@ -98,7 +137,7 @@ func _run() -> void:
 			_check(absf(camera.near - float(reference_camera.get("nearClipPlane", 0.0))) < 0.001, "basketball_commercial_camera_near_matches_reference")
 			_check(absf(camera.far - float(reference_camera.get("farClipPlane", 0.0))) < 0.001, "basketball_commercial_camera_far_matches_reference")
 			_check(camera.projection == Camera3D.PROJECTION_PERSPECTIVE, "basketball_commercial_camera_projection_matches_reference")
-			_check(_basis_close(camera.global_transform.basis, _unity_camera_basis(_dict_quaternion(reference_camera.get("rotation", {}))), 0.001), "basketball_commercial_camera_basis_matches_unity_quaternion")
+			_check(_basis_close(camera.global_transform.basis, _unity_basis(_dict_quaternion(reference_camera.get("rotation", {}))), 0.001), "basketball_commercial_camera_basis_matches_unity_quaternion")
 		_check(int(ProjectSettings.get_setting("display/window/size/viewport_width", 0)) == int(reference_player.get("defaultScreenWidthWeb", -1)), "basketball_project_viewport_width_matches_unity_web")
 		_check(int(ProjectSettings.get_setting("display/window/size/viewport_height", 0)) == int(reference_player.get("defaultScreenHeightWeb", -1)), "basketball_project_viewport_height_matches_unity_web")
 		var expected_ticks := int(round(1.0 / float(reference_time.get("fixedTimestep", 0.02))))
@@ -109,17 +148,25 @@ func _run() -> void:
 		_check(light != null, "basketball_directional_light_exists")
 		if light != null:
 			_check(light.visible == bool(reference_light.get("enabled", false)), "basketball_directional_light_visibility_matches_reference")
+			_check(absf(float(light.get_meta("unity_intensity", -1.0)) - float(reference_light.get("intensity", 0.0))) < 0.001, "basketball_directional_light_unity_intensity_recorded")
 			_check(absf(light.light_energy - float(reference_light.get("intensity", 0.0))) < 0.001, "basketball_directional_light_intensity_matches_reference")
 			_check(_color_close(light.light_color, _dict_color(reference_light.get("color", {}))), "basketball_directional_light_color_matches_reference")
 			_check(light.shadow_enabled == (int(reference_light.get("shadowType", 0)) > 0), "basketball_directional_light_shadow_enabled_matches_reference")
 			_check(_vector3_close(light.global_position, _dict_vector3(reference_light.get("position", {})), 0.001), "basketball_directional_light_position_matches_reference")
-			_check(_basis_close(light.global_transform.basis, Basis(_dict_quaternion(reference_light.get("rotation", {}))), 0.001), "basketball_directional_light_rotation_matches_reference")
+			_check(_basis_close(light.global_transform.basis, _unity_basis(_dict_quaternion(reference_light.get("rotation", {}))), 0.001), "basketball_directional_light_rotation_matches_reference")
+			_check(absf(light.shadow_bias - float(reference_light.get("shadowBias", 0.0))) < 0.001, "basketball_directional_light_shadow_bias_matches_reference")
+			_check(absf(light.shadow_normal_bias - float(reference_light.get("shadowNormalBias", 0.0))) < 0.001, "basketball_directional_light_shadow_normal_bias_matches_reference")
+			_check(absf(light.shadow_blur - 0.25) < 0.001, "basketball_directional_light_shadow_blur_matches_unity_soft_shadow_probe")
+			_check(absf(light.shadow_opacity - 0.83) < 0.001, "basketball_directional_light_shadow_opacity_matches_unity_soft_shadow_probe")
+			_check(absf(light.light_angular_distance - 0.8) < 0.001, "basketball_directional_light_angular_distance_matches_unity_soft_shadow_probe")
+			_check(absf(light.directional_shadow_max_distance - 65.0) < 0.001, "basketball_directional_shadow_distance_matches_unity_soft_shadow_probe")
 			var webgl_quality_index := int(reference_quality.get("perPlatformDefaultQuality", {}).get("WebGL", -1))
 			var quality_profiles: Array = reference_quality.get("profiles", [])
 			var webgl_quality: Dictionary = quality_profiles[webgl_quality_index] if webgl_quality_index >= 0 and webgl_quality_index < quality_profiles.size() else {}
 			_check(int(ProjectSettings.get_setting("rendering/lights_and_shadows/directional_shadow/size", 0)) >= _unity_shadow_resolution_min_size(int(webgl_quality.get("shadowResolution", 0))), "basketball_directional_shadow_resolution_matches_unity_web_quality")
 		_check(_color_close(render_profile.get("cameraBackgroundColor", Color.BLACK), _dict_color(reference_camera.get("backgroundColor", {}))), "basketball_local_parity_uses_unity_camera_background")
 		_check(_vector3_close(_visual_asset_scale(scene.get_node_or_null("BasketballCourtAsset")), _dict_vector3(reference_content.get("scale", {})), 0.01), "basketball_visual_court_uses_unity_content_scale")
+		_check(_court_mesh_matches_unity_material(court_asset, reference_court_asset), "basketball_visual_court_material_matches_reference")
 		_check(_vector3_close(_visual_asset_scale(scene.get_node_or_null("BasketballStandAsset")), _dict_vector3(reference_content.get("scale", {})), 0.01), "basketball_visual_stand_uses_unity_content_scale")
 		_check(_vector3_close(_visual_asset_position(scene.get_node_or_null("BasketballCourtAsset")), Vector3.ZERO, 0.01), "basketball_visual_court_uses_unity_content_origin")
 		_check(_vector3_close(_visual_asset_position(scene.get_node_or_null("BasketballStandAsset")), Vector3.ZERO, 0.01), "basketball_visual_stand_uses_unity_content_origin")
@@ -291,6 +338,10 @@ func _run() -> void:
 	var respawned_state = manager.get_game_state()
 	_check(respawned_state.get("ballFrozen") == true, "basketball_respawned_ball_is_ready")
 	_check(_count_valid_basketball_balls(scene) >= 2, "basketball_shot_keeps_previous_ball_like_unity")
+	for physics_step in range(150):
+		await physics_frame
+	var old_ball_height := input_ball.global_position.y if input_ball != null and is_instance_valid(input_ball) else -INF
+	_check(old_ball_height > -0.5, "basketball_previous_shot_ball_collides_with_unity_court")
 
 	var get_prescore = _api(bridge, "papi.node.get", {
 		"path": "/root/BasketballDemo/PrescoreTrigger",
@@ -416,12 +467,12 @@ func _has_direct_visual_overlay(scene: Node, node_name: String, expected_color: 
 	return _color_close(rect.color, expected_color)
 
 
-func _color_close(actual: Color, expected: Color) -> bool:
+func _color_close(actual: Color, expected: Color, tolerance: float = 0.01) -> bool:
 	return (
-		absf(actual.r - expected.r) < 0.01
-		and absf(actual.g - expected.g) < 0.01
-		and absf(actual.b - expected.b) < 0.01
-		and absf(actual.a - expected.a) < 0.01
+		absf(actual.r - expected.r) < tolerance
+		and absf(actual.g - expected.g) < tolerance
+		and absf(actual.b - expected.b) < tolerance
+		and absf(actual.a - expected.a) < tolerance
 	)
 
 
@@ -494,7 +545,7 @@ func _basis_close(actual: Basis, expected: Basis, tolerance: float) -> bool:
 	)
 
 
-func _unity_camera_basis(unity_rotation: Quaternion) -> Basis:
+func _unity_basis(unity_rotation: Quaternion) -> Basis:
 	var right := unity_rotation * Vector3.RIGHT
 	var up := unity_rotation * Vector3.UP
 	var forward := unity_rotation * Vector3(0.0, 0.0, 1.0)
@@ -564,18 +615,120 @@ func _has_visible_mesh(node: Node) -> bool:
 	return false
 
 
+func _static_court_mesh_uses_unity_texture(court_asset: Node) -> bool:
+	var court_mesh := _find_mesh_instance(court_asset, "Court")
+	if court_mesh == null:
+		return false
+	var material := court_mesh.get_active_material(0)
+	var texture := _unity_court_material_texture(material)
+	return texture != null and texture.resource_path.ends_with("12_unity_runtime.png")
+
+
+func _static_court_material_matches_unity_standard(court_asset: Node) -> bool:
+	var court_mesh := _find_mesh_instance(court_asset, "Court")
+	if court_mesh == null:
+		return false
+	var material := court_mesh.get_active_material(0)
+	return _unity_court_material_matches(material, UNITY_STANDARD_GAMMA_TEXTURE_COMPENSATION, "12_unity_runtime.png")
+
+
+func _unity_imported_materials_match(scene: Node, color_scale: Color = Color.WHITE) -> bool:
+	return (
+		_material_surface_matches(scene, "BasketballCourtAsset/Base", 0, _scaled_color(Color(1.0, 0.846943, 0.598409, 1.0), color_scale), 0.5)
+		and _material_surface_matches(scene, "BasketballCourtAsset/Base", 1, _scaled_color(Color(0.325026, 0.365848, 0.388279, 1.0), color_scale), 0.5)
+		and _material_surface_matches(scene, "BasketballCourtAsset/Base", 2, _scaled_color(Color(0.707979, 0.700103, 0.719808, 1.0), color_scale), 0.5)
+		and _material_surface_matches(scene, "BasketballCourtAsset/Base", 3, _scaled_color(Color(0.425902, 0.410818, 0.414585, 1.0), color_scale), 0.5)
+		and _material_surface_matches(scene, "BasketballCourtAsset/Base", 4, _scaled_color(Color(0.637364, 0.598409, 0.590642, 1.0), color_scale), 0.4)
+		and _material_surface_matches(scene, "BasketballCourtAsset/Benches", 0, _scaled_color(Color(0.931266, 0.771248, 0.532674, 1.0), color_scale), 0.5)
+		and _material_surface_matches(scene, "BasketballCourtAsset/Benches", 1, _scaled_color(Color(0.184088, 0.201764, 0.223147, 1.0), color_scale), 0.5)
+		and _material_surface_matches(scene, "BasketballCourtAsset/Dust_Bin", 0, _scaled_color(Color(0.803047, 0.751428, 0.688302, 1.0), color_scale), 0.5)
+		and _material_surface_matches(scene, "BasketballCourtAsset/Light Pillars", 0, _scaled_color(Color(0.49622, 0.469632, 0.445808, 1.0), color_scale), 0.5)
+		and _material_surface_matches(scene, "BasketballCourtAsset/Mesh_Bars", 0, _scaled_color(Color(0.637364, 0.598409, 0.590642, 1.0), color_scale), 0.4)
+		and _material_surface_matches(scene, "BasketballStandAsset/Basketball_Stand", 0, _scaled_color(Color(0.551941, 0.49814, 0.494315, 1.0), color_scale), 0.5)
+		and _material_surface_matches(scene, "BasketballStandAsset/Basketball_Stand", 1, _scaled_color(Color(0.903545, 0.903545, 0.903545, 1.0), color_scale), 0.5)
+		and _material_surface_matches(scene, "BasketballStandAsset/Basketball_Stand", 2, _scaled_color(Color(0.610074, 0.365848, 0.332418, 1.0), color_scale), 0.5)
+		and _material_surface_matches(scene, "BasketballStandAsset/Basketball_Stand", 3, _scaled_color(Color(0.184088, 0.201764, 0.223147, 1.0), color_scale), 0.5)
+		and _material_surface_matches(scene, "BasketballStandAsset/Basketball_Net", 0, _scaled_color(Color(0.903545, 0.903545, 0.903545, 1.0), color_scale), 0.5)
+	)
+
+
+func _scaled_color(color: Color, scale: Color) -> Color:
+	return Color(color.r * scale.r, color.g * scale.g, color.b * scale.b, color.a)
+
+
+func _material_surface_matches(scene: Node, node_path: String, surface_index: int, expected_color: Color, expected_roughness: float) -> bool:
+	var mesh := scene.get_node_or_null(node_path) as MeshInstance3D
+	if mesh == null:
+		return false
+	var material := mesh.get_active_material(surface_index)
+	if not (material is StandardMaterial3D):
+		return false
+	var standard_material := material as StandardMaterial3D
+	return (
+		_color_close(standard_material.albedo_color, expected_color, 0.002)
+		and absf(standard_material.roughness - expected_roughness) < 0.002
+		and absf(standard_material.metallic - 0.0) < 0.001
+		and not standard_material.vertex_color_use_as_albedo
+	)
+
+
+func _court_mesh_matches_unity_material(court_asset: Node, reference_court_asset: Dictionary) -> bool:
+	var court_mesh := _find_mesh_instance(court_asset, "Court")
+	if court_mesh == null:
+		return false
+	var material := court_mesh.get_active_material(0)
+	var reference_material: Dictionary = reference_court_asset.get("material", {})
+	var reference_main_texture: Dictionary = reference_material.get("mainTexture", {})
+	var reference_texture: Dictionary = reference_main_texture.get("texture", {})
+	return (
+		_unity_court_material_matches(material, UNITY_STANDARD_GAMMA_TEXTURE_COMPENSATION, "12_unity_runtime.png")
+		and str(reference_texture.get("guid", "")) == "c2946c8be69834d67a595998edaa095c"
+	)
+
+
 func _court_mesh_uses_unity_texture(court_asset: Node) -> bool:
 	var court_mesh := _find_mesh_instance(court_asset, "Court")
 	if court_mesh == null or court_mesh.mesh == null:
 		return false
 	var material := court_mesh.get_active_material(0)
+	var texture := _unity_court_material_texture(material)
+	if texture == null:
+		return false
+	return texture.resource_path.ends_with("12_unity_runtime.png")
+
+
+func _court_mesh_uses_unity_standard_gamma_compensation(court_asset: Node) -> bool:
+	var court_mesh := _find_mesh_instance(court_asset, "Court")
+	if court_mesh == null:
+		return false
+	return _unity_court_material_matches(court_mesh.get_active_material(0), UNITY_STANDARD_GAMMA_TEXTURE_COMPENSATION, "12_unity_runtime.png")
+
+
+func _unity_court_material_matches(material: Material, expected_color: Color, expected_texture_suffix: String = "") -> bool:
 	if not (material is StandardMaterial3D):
 		return false
 	var standard_material := material as StandardMaterial3D
-	var texture := standard_material.albedo_texture
-	if texture == null:
+	if not _color_close(standard_material.albedo_color, expected_color, 0.002):
 		return false
-	return texture.resource_path.ends_with("12.jpeg")
+	if int(standard_material.diffuse_mode) != UNITY_STANDARD_COMPAT_DIFFUSE_MODE:
+		return false
+	if absf(standard_material.roughness - UNITY_STANDARD_COMPAT_ROUGHNESS) > 0.002:
+		return false
+	if absf(standard_material.metallic - UNITY_STANDARD_COMPAT_METALLIC) > 0.001:
+		return false
+	if absf(standard_material.metallic_specular - UNITY_STANDARD_COMPAT_SPECULAR) > 0.001:
+		return false
+	if expected_texture_suffix != "":
+		var texture := _unity_court_material_texture(material)
+		if texture == null or not texture.resource_path.ends_with(expected_texture_suffix):
+			return false
+	return true
+
+
+func _unity_court_material_texture(material: Material) -> Texture2D:
+	if not (material is StandardMaterial3D):
+		return null
+	return (material as StandardMaterial3D).albedo_texture
 
 
 func _visual_bounds_max_y(node: Node) -> float:
@@ -634,6 +787,16 @@ func _count_valid_basketball_balls(scene: Node) -> int:
 	for node in scene.get_tree().get_nodes_in_group("basketball_ball"):
 		if node is RigidBody3D and is_instance_valid(node):
 			count += 1
+	return count
+
+
+func _count_unity_mesh_colliders(scene: Node) -> int:
+	var count := 0
+	for node in scene.get_tree().get_nodes_in_group("unity_mesh_collider"):
+		if node is StaticBody3D and is_instance_valid(node):
+			var collision := (node as StaticBody3D).get_node_or_null("CollisionShape3D") as CollisionShape3D
+			if collision != null and collision.shape != null:
+				count += 1
 	return count
 
 

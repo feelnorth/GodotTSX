@@ -1,10 +1,83 @@
-[gd_scene load_steps=8 format=3 uid="uid://jsbradge_basketball_demo"]
+[gd_scene load_steps=24 format=3 uid="uid://jsbradge_basketball_demo"]
 
 [ext_resource type="Script" path="res://scripts/basketball/basketball_game_manager.gd" id="1_game"]
 [ext_resource type="Script" path="res://scripts/bridge/bridge_runtime.gd" id="2_bridge"]
 [ext_resource type="Script" path="res://scripts/bridge/js_behaviour_host.gd" id="3_js_host"]
 [ext_resource type="PackedScene" path="res://assets/basketball/models/Basketball_Court.fbx" id="4_court"]
 [ext_resource type="PackedScene" path="res://assets/basketball/models/basketball_stand.fbx" id="5_stand"]
+[ext_resource type="Texture2D" path="res://assets/basketball/models/12_unity_runtime.png" id="6_court_texture"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_court"]
+albedo_color = Color(1.045, 1.205, 1.43, 1)
+albedo_texture = ExtResource("6_court_texture")
+metallic = 0.025
+roughness = 0.65
+metallic_specular = 0.7
+diffuse_mode = 1
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_outer_floor"]
+albedo_color = Color(0.8645, 0.732182, 0.50027, 1)
+roughness = 0.5
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_inner_floor"]
+albedo_color = Color(0.280985, 0.316276, 0.324601, 1)
+roughness = 0.5
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wall"]
+albedo_color = Color(0.612048, 0.605239, 0.601759, 1)
+roughness = 0.5
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_support_pillars"]
+albedo_color = Color(0.368192, 0.355152, 0.346593, 1)
+roughness = 0.5
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_mesh"]
+albedo_color = Color(0.551001, 0.517325, 0.493777, 1)
+roughness = 0.4
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_bench_top"]
+albedo_color = Color(0.805079, 0.666744, 0.445315, 1)
+roughness = 0.5
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_bench_bottom"]
+albedo_color = Color(0.159144, 0.174425, 0.186551, 1)
+roughness = 0.5
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_dust_bin"]
+albedo_color = Color(0.694234, 0.64961, 0.57542, 1)
+roughness = 0.5
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_light_pillars"]
+albedo_color = Color(0.428982, 0.405997, 0.372695, 1)
+roughness = 0.5
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_basketball_stand"]
+albedo_color = Color(0.477153, 0.430642, 0.413247, 1)
+roughness = 0.5
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_white"]
+albedo_color = Color(0.781115, 0.781115, 0.755364, 1)
+roughness = 0.5
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_red"]
+albedo_color = Color(0.527409, 0.316276, 0.277901, 1)
+roughness = 0.5
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_unity_default"]
+sky_top_color = Color(0.5, 0.7, 1, 1)
+sky_horizon_color = Color(1, 1, 1, 1)
+ground_bottom_color = Color(0.37, 0.35, 0.34, 1)
+ground_horizon_color = Color(1, 1, 1, 1)
+
+[sub_resource type="Sky" id="Sky_unity_default"]
+sky_material = SubResource("ProceduralSkyMaterial_unity_default")
+
+[sub_resource type="Environment" id="Environment_unity_render_settings"]
+background_mode = 1
+background_color = Color(0.411765, 0.384314, 0.360784, 1)
+sky = SubResource("Sky_unity_default")
+ambient_light_source = 2
+ambient_light_color = Color(0.118221, 0.190077, 0.340963, 1)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_prescore"]
 size = Vector3(0.7, 0.1, 0.7)
@@ -26,20 +99,64 @@ js_class_name = "JSGameManager"
 object_handle = "basketball_manager"
 
 [node name="BasketballCourtAsset" parent="." instance=ExtResource("4_court")]
+transform = Transform3D(3, 0, 0, 0, 3, 0, 0, 0, 3, 0, 0, 0)
+
+[node name="Base" parent="BasketballCourtAsset" index="0"]
+surface_material_override/0 = SubResource("StandardMaterial3D_outer_floor")
+surface_material_override/1 = SubResource("StandardMaterial3D_inner_floor")
+surface_material_override/2 = SubResource("StandardMaterial3D_wall")
+surface_material_override/3 = SubResource("StandardMaterial3D_support_pillars")
+surface_material_override/4 = SubResource("StandardMaterial3D_mesh")
+
+[node name="Court" parent="BasketballCourtAsset" index="1"]
+surface_material_override/0 = SubResource("StandardMaterial3D_court")
+
+[node name="Light Pillars" parent="BasketballCourtAsset" index="2"]
+surface_material_override/0 = SubResource("StandardMaterial3D_light_pillars")
+
+[node name="Benches" parent="BasketballCourtAsset" index="3"]
+surface_material_override/0 = SubResource("StandardMaterial3D_bench_top")
+surface_material_override/1 = SubResource("StandardMaterial3D_bench_bottom")
+
+[node name="Dust_Bin" parent="BasketballCourtAsset" index="4"]
+surface_material_override/0 = SubResource("StandardMaterial3D_dust_bin")
+
+[node name="Mesh_Bars" parent="BasketballCourtAsset" index="5"]
+surface_material_override/0 = SubResource("StandardMaterial3D_mesh")
 
 [node name="BasketballStandAsset" parent="." instance=ExtResource("5_stand")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.2, 0, 0)
+transform = Transform3D(-3, 0, 0, 0, 3, 0, 0, 0, -3, 0, 0, 0)
+
+[node name="Basketball_Stand" parent="BasketballStandAsset" index="0"]
+surface_material_override/0 = SubResource("StandardMaterial3D_basketball_stand")
+surface_material_override/1 = SubResource("StandardMaterial3D_white")
+surface_material_override/2 = SubResource("StandardMaterial3D_red")
+surface_material_override/3 = SubResource("StandardMaterial3D_bench_bottom")
+
+[node name="Basketball_Net" parent="BasketballStandAsset" index="1"]
+surface_material_override/0 = SubResource("StandardMaterial3D_white")
 
 [node name="Camera3D" type="Camera3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.26, 10.76, -7.29)
+transform = Transform3D(0.664435, 0, -0.747346, 0.52978, 0.705327, 0.471006, -0.527124, 0.708882, -0.468644, -1.26, 10.76, -7.29)
 current = true
 fov = 60.0
+near = 0.3
+far = 1000.0
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
-visible = false
-transform = Transform3D(0.707107, -0.353553, 0.612372, 0, 0.866025, 0.5, -0.707107, -0.353553, 0.612372, 0, 5, 0)
-light_energy = 0.0
-shadow_enabled = false
+transform = Transform3D(0.866025, 0, 0.5, -0.383022, 0.642788, 0.663414, 0.321394, 0.766044, -0.55667, 0, 3, 0)
+light_color = Color(1, 0.956863, 0.839216, 1)
+light_energy = 1.0
+shadow_enabled = true
+shadow_bias = 0.05
+shadow_normal_bias = 0.4
+shadow_opacity = 0.83
+shadow_blur = 0.25
+light_angular_distance = 0.8
+directional_shadow_max_distance = 65.0
+
+[node name="UnityParityWorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_unity_render_settings")
 
 [node name="BallSpawnPoint" type="Marker3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.95, 1.87, 0)

@@ -503,7 +503,7 @@ function readJson(relativePath) {
 }
 
 function assertWechatCompatibleBasketballTextureImport() {
-  const importPath = path.join(root, "godot-js-bridge-demo", "assets", "basketball", "models", "12.jpeg.import");
+  const importPath = path.join(root, "godot-js-bridge-demo", "assets", "basketball", "models", "12_unity_runtime.png.import");
   const source = fs.readFileSync(importPath, "utf8");
   assert.match(source, /"vram_texture": false/, "Basketball court texture must use a Web/WeChat-safe non-VRAM import.");
   assert.match(source, /^compress\/mode=0$/m, "Basketball court texture must avoid platform VRAM compression for WeChat WebGL.");

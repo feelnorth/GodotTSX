@@ -1,0 +1,202 @@
+{
+  "kind": "unity-to-godot-render-profile",
+  "source": {
+    "referenceProject": "Puerts Unity 2_Basketball",
+    "scene": "Puerts Unity 2_Basketball",
+    "scenePath": "puerts/puerts_unity_webgl_demo/projects/2_Basketball/Assets/Scenes/BasketballDemo.unity",
+    "materialPath": "puerts/puerts_unity_webgl_demo/projects/2_Basketball/Assets/Art/Models/Basketball_court.mat",
+    "texturePath": "puerts/puerts_unity_webgl_demo/projects/2_Basketball/Assets/Art/Models/12.jpeg",
+    "engine": "Unity Built-in",
+    "colorSpace": "Gamma"
+  },
+  "target": {
+    "projectPath": "godot-js-bridge-demo",
+    "engine": "Godot 4 GL Compatibility"
+  },
+  "project": {
+    "rendering": {
+      "msaa3d": {
+        "godotSetting": "rendering/anti_aliasing/quality/msaa_3d",
+        "value": 3,
+        "reason": "Unity editor reference uses MSAA and the Godot frame probe is closest with Viewport.MSAA_8X."
+      }
+    }
+  },
+  "camera": {
+    "position": [
+      -1.26,
+      10.76,
+      -7.29
+    ],
+    "rotation": [
+      0.3501655,
+      0.3782354,
+      -0.15722738,
+      0.8423786
+    ],
+    "eulerHint": [
+      45.144,
+      48.361,
+      0
+    ],
+    "clearFlags": "Skybox",
+    "backgroundColor": [
+      0.19215687,
+      0.3019608,
+      0.4745098,
+      0
+    ],
+    "fov": 60,
+    "nearClipPlane": 0.3,
+    "farClipPlane": 1000,
+    "allowMsaa": true
+  },
+  "environment": {
+    "skyboxMaterial": {
+      "fileId": 10304,
+      "guid": "0000000000000000f000000000000000",
+      "type": 0,
+      "kind": "builtin",
+      "name": "Default-Skybox"
+    },
+    "ambientMode": 0,
+    "ambientIntensity": 1,
+    "ambientSkyColor": [
+      0.212,
+      0.227,
+      0.259,
+      1
+    ],
+    "ambientEquatorColor": [
+      0.114,
+      0.125,
+      0.133,
+      1
+    ],
+    "ambientGroundColor": [
+      0.047,
+      0.043,
+      0.035,
+      1
+    ],
+    "backgroundColor": [
+      0.411765,
+      0.384314,
+      0.360784,
+      1
+    ],
+    "ambientProbeFloorColor": [
+      0.118220739,
+      0.190076739,
+      0.340963334,
+      1
+    ],
+    "ambientSource": "UnityAmbientProbeFloorApproximation"
+  },
+  "court": {
+    "material": {
+      "name": "Basketball_court",
+      "guid": "a1942fea5ec074c95aaa6bc64d99f7f3",
+      "sourceUnityShader": {
+        "fileId": 46,
+        "guid": "0000000000000000f000000000000000",
+        "type": 0,
+        "name": "Standard"
+      },
+      "sourceUnityColor": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "sourceTextureGuid": "c2946c8be69834d67a595998edaa095c",
+      "sourceTextureSha256": "6b29edd663ebb43b5d6dffd0043351a66ca46055c7b20e6ef47bce8cbf9029aa",
+      "sourceTextureSize": {
+        "width": 361,
+        "height": 240
+      },
+      "sourceUnityRuntimeTextureSize": {
+        "width": 256,
+        "height": 256
+      },
+      "texture": "res://assets/basketball/models/12_unity_runtime.png",
+      "godotAlbedoColor": [
+        1.045,
+        1.205,
+        1.43,
+        1
+      ],
+      "sourceUnityRoughness": 0.5,
+      "sourceUnityMetallic": 0,
+      "diffuseMode": 1,
+      "roughness": 0.65,
+      "metallic": 0.025,
+      "metallicSpecular": 0.7,
+      "compensationRule": "unity-built-in-gamma-standard-texture-v1"
+    }
+  },
+  "importedMaterials": {
+    "untexturedGodotAlbedoScale": [
+      0.8645,
+      0.8645,
+      0.836,
+      1
+    ],
+    "compensationRule": "unity-built-in-gamma-standard-untextured-material-v1"
+  },
+  "directionalLight": {
+    "enabled": true,
+    "position": [
+      0,
+      3,
+      0
+    ],
+    "sourceUnityQuaternion": [
+      0.40821788,
+      -0.23456968,
+      0.10938163,
+      0.8754261
+    ],
+    "eulerHint": [
+      50,
+      -30,
+      0
+    ],
+    "color": [
+      1,
+      0.95686275,
+      0.8392157,
+      1
+    ],
+    "energy": 1,
+    "shadowType": 2,
+    "shadowBias": 0.05,
+    "shadowNormalBias": 0.4,
+    "shadowNearPlane": 0.2,
+    "shadowBlur": 0.25,
+    "shadowOpacity": 0.83,
+    "lightAngularDistance": 0.8,
+    "directionalShadowMaxDistance": 65,
+    "compensationRule": "unity-soft-shadow-probe-v1"
+  },
+  "calibration": {
+    "rules": [
+      {
+        "id": "unity-built-in-gamma-standard-texture-v1",
+        "source": "Unity .mat uses Built-in Standard shader in Gamma color space; Godot StandardMaterial3D is calibrated from the current editor-frame probe."
+      },
+      {
+        "id": "unity-built-in-gamma-standard-untextured-material-v1",
+        "source": "Unity FBX Standard materials render less blue in the current Built-in/Gamma reference frame than Godot imported StandardMaterial3D."
+      },
+      {
+        "id": "unity-soft-shadow-probe-v1",
+        "source": "Directional shadow softness is calibrated from the Unity reference frame and Godot shadow sweep."
+      },
+      {
+        "id": "unity-editor-msaa-probe-v1",
+        "source": "Godot Viewport.MSAA_8X is the closest current match for the Unity editor reference frame."
+      }
+    ]
+  }
+}

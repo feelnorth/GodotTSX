@@ -29,7 +29,7 @@ if (!godot) {
 
 const result = spawnSync(
   godot,
-  ["--headless", "--path", projectPath, "--script", scriptPath, "--quit-after", "60"],
+  ["--headless", "--path", projectPath, "--script", scriptPath, "--quit-after", "1000"],
   {
     cwd: projectPath,
     encoding: "utf8",

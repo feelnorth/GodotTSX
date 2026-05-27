@@ -30,6 +30,18 @@ assert.strictEqual(
   "puerts/puerts_unity_webgl_demo/projects/2_Basketball/Assets/Scenes/Prefabs/Ball.prefab"
 );
 assert.strictEqual(
+  manifest.source.courtPrefabPath,
+  "puerts/puerts_unity_webgl_demo/projects/2_Basketball/Assets/Scenes/Prefabs/Basketball_Court Variant.prefab"
+);
+assert.strictEqual(
+  manifest.source.courtMaterialPath,
+  "puerts/puerts_unity_webgl_demo/projects/2_Basketball/Assets/Art/Models/Basketball_court.mat"
+);
+assert.strictEqual(
+  manifest.source.courtTexturePath,
+  "puerts/puerts_unity_webgl_demo/projects/2_Basketball/Assets/Art/Models/12.jpeg"
+);
+assert.strictEqual(
   manifest.source.gameManagerTsPath,
   "puerts/puerts_unity_webgl_demo/projects/2_Basketball/Assets/Typescripts/JSGameManager.mts"
 );
@@ -94,6 +106,72 @@ assert.strictEqual(manifest.scene.directionalLight.bounceIntensity, 1);
 assert.strictEqual(manifest.scene.directionalLight.colorTemperature, 6570);
 assert.strictEqual(manifest.scene.directionalLight.useColorTemperature, false);
 assert.deepStrictEqual(manifest.scene.content.scale, { x: 3, y: 3, z: 3 });
+assert.deepStrictEqual(manifest.scene.courtAsset.prefabMaterialOverride, {
+  propertyPath: "m_Materials.Array.data[0]",
+  objectReference: { fileId: 2100000, guid: "a1942fea5ec074c95aaa6bc64d99f7f3", type: 2 },
+});
+assert.strictEqual(manifest.scene.courtAsset.material.name, "Basketball_court");
+assert.strictEqual(manifest.scene.courtAsset.material.guid, "a1942fea5ec074c95aaa6bc64d99f7f3");
+assert.deepStrictEqual(manifest.scene.courtAsset.material.shader, {
+  fileId: 46,
+  guid: "0000000000000000f000000000000000",
+  type: 0,
+  name: "Standard",
+});
+assert.deepStrictEqual(manifest.scene.courtAsset.material.mainTexture.texture, {
+  fileId: 2800000,
+  guid: "c2946c8be69834d67a595998edaa095c",
+  type: 3,
+});
+assert.deepStrictEqual(manifest.scene.courtAsset.material.mainTexture.scale, { x: 1, y: 1 });
+assert.deepStrictEqual(manifest.scene.courtAsset.material.mainTexture.offset, { x: 0, y: 0 });
+assert.deepStrictEqual(manifest.scene.courtAsset.material.color, { r: 1, g: 1, b: 1, a: 1 });
+assert.deepStrictEqual(manifest.scene.courtAsset.material.emissionColor, { r: 0, g: 0, b: 0, a: 1 });
+assert.deepStrictEqual(manifest.scene.courtAsset.material.floats, {
+  glossiness: 0.5,
+  godotRoughness: 0.5,
+  metallic: 0,
+  bumpScale: 1,
+  cutoff: 0.5,
+  glossMapScale: 1,
+  glossyReflections: 1,
+  occlusionStrength: 1,
+  smoothnessTextureChannel: 0,
+  specularHighlights: 1,
+  mode: 0,
+  zWrite: 1,
+});
+assert.strictEqual(manifest.scene.courtAsset.textureImporter.guid, "c2946c8be69834d67a595998edaa095c");
+assert.strictEqual(manifest.scene.courtAsset.textureImporter.enableMipMap, true);
+assert.strictEqual(manifest.scene.courtAsset.textureImporter.sRgbTexture, true);
+assert.strictEqual(manifest.scene.courtAsset.textureImporter.linearTexture, false);
+assert.strictEqual(manifest.scene.courtAsset.textureImporter.textureType, 0);
+assert.strictEqual(manifest.scene.courtAsset.textureImporter.textureShape, 1);
+assert.strictEqual(manifest.scene.courtAsset.textureImporter.textureFormat, 1);
+assert.strictEqual(manifest.scene.courtAsset.textureImporter.maxTextureSize, 2048);
+assert.deepStrictEqual(manifest.scene.courtAsset.textureImporter.textureSettings, {
+  filterMode: 1,
+  aniso: 1,
+  mipBias: 0,
+  wrapU: 0,
+  wrapV: 0,
+  wrapW: 0,
+});
+assert.deepStrictEqual(manifest.scene.courtAsset.textureImporter.defaultPlatform, {
+  buildTarget: "DefaultTexturePlatform",
+  maxTextureSize: 2048,
+  textureFormat: -1,
+  textureCompression: 1,
+  compressionQuality: 50,
+  crunchedCompression: false,
+  overridden: false,
+});
+assert.deepStrictEqual(manifest.scene.courtAsset.textureFile, {
+  path: "puerts/puerts_unity_webgl_demo/projects/2_Basketball/Assets/Art/Models/12.jpeg",
+  sha256: "6b29edd663ebb43b5d6dffd0043351a66ca46055c7b20e6ef47bce8cbf9029aa",
+  size: { width: 361, height: 240 },
+  unityRuntimeSize: { width: 256, height: 256 },
+});
 assert.deepStrictEqual(manifest.scene.ballSpawnPoint.position, { x: 2.95, y: 1.87, z: 0 });
 assert.deepStrictEqual(manifest.scene.prescoreTrigger.position, { x: 5.69, y: 3.056, z: 0 });
 assert.deepStrictEqual(manifest.scene.prescoreTrigger.size, { x: 0.7, y: 0.1, z: 0.7 });
@@ -142,6 +220,12 @@ assert.deepStrictEqual(manifest.projectSettings.quality.profiles[2], {
   shadowCascades: 1,
   shadowDistance: 20,
   antiAliasing: 0,
+});
+assert.deepStrictEqual(manifest.projectSettings.graphics, {
+  defaultRenderingPath: 1,
+  defaultMobileRenderingPath: 1,
+  lightsUseLinearIntensity: false,
+  lightsUseColorTemperature: false,
 });
 assert.deepStrictEqual(manifest.projectSettings.player, {
   defaultScreenOrientation: 4,

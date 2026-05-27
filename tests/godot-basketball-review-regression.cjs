@@ -14,6 +14,10 @@ const parityRunnerSource = fs.readFileSync(
   path.join(root, "tests", "run-godot-basketball-parity.cjs"),
   "utf8",
 );
+const courtTextureImportSource = fs.readFileSync(
+  path.join(root, "godot-js-bridge-demo", "assets", "basketball", "models", "12_unity_runtime.png.import"),
+  "utf8",
+);
 
 assert(
   !validationSource.includes('camera_snapshot.get("fov", reference_camera.get("fov", 0.0))'),
@@ -38,6 +42,11 @@ assert(
     parityRunnerSource.includes("status:") &&
     parityRunnerSource.includes("signal:"),
   "parity runner child process failures must include cwd, status, and signal",
+);
+assert.match(
+  courtTextureImportSource,
+  /^mipmaps\/generate=true$/m,
+  "Godot basketball court texture import must preserve Unity enableMipMap: 1.",
 );
 
 console.log("Godot basketball review regression checks passed.");

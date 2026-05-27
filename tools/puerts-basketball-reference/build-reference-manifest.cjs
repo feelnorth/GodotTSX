@@ -2,6 +2,7 @@
 "use strict";
 
 const fs = require("fs");
+const crypto = require("crypto");
 const path = require("path");
 
 const root = path.resolve(__dirname, "..", "..");
@@ -57,6 +58,61 @@ const ballPhysicMaterialPath = path.join(
   "Models",
   "Ball.physicMaterial"
 );
+const courtPrefabPath = path.join(
+  root,
+  "puerts",
+  "puerts_unity_webgl_demo",
+  "projects",
+  "2_Basketball",
+  "Assets",
+  "Scenes",
+  "Prefabs",
+  "Basketball_Court Variant.prefab"
+);
+const courtMaterialPath = path.join(
+  root,
+  "puerts",
+  "puerts_unity_webgl_demo",
+  "projects",
+  "2_Basketball",
+  "Assets",
+  "Art",
+  "Models",
+  "Basketball_court.mat"
+);
+const courtMaterialMetaPath = path.join(
+  root,
+  "puerts",
+  "puerts_unity_webgl_demo",
+  "projects",
+  "2_Basketball",
+  "Assets",
+  "Art",
+  "Models",
+  "Basketball_court.mat.meta"
+);
+const courtTexturePath = path.join(
+  root,
+  "puerts",
+  "puerts_unity_webgl_demo",
+  "projects",
+  "2_Basketball",
+  "Assets",
+  "Art",
+  "Models",
+  "12.jpeg"
+);
+const courtTextureMetaPath = path.join(
+  root,
+  "puerts",
+  "puerts_unity_webgl_demo",
+  "projects",
+  "2_Basketball",
+  "Assets",
+  "Art",
+  "Models",
+  "12.jpeg.meta"
+);
 const qualitySettingsPath = path.join(
   root,
   "puerts",
@@ -65,6 +121,15 @@ const qualitySettingsPath = path.join(
   "2_Basketball",
   "ProjectSettings",
   "QualitySettings.asset"
+);
+const graphicsSettingsPath = path.join(
+  root,
+  "puerts",
+  "puerts_unity_webgl_demo",
+  "projects",
+  "2_Basketball",
+  "ProjectSettings",
+  "GraphicsSettings.asset"
 );
 const playerSettingsPath = path.join(
   root,
@@ -110,7 +175,13 @@ for (const requiredPath of [
   gameManagerTsPath,
   ballBehaviourTsPath,
   ballPhysicMaterialPath,
+  courtPrefabPath,
+  courtMaterialPath,
+  courtMaterialMetaPath,
+  courtTexturePath,
+  courtTextureMetaPath,
   qualitySettingsPath,
+  graphicsSettingsPath,
   playerSettingsPath,
   timeManagerPath,
   dynamicsManagerPath,
@@ -128,7 +199,12 @@ const sceneSource = fs.readFileSync(scenePath, "utf8");
 const ballPrefabSource = fs.readFileSync(ballPrefabPath, "utf8");
 const gameManagerSource = fs.readFileSync(gameManagerTsPath, "utf8");
 const ballPhysicMaterialSource = fs.readFileSync(ballPhysicMaterialPath, "utf8");
+const courtPrefabSource = fs.readFileSync(courtPrefabPath, "utf8");
+const courtMaterialSource = fs.readFileSync(courtMaterialPath, "utf8");
+const courtMaterialMetaSource = fs.readFileSync(courtMaterialMetaPath, "utf8");
+const courtTextureMetaSource = fs.readFileSync(courtTextureMetaPath, "utf8");
 const qualitySettingsSource = fs.readFileSync(qualitySettingsPath, "utf8");
+const graphicsSettingsSource = fs.readFileSync(graphicsSettingsPath, "utf8");
 const playerSettingsSource = fs.readFileSync(playerSettingsPath, "utf8");
 const timeManagerSource = fs.readFileSync(timeManagerPath, "utf8");
 const dynamicsManagerSource = fs.readFileSync(dynamicsManagerPath, "utf8");
@@ -139,6 +215,9 @@ const manifest = {
     projectName: "Puerts Unity 2_Basketball",
     scenePath: slash(path.relative(root, scenePath)),
     ballPrefabPath: slash(path.relative(root, ballPrefabPath)),
+    courtPrefabPath: slash(path.relative(root, courtPrefabPath)),
+    courtMaterialPath: slash(path.relative(root, courtMaterialPath)),
+    courtTexturePath: slash(path.relative(root, courtTexturePath)),
     gameManagerTsPath: slash(path.relative(root, gameManagerTsPath)),
     ballBehaviourTsPath: slash(path.relative(root, ballBehaviourTsPath)),
   },
@@ -213,6 +292,17 @@ const manifest = {
       name: "Content",
       scale: extractObjectVector(sceneSource, "m_Name: Content", "m_LocalScale"),
     },
+    courtAsset: {
+      prefabMaterialOverride: extractPrefabMaterialOverride(courtPrefabSource),
+      material: extractCourtMaterial(courtMaterialSource, courtMaterialMetaSource),
+      textureImporter: extractCourtTextureImporter(courtTextureMetaSource),
+      textureFile: {
+        path: slash(path.relative(root, courtTexturePath)),
+        sha256: sha256(courtTexturePath),
+        size: readJpegSize(courtTexturePath),
+        unityRuntimeSize: unityNpotRuntimeSize(readJpegSize(courtTexturePath), extractInteger(courtTextureMetaSource, "nPOTScale")),
+      },
+    },
     ballSpawnPoint: {
       name: "BallSpawnPoint",
       position: { x: 2.95, y: 1.87, z: 0 },
@@ -261,6 +351,12 @@ const manifest = {
   },
   projectSettings: {
     quality: extractQualitySettings(qualitySettingsSource),
+    graphics: {
+      defaultRenderingPath: extractInteger(graphicsSettingsSource, "m_DefaultRenderingPath"),
+      defaultMobileRenderingPath: extractInteger(graphicsSettingsSource, "m_DefaultMobileRenderingPath"),
+      lightsUseLinearIntensity: extractInteger(graphicsSettingsSource, "m_LightsUseLinearIntensity") === 1,
+      lightsUseColorTemperature: extractInteger(graphicsSettingsSource, "m_LightsUseColorTemperature") === 1,
+    },
     player: {
       defaultScreenOrientation: extractInteger(playerSettingsSource, "defaultScreenOrientation"),
       defaultScreenWidthWeb: extractInteger(playerSettingsSource, "defaultScreenWidthWeb"),
@@ -353,6 +449,19 @@ function assertSourceEvidence() {
   assertSourceContains(ballPhysicMaterialPath, "dynamicFriction: 0.6");
   assertSourceContains(ballPhysicMaterialPath, "staticFriction: 0.6");
   assertSourceContains(ballPhysicMaterialPath, "bounciness: 0.8");
+  assertSourceContains(courtPrefabPath, "propertyPath: m_Materials.Array.data[0]");
+  assertSourceContains(courtPrefabPath, "objectReference: {fileID: 2100000, guid: a1942fea5ec074c95aaa6bc64d99f7f3, type: 2}");
+  assertSourceContains(courtMaterialMetaPath, "guid: a1942fea5ec074c95aaa6bc64d99f7f3");
+  assertSourceContains(courtMaterialPath, "m_Name: Basketball_court");
+  assertSourceContains(courtMaterialPath, "m_Shader: {fileID: 46, guid: 0000000000000000f000000000000000, type: 0}");
+  assertSourceContains(courtMaterialPath, "- _MainTex:");
+  assertSourceContains(courtMaterialPath, "m_Texture: {fileID: 2800000, guid: c2946c8be69834d67a595998edaa095c, type: 3}");
+  assertSourceContains(courtMaterialPath, "- _Glossiness: 0.5");
+  assertSourceContains(courtMaterialPath, "- _Metallic: 0");
+  assertSourceContains(courtMaterialPath, "- _Color: {r: 1, g: 1, b: 1, a: 1}");
+  assertSourceContains(courtTextureMetaPath, "guid: c2946c8be69834d67a595998edaa095c");
+  assertSourceContains(courtTextureMetaPath, "sRGBTexture: 1");
+  assertSourceContains(courtTextureMetaPath, "enableMipMap: 1");
   assertSourceContains(gameManagerTsPath, "const expectPressTimeMax = 1000");
   assertSourceContains(
     gameManagerTsPath,
@@ -366,6 +475,9 @@ function assertSourceEvidence() {
   assertSourceContains(ballBehaviourTsPath, 'console.log("得分")');
   assertSourceContains(qualitySettingsPath, "WebGL: 3");
   assertSourceContains(qualitySettingsPath, "name: High");
+  assertSourceContains(graphicsSettingsPath, "m_DefaultRenderingPath: 1");
+  assertSourceContains(graphicsSettingsPath, "m_LightsUseLinearIntensity: 0");
+  assertSourceContains(graphicsSettingsPath, "m_LightsUseColorTemperature: 0");
   assertSourceContains(playerSettingsPath, "defaultScreenWidthWeb: 960");
   assertSourceContains(timeManagerPath, "Fixed Timestep: 0.02");
   assertSourceContains(dynamicsManagerPath, "m_Gravity: {x: 0, y: -9.81, z: 0}");
@@ -399,6 +511,119 @@ function createSkyboxMaterialReference(source) {
     ...parsed,
     kind: parsed.guid === "0000000000000000f000000000000000" ? "builtin" : "asset",
     name: parsed.fileId === 10304 && parsed.guid === "0000000000000000f000000000000000" ? "Default-Skybox" : "",
+  };
+}
+
+function extractPrefabMaterialOverride(source) {
+  const match = source.match(/propertyPath:\s*m_Materials\.Array\.data\[0\][\s\S]*?objectReference:\s*([^\n]+)/);
+  if (!match) {
+    throw new Error("Could not extract Basketball_Court material override.");
+  }
+  return {
+    propertyPath: "m_Materials.Array.data[0]",
+    objectReference: parseUnityObjectReference(match[1].trim()),
+  };
+}
+
+function extractCourtMaterial(materialSource, materialMetaSource) {
+  const glossiness = extractMaterialFloat(materialSource, "_Glossiness");
+  return {
+    name: extractProperty(materialSource, "m_Name"),
+    guid: extractProperty(materialMetaSource, "guid"),
+    shader: {
+      ...parseUnityObjectReference(extractProperty(materialSource, "m_Shader")),
+      name: "Standard",
+    },
+    mainTexture: extractMaterialTexEnv(materialSource, "_MainTex"),
+    color: extractMaterialColor(materialSource, "_Color"),
+    emissionColor: extractMaterialColor(materialSource, "_EmissionColor"),
+    floats: {
+      glossiness,
+      godotRoughness: 1 - glossiness,
+      metallic: extractMaterialFloat(materialSource, "_Metallic"),
+      bumpScale: extractMaterialFloat(materialSource, "_BumpScale"),
+      cutoff: extractMaterialFloat(materialSource, "_Cutoff"),
+      glossMapScale: extractMaterialFloat(materialSource, "_GlossMapScale"),
+      glossyReflections: extractMaterialFloat(materialSource, "_GlossyReflections"),
+      occlusionStrength: extractMaterialFloat(materialSource, "_OcclusionStrength"),
+      smoothnessTextureChannel: extractMaterialFloat(materialSource, "_SmoothnessTextureChannel"),
+      specularHighlights: extractMaterialFloat(materialSource, "_SpecularHighlights"),
+      mode: extractMaterialFloat(materialSource, "_Mode"),
+      zWrite: extractMaterialFloat(materialSource, "_ZWrite"),
+    },
+  };
+}
+
+function extractMaterialTexEnv(source, property) {
+  const block = extractListItemBlock(source, property);
+  return {
+    texture: parseUnityObjectReference(extractProperty(block, "m_Texture")),
+    scale: extractVector2(block, "m_Scale"),
+    offset: extractVector2(block, "m_Offset"),
+  };
+}
+
+function extractMaterialFloat(source, property) {
+  const escaped = escapeRegExp(property);
+  const match = source.match(new RegExp(`(?:^|\\n)\\s*-\\s*${escaped}:\\s*([^\\n]+)`));
+  if (!match) {
+    throw new Error(`Could not extract material float ${property}.`);
+  }
+  return Number(match[1].trim());
+}
+
+function extractMaterialColor(source, property) {
+  const escaped = escapeRegExp(property);
+  const match = source.match(new RegExp(`(?:^|\\n)\\s*-\\s*${escaped}:\\s*(\\{[^\\n]+\\})`));
+  if (!match) {
+    throw new Error(`Could not extract material color ${property}.`);
+  }
+  return parseColor(match[1].trim());
+}
+
+function extractListItemBlock(source, property) {
+  const escaped = escapeRegExp(property);
+  const match = source.match(new RegExp(`(?:^|\\n)(\\s*)-\\s*${escaped}:\\s*\\n([\\s\\S]*?)(?=\\n\\1-\\s*\\S|\\n--- !u!|$)`));
+  if (!match) {
+    throw new Error(`Could not extract list item ${property}.`);
+  }
+  return match[2];
+}
+
+function extractCourtTextureImporter(source) {
+  const textureSettings = extractObjectNestedBlock(source, "textureSettings");
+  const platformSettings = extractObjectNestedBlock(source, "platformSettings");
+  return {
+    guid: extractProperty(source, "guid"),
+    enableMipMap: extractInteger(source, "enableMipMap") === 1,
+    sRgbTexture: extractInteger(source, "sRGBTexture") === 1,
+    linearTexture: extractInteger(source, "linearTexture") === 1,
+    textureType: extractInteger(source, "textureType"),
+    textureShape: extractInteger(source, "textureShape"),
+    textureFormat: extractInteger(source, "textureFormat"),
+    maxTextureSize: extractInteger(source, "maxTextureSize"),
+    nPotScale: extractInteger(source, "nPOTScale"),
+    compressionQuality: extractInteger(source, "compressionQuality"),
+    alphaUsage: extractInteger(source, "alphaUsage"),
+    alphaIsTransparency: extractInteger(source, "alphaIsTransparency") === 1,
+    applyGammaDecoding: extractInteger(source, "applyGammaDecoding") === 1,
+    textureSettings: {
+      filterMode: extractInteger(textureSettings, "filterMode"),
+      aniso: extractInteger(textureSettings, "aniso"),
+      mipBias: extractNumber(textureSettings, "mipBias"),
+      wrapU: extractInteger(textureSettings, "wrapU"),
+      wrapV: extractInteger(textureSettings, "wrapV"),
+      wrapW: extractInteger(textureSettings, "wrapW"),
+    },
+    defaultPlatform: {
+      buildTarget: extractNumberOrString(platformSettings, "buildTarget"),
+      maxTextureSize: extractInteger(platformSettings, "maxTextureSize"),
+      textureFormat: extractInteger(platformSettings, "textureFormat"),
+      textureCompression: extractInteger(platformSettings, "textureCompression"),
+      compressionQuality: extractInteger(platformSettings, "compressionQuality"),
+      crunchedCompression: extractInteger(platformSettings, "crunchedCompression") === 1,
+      overridden: extractInteger(platformSettings, "overridden") === 1,
+    },
   };
 }
 
@@ -492,6 +717,10 @@ function extractColor(source, property) {
 
 function extractVector(source, property) {
   return parseVector(extractProperty(source, property));
+}
+
+function extractVector2(source, property) {
+  return parseVector2(extractProperty(source, property));
 }
 
 function extractNumber(source, property) {
@@ -620,6 +849,56 @@ function extractNumberOrString(source, property) {
   const value = extractProperty(source, property);
   const numberValue = Number(value);
   return Number.isNaN(numberValue) ? value : numberValue;
+}
+
+function sha256(filePath) {
+  return crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
+}
+
+function readJpegSize(filePath) {
+  const buffer = fs.readFileSync(filePath);
+  if (buffer[0] !== 0xff || buffer[1] !== 0xd8) {
+    throw new Error(`Expected JPEG file: ${filePath}`);
+  }
+  let offset = 2;
+  while (offset < buffer.length) {
+    if (buffer[offset] !== 0xff) {
+      offset += 1;
+      continue;
+    }
+    const marker = buffer[offset + 1];
+    const length = buffer.readUInt16BE(offset + 2);
+    if (marker >= 0xc0 && marker <= 0xc3) {
+      return {
+        width: buffer.readUInt16BE(offset + 7),
+        height: buffer.readUInt16BE(offset + 5),
+      };
+    }
+    offset += 2 + length;
+  }
+  throw new Error(`Could not read JPEG dimensions: ${filePath}`);
+}
+
+function unityNpotRuntimeSize(size, nPotScale) {
+  if (nPotScale === 0) {
+    return size;
+  }
+  return {
+    width: unityNpotDimension(size.width, nPotScale),
+    height: unityNpotDimension(size.height, nPotScale),
+  };
+}
+
+function unityNpotDimension(value, nPotScale) {
+  const lower = 2 ** Math.floor(Math.log2(value));
+  const upper = 2 ** Math.ceil(Math.log2(value));
+  if (nPotScale === 2) {
+    return upper;
+  }
+  if (nPotScale === 3) {
+    return lower;
+  }
+  return Math.abs(value - lower) <= Math.abs(upper - value) ? lower : upper;
 }
 
 function escapeRegExp(value) {
