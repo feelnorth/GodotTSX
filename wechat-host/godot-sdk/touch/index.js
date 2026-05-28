@@ -11,10 +11,12 @@
 
   function normalizeTouch(touch) {
     var source = touch || {};
+    var x = source.clientX !== undefined && source.clientX !== null ? source.clientX : source.x;
+    var y = source.clientY !== undefined && source.clientY !== null ? source.clientY : source.y;
     return {
       identifier: source.identifier !== undefined ? source.identifier : source.id,
-      x: source.clientX || source.x,
-      y: source.clientY || source.y,
+      x: x,
+      y: y,
     };
   }
 

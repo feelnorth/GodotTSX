@@ -679,9 +679,17 @@ const touchRegisterResult = touchSandbox.root.__jsbradgeGodotSDK.touch.onTouchSt
   receivedEvent = event;
 });
 assert.equal(touchRegisterResult.ok, true);
-const rawTouchEvent = { touches: [{ identifier: 7, clientX: 11, clientY: 13 }] };
+const rawTouchEvent = {
+  touches: [
+    { identifier: 7, clientX: 11, clientY: 13 },
+    { identifier: 1, clientX: 0, clientY: 0 },
+  ],
+};
 registeredTouchStart(rawTouchEvent);
-assert.deepEqual(JSON.parse(JSON.stringify(receivedTouches)), [{ identifier: 7, x: 11, y: 13 }]);
+assert.deepEqual(JSON.parse(JSON.stringify(receivedTouches)), [
+  { identifier: 7, x: 11, y: 13 },
+  { identifier: 1, x: 0, y: 0 },
+]);
 assert.equal(receivedEvent, rawTouchEvent);
 
 console.log('[godot-wechat-sdk] skeleton regression passed');
