@@ -391,6 +391,7 @@ function createGameJs(
       profile: root.__jsbradgeMiniGameProfile && root.__jsbradgeMiniGameProfile.name,
       mainScene: root.__jsbradgeMiniGameProfile && root.__jsbradgeMiniGameProfile.godotMainScene
     });
+    recordRuntimeLog("info", "wechat-godot-boot-started", {});
     recordRuntimeLog("info", "render-strategy-selected", root.__jsbradgeRenderStrategy);
     recordRuntimeLog("info", "profile-selected", root.__jsbradgeMiniGameProfile);
 
@@ -455,6 +456,7 @@ function createGameJs(
         return Promise.resolve(root.__jsbradgePapiSmoke);
       }
       papiSmokeStarted = true;
+      recordRuntimeLog("info", "wechat-papi-smoke-started", { reason: reason || "engine-start" });
       recordRuntimeLog("info", "godot-started", { reason: reason || "engine-start" });
       root.__jsbradgeGodotPapiSmokePromise = runPapiRuntimeSmoke();
       return root.__jsbradgeGodotPapiSmokePromise;

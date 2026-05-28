@@ -1,4 +1,7 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 import {
   CommercialDiagnostics,
@@ -9,6 +12,10 @@ import {
   createCommercialDiagnostics,
   createGodotApiClient,
 } from "../dist/js-core/index.js";
+import reportWriter from "../tools/commercial-diagnostics/write-diagnostics-report.cjs";
+
+const { writeCommercialDiagnosticsReport } = reportWriter;
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 const diagnostics = createCommercialDiagnostics({ sessionId: "session_test" });
 
@@ -44,6 +51,12 @@ const markdown = diagnostics.toMarkdown(report);
 assert.match(markdown, /commercial-diagnostics-test/);
 assert.match(markdown, /method_not_found/);
 assert.match(markdown, /PAPI Trace/);
+
+const reportDir = path.join(root, ".generated-checks", "commercial-diagnostics");
+const written = writeCommercialDiagnosticsReport(report, reportDir);
+assert.ok(fs.existsSync(written.jsonPath));
+assert.ok(fs.existsSync(written.markdownPath));
+assert.match(fs.readFileSync(written.markdownPath, "utf8"), /method_not_found/);
 
 diagnostics.captureError(new Error("Plain failure"), { phase: "plain-error" });
 diagnostics.captureError("string failure", { phase: "unknown-error" });

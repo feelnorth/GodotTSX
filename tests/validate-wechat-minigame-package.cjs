@@ -241,6 +241,8 @@ async function main() {
   assert.match(gameJs, /ignoreRuntimeLogRequestFailure/);
   assert.match(gameJs, /persistentPaths:\s*\[\]/);
   assert.match(gameJs, /game-entry/);
+  assert.match(gameJs, /wechat-godot-boot-started/);
+  assert.match(gameJs, /wechat-papi-smoke-started/);
   assert.match(gameJs, /puerts-minigame-compat-required/);
   assert.match(gameJs, /adapter-required/);
   assert.match(gameJs, /installGodotJsBehaviourRuntime/);
@@ -382,6 +384,7 @@ async function main() {
   assert.match(adapterJs, /onTouchCancel/);
   assert.match(adapterJs, /onWindowResize/);
   assert.match(adapterJs, /wechat-input-lifecycle-installed/);
+  assert.match(adapterJs, /wechat-adapter-started/);
   assert.match(adapterJs, /installWebAssemblyBridge/);
   assert.match(adapterJs, /WXWebAssembly/);
   assert.match(adapterJs, /__jsbradgePathBasedInstantiate/);
@@ -956,6 +959,7 @@ async function validateAdapterSandbox() {
   assert.ok(sandbox.__jsbradgeWechatInputLifecycle.installed.some(entry => entry.api === "onTouchCancel"));
   assert.ok(sandbox.__jsbradgeWechatInputLifecycle.installed.some(entry => entry.api === "onWindowResize"));
   assert.ok(runtimeLogRequests.some(entry => entry && entry.source === "adapter-installed"));
+  assert.ok(runtimeLogRequests.some(entry => entry && entry.source === "wechat-adapter-started"));
   assert.ok(runtimeLogRequests.some(entry => entry && entry.source === "wechat-input-lifecycle-installed"));
   assert.ok(
     writtenFiles["wxfile://usr/jsbradge-runtime-log-sandbox-session.json"],

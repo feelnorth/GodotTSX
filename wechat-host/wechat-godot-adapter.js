@@ -46,6 +46,10 @@
     },
     instantiateWasm: instantiateWasmResponse,
   };
+  emitRuntimeLog("info", "wechat-adapter-started", {
+    version: "0.1.0",
+    strategy: root.__jsbradgeRenderStrategy,
+  });
   emitRuntimeLog("info", "adapter-installed", { version: "0.1.0" });
 
   function shouldUseNativeFetch() {
