@@ -109,10 +109,19 @@ assert.doesNotMatch(
   "BridgeRuntime.gd must not contain Basketball gameplay method shortcuts.",
 );
 
+const basketballShortcutMethodPattern = /["']?method["']?\s*:\s*["'](?:shoot_ball|record_score|record_prescore)["']/u;
+for (const shortcutCall of [
+  'method: "shoot_ball"',
+  '"method": "record_score"',
+  "'method': 'record_prescore'",
+]) {
+  assert.match(shortcutCall, basketballShortcutMethodPattern, `Shortcut scanner must catch ${shortcutCall}.`);
+}
+
 const packageTool = stripJsComments(read("tools/package-wechat-minigame/package-wechat-minigame.cjs"));
 assert.doesNotMatch(
   packageTool,
-  /method\s*:\s*["'](?:shoot_ball|record_score|record_prescore)["']/u,
+  basketballShortcutMethodPattern,
   "WeChat package runtime must not directly call Basketball gameplay shortcuts.",
 );
 
