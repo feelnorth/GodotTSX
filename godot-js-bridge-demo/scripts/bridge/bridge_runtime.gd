@@ -443,9 +443,11 @@ func _api_scene_reload_current(_params: Dictionary) -> Dictionary:
 func _api_singleton_get(params: Dictionary) -> Dictionary:
 	var singleton_name := String(params.get("name", ""))
 	var handle := String(params.get("handle", singleton_name))
-	if not Engine.has_singleton(singleton_name):
+	var singleton = Engine if singleton_name == "Engine" else null
+	if singleton == null and Engine.has_singleton(singleton_name):
+		singleton = Engine.get_singleton(singleton_name)
+	if singleton == null:
 		return _fail("api_call", "singleton_not_found")
-	var singleton := Engine.get_singleton(singleton_name)
 	_api_handles[handle] = singleton
 	return _api_ok("papi.singleton.get", _encode_object_ref(handle, singleton))
 

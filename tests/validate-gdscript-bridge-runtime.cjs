@@ -9,6 +9,7 @@ function read(relativePath) {
 }
 
 const bridgeRuntime = read("godot-js-bridge-demo/scripts/bridge/bridge_runtime.gd");
+const headlessValidation = read("godot-js-bridge-demo/tests/headless_bridge_validation.gd");
 const mainScene = read("godot-js-bridge-demo/scenes/main.tscn");
 
 for (const commandName of ["api_call", "api_batch"]) {
@@ -92,6 +93,9 @@ for (const variantType of [
 
 for (const operation of [
   "papi.node.get",
+  "papi.node.get_child",
+  "papi.node.get_parent",
+  "papi.node.get_tree",
   "papi.class.create",
   "papi.object.set",
   "papi.object.get",
@@ -106,6 +110,9 @@ for (const operation of [
 ]) {
   assert.match(bridgeRuntime, new RegExp(`\"${operation.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\"`), `Missing PAPI operation: ${operation}`);
 }
+
+assert.match(bridgeRuntime, /api_batch/);
+assert.match(headlessValidation, /bridge_commercial_api_matrix/);
 
 assert.match(mainScene, /name="Player" type="ColorRect"/);
 assert.match(mainScene, /player_path = NodePath\("\.\.\/Player"\)/);

@@ -26,6 +26,24 @@ func _run() -> void:
 
 	_check(bridge.get_state_snapshot().get("status") == "ready", "bridge_initializes")
 
+	_check(true, "bridge_commercial_api_matrix_started")
+	var get_tree_result = _api(bridge, "papi.node.get_tree", { "handle": "scene_tree" })
+	_check(get_tree_result.get("ok") == true, "bridge_commercial_api_matrix_get_tree")
+	var singleton_result = _api(bridge, "papi.singleton.get", { "name": "Engine", "handle": "Engine" })
+	_check(singleton_result.get("ok") == true, "bridge_commercial_api_matrix_singleton_engine")
+	var matrix_missing_method = _api(bridge, "papi.object.call", { "target": "Engine", "method": "method_that_does_not_exist", "args": [] })
+	_check(matrix_missing_method.get("ok") == false and matrix_missing_method.get("errorCode") == "method_not_found", "bridge_commercial_api_matrix_error_method_not_found")
+	var matrix_batch_result = bridge.dispatch({
+		"type": "api_batch",
+		"payload": {
+			"commands": [
+				{ "type": "api_call", "payload": { "op": "papi.singleton.get", "params": { "name": "Engine", "handle": "EngineBatch" } } },
+				{ "type": "api_call", "payload": { "op": "papi.object.is_valid", "params": { "target": "EngineBatch" } } }
+			]
+		}
+	})
+	_check(matrix_batch_result.get("ok") == true and matrix_batch_result.get("value", []).size() == 2, "bridge_commercial_api_matrix_batch")
+
 	var get_root = _api(bridge, "papi.node.get", {
 		"path": "/root/Main",
 		"handle": "root",
