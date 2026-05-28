@@ -238,14 +238,14 @@ func _run() -> void:
 		"method": "record_prescore",
 		"args": [spawn_result.get("value")]
 	})
-	_check(record_prescore_result.get("ok") == true, "basketball_papi_record_prescore")
+	_check(record_prescore_result.get("ok") == true, "basketball_papi_service_record_prescore_callable_for_local_validation")
 	var record_score_result = _api(bridge, "papi.object.call", {
 		"target": "basketball_manager",
 		"method": "record_score",
 		"args": [spawn_result.get("value")]
 	})
-	_check(record_score_result.get("ok") == true, "basketball_papi_record_score")
-	_check(int(manager.get_game_state().get("score", 0)) >= 1, "basketball_ts_score_entry_increments_score")
+	_check(record_score_result.get("ok") == true, "basketball_papi_service_record_score_callable_for_local_validation")
+	_check(int(manager.get_game_state().get("score", 0)) >= 1, "basketball_papi_service_score_entry_increments_score_for_local_validation")
 	var score_after_current_ball_score := int(manager.get_game_state().get("score", 0))
 	manager.spawn_ball()
 	var stale_prescore_result = _api(bridge, "papi.object.call", {
@@ -253,13 +253,13 @@ func _run() -> void:
 		"method": "record_prescore",
 		"args": [spawn_result.get("value")]
 	})
-	_check(stale_prescore_result.get("ok") == true, "basketball_papi_stale_record_prescore_no_error")
+	_check(stale_prescore_result.get("ok") == true, "basketball_papi_service_stale_record_prescore_callable_for_local_validation")
 	var stale_score_result = _api(bridge, "papi.object.call", {
 		"target": "basketball_manager",
 		"method": "record_score",
 		"args": [spawn_result.get("value")]
 	})
-	_check(stale_score_result.get("ok") == true, "basketball_papi_stale_record_score_no_error")
+	_check(stale_score_result.get("ok") == true, "basketball_papi_service_stale_record_score_callable_for_local_validation")
 	_check(int(manager.get_game_state().get("score", -1)) == score_after_current_ball_score, "basketball_papi_stale_ball_does_not_score")
 	spawned_ball = manager.get("current_ball") as RigidBody3D
 	ball_behaviour_host = spawned_ball.get_node_or_null("JSBallBehaviourHost") if spawned_ball != null else null
@@ -282,7 +282,7 @@ func _run() -> void:
 		"method": "shoot_ball",
 		"args": [0.75]
 	})
-	_check(shoot_result.get("ok") == true, "basketball_papi_shoot_ball")
+	_check(shoot_result.get("ok") == true, "basketball_papi_service_shoot_ball_callable_for_local_validation")
 
 	var state_result = _api(bridge, "papi.object.call", {
 		"target": "basketball_manager",
@@ -291,9 +291,9 @@ func _run() -> void:
 	})
 	_check(state_result.get("ok") == true, "basketball_papi_get_game_state")
 	var state = state_result.get("value", {})
-	_check(state.get("ballFrozen") == false, "basketball_shot_unfreezes_ball")
-	_check(state.get("ballVelocity", {}).get("__godotType") == "Vector3", "basketball_velocity_encoded")
-	_check(float(state.get("ballVelocity", {}).get("y", 0.0)) > 3.0, "basketball_velocity_power_applied")
+	_check(state.get("ballFrozen") == false, "basketball_papi_service_shoot_ball_unfreezes_ball_for_local_validation")
+	_check(state.get("ballVelocity", {}).get("__godotType") == "Vector3", "basketball_papi_service_velocity_encoded")
+	_check(float(state.get("ballVelocity", {}).get("y", 0.0)) > 3.0, "basketball_papi_service_velocity_power_applied")
 	if not _reference_manifest.is_empty():
 		var reference_velocity: Dictionary = _reference_manifest.get("gameplay", {}).get("velocityFormula", {})
 		var expected_power0 := _dict_vector3(reference_velocity.get("power0", {}))
@@ -304,7 +304,7 @@ func _run() -> void:
 			float(state.get("ballVelocity", {}).get("y", 0.0)),
 			float(state.get("ballVelocity", {}).get("z", 0.0))
 		)
-		_check(_vector3_close(actual_velocity, expected_velocity, 0.001), "basketball_shot_velocity_matches_puerts_formula")
+		_check(_vector3_close(actual_velocity, expected_velocity, 0.001), "basketball_papi_service_shot_velocity_matches_puerts_formula")
 	manager.reset_game()
 	var mouse_down := InputEventMouseButton.new()
 	mouse_down.button_index = MOUSE_BUTTON_LEFT

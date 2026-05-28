@@ -67,6 +67,18 @@ Task 10 正在记录全量回归和阶段验收。当前本机 `npm run test:wec
 
 微信商业版验收前必须先完成 Puerts Basketball 到 Godot 的表现一致性基线。该阶段以 `docs/superpowers/specs/2026-05-25-puerts-basketball-godot-parity-design.md` 和对应实施计划为准：先采集 Puerts Unity 原版与 Puerts 微信 reference 证据，再校准 Godot 本地场景和玩法，最后对比 Puerts 微信 reference 与 Godot 微信 candidate。只有 Godot candidate 自己的 runtime 字段通过，不足以说明原版迁移完成。
 
+## TS-first 商业玩法切片
+
+Basketball commercial profile 的玩法验收以 `sample-game/puerts-basketball` 中的 Puerts-style TypeScript 为准。Godot `BasketballGameManager.gd` 保留真实场景、物理、PAPI 服务和本地验证入口，但微信商业验收不得用 `shoot_ball`、`record_prescore`、`record_score` 的平台 runtime shortcut 冒充 TS 玩法链路。
+
+本阶段新增的 runtime 证据包括：
+
+- `basketball-ts-shot`
+- `basketball-ts-prescore`
+- `basketball-ts-score`
+
+微信 final acceptance 需要同时满足真实 Godot 3D 场景可见、TS touch/update 发球、TS trigger score 链路、无 fatal/error、无 canvas/marker/direct visual fallback。Godot headless 中保留的 `shoot_ball`、`record_prescore`、`record_score` 断言只证明 PAPI 服务能力可用，不作为商业 TS-first 玩法通过证据。
+
 ### 表现一致性阶段执行记录
 
 - `npm run check`：PASS。
