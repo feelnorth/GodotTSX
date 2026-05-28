@@ -1,0 +1,63 @@
+(function (root) {
+  'use strict';
+
+  function ok(value) {
+    return { ok: true, value: value };
+  }
+
+  function fail(code, message, detail) {
+    return { ok: false, code: code, message: message, detail: detail };
+  }
+
+  function createCache(options) {
+    var settings = options || {};
+    var fs = settings.fs;
+    var network = settings.network;
+
+    function safeKey(cacheKey) {
+      return String(cacheKey || '').replace(/[^a-zA-Z0-9._-]/g, '_');
+    }
+
+    function getCachePath(cacheKey) {
+      if (!cacheKey) {
+        return fail('INVALID_CACHE_KEY', 'Cache key is required');
+      }
+      if (!fs || typeof fs.toUserPath !== 'function') {
+        return fail('FS_UNAVAILABLE', 'File system module is unavailable');
+      }
+      return ok(fs.toUserPath('cache/' + safeKey(cacheKey)));
+    }
+
+    function downloadToCache(resource) {
+      if (!resource || !resource.url) {
+        return Promise.resolve(fail('INVALID_CACHE_RESOURCE', 'Cache resource url is required'));
+      }
+      if (!network || typeof network.downloadFile !== 'function') {
+        return Promise.resolve(fail('NETWORK_UNAVAILABLE', 'Network module is unavailable'));
+      }
+
+      return network.downloadFile({ url: resource.url }).then(function (result) {
+        if (!result.ok) {
+          return result;
+        }
+        return ok({
+          resource: resource,
+          response: result.value,
+        });
+      });
+    }
+
+    return {
+      getCachePath: getCachePath,
+      downloadToCache: downloadToCache,
+    };
+  }
+
+  var exportsObject = { createCache: createCache };
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = exportsObject;
+  }
+
+  root.__jsbradgeGodotCacheModule = exportsObject;
+})(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -11,6 +11,20 @@ const sdkFiles = [
   'capabilities.js',
   'diagnostics.js',
   'logger.js',
+  'fs.js',
+  'resource.js',
+  'cache.js',
+  'storage.js',
+  'network.js',
+  'canvas.js',
+  'touch/index.js',
+  'audio/index.js',
+  'auth.js',
+  'user.js',
+  'share.js',
+  'media/video.js',
+  'media/recorder.js',
+  'media/camera.js',
 ];
 const forbiddenTerms = [
   'Basketball',
@@ -40,6 +54,7 @@ for (const fileName of sdkFiles) {
 
 function createSandbox(options = {}) {
   const runtimeLogs = [];
+  const storage = new Map();
   const root = {
     console,
     GameGlobal: {},
@@ -47,8 +62,15 @@ function createSandbox(options = {}) {
       getFileSystemManager() {
         return {};
       },
-      getStorageSync() {},
-      setStorageSync() {},
+      getStorageSync(key) {
+        return storage.get(key);
+      },
+      setStorageSync(key, value) {
+        storage.set(key, value);
+      },
+      removeStorageSync(key) {
+        storage.delete(key);
+      },
       onTouchStart() {},
       createCanvas() {
         return {};
@@ -61,10 +83,8 @@ function createSandbox(options = {}) {
       uploadFile() {},
       getUserInfo() {},
       shareAppMessage() {},
+      showShareMenu() {},
       getRecorderManager() {
-        return {};
-      },
-      createCameraContext() {
         return {};
       },
       createVideo() {
@@ -129,8 +149,17 @@ assert.equal(snapshot.version, '0.1.0');
 assert.equal(snapshot.platform, 'wechat-minigame');
 assert.ok(snapshot.modules.includes('sdk'), 'snapshot modules should include sdk');
 assert.ok(snapshot.modules.includes('logger'), 'snapshot modules should include logger');
+assert.ok(snapshot.modules.includes('media'), 'snapshot modules should include media');
 assert.equal(snapshot.capabilities.storage, true);
 assert.equal(snapshot.capabilities.canvas, true);
+
+assert.equal(root.__jsbradgeGodotSDK.storage.setJson('profile', { level: 3 }).ok, true);
+assert.deepEqual(JSON.parse(JSON.stringify(root.__jsbradgeGodotSDK.storage.getJson('profile').value)), { level: 3 });
+assert.equal(root.__jsbradgeGodotSDK.resource.resolve('user://save.json').value.kind, 'user');
+assert.equal(root.__jsbradgeGodotSDK.canvas.getViewport().ok, true);
+assert.equal(root.__jsbradgeGodotSDK.auth.authorize({ scope: 'scope.userInfo' }).ok, false);
+assert.equal(root.__jsbradgeGodotSDK.user.getUserProfile({ desc: 'test' }).ok, false);
+assert.equal(root.__jsbradgeGodotSDK.media.camera.createCamera().ok, false);
 
 assert.ok(
   runtimeLogs.some((entry) => entry.payload && entry.payload.event === 'godot-sdk-ready'),

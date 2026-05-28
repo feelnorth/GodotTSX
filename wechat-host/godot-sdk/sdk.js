@@ -10,6 +10,48 @@
   var loggerModule = typeof require === 'function'
     ? require('./logger.js')
     : root.__jsbradgeGodotLoggerModule;
+  var fsModule = typeof require === 'function'
+    ? require('./fs.js')
+    : root.__jsbradgeGodotFileSystemModule;
+  var resourceModule = typeof require === 'function'
+    ? require('./resource.js')
+    : root.__jsbradgeGodotResourceModule;
+  var cacheModule = typeof require === 'function'
+    ? require('./cache.js')
+    : root.__jsbradgeGodotCacheModule;
+  var storageModule = typeof require === 'function'
+    ? require('./storage.js')
+    : root.__jsbradgeGodotStorageModule;
+  var networkModule = typeof require === 'function'
+    ? require('./network.js')
+    : root.__jsbradgeGodotNetworkModule;
+  var canvasModule = typeof require === 'function'
+    ? require('./canvas.js')
+    : root.__jsbradgeGodotCanvasModule;
+  var touchModule = typeof require === 'function'
+    ? require('./touch/index.js')
+    : root.__jsbradgeGodotTouchModule;
+  var audioModule = typeof require === 'function'
+    ? require('./audio/index.js')
+    : root.__jsbradgeGodotAudioModule;
+  var authModule = typeof require === 'function'
+    ? require('./auth.js')
+    : root.__jsbradgeGodotAuthModule;
+  var userModule = typeof require === 'function'
+    ? require('./user.js')
+    : root.__jsbradgeGodotUserModule;
+  var shareModule = typeof require === 'function'
+    ? require('./share.js')
+    : root.__jsbradgeGodotShareModule;
+  var videoModule = typeof require === 'function'
+    ? require('./media/video.js')
+    : root.__jsbradgeGodotVideoModule;
+  var recorderModule = typeof require === 'function'
+    ? require('./media/recorder.js')
+    : root.__jsbradgeGodotRecorderModule;
+  var cameraModule = typeof require === 'function'
+    ? require('./media/camera.js')
+    : root.__jsbradgeGodotCameraModule;
 
   var VERSION = '0.1.0';
   var MODULES = [
@@ -55,6 +97,22 @@
       diagnostics: diagnostics,
       source: 'godot-sdk',
     });
+    var fileSystem = settings.fs || fsModule.createFileSystem({ wx: wx, diagnostics: diagnostics });
+    var network = settings.network || networkModule.createNetwork({ wx: wx, diagnostics: diagnostics });
+    var resource = settings.resource || resourceModule.createResource({ fs: fileSystem });
+    var cache = settings.cache || cacheModule.createCache({ fs: fileSystem, network: network });
+    var storage = settings.storage || storageModule.createStorage({ wx: wx, diagnostics: diagnostics });
+    var canvas = settings.canvas || canvasModule.createCanvasModule({ root: targetRoot, wx: wx });
+    var touch = settings.touch || touchModule.createTouch({ wx: wx });
+    var audio = settings.audio || audioModule.createAudioModule({ wx: wx });
+    var auth = settings.auth || authModule.createAuth({ wx: wx });
+    var user = settings.user || userModule.createUser({ wx: wx });
+    var share = settings.share || shareModule.createShare({ wx: wx });
+    var media = settings.media || {
+      video: videoModule.createVideo({ wx: wx }),
+      recorder: recorderModule.createRecorder({ wx: wx }),
+      camera: cameraModule.createCamera({ wx: wx }),
+    };
 
     var sdk = {
       version: VERSION,
@@ -63,6 +121,18 @@
       capabilities: capabilities,
       diagnostics: diagnostics,
       logger: logger,
+      fs: fileSystem,
+      resource: resource,
+      cache: cache,
+      storage: storage,
+      network: network,
+      canvas: canvas,
+      touch: touch,
+      audio: audio,
+      auth: auth,
+      user: user,
+      share: share,
+      media: media,
       getSnapshot: function () {
         return {
           version: VERSION,
