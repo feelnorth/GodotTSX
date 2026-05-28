@@ -43,6 +43,17 @@
       });
     }
 
+    function normalizeDownloadSuccess(response) {
+      var statusCode = response && response.statusCode;
+      if (statusCode !== undefined && statusCode !== null && (statusCode < 200 || statusCode > 299)) {
+        return fail('HTTP_STATUS_ERROR', 'HTTP status ' + statusCode, {
+          statusCode: statusCode,
+          data: response && (response.data || response),
+        });
+      }
+      return ok(response);
+    }
+
     function callAsync(apiName, params, source, failCode, normalizeSuccess) {
       if (typeof wx[apiName] !== 'function') {
         return Promise.resolve(fail('WX_API_UNAVAILABLE', 'wx.' + apiName + ' is unavailable'));
@@ -90,7 +101,7 @@
         return callAsync('request', params, 'godot-sdk-network-request', 'WX_REQUEST_FAILED', normalizeRequestSuccess);
       },
       downloadFile: function (params) {
-        return callAsync('downloadFile', params, 'godot-sdk-network-download', 'WX_DOWNLOAD_FAILED', ok);
+        return callAsync('downloadFile', params, 'godot-sdk-network-download', 'WX_DOWNLOAD_FAILED', normalizeDownloadSuccess);
       },
     };
   }

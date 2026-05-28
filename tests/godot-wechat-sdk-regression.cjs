@@ -134,6 +134,20 @@ function createSandbox(options = {}) {
   return { context, loadModule, runtimeLogs, root };
 }
 
+async function assertSettledWithoutTimer(promise, message) {
+  var settled = false;
+  promise.then(
+    function () {
+      settled = true;
+    },
+    function () {
+      settled = true;
+    },
+  );
+  await Promise.resolve();
+  assert.equal(settled, true, message);
+}
+
 async function main() {
 const { context, loadModule, runtimeLogs, root } = createSandbox();
 loadModule('index.js');
@@ -252,6 +266,36 @@ const shareFailResult = await shareFailSandbox.root.__jsbradgeGodotSDK.share.sho
 assert.equal(shareFailResult.ok, false);
 assert.equal(shareFailResult.code, 'WX_SHOW_SHARE_MENU_FAILED');
 
+const shareNoCallbackSandbox = createSandbox();
+const shareNoCallbackCalls = [];
+shareNoCallbackSandbox.root.wx.shareAppMessage = function shareAppMessage(options) {
+  shareNoCallbackCalls.push({ api: 'shareAppMessage', options });
+  return undefined;
+};
+shareNoCallbackSandbox.root.wx.showShareMenu = function showShareMenu(options) {
+  shareNoCallbackCalls.push({ api: 'showShareMenu', options });
+  return undefined;
+};
+shareNoCallbackSandbox.loadModule('index.js');
+const shareNoCallbackPromise = shareNoCallbackSandbox.root.__jsbradgeGodotSDK.share.shareAppMessage({
+  title: 'test',
+});
+await assertSettledWithoutTimer(shareNoCallbackPromise, 'shareAppMessage should settle without callbacks');
+const shareNoCallbackResult = await shareNoCallbackPromise;
+assert.equal(shareNoCallbackResult.ok, true);
+assert.equal(shareNoCallbackResult.value, undefined);
+const shareMenuNoCallbackPromise = shareNoCallbackSandbox.root.__jsbradgeGodotSDK.share.showShareMenu({
+  withShareTicket: true,
+});
+await assertSettledWithoutTimer(shareMenuNoCallbackPromise, 'showShareMenu should settle without callbacks');
+const shareMenuNoCallbackResult = await shareMenuNoCallbackPromise;
+assert.equal(shareMenuNoCallbackResult.ok, true);
+assert.equal(shareMenuNoCallbackResult.value, undefined);
+assert.deepEqual(
+  shareNoCallbackCalls.map((call) => call.api),
+  ['shareAppMessage', 'showShareMenu'],
+);
+
 const requestStatusSandbox = createSandbox();
 requestStatusSandbox.root.wx.request = function request(options) {
   options.success({ statusCode: 500, data: { error: 'server' }, header: { trace: '1' } });
@@ -261,6 +305,20 @@ const requestStatusResult = await requestStatusSandbox.root.__jsbradgeGodotSDK.n
 assert.equal(requestStatusResult.ok, false);
 assert.equal(requestStatusResult.code, 'HTTP_STATUS_ERROR');
 assert.equal(requestStatusResult.detail.statusCode, 500);
+
+const downloadStatusSandbox = createSandbox();
+downloadStatusSandbox.root.wx.downloadFile = function downloadFile(options) {
+  options.success({ statusCode: 500, data: { error: 'server' }, tempFilePath: 'tmp/hero.png' });
+};
+downloadStatusSandbox.loadModule('index.js');
+const downloadStatusResult = await downloadStatusSandbox.root.__jsbradgeGodotSDK.network.downloadFile({
+  url: 'https://example.test/hero.png',
+});
+assert.equal(downloadStatusResult.ok, false);
+assert.equal(downloadStatusResult.code, 'HTTP_STATUS_ERROR');
+assert.equal(downloadStatusResult.message, 'HTTP status 500');
+assert.equal(downloadStatusResult.detail.statusCode, 500);
+assert.deepEqual(downloadStatusResult.detail.data, { error: 'server' });
 
 const requestFailSandbox = createSandbox();
 requestFailSandbox.root.wx.request = function request(options) {

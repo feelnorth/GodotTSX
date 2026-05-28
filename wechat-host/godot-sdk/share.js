@@ -24,7 +24,7 @@
       }
     }
 
-    function callWx(name, params, failCode, source, resolveSyncUndefined) {
+    function callWx(name, params, failCode, source) {
       if (typeof wx[name] !== 'function') {
         return Promise.resolve(fail('WX_API_UNAVAILABLE', 'wx.' + name + ' is unavailable'));
       }
@@ -45,14 +45,20 @@
               settle(ok(response || undefined));
             },
             fail: function (error) {
+              record(error, failCode, source);
               settle(fail(failCode, messageFromError(error), error));
             },
           }));
 
-          if (!settled && result !== undefined) {
+          if (!settled && result && typeof result.then === 'function') {
+            result.then(function (response) {
+              settle(ok(response));
+            }, function (error) {
+              record(error, failCode, source);
+              settle(fail(failCode, messageFromError(error), error));
+            });
+          } else if (!settled) {
             settle(ok(result));
-          } else if (!settled && resolveSyncUndefined) {
-            settle(ok(undefined));
           }
         } catch (error) {
           record(error, failCode, source);
@@ -68,7 +74,6 @@
           params,
           'WX_SHARE_APP_MESSAGE_FAILED',
           'godot-sdk-share-app-message',
-          false,
         );
       },
       showShareMenu: function (params) {
@@ -77,7 +82,6 @@
           params,
           'WX_SHOW_SHARE_MENU_FAILED',
           'godot-sdk-show-share-menu',
-          false,
         );
       },
     };
