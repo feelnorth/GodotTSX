@@ -34,13 +34,16 @@
 
     function normalizeRequestSuccess(response) {
       var statusCode = response && response.statusCode;
-      if (statusCode >= 200 && statusCode <= 299) {
-        return ok(requestValue(response));
+      if (typeof statusCode === 'number') {
+        if (statusCode >= 200 && statusCode <= 299) {
+          return ok(requestValue(response));
+        }
+        return fail('HTTP_STATUS_ERROR', 'HTTP status ' + statusCode, {
+          statusCode: statusCode,
+          data: response && response.data,
+        });
       }
-      return fail('HTTP_STATUS_ERROR', 'HTTP status ' + statusCode, {
-        statusCode: statusCode,
-        data: response && response.data,
-      });
+      return ok(requestValue(response));
     }
 
     function normalizeDownloadSuccess(response) {

@@ -356,6 +356,18 @@ assert.equal(requestStatusResult.ok, false);
 assert.equal(requestStatusResult.code, 'HTTP_STATUS_ERROR');
 assert.equal(requestStatusResult.detail.statusCode, 500);
 
+const requestMissingStatusSandbox = createSandbox();
+requestMissingStatusSandbox.root.wx.request = function request(options) {
+  options.success({ data: { ok: true }, header: { trace: 'missing-status' } });
+};
+requestMissingStatusSandbox.loadModule('index.js');
+const requestMissingStatusResult = await requestMissingStatusSandbox.root.__jsbradgeGodotSDK.network.request({
+  url: 'https://example.test',
+});
+assert.equal(requestMissingStatusResult.ok, true);
+assert.deepEqual(requestMissingStatusResult.value.data, { ok: true });
+assert.deepEqual(requestMissingStatusResult.value.header, { trace: 'missing-status' });
+
 const downloadStatusSandbox = createSandbox();
 downloadStatusSandbox.root.wx.downloadFile = function downloadFile(options) {
   options.success({ statusCode: 500, data: { error: 'server' }, tempFilePath: 'tmp/hero.png' });
