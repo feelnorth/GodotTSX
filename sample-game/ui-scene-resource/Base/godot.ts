@@ -35,6 +35,7 @@ export interface GodotJsBehaviourInstance {
   Awake?(): void | Promise<void>;
   Start?(): void | Promise<void>;
   Update?(delta?: number): void | Promise<void>;
+  OnTriggerEnter?(other: GodotObjectRef): void | Promise<void>;
   OnDestroy?(): void | Promise<void>;
 }
 
@@ -183,6 +184,7 @@ export class GodotBehaviour<TNode extends GodotObjectRef = GodotObjectRef> imple
   Awake?(): void | Promise<void>;
   Start?(): void | Promise<void>;
   Update?(delta?: number): void | Promise<void>;
+  OnTriggerEnter?(other: GodotObjectRef): void | Promise<void>;
   OnDestroy?(): void | Promise<void>;
 }
 
@@ -230,6 +232,9 @@ export class GodotJsBehaviourHost {
     if (event.type === "godot.behaviour.update") {
       return this.updateBehaviour(event);
     }
+    if (event.type === "godot.behaviour.trigger_enter") {
+      return this.triggerEnter(event);
+    }
     if (event.type === "godot.behaviour.destroy") {
       return this.destroyBehaviour(event);
     }
@@ -273,6 +278,18 @@ export class GodotJsBehaviourHost {
     const delta = typeof payload.delta === "number" ? payload.delta : undefined;
     await instance.Update(delta);
     return { status: "updated", handle };
+  }
+
+  private async triggerEnter(event: GodotBehaviourEvent): Promise<{ readonly status: string; readonly handle?: string }> {
+    const payload = event.payload ?? {};
+    const handle = String(payload.handle ?? "");
+    const instance = this.instances.get(handle);
+    if (!instance || typeof instance.OnTriggerEnter !== "function") {
+      return { status: "missing_instance", handle };
+    }
+    const other = normalizeObjectHandle(payload.other, "trigger_other", "Object");
+    await instance.OnTriggerEnter(wrapGodotObject(this.bridge, other));
+    return { status: "triggered", handle };
   }
 
   private async destroyBehaviour(event: GodotBehaviourEvent): Promise<{ readonly status: string; readonly handle?: string }> {

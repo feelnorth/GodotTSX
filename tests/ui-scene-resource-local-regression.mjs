@@ -26,7 +26,9 @@ const { GodotJsBehaviourHost } = require(path.join(outputDir, "Base", "godot.js"
 const baseSource = fs.readFileSync(path.join(root, "sample-game/ui-scene-resource/Base/godot.ts"), "utf8");
 assert.match(baseSource, /Awake\?\(\): void \| Promise<void>/);
 assert.match(baseSource, /OnDestroy\?\(\): void \| Promise<void>/);
+assert.match(baseSource, /OnTriggerEnter/);
 assert.match(baseSource, /godot\.behaviour\.destroy/);
+assert.match(baseSource, /godot\.behaviour\.trigger_enter/);
 assert.match(baseSource, /destroyBehaviour/);
 const calls = [];
 const events = [];
@@ -79,6 +81,13 @@ const lifecycleHost = new GodotJsBehaviourHost({
 }, bridge);
 assert.deepEqual(
   await lifecycleHost.dispatchEvent({
+    type: "godot.behaviour.trigger_enter",
+    payload: { handle: "missing_probe" },
+  }),
+  { status: "missing_instance", handle: "missing_probe" },
+);
+assert.deepEqual(
+  await lifecycleHost.dispatchEvent({
     type: "godot.behaviour.destroy",
     payload: { handle: "missing_probe" },
   }),
@@ -97,6 +106,16 @@ assert.deepEqual(
 );
 assert.deepEqual(lifecycle, ["Awake", "Start"]);
 assert.ok(lifecycleHost.getInstance("probe"));
+assert.deepEqual(
+  await lifecycleHost.dispatchEvent({
+    type: "godot.behaviour.trigger_enter",
+    payload: {
+      handle: "probe",
+      other: { __godotType: "ObjectRef", handle: "other", className: "Area3D" },
+    },
+  }),
+  { status: "missing_instance", handle: "probe" },
+);
 assert.deepEqual(
   await lifecycleHost.dispatchEvent({
     type: "godot.behaviour.destroy",
