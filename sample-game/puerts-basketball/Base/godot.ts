@@ -40,9 +40,11 @@ export interface GodotBehaviourEvent {
 }
 
 export interface GodotJsBehaviourInstance {
+  Awake?(): void | Promise<void>;
   Start?(): void | Promise<void>;
   Update?(delta?: number): void | Promise<void>;
   OnTriggerEnter?(other: GodotObjectRef): void | Promise<void>;
+  OnDestroy?(): void | Promise<void>;
 }
 
 export type GodotJsBehaviourFactory = (
@@ -126,9 +128,11 @@ export class GodotBehaviour<TNode extends GodotObjectRef = GodotObjectRef> imple
     this.node = mb;
   }
 
+  Awake?(): void | Promise<void>;
   Start?(): void | Promise<void>;
   Update?(delta?: number): void | Promise<void>;
   OnTriggerEnter?(other: GodotObjectRef): void | Promise<void>;
+  OnDestroy?(): void | Promise<void>;
 }
 
 export type GodotBehaviourClass<TNode extends GodotObjectRef = GodotObjectRef> = new (
@@ -175,6 +179,9 @@ export class GodotJsBehaviourHost {
     if (event.type === "godot.behaviour.trigger_enter") {
       return this.triggerEnter(event);
     }
+    if (event.type === "godot.behaviour.destroy") {
+      return this.destroyBehaviour(event);
+    }
     return { status: "ignored" };
   }
 
@@ -204,6 +211,9 @@ export class GodotJsBehaviourHost {
     const mb = wrapGodotObject(this.bridge, objectHandle);
     const instance = factory(mb, this.context);
     this.instances.set(handle, instance);
+    if (typeof instance.Awake === "function") {
+      await instance.Awake();
+    }
     if (typeof instance.Start === "function") {
       await instance.Start();
     }
@@ -232,6 +242,20 @@ export class GodotJsBehaviourHost {
     const other = normalizeObjectHandle(payload.other, "trigger_other", "Object");
     await instance.OnTriggerEnter(wrapGodotObject(this.bridge, other));
     return { status: "triggered", handle };
+  }
+
+  private async destroyBehaviour(event: GodotBehaviourEvent): Promise<{ readonly status: string; readonly handle?: string }> {
+    const payload = event.payload ?? {};
+    const handle = String(payload.handle ?? "");
+    const instance = this.instances.get(handle);
+    if (!instance) {
+      return { status: "missing_instance", handle };
+    }
+    if (typeof instance.OnDestroy === "function") {
+      await instance.OnDestroy();
+    }
+    this.instances.delete(handle);
+    return { status: "destroyed", handle };
   }
 
   private applyInputEvent(event: GodotBehaviourEvent): void {

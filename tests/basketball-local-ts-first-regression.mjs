@@ -20,6 +20,12 @@ buildMiniGameJsResources({
 fs.writeFileSync(path.join(outputDir, "package.json"), JSON.stringify({ type: "commonjs" }), "utf8");
 
 const entry = require(path.join(outputDir, "entry.js"));
+const { GodotJsBehaviourHost } = require(path.join(outputDir, "Base", "godot.js"));
+const baseSource = fs.readFileSync(path.join(root, "sample-game/puerts-basketball/Base/godot.ts"), "utf8");
+assert.match(baseSource, /Awake\?\(\): void \| Promise<void>/);
+assert.match(baseSource, /OnDestroy\?\(\): void \| Promise<void>/);
+assert.match(baseSource, /godot\.behaviour\.destroy/);
+assert.match(baseSource, /destroyBehaviour/);
 const calls = [];
 const events = [];
 const scheduled = [];
@@ -49,6 +55,50 @@ const context = {
     events.push({ type, detail });
   },
 };
+
+const lifecycle = [];
+const lifecycleHost = new GodotJsBehaviourHost({
+  LifecycleProbe: () => ({
+    async Awake() {
+      lifecycle.push("Awake");
+    },
+    async Start() {
+      lifecycle.push("Start");
+    },
+    async OnDestroy() {
+      lifecycle.push("OnDestroy");
+    },
+  }),
+}, bridge, context);
+assert.deepEqual(
+  await lifecycleHost.dispatchEvent({
+    type: "godot.behaviour.destroy",
+    payload: { handle: "missing_probe" },
+  }),
+  { status: "missing_instance", handle: "missing_probe" },
+);
+assert.deepEqual(
+  await lifecycleHost.dispatchEvent({
+    type: "godot.behaviour.start",
+    payload: {
+      className: "LifecycleProbe",
+      handle: "probe",
+      object: { __godotType: "ObjectRef", handle: "probe", className: "Node" },
+    },
+  }),
+  { status: "started", handle: "probe" },
+);
+assert.deepEqual(lifecycle, ["Awake", "Start"]);
+assert.deepEqual(lifecycleHost.snapshot, { instanceCount: 1, handles: ["probe"] });
+assert.deepEqual(
+  await lifecycleHost.dispatchEvent({
+    type: "godot.behaviour.destroy",
+    payload: { handle: "probe" },
+  }),
+  { status: "destroyed", handle: "probe" },
+);
+assert.deepEqual(lifecycle, ["Awake", "Start", "OnDestroy"]);
+assert.deepEqual(lifecycleHost.snapshot, { instanceCount: 0, handles: [] });
 
 const host = entry.createGodotJsBehaviourHost(bridge, context);
 await host.dispatchEvent({

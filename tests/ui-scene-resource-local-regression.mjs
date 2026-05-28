@@ -22,6 +22,12 @@ assert.match(managerSource, /extends\s+GodotBehaviour/);
 assert.doesNotMatch(managerSource, /\bbridge\s*\.\s*call\s*\(\s*["']papi\.object\.(?:set|get|call)["']/);
 
 const entry = require(path.join(outputDir, "entry.js"));
+const { GodotJsBehaviourHost } = require(path.join(outputDir, "Base", "godot.js"));
+const baseSource = fs.readFileSync(path.join(root, "sample-game/ui-scene-resource/Base/godot.ts"), "utf8");
+assert.match(baseSource, /Awake\?\(\): void \| Promise<void>/);
+assert.match(baseSource, /OnDestroy\?\(\): void \| Promise<void>/);
+assert.match(baseSource, /godot\.behaviour\.destroy/);
+assert.match(baseSource, /destroyBehaviour/);
 const calls = [];
 const events = [];
 const bridge = {
@@ -56,6 +62,50 @@ const host = entry.createGodotJsBehaviourHost(bridge, {
     events.push({ type, detail });
   },
 });
+
+const lifecycle = [];
+const lifecycleHost = new GodotJsBehaviourHost({
+  LifecycleProbe: () => ({
+    async Awake() {
+      lifecycle.push("Awake");
+    },
+    async Start() {
+      lifecycle.push("Start");
+    },
+    async OnDestroy() {
+      lifecycle.push("OnDestroy");
+    },
+  }),
+}, bridge);
+assert.deepEqual(
+  await lifecycleHost.dispatchEvent({
+    type: "godot.behaviour.destroy",
+    payload: { handle: "missing_probe" },
+  }),
+  { status: "missing_instance", handle: "missing_probe" },
+);
+assert.deepEqual(
+  await lifecycleHost.dispatchEvent({
+    type: "godot.behaviour.start",
+    payload: {
+      className: "LifecycleProbe",
+      handle: "probe",
+      object: { __godotType: "ObjectRef", handle: "probe", className: "Node" },
+    },
+  }),
+  { status: "started", handle: "probe" },
+);
+assert.deepEqual(lifecycle, ["Awake", "Start"]);
+assert.ok(lifecycleHost.getInstance("probe"));
+assert.deepEqual(
+  await lifecycleHost.dispatchEvent({
+    type: "godot.behaviour.destroy",
+    payload: { handle: "probe" },
+  }),
+  { status: "destroyed", handle: "probe" },
+);
+assert.deepEqual(lifecycle, ["Awake", "Start", "OnDestroy"]);
+assert.equal(lifecycleHost.getInstance("probe"), undefined);
 
 await host.dispatchEvent({
   type: "godot.behaviour.start",
