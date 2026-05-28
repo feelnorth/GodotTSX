@@ -59,6 +59,10 @@ assert(
   "headless basketball validation must assert the editor TS host snapshot exposes connected.",
 );
 assert(
+  validationSource.includes("basketball_editor_ts_host_disconnected_not_required"),
+  "headless basketball validation must prove the default disconnected EditorTsHostClient is not required mode.",
+);
+assert(
   parityRunnerSource.includes("cwd:") &&
     parityRunnerSource.includes("status:") &&
     parityRunnerSource.includes("signal:"),
@@ -108,6 +112,21 @@ assert.match(
   behaviourHostSource,
   /editor_ts_host_required/,
   "JsBehaviourHost must fail explicitly when editor TS host is required but unavailable.",
+);
+assert.match(
+  behaviourHostSource,
+  /func _editor_ts_host_is_available\(\) -> bool:[\s\S]*(is_connected_to_host|get_snapshot\(\)[\s\S]*connected)/,
+  "JsBehaviourHost must only treat EditorTsHostClient as available when it is connected.",
+);
+assert.match(
+  behaviourHostSource,
+  /if editor_ts_host_required:[\s\S]*_fail_editor_ts_host_required\(\)[\s\S]*return[\s\S]*if _bridge != null and _bridge\.has_method\("emit_web_event"\):[\s\S]*_bridge\.emit_web_event\(event_type, payload\)/,
+  "JsBehaviourHost must fail required editor TS host mode before the web fallback.",
+);
+assert.match(
+  behaviourHostSource,
+  /if _bridge != null and _bridge\.has_method\("emit_web_event"\):[\s\S]*_bridge\.emit_web_event\(event_type, payload\)/,
+  "JsBehaviourHost must preserve web event fallback when editor TS host is not required or connected.",
 );
 
 console.log("Godot basketball review regression checks passed.");

@@ -67,6 +67,8 @@ func _run() -> void:
 	if editor_host_client != null and editor_host_client.has_method("get_snapshot"):
 		var editor_host_snapshot: Dictionary = editor_host_client.get_snapshot()
 		_check(editor_host_snapshot.has("connected"), "basketball_editor_ts_host_snapshot_has_connected")
+		if editor_host_snapshot.has("connected") and not bool(editor_host_snapshot.get("connected", false)):
+			_check(behaviour_host != null and not bool(behaviour_host.get("editor_ts_host_required")), "basketball_editor_ts_host_disconnected_not_required")
 	_check(court_asset != null, "basketball_puerts_court_asset_instanced")
 	_check(scene.get_node_or_null("UnityCourtTextureOverlay") == null, "basketball_visual_has_no_non_unity_court_texture_overlay")
 	_check(stand_asset != null, "basketball_puerts_stand_asset_instanced")

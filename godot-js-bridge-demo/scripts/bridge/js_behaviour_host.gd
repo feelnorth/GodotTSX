@@ -188,7 +188,15 @@ func _emit_behaviour_event(event_type: String, payload: Dictionary) -> void:
 
 
 func _editor_ts_host_is_available() -> bool:
-	return _editor_ts_host != null and _editor_ts_host.has_method("send_behaviour_event")
+	if _editor_ts_host == null or not _editor_ts_host.has_method("send_behaviour_event"):
+		return false
+	if _editor_ts_host.has_method("is_connected_to_host"):
+		return bool(_editor_ts_host.is_connected_to_host())
+	if _editor_ts_host.has_method("get_snapshot"):
+		var snapshot = _editor_ts_host.get_snapshot()
+		if typeof(snapshot) == TYPE_DICTIONARY:
+			return bool(snapshot.get("connected", false))
+	return false
 
 
 func _fail_editor_ts_host_required() -> void:
