@@ -864,9 +864,10 @@ function createBasketballPapiSmokeSource() {
         args: []
       });
 
+      const baselineBallHandles = getBasketballBallBehaviourHandles();
       return runBasketballTouchInputSmoke(handles).then(function runScoreSmoke(shotState) {
         const beforeScore = initialState.score;
-        return runBasketballTsScoreSmoke(handles, beforeScore).then(function finishBasketballSmoke(scoredState) {
+        return runBasketballTsScoreSmoke(handles, beforeScore, baselineBallHandles).then(function finishBasketballSmoke(scoredState) {
           const velocity = shotState && shotState.ballVelocity;
           recordRuntimeLog("info", "basketball-commercial-smoke-passed", {
             profile: "basketball",
@@ -929,6 +930,9 @@ function createBasketballPapiSmokeSource() {
       .then(function assertFirstUpdate(result) {
         assertBehaviourUpdateResult(result, "first touch update");
       })
+      .then(function waitForChargeTime() {
+        return waitBasketballSmokeMs(50);
+      })
       .then(function dispatchTouchEnd() {
         return behaviourHost.dispatchEvent({
           type: "wechat.touch_end",
@@ -972,35 +976,45 @@ function createBasketballPapiSmokeSource() {
       });
   }
 
-  function runBasketballTsScoreSmoke(handles, beforeScore) {
+  function waitBasketballSmokeMs(ms) {
+    return new Promise(function resolveAfterTimeout(resolve) {
+      setTimeout(resolve, ms);
+    });
+  }
+
+  function runBasketballTsScoreSmoke(handles, beforeScore, baselineBallHandles) {
     const behaviourHost = root.__jsbradgeGodotJsBehaviourHost;
     if (!behaviourHost || typeof behaviourHost.dispatchEvent !== "function") {
       throw new Error("Basketball behaviour host is missing for score smoke.");
     }
-    const ballHandle = findBasketballBallBehaviourHandle();
-    if (!ballHandle) {
-      throw new Error("Basketball score smoke could not find a JSBallBehaviour instance.");
-    }
-    return Promise.resolve()
+    return waitForBasketballBallBehaviourHandle(baselineBallHandles)
       .then(function dispatchPrescoreTrigger() {
+        const ballHandle = findBasketballBallBehaviourHandle(baselineBallHandles);
+        if (!ballHandle) {
+          throw new Error("Basketball score smoke could not find a TS-spawned JSBallBehaviour instance.");
+        }
         return behaviourHost.dispatchEvent({
           type: "godot.behaviour.trigger_enter",
           payload: {
             handle: ballHandle,
             other: { __godotType: "ObjectRef", handle: "prescore_trigger", className: "Area3D" }
           }
+        }).then(function returnBallHandle() {
+          return ballHandle;
         });
       })
-      .then(function dispatchScoreTrigger() {
+      .then(function dispatchScoreTrigger(ballHandle) {
         return behaviourHost.dispatchEvent({
           type: "godot.behaviour.trigger_enter",
           payload: {
             handle: ballHandle,
             other: { __godotType: "ObjectRef", handle: "scored_trigger", className: "Area3D" }
           }
+        }).then(function returnBallHandle() {
+          return ballHandle;
         });
       })
-      .then(function assertScoreChain() {
+      .then(function assertScoreChain(ballHandle) {
         const scoredState = callPapiSmoke("papi.object.call", {
           target: handles.manager,
           method: "get_game_state",
@@ -1028,33 +1042,66 @@ function createBasketballPapiSmokeSource() {
       });
   }
 
-  function findBasketballBallBehaviourHandle() {
+  function waitForBasketballBallBehaviourHandle(baselineBallHandles) {
+    const startedAt = Date.now();
+    const timeoutMs = Number(root.__jsbradgeBasketballBehaviourWaitMs || 3000);
+    return new Promise(function pollBallBehaviour(resolve, reject) {
+      function poll() {
+        const handle = findBasketballBallBehaviourHandle(baselineBallHandles);
+        if (handle) {
+          resolve(handle);
+          return;
+        }
+        if (Date.now() - startedAt >= timeoutMs) {
+          reject(new Error("Basketball score smoke timed out waiting for a TS-spawned JSBallBehaviour instance."));
+          return;
+        }
+        setTimeout(poll, 50);
+      }
+      poll();
+    });
+  }
+
+  function findBasketballBallBehaviourHandle(baselineBallHandles) {
+    const baseline = Array.isArray(baselineBallHandles) ? baselineBallHandles : [];
+    const baselineSet = {};
+    for (const handle of baseline) {
+      baselineSet[String(handle || "")] = true;
+    }
+    const handles = getBasketballBallBehaviourHandles();
+    const freshHandles = handles.filter(function filterFreshBallHandle(handle) {
+      return !baselineSet[handle];
+    });
+    if (freshHandles.length > 0) {
+      return freshHandles[freshHandles.length - 1];
+    }
+    return "";
+  }
+
+  function getBasketballBallBehaviourHandles() {
     const behaviourHost = root.__jsbradgeGodotJsBehaviourHost;
     const snapshot = behaviourHost && behaviourHost.snapshot;
     const handles = snapshot && Array.isArray(snapshot.handles) ? snapshot.handles : [];
-    let newestBallHandle = "";
-    let newestBallId = -1;
+    const ballHandles = [];
     for (const handle of handles) {
       const text = String(handle || "");
       const match = /^basketball_ball_(\\d+)$/.exec(text);
       if (match) {
-        const id = Number(match[1]);
-        if (Number.isFinite(id) && id > newestBallId) {
-          newestBallId = id;
-          newestBallHandle = text;
-        }
+        ballHandles.push(text);
       }
     }
-    if (newestBallHandle) {
-      return newestBallHandle;
-    }
+    ballHandles.sort(function compareBallHandle(left, right) {
+      const leftId = Number(/^basketball_ball_(\\d+)$/.exec(left)[1]);
+      const rightId = Number(/^basketball_ball_(\\d+)$/.exec(right)[1]);
+      return leftId - rightId;
+    });
     for (const handle of handles) {
       const text = String(handle || "");
-      if (text !== "basketball_manager" && text.toLowerCase().indexOf("ball") >= 0) {
-        return text;
+      if (text !== "basketball_manager" && text.toLowerCase().indexOf("ball") >= 0 && ballHandles.indexOf(text) < 0) {
+        ballHandles.push(text);
       }
     }
-    return "";
+    return ballHandles;
   }
 
   function assertBasketballTouchInputState(label, expected) {
