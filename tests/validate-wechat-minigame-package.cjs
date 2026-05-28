@@ -253,6 +253,19 @@ async function main() {
   );
   assertBasketballTsFirstRuntime(gameJs, manifest);
   if (expectedProfile.name === "basketball") {
+    const pckAsset = manifest.assets.find(asset => asset.target === "godot/index.pck");
+    assert.ok(pckAsset, "Basketball package manifest must include godot/index.pck.");
+    assert.strictEqual(
+      pckAsset.packaging,
+      "remote",
+      "Basketball WeChat runtime must load godot/index.pck as a remote asset.",
+    );
+    assert.ok(pckAsset.remoteUrl, "Basketball remote godot/index.pck must include remoteUrl.");
+    assert.ok(
+      !fs.existsSync(path.join(packageDir, "godot", "index.pck")),
+      "Remote godot/index.pck must not be copied into the mini-game package.",
+    );
+    assert.ok(gameJs.includes(pckAsset.remoteUrl), "game.js must include the remote godot/index.pck URL.");
     assertWechatCompatibleBasketballTextureImport();
     assert.strictEqual(
       manifest.profile.acceptanceRole,

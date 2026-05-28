@@ -5,6 +5,9 @@ const root = path.resolve(__dirname, "..");
 const env = {
   ...process.env,
   JSBRADGE_WECHAT_PROFILE: "basketball",
+  WECHAT_MINIGAME_REMOTE_ASSET_BASE_URL:
+    process.env.WECHAT_MINIGAME_REMOTE_ASSET_BASE_URL ||
+    "http://127.0.0.1:8999/hotupdate/jsbradge/godot-js-bridge-demo",
 };
 
 runNode("tests/run-godot-web-export.cjs", env);
