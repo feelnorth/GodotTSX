@@ -11,11 +11,7 @@ function assertCommercialReleaseManifest(packageManifest, remoteManifest) {
   if (!packageManifest || packageManifest.releaseProfile !== "commercial") {
     throw new Error("商业发布报告拒绝非 commercial releaseProfile");
   }
-  if (
-    remoteManifest &&
-    Object.prototype.hasOwnProperty.call(remoteManifest, "releaseProfile") &&
-    remoteManifest.releaseProfile !== "commercial"
-  ) {
+  if (remoteManifest && remoteManifest.releaseProfile !== "commercial") {
     throw new Error("商业发布报告拒绝非 commercial remote releaseProfile");
   }
 
@@ -90,7 +86,7 @@ function renderGodotSdkSection(manifest) {
   const capabilities = godotSdk.capabilities && typeof godotSdk.capabilities === "object" ? godotSdk.capabilities : {};
   const capabilityNames = Object.keys(capabilities);
   const capabilityRows = capabilityNames.length > 0
-    ? capabilityNames.map(name => `| ${name} | ${capabilities[name] ? "已接入" : "未接入"} |`)
+    ? capabilityNames.map(name => `| ${name} | ${capabilities[name] === true ? "已接入" : "未接入"} |`)
     : ["- 未声明"];
 
   return [

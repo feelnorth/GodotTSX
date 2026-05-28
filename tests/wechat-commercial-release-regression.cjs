@@ -15,8 +15,8 @@ const packageDir = path.join(root, "godot-js-bridge-demo", "build", "wechatgame"
 const manifestPath = path.join(packageDir, "jsbradge.package.json");
 const commercialEnv = {
   ...process.env,
-  WECHAT_MINIGAME_RELEASE_PROFILE: process.env.WECHAT_MINIGAME_RELEASE_PROFILE || "commercial",
-  WECHAT_MINIGAME_RENDER_STRATEGY: process.env.WECHAT_MINIGAME_RENDER_STRATEGY || "godot-webgl-direct",
+  WECHAT_MINIGAME_RELEASE_PROFILE: "commercial",
+  WECHAT_MINIGAME_RENDER_STRATEGY: "godot-webgl-direct",
   WECHAT_MINIGAME_REMOTE_ASSET_BASE_URL:
     process.env.WECHAT_MINIGAME_REMOTE_ASSET_BASE_URL || "http://127.0.0.1:8999/hotupdate/jsbradge/godot-js-bridge-demo",
   WECHAT_MINIGAME_REMOTE_ASSET_OUTPUT_DIR:
@@ -58,7 +58,8 @@ const report = fs.readFileSync(reportPath, "utf8");
 assert.match(report, /微信商业发布验收/);
 assert.match(report, /远程资源/);
 assert.match(report, /## Godot 微信小游戏商业 SDK/);
-assert.match(report, /SDK 版本：`0\.1\.0`/);
+assert.ok(manifest.godotSdk && manifest.godotSdk.version, "Missing manifest Godot SDK version.");
+assert.ok(report.includes(`SDK 版本：\`${manifest.godotSdk.version}\``));
 assert.match(report, /入口：`godot-sdk\/index\.js`/);
 assertReportIncludesSdkModule(report, "network");
 assertReportIncludesSdkModule(report, "audio");
@@ -74,6 +75,20 @@ assert.match(missingGodotSdkSection, /SDK 版本：`未声明`/);
 assert.match(missingGodotSdkSection, /入口：`未声明`/);
 assert.ok(missingGodotSdkSection.includes("未声明"));
 assert.match(missingGodotSdkSection, /- 未声明/);
+
+const nonBooleanCapabilitySection = renderGodotSdkSection({
+  godotSdk: {
+    capabilities: {
+      strictTrue: true,
+      strictFalse: false,
+      stringFalse: "false",
+    },
+  },
+}).join("\n");
+assert.match(nonBooleanCapabilitySection, /\| strictTrue \| 已接入 \|/);
+assert.match(nonBooleanCapabilitySection, /\| strictFalse \| 未接入 \|/);
+assert.match(nonBooleanCapabilitySection, /\| stringFalse \| 未接入 \|/);
+assert.doesNotMatch(nonBooleanCapabilitySection, /\| stringFalse \| 已接入 \|/);
 
 console.log("WeChat commercial release regression passed.");
 
@@ -138,6 +153,16 @@ function assertRejectsFallbackCommercialReport() {
     validationOnlyRemoteManifest,
     /commercial remote releaseProfile|validation-only/,
     "Validation-only remote manifest must not produce a commercial release report.",
+  );
+
+  const missingReleaseProfileRemoteManifest = { ...remoteManifest };
+  delete missingReleaseProfileRemoteManifest.releaseProfile;
+  assertReportRejected(
+    "remote-missing-release-profile",
+    manifest,
+    missingReleaseProfileRemoteManifest,
+    /commercial remote releaseProfile|非 commercial remote releaseProfile/,
+    "Remote manifest missing releaseProfile must not produce a commercial release report.",
   );
 
   const headlessRemoteManifest = {
