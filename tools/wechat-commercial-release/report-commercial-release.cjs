@@ -4,8 +4,10 @@ const fs = require("fs");
 const path = require("path");
 
 const UNDECLARED = "未声明";
+const COMMERCIAL_RENDER_STRATEGY = "godot-webgl-direct";
 const REJECTED_RENDER_STRATEGY_PATTERN = /validation|fallback/i;
-const REJECTED_PAYLOAD_MARKER_PATTERN = /wechat-canvas-visual-ready|marker fallback|marker-fallback|direct visual overlay/i;
+const REJECTED_PAYLOAD_MARKER_PATTERN =
+  /wechat-canvas-visual-ready|marker fallback|marker-fallback|direct visual overlay|directVisual\w*Overlay/i;
 
 function assertCommercialReleaseManifest(packageManifest, remoteManifest) {
   if (!packageManifest || packageManifest.releaseProfile !== "commercial") {
@@ -43,6 +45,12 @@ function assertCommercialReleaseManifest(packageManifest, remoteManifest) {
   if (rejectedStrategy) {
     throw new Error(`商业发布报告拒绝 validation/fallback 渲染策略：${rejectedStrategy} 不是商业发布包`);
   }
+  assertCommercialRenderStrategy("package.renderStrategy", packageRenderStrategy);
+  assertCommercialRenderStrategy("package.godot.renderStrategy", godotRenderStrategyValue);
+  if (remoteManifest) {
+    assertCommercialRenderStrategy("remote.renderStrategy", remoteRenderStrategy);
+    assertCommercialRenderStrategy("remote.godot.renderStrategy", remoteGodotRenderStrategyValue);
+  }
   const commercialReadinessValues = [
     packageManifest && packageManifest.commercialReadiness,
     remoteManifest && remoteManifest.commercialReadiness,
@@ -77,6 +85,16 @@ function assertCommercialReleaseManifest(packageManifest, remoteManifest) {
   const payload = JSON.stringify({ packageManifest, remoteManifest });
   if (REJECTED_PAYLOAD_MARKER_PATTERN.test(payload)) {
     throw new Error("商业发布报告拒绝 validation/fallback 渲染策略：检测到 fallback/validation 标记，不是商业发布包");
+  }
+}
+
+function assertCommercialRenderStrategy(source, value) {
+  if (value && typeof value === "object") {
+    assertCommercialRenderStrategy(`${source}.mode`, value.mode);
+    return;
+  }
+  if (value !== COMMERCIAL_RENDER_STRATEGY) {
+    throw new Error(`商业发布报告要求 ${source} 为 ${COMMERCIAL_RENDER_STRATEGY}，实际为 ${value || UNDECLARED}`);
   }
 }
 

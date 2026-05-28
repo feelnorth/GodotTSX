@@ -13,14 +13,16 @@ const {
 const root = path.resolve(__dirname, "..");
 const packageDir = path.join(root, "godot-js-bridge-demo", "build", "wechatgame");
 const manifestPath = path.join(packageDir, "jsbradge.package.json");
+const controlledRemoteOutputDir = path.join(root, ".generated-checks", "wechat-commercial-release", "remote-assets");
+const controlledRemoteAssetBaseUrl = "http://127.0.0.1:8999/generated-checks/wechat-commercial-release/remote-assets";
 const commercialEnv = {
-  ...process.env,
+  ...createControlledProcessEnv(process.env),
+  JSBRADGE_WECHAT_PROFILE: "default",
+  JSBRADGE_GODOT_MAIN_SCENE: "res://scenes/main.tscn",
   WECHAT_MINIGAME_RELEASE_PROFILE: "commercial",
   WECHAT_MINIGAME_RENDER_STRATEGY: "godot-webgl-direct",
-  WECHAT_MINIGAME_REMOTE_ASSET_BASE_URL:
-    process.env.WECHAT_MINIGAME_REMOTE_ASSET_BASE_URL || "http://127.0.0.1:8999/hotupdate/jsbradge/godot-js-bridge-demo",
-  WECHAT_MINIGAME_REMOTE_ASSET_OUTPUT_DIR:
-    process.env.WECHAT_MINIGAME_REMOTE_ASSET_OUTPUT_DIR || "E:\\work\\hotupdate\\jsbradge\\godot-js-bridge-demo",
+  WECHAT_MINIGAME_REMOTE_ASSET_BASE_URL: controlledRemoteAssetBaseUrl,
+  WECHAT_MINIGAME_REMOTE_ASSET_OUTPUT_DIR: controlledRemoteOutputDir,
 };
 
 ensureCommercialPackage();
@@ -30,6 +32,7 @@ const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
 assert.equal(manifest.releaseProfile, commercialEnv.WECHAT_MINIGAME_RELEASE_PROFILE);
 assert.ok(manifest.generatedAt);
 assert.ok(manifest.renderStrategy);
+assert.strictEqual(manifest.renderStrategy, "godot-webgl-direct");
 assert.notEqual(manifest.renderStrategy, "headless-canvas-validation");
 assert.notEqual(manifest.renderStrategy, "validation-only");
 assert.ok(manifest.assetSummary && manifest.assetSummary.total === manifest.assets.length);
@@ -46,8 +49,27 @@ const remoteManifestPath = path.join(remoteOutputDir, "jsbradge.remote-assets.js
 assert.ok(fs.existsSync(remoteManifestPath), "Missing remote asset manifest.");
 const remoteManifest = JSON.parse(fs.readFileSync(remoteManifestPath, "utf8"));
 assert.equal(remoteManifest.releaseProfile, manifest.releaseProfile);
+assert.strictEqual(remoteManifest.renderStrategy, "godot-webgl-direct");
+assert.strictEqual(remoteManifest.godot && remoteManifest.godot.renderStrategy && remoteManifest.godot.renderStrategy.mode, "godot-webgl-direct");
 assert.ok(Array.isArray(remoteManifest.assets) && remoteManifest.assets.length > 0);
 assert.ok(remoteManifest.assets.every(asset => asset.sha256 && asset.size >= 0 && asset.contentType && asset.cacheKey));
+assert.strictEqual(remoteManifest.remoteAssetBaseUrl, controlledRemoteAssetBaseUrl);
+assert.strictEqual(path.resolve(remoteManifest.outputDir), controlledRemoteOutputDir);
+assert.deepStrictEqual(
+  comparableRemoteAssets(remoteManifest.assets),
+  manifest.assets
+    .filter(asset => asset.packaging === "remote")
+    .map(asset => ({
+      target: asset.target,
+      remoteUrl: asset.remoteUrl,
+      sha256: asset.sha256,
+      size: asset.size,
+      contentType: asset.contentType,
+      cacheKey: asset.cacheKey,
+    }))
+    .sort((left, right) => left.target.localeCompare(right.target)),
+  "Remote manifest must match the current package manifest remote assets.",
+);
 
 assertRejectsFallbackCommercialReport();
 
@@ -68,7 +90,7 @@ assert.match(report, /能力矩阵/);
 assertGodotSdkCapabilityRows(report);
 assert.match(report, /禁止微信侧业务重绘/);
 assert.doesNotMatch(report, /canvas fallback|marker fallback/i);
-assert.doesNotMatch(report, /wechat-canvas-visual-ready|marker fallback|marker-fallback|direct visual overlay/i);
+assert.doesNotMatch(report, /wechat-canvas-visual-ready|marker fallback|marker-fallback|direct visual overlay|directVisual\w*Overlay/i);
 
 const missingGodotSdkSection = renderGodotSdkSection({ godotSdk: {} }).join("\n");
 assert.match(missingGodotSdkSection, /SDK 版本：`未声明`/);
@@ -93,31 +115,17 @@ assert.doesNotMatch(nonBooleanCapabilitySection, /\| stringFalse \| 已接入 \|
 console.log("WeChat commercial release regression passed.");
 
 function ensureCommercialPackage() {
-  const currentManifest = fs.existsSync(manifestPath) ? JSON.parse(fs.readFileSync(manifestPath, "utf8")) : null;
-  if (currentManifest && isCommercialBoundaryManifest(currentManifest)) {
-    return;
-  }
+  fs.rmSync(controlledRemoteOutputDir, { recursive: true, force: true });
+  runNodeScript("tests/run-godot-web-export.cjs", commercialEnv);
   runNodeScript("tools/package-wechat-minigame/package-wechat-minigame.cjs", commercialEnv);
   runNodeScript("tools/publish-wechat-remote-assets/publish-wechat-remote-assets.cjs", commercialEnv);
-}
-
-function isCommercialBoundaryManifest(manifest) {
-  const renderStrategy = manifest && manifest.godot && manifest.godot.renderStrategy;
-  return Boolean(
-    manifest &&
-      manifest.releaseProfile === commercialEnv.WECHAT_MINIGAME_RELEASE_PROFILE &&
-      manifest.renderStrategy === commercialEnv.WECHAT_MINIGAME_RENDER_STRATEGY &&
-      renderStrategy &&
-      renderStrategy.mode === commercialEnv.WECHAT_MINIGAME_RENDER_STRATEGY &&
-      renderStrategy.screenCanvasVisualFallback === false &&
-      renderStrategy.commercialReadiness !== "validation-only" &&
-      !fallbackMarkerPattern().test(JSON.stringify(manifest)),
-  );
 }
 
 function assertCommercialBoundaryManifest(manifest) {
   const renderStrategy = manifest.godot && manifest.godot.renderStrategy;
   assert.ok(renderStrategy && typeof renderStrategy === "object", "Missing manifest.godot.renderStrategy.");
+  assert.strictEqual(manifest.renderStrategy, "godot-webgl-direct");
+  assert.strictEqual(renderStrategy.mode, "godot-webgl-direct");
   assert.notEqual(renderStrategy.mode, "headless-canvas-validation");
   assert.notEqual(renderStrategy.mode, "validation-only");
   assert.notEqual(renderStrategy.commercialReadiness, "validation-only");
@@ -177,6 +185,88 @@ function assertRejectsFallbackCommercialReport() {
     "Headless remote manifest must not produce a commercial release report.",
   );
 
+  const customRendererPackageManifest = {
+    ...manifest,
+    renderStrategy: "custom-renderer",
+    godot: {
+      ...(manifest.godot || {}),
+      renderStrategy: {
+        ...((manifest.godot && manifest.godot.renderStrategy) || {}),
+        mode: "custom-renderer",
+        commercialReadiness: "commercial",
+        screenCanvasVisualFallback: false,
+      },
+    },
+  };
+  assertReportRejected(
+    "package-custom-renderer",
+    customRendererPackageManifest,
+    remoteManifest,
+    /godot-webgl-direct|custom-renderer/,
+    "Custom package renderer must not produce a commercial release report.",
+  );
+
+  const customRendererRemoteManifest = {
+    ...remoteManifest,
+    renderStrategy: "custom-renderer",
+    godot: {
+      ...((remoteManifest && remoteManifest.godot) || {}),
+      renderStrategy: {
+        ...((remoteManifest && remoteManifest.godot && remoteManifest.godot.renderStrategy) || {}),
+        mode: "custom-renderer",
+        commercialReadiness: "commercial",
+        screenCanvasVisualFallback: false,
+      },
+    },
+  };
+  assertReportRejected(
+    "remote-custom-renderer",
+    manifest,
+    customRendererRemoteManifest,
+    /godot-webgl-direct|custom-renderer/,
+    "Custom remote renderer must not produce a commercial release report.",
+  );
+
+  const missingGodotRenderStrategyPackageManifest = {
+    ...manifest,
+    godot: {
+      ...(manifest.godot || {}),
+    },
+  };
+  delete missingGodotRenderStrategyPackageManifest.godot.renderStrategy;
+  assertReportRejected(
+    "package-missing-godot-render-strategy",
+    missingGodotRenderStrategyPackageManifest,
+    remoteManifest,
+    /package\.godot\.renderStrategy|godot-webgl-direct|未声明/,
+    "Package manifest missing godot.renderStrategy must not produce a commercial release report.",
+  );
+
+  const missingRenderStrategyRemoteManifest = { ...remoteManifest };
+  delete missingRenderStrategyRemoteManifest.renderStrategy;
+  assertReportRejected(
+    "remote-missing-render-strategy",
+    manifest,
+    missingRenderStrategyRemoteManifest,
+    /remote\.renderStrategy|godot-webgl-direct|未声明/,
+    "Remote manifest missing renderStrategy must not produce a commercial release report.",
+  );
+
+  const missingGodotRenderStrategyRemoteManifest = {
+    ...remoteManifest,
+    godot: {
+      ...((remoteManifest && remoteManifest.godot) || {}),
+    },
+  };
+  delete missingGodotRenderStrategyRemoteManifest.godot.renderStrategy;
+  assertReportRejected(
+    "remote-missing-godot-render-strategy",
+    manifest,
+    missingGodotRenderStrategyRemoteManifest,
+    /remote\.godot\.renderStrategy|godot-webgl-direct|未声明/,
+    "Remote manifest missing godot.renderStrategy must not produce a commercial release report.",
+  );
+
   const validationReadinessRemoteManifest = {
     ...remoteManifest,
     releaseProfile: "commercial",
@@ -233,6 +323,30 @@ function assertRejectsFallbackCommercialReport() {
     markerOnlyRemoteManifest,
     /fallback\/validation|direct visual overlay|fallback/,
     "Marker-only remote manifest must not produce a commercial release report.",
+  );
+
+  const camelCaseMarkerOnlyRemoteManifest = {
+    ...remoteManifest,
+    diagnostics: ["DirectVisualOverlay"],
+  };
+  assertReportRejected(
+    "marker-only-remote-camel-case",
+    manifest,
+    camelCaseMarkerOnlyRemoteManifest,
+    /fallback\/validation|DirectVisualOverlay|fallback/,
+    "CamelCase marker-only remote manifest must not produce a commercial release report.",
+  );
+
+  const namedOverlayMarkerOnlyRemoteManifest = {
+    ...remoteManifest,
+    diagnostics: ["DirectVisualCourtOverlay"],
+  };
+  assertReportRejected(
+    "marker-only-remote-named-overlay",
+    manifest,
+    namedOverlayMarkerOnlyRemoteManifest,
+    /fallback\/validation|DirectVisualCourtOverlay|fallback/,
+    "Named DirectVisual overlay marker-only remote manifest must not produce a commercial release report.",
   );
 
   const fallbackManifest = {
@@ -369,7 +483,56 @@ function assertGodotSdkCapabilityRows(report) {
 }
 
 function fallbackMarkerPattern() {
-  return /wechat-canvas-visual-ready|marker fallback|marker-fallback|direct visual overlay/i;
+  return /wechat-canvas-visual-ready|marker fallback|marker-fallback|direct visual overlay|directVisual\w*Overlay/i;
+}
+
+function comparableRemoteAssets(assets) {
+  return assets
+    .map(asset => ({
+      target: asset.target,
+      remoteUrl: asset.remoteUrl,
+      sha256: asset.sha256,
+      size: asset.size,
+      contentType: asset.contentType,
+      cacheKey: asset.cacheKey,
+    }))
+    .sort((left, right) => left.target.localeCompare(right.target));
+}
+
+function createControlledProcessEnv(sourceEnv) {
+  const allowedNames = [
+    "ALLUSERSPROFILE",
+    "APPDATA",
+    "COMSPEC",
+    "GODOT4_BIN",
+    "GODOT_BIN",
+    "HOME",
+    "HOMEDRIVE",
+    "HOMEPATH",
+    "LOCALAPPDATA",
+    "NUMBER_OF_PROCESSORS",
+    "OS",
+    "PATH",
+    "PATHEXT",
+    "PROCESSOR_ARCHITECTURE",
+    "PROGRAMDATA",
+    "SystemDrive",
+    "SystemRoot",
+    "TEMP",
+    "TMP",
+    "USERPROFILE",
+    "windir",
+  ];
+  const env = {};
+  for (const name of allowedNames) {
+    if (typeof sourceEnv[name] === "string" && sourceEnv[name].length > 0) {
+      env[name] = sourceEnv[name];
+    }
+  }
+  if (!env.PATH && typeof sourceEnv.Path === "string") {
+    env.Path = sourceEnv.Path;
+  }
+  return env;
 }
 
 function runNodeScript(relativePath, env) {

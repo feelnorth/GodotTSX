@@ -28,6 +28,12 @@ function main() {
     generatedBy: "JsBradge publish-wechat-remote-assets",
     generatedAt: new Date().toISOString(),
     releaseProfile: packageManifest.releaseProfile || process.env.WECHAT_MINIGAME_RELEASE_PROFILE || "development",
+    renderStrategy: packageManifest.renderStrategy || null,
+    godot: packageManifest.godot
+      ? {
+          renderStrategy: packageManifest.godot.renderStrategy || null,
+        }
+      : null,
     sourcePackageManifest: path.relative(root, packageManifestPath).replace(/\\/g, "/"),
     sourceRoot: path.relative(root, sourceRoot).replace(/\\/g, "/"),
     outputDir,
