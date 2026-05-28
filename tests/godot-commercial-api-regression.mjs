@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import {
   GodotApiError,
   GodotBridgeHost,
+  NodeRef,
+  ResourceRef,
   color,
   createGodotApiClient,
   createGodotCommercialApi,
@@ -28,7 +30,7 @@ const transport = {
 
     const { op, params } = command.payload;
     if (op === "papi.node.get") {
-      return { ok: true, commandId: command.id, value: { __godotType: "ObjectRef", handle: params.handle || params.path, className: "Node" } };
+      return { ok: true, commandId: command.id, value: { __godotType: "ObjectRef", handle: params.handle || params.path, className: "Node3D" } };
     }
     if (op === "papi.node.get_tree") {
       return { ok: true, commandId: command.id, value: { __godotType: "ObjectRef", handle: params.handle || "scene_tree", className: "SceneTree" } };
@@ -40,10 +42,12 @@ const transport = {
       return { ok: true, commandId: command.id, value: { __godotType: "ObjectRef", handle: params.handle || "parent", className: "Node" } };
     }
     if (op === "papi.resource.load") {
-      return { ok: true, commandId: command.id, value: { __godotType: "ObjectRef", handle: params.handle || params.path, className: params.typeHint || "PackedScene" } };
+      const className = params.typeHint === "PackedScene" ? "PackedScene" : "CompressedTexture2D";
+      return { ok: true, commandId: command.id, value: { __godotType: "ObjectRef", handle: params.handle || params.path, className } };
     }
     if (op === "papi.scene.instantiate") {
-      return { ok: true, commandId: command.id, value: { __godotType: "ObjectRef", handle: params.handle || "instance", className: "Node" } };
+      const className = params.handle === "custom_game_instance" ? "MeshInstance3D" : "RigidBody3D";
+      return { ok: true, commandId: command.id, value: { __godotType: "ObjectRef", handle: params.handle || "instance", className } };
     }
     if (op === "papi.scene.change_to_file" || op === "papi.scene.reload_current") {
       return { ok: true, commandId: command.id, value: null };
@@ -79,6 +83,7 @@ const godot = createGodotCommercialApi(createGodotApiClient(host));
 
 const root = await godot.node.get("/root/Main");
 assert.equal(root.handle, "/root/Main");
+assert.ok(root instanceof NodeRef);
 await root.set("position", vector2(1, 2));
 await root.call("set_name", ["Main"]);
 assert.equal(await root.get("name"), "value");
@@ -95,11 +100,18 @@ await child.release();
 
 const resource = await godot.resource.load("res://icon.svg", "icon_resource");
 assert.equal(resource.handle, "icon_resource");
+assert.ok(resource instanceof ResourceRef);
 const packed = await godot.resource.loadPackedScene("res://scenes/game.tscn");
 const instance = await packed.instantiate("game_instance");
 assert.equal(instance.handle, "game_instance");
+assert.ok(instance instanceof NodeRef);
+await instance.queueFree();
+await instance.getParent("game_instance_parent");
 const packedWithCustomHandle = await godot.resource.loadPackedScene("res://scenes/game.tscn", "game_scene_handle");
-await packedWithCustomHandle.instantiate("custom_game_instance");
+const customInstance = await packedWithCustomHandle.instantiate("custom_game_instance");
+assert.ok(customInstance instanceof NodeRef);
+await customInstance.queueFree();
+await customInstance.getParent("custom_game_instance_parent");
 assert.equal(
   calls.find(call => call.payload?.op === "papi.scene.instantiate" && call.payload.params.handle === "custom_game_instance")
     ?.payload.params.path,

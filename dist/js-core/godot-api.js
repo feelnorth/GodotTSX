@@ -2,6 +2,45 @@ import { createBridgeCommand } from "./bridge-protocol.js";
 let nextRequestId = 1;
 let nextHandleId = 1;
 let nextCallbackId = 1;
+const NODE_CLASS_NAMES = new Set([
+    "Node",
+    "CanvasItem",
+    "Control",
+    "Node2D",
+    "Sprite2D",
+    "Label",
+    "Button",
+    "ColorRect",
+    "TextureRect",
+    "Node3D",
+    "Camera3D",
+    "MeshInstance3D",
+    "StaticBody3D",
+    "RigidBody3D",
+    "CharacterBody3D",
+    "Area3D",
+    "CollisionShape3D",
+    "CollisionObject3D",
+    "PhysicsBody3D",
+]);
+const RESOURCE_CLASS_NAMES = new Set([
+    "Resource",
+    "Texture2D",
+    "CompressedTexture2D",
+    "ImageTexture",
+    "Material",
+    "StandardMaterial3D",
+    "ShaderMaterial",
+    "Mesh",
+    "ArrayMesh",
+    "PackedScene",
+]);
+function isNodeClassName(className) {
+    return NODE_CLASS_NAMES.has(className);
+}
+function isResourceClassName(className) {
+    return RESOURCE_CLASS_NAMES.has(className);
+}
 export function Vector2(x, y) {
     return { __godotType: "Vector2", x, y };
 }
@@ -264,22 +303,19 @@ export class GodotApiClient {
                 return new SceneTreeRef(this, value.handle, className);
             case "PackedScene":
                 return new PackedSceneRef(this, value.handle, className, value.resourcePath ?? value.handle);
-            case "Resource":
-            case "Texture2D":
-                return new ResourceRef(this, value.handle, className);
             case "Label":
                 return new LabelRef(this, value.handle, className);
             case "Button":
                 return new ButtonRef(this, value.handle, className);
             case "ColorRect":
                 return new ColorRectRef(this, value.handle, className);
-            case "Node":
-            case "CanvasItem":
-            case "Control":
-            case "Node2D":
-            case "Sprite2D":
-                return new NodeRef(this, value.handle, className);
             default:
+                if (isNodeClassName(className)) {
+                    return new NodeRef(this, value.handle, className);
+                }
+                if (isResourceClassName(className)) {
+                    return new ResourceRef(this, value.handle, className);
+                }
                 return new ObjectRef(this, value.handle, className);
         }
     }
