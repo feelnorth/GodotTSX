@@ -15,6 +15,12 @@ fs.rmSync(outputDir, { recursive: true, force: true });
 buildMiniGameJsResources({ root, sourceDir: "sample-game/ui-scene-resource", outputDir });
 fs.writeFileSync(path.join(outputDir, "package.json"), JSON.stringify({ type: "commonjs" }), "utf8");
 
+const entrySource = fs.readFileSync(path.join(root, "sample-game/ui-scene-resource/entry.ts"), "utf8");
+const managerSource = fs.readFileSync(path.join(root, "sample-game/ui-scene-resource/JSUiSceneManager.ts"), "utf8");
+assert.match(entrySource, /GodotBehaviourRegistry|registerBehaviour/);
+assert.match(managerSource, /extends\s+GodotBehaviour/);
+assert.doesNotMatch(managerSource, /\bbridge\s*\.\s*call\s*\(\s*["']papi\.object\.(?:set|get|call)["']/);
+
 const entry = require(path.join(outputDir, "entry.js"));
 const calls = [];
 const events = [];

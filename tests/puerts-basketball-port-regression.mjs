@@ -19,6 +19,11 @@ buildMiniGameJsResources({
 });
 fs.writeFileSync(path.join(outputDir, "package.json"), JSON.stringify({ type: "commonjs" }), "utf8");
 
+assert.match(
+  fs.readFileSync(path.join(root, "sample-game/puerts-basketball/entry.ts"), "utf8"),
+  /GodotBehaviourRegistry|registerBehaviour/,
+);
+
 const rawObjectPapiCallPattern = /\bbridge\s*\.\s*call\s*\(\s*["']papi\.object\.(?:set|get|call)["']/;
 for (const source of [
   'bridge.call("papi.object.set"',

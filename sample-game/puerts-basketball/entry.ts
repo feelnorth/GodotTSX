@@ -1,29 +1,27 @@
-import { JSBallBehaviour } from "./JSBallBehaviour";
-import { JSGameManager } from "./JSGameManager";
+import { JSBallBehaviour as JSBallBehaviourClass } from "./JSBallBehaviour";
+import { JSGameManager as JSGameManagerClass } from "./JSGameManager";
 import {
   GodotBasketballContext,
   GodotBridge,
+  GodotBehaviourRegistry,
   GodotJsBehaviourHost,
 } from "./Base/godot";
 
-function makeFactory<TArgs extends readonly unknown[], TValue>(cls: new (...args: TArgs) => TValue) {
-  return function create(...args: TArgs): TValue {
-    return new cls(...args);
-  };
-}
+const registry = new GodotBehaviourRegistry()
+  .register("JSBallBehaviour", JSBallBehaviourClass)
+  .register("JSGameManager", JSGameManagerClass);
 
-const JSBallBehaviourFactory = makeFactory(JSBallBehaviour);
-const JSGameManagerFactory = makeFactory(JSGameManager);
+const factories = registry.factories;
+const JSBallBehaviour = factories.JSBallBehaviour;
+const JSGameManager = factories.JSGameManager;
 
 function createGodotJsBehaviourHost(bridge: GodotBridge, context?: GodotBasketballContext): GodotJsBehaviourHost {
-  return new GodotJsBehaviourHost({
-    JSBallBehaviour: JSBallBehaviourFactory,
-    JSGameManager: JSGameManagerFactory,
-  }, bridge, context);
+  return new GodotJsBehaviourHost(factories, bridge, context);
 }
 
 export {
   createGodotJsBehaviourHost,
-  JSBallBehaviourFactory as JSBallBehaviour,
-  JSGameManagerFactory as JSGameManager,
+  factories,
+  JSBallBehaviour,
+  JSGameManager,
 };

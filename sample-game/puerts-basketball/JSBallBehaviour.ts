@@ -1,8 +1,8 @@
-import { GodotJsBehaviour } from "./Base/base";
+import { GodotBehaviour } from "./Base/godot";
 import type { GodotObjectRef, GodotVariantInput } from "./Base/godot";
 import { JSGameManager } from "./JSGameManager";
 
-class JSBallBehaviour extends GodotJsBehaviour<GodotObjectRef> {
+class JSBallBehaviour extends GodotBehaviour<GodotObjectRef> {
   protected prescore = false;
 
   async OnTriggerEnter(trigger: GodotObjectRef): Promise<void> {

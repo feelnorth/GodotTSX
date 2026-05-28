@@ -1,17 +1,10 @@
-import type { GodotObjectRef } from "./godot";
+import { GodotBehaviour } from "./godot";
+import type { GodotBehaviourContext, GodotObjectRef } from "./godot";
 
-class GodotJsBehaviour<TNode extends GodotObjectRef> {
-  public _mb: TNode;
-
-  constructor(mb: TNode) {
-    this._mb = mb;
+class GodotJsBehaviour<TNode extends GodotObjectRef> extends GodotBehaviour<TNode> {
+  constructor(mb: TNode, context: GodotBehaviourContext) {
+    super(mb, context);
   }
-
-  Start(): void | Promise<void> {}
-
-  Update(): void | Promise<void> {}
-
-  OnTriggerEnter(_other: GodotObjectRef): void | Promise<void> {}
 }
 
 export { GodotJsBehaviour };

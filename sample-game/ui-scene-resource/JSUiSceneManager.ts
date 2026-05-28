@@ -1,17 +1,13 @@
-import { GodotJsBehaviour } from "./Base/base";
 import {
+  GodotBehaviour,
   GodotBehaviourContext,
   GodotObjectRef,
-  createDefaultGodotBehaviourContext,
   createGodotFacade,
 } from "./Base/godot";
 
-class JSUiSceneManager extends GodotJsBehaviour<GodotObjectRef> {
-  private readonly context: GodotBehaviourContext;
-
-  constructor(mb: GodotObjectRef, context?: GodotBehaviourContext) {
-    super(mb);
-    this.context = context ?? createDefaultGodotBehaviourContext(mb.bridge);
+class JSUiSceneManager extends GodotBehaviour<GodotObjectRef> {
+  constructor(mb: GodotObjectRef, context: GodotBehaviourContext) {
+    super(mb, context);
   }
 
   async Start(): Promise<void> {

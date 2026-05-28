@@ -1,25 +1,22 @@
-import { JSUiSceneManager } from "./JSUiSceneManager";
+import { JSUiSceneManager as JSUiSceneManagerClass } from "./JSUiSceneManager";
 import {
   GodotBehaviourContext,
   GodotBridge,
+  GodotBehaviourRegistry,
   GodotJsBehaviourHost,
 } from "./Base/godot";
 
-function makeFactory<TArgs extends readonly unknown[], TValue>(cls: new (...args: TArgs) => TValue) {
-  return function create(...args: TArgs): TValue {
-    return new cls(...args);
-  };
-}
+const registry = new GodotBehaviourRegistry()
+  .register("JSUiSceneManager", JSUiSceneManagerClass);
 
-const JSUiSceneManagerFactory = makeFactory(JSUiSceneManager);
+const factories = registry.factories;
+const JSUiSceneManager = factories.JSUiSceneManager;
 
 function createGodotJsBehaviourHost(bridge: GodotBridge, context?: GodotBehaviourContext): GodotJsBehaviourHost {
-  return new GodotJsBehaviourHost({
-    JSUiSceneManager: JSUiSceneManagerFactory,
-  }, bridge, context);
+  return new GodotJsBehaviourHost(factories, bridge, context);
 }
 
 export {
   createGodotJsBehaviourHost,
-  JSUiSceneManagerFactory as JSUiSceneManager,
+  JSUiSceneManager,
 };

@@ -50,9 +50,16 @@ export interface GodotBehaviourContext {
   readonly recordEvent?: (type: string, detail?: GodotVariantInput) => void;
 }
 
+export interface GodotBehaviourContextOptions {
+  readonly input?: Partial<GodotInputState>;
+  readonly now?: () => number;
+  readonly setTimeout?: (callback: () => void, ms: number) => unknown;
+  readonly recordEvent?: (type: string, detail?: GodotVariantInput) => void;
+}
+
 export type GodotJsBehaviourFactory = (
   mb: GodotObjectRef,
-  context?: GodotBehaviourContext,
+  context: GodotBehaviourContext,
 ) => GodotJsBehaviourInstance;
 
 export type GodotJsBehaviourFactoryMap = Record<string, GodotJsBehaviourFactory>;
@@ -159,16 +166,57 @@ export class GodotFacade {
   };
 }
 
+export class GodotBehaviour<TNode extends GodotObjectRef = GodotObjectRef> implements GodotJsBehaviourInstance {
+  public readonly _mb: TNode;
+  public readonly node: TNode;
+
+  constructor(
+    mb: TNode,
+    readonly context: GodotBehaviourContext,
+  ) {
+    this._mb = mb;
+    this.node = mb;
+  }
+
+  Start?(): void | Promise<void>;
+  Update?(delta?: number): void | Promise<void>;
+}
+
+export type GodotBehaviourClass<TNode extends GodotObjectRef = GodotObjectRef> = new (
+  node: TNode,
+  context: GodotBehaviourContext,
+) => GodotJsBehaviourInstance;
+
+export class GodotBehaviourRegistry {
+  private readonly registeredFactories: GodotJsBehaviourFactoryMap = {};
+
+  register<TNode extends GodotObjectRef = GodotObjectRef>(
+    name: string,
+    BehaviourClass: GodotBehaviourClass<TNode>,
+  ): this {
+    this.registeredFactories[name] = (node, context) => new BehaviourClass(node as TNode, context);
+    return this;
+  }
+
+  get factories(): GodotJsBehaviourFactoryMap {
+    return { ...this.registeredFactories };
+  }
+}
+
 export class GodotJsBehaviourHost {
   private readonly instances = new Map<string, GodotJsBehaviourInstance>();
-  private readonly context: GodotBehaviourContext;
+  private readonly runtimeContext: GodotBehaviourContext;
 
   constructor(
     private readonly factories: GodotJsBehaviourFactoryMap,
     private readonly bridge: GodotBridge,
     context?: GodotBehaviourContext,
   ) {
-    this.context = context ?? createDefaultGodotBehaviourContext(bridge);
+    this.runtimeContext = context ?? createDefaultGodotBehaviourContext(bridge);
+  }
+
+  get context(): GodotBehaviourContext {
+    return this.runtimeContext;
   }
 
   async dispatchEvent(event: GodotBehaviourEvent): Promise<{ readonly status: string; readonly handle?: string }> {
@@ -197,7 +245,7 @@ export class GodotJsBehaviourHost {
       return { status: "missing_factory", handle };
     }
     const objectHandle = normalizeObjectHandle(payload.object, handle, className);
-    const instance = factory(wrapGodotObject(this.bridge, objectHandle), this.context);
+    const instance = factory(wrapGodotObject(this.bridge, objectHandle), this.runtimeContext);
     this.instances.set(handle, instance);
     if (typeof instance.Start === "function") {
       await instance.Start();
@@ -228,6 +276,23 @@ export function createDefaultGodotBehaviourContext(bridge: GodotBridge): GodotBe
     },
     now: () => Date.now(),
     setTimeout: (callback, ms) => setTimeout(callback, ms),
+  };
+}
+
+export function createGodotBehaviourContext(
+  bridge: GodotBridge,
+  options: GodotBehaviourContextOptions = {},
+): GodotBehaviourContext {
+  const defaults = createDefaultGodotBehaviourContext(bridge);
+  return {
+    bridge,
+    input: {
+      ...defaults.input,
+      ...options.input,
+    },
+    now: options.now ?? defaults.now,
+    setTimeout: options.setTimeout ?? defaults.setTimeout,
+    recordEvent: options.recordEvent,
   };
 }
 

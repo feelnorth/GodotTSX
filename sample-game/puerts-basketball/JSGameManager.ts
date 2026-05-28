@@ -1,5 +1,5 @@
-import { GodotJsBehaviour } from "./Base/base";
 import {
+  GodotBehaviour,
   GodotBasketballContext,
   GodotVariantInput,
   GodotObjectHandle,
@@ -9,17 +9,15 @@ import {
   wrapGodotObject,
 } from "./Base/godot";
 
-class JSGameManager extends GodotJsBehaviour<GodotObjectRef> {
+class JSGameManager extends GodotBehaviour<GodotObjectRef> {
   public static instance: JSGameManager;
 
   protected pressed = 0;
   protected useTouch = false;
   protected currentBall: GodotObjectRef | null = null;
-  protected context: GodotBasketballContext;
 
   constructor(mb: GodotObjectRef, context?: GodotBasketballContext) {
-    super(mb);
-    this.context = context ?? createDefaultBasketballContext(mb.bridge);
+    super(mb, context ?? createDefaultBasketballContext(mb.bridge));
   }
 
   async Start(): Promise<void> {

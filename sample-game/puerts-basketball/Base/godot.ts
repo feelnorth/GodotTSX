@@ -47,7 +47,7 @@ export interface GodotJsBehaviourInstance {
 
 export type GodotJsBehaviourFactory = (
   mb: GodotObjectRef,
-  context?: GodotBasketballContext,
+  context: GodotBasketballContext,
 ) => GodotJsBehaviourInstance;
 
 export type GodotJsBehaviourFactoryMap = Record<string, GodotJsBehaviourFactory>;
@@ -63,6 +63,15 @@ export interface GodotBasketballContext {
   readonly input: GodotBasketballInputState;
   readonly now: () => number;
   readonly setTimeout: (callback: () => void, ms: number) => unknown;
+  readonly recordEvent?: (type: string, detail?: GodotVariantInput) => void;
+}
+
+export type GodotBehaviourContext = GodotBasketballContext;
+
+export interface GodotBehaviourContextOptions {
+  readonly input?: Partial<GodotBasketballInputState>;
+  readonly now?: () => number;
+  readonly setTimeout?: (callback: () => void, ms: number) => unknown;
   readonly recordEvent?: (type: string, detail?: GodotVariantInput) => void;
 }
 
@@ -102,6 +111,44 @@ export class GodotObjectRef {
       handle: this.handle,
       className: this.className,
     };
+  }
+}
+
+export class GodotBehaviour<TNode extends GodotObjectRef = GodotObjectRef> implements GodotJsBehaviourInstance {
+  public readonly _mb: TNode;
+  public readonly node: TNode;
+
+  constructor(
+    mb: TNode,
+    readonly context: GodotBehaviourContext,
+  ) {
+    this._mb = mb;
+    this.node = mb;
+  }
+
+  Start?(): void | Promise<void>;
+  Update?(delta?: number): void | Promise<void>;
+  OnTriggerEnter?(other: GodotObjectRef): void | Promise<void>;
+}
+
+export type GodotBehaviourClass<TNode extends GodotObjectRef = GodotObjectRef> = new (
+  node: TNode,
+  context: GodotBehaviourContext,
+) => GodotJsBehaviourInstance;
+
+export class GodotBehaviourRegistry {
+  private readonly registeredFactories: GodotJsBehaviourFactoryMap = {};
+
+  register<TNode extends GodotObjectRef = GodotObjectRef>(
+    name: string,
+    BehaviourClass: GodotBehaviourClass<TNode>,
+  ): this {
+    this.registeredFactories[name] = (node, context) => new BehaviourClass(node as TNode, context);
+    return this;
+  }
+
+  get factories(): GodotJsBehaviourFactoryMap {
+    return { ...this.registeredFactories };
   }
 }
 
@@ -214,6 +261,23 @@ export function createDefaultBasketballContext(bridge: GodotBridge): GodotBasket
     },
     now: () => Date.now(),
     setTimeout: (callback, ms) => setTimeout(callback, ms),
+  };
+}
+
+export function createGodotBehaviourContext(
+  bridge: GodotBridge,
+  options: GodotBehaviourContextOptions = {},
+): GodotBehaviourContext {
+  const defaults = createDefaultBasketballContext(bridge);
+  return {
+    bridge,
+    input: {
+      ...defaults.input,
+      ...options.input,
+    },
+    now: options.now ?? defaults.now,
+    setTimeout: options.setTimeout ?? defaults.setTimeout,
+    recordEvent: options.recordEvent,
   };
 }
 
