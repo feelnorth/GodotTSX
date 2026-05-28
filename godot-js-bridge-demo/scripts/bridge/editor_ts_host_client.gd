@@ -18,6 +18,7 @@ var _bridge: Object = null
 var _buffer := ""
 var _connected := false
 var _pending_messages: Array[Dictionary] = []
+var _recent_runtime_logs: Array[Dictionary] = []
 
 
 func _ready() -> void:
@@ -77,7 +78,8 @@ func get_snapshot() -> Dictionary:
 		"connected": _connected,
 		"host": host,
 		"port": port,
-		"pendingMessageCount": _pending_messages.size()
+		"pendingMessageCount": _pending_messages.size(),
+		"recentRuntimeLogs": _recent_runtime_logs.duplicate(true)
 	}
 
 
@@ -151,11 +153,23 @@ func _handle_runtime_log(message: Dictionary) -> void:
 		runtime_log.emit("warn", "runtime_log_payload_invalid", {})
 		return
 	var detail: Variant = payload["detail"] if payload.has("detail") else {}
+	_record_runtime_log(String(payload.get("level", "info")), String(payload.get("event", "runtime_log")), detail)
 	runtime_log.emit(
 		String(payload.get("level", "info")),
 		String(payload.get("event", "runtime_log")),
 		detail
 	)
+
+
+func _record_runtime_log(level: String, event: String, detail: Variant) -> void:
+	_recent_runtime_logs.append({
+		"level": level,
+		"event": event,
+		"detail": detail,
+		"timestamp": Time.get_ticks_msec()
+	})
+	while _recent_runtime_logs.size() > 100:
+		_recent_runtime_logs.pop_front()
 
 
 func _handle_fatal(message: Dictionary) -> void:

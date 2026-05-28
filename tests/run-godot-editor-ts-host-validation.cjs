@@ -3,6 +3,7 @@
 
 const childProcess = require("child_process");
 const fs = require("fs");
+const net = require("net");
 const path = require("path");
 const { buildMiniGameJsResources } = require("../tools/build-minigame-js-resources/build-minigame-js-resources.cjs");
 
@@ -13,12 +14,6 @@ let host = null;
 
 function wait(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
-}
-
-function killHost() {
-  if (host && !host.killed) {
-    host.kill();
-  }
 }
 
 async function main() {
@@ -80,13 +75,64 @@ async function main() {
     if (!result.stdout.includes("basketball_editor_ts_host_connected")) {
       throw new Error("Godot validation did not prove editor TS Host connection.");
     }
+    if (!result.stdout.includes("basketball_editor_ts_host_no_gdscript_ball_before_ts_start")) {
+      throw new Error("Godot validation did not prove TS Host mode starts without a GDScript-owned ball.");
+    }
+    if (!result.stdout.includes("basketball_editor_ts_host_ts_ball_spawned_event")) {
+      throw new Error("Godot validation did not prove TS runtime logged the Basketball spawn.");
+    }
     if (!result.stdout.includes("basketball_editor_ts_host_ts_spawned_ball")) {
       throw new Error("Godot validation did not prove TS spawned Basketball ball.");
     }
     console.log("Godot editor TS Host validation passed.");
   } finally {
-    killHost();
+    await stopHostAndVerifyPortReleased(port);
   }
+}
+
+async function stopHostAndVerifyPortReleased(portToCheck) {
+  await stopHost();
+  await assertPortCanListen(portToCheck);
+}
+
+function stopHost() {
+  if (!host) {
+    return Promise.resolve();
+  }
+  if (host.exitCode !== null || host.signalCode !== null) {
+    return Promise.resolve();
+  }
+  return new Promise(resolve => {
+    const timeout = setTimeout(() => {
+      if (host && !host.killed) {
+        host.kill("SIGKILL");
+      }
+      resolve();
+    }, 5000);
+    host.once("close", () => {
+      clearTimeout(timeout);
+      resolve();
+    });
+    host.kill();
+  });
+}
+
+function assertPortCanListen(portToCheck) {
+  return new Promise((resolve, reject) => {
+    const probe = net.createServer();
+    probe.once("error", error => {
+      reject(new Error(`Editor TS Host port ${portToCheck} was not released: ${error.message}`));
+    });
+    probe.listen(portToCheck, "127.0.0.1", () => {
+      probe.close(error => {
+        if (error) {
+          reject(error);
+        } else {
+          resolve();
+        }
+      });
+    });
+  });
 }
 
 main().catch(error => {

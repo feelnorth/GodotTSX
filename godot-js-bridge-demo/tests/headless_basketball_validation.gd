@@ -49,6 +49,10 @@ func _run() -> void:
 			_check(static_environment.ambient_light_source == Environment.AMBIENT_SOURCE_COLOR, "basketball_editor_static_ambient_uses_unity_probe_color")
 			_check(_color_close(static_environment.ambient_light_color, Color(0.118220739, 0.190076739, 0.340963334, 1.0)), "basketball_editor_static_ambient_probe_floor_color")
 	root.add_child(scene)
+	if OS.get_environment("JSBRADGE_BASKETBALL_EDITOR_TS_HOST_VALIDATION") == "1":
+		_check(bool(scene.get("editor_ts_first_enabled")), "basketball_editor_ts_first_enabled_from_env")
+		var pre_ts_start_state = scene.get_game_state() if scene.has_method("get_game_state") else {}
+		_check(pre_ts_start_state.get("hasBall") == false, "basketball_editor_ts_host_no_gdscript_ball_before_ts_start")
 	await process_frame
 	_reference_manifest_required = OS.get_environment("JSBRADGE_BASKETBALL_REFERENCE_MANIFEST").strip_edges() != ""
 	_reference_manifest = _load_reference_manifest()
@@ -82,9 +86,11 @@ func _run() -> void:
 		_check(bool(final_editor_host_snapshot.get("connected", false)), "basketball_editor_ts_host_connected")
 		for frame in range(180):
 			await process_frame
-			var pending_ts_state = manager.get_game_state() if manager != null and manager.has_method("get_game_state") else {}
-			if pending_ts_state.get("hasBall") == true:
+			var pending_ts_snapshot: Dictionary = editor_host_client.get_snapshot() if editor_host_client != null and editor_host_client.has_method("get_snapshot") else {}
+			if _snapshot_has_runtime_log(pending_ts_snapshot, "basketball-ts-ball-spawned"):
 				break
+		var editor_ts_snapshot: Dictionary = editor_host_client.get_snapshot() if editor_host_client != null and editor_host_client.has_method("get_snapshot") else {}
+		_check(_snapshot_has_runtime_log(editor_ts_snapshot, "basketball-ts-ball-spawned"), "basketball_editor_ts_host_ts_ball_spawned_event")
 		var editor_ts_state = manager.get_game_state() if manager != null and manager.has_method("get_game_state") else {}
 		_check(editor_ts_state.get("hasBall") == true, "basketball_editor_ts_host_ts_spawned_ball")
 	_check(court_asset != null, "basketball_puerts_court_asset_instanced")
@@ -453,6 +459,16 @@ func _check(condition: bool, name: String) -> void:
 func _has_event_type(events: Array, event_type: String) -> bool:
 	for event in events:
 		if typeof(event) == TYPE_DICTIONARY and String(event.get("type", "")) == event_type:
+			return true
+	return false
+
+
+func _snapshot_has_runtime_log(snapshot: Dictionary, event_type: String) -> bool:
+	var logs = snapshot.get("recentRuntimeLogs", [])
+	if not logs is Array:
+		return false
+	for log_entry in logs:
+		if typeof(log_entry) == TYPE_DICTIONARY and String(log_entry.get("event", "")) == event_type:
 			return true
 	return false
 
