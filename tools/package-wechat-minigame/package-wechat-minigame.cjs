@@ -851,92 +851,37 @@ function createBasketballPapiSmokeSource() {
         throw new Error("Basketball profile smoke expected an initial frozen ball.");
       }
 
-      const spawnedBall = callPapiSmoke("papi.object.call", {
-        target: handles.manager,
-        method: "spawn_ball",
-        args: []
-      });
-      if (!spawnedBall || spawnedBall.__godotType !== "ObjectRef") {
-        throw new Error("Basketball spawn_ball did not return a Godot ObjectRef.");
-      }
-
-      callPapiSmoke("papi.object.call", {
-        target: handles.manager,
-        method: "shoot_ball",
-        args: [0.75]
-      });
-      const shotState = callPapiSmoke("papi.object.call", {
-        target: handles.manager,
-        method: "get_game_state",
-        args: []
-      });
-      const velocity = shotState && shotState.ballVelocity;
-      if (!shotState || shotState.ballFrozen !== false || !velocity || velocity.__godotType !== "Vector3" || Number(velocity.y || 0) <= 3) {
-        throw new Error("Basketball profile smoke did not observe a launched ball.");
-      }
       const renderProfile = callPapiSmoke("papi.object.call", {
         target: handles.manager,
         method: "get_render_profile_snapshot",
         args: []
       });
 
-      return runBasketballTouchInputSmoke(handles).then(function finishBasketballSmoke() {
-        callPapiSmoke("papi.object.call", {
-          target: handles.manager,
-          method: "record_prescore",
-          args: [spawnedBall]
-        });
-        callPapiSmoke("papi.object.call", {
-          target: handles.manager,
-          method: "record_score",
-          args: [spawnedBall]
-        });
-        const scoredState = callPapiSmoke("papi.object.call", {
-          target: handles.manager,
-          method: "get_game_state",
-          args: []
-        });
+      return runBasketballTouchInputSmoke(handles).then(function runScoreSmoke(shotState) {
         const beforeScore = initialState.score;
-        const afterScore = scoredState && scoredState.score;
-        if (
-          !scoredState ||
-          typeof beforeScore !== "number" ||
-          !Number.isFinite(beforeScore) ||
-          typeof afterScore !== "number" ||
-          !Number.isFinite(afterScore) ||
-          afterScore <= beforeScore
-        ) {
-          throw new Error("Basketball score chain did not increase score.");
-        }
-        recordRuntimeLog("info", "basketball-score-chain-observed", {
-          profile: "basketball",
-          beforeScore: beforeScore,
-          afterScore: afterScore
+        return runBasketballTsScoreSmoke(handles, beforeScore).then(function finishBasketballSmoke(scoredState) {
+          const velocity = shotState && shotState.ballVelocity;
+          recordRuntimeLog("info", "basketball-commercial-smoke-passed", {
+            profile: "basketball",
+            source: "puerts-ts-first",
+            managerHandle: handles.manager,
+            initialState: initialState,
+            shotState: shotState,
+            scoredState: scoredState,
+            renderProfile: renderProfile
+          });
+          root.__jsbradgePapiSmoke = {
+            status: "passed",
+            profile: "basketball",
+            completedAt: Date.now(),
+            operations: 5,
+            managerHandle: handles.manager,
+            ballVelocity: velocity,
+            tsFirst: true
+          };
+          recordRuntimeLog("info", "papi-basketball-smoke-passed", root.__jsbradgePapiSmoke);
+          recordRuntimeLog("info", "papi-smoke-passed", root.__jsbradgePapiSmoke);
         });
-        recordRuntimeLog("info", "basketball-shot-state-changed", {
-          profile: "basketball",
-          ballFrozen: shotState.ballFrozen,
-          ballVelocity: velocity
-        });
-        recordRuntimeLog("info", "basketball-commercial-smoke-passed", {
-          profile: "basketball",
-          managerHandle: handles.manager,
-          spawnedBallHandle: spawnedBall.handle || "",
-          initialState: initialState,
-          shotState: shotState,
-          renderProfile: renderProfile
-        });
-        root.__jsbradgePapiSmoke = {
-          status: "passed",
-          profile: "basketball",
-          completedAt: Date.now(),
-          operations: 5,
-          managerHandle: handles.manager,
-          spawnedBallHandle: spawnedBall.handle || "",
-          ballVelocity: velocity
-        };
-        recordRuntimeLog("info", "papi-basketball-smoke-passed", root.__jsbradgePapiSmoke);
-        recordRuntimeLog("info", "papi-smoke-passed", root.__jsbradgePapiSmoke);
       });
     }).catch(function onBasketballPapiSmokeError(error) {
       root.__jsbradgePapiSmoke = {
@@ -997,11 +942,112 @@ function createBasketballPapiSmokeSource() {
       })
       .then(function assertSecondUpdate(result) {
         assertBehaviourUpdateResult(result, "second touch update");
+        const shotState = callPapiSmoke("papi.object.call", {
+          target: handles.manager,
+          method: "get_game_state",
+          args: []
+        });
+        const velocity = shotState && shotState.ballVelocity;
+        if (!shotState || shotState.ballFrozen !== false || !velocity || velocity.__godotType !== "Vector3" || Number(velocity.y || 0) <= 3) {
+          throw new Error("Basketball TS touch/update chain did not launch the current ball.");
+        }
         recordRuntimeLog("info", "basketball-touch-input-observed", {
           profile: "basketball",
           source: "wechat-touch-to-puerts-host"
         });
+        recordRuntimeLog("info", "basketball-shot-state-changed", {
+          profile: "basketball",
+          source: "puerts-ts-behaviour",
+          ballFrozen: shotState.ballFrozen,
+          ballVelocity: velocity
+        });
+        return shotState;
       });
+  }
+
+  function runBasketballTsScoreSmoke(handles, beforeScore) {
+    const behaviourHost = root.__jsbradgeGodotJsBehaviourHost;
+    if (!behaviourHost || typeof behaviourHost.dispatchEvent !== "function") {
+      throw new Error("Basketball behaviour host is missing for score smoke.");
+    }
+    const ballHandle = findBasketballBallBehaviourHandle();
+    if (!ballHandle) {
+      throw new Error("Basketball score smoke could not find a JSBallBehaviour instance.");
+    }
+    return Promise.resolve()
+      .then(function dispatchPrescoreTrigger() {
+        return behaviourHost.dispatchEvent({
+          type: "godot.behaviour.trigger_enter",
+          payload: {
+            handle: ballHandle,
+            other: { __godotType: "ObjectRef", handle: "prescore_trigger", className: "Area3D" }
+          }
+        });
+      })
+      .then(function dispatchScoreTrigger() {
+        return behaviourHost.dispatchEvent({
+          type: "godot.behaviour.trigger_enter",
+          payload: {
+            handle: ballHandle,
+            other: { __godotType: "ObjectRef", handle: "scored_trigger", className: "Area3D" }
+          }
+        });
+      })
+      .then(function assertScoreChain() {
+        const scoredState = callPapiSmoke("papi.object.call", {
+          target: handles.manager,
+          method: "get_game_state",
+          args: []
+        });
+        const afterScore = scoredState && scoredState.score;
+        if (
+          !scoredState ||
+          typeof beforeScore !== "number" ||
+          !Number.isFinite(beforeScore) ||
+          typeof afterScore !== "number" ||
+          !Number.isFinite(afterScore) ||
+          afterScore <= beforeScore
+        ) {
+          throw new Error("Basketball TS trigger chain did not increase score.");
+        }
+        recordRuntimeLog("info", "basketball-score-chain-observed", {
+          profile: "basketball",
+          source: "puerts-ts-behaviour",
+          ballHandle: ballHandle,
+          beforeScore: beforeScore,
+          afterScore: afterScore
+        });
+        return scoredState;
+      });
+  }
+
+  function findBasketballBallBehaviourHandle() {
+    const behaviourHost = root.__jsbradgeGodotJsBehaviourHost;
+    const snapshot = behaviourHost && behaviourHost.snapshot;
+    const handles = snapshot && Array.isArray(snapshot.handles) ? snapshot.handles : [];
+    let newestBallHandle = "";
+    let newestBallId = -1;
+    for (const handle of handles) {
+      const text = String(handle || "");
+      const match = /^basketball_ball_(\\d+)$/.exec(text);
+      if (match) {
+        const id = Number(match[1]);
+        if (Number.isFinite(id) && id > newestBallId) {
+          newestBallId = id;
+          newestBallHandle = text;
+        }
+      }
+    }
+    if (newestBallHandle) {
+      return newestBallHandle;
+    }
+    for (const handle of handles) {
+      const text = String(handle || "");
+      if (text !== "basketball_manager" && text.toLowerCase().indexOf("ball") >= 0) {
+        return text;
+      }
+    }
+    return "";
   }
 
   function assertBasketballTouchInputState(label, expected) {

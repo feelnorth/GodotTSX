@@ -243,6 +243,7 @@ async function main() {
   assert.match(gameJs, /installGodotJsBehaviourRuntime/);
   assert.match(gameJs, /godot-js-behaviour-host-installed/);
   assert.match(gameJs, /papi-basketball-smoke-passed/);
+  assertBasketballTsFirstRuntime(gameJs, manifest);
   if (expectedProfile.name === "basketball") {
     assertWechatCompatibleBasketballTextureImport();
     assert.strictEqual(
@@ -500,6 +501,34 @@ function read(relativePath) {
 
 function readJson(relativePath) {
   return JSON.parse(read(relativePath));
+}
+
+function assertBasketballTsFirstRuntime(gameJs, manifest) {
+  const profileName = manifest && manifest.profile && manifest.profile.name;
+  if (profileName !== "basketball") {
+    return;
+  }
+  const policy = manifest.profile.commercialPolicy || {};
+  assert.strictEqual(
+    policy.puertsTsOwnsBusinessLogic,
+    true,
+    "Basketball commercial profile must declare TS-owned business logic.",
+  );
+  assert.doesNotMatch(
+    gameJs,
+    /(?:^|[,{]\s*)["']?method["']?\s*:\s*["']shoot_ball["']/,
+    "Basketball WeChat runtime smoke must not call Godot shoot_ball directly; use TS touch/update behaviour instead.",
+  );
+  assert.doesNotMatch(
+    gameJs,
+    /(?:^|[,{]\s*)["']?method["']?\s*:\s*["']record_prescore["']/,
+    "Basketball WeChat runtime smoke must not call record_prescore directly; use JSBallBehaviour trigger events instead.",
+  );
+  assert.doesNotMatch(
+    gameJs,
+    /(?:^|[,{]\s*)["']?method["']?\s*:\s*["']record_score["']/,
+    "Basketball WeChat runtime smoke must not call record_score directly; use JSBallBehaviour trigger events instead.",
+  );
 }
 
 function assertWechatCompatibleBasketballTextureImport() {
