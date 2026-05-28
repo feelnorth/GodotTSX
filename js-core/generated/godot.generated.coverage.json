@@ -1,4 +1,12 @@
 {
+  "generatedBy": "generate-godot-api",
+  "exposedClassCount": 21,
+  "sourceClassCount": 26,
+  "nodeClassCount": 10,
+  "resourceClassCount": 6,
+  "signalCount": 26,
+  "methodCount": 107,
+  "propertyCount": 42,
   "classes": 26,
   "singletons": 4,
   "generatedClasses": 21,

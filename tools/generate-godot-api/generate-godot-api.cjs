@@ -1,6 +1,34 @@
 const fs = require("fs");
 const path = require("path");
 
+class GeneratorError extends Error {
+  constructor(message, details = {}) {
+    super(message);
+    this.name = "GeneratorError";
+    this.details = details;
+  }
+}
+
+function failGenerator(message, details) {
+  const error = {
+    errorCode: "godot_api_generator_error",
+    message,
+    details,
+  };
+  console.error(JSON.stringify(error, null, 2));
+  process.exit(1);
+}
+
+function ensureArray(value, field, className) {
+  if (value === undefined) {
+    return [];
+  }
+  if (!Array.isArray(value)) {
+    throw new GeneratorError(`Invalid ${field}`, { className, field });
+  }
+  return value;
+}
+
 const [, , inputPath, outputPath, exposurePathArg] = process.argv;
 
 if (!inputPath || !outputPath) {
@@ -8,6 +36,7 @@ if (!inputPath || !outputPath) {
   process.exit(1);
 }
 
+try {
 const api = JSON.parse(fs.readFileSync(inputPath, "utf8"));
 const sourceClasses = Array.isArray(api.classes) ? api.classes : [];
 const sourceSingletons = Array.isArray(api.singletons) ? api.singletons : [];
@@ -280,7 +309,7 @@ function collectInheritedItems(cls, field) {
 
   const byName = new Map();
   for (const chainItem of chain) {
-    for (const item of chainItem[field] ?? []) {
+    for (const item of ensureArray(chainItem[field], field, chainItem.name)) {
       byName.set(item.name, item);
     }
   }
@@ -301,7 +330,7 @@ function collectExposedItems(cls, field) {
     return [];
   }
   if (exposure?.includeInherits === false) {
-    return cls[field] ?? [];
+    return ensureArray(cls[field], field, cls.name);
   }
   return collectInheritedItems(cls, field);
 }
@@ -507,6 +536,14 @@ const classDefinitions = [];
 const facadeClassRegistry = {};
 const inheritanceRegistry = {};
 const coverage = {
+  generatedBy: "generate-godot-api",
+  exposedClassCount: 0,
+  sourceClassCount: sourceClasses.length,
+  nodeClassCount: 0,
+  resourceClassCount: 0,
+  signalCount: 0,
+  methodCount: 0,
+  propertyCount: 0,
   classes: sourceClasses.length,
   singletons: singletons.length,
   generatedClasses: 0,
@@ -522,6 +559,16 @@ for (const cls of classes) {
   const methods = collectExposedItems(cls, "methods");
   const signals = collectExposedItems(cls, "signals");
   const enums = collectExposedItems(cls, "enums");
+  const classKind = classKindFor(cls);
+  coverage.exposedClassCount += 1;
+  if (classKind === "node") {
+    coverage.nodeClassCount += 1;
+  } else if (classKind === "resource") {
+    coverage.resourceClassCount += 1;
+  }
+  coverage.propertyCount += properties.length;
+  coverage.methodCount += methods.length;
+  coverage.signalCount += signals.length;
   coverage.generatedClasses += 1;
   coverage.generatedProperties += properties.length;
   coverage.generatedMethods += methods.length;
@@ -655,3 +702,9 @@ fs.writeFileSync(
   `${JSON.stringify(coverage, null, 2)}\n`,
 );
 console.log(`Generated ${outputPath} from ${inputPath}`);
+} catch (error) {
+  if (error instanceof GeneratorError) {
+    failGenerator(error.message, error.details);
+  }
+  throw error;
+}

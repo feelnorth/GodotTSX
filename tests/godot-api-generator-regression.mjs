@@ -26,6 +26,7 @@ const __dirname = path.dirname(__filename);
 const root = path.resolve(__dirname, "..");
 const generatedPath = path.join(root, "js-core/generated/godot.generated.ts");
 const generated = fs.readFileSync(generatedPath, "utf8");
+const coverage = JSON.parse(fs.readFileSync(path.join(root, "js-core/generated/godot.generated.coverage.json"), "utf8"));
 const generatorSource = fs.readFileSync(path.join(root, "tools/generate-godot-api/generate-godot-api.cjs"), "utf8");
 
 const generatedChecksDir = fs.mkdtempSync(path.join(root, ".generated-checks-"));
@@ -126,6 +127,17 @@ assert.ok(GODOT_GENERATED_PAPI_CLASS_DEFINITIONS.some(definition => definition.c
 assert.equal(typeof GeneratedGodotApi, "function");
 assert.equal(typeof registerGeneratedGodotClasses, "function");
 assert.equal(typeof wrapGeneratedPapiObject, "function");
+assert.equal(coverage.generatedBy, "generate-godot-api");
+assert.equal(typeof coverage.exposedClassCount, "number");
+assert.equal(typeof coverage.sourceClassCount, "number");
+assert.equal(typeof coverage.nodeClassCount, "number");
+assert.equal(typeof coverage.resourceClassCount, "number");
+assert.equal(typeof coverage.signalCount, "number");
+assert.equal(typeof coverage.methodCount, "number");
+assert.equal(typeof coverage.propertyCount, "number");
+assert.ok(coverage.exposedClassCount > 0);
+assert.ok(coverage.sourceClassCount >= coverage.exposedClassCount);
+assert.ok(coverage.methodCount > 0);
 
 const transport = {
   calls: [],
