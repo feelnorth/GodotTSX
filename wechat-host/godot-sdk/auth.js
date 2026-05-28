@@ -13,6 +13,7 @@
     var settings = options || {};
     var wx = settings.wx || {};
     var diagnostics = settings.diagnostics;
+    var noCallbackTimeoutMs = 30;
 
     function messageFromError(error) {
       return (error && (error.errMsg || error.message)) || String(error);
@@ -39,12 +40,23 @@
 
       return new Promise(function (resolve) {
         var settled = false;
+        var noCallbackTimer = null;
 
         function settle(result) {
           if (!settled) {
             settled = true;
+            if (noCallbackTimer !== null) {
+              clearTimeout(noCallbackTimer);
+              noCallbackTimer = null;
+            }
             resolve(result);
           }
+        }
+
+        function startNoCallbackTimer(apiName) {
+          noCallbackTimer = setTimeout(function () {
+            settle(callbackNotInvoked(apiName));
+          }, noCallbackTimeoutMs);
         }
 
         try {
@@ -65,7 +77,7 @@
               settle(fail('WX_AUTHORIZE_FAILED', messageFromError(error), error));
             });
           } else if (!settled && task === undefined) {
-            settle(callbackNotInvoked('authorize'));
+            startNoCallbackTimer('authorize');
           }
         } catch (error) {
           record(error, 'WX_AUTHORIZE_FAILED', 'godot-sdk-auth-authorize');

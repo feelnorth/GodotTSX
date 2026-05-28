@@ -42,6 +42,14 @@
       }
 
       var cachePath = cachePathResult.value;
+      if (typeof fs.mkdirp !== 'function') {
+        return Promise.resolve(fail('FS_UNAVAILABLE', 'File system mkdirp is unavailable'));
+      }
+      var cacheDirResult = fs.mkdirp(fs.toUserPath('cache'));
+      if (!cacheDirResult.ok) {
+        return Promise.resolve(cacheDirResult);
+      }
+
       return network.downloadFile({ url: resource.url, filePath: cachePath }).then(function (result) {
         if (!result.ok) {
           return result;

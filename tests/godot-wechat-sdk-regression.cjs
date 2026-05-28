@@ -58,6 +58,7 @@ function createSandbox(options = {}) {
   const root = {
     console,
     setTimeout,
+    clearTimeout,
     GameGlobal: {},
     wx: {
       getFileSystemManager() {
@@ -145,8 +146,22 @@ async function assertSettledAfterTimer(promise, message) {
       settled = true;
     },
   );
-  await new Promise((resolve) => setTimeout(resolve, 0));
+  await new Promise((resolve) => setTimeout(resolve, 40));
   assert.equal(settled, true, message);
+}
+
+async function assertNotSettledAfterTimer(promise, message) {
+  var settled = false;
+  promise.then(
+    function () {
+      settled = true;
+    },
+    function () {
+      settled = true;
+    },
+  );
+  await Promise.resolve();
+  assert.equal(settled, false, message);
 }
 
 async function main() {
@@ -514,6 +529,83 @@ const shareTaskDelayedResult = await shareTaskDelayedSandbox.root.__jsbradgeGodo
 assert.equal(shareTaskDelayedResult.ok, true);
 assert.equal(shareTaskDelayedResult.value.errMsg, 'shareAppMessage:ok');
 
+const authUndefinedDelayedSandbox = createSandbox();
+authUndefinedDelayedSandbox.root.wx.authorize = function authorize(options) {
+  setTimeout(function () {
+    options.success({ errMsg: 'authorize:ok:undefined-delayed' });
+  }, 0);
+  return undefined;
+};
+authUndefinedDelayedSandbox.loadModule('index.js');
+const authUndefinedDelayedPromise = authUndefinedDelayedSandbox.root.__jsbradgeGodotSDK.auth.authorize({
+  scope: 'scope.userInfo',
+});
+await assertNotSettledAfterTimer(
+  authUndefinedDelayedPromise,
+  'authorize should wait for delayed callback when wx returns undefined',
+);
+const authUndefinedDelayedResult = await authUndefinedDelayedPromise;
+assert.equal(authUndefinedDelayedResult.ok, true);
+assert.equal(authUndefinedDelayedResult.value.errMsg, 'authorize:ok:undefined-delayed');
+
+const userUndefinedDelayedSandbox = createSandbox();
+userUndefinedDelayedSandbox.root.wx.getUserProfile = function getUserProfile(options) {
+  setTimeout(function () {
+    options.fail({ errMsg: 'getUserProfile:fail:undefined-delayed' });
+  }, 0);
+  return undefined;
+};
+userUndefinedDelayedSandbox.loadModule('index.js');
+const userUndefinedDelayedPromise = userUndefinedDelayedSandbox.root.__jsbradgeGodotSDK.user.getUserProfile({
+  desc: 'test',
+});
+await assertNotSettledAfterTimer(
+  userUndefinedDelayedPromise,
+  'getUserProfile should wait for delayed callback when wx returns undefined',
+);
+const userUndefinedDelayedResult = await userUndefinedDelayedPromise;
+assert.equal(userUndefinedDelayedResult.ok, false);
+assert.equal(userUndefinedDelayedResult.code, 'WX_USER_PROFILE_FAILED');
+assert.match(userUndefinedDelayedResult.message, /undefined-delayed/);
+
+const shareUndefinedDelayedSandbox = createSandbox();
+shareUndefinedDelayedSandbox.root.wx.shareAppMessage = function shareAppMessage(options) {
+  setTimeout(function () {
+    options.success({ errMsg: 'shareAppMessage:ok:undefined-delayed' });
+  }, 0);
+  return undefined;
+};
+shareUndefinedDelayedSandbox.loadModule('index.js');
+const shareUndefinedDelayedPromise = shareUndefinedDelayedSandbox.root.__jsbradgeGodotSDK.share.shareAppMessage({
+  title: 'test',
+});
+await assertNotSettledAfterTimer(
+  shareUndefinedDelayedPromise,
+  'shareAppMessage should wait for delayed callback when wx returns undefined',
+);
+const shareUndefinedDelayedResult = await shareUndefinedDelayedPromise;
+assert.equal(shareUndefinedDelayedResult.ok, true);
+assert.equal(shareUndefinedDelayedResult.value.errMsg, 'shareAppMessage:ok:undefined-delayed');
+
+const requestUndefinedDelayedSandbox = createSandbox();
+requestUndefinedDelayedSandbox.root.wx.request = function request(options) {
+  setTimeout(function () {
+    options.success({ statusCode: 200, data: { undefinedDelayed: true } });
+  }, 0);
+  return undefined;
+};
+requestUndefinedDelayedSandbox.loadModule('index.js');
+const requestUndefinedDelayedPromise = requestUndefinedDelayedSandbox.root.__jsbradgeGodotSDK.network.request({
+  url: 'https://example.test',
+});
+await assertNotSettledAfterTimer(
+  requestUndefinedDelayedPromise,
+  'request should wait for delayed callback when wx returns undefined',
+);
+const requestUndefinedDelayedResult = await requestUndefinedDelayedPromise;
+assert.equal(requestUndefinedDelayedResult.ok, true);
+assert.deepEqual(requestUndefinedDelayedResult.value.data, { undefinedDelayed: true });
+
 const authNoCallbackSandbox = createSandbox();
 authNoCallbackSandbox.root.wx.authorize = function authorize() {
   return undefined;
@@ -621,7 +713,18 @@ assert.ok(storageDiagnosticSources.includes('godot-sdk-storage-remove-failed'));
 
 const cacheSandbox = createSandbox();
 let downloadFilePath;
+const cacheCallOrder = [];
+let mkdirpPath;
+cacheSandbox.root.wx.getFileSystemManager = function getFileSystemManager() {
+  return {
+    mkdirSync(path) {
+      cacheCallOrder.push('mkdirp');
+      mkdirpPath = path;
+    },
+  };
+};
 cacheSandbox.root.wx.downloadFile = function downloadFile(options) {
+  cacheCallOrder.push('downloadFile');
   downloadFilePath = options.filePath;
   options.success({ tempFilePath: options.filePath });
 };
@@ -631,10 +734,33 @@ const cacheResult = await cacheSandbox.root.__jsbradgeGodotSDK.cache.downloadToC
   url: 'https://example.test/hero.png',
   cacheKey: 'hero.png',
 });
+assert.equal(mkdirpPath, cacheSandbox.root.__jsbradgeGodotSDK.fs.toUserPath('cache'));
 assert.equal(downloadFilePath, expectedCachePath);
+assert.deepEqual(cacheCallOrder, ['mkdirp', 'downloadFile']);
 assert.equal(cacheResult.ok, true);
 assert.equal(cacheResult.value.cachePath, expectedCachePath);
 assert.equal(cacheResult.value.tempFilePath, expectedCachePath);
+
+const cacheMkdirpFailureSandbox = createSandbox();
+let cacheMkdirpFailureDownloadCalled = false;
+cacheMkdirpFailureSandbox.root.wx.getFileSystemManager = function getFileSystemManager() {
+  return {
+    mkdirSync() {
+      throw new Error('mkdir boom');
+    },
+  };
+};
+cacheMkdirpFailureSandbox.root.wx.downloadFile = function downloadFile() {
+  cacheMkdirpFailureDownloadCalled = true;
+};
+cacheMkdirpFailureSandbox.loadModule('index.js');
+const cacheMkdirpFailureResult = await cacheMkdirpFailureSandbox.root.__jsbradgeGodotSDK.cache.downloadToCache({
+  url: 'https://example.test/hero.png',
+  cacheKey: 'hero.png',
+});
+assert.equal(cacheMkdirpFailureResult.ok, false);
+assert.equal(cacheMkdirpFailureResult.code, 'FS_MKDIRP_FAILED');
+assert.equal(cacheMkdirpFailureDownloadCalled, false);
 
 const invalidCanvasSandbox = createSandbox();
 invalidCanvasSandbox.root.wx.createCanvas = function createCanvas() {

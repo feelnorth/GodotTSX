@@ -13,6 +13,7 @@
     var settings = options || {};
     var wx = settings.wx || {};
     var diagnostics = settings.diagnostics;
+    var noCallbackTimeoutMs = 30;
 
     function messageFromError(error) {
       return (error && (error.errMsg || error.message)) || String(error);
@@ -39,12 +40,23 @@
 
       return new Promise(function (resolve) {
         var settled = false;
+        var noCallbackTimer = null;
 
         function settle(result) {
           if (!settled) {
             settled = true;
+            if (noCallbackTimer !== null) {
+              clearTimeout(noCallbackTimer);
+              noCallbackTimer = null;
+            }
             resolve(result);
           }
+        }
+
+        function startNoCallbackTimer(apiName) {
+          noCallbackTimer = setTimeout(function () {
+            settle(callbackNotInvoked(apiName));
+          }, noCallbackTimeoutMs);
         }
 
         try {
@@ -66,7 +78,7 @@
               settle(fail(failCode, messageFromError(error), error));
             });
           } else if (!settled && result === undefined) {
-            settle(callbackNotInvoked(name));
+            startNoCallbackTimer(name);
           }
         } catch (error) {
           record(error, failCode, source);
