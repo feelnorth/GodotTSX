@@ -1,6 +1,7 @@
 import { GodotJsBehaviour } from "./Base/base";
 import {
   GodotBasketballContext,
+  GodotVariantInput,
   GodotObjectHandle,
   GodotObjectRef,
   createDefaultBasketballContext,
@@ -48,17 +49,39 @@ class JSGameManager extends GodotJsBehaviour<GodotObjectRef> {
     if (!this.currentBall) {
       throw new Error("Basketball currentBall is missing.");
     }
+    const velocity = vector3(1 + 2 * power, 3 + 6 * power, 0);
     await this.currentBall.set("freeze", false);
-    await this.currentBall.set("linear_velocity", vector3(1 + 2 * power, 3 + 6 * power, 0));
+    await this.currentBall.set("linear_velocity", velocity);
+    this.recordEvent("basketball-ts-shot", {
+      power,
+      velocity,
+      ball: this.currentBall.toVariant(),
+    });
     this.context.setTimeout(() => {
       void this.spawnBall();
     }, 500);
+    this.recordEvent("basketball-ts-respawn-scheduled", {
+      delayMs: 500,
+    });
   }
 
   async spawnBall(): Promise<void> {
     const ball = await this._mb.call<GodotObjectHandle>("spawn_ball", []);
     this.currentBall = wrapGodotObject(this.context.bridge, ball);
     await this.currentBall.set("freeze", true);
+    this.recordEvent("basketball-ts-ball-spawned", {
+      ball: this.currentBall.toVariant(),
+    });
+  }
+
+  contextForEvents(): GodotBasketballContext {
+    return this.context;
+  }
+
+  protected recordEvent(type: string, detail?: GodotVariantInput): void {
+    if (typeof this.context.recordEvent === "function") {
+      this.context.recordEvent(type, detail);
+    }
   }
 }
 

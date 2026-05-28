@@ -39,6 +39,7 @@ assert.equal(typeof entry.createGodotJsBehaviourHost, "function");
 
 const calls = [];
 const scheduled = [];
+const businessEvents = [];
 const allowedObjectCallMethods = new Set(["spawn_ball", "get_game_state", "record_prescore", "record_score"]);
 const bridge = {
   call(op, params) {
@@ -74,6 +75,9 @@ const context = {
   setTimeout(callback, ms) {
     scheduled.push({ callback, ms });
     return scheduled.length;
+  },
+  recordEvent(type, detail) {
+    businessEvents.push({ type, detail });
   },
 };
 let currentNow = 1000;
@@ -151,7 +155,14 @@ assert.ok(
 );
 
 const manager = entry.JSGameManager(managerRef, context);
+const managerStartEventIndex = businessEvents.length;
 await manager.Start();
+assert.deepEqual(
+  businessEvents.slice(managerStartEventIndex).map(event => event.type),
+  ["basketball-ts-ball-spawned"],
+);
+assert.equal(businessEvents.at(-1).detail?.ball?.handle, "ball_1");
+const manualShotEventIndex = businessEvents.length;
 context.input.mouseDown = true;
 await manager.Update();
 context.input.mouseDown = false;
@@ -164,8 +175,26 @@ assert.ok(calls.some(call => call.op === "papi.object.set" && call.params.proper
 const velocitySet = calls.find(call => call.op === "papi.object.set" && call.params.property === "linear_velocity");
 assert.deepEqual(velocitySet.params.value, { __godotType: "Vector3", x: 2.5, y: 7.5, z: 0 });
 assert.equal(scheduled[0].ms, 500);
+assert.deepEqual(
+  businessEvents.slice(manualShotEventIndex).map(event => event.type),
+  ["basketball-ts-shot", "basketball-ts-respawn-scheduled"],
+);
+const shotEvent = businessEvents[manualShotEventIndex];
+assert.equal(shotEvent.detail?.power, 0.75);
+assert.deepEqual(shotEvent.detail?.velocity, { __godotType: "Vector3", x: 2.5, y: 7.5, z: 0 });
+assert.equal(shotEvent.detail?.ball?.handle, "ball_1");
+assert.equal(businessEvents[manualShotEventIndex + 1].detail?.delayMs, 500);
 scheduled[0].callback();
+for (let index = 0; index < 5; index += 1) {
+  await Promise.resolve();
+}
 assert.ok(calls.filter(call => call.op === "papi.object.call" && call.params.method === "spawn_ball").length >= 2);
+assert.deepEqual(
+  businessEvents.slice(manualShotEventIndex).map(event => event.type),
+  ["basketball-ts-shot", "basketball-ts-respawn-scheduled", "basketball-ts-ball-spawned"],
+);
+assert.match(businessEvents[manualShotEventIndex + 2].detail?.ball?.handle, /^ball_\d+$/);
+assert.notEqual(businessEvents[manualShotEventIndex + 2].detail?.ball?.handle, "ball_1");
 
 const entrySource = fs.readFileSync(path.join(outputDir, "entry.mjs.js"), "utf8");
 assert.match(entrySource, /JSGameManager/);
@@ -213,6 +242,7 @@ await host.dispatchEvent({
   },
 });
 const triggerCallStart = calls.length;
+const triggerEventStart = businessEvents.length;
 const unprescoredScoreResult = await host.dispatchEvent({
   type: "godot.behaviour.trigger_enter",
   payload: {
@@ -271,6 +301,15 @@ for (const call of triggerCalls) {
   assert.equal(call.params.args.length, 1);
   assert.ok(["ball_behaviour"].includes(call.params.args[0]?.handle));
 }
+const triggerEvents = businessEvents.slice(triggerEventStart);
+assert.deepEqual(
+  triggerEvents.map(event => event.type),
+  ["basketball-ts-prescore", "basketball-ts-score"],
+);
+assert.equal(triggerEvents[0].detail?.ball?.handle, "ball_behaviour");
+assert.equal(triggerEvents[0].detail?.trigger?.handle, "prescore_trigger");
+assert.equal(triggerEvents[1].detail?.ball?.handle, "ball_behaviour");
+assert.equal(triggerEvents[1].detail?.trigger?.handle, "scored_trigger");
 
 await host.dispatchEvent({
   type: "godot.behaviour.start",

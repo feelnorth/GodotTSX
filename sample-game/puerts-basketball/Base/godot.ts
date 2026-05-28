@@ -63,6 +63,7 @@ export interface GodotBasketballContext {
   readonly input: GodotBasketballInputState;
   readonly now: () => number;
   readonly setTimeout: (callback: () => void, ms: number) => unknown;
+  readonly recordEvent?: (type: string, detail?: GodotVariantInput) => void;
 }
 
 export class GodotObjectRef {
