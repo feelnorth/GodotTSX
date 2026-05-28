@@ -16,16 +16,15 @@ tags: ["project", "modules", "map"]
 - `js-core/runtime.ts`：商业运行时入口，统一 host、api、generated API 和 platform。
 - `js-core/generated/godot.generated.ts`：由生成器产出的 Godot API 类、注册表和工厂入口。
 - `js-core/generated/godot.generated.coverage.json`：生成 API 覆盖率摘要。
-- `js-core/demo-runtime.ts`：旧业务命令示例 runtime。
-- `godot-js-bridge-demo/scripts/bridge/bridge_runtime.gd`：Godot 侧命令和 API dispatcher。
-- `godot-js-bridge-demo/export_presets.cfg`：Godot 4.6.2 Web/WASM 导出预设。
+- Godot 工程目录下的 `scripts/bridge/bridge_runtime.gd`：Godot 侧命令和 API dispatcher。
+- Godot 工程目录下的 `export_presets.cfg`：Godot 4.6.2 Web/WASM 导出预设。
 - `wechat-host/`：微信小游戏风格 host mock。
 - `wechat-host/godot-sdk/`：Godot 微信小游戏商业 SDK，对齐 Puerts `unity-sdk/` 的平台能力适配职责，包含能力矩阵、文件系统、资源缓存、storage、network、canvas/touch、audio、auth/user/share/media、logger 和 diagnostics；不承接篮球业务逻辑，不做微信侧业务重绘。
 - `wechat-host/godot-wasm-transport.js`：微信/WASM transport 合同层，可接 dispatcher mock、Godot WASM direct function 或 Emscripten `ccall`，支持 ready/pending replay、timeout 和 event 回灌。
 - `wechat-host/puerts-minigame-compat.js`：对齐 Puerts 小游戏公开宿主边界，只提供 `global`、`wxRequire`、`__tgjsSetPromiseRejectCallback` 和 `puerts_minigame_js_resources` 路径模块加载入口。
 - `wechat-host/wechat-godot-adapter.js`：微信小游戏承载 Godot Web runtime 的最小兼容层，补齐 `window/document/fetch/Response/requestAnimationFrame/canvas` 等启动入口，并安全兼容 `navigator` 等只读宿主 getter；同时桥接 `WXWebAssembly` 到 Godot/Emscripten 期望的 `WebAssembly` 入口。它是 Godot Web 承载层，不负责 Puerts 微信适配，也不再吞掉微信 abort/unhandled rejection 红错。
 - `tools/generate-godot-api/`：Godot `extension_api.json` 风格 API 类型生成器。
-- `tools/package-wechat-minigame/`：把 `godot-js-bridge-demo/build/web` 整理为微信小游戏工程包的生成器；支持本地资源模式和 `WECHAT_MINIGAME_REMOTE_ASSET_BASE_URL` 远程 Godot `.pck` 模式，`.wasm` 默认保留包内以满足微信 `WXWebAssembly.instantiate` 路径限制。
+- `tools/package-wechat-minigame/`：把 Godot Web 导出产物整理为微信小游戏工程包的生成器；支持本地资源模式和 `WECHAT_MINIGAME_REMOTE_ASSET_BASE_URL` 远程 Godot `.pck` 模式，`.wasm` 默认保留包内以满足微信 `WXWebAssembly.instantiate` 路径限制。
 - `tools/publish-wechat-remote-assets/`：读取生成包 `jsbradge.package.json`，把 manifest 中标记为 remote 的 Godot 资源发布到 `WECHAT_MINIGAME_REMOTE_ASSET_OUTPUT_DIR`，并生成 `jsbradge.remote-assets.json` 记录 URL、size 和 sha256。
 - `tools/wechat-wasm-template/`：微信 `WXWebAssembly` 与 Godot Web 模板的静态兼容诊断工具，包含 Wasm section 扫描脚本、自定义 Godot 4.6.2 Web 模板候选补丁和构建说明。
 - `tools/wechat-devtools/`：微信开发者工具 CLI 路径解析工具，支持 `WECHAT_DEVTOOLS_CLI` 覆盖和本机常见安装路径。
@@ -40,7 +39,7 @@ tags: ["project", "modules", "map"]
 - `tests/run-wechat-devtools-preview.cjs`：微信开发者工具 CLI `preview` 验证，要求 `WECHAT_MINIGAME_APPID`；当 Godot WASM 超过 4MB 代码包限制时要求 `WECHAT_MINIGAME_REMOTE_ASSET_BASE_URL`，会记录 `.generated-checks/wechat-preview-qr.txt`、`.generated-checks/wechat-preview-info.json` 和 `.generated-checks/wechat-devtools-preview.json`。
 - `tests/validate-wechat-remote-assets.cjs`：生成远程资源模式包、发布 remote 资源到本机或指定静态目录，并从 `WECHAT_MINIGAME_REMOTE_ASSET_BASE_URL` 下载资源校验 size/hash，报告写入 `.generated-checks/wechat-remote-assets.json`。
 - `tests/run-wechat-devtools-runtime-log.cjs`：微信开发者工具 `auto --auto-port` 模拟器运行时 smoke，自动采集 runtime buffer、`wx.request` 回传、automator console/exception、`wx.onError`、`wx.onUnhandledRejection` 和 DevTools 本地日志片段；连接 automator 后会写入临时 compile nonce 到 `project.config.json` / `game.js`，在没有运行时信号时继续重触发编译；报告中会记录 `compileTriggers`、`remoteAssetPublish`、`postRunPackage` 和 Godot wasm section 兼容性检查；测试结束后默认清理临时 runtime log endpoint。
-- `godot-js-bridge-demo/build/wechatgame/`：由生成器产出的微信小游戏包目录，包含 `game.js`、`game.json`、`project.config.json`、`adapter/`、`puerts_minigame_js_resources/` 和 `godot/`，已被 `.gitignore` 排除。
+- Godot 工程生成的 `build/wechatgame/`：由生成器产出的微信小游戏包目录，包含 `game.js`、`game.json`、`project.config.json`、`adapter/`、`puerts_minigame_js_resources/` 和 `godot/`，已被 `.gitignore` 排除。
 - `.godot-api-dumps/`、`.generated-checks/`：本地真实 API dump 与 full generated 临时产物，已被 `.gitignore` 排除。
 - `dist/js-core/`：由 `npm run build` 生成的 JS 输出。
 

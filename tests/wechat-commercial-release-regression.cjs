@@ -138,6 +138,34 @@ function assertRejectsFallbackCommercialReport() {
     !fs.existsSync(path.join(negativeRoot, ".generated-checks", "wechat-commercial-release", "wechat-commercial-release.md")),
     "Fallback manifest must not produce a commercial release report.",
   );
+
+  for (const rejectedGodotRenderStrategy of ["validation-only", "headless-canvas-validation"]) {
+    const stringGodotRenderStrategyManifest = {
+      ...manifest,
+      godot: {
+        ...(manifest.godot || {}),
+        renderStrategy: rejectedGodotRenderStrategy,
+      },
+    };
+    const stringStrategyNegativeRoot = fs.mkdtempSync(
+      path.join(root, ".generated-checks", "wechat-commercial-release-negative-string-"),
+    );
+    assert.throws(
+      () =>
+        writeWechatCommercialReleaseReport({
+          root: stringStrategyNegativeRoot,
+          packageManifest: stringGodotRenderStrategyManifest,
+          remoteManifest,
+        }),
+      /商业发布报告拒绝 validation\/fallback 渲染策略/,
+    );
+    assert.ok(
+      !fs.existsSync(
+        path.join(stringStrategyNegativeRoot, ".generated-checks", "wechat-commercial-release", "wechat-commercial-release.md"),
+      ),
+      "String godot.renderStrategy fallback manifest must not produce a commercial release report.",
+    );
+  }
 }
 
 function assertGodotSdkCapabilityRows(report) {

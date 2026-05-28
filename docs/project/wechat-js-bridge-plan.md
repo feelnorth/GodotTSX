@@ -42,7 +42,7 @@ JsBradge 的最终验收目标是：开发者可以像使用 Puerts/uLua 一样�
 - 已完成：静态验证会检查微信小游戏包结构、JSON、JS 语法、WASM/PCK 资源和不复制 `index.html` 的边界。
 - 已完成：本机微信开发者工具 CLI 可打开并关闭生成的 `build/wechatgame` 工程包。
 - 已完成：设置 `WECHAT_MINIGAME_APPID` 和 `WECHAT_MINIGAME_REMOTE_ASSET_BASE_URL` 后，本机微信开发者工具 CLI 可执行 `preview` 并输出二维码与 preview info；本次验证中直接打包 Godot WASM 会触发 4MB 代码包限制，远程 `.wasm/.pck` 模式后预览包为 664817 bytes。
-- 已完成：远程 `.pck` 可发布到 `E:\work\hotupdate\jsbradge\godot-js-bridge-demo`，并通过 `http://127.0.0.1:8999/hotupdate/jsbradge/godot-js-bridge-demo/godot/index.pck` 下载校验；历史报告曾启动到 `godot-started` 并出现 `papi-smoke-passed`，但最新 DevTools 手动验收仍有 Console 红错，当前不能把微信 runtime gate 标为通过。
+- 已完成：远程 `.pck` 可发布到本地热更目录，并通过本地 HTTP 热更地址下载校验；历史报告曾启动到 `godot-started` 并出现 `papi-smoke-passed`，但最新 DevTools 手动验收仍有 Console 红错，当前不能把微信 runtime gate 标为通过。
 - 项目接入项：继续在真机验证 JS VM 到 Godot WASM 的 `papi.*` 调用通道、触摸输入、WebGL、音频和文件系统。
 - 项目接入项：把远程 `.wasm/.pck` 上传到真实 HTTPS/CDN 域名并配置微信合法域名，继续执行真机扫码、上传前检查和模拟器内 WebGL/音频/输入/文件系统运行验证。
 

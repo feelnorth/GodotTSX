@@ -8,15 +8,17 @@ const REJECTED_RENDER_STRATEGY_PATTERN = /validation|fallback/i;
 const REJECTED_PAYLOAD_MARKER_PATTERN = /wechat-canvas-visual-ready|marker fallback|marker-fallback|direct visual overlay/i;
 
 function assertCommercialReleaseManifest(packageManifest, remoteManifest) {
+  const packageRenderStrategy = packageManifest && packageManifest.renderStrategy;
+  const packageRenderStrategyObject =
+    packageRenderStrategy && typeof packageRenderStrategy === "object" ? packageRenderStrategy : {};
+  const godotRenderStrategyValue =
+    packageManifest && packageManifest.godot && packageManifest.godot.renderStrategy;
   const godotRenderStrategy =
-    packageManifest &&
-    packageManifest.godot &&
-    packageManifest.godot.renderStrategy &&
-    typeof packageManifest.godot.renderStrategy === "object"
-      ? packageManifest.godot.renderStrategy
-      : {};
+    godotRenderStrategyValue && typeof godotRenderStrategyValue === "object" ? godotRenderStrategyValue : {};
   const renderStrategyValues = [
-    packageManifest && packageManifest.renderStrategy,
+    packageRenderStrategy,
+    packageRenderStrategyObject.mode,
+    godotRenderStrategyValue,
     godotRenderStrategy.mode,
   ].filter(value => typeof value === "string");
   const rejectedStrategy = renderStrategyValues.find(value => REJECTED_RENDER_STRATEGY_PATTERN.test(value));
