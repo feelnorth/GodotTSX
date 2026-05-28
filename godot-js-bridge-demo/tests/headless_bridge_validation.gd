@@ -42,7 +42,13 @@ func _run() -> void:
 			]
 		}
 	})
-	_check(matrix_batch_result.get("ok") == true and matrix_batch_result.get("value", []).size() == 2, "bridge_commercial_api_matrix_batch")
+	var matrix_batch_value = matrix_batch_result.get("value", [])
+	_check(matrix_batch_result.get("ok") == true and matrix_batch_value.size() == 2, "bridge_commercial_api_matrix_batch")
+	var matrix_batch_singleton = matrix_batch_value[0] if matrix_batch_value.size() > 0 else {}
+	var matrix_batch_is_valid = matrix_batch_value[1] if matrix_batch_value.size() > 1 else {}
+	_check(matrix_batch_singleton.get("ok") == true, "bridge_commercial_api_matrix_batch_singleton_get")
+	_check(matrix_batch_is_valid.get("ok") == true, "bridge_commercial_api_matrix_batch_object_is_valid")
+	_check(matrix_batch_is_valid.get("value") == true, "bridge_commercial_api_matrix_batch_object_is_valid_value")
 
 	var get_root = _api(bridge, "papi.node.get", {
 		"path": "/root/Main",
