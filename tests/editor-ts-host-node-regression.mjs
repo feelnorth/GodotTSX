@@ -61,11 +61,22 @@ const hostProcess = childProcess.spawn(
 
 let stdout = "";
 let stderr = "";
+let asyncError;
+let cleaningUp = false;
+let socket;
 hostProcess.stdout.on("data", chunk => {
   stdout += chunk;
 });
 hostProcess.stderr.on("data", chunk => {
   stderr += chunk;
+});
+hostProcess.once("error", error => {
+  captureAsyncError(error);
+});
+hostProcess.once("exit", (code, signal) => {
+  if (!cleaningUp) {
+    captureAsyncError(new Error(`Editor TS Host exited unexpectedly with code=${code} signal=${signal}.\nstdout=${stdout}\nstderr=${stderr}`));
+  }
 });
 
 try {
@@ -73,38 +84,45 @@ try {
     return `Editor TS Host did not start.\nstdout=${stdout}\nstderr=${stderr}`;
   });
 
-  const socket = net.createConnection({ host: "127.0.0.1", port });
+  socket = net.createConnection({ host: "127.0.0.1", port });
   const messages = [];
   let buffer = "";
   socket.setEncoding("utf8");
   socket.on("data", chunk => {
-    buffer += chunk;
-    let newlineIndex = buffer.indexOf("\n");
-    while (newlineIndex >= 0) {
-      const line = buffer.slice(0, newlineIndex).trim();
-      buffer = buffer.slice(newlineIndex + 1);
-      if (line.length > 0) {
-        const message = JSON.parse(line);
-        assert.deepEqual(validateEditorTsHostMessage(message), [], `invalid host message: ${line}`);
-        messages.push(message);
-        if (message.type === "api_call") {
-          assert.equal(message.payload.op, "papi.object.call");
-          assert.equal(message.payload.params.target, "probe-node");
-          assert.equal(message.payload.params.method, "ping");
-          writeMessage(socket, {
-            id: "mock-api-result-1",
-            type: "api_result",
-            timestamp: Date.now(),
-            payload: {
-              requestId: message.id,
-              ok: true,
-              value: { pong: true },
-            },
-          });
+    try {
+      buffer += chunk;
+      let newlineIndex = buffer.indexOf("\n");
+      while (newlineIndex >= 0) {
+        const line = buffer.slice(0, newlineIndex).trim();
+        buffer = buffer.slice(newlineIndex + 1);
+        if (line.length > 0) {
+          const message = JSON.parse(line);
+          assert.deepEqual(validateEditorTsHostMessage(message), [], `invalid host message: ${line}`);
+          messages.push(message);
+          if (message.type === "api_call") {
+            assert.equal(message.payload.op, "papi.object.call");
+            assert.equal(message.payload.params.target, "probe-node");
+            assert.equal(message.payload.params.method, "ping");
+            writeMessage(socket, {
+              id: "mock-api-result-1",
+              type: "api_result",
+              timestamp: Date.now(),
+              payload: {
+                requestId: message.id,
+                ok: true,
+                value: { pong: true },
+              },
+            });
+          }
         }
+        newlineIndex = buffer.indexOf("\n");
       }
-      newlineIndex = buffer.indexOf("\n");
+    } catch (error) {
+      captureAsyncError(error);
     }
+  });
+  socket.once("error", error => {
+    captureAsyncError(error);
   });
 
   await once(socket, "connect");
@@ -141,8 +159,24 @@ try {
   socket.end();
   console.log("Editor TS Host node regression passed.");
 } finally {
+  cleaningUp = true;
+  if (socket) {
+    socket.destroy();
+  }
   hostProcess.kill();
   fs.rmSync(tempDir, { recursive: true, force: true });
+}
+
+function captureAsyncError(error) {
+  if (!asyncError) {
+    asyncError = error instanceof Error ? error : new Error(String(error));
+  }
+}
+
+function throwAsyncErrorIfAny() {
+  if (asyncError) {
+    throw asyncError;
+  }
 }
 
 function writeMessage(socket, message) {
@@ -254,10 +288,12 @@ function once(emitter, eventName) {
 async function waitFor(predicate, describeFailure = () => "Timed out waiting for condition.") {
   const startedAt = Date.now();
   while (Date.now() - startedAt < 5000) {
+    throwAsyncErrorIfAny();
     if (predicate()) {
       return;
     }
     await new Promise(resolve => setTimeout(resolve, 25));
   }
+  throwAsyncErrorIfAny();
   throw new Error(describeFailure());
 }
