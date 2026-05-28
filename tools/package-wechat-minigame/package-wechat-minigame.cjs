@@ -1,6 +1,7 @@
 const fs = require("fs");
 const crypto = require("crypto");
 const path = require("path");
+const vm = require("vm");
 const zlib = require("zlib");
 const { patchGodotRuntimeJs } = require("../godot-web-minigame-template/godot-web-minigame-template.cjs");
 const { buildMiniGameJsResources } = require("../build-minigame-js-resources/build-minigame-js-resources.cjs");
@@ -72,7 +73,7 @@ function main() {
   const assets = createGodotWebAssets(remoteAssetBaseUrl);
   fs.copyFileSync(puertsMinigameCompatSource, path.join(outputDir, "adapter", "puerts-minigame-compat.js"));
   fs.copyFileSync(adapterSource, path.join(outputDir, "adapter", "wechat-godot-adapter.js"));
-  copyDirectory(godotSdkSource, path.join(outputDir, "godot-sdk"));
+  replaceDirectory(godotSdkSource, path.join(outputDir, "godot-sdk"));
   const minigameResources = buildMiniGameJsResources({
     root,
     sourceDir: resolveMiniGameResourceSourceDir(miniGameProfile),
@@ -1840,27 +1841,11 @@ function createManifestAsset(asset) {
 }
 
 function createGodotSdkManifest() {
+  const sdkModule = readGodotSdkMetadata();
   return {
-    version: "0.1.0",
+    version: sdkModule.VERSION,
     entry: "godot-sdk/index.js",
-    modules: [
-      "sdk",
-      "capabilities",
-      "diagnostics",
-      "logger",
-      "fs",
-      "resource",
-      "cache",
-      "storage",
-      "network",
-      "canvas",
-      "touch",
-      "audio",
-      "auth",
-      "user",
-      "share",
-      "media",
-    ],
+    modules: sdkModule.MODULES.slice(),
     capabilities: {
       filesystem: true,
       storage: true,
@@ -1870,6 +1855,29 @@ function createGodotSdkManifest() {
       audio: true,
       network: true,
     },
+  };
+}
+
+function readGodotSdkMetadata() {
+  const sdkPath = path.join(godotSdkSource, "sdk.js");
+  const sandbox = {
+    module: { exports: {} },
+    exports: {},
+    require() {
+      return {};
+    },
+  };
+  sandbox.globalThis = sandbox;
+  vm.runInNewContext(fs.readFileSync(sdkPath, "utf8"), sandbox, { filename: sdkPath });
+  if (typeof sandbox.module.exports.VERSION !== "string") {
+    throw new Error(`Godot SDK metadata VERSION is missing: ${sdkPath}`);
+  }
+  if (!Array.isArray(sandbox.module.exports.MODULES)) {
+    throw new Error(`Godot SDK metadata MODULES is missing: ${sdkPath}`);
+  }
+  return {
+    VERSION: sandbox.module.exports.VERSION,
+    MODULES: Array.from(sandbox.module.exports.MODULES),
   };
 }
 
@@ -2077,6 +2085,13 @@ function walkFiles(dir) {
     }
   }
   return files;
+}
+
+function replaceDirectory(sourceDir, targetDir) {
+  assertDirectory(sourceDir, `Missing directory: ${sourceDir}`);
+  assertInside(targetDir, outputDir);
+  fs.rmSync(targetDir, { recursive: true, force: true });
+  copyDirectory(sourceDir, targetDir);
 }
 
 function copyDirectory(sourceDir, targetDir) {

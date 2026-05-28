@@ -8,8 +8,18 @@ const { resolveRenderStrategy } = require("../tools/wechat-render-strategies/wec
 
 const root = path.resolve(__dirname, "..");
 const packageDir = path.join(root, "godot-js-bridge-demo", "build", "wechatgame");
+const godotSdkSourceDir = path.join(root, "wechat-host", "godot-sdk");
 const defaultMiniGameAppId = "touristappid";
 const expectedProjectName = "jsbradge-bridge-demo";
+const expectedGodotSdkCapabilities = {
+  filesystem: true,
+  storage: true,
+  touch: true,
+  canvas: true,
+  webgl: true,
+  audio: true,
+  network: true,
+};
 const requiredGodotSdkFiles = [
   "godot-sdk/index.js",
   "godot-sdk/sdk.js",
@@ -65,6 +75,11 @@ async function main() {
   for (const file of requiredFiles) {
     assertFile(file);
   }
+  assert.deepStrictEqual(
+    collectRelativeJsFiles(path.join(packageDir, "godot-sdk")),
+    collectRelativeJsFiles(godotSdkSourceDir),
+    "Packaged godot-sdk JS files must exactly match source godot-sdk JS files.",
+  );
   assertDirectory(path.join(packageDir, "puerts_minigame_js_resources"));
   if (remoteMode) {
     assertMissing("godot/index.pck");
@@ -136,10 +151,11 @@ async function main() {
   assert.strictEqual(manifest.wechat.runtimeLogEndpoint, expectedRuntimeLogEndpoint || null);
   assert.strictEqual(manifest.wechat.runtimeLogSession, expectedRuntimeLogSession() || null);
   assert.strictEqual(manifest.wechat.remoteWasmEnabled, remoteWasmEnabled);
-  assert.strictEqual(manifest.godotSdk.version, "0.1.0");
+  const sourceGodotSdkMetadata = readSourceGodotSdkMetadata();
+  assert.strictEqual(manifest.godotSdk.version, sourceGodotSdkMetadata.VERSION);
   assert.strictEqual(manifest.godotSdk.entry, "godot-sdk/index.js");
-  assert.ok(manifest.godotSdk.modules.includes("network"));
-  assert.strictEqual(manifest.godotSdk.capabilities.storage, true);
+  assert.deepStrictEqual(manifest.godotSdk.modules, sourceGodotSdkMetadata.MODULES);
+  assert.deepStrictEqual(manifest.godotSdk.capabilities, expectedGodotSdkCapabilities);
   assert.strictEqual(manifest.godot.executable, "godot/index");
   assert.strictEqual(manifest.godot.mainPack, "godot/index.pck");
   const expectedProfile = expectedMiniGameProfile(manifest);
@@ -570,6 +586,32 @@ function read(relativePath) {
 
 function readJson(relativePath) {
   return JSON.parse(read(relativePath));
+}
+
+function collectRelativeJsFiles(dir) {
+  return walkFiles(dir)
+    .filter(filePath => path.extname(filePath).toLowerCase() === ".js")
+    .map(filePath => path.relative(dir, filePath).replace(/\\/g, "/"))
+    .sort();
+}
+
+function readSourceGodotSdkMetadata() {
+  const sdkPath = path.join(godotSdkSourceDir, "sdk.js");
+  const sandbox = {
+    module: { exports: {} },
+    exports: {},
+    require() {
+      return {};
+    },
+  };
+  sandbox.globalThis = sandbox;
+  vm.runInNewContext(fs.readFileSync(sdkPath, "utf8"), sandbox, { filename: sdkPath });
+  assert.strictEqual(typeof sandbox.module.exports.VERSION, "string", "Source godot-sdk sdk.js must export VERSION.");
+  assert.ok(Array.isArray(sandbox.module.exports.MODULES), "Source godot-sdk sdk.js must export MODULES.");
+  return {
+    VERSION: sandbox.module.exports.VERSION,
+    MODULES: Array.from(sandbox.module.exports.MODULES),
+  };
 }
 
 function assertBasketballTsFirstRuntime(gameJs, manifest) {
