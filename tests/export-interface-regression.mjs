@@ -20,6 +20,7 @@ const EXPECTED_RUNTIME_EXPORTS = [
   "GodotApiClient",
   "GodotApiError",
   "GodotBridgeHost",
+  "GodotCommercialApi",
   "GodotJsBehaviourHost",
   "GodotObjectRef",
   "GodotPapiClassRegistry",
@@ -53,6 +54,7 @@ const EXPECTED_RUNTIME_EXPORTS = [
   "ResourceLoaderApi",
   "ResourceRef",
   "SceneTreeRef",
+  "SignalRef",
   "SignalVariant",
   "SignalConnection",
   "SingletonRef",
@@ -78,9 +80,11 @@ const EXPECTED_RUNTIME_EXPORTS = [
   "createDemoRuntime",
   "createEditorTsHostMessage",
   "createGodotApiClient",
+  "createGodotCommercialApi",
   "createGodotPapiRuntime",
   "createJsBradgeRuntime",
   "createMiniGamePlatform",
+  "color",
   "isEditorTsHostMessage",
   "isGodotObjectHandle",
   "registerGeneratedGodotClasses",
@@ -88,6 +92,7 @@ const EXPECTED_RUNTIME_EXPORTS = [
   "toGodotVariant",
   "validateBridgeCommand",
   "validateEditorTsHostMessage",
+  "vector2",
   "vector3",
   "wrapGeneratedPapiObject",
   "wrapGodotObject",
@@ -361,6 +366,9 @@ assert.equal(new sdk.ResourceRef(client, "resource", "Resource") instanceof sdk.
 assert.equal(new sdk.PackedSceneRef(client, "packed", "PackedScene") instanceof sdk.PackedSceneRef, true);
 assert.equal(new sdk.SingletonRef(client, "singleton", "Input") instanceof sdk.SingletonRef, true);
 assert.equal(new sdk.SceneTreeRef(client, "tree", "SceneTree") instanceof sdk.SceneTreeRef, true);
+assert.equal(new sdk.SignalRef(client, "button", "pressed") instanceof sdk.SignalRef, true);
+assert.equal(typeof sdk.createGodotCommercialApi, "function");
+assert.equal(sdk.createGodotCommercialApi(client).constructor.name, "GodotCommercialApi");
 
 const generatedConstructors = {
   ObjectApi: "Object",

@@ -24,3 +24,22 @@
 - `BridgeRuntime.gd` 不允许出现 Basketball 专属 gameplay 方法分支，例如 `shoot_ball`、`record_score`、`record_prescore`。
 - 微信平台层不允许直接实现 Basketball gameplay shortcut，尤其不能直接发起 `method: 'shoot_ball'`、`method: 'record_score'`、`method: 'record_prescore'`。
 - Basketball 只能作为第一条商业验收样板，不能定义通用 runtime 架构。
+
+## Puerts-like Commercial Core API
+
+This matrix extends the editor host boundary with the commercial Godot facade that TS gameplay should use instead of raw gameplay-specific PAPI shortcuts.
+
+| Category | Facade | PAPI | Status | Verification |
+| --- | --- | --- | --- | --- |
+| Object | `ObjectRef.get/set/call/release/isValid` | `papi.object.*` | required | `npm run test:godot-commercial-api` |
+| Node | `NodeRef.getChild/getParent/getTree/addChild/removeChild/queueFree` | `papi.node.*`, `papi.object.call` | required | `npm run test:godot-commercial-api`, `npm run test:godot-demo` |
+| Resource | `ResourceRef`, `godot.resource.load` | `papi.resource.load` | required | `npm run test:godot-commercial-api` |
+| PackedScene | `PackedSceneRef.instantiate` | `papi.scene.instantiate` | required | `npm run test:godot-commercial-api` |
+| SceneTree | `SceneTreeRef.root/currentScene/changeToFile/reloadCurrent` | `papi.node.get_tree`, `papi.scene.*` | required | `npm run test:godot-commercial-api` |
+| Signal | `SignalRef.connect/disconnect` | `papi.signal.*` | required | `npm run test:godot-commercial-api` |
+| Singleton | `Engine`, `ProjectSettings`, `Input`, `Time` facade | `papi.singleton.get`, `papi.object.*` | required | `npm run test:godot-commercial-api` |
+| Variant | Vector/Rect/Color/Quaternion/Basis/Transform/RID/Callable/Signal/ObjectRef | Variant codec | required | `npm run test:godot-commercial-api` |
+| Error | `GodotApiError` with op/target/details | PAPI result | required | `npm run test:godot-commercial-api` |
+| Batch | `callBatch` with per-command result | `api_batch` | required | `npm run test:godot-commercial-api` |
+| Generator | Class/property/method/signal/enum whitelist | API dump | minimal | `npm run test:generator` |
+| Samples | Basketball + UI scene/resource | TS facade | required | `npm run test:basketball-local-ts-first`, `npm run test:ui-scene-resource-local` |

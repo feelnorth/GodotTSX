@@ -1,5 +1,6 @@
 import { GodotBridgeHost } from "./bridge-host.js";
 import { createBridgeCommand } from "./bridge-protocol.js";
+import type { BridgeCommand, BridgeResult } from "./bridge-protocol.js";
 
 export type GodotVariant =
   | null
@@ -198,6 +199,7 @@ export interface GodotApiRequest {
 }
 
 export type GodotApiOperation =
+  | "api_batch"
   | "papi.node.get"
   | "papi.node.get_child"
   | "papi.node.get_parent"
@@ -328,6 +330,9 @@ export function toGodotVariant(value: GodotVariantInput): GodotVariant {
 }
 
 export class GodotApiError extends Error {
+  readonly op: GodotApiOperation;
+  readonly target?: unknown;
+
   constructor(
     message: string,
     readonly operation: GodotApiOperation,
@@ -337,6 +342,8 @@ export class GodotApiError extends Error {
   ) {
     super(message);
     this.name = "GodotApiError";
+    this.op = operation;
+    this.target = details && typeof details === "object" && "target" in details ? (details as { target?: unknown }).target : undefined;
   }
 }
 
@@ -515,14 +522,8 @@ export class GodotApiClient {
     op: GodotApiOperation,
     params: Record<string, GodotVariantInput>,
   ): Promise<TValue> {
-    const request: GodotApiRequest = {
-      requestId: `api_${nextRequestId}`,
-      op,
-      params: this.normalizeParams(params),
-    };
-    nextRequestId += 1;
-
-    const command = createBridgeCommand("api_call", request);
+    const command = this.createApiCommand(op, params);
+    const request = command.payload;
     const result = await this.host.send(command);
     if (!result.ok) {
       throw new GodotApiError(
@@ -534,6 +535,31 @@ export class GodotApiClient {
       );
     }
     return result.value as TValue;
+  }
+
+  createApiCommand(op: GodotApiOperation, params: Record<string, GodotVariantInput>): BridgeCommand<GodotApiRequest> {
+    const request: GodotApiRequest = {
+      requestId: `api_${nextRequestId}`,
+      op,
+      params: this.normalizeParams(params),
+    };
+    nextRequestId += 1;
+    return createBridgeCommand("api_call", request);
+  }
+
+  async callBatch(commands: readonly BridgeCommand[]): Promise<readonly BridgeResult[]> {
+    const command = createBridgeCommand("api_batch", { commands });
+    const result = await this.host.send(command);
+    if (!result.ok) {
+      throw new GodotApiError(
+        result.error ?? "Godot API batch failed",
+        "api_batch",
+        command.id,
+        result.errorCode ?? "godot_api_error",
+        result.details,
+      );
+    }
+    return Array.isArray(result.value) ? (result.value as BridgeResult[]) : [];
   }
 
   wrapObjectHandle<TRef extends ObjectRef = ObjectRef>(value: GodotObjectHandle, fallbackClass = "Object"): TRef {
@@ -628,6 +654,10 @@ export class ObjectRef {
   connectRef(signalName: string, callback: GodotSignalCallback): Promise<SignalConnection> {
     return this.client.connectSignalRef(this, signalName, callback);
   }
+
+  signal(signalName: string): SignalRef {
+    return new SignalRef(this.client, this.handle, signalName);
+  }
 }
 
 export class SignalConnection {
@@ -651,8 +681,11 @@ export class ResourceRef extends ObjectRef {
 }
 
 export class PackedSceneRef extends ResourceRef {
-  async instantiate<TNode extends NodeRef = NodeRef>(): Promise<TNode> {
-    const value = await this.call<GodotObjectHandle>("instantiate");
+  async instantiate<TNode extends NodeRef = NodeRef>(handle = `${this.handle}_instance`): Promise<TNode> {
+    const value = await this.client.callApi<GodotObjectHandle>("papi.scene.instantiate", {
+      path: this.handle,
+      handle,
+    });
     return this.client.wrapObjectHandle<TNode>(value, value.className ?? "Node");
   }
 }
@@ -660,6 +693,31 @@ export class PackedSceneRef extends ResourceRef {
 export class SingletonRef extends ObjectRef {}
 
 export class SceneTreeRef extends ObjectRef {
+  async root<TNode extends NodeRef = NodeRef>(handle = "root"): Promise<TNode> {
+    const value = await this.client.callApi<GodotObjectHandle>("papi.node.get", {
+      path: "/root",
+      handle,
+      typeHint: "Node",
+    });
+    return this.client.wrapObjectHandle<TNode>(value, value.className ?? "Node");
+  }
+
+  async currentScene<TNode extends NodeRef = NodeRef>(handle = "current_scene"): Promise<TNode> {
+    const value = await this.get<GodotObjectHandle>("current_scene");
+    return this.client.wrapObjectHandle<TNode>(
+      { __godotType: "ObjectRef", handle: value.handle || handle, className: value.className ?? "Node" },
+      value.className ?? "Node",
+    );
+  }
+
+  changeToFile(path: string): Promise<void> {
+    return this.changeSceneToFile(path);
+  }
+
+  reloadCurrent(): Promise<void> {
+    return this.reloadCurrentScene();
+  }
+
   changeSceneToFile(path: string): Promise<void> {
     return this.client.changeSceneToFile(path);
   }
@@ -670,11 +728,11 @@ export class SceneTreeRef extends ObjectRef {
 }
 
 export class NodeRef extends ObjectRef {
-  addChild(child: NodeRef): Promise<void> {
+  addChild(child: ObjectRef): Promise<void> {
     return this.call("add_child", [child]).then(() => undefined);
   }
 
-  removeChild(child: NodeRef): Promise<void> {
+  removeChild(child: ObjectRef): Promise<void> {
     return this.call("remove_child", [child]).then(() => undefined);
   }
 
@@ -683,8 +741,7 @@ export class NodeRef extends ObjectRef {
     return this.client.wrapObjectHandle<TNode>(value, value.className ?? "Node");
   }
 
-  async getChild<TNode extends NodeRef = NodeRef>(index: number): Promise<TNode> {
-    const handle = `child_${this.handle}_${index}_${Date.now()}`;
+  async getChild<TNode extends NodeRef = NodeRef>(index: number, handle = `${this.handle}_child_${index}`): Promise<TNode> {
     const value = await this.client.callApi<GodotObjectHandle>("papi.node.get_child", {
       parent: this.handle,
       index,
@@ -693,8 +750,7 @@ export class NodeRef extends ObjectRef {
     return this.client.wrapObjectHandle<TNode>(value, value.className ?? "Node");
   }
 
-  async getParent<TNode extends NodeRef = NodeRef>(): Promise<TNode> {
-    const handle = `parent_${this.handle}_${Date.now()}`;
+  async getParent<TNode extends NodeRef = NodeRef>(handle = `${this.handle}_parent`): Promise<TNode> {
     const value = await this.client.callApi<GodotObjectHandle>("papi.node.get_parent", {
       child: this.handle,
       handle,
@@ -702,8 +758,9 @@ export class NodeRef extends ObjectRef {
     return this.client.wrapObjectHandle<TNode>(value, value.className ?? "Node");
   }
 
-  getTree(): Promise<SceneTreeRef> {
-    return this.client.getSceneTree();
+  async getTree(handle = "scene_tree"): Promise<SceneTreeRef> {
+    const value = await this.client.callApi<GodotObjectHandle>("papi.node.get_tree", { handle });
+    return this.client.wrapObjectHandle<SceneTreeRef>(value, value.className ?? "SceneTree");
   }
 
   queueFree(): Promise<void> {
@@ -749,6 +806,117 @@ export class ColorRectRef extends NodeRef {
   }
 }
 
+export class SignalRef {
+  constructor(
+    private readonly client: GodotApiClient,
+    readonly target: string,
+    readonly signalName: string,
+  ) {}
+
+  async connect(callbackId: string): Promise<void> {
+    await this.client.callApi("papi.signal.connect", {
+      target: this.target,
+      signalName: this.signalName,
+      callbackId,
+    });
+  }
+
+  async disconnect(callbackId: string): Promise<void> {
+    await this.client.callApi("papi.signal.disconnect", {
+      target: this.target,
+      signalName: this.signalName,
+      callbackId,
+    });
+  }
+}
+
+export class GodotCommercialApi {
+  readonly node = {
+    get: async (nodePath: string, handle = nodePath): Promise<NodeRef> => {
+      const value = await this.client.callApi<GodotObjectHandle>("papi.node.get", {
+        path: nodePath,
+        handle,
+        typeHint: "Node",
+      });
+      return this.client.wrapObjectHandle<NodeRef>(value, value.className ?? "Node");
+    },
+  };
+
+  readonly resource = {
+    load: async (resourcePath: string, handle = resourcePath): Promise<ResourceRef> => {
+      const value = await this.client.callApi<GodotObjectHandle>("papi.resource.load", {
+        path: resourcePath,
+        typeHint: "Resource",
+        handle,
+      });
+      return this.client.wrapObjectHandle<ResourceRef>(value, value.className ?? "Resource");
+    },
+    loadPackedScene: async (resourcePath: string, handle = resourcePath): Promise<PackedSceneRef> => {
+      const value = await this.client.callApi<GodotObjectHandle>("papi.resource.load", {
+        path: resourcePath,
+        typeHint: "PackedScene",
+        handle,
+      });
+      return new PackedSceneRef(this.client, value.handle, value.className ?? "PackedScene");
+    },
+  };
+
+  readonly sceneTree = {
+    get: async (handle = "scene_tree"): Promise<SceneTreeRef> => {
+      const value = await this.client.callApi<GodotObjectHandle>("papi.node.get_tree", { handle });
+      return this.client.wrapObjectHandle<SceneTreeRef>(value, value.className ?? "SceneTree");
+    },
+  };
+
+  readonly singleton = {
+    get: async (name: string, handle = name): Promise<ObjectRef> => {
+      const value = await this.client.callApi<GodotObjectHandle>("papi.singleton.get", {
+        name,
+        typeHint: name,
+        handle,
+      });
+      return this.client.wrapObjectHandle(value, value.className ?? name);
+    },
+    engine: (): Promise<ObjectRef> => this.singleton.get("Engine"),
+    projectSettings: (): Promise<ObjectRef> => this.singleton.get("ProjectSettings"),
+    input: (): Promise<ObjectRef> => this.singleton.get("Input"),
+    time: (): Promise<ObjectRef> => this.singleton.get("Time"),
+  };
+
+  readonly command = {
+    objectSet: (target: string | ObjectRef, property: string, value: GodotVariantInput): BridgeCommand<GodotApiRequest> =>
+      this.client.createApiCommand("papi.object.set", {
+        target: target instanceof ObjectRef ? target.handle : target,
+        property,
+        value,
+      }),
+    objectCall: (
+      target: string | ObjectRef,
+      method: string,
+      args: readonly GodotVariantInput[] = [],
+    ): BridgeCommand<GodotApiRequest> =>
+      this.client.createApiCommand("papi.object.call", {
+        target: target instanceof ObjectRef ? target.handle : target,
+        method,
+        args,
+      }),
+  };
+
+  constructor(private readonly client: GodotApiClient) {}
+
+  batch(commands: readonly BridgeCommand[]): Promise<readonly BridgeResult[]> {
+    return this.client.callBatch(commands);
+  }
+
+  callBatch(commands: readonly BridgeCommand[]): Promise<readonly BridgeResult[]> {
+    return this.batch(commands);
+  }
+}
+
 export function createGodotApiClient(host: GodotBridgeHost): GodotApiClient {
   return new GodotApiClient(host);
+}
+
+export function createGodotCommercialApi(client: GodotApiClient): GodotCommercialApi {
+  return new GodotCommercialApi(client);
 }

@@ -1,4 +1,6 @@
 import {
+  createGodotApiClient,
+  createGodotCommercialApi,
   GodotBridgeHost,
   MemoryMiniGamePlatform,
   type BridgeBatchPayload,
@@ -41,6 +43,8 @@ import {
   type MiniGamePlatform,
   type MiniGameSystemInfo,
   type MiniGameTouchPoint,
+  type NodeRef,
+  type PackedSceneRef,
 } from "../dist/js-core/index.js";
 
 function expectType<TValue>(_value: TValue): void {}
@@ -142,6 +146,9 @@ const runtimeOptions: JsBradgeRuntimeOptions = {
 expectType<JsBradgeRuntimeOptions>(runtimeOptions);
 
 const host = new GodotBridgeHost(transport);
+const commercialApi = createGodotCommercialApi(createGodotApiClient(host));
 const buttonApiPromise: Promise<ButtonApi> = Promise.resolve(null as unknown as ButtonApi);
 expectType<GodotBridgeHost>(host);
 expectType<Promise<ButtonApi>>(buttonApiPromise);
+expectType<Promise<NodeRef>>(commercialApi.node.get("/root/Main"));
+expectType<Promise<PackedSceneRef>>(commercialApi.resource.loadPackedScene("res://scene.tscn"));
