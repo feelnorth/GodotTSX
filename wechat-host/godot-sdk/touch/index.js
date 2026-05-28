@@ -12,11 +12,9 @@
   function normalizeTouch(touch) {
     var source = touch || {};
     return {
-      id: source.identifier !== undefined ? source.identifier : source.id,
-      x: source.clientX !== undefined ? source.clientX : source.x,
-      y: source.clientY !== undefined ? source.clientY : source.y,
-      pageX: source.pageX,
-      pageY: source.pageY,
+      identifier: source.identifier !== undefined ? source.identifier : source.id,
+      x: source.clientX || source.x,
+      y: source.clientY || source.y,
     };
   }
 
@@ -35,19 +33,26 @@
       }
     }
 
+    function bindTouch(name, handler) {
+      return bind(name, function (event) {
+        var normalizedTouches = ((event && (event.touches || event.changedTouches)) || []).map(normalizeTouch);
+        handler(normalizedTouches, event);
+      });
+    }
+
     return {
       normalizeTouch: normalizeTouch,
       onTouchStart: function (handler) {
-        return bind('onTouchStart', handler);
+        return bindTouch('onTouchStart', handler);
       },
       onTouchMove: function (handler) {
-        return bind('onTouchMove', handler);
+        return bindTouch('onTouchMove', handler);
       },
       onTouchEnd: function (handler) {
-        return bind('onTouchEnd', handler);
+        return bindTouch('onTouchEnd', handler);
       },
       onTouchCancel: function (handler) {
-        return bind('onTouchCancel', handler);
+        return bindTouch('onTouchCancel', handler);
       },
     };
   }

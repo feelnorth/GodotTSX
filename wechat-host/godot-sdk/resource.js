@@ -30,14 +30,16 @@
         var userPath = trimSlashes(input.slice('user://'.length));
         return ok({
           kind: 'user',
-          path: fs && typeof fs.toUserPath === 'function' ? fs.toUserPath(userPath) : userPath,
+          path: input,
+          localPath: fs && typeof fs.toUserPath === 'function' ? fs.toUserPath(userPath) : userPath,
           relativePath: userPath,
         });
       }
 
       return ok({
         kind: 'package',
-        path: trimSlashes(input),
+        path: input,
+        localPath: input.replace(/^\.\//, ''),
         relativePath: trimSlashes(input),
       });
     }

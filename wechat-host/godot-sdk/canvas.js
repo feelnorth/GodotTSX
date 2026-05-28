@@ -87,7 +87,10 @@
         return fail('WEBGL_UNAVAILABLE', 'Canvas WebGL context is unavailable');
       }
 
-      var context = canvas.getContext('webgl', attributes) || canvas.getContext('experimental-webgl', attributes);
+      var context =
+        canvas.getContext('webgl2', attributes) ||
+        canvas.getContext('webgl', attributes) ||
+        canvas.getContext('experimental-webgl', attributes);
       if (!context) {
         return fail('WEBGL_UNAVAILABLE', 'Canvas WebGL context is unavailable');
       }

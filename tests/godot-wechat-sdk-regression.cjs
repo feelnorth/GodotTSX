@@ -172,6 +172,10 @@ assert.equal(snapshot.capabilities.canvas, true);
 assert.equal(root.__jsbradgeGodotSDK.storage.setJson('profile', { level: 3 }).ok, true);
 assert.deepEqual(JSON.parse(JSON.stringify(root.__jsbradgeGodotSDK.storage.getJson('profile').value)), { level: 3 });
 assert.equal(root.__jsbradgeGodotSDK.resource.resolve('user://save.json').value.kind, 'user');
+const userResource = root.__jsbradgeGodotSDK.resource.resolve('user://save.json');
+assert.equal(userResource.ok, true);
+assert.equal(userResource.value.path, 'user://save.json');
+assert.match(userResource.value.localPath, /save\.json$/);
 assert.equal(root.__jsbradgeGodotSDK.canvas.getViewport().ok, true);
 assert.equal((await root.__jsbradgeGodotSDK.auth.authorize({ scope: 'scope.userInfo' })).ok, false);
 assert.equal((await root.__jsbradgeGodotSDK.user.getUserProfile({ desc: 'test' })).ok, false);
@@ -639,6 +643,46 @@ nullWebglSandbox.root.wx.createCanvas = function createCanvas() {
 };
 nullWebglSandbox.loadModule('index.js');
 assert.equal(nullWebglSandbox.root.__jsbradgeGodotSDK.canvas.getWebGLContext().ok, false);
+
+const webgl2Sandbox = createSandbox();
+const webglContextCalls = [];
+const webgl2Context = { api: 'webgl2' };
+webgl2Sandbox.root.wx.createCanvas = function createCanvas() {
+  return {
+    width: 640,
+    height: 480,
+    getContext(name) {
+      webglContextCalls.push(name);
+      return name === 'webgl2' ? webgl2Context : null;
+    },
+  };
+};
+webgl2Sandbox.loadModule('index.js');
+const webgl2Result = webgl2Sandbox.root.__jsbradgeGodotSDK.canvas.getWebGLContext();
+assert.equal(webglContextCalls[0], 'webgl2');
+assert.equal(webgl2Result.ok, true);
+assert.equal(webgl2Result.value, webgl2Context);
+
+const touchSandbox = createSandbox();
+let registeredTouchStart;
+touchSandbox.root.wx.onTouchStart = function onTouchStart(handler) {
+  registeredTouchStart = handler;
+};
+touchSandbox.loadModule('index.js');
+let receivedTouches;
+let receivedEvent;
+const touchRegisterResult = touchSandbox.root.__jsbradgeGodotSDK.touch.onTouchStart(function onBusinessTouchStart(
+  normalizedTouches,
+  event,
+) {
+  receivedTouches = normalizedTouches;
+  receivedEvent = event;
+});
+assert.equal(touchRegisterResult.ok, true);
+const rawTouchEvent = { touches: [{ identifier: 7, clientX: 11, clientY: 13 }] };
+registeredTouchStart(rawTouchEvent);
+assert.deepEqual(JSON.parse(JSON.stringify(receivedTouches)), [{ identifier: 7, x: 11, y: 13 }]);
+assert.equal(receivedEvent, rawTouchEvent);
 
 console.log('[godot-wechat-sdk] skeleton regression passed');
 }
