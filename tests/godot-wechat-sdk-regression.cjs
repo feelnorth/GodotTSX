@@ -134,6 +134,12 @@ assert.ok(
   runtimeLogs.some((entry) => entry.payload && entry.payload.event === 'godot-sdk-ready'),
   'runtime logs should include godot-sdk-ready',
 );
+assert.ok(
+  !root.__jsbradgeGodotSDK.diagnostics
+    .getEntries()
+    .some((entry) => entry.payload && entry.payload.event === 'godot-sdk-ready'),
+  'diagnostics should not include successfully forwarded godot-sdk-ready logs',
+);
 
 assert.equal(context.globalThis.__jsbradgeGodotSDK, root.__jsbradgeGodotSDK);
 

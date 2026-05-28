@@ -20,26 +20,23 @@
     }
 
     function emit(level, payload) {
-      var normalizedLevel = level || 'info';
-      var normalizedPayload = payload || {};
-
-      if (diagnostics && typeof diagnostics.record === 'function') {
-        diagnostics.record(normalizedLevel, source, normalizedPayload);
-      }
+      var safeLevel = level || 'info';
+      var safeSource = source || 'godot-sdk';
+      var safePayload = payload || {};
 
       if (typeof targetRoot.__jsbradgeEmitRuntimeLog === 'function') {
         try {
-          targetRoot.__jsbradgeEmitRuntimeLog(normalizedLevel, source, normalizedPayload);
-          return normalizedPayload;
+          targetRoot.__jsbradgeEmitRuntimeLog(safeLevel, safeSource, safePayload);
+          return safePayload;
         } catch (error) {
           if (diagnostics && typeof diagnostics.recordError === 'function') {
-            diagnostics.recordError(error, 'RUNTIME_LOG_EMIT_FAILED', source);
+            diagnostics.recordError('godot-sdk-log-forward-failed', error, { source: safeSource });
           }
         }
       }
 
-      fallbackConsole(normalizedLevel, normalizedPayload);
-      return normalizedPayload;
+      fallbackConsole(safeLevel, safePayload);
+      return safePayload;
     }
 
     return {
