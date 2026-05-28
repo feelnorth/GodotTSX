@@ -2,6 +2,7 @@ export * from "./bridge-protocol.js";
 export * from "./bridge-host.js";
 export * from "./demo-runtime.js";
 export * from "./godot-api.js";
+export * from "./diagnostics.js";
 export { Color as color, Vector2 as vector2 } from "./godot-api.js";
 export * from "./platform.js";
 export * from "./puerts-style-runtime.js";

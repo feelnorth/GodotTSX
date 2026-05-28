@@ -29,6 +29,7 @@
     "test:generator-errors": "node tests/godot-api-generator-errors-regression.mjs",
     "test:commercial": "npm run test:godot-commercial-api-boundary && npm run generate:godot-api && npm run build && npm run test:editor-ts-host-boundary && node tests/commercial-validation.mjs",
     "test:godot-commercial-api": "npm run build && node tests/godot-commercial-api-regression.mjs",
+    "test:commercial-diagnostics": "npm run build && node tests/commercial-diagnostics-regression.mjs",
     "test:godot-commercial-api-boundary": "node tests/godot-commercial-api-boundary-regression.cjs",
     "test:godot-behaviour-runtime": "npm run build && node tests/godot-behaviour-runtime-regression.mjs",
     "test:exports": "npm run build && node tests/export-interface-regression.mjs && tsc --noEmit --target ES2020 --module ES2020 --moduleResolution node --strict --skipLibCheck tests/export-interface-types.ts",

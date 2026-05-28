@@ -12,6 +12,7 @@ const EXPECTED_RUNTIME_EXPORTS = [
   "Color",
   "ColorRectRef",
   "CompressedTexture2DApi",
+  "CommercialDiagnostics",
   "ControlApi",
   "DemoRuntime",
   "EngineApi",
@@ -86,6 +87,7 @@ const EXPECTED_RUNTIME_EXPORTS = [
   "createBridgeBatch",
   "createBridgeCommand",
   "createBridgeEvent",
+  "createCommercialDiagnostics",
   "createDefaultGodotBehaviourContext",
   "createDemoRuntime",
   "createEditorTsHostMessage",
@@ -394,6 +396,10 @@ assert.equal(new sdk.SceneTreeRef(client, "tree", "SceneTree") instanceof sdk.Sc
 assert.equal(new sdk.SignalRef(client, "button", "pressed") instanceof sdk.SignalRef, true);
 assert.equal(typeof sdk.createGodotCommercialApi, "function");
 assert.equal(sdk.createGodotCommercialApi(client).constructor.name, "GodotCommercialApi");
+const diagnostics = sdk.createCommercialDiagnostics({ sessionId: "exports_session" });
+assert.equal(diagnostics instanceof sdk.CommercialDiagnostics, true);
+diagnostics.log("info", "exports", "diagnostics-created");
+assert.equal(diagnostics.createReport("exports").sessionId, "exports_session");
 
 const generatedConstructors = {
   ObjectApi: "Object",

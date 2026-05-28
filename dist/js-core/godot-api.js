@@ -132,8 +132,9 @@ export class GodotApiError extends Error {
     }
 }
 export class GodotApiClient {
-    constructor(host) {
+    constructor(host, options = {}) {
         this.host = host;
+        this.options = options;
         this.callbacks = new Map();
     }
     async getNode(path) {
@@ -267,10 +268,23 @@ export class GodotApiClient {
     async callApi(op, params) {
         const command = this.createApiCommand(op, params);
         const request = command.payload;
-        const result = await this.host.send(command);
-        if (!result.ok) {
-            throw new GodotApiError(result.error ?? `Godot API call failed: ${op}`, op, request.requestId, result.errorCode ?? "godot_api_error", result.details);
+        const startedAt = Date.now();
+        let result;
+        try {
+            result = await this.host.send(command);
         }
+        catch (error) {
+            this.traceApi(request, Date.now() - startedAt, false, this.errorCodeFromUnknown(error));
+            this.captureDiagnosticsError(error, "papi");
+            throw error;
+        }
+        if (!result.ok) {
+            const error = new GodotApiError(result.error ?? `Godot API call failed: ${op}`, op, request.requestId, result.errorCode ?? "godot_api_error", result.details);
+            this.traceApi(request, Date.now() - startedAt, false, result.errorCode ?? "godot_api_error");
+            this.captureDiagnosticsError(error, "papi");
+            throw error;
+        }
+        this.traceApi(request, Date.now() - startedAt, true);
         return result.value;
     }
     createApiCommand(op, params) {
@@ -337,6 +351,37 @@ export class GodotApiClient {
                 this.callbacks.delete(callbackId);
             }
         }
+    }
+    traceApi(request, durationMs, ok, errorCode) {
+        try {
+            const params = request.params;
+            const target = params.target ?? params.path ?? params.parent ?? params.child ?? params.name;
+            this.options.diagnostics?.tracePapi({
+                op: request.op,
+                target: typeof target === "string" ? target : undefined,
+                method: typeof params.method === "string" ? params.method : undefined,
+                property: typeof params.property === "string" ? params.property : undefined,
+                durationMs,
+                ok,
+                errorCode,
+            });
+        }
+        catch { }
+    }
+    captureDiagnosticsError(error, phase) {
+        try {
+            this.options.diagnostics?.captureError(error, { phase });
+        }
+        catch { }
+    }
+    errorCodeFromUnknown(error) {
+        if (error && typeof error === "object" && "errorCode" in error) {
+            const errorCode = error.errorCode;
+            if (typeof errorCode === "string") {
+                return errorCode;
+            }
+        }
+        return "godot_api_error";
     }
 }
 export class ObjectRef {
@@ -590,8 +635,8 @@ export class GodotCommercialApi {
         return this.batch(commands);
     }
 }
-export function createGodotApiClient(host) {
-    return new GodotApiClient(host);
+export function createGodotApiClient(host, options) {
+    return new GodotApiClient(host, options);
 }
 export function createGodotCommercialApi(client) {
     return new GodotCommercialApi(client);

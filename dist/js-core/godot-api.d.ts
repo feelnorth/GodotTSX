@@ -1,5 +1,6 @@
 import { GodotBridgeHost } from "./bridge-host.js";
 import type { BridgeCommand, BridgeResult } from "./bridge-protocol.js";
+import type { CommercialDiagnostics } from "./diagnostics.js";
 export declare type GodotVariant = null | boolean | number | string | GodotVector2 | GodotVector2i | GodotVector3 | GodotVector3i | GodotVector4 | GodotVector4i | GodotRect2 | GodotRect2i | GodotColor | GodotQuaternion | GodotPlane | GodotBasis | GodotTransform2D | GodotTransform3D | GodotProjection | GodotRID | GodotCallable | GodotSignal | GodotObjectHandle | readonly GodotVariant[] | {
     readonly [key: string]: GodotVariant;
 };
@@ -136,6 +137,9 @@ export interface GodotSignalEvent {
 export declare type GodotSignalCallback = (event: GodotSignalEvent) => void;
 export declare type GodotSignalConnectOperation = "papi.signal.connect";
 export declare type GodotSignalDisconnectOperation = "papi.signal.disconnect";
+export interface GodotApiClientOptions {
+    readonly diagnostics?: CommercialDiagnostics;
+}
 export declare function Vector2(x: number, y: number): GodotVector2;
 export declare function Vector2i(x: number, y: number): GodotVector2i;
 export declare function Vector3(x: number, y: number, z: number): GodotVector3;
@@ -166,8 +170,9 @@ export declare class GodotApiError extends Error {
 }
 export declare class GodotApiClient {
     private readonly host;
+    private readonly options;
     private readonly callbacks;
-    constructor(host: GodotBridgeHost);
+    constructor(host: GodotBridgeHost, options?: GodotApiClientOptions);
     getNode<TNode extends NodeRef = NodeRef>(path: string): Promise<TNode>;
     createNode<TNode extends NodeRef = NodeRef>(className: string): Promise<TNode>;
     loadResource<TResource extends ResourceRef = ResourceRef>(path: string, typeHint?: string): Promise<TResource>;
@@ -195,6 +200,9 @@ export declare class GodotApiClient {
     private createHandle;
     private normalizeParams;
     private removeCallbacksForTarget;
+    private traceApi;
+    private captureDiagnosticsError;
+    private errorCodeFromUnknown;
 }
 export declare class ObjectRef {
     protected readonly client: GodotApiClient;
@@ -297,5 +305,5 @@ export declare class GodotCommercialApi {
     batch(commands: readonly BridgeCommand[]): Promise<readonly BridgeResult[]>;
     callBatch(commands: readonly BridgeCommand[]): Promise<readonly BridgeResult[]>;
 }
-export declare function createGodotApiClient(host: GodotBridgeHost): GodotApiClient;
+export declare function createGodotApiClient(host: GodotBridgeHost, options?: GodotApiClientOptions): GodotApiClient;
 export declare function createGodotCommercialApi(client: GodotApiClient): GodotCommercialApi;

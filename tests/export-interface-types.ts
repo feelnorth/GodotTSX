@@ -1,6 +1,7 @@
 import {
   createGodotApiClient,
   createGodotBehaviourContext,
+  createCommercialDiagnostics,
   createGodotCommercialApi,
   GeneratedGodotInheritanceRegistry,
   GodotBehaviour,
@@ -23,6 +24,7 @@ import {
   type CompressedTexture2DApi,
   type DemoRuntimeState,
   type GodotApiOperation,
+  type GodotApiClientOptions,
   type GodotApiRequest,
   type GodotBasis,
   type GodotCallable,
@@ -52,6 +54,11 @@ import {
   type GodotBehaviourContextOptions,
   type GodotBridge,
   type JsBradgeRuntimeOptions,
+  type CommercialDiagnosticsReport,
+  type DiagnosticLevel,
+  type RuntimeLogEntry,
+  type PapiTraceEntry,
+  type DiagnosticErrorEntry,
   type MiniGameAudio,
   type MiniGamePlatform,
   type MiniGameSystemInfo,
@@ -180,8 +187,31 @@ const runtimeOptions: JsBradgeRuntimeOptions = {
 expectType<JsBradgeRuntimeOptions>(runtimeOptions);
 
 const host = new GodotBridgeHost(transport);
-const apiClient = createGodotApiClient(host);
+const diagnostics = createCommercialDiagnostics({ sessionId: "types_session" });
+const apiClientOptions: GodotApiClientOptions = { diagnostics };
+const apiClient = createGodotApiClient(host, apiClientOptions);
 const commercialApi = createGodotCommercialApi(apiClient);
+const diagnosticLevel: DiagnosticLevel = "info";
+const runtimeLogEntry: RuntimeLogEntry = {
+  level: diagnosticLevel,
+  source: "types",
+  event: "runtime-started",
+  timestamp: 1,
+  sessionId: "types_session",
+};
+const papiTraceEntry: PapiTraceEntry = {
+  op: "papi.node.get",
+  durationMs: 1,
+  ok: true,
+  timestamp: 1,
+};
+const diagnosticErrorEntry: DiagnosticErrorEntry = {
+  name: "GodotApiError",
+  message: "bad",
+  timestamp: 1,
+  sessionId: "types_session",
+};
+const diagnosticsReport: CommercialDiagnosticsReport = diagnostics.createReport("types");
 const buttonApiPromise: Promise<ButtonApi> = Promise.resolve(null as unknown as ButtonApi);
 const node3dApiPromise: Promise<Node3DApi> = Promise.resolve(null as unknown as Node3DApi);
 const camera3dApiPromise: Promise<Camera3DApi> = Promise.resolve(null as unknown as Camera3DApi);
@@ -189,6 +219,10 @@ const rigidBody3dApiPromise: Promise<RigidBody3DApi> = Promise.resolve(null as u
 const compressedTexture2dApiPromise: Promise<CompressedTexture2DApi> = Promise.resolve(null as unknown as CompressedTexture2DApi);
 const node3dApi = new Node3DApi(apiClient, "node3d", "Node3D");
 expectType<GodotBridgeHost>(host);
+expectType<CommercialDiagnosticsReport>(diagnosticsReport);
+expectType<RuntimeLogEntry>(runtimeLogEntry);
+expectType<PapiTraceEntry>(papiTraceEntry);
+expectType<DiagnosticErrorEntry>(diagnosticErrorEntry);
 expectType<Promise<ButtonApi>>(buttonApiPromise);
 expectType<Promise<Node3DApi>>(node3dApiPromise);
 expectType<Promise<Camera3DApi>>(camera3dApiPromise);

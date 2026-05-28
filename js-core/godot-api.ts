@@ -1,6 +1,7 @@
 import { GodotBridgeHost } from "./bridge-host.js";
 import { createBridgeCommand } from "./bridge-protocol.js";
 import type { BridgeCommand, BridgeResult } from "./bridge-protocol.js";
+import type { CommercialDiagnostics } from "./diagnostics.js";
 
 export type GodotVariant =
   | null
@@ -229,6 +230,10 @@ export type GodotSignalCallback = (event: GodotSignalEvent) => void;
 export type GodotSignalConnectOperation = "papi.signal.connect";
 export type GodotSignalDisconnectOperation = "papi.signal.disconnect";
 
+export interface GodotApiClientOptions {
+  readonly diagnostics?: CommercialDiagnostics;
+}
+
 let nextRequestId = 1;
 let nextHandleId = 1;
 let nextCallbackId = 1;
@@ -394,7 +399,10 @@ export class GodotApiError extends Error {
 export class GodotApiClient {
   private readonly callbacks = new Map<string, { readonly target: ObjectRef; readonly signalName: string; readonly callback: GodotSignalCallback }>();
 
-  constructor(private readonly host: GodotBridgeHost) {}
+  constructor(
+    private readonly host: GodotBridgeHost,
+    private readonly options: GodotApiClientOptions = {},
+  ) {}
 
   async getNode<TNode extends NodeRef = NodeRef>(path: string): Promise<TNode> {
     const handle = this.createHandle("Node");
@@ -568,16 +576,28 @@ export class GodotApiClient {
   ): Promise<TValue> {
     const command = this.createApiCommand(op, params);
     const request = command.payload;
-    const result = await this.host.send(command);
+    const startedAt = Date.now();
+    let result: BridgeResult;
+    try {
+      result = await this.host.send(command);
+    } catch (error) {
+      this.traceApi(request, Date.now() - startedAt, false, this.errorCodeFromUnknown(error));
+      this.captureDiagnosticsError(error, "papi");
+      throw error;
+    }
     if (!result.ok) {
-      throw new GodotApiError(
+      const error = new GodotApiError(
         result.error ?? `Godot API call failed: ${op}`,
         op,
         request.requestId,
         result.errorCode ?? "godot_api_error",
         result.details,
       );
+      this.traceApi(request, Date.now() - startedAt, false, result.errorCode ?? "godot_api_error");
+      this.captureDiagnosticsError(error, "papi");
+      throw error;
     }
+    this.traceApi(request, Date.now() - startedAt, true);
     return result.value as TValue;
   }
 
@@ -668,6 +688,38 @@ export class GodotApiClient {
         this.callbacks.delete(callbackId);
       }
     }
+  }
+
+  private traceApi(request: GodotApiRequest, durationMs: number, ok: boolean, errorCode?: string): void {
+    try {
+      const params = request.params;
+      const target = params.target ?? params.path ?? params.parent ?? params.child ?? params.name;
+      this.options.diagnostics?.tracePapi({
+        op: request.op,
+        target: typeof target === "string" ? target : undefined,
+        method: typeof params.method === "string" ? params.method : undefined,
+        property: typeof params.property === "string" ? params.property : undefined,
+        durationMs,
+        ok,
+        errorCode,
+      });
+    } catch {}
+  }
+
+  private captureDiagnosticsError(error: unknown, phase: string): void {
+    try {
+      this.options.diagnostics?.captureError(error, { phase });
+    } catch {}
+  }
+
+  private errorCodeFromUnknown(error: unknown): string {
+    if (error && typeof error === "object" && "errorCode" in error) {
+      const errorCode = (error as { readonly errorCode?: unknown }).errorCode;
+      if (typeof errorCode === "string") {
+        return errorCode;
+      }
+    }
+    return "godot_api_error";
   }
 }
 
@@ -981,8 +1033,8 @@ export class GodotCommercialApi {
   }
 }
 
-export function createGodotApiClient(host: GodotBridgeHost): GodotApiClient {
-  return new GodotApiClient(host);
+export function createGodotApiClient(host: GodotBridgeHost, options?: GodotApiClientOptions): GodotApiClient {
+  return new GodotApiClient(host, options);
 }
 
 export function createGodotCommercialApi(client: GodotApiClient): GodotCommercialApi {
