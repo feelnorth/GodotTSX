@@ -22,6 +22,10 @@ const courtTextureImportSource = fs.readFileSync(
   path.join(root, "godot-js-bridge-demo", "assets", "basketball", "models", "12_unity_runtime.png.import"),
   "utf8",
 );
+const behaviourHostSource = fs.readFileSync(
+  path.join(root, "godot-js-bridge-demo", "scripts", "bridge", "js_behaviour_host.gd"),
+  "utf8",
+);
 
 assert(
   !validationSource.includes('camera_snapshot.get("fov", reference_camera.get("fov", 0.0))'),
@@ -76,6 +80,21 @@ assert.match(
   managerSource,
   /if _should_use_local_gdscript_gameplay\(\):\s*[\r\n]+\s*spawn_ball\(\)/,
   "Basketball Web runtime must not pre-spawn a GDScript-owned ball before TS Start spawns the commercial ball.",
+);
+assert.match(
+  behaviourHostSource,
+  /editor_ts_host_client_path/,
+  "JsBehaviourHost must expose an editor TS host client path.",
+);
+assert.match(
+  behaviourHostSource,
+  /send_behaviour_event/,
+  "JsBehaviourHost must send behaviour events to EditorTsHostClient in local TS-first mode.",
+);
+assert.match(
+  behaviourHostSource,
+  /editor_ts_host_required/,
+  "JsBehaviourHost must fail explicitly when editor TS host is required but unavailable.",
 );
 
 console.log("Godot basketball review regression checks passed.");
