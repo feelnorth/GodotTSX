@@ -19,6 +19,7 @@
     "test:puerts-style-runtime": "npm run build && node tests/puerts-style-runtime-regression.mjs",
     "test:puerts-basketball-port": "npm run build && node tests/puerts-basketball-port-regression.mjs",
     "test:basketball-local-ts-first": "npm run build && node tests/basketball-local-ts-first-regression.mjs",
+    "test:ui-scene-resource-local": "npm run build && node tests/ui-scene-resource-local-regression.mjs",
     "test:editor-ts-host-boundary": "node tests/editor-ts-host-boundary-regression.cjs",
     "test:editor-ts-host-protocol": "npm run build && node tests/editor-ts-host-protocol-regression.mjs",
     "test:editor-ts-host-node": "npm run build && node tests/editor-ts-host-node-regression.mjs",

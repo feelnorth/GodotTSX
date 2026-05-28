@@ -1,0 +1,73 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const root = path.resolve(__dirname, "..");
+const outputDir = path.join(root, ".generated-checks", "ui-scene-resource-local");
+const require = createRequire(import.meta.url);
+const { buildMiniGameJsResources } = require("../tools/build-minigame-js-resources/build-minigame-js-resources.cjs");
+
+fs.rmSync(outputDir, { recursive: true, force: true });
+buildMiniGameJsResources({ root, sourceDir: "sample-game/ui-scene-resource", outputDir });
+fs.writeFileSync(path.join(outputDir, "package.json"), JSON.stringify({ type: "commonjs" }), "utf8");
+
+const entry = require(path.join(outputDir, "entry.js"));
+const calls = [];
+const events = [];
+const bridge = {
+  call(op, params) {
+    calls.push({ op, params });
+    if (op === "papi.node.get") {
+      return { __godotType: "ObjectRef", handle: params.handle || params.path, className: "Button" };
+    }
+    if (op === "papi.node.get_tree") {
+      return { __godotType: "ObjectRef", handle: "scene_tree", className: "SceneTree" };
+    }
+    if (op === "papi.resource.load") {
+      return { __godotType: "ObjectRef", handle: params.handle || params.path, className: "PackedScene" };
+    }
+    if (op === "papi.scene.instantiate") {
+      return { __godotType: "ObjectRef", handle: params.handle || "loaded_scene", className: "Node" };
+    }
+    if (op === "papi.signal.connect") {
+      return { callbackId: params.callbackId, signalName: params.signalName };
+    }
+    return null;
+  },
+};
+
+const host = entry.createGodotJsBehaviourHost(bridge, {
+  bridge,
+  input: { mouseDown: false, mouseUp: false, touchCount: 0 },
+  now: () => 1000,
+  setTimeout: () => 1,
+  recordEvent(type, detail) {
+    events.push({ type, detail });
+  },
+});
+
+await host.dispatchEvent({
+  type: "godot.behaviour.start",
+  payload: {
+    className: "JSUiSceneManager",
+    handle: "ui_manager",
+    object: { __godotType: "ObjectRef", handle: "ui_manager", className: "Node" },
+  },
+});
+
+assert.ok(events.some(event => event.type === "ui-scene-resource-started"));
+assert.ok(calls.some(call => call.op === "papi.node.get"));
+assert.ok(calls.some(call => call.op === "papi.signal.connect"));
+assert.ok(calls.some(call => call.op === "papi.resource.load"));
+assert.ok(calls.some(call => call.op === "papi.scene.instantiate"));
+assert.ok(calls.some(call => call.op === "papi.node.get_tree"));
+assert.doesNotMatch(
+  fs.readFileSync(path.join(root, "sample-game/ui-scene-resource/JSUiSceneManager.ts"), "utf8"),
+  /basketball|shoot_ball|record_score/i,
+);
+
+console.log("UI scene resource local regression passed.");
