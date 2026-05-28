@@ -33,7 +33,22 @@ export interface MiniGamePlatform {
     resolveAssetPath(path: string): string;
     capability(name: string): boolean;
 }
+declare type GodotWechatSdkResult<TValue> = {
+    readonly ok?: boolean;
+    readonly value?: TValue;
+};
+declare type GodotWechatSdkLike = {
+    readonly storage?: {
+        setJson?: (key: string, value: unknown) => GodotWechatSdkResult<unknown>;
+        getJson?: (key: string) => GodotWechatSdkResult<unknown>;
+        remove?: (key: string) => GodotWechatSdkResult<unknown>;
+    };
+    readonly audio?: {
+        createAudio?: (src: string) => GodotWechatSdkResult<MiniGameAudio>;
+    };
+};
 declare type WxLike = {
+    __jsbradgeGodotSDK?: GodotWechatSdkLike;
     getSystemInfoSync?: () => MiniGameSystemInfo;
     setStorageSync?: (key: string, value: unknown) => void;
     getStorageSync?: (key: string) => unknown;
@@ -93,6 +108,7 @@ export declare class MemoryMiniGamePlatform implements MiniGamePlatform {
 export declare class WeChatMiniGamePlatform implements MiniGamePlatform {
     private readonly wx;
     readonly name = "wechat";
+    private readonly godotSdk;
     constructor(wx: WxLike);
     getSystemInfo(): MiniGameSystemInfo;
     setStorage<TValue>(key: string, value: TValue): void;
@@ -104,6 +120,10 @@ export declare class WeChatMiniGamePlatform implements MiniGamePlatform {
     onTouchMove(handler: (touches: readonly MiniGameTouchPoint[]) => void): () => void;
     onTouchEnd(handler: (touches: readonly MiniGameTouchPoint[]) => void): () => void;
     createAudio(src: string): MiniGameAudio;
+    private trySetSdkStorage;
+    private tryGetSdkStorage;
+    private tryRemoveSdkStorage;
+    private tryCreateSdkAudio;
     resolveAssetPath(path: string): string;
     capability(name: string): boolean;
 }

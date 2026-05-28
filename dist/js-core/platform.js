@@ -57,17 +57,28 @@ export class WeChatMiniGamePlatform {
     constructor(wx) {
         this.wx = wx;
         this.name = "wechat";
+        this.godotSdk = wx.__jsbradgeGodotSDK ?? findGlobalGodotWechatSdk();
     }
     getSystemInfo() {
         return this.wx.getSystemInfoSync?.() ?? { platform: "wechat" };
     }
     setStorage(key, value) {
+        if (this.trySetSdkStorage(key, value)) {
+            return;
+        }
         this.wx.setStorageSync?.(key, value);
     }
     getStorage(key) {
+        const sdkResult = this.tryGetSdkStorage(key);
+        if (sdkResult.ok) {
+            return sdkResult.value;
+        }
         return this.wx.getStorageSync?.(key);
     }
     removeStorage(key) {
+        if (this.tryRemoveSdkStorage(key)) {
+            return;
+        }
         this.wx.removeStorageSync?.(key);
     }
     onShow(handler) {
@@ -94,6 +105,10 @@ export class WeChatMiniGamePlatform {
         return () => this.wx.offTouchEnd?.(wrapped);
     }
     createAudio(src) {
+        const sdkAudio = this.tryCreateSdkAudio(src);
+        if (sdkAudio) {
+            return sdkAudio;
+        }
         const audio = this.wx.createInnerAudioContext?.();
         if (!audio) {
             return new MemoryMiniGameAudio(src);
@@ -106,6 +121,46 @@ export class WeChatMiniGamePlatform {
             stop: () => audio.stop?.(),
             destroy: () => audio.destroy?.(),
         };
+    }
+    trySetSdkStorage(key, value) {
+        try {
+            return this.godotSdk?.storage?.setJson?.(key, value)?.ok === true;
+        }
+        catch (error) {
+            return false;
+        }
+    }
+    tryGetSdkStorage(key) {
+        try {
+            const result = this.godotSdk?.storage?.getJson?.(key);
+            if (result?.ok === true) {
+                return { ok: true, value: result.value };
+            }
+        }
+        catch (error) {
+            // Fall back to wx storage when the SDK is present but unavailable.
+        }
+        return { ok: false };
+    }
+    tryRemoveSdkStorage(key) {
+        try {
+            return this.godotSdk?.storage?.remove?.(key)?.ok === true;
+        }
+        catch (error) {
+            return false;
+        }
+    }
+    tryCreateSdkAudio(src) {
+        try {
+            const result = this.godotSdk?.audio?.createAudio?.(src);
+            if (result?.ok === true) {
+                return result.value;
+            }
+        }
+        catch (error) {
+            // Fall back to wx audio when the SDK is present but unavailable.
+        }
+        return undefined;
     }
     resolveAssetPath(path) {
         if (/^(https?:|wxfile:|res:|data:)/.test(path)) {
@@ -130,6 +185,10 @@ export class WeChatMiniGamePlatform {
 }
 export function createMiniGamePlatform(wx) {
     return wx ? new WeChatMiniGamePlatform(wx) : new MemoryMiniGamePlatform();
+}
+function findGlobalGodotWechatSdk() {
+    const globalRoot = globalThis;
+    return globalRoot.__jsbradgeGodotSDK;
 }
 class MemoryMiniGameAudio {
     constructor(src) {
