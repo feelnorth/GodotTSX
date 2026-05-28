@@ -102,6 +102,7 @@ const EXPECTED_RUNTIME_EXPORTS = [
   "validateEditorTsHostMessage",
   "vector2",
   "vector3",
+  "wrapGeneratedObjectRef",
   "wrapGeneratedPapiObject",
   "wrapGodotObject",
 ].sort();
@@ -285,7 +286,7 @@ await button.setText("go");
 await button.setDisabled(false);
 await button.setSize(sdk.Vector2(32, 32));
 const connection = await button.onPressed(() => {});
-assert.equal(connection instanceof sdk.GodotPapiSignalConnection, true);
+assert.equal(connection instanceof sdk.SignalConnection, true);
 await connection.disconnect();
 assert.equal(await button.isValid(), true);
 
@@ -303,6 +304,7 @@ assert.equal(sdk.GeneratedGodotClassRegistry.RigidBody3D.inherits, "PhysicsBody3
 assert.ok(sdk.GeneratedGodotInheritanceRegistry.RigidBody3D.includes("Node"));
 
 assert.equal(sdk.wrapGeneratedPapiObject(papi, label.toVariant()) instanceof sdk.LabelApi, true);
+assert.equal(sdk.wrapGeneratedObjectRef(client, label.toVariant()) instanceof sdk.LabelApi, true);
 assert.equal(sdk.isGodotObjectHandle(label.toVariant()), true);
 assert.deepEqual(sdk.toGodotPapiVariant(label.toVariant()), label.toVariant());
 assert.deepEqual(sdk.toGodotVariant(label.toVariant()), label.toVariant());
@@ -405,8 +407,7 @@ const generatedConstructors = {
   TimeApi: "Time",
 };
 for (const [exportName, className] of Object.entries(generatedConstructors)) {
-  const proxy = papi.wrapObject({ __godotType: "ObjectRef", handle: `${className}_handle`, className });
-  assert.equal(new sdk[exportName](papi, proxy.ref) instanceof sdk[exportName], true);
+  assert.equal(new sdk[exportName](client, `${className}_handle`, className) instanceof sdk[exportName], true);
 }
 
 assert.equal(transport.calls.every(call => call.op.startsWith("papi.")), true);

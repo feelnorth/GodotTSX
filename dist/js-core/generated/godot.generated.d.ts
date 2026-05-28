@@ -1,15 +1,14 @@
-import { GodotColor, GodotObjectHandle, GodotSignalCallback, GodotVariant, GodotVector2, GodotVector3, ObjectRef } from "../godot-api.js";
-import { GodotPapiObjectProxy, GodotPapiRuntime, GodotPapiSignalConnection, type GodotPapiClassDefinition } from "../puerts-style-runtime.js";
-export declare class ObjectApi extends GodotPapiObjectProxy {
-    private readonly generatedRuntime;
-    constructor(generatedRuntime: GodotPapiRuntime, ref: ObjectRef);
+import { GodotApiClient, GodotColor, GodotObjectHandle, GodotSignalCallback, GodotVariant, GodotVector2, GodotVector3, ObjectRef, SignalConnection } from "../godot-api.js";
+import { GodotPapiObjectProxy, GodotPapiRuntime, type GodotPapiClassDefinition } from "../puerts-style-runtime.js";
+export declare class ObjectApi extends ObjectRef {
+    constructor(client: GodotApiClient, handle: string, className: string);
     callGetClass(): Promise<string>;
     callToString(): Promise<string>;
 }
-export declare class NodeApi extends GodotPapiObjectProxy {
-    private readonly generatedRuntime;
-    constructor(generatedRuntime: GodotPapiRuntime, ref: ObjectRef);
+export declare class NodeApi extends ObjectRef {
+    constructor(client: GodotApiClient, handle: string, className: string);
     get name(): Promise<string>;
+    getName(): Promise<string>;
     setNameProperty(value: string): Promise<void>;
     setName(value: string): Promise<void>;
     callGetClass(): Promise<string>;
@@ -18,16 +17,17 @@ export declare class NodeApi extends GodotPapiObjectProxy {
     callRemoveChild(node: GodotPapiObjectProxy | ObjectRef | GodotObjectHandle): Promise<void>;
     callGetNode(path: string): Promise<NodeApi>;
     callQueueFree(): Promise<void>;
-    onReady(callback: GodotSignalCallback): Promise<GodotPapiSignalConnection>;
-    onTreeExited(callback: GodotSignalCallback): Promise<GodotPapiSignalConnection>;
+    onReady(callback: GodotSignalCallback): Promise<SignalConnection>;
+    onTreeExited(callback: GodotSignalCallback): Promise<SignalConnection>;
 }
-export declare class Node3DApi extends GodotPapiObjectProxy {
-    private readonly generatedRuntime;
-    constructor(generatedRuntime: GodotPapiRuntime, ref: ObjectRef);
+export declare class Node3DApi extends ObjectRef {
+    constructor(client: GodotApiClient, handle: string, className: string);
     get name(): Promise<string>;
+    getName(): Promise<string>;
     setNameProperty(value: string): Promise<void>;
     setName(value: string): Promise<void>;
     get position(): Promise<GodotVector3>;
+    getPosition(): Promise<GodotVector3>;
     setPositionProperty(value: GodotVector3): Promise<void>;
     setPosition(value: GodotVector3): Promise<void>;
     callGetClass(): Promise<string>;
@@ -37,19 +37,21 @@ export declare class Node3DApi extends GodotPapiObjectProxy {
     callGetNode(path: string): Promise<NodeApi>;
     callQueueFree(): Promise<void>;
     callLookAt(target: GodotVector3): Promise<void>;
-    onReady(callback: GodotSignalCallback): Promise<GodotPapiSignalConnection>;
-    onTreeExited(callback: GodotSignalCallback): Promise<GodotPapiSignalConnection>;
+    onReady(callback: GodotSignalCallback): Promise<SignalConnection>;
+    onTreeExited(callback: GodotSignalCallback): Promise<SignalConnection>;
 }
-export declare class Camera3DApi extends GodotPapiObjectProxy {
-    private readonly generatedRuntime;
-    constructor(generatedRuntime: GodotPapiRuntime, ref: ObjectRef);
+export declare class Camera3DApi extends ObjectRef {
+    constructor(client: GodotApiClient, handle: string, className: string);
     get name(): Promise<string>;
+    getName(): Promise<string>;
     setNameProperty(value: string): Promise<void>;
     setName(value: string): Promise<void>;
     get position(): Promise<GodotVector3>;
+    getPosition(): Promise<GodotVector3>;
     setPositionProperty(value: GodotVector3): Promise<void>;
     setPosition(value: GodotVector3): Promise<void>;
     get current(): Promise<boolean>;
+    getCurrent(): Promise<boolean>;
     setCurrentProperty(value: boolean): Promise<void>;
     setCurrent(value: boolean): Promise<void>;
     callGetClass(): Promise<string>;
@@ -59,19 +61,21 @@ export declare class Camera3DApi extends GodotPapiObjectProxy {
     callGetNode(path: string): Promise<NodeApi>;
     callQueueFree(): Promise<void>;
     callLookAt(target: GodotVector3): Promise<void>;
-    onReady(callback: GodotSignalCallback): Promise<GodotPapiSignalConnection>;
-    onTreeExited(callback: GodotSignalCallback): Promise<GodotPapiSignalConnection>;
+    onReady(callback: GodotSignalCallback): Promise<SignalConnection>;
+    onTreeExited(callback: GodotSignalCallback): Promise<SignalConnection>;
 }
-export declare class MeshInstance3DApi extends GodotPapiObjectProxy {
-    private readonly generatedRuntime;
-    constructor(generatedRuntime: GodotPapiRuntime, ref: ObjectRef);
+export declare class MeshInstance3DApi extends ObjectRef {
+    constructor(client: GodotApiClient, handle: string, className: string);
     get name(): Promise<string>;
+    getName(): Promise<string>;
     setNameProperty(value: string): Promise<void>;
     setName(value: string): Promise<void>;
     get position(): Promise<GodotVector3>;
+    getPosition(): Promise<GodotVector3>;
     setPositionProperty(value: GodotVector3): Promise<void>;
     setPosition(value: GodotVector3): Promise<void>;
     get mesh(): Promise<ResourceApi>;
+    getMesh(): Promise<ResourceApi>;
     setMeshProperty(value: GodotPapiObjectProxy | ObjectRef | GodotObjectHandle): Promise<void>;
     setMesh(value: GodotPapiObjectProxy | ObjectRef | GodotObjectHandle): Promise<void>;
     callGetClass(): Promise<string>;
@@ -81,16 +85,17 @@ export declare class MeshInstance3DApi extends GodotPapiObjectProxy {
     callGetNode(path: string): Promise<NodeApi>;
     callQueueFree(): Promise<void>;
     callLookAt(target: GodotVector3): Promise<void>;
-    onReady(callback: GodotSignalCallback): Promise<GodotPapiSignalConnection>;
-    onTreeExited(callback: GodotSignalCallback): Promise<GodotPapiSignalConnection>;
+    onReady(callback: GodotSignalCallback): Promise<SignalConnection>;
+    onTreeExited(callback: GodotSignalCallback): Promise<SignalConnection>;
 }
-export declare class PhysicsBody3DApi extends GodotPapiObjectProxy {
-    private readonly generatedRuntime;
-    constructor(generatedRuntime: GodotPapiRuntime, ref: ObjectRef);
+export declare class PhysicsBody3DApi extends ObjectRef {
+    constructor(client: GodotApiClient, handle: string, className: string);
     get name(): Promise<string>;
+    getName(): Promise<string>;
     setNameProperty(value: string): Promise<void>;
     setName(value: string): Promise<void>;
     get position(): Promise<GodotVector3>;
+    getPosition(): Promise<GodotVector3>;
     setPositionProperty(value: GodotVector3): Promise<void>;
     setPosition(value: GodotVector3): Promise<void>;
     callGetClass(): Promise<string>;
@@ -100,19 +105,21 @@ export declare class PhysicsBody3DApi extends GodotPapiObjectProxy {
     callGetNode(path: string): Promise<NodeApi>;
     callQueueFree(): Promise<void>;
     callLookAt(target: GodotVector3): Promise<void>;
-    onReady(callback: GodotSignalCallback): Promise<GodotPapiSignalConnection>;
-    onTreeExited(callback: GodotSignalCallback): Promise<GodotPapiSignalConnection>;
+    onReady(callback: GodotSignalCallback): Promise<SignalConnection>;
+    onTreeExited(callback: GodotSignalCallback): Promise<SignalConnection>;
 }
-export declare class RigidBody3DApi extends GodotPapiObjectProxy {
-    private readonly generatedRuntime;
-    constructor(generatedRuntime: GodotPapiRuntime, ref: ObjectRef);
+export declare class RigidBody3DApi extends ObjectRef {
+    constructor(client: GodotApiClient, handle: string, className: string);
     get name(): Promise<string>;
+    getName(): Promise<string>;
     setNameProperty(value: string): Promise<void>;
     setName(value: string): Promise<void>;
     get position(): Promise<GodotVector3>;
+    getPosition(): Promise<GodotVector3>;
     setPositionProperty(value: GodotVector3): Promise<void>;
     setPosition(value: GodotVector3): Promise<void>;
     get mass(): Promise<number>;
+    getMass(): Promise<number>;
     setMassProperty(value: number): Promise<void>;
     setMass(value: number): Promise<void>;
     callGetClass(): Promise<string>;
@@ -122,20 +129,22 @@ export declare class RigidBody3DApi extends GodotPapiObjectProxy {
     callGetNode(path: string): Promise<NodeApi>;
     callQueueFree(): Promise<void>;
     callLookAt(target: GodotVector3): Promise<void>;
-    onReady(callback: GodotSignalCallback): Promise<GodotPapiSignalConnection>;
-    onTreeExited(callback: GodotSignalCallback): Promise<GodotPapiSignalConnection>;
-    onBodyEntered(callback: GodotSignalCallback): Promise<GodotPapiSignalConnection>;
+    onReady(callback: GodotSignalCallback): Promise<SignalConnection>;
+    onTreeExited(callback: GodotSignalCallback): Promise<SignalConnection>;
+    onBodyEntered(callback: GodotSignalCallback): Promise<SignalConnection>;
 }
-export declare class Area3DApi extends GodotPapiObjectProxy {
-    private readonly generatedRuntime;
-    constructor(generatedRuntime: GodotPapiRuntime, ref: ObjectRef);
+export declare class Area3DApi extends ObjectRef {
+    constructor(client: GodotApiClient, handle: string, className: string);
     get name(): Promise<string>;
+    getName(): Promise<string>;
     setNameProperty(value: string): Promise<void>;
     setName(value: string): Promise<void>;
     get position(): Promise<GodotVector3>;
+    getPosition(): Promise<GodotVector3>;
     setPositionProperty(value: GodotVector3): Promise<void>;
     setPosition(value: GodotVector3): Promise<void>;
     get monitoring(): Promise<boolean>;
+    getMonitoring(): Promise<boolean>;
     setMonitoringProperty(value: boolean): Promise<void>;
     setMonitoring(value: boolean): Promise<void>;
     callGetClass(): Promise<string>;
@@ -145,26 +154,30 @@ export declare class Area3DApi extends GodotPapiObjectProxy {
     callGetNode(path: string): Promise<NodeApi>;
     callQueueFree(): Promise<void>;
     callLookAt(target: GodotVector3): Promise<void>;
-    onReady(callback: GodotSignalCallback): Promise<GodotPapiSignalConnection>;
-    onTreeExited(callback: GodotSignalCallback): Promise<GodotPapiSignalConnection>;
-    onBodyEntered(callback: GodotSignalCallback): Promise<GodotPapiSignalConnection>;
+    onReady(callback: GodotSignalCallback): Promise<SignalConnection>;
+    onTreeExited(callback: GodotSignalCallback): Promise<SignalConnection>;
+    onBodyEntered(callback: GodotSignalCallback): Promise<SignalConnection>;
 }
-export declare class ControlApi extends GodotPapiObjectProxy {
-    private readonly generatedRuntime;
-    constructor(generatedRuntime: GodotPapiRuntime, ref: ObjectRef);
+export declare class ControlApi extends ObjectRef {
+    constructor(client: GodotApiClient, handle: string, className: string);
     get name(): Promise<string>;
+    getName(): Promise<string>;
     setNameProperty(value: string): Promise<void>;
     setName(value: string): Promise<void>;
     get visible(): Promise<boolean>;
+    getVisible(): Promise<boolean>;
     setVisibleProperty(value: boolean): Promise<void>;
     setVisible(value: boolean): Promise<void>;
     get modulate(): Promise<GodotColor>;
+    getModulate(): Promise<GodotColor>;
     setModulateProperty(value: GodotColor): Promise<void>;
     setModulate(value: GodotColor): Promise<void>;
     get position(): Promise<GodotVector2>;
+    getPosition(): Promise<GodotVector2>;
     setPositionProperty(value: GodotVector2): Promise<void>;
     setPosition(value: GodotVector2): Promise<void>;
     get size(): Promise<GodotVector2>;
+    getSize(): Promise<GodotVector2>;
     setSizeProperty(value: GodotVector2): Promise<void>;
     setSize(value: GodotVector2): Promise<void>;
     callGetClass(): Promise<string>;
@@ -176,29 +189,34 @@ export declare class ControlApi extends GodotPapiObjectProxy {
     callShow(): Promise<void>;
     callHide(): Promise<void>;
     callGrabFocus(): Promise<void>;
-    onReady(callback: GodotSignalCallback): Promise<GodotPapiSignalConnection>;
-    onTreeExited(callback: GodotSignalCallback): Promise<GodotPapiSignalConnection>;
-    onGuiInput(callback: GodotSignalCallback): Promise<GodotPapiSignalConnection>;
+    onReady(callback: GodotSignalCallback): Promise<SignalConnection>;
+    onTreeExited(callback: GodotSignalCallback): Promise<SignalConnection>;
+    onGuiInput(callback: GodotSignalCallback): Promise<SignalConnection>;
 }
-export declare class LabelApi extends GodotPapiObjectProxy {
-    private readonly generatedRuntime;
-    constructor(generatedRuntime: GodotPapiRuntime, ref: ObjectRef);
+export declare class LabelApi extends ObjectRef {
+    constructor(client: GodotApiClient, handle: string, className: string);
     get name(): Promise<string>;
+    getName(): Promise<string>;
     setNameProperty(value: string): Promise<void>;
     setName(value: string): Promise<void>;
     get visible(): Promise<boolean>;
+    getVisible(): Promise<boolean>;
     setVisibleProperty(value: boolean): Promise<void>;
     setVisible(value: boolean): Promise<void>;
     get modulate(): Promise<GodotColor>;
+    getModulate(): Promise<GodotColor>;
     setModulateProperty(value: GodotColor): Promise<void>;
     setModulate(value: GodotColor): Promise<void>;
     get position(): Promise<GodotVector2>;
+    getPosition(): Promise<GodotVector2>;
     setPositionProperty(value: GodotVector2): Promise<void>;
     setPosition(value: GodotVector2): Promise<void>;
     get size(): Promise<GodotVector2>;
+    getSize(): Promise<GodotVector2>;
     setSizeProperty(value: GodotVector2): Promise<void>;
     setSize(value: GodotVector2): Promise<void>;
     get text(): Promise<string>;
+    getText(): Promise<string>;
     setTextProperty(value: string): Promise<void>;
     setText(value: string): Promise<void>;
     callGetClass(): Promise<string>;
@@ -210,32 +228,38 @@ export declare class LabelApi extends GodotPapiObjectProxy {
     callShow(): Promise<void>;
     callHide(): Promise<void>;
     callGrabFocus(): Promise<void>;
-    onReady(callback: GodotSignalCallback): Promise<GodotPapiSignalConnection>;
-    onTreeExited(callback: GodotSignalCallback): Promise<GodotPapiSignalConnection>;
-    onGuiInput(callback: GodotSignalCallback): Promise<GodotPapiSignalConnection>;
+    onReady(callback: GodotSignalCallback): Promise<SignalConnection>;
+    onTreeExited(callback: GodotSignalCallback): Promise<SignalConnection>;
+    onGuiInput(callback: GodotSignalCallback): Promise<SignalConnection>;
 }
-export declare class ButtonApi extends GodotPapiObjectProxy {
-    private readonly generatedRuntime;
-    constructor(generatedRuntime: GodotPapiRuntime, ref: ObjectRef);
+export declare class ButtonApi extends ObjectRef {
+    constructor(client: GodotApiClient, handle: string, className: string);
     get name(): Promise<string>;
+    getName(): Promise<string>;
     setNameProperty(value: string): Promise<void>;
     setName(value: string): Promise<void>;
     get visible(): Promise<boolean>;
+    getVisible(): Promise<boolean>;
     setVisibleProperty(value: boolean): Promise<void>;
     setVisible(value: boolean): Promise<void>;
     get modulate(): Promise<GodotColor>;
+    getModulate(): Promise<GodotColor>;
     setModulateProperty(value: GodotColor): Promise<void>;
     setModulate(value: GodotColor): Promise<void>;
     get position(): Promise<GodotVector2>;
+    getPosition(): Promise<GodotVector2>;
     setPositionProperty(value: GodotVector2): Promise<void>;
     setPosition(value: GodotVector2): Promise<void>;
     get size(): Promise<GodotVector2>;
+    getSize(): Promise<GodotVector2>;
     setSizeProperty(value: GodotVector2): Promise<void>;
     setSize(value: GodotVector2): Promise<void>;
     get text(): Promise<string>;
+    getText(): Promise<string>;
     setTextProperty(value: string): Promise<void>;
     setText(value: string): Promise<void>;
     get disabled(): Promise<boolean>;
+    getDisabled(): Promise<boolean>;
     setDisabledProperty(value: boolean): Promise<void>;
     setDisabled(value: boolean): Promise<void>;
     callGetClass(): Promise<string>;
@@ -247,35 +271,24 @@ export declare class ButtonApi extends GodotPapiObjectProxy {
     callShow(): Promise<void>;
     callHide(): Promise<void>;
     callGrabFocus(): Promise<void>;
-    onReady(callback: GodotSignalCallback): Promise<GodotPapiSignalConnection>;
-    onTreeExited(callback: GodotSignalCallback): Promise<GodotPapiSignalConnection>;
-    onGuiInput(callback: GodotSignalCallback): Promise<GodotPapiSignalConnection>;
-    onPressed(callback: GodotSignalCallback): Promise<GodotPapiSignalConnection>;
+    onReady(callback: GodotSignalCallback): Promise<SignalConnection>;
+    onTreeExited(callback: GodotSignalCallback): Promise<SignalConnection>;
+    onGuiInput(callback: GodotSignalCallback): Promise<SignalConnection>;
+    onPressed(callback: GodotSignalCallback): Promise<SignalConnection>;
 }
-export declare class ResourceApi extends GodotPapiObjectProxy {
-    private readonly generatedRuntime;
-    constructor(generatedRuntime: GodotPapiRuntime, ref: ObjectRef);
+export declare class ResourceApi extends ObjectRef {
+    constructor(client: GodotApiClient, handle: string, className: string);
     get resource_path(): Promise<string>;
+    getResourcePath(): Promise<string>;
     setResourcePathProperty(value: string): Promise<void>;
     setResourcePath(value: string): Promise<void>;
     callGetClass(): Promise<string>;
     callToString(): Promise<string>;
 }
-export declare class Texture2DApi extends GodotPapiObjectProxy {
-    private readonly generatedRuntime;
-    constructor(generatedRuntime: GodotPapiRuntime, ref: ObjectRef);
+export declare class Texture2DApi extends ObjectRef {
+    constructor(client: GodotApiClient, handle: string, className: string);
     get resource_path(): Promise<string>;
-    setResourcePathProperty(value: string): Promise<void>;
-    setResourcePath(value: string): Promise<void>;
-    callGetClass(): Promise<string>;
-    callToString(): Promise<string>;
-    callGetWidth(): Promise<number>;
-    callGetHeight(): Promise<number>;
-}
-export declare class CompressedTexture2DApi extends GodotPapiObjectProxy {
-    private readonly generatedRuntime;
-    constructor(generatedRuntime: GodotPapiRuntime, ref: ObjectRef);
-    get resource_path(): Promise<string>;
+    getResourcePath(): Promise<string>;
     setResourcePathProperty(value: string): Promise<void>;
     setResourcePath(value: string): Promise<void>;
     callGetClass(): Promise<string>;
@@ -283,62 +296,70 @@ export declare class CompressedTexture2DApi extends GodotPapiObjectProxy {
     callGetWidth(): Promise<number>;
     callGetHeight(): Promise<number>;
 }
-export declare class PackedSceneApi extends GodotPapiObjectProxy {
-    private readonly generatedRuntime;
-    constructor(generatedRuntime: GodotPapiRuntime, ref: ObjectRef);
+export declare class CompressedTexture2DApi extends ObjectRef {
+    constructor(client: GodotApiClient, handle: string, className: string);
     get resource_path(): Promise<string>;
+    getResourcePath(): Promise<string>;
+    setResourcePathProperty(value: string): Promise<void>;
+    setResourcePath(value: string): Promise<void>;
+    callGetClass(): Promise<string>;
+    callToString(): Promise<string>;
+    callGetWidth(): Promise<number>;
+    callGetHeight(): Promise<number>;
+}
+export declare class PackedSceneApi extends ObjectRef {
+    constructor(client: GodotApiClient, handle: string, className: string);
+    get resource_path(): Promise<string>;
+    getResourcePath(): Promise<string>;
     setResourcePathProperty(value: string): Promise<void>;
     setResourcePath(value: string): Promise<void>;
     callGetClass(): Promise<string>;
     callToString(): Promise<string>;
     callInstantiate(): Promise<NodeApi>;
 }
-export declare class MaterialApi extends GodotPapiObjectProxy {
-    private readonly generatedRuntime;
-    constructor(generatedRuntime: GodotPapiRuntime, ref: ObjectRef);
+export declare class MaterialApi extends ObjectRef {
+    constructor(client: GodotApiClient, handle: string, className: string);
     get resource_path(): Promise<string>;
+    getResourcePath(): Promise<string>;
     setResourcePathProperty(value: string): Promise<void>;
     setResourcePath(value: string): Promise<void>;
     callGetClass(): Promise<string>;
     callToString(): Promise<string>;
 }
-export declare class StandardMaterial3DApi extends GodotPapiObjectProxy {
-    private readonly generatedRuntime;
-    constructor(generatedRuntime: GodotPapiRuntime, ref: ObjectRef);
+export declare class StandardMaterial3DApi extends ObjectRef {
+    constructor(client: GodotApiClient, handle: string, className: string);
     get resource_path(): Promise<string>;
+    getResourcePath(): Promise<string>;
     setResourcePathProperty(value: string): Promise<void>;
     setResourcePath(value: string): Promise<void>;
     get albedo_color(): Promise<GodotColor>;
+    getAlbedoColor(): Promise<GodotColor>;
     setAlbedoColorProperty(value: GodotColor): Promise<void>;
     setAlbedoColor(value: GodotColor): Promise<void>;
     callGetClass(): Promise<string>;
     callToString(): Promise<string>;
 }
-export declare class EngineApi extends GodotPapiObjectProxy {
-    private readonly generatedRuntime;
-    constructor(generatedRuntime: GodotPapiRuntime, ref: ObjectRef);
+export declare class EngineApi extends ObjectRef {
+    constructor(client: GodotApiClient, handle: string, className: string);
     callGetClass(): Promise<string>;
     callToString(): Promise<string>;
     callGetFramesPerSecond(): Promise<number>;
 }
-export declare class ProjectSettingsApi extends GodotPapiObjectProxy {
-    private readonly generatedRuntime;
-    constructor(generatedRuntime: GodotPapiRuntime, ref: ObjectRef);
+export declare class ProjectSettingsApi extends ObjectRef {
+    constructor(client: GodotApiClient, handle: string, className: string);
     callGetClass(): Promise<string>;
     callToString(): Promise<string>;
     callGetSetting(name: string): Promise<GodotVariant>;
 }
-export declare class InputApi extends GodotPapiObjectProxy {
-    private readonly generatedRuntime;
-    constructor(generatedRuntime: GodotPapiRuntime, ref: ObjectRef);
+export declare class InputApi extends ObjectRef {
+    constructor(client: GodotApiClient, handle: string, className: string);
     callGetClass(): Promise<string>;
     callToString(): Promise<string>;
     callIsActionPressed(action: string): Promise<boolean>;
     callGetVector(negative_x: string, positive_x: string, negative_y: string, positive_y: string): Promise<GodotVector2>;
 }
-export declare class TimeApi extends GodotPapiObjectProxy {
-    private readonly generatedRuntime;
-    constructor(generatedRuntime: GodotPapiRuntime, ref: ObjectRef);
+export declare class TimeApi extends ObjectRef {
+    constructor(client: GodotApiClient, handle: string, className: string);
     callGetClass(): Promise<string>;
     callToString(): Promise<string>;
     callGetTicksMsec(): Promise<number>;
@@ -597,7 +618,8 @@ export declare const GODOT_GENERATED_SINGLETONS: {
     readonly Time: "Time";
 };
 export declare function registerGeneratedGodotClasses(runtime: GodotPapiRuntime): void;
-export declare function wrapGeneratedPapiObject<TRef extends GodotPapiObjectProxy = GodotPapiObjectProxy>(runtime: GodotPapiRuntime, value: GodotPapiObjectProxy | ObjectRef | GodotObjectHandle): TRef;
+export declare function wrapGeneratedPapiObject<TRef extends ObjectRef = ObjectRef>(runtime: GodotPapiRuntime, value: GodotPapiObjectProxy | ObjectRef | GodotObjectHandle): TRef;
+export declare function wrapGeneratedObjectRef<TRef extends ObjectRef = ObjectRef>(client: GodotApiClient, value: ObjectRef | GodotObjectHandle): TRef;
 export declare class GeneratedGodotApi {
     private readonly runtime;
     constructor(runtime: GodotPapiRuntime);

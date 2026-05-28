@@ -10,11 +10,14 @@ import {
   GodotApiClient,
   GodotApiError,
   GodotBridgeHost,
+  CompressedTexture2DApi,
+  Node3DApi,
   Plane,
   Projection,
   Quaternion,
   RID,
   Rect2i,
+  RigidBody3DApi,
   SignalVariant,
   Transform2D,
   Transform3D,
@@ -24,6 +27,7 @@ import {
   Vector3i,
   Vector4,
   Vector4i,
+  createGodotApiClient,
   createGodotPapiRuntime,
   toGodotVariant,
 } from "../dist/js-core/index.js";
@@ -56,7 +60,7 @@ function createMockGodotPapiTransport() {
     send(command) {
       assert.equal(command.type, "api_call");
       const request = command.payload;
-      calls.push(request.op);
+      calls.push(request);
       const { op, params } = request;
 
       switch (op) {
@@ -228,6 +232,20 @@ assert.equal(input.className, "Input");
 const callResult = await player.callMethod("set_visible", [true]);
 assert.equal(callResult, "called");
 
+const generatedClient = createGodotApiClient(new GodotBridgeHost(transport));
+const node3d = new Node3DApi(generatedClient, "node3d", "Node3D");
+await node3d.setPosition(Vector3(1, 2, 3));
+await node3d.callLookAt(Vector3(0, 1, 0));
+assert.equal(transport.calls.at(-2).params.property, "position");
+assert.equal(transport.calls.at(-1).params.method, "look_at");
+
+const body = new RigidBody3DApi(generatedClient, "body", "RigidBody3D");
+await body.callLookAt(Vector3(0, 0, 0));
+assert.equal(body.className, "RigidBody3D");
+
+const compressedTexture = new CompressedTexture2DApi(generatedClient, "texture", "CompressedTexture2D");
+assert.equal(compressedTexture.className, "CompressedTexture2D");
+
 let signalHandled = false;
 const connection = await player.signal("guiInput").connect(event => {
   signalHandled = event.signalName === "gui_input";
@@ -238,18 +256,19 @@ assert.equal(signalHandled, true);
 await connection.disconnect();
 
 await player.release();
-assert.ok(transport.calls.includes("papi.node.get"));
-assert.ok(transport.calls.includes("papi.class.create"));
-assert.ok(transport.calls.includes("papi.object.set"));
-assert.ok(transport.calls.includes("papi.object.get"));
-assert.ok(transport.calls.includes("papi.object.call"));
-assert.ok(transport.calls.includes("papi.resource.load"));
-assert.ok(transport.calls.includes("papi.scene.instantiate"));
-assert.ok(transport.calls.includes("papi.singleton.get"));
-assert.ok(transport.calls.includes("papi.signal.connect"));
-assert.ok(transport.calls.includes("papi.signal.disconnect"));
-assert.ok(transport.calls.includes("papi.object.release"));
-assert.equal(transport.calls.every(op => op.startsWith("papi.")), true);
+const transportOps = transport.calls.map(call => call.op);
+assert.ok(transportOps.includes("papi.node.get"));
+assert.ok(transportOps.includes("papi.class.create"));
+assert.ok(transportOps.includes("papi.object.set"));
+assert.ok(transportOps.includes("papi.object.get"));
+assert.ok(transportOps.includes("papi.object.call"));
+assert.ok(transportOps.includes("papi.resource.load"));
+assert.ok(transportOps.includes("papi.scene.instantiate"));
+assert.ok(transportOps.includes("papi.singleton.get"));
+assert.ok(transportOps.includes("papi.signal.connect"));
+assert.ok(transportOps.includes("papi.signal.disconnect"));
+assert.ok(transportOps.includes("papi.object.release"));
+assert.equal(transportOps.every(op => op.startsWith("papi.")), true);
 
 const apiSource = fs.readFileSync(path.join(root, "js-core/puerts-style-runtime.ts"), "utf8");
 for (const token of ["GodotPapiRuntime", "GodotPapiObjectProxy", "GodotPapiClassRegistry", "papi.object.call"]) {

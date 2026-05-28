@@ -4,6 +4,9 @@ import {
   GeneratedGodotInheritanceRegistry,
   GodotBridgeHost,
   MemoryMiniGamePlatform,
+  Node3DApi,
+  Vector3,
+  wrapGeneratedObjectRef,
   type BridgeBatchPayload,
   type BridgeCommand,
   type BridgeCommandPayload,
@@ -47,7 +50,6 @@ import {
   type MiniGameSystemInfo,
   type MiniGameTouchPoint,
   type NodeRef,
-  type Node3DApi,
   type PackedSceneRef,
   type RigidBody3DApi,
   type SingletonRef,
@@ -152,18 +154,24 @@ const runtimeOptions: JsBradgeRuntimeOptions = {
 expectType<JsBradgeRuntimeOptions>(runtimeOptions);
 
 const host = new GodotBridgeHost(transport);
-const commercialApi = createGodotCommercialApi(createGodotApiClient(host));
+const apiClient = createGodotApiClient(host);
+const commercialApi = createGodotCommercialApi(apiClient);
 const buttonApiPromise: Promise<ButtonApi> = Promise.resolve(null as unknown as ButtonApi);
 const node3dApiPromise: Promise<Node3DApi> = Promise.resolve(null as unknown as Node3DApi);
 const camera3dApiPromise: Promise<Camera3DApi> = Promise.resolve(null as unknown as Camera3DApi);
 const rigidBody3dApiPromise: Promise<RigidBody3DApi> = Promise.resolve(null as unknown as RigidBody3DApi);
 const compressedTexture2dApiPromise: Promise<CompressedTexture2DApi> = Promise.resolve(null as unknown as CompressedTexture2DApi);
+const node3dApi = new Node3DApi(apiClient, "node3d", "Node3D");
 expectType<GodotBridgeHost>(host);
 expectType<Promise<ButtonApi>>(buttonApiPromise);
 expectType<Promise<Node3DApi>>(node3dApiPromise);
 expectType<Promise<Camera3DApi>>(camera3dApiPromise);
 expectType<Promise<RigidBody3DApi>>(rigidBody3dApiPromise);
 expectType<Promise<CompressedTexture2DApi>>(compressedTexture2dApiPromise);
+expectType<Promise<GodotVector3>>(node3dApi.getPosition());
+expectType<Promise<void>>(node3dApi.setPosition(Vector3(1, 2, 3)));
+expectType<Promise<void>>(node3dApi.callLookAt(Vector3(0, 0, 0)));
+expectType<Node3DApi>(wrapGeneratedObjectRef(apiClient, { __godotType: "ObjectRef", handle: "node3d", className: "Node3D" }));
 expectType<readonly string[]>(GeneratedGodotInheritanceRegistry.RigidBody3D);
 expectType<Promise<NodeRef>>(commercialApi.node.get("/root/Main"));
 expectType<Promise<PackedSceneRef>>(commercialApi.resource.loadPackedScene("res://scene.tscn"));
