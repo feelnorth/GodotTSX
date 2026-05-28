@@ -139,6 +139,58 @@ function assertRejectsFallbackCommercialReport() {
     "Fallback manifest must not produce a commercial release report.",
   );
 
+  const topLevelReadinessManifest = {
+    ...manifest,
+    renderStrategy: {
+      mode: "godot-webgl-direct",
+      commercialReadiness: "validation-only",
+    },
+  };
+  const topLevelReadinessNegativeRoot = fs.mkdtempSync(
+    path.join(root, ".generated-checks", "wechat-commercial-release-negative-top-level-readiness-"),
+  );
+  assert.throws(
+    () =>
+      writeWechatCommercialReleaseReport({
+        root: topLevelReadinessNegativeRoot,
+        packageManifest: topLevelReadinessManifest,
+        remoteManifest,
+      }),
+    /validation\/fallback/,
+  );
+  assert.ok(
+    !fs.existsSync(
+      path.join(topLevelReadinessNegativeRoot, ".generated-checks", "wechat-commercial-release", "wechat-commercial-release.md"),
+    ),
+    "Top-level renderStrategy commercialReadiness fallback manifest must not produce a commercial release report.",
+  );
+
+  const topLevelScreenCanvasManifest = {
+    ...manifest,
+    renderStrategy: {
+      mode: "godot-webgl-direct",
+      screenCanvasVisualFallback: true,
+    },
+  };
+  const topLevelScreenCanvasNegativeRoot = fs.mkdtempSync(
+    path.join(root, ".generated-checks", "wechat-commercial-release-negative-top-level-screen-canvas-"),
+  );
+  assert.throws(
+    () =>
+      writeWechatCommercialReleaseReport({
+        root: topLevelScreenCanvasNegativeRoot,
+        packageManifest: topLevelScreenCanvasManifest,
+        remoteManifest,
+      }),
+    /validation\/fallback/,
+  );
+  assert.ok(
+    !fs.existsSync(
+      path.join(topLevelScreenCanvasNegativeRoot, ".generated-checks", "wechat-commercial-release", "wechat-commercial-release.md"),
+    ),
+    "Top-level renderStrategy screenCanvasVisualFallback manifest must not produce a commercial release report.",
+  );
+
   for (const rejectedGodotRenderStrategy of ["validation-only", "headless-canvas-validation"]) {
     const stringGodotRenderStrategyManifest = {
       ...manifest,

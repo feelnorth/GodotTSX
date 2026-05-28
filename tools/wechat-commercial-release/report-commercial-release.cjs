@@ -25,10 +25,24 @@ function assertCommercialReleaseManifest(packageManifest, remoteManifest) {
   if (rejectedStrategy) {
     throw new Error(`商业发布报告拒绝 validation/fallback 渲染策略：${rejectedStrategy} 不是商业发布包`);
   }
+  const commercialReadinessValues = [
+    packageManifest && packageManifest.commercialReadiness,
+    packageRenderStrategyObject.commercialReadiness,
+    godotRenderStrategy.commercialReadiness,
+  ].filter(value => typeof value === "string");
+  const rejectedCommercialReadiness = commercialReadinessValues.find(value =>
+    REJECTED_RENDER_STRATEGY_PATTERN.test(value),
+  );
+  if (rejectedCommercialReadiness) {
+    throw new Error(`商业发布报告拒绝 validation/fallback 渲染策略：${rejectedCommercialReadiness} 不是商业发布包`);
+  }
   const commercialReadiness =
     (packageManifest && packageManifest.commercialReadiness) || godotRenderStrategy.commercialReadiness;
   if (commercialReadiness === "validation-only") {
     throw new Error("商业发布报告拒绝 validation/fallback 渲染策略：validation-only 不是商业发布包");
+  }
+  if (packageRenderStrategyObject.screenCanvasVisualFallback === true) {
+    throw new Error("商业发布报告拒绝 validation/fallback 渲染策略：screenCanvasVisualFallback=true 不是商业发布包");
   }
   if (godotRenderStrategy.screenCanvasVisualFallback === true) {
     throw new Error("商业发布报告拒绝 validation/fallback 渲染策略：screenCanvasVisualFallback=true 不是商业发布包");
