@@ -5,8 +5,8 @@ signal connected()
 signal disconnected()
 signal connected_to_host()
 signal disconnected_from_host()
-signal runtime_log(level: String, event: String, detail: Dictionary)
-signal fatal_error(message: String, detail: Dictionary)
+signal runtime_log(level: String, event: String, detail: Variant)
+signal fatal_error(message: String, detail: Variant)
 
 @export var host := "127.0.0.1"
 @export var port := 19080
@@ -149,10 +149,11 @@ func _handle_runtime_log(message: Dictionary) -> void:
 	if typeof(payload) != TYPE_DICTIONARY:
 		runtime_log.emit("warn", "runtime_log_payload_invalid", {})
 		return
+	var detail: Variant = payload["detail"] if payload.has("detail") else {}
 	runtime_log.emit(
 		String(payload.get("level", "info")),
 		String(payload.get("event", "runtime_log")),
-		payload.get("detail", {}) if typeof(payload.get("detail", {})) == TYPE_DICTIONARY else {}
+		detail
 	)
 
 
