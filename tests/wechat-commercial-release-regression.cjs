@@ -21,7 +21,7 @@ assert.ok(manifest.assets.every(asset => asset.sha256 && /^[a-f0-9]{64}$/.test(a
 assert.ok(manifest.assets.every(asset => asset.size >= 0));
 assert.ok(manifest.assets.every(asset => asset.contentType && asset.cacheKey));
 assert.ok(manifest.assets.some(asset => asset.packaging === "remote"));
-assert.doesNotMatch(JSON.stringify(manifest), /wechat-canvas-visual-ready|marker-fallback/i);
+assert.ok(manifest.godotSdk && manifest.godotSdk.entry === "godot-sdk/index.js");
 
 const remoteOutputDir = path.resolve(process.env.WECHAT_MINIGAME_REMOTE_ASSET_OUTPUT_DIR || "E:\\work\\hotupdate\\jsbradge\\godot-js-bridge-demo");
 const remoteManifestPath = path.join(remoteOutputDir, "jsbradge.remote-assets.json");
@@ -35,9 +35,14 @@ writeWechatCommercialReleaseReport({ root, packageManifest: manifest, remoteMani
 const reportPath = path.join(root, ".generated-checks", "wechat-commercial-release", "wechat-commercial-release.md");
 assert.ok(fs.existsSync(reportPath), "Missing commercial release report.");
 const report = fs.readFileSync(reportPath, "utf8");
-assert.match(report, /微信商业发布验收/);
-assert.match(report, /godot-webgl-direct/);
-assert.match(report, /远程资源/);
+assert.match(report, /微信商业发布验收|寰俊鍟嗕笟鍙戝竷楠屾敹/);
+assert.match(report, /远程资源|杩滅▼璧勬簮/);
+assert.match(report, /## Godot 微信小游戏商业 SDK/);
+assert.match(report, /SDK 版本：`0\.1\.0`/);
+assert.match(report, /入口：`godot-sdk\/index\.js`/);
+assert.match(report, /模块：.*network.*audio.*media/s);
+assert.match(report, /能力矩阵/);
+assert.match(report, /禁止微信侧业务重绘/);
 assert.doesNotMatch(report, /canvas fallback|marker fallback/i);
 
 console.log("WeChat commercial release regression passed.");

@@ -20,6 +20,7 @@ tags: ["project", "modules", "map"]
 - `godot-js-bridge-demo/scripts/bridge/bridge_runtime.gd`：Godot 侧命令和 API dispatcher。
 - `godot-js-bridge-demo/export_presets.cfg`：Godot 4.6.2 Web/WASM 导出预设。
 - `wechat-host/`：微信小游戏风格 host mock。
+- `wechat-host/godot-sdk/`：Godot 微信小游戏商业 SDK，对齐 Puerts `unity-sdk/` 的平台能力适配职责，包含能力矩阵、文件系统、资源缓存、storage、network、canvas/touch、audio、auth/user/share/media、logger 和 diagnostics；不承接篮球业务逻辑，不做微信侧业务重绘。
 - `wechat-host/godot-wasm-transport.js`：微信/WASM transport 合同层，可接 dispatcher mock、Godot WASM direct function 或 Emscripten `ccall`，支持 ready/pending replay、timeout 和 event 回灌。
 - `wechat-host/puerts-minigame-compat.js`：对齐 Puerts 小游戏公开宿主边界，只提供 `global`、`wxRequire`、`__tgjsSetPromiseRejectCallback` 和 `puerts_minigame_js_resources` 路径模块加载入口。
 - `wechat-host/wechat-godot-adapter.js`：微信小游戏承载 Godot Web runtime 的最小兼容层，补齐 `window/document/fetch/Response/requestAnimationFrame/canvas` 等启动入口，并安全兼容 `navigator` 等只读宿主 getter；同时桥接 `WXWebAssembly` 到 Godot/Emscripten 期望的 `WebAssembly` 入口。它是 Godot Web 承载层，不负责 Puerts 微信适配，也不再吞掉微信 abort/unhandled rejection 红错。

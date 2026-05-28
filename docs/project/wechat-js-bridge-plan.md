@@ -10,6 +10,8 @@ JsBradge 的最终验收目标是：开发者可以像使用 Puerts/uLua 一样�
 
 > 2026-05-28 产品化记录：微信商业发布链路新增 `releaseProfile`、资源 `sha256/size/contentType/cacheKey`、远程资源发布 manifest 和中文商业验收报告。`test:wechat-commercial-release` 会生成 `.generated-checks/wechat-commercial-release/wechat-commercial-release.md`，用于确认当前包走 Godot WebGL 直出、远程资源和 TS Behaviour/PAPI 路线，不把微信侧画布重绘或标记图形作为商业验收。
 
+> 2026-05-29 商业 SDK 记录：微信小游戏发布链路新增 godot-sdk/，作为与 Puerts unity-sdk/ 同级职责的 Godot 平台能力适配层。adapter 保持 Godot Web runtime 宿主兼容职责，新增微信平台能力优先进入 SDK；游戏业务仍属于 Godot 场景与 TS Behaviour/PAPI。
+
 当前已完成商业化可用 SDK 工程面：
 
 - 标准 TS/JS 业务运行时。

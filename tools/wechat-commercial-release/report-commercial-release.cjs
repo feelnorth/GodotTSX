@@ -3,6 +3,32 @@
 const fs = require("fs");
 const path = require("path");
 
+function renderGodotSdkSection(manifest) {
+  const godotSdk = (manifest && manifest.godotSdk) || {};
+  const modules = Array.isArray(godotSdk.modules) ? godotSdk.modules : [];
+  const capabilities = godotSdk.capabilities && typeof godotSdk.capabilities === "object" ? godotSdk.capabilities : {};
+  const capabilityNames = Object.keys(capabilities);
+  const capabilityRows = capabilityNames.length > 0
+    ? capabilityNames.map(name => `| ${name} | ${capabilities[name] ? "已接入" : "未接入"} |`)
+    : ["| 微信平台能力 | 以 godot-sdk/ manifest 为准 |"];
+
+  return [
+    "## Godot 微信小游戏商业 SDK",
+    "",
+    `SDK 版本：\`${godotSdk.version || ""}\``,
+    `入口：\`${godotSdk.entry || ""}\``,
+    `模块：${modules.join("、")}`,
+    "",
+    "### 能力矩阵",
+    "",
+    "| 能力 | 状态 |",
+    "| --- | --- |",
+    ...capabilityRows,
+    "",
+    "结论：SDK 只承接微信平台能力、资源、输入、音频、网络、日志和诊断，禁止微信侧业务重绘，游戏逻辑仍在 Godot 场景与 TS Behaviour/PAPI。",
+  ];
+}
+
 function writeWechatCommercialReleaseReport({ root, packageManifest, remoteManifest }) {
   const outputDir = path.join(root, ".generated-checks", "wechat-commercial-release");
   fs.mkdirSync(outputDir, { recursive: true });
@@ -15,6 +41,8 @@ function writeWechatCommercialReleaseReport({ root, packageManifest, remoteManif
     `releaseProfile: ${packageManifest.releaseProfile || ""}`,
     `renderStrategy: ${packageManifest.renderStrategy || (packageManifest.godot && packageManifest.godot.renderStrategy && packageManifest.godot.renderStrategy.mode) || ""}`,
     `profile: ${(packageManifest.profile && packageManifest.profile.name) || ""}`,
+    "",
+    ...renderGodotSdkSection(packageManifest),
     "",
     "## 远程资源",
     `remoteAssetCount: ${remoteAssets.length}`,
@@ -31,4 +59,4 @@ function writeWechatCommercialReleaseReport({ root, packageManifest, remoteManif
   return { markdownPath };
 }
 
-module.exports = { writeWechatCommercialReleaseReport };
+module.exports = { renderGodotSdkSection, writeWechatCommercialReleaseReport };
