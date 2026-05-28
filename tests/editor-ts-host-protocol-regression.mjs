@@ -22,7 +22,43 @@ const eventMessage = createEditorTsHostMessage("behaviour_event", {
 });
 assert.equal(isEditorTsHostMessage(eventMessage), true);
 assert.deepEqual(validateEditorTsHostMessage(eventMessage), []);
-assert.deepEqual(validateEditorTsHostMessage({ type: "api_call", id: "", payload: {} }), ["message.id is required"]);
+assert.ok(validateEditorTsHostMessage({ type: "api_call", id: "", payload: {} }).includes("message.id is required"));
+assert.ok(
+  validateEditorTsHostMessage(createEditorTsHostMessage("behaviour_event", { event: {} })).includes("payload.event.type is required"),
+);
+
+const fatalMessage = createEditorTsHostMessage("fatal", { message: "runtime crashed", stack: "stack", detail: { phase: "start" } });
+assert.deepEqual(validateEditorTsHostMessage(fatalMessage), []);
+assert.ok(validateEditorTsHostMessage(createEditorTsHostMessage("fatal", {})).includes("payload.message is required"));
+
+const failedApiResult = createEditorTsHostMessage("api_result", {
+  requestId: "api_1",
+  ok: false,
+  error: "call failed",
+  errorCode: "bad_call",
+  details: { method: "spawn_ball" },
+});
+assert.deepEqual(validateEditorTsHostMessage(failedApiResult), []);
+assert.equal(failedApiResult.payload.errorCode, "bad_call");
+assert.deepEqual(failedApiResult.payload.details, { method: "spawn_ball" });
+assert.ok(
+  validateEditorTsHostMessage(createEditorTsHostMessage("api_result", { requestId: "api_1", ok: false, error: "call failed" }))
+    .includes("payload.errorCode is required when ok is false"),
+);
+assert.ok(
+  validateEditorTsHostMessage(createEditorTsHostMessage("api_result", { requestId: "api_1", ok: false, errorCode: "bad_call" }))
+    .includes("payload.error is required when ok is false"),
+);
+assert.ok(validateEditorTsHostMessage(createEditorTsHostMessage("api_result", { ok: true })).includes("payload.requestId is required"));
+assert.ok(validateEditorTsHostMessage(createEditorTsHostMessage("api_result", { requestId: "api_1" })).includes("payload.ok is required"));
+
+assert.deepEqual(validateEditorTsHostMessage(createEditorTsHostMessage("runtime_log", { level: "info", event: "started" })), []);
+assert.ok(validateEditorTsHostMessage(createEditorTsHostMessage("runtime_log", { event: "started" })).includes("payload.level is required"));
+assert.ok(validateEditorTsHostMessage(createEditorTsHostMessage("runtime_log", { level: "info" })).includes("payload.event is required"));
+
+assert.deepEqual(validateEditorTsHostMessage(createEditorTsHostMessage("api_call", { op: "papi.object.get", params: { target: "node" } })), []);
+assert.ok(validateEditorTsHostMessage(createEditorTsHostMessage("api_call", { params: {} })).includes("payload.op is required"));
+assert.ok(validateEditorTsHostMessage(createEditorTsHostMessage("api_call", { op: "papi.object.get", params: [] })).includes("payload.params must be an object"));
 
 assert.deepEqual(vector3(1, 2, 3), { __godotType: "Vector3", x: 1, y: 2, z: 3 });
 assert.deepEqual(toGodotVariant({ velocity: vector3(1, 2, 3) }), {
