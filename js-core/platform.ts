@@ -210,15 +210,16 @@ export class WeChatMiniGamePlatform implements MiniGamePlatform {
   }
 
   createAudio(src: string): MiniGameAudio {
-    const sdkAudio = this.tryCreateSdkAudio(src);
+    const resolvedSrc = this.resolveAssetPath(src);
+    const sdkAudio = this.tryCreateSdkAudio(resolvedSrc);
     if (sdkAudio) {
       return sdkAudio;
     }
     const audio = this.wx.createInnerAudioContext?.();
     if (!audio) {
-      return new MemoryMiniGameAudio(src);
+      return new MemoryMiniGameAudio(resolvedSrc);
     }
-    audio.src = this.resolveAssetPath(src);
+    audio.src = resolvedSrc;
     return {
       src: audio.src,
       play: () => audio.play?.(),

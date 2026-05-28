@@ -411,7 +411,8 @@ const platformWithSdk = sdk.createMiniGamePlatform({
 platformWithSdk.setStorage("profile", { level: 5 });
 assert.deepEqual(platformWithSdk.getStorage("profile"), { fromSdk: true });
 const sdkAudio = platformWithSdk.createAudio("user://sfx.mp3");
-assert.equal(sdkAudio.src, "user://sfx.mp3");
+const expectedSdkAudioSrc = platformWithSdk.resolveAssetPath("user://sfx.mp3");
+assert.equal(sdkAudio.src, expectedSdkAudioSrc);
 assert.equal(typeof sdkAudio.play, "function");
 assert.equal(typeof sdkAudio.pause, "function");
 assert.equal(typeof sdkAudio.stop, "function");
@@ -419,8 +420,25 @@ assert.equal(typeof sdkAudio.destroy, "function");
 assert.deepEqual(calls, [
   ["setJson", "profile", { level: 5 }],
   ["getJson", "profile"],
-  ["createAudio", "user://sfx.mp3"],
+  ["createAudio", expectedSdkAudioSrc],
 ]);
+
+const sdkAudioPathCalls = [];
+const platformWithSdkAudioAndUserDataPath = sdk.createMiniGamePlatform({
+  __jsbradgeGodotSDK: {
+    audio: {
+      createAudio(src) {
+        sdkAudioPathCalls.push(["createAudio", src]);
+        return { ok: true, value: { src, play() {}, pause() {}, stop() {}, destroy() {} } };
+      },
+    },
+  },
+  env: { USER_DATA_PATH: "wxfile://usr" },
+  getSystemInfoSync: () => ({ platform: "wechat" }),
+});
+const sdkAudioWithResolvedUserPath = platformWithSdkAudioAndUserDataPath.createAudio("user://sfx.mp3");
+assert.equal(sdkAudioWithResolvedUserPath.src, "wxfile://usr/sfx.mp3");
+assert.deepEqual(sdkAudioPathCalls, [["createAudio", "wxfile://usr/sfx.mp3"]]);
 
 const platformWithInvalidSdkAudio = sdk.createMiniGamePlatform({
   __jsbradgeGodotSDK: {
