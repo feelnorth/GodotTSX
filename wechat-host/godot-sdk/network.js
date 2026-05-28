@@ -13,7 +13,6 @@
     var settings = options || {};
     var wx = settings.wx || {};
     var diagnostics = settings.diagnostics;
-    var noCallbackTimeoutMs = 30;
 
     function record(error, code, source) {
       if (diagnostics && typeof diagnostics.recordError === 'function') {
@@ -69,14 +68,6 @@
       return ok(response);
     }
 
-    function callbackNotInvoked(apiName) {
-      return fail(
-        'WX_CALLBACK_NOT_INVOKED',
-        'wx.' + apiName + ' did not invoke success or fail callback.',
-        { api: apiName },
-      );
-    }
-
     function callAsync(apiName, params, source, failCode, normalizeSuccess) {
       if (typeof wx[apiName] !== 'function') {
         return Promise.resolve(fail('WX_API_UNAVAILABLE', 'wx.' + apiName + ' is unavailable'));
@@ -84,23 +75,12 @@
 
       return new Promise(function (resolve) {
         var settled = false;
-        var noCallbackTimer = null;
 
         function settle(result) {
           if (!settled) {
             settled = true;
-            if (noCallbackTimer !== null) {
-              clearTimeout(noCallbackTimer);
-              noCallbackTimer = null;
-            }
             resolve(result);
           }
-        }
-
-        function startNoCallbackTimer(name) {
-          noCallbackTimer = setTimeout(function () {
-            settle(callbackNotInvoked(name));
-          }, noCallbackTimeoutMs);
         }
 
         var requestParams = Object.assign({}, params || {}, {
@@ -122,8 +102,6 @@
               record(error, failCode, source);
               settle(fail(failCode, messageFromError(error), error));
             });
-          } else if (!settled && task === undefined) {
-            startNoCallbackTimer(apiName);
           }
         } catch (error) {
           record(error, failCode, source);

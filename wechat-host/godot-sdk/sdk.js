@@ -89,7 +89,7 @@
     var settings = options || {};
     var targetRoot = settings.root || root || {};
     var wx = settings.wx || targetRoot.wx;
-    var gameGlobal = settings.gameGlobal;
+    var gameGlobal = settings.gameGlobal || (targetRoot && targetRoot.GameGlobal);
     var diagnostics = settings.diagnostics || diagnosticsModule.createDiagnostics(settings.diagnosticsOptions);
     var capabilities = settings.capabilities || capabilitiesModule.detectCapabilities(wx, targetRoot);
     var logger = settings.logger || loggerModule.createLogger({

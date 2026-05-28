@@ -136,20 +136,6 @@ function createSandbox(options = {}) {
   return { context, loadModule, runtimeLogs, root };
 }
 
-async function assertSettledAfterTimer(promise, message) {
-  var settled = false;
-  promise.then(
-    function () {
-      settled = true;
-    },
-    function () {
-      settled = true;
-    },
-  );
-  await new Promise((resolve) => setTimeout(resolve, 40));
-  assert.equal(settled, true, message);
-}
-
 async function assertNotSettledAfterTimer(promise, message) {
   var settled = false;
   promise.then(
@@ -164,6 +150,18 @@ async function assertNotSettledAfterTimer(promise, message) {
   assert.equal(settled, false, message);
 }
 
+function delay(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function assertPendingAfterDelay(promise, message) {
+  const result = await Promise.race([
+    promise,
+    delay(20).then(() => 'pending'),
+  ]);
+  assert.equal(result, 'pending', message);
+}
+
 async function main() {
 const { context, loadModule, runtimeLogs, root } = createSandbox();
 loadModule('index.js');
@@ -173,6 +171,19 @@ assert.equal(
   root.GameGlobal.godotNamespace.sdk,
   root.__jsbradgeGodotSDK,
   'SDK should mount on GameGlobal.godotNamespace.sdk',
+);
+
+const factorySandbox = createSandbox();
+const factorySdkModule = factorySandbox.loadModule('sdk.js');
+const factoryRoot = { GameGlobal: {} };
+const factorySdk = factorySdkModule.createGodotWechatSdk({
+  root: factoryRoot,
+  wx: factorySandbox.root.wx,
+});
+assert.equal(
+  factoryRoot.GameGlobal.godotNamespace.sdk,
+  factorySdk,
+  'factory should mount SDK on root.GameGlobal.godotNamespace.sdk when gameGlobal is omitted',
 );
 
 const snapshot = root.__jsbradgeGodotSDK.getSnapshot();
@@ -342,19 +353,11 @@ shareNoCallbackSandbox.loadModule('index.js');
 const shareNoCallbackPromise = shareNoCallbackSandbox.root.__jsbradgeGodotSDK.share.shareAppMessage({
   title: 'test',
 });
-await assertSettledAfterTimer(shareNoCallbackPromise, 'shareAppMessage should settle without callbacks');
-const shareNoCallbackResult = await shareNoCallbackPromise;
-assert.equal(shareNoCallbackResult.ok, false);
-assert.equal(shareNoCallbackResult.code, 'WX_CALLBACK_NOT_INVOKED');
-assert.equal(shareNoCallbackResult.detail.api, 'shareAppMessage');
+await assertPendingAfterDelay(shareNoCallbackPromise, 'shareAppMessage should stay pending without callbacks');
 const shareMenuNoCallbackPromise = shareNoCallbackSandbox.root.__jsbradgeGodotSDK.share.showShareMenu({
   withShareTicket: true,
 });
-await assertSettledAfterTimer(shareMenuNoCallbackPromise, 'showShareMenu should settle without callbacks');
-const shareMenuNoCallbackResult = await shareMenuNoCallbackPromise;
-assert.equal(shareMenuNoCallbackResult.ok, false);
-assert.equal(shareMenuNoCallbackResult.code, 'WX_CALLBACK_NOT_INVOKED');
-assert.equal(shareMenuNoCallbackResult.detail.api, 'showShareMenu');
+await assertPendingAfterDelay(shareMenuNoCallbackPromise, 'showShareMenu should stay pending without callbacks');
 assert.deepEqual(
   shareNoCallbackCalls.map((call) => call.api),
   ['shareAppMessage', 'showShareMenu'],
@@ -533,7 +536,7 @@ const authUndefinedDelayedSandbox = createSandbox();
 authUndefinedDelayedSandbox.root.wx.authorize = function authorize(options) {
   setTimeout(function () {
     options.success({ errMsg: 'authorize:ok:undefined-delayed' });
-  }, 0);
+  }, 50);
   return undefined;
 };
 authUndefinedDelayedSandbox.loadModule('index.js');
@@ -552,7 +555,7 @@ const userUndefinedDelayedSandbox = createSandbox();
 userUndefinedDelayedSandbox.root.wx.getUserProfile = function getUserProfile(options) {
   setTimeout(function () {
     options.fail({ errMsg: 'getUserProfile:fail:undefined-delayed' });
-  }, 0);
+  }, 50);
   return undefined;
 };
 userUndefinedDelayedSandbox.loadModule('index.js');
@@ -572,7 +575,7 @@ const shareUndefinedDelayedSandbox = createSandbox();
 shareUndefinedDelayedSandbox.root.wx.shareAppMessage = function shareAppMessage(options) {
   setTimeout(function () {
     options.success({ errMsg: 'shareAppMessage:ok:undefined-delayed' });
-  }, 0);
+  }, 50);
   return undefined;
 };
 shareUndefinedDelayedSandbox.loadModule('index.js');
@@ -591,7 +594,7 @@ const requestUndefinedDelayedSandbox = createSandbox();
 requestUndefinedDelayedSandbox.root.wx.request = function request(options) {
   setTimeout(function () {
     options.success({ statusCode: 200, data: { undefinedDelayed: true } });
-  }, 0);
+  }, 50);
   return undefined;
 };
 requestUndefinedDelayedSandbox.loadModule('index.js');
@@ -612,11 +615,7 @@ authNoCallbackSandbox.root.wx.authorize = function authorize() {
 };
 authNoCallbackSandbox.loadModule('index.js');
 const authNoCallbackPromise = authNoCallbackSandbox.root.__jsbradgeGodotSDK.auth.authorize({ scope: 'scope.userInfo' });
-await assertSettledAfterTimer(authNoCallbackPromise, 'authorize should settle without callbacks');
-const authNoCallbackResult = await authNoCallbackPromise;
-assert.equal(authNoCallbackResult.ok, false);
-assert.equal(authNoCallbackResult.code, 'WX_CALLBACK_NOT_INVOKED');
-assert.equal(authNoCallbackResult.detail.api, 'authorize');
+await assertPendingAfterDelay(authNoCallbackPromise, 'authorize should stay pending without callbacks');
 
 const userNoCallbackSandbox = createSandbox();
 userNoCallbackSandbox.root.wx.getUserProfile = function getUserProfile() {
@@ -624,11 +623,7 @@ userNoCallbackSandbox.root.wx.getUserProfile = function getUserProfile() {
 };
 userNoCallbackSandbox.loadModule('index.js');
 const userNoCallbackPromise = userNoCallbackSandbox.root.__jsbradgeGodotSDK.user.getUserProfile({ desc: 'test' });
-await assertSettledAfterTimer(userNoCallbackPromise, 'getUserProfile should settle without callbacks');
-const userNoCallbackResult = await userNoCallbackPromise;
-assert.equal(userNoCallbackResult.ok, false);
-assert.equal(userNoCallbackResult.code, 'WX_CALLBACK_NOT_INVOKED');
-assert.equal(userNoCallbackResult.detail.api, 'getUserProfile');
+await assertPendingAfterDelay(userNoCallbackPromise, 'getUserProfile should stay pending without callbacks');
 
 const requestNoCallbackSandbox = createSandbox();
 requestNoCallbackSandbox.root.wx.request = function request() {
@@ -638,11 +633,7 @@ requestNoCallbackSandbox.loadModule('index.js');
 const requestNoCallbackPromise = requestNoCallbackSandbox.root.__jsbradgeGodotSDK.network.request({
   url: 'https://example.test',
 });
-await assertSettledAfterTimer(requestNoCallbackPromise, 'request should settle without callbacks');
-const requestNoCallbackResult = await requestNoCallbackPromise;
-assert.equal(requestNoCallbackResult.ok, false);
-assert.equal(requestNoCallbackResult.code, 'WX_CALLBACK_NOT_INVOKED');
-assert.equal(requestNoCallbackResult.detail.api, 'request');
+await assertPendingAfterDelay(requestNoCallbackPromise, 'request should stay pending without callbacks');
 
 const downloadNoCallbackSandbox = createSandbox();
 downloadNoCallbackSandbox.root.wx.downloadFile = function downloadFile() {
@@ -652,11 +643,7 @@ downloadNoCallbackSandbox.loadModule('index.js');
 const downloadNoCallbackPromise = downloadNoCallbackSandbox.root.__jsbradgeGodotSDK.network.downloadFile({
   url: 'https://example.test/hero.png',
 });
-await assertSettledAfterTimer(downloadNoCallbackPromise, 'downloadFile should settle without callbacks');
-const downloadNoCallbackResult = await downloadNoCallbackPromise;
-assert.equal(downloadNoCallbackResult.ok, false);
-assert.equal(downloadNoCallbackResult.code, 'WX_CALLBACK_NOT_INVOKED');
-assert.equal(downloadNoCallbackResult.detail.api, 'downloadFile');
+await assertPendingAfterDelay(downloadNoCallbackPromise, 'downloadFile should stay pending without callbacks');
 
 const uploadNoCallbackSandbox = createSandbox();
 uploadNoCallbackSandbox.root.wx.uploadFile = function uploadFile() {
@@ -668,11 +655,7 @@ const uploadNoCallbackPromise = uploadNoCallbackSandbox.root.__jsbradgeGodotSDK.
   filePath: 'tmp/hero.png',
   name: 'file',
 });
-await assertSettledAfterTimer(uploadNoCallbackPromise, 'uploadFile should settle without callbacks');
-const uploadNoCallbackResult = await uploadNoCallbackPromise;
-assert.equal(uploadNoCallbackResult.ok, false);
-assert.equal(uploadNoCallbackResult.code, 'WX_CALLBACK_NOT_INVOKED');
-assert.equal(uploadNoCallbackResult.detail.api, 'uploadFile');
+await assertPendingAfterDelay(uploadNoCallbackPromise, 'uploadFile should stay pending without callbacks');
 
 const requestTaskNoCallbackSandbox = createSandbox();
 requestTaskNoCallbackSandbox.root.wx.request = function request(options) {
