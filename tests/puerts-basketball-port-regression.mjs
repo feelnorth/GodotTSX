@@ -31,6 +31,19 @@ for (const resource of [
   assert.ok(fs.existsSync(path.join(outputDir, resource)), `Missing Basketball resource: ${resource}`);
 }
 
+const gameManagerSource = fs.readFileSync(path.join(root, "sample-game/puerts-basketball/JSGameManager.ts"), "utf8");
+assert.doesNotMatch(
+  gameManagerSource,
+  /bridge\.call\(["']papi\.object\.(?:set|get|call)["']/,
+  "Basketball TS gameplay should use facade/ObjectRef helpers instead of raw object PAPI calls.",
+);
+const ballBehaviourSource = fs.readFileSync(path.join(root, "sample-game/puerts-basketball/JSBallBehaviour.ts"), "utf8");
+assert.doesNotMatch(
+  ballBehaviourSource,
+  /bridge\.call\(["']papi\.object\.(?:set|get|call)["']/,
+  "Basketball ball behaviour should use facade/ObjectRef helpers instead of raw object PAPI calls.",
+);
+
 const entry = require(path.join(outputDir, "entry.js"));
 const { JSGameManager: JSGameManagerClass } = require(path.join(outputDir, "JSGameManager.js"));
 assert.equal(typeof entry.JSGameManager, "function");
