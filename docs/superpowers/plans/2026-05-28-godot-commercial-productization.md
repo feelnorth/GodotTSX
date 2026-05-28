@@ -1376,6 +1376,10 @@ git push origin main:master
 
 期望：push succeeds，`main...origin/master` 同步。
 
+## 执行记录
+
+截至 2026-05-28，Task 1-9 已完成并提交；Task 10 进入最终文档、阶段总回归和推送阶段。后续接手时以本计划的 `test:commercial-diagnostics`、`test:wechat-commercial-release` 和阶段总回归命令作为最新验收入口。所有新增文档和验收报告保持中文输出。
+
 ## 自查
 
 - Spec coverage：Task 1-3 覆盖 Godot API 生成器升级；Task 4-5 覆盖 TS 开发体验；Task 6-7 覆盖商业诊断；Task 8-9 覆盖微信商业发布链路；Task 10 覆盖最终文档、总回归、推送。

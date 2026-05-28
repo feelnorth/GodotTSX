@@ -103,6 +103,17 @@ Basketball commercial profile 的玩法验收以 `sample-game/puerts-basketball`
 
 该阶段仍不是完整 Puerts API 兼容层；当前完成的是商业主干 MVP，包括 ObjectRef、Variant、PAPI、behaviour event、runtime log 和 Basketball 样板链路。后续需要继续扩 API 矩阵、增加第二商业样例和真机性能验收。
 
+## 商业级产品化验收记录
+
+截至 2026-05-28，项目已完成第一轮商业级产品化链路，不再按 demo 或微信侧重绘方式验收。当前交付包含：
+
+- Godot API 生成器：支持 exposure schema、继承 metadata、typed wrapper、结构化错误和 coverage report。
+- TS 开发体验：统一 `GodotBehaviour`、context、registry，本地 UI 样例和 Basketball 样例都走同一套 TS runtime。
+- 商业诊断：`CommercialDiagnostics` 可记录 runtime log、PAPI trace、错误对象，并输出 JSON/Markdown 报告。
+- 微信发布链路：`jsbradge.package.json` 和 `jsbradge.remote-assets.json` 记录 release profile、render strategy、资源 hash、size、contentType、cacheKey；`npm run test:wechat-commercial-release` 会生成中文验收报告。
+
+验收边界保持不变：微信侧不能写游戏业务逻辑，不能用画布重绘、marker 或 direct visual overlay 冒充 Godot 游戏画面；最终包必须仍然是 Godot 导出的小游戏，TS 业务通过 PAPI 驱动 Godot 场景对象。
+
 ### 表现一致性阶段执行记录
 
 - `npm run check`：PASS。

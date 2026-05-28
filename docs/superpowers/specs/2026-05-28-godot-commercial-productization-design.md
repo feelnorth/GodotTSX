@@ -154,6 +154,21 @@
 - 一个微信商业发布链路，包含 manifest、远程资源、包体策略、验收报告。
 - 所有文档使用中文，spec、plan、验收报告都能让后续对话继续接手。
 
+## 实施记录
+
+截至 2026-05-28，商业级产品化阶段已按原选项 `1 → 4 → 2 → 3` 推进：生成器升级、TS 开发体验、商业诊断、微信商业发布链路。
+
+关键验收命令：
+
+- `npm run test:generator`
+- `npm run test:godot-api`
+- `npm run test:godot-behaviour-runtime`
+- `npm run test:ui-scene-resource-local`
+- `npm run test:commercial-diagnostics`
+- `npm run test:wechat-commercial-release`
+
+当前交付内容不是 demo 性质的微信侧重绘方案，而是以 Godot 导出产物为主体的商业产品化链路：Godot 负责场景、资源、物理和渲染，TS Behaviour/PAPI 负责业务逻辑，微信侧只承担平台适配、资源分发、输入/生命周期转发、日志诊断和启动验收。
+
 ## 风险与缓解
 
 | 风险 | 影响 | 缓解 |
