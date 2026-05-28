@@ -87,6 +87,14 @@ Basketball commercial profile 的玩法验收以 `sample-game/puerts-basketball`
 
 当前本地 TS-first 证据由 `npm run test:basketball-local-ts-first` 提供；它加载同一份 Basketball TS bundle，验证触摸、发球、重生、预得分和得分均来自 TS behaviour。后续若接入 Godot 编辑器内 Node/Socket host，应继续复用这条 TS behaviour host 语义，而不是在 GDScript 里重写玩法。
 
+## Puerts-like Godot 商业核心 API MVP
+
+截至 2026-05-28，项目新增 Puerts-like Godot 商业核心 API facade。TS 业务层可以通过 `ObjectRef`、`NodeRef`、`ResourceRef`、`PackedSceneRef`、`SceneTreeRef`、`SignalRef` 和 singleton facade 操作 Godot，而不是直接散落裸 PAPI 字符串。
+
+当前完成的是商业核心 API MVP，不是 Godot 全 ClassDB 覆盖。ClassDB/API dump 生成器已具备白名单 exposure/registry 路线，后续可逐步扩展生成类型和 wrapper，并继续把生成物接入公共导出和 API 回归。
+
+本阶段还新增第二个非篮球 UI/场景/资源样例，用于锁定 API 泛化能力。该样例覆盖节点获取、信号连接、资源加载、PackedScene 实例化和 SceneTree 操作，避免商业 API 只服务 Basketball 特判路径。
+
 ## Godot 编辑器 TS Host 商业 MVP
 
 截至 2026-05-28，项目新增 Godot 编辑器/本地 TS Host MVP：Godot 可连接本机 Node TS Host，把 `JsBehaviourHost` 生命周期事件发送给同一份 Puerts-style TS bundle，并允许 TS 通过 PAPI 调回 Godot 对象。Basketball 编辑器 TS-first 验收由 `npm run test:godot-editor-ts-host` 提供。

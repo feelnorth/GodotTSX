@@ -229,6 +229,21 @@ await bridge.call("papi.object.call", {
 - 生成器路线已有白名单配置和最小生成器回归，不阻塞核心 API 使用。
 - 文档明确记录：当前是 Puerts-like Godot 商业 API MVP，不是完整 Godot 全 ClassDB 覆盖。
 
+## 实施记录
+
+截至 2026-05-28，本阶段已落地 Puerts-like Godot 商业核心 API MVP。TS 业务层通过 `ObjectRef`、`NodeRef`、`ResourceRef`、`PackedSceneRef`、`SceneTreeRef`、`SignalRef` 和 singleton facade 操作 Godot，底层仍复用统一 PAPI 协议，避免业务代码散落裸 PAPI 字符串。
+
+当前验收口径是商业核心 API MVP，不是 Godot 全 ClassDB 覆盖。ClassDB/API dump 生成器已具备白名单 exposure/registry 路线，可继续逐步扩展生成类型和 wrapper。第二个非篮球 UI/场景/资源样例已经加入本地回归，用于锁定 API 泛化能力，避免 Basketball 特判回流到通用 API。
+
+新增和关键验收命令如下：
+
+- `npm run test:godot-commercial-api`：覆盖商业核心 facade。
+- `npm run test:godot-commercial-api-boundary`：覆盖商业 API 边界、白名单矩阵和 Basketball 特判防回退。
+- `npm run test:generator`：覆盖 ClassDB/API dump 白名单 exposure/registry 生成路线。
+- `npm run test:ui-scene-resource-local`：覆盖第二个非篮球 UI/场景/资源样例。
+- `npm run test:gdscript-bridge`：覆盖 Godot GDScript bridge 的 PAPI 商业矩阵。
+- `npm run test:puerts-basketball-port`：覆盖 Basketball 迁移样例仍沿用 Godot facade 边界。
+
 ## 风险与缓解
 
 | 风险 | 影响 | 缓解 |
