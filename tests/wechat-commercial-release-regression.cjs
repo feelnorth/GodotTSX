@@ -152,6 +152,29 @@ function assertRejectsFallbackCommercialReport() {
     "Headless remote manifest must not produce a commercial release report.",
   );
 
+  const validationReadinessRemoteManifest = {
+    ...remoteManifest,
+    releaseProfile: "commercial",
+    renderStrategy: "godot-webgl-direct",
+    commercialReadiness: "validation-only",
+    godot: {
+      ...((remoteManifest && remoteManifest.godot) || {}),
+      renderStrategy: {
+        ...((remoteManifest && remoteManifest.godot && remoteManifest.godot.renderStrategy) || {}),
+        mode: "godot-webgl-direct",
+        commercialReadiness: "commercial",
+        screenCanvasVisualFallback: false,
+      },
+    },
+  };
+  assertReportRejected(
+    "remote-validation-readiness",
+    manifest,
+    validationReadinessRemoteManifest,
+    /validation\/fallback|validation-only/,
+    "Validation-only remote commercialReadiness must not produce a commercial release report.",
+  );
+
   const markerOnlyPackageManifest = {
     ...manifest,
     renderStrategy: "godot-webgl-direct",
