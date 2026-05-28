@@ -4,6 +4,38 @@ const fs = require("fs");
 const path = require("path");
 
 const UNDECLARED = "未声明";
+const REJECTED_RENDER_STRATEGY_PATTERN = /validation|fallback/i;
+const REJECTED_PAYLOAD_MARKER_PATTERN = /wechat-canvas-visual-ready|marker fallback|marker-fallback|direct visual overlay/i;
+
+function assertCommercialReleaseManifest(packageManifest, remoteManifest) {
+  const godotRenderStrategy =
+    packageManifest &&
+    packageManifest.godot &&
+    packageManifest.godot.renderStrategy &&
+    typeof packageManifest.godot.renderStrategy === "object"
+      ? packageManifest.godot.renderStrategy
+      : {};
+  const renderStrategyValues = [
+    packageManifest && packageManifest.renderStrategy,
+    godotRenderStrategy.mode,
+  ].filter(value => typeof value === "string");
+  const rejectedStrategy = renderStrategyValues.find(value => REJECTED_RENDER_STRATEGY_PATTERN.test(value));
+  if (rejectedStrategy) {
+    throw new Error(`商业发布报告拒绝 validation/fallback 渲染策略：${rejectedStrategy} 不是商业发布包`);
+  }
+  const commercialReadiness =
+    (packageManifest && packageManifest.commercialReadiness) || godotRenderStrategy.commercialReadiness;
+  if (commercialReadiness === "validation-only") {
+    throw new Error("商业发布报告拒绝 validation/fallback 渲染策略：validation-only 不是商业发布包");
+  }
+  if (godotRenderStrategy.screenCanvasVisualFallback === true) {
+    throw new Error("商业发布报告拒绝 validation/fallback 渲染策略：screenCanvasVisualFallback=true 不是商业发布包");
+  }
+  const payload = JSON.stringify({ packageManifest, remoteManifest });
+  if (REJECTED_PAYLOAD_MARKER_PATTERN.test(payload)) {
+    throw new Error("商业发布报告拒绝 validation/fallback 渲染策略：检测到 fallback/validation 标记，不是商业发布包");
+  }
+}
 
 function renderGodotSdkSection(manifest) {
   const godotSdk = (manifest && manifest.godotSdk) || {};
@@ -32,6 +64,7 @@ function renderGodotSdkSection(manifest) {
 }
 
 function writeWechatCommercialReleaseReport({ root, packageManifest, remoteManifest }) {
+  assertCommercialReleaseManifest(packageManifest, remoteManifest);
   const outputDir = path.join(root, ".generated-checks", "wechat-commercial-release");
   fs.mkdirSync(outputDir, { recursive: true });
   const markdownPath = path.join(outputDir, "wechat-commercial-release.md");
@@ -61,4 +94,4 @@ function writeWechatCommercialReleaseReport({ root, packageManifest, remoteManif
   return { markdownPath };
 }
 
-module.exports = { renderGodotSdkSection, writeWechatCommercialReleaseReport };
+module.exports = { assertCommercialReleaseManifest, renderGodotSdkSection, writeWechatCommercialReleaseReport };

@@ -49,6 +49,8 @@ assert.equal(remoteManifest.releaseProfile, manifest.releaseProfile);
 assert.ok(Array.isArray(remoteManifest.assets) && remoteManifest.assets.length > 0);
 assert.ok(remoteManifest.assets.every(asset => asset.sha256 && asset.size >= 0 && asset.contentType && asset.cacheKey));
 
+assertRejectsFallbackCommercialReport();
+
 writeWechatCommercialReleaseReport({ root, packageManifest: manifest, remoteManifest });
 const reportPath = path.join(root, ".generated-checks", "wechat-commercial-release", "wechat-commercial-release.md");
 assert.ok(fs.existsSync(reportPath), "Missing commercial release report.");
@@ -109,6 +111,33 @@ function assertCommercialBoundaryManifest(manifest) {
     "Commercial release must not expect WeChat canvas visual fallback logs.",
   );
   assert.doesNotMatch(JSON.stringify(manifest), fallbackMarkerPattern());
+}
+
+function assertRejectsFallbackCommercialReport() {
+  const fallbackManifest = {
+    ...manifest,
+    renderStrategy: "headless-canvas-validation",
+    commercialReadiness: "validation-only",
+    godot: {
+      ...(manifest.godot || {}),
+      renderStrategy: {
+        ...((manifest.godot && manifest.godot.renderStrategy) || {}),
+        mode: "headless-canvas-validation",
+        commercialReadiness: "validation-only",
+        screenCanvasVisualFallback: true,
+        expectedRuntimeLogs: ["wechat-canvas-visual-ready", "marker fallback"],
+      },
+    },
+  };
+  const negativeRoot = fs.mkdtempSync(path.join(root, ".generated-checks", "wechat-commercial-release-negative-"));
+  assert.throws(
+    () => writeWechatCommercialReleaseReport({ root: negativeRoot, packageManifest: fallbackManifest, remoteManifest }),
+    /商业发布报告拒绝 validation\/fallback 渲染策略/,
+  );
+  assert.ok(
+    !fs.existsSync(path.join(negativeRoot, ".generated-checks", "wechat-commercial-release", "wechat-commercial-release.md")),
+    "Fallback manifest must not produce a commercial release report.",
+  );
 }
 
 function assertGodotSdkCapabilityRows(report) {
