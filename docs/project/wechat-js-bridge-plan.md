@@ -8,6 +8,8 @@ JsBradge 的最终验收目标是：开发者可以像使用 Puerts/uLua 一样�
 
 > 2026-05-21 校准：当前工程已经具备 Godot Web/微信小游戏导出、运行时 smoke 和基础 Godot-like SDK，但还不能称为 Puerts/uLua 等价的商业桥接。商业化主线已调整为先完成 Puerts-style ABI/runtime、类型注册、对象生命周期和生成 wrapper，再进入全接口自动化验收。对照矩阵见 [puerts-webgl-comparison.md](puerts-webgl-comparison.md)，小游戏源码审计见 [puerts-minigame-source-audit.md](puerts-minigame-source-audit.md)，详细实施计划见 [puerts-style-implementation-plan.md](puerts-style-implementation-plan.md)。
 
+> 2026-05-28 产品化记录：微信商业发布链路新增 `releaseProfile`、资源 `sha256/size/contentType/cacheKey`、远程资源发布 manifest 和中文商业验收报告。`test:wechat-commercial-release` 会生成 `.generated-checks/wechat-commercial-release/wechat-commercial-release.md`，用于确认当前包走 Godot WebGL 直出、远程资源和 TS Behaviour/PAPI 路线，不把微信侧画布重绘或标记图形作为商业验收。
+
 当前已完成商业化可用 SDK 工程面：
 
 - 标准 TS/JS 业务运行时。

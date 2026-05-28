@@ -110,6 +110,9 @@ function resolveRequiredMiniGameAppId() {
 
 function assertPackageReady(appid) {
   const manifest = readJson(path.join(packageDir, "jsbradge.package.json"));
+  assert.ok(manifest.releaseProfile, "Commercial package manifest must include releaseProfile before preview.");
+  assert.ok(manifest.renderStrategy, "Commercial package manifest must include renderStrategy before preview.");
+  assert.doesNotMatch(JSON.stringify(manifest), /wechat-canvas-visual-ready|marker-fallback/i);
   const remoteMode = manifest.assets.some(asset => asset.packaging === "remote");
   const requiredFiles = [
     "game.js",

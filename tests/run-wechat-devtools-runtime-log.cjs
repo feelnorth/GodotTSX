@@ -2653,6 +2653,9 @@ function readPackageSnapshot() {
   const snapshot = {};
   try {
     snapshot.manifest = JSON.parse(fs.readFileSync(path.join(packageDir, "jsbradge.package.json"), "utf8"));
+    assert.ok(snapshot.manifest.releaseProfile, "Commercial package manifest must include releaseProfile.");
+    assert.ok(snapshot.manifest.renderStrategy, "Commercial package manifest must include renderStrategy.");
+    assert.doesNotMatch(JSON.stringify(snapshot.manifest), /wechat-canvas-visual-ready|marker-fallback/i);
   } catch (error) {
     snapshot.manifestError = error && error.message ? error.message : String(error);
   }

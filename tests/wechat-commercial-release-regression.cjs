@@ -4,6 +4,7 @@
 const assert = require("assert");
 const fs = require("fs");
 const path = require("path");
+const { writeWechatCommercialReleaseReport } = require("../tools/wechat-commercial-release/report-commercial-release.cjs");
 
 const root = path.resolve(__dirname, "..");
 const packageDir = path.join(root, "godot-js-bridge-demo", "build", "wechatgame");
@@ -29,5 +30,14 @@ const remoteManifest = JSON.parse(fs.readFileSync(remoteManifestPath, "utf8"));
 assert.equal(remoteManifest.releaseProfile, manifest.releaseProfile);
 assert.ok(Array.isArray(remoteManifest.assets) && remoteManifest.assets.length > 0);
 assert.ok(remoteManifest.assets.every(asset => asset.sha256 && asset.size >= 0 && asset.contentType && asset.cacheKey));
+
+writeWechatCommercialReleaseReport({ root, packageManifest: manifest, remoteManifest });
+const reportPath = path.join(root, ".generated-checks", "wechat-commercial-release", "wechat-commercial-release.md");
+assert.ok(fs.existsSync(reportPath), "Missing commercial release report.");
+const report = fs.readFileSync(reportPath, "utf8");
+assert.match(report, /微信商业发布验收/);
+assert.match(report, /godot-webgl-direct/);
+assert.match(report, /远程资源/);
+assert.doesNotMatch(report, /canvas fallback|marker fallback/i);
 
 console.log("WeChat commercial release regression passed.");
