@@ -31,6 +31,7 @@ const bridge = {
       return { __godotType: "ObjectRef", handle: params.handle || params.path, className: "PackedScene" };
     }
     if (op === "papi.scene.instantiate") {
+      assert.equal(params.path, "res://ui/status_panel.tscn");
       return { __godotType: "ObjectRef", handle: params.handle || "loaded_scene", className: "Node" };
     }
     if (op === "papi.signal.connect") {
@@ -64,6 +65,9 @@ assert.ok(calls.some(call => call.op === "papi.node.get"));
 assert.ok(calls.some(call => call.op === "papi.signal.connect"));
 assert.ok(calls.some(call => call.op === "papi.resource.load"));
 assert.ok(calls.some(call => call.op === "papi.scene.instantiate"));
+const instantiateCall = calls.find(call => call.op === "papi.scene.instantiate");
+assert.equal(instantiateCall.params.path, "res://ui/status_panel.tscn");
+assert.notEqual(instantiateCall.params.path, "status_panel_scene");
 assert.ok(calls.some(call => call.op === "papi.node.get_tree"));
 assert.doesNotMatch(
   fs.readFileSync(path.join(root, "sample-game/ui-scene-resource/JSUiSceneManager.ts"), "utf8"),

@@ -62,6 +62,7 @@ export class GodotObjectRef {
     readonly bridge: GodotBridge,
     readonly handle: string,
     readonly className = "Object",
+    readonly resourcePath?: string,
   ) {}
 
   async set(property: string, value: GodotVariantInput): Promise<void> {
@@ -143,14 +144,14 @@ export class GodotFacade {
         path: resourcePath,
         handle,
       });
-      return wrapGodotObject(this.bridge, resource);
+      return wrapGodotObject(this.bridge, resource, resourcePath);
     },
   };
 
   readonly scene = {
     instantiate: async (resource: GodotObjectRef, handle: string): Promise<GodotObjectRef> => {
       const node = await this.bridge.call<GodotObjectHandle>("papi.scene.instantiate", {
-        path: resource.handle,
+        path: resource.resourcePath ?? resource.handle,
         handle,
       });
       return wrapGodotObject(this.bridge, node);
@@ -234,11 +235,18 @@ export function createGodotFacade(bridge: GodotBridge): GodotFacade {
   return new GodotFacade(bridge);
 }
 
-export function wrapGodotObject(bridge: GodotBridge, value: GodotObjectHandle | GodotObjectRef): GodotObjectRef {
+export function wrapGodotObject(
+  bridge: GodotBridge,
+  value: GodotObjectHandle | GodotObjectRef,
+  resourcePath?: string,
+): GodotObjectRef {
   if (value instanceof GodotObjectRef) {
-    return value;
+    if (resourcePath === undefined || value.resourcePath === resourcePath) {
+      return value;
+    }
+    return new GodotObjectRef(bridge, value.handle, value.className, resourcePath);
   }
-  return new GodotObjectRef(bridge, value.handle, value.className ?? "Object");
+  return new GodotObjectRef(bridge, value.handle, value.className ?? "Object", resourcePath);
 }
 
 export function toGodotVariant(value: GodotVariantInput): GodotVariant {
