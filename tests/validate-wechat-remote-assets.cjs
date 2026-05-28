@@ -27,11 +27,14 @@ async function main() {
   const publishManifestPath = path.join(remoteAssetOutputDir, publishManifestName);
   const publishManifest = readJson(publishManifestPath);
   assert.strictEqual(publishManifest.remoteAssetBaseUrl, remoteAssetBaseUrl);
+  assert.strictEqual(publishManifest.releaseProfile, env.WECHAT_MINIGAME_RELEASE_PROFILE || "development");
   assert.ok(Array.isArray(publishManifest.assets) && publishManifest.assets.length > 0);
 
   const verifiedAssets = [];
   for (const asset of publishManifest.assets) {
     assertPublishedFile(asset, remoteAssetOutputDir);
+    assert.ok(asset.contentType, `Missing contentType for ${asset.target}`);
+    assert.ok(asset.cacheKey, `Missing cacheKey for ${asset.target}`);
     const download = await downloadAsset(asset.remoteUrl);
     assert.strictEqual(download.statusCode, 200, `Unexpected HTTP status for ${asset.remoteUrl}`);
     assert.strictEqual(download.body.length, asset.size, `Downloaded size mismatch for ${asset.target}`);

@@ -27,6 +27,7 @@ function main() {
   const publishManifest = {
     generatedBy: "JsBradge publish-wechat-remote-assets",
     generatedAt: new Date().toISOString(),
+    releaseProfile: packageManifest.releaseProfile || process.env.WECHAT_MINIGAME_RELEASE_PROFILE || "development",
     sourcePackageManifest: path.relative(root, packageManifestPath).replace(/\\/g, "/"),
     sourceRoot: path.relative(root, sourceRoot).replace(/\\/g, "/"),
     outputDir,
@@ -111,6 +112,8 @@ function publishRemoteAsset(asset, options) {
     remoteUrl,
     size,
     sha256,
+    contentType: asset.contentType || contentTypeForPath(asset.target),
+    cacheKey: asset.cacheKey || `${path.basename(asset.target)}:${sha256.slice(0, 16)}`,
   };
 }
 
@@ -122,6 +125,15 @@ function sha256File(filePath) {
   const hash = crypto.createHash("sha256");
   hash.update(fs.readFileSync(filePath));
   return hash.digest("hex");
+}
+
+function contentTypeForPath(filePath) {
+  const normalized = String(filePath || "").toLowerCase();
+  if (normalized.endsWith(".wasm") || normalized.endsWith(".wasm.br")) return "application/wasm";
+  if (normalized.endsWith(".pck")) return "application/octet-stream";
+  if (normalized.endsWith(".js")) return "application/javascript";
+  if (normalized.endsWith(".json")) return "application/json";
+  return "application/octet-stream";
 }
 
 function writeJson(filePath, data) {

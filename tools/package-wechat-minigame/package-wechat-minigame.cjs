@@ -275,11 +275,15 @@ function createGodotWebAssets(remoteAssetBaseUrl) {
         fs.copyFileSync(filePath, target);
         const compressedTarget = `${target}.br`;
         const compressedBytes = zlib.brotliCompressSync(fs.readFileSync(filePath));
+        const compressedSha256 = sha256Buffer(compressedBytes);
         fs.writeFileSync(compressedTarget, compressedBytes);
         assets.push({
           source: `${normalized}.br`,
           target: `godot/${normalized}.br`,
           size: compressedBytes.length,
+          sha256: compressedSha256,
+          contentType: contentTypeForPath(`${normalized}.br`),
+          cacheKey: createAssetCacheKey(`godot/${normalized}.br`, compressedSha256),
           packaging: "local",
           generatedFrom: `godot/${normalized}`,
           contentEncoding: "br",
@@ -288,6 +292,9 @@ function createGodotWebAssets(remoteAssetBaseUrl) {
         fs.copyFileSync(filePath, target);
       }
     }
+    asset.sha256 = sha256File(filePath);
+    asset.contentType = contentTypeForPath(normalized);
+    asset.cacheKey = createAssetCacheKey(asset.target, asset.sha256);
     assets.push(asset);
   }
   return assets.sort((a, b) => a.target.localeCompare(b.target));
@@ -1785,8 +1792,12 @@ function resolveMiniGameLibVersion() {
 
 function createPackageManifest(assets, miniGameAppId, remoteAssetBaseUrl, runtimeLogEndpoint, runtimeLogSession, renderStrategy, runtimeProfile) {
   const remoteWasmEnabled = isRemoteWasmEnabled();
+  const releaseProfile = resolveReleaseProfile();
   return {
     generatedBy: "JsBradge package-wechat-minigame",
+    generatedAt: new Date().toISOString(),
+    releaseProfile,
+    renderStrategy: renderStrategy.mode,
     source: "godot-js-bridge-demo/build/web",
     boundary:
       "Package generation, static validation, and DevTools preview are separate from upload approval, device runtime, WebGL, audio, input, file-system compatibility, and performance validation.",
@@ -1806,6 +1817,11 @@ function createPackageManifest(assets, miniGameAppId, remoteAssetBaseUrl, runtim
       renderStrategy,
     },
     profile: runtimeProfile,
+    assetSummary: {
+      total: assets.length,
+      remote: assets.filter(asset => asset.packaging === "remote").length,
+      local: assets.filter(asset => asset.packaging === "local").length,
+    },
     assets: assets.map(createManifestAsset),
   };
 }
@@ -1977,6 +1993,36 @@ function createAssetVersion(filePath) {
   const hash = crypto.createHash("sha1");
   hash.update(fs.readFileSync(filePath));
   return hash.digest("hex").slice(0, 12);
+}
+
+function resolveReleaseProfile(env = process.env) {
+  return (env.WECHAT_MINIGAME_RELEASE_PROFILE || "development").trim() || "development";
+}
+
+function sha256File(filePath) {
+  return sha256Buffer(fs.readFileSync(filePath));
+}
+
+function sha256Buffer(buffer) {
+  const hash = crypto.createHash("sha256");
+  hash.update(buffer);
+  return hash.digest("hex");
+}
+
+function createAssetCacheKey(assetTarget, sha256) {
+  return `${path.basename(assetTarget)}:${String(sha256).slice(0, 16)}`;
+}
+
+function contentTypeForPath(filePath) {
+  const normalized = String(filePath || "").toLowerCase();
+  if (normalized.endsWith(".wasm") || normalized.endsWith(".wasm.br")) return "application/wasm";
+  if (normalized.endsWith(".pck")) return "application/octet-stream";
+  if (normalized.endsWith(".js")) return "application/javascript";
+  if (normalized.endsWith(".json")) return "application/json";
+  if (normalized.endsWith(".png")) return "image/png";
+  if (normalized.endsWith(".jpg") || normalized.endsWith(".jpeg")) return "image/jpeg";
+  if (normalized.endsWith(".webp")) return "image/webp";
+  return "application/octet-stream";
 }
 
 function walkFiles(dir) {

@@ -100,6 +100,14 @@ async function main() {
   }
 
   const manifest = readJson("jsbradge.package.json");
+  assert.strictEqual(manifest.releaseProfile, process.env.WECHAT_MINIGAME_RELEASE_PROFILE || "development");
+  assert.ok(manifest.generatedAt);
+  assert.strictEqual(manifest.renderStrategy, expectedRenderStrategy.mode);
+  assert.deepStrictEqual(manifest.assetSummary, {
+    total: manifest.assets.length,
+    remote: manifest.assets.filter(asset => asset.packaging === "remote").length,
+    local: manifest.assets.filter(asset => asset.packaging === "local").length,
+  });
   assert.strictEqual(manifest.wechat.appid, expectedAppId);
   assert.match(manifest.wechat.appidSource, /default-placeholder|WECHAT_MINIGAME_APPID/);
   assert.strictEqual(manifest.wechat.remoteAssetBaseUrl, expectedRemoteBaseUrl || null);
@@ -126,6 +134,9 @@ async function main() {
   assert.deepStrictEqual(manifest.godot.renderStrategy.expectedRuntimeLogs, expectedRenderStrategy.expectedRuntimeLogs);
   assert.match(manifest.boundary, /DevTools preview/);
   assert.ok(manifest.assets.some(asset => asset.target === "godot/index.wasm"));
+  assert.ok(manifest.assets.every(asset => asset.sha256 && /^[a-f0-9]{64}$/.test(asset.sha256)));
+  assert.ok(manifest.assets.every(asset => Number.isFinite(asset.size) && asset.size >= 0));
+  assert.ok(manifest.assets.every(asset => asset.contentType && asset.cacheKey));
   if (!remoteWasmEnabled) {
     const compressedWasmAsset = manifest.assets.find(asset => asset.target === "godot/index.wasm.br");
     assert.ok(compressedWasmAsset, "manifest should include generated local brotli wasm.");
