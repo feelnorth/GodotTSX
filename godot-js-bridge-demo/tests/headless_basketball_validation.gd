@@ -61,14 +61,32 @@ func _run() -> void:
 	var court_asset := scene.get_node_or_null("BasketballCourtAsset")
 	var stand_asset := scene.get_node_or_null("BasketballStandAsset")
 	var manager := scene
+	var editor_ts_host_validation := OS.get_environment("JSBRADGE_BASKETBALL_EDITOR_TS_HOST_VALIDATION") == "1"
 	_check(bridge != null, "basketball_bridge_runtime_exists")
 	_check(behaviour_host != null, "basketball_js_behaviour_host_exists")
 	_check(editor_host_client != null, "basketball_editor_ts_host_client_exists")
 	if editor_host_client != null and editor_host_client.has_method("get_snapshot"):
 		var editor_host_snapshot: Dictionary = editor_host_client.get_snapshot()
 		_check(editor_host_snapshot.has("connected"), "basketball_editor_ts_host_snapshot_has_connected")
-		if editor_host_snapshot.has("connected") and not bool(editor_host_snapshot.get("connected", false)):
+		if not editor_ts_host_validation and editor_host_snapshot.has("connected") and not bool(editor_host_snapshot.get("connected", false)):
 			_check(behaviour_host != null and not bool(behaviour_host.get("editor_ts_host_required")), "basketball_editor_ts_host_disconnected_not_required")
+	if editor_ts_host_validation:
+		_check(behaviour_host != null and bool(behaviour_host.get("editor_ts_host_required")), "basketball_editor_ts_host_required")
+		for frame in range(120):
+			await process_frame
+			if editor_host_client != null and editor_host_client.has_method("get_snapshot"):
+				var connected_snapshot: Dictionary = editor_host_client.get_snapshot()
+				if bool(connected_snapshot.get("connected", false)):
+					break
+		var final_editor_host_snapshot: Dictionary = editor_host_client.get_snapshot() if editor_host_client != null and editor_host_client.has_method("get_snapshot") else {}
+		_check(bool(final_editor_host_snapshot.get("connected", false)), "basketball_editor_ts_host_connected")
+		for frame in range(180):
+			await process_frame
+			var pending_ts_state = manager.get_game_state() if manager != null and manager.has_method("get_game_state") else {}
+			if pending_ts_state.get("hasBall") == true:
+				break
+		var editor_ts_state = manager.get_game_state() if manager != null and manager.has_method("get_game_state") else {}
+		_check(editor_ts_state.get("hasBall") == true, "basketball_editor_ts_host_ts_spawned_ball")
 	_check(court_asset != null, "basketball_puerts_court_asset_instanced")
 	_check(scene.get_node_or_null("UnityCourtTextureOverlay") == null, "basketball_visual_has_no_non_unity_court_texture_overlay")
 	_check(stand_asset != null, "basketball_puerts_stand_asset_instanced")

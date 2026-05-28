@@ -54,7 +54,8 @@ func connect_to_host() -> void:
 
 
 func is_connected_to_host() -> bool:
-	return _connected
+	var status := _tcp.get_status()
+	return _connected or status == StreamPeerTCP.STATUS_CONNECTING or status == StreamPeerTCP.STATUS_CONNECTED
 
 
 func send_behaviour_event(event_type: String, payload: Dictionary) -> void:

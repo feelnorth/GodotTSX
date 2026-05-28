@@ -52,6 +52,7 @@ var _render_profile := {
 
 
 func _ready() -> void:
+	_configure_editor_ts_host_validation_environment()
 	_unity_render_profile = _load_unity_render_profile()
 	_install_static_scene()
 	_apply_unity_content_transform()
@@ -371,6 +372,19 @@ func _should_use_local_gdscript_gameplay() -> bool:
 	return not OS.has_feature("web") and not editor_ts_first_enabled
 
 
+func _configure_editor_ts_host_validation_environment() -> void:
+	if OS.get_environment("JSBRADGE_BASKETBALL_EDITOR_TS_HOST_VALIDATION") != "1":
+		return
+	editor_ts_first_enabled = true
+	var game_manager_host := get_node_or_null("JSGameManagerHost")
+	if game_manager_host != null:
+		game_manager_host.set("editor_ts_host_required", true)
+	var editor_host := get_node_or_null("EditorTsHostClient")
+	if editor_host != null and editor_host.has_method("connect_to_host"):
+		editor_host.set("auto_connect", true)
+		editor_host.connect_to_host()
+
+
 func _clear_spawned_balls() -> void:
 	for node in get_tree().get_nodes_in_group("basketball_ball"):
 		if node is Node and is_instance_valid(node):
@@ -419,6 +433,7 @@ func _attach_ball_behaviour_host(ball: RigidBody3D) -> void:
 	host.set("js_class_name", "JSBallBehaviour")
 	host.set("object_handle", "basketball_ball_%d" % ball.get_instance_id())
 	host.set("auto_process_updates", false)
+	host.set("editor_ts_host_required", editor_ts_first_enabled)
 	var trigger_sources: Array[NodePath] = [NodePath("../../PrescoreTrigger"), NodePath("../../ScoredTrigger")]
 	host.set("trigger_sources", trigger_sources)
 	ball.add_child(host)
