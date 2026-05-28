@@ -8,6 +8,7 @@ signal command_failed(command_name: String, message: String)
 @export var status_label_path: NodePath
 @export var log_label_path: NodePath
 @export var player_path: NodePath
+@export var editor_ts_host_client_path: NodePath = NodePath("../EditorTsHostClient")
 
 var _screen := "boot"
 var _status := "waiting"
@@ -94,6 +95,16 @@ func get_state_snapshot() -> Dictionary:
 		"apiHandles": _api_handles.keys(),
 		"apiVariantHandles": _api_variant_handles.keys(),
 		"apiEvents": _api_events.duplicate()
+	}
+
+
+func get_editor_ts_host_snapshot() -> Dictionary:
+	var client := get_node_or_null(editor_ts_host_client_path)
+	if client != null and client.has_method("get_snapshot"):
+		return client.get_snapshot()
+	return {
+		"connected": false,
+		"missing": true
 	}
 
 

@@ -1,4 +1,4 @@
-[gd_scene load_steps=24 format=3 uid="uid://jsbradge_basketball_demo"]
+[gd_scene load_steps=25 format=3 uid="uid://jsbradge_basketball_demo"]
 
 [ext_resource type="Script" path="res://scripts/basketball/basketball_game_manager.gd" id="1_game"]
 [ext_resource type="Script" path="res://scripts/bridge/bridge_runtime.gd" id="2_bridge"]
@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" path="res://assets/basketball/models/Basketball_Court.fbx" id="4_court"]
 [ext_resource type="PackedScene" path="res://assets/basketball/models/basketball_stand.fbx" id="5_stand"]
 [ext_resource type="Texture2D" path="res://assets/basketball/models/12_unity_runtime.png" id="6_court_texture"]
+[ext_resource type="Script" path="res://scripts/bridge/editor_ts_host_client.gd" id="7_editor_ts_host"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_court"]
 albedo_color = Color(1.045, 1.205, 1.43, 1)
@@ -90,6 +91,11 @@ script = ExtResource("1_game")
 
 [node name="BridgeRuntime" type="Node" parent="."]
 script = ExtResource("2_bridge")
+
+[node name="EditorTsHostClient" type="Node" parent="."]
+script = ExtResource("7_editor_ts_host")
+auto_connect = false
+bridge_runtime_path = NodePath("../BridgeRuntime")
 
 [node name="JSGameManagerHost" type="Node" parent="."]
 script = ExtResource("3_js_host")
