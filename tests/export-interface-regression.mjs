@@ -20,6 +20,8 @@ const EXPECTED_RUNTIME_EXPORTS = [
   "GodotApiClient",
   "GodotApiError",
   "GodotBridgeHost",
+  "GodotJsBehaviourHost",
+  "GodotObjectRef",
   "GodotPapiClassRegistry",
   "GodotPapiError",
   "GodotPapiObjectMapper",
@@ -66,22 +68,29 @@ const EXPECTED_RUNTIME_EXPORTS = [
   "Vector4",
   "Vector4i",
   "WeChatMiniGamePlatform",
+  "behaviourToGodotVariant",
   "bridgeFail",
   "bridgeOk",
   "createBridgeBatch",
   "createBridgeCommand",
   "createBridgeEvent",
+  "createDefaultGodotBehaviourContext",
   "createDemoRuntime",
+  "createEditorTsHostMessage",
   "createGodotApiClient",
   "createGodotPapiRuntime",
   "createJsBradgeRuntime",
   "createMiniGamePlatform",
+  "isEditorTsHostMessage",
   "isGodotObjectHandle",
   "registerGeneratedGodotClasses",
   "toGodotPapiVariant",
   "toGodotVariant",
   "validateBridgeCommand",
+  "validateEditorTsHostMessage",
+  "vector3",
   "wrapGeneratedPapiObject",
+  "wrapGodotObject",
 ].sort();
 
 assert.deepEqual(Object.keys(sdk).sort(), EXPECTED_RUNTIME_EXPORTS);
@@ -226,6 +235,9 @@ assert.deepEqual(sdk.SignalVariant(sampleObjectRef, "tree_exited"), {
   target: sampleObjectRef,
   signalName: "tree_exited",
 });
+assert.deepEqual(sdk.behaviourToGodotVariant({ velocity: sdk.vector3(1, 2, 3) }), {
+  velocity: { __godotType: "Vector3", x: 1, y: 2, z: 3 },
+});
 
 const transport = createPapiTransport();
 const host = new sdk.GodotBridgeHost(transport);
@@ -237,6 +249,11 @@ assert.equal(client instanceof sdk.GodotApiClient, true);
 assert.equal(papi instanceof sdk.GodotPapiRuntime, true);
 assert.equal(new sdk.GodotPapiScope() instanceof sdk.GodotPapiScope, true);
 assert.equal(new sdk.GodotPapiValueRef(1, "value") instanceof sdk.GodotPapiValueRef, true);
+assert.deepEqual(sdk.toGodotVariant(new sdk.ObjectRef(client, "raw_object", "Object")), {
+  __godotType: "ObjectRef",
+  handle: "raw_object",
+  className: "Object",
+});
 assert.equal(new sdk.GodotPapiObjectMapper(papi) instanceof sdk.GodotPapiObjectMapper, true);
 assert.equal(new sdk.GodotPapiClassRegistry(papi) instanceof sdk.GodotPapiClassRegistry, true);
 assert.equal(new sdk.GodotPapiError("bad") instanceof sdk.GodotPapiError, true);

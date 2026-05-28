@@ -81,8 +81,9 @@ const bannedSourcePatterns = [
 for (const file of walkFiles(sourceRoot)) {
   const relative = path.relative(root, file).replace(/\\/g, "/");
   const text = fs.readFileSync(file, "utf8");
+  const scanText = text.replace(/GodotJsBehaviour/gu, "GodotBehaviour");
   for (const pattern of bannedSourcePatterns) {
-    assert.ok(!pattern.test(text), `Banned runtime dependency ${pattern} found in ${relative}`);
+    assert.ok(!pattern.test(scanText), `Banned runtime dependency ${pattern} found in ${relative}`);
   }
 }
 

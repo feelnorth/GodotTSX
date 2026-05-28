@@ -90,7 +90,7 @@ export function validateEditorTsHostMessage(value: unknown): string[] {
   } else if (isMessageType(message.type)) {
     validatePayload(message.type, message.payload, errors);
   }
-  if (message.timestamp !== undefined && (typeof message.timestamp !== "number" || !Number.isFinite(message.timestamp))) {
+  if (typeof message.timestamp !== "number" || !Number.isFinite(message.timestamp)) {
     errors.push("message.timestamp must be a finite number");
   }
   return errors;

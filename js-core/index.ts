@@ -11,7 +11,7 @@ export {
   GodotJsBehaviourHost,
   GodotObjectRef,
   createDefaultGodotBehaviourContext,
-  toGodotVariant,
+  toGodotVariant as behaviourToGodotVariant,
   vector3,
   wrapGodotObject,
 } from "./behaviour-runtime.js";

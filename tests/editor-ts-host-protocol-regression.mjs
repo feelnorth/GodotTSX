@@ -6,7 +6,7 @@ import {
   validateEditorTsHostMessage,
   GodotJsBehaviourHost,
   GodotObjectRef,
-  toGodotVariant,
+  behaviourToGodotVariant,
   vector3,
 } from "../dist/js-core/index.js";
 
@@ -23,6 +23,7 @@ const eventMessage = createEditorTsHostMessage("behaviour_event", {
 assert.equal(isEditorTsHostMessage(eventMessage), true);
 assert.deepEqual(validateEditorTsHostMessage(eventMessage), []);
 assert.ok(validateEditorTsHostMessage({ type: "api_call", id: "", payload: {} }).includes("message.id is required"));
+assert.ok(validateEditorTsHostMessage({ id: "missing_timestamp", type: "fatal", payload: { message: "bad" } }).includes("message.timestamp must be a finite number"));
 assert.ok(
   validateEditorTsHostMessage(createEditorTsHostMessage("behaviour_event", { event: {} })).includes("payload.event.type is required"),
 );
@@ -61,7 +62,7 @@ assert.ok(validateEditorTsHostMessage(createEditorTsHostMessage("api_call", { pa
 assert.ok(validateEditorTsHostMessage(createEditorTsHostMessage("api_call", { op: "papi.object.get", params: [] })).includes("payload.params must be an object"));
 
 assert.deepEqual(vector3(1, 2, 3), { __godotType: "Vector3", x: 1, y: 2, z: 3 });
-assert.deepEqual(toGodotVariant({ velocity: vector3(1, 2, 3) }), {
+assert.deepEqual(behaviourToGodotVariant({ velocity: vector3(1, 2, 3) }), {
   velocity: { __godotType: "Vector3", x: 1, y: 2, z: 3 },
 });
 
