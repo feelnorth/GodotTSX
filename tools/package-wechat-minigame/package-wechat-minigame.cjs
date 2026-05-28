@@ -556,6 +556,13 @@ function createGameJs(
       },
       setTimeout: function setHostTimeout(callback, ms) {
         return setTimeout(callback, ms);
+      },
+      recordEvent: function recordBasketballTsEvent(type, detail) {
+        recordRuntimeLog("info", String(type || "basketball-ts-event"), {
+          profile: root.__jsbradgeMiniGameProfile && root.__jsbradgeMiniGameProfile.name,
+          source: "puerts-ts-behaviour",
+          detail: normalizeRuntimeLogValue(detail)
+        });
       }
     };
   }

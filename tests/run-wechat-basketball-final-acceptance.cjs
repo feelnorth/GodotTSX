@@ -67,6 +67,9 @@ function assertCandidateRuntimeReport(report, childResult = { status: 0 }, custo
   assertFinal((report.basketballTouchInputObservedCount || 0) > 0, "Basketball touch input must reach Puerts/Godot", customReportPath);
   assertFinal((report.basketballShotStateChangedCount || 0) > 0, "Basketball shot state must change", customReportPath);
   assertFinal((report.basketballScoreChainObservedCount || 0) > 0, "Basketball score chain must be observed", customReportPath);
+  assertFinal((report.basketballTsShotCount || 0) > 0, "Basketball shot must be driven by Puerts TS behaviour", customReportPath);
+  assertFinal((report.basketballTsPrescoreCount || 0) > 0, "Basketball prescore must be driven by Puerts TS behaviour", customReportPath);
+  assertFinal((report.basketballTsScoreCount || 0) > 0, "Basketball score must be driven by Puerts TS behaviour", customReportPath);
   assertFinal((report.basketballCanvasValidationReadyCount || 0) === 0, "Basketball canvas validation fallback must be absent", customReportPath);
   assertFinal((report.papiVisualDemoTickCount || 0) === 0, "PAPI visual demo tick must be absent for basketball", customReportPath);
 

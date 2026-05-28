@@ -263,6 +263,9 @@ async function main() {
     const basketballInputObservedLogs = logs.filter(entry => entry && entry.source === "basketball-touch-input-observed");
     const basketballShotStateLogs = logs.filter(entry => entry && entry.source === "basketball-shot-state-changed");
     const basketballScoreChainLogs = logs.filter(entry => entry && entry.source === "basketball-score-chain-observed");
+    const basketballTsShotLogs = logs.filter(entry => entry && entry.source === "basketball-ts-shot");
+    const basketballTsPrescoreLogs = logs.filter(entry => entry && entry.source === "basketball-ts-prescore");
+    const basketballTsScoreLogs = logs.filter(entry => entry && entry.source === "basketball-ts-score");
     const renderStrategyLogs = logs.filter(entry => entry && entry.source === "render-strategy-selected");
     const inputLifecycleLogs = logs.filter(entry => entry && entry.source === "wechat-input-lifecycle-installed");
     const godotRenderDiagnosticLogs = logs.filter(entry => entry && entry.source === "godot-render-diagnostic");
@@ -301,6 +304,9 @@ async function main() {
     result.basketballTouchInputObservedCount = basketballInputObservedLogs.length;
     result.basketballShotStateChangedCount = basketballShotStateLogs.length;
     result.basketballScoreChainObservedCount = basketballScoreChainLogs.length;
+    result.basketballTsShotCount = basketballTsShotLogs.length;
+    result.basketballTsPrescoreCount = basketballTsPrescoreLogs.length;
+    result.basketballTsScoreCount = basketballTsScoreLogs.length;
     result.renderStrategySelectedCount = renderStrategyLogs.length;
     result.inputLifecycleInstalledCount = inputLifecycleLogs.length;
     result.godotRenderDiagnosticCount = godotRenderDiagnosticLogs.length;
@@ -379,6 +385,15 @@ async function main() {
     }
     if (isBasketballProfile() && basketballScoreChainLogs.length === 0) {
       throw new Error(`Basketball score chain must be observed. See ${outputPath}`);
+    }
+    if (isBasketballProfile() && basketballTsShotLogs.length === 0) {
+      throw new Error(`WeChat simulator did not report basketball-ts-shot. See ${outputPath}`);
+    }
+    if (isBasketballProfile() && basketballTsPrescoreLogs.length === 0) {
+      throw new Error(`WeChat simulator did not report basketball-ts-prescore. See ${outputPath}`);
+    }
+    if (isBasketballProfile() && basketballTsScoreLogs.length === 0) {
+      throw new Error(`WeChat simulator did not report basketball-ts-score. See ${outputPath}`);
     }
     if (!isBasketballProfile() && papiVisualReadyLogs.length === 0) {
       throw new Error(`WeChat simulator did not report papi-visual-demo-ready. See ${outputPath}`);

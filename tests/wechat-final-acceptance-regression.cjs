@@ -29,6 +29,9 @@ const passingReport = {
   basketballTouchInputObservedCount: 1,
   basketballShotStateChangedCount: 1,
   basketballScoreChainObservedCount: 1,
+  basketballTsShotCount: 1,
+  basketballTsPrescoreCount: 1,
+  basketballTsScoreCount: 1,
   basketballCanvasValidationReadyCount: 0,
   papiVisualDemoTickCount: 0,
 };
@@ -102,6 +105,26 @@ test("device evidence rejects missing commercial gameplay evidence", () => {
   assert.notStrictEqual(result.status, 0, "validator must fail without commercial gameplay evidence");
   assert.match(result.stderr, /score chain|basketballScoreChainObservedCount|gameplay/i);
 });
+
+for (const [field, pattern] of [
+  ["basketballTsShotCount", /shot.*Puerts TS behaviour|basketballTsShotCount|TS/i],
+  ["basketballTsPrescoreCount", /prescore.*Puerts TS behaviour|basketballTsPrescoreCount|TS/i],
+  ["basketballTsScoreCount", /score.*Puerts TS behaviour|basketballTsScoreCount|TS/i],
+]) {
+  test(`final acceptance fails without ${field}`, () => {
+    assert.throws(
+      () =>
+        finalAcceptance.assertCandidateRuntimeReport(
+          {
+            ...passingReport,
+            [field]: 0,
+          },
+          { status: 0 },
+        ),
+      pattern,
+    );
+  });
+}
 
 test("final acceptance reports godotStarted assertion before child failure", () => {
   assert.throws(
