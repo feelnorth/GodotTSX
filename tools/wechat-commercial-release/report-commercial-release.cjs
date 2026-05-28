@@ -3,6 +3,8 @@
 const fs = require("fs");
 const path = require("path");
 
+const UNDECLARED = "未声明";
+
 function renderGodotSdkSection(manifest) {
   const godotSdk = (manifest && manifest.godotSdk) || {};
   const modules = Array.isArray(godotSdk.modules) ? godotSdk.modules : [];
@@ -10,14 +12,14 @@ function renderGodotSdkSection(manifest) {
   const capabilityNames = Object.keys(capabilities);
   const capabilityRows = capabilityNames.length > 0
     ? capabilityNames.map(name => `| ${name} | ${capabilities[name] ? "已接入" : "未接入"} |`)
-    : ["| 微信平台能力 | 以 godot-sdk/ manifest 为准 |"];
+    : ["- 未声明"];
 
   return [
     "## Godot 微信小游戏商业 SDK",
     "",
-    `SDK 版本：\`${godotSdk.version || ""}\``,
-    `入口：\`${godotSdk.entry || ""}\``,
-    `模块：${modules.join("、")}`,
+    `SDK 版本：\`${godotSdk.version || UNDECLARED}\``,
+    `入口：\`${godotSdk.entry || UNDECLARED}\``,
+    `模块：${modules.length > 0 ? modules.join("、") : UNDECLARED}`,
     "",
     "### 能力矩阵",
     "",
