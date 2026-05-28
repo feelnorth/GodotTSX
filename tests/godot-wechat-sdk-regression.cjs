@@ -301,6 +301,7 @@ requestStatusSandbox.root.wx.request = function request(options) {
   options.success({ statusCode: 500, data: { error: 'server' }, header: { trace: '1' } });
 };
 requestStatusSandbox.loadModule('index.js');
+assert.equal(typeof requestStatusSandbox.root.__jsbradgeGodotSDK.network.uploadFile, 'function');
 const requestStatusResult = await requestStatusSandbox.root.__jsbradgeGodotSDK.network.request({ url: 'https://example.test' });
 assert.equal(requestStatusResult.ok, false);
 assert.equal(requestStatusResult.code, 'HTTP_STATUS_ERROR');
@@ -328,6 +329,114 @@ requestFailSandbox.loadModule('index.js');
 const requestFailResult = await requestFailSandbox.root.__jsbradgeGodotSDK.network.request({ url: 'https://example.test' });
 assert.equal(requestFailResult.ok, false);
 assert.equal(requestFailResult.code, 'WX_REQUEST_FAILED');
+
+const uploadSuccessSandbox = createSandbox();
+uploadSuccessSandbox.root.wx.uploadFile = function uploadFile(options) {
+  options.success({ statusCode: 200, data: '{"ok":true}' });
+};
+uploadSuccessSandbox.loadModule('index.js');
+const uploadSuccessResult = await uploadSuccessSandbox.root.__jsbradgeGodotSDK.network.uploadFile({
+  url: 'https://example.test/upload',
+  filePath: 'tmp/hero.png',
+  name: 'file',
+});
+assert.equal(uploadSuccessResult.ok, true);
+assert.equal(uploadSuccessResult.value.statusCode, 200);
+
+const uploadFailSandbox = createSandbox();
+uploadFailSandbox.root.wx.uploadFile = function uploadFile(options) {
+  options.fail({ errMsg: 'uploadFile:fail' });
+};
+uploadFailSandbox.loadModule('index.js');
+const uploadFailResult = await uploadFailSandbox.root.__jsbradgeGodotSDK.network.uploadFile({
+  url: 'https://example.test/upload',
+  filePath: 'tmp/hero.png',
+  name: 'file',
+});
+assert.equal(uploadFailResult.ok, false);
+assert.equal(uploadFailResult.code, 'WX_UPLOAD_FAILED');
+
+const uploadStatusSandbox = createSandbox();
+uploadStatusSandbox.root.wx.uploadFile = function uploadFile(options) {
+  options.success({ statusCode: 500, data: { error: 'server' } });
+};
+uploadStatusSandbox.loadModule('index.js');
+const uploadStatusResult = await uploadStatusSandbox.root.__jsbradgeGodotSDK.network.uploadFile({
+  url: 'https://example.test/upload',
+  filePath: 'tmp/hero.png',
+  name: 'file',
+});
+assert.equal(uploadStatusResult.ok, false);
+assert.equal(uploadStatusResult.code, 'HTTP_STATUS_ERROR');
+assert.equal(uploadStatusResult.detail.statusCode, 500);
+
+const authNoCallbackSandbox = createSandbox();
+authNoCallbackSandbox.root.wx.authorize = function authorize() {
+  return undefined;
+};
+authNoCallbackSandbox.loadModule('index.js');
+const authNoCallbackPromise = authNoCallbackSandbox.root.__jsbradgeGodotSDK.auth.authorize({ scope: 'scope.userInfo' });
+await assertSettledWithoutTimer(authNoCallbackPromise, 'authorize should settle without callbacks');
+const authNoCallbackResult = await authNoCallbackPromise;
+assert.equal(authNoCallbackResult.ok, false);
+assert.equal(authNoCallbackResult.code, 'WX_CALLBACK_NOT_INVOKED');
+assert.equal(authNoCallbackResult.detail.api, 'authorize');
+
+const userNoCallbackSandbox = createSandbox();
+userNoCallbackSandbox.root.wx.getUserProfile = function getUserProfile() {
+  return undefined;
+};
+userNoCallbackSandbox.loadModule('index.js');
+const userNoCallbackPromise = userNoCallbackSandbox.root.__jsbradgeGodotSDK.user.getUserProfile({ desc: 'test' });
+await assertSettledWithoutTimer(userNoCallbackPromise, 'getUserProfile should settle without callbacks');
+const userNoCallbackResult = await userNoCallbackPromise;
+assert.equal(userNoCallbackResult.ok, false);
+assert.equal(userNoCallbackResult.code, 'WX_CALLBACK_NOT_INVOKED');
+assert.equal(userNoCallbackResult.detail.api, 'getUserProfile');
+
+const requestNoCallbackSandbox = createSandbox();
+requestNoCallbackSandbox.root.wx.request = function request() {
+  return undefined;
+};
+requestNoCallbackSandbox.loadModule('index.js');
+const requestNoCallbackPromise = requestNoCallbackSandbox.root.__jsbradgeGodotSDK.network.request({
+  url: 'https://example.test',
+});
+await assertSettledWithoutTimer(requestNoCallbackPromise, 'request should settle without callbacks');
+const requestNoCallbackResult = await requestNoCallbackPromise;
+assert.equal(requestNoCallbackResult.ok, false);
+assert.equal(requestNoCallbackResult.code, 'WX_CALLBACK_NOT_INVOKED');
+assert.equal(requestNoCallbackResult.detail.api, 'request');
+
+const downloadNoCallbackSandbox = createSandbox();
+downloadNoCallbackSandbox.root.wx.downloadFile = function downloadFile() {
+  return undefined;
+};
+downloadNoCallbackSandbox.loadModule('index.js');
+const downloadNoCallbackPromise = downloadNoCallbackSandbox.root.__jsbradgeGodotSDK.network.downloadFile({
+  url: 'https://example.test/hero.png',
+});
+await assertSettledWithoutTimer(downloadNoCallbackPromise, 'downloadFile should settle without callbacks');
+const downloadNoCallbackResult = await downloadNoCallbackPromise;
+assert.equal(downloadNoCallbackResult.ok, false);
+assert.equal(downloadNoCallbackResult.code, 'WX_CALLBACK_NOT_INVOKED');
+assert.equal(downloadNoCallbackResult.detail.api, 'downloadFile');
+
+const uploadNoCallbackSandbox = createSandbox();
+uploadNoCallbackSandbox.root.wx.uploadFile = function uploadFile() {
+  return undefined;
+};
+uploadNoCallbackSandbox.loadModule('index.js');
+const uploadNoCallbackPromise = uploadNoCallbackSandbox.root.__jsbradgeGodotSDK.network.uploadFile({
+  url: 'https://example.test/upload',
+  filePath: 'tmp/hero.png',
+  name: 'file',
+});
+await assertSettledWithoutTimer(uploadNoCallbackPromise, 'uploadFile should settle without callbacks');
+const uploadNoCallbackResult = await uploadNoCallbackPromise;
+assert.equal(uploadNoCallbackResult.ok, false);
+assert.equal(uploadNoCallbackResult.code, 'WX_CALLBACK_NOT_INVOKED');
+assert.equal(uploadNoCallbackResult.detail.api, 'uploadFile');
 
 const cacheSandbox = createSandbox();
 let downloadFilePath;

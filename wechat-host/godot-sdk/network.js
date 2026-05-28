@@ -54,6 +54,25 @@
       return ok(response);
     }
 
+    function normalizeUploadSuccess(response) {
+      var statusCode = response && response.statusCode;
+      if (statusCode !== undefined && statusCode !== null && (statusCode < 200 || statusCode > 299)) {
+        return fail('HTTP_STATUS_ERROR', 'HTTP status ' + statusCode, {
+          statusCode: statusCode,
+          data: response && (response.data || response),
+        });
+      }
+      return ok(response);
+    }
+
+    function callbackNotInvoked(apiName) {
+      return fail(
+        'WX_CALLBACK_NOT_INVOKED',
+        'wx.' + apiName + ' did not invoke success or fail callback.',
+        { api: apiName },
+      );
+    }
+
     function callAsync(apiName, params, source, failCode, normalizeSuccess) {
       if (typeof wx[apiName] !== 'function') {
         return Promise.resolve(fail('WX_API_UNAVAILABLE', 'wx.' + apiName + ' is unavailable'));
@@ -88,6 +107,8 @@
               record(error, failCode, source);
               settle(fail(failCode, messageFromError(error), error));
             });
+          } else if (!settled && task === undefined) {
+            settle(callbackNotInvoked(apiName));
           }
         } catch (error) {
           record(error, failCode, source);
@@ -102,6 +123,9 @@
       },
       downloadFile: function (params) {
         return callAsync('downloadFile', params, 'godot-sdk-network-download', 'WX_DOWNLOAD_FAILED', normalizeDownloadSuccess);
+      },
+      uploadFile: function (params) {
+        return callAsync('uploadFile', params, 'godot-sdk-network-upload', 'WX_UPLOAD_FAILED', normalizeUploadSuccess);
       },
     };
   }

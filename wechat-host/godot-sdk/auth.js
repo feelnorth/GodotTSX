@@ -24,24 +24,50 @@
       }
     }
 
+    function callbackNotInvoked(apiName) {
+      return fail(
+        'WX_CALLBACK_NOT_INVOKED',
+        'wx.' + apiName + ' did not invoke success or fail callback.',
+        { api: apiName },
+      );
+    }
+
     function authorize(params) {
       if (typeof wx.authorize !== 'function') {
         return Promise.resolve(fail('WX_API_UNAVAILABLE', 'wx.authorize is unavailable'));
       }
 
       return new Promise(function (resolve) {
+        var settled = false;
+
+        function settle(result) {
+          if (!settled) {
+            settled = true;
+            resolve(result);
+          }
+        }
+
         try {
-          wx.authorize(Object.assign({}, params || {}, {
+          var task = wx.authorize(Object.assign({}, params || {}, {
             success: function (response) {
-              resolve(ok(response || undefined));
+              settle(ok(response || undefined));
             },
             fail: function (error) {
-              resolve(fail('WX_AUTHORIZE_FAILED', messageFromError(error), error));
+              settle(fail('WX_AUTHORIZE_FAILED', messageFromError(error), error));
             },
           }));
+          if (!settled && task && typeof task.then === 'function') {
+            task.then(function (response) {
+              settle(ok(response || undefined));
+            }, function (error) {
+              settle(fail('WX_AUTHORIZE_FAILED', messageFromError(error), error));
+            });
+          } else if (!settled && task === undefined) {
+            settle(callbackNotInvoked('authorize'));
+          }
         } catch (error) {
           record(error, 'WX_AUTHORIZE_FAILED', 'godot-sdk-auth-authorize');
-          resolve(fail('WX_AUTHORIZE_FAILED', messageFromError(error), error));
+          settle(fail('WX_AUTHORIZE_FAILED', messageFromError(error), error));
         }
       });
     }
