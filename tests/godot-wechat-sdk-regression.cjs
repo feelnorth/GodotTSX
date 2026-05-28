@@ -145,6 +145,34 @@ assert.ok(
 
 assert.equal(context.globalThis.__jsbradgeGodotSDK, root.__jsbradgeGodotSDK);
 
+const reuseSandbox = createSandbox();
+const existingSdk = {
+  marker: 'existing-sdk',
+  logger: {
+    info() {},
+  },
+};
+reuseSandbox.root.GameGlobal.godotNamespace = { preserved: true, sdk: existingSdk };
+
+const reusedExport = reuseSandbox.loadModule('index.js');
+
+assert.equal(
+  reuseSandbox.root.__jsbradgeGodotSDK,
+  existingSdk,
+  'existing SDK should mount on globalThis.__jsbradgeGodotSDK',
+);
+assert.equal(
+  reuseSandbox.root.GameGlobal.godotNamespace.sdk,
+  existingSdk,
+  'existing SDK should remain mounted on GameGlobal.godotNamespace.sdk',
+);
+assert.equal(
+  reuseSandbox.root.GameGlobal.godotNamespace.preserved,
+  true,
+  'existing GameGlobal.godotNamespace fields should be preserved',
+);
+assert.equal(reusedExport, existingSdk, 'existing SDK should be exported from CommonJS entry');
+
 const throwingSandbox = createSandbox({
   emitRuntimeLog() {
     throw new Error('boom');

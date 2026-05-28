@@ -30,11 +30,18 @@
     return sdk;
   }
 
+  function exportSdk(sdk) {
+    if (typeof module !== 'undefined' && module) {
+      module.exports = sdk;
+    }
+  }
+
   var existingSdk = root.__jsbradgeGodotSDK
     || (gameGlobal && gameGlobal.godotNamespace && gameGlobal.godotNamespace.sdk);
 
   if (existingSdk) {
     mountSdk(existingSdk);
+    exportSdk(existingSdk);
     if (existingSdk.logger && typeof existingSdk.logger.info === 'function') {
       existingSdk.logger.info({ event: 'godot-sdk-ready', reused: true });
     }
@@ -52,7 +59,5 @@
   sdk.logger.info({ event: 'godot-sdk-capabilities', capabilities: sdk.capabilities });
   sdk.logger.info({ event: 'godot-sdk-ready', version: sdk.version });
 
-  if (typeof module !== 'undefined' && module.exports) {
-    module.exports = sdk;
-  }
+  exportSdk(sdk);
 })(typeof globalThis !== 'undefined' ? globalThis : this);
