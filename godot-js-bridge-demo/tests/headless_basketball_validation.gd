@@ -305,6 +305,22 @@ func _run() -> void:
 			float(state.get("ballVelocity", {}).get("z", 0.0))
 		)
 		_check(_vector3_close(actual_velocity, expected_velocity, 0.001), "basketball_papi_service_shot_velocity_matches_puerts_formula")
+	manager.set("editor_ts_first_enabled", true)
+	manager.reset_game()
+	var ts_first_snapshot = manager.get_commercial_scene_snapshot()
+	_check(ts_first_snapshot.get("editorTsFirstEnabled") == true, "basketball_editor_ts_first_flag_enabled")
+	_check(ts_first_snapshot.get("localGdscriptGameplayEnabled") == false, "basketball_editor_ts_first_disables_local_gdscript_gameplay")
+	var ts_first_state = manager.get_game_state()
+	_check(ts_first_state.get("hasBall") == false, "basketball_editor_ts_first_does_not_pre_spawn_gdscript_ball")
+	var before_ts_first_input = manager.get_game_state()
+	var mouse_down_ts_first := InputEventMouseButton.new()
+	mouse_down_ts_first.button_index = MOUSE_BUTTON_LEFT
+	mouse_down_ts_first.pressed = true
+	Input.parse_input_event(mouse_down_ts_first)
+	await process_frame
+	var after_ts_first_input = manager.get_game_state()
+	_check(after_ts_first_input.get("pressed") == before_ts_first_input.get("pressed"), "basketball_editor_ts_first_input_not_handled_by_gdscript")
+	manager.set("editor_ts_first_enabled", false)
 	manager.reset_game()
 	var mouse_down := InputEventMouseButton.new()
 	mouse_down.button_index = MOUSE_BUTTON_LEFT

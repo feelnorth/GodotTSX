@@ -59,6 +59,16 @@ assert.match(
 );
 assert.match(
   managerSource,
+  /@export var editor_ts_first_enabled := false/,
+  "Basketball manager must expose an explicit local TS-first flag.",
+);
+assert.match(
+  managerSource,
+  /not OS\.has_feature\("web"\) and not editor_ts_first_enabled/,
+  "Local GDScript gameplay must be disabled in Web and explicit editor TS-first mode.",
+);
+assert.match(
+  managerSource,
   /func _input\(event: InputEvent\)[\s\S]*if not _should_use_local_gdscript_gameplay\(\):[\s\S]*return/,
   "Basketball Web input must not double-dispatch through the legacy GDScript gameplay path.",
 );

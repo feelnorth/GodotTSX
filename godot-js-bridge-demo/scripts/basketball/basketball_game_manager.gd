@@ -32,6 +32,7 @@ const JS_BEHAVIOUR_HOST_SCRIPT := preload("res://scripts/bridge/js_behaviour_hos
 @export var diagnostics_visual_enabled := false
 @export var wechat_canvas_fallback_allowed := false
 @export var mobile_safe_materials_enabled := false
+@export var editor_ts_first_enabled := false
 
 var current_ball: RigidBody3D
 var score := 0
@@ -235,6 +236,8 @@ func get_commercial_scene_snapshot() -> Dictionary:
 		"profile": "basketball-commercial",
 		"godotOwnsSceneAndPhysics": true,
 		"wechatCanvasFallbackAllowed": wechat_canvas_fallback_allowed,
+		"editorTsFirstEnabled": editor_ts_first_enabled,
+		"localGdscriptGameplayEnabled": _should_use_local_gdscript_gameplay(),
 		"directVisualOverlayVisible": overlay != null and overlay.visible,
 		"courtAssetPresent": get_node_or_null("BasketballCourtAsset") != null,
 		"standAssetPresent": get_node_or_null("BasketballStandAsset") != null,
@@ -253,7 +256,10 @@ func reset_game() -> void:
 	use_touch = false
 	_prescore_bodies.clear()
 	_clear_spawned_balls()
-	spawn_ball()
+	if _should_use_local_gdscript_gameplay():
+		spawn_ball()
+	else:
+		current_ball = null
 	basketball_score_changed.emit(score)
 
 
@@ -362,7 +368,7 @@ func _schedule_next_ball() -> void:
 
 
 func _should_use_local_gdscript_gameplay() -> bool:
-	return not OS.has_feature("web")
+	return not OS.has_feature("web") and not editor_ts_first_enabled
 
 
 func _clear_spawned_balls() -> void:
