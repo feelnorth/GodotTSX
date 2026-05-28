@@ -35,9 +35,19 @@
       }
     }
 
+    function getEventTouches(event) {
+      if (event && Array.isArray(event.touches) && event.touches.length > 0) {
+        return event.touches;
+      }
+      if (event && Array.isArray(event.changedTouches)) {
+        return event.changedTouches;
+      }
+      return [];
+    }
+
     function bindTouch(name, handler) {
       return bind(name, function (event) {
-        var normalizedTouches = ((event && (event.touches || event.changedTouches)) || []).map(normalizeTouch);
+        var normalizedTouches = getEventTouches(event).map(normalizeTouch);
         handler(normalizedTouches, event);
       });
     }

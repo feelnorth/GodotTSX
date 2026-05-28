@@ -643,6 +643,14 @@ invalidCanvasSandbox.root.wx.createCanvas = function createCanvas() {
 invalidCanvasSandbox.loadModule('index.js');
 assert.equal(invalidCanvasSandbox.root.__jsbradgeGodotSDK.canvas.getViewport().ok, false);
 
+const unavailableCanvasSandbox = createSandbox();
+delete unavailableCanvasSandbox.root.canvas;
+delete unavailableCanvasSandbox.root.__canvas;
+delete unavailableCanvasSandbox.root.wx.createCanvas;
+unavailableCanvasSandbox.loadModule('index.js');
+assert.equal(unavailableCanvasSandbox.root.__jsbradgeGodotSDK.canvas.getViewport().ok, false);
+assert.equal(unavailableCanvasSandbox.root.__jsbradgeGodotSDK.canvas.getWebGLContext().ok, false);
+
 const nullWebglSandbox = createSandbox();
 nullWebglSandbox.root.wx.createCanvas = function createCanvas() {
   return {
@@ -703,6 +711,53 @@ assert.deepEqual(JSON.parse(JSON.stringify(receivedTouches)), [
   { identifier: 1, x: 0, y: 0 },
 ]);
 assert.equal(receivedEvent, rawTouchEvent);
+
+const touchEndSandbox = createSandbox();
+let registeredTouchEnd;
+touchEndSandbox.root.wx.onTouchEnd = function onTouchEnd(handler) {
+  registeredTouchEnd = handler;
+};
+touchEndSandbox.loadModule('index.js');
+let receivedEndTouches;
+let receivedEndEvent;
+const touchEndRegisterResult = touchEndSandbox.root.__jsbradgeGodotSDK.touch.onTouchEnd(function onBusinessTouchEnd(
+  normalizedTouches,
+  event,
+) {
+  receivedEndTouches = normalizedTouches;
+  receivedEndEvent = event;
+});
+assert.equal(touchEndRegisterResult.ok, true);
+const rawTouchEndEvent = {
+  touches: [],
+  changedTouches: [{ identifier: 2, clientX: 4, clientY: 5 }],
+};
+registeredTouchEnd(rawTouchEndEvent);
+assert.deepEqual(JSON.parse(JSON.stringify(receivedEndTouches)), [{ identifier: 2, x: 4, y: 5 }]);
+assert.equal(receivedEndEvent, rawTouchEndEvent);
+
+const touchCancelSandbox = createSandbox();
+let registeredTouchCancel;
+touchCancelSandbox.root.wx.onTouchCancel = function onTouchCancel(handler) {
+  registeredTouchCancel = handler;
+};
+touchCancelSandbox.loadModule('index.js');
+let receivedCancelTouches;
+let receivedCancelEvent;
+const touchCancelRegisterResult = touchCancelSandbox.root.__jsbradgeGodotSDK.touch.onTouchCancel(
+  function onBusinessTouchCancel(normalizedTouches, event) {
+    receivedCancelTouches = normalizedTouches;
+    receivedCancelEvent = event;
+  },
+);
+assert.equal(touchCancelRegisterResult.ok, true);
+const rawTouchCancelEvent = {
+  touches: [],
+  changedTouches: [{ identifier: 3, clientX: 6, clientY: 7 }],
+};
+registeredTouchCancel(rawTouchCancelEvent);
+assert.deepEqual(JSON.parse(JSON.stringify(receivedCancelTouches)), [{ identifier: 3, x: 6, y: 7 }]);
+assert.equal(receivedCancelEvent, rawTouchCancelEvent);
 
 console.log('[godot-wechat-sdk] skeleton regression passed');
 }
