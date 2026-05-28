@@ -233,3 +233,11 @@ Basketball 在本阶段的职责是验证商业链路，而不是定义架构。
 3. 实现本机 TS Host 进程和 Godot 连接客户端。
 4. 接入 Basketball 编辑器 TS-first 验收。
 5. 回归微信 Basketball，确认同一 TS bundle 与 PAPI 语义未破坏。
+
+## 实施记录
+
+- `npm run test:editor-ts-host-boundary`：覆盖商业边界和防 Basketball 特判。
+- `npm run test:editor-ts-host-protocol`：覆盖通用 behaviour runtime、ObjectRef、Variant、协议校验和 fatal/error 结构。
+- `npm run test:editor-ts-host-node`：覆盖 Node TS Host 与 mock Godot TCP 通信。
+- `npm run test:godot-editor-ts-host-client`：覆盖 Godot `EditorTsHostClient`、BridgeRuntime snapshot 和场景接入。
+- `npm run test:godot-editor-ts-host`：覆盖 Godot headless 连接 TS Host，并由 TS Start 生成 Basketball 首球；验收包含 TS runtime log `basketball-ts-ball-spawned` 和无 GDScript 预生成球断言。

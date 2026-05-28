@@ -87,6 +87,14 @@ Basketball commercial profile 的玩法验收以 `sample-game/puerts-basketball`
 
 当前本地 TS-first 证据由 `npm run test:basketball-local-ts-first` 提供；它加载同一份 Basketball TS bundle，验证触摸、发球、重生、预得分和得分均来自 TS behaviour。后续若接入 Godot 编辑器内 Node/Socket host，应继续复用这条 TS behaviour host 语义，而不是在 GDScript 里重写玩法。
 
+## Godot 编辑器 TS Host 商业 MVP
+
+截至 2026-05-28，项目新增 Godot 编辑器/本地 TS Host MVP：Godot 可连接本机 Node TS Host，把 `JsBehaviourHost` 生命周期事件发送给同一份 Puerts-style TS bundle，并允许 TS 通过 PAPI 调回 Godot 对象。Basketball 编辑器 TS-first 验收由 `npm run test:godot-editor-ts-host` 提供。
+
+该验收不只检查 `hasBall=true`，还要求 `editor_ts_first_enabled=true`、TS spawn 前没有 GDScript-owned ball、`EditorTsHostClient` 收到 `basketball-ts-ball-spawned` runtime log，随后真实 Godot ball 才存在。这个证据链用于证明首球来自 TS Host 的 `JSGameManager.Start()`，而不是本地 GDScript fallback。
+
+该阶段仍不是完整 Puerts API 兼容层；当前完成的是商业主干 MVP，包括 ObjectRef、Variant、PAPI、behaviour event、runtime log 和 Basketball 样板链路。后续需要继续扩 API 矩阵、增加第二商业样例和真机性能验收。
+
 ### 表现一致性阶段执行记录
 
 - `npm run check`：PASS。
