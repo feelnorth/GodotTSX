@@ -73,12 +73,6 @@
       );
     }
 
-    function deferCallbackFallback(apiName, settle) {
-      setTimeout(function () {
-        settle(callbackNotInvoked(apiName));
-      }, 0);
-    }
-
     function callAsync(apiName, params, source, failCode, normalizeSuccess) {
       if (typeof wx[apiName] !== 'function') {
         return Promise.resolve(fail('WX_API_UNAVAILABLE', 'wx.' + apiName + ' is unavailable'));
@@ -113,8 +107,8 @@
               record(error, failCode, source);
               settle(fail(failCode, messageFromError(error), error));
             });
-          } else if (!settled) {
-            deferCallbackFallback(apiName, settle);
+          } else if (!settled && task === undefined) {
+            settle(callbackNotInvoked(apiName));
           }
         } catch (error) {
           record(error, failCode, source);

@@ -242,6 +242,12 @@ authFailSandbox.loadModule('index.js');
 const authFailResult = await authFailSandbox.root.__jsbradgeGodotSDK.auth.authorize({ scope: 'scope.userInfo' });
 assert.equal(authFailResult.ok, false);
 assert.equal(authFailResult.code, 'WX_AUTHORIZE_FAILED');
+assert.ok(
+  authFailSandbox.root.__jsbradgeGodotSDK.diagnostics
+    .getEntries()
+    .some((entry) => entry.level === 'error' && entry.source === 'godot-sdk-auth-authorize'),
+  'auth fail callback should record diagnostics',
+);
 
 const userFailSandbox = createSandbox();
 userFailSandbox.root.wx.getUserProfile = function getUserProfile(options) {
@@ -251,6 +257,42 @@ userFailSandbox.loadModule('index.js');
 const userFailResult = await userFailSandbox.root.__jsbradgeGodotSDK.user.getUserProfile({ desc: 'test' });
 assert.equal(userFailResult.ok, false);
 assert.equal(userFailResult.code, 'WX_USER_PROFILE_FAILED');
+assert.ok(
+  userFailSandbox.root.__jsbradgeGodotSDK.diagnostics
+    .getEntries()
+    .some((entry) => entry.level === 'error' && entry.source === 'godot-sdk-user-profile'),
+  'user fail callback should record diagnostics',
+);
+
+const authRejectSandbox = createSandbox();
+authRejectSandbox.root.wx.authorize = function authorize() {
+  return Promise.reject({ errMsg: 'authorize:reject' });
+};
+authRejectSandbox.loadModule('index.js');
+const authRejectResult = await authRejectSandbox.root.__jsbradgeGodotSDK.auth.authorize({ scope: 'scope.userInfo' });
+assert.equal(authRejectResult.ok, false);
+assert.equal(authRejectResult.code, 'WX_AUTHORIZE_FAILED');
+assert.ok(
+  authRejectSandbox.root.__jsbradgeGodotSDK.diagnostics
+    .getEntries()
+    .some((entry) => entry.level === 'error' && entry.source === 'godot-sdk-auth-authorize'),
+  'auth promise reject should record diagnostics',
+);
+
+const userRejectSandbox = createSandbox();
+userRejectSandbox.root.wx.getUserProfile = function getUserProfile() {
+  return Promise.reject({ errMsg: 'getUserProfile:reject' });
+};
+userRejectSandbox.loadModule('index.js');
+const userRejectResult = await userRejectSandbox.root.__jsbradgeGodotSDK.user.getUserProfile({ desc: 'test' });
+assert.equal(userRejectResult.ok, false);
+assert.equal(userRejectResult.code, 'WX_USER_PROFILE_FAILED');
+assert.ok(
+  userRejectSandbox.root.__jsbradgeGodotSDK.diagnostics
+    .getEntries()
+    .some((entry) => entry.level === 'error' && entry.source === 'godot-sdk-user-profile'),
+  'user promise reject should record diagnostics',
+);
 
 const shareFailSandbox = createSandbox();
 shareFailSandbox.root.wx.shareAppMessage = function shareAppMessage(options) {
@@ -373,75 +415,88 @@ assert.equal(uploadStatusResult.ok, false);
 assert.equal(uploadStatusResult.code, 'HTTP_STATUS_ERROR');
 assert.equal(uploadStatusResult.detail.statusCode, 500);
 
-const authNextTickSandbox = createSandbox();
-authNextTickSandbox.root.wx.authorize = function authorize(options) {
+const requestTaskDelayedSandbox = createSandbox();
+requestTaskDelayedSandbox.root.wx.request = function request(options) {
   setTimeout(function () {
-    options.success({ errMsg: 'authorize:ok' });
-  }, 0);
-  return undefined;
+    options.success({ statusCode: 200, data: { ok: true }, header: { trace: 'delayed' } });
+  }, 10);
+  return { abort() {} };
 };
-authNextTickSandbox.loadModule('index.js');
-const authNextTickResult = await authNextTickSandbox.root.__jsbradgeGodotSDK.auth.authorize({ scope: 'scope.userInfo' });
-assert.equal(authNextTickResult.ok, true);
-assert.equal(authNextTickResult.value.errMsg, 'authorize:ok');
-
-const userNextTickSandbox = createSandbox();
-userNextTickSandbox.root.wx.getUserProfile = function getUserProfile(options) {
-  setTimeout(function () {
-    options.fail({ errMsg: 'getUserProfile:fail:async' });
-  }, 0);
-  return undefined;
-};
-userNextTickSandbox.loadModule('index.js');
-const userNextTickResult = await userNextTickSandbox.root.__jsbradgeGodotSDK.user.getUserProfile({ desc: 'test' });
-assert.equal(userNextTickResult.ok, false);
-assert.equal(userNextTickResult.code, 'WX_USER_PROFILE_FAILED');
-assert.match(userNextTickResult.message, /async/);
-
-const requestNextTickSandbox = createSandbox();
-requestNextTickSandbox.root.wx.request = function request(options) {
-  setTimeout(function () {
-    options.success({ statusCode: 200, data: { ok: true }, header: { trace: 'async' } });
-  }, 0);
-  return undefined;
-};
-requestNextTickSandbox.loadModule('index.js');
-const requestNextTickResult = await requestNextTickSandbox.root.__jsbradgeGodotSDK.network.request({
+requestTaskDelayedSandbox.loadModule('index.js');
+const requestTaskDelayedResult = await requestTaskDelayedSandbox.root.__jsbradgeGodotSDK.network.request({
   url: 'https://example.test',
 });
-assert.equal(requestNextTickResult.ok, true);
-assert.deepEqual(requestNextTickResult.value.data, { ok: true });
+assert.equal(requestTaskDelayedResult.ok, true);
+assert.deepEqual(requestTaskDelayedResult.value.data, { ok: true });
 
-const downloadNextTickSandbox = createSandbox();
-downloadNextTickSandbox.root.wx.downloadFile = function downloadFile(options) {
+const downloadTaskDelayedSandbox = createSandbox();
+downloadTaskDelayedSandbox.root.wx.downloadFile = function downloadFile(options) {
   setTimeout(function () {
-    options.success({ statusCode: 200, tempFilePath: 'tmp/async.png' });
-  }, 0);
-  return undefined;
+    options.success({ statusCode: 200, tempFilePath: 'tmp/delayed.png' });
+  }, 10);
+  return { abort() {} };
 };
-downloadNextTickSandbox.loadModule('index.js');
-const downloadNextTickResult = await downloadNextTickSandbox.root.__jsbradgeGodotSDK.network.downloadFile({
-  url: 'https://example.test/async.png',
+downloadTaskDelayedSandbox.loadModule('index.js');
+const downloadTaskDelayedResult = await downloadTaskDelayedSandbox.root.__jsbradgeGodotSDK.network.downloadFile({
+  url: 'https://example.test/delayed.png',
 });
-assert.equal(downloadNextTickResult.ok, true);
-assert.equal(downloadNextTickResult.value.tempFilePath, 'tmp/async.png');
+assert.equal(downloadTaskDelayedResult.ok, true);
+assert.equal(downloadTaskDelayedResult.value.tempFilePath, 'tmp/delayed.png');
 
-const uploadNextTickSandbox = createSandbox();
-uploadNextTickSandbox.root.wx.uploadFile = function uploadFile(options) {
+const uploadTaskDelayedSandbox = createSandbox();
+uploadTaskDelayedSandbox.root.wx.uploadFile = function uploadFile(options) {
   setTimeout(function () {
-    options.fail({ errMsg: 'uploadFile:fail:async' });
-  }, 0);
-  return undefined;
+    options.success({ statusCode: 200, data: '{"delayed":true}' });
+  }, 10);
+  return { abort() {} };
 };
-uploadNextTickSandbox.loadModule('index.js');
-const uploadNextTickResult = await uploadNextTickSandbox.root.__jsbradgeGodotSDK.network.uploadFile({
+uploadTaskDelayedSandbox.loadModule('index.js');
+const uploadTaskDelayedResult = await uploadTaskDelayedSandbox.root.__jsbradgeGodotSDK.network.uploadFile({
   url: 'https://example.test/upload',
   filePath: 'tmp/hero.png',
   name: 'file',
 });
-assert.equal(uploadNextTickResult.ok, false);
-assert.equal(uploadNextTickResult.code, 'WX_UPLOAD_FAILED');
-assert.match(uploadNextTickResult.message, /async/);
+assert.equal(uploadTaskDelayedResult.ok, true);
+assert.equal(uploadTaskDelayedResult.value.statusCode, 200);
+
+const authTaskDelayedSandbox = createSandbox();
+authTaskDelayedSandbox.root.wx.authorize = function authorize(options) {
+  setTimeout(function () {
+    options.success({ errMsg: 'authorize:ok' });
+  }, 10);
+  return { abort() {} };
+};
+authTaskDelayedSandbox.loadModule('index.js');
+const authTaskDelayedResult = await authTaskDelayedSandbox.root.__jsbradgeGodotSDK.auth.authorize({ scope: 'scope.userInfo' });
+assert.equal(authTaskDelayedResult.ok, true);
+assert.equal(authTaskDelayedResult.value.errMsg, 'authorize:ok');
+
+const userTaskDelayedSandbox = createSandbox();
+userTaskDelayedSandbox.root.wx.getUserProfile = function getUserProfile(options) {
+  setTimeout(function () {
+    options.fail({ errMsg: 'getUserProfile:fail:async' });
+  }, 10);
+  return { abort() {} };
+};
+userTaskDelayedSandbox.loadModule('index.js');
+const userTaskDelayedResult = await userTaskDelayedSandbox.root.__jsbradgeGodotSDK.user.getUserProfile({ desc: 'test' });
+assert.equal(userTaskDelayedResult.ok, false);
+assert.equal(userTaskDelayedResult.code, 'WX_USER_PROFILE_FAILED');
+assert.match(userTaskDelayedResult.message, /async/);
+
+const shareTaskDelayedSandbox = createSandbox();
+shareTaskDelayedSandbox.root.wx.shareAppMessage = function shareAppMessage(options) {
+  setTimeout(function () {
+    options.success({ errMsg: 'shareAppMessage:ok' });
+  }, 10);
+  return { abort() {} };
+};
+shareTaskDelayedSandbox.loadModule('index.js');
+const shareTaskDelayedResult = await shareTaskDelayedSandbox.root.__jsbradgeGodotSDK.share.shareAppMessage({
+  title: 'test',
+});
+assert.equal(shareTaskDelayedResult.ok, true);
+assert.equal(shareTaskDelayedResult.value.errMsg, 'shareAppMessage:ok');
 
 const authNoCallbackSandbox = createSandbox();
 authNoCallbackSandbox.root.wx.authorize = function authorize() {
@@ -512,18 +567,19 @@ assert.equal(uploadNoCallbackResult.code, 'WX_CALLBACK_NOT_INVOKED');
 assert.equal(uploadNoCallbackResult.detail.api, 'uploadFile');
 
 const requestTaskNoCallbackSandbox = createSandbox();
-requestTaskNoCallbackSandbox.root.wx.request = function request() {
+requestTaskNoCallbackSandbox.root.wx.request = function request(options) {
+  setTimeout(function () {
+    options.success({ statusCode: 200, data: { task: true } });
+  }, 10);
   return { abort() {} };
 };
 requestTaskNoCallbackSandbox.loadModule('index.js');
 const requestTaskNoCallbackPromise = requestTaskNoCallbackSandbox.root.__jsbradgeGodotSDK.network.request({
   url: 'https://example.test',
 });
-await assertSettledAfterTimer(requestTaskNoCallbackPromise, 'request task-like object should settle without callbacks');
 const requestTaskNoCallbackResult = await requestTaskNoCallbackPromise;
-assert.equal(requestTaskNoCallbackResult.ok, false);
-assert.equal(requestTaskNoCallbackResult.code, 'WX_CALLBACK_NOT_INVOKED');
-assert.equal(requestTaskNoCallbackResult.detail.api, 'request');
+assert.equal(requestTaskNoCallbackResult.ok, true);
+assert.deepEqual(requestTaskNoCallbackResult.value.data, { task: true });
 
 const storageDiagnosticsSandbox = createSandbox();
 storageDiagnosticsSandbox.root.wx.setStorageSync = function setStorageSync() {

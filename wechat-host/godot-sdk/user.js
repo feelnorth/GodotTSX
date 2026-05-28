@@ -32,12 +32,6 @@
       );
     }
 
-    function deferCallbackFallback(apiName, settle) {
-      setTimeout(function () {
-        settle(callbackNotInvoked(apiName));
-      }, 0);
-    }
-
     function getUserProfile(params) {
       if (typeof wx.getUserProfile !== 'function') {
         return Promise.resolve(fail('WX_API_UNAVAILABLE', 'wx.getUserProfile is unavailable'));
@@ -59,6 +53,7 @@
               settle(ok(response || undefined));
             },
             fail: function (error) {
+              record(error, 'WX_USER_PROFILE_FAILED', 'godot-sdk-user-profile');
               settle(fail('WX_USER_PROFILE_FAILED', messageFromError(error), error));
             },
           }));
@@ -66,10 +61,11 @@
             task.then(function (response) {
               settle(ok(response || undefined));
             }, function (error) {
+              record(error, 'WX_USER_PROFILE_FAILED', 'godot-sdk-user-profile');
               settle(fail('WX_USER_PROFILE_FAILED', messageFromError(error), error));
             });
-          } else if (!settled) {
-            deferCallbackFallback('getUserProfile', settle);
+          } else if (!settled && task === undefined) {
+            settle(callbackNotInvoked('getUserProfile'));
           }
         } catch (error) {
           record(error, 'WX_USER_PROFILE_FAILED', 'godot-sdk-user-profile');
