@@ -36,13 +36,19 @@
         return Promise.resolve(fail('NETWORK_UNAVAILABLE', 'Network module is unavailable'));
       }
 
-      return network.downloadFile({ url: resource.url }).then(function (result) {
+      var cachePathResult = getCachePath(resource.cacheKey || resource.url);
+      if (!cachePathResult.ok) {
+        return Promise.resolve(cachePathResult);
+      }
+
+      var cachePath = cachePathResult.value;
+      return network.downloadFile({ url: resource.url, filePath: cachePath }).then(function (result) {
         if (!result.ok) {
           return result;
         }
         return ok({
-          resource: resource,
-          response: result.value,
+          cachePath: cachePath,
+          tempFilePath: (result.value && result.value.tempFilePath) || cachePath,
         });
       });
     }

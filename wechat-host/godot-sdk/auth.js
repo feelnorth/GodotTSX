@@ -10,19 +10,40 @@
   }
 
   function createAuth(options) {
-    var wx = (options && options.wx) || {};
+    var settings = options || {};
+    var wx = settings.wx || {};
+    var diagnostics = settings.diagnostics;
+
+    function messageFromError(error) {
+      return (error && (error.errMsg || error.message)) || String(error);
+    }
+
+    function record(error, code, source) {
+      if (diagnostics && typeof diagnostics.recordError === 'function') {
+        diagnostics.recordError(error, code, source);
+      }
+    }
 
     function authorize(params) {
       if (typeof wx.authorize !== 'function') {
-        return fail('WX_API_UNAVAILABLE', 'wx.authorize is unavailable');
+        return Promise.resolve(fail('WX_API_UNAVAILABLE', 'wx.authorize is unavailable'));
       }
 
-      try {
-        wx.authorize(params || {});
-        return ok(true);
-      } catch (error) {
-        return fail('WX_AUTHORIZE_FAILED', error.message || String(error), error);
-      }
+      return new Promise(function (resolve) {
+        try {
+          wx.authorize(Object.assign({}, params || {}, {
+            success: function (response) {
+              resolve(ok(response || undefined));
+            },
+            fail: function (error) {
+              resolve(fail('WX_AUTHORIZE_FAILED', messageFromError(error), error));
+            },
+          }));
+        } catch (error) {
+          record(error, 'WX_AUTHORIZE_FAILED', 'godot-sdk-auth-authorize');
+          resolve(fail('WX_AUTHORIZE_FAILED', messageFromError(error), error));
+        }
+      });
     }
 
     return { authorize: authorize };

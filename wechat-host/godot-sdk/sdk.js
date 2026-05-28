@@ -105,9 +105,9 @@
     var canvas = settings.canvas || canvasModule.createCanvasModule({ root: targetRoot, wx: wx });
     var touch = settings.touch || touchModule.createTouch({ wx: wx });
     var audio = settings.audio || audioModule.createAudioModule({ wx: wx });
-    var auth = settings.auth || authModule.createAuth({ wx: wx });
-    var user = settings.user || userModule.createUser({ wx: wx });
-    var share = settings.share || shareModule.createShare({ wx: wx });
+    var auth = settings.auth || authModule.createAuth({ wx: wx, diagnostics: diagnostics });
+    var user = settings.user || userModule.createUser({ wx: wx, diagnostics: diagnostics });
+    var share = settings.share || shareModule.createShare({ wx: wx, diagnostics: diagnostics });
     var media = settings.media || {
       video: videoModule.createVideo({ wx: wx }),
       recorder: recorderModule.createRecorder({ wx: wx }),

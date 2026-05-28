@@ -35,12 +35,44 @@
     }
 
     function getViewport() {
+      var systemInfo = null;
+      if (typeof wx.getSystemInfoSync === 'function') {
+        try {
+          systemInfo = wx.getSystemInfoSync();
+        } catch (error) {
+          systemInfo = null;
+        }
+      }
+
+      var systemWidth = systemInfo && (systemInfo.windowWidth || systemInfo.screenWidth);
+      var systemHeight = systemInfo && (systemInfo.windowHeight || systemInfo.screenHeight);
+      if (systemWidth > 0 && systemHeight > 0) {
+        return ok({
+          width: systemWidth,
+          height: systemHeight,
+          pixelRatio: systemInfo.pixelRatio || targetRoot.devicePixelRatio || 1,
+        });
+      }
+
       var canvasResult = getCanvas();
-      var canvas = canvasResult.ok ? canvasResult.value : {};
+      if (!canvasResult.ok) {
+        return fail('CANVAS_UNAVAILABLE', canvasResult.message, canvasResult.detail);
+      }
+
+      var canvas = canvasResult.value;
+      var width = canvas && canvas.width;
+      var height = canvas && canvas.height;
+      if (!(width > 0) || !(height > 0)) {
+        return fail('INVALID_VIEWPORT', 'Canvas viewport has invalid dimensions', {
+          width: width || 0,
+          height: height || 0,
+        });
+      }
+
       return ok({
-        width: canvas.width || targetRoot.innerWidth || 0,
-        height: canvas.height || targetRoot.innerHeight || 0,
-        pixelRatio: targetRoot.devicePixelRatio || 1,
+        width: width,
+        height: height,
+        pixelRatio: (systemInfo && systemInfo.pixelRatio) || targetRoot.devicePixelRatio || 1,
       });
     }
 
@@ -55,7 +87,11 @@
         return fail('WEBGL_UNAVAILABLE', 'Canvas WebGL context is unavailable');
       }
 
-      return ok(canvas.getContext('webgl', attributes) || canvas.getContext('experimental-webgl', attributes));
+      var context = canvas.getContext('webgl', attributes) || canvas.getContext('experimental-webgl', attributes);
+      if (!context) {
+        return fail('WEBGL_UNAVAILABLE', 'Canvas WebGL context is unavailable');
+      }
+      return ok(context);
     }
 
     return {

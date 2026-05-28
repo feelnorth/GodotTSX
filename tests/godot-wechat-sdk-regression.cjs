@@ -73,7 +73,7 @@ function createSandbox(options = {}) {
       },
       onTouchStart() {},
       createCanvas() {
-        return {};
+        return { width: 640, height: 480 };
       },
       createInnerAudioContext() {
         return {};
@@ -134,6 +134,7 @@ function createSandbox(options = {}) {
   return { context, loadModule, runtimeLogs, root };
 }
 
+async function main() {
 const { context, loadModule, runtimeLogs, root } = createSandbox();
 loadModule('index.js');
 
@@ -157,8 +158,8 @@ assert.equal(root.__jsbradgeGodotSDK.storage.setJson('profile', { level: 3 }).ok
 assert.deepEqual(JSON.parse(JSON.stringify(root.__jsbradgeGodotSDK.storage.getJson('profile').value)), { level: 3 });
 assert.equal(root.__jsbradgeGodotSDK.resource.resolve('user://save.json').value.kind, 'user');
 assert.equal(root.__jsbradgeGodotSDK.canvas.getViewport().ok, true);
-assert.equal(root.__jsbradgeGodotSDK.auth.authorize({ scope: 'scope.userInfo' }).ok, false);
-assert.equal(root.__jsbradgeGodotSDK.user.getUserProfile({ desc: 'test' }).ok, false);
+assert.equal((await root.__jsbradgeGodotSDK.auth.authorize({ scope: 'scope.userInfo' })).ok, false);
+assert.equal((await root.__jsbradgeGodotSDK.user.getUserProfile({ desc: 'test' })).ok, false);
 assert.equal(root.__jsbradgeGodotSDK.media.camera.createCamera().ok, false);
 
 assert.ok(
@@ -218,4 +219,99 @@ assert.match(logForwardFailure.payload.error.message, /boom/);
 assert.equal(logForwardFailure.payload.error.code, 'Error');
 assert.equal(logForwardFailure.payload.source, 'godot-sdk');
 
+const authFailSandbox = createSandbox();
+authFailSandbox.root.wx.authorize = function authorize(options) {
+  options.fail({ errMsg: 'authorize:fail' });
+};
+authFailSandbox.loadModule('index.js');
+const authFailResult = await authFailSandbox.root.__jsbradgeGodotSDK.auth.authorize({ scope: 'scope.userInfo' });
+assert.equal(authFailResult.ok, false);
+assert.equal(authFailResult.code, 'WX_AUTHORIZE_FAILED');
+
+const userFailSandbox = createSandbox();
+userFailSandbox.root.wx.getUserProfile = function getUserProfile(options) {
+  options.fail({ errMsg: 'getUserProfile:fail' });
+};
+userFailSandbox.loadModule('index.js');
+const userFailResult = await userFailSandbox.root.__jsbradgeGodotSDK.user.getUserProfile({ desc: 'test' });
+assert.equal(userFailResult.ok, false);
+assert.equal(userFailResult.code, 'WX_USER_PROFILE_FAILED');
+
+const shareFailSandbox = createSandbox();
+shareFailSandbox.root.wx.shareAppMessage = function shareAppMessage(options) {
+  options.fail({ errMsg: 'shareAppMessage:fail' });
+};
+shareFailSandbox.root.wx.showShareMenu = function showShareMenu(options) {
+  options.fail({ errMsg: 'showShareMenu:fail' });
+};
+shareFailSandbox.loadModule('index.js');
+const shareAppFailResult = await shareFailSandbox.root.__jsbradgeGodotSDK.share.shareAppMessage({ title: 'test' });
+assert.equal(shareAppFailResult.ok, false);
+assert.equal(shareAppFailResult.code, 'WX_SHARE_APP_MESSAGE_FAILED');
+const shareFailResult = await shareFailSandbox.root.__jsbradgeGodotSDK.share.showShareMenu({ withShareTicket: true });
+assert.equal(shareFailResult.ok, false);
+assert.equal(shareFailResult.code, 'WX_SHOW_SHARE_MENU_FAILED');
+
+const requestStatusSandbox = createSandbox();
+requestStatusSandbox.root.wx.request = function request(options) {
+  options.success({ statusCode: 500, data: { error: 'server' }, header: { trace: '1' } });
+};
+requestStatusSandbox.loadModule('index.js');
+const requestStatusResult = await requestStatusSandbox.root.__jsbradgeGodotSDK.network.request({ url: 'https://example.test' });
+assert.equal(requestStatusResult.ok, false);
+assert.equal(requestStatusResult.code, 'HTTP_STATUS_ERROR');
+assert.equal(requestStatusResult.detail.statusCode, 500);
+
+const requestFailSandbox = createSandbox();
+requestFailSandbox.root.wx.request = function request(options) {
+  options.fail({ errMsg: 'request:fail' });
+};
+requestFailSandbox.loadModule('index.js');
+const requestFailResult = await requestFailSandbox.root.__jsbradgeGodotSDK.network.request({ url: 'https://example.test' });
+assert.equal(requestFailResult.ok, false);
+assert.equal(requestFailResult.code, 'WX_REQUEST_FAILED');
+
+const cacheSandbox = createSandbox();
+let downloadFilePath;
+cacheSandbox.root.wx.downloadFile = function downloadFile(options) {
+  downloadFilePath = options.filePath;
+  options.success({ tempFilePath: options.filePath });
+};
+cacheSandbox.loadModule('index.js');
+const expectedCachePath = cacheSandbox.root.__jsbradgeGodotSDK.cache.getCachePath('hero.png').value;
+const cacheResult = await cacheSandbox.root.__jsbradgeGodotSDK.cache.downloadToCache({
+  url: 'https://example.test/hero.png',
+  cacheKey: 'hero.png',
+});
+assert.equal(downloadFilePath, expectedCachePath);
+assert.equal(cacheResult.ok, true);
+assert.equal(cacheResult.value.cachePath, expectedCachePath);
+assert.equal(cacheResult.value.tempFilePath, expectedCachePath);
+
+const invalidCanvasSandbox = createSandbox();
+invalidCanvasSandbox.root.wx.createCanvas = function createCanvas() {
+  return { width: 0, height: 0 };
+};
+invalidCanvasSandbox.loadModule('index.js');
+assert.equal(invalidCanvasSandbox.root.__jsbradgeGodotSDK.canvas.getViewport().ok, false);
+
+const nullWebglSandbox = createSandbox();
+nullWebglSandbox.root.wx.createCanvas = function createCanvas() {
+  return {
+    width: 640,
+    height: 480,
+    getContext() {
+      return null;
+    },
+  };
+};
+nullWebglSandbox.loadModule('index.js');
+assert.equal(nullWebglSandbox.root.__jsbradgeGodotSDK.canvas.getWebGLContext().ok, false);
+
 console.log('[godot-wechat-sdk] skeleton regression passed');
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

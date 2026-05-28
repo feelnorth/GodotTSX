@@ -20,22 +20,51 @@
       }
     }
 
-    function callAsync(apiName, params, source) {
+    function messageFromError(error) {
+      return (error && (error.errMsg || error.message)) || String(error);
+    }
+
+    function requestValue(response) {
+      return {
+        statusCode: response && response.statusCode,
+        data: response && response.data,
+        header: response && response.header,
+      };
+    }
+
+    function normalizeRequestSuccess(response) {
+      var statusCode = response && response.statusCode;
+      if (statusCode >= 200 && statusCode <= 299) {
+        return ok(requestValue(response));
+      }
+      return fail('HTTP_STATUS_ERROR', 'HTTP status ' + statusCode, {
+        statusCode: statusCode,
+        data: response && response.data,
+      });
+    }
+
+    function callAsync(apiName, params, source, failCode, normalizeSuccess) {
       if (typeof wx[apiName] !== 'function') {
         return Promise.resolve(fail('WX_API_UNAVAILABLE', 'wx.' + apiName + ' is unavailable'));
       }
 
       return new Promise(function (resolve) {
         var settled = false;
+
+        function settle(result) {
+          if (!settled) {
+            settled = true;
+            resolve(result);
+          }
+        }
+
         var requestParams = Object.assign({}, params || {}, {
           success: function (response) {
-            settled = true;
-            resolve(ok(response));
+            settle(normalizeSuccess(response));
           },
           fail: function (error) {
-            settled = true;
-            record(error, 'WX_' + apiName.toUpperCase() + '_FAILED', source);
-            resolve(fail('WX_' + apiName.toUpperCase() + '_FAILED', error && error.errMsg ? error.errMsg : String(error), error));
+            record(error, failCode, source);
+            settle(fail(failCode, messageFromError(error), error));
           },
         });
 
@@ -43,27 +72,25 @@
           var task = wx[apiName](requestParams);
           if (!settled && task && typeof task.then === 'function') {
             task.then(function (response) {
-              resolve(ok(response));
+              settle(normalizeSuccess(response));
             }, function (error) {
-              record(error, 'WX_' + apiName.toUpperCase() + '_FAILED', source);
-              resolve(fail('WX_' + apiName.toUpperCase() + '_FAILED', error.message || String(error), error));
+              record(error, failCode, source);
+              settle(fail(failCode, messageFromError(error), error));
             });
-          } else if (!settled && task === undefined) {
-            resolve(ok(undefined));
           }
         } catch (error) {
-          record(error, 'WX_' + apiName.toUpperCase() + '_FAILED', source);
-          resolve(fail('WX_' + apiName.toUpperCase() + '_FAILED', error.message || String(error), error));
+          record(error, failCode, source);
+          settle(fail(failCode, messageFromError(error), error));
         }
       });
     }
 
     return {
       request: function (params) {
-        return callAsync('request', params, 'godot-sdk-network-request');
+        return callAsync('request', params, 'godot-sdk-network-request', 'WX_REQUEST_FAILED', normalizeRequestSuccess);
       },
       downloadFile: function (params) {
-        return callAsync('downloadFile', params, 'godot-sdk-network-download');
+        return callAsync('downloadFile', params, 'godot-sdk-network-download', 'WX_DOWNLOAD_FAILED', ok);
       },
     };
   }

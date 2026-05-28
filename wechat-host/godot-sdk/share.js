@@ -10,26 +10,75 @@
   }
 
   function createShare(options) {
-    var wx = (options && options.wx) || {};
+    var settings = options || {};
+    var wx = settings.wx || {};
+    var diagnostics = settings.diagnostics;
 
-    function callWx(name, params) {
+    function messageFromError(error) {
+      return (error && (error.errMsg || error.message)) || String(error);
+    }
+
+    function record(error, code, source) {
+      if (diagnostics && typeof diagnostics.recordError === 'function') {
+        diagnostics.recordError(error, code, source);
+      }
+    }
+
+    function callWx(name, params, failCode, source, resolveSyncUndefined) {
       if (typeof wx[name] !== 'function') {
-        return fail('WX_API_UNAVAILABLE', 'wx.' + name + ' is unavailable');
+        return Promise.resolve(fail('WX_API_UNAVAILABLE', 'wx.' + name + ' is unavailable'));
       }
 
-      try {
-        return ok(wx[name](params || {}));
-      } catch (error) {
-        return fail('WX_' + name.toUpperCase() + '_FAILED', error.message || String(error), error);
-      }
+      return new Promise(function (resolve) {
+        var settled = false;
+
+        function settle(result) {
+          if (!settled) {
+            settled = true;
+            resolve(result);
+          }
+        }
+
+        try {
+          var result = wx[name](Object.assign({}, params || {}, {
+            success: function (response) {
+              settle(ok(response || undefined));
+            },
+            fail: function (error) {
+              settle(fail(failCode, messageFromError(error), error));
+            },
+          }));
+
+          if (!settled && result !== undefined) {
+            settle(ok(result));
+          } else if (!settled && resolveSyncUndefined) {
+            settle(ok(undefined));
+          }
+        } catch (error) {
+          record(error, failCode, source);
+          settle(fail(failCode, messageFromError(error), error));
+        }
+      });
     }
 
     return {
       shareAppMessage: function (params) {
-        return callWx('shareAppMessage', params);
+        return callWx(
+          'shareAppMessage',
+          params,
+          'WX_SHARE_APP_MESSAGE_FAILED',
+          'godot-sdk-share-app-message',
+          false,
+        );
       },
       showShareMenu: function (params) {
-        return callWx('showShareMenu', params);
+        return callWx(
+          'showShareMenu',
+          params,
+          'WX_SHOW_SHARE_MENU_FAILED',
+          'godot-sdk-show-share-menu',
+          false,
+        );
       },
     };
   }
