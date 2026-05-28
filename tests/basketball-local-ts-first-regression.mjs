@@ -1,0 +1,117 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const root = path.resolve(__dirname, "..");
+const outputDir = path.join(root, ".generated-checks", "basketball-local-ts-first");
+const require = createRequire(import.meta.url);
+const { buildMiniGameJsResources } = require("../tools/build-minigame-js-resources/build-minigame-js-resources.cjs");
+
+fs.rmSync(outputDir, { recursive: true, force: true });
+buildMiniGameJsResources({
+  root,
+  sourceDir: "sample-game/puerts-basketball",
+  outputDir,
+});
+fs.writeFileSync(path.join(outputDir, "package.json"), JSON.stringify({ type: "commonjs" }), "utf8");
+
+const entry = require(path.join(outputDir, "entry.js"));
+const calls = [];
+const events = [];
+const scheduled = [];
+let now = 1000;
+let ballIndex = 0;
+
+const bridge = {
+  call(op, params) {
+    calls.push({ op, params });
+    if (op === "papi.object.call" && params.method === "spawn_ball") {
+      ballIndex += 1;
+      return { __godotType: "ObjectRef", handle: `basketball_ball_${ballIndex}`, className: "RigidBody3D" };
+    }
+    return null;
+  },
+};
+
+const context = {
+  bridge,
+  input: { mouseDown: false, mouseUp: false, touchCount: 0 },
+  now: () => now,
+  setTimeout(callback, ms) {
+    scheduled.push({ callback, ms });
+    return scheduled.length;
+  },
+  recordEvent(type, detail) {
+    events.push({ type, detail });
+  },
+};
+
+const host = entry.createGodotJsBehaviourHost(bridge, context);
+await host.dispatchEvent({
+  type: "godot.behaviour.start",
+  payload: {
+    className: "JSGameManager",
+    handle: "basketball_manager",
+    object: { __godotType: "ObjectRef", handle: "basketball_manager", className: "BasketballGameManager" },
+  },
+});
+
+assert.deepEqual(events.map(event => event.type), ["basketball-ts-ball-spawned"]);
+assert.equal(events[0].detail.ball.handle, "basketball_ball_1");
+
+await host.dispatchEvent({ type: "wechat.touch_start", payload: { touches: [{ identifier: 1 }] } });
+await host.dispatchEvent({ type: "godot.behaviour.update", payload: { handle: "basketball_manager", delta: 0.016 } });
+now = 1750;
+await host.dispatchEvent({ type: "wechat.touch_end", payload: { touches: [] } });
+await host.dispatchEvent({ type: "godot.behaviour.update", payload: { handle: "basketball_manager", delta: 0.016 } });
+
+const shot = events.find(event => event.type === "basketball-ts-shot");
+assert.ok(shot, "local TS-first harness must emit basketball-ts-shot.");
+assert.deepEqual(shot.detail.velocity, { __godotType: "Vector3", x: 2.5, y: 7.5, z: 0 });
+assert.equal(scheduled[0].ms, 500);
+
+scheduled[0].callback();
+for (let index = 0; index < 5; index += 1) {
+  await Promise.resolve();
+}
+assert.ok(events.some(event => event.type === "basketball-ts-ball-spawned" && event.detail.ball.handle === "basketball_ball_2"));
+
+await host.dispatchEvent({
+  type: "godot.behaviour.start",
+  payload: {
+    className: "JSBallBehaviour",
+    handle: "basketball_ball_2",
+    object: { __godotType: "ObjectRef", handle: "basketball_ball_2", className: "RigidBody3D" },
+  },
+});
+await host.dispatchEvent({
+  type: "godot.behaviour.trigger_enter",
+  payload: {
+    handle: "basketball_ball_2",
+    other: { __godotType: "ObjectRef", handle: "prescore_trigger", className: "Area3D" },
+  },
+});
+await host.dispatchEvent({
+  type: "godot.behaviour.trigger_enter",
+  payload: {
+    handle: "basketball_ball_2",
+    other: { __godotType: "ObjectRef", handle: "scored_trigger", className: "Area3D" },
+  },
+});
+
+assert.ok(events.some(event => event.type === "basketball-ts-prescore"), "local TS-first harness must emit basketball-ts-prescore.");
+assert.ok(events.some(event => event.type === "basketball-ts-score"), "local TS-first harness must emit basketball-ts-score.");
+assert.deepEqual(
+  calls.filter(call => call.op === "papi.object.call").map(call => call.params.method),
+  ["spawn_ball", "spawn_ball", "record_prescore", "record_score"],
+);
+assert.ok(
+  calls.some(call => call.op === "papi.object.set" && call.params.property === "linear_velocity"),
+  "TS must drive Godot ball velocity through PAPI.",
+);
+
+console.log("Basketball local TS-first regression passed.");
