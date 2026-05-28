@@ -46,6 +46,19 @@ assert(
   "required manifest failures must report precise check names",
 );
 assert(
+  validationSource.includes("EditorTsHostClient"),
+  "headless basketball validation must check that EditorTsHostClient exists.",
+);
+assert(
+  validationSource.includes("get_snapshot()"),
+  "headless basketball validation must inspect the EditorTsHostClient snapshot.",
+);
+assert(
+  validationSource.includes('editor_host_snapshot.has("connected")') ||
+    validationSource.includes("basketball_editor_ts_host_snapshot_has_connected"),
+  "headless basketball validation must assert the editor TS host snapshot exposes connected.",
+);
+assert(
   parityRunnerSource.includes("cwd:") &&
     parityRunnerSource.includes("status:") &&
     parityRunnerSource.includes("signal:"),
