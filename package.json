@@ -21,6 +21,7 @@
     "test:basketball-local-ts-first": "npm run build && node tests/basketball-local-ts-first-regression.mjs",
     "test:editor-ts-host-boundary": "node tests/editor-ts-host-boundary-regression.cjs",
     "test:editor-ts-host-protocol": "npm run build && node tests/editor-ts-host-protocol-regression.mjs",
+    "test:editor-ts-host-node": "npm run build && node tests/editor-ts-host-node-regression.mjs",
     "test:generator": "npm run generate:godot-api && npm run build && node tests/godot-api-generator-regression.mjs",
     "test:commercial": "npm run generate:godot-api && npm run build && npm run test:editor-ts-host-boundary && node tests/commercial-validation.mjs",
     "test:exports": "npm run build && node tests/export-interface-regression.mjs && tsc --noEmit --target ES2020 --module ES2020 --moduleResolution node --strict --skipLibCheck tests/export-interface-types.ts",
