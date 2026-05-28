@@ -1,5 +1,6 @@
 const assert = require("assert");
 const childProcess = require("child_process");
+const crypto = require("crypto");
 const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
@@ -75,11 +76,7 @@ async function main() {
   for (const file of requiredFiles) {
     assertFile(file);
   }
-  assert.deepStrictEqual(
-    collectRelativeJsFiles(path.join(packageDir, "godot-sdk")),
-    collectRelativeJsFiles(godotSdkSourceDir),
-    "Packaged godot-sdk JS files must exactly match source godot-sdk JS files.",
-  );
+  assertGodotSdkPackageMatchesSource();
   assertDirectory(path.join(packageDir, "puerts_minigame_js_resources"));
   if (remoteMode) {
     assertMissing("godot/index.pck");
@@ -221,8 +218,8 @@ async function main() {
   nodeCheck(path.join(packageDir, "game.js"));
   nodeCheck(path.join(packageDir, "adapter", "puerts-minigame-compat.js"));
   nodeCheck(path.join(packageDir, "adapter", "wechat-godot-adapter.js"));
-  for (const file of requiredGodotSdkFiles) {
-    nodeCheck(path.join(packageDir, file));
+  for (const file of collectRelativeFiles(path.join(packageDir, "godot-sdk")).filter(filePath => path.extname(filePath).toLowerCase() === ".js")) {
+    nodeCheck(path.join(packageDir, "godot-sdk", file));
   }
   nodeCheck(path.join(packageDir, "puerts_minigame_js_resources", "entry.mjs.js"));
   nodeCheck(path.join(root, "wechat-host", "puerts-minigame-compat.js"));
@@ -588,11 +585,32 @@ function readJson(relativePath) {
   return JSON.parse(read(relativePath));
 }
 
-function collectRelativeJsFiles(dir) {
+function collectRelativeFiles(dir) {
   return walkFiles(dir)
-    .filter(filePath => path.extname(filePath).toLowerCase() === ".js")
     .map(filePath => path.relative(dir, filePath).replace(/\\/g, "/"))
     .sort();
+}
+
+function assertGodotSdkPackageMatchesSource() {
+  const packagedSdkDir = path.join(packageDir, "godot-sdk");
+  const packagedFiles = collectRelativeFiles(packagedSdkDir);
+  const sourceFiles = collectRelativeFiles(godotSdkSourceDir);
+  assert.deepStrictEqual(
+    packagedFiles,
+    sourceFiles,
+    "Packaged godot-sdk files must exactly match source godot-sdk files.",
+  );
+  for (const relativePath of sourceFiles) {
+    assert.strictEqual(
+      fileSha256(path.join(packagedSdkDir, relativePath)),
+      fileSha256(path.join(godotSdkSourceDir, relativePath)),
+      `Packaged godot-sdk file content mismatch: ${relativePath}`,
+    );
+  }
+}
+
+function fileSha256(filePath) {
+  return crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
 }
 
 function readSourceGodotSdkMetadata() {
@@ -694,7 +712,7 @@ function walkFiles(dir) {
     const fullPath = path.join(dir, entry.name);
     if (entry.isDirectory()) {
       files.push(...walkFiles(fullPath));
-    } else {
+    } else if (entry.isFile()) {
       files.push(fullPath);
     }
   }
