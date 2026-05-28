@@ -513,7 +513,9 @@ for (const cls of classes) {
   registry.push([cls.name, className]);
   classDefinitions.push(emitClassDefinition(cls, properties, methods, signals));
   facadeClassRegistry[cls.name] = facadeClassMetadata(cls, properties, methods, signals, enums);
-  inheritanceRegistry[cls.name] = inheritanceChainFor(cls);
+  if (exposure?.includeInherits !== false) {
+    inheritanceRegistry[cls.name] = inheritanceChainFor(cls);
+  }
   lines.push(`export class ${className} extends GodotPapiObjectProxy {`);
   lines.push(emitConstructor(className));
   for (const prop of properties) {

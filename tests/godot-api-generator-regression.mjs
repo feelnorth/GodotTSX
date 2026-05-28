@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -26,6 +27,50 @@ const root = path.resolve(__dirname, "..");
 const generatedPath = path.join(root, "js-core/generated/godot.generated.ts");
 const generated = fs.readFileSync(generatedPath, "utf8");
 const generatorSource = fs.readFileSync(path.join(root, "tools/generate-godot-api/generate-godot-api.cjs"), "utf8");
+
+const generatedChecksDir = fs.mkdtempSync(path.join(root, ".generated-checks-"));
+try {
+  const fixturePath = path.join(root, "api-fixtures/godot-extension-api.sample.json");
+  const generatedCheckPath = path.join(generatedChecksDir, "godot.generated.ts");
+  const exposurePath = path.join(generatedChecksDir, "exposure.json");
+  fs.writeFileSync(
+    exposurePath,
+    `${JSON.stringify(
+      {
+        classes: ["Object", "Node", "Button", "Node3D", "RigidBody3D"],
+        includeInherits: false,
+        includeSignals: true,
+        includeEnums: true,
+        includeProperties: true,
+        includeMethods: true,
+        excludeClasses: ["Button"],
+        includeSingletons: [],
+      },
+      null,
+      2,
+    )}\n`,
+  );
+  execFileSync(
+    process.execPath,
+    [
+      path.join(root, "tools/generate-godot-api/generate-godot-api.cjs"),
+      fixturePath,
+      generatedCheckPath,
+      exposurePath,
+    ],
+    { cwd: root, stdio: "pipe" },
+  );
+
+  const generatedCheck = fs.readFileSync(generatedCheckPath, "utf8");
+  assert.doesNotMatch(generatedCheck, /export class ButtonApi\b/);
+  assert.match(generatedCheck, /export class Node3DApi\b/);
+  assert.match(
+    generatedCheck,
+    /export const GeneratedGodotInheritanceRegistry =\n\{\} as const;/,
+  );
+} finally {
+  fs.rmSync(generatedChecksDir, { recursive: true, force: true });
+}
 
 for (const token of [
   "export class NodeApi",
