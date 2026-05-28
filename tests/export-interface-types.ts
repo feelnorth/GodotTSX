@@ -45,6 +45,7 @@ import {
   type MiniGameTouchPoint,
   type NodeRef,
   type PackedSceneRef,
+  type SingletonRef,
 } from "../dist/js-core/index.js";
 
 function expectType<TValue>(_value: TValue): void {}
@@ -152,3 +153,5 @@ expectType<GodotBridgeHost>(host);
 expectType<Promise<ButtonApi>>(buttonApiPromise);
 expectType<Promise<NodeRef>>(commercialApi.node.get("/root/Main"));
 expectType<Promise<PackedSceneRef>>(commercialApi.resource.loadPackedScene("res://scene.tscn"));
+expectType<Promise<SingletonRef>>(commercialApi.singleton.get("Engine"));
+expectType<Promise<SingletonRef>>(commercialApi.singleton.engine());

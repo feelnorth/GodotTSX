@@ -1,4 +1,5 @@
 import { GodotBridgeHost } from "./bridge-host.js";
+import type { BridgeCommand, BridgeResult } from "./bridge-protocol.js";
 export declare type GodotVariant = null | boolean | number | string | GodotVector2 | GodotVector2i | GodotVector3 | GodotVector3i | GodotVector4 | GodotVector4i | GodotRect2 | GodotRect2i | GodotColor | GodotQuaternion | GodotPlane | GodotBasis | GodotTransform2D | GodotTransform3D | GodotProjection | GodotRID | GodotCallable | GodotSignal | GodotObjectHandle | readonly GodotVariant[] | {
     readonly [key: string]: GodotVariant;
 };
@@ -119,13 +120,14 @@ export interface GodotObjectHandle {
     readonly __godotType: "ObjectRef";
     readonly handle: string;
     readonly className?: string;
+    readonly resourcePath?: string;
 }
 export interface GodotApiRequest {
     readonly requestId: string;
     readonly op: GodotApiOperation;
     readonly params: Record<string, GodotVariant>;
 }
-export declare type GodotApiOperation = "papi.node.get" | "papi.node.get_child" | "papi.node.get_parent" | "papi.node.get_tree" | "papi.class.create" | "papi.object.set" | "papi.object.get" | "papi.object.call" | "papi.object.release" | "papi.object.is_valid" | "papi.resource.load" | "papi.scene.instantiate" | "papi.scene.change_to_file" | "papi.scene.reload_current" | "papi.singleton.get" | "papi.signal.connect" | "papi.signal.disconnect";
+export declare type GodotApiOperation = "api_batch" | "papi.node.get" | "papi.node.get_child" | "papi.node.get_parent" | "papi.node.get_tree" | "papi.class.create" | "papi.object.set" | "papi.object.get" | "papi.object.call" | "papi.object.release" | "papi.object.is_valid" | "papi.resource.load" | "papi.scene.instantiate" | "papi.scene.change_to_file" | "papi.scene.reload_current" | "papi.singleton.get" | "papi.signal.connect" | "papi.signal.disconnect";
 export interface GodotSignalEvent {
     readonly callbackId: string;
     readonly signalName: string;
@@ -158,6 +160,8 @@ export declare class GodotApiError extends Error {
     readonly requestId: string;
     readonly errorCode: string;
     readonly details?: unknown;
+    readonly op: GodotApiOperation;
+    readonly target?: unknown;
     constructor(message: string, operation: GodotApiOperation, requestId: string, errorCode?: string, details?: unknown);
 }
 export declare class GodotApiClient {
@@ -185,6 +189,8 @@ export declare class GodotApiClient {
     disconnectSignalWithOperation(callbackId: string, operation?: GodotSignalDisconnectOperation): Promise<void>;
     handleSignalEvent(event: GodotSignalEvent): boolean;
     callApi<TValue = unknown>(op: GodotApiOperation, params: Record<string, GodotVariantInput>): Promise<TValue>;
+    createApiCommand(op: GodotApiOperation, params: Record<string, GodotVariantInput>): BridgeCommand<GodotApiRequest>;
+    callBatch(commands: readonly BridgeCommand[]): Promise<readonly BridgeResult[]>;
     wrapObjectHandle<TRef extends ObjectRef = ObjectRef>(value: GodotObjectHandle, fallbackClass?: string): TRef;
     private createHandle;
     private normalizeParams;
@@ -204,6 +210,7 @@ export declare class ObjectRef {
     isValid(): Promise<boolean>;
     connect(signalName: string, callback: GodotSignalCallback): Promise<string>;
     connectRef(signalName: string, callback: GodotSignalCallback): Promise<SignalConnection>;
+    signal(signalName: string): SignalRef;
 }
 export declare class SignalConnection {
     private readonly client;
@@ -218,21 +225,27 @@ export declare class ResourceRef extends ObjectRef {
     get resourcePath(): Promise<string>;
 }
 export declare class PackedSceneRef extends ResourceRef {
-    instantiate<TNode extends NodeRef = NodeRef>(): Promise<TNode>;
+    private readonly packedSceneResourcePath;
+    constructor(client: GodotApiClient, handle: string, className: string, packedSceneResourcePath?: string);
+    instantiate<TNode extends NodeRef = NodeRef>(handle?: string): Promise<TNode>;
 }
 export declare class SingletonRef extends ObjectRef {
 }
 export declare class SceneTreeRef extends ObjectRef {
+    root<TNode extends NodeRef = NodeRef>(handle?: string): Promise<TNode>;
+    currentScene<TNode extends NodeRef = NodeRef>(handle?: string): Promise<TNode>;
+    changeToFile(path: string): Promise<void>;
+    reloadCurrent(): Promise<void>;
     changeSceneToFile(path: string): Promise<void>;
     reloadCurrentScene(): Promise<void>;
 }
 export declare class NodeRef extends ObjectRef {
-    addChild(child: NodeRef): Promise<void>;
-    removeChild(child: NodeRef): Promise<void>;
+    addChild(child: ObjectRef): Promise<void>;
+    removeChild(child: ObjectRef): Promise<void>;
     getNode<TNode extends NodeRef = NodeRef>(path: string): Promise<TNode>;
-    getChild<TNode extends NodeRef = NodeRef>(index: number): Promise<TNode>;
-    getParent<TNode extends NodeRef = NodeRef>(): Promise<TNode>;
-    getTree(): Promise<SceneTreeRef>;
+    getChild<TNode extends NodeRef = NodeRef>(index: number, handle?: string): Promise<TNode>;
+    getParent<TNode extends NodeRef = NodeRef>(handle?: string): Promise<TNode>;
+    getTree(handle?: string): Promise<SceneTreeRef>;
     queueFree(): Promise<void>;
     setName(name: string): Promise<void>;
     setVisible(visible: boolean): Promise<void>;
@@ -249,4 +262,40 @@ export declare class ButtonRef extends NodeRef {
 export declare class ColorRectRef extends NodeRef {
     setColor(r: number, g: number, b: number, a?: number): Promise<void>;
 }
+export declare class SignalRef {
+    private readonly client;
+    readonly target: string;
+    readonly signalName: string;
+    constructor(client: GodotApiClient, target: string, signalName: string);
+    connect(callbackId: string): Promise<void>;
+    disconnect(callbackId: string): Promise<void>;
+}
+export declare class GodotCommercialApi {
+    private readonly client;
+    readonly node: {
+        get: (nodePath: string, handle?: string) => Promise<NodeRef>;
+    };
+    readonly resource: {
+        load: (resourcePath: string, handle?: string) => Promise<ResourceRef>;
+        loadPackedScene: (resourcePath: string, handle?: string) => Promise<PackedSceneRef>;
+    };
+    readonly sceneTree: {
+        get: (handle?: string) => Promise<SceneTreeRef>;
+    };
+    readonly singleton: {
+        get: (name: string, handle?: string) => Promise<SingletonRef>;
+        engine: () => Promise<SingletonRef>;
+        projectSettings: () => Promise<SingletonRef>;
+        input: () => Promise<SingletonRef>;
+        time: () => Promise<SingletonRef>;
+    };
+    readonly command: {
+        objectSet: (target: string | ObjectRef, property: string, value: GodotVariantInput) => BridgeCommand<GodotApiRequest>;
+        objectCall: (target: string | ObjectRef, method: string, args?: readonly GodotVariantInput[]) => BridgeCommand<GodotApiRequest>;
+    };
+    constructor(client: GodotApiClient);
+    batch(commands: readonly BridgeCommand[]): Promise<readonly BridgeResult[]>;
+    callBatch(commands: readonly BridgeCommand[]): Promise<readonly BridgeResult[]>;
+}
 export declare function createGodotApiClient(host: GodotBridgeHost): GodotApiClient;
+export declare function createGodotCommercialApi(client: GodotApiClient): GodotCommercialApi;

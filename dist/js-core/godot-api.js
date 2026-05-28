@@ -88,6 +88,8 @@ export class GodotApiError extends Error {
         this.errorCode = errorCode;
         this.details = details;
         this.name = "GodotApiError";
+        this.op = operation;
+        this.target = details && typeof details === "object" && "target" in details ? details.target : undefined;
     }
 }
 export class GodotApiClient {
@@ -224,16 +226,34 @@ export class GodotApiClient {
         return true;
     }
     async callApi(op, params) {
+        const command = this.createApiCommand(op, params);
+        const request = command.payload;
+        const result = await this.host.send(command);
+        if (!result.ok) {
+            throw new GodotApiError(result.error ?? `Godot API call failed: ${op}`, op, request.requestId, result.errorCode ?? "godot_api_error", result.details);
+        }
+        return result.value;
+    }
+    createApiCommand(op, params) {
         const request = {
             requestId: `api_${nextRequestId}`,
             op,
             params: this.normalizeParams(params),
         };
         nextRequestId += 1;
-        const command = createBridgeCommand("api_call", request);
+        return createBridgeCommand("api_call", request);
+    }
+    async callBatch(commands) {
+        const command = createBridgeCommand("api_batch", { commands });
         const result = await this.host.send(command);
         if (!result.ok) {
-            throw new GodotApiError(result.error ?? `Godot API call failed: ${op}`, op, request.requestId, result.errorCode ?? "godot_api_error", result.details);
+            throw new GodotApiError(result.error ?? "Godot API batch failed", "api_batch", command.id, result.errorCode ?? "godot_api_error", result.details);
+        }
+        if (!Array.isArray(result.value)) {
+            throw new GodotApiError("Godot API batch returned a malformed result", "api_batch", command.id, "malformed_batch_result", { expected: "array", actual: result.value });
+        }
+        if (result.value.length !== commands.length) {
+            throw new GodotApiError("Godot API batch result count did not match command count", "api_batch", command.id, "batch_result_count_mismatch", { expected: commands.length, actual: result.value.length });
         }
         return result.value;
     }
@@ -243,7 +263,7 @@ export class GodotApiClient {
             case "SceneTree":
                 return new SceneTreeRef(this, value.handle, className);
             case "PackedScene":
-                return new PackedSceneRef(this, value.handle, className);
+                return new PackedSceneRef(this, value.handle, className, value.resourcePath ?? value.handle);
             case "Resource":
             case "Texture2D":
                 return new ResourceRef(this, value.handle, className);
@@ -316,6 +336,9 @@ export class ObjectRef {
     connectRef(signalName, callback) {
         return this.client.connectSignalRef(this, signalName, callback);
     }
+    signal(signalName) {
+        return new SignalRef(this.client, this.handle, signalName);
+    }
 }
 export class SignalConnection {
     constructor(client, target, signalName, callbackId, disconnectOperation = "papi.signal.disconnect") {
@@ -335,14 +358,39 @@ export class ResourceRef extends ObjectRef {
     }
 }
 export class PackedSceneRef extends ResourceRef {
-    async instantiate() {
-        const value = await this.call("instantiate");
+    constructor(client, handle, className, packedSceneResourcePath = handle) {
+        super(client, handle, className);
+        this.packedSceneResourcePath = packedSceneResourcePath;
+    }
+    async instantiate(handle = `${this.handle}_instance`) {
+        const value = await this.client.callApi("papi.scene.instantiate", {
+            path: this.packedSceneResourcePath,
+            handle,
+        });
         return this.client.wrapObjectHandle(value, value.className ?? "Node");
     }
 }
 export class SingletonRef extends ObjectRef {
 }
 export class SceneTreeRef extends ObjectRef {
+    async root(handle = "root") {
+        const value = await this.client.callApi("papi.node.get", {
+            path: "/root",
+            handle,
+            typeHint: "Node",
+        });
+        return this.client.wrapObjectHandle(value, value.className ?? "Node");
+    }
+    async currentScene(handle = "current_scene") {
+        const value = await this.get("current_scene");
+        return this.client.wrapObjectHandle({ __godotType: "ObjectRef", handle: value.handle || handle, className: value.className ?? "Node" }, value.className ?? "Node");
+    }
+    changeToFile(path) {
+        return this.changeSceneToFile(path);
+    }
+    reloadCurrent() {
+        return this.reloadCurrentScene();
+    }
     changeSceneToFile(path) {
         return this.client.changeSceneToFile(path);
     }
@@ -361,8 +409,7 @@ export class NodeRef extends ObjectRef {
         const value = await this.call("get_node", [path]);
         return this.client.wrapObjectHandle(value, value.className ?? "Node");
     }
-    async getChild(index) {
-        const handle = `child_${this.handle}_${index}_${Date.now()}`;
+    async getChild(index, handle = `${this.handle}_child_${index}`) {
         const value = await this.client.callApi("papi.node.get_child", {
             parent: this.handle,
             index,
@@ -370,16 +417,16 @@ export class NodeRef extends ObjectRef {
         });
         return this.client.wrapObjectHandle(value, value.className ?? "Node");
     }
-    async getParent() {
-        const handle = `parent_${this.handle}_${Date.now()}`;
+    async getParent(handle = `${this.handle}_parent`) {
         const value = await this.client.callApi("papi.node.get_parent", {
             child: this.handle,
             handle,
         });
         return this.client.wrapObjectHandle(value, value.className ?? "Node");
     }
-    getTree() {
-        return this.client.getSceneTree();
+    async getTree(handle = "scene_tree") {
+        const value = await this.client.callApi("papi.node.get_tree", { handle });
+        return this.client.wrapObjectHandle(value, value.className ?? "SceneTree");
     }
     queueFree() {
         return this.call("queue_free", []).then(() => undefined);
@@ -415,6 +462,101 @@ export class ColorRectRef extends NodeRef {
         return this.set("color", Color(r, g, b, a));
     }
 }
+export class SignalRef {
+    constructor(client, target, signalName) {
+        this.client = client;
+        this.target = target;
+        this.signalName = signalName;
+    }
+    async connect(callbackId) {
+        await this.client.callApi("papi.signal.connect", {
+            target: this.target,
+            signalName: this.signalName,
+            callbackId,
+        });
+    }
+    async disconnect(callbackId) {
+        await this.client.callApi("papi.signal.disconnect", {
+            target: this.target,
+            signalName: this.signalName,
+            callbackId,
+        });
+    }
+}
+export class GodotCommercialApi {
+    constructor(client) {
+        this.client = client;
+        this.node = {
+            get: async (nodePath, handle = nodePath) => {
+                const value = await this.client.callApi("papi.node.get", {
+                    path: nodePath,
+                    handle,
+                    typeHint: "Node",
+                });
+                return this.client.wrapObjectHandle(value, value.className ?? "Node");
+            },
+        };
+        this.resource = {
+            load: async (resourcePath, handle = resourcePath) => {
+                const value = await this.client.callApi("papi.resource.load", {
+                    path: resourcePath,
+                    typeHint: "Resource",
+                    handle,
+                });
+                return this.client.wrapObjectHandle(value, value.className ?? "Resource");
+            },
+            loadPackedScene: async (resourcePath, handle = resourcePath) => {
+                const value = await this.client.callApi("papi.resource.load", {
+                    path: resourcePath,
+                    typeHint: "PackedScene",
+                    handle,
+                });
+                return new PackedSceneRef(this.client, value.handle, value.className ?? "PackedScene", value.resourcePath ?? resourcePath);
+            },
+        };
+        this.sceneTree = {
+            get: async (handle = "scene_tree") => {
+                const value = await this.client.callApi("papi.node.get_tree", { handle });
+                return this.client.wrapObjectHandle(value, value.className ?? "SceneTree");
+            },
+        };
+        this.singleton = {
+            get: async (name, handle = name) => {
+                const value = await this.client.callApi("papi.singleton.get", {
+                    name,
+                    typeHint: name,
+                    handle,
+                });
+                return new SingletonRef(this.client, value.handle, value.className ?? name);
+            },
+            engine: () => this.singleton.get("Engine"),
+            projectSettings: () => this.singleton.get("ProjectSettings"),
+            input: () => this.singleton.get("Input"),
+            time: () => this.singleton.get("Time"),
+        };
+        this.command = {
+            objectSet: (target, property, value) => this.client.createApiCommand("papi.object.set", {
+                target: target instanceof ObjectRef ? target.handle : target,
+                property,
+                value,
+            }),
+            objectCall: (target, method, args = []) => this.client.createApiCommand("papi.object.call", {
+                target: target instanceof ObjectRef ? target.handle : target,
+                method,
+                args,
+            }),
+        };
+    }
+    batch(commands) {
+        return this.client.callBatch(commands);
+    }
+    callBatch(commands) {
+        return this.batch(commands);
+    }
+}
 export function createGodotApiClient(host) {
     return new GodotApiClient(host);
+}
+export function createGodotCommercialApi(client) {
+    return new GodotCommercialApi(client);
 }

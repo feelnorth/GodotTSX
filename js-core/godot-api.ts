@@ -190,6 +190,7 @@ export interface GodotObjectHandle {
   readonly __godotType: "ObjectRef";
   readonly handle: string;
   readonly className?: string;
+  readonly resourcePath?: string;
 }
 
 export interface GodotApiRequest {
@@ -559,7 +560,25 @@ export class GodotApiClient {
         result.details,
       );
     }
-    return Array.isArray(result.value) ? (result.value as BridgeResult[]) : [];
+    if (!Array.isArray(result.value)) {
+      throw new GodotApiError(
+        "Godot API batch returned a malformed result",
+        "api_batch",
+        command.id,
+        "malformed_batch_result",
+        { expected: "array", actual: result.value },
+      );
+    }
+    if (result.value.length !== commands.length) {
+      throw new GodotApiError(
+        "Godot API batch result count did not match command count",
+        "api_batch",
+        command.id,
+        "batch_result_count_mismatch",
+        { expected: commands.length, actual: result.value.length },
+      );
+    }
+    return result.value as BridgeResult[];
   }
 
   wrapObjectHandle<TRef extends ObjectRef = ObjectRef>(value: GodotObjectHandle, fallbackClass = "Object"): TRef {
@@ -568,7 +587,7 @@ export class GodotApiClient {
       case "SceneTree":
         return new SceneTreeRef(this, value.handle, className) as unknown as TRef;
       case "PackedScene":
-        return new PackedSceneRef(this, value.handle, className) as unknown as TRef;
+        return new PackedSceneRef(this, value.handle, className, value.resourcePath ?? value.handle) as unknown as TRef;
       case "Resource":
       case "Texture2D":
         return new ResourceRef(this, value.handle, className) as unknown as TRef;
@@ -681,9 +700,18 @@ export class ResourceRef extends ObjectRef {
 }
 
 export class PackedSceneRef extends ResourceRef {
+  constructor(
+    client: GodotApiClient,
+    handle: string,
+    className: string,
+    private readonly packedSceneResourcePath = handle,
+  ) {
+    super(client, handle, className);
+  }
+
   async instantiate<TNode extends NodeRef = NodeRef>(handle = `${this.handle}_instance`): Promise<TNode> {
     const value = await this.client.callApi<GodotObjectHandle>("papi.scene.instantiate", {
-      path: this.handle,
+      path: this.packedSceneResourcePath,
       handle,
     });
     return this.client.wrapObjectHandle<TNode>(value, value.className ?? "Node");
@@ -857,7 +885,7 @@ export class GodotCommercialApi {
         typeHint: "PackedScene",
         handle,
       });
-      return new PackedSceneRef(this.client, value.handle, value.className ?? "PackedScene");
+      return new PackedSceneRef(this.client, value.handle, value.className ?? "PackedScene", value.resourcePath ?? resourcePath);
     },
   };
 
@@ -869,18 +897,18 @@ export class GodotCommercialApi {
   };
 
   readonly singleton = {
-    get: async (name: string, handle = name): Promise<ObjectRef> => {
+    get: async (name: string, handle = name): Promise<SingletonRef> => {
       const value = await this.client.callApi<GodotObjectHandle>("papi.singleton.get", {
         name,
         typeHint: name,
         handle,
       });
-      return this.client.wrapObjectHandle(value, value.className ?? name);
+      return new SingletonRef(this.client, value.handle, value.className ?? name);
     },
-    engine: (): Promise<ObjectRef> => this.singleton.get("Engine"),
-    projectSettings: (): Promise<ObjectRef> => this.singleton.get("ProjectSettings"),
-    input: (): Promise<ObjectRef> => this.singleton.get("Input"),
-    time: (): Promise<ObjectRef> => this.singleton.get("Time"),
+    engine: (): Promise<SingletonRef> => this.singleton.get("Engine"),
+    projectSettings: (): Promise<SingletonRef> => this.singleton.get("ProjectSettings"),
+    input: (): Promise<SingletonRef> => this.singleton.get("Input"),
+    time: (): Promise<SingletonRef> => this.singleton.get("Time"),
   };
 
   readonly command = {

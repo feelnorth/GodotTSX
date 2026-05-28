@@ -98,6 +98,13 @@ assert.equal(resource.handle, "icon_resource");
 const packed = await godot.resource.loadPackedScene("res://scenes/game.tscn");
 const instance = await packed.instantiate("game_instance");
 assert.equal(instance.handle, "game_instance");
+const packedWithCustomHandle = await godot.resource.loadPackedScene("res://scenes/game.tscn", "game_scene_handle");
+await packedWithCustomHandle.instantiate("custom_game_instance");
+assert.equal(
+  calls.find(call => call.payload?.op === "papi.scene.instantiate" && call.payload.params.handle === "custom_game_instance")
+    ?.payload.params.path,
+  "res://scenes/game.tscn",
+);
 
 const tree = await godot.sceneTree.get();
 await tree.root();
@@ -122,6 +129,13 @@ await godot.batch([
 await godot.callBatch([
   godot.command.objectCall(root.handle, "set_visible", [true]),
 ]);
+const batchResults = await godot.callBatch([
+  godot.command.objectCall(root.handle, "show", []),
+  godot.command.objectCall(root.handle, "missing_method", []),
+]);
+assert.equal(batchResults.length, 2);
+assert.equal(batchResults[0].ok, true);
+assert.equal(batchResults[1].ok, true);
 
 assert.ok(calls.some(call => call.payload?.op === "papi.node.get"));
 assert.ok(calls.some(call => call.payload?.op === "papi.node.get_child"));
@@ -150,6 +164,38 @@ await assert.rejects(
     error.errorCode === "method_not_found" &&
     error.op === "papi.node.get" &&
     error.details.target === "node",
+);
+
+const batchCommand = godot.command.objectCall("node", "show", []);
+const createBatchApi = response =>
+  createGodotCommercialApi(
+    createGodotApiClient(
+      new GodotBridgeHost({
+        send(command) {
+          return typeof response === "function" ? response(command) : response;
+        },
+      }),
+    ),
+  );
+
+await assert.rejects(
+  () => createBatchApi({ ok: true, commandId: "batch", value: { ok: true } }).callBatch([batchCommand]),
+  error => error instanceof GodotApiError && error.op === "api_batch" && error.errorCode === "malformed_batch_result",
+);
+
+await assert.rejects(
+  () =>
+    createBatchApi(command => ({
+      ok: true,
+      commandId: command.id,
+      value: [{ ok: true, commandId: batchCommand.id, value: null }, { ok: true, commandId: "extra", value: null }],
+    })).callBatch([batchCommand]),
+  error => error instanceof GodotApiError && error.op === "api_batch" && error.errorCode === "batch_result_count_mismatch",
+);
+
+await assert.rejects(
+  () => createBatchApi({ ok: false, commandId: "batch", errorCode: "batch_failed", error: "failed" }).callBatch([batchCommand]),
+  error => error instanceof GodotApiError && error.op === "api_batch" && error.errorCode === "batch_failed",
 );
 
 console.log("Godot commercial API regression passed.");
