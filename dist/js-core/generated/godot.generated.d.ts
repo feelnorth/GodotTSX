@@ -1,4 +1,4 @@
-import { GodotColor, GodotObjectHandle, GodotSignalCallback, GodotVector2, ObjectRef } from "../godot-api.js";
+import { GodotColor, GodotObjectHandle, GodotSignalCallback, GodotVariant, GodotVector2, GodotVector3, ObjectRef } from "../godot-api.js";
 import { GodotPapiObjectProxy, GodotPapiRuntime, GodotPapiSignalConnection, type GodotPapiClassDefinition } from "../puerts-style-runtime.js";
 export declare class ObjectApi extends GodotPapiObjectProxy {
     private readonly generatedRuntime;
@@ -20,6 +20,134 @@ export declare class NodeApi extends GodotPapiObjectProxy {
     callQueueFree(): Promise<void>;
     onReady(callback: GodotSignalCallback): Promise<GodotPapiSignalConnection>;
     onTreeExited(callback: GodotSignalCallback): Promise<GodotPapiSignalConnection>;
+}
+export declare class Node3DApi extends GodotPapiObjectProxy {
+    private readonly generatedRuntime;
+    constructor(generatedRuntime: GodotPapiRuntime, ref: ObjectRef);
+    get name(): Promise<string>;
+    setNameProperty(value: string): Promise<void>;
+    setName(value: string): Promise<void>;
+    get position(): Promise<GodotVector3>;
+    setPositionProperty(value: GodotVector3): Promise<void>;
+    setPosition(value: GodotVector3): Promise<void>;
+    callGetClass(): Promise<string>;
+    callToString(): Promise<string>;
+    callAddChild(node: GodotPapiObjectProxy | ObjectRef | GodotObjectHandle): Promise<void>;
+    callRemoveChild(node: GodotPapiObjectProxy | ObjectRef | GodotObjectHandle): Promise<void>;
+    callGetNode(path: string): Promise<NodeApi>;
+    callQueueFree(): Promise<void>;
+    callLookAt(target: GodotVector3): Promise<void>;
+    onReady(callback: GodotSignalCallback): Promise<GodotPapiSignalConnection>;
+    onTreeExited(callback: GodotSignalCallback): Promise<GodotPapiSignalConnection>;
+}
+export declare class Camera3DApi extends GodotPapiObjectProxy {
+    private readonly generatedRuntime;
+    constructor(generatedRuntime: GodotPapiRuntime, ref: ObjectRef);
+    get name(): Promise<string>;
+    setNameProperty(value: string): Promise<void>;
+    setName(value: string): Promise<void>;
+    get position(): Promise<GodotVector3>;
+    setPositionProperty(value: GodotVector3): Promise<void>;
+    setPosition(value: GodotVector3): Promise<void>;
+    get current(): Promise<boolean>;
+    setCurrentProperty(value: boolean): Promise<void>;
+    setCurrent(value: boolean): Promise<void>;
+    callGetClass(): Promise<string>;
+    callToString(): Promise<string>;
+    callAddChild(node: GodotPapiObjectProxy | ObjectRef | GodotObjectHandle): Promise<void>;
+    callRemoveChild(node: GodotPapiObjectProxy | ObjectRef | GodotObjectHandle): Promise<void>;
+    callGetNode(path: string): Promise<NodeApi>;
+    callQueueFree(): Promise<void>;
+    callLookAt(target: GodotVector3): Promise<void>;
+    onReady(callback: GodotSignalCallback): Promise<GodotPapiSignalConnection>;
+    onTreeExited(callback: GodotSignalCallback): Promise<GodotPapiSignalConnection>;
+}
+export declare class MeshInstance3DApi extends GodotPapiObjectProxy {
+    private readonly generatedRuntime;
+    constructor(generatedRuntime: GodotPapiRuntime, ref: ObjectRef);
+    get name(): Promise<string>;
+    setNameProperty(value: string): Promise<void>;
+    setName(value: string): Promise<void>;
+    get position(): Promise<GodotVector3>;
+    setPositionProperty(value: GodotVector3): Promise<void>;
+    setPosition(value: GodotVector3): Promise<void>;
+    get mesh(): Promise<ResourceApi>;
+    setMeshProperty(value: GodotPapiObjectProxy | ObjectRef | GodotObjectHandle): Promise<void>;
+    setMesh(value: GodotPapiObjectProxy | ObjectRef | GodotObjectHandle): Promise<void>;
+    callGetClass(): Promise<string>;
+    callToString(): Promise<string>;
+    callAddChild(node: GodotPapiObjectProxy | ObjectRef | GodotObjectHandle): Promise<void>;
+    callRemoveChild(node: GodotPapiObjectProxy | ObjectRef | GodotObjectHandle): Promise<void>;
+    callGetNode(path: string): Promise<NodeApi>;
+    callQueueFree(): Promise<void>;
+    callLookAt(target: GodotVector3): Promise<void>;
+    onReady(callback: GodotSignalCallback): Promise<GodotPapiSignalConnection>;
+    onTreeExited(callback: GodotSignalCallback): Promise<GodotPapiSignalConnection>;
+}
+export declare class PhysicsBody3DApi extends GodotPapiObjectProxy {
+    private readonly generatedRuntime;
+    constructor(generatedRuntime: GodotPapiRuntime, ref: ObjectRef);
+    get name(): Promise<string>;
+    setNameProperty(value: string): Promise<void>;
+    setName(value: string): Promise<void>;
+    get position(): Promise<GodotVector3>;
+    setPositionProperty(value: GodotVector3): Promise<void>;
+    setPosition(value: GodotVector3): Promise<void>;
+    callGetClass(): Promise<string>;
+    callToString(): Promise<string>;
+    callAddChild(node: GodotPapiObjectProxy | ObjectRef | GodotObjectHandle): Promise<void>;
+    callRemoveChild(node: GodotPapiObjectProxy | ObjectRef | GodotObjectHandle): Promise<void>;
+    callGetNode(path: string): Promise<NodeApi>;
+    callQueueFree(): Promise<void>;
+    callLookAt(target: GodotVector3): Promise<void>;
+    onReady(callback: GodotSignalCallback): Promise<GodotPapiSignalConnection>;
+    onTreeExited(callback: GodotSignalCallback): Promise<GodotPapiSignalConnection>;
+}
+export declare class RigidBody3DApi extends GodotPapiObjectProxy {
+    private readonly generatedRuntime;
+    constructor(generatedRuntime: GodotPapiRuntime, ref: ObjectRef);
+    get name(): Promise<string>;
+    setNameProperty(value: string): Promise<void>;
+    setName(value: string): Promise<void>;
+    get position(): Promise<GodotVector3>;
+    setPositionProperty(value: GodotVector3): Promise<void>;
+    setPosition(value: GodotVector3): Promise<void>;
+    get mass(): Promise<number>;
+    setMassProperty(value: number): Promise<void>;
+    setMass(value: number): Promise<void>;
+    callGetClass(): Promise<string>;
+    callToString(): Promise<string>;
+    callAddChild(node: GodotPapiObjectProxy | ObjectRef | GodotObjectHandle): Promise<void>;
+    callRemoveChild(node: GodotPapiObjectProxy | ObjectRef | GodotObjectHandle): Promise<void>;
+    callGetNode(path: string): Promise<NodeApi>;
+    callQueueFree(): Promise<void>;
+    callLookAt(target: GodotVector3): Promise<void>;
+    onReady(callback: GodotSignalCallback): Promise<GodotPapiSignalConnection>;
+    onTreeExited(callback: GodotSignalCallback): Promise<GodotPapiSignalConnection>;
+    onBodyEntered(callback: GodotSignalCallback): Promise<GodotPapiSignalConnection>;
+}
+export declare class Area3DApi extends GodotPapiObjectProxy {
+    private readonly generatedRuntime;
+    constructor(generatedRuntime: GodotPapiRuntime, ref: ObjectRef);
+    get name(): Promise<string>;
+    setNameProperty(value: string): Promise<void>;
+    setName(value: string): Promise<void>;
+    get position(): Promise<GodotVector3>;
+    setPositionProperty(value: GodotVector3): Promise<void>;
+    setPosition(value: GodotVector3): Promise<void>;
+    get monitoring(): Promise<boolean>;
+    setMonitoringProperty(value: boolean): Promise<void>;
+    setMonitoring(value: boolean): Promise<void>;
+    callGetClass(): Promise<string>;
+    callToString(): Promise<string>;
+    callAddChild(node: GodotPapiObjectProxy | ObjectRef | GodotObjectHandle): Promise<void>;
+    callRemoveChild(node: GodotPapiObjectProxy | ObjectRef | GodotObjectHandle): Promise<void>;
+    callGetNode(path: string): Promise<NodeApi>;
+    callQueueFree(): Promise<void>;
+    callLookAt(target: GodotVector3): Promise<void>;
+    onReady(callback: GodotSignalCallback): Promise<GodotPapiSignalConnection>;
+    onTreeExited(callback: GodotSignalCallback): Promise<GodotPapiSignalConnection>;
+    onBodyEntered(callback: GodotSignalCallback): Promise<GodotPapiSignalConnection>;
 }
 export declare class ControlApi extends GodotPapiObjectProxy {
     private readonly generatedRuntime;
@@ -133,6 +261,28 @@ export declare class ResourceApi extends GodotPapiObjectProxy {
     callGetClass(): Promise<string>;
     callToString(): Promise<string>;
 }
+export declare class Texture2DApi extends GodotPapiObjectProxy {
+    private readonly generatedRuntime;
+    constructor(generatedRuntime: GodotPapiRuntime, ref: ObjectRef);
+    get resource_path(): Promise<string>;
+    setResourcePathProperty(value: string): Promise<void>;
+    setResourcePath(value: string): Promise<void>;
+    callGetClass(): Promise<string>;
+    callToString(): Promise<string>;
+    callGetWidth(): Promise<number>;
+    callGetHeight(): Promise<number>;
+}
+export declare class CompressedTexture2DApi extends GodotPapiObjectProxy {
+    private readonly generatedRuntime;
+    constructor(generatedRuntime: GodotPapiRuntime, ref: ObjectRef);
+    get resource_path(): Promise<string>;
+    setResourcePathProperty(value: string): Promise<void>;
+    setResourcePath(value: string): Promise<void>;
+    callGetClass(): Promise<string>;
+    callToString(): Promise<string>;
+    callGetWidth(): Promise<number>;
+    callGetHeight(): Promise<number>;
+}
 export declare class PackedSceneApi extends GodotPapiObjectProxy {
     private readonly generatedRuntime;
     constructor(generatedRuntime: GodotPapiRuntime, ref: ObjectRef);
@@ -142,6 +292,41 @@ export declare class PackedSceneApi extends GodotPapiObjectProxy {
     callGetClass(): Promise<string>;
     callToString(): Promise<string>;
     callInstantiate(): Promise<NodeApi>;
+}
+export declare class MaterialApi extends GodotPapiObjectProxy {
+    private readonly generatedRuntime;
+    constructor(generatedRuntime: GodotPapiRuntime, ref: ObjectRef);
+    get resource_path(): Promise<string>;
+    setResourcePathProperty(value: string): Promise<void>;
+    setResourcePath(value: string): Promise<void>;
+    callGetClass(): Promise<string>;
+    callToString(): Promise<string>;
+}
+export declare class StandardMaterial3DApi extends GodotPapiObjectProxy {
+    private readonly generatedRuntime;
+    constructor(generatedRuntime: GodotPapiRuntime, ref: ObjectRef);
+    get resource_path(): Promise<string>;
+    setResourcePathProperty(value: string): Promise<void>;
+    setResourcePath(value: string): Promise<void>;
+    get albedo_color(): Promise<GodotColor>;
+    setAlbedoColorProperty(value: GodotColor): Promise<void>;
+    setAlbedoColor(value: GodotColor): Promise<void>;
+    callGetClass(): Promise<string>;
+    callToString(): Promise<string>;
+}
+export declare class EngineApi extends GodotPapiObjectProxy {
+    private readonly generatedRuntime;
+    constructor(generatedRuntime: GodotPapiRuntime, ref: ObjectRef);
+    callGetClass(): Promise<string>;
+    callToString(): Promise<string>;
+    callGetFramesPerSecond(): Promise<number>;
+}
+export declare class ProjectSettingsApi extends GodotPapiObjectProxy {
+    private readonly generatedRuntime;
+    constructor(generatedRuntime: GodotPapiRuntime, ref: ObjectRef);
+    callGetClass(): Promise<string>;
+    callToString(): Promise<string>;
+    callGetSetting(name: string): Promise<GodotVariant>;
 }
 export declare class InputApi extends GodotPapiObjectProxy {
     private readonly generatedRuntime;
@@ -162,6 +347,8 @@ export declare const GODOT_GENERATED_PAPI_CLASS_DEFINITIONS: readonly GodotPapiC
 export declare const GeneratedGodotClassRegistry: {
     readonly Object: {
         readonly className: "Object";
+        readonly inherits: null;
+        readonly kind: "object";
         readonly methods: readonly ["get_class", "to_string"];
         readonly properties: readonly [];
         readonly signals: readonly [];
@@ -169,13 +356,71 @@ export declare const GeneratedGodotClassRegistry: {
     };
     readonly Node: {
         readonly className: "Node";
+        readonly inherits: "Object";
+        readonly kind: "node";
         readonly methods: readonly ["get_class", "to_string", "add_child", "remove_child", "get_node", "queue_free"];
         readonly properties: readonly ["name"];
         readonly signals: readonly ["ready", "tree_exited"];
         readonly enums: readonly [];
     };
+    readonly Node3D: {
+        readonly className: "Node3D";
+        readonly inherits: "Node";
+        readonly kind: "node";
+        readonly methods: readonly ["get_class", "to_string", "add_child", "remove_child", "get_node", "queue_free", "look_at"];
+        readonly properties: readonly ["name", "position"];
+        readonly signals: readonly ["ready", "tree_exited"];
+        readonly enums: readonly [];
+    };
+    readonly Camera3D: {
+        readonly className: "Camera3D";
+        readonly inherits: "Node3D";
+        readonly kind: "node";
+        readonly methods: readonly ["get_class", "to_string", "add_child", "remove_child", "get_node", "queue_free", "look_at"];
+        readonly properties: readonly ["name", "position", "current"];
+        readonly signals: readonly ["ready", "tree_exited"];
+        readonly enums: readonly [];
+    };
+    readonly MeshInstance3D: {
+        readonly className: "MeshInstance3D";
+        readonly inherits: "Node3D";
+        readonly kind: "node";
+        readonly methods: readonly ["get_class", "to_string", "add_child", "remove_child", "get_node", "queue_free", "look_at"];
+        readonly properties: readonly ["name", "position", "mesh"];
+        readonly signals: readonly ["ready", "tree_exited"];
+        readonly enums: readonly [];
+    };
+    readonly PhysicsBody3D: {
+        readonly className: "PhysicsBody3D";
+        readonly inherits: "Node3D";
+        readonly kind: "node";
+        readonly methods: readonly ["get_class", "to_string", "add_child", "remove_child", "get_node", "queue_free", "look_at"];
+        readonly properties: readonly ["name", "position"];
+        readonly signals: readonly ["ready", "tree_exited"];
+        readonly enums: readonly [];
+    };
+    readonly RigidBody3D: {
+        readonly className: "RigidBody3D";
+        readonly inherits: "PhysicsBody3D";
+        readonly kind: "node";
+        readonly methods: readonly ["get_class", "to_string", "add_child", "remove_child", "get_node", "queue_free", "look_at"];
+        readonly properties: readonly ["name", "position", "mass"];
+        readonly signals: readonly ["ready", "tree_exited", "body_entered"];
+        readonly enums: readonly [];
+    };
+    readonly Area3D: {
+        readonly className: "Area3D";
+        readonly inherits: "Node3D";
+        readonly kind: "node";
+        readonly methods: readonly ["get_class", "to_string", "add_child", "remove_child", "get_node", "queue_free", "look_at"];
+        readonly properties: readonly ["name", "position", "monitoring"];
+        readonly signals: readonly ["ready", "tree_exited", "body_entered"];
+        readonly enums: readonly [];
+    };
     readonly Control: {
         readonly className: "Control";
+        readonly inherits: "CanvasItem";
+        readonly kind: "node";
         readonly methods: readonly ["get_class", "to_string", "add_child", "remove_child", "get_node", "queue_free", "show", "hide", "grab_focus"];
         readonly properties: readonly ["name", "visible", "modulate", "position", "size"];
         readonly signals: readonly ["ready", "tree_exited", "gui_input"];
@@ -183,6 +428,8 @@ export declare const GeneratedGodotClassRegistry: {
     };
     readonly Label: {
         readonly className: "Label";
+        readonly inherits: "Control";
+        readonly kind: "node";
         readonly methods: readonly ["get_class", "to_string", "add_child", "remove_child", "get_node", "queue_free", "show", "hide", "grab_focus"];
         readonly properties: readonly ["name", "visible", "modulate", "position", "size", "text"];
         readonly signals: readonly ["ready", "tree_exited", "gui_input"];
@@ -190,6 +437,8 @@ export declare const GeneratedGodotClassRegistry: {
     };
     readonly Button: {
         readonly className: "Button";
+        readonly inherits: "Control";
+        readonly kind: "node";
         readonly methods: readonly ["get_class", "to_string", "add_child", "remove_child", "get_node", "queue_free", "show", "hide", "grab_focus"];
         readonly properties: readonly ["name", "visible", "modulate", "position", "size", "text", "disabled"];
         readonly signals: readonly ["ready", "tree_exited", "gui_input", "pressed"];
@@ -206,20 +455,80 @@ export declare const GeneratedGodotClassRegistry: {
     };
     readonly Resource: {
         readonly className: "Resource";
+        readonly inherits: "Object";
+        readonly kind: "resource";
         readonly methods: readonly ["get_class", "to_string"];
+        readonly properties: readonly ["resource_path"];
+        readonly signals: readonly [];
+        readonly enums: readonly [];
+    };
+    readonly Texture2D: {
+        readonly className: "Texture2D";
+        readonly inherits: "Resource";
+        readonly kind: "resource";
+        readonly methods: readonly ["get_class", "to_string", "get_width", "get_height"];
+        readonly properties: readonly ["resource_path"];
+        readonly signals: readonly [];
+        readonly enums: readonly [];
+    };
+    readonly CompressedTexture2D: {
+        readonly className: "CompressedTexture2D";
+        readonly inherits: "Texture2D";
+        readonly kind: "resource";
+        readonly methods: readonly ["get_class", "to_string", "get_width", "get_height"];
         readonly properties: readonly ["resource_path"];
         readonly signals: readonly [];
         readonly enums: readonly [];
     };
     readonly PackedScene: {
         readonly className: "PackedScene";
+        readonly inherits: "Resource";
+        readonly kind: "resource";
         readonly methods: readonly ["get_class", "to_string", "instantiate"];
         readonly properties: readonly ["resource_path"];
         readonly signals: readonly [];
         readonly enums: readonly [];
     };
+    readonly Material: {
+        readonly className: "Material";
+        readonly inherits: "Resource";
+        readonly kind: "resource";
+        readonly methods: readonly ["get_class", "to_string"];
+        readonly properties: readonly ["resource_path"];
+        readonly signals: readonly [];
+        readonly enums: readonly [];
+    };
+    readonly StandardMaterial3D: {
+        readonly className: "StandardMaterial3D";
+        readonly inherits: "Material";
+        readonly kind: "resource";
+        readonly methods: readonly ["get_class", "to_string"];
+        readonly properties: readonly ["resource_path", "albedo_color"];
+        readonly signals: readonly [];
+        readonly enums: readonly [];
+    };
+    readonly Engine: {
+        readonly className: "Engine";
+        readonly inherits: "Object";
+        readonly kind: "object";
+        readonly methods: readonly ["get_class", "to_string", "get_frames_per_second"];
+        readonly properties: readonly [];
+        readonly signals: readonly [];
+        readonly enums: readonly [];
+    };
+    readonly ProjectSettings: {
+        readonly className: "ProjectSettings";
+        readonly inherits: "Object";
+        readonly kind: "object";
+        readonly methods: readonly ["get_class", "to_string", "get_setting"];
+        readonly properties: readonly [];
+        readonly signals: readonly [];
+        readonly enums: readonly [];
+    };
     readonly Input: {
         readonly className: "Input";
+        readonly inherits: "Object";
+        readonly kind: "object";
         readonly methods: readonly ["get_class", "to_string", "is_action_pressed", "get_vector"];
         readonly properties: readonly [];
         readonly signals: readonly [];
@@ -227,25 +536,63 @@ export declare const GeneratedGodotClassRegistry: {
     };
     readonly Time: {
         readonly className: "Time";
+        readonly inherits: "Object";
+        readonly kind: "object";
         readonly methods: readonly ["get_class", "to_string", "get_ticks_msec"];
         readonly properties: readonly [];
         readonly signals: readonly [];
         readonly enums: readonly [];
     };
 };
+export declare const GeneratedGodotInheritanceRegistry: {
+    readonly Object: readonly ["Object"];
+    readonly Node: readonly ["Node", "Object"];
+    readonly Node3D: readonly ["Node3D", "Node", "Object"];
+    readonly Camera3D: readonly ["Camera3D", "Node3D", "Node", "Object"];
+    readonly MeshInstance3D: readonly ["MeshInstance3D", "Node3D", "Node", "Object"];
+    readonly PhysicsBody3D: readonly ["PhysicsBody3D", "Node3D", "Node", "Object"];
+    readonly RigidBody3D: readonly ["RigidBody3D", "PhysicsBody3D", "Node3D", "Node", "Object"];
+    readonly Area3D: readonly ["Area3D", "Node3D", "Node", "Object"];
+    readonly Control: readonly ["Control", "CanvasItem", "Node", "Object"];
+    readonly Label: readonly ["Label", "Control", "CanvasItem", "Node", "Object"];
+    readonly Button: readonly ["Button", "Control", "CanvasItem", "Node", "Object"];
+    readonly Resource: readonly ["Resource", "Object"];
+    readonly Texture2D: readonly ["Texture2D", "Resource", "Object"];
+    readonly CompressedTexture2D: readonly ["CompressedTexture2D", "Texture2D", "Resource", "Object"];
+    readonly PackedScene: readonly ["PackedScene", "Resource", "Object"];
+    readonly Material: readonly ["Material", "Resource", "Object"];
+    readonly StandardMaterial3D: readonly ["StandardMaterial3D", "Material", "Resource", "Object"];
+    readonly Engine: readonly ["Engine", "Object"];
+    readonly ProjectSettings: readonly ["ProjectSettings", "Object"];
+    readonly Input: readonly ["Input", "Object"];
+    readonly Time: readonly ["Time", "Object"];
+};
 export declare const GODOT_GENERATED_CLASS_REGISTRY: {
     readonly Object: typeof ObjectApi;
     readonly Node: typeof NodeApi;
+    readonly Node3D: typeof Node3DApi;
+    readonly Camera3D: typeof Camera3DApi;
+    readonly MeshInstance3D: typeof MeshInstance3DApi;
+    readonly PhysicsBody3D: typeof PhysicsBody3DApi;
+    readonly RigidBody3D: typeof RigidBody3DApi;
+    readonly Area3D: typeof Area3DApi;
     readonly Control: typeof ControlApi;
     readonly Label: typeof LabelApi;
     readonly Button: typeof ButtonApi;
     readonly Resource: typeof ResourceApi;
+    readonly Texture2D: typeof Texture2DApi;
+    readonly CompressedTexture2D: typeof CompressedTexture2DApi;
     readonly PackedScene: typeof PackedSceneApi;
+    readonly Material: typeof MaterialApi;
+    readonly StandardMaterial3D: typeof StandardMaterial3DApi;
+    readonly Engine: typeof EngineApi;
+    readonly ProjectSettings: typeof ProjectSettingsApi;
     readonly Input: typeof InputApi;
     readonly Time: typeof TimeApi;
 };
 export declare const GODOT_GENERATED_SINGLETONS: {
-    readonly ResourceLoader: "ResourceLoader";
+    readonly Engine: "Engine";
+    readonly ProjectSettings: "ProjectSettings";
     readonly Input: "Input";
     readonly Time: "Time";
 };
@@ -256,12 +603,23 @@ export declare class GeneratedGodotApi {
     constructor(runtime: GodotPapiRuntime);
     getNode(path: string): Promise<NodeApi>;
     createNode(): Promise<NodeApi>;
+    createNode3D(): Promise<Node3DApi>;
+    createCamera3D(): Promise<Camera3DApi>;
+    createMeshInstance3D(): Promise<MeshInstance3DApi>;
+    createPhysicsBody3D(): Promise<PhysicsBody3DApi>;
+    createRigidBody3D(): Promise<RigidBody3DApi>;
+    createArea3D(): Promise<Area3DApi>;
     createControl(): Promise<ControlApi>;
     createLabel(): Promise<LabelApi>;
     createButton(): Promise<ButtonApi>;
     loadResource(resourcePath: string): Promise<ResourceApi>;
+    loadTexture2D(resourcePath: string): Promise<Texture2DApi>;
+    loadCompressedTexture2D(resourcePath: string): Promise<CompressedTexture2DApi>;
     loadPackedScene(resourcePath: string): Promise<PackedSceneApi>;
-    getResourceLoader(): Promise<GodotPapiObjectProxy>;
+    loadMaterial(resourcePath: string): Promise<MaterialApi>;
+    loadStandardMaterial3D(resourcePath: string): Promise<StandardMaterial3DApi>;
+    getEngine(): Promise<EngineApi>;
+    getProjectSettings(): Promise<ProjectSettingsApi>;
     getInput(): Promise<InputApi>;
     getTime(): Promise<TimeApi>;
 }

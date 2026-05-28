@@ -11,6 +11,7 @@ import {
   GODOT_GENERATED_SINGLETONS,
   GeneratedGodotApi,
   GeneratedGodotClassRegistry,
+  GeneratedGodotInheritanceRegistry,
   LabelApi,
   Vector2,
   createGodotApiClient,
@@ -46,7 +47,12 @@ for (const token of [
 }
 
 assert.match(generatorSource, /commercial-api\.exposure\.json|exposure/);
+assert.match(generatorSource, /includeInherits/);
+assert.match(generatorSource, /excludeClasses/);
+assert.match(generatorSource, /includeSingletons/);
+assert.match(generatorSource, /GeneratedGodotInheritanceRegistry/);
 assert.match(generated, /GeneratedGodotClassRegistry/);
+assert.match(generated, /GeneratedGodotInheritanceRegistry/);
 assert.match(generated, /Node/);
 assert.match(generated, /Button/);
 assert.match(generated, /pressed/);
@@ -57,9 +63,15 @@ assert.equal(GODOT_GENERATED_CLASS_REGISTRY.Button, ButtonApi);
 assert.equal(GeneratedGodotClassRegistry.Button.className, "Button");
 assert.ok(GeneratedGodotClassRegistry.Button.properties.includes("text"));
 assert.ok(GeneratedGodotClassRegistry.Button.signals.includes("pressed"));
-assert.equal(GODOT_GENERATED_SINGLETONS.ResourceLoader, "ResourceLoader");
+assert.equal(GODOT_GENERATED_SINGLETONS.Engine, "Engine");
+assert.equal(GODOT_GENERATED_SINGLETONS.ProjectSettings, "ProjectSettings");
 assert.equal(GODOT_GENERATED_SINGLETONS.Input, "Input");
 assert.equal(GODOT_GENERATED_SINGLETONS.Time, "Time");
+assert.equal(GeneratedGodotClassRegistry.Node3D.kind, "node");
+assert.equal(GeneratedGodotClassRegistry.RigidBody3D.inherits, "PhysicsBody3D");
+assert.equal(GeneratedGodotClassRegistry.CompressedTexture2D.kind, "resource");
+assert.ok(GeneratedGodotClassRegistry.Button.signals.includes("pressed"));
+assert.ok(GeneratedGodotInheritanceRegistry.RigidBody3D.includes("Node"));
 assert.ok(GODOT_GENERATED_PAPI_CLASS_DEFINITIONS.some(definition => definition.className === "Button"));
 assert.equal(typeof GeneratedGodotApi, "function");
 assert.equal(typeof registerGeneratedGodotClasses, "function");

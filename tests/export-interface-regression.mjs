@@ -3,19 +3,24 @@ import assert from "node:assert/strict";
 import * as sdk from "../dist/js-core/index.js";
 
 const EXPECTED_RUNTIME_EXPORTS = [
+  "Area3DApi",
   "Basis",
   "ButtonApi",
   "ButtonRef",
+  "Camera3DApi",
   "CallableVariant",
   "Color",
   "ColorRectRef",
+  "CompressedTexture2DApi",
   "ControlApi",
   "DemoRuntime",
+  "EngineApi",
   "GODOT_GENERATED_CLASS_REGISTRY",
   "GODOT_GENERATED_PAPI_CLASS_DEFINITIONS",
   "GODOT_GENERATED_SINGLETONS",
   "GeneratedGodotApi",
   "GeneratedGodotClassRegistry",
+  "GeneratedGodotInheritanceRegistry",
   "GodotApiClient",
   "GodotApiError",
   "GodotBridgeHost",
@@ -35,14 +40,19 @@ const EXPECTED_RUNTIME_EXPORTS = [
   "JsBradgeRuntime",
   "LabelApi",
   "LabelRef",
+  "MaterialApi",
   "MemoryMiniGamePlatform",
+  "MeshInstance3DApi",
+  "Node3DApi",
   "NodeApi",
   "NodeRef",
   "ObjectApi",
   "ObjectRef",
   "PackedSceneApi",
   "PackedSceneRef",
+  "PhysicsBody3DApi",
   "Plane",
+  "ProjectSettingsApi",
   "Projection",
   "RID",
   "Quaternion",
@@ -50,11 +60,14 @@ const EXPECTED_RUNTIME_EXPORTS = [
   "Rect2i",
   "ResourceApi",
   "ResourceRef",
+  "RigidBody3DApi",
   "SceneTreeRef",
   "SignalRef",
   "SignalVariant",
   "SignalConnection",
   "SingletonRef",
+  "StandardMaterial3DApi",
+  "Texture2DApi",
   "TimeApi",
   "Transform2D",
   "Transform3D",
@@ -144,6 +157,8 @@ function createPapiTransport() {
           if (params.method === "get_node") return sdk.bridgeOk(command.id, ref(`node_${generatedHandle++}`, "Node"));
           if (params.method === "instantiate") return sdk.bridgeOk(command.id, ref(`instance_${generatedHandle++}`, "Node"));
           if (params.method === "get_width" || params.method === "get_height") return sdk.bridgeOk(command.id, 64);
+          if (params.method === "get_frames_per_second") return sdk.bridgeOk(command.id, 60);
+          if (params.method === "get_setting") return sdk.bridgeOk(command.id, "setting-value");
           if (params.method === "load") return sdk.bridgeOk(command.id, ref(`resource_${generatedHandle++}`, "Resource"));
           if (params.method === "exists") return sdk.bridgeOk(command.id, true);
           if (params.method === "is_action_pressed") return sdk.bridgeOk(command.id, false);
@@ -278,11 +293,14 @@ const resource = await generated.loadResource("res://icon.svg");
 assert.equal(resource instanceof sdk.ResourceApi, true);
 const packed = await generated.loadPackedScene("res://scene.tscn");
 assert.equal((await packed.callInstantiate()) instanceof sdk.NodeApi, true);
-assert.equal(await (await generated.getResourceLoader()).callMethod("exists", ["res://icon.svg", "Texture2D"]), true);
+assert.equal(await (await generated.getEngine()).callGetFramesPerSecond(), 60);
+assert.equal(await (await generated.getProjectSettings()).callGetSetting("application/config/name"), "setting-value");
 assert.equal(await (await generated.getInput()).callIsActionPressed("ui_accept"), false);
 assert.equal(await (await generated.getTime()).callGetTicksMsec(), 99);
 assert.equal(sdk.GeneratedGodotClassRegistry.Button.className, "Button");
 assert.ok(sdk.GeneratedGodotClassRegistry.Button.signals.includes("pressed"));
+assert.equal(sdk.GeneratedGodotClassRegistry.RigidBody3D.inherits, "PhysicsBody3D");
+assert.ok(sdk.GeneratedGodotInheritanceRegistry.RigidBody3D.includes("Node"));
 
 assert.equal(sdk.wrapGeneratedPapiObject(papi, label.toVariant()) instanceof sdk.LabelApi, true);
 assert.equal(sdk.isGodotObjectHandle(label.toVariant()), true);
@@ -371,6 +389,18 @@ const generatedConstructors = {
   ButtonApi: "Button",
   ResourceApi: "Resource",
   PackedSceneApi: "PackedScene",
+  Node3DApi: "Node3D",
+  Camera3DApi: "Camera3D",
+  MeshInstance3DApi: "MeshInstance3D",
+  PhysicsBody3DApi: "PhysicsBody3D",
+  RigidBody3DApi: "RigidBody3D",
+  Area3DApi: "Area3D",
+  Texture2DApi: "Texture2D",
+  CompressedTexture2DApi: "CompressedTexture2D",
+  MaterialApi: "Material",
+  StandardMaterial3DApi: "StandardMaterial3D",
+  EngineApi: "Engine",
+  ProjectSettingsApi: "ProjectSettings",
   InputApi: "Input",
   TimeApi: "Time",
 };

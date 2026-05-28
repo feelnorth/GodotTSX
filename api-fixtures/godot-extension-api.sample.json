@@ -66,6 +66,70 @@
       ]
     },
     {
+      "name": "Node3D",
+      "inherits": "Node",
+      "methods": [
+        { "name": "look_at", "return_value": { "type": "void" }, "arguments": [{ "name": "target", "type": "Vector3" }] }
+      ],
+      "properties": [
+        { "name": "position", "type": "Vector3" }
+      ],
+      "signals": [],
+      "enums": []
+    },
+    {
+      "name": "Camera3D",
+      "inherits": "Node3D",
+      "methods": [],
+      "properties": [
+        { "name": "current", "type": "bool" }
+      ],
+      "signals": [],
+      "enums": []
+    },
+    {
+      "name": "MeshInstance3D",
+      "inherits": "Node3D",
+      "methods": [],
+      "properties": [
+        { "name": "mesh", "type": "Resource" }
+      ],
+      "signals": [],
+      "enums": []
+    },
+    {
+      "name": "PhysicsBody3D",
+      "inherits": "Node3D",
+      "methods": [],
+      "properties": [],
+      "signals": [],
+      "enums": []
+    },
+    {
+      "name": "RigidBody3D",
+      "inherits": "PhysicsBody3D",
+      "methods": [],
+      "properties": [
+        { "name": "mass", "type": "float" }
+      ],
+      "signals": [
+        { "name": "body_entered", "arguments": [{ "name": "body", "type": "Node" }] }
+      ],
+      "enums": []
+    },
+    {
+      "name": "Area3D",
+      "inherits": "Node3D",
+      "methods": [],
+      "properties": [
+        { "name": "monitoring", "type": "bool" }
+      ],
+      "signals": [
+        { "name": "body_entered", "arguments": [{ "name": "body", "type": "Node" }] }
+      ],
+      "enums": []
+    },
+    {
       "name": "CanvasItem",
       "inherits": "Node",
       "properties": [
@@ -173,6 +237,14 @@
       "signals": []
     },
     {
+      "name": "CompressedTexture2D",
+      "inherits": "Texture2D",
+      "methods": [],
+      "properties": [],
+      "signals": [],
+      "enums": []
+    },
+    {
       "name": "PackedScene",
       "inherits": "Resource",
       "properties": [],
@@ -180,6 +252,24 @@
         { "name": "instantiate", "return_value": { "type": "Node" }, "arguments": [] }
       ],
       "signals": []
+    },
+    {
+      "name": "Material",
+      "inherits": "Resource",
+      "methods": [],
+      "properties": [],
+      "signals": [],
+      "enums": []
+    },
+    {
+      "name": "StandardMaterial3D",
+      "inherits": "Material",
+      "methods": [],
+      "properties": [
+        { "name": "albedo_color", "type": "Color" }
+      ],
+      "signals": [],
+      "enums": []
     },
     {
       "name": "ResourceLoader",
@@ -204,6 +294,26 @@
         }
       ],
       "signals": []
+    },
+    {
+      "name": "Engine",
+      "inherits": "Object",
+      "properties": [],
+      "methods": [
+        { "name": "get_frames_per_second", "return_value": { "type": "float" }, "arguments": [] }
+      ],
+      "signals": [],
+      "enums": []
+    },
+    {
+      "name": "ProjectSettings",
+      "inherits": "Object",
+      "properties": [],
+      "methods": [
+        { "name": "get_setting", "return_value": { "type": "Variant" }, "arguments": [{ "name": "name", "type": "StringName" }] }
+      ],
+      "signals": [],
+      "enums": []
     },
     {
       "name": "Input",
@@ -234,6 +344,14 @@
     {
       "name": "ResourceLoader",
       "type": "ResourceLoader"
+    },
+    {
+      "name": "Engine",
+      "type": "Engine"
+    },
+    {
+      "name": "ProjectSettings",
+      "type": "ProjectSettings"
     },
     {
       "name": "Input",

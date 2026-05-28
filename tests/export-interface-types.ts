@@ -1,6 +1,7 @@
 import {
   createGodotApiClient,
   createGodotCommercialApi,
+  GeneratedGodotInheritanceRegistry,
   GodotBridgeHost,
   MemoryMiniGamePlatform,
   type BridgeBatchPayload,
@@ -11,6 +12,8 @@ import {
   type BridgeResult,
   type BridgeTransport,
   type ButtonApi,
+  type Camera3DApi,
+  type CompressedTexture2DApi,
   type DemoRuntimeState,
   type GodotApiOperation,
   type GodotApiRequest,
@@ -44,7 +47,9 @@ import {
   type MiniGameSystemInfo,
   type MiniGameTouchPoint,
   type NodeRef,
+  type Node3DApi,
   type PackedSceneRef,
+  type RigidBody3DApi,
   type SingletonRef,
 } from "../dist/js-core/index.js";
 
@@ -149,8 +154,17 @@ expectType<JsBradgeRuntimeOptions>(runtimeOptions);
 const host = new GodotBridgeHost(transport);
 const commercialApi = createGodotCommercialApi(createGodotApiClient(host));
 const buttonApiPromise: Promise<ButtonApi> = Promise.resolve(null as unknown as ButtonApi);
+const node3dApiPromise: Promise<Node3DApi> = Promise.resolve(null as unknown as Node3DApi);
+const camera3dApiPromise: Promise<Camera3DApi> = Promise.resolve(null as unknown as Camera3DApi);
+const rigidBody3dApiPromise: Promise<RigidBody3DApi> = Promise.resolve(null as unknown as RigidBody3DApi);
+const compressedTexture2dApiPromise: Promise<CompressedTexture2DApi> = Promise.resolve(null as unknown as CompressedTexture2DApi);
 expectType<GodotBridgeHost>(host);
 expectType<Promise<ButtonApi>>(buttonApiPromise);
+expectType<Promise<Node3DApi>>(node3dApiPromise);
+expectType<Promise<Camera3DApi>>(camera3dApiPromise);
+expectType<Promise<RigidBody3DApi>>(rigidBody3dApiPromise);
+expectType<Promise<CompressedTexture2DApi>>(compressedTexture2dApiPromise);
+expectType<readonly string[]>(GeneratedGodotInheritanceRegistry.RigidBody3D);
 expectType<Promise<NodeRef>>(commercialApi.node.get("/root/Main"));
 expectType<Promise<PackedSceneRef>>(commercialApi.resource.loadPackedScene("res://scene.tscn"));
 expectType<Promise<SingletonRef>>(commercialApi.singleton.get("Engine"));

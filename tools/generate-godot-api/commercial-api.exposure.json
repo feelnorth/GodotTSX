@@ -9,13 +9,29 @@
     "Label",
     "Button",
     "TextureRect",
+    "Node3D",
+    "Camera3D",
+    "MeshInstance3D",
+    "PhysicsBody3D",
+    "RigidBody3D",
+    "Area3D",
+    "Texture2D",
+    "CompressedTexture2D",
+    "Material",
+    "StandardMaterial3D",
     "Engine",
     "ProjectSettings",
     "Input",
     "Time"
   ],
+  "includeInherits": true,
   "includeSignals": true,
   "includeEnums": true,
   "includeProperties": true,
-  "includeMethods": true
+  "includeMethods": true,
+  "includeSingletons": ["Engine", "ProjectSettings", "Input", "Time"],
+  "excludeClasses": [],
+  "naming": {
+    "classSuffix": "Api"
+  }
 }
