@@ -19,6 +19,15 @@ buildMiniGameJsResources({
 });
 fs.writeFileSync(path.join(outputDir, "package.json"), JSON.stringify({ type: "commonjs" }), "utf8");
 
+const rawObjectPapiCallPattern = /\bbridge\s*\.\s*call\s*\(\s*["']papi\.object\.(?:set|get|call)["']/;
+for (const source of [
+  'bridge.call("papi.object.set"',
+  "bridge.call ('papi.object.get'",
+  'bridge.call(\n  "papi.object.call"',
+]) {
+  assert.match(source, rawObjectPapiCallPattern);
+}
+
 for (const resource of [
   "entry.js",
   "entry.mjs.js",
@@ -34,13 +43,13 @@ for (const resource of [
 const gameManagerSource = fs.readFileSync(path.join(root, "sample-game/puerts-basketball/JSGameManager.ts"), "utf8");
 assert.doesNotMatch(
   gameManagerSource,
-  /bridge\.call\(["']papi\.object\.(?:set|get|call)["']/,
+  rawObjectPapiCallPattern,
   "Basketball TS gameplay should use facade/ObjectRef helpers instead of raw object PAPI calls.",
 );
 const ballBehaviourSource = fs.readFileSync(path.join(root, "sample-game/puerts-basketball/JSBallBehaviour.ts"), "utf8");
 assert.doesNotMatch(
   ballBehaviourSource,
-  /bridge\.call\(["']papi\.object\.(?:set|get|call)["']/,
+  rawObjectPapiCallPattern,
   "Basketball ball behaviour should use facade/ObjectRef helpers instead of raw object PAPI calls.",
 );
 
