@@ -25,8 +25,10 @@ export interface GodotBehaviourEvent {
     };
 }
 export interface GodotJsBehaviourInstance {
+    Awake?(): void | Promise<void>;
     Start?(): void | Promise<void>;
     Update?(delta?: number): void | Promise<void>;
+    OnDestroy?(): void | Promise<void>;
     OnTriggerEnter?(other: GodotObjectRef): void | Promise<void>;
 }
 export declare type GodotJsBehaviourFactory = (mb: GodotObjectRef, context: GodotBehaviourContext) => GodotJsBehaviourInstance;
@@ -43,6 +45,12 @@ export interface GodotBehaviourContext {
     readonly setTimeout: (callback: () => void, ms: number) => unknown;
     readonly recordEvent?: (type: string, detail?: GodotVariantInput) => void;
 }
+export interface GodotBehaviourContextOptions {
+    readonly input?: Partial<GodotBehaviourInputState>;
+    readonly now?: () => number;
+    readonly setTimeout?: (callback: () => void, ms: number) => unknown;
+    readonly recordEvent?: (type: string, detail?: GodotVariantInput) => void;
+}
 export declare class GodotObjectRef {
     readonly bridge: GodotBridge;
     readonly handle: string;
@@ -52,6 +60,22 @@ export declare class GodotObjectRef {
     get<TValue = GodotVariant>(property: string): Promise<TValue>;
     call<TValue = GodotVariant>(method: string, args?: readonly GodotVariantInput[]): Promise<TValue>;
     toVariant(): GodotObjectHandle;
+}
+export declare class GodotBehaviour<TNode extends GodotObjectRef = GodotObjectRef> implements GodotJsBehaviourInstance {
+    readonly node: TNode;
+    readonly context: GodotBehaviourContext;
+    constructor(node: TNode, context: GodotBehaviourContext);
+    Awake?(): void | Promise<void>;
+    Start?(): void | Promise<void>;
+    Update?(delta?: number): void | Promise<void>;
+    OnDestroy?(): void | Promise<void>;
+    OnTriggerEnter?(other: GodotObjectRef): void | Promise<void>;
+}
+export declare type GodotBehaviourClass<TNode extends GodotObjectRef = GodotObjectRef> = new (node: TNode, context: GodotBehaviourContext) => GodotJsBehaviourInstance;
+export declare class GodotBehaviourRegistry {
+    private readonly registeredFactories;
+    register<TNode extends GodotObjectRef = GodotObjectRef>(name: string, BehaviourClass: GodotBehaviourClass<TNode>): this;
+    get factories(): GodotJsBehaviourFactoryMap;
 }
 export declare class GodotJsBehaviourHost {
     private readonly factories;
@@ -71,10 +95,12 @@ export declare class GodotJsBehaviourHost {
     };
     private startBehaviour;
     private updateBehaviour;
+    private destroyBehaviour;
     private triggerEnter;
     private applyInputEvent;
 }
 export declare function createDefaultGodotBehaviourContext(bridge: GodotBridge): GodotBehaviourContext;
+export declare function createGodotBehaviourContext(bridge: GodotBridge, options?: GodotBehaviourContextOptions): GodotBehaviourContext;
 export declare function wrapGodotObject(bridge: GodotBridge, value: GodotObjectHandle | GodotObjectRef): GodotObjectRef;
 export declare function vector3(x: number, y: number, z: number): GodotVector3;
 export declare function toGodotVariant(value: GodotVariantInput): GodotVariant;

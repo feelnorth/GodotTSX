@@ -1,8 +1,12 @@
 import {
   createGodotApiClient,
+  createGodotBehaviourContext,
   createGodotCommercialApi,
   GeneratedGodotInheritanceRegistry,
+  GodotBehaviour,
+  GodotBehaviourRegistry,
   GodotBridgeHost,
+  GodotObjectRef,
   MemoryMiniGamePlatform,
   Node3DApi,
   Vector3,
@@ -44,6 +48,9 @@ import {
   type GodotVector4,
   type GodotVector4i,
   type GodotBridgeHostOptions,
+  type GodotBehaviourContext,
+  type GodotBehaviourContextOptions,
+  type GodotBridge,
   type JsBradgeRuntimeOptions,
   type MiniGameAudio,
   type MiniGamePlatform,
@@ -125,6 +132,25 @@ expectType<GodotVariantInput>(variantInput);
 expectType<GodotApiRequest>(request);
 expectType<GodotSignalCallback>(signalCallback);
 expectType<GodotSignalEvent>(signalEvent);
+
+const behaviourBridge: GodotBridge = { call: <TValue>() => null as unknown as TValue };
+const behaviourContextOptions: GodotBehaviourContextOptions = {
+  input: { mouseDown: true },
+  recordEvent: (type, detail) => {
+    expectType<string>(type);
+    expectType<unknown>(detail);
+  },
+};
+const behaviourContext = createGodotBehaviourContext(behaviourBridge, behaviourContextOptions);
+class TypedPanelBehaviour extends GodotBehaviour<GodotObjectRef> {
+  override Start(): void {
+    expectType<GodotObjectRef>(this.node);
+    expectType<GodotBehaviourContext>(this.context);
+  }
+}
+const behaviourRegistry = new GodotBehaviourRegistry().register("TypedPanelBehaviour", TypedPanelBehaviour);
+expectType<GodotBehaviourContext>(behaviourContext);
+expectType<GodotBehaviourRegistry>(behaviourRegistry);
 
 const state: DemoRuntimeState = {
   commandLog: [],

@@ -40,8 +40,10 @@ export interface GodotBehaviourEvent {
 }
 
 export interface GodotJsBehaviourInstance {
+  Awake?(): void | Promise<void>;
   Start?(): void | Promise<void>;
   Update?(delta?: number): void | Promise<void>;
+  OnDestroy?(): void | Promise<void>;
   OnTriggerEnter?(other: GodotObjectRef): void | Promise<void>;
 }
 
@@ -63,6 +65,13 @@ export interface GodotBehaviourContext {
   readonly input: GodotBehaviourInputState;
   readonly now: () => number;
   readonly setTimeout: (callback: () => void, ms: number) => unknown;
+  readonly recordEvent?: (type: string, detail?: GodotVariantInput) => void;
+}
+
+export interface GodotBehaviourContextOptions {
+  readonly input?: Partial<GodotBehaviourInputState>;
+  readonly now?: () => number;
+  readonly setTimeout?: (callback: () => void, ms: number) => unknown;
   readonly recordEvent?: (type: string, detail?: GodotVariantInput) => void;
 }
 
@@ -105,6 +114,40 @@ export class GodotObjectRef {
   }
 }
 
+export class GodotBehaviour<TNode extends GodotObjectRef = GodotObjectRef> implements GodotJsBehaviourInstance {
+  constructor(
+    readonly node: TNode,
+    readonly context: GodotBehaviourContext,
+  ) {}
+
+  Awake?(): void | Promise<void>;
+  Start?(): void | Promise<void>;
+  Update?(delta?: number): void | Promise<void>;
+  OnDestroy?(): void | Promise<void>;
+  OnTriggerEnter?(other: GodotObjectRef): void | Promise<void>;
+}
+
+export type GodotBehaviourClass<TNode extends GodotObjectRef = GodotObjectRef> = new (
+  node: TNode,
+  context: GodotBehaviourContext,
+) => GodotJsBehaviourInstance;
+
+export class GodotBehaviourRegistry {
+  private readonly registeredFactories: GodotJsBehaviourFactoryMap = {};
+
+  register<TNode extends GodotObjectRef = GodotObjectRef>(
+    name: string,
+    BehaviourClass: GodotBehaviourClass<TNode>,
+  ): this {
+    this.registeredFactories[name] = (node, context) => new BehaviourClass(node as TNode, context);
+    return this;
+  }
+
+  get factories(): GodotJsBehaviourFactoryMap {
+    return { ...this.registeredFactories };
+  }
+}
+
 export class GodotJsBehaviourHost {
   private readonly instances = new Map<string, GodotJsBehaviourInstance>();
   private readonly runtimeContext: GodotBehaviourContext;
@@ -128,6 +171,9 @@ export class GodotJsBehaviourHost {
     }
     if (event.type === "godot.behaviour.update") {
       return this.updateBehaviour(event);
+    }
+    if (event.type === "godot.behaviour.destroy") {
+      return this.destroyBehaviour(event);
     }
     if (event.type === "godot.behaviour.trigger_enter") {
       return this.triggerEnter(event);
@@ -161,6 +207,9 @@ export class GodotJsBehaviourHost {
     const mb = wrapGodotObject(this.bridge, objectHandle);
     const instance = factory(mb, this.runtimeContext);
     this.instances.set(handle, instance);
+    if (typeof instance.Awake === "function") {
+      await instance.Awake();
+    }
     if (typeof instance.Start === "function") {
       await instance.Start();
     }
@@ -177,6 +226,20 @@ export class GodotJsBehaviourHost {
     const delta = typeof payload.delta === "number" ? payload.delta : undefined;
     await instance.Update(delta);
     return { status: "updated", handle };
+  }
+
+  private async destroyBehaviour(event: GodotBehaviourEvent): Promise<{ readonly status: string; readonly handle?: string }> {
+    const payload = event.payload ?? {};
+    const handle = String(payload.handle ?? "");
+    const instance = this.instances.get(handle);
+    if (!instance) {
+      return { status: "missing_instance", handle };
+    }
+    if (typeof instance.OnDestroy === "function") {
+      await instance.OnDestroy();
+    }
+    this.instances.delete(handle);
+    return { status: "destroyed", handle };
   }
 
   private async triggerEnter(event: GodotBehaviourEvent): Promise<{ readonly status: string; readonly handle?: string }> {
@@ -225,6 +288,23 @@ export function createDefaultGodotBehaviourContext(bridge: GodotBridge): GodotBe
       callback();
       return undefined;
     },
+  };
+}
+
+export function createGodotBehaviourContext(
+  bridge: GodotBridge,
+  options: GodotBehaviourContextOptions = {},
+): GodotBehaviourContext {
+  const defaults = createDefaultGodotBehaviourContext(bridge);
+  return {
+    bridge,
+    input: {
+      ...defaults.input,
+      ...options.input,
+    },
+    now: options.now ?? defaults.now,
+    setTimeout: options.setTimeout ?? defaults.setTimeout,
+    recordEvent: options.recordEvent,
   };
 }
 

@@ -23,6 +23,8 @@ const EXPECTED_RUNTIME_EXPORTS = [
   "GeneratedGodotInheritanceRegistry",
   "GodotApiClient",
   "GodotApiError",
+  "GodotBehaviour",
+  "GodotBehaviourRegistry",
   "GodotBridgeHost",
   "GodotCommercialApi",
   "GodotJsBehaviourHost",
@@ -88,6 +90,7 @@ const EXPECTED_RUNTIME_EXPORTS = [
   "createDemoRuntime",
   "createEditorTsHostMessage",
   "createGodotApiClient",
+  "createGodotBehaviourContext",
   "createGodotCommercialApi",
   "createGodotPapiRuntime",
   "createJsBradgeRuntime",
@@ -254,6 +257,15 @@ assert.deepEqual(sdk.SignalVariant(sampleObjectRef, "tree_exited"), {
 assert.deepEqual(sdk.behaviourToGodotVariant({ velocity: sdk.vector3(1, 2, 3) }), {
   velocity: { __godotType: "Vector3", x: 1, y: 2, z: 3 },
 });
+
+const behaviourBridge = { call: () => null };
+const behaviourContext = sdk.createGodotBehaviourContext(behaviourBridge, {
+  recordEvent() {},
+});
+class ExportedPanelBehaviour extends sdk.GodotBehaviour {}
+const behaviourRegistry = new sdk.GodotBehaviourRegistry().register("ExportedPanelBehaviour", ExportedPanelBehaviour);
+assert.equal(behaviourRegistry.factories.ExportedPanelBehaviour instanceof Function, true);
+assert.equal(new ExportedPanelBehaviour(new sdk.GodotObjectRef(behaviourBridge, "panel", "Control"), behaviourContext) instanceof sdk.GodotBehaviour, true);
 
 const transport = createPapiTransport();
 const host = new sdk.GodotBridgeHost(transport);

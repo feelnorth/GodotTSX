@@ -32,6 +32,24 @@ export class GodotObjectRef {
         };
     }
 }
+export class GodotBehaviour {
+    constructor(node, context) {
+        this.node = node;
+        this.context = context;
+    }
+}
+export class GodotBehaviourRegistry {
+    constructor() {
+        this.registeredFactories = {};
+    }
+    register(name, BehaviourClass) {
+        this.registeredFactories[name] = (node, context) => new BehaviourClass(node, context);
+        return this;
+    }
+    get factories() {
+        return { ...this.registeredFactories };
+    }
+}
 export class GodotJsBehaviourHost {
     constructor(factories, bridge, context) {
         this.factories = factories;
@@ -49,6 +67,9 @@ export class GodotJsBehaviourHost {
         }
         if (event.type === "godot.behaviour.update") {
             return this.updateBehaviour(event);
+        }
+        if (event.type === "godot.behaviour.destroy") {
+            return this.destroyBehaviour(event);
         }
         if (event.type === "godot.behaviour.trigger_enter") {
             return this.triggerEnter(event);
@@ -79,6 +100,9 @@ export class GodotJsBehaviourHost {
         const mb = wrapGodotObject(this.bridge, objectHandle);
         const instance = factory(mb, this.runtimeContext);
         this.instances.set(handle, instance);
+        if (typeof instance.Awake === "function") {
+            await instance.Awake();
+        }
         if (typeof instance.Start === "function") {
             await instance.Start();
         }
@@ -94,6 +118,19 @@ export class GodotJsBehaviourHost {
         const delta = typeof payload.delta === "number" ? payload.delta : undefined;
         await instance.Update(delta);
         return { status: "updated", handle };
+    }
+    async destroyBehaviour(event) {
+        const payload = event.payload ?? {};
+        const handle = String(payload.handle ?? "");
+        const instance = this.instances.get(handle);
+        if (!instance) {
+            return { status: "missing_instance", handle };
+        }
+        if (typeof instance.OnDestroy === "function") {
+            await instance.OnDestroy();
+        }
+        this.instances.delete(handle);
+        return { status: "destroyed", handle };
     }
     async triggerEnter(event) {
         const payload = event.payload ?? {};
@@ -139,6 +176,19 @@ export function createDefaultGodotBehaviourContext(bridge) {
             callback();
             return undefined;
         },
+    };
+}
+export function createGodotBehaviourContext(bridge, options = {}) {
+    const defaults = createDefaultGodotBehaviourContext(bridge);
+    return {
+        bridge,
+        input: {
+            ...defaults.input,
+            ...options.input,
+        },
+        now: options.now ?? defaults.now,
+        setTimeout: options.setTimeout ?? defaults.setTimeout,
+        recordEvent: options.recordEvent,
     };
 }
 export function wrapGodotObject(bridge, value) {
