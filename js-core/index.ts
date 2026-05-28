@@ -6,3 +6,21 @@ export * from "./platform.js";
 export * from "./puerts-style-runtime.js";
 export * from "./runtime.js";
 export * from "./generated/godot.generated.js";
+export * from "./editor-ts-host-protocol.js";
+export {
+  GodotJsBehaviourHost,
+  GodotObjectRef,
+  createDefaultGodotBehaviourContext,
+  toGodotVariant,
+  vector3,
+  wrapGodotObject,
+} from "./behaviour-runtime.js";
+export type {
+  GodotBehaviourContext,
+  GodotBehaviourEvent,
+  GodotBehaviourInputState,
+  GodotBridge,
+  GodotJsBehaviourFactory,
+  GodotJsBehaviourFactoryMap,
+  GodotJsBehaviourInstance,
+} from "./behaviour-runtime.js";
