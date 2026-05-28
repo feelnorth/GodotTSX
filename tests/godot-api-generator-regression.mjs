@@ -5,12 +5,12 @@ import { fileURLToPath } from "node:url";
 
 import {
   ButtonApi,
-  ColorRectApi,
   GodotBridgeHost,
   GODOT_GENERATED_CLASS_REGISTRY,
   GODOT_GENERATED_PAPI_CLASS_DEFINITIONS,
   GODOT_GENERATED_SINGLETONS,
   GeneratedGodotApi,
+  GeneratedGodotClassRegistry,
   LabelApi,
   Vector2,
   createGodotApiClient,
@@ -24,20 +24,18 @@ const __dirname = path.dirname(__filename);
 const root = path.resolve(__dirname, "..");
 const generatedPath = path.join(root, "js-core/generated/godot.generated.ts");
 const generated = fs.readFileSync(generatedPath, "utf8");
+const generatorSource = fs.readFileSync(path.join(root, "tools/generate-godot-api/generate-godot-api.cjs"), "utf8");
 
 for (const token of [
   "export class NodeApi",
   "export class ControlApi",
   "export class LabelApi",
   "export class ButtonApi",
-  "export class Sprite2DApi",
-  "export class Texture2DApi",
-  "export class ResourceLoaderApi",
-  "getResourceLoader()",
-  "callLoad(path: string, type_hint?: string)",
+  "export const GeneratedGodotClassRegistry",
+  "getInput()",
   "setSize(value: GodotVector2)",
   "callGrabFocus()",
-  "onGuiInput(callback: GodotSignalCallback)",
+  "onPressed(callback: GodotSignalCallback)",
   "GODOT_GENERATED_CLASS_REGISTRY",
   "GODOT_GENERATED_PAPI_CLASS_DEFINITIONS",
   "registerGeneratedGodotClasses",
@@ -47,13 +45,22 @@ for (const token of [
   assert.ok(generated.includes(token), `Missing generated token: ${token}`);
 }
 
+assert.match(generatorSource, /commercial-api\.exposure\.json|exposure/);
+assert.match(generated, /GeneratedGodotClassRegistry/);
+assert.match(generated, /Node/);
+assert.match(generated, /Button/);
+assert.match(generated, /pressed/);
+assert.doesNotMatch(generated, /Basketball|JSGameManager|JSBallBehaviour/);
+
 assert.equal(GODOT_GENERATED_CLASS_REGISTRY.Label, LabelApi);
 assert.equal(GODOT_GENERATED_CLASS_REGISTRY.Button, ButtonApi);
-assert.equal(GODOT_GENERATED_CLASS_REGISTRY.ColorRect, ColorRectApi);
+assert.equal(GeneratedGodotClassRegistry.Button.className, "Button");
+assert.ok(GeneratedGodotClassRegistry.Button.properties.includes("text"));
+assert.ok(GeneratedGodotClassRegistry.Button.signals.includes("pressed"));
 assert.equal(GODOT_GENERATED_SINGLETONS.ResourceLoader, "ResourceLoader");
 assert.equal(GODOT_GENERATED_SINGLETONS.Input, "Input");
 assert.equal(GODOT_GENERATED_SINGLETONS.Time, "Time");
-assert.ok(GODOT_GENERATED_PAPI_CLASS_DEFINITIONS.some(definition => definition.className === "ColorRect"));
+assert.ok(GODOT_GENERATED_PAPI_CLASS_DEFINITIONS.some(definition => definition.className === "Button"));
 assert.equal(typeof GeneratedGodotApi, "function");
 assert.equal(typeof registerGeneratedGodotClasses, "function");
 assert.equal(typeof wrapGeneratedPapiObject, "function");
@@ -80,10 +87,10 @@ const transport = {
 
 const papi = createGodotPapiRuntime(createGodotApiClient(new GodotBridgeHost(transport)));
 const api = new GeneratedGodotApi(papi);
-const colorRect = await api.createColorRect();
-assert.equal(colorRect instanceof ColorRectApi, true);
-await colorRect.setSize(Vector2(48, 32));
-const connection = await colorRect.onGuiInput(() => {});
+const button = await api.createButton();
+assert.equal(button instanceof ButtonApi, true);
+await button.setSize(Vector2(48, 32));
+const connection = await button.onPressed(() => {});
 assert.ok(connection.callbackId.startsWith("callback_"));
 
 assert.deepEqual(
@@ -92,6 +99,6 @@ assert.deepEqual(
 );
 assert.equal(transport.calls[1].params.property, "size");
 assert.deepEqual(transport.calls[1].params.value, Vector2(48, 32));
-assert.equal(transport.calls[2].params.signalName, "gui_input");
+assert.equal(transport.calls[2].params.signalName, "pressed");
 
 console.log("Godot API generator regression passed.");

@@ -65,80 +65,6 @@ export class NodeApi extends GodotPapiObjectProxy {
   }
 }
 
-export class CanvasItemApi extends GodotPapiObjectProxy {
-  constructor(private readonly generatedRuntime: GodotPapiRuntime, ref: ObjectRef) {
-    super(generatedRuntime, ref);
-  }
-  get name(): Promise<string> {
-    return this.getProperty<string>("name");
-  }
-  setNameProperty(value: string): Promise<void> {
-    return this.setProperty("name", toGeneratedPapiArg(value));
-  }
-  setName(value: string): Promise<void> {
-    return this.setProperty("name", toGeneratedPapiArg(value));
-  }
-  get visible(): Promise<boolean> {
-    return this.getProperty<boolean>("visible");
-  }
-  setVisibleProperty(value: boolean): Promise<void> {
-    return this.setProperty("visible", toGeneratedPapiArg(value));
-  }
-  setVisible(value: boolean): Promise<void> {
-    return this.setProperty("visible", toGeneratedPapiArg(value));
-  }
-  get modulate(): Promise<GodotColor> {
-    return this.getProperty<GodotColor>("modulate");
-  }
-  setModulateProperty(value: GodotColor): Promise<void> {
-    return this.setProperty("modulate", toGeneratedPapiArg(value));
-  }
-  setModulate(value: GodotColor): Promise<void> {
-    return this.setProperty("modulate", toGeneratedPapiArg(value));
-  }
-  callGetClass(): Promise<string> {
-    const callArgs: GodotVariantInput[] = [];
-    return this.callMethod<string>("get_class", callArgs);
-  }
-  callToString(): Promise<string> {
-    const callArgs: GodotVariantInput[] = [];
-    return this.callMethod<string>("to_string", callArgs);
-  }
-  callAddChild(node: GodotPapiObjectProxy | ObjectRef | GodotObjectHandle): Promise<void> {
-    const callArgs: GodotVariantInput[] = [];
-    callArgs.push(toGeneratedPapiArg(node));
-    return this.callMethod("add_child", callArgs).then(() => undefined);
-  }
-  callRemoveChild(node: GodotPapiObjectProxy | ObjectRef | GodotObjectHandle): Promise<void> {
-    const callArgs: GodotVariantInput[] = [];
-    callArgs.push(toGeneratedPapiArg(node));
-    return this.callMethod("remove_child", callArgs).then(() => undefined);
-  }
-  callGetNode(path: string): Promise<NodeApi> {
-    const callArgs: GodotVariantInput[] = [];
-    callArgs.push(toGeneratedPapiArg(path));
-    return this.callMethod<GodotPapiObjectProxy>("get_node", callArgs).then(ref => wrapGeneratedPapiObject<NodeApi>(this.generatedRuntime, ref));
-  }
-  callQueueFree(): Promise<void> {
-    const callArgs: GodotVariantInput[] = [];
-    return this.callMethod("queue_free", callArgs).then(() => undefined);
-  }
-  callShow(): Promise<void> {
-    const callArgs: GodotVariantInput[] = [];
-    return this.callMethod("show", callArgs).then(() => undefined);
-  }
-  callHide(): Promise<void> {
-    const callArgs: GodotVariantInput[] = [];
-    return this.callMethod("hide", callArgs).then(() => undefined);
-  }
-  onReady(callback: GodotSignalCallback): Promise<GodotPapiSignalConnection> {
-    return this.signal("ready").connect(callback);
-  }
-  onTreeExited(callback: GodotSignalCallback): Promise<GodotPapiSignalConnection> {
-    return this.signal("tree_exited").connect(callback);
-  }
-}
-
 export class ControlApi extends GodotPapiObjectProxy {
   constructor(private readonly generatedRuntime: GodotPapiRuntime, ref: ObjectRef) {
     super(generatedRuntime, ref);
@@ -466,335 +392,6 @@ export class ButtonApi extends GodotPapiObjectProxy {
   }
 }
 
-export class Node2DApi extends GodotPapiObjectProxy {
-  constructor(private readonly generatedRuntime: GodotPapiRuntime, ref: ObjectRef) {
-    super(generatedRuntime, ref);
-  }
-  get name(): Promise<string> {
-    return this.getProperty<string>("name");
-  }
-  setNameProperty(value: string): Promise<void> {
-    return this.setProperty("name", toGeneratedPapiArg(value));
-  }
-  setName(value: string): Promise<void> {
-    return this.setProperty("name", toGeneratedPapiArg(value));
-  }
-  get visible(): Promise<boolean> {
-    return this.getProperty<boolean>("visible");
-  }
-  setVisibleProperty(value: boolean): Promise<void> {
-    return this.setProperty("visible", toGeneratedPapiArg(value));
-  }
-  setVisible(value: boolean): Promise<void> {
-    return this.setProperty("visible", toGeneratedPapiArg(value));
-  }
-  get modulate(): Promise<GodotColor> {
-    return this.getProperty<GodotColor>("modulate");
-  }
-  setModulateProperty(value: GodotColor): Promise<void> {
-    return this.setProperty("modulate", toGeneratedPapiArg(value));
-  }
-  setModulate(value: GodotColor): Promise<void> {
-    return this.setProperty("modulate", toGeneratedPapiArg(value));
-  }
-  get position(): Promise<GodotVector2> {
-    return this.getProperty<GodotVector2>("position");
-  }
-  setPositionProperty(value: GodotVector2): Promise<void> {
-    return this.setProperty("position", toGeneratedPapiArg(value));
-  }
-  setPosition(value: GodotVector2): Promise<void> {
-    return this.setProperty("position", toGeneratedPapiArg(value));
-  }
-  get rotation(): Promise<number> {
-    return this.getProperty<number>("rotation");
-  }
-  setRotationProperty(value: number): Promise<void> {
-    return this.setProperty("rotation", toGeneratedPapiArg(value));
-  }
-  setRotation(value: number): Promise<void> {
-    return this.setProperty("rotation", toGeneratedPapiArg(value));
-  }
-  get scale(): Promise<GodotVector2> {
-    return this.getProperty<GodotVector2>("scale");
-  }
-  setScaleProperty(value: GodotVector2): Promise<void> {
-    return this.setProperty("scale", toGeneratedPapiArg(value));
-  }
-  setScale(value: GodotVector2): Promise<void> {
-    return this.setProperty("scale", toGeneratedPapiArg(value));
-  }
-  callGetClass(): Promise<string> {
-    const callArgs: GodotVariantInput[] = [];
-    return this.callMethod<string>("get_class", callArgs);
-  }
-  callToString(): Promise<string> {
-    const callArgs: GodotVariantInput[] = [];
-    return this.callMethod<string>("to_string", callArgs);
-  }
-  callAddChild(node: GodotPapiObjectProxy | ObjectRef | GodotObjectHandle): Promise<void> {
-    const callArgs: GodotVariantInput[] = [];
-    callArgs.push(toGeneratedPapiArg(node));
-    return this.callMethod("add_child", callArgs).then(() => undefined);
-  }
-  callRemoveChild(node: GodotPapiObjectProxy | ObjectRef | GodotObjectHandle): Promise<void> {
-    const callArgs: GodotVariantInput[] = [];
-    callArgs.push(toGeneratedPapiArg(node));
-    return this.callMethod("remove_child", callArgs).then(() => undefined);
-  }
-  callGetNode(path: string): Promise<NodeApi> {
-    const callArgs: GodotVariantInput[] = [];
-    callArgs.push(toGeneratedPapiArg(path));
-    return this.callMethod<GodotPapiObjectProxy>("get_node", callArgs).then(ref => wrapGeneratedPapiObject<NodeApi>(this.generatedRuntime, ref));
-  }
-  callQueueFree(): Promise<void> {
-    const callArgs: GodotVariantInput[] = [];
-    return this.callMethod("queue_free", callArgs).then(() => undefined);
-  }
-  callShow(): Promise<void> {
-    const callArgs: GodotVariantInput[] = [];
-    return this.callMethod("show", callArgs).then(() => undefined);
-  }
-  callHide(): Promise<void> {
-    const callArgs: GodotVariantInput[] = [];
-    return this.callMethod("hide", callArgs).then(() => undefined);
-  }
-  callLookAt(point: GodotVector2): Promise<void> {
-    const callArgs: GodotVariantInput[] = [];
-    callArgs.push(toGeneratedPapiArg(point));
-    return this.callMethod("look_at", callArgs).then(() => undefined);
-  }
-  onReady(callback: GodotSignalCallback): Promise<GodotPapiSignalConnection> {
-    return this.signal("ready").connect(callback);
-  }
-  onTreeExited(callback: GodotSignalCallback): Promise<GodotPapiSignalConnection> {
-    return this.signal("tree_exited").connect(callback);
-  }
-}
-
-export class Sprite2DApi extends GodotPapiObjectProxy {
-  constructor(private readonly generatedRuntime: GodotPapiRuntime, ref: ObjectRef) {
-    super(generatedRuntime, ref);
-  }
-  get name(): Promise<string> {
-    return this.getProperty<string>("name");
-  }
-  setNameProperty(value: string): Promise<void> {
-    return this.setProperty("name", toGeneratedPapiArg(value));
-  }
-  setName(value: string): Promise<void> {
-    return this.setProperty("name", toGeneratedPapiArg(value));
-  }
-  get visible(): Promise<boolean> {
-    return this.getProperty<boolean>("visible");
-  }
-  setVisibleProperty(value: boolean): Promise<void> {
-    return this.setProperty("visible", toGeneratedPapiArg(value));
-  }
-  setVisible(value: boolean): Promise<void> {
-    return this.setProperty("visible", toGeneratedPapiArg(value));
-  }
-  get modulate(): Promise<GodotColor> {
-    return this.getProperty<GodotColor>("modulate");
-  }
-  setModulateProperty(value: GodotColor): Promise<void> {
-    return this.setProperty("modulate", toGeneratedPapiArg(value));
-  }
-  setModulate(value: GodotColor): Promise<void> {
-    return this.setProperty("modulate", toGeneratedPapiArg(value));
-  }
-  get position(): Promise<GodotVector2> {
-    return this.getProperty<GodotVector2>("position");
-  }
-  setPositionProperty(value: GodotVector2): Promise<void> {
-    return this.setProperty("position", toGeneratedPapiArg(value));
-  }
-  setPosition(value: GodotVector2): Promise<void> {
-    return this.setProperty("position", toGeneratedPapiArg(value));
-  }
-  get rotation(): Promise<number> {
-    return this.getProperty<number>("rotation");
-  }
-  setRotationProperty(value: number): Promise<void> {
-    return this.setProperty("rotation", toGeneratedPapiArg(value));
-  }
-  setRotation(value: number): Promise<void> {
-    return this.setProperty("rotation", toGeneratedPapiArg(value));
-  }
-  get scale(): Promise<GodotVector2> {
-    return this.getProperty<GodotVector2>("scale");
-  }
-  setScaleProperty(value: GodotVector2): Promise<void> {
-    return this.setProperty("scale", toGeneratedPapiArg(value));
-  }
-  setScale(value: GodotVector2): Promise<void> {
-    return this.setProperty("scale", toGeneratedPapiArg(value));
-  }
-  get texture(): Promise<Texture2DApi> {
-    return this.getProperty<GodotPapiObjectProxy>("texture").then(ref => wrapGeneratedPapiObject<Texture2DApi>(this.generatedRuntime, ref));
-  }
-  setTextureProperty(value: GodotPapiObjectProxy | ObjectRef | GodotObjectHandle): Promise<void> {
-    return this.setProperty("texture", toGeneratedPapiArg(value));
-  }
-  setTexture(value: GodotPapiObjectProxy | ObjectRef | GodotObjectHandle): Promise<void> {
-    return this.setProperty("texture", toGeneratedPapiArg(value));
-  }
-  callGetClass(): Promise<string> {
-    const callArgs: GodotVariantInput[] = [];
-    return this.callMethod<string>("get_class", callArgs);
-  }
-  callToString(): Promise<string> {
-    const callArgs: GodotVariantInput[] = [];
-    return this.callMethod<string>("to_string", callArgs);
-  }
-  callAddChild(node: GodotPapiObjectProxy | ObjectRef | GodotObjectHandle): Promise<void> {
-    const callArgs: GodotVariantInput[] = [];
-    callArgs.push(toGeneratedPapiArg(node));
-    return this.callMethod("add_child", callArgs).then(() => undefined);
-  }
-  callRemoveChild(node: GodotPapiObjectProxy | ObjectRef | GodotObjectHandle): Promise<void> {
-    const callArgs: GodotVariantInput[] = [];
-    callArgs.push(toGeneratedPapiArg(node));
-    return this.callMethod("remove_child", callArgs).then(() => undefined);
-  }
-  callGetNode(path: string): Promise<NodeApi> {
-    const callArgs: GodotVariantInput[] = [];
-    callArgs.push(toGeneratedPapiArg(path));
-    return this.callMethod<GodotPapiObjectProxy>("get_node", callArgs).then(ref => wrapGeneratedPapiObject<NodeApi>(this.generatedRuntime, ref));
-  }
-  callQueueFree(): Promise<void> {
-    const callArgs: GodotVariantInput[] = [];
-    return this.callMethod("queue_free", callArgs).then(() => undefined);
-  }
-  callShow(): Promise<void> {
-    const callArgs: GodotVariantInput[] = [];
-    return this.callMethod("show", callArgs).then(() => undefined);
-  }
-  callHide(): Promise<void> {
-    const callArgs: GodotVariantInput[] = [];
-    return this.callMethod("hide", callArgs).then(() => undefined);
-  }
-  callLookAt(point: GodotVector2): Promise<void> {
-    const callArgs: GodotVariantInput[] = [];
-    callArgs.push(toGeneratedPapiArg(point));
-    return this.callMethod("look_at", callArgs).then(() => undefined);
-  }
-  onReady(callback: GodotSignalCallback): Promise<GodotPapiSignalConnection> {
-    return this.signal("ready").connect(callback);
-  }
-  onTreeExited(callback: GodotSignalCallback): Promise<GodotPapiSignalConnection> {
-    return this.signal("tree_exited").connect(callback);
-  }
-}
-
-export class ColorRectApi extends GodotPapiObjectProxy {
-  constructor(private readonly generatedRuntime: GodotPapiRuntime, ref: ObjectRef) {
-    super(generatedRuntime, ref);
-  }
-  get name(): Promise<string> {
-    return this.getProperty<string>("name");
-  }
-  setNameProperty(value: string): Promise<void> {
-    return this.setProperty("name", toGeneratedPapiArg(value));
-  }
-  setName(value: string): Promise<void> {
-    return this.setProperty("name", toGeneratedPapiArg(value));
-  }
-  get visible(): Promise<boolean> {
-    return this.getProperty<boolean>("visible");
-  }
-  setVisibleProperty(value: boolean): Promise<void> {
-    return this.setProperty("visible", toGeneratedPapiArg(value));
-  }
-  setVisible(value: boolean): Promise<void> {
-    return this.setProperty("visible", toGeneratedPapiArg(value));
-  }
-  get modulate(): Promise<GodotColor> {
-    return this.getProperty<GodotColor>("modulate");
-  }
-  setModulateProperty(value: GodotColor): Promise<void> {
-    return this.setProperty("modulate", toGeneratedPapiArg(value));
-  }
-  setModulate(value: GodotColor): Promise<void> {
-    return this.setProperty("modulate", toGeneratedPapiArg(value));
-  }
-  get position(): Promise<GodotVector2> {
-    return this.getProperty<GodotVector2>("position");
-  }
-  setPositionProperty(value: GodotVector2): Promise<void> {
-    return this.setProperty("position", toGeneratedPapiArg(value));
-  }
-  setPosition(value: GodotVector2): Promise<void> {
-    return this.setProperty("position", toGeneratedPapiArg(value));
-  }
-  get size(): Promise<GodotVector2> {
-    return this.getProperty<GodotVector2>("size");
-  }
-  setSizeProperty(value: GodotVector2): Promise<void> {
-    return this.setProperty("size", toGeneratedPapiArg(value));
-  }
-  setSize(value: GodotVector2): Promise<void> {
-    return this.setProperty("size", toGeneratedPapiArg(value));
-  }
-  get color(): Promise<GodotColor> {
-    return this.getProperty<GodotColor>("color");
-  }
-  setColorProperty(value: GodotColor): Promise<void> {
-    return this.setProperty("color", toGeneratedPapiArg(value));
-  }
-  setColor(value: GodotColor): Promise<void> {
-    return this.setProperty("color", toGeneratedPapiArg(value));
-  }
-  callGetClass(): Promise<string> {
-    const callArgs: GodotVariantInput[] = [];
-    return this.callMethod<string>("get_class", callArgs);
-  }
-  callToString(): Promise<string> {
-    const callArgs: GodotVariantInput[] = [];
-    return this.callMethod<string>("to_string", callArgs);
-  }
-  callAddChild(node: GodotPapiObjectProxy | ObjectRef | GodotObjectHandle): Promise<void> {
-    const callArgs: GodotVariantInput[] = [];
-    callArgs.push(toGeneratedPapiArg(node));
-    return this.callMethod("add_child", callArgs).then(() => undefined);
-  }
-  callRemoveChild(node: GodotPapiObjectProxy | ObjectRef | GodotObjectHandle): Promise<void> {
-    const callArgs: GodotVariantInput[] = [];
-    callArgs.push(toGeneratedPapiArg(node));
-    return this.callMethod("remove_child", callArgs).then(() => undefined);
-  }
-  callGetNode(path: string): Promise<NodeApi> {
-    const callArgs: GodotVariantInput[] = [];
-    callArgs.push(toGeneratedPapiArg(path));
-    return this.callMethod<GodotPapiObjectProxy>("get_node", callArgs).then(ref => wrapGeneratedPapiObject<NodeApi>(this.generatedRuntime, ref));
-  }
-  callQueueFree(): Promise<void> {
-    const callArgs: GodotVariantInput[] = [];
-    return this.callMethod("queue_free", callArgs).then(() => undefined);
-  }
-  callShow(): Promise<void> {
-    const callArgs: GodotVariantInput[] = [];
-    return this.callMethod("show", callArgs).then(() => undefined);
-  }
-  callHide(): Promise<void> {
-    const callArgs: GodotVariantInput[] = [];
-    return this.callMethod("hide", callArgs).then(() => undefined);
-  }
-  callGrabFocus(): Promise<void> {
-    const callArgs: GodotVariantInput[] = [];
-    return this.callMethod("grab_focus", callArgs).then(() => undefined);
-  }
-  onReady(callback: GodotSignalCallback): Promise<GodotPapiSignalConnection> {
-    return this.signal("ready").connect(callback);
-  }
-  onTreeExited(callback: GodotSignalCallback): Promise<GodotPapiSignalConnection> {
-    return this.signal("tree_exited").connect(callback);
-  }
-  onGuiInput(callback: GodotSignalCallback): Promise<GodotPapiSignalConnection> {
-    return this.signal("gui_input").connect(callback);
-  }
-}
-
 export class ResourceApi extends GodotPapiObjectProxy {
   constructor(private readonly generatedRuntime: GodotPapiRuntime, ref: ObjectRef) {
     super(generatedRuntime, ref);
@@ -815,37 +412,6 @@ export class ResourceApi extends GodotPapiObjectProxy {
   callToString(): Promise<string> {
     const callArgs: GodotVariantInput[] = [];
     return this.callMethod<string>("to_string", callArgs);
-  }
-}
-
-export class Texture2DApi extends GodotPapiObjectProxy {
-  constructor(private readonly generatedRuntime: GodotPapiRuntime, ref: ObjectRef) {
-    super(generatedRuntime, ref);
-  }
-  get resource_path(): Promise<string> {
-    return this.getProperty<string>("resource_path");
-  }
-  setResourcePathProperty(value: string): Promise<void> {
-    return this.setProperty("resource_path", toGeneratedPapiArg(value));
-  }
-  setResourcePath(value: string): Promise<void> {
-    return this.setProperty("resource_path", toGeneratedPapiArg(value));
-  }
-  callGetClass(): Promise<string> {
-    const callArgs: GodotVariantInput[] = [];
-    return this.callMethod<string>("get_class", callArgs);
-  }
-  callToString(): Promise<string> {
-    const callArgs: GodotVariantInput[] = [];
-    return this.callMethod<string>("to_string", callArgs);
-  }
-  callGetWidth(): Promise<number> {
-    const callArgs: GodotVariantInput[] = [];
-    return this.callMethod<number>("get_width", callArgs);
-  }
-  callGetHeight(): Promise<number> {
-    const callArgs: GodotVariantInput[] = [];
-    return this.callMethod<number>("get_height", callArgs);
   }
 }
 
@@ -873,36 +439,6 @@ export class PackedSceneApi extends GodotPapiObjectProxy {
   callInstantiate(): Promise<NodeApi> {
     const callArgs: GodotVariantInput[] = [];
     return this.callMethod<GodotPapiObjectProxy>("instantiate", callArgs).then(ref => wrapGeneratedPapiObject<NodeApi>(this.generatedRuntime, ref));
-  }
-}
-
-export class ResourceLoaderApi extends GodotPapiObjectProxy {
-  constructor(private readonly generatedRuntime: GodotPapiRuntime, ref: ObjectRef) {
-    super(generatedRuntime, ref);
-  }
-  callGetClass(): Promise<string> {
-    const callArgs: GodotVariantInput[] = [];
-    return this.callMethod<string>("get_class", callArgs);
-  }
-  callToString(): Promise<string> {
-    const callArgs: GodotVariantInput[] = [];
-    return this.callMethod<string>("to_string", callArgs);
-  }
-  callLoad(path: string, type_hint?: string): Promise<ResourceApi> {
-    const callArgs: GodotVariantInput[] = [];
-    callArgs.push(toGeneratedPapiArg(path));
-    if (type_hint !== undefined) {
-      callArgs.push(toGeneratedPapiArg(type_hint));
-    }
-    return this.callMethod<GodotPapiObjectProxy>("load", callArgs).then(ref => wrapGeneratedPapiObject<ResourceApi>(this.generatedRuntime, ref));
-  }
-  callExists(path: string, type_hint?: string): Promise<boolean> {
-    const callArgs: GodotVariantInput[] = [];
-    callArgs.push(toGeneratedPapiArg(path));
-    if (type_hint !== undefined) {
-      callArgs.push(toGeneratedPapiArg(type_hint));
-    }
-    return this.callMethod<boolean>("exists", callArgs);
   }
 }
 
@@ -987,6 +523,18 @@ export const GODOT_GENERATED_PAPI_CLASS_DEFINITIONS: readonly GodotPapiClassDefi
     ],
     "methods": [
       {
+        "name": "getClass",
+        "godotName": "get_class",
+        "returnType": "String",
+        "argumentTypes": []
+      },
+      {
+        "name": "toString",
+        "godotName": "to_string",
+        "returnType": "String",
+        "argumentTypes": []
+      },
+      {
         "name": "addChild",
         "godotName": "add_child",
         "returnType": "void",
@@ -1031,10 +579,16 @@ export const GODOT_GENERATED_PAPI_CLASS_DEFINITIONS: readonly GodotPapiClassDefi
     ]
   },
   {
-    "className": "CanvasItem",
-    "superClassName": "Node",
+    "className": "Control",
+    "superClassName": "CanvasItem",
     "kind": "node",
     "properties": [
+      {
+        "name": "name",
+        "godotName": "name",
+        "type": "String",
+        "readOnly": false
+      },
       {
         "name": "visible",
         "godotName": "visible",
@@ -1046,29 +600,7 @@ export const GODOT_GENERATED_PAPI_CLASS_DEFINITIONS: readonly GodotPapiClassDefi
         "godotName": "modulate",
         "type": "Color",
         "readOnly": false
-      }
-    ],
-    "methods": [
-      {
-        "name": "show",
-        "godotName": "show",
-        "returnType": "void",
-        "argumentTypes": []
       },
-      {
-        "name": "hide",
-        "godotName": "hide",
-        "returnType": "void",
-        "argumentTypes": []
-      }
-    ],
-    "signals": []
-  },
-  {
-    "className": "Control",
-    "superClassName": "CanvasItem",
-    "kind": "node",
-    "properties": [
       {
         "name": "position",
         "godotName": "position",
@@ -1084,6 +616,60 @@ export const GODOT_GENERATED_PAPI_CLASS_DEFINITIONS: readonly GodotPapiClassDefi
     ],
     "methods": [
       {
+        "name": "getClass",
+        "godotName": "get_class",
+        "returnType": "String",
+        "argumentTypes": []
+      },
+      {
+        "name": "toString",
+        "godotName": "to_string",
+        "returnType": "String",
+        "argumentTypes": []
+      },
+      {
+        "name": "addChild",
+        "godotName": "add_child",
+        "returnType": "void",
+        "argumentTypes": [
+          "Node"
+        ]
+      },
+      {
+        "name": "removeChild",
+        "godotName": "remove_child",
+        "returnType": "void",
+        "argumentTypes": [
+          "Node"
+        ]
+      },
+      {
+        "name": "getNode",
+        "godotName": "get_node",
+        "returnType": "Node",
+        "argumentTypes": [
+          "NodePath"
+        ]
+      },
+      {
+        "name": "queueFree",
+        "godotName": "queue_free",
+        "returnType": "void",
+        "argumentTypes": []
+      },
+      {
+        "name": "show",
+        "godotName": "show",
+        "returnType": "void",
+        "argumentTypes": []
+      },
+      {
+        "name": "hide",
+        "godotName": "hide",
+        "returnType": "void",
+        "argumentTypes": []
+      },
+      {
         "name": "grabFocus",
         "godotName": "grab_focus",
         "returnType": "void",
@@ -1091,6 +677,16 @@ export const GODOT_GENERATED_PAPI_CLASS_DEFINITIONS: readonly GodotPapiClassDefi
       }
     ],
     "signals": [
+      {
+        "name": "ready",
+        "godotName": "ready",
+        "argumentTypes": []
+      },
+      {
+        "name": "treeExited",
+        "godotName": "tree_exited",
+        "argumentTypes": []
+      },
       {
         "name": "guiInput",
         "godotName": "gui_input",
@@ -1106,20 +702,159 @@ export const GODOT_GENERATED_PAPI_CLASS_DEFINITIONS: readonly GodotPapiClassDefi
     "kind": "node",
     "properties": [
       {
+        "name": "name",
+        "godotName": "name",
+        "type": "String",
+        "readOnly": false
+      },
+      {
+        "name": "visible",
+        "godotName": "visible",
+        "type": "bool",
+        "readOnly": false
+      },
+      {
+        "name": "modulate",
+        "godotName": "modulate",
+        "type": "Color",
+        "readOnly": false
+      },
+      {
+        "name": "position",
+        "godotName": "position",
+        "type": "Vector2",
+        "readOnly": false
+      },
+      {
+        "name": "size",
+        "godotName": "size",
+        "type": "Vector2",
+        "readOnly": false
+      },
+      {
         "name": "text",
         "godotName": "text",
         "type": "String",
         "readOnly": false
       }
     ],
-    "methods": [],
-    "signals": []
+    "methods": [
+      {
+        "name": "getClass",
+        "godotName": "get_class",
+        "returnType": "String",
+        "argumentTypes": []
+      },
+      {
+        "name": "toString",
+        "godotName": "to_string",
+        "returnType": "String",
+        "argumentTypes": []
+      },
+      {
+        "name": "addChild",
+        "godotName": "add_child",
+        "returnType": "void",
+        "argumentTypes": [
+          "Node"
+        ]
+      },
+      {
+        "name": "removeChild",
+        "godotName": "remove_child",
+        "returnType": "void",
+        "argumentTypes": [
+          "Node"
+        ]
+      },
+      {
+        "name": "getNode",
+        "godotName": "get_node",
+        "returnType": "Node",
+        "argumentTypes": [
+          "NodePath"
+        ]
+      },
+      {
+        "name": "queueFree",
+        "godotName": "queue_free",
+        "returnType": "void",
+        "argumentTypes": []
+      },
+      {
+        "name": "show",
+        "godotName": "show",
+        "returnType": "void",
+        "argumentTypes": []
+      },
+      {
+        "name": "hide",
+        "godotName": "hide",
+        "returnType": "void",
+        "argumentTypes": []
+      },
+      {
+        "name": "grabFocus",
+        "godotName": "grab_focus",
+        "returnType": "void",
+        "argumentTypes": []
+      }
+    ],
+    "signals": [
+      {
+        "name": "ready",
+        "godotName": "ready",
+        "argumentTypes": []
+      },
+      {
+        "name": "treeExited",
+        "godotName": "tree_exited",
+        "argumentTypes": []
+      },
+      {
+        "name": "guiInput",
+        "godotName": "gui_input",
+        "argumentTypes": [
+          "InputEvent"
+        ]
+      }
+    ]
   },
   {
     "className": "Button",
     "superClassName": "Control",
     "kind": "node",
     "properties": [
+      {
+        "name": "name",
+        "godotName": "name",
+        "type": "String",
+        "readOnly": false
+      },
+      {
+        "name": "visible",
+        "godotName": "visible",
+        "type": "bool",
+        "readOnly": false
+      },
+      {
+        "name": "modulate",
+        "godotName": "modulate",
+        "type": "Color",
+        "readOnly": false
+      },
+      {
+        "name": "position",
+        "godotName": "position",
+        "type": "Vector2",
+        "readOnly": false
+      },
+      {
+        "name": "size",
+        "godotName": "size",
+        "type": "Vector2",
+        "readOnly": false
+      },
       {
         "name": "text",
         "godotName": "text",
@@ -1133,80 +868,92 @@ export const GODOT_GENERATED_PAPI_CLASS_DEFINITIONS: readonly GodotPapiClassDefi
         "readOnly": false
       }
     ],
-    "methods": [],
+    "methods": [
+      {
+        "name": "getClass",
+        "godotName": "get_class",
+        "returnType": "String",
+        "argumentTypes": []
+      },
+      {
+        "name": "toString",
+        "godotName": "to_string",
+        "returnType": "String",
+        "argumentTypes": []
+      },
+      {
+        "name": "addChild",
+        "godotName": "add_child",
+        "returnType": "void",
+        "argumentTypes": [
+          "Node"
+        ]
+      },
+      {
+        "name": "removeChild",
+        "godotName": "remove_child",
+        "returnType": "void",
+        "argumentTypes": [
+          "Node"
+        ]
+      },
+      {
+        "name": "getNode",
+        "godotName": "get_node",
+        "returnType": "Node",
+        "argumentTypes": [
+          "NodePath"
+        ]
+      },
+      {
+        "name": "queueFree",
+        "godotName": "queue_free",
+        "returnType": "void",
+        "argumentTypes": []
+      },
+      {
+        "name": "show",
+        "godotName": "show",
+        "returnType": "void",
+        "argumentTypes": []
+      },
+      {
+        "name": "hide",
+        "godotName": "hide",
+        "returnType": "void",
+        "argumentTypes": []
+      },
+      {
+        "name": "grabFocus",
+        "godotName": "grab_focus",
+        "returnType": "void",
+        "argumentTypes": []
+      }
+    ],
     "signals": [
+      {
+        "name": "ready",
+        "godotName": "ready",
+        "argumentTypes": []
+      },
+      {
+        "name": "treeExited",
+        "godotName": "tree_exited",
+        "argumentTypes": []
+      },
+      {
+        "name": "guiInput",
+        "godotName": "gui_input",
+        "argumentTypes": [
+          "InputEvent"
+        ]
+      },
       {
         "name": "pressed",
         "godotName": "pressed",
         "argumentTypes": []
       }
     ]
-  },
-  {
-    "className": "Node2D",
-    "superClassName": "CanvasItem",
-    "kind": "node",
-    "properties": [
-      {
-        "name": "position",
-        "godotName": "position",
-        "type": "Vector2",
-        "readOnly": false
-      },
-      {
-        "name": "rotation",
-        "godotName": "rotation",
-        "type": "float",
-        "readOnly": false
-      },
-      {
-        "name": "scale",
-        "godotName": "scale",
-        "type": "Vector2",
-        "readOnly": false
-      }
-    ],
-    "methods": [
-      {
-        "name": "lookAt",
-        "godotName": "look_at",
-        "returnType": "void",
-        "argumentTypes": [
-          "Vector2"
-        ]
-      }
-    ],
-    "signals": []
-  },
-  {
-    "className": "Sprite2D",
-    "superClassName": "Node2D",
-    "kind": "node",
-    "properties": [
-      {
-        "name": "texture",
-        "godotName": "texture",
-        "type": "Texture2D",
-        "readOnly": false
-      }
-    ],
-    "methods": [],
-    "signals": []
-  },
-  {
-    "className": "ColorRect",
-    "superClassName": "Control",
-    "kind": "node",
-    "properties": [
-      {
-        "name": "color",
-        "godotName": "color",
-        "type": "Color",
-        "readOnly": false
-      }
-    ],
-    "methods": [],
-    "signals": []
   },
   {
     "className": "Resource",
@@ -1220,25 +967,17 @@ export const GODOT_GENERATED_PAPI_CLASS_DEFINITIONS: readonly GodotPapiClassDefi
         "readOnly": false
       }
     ],
-    "methods": [],
-    "signals": []
-  },
-  {
-    "className": "Texture2D",
-    "superClassName": "Resource",
-    "kind": "resource",
-    "properties": [],
     "methods": [
       {
-        "name": "getWidth",
-        "godotName": "get_width",
-        "returnType": "int",
+        "name": "getClass",
+        "godotName": "get_class",
+        "returnType": "String",
         "argumentTypes": []
       },
       {
-        "name": "getHeight",
-        "godotName": "get_height",
-        "returnType": "int",
+        "name": "toString",
+        "godotName": "to_string",
+        "returnType": "String",
         "argumentTypes": []
       }
     ],
@@ -1248,8 +987,27 @@ export const GODOT_GENERATED_PAPI_CLASS_DEFINITIONS: readonly GodotPapiClassDefi
     "className": "PackedScene",
     "superClassName": "Resource",
     "kind": "resource",
-    "properties": [],
+    "properties": [
+      {
+        "name": "resource_path",
+        "godotName": "resource_path",
+        "type": "String",
+        "readOnly": false
+      }
+    ],
     "methods": [
+      {
+        "name": "getClass",
+        "godotName": "get_class",
+        "returnType": "String",
+        "argumentTypes": []
+      },
+      {
+        "name": "toString",
+        "godotName": "to_string",
+        "returnType": "String",
+        "argumentTypes": []
+      },
       {
         "name": "instantiate",
         "godotName": "instantiate",
@@ -1260,38 +1018,23 @@ export const GODOT_GENERATED_PAPI_CLASS_DEFINITIONS: readonly GodotPapiClassDefi
     "signals": []
   },
   {
-    "className": "ResourceLoader",
-    "superClassName": "Object",
-    "kind": "object",
-    "properties": [],
-    "methods": [
-      {
-        "name": "load",
-        "godotName": "load",
-        "returnType": "Resource",
-        "argumentTypes": [
-          "String",
-          "String"
-        ]
-      },
-      {
-        "name": "exists",
-        "godotName": "exists",
-        "returnType": "bool",
-        "argumentTypes": [
-          "String",
-          "String"
-        ]
-      }
-    ],
-    "signals": []
-  },
-  {
     "className": "Input",
     "superClassName": "Object",
     "kind": "object",
     "properties": [],
     "methods": [
+      {
+        "name": "getClass",
+        "godotName": "get_class",
+        "returnType": "String",
+        "argumentTypes": []
+      },
+      {
+        "name": "toString",
+        "godotName": "to_string",
+        "returnType": "String",
+        "argumentTypes": []
+      },
       {
         "name": "isActionPressed",
         "godotName": "is_action_pressed",
@@ -1321,6 +1064,18 @@ export const GODOT_GENERATED_PAPI_CLASS_DEFINITIONS: readonly GodotPapiClassDefi
     "properties": [],
     "methods": [
       {
+        "name": "getClass",
+        "godotName": "get_class",
+        "returnType": "String",
+        "argumentTypes": []
+      },
+      {
+        "name": "toString",
+        "godotName": "to_string",
+        "returnType": "String",
+        "argumentTypes": []
+      },
+      {
         "name": "getTicksMsec",
         "godotName": "get_ticks_msec",
         "returnType": "int",
@@ -1331,22 +1086,196 @@ export const GODOT_GENERATED_PAPI_CLASS_DEFINITIONS: readonly GodotPapiClassDefi
   }
 ];
 
+export const GeneratedGodotClassRegistry =
+{
+  "Object": {
+    "className": "Object",
+    "methods": [
+      "get_class",
+      "to_string"
+    ],
+    "properties": [],
+    "signals": [],
+    "enums": []
+  },
+  "Node": {
+    "className": "Node",
+    "methods": [
+      "get_class",
+      "to_string",
+      "add_child",
+      "remove_child",
+      "get_node",
+      "queue_free"
+    ],
+    "properties": [
+      "name"
+    ],
+    "signals": [
+      "ready",
+      "tree_exited"
+    ],
+    "enums": []
+  },
+  "Control": {
+    "className": "Control",
+    "methods": [
+      "get_class",
+      "to_string",
+      "add_child",
+      "remove_child",
+      "get_node",
+      "queue_free",
+      "show",
+      "hide",
+      "grab_focus"
+    ],
+    "properties": [
+      "name",
+      "visible",
+      "modulate",
+      "position",
+      "size"
+    ],
+    "signals": [
+      "ready",
+      "tree_exited",
+      "gui_input"
+    ],
+    "enums": []
+  },
+  "Label": {
+    "className": "Label",
+    "methods": [
+      "get_class",
+      "to_string",
+      "add_child",
+      "remove_child",
+      "get_node",
+      "queue_free",
+      "show",
+      "hide",
+      "grab_focus"
+    ],
+    "properties": [
+      "name",
+      "visible",
+      "modulate",
+      "position",
+      "size",
+      "text"
+    ],
+    "signals": [
+      "ready",
+      "tree_exited",
+      "gui_input"
+    ],
+    "enums": []
+  },
+  "Button": {
+    "className": "Button",
+    "methods": [
+      "get_class",
+      "to_string",
+      "add_child",
+      "remove_child",
+      "get_node",
+      "queue_free",
+      "show",
+      "hide",
+      "grab_focus"
+    ],
+    "properties": [
+      "name",
+      "visible",
+      "modulate",
+      "position",
+      "size",
+      "text",
+      "disabled"
+    ],
+    "signals": [
+      "ready",
+      "tree_exited",
+      "gui_input",
+      "pressed"
+    ],
+    "enums": [
+      {
+        "name": "ActionMode",
+        "values": [
+          {
+            "name": "ACTION_MODE_BUTTON_PRESS",
+            "value": 0
+          },
+          {
+            "name": "ACTION_MODE_BUTTON_RELEASE",
+            "value": 1
+          }
+        ]
+      }
+    ]
+  },
+  "Resource": {
+    "className": "Resource",
+    "methods": [
+      "get_class",
+      "to_string"
+    ],
+    "properties": [
+      "resource_path"
+    ],
+    "signals": [],
+    "enums": []
+  },
+  "PackedScene": {
+    "className": "PackedScene",
+    "methods": [
+      "get_class",
+      "to_string",
+      "instantiate"
+    ],
+    "properties": [
+      "resource_path"
+    ],
+    "signals": [],
+    "enums": []
+  },
+  "Input": {
+    "className": "Input",
+    "methods": [
+      "get_class",
+      "to_string",
+      "is_action_pressed",
+      "get_vector"
+    ],
+    "properties": [],
+    "signals": [],
+    "enums": []
+  },
+  "Time": {
+    "className": "Time",
+    "methods": [
+      "get_class",
+      "to_string",
+      "get_ticks_msec"
+    ],
+    "properties": [],
+    "signals": [],
+    "enums": []
+  }
+} as const;
+
 type GeneratedPapiConstructor = new (runtime: GodotPapiRuntime, ref: ObjectRef) => GodotPapiObjectProxy;
 
 export const GODOT_GENERATED_CLASS_REGISTRY = {
   "Object": ObjectApi,
   "Node": NodeApi,
-  "CanvasItem": CanvasItemApi,
   "Control": ControlApi,
   "Label": LabelApi,
   "Button": ButtonApi,
-  "Node2D": Node2DApi,
-  "Sprite2D": Sprite2DApi,
-  "ColorRect": ColorRectApi,
   "Resource": ResourceApi,
-  "Texture2D": Texture2DApi,
   "PackedScene": PackedSceneApi,
-  "ResourceLoader": ResourceLoaderApi,
   "Input": InputApi,
   "Time": TimeApi,
 } as const;
@@ -1391,9 +1320,6 @@ export class GeneratedGodotApi {
   createNode(): Promise<NodeApi> {
     return this.runtime.createObject("Node").then(ref => wrapGeneratedPapiObject<NodeApi>(this.runtime, ref));
   }
-  createCanvasItem(): Promise<CanvasItemApi> {
-    return this.runtime.createObject("CanvasItem").then(ref => wrapGeneratedPapiObject<CanvasItemApi>(this.runtime, ref));
-  }
   createControl(): Promise<ControlApi> {
     return this.runtime.createObject("Control").then(ref => wrapGeneratedPapiObject<ControlApi>(this.runtime, ref));
   }
@@ -1403,26 +1329,14 @@ export class GeneratedGodotApi {
   createButton(): Promise<ButtonApi> {
     return this.runtime.createObject("Button").then(ref => wrapGeneratedPapiObject<ButtonApi>(this.runtime, ref));
   }
-  createNode2D(): Promise<Node2DApi> {
-    return this.runtime.createObject("Node2D").then(ref => wrapGeneratedPapiObject<Node2DApi>(this.runtime, ref));
-  }
-  createSprite2D(): Promise<Sprite2DApi> {
-    return this.runtime.createObject("Sprite2D").then(ref => wrapGeneratedPapiObject<Sprite2DApi>(this.runtime, ref));
-  }
-  createColorRect(): Promise<ColorRectApi> {
-    return this.runtime.createObject("ColorRect").then(ref => wrapGeneratedPapiObject<ColorRectApi>(this.runtime, ref));
-  }
   loadResource(resourcePath: string): Promise<ResourceApi> {
     return this.runtime.loadResource(resourcePath, "Resource").then(ref => wrapGeneratedPapiObject<ResourceApi>(this.runtime, ref));
-  }
-  loadTexture2D(resourcePath: string): Promise<Texture2DApi> {
-    return this.runtime.loadResource(resourcePath, "Texture2D").then(ref => wrapGeneratedPapiObject<Texture2DApi>(this.runtime, ref));
   }
   loadPackedScene(resourcePath: string): Promise<PackedSceneApi> {
     return this.runtime.loadResource(resourcePath, "PackedScene").then(ref => wrapGeneratedPapiObject<PackedSceneApi>(this.runtime, ref));
   }
-  getResourceLoader(): Promise<ResourceLoaderApi> {
-    return this.runtime.getSingleton("ResourceLoader", "ResourceLoader").then(ref => wrapGeneratedPapiObject<ResourceLoaderApi>(this.runtime, ref));
+  getResourceLoader(): Promise<GodotPapiObjectProxy> {
+    return this.runtime.getSingleton("ResourceLoader", "ResourceLoader");
   }
   getInput(): Promise<InputApi> {
     return this.runtime.getSingleton("Input", "Input").then(ref => wrapGeneratedPapiObject<InputApi>(this.runtime, ref));

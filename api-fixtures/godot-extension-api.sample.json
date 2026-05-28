@@ -111,6 +111,15 @@
       "methods": [],
       "signals": [
         { "name": "pressed", "arguments": [] }
+      ],
+      "enums": [
+        {
+          "name": "ActionMode",
+          "values": [
+            { "name": "ACTION_MODE_BUTTON_PRESS", "value": 0 },
+            { "name": "ACTION_MODE_BUTTON_RELEASE", "value": 1 }
+          ]
+        }
       ]
     },
     {

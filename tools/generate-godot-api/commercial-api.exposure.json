@@ -1,0 +1,21 @@
+{
+  "classes": [
+    "Object",
+    "Node",
+    "SceneTree",
+    "Resource",
+    "PackedScene",
+    "Control",
+    "Label",
+    "Button",
+    "TextureRect",
+    "Engine",
+    "ProjectSettings",
+    "Input",
+    "Time"
+  ],
+  "includeSignals": true,
+  "includeEnums": true,
+  "includeProperties": true,
+  "includeMethods": true
+}

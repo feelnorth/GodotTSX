@@ -7,9 +7,7 @@ const EXPECTED_RUNTIME_EXPORTS = [
   "ButtonApi",
   "ButtonRef",
   "CallableVariant",
-  "CanvasItemApi",
   "Color",
-  "ColorRectApi",
   "ColorRectRef",
   "ControlApi",
   "DemoRuntime",
@@ -17,6 +15,7 @@ const EXPECTED_RUNTIME_EXPORTS = [
   "GODOT_GENERATED_PAPI_CLASS_DEFINITIONS",
   "GODOT_GENERATED_SINGLETONS",
   "GeneratedGodotApi",
+  "GeneratedGodotClassRegistry",
   "GodotApiClient",
   "GodotApiError",
   "GodotBridgeHost",
@@ -37,7 +36,6 @@ const EXPECTED_RUNTIME_EXPORTS = [
   "LabelApi",
   "LabelRef",
   "MemoryMiniGamePlatform",
-  "Node2DApi",
   "NodeApi",
   "NodeRef",
   "ObjectApi",
@@ -51,15 +49,12 @@ const EXPECTED_RUNTIME_EXPORTS = [
   "Rect2",
   "Rect2i",
   "ResourceApi",
-  "ResourceLoaderApi",
   "ResourceRef",
   "SceneTreeRef",
   "SignalRef",
   "SignalVariant",
   "SignalConnection",
   "SingletonRef",
-  "Sprite2DApi",
-  "Texture2DApi",
   "TimeApi",
   "Transform2D",
   "Transform3D",
@@ -267,29 +262,27 @@ assert.ok(sdk.GODOT_GENERATED_PAPI_CLASS_DEFINITIONS.some(definition => definiti
 const root = await generated.getNode("/root/Main");
 const label = await generated.createLabel();
 const button = await generated.createButton();
-const rect = await generated.createColorRect();
 await root.callAddChild(label);
 await root.callAddChild(button);
-await root.callAddChild(rect);
 await label.setText("hello");
 assert.equal(await label.text, "hello");
 await button.setText("go");
 await button.setDisabled(false);
-await rect.setColor(sdk.Color(1, 0, 0, 1));
-await rect.setSize(sdk.Vector2(32, 32));
+await button.setSize(sdk.Vector2(32, 32));
 const connection = await button.onPressed(() => {});
 assert.equal(connection instanceof sdk.GodotPapiSignalConnection, true);
 await connection.disconnect();
-assert.equal(await rect.isValid(), true);
+assert.equal(await button.isValid(), true);
 
-const resource = await generated.loadTexture2D("res://icon.svg");
-assert.equal(resource instanceof sdk.Texture2DApi, true);
-assert.equal(await resource.callGetWidth(), 64);
+const resource = await generated.loadResource("res://icon.svg");
+assert.equal(resource instanceof sdk.ResourceApi, true);
 const packed = await generated.loadPackedScene("res://scene.tscn");
 assert.equal((await packed.callInstantiate()) instanceof sdk.NodeApi, true);
-assert.equal(await (await generated.getResourceLoader()).callExists("res://icon.svg", "Texture2D"), true);
+assert.equal(await (await generated.getResourceLoader()).callMethod("exists", ["res://icon.svg", "Texture2D"]), true);
 assert.equal(await (await generated.getInput()).callIsActionPressed("ui_accept"), false);
 assert.equal(await (await generated.getTime()).callGetTicksMsec(), 99);
+assert.equal(sdk.GeneratedGodotClassRegistry.Button.className, "Button");
+assert.ok(sdk.GeneratedGodotClassRegistry.Button.signals.includes("pressed"));
 
 assert.equal(sdk.wrapGeneratedPapiObject(papi, label.toVariant()) instanceof sdk.LabelApi, true);
 assert.equal(sdk.isGodotObjectHandle(label.toVariant()), true);
@@ -373,17 +366,11 @@ assert.equal(sdk.createGodotCommercialApi(client).constructor.name, "GodotCommer
 const generatedConstructors = {
   ObjectApi: "Object",
   NodeApi: "Node",
-  CanvasItemApi: "CanvasItem",
   ControlApi: "Control",
   LabelApi: "Label",
   ButtonApi: "Button",
-  Node2DApi: "Node2D",
-  Sprite2DApi: "Sprite2D",
-  ColorRectApi: "ColorRect",
   ResourceApi: "Resource",
-  Texture2DApi: "Texture2D",
   PackedSceneApi: "PackedScene",
-  ResourceLoaderApi: "ResourceLoader",
   InputApi: "Input",
   TimeApi: "Time",
 };

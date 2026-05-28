@@ -1,17 +1,20 @@
 const fs = require("fs");
 const path = require("path");
 
-const [, , inputPath, outputPath] = process.argv;
+const [, , inputPath, outputPath, exposurePathArg] = process.argv;
 
 if (!inputPath || !outputPath) {
-  console.error("Usage: node tools/generate-godot-api/generate-godot-api.cjs <extension-api.json> <output.ts>");
+  console.error("Usage: node tools/generate-godot-api/generate-godot-api.cjs <extension-api.json> <output.ts> [exposure.json]");
   process.exit(1);
 }
 
 const api = JSON.parse(fs.readFileSync(inputPath, "utf8"));
-const classes = Array.isArray(api.classes) ? api.classes : [];
+const sourceClasses = Array.isArray(api.classes) ? api.classes : [];
 const singletons = Array.isArray(api.singletons) ? api.singletons : [];
-const classByName = new Map(classes.map(cls => [cls.name, cls]));
+const classByName = new Map(sourceClasses.map(cls => [cls.name, cls]));
+const exposure = readExposureConfig(exposurePathArg);
+const exposureClasses = exposure?.classes ? new Set(exposure.classes) : null;
+const classes = exposureClasses ? sourceClasses.filter(cls => exposureClasses.has(cls.name)) : sourceClasses;
 
 const TYPESCRIPT_RESERVED_IDENTIFIERS = new Set([
   "abstract",
@@ -150,8 +153,26 @@ function pascalName(name) {
   return camel[0].toUpperCase() + camel.slice(1);
 }
 
+function readExposureConfig(explicitPath) {
+  const exposurePath = explicitPath || path.join(__dirname, "commercial-api.exposure.json");
+  if (!fs.existsSync(exposurePath)) {
+    return null;
+  }
+  const config = JSON.parse(fs.readFileSync(exposurePath, "utf8"));
+  return {
+    classes: Array.isArray(config.classes) ? config.classes.map(String) : null,
+    includeSignals: config.includeSignals !== false,
+    includeEnums: config.includeEnums !== false,
+    includeProperties: config.includeProperties !== false,
+    includeMethods: config.includeMethods !== false,
+  };
+}
+
 function isKnownClassType(godotType) {
-  return classByName.has(godotType);
+  if (!classByName.has(godotType)) {
+    return false;
+  }
+  return exposureClasses ? exposureClasses.has(godotType) && classes.some(cls => cls.name === godotType) : true;
 }
 
 function classInherits(godotName, expectedBase) {
@@ -235,6 +256,22 @@ function collectInheritedItems(cls, field) {
     }
   }
   return [...byName.values()];
+}
+
+function collectExposedItems(cls, field) {
+  if (field === "properties" && exposure?.includeProperties === false) {
+    return [];
+  }
+  if (field === "methods" && exposure?.includeMethods === false) {
+    return [];
+  }
+  if (field === "signals" && exposure?.includeSignals === false) {
+    return [];
+  }
+  if (field === "enums" && exposure?.includeEnums === false) {
+    return [];
+  }
+  return collectInheritedItems(cls, field);
 }
 
 function methodNamesFor(items, prefix = "") {
@@ -346,28 +383,48 @@ function emitSignal(signal) {
   ].join("\n");
 }
 
-function emitClassDefinition(cls) {
+function emitClassDefinition(cls, properties, methods, signals) {
   return {
     className: cls.name,
     superClassName: cls.inherits,
     kind: classKindFor(cls),
-    properties: (cls.properties ?? []).map(prop => ({
+    properties: properties.map(prop => ({
       name: prop.name,
       godotName: prop.name,
       type: prop.type,
       readOnly: Boolean(prop.read_only),
     })),
-    methods: (cls.methods ?? []).map(method => ({
+    methods: methods.map(method => ({
       name: methodName(method.name),
       godotName: method.name,
       returnType: method.return_value?.type ?? "void",
       argumentTypes: (method.arguments ?? []).map(arg => arg.type ?? "Variant"),
     })),
-    signals: (cls.signals ?? []).map(signal => ({
+    signals: signals.map(signal => ({
       name: methodName(signal.name),
       godotName: signal.name,
       argumentTypes: (signal.arguments ?? []).map(arg => arg.type ?? "Variant"),
     })),
+  };
+}
+
+function enumMetadata(item) {
+  return {
+    name: item.name,
+    values: (item.values ?? []).map(value => ({
+      name: value.name,
+      value: value.value,
+    })),
+  };
+}
+
+function facadeClassMetadata(cls, properties, methods, signals, enums) {
+  return {
+    className: cls.name,
+    methods: methods.map(method => method.name),
+    properties: properties.map(prop => prop.name),
+    signals: signals.map(signal => signal.name),
+    enums: enums.map(enumMetadata),
   };
 }
 
@@ -380,8 +437,9 @@ lines.push("");
 
 const registry = [];
 const classDefinitions = [];
+const facadeClassRegistry = {};
 const coverage = {
-  classes: classes.length,
+  classes: sourceClasses.length,
   singletons: singletons.length,
   generatedClasses: 0,
   generatedProperties: 0,
@@ -392,9 +450,10 @@ const coverage = {
 
 for (const cls of classes) {
   const className = sanitizeIdentifier(`${cls.name}Api`);
-  const properties = collectInheritedItems(cls, "properties");
-  const methods = collectInheritedItems(cls, "methods");
-  const signals = collectInheritedItems(cls, "signals");
+  const properties = collectExposedItems(cls, "properties");
+  const methods = collectExposedItems(cls, "methods");
+  const signals = collectExposedItems(cls, "signals");
+  const enums = collectExposedItems(cls, "enums");
   coverage.generatedClasses += 1;
   coverage.generatedProperties += properties.length;
   coverage.generatedMethods += methods.length;
@@ -405,7 +464,8 @@ for (const cls of classes) {
     ...methodNamesFor(signals, "on"),
   ]);
   registry.push([cls.name, className]);
-  classDefinitions.push(emitClassDefinition(cls));
+  classDefinitions.push(emitClassDefinition(cls, properties, methods, signals));
+  facadeClassRegistry[cls.name] = facadeClassMetadata(cls, properties, methods, signals, enums);
   lines.push(`export class ${className} extends GodotPapiObjectProxy {`);
   lines.push(emitConstructor(className));
   for (const prop of properties) {
@@ -423,6 +483,9 @@ for (const cls of classes) {
 
 lines.push("export const GODOT_GENERATED_PAPI_CLASS_DEFINITIONS: readonly GodotPapiClassDefinition[] = ");
 lines.push(`${JSON.stringify(classDefinitions, null, 2)};`);
+lines.push("");
+lines.push("export const GeneratedGodotClassRegistry =");
+lines.push(`${JSON.stringify(facadeClassRegistry, null, 2)} as const;`);
 lines.push("");
 lines.push("type GeneratedPapiConstructor = new (runtime: GodotPapiRuntime, ref: ObjectRef) => GodotPapiObjectProxy;");
 lines.push("");
@@ -490,9 +553,9 @@ for (const [godotName, className] of registry) {
 for (const singleton of singletons) {
   const singletonName = sanitizeIdentifier(singleton.name);
   const singletonType = singleton.type ?? singleton.name;
-  const singletonClass = classByName.has(singletonType) ? `${sanitizeIdentifier(singletonType)}Api` : "GodotPapiObjectProxy";
+  const singletonClass = registry.some(([godotName]) => godotName === singletonType) ? `${sanitizeIdentifier(singletonType)}Api` : "GodotPapiObjectProxy";
   lines.push(`  get${pascalName(singletonName)}(): Promise<${singletonClass}> {`);
-  if (classByName.has(singletonType)) {
+  if (registry.some(([godotName]) => godotName === singletonType)) {
     lines.push(`    return this.runtime.getSingleton(${JSON.stringify(singleton.name)}, ${JSON.stringify(singletonType)}).then(ref => wrapGeneratedPapiObject<${singletonClass}>(this.runtime, ref));`);
   } else {
     lines.push(`    return this.runtime.getSingleton(${JSON.stringify(singleton.name)}, ${JSON.stringify(singletonType)});`);

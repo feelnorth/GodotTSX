@@ -1,9 +1,9 @@
 {
   "classes": 15,
   "singletons": 3,
-  "generatedClasses": 15,
-  "generatedProperties": 44,
-  "generatedMethods": 90,
-  "generatedSignals": 21,
+  "generatedClasses": 9,
+  "generatedProperties": 21,
+  "generatedMethods": 47,
+  "generatedSignals": 12,
   "generatedSingletonAccessors": 3
 }
