@@ -30,7 +30,10 @@
           return safePayload;
         } catch (error) {
           if (diagnostics && typeof diagnostics.recordError === 'function') {
-            diagnostics.recordError('godot-sdk-log-forward-failed', error, { source: safeSource });
+            var entry = diagnostics.recordError(error, undefined, 'godot-sdk-log-forward-failed');
+            if (entry && entry.payload) {
+              entry.payload.source = safeSource;
+            }
           }
         }
       }

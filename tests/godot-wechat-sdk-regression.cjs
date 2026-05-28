@@ -38,7 +38,7 @@ for (const fileName of sdkFiles) {
   }
 }
 
-function createSandbox() {
+function createSandbox(options = {}) {
   const runtimeLogs = [];
   const root = {
     console,
@@ -71,9 +71,11 @@ function createSandbox() {
         return {};
       },
     },
-    __jsbradgeEmitRuntimeLog(level, source, payload) {
-      runtimeLogs.push({ level, source, payload });
-    },
+    __jsbradgeEmitRuntimeLog:
+      options.emitRuntimeLog ||
+      function emitRuntimeLog(level, source, payload) {
+        runtimeLogs.push({ level, source, payload });
+      },
   };
   root.globalThis = root;
 
@@ -142,5 +144,21 @@ assert.ok(
 );
 
 assert.equal(context.globalThis.__jsbradgeGodotSDK, root.__jsbradgeGodotSDK);
+
+const throwingSandbox = createSandbox({
+  emitRuntimeLog() {
+    throw new Error('boom');
+  },
+});
+throwingSandbox.loadModule('index.js');
+
+const logForwardFailure = throwingSandbox.root.__jsbradgeGodotSDK.diagnostics
+  .getEntries()
+  .find((entry) => entry.level === 'error' && entry.source === 'godot-sdk-log-forward-failed');
+
+assert.ok(logForwardFailure, 'emitter failures should be recorded in diagnostics');
+assert.match(logForwardFailure.payload.error.message, /boom/);
+assert.equal(logForwardFailure.payload.error.code, 'Error');
+assert.equal(logForwardFailure.payload.source, 'godot-sdk');
 
 console.log('[godot-wechat-sdk] skeleton regression passed');
