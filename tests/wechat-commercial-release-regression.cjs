@@ -60,7 +60,9 @@ assert.match(report, /远程资源/);
 assert.match(report, /## Godot 微信小游戏商业 SDK/);
 assert.match(report, /SDK 版本：`0\.1\.0`/);
 assert.match(report, /入口：`godot-sdk\/index\.js`/);
-assert.match(report, /network[\s\S]*audio[\s\S]*media/);
+assertReportIncludesSdkModule(report, "network");
+assertReportIncludesSdkModule(report, "audio");
+assertReportIncludesSdkModule(report, "media");
 assert.match(report, /能力矩阵/);
 assertGodotSdkCapabilityRows(report);
 assert.match(report, /禁止微信侧业务重绘/);
@@ -114,6 +116,77 @@ function assertCommercialBoundaryManifest(manifest) {
 }
 
 function assertRejectsFallbackCommercialReport() {
+  const developmentProfileManifest = {
+    ...manifest,
+    releaseProfile: "development",
+  };
+  assertReportRejected(
+    "development-profile",
+    developmentProfileManifest,
+    remoteManifest,
+    /commercial releaseProfile|非 commercial releaseProfile/,
+    "Development package manifest must not produce a commercial release report.",
+  );
+
+  const validationOnlyRemoteManifest = {
+    ...remoteManifest,
+    releaseProfile: "validation-only",
+  };
+  assertReportRejected(
+    "remote-validation-profile",
+    manifest,
+    validationOnlyRemoteManifest,
+    /commercial remote releaseProfile|validation-only/,
+    "Validation-only remote manifest must not produce a commercial release report.",
+  );
+
+  const headlessRemoteManifest = {
+    ...remoteManifest,
+    renderStrategy: "headless-canvas-validation",
+  };
+  assertReportRejected(
+    "remote-headless-render-strategy",
+    manifest,
+    headlessRemoteManifest,
+    /validation\/fallback|headless-canvas-validation/,
+    "Headless remote manifest must not produce a commercial release report.",
+  );
+
+  const markerOnlyPackageManifest = {
+    ...manifest,
+    renderStrategy: "godot-webgl-direct",
+    commercialReadiness: "commercial",
+    expectedRuntimeLogs: ["wechat-canvas-visual-ready"],
+    godot: {
+      ...(manifest.godot || {}),
+      renderStrategy: {
+        ...((manifest.godot && manifest.godot.renderStrategy) || {}),
+        mode: "godot-webgl-direct",
+        commercialReadiness: "commercial",
+        screenCanvasVisualFallback: false,
+      },
+    },
+  };
+  assertReportRejected(
+    "marker-only-package",
+    markerOnlyPackageManifest,
+    remoteManifest,
+    /fallback\/validation|wechat-canvas-visual-ready|fallback/,
+    "Marker-only package manifest must not produce a commercial release report.",
+  );
+
+  const markerOnlyRemoteManifest = {
+    ...remoteManifest,
+    diagnostics: ["direct visual overlay"],
+  };
+  assertReportRejected(
+    "marker-only-remote",
+    manifest,
+    markerOnlyRemoteManifest,
+    /fallback\/validation|direct visual overlay|fallback/,
+    "Marker-only remote manifest must not produce a commercial release report.",
+  );
+
   const fallbackManifest = {
     ...manifest,
     renderStrategy: "headless-canvas-validation",
@@ -218,6 +291,27 @@ function assertRejectsFallbackCommercialReport() {
       "String godot.renderStrategy fallback manifest must not produce a commercial release report.",
     );
   }
+}
+
+function assertReportRejected(name, packageManifestFixture, remoteManifestFixture, errorPattern, message) {
+  const negativeRoot = fs.mkdtempSync(path.join(root, `.generated-checks/wechat-commercial-release-negative-${name}-`));
+  assert.throws(
+    () =>
+      writeWechatCommercialReleaseReport({
+        root: negativeRoot,
+        packageManifest: packageManifestFixture,
+        remoteManifest: remoteManifestFixture,
+      }),
+    errorPattern,
+  );
+  assert.ok(
+    !fs.existsSync(path.join(negativeRoot, ".generated-checks", "wechat-commercial-release", "wechat-commercial-release.md")),
+    message,
+  );
+}
+
+function assertReportIncludesSdkModule(report, moduleName) {
+  assert.match(report, new RegExp(`模块：[^\\n]*${moduleName}`));
 }
 
 function assertGodotSdkCapabilityRows(report) {

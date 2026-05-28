@@ -8,6 +8,17 @@ const REJECTED_RENDER_STRATEGY_PATTERN = /validation|fallback/i;
 const REJECTED_PAYLOAD_MARKER_PATTERN = /wechat-canvas-visual-ready|marker fallback|marker-fallback|direct visual overlay/i;
 
 function assertCommercialReleaseManifest(packageManifest, remoteManifest) {
+  if (!packageManifest || packageManifest.releaseProfile !== "commercial") {
+    throw new Error("商业发布报告拒绝非 commercial releaseProfile");
+  }
+  if (
+    remoteManifest &&
+    Object.prototype.hasOwnProperty.call(remoteManifest, "releaseProfile") &&
+    remoteManifest.releaseProfile !== "commercial"
+  ) {
+    throw new Error("商业发布报告拒绝非 commercial remote releaseProfile");
+  }
+
   const packageRenderStrategy = packageManifest && packageManifest.renderStrategy;
   const packageRenderStrategyObject =
     packageRenderStrategy && typeof packageRenderStrategy === "object" ? packageRenderStrategy : {};
@@ -15,11 +26,22 @@ function assertCommercialReleaseManifest(packageManifest, remoteManifest) {
     packageManifest && packageManifest.godot && packageManifest.godot.renderStrategy;
   const godotRenderStrategy =
     godotRenderStrategyValue && typeof godotRenderStrategyValue === "object" ? godotRenderStrategyValue : {};
+  const remoteRenderStrategy = remoteManifest && remoteManifest.renderStrategy;
+  const remoteRenderStrategyObject =
+    remoteRenderStrategy && typeof remoteRenderStrategy === "object" ? remoteRenderStrategy : {};
+  const remoteGodotRenderStrategyValue =
+    remoteManifest && remoteManifest.godot && remoteManifest.godot.renderStrategy;
+  const remoteGodotRenderStrategy =
+    remoteGodotRenderStrategyValue && typeof remoteGodotRenderStrategyValue === "object" ? remoteGodotRenderStrategyValue : {};
   const renderStrategyValues = [
     packageRenderStrategy,
     packageRenderStrategyObject.mode,
     godotRenderStrategyValue,
     godotRenderStrategy.mode,
+    remoteRenderStrategy,
+    remoteRenderStrategyObject.mode,
+    remoteGodotRenderStrategyValue,
+    remoteGodotRenderStrategy.mode,
   ].filter(value => typeof value === "string");
   const rejectedStrategy = renderStrategyValues.find(value => REJECTED_RENDER_STRATEGY_PATTERN.test(value));
   if (rejectedStrategy) {
@@ -27,8 +49,11 @@ function assertCommercialReleaseManifest(packageManifest, remoteManifest) {
   }
   const commercialReadinessValues = [
     packageManifest && packageManifest.commercialReadiness,
+    remoteManifest && remoteManifest.commercialReadiness,
     packageRenderStrategyObject.commercialReadiness,
     godotRenderStrategy.commercialReadiness,
+    remoteRenderStrategyObject.commercialReadiness,
+    remoteGodotRenderStrategy.commercialReadiness,
   ].filter(value => typeof value === "string");
   const rejectedCommercialReadiness = commercialReadinessValues.find(value =>
     REJECTED_RENDER_STRATEGY_PATTERN.test(value),
@@ -45,6 +70,12 @@ function assertCommercialReleaseManifest(packageManifest, remoteManifest) {
     throw new Error("商业发布报告拒绝 validation/fallback 渲染策略：screenCanvasVisualFallback=true 不是商业发布包");
   }
   if (godotRenderStrategy.screenCanvasVisualFallback === true) {
+    throw new Error("商业发布报告拒绝 validation/fallback 渲染策略：screenCanvasVisualFallback=true 不是商业发布包");
+  }
+  if (remoteRenderStrategyObject.screenCanvasVisualFallback === true) {
+    throw new Error("商业发布报告拒绝 validation/fallback 渲染策略：screenCanvasVisualFallback=true 不是商业发布包");
+  }
+  if (remoteGodotRenderStrategy.screenCanvasVisualFallback === true) {
     throw new Error("商业发布报告拒绝 validation/fallback 渲染策略：screenCanvasVisualFallback=true 不是商业发布包");
   }
   const payload = JSON.stringify({ packageManifest, remoteManifest });
