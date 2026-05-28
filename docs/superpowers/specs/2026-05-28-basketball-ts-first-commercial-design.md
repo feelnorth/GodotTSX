@@ -166,6 +166,9 @@ runtime log 需要保留 `fatalCount=0`、`errors=0` 的硬门槛。任何 TS be
 - 微信 runtime 证据显示发球、触摸、计分来自 TS behaviour 链路。
 - Godot 仍然输出真实 3D 场景和真实物理对象。
 - 微信侧没有篮球玩法实现或自绘 fallback。
+- 微信人工包必须远程加载 `.pck`，且默认跳过 PAPI smoke。
+- 本地/编辑器 TS-first 阶段必须有 `test:basketball-local-ts-first` 证据。
+- `editor_ts_first_enabled` 打开后，Godot 不得用 GDScript `_input -> shoot_ball` 作为玩法入口。
 - 文档明确记录当前适配器仍未达到完整 Puerts 商业 API 面，只是完成 Basketball TS-first 商业切片。
 
 ## 风险与缓解

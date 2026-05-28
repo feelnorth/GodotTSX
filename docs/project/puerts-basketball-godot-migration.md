@@ -79,6 +79,14 @@ Basketball commercial profile 的玩法验收以 `sample-game/puerts-basketball`
 
 微信 final acceptance 需要同时满足真实 Godot 3D 场景可见、TS touch/update 发球、TS trigger score 链路、无 fatal/error、无 canvas/marker/direct visual fallback。Godot headless 中保留的 `shoot_ball`、`record_prescore`、`record_score` 断言只证明 PAPI 服务能力可用，不作为商业 TS-first 玩法通过证据。
 
+## 微信人工验收通过后的 TS-first 收敛
+
+截至 2026-05-28，Basketball 微信人工验收已通过：Godot WebGL direct 渲染真实 Godot 3D 篮球场景，`.pck` 通过远程资源加载，人工包默认不运行 `runPapiRuntimeSmoke()`，避免自动投篮和计分污染人工画面。
+
+下一阶段的商业目标是让 Godot 本地/编辑器验收也以 `sample-game/puerts-basketball` 的 TypeScript 玩法链路为准。`BasketballGameManager.gd` 保留场景、物理、PAPI service 和本地调试宿主职责，但在 `editor_ts_first_enabled` 或 Web 模式下不再用 `_input -> shoot_ball` 作为玩法入口。
+
+当前本地 TS-first 证据由 `npm run test:basketball-local-ts-first` 提供；它加载同一份 Basketball TS bundle，验证触摸、发球、重生、预得分和得分均来自 TS behaviour。后续若接入 Godot 编辑器内 Node/Socket host，应继续复用这条 TS behaviour host 语义，而不是在 GDScript 里重写玩法。
+
 ### 表现一致性阶段执行记录
 
 - `npm run check`：PASS。
@@ -93,9 +101,9 @@ Basketball commercial profile 的玩法验收以 `sample-game/puerts-basketball`
 - Puerts 微信 reference 的真实 DevTools 截图和 `runtime-log.json` 尚未采集，当前只能记录为环境阻塞，不能写成 reference 已捕获。
 - Godot 微信 candidate 仍必须用真实 Puerts reference evidence 进行双包对比；若 candidate 仍黑屏或缺玩法证据，状态必须写为未通过，不能声明商业验收完成。
 
-## 未完成硬阻塞
+## 后续硬约束与风险
 
-- Renderer：`godot-webgl-direct` 当前被 Godot Compatibility shader uniform 限制阻塞，必须走 Godot shader 裁剪/改写或商业 custom renderer，不能用 marker fallback 验收最终篮球项目。
+- Renderer：`godot-webgl-direct` 已作为 Basketball 微信人工验收路径使用；后续仍必须保持真实 Godot 3D 输出，不能退回 marker/canvas/direct visual fallback。
 - 资产精校：Puerts FBX 已进入 Godot 场景，但相机、比例、篮筐碰撞、球 prefab 参数仍需继续对照 Unity 场景精校。
 - 业务 TS 打包与 DevTools gate：`sample-game/puerts-basketball` 已能作为独立 Puerts-style resource 编译并通过微信包结构校验；`JSBRADGE_WECHAT_PROFILE=basketball` 会临时导出 Godot Basketball scene、恢复 `project.godot`，并把 profile/main scene/resource source 写入微信包 manifest。`npm run test:wechat-basketball-runtime-log` 已固化远程 `.pck`、DevTools 项目缓存裁剪、重启预算、20s 稳定等待和 Console 截图 marker gate，当前 Basketball profile 在 DevTools 中无 runtime 红错。
 
