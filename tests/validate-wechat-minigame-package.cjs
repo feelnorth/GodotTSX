@@ -220,6 +220,9 @@ async function main() {
   assert.match(gameJs, /__jsbradgeRuntimeLogs/);
   assert.match(gameJs, /__jsbradgeRecordRuntimeLog/);
   assert.match(gameJs, /__jsbradgePapiSmoke/);
+  assert.match(gameJs, /function shouldRunPapiSmoke\(\)/);
+  assert.match(gameJs, /__jsbradgeRuntimeLogEndpoint\s*\|\|\s*root\.__jsbradgeRuntimeLogSession/);
+  assert.match(gameJs, /papi-smoke-skipped/);
   assert.match(gameJs, /normalizeGodotEvent/);
   assert.match(gameJs, /godot-event-ignored/);
   assert.match(gameJs, /__jsbradgeLoadPuertsMiniGameModule/);
@@ -243,6 +246,11 @@ async function main() {
   assert.match(gameJs, /installGodotJsBehaviourRuntime/);
   assert.match(gameJs, /godot-js-behaviour-host-installed/);
   assert.match(gameJs, /papi-basketball-smoke-passed/);
+  assert.match(
+    gameJs,
+    /if \(!shouldRunPapiSmoke\(\)\)[\s\S]*manual-commercial-runtime[\s\S]*papi-smoke-skipped[\s\S]*Promise\.resolve/,
+    "manual WeChat commercial runtime must not auto-run PAPI smoke or mutate the basketball game state.",
+  );
   assertBasketballTsFirstRuntime(gameJs, manifest);
   if (expectedProfile.name === "basketball") {
     assertWechatCompatibleBasketballTextureImport();

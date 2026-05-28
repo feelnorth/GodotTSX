@@ -64,7 +64,8 @@ func _ready() -> void:
 	_hide_direct_visual_overlay_when_disabled()
 	_connect_score_triggers()
 	_register_commercial_handles()
-	spawn_ball()
+	if _should_use_local_gdscript_gameplay():
+		spawn_ball()
 	var bridge := get_node_or_null(bridge_runtime_path)
 	if bridge != null and bridge.has_method("initialize"):
 		bridge.initialize()
@@ -80,6 +81,8 @@ func _process(delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if not _should_use_local_gdscript_gameplay():
+		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
 			begin_press(false)
@@ -356,6 +359,10 @@ func _create_ball() -> RigidBody3D:
 
 func _schedule_next_ball() -> void:
 	_respawn_remaining_sec = 0.5
+
+
+func _should_use_local_gdscript_gameplay() -> bool:
+	return not OS.has_feature("web")
 
 
 func _clear_spawned_balls() -> void:

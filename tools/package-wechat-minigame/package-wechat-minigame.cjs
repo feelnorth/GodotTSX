@@ -442,9 +442,17 @@ function createGameJs(
     root.__jsbradgeGodotEngine = engine;
     recordRuntimeLog("info", "engine-created", { hasCanvas: Boolean(canvas) });
     let papiSmokeStarted = false;
+    function shouldRunPapiSmoke() {
+      return Boolean(root.__jsbradgeRuntimeLogEndpoint || root.__jsbradgeRuntimeLogSession);
+    }
     function startPapiSmokeOnce(reason) {
       if (papiSmokeStarted) {
         return root.__jsbradgeGodotPapiSmokePromise;
+      }
+      if (!shouldRunPapiSmoke()) {
+        root.__jsbradgePapiSmoke = { status: "skipped", reason: "manual-commercial-runtime" };
+        recordRuntimeLog("info", "papi-smoke-skipped", root.__jsbradgePapiSmoke);
+        return Promise.resolve(root.__jsbradgePapiSmoke);
       }
       papiSmokeStarted = true;
       recordRuntimeLog("info", "godot-started", { reason: reason || "engine-start" });

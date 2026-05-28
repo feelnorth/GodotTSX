@@ -10,6 +10,10 @@ const validationSource = fs.readFileSync(
   path.join(root, "godot-js-bridge-demo", "tests", "headless_basketball_validation.gd"),
   "utf8",
 );
+const managerSource = fs.readFileSync(
+  path.join(root, "godot-js-bridge-demo", "scripts", "basketball", "basketball_game_manager.gd"),
+  "utf8",
+);
 const parityRunnerSource = fs.readFileSync(
   path.join(root, "tests", "run-godot-basketball-parity.cjs"),
   "utf8",
@@ -47,6 +51,21 @@ assert.match(
   courtTextureImportSource,
   /^mipmaps\/generate=true$/m,
   "Godot basketball court texture import must preserve Unity enableMipMap: 1.",
+);
+assert.match(
+  managerSource,
+  /func _should_use_local_gdscript_gameplay\(\)[\s\S]*not OS\.has_feature\("web"\)/,
+  "Basketball commercial Web runtime must reserve gameplay input/spawn ownership for TS, not local GDScript.",
+);
+assert.match(
+  managerSource,
+  /func _input\(event: InputEvent\)[\s\S]*if not _should_use_local_gdscript_gameplay\(\):[\s\S]*return/,
+  "Basketball Web input must not double-dispatch through the legacy GDScript gameplay path.",
+);
+assert.match(
+  managerSource,
+  /if _should_use_local_gdscript_gameplay\(\):\s*[\r\n]+\s*spawn_ball\(\)/,
+  "Basketball Web runtime must not pre-spawn a GDScript-owned ball before TS Start spawns the commercial ball.",
 );
 
 console.log("Godot basketball review regression checks passed.");
