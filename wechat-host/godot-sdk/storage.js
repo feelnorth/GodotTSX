@@ -12,6 +12,13 @@
   function createStorage(options) {
     var settings = options || {};
     var wx = settings.wx || {};
+    var diagnostics = settings.diagnostics;
+
+    function record(error, code, source) {
+      if (diagnostics && typeof diagnostics.recordError === 'function') {
+        diagnostics.recordError(error, code, source);
+      }
+    }
 
     function setJson(key, value) {
       if (!key) {
@@ -25,6 +32,7 @@
         wx.setStorageSync(key, JSON.stringify(value));
         return ok(true);
       } catch (error) {
+        record(error, 'STORAGE_SET_FAILED', 'godot-sdk-storage-set-failed');
         return fail('STORAGE_SET_FAILED', error.message || String(error), error);
       }
     }
@@ -44,6 +52,7 @@
         }
         return ok(typeof raw === 'string' ? JSON.parse(raw) : raw);
       } catch (error) {
+        record(error, 'STORAGE_GET_FAILED', 'godot-sdk-storage-get-failed');
         return fail('STORAGE_GET_FAILED', error.message || String(error), error);
       }
     }
@@ -60,6 +69,7 @@
         wx.removeStorageSync(key);
         return ok(true);
       } catch (error) {
+        record(error, 'STORAGE_REMOVE_FAILED', 'godot-sdk-storage-remove-failed');
         return fail('STORAGE_REMOVE_FAILED', error.message || String(error), error);
       }
     }

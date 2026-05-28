@@ -32,6 +32,12 @@
       );
     }
 
+    function deferCallbackFallback(apiName, settle) {
+      setTimeout(function () {
+        settle(callbackNotInvoked(apiName));
+      }, 0);
+    }
+
     function authorize(params) {
       if (typeof wx.authorize !== 'function') {
         return Promise.resolve(fail('WX_API_UNAVAILABLE', 'wx.authorize is unavailable'));
@@ -62,8 +68,8 @@
             }, function (error) {
               settle(fail('WX_AUTHORIZE_FAILED', messageFromError(error), error));
             });
-          } else if (!settled && task === undefined) {
-            settle(callbackNotInvoked('authorize'));
+          } else if (!settled) {
+            deferCallbackFallback('authorize', settle);
           }
         } catch (error) {
           record(error, 'WX_AUTHORIZE_FAILED', 'godot-sdk-auth-authorize');

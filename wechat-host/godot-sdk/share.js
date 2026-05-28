@@ -24,6 +24,20 @@
       }
     }
 
+    function callbackNotInvoked(apiName) {
+      return fail(
+        'WX_CALLBACK_NOT_INVOKED',
+        'wx.' + apiName + ' did not invoke success or fail callback.',
+        { api: apiName },
+      );
+    }
+
+    function deferCallbackFallback(apiName, settle) {
+      setTimeout(function () {
+        settle(callbackNotInvoked(apiName));
+      }, 0);
+    }
+
     function callWx(name, params, failCode, source) {
       if (typeof wx[name] !== 'function') {
         return Promise.resolve(fail('WX_API_UNAVAILABLE', 'wx.' + name + ' is unavailable'));
@@ -58,7 +72,7 @@
               settle(fail(failCode, messageFromError(error), error));
             });
           } else if (!settled) {
-            settle(ok(result));
+            deferCallbackFallback(name, settle);
           }
         } catch (error) {
           record(error, failCode, source);
