@@ -44,7 +44,7 @@ declare type GodotWechatSdkLike = {
         remove?: (key: string) => GodotWechatSdkResult<unknown>;
     };
     readonly audio?: {
-        createAudio?: (src: string) => GodotWechatSdkResult<MiniGameAudio>;
+        createAudio?: (src: string) => GodotWechatSdkResult<unknown>;
     };
 };
 declare type WxLike = {

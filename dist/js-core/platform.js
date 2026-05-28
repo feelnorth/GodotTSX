@@ -153,7 +153,7 @@ export class WeChatMiniGamePlatform {
     tryCreateSdkAudio(src) {
         try {
             const result = this.godotSdk?.audio?.createAudio?.(src);
-            if (result?.ok === true) {
+            if (result?.ok === true && isMiniGameAudioLike(result.value)) {
                 return result.value;
             }
         }
@@ -173,11 +173,15 @@ export class WeChatMiniGamePlatform {
         return path;
     }
     capability(name) {
+        const hasSdkStorage = typeof this.godotSdk?.storage?.setJson === "function" && typeof this.godotSdk?.storage?.getJson === "function";
+        const hasWxStorage = typeof this.wx.setStorageSync === "function" && typeof this.wx.getStorageSync === "function";
+        const hasSdkAudio = typeof this.godotSdk?.audio?.createAudio === "function";
+        const hasWxAudio = typeof this.wx.createInnerAudioContext === "function";
         const capabilities = {
-            storage: typeof this.wx.setStorageSync === "function" && typeof this.wx.getStorageSync === "function",
+            storage: hasSdkStorage || hasWxStorage,
             lifecycle: typeof this.wx.onShow === "function" && typeof this.wx.onHide === "function",
             touch: typeof this.wx.onTouchStart === "function",
-            audio: typeof this.wx.createInnerAudioContext === "function",
+            audio: hasSdkAudio || hasWxAudio,
             assetPath: true,
         };
         return capabilities[name] ?? false;
@@ -189,6 +193,17 @@ export function createMiniGamePlatform(wx) {
 function findGlobalGodotWechatSdk() {
     const globalRoot = globalThis;
     return globalRoot.__jsbradgeGodotSDK;
+}
+function isMiniGameAudioLike(value) {
+    if (!value || typeof value !== "object") {
+        return false;
+    }
+    const audio = value;
+    return (typeof audio.src === "string" &&
+        typeof audio.play === "function" &&
+        typeof audio.pause === "function" &&
+        typeof audio.stop === "function" &&
+        typeof audio.destroy === "function");
 }
 class MemoryMiniGameAudio {
     constructor(src) {

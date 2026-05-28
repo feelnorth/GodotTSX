@@ -49,7 +49,7 @@ type GodotWechatSdkLike = {
     remove?: (key: string) => GodotWechatSdkResult<unknown>;
   };
   readonly audio?: {
-    createAudio?: (src: string) => GodotWechatSdkResult<MiniGameAudio>;
+    createAudio?: (src: string) => GodotWechatSdkResult<unknown>;
   };
 };
 
@@ -259,8 +259,8 @@ export class WeChatMiniGamePlatform implements MiniGamePlatform {
   private tryCreateSdkAudio(src: string): MiniGameAudio | undefined {
     try {
       const result = this.godotSdk?.audio?.createAudio?.(src);
-      if (result?.ok === true) {
-        return result.value as MiniGameAudio;
+      if (result?.ok === true && isMiniGameAudioLike(result.value)) {
+        return result.value;
       }
     } catch (error) {
       // Fall back to wx audio when the SDK is present but unavailable.
@@ -280,11 +280,16 @@ export class WeChatMiniGamePlatform implements MiniGamePlatform {
   }
 
   capability(name: string): boolean {
+    const hasSdkStorage =
+      typeof this.godotSdk?.storage?.setJson === "function" && typeof this.godotSdk?.storage?.getJson === "function";
+    const hasWxStorage = typeof this.wx.setStorageSync === "function" && typeof this.wx.getStorageSync === "function";
+    const hasSdkAudio = typeof this.godotSdk?.audio?.createAudio === "function";
+    const hasWxAudio = typeof this.wx.createInnerAudioContext === "function";
     const capabilities: Record<string, boolean> = {
-      storage: typeof this.wx.setStorageSync === "function" && typeof this.wx.getStorageSync === "function",
+      storage: hasSdkStorage || hasWxStorage,
       lifecycle: typeof this.wx.onShow === "function" && typeof this.wx.onHide === "function",
       touch: typeof this.wx.onTouchStart === "function",
-      audio: typeof this.wx.createInnerAudioContext === "function",
+      audio: hasSdkAudio || hasWxAudio,
       assetPath: true,
     };
     return capabilities[name] ?? false;
@@ -298,6 +303,20 @@ export function createMiniGamePlatform(wx?: WxLike | null): MiniGamePlatform {
 function findGlobalGodotWechatSdk(): GodotWechatSdkLike | undefined {
   const globalRoot = globalThis as { __jsbradgeGodotSDK?: GodotWechatSdkLike };
   return globalRoot.__jsbradgeGodotSDK;
+}
+
+function isMiniGameAudioLike(value: unknown): value is MiniGameAudio {
+  if (!value || typeof value !== "object") {
+    return false;
+  }
+  const audio = value as Partial<MiniGameAudio>;
+  return (
+    typeof audio.src === "string" &&
+    typeof audio.play === "function" &&
+    typeof audio.pause === "function" &&
+    typeof audio.stop === "function" &&
+    typeof audio.destroy === "function"
+  );
 }
 
 class MemoryMiniGameAudio implements MiniGameAudio {

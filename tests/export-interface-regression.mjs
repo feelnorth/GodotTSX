@@ -402,7 +402,7 @@ const platformWithSdk = sdk.createMiniGamePlatform({
     audio: {
       createAudio(src) {
         calls.push(["createAudio", src]);
-        return { ok: true, value: { src } };
+        return { ok: true, value: { src, play() {}, pause() {}, stop() {}, destroy() {} } };
       },
     },
   },
@@ -410,12 +410,55 @@ const platformWithSdk = sdk.createMiniGamePlatform({
 });
 platformWithSdk.setStorage("profile", { level: 5 });
 assert.deepEqual(platformWithSdk.getStorage("profile"), { fromSdk: true });
-assert.deepEqual(platformWithSdk.createAudio("user://sfx.mp3"), { src: "user://sfx.mp3" });
+const sdkAudio = platformWithSdk.createAudio("user://sfx.mp3");
+assert.equal(sdkAudio.src, "user://sfx.mp3");
+assert.equal(typeof sdkAudio.play, "function");
+assert.equal(typeof sdkAudio.pause, "function");
+assert.equal(typeof sdkAudio.stop, "function");
+assert.equal(typeof sdkAudio.destroy, "function");
 assert.deepEqual(calls, [
   ["setJson", "profile", { level: 5 }],
   ["getJson", "profile"],
   ["createAudio", "user://sfx.mp3"],
 ]);
+
+const platformWithInvalidSdkAudio = sdk.createMiniGamePlatform({
+  __jsbradgeGodotSDK: {
+    audio: {
+      createAudio(src) {
+        return { ok: true, value: { src } };
+      },
+    },
+  },
+  getSystemInfoSync: () => ({ platform: "wechat" }),
+});
+const fallbackAudio = platformWithInvalidSdkAudio.createAudio("user://bad-sfx.mp3");
+assert.equal(fallbackAudio.src, "user://bad-sfx.mp3");
+assert.equal(typeof fallbackAudio.play, "function");
+assert.equal(typeof fallbackAudio.pause, "function");
+assert.equal(typeof fallbackAudio.stop, "function");
+assert.equal(typeof fallbackAudio.destroy, "function");
+
+const sdkOnlyPlatform = sdk.createMiniGamePlatform({
+  __jsbradgeGodotSDK: {
+    storage: {
+      setJson() {
+        return { ok: true, value: undefined };
+      },
+      getJson() {
+        return { ok: true, value: undefined };
+      },
+    },
+    audio: {
+      createAudio(src) {
+        return { ok: true, value: { src, play() {}, pause() {}, stop() {}, destroy() {} } };
+      },
+    },
+  },
+  getSystemInfoSync: () => ({ platform: "wechat" }),
+});
+assert.equal(sdkOnlyPlatform.capability("storage"), true);
+assert.equal(sdkOnlyPlatform.capability("audio"), true);
 
 assert.equal(new sdk.GodotApiError("bad", "papi.object.call", "api_1", "bad_call").errorCode, "bad_call");
 assert.equal(new sdk.SignalConnection(client, root.ref, "ready", "callback_export") instanceof sdk.SignalConnection, true);
