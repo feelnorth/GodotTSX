@@ -3,6 +3,7 @@ import {
   createGodotBehaviourContext,
   createCommercialDiagnostics,
   createGodotCommercialApi,
+  createMiniGamePlatform,
   GeneratedGodotInheritanceRegistry,
   GodotBehaviour,
   GodotBehaviourRegistry,
@@ -174,6 +175,7 @@ const audio: MiniGameAudio = {
   destroy() {},
 };
 const platform: MiniGamePlatform = new MemoryMiniGamePlatform();
+createMiniGamePlatform({ __jsbradgeGodotSDK: {} } as never);
 expectType<MiniGameSystemInfo>(systemInfo);
 expectType<MiniGameTouchPoint>(touch);
 expectType<MiniGameAudio>(audio);

@@ -46,11 +46,11 @@
     },
     instantiateWasm: instantiateWasmResponse,
   };
-  emitRuntimeLog("info", "wechat-adapter-started", {
+  emitAdapterLog("info", "wechat-adapter-started", {
     version: "0.1.0",
     strategy: root.__jsbradgeRenderStrategy,
   });
-  emitRuntimeLog("info", "adapter-installed", { version: "0.1.0" });
+  emitAdapterLog("info", "adapter-installed", { version: "0.1.0" });
 
   function shouldUseNativeFetch() {
     try {
@@ -525,6 +525,58 @@
     }
   }
 
+  function getGodotSdk() {
+    const rootSdk = safeGetValue(root, "__jsbradgeGodotSDK");
+    if (rootSdk && typeof rootSdk === "object") {
+      return rootSdk;
+    }
+    const gameGlobal = safeGetValue(root, "GameGlobal");
+    if (!gameGlobal || typeof gameGlobal !== "object") {
+      return null;
+    }
+    const godotNamespace = safeGetValue(gameGlobal, "godotNamespace");
+    if (!godotNamespace || typeof godotNamespace !== "object") {
+      return null;
+    }
+    const namespaceSdk = safeGetValue(godotNamespace, "sdk");
+    return namespaceSdk && typeof namespaceSdk === "object" ? namespaceSdk : null;
+  }
+
+  function emitAdapterLog(level, source, payload) {
+    const sdk = getGodotSdk();
+    const logger = sdk && safeGetValue(sdk, "logger");
+    const emit = logger && safeGetValue(logger, "emit");
+    if (typeof emit === "function") {
+      const originalForwarder = safeGetValue(root, "__jsbradgeEmitRuntimeLog");
+      let forwarded = false;
+      try {
+        if (emit.length >= 3) {
+          emit.call(logger, level, source, payload);
+        } else {
+          safeSetValue(root, "__jsbradgeEmitRuntimeLog", function emitAdapterSdkLog(sdkLevel) {
+            forwarded = true;
+            emitRuntimeLog(sdkLevel || level, source, payload);
+          });
+          emit.call(logger, level, {
+            event: source,
+            source,
+            detail: normalizeRuntimeLogArg(payload),
+          });
+        }
+        if (emit.length >= 3 || forwarded) {
+          return;
+        }
+      } catch (error) {
+        // Fall through to the adapter's runtime logger.
+      } finally {
+        if (emit.length < 3) {
+          safeSetValue(root, "__jsbradgeEmitRuntimeLog", originalForwarder || emitRuntimeLog);
+        }
+      }
+    }
+    emitRuntimeLog(level, source, payload);
+  }
+
   function createRuntimeLogEntry(level, source, detail) {
     return {
       level,
@@ -957,7 +1009,7 @@
       installed: installed.slice(),
       dispatchTargets: ["window", "document", "screen-canvas"],
     });
-    emitRuntimeLog("info", "wechat-input-lifecycle-installed", root.__jsbradgeWechatInputLifecycle);
+    emitAdapterLog("info", "wechat-input-lifecycle-installed", root.__jsbradgeWechatInputLifecycle);
 
     function registerWxEvent(apiName, eventType, createEvent) {
       if (!wx || typeof wx[apiName] !== "function") {
@@ -970,7 +1022,7 @@
         });
         installed.push({ api: apiName, event: eventType });
       } catch (error) {
-        emitRuntimeLog("warn", "wechat-input-lifecycle-register-failed", { api: apiName, error });
+        emitAdapterLog("warn", "wechat-input-lifecycle-register-failed", { api: apiName, error });
       }
     }
   }
@@ -1099,7 +1151,7 @@
     if (count !== 1 && count % 30 !== 0) {
       return;
     }
-    emitRuntimeLog("info", "wechat-input-lifecycle-event", {
+    emitAdapterLog("info", "wechat-input-lifecycle-event", {
       type,
       count,
       touches: Array.isArray(event.touches) ? event.touches.length : 0,
@@ -1320,7 +1372,7 @@
     if (canvases.indexOf(canvas) < 0) {
       canvases.push(canvas);
     }
-    emitRuntimeLog("info", "canvas-created", {
+    emitAdapterLog("info", "canvas-created", {
       id: safeGetValue(canvas, "id"),
       source,
       width: getNumberProperty(canvas, "width", width),

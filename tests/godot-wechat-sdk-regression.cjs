@@ -167,6 +167,8 @@ const { context, loadModule, runtimeLogs, root } = createSandbox();
 loadModule('index.js');
 
 assert.ok(root.__jsbradgeGodotSDK, 'SDK should mount on globalThis.__jsbradgeGodotSDK');
+assert.strictEqual(root.GameGlobal.godotNamespace.sdk.version, '0.1.0');
+assert.ok(root.__jsbradgeGodotSDK.logger);
 assert.equal(
   root.GameGlobal.godotNamespace.sdk,
   root.__jsbradgeGodotSDK,

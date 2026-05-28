@@ -37,7 +37,24 @@ export interface MiniGamePlatform {
   capability(name: string): boolean;
 }
 
+type GodotWechatSdkResult<TValue> = {
+  readonly ok?: boolean;
+  readonly value?: TValue;
+};
+
+type GodotWechatSdkLike = {
+  readonly storage?: {
+    setJson?: (key: string, value: unknown) => GodotWechatSdkResult<unknown>;
+    getJson?: (key: string) => GodotWechatSdkResult<unknown>;
+    remove?: (key: string) => GodotWechatSdkResult<unknown>;
+  };
+  readonly audio?: {
+    createAudio?: (src: string) => GodotWechatSdkResult<MiniGameAudio>;
+  };
+};
+
 type WxLike = {
+  __jsbradgeGodotSDK?: GodotWechatSdkLike;
   getSystemInfoSync?: () => MiniGameSystemInfo;
   setStorageSync?: (key: string, value: unknown) => void;
   getStorageSync?: (key: string) => unknown;
@@ -132,22 +149,35 @@ export class MemoryMiniGamePlatform implements MiniGamePlatform {
 
 export class WeChatMiniGamePlatform implements MiniGamePlatform {
   readonly name = "wechat";
+  private readonly godotSdk: GodotWechatSdkLike | undefined;
 
-  constructor(private readonly wx: WxLike) {}
+  constructor(private readonly wx: WxLike) {
+    this.godotSdk = wx.__jsbradgeGodotSDK ?? findGlobalGodotWechatSdk();
+  }
 
   getSystemInfo(): MiniGameSystemInfo {
     return this.wx.getSystemInfoSync?.() ?? { platform: "wechat" };
   }
 
   setStorage<TValue>(key: string, value: TValue): void {
+    if (this.trySetSdkStorage(key, value)) {
+      return;
+    }
     this.wx.setStorageSync?.(key, value);
   }
 
   getStorage<TValue>(key: string): TValue | undefined {
+    const sdkResult = this.tryGetSdkStorage<TValue>(key);
+    if (sdkResult.ok) {
+      return sdkResult.value;
+    }
     return this.wx.getStorageSync?.(key) as TValue | undefined;
   }
 
   removeStorage(key: string): void {
+    if (this.tryRemoveSdkStorage(key)) {
+      return;
+    }
     this.wx.removeStorageSync?.(key);
   }
 
@@ -180,6 +210,10 @@ export class WeChatMiniGamePlatform implements MiniGamePlatform {
   }
 
   createAudio(src: string): MiniGameAudio {
+    const sdkAudio = this.tryCreateSdkAudio(src);
+    if (sdkAudio) {
+      return sdkAudio;
+    }
     const audio = this.wx.createInnerAudioContext?.();
     if (!audio) {
       return new MemoryMiniGameAudio(src);
@@ -192,6 +226,46 @@ export class WeChatMiniGamePlatform implements MiniGamePlatform {
       stop: () => audio.stop?.(),
       destroy: () => audio.destroy?.(),
     };
+  }
+
+  private trySetSdkStorage(key: string, value: unknown): boolean {
+    try {
+      return this.godotSdk?.storage?.setJson?.(key, value)?.ok === true;
+    } catch (error) {
+      return false;
+    }
+  }
+
+  private tryGetSdkStorage<TValue>(key: string): { readonly ok: boolean; readonly value?: TValue } {
+    try {
+      const result = this.godotSdk?.storage?.getJson?.(key);
+      if (result?.ok === true) {
+        return { ok: true, value: result.value as TValue };
+      }
+    } catch (error) {
+      // Fall back to wx storage when the SDK is present but unavailable.
+    }
+    return { ok: false };
+  }
+
+  private tryRemoveSdkStorage(key: string): boolean {
+    try {
+      return this.godotSdk?.storage?.remove?.(key)?.ok === true;
+    } catch (error) {
+      return false;
+    }
+  }
+
+  private tryCreateSdkAudio(src: string): MiniGameAudio | undefined {
+    try {
+      const result = this.godotSdk?.audio?.createAudio?.(src);
+      if (result?.ok === true) {
+        return result.value as MiniGameAudio;
+      }
+    } catch (error) {
+      // Fall back to wx audio when the SDK is present but unavailable.
+    }
+    return undefined;
   }
 
   resolveAssetPath(path: string): string {
@@ -219,6 +293,11 @@ export class WeChatMiniGamePlatform implements MiniGamePlatform {
 
 export function createMiniGamePlatform(wx?: WxLike | null): MiniGamePlatform {
   return wx ? new WeChatMiniGamePlatform(wx) : new MemoryMiniGamePlatform();
+}
+
+function findGlobalGodotWechatSdk(): GodotWechatSdkLike | undefined {
+  const globalRoot = globalThis as { __jsbradgeGodotSDK?: GodotWechatSdkLike };
+  return globalRoot.__jsbradgeGodotSDK;
 }
 
 class MemoryMiniGameAudio implements MiniGameAudio {
