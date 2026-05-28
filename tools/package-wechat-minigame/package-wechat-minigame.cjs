@@ -15,6 +15,7 @@ const webBuildDir = path.join(demoRoot, "build", "web");
 const outputDir = path.join(demoRoot, "build", "wechatgame");
 const puertsMinigameCompatSource = path.join(root, "wechat-host", "puerts-minigame-compat.js");
 const adapterSource = path.join(root, "wechat-host", "wechat-godot-adapter.js");
+const godotSdkSource = path.join(root, "wechat-host", "godot-sdk");
 
 const requiredWebFiles = ["index.js", "index.wasm", "index.pck"];
 const defaultMiniGameAppId = "touristappid";
@@ -50,6 +51,7 @@ function main() {
   assertInside(webBuildDir, demoRoot);
   assertInside(outputDir, path.join(demoRoot, "build"));
   assertFile(adapterSource, "Missing WeChat Godot adapter source.");
+  assertDirectory(godotSdkSource, "Missing Godot WeChat SDK source.");
   assertWebExport();
 
   const miniGameAppId = resolveMiniGameAppId();
@@ -70,6 +72,7 @@ function main() {
   const assets = createGodotWebAssets(remoteAssetBaseUrl);
   fs.copyFileSync(puertsMinigameCompatSource, path.join(outputDir, "adapter", "puerts-minigame-compat.js"));
   fs.copyFileSync(adapterSource, path.join(outputDir, "adapter", "wechat-godot-adapter.js"));
+  copyDirectory(godotSdkSource, path.join(outputDir, "godot-sdk"));
   const minigameResources = buildMiniGameJsResources({
     root,
     sourceDir: resolveMiniGameResourceSourceDir(miniGameProfile),
@@ -405,6 +408,9 @@ function createGameJs(
     require("./adapter/puerts-minigame-compat.js");
     recordRuntimeLog("info", "puerts-minigame-compat-required", {});
     installGodotJsBehaviourRuntime();
+
+    require("./godot-sdk/index.js");
+    recordRuntimeLog("info", "godot-sdk-required", {});
 
     require("./adapter/wechat-godot-adapter.js");
     recordRuntimeLog("info", "adapter-required", {});
@@ -1810,6 +1816,7 @@ function createPackageManifest(assets, miniGameAppId, remoteAssetBaseUrl, runtim
       runtimeLogSession: runtimeLogSession || null,
       remoteWasmEnabled,
     },
+    godotSdk: createGodotSdkManifest(),
     godot: {
       executable: "godot/index",
       mainPack: "godot/index.pck",
@@ -1830,6 +1837,40 @@ function createManifestAsset(asset) {
   const manifestAsset = { ...asset };
   delete manifestAsset.inlineData;
   return manifestAsset;
+}
+
+function createGodotSdkManifest() {
+  return {
+    version: "0.1.0",
+    entry: "godot-sdk/index.js",
+    modules: [
+      "sdk",
+      "capabilities",
+      "diagnostics",
+      "logger",
+      "fs",
+      "resource",
+      "cache",
+      "storage",
+      "network",
+      "canvas",
+      "touch",
+      "audio",
+      "auth",
+      "user",
+      "share",
+      "media",
+    ],
+    capabilities: {
+      filesystem: true,
+      storage: true,
+      touch: true,
+      canvas: true,
+      webgl: true,
+      audio: true,
+      network: true,
+    },
+  };
 }
 
 function createGeneratedReadme(miniGameAppId, remoteAssetBaseUrl, runtimeLogEndpoint, runtimeLogSession, renderStrategy, runtimeProfile) {
@@ -2038,6 +2079,22 @@ function walkFiles(dir) {
   return files;
 }
 
+function copyDirectory(sourceDir, targetDir) {
+  assertDirectory(sourceDir, `Missing directory: ${sourceDir}`);
+  assertInside(targetDir, outputDir);
+  fs.mkdirSync(targetDir, { recursive: true });
+  for (const entry of fs.readdirSync(sourceDir, { withFileTypes: true })) {
+    const sourcePath = path.join(sourceDir, entry.name);
+    const targetPath = path.join(targetDir, entry.name);
+    assertInside(targetPath, targetDir);
+    if (entry.isDirectory()) {
+      copyDirectory(sourcePath, targetPath);
+    } else if (entry.isFile()) {
+      fs.copyFileSync(sourcePath, targetPath);
+    }
+  }
+}
+
 function writeJson(filePath, data) {
   writeText(filePath, `${JSON.stringify(data, null, 2)}\n`);
 }
@@ -2051,6 +2108,12 @@ function writeText(filePath, text) {
 function assertFile(filePath, message) {
   if (!fs.existsSync(filePath)) {
     throw new Error(message || `Missing file: ${filePath}`);
+  }
+}
+
+function assertDirectory(dirPath, message) {
+  if (!fs.existsSync(dirPath) || !fs.statSync(dirPath).isDirectory()) {
+    throw new Error(message || `Missing directory: ${dirPath}`);
   }
 }
 

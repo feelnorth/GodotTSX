@@ -10,6 +10,27 @@ const root = path.resolve(__dirname, "..");
 const packageDir = path.join(root, "godot-js-bridge-demo", "build", "wechatgame");
 const defaultMiniGameAppId = "touristappid";
 const expectedProjectName = "jsbradge-bridge-demo";
+const requiredGodotSdkFiles = [
+  "godot-sdk/index.js",
+  "godot-sdk/sdk.js",
+  "godot-sdk/capabilities.js",
+  "godot-sdk/diagnostics.js",
+  "godot-sdk/logger.js",
+  "godot-sdk/fs.js",
+  "godot-sdk/resource.js",
+  "godot-sdk/cache.js",
+  "godot-sdk/storage.js",
+  "godot-sdk/network.js",
+  "godot-sdk/canvas.js",
+  "godot-sdk/touch/index.js",
+  "godot-sdk/audio/index.js",
+  "godot-sdk/auth.js",
+  "godot-sdk/user.js",
+  "godot-sdk/share.js",
+  "godot-sdk/media/video.js",
+  "godot-sdk/media/recorder.js",
+  "godot-sdk/media/camera.js",
+];
 
 async function main() {
   assertDirectory(packageDir);
@@ -29,6 +50,7 @@ async function main() {
     "README.md",
     "adapter/puerts-minigame-compat.js",
     "adapter/wechat-godot-adapter.js",
+    ...requiredGodotSdkFiles,
     "godot/index.js",
     "godot/jsbradge.web-export.json",
     "puerts_minigame_js_resources/entry.js",
@@ -114,6 +136,10 @@ async function main() {
   assert.strictEqual(manifest.wechat.runtimeLogEndpoint, expectedRuntimeLogEndpoint || null);
   assert.strictEqual(manifest.wechat.runtimeLogSession, expectedRuntimeLogSession() || null);
   assert.strictEqual(manifest.wechat.remoteWasmEnabled, remoteWasmEnabled);
+  assert.strictEqual(manifest.godotSdk.version, "0.1.0");
+  assert.strictEqual(manifest.godotSdk.entry, "godot-sdk/index.js");
+  assert.ok(manifest.godotSdk.modules.includes("network"));
+  assert.strictEqual(manifest.godotSdk.capabilities.storage, true);
   assert.strictEqual(manifest.godot.executable, "godot/index");
   assert.strictEqual(manifest.godot.mainPack, "godot/index.pck");
   const expectedProfile = expectedMiniGameProfile(manifest);
@@ -179,6 +205,9 @@ async function main() {
   nodeCheck(path.join(packageDir, "game.js"));
   nodeCheck(path.join(packageDir, "adapter", "puerts-minigame-compat.js"));
   nodeCheck(path.join(packageDir, "adapter", "wechat-godot-adapter.js"));
+  for (const file of requiredGodotSdkFiles) {
+    nodeCheck(path.join(packageDir, file));
+  }
   nodeCheck(path.join(packageDir, "puerts_minigame_js_resources", "entry.mjs.js"));
   nodeCheck(path.join(root, "wechat-host", "puerts-minigame-compat.js"));
   nodeCheck(path.join(root, "wechat-host", "wechat-godot-adapter.js"));
@@ -204,8 +233,13 @@ async function main() {
 
   const gameJs = read("game.js");
   assert.match(gameJs, /require\("\.\/adapter\/puerts-minigame-compat\.js"\)/);
+  assert.match(gameJs, /require\("\.\/godot-sdk\/index\.js"\)/);
   assert.match(gameJs, /require\("\.\/adapter\/wechat-godot-adapter\.js"\)/);
   assert.match(gameJs, /require\("\.\/godot\/index\.js"\)/);
+  assert.ok(
+    gameJs.indexOf('require("./godot-sdk/index.js")') < gameJs.indexOf('require("./adapter/wechat-godot-adapter.js")'),
+    "Godot SDK must be initialized before the WeChat Godot adapter.",
+  );
   assert.match(gameJs, /executable:\s*"godot\/index"/);
   assert.match(gameJs, /mainPack:\s*"godot\/index\.pck"/);
   assert.match(gameJs, /args:\s*Array\.isArray\(root\.__jsbradgeRenderStrategy\.engineArgs\)/);
