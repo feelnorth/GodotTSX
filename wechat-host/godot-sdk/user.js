@@ -25,10 +25,13 @@
     }
 
     function getUserProfile(params) {
-      if (typeof wx.getUserProfile !== 'function') {
-        return Promise.resolve(fail('WX_API_UNAVAILABLE', 'wx.getUserProfile is unavailable'));
-      }
+      return callWx('getUserProfile', params, 'WX_USER_PROFILE_FAILED', 'godot-sdk-user-profile');
+    }
 
+    function callWx(name, params, failCode, source) {
+      if (typeof wx[name] !== 'function') {
+        return Promise.resolve(fail('WX_API_UNAVAILABLE', 'wx.' + name + ' is unavailable'));
+      }
       return new Promise(function (resolve) {
         var settled = false;
 
@@ -40,31 +43,36 @@
         }
 
         try {
-          var task = wx.getUserProfile(Object.assign({}, params || {}, {
+          var task = wx[name](Object.assign({}, params || {}, {
             success: function (response) {
               settle(ok(response || undefined));
             },
             fail: function (error) {
-              record(error, 'WX_USER_PROFILE_FAILED', 'godot-sdk-user-profile');
-              settle(fail('WX_USER_PROFILE_FAILED', messageFromError(error), error));
+              record(error, failCode, source);
+              settle(fail(failCode, messageFromError(error), error));
             },
           }));
           if (!settled && task && typeof task.then === 'function') {
             task.then(function (response) {
               settle(ok(response || undefined));
             }, function (error) {
-              record(error, 'WX_USER_PROFILE_FAILED', 'godot-sdk-user-profile');
-              settle(fail('WX_USER_PROFILE_FAILED', messageFromError(error), error));
+              record(error, failCode, source);
+              settle(fail(failCode, messageFromError(error), error));
             });
           }
         } catch (error) {
-          record(error, 'WX_USER_PROFILE_FAILED', 'godot-sdk-user-profile');
-          settle(fail('WX_USER_PROFILE_FAILED', messageFromError(error), error));
+          record(error, failCode, source);
+          settle(fail(failCode, messageFromError(error), error));
         }
       });
     }
 
-    return { getUserProfile: getUserProfile };
+    return {
+      getUserProfile: getUserProfile,
+      getUserInfo: function (params) {
+        return callWx('getUserInfo', params, 'WX_USER_INFO_FAILED', 'godot-sdk-user-info');
+      },
+    };
   }
 
   var exportsObject = { createUser: createUser };

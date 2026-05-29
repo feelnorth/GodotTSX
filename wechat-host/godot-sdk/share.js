@@ -82,6 +82,48 @@
           'godot-sdk-show-share-menu',
         );
       },
+      hideShareMenu: function (params) {
+        return callWx(
+          'hideShareMenu',
+          params,
+          'WX_HIDE_SHARE_MENU_FAILED',
+          'godot-sdk-hide-share-menu',
+        );
+      },
+      updateShareMenu: function (params) {
+        return callWx(
+          'updateShareMenu',
+          params,
+          'WX_UPDATE_SHARE_MENU_FAILED',
+          'godot-sdk-update-share-menu',
+        );
+      },
+      onShareAppMessage: function (handler) {
+        if (typeof handler !== 'function') {
+          return fail('INVALID_EVENT_HANDLER', 'Event handler must be a function', { api: 'onShareAppMessage' });
+        }
+        if (typeof wx.onShareAppMessage !== 'function') {
+          return fail('WX_API_UNAVAILABLE', 'wx.onShareAppMessage is unavailable');
+        }
+        try {
+          wx.onShareAppMessage(handler);
+          return ok(function unsubscribe() {
+            if (typeof wx.offShareAppMessage === 'function') {
+              wx.offShareAppMessage(handler);
+            }
+          });
+        } catch (error) {
+          record(error, 'WX_ON_SHARE_APP_MESSAGE_FAILED', 'godot-sdk-on-share-app-message');
+          return fail('WX_ON_SHARE_APP_MESSAGE_FAILED', messageFromError(error), error);
+        }
+      },
+      offShareAppMessage: function (handler) {
+        if (typeof wx.offShareAppMessage !== 'function') {
+          return fail('WX_API_UNAVAILABLE', 'wx.offShareAppMessage is unavailable');
+        }
+        wx.offShareAppMessage(handler);
+        return ok(undefined);
+      },
     };
   }
 
