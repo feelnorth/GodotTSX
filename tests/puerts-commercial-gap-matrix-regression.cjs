@@ -75,6 +75,14 @@ assert.match(matrix, /阶段 C：媒体与资源工程化/);
 assert.match(matrix, /阶段 D：扩展平台能力与跨平台抽象准备/);
 assert.match(matrix, /阶段 E：商业验收矩阵/);
 
+const moduleMap = fs.readFileSync(path.join(root, "docs", "project", "module-map.md"), "utf8");
+assert.match(moduleMap, /puerts-commercial-gap-matrix\.md/);
+assert.match(moduleMap, /Puerts 商业级差距矩阵/);
+
+const bridgePlan = fs.readFileSync(path.join(root, "docs", "project", "wechat-js-bridge-plan.md"), "utf8");
+assert.match(bridgePlan, /Puerts 商业级差距矩阵/);
+assert.match(bridgePlan, /未达到矩阵门禁前/);
+
 console.log("Puerts commercial gap matrix regression passed.");
 
 function escapeRegExp(value) {
