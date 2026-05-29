@@ -6,6 +6,7 @@
   "description": "Commercial Godot Web / WeChat mini-game JavaScript binding SDK.",
   "scripts": {
     "generate:godot-api": "node tools/generate-godot-api/generate-godot-api.cjs api-fixtures/godot-extension-api.sample.json js-core/generated/godot.generated.ts",
+    "generate:wx-api-methods": "node tools/generate-wx-api-methods/generate-wx-api-methods.cjs",
     "build": "tsc -p tsconfig.json",
     "check": "tsc -p tsconfig.json --noEmit",
     "pretest": "npm run generate:godot-api",
@@ -14,6 +15,7 @@
     "test:godot-wechat-sdk": "node tests/godot-wechat-sdk-regression.cjs",
     "test:wechat-core-api-stage-b": "node tests/godot-wechat-core-api-stage-b-regression.cjs",
     "test:wechat-media-resource-stage-c": "node tests/godot-wechat-media-resource-stage-c-regression.cjs",
+    "test:wechat-commercial-final-acceptance": "node tests/wechat-commercial-final-acceptance.cjs",
     "test:puerts-commercial-gap": "node tests/puerts-commercial-gap-matrix-regression.cjs",
     "test:js-core": "npm run build && node tests/js-core-regression.mjs && node tests/editor-ts-host-protocol-regression.mjs && node tests/godot-commercial-api-regression.mjs",
     "test:gdscript-bridge": "node tests/validate-gdscript-bridge-runtime.cjs && npm run test:godot-editor-ts-host-client",
