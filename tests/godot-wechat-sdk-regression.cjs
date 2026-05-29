@@ -8,9 +8,11 @@ const sdkDir = path.join(repoRoot, 'wechat-host', 'godot-sdk');
 const sdkFiles = [
   'index.js',
   'sdk.js',
+  'common.js',
   'capabilities.js',
   'diagnostics.js',
   'logger.js',
+  'lifecycle.js',
   'fs.js',
   'resource.js',
   'cache.js',

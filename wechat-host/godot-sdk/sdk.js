@@ -10,6 +10,12 @@
   var loggerModule = typeof require === 'function'
     ? require('./logger.js')
     : root.__jsbradgeGodotLoggerModule;
+  var commonModule = typeof require === 'function'
+    ? require('./common.js')
+    : root.__jsbradgeGodotCommonModule;
+  var lifecycleModule = typeof require === 'function'
+    ? require('./lifecycle.js')
+    : root.__jsbradgeGodotLifecycleModule;
   var fsModule = typeof require === 'function'
     ? require('./fs.js')
     : root.__jsbradgeGodotFileSystemModule;
@@ -56,9 +62,11 @@
   var VERSION = '0.1.0';
   var MODULES = [
     'sdk',
+    'common',
     'capabilities',
     'diagnostics',
     'logger',
+    'lifecycle',
     'fs',
     'resource',
     'cache',
@@ -97,6 +105,11 @@
       diagnostics: diagnostics,
       source: 'godot-sdk',
     });
+    var lifecycle = settings.lifecycle || lifecycleModule.createLifecycle({
+      root: targetRoot,
+      wx: wx,
+      diagnostics: diagnostics,
+    });
     var fileSystem = settings.fs || fsModule.createFileSystem({ wx: wx, diagnostics: diagnostics });
     var network = settings.network || networkModule.createNetwork({ wx: wx, diagnostics: diagnostics });
     var resource = settings.resource || resourceModule.createResource({ fs: fileSystem });
@@ -121,6 +134,8 @@
       capabilities: capabilities,
       diagnostics: diagnostics,
       logger: logger,
+      common: commonModule,
+      lifecycle: lifecycle,
       fs: fileSystem,
       resource: resource,
       cache: cache,
@@ -140,6 +155,19 @@
           modules: MODULES.slice(),
           capabilities: Object.assign({}, capabilities),
           diagnostics: diagnostics.getEntries(),
+          stageB: {
+            coreApi: true,
+            groups: [
+              'lifecycle',
+              'tasks',
+              'logger',
+              'update',
+              'keyboard',
+              'openData',
+              'account',
+              'share',
+            ],
+          },
         };
       },
     };
