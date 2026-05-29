@@ -13,6 +13,7 @@
     "test:scaffold": "node tests/validate-godot-scaffold.cjs",
     "test:godot-wechat-sdk": "node tests/godot-wechat-sdk-regression.cjs",
     "test:wechat-core-api-stage-b": "node tests/godot-wechat-core-api-stage-b-regression.cjs",
+    "test:wechat-media-resource-stage-c": "node tests/godot-wechat-media-resource-stage-c-regression.cjs",
     "test:puerts-commercial-gap": "node tests/puerts-commercial-gap-matrix-regression.cjs",
     "test:js-core": "npm run build && node tests/js-core-regression.mjs && node tests/editor-ts-host-protocol-regression.mjs && node tests/godot-commercial-api-regression.mjs",
     "test:gdscript-bridge": "node tests/validate-gdscript-bridge-runtime.cjs && npm run test:godot-editor-ts-host-client",
