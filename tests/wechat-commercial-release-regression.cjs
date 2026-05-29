@@ -45,6 +45,9 @@ assert.ok(manifest.godotSdk && manifest.godotSdk.entry === "godot-sdk/index.js")
 assert.ok(manifest.godotSdk.stageB && manifest.godotSdk.stageB.coreApi === true);
 assert.ok(manifest.godotSdk.stageB.groups.includes("keyboard"));
 assert.ok(manifest.godotSdk.stageB.groups.includes("openData"));
+assert.ok(manifest.godotSdk.stageC && manifest.godotSdk.stageC.mediaResource === true);
+assert.ok(manifest.godotSdk.stageC.groups.includes("fileInfo"));
+assert.ok(manifest.godotSdk.stageC.groups.includes("videoDecoder"));
 assertCommercialBoundaryManifest(manifest);
 
 const remoteOutputDir = path.resolve(commercialEnv.WECHAT_MINIGAME_REMOTE_ASSET_OUTPUT_DIR);
@@ -89,6 +92,11 @@ assert.match(report, /入口：`godot-sdk\/index\.js`/);
 assertReportIncludesSdkModule(report, "network");
 assertReportIncludesSdkModule(report, "audio");
 assertReportIncludesSdkModule(report, "media");
+assertReportIncludesSdkModule(report, "fileInfo");
+assertReportIncludesSdkModule(report, "font");
+assert.match(report, /阶段 C 媒体与资源工程化/);
+assert.match(report, /resourceTypes、fileInfo、cacheVerification/);
+assert.match(report, /gameRecorder 与 videoDecoder 对象生命周期/);
 assert.match(report, /能力矩阵/);
 assertGodotSdkCapabilityRows(report);
 assert.match(report, /阶段 B 商业核心 API/);

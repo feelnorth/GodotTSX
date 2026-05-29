@@ -15,6 +15,8 @@ const sdkFiles = [
   'lifecycle.js',
   'update.js',
   'fs.js',
+  'res-type.js',
+  'file-info.js',
   'resource.js',
   'cache.js',
   'storage.js',
@@ -24,11 +26,15 @@ const sdkFiles = [
   'keyboard.js',
   'open-data.js',
   'audio/index.js',
+  'font/index.js',
+  'texture.js',
   'auth.js',
   'user.js',
   'share.js',
   'media/video.js',
   'media/recorder.js',
+  'media/game-recorder.js',
+  'media/video-decoder.js',
   'media/camera.js',
 ];
 const forbiddenTerms = [
@@ -199,8 +205,11 @@ assert.equal(snapshot.platform, 'wechat-minigame');
 assert.ok(snapshot.modules.includes('sdk'), 'snapshot modules should include sdk');
 assert.ok(snapshot.modules.includes('logger'), 'snapshot modules should include logger');
 assert.ok(snapshot.modules.includes('media'), 'snapshot modules should include media');
+assert.ok(snapshot.modules.includes('fileInfo'), 'snapshot modules should include fileInfo');
+assert.ok(snapshot.modules.includes('font'), 'snapshot modules should include font');
 assert.equal(snapshot.capabilities.storage, true);
 assert.equal(snapshot.capabilities.canvas, true);
+assert.equal(snapshot.stageC.mediaResource, true);
 
 assert.equal(root.__jsbradgeGodotSDK.storage.setJson('profile', { level: 3 }).ok, true);
 assert.deepEqual(JSON.parse(JSON.stringify(root.__jsbradgeGodotSDK.storage.getJson('profile').value)), { level: 3 });

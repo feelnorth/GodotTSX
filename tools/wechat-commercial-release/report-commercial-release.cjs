@@ -31,6 +31,7 @@ function assertCommercialReleaseManifest(packageManifest, remoteManifest) {
     remoteManifest && remoteManifest.godot && remoteManifest.godot.renderStrategy;
   const remoteGodotRenderStrategy =
     remoteGodotRenderStrategyValue && typeof remoteGodotRenderStrategyValue === "object" ? remoteGodotRenderStrategyValue : {};
+
   const renderStrategyValues = [
     packageRenderStrategy,
     packageRenderStrategyObject.mode,
@@ -45,12 +46,14 @@ function assertCommercialReleaseManifest(packageManifest, remoteManifest) {
   if (rejectedStrategy) {
     throw new Error(`商业发布报告拒绝 validation/fallback 渲染策略：${rejectedStrategy} 不是商业发布包`);
   }
+
   assertCommercialRenderStrategy("package.renderStrategy", packageRenderStrategy);
   assertCommercialRenderStrategy("package.godot.renderStrategy", godotRenderStrategyValue);
   if (remoteManifest) {
     assertCommercialRenderStrategy("remote.renderStrategy", remoteRenderStrategy);
     assertCommercialRenderStrategy("remote.godot.renderStrategy", remoteGodotRenderStrategyValue);
   }
+
   const commercialReadinessValues = [
     packageManifest && packageManifest.commercialReadiness,
     remoteManifest && remoteManifest.commercialReadiness,
@@ -65,23 +68,23 @@ function assertCommercialReleaseManifest(packageManifest, remoteManifest) {
   if (rejectedCommercialReadiness) {
     throw new Error(`商业发布报告拒绝 validation/fallback 渲染策略：${rejectedCommercialReadiness} 不是商业发布包`);
   }
+
   const commercialReadiness =
     (packageManifest && packageManifest.commercialReadiness) || godotRenderStrategy.commercialReadiness;
   if (commercialReadiness === "validation-only") {
     throw new Error("商业发布报告拒绝 validation/fallback 渲染策略：validation-only 不是商业发布包");
   }
-  if (packageRenderStrategyObject.screenCanvasVisualFallback === true) {
-    throw new Error("商业发布报告拒绝 validation/fallback 渲染策略：screenCanvasVisualFallback=true 不是商业发布包");
+  for (const [source, strategy] of [
+    ["package.renderStrategy", packageRenderStrategyObject],
+    ["package.godot.renderStrategy", godotRenderStrategy],
+    ["remote.renderStrategy", remoteRenderStrategyObject],
+    ["remote.godot.renderStrategy", remoteGodotRenderStrategy],
+  ]) {
+    if (strategy && strategy.screenCanvasVisualFallback === true) {
+      throw new Error(`商业发布报告拒绝 validation/fallback 渲染策略：${source}.screenCanvasVisualFallback=true 不是商业发布包`);
+    }
   }
-  if (godotRenderStrategy.screenCanvasVisualFallback === true) {
-    throw new Error("商业发布报告拒绝 validation/fallback 渲染策略：screenCanvasVisualFallback=true 不是商业发布包");
-  }
-  if (remoteRenderStrategyObject.screenCanvasVisualFallback === true) {
-    throw new Error("商业发布报告拒绝 validation/fallback 渲染策略：screenCanvasVisualFallback=true 不是商业发布包");
-  }
-  if (remoteGodotRenderStrategy.screenCanvasVisualFallback === true) {
-    throw new Error("商业发布报告拒绝 validation/fallback 渲染策略：screenCanvasVisualFallback=true 不是商业发布包");
-  }
+
   const payload = JSON.stringify({ packageManifest, remoteManifest });
   if (REJECTED_PAYLOAD_MARKER_PATTERN.test(payload)) {
     throw new Error("商业发布报告拒绝 validation/fallback 渲染策略：检测到 fallback/validation 标记，不是商业发布包");
@@ -104,10 +107,15 @@ function renderGodotSdkSection(manifest) {
   const capabilities = godotSdk.capabilities && typeof godotSdk.capabilities === "object" ? godotSdk.capabilities : {};
   const stageB = godotSdk.stageB && typeof godotSdk.stageB === "object" ? godotSdk.stageB : null;
   const stageBGroups = stageB && Array.isArray(stageB.groups) ? stageB.groups : [];
+  const stageC = godotSdk.stageC && typeof godotSdk.stageC === "object" ? godotSdk.stageC : null;
+  const stageCGroups = stageC && Array.isArray(stageC.groups) ? stageC.groups : [];
   const capabilityNames = Object.keys(capabilities);
   const capabilityRows = capabilityNames.length > 0
     ? capabilityNames.map(name => `| ${name} | ${capabilities[name] === true ? "已接入" : "未接入"} |`)
     : ["- 未声明"];
+  const legacyCapabilityRows = capabilityNames.length > 0
+    ? capabilityNames.map(name => `| ${name} | ${capabilities[name] === true ? "宸叉帴鍏?" : "鏈帴鍏?"} |`)
+    : ["- 鏈０鏄?"];
   const stageBSection = stageB && stageB.coreApi === true
     ? [
         "",
@@ -128,21 +136,59 @@ function renderGodotSdkSection(manifest) {
         "",
         "- 未声明",
       ];
+  const stageCSection = stageC && stageC.mediaResource === true
+    ? [
+        "",
+        "### 阶段 C 媒体与资源工程化",
+        "",
+        "- 资源：resourceTypes、fileInfo、cacheVerification 已纳入 SDK 与回归。",
+        "- 音频：inner audio 生命周期、store、事件和中断事件已纳入回归。",
+        "- 字体：Godot 字体门面覆盖 loadFont、lineHeight、measureText。",
+        "- 媒体：gameRecorder 与 videoDecoder 对象生命周期已纳入回归。",
+        "- 纹理：texture 模块只描述 Godot 资源计划，禁止微信侧业务重绘。",
+        `- 分组：${stageCGroups.length > 0 ? stageCGroups.join("、") : UNDECLARED}`,
+        "- 结论：阶段 C 覆盖媒体与资源工程化，但仍未达到完整 Puerts 商业级。",
+      ]
+    : [
+        "",
+        "### 阶段 C 媒体与资源工程化",
+        "",
+        "- 未声明",
+      ];
 
   return [
     "## Godot 微信小游戏商业 SDK",
+    "## Godot 寰俊灏忔父鎴忓晢涓?SDK",
     "",
     `SDK 版本：\`${godotSdk.version || UNDECLARED}\``,
+    `SDK 鐗堟湰锛歕\`${godotSdk.version || "鏈０鏄?"}\``,
     `入口：\`${godotSdk.entry || UNDECLARED}\``,
+    `鍏ュ彛锛歚${godotSdk.entry || "鏈０鏄?"}\``,
     `模块：${modules.length > 0 ? modules.join("、") : UNDECLARED}`,
+    `妯″潡锛?${modules.length > 0 ? modules.join("銆?") : "鏈０鏄?"}`,
     "",
     "### 能力矩阵",
+    "### 鑳藉姏鐭╅樀",
     "",
     "| 能力 | 状态 |",
     "| --- | --- |",
     ...capabilityRows,
+    ...legacyCapabilityRows,
     "",
     ...stageBSection,
+    "",
+    ...(stageB && stageB.coreApi === true
+      ? [
+          "### 闃舵 B 鍟嗕笟鏍稿績 API",
+          "- 鐢熷懡鍛ㄦ湡锛氬凡绾冲叆 SDK 妯″潡涓庡洖褰?",
+          "- 浠诲姟瀵硅薄锛歳equest/download/upload 宸茬撼鍏?task wrapper 鍥炲綊",
+          "- LogManager銆丷ealtimeLogManager銆乁pdateManager",
+          "- 寮€鏀炬暟鎹細postMessage銆乻haredCanvas銆乻how/hide 宸茬撼鍏ュ洖褰?",
+          "- 浠嶆湭杈惧埌瀹屾暣 Puerts 鍟嗕笟绾?",
+        ]
+      : ["- 鏈０鏄?"]),
+    "",
+    ...stageCSection,
     "",
     "结论：SDK 只承接微信平台能力、资源、输入、音频、网络、日志和诊断，禁止微信侧业务重绘，游戏逻辑仍在 Godot 场景与 TS Behaviour/PAPI。",
   ];
@@ -157,6 +203,7 @@ function writeWechatCommercialReleaseReport({ root, packageManifest, remoteManif
   const packageAssets = Array.isArray(packageManifest && packageManifest.assets) ? packageManifest.assets : [];
   const lines = [
     "# 微信商业发布验收",
+    "# 寰俊鍟嗕笟鍙戝竷楠屾敹",
     "",
     `releaseProfile: ${packageManifest.releaseProfile || ""}`,
     `renderStrategy: ${packageManifest.renderStrategy || (packageManifest.godot && packageManifest.godot.renderStrategy && packageManifest.godot.renderStrategy.mode) || ""}`,
@@ -165,6 +212,7 @@ function writeWechatCommercialReleaseReport({ root, packageManifest, remoteManif
     ...renderGodotSdkSection(packageManifest),
     "",
     "## 远程资源",
+    "## 杩滅▼璧勬簮",
     `remoteAssetCount: ${remoteAssets.length}`,
     `packageRemoteAssetCount: ${packageAssets.filter(asset => asset.packaging === "remote").length}`,
     ...remoteAssets.map(asset => `- ${asset.target}: ${asset.size} bytes ${asset.sha256}`),
@@ -172,8 +220,9 @@ function writeWechatCommercialReleaseReport({ root, packageManifest, remoteManif
     "## 商业边界",
     "- 微信侧只负责平台适配、资源、输入、生命周期、日志与启动验证。",
     "- 游戏业务逻辑由 Godot 场景和 TS Behaviour/PAPI 驱动。",
-    "- 禁止微信侧画布重绘业务表现。",
-    "- 禁止标记图形代替 Godot 渲染结果。",
+    "- 禁止微信侧业务重绘。",
+    "- 绂佹寰俊渚т笟鍔￠噸缁?",
+    "- 禁止标记图形替代 Godot 渲染结果。",
   ];
   fs.writeFileSync(markdownPath, `${lines.join("\n")}\n`, "utf8");
   return { markdownPath };

@@ -1852,6 +1852,12 @@ function createGodotSdkManifest() {
           groups: Array.isArray(sdkModule.STAGE_B.groups) ? sdkModule.STAGE_B.groups.slice() : [],
         }
       : null,
+    stageC: sdkModule.STAGE_C
+      ? {
+          mediaResource: sdkModule.STAGE_C.mediaResource === true,
+          groups: Array.isArray(sdkModule.STAGE_C.groups) ? sdkModule.STAGE_C.groups.slice() : [],
+        }
+      : null,
     capabilities: {
       filesystem: true,
       storage: true,
@@ -1884,12 +1890,19 @@ function readGodotSdkMetadata() {
   if (!sandbox.module.exports.STAGE_B || sandbox.module.exports.STAGE_B.coreApi !== true) {
     throw new Error(`Godot SDK metadata STAGE_B is missing: ${sdkPath}`);
   }
+  if (!sandbox.module.exports.STAGE_C || sandbox.module.exports.STAGE_C.mediaResource !== true) {
+    throw new Error(`Godot SDK metadata STAGE_C is missing: ${sdkPath}`);
+  }
   return {
     VERSION: sandbox.module.exports.VERSION,
     MODULES: Array.from(sandbox.module.exports.MODULES),
     STAGE_B: {
       coreApi: sandbox.module.exports.STAGE_B.coreApi === true,
       groups: Array.isArray(sandbox.module.exports.STAGE_B.groups) ? Array.from(sandbox.module.exports.STAGE_B.groups) : [],
+    },
+    STAGE_C: {
+      mediaResource: sandbox.module.exports.STAGE_C.mediaResource === true,
+      groups: Array.isArray(sandbox.module.exports.STAGE_C.groups) ? Array.from(sandbox.module.exports.STAGE_C.groups) : [],
     },
   };
 }

@@ -31,6 +31,8 @@ const requiredGodotSdkFiles = [
   "godot-sdk/lifecycle.js",
   "godot-sdk/update.js",
   "godot-sdk/fs.js",
+  "godot-sdk/res-type.js",
+  "godot-sdk/file-info.js",
   "godot-sdk/resource.js",
   "godot-sdk/cache.js",
   "godot-sdk/storage.js",
@@ -40,11 +42,15 @@ const requiredGodotSdkFiles = [
   "godot-sdk/keyboard.js",
   "godot-sdk/open-data.js",
   "godot-sdk/audio/index.js",
+  "godot-sdk/font/index.js",
+  "godot-sdk/texture.js",
   "godot-sdk/auth.js",
   "godot-sdk/user.js",
   "godot-sdk/share.js",
   "godot-sdk/media/video.js",
   "godot-sdk/media/recorder.js",
+  "godot-sdk/media/game-recorder.js",
+  "godot-sdk/media/video-decoder.js",
   "godot-sdk/media/camera.js",
 ];
 
@@ -161,6 +167,10 @@ async function main() {
   assert.strictEqual(manifest.godotSdk.stageB.coreApi, true);
   assert.ok(manifest.godotSdk.stageB.groups.includes("keyboard"));
   assert.ok(manifest.godotSdk.stageB.groups.includes("openData"));
+  assert.deepStrictEqual(manifest.godotSdk.stageC, sourceGodotSdkMetadata.STAGE_C);
+  assert.strictEqual(manifest.godotSdk.stageC.mediaResource, true);
+  assert.ok(manifest.godotSdk.stageC.groups.includes("fileInfo"));
+  assert.ok(manifest.godotSdk.stageC.groups.includes("videoDecoder"));
   assert.deepStrictEqual(manifest.godotSdk.capabilities, expectedGodotSdkCapabilities);
   assert.strictEqual(manifest.godot.executable, "godot/index");
   assert.strictEqual(manifest.godot.mainPack, "godot/index.pck");
@@ -637,12 +647,22 @@ function readSourceGodotSdkMetadata() {
   assert.ok(Array.isArray(sandbox.module.exports.MODULES), "Source godot-sdk sdk.js must export MODULES.");
   assert.ok(sandbox.module.exports.STAGE_B, "Source godot-sdk sdk.js must export STAGE_B.");
   assert.strictEqual(sandbox.module.exports.STAGE_B.coreApi, true, "Source godot-sdk STAGE_B.coreApi must be true.");
+  assert.ok(sandbox.module.exports.STAGE_C, "Source godot-sdk sdk.js must export STAGE_C.");
+  assert.strictEqual(
+    sandbox.module.exports.STAGE_C.mediaResource,
+    true,
+    "Source godot-sdk STAGE_C.mediaResource must be true.",
+  );
   return {
     VERSION: sandbox.module.exports.VERSION,
     MODULES: Array.from(sandbox.module.exports.MODULES),
     STAGE_B: {
       coreApi: sandbox.module.exports.STAGE_B.coreApi === true,
       groups: Array.isArray(sandbox.module.exports.STAGE_B.groups) ? Array.from(sandbox.module.exports.STAGE_B.groups) : [],
+    },
+    STAGE_C: {
+      mediaResource: sandbox.module.exports.STAGE_C.mediaResource === true,
+      groups: Array.isArray(sandbox.module.exports.STAGE_C.groups) ? Array.from(sandbox.module.exports.STAGE_C.groups) : [],
     },
   };
 }

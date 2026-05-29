@@ -81,6 +81,114 @@ const CLASSIFICATION = {
   "logger.js": { godot: "logger.js + update.js", status: "已覆盖", priority: "P1", capability: "日志管理", evidence: "LogManager、RealtimeLogManager、UpdateManager 阶段 B 回归" },
 };
 
+Object.assign(CLASSIFICATION, {
+  "audio/inner-audio.js": {
+    godot: "audio/index.js",
+    status: "\u5df2\u8986\u76d6",
+    priority: "P2",
+    capability: "\u97f3\u9891\u5de5\u7a0b\u5316",
+    evidence: "Stage C inner audio lifecycle/store/event regression",
+  },
+  "audio/store.js": {
+    godot: "audio/index.js",
+    status: "\u5df2\u8986\u76d6",
+    priority: "P2",
+    capability: "\u97f3\u9891\u5de5\u7a0b\u5316",
+    evidence: "Stage C audio store get/list/destroy regression",
+  },
+  "audio/utils.js": {
+    godot: "audio/index.js",
+    status: "\u5df2\u8986\u76d6",
+    priority: "P2",
+    capability: "\u97f3\u9891\u5de5\u7a0b\u5316",
+    evidence: "Stage C audio event and interruption regression",
+  },
+  "audio/unity-audio.js": {
+    godot: "audio/index.js Godot audio replacement",
+    status: "Godot \u66ff\u4ee3\u5b9e\u73b0",
+    priority: "P2",
+    capability: "Unity audio replacement",
+    evidence: "Godot audio lifecycle replaces Unity audio internals",
+  },
+  "file-info.js": {
+    godot: "file-info.js + cache.js",
+    status: "\u5df2\u8986\u76d6",
+    priority: "P1",
+    capability: "\u8d44\u6e90\u5143\u4fe1\u606f",
+    evidence: "Stage C file-info sha256 size cacheKey regression",
+  },
+  "resType.js": {
+    godot: "res-type.js + resource.js",
+    status: "\u5df2\u8986\u76d6",
+    priority: "P1",
+    capability: "\u8d44\u6e90\u7c7b\u578b",
+    evidence: "Stage C package remote user cache temp data path matrix",
+  },
+  "resTypeOther.js": {
+    godot: "res-type.js + resource.js",
+    status: "\u5df2\u8986\u76d6",
+    priority: "P1",
+    capability: "\u8d44\u6e90\u7c7b\u578b",
+    evidence: "Stage C resource type supplemental matrix",
+  },
+  "font/index.js": {
+    godot: "font/index.js",
+    status: "\u5df2\u8986\u76d6",
+    priority: "P2",
+    capability: "\u5b57\u4f53",
+    evidence: "Stage C font load lineHeight measureText regression",
+  },
+  "font/fix-cmap.js": {
+    godot: "font/index.js Godot font facade replacement",
+    status: "Godot \u66ff\u4ee3\u5b9e\u73b0",
+    priority: "P2",
+    capability: "\u5b57\u4f53",
+    evidence: "Unity font raw data repair is replaced by Godot font facade",
+  },
+  "font/read-metrics.js": {
+    godot: "font/index.js Godot font facade replacement",
+    status: "Godot \u66ff\u4ee3\u5b9e\u73b0",
+    priority: "P2",
+    capability: "\u5b57\u4f53",
+    evidence: "Stage C lineHeight/measureText replaces Unity metrics read",
+  },
+  "font/split-sc.js": {
+    godot: "font/index.js Godot font facade replacement",
+    status: "Godot \u66ff\u4ee3\u5b9e\u73b0",
+    priority: "P2",
+    capability: "\u5b57\u4f53",
+    evidence: "Unity TTC split path is replaced by Godot font facade",
+  },
+  "font/util.js": {
+    godot: "font/index.js",
+    status: "\u5df2\u8986\u76d6",
+    priority: "P2",
+    capability: "\u5b57\u4f53",
+    evidence: "Stage C font utility facade regression",
+  },
+  "game-recorder.js": {
+    godot: "media/game-recorder.js",
+    status: "\u5df2\u8986\u76d6",
+    priority: "P2",
+    capability: "\u6e38\u620f\u5f55\u5c4f",
+    evidence: "Stage C game recorder lifecycle regression",
+  },
+  "video/index.js": {
+    godot: "media/video-decoder.js",
+    status: "\u5df2\u8986\u76d6",
+    priority: "P2",
+    capability: "\u89c6\u9891\u89e3\u7801",
+    evidence: "Stage C video decoder lifecycle regression",
+  },
+  "texture.js": {
+    godot: "texture.js",
+    status: "Godot \u66ff\u4ee3\u5b9e\u73b0",
+    priority: "P2",
+    capability: "\u7eb9\u7406",
+    evidence: "Stage C texture resource plan and business redraw guard",
+  },
+});
+
 function main() {
   const checkOnly = process.argv.includes("--check");
   const model = buildGapModel();

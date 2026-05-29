@@ -13,10 +13,10 @@
 - Puerts SDK：`puerts/puerts_unity_webgl_demo/build-minigame/2_Basketball/minigame/unity-sdk`
 - Godot SDK：`wechat-host/godot-sdk`
 - Puerts SDK 文件数：49
-- 当前 Godot SDK 文件数：24
+- 当前 Godot SDK 文件数：30
 - Puerts `sdk.js` 入口数：303
-- 必须实现缺口数：18
-- Godot 替代实现数：5
+- 必须实现缺口数：5
+- Godot 替代实现数：8
 - 后置通用平台能力数：8
 - Unity 专属不实现数：2
 
@@ -72,10 +72,10 @@
 | `audio/common.js` | 不实现 Unity 音频内部结构 | Unity 专属不实现 | P3 | Unity 专属音频内部状态 | 以 Godot 音频桥接替代，不复制 Unity 运行时假设 |
 | `audio/const.js` | 不实现 Unity 音频内部常量 | Unity 专属不实现 | P3 | Unity 专属音频常量 | 以 Godot 音频桥接替代，不复制 Unity 运行时假设 |
 | `audio/index.js` | audio/index.js | 已覆盖 | P0 | 基础音频 | 音频创建与销毁回归 |
-| `audio/inner-audio.js` | audio/index.js 待补细分能力 | 必须实现 | P2 | 音频工程化 | 音频存储、事件和中断回归 |
-| `audio/store.js` | audio/index.js 待补细分能力 | 必须实现 | P2 | 音频工程化 | 音频存储、事件和中断回归 |
-| `audio/unity-audio.js` | Godot 音频桥接替代路径 | Godot 替代实现 | P2 | Unity 音频替代 | Godot 音频生命周期和中断事件回归 |
-| `audio/utils.js` | audio/index.js 待补细分能力 | 必须实现 | P2 | 音频工程化 | 音频存储、事件和中断回归 |
+| `audio/inner-audio.js` | audio/index.js | 已覆盖 | P2 | 音频工程化 | Stage C inner audio lifecycle/store/event regression |
+| `audio/store.js` | audio/index.js | 已覆盖 | P2 | 音频工程化 | Stage C audio store get/list/destroy regression |
+| `audio/unity-audio.js` | audio/index.js Godot audio replacement | Godot 替代实现 | P2 | Unity audio replacement | Godot audio lifecycle replaces Unity audio internals |
+| `audio/utils.js` | audio/index.js | 已覆盖 | P2 | 音频工程化 | Stage C audio event and interruption regression |
 | `authorize.js` | auth.js | 已覆盖 | P1 | 授权 | 授权未支持路径和 wx.authorize 回归 |
 | `bluetooth/index.js` | 未实现 | 微信平台通用但后置 | P3 | 蓝牙 | 蓝牙模块能力检测、未支持错误和成功路径模拟测试 |
 | `camera.js` | media/camera.js | 已覆盖 | P2 | 相机 | 媒体相机能力检测 |
@@ -84,16 +84,16 @@
 | `chat.js` | 未实现 | 微信平台通用但后置 | P3 | 聊天/VoIP | 聊天能力检测、未支持错误和成功路径模拟测试 |
 | `cloud.js` | 未实现 | 微信平台通用但后置 | P3 | 云能力 | 云模块能力检测、未支持错误和成功路径模拟测试 |
 | `conf.js` | Godot 包与运行时配置 | Godot 替代实现 | P1 | 配置 | manifest 与发布报告 |
-| `file-info.js` | resource/cache 待补 file-info | 必须实现 | P1 | 资源元信息 | file-info、hash、size 和 cacheKey 回归 |
+| `file-info.js` | file-info.js + cache.js | 已覆盖 | P1 | 资源元信息 | Stage C file-info sha256 size cacheKey regression |
 | `fix.js` | Godot Web 运行时修补集中到 adapter/template | Godot 替代实现 | P1 | 运行时修补 | Godot Web 模板门禁 |
-| `font/fix-cmap.js` | 未实现 | 必须实现 | P2 | 字体 | 字体模块回归 |
-| `font/index.js` | 未实现 | 必须实现 | P2 | 字体 | 字体加载和文本度量回归 |
-| `font/read-metrics.js` | 未实现 | 必须实现 | P2 | 字体 | 字体模块回归 |
-| `font/split-sc.js` | 未实现 | 必须实现 | P2 | 字体 | 字体模块回归 |
-| `font/util.js` | 未实现 | 必须实现 | P2 | 字体 | 字体模块回归 |
+| `font/fix-cmap.js` | font/index.js Godot font facade replacement | Godot 替代实现 | P2 | 字体 | Unity font raw data repair is replaced by Godot font facade |
+| `font/index.js` | font/index.js | 已覆盖 | P2 | 字体 | Stage C font load lineHeight measureText regression |
+| `font/read-metrics.js` | font/index.js Godot font facade replacement | Godot 替代实现 | P2 | 字体 | Stage C lineHeight/measureText replaces Unity metrics read |
+| `font/split-sc.js` | font/index.js Godot font facade replacement | Godot 替代实现 | P2 | 字体 | Unity TTC split path is replaced by Godot font facade |
+| `font/util.js` | font/index.js | 已覆盖 | P2 | 字体 | Stage C font utility facade regression |
 | `fs.js` | fs.js | 已覆盖 | P0 | 文件系统 | SDK fs/resource/cache 回归 |
 | `game-club.js` | 未实现 | 微信平台通用但后置 | P3 | 游戏圈 | 游戏圈能力检测、未支持错误和成功路径模拟测试 |
-| `game-recorder.js` | 未实现 | 必须实现 | P2 | 游戏录屏 | 游戏录屏对象生命周期回归 |
+| `game-recorder.js` | media/game-recorder.js | 已覆盖 | P2 | 游戏录屏 | Stage C game recorder lifecycle regression |
 | `gyroscope/index.js` | 未实现 | 微信平台通用但后置 | P3 | 陀螺仪/设备传感 | 传感器模块能力检测、未支持错误和成功路径模拟测试 |
 | `index.js` | index.js | 已覆盖 | P0 | SDK 初始化 | SDK 挂载、manifest、包结构测试 |
 | `logger.js` | logger.js + update.js | 已覆盖 | P1 | 日志管理 | LogManager、RealtimeLogManager、UpdateManager 阶段 B 回归 |
@@ -101,20 +101,20 @@
 | `module-helper.js` | Godot 运行时分发器待矩阵化 | Godot 替代实现 | P0 | 运行时消息桥 | Godot PAPI 调度器与 TS Behaviour 回归 |
 | `open-data.js` | open-data.js | 已覆盖 | P1 | 开放数据 | postMessage、sharedCanvas、show/hide 阶段 B 回归 |
 | `recorder.js` | media/recorder.js | 已覆盖 | P2 | 录音 | 媒体录音能力检测 |
-| `resType.js` | resource.js 待补资源类型 | 必须实现 | P1 | 资源类型 | 包内/远程/user/cache 路径矩阵 |
-| `resTypeOther.js` | resource.js 待补资源类型 | 必须实现 | P1 | 资源类型 | 包内/远程/user/cache 路径矩阵 |
+| `resType.js` | res-type.js + resource.js | 已覆盖 | P1 | 资源类型 | Stage C package remote user cache temp data path matrix |
+| `resTypeOther.js` | res-type.js + resource.js | 已覆盖 | P1 | 资源类型 | Stage C resource type supplemental matrix |
 | `response.js` | SDK 通用工具待抽取 | 必须实现 | P1 | 通用工具/响应格式 | 统一响应、错误归一化、事件对象回归 |
 | `sdk.js` | sdk.js + lifecycle/network task/logger/update/keyboard/open-data 阶段 B 核心 API | 必须实现 | P0 | 系统信息与生命周期、任务对象、日志、更新管理、键盘、开放数据 | 阶段 B 商业核心 API 回归；约 300 个 WX_* 入口仍按后续阶段矩阵推进 |
 | `share.js` | share.js | 已覆盖 | P1 | 分享 | 分享能力检测与未支持路径测试 |
 | `storage.js` | storage.js | 已覆盖 | P0 | 本地存储 | storage JSON 边界测试 |
-| `texture.js` | Godot 纹理/资源替代路径 | Godot 替代实现 | P2 | 纹理 | 资源/纹理上传替代设计与测试 |
+| `texture.js` | texture.js | Godot 替代实现 | P2 | 纹理 | Stage C texture resource plan and business redraw guard |
 | `touch/index.js` | touch/index.js | 已覆盖 | P0 | 触摸输入 | 触摸事件归一化测试 |
 | `upload-file.js` | network.js task wrapper | 已覆盖 | P1 | 任务对象 | 上传任务 id、abort、headers/progress 阶段 B 回归 |
 | `userinfo.js` | user.js | 已覆盖 | P1 | 用户信息 | 用户资料回归 |
 | `util.js` | SDK 通用工具待抽取 | 必须实现 | P1 | 通用工具/响应格式 | 统一响应、错误归一化、事件对象回归 |
 | `utils.js` | SDK 通用工具待抽取 | 必须实现 | P1 | 通用工具/响应格式 | 统一响应、错误归一化、事件对象回归 |
 | `video.js` | media/video.js | 已覆盖 | P2 | 视频 | 媒体视频能力检测 |
-| `video/index.js` | 未实现 | 必须实现 | P2 | 视频解码 | 视频解码对象生命周期回归 |
+| `video/index.js` | media/video-decoder.js | 已覆盖 | P2 | 视频解码 | Stage C video decoder lifecycle regression |
 
 ## 能力摘要
 
