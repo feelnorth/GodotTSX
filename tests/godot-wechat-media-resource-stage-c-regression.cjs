@@ -261,7 +261,9 @@ async function main() {
   assert.equal(sdk.audio.getAudio(audio.id).ok, false);
 
   assert.equal(sdk.font.loadFont('fonts/main.ttf').value.family, 'MockFontFamily');
-  assert.deepEqual(sdk.font.getTextLineHeight({ fontSize: 20 }).value, { lineHeight: 24, fallback: false });
+  const lineHeight = sdk.font.getTextLineHeight({ fontSize: 20 }).value;
+  assert.equal(lineHeight.lineHeight, 24);
+  assert.equal(lineHeight.fallback, false);
   assert.equal(sdk.font.measureText({ text: 'AB', fontSize: 20 }).value.width, 20);
 
   const plan = sdk.texture.createTextureUploadPlan({

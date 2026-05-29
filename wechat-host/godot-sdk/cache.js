@@ -13,6 +13,7 @@
     var settings = options || {};
     var fs = settings.fs;
     var network = settings.network;
+    var fileInfo = settings.fileInfo;
 
     function safeKey(cacheKey) {
       return String(cacheKey || '').replace(/[^a-zA-Z0-9._-]/g, '_');
@@ -54,9 +55,43 @@
         if (!result.ok) {
           return result;
         }
+        var metadata = {
+          path: cachePath,
+          localPath: cachePath,
+          source: resource.url,
+          cacheKey: resource.cacheKey || resource.url,
+          size: resource.size,
+          sha256: resource.sha256,
+          contentType: resource.contentType,
+          tempFilePath: (result.value && result.value.tempFilePath) || cachePath,
+        };
+        var storedInfo = metadata;
+        if (fileInfo && typeof fileInfo.add === 'function') {
+          var addResult = fileInfo.add(metadata);
+          if (addResult.ok) {
+            storedInfo = addResult.value;
+          }
+        }
+        if (fileInfo && typeof fileInfo.verifyFileInfo === 'function' && fs && typeof fs.readFile === 'function') {
+          var readResult = fs.readFile(cachePath, null);
+          if (readResult.ok) {
+            var verifyResult = fileInfo.verifyFileInfo(metadata, readResult.value);
+            if (!verifyResult.ok) {
+              return verifyResult;
+            }
+            storedInfo = verifyResult.value;
+          } else {
+            storedInfo = Object.assign({}, storedInfo, {
+              verified: false,
+              reason: 'bytes-unavailable',
+            });
+            fileInfo.add(storedInfo);
+          }
+        }
         return ok({
           cachePath: cachePath,
           tempFilePath: (result.value && result.value.tempFilePath) || cachePath,
+          fileInfo: storedInfo,
         });
       });
     }

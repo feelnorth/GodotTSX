@@ -22,6 +22,12 @@
   var fsModule = typeof require === 'function'
     ? require('./fs.js')
     : root.__jsbradgeGodotFileSystemModule;
+  var resTypeModule = typeof require === 'function'
+    ? require('./res-type.js')
+    : root.__jsbradgeGodotResTypeModule;
+  var fileInfoModule = typeof require === 'function'
+    ? require('./file-info.js')
+    : root.__jsbradgeGodotFileInfoModule;
   var resourceModule = typeof require === 'function'
     ? require('./resource.js')
     : root.__jsbradgeGodotResourceModule;
@@ -49,6 +55,12 @@
   var audioModule = typeof require === 'function'
     ? require('./audio/index.js')
     : root.__jsbradgeGodotAudioModule;
+  var fontModule = typeof require === 'function'
+    ? require('./font/index.js')
+    : root.__jsbradgeGodotFontModule;
+  var textureModule = typeof require === 'function'
+    ? require('./texture.js')
+    : root.__jsbradgeGodotTextureModule;
   var authModule = typeof require === 'function'
     ? require('./auth.js')
     : root.__jsbradgeGodotAuthModule;
@@ -64,6 +76,12 @@
   var recorderModule = typeof require === 'function'
     ? require('./media/recorder.js')
     : root.__jsbradgeGodotRecorderModule;
+  var gameRecorderModule = typeof require === 'function'
+    ? require('./media/game-recorder.js')
+    : root.__jsbradgeGodotGameRecorderModule;
+  var videoDecoderModule = typeof require === 'function'
+    ? require('./media/video-decoder.js')
+    : root.__jsbradgeGodotVideoDecoderModule;
   var cameraModule = typeof require === 'function'
     ? require('./media/camera.js')
     : root.__jsbradgeGodotCameraModule;
@@ -82,6 +100,19 @@
       'share',
     ],
   });
+  var STAGE_C = Object.freeze({
+    mediaResource: true,
+    groups: [
+      'resourceTypes',
+      'fileInfo',
+      'cacheVerification',
+      'audioLifecycle',
+      'font',
+      'texture',
+      'gameRecorder',
+      'videoDecoder',
+    ],
+  });
   var MODULES = [
     'sdk',
     'common',
@@ -91,6 +122,8 @@
     'lifecycle',
     'update',
     'fs',
+    'resType',
+    'fileInfo',
     'resource',
     'cache',
     'storage',
@@ -100,6 +133,8 @@
     'keyboard',
     'openData',
     'audio',
+    'font',
+    'texture',
     'auth',
     'user',
     'share',
@@ -139,8 +174,18 @@
     var update = settings.update || updateModule.createUpdate({ wx: wx, diagnostics: diagnostics });
     var fileSystem = settings.fs || fsModule.createFileSystem({ wx: wx, diagnostics: diagnostics });
     var network = settings.network || networkModule.createNetwork({ wx: wx, diagnostics: diagnostics });
-    var resource = settings.resource || resourceModule.createResource({ fs: fileSystem });
-    var cache = settings.cache || cacheModule.createCache({ fs: fileSystem, network: network });
+    var resType = settings.resType || resTypeModule;
+    var fileInfo = settings.fileInfo || fileInfoModule.createFileInfoStore();
+    var resource = settings.resource || resourceModule.createResource({
+      fs: fileSystem,
+      resType: resType,
+      fileInfo: fileInfo,
+    });
+    var cache = settings.cache || cacheModule.createCache({
+      fs: fileSystem,
+      network: network,
+      fileInfo: fileInfo,
+    });
     var storage = settings.storage || storageModule.createStorage({ wx: wx, diagnostics: diagnostics });
     var canvas = settings.canvas || canvasModule.createCanvasModule({ root: targetRoot, wx: wx });
     var touch = settings.touch || touchModule.createTouch({ wx: wx });
@@ -151,6 +196,8 @@
       diagnostics: diagnostics,
     });
     var audio = settings.audio || audioModule.createAudioModule({ wx: wx });
+    var font = settings.font || fontModule.createFont({ wx: wx });
+    var texture = settings.texture || textureModule.createTexture({ resType: resType });
     var auth = settings.auth || authModule.createAuth({ wx: wx, diagnostics: diagnostics });
     var user = settings.user || userModule.createUser({ wx: wx, diagnostics: diagnostics });
     var share = settings.share || shareModule.createShare({ wx: wx, diagnostics: diagnostics });
@@ -158,6 +205,8 @@
       video: videoModule.createVideo({ wx: wx }),
       recorder: recorderModule.createRecorder({ wx: wx }),
       camera: cameraModule.createCamera({ wx: wx }),
+      gameRecorder: gameRecorderModule.createGameRecorder({ wx: wx }),
+      videoDecoder: videoDecoderModule.createVideoDecoderModule({ wx: wx }),
     };
 
     var sdk = {
@@ -171,6 +220,8 @@
       lifecycle: lifecycle,
       update: update,
       fs: fileSystem,
+      resType: resType,
+      fileInfo: fileInfo,
       resource: resource,
       cache: cache,
       storage: storage,
@@ -180,6 +231,8 @@
       keyboard: keyboard,
       openData: openData,
       audio: audio,
+      font: font,
+      texture: texture,
       auth: auth,
       user: user,
       share: share,
@@ -194,6 +247,10 @@
           stageB: {
             coreApi: STAGE_B.coreApi,
             groups: STAGE_B.groups.slice(),
+          },
+          stageC: {
+            mediaResource: STAGE_C.mediaResource,
+            groups: STAGE_C.groups.slice(),
           },
         };
       },
@@ -211,6 +268,7 @@
     VERSION: VERSION,
     MODULES: MODULES,
     STAGE_B: STAGE_B,
+    STAGE_C: STAGE_C,
     createGodotWechatSdk: createGodotWechatSdk,
   };
 

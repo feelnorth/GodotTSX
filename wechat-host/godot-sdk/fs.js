@@ -63,7 +63,8 @@
     }
 
     function readFile(path, encoding) {
-      return callSync('readFileSync', [path, encoding || 'utf8'], undefined, 'godot-sdk-fs-read');
+      var args = encoding === null ? [path] : [path, encoding || 'utf8'];
+      return callSync('readFileSync', args, undefined, 'godot-sdk-fs-read');
     }
 
     function writeFile(path, data, encoding) {

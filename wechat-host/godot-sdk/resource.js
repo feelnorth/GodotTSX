@@ -1,6 +1,10 @@
 (function (root) {
   'use strict';
 
+  var resTypeModule = typeof require === 'function'
+    ? require('./res-type.js')
+    : root.__jsbradgeGodotResTypeModule;
+
   function ok(value) {
     return { ok: true, value: value };
   }
@@ -16,32 +20,42 @@
   function createResource(options) {
     var settings = options || {};
     var fs = settings.fs;
+    var resType = settings.resType || resTypeModule;
+    var fileInfo = settings.fileInfo;
 
     function resolve(input) {
-      if (!input || typeof input !== 'string') {
-        return fail('INVALID_RESOURCE_PATH', 'Resource path is required');
+      var classified = resType && typeof resType.classifyResourcePath === 'function'
+        ? resType.classifyResourcePath(input)
+        : null;
+      if (!classified || !classified.ok) {
+        return classified || fail('INVALID_RESOURCE_PATH', 'Resource path is required');
       }
 
-      if (/^https?:\/\//i.test(input)) {
-        return ok({ kind: 'remote', url: input, path: input });
+      var value = Object.assign({}, classified.value);
+      if (value.type === 'remote') {
+        value.url = value.url || value.path;
+      } else if (value.type === 'user') {
+        value.localPath = value.localPath || (fs && typeof fs.toUserPath === 'function'
+          ? fs.toUserPath(value.relativePath)
+          : value.relativePath);
+      } else if (value.type === 'cache') {
+        value.localPath = fs && typeof fs.toUserPath === 'function'
+          ? fs.toUserPath('cache/' + value.relativePath)
+          : value.relativePath;
+      } else if (value.type === 'temp') {
+        value.localPath = value.path;
+      } else if (value.type === 'package') {
+        value.localPath = value.localPath || value.path.replace(/^\.\//, '');
       }
 
-      if (input.indexOf('user://') === 0) {
-        var userPath = trimSlashes(input.slice('user://'.length));
-        return ok({
-          kind: 'user',
-          path: input,
-          localPath: fs && typeof fs.toUserPath === 'function' ? fs.toUserPath(userPath) : userPath,
-          relativePath: userPath,
+      value.kind = value.kind || value.type;
+      if (fileInfo && typeof fileInfo.createCacheKey === 'function') {
+        value.cacheKey = fileInfo.createCacheKey({
+          path: value.localPath || value.path,
+          url: value.url,
         });
       }
-
-      return ok({
-        kind: 'package',
-        path: input,
-        localPath: input.replace(/^\.\//, ''),
-        relativePath: trimSlashes(input),
-      });
+      return ok(value);
     }
 
     return { resolve: resolve };
