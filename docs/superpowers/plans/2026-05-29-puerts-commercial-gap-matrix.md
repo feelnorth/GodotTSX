@@ -2,25 +2,25 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** 建立 Puerts `unity-sdk/` 到 Godot `godot-sdk/` 的商业能力差距矩阵和门禁，后续所有商业级补齐都以矩阵为准。  
-**Architecture:** 新增一个只读审计脚本，从 Puerts 参考目录和当前 Godot SDK 目录提取文件/API 信息，并结合显式分类表生成中文矩阵。新增回归测试保证矩阵包含关键 Puerts 能力、不会遗漏当前未实现项、不会把当前 SDK 误判为完整商业级。  
+**Goal:** 建立 Puerts `unity-sdk/` 到 Godot `godot-sdk/` 的商业能力差距矩阵和门禁，后续所有商业级补齐都以矩阵为准。
+**Architecture:** 新增一个只读审计脚本，从 Puerts 参考目录和当前 Godot SDK 目录提取文件/API 信息，并结合显式分类表生成中文矩阵。新增回归测试保证矩阵包含关键 Puerts 能力、不会遗漏当前未实现项、不会把当前 SDK 误判为完整商业级。
 **Tech Stack:** Node.js CommonJS、Markdown 文档、现有 npm scripts、Superpowers 中文文档流程。
 
 ---
 
 ## 文件结构
 
-- Create: `tools/puerts-commercial-gap/generate-puerts-commercial-gap.cjs`  
+- Create: `tools/puerts-commercial-gap/generate-puerts-commercial-gap.cjs`
   读取 Puerts `unity-sdk/`、当前 `wechat-host/godot-sdk/`，生成结构化 gap model 和中文 Markdown。
-- Create: `tests/puerts-commercial-gap-matrix-regression.cjs`  
+- Create: `tests/puerts-commercial-gap-matrix-regression.cjs`
   验证矩阵生成、关键模块分类、未完成口径、禁止“完整商业级”误判。
-- Create: `docs/project/puerts-commercial-gap-matrix.md`  
+- Create: `docs/project/puerts-commercial-gap-matrix.md`
   由脚本生成的中文差距矩阵，作为后续商业 API 补齐门禁。
-- Modify: `package.json`  
+- Modify: `package.json`
   新增 `test:puerts-commercial-gap`。
-- Modify: `docs/project/module-map.md`  
+- Modify: `docs/project/module-map.md`
   记录差距矩阵文档和生成脚本职责。
-- Modify: `docs/project/wechat-js-bridge-plan.md`  
+- Modify: `docs/project/wechat-js-bridge-plan.md`
   记录后续商业推进必须先看 Puerts 差距矩阵。
 
 ---
