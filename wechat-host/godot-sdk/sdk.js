@@ -69,6 +69,19 @@
     : root.__jsbradgeGodotCameraModule;
 
   var VERSION = '0.1.0';
+  var STAGE_B = Object.freeze({
+    coreApi: true,
+    groups: [
+      'lifecycle',
+      'tasks',
+      'logger',
+      'update',
+      'keyboard',
+      'openData',
+      'account',
+      'share',
+    ],
+  });
   var MODULES = [
     'sdk',
     'common',
@@ -179,17 +192,8 @@
           capabilities: Object.assign({}, capabilities),
           diagnostics: diagnostics.getEntries(),
           stageB: {
-            coreApi: true,
-            groups: [
-              'lifecycle',
-              'tasks',
-              'logger',
-              'update',
-              'keyboard',
-              'openData',
-              'account',
-              'share',
-            ],
+            coreApi: STAGE_B.coreApi,
+            groups: STAGE_B.groups.slice(),
           },
         };
       },
@@ -206,6 +210,7 @@
   var exportsObject = {
     VERSION: VERSION,
     MODULES: MODULES,
+    STAGE_B: STAGE_B,
     createGodotWechatSdk: createGodotWechatSdk,
   };
 

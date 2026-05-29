@@ -102,10 +102,32 @@ function renderGodotSdkSection(manifest) {
   const godotSdk = (manifest && manifest.godotSdk) || {};
   const modules = Array.isArray(godotSdk.modules) ? godotSdk.modules : [];
   const capabilities = godotSdk.capabilities && typeof godotSdk.capabilities === "object" ? godotSdk.capabilities : {};
+  const stageB = godotSdk.stageB && typeof godotSdk.stageB === "object" ? godotSdk.stageB : null;
+  const stageBGroups = stageB && Array.isArray(stageB.groups) ? stageB.groups : [];
   const capabilityNames = Object.keys(capabilities);
   const capabilityRows = capabilityNames.length > 0
     ? capabilityNames.map(name => `| ${name} | ${capabilities[name] === true ? "已接入" : "未接入"} |`)
     : ["- 未声明"];
+  const stageBSection = stageB && stageB.coreApi === true
+    ? [
+        "",
+        "### 阶段 B 商业核心 API",
+        "",
+        "- 生命周期：已纳入 SDK 模块与回归。",
+        "- 任务对象：request/download/upload 已纳入 task wrapper 回归。",
+        "- 日志/更新：LogManager、RealtimeLogManager、UpdateManager 已纳入回归。",
+        "- 键盘：show/hide/update 与事件注册注销已纳入回归。",
+        "- 开放数据：postMessage、sharedCanvas、show/hide 已纳入回归。",
+        "- 账号/分享：login、checkSession、getSetting、getUserInfo、share menu 已纳入回归。",
+        `- 分组：${stageBGroups.length > 0 ? stageBGroups.join("、") : UNDECLARED}`,
+        "- 结论：阶段 B 覆盖商业核心 API，但仍未达到完整 Puerts 商业级。",
+      ]
+    : [
+        "",
+        "### 阶段 B 商业核心 API",
+        "",
+        "- 未声明",
+      ];
 
   return [
     "## Godot 微信小游戏商业 SDK",
@@ -119,6 +141,8 @@ function renderGodotSdkSection(manifest) {
     "| 能力 | 状态 |",
     "| --- | --- |",
     ...capabilityRows,
+    "",
+    ...stageBSection,
     "",
     "结论：SDK 只承接微信平台能力、资源、输入、音频、网络、日志和诊断，禁止微信侧业务重绘，游戏逻辑仍在 Godot 场景与 TS Behaviour/PAPI。",
   ];

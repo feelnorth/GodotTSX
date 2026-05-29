@@ -13,9 +13,9 @@
 - Puerts SDK：`puerts/puerts_unity_webgl_demo/build-minigame/2_Basketball/minigame/unity-sdk`
 - Godot SDK：`wechat-host/godot-sdk`
 - Puerts SDK 文件数：49
-- 当前 Godot SDK 文件数：19
+- 当前 Godot SDK 文件数：24
 - Puerts `sdk.js` 入口数：303
-- 必须实现缺口数：22
+- 必须实现缺口数：18
 - Godot 替代实现数：5
 - 后置通用平台能力数：8
 - Unity 专属不实现数：2
@@ -96,20 +96,20 @@
 | `game-recorder.js` | 未实现 | 必须实现 | P2 | 游戏录屏 | 游戏录屏对象生命周期回归 |
 | `gyroscope/index.js` | 未实现 | 微信平台通用但后置 | P3 | 陀螺仪/设备传感 | 传感器模块能力检测、未支持错误和成功路径模拟测试 |
 | `index.js` | index.js | 已覆盖 | P0 | SDK 初始化 | SDK 挂载、manifest、包结构测试 |
-| `logger.js` | logger.js 待补 LogManager/RealtimeLogManager | 必须实现 | P1 | 日志管理 | 日志管理对象生命周期回归 |
-| `mobileKeyboard/index.js` | 未实现 | 必须实现 | P1 | 键盘输入 | 键盘显示、隐藏、更新和事件回归 |
+| `logger.js` | logger.js + update.js | 已覆盖 | P1 | 日志管理 | LogManager、RealtimeLogManager、UpdateManager 阶段 B 回归 |
+| `mobileKeyboard/index.js` | keyboard.js | 已覆盖 | P1 | 键盘输入 | show/hide/update 与键盘事件注册注销阶段 B 回归 |
 | `module-helper.js` | Godot 运行时分发器待矩阵化 | Godot 替代实现 | P0 | 运行时消息桥 | Godot PAPI 调度器与 TS Behaviour 回归 |
-| `open-data.js` | 未实现 | 必须实现 | P1 | 开放数据 | open-data 模块与包结构回归 |
+| `open-data.js` | open-data.js | 已覆盖 | P1 | 开放数据 | postMessage、sharedCanvas、show/hide 阶段 B 回归 |
 | `recorder.js` | media/recorder.js | 已覆盖 | P2 | 录音 | 媒体录音能力检测 |
 | `resType.js` | resource.js 待补资源类型 | 必须实现 | P1 | 资源类型 | 包内/远程/user/cache 路径矩阵 |
 | `resTypeOther.js` | resource.js 待补资源类型 | 必须实现 | P1 | 资源类型 | 包内/远程/user/cache 路径矩阵 |
 | `response.js` | SDK 通用工具待抽取 | 必须实现 | P1 | 通用工具/响应格式 | 统一响应、错误归一化、事件对象回归 |
-| `sdk.js` | sdk.js + 待补 system/lifecycle/task/logger/update 模块 | 必须实现 | P0 | 系统信息与生命周期、任务对象、日志、更新管理 | 约 300 个 WX_* 入口分组矩阵、商业核心 API 回归 |
+| `sdk.js` | sdk.js + lifecycle/network task/logger/update/keyboard/open-data 阶段 B 核心 API | 必须实现 | P0 | 系统信息与生命周期、任务对象、日志、更新管理、键盘、开放数据 | 阶段 B 商业核心 API 回归；约 300 个 WX_* 入口仍按后续阶段矩阵推进 |
 | `share.js` | share.js | 已覆盖 | P1 | 分享 | 分享能力检测与未支持路径测试 |
 | `storage.js` | storage.js | 已覆盖 | P0 | 本地存储 | storage JSON 边界测试 |
 | `texture.js` | Godot 纹理/资源替代路径 | Godot 替代实现 | P2 | 纹理 | 资源/纹理上传替代设计与测试 |
 | `touch/index.js` | touch/index.js | 已覆盖 | P0 | 触摸输入 | 触摸事件归一化测试 |
-| `upload-file.js` | network.js 待对象化 | 必须实现 | P1 | 任务对象 | 上传任务 id、abort 和进度回归 |
+| `upload-file.js` | network.js task wrapper | 已覆盖 | P1 | 任务对象 | 上传任务 id、abort、headers/progress 阶段 B 回归 |
 | `userinfo.js` | user.js | 已覆盖 | P1 | 用户信息 | 用户资料回归 |
 | `util.js` | SDK 通用工具待抽取 | 必须实现 | P1 | 通用工具/响应格式 | 统一响应、错误归一化、事件对象回归 |
 | `utils.js` | SDK 通用工具待抽取 | 必须实现 | P1 | 通用工具/响应格式 | 统一响应、错误归一化、事件对象回归 |

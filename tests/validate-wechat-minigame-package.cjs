@@ -24,9 +24,12 @@ const expectedGodotSdkCapabilities = {
 const requiredGodotSdkFiles = [
   "godot-sdk/index.js",
   "godot-sdk/sdk.js",
+  "godot-sdk/common.js",
   "godot-sdk/capabilities.js",
   "godot-sdk/diagnostics.js",
   "godot-sdk/logger.js",
+  "godot-sdk/lifecycle.js",
+  "godot-sdk/update.js",
   "godot-sdk/fs.js",
   "godot-sdk/resource.js",
   "godot-sdk/cache.js",
@@ -34,6 +37,8 @@ const requiredGodotSdkFiles = [
   "godot-sdk/network.js",
   "godot-sdk/canvas.js",
   "godot-sdk/touch/index.js",
+  "godot-sdk/keyboard.js",
+  "godot-sdk/open-data.js",
   "godot-sdk/audio/index.js",
   "godot-sdk/auth.js",
   "godot-sdk/user.js",
@@ -152,6 +157,10 @@ async function main() {
   assert.strictEqual(manifest.godotSdk.version, sourceGodotSdkMetadata.VERSION);
   assert.strictEqual(manifest.godotSdk.entry, "godot-sdk/index.js");
   assert.deepStrictEqual(manifest.godotSdk.modules, sourceGodotSdkMetadata.MODULES);
+  assert.deepStrictEqual(manifest.godotSdk.stageB, sourceGodotSdkMetadata.STAGE_B);
+  assert.strictEqual(manifest.godotSdk.stageB.coreApi, true);
+  assert.ok(manifest.godotSdk.stageB.groups.includes("keyboard"));
+  assert.ok(manifest.godotSdk.stageB.groups.includes("openData"));
   assert.deepStrictEqual(manifest.godotSdk.capabilities, expectedGodotSdkCapabilities);
   assert.strictEqual(manifest.godot.executable, "godot/index");
   assert.strictEqual(manifest.godot.mainPack, "godot/index.pck");
@@ -626,9 +635,15 @@ function readSourceGodotSdkMetadata() {
   vm.runInNewContext(fs.readFileSync(sdkPath, "utf8"), sandbox, { filename: sdkPath });
   assert.strictEqual(typeof sandbox.module.exports.VERSION, "string", "Source godot-sdk sdk.js must export VERSION.");
   assert.ok(Array.isArray(sandbox.module.exports.MODULES), "Source godot-sdk sdk.js must export MODULES.");
+  assert.ok(sandbox.module.exports.STAGE_B, "Source godot-sdk sdk.js must export STAGE_B.");
+  assert.strictEqual(sandbox.module.exports.STAGE_B.coreApi, true, "Source godot-sdk STAGE_B.coreApi must be true.");
   return {
     VERSION: sandbox.module.exports.VERSION,
     MODULES: Array.from(sandbox.module.exports.MODULES),
+    STAGE_B: {
+      coreApi: sandbox.module.exports.STAGE_B.coreApi === true,
+      groups: Array.isArray(sandbox.module.exports.STAGE_B.groups) ? Array.from(sandbox.module.exports.STAGE_B.groups) : [],
+    },
   };
 }
 

@@ -34,11 +34,11 @@ const CLASSIFICATION = {
     evidence: "SDK 挂载、manifest、包结构测试",
   },
   "sdk.js": {
-    godot: "sdk.js + 待补 system/lifecycle/task/logger/update 模块",
+    godot: "sdk.js + lifecycle/network task/logger/update/keyboard/open-data 阶段 B 核心 API",
     status: "必须实现",
     priority: "P0",
-    capability: "系统信息与生命周期、任务对象、日志、更新管理",
-    evidence: "约 300 个 WX_* 入口分组矩阵、商业核心 API 回归",
+    capability: "系统信息与生命周期、任务对象、日志、更新管理、键盘、开放数据",
+    evidence: "阶段 B 商业核心 API 回归；约 300 个 WX_* 入口仍按后续阶段矩阵推进",
   },
   "fs.js": { godot: "fs.js", status: "已覆盖", priority: "P0", capability: "文件系统", evidence: "SDK fs/resource/cache 回归" },
   "storage.js": { godot: "storage.js", status: "已覆盖", priority: "P0", capability: "本地存储", evidence: "storage JSON 边界测试" },
@@ -61,7 +61,7 @@ const CLASSIFICATION = {
   "audio/const.js": { godot: "不实现 Unity 音频内部常量", status: "Unity 专属不实现", priority: "P3", capability: "Unity 专属音频常量", evidence: "以 Godot 音频桥接替代，不复制 Unity 运行时假设" },
 
   "ad.js": { godot: "未实现", status: "微信平台通用但后置", priority: "P3", capability: "广告", evidence: "广告模块能力检测、未支持错误和成功路径模拟测试" },
-  "open-data.js": { godot: "未实现", status: "必须实现", priority: "P1", capability: "开放数据", evidence: "open-data 模块与包结构回归" },
+  "open-data.js": { godot: "open-data.js", status: "已覆盖", priority: "P1", capability: "开放数据", evidence: "postMessage、sharedCanvas、show/hide 阶段 B 回归" },
   "game-club.js": { godot: "未实现", status: "微信平台通用但后置", priority: "P3", capability: "游戏圈", evidence: "游戏圈能力检测、未支持错误和成功路径模拟测试" },
   "cloud.js": { godot: "未实现", status: "微信平台通用但后置", priority: "P3", capability: "云能力", evidence: "云模块能力检测、未支持错误和成功路径模拟测试" },
   "chat.js": { godot: "未实现", status: "微信平台通用但后置", priority: "P3", capability: "聊天/VoIP", evidence: "聊天能力检测、未支持错误和成功路径模拟测试" },
@@ -69,16 +69,16 @@ const CLASSIFICATION = {
   "TCPSocket/index.js": { godot: "未实现", status: "微信平台通用但后置", priority: "P3", capability: "TCP/UDP", evidence: "Socket 模块能力检测、未支持错误和成功路径模拟测试" },
   "UDPSocket/index.js": { godot: "未实现", status: "微信平台通用但后置", priority: "P3", capability: "TCP/UDP", evidence: "Socket 模块能力检测、未支持错误和成功路径模拟测试" },
   "gyroscope/index.js": { godot: "未实现", status: "微信平台通用但后置", priority: "P3", capability: "陀螺仪/设备传感", evidence: "传感器模块能力检测、未支持错误和成功路径模拟测试" },
-  "mobileKeyboard/index.js": { godot: "未实现", status: "必须实现", priority: "P1", capability: "键盘输入", evidence: "键盘显示、隐藏、更新和事件回归" },
+  "mobileKeyboard/index.js": { godot: "keyboard.js", status: "已覆盖", priority: "P1", capability: "键盘输入", evidence: "show/hide/update 与键盘事件注册注销阶段 B 回归" },
   "game-recorder.js": { godot: "未实现", status: "必须实现", priority: "P2", capability: "游戏录屏", evidence: "游戏录屏对象生命周期回归" },
   "font/index.js": { godot: "未实现", status: "必须实现", priority: "P2", capability: "字体", evidence: "字体加载和文本度量回归" },
   "video/index.js": { godot: "未实现", status: "必须实现", priority: "P2", capability: "视频解码", evidence: "视频解码对象生命周期回归" },
-  "upload-file.js": { godot: "network.js 待对象化", status: "必须实现", priority: "P1", capability: "任务对象", evidence: "上传任务 id、abort 和进度回归" },
+  "upload-file.js": { godot: "network.js task wrapper", status: "已覆盖", priority: "P1", capability: "任务对象", evidence: "上传任务 id、abort、headers/progress 阶段 B 回归" },
   "file-info.js": { godot: "resource/cache 待补 file-info", status: "必须实现", priority: "P1", capability: "资源元信息", evidence: "file-info、hash、size 和 cacheKey 回归" },
   "resType.js": { godot: "resource.js 待补资源类型", status: "必须实现", priority: "P1", capability: "资源类型", evidence: "包内/远程/user/cache 路径矩阵" },
   "resTypeOther.js": { godot: "resource.js 待补资源类型", status: "必须实现", priority: "P1", capability: "资源类型", evidence: "包内/远程/user/cache 路径矩阵" },
   "canvas-context.js": { godot: "canvas.js 待补 2D/WebGL 上下文管理", status: "必须实现", priority: "P1", capability: "Canvas 上下文", evidence: "上下文对象生命周期回归" },
-  "logger.js": { godot: "logger.js 待补 LogManager/RealtimeLogManager", status: "必须实现", priority: "P1", capability: "日志管理", evidence: "日志管理对象生命周期回归" },
+  "logger.js": { godot: "logger.js + update.js", status: "已覆盖", priority: "P1", capability: "日志管理", evidence: "LogManager、RealtimeLogManager、UpdateManager 阶段 B 回归" },
 };
 
 function main() {
