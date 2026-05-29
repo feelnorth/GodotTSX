@@ -12,6 +12,7 @@
     "test": "npm run test:scaffold && npm run test:js-core && npm run test:gdscript-bridge && npm run test:wechat-host && npm run test:wechat-wasm-transport && npm run test:godot-api && npm run test:puerts-style-runtime && npm run test:puerts-basketball-port && npm run test:puerts-basketball-reference && npm run test:editor-frame-capture && npm run test:editor-frame-parity && npm run test:godot-basketball-parity && npm run test:wechat-basketball-reference && npm run test:wechat-basketball-parity && npm run test:wechat-final-acceptance-regression && npm run test:generator && npm run test:commercial && npm run test:exports",
     "test:scaffold": "node tests/validate-godot-scaffold.cjs",
     "test:godot-wechat-sdk": "node tests/godot-wechat-sdk-regression.cjs",
+    "test:puerts-commercial-gap": "node tests/puerts-commercial-gap-matrix-regression.cjs",
     "test:js-core": "npm run build && node tests/js-core-regression.mjs && node tests/editor-ts-host-protocol-regression.mjs && node tests/godot-commercial-api-regression.mjs",
     "test:gdscript-bridge": "node tests/validate-gdscript-bridge-runtime.cjs && npm run test:godot-editor-ts-host-client",
     "test:wechat-host": "npm run build && node tests/wechat-host-regression.mjs",
