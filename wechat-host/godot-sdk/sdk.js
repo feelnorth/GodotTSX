@@ -16,6 +16,9 @@
   var lifecycleModule = typeof require === 'function'
     ? require('./lifecycle.js')
     : root.__jsbradgeGodotLifecycleModule;
+  var updateModule = typeof require === 'function'
+    ? require('./update.js')
+    : root.__jsbradgeGodotUpdateModule;
   var fsModule = typeof require === 'function'
     ? require('./fs.js')
     : root.__jsbradgeGodotFileSystemModule;
@@ -37,6 +40,12 @@
   var touchModule = typeof require === 'function'
     ? require('./touch/index.js')
     : root.__jsbradgeGodotTouchModule;
+  var keyboardModule = typeof require === 'function'
+    ? require('./keyboard.js')
+    : root.__jsbradgeGodotKeyboardModule;
+  var openDataModule = typeof require === 'function'
+    ? require('./open-data.js')
+    : root.__jsbradgeGodotOpenDataModule;
   var audioModule = typeof require === 'function'
     ? require('./audio/index.js')
     : root.__jsbradgeGodotAudioModule;
@@ -67,6 +76,7 @@
     'diagnostics',
     'logger',
     'lifecycle',
+    'update',
     'fs',
     'resource',
     'cache',
@@ -74,6 +84,8 @@
     'network',
     'canvas',
     'touch',
+    'keyboard',
+    'openData',
     'audio',
     'auth',
     'user',
@@ -102,6 +114,7 @@
     var capabilities = settings.capabilities || capabilitiesModule.detectCapabilities(wx, targetRoot);
     var logger = settings.logger || loggerModule.createLogger({
       root: targetRoot,
+      wx: wx,
       diagnostics: diagnostics,
       source: 'godot-sdk',
     });
@@ -110,6 +123,7 @@
       wx: wx,
       diagnostics: diagnostics,
     });
+    var update = settings.update || updateModule.createUpdate({ wx: wx, diagnostics: diagnostics });
     var fileSystem = settings.fs || fsModule.createFileSystem({ wx: wx, diagnostics: diagnostics });
     var network = settings.network || networkModule.createNetwork({ wx: wx, diagnostics: diagnostics });
     var resource = settings.resource || resourceModule.createResource({ fs: fileSystem });
@@ -117,6 +131,12 @@
     var storage = settings.storage || storageModule.createStorage({ wx: wx, diagnostics: diagnostics });
     var canvas = settings.canvas || canvasModule.createCanvasModule({ root: targetRoot, wx: wx });
     var touch = settings.touch || touchModule.createTouch({ wx: wx });
+    var keyboard = settings.keyboard || keyboardModule.createKeyboard({ wx: wx, diagnostics: diagnostics });
+    var openData = settings.openData || openDataModule.createOpenData({
+      root: targetRoot,
+      wx: wx,
+      diagnostics: diagnostics,
+    });
     var audio = settings.audio || audioModule.createAudioModule({ wx: wx });
     var auth = settings.auth || authModule.createAuth({ wx: wx, diagnostics: diagnostics });
     var user = settings.user || userModule.createUser({ wx: wx, diagnostics: diagnostics });
@@ -136,6 +156,7 @@
       logger: logger,
       common: commonModule,
       lifecycle: lifecycle,
+      update: update,
       fs: fileSystem,
       resource: resource,
       cache: cache,
@@ -143,6 +164,8 @@
       network: network,
       canvas: canvas,
       touch: touch,
+      keyboard: keyboard,
+      openData: openData,
       audio: audio,
       auth: auth,
       user: user,

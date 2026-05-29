@@ -4,6 +4,7 @@
   function createLogger(options) {
     var settings = options || {};
     var targetRoot = settings.root || root || {};
+    var wx = settings.wx || targetRoot.wx || {};
     var diagnostics = settings.diagnostics;
     var source = settings.source || 'godot-sdk';
     var consoleObject = settings.console || targetRoot.console;
@@ -56,6 +57,52 @@
         return emit('error', payload);
       },
       emit: emit,
+      getLogManager: function (options) {
+        if (typeof wx.getLogManager !== 'function') {
+          return {
+            ok: false,
+            code: 'WX_API_UNAVAILABLE',
+            message: 'wx.getLogManager is unavailable',
+            detail: { api: 'getLogManager' },
+          };
+        }
+        try {
+          return { ok: true, value: wx.getLogManager(options || {}) };
+        } catch (error) {
+          if (diagnostics && typeof diagnostics.recordError === 'function') {
+            diagnostics.recordError(error, 'WX_GET_LOG_MANAGER_FAILED', 'godot-sdk-log-manager');
+          }
+          return {
+            ok: false,
+            code: 'WX_GET_LOG_MANAGER_FAILED',
+            message: (error && error.message) || String(error),
+            detail: error,
+          };
+        }
+      },
+      getRealtimeLogManager: function () {
+        if (typeof wx.getRealtimeLogManager !== 'function') {
+          return {
+            ok: false,
+            code: 'WX_API_UNAVAILABLE',
+            message: 'wx.getRealtimeLogManager is unavailable',
+            detail: { api: 'getRealtimeLogManager' },
+          };
+        }
+        try {
+          return { ok: true, value: wx.getRealtimeLogManager() };
+        } catch (error) {
+          if (diagnostics && typeof diagnostics.recordError === 'function') {
+            diagnostics.recordError(error, 'WX_GET_REALTIME_LOG_MANAGER_FAILED', 'godot-sdk-realtime-log-manager');
+          }
+          return {
+            ok: false,
+            code: 'WX_GET_REALTIME_LOG_MANAGER_FAILED',
+            message: (error && error.message) || String(error),
+            detail: error,
+          };
+        }
+      },
     };
   }
 

@@ -1,6 +1,10 @@
 (function (root) {
   'use strict';
 
+  var commonModule = typeof require === 'function'
+    ? require('./common.js')
+    : root.__jsbradgeGodotCommonModule;
+
   function ok(value) {
     return { ok: true, value: value };
   }
@@ -110,6 +114,106 @@
       });
     }
 
+    function registerTaskEvent(task, onName, offName, handler) {
+      if (!task || typeof task[onName] !== 'function') {
+        return fail('WX_TASK_EVENT_UNAVAILABLE', onName + ' is unavailable', { event: onName });
+      }
+      task[onName](handler);
+      return ok(function unsubscribe() {
+        if (task && typeof task[offName] === 'function') {
+          task[offName](handler);
+        }
+      });
+    }
+
+    function createTaskObject(type, rawTask, promise) {
+      var state = {
+        id: commonModule.createTaskId(type),
+        type: type,
+        aborted: false,
+      };
+
+      return {
+        id: state.id,
+        type: state.type,
+        rawTask: rawTask,
+        promise: promise,
+        abort: function () {
+          state.aborted = true;
+          if (rawTask && typeof rawTask.abort === 'function') {
+            rawTask.abort();
+          }
+          return ok(undefined);
+        },
+        onHeadersReceived: function (handler) {
+          return registerTaskEvent(rawTask, 'onHeadersReceived', 'offHeadersReceived', handler);
+        },
+        offHeadersReceived: function (handler) {
+          if (rawTask && typeof rawTask.offHeadersReceived === 'function') {
+            rawTask.offHeadersReceived(handler);
+          }
+          return ok(undefined);
+        },
+        onProgressUpdate: function (handler) {
+          return registerTaskEvent(rawTask, 'onProgressUpdate', 'offProgressUpdate', handler);
+        },
+        offProgressUpdate: function (handler) {
+          if (rawTask && typeof rawTask.offProgressUpdate === 'function') {
+            rawTask.offProgressUpdate(handler);
+          }
+          return ok(undefined);
+        },
+        getState: function () {
+          return ok(Object.assign({}, state));
+        },
+      };
+    }
+
+    function createWxTask(apiName, params, type, source, failCode, normalizeSuccess) {
+      if (typeof wx[apiName] !== 'function') {
+        return fail('WX_API_UNAVAILABLE', 'wx.' + apiName + ' is unavailable');
+      }
+
+      var rawTask = null;
+      var promise = new Promise(function (resolve) {
+        var settled = false;
+
+        function settle(result) {
+          if (!settled) {
+            settled = true;
+            resolve(result);
+          }
+        }
+
+        var requestParams = Object.assign({}, params || {}, {
+          success: function (response) {
+            settle(normalizeSuccess(response));
+          },
+          fail: function (error) {
+            record(error, failCode, source);
+            settle(fail(failCode, messageFromError(error), error));
+          },
+        });
+
+        try {
+          rawTask = wx[apiName](requestParams);
+          if (!settled && rawTask && typeof rawTask.then === 'function') {
+            rawTask.then(function (response) {
+              settle(normalizeSuccess(response));
+            }, function (error) {
+              record(error, failCode, source);
+              settle(fail(failCode, messageFromError(error), error));
+            });
+          }
+        } catch (error) {
+          record(error, failCode, source);
+          settle(fail(failCode, messageFromError(error), error));
+        }
+      });
+
+      return ok(createTaskObject(type, rawTask, promise));
+    }
+
     return {
       request: function (params) {
         return callAsync('request', params, 'godot-sdk-network-request', 'WX_REQUEST_FAILED', normalizeRequestSuccess);
@@ -119,6 +223,15 @@
       },
       uploadFile: function (params) {
         return callAsync('uploadFile', params, 'godot-sdk-network-upload', 'WX_UPLOAD_FAILED', normalizeUploadSuccess);
+      },
+      createRequestTask: function (params) {
+        return createWxTask('request', params, 'request', 'godot-sdk-network-request-task', 'WX_REQUEST_FAILED', normalizeRequestSuccess);
+      },
+      createDownloadTask: function (params) {
+        return createWxTask('downloadFile', params, 'download', 'godot-sdk-network-download-task', 'WX_DOWNLOAD_FAILED', normalizeDownloadSuccess);
+      },
+      createUploadTask: function (params) {
+        return createWxTask('uploadFile', params, 'upload', 'godot-sdk-network-upload-task', 'WX_UPLOAD_FAILED', normalizeUploadSuccess);
       },
     };
   }
