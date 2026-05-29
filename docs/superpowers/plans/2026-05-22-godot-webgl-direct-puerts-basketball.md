@@ -12,7 +12,7 @@
 
 ## 范围检查
 
-这份计划只覆盖微信 A 阶段 Gate 1 到 Gate 4。抖音和其他小游戏平台属于 B 阶段，必须等微信 `godot-webgl-direct` 的 Puerts Basketball 最终验收通过后再开独立 spec 和计划。
+这份计划只覆盖微信 A 阶段 Gate 1 到 Gate 4。抖音和其他小游戏平台属于 B 阶段，必须等微信 `godot-webgl-direct` 的 Puerts Basketball 阶段验收具备明确证据后再开独立 spec 和计划。
 
 ## 文件边界
 
