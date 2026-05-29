@@ -109,6 +109,9 @@ function renderGodotSdkSection(manifest) {
   const stageBGroups = stageB && Array.isArray(stageB.groups) ? stageB.groups : [];
   const stageC = godotSdk.stageC && typeof godotSdk.stageC === "object" ? godotSdk.stageC : null;
   const stageCGroups = stageC && Array.isArray(stageC.groups) ? stageC.groups : [];
+  const stageD = godotSdk.stageD && typeof godotSdk.stageD === "object" ? godotSdk.stageD : null;
+  const stageDGroups = stageD && Array.isArray(stageD.groups) ? stageD.groups : [];
+  const stageE = godotSdk.stageE && typeof godotSdk.stageE === "object" ? godotSdk.stageE : null;
   const capabilityNames = Object.keys(capabilities);
   const capabilityRows = capabilityNames.length > 0
     ? capabilityNames.map(name => `| ${name} | ${capabilities[name] === true ? "已接入" : "未接入"} |`)
@@ -155,6 +158,36 @@ function renderGodotSdkSection(manifest) {
         "",
         "- 未声明",
       ];
+  const stageDSection = stageD && stageD.platformExtensions === true
+    ? [
+        "",
+        "### 阶段 D 微信扩展平台能力",
+        "",
+        "- 广告、云能力、蓝牙、TCP/UDP、传感器、游戏圈与 VoIP 已纳入 SDK 门面与回归。",
+        "- 扩展模块只包装微信平台能力，游戏业务仍由 Godot 场景与 TS Behaviour/PAPI 驱动。",
+        `- 分组：${stageDGroups.length > 0 ? stageDGroups.join("、") : UNDECLARED}`,
+      ]
+    : [
+        "",
+        "### 阶段 D 微信扩展平台能力",
+        "",
+        "- 未声明",
+      ];
+  const stageESection = stageE && stageE.commercialAcceptance === true
+    ? [
+        "",
+        "### 阶段 E 微信商业级最终验收",
+        "",
+        `- Puerts WX 方法面：${stageE.wxApiMethods || UNDECLARED} 个入口已进入 Godot wxApi 兼容层。`,
+        `- 差距矩阵闭合：${stageE.matrixClosed === true ? "是" : "否"}`,
+        "- 结论：微信平台商业级门禁可进入最终验收；其它平台后续按同一抽象继续补齐。",
+      ]
+    : [
+        "",
+        "### 阶段 E 微信商业级最终验收",
+        "",
+        "- 未声明",
+      ];
 
   return [
     "## Godot 微信小游戏商业 SDK",
@@ -189,6 +222,10 @@ function renderGodotSdkSection(manifest) {
       : ["- 鏈０鏄?"]),
     "",
     ...stageCSection,
+    "",
+    ...stageDSection,
+    "",
+    ...stageESection,
     "",
     "结论：SDK 只承接微信平台能力、资源、输入、音频、网络、日志和诊断，禁止微信侧业务重绘，游戏逻辑仍在 Godot 场景与 TS Behaviour/PAPI。",
   ];

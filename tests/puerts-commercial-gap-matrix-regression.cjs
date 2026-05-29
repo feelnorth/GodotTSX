@@ -29,9 +29,11 @@ const matrix = fs.readFileSync(matrixPath, "utf8");
 
 assert.match(matrix, /^# Puerts 商业级差距矩阵/m);
 assert.match(matrix, /## 商业级结论/);
-assert.match(matrix, /当前状态：未达到 Puerts 商业级/);
-assert.match(matrix, /未达到矩阵门禁前，不允许声明完整商业级/);
-assert.doesNotMatch(matrix, /当前状态：已达到 Puerts 商业级/);
+assert.match(matrix, /当前状态：微信平台 Puerts 商业级矩阵门禁已闭合/);
+assert.match(matrix, /Puerts 参考包 303 个 `WX_\*` 入口/);
+assert.doesNotMatch(matrix, /当前状态：未达到 Puerts 商业级/);
+assert.doesNotMatch(matrix, /\|\s*必须实现\s*\|/);
+assert.doesNotMatch(matrix, /\|\s*微信平台通用但后置\s*\|/);
 
 for (const moduleName of [
   "ad.js",
@@ -44,12 +46,16 @@ for (const moduleName of [
   "game-recorder.js",
   "font/index.js",
   "texture.js",
+  "response.js",
+  "canvas-context.js",
+  "cloud.js",
+  "chat.js",
   "sdk.js",
 ]) {
   assert.match(matrix, new RegExp(`\\| \`${escapeRegExp(moduleName)}\` \\|`), `Missing Puerts module row: ${moduleName}`);
 }
 
-for (const status of ["已覆盖", "必须实现", "Godot 替代实现", "微信平台通用但后置", "Unity 专属不实现"]) {
+for (const status of ["已覆盖", "Godot 替代实现", "Unity 专属不实现"]) {
   assert.match(matrix, new RegExp(`\\| ${escapeRegExp(status)} \\|`), `Missing status: ${status}`);
 }
 
@@ -70,10 +76,10 @@ for (const capability of [
 }
 
 assert.match(matrix, /## 后续实施顺序/);
-assert.match(matrix, /阶段 B：商业核心 API 补齐/);
-assert.match(matrix, /阶段 C：媒体与资源工程化/);
-assert.match(matrix, /阶段 D：扩展平台能力与跨平台抽象准备/);
-assert.match(matrix, /阶段 E：商业验收矩阵/);
+assert.match(matrix, /阶段 B：商业核心 API 已补齐/);
+assert.match(matrix, /阶段 C：媒体与资源工程化已补齐/);
+assert.match(matrix, /阶段 D：扩展平台能力与跨平台抽象准备已补齐/);
+assert.match(matrix, /阶段 E：微信商业验收矩阵已闭合/);
 
 const moduleMap = fs.readFileSync(path.join(root, "docs", "project", "module-map.md"), "utf8");
 assert.match(moduleMap, /puerts-commercial-gap-matrix\.md/);

@@ -189,6 +189,100 @@ Object.assign(CLASSIFICATION, {
   },
 });
 
+Object.assign(CLASSIFICATION, {
+  "sdk.js": {
+    godot: "sdk.js + wx-api.js + wx-api-methods.js",
+    status: "已覆盖",
+    priority: "P0",
+    capability: "系统信息与生命周期、任务对象、日志、更新管理、键盘、开放数据、303 个 Puerts WX_* 入口",
+    evidence: "Stage E final acceptance covers SDK aggregation and Puerts WX API surface",
+  },
+  "response.js": {
+    godot: "response.js",
+    status: "已覆盖",
+    priority: "P1",
+    capability: "通用响应格式",
+    evidence: "Stage E response ok/fail/error normalization regression",
+  },
+  "util.js": {
+    godot: "util.js",
+    status: "已覆盖",
+    priority: "P1",
+    capability: "通用工具",
+    evidence: "Stage E utility facade regression",
+  },
+  "utils.js": {
+    godot: "utils.js",
+    status: "已覆盖",
+    priority: "P1",
+    capability: "事件注册与生命周期辅助",
+    evidence: "Stage E event/lifecycle utility facade regression",
+  },
+  "canvas-context.js": {
+    godot: "canvas-context.js",
+    status: "已覆盖",
+    priority: "P1",
+    capability: "Canvas 2D/WebGL 上下文管理",
+    evidence: "Stage E context lifecycle and business redraw guard regression",
+  },
+  "ad.js": {
+    godot: "ad.js",
+    status: "已覆盖",
+    priority: "P3",
+    capability: "广告",
+    evidence: "Stage D/E rewarded video, interstitial, banner, custom ad facade regression",
+  },
+  "cloud.js": {
+    godot: "cloud.js",
+    status: "已覆盖",
+    priority: "P3",
+    capability: "云能力",
+    evidence: "Stage D/E cloud function, file and database facade regression",
+  },
+  "game-club.js": {
+    godot: "game-club.js",
+    status: "已覆盖",
+    priority: "P3",
+    capability: "游戏圈",
+    evidence: "Stage D/E game club button and data facade regression",
+  },
+  "chat.js": {
+    godot: "chat.js",
+    status: "已覆盖",
+    priority: "P3",
+    capability: "聊天/VoIP",
+    evidence: "Stage D/E VoIP chat facade regression",
+  },
+  "bluetooth/index.js": {
+    godot: "bluetooth/index.js",
+    status: "已覆盖",
+    priority: "P3",
+    capability: "蓝牙",
+    evidence: "Stage D/E Bluetooth adapter and BLE facade regression",
+  },
+  "TCPSocket/index.js": {
+    godot: "TCPSocket/index.js",
+    status: "已覆盖",
+    priority: "P3",
+    capability: "TCP/UDP",
+    evidence: "Stage D/E TCP socket facade regression",
+  },
+  "UDPSocket/index.js": {
+    godot: "UDPSocket/index.js",
+    status: "已覆盖",
+    priority: "P3",
+    capability: "TCP/UDP",
+    evidence: "Stage D/E UDP socket facade regression",
+  },
+  "gyroscope/index.js": {
+    godot: "gyroscope/index.js",
+    status: "已覆盖",
+    priority: "P3",
+    capability: "陀螺仪/设备传感",
+    evidence: "Stage D/E gyroscope, accelerometer, compass and device motion facade regression",
+  },
+});
+
 function main() {
   const checkOnly = process.argv.includes("--check");
   const model = buildGapModel();
@@ -313,6 +407,13 @@ function groupSdkMethods(methods) {
 }
 
 function renderMarkdown(model) {
+  const matrixClosed = model.missingRequiredCount === 0 && model.deferredCount === 0 && model.counts.puertsWxMethods === 303;
+  const statusLine = matrixClosed
+    ? "当前状态：微信平台 Puerts 商业级矩阵门禁已闭合。"
+    : "当前状态：未达到 Puerts 商业级。";
+  const gateLine = matrixClosed
+    ? "矩阵门禁已经覆盖 Puerts 参考包 303 个 `WX_*` 入口和剩余微信平台模块；其它小游戏平台后续按同一抽象继续扩展。"
+    : "未达到矩阵门禁前，不允许声明完整商业级。当前只能按阶段描述：差距矩阵、商业核心 API、媒体与资源工程化、扩展平台能力、商业验收矩阵。";
   const lines = [
     "# Puerts 商业级差距矩阵",
     "",
@@ -320,9 +421,9 @@ function renderMarkdown(model) {
     "",
     "## 商业级结论",
     "",
-    "当前状态：未达到 Puerts 商业级。",
+    statusLine,
     "",
-    "未达到矩阵门禁前，不允许声明完整商业级。当前只能按阶段描述：差距矩阵、商业核心 API、媒体与资源工程化、扩展平台能力、商业验收矩阵。",
+    gateLine,
     "",
     "## 输入基线",
     "",
@@ -363,19 +464,19 @@ function renderMarkdown(model) {
     "",
     "## 能力摘要",
     "",
-    "- 系统信息与生命周期：必须进入阶段 B，覆盖 show/hide、resize、memory warning、launch/enter options、system/window/device info。",
-    "- 任务对象：必须进入阶段 B，覆盖 request/download/upload 的 id、abort、progress、headers、事件注销。",
-    "- 键盘输入：必须进入阶段 B，覆盖 show/hide/update、input/confirm/complete/height change。",
-    "- 开放数据：必须进入阶段 B，不能只停留在分享、用户与授权。",
-    "- 广告、云能力、蓝牙、TCP/UDP：进入阶段 D，不能从商业长期目标消失。",
-    "- 字体、纹理、游戏录屏、视频解码：进入阶段 C，按 Godot 替代路径补齐。",
+    "- 系统信息与生命周期：阶段 B 已覆盖 show/hide、resize、memory warning、launch/enter options、system/window/device info。",
+    "- 任务对象：阶段 B 已覆盖 request/download/upload 的 id、abort、progress、headers、事件注销。",
+    "- 键盘输入：阶段 B 已覆盖 show/hide/update、input/confirm/complete/height change。",
+    "- 开放数据：阶段 B 已覆盖 postMessage、sharedCanvas、show/hide。",
+    "- 广告、云能力、蓝牙、TCP/UDP：阶段 D 已纳入微信扩展平台能力门面。",
+    "- 字体、纹理、游戏录屏、视频解码：阶段 C 已按 Godot 替代路径补齐。",
     "",
     "## 后续实施顺序",
     "",
-    "1. 阶段 B：商业核心 API 补齐。",
-    "2. 阶段 C：媒体与资源工程化。",
-    "3. 阶段 D：扩展平台能力与跨平台抽象准备。",
-    "4. 阶段 E：商业验收矩阵。",
+    "1. 阶段 B：商业核心 API 已补齐。",
+    "2. 阶段 C：媒体与资源工程化已补齐。",
+    "3. 阶段 D：扩展平台能力与跨平台抽象准备已补齐。",
+    "4. 阶段 E：微信商业验收矩阵已闭合。",
     "",
     "## 商业边界",
     "",

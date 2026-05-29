@@ -9,6 +9,9 @@ const sdkFiles = [
   'index.js',
   'sdk.js',
   'common.js',
+  'response.js',
+  'util.js',
+  'utils.js',
   'capabilities.js',
   'diagnostics.js',
   'logger.js',
@@ -22,6 +25,9 @@ const sdkFiles = [
   'storage.js',
   'network.js',
   'canvas.js',
+  'canvas-context.js',
+  'wx-api-methods.js',
+  'wx-api.js',
   'touch/index.js',
   'keyboard.js',
   'open-data.js',
@@ -36,6 +42,14 @@ const sdkFiles = [
   'media/game-recorder.js',
   'media/video-decoder.js',
   'media/camera.js',
+  'ad.js',
+  'cloud.js',
+  'game-club.js',
+  'chat.js',
+  'bluetooth/index.js',
+  'TCPSocket/index.js',
+  'UDPSocket/index.js',
+  'gyroscope/index.js',
 ];
 const forbiddenTerms = [
   'Basketball',
@@ -207,9 +221,16 @@ assert.ok(snapshot.modules.includes('logger'), 'snapshot modules should include 
 assert.ok(snapshot.modules.includes('media'), 'snapshot modules should include media');
 assert.ok(snapshot.modules.includes('fileInfo'), 'snapshot modules should include fileInfo');
 assert.ok(snapshot.modules.includes('font'), 'snapshot modules should include font');
+assert.ok(snapshot.modules.includes('wxApi'), 'snapshot modules should include wxApi');
+assert.ok(snapshot.modules.includes('canvasContext'), 'snapshot modules should include canvasContext');
+assert.ok(snapshot.modules.includes('bluetooth'), 'snapshot modules should include bluetooth');
+assert.ok(snapshot.modules.includes('tcpSocket'), 'snapshot modules should include tcpSocket');
 assert.equal(snapshot.capabilities.storage, true);
 assert.equal(snapshot.capabilities.canvas, true);
 assert.equal(snapshot.stageC.mediaResource, true);
+assert.equal(snapshot.stageD.platformExtensions, true);
+assert.equal(snapshot.stageE.commercialAcceptance, true);
+assert.equal(snapshot.stageE.wxApiMethods, 303);
 
 assert.equal(root.__jsbradgeGodotSDK.storage.setJson('profile', { level: 3 }).ok, true);
 assert.deepEqual(JSON.parse(JSON.stringify(root.__jsbradgeGodotSDK.storage.getJson('profile').value)), { level: 3 });

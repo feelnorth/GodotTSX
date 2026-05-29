@@ -25,6 +25,9 @@ const requiredGodotSdkFiles = [
   "godot-sdk/index.js",
   "godot-sdk/sdk.js",
   "godot-sdk/common.js",
+  "godot-sdk/response.js",
+  "godot-sdk/util.js",
+  "godot-sdk/utils.js",
   "godot-sdk/capabilities.js",
   "godot-sdk/diagnostics.js",
   "godot-sdk/logger.js",
@@ -38,6 +41,9 @@ const requiredGodotSdkFiles = [
   "godot-sdk/storage.js",
   "godot-sdk/network.js",
   "godot-sdk/canvas.js",
+  "godot-sdk/canvas-context.js",
+  "godot-sdk/wx-api-methods.js",
+  "godot-sdk/wx-api.js",
   "godot-sdk/touch/index.js",
   "godot-sdk/keyboard.js",
   "godot-sdk/open-data.js",
@@ -52,6 +58,14 @@ const requiredGodotSdkFiles = [
   "godot-sdk/media/game-recorder.js",
   "godot-sdk/media/video-decoder.js",
   "godot-sdk/media/camera.js",
+  "godot-sdk/ad.js",
+  "godot-sdk/cloud.js",
+  "godot-sdk/game-club.js",
+  "godot-sdk/chat.js",
+  "godot-sdk/bluetooth/index.js",
+  "godot-sdk/TCPSocket/index.js",
+  "godot-sdk/UDPSocket/index.js",
+  "godot-sdk/gyroscope/index.js",
 ];
 
 async function main() {
@@ -171,6 +185,14 @@ async function main() {
   assert.strictEqual(manifest.godotSdk.stageC.mediaResource, true);
   assert.ok(manifest.godotSdk.stageC.groups.includes("fileInfo"));
   assert.ok(manifest.godotSdk.stageC.groups.includes("videoDecoder"));
+  assert.deepStrictEqual(manifest.godotSdk.stageD, sourceGodotSdkMetadata.STAGE_D);
+  assert.strictEqual(manifest.godotSdk.stageD.platformExtensions, true);
+  assert.ok(manifest.godotSdk.stageD.groups.includes("bluetooth"));
+  assert.ok(manifest.godotSdk.stageD.groups.includes("socket"));
+  assert.deepStrictEqual(manifest.godotSdk.stageE, sourceGodotSdkMetadata.STAGE_E);
+  assert.strictEqual(manifest.godotSdk.stageE.commercialAcceptance, true);
+  assert.strictEqual(manifest.godotSdk.stageE.wxApiMethods, 303);
+  assert.strictEqual(manifest.godotSdk.stageE.matrixClosed, true);
   assert.deepStrictEqual(manifest.godotSdk.capabilities, expectedGodotSdkCapabilities);
   assert.strictEqual(manifest.godot.executable, "godot/index");
   assert.strictEqual(manifest.godot.mainPack, "godot/index.pck");
@@ -653,6 +675,18 @@ function readSourceGodotSdkMetadata() {
     true,
     "Source godot-sdk STAGE_C.mediaResource must be true.",
   );
+  assert.ok(sandbox.module.exports.STAGE_D, "Source godot-sdk sdk.js must export STAGE_D.");
+  assert.strictEqual(
+    sandbox.module.exports.STAGE_D.platformExtensions,
+    true,
+    "Source godot-sdk STAGE_D.platformExtensions must be true.",
+  );
+  assert.ok(sandbox.module.exports.STAGE_E, "Source godot-sdk sdk.js must export STAGE_E.");
+  assert.strictEqual(
+    sandbox.module.exports.STAGE_E.commercialAcceptance,
+    true,
+    "Source godot-sdk STAGE_E.commercialAcceptance must be true.",
+  );
   return {
     VERSION: sandbox.module.exports.VERSION,
     MODULES: Array.from(sandbox.module.exports.MODULES),
@@ -663,6 +697,15 @@ function readSourceGodotSdkMetadata() {
     STAGE_C: {
       mediaResource: sandbox.module.exports.STAGE_C.mediaResource === true,
       groups: Array.isArray(sandbox.module.exports.STAGE_C.groups) ? Array.from(sandbox.module.exports.STAGE_C.groups) : [],
+    },
+    STAGE_D: {
+      platformExtensions: sandbox.module.exports.STAGE_D.platformExtensions === true,
+      groups: Array.isArray(sandbox.module.exports.STAGE_D.groups) ? Array.from(sandbox.module.exports.STAGE_D.groups) : [],
+    },
+    STAGE_E: {
+      commercialAcceptance: sandbox.module.exports.STAGE_E.commercialAcceptance === true,
+      wxApiMethods: sandbox.module.exports.STAGE_E.wxApiMethods,
+      matrixClosed: sandbox.module.exports.STAGE_E.matrixClosed === true,
     },
   };
 }

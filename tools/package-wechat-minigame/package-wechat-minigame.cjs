@@ -1858,6 +1858,19 @@ function createGodotSdkManifest() {
           groups: Array.isArray(sdkModule.STAGE_C.groups) ? sdkModule.STAGE_C.groups.slice() : [],
         }
       : null,
+    stageD: sdkModule.STAGE_D
+      ? {
+          platformExtensions: sdkModule.STAGE_D.platformExtensions === true,
+          groups: Array.isArray(sdkModule.STAGE_D.groups) ? sdkModule.STAGE_D.groups.slice() : [],
+        }
+      : null,
+    stageE: sdkModule.STAGE_E
+      ? {
+          commercialAcceptance: sdkModule.STAGE_E.commercialAcceptance === true,
+          wxApiMethods: sdkModule.STAGE_E.wxApiMethods,
+          matrixClosed: sdkModule.STAGE_E.matrixClosed === true,
+        }
+      : null,
     capabilities: {
       filesystem: true,
       storage: true,
@@ -1893,6 +1906,12 @@ function readGodotSdkMetadata() {
   if (!sandbox.module.exports.STAGE_C || sandbox.module.exports.STAGE_C.mediaResource !== true) {
     throw new Error(`Godot SDK metadata STAGE_C is missing: ${sdkPath}`);
   }
+  if (!sandbox.module.exports.STAGE_D || sandbox.module.exports.STAGE_D.platformExtensions !== true) {
+    throw new Error(`Godot SDK metadata STAGE_D is missing: ${sdkPath}`);
+  }
+  if (!sandbox.module.exports.STAGE_E || sandbox.module.exports.STAGE_E.commercialAcceptance !== true) {
+    throw new Error(`Godot SDK metadata STAGE_E is missing: ${sdkPath}`);
+  }
   return {
     VERSION: sandbox.module.exports.VERSION,
     MODULES: Array.from(sandbox.module.exports.MODULES),
@@ -1903,6 +1922,15 @@ function readGodotSdkMetadata() {
     STAGE_C: {
       mediaResource: sandbox.module.exports.STAGE_C.mediaResource === true,
       groups: Array.isArray(sandbox.module.exports.STAGE_C.groups) ? Array.from(sandbox.module.exports.STAGE_C.groups) : [],
+    },
+    STAGE_D: {
+      platformExtensions: sandbox.module.exports.STAGE_D.platformExtensions === true,
+      groups: Array.isArray(sandbox.module.exports.STAGE_D.groups) ? Array.from(sandbox.module.exports.STAGE_D.groups) : [],
+    },
+    STAGE_E: {
+      commercialAcceptance: sandbox.module.exports.STAGE_E.commercialAcceptance === true,
+      wxApiMethods: sandbox.module.exports.STAGE_E.wxApiMethods,
+      matrixClosed: sandbox.module.exports.STAGE_E.matrixClosed === true,
     },
   };
 }
