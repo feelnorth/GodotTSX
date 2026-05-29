@@ -1,0 +1,142 @@
+# Puerts 商业级差距矩阵
+
+> 本文档由 `tools/puerts-commercial-gap/generate-puerts-commercial-gap.cjs` 生成。不要手工改矩阵内容；如需调整分类，修改脚本中的显式分类表。
+
+## 商业级结论
+
+当前状态：未达到 Puerts 商业级。
+
+未达到矩阵门禁前，不允许声明完整商业级。当前只能按阶段描述：差距矩阵、商业核心 API、媒体与资源工程化、扩展平台能力、商业验收矩阵。
+
+## 输入基线
+
+- Puerts SDK：`puerts/puerts_unity_webgl_demo/build-minigame/2_Basketball/minigame/unity-sdk`
+- Godot SDK：`wechat-host/godot-sdk`
+- Puerts SDK 文件数：49
+- 当前 Godot SDK 文件数：19
+- Puerts `sdk.js` 入口数：303
+- 必须实现缺口数：22
+- Godot 替代实现数：5
+- 后置通用平台能力数：8
+- Unity 专属不实现数：2
+
+## Puerts `WX_*` 能力分组
+
+### 系统/生命周期/日志/更新
+
+- 数量：58
+- 示例：`WX_RequestMidasPayment`、`WX_RequestMidasPaymentGameItem`、`WX_RequestSubscribeLiveActivity`、`WXFeedbackButtonSetProperty`、`WX_AddCard`、`WX_CheckIsAddedToMyMiniProgram`、`WX_CreateFeedbackButton`、`WX_ExitMiniProgram`、`WX_FeedbackButtonDestroy`、`WX_FeedbackButtonHide`、`WX_FeedbackButtonOffTap`、`WX_FeedbackButtonOnTap`
+
+### 文件/存储/任务对象
+
+- 数量：18
+- 示例：`WX_ChooseMessageFile`、`WX_DownloadFile`、`WX_DownloadTaskAbort`、`WX_DownloadTaskOffHeadersReceived`、`WX_DownloadTaskOffProgressUpdate`、`WX_DownloadTaskOnHeadersReceived`、`WX_DownloadTaskOnProgressUpdate`、`WX_GetStorageInfo`、`WX_GetStorageInfoSync`、`WX_GetUserInteractiveStorage`、`WX_OffInteractiveStorageModified`、`WX_OnInteractiveStorageModified`
+
+### 输入/窗口/设备传感
+
+- 数量：52
+- 示例：`WX_ExitPointerLock`、`WX_GetScreenBrightness`、`WX_GetWindowInfo`、`WX_HideKeyboard`、`WX_IsPointerLocked`、`WX_OffAccelerometerChange`、`WX_OffCompassChange`、`WX_OffDeviceMotionChange`、`WX_OffDeviceOrientationChange`、`WX_OffKeyDown`、`WX_OffKeyUp`、`WX_OffKeyboardComplete`
+
+### 账号/授权/隐私/设置
+
+- 数量：18
+- 示例：`WX_AuthPrivateMessage`、`WX_Authorize`、`WX_CheckSession`、`WX_GetAppAuthorizeSetting`、`WX_GetPrivacySetting`、`WX_GetSetting`、`WX_GetSystemSetting`、`WX_GetUserCurrentGameliveInfo`、`WX_GetUserGameLiveDetails`、`WX_GetUserInfo`、`WX_GetUserRecentGameLiveInfo`、`WX_Login`
+
+### 社交/开放数据/分享
+
+- 数量：29
+- 示例：`WX_CheckGameLiveEnabled`、`WX_GetGameClubData`、`WX_GetGameLiveState`、`WX_GetShareInfo`、`WX_HideShareMenu`、`WX_OffAddToFavorites`、`WX_OffGameLiveStateChange`、`WX_OffHandoff`、`WX_OffShareTimeline`、`WX_OnAddToFavorites`、`WX_OnAddToFavorites_Resolve`、`WX_OnGameLiveStateChange`
+
+### 媒体/音视频/图像/字体
+
+- 数量：28
+- 示例：`WX_GetScreenRecordingState`、`WX_ChooseImage`、`WX_ChooseMedia`、`WX_CompressImage`、`WX_CreateImageData`、`WX_CreateVideoDecoder`、`WX_FaceDetect`、`WX_GetAvailableAudioSources`、`WX_GetTextLineHeight`、`WX_InitFaceDetect`、`WX_LoadFont`、`WX_OffAudioInterruptionBegin`
+
+### 网络/连接/云/通信
+
+- 数量：56
+- 示例：`WX_OpenSystemBluetoothSetting`、`WX_CloseBLEConnection`、`WX_CloseBluetoothAdapter`、`WX_CreateBLEConnection`、`WX_CreateBLEPeripheralServer`、`WX_ExitVoIPChat`、`WX_GetBLEDeviceCharacteristics`、`WX_GetBLEDeviceRSSI`、`WX_GetBLEDeviceServices`、`WX_GetBLEMTU`、`WX_GetBeacons`、`WX_GetBluetoothAdapterState`
+
+### 其它平台能力
+
+- 数量：44
+- 示例：`WX_CreatePath2D`、`WX_GetAccountInfoSync`、`WX_GetAppBaseInfo`、`WX_GetBackgroundFetchData`、`WX_GetBackgroundFetchToken`、`WX_GetChannelsLiveInfo`、`WX_GetChannelsLiveNoticeInfo`、`WX_GetDeviceInfo`、`WX_GetExptInfoSync`、`WX_GetExtConfig`、`WX_GetExtConfigSync`、`WX_GetFuzzyLocation`
+
+## 模块差距矩阵
+
+| Puerts 模块 | Godot 对应 | 状态 | 优先级 | 能力 | 验收证据 |
+| --- | --- | --- | --- | --- | --- |
+| `TCPSocket/index.js` | 未实现 | 微信平台通用但后置 | P3 | TCP/UDP | Socket 模块能力检测、未支持错误和成功路径模拟测试 |
+| `UDPSocket/index.js` | 未实现 | 微信平台通用但后置 | P3 | TCP/UDP | Socket 模块能力检测、未支持错误和成功路径模拟测试 |
+| `ad.js` | 未实现 | 微信平台通用但后置 | P3 | 广告 | 广告模块能力检测、未支持错误和成功路径模拟测试 |
+| `audio/common.js` | 不实现 Unity 音频内部结构 | Unity 专属不实现 | P3 | Unity 专属音频内部状态 | 以 Godot 音频桥接替代，不复制 Unity 运行时假设 |
+| `audio/const.js` | 不实现 Unity 音频内部常量 | Unity 专属不实现 | P3 | Unity 专属音频常量 | 以 Godot 音频桥接替代，不复制 Unity 运行时假设 |
+| `audio/index.js` | audio/index.js | 已覆盖 | P0 | 基础音频 | 音频创建与销毁回归 |
+| `audio/inner-audio.js` | audio/index.js 待补细分能力 | 必须实现 | P2 | 音频工程化 | 音频存储、事件和中断回归 |
+| `audio/store.js` | audio/index.js 待补细分能力 | 必须实现 | P2 | 音频工程化 | 音频存储、事件和中断回归 |
+| `audio/unity-audio.js` | Godot 音频桥接替代路径 | Godot 替代实现 | P2 | Unity 音频替代 | Godot 音频生命周期和中断事件回归 |
+| `audio/utils.js` | audio/index.js 待补细分能力 | 必须实现 | P2 | 音频工程化 | 音频存储、事件和中断回归 |
+| `authorize.js` | auth.js | 已覆盖 | P1 | 授权 | 授权未支持路径和 wx.authorize 回归 |
+| `bluetooth/index.js` | 未实现 | 微信平台通用但后置 | P3 | 蓝牙 | 蓝牙模块能力检测、未支持错误和成功路径模拟测试 |
+| `camera.js` | media/camera.js | 已覆盖 | P2 | 相机 | 媒体相机能力检测 |
+| `canvas-context.js` | canvas.js 待补 2D/WebGL 上下文管理 | 必须实现 | P1 | Canvas 上下文 | 上下文对象生命周期回归 |
+| `canvas.js` | canvas.js | 已覆盖 | P0 | Canvas/WebGL 宿主辅助 | Canvas 视口和上下文回归，禁止业务重绘 |
+| `chat.js` | 未实现 | 微信平台通用但后置 | P3 | 聊天/VoIP | 聊天能力检测、未支持错误和成功路径模拟测试 |
+| `cloud.js` | 未实现 | 微信平台通用但后置 | P3 | 云能力 | 云模块能力检测、未支持错误和成功路径模拟测试 |
+| `conf.js` | Godot 包与运行时配置 | Godot 替代实现 | P1 | 配置 | manifest 与发布报告 |
+| `file-info.js` | resource/cache 待补 file-info | 必须实现 | P1 | 资源元信息 | file-info、hash、size 和 cacheKey 回归 |
+| `fix.js` | Godot Web 运行时修补集中到 adapter/template | Godot 替代实现 | P1 | 运行时修补 | Godot Web 模板门禁 |
+| `font/fix-cmap.js` | 未实现 | 必须实现 | P2 | 字体 | 字体模块回归 |
+| `font/index.js` | 未实现 | 必须实现 | P2 | 字体 | 字体加载和文本度量回归 |
+| `font/read-metrics.js` | 未实现 | 必须实现 | P2 | 字体 | 字体模块回归 |
+| `font/split-sc.js` | 未实现 | 必须实现 | P2 | 字体 | 字体模块回归 |
+| `font/util.js` | 未实现 | 必须实现 | P2 | 字体 | 字体模块回归 |
+| `fs.js` | fs.js | 已覆盖 | P0 | 文件系统 | SDK fs/resource/cache 回归 |
+| `game-club.js` | 未实现 | 微信平台通用但后置 | P3 | 游戏圈 | 游戏圈能力检测、未支持错误和成功路径模拟测试 |
+| `game-recorder.js` | 未实现 | 必须实现 | P2 | 游戏录屏 | 游戏录屏对象生命周期回归 |
+| `gyroscope/index.js` | 未实现 | 微信平台通用但后置 | P3 | 陀螺仪/设备传感 | 传感器模块能力检测、未支持错误和成功路径模拟测试 |
+| `index.js` | index.js | 已覆盖 | P0 | SDK 初始化 | SDK 挂载、manifest、包结构测试 |
+| `logger.js` | logger.js 待补 LogManager/RealtimeLogManager | 必须实现 | P1 | 日志管理 | 日志管理对象生命周期回归 |
+| `mobileKeyboard/index.js` | 未实现 | 必须实现 | P1 | 键盘输入 | 键盘显示、隐藏、更新和事件回归 |
+| `module-helper.js` | Godot 运行时分发器待矩阵化 | Godot 替代实现 | P0 | 运行时消息桥 | Godot PAPI 调度器与 TS Behaviour 回归 |
+| `open-data.js` | 未实现 | 必须实现 | P1 | 开放数据 | open-data 模块与包结构回归 |
+| `recorder.js` | media/recorder.js | 已覆盖 | P2 | 录音 | 媒体录音能力检测 |
+| `resType.js` | resource.js 待补资源类型 | 必须实现 | P1 | 资源类型 | 包内/远程/user/cache 路径矩阵 |
+| `resTypeOther.js` | resource.js 待补资源类型 | 必须实现 | P1 | 资源类型 | 包内/远程/user/cache 路径矩阵 |
+| `response.js` | SDK 通用工具待抽取 | 必须实现 | P1 | 通用工具/响应格式 | 统一响应、错误归一化、事件对象回归 |
+| `sdk.js` | sdk.js + 待补 system/lifecycle/task/logger/update 模块 | 必须实现 | P0 | 系统信息与生命周期、任务对象、日志、更新管理 | 约 300 个 WX_* 入口分组矩阵、商业核心 API 回归 |
+| `share.js` | share.js | 已覆盖 | P1 | 分享 | 分享能力检测与未支持路径测试 |
+| `storage.js` | storage.js | 已覆盖 | P0 | 本地存储 | storage JSON 边界测试 |
+| `texture.js` | Godot 纹理/资源替代路径 | Godot 替代实现 | P2 | 纹理 | 资源/纹理上传替代设计与测试 |
+| `touch/index.js` | touch/index.js | 已覆盖 | P0 | 触摸输入 | 触摸事件归一化测试 |
+| `upload-file.js` | network.js 待对象化 | 必须实现 | P1 | 任务对象 | 上传任务 id、abort 和进度回归 |
+| `userinfo.js` | user.js | 已覆盖 | P1 | 用户信息 | 用户资料回归 |
+| `util.js` | SDK 通用工具待抽取 | 必须实现 | P1 | 通用工具/响应格式 | 统一响应、错误归一化、事件对象回归 |
+| `utils.js` | SDK 通用工具待抽取 | 必须实现 | P1 | 通用工具/响应格式 | 统一响应、错误归一化、事件对象回归 |
+| `video.js` | media/video.js | 已覆盖 | P2 | 视频 | 媒体视频能力检测 |
+| `video/index.js` | 未实现 | 必须实现 | P2 | 视频解码 | 视频解码对象生命周期回归 |
+
+## 能力摘要
+
+- 系统信息与生命周期：必须进入阶段 B，覆盖 show/hide、resize、memory warning、launch/enter options、system/window/device info。
+- 任务对象：必须进入阶段 B，覆盖 request/download/upload 的 id、abort、progress、headers、事件注销。
+- 键盘输入：必须进入阶段 B，覆盖 show/hide/update、input/confirm/complete/height change。
+- 开放数据：必须进入阶段 B，不能只停留在分享、用户与授权。
+- 广告、云能力、蓝牙、TCP/UDP：进入阶段 D，不能从商业长期目标消失。
+- 字体、纹理、游戏录屏、视频解码：进入阶段 C，按 Godot 替代路径补齐。
+
+## 后续实施顺序
+
+1. 阶段 B：商业核心 API 补齐。
+2. 阶段 C：媒体与资源工程化。
+3. 阶段 D：扩展平台能力与跨平台抽象准备。
+4. 阶段 E：商业验收矩阵。
+
+## 商业边界
+
+- 微信侧不写游戏业务逻辑。
+- 不做 canvas 业务重绘。
+- 不把 marker、DirectVisual 或验证回退当商业成果。
+- 不复制 Unity 专属运行时假设；Unity 专属能力必须标成不实现或 Godot 替代实现。
+- 每次声明阶段通过前，必须先跑本矩阵门禁和对应阶段测试。
+
