@@ -22,6 +22,13 @@
       accelerometer: !!(tt && tt.onAccelerometerChange),
       deviceMotion: !!(tt && tt.startDeviceMotionListening),
       gyroscope: !!(tt && tt.onGyroscopeChange),
+      recorder: !!(tt && tt.getRecorderManager),
+      camera: !!(tt && tt.createCameraContext),
+      video: !!(tt && tt.createVideo),
+      gameRecorder: !!(tt && tt.getGameRecorderManager),
+      videoDecoder: !!(tt && tt.createVideoDecoder),
+      font: !!(tt && tt.loadFont),
+      texture: true,
     };
   }
 

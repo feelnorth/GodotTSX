@@ -15,7 +15,24 @@
 
   function createTtMock() {
     var storage = Object.create(null);
+    var files = Object.create(null);
     var callbacks = Object.create(null);
+
+    function createFsManager() {
+      return {
+        writeFileSync: function (filePath, data) { files[filePath] = String(data || ''); },
+        readFileSync: function (filePath) { return files[filePath] || ''; },
+        mkdirSync: function (dirPath) { files[dirPath] = files[dirPath] || ''; },
+        accessSync: function (filePath) {
+          if (!Object.prototype.hasOwnProperty.call(files, filePath)) throw new Error('file not found: ' + filePath);
+        },
+        getFileInfo: function (options) {
+          var data = files[options.filePath] || '';
+          if (options && typeof options.success === 'function') options.success({ size: data.length, digest: 'mock-digest' });
+          return { size: data.length, digest: 'mock-digest' };
+        },
+      };
+    }
 
     return {
       env: { USER_DATA_PATH: 'ttfile://usr' },
@@ -163,7 +180,45 @@
         return createTask();
       },
       getFileSystemManager: function () {
-        return {};
+        return createFsManager();
+      },
+      createVideo: function () {
+        return {
+          play: function () {},
+          pause: function () {},
+          destroy: function () {},
+        };
+      },
+      getRecorderManager: function () {
+        return {
+          onStart: function (handler) { callbacks.recorderStart = handler; },
+          start: function () {},
+          stop: function () {},
+        };
+      },
+      createCameraContext: function () {
+        return {
+          takePhoto: function (options) {
+            if (options && typeof options.success === 'function') options.success({ tempImagePath: 'ttfile://tmp/photo.jpg' });
+          },
+        };
+      },
+      getGameRecorderManager: function () {
+        return {
+          start: function () {},
+          stop: function () {},
+          onStart: function (handler) { callbacks.gameRecorderStart = handler; },
+        };
+      },
+      createVideoDecoder: function () {
+        return {
+          start: function () {},
+          stop: function () {},
+          remove: function () {},
+        };
+      },
+      loadFont: function () {
+        return 'GodotFont';
       },
       showKeyboard: function (options) {
         if (options && typeof options.success === 'function') options.success({});

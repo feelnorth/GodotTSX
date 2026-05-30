@@ -23,6 +23,21 @@
   var updateModule = typeof require === 'function'
     ? require('./update.js')
     : root.__jsbradgeGodotDouyinUpdateModule;
+  var fsModule = typeof require === 'function'
+    ? require('./fs.js')
+    : root.__jsbradgeGodotDouyinFileSystemModule;
+  var resTypeModule = typeof require === 'function'
+    ? require('./res-type.js')
+    : root.__jsbradgeGodotDouyinResTypeModule;
+  var fileInfoModule = typeof require === 'function'
+    ? require('./file-info.js')
+    : root.__jsbradgeGodotDouyinFileInfoModule;
+  var resourceModule = typeof require === 'function'
+    ? require('./resource.js')
+    : root.__jsbradgeGodotDouyinResourceModule;
+  var cacheModule = typeof require === 'function'
+    ? require('./cache.js')
+    : root.__jsbradgeGodotDouyinCacheModule;
   var networkModule = typeof require === 'function'
     ? require('./network.js')
     : root.__jsbradgeGodotDouyinNetworkModule;
@@ -41,6 +56,27 @@
   var audioModule = typeof require === 'function'
     ? require('./audio/index.js')
     : root.__jsbradgeGodotDouyinAudioModule;
+  var fontModule = typeof require === 'function'
+    ? require('./font/index.js')
+    : root.__jsbradgeGodotDouyinFontModule;
+  var textureModule = typeof require === 'function'
+    ? require('./texture.js')
+    : root.__jsbradgeGodotDouyinTextureModule;
+  var videoModule = typeof require === 'function'
+    ? require('./media/video.js')
+    : root.__jsbradgeGodotDouyinVideoModule;
+  var recorderModule = typeof require === 'function'
+    ? require('./media/recorder.js')
+    : root.__jsbradgeGodotDouyinRecorderModule;
+  var cameraModule = typeof require === 'function'
+    ? require('./media/camera.js')
+    : root.__jsbradgeGodotDouyinCameraModule;
+  var gameRecorderModule = typeof require === 'function'
+    ? require('./media/game-recorder.js')
+    : root.__jsbradgeGodotDouyinGameRecorderModule;
+  var videoDecoderModule = typeof require === 'function'
+    ? require('./media/video-decoder.js')
+    : root.__jsbradgeGodotDouyinVideoDecoderModule;
   var openCapabilitiesModule = typeof require === 'function'
     ? require('./open-capabilities.js')
     : root.__jsbradgeGodotDouyinOpenCapabilitiesModule;
@@ -54,6 +90,10 @@
     coreApi: true,
     groups: ['system', 'lifecycle', 'logger', 'update', 'networkTask', 'keyboard', 'sensors'],
   });
+  var STAGE_DOUYIN_C = Object.freeze({
+    mediaResource: true,
+    groups: ['fileSystem', 'resourceCache', 'audioLifecycle', 'media', 'font', 'texture'],
+  });
   var MODULES = Object.freeze([
     'sdk',
     'response',
@@ -64,6 +104,11 @@
     'system',
     'logger',
     'update',
+    'fs',
+    'resType',
+    'fileInfo',
+    'resource',
+    'cache',
     'network',
     'canvas',
     'canvasContext',
@@ -71,6 +116,13 @@
     'keyboard',
     'sensors',
     'audio',
+    'font',
+    'texture',
+    'video',
+    'recorder',
+    'camera',
+    'gameRecorder',
+    'videoDecoder',
     'openCapabilities',
   ]);
 
@@ -113,6 +165,11 @@
       system: systemModule.createSystem({ tt: tt }),
       logger: loggerModule.createLogger({ tt: tt }),
       update: updateModule.createUpdate({ tt: tt }),
+      fs: fsModule.createFileSystem({ tt: tt }),
+      resType: resTypeModule.createResType({ tt: tt }),
+      fileInfo: fileInfoModule.createFileInfo({ tt: tt }),
+      resource: resourceModule.createResource({ tt: tt }),
+      cache: cacheModule.createCache({ tt: tt }),
       network: networkModule.createNetwork({ tt: tt }),
       canvas: canvasModule.createCanvas({ tt: tt }),
       canvasContext: canvasContextModule.createCanvasContextModule({ host: tt }),
@@ -120,6 +177,13 @@
       keyboard: keyboardModule.createKeyboard({ tt: tt }),
       sensors: sensorsModule.createSensors({ tt: tt }),
       audio: audioModule.createAudioModule({ tt: tt }),
+      font: fontModule.createFont({ tt: tt }),
+      texture: textureModule.createTexture({ tt: tt }),
+      video: videoModule.createVideoModule({ tt: tt }),
+      recorder: recorderModule.createRecorderModule({ tt: tt }),
+      camera: cameraModule.createCameraModule({ tt: tt }),
+      gameRecorder: gameRecorderModule.createGameRecorderModule({ tt: tt }),
+      videoDecoder: videoDecoderModule.createVideoDecoderModule({ tt: tt }),
       openCapabilities: openCapabilitiesModule.createOpenCapabilities({ tt: tt }),
       getSnapshot: function () {
         return {
@@ -141,6 +205,10 @@
             coreApi: STAGE_DOUYIN_B.coreApi,
             groups: Array.from(STAGE_DOUYIN_B.groups),
           },
+          stageDouyinC: {
+            mediaResource: STAGE_DOUYIN_C.mediaResource,
+            groups: Array.from(STAGE_DOUYIN_C.groups),
+          },
         };
       },
     };
@@ -158,6 +226,7 @@
     MODULES: MODULES,
     STAGE_DOUYIN_A: STAGE_DOUYIN_A,
     STAGE_DOUYIN_B: STAGE_DOUYIN_B,
+    STAGE_DOUYIN_C: STAGE_DOUYIN_C,
     createGodotDouyinSdk: createGodotDouyinSdk,
   };
   if (typeof module !== 'undefined' && module.exports) {

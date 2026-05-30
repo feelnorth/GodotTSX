@@ -25,6 +25,31 @@
 
   function createAudioModule(options) {
     var tt = (options || {}).tt || {};
+    var audios = Object.create(null);
+    var nextId = 1;
+
+    function createEventMethod(audio, eventHandlers, eventName, nativeOnName) {
+      return function (handler) {
+        eventHandlers[eventName] = handler;
+        if (audio && typeof audio[nativeOnName] === 'function') {
+          audio[nativeOnName](handler);
+        }
+        return response.ok(undefined);
+      };
+    }
+
+    function destroyAudio(id) {
+      var wrapper = audios[id];
+      if (!wrapper) {
+        return response.ok(false);
+      }
+      if (wrapper.nativeObject && typeof wrapper.nativeObject.destroy === 'function') {
+        wrapper.nativeObject.destroy();
+      }
+      delete audios[id];
+      return response.ok(true);
+    }
+
     return {
       createAudio: function (src) {
         if (typeof tt.createInnerAudioContext !== 'function') {
@@ -33,7 +58,11 @@
         try {
           var audio = tt.createInnerAudioContext();
           audio.src = src || '';
-          return response.ok({
+          var id = 'audio-' + nextId;
+          var eventHandlers = Object.create(null);
+          nextId += 1;
+          var wrapper = {
+            id: id,
             nativeObject: audio,
             src: audio.src,
             play: function () {
@@ -55,16 +84,25 @@
               return response.ok(true);
             },
             destroy: function () {
-              if (audio.destroy) {
-                audio.destroy();
-              }
-              return response.ok(true);
+              return destroyAudio(id);
             },
-          });
+            onPlay: createEventMethod(audio, eventHandlers, 'play', 'onPlay'),
+            onEnded: createEventMethod(audio, eventHandlers, 'ended', 'onEnded'),
+            onError: createEventMethod(audio, eventHandlers, 'error', 'onError'),
+            getState: function () {
+              return response.ok({ id: id, src: audio.src, destroyed: !audios[id] });
+            },
+          };
+          audios[id] = wrapper;
+          return response.ok(wrapper);
         } catch (error) {
           return response.normalizeError(error, 'AUDIO_CREATE_FAILED');
         }
       },
+      listAudio: function () {
+        return response.ok(Object.keys(audios).map(function (id) { return audios[id]; }));
+      },
+      destroyAudio: destroyAudio,
     };
   }
 

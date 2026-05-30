@@ -1,0 +1,43 @@
+(function (root) {
+  'use strict';
+
+  var response = loadShared('response.js', '__jsbradgeMiniGameSharedResponse');
+
+  function loadShared(fileName, globalName) {
+    if (root[globalName]) return root[globalName];
+    if (typeof require === 'function') {
+      var candidates = ['../../../mini-game-host/shared-sdk/' + fileName, '../../mini-game-host/shared-sdk/' + fileName];
+      for (var i = 0; i < candidates.length; i += 1) {
+        try { return require(candidates[i]); } catch (_) {}
+      }
+    }
+    throw new Error('Shared mini-game module is unavailable: ' + fileName);
+  }
+
+  function wrapRecorder(manager) {
+    return {
+      onStart: function (handler) { return call(manager, 'onStart', handler); },
+      start: function (payload) { return call(manager, 'start', payload || {}); },
+      stop: function () { return call(manager, 'stop'); },
+    };
+  }
+
+  function call(target, method, payload) {
+    if (!target || typeof target[method] !== 'function') return response.unavailable('recorder.' + method);
+    try { return response.ok(target[method](payload)); } catch (error) { return response.normalizeError(error, 'RECORDER_FAILED'); }
+  }
+
+  function createRecorderModule(options) {
+    var tt = (options || {}).tt || {};
+    return {
+      getRecorderManager: function () {
+        if (typeof tt.getRecorderManager !== 'function') return response.unavailable('getRecorderManager');
+        return response.ok(wrapRecorder(tt.getRecorderManager()));
+      },
+    };
+  }
+
+  var exportsObject = { createRecorderModule: createRecorderModule };
+  if (typeof module !== 'undefined' && module.exports) module.exports = exportsObject;
+  root.__jsbradgeGodotDouyinRecorderModule = exportsObject;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
