@@ -44,6 +44,10 @@ tags: ["project", "modules", "map"]
 - Godot 工程生成的 `build/wechatgame/`：由生成器产出的微信小游戏包目录，包含 `game.js`、`game.json`、`project.config.json`、`adapter/`、`puerts_minigame_js_resources/` 和 `godot/`，已被 `.gitignore` 排除。
 - `.godot-api-dumps/`、`.generated-checks/`：本地真实 API dump 与 full generated 临时产物，已被 `.gitignore` 排除。
 - `dist/js-core/`：由 `npm run build` 生成的 JS 输出。
+- `mini-game-host/shared-sdk/`：微信、抖音共用的平台无关 SDK 基础层，提供响应封装、路径工具、事件注册、canvas context 策略和平台契约。
+- `douyin-host/`：抖音小游戏 host、adapter、`tt` mock 和 Godot 抖音 SDK；只承接宿主能力，不写 Godot 游戏业务逻辑。
+- `tools/package-douyin-minigame/`：抖音小游戏包生成器，把 Godot Web 导出、抖音 SDK、共享 SDK、adapter 和 `puerts_minigame_js_resources/` 组织为抖音包结构。
+- `tools/mini-game-platform-matrix/`：微信 + 抖音商业矩阵生成器，输出 `docs/project/mini-game-platform-commercial-matrix.md`。
 
 ## 后续模块
 

@@ -82,3 +82,7 @@ tags: ["project", "architecture", "layers"]
 - 业务代码只依赖标准 TS/JS 和 JsBradge SDK，不直接引用 Node.js 或 DOM。
 - 商业化目标需要完整类型、生命周期、WASM 通信和平台能力，不能停留在业务命令桥。
 - 当前实现已经形成商业化可用 SDK 工程面，可生成微信小游戏包结构，并已通过本机微信开发者工具 CLI 打开/关闭、远程资源模式下的 `preview`、远程 `.pck` 下载校验，以及外部远程资源模式下的 DevTools `papi.*` runtime smoke；真实项目仍需继续完成真机验收，验证 WebGL、音频、输入和文件系统兼容。
+
+## 跨平台小游戏层
+
+微信商业闭合后，平台能力被提升为 `mini-game-host/shared-sdk` 契约。微信和抖音分别通过 `wechat-host`、`douyin-host` 承接宿主 API；Godot/TS 业务逻辑不直接依赖 `wx` 或 `tt`。双平台商业基线状态以 `docs/project/mini-game-platform-commercial-matrix.md` 为准。

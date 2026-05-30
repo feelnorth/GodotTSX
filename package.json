@@ -73,6 +73,8 @@
     "test:devtools-screenshot-analyzer": "node tests/devtools-screenshot-analyzer-regression.cjs",
     "test:wechat-remote-assets": "npm run test:godot-web-export && node tests/validate-wechat-remote-assets.cjs",
     "test:wechat-commercial-release": "node tests/wechat-commercial-release-regression.cjs",
+    "test:douyin-commercial-release": "node tests/douyin-commercial-release-regression.cjs",
+    "test:mini-game-platform-commercial-matrix": "node tests/mini-game-platform-commercial-matrix-regression.cjs",
     "test:wechat-devtools-open": "npm run test:wechat-remote-assets && node tests/run-wechat-devtools-open.cjs",
     "test:wechat-devtools-preview": "npm run test:godot-web-export && npm run package:wechat-minigame && node tests/validate-wechat-minigame-package.cjs && node tests/run-wechat-devtools-preview.cjs",
     "test:wechat-devtools-runtime-log": "npm run test:godot-web-export && node tests/run-wechat-devtools-runtime-log.cjs",

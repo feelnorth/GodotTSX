@@ -1,0 +1,18 @@
+# 小游戏跨平台商业矩阵
+
+> 本文档由 `tools/mini-game-platform-matrix/generate-mini-game-platform-matrix.cjs` 生成。
+
+| 平台 | 能力组 | 状态 | 验收命令 |
+| --- | --- | --- | --- |
+| 微信 | 宿主入口 | 已覆盖 | `npm run test:wechat-commercial-final-acceptance` |
+| 微信 | 商业包结构 | 已覆盖 | `npm run test:wechat-minigame-package` |
+| 微信 | 商业发布报告 | 已覆盖 | `npm run test:wechat-commercial-release` |
+| 微信 | Puerts WX API 面 | 已覆盖 | `npm run test:wechat-commercial-final-acceptance` |
+| 抖音 | 平台契约 | 已覆盖 | `npm run test:mini-game-platform-contract` |
+| 抖音 | 宿主入口 | 已覆盖 | `npm run test:douyin-host` |
+| 抖音 | SDK 基线 | 已覆盖 | `npm run test:godot-douyin-sdk` |
+| 抖音 | 商业包结构 | 已覆盖 | `npm run test:douyin-minigame-package` |
+| 抖音 | 商业发布报告 | 已覆盖 | `npm run test:douyin-commercial-release` |
+| 抖音 | 开放能力缺失路径 | 平台不支持但明确失败 | `npm run test:godot-douyin-sdk` |
+
+当前状态：微信 + 抖音双平台商业基线矩阵已闭合；QQ、快手等平台尚未纳入本阶段验收。
