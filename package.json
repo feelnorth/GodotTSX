@@ -17,6 +17,7 @@
     "test:wechat-media-resource-stage-c": "node tests/godot-wechat-media-resource-stage-c-regression.cjs",
     "test:wechat-commercial-final-acceptance": "node tests/wechat-commercial-final-acceptance.cjs",
     "test:puerts-commercial-gap": "node tests/puerts-commercial-gap-matrix-regression.cjs",
+    "test:mini-game-platform-contract": "node tests/mini-game-platform-contract-regression.cjs",
     "test:js-core": "npm run build && node tests/js-core-regression.mjs && node tests/editor-ts-host-protocol-regression.mjs && node tests/godot-commercial-api-regression.mjs",
     "test:gdscript-bridge": "node tests/validate-gdscript-bridge-runtime.cjs && npm run test:godot-editor-ts-host-client",
     "test:wechat-host": "npm run build && node tests/wechat-host-regression.mjs",
