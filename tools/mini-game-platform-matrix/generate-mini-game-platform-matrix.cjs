@@ -14,6 +14,10 @@ const rows = [
   ["抖音", "平台契约", "已覆盖", "test:mini-game-platform-contract"],
   ["抖音", "宿主入口", "已覆盖", "test:douyin-host"],
   ["抖音", "SDK 基线", "已覆盖", "test:godot-douyin-sdk"],
+  ["抖音", "Stage B 核心 API", "已覆盖", "test:douyin-core-api-stage-b"],
+  ["抖音", "Stage C 媒体资源", "已覆盖", "test:douyin-media-resource-stage-c"],
+  ["抖音", "Stage D 平台扩展", "已覆盖", "test:douyin-platform-extensions-stage-d"],
+  ["抖音", "Stage E Puerts-like 商业对齐", "已覆盖", "test:douyin-commercial-final-acceptance"],
   ["抖音", "商业包结构", "已覆盖", "test:douyin-minigame-package"],
   ["抖音", "商业发布报告", "已覆盖", "test:douyin-commercial-release"],
   ["抖音", "开放能力缺失路径", "平台不支持但明确失败", "test:godot-douyin-sdk"],
@@ -29,7 +33,7 @@ function render() {
     "| --- | --- | --- | --- |",
     ...rows.map(row => `| ${row[0]} | ${row[1]} | ${row[2]} | \`npm run ${row[3]}\` |`),
     "",
-    "当前状态：微信 + 抖音双平台商业基线矩阵已闭合；QQ、快手等平台尚未纳入本阶段验收。",
+    "当前状态：微信 Puerts 商业矩阵闭合，抖音 Puerts-like 商业能力对齐阶段闭合；QQ、快手等平台尚未纳入本阶段验收。",
   ].join("\n") + "\n";
 }
 

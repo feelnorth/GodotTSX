@@ -15,6 +15,7 @@ for (const script of [
   "test:douyin-host",
   "test:douyin-minigame-package",
   "test:douyin-commercial-release",
+  "test:douyin-commercial-final-acceptance",
   "test:mini-game-platform-commercial-matrix",
 ]) {
   run("npm", ["run", script]);
@@ -22,8 +23,8 @@ for (const script of [
 
 const matrix = fs.readFileSync(path.join(root, "docs", "project", "mini-game-platform-commercial-matrix.md"), "utf8");
 assert.doesNotMatch(matrix, /\|\s*待实现\s*\|/);
-assert.match(matrix, /微信 \+/);
-assert.match(matrix, /抖音/);
+assert.match(matrix, /微信 Puerts 商业矩阵闭合/);
+assert.match(matrix, /抖音 Puerts-like 商业能力对齐阶段闭合/);
 
 for (const relativeRoot of ["wechat-host", "douyin-host"]) {
   for (const file of walkJsFiles(path.join(root, relativeRoot))) {

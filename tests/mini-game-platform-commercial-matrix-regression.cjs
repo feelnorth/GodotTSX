@@ -26,5 +26,13 @@ assert.doesNotMatch(matrix, /\|\s*待实现\s*\|/);
 assert.match(matrix, /test:wechat-commercial-final-acceptance/);
 assert.match(matrix, /test:godot-douyin-sdk/);
 assert.match(matrix, /test:douyin-minigame-package/);
+assert.match(matrix, /抖音 \| Stage B 核心 API/);
+assert.match(matrix, /抖音 \| Stage C 媒体资源/);
+assert.match(matrix, /抖音 \| Stage D 平台扩展/);
+assert.match(matrix, /抖音 \| Stage E Puerts-like 商业对齐/);
+assert.match(matrix, /test:douyin-core-api-stage-b/);
+assert.match(matrix, /test:douyin-media-resource-stage-c/);
+assert.match(matrix, /test:douyin-platform-extensions-stage-d/);
+assert.match(matrix, /test:douyin-commercial-final-acceptance/);
 
 console.log("Mini-game platform commercial matrix regression passed.");
