@@ -2,6 +2,18 @@
   'use strict';
 
   var response = loadShared('response.js', '__jsbradgeMiniGameSharedResponse');
+  var authModule = typeof require === 'function'
+    ? require('./auth.js')
+    : root.__jsbradgeGodotDouyinAuthModule;
+  var userModule = typeof require === 'function'
+    ? require('./user.js')
+    : root.__jsbradgeGodotDouyinUserModule;
+  var shareModule = typeof require === 'function'
+    ? require('./share.js')
+    : root.__jsbradgeGodotDouyinShareModule;
+  var openDataModule = typeof require === 'function'
+    ? require('./open-data.js')
+    : root.__jsbradgeGodotDouyinOpenDataModule;
 
   function loadShared(fileName, globalName) {
     if (root[globalName]) {
@@ -25,6 +37,10 @@
 
   function createOpenCapabilities(options) {
     var tt = (options || {}).tt || {};
+    var auth = authModule.createAuth({ tt: tt });
+    var user = userModule.createUser({ tt: tt });
+    var share = shareModule.createShare({ tt: tt });
+    var openData = openDataModule.createOpenData({ tt: tt });
 
     function call(apiName, payload) {
       if (typeof tt[apiName] !== 'function') {
@@ -39,9 +55,11 @@
 
     return {
       login: function (payload) { return call('login', payload); },
-      shareAppMessage: function (payload) { return call('shareAppMessage', payload); },
+      authorize: auth.authorize,
+      getUserInfo: user.getUserInfo,
+      shareAppMessage: share.shareAppMessage,
       createRewardedVideoAd: function (payload) { return call('createRewardedVideoAd', payload); },
-      getOpenDataContext: function (payload) { return call('getOpenDataContext', payload); },
+      getOpenDataContext: openData.getOpenDataContext,
       callCloudFunction: function (payload) { return call('callCloudFunction', payload); },
     };
   }

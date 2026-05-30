@@ -13,6 +13,21 @@
     };
   }
 
+  function createSocketMock() {
+    var handlers = Object.create(null);
+    return {
+      connect: function () {},
+      bind: function () { return 0; },
+      send: function () {},
+      close: function () {},
+      onMessage: function (handler) { handlers.message = handler; },
+      offMessage: function () { delete handlers.message; },
+      onClose: function (handler) { handlers.close = handler; },
+      offClose: function () { delete handlers.close; },
+      __handlers: handlers,
+    };
+  }
+
   function createTtMock() {
     var storage = Object.create(null);
     var files = Object.create(null);
@@ -219,6 +234,52 @@
       },
       loadFont: function () {
         return 'GodotFont';
+      },
+      authorize: function (options) {
+        if (options && typeof options.success === 'function') options.success({});
+      },
+      getUserInfo: function (options) {
+        if (options && typeof options.success === 'function') options.success({ userInfo: { nickName: 'tester' } });
+      },
+      shareAppMessage: function (options) {
+        if (options && typeof options.success === 'function') options.success({});
+      },
+      showShareMenu: function (options) {
+        if (options && typeof options.success === 'function') options.success({});
+      },
+      getOpenDataContext: function () {
+        return { kind: 'douyin-open-data-context', postMessage: function () {} };
+      },
+      createRewardedVideoAd: function () {
+        return {
+          show: function () { return Promise.resolve({}); },
+          load: function () { return Promise.resolve({}); },
+          onClose: function () {},
+        };
+      },
+      createInterstitialAd: function () {
+        return {
+          show: function () { return Promise.resolve({}); },
+          load: function () { return Promise.resolve({}); },
+        };
+      },
+      openBluetoothAdapter: function (options) {
+        if (options && typeof options.success === 'function') options.success({});
+      },
+      closeBluetoothAdapter: function (options) {
+        if (options && typeof options.success === 'function') options.success({});
+      },
+      createBLEConnection: function (options) {
+        if (options && typeof options.success === 'function') options.success({});
+      },
+      closeBLEConnection: function (options) {
+        if (options && typeof options.success === 'function') options.success({});
+      },
+      createTCPSocket: function () {
+        return createSocketMock();
+      },
+      createUDPSocket: function () {
+        return createSocketMock();
       },
       showKeyboard: function (options) {
         if (options && typeof options.success === 'function') options.success({});

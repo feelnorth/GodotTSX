@@ -77,6 +77,39 @@
   var videoDecoderModule = typeof require === 'function'
     ? require('./media/video-decoder.js')
     : root.__jsbradgeGodotDouyinVideoDecoderModule;
+  var authModule = typeof require === 'function'
+    ? require('./auth.js')
+    : root.__jsbradgeGodotDouyinAuthModule;
+  var userModule = typeof require === 'function'
+    ? require('./user.js')
+    : root.__jsbradgeGodotDouyinUserModule;
+  var shareModule = typeof require === 'function'
+    ? require('./share.js')
+    : root.__jsbradgeGodotDouyinShareModule;
+  var openDataModule = typeof require === 'function'
+    ? require('./open-data.js')
+    : root.__jsbradgeGodotDouyinOpenDataModule;
+  var adModule = typeof require === 'function'
+    ? require('./ad.js')
+    : root.__jsbradgeGodotDouyinAdModule;
+  var cloudModule = typeof require === 'function'
+    ? require('./cloud.js')
+    : root.__jsbradgeGodotDouyinCloudModule;
+  var gameClubModule = typeof require === 'function'
+    ? require('./game-club.js')
+    : root.__jsbradgeGodotDouyinGameClubModule;
+  var chatModule = typeof require === 'function'
+    ? require('./chat.js')
+    : root.__jsbradgeGodotDouyinChatModule;
+  var bluetoothModule = typeof require === 'function'
+    ? require('./bluetooth/index.js')
+    : root.__jsbradgeGodotDouyinBluetoothModule;
+  var tcpSocketModule = typeof require === 'function'
+    ? require('./TCPSocket/index.js')
+    : root.__jsbradgeGodotDouyinTCPSocketModule;
+  var udpSocketModule = typeof require === 'function'
+    ? require('./UDPSocket/index.js')
+    : root.__jsbradgeGodotDouyinUDPSocketModule;
   var openCapabilitiesModule = typeof require === 'function'
     ? require('./open-capabilities.js')
     : root.__jsbradgeGodotDouyinOpenCapabilitiesModule;
@@ -93,6 +126,10 @@
   var STAGE_DOUYIN_C = Object.freeze({
     mediaResource: true,
     groups: ['fileSystem', 'resourceCache', 'audioLifecycle', 'media', 'font', 'texture'],
+  });
+  var STAGE_DOUYIN_D = Object.freeze({
+    platformExtensions: true,
+    groups: ['auth', 'user', 'share', 'openData', 'ad', 'cloud', 'gameClub', 'chat', 'bluetooth', 'socket'],
   });
   var MODULES = Object.freeze([
     'sdk',
@@ -123,6 +160,17 @@
     'camera',
     'gameRecorder',
     'videoDecoder',
+    'auth',
+    'user',
+    'share',
+    'openData',
+    'ad',
+    'cloud',
+    'gameClub',
+    'chat',
+    'bluetooth',
+    'tcpSocket',
+    'udpSocket',
     'openCapabilities',
   ]);
 
@@ -184,6 +232,17 @@
       camera: cameraModule.createCameraModule({ tt: tt }),
       gameRecorder: gameRecorderModule.createGameRecorderModule({ tt: tt }),
       videoDecoder: videoDecoderModule.createVideoDecoderModule({ tt: tt }),
+      auth: authModule.createAuth({ tt: tt }),
+      user: userModule.createUser({ tt: tt }),
+      share: shareModule.createShare({ tt: tt }),
+      openData: openDataModule.createOpenData({ tt: tt }),
+      ad: adModule.createAd({ tt: tt }),
+      cloud: cloudModule.createCloud({ tt: tt }),
+      gameClub: gameClubModule.createGameClub({ tt: tt }),
+      chat: chatModule.createChat({ tt: tt }),
+      bluetooth: bluetoothModule.createBluetooth({ tt: tt }),
+      tcpSocket: tcpSocketModule.createTCPSocketModule({ tt: tt }),
+      udpSocket: udpSocketModule.createUDPSocketModule({ tt: tt }),
       openCapabilities: openCapabilitiesModule.createOpenCapabilities({ tt: tt }),
       getSnapshot: function () {
         return {
@@ -209,6 +268,10 @@
             mediaResource: STAGE_DOUYIN_C.mediaResource,
             groups: Array.from(STAGE_DOUYIN_C.groups),
           },
+          stageDouyinD: {
+            platformExtensions: STAGE_DOUYIN_D.platformExtensions,
+            groups: Array.from(STAGE_DOUYIN_D.groups),
+          },
         };
       },
     };
@@ -227,6 +290,7 @@
     STAGE_DOUYIN_A: STAGE_DOUYIN_A,
     STAGE_DOUYIN_B: STAGE_DOUYIN_B,
     STAGE_DOUYIN_C: STAGE_DOUYIN_C,
+    STAGE_DOUYIN_D: STAGE_DOUYIN_D,
     createGodotDouyinSdk: createGodotDouyinSdk,
   };
   if (typeof module !== 'undefined' && module.exports) {

@@ -29,6 +29,15 @@
       videoDecoder: !!(tt && tt.createVideoDecoder),
       font: !!(tt && tt.loadFont),
       texture: true,
+      auth: !!(tt && tt.authorize),
+      user: !!(tt && tt.getUserInfo),
+      share: !!(tt && tt.shareAppMessage),
+      openData: !!(tt && tt.getOpenDataContext),
+      ad: !!(tt && tt.createRewardedVideoAd),
+      cloud: !!(tt && tt.cloud),
+      bluetooth: !!(tt && tt.openBluetoothAdapter),
+      tcpSocket: !!(tt && tt.createTCPSocket),
+      udpSocket: !!(tt && tt.createUDPSocket),
     };
   }
 
