@@ -16,6 +16,12 @@ assert.ok(fs.existsSync(report.markdownPath), "Douyin commercial release report 
 const markdown = fs.readFileSync(report.markdownPath, "utf8");
 assert.match(markdown, /抖音商业发布验收/);
 assert.match(markdown, /STAGE_DOUYIN_A/);
+assert.match(markdown, /STAGE_DOUYIN_B/);
+assert.match(markdown, /STAGE_DOUYIN_C/);
+assert.match(markdown, /STAGE_DOUYIN_D/);
+assert.match(markdown, /STAGE_DOUYIN_E/);
+assert.match(markdown, /system\/lifecycle/);
+assert.match(markdown, /diagnostics\/release/);
 assert.match(markdown, /平台侧不写游戏业务逻辑/);
 assert.doesNotMatch(markdown, /marker fallback|direct visual overlay|wechat-canvas-visual-ready/i);
 

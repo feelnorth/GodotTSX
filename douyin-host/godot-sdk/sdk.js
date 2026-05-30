@@ -131,6 +131,10 @@
     platformExtensions: true,
     groups: ['auth', 'user', 'share', 'openData', 'ad', 'cloud', 'gameClub', 'chat', 'bluetooth', 'socket'],
   });
+  var STAGE_DOUYIN_E = Object.freeze({
+    commercialParity: true,
+    matrixClosed: true,
+  });
   var MODULES = Object.freeze([
     'sdk',
     'response',
@@ -272,6 +276,10 @@
             platformExtensions: STAGE_DOUYIN_D.platformExtensions,
             groups: Array.from(STAGE_DOUYIN_D.groups),
           },
+          stageDouyinE: {
+            commercialParity: STAGE_DOUYIN_E.commercialParity,
+            matrixClosed: STAGE_DOUYIN_E.matrixClosed,
+          },
         };
       },
     };
@@ -291,6 +299,7 @@
     STAGE_DOUYIN_B: STAGE_DOUYIN_B,
     STAGE_DOUYIN_C: STAGE_DOUYIN_C,
     STAGE_DOUYIN_D: STAGE_DOUYIN_D,
+    STAGE_DOUYIN_E: STAGE_DOUYIN_E,
     createGodotDouyinSdk: createGodotDouyinSdk,
   };
   if (typeof module !== 'undefined' && module.exports) {

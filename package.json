@@ -78,6 +78,7 @@
     "test:wechat-commercial-release": "node tests/wechat-commercial-release-regression.cjs",
     "test:douyin-commercial-release": "node tests/douyin-commercial-release-regression.cjs",
     "test:douyin-puerts-parity-matrix": "node tests/douyin-puerts-parity-matrix-regression.cjs",
+    "test:douyin-commercial-final-acceptance": "node tests/douyin-commercial-final-acceptance.cjs",
     "test:mini-game-platform-commercial-matrix": "node tests/mini-game-platform-commercial-matrix-regression.cjs",
     "test:cross-platform-commercial-acceptance": "node tests/cross-platform-commercial-acceptance.cjs",
     "test:wechat-devtools-open": "npm run test:wechat-remote-assets && node tests/run-wechat-devtools-open.cjs",

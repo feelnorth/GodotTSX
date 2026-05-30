@@ -22,6 +22,16 @@ for (const fileName of [
   "mini-game-host/shared-sdk/platform-contract.js",
   "godot-sdk/index.js",
   "godot-sdk/sdk.js",
+  "godot-sdk/system.js",
+  "godot-sdk/logger.js",
+  "godot-sdk/update.js",
+  "godot-sdk/fs.js",
+  "godot-sdk/resource.js",
+  "godot-sdk/cache.js",
+  "godot-sdk/ad.js",
+  "godot-sdk/bluetooth/index.js",
+  "godot-sdk/TCPSocket/index.js",
+  "godot-sdk/UDPSocket/index.js",
   "godot/index.js",
   "godot/index.wasm",
   "godot/index.pck",
@@ -41,6 +51,13 @@ const manifest = JSON.parse(fs.readFileSync(path.join(packageDir, "jsbradge.pack
 assert.equal(manifest.platform, "douyin");
 assert.equal(manifest.douyin.apiNamespace, "tt");
 assert.equal(manifest.godotSdk.stageDouyinA.commercialBaseline, true);
+assert.equal(manifest.godotSdk.stageDouyinB.coreApi, true);
+assert.equal(manifest.godotSdk.stageDouyinC.mediaResource, true);
+assert.equal(manifest.godotSdk.stageDouyinD.platformExtensions, true);
+assert.equal(manifest.godotSdk.stageDouyinE.commercialParity, true);
+assert.equal(manifest.commercialBoundary.noGameBusinessLogic, true);
+assert.equal(manifest.commercialBoundary.noCanvasBusinessRedraw, true);
+assert.equal(manifest.commercialBoundary.noFallbackAsCommercialResult, true);
 assert.equal(manifest.profile.godotMainScene, "res://scenes/main.tscn");
 
 for (const relative of collectJs(packageDir)) {

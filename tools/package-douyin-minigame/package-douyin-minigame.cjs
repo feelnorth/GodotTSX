@@ -59,6 +59,10 @@ function createManifest() {
       version: sdkModule.VERSION,
       modules: Array.from(sdkModule.MODULES),
       stageDouyinA: sdkModule.STAGE_DOUYIN_A,
+      stageDouyinB: sdkModule.STAGE_DOUYIN_B,
+      stageDouyinC: sdkModule.STAGE_DOUYIN_C,
+      stageDouyinD: sdkModule.STAGE_DOUYIN_D,
+      stageDouyinE: sdkModule.STAGE_DOUYIN_E,
     },
     godot: {
       executable: "godot/index",
@@ -69,6 +73,11 @@ function createManifest() {
       name: "default",
       godotMainScene: "res://scenes/main.tscn",
       resourceSourceDir: normalizePath(resourceSourceDir),
+    },
+    commercialBoundary: {
+      noGameBusinessLogic: true,
+      noCanvasBusinessRedraw: true,
+      noFallbackAsCommercialResult: true,
     },
   };
 }
@@ -89,6 +98,10 @@ function readSdkMetadata() {
     VERSION: sdk.VERSION,
     MODULES: Array.from(sdk.MODULES),
     STAGE_DOUYIN_A: sdk.STAGE_DOUYIN_A,
+    STAGE_DOUYIN_B: sdk.STAGE_DOUYIN_B,
+    STAGE_DOUYIN_C: sdk.STAGE_DOUYIN_C,
+    STAGE_DOUYIN_D: sdk.STAGE_DOUYIN_D,
+    STAGE_DOUYIN_E: sdk.STAGE_DOUYIN_E,
   };
 }
 
