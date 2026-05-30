@@ -14,9 +14,14 @@ const requiredFiles = [
   "capabilities.js",
   "storage.js",
   "lifecycle.js",
+  "system.js",
+  "logger.js",
+  "update.js",
   "network.js",
   "canvas.js",
   "touch/index.js",
+  "keyboard.js",
+  "sensors.js",
   "audio/index.js",
   "open-capabilities.js",
 ];
@@ -33,9 +38,15 @@ const snapshot = sdk.getSnapshot();
 assert.equal(snapshot.platform, "douyin-minigame");
 assert.equal(snapshot.apiNamespace, "tt");
 assert.equal(snapshot.stageDouyinA.commercialBaseline, true);
+assert.equal(snapshot.stageDouyinB.coreApi, true);
 assert.ok(snapshot.modules.includes("storage"));
 assert.ok(snapshot.modules.includes("network"));
 assert.ok(snapshot.modules.includes("canvas"));
+assert.ok(snapshot.modules.includes("system"));
+assert.ok(snapshot.modules.includes("logger"));
+assert.ok(snapshot.modules.includes("update"));
+assert.ok(snapshot.modules.includes("keyboard"));
+assert.ok(snapshot.modules.includes("sensors"));
 assert.equal(sdk.storage.setJson("profile", { level: 3 }).ok, true);
 assert.deepEqual(JSON.parse(JSON.stringify(sdk.storage.getJson("profile").value)), { level: 3 });
 assert.equal(sdk.lifecycle.onShow(() => {}).ok, true);

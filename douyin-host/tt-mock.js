@@ -1,6 +1,18 @@
 (function (root) {
   'use strict';
 
+  function createTask() {
+    var handlers = Object.create(null);
+    return {
+      abort: function () {},
+      onHeadersReceived: function (handler) { handlers.headers = handler; },
+      offHeadersReceived: function () { delete handlers.headers; },
+      onProgressUpdate: function (handler) { handlers.progress = handler; },
+      offProgressUpdate: function () { delete handlers.progress; },
+      __handlers: handlers,
+    };
+  }
+
   function createTtMock() {
     var storage = Object.create(null);
     var callbacks = Object.create(null);
@@ -16,6 +28,57 @@
           windowHeight: 540,
           pixelRatio: 1,
           brand: 'devtools',
+        };
+      },
+      getWindowInfo: function () {
+        return {
+          windowWidth: 960,
+          windowHeight: 540,
+          pixelRatio: 1,
+        };
+      },
+      getLaunchOptionsSync: function () {
+        return {
+          scene: 'douyin-devtools',
+          query: {},
+          referrerInfo: {},
+        };
+      },
+      onError: function (handler) {
+        callbacks.error = handler;
+      },
+      offError: function () {
+        delete callbacks.error;
+      },
+      onUnhandledRejection: function (handler) {
+        callbacks.unhandledRejection = handler;
+      },
+      offUnhandledRejection: function () {
+        delete callbacks.unhandledRejection;
+      },
+      getLogManager: function () {
+        return {
+          log: function () {},
+          info: function () {},
+          warn: function () {},
+          error: function () {},
+        };
+      },
+      getRealtimeLogManager: function () {
+        return {
+          info: function () {},
+          warn: function () {},
+          error: function () {},
+          setFilterMsg: function () {},
+          addFilterMsg: function () {},
+        };
+      },
+      getUpdateManager: function () {
+        return {
+          onCheckForUpdate: function (handler) { callbacks.updateCheck = handler; },
+          onUpdateReady: function (handler) { callbacks.updateReady = handler; },
+          onUpdateFailed: function (handler) { callbacks.updateFailed = handler; },
+          applyUpdate: function () {},
         };
       },
       setStorageSync: function (key, value) {
@@ -85,22 +148,82 @@
         if (options && typeof options.success === 'function') {
           options.success({ statusCode: 200, data: {} });
         }
-        return { abort: function () {} };
+        return createTask();
       },
       downloadFile: function (options) {
         if (options && typeof options.success === 'function') {
           options.success({ statusCode: 200, tempFilePath: 'ttfile://tmp/file.bin' });
         }
-        return { abort: function () {} };
+        return createTask();
       },
       uploadFile: function (options) {
         if (options && typeof options.success === 'function') {
           options.success({ statusCode: 200, data: '{}' });
         }
-        return { abort: function () {} };
+        return createTask();
       },
       getFileSystemManager: function () {
         return {};
+      },
+      showKeyboard: function (options) {
+        if (options && typeof options.success === 'function') options.success({});
+      },
+      hideKeyboard: function (options) {
+        if (options && typeof options.success === 'function') options.success({});
+      },
+      onKeyboardInput: function (handler) {
+        callbacks.keyboardInput = handler;
+      },
+      offKeyboardInput: function () {
+        delete callbacks.keyboardInput;
+      },
+      onKeyboardConfirm: function (handler) {
+        callbacks.keyboardConfirm = handler;
+      },
+      offKeyboardConfirm: function () {
+        delete callbacks.keyboardConfirm;
+      },
+      onKeyboardComplete: function (handler) {
+        callbacks.keyboardComplete = handler;
+      },
+      offKeyboardComplete: function () {
+        delete callbacks.keyboardComplete;
+      },
+      onAccelerometerChange: function (handler) {
+        callbacks.accelerometer = handler;
+      },
+      offAccelerometerChange: function () {
+        delete callbacks.accelerometer;
+      },
+      startAccelerometer: function (options) {
+        if (options && typeof options.success === 'function') options.success({});
+      },
+      stopAccelerometer: function (options) {
+        if (options && typeof options.success === 'function') options.success({});
+      },
+      onDeviceMotionChange: function (handler) {
+        callbacks.deviceMotion = handler;
+      },
+      offDeviceMotionChange: function () {
+        delete callbacks.deviceMotion;
+      },
+      startDeviceMotionListening: function (options) {
+        if (options && typeof options.success === 'function') options.success({});
+      },
+      stopDeviceMotionListening: function (options) {
+        if (options && typeof options.success === 'function') options.success({});
+      },
+      onGyroscopeChange: function (handler) {
+        callbacks.gyroscope = handler;
+      },
+      offGyroscopeChange: function () {
+        delete callbacks.gyroscope;
+      },
+      startGyroscope: function (options) {
+        if (options && typeof options.success === 'function') options.success({});
+      },
+      stopGyroscope: function (options) {
+        if (options && typeof options.success === 'function') options.success({});
       },
       __callbacks: callbacks,
     };

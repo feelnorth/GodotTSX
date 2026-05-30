@@ -9,7 +9,19 @@
       canvas: !!(tt && tt.createCanvas),
       audio: !!(tt && tt.createInnerAudioContext),
       network: !!(tt && tt.request),
+      downloadFile: !!(tt && tt.downloadFile),
+      uploadFile: !!(tt && tt.uploadFile),
       fileSystem: !!(tt && tt.getFileSystemManager),
+      system: !!(tt && tt.getSystemInfoSync),
+      windowInfo: !!(tt && tt.getWindowInfo),
+      launchOptions: !!(tt && tt.getLaunchOptionsSync),
+      logger: !!(tt && tt.getLogManager),
+      realtimeLogger: !!(tt && tt.getRealtimeLogManager),
+      update: !!(tt && tt.getUpdateManager),
+      keyboard: !!(tt && tt.showKeyboard && tt.onKeyboardInput),
+      accelerometer: !!(tt && tt.onAccelerometerChange),
+      deviceMotion: !!(tt && tt.startDeviceMotionListening),
+      gyroscope: !!(tt && tt.onGyroscopeChange),
     };
   }
 

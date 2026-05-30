@@ -19,6 +19,7 @@
     "test:puerts-commercial-gap": "node tests/puerts-commercial-gap-matrix-regression.cjs",
     "test:mini-game-platform-contract": "node tests/mini-game-platform-contract-regression.cjs",
     "test:godot-douyin-sdk": "node tests/godot-douyin-sdk-regression.cjs",
+    "test:douyin-core-api-stage-b": "node tests/douyin-core-api-stage-b-regression.cjs",
     "test:douyin-host": "node tests/douyin-host-regression.cjs",
     "test:js-core": "npm run build && node tests/js-core-regression.mjs && node tests/editor-ts-host-protocol-regression.mjs && node tests/godot-commercial-api-regression.mjs",
     "test:gdscript-bridge": "node tests/validate-gdscript-bridge-runtime.cjs && npm run test:godot-editor-ts-host-client",
