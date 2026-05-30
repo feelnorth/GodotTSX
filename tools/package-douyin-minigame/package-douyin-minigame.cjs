@@ -1,0 +1,136 @@
+#!/usr/bin/env node
+"use strict";
+
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+
+const root = path.resolve(__dirname, "..", "..");
+const demoRoot = path.join(root, "godot-js-bridge-demo");
+const webBuildDir = path.join(demoRoot, "build", "web");
+const outputDir = path.join(demoRoot, "build", "douyingame");
+const douyinHostDir = path.join(root, "douyin-host");
+const douyinSdkDir = path.join(douyinHostDir, "godot-sdk");
+const sharedSdkDir = path.join(root, "mini-game-host", "shared-sdk");
+const resourceSourceDir = path.join(root, "sample-game", "minigame");
+
+main();
+
+function main() {
+  assertFile(path.join(webBuildDir, "index.js"));
+  assertFile(path.join(webBuildDir, "index.wasm"));
+  assertFile(path.join(webBuildDir, "index.pck"));
+  assertDirectory(douyinSdkDir);
+  assertDirectory(sharedSdkDir);
+  assertFile(path.join(douyinHostDir, "douyin-godot-adapter.js"));
+
+  fs.rmSync(outputDir, { recursive: true, force: true });
+  copyDir(douyinSdkDir, path.join(outputDir, "godot-sdk"));
+  copyDir(sharedSdkDir, path.join(outputDir, "mini-game-host", "shared-sdk"));
+  fs.mkdirSync(path.join(outputDir, "adapter"), { recursive: true });
+  fs.copyFileSync(
+    path.join(douyinHostDir, "douyin-godot-adapter.js"),
+    path.join(outputDir, "adapter", "douyin-godot-adapter.js"),
+  );
+  writeText(
+    path.join(outputDir, "game.js"),
+    'require("./godot-sdk/index.js");\nrequire("./adapter/douyin-godot-adapter.js");\nrequire("./godot/index.js");\n',
+  );
+  writeJson(path.join(outputDir, "game.json"), { deviceOrientation: "landscape" });
+  writeJson(path.join(outputDir, "project.config.json"), {
+    projectname: "jsbradge-bridge-demo",
+    setting: { es6: true },
+  });
+  copyDir(webBuildDir, path.join(outputDir, "godot"), filePath => path.basename(filePath).toLowerCase() !== "index.html");
+  fs.mkdirSync(path.join(outputDir, "puerts_minigame_js_resources"), { recursive: true });
+  writeText(path.join(outputDir, "puerts_minigame_js_resources", "entry.js"), "module.exports = {};\n");
+  writeJson(path.join(outputDir, "jsbradge.package.json"), createManifest());
+  console.log(`Douyin mini-game package generated: ${outputDir}`);
+}
+
+function createManifest() {
+  const sdkModule = readSdkMetadata();
+  return {
+    platform: "douyin",
+    generatedAt: new Date().toISOString(),
+    entry: "game.js",
+    douyin: { apiNamespace: "tt" },
+    godotSdk: {
+      version: sdkModule.VERSION,
+      modules: Array.from(sdkModule.MODULES),
+      stageDouyinA: sdkModule.STAGE_DOUYIN_A,
+    },
+    godot: {
+      executable: "godot/index",
+      mainPack: "godot/index.pck",
+      mainScene: "res://scenes/main.tscn",
+    },
+    profile: {
+      name: "default",
+      godotMainScene: "res://scenes/main.tscn",
+      resourceSourceDir: normalizePath(resourceSourceDir),
+    },
+  };
+}
+
+function readSdkMetadata() {
+  const sdkPath = path.join(douyinSdkDir, "sdk.js");
+  const sandbox = {
+    module: { exports: {} },
+    exports: {},
+    require() {
+      return {};
+    },
+  };
+  sandbox.globalThis = sandbox;
+  vm.runInNewContext(fs.readFileSync(sdkPath, "utf8"), sandbox, { filename: sdkPath });
+  const sdk = sandbox.module.exports;
+  return {
+    VERSION: sdk.VERSION,
+    MODULES: Array.from(sdk.MODULES),
+    STAGE_DOUYIN_A: sdk.STAGE_DOUYIN_A,
+  };
+}
+
+function copyDir(source, target, filter) {
+  assertDirectory(source);
+  fs.mkdirSync(target, { recursive: true });
+  for (const entry of fs.readdirSync(source, { withFileTypes: true })) {
+    const from = path.join(source, entry.name);
+    const to = path.join(target, entry.name);
+    if (entry.isDirectory()) {
+      copyDir(from, to, filter);
+    } else if (entry.isFile()) {
+      if (filter && !filter(from)) {
+        continue;
+      }
+      fs.mkdirSync(path.dirname(to), { recursive: true });
+      fs.copyFileSync(from, to);
+    }
+  }
+}
+
+function writeJson(filePath, value) {
+  writeText(filePath, `${JSON.stringify(value, null, 2)}\n`);
+}
+
+function writeText(filePath, value) {
+  fs.mkdirSync(path.dirname(filePath), { recursive: true });
+  fs.writeFileSync(filePath, value, "utf8");
+}
+
+function assertFile(filePath) {
+  if (!fs.existsSync(filePath) || fs.statSync(filePath).size <= 0) {
+    throw new Error(`Missing file: ${filePath}`);
+  }
+}
+
+function assertDirectory(dirPath) {
+  if (!fs.existsSync(dirPath) || !fs.statSync(dirPath).isDirectory()) {
+    throw new Error(`Missing directory: ${dirPath}`);
+  }
+}
+
+function normalizePath(filePath) {
+  return path.relative(root, filePath).replace(/\\/g, "/");
+}

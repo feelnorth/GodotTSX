@@ -1,0 +1,71 @@
+#!/usr/bin/env node
+"use strict";
+
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+
+const root = path.resolve(__dirname, "..");
+const packageDir = path.join(root, "godot-js-bridge-demo", "build", "douyingame");
+
+for (const fileName of [
+  "game.js",
+  "game.json",
+  "project.config.json",
+  "jsbradge.package.json",
+  "adapter/douyin-godot-adapter.js",
+  "mini-game-host/shared-sdk/response.js",
+  "mini-game-host/shared-sdk/util.js",
+  "mini-game-host/shared-sdk/utils.js",
+  "mini-game-host/shared-sdk/canvas-context.js",
+  "mini-game-host/shared-sdk/platform-contract.js",
+  "godot-sdk/index.js",
+  "godot-sdk/sdk.js",
+  "godot/index.js",
+  "godot/index.wasm",
+  "godot/index.pck",
+  "puerts_minigame_js_resources/entry.js",
+]) {
+  assert.ok(fs.existsSync(path.join(packageDir, fileName)), `${fileName} should exist in Douyin package.`);
+}
+
+const gameJson = JSON.parse(fs.readFileSync(path.join(packageDir, "game.json"), "utf8"));
+assert.equal(gameJson.deviceOrientation, "landscape");
+
+const projectConfig = JSON.parse(fs.readFileSync(path.join(packageDir, "project.config.json"), "utf8"));
+assert.equal(projectConfig.projectname, "jsbradge-bridge-demo");
+assert.equal(projectConfig.setting.es6, true);
+
+const manifest = JSON.parse(fs.readFileSync(path.join(packageDir, "jsbradge.package.json"), "utf8"));
+assert.equal(manifest.platform, "douyin");
+assert.equal(manifest.douyin.apiNamespace, "tt");
+assert.equal(manifest.godotSdk.stageDouyinA.commercialBaseline, true);
+assert.equal(manifest.profile.godotMainScene, "res://scenes/main.tscn");
+
+for (const relative of collectJs(packageDir)) {
+  const filePath = path.join(packageDir, relative);
+  assert.doesNotThrow(() => new vm.Script(fs.readFileSync(filePath, "utf8"), { filename: filePath }), `${relative} should parse.`);
+}
+
+const gameJs = fs.readFileSync(path.join(packageDir, "game.js"), "utf8");
+assert.match(gameJs, /require\("\.\/godot-sdk\/index\.js"\)/);
+assert.match(gameJs, /require\("\.\/adapter\/douyin-godot-adapter\.js"\)/);
+assert.match(gameJs, /require\("\.\/godot\/index\.js"\)/);
+assert.doesNotMatch(gameJs, /shoot_ball|record_prescore|drawBasketball|wechat-canvas-visual-ready|marker fallback|direct visual overlay/);
+
+console.log("Douyin mini-game package validation passed.");
+
+function collectJs(dir, prefix = "") {
+  const result = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    const relative = prefix ? path.join(prefix, entry.name).replace(/\\/g, "/") : entry.name;
+    if (entry.isDirectory()) {
+      result.push(...collectJs(full, relative));
+    } else if (entry.isFile() && entry.name.endsWith(".js")) {
+      result.push(relative);
+    }
+  }
+  return result;
+}
