@@ -22,13 +22,13 @@ for (const fileName of requiredSharedFiles) {
   assert.doesNotThrow(() => new vm.Script(fs.readFileSync(filePath, "utf8"), { filename: filePath }), `${fileName} should parse.`);
 }
 
-const response = require(path.join(sharedDir, "response.js"));
-const util = require(path.join(sharedDir, "util.js"));
-const utils = require(path.join(sharedDir, "utils.js"));
-const canvasContext = require(path.join(sharedDir, "canvas-context.js"));
-const contract = require(path.join(sharedDir, "platform-contract.js"));
+const response = loadUmd(path.join(sharedDir, "response.js"));
+const util = loadUmd(path.join(sharedDir, "util.js"));
+const utils = loadUmd(path.join(sharedDir, "utils.js"));
+const canvasContext = loadUmd(path.join(sharedDir, "canvas-context.js"));
+const contract = loadUmd(path.join(sharedDir, "platform-contract.js"));
 
-assert.deepEqual(response.ok({ ready: true }), { ok: true, value: { ready: true } });
+assert.deepEqual(JSON.parse(JSON.stringify(response.ok({ ready: true }))), { ok: true, value: { ready: true } });
 assert.equal(response.unavailable("tt.request").code, "PLATFORM_API_UNAVAILABLE");
 assert.equal(util.normalizePath("user://a/../b.txt"), "user://b.txt");
 
@@ -43,7 +43,7 @@ assert.equal(count, 1);
 assert.equal(canvasContext.assertNoBusinessRedraw({ drawLoop: true }).code, "CANVAS_BUSINESS_REDRAW_FORBIDDEN");
 assert.equal(canvasContext.assertNoBusinessRedraw({ usage: "engine-host" }).ok, true);
 
-assert.deepEqual(contract.PLATFORMS, ["wechat", "douyin"]);
+assert.deepEqual(JSON.parse(JSON.stringify(contract.PLATFORMS)), ["wechat", "douyin"]);
 assert.ok(contract.CAPABILITY_GROUPS.includes("lifecycle"));
 assert.ok(contract.CAPABILITY_GROUPS.includes("canvas"));
 assert.ok(contract.CAPABILITY_GROUPS.includes("commercialRelease"));
@@ -58,3 +58,12 @@ for (const fileName of requiredSharedFiles) {
 }
 
 console.log("Mini-game platform contract regression passed.");
+
+function loadUmd(filePath) {
+  const context = vm.createContext({ console, globalThis: null });
+  context.globalThis = context;
+  context.module = { exports: {} };
+  context.exports = context.module.exports;
+  new vm.Script(fs.readFileSync(filePath, "utf8"), { filename: filePath }).runInContext(context);
+  return context.module.exports;
+}
