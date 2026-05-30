@@ -47,6 +47,41 @@
     }
   }
 
+  function callHostAsync(host, apiName, payload) {
+    if (!host || typeof host[apiName] !== 'function') {
+      return unavailable(apiName);
+    }
+
+    var options = Object.assign({}, payload || {});
+    return ok(new Promise(function (resolve, reject) {
+      var originalSuccess = options.success;
+      var originalFail = options.fail;
+
+      options.success = function (result) {
+        if (typeof originalSuccess === 'function') {
+          originalSuccess(result);
+        }
+        resolve(result);
+      };
+
+      options.fail = function (error) {
+        if (typeof originalFail === 'function') {
+          originalFail(error);
+        }
+        reject(normalizeError(error, 'PLATFORM_API_FAILED'));
+      };
+
+      try {
+        var result = host[apiName](options);
+        if (result !== undefined && result !== null && typeof result.then === 'function') {
+          result.then(resolve, reject);
+        }
+      } catch (error) {
+        reject(normalizeError(error, 'PLATFORM_API_FAILED'));
+      }
+    }));
+  }
+
   var exportsObject = {
     ok: ok,
     fail: fail,
@@ -54,6 +89,9 @@
     normalizeError: normalizeError,
     unavailable: unavailable,
     callHostSync: callHostSync,
+    callHostAsync: callHostAsync,
+    callWxSync: callHostSync,
+    callWxAsync: callHostAsync,
   };
 
   if (typeof module !== 'undefined' && module.exports) {

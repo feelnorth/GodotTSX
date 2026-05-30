@@ -1,6 +1,10 @@
 (function (root) {
   'use strict';
 
+  function trimSlashes(value) {
+    return String(value || '').replace(/^\/+|\/+$/g, '');
+  }
+
   function normalizePath(value) {
     var raw = String(value || '').replace(/\\/g, '/');
     var prefix = '';
@@ -34,7 +38,23 @@
     return JSON.parse(JSON.stringify(value));
   }
 
-  var exportsObject = { normalizePath: normalizePath, safeKey: safeKey, clonePlain: clonePlain };
+  function toNumber(value, fallback) {
+    var number = Number(value);
+    return Number.isFinite(number) ? number : fallback;
+  }
+
+  function isPlainObject(value) {
+    return Object.prototype.toString.call(value) === '[object Object]';
+  }
+
+  var exportsObject = {
+    trimSlashes: trimSlashes,
+    normalizePath: normalizePath,
+    safeKey: safeKey,
+    toNumber: toNumber,
+    clonePlain: clonePlain,
+    isPlainObject: isPlainObject,
+  };
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = exportsObject;
   }

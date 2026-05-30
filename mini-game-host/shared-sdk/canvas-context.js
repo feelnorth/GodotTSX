@@ -19,13 +19,24 @@
         return fail('CANVAS_BUSINESS_REDRAW_FORBIDDEN', 'Canvas business redraw is forbidden: ' + forbidden[i]);
       }
     }
+
+    var text = '';
+    try {
+      text = JSON.stringify(payload) || '';
+    } catch (_) {
+      text = '';
+    }
+    if (/draw/i.test(text) && /Basket/i.test(text) && /ball/i.test(text)) {
+      return fail('CANVAS_BUSINESS_REDRAW_FORBIDDEN', 'Canvas business redraw is forbidden');
+    }
     return ok(true);
   }
 
   function createCanvasContextModule(options) {
     var settings = options || {};
-    var host = settings.host || {};
+    var host = settings.host || settings.wx || {};
     var contexts = Object.create(null);
+    var nextId = 1;
 
     function createCanvasContext(payload) {
       var config = payload || {};
@@ -33,25 +44,53 @@
       if (!policy.ok) {
         return policy;
       }
-      var id = config.id || 'canvas-main';
+      var id = config.id || ('canvas-' + nextId);
+      nextId += 1;
       var canvas = config.canvas || (typeof host.createCanvas === 'function' ? host.createCanvas() : null);
       if (!canvas) {
         return fail('CANVAS_UNAVAILABLE', 'Canvas is unavailable');
       }
       var type = config.type || '2d';
       var context = typeof canvas.getContext === 'function' ? canvas.getContext(type, config.attributes || {}) : null;
-      var wrapper = {
+      var wrapper = createWrapper(id, type, canvas, context);
+      contexts[id] = wrapper;
+      return ok(wrapper);
+    }
+
+    function createWrapper(id, type, canvas, nativeContext) {
+      return {
         id: id,
         type: type,
         canvas: canvas,
-        context: context,
+        context: nativeContext,
+        getContext: function () {
+          return ok(nativeContext);
+        },
+        getState: function () {
+          return ok({
+            id: id,
+            type: type,
+            hasCanvas: !!canvas,
+            hasContext: !!nativeContext,
+          });
+        },
+        createImageData: function (width, height) {
+          if (nativeContext && typeof nativeContext.createImageData === 'function') {
+            return ok(nativeContext.createImageData(width, height));
+          }
+          return fail('CANVAS_IMAGE_DATA_UNAVAILABLE', 'Canvas ImageData is unavailable');
+        },
+        createPath2D: function (path) {
+          if (typeof root.Path2D === 'function') {
+            return ok(new root.Path2D(path));
+          }
+          return fail('CANVAS_PATH2D_UNAVAILABLE', 'Path2D is unavailable');
+        },
         destroy: function () {
           delete contexts[id];
           return ok(true);
         },
       };
-      contexts[id] = wrapper;
-      return ok(wrapper);
     }
 
     return {
@@ -60,6 +99,9 @@
         return contexts[id] ? ok(contexts[id]) : fail('CANVAS_CONTEXT_NOT_FOUND', 'Canvas context is not found: ' + id);
       },
       destroyContext: function (id) {
+        if (!contexts[id]) {
+          return ok(false);
+        }
         delete contexts[id];
         return ok(true);
       },

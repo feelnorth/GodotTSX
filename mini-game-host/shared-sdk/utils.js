@@ -55,7 +55,58 @@
     return !!(host && typeof host[apiName] === 'function');
   }
 
-  var exportsObject = { createEventRegistry: createEventRegistry, hasHostApi: hasHostApi };
+  function registerHostEvent(host, prefix, eventName, listener, unavailableCode) {
+    var onName = String(prefix || 'on') + eventName;
+    var offName = 'off' + eventName;
+    if (!hasHostApi(host, onName)) {
+      return fail(unavailableCode || 'HOST_EVENT_UNAVAILABLE', 'Host event is unavailable: ' + onName);
+    }
+    host[onName](listener);
+    return ok(function () {
+      if (hasHostApi(host, offName)) {
+        host[offName](listener);
+      }
+    });
+  }
+
+  function createLifecycleObject(host, names) {
+    var events = createEventRegistry();
+    var api = { events: events };
+    var eventNames = names || [];
+    for (var i = 0; i < eventNames.length; i += 1) {
+      attachLifecycle(api, host, events, eventNames[i]);
+    }
+    return api;
+  }
+
+  function attachLifecycle(api, host, events, name) {
+    api['on' + name] = function (listener) {
+      var local = events.on(name, listener);
+      if (!local.ok) {
+        return local;
+      }
+      registerHostEvent(host, 'on', name, function (payload) {
+        events.emit(name, payload);
+      });
+      return local;
+    };
+    api['off' + name] = function (listener) {
+      return events.off(name, listener);
+    };
+  }
+
+  function registerWxEvent(host, eventName, listener) {
+    return registerHostEvent(host, 'on', eventName, listener, 'WX_EVENT_UNAVAILABLE');
+  }
+
+  var exportsObject = {
+    createEventRegistry: createEventRegistry,
+    hasHostApi: hasHostApi,
+    registerHostEvent: registerHostEvent,
+    createLifecycleObject: createLifecycleObject,
+    registerWxEvent: registerWxEvent,
+    hasWxApi: hasHostApi,
+  };
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = exportsObject;
   }

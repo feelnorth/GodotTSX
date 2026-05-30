@@ -27,6 +27,10 @@ const util = loadUmd(path.join(sharedDir, "util.js"));
 const utils = loadUmd(path.join(sharedDir, "utils.js"));
 const canvasContext = loadUmd(path.join(sharedDir, "canvas-context.js"));
 const contract = loadUmd(path.join(sharedDir, "platform-contract.js"));
+const wechatResponse = loadUmd(path.join(root, "wechat-host", "godot-sdk", "response.js"));
+const wechatUtil = loadUmd(path.join(root, "wechat-host", "godot-sdk", "util.js"));
+const wechatUtils = loadUmd(path.join(root, "wechat-host", "godot-sdk", "utils.js"));
+const wechatCanvasContext = loadUmd(path.join(root, "wechat-host", "godot-sdk", "canvas-context.js"));
 
 assert.deepEqual(JSON.parse(JSON.stringify(response.ok({ ready: true }))), { ok: true, value: { ready: true } });
 assert.equal(response.unavailable("tt.request").code, "PLATFORM_API_UNAVAILABLE");
@@ -42,6 +46,14 @@ assert.equal(count, 1);
 
 assert.equal(canvasContext.assertNoBusinessRedraw({ drawLoop: true }).code, "CANVAS_BUSINESS_REDRAW_FORBIDDEN");
 assert.equal(canvasContext.assertNoBusinessRedraw({ usage: "engine-host" }).ok, true);
+assert.equal(wechatResponse.ok("x").ok, response.ok("x").ok);
+assert.equal(wechatResponse.unavailable("wx.request").code, response.unavailable("wx.request").code);
+assert.equal(wechatUtil.normalizePath("a//b/../c.txt"), util.normalizePath("a//b/../c.txt"));
+assert.equal(wechatUtil.trimSlashes("/a/b/"), "a/b");
+assert.equal(wechatUtil.toNumber("42", 0), 42);
+assert.equal(wechatUtil.isPlainObject({ ready: true }), true);
+assert.equal(wechatUtils.hasWxApi({ showToast() {} }, "showToast"), true);
+assert.equal(wechatCanvasContext.assertNoBusinessRedraw({ drawLoop: true }).code, "CANVAS_BUSINESS_REDRAW_FORBIDDEN");
 
 assert.deepEqual(JSON.parse(JSON.stringify(contract.PLATFORMS)), ["wechat", "douyin"]);
 assert.ok(contract.CAPABILITY_GROUPS.includes("lifecycle"));
@@ -60,10 +72,34 @@ for (const fileName of requiredSharedFiles) {
 console.log("Mini-game platform contract regression passed.");
 
 function loadUmd(filePath) {
+  const cache = new Map();
   const context = vm.createContext({ console, globalThis: null });
   context.globalThis = context;
-  context.module = { exports: {} };
-  context.exports = context.module.exports;
-  new vm.Script(fs.readFileSync(filePath, "utf8"), { filename: filePath }).runInContext(context);
-  return context.module.exports;
+  return loadUmdInContext(filePath, cache, context);
+}
+
+function loadUmdInContext(filePath, cache, context) {
+  const resolvedPath = path.resolve(filePath);
+  if (cache.has(resolvedPath)) {
+    return cache.get(resolvedPath).exports;
+  }
+  const module = { exports: {} };
+  cache.set(resolvedPath, module);
+  const previous = { module: context.module, exports: context.exports, require: context.require };
+  context.module = module;
+  context.exports = module.exports;
+  context.require = request => {
+    if (request.startsWith("node:")) {
+      return require(request);
+    }
+    return loadUmdInContext(path.resolve(path.dirname(resolvedPath), request), cache, context);
+  };
+  try {
+    new vm.Script(fs.readFileSync(resolvedPath, "utf8"), { filename: resolvedPath }).runInContext(context);
+  } finally {
+    context.module = previous.module;
+    context.exports = previous.exports;
+    context.require = previous.require;
+  }
+  return module.exports;
 }

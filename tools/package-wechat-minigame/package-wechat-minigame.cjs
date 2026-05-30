@@ -17,6 +17,7 @@ const outputDir = path.join(demoRoot, "build", "wechatgame");
 const puertsMinigameCompatSource = path.join(root, "wechat-host", "puerts-minigame-compat.js");
 const adapterSource = path.join(root, "wechat-host", "wechat-godot-adapter.js");
 const godotSdkSource = path.join(root, "wechat-host", "godot-sdk");
+const sharedSdkSource = path.join(root, "mini-game-host", "shared-sdk");
 
 const requiredWebFiles = ["index.js", "index.wasm", "index.pck"];
 const defaultMiniGameAppId = "touristappid";
@@ -53,6 +54,7 @@ function main() {
   assertInside(outputDir, path.join(demoRoot, "build"));
   assertFile(adapterSource, "Missing WeChat Godot adapter source.");
   assertDirectory(godotSdkSource, "Missing Godot WeChat SDK source.");
+  assertDirectory(sharedSdkSource, "Missing shared mini-game SDK source.");
   assertWebExport();
 
   const miniGameAppId = resolveMiniGameAppId();
@@ -74,6 +76,7 @@ function main() {
   fs.copyFileSync(puertsMinigameCompatSource, path.join(outputDir, "adapter", "puerts-minigame-compat.js"));
   fs.copyFileSync(adapterSource, path.join(outputDir, "adapter", "wechat-godot-adapter.js"));
   replaceDirectory(godotSdkSource, path.join(outputDir, "godot-sdk"));
+  replaceDirectory(sharedSdkSource, path.join(outputDir, "mini-game-host", "shared-sdk"));
   const minigameResources = buildMiniGameJsResources({
     root,
     sourceDir: resolveMiniGameResourceSourceDir(miniGameProfile),

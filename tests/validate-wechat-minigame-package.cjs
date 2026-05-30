@@ -10,6 +10,7 @@ const { resolveRenderStrategy } = require("../tools/wechat-render-strategies/wec
 const root = path.resolve(__dirname, "..");
 const packageDir = path.join(root, "godot-js-bridge-demo", "build", "wechatgame");
 const godotSdkSourceDir = path.join(root, "wechat-host", "godot-sdk");
+const sharedSdkSourceDir = path.join(root, "mini-game-host", "shared-sdk");
 const defaultMiniGameAppId = "touristappid";
 const expectedProjectName = "jsbradge-bridge-demo";
 const expectedGodotSdkCapabilities = {
@@ -67,6 +68,13 @@ const requiredGodotSdkFiles = [
   "godot-sdk/UDPSocket/index.js",
   "godot-sdk/gyroscope/index.js",
 ];
+const requiredSharedSdkFiles = [
+  "mini-game-host/shared-sdk/response.js",
+  "mini-game-host/shared-sdk/util.js",
+  "mini-game-host/shared-sdk/utils.js",
+  "mini-game-host/shared-sdk/canvas-context.js",
+  "mini-game-host/shared-sdk/platform-contract.js",
+];
 
 async function main() {
   assertDirectory(packageDir);
@@ -87,6 +95,7 @@ async function main() {
     "adapter/puerts-minigame-compat.js",
     "adapter/wechat-godot-adapter.js",
     ...requiredGodotSdkFiles,
+    ...requiredSharedSdkFiles,
     "godot/index.js",
     "godot/jsbradge.web-export.json",
     "puerts_minigame_js_resources/entry.js",
@@ -102,6 +111,7 @@ async function main() {
     assertFile(file);
   }
   assertGodotSdkPackageMatchesSource();
+  assertSharedSdkPackageMatchesSource();
   assertDirectory(path.join(packageDir, "puerts_minigame_js_resources"));
   if (remoteMode) {
     assertMissing("godot/index.pck");
@@ -261,6 +271,9 @@ async function main() {
   nodeCheck(path.join(packageDir, "adapter", "wechat-godot-adapter.js"));
   for (const file of collectRelativeFiles(path.join(packageDir, "godot-sdk")).filter(filePath => path.extname(filePath).toLowerCase() === ".js")) {
     nodeCheck(path.join(packageDir, "godot-sdk", file));
+  }
+  for (const file of collectRelativeFiles(path.join(packageDir, "mini-game-host", "shared-sdk")).filter(filePath => path.extname(filePath).toLowerCase() === ".js")) {
+    nodeCheck(path.join(packageDir, "mini-game-host", "shared-sdk", file));
   }
   nodeCheck(path.join(packageDir, "puerts_minigame_js_resources", "entry.mjs.js"));
   nodeCheck(path.join(root, "wechat-host", "puerts-minigame-compat.js"));
@@ -646,6 +659,24 @@ function assertGodotSdkPackageMatchesSource() {
       fileSha256(path.join(packagedSdkDir, relativePath)),
       fileSha256(path.join(godotSdkSourceDir, relativePath)),
       `Packaged godot-sdk file content mismatch: ${relativePath}`,
+    );
+  }
+}
+
+function assertSharedSdkPackageMatchesSource() {
+  const packagedSharedSdkDir = path.join(packageDir, "mini-game-host", "shared-sdk");
+  const packagedFiles = collectRelativeFiles(packagedSharedSdkDir);
+  const sourceFiles = collectRelativeFiles(sharedSdkSourceDir);
+  assert.deepStrictEqual(
+    packagedFiles,
+    sourceFiles,
+    "Packaged shared SDK files must exactly match source shared SDK files.",
+  );
+  for (const relativePath of sourceFiles) {
+    assert.strictEqual(
+      fileSha256(path.join(packagedSharedSdkDir, relativePath)),
+      fileSha256(path.join(sharedSdkSourceDir, relativePath)),
+      `Packaged shared SDK file content mismatch: ${relativePath}`,
     );
   }
 }
