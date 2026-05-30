@@ -20,6 +20,7 @@
     'ad',
     'cloud',
     'diagnostics',
+    'diagnosticsRelease',
     'packageStructure',
     'remoteAssets',
     'commercialRelease',
@@ -53,12 +54,25 @@
     return ok(true);
   }
 
+  function validateStageSnapshot(snapshot) {
+    var stages = (snapshot && snapshot.stages) || {};
+    var requiredStages = ['STAGE_DOUYIN_B', 'STAGE_DOUYIN_C', 'STAGE_DOUYIN_D', 'STAGE_DOUYIN_E'];
+    for (var i = 0; i < requiredStages.length; i += 1) {
+      var key = requiredStages[i];
+      if (stages[key] !== true) {
+        return fail('STAGE_SNAPSHOT_INCOMPLETE', 'Stage is not closed: ' + key, snapshot);
+      }
+    }
+    return ok(true);
+  }
+
   var exportsObject = {
     PLATFORMS: PLATFORMS,
     NAMESPACES: NAMESPACES,
     CAPABILITY_GROUPS: CAPABILITY_GROUPS,
     createPlatformSnapshot: createPlatformSnapshot,
     validatePlatformSnapshot: validatePlatformSnapshot,
+    validateStageSnapshot: validateStageSnapshot,
   };
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = exportsObject;

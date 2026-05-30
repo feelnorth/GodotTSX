@@ -14,6 +14,9 @@ const requiredSharedFiles = [
   "utils.js",
   "canvas-context.js",
   "platform-contract.js",
+  "task.js",
+  "resource.js",
+  "capability-matrix.js",
 ];
 
 for (const fileName of requiredSharedFiles) {
@@ -27,6 +30,9 @@ const util = loadUmd(path.join(sharedDir, "util.js"));
 const utils = loadUmd(path.join(sharedDir, "utils.js"));
 const canvasContext = loadUmd(path.join(sharedDir, "canvas-context.js"));
 const contract = loadUmd(path.join(sharedDir, "platform-contract.js"));
+const task = loadUmd(path.join(sharedDir, "task.js"));
+const resource = loadUmd(path.join(sharedDir, "resource.js"));
+const capabilityMatrix = loadUmd(path.join(sharedDir, "capability-matrix.js"));
 const wechatResponse = loadUmd(path.join(root, "wechat-host", "godot-sdk", "response.js"));
 const wechatUtil = loadUmd(path.join(root, "wechat-host", "godot-sdk", "util.js"));
 const wechatUtils = loadUmd(path.join(root, "wechat-host", "godot-sdk", "utils.js"));
@@ -55,13 +61,53 @@ assert.equal(wechatUtil.isPlainObject({ ready: true }), true);
 assert.equal(wechatUtils.hasWxApi({ showToast() {} }, "showToast"), true);
 assert.equal(wechatCanvasContext.assertNoBusinessRedraw({ drawLoop: true }).code, "CANVAS_BUSINESS_REDRAW_FORBIDDEN");
 
+const rawTask = {
+  abortCount: 0,
+  abort() { this.abortCount += 1; },
+  onProgressUpdate(handler) { this.progressHandler = handler; },
+  offProgressUpdate(handler) { if (this.progressHandler === handler) this.progressHandler = null; },
+};
+const wrappedTask = task.createMiniGameTask({ type: "download", nativeTask: rawTask }).value;
+assert.match(wrappedTask.id, /^download-/);
+assert.equal(wrappedTask.onProgressUpdate(() => {}).ok, true);
+assert.equal(wrappedTask.abort().ok, true);
+assert.equal(rawTask.abortCount, 1);
+assert.equal(wrappedTask.getState().value.aborted, true);
+
+assert.equal(resource.classifyResourcePath("res://scenes/main.tscn").value.kind, "package");
+assert.equal(resource.classifyResourcePath("user://save.json").value.kind, "user");
+assert.equal(resource.classifyResourcePath("https://example.test/a.png").value.kind, "remote");
+assert.match(resource.createCacheKey("res://a.png").value, /^asset:/);
+assert.deepEqual(JSON.parse(JSON.stringify(resource.describeFile({ path: "ttfile://usr/a.bin", size: 12, digest: "abc" }).value)), {
+  path: "ttfile://usr/a.bin",
+  size: 12,
+  digest: "abc",
+});
+
+const matrixRow = capabilityMatrix.createCapabilityRow({
+  platform: "douyin",
+  stage: "B",
+  group: "networkTask",
+  status: "已覆盖",
+  command: "test:douyin-core-api-stage-b",
+}).value;
+assert.equal(matrixRow.group, "networkTask");
+assert.equal(capabilityMatrix.assertMatrixClosed([matrixRow]).ok, true);
+assert.equal(capabilityMatrix.assertMatrixClosed([{ status: "未闭合", group: "x" }]).code, "CAPABILITY_MATRIX_OPEN");
+
 assert.deepEqual(JSON.parse(JSON.stringify(contract.PLATFORMS)), ["wechat", "douyin"]);
 assert.ok(contract.CAPABILITY_GROUPS.includes("lifecycle"));
 assert.ok(contract.CAPABILITY_GROUPS.includes("canvas"));
+assert.ok(contract.CAPABILITY_GROUPS.includes("networkTask"));
+assert.ok(contract.CAPABILITY_GROUPS.includes("openCapabilities"));
 assert.ok(contract.CAPABILITY_GROUPS.includes("commercialRelease"));
 assert.equal(contract.createPlatformSnapshot({ platformId: "douyin", apiNamespace: "tt" }).value.platformId, "douyin");
 assert.equal(contract.validatePlatformSnapshot({ platformId: "douyin", apiNamespace: "tt", capabilities: { lifecycle: true } }).ok, true);
 assert.equal(contract.validatePlatformSnapshot({ platformId: "wechat", apiNamespace: "tt" }).code, "PLATFORM_NAMESPACE_MISMATCH");
+assert.equal(contract.validateStageSnapshot({
+  platformId: "douyin",
+  stages: { STAGE_DOUYIN_B: true, STAGE_DOUYIN_C: true, STAGE_DOUYIN_D: true, STAGE_DOUYIN_E: true },
+}).ok, true);
 
 for (const fileName of requiredSharedFiles) {
   const source = fs.readFileSync(path.join(sharedDir, fileName), "utf8");
