@@ -17,14 +17,22 @@ const sampleManifestPath = path.join(root, "sample-game/commercial-ts-authoring/
 const sampleScriptPath = path.join(projectRoot, "scripts/ts/CommercialAuthoringDemo.ts");
 
 assert.equal(
-  resolveManifestPath(root, sampleManifestPath, "res://scripts/ts/CommercialAuthoringDemo.ts"),
+  resolveManifestPath({
+    root,
+    projectPath: projectRoot,
+    manifestPath: sampleManifestPath,
+    value: "res://scripts/ts/CommercialAuthoringDemo.ts",
+  }),
   sampleScriptPath,
 );
 
 const sampleManifest = validateJsBradgeBundleManifest({
   root,
+  projectPath: projectRoot,
   manifestPath: sampleManifestPath,
 });
+assert.equal(sampleManifest.name, "commercial-ts-authoring");
+assert.equal(sampleManifest.entry, "entry.js");
 assert.equal(sampleManifest.owner, "typescript");
 assert.equal(sampleManifest.scripts[0].className, "CommercialAuthoringDemo");
 assert.equal(sampleManifest.scripts[0].source, "res://scripts/ts/CommercialAuthoringDemo.ts");
@@ -39,6 +47,34 @@ assert.match(
 );
 assert.match(sampleSource, /@jsbradge owner typescript/);
 assert.match(sampleSource, /@jsbradge exports speed:number,enabled:boolean/);
+
+assert.throws(
+  () => validateJsBradgeBundleManifest({
+    root,
+    manifestPath: sampleManifestPath,
+    manifest: {
+      entry: "entry.js",
+      owner: "typescript",
+      scripts: [{ className: "CommercialAuthoringDemo", source: "res://scripts/ts/CommercialAuthoringDemo.ts" }],
+      platforms: ["wechat", "douyin"],
+    },
+  }),
+  /jsbradge_bundle_name_missing/,
+);
+
+assert.throws(
+  () => validateJsBradgeBundleManifest({
+    root,
+    manifestPath: sampleManifestPath,
+    manifest: {
+      name: "missing-entry",
+      owner: "typescript",
+      scripts: [{ className: "CommercialAuthoringDemo", source: "res://scripts/ts/CommercialAuthoringDemo.ts" }],
+      platforms: ["wechat", "douyin"],
+    },
+  }),
+  /jsbradge_bundle_entry_missing/,
+);
 
 assert.throws(
   () => validateJsBradgeBundleManifest({
@@ -75,6 +111,20 @@ assert.throws(
     root,
     manifestPath: sampleManifestPath,
     manifest: {
+      name: "missing-platforms",
+      entry: "entry.js",
+      owner: "typescript",
+      scripts: [{ className: "CommercialAuthoringDemo", source: "res://scripts/ts/CommercialAuthoringDemo.ts" }],
+    },
+  }),
+  /jsbradge_bundle_platforms_invalid/,
+);
+
+assert.throws(
+  () => validateJsBradgeBundleManifest({
+    root,
+    manifestPath: sampleManifestPath,
+    manifest: {
       name: "missing-platform",
       entry: "entry.js",
       owner: "typescript",
@@ -83,6 +133,36 @@ assert.throws(
     },
   }),
   /jsbradge_bundle_platforms_invalid/,
+);
+
+assert.throws(
+  () => validateJsBradgeBundleManifest({
+    root,
+    manifestPath: sampleManifestPath,
+    manifest: {
+      name: "missing-class-name",
+      entry: "entry.js",
+      owner: "typescript",
+      scripts: [{ source: "res://scripts/ts/CommercialAuthoringDemo.ts" }],
+      platforms: ["wechat", "douyin"],
+    },
+  }),
+  /jsbradge_bundle_script_class_name_missing/,
+);
+
+assert.throws(
+  () => validateJsBradgeBundleManifest({
+    root,
+    manifestPath: sampleManifestPath,
+    manifest: {
+      name: "missing-script-source",
+      entry: "entry.js",
+      owner: "typescript",
+      scripts: [{ className: "CommercialAuthoringDemo" }],
+      platforms: ["wechat", "douyin"],
+    },
+  }),
+  /jsbradge_bundle_script_source_missing/,
 );
 
 assert.throws(
@@ -105,7 +185,11 @@ const relativeScriptPath = path.join(tmp, "RelativeScript.ts");
 fs.writeFileSync(relativeScriptPath, "export class RelativeScript {}\n", "utf8");
 const relativeManifestPath = path.join(tmp, "jsbradge.bundle.json");
 assert.equal(
-  resolveManifestPath(root, relativeManifestPath, "RelativeScript.ts"),
+  resolveManifestPath({
+    root,
+    manifestPath: relativeManifestPath,
+    value: "RelativeScript.ts",
+  }),
   relativeScriptPath,
 );
 validateJsBradgeBundleManifest({

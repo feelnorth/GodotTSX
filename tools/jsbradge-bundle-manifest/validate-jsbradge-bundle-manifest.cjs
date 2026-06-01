@@ -4,13 +4,20 @@
 const fs = require("node:fs");
 const path = require("node:path");
 
-function validateJsBradgeBundleManifest({ root, manifestPath, manifest } = {}) {
+function validateJsBradgeBundleManifest({ root, projectPath, manifestPath, manifest } = {}) {
   const resolvedRoot = path.resolve(root || process.cwd());
+  const resolvedProjectPath = path.resolve(projectPath || path.join(resolvedRoot, "godot-js-bridge-demo"));
   const resolvedManifestPath = manifestPath ? path.resolve(manifestPath) : "";
   const loaded = manifest || readManifest(resolvedManifestPath);
 
   if (!loaded || typeof loaded !== "object" || Array.isArray(loaded)) {
     throw new Error("jsbradge_bundle_manifest_invalid");
+  }
+  if (!loaded.name) {
+    throw new Error("jsbradge_bundle_name_missing");
+  }
+  if (!loaded.entry) {
+    throw new Error("jsbradge_bundle_entry_missing");
   }
   if (loaded.owner !== "typescript") {
     throw new Error("jsbradge_bundle_owner_invalid");
@@ -23,10 +30,21 @@ function validateJsBradgeBundleManifest({ root, manifestPath, manifest } = {}) {
   }
 
   for (const script of loaded.scripts) {
-    if (!script || typeof script !== "object" || !script.className || !script.source) {
+    if (!script || typeof script !== "object") {
       throw new Error("jsbradge_bundle_script_invalid");
     }
-    const sourcePath = resolveManifestPath(resolvedRoot, resolvedManifestPath, script.source);
+    if (!script.className) {
+      throw new Error("jsbradge_bundle_script_class_name_missing");
+    }
+    if (!script.source) {
+      throw new Error("jsbradge_bundle_script_source_missing");
+    }
+    const sourcePath = resolveManifestPath({
+      root: resolvedRoot,
+      projectPath: resolvedProjectPath,
+      manifestPath: resolvedManifestPath,
+      value: script.source,
+    });
     if (!fs.existsSync(sourcePath)) {
       throw new Error("jsbradge_bundle_script_not_found");
     }
@@ -41,11 +59,11 @@ function readManifest(manifestPath) {
   return JSON.parse(fs.readFileSync(manifestPath, "utf8"));
 }
 
-function resolveManifestPath(root, manifestPath, value) {
+function resolveManifestPath({ root, projectPath, manifestPath, value } = {}) {
   if (!value || typeof value !== "string") throw new Error("jsbradge_bundle_path_invalid");
   if (/^[A-Za-z]:[\\/]/.test(value) || path.isAbsolute(value)) return path.resolve(value);
   if (value.startsWith("res://")) {
-    return path.resolve(path.resolve(root || process.cwd(), "godot-js-bridge-demo"), value.slice("res://".length));
+    return path.resolve(path.resolve(projectPath || path.join(root || process.cwd(), "godot-js-bridge-demo")), value.slice("res://".length));
   }
   if (manifestPath) return path.resolve(path.dirname(path.resolve(manifestPath)), value);
   return path.resolve(root || process.cwd(), value);
