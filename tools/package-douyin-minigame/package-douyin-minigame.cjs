@@ -4,6 +4,10 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
+const {
+  createMiniGameRuntimeBackendManifest,
+  assertNoEmbeddedJsEngineArtifacts,
+} = require("../../mini-game-host/shared-sdk/runtime-backend.js");
 
 const root = path.resolve(__dirname, "..", "..");
 const demoRoot = path.join(root, "godot-js-bridge-demo");
@@ -44,16 +48,27 @@ function main() {
   copyDir(webBuildDir, path.join(outputDir, "godot"), filePath => path.basename(filePath).toLowerCase() !== "index.html");
   fs.mkdirSync(path.join(outputDir, "puerts_minigame_js_resources"), { recursive: true });
   writeText(path.join(outputDir, "puerts_minigame_js_resources", "entry.js"), "module.exports = {};\n");
+  const packageFiles = collectRelativeFiles(outputDir);
+  assertNoEmbeddedJsEngineArtifacts(packageFiles);
   writeJson(path.join(outputDir, "jsbradge.package.json"), createManifest());
   console.log(`Douyin mini-game package generated: ${outputDir}`);
 }
 
 function createManifest() {
   const sdkModule = readSdkMetadata();
+  const profile = {
+    name: "default",
+    godotMainScene: "res://scenes/main.tscn",
+    resourceSourceDir: normalizePath(resourceSourceDir),
+  };
   return {
     platform: "douyin",
     generatedAt: new Date().toISOString(),
     entry: "game.js",
+    runtimeBackend: createMiniGameRuntimeBackendManifest({
+      platform: "douyin",
+      bundleName: profile.resourceSourceDir || "sample-game/puerts-basketball",
+    }),
     douyin: { apiNamespace: "tt" },
     godotSdk: {
       version: sdkModule.VERSION,
@@ -69,11 +84,7 @@ function createManifest() {
       mainPack: "godot/index.pck",
       mainScene: "res://scenes/main.tscn",
     },
-    profile: {
-      name: "default",
-      godotMainScene: "res://scenes/main.tscn",
-      resourceSourceDir: normalizePath(resourceSourceDir),
-    },
+    profile,
     commercialBoundary: {
       noGameBusinessLogic: true,
       noCanvasBusinessRedraw: true,
@@ -121,6 +132,19 @@ function copyDir(source, target, filter) {
       fs.copyFileSync(from, to);
     }
   }
+}
+
+function collectRelativeFiles(dir) {
+  const files = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const fullPath = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      files.push(...collectRelativeFiles(fullPath));
+    } else if (entry.isFile()) {
+      files.push(path.relative(outputDir, fullPath).replace(/\\/g, "/"));
+    }
+  }
+  return files.sort();
 }
 
 function writeJson(filePath, value) {

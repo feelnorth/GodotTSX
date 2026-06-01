@@ -9,6 +9,10 @@ const {
   createGodotRendererBlockerClassifierSource,
   resolveRenderStrategy,
 } = require("../wechat-render-strategies/wechat-render-strategies.cjs");
+const {
+  createMiniGameRuntimeBackendManifest,
+  assertNoEmbeddedJsEngineArtifacts,
+} = require("../../mini-game-host/shared-sdk/runtime-backend.js");
 
 const root = path.resolve(__dirname, "..", "..");
 const demoRoot = path.join(root, "godot-js-bridge-demo");
@@ -107,6 +111,8 @@ function main() {
   const projectConfig = createProjectConfig(miniGameAppId, assets);
   writeJson(path.join(outputDir, "project.config.json"), projectConfig);
   writeJson(path.join(outputDir, "project.private.config.json"), createProjectPrivateConfig(projectConfig));
+  const packageFiles = walkFiles(outputDir).map(filePath => path.relative(outputDir, filePath).replace(/\\/g, "/"));
+  assertNoEmbeddedJsEngineArtifacts(packageFiles);
   writeJson(
     path.join(outputDir, "jsbradge.package.json"),
     createPackageManifest(
@@ -117,6 +123,7 @@ function main() {
       runtimeLogSession,
       runtimeRenderStrategy,
       runtimeProfile,
+      miniGameProfile,
     ),
   );
   writeText(
@@ -1800,7 +1807,16 @@ function resolveMiniGameLibVersion() {
   return (process.env.WECHAT_MINIGAME_LIB_VERSION || "3.4.10").trim();
 }
 
-function createPackageManifest(assets, miniGameAppId, remoteAssetBaseUrl, runtimeLogEndpoint, runtimeLogSession, renderStrategy, runtimeProfile) {
+function createPackageManifest(
+  assets,
+  miniGameAppId,
+  remoteAssetBaseUrl,
+  runtimeLogEndpoint,
+  runtimeLogSession,
+  renderStrategy,
+  runtimeProfile,
+  profile,
+) {
   const remoteWasmEnabled = isRemoteWasmEnabled();
   const releaseProfile = resolveReleaseProfile();
   return {
@@ -1812,6 +1828,10 @@ function createPackageManifest(assets, miniGameAppId, remoteAssetBaseUrl, runtim
     boundary:
       "Package generation, static validation, and DevTools preview are separate from upload approval, device runtime, WebGL, audio, input, file-system compatibility, and performance validation.",
     entry: "game.js",
+    runtimeBackend: createMiniGameRuntimeBackendManifest({
+      platform: "wechat",
+      bundleName: profile.resourceSourceDir || "sample-game/puerts-basketball",
+    }),
     wechat: {
       appid: miniGameAppId,
       appidSource: miniGameAppId === defaultMiniGameAppId ? "default-placeholder" : "WECHAT_MINIGAME_APPID",

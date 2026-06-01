@@ -74,6 +74,8 @@ const requiredSharedSdkFiles = [
   "mini-game-host/shared-sdk/utils.js",
   "mini-game-host/shared-sdk/canvas-context.js",
   "mini-game-host/shared-sdk/platform-contract.js",
+  "mini-game-host/shared-sdk/runtime-backend.js",
+  "mini-game-host/shared-sdk/package.json",
 ];
 
 async function main() {
@@ -172,6 +174,9 @@ async function main() {
   assert.strictEqual(manifest.releaseProfile, process.env.WECHAT_MINIGAME_RELEASE_PROFILE || "development");
   assert.ok(manifest.generatedAt);
   assert.strictEqual(manifest.renderStrategy, expectedRenderStrategy.mode);
+  assert.equal(manifest.runtimeBackend.backend.kind, "minigame-host");
+  assert.equal(manifest.runtimeBackend.backend.engine, "wechat-jsvm");
+  assert.equal(manifest.runtimeBackend.embeddedJsEngineIncluded, false);
   assert.deepStrictEqual(manifest.assetSummary, {
     total: manifest.assets.length,
     remote: manifest.assets.filter(asset => asset.packaging === "remote").length,

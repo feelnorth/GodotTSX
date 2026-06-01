@@ -20,6 +20,8 @@ for (const fileName of [
   "mini-game-host/shared-sdk/utils.js",
   "mini-game-host/shared-sdk/canvas-context.js",
   "mini-game-host/shared-sdk/platform-contract.js",
+  "mini-game-host/shared-sdk/runtime-backend.js",
+  "mini-game-host/shared-sdk/package.json",
   "godot-sdk/index.js",
   "godot-sdk/sdk.js",
   "godot-sdk/system.js",
@@ -50,6 +52,9 @@ assert.equal(projectConfig.setting.es6, true);
 const manifest = JSON.parse(fs.readFileSync(path.join(packageDir, "jsbradge.package.json"), "utf8"));
 assert.equal(manifest.platform, "douyin");
 assert.equal(manifest.douyin.apiNamespace, "tt");
+assert.equal(manifest.runtimeBackend.backend.kind, "minigame-host");
+assert.equal(manifest.runtimeBackend.backend.engine, "douyin-jsvm");
+assert.equal(manifest.runtimeBackend.embeddedJsEngineIncluded, false);
 assert.equal(manifest.godotSdk.stageDouyinA.commercialBaseline, true);
 assert.equal(manifest.godotSdk.stageDouyinB.coreApi, true);
 assert.equal(manifest.godotSdk.stageDouyinC.mediaResource, true);
