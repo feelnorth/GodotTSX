@@ -106,6 +106,8 @@ async function main() {
     "puerts_minigame_js_resources/godot-script-slots.json",
     "puerts_minigame_js_resources/godot-script-slots/scripts/ts/JSNativeScriptDemo.ts",
     "puerts_minigame_js_resources/godot-script-slots/_external/sample-game/puerts-basketball/jsbradge.bundle.json",
+    "puerts_minigame_js_resources/godot-script-slots/scripts/ts/CommercialAuthoringDemo.ts",
+    "puerts_minigame_js_resources/godot-script-slots/_external/sample-game/commercial-ts-authoring/jsbradge.bundle.json",
   ];
   if (!remoteMode) {
     requiredFiles.push("godot/index.wasm", "godot/index.wasm.br", "godot/index.pck");
@@ -217,6 +219,13 @@ async function main() {
   const expectedProfile = expectedMiniGameProfile(manifest);
   expectedRenderStrategy = expectedRenderStrategyForProfile(expectedRenderStrategy, manifest.profile);
   assert.strictEqual(manifest.profile.name, expectedProfile.name);
+  assert.strictEqual(manifest.profile.scriptBusinessOwner, "typescript");
+  assert.ok(
+    manifest.profile.scriptSlotResources.packageResources.some(resource =>
+      resource.resource === "scripts/ts/CommercialAuthoringDemo.ts" &&
+      resource.businessOwner === "typescript"
+    ),
+  );
   assert.strictEqual(manifest.godot.mainScene, expectedProfile.godotMainScene);
   assert.strictEqual(manifest.profile.godotMainScene, expectedProfile.godotMainScene);
   assert.strictEqual(manifest.profile.resourceSourceDir, expectedProfile.resourceSourceDir);
@@ -471,8 +480,17 @@ async function main() {
   );
   assert.strictEqual(scriptSlotManifest.embeddedJsEngineIncluded, false);
   assert.ok(scriptSlotManifest.scripts.some(script => script.className === "JSNativeScriptDemo"));
+  assert.ok(scriptSlotManifest.scripts.some(script => script.className === "CommercialAuthoringDemo"));
   assert.ok(scriptSlotManifest.resources.some(resource => resource.resource === "scripts/ts/JSNativeScriptDemo.ts"));
   assert.ok(scriptSlotManifest.resources.some(resource => resource.resource === "../sample-game/puerts-basketball/jsbradge.bundle.json"));
+  assert.ok(scriptSlotManifest.resources.some(resource => resource.resource === "scripts/ts/CommercialAuthoringDemo.ts"));
+  assert.ok(scriptSlotManifest.resources.some(resource => resource.resource === "../sample-game/commercial-ts-authoring/jsbradge.bundle.json"));
+  assert.ok(
+    scriptSlotManifest.packageResources.some(resource =>
+      resource.resource === "scripts/ts/CommercialAuthoringDemo.ts" &&
+      resource.businessOwner === "typescript"
+    ),
+  );
   const hasVisualSpecEntry = /createGodotBasketballVisualSpec/.test(entryJs);
   const hasBehaviourHostEntry = /createGodotJsBehaviourHost/.test(entryJs);
   assert.ok(hasVisualSpecEntry || hasBehaviourHostEntry, "entry.mjs.js should expose either the visual marker spec or the Puerts-style behaviour host.");

@@ -72,10 +72,12 @@ function createManifest(minigameResources, scriptSlotResources) {
     resourceSourceDir: normalizePath(resourceSourceDir),
     resourceMode: minigameResources.mode,
     resources: minigameResources.resources.slice().sort(),
+    scriptBusinessOwner: resolveScriptBusinessOwner(scriptSlotResources.manifest.packageResources),
     scriptSlotResources: {
       embeddedJsEngineIncluded: scriptSlotResources.manifest.embeddedJsEngineIncluded,
       scripts: scriptSlotResources.manifest.scripts,
       resources: scriptSlotResources.resources,
+      packageResources: scriptSlotResources.manifest.packageResources,
     },
   };
   return {
@@ -108,6 +110,12 @@ function createManifest(minigameResources, scriptSlotResources) {
       noFallbackAsCommercialResult: true,
     },
   };
+}
+
+function resolveScriptBusinessOwner(packageResources) {
+  return Array.isArray(packageResources) && packageResources.some(resource => resource.businessOwner === "typescript")
+    ? "typescript"
+    : "";
 }
 
 function readSdkMetadata() {

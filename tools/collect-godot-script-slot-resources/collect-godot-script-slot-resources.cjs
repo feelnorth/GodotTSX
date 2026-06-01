@@ -11,6 +11,7 @@ function collectGodotScriptSlotResources(options) {
     : discoverScenePaths(projectPath);
   const scriptsByResource = new Map();
   const resources = new Set();
+  const packageResourcesByResource = new Map();
 
   for (const scenePath of scenePaths) {
     const sceneFile = resolveGodotResourcePath(projectPath, scenePath, projectPath);
@@ -24,13 +25,17 @@ function collectGodotScriptSlotResources(options) {
       if (!fs.existsSync(scriptFile)) {
         throw new Error(`godot_script_slot_resource_missing:${resourcePath}`);
       }
-      const metadata = parseJsBradgeScriptMetadata(fs.readFileSync(scriptFile, "utf8"));
+      const metadata = parseJsBradgeScriptMetadata(fs.readFileSync(scriptFile, "utf8"), {
+        commercial: options.commercial === true,
+      });
       const projectRelativePath = toProjectRelativePath(projectPath, scriptFile);
       resources.add(projectRelativePath);
+      addPackageResource(packageResourcesByResource, projectRelativePath, metadata);
       if (metadata.bundleManifestPath) {
         const manifestFile = resolveGodotResourcePath(projectPath, metadata.bundleManifestPath, path.dirname(scriptFile));
         const manifestRelativePath = toProjectRelativePath(projectPath, manifestFile);
         resources.add(manifestRelativePath);
+        addPackageResource(packageResourcesByResource, manifestRelativePath, metadata);
       }
       scriptsByResource.set(resourcePath, {
         resourcePath,
@@ -46,6 +51,7 @@ function collectGodotScriptSlotResources(options) {
     scenePaths: scenePaths.slice().sort(),
     scripts: Array.from(scriptsByResource.values()).sort((left, right) => left.resourcePath.localeCompare(right.resourcePath)),
     resources: Array.from(resources).sort(),
+    packageResources: Array.from(packageResourcesByResource.values()).sort((left, right) => left.resource.localeCompare(right.resource)),
   };
 }
 
@@ -55,24 +61,33 @@ function installGodotScriptSlotResources(options) {
   const collected = collectGodotScriptSlotResources({
     projectPath,
     scenePaths: options.scenePaths,
+    commercial: options.commercial,
   });
   const installedResources = [];
+  const installedPackageResources = [];
 
-  for (const resource of collected.resources) {
-    const sourcePath = path.resolve(projectPath, resource);
+  for (const packageResource of collected.packageResources) {
+    const sourcePath = path.resolve(projectPath, packageResource.resource);
     if (!fs.existsSync(sourcePath)) {
-      throw new Error(`godot_script_slot_resource_missing:${resource}`);
+      throw new Error(`godot_script_slot_resource_missing:${packageResource.resource}`);
     }
-    const packagePath = `godot-script-slots/${toPackageResourcePath(resource)}`;
+    const packagePath = packageResource.packagePath;
     const targetPath = path.join(outputDir, packagePath);
     assertInside(targetPath, outputDir);
     fs.mkdirSync(path.dirname(targetPath), { recursive: true });
     fs.copyFileSync(sourcePath, targetPath);
-    installedResources.push({
-      resource,
+    const installed = {
+      resource: packageResource.resource,
       packagePath: packagePath.replace(/\\/g, "/"),
       sha256: sha256(sourcePath),
       size: fs.statSync(sourcePath).size,
+    };
+    installedResources.push(installed);
+    installedPackageResources.push({
+      ...packageResource,
+      packagePath: packageResource.packagePath.replace(/\\/g, "/"),
+      sha256: installed.sha256,
+      size: installed.size,
     });
   }
 
@@ -88,8 +103,10 @@ function installGodotScriptSlotResources(options) {
       bundleManifestPath: script.metadata.bundleManifestPath,
       runtimePath: script.metadata.runtimePath,
       autoProcess: script.metadata.autoProcess,
+      businessOwner: script.metadata.owner || "",
     })),
     resources: installedResources.sort((left, right) => left.resource.localeCompare(right.resource)),
+    packageResources: installedPackageResources.sort((left, right) => left.resource.localeCompare(right.resource)),
   };
   fs.mkdirSync(outputDir, { recursive: true });
   fs.writeFileSync(path.join(outputDir, "godot-script-slots.json"), `${JSON.stringify(manifest, null, 2)}\n`, "utf8");
@@ -97,8 +114,18 @@ function installGodotScriptSlotResources(options) {
   return {
     ...collected,
     resources: installedResources.sort((left, right) => left.resource.localeCompare(right.resource)),
+    packageResources: installedPackageResources.sort((left, right) => left.resource.localeCompare(right.resource)),
     manifest,
   };
+}
+
+function addPackageResource(packageResourcesByResource, resource, metadata) {
+  packageResourcesByResource.set(resource, {
+    resource,
+    packagePath: `godot-script-slots/${toPackageResourcePath(resource)}`,
+    businessOwner: metadata.owner || "",
+    className: metadata.className,
+  });
 }
 
 function discoverScenePaths(projectPath) {

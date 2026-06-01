@@ -96,6 +96,7 @@ function main() {
     embeddedJsEngineIncluded: scriptSlotResources.manifest.embeddedJsEngineIncluded,
     scripts: scriptSlotResources.manifest.scripts,
     resources: scriptSlotResources.resources,
+    packageResources: scriptSlotResources.manifest.packageResources,
   };
   const runtimeProfile = createRuntimeProfile(miniGameProfile, godotMainScene, minigameResources, webExportMetadata);
   const runtimeRenderStrategy = createRuntimeRenderStrategy(renderStrategy, runtimeProfile);
@@ -247,10 +248,12 @@ function createRuntimeProfile(profile, godotMainScene, minigameResources, webExp
     resourceSourceDir: normalizeManifestPath(minigameResources.sourceDir),
     resourceMode: minigameResources.mode,
     resources: minigameResources.resources.slice().sort(),
+    scriptBusinessOwner: resolveScriptBusinessOwner(minigameResources.scriptSlotResources),
     scriptSlotResources: minigameResources.scriptSlotResources || {
       embeddedJsEngineIncluded: false,
       scripts: [],
       resources: [],
+      packageResources: [],
     },
     webExport: webExportMetadata
       ? {
@@ -261,6 +264,13 @@ function createRuntimeProfile(profile, godotMainScene, minigameResources, webExp
         }
       : null,
   };
+}
+
+function resolveScriptBusinessOwner(scriptSlotResources) {
+  const packageResources = scriptSlotResources && Array.isArray(scriptSlotResources.packageResources)
+    ? scriptSlotResources.packageResources
+    : [];
+  return packageResources.some(resource => resource.businessOwner === "typescript") ? "typescript" : "";
 }
 
 function normalizeManifestPath(filePath) {

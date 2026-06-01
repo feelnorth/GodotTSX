@@ -24,6 +24,22 @@ assert.equal(result.scripts[0].metadata.autoProcess, true);
 assert.equal(result.resources.includes("scripts/ts/JSNativeScriptDemo.ts"), true);
 assert.equal(result.resources.includes("../sample-game/puerts-basketball/jsbradge.bundle.json"), true);
 
+const commercial = collectGodotScriptSlotResources({
+  projectPath: path.join(root, "godot-js-bridge-demo"),
+  scenePaths: ["res://scenes/native_script_slot/commercial_ts_authoring_demo.tscn"],
+  commercial: true,
+});
+
+assert.equal(commercial.scripts[0].metadata.owner, "typescript");
+assert.equal(
+  commercial.scripts[0].metadata.bundleManifestPath,
+  "res://../sample-game/commercial-ts-authoring/jsbradge.bundle.json",
+);
+assert.ok(commercial.resources.includes("scripts/ts/CommercialAuthoringDemo.ts"));
+assert.ok(commercial.resources.includes("../sample-game/commercial-ts-authoring/jsbradge.bundle.json"));
+assert.ok(commercial.packageResources.some(resource => resource.businessOwner === "typescript"));
+assert.ok(commercial.packageResources.some(resource => resource.packagePath === "godot-script-slots/scripts/ts/CommercialAuthoringDemo.ts"));
+
 const outputDir = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-script-slots-"));
 try {
   const installed = installGodotScriptSlotResources({

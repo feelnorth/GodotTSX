@@ -41,6 +41,8 @@ for (const fileName of [
   "puerts_minigame_js_resources/godot-script-slots.json",
   "puerts_minigame_js_resources/godot-script-slots/scripts/ts/JSNativeScriptDemo.ts",
   "puerts_minigame_js_resources/godot-script-slots/_external/sample-game/puerts-basketball/jsbradge.bundle.json",
+  "puerts_minigame_js_resources/godot-script-slots/scripts/ts/CommercialAuthoringDemo.ts",
+  "puerts_minigame_js_resources/godot-script-slots/_external/sample-game/commercial-ts-authoring/jsbradge.bundle.json",
 ]) {
   assert.ok(fs.existsSync(path.join(packageDir, fileName)), `${fileName} should exist in Douyin package.`);
 }
@@ -58,11 +60,26 @@ assert.equal(manifest.douyin.apiNamespace, "tt");
 assert.equal(manifest.runtimeBackend.backend.kind, "minigame-host");
 assert.equal(manifest.runtimeBackend.backend.engine, "douyin-jsvm");
 assert.equal(manifest.runtimeBackend.embeddedJsEngineIncluded, false);
+assert.equal(manifest.profile.scriptBusinessOwner, "typescript");
 assert.equal(manifest.profile.scriptSlotResources.embeddedJsEngineIncluded, false);
 assert.ok(manifest.profile.scriptSlotResources.resources.some(resource => resource.resource === "scripts/ts/JSNativeScriptDemo.ts"));
 assert.ok(
   manifest.profile.scriptSlotResources.resources.some(
     resource => resource.resource === "../sample-game/puerts-basketball/jsbradge.bundle.json",
+  ),
+);
+assert.ok(
+  manifest.profile.scriptSlotResources.resources.some(resource => resource.resource === "scripts/ts/CommercialAuthoringDemo.ts"),
+);
+assert.ok(
+  manifest.profile.scriptSlotResources.resources.some(
+    resource => resource.resource === "../sample-game/commercial-ts-authoring/jsbradge.bundle.json",
+  ),
+);
+assert.ok(
+  manifest.profile.scriptSlotResources.packageResources.some(resource =>
+    resource.resource === "scripts/ts/CommercialAuthoringDemo.ts" &&
+    resource.businessOwner === "typescript"
   ),
 );
 assert.equal(manifest.godotSdk.stageDouyinA.commercialBaseline, true);
