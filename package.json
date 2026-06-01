@@ -27,6 +27,7 @@
     "test:js-runtime-backend-contract": "npm run build && node tests/js-runtime-backend-contract-regression.mjs",
     "test:node-dev-backend-contract": "npm run build && node tests/node-dev-backend-contract-regression.mjs",
     "test:minigame-host-backend-contract": "node tests/minigame-host-backend-contract-regression.cjs",
+    "test:native-runtime-scaffold": "node tests/native-runtime-scaffold-regression.cjs",
     "test:gdscript-bridge": "node tests/validate-gdscript-bridge-runtime.cjs && npm run test:godot-editor-ts-host-client",
     "test:wechat-host": "npm run build && node tests/wechat-host-regression.mjs",
     "test:wechat-wasm-transport": "npm run build && node tests/wechat-wasm-transport-regression.mjs",

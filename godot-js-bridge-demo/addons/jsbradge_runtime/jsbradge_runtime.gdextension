@@ -1,0 +1,16 @@
+[configuration]
+entry_symbol = "jsbradge_runtime_library_init"
+compatibility_minimum = "4.3"
+reloadable = true
+
+[libraries]
+windows.debug.x86_64 = "res://addons/jsbradge_runtime/bin/windows/debug/jsbradge_runtime.dll"
+windows.release.x86_64 = "res://addons/jsbradge_runtime/bin/windows/release/jsbradge_runtime.dll"
+linux.debug.x86_64 = "res://addons/jsbradge_runtime/bin/linux/debug/libjsbradge_runtime.so"
+linux.release.x86_64 = "res://addons/jsbradge_runtime/bin/linux/release/libjsbradge_runtime.so"
+macos.debug = "res://addons/jsbradge_runtime/bin/macos/debug/libjsbradge_runtime.dylib"
+macos.release = "res://addons/jsbradge_runtime/bin/macos/release/libjsbradge_runtime.dylib"
+android.debug.arm64 = "res://addons/jsbradge_runtime/bin/android/debug/arm64/libjsbradge_runtime.so"
+android.release.arm64 = "res://addons/jsbradge_runtime/bin/android/release/arm64/libjsbradge_runtime.so"
+ios.debug = "res://addons/jsbradge_runtime/bin/ios/debug/libjsbradge_runtime.a"
+ios.release = "res://addons/jsbradge_runtime/bin/ios/release/libjsbradge_runtime.a"

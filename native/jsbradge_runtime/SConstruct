@@ -1,0 +1,11 @@
+#!/usr/bin/env python
+import os
+
+env = SConscript("godot-cpp/SConstruct")
+env.Append(CPPPATH=["src"])
+
+sources = Glob("src/*.cpp")
+target_path = os.path.join("bin", "jsbradge_runtime")
+library = env.SharedLibrary(target=target_path, source=sources)
+
+Default(library)
