@@ -12,6 +12,10 @@ void JsBradgeRuntime::_bind_methods() {
   ClassDB::bind_method(D_METHOD("load_bundle_manifest", "manifest"), &JsBradgeRuntime::load_bundle_manifest);
   ClassDB::bind_method(D_METHOD("dispatch_behaviour_event", "event"), &JsBradgeRuntime::dispatch_behaviour_event);
   ClassDB::bind_method(D_METHOD("get_runtime_snapshot"), &JsBradgeRuntime::get_runtime_snapshot);
+  ClassDB::bind_method(D_METHOD("debug_snapshot"), &JsBradgeRuntime::debug_snapshot);
+  ClassDB::bind_method(
+      D_METHOD("record_commercial_script_diagnostic", "diagnostic"),
+      &JsBradgeRuntime::record_commercial_script_diagnostic);
   ClassDB::bind_method(D_METHOD("register_script_instance"), &JsBradgeRuntime::register_script_instance);
   ClassDB::bind_method(D_METHOD("unregister_script_instance"), &JsBradgeRuntime::unregister_script_instance);
   ClassDB::bind_method(D_METHOD("dispose_runtime"), &JsBradgeRuntime::dispose_runtime);
@@ -60,7 +64,19 @@ Dictionary JsBradgeRuntime::get_runtime_snapshot() const {
   snapshot["bundleName"] = bundle_name;
   snapshot["instanceCount"] = instance_count;
   snapshot["recentEvents"] = recent_events.duplicate(true);
+  snapshot["commercialScriptDiagnostics"] = commercial_script_diagnostics.duplicate(true);
   return snapshot;
+}
+
+Dictionary JsBradgeRuntime::debug_snapshot() const {
+  return get_runtime_snapshot();
+}
+
+void JsBradgeRuntime::record_commercial_script_diagnostic(const Dictionary &diagnostic) {
+  commercial_script_diagnostics.push_back(diagnostic);
+  while (commercial_script_diagnostics.size() > 200) {
+    commercial_script_diagnostics.remove_at(0);
+  }
 }
 
 void JsBradgeRuntime::register_script_instance() {
@@ -79,6 +95,7 @@ void JsBradgeRuntime::dispose_runtime() {
   bundle_name = "";
   instance_count = 0;
   recent_events.clear();
+  commercial_script_diagnostics.clear();
 }
 
 } // namespace godot

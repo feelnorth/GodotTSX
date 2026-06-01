@@ -1,6 +1,7 @@
 #include "jsbradge_script_metadata.h"
 
 #include <godot_cpp/variant/dictionary.hpp>
+#include <godot_cpp/variant/variant.hpp>
 
 namespace godot {
 

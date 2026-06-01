@@ -7,6 +7,7 @@
 #include <godot_cpp/core/memory.hpp>
 #include <godot_cpp/variant/node_path.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
+#include <godot_cpp/variant/variant.hpp>
 
 namespace godot {
 
@@ -68,7 +69,8 @@ GDExtensionBool has_method_func(JsBradgeScriptInstance *, const StringName *name
     return false;
   }
   return *name == StringName("_ready") || *name == StringName("_process") ||
-      *name == StringName("_physics_process") || *name == StringName("_exit_tree");
+      *name == StringName("_physics_process") || *name == StringName("_input") ||
+      *name == StringName("_exit_tree");
 }
 
 GDExtensionInt get_method_argument_count_func(JsBradgeScriptInstance *instance, const StringName *name,
@@ -77,14 +79,46 @@ GDExtensionInt get_method_argument_count_func(JsBradgeScriptInstance *instance, 
   if (valid != nullptr) {
     *valid = known;
   }
-  if (name != nullptr && (*name == StringName("_process") || *name == StringName("_physics_process"))) {
+  if (name != nullptr &&
+      (*name == StringName("_process") || *name == StringName("_physics_process") || *name == StringName("_input"))) {
     return 1;
   }
   return 0;
 }
 
-void call_func(JsBradgeScriptInstance *, const StringName *, const Variant **, GDExtensionInt, Variant *ret,
+Dictionary make_payload(JsBradgeScriptInstance *instance) {
+  Dictionary payload;
+  if (instance == nullptr) {
+    return payload;
+  }
+
+  payload["className"] = instance->metadata.class_name;
+  payload["manifestPath"] = instance->metadata.bundle_manifest_path;
+  payload["owner"] = instance->metadata.owner;
+  payload["handle"] = instance->handle;
+  payload["sourcePath"] = instance->script.is_valid() ? instance->script->get_source_path() : "";
+  if (Node *node = Object::cast_to<Node>(instance->owner)) {
+    if (node->is_inside_tree()) {
+      payload["nodePath"] = String(node->get_path());
+    }
+  }
+  return payload;
+}
+
+Dictionary make_input_summary(const Variant *event) {
+  Dictionary input_summary;
+  input_summary["kind"] = "InputEvent";
+  input_summary["variantType"] = event != nullptr ? static_cast<int64_t>(event->get_type()) : 0;
+  return input_summary;
+}
+
+void call_func(JsBradgeScriptInstance *instance, const StringName *name, const Variant **args, GDExtensionInt argument_count, Variant *ret,
     GDExtensionCallError *error) {
+  if (instance != nullptr && name != nullptr && *name == StringName("_input")) {
+    Dictionary payload = make_payload(instance);
+    payload["input"] = make_input_summary(argument_count > 0 && args != nullptr ? args[0] : nullptr);
+    instance->dispatch("godot.behaviour.input", payload);
+  }
   if (ret != nullptr) {
     *ret = Variant();
   }
@@ -98,16 +132,8 @@ void notification_func(JsBradgeScriptInstance *instance, int32_t what, GDExtensi
     return;
   }
 
-  Dictionary payload;
-  payload["className"] = instance->metadata.class_name;
-  payload["handle"] = instance->handle;
-  if (instance->script.is_valid()) {
-    payload["sourcePath"] = instance->script->get_source_path();
-  }
+  Dictionary payload = make_payload(instance);
   if (Node *node = Object::cast_to<Node>(instance->owner)) {
-    if (node->is_inside_tree()) {
-      payload["nodePath"] = String(node->get_path());
-    }
     if (what == Node::NOTIFICATION_PROCESS) {
       payload["delta"] = node->get_process_delta_time();
     }
@@ -125,6 +151,12 @@ void notification_func(JsBradgeScriptInstance *instance, int32_t what, GDExtensi
         runtime->call("register_script_instance");
         instance->registered = true;
       }
+      Dictionary diagnostic;
+      diagnostic["className"] = instance->metadata.class_name;
+      diagnostic["sourcePath"] = instance->script.is_valid() ? instance->script->get_source_path() : "";
+      diagnostic["manifestPath"] = instance->metadata.bundle_manifest_path;
+      diagnostic["owner"] = instance->metadata.owner;
+      runtime->call("record_commercial_script_diagnostic", diagnostic);
     }
     instance->dispatch("godot.behaviour.start", payload);
   }

@@ -54,6 +54,7 @@
     "test:godot-ios-embedded-export": "node tests/run-godot-ios-embedded-export.cjs",
     "test:embedded-js-runtime-commercial-acceptance": "node tests/embedded-js-runtime-commercial-acceptance.cjs",
     "test:godot-native-ts-script-slot": "node tests/run-godot-native-ts-script-slot-validation.cjs",
+    "test:godot-commercial-ts-authoring": "node tests/run-godot-commercial-ts-authoring-validation.cjs",
     "test:collect-godot-script-slot-resources": "node tests/collect-godot-script-slot-resources-regression.cjs",
     "create:jsbradge-script": "node tools/create-jsbradge-script/create-jsbradge-script.cjs",
     "test:native-ts-script-slot-commercial-acceptance": "npm run test:native-script-language-scaffold && npm run test:jsbradge-script-metadata && npm run test:godot-native-ts-script-slot && npm run test:collect-godot-script-slot-resources && npm run test:wechat-minigame-package && npm run test:douyin-minigame-package",

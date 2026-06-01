@@ -85,13 +85,22 @@ assert.match(scriptInstance, /object_set_script_instance/);
 assert.match(scriptInstance, /godot\.behaviour\.start/);
 assert.match(scriptInstance, /godot\.behaviour\.update/);
 assert.match(scriptInstance, /godot\.behaviour\.physics_update/);
+assert.match(scriptInstance, /godot\.behaviour\.input/);
 assert.match(scriptInstance, /godot\.behaviour\.dispose/);
+assert.match(scriptInstance, /className/);
+assert.match(scriptInstance, /manifestPath/);
+assert.match(scriptInstance, /owner/);
+assert.match(scriptInstance, /input/);
 assert.doesNotMatch(scriptInstance, /JsScriptComponent/);
 
 const runtimeSource = fs.readFileSync(path.join(root, "native/jsbradge_runtime/src/jsbradge_runtime.cpp"), "utf8");
 assert.match(runtimeSource, /recent_events/);
 assert.match(runtimeSource, /register_script_instance/);
 assert.match(runtimeSource, /unregister_script_instance/);
+
+const runtimeHeaderCommercial = fs.readFileSync(path.join(root, "native/jsbradge_runtime/src/jsbradge_runtime.h"), "utf8");
+assert.match(runtimeHeaderCommercial, /commercial_script_diagnostics/);
+assert.match(runtimeSource, /commercialScriptDiagnostics/);
 
 const loader = fs.readFileSync(path.join(root, "native/jsbradge_runtime/src/jsbradge_script_resource_loader.cpp"), "utf8");
 assert.match(loader, /_get_recognized_extensions/);
