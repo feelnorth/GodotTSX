@@ -26,6 +26,9 @@ assert.deepEqual(validateJsBundleManifest({ ...manifest, factory: "createVisualD
 assert.deepEqual(validateJsBundleManifest({ ...manifest, businessLogicOwner: "gdscript" }), [
   "businessLogicOwner must be typescript",
 ]);
+assert.deepEqual(validateJsBundleManifest({ ...manifest, supportedBackends: ["bogus"] }), [
+  "supportedBackends contains invalid engine bogus",
+]);
 
 const nativeSnapshot = createRuntimeSnapshot({
   backend: {
@@ -48,5 +51,29 @@ assert.deepEqual(validateRuntimeBackendDescriptor({
   kind: "native-embedded",
   engine: "wechat-jsvm",
 }), ["engine wechat-jsvm is only valid for minigame-host"]);
+
+assert.deepEqual(validateRuntimeBackendDescriptor({
+  id: "native-bogus",
+  kind: "native-embedded",
+  engine: "bogus",
+}), ["backend.engine is invalid"]);
+
+assert.deepEqual(validateRuntimeBackendDescriptor({
+  id: "wechat",
+  kind: "minigame-host",
+  engine: "wechat-jsvm",
+}), []);
+
+assert.deepEqual(validateRuntimeBackendDescriptor({
+  id: "douyin",
+  kind: "minigame-host",
+  engine: "douyin-jsvm",
+}), []);
+
+assert.deepEqual(validateRuntimeBackendDescriptor({
+  id: "node",
+  kind: "node-dev",
+  engine: "nodejs",
+}), []);
 
 console.log("JS runtime backend contract regression passed.");

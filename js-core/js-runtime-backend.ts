@@ -11,6 +11,22 @@ export type JsRuntimeEngine =
 
 export type JsBundleModuleFormat = "commonjs" | "esm";
 
+const jsRuntimeBackendKinds = ["native-embedded", "minigame-host", "node-dev"] as const;
+const jsRuntimeEngines = [
+  "quickjs",
+  "quickjs-ng",
+  "v8",
+  "javascriptcore",
+  "wechat-jsvm",
+  "douyin-jsvm",
+  "nodejs",
+] as const;
+const jsBundleModuleFormats = ["commonjs", "esm"] as const;
+
+const jsRuntimeBackendKindSet = new Set<string>(jsRuntimeBackendKinds);
+const jsRuntimeEngineSet = new Set<string>(jsRuntimeEngines);
+const jsBundleModuleFormatSet = new Set<string>(jsBundleModuleFormats);
+
 export interface JsRuntimeBackendDescriptor {
   readonly id: string;
   readonly kind: JsRuntimeBackendKind;
@@ -57,36 +73,45 @@ export interface CreateJsBundleManifestInput {
 }
 
 export function createJsBundleManifest(input: CreateJsBundleManifestInput): JsBundleManifest {
-  const manifest = {
-    name: input.name,
-    entry: input.entry,
-    factory: input.factory,
-    moduleFormat: input.moduleFormat,
-    resources: [...input.resources],
-    sourceMap: input.sourceMap,
-    runtimeContract: input.runtimeContract,
-    supportedBackends: [...input.supportedBackends],
-    businessLogicOwner: input.businessLogicOwner,
-  } as JsBundleManifest;
+  const manifest = input as Partial<JsBundleManifest>;
   const errors = validateJsBundleManifest(manifest);
   if (errors.length > 0) {
     throw new Error(errors.join("; "));
   }
-  return manifest;
+  return {
+    name: input.name,
+    entry: input.entry,
+    factory: input.factory as "createGodotJsBehaviourHost",
+    moduleFormat: input.moduleFormat,
+    resources: [...input.resources],
+    sourceMap: input.sourceMap,
+    runtimeContract: input.runtimeContract as "jsbradge-jsenv-v1",
+    supportedBackends: [...input.supportedBackends],
+    businessLogicOwner: input.businessLogicOwner as "typescript",
+  };
 }
 
 export function validateJsBundleManifest(value: unknown): string[] {
   const errors: string[] = [];
   const manifest = value as Partial<JsBundleManifest>;
   if (!manifest || typeof manifest !== "object") return ["manifest must be an object"];
-  if (!manifest.name) errors.push("name is required");
-  if (!manifest.entry) errors.push("entry is required");
+  if (typeof manifest.name !== "string" || manifest.name.length === 0) errors.push("name is required");
+  if (typeof manifest.entry !== "string" || manifest.entry.length === 0) errors.push("entry is required");
   if (manifest.factory !== "createGodotJsBehaviourHost") errors.push("factory must be createGodotJsBehaviourHost");
-  if (manifest.moduleFormat !== "commonjs" && manifest.moduleFormat !== "esm") errors.push("moduleFormat is invalid");
-  if (!Array.isArray(manifest.resources)) errors.push("resources must be an array");
+  if (typeof manifest.moduleFormat !== "string" || !jsBundleModuleFormatSet.has(manifest.moduleFormat)) errors.push("moduleFormat is invalid");
+  if (!Array.isArray(manifest.resources) || !manifest.resources.every((resource) => typeof resource === "string")) {
+    errors.push("resources must be a string array");
+  }
+  if (typeof manifest.sourceMap !== "boolean") errors.push("sourceMap must be boolean");
   if (manifest.runtimeContract !== "jsbradge-jsenv-v1") errors.push("runtimeContract must be jsbradge-jsenv-v1");
   if (!Array.isArray(manifest.supportedBackends) || manifest.supportedBackends.length === 0) {
     errors.push("supportedBackends must be a non-empty array");
+  } else {
+    for (const engine of manifest.supportedBackends) {
+      if (typeof engine !== "string" || !jsRuntimeEngineSet.has(engine)) {
+        errors.push(`supportedBackends contains invalid engine ${String(engine)}`);
+      }
+    }
   }
   if (manifest.businessLogicOwner !== "typescript") errors.push("businessLogicOwner must be typescript");
   return errors;
@@ -110,15 +135,21 @@ export function validateRuntimeBackendDescriptor(value: unknown): string[] {
   const errors: string[] = [];
   const backend = value as Partial<JsRuntimeBackendDescriptor>;
   if (!backend || typeof backend !== "object") return ["backend must be an object"];
-  if (!backend.id) errors.push("backend.id is required");
-  if (!["native-embedded", "minigame-host", "node-dev"].includes(String(backend.kind))) errors.push("backend.kind is invalid");
-  if (!backend.engine) errors.push("backend.engine is required");
-  if (backend.kind === "minigame-host" && backend.engine !== "wechat-jsvm" && backend.engine !== "douyin-jsvm") {
+  if (typeof backend.id !== "string" || backend.id.length === 0) errors.push("backend.id is required");
+  const hasValidKind = typeof backend.kind === "string" && jsRuntimeBackendKindSet.has(backend.kind);
+  const hasValidEngine = typeof backend.engine === "string" && jsRuntimeEngineSet.has(backend.engine);
+  if (!hasValidKind) errors.push("backend.kind is invalid");
+  if (!backend.engine) {
+    errors.push("backend.engine is required");
+  } else if (!hasValidEngine) {
+    errors.push("backend.engine is invalid");
+  }
+  if (hasValidKind && hasValidEngine && backend.kind === "minigame-host" && backend.engine !== "wechat-jsvm" && backend.engine !== "douyin-jsvm") {
     errors.push(`engine ${backend.engine} is not valid for minigame-host`);
   }
-  if (backend.kind === "native-embedded" && (backend.engine === "wechat-jsvm" || backend.engine === "douyin-jsvm" || backend.engine === "nodejs")) {
+  if (hasValidKind && hasValidEngine && backend.kind === "native-embedded" && (backend.engine === "wechat-jsvm" || backend.engine === "douyin-jsvm" || backend.engine === "nodejs")) {
     errors.push(`engine ${backend.engine} is only valid for ${backend.engine === "nodejs" ? "node-dev" : "minigame-host"}`);
   }
-  if (backend.kind === "node-dev" && backend.engine !== "nodejs") errors.push(`engine ${backend.engine} is not valid for node-dev`);
+  if (hasValidKind && hasValidEngine && backend.kind === "node-dev" && backend.engine !== "nodejs") errors.push(`engine ${backend.engine} is not valid for node-dev`);
   return errors;
 }
