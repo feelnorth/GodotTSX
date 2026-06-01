@@ -33,13 +33,14 @@ GodotJS 是重要参考，但不能直接作为完整方案替换当前项目。
 3. 保留微信、抖音小游戏现有路线：不在小游戏里嵌入额外 JS 引擎，继续使用平台自带 JS VM。
 4. 保证同一份 TS bundle 在原生内嵌后端和小游戏 host 后端中运行同一套 PAPI/Behaviour 协议。
 5. 参考 GodotJS/Puerts 的后端分层、调试、模块加载和生命周期设计，但避免绑定到 GodotJS 的 ScriptLanguage 模型。
-6. 将 Node Host 降级为开发调试、CI fallback 和协议对照工具，不作为最终商业运行时。
-7. 建立原生平台导出验收矩阵：编辑器、Windows、Android、iOS 各自必须有构建、启动、TS 业务、PAPI 调用、异常和资源加载证据。
+6. 提供可挂载到 Godot 节点的 JS/TS 业务组件体验，让业务开发者可以在编辑器里把 TS 行为绑定到真实节点。
+7. 将 Node Host 降级为开发调试、CI fallback 和协议对照工具，不作为最终商业运行时。
+8. 建立原生平台导出验收矩阵：编辑器、Windows、Android、iOS 各自必须有构建、启动、TS 业务、PAPI 调用、异常和资源加载证据。
 
 ## 非目标
 
 - 不直接把 GodotJS 整体接入为本项目唯一脚本系统。
-- 不要求业务开发者必须把 `.js` 或 `.ts` 文件作为 Godot 原生脚本挂载到节点上。
+- 第一阶段不直接承诺完整 Godot `ScriptLanguage` 级 `.ts` 原生脚本替代 GDScript；但必须提供节点挂载式 JS/TS 组件体验。
 - 不在微信/抖音小游戏中引入 QuickJS/V8/JSC 等额外 JS VM。
 - 不一次性实现完整 IDE 调试器、断点、source map 热替换和线上热更系统。
 - 不一次性覆盖 Godot 全 ClassDB；继续沿用当前 Godot API facade 和生成器分阶段扩展。
@@ -79,6 +80,7 @@ GodotJS 是重要参考，但不能直接作为完整方案替换当前项目。
 
 - TS 业务层不感知当前运行在哪个 JS 引擎。
 - Godot 场景侧不写游戏玩法，只负责宿主、对象、资源、物理、渲染和桥接。
+- Godot 编辑器侧必须支持把 TS 行为挂到真实节点上；第一阶段可以通过跨平台一致的组件宿主完成，后续再升级为完整 ScriptLanguage 体验。
 - 小游戏平台层不写业务玩法，只负责平台 API、资源、输入、生命周期和 Godot Web/WASM 启动。
 - 原生平台和小游戏平台的差异必须收敛在 `IJsRuntimeBackend` 和 transport 层。
 
@@ -98,6 +100,46 @@ GodotJS 可作为三个方向的参考：
 - 当前 Godot API facade、PAPI、BehaviourHost、小游戏包结构已成型，应在其上补内嵌后端。
 
 允许后续在原生平台中复用 GodotJS 的可用部件，但必须通过适配层进入 `IJsRuntimeBackend`，不能让业务层直接依赖 GodotJS 私有 API。
+
+## 节点挂载体验
+
+节点挂载能力是商业开发体验的一部分，不应被排除。本项目把它拆成两个层级推进。
+
+### Level 1：跨平台 JS/TS 组件宿主
+
+这是第一阶段必须完成的节点挂载形态。
+
+开发者在 Godot 节点上挂一个 `JsBehaviourHost` 或后续命名为 `JsScriptComponent` 的宿主组件，并在 Inspector 中配置：
+
+- TS bundle manifest。
+- JS/TS className，例如 `JSGameManager`、`JSBallBehaviour`。
+- 目标节点路径。
+- 是否自动接收 `_ready`、`_process`、trigger、input、signal。
+- exported 参数映射。
+
+这个层级类似 Puerts/Unity 中通过 `JsMonoBehaviour` 或 C# 宿主组件绑定 JS class 的方式。它的优点是：
+
+- 编辑器、Windows、Android、iOS、微信、抖音都能使用同一套业务绑定语义。
+- 小游戏导出时可以把宿主配置序列化为 bundle manifest，不需要小游戏侧理解 Godot `ScriptLanguage`。
+- 当前 `JsBehaviourHost.gd` 已经接近这个职责，可以演进而不是推倒重来。
+- 业务逻辑仍然在 TS 中，Godot 宿主只负责节点生命周期和事件转发。
+
+Level 1 的验收不是“TS 写了但只能命令行跑”，而是开发者能在 Godot 场景树中选中节点、配置 TS class、运行编辑器后由内嵌 JS 引擎驱动该节点行为。
+
+### Level 2：Godot ScriptLanguage 原生挂载
+
+这是后续增强目标。
+
+理想体验是 `.ts` 或 `.js` 能作为 Godot 脚本资源出现在节点的 Script 槽位中，像 GDScript 一样直接挂载、显示导出属性、参与编辑器错误提示和热重载。这更接近 GodotJS 的能力，也更符合 Godot 用户习惯。
+
+它不放在第一阶段硬门槛里的原因不是“做不到”，而是它会引入更深的 Godot 编辑器集成面：
+
+- 需要实现或复用 `ScriptLanguage`、脚本资源导入、ScriptServer 注册和编辑器生命周期。
+- 需要定义 TS class 与 Godot Node 类型、导出属性、信号、工具脚本、热重载之间的映射。
+- 需要保证同一份 `.ts` authoring 结果导出到微信/抖音后仍走 MiniGameHostBackend，而不是绑定原生 JS VM 假设。
+- 需要处理 source map、诊断、Inspector 展示、增量编译和脚本缓存。
+
+因此路线是：先用 Level 1 锁住商业跨平台一致性，再把 Level 2 作为编辑器体验增强接上。Level 2 不得破坏小游戏平台同一套 TS bundle 和 Behaviour contract。
 
 ## 运行时后端
 
@@ -215,6 +257,7 @@ godot-js-bridge-demo/
 `JsBehaviourHost.gd` 的职责保持不变：
 
 - 绑定目标 Godot 节点。
+- 作为第一阶段节点挂载式 TS 组件宿主的基础实现。
 - 注册 ObjectRef。
 - 发送 start/update/trigger/input。
 - 不写游戏玩法。
@@ -375,6 +418,7 @@ godot-js-bridge-demo/
 - GDExtension 原生 runtime scaffold。
 - QuickJS-ng 初始化、eval、module load、call function。
 - Godot `JsBradgeRuntime` 节点。
+- 可在 Godot 节点上挂载的 `JsBehaviourHost`/`JsScriptComponent` 配置体验。
 - Basketball 在编辑器内嵌后端运行。
 
 完成口径：
@@ -413,6 +457,7 @@ godot-js-bridge-demo/
 
 - V8 后端评估与 Windows/editor 原型。
 - iOS JavaScriptCore 后端评估。
+- Godot `ScriptLanguage` 级 `.ts`/`.js` 原生脚本挂载评估与原型。
 - 调试、source map、REPL、热重载路线。
 
 完成口径：
@@ -437,6 +482,7 @@ godot-js-bridge-demo/
 本设计对应的最终完成需要同时满足：
 
 - Godot 编辑器使用内嵌 JS 引擎运行 TS 业务，而不是依赖外部 Node Host。
+- Godot 编辑器支持节点挂载式 TS 业务组件，开发者能在真实节点上绑定 TS class 并运行。
 - Windows 导出包使用内嵌 JS 引擎运行 TS 业务。
 - Android 导出包使用内嵌 JS 引擎运行 TS 业务。
 - iOS 导出包使用内嵌 JS 引擎运行 TS 业务。
