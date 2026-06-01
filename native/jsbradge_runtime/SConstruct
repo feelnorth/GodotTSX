@@ -1,7 +1,8 @@
 #!/usr/bin/env python
 import os
 
-env = SConscript("godot-cpp/SConstruct")
+godot_cpp_dir = ARGUMENTS.get("godot_cpp_dir", os.environ.get("GODOT_CPP_DIR", "godot-cpp"))
+env = SConscript(os.path.join(godot_cpp_dir, "SConstruct"))
 env.Append(CPPPATH=["src"])
 quickjs_dir = "third_party/quickjs-ng"
 env.Append(CPPPATH=[quickjs_dir])
@@ -18,17 +19,47 @@ sources = Glob("src/*.cpp") + quickjs_sources
 platform_name = ARGUMENTS.get("platform", env.get("platform", "windows"))
 target_name = ARGUMENTS.get("target", env.get("target", "template_debug"))
 configuration = "debug" if "debug" in str(target_name) else "release"
-target_path = os.path.join(
-    "..",
-    "..",
-    "godot-js-bridge-demo",
-    "addons",
-    "jsbradge_runtime",
-    "bin",
-    str(platform_name),
-    configuration,
-    "jsbradge_runtime",
-)
-library = env.SharedLibrary(target=target_path, source=sources)
+if str(platform_name) == "android":
+    target_path = os.path.join(
+        "..",
+        "..",
+        "godot-js-bridge-demo",
+        "addons",
+        "jsbradge_runtime",
+        "bin",
+        "android",
+        configuration,
+        str(ARGUMENTS.get("arch", env.get("arch", "arm64"))),
+        "libjsbradge_runtime",
+    )
+    library = env.SharedLibrary(target=target_path, source=sources)
+elif str(platform_name) == "ios":
+    ios_simulator = str(ARGUMENTS.get("ios_simulator", env.get("ios_simulator", "no"))) == "yes"
+    ios_suffix = ".simulator" if ios_simulator else ""
+    target_path = os.path.join(
+        "..",
+        "..",
+        "godot-js-bridge-demo",
+        "addons",
+        "jsbradge_runtime",
+        "bin",
+        "ios",
+        configuration,
+        "libjsbradge_runtime.ios." + str(target_name) + ios_suffix,
+    )
+    library = env.StaticLibrary(target=target_path, source=sources)
+else:
+    target_path = os.path.join(
+        "..",
+        "..",
+        "godot-js-bridge-demo",
+        "addons",
+        "jsbradge_runtime",
+        "bin",
+        str(platform_name),
+        configuration,
+        "jsbradge_runtime",
+    )
+    library = env.SharedLibrary(target=target_path, source=sources)
 
 Default(library)
