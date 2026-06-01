@@ -1,0 +1,45 @@
+#!/usr/bin/env node
+"use strict";
+
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+
+const root = path.resolve(__dirname, "..");
+const {
+  collectGodotScriptSlotResources,
+  installGodotScriptSlotResources,
+} = require(path.join(root, "tools/collect-godot-script-slot-resources/collect-godot-script-slot-resources.cjs"));
+
+const result = collectGodotScriptSlotResources({
+  projectPath: path.join(root, "godot-js-bridge-demo"),
+  scenePaths: ["res://scenes/native_script_slot/native_ts_script_slot_demo.tscn"],
+});
+
+assert.deepEqual(result.scripts.map((script) => script.resourcePath), ["res://scripts/ts/JSNativeScriptDemo.ts"]);
+assert.equal(result.scripts[0].metadata.className, "JSNativeScriptDemo");
+assert.equal(result.scripts[0].metadata.bundleManifestPath, "res://../sample-game/puerts-basketball/jsbradge.bundle.json");
+assert.equal(result.scripts[0].metadata.autoProcess, true);
+assert.equal(result.resources.includes("scripts/ts/JSNativeScriptDemo.ts"), true);
+assert.equal(result.resources.includes("../sample-game/puerts-basketball/jsbradge.bundle.json"), true);
+
+const outputDir = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-script-slots-"));
+try {
+  const installed = installGodotScriptSlotResources({
+    projectPath: path.join(root, "godot-js-bridge-demo"),
+    scenePaths: ["res://scenes/native_script_slot/native_ts_script_slot_demo.tscn"],
+    outputDir,
+  });
+  assert.equal(installed.resources.length, 2);
+  assert.ok(fs.existsSync(path.join(outputDir, "godot-script-slots/scripts/ts/JSNativeScriptDemo.ts")));
+  assert.ok(fs.existsSync(path.join(outputDir, "godot-script-slots/_external/sample-game/puerts-basketball/jsbradge.bundle.json")));
+  const manifest = JSON.parse(fs.readFileSync(path.join(outputDir, "godot-script-slots.json"), "utf8"));
+  assert.equal(manifest.embeddedJsEngineIncluded, false);
+  assert.equal(manifest.scripts[0].className, "JSNativeScriptDemo");
+  assert.equal(manifest.resources[0].resource, "../sample-game/puerts-basketball/jsbradge.bundle.json");
+} finally {
+  fs.rmSync(outputDir, { recursive: true, force: true });
+}
+
+console.log("Godot script slot resource collection regression passed.");

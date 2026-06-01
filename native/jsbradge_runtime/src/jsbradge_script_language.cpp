@@ -63,13 +63,39 @@ void *JsBradgeScriptLanguage::_debug_get_stack_level_instance(int32_t) { return 
 
 Dictionary JsBradgeScriptLanguage::_debug_get_globals(int32_t, int32_t) { return {}; }
 
+String JsBradgeScriptLanguage::_debug_parse_stack_level_expression(int32_t, const String &, int32_t, int32_t) {
+  return "";
+}
+
 TypedArray<Dictionary> JsBradgeScriptLanguage::_debug_get_current_stack_info() { return {}; }
+
+void JsBradgeScriptLanguage::_reload_all_scripts() {}
+
+void JsBradgeScriptLanguage::_reload_scripts(const Array &, bool) {}
+
+void JsBradgeScriptLanguage::_reload_tool_script(const Ref<Script> &, bool) {}
+
+TypedArray<Dictionary> JsBradgeScriptLanguage::_get_public_functions() const { return {}; }
+
+Dictionary JsBradgeScriptLanguage::_get_public_constants() const { return {}; }
+
+TypedArray<Dictionary> JsBradgeScriptLanguage::_get_public_annotations() const { return {}; }
 
 void JsBradgeScriptLanguage::_thread_enter() {}
 
 void JsBradgeScriptLanguage::_thread_exit() {}
 
+void JsBradgeScriptLanguage::_profiling_start() {}
+
+void JsBradgeScriptLanguage::_profiling_stop() {}
+
+void JsBradgeScriptLanguage::_profiling_set_save_native_calls(bool) {}
+
 void JsBradgeScriptLanguage::_frame() {}
+
+bool JsBradgeScriptLanguage::_handles_global_class_type(const String &) const { return false; }
+
+Dictionary JsBradgeScriptLanguage::_get_global_class_name(const String &) const { return {}; }
 
 JsBradgeScriptLanguage *JsBradgeScriptLanguage::get_singleton() {
   return singleton;

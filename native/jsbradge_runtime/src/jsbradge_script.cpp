@@ -39,7 +39,58 @@ ScriptLanguage *JsBradgeScript::_get_language() const {
   return JsBradgeScriptLanguage::get_singleton();
 }
 
+bool JsBradgeScript::_has_method(const StringName &method) const {
+  return method == StringName("_ready") || method == StringName("_process") ||
+      method == StringName("_physics_process") || method == StringName("_exit_tree");
+}
+
+Variant JsBradgeScript::_get_script_method_argument_count(const StringName &method) const {
+  if (method == StringName("_process") || method == StringName("_physics_process")) {
+    return 1;
+  }
+  if (_has_method(method)) {
+    return 0;
+  }
+  return Variant();
+}
+
+Dictionary JsBradgeScript::_get_method_info(const StringName &method) const {
+  Dictionary info;
+  if (_has_method(method)) {
+    info["name"] = method;
+  }
+  return info;
+}
+
+bool JsBradgeScript::_is_tool() const { return false; }
+
 bool JsBradgeScript::_is_valid() const { return metadata.error.is_empty(); }
+
+bool JsBradgeScript::_is_abstract() const { return false; }
+
+bool JsBradgeScript::_has_script_signal(const StringName &) const { return false; }
+
+TypedArray<Dictionary> JsBradgeScript::_get_script_signal_list() const { return {}; }
+
+bool JsBradgeScript::_has_property_default_value(const StringName &) const { return false; }
+
+Variant JsBradgeScript::_get_property_default_value(const StringName &) const { return Variant(); }
+
+void JsBradgeScript::_update_exports() {}
+
+TypedArray<Dictionary> JsBradgeScript::_get_script_method_list() const { return {}; }
+
+TypedArray<Dictionary> JsBradgeScript::_get_script_property_list() const { return {}; }
+
+int32_t JsBradgeScript::_get_member_line(const StringName &) const { return -1; }
+
+Dictionary JsBradgeScript::_get_constants() const { return {}; }
+
+TypedArray<StringName> JsBradgeScript::_get_members() const { return {}; }
+
+bool JsBradgeScript::_is_placeholder_fallback_enabled() const { return false; }
+
+Variant JsBradgeScript::_get_rpc_config() const { return Variant(); }
 
 void JsBradgeScript::set_source_path(const String &path) { source_path = path; }
 

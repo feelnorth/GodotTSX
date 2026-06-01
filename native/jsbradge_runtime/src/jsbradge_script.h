@@ -2,10 +2,13 @@
 
 #include "jsbradge_script_metadata.h"
 
-#include <godot_cpp/classes/script_language.hpp>
 #include <godot_cpp/classes/script_extension.hpp>
+#include <godot_cpp/classes/script_language.hpp>
+#include <godot_cpp/variant/dictionary.hpp>
 #include <godot_cpp/variant/string.hpp>
 #include <godot_cpp/variant/string_name.hpp>
+#include <godot_cpp/variant/typed_array.hpp>
+#include <godot_cpp/variant/variant.hpp>
 
 namespace godot {
 
@@ -21,7 +24,24 @@ public:
   void _set_source_code(const String &code) override;
   Error _reload(bool keep_state) override;
   ScriptLanguage *_get_language() const override;
+  bool _has_method(const StringName &method) const override;
+  Variant _get_script_method_argument_count(const StringName &method) const override;
+  Dictionary _get_method_info(const StringName &method) const override;
+  bool _is_tool() const override;
   bool _is_valid() const override;
+  bool _is_abstract() const override;
+  bool _has_script_signal(const StringName &signal) const override;
+  TypedArray<Dictionary> _get_script_signal_list() const override;
+  bool _has_property_default_value(const StringName &property) const override;
+  Variant _get_property_default_value(const StringName &property) const override;
+  void _update_exports() override;
+  TypedArray<Dictionary> _get_script_method_list() const override;
+  TypedArray<Dictionary> _get_script_property_list() const override;
+  int32_t _get_member_line(const StringName &member) const override;
+  Dictionary _get_constants() const override;
+  TypedArray<StringName> _get_members() const override;
+  bool _is_placeholder_fallback_enabled() const override;
+  Variant _get_rpc_config() const override;
 
   void set_source_path(const String &path);
   String get_source_path() const;

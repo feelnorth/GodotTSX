@@ -1,6 +1,9 @@
 #pragma once
 
 #include <godot_cpp/classes/script_language_extension.hpp>
+#include <godot_cpp/classes/ref.hpp>
+#include <godot_cpp/classes/script.hpp>
+#include <godot_cpp/variant/array.hpp>
 #include <godot_cpp/variant/dictionary.hpp>
 #include <godot_cpp/variant/packed_string_array.hpp>
 #include <godot_cpp/variant/string.hpp>
@@ -30,10 +33,23 @@ public:
   Dictionary _debug_get_stack_level_members(int32_t level, int32_t max_subitems, int32_t max_depth) override;
   void *_debug_get_stack_level_instance(int32_t level) override;
   Dictionary _debug_get_globals(int32_t max_subitems, int32_t max_depth) override;
+  String _debug_parse_stack_level_expression(int32_t level, const String &expression, int32_t max_subitems,
+      int32_t max_depth) override;
   TypedArray<Dictionary> _debug_get_current_stack_info() override;
+  void _reload_all_scripts() override;
+  void _reload_scripts(const Array &scripts, bool soft_reload) override;
+  void _reload_tool_script(const Ref<Script> &script, bool soft_reload) override;
+  TypedArray<Dictionary> _get_public_functions() const override;
+  Dictionary _get_public_constants() const override;
+  TypedArray<Dictionary> _get_public_annotations() const override;
   void _thread_enter() override;
   void _thread_exit() override;
+  void _profiling_start() override;
+  void _profiling_stop() override;
+  void _profiling_set_save_native_calls(bool enable) override;
   void _frame() override;
+  bool _handles_global_class_type(const String &type) const override;
+  Dictionary _get_global_class_name(const String &path) const override;
 
   static JsBradgeScriptLanguage *get_singleton();
   static JsBradgeScriptLanguage *get_or_create_singleton();

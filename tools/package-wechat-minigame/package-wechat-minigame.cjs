@@ -5,6 +5,7 @@ const vm = require("vm");
 const zlib = require("zlib");
 const { patchGodotRuntimeJs } = require("../godot-web-minigame-template/godot-web-minigame-template.cjs");
 const { buildMiniGameJsResources } = require("../build-minigame-js-resources/build-minigame-js-resources.cjs");
+const { installGodotScriptSlotResources } = require("../collect-godot-script-slot-resources/collect-godot-script-slot-resources.cjs");
 const {
   createGodotRendererBlockerClassifierSource,
   resolveRenderStrategy,
@@ -87,6 +88,15 @@ function main() {
     outputDir: puertsResourceDir,
     logger: message => console.log(message),
   });
+  const scriptSlotResources = installGodotScriptSlotResources({
+    projectPath: demoRoot,
+    outputDir: puertsResourceDir,
+  });
+  minigameResources.scriptSlotResources = {
+    embeddedJsEngineIncluded: scriptSlotResources.manifest.embeddedJsEngineIncluded,
+    scripts: scriptSlotResources.manifest.scripts,
+    resources: scriptSlotResources.resources,
+  };
   const runtimeProfile = createRuntimeProfile(miniGameProfile, godotMainScene, minigameResources, webExportMetadata);
   const runtimeRenderStrategy = createRuntimeRenderStrategy(renderStrategy, runtimeProfile);
 
@@ -237,6 +247,11 @@ function createRuntimeProfile(profile, godotMainScene, minigameResources, webExp
     resourceSourceDir: normalizeManifestPath(minigameResources.sourceDir),
     resourceMode: minigameResources.mode,
     resources: minigameResources.resources.slice().sort(),
+    scriptSlotResources: minigameResources.scriptSlotResources || {
+      embeddedJsEngineIncluded: false,
+      scripts: [],
+      resources: [],
+    },
     webExport: webExportMetadata
       ? {
           profile: webExportMetadata.profile || null,

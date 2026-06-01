@@ -103,6 +103,9 @@ async function main() {
     "puerts_minigame_js_resources/entry.js",
     "puerts_minigame_js_resources/entry.mjs.js",
     "puerts_minigame_js_resources/jsbradge.minigame-resources.json",
+    "puerts_minigame_js_resources/godot-script-slots.json",
+    "puerts_minigame_js_resources/godot-script-slots/scripts/ts/JSNativeScriptDemo.ts",
+    "puerts_minigame_js_resources/godot-script-slots/_external/sample-game/puerts-basketball/jsbradge.bundle.json",
   ];
   if (!remoteMode) {
     requiredFiles.push("godot/index.wasm", "godot/index.wasm.br", "godot/index.pck");
@@ -458,6 +461,7 @@ async function main() {
   assert.match(compatJs, /puerts_minigame_js_resources/);
   const entryJs = read("puerts_minigame_js_resources/entry.mjs.js");
   const resourcesManifest = readJson("puerts_minigame_js_resources/jsbradge.minigame-resources.json");
+  const scriptSlotManifest = readJson("puerts_minigame_js_resources/godot-script-slots.json");
   assert.strictEqual(resourcesManifest.mode, "tsc");
   assert.ok(resourcesManifest.resources.includes("entry.js"));
   assert.ok(resourcesManifest.resources.includes("entry.mjs.js"));
@@ -465,6 +469,10 @@ async function main() {
     String(resourcesManifest.sourceDir || "").replace(/\\/g, "/").endsWith(expectedProfile.resourceSourceDir),
     `mini-game resource source should end with ${expectedProfile.resourceSourceDir}`,
   );
+  assert.strictEqual(scriptSlotManifest.embeddedJsEngineIncluded, false);
+  assert.ok(scriptSlotManifest.scripts.some(script => script.className === "JSNativeScriptDemo"));
+  assert.ok(scriptSlotManifest.resources.some(resource => resource.resource === "scripts/ts/JSNativeScriptDemo.ts"));
+  assert.ok(scriptSlotManifest.resources.some(resource => resource.resource === "../sample-game/puerts-basketball/jsbradge.bundle.json"));
   const hasVisualSpecEntry = /createGodotBasketballVisualSpec/.test(entryJs);
   const hasBehaviourHostEntry = /createGodotJsBehaviourHost/.test(entryJs);
   assert.ok(hasVisualSpecEntry || hasBehaviourHostEntry, "entry.mjs.js should expose either the visual marker spec or the Puerts-style behaviour host.");

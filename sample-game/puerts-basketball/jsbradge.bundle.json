@@ -1,0 +1,11 @@
+{
+  "name": "puerts-basketball",
+  "entry": "entry.js",
+  "modules": [
+    "entry.js",
+    "JSGameManager.js",
+    "JSBallBehaviour.js",
+    "Base/godot.js",
+    "Base/base.js"
+  ]
+}
