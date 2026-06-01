@@ -25,6 +25,7 @@
     "test:douyin-host": "node tests/douyin-host-regression.cjs",
     "test:js-core": "npm run build && node tests/js-core-regression.mjs && node tests/editor-ts-host-protocol-regression.mjs && node tests/godot-commercial-api-regression.mjs",
     "test:js-runtime-backend-contract": "npm run build && node tests/js-runtime-backend-contract-regression.mjs",
+    "test:node-dev-backend-contract": "npm run build && node tests/node-dev-backend-contract-regression.mjs",
     "test:gdscript-bridge": "node tests/validate-gdscript-bridge-runtime.cjs && npm run test:godot-editor-ts-host-client",
     "test:wechat-host": "npm run build && node tests/wechat-host-regression.mjs",
     "test:wechat-wasm-transport": "npm run build && node tests/wechat-wasm-transport-regression.mjs",

@@ -1,0 +1,71 @@
+import assert from "node:assert/strict";
+import {
+  createDefaultGodotBehaviourContext,
+  createNodeDevBackend,
+  vector3,
+} from "../dist/js-core/index.js";
+
+const apiCalls = [];
+const bridge = {
+  async call(op, params) {
+    apiCalls.push({ op, params });
+    if (op === "papi.object.call" && params.method === "spawn_ball") {
+      return { __godotType: "ObjectRef", handle: "ball_1", className: "RigidBody3D" };
+    }
+    return null;
+  },
+};
+
+const manifest = {
+  name: "contract-game",
+  entry: "entry.js",
+  factory: "createGodotJsBehaviourHost",
+  moduleFormat: "commonjs",
+  resources: ["entry.js"],
+  sourceMap: false,
+  runtimeContract: "jsbradge-jsenv-v1",
+  supportedBackends: ["nodejs"],
+  businessLogicOwner: "typescript",
+};
+
+function createGodotJsBehaviourHost(bridgeForHost, context) {
+  return {
+    snapshot: { instanceCount: 0, handles: [] },
+    async dispatchEvent(event) {
+      if (event.type === "godot.behaviour.start") {
+        await bridgeForHost.call("papi.object.call", {
+          target: "manager",
+          method: "spawn_ball",
+          args: [vector3(1, 2, 3)],
+        });
+        context.recordEvent?.("contract-started", { handle: event.payload.handle });
+        return { status: "started", handle: event.payload.handle };
+      }
+      return { status: "ignored" };
+    },
+  };
+}
+
+const logs = [];
+const backend = createNodeDevBackend({
+  createGodotJsBehaviourHost,
+  bridge,
+  context: createDefaultGodotBehaviourContext(bridge),
+  recordLog: log => logs.push(log),
+});
+
+await backend.initialize({ manifest });
+await backend.loadBundle(manifest);
+const result = await backend.dispatchBehaviourEvent({
+  type: "godot.behaviour.start",
+  payload: { className: "JSGameManager", handle: "manager" },
+});
+
+assert.equal(backend.descriptor.kind, "node-dev");
+assert.equal(backend.descriptor.engine, "nodejs");
+assert.equal(result.status, "started");
+assert.equal(apiCalls[0].op, "papi.object.call");
+assert.equal(logs[0].event, "contract-started");
+assert.equal(backend.getSnapshot().backend.kind, "node-dev");
+
+console.log("NodeDevBackend contract regression passed.");
