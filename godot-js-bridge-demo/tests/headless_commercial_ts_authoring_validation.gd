@@ -57,6 +57,26 @@ func _init() -> void:
 		quit(1)
 		return
 
+	var input_event := InputEventAction.new()
+	input_event.action = "ui_accept"
+	input_event.pressed = true
+	node.call("_input", input_event)
+	await process_frame
+
+	snapshot = runtime.get_runtime_snapshot()
+	events = snapshot.get("recentEvents", [])
+	var saw_input := false
+	for event in events:
+		if String(event.get("type", "")) == "godot.behaviour.input":
+			var payload: Dictionary = event.get("payload", {})
+			var input_summary: Dictionary = payload.get("input", {})
+			if String(input_summary.get("kind", "")) == "InputEvent":
+				saw_input = true
+	if not saw_input:
+		printerr("commercial_ts_input_missing")
+		quit(1)
+		return
+
 	if not snapshot.has("commercialScriptDiagnostics"):
 		printerr("commercial_ts_diagnostics_missing")
 		quit(1)

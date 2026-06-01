@@ -64,13 +64,32 @@ GDExtensionBool validate_property_func(JsBradgeScriptInstance *, GDExtensionProp
   return false;
 }
 
-GDExtensionBool has_method_func(JsBradgeScriptInstance *, const StringName *name) {
+bool has_lifecycle_event(const JsBradgeScriptInstance *instance, const String &event_name) {
+  if (instance == nullptr) {
+    return false;
+  }
+  for (int64_t index = 0; index < instance->metadata.lifecycle.size(); index += 1) {
+    if (instance->metadata.lifecycle[index] == event_name) {
+      return true;
+    }
+  }
+  return false;
+}
+
+bool is_commercial_script(const JsBradgeScriptInstance *instance) {
+  return instance != nullptr && instance->metadata.owner == "typescript" &&
+      !instance->metadata.bundle_manifest_path.is_empty();
+}
+
+GDExtensionBool has_method_func(JsBradgeScriptInstance *instance, const StringName *name) {
   if (name == nullptr) {
     return false;
   }
+  if (*name == StringName("_input")) {
+    return has_lifecycle_event(instance, "input");
+  }
   return *name == StringName("_ready") || *name == StringName("_process") ||
-      *name == StringName("_physics_process") || *name == StringName("_input") ||
-      *name == StringName("_exit_tree");
+      *name == StringName("_physics_process") || *name == StringName("_exit_tree");
 }
 
 GDExtensionInt get_method_argument_count_func(JsBradgeScriptInstance *instance, const StringName *name,
@@ -78,6 +97,9 @@ GDExtensionInt get_method_argument_count_func(JsBradgeScriptInstance *instance, 
   const bool known = has_method_func(instance, name);
   if (valid != nullptr) {
     *valid = known;
+  }
+  if (!known) {
+    return 0;
   }
   if (name != nullptr &&
       (*name == StringName("_process") || *name == StringName("_physics_process") || *name == StringName("_input"))) {
@@ -114,7 +136,7 @@ Dictionary make_input_summary(const Variant *event) {
 
 void call_func(JsBradgeScriptInstance *instance, const StringName *name, const Variant **args, GDExtensionInt argument_count, Variant *ret,
     GDExtensionCallError *error) {
-  if (instance != nullptr && name != nullptr && *name == StringName("_input")) {
+  if (instance != nullptr && name != nullptr && *name == StringName("_input") && has_lifecycle_event(instance, "input")) {
     Dictionary payload = make_payload(instance);
     payload["input"] = make_input_summary(argument_count > 0 && args != nullptr ? args[0] : nullptr);
     instance->dispatch("godot.behaviour.input", payload);
@@ -151,12 +173,14 @@ void notification_func(JsBradgeScriptInstance *instance, int32_t what, GDExtensi
         runtime->call("register_script_instance");
         instance->registered = true;
       }
-      Dictionary diagnostic;
-      diagnostic["className"] = instance->metadata.class_name;
-      diagnostic["sourcePath"] = instance->script.is_valid() ? instance->script->get_source_path() : "";
-      diagnostic["manifestPath"] = instance->metadata.bundle_manifest_path;
-      diagnostic["owner"] = instance->metadata.owner;
-      runtime->call("record_commercial_script_diagnostic", diagnostic);
+      if (is_commercial_script(instance)) {
+        Dictionary diagnostic;
+        diagnostic["className"] = instance->metadata.class_name;
+        diagnostic["sourcePath"] = instance->script.is_valid() ? instance->script->get_source_path() : "";
+        diagnostic["manifestPath"] = instance->metadata.bundle_manifest_path;
+        diagnostic["owner"] = instance->metadata.owner;
+        runtime->call("record_commercial_script_diagnostic", diagnostic);
+      }
     }
     instance->dispatch("godot.behaviour.start", payload);
   }

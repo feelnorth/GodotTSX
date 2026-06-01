@@ -91,6 +91,9 @@ assert.match(scriptInstance, /className/);
 assert.match(scriptInstance, /manifestPath/);
 assert.match(scriptInstance, /owner/);
 assert.match(scriptInstance, /input/);
+assert.match(scriptInstance, /has_lifecycle_event\([^)]*"input"/s);
+assert.match(scriptInstance, /metadata\.owner\s*==\s*"typescript"/);
+assert.match(scriptInstance, /!.*metadata\.bundle_manifest_path\.is_empty\(\)/);
 assert.doesNotMatch(scriptInstance, /JsScriptComponent/);
 
 const runtimeSource = fs.readFileSync(path.join(root, "native/jsbradge_runtime/src/jsbradge_runtime.cpp"), "utf8");
