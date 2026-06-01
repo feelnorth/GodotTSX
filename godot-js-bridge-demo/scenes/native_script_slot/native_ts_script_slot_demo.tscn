@@ -1,0 +1,10 @@
+[gd_scene load_steps=2 format=3 uid="uid://native_ts_script_slot_demo"]
+
+[ext_resource type="Script" path="res://scripts/ts/JSNativeScriptDemo.ts" id="1_native_ts"]
+
+[node name="NativeTsScriptSlotDemo" type="Node3D"]
+
+[node name="JsBradgeRuntime" type="JsBradgeRuntime" parent="."]
+
+[node name="ScriptedNode" type="Node3D" parent="."]
+script = ExtResource("1_native_ts")

@@ -1,0 +1,277 @@
+#include "jsbradge_script_instance.h"
+
+#include "jsbradge_runtime.h"
+#include "jsbradge_script_language.h"
+
+#include <godot_cpp/core/gdextension_interface_loader.hpp>
+#include <godot_cpp/core/memory.hpp>
+#include <godot_cpp/variant/node_path.hpp>
+#include <godot_cpp/variant/utility_functions.hpp>
+
+namespace godot {
+
+namespace {
+
+GDExtensionBool set_func(JsBradgeScriptInstance *, const StringName *, const Variant *) {
+  return false;
+}
+
+GDExtensionBool get_func(JsBradgeScriptInstance *, const StringName *, Variant *) {
+  return false;
+}
+
+const GDExtensionPropertyInfo *get_property_list_func(JsBradgeScriptInstance *, uint32_t *count) {
+  if (count != nullptr) {
+    *count = 0;
+  }
+  return nullptr;
+}
+
+void free_property_list_func(JsBradgeScriptInstance *, const GDExtensionPropertyInfo *, uint32_t) {}
+
+GDExtensionBool property_can_revert_func(JsBradgeScriptInstance *, const StringName *) {
+  return false;
+}
+
+GDExtensionBool property_get_revert_func(JsBradgeScriptInstance *, const StringName *, Variant *) {
+  return false;
+}
+
+void *get_owner_func(JsBradgeScriptInstance *instance) {
+  return instance != nullptr && instance->owner != nullptr ? instance->owner->_owner : nullptr;
+}
+
+void get_property_state_func(JsBradgeScriptInstance *, GDExtensionScriptInstancePropertyStateAdd, void *) {}
+
+const GDExtensionMethodInfo *get_method_list_func(JsBradgeScriptInstance *, uint32_t *count) {
+  if (count != nullptr) {
+    *count = 0;
+  }
+  return nullptr;
+}
+
+void free_method_list_func(JsBradgeScriptInstance *, const GDExtensionMethodInfo *, uint32_t) {}
+
+GDExtensionVariantType get_property_type_func(JsBradgeScriptInstance *, const StringName *, GDExtensionBool *valid) {
+  if (valid != nullptr) {
+    *valid = false;
+  }
+  return GDEXTENSION_VARIANT_TYPE_NIL;
+}
+
+GDExtensionBool validate_property_func(JsBradgeScriptInstance *, GDExtensionPropertyInfo *) {
+  return false;
+}
+
+GDExtensionBool has_method_func(JsBradgeScriptInstance *, const StringName *name) {
+  if (name == nullptr) {
+    return false;
+  }
+  return *name == StringName("_ready") || *name == StringName("_process") ||
+      *name == StringName("_physics_process") || *name == StringName("_exit_tree");
+}
+
+GDExtensionInt get_method_argument_count_func(JsBradgeScriptInstance *instance, const StringName *name,
+    GDExtensionBool *valid) {
+  const bool known = has_method_func(instance, name);
+  if (valid != nullptr) {
+    *valid = known;
+  }
+  if (name != nullptr && (*name == StringName("_process") || *name == StringName("_physics_process"))) {
+    return 1;
+  }
+  return 0;
+}
+
+void call_func(JsBradgeScriptInstance *, const StringName *, const Variant **, GDExtensionInt, Variant *ret,
+    GDExtensionCallError *error) {
+  if (ret != nullptr) {
+    *ret = Variant();
+  }
+  if (error != nullptr) {
+    error->error = GDEXTENSION_CALL_OK;
+  }
+}
+
+void notification_func(JsBradgeScriptInstance *instance, int32_t what, GDExtensionBool) {
+  if (instance == nullptr) {
+    return;
+  }
+
+  Dictionary payload;
+  payload["className"] = instance->metadata.class_name;
+  payload["handle"] = instance->handle;
+  if (instance->script.is_valid()) {
+    payload["sourcePath"] = instance->script->get_source_path();
+  }
+  if (Node *node = Object::cast_to<Node>(instance->owner)) {
+    if (node->is_inside_tree()) {
+      payload["nodePath"] = String(node->get_path());
+    }
+    if (what == Node::NOTIFICATION_PROCESS) {
+      payload["delta"] = node->get_process_delta_time();
+    }
+    if (what == Node::NOTIFICATION_PHYSICS_PROCESS) {
+      payload["delta"] = node->get_physics_process_delta_time();
+    }
+  }
+
+  if (what == Node::NOTIFICATION_READY) {
+    if (Node *runtime = instance->resolve_runtime_node()) {
+      Dictionary options;
+      options["bundleName"] = instance->metadata.class_name;
+      runtime->call("initialize_runtime", options);
+      if (!instance->registered) {
+        runtime->call("register_script_instance");
+        instance->registered = true;
+      }
+    }
+    instance->dispatch("godot.behaviour.start", payload);
+  }
+  if (what == Node::NOTIFICATION_PROCESS) {
+    instance->dispatch("godot.behaviour.update", payload);
+  }
+  if (what == Node::NOTIFICATION_PHYSICS_PROCESS) {
+    instance->dispatch("godot.behaviour.physics_update", payload);
+  }
+  if (what == Node::NOTIFICATION_EXIT_TREE) {
+    instance->dispatch("godot.behaviour.dispose", payload);
+    if (instance->registered) {
+      if (Node *runtime = instance->resolve_runtime_node()) {
+        runtime->call("unregister_script_instance");
+      }
+      instance->registered = false;
+    }
+  }
+}
+
+void to_string_func(JsBradgeScriptInstance *, GDExtensionBool *valid, String *out) {
+  if (valid != nullptr) {
+    *valid = true;
+  }
+  if (out != nullptr) {
+    *out = "JsBradgeScriptInstance";
+  }
+}
+
+void refcount_incremented_func(JsBradgeScriptInstance *) {}
+
+GDExtensionBool refcount_decremented_func(JsBradgeScriptInstance *) {
+  return true;
+}
+
+void *get_script_func(JsBradgeScriptInstance *instance) {
+  return instance != nullptr && instance->script.is_valid() ? instance->script.ptr()->_owner : nullptr;
+}
+
+GDExtensionBool is_placeholder_func(JsBradgeScriptInstance *) {
+  return false;
+}
+
+void *get_language_func(JsBradgeScriptInstance *) {
+  JsBradgeScriptLanguage *language = JsBradgeScriptLanguage::get_singleton();
+  return language != nullptr ? language->_owner : nullptr;
+}
+
+void free_func(JsBradgeScriptInstance *instance) {
+  memdelete(instance);
+}
+
+GDExtensionScriptInstanceInfo3 script_instance_info = {
+  (GDExtensionScriptInstanceSet)set_func,
+  (GDExtensionScriptInstanceGet)get_func,
+  (GDExtensionScriptInstanceGetPropertyList)get_property_list_func,
+  (GDExtensionScriptInstanceFreePropertyList2)free_property_list_func,
+  nullptr,
+  (GDExtensionScriptInstancePropertyCanRevert)property_can_revert_func,
+  (GDExtensionScriptInstancePropertyGetRevert)property_get_revert_func,
+  (GDExtensionScriptInstanceGetOwner)get_owner_func,
+  (GDExtensionScriptInstanceGetPropertyState)get_property_state_func,
+  (GDExtensionScriptInstanceGetMethodList)get_method_list_func,
+  (GDExtensionScriptInstanceFreeMethodList2)free_method_list_func,
+  (GDExtensionScriptInstanceGetPropertyType)get_property_type_func,
+  (GDExtensionScriptInstanceValidateProperty)validate_property_func,
+  (GDExtensionScriptInstanceHasMethod)has_method_func,
+  (GDExtensionScriptInstanceGetMethodArgumentCount)get_method_argument_count_func,
+  (GDExtensionScriptInstanceCall)call_func,
+  (GDExtensionScriptInstanceNotification2)notification_func,
+  (GDExtensionScriptInstanceToString)to_string_func,
+  (GDExtensionScriptInstanceRefCountIncremented)refcount_incremented_func,
+  (GDExtensionScriptInstanceRefCountDecremented)refcount_decremented_func,
+  (GDExtensionScriptInstanceGetScript)get_script_func,
+  (GDExtensionScriptInstanceIsPlaceholder)is_placeholder_func,
+  (GDExtensionScriptInstanceSet)set_func,
+  (GDExtensionScriptInstanceGet)get_func,
+  (GDExtensionScriptInstanceGetLanguage)get_language_func,
+  (GDExtensionScriptInstanceFree)free_func,
+};
+
+} // namespace
+
+JsBradgeScriptInstance::JsBradgeScriptInstance(Object *owner, Ref<JsBradgeScript> script) :
+    owner(owner), script(script), metadata(script.is_valid() ? script->get_metadata() : JsBradgeScriptMetadata()) {
+  const String node_name = owner != nullptr ? String(owner->get("name")) : "node";
+  const uint64_t owner_id = owner != nullptr ? owner->get_instance_id() : 0;
+  handle = (metadata.class_name.is_empty() ? node_name : metadata.class_name) + String("_") + String::num_uint64(owner_id);
+  if (Node *node = Object::cast_to<Node>(owner)) {
+    node->set_process(metadata.auto_process);
+    node->set_physics_process(metadata.auto_process);
+  }
+}
+
+JsBradgeScriptInstance::~JsBradgeScriptInstance() {
+  if (registered) {
+    if (Node *runtime = resolve_runtime_node()) {
+      runtime->call("unregister_script_instance");
+    }
+  }
+}
+
+GDExtensionScriptInstanceInfo3 *JsBradgeScriptInstance::get_script_instance_info() {
+  return &script_instance_info;
+}
+
+void *JsBradgeScriptInstance::create(Object *owner, JsBradgeScript *script) {
+  Ref<JsBradgeScript> script_ref(script);
+  JsBradgeScriptInstance *instance = memnew(JsBradgeScriptInstance(owner, script_ref));
+  GDExtensionScriptInstancePtr script_instance =
+      gdextension_interface::script_instance_create3(get_script_instance_info(), instance);
+  if (owner != nullptr) {
+    gdextension_interface::object_set_script_instance(owner->_owner, script_instance);
+  }
+  return script_instance;
+}
+
+Node *JsBradgeScriptInstance::resolve_runtime_node() const {
+  Node *owner_node = Object::cast_to<Node>(owner);
+  if (owner_node == nullptr) {
+    return nullptr;
+  }
+
+  const String paths[] = { metadata.runtime_path, "../JsBradgeRuntime", "/root/Main/JsBradgeRuntime" };
+  for (const String &path : paths) {
+    if (path.is_empty()) {
+      continue;
+    }
+    Node *runtime = owner_node->get_node_or_null(NodePath(path));
+    if (runtime != nullptr) {
+      return runtime;
+    }
+  }
+
+  UtilityFunctions::push_error("js_script_language_runtime_missing");
+  return nullptr;
+}
+
+void JsBradgeScriptInstance::dispatch(const String &type, const Dictionary &payload) {
+  Node *runtime = resolve_runtime_node();
+  if (runtime == nullptr) {
+    return;
+  }
+  Dictionary event;
+  event["type"] = type;
+  event["payload"] = payload;
+  runtime->call("dispatch_behaviour_event", event);
+}
+
+} // namespace godot

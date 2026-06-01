@@ -12,6 +12,8 @@ void JsBradgeRuntime::_bind_methods() {
   ClassDB::bind_method(D_METHOD("load_bundle_manifest", "manifest"), &JsBradgeRuntime::load_bundle_manifest);
   ClassDB::bind_method(D_METHOD("dispatch_behaviour_event", "event"), &JsBradgeRuntime::dispatch_behaviour_event);
   ClassDB::bind_method(D_METHOD("get_runtime_snapshot"), &JsBradgeRuntime::get_runtime_snapshot);
+  ClassDB::bind_method(D_METHOD("register_script_instance"), &JsBradgeRuntime::register_script_instance);
+  ClassDB::bind_method(D_METHOD("unregister_script_instance"), &JsBradgeRuntime::unregister_script_instance);
   ClassDB::bind_method(D_METHOD("dispose_runtime"), &JsBradgeRuntime::dispose_runtime);
 }
 
@@ -30,6 +32,11 @@ void JsBradgeRuntime::load_bundle_manifest(const Dictionary &manifest) {
 }
 
 Dictionary JsBradgeRuntime::dispatch_behaviour_event(const Dictionary &event) {
+  recent_events.push_back(event);
+  while (recent_events.size() > 200) {
+    recent_events.remove_at(0);
+  }
+
   Dictionary result;
   result["status"] = "native_runtime_scaffold";
   if (event.has("payload")) {
@@ -51,14 +58,27 @@ Dictionary JsBradgeRuntime::get_runtime_snapshot() const {
   snapshot["backend"] = backend;
   snapshot["initialized"] = initialized;
   snapshot["bundleName"] = bundle_name;
-  snapshot["instanceCount"] = 0;
+  snapshot["instanceCount"] = instance_count;
+  snapshot["recentEvents"] = recent_events.duplicate(true);
   return snapshot;
+}
+
+void JsBradgeRuntime::register_script_instance() {
+  instance_count += 1;
+}
+
+void JsBradgeRuntime::unregister_script_instance() {
+  if (instance_count > 0) {
+    instance_count -= 1;
+  }
 }
 
 void JsBradgeRuntime::dispose_runtime() {
   quickjs.dispose();
   initialized = false;
   bundle_name = "";
+  instance_count = 0;
+  recent_events.clear();
 }
 
 } // namespace godot

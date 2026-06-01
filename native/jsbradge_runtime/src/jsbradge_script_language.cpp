@@ -11,11 +11,15 @@ namespace godot {
 
 void JsBradgeScriptLanguage::_bind_methods() {}
 
+void JsBradgeScriptLanguage::_init() {}
+
 String JsBradgeScriptLanguage::_get_name() const { return "JsBradgeTS"; }
 
 String JsBradgeScriptLanguage::_get_type() const { return "JsBradgeScript"; }
 
 String JsBradgeScriptLanguage::_get_extension() const { return "ts"; }
+
+void JsBradgeScriptLanguage::_finish() {}
 
 PackedStringArray JsBradgeScriptLanguage::_get_recognized_extensions() const {
   PackedStringArray extensions;
@@ -40,6 +44,32 @@ Dictionary JsBradgeScriptLanguage::_validate(const String &script, const String 
   }
   return result;
 }
+
+String JsBradgeScriptLanguage::_debug_get_error() const { return ""; }
+
+int32_t JsBradgeScriptLanguage::_debug_get_stack_level_count() const { return 0; }
+
+int32_t JsBradgeScriptLanguage::_debug_get_stack_level_line(int32_t) const { return 0; }
+
+String JsBradgeScriptLanguage::_debug_get_stack_level_function(int32_t) const { return ""; }
+
+String JsBradgeScriptLanguage::_debug_get_stack_level_source(int32_t) const { return ""; }
+
+Dictionary JsBradgeScriptLanguage::_debug_get_stack_level_locals(int32_t, int32_t, int32_t) { return {}; }
+
+Dictionary JsBradgeScriptLanguage::_debug_get_stack_level_members(int32_t, int32_t, int32_t) { return {}; }
+
+void *JsBradgeScriptLanguage::_debug_get_stack_level_instance(int32_t) { return nullptr; }
+
+Dictionary JsBradgeScriptLanguage::_debug_get_globals(int32_t, int32_t) { return {}; }
+
+TypedArray<Dictionary> JsBradgeScriptLanguage::_debug_get_current_stack_info() { return {}; }
+
+void JsBradgeScriptLanguage::_thread_enter() {}
+
+void JsBradgeScriptLanguage::_thread_exit() {}
+
+void JsBradgeScriptLanguage::_frame() {}
 
 JsBradgeScriptLanguage *JsBradgeScriptLanguage::get_singleton() {
   return singleton;

@@ -38,6 +38,8 @@ const expectedFiles = [
   "native/jsbradge_runtime/src/jsbradge_script_language.cpp",
   "native/jsbradge_runtime/src/jsbradge_script.h",
   "native/jsbradge_runtime/src/jsbradge_script.cpp",
+  "native/jsbradge_runtime/src/jsbradge_script_instance.h",
+  "native/jsbradge_runtime/src/jsbradge_script_instance.cpp",
   "native/jsbradge_runtime/src/jsbradge_script_resource_loader.h",
   "native/jsbradge_runtime/src/jsbradge_script_resource_loader.cpp",
 ];
@@ -73,7 +75,23 @@ assert.match(scriptResource, /StringName JsBradgeScript::_get_instance_base_type
 assert.match(scriptResource, /return "Node"/);
 assert.match(scriptResource, /parse_jsbradge_script_metadata/);
 assert.match(scriptResource, /_instance_create/);
+assert.match(scriptResource, /JsBradgeScriptInstance::create/);
 assert.doesNotMatch(scriptResource, /JsScriptComponent/);
+
+const scriptInstance = fs.readFileSync(path.join(root, "native/jsbradge_runtime/src/jsbradge_script_instance.cpp"), "utf8");
+assert.match(scriptInstance, /GDExtensionScriptInstanceInfo3/);
+assert.match(scriptInstance, /script_instance_create3/);
+assert.match(scriptInstance, /object_set_script_instance/);
+assert.match(scriptInstance, /godot\.behaviour\.start/);
+assert.match(scriptInstance, /godot\.behaviour\.update/);
+assert.match(scriptInstance, /godot\.behaviour\.physics_update/);
+assert.match(scriptInstance, /godot\.behaviour\.dispose/);
+assert.doesNotMatch(scriptInstance, /JsScriptComponent/);
+
+const runtimeSource = fs.readFileSync(path.join(root, "native/jsbradge_runtime/src/jsbradge_runtime.cpp"), "utf8");
+assert.match(runtimeSource, /recent_events/);
+assert.match(runtimeSource, /register_script_instance/);
+assert.match(runtimeSource, /unregister_script_instance/);
 
 const loader = fs.readFileSync(path.join(root, "native/jsbradge_runtime/src/jsbradge_script_resource_loader.cpp"), "utf8");
 assert.match(loader, /_get_recognized_extensions/);

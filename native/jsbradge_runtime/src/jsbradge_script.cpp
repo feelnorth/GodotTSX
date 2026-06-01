@@ -1,5 +1,6 @@
 #include "jsbradge_script.h"
 
+#include "jsbradge_script_instance.h"
 #include "jsbradge_script_language.h"
 
 #include <godot_cpp/classes/script_language.hpp>
@@ -16,7 +17,9 @@ bool JsBradgeScript::_can_instantiate() const { return metadata.error.is_empty()
 
 StringName JsBradgeScript::_get_instance_base_type() const { return "Node"; }
 
-void *JsBradgeScript::_instance_create(Object *) const { return nullptr; }
+void *JsBradgeScript::_instance_create(Object *for_object) const {
+  return JsBradgeScriptInstance::create(for_object, const_cast<JsBradgeScript *>(this));
+}
 
 bool JsBradgeScript::_has_source_code() const { return true; }
 
