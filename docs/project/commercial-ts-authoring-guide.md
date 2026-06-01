@@ -7,14 +7,14 @@
 运行：
 
 ```powershell
-npm run create:jsbradge-script -- --class PlayerController --script godot-js-bridge-demo/scripts/ts/PlayerController.ts --manifest sample-game/player/jsbradge.bundle.json --runtime ../../JsBradgeRuntime
+npm run create:jsbradge-script -- --class PlayerController --script godot-js-bridge-demo/scripts/ts/PlayerController.ts --resource-script res://scripts/ts/PlayerController.ts --manifest res://../sample-game/player/jsbradge.bundle.json --manifest-file sample-game/player/jsbradge.bundle.json --runtime ../../JsBradgeRuntime
 ```
 
 生成的脚本必须包含：
 
 ```ts
 // @jsbradge class PlayerController
-// @jsbradge manifest sample-game/player/jsbradge.bundle.json
+// @jsbradge manifest res://../sample-game/player/jsbradge.bundle.json
 // @jsbradge runtime ../../JsBradgeRuntime
 // @jsbradge lifecycle start,update,physics_update,input,dispose
 // @jsbradge owner typescript

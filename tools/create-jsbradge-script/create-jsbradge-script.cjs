@@ -6,8 +6,11 @@ const path = require("node:path");
 
 const args = parseArgs(process.argv.slice(2));
 const className = requireValue(args.class, "--class");
-const scriptPath = path.resolve(requireValue(args.script, "--script"));
-const manifestPath = path.resolve(requireValue(args.manifest, "--manifest"));
+const scriptPathValue = requireValue(args.script, "--script");
+const manifestResourcePath = requireValue(args.manifest, "--manifest");
+const scriptPath = path.resolve(scriptPathValue);
+const resourceScriptPath = args["resource-script"] || scriptPathValue;
+const manifestFilePath = resolveManifestFilePath(args["manifest-file"], manifestResourcePath);
 const runtimePath = args.runtime || "../../JsBradgeRuntime";
 const lifecycle = "start,update,physics_update,input,dispose";
 
@@ -16,12 +19,16 @@ if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(className)) {
 }
 
 fs.mkdirSync(path.dirname(scriptPath), { recursive: true });
-fs.mkdirSync(path.dirname(manifestPath), { recursive: true });
-fs.writeFileSync(scriptPath, renderScript({ className, manifestPath, runtimePath, lifecycle }), "utf8");
-fs.writeFileSync(manifestPath, JSON.stringify(renderManifest({ className, scriptPath }), null, 2) + "\n", "utf8");
+fs.mkdirSync(path.dirname(manifestFilePath), { recursive: true });
+fs.writeFileSync(scriptPath, renderScript({ className, manifestResourcePath, runtimePath, lifecycle }), "utf8");
+fs.writeFileSync(
+  manifestFilePath,
+  JSON.stringify(renderManifest({ className, resourceScriptPath }), null, 2) + "\n",
+  "utf8",
+);
 
 console.log(`Commercial TS script generated: ${scriptPath}`);
-console.log(`Commercial bundle manifest generated: ${manifestPath}`);
+console.log(`Commercial bundle manifest generated: ${manifestFilePath}`);
 
 function parseArgs(argv) {
   const result = {};
@@ -41,8 +48,16 @@ function requireValue(value, name) {
   return value;
 }
 
-function renderScript({ className, manifestPath, runtimePath, lifecycle }) {
-  const normalizedManifest = manifestPath.replace(/\\/g, "/");
+function resolveManifestFilePath(manifestFileArg, manifestResourcePath) {
+  if (manifestFileArg) return path.resolve(manifestFileArg);
+  if (manifestResourcePath.startsWith("res://")) {
+    throw new Error("missing_argument: --manifest-file");
+  }
+  return path.resolve(manifestResourcePath);
+}
+
+function renderScript({ className, manifestResourcePath, runtimePath, lifecycle }) {
+  const normalizedManifest = manifestResourcePath.replace(/\\/g, "/");
   return [
     `// @jsbradge class ${className}`,
     `// @jsbradge manifest ${normalizedManifest}`,
@@ -61,12 +76,12 @@ function renderScript({ className, manifestPath, runtimePath, lifecycle }) {
   ].join("\n");
 }
 
-function renderManifest({ className, scriptPath }) {
+function renderManifest({ className, resourceScriptPath }) {
   return {
     name: className,
     entry: "entry.js",
     owner: "typescript",
-    scripts: [{ className, source: scriptPath.replace(/\\/g, "/") }],
+    scripts: [{ className, source: resourceScriptPath.replace(/\\/g, "/") }],
     platforms: ["editor", "windows", "android", "ios", "wechat", "douyin"],
   };
 }
