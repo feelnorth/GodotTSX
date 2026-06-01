@@ -43,7 +43,10 @@ export class NodeDevBackend {
     this.manifest = options.manifest;
     this.host = this.options.createGodotJsBehaviourHost(this.options.bridge, {
       ...this.options.context,
-      recordEvent: (event, detail) => this.recordLog("info", event, detail),
+      recordEvent: (event, detail) => {
+        this.options.context.recordEvent?.(event, detail);
+        this.recordLog("info", event, detail);
+      },
     });
     this.initialized = true;
     return this.getSnapshot();
@@ -87,6 +90,7 @@ export class NodeDevBackend {
 
   private assertManifest(manifest: JsBundleManifest): void {
     const errors = validateJsBundleManifest(manifest);
+    if (!manifest.supportedBackends.includes("nodejs")) errors.push("supportedBackends must include nodejs");
     if (errors.length > 0) throw new Error(errors.join("; "));
   }
 }

@@ -47,10 +47,15 @@ function createGodotJsBehaviourHost(bridgeForHost, context) {
 }
 
 const logs = [];
+const contextEvents = [];
+const context = {
+  ...createDefaultGodotBehaviourContext(bridge),
+  recordEvent: (event, detail) => contextEvents.push({ event, detail }),
+};
 const backend = createNodeDevBackend({
   createGodotJsBehaviourHost,
   bridge,
-  context: createDefaultGodotBehaviourContext(bridge),
+  context,
   recordLog: log => logs.push(log),
 });
 
@@ -66,6 +71,27 @@ assert.equal(backend.descriptor.engine, "nodejs");
 assert.equal(result.status, "started");
 assert.equal(apiCalls[0].op, "papi.object.call");
 assert.equal(logs[0].event, "contract-started");
+assert.equal(contextEvents[0].event, "contract-started");
+assert.deepEqual(contextEvents[0].detail, logs[0].detail);
 assert.equal(backend.getSnapshot().backend.kind, "node-dev");
+
+const unsupportedManifest = {
+  ...manifest,
+  supportedBackends: ["quickjs"],
+};
+const unsupportedBackend = createNodeDevBackend({
+  createGodotJsBehaviourHost,
+  bridge,
+  context,
+});
+
+await assert.rejects(
+  () => unsupportedBackend.initialize({ manifest: unsupportedManifest }),
+  /supportedBackends must include nodejs/,
+);
+await assert.rejects(
+  () => backend.loadBundle(unsupportedManifest),
+  /supportedBackends must include nodejs/,
+);
 
 console.log("NodeDevBackend contract regression passed.");
