@@ -4,19 +4,24 @@
 
 | 平台 | 能力组 | 状态 | 验收命令 |
 | --- | --- | --- | --- |
-| 微信 | 宿主入口 | 已覆盖 | `npm run test:wechat-commercial-final-acceptance` |
-| 微信 | 商业包结构 | 已覆盖 | `npm run test:wechat-minigame-package` |
-| 微信 | 商业发布报告 | 已覆盖 | `npm run test:wechat-commercial-release` |
-| 微信 | Puerts WX API 面 | 已覆盖 | `npm run test:wechat-commercial-final-acceptance` |
-| 抖音 | 平台契约 | 已覆盖 | `npm run test:mini-game-platform-contract` |
-| 抖音 | 宿主入口 | 已覆盖 | `npm run test:douyin-host` |
-| 抖音 | SDK 基线 | 已覆盖 | `npm run test:godot-douyin-sdk` |
-| 抖音 | Stage B 核心 API | 已覆盖 | `npm run test:douyin-core-api-stage-b` |
-| 抖音 | Stage C 媒体资源 | 已覆盖 | `npm run test:douyin-media-resource-stage-c` |
-| 抖音 | Stage D 平台扩展 | 已覆盖 | `npm run test:douyin-platform-extensions-stage-d` |
-| 抖音 | Stage E Puerts-like 商业对齐 | 已覆盖 | `npm run test:douyin-commercial-final-acceptance` |
-| 抖音 | 商业包结构 | 已覆盖 | `npm run test:douyin-minigame-package` |
-| 抖音 | 商业发布报告 | 已覆盖 | `npm run test:douyin-commercial-release` |
+| Godot 编辑器 | 内嵌 JS 引擎 | 已门禁，等待最终闭合 | `npm run test:godot-embedded-js-runtime` |
+| Windows | 内嵌 JS 引擎导出 | 已门禁，等待最终闭合 | `npm run test:windows-embedded-runtime`、`npm run test:godot-windows-embedded-export` |
+| Android | 内嵌 JS 引擎导出 | 已门禁，等待最终闭合 | `npm run test:godot-android-embedded-export` |
+| iOS | 内嵌 JS 引擎导出 | 需要 macOS runner 真实验收 | `npm run test:godot-ios-embedded-export` |
+| 内嵌运行时 | 商业验收聚合 | 已接入 Android/Windows/编辑器，iOS 需 macOS | `npm run test:embedded-js-runtime-commercial-acceptance` |
+| 微信 | 宿主入口 | 已门禁 | `npm run test:wechat-commercial-final-acceptance` |
+| 微信 | 商业包结构 | 已门禁 | `npm run test:wechat-minigame-package` |
+| 微信 | 商业发布报告 | 已门禁 | `npm run test:wechat-commercial-release` |
+| 微信 | Puerts WX API 面 | 已门禁 | `npm run test:wechat-commercial-final-acceptance` |
+| 抖音 | 平台契约 | 已门禁 | `npm run test:mini-game-platform-contract` |
+| 抖音 | 宿主入口 | 已门禁 | `npm run test:douyin-host` |
+| 抖音 | SDK 基线 | 已门禁 | `npm run test:godot-douyin-sdk` |
+| 抖音 | Stage B 核心 API | 已门禁 | `npm run test:douyin-core-api-stage-b` |
+| 抖音 | Stage C 媒体资源 | 已门禁 | `npm run test:douyin-media-resource-stage-c` |
+| 抖音 | Stage D 平台扩展 | 已门禁 | `npm run test:douyin-platform-extensions-stage-d` |
+| 抖音 | Stage E Puerts-like 商业对齐 | 已门禁 | `npm run test:douyin-commercial-final-acceptance` |
+| 抖音 | 商业包结构 | 已门禁 | `npm run test:douyin-minigame-package` |
+| 抖音 | 商业发布报告 | 已门禁 | `npm run test:douyin-commercial-release` |
 | 抖音 | 开放能力缺失路径 | 平台不支持但明确失败 | `npm run test:godot-douyin-sdk` |
 
-当前状态：微信 Puerts 商业矩阵闭合，抖音 Puerts-like 商业能力对齐阶段闭合；QQ、快手等平台尚未纳入本阶段验收。
+当前状态：微信 Puerts 商业矩阵闭合，抖音 Puerts-like 商业能力对齐阶段闭合；Godot 编辑器、Windows、Android 已接入内嵌 JS 引擎门禁，iOS 需要 macOS runner 真实验收后才能纳入最终闭合；QQ、快手等平台尚未纳入本阶段验收。

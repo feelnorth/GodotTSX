@@ -7,9 +7,13 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
+const iosAcceptanceRequired =
+  process.env.JSBRADGE_IOS_ACCEPTANCE_REQUIRED === "1" ||
+  process.env.JSBRADGE_FINAL_COMMERCIAL_ACCEPTANCE === "1";
 
 for (const script of [
   "test:mini-game-platform-contract",
+  "test:embedded-js-runtime-commercial-acceptance",
   "test:wechat-commercial-final-acceptance",
   "test:godot-douyin-sdk",
   "test:douyin-host",
@@ -21,10 +25,25 @@ for (const script of [
   run("npm", ["run", script]);
 }
 
+let iosIncluded = false;
+if (process.platform === "darwin" || iosAcceptanceRequired) {
+  run("npm", ["run", "test:godot-ios-embedded-export"]);
+  iosIncluded = true;
+} else {
+  console.log("iOS embedded export acceptance is not closed in this run because the current runner is not macOS.");
+}
+
 const matrix = fs.readFileSync(path.join(root, "docs", "project", "mini-game-platform-commercial-matrix.md"), "utf8");
 assert.doesNotMatch(matrix, /\|\s*待实现\s*\|/);
 assert.match(matrix, /微信 Puerts 商业矩阵闭合/);
 assert.match(matrix, /抖音 Puerts-like 商业能力对齐阶段闭合/);
+assert.match(matrix, /Godot 编辑器 \| 内嵌 JS 引擎/);
+assert.match(matrix, /Windows \| 内嵌 JS 引擎导出/);
+assert.match(matrix, /Android \| 内嵌 JS 引擎导出/);
+assert.match(matrix, /iOS \| 内嵌 JS 引擎导出/);
+assert.match(matrix, /iOS 需要 macOS runner 真实验收后才能纳入最终闭合/);
+assert.match(matrix, /test:embedded-js-runtime-commercial-acceptance/);
+assert.match(matrix, /test:windows-embedded-runtime/);
 
 for (const relativeRoot of ["wechat-host", "douyin-host"]) {
   for (const file of walkJsFiles(path.join(root, relativeRoot))) {
@@ -35,7 +54,14 @@ for (const relativeRoot of ["wechat-host", "douyin-host"]) {
   }
 }
 
-console.log("Cross-platform commercial acceptance passed.");
+if (iosIncluded) {
+  console.log("Cross-platform commercial acceptance passed, including iOS macOS runner evidence.");
+} else {
+  console.log(
+    "Cross-platform commercial acceptance passed for WeChat, Douyin, editor, Windows, and Android. " +
+      "iOS requires macOS runner before final dual-runtime closure.",
+  );
+}
 
 function run(command, args) {
   const result = childProcess.spawnSync(command, args, {
@@ -45,6 +71,9 @@ function run(command, args) {
   });
   if (result.stdout) process.stdout.write(result.stdout);
   if (result.stderr) process.stderr.write(result.stderr);
+  if (result.error) {
+    throw result.error;
+  }
   assert.equal(result.status, 0, `${command} ${args.join(" ")} should pass`);
 }
 

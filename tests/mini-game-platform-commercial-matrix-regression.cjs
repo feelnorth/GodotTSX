@@ -16,13 +16,25 @@ const result = childProcess.spawnSync(process.execPath, [script, "--check"], {
 });
 if (result.stdout) process.stdout.write(result.stdout);
 if (result.stderr) process.stderr.write(result.stderr);
+if (result.error) {
+  throw result.error;
+}
 assert.equal(result.status, 0, "Cross-platform matrix should be up to date.");
 
 const matrix = fs.readFileSync(matrixPath, "utf8");
 assert.match(matrix, /^# 小游戏跨平台商业矩阵/m);
 assert.match(matrix, /\| 微信 \|/);
 assert.match(matrix, /\| 抖音 \|/);
-assert.doesNotMatch(matrix, /\|\s*待实现\s*\|/);
+assert.match(matrix, /\| Godot 编辑器 \| 内嵌 JS 引擎 \|/);
+assert.match(matrix, /\| Windows \| 内嵌 JS 引擎导出 \|/);
+assert.match(matrix, /\| Android \| 内嵌 JS 引擎导出 \|/);
+assert.match(matrix, /\| iOS \| 内嵌 JS 引擎导出 \| 需要 macOS runner 真实验收 \|/);
+assert.match(matrix, /test:embedded-js-runtime-commercial-acceptance/);
+assert.match(matrix, /test:godot-embedded-js-runtime/);
+assert.match(matrix, /test:windows-embedded-runtime/);
+assert.match(matrix, /test:godot-windows-embedded-export/);
+assert.match(matrix, /test:godot-android-embedded-export/);
+assert.match(matrix, /test:godot-ios-embedded-export/);
 assert.match(matrix, /test:wechat-commercial-final-acceptance/);
 assert.match(matrix, /test:godot-douyin-sdk/);
 assert.match(matrix, /test:douyin-minigame-package/);
@@ -35,4 +47,43 @@ assert.match(matrix, /test:douyin-media-resource-stage-c/);
 assert.match(matrix, /test:douyin-platform-extensions-stage-d/);
 assert.match(matrix, /test:douyin-commercial-final-acceptance/);
 
+const embeddedAcceptance = fs.readFileSync(
+  path.join(root, "tests", "embedded-js-runtime-commercial-acceptance.cjs"),
+  "utf8",
+);
+const crossPlatformAcceptance = fs.readFileSync(
+  path.join(root, "tests", "cross-platform-commercial-acceptance.cjs"),
+  "utf8",
+);
+assert.match(embeddedAcceptance, /JSBRADGE_IOS_ACCEPTANCE_REQUIRED/);
+assert.match(embeddedAcceptance, /test:godot-ios-embedded-export/);
+assert.match(embeddedAcceptance, /iOS is not closed on this non-macOS runner/);
+assert.match(crossPlatformAcceptance, /JSBRADGE_FINAL_COMMERCIAL_ACCEPTANCE/);
+assert.match(crossPlatformAcceptance, /test:godot-ios-embedded-export/);
+assert.match(crossPlatformAcceptance, /iOS requires macOS runner before final dual-runtime closure/);
+
+assertNoMojibake("matrix", matrix);
+assertNoMojibake("embedded acceptance", embeddedAcceptance);
+assertNoMojibake("cross-platform acceptance", crossPlatformAcceptance);
+
 console.log("Mini-game platform commercial matrix regression passed.");
+
+function assertNoMojibake(label, source) {
+  const mojibakeLabel = String.fromCharCode(20081, 30721);
+  assert.doesNotMatch(
+    source,
+    new RegExp(`\\uFFFD|${mojibakeLabel}`),
+    `${label} should not contain replacement characters or mojibake labels.`,
+  );
+  for (const token of [
+    "\u5bf0\ue1bb\u4fca",
+    "\u93b6\u682d\u7176",
+    "\u935f\u55d5\u7b1f",
+    "\u942d\u2545\u6a00",
+    "\u7f02\u682c\u7deb",
+    "\u9350\u546d\u7975",
+    "\u6d94\u8fa9\u721c",
+  ]) {
+    assert.equal(source.includes(token), false, `${label} should not contain mojibake token ${JSON.stringify(token)}.`);
+  }
+}
