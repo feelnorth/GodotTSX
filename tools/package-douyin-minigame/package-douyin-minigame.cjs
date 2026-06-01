@@ -57,6 +57,8 @@ function main() {
   const scriptSlotResources = installGodotScriptSlotResources({
     projectPath: demoRoot,
     outputDir: puertsResourceDir,
+    commercial: true,
+    commercialRequiredScripts: ["scripts/ts/CommercialAuthoringDemo.ts"],
   });
   const packageFiles = collectRelativeFiles(outputDir);
   assertNoEmbeddedJsEngineArtifacts(packageFiles);

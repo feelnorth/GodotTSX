@@ -18,6 +18,7 @@ const commands = [
   "test:native-script-language-scaffold",
   "test:jsbradge-script-metadata",
   "test:godot-native-ts-script-slot",
+  "test:commercial-ts-authoring-acceptance",
   "test:collect-godot-script-slot-resources",
   "test:godot-embedded-js-runtime",
   "test:windows-embedded-runtime",

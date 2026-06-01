@@ -491,6 +491,18 @@ async function main() {
       resource.businessOwner === "typescript"
     ),
   );
+  const commercialScript = read("puerts_minigame_js_resources/godot-script-slots/scripts/ts/CommercialAuthoringDemo.ts");
+  assert.match(commercialScript, /@jsbradge class CommercialAuthoringDemo/);
+  assert.match(commercialScript, /@jsbradge manifest res:\/\/\.\.\/sample-game\/commercial-ts-authoring\/jsbradge\.bundle\.json/);
+  assert.match(commercialScript, /@jsbradge owner typescript/);
+  const commercialBundle = readJson("puerts_minigame_js_resources/godot-script-slots/_external/sample-game/commercial-ts-authoring/jsbradge.bundle.json");
+  assert.strictEqual(commercialBundle.owner, "typescript");
+  assert.ok(
+    commercialBundle.scripts.some(script =>
+      script.className === "CommercialAuthoringDemo" &&
+      script.source === "res://scripts/ts/CommercialAuthoringDemo.ts"
+    ),
+  );
   const hasVisualSpecEntry = /createGodotBasketballVisualSpec/.test(entryJs);
   const hasBehaviourHostEntry = /createGodotJsBehaviourHost/.test(entryJs);
   assert.ok(hasVisualSpecEntry || hasBehaviourHostEntry, "entry.mjs.js should expose either the visual marker spec or the Puerts-style behaviour host.");

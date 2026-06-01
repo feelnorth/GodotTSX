@@ -20,6 +20,12 @@ const rows = [
     ],
   ],
   [
+    "商业 TS Authoring 闭环",
+    "模板、metadata、bundle manifest、诊断、包体验收",
+    "已门禁，等待人工项目验收",
+    "test:commercial-ts-authoring-acceptance",
+  ],
+  [
     "Windows",
     "内嵌 JS 引擎导出",
     "已门禁，等待最终闭合",

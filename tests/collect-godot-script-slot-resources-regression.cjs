@@ -27,7 +27,7 @@ assert.equal(result.resources.includes("../sample-game/puerts-basketball/jsbradg
 const commercial = collectGodotScriptSlotResources({
   projectPath: path.join(root, "godot-js-bridge-demo"),
   scenePaths: ["res://scenes/native_script_slot/commercial_ts_authoring_demo.tscn"],
-  commercial: true,
+  commercialRequiredScripts: ["scripts/ts/CommercialAuthoringDemo.ts"],
 });
 
 assert.equal(commercial.scripts[0].metadata.owner, "typescript");
@@ -39,6 +39,15 @@ assert.ok(commercial.resources.includes("scripts/ts/CommercialAuthoringDemo.ts")
 assert.ok(commercial.resources.includes("../sample-game/commercial-ts-authoring/jsbradge.bundle.json"));
 assert.ok(commercial.packageResources.some(resource => resource.businessOwner === "typescript"));
 assert.ok(commercial.packageResources.some(resource => resource.packagePath === "godot-script-slots/scripts/ts/CommercialAuthoringDemo.ts"));
+
+for (const relativePath of [
+  "tools/package-wechat-minigame/package-wechat-minigame.cjs",
+  "tools/package-douyin-minigame/package-douyin-minigame.cjs",
+]) {
+  const source = fs.readFileSync(path.join(root, relativePath), "utf8");
+  assert.match(source, /installGodotScriptSlotResources\(\{[\s\S]*commercial:\s*true/, `${relativePath} should enforce commercial metadata while packaging.`);
+  assert.match(source, /commercialRequiredScripts:\s*\[[\s\S]*CommercialAuthoringDemo\.ts/, `${relativePath} should name required commercial TS scripts.`);
+}
 
 const outputDir = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-script-slots-"));
 try {

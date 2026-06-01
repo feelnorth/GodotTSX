@@ -91,6 +91,8 @@ function main() {
   const scriptSlotResources = installGodotScriptSlotResources({
     projectPath: demoRoot,
     outputDir: puertsResourceDir,
+    commercial: true,
+    commercialRequiredScripts: ["scripts/ts/CommercialAuthoringDemo.ts"],
   });
   minigameResources.scriptSlotResources = {
     embeddedJsEngineIncluded: scriptSlotResources.manifest.embeddedJsEngineIncluded,

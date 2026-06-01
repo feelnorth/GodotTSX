@@ -82,6 +82,24 @@ assert.ok(
     resource.businessOwner === "typescript"
   ),
 );
+const commercialScript = fs.readFileSync(
+  path.join(packageDir, "puerts_minigame_js_resources/godot-script-slots/scripts/ts/CommercialAuthoringDemo.ts"),
+  "utf8",
+);
+assert.match(commercialScript, /@jsbradge class CommercialAuthoringDemo/);
+assert.match(commercialScript, /@jsbradge manifest res:\/\/\.\.\/sample-game\/commercial-ts-authoring\/jsbradge\.bundle\.json/);
+assert.match(commercialScript, /@jsbradge owner typescript/);
+const commercialBundle = JSON.parse(fs.readFileSync(
+  path.join(packageDir, "puerts_minigame_js_resources/godot-script-slots/_external/sample-game/commercial-ts-authoring/jsbradge.bundle.json"),
+  "utf8",
+));
+assert.equal(commercialBundle.owner, "typescript");
+assert.ok(
+  commercialBundle.scripts.some(script =>
+    script.className === "CommercialAuthoringDemo" &&
+    script.source === "res://scripts/ts/CommercialAuthoringDemo.ts"
+  ),
+);
 assert.equal(manifest.godotSdk.stageDouyinA.commercialBaseline, true);
 assert.equal(manifest.godotSdk.stageDouyinB.coreApi, true);
 assert.equal(manifest.godotSdk.stageDouyinC.mediaResource, true);

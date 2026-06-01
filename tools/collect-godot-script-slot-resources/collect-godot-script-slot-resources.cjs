@@ -12,6 +12,7 @@ function collectGodotScriptSlotResources(options) {
   const scriptsByResource = new Map();
   const resources = new Set();
   const packageResourcesByResource = new Map();
+  const commercialRequiredScripts = createRequiredScriptSet(options.commercialRequiredScripts);
 
   for (const scenePath of scenePaths) {
     const sceneFile = resolveGodotResourcePath(projectPath, scenePath, projectPath);
@@ -25,10 +26,10 @@ function collectGodotScriptSlotResources(options) {
       if (!fs.existsSync(scriptFile)) {
         throw new Error(`godot_script_slot_resource_missing:${resourcePath}`);
       }
-      const metadata = parseJsBradgeScriptMetadata(fs.readFileSync(scriptFile, "utf8"), {
-        commercial: options.commercial === true,
-      });
       const projectRelativePath = toProjectRelativePath(projectPath, scriptFile);
+      const metadata = parseJsBradgeScriptMetadata(fs.readFileSync(scriptFile, "utf8"), {
+        commercial: shouldRequireCommercialMetadata(commercialRequiredScripts, resourcePath, projectRelativePath),
+      });
       resources.add(projectRelativePath);
       addPackageResource(packageResourcesByResource, projectRelativePath, metadata);
       if (metadata.bundleManifestPath) {
@@ -62,6 +63,7 @@ function installGodotScriptSlotResources(options) {
     projectPath,
     scenePaths: options.scenePaths,
     commercial: options.commercial,
+    commercialRequiredScripts: options.commercialRequiredScripts,
   });
   const installedResources = [];
   const installedPackageResources = [];
@@ -126,6 +128,25 @@ function addPackageResource(packageResourcesByResource, resource, metadata) {
     businessOwner: metadata.owner || "",
     className: metadata.className,
   });
+}
+
+function createRequiredScriptSet(requiredScripts) {
+  return new Set((Array.isArray(requiredScripts) ? requiredScripts : []).map(normalizeRequiredScriptPath));
+}
+
+function shouldRequireCommercialMetadata(requiredScripts, resourcePath, projectRelativePath) {
+  if (requiredScripts.size <= 0) {
+    return false;
+  }
+  return requiredScripts.has(normalizeRequiredScriptPath(resourcePath)) ||
+    requiredScripts.has(normalizeRequiredScriptPath(projectRelativePath));
+}
+
+function normalizeRequiredScriptPath(value) {
+  return String(value || "")
+    .replace(/\\/g, "/")
+    .replace(/^res:\/\//, "")
+    .replace(/^\.\//, "");
 }
 
 function discoverScenePaths(projectPath) {
