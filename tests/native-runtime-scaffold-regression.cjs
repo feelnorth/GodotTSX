@@ -7,6 +7,7 @@ const nativeDir = path.join(root, "native", "jsbradge_runtime");
 const gdextensionPath = path.join(root, "godot-js-bridge-demo", "addons", "jsbradge_runtime", "jsbradge_runtime.gdextension");
 
 for (const relativePath of [
+  "README.md",
   "SConstruct",
   "src/register_types.cpp",
   "src/register_types.h",
