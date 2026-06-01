@@ -74,9 +74,9 @@ function parseLifecycle(value) {
   if (!value) {
     return [];
   }
-  const result = value.split(",").map((item) => item.trim()).filter(Boolean);
+  const result = value.split(",").map((item) => item.trim());
   for (const item of result) {
-    if (!ALLOWED_LIFECYCLE.has(item)) {
+    if (!item || !ALLOWED_LIFECYCLE.has(item)) {
       throw new Error("jsbradge_lifecycle_invalid");
     }
   }

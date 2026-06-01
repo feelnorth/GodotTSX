@@ -81,6 +81,14 @@ assert.throws(
   () => parseJsBradgeScriptMetadata("// @jsbradge class BadLifecycle\n// @jsbradge manifest res://x.json\n// @jsbradge owner typescript\n// @jsbradge lifecycle start,tick", { commercial: true }),
   /jsbradge_lifecycle_invalid/,
 );
+assert.throws(
+  () => parseJsBradgeScriptMetadata("// @jsbradge class BadLifecycle\n// @jsbradge lifecycle start,"),
+  /jsbradge_lifecycle_invalid/,
+);
+assert.throws(
+  () => parseJsBradgeScriptMetadata("// @jsbradge class BadExports\n// @jsbradge exports speed,"),
+  /jsbradge_exports_invalid/,
+);
 
 const nativeHeader = fs.readFileSync(path.join(root, "native/jsbradge_runtime/src/jsbradge_script_metadata.h"), "utf8");
 const nativeSource = fs.readFileSync(path.join(root, "native/jsbradge_runtime/src/jsbradge_script_metadata.cpp"), "utf8");
@@ -92,10 +100,16 @@ assert.match(nativeHeader, /auto_process/);
 assert.match(nativeHeader, /lifecycle/);
 assert.match(nativeHeader, /owner/);
 assert.match(nativeHeader, /exports/);
+assert.match(nativeHeader, /validate_jsbradge_commercial_script_metadata/);
 assert.match(nativeSource, /@jsbradge/);
 assert.match(nativeSource, /jsbradge_class_missing/);
 assert.match(nativeSource, /jsbradge_auto_process_invalid/);
+assert.match(nativeSource, /jsbradge_manifest_missing/);
+assert.match(nativeSource, /jsbradge_owner_invalid/);
 assert.match(nativeSource, /jsbradge_lifecycle_invalid/);
+assert.match(nativeSource, /jsbradge_exports_invalid/);
+assert.match(nativeSource, /is_valid_export_name/);
+assert.match(nativeSource, /validate_jsbradge_commercial_script_metadata/);
 assert.match(nativeSource, /owner/);
 
 console.log("JsBradge script metadata regression passed.");

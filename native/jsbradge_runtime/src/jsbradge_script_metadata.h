@@ -23,5 +23,6 @@ struct JsBradgeScriptMetadata {
 };
 
 JsBradgeScriptMetadata parse_jsbradge_script_metadata(const String &source);
+void validate_jsbradge_commercial_script_metadata(JsBradgeScriptMetadata &metadata);
 
 } // namespace godot

@@ -13,6 +13,25 @@ bool is_allowed_lifecycle(const String &value) {
   return value == "start" || value == "update" || value == "physics_update" || value == "input" || value == "dispose";
 }
 
+bool is_valid_export_name(const String &value) {
+  if (value.is_empty()) {
+    return false;
+  }
+
+  const char32_t first = value[0];
+  if (!((first >= 'A' && first <= 'Z') || (first >= 'a' && first <= 'z') || first == '_')) {
+    return false;
+  }
+
+  for (int i = 1; i < value.length(); i += 1) {
+    const char32_t ch = value[i];
+    if (!((ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9') || ch == '_')) {
+      return false;
+    }
+  }
+  return true;
+}
+
 PackedStringArray parse_lifecycle(const String &value, String &error) {
   PackedStringArray lifecycle;
   if (value.is_empty()) {
@@ -22,10 +41,7 @@ PackedStringArray parse_lifecycle(const String &value, String &error) {
   PackedStringArray parts = value.split(",");
   for (int i = 0; i < parts.size(); i += 1) {
     const String item = parts[i].strip_edges();
-    if (item.is_empty()) {
-      continue;
-    }
-    if (!is_allowed_lifecycle(item)) {
+    if (item.is_empty() || !is_allowed_lifecycle(item)) {
       if (error.is_empty()) {
         error = "jsbradge_lifecycle_invalid";
       }
@@ -36,7 +52,7 @@ PackedStringArray parse_lifecycle(const String &value, String &error) {
   return lifecycle;
 }
 
-Array parse_exports(const String &value) {
+Array parse_exports(const String &value, String &error) {
   Array exports;
   if (value.is_empty()) {
     return exports;
@@ -45,13 +61,16 @@ Array parse_exports(const String &value) {
   PackedStringArray parts = value.split(",");
   for (int i = 0; i < parts.size(); i += 1) {
     const String item = parts[i].strip_edges();
-    if (item.is_empty()) {
-      continue;
-    }
 
     PackedStringArray pair = item.split(":", false, 1);
     const String name = pair.size() > 0 ? pair[0].strip_edges() : "";
     const String type = pair.size() > 1 && !pair[1].strip_edges().is_empty() ? pair[1].strip_edges() : "variant";
+    if (!is_valid_export_name(name)) {
+      if (error.is_empty()) {
+        error = "jsbradge_exports_invalid";
+      }
+      continue;
+    }
     Dictionary export_metadata;
     export_metadata["name"] = name;
     export_metadata["type"] = type;
@@ -100,10 +119,13 @@ JsBradgeScriptMetadata parse_jsbradge_script_metadata(const String &source) {
     }
     if (directive.begins_with("owner ")) {
       metadata.owner = value_after_prefix(directive, "owner ");
+      if (!metadata.owner.is_empty() && metadata.owner != "typescript" && metadata.error.is_empty()) {
+        metadata.error = "jsbradge_owner_invalid";
+      }
       continue;
     }
     if (directive.begins_with("exports ")) {
-      metadata.exports = parse_exports(value_after_prefix(directive, "exports "));
+      metadata.exports = parse_exports(value_after_prefix(directive, "exports "), metadata.error);
     }
   }
 
@@ -111,6 +133,19 @@ JsBradgeScriptMetadata parse_jsbradge_script_metadata(const String &source) {
     metadata.error = "jsbradge_class_missing";
   }
   return metadata;
+}
+
+void validate_jsbradge_commercial_script_metadata(JsBradgeScriptMetadata &metadata) {
+  if (!metadata.error.is_empty()) {
+    return;
+  }
+  if (metadata.bundle_manifest_path.is_empty()) {
+    metadata.error = "jsbradge_manifest_missing";
+    return;
+  }
+  if (metadata.owner != "typescript") {
+    metadata.error = "jsbradge_owner_invalid";
+  }
 }
 
 } // namespace godot
