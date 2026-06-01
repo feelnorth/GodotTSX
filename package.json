@@ -32,6 +32,7 @@
     "test:native-script-language-scaffold": "node tests/native-script-language-scaffold-regression.cjs",
     "test:jsbradge-script-metadata": "node tests/jsbradge-script-metadata-regression.cjs",
     "test:commercial-ts-script-scaffold": "node tests/jsbradge-commercial-script-scaffold-regression.cjs",
+    "test:commercial-ts-bundle-manifest": "node tests/jsbradge-commercial-bundle-manifest-regression.cjs",
     "test:gdscript-bridge": "node tests/validate-gdscript-bridge-runtime.cjs && npm run test:godot-editor-ts-host-client",
     "test:wechat-host": "npm run build && node tests/wechat-host-regression.mjs",
     "test:wechat-wasm-transport": "npm run build && node tests/wechat-wasm-transport-regression.mjs",

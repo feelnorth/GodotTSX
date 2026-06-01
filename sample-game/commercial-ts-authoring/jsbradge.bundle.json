@@ -1,0 +1,12 @@
+{
+  "name": "commercial-ts-authoring",
+  "entry": "entry.js",
+  "owner": "typescript",
+  "scripts": [
+    {
+      "className": "CommercialAuthoringDemo",
+      "source": "res://scripts/ts/CommercialAuthoringDemo.ts"
+    }
+  ],
+  "platforms": ["editor", "windows", "android", "ios", "wechat", "douyin"]
+}
