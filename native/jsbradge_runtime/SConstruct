@@ -5,17 +5,30 @@ env = SConscript("godot-cpp/SConstruct")
 env.Append(CPPPATH=["src"])
 quickjs_dir = "third_party/quickjs-ng"
 env.Append(CPPPATH=[quickjs_dir])
+if ARGUMENTS.get("platform", env.get("platform", "windows")) == "windows":
+    env.Append(CFLAGS=["/std:c11"])
 
 quickjs_sources = [
     f"{quickjs_dir}/quickjs.c",
-    f"{quickjs_dir}/quickjs-libc.c",
     f"{quickjs_dir}/libregexp.c",
     f"{quickjs_dir}/libunicode.c",
-    f"{quickjs_dir}/cutils.c",
     f"{quickjs_dir}/dtoa.c",
 ]
 sources = Glob("src/*.cpp") + quickjs_sources
-target_path = os.path.join("bin", "jsbradge_runtime")
+platform_name = ARGUMENTS.get("platform", env.get("platform", "windows"))
+target_name = ARGUMENTS.get("target", env.get("target", "template_debug"))
+configuration = "debug" if "debug" in str(target_name) else "release"
+target_path = os.path.join(
+    "..",
+    "..",
+    "godot-js-bridge-demo",
+    "addons",
+    "jsbradge_runtime",
+    "bin",
+    str(platform_name),
+    configuration,
+    "jsbradge_runtime",
+)
 library = env.SharedLibrary(target=target_path, source=sources)
 
 Default(library)
