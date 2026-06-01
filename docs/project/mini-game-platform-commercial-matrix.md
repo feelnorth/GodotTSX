@@ -5,6 +5,7 @@
 | 平台 | 能力组 | 状态 | 验收命令 |
 | --- | --- | --- | --- |
 | Godot 编辑器 | 内嵌 JS 引擎 | 已门禁，等待最终闭合 | `npm run test:godot-embedded-js-runtime` |
+| Godot 原生脚本槽位 | .ts/.js Script 资源 | 已门禁，等待平台人工验收 | `npm run test:native-ts-script-slot-commercial-acceptance`、`npm run test:godot-native-ts-script-slot`、`npm run test:collect-godot-script-slot-resources` |
 | Windows | 内嵌 JS 引擎导出 | 已门禁，等待最终闭合 | `npm run test:windows-embedded-runtime`、`npm run test:godot-windows-embedded-export` |
 | Android | 内嵌 JS 引擎导出 | 已门禁，等待最终闭合 | `npm run test:godot-android-embedded-export` |
 | iOS | 内嵌 JS 引擎导出 | 需要 macOS runner 真实验收 | `npm run test:godot-ios-embedded-export` |
@@ -24,4 +25,4 @@
 | 抖音 | 商业发布报告 | 已门禁 | `npm run test:douyin-commercial-release` |
 | 抖音 | 开放能力缺失路径 | 平台不支持但明确失败 | `npm run test:godot-douyin-sdk` |
 
-当前状态：微信 Puerts 商业矩阵闭合，抖音 Puerts-like 商业能力对齐阶段闭合；Godot 编辑器、Windows、Android 已接入内嵌 JS 引擎门禁，iOS 需要 macOS runner 真实验收后才能纳入最终闭合；QQ、快手等平台尚未纳入本阶段验收。
+当前状态：微信 Puerts 商业矩阵闭合，抖音 Puerts-like 商业能力对齐阶段闭合；Godot 编辑器、Windows、Android 已接入内嵌 JS 引擎门禁；Godot 原生脚本槽位已进入编辑器/小游戏包双运行时门禁；iOS 需要 macOS runner 真实验收后才能纳入最终闭合；QQ、快手等平台尚未纳入本阶段验收。

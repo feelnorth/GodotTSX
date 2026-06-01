@@ -14,6 +14,7 @@ const iosAcceptanceRequired =
 for (const script of [
   "test:mini-game-platform-contract",
   "test:embedded-js-runtime-commercial-acceptance",
+  "test:native-ts-script-slot-commercial-acceptance",
   "test:wechat-commercial-final-acceptance",
   "test:godot-douyin-sdk",
   "test:douyin-host",

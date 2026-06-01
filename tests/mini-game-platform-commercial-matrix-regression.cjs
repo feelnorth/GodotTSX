@@ -26,11 +26,15 @@ assert.match(matrix, /^# 小游戏跨平台商业矩阵/m);
 assert.match(matrix, /\| 微信 \|/);
 assert.match(matrix, /\| 抖音 \|/);
 assert.match(matrix, /\| Godot 编辑器 \| 内嵌 JS 引擎 \|/);
+assert.match(matrix, /\| Godot 原生脚本槽位 \| \.ts\/\.js Script 资源 \| 已门禁，等待平台人工验收 \|/);
 assert.match(matrix, /\| Windows \| 内嵌 JS 引擎导出 \|/);
 assert.match(matrix, /\| Android \| 内嵌 JS 引擎导出 \|/);
 assert.match(matrix, /\| iOS \| 内嵌 JS 引擎导出 \| 需要 macOS runner 真实验收 \|/);
 assert.match(matrix, /test:embedded-js-runtime-commercial-acceptance/);
+assert.match(matrix, /test:native-ts-script-slot-commercial-acceptance/);
 assert.match(matrix, /test:godot-embedded-js-runtime/);
+assert.match(matrix, /test:godot-native-ts-script-slot/);
+assert.match(matrix, /test:collect-godot-script-slot-resources/);
 assert.match(matrix, /test:windows-embedded-runtime/);
 assert.match(matrix, /test:godot-windows-embedded-export/);
 assert.match(matrix, /test:godot-android-embedded-export/);
@@ -47,6 +51,20 @@ assert.match(matrix, /test:douyin-media-resource-stage-c/);
 assert.match(matrix, /test:douyin-platform-extensions-stage-d/);
 assert.match(matrix, /test:douyin-commercial-final-acceptance/);
 
+const packageJson = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
+assert.match(
+  packageJson.scripts["test:native-ts-script-slot-commercial-acceptance"] || "",
+  /test:godot-native-ts-script-slot/,
+);
+assert.match(
+  packageJson.scripts["test:native-ts-script-slot-commercial-acceptance"] || "",
+  /test:wechat-minigame-package/,
+);
+assert.match(
+  packageJson.scripts["test:native-ts-script-slot-commercial-acceptance"] || "",
+  /test:douyin-minigame-package/,
+);
+
 const embeddedAcceptance = fs.readFileSync(
   path.join(root, "tests", "embedded-js-runtime-commercial-acceptance.cjs"),
   "utf8",
@@ -57,8 +75,13 @@ const crossPlatformAcceptance = fs.readFileSync(
 );
 assert.match(embeddedAcceptance, /JSBRADGE_IOS_ACCEPTANCE_REQUIRED/);
 assert.match(embeddedAcceptance, /test:godot-ios-embedded-export/);
+assert.match(embeddedAcceptance, /test:native-script-language-scaffold/);
+assert.match(embeddedAcceptance, /test:jsbradge-script-metadata/);
+assert.match(embeddedAcceptance, /test:godot-native-ts-script-slot/);
+assert.match(embeddedAcceptance, /test:collect-godot-script-slot-resources/);
 assert.match(embeddedAcceptance, /iOS is not closed on this non-macOS runner/);
 assert.match(crossPlatformAcceptance, /JSBRADGE_FINAL_COMMERCIAL_ACCEPTANCE/);
+assert.match(crossPlatformAcceptance, /test:native-ts-script-slot-commercial-acceptance/);
 assert.match(crossPlatformAcceptance, /test:godot-ios-embedded-export/);
 assert.match(crossPlatformAcceptance, /iOS requires macOS runner before final dual-runtime closure/);
 

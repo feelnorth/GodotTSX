@@ -10,6 +10,16 @@ const outputPath = path.join(root, "docs", "project", "mini-game-platform-commer
 const rows = [
   ["Godot 编辑器", "内嵌 JS 引擎", "已门禁，等待最终闭合", "test:godot-embedded-js-runtime"],
   [
+    "Godot 原生脚本槽位",
+    ".ts/.js Script 资源",
+    "已门禁，等待平台人工验收",
+    [
+      "test:native-ts-script-slot-commercial-acceptance",
+      "test:godot-native-ts-script-slot",
+      "test:collect-godot-script-slot-resources",
+    ],
+  ],
+  [
     "Windows",
     "内嵌 JS 引擎导出",
     "已门禁，等待最终闭合",
@@ -17,7 +27,12 @@ const rows = [
   ],
   ["Android", "内嵌 JS 引擎导出", "已门禁，等待最终闭合", "test:godot-android-embedded-export"],
   ["iOS", "内嵌 JS 引擎导出", "需要 macOS runner 真实验收", "test:godot-ios-embedded-export"],
-  ["内嵌运行时", "商业验收聚合", "已接入 Android/Windows/编辑器，iOS 需 macOS", "test:embedded-js-runtime-commercial-acceptance"],
+  [
+    "内嵌运行时",
+    "商业验收聚合",
+    "已接入 Android/Windows/编辑器，iOS 需 macOS",
+    "test:embedded-js-runtime-commercial-acceptance",
+  ],
   ["微信", "宿主入口", "已门禁", "test:wechat-commercial-final-acceptance"],
   ["微信", "商业包结构", "已门禁", "test:wechat-minigame-package"],
   ["微信", "商业发布报告", "已门禁", "test:wechat-commercial-release"],
@@ -49,7 +64,7 @@ function render() {
     "| --- | --- | --- | --- |",
     ...rows.map(row => `| ${row[0]} | ${row[1]} | ${row[2]} | ${renderCommand(row[3])} |`),
     "",
-    "当前状态：微信 Puerts 商业矩阵闭合，抖音 Puerts-like 商业能力对齐阶段闭合；Godot 编辑器、Windows、Android 已接入内嵌 JS 引擎门禁，iOS 需要 macOS runner 真实验收后才能纳入最终闭合；QQ、快手等平台尚未纳入本阶段验收。",
+    "当前状态：微信 Puerts 商业矩阵闭合，抖音 Puerts-like 商业能力对齐阶段闭合；Godot 编辑器、Windows、Android 已接入内嵌 JS 引擎门禁；Godot 原生脚本槽位已进入编辑器/小游戏包双运行时门禁；iOS 需要 macOS runner 真实验收后才能纳入最终闭合；QQ、快手等平台尚未纳入本阶段验收。",
   ].join("\n") + "\n";
 }
 

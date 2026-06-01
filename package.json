@@ -53,6 +53,7 @@
     "test:embedded-js-runtime-commercial-acceptance": "node tests/embedded-js-runtime-commercial-acceptance.cjs",
     "test:godot-native-ts-script-slot": "node tests/run-godot-native-ts-script-slot-validation.cjs",
     "test:collect-godot-script-slot-resources": "node tests/collect-godot-script-slot-resources-regression.cjs",
+    "test:native-ts-script-slot-commercial-acceptance": "npm run test:native-script-language-scaffold && npm run test:jsbradge-script-metadata && npm run test:godot-native-ts-script-slot && npm run test:collect-godot-script-slot-resources && npm run test:wechat-minigame-package && npm run test:douyin-minigame-package",
     "test:generator": "npm run generate:godot-api && npm run build && node tests/godot-api-generator-regression.mjs && npm run test:generator-errors",
     "test:generator-errors": "node tests/godot-api-generator-errors-regression.mjs",
     "test:commercial": "npm run test:godot-commercial-api-boundary && npm run generate:godot-api && npm run build && npm run test:editor-ts-host-boundary && node tests/commercial-validation.mjs",
