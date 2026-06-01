@@ -43,6 +43,8 @@
     "test:godot-editor-ts-host-client": "node tests/godot-editor-ts-host-client-regression.cjs",
     "test:godot-editor-ts-host": "npm run build && node tests/run-godot-editor-ts-host-validation.cjs",
     "test:godot-embedded-js-runtime": "node tests/run-godot-embedded-js-runtime-validation.cjs",
+    "test:windows-embedded-runtime": "node tests/windows-embedded-runtime-regression.cjs",
+    "test:godot-windows-embedded-export": "node tests/run-godot-windows-embedded-export.cjs",
     "test:generator": "npm run generate:godot-api && npm run build && node tests/godot-api-generator-regression.mjs && npm run test:generator-errors",
     "test:generator-errors": "node tests/godot-api-generator-errors-regression.mjs",
     "test:commercial": "npm run test:godot-commercial-api-boundary && npm run generate:godot-api && npm run build && npm run test:editor-ts-host-boundary && node tests/commercial-validation.mjs",

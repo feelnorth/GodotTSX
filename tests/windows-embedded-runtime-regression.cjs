@@ -1,0 +1,59 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const root = path.resolve(__dirname, "..");
+const projectPath = path.join(root, "godot-js-bridge-demo");
+const exportPresets = fs.readFileSync(path.join(projectPath, "export_presets.cfg"), "utf8");
+const gdextension = fs.readFileSync(
+  path.join(projectPath, "addons", "jsbradge_runtime", "jsbradge_runtime.gdextension"),
+  "utf8",
+);
+
+const windowsPreset = findPresetByName(exportPresets, "Windows Embedded JS");
+assert.ok(windowsPreset, "Windows Embedded JS preset not found.");
+assert.equal(windowsPreset.platform, "\"Windows Desktop\"");
+assert.match(windowsPreset.include_filter, /addons\/jsbradge_runtime\/bin\/windows\/release\/jsbradge_runtime\.dll/);
+assert.match(windowsPreset.exclude_filter, /addons\/jsbradge_runtime\/bin\/windows\/debug\/\*\*/);
+assert.match(windowsPreset.exclude_filter, /addons\/jsbradge_runtime\/bin\/\*\*\/\*\.lib/);
+assert.match(windowsPreset.exclude_filter, /addons\/jsbradge_runtime\/bin\/\*\*\/\*\.exp/);
+assert.match(windowsPreset.exclude_filter, /extension_api\.json/);
+assert.equal(windowsPreset.export_path, "\"build/windows-embedded-js/JsBradge.exe\"");
+
+assert.match(gdextension, /windows\.debug\.x86_64\s*=\s*"res:\/\/addons\/jsbradge_runtime\/bin\/windows\/debug\/jsbradge_runtime\.dll"/);
+assert.match(gdextension, /windows\.release\.x86_64\s*=\s*"res:\/\/addons\/jsbradge_runtime\/bin\/windows\/release\/jsbradge_runtime\.dll"/);
+assert.ok(
+  fs.existsSync(path.join(projectPath, "addons", "jsbradge_runtime", "bin", "windows", "debug", "jsbradge_runtime.dll")),
+  "Expected Windows debug native runtime DLL.",
+);
+assert.ok(
+  fs.existsSync(path.join(projectPath, "addons", "jsbradge_runtime", "bin", "windows", "release", "jsbradge_runtime.dll")),
+  "Expected Windows release native runtime DLL.",
+);
+
+console.log("Windows embedded runtime regression passed.");
+
+function findPresetByName(contents, name) {
+  let current = null;
+  const presets = [];
+  for (const line of contents.split(/\r?\n/)) {
+    const presetMatch = line.match(/^\[preset\.(\d+)\]$/);
+    if (presetMatch) {
+      current = {};
+      presets.push(current);
+      continue;
+    }
+    if (/^\[preset\.\d+\.options\]$/.test(line)) {
+      current = null;
+      continue;
+    }
+    if (!current) {
+      continue;
+    }
+    const keyValueMatch = line.match(/^([^=]+)=(.*)$/);
+    if (keyValueMatch) {
+      current[keyValueMatch[1]] = keyValueMatch[2];
+    }
+  }
+  return presets.find(preset => preset.name === `"${name}"`) ?? null;
+}
