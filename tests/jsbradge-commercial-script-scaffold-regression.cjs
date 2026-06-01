@@ -59,6 +59,8 @@ const missingManifestFile = childProcess.spawnSync(
     "MissingManifestFile",
     "--script",
     path.join(tmp, "MissingManifestFile.ts"),
+    "--resource-script",
+    "res://scripts/ts/MissingManifestFile.ts",
     "--manifest",
     manifestResourcePath,
   ],
@@ -66,6 +68,24 @@ const missingManifestFile = childProcess.spawnSync(
 );
 assert.notEqual(missingManifestFile.status, 0);
 assert.match(`${missingManifestFile.stdout}${missingManifestFile.stderr}`, /missing_argument: --manifest-file/);
+
+const missingResourceScript = childProcess.spawnSync(
+  process.execPath,
+  [
+    path.join(root, "tools/create-jsbradge-script/create-jsbradge-script.cjs"),
+    "--class",
+    "MissingResourceScript",
+    "--script",
+    path.join(tmp, "MissingResourceScript.ts"),
+    "--manifest",
+    manifestResourcePath,
+    "--manifest-file",
+    path.join(tmp, "missing-resource-script.bundle.json"),
+  ],
+  { cwd: root, encoding: "utf8" },
+);
+assert.notEqual(missingResourceScript.status, 0);
+assert.match(`${missingResourceScript.stdout}${missingResourceScript.stderr}`, /missing_argument: --resource-script/);
 
 const guide = fs.readFileSync(path.join(root, "docs/project/commercial-ts-authoring-guide.md"), "utf8");
 assert.match(guide, /^# 商业 TS Authoring 指南/m);

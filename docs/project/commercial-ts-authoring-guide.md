@@ -20,7 +20,7 @@ npm run create:jsbradge-script -- --class PlayerController --script godot-js-bri
 // @jsbradge owner typescript
 ```
 
-`class` 对应导出的 TypeScript 类名；`manifest` 指向 bundle manifest；`runtime` 指向场景中的 `JsBradgeRuntime` 节点；`lifecycle` 声明需要接收的 Godot 生命周期事件；`owner` 必须为 `typescript`。
+`class` 对应导出的 TypeScript 类名；`manifest` 指向 bundle manifest 的 Godot 资源路径；`resource-script` 是必填的脚本 Godot 资源路径，并写入 manifest 的 `scripts[].source`；`runtime` 指向场景中的 `JsBradgeRuntime` 节点；`lifecycle` 声明需要接收的 Godot 生命周期事件；`owner` 必须为 `typescript`。
 
 ## Metadata 错误码
 
