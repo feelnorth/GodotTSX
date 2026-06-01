@@ -16,13 +16,14 @@ void JsBradgeRuntime::_bind_methods() {
 }
 
 void JsBradgeRuntime::initialize_runtime(const Dictionary &options) {
-  initialized = true;
+  initialized = quickjs.initialize();
   if (options.has("bundleName")) {
     bundle_name = String(options["bundleName"]);
   }
 }
 
 void JsBradgeRuntime::load_bundle_manifest(const Dictionary &manifest) {
+  quickjs.evaluate("globalThis.__jsbradgeNativeRuntimeReady = true; 'ok';", "jsbradge-bootstrap.js");
   if (manifest.has("name")) {
     bundle_name = String(manifest["name"]);
   }
@@ -55,6 +56,7 @@ Dictionary JsBradgeRuntime::get_runtime_snapshot() const {
 }
 
 void JsBradgeRuntime::dispose_runtime() {
+  quickjs.dispose();
   initialized = false;
   bundle_name = "";
 }

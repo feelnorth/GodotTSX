@@ -1,0 +1,23 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const root = path.resolve(__dirname, "..");
+const nativeDir = path.join(root, "native", "jsbradge_runtime");
+const sconstruct = fs.readFileSync(path.join(nativeDir, "SConstruct"), "utf8");
+const quickjsHeader = fs.readFileSync(path.join(nativeDir, "src", "quickjs_runtime.h"), "utf8");
+const quickjsSource = fs.readFileSync(path.join(nativeDir, "src", "quickjs_runtime.cpp"), "utf8");
+const runtimeSource = fs.readFileSync(path.join(nativeDir, "src", "jsbradge_runtime.cpp"), "utf8");
+
+assert.match(sconstruct, /third_party\/quickjs-ng/);
+assert.match(sconstruct, /quickjs\.c/);
+assert.match(quickjsHeader, /JSRuntime \*runtime/);
+assert.match(quickjsHeader, /JSContext \*context/);
+assert.match(quickjsSource, /JS_NewRuntime/);
+assert.match(quickjsSource, /JS_NewContext/);
+assert.match(quickjsSource, /JS_Eval/);
+assert.match(quickjsSource, /JS_FreeRuntime/);
+assert.match(runtimeSource, /quickjs\.initialize/);
+assert.match(runtimeSource, /quickjs\.evaluate/);
+
+console.log("Native QuickJS runtime regression passed.");

@@ -1,5 +1,7 @@
 #pragma once
 
+#include "quickjs_runtime.h"
+
 #include <godot_cpp/classes/node.hpp>
 #include <godot_cpp/variant/dictionary.hpp>
 #include <godot_cpp/variant/string.hpp>
@@ -25,6 +27,7 @@ protected:
 private:
   bool initialized = false;
   String bundle_name;
+  QuickJsRuntime quickjs;
 };
 
 } // namespace godot
