@@ -4,7 +4,7 @@
 
 **Goal:** 让 `.ts` / `.js` 能作为 Godot 原生 `Script` 资源挂到节点 `script` 槽位，并继续复用现有内嵌 JS 引擎与小游戏宿主 JS VM 双运行时。
 
-**Architecture:** 在 GDExtension 中新增 `JsBradgeScriptLanguage`、`JsBradgeScript`、`JsBradgeScriptInstance` 和 `.ts/.js` 资源加载器，注册到 `ScriptServer` / `ResourceLoader`。脚本实例只负责把 Godot 生命周期转成现有 `JsBradgeRuntime.dispatch_behaviour_event`，不新增第二套业务运行时；小游戏导出通过共享的脚本槽位资源收集器把同一份 TS/JS bundle 打进微信/抖音包。
+**Architecture:** 在 GDExtension 中新增 `JsBradgeScriptLanguage`、`JsBradgeScript`、`JsBradgeScriptInstance` 和 `.ts/.js` 资源加载器，通过 `Engine::register_script_language` / `ResourceLoader` 注册。脚本实例只负责把 Godot 生命周期转成现有 `JsBradgeRuntime.dispatch_behaviour_event`，不新增第二套业务运行时；小游戏导出通过共享的脚本槽位资源收集器把同一份 TS/JS bundle 打进微信/抖音包。
 
 **Tech Stack:** Godot 4.6 GDExtension C++、godot-cpp、QuickJS-ng、GDScript headless validation、Node.js package validators、Superpowers TDD/review workflow。
 
@@ -37,7 +37,7 @@
 - `native/jsbradge_runtime/src/jsbradge_script_resource_loader.h/.cpp`
   `.ts/.js` 到 `JsBradgeScript` 的 ResourceFormatLoader。
 - `native/jsbradge_runtime/src/register_types.cpp`
-  按 `MODULE_INITIALIZATION_LEVEL_SERVERS` 注册 ScriptLanguage/ResourceFormatLoader，按 `SCENE` 注册 `JsBradgeRuntime`。
+  在 `MODULE_INITIALIZATION_LEVEL_SCENE` 注册 `JsBradgeRuntime`、ScriptLanguage 单例和 ResourceFormatLoader。
 - `native/jsbradge_runtime/src/jsbradge_runtime.h/.cpp`
   增加 dispatch history、instance count、debug snapshot，供 headless 验收证明生命周期真实触发。
 - `godot-js-bridge-demo/scripts/ts/JSNativeScriptDemo.ts`
@@ -391,9 +391,10 @@ for (const relativePath of expectedFiles) {
 }
 
 const registerTypes = fs.readFileSync(path.join(root, "native/jsbradge_runtime/src/register_types.cpp"), "utf8");
-assert.match(registerTypes, /ScriptServer::register_language/);
+assert.match(registerTypes, /JsBradgeScriptLanguage::get_or_create_singleton/);
+assert.match(registerTypes, /JsBradgeScriptLanguage::delete_singleton/);
 assert.match(registerTypes, /ResourceLoader::get_singleton\(\)->add_resource_format_loader/);
-assert.match(registerTypes, /MODULE_INITIALIZATION_LEVEL_SERVERS/);
+assert.match(registerTypes, /MODULE_INITIALIZATION_LEVEL_SCENE/);
 assert.match(registerTypes, /ClassDB::register_class<JsBradgeRuntime>/);
 assert.match(registerTypes, /ClassDB::register_class<JsBradgeScript>/);
 assert.match(registerTypes, /ClassDB::register_class<JsBradgeScriptLanguage>/);
@@ -401,6 +402,8 @@ assert.match(registerTypes, /ClassDB::register_class<JsBradgeScriptResourceLoade
 assert.doesNotMatch(registerTypes, /JsScriptComponent/);
 
 const scriptLanguage = fs.readFileSync(path.join(root, "native/jsbradge_runtime/src/jsbradge_script_language.cpp"), "utf8");
+assert.match(scriptLanguage, /Engine::get_singleton\(\)->register_script_language/);
+assert.match(scriptLanguage, /Engine::get_singleton\(\)->unregister_script_language/);
 assert.match(scriptLanguage, /String JsBradgeScriptLanguage::_get_name/);
 assert.match(scriptLanguage, /return "JsBradgeTS"/);
 assert.match(scriptLanguage, /String JsBradgeScriptLanguage::_get_extension/);
@@ -457,8 +460,15 @@ public:
   Dictionary _validate(const String &script, const String &path, bool validate_functions, bool validate_errors,
       bool validate_warnings, bool validate_safe_lines) const override;
 
+  static JsBradgeScriptLanguage *get_singleton();
+  static JsBradgeScriptLanguage *get_or_create_singleton();
+  static void delete_singleton();
+
 protected:
   static void _bind_methods();
+
+private:
+  static JsBradgeScriptLanguage *singleton;
 };
 
 } // namespace godot
@@ -471,7 +481,9 @@ Create `native/jsbradge_runtime/src/jsbradge_script_language.cpp`:
 
 #include "jsbradge_script.h"
 
+#include <godot_cpp/classes/engine.hpp>
 #include <godot_cpp/core/class_db.hpp>
+#include <godot_cpp/core/memory.hpp>
 #include <godot_cpp/variant/packed_string_array.hpp>
 
 namespace godot {
@@ -490,8 +502,7 @@ PackedStringArray JsBradgeScriptLanguage::_get_recognized_extensions() const {
 }
 
 Object *JsBradgeScriptLanguage::_create_script() const {
-  JsBradgeScript *script = memnew(JsBradgeScript);
-  return script;
+  return memnew(JsBradgeScript);
 }
 
 Dictionary JsBradgeScriptLanguage::_validate(const String &script, const String &path, bool, bool, bool, bool) const {
@@ -506,10 +517,30 @@ Dictionary JsBradgeScriptLanguage::_validate(const String &script, const String 
   return result;
 }
 
+JsBradgeScriptLanguage *JsBradgeScriptLanguage::get_singleton() {
+  return singleton;
+}
+
+JsBradgeScriptLanguage *JsBradgeScriptLanguage::get_or_create_singleton() {
+  if (singleton == nullptr) {
+    singleton = memnew(JsBradgeScriptLanguage);
+    Engine::get_singleton()->register_script_language(singleton);
+  }
+  return singleton;
+}
+
+void JsBradgeScriptLanguage::delete_singleton() {
+  if (singleton != nullptr) {
+    Engine::get_singleton()->unregister_script_language(singleton);
+    memdelete(singleton);
+    singleton = nullptr;
+  }
+}
+
+JsBradgeScriptLanguage *JsBradgeScriptLanguage::singleton = nullptr;
+
 } // namespace godot
 ```
-
-If the exact godot-cpp method signatures differ during compile, update the signatures to match generated headers and keep the same behaviour.
 
 - [ ] **Step 3: Implement `JsBradgeScript`**
 
@@ -521,6 +552,7 @@ Create `native/jsbradge_runtime/src/jsbradge_script.h`:
 #include "jsbradge_script_metadata.h"
 
 #include <godot_cpp/classes/script_extension.hpp>
+#include <godot_cpp/classes/script_language.hpp>
 #include <godot_cpp/variant/string.hpp>
 
 namespace godot {
@@ -560,8 +592,8 @@ Create `native/jsbradge_runtime/src/jsbradge_script.cpp`:
 ```cpp
 #include "jsbradge_script.h"
 
-#include <godot_cpp/classes/script_language.hpp>
-#include <godot_cpp/classes/script_server.hpp>
+#include "jsbradge_script_language.h"
+
 #include <godot_cpp/core/class_db.hpp>
 
 namespace godot {
@@ -584,13 +616,7 @@ Error JsBradgeScript::_reload(bool) {
   return metadata.error.is_empty() ? OK : ERR_PARSE_ERROR;
 }
 ScriptLanguage *JsBradgeScript::_get_language() const {
-  for (int i = 0; i < ScriptServer::get_language_count(); i += 1) {
-    ScriptLanguage *language = ScriptServer::get_language(i);
-    if (language != nullptr && language->get_name() == "JsBradgeTS") {
-      return language;
-    }
-  }
-  return nullptr;
+  return JsBradgeScriptLanguage::get_singleton();
 }
 bool JsBradgeScript::_is_valid() const { return metadata.error.is_empty(); }
 void JsBradgeScript::set_source_path(const String &path) { source_path = path; }
@@ -692,43 +718,40 @@ Modify `native/jsbradge_runtime/src/register_types.cpp`:
 
 #include <gdextension_interface.h>
 #include <godot_cpp/classes/resource_loader.hpp>
-#include <godot_cpp/classes/script_server.hpp>
+#include <godot_cpp/classes/ref.hpp>
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/core/defs.hpp>
 #include <godot_cpp/godot.hpp>
-#include <godot_cpp/templates/ref.hpp>
 
 using namespace godot;
 
-static Ref<JsBradgeScriptLanguage> jsbradge_script_language;
 static Ref<JsBradgeScriptResourceLoader> jsbradge_script_resource_loader;
 
 void initialize_jsbradge_runtime_module(ModuleInitializationLevel level) {
-  if (level == MODULE_INITIALIZATION_LEVEL_SERVERS) {
-    ClassDB::register_class<JsBradgeScript>();
-    ClassDB::register_class<JsBradgeScriptLanguage>();
-    ClassDB::register_class<JsBradgeScriptResourceLoader>();
-    jsbradge_script_language.instantiate();
-    jsbradge_script_resource_loader.instantiate();
-    ScriptServer::register_language(jsbradge_script_language.ptr());
-    ResourceLoader::get_singleton()->add_resource_format_loader(jsbradge_script_resource_loader);
+  if (level != MODULE_INITIALIZATION_LEVEL_SCENE) {
+    return;
   }
-  if (level == MODULE_INITIALIZATION_LEVEL_SCENE) {
-    ClassDB::register_class<JsBradgeRuntime>();
-  }
+
+  ClassDB::register_class<JsBradgeRuntime>();
+  ClassDB::register_class<JsBradgeScript>();
+  ClassDB::register_class<JsBradgeScriptLanguage>();
+  ClassDB::register_class<JsBradgeScriptResourceLoader>();
+
+  JsBradgeScriptLanguage::get_or_create_singleton();
+  jsbradge_script_resource_loader.instantiate();
+  ResourceLoader::get_singleton()->add_resource_format_loader(jsbradge_script_resource_loader);
 }
 
 void uninitialize_jsbradge_runtime_module(ModuleInitializationLevel level) {
-  if (level == MODULE_INITIALIZATION_LEVEL_SERVERS) {
-    if (jsbradge_script_language.is_valid()) {
-      ScriptServer::unregister_language(jsbradge_script_language.ptr());
-    }
-    if (jsbradge_script_resource_loader.is_valid()) {
-      ResourceLoader::get_singleton()->remove_resource_format_loader(jsbradge_script_resource_loader);
-    }
-    jsbradge_script_language.unref();
+  if (level != MODULE_INITIALIZATION_LEVEL_SCENE) {
+    return;
+  }
+
+  if (jsbradge_script_resource_loader.is_valid()) {
+    ResourceLoader::get_singleton()->remove_resource_format_loader(jsbradge_script_resource_loader);
     jsbradge_script_resource_loader.unref();
   }
+  JsBradgeScriptLanguage::delete_singleton();
 }
 
 extern "C" {
@@ -739,7 +762,7 @@ GDExtensionBool GDE_EXPORT jsbradge_runtime_library_init(
   GDExtensionBinding::InitObject init_obj(get_proc_address, library, initialization);
   init_obj.register_initializer(initialize_jsbradge_runtime_module);
   init_obj.register_terminator(uninitialize_jsbradge_runtime_module);
-  init_obj.set_minimum_library_initialization_level(MODULE_INITIALIZATION_LEVEL_SERVERS);
+  init_obj.set_minimum_library_initialization_level(MODULE_INITIALIZATION_LEVEL_SCENE);
   return init_obj.init();
 }
 }

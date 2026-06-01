@@ -1,0 +1,39 @@
+#pragma once
+
+#include "jsbradge_script_metadata.h"
+
+#include <godot_cpp/classes/script_language.hpp>
+#include <godot_cpp/classes/script_extension.hpp>
+#include <godot_cpp/variant/string.hpp>
+#include <godot_cpp/variant/string_name.hpp>
+
+namespace godot {
+
+class JsBradgeScript : public ScriptExtension {
+  GDCLASS(JsBradgeScript, ScriptExtension)
+
+public:
+  bool _can_instantiate() const override;
+  StringName _get_instance_base_type() const override;
+  void *_instance_create(Object *for_object) const override;
+  bool _has_source_code() const override;
+  String _get_source_code() const override;
+  void _set_source_code(const String &code) override;
+  Error _reload(bool keep_state) override;
+  ScriptLanguage *_get_language() const override;
+  bool _is_valid() const override;
+
+  void set_source_path(const String &path);
+  String get_source_path() const;
+  JsBradgeScriptMetadata get_metadata() const;
+
+protected:
+  static void _bind_methods();
+
+private:
+  String source_path;
+  String source_code;
+  JsBradgeScriptMetadata metadata;
+};
+
+} // namespace godot
