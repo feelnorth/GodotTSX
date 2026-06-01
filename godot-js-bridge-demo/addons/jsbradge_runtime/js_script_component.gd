@@ -11,6 +11,9 @@ class_name JsScriptComponent
 var _runtime: Object
 var _target: Node
 var _started := false
+var _last_dispatch_result = null
+var _dispatch_results_by_type: Dictionary = {}
+var _debug_events: Array[Dictionary] = []
 
 
 func _ready() -> void:
@@ -41,8 +44,11 @@ func _start_js_component() -> void:
 		return
 	if object_handle == "":
 		object_handle = "js_component_%s_%d" % [String(_target.name).replace(" ", "_"), _target.get_instance_id()]
-	if bundle_manifest_path != "" and _runtime.has_method("load_bundle_manifest"):
-		_runtime.load_bundle_manifest(_load_manifest(bundle_manifest_path))
+	var manifest := _load_manifest(bundle_manifest_path) if bundle_manifest_path != "" else {}
+	if _runtime.has_method("initialize_runtime"):
+		_runtime.initialize_runtime({ "bundleName": String(manifest.get("name", js_class_name)) })
+	if not manifest.is_empty() and _runtime.has_method("load_bundle_manifest"):
+		_runtime.load_bundle_manifest(manifest)
 	_started = true
 	_dispatch("godot.behaviour.start", {
 		"className": js_class_name,
@@ -52,12 +58,28 @@ func _start_js_component() -> void:
 
 
 func _dispatch(event_type: String, payload: Dictionary) -> void:
+	var event := {
+		"type": event_type,
+		"payload": payload,
+		"timestamp": Time.get_ticks_msec()
+	}
+	_debug_events.append(event)
+	if _debug_events.size() > 200:
+		_debug_events.pop_front()
 	if _runtime != null and _runtime.has_method("dispatch_behaviour_event"):
-		_runtime.dispatch_behaviour_event({
-			"type": event_type,
-			"payload": payload,
-			"timestamp": Time.get_ticks_msec()
-		})
+		_last_dispatch_result = _runtime.dispatch_behaviour_event(event)
+		_dispatch_results_by_type[event_type] = _last_dispatch_result
+
+
+func get_debug_snapshot() -> Dictionary:
+	return {
+		"started": _started,
+		"runtimePath": String(runtime_path),
+		"targetNodePath": String(target_node_path),
+		"eventCount": _debug_events.size(),
+		"lastDispatchResult": _last_dispatch_result if typeof(_last_dispatch_result) == TYPE_DICTIONARY else {},
+		"dispatchResultsByType": _dispatch_results_by_type.duplicate(true),
+	}
 
 
 func _load_manifest(path: String) -> Dictionary:

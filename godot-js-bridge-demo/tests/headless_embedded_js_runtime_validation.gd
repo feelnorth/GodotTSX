@@ -26,10 +26,37 @@ func _init() -> void:
 		printerr("embedded_runtime_engine_invalid")
 		quit(1)
 		return
+	if not bool(snapshot.get("initialized", false)):
+		printerr("embedded_runtime_not_initialized")
+		quit(1)
+		return
 
 	var component: Node = scene.find_child("JsScriptComponent", true, false)
 	if component == null:
 		printerr("js_script_component_missing")
+		quit(1)
+		return
+	if String(component.get("runtime_path")) != "../JsBradgeRuntime":
+		printerr("js_script_component_runtime_path_invalid")
+		quit(1)
+		return
+	if not component.has_method("get_debug_snapshot"):
+		printerr("js_script_component_debug_snapshot_missing")
+		quit(1)
+		return
+	var component_snapshot: Dictionary = component.get_debug_snapshot()
+	if not bool(component_snapshot.get("started", false)):
+		printerr("js_script_component_not_started")
+		quit(1)
+		return
+	var dispatch_results_by_type: Dictionary = component_snapshot.get("dispatchResultsByType", {})
+	var start_dispatch: Dictionary = dispatch_results_by_type.get("godot.behaviour.start", {})
+	if String(start_dispatch.get("status", "")) != "native_runtime_scaffold":
+		printerr("js_script_component_native_dispatch_missing")
+		quit(1)
+		return
+	if String(start_dispatch.get("handle", "")) != "basketball_manager":
+		printerr("js_script_component_native_dispatch_handle_invalid")
 		quit(1)
 		return
 

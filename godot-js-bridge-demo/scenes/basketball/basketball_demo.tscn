@@ -111,6 +111,7 @@ bridge_runtime_path = NodePath("../BridgeRuntime")
 [node name="JSGameManagerHost" type="Node" parent="."]
 script = ExtResource("3_js_host")
 bridge_runtime_path = NodePath("../BridgeRuntime")
+runtime_backend_path = NodePath("")
 target_node_path = NodePath("..")
 js_class_name = "JSGameManager"
 object_handle = "basketball_manager"
