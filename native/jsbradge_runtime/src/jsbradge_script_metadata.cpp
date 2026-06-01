@@ -1,12 +1,63 @@
 #include "jsbradge_script_metadata.h"
 
-#include <godot_cpp/variant/packed_string_array.hpp>
+#include <godot_cpp/variant/dictionary.hpp>
 
 namespace godot {
 
 namespace {
 String value_after_prefix(const String &line, const String &prefix) {
   return line.substr(prefix.length()).strip_edges();
+}
+
+bool is_allowed_lifecycle(const String &value) {
+  return value == "start" || value == "update" || value == "physics_update" || value == "input" || value == "dispose";
+}
+
+PackedStringArray parse_lifecycle(const String &value, String &error) {
+  PackedStringArray lifecycle;
+  if (value.is_empty()) {
+    return lifecycle;
+  }
+
+  PackedStringArray parts = value.split(",");
+  for (int i = 0; i < parts.size(); i += 1) {
+    const String item = parts[i].strip_edges();
+    if (item.is_empty()) {
+      continue;
+    }
+    if (!is_allowed_lifecycle(item)) {
+      if (error.is_empty()) {
+        error = "jsbradge_lifecycle_invalid";
+      }
+      continue;
+    }
+    lifecycle.append(item);
+  }
+  return lifecycle;
+}
+
+Array parse_exports(const String &value) {
+  Array exports;
+  if (value.is_empty()) {
+    return exports;
+  }
+
+  PackedStringArray parts = value.split(",");
+  for (int i = 0; i < parts.size(); i += 1) {
+    const String item = parts[i].strip_edges();
+    if (item.is_empty()) {
+      continue;
+    }
+
+    PackedStringArray pair = item.split(":", false, 1);
+    const String name = pair.size() > 0 ? pair[0].strip_edges() : "";
+    const String type = pair.size() > 1 && !pair[1].strip_edges().is_empty() ? pair[1].strip_edges() : "variant";
+    Dictionary export_metadata;
+    export_metadata["name"] = name;
+    export_metadata["type"] = type;
+    exports.push_back(export_metadata);
+  }
+  return exports;
 }
 } // namespace
 
@@ -41,6 +92,18 @@ JsBradgeScriptMetadata parse_jsbradge_script_metadata(const String &source) {
       } else if (metadata.error.is_empty()) {
         metadata.error = "jsbradge_auto_process_invalid";
       }
+      continue;
+    }
+    if (directive.begins_with("lifecycle ")) {
+      metadata.lifecycle = parse_lifecycle(value_after_prefix(directive, "lifecycle "), metadata.error);
+      continue;
+    }
+    if (directive.begins_with("owner ")) {
+      metadata.owner = value_after_prefix(directive, "owner ");
+      continue;
+    }
+    if (directive.begins_with("exports ")) {
+      metadata.exports = parse_exports(value_after_prefix(directive, "exports "));
     }
   }
 
