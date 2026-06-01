@@ -5,6 +5,7 @@ signal js_behaviour_event(event_type: String, payload: Dictionary)
 
 @export var bridge_runtime_path: NodePath = NodePath("../BridgeRuntime")
 @export var editor_ts_host_client_path: NodePath = NodePath("../EditorTsHostClient")
+@export var runtime_backend_path: NodePath = NodePath("../JsBradgeRuntime")
 @export var editor_ts_host_required := false
 @export var target_node_path: NodePath = NodePath("..")
 @export var js_class_name := ""
@@ -177,6 +178,10 @@ func _emit_behaviour_event(event_type: String, payload: Dictionary) -> void:
 	if _debug_events.size() > 200:
 		_debug_events.pop_front()
 	js_behaviour_event.emit(event_type, payload)
+	var runtime_backend := get_node_or_null(runtime_backend_path)
+	if runtime_backend != null and runtime_backend.has_method("dispatch_behaviour_event"):
+		runtime_backend.dispatch_behaviour_event(event)
+		return
 	if _editor_ts_host_is_available():
 		_editor_ts_host.send_behaviour_event(event_type, payload)
 		return
