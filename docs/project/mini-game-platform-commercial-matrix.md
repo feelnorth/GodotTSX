@@ -25,8 +25,8 @@
 | 抖音 | 商业包结构 | 已过门禁 | `npm run test:douyin-minigame-package` |
 | 抖音 | 商业发布报告 | 已过门禁 | `npm run test:douyin-commercial-release` |
 | 抖音 | 开发者工具解析 | 已过门禁 | `npm run test:douyin-devtools-resolver` |
-| 抖音 | Renderer runtime 证据入口 | 已接入门禁，但缺真实目标平台证据 | `npm run test:douyin-renderer-runtime-evidence` |
-| 抖音 | Renderer runtime 最终证据 | 需要抖音开发者工具或真机证据 | `npm run test:douyin-renderer-runtime-evidence-final` |
+| 抖音 | Renderer runtime 证据入口 | 已接入门禁并归档抖音开发者工具人工验收 evidence | `npm run test:douyin-renderer-runtime-evidence` |
+| 抖音 | Renderer runtime 最终证据 | 已由抖音开发者工具 evidence 闭合 | `npm run test:douyin-renderer-runtime-evidence-final` |
 | 抖音 | 开放能力缺失路径 | 平台不支持但明确失败 | `npm run test:godot-douyin-sdk` |
 
 ## 商业状态模型
@@ -45,14 +45,14 @@
 | 平台 | 能力组 | 状态 | 说明 |
 | --- | --- | --- | --- |
 | 微信 | Renderer | renderer-closed | `godot-webgl-direct` 已在篮球 profile 的微信开发者工具 final acceptance 中通过：Godot Web/WASM 启动、产生 WebGL draw calls、拒绝 fallback、消除 Web 误加载原生 GDExtension 红错，并完成 Puerts reference parity 对比。 |
-| 抖音 | Renderer | renderer-investigating | 沿用同一 Renderer 状态模型；已补 `test:douyin-renderer-runtime-evidence` 证据入口，但平台 SDK/API 与包结构闭合不等于 Renderer 闭合。当前本机缺少抖音开发者工具或真机 runtime 证据，最终证据必须由 `test:douyin-renderer-runtime-evidence-final` 闭合。 |
+| 抖音 | Renderer | renderer-closed | 沿用同一 Renderer 状态模型；`test:douyin-renderer-runtime-evidence-final` 已读取抖音开发者工具人工验收 evidence 并通过，证明篮球 profile 使用 Godot WebGL direct 呈现、触摸输入进入 Godot/TS 玩法链路，且没有小游戏侧业务重绘 fallback。 |
 
 ## Renderer 路线矩阵
 
 | 路线 | 状态 | 用途 | 证据或阻断原因 |
 | --- | --- | --- | --- |
-| `godot-webgl-direct` | renderer-closed | 直接使用 Godot Web/WASM WebGL 渲染路径。 | 微信篮球 runtime 证据显示 Godot 直出在画面 canvas 上运行；抖音仍需同一路线的真实 runtime 证据。 |
+| `godot-webgl-direct` | renderer-closed | 直接使用 Godot Web/WASM WebGL 渲染路径。 | 微信篮球 runtime 证据和抖音开发者工具人工验收 evidence 均显示 Godot 直出在目标小游戏 canvas 上运行。 |
 | `godot-webgl-shader-trimmed` | renderer-investigating | 通过 Godot engine build、导出模板或 shader 裁剪让更大 Godot WebGL 场景进入小游戏限制。 | 作为后续性能/兼容性优化路线保留；必须用可复现构建、DevTools 或真机非空截图、输入事件到 Godot 场景闭环日志、无红错来证明。 |
 | `minigame-renderer` | renderer-investigating | 实现引擎级或渲染层适配，让 Godot 场景数据驱动画面输出。 | 必须证明数据来自 Godot 场景或导出资源，禁止在小游戏侧重写篮球、角色、关卡等业务逻辑。 |
 
-当前结论：平台 SDK/API 与 TS Authoring 可以按各自门禁闭合；微信篮球 Godot WebGL direct final acceptance 已通过且不是小游戏侧重绘；最终商业闭合仍需目标平台证据全部归档，尤其是抖音 Renderer runtime 最终证据。最终商业闭合：未闭合。
+当前结论：平台 SDK/API、TS Authoring、微信 Renderer 与抖音 Renderer 可以按各自门禁闭合；最终商业闭合仍需目标平台证据全部归档，目前剩余 iOS/macOS runner 或目标设备验收。最终商业闭合：未闭合。

@@ -119,6 +119,7 @@ assert.equal(manifest.profile.godotMainScene, "res://scenes/basketball/basketbal
 assert.equal(manifest.godot.mainPack, "godot/index.pck");
 assert.equal(manifest.godot.packagedMainPack, "godot/index.bin");
 assert.equal(manifest.godot.mainScene, "res://scenes/basketball/basketball_demo_web.tscn");
+assert.equal(manifest.godot.renderStrategy.mode, "godot-webgl-direct");
 
 for (const relative of collectJs(packageDir)) {
   const filePath = path.join(packageDir, relative);

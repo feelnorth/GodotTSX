@@ -533,6 +533,9 @@ function createManifest(minigameResources, scriptSlotResources, webExportMetadat
       mainPack: "godot/index.pck",
       packagedMainPack: `godot/${douyinGodotPackFileName}`,
       mainScene: webExportMetadata.mainScene,
+      renderStrategy: {
+        mode: "godot-webgl-direct",
+      },
     },
     profile,
     commercialBoundary: {

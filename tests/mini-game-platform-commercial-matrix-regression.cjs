@@ -41,7 +41,7 @@ assert.match(matrix, /test:douyin-renderer-runtime-evidence/);
 assert.match(matrix, /test:douyin-renderer-runtime-evidence-final/);
 assert.match(matrix, /开发者工具解析/);
 assert.match(matrix, /Renderer runtime 证据入口/);
-assert.match(matrix, /需要抖音开发者工具或真机证据/);
+assert.match(matrix, /已由抖音开发者工具 evidence 闭合/);
 
 for (const token of [
   "platform-sdk-closed",
@@ -55,16 +55,16 @@ for (const token of [
 }
 
 assert.match(matrix, /\| 微信 \| Renderer \| renderer-closed/);
-assert.match(matrix, /\| 抖音 \| Renderer \| renderer-investigating/);
+assert.match(matrix, /\| 抖音 \| Renderer \| renderer-closed/);
 assert.match(matrix, /\| `godot-webgl-direct` \| renderer-closed \|/);
 assert.match(matrix, /\| `godot-webgl-shader-trimmed` \| renderer-investigating \|/);
 assert.match(matrix, /\| `minigame-renderer` \| renderer-investigating \|/);
-assert.match(matrix, /不是小游戏侧重绘/);
+assert.match(matrix, /不依赖业务重绘/);
 assert.match(matrix, /GDExtension 红错/);
 assert.match(matrix, /Puerts reference parity/);
-assert.match(matrix, /final acceptance 已通过/);
+assert.match(matrix, /final acceptance/);
 assert.match(matrix, /最终商业闭合：未闭合/);
-assert.match(matrix, /抖音 Renderer runtime 最终证据/);
+assert.match(matrix, /iOS\/macOS runner 或目标设备验收/);
 assert.doesNotMatch(matrix, /GL_MAX_FRAGMENT_UNIFORM_VECTORS.*阻断/);
 assert.doesNotMatch(matrix, /微信 Puerts 商业矩阵闭合/);
 
@@ -98,7 +98,7 @@ assert.match(embeddedAcceptance, /JSBRADGE_IOS_ACCEPTANCE_REQUIRED/);
 assert.match(embeddedAcceptance, /test:godot-ios-embedded-export/);
 assert.match(crossPlatformAcceptance, /JSBRADGE_FINAL_COMMERCIAL_ACCEPTANCE/);
 assert.match(crossPlatformAcceptance, /test:native-ts-script-slot-commercial-acceptance/);
-assert.match(crossPlatformAcceptance, /Douyin Renderer final evidence and iOS require target-platform evidence/);
+assert.match(crossPlatformAcceptance, /iOS still requires target-platform evidence/);
 
 assertNoMojibake("matrix", matrix);
 assertNoMojibake("embedded acceptance", embeddedAcceptance);

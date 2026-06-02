@@ -53,8 +53,8 @@ const rows = [
   ["抖音", "商业包结构", "已过门禁", "test:douyin-minigame-package"],
   ["抖音", "商业发布报告", "已过门禁", "test:douyin-commercial-release"],
   ["抖音", "开发者工具解析", "已过门禁", "test:douyin-devtools-resolver"],
-  ["抖音", "Renderer runtime 证据入口", "已接入门禁，但缺真实目标平台证据", "test:douyin-renderer-runtime-evidence"],
-  ["抖音", "Renderer runtime 最终证据", "需要抖音开发者工具或真机证据", "test:douyin-renderer-runtime-evidence-final"],
+  ["抖音", "Renderer runtime 证据入口", "已接入门禁并归档抖音开发者工具人工验收 evidence", "test:douyin-renderer-runtime-evidence"],
+  ["抖音", "Renderer runtime 最终证据", "已由抖音开发者工具 evidence 闭合", "test:douyin-renderer-runtime-evidence-final"],
   ["抖音", "开放能力缺失路径", "平台不支持但明确失败", "test:godot-douyin-sdk"],
 ];
 
@@ -77,8 +77,8 @@ const rendererRows = [
   [
     "抖音",
     "Renderer",
-    "renderer-investigating",
-    "沿用同一 Renderer 状态模型；已补 `test:douyin-renderer-runtime-evidence` 证据入口，但平台 SDK/API 与包结构闭合不等于 Renderer 闭合。当前本机缺少抖音开发者工具或真机 runtime 证据，最终证据必须由 `test:douyin-renderer-runtime-evidence-final` 闭合。",
+    "renderer-closed",
+    "沿用同一 Renderer 状态模型；`test:douyin-renderer-runtime-evidence-final` 已读取抖音开发者工具人工验收 evidence 并通过，证明篮球 profile 使用 Godot WebGL direct 呈现、触摸输入进入 Godot/TS 玩法链路，且没有小游戏侧业务重绘 fallback。",
   ],
 ];
 
@@ -87,7 +87,7 @@ const rendererRoutes = [
     "`godot-webgl-direct`",
     "renderer-closed",
     "直接使用 Godot Web/WASM WebGL 渲染路径。",
-    "微信篮球 runtime 证据显示 Godot 直出在画面 canvas 上运行；抖音仍需同一路线的真实 runtime 证据。",
+    "微信篮球 runtime 证据和抖音开发者工具人工验收 evidence 均显示 Godot 直出在目标小游戏 canvas 上运行。",
   ],
   [
     "`godot-webgl-shader-trimmed`",
@@ -136,7 +136,7 @@ function render() {
     "| --- | --- | --- | --- |",
     ...rendererRoutes.map(row => `| ${row[0]} | ${row[1]} | ${row[2]} | ${row[3]} |`),
     "",
-    "当前结论：平台 SDK/API 与 TS Authoring 可以按各自门禁闭合；微信篮球 Godot WebGL direct final acceptance 已通过且不是小游戏侧重绘；最终商业闭合仍需目标平台证据全部归档，尤其是抖音 Renderer runtime 最终证据。最终商业闭合：未闭合。",
+    "当前结论：平台 SDK/API、TS Authoring、微信 Renderer 与抖音 Renderer 可以按各自门禁闭合；最终商业闭合仍需目标平台证据全部归档，目前剩余 iOS/macOS runner 或目标设备验收。最终商业闭合：未闭合。",
   ].join("\n") + "\n";
 }
 

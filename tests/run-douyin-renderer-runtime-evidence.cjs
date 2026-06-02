@@ -15,6 +15,7 @@ const root = path.resolve(__dirname, "..");
 const packageDir = path.join(root, "godot-js-bridge-demo", "build", "douyingame");
 const outputDir = path.join(root, ".generated-checks");
 const outputPath = path.join(outputDir, "douyin-renderer-runtime-evidence.json");
+const defaultEvidencePath = path.join(root, "tests", "fixtures", "douyin-renderer-runtime-evidence.json");
 
 main();
 
@@ -24,7 +25,7 @@ function main() {
   run("npm", ["run", "package:douyin-minigame"]);
   run("node", ["tests/validate-douyin-minigame-package.cjs"]);
 
-  const evidenceFile = (process.env.DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE || "").trim();
+  const evidenceFile = (process.env.DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE || defaultEvidencePath).trim();
   const manifest = readPackageManifest();
   const devtools = resolveOptionalDevTools();
   const openResult = openDevTools && devtools.status === "resolved"

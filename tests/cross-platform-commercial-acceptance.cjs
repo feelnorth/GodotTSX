@@ -41,7 +41,7 @@ const matrix = fs.readFileSync(path.join(root, "docs", "project", "mini-game-pla
 assert.doesNotMatch(matrix, /\|\s*待实现\s*\|/);
 assert.match(matrix, /平台 SDK\/API 与 TS Authoring 可以按各自门禁闭合/);
 assert.match(matrix, /微信篮球 Godot WebGL direct final acceptance 已通过/);
-assert.match(matrix, /抖音 Renderer runtime 最终证据/);
+assert.match(matrix, /抖音 Renderer 可以按各自门禁闭合/);
 assert.match(matrix, /最终商业闭合：未闭合/);
 assert.match(matrix, /platform-sdk-closed/);
 assert.match(matrix, /authoring-closed/);
@@ -56,6 +56,7 @@ assert.match(matrix, /iOS 需要 macOS|需要 macOS runner/);
 assert.match(matrix, /test:embedded-js-runtime-commercial-acceptance/);
 assert.match(matrix, /test:windows-embedded-runtime/);
 assert.match(matrix, /test:douyin-renderer-runtime-evidence-final/);
+assert.match(matrix, /iOS\/macOS runner 或目标设备验收/);
 
 for (const relativeRoot of ["wechat-host", "douyin-host"]) {
   for (const file of walkJsFiles(path.join(root, relativeRoot))) {
@@ -71,7 +72,7 @@ if (iosIncluded) {
 } else {
   console.log(
     "Cross-platform commercial acceptance passed for WeChat, Douyin SDK/API, editor, Windows, and Android. " +
-      "Douyin Renderer final evidence and iOS require target-platform evidence before final dual-runtime closure.",
+      "iOS still requires target-platform evidence before final dual-runtime closure.",
   );
 }
 

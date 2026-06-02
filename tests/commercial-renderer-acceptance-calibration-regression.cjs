@@ -36,14 +36,16 @@ for (const token of [
 
 assert.match(platformMatrix, /godot-webgl-direct/);
 assert.match(platformMatrix, /renderer-closed/);
-assert.match(platformMatrix, /不是小游戏侧重绘/);
+assert.match(platformMatrix, /不依赖业务重绘/);
 assert.match(platformMatrix, /GDExtension 红错/);
 assert.match(platformMatrix, /Puerts reference parity/);
-assert.match(platformMatrix, /final acceptance 已通过/);
+assert.match(platformMatrix, /final acceptance/);
 assert.match(platformMatrix, /godot-webgl-shader-trimmed/);
 assert.match(platformMatrix, /minigame-renderer/);
 assert.match(platformMatrix, /微信 \| Renderer/);
 assert.match(platformMatrix, /抖音 \| Renderer/);
+assert.match(platformMatrix, /抖音开发者工具人工验收 evidence/);
+assert.match(platformMatrix, /iOS\/macOS runner 或目标设备验收/);
 assert.match(platformMatrix, /最终商业闭合：未闭合/);
 assert.doesNotMatch(platformMatrix, /微信 Puerts 商业矩阵闭合/);
 
