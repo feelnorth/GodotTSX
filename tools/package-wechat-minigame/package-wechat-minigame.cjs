@@ -17,6 +17,7 @@ const {
 
 const root = path.resolve(__dirname, "..", "..");
 const demoRoot = path.join(root, "godot-js-bridge-demo");
+const buildRoot = path.join(demoRoot, "build");
 const webBuildDir = path.join(demoRoot, "build", "web");
 const outputDir = path.join(demoRoot, "build", "wechatgame");
 const puertsMinigameCompatSource = path.join(root, "wechat-host", "puerts-minigame-compat.js");
@@ -155,6 +156,7 @@ function main() {
 }
 
 function prepareOutputDir() {
+  ensureGodotIgnoresGeneratedBuilds();
   try {
     fs.rmSync(outputDir, { recursive: true, force: true });
     return;
@@ -176,6 +178,11 @@ function prepareOutputDir() {
   ]) {
     fs.rmSync(path.join(outputDir, relativePath), { force: true });
   }
+}
+
+function ensureGodotIgnoresGeneratedBuilds() {
+  fs.mkdirSync(buildRoot, { recursive: true });
+  fs.writeFileSync(path.join(buildRoot, ".gdignore"), "\n", "utf8");
 }
 
 function assertWebExport() {

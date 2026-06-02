@@ -42,6 +42,8 @@ public:
   TypedArray<Dictionary> _get_public_functions() const override;
   Dictionary _get_public_constants() const override;
   TypedArray<Dictionary> _get_public_annotations() const override;
+  bool _supports_documentation() const override;
+  PackedStringArray _get_reserved_words() const override;
   void _thread_enter() override;
   void _thread_exit() override;
   void _profiling_start() override;

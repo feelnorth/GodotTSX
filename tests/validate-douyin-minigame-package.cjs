@@ -8,6 +8,9 @@ const vm = require("node:vm");
 
 const root = path.resolve(__dirname, "..");
 const packageDir = path.join(root, "godot-js-bridge-demo", "build", "douyingame");
+const godotBuildIgnorePath = path.join(root, "godot-js-bridge-demo", "build", ".gdignore");
+
+assert.ok(fs.existsSync(godotBuildIgnorePath), "Godot project build output must be hidden from editor resource scanning.");
 
 for (const fileName of [
   "game.js",

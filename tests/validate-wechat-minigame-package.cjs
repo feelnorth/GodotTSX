@@ -9,6 +9,7 @@ const { resolveRenderStrategy } = require("../tools/wechat-render-strategies/wec
 
 const root = path.resolve(__dirname, "..");
 const packageDir = path.join(root, "godot-js-bridge-demo", "build", "wechatgame");
+const godotBuildIgnorePath = path.join(root, "godot-js-bridge-demo", "build", ".gdignore");
 const godotSdkSourceDir = path.join(root, "wechat-host", "godot-sdk");
 const sharedSdkSourceDir = path.join(root, "mini-game-host", "shared-sdk");
 const defaultMiniGameAppId = "touristappid";
@@ -80,6 +81,7 @@ const requiredSharedSdkFiles = [
 
 async function main() {
   assertDirectory(packageDir);
+  assert.ok(fs.existsSync(godotBuildIgnorePath), "Godot project build output must be hidden from editor resource scanning.");
   const expectedAppId = expectedMiniGameAppId();
   const expectedRemoteBaseUrl = expectedRemoteAssetBaseUrl();
   const expectedRuntimeLogEndpoint = expectedRuntimeLogEndpointValue();

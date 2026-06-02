@@ -81,6 +81,86 @@ Dictionary JsBradgeScriptLanguage::_get_public_constants() const { return {}; }
 
 TypedArray<Dictionary> JsBradgeScriptLanguage::_get_public_annotations() const { return {}; }
 
+bool JsBradgeScriptLanguage::_supports_documentation() const { return false; }
+
+PackedStringArray JsBradgeScriptLanguage::_get_reserved_words() const {
+  PackedStringArray words;
+  words.push_back("abstract");
+  words.push_back("any");
+  words.push_back("as");
+  words.push_back("async");
+  words.push_back("await");
+  words.push_back("boolean");
+  words.push_back("break");
+  words.push_back("case");
+  words.push_back("catch");
+  words.push_back("class");
+  words.push_back("const");
+  words.push_back("constructor");
+  words.push_back("continue");
+  words.push_back("debugger");
+  words.push_back("declare");
+  words.push_back("default");
+  words.push_back("delete");
+  words.push_back("do");
+  words.push_back("else");
+  words.push_back("enum");
+  words.push_back("export");
+  words.push_back("extends");
+  words.push_back("false");
+  words.push_back("finally");
+  words.push_back("for");
+  words.push_back("from");
+  words.push_back("function");
+  words.push_back("get");
+  words.push_back("if");
+  words.push_back("implements");
+  words.push_back("import");
+  words.push_back("in");
+  words.push_back("infer");
+  words.push_back("instanceof");
+  words.push_back("interface");
+  words.push_back("is");
+  words.push_back("keyof");
+  words.push_back("let");
+  words.push_back("module");
+  words.push_back("namespace");
+  words.push_back("never");
+  words.push_back("new");
+  words.push_back("null");
+  words.push_back("number");
+  words.push_back("object");
+  words.push_back("of");
+  words.push_back("package");
+  words.push_back("private");
+  words.push_back("protected");
+  words.push_back("public");
+  words.push_back("readonly");
+  words.push_back("require");
+  words.push_back("return");
+  words.push_back("set");
+  words.push_back("static");
+  words.push_back("string");
+  words.push_back("super");
+  words.push_back("switch");
+  words.push_back("symbol");
+  words.push_back("this");
+  words.push_back("throw");
+  words.push_back("true");
+  words.push_back("try");
+  words.push_back("type");
+  words.push_back("typeof");
+  words.push_back("undefined");
+  words.push_back("unique");
+  words.push_back("unknown");
+  words.push_back("var");
+  words.push_back("void");
+  words.push_back("while");
+  words.push_back("with");
+  words.push_back("yield");
+  return words;
+}
+
 void JsBradgeScriptLanguage::_thread_enter() {}
 
 void JsBradgeScriptLanguage::_thread_exit() {}

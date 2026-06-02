@@ -4,8 +4,10 @@ const { spawnSync } = require("child_process");
 
 const root = path.resolve(__dirname, "..");
 const projectPath = path.join(root, "godot-js-bridge-demo");
+const generatedBuildRoot = path.join(projectPath, "build");
 const buildDir = path.join(projectPath, "build", "web");
 const generatedWechatPackageDir = path.join(projectPath, "build", "wechatgame");
+const generatedDouyinPackageDir = path.join(projectPath, "build", "douyingame");
 const outputPath = path.join(buildDir, "index.html");
 const templatesDir = path.join(process.env.APPDATA ?? "", "Godot", "export_templates", "4.6.2.stable");
 const projectConfigPath = path.join(projectPath, "project.godot");
@@ -62,7 +64,10 @@ if (!godot) {
 
 assertInside(buildDir, projectPath);
 assertInside(generatedWechatPackageDir, projectPath);
-removeGeneratedWechatPackageIfPossible();
+assertInside(generatedDouyinPackageDir, projectPath);
+ensureGodotIgnoresGeneratedBuilds();
+removeGeneratedPackageIfPossible(generatedWechatPackageDir, "WeChat");
+removeGeneratedPackageIfPossible(generatedDouyinPackageDir, "Douyin");
 fs.rmSync(buildDir, { recursive: true, force: true });
 fs.mkdirSync(buildDir, { recursive: true });
 
@@ -190,13 +195,18 @@ function writeWebExportMetadata(exportProfile, godotExecutable) {
   fs.writeFileSync(webExportMetadataPath, `${JSON.stringify(metadata, null, 2)}\n`, "utf8");
 }
 
-function removeGeneratedWechatPackageIfPossible() {
+function ensureGodotIgnoresGeneratedBuilds() {
+  fs.mkdirSync(generatedBuildRoot, { recursive: true });
+  fs.writeFileSync(path.join(generatedBuildRoot, ".gdignore"), "\n", "utf8");
+}
+
+function removeGeneratedPackageIfPossible(packageDir, platformName) {
   try {
-    fs.rmSync(generatedWechatPackageDir, { recursive: true, force: true });
+    fs.rmSync(packageDir, { recursive: true, force: true });
   } catch (error) {
     if (error && (error.code === "EBUSY" || error.code === "EPERM")) {
       console.warn(
-        `Skipping locked generated WeChat package: ${generatedWechatPackageDir}. ` +
+        `Skipping locked generated ${platformName} package: ${packageDir}. ` +
           "Godot export presets exclude build/**, so this locked DevTools directory will not be packed into the Web export.",
       );
       return;

@@ -14,6 +14,7 @@ const {
 
 const root = path.resolve(__dirname, "..", "..");
 const demoRoot = path.join(root, "godot-js-bridge-demo");
+const buildRoot = path.join(demoRoot, "build");
 const webBuildDir = path.join(demoRoot, "build", "web");
 const webExportMetadataPath = path.join(webBuildDir, "jsbradge.web-export.json");
 const outputDir = path.join(demoRoot, "build", "douyingame");
@@ -36,6 +37,7 @@ function main() {
   assertFile(path.join(douyinHostDir, "douyin-godot-adapter.js"));
   assertFile(puertsMinigameCompatSource);
 
+  ensureGodotIgnoresGeneratedBuilds();
   fs.rmSync(outputDir, { recursive: true, force: true });
   copyDir(douyinSdkDir, path.join(outputDir, "godot-sdk"));
   copyDir(sharedSdkDir, path.join(outputDir, "mini-game-host", "shared-sdk"));
@@ -75,6 +77,11 @@ function main() {
   assertNoEmbeddedJsEngineArtifacts(packageFiles);
   writeJson(path.join(outputDir, "jsbradge.package.json"), createManifest(minigameResources, scriptSlotResources, webExportMetadata));
   console.log(`Douyin mini-game package generated: ${outputDir}`);
+}
+
+function ensureGodotIgnoresGeneratedBuilds() {
+  fs.mkdirSync(buildRoot, { recursive: true });
+  fs.writeFileSync(path.join(buildRoot, ".gdignore"), "\n", "utf8");
 }
 
 function createDouyinGameJsSource(fileSizes, webExportMetadata) {
