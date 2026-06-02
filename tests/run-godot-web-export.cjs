@@ -125,7 +125,7 @@ console.log(`Godot Web/WASM export smoke validation passed for profile ${exportP
 }
 
 function resolveExportProfile(env = process.env) {
-  const requested = (env.JSBRADGE_WECHAT_PROFILE || "default").trim().toLowerCase();
+  const requested = (readCliOption("profile") || env.JSBRADGE_MINIGAME_PROFILE || env.JSBRADGE_WECHAT_PROFILE || "default").trim().toLowerCase();
   const normalized = requested === "puerts-basketball" ? "basketball" : requested;
   const baseProfile = exportProfiles[normalized];
   if (!baseProfile) {
@@ -139,6 +139,20 @@ function resolveExportProfile(env = process.env) {
     name: baseProfile.name,
     mainScene,
   };
+}
+
+function readCliOption(name) {
+  const prefix = `--${name}=`;
+  for (let i = 2; i < process.argv.length; i += 1) {
+    const arg = process.argv[i];
+    if (arg === `--${name}`) {
+      return process.argv[i + 1] || "";
+    }
+    if (arg.startsWith(prefix)) {
+      return arg.slice(prefix.length);
+    }
+  }
+  return "";
 }
 
 function assertValidResourceScene(mainScene) {

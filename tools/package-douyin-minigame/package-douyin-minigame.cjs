@@ -6,6 +6,7 @@ const path = require("node:path");
 const vm = require("node:vm");
 const { buildMiniGameJsResources } = require("../build-minigame-js-resources/build-minigame-js-resources.cjs");
 const { installGodotScriptSlotResources } = require("../collect-godot-script-slot-resources/collect-godot-script-slot-resources.cjs");
+const { patchGodotRuntimeJs } = require("../godot-web-minigame-template/godot-web-minigame-template.cjs");
 const {
   createMiniGameRuntimeBackendManifest,
   assertNoEmbeddedJsEngineArtifacts,
@@ -14,11 +15,15 @@ const {
 const root = path.resolve(__dirname, "..", "..");
 const demoRoot = path.join(root, "godot-js-bridge-demo");
 const webBuildDir = path.join(demoRoot, "build", "web");
+const webExportMetadataPath = path.join(webBuildDir, "jsbradge.web-export.json");
 const outputDir = path.join(demoRoot, "build", "douyingame");
 const douyinHostDir = path.join(root, "douyin-host");
 const douyinSdkDir = path.join(douyinHostDir, "godot-sdk");
+const puertsMinigameCompatSource = path.join(root, "wechat-host", "puerts-minigame-compat.js");
 const sharedSdkDir = path.join(root, "mini-game-host", "shared-sdk");
-const resourceSourceDir = path.join(root, "sample-game", "minigame");
+const resourceSourceDir = path.join(root, "sample-game", "puerts-basketball");
+const douyinAppId = "ttd955afe847317fb202";
+const douyinGodotPackFileName = "index.bin";
 
 main();
 
@@ -29,6 +34,7 @@ function main() {
   assertDirectory(douyinSdkDir);
   assertDirectory(sharedSdkDir);
   assertFile(path.join(douyinHostDir, "douyin-godot-adapter.js"));
+  assertFile(puertsMinigameCompatSource);
 
   fs.rmSync(outputDir, { recursive: true, force: true });
   copyDir(douyinSdkDir, path.join(outputDir, "godot-sdk"));
@@ -38,16 +44,21 @@ function main() {
     path.join(douyinHostDir, "douyin-godot-adapter.js"),
     path.join(outputDir, "adapter", "douyin-godot-adapter.js"),
   );
+  fs.copyFileSync(puertsMinigameCompatSource, path.join(outputDir, "adapter", "puerts-minigame-compat.js"));
+  const webExportMetadata = readWebExportMetadata();
   writeText(
     path.join(outputDir, "game.js"),
-    'require("./godot-sdk/index.js");\nrequire("./adapter/douyin-godot-adapter.js");\nrequire("./godot/index.js");\n',
+    createDouyinGameJsSource(collectGodotFileSizes(), webExportMetadata),
   );
   writeJson(path.join(outputDir, "game.json"), { deviceOrientation: "landscape" });
   writeJson(path.join(outputDir, "project.config.json"), {
+    appid: douyinAppId,
     projectname: "jsbradge-bridge-demo",
     setting: { es6: true },
   });
   copyDir(webBuildDir, path.join(outputDir, "godot"), filePath => path.basename(filePath).toLowerCase() !== "index.html");
+  fs.renameSync(path.join(outputDir, "godot", "index.pck"), path.join(outputDir, "godot", douyinGodotPackFileName));
+  patchGeneratedGodotRuntime();
   const puertsResourceDir = path.join(outputDir, "puerts_minigame_js_resources");
   const minigameResources = buildMiniGameJsResources({
     root,
@@ -62,15 +73,432 @@ function main() {
   });
   const packageFiles = collectRelativeFiles(outputDir);
   assertNoEmbeddedJsEngineArtifacts(packageFiles);
-  writeJson(path.join(outputDir, "jsbradge.package.json"), createManifest(minigameResources, scriptSlotResources));
+  writeJson(path.join(outputDir, "jsbradge.package.json"), createManifest(minigameResources, scriptSlotResources, webExportMetadata));
   console.log(`Douyin mini-game package generated: ${outputDir}`);
 }
 
-function createManifest(minigameResources, scriptSlotResources) {
+function createDouyinGameJsSource(fileSizes, webExportMetadata) {
+  const fileSizesJson = JSON.stringify(fileSizes, null, 2).replace(/\n/g, "\n      ");
+  const profileName = JSON.stringify(webExportMetadata.profile);
+  const mainScene = JSON.stringify(webExportMetadata.mainScene);
+  return `(function bootJsBradgeDouyinGodotMiniGame() {
+  "use strict";
+
+  const root = typeof globalThis !== "undefined" ? globalThis : this;
+  root.__jsbradgeDebugRuntimeLogs = root.__jsbradgeDebugRuntimeLogs === true;
+  const runtimeLogs = Array.isArray(root.__jsbradgeRuntimeLogs) ? root.__jsbradgeRuntimeLogs : [];
+  root.__jsbradgeRuntimeLogs = runtimeLogs;
+  root.__jsbradgeRecordRuntimeLog = recordRuntimeLog;
+  root.__jsbradgeEmitRuntimeLog = recordRuntimeLog;
+  root.GameGlobal = root.GameGlobal && typeof root.GameGlobal === "object" ? root.GameGlobal : {};
+  exposeRuntimeDiagnostics(runtimeLogs);
+  root.__jsbradgeMiniGameProfile = {
+    name: ${profileName},
+    platform: "douyin",
+    godotMainScene: ${mainScene}
+  };
+  root.__jsbradgeReceiveGodotEvent = function receiveGodotEvent(event) {
+    const normalized = normalizeGodotEvent(event);
+    if (!normalized) {
+      recordRuntimeLog("warn", "godot-event-ignored", {
+        reason: "invalid-event",
+        rawType: typeof event,
+        isArray: Array.isArray(event)
+      });
+      return null;
+    }
+    recordRuntimeLog("info", "godot-event", normalized);
+    dispatchGodotJsBehaviourEvent(normalized);
+    return normalized;
+  };
+
+  try {
+    recordRuntimeLog("info", "douyin-godot-boot-started", {
+      mainScene: root.__jsbradgeMiniGameProfile.godotMainScene
+    });
+
+    require("./adapter/puerts-minigame-compat.js");
+    recordRuntimeLog("info", "puerts-minigame-compat-required", {});
+
+    require("./godot-sdk/index.js");
+    recordRuntimeLog("info", "godot-sdk-required", {});
+
+    require("./adapter/douyin-godot-adapter.js");
+    exposeRuntimeDiagnostics(runtimeLogs);
+    recordRuntimeLog("info", "adapter-required", root.__jsbradgeDouyinAdapterSnapshot || {});
+    installGodotJsBehaviourRuntime();
+
+    require("./godot/index.js");
+    recordRuntimeLog("info", "godot-runtime-required", { engineType: typeof root.Engine });
+
+    const Engine = root.Engine;
+    if (typeof Engine !== "function") {
+      throw new Error("Godot Engine constructor was not exposed by godot/index.js.");
+    }
+
+    const canvas =
+      typeof root.__jsbradgeCreateCanvas === "function"
+        ? root.__jsbradgeCreateCanvas("godot-canvas")
+        : null;
+    root.__jsbradgeGodotCanvas = canvas;
+    const engine = new Engine({
+      canvas,
+      executable: "godot/index",
+      mainPack: "godot/index.pck",
+      args: [],
+      canvasResizePolicy: 2,
+      focusCanvas: true,
+      serviceWorker: "",
+      persistentPaths: [],
+      fileSizes: ${fileSizesJson},
+      onPrint: function onPrint(message) {
+        recordRuntimeLog("info", "godot-print", { message: String(message || "") });
+        if (root.__jsbradgeDebugRuntimeLogs) {
+          console.log("[Godot]", message);
+        }
+      },
+      onPrintError: function onPrintError(message) {
+        recordRuntimeLog("error", "godot-print-error", { message: String(message || "") });
+        console.error("[Godot]", message);
+      }
+    });
+
+    root.__jsbradgeGodotEngine = engine;
+    recordRuntimeLog("info", "engine-created", { hasCanvas: Boolean(canvas) });
+    root.__jsbradgeGodotStartPromise = engine.startGame().then(function onStarted() {
+      recordRuntimeLog("info", "godot-started", { reason: "engine-start-promise" });
+      recordRuntimeLog("info", "jsbradge-startup-summary", {
+        platform: "douyin",
+        profile: root.__jsbradgeMiniGameProfile && root.__jsbradgeMiniGameProfile.name,
+        jsRuntime: "douyin-jsvm",
+        resourceRoot: "puerts_minigame_js_resources",
+        behaviourHost: root.__jsbradgeGodotJsBehaviourHost &&
+          typeof root.__jsbradgeGodotJsBehaviourHost.dispatchEvent === "function"
+          ? "installed"
+          : "missing",
+        godot: "started",
+        render: {
+          backend: "webgl",
+          canvas: describeCanvas(canvas)
+        }
+      });
+      return true;
+    }).catch(function onStartError(error) {
+      recordRuntimeLog("error", "godot-start-failed", error);
+      console.error("[JsBradge] Godot start failed", error);
+      throw error;
+    });
+  } catch (error) {
+    recordRuntimeLog("error", "game-boot-error", error);
+    throw error;
+  }
+
+  function normalizeGodotEvent(event) {
+    if (typeof event === "string") {
+      try {
+        return normalizeGodotEvent(JSON.parse(event));
+      } catch (error) {
+        return null;
+      }
+    }
+    if (Array.isArray(event)) {
+      return event.length > 0 ? normalizeGodotEvent(event[0]) : null;
+    }
+    if (!event || typeof event !== "object" || typeof event.type !== "string") {
+      return null;
+    }
+    return event;
+  }
+
+  function installGodotJsBehaviourRuntime() {
+    try {
+      const entryModule = loadPuertsMiniGameEntryModule("behaviour");
+      const factory = entryModule && typeof entryModule.createGodotJsBehaviourHost === "function"
+        ? entryModule.createGodotJsBehaviourHost
+        : null;
+      if (!factory) {
+        recordRuntimeLog("info", "godot-js-behaviour-host-unavailable", { reason: "missing-factory" });
+        return;
+      }
+      const bridge = createGodotJsBehaviourBridge();
+      const context = createGodotJsBehaviourContext(bridge);
+      root.__jsbradgeGodotJsBehaviourContext = context;
+      root.__jsbradgeGodotJsBehaviourHost = factory(bridge, context);
+      installGodotJsBehaviourInputHooks();
+      recordRuntimeLog("info", "godot-js-behaviour-host-installed", {
+        hasDispatchEvent: Boolean(
+          root.__jsbradgeGodotJsBehaviourHost &&
+          typeof root.__jsbradgeGodotJsBehaviourHost.dispatchEvent === "function"
+        )
+      });
+    } catch (error) {
+      recordRuntimeLog("warn", "godot-js-behaviour-host-install-failed", normalizeLogDetail(error));
+    }
+  }
+
+  function loadPuertsMiniGameEntryModule(reason) {
+    const loader = root.__jsbradgeLoadPuertsMiniGameModule;
+    if (typeof loader !== "function") {
+      recordRuntimeLog("warn", "puerts-minigame-entry-unavailable", { reason: "missing-loader", caller: reason || "" });
+      return null;
+    }
+    if (root.__jsbradgePuertsMiniGameEntryModule) {
+      return root.__jsbradgePuertsMiniGameEntryModule;
+    }
+    const entryModule = loader("entry.mjs");
+    root.__jsbradgePuertsMiniGameEntryModule = entryModule || null;
+    recordRuntimeLog("info", "puerts-minigame-entry-loaded", {
+      profile: root.__jsbradgeMiniGameProfile && root.__jsbradgeMiniGameProfile.name,
+      caller: reason || "",
+      hasBehaviourHost: Boolean(entryModule && typeof entryModule.createGodotJsBehaviourHost === "function")
+    });
+    return root.__jsbradgePuertsMiniGameEntryModule;
+  }
+
+  function createGodotJsBehaviourBridge() {
+    return {
+      call: function callGodotPapiFromBehaviour(op, params) {
+        return callPapi(op, params || {});
+      }
+    };
+  }
+
+  function createGodotJsBehaviourContext(bridge) {
+    return {
+      bridge: bridge,
+      input: {
+        mouseDown: false,
+        mouseUp: false,
+        touchCount: 0
+      },
+      now: function now() {
+        return Date.now();
+      },
+      setTimeout: function setHostTimeout(callback, ms) {
+        return setTimeout(callback, ms);
+      },
+      recordEvent: function recordBasketballTsEvent(type, detail) {
+        recordRuntimeLog("info", String(type || "basketball-ts-event"), {
+          profile: root.__jsbradgeMiniGameProfile && root.__jsbradgeMiniGameProfile.name,
+          source: "puerts-ts-behaviour",
+          detail: normalizeLogDetail(detail)
+        });
+      }
+    };
+  }
+
+  function installGodotJsBehaviourInputHooks() {
+    const tt = root.tt;
+    if (!tt) {
+      return;
+    }
+    if (typeof tt.onTouchStart === "function") {
+      tt.onTouchStart(function onBehaviourTouchStart(event) {
+        dispatchGodotJsBehaviourEvent({ type: "wechat.touch_start", payload: normalizeTouchPayload(event) });
+      });
+    }
+    if (typeof tt.onTouchMove === "function") {
+      tt.onTouchMove(function onBehaviourTouchMove(event) {
+        dispatchGodotJsBehaviourEvent({ type: "wechat.touch_move", payload: normalizeTouchPayload(event) });
+      });
+    }
+    if (typeof tt.onTouchEnd === "function") {
+      tt.onTouchEnd(function onBehaviourTouchEnd(event) {
+        dispatchGodotJsBehaviourEvent({ type: "wechat.touch_end", payload: normalizeTouchPayload(event) });
+      });
+    }
+    if (typeof tt.onTouchCancel === "function") {
+      tt.onTouchCancel(function onBehaviourTouchCancel(event) {
+        dispatchGodotJsBehaviourEvent({ type: "wechat.touch_cancel", payload: normalizeTouchPayload(event) });
+      });
+    }
+  }
+
+  function normalizeTouchPayload(event) {
+    const source = event && typeof event === "object" ? event : {};
+    return {
+      touches: Array.isArray(source.touches) ? source.touches : [],
+      changedTouches: Array.isArray(source.changedTouches) ? source.changedTouches : []
+    };
+  }
+
+  function dispatchGodotJsBehaviourEvent(event) {
+    const host = root.__jsbradgeGodotJsBehaviourHost;
+    if (!host || typeof host.dispatchEvent !== "function") {
+      return;
+    }
+    Promise.resolve()
+      .then(function dispatchBehaviourEvent() {
+        return host.dispatchEvent(event);
+      })
+      .then(function recordBehaviourDispatch(result) {
+        if (event && event.type === "godot.behaviour.start") {
+          recordRuntimeLog("info", "godot-js-behaviour-started", result || {});
+        }
+      })
+      .catch(function recordBehaviourDispatchFailure(error) {
+        recordRuntimeLog("error", "godot-js-behaviour-event-failed", {
+          event: normalizeLogDetail(event),
+          error: normalizeLogDetail(error)
+        });
+      });
+  }
+
+  function callPapi(op, params) {
+    if (typeof root.__jsbradgeDispatchJson !== "function") {
+      throw new Error("Godot PAPI dispatcher is not available.");
+    }
+    const command = {
+      id: "douyin_papi_" + String(op || "unknown").replace(/[^a-zA-Z0-9_]+/g, "_") + "_" + Date.now(),
+      type: "api_call",
+      payload: {
+        op,
+        params
+      }
+    };
+    const rawResult = root.__jsbradgeDispatchJson(JSON.stringify(command));
+    const result = typeof rawResult === "string" ? JSON.parse(rawResult) : rawResult;
+    if (!result || result.ok !== true) {
+      throw new Error("PAPI op failed: " + op + " " + JSON.stringify(result || null));
+    }
+    return result.value;
+  }
+
+  function recordRuntimeLog(level, source, detail) {
+    exposeRuntimeDiagnostics(runtimeLogs);
+    const entry = {
+      level: String(level || "info"),
+      source: String(source || "unknown"),
+      detail: normalizeLogDetail(detail),
+      time: Date.now()
+    };
+    runtimeLogs.push(entry);
+    if (runtimeLogs.length > 200) {
+      runtimeLogs.shift();
+    }
+    const text = "[JsBradge][" + entry.level + "][" + entry.source + "] " + JSON.stringify(entry.detail);
+    if (entry.level === "error") {
+      console.error(text);
+    } else if (entry.level === "warn") {
+      console.warn(text);
+    } else if (shouldPrintRuntimeLog(entry)) {
+      console.log(text);
+    }
+    return entry;
+  }
+
+  function exposeRuntimeDiagnostics(logs) {
+    const targets = [root];
+    if (root.GameGlobal && typeof root.GameGlobal === "object") {
+      targets.push(root.GameGlobal);
+    }
+    if (root.tt && typeof root.tt === "object") {
+      targets.push(root.tt);
+    }
+    for (const target of targets) {
+      try {
+        target.__jsbradgeRuntimeLogs = logs;
+        target.__jsbradgeGetRuntimeLogs = function getRuntimeLogs(source) {
+          if (!source) {
+            return logs.slice();
+          }
+          return logs.filter(function filterRuntimeLog(entry) {
+            return entry && entry.source === String(source);
+          });
+        };
+        target.__jsbradgeLatestRuntimeLog = function latestRuntimeLog(source) {
+          const filtered = target.__jsbradgeGetRuntimeLogs(source);
+          return filtered.length > 0 ? filtered[filtered.length - 1] : null;
+        };
+      } catch (error) {
+        // Some platform host objects are not extensible.
+      }
+    }
+  }
+
+  function shouldPrintRuntimeLog(entry) {
+    if (root.__jsbradgeDebugRuntimeLogs) {
+      return true;
+    }
+    return entry && entry.source === "jsbradge-startup-summary";
+  }
+
+  function describeCanvas(canvas) {
+    if (!canvas) {
+      return { present: false };
+    }
+    return {
+      present: true,
+      id: String(canvas.id || ""),
+      width: Number(canvas.width || 0),
+      height: Number(canvas.height || 0),
+      clientWidth: Number(canvas.clientWidth || 0),
+      clientHeight: Number(canvas.clientHeight || 0),
+      styleWidth: canvas.style && canvas.style.width ? String(canvas.style.width) : "",
+      styleHeight: canvas.style && canvas.style.height ? String(canvas.style.height) : "",
+      hasGetContext: typeof canvas.getContext === "function"
+    };
+  }
+
+  function readSystemInfo() {
+    try {
+      if (root.tt && typeof root.tt.getSystemInfoSync === "function") {
+        const info = root.tt.getSystemInfoSync() || {};
+        return {
+          platform: String(info.platform || ""),
+          screenWidth: Number(info.screenWidth || 0),
+          screenHeight: Number(info.screenHeight || 0),
+          windowWidth: Number(info.windowWidth || 0),
+          windowHeight: Number(info.windowHeight || 0),
+          pixelRatio: Number(info.pixelRatio || 0)
+        };
+      }
+    } catch (error) {
+      return { error: error && error.message ? String(error.message) : String(error || "") };
+    }
+    return {};
+  }
+
+  function normalizeLogDetail(detail) {
+    if (!detail) {
+      return {};
+    }
+    if (detail instanceof Error) {
+      return {
+        name: detail.name || "",
+        message: detail.message || "",
+        stack: detail.stack || ""
+      };
+    }
+    if (typeof detail === "object") {
+      try {
+        return JSON.parse(JSON.stringify(detail));
+      } catch (error) {
+        return { value: String(detail) };
+      }
+    }
+    return { value: String(detail) };
+  }
+})();\n`;
+}
+
+function collectGodotFileSizes() {
+  return {
+    "godot/index.wasm": fs.statSync(path.join(webBuildDir, "index.wasm")).size,
+    "godot/index.pck": fs.statSync(path.join(webBuildDir, "index.pck")).size,
+  };
+}
+
+function patchGeneratedGodotRuntime() {
+  const runtimeJsPath = path.join(outputDir, "godot", "index.js");
+  writeText(runtimeJsPath, patchGodotRuntimeJs(fs.readFileSync(runtimeJsPath, "utf8")));
+}
+
+function createManifest(minigameResources, scriptSlotResources, webExportMetadata) {
   const sdkModule = readSdkMetadata();
   const profile = {
-    name: "default",
-    godotMainScene: "res://scenes/main.tscn",
+    name: webExportMetadata.profile,
+    godotMainScene: webExportMetadata.mainScene,
     resourceSourceDir: normalizePath(resourceSourceDir),
     resourceMode: minigameResources.mode,
     resources: minigameResources.resources.slice().sort(),
@@ -103,7 +531,8 @@ function createManifest(minigameResources, scriptSlotResources) {
     godot: {
       executable: "godot/index",
       mainPack: "godot/index.pck",
-      mainScene: "res://scenes/main.tscn",
+      packagedMainPack: `godot/${douyinGodotPackFileName}`,
+      mainScene: webExportMetadata.mainScene,
     },
     profile,
     commercialBoundary: {
@@ -112,6 +541,23 @@ function createManifest(minigameResources, scriptSlotResources) {
       noFallbackAsCommercialResult: true,
     },
   };
+}
+
+function readWebExportMetadata() {
+  assertFile(webExportMetadataPath);
+  const metadata = JSON.parse(fs.readFileSync(webExportMetadataPath, "utf8"));
+  if (!metadata || typeof metadata !== "object") {
+    throw new Error(`Invalid Godot Web export metadata: ${webExportMetadataPath}`);
+  }
+  const profile = String(metadata.profile || "").trim();
+  const mainScene = String(metadata.mainScene || "").trim();
+  if (!profile) {
+    throw new Error(`Missing profile in Godot Web export metadata: ${webExportMetadataPath}`);
+  }
+  if (!/^res:\/\/[A-Za-z0-9_./-]+\.tscn$/.test(mainScene)) {
+    throw new Error(`Invalid mainScene in Godot Web export metadata: ${mainScene}`);
+  }
+  return { profile, mainScene };
 }
 
 function resolveScriptBusinessOwner(packageResources) {

@@ -52,6 +52,7 @@ var _render_profile := {
 
 
 func _ready() -> void:
+	print("[JsBradge] BasketballGameManager.ready")
 	_configure_editor_ts_host_validation_environment()
 	_unity_render_profile = _load_unity_render_profile()
 	_install_static_scene()
@@ -132,11 +133,19 @@ func shoot_ball(power: float) -> void:
 	if current_ball == null or not is_instance_valid(current_ball):
 		spawn_ball()
 	var clamped_power = clampf(power, 0.0, 1.0)
-	var velocity := Vector3(1.0 + 2.0 * clamped_power, 3.0 + 6.0 * clamped_power, 0.0)
+	var velocity := get_shot_velocity(clamped_power)
 	current_ball.freeze = false
 	current_ball.linear_velocity = velocity
 	basketball_ball_shot.emit(clamped_power, velocity)
 	_schedule_next_ball()
+
+
+func get_shot_velocity(power: float) -> Vector3:
+	var clamped_power = clampf(power, 0.0, 1.0)
+	var horizontal_speed: float = 1.0 + 2.0 * clamped_power
+	var vertical_speed: float = 3.0 + 6.0 * clamped_power
+	var direction := _get_hoop_horizontal_direction()
+	return Vector3(direction.x * horizontal_speed, vertical_speed, direction.z * horizontal_speed)
 
 
 func get_game_state() -> Dictionary:
@@ -248,6 +257,20 @@ func get_commercial_scene_snapshot() -> Dictionary:
 		"scoredTrigger": _snapshot_area3d(get_node_or_null(scored_trigger_path) as Area3D),
 		"ball": _snapshot_current_ball()
 	}
+
+
+func _get_hoop_horizontal_direction() -> Vector3:
+	var spawn_point := get_node_or_null(ball_spawn_point_path) as Node3D
+	var target := get_node_or_null(scored_trigger_path) as Node3D
+	if target == null:
+		target = get_node_or_null(prescore_trigger_path) as Node3D
+	if spawn_point == null or target == null:
+		return Vector3.RIGHT
+	var delta := target.global_position - spawn_point.global_position
+	var horizontal := Vector3(delta.x, 0.0, delta.z)
+	if horizontal.length_squared() <= 0.0001:
+		return Vector3.RIGHT
+	return horizontal.normalized()
 
 
 func reset_game() -> void:

@@ -13,9 +13,13 @@ function patchGodotRuntimeJs(source) {
   runtimeSource = patchGodotImeDom(runtimeSource);
   runtimeSource = patchGodotWebGLProbe(runtimeSource);
   runtimeSource = patchGodotRenderDiagnostics(runtimeSource);
+  runtimeSource = patchGodotCanvasTargetResolver(runtimeSource);
+  runtimeSource = patchGodotWebGLContextCreation(runtimeSource);
   runtimeSource = patchGodotWebGLProgramLinkDiagnostics(runtimeSource);
   runtimeSource = patchGodotWebGLDirectScreenCanvas(runtimeSource);
   runtimeSource = patchGodotFetchAbort(runtimeSource);
+  runtimeSource = patchGodotDisplayAlert(runtimeSource);
+  runtimeSource = patchGodotPwa(runtimeSource);
   runtimeSource = patchGodotEmscriptenStreamingProbe(runtimeSource);
   runtimeSource = patchGodotPreloaderStreamErrors(runtimeSource);
   const patches = [];
@@ -686,6 +690,134 @@ function __jsbradgeReadShaderPrecision(gl, shaderType, precisionType) {
 }`;
 }
 
+function patchGodotWebGLContextCreation(source) {
+  if (source.includes("__jsbradgeCreateGodotWebGLContext")) {
+    return source;
+  }
+  let patched = source.replace(
+    /if\(!canvas\)\{return 0\}/,
+    'if(!canvas){__jsbradgeGodotRenderDiag("webgl.create_context.missing_canvas",{target:target});return 0}',
+  );
+  patched = patched.replace(
+    /var contextHandle=GL\.createContext\(canvas,contextAttributes\);__jsbradgeGodotRenderDiag\("webgl\.create_context\.result",\{handle:contextHandle,canvasId:canvas&&canvas\.id\?String\(canvas\.id\):"",width:canvas&&canvas\.width\|\|0,height:canvas&&canvas\.height\|\|0,explicitSwapControl:!!contextAttributes\.explicitSwapControl,renderViaOffscreenBackBuffer:!!contextAttributes\.renderViaOffscreenBackBuffer\}\);/,
+    'var contextHandle=__jsbradgeCreateGodotWebGLContext(GL,canvas,contextAttributes);__jsbradgeGodotRenderDiag("webgl.create_context.result",{handle:contextHandle,canvasId:canvas&&canvas.id?String(canvas.id):"",width:canvas&&canvas.width||0,height:canvas&&canvas.height||0,explicitSwapControl:!!contextAttributes.explicitSwapControl,renderViaOffscreenBackBuffer:!!contextAttributes.renderViaOffscreenBackBuffer});',
+  );
+  if (patched === source) {
+    throw new Error("Unable to patch Godot WebGL context creation in index.js.");
+  }
+  return `${createGodotWebGLContextCreationPatch()}\n${patched}`;
+}
+
+function createGodotWebGLContextCreationPatch() {
+  return `function __jsbradgeCreateGodotWebGLContext(GL, canvas, contextAttributes) {
+  try {
+    __jsbradgeSanitizeGodotWebGLContextAttributes(contextAttributes);
+    return GL.createContext(canvas, contextAttributes);
+  } catch (error) {
+    __jsbradgeGodotRenderDiag("webgl.create_context.failed", {
+      name: error && error.name ? String(error.name) : "",
+      message: error && error.message ? String(error.message) : String(error || ""),
+      canvasId: canvas && canvas.id ? String(canvas.id) : "",
+      width: canvas && canvas.width || 0,
+      height: canvas && canvas.height || 0,
+      majorVersion: contextAttributes && contextAttributes.majorVersion || 0,
+      keys: contextAttributes ? Object.keys(contextAttributes).sort() : []
+    });
+    return 0;
+  }
+}
+
+function __jsbradgeSanitizeGodotWebGLContextAttributes(contextAttributes) {
+  if (!contextAttributes) {
+    return contextAttributes;
+  }
+  const root = typeof globalThis !== "undefined" ? globalThis : {};
+  const isMiniGame = typeof root.wx !== "undefined" || typeof root.tt !== "undefined";
+  if (!isMiniGame) {
+    return contextAttributes;
+  }
+  contextAttributes.explicitSwapControl = false;
+  contextAttributes.renderViaOffscreenBackBuffer = false;
+  try {
+    delete contextAttributes.proxyContextToMainThread;
+    delete contextAttributes.minorVersion;
+  } catch (error) {
+    // Some host objects may reject deleting properties; boolean overrides above are enough.
+  }
+  __jsbradgeGodotRenderDiag("webgl.create_context.attributes_sanitized", {
+    majorVersion: contextAttributes.majorVersion,
+    explicitSwapControl: !!contextAttributes.explicitSwapControl,
+    renderViaOffscreenBackBuffer: !!contextAttributes.renderViaOffscreenBackBuffer,
+    preserveDrawingBuffer: !!contextAttributes.preserveDrawingBuffer,
+    keys: Object.keys(contextAttributes).sort()
+  });
+  return contextAttributes;
+}`;
+}
+
+function patchGodotCanvasTargetResolver(source) {
+  if (source.includes("__jsbradgeResolveGodotCanvasTarget")) {
+    return source;
+  }
+  const pattern =
+    /var findEventTarget=target=>\{target=maybeCStringToJsString\(target\);var domElement=specialHTMLTargets\[target\]\|\|globalThis\.document\?\.querySelector\(target\);return domElement\};/;
+  const replacement =
+    "var findEventTarget=target=>__jsbradgeResolveGodotCanvasTarget(target,maybeCStringToJsString,specialHTMLTargets);";
+  const patched = source.replace(pattern, replacement);
+  if (patched === source) {
+    throw new Error("Unable to patch Godot canvas target resolver in index.js.");
+  }
+  return `${createGodotCanvasTargetResolverPatch()}\n${patched}`;
+}
+
+function createGodotCanvasTargetResolverPatch() {
+  return `function __jsbradgeResolveGodotCanvasTarget(rawTarget, maybeCStringToJsString, specialHTMLTargets) {
+  let target = rawTarget;
+  try {
+    target = maybeCStringToJsString(rawTarget);
+  } catch (error) {
+    target = rawTarget;
+  }
+  let domElement = null;
+  try {
+    domElement = specialHTMLTargets[target] || (globalThis.document && typeof globalThis.document.querySelector === "function" ? globalThis.document.querySelector(target) : null);
+  } catch (error) {
+    __jsbradgeGodotRenderDiag("canvas.target.query_failed", {
+      rawTarget: rawTarget,
+      target: String(target || ""),
+      message: error && error.message ? String(error.message) : String(error || "")
+    });
+  }
+  if (!domElement) {
+    const fallback = __jsbradgeGetFallbackGodotCanvas();
+    if (fallback) {
+      __jsbradgeGodotRenderDiag("canvas.target.fallback", {
+        rawTarget: rawTarget,
+        target: String(target || ""),
+        fallbackId: String(fallback.id || "")
+      });
+      return fallback;
+    }
+  }
+  return domElement;
+}
+
+function __jsbradgeGetFallbackGodotCanvas() {
+  const root = typeof globalThis !== "undefined" ? globalThis : {};
+  if (root.__jsbradgeGodotCanvas) {
+    return root.__jsbradgeGodotCanvas;
+  }
+  if (root.document) {
+    try {
+      return root.document.querySelector("#godot-canvas") || root.document.querySelector("canvas");
+    } catch (error) {
+      return null;
+    }
+  }
+  return null;
+}`;
+}
+
 function createGodotAudioWorkletPatch() {
   return `function __jsbradgeGodotAudioWorkletDisabled() {
   try {
@@ -785,6 +917,70 @@ function createGodotFetchAbortPatch() {
     } catch (logError) {
       // Startup diagnostics must stay best-effort.
     }
+  }
+}`;
+}
+
+function patchGodotDisplayAlert(source) {
+  if (source.includes("__jsbradgeDisplayAlertSkipped")) {
+    return source;
+  }
+  const pattern =
+    /function _godot_js_display_alert\(p_text\)\{window\.alert\(GodotRuntime\.parseString\(p_text\)\)\}/;
+  const replacement =
+    "function _godot_js_display_alert(p_text){__jsbradgeDisplayAlertSkipped(GodotRuntime.parseString(p_text))}";
+  const patched = source.replace(pattern, replacement);
+  if (patched === source) {
+    throw new Error("Unable to patch Godot display alert in index.js.");
+  }
+  return `${createGodotDisplayAlertPatch()}\n${patched}`;
+}
+
+function createGodotDisplayAlertPatch() {
+  return `function __jsbradgeDisplayAlertSkipped(message) {
+  try {
+    if (typeof globalThis !== "undefined" && typeof globalThis.__jsbradgeEmitRuntimeLog === "function") {
+      globalThis.__jsbradgeEmitRuntimeLog("warn", "godot-display-alert-skipped", {
+        reason: "minigame-no-browser-alert",
+        message: String(message || "")
+      });
+    }
+  } catch (error) {
+    // Startup diagnostics must stay best-effort.
+  }
+}`;
+}
+
+function patchGodotPwa(source) {
+  if (source.includes("__jsbradgeGodotPwaDisabled")) {
+    return source;
+  }
+  let patched = source.replace(
+    /function _godot_js_pwa_cb\(p_update_cb\)\{if\("serviceWorker"in navigator\)\{try\{const cb=GodotRuntime\.get_func\(p_update_cb\);navigator\.serviceWorker\.getRegistration\(\)\.then\(GodotPWA\.updateState\.bind\(null,cb\)\)\}catch\(e\)\{GodotRuntime\.error\("Failed to assign PWA callback",e\)\}\}\}/,
+    'function _godot_js_pwa_cb(p_update_cb){__jsbradgeGodotPwaDisabled("callback")}',
+  );
+  patched = patched.replace(
+    /function _godot_js_pwa_update\(\)\{if\("serviceWorker"in navigator&&GodotPWA\.hasUpdate\)\{try\{navigator\.serviceWorker\.getRegistration\(\)\.then\(function\(reg\)\{if\(!reg\|\|!reg\.waiting\)\{return\}reg\.waiting\.postMessage\("update"\)\}\)\}catch\(e\)\{GodotRuntime\.error\(e\);return 1\}return 0\}return 1\}/,
+    'function _godot_js_pwa_update(){__jsbradgeGodotPwaDisabled("update");return 1}',
+  );
+  if (patched === source) {
+    throw new Error("Unable to patch Godot PWA service worker usage in index.js.");
+  }
+  return `${createGodotPwaPatch()}\n${patched}`;
+}
+
+function createGodotPwaPatch() {
+  return `function __jsbradgeGodotPwaDisabled(operation) {
+  try {
+    if (typeof globalThis !== "undefined" && typeof globalThis.__jsbradgeEmitRuntimeLog === "function" && !globalThis.__jsbradgePwaDisabledLogged) {
+      globalThis.__jsbradgePwaDisabledLogged = true;
+      globalThis.__jsbradgeEmitRuntimeLog("info", "godot-pwa-disabled", {
+        reason: "minigame-no-service-worker",
+        operation: String(operation || "")
+      });
+    }
+  } catch (error) {
+    // Startup diagnostics must stay best-effort.
   }
 }`;
 }
@@ -1045,6 +1241,10 @@ function inspectPatchedGodotRuntime(source) {
     hasProgramLinkDiagnosticsPatch: text.includes("__jsbradgeReportProgramLinkStatus"),
     hasDirectScreenCanvasPatch: text.includes("__jsbradgePrepareGodotWebGLContextAttributes"),
     hasFetchAbortPatch: text.includes("__jsbradgeAbortGodotFetchResponse"),
+    hasDisplayAlertPatch: text.includes("__jsbradgeDisplayAlertSkipped"),
+    hasPwaDisablePatch: text.includes("__jsbradgeGodotPwaDisabled"),
+    hasWebGLContextCreationPatch: text.includes("__jsbradgeCreateGodotWebGLContext"),
+    hasCanvasTargetResolverPatch: text.includes("__jsbradgeResolveGodotCanvasTarget"),
     hasWechatUserAgentPatch: text.includes("Chrome/120.0.0.0"),
   };
 }
@@ -1068,10 +1268,14 @@ function validateGodotWebMiniGameTemplate(options) {
       audioWorklet: inspection.hasAudioWorkletDisablePatch,
       imeDom: inspection.hasImeDomPatch,
       fetchAbort: inspection.hasFetchAbortPatch,
+      displayAlert: inspection.hasDisplayAlertPatch,
+      pwa: inspection.hasPwaDisablePatch,
     },
     renderer: {
       renderDiagnosticsPatch: inspection.hasRenderDiagnosticsPatch,
       directScreenCanvasPatch: inspection.hasDirectScreenCanvasPatch,
+      webglContextCreationPatch: inspection.hasWebGLContextCreationPatch,
+      canvasTargetResolverPatch: inspection.hasCanvasTargetResolverPatch,
       webglProbePatch: inspection.hasWebGLProbePatch,
       webglCapabilitiesPatch: inspection.hasWebGLCapabilitiesPatch,
       shaderSourceProfilePatch: inspection.hasShaderSourceProfilePatch,
@@ -1102,7 +1306,11 @@ function createMissingTemplatePatches(inspection) {
     ["shaderCompileDiagnosticsPatch", inspection.hasShaderCompileDiagnosticsPatch],
     ["programLinkDiagnosticsPatch", inspection.hasProgramLinkDiagnosticsPatch],
     ["directScreenCanvasPatch", inspection.hasDirectScreenCanvasPatch],
+    ["webglContextCreationPatch", inspection.hasWebGLContextCreationPatch],
+    ["canvasTargetResolverPatch", inspection.hasCanvasTargetResolverPatch],
     ["fetchAbortPatch", inspection.hasFetchAbortPatch],
+    ["displayAlertPatch", inspection.hasDisplayAlertPatch],
+    ["pwaDisablePatch", inspection.hasPwaDisablePatch],
     ["wechatUserAgentPatch", inspection.hasWechatUserAgentPatch],
   ];
   return expected.filter(([, present]) => !present).map(([name]) => name);

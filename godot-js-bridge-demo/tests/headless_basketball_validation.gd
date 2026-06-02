@@ -202,6 +202,7 @@ func _run() -> void:
 		_check(_vector3_close(_visual_asset_position(scene.get_node_or_null("BasketballCourtAsset")), Vector3.ZERO, 0.01), "basketball_visual_court_uses_unity_content_origin")
 		_check(_vector3_close(_visual_asset_position(scene.get_node_or_null("BasketballStandAsset")), Vector3.ZERO, 0.01), "basketball_visual_stand_uses_unity_content_origin")
 		_check(_visual_mesh_center_x_matches(scene.get_node_or_null("BasketballStandAsset"), "Basketball_Net", _dict_vector3(reference_scored.get("position", {})).x, 0.2), "basketball_visual_net_aligns_with_unity_score_x")
+		_check(_visual_mesh_center_z_matches(scene.get_node_or_null("BasketballStandAsset"), "Basketball_Net", _dict_vector3(reference_scored.get("position", {})).z, 0.2), "basketball_visual_net_aligns_with_unity_score_z")
 		_check(_vector3_close(spawn_snapshot.get("position", Vector3.ZERO), _dict_vector3(reference_spawn.get("position", {})), 0.25), "basketball_commercial_spawn_position_matches_reference")
 		_check(_vector3_close(prescore_snapshot.get("position", Vector3.ZERO), _dict_vector3(reference_prescore.get("position", {})), 0.25), "basketball_commercial_prescore_position_matches_reference")
 		_check(_vector3_close(scored_snapshot.get("position", Vector3.ZERO), _dict_vector3(reference_scored.get("position", {})), 0.25), "basketball_commercial_scored_position_matches_reference")
@@ -372,6 +373,12 @@ func _run() -> void:
 		var shot_velocity := (input_shot_state.get("ballVelocity") as Vector3).normalized()
 		var hoop_direction := ((scene.get_node("ScoredTrigger") as Node3D).global_position - (scene.get_node("BallSpawnPoint") as Node3D).global_position).normalized()
 		_check(shot_velocity.dot(hoop_direction) > 0.25, "basketball_shot_velocity_points_toward_unity_hoop")
+		var raw_shot_velocity := input_shot_state.get("ballVelocity") as Vector3
+		var horizontal_velocity := Vector3(raw_shot_velocity.x, 0.0, raw_shot_velocity.z)
+		var horizontal_hoop_direction := Vector3(hoop_direction.x, 0.0, hoop_direction.z).normalized()
+		_check(horizontal_velocity.length() > 0.0, "basketball_shot_velocity_has_horizontal_component")
+		if horizontal_velocity.length() > 0.0:
+			_check(horizontal_velocity.normalized().dot(horizontal_hoop_direction) > 0.999, "basketball_shot_horizontal_velocity_matches_hoop_direction")
 	var input_ball := manager.get("current_ball") as RigidBody3D
 	var input_ball_id := input_ball.get_instance_id() if input_ball != null else 0
 	var input_ball_position := input_ball.global_position if input_ball != null else Vector3.ZERO
@@ -379,6 +386,28 @@ func _run() -> void:
 		await physics_frame
 	var moved_ball_position := input_ball.global_position if input_ball != null and is_instance_valid(input_ball) else Vector3.ZERO
 	_check(input_ball != null and moved_ball_position.distance_to(input_ball_position) > 0.01, "basketball_engine_mouse_release_moves_ball")
+	if input_ball != null and is_instance_valid(input_ball):
+		var spawn_point_for_trajectory := (scene.get_node("BallSpawnPoint") as Node3D).global_position
+		var scored_point_for_trajectory := (scene.get_node("ScoredTrigger") as Node3D).global_position
+		var forward_axis := Vector3(
+			scored_point_for_trajectory.x - spawn_point_for_trajectory.x,
+			0.0,
+			scored_point_for_trajectory.z - spawn_point_for_trajectory.z
+		).normalized()
+		var side_axis := Vector3(-forward_axis.z, 0.0, forward_axis.x)
+		var max_side_drift := 0.0
+		var max_forward_progress := 0.0
+		for physics_step in range(24):
+			await physics_frame
+			var horizontal_delta := Vector3(
+				input_ball.global_position.x - spawn_point_for_trajectory.x,
+				0.0,
+				input_ball.global_position.z - spawn_point_for_trajectory.z
+			)
+			max_forward_progress = maxf(max_forward_progress, horizontal_delta.dot(forward_axis))
+			max_side_drift = maxf(max_side_drift, absf(horizontal_delta.dot(side_axis)))
+		_check(max_forward_progress > 0.2, "basketball_shot_initial_trajectory_progresses_toward_hoop")
+		_check(max_side_drift < 0.05, "basketball_shot_initial_trajectory_has_no_side_drift")
 	manager._process(0.6)
 	var respawned_input_ball := manager.get("current_ball") as RigidBody3D
 	_check(respawned_input_ball != null and respawned_input_ball.get_instance_id() != input_ball_id, "basketball_shot_respawns_next_ball")
@@ -825,6 +854,15 @@ func _visual_mesh_center_x_matches(node: Node, mesh_name: String, expected_x: fl
 	var aabb := mesh.get_aabb()
 	var center := mesh.global_transform * (aabb.position + aabb.size * 0.5)
 	return absf(center.x - expected_x) <= tolerance
+
+
+func _visual_mesh_center_z_matches(node: Node, mesh_name: String, expected_z: float, tolerance: float) -> bool:
+	var mesh := _find_mesh_instance(node, mesh_name)
+	if mesh == null or mesh.mesh == null:
+		return false
+	var aabb := mesh.get_aabb()
+	var center := mesh.global_transform * (aabb.position + aabb.size * 0.5)
+	return absf(center.z - expected_z) <= tolerance
 
 
 func _find_mesh_instance(node: Node, mesh_name: String) -> MeshInstance3D:

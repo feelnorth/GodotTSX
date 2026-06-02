@@ -21,6 +21,11 @@ const runtimeSource = [
   "function __jsbradgeReportProgramLinkStatus(){}",
   "function __jsbradgePrepareGodotWebGLContextAttributes(){}",
   "function __jsbradgeAbortGodotFetchResponse(){}",
+  "function __jsbradgeDisplayAlertSkipped(){}",
+  "function __jsbradgeGodotPwaDisabled(){}",
+  "function __jsbradgeSanitizeGodotWebGLContextAttributes(){}",
+  "function __jsbradgeCreateGodotWebGLContext(){}",
+  "function __jsbradgeResolveGodotCanvasTarget(){}",
   "Chrome/120.0.0.0",
   "godot-webgl-direct-screen-canvas",
 ].join("\n");
@@ -37,6 +42,10 @@ assert.strictEqual(inspection.hasShaderCompileDiagnosticsPatch, true);
 assert.strictEqual(inspection.hasProgramLinkDiagnosticsPatch, true);
 assert.strictEqual(inspection.hasDirectScreenCanvasPatch, true);
 assert.strictEqual(inspection.hasFetchAbortPatch, true);
+assert.strictEqual(inspection.hasDisplayAlertPatch, true);
+assert.strictEqual(inspection.hasPwaDisablePatch, true);
+assert.strictEqual(inspection.hasWebGLContextCreationPatch, true);
+assert.strictEqual(inspection.hasCanvasTargetResolverPatch, true);
 assert.strictEqual(inspection.hasWechatUserAgentPatch, true);
 assert.match(runtimeSource, /__jsbradgeGodotRenderDiag/);
 const diagnosticPatchSource = fs.readFileSync(
@@ -63,6 +72,13 @@ if (fs.existsSync(webRuntimePath)) {
   assert.match(patchedWebRuntime, /source=__jsbradgePatchGodotMiniGameShaderSource\(source\)/);
   assert.match(patchedWebRuntime, /__jsbradgeRememberShaderSource\(GL\.shaders\[shader\],shader,source\)/);
   assert.match(patchedWebRuntime, /MAX_FRAGMENT_UNIFORM_VECTORS/);
+  assert.match(patchedWebRuntime, /__jsbradgeDisplayAlertSkipped\(GodotRuntime\.parseString\(p_text\)\)/);
+  assert.doesNotMatch(patchedWebRuntime, /window\.alert\(GodotRuntime\.parseString\(p_text\)\)/);
+  assert.match(patchedWebRuntime, /function _godot_js_pwa_cb\(p_update_cb\)\{__jsbradgeGodotPwaDisabled\("callback"\)\}/);
+  assert.match(patchedWebRuntime, /function _godot_js_pwa_update\(\)\{__jsbradgeGodotPwaDisabled\("update"\);return 1\}/);
+  assert.match(patchedWebRuntime, /__jsbradgeSanitizeGodotWebGLContextAttributes\(contextAttributes\)/);
+  assert.match(patchedWebRuntime, /__jsbradgeCreateGodotWebGLContext\(GL,canvas,contextAttributes\)/);
+  assert.match(patchedWebRuntime, /__jsbradgeResolveGodotCanvasTarget\(target,maybeCStringToJsString,specialHTMLTargets\)/);
 }
 
 const sceneShaderSource = [
@@ -107,7 +123,11 @@ assert.strictEqual(report.status, "passed");
 assert.strictEqual(report.godotVersion, "4.6.2");
 assert.strictEqual(report.disabledFeatures.audioWorklet, true);
 assert.strictEqual(report.disabledFeatures.imeDom, true);
+assert.strictEqual(report.disabledFeatures.displayAlert, true);
+assert.strictEqual(report.disabledFeatures.pwa, true);
 assert.strictEqual(report.renderer.webglProbePatch, true);
+assert.strictEqual(report.renderer.webglContextCreationPatch, true);
+assert.strictEqual(report.renderer.canvasTargetResolverPatch, true);
 assert.strictEqual(report.renderer.webglCapabilitiesPatch, true);
 assert.strictEqual(report.renderer.shaderSourceProfilePatch, true);
 assert.strictEqual(report.renderer.shaderCompileDiagnosticsPatch, true);

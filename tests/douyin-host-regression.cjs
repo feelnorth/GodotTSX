@@ -9,6 +9,12 @@ const vm = require("node:vm");
 const root = path.resolve(__dirname, "..");
 const hostDir = path.join(root, "douyin-host");
 
+main().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});
+
+async function main() {
 for (const fileName of ["douyin-godot-adapter.js", "game.js"]) {
   const filePath = path.join(hostDir, fileName);
   assert.ok(fs.existsSync(filePath), `${fileName} should exist.`);
@@ -35,13 +41,41 @@ vm.runInNewContext(fs.readFileSync(path.join(hostDir, "douyin-godot-adapter.js")
 assert.equal(typeof sandbox.window, "object");
 assert.equal(typeof sandbox.document, "object");
 assert.equal(typeof sandbox.requestAnimationFrame, "function");
+assert.equal(typeof sandbox.fetch, "function");
+assert.equal(typeof sandbox.Response, "function");
+assert.equal(typeof sandbox.ReadableStream, "function");
 assert.equal(typeof sandbox.__jsbradgeDouyinAdapterSnapshot, "object");
 assert.equal(sandbox.__jsbradgeDouyinAdapterSnapshot.platform, "douyin");
+assert.equal(sandbox.__jsbradgeDouyinAdapterSnapshot.hasFetch, true);
+assert.equal(sandbox.document.querySelector("#"), null);
+assert.deepEqual(Array.from(sandbox.document.querySelectorAll("#")), []);
+assert.equal(sandbox.document.getElementById(""), null);
+const canvas = sandbox.__jsbradgeCreateCanvas("godot-canvas");
+assert.equal(sandbox.document.querySelector("#godot-canvas"), canvas);
+assert.deepEqual(Array.from(sandbox.document.querySelectorAll("#godot-canvas")), [canvas]);
+assert.equal(sandbox.document.getElementById("godot-canvas"), canvas);
+const dispatchedEvents = [];
+canvas.addEventListener("touchstart", event => dispatchedEvents.push({ target: "canvas", type: event.type, x: event.changedTouches[0].clientX }));
+sandbox.addEventListener("touchstart", event => dispatchedEvents.push({ target: "window", type: event.type, x: event.changedTouches[0].clientX }));
+sandbox.tt.__callbacks.touchstart({
+  touches: [{ identifier: 7, x: 12, y: 34 }],
+  changedTouches: [{ identifier: 7, x: 12, y: 34 }],
+});
+assert.ok(dispatchedEvents.some(event => event.target === "canvas" && event.type === "touchstart" && event.x === 12));
+assert.ok(dispatchedEvents.some(event => event.target === "window" && event.type === "touchstart" && event.x === 12));
+const fsManager = sandbox.tt.getFileSystemManager();
+const packageBytes = new Uint8Array([1, 2, 3, 4]);
+fsManager.writeFileSync("godot/index.bin", packageBytes.buffer);
+const response = await sandbox.fetch("godot/index.pck");
+assert.equal(response.__jsbradgeMiniResponse, true);
+assert.equal(response.status, 200);
+assert.deepEqual(Array.from(new Uint8Array(await response.arrayBuffer())), Array.from(packageBytes));
 
 const fallbackSandbox = { console, setTimeout, clearTimeout, GameGlobal: {} };
 fallbackSandbox.globalThis = fallbackSandbox;
 vm.runInNewContext(fs.readFileSync(path.join(hostDir, "douyin-godot-adapter.js"), "utf8"), fallbackSandbox);
 assert.equal(typeof fallbackSandbox.document.createElement("canvas").getContext, "function");
+assert.equal(typeof fallbackSandbox.fetch, "function");
 
 vm.runInNewContext(fs.readFileSync(path.join(hostDir, "game.js"), "utf8"), sandbox);
 assert.equal(sandbox.__jsbradgeDouyinBooted, true);
@@ -50,6 +84,7 @@ const source = fs.readFileSync(path.join(hostDir, "game.js"), "utf8");
 assert.doesNotMatch(source, /shoot_ball|record_prescore|drawBasketball|wechat-canvas-visual-ready|marker fallback|direct visual overlay/);
 
 console.log("Douyin host regression passed.");
+}
 
 function loadModule(filePath) {
   const context = vm.createContext({ console, setTimeout, clearTimeout, globalThis: null });

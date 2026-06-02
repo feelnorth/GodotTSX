@@ -67,7 +67,12 @@ assert.equal(typeof entry.createGodotJsBehaviourHost, "function");
 const calls = [];
 const scheduled = [];
 const businessEvents = [];
-const allowedObjectCallMethods = new Set(["spawn_ball", "get_game_state", "record_prescore", "record_score"]);
+const allowedObjectCallMethods = new Set([
+  "spawn_ball",
+  "get_shot_velocity",
+  "record_prescore",
+  "record_score",
+]);
 const bridge = {
   call(op, params) {
     calls.push({ op, params });
@@ -76,8 +81,8 @@ const bridge = {
       if (params.method === "spawn_ball") {
         return { __godotType: "ObjectRef", handle: `ball_${calls.length}`, className: "RigidBody3D" };
       }
-      if (params.method === "get_game_state") {
-        return { score: 0 };
+      if (params.method === "get_shot_velocity") {
+        return { __godotType: "Vector3", x: 0, y: 7.5, z: -2.5 };
       }
     }
     return null;
@@ -199,8 +204,18 @@ await manager.Update();
 
 assert.ok(calls.some(call => call.op === "papi.object.call" && call.params.method === "spawn_ball"));
 assert.ok(calls.some(call => call.op === "papi.object.set" && call.params.property === "freeze" && call.params.value === false));
+assert.ok(
+  calls.some(
+    call =>
+      call.op === "papi.object.call" &&
+      call.params.target === "basketball_manager" &&
+      call.params.method === "get_shot_velocity" &&
+      call.params.args[0] === 0.75,
+  ),
+  "TS gameplay must ask Godot scene data for shot velocity instead of hardcoding a world-axis direction.",
+);
 const velocitySet = calls.find(call => call.op === "papi.object.set" && call.params.property === "linear_velocity");
-assert.deepEqual(velocitySet.params.value, { __godotType: "Vector3", x: 2.5, y: 7.5, z: 0 });
+assert.deepEqual(velocitySet.params.value, { __godotType: "Vector3", x: 0, y: 7.5, z: -2.5 });
 assert.equal(scheduled[0].ms, 500);
 assert.deepEqual(
   businessEvents.slice(manualShotEventIndex).map(event => event.type),
@@ -208,9 +223,30 @@ assert.deepEqual(
 );
 const shotEvent = businessEvents[manualShotEventIndex];
 assert.equal(shotEvent.detail?.power, 0.75);
-assert.deepEqual(shotEvent.detail?.velocity, { __godotType: "Vector3", x: 2.5, y: 7.5, z: 0 });
+assert.deepEqual(shotEvent.detail?.velocity, { __godotType: "Vector3", x: 0, y: 7.5, z: -2.5 });
 assert.equal(shotEvent.detail?.ball?.handle, "ball_1");
+assert.equal(shotEvent.detail?.diagnostics, undefined);
 assert.equal(businessEvents[manualShotEventIndex + 1].detail?.delayMs, 500);
+const velocitySetCountAfterFirstShot = calls.filter(call => call.op === "papi.object.set" && call.params.property === "linear_velocity").length;
+const skippedShotEventIndex = businessEvents.length;
+context.input.mouseDown = true;
+context.input.mouseUp = false;
+currentNow = 1800;
+await manager.Update();
+context.input.mouseDown = false;
+context.input.mouseUp = true;
+currentNow = 1820;
+await manager.Update();
+assert.deepEqual(
+  businessEvents.slice(skippedShotEventIndex).map(event => event.type),
+  ["basketball-ts-shot-skipped"],
+);
+assert.equal(businessEvents[skippedShotEventIndex].detail?.reason, "no-ready-ball");
+assert.equal(
+  calls.filter(call => call.op === "papi.object.set" && call.params.property === "linear_velocity").length,
+  velocitySetCountAfterFirstShot,
+  "A second click before respawn must not re-apply velocity to the airborne shot ball.",
+);
 scheduled[0].callback();
 for (let index = 0; index < 5; index += 1) {
   await Promise.resolve();
@@ -218,15 +254,23 @@ for (let index = 0; index < 5; index += 1) {
 assert.ok(calls.filter(call => call.op === "papi.object.call" && call.params.method === "spawn_ball").length >= 2);
 assert.deepEqual(
   businessEvents.slice(manualShotEventIndex).map(event => event.type),
-  ["basketball-ts-shot", "basketball-ts-respawn-scheduled", "basketball-ts-ball-spawned"],
+  [
+    "basketball-ts-shot",
+    "basketball-ts-respawn-scheduled",
+    "basketball-ts-shot-skipped",
+    "basketball-ts-ball-spawned",
+  ],
 );
-assert.match(businessEvents[manualShotEventIndex + 2].detail?.ball?.handle, /^ball_\d+$/);
-assert.notEqual(businessEvents[manualShotEventIndex + 2].detail?.ball?.handle, "ball_1");
+assert.match(businessEvents[manualShotEventIndex + 3].detail?.ball?.handle, /^ball_\d+$/);
+assert.notEqual(businessEvents[manualShotEventIndex + 3].detail?.ball?.handle, "ball_1");
 
 const entrySource = fs.readFileSync(path.join(outputDir, "entry.mjs.js"), "utf8");
 assert.match(entrySource, /JSGameManager/);
 const managerSource = fs.readFileSync(path.join(outputDir, "JSGameManager.js"), "utf8");
 assert.match(managerSource, /linear_velocity/);
+assert.match(managerSource, /get_shot_velocity/);
+assert.match(managerSource, /basketball-ts-shot-skipped/);
+assert.match(managerSource, /basketball-ts-stale-respawn-skipped/);
 const godotFacadeSource = fs.readFileSync(path.join(outputDir, "Base", "godot.js"), "utf8");
 assert.match(godotFacadeSource, /papi\.object\.set/);
 assert.match(godotFacadeSource, /class GodotJsBehaviourHost/);

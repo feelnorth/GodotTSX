@@ -14,6 +14,7 @@ for (const fileName of [
   "game.json",
   "project.config.json",
   "jsbradge.package.json",
+  "adapter/puerts-minigame-compat.js",
   "adapter/douyin-godot-adapter.js",
   "mini-game-host/shared-sdk/response.js",
   "mini-game-host/shared-sdk/util.js",
@@ -36,8 +37,11 @@ for (const fileName of [
   "godot-sdk/UDPSocket/index.js",
   "godot/index.js",
   "godot/index.wasm",
-  "godot/index.pck",
+  "godot/index.bin",
   "puerts_minigame_js_resources/entry.js",
+  "puerts_minigame_js_resources/entry.mjs.js",
+  "puerts_minigame_js_resources/JSGameManager.js",
+  "puerts_minigame_js_resources/Base/godot.js",
   "puerts_minigame_js_resources/godot-script-slots.json",
   "puerts_minigame_js_resources/godot-script-slots/scripts/ts/JSNativeScriptDemo.ts",
   "puerts_minigame_js_resources/godot-script-slots/_external/sample-game/puerts-basketball/jsbradge.bundle.json",
@@ -51,6 +55,7 @@ const gameJson = JSON.parse(fs.readFileSync(path.join(packageDir, "game.json"), 
 assert.equal(gameJson.deviceOrientation, "landscape");
 
 const projectConfig = JSON.parse(fs.readFileSync(path.join(packageDir, "project.config.json"), "utf8"));
+assert.equal(projectConfig.appid, "ttd955afe847317fb202");
 assert.equal(projectConfig.projectname, "jsbradge-bridge-demo");
 assert.equal(projectConfig.setting.es6, true);
 
@@ -61,6 +66,7 @@ assert.equal(manifest.runtimeBackend.backend.kind, "minigame-host");
 assert.equal(manifest.runtimeBackend.backend.engine, "douyin-jsvm");
 assert.equal(manifest.runtimeBackend.embeddedJsEngineIncluded, false);
 assert.equal(manifest.profile.scriptBusinessOwner, "typescript");
+assert.match(manifest.profile.resourceSourceDir, /sample-game\/puerts-basketball$/);
 assert.equal(manifest.profile.scriptSlotResources.embeddedJsEngineIncluded, false);
 assert.ok(manifest.profile.scriptSlotResources.resources.some(resource => resource.resource === "scripts/ts/JSNativeScriptDemo.ts"));
 assert.ok(
@@ -108,7 +114,11 @@ assert.equal(manifest.godotSdk.stageDouyinE.commercialParity, true);
 assert.equal(manifest.commercialBoundary.noGameBusinessLogic, true);
 assert.equal(manifest.commercialBoundary.noCanvasBusinessRedraw, true);
 assert.equal(manifest.commercialBoundary.noFallbackAsCommercialResult, true);
-assert.equal(manifest.profile.godotMainScene, "res://scenes/main.tscn");
+assert.equal(manifest.profile.name, "basketball");
+assert.equal(manifest.profile.godotMainScene, "res://scenes/basketball/basketball_demo_web.tscn");
+assert.equal(manifest.godot.mainPack, "godot/index.pck");
+assert.equal(manifest.godot.packagedMainPack, "godot/index.bin");
+assert.equal(manifest.godot.mainScene, "res://scenes/basketball/basketball_demo_web.tscn");
 
 for (const relative of collectJs(packageDir)) {
   const filePath = path.join(packageDir, relative);
@@ -116,10 +126,61 @@ for (const relative of collectJs(packageDir)) {
 }
 
 const gameJs = fs.readFileSync(path.join(packageDir, "game.js"), "utf8");
+assert.match(gameJs, /__jsbradgeRuntimeLogs/);
+assert.match(gameJs, /__jsbradgeRecordRuntimeLog/);
+assert.match(gameJs, /exposeRuntimeDiagnostics/);
+assert.match(gameJs, /root\.GameGlobal/);
+assert.match(gameJs, /__jsbradgeGetRuntimeLogs/);
+assert.match(gameJs, /__jsbradgeLatestRuntimeLog/);
+assert.match(gameJs, /__jsbradgeReceiveGodotEvent/);
+assert.match(gameJs, /douyin-godot-boot-started/);
+assert.match(gameJs, /name: "basketball"/);
+assert.match(gameJs, /godotMainScene: "res:\/\/scenes\/basketball\/basketball_demo_web\.tscn"/);
 assert.match(gameJs, /require\("\.\/godot-sdk\/index\.js"\)/);
+assert.match(gameJs, /require\("\.\/adapter\/puerts-minigame-compat\.js"\)/);
 assert.match(gameJs, /require\("\.\/adapter\/douyin-godot-adapter\.js"\)/);
 assert.match(gameJs, /require\("\.\/godot\/index\.js"\)/);
+assert.match(gameJs, /root\.Engine/);
+assert.match(gameJs, /new Engine/);
+assert.match(gameJs, /engine\.startGame\(\)/);
+assert.match(gameJs, /engine-created/);
+assert.match(gameJs, /godot-started/);
+assert.match(gameJs, /jsbradge-startup-summary/);
+assert.match(gameJs, /shouldPrintRuntimeLog/);
+assert.match(gameJs, /__jsbradgeDebugRuntimeLogs/);
+assert.doesNotMatch(gameJs, /scheduleRuntimeDiagnostics\(canvas\)/);
+assert.doesNotMatch(gameJs, /douyin-runtime-snapshot/);
+assert.match(gameJs, /installGodotJsBehaviourRuntime/);
+assert.match(gameJs, /createGodotJsBehaviourHost/);
+assert.match(gameJs, /installGodotJsBehaviourInputHooks/);
+assert.match(gameJs, /tt\.onTouchStart/);
 assert.doesNotMatch(gameJs, /shoot_ball|record_prescore|drawBasketball|wechat-canvas-visual-ready|marker fallback|direct visual overlay/);
+
+const godotRuntimeJs = fs.readFileSync(path.join(packageDir, "godot/index.js"), "utf8");
+assert.match(godotRuntimeJs, /__jsbradgeInstantiateWasm/);
+assert.match(godotRuntimeJs, /__jsbradgeGodotHasWebGL/);
+assert.match(godotRuntimeJs, /__jsbradgeGodotRenderDiag/);
+assert.match(godotRuntimeJs, /__jsbradgeCreateGodotWebGLContext/);
+assert.match(godotRuntimeJs, /__jsbradgeSanitizeGodotWebGLContextAttributes/);
+assert.match(godotRuntimeJs, /__jsbradgeResolveGodotCanvasTarget/);
+assert.match(godotRuntimeJs, /__jsbradgeDisplayAlertSkipped/);
+assert.match(godotRuntimeJs, /__jsbradgeGodotPwaDisabled/);
+assert.doesNotMatch(godotRuntimeJs, /window\.alert\(GodotRuntime\.parseString\(p_text\)\)/);
+assert.doesNotMatch(godotRuntimeJs, /navigator\.serviceWorker\.getRegistration\(\)/);
+
+const adapterJs = fs.readFileSync(path.join(packageDir, "adapter/douyin-godot-adapter.js"), "utf8");
+assert.match(adapterJs, /root\.fetch/);
+assert.match(adapterJs, /installTouchLifecycle/);
+assert.match(adapterJs, /douyin-input-lifecycle-event/);
+assert.match(adapterJs, /fetchMiniGameFile/);
+assert.match(adapterJs, /MiniResponse/);
+assert.match(adapterJs, /douyin-fetch-local-success/);
+assert.match(adapterJs, /douyin-fetch-local-failed/);
+assert.match(adapterJs, /\.bin/);
+
+const entryJs = fs.readFileSync(path.join(packageDir, "puerts_minigame_js_resources/entry.mjs.js"), "utf8");
+assert.match(entryJs, /createGodotJsBehaviourHost/);
+assert.match(entryJs, /JSGameManager/);
 
 console.log("Douyin mini-game package validation passed.");
 

@@ -87,7 +87,7 @@
     "package:douyin-minigame": "node tools/package-douyin-minigame/package-douyin-minigame.cjs",
     "publish:wechat-remote-assets": "node tools/publish-wechat-remote-assets/publish-wechat-remote-assets.cjs",
     "test:wechat-minigame-package": "npm run test:web-minigame-native-runtime-isolation && npm run test:godot-web-export && npm run package:wechat-minigame && node tests/validate-wechat-minigame-package.cjs",
-    "test:douyin-minigame-package": "npm run test:godot-web-export && npm run package:douyin-minigame && node tests/validate-douyin-minigame-package.cjs",
+    "test:douyin-minigame-package": "node tests/run-godot-web-export.cjs --profile basketball && npm run package:douyin-minigame && node tests/validate-douyin-minigame-package.cjs",
     "test:godot-web-minigame-template": "node tests/godot-web-minigame-template-regression.cjs",
     "validate:godot-web-minigame-template": "node tools/godot-web-minigame-template/validate-template.cjs",
     "test:wechat-render-strategies": "node tests/wechat-render-strategies-regression.cjs",

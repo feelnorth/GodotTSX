@@ -15,6 +15,7 @@ class JSGameManager extends GodotBehaviour<GodotObjectRef> {
   protected pressed = 0;
   protected useTouch = false;
   protected currentBall: GodotObjectRef | null = null;
+  protected shotSequence = 0;
 
   constructor(mb: GodotObjectRef, context?: GodotBasketballContext) {
     super(mb, context ?? createDefaultBasketballContext(mb.bridge));
@@ -42,24 +43,37 @@ class JSGameManager extends GodotBehaviour<GodotObjectRef> {
 
   async shootBall(power: number): Promise<void> {
     if (!this.currentBall) {
-      await this.spawnBall();
+      this.recordEvent("basketball-ts-shot-skipped", {
+        reason: "no-ready-ball",
+      });
+      return;
     }
-    if (!this.currentBall) {
-      throw new Error("Basketball currentBall is missing.");
-    }
-    const velocity = vector3(1 + 2 * power, 3 + 6 * power, 0);
-    await this.currentBall.set("freeze", false);
-    await this.currentBall.set("linear_velocity", velocity);
+    const shotBall = this.currentBall;
+    const shotId = ++this.shotSequence;
+    this.currentBall = null;
+    const velocity = await this._mb.call<ReturnType<typeof vector3>>("get_shot_velocity", [power]);
+    await shotBall.set("freeze", false);
+    await shotBall.set("linear_velocity", velocity);
     this.recordEvent("basketball-ts-shot", {
       power,
       velocity,
-      ball: this.currentBall.toVariant(),
+      ball: shotBall.toVariant(),
     });
     this.context.setTimeout(() => {
-      void this.spawnBall();
+      if (this.shotSequence === shotId && this.currentBall === null) {
+        void this.spawnBall();
+      } else {
+        this.recordEvent("basketball-ts-stale-respawn-skipped", {
+          shotId,
+          shotBall: shotBall.toVariant(),
+          currentBall: this.currentBall?.toVariant(),
+        });
+      }
     }, 500);
     this.recordEvent("basketball-ts-respawn-scheduled", {
       delayMs: 500,
+      shotId,
+      ball: shotBall.toVariant(),
     });
   }
 

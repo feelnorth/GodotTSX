@@ -35,8 +35,15 @@
 
     function createFsManager() {
       return {
-        writeFileSync: function (filePath, data) { files[filePath] = String(data || ''); },
+        writeFileSync: function (filePath, data) { files[filePath] = data || ''; },
         readFileSync: function (filePath) { return files[filePath] || ''; },
+        readFile: function (options) {
+          if (!Object.prototype.hasOwnProperty.call(files, options.filePath)) {
+            if (options && typeof options.fail === 'function') options.fail({ errMsg: 'file not found: ' + options.filePath });
+            return;
+          }
+          if (options && typeof options.success === 'function') options.success({ data: files[options.filePath] });
+        },
         mkdirSync: function (dirPath) { files[dirPath] = files[dirPath] || ''; },
         accessSync: function (filePath) {
           if (!Object.prototype.hasOwnProperty.call(files, filePath)) throw new Error('file not found: ' + filePath);
