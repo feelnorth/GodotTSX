@@ -85,7 +85,29 @@ assert.deepStrictEqual(
 
 assertRejectsFallbackCommercialReport();
 
-writeWechatCommercialReleaseReport({ root, packageManifest: manifest, remoteManifest });
+const reportManifest = {
+  ...manifest,
+  commercialRendererStatus: "renderer-closed",
+  godot: {
+    ...(manifest.godot || {}),
+    renderStrategy: {
+      ...((manifest.godot && manifest.godot.renderStrategy) || {}),
+      rendererStatus: "renderer-closed",
+    },
+  },
+};
+const reportRemoteManifest = {
+  ...remoteManifest,
+  commercialRendererStatus: "renderer-closed",
+  godot: {
+    ...((remoteManifest && remoteManifest.godot) || {}),
+    renderStrategy: {
+      ...((remoteManifest && remoteManifest.godot && remoteManifest.godot.renderStrategy) || {}),
+      rendererStatus: "renderer-closed",
+    },
+  },
+};
+writeWechatCommercialReleaseReport({ root, packageManifest: reportManifest, remoteManifest: reportRemoteManifest });
 const reportPath = path.join(root, ".generated-checks", "wechat-commercial-release", "wechat-commercial-release.md");
 assert.ok(fs.existsSync(reportPath), "Missing commercial release report.");
 const report = fs.readFileSync(reportPath, "utf8");
@@ -105,7 +127,10 @@ assert.match(report, /resourceTypes、fileInfo、cacheVerification/);
 assert.match(report, /gameRecorder 与 videoDecoder 对象生命周期/);
 assert.match(report, /阶段 D 微信扩展平台能力/);
 assert.match(report, /广告、云能力、蓝牙、TCP\/UDP、传感器、游戏圈与 VoIP/);
-assert.match(report, /阶段 E 微信商业级最终验收/);
+assert.doesNotMatch(report, /阶段 E 微信商业级最终验收/);
+assert.match(report, /阶段 E 微信平台 SDK\/API 验收/);
+assert.match(report, /Renderer 状态/);
+assert.match(report, /最终商业闭合：未闭合/);
 assert.match(report, /Puerts WX 方法面：303 个入口/);
 assert.match(report, /差距矩阵闭合：是/);
 assert.match(report, /能力矩阵/);
@@ -199,6 +224,31 @@ function assertRejectsFallbackCommercialReport() {
     missingReleaseProfileRemoteManifest,
     /commercial remote releaseProfile|非 commercial remote releaseProfile/,
     "Remote manifest missing releaseProfile must not produce a commercial release report.",
+  );
+
+  const rendererBlockedManifest = {
+    ...manifest,
+    releaseProfile: "commercial",
+    renderStrategy: "godot-webgl-direct",
+    commercialRendererStatus: "renderer-blocked",
+    platformSdkStatus: "platform-sdk-closed",
+    godot: {
+      ...(manifest.godot || {}),
+      renderStrategy: {
+        ...((manifest.godot && manifest.godot.renderStrategy) || {}),
+        mode: "godot-webgl-direct",
+        commercialReadiness: "commercial",
+        rendererStatus: "renderer-blocked",
+        screenCanvasVisualFallback: false,
+      },
+    },
+  };
+  assertReportRejected(
+    "renderer-blocked",
+    rendererBlockedManifest,
+    remoteManifest,
+    /平台 SDK\/API.*Renderer 未闭合|Renderer 未闭合.*平台 SDK\/API/,
+    "Renderer blocked commercial manifest must not produce a final commercial release report.",
   );
 
   const headlessRemoteManifest = {

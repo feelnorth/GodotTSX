@@ -5,6 +5,7 @@ const path = require("path");
 
 const UNDECLARED = "未声明";
 const COMMERCIAL_RENDER_STRATEGY = "godot-webgl-direct";
+const ALLOWED_FINAL_RENDERER_STATUS = "renderer-closed";
 const REJECTED_RENDER_STRATEGY_PATTERN = /validation|fallback/i;
 const REJECTED_PAYLOAD_MARKER_PATTERN =
   /wechat-canvas-visual-ready|marker fallback|marker-fallback|direct visual overlay|directVisual\w*Overlay/i;
@@ -89,6 +90,13 @@ function assertCommercialReleaseManifest(packageManifest, remoteManifest) {
   if (REJECTED_PAYLOAD_MARKER_PATTERN.test(payload)) {
     throw new Error("商业发布报告拒绝 validation/fallback 渲染策略：检测到 fallback/validation 标记，不是商业发布包");
   }
+
+  const rendererStatus = getRendererStatus(packageManifest, remoteManifest);
+  if (rendererStatus !== ALLOWED_FINAL_RENDERER_STATUS) {
+    throw new Error(
+      `商业发布报告拒绝最终商业闭合：平台 SDK/API 可以按矩阵闭合，但 Renderer 未闭合，当前 Renderer 状态为 ${rendererStatus}`,
+    );
+  }
 }
 
 function assertCommercialRenderStrategy(source, value) {
@@ -99,6 +107,16 @@ function assertCommercialRenderStrategy(source, value) {
   if (value !== COMMERCIAL_RENDER_STRATEGY) {
     throw new Error(`商业发布报告要求 ${source} 为 ${COMMERCIAL_RENDER_STRATEGY}，实际为 ${value || UNDECLARED}`);
   }
+}
+
+function getRendererStatus(packageManifest, remoteManifest) {
+  return (
+    packageManifest.commercialRendererStatus ||
+    (packageManifest.godot && packageManifest.godot.renderStrategy && packageManifest.godot.renderStrategy.rendererStatus) ||
+    (remoteManifest && remoteManifest.commercialRendererStatus) ||
+    (remoteManifest && remoteManifest.godot && remoteManifest.godot.renderStrategy && remoteManifest.godot.renderStrategy.rendererStatus) ||
+    "renderer-blocked"
+  );
 }
 
 function renderGodotSdkSection(manifest) {
@@ -176,15 +194,15 @@ function renderGodotSdkSection(manifest) {
   const stageESection = stageE && stageE.commercialAcceptance === true
     ? [
         "",
-        "### 阶段 E 微信商业级最终验收",
+        "### 阶段 E 微信平台 SDK/API 验收",
         "",
         `- Puerts WX 方法面：${stageE.wxApiMethods || UNDECLARED} 个入口已进入 Godot wxApi 兼容层。`,
         `- 差距矩阵闭合：${stageE.matrixClosed === true ? "是" : "否"}`,
-        "- 结论：微信平台商业级门禁可进入最终验收；其它平台后续按同一抽象继续补齐。",
+        "- 结论：微信平台 SDK/API 矩阵可闭合；Renderer 与最终商业闭合必须由独立 Renderer 门禁给出。",
       ]
     : [
         "",
-        "### 阶段 E 微信商业级最终验收",
+        "### 阶段 E 微信平台 SDK/API 验收",
         "",
         "- 未声明",
       ];
@@ -233,6 +251,7 @@ function renderGodotSdkSection(manifest) {
 
 function writeWechatCommercialReleaseReport({ root, packageManifest, remoteManifest }) {
   assertCommercialReleaseManifest(packageManifest, remoteManifest);
+  const rendererStatus = getRendererStatus(packageManifest, remoteManifest);
   const outputDir = path.join(root, ".generated-checks", "wechat-commercial-release");
   fs.mkdirSync(outputDir, { recursive: true });
   const markdownPath = path.join(outputDir, "wechat-commercial-release.md");
@@ -247,6 +266,11 @@ function writeWechatCommercialReleaseReport({ root, packageManifest, remoteManif
     `profile: ${(packageManifest.profile && packageManifest.profile.name) || ""}`,
     "",
     ...renderGodotSdkSection(packageManifest),
+    "",
+    "## Renderer 状态",
+    `rendererStatus: ${rendererStatus}`,
+    "最终商业闭合：未闭合",
+    "结论：微信平台 SDK/API 与 Renderer/最终商业闭合分离；本报告只记录 SDK/API 与资源证据，不替代真机或 DevTools Renderer 验收。",
     "",
     "## 远程资源",
     "## 杩滅▼璧勬簮",
