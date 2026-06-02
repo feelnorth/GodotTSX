@@ -409,11 +409,11 @@ function groupSdkMethods(methods) {
 function renderMarkdown(model) {
   const matrixClosed = model.missingRequiredCount === 0 && model.deferredCount === 0 && model.counts.puertsWxMethods === 303;
   const statusLine = matrixClosed
-    ? "当前状态：微信平台 Puerts 商业级矩阵门禁已闭合。"
-    : "当前状态：未达到 Puerts 商业级。";
+    ? "当前状态：微信平台 SDK/API 矩阵门禁已闭合。"
+    : "当前状态：未达到微信平台 SDK/API 矩阵门禁。";
   const gateLine = matrixClosed
-    ? "矩阵门禁已经覆盖 Puerts 参考包 303 个 `WX_*` 入口和剩余微信平台模块；其它小游戏平台后续按同一抽象继续扩展。"
-    : "未达到矩阵门禁前，不允许声明完整商业级。当前只能按阶段描述：差距矩阵、商业核心 API、媒体与资源工程化、扩展平台能力、商业验收矩阵。";
+    ? "矩阵门禁已经覆盖 Puerts 参考包 303 个 `WX_*` 入口和剩余微信平台模块；这只表示平台 SDK/API 能力闭合，这不等于 Godot Renderer 闭合，也不等于最终商业闭合。"
+    : "未达到 SDK/API 矩阵门禁前，不允许声明微信平台 SDK/API 闭合；即使 SDK/API 闭合，也必须等待 Renderer、包体、真机或 DevTools 证据闭合后才能声明最终商业闭合。";
   const lines = [
     "# Puerts 商业级差距矩阵",
     "",
