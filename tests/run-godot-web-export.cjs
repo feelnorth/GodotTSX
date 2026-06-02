@@ -66,6 +66,8 @@ assertInside(buildDir, projectPath);
 assertInside(generatedWechatPackageDir, projectPath);
 assertInside(generatedDouyinPackageDir, projectPath);
 ensureGodotIgnoresGeneratedBuilds();
+assertNoRunningGodotEditor();
+removeGodotHotReloadCopies();
 removeGeneratedPackageIfPossible(generatedWechatPackageDir, "WeChat");
 removeGeneratedPackageIfPossible(generatedDouyinPackageDir, "Douyin");
 fs.rmSync(buildDir, { recursive: true, force: true });
@@ -198,6 +200,49 @@ function writeWebExportMetadata(exportProfile, godotExecutable) {
 function ensureGodotIgnoresGeneratedBuilds() {
   fs.mkdirSync(generatedBuildRoot, { recursive: true });
   fs.writeFileSync(path.join(generatedBuildRoot, ".gdignore"), "\n", "utf8");
+}
+
+function assertNoRunningGodotEditor() {
+  if (process.platform !== "win32") {
+    return;
+  }
+  const result = spawnSync(
+    "powershell",
+    [
+      "-NoProfile",
+      "-Command",
+      "Get-Process | Where-Object { $_.ProcessName -like '*Godot*' } | Select-Object -ExpandProperty Id",
+    ],
+    { encoding: "utf8", stdio: "pipe" },
+  );
+  if (result.status !== 0) {
+    return;
+  }
+  const processIds = result.stdout.trim().split(/\s+/).filter(Boolean);
+  if (processIds.length === 0) {
+    return;
+  }
+  console.error(
+    "检测到 Godot 编辑器仍在运行。请先关闭 Godot 编辑器，再重新执行微信/抖音小游戏包验收命令。Windows 会锁住 GDExtension DLL，编辑器打开时导出会触发 jsbradge_runtime.dll 热加载失败。",
+  );
+  process.exit(1);
+}
+
+function removeGodotHotReloadCopies() {
+  for (const relativeDir of [
+    "addons/jsbradge_runtime/bin/windows/debug",
+    "addons/jsbradge_runtime/bin/windows/release",
+  ]) {
+    const dir = path.join(projectPath, relativeDir);
+    if (!fs.existsSync(dir)) {
+      continue;
+    }
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (entry.isFile() && entry.name.startsWith("~jsbradge_runtime.dll")) {
+        fs.rmSync(path.join(dir, entry.name), { force: true });
+      }
+    }
+  }
 }
 
 function removeGeneratedPackageIfPossible(packageDir, platformName) {

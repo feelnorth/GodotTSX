@@ -232,6 +232,8 @@ E:\project\cocos\workspace\godot\JsBradge\godot-js-bridge-demo\scripts\ts
 
 ## 7. 微信小游戏包人工检查
 
+执行本节前先关闭 Godot 编辑器。Windows 会锁住 GDExtension DLL，如果编辑器仍在运行，Web 导出阶段会因为 `jsbradge_runtime.dll` 热加载副本无法复制而失败。
+
 先执行：
 
 ```powershell
