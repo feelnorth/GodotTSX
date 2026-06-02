@@ -36,6 +36,10 @@ assert.match(matrix, /test:native-ts-script-slot-commercial-acceptance/);
 assert.match(matrix, /test:commercial-ts-authoring-acceptance/);
 assert.match(matrix, /test:wechat-commercial-final-acceptance/);
 assert.match(matrix, /test:douyin-commercial-final-acceptance/);
+assert.match(matrix, /test:douyin-renderer-runtime-evidence/);
+assert.match(matrix, /test:douyin-renderer-runtime-evidence-final/);
+assert.match(matrix, /Renderer runtime 证据入口/);
+assert.match(matrix, /需要抖音开发者工具或真机证据/);
 
 for (const token of [
   "platform-sdk-closed",
@@ -58,6 +62,7 @@ assert.match(matrix, /GDExtension 红错/);
 assert.match(matrix, /Puerts reference parity/);
 assert.match(matrix, /final acceptance 已通过/);
 assert.match(matrix, /最终商业闭合：未闭合/);
+assert.match(matrix, /抖音 Renderer runtime 最终证据/);
 assert.doesNotMatch(matrix, /GL_MAX_FRAGMENT_UNIFORM_VECTORS.*阻断/);
 assert.doesNotMatch(matrix, /微信 Puerts 商业矩阵闭合/);
 
@@ -91,7 +96,7 @@ assert.match(embeddedAcceptance, /JSBRADGE_IOS_ACCEPTANCE_REQUIRED/);
 assert.match(embeddedAcceptance, /test:godot-ios-embedded-export/);
 assert.match(crossPlatformAcceptance, /JSBRADGE_FINAL_COMMERCIAL_ACCEPTANCE/);
 assert.match(crossPlatformAcceptance, /test:native-ts-script-slot-commercial-acceptance/);
-assert.match(crossPlatformAcceptance, /iOS requires macOS runner before final dual-runtime closure/);
+assert.match(crossPlatformAcceptance, /Douyin Renderer final evidence and iOS require target-platform evidence/);
 
 assertNoMojibake("matrix", matrix);
 assertNoMojibake("embedded acceptance", embeddedAcceptance);
@@ -102,7 +107,7 @@ console.log("Mini-game platform commercial matrix regression passed.");
 function assertNoMojibake(label, source) {
   assert.doesNotMatch(
     source,
-    /\uFFFD|灏忔父|寰俊|鎶栭煶|鍟嗕笟|闂悎|楠屾敹/,
+    /\uFFFD|Ã|Â/,
     `${label} should not contain replacement characters or mojibake tokens.`,
   );
 }

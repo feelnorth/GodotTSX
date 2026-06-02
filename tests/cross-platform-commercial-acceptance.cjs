@@ -22,6 +22,7 @@ for (const script of [
   "test:douyin-minigame-package",
   "test:douyin-commercial-release",
   "test:douyin-commercial-final-acceptance",
+  "test:douyin-renderer-runtime-evidence",
   "test:mini-game-platform-commercial-matrix",
 ]) {
   run("npm", ["run", script]);
@@ -39,6 +40,7 @@ const matrix = fs.readFileSync(path.join(root, "docs", "project", "mini-game-pla
 assert.doesNotMatch(matrix, /\|\s*待实现\s*\|/);
 assert.match(matrix, /平台 SDK\/API 与 TS Authoring 可以按各自门禁闭合/);
 assert.match(matrix, /微信篮球 Godot WebGL direct final acceptance 已通过/);
+assert.match(matrix, /抖音 Renderer runtime 最终证据/);
 assert.match(matrix, /最终商业闭合：未闭合/);
 assert.match(matrix, /platform-sdk-closed/);
 assert.match(matrix, /authoring-closed/);
@@ -49,9 +51,10 @@ assert.match(matrix, /Godot 编辑器 \| 内嵌 JS 引擎/);
 assert.match(matrix, /Windows \| 内嵌 JS 引擎导出/);
 assert.match(matrix, /Android \| 内嵌 JS 引擎导出/);
 assert.match(matrix, /iOS \| 内嵌 JS 引擎导出/);
-assert.match(matrix, /iOS 需 macOS|需要 macOS/);
+assert.match(matrix, /iOS 需要 macOS|需要 macOS runner/);
 assert.match(matrix, /test:embedded-js-runtime-commercial-acceptance/);
 assert.match(matrix, /test:windows-embedded-runtime/);
+assert.match(matrix, /test:douyin-renderer-runtime-evidence-final/);
 
 for (const relativeRoot of ["wechat-host", "douyin-host"]) {
   for (const file of walkJsFiles(path.join(root, relativeRoot))) {
@@ -66,8 +69,8 @@ if (iosIncluded) {
   console.log("Cross-platform commercial acceptance passed, including iOS macOS runner evidence.");
 } else {
   console.log(
-    "Cross-platform commercial acceptance passed for WeChat, Douyin, editor, Windows, and Android. " +
-      "iOS requires macOS runner before final dual-runtime closure.",
+    "Cross-platform commercial acceptance passed for WeChat, Douyin SDK/API, editor, Windows, and Android. " +
+      "Douyin Renderer final evidence and iOS require target-platform evidence before final dual-runtime closure.",
   );
 }
 

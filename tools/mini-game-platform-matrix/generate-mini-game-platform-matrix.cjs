@@ -36,7 +36,7 @@ const rows = [
   [
     "内嵌运行时",
     "商业验收聚合",
-    "已接入 Android/Windows/编辑器，iOS 需 macOS",
+    "已接入 Android/Windows/编辑器，iOS 需要 macOS",
     "test:embedded-js-runtime-commercial-acceptance",
   ],
   ["微信", "宿主入口", "已过门禁", "test:wechat-commercial-final-acceptance"],
@@ -52,6 +52,8 @@ const rows = [
   ["抖音", "Stage E Puerts-like 商业对齐", "已过门禁", "test:douyin-commercial-final-acceptance"],
   ["抖音", "商业包结构", "已过门禁", "test:douyin-minigame-package"],
   ["抖音", "商业发布报告", "已过门禁", "test:douyin-commercial-release"],
+  ["抖音", "Renderer runtime 证据入口", "已接入门禁，但缺真实目标平台证据", "test:douyin-renderer-runtime-evidence"],
+  ["抖音", "Renderer runtime 最终证据", "需要抖音开发者工具或真机证据", "test:douyin-renderer-runtime-evidence-final"],
   ["抖音", "开放能力缺失路径", "平台不支持但明确失败", "test:godot-douyin-sdk"],
 ];
 
@@ -60,10 +62,7 @@ const statusModel = [
   ["authoring-closed", "TS 脚本、bundle manifest、Godot headless、小游戏包资源闭环通过。"],
   ["renderer-investigating", "Godot Renderer 路线仍在探针或裁剪阶段，不能作为最终商业发布依据。"],
   ["renderer-blocked", "某条 Renderer 路线已有明确阻断原因。"],
-  [
-    "renderer-closed",
-    "Godot 游戏画面由 Godot 导出产物在目标小游戏环境中呈现，不依赖业务重绘、marker 或 fallback。",
-  ],
+  ["renderer-closed", "Godot 游戏画面由 Godot 导出产物在目标小游戏环境中呈现，不依赖业务重绘、marker 或 fallback。"],
   ["final-commercial-closed", "平台 SDK、TS Authoring、Renderer、包体、报告、目标平台证据全部闭合。"],
 ];
 
@@ -78,7 +77,7 @@ const rendererRows = [
     "抖音",
     "Renderer",
     "renderer-investigating",
-    "沿用同一 Renderer 状态模型；平台 SDK/API 与包结构闭合不等于 Renderer 闭合，需补抖音真实 runtime 证据。",
+    "沿用同一 Renderer 状态模型；已补 `test:douyin-renderer-runtime-evidence` 证据入口，但平台 SDK/API 与包结构闭合不等于 Renderer 闭合。当前本机缺少抖音开发者工具或真机 runtime 证据，最终证据必须由 `test:douyin-renderer-runtime-evidence-final` 闭合。",
   ],
 ];
 
@@ -87,12 +86,12 @@ const rendererRoutes = [
     "`godot-webgl-direct`",
     "renderer-closed",
     "直接使用 Godot Web/WASM WebGL 渲染路径。",
-    "微信篮球 runtime 证据显示 Godot 直出在画面 canvas 上运行；当前不再把历史 uniform limit 探针当作默认阻断结论。",
+    "微信篮球 runtime 证据显示 Godot 直出在画面 canvas 上运行；抖音仍需同一路线的真实 runtime 证据。",
   ],
   [
     "`godot-webgl-shader-trimmed`",
     "renderer-investigating",
-    "通过 Godot engine build、导出模板或 shader 裁剪让更多 Godot WebGL 场景进入小游戏限制。",
+    "通过 Godot engine build、导出模板或 shader 裁剪让更大 Godot WebGL 场景进入小游戏限制。",
     "作为后续性能/兼容性优化路线保留；必须用可复现构建、DevTools 或真机非空截图、输入事件到 Godot 场景闭环日志、无红错来证明。",
   ],
   [
@@ -136,7 +135,7 @@ function render() {
     "| --- | --- | --- | --- |",
     ...rendererRoutes.map(row => `| ${row[0]} | ${row[1]} | ${row[2]} | ${row[3]} |`),
     "",
-    "当前结论：平台 SDK/API 与 TS Authoring 可以按各自门禁闭合；微信篮球 Godot WebGL direct final acceptance 已通过且不是小游戏侧重绘；最终商业闭合仍需目标平台证据全部归档，尤其是抖音 Renderer runtime 证据。最终商业闭合：未闭合。",
+    "当前结论：平台 SDK/API 与 TS Authoring 可以按各自门禁闭合；微信篮球 Godot WebGL direct final acceptance 已通过且不是小游戏侧重绘；最终商业闭合仍需目标平台证据全部归档，尤其是抖音 Renderer runtime 最终证据。最终商业闭合：未闭合。",
   ].join("\n") + "\n";
 }
 
