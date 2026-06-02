@@ -36,8 +36,10 @@ assert.match(matrix, /test:native-ts-script-slot-commercial-acceptance/);
 assert.match(matrix, /test:commercial-ts-authoring-acceptance/);
 assert.match(matrix, /test:wechat-commercial-final-acceptance/);
 assert.match(matrix, /test:douyin-commercial-final-acceptance/);
+assert.match(matrix, /test:douyin-devtools-resolver/);
 assert.match(matrix, /test:douyin-renderer-runtime-evidence/);
 assert.match(matrix, /test:douyin-renderer-runtime-evidence-final/);
+assert.match(matrix, /开发者工具解析/);
 assert.match(matrix, /Renderer runtime 证据入口/);
 assert.match(matrix, /需要抖音开发者工具或真机证据/);
 

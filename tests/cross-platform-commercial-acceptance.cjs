@@ -22,6 +22,7 @@ for (const script of [
   "test:douyin-minigame-package",
   "test:douyin-commercial-release",
   "test:douyin-commercial-final-acceptance",
+  "test:douyin-devtools-resolver",
   "test:douyin-renderer-runtime-evidence",
   "test:mini-game-platform-commercial-matrix",
 ]) {

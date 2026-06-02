@@ -24,6 +24,7 @@
 | 抖音 | Stage E Puerts-like 商业对齐 | 已过门禁 | `npm run test:douyin-commercial-final-acceptance` |
 | 抖音 | 商业包结构 | 已过门禁 | `npm run test:douyin-minigame-package` |
 | 抖音 | 商业发布报告 | 已过门禁 | `npm run test:douyin-commercial-release` |
+| 抖音 | 开发者工具解析 | 已过门禁 | `npm run test:douyin-devtools-resolver` |
 | 抖音 | Renderer runtime 证据入口 | 已接入门禁，但缺真实目标平台证据 | `npm run test:douyin-renderer-runtime-evidence` |
 | 抖音 | Renderer runtime 最终证据 | 需要抖音开发者工具或真机证据 | `npm run test:douyin-renderer-runtime-evidence-final` |
 | 抖音 | 开放能力缺失路径 | 平台不支持但明确失败 | `npm run test:godot-douyin-sdk` |

@@ -102,6 +102,7 @@
     "test:wechat-remote-assets": "npm run test:godot-web-export && node tests/validate-wechat-remote-assets.cjs",
     "test:wechat-commercial-release": "node tests/wechat-commercial-release-regression.cjs",
     "test:douyin-commercial-release": "node tests/douyin-commercial-release-regression.cjs",
+    "test:douyin-devtools-resolver": "node tests/douyin-devtools-resolver-regression.cjs",
     "test:douyin-runtime-report": "node tests/douyin-runtime-report-regression.cjs",
     "test:douyin-renderer-runtime-evidence": "node tests/run-douyin-renderer-runtime-evidence.cjs --allow-blocked",
     "test:douyin-renderer-runtime-evidence-final": "node tests/run-douyin-renderer-runtime-evidence.cjs",
