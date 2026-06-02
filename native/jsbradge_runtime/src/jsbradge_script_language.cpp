@@ -95,10 +95,20 @@ Error JsBradgeScriptLanguage::_open_in_external_editor(const Ref<Script> &, int3
 
 bool JsBradgeScriptLanguage::_overrides_external_editor() { return false; }
 
-Dictionary JsBradgeScriptLanguage::_complete_code(const String &, const String &, Object *) const { return {}; }
+Dictionary JsBradgeScriptLanguage::_complete_code(const String &, const String &, Object *) const {
+  Dictionary result;
+  result["result"] = OK;
+  result["options"] = Array();
+  result["force"] = false;
+  result["call_hint"] = "";
+  return result;
+}
 
 Dictionary JsBradgeScriptLanguage::_lookup_code(const String &, const String &, const String &, Object *) const {
-  return {};
+  Dictionary result;
+  result["result"] = ERR_DOES_NOT_EXIST;
+  result["type"] = LOOKUP_RESULT_MAX;
+  return result;
 }
 
 String JsBradgeScriptLanguage::_auto_indent_code(const String &code, int32_t, int32_t) const { return code; }
