@@ -42,7 +42,7 @@ const miniGameProfiles = {
     name: "basketball",
     displayName: "Puerts 2_Basketball Godot commercial WeChat",
     resourceSourceDir: "sample-game/puerts-basketball",
-    godotMainScene: "res://scenes/basketball/basketball_demo.tscn",
+    godotMainScene: "res://scenes/basketball/basketball_demo_web.tscn",
     acceptanceRole: "wechat-commercial-basketball",
     commercialPolicy: Object.freeze({
       platformOwnsGameplay: false,

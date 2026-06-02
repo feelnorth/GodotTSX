@@ -8,11 +8,11 @@ const root = path.resolve(__dirname, "..", "..");
 const outputPath = path.join(root, "docs", "project", "mini-game-platform-commercial-matrix.md");
 
 const rows = [
-  ["Godot 编辑器", "内嵌 JS 引擎", "已门禁，等待最终闭合", "test:godot-embedded-js-runtime"],
+  ["Godot 编辑器", "内嵌 JS 引擎", "已过门禁，等待最终闭合", "test:godot-embedded-js-runtime"],
   [
     "Godot 原生脚本槽位",
     ".ts/.js Script 资源",
-    "已门禁，等待平台人工验收",
+    "已过门禁，等待平台人工验收",
     [
       "test:native-ts-script-slot-commercial-acceptance",
       "test:godot-native-ts-script-slot",
@@ -22,16 +22,16 @@ const rows = [
   [
     "商业 TS Authoring 闭环",
     "模板、metadata、bundle manifest、诊断、包体验收",
-    "已门禁，等待人工项目验收",
+    "已过门禁，等待人工项目验收",
     "test:commercial-ts-authoring-acceptance",
   ],
   [
     "Windows",
     "内嵌 JS 引擎导出",
-    "已门禁，等待最终闭合",
+    "已过门禁，等待最终闭合",
     ["test:windows-embedded-runtime", "test:godot-windows-embedded-export"],
   ],
-  ["Android", "内嵌 JS 引擎导出", "已门禁，等待最终闭合", "test:godot-android-embedded-export"],
+  ["Android", "内嵌 JS 引擎导出", "已过门禁，等待最终闭合", "test:godot-android-embedded-export"],
   ["iOS", "内嵌 JS 引擎导出", "需要 macOS runner 真实验收", "test:godot-ios-embedded-export"],
   [
     "内嵌运行时",
@@ -39,19 +39,19 @@ const rows = [
     "已接入 Android/Windows/编辑器，iOS 需 macOS",
     "test:embedded-js-runtime-commercial-acceptance",
   ],
-  ["微信", "宿主入口", "已门禁", "test:wechat-commercial-final-acceptance"],
-  ["微信", "商业包结构", "已门禁", "test:wechat-minigame-package"],
-  ["微信", "商业发布报告", "已门禁", "test:wechat-commercial-release"],
-  ["微信", "Puerts WX API 面", "已门禁", "test:wechat-commercial-final-acceptance"],
-  ["抖音", "平台契约", "已门禁", "test:mini-game-platform-contract"],
-  ["抖音", "宿主入口", "已门禁", "test:douyin-host"],
-  ["抖音", "SDK 基线", "已门禁", "test:godot-douyin-sdk"],
-  ["抖音", "Stage B 核心 API", "已门禁", "test:douyin-core-api-stage-b"],
-  ["抖音", "Stage C 媒体资源", "已门禁", "test:douyin-media-resource-stage-c"],
-  ["抖音", "Stage D 平台扩展", "已门禁", "test:douyin-platform-extensions-stage-d"],
-  ["抖音", "Stage E Puerts-like 商业对齐", "已门禁", "test:douyin-commercial-final-acceptance"],
-  ["抖音", "商业包结构", "已门禁", "test:douyin-minigame-package"],
-  ["抖音", "商业发布报告", "已门禁", "test:douyin-commercial-release"],
+  ["微信", "宿主入口", "已过门禁", "test:wechat-commercial-final-acceptance"],
+  ["微信", "商业包结构", "已过门禁", "test:wechat-minigame-package"],
+  ["微信", "商业发布报告", "已过门禁", "test:wechat-commercial-release"],
+  ["微信", "Puerts WX API 面", "已过门禁", "test:wechat-commercial-final-acceptance"],
+  ["抖音", "平台契约", "已过门禁", "test:mini-game-platform-contract"],
+  ["抖音", "宿主入口", "已过门禁", "test:douyin-host"],
+  ["抖音", "SDK 基线", "已过门禁", "test:godot-douyin-sdk"],
+  ["抖音", "Stage B 核心 API", "已过门禁", "test:douyin-core-api-stage-b"],
+  ["抖音", "Stage C 媒体资源", "已过门禁", "test:douyin-media-resource-stage-c"],
+  ["抖音", "Stage D 平台扩展", "已过门禁", "test:douyin-platform-extensions-stage-d"],
+  ["抖音", "Stage E Puerts-like 商业对齐", "已过门禁", "test:douyin-commercial-final-acceptance"],
+  ["抖音", "商业包结构", "已过门禁", "test:douyin-minigame-package"],
+  ["抖音", "商业发布报告", "已过门禁", "test:douyin-commercial-release"],
   ["抖音", "开放能力缺失路径", "平台不支持但明确失败", "test:godot-douyin-sdk"],
 ];
 
@@ -71,29 +71,29 @@ const rendererRows = [
   [
     "微信",
     "Renderer",
-    "renderer-blocked",
-    "`godot-webgl-direct` 当前受微信 WebGL2 `GL_MAX_FRAGMENT_UNIFORM_VECTORS (261)` 与 Godot Compatibility shader 限制阻断。",
+    "renderer-closed",
+    "`godot-webgl-direct` 已在篮球 profile 的微信开发者工具 runtime gate 中启动 Godot Web/WASM、产生 WebGL draw calls、拒绝 fallback，并消除 Web 误加载原生 GDExtension 红错；最终验收仍需归档 Puerts reference parity 证据。",
   ],
   [
     "抖音",
     "Renderer",
     "renderer-investigating",
-    "沿用同一 Renderer 状态模型；平台 SDK/API 与包结构闭合不等于 Renderer 闭合。",
+    "沿用同一 Renderer 状态模型；平台 SDK/API 与包结构闭合不等于 Renderer 闭合，需补抖音真实 runtime 证据。",
   ],
 ];
 
 const rendererRoutes = [
   [
     "`godot-webgl-direct`",
-    "renderer-blocked",
+    "renderer-closed",
     "直接使用 Godot Web/WASM WebGL 渲染路径。",
-    "微信 WebGL2 uniform limit 与 Godot Compatibility shader 不兼容；只能保留为诊断探针。",
+    "微信篮球 runtime 证据显示 Godot 直出在画面 canvas 上运行；当前不再把历史 uniform limit 探针当作默认阻断结论。",
   ],
   [
     "`godot-webgl-shader-trimmed`",
     "renderer-investigating",
-    "通过 Godot engine build、导出模板或 shader 裁剪让 Godot WebGL 进入小游戏限制。",
-    "需要可复现构建、DevTools 或真机非空截图、输入事件到 Godot 场景闭环日志、无红错。",
+    "通过 Godot engine build、导出模板或 shader 裁剪让更多 Godot WebGL 场景进入小游戏限制。",
+    "作为后续性能/兼容性优化路线保留；必须用可复现构建、DevTools 或真机非空截图、输入事件到 Godot 场景闭环日志、无红错来证明。",
   ],
   [
     "`minigame-renderer`",
@@ -136,7 +136,7 @@ function render() {
     "| --- | --- | --- | --- |",
     ...rendererRoutes.map(row => `| ${row[0]} | ${row[1]} | ${row[2]} | ${row[3]} |`),
     "",
-    "当前结论：平台 SDK/API 与 TS Authoring 可以按各自门禁闭合；Renderer 闭合与最终商业闭合仍未闭合。最终商业闭合：未闭合。",
+    "当前结论：平台 SDK/API 与 TS Authoring 可以按各自门禁闭合；微信篮球 Godot WebGL direct runtime gate 已通过且不是小游戏侧重绘；最终商业闭合仍需目标平台证据全部归档，尤其是 Puerts reference parity 证据与抖音 Renderer runtime 证据。最终商业闭合：未闭合。",
   ].join("\n") + "\n";
 }
 

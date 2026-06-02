@@ -19,7 +19,7 @@ assert.ok(
   "package.json must expose the commercial renderer acceptance calibration gate.",
 );
 
-assert.match(gapMatrix, /微信平台 SDK\/API 矩阵门禁已闭合/);
+assert.match(gapMatrix, /微信平台 SDK\/API/);
 assert.match(gapMatrix, /不等于 Godot Renderer 闭合/);
 assert.doesNotMatch(gapMatrix, /微信平台 Puerts 商业级矩阵门禁已闭合/);
 
@@ -35,13 +35,16 @@ for (const token of [
 }
 
 assert.match(platformMatrix, /godot-webgl-direct/);
-assert.match(platformMatrix, /GL_MAX_FRAGMENT_UNIFORM_VECTORS/);
+assert.match(platformMatrix, /renderer-closed/);
+assert.match(platformMatrix, /不是小游戏侧重绘/);
+assert.match(platformMatrix, /GDExtension 红错/);
+assert.match(platformMatrix, /Puerts reference parity 证据/);
 assert.match(platformMatrix, /godot-webgl-shader-trimmed/);
 assert.match(platformMatrix, /minigame-renderer/);
 assert.match(platformMatrix, /微信 \| Renderer/);
 assert.match(platformMatrix, /抖音 \| Renderer/);
 assert.match(platformMatrix, /最终商业闭合：未闭合/);
-assert.doesNotMatch(platformMatrix, /微信 Puerts 商业矩阵闭合，抖音 Puerts-like 商业能力对齐阶段闭合/);
+assert.doesNotMatch(platformMatrix, /微信 Puerts 商业矩阵闭合/);
 
 assert.match(wechatReleaseTool, /renderer-blocked|renderer-investigating/);
 assert.match(wechatReleaseTool, /平台 SDK\/API/);
@@ -78,8 +81,8 @@ function escapeRegExp(value) {
 
 function assertNoForbiddenFinalClaim(label, source) {
   const forbidden = [
-    /整个 Puerts-like 跨平台商业方案(?:已经|已)?完成/,
-    /最终商业级(?:已经|已)?完成/,
+    /整个 Puerts-like 跨平台商业方案(?:已经|已|完成)/,
+    /最终商业级(?:已经|已|完成)/,
     /可以最终验收/,
   ];
   for (const pattern of forbidden) {

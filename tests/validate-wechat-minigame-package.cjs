@@ -655,7 +655,7 @@ function expectedMiniGameProfile(manifest) {
     basketball: {
       name: "basketball",
       resourceSourceDir: "sample-game/puerts-basketball",
-      godotMainScene: "res://scenes/basketball/basketball_demo.tscn",
+      godotMainScene: "res://scenes/basketball/basketball_demo_web.tscn",
     },
   };
   const requested = (process.env.JSBRADGE_WECHAT_PROFILE || (manifest.profile && manifest.profile.name) || "default")

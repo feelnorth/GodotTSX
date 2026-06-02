@@ -17,7 +17,7 @@ const exportProfiles = {
   },
   basketball: {
     name: "basketball",
-    mainScene: "res://scenes/basketball/basketball_demo.tscn",
+    mainScene: "res://scenes/basketball/basketball_demo_web.tscn",
   },
 };
 
