@@ -72,7 +72,7 @@ const rendererRows = [
     "微信",
     "Renderer",
     "renderer-closed",
-    "`godot-webgl-direct` 已在篮球 profile 的微信开发者工具 runtime gate 中启动 Godot Web/WASM、产生 WebGL draw calls、拒绝 fallback，并消除 Web 误加载原生 GDExtension 红错；最终验收仍需归档 Puerts reference parity 证据。",
+    "`godot-webgl-direct` 已在篮球 profile 的微信开发者工具 final acceptance 中通过：Godot Web/WASM 启动、产生 WebGL draw calls、拒绝 fallback、消除 Web 误加载原生 GDExtension 红错，并完成 Puerts reference parity 对比。",
   ],
   [
     "抖音",
@@ -136,7 +136,7 @@ function render() {
     "| --- | --- | --- | --- |",
     ...rendererRoutes.map(row => `| ${row[0]} | ${row[1]} | ${row[2]} | ${row[3]} |`),
     "",
-    "当前结论：平台 SDK/API 与 TS Authoring 可以按各自门禁闭合；微信篮球 Godot WebGL direct runtime gate 已通过且不是小游戏侧重绘；最终商业闭合仍需目标平台证据全部归档，尤其是 Puerts reference parity 证据与抖音 Renderer runtime 证据。最终商业闭合：未闭合。",
+    "当前结论：平台 SDK/API 与 TS Authoring 可以按各自门禁闭合；微信篮球 Godot WebGL direct final acceptance 已通过且不是小游戏侧重绘；最终商业闭合仍需目标平台证据全部归档，尤其是抖音 Renderer runtime 证据。最终商业闭合：未闭合。",
   ].join("\n") + "\n";
 }
 

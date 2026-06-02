@@ -36,6 +36,13 @@ assert.deepStrictEqual(manifest.expectedEvidenceFiles, ["reference-evidence.json
 assert.strictEqual(fs.existsSync(path.join(evidenceDir, "screenshot.png")), false);
 assert.strictEqual(fs.existsSync(path.join(evidenceDir, "runtime-log.json")), false);
 
+const scriptSource = fs.readFileSync(script, "utf8");
+assert.match(scriptSource, /--capture-devtools/);
+assert.match(scriptSource, /basketball-wechat-package/);
+assert.match(scriptSource, /WECHAT_MINIGAME_APPID/);
+assert.match(scriptSource, /check-wechat-devtools-console-screenshot\.cjs/);
+assert.match(scriptSource, /status:\s*"captured"/);
+
 const strippedPackageDir = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-wechat-reference-stripped-"));
 for (const fileName of ["game.js", "game.json", "puerts-runtime.js", "webgl.wasm.framework.unityweb.js", "project.config.json"]) {
   fs.writeFileSync(path.join(strippedPackageDir, fileName), "");

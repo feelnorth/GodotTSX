@@ -73,6 +73,7 @@
     "test:puerts-basketball-reference": "node tests/puerts-basketball-reference-regression.cjs",
     "test:wechat-basketball-reference": "node tests/wechat-basketball-reference-regression.cjs",
     "test:wechat-basketball-parity": "node tests/wechat-basketball-parity-regression.cjs",
+    "capture:wechat-basketball-reference": "node tools/wechat-reference-evidence/collect-reference-evidence.cjs --capture-devtools",
     "test:godot-basketball-review-regression": "node tests/godot-basketball-review-regression.cjs",
     "test:editor-frame-capture": "node tests/editor-frame-capture-regression.cjs",
     "test:editor-frame-parity": "node tests/editor-frame-parity-regression.cjs",

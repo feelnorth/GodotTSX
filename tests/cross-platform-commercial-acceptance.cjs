@@ -38,7 +38,7 @@ if (process.platform === "darwin" || iosAcceptanceRequired) {
 const matrix = fs.readFileSync(path.join(root, "docs", "project", "mini-game-platform-commercial-matrix.md"), "utf8");
 assert.doesNotMatch(matrix, /\|\s*待实现\s*\|/);
 assert.match(matrix, /平台 SDK\/API 与 TS Authoring 可以按各自门禁闭合/);
-assert.match(matrix, /微信篮球 Godot WebGL direct runtime gate 已通过/);
+assert.match(matrix, /微信篮球 Godot WebGL direct final acceptance 已通过/);
 assert.match(matrix, /最终商业闭合：未闭合/);
 assert.match(matrix, /platform-sdk-closed/);
 assert.match(matrix, /authoring-closed/);

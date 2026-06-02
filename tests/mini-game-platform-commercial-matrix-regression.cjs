@@ -55,7 +55,8 @@ assert.match(matrix, /\| `godot-webgl-shader-trimmed` \| renderer-investigating 
 assert.match(matrix, /\| `minigame-renderer` \| renderer-investigating \|/);
 assert.match(matrix, /不是小游戏侧重绘/);
 assert.match(matrix, /GDExtension 红错/);
-assert.match(matrix, /Puerts reference parity 证据/);
+assert.match(matrix, /Puerts reference parity/);
+assert.match(matrix, /final acceptance 已通过/);
 assert.match(matrix, /最终商业闭合：未闭合/);
 assert.doesNotMatch(matrix, /GL_MAX_FRAGMENT_UNIFORM_VECTORS.*阻断/);
 assert.doesNotMatch(matrix, /微信 Puerts 商业矩阵闭合/);

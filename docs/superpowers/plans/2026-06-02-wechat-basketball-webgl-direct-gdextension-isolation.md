@@ -116,6 +116,23 @@ node tests/mini-game-platform-commercial-matrix-regression.cjs
 - [x] **Step 1: Web/minigame 原生 runtime 隔离测试通过**
 - [x] **Step 2: Godot Web basketball 导出通过**
 - [x] **Step 3: 微信 DevTools runtime gate 通过，GDExtension 红错消失**
-- [x] **Step 4: 最终脚本停在 Puerts reference parity 证据目录缺失**
+- [x] **Step 4: 首次最终脚本停在 Puerts reference parity 证据目录缺失**
+- [x] **Step 5: 补充 Puerts reference 采集脚本并完成最终验收**
 
-当前不能把整个商业级方案标记为最终验收；可以进入证据归档和抖音 Renderer runtime 验收。
+新增 `node tools/wechat-reference-evidence/collect-reference-evidence.cjs --capture-devtools`：
+
+- 复制 Puerts Unity 微信参考包到 `.generated-checks/puerts-reference/basketball-wechat-package`。
+- 注入真实 `WECHAT_MINIGAME_APPID`。
+- 打开微信开发者工具并采集截图。
+- 使用 `godot-basketball-commercial` 截图门禁确认篮球画面和 Console 无红错。
+- 写入 `.generated-checks/puerts-reference/basketball-wechat/{reference-evidence.json,runtime-log.json,screenshot.png}`。
+
+最终运行：
+
+```bash
+$env:WECHAT_MINIGAME_APPID='wxddc7f3a7f1c5a60e'; npm run test:wechat-basketball-final-acceptance
+```
+
+结果：通过，输出 `Puerts Basketball final WeChat direct-renderer acceptance passed.`。
+
+当前可以声明微信篮球 Godot WebGL direct final acceptance 通过；仍不能把整个跨平台商业级方案标记为最终验收，下一步是抖音 Renderer runtime 证据与最终跨平台证据收口。
