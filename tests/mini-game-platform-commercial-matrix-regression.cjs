@@ -53,6 +53,26 @@ assert.match(matrix, /test:douyin-media-resource-stage-c/);
 assert.match(matrix, /test:douyin-platform-extensions-stage-d/);
 assert.match(matrix, /test:douyin-commercial-final-acceptance/);
 
+for (const token of [
+  "platform-sdk-closed",
+  "authoring-closed",
+  "renderer-investigating",
+  "renderer-blocked",
+  "renderer-closed",
+  "final-commercial-closed",
+]) {
+  assert.match(matrix, new RegExp(token));
+}
+
+assert.match(matrix, /\| 微信 \| Renderer \| renderer-blocked/);
+assert.match(matrix, /\| 抖音 \| Renderer \| renderer-investigating/);
+assert.match(matrix, /\| `godot-webgl-direct` \| renderer-blocked \|/);
+assert.match(matrix, /\| `godot-webgl-shader-trimmed` \| renderer-investigating \|/);
+assert.match(matrix, /\| `minigame-renderer` \| renderer-investigating \|/);
+assert.match(matrix, /GL_MAX_FRAGMENT_UNIFORM_VECTORS/);
+assert.match(matrix, /最终商业闭合：未闭合/);
+assert.doesNotMatch(matrix, /微信 Puerts 商业矩阵闭合/);
+
 const packageJson = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
 assert.match(
   packageJson.scripts["test:commercial-ts-authoring-acceptance"] || "",
