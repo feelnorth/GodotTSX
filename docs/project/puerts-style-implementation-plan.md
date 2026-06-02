@@ -146,10 +146,14 @@ label.tree_exited.connect(() => {});
   - 涉及文件: `tools/`, `wechat-host/`, `godot-js-bridge-demo/`, `docs/project/`
   - 验收: 不依赖 marker fallback，微信 DevTools 与真机均可无红错呈现业务可见画面。
 
+> 当前补充：本阶段会产出 Renderer 决策矩阵和自动化验收门禁，但不会把 `godot-webgl-direct`、marker、DirectVisual 或小游戏侧业务重绘当作商业 Renderer 闭合。最终商业闭合必须等 Renderer 路线进入 `renderer-closed`，并具备目标小游戏环境证据。
+
 - [ ] **TODO-P4-5: 接口测试统一生成**
   - 描述: 功能完成后为导出接口生成自动化接口测试，不在功能未完成时伪造覆盖率。
   - 涉及文件: `tests/`
   - 验收: 生成接口测试矩阵，覆盖导出的 wrapper、Variant、Signal、生命周期。
+
+> `TODO-P4-5` 当前只闭合“口径与矩阵生成”部分；接口测试统一生成仍需以后续 Renderer 实现计划为准。
 
 ### P5: Puerts 3D Basketball 最终验收工程
 
