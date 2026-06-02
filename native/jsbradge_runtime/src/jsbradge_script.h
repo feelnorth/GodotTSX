@@ -16,16 +16,24 @@ class JsBradgeScript : public ScriptExtension {
   GDCLASS(JsBradgeScript, ScriptExtension)
 
 public:
+  bool _editor_can_reload_from_file() override;
   bool _can_instantiate() const override;
   Ref<Script> _get_base_script() const override;
+  StringName _get_global_name() const override;
+  bool _inherits_script(const Ref<Script> &script) const override;
   StringName _get_instance_base_type() const override;
   void *_instance_create(Object *for_object) const override;
+  void *_placeholder_instance_create(Object *for_object) const override;
+  bool _instance_has(Object *object) const override;
   bool _has_source_code() const override;
   String _get_source_code() const override;
   void _set_source_code(const String &code) override;
   Error _reload(bool keep_state) override;
+  StringName _get_doc_class_name() const override;
+  TypedArray<Dictionary> _get_documentation() const override;
   ScriptLanguage *_get_language() const override;
   bool _has_method(const StringName &method) const override;
+  bool _has_static_method(const StringName &method) const override;
   Variant _get_script_method_argument_count(const StringName &method) const override;
   Dictionary _get_method_info(const StringName &method) const override;
   bool _is_tool() const override;

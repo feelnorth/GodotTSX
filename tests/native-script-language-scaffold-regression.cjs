@@ -20,25 +20,15 @@ function methodNames(name) {
   return new Set((cls.methods || []).map((method) => method.name));
 }
 
+function requiredMethodNames(className) {
+  const cls = classByName(className);
+  assert.ok(cls, `Godot extension_api.json must expose ${className}.`);
+  return (cls.methods || []).filter((method) => method.is_required).map((method) => method.name);
+}
+
 for (const [className, requiredMethods] of Object.entries({
-  ScriptLanguageExtension: [
-    "_get_name",
-    "_get_extension",
-    "_get_recognized_extensions",
-    "_create_script",
-    "_validate",
-    "_overrides_external_editor",
-    "_supports_documentation",
-    "_get_reserved_words",
-  ],
-  ScriptExtension: [
-    "_can_instantiate",
-    "_get_base_script",
-    "_instance_create",
-    "_get_source_code",
-    "_set_source_code",
-    "_get_language",
-  ],
+  ScriptLanguageExtension: requiredMethodNames("ScriptLanguageExtension"),
+  ScriptExtension: requiredMethodNames("ScriptExtension"),
   ResourceFormatLoader: ["_get_recognized_extensions", "_handles_type", "_get_resource_type", "_load"],
 })) {
   const methods = methodNames(className);
@@ -76,6 +66,10 @@ assert.match(registerTypes, /ClassDB::register_class<JsBradgeScriptResourceLoade
 assert.doesNotMatch(registerTypes, /JsScriptComponent/);
 
 const scriptLanguage = fs.readFileSync(path.join(root, "native/jsbradge_runtime/src/jsbradge_script_language.cpp"), "utf8");
+const scriptLanguageHeader = fs.readFileSync(path.join(root, "native/jsbradge_runtime/src/jsbradge_script_language.h"), "utf8");
+for (const method of requiredMethodNames("ScriptLanguageExtension")) {
+  assert.match(`${scriptLanguageHeader}\n${scriptLanguage}`, new RegExp(`JsBradgeScriptLanguage::${method}\\b|\\b${method}\\([^;]*override;`), `JsBradgeScriptLanguage must override ${method}.`);
+}
 assert.match(scriptLanguage, /Engine::get_singleton\(\)->register_script_language/);
 assert.match(scriptLanguage, /Engine::get_singleton\(\)->unregister_script_language/);
 assert.match(scriptLanguage, /String JsBradgeScriptLanguage::_get_name/);
@@ -92,6 +86,10 @@ assert.match(scriptLanguage, /words\.push_back\("class"\)/);
 assert.match(scriptLanguage, /words\.push_back\("function"\)/);
 
 const scriptResource = fs.readFileSync(path.join(root, "native/jsbradge_runtime/src/jsbradge_script.cpp"), "utf8");
+const scriptResourceHeader = fs.readFileSync(path.join(root, "native/jsbradge_runtime/src/jsbradge_script.h"), "utf8");
+for (const method of requiredMethodNames("ScriptExtension")) {
+  assert.match(`${scriptResourceHeader}\n${scriptResource}`, new RegExp(`JsBradgeScript::${method}\\b|\\b${method}\\([^;]*override;`), `JsBradgeScript must override ${method}.`);
+}
 assert.match(scriptResource, /Ref<Script> JsBradgeScript::_get_base_script\(\) const/);
 assert.match(scriptResource, /StringName JsBradgeScript::_get_instance_base_type/);
 assert.match(scriptResource, /return "Node"/);
