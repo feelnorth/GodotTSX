@@ -24,6 +24,7 @@ public:
   Object *_create_script() const override;
   Dictionary _validate(const String &script, const String &path, bool validate_functions, bool validate_errors,
       bool validate_warnings, bool validate_safe_lines) const override;
+  bool _overrides_external_editor() override;
   String _debug_get_error() const override;
   int32_t _debug_get_stack_level_count() const override;
   int32_t _debug_get_stack_level_line(int32_t level) const override;

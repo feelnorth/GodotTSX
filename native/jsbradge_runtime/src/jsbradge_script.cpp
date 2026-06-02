@@ -15,6 +15,8 @@ void JsBradgeScript::_bind_methods() {
 
 bool JsBradgeScript::_can_instantiate() const { return metadata.error.is_empty(); }
 
+Ref<Script> JsBradgeScript::_get_base_script() const { return Ref<Script>(); }
+
 StringName JsBradgeScript::_get_instance_base_type() const { return "Node"; }
 
 void *JsBradgeScript::_instance_create(Object *for_object) const {

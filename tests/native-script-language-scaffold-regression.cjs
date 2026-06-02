@@ -27,10 +27,18 @@ for (const [className, requiredMethods] of Object.entries({
     "_get_recognized_extensions",
     "_create_script",
     "_validate",
+    "_overrides_external_editor",
     "_supports_documentation",
     "_get_reserved_words",
   ],
-  ScriptExtension: ["_can_instantiate", "_instance_create", "_get_source_code", "_set_source_code", "_get_language"],
+  ScriptExtension: [
+    "_can_instantiate",
+    "_get_base_script",
+    "_instance_create",
+    "_get_source_code",
+    "_set_source_code",
+    "_get_language",
+  ],
   ResourceFormatLoader: ["_get_recognized_extensions", "_handles_type", "_get_resource_type", "_load"],
 })) {
   const methods = methodNames(className);
@@ -77,12 +85,14 @@ assert.match(scriptLanguage, /return "ts"/);
 assert.match(scriptLanguage, /JsBradgeScript/);
 assert.match(scriptLanguage, /extensions\.push_back\("ts"\)/);
 assert.match(scriptLanguage, /extensions\.push_back\("js"\)/);
+assert.match(scriptLanguage, /bool JsBradgeScriptLanguage::_overrides_external_editor\(\)/);
 assert.match(scriptLanguage, /bool JsBradgeScriptLanguage::_supports_documentation\(\) const/);
 assert.match(scriptLanguage, /PackedStringArray JsBradgeScriptLanguage::_get_reserved_words\(\) const/);
 assert.match(scriptLanguage, /words\.push_back\("class"\)/);
 assert.match(scriptLanguage, /words\.push_back\("function"\)/);
 
 const scriptResource = fs.readFileSync(path.join(root, "native/jsbradge_runtime/src/jsbradge_script.cpp"), "utf8");
+assert.match(scriptResource, /Ref<Script> JsBradgeScript::_get_base_script\(\) const/);
 assert.match(scriptResource, /StringName JsBradgeScript::_get_instance_base_type/);
 assert.match(scriptResource, /return "Node"/);
 assert.match(scriptResource, /parse_jsbradge_script_metadata/);

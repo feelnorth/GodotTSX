@@ -17,6 +17,7 @@ class JsBradgeScript : public ScriptExtension {
 
 public:
   bool _can_instantiate() const override;
+  Ref<Script> _get_base_script() const override;
   StringName _get_instance_base_type() const override;
   void *_instance_create(Object *for_object) const override;
   bool _has_source_code() const override;

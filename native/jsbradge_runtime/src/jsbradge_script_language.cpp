@@ -45,6 +45,8 @@ Dictionary JsBradgeScriptLanguage::_validate(const String &script, const String 
   return result;
 }
 
+bool JsBradgeScriptLanguage::_overrides_external_editor() { return false; }
+
 String JsBradgeScriptLanguage::_debug_get_error() const { return ""; }
 
 int32_t JsBradgeScriptLanguage::_debug_get_stack_level_count() const { return 0; }
