@@ -143,7 +143,6 @@ expectType<GodotSignalEvent>(signalEvent);
 
 const behaviourBridge: GodotBridge = { call: <TValue>() => null as unknown as TValue };
 const behaviourContextOptions: GodotBehaviourContextOptions = {
-  input: { mouseDown: true },
   recordEvent: (type, detail) => {
     expectType<string>(type);
     expectType<unknown>(detail);

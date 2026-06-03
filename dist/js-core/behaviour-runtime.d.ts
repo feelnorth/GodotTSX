@@ -33,20 +33,13 @@ export interface GodotJsBehaviourInstance {
 }
 export declare type GodotJsBehaviourFactory = (mb: GodotObjectRef, context: GodotBehaviourContext) => GodotJsBehaviourInstance;
 export declare type GodotJsBehaviourFactoryMap = Record<string, GodotJsBehaviourFactory>;
-export interface GodotBehaviourInputState {
-    mouseDown: boolean;
-    mouseUp: boolean;
-    touchCount: number;
-}
 export interface GodotBehaviourContext {
     readonly bridge: GodotBridge;
-    readonly input: GodotBehaviourInputState;
     readonly now: () => number;
     readonly setTimeout: (callback: () => void, ms: number) => unknown;
     readonly recordEvent?: (type: string, detail?: GodotVariantInput) => void;
 }
 export interface GodotBehaviourContextOptions {
-    readonly input?: Partial<GodotBehaviourInputState>;
     readonly now?: () => number;
     readonly setTimeout?: (callback: () => void, ms: number) => unknown;
     readonly recordEvent?: (type: string, detail?: GodotVariantInput) => void;
@@ -97,7 +90,6 @@ export declare class GodotJsBehaviourHost {
     private updateBehaviour;
     private destroyBehaviour;
     private triggerEnter;
-    private applyInputEvent;
 }
 export declare function createDefaultGodotBehaviourContext(bridge: GodotBridge): GodotBehaviourContext;
 export declare function createGodotBehaviourContext(bridge: GodotBridge, options?: GodotBehaviourContextOptions): GodotBehaviourContext;

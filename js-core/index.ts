@@ -41,7 +41,6 @@ export type {
   GodotBehaviourContext,
   GodotBehaviourContextOptions,
   GodotBehaviourEvent,
-  GodotBehaviourInputState,
   GodotBridge,
   GodotJsBehaviourFactory,
   GodotJsBehaviourFactoryMap,

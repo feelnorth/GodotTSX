@@ -13,4 +13,4 @@ export type { CreateJsBundleManifestInput, JsBundleManifest, JsBundleModuleForma
 export * from "./generated/godot.generated.js";
 export * from "./editor-ts-host-protocol.js";
 export { GodotBehaviour, GodotBehaviourRegistry, GodotJsBehaviourHost, GodotObjectRef, createDefaultGodotBehaviourContext, createGodotBehaviourContext, toGodotVariant as behaviourToGodotVariant, vector3, wrapGodotObject, } from "./behaviour-runtime.js";
-export type { GodotBehaviourClass, GodotBehaviourContext, GodotBehaviourContextOptions, GodotBehaviourEvent, GodotBehaviourInputState, GodotBridge, GodotJsBehaviourFactory, GodotJsBehaviourFactoryMap, GodotJsBehaviourInstance, } from "./behaviour-runtime.js";
+export type { GodotBehaviourClass, GodotBehaviourContext, GodotBehaviourContextOptions, GodotBehaviourEvent, GodotBridge, GodotJsBehaviourFactory, GodotJsBehaviourFactoryMap, GodotJsBehaviourInstance, } from "./behaviour-runtime.js";

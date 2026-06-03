@@ -54,22 +54,14 @@ export type GodotJsBehaviourFactory = (
 
 export type GodotJsBehaviourFactoryMap = Record<string, GodotJsBehaviourFactory>;
 
-export interface GodotBehaviourInputState {
-  mouseDown: boolean;
-  mouseUp: boolean;
-  touchCount: number;
-}
-
 export interface GodotBehaviourContext {
   readonly bridge: GodotBridge;
-  readonly input: GodotBehaviourInputState;
   readonly now: () => number;
   readonly setTimeout: (callback: () => void, ms: number) => unknown;
   readonly recordEvent?: (type: string, detail?: GodotVariantInput) => void;
 }
 
 export interface GodotBehaviourContextOptions {
-  readonly input?: Partial<GodotBehaviourInputState>;
   readonly now?: () => number;
   readonly setTimeout?: (callback: () => void, ms: number) => unknown;
   readonly recordEvent?: (type: string, detail?: GodotVariantInput) => void;
@@ -165,7 +157,6 @@ export class GodotJsBehaviourHost {
   }
 
   async dispatchEvent(event: GodotBehaviourEvent): Promise<{ readonly status: string; readonly handle?: string }> {
-    this.applyInputEvent(event);
     if (event.type === "godot.behaviour.start") {
       return this.startBehaviour(event);
     }
@@ -253,32 +244,11 @@ export class GodotJsBehaviourHost {
     await instance.OnTriggerEnter(wrapGodotObject(this.bridge, other));
     return { status: "triggered", handle };
   }
-
-  private applyInputEvent(event: GodotBehaviourEvent): void {
-    const payload = event.payload ?? {};
-    if (event.type === "wechat.touch_start" || event.type === "wechat.touch_move") {
-      const touches = Array.isArray(payload.touches) ? payload.touches : [];
-      this.runtimeContext.input.touchCount = Math.max(1, touches.length);
-      this.runtimeContext.input.mouseDown = event.type === "wechat.touch_start";
-      this.runtimeContext.input.mouseUp = false;
-      return;
-    }
-    if (event.type === "wechat.touch_end" || event.type === "wechat.touch_cancel") {
-      this.runtimeContext.input.touchCount = 0;
-      this.runtimeContext.input.mouseDown = false;
-      this.runtimeContext.input.mouseUp = true;
-    }
-  }
 }
 
 export function createDefaultGodotBehaviourContext(bridge: GodotBridge): GodotBehaviourContext {
   return {
     bridge,
-    input: {
-      mouseDown: false,
-      mouseUp: false,
-      touchCount: 0,
-    },
     now: () => Date.now(),
     setTimeout: (callback, ms) => {
       const timer = (globalThis as { setTimeout?: (handler: () => void, timeout?: number) => unknown }).setTimeout;
@@ -298,10 +268,6 @@ export function createGodotBehaviourContext(
   const defaults = createDefaultGodotBehaviourContext(bridge);
   return {
     bridge,
-    input: {
-      ...defaults.input,
-      ...options.input,
-    },
     now: options.now ?? defaults.now,
     setTimeout: options.setTimeout ?? defaults.setTimeout,
     recordEvent: options.recordEvent,

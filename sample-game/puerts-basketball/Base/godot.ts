@@ -54,24 +54,17 @@ export type GodotJsBehaviourFactory = (
 
 export type GodotJsBehaviourFactoryMap = Record<string, GodotJsBehaviourFactory>;
 
-export interface GodotBasketballInputState {
-  mouseDown: boolean;
-  mouseUp: boolean;
-  touchCount: number;
-}
-
 export interface GodotBasketballContext {
   readonly bridge: GodotBridge;
-  readonly input: GodotBasketballInputState;
   readonly now: () => number;
   readonly setTimeout: (callback: () => void, ms: number) => unknown;
   readonly recordEvent?: (type: string, detail?: GodotVariantInput) => void;
+  readonly [extension: string]: any;
 }
 
 export type GodotBehaviourContext = GodotBasketballContext;
 
 export interface GodotBehaviourContextOptions {
-  readonly input?: Partial<GodotBasketballInputState>;
   readonly now?: () => number;
   readonly setTimeout?: (callback: () => void, ms: number) => unknown;
   readonly recordEvent?: (type: string, detail?: GodotVariantInput) => void;
@@ -169,7 +162,6 @@ export class GodotJsBehaviourHost {
   }
 
   async dispatchEvent(event: GodotBehaviourEvent): Promise<{ readonly status: string; readonly handle?: string }> {
-    this.applyInputEvent(event);
     if (event.type === "godot.behaviour.start") {
       return this.startBehaviour(event);
     }
@@ -229,7 +221,6 @@ export class GodotJsBehaviourHost {
     }
     const delta = typeof payload.delta === "number" ? payload.delta : undefined;
     await instance.Update(delta);
-    this.consumeInputFrame();
     return { status: "updated", handle };
   }
 
@@ -258,38 +249,11 @@ export class GodotJsBehaviourHost {
     this.instances.delete(handle);
     return { status: "destroyed", handle };
   }
-
-  private applyInputEvent(event: GodotBehaviourEvent): void {
-    const payload = event.payload ?? {};
-    if (event.type === "wechat.touch_start" || event.type === "wechat.touch_move") {
-      const touches = Array.isArray(payload.touches) ? payload.touches : [];
-      this.context.input.touchCount = Math.max(1, touches.length);
-      this.context.input.mouseDown = event.type === "wechat.touch_start";
-      this.context.input.mouseUp = false;
-      return;
-    }
-    if (event.type === "wechat.touch_end" || event.type === "wechat.touch_cancel") {
-      this.context.input.touchCount = 0;
-      this.context.input.mouseUp = true;
-    }
-  }
-
-  private consumeInputFrame(): void {
-    if (this.context.input.touchCount === 0) {
-      this.context.input.mouseDown = false;
-    }
-    this.context.input.mouseUp = false;
-  }
 }
 
 export function createDefaultBasketballContext(bridge: GodotBridge): GodotBasketballContext {
   return {
     bridge,
-    input: {
-      mouseDown: false,
-      mouseUp: false,
-      touchCount: 0,
-    },
     now: () => Date.now(),
     setTimeout: (callback, ms) => setTimeout(callback, ms),
   };
@@ -302,10 +266,6 @@ export function createGodotBehaviourContext(
   const defaults = createDefaultBasketballContext(bridge);
   return {
     bridge,
-    input: {
-      ...defaults.input,
-      ...options.input,
-    },
     now: options.now ?? defaults.now,
     setTimeout: options.setTimeout ?? defaults.setTimeout,
     recordEvent: options.recordEvent,

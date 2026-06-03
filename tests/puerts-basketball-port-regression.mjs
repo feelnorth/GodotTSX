@@ -201,6 +201,7 @@ context.input.mouseDown = false;
 context.input.mouseUp = true;
 currentNow = 1750;
 await manager.Update();
+context.input.mouseUp = false;
 
 assert.ok(calls.some(call => call.op === "papi.object.call" && call.params.method === "spawn_ball"));
 assert.ok(calls.some(call => call.op === "papi.object.set" && call.params.property === "freeze" && call.params.value === false));
@@ -237,6 +238,7 @@ context.input.mouseDown = false;
 context.input.mouseUp = true;
 currentNow = 1820;
 await manager.Update();
+context.input.mouseUp = false;
 assert.deepEqual(
   businessEvents.slice(skippedShotEventIndex).map(event => event.type),
   ["basketball-ts-shot-skipped"],
@@ -289,11 +291,21 @@ assert.deepEqual(startResult, { status: "started", handle: "basketball_manager" 
 assert.equal(host.snapshot.instanceCount, 1);
 
 currentNow = 3000;
-await host.dispatchEvent({ type: "wechat.touch_start", payload: { touches: [{ identifier: 1 }] } });
+const hostInputBeforeDirectTouch = { ...context.input };
+assert.deepEqual(
+  await host.dispatchEvent({ type: "wechat.touch_start", payload: { touches: [{ identifier: 1 }] } }),
+  { status: "ignored" },
+);
+assert.deepEqual(context.input, hostInputBeforeDirectTouch);
+context.input.mouseDown = true;
+context.input.touchCount = 1;
 await host.dispatchEvent({ type: "godot.behaviour.update", payload: { handle: "basketball_manager", delta: 0.016 } });
 currentNow = 3800;
-await host.dispatchEvent({ type: "wechat.touch_end", payload: { touches: [] } });
+context.input.mouseDown = false;
+context.input.touchCount = 0;
+context.input.mouseUp = true;
 await host.dispatchEvent({ type: "godot.behaviour.update", payload: { handle: "basketball_manager", delta: 0.016 } });
+context.input.mouseUp = false;
 assert.ok(
   calls.some(
     call =>
@@ -427,9 +439,17 @@ await tapHost.dispatchEvent({
 });
 const tapCallStart = calls.length;
 currentNow = 5000;
-await tapHost.dispatchEvent({ type: "wechat.touch_start", payload: { touches: [{ identifier: 1 }] } });
+const tapInputBeforeDirectTouch = { ...context.input };
+assert.deepEqual(
+  await tapHost.dispatchEvent({ type: "wechat.touch_start", payload: { touches: [{ identifier: 1 }] } }),
+  { status: "ignored" },
+);
 currentNow = 5120;
-await tapHost.dispatchEvent({ type: "wechat.touch_end", payload: { touches: [] } });
+assert.deepEqual(
+  await tapHost.dispatchEvent({ type: "wechat.touch_end", payload: { touches: [] } }),
+  { status: "ignored" },
+);
+assert.deepEqual(context.input, tapInputBeforeDirectTouch);
 await tapHost.dispatchEvent({ type: "godot.behaviour.update", payload: { handle: "tap_basketball_manager", delta: 0.016 } });
 const tapShotVelocity = calls.slice(tapCallStart).find(
   call =>
@@ -437,6 +457,6 @@ const tapShotVelocity = calls.slice(tapCallStart).find(
     call.params.property === "linear_velocity" &&
     call.params.value?.__godotType === "Vector3",
 );
-assert.ok(tapShotVelocity, "WeChat real tap input must shoot even when touch_start/touch_end occur before the next TS update.");
+assert.equal(tapShotVelocity, undefined, "Direct touch events must not drive BehaviourHost-owned input state.");
 
 console.log("Puerts Basketball Godot TS port regression passed.");

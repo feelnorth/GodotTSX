@@ -39,6 +39,9 @@ const bridge = {
       ballIndex += 1;
       return { __godotType: "ObjectRef", handle: `basketball_ball_${ballIndex}`, className: "RigidBody3D" };
     }
+    if (op === "papi.object.call" && params.method === "get_shot_velocity") {
+      return { __godotType: "Vector3", x: 2.5, y: 7.5, z: 0 };
+    }
     return null;
   },
 };
@@ -113,11 +116,21 @@ await host.dispatchEvent({
 assert.deepEqual(events.map(event => event.type), ["basketball-ts-ball-spawned"]);
 assert.equal(events[0].detail.ball.handle, "basketball_ball_1");
 
-await host.dispatchEvent({ type: "wechat.touch_start", payload: { touches: [{ identifier: 1 }] } });
+const inputBeforeDirectTouch = { ...context.input };
+assert.deepEqual(
+  await host.dispatchEvent({ type: "wechat.touch_start", payload: { touches: [{ identifier: 1 }] } }),
+  { status: "ignored" },
+);
+assert.deepEqual(context.input, inputBeforeDirectTouch);
+context.input.mouseDown = true;
+context.input.touchCount = 1;
 await host.dispatchEvent({ type: "godot.behaviour.update", payload: { handle: "basketball_manager", delta: 0.016 } });
 now = 1750;
-await host.dispatchEvent({ type: "wechat.touch_end", payload: { touches: [] } });
+context.input.mouseDown = false;
+context.input.touchCount = 0;
+context.input.mouseUp = true;
 await host.dispatchEvent({ type: "godot.behaviour.update", payload: { handle: "basketball_manager", delta: 0.016 } });
+context.input.mouseUp = false;
 
 const shot = events.find(event => event.type === "basketball-ts-shot");
 assert.ok(shot, "local TS-first harness must emit basketball-ts-shot.");
@@ -157,7 +170,7 @@ assert.ok(events.some(event => event.type === "basketball-ts-prescore"), "local 
 assert.ok(events.some(event => event.type === "basketball-ts-score"), "local TS-first harness must emit basketball-ts-score.");
 assert.deepEqual(
   calls.filter(call => call.op === "papi.object.call").map(call => call.params.method),
-  ["spawn_ball", "spawn_ball", "record_prescore", "record_score"],
+  ["spawn_ball", "get_shot_velocity", "spawn_ball", "record_prescore", "record_score"],
 );
 assert.ok(
   calls.some(call => call.op === "papi.object.set" && call.params.property === "linear_velocity"),

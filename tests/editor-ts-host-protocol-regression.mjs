@@ -90,7 +90,6 @@ const host = new GodotJsBehaviourHost({
   },
 }, bridge, {
   bridge,
-  input: { mouseDown: false, mouseUp: false, touchCount: 0 },
   now: () => 1000,
   setTimeout: () => 1,
   recordEvent(type, detail) {
@@ -99,7 +98,7 @@ const host = new GodotJsBehaviourHost({
 });
 
 await host.dispatchEvent(eventMessage.payload.event);
-await host.dispatchEvent({ type: "wechat.touch_start", payload: { touches: [{ identifier: 1 }] } });
+const touchResult = await host.dispatchEvent({ type: "wechat.touch_start", payload: { touches: [{ identifier: 1 }] } });
 await host.dispatchEvent({ type: "godot.behaviour.update", payload: { handle: "probe", delta: 0.016 } });
 await host.dispatchEvent({
   type: "godot.behaviour.trigger_enter",
@@ -110,7 +109,8 @@ await host.dispatchEvent({
 });
 
 assert.equal(host.snapshot.instanceCount, 1);
-assert.equal(host.context.input.touchCount, 1);
+assert.deepEqual(touchResult, { status: "ignored" });
+assert.equal("input" in host.context, false);
 assert.deepEqual(events.map(event => event.type), ["probe-started", "probe-updated"]);
 assert.equal(calls[0].op, "papi.object.call");
 assert.equal(calls[0].params.method, "touch");
