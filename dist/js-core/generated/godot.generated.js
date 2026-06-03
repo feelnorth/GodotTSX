@@ -1128,6 +1128,25 @@ export class InputApi extends ObjectRef {
         const callArgs = [];
         return this.call("to_string", callArgs);
     }
+    callGetMouseButtonDown(button) {
+        const callArgs = [];
+        callArgs.push(toGeneratedPapiArg(button));
+        return this.call("get_mouse_button_down", callArgs);
+    }
+    callGetMouseButtonUp(button) {
+        const callArgs = [];
+        callArgs.push(toGeneratedPapiArg(button));
+        return this.call("get_mouse_button_up", callArgs);
+    }
+    callGetMouseButton(button) {
+        const callArgs = [];
+        callArgs.push(toGeneratedPapiArg(button));
+        return this.call("get_mouse_button", callArgs);
+    }
+    callGetTouchCount() {
+        const callArgs = [];
+        return this.call("get_touch_count", callArgs);
+    }
     callIsActionPressed(action) {
         const callArgs = [];
         callArgs.push(toGeneratedPapiArg(action));
@@ -2441,6 +2460,36 @@ export const GODOT_GENERATED_PAPI_CLASS_DEFINITIONS = [
                 "argumentTypes": []
             },
             {
+                "name": "getMouseButtonDown",
+                "godotName": "get_mouse_button_down",
+                "returnType": "bool",
+                "argumentTypes": [
+                    "int"
+                ]
+            },
+            {
+                "name": "getMouseButtonUp",
+                "godotName": "get_mouse_button_up",
+                "returnType": "bool",
+                "argumentTypes": [
+                    "int"
+                ]
+            },
+            {
+                "name": "getMouseButton",
+                "godotName": "get_mouse_button",
+                "returnType": "bool",
+                "argumentTypes": [
+                    "int"
+                ]
+            },
+            {
+                "name": "getTouchCount",
+                "godotName": "get_touch_count",
+                "returnType": "int",
+                "argumentTypes": []
+            },
+            {
                 "name": "isActionPressed",
                 "godotName": "is_action_pressed",
                 "returnType": "bool",
@@ -2896,6 +2945,10 @@ export const GeneratedGodotClassRegistry = {
         "methods": [
             "get_class",
             "to_string",
+            "get_mouse_button_down",
+            "get_mouse_button_up",
+            "get_mouse_button",
+            "get_touch_count",
             "is_action_pressed",
             "get_vector"
         ],

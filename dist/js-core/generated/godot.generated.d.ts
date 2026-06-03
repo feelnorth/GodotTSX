@@ -355,6 +355,10 @@ export declare class InputApi extends ObjectRef {
     constructor(client: GodotApiClient, handle: string, className: string);
     callGetClass(): Promise<string>;
     callToString(): Promise<string>;
+    callGetMouseButtonDown(button: number): Promise<boolean>;
+    callGetMouseButtonUp(button: number): Promise<boolean>;
+    callGetMouseButton(button: number): Promise<boolean>;
+    callGetTouchCount(): Promise<number>;
     callIsActionPressed(action: string): Promise<boolean>;
     callGetVector(negative_x: string, positive_x: string, negative_y: string, positive_y: string): Promise<GodotVector2>;
 }
@@ -550,7 +554,7 @@ export declare const GeneratedGodotClassRegistry: {
         readonly className: "Input";
         readonly inherits: "Object";
         readonly kind: "object";
-        readonly methods: readonly ["get_class", "to_string", "is_action_pressed", "get_vector"];
+        readonly methods: readonly ["get_class", "to_string", "get_mouse_button_down", "get_mouse_button_up", "get_mouse_button", "get_touch_count", "is_action_pressed", "get_vector"];
         readonly properties: readonly [];
         readonly signals: readonly [];
         readonly enums: readonly [];
