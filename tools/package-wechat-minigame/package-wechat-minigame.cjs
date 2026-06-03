@@ -103,6 +103,7 @@ function main() {
   };
   const runtimeProfile = createRuntimeProfile(miniGameProfile, godotMainScene, minigameResources, webExportMetadata);
   const runtimeRenderStrategy = createRuntimeRenderStrategy(renderStrategy, runtimeProfile);
+  const godotMainPack = resolveGodotMainPack(assets);
 
   const fileSizes = createFileSizeMap(assets);
   const remoteAssetMap = createRemoteAssetMap(assets);
@@ -119,6 +120,7 @@ function main() {
       runtimeLogSession,
       runtimeRenderStrategy,
       runtimeProfile,
+      godotMainPack,
     ),
   );
   writeJson(path.join(outputDir, "game.json"), createGameJson());
@@ -138,6 +140,7 @@ function main() {
       runtimeRenderStrategy,
       runtimeProfile,
       miniGameProfile,
+      godotMainPack,
     ),
   );
   writeText(
@@ -293,6 +296,13 @@ function normalizeManifestPath(filePath) {
   return String(filePath).replace(/\\/g, "/");
 }
 
+function createWechatPackagedGodotTarget(normalized, packaging) {
+  if (packaging === "local" && normalized === "index.pck") {
+    return "godot/index.pck.bin.txt";
+  }
+  return `godot/${normalized}`;
+}
+
 function createGodotWebAssets(remoteAssetBaseUrl) {
   const assets = [];
   for (const filePath of walkFiles(webBuildDir)) {
@@ -301,13 +311,14 @@ function createGodotWebAssets(remoteAssetBaseUrl) {
     if (path.basename(normalized).toLowerCase() === "index.html") {
       continue;
     }
-    const target = path.join(outputDir, "godot", relative);
+    const packaging = shouldUseRemoteAsset(normalized, remoteAssetBaseUrl) ? "remote" : "local";
     const asset = {
       source: normalized,
-      target: `godot/${normalized}`,
+      target: createWechatPackagedGodotTarget(normalized, packaging),
       size: fs.statSync(filePath).size,
-      packaging: shouldUseRemoteAsset(normalized, remoteAssetBaseUrl) ? "remote" : "local",
+      packaging,
     };
+    const target = path.join(outputDir, asset.target);
     if (asset.packaging === "remote") {
       asset.remoteUrl = joinRemoteUrl(remoteAssetBaseUrl, asset.target, filePath);
       if (shouldEmbedRemoteAsset(filePath)) {
@@ -348,10 +359,15 @@ function createGodotWebAssets(remoteAssetBaseUrl) {
   return assets.sort((a, b) => a.target.localeCompare(b.target));
 }
 
+function resolveGodotMainPack(assets) {
+  const mainPackAsset = assets.find(asset => asset.source === "index.pck");
+  return mainPackAsset ? mainPackAsset.target : "godot/index.pck";
+}
+
 function createFileSizeMap(assets) {
   const fileSizes = {};
   for (const asset of assets) {
-    if (asset.target.endsWith(".wasm") || asset.target.endsWith(".pck")) {
+    if (asset.target.endsWith(".wasm") || asset.source === "index.pck") {
       fileSizes[asset.target] = asset.size;
     }
   }
@@ -397,6 +413,7 @@ function createGameJs(
   runtimeLogSession,
   renderStrategy,
   runtimeProfile,
+  godotMainPack,
 ) {
   const fileSizesJson = JSON.stringify(fileSizes, null, 2).replace(/\n/g, "\n    ");
   const remoteAssetMapJson = JSON.stringify(remoteAssetMap, null, 2).replace(/\n/g, "\n    ");
@@ -407,6 +424,7 @@ function createGameJs(
   const wasmInstantiateModeJson = JSON.stringify((process.env.WECHAT_MINIGAME_WASM_INSTANTIATE_MODE || "path").trim().toLowerCase());
   const runtimeProfileJson = JSON.stringify(runtimeProfile, null, 2).replace(/\n/g, "\n    ");
   const renderStrategyJson = JSON.stringify(renderStrategy, null, 2).replace(/\n/g, "\n    ");
+  const godotMainPackJson = JSON.stringify(godotMainPack);
   const profileRuntimeSource = createProfileRuntimeSource(runtimeProfile);
   const source = `(function bootJsBradgeGodotMiniGame() {
   "use strict";
@@ -476,7 +494,7 @@ function createGameJs(
     const engine = new Engine({
       canvas,
       executable: "godot/index",
-      mainPack: "godot/index.pck",
+      mainPack: ${godotMainPackJson},
       args: Array.isArray(root.__jsbradgeRenderStrategy.engineArgs) ? root.__jsbradgeRenderStrategy.engineArgs : ["--headless"],
       canvasResizePolicy: 2,
       focusCanvas: true,
@@ -1872,7 +1890,7 @@ function createProjectConfig(miniGameAppId, assets) {
 }
 
 function createLocalGodotRuntimeIncludes(assets) {
-  const requiredTargets = new Set(["godot/index.pck", "godot/index.wasm", "godot/index.wasm.br"]);
+  const requiredTargets = new Set(["godot/index.pck.bin.txt", "godot/index.wasm", "godot/index.wasm.br"]);
   return assets
     .filter(asset => asset.packaging === "local" && requiredTargets.has(asset.target))
     .map(asset => ({ type: "file", value: asset.target }));
@@ -1900,6 +1918,7 @@ function createPackageManifest(
   renderStrategy,
   runtimeProfile,
   profile,
+  godotMainPack,
 ) {
   const remoteWasmEnabled = isRemoteWasmEnabled();
   const releaseProfile = resolveReleaseProfile();
@@ -1927,7 +1946,7 @@ function createPackageManifest(
     godotSdk: createGodotSdkManifest(),
     godot: {
       executable: "godot/index",
-      mainPack: "godot/index.pck",
+      mainPack: godotMainPack,
       mainScene: runtimeProfile.godotMainScene,
       renderStrategy,
     },

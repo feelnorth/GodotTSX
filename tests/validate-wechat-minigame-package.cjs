@@ -112,7 +112,7 @@ async function main() {
     "puerts_minigame_js_resources/godot-script-slots/_external/sample-game/commercial-ts-authoring/jsbradge.bundle.json",
   ];
   if (!remoteMode) {
-    requiredFiles.push("godot/index.wasm", "godot/index.wasm.br", "godot/index.pck");
+    requiredFiles.push("godot/index.wasm", "godot/index.wasm.br", "godot/index.pck.bin.txt");
   } else if (!remoteWasmEnabled) {
     requiredFiles.push("godot/index.wasm", "godot/index.wasm.br");
   }
@@ -127,6 +127,8 @@ async function main() {
     if (remoteWasmEnabled) {
       assertMissing("godot/index.wasm");
     }
+  } else {
+    assertMissing("godot/index.pck");
   }
 
   for (const file of walkFiles(packageDir)) {
@@ -189,7 +191,10 @@ async function main() {
       assert.equal(includedAssetValues.includes("godot/index.wasm"), false);
     }
   } else {
-    assert.ok(includedAssetValues.includes("godot/index.pck"), "Local package must include godot/index.pck explicitly.");
+    assert.ok(
+      includedAssetValues.includes("godot/index.pck.bin.txt"),
+      "Local package must include the WeChat-whitelisted Godot pck payload explicitly.",
+    );
     assert.ok(includedAssetValues.includes("godot/index.wasm"), "Local package must include godot/index.wasm explicitly.");
   }
   if (!remoteMode || !remoteWasmEnabled) {
@@ -236,7 +241,7 @@ async function main() {
   assert.strictEqual(manifest.godotSdk.stageE.matrixClosed, true);
   assert.deepStrictEqual(manifest.godotSdk.capabilities, expectedGodotSdkCapabilities);
   assert.strictEqual(manifest.godot.executable, "godot/index");
-  assert.strictEqual(manifest.godot.mainPack, "godot/index.pck");
+  assert.strictEqual(manifest.godot.mainPack, remoteMode ? "godot/index.pck" : "godot/index.pck.bin.txt");
   const expectedProfile = expectedMiniGameProfile(manifest);
   expectedRenderStrategy = expectedRenderStrategyForProfile(expectedRenderStrategy, manifest.profile);
   assert.strictEqual(manifest.profile.name, expectedProfile.name);
@@ -272,7 +277,16 @@ async function main() {
     assert.strictEqual(compressedWasmAsset.generatedFrom, "godot/index.wasm");
     assert.strictEqual(compressedWasmAsset.contentEncoding, "br");
   }
-  assert.ok(manifest.assets.some(asset => asset.target === "godot/index.pck"));
+  assert.ok(manifest.assets.some(asset => asset.source === "index.pck"));
+  if (remoteMode) {
+    assert.ok(manifest.assets.some(asset => asset.target === "godot/index.pck"));
+  } else {
+    assert.ok(manifest.assets.some(asset => asset.target === "godot/index.pck.bin.txt"));
+    assert.ok(
+      !manifest.assets.some(asset => asset.target === "godot/index.pck"),
+      "Local WeChat package must not keep the non-whitelisted .pck suffix.",
+    );
+  }
   assert.ok(!manifest.assets.some(asset => asset.target.endsWith("index.html")));
   if (remoteMode) {
     const remoteAssets = manifest.assets.filter(asset => asset.packaging === "remote");
@@ -301,7 +315,7 @@ async function main() {
     assertNonEmpty("godot/index.wasm.br");
   }
   if (!remoteMode) {
-    assertNonEmpty("godot/index.pck");
+    assertNonEmpty("godot/index.pck.bin.txt");
   }
 
   nodeCheck(path.join(packageDir, "game.js"));
@@ -346,7 +360,12 @@ async function main() {
     "Godot SDK must be initialized before the WeChat Godot adapter.",
   );
   assert.match(gameJs, /executable:\s*"godot\/index"/);
-  assert.match(gameJs, /mainPack:\s*"godot\/index\.pck"/);
+  if (remoteMode) {
+    assert.match(gameJs, /mainPack:\s*"godot\/index\.pck"/);
+  } else {
+    assert.match(gameJs, /mainPack:\s*"godot\/index\.pck\.bin\.txt"/);
+    assert.doesNotMatch(gameJs, /mainPack:\s*"godot\/index\.pck"/);
+  }
   assert.match(gameJs, /args:\s*Array\.isArray\(root\.__jsbradgeRenderStrategy\.engineArgs\)/);
   assert.match(gameJs, /startGame\(\)/);
   assert.doesNotMatch(gameJs, /document\.createElement/);
