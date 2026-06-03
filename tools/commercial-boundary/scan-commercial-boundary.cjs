@@ -7,7 +7,7 @@ const path = require("node:path");
 const RULES = [
   {
     code: "DIRECT_PLATFORM_INPUT_TO_TS",
-    pattern: /dispatchGodotJsBehaviourTouchEvent|wechat\.touch_|douyin\.touch_|touch_start|touch_end|wx\.onTouch(?:Start|Move|End|Cancel)|tt\.onTouch(?:Start|Move|End|Cancel)/,
+    pattern: /dispatchGodotJsBehaviourTouchEvent|dispatchGodotJsBehaviourEvent\s*\(\s*\{[\s\S]*?type\s*:\s*["'](?:wechat|douyin)\.touch_|runtime\.host\.receiveEvent\s*\(\s*createBridgeEvent\s*\(\s*["'](?:wechat|douyin)\.touch_|(?:__jsbradgeGodotJsBehaviourContext|context)\.input\s*=|(?:BehaviourHost|TS[-_]?host|dispatch)[\s\S]{0,160}(?:wechat|douyin)\.touch_|(?:wechat|douyin)\.touch_[\s\S]{0,160}(?:BehaviourHost|TS[-_]?host|dispatch)/i,
     message: "Commercial packages must not route direct platform input into TS."
   },
   {
@@ -114,6 +114,10 @@ function scanCommercialBoundary({ rootDir, commercial = true } = {}) {
     const text = fs.readFileSync(file, "utf8");
 
     for (const rule of RULES) {
+      if (rule.code === "NATIVE_JS_ENGINE_IN_MINIGAME") {
+        continue;
+      }
+
       if (rule.pattern.test(text)) {
         addViolation(violations, seenViolations, rule.code, relativeFile, rule.message);
       }

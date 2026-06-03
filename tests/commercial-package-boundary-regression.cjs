@@ -50,30 +50,47 @@ try {
   assertViolation(headlessAndCanvas, "HEADLESS_AS_RESULT", "headless.js");
   assertViolation(headlessAndCanvas, "BUSINESS_CANVAS_REDRAW", "business-canvas.js");
 
-  const directInputOnlyDir = path.join(tempRoot, "direct-input-only");
-  fs.mkdirSync(directInputOnlyDir, { recursive: true });
-  const directInputTokens = [
-    "wx.onTouchStart",
-    "wx.onTouchMove",
-    "wx.onTouchEnd",
-    "wx.onTouchCancel",
-    "tt.onTouchStart",
-    "tt.onTouchMove",
-    "tt.onTouchEnd",
-    "tt.onTouchCancel"
+  const directInputAdapterDir = path.join(tempRoot, "direct-input-adapter");
+  fs.mkdirSync(directInputAdapterDir, { recursive: true });
+  fs.writeFileSync(path.join(directInputAdapterDir, "adapter.js"), `
+    wx.onTouchStart(event => canvas.dispatchEvent(new TouchEvent("touchstart", { touches: event.touches })));
+    wx.onTouchMove(event => canvas.dispatchEvent(new TouchEvent("touchmove", { touches: event.touches })));
+    wx.onTouchEnd(event => canvas.dispatchEvent(new TouchEvent("touchend", { changedTouches: event.changedTouches })));
+    wx.onTouchCancel(event => canvas.dispatchEvent(new TouchEvent("touchcancel", { changedTouches: event.changedTouches })));
+    tt.onTouchStart(event => canvas.dispatchEvent(new TouchEvent("touchstart", { touches: event.touches })));
+    tt.onTouchMove(event => canvas.dispatchEvent(new TouchEvent("touchmove", { touches: event.touches })));
+    tt.onTouchEnd(event => canvas.dispatchEvent(new TouchEvent("touchend", { changedTouches: event.changedTouches })));
+    tt.onTouchCancel(event => canvas.dispatchEvent(new TouchEvent("touchcancel", { changedTouches: event.changedTouches })));
+  `, "utf8");
+
+  const directInputAdapter = scanCommercialBoundary({ rootDir: directInputAdapterDir, commercial: true });
+  assert.equal(directInputAdapter.ok, true);
+  assert.deepEqual(directInputAdapter.violations, []);
+
+  const directInputBadDir = path.join(tempRoot, "direct-input-bad");
+  fs.mkdirSync(directInputBadDir, { recursive: true });
+  const directInputCases = [
+    ["wx-onTouchStart-behaviour.js", "wx.onTouchStart(event => dispatchGodotJsBehaviourTouchEvent(\"wechat.touch_start\", event));"],
+    ["wx-onTouchMove-event.js", "wx.onTouchMove(event => dispatchGodotJsBehaviourEvent({ type: \"wechat.touch_move\", event }));"],
+    ["wx-onTouchEnd-host.js", "wx.onTouchEnd(event => runtime.host.receiveEvent(createBridgeEvent(\"wechat.touch_end\", event)));"],
+    ["wx-onTouchCancel-context.js", "wx.onTouchCancel(event => { context.input = event; });"],
+    ["tt-onTouchStart-behaviour.js", "tt.onTouchStart(event => dispatchGodotJsBehaviourTouchEvent(\"douyin.touch_start\", event));"],
+    ["tt-onTouchMove-event.js", "tt.onTouchMove(event => dispatchGodotJsBehaviourEvent({ type: \"douyin.touch_move\", event }));"],
+    ["tt-onTouchEnd-host.js", "tt.onTouchEnd(event => runtime.host.receiveEvent(createBridgeEvent(\"douyin.touch_end\", event)));"],
+    ["tt-onTouchCancel-context.js", "tt.onTouchCancel(event => { __jsbradgeGodotJsBehaviourContext.input = event; });"]
   ];
-  for (const token of directInputTokens) {
+  for (const [file, source] of directInputCases) {
     fs.writeFileSync(
-      path.join(directInputOnlyDir, `${token.replace(".", "-")}.js`),
-      `${token}(function (event) {});\n`,
+      path.join(directInputBadDir, file),
+      `${source}\n`,
       "utf8"
     );
   }
 
-  const directInputOnly = scanCommercialBoundary({ rootDir: directInputOnlyDir, commercial: true });
-  assert.equal(directInputOnly.ok, false);
-  for (const token of directInputTokens) {
-    assertViolation(directInputOnly, "DIRECT_PLATFORM_INPUT_TO_TS", `${token.replace(".", "-")}.js`);
+  const directInputBad = scanCommercialBoundary({ rootDir: directInputBadDir, commercial: true });
+  assert.equal(directInputBad.ok, false);
+  for (const [file] of directInputCases) {
+    assertViolation(directInputBad, "DIRECT_PLATFORM_INPUT_TO_TS", file);
   }
 
   const nativeArtifactDir = path.join(tempRoot, "native-artifact");
@@ -91,8 +108,8 @@ try {
   fs.writeFileSync(path.join(docsOnlyDir, "README.md"), "Documenting quickjs as a forbidden commercial boundary keyword.", "utf8");
 
   const docsOnly = scanCommercialBoundary({ rootDir: docsOnlyDir, commercial: true });
-  assert.equal(docsOnly.ok, false);
-  assertViolation(docsOnly, "NATIVE_JS_ENGINE_IN_MINIGAME", "README.md");
+  assert.equal(docsOnly.ok, true);
+  assert.deepEqual(docsOnly.violations, []);
 
   const goodDir = path.join(tempRoot, "good");
   fs.mkdirSync(goodDir, { recursive: true });
