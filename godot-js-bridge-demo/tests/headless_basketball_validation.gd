@@ -249,6 +249,46 @@ func _run() -> void:
 	})
 	_check(get_manager.get("ok") == true, "basketball_papi_get_manager")
 
+	var get_input = _api(bridge, "papi.singleton.get", {
+		"name": "Input",
+		"handle": "Input"
+	})
+	_check(get_input.get("ok") == true, "basketball_papi_input_singleton_get")
+	var initial_touch_count = _api(bridge, "papi.object.call", {
+		"target": "Input",
+		"method": "get_touch_count",
+		"args": []
+	})
+	_check(initial_touch_count.get("ok") == true and int(initial_touch_count.get("value", -1)) == 0, "basketball_papi_input_touch_count_initial_zero")
+	var papi_mouse_down := InputEventMouseButton.new()
+	papi_mouse_down.button_index = MOUSE_BUTTON_LEFT
+	papi_mouse_down.pressed = true
+	Input.parse_input_event(papi_mouse_down)
+	await process_frame
+	var mouse_button_down_result = _api(bridge, "papi.object.call", {
+		"target": "Input",
+		"method": "get_mouse_button_down",
+		"args": [MOUSE_BUTTON_LEFT]
+	})
+	_check(mouse_button_down_result.get("ok") == true and bool(mouse_button_down_result.get("value", false)), "basketball_papi_input_mouse_button_down")
+	var mouse_button_pressed_result = _api(bridge, "papi.object.call", {
+		"target": "Input",
+		"method": "get_mouse_button",
+		"args": [MOUSE_BUTTON_LEFT]
+	})
+	_check(mouse_button_pressed_result.get("ok") == true and bool(mouse_button_pressed_result.get("value", false)), "basketball_papi_input_mouse_button_pressed")
+	var papi_mouse_up := InputEventMouseButton.new()
+	papi_mouse_up.button_index = MOUSE_BUTTON_LEFT
+	papi_mouse_up.pressed = false
+	Input.parse_input_event(papi_mouse_up)
+	await process_frame
+	var mouse_button_up_result = _api(bridge, "papi.object.call", {
+		"target": "Input",
+		"method": "get_mouse_button_up",
+		"args": [MOUSE_BUTTON_LEFT]
+	})
+	_check(mouse_button_up_result.get("ok") == true and bool(mouse_button_up_result.get("value", false)), "basketball_papi_input_mouse_button_up")
+
 	var spawn_result = _api(bridge, "papi.object.call", {
 		"target": "basketball_manager",
 		"method": "spawn_ball",

@@ -27,14 +27,41 @@ var _next_object_handle_id := 1
 var _next_variant_handle_id := 1
 var _api_events: Array[Dictionary] = []
 var _web_dispatch_callback = null
+var _input_mouse_down_buttons: Dictionary = {}
+var _input_mouse_up_buttons: Dictionary = {}
+var _input_touches: Dictionary = {}
 
 
 func initialize() -> void:
 	print("[JsBradge] BridgeRuntime.initialize")
+	set_process(true)
+	set_process_input(true)
 	_status = "ready"
 	_apply_scene_state()
 	_register_web_dispatcher()
 	bridge_ready.emit(get_state_snapshot())
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouseButton:
+		var mouse_event := event as InputEventMouseButton
+		var button := int(mouse_event.button_index)
+		var frame := Engine.get_process_frames()
+		if mouse_event.pressed:
+			_input_mouse_down_buttons[button] = frame
+		else:
+			_input_mouse_up_buttons[button] = frame
+	if event is InputEventScreenTouch:
+		var touch_event := event as InputEventScreenTouch
+		var touch_index := int(touch_event.index)
+		if touch_event.pressed:
+			_input_touches[touch_index] = true
+		else:
+			_input_touches.erase(touch_index)
+
+
+func _process(_delta: float) -> void:
+	_clear_input_edges_before(Engine.get_process_frames())
 
 
 func dispatch(command: Dictionary) -> Dictionary:
@@ -379,13 +406,19 @@ func _api_object_call(params: Dictionary) -> Dictionary:
 	var method_name := String(params.get("method", ""))
 	if method_name == "":
 		return _fail("api_call", "missing_method", _api_error_context("papi.object.call", params, target))
-	if not target.has_method(method_name):
-		return _fail("api_call", "method_not_found", _api_error_context("papi.object.call", params, target))
 	var args := []
 	var raw_args = params.get("args", [])
 	if typeof(raw_args) == TYPE_ARRAY:
 		for arg in raw_args:
 			args.append(_decode_variant(arg))
+	if target == Input:
+		var input_result := _api_input_call(method_name, args)
+		if bool(input_result.get("handled", false)):
+			if bool(input_result.get("ok", false)):
+				return _api_ok("papi.object.call", _encode_variant(input_result.get("value")))
+			return _fail("api_call", String(input_result.get("error", "input_call_failed")), _api_error_context("papi.object.call", params, target))
+	if not target.has_method(method_name):
+		return _fail("api_call", "method_not_found", _api_error_context("papi.object.call", params, target))
 	var value = target.callv(method_name, args)
 	return _api_ok("papi.object.call", _encode_variant(value))
 
@@ -443,13 +476,42 @@ func _api_scene_reload_current(_params: Dictionary) -> Dictionary:
 func _api_singleton_get(params: Dictionary) -> Dictionary:
 	var singleton_name := String(params.get("name", ""))
 	var handle := String(params.get("handle", singleton_name))
-	var singleton = Engine if singleton_name == "Engine" else null
+	var singleton = Engine if singleton_name == "Engine" else Input if singleton_name == "Input" else null
 	if singleton == null and Engine.has_singleton(singleton_name):
 		singleton = Engine.get_singleton(singleton_name)
 	if singleton == null:
 		return _fail("api_call", "singleton_not_found")
 	_api_handles[handle] = singleton
 	return _api_ok("papi.singleton.get", _encode_object_ref(handle, singleton))
+
+
+func _api_input_call(method_name: String, args: Array) -> Dictionary:
+	_clear_input_edges_before(Engine.get_process_frames())
+	match method_name:
+		"get_mouse_button_down":
+			if args.size() < 1:
+				return { "handled": true, "ok": false, "error": "missing_input_button" }
+			return { "handled": true, "ok": true, "value": _input_mouse_down_buttons.has(int(args[0])) }
+		"get_mouse_button_up":
+			if args.size() < 1:
+				return { "handled": true, "ok": false, "error": "missing_input_button" }
+			return { "handled": true, "ok": true, "value": _input_mouse_up_buttons.has(int(args[0])) }
+		"get_mouse_button":
+			if args.size() < 1:
+				return { "handled": true, "ok": false, "error": "missing_input_button" }
+			return { "handled": true, "ok": true, "value": Input.is_mouse_button_pressed(int(args[0])) }
+		"get_touch_count":
+			return { "handled": true, "ok": true, "value": _input_touches.size() }
+	return { "handled": false }
+
+
+func _clear_input_edges_before(frame: int) -> void:
+	for button in _input_mouse_down_buttons.keys():
+		if int(_input_mouse_down_buttons[button]) < frame:
+			_input_mouse_down_buttons.erase(button)
+	for button in _input_mouse_up_buttons.keys():
+		if int(_input_mouse_up_buttons[button]) < frame:
+			_input_mouse_up_buttons.erase(button)
 
 
 func _api_signal_connect(params: Dictionary) -> Dictionary:
