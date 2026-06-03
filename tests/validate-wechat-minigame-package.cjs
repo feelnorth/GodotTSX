@@ -456,6 +456,17 @@ async function main() {
       canvasFallbackAllowed: false,
       directVisualOverlayAllowed: false,
     });
+    assert.strictEqual(
+      manifest.godot.renderStrategy.mode,
+      "godot-webgl-direct",
+      "basketball commercial WeChat package must use Godot WebGL direct rendering, not headless validation.",
+    );
+    assert.deepStrictEqual(
+      manifest.godot.renderStrategy.engineArgs,
+      [],
+      "basketball commercial WeChat package must not pass --headless because it would render a black screen.",
+    );
+    assert.strictEqual(manifest.godot.renderStrategy.godotRendererExpected, true);
     assert.strictEqual(manifest.godot.renderStrategy.screenCanvasVisualFallback, false);
     assert.ok(
       !manifest.godot.renderStrategy.expectedRuntimeLogs.some(source => /^wechat-canvas-visual-/.test(source)),

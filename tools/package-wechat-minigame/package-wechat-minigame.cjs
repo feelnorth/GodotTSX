@@ -930,6 +930,18 @@ function createRuntimeRenderStrategy(renderStrategy, runtimeProfile) {
     return renderStrategy;
   }
   const runtimeRenderStrategy = { ...(renderStrategy || {}) };
+  if (runtimeRenderStrategy.mode === "headless-canvas-validation") {
+    runtimeRenderStrategy.mode = "godot-webgl-direct";
+    runtimeRenderStrategy.engineArgs = [];
+    runtimeRenderStrategy.godotRendererExpected = true;
+    runtimeRenderStrategy.expectedRuntimeLogs = [
+      "render-strategy-selected",
+      "godot-render-diagnostic",
+      "godot-webgl-direct-screen-canvas",
+    ];
+    runtimeRenderStrategy.commercialReadiness = "a-stage-mainline";
+    runtimeRenderStrategy.purpose = "Commercial renderer target: Godot WebGL owns the screen canvas directly.";
+  }
   runtimeRenderStrategy.screenCanvasVisualFallback = false;
   runtimeRenderStrategy.expectedRuntimeLogs = Array.isArray(runtimeRenderStrategy.expectedRuntimeLogs)
     ? runtimeRenderStrategy.expectedRuntimeLogs.filter(source => !/^wechat-canvas-visual-/.test(String(source || "")))
