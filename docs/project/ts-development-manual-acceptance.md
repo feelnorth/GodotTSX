@@ -1,24 +1,22 @@
 # TS 开发链路人工验收文档
 
-本文档用于人工验收 JsBradge 的 TS 开发链路。验收目标是确认业务可以用 TS 开发，并且同一套 TS 源码与 bundle manifest 可以进入 Godot 编辑器、Windows、Android、微信小游戏和抖音小游戏。iOS/macOS 因设备环境原因暂不纳入本次验收闭合。
+本文档用于人工验收 JsBradge 的 TS 开发链路。验收目标是确认同一套 TS 源码与 bundle manifest 可以进入 Godot 编辑器、Windows、Android、微信小游戏和抖音小游戏链路；iOS/macOS 因目标设备或 runner 条件限制，暂不纳入当前闭合结论。
 
 ## 1. 验收范围
 
 本次验收覆盖：
 
-- Godot 编辑器/headless 内嵌 JS runtime。
-- Godot 原生 `.ts/.js` 脚本槽位。
-- 商业 TS Authoring：脚手架、metadata、bundle manifest、诊断和包体资源。
-- Windows 内嵌 JS runtime 导出链路。
-- Android 内嵌 JS runtime 导出链路。
-- 微信小游戏宿主 JS VM 包体资源链路。
-- 抖音小游戏宿主 JS VM 包体资源链路。
+- Godot 编辑器内嵌 JS runtime 与 TS 脚本槽位。
+- 商业 TS Authoring 的模板、metadata、bundle manifest、诊断报告和包体资源。
+- 微信小游戏包与抖音小游戏包的宿主 JS VM 资源链路。
+- Windows 与 Android 的内嵌 JS 引擎导出链路。
+- 启动日志中的 runtime backend、平台标识、诊断状态和异常采集流程。
 
 本次不覆盖：
 
-- iOS/macOS runner 最终验收。
-- 启动监控商业化日志模块。
+- iOS/macOS runner 或目标设备最终验收。
 - 新业务项目的完整玩法验收。
+- 未在目标平台实际完成的最终商业级全平台闭合声明。
 
 ## 2. 验收目录
 
@@ -28,17 +26,17 @@
 cd E:\project\cocos\workspace\godot\JsBradge
 ```
 
-不要在 `godot-js-bridge-demo` 目录执行 npm 命令。`godot-js-bridge-demo` 是 Godot 工程目录，只用于用 Godot 编辑器打开项目和观察场景。
-
-Godot 工程目录：
+Godot 工程目录只用于打开项目、运行场景和观察日志：
 
 ```text
 E:\project\cocos\workspace\godot\JsBradge\godot-js-bridge-demo
 ```
 
+不要在 `godot-js-bridge-demo` 目录内执行仓库级 npm 命令。
+
 ## 3. 环境准备
 
-在 PowerShell 中执行：
+在 PowerShell 中记录基础环境：
 
 ```powershell
 cd E:\project\cocos\workspace\godot\JsBradge
@@ -47,165 +45,59 @@ node -v
 npm -v
 ```
 
-预期结果：
+验收前确认：
 
-- `git status --short --branch` 显示当前在 `main...origin/master`。
-- 没有未提交变更，除非正在验收本地修改。
-- Node.js 可以执行。当前项目最近使用的是 Node `v22.12.0`。
-- npm 可以执行。
-
-如果 `git status` 显示有本地改动，先记录下来，不要直接覆盖或删除。
+- 当前分支和本地改动已记录。
+- 如存在其他人的未提交改动，只记录状态，不覆盖、不回滚。
+- Node.js 和 npm 可执行。
+- Godot 编辑器如占用 GDExtension DLL，应先关闭后再执行小游戏或原生导出包检查。
 
 ## 4. 自动门禁验收
 
-下面三条是自动检测命令，全部在仓库根目录执行。
-
-### 4.1 内嵌 JS runtime 商业聚合
+在仓库根目录依次执行：
 
 ```powershell
 npm run test:embedded-js-runtime-commercial-acceptance
-```
-
-它验证：
-
-- Godot 编辑器/headless 内嵌 JS runtime。
-- Windows/Android 已接入内嵌 JS runtime 验收链路。
-- Godot 原生 TS 脚本槽位和商业 TS Authoring 被纳入聚合。
-- 当前非 macOS runner 下，iOS 会保持 pending，不作为失败。
-
-通过标准：
-
-- 命令退出码为 0。
-- 输出包含类似：
-
-```text
-Embedded JS runtime commercial acceptance passed for editor/Windows/Android.
-iOS is not closed on this non-macOS runner
-```
-
-如果失败：
-
-- 记录失败命令。
-- 复制最后 50 行错误日志。
-- 不继续声明 TS 链路通过。
-
-### 4.2 原生 TS 脚本槽位商业验收
-
-```powershell
 npm run test:native-ts-script-slot-commercial-acceptance
-```
-
-它验证：
-
-- `.ts/.js` 脚本槽位基础结构。
-- TS script metadata。
-- Godot 原生 TS 脚本槽位运行验证。
-- 脚本槽位资源收集。
-- 微信小游戏包中包含脚本槽位 TS 资源。
-- 抖音小游戏包中包含脚本槽位 TS 资源。
-
-通过标准：
-
-- 命令退出码为 0。
-- 过程中 `test:godot-native-ts-script-slot` 通过。
-- 过程中 `test:wechat-minigame-package` 通过。
-- 过程中 `test:douyin-minigame-package` 通过。
-
-如果失败：
-
-- 如果失败在 Godot 验证阶段，优先检查 Godot 可执行文件和 GDExtension。
-- 如果失败在微信/抖音包阶段，优先检查资源是否进入 `puerts_minigame_js_resources/godot-script-slots`。
-
-### 4.3 商业 TS Authoring 闭环验收
-
-```powershell
 npm run test:commercial-ts-authoring-acceptance
+npm run test:wechat-minigame-package
+npm run test:douyin-minigame-package
+npm run test:windows-embedded-runtime
+npm run test:godot-windows-embedded-export
+npm run test:godot-android-embedded-export
 ```
-
-它验证：
-
-- 商业 TS 脚手架。
-- `@jsbradge manifest` metadata。
-- `jsbradge.bundle.json` bundle manifest。
-- Godot 商业 TS Authoring 场景运行验证。
-- 脚本槽位资源收集。
-- 微信/抖音小游戏包资源链路。
 
 通过标准：
 
-- 命令退出码为 0。
-- `sample-game/commercial-ts-authoring/jsbradge.bundle.json` 被识别。
-- 微信和抖音包中都包含 commercial TS authoring 资源。
+- 每条命令退出码为 0。
+- 原生链路输出能说明编辑器、Windows、Android 使用内嵌 JS runtime。
+- 微信与抖音包检查通过，且包体 manifest 中 runtime backend 与平台一致。
+- Android 导出产物和真机验收记录可追溯。
 
-如果失败：
-
-- 检查 `sample-game/commercial-ts-authoring/jsbradge.bundle.json`。
-- 检查 `godot-js-bridge-demo/scripts/ts/CommercialAuthoringDemo.ts` 顶部 metadata。
+失败时不要继续宣布 TS 链路通过，先按“启动日志验收”的异常采集要求保留证据。
 
 ## 5. Godot 编辑器人工检查
 
-用 Godot 打开：
+使用 Godot 打开：
 
 ```text
 E:\project\cocos\workspace\godot\JsBradge\godot-js-bridge-demo
 ```
 
-### 5.1 检查原生 TS 脚本槽位场景
-
-打开场景：
+检查场景：
 
 ```text
 res://scenes/native_script_slot/native_ts_script_slot_demo.tscn
-```
-
-人工检查：
-
-- 场景可以打开，没有资源丢失报错。
-- 相关节点上能看到 TS/JS 脚本槽位资源。
-- TS 脚本指向：
-
-```text
-res://scripts/ts/JSNativeScriptDemo.ts
-```
-
-- 该 TS 文件包含或关联 bundle manifest metadata。
-- 运行场景时没有 `class not found`、`bundle manifest missing`、`runtime path missing` 之类错误。
-
-验收结论：
-
-- 通过：记录“原生 TS 脚本槽位场景可打开，可运行，无 TS class/bundle/runtime 错误”。
-- 不通过：截图 Godot 错误面板，并记录具体场景和节点。
-
-### 5.2 检查商业 TS Authoring 场景
-
-打开场景：
-
-```text
 res://scenes/native_script_slot/commercial_ts_authoring_demo.tscn
 ```
 
-人工检查：
+人工检查点：
 
-- 场景可以打开。
-- TS 脚本指向：
-
-```text
-res://scripts/ts/CommercialAuthoringDemo.ts
-```
-
-- `CommercialAuthoringDemo.ts` 顶部 metadata 指向：
-
-```text
-res://../sample-game/commercial-ts-authoring/jsbradge.bundle.json
-```
-
-- 运行场景时没有 TS runtime 初始化错误。
-- Godot 侧只负责节点、生命周期和桥接，不在 GDScript 中实现业务逻辑。
-
-验收结论：
-
-- 通过：记录“商业 TS Authoring 场景可打开，可运行，metadata/bundle 正确”。
-- 不通过：截图 Godot 错误面板，并记录具体报错。
+- 场景可以打开，没有资源丢失或脚本类找不到错误。
+- 节点上能看到 TS/JS 脚本槽位资源。
+- `CommercialAuthoringDemo.ts` 的 metadata 指向商业 TS bundle manifest。
+- 运行场景时没有 TS runtime 初始化错误、bundle manifest 缺失错误或 runtime path 缺失错误。
+- Godot 侧只负责节点、生命周期、渲染、物理和桥接，不在 GDScript 中重写业务逻辑。
 
 ## 6. TS 源码形态人工检查
 
@@ -219,22 +111,21 @@ E:\project\cocos\workspace\godot\JsBradge\godot-js-bridge-demo\scripts\ts
 
 人工检查点：
 
-- TS 业务代码按 class / manifest / behaviour 组织。
-- `jsbradge.bundle.json` 是资源入口。
-- 微信/抖音侧没有单独写一套业务逻辑。
-- 篮球示例业务逻辑在 `sample-game/puerts-basketball`，不是写在小游戏宿主侧。
-- Godot 侧保留场景、节点、物理、PAPI 服务和生命周期分发职责。
+- TS 业务代码按 class、manifest、behaviour 组织。
+- `jsbradge.bundle.json` 是商业 TS 资源入口。
+- 微信和抖音侧没有单独重写一套业务逻辑。
+- 篮球示例业务逻辑位于 `sample-game/puerts-basketball`，不是写在小游戏宿主侧。
+- 平台包只承载启动、资源加载、宿主 VM 适配和日志采集职责。
 
-验收结论：
+通过记录建议：
 
-- 通过：记录“TS 源码结构符合 Puerts-like authoring，未发现平台侧业务重写”。
-- 不通过：记录具体文件路径和疑似平台侧业务逻辑。
+```text
+TS 源码结构符合 Puerts-like authoring，未发现平台侧业务重写。
+```
 
 ## 7. 微信小游戏包人工检查
 
-执行本节前先关闭 Godot 编辑器。Windows 会锁住 GDExtension DLL，如果编辑器仍在运行，Web 导出阶段会因为 `jsbradge_runtime.dll` 热加载副本无法复制而失败。
-
-先执行：
+执行：
 
 ```powershell
 npm run test:wechat-minigame-package
@@ -250,31 +141,22 @@ E:\project\cocos\workspace\godot\JsBradge\godot-js-bridge-demo\build\wechatgame
 
 ```text
 godot-js-bridge-demo\build\wechatgame\jsbradge.package.json
+godot-js-bridge-demo\build\wechatgame\game.js
 godot-js-bridge-demo\build\wechatgame\puerts_minigame_js_resources\godot-script-slots
 ```
 
 检查点：
 
 - `jsbradge.package.json` 中存在 `profile.scriptSlotResources`。
-- 包内存在：
-
-```text
-puerts_minigame_js_resources/godot-script-slots/scripts/ts/CommercialAuthoringDemo.ts
-puerts_minigame_js_resources/godot-script-slots/_external/sample-game/commercial-ts-authoring/jsbradge.bundle.json
-```
-
-- 微信包使用小游戏宿主 JS VM。
-- 微信包中不应包含 Windows DLL、Android SO、iOS framework 等原生内嵌 JS runtime artifact。
-- 微信侧不应出现业务重绘 fallback 作为商业结果。
-
-验收结论：
-
-- 通过：记录“微信包包含同源 TS 脚本槽位资源，未发现平台侧业务重绘”。
-- 不通过：记录缺失文件路径。
+- `runtimeBackend.backend.kind` 为 `minigame-host`。
+- `runtimeBackend.backend.engine` 为 `wechat-jsvm`。
+- `game.js` 或启动日志中包含 `jsbradge-startup-summary`。
+- 包内存在商业 TS authoring 资源和 bundle manifest。
+- 微信包不包含 Windows DLL、Android SO、iOS framework 等原生内嵌 JS runtime artifact。
 
 ## 8. 抖音小游戏包人工检查
 
-先执行：
+执行：
 
 ```powershell
 npm run test:douyin-minigame-package
@@ -290,44 +172,18 @@ E:\project\cocos\workspace\godot\JsBradge\godot-js-bridge-demo\build\douyingame
 
 ```text
 godot-js-bridge-demo\build\douyingame\jsbradge.package.json
+godot-js-bridge-demo\build\douyingame\game.js
 godot-js-bridge-demo\build\douyingame\puerts_minigame_js_resources\godot-script-slots
 ```
 
 检查点：
 
 - `jsbradge.package.json` 中存在 `profile.scriptSlotResources`。
-- `jsbradge.package.json` 中存在：
-
-```json
-"runtimeBackend": {
-  "backend": {
-    "id": "douyin-minigame",
-    "kind": "minigame-host",
-    "engine": "douyin-jsvm"
-  }
-}
-```
-
-- `godot.renderStrategy.mode` 为：
-
-```json
-"godot-webgl-direct"
-```
-
-- 包内存在：
-
-```text
-puerts_minigame_js_resources/godot-script-slots/scripts/ts/CommercialAuthoringDemo.ts
-puerts_minigame_js_resources/godot-script-slots/_external/sample-game/commercial-ts-authoring/jsbradge.bundle.json
-```
-
-- 抖音包使用小游戏宿主 JS VM。
-- 抖音侧不应出现业务重绘 fallback 作为商业结果。
-
-验收结论：
-
-- 通过：记录“抖音包包含同源 TS 脚本槽位资源，Renderer 与 TS 玩法链路已按 evidence 闭合”。
-- 不通过：记录缺失文件路径或 manifest 字段。
+- `runtimeBackend.backend.kind` 为 `minigame-host`。
+- `runtimeBackend.backend.engine` 为 `douyin-jsvm`。
+- `godot.renderStrategy.mode` 为 `godot-webgl-direct`。
+- `game.js` 或启动日志中包含 `jsbradge-startup-summary`。
+- 抖音包不应出现业务重写 fallback 作为商业验收结果。
 
 ## 9. Windows 链路人工检查
 
@@ -342,16 +198,14 @@ npm run test:godot-windows-embedded-export
 
 - Windows export preset 存在。
 - Windows native runtime DLL 存在。
-- Windows 导出包可以生成：
+- Windows 导出包可生成：
 
 ```text
 godot-js-bridge-demo\build\windows-embedded-js\JsBradge.exe
 ```
 
-验收结论：
-
-- 通过：记录“Windows 内嵌 JS runtime 导出链路通过”。
-- 不通过：记录缺失 DLL、导出失败日志或 Godot export 错误。
+- 启动日志或诊断报告中的 runtime backend 为 `quickjs-ng`。
+- 异常时保留导出日志、运行日志和 `.generated-checks` 下对应报告。
 
 ## 10. Android 链路人工检查
 
@@ -365,30 +219,67 @@ npm run test:godot-android-embedded-export
 
 - Android export preset 存在。
 - Android 测试签名配置可用。
-- APK 可以生成：
+- APK 可生成：
 
 ```text
 godot-js-bridge-demo\build\android-embedded-js\JsBradge.apk
 ```
 
-验收结论：
+- 真机启动通过，并记录设备型号、系统版本和 APK 路径。
+- 启动日志或诊断报告中的 runtime backend 为 `quickjs-ng`。
 
-- 通过：记录“Android 内嵌 JS runtime 导出链路通过”。
-- 不通过：记录 keystore、Android export template 或 Godot export 错误。
+通过记录建议：
 
-## 11. iOS/macOS 暂缓项
+```text
+Android 内嵌 JS runtime 导出链路通过，APK 已在真机启动验收，backend 为 quickjs-ng。
+```
 
-本次不验收 iOS/macOS。后续有 macOS runner 或目标设备后再执行：
+## 11. 启动日志验收
+
+各平台期望 runtime backend：
+
+| 平台 | 期望 backend | 说明 |
+| --- | --- | --- |
+| Godot 编辑器 | quickjs-ng | 内嵌 JS 引擎 |
+| Windows | quickjs-ng | 内嵌 JS 引擎 |
+| Android | quickjs-ng | 内嵌 JS 引擎，需真机运行通过 |
+| 微信小游戏 | wechat-jsvm | 小游戏宿主 JS VM |
+| 抖音小游戏 | douyin-jsvm | 小游戏宿主 JS VM |
+| iOS/macOS | 待验收 | 不计入当前闭合 |
+
+启动日志中应能追溯：
+
+- `event` 为 `jsbradge-startup-summary`。
+- `schemaVersion` 为 `1`。
+- `status` 为 `ok` 或明确的异常状态。
+- `platform.id` 与当前平台一致。
+- `runtimeBackend.kind` 与宿主类型一致。
+- `runtimeBackend.engine` 与上表期望 backend 一致。
+- `typescript`、`render`、`package` 和 `diagnostics` 字段存在。
+
+异常时至少保留：
+
+- 控制台最后 50 行日志。
+- `.generated-checks` 下对应 JSON/Markdown 报告。
+- 对应包内 `jsbradge.package.json`。
+- 微信/抖音开发者工具截图或真机录屏。
+- Android 真机问题需要保留设备型号、系统版本和 APK 路径。
+
+如果缺少启动日志或 backend 与平台不一致，只能记录为“启动诊断未通过”，不得把该平台计入商业闭合范围。
+
+## 12. iOS/macOS 暂缓项
+
+当前不验收 iOS/macOS。后续具备 macOS runner 或目标设备后再执行：
 
 ```powershell
 npm run test:godot-ios-embedded-export
 ```
 
-只有在 macOS runner 上真实通过 iOS 导出和 smoke 后，才可以把 iOS 纳入最终商业闭合。
+只有在 iOS/macOS 目标平台完成导出、启动、日志诊断和必要 smoke 检查后，才可以把 iOS/macOS 纳入最终商业级平台闭合结论。
 
-## 12. 总体验收记录模板
+## 13. 总体验收记录模板
 
-人工验收时建议逐项填写：
+人工验收时建议填写：
 
 ```text
 验收日期：
@@ -396,49 +287,62 @@ npm run test:godot-ios-embedded-export
 仓库路径：E:\project\cocos\workspace\godot\JsBradge
 Git commit：
 
+自动门禁：
 1. embedded-js-runtime-commercial-acceptance：通过/不通过
 2. native-ts-script-slot-commercial-acceptance：通过/不通过
 3. commercial-ts-authoring-acceptance：通过/不通过
-4. Godot native_ts_script_slot_demo.tscn：通过/不通过
-5. Godot commercial_ts_authoring_demo.tscn：通过/不通过
-6. TS 源码形态检查：通过/不通过
-7. 微信包 TS 资源检查：通过/不通过
-8. 抖音包 TS 资源检查：通过/不通过
-9. Windows 内嵌 JS runtime 导出：通过/不通过
-10. Android 内嵌 JS runtime 导出：通过/不通过
-11. iOS/macOS：暂缓
+4. wechat-minigame-package：通过/不通过
+5. douyin-minigame-package：通过/不通过
+6. windows-embedded-runtime：通过/不通过
+7. godot-windows-embedded-export：通过/不通过
+8. godot-android-embedded-export：通过/不通过
+
+人工检查：
+1. Godot native_ts_script_slot_demo.tscn：通过/不通过
+2. Godot commercial_ts_authoring_demo.tscn：通过/不通过
+3. TS 源码形态检查：通过/不通过
+4. 微信小游戏包检查：通过/不通过
+5. 抖音小游戏包检查：通过/不通过
+6. Windows 链路检查：通过/不通过
+7. Android 链路检查：通过/不通过
+8. 启动日志验收：通过/不通过
+9. iOS/macOS：暂缓/已验收
+
+Android 真机记录：
+- 设备型号：
+- 系统版本：
+- APK 路径：
+- 真机录屏或截图：
 
 问题记录：
 - 步骤编号：
 - 现象：
-- 截图/日志：
+- 控制台最后 50 行：
+- .generated-checks 报告路径：
+- jsbradge.package.json 路径：
+- 截图或录屏：
 - 期望：
 - 实际：
 ```
 
-## 13. 通过判定
+## 14. 通过判定
 
-本次 TS 开发链路人工验收可以判定通过，当且仅当：
+本次 TS 开发链路人工验收可判定通过，当且仅当：
 
-- 第 4 节三条自动门禁全部通过。
-- 第 5 节两个 Godot 场景人工检查通过。
-- 第 6 节 TS 源码形态检查通过。
-- 第 7 节微信包资源检查通过。
-- 第 8 节抖音包资源检查通过。
-- 第 9 节 Windows 链路检查通过。
-- 第 10 节 Android 链路检查通过。
-- 第 11 节 iOS/macOS 明确标记为暂缓，而不是通过。
+- 自动门禁验收全部通过。
+- Godot 编辑器人工检查通过。
+- TS 源码形态人工检查通过。
+- 微信小游戏包人工检查通过，backend 为 `wechat-jsvm`。
+- 抖音小游戏包人工检查通过，backend 为 `douyin-jsvm`。
+- Windows 链路人工检查通过，backend 为 `quickjs-ng`。
+- Android 链路人工检查通过，backend 为 `quickjs-ng`，并保留真机记录。
+- 启动日志验收通过，异常采集材料完整。
+- iOS/macOS 明确标记为暂缓或已在目标平台完成验收。
 
 通过后可以声明：
 
 ```text
-TS 开发链路在编辑器、Windows、Android、微信、抖音范围内验收通过；iOS/macOS 保留后续目标平台验收。
+TS 开发链路已在编辑器、Windows、Android、微信、抖音范围内完成验收；iOS/macOS 保留后续目标平台验收。
 ```
 
-不得声明：
-
-```text
-完整最终商业级已经闭合。
-```
-
-除非后续 iOS/macOS 和启动监控商业化能力也完成验收。
+不得声明“完整最终商业级全平台闭合”，除非 iOS/macOS 和启动诊断也在目标平台完成验收。
