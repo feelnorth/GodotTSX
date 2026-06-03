@@ -229,6 +229,7 @@ export class GodotJsBehaviourHost {
     }
     const delta = typeof payload.delta === "number" ? payload.delta : undefined;
     await instance.Update(delta);
+    this.consumeInputFrame();
     return { status: "updated", handle };
   }
 
@@ -269,9 +270,15 @@ export class GodotJsBehaviourHost {
     }
     if (event.type === "wechat.touch_end" || event.type === "wechat.touch_cancel") {
       this.context.input.touchCount = 0;
-      this.context.input.mouseDown = false;
       this.context.input.mouseUp = true;
     }
+  }
+
+  private consumeInputFrame(): void {
+    if (this.context.input.touchCount === 0) {
+      this.context.input.mouseDown = false;
+    }
+    this.context.input.mouseUp = false;
   }
 }
 

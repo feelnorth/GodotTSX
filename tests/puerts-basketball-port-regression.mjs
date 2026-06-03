@@ -416,4 +416,27 @@ for (const call of pathTriggerCalls) {
   assert.ok(["ball_behaviour_path"].includes(call.params.args[0]?.handle));
 }
 
+const tapHost = entry.createGodotJsBehaviourHost(bridge, context);
+await tapHost.dispatchEvent({
+  type: "godot.behaviour.start",
+  payload: {
+    className: "JSGameManager",
+    handle: "tap_basketball_manager",
+    object: { __godotType: "ObjectRef", handle: "tap_basketball_manager", className: "BasketballGameManager" },
+  },
+});
+const tapCallStart = calls.length;
+currentNow = 5000;
+await tapHost.dispatchEvent({ type: "wechat.touch_start", payload: { touches: [{ identifier: 1 }] } });
+currentNow = 5120;
+await tapHost.dispatchEvent({ type: "wechat.touch_end", payload: { touches: [] } });
+await tapHost.dispatchEvent({ type: "godot.behaviour.update", payload: { handle: "tap_basketball_manager", delta: 0.016 } });
+const tapShotVelocity = calls.slice(tapCallStart).find(
+  call =>
+    call.op === "papi.object.set" &&
+    call.params.property === "linear_velocity" &&
+    call.params.value?.__godotType === "Vector3",
+);
+assert.ok(tapShotVelocity, "WeChat real tap input must shoot even when touch_start/touch_end occur before the next TS update.");
+
 console.log("Puerts Basketball Godot TS port regression passed.");
