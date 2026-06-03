@@ -7,7 +7,7 @@ const path = require("node:path");
 const RULES = [
   {
     code: "DIRECT_PLATFORM_INPUT_TO_TS",
-    pattern: /dispatchGodotJsBehaviourTouchEvent|dispatchGodotJsBehaviourEvent\s*\(\s*\{[\s\S]*?type\s*:\s*["'](?:wechat|douyin)\.touch_|runtime\.host\.receiveEvent\s*\(\s*createBridgeEvent\s*\(\s*["'](?:wechat|douyin)\.touch_|(?:__jsbradgeGodotJsBehaviourContext|context)\.input\s*=|(?:BehaviourHost|TS[-_]?host|dispatch)[\s\S]{0,160}(?:wechat|douyin)\.touch_|(?:wechat|douyin)\.touch_[\s\S]{0,160}(?:BehaviourHost|TS[-_]?host|dispatch)/i,
+    pattern: /dispatchGodotJsBehaviourTouchEvent|dispatchGodotJsBehaviourEvent\s*\(\s*\{[\s\S]*?type\s*:\s*["'](?:wechat|douyin)\.touch_|runtime\.host\.receiveEvent\s*\(\s*createBridgeEvent\s*\(\s*["'](?:wechat|douyin)\.touch_|(?:(?:this\.)?context|__jsbradgeGodotJsBehaviourContext)\.input(?:\.[A-Za-z_$][\w$]*)*\s*=|(?:BehaviourHost|TS[-_]?host|dispatch)[\s\S]{0,160}(?:wechat|douyin)\.touch_|(?:wechat|douyin)\.touch_[\s\S]{0,160}(?:BehaviourHost|TS[-_]?host|dispatch)/i,
     message: "Commercial packages must not route direct platform input into TS."
   },
   {
@@ -34,8 +34,9 @@ const RULES = [
 
 const SCANNED_EXTENSIONS = new Set([".js", ".cjs", ".mjs", ".json", ".md", ".ts"]);
 const SKIPPED_DIRECTORIES = new Set(["node_modules", ".git"]);
-const NATIVE_JS_ENGINE_PATH_PATTERN = /quickjs|quickjs-ng|v8_context|javascriptcore|jsbradge_runtime\.(dll|so|dylib|framework|wasm)/i;
-const NATIVE_RUNTIME_ARTIFACT_PATTERN = /(?:^|[/\\])[^/\\]*(?:native[-_])?runtime[^/\\]*\.(?:dll|so|dylib|framework|wasm)$/i;
+const NATIVE_ARTIFACT_EXTENSIONS = new Set([".dll", ".so", ".dylib", ".framework", ".wasm"]);
+const NATIVE_JS_ENGINE_ARTIFACT_BASENAME_PATTERN = /^jsbradge_runtime\.(?:dll|so|dylib|framework|wasm)$/i;
+const NATIVE_JS_ENGINE_ARTIFACT_KEYWORD_PATTERN = /quickjs|quickjs-ng|v8_context|javascriptcore|jsbradge_runtime|native-runtime/i;
 
 function walkFiles(rootDir) {
   const entries = fs.readdirSync(rootDir, { withFileTypes: true });
@@ -68,10 +69,17 @@ function addViolation(violations, seenViolations, code, file, message) {
 }
 
 function isNativeJsEnginePath(relativeFile, basename) {
-  return NATIVE_JS_ENGINE_PATH_PATTERN.test(relativeFile)
-    || NATIVE_JS_ENGINE_PATH_PATTERN.test(basename)
-    || NATIVE_RUNTIME_ARTIFACT_PATTERN.test(relativeFile)
-    || NATIVE_RUNTIME_ARTIFACT_PATTERN.test(basename);
+  if (NATIVE_JS_ENGINE_ARTIFACT_BASENAME_PATTERN.test(basename)) {
+    return true;
+  }
+
+  const extension = path.extname(basename).toLowerCase();
+  if (!NATIVE_ARTIFACT_EXTENSIONS.has(extension)) {
+    return false;
+  }
+
+  return NATIVE_JS_ENGINE_ARTIFACT_KEYWORD_PATTERN.test(relativeFile)
+    || NATIVE_JS_ENGINE_ARTIFACT_KEYWORD_PATTERN.test(basename);
 }
 
 function scanCommercialBoundary({ rootDir, commercial = true } = {}) {

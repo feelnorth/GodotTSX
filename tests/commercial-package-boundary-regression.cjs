@@ -74,10 +74,12 @@ try {
     ["wx-onTouchMove-event.js", "wx.onTouchMove(event => dispatchGodotJsBehaviourEvent({ type: \"wechat.touch_move\", event }));"],
     ["wx-onTouchEnd-host.js", "wx.onTouchEnd(event => runtime.host.receiveEvent(createBridgeEvent(\"wechat.touch_end\", event)));"],
     ["wx-onTouchCancel-context.js", "wx.onTouchCancel(event => { context.input = event; });"],
+    ["wx-onTouchStart-context-property.js", "wx.onTouchStart(event => { this.context.input.touchCount = event.touches.length; });"],
     ["tt-onTouchStart-behaviour.js", "tt.onTouchStart(event => dispatchGodotJsBehaviourTouchEvent(\"douyin.touch_start\", event));"],
     ["tt-onTouchMove-event.js", "tt.onTouchMove(event => dispatchGodotJsBehaviourEvent({ type: \"douyin.touch_move\", event }));"],
     ["tt-onTouchEnd-host.js", "tt.onTouchEnd(event => runtime.host.receiveEvent(createBridgeEvent(\"douyin.touch_end\", event)));"],
-    ["tt-onTouchCancel-context.js", "tt.onTouchCancel(event => { __jsbradgeGodotJsBehaviourContext.input = event; });"]
+    ["tt-onTouchCancel-context.js", "tt.onTouchCancel(event => { __jsbradgeGodotJsBehaviourContext.input = event; });"],
+    ["tt-onTouchCancel-context-property.js", "tt.onTouchCancel(event => { __jsbradgeGodotJsBehaviourContext.input.touchCount = event.touches.length; });"]
   ];
   for (const [file, source] of directInputCases) {
     fs.writeFileSync(
@@ -106,6 +108,7 @@ try {
   const docsOnlyDir = path.join(tempRoot, "docs-only");
   fs.mkdirSync(docsOnlyDir, { recursive: true });
   fs.writeFileSync(path.join(docsOnlyDir, "README.md"), "Documenting quickjs as a forbidden commercial boundary keyword.", "utf8");
+  fs.writeFileSync(path.join(docsOnlyDir, "quickjs-notes.ts"), "export const note = \"quickjs is documented but not packaged\";\n", "utf8");
 
   const docsOnly = scanCommercialBoundary({ rootDir: docsOnlyDir, commercial: true });
   assert.equal(docsOnly.ok, true);
