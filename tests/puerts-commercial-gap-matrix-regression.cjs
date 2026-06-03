@@ -29,14 +29,15 @@ const matrix = fs.readFileSync(matrixPath, "utf8");
 
 assert.match(matrix, /^# Puerts 商业级差距矩阵/m);
 assert.match(matrix, /## 商业级结论/);
-assert.match(matrix, /当前状态：微信平台 SDK\/API 矩阵门禁已闭合/);
-assert.match(matrix, /这不等于 Godot Renderer 闭合，也不等于最终商业闭合/);
+assert.match(matrix, /当前状态：微信平台 SDK\/API 矩阵仍未达到商业闭合/);
+assert.match(matrix, /方法表覆盖不等于真实实现/);
 assert.match(matrix, /Puerts 参考包 303 个 `WX_\*` 入口/);
 assert.doesNotMatch(matrix, /当前状态：微信平台 Puerts 商业级矩阵门禁已闭合/);
 assert.doesNotMatch(matrix, /微信平台 Puerts 商业级矩阵门禁已闭合/);
 assert.doesNotMatch(matrix, /当前状态：未达到 Puerts 商业级/);
 assert.doesNotMatch(matrix, /\|\s*必须实现\s*\|/);
 assert.doesNotMatch(matrix, /\|\s*微信平台通用但后置\s*\|/);
+assert.doesNotMatch(matrix, /当前状态：微信平台 SDK\/API 矩阵门禁已闭合/);
 
 for (const moduleName of [
   "ad.js",
@@ -58,9 +59,11 @@ for (const moduleName of [
   assert.match(matrix, new RegExp(`\\| \`${escapeRegExp(moduleName)}\` \\|`), `Missing Puerts module row: ${moduleName}`);
 }
 
-for (const status of ["已覆盖", "Godot 替代实现", "Unity 专属不实现"]) {
+for (const status of ["真实实现", "Godot 替代", "平台不支持明确失败", "方法表覆盖"]) {
   assert.match(matrix, new RegExp(`\\| ${escapeRegExp(status)} \\|`), `Missing status: ${status}`);
 }
+assert.match(matrix, /\| `sdk\.js` \| sdk\.js \+ wx-api\.js \+ wx-api-methods\.js \| 方法表覆盖 \|/);
+assert.doesNotMatch(matrix, /\| `sdk\.js` \| sdk\.js \+ wx-api\.js \+ wx-api-methods\.js \| 真实实现 \|/);
 
 for (const capability of [
   "系统信息与生命周期",

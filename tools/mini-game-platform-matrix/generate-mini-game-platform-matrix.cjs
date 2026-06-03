@@ -65,10 +65,15 @@ const rows = [
     "已由抖音开发者工具 evidence 闭合",
     "test:douyin-renderer-runtime-evidence-final",
   ],
-  ["抖音", "开放能力失败路径", "平台不支持但明确失败", "test:godot-douyin-sdk"],
+  ["抖音", "开放能力失败路径", "平台不支持明确失败", "test:godot-douyin-sdk"],
 ];
 
 const statusModel = [
+  ["真实实现", "存在真实平台或 Godot SDK 实现，并有成功、失败、生命周期或资源释放语义测试覆盖。"],
+  ["Godot 替代", "Puerts/Unity 专属能力不按 Unity 内部实现复制，而由 Godot 等价能力或 Godot 资源/渲染/音频路径替代。"],
+  ["平台不支持明确失败", "目标平台无对应能力或本项目商业边界不支持，调用必须稳定返回不可用/不支持错误，不能静默成功。"],
+  ["方法表覆盖", "仅证明入口、方法名或签名表存在，不能单独作为商业闭合或真实实现证据。"],
+  ["待实现", "还缺真实实现、替代路径或明确失败语义，商业闭合必须阻断。"],
   ["platform-sdk-closed", "平台 API/SDK 能力矩阵闭合，例如微信 `WX_*` 接口和抖音平台契约。"],
   ["authoring-closed", "TS 脚本、bundle manifest、Godot headless、小程序包资源闭环通过。"],
   ["renderer-investigating", "Godot Renderer 路线仍在探针或裁剪阶段，不能作为最终商业发布依据。"],

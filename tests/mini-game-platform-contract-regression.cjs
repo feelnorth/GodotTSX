@@ -88,12 +88,26 @@ const matrixRow = capabilityMatrix.createCapabilityRow({
   platform: "douyin",
   stage: "B",
   group: "networkTask",
-  status: "已覆盖",
+  status: "真实实现",
   command: "test:douyin-core-api-stage-b",
 }).value;
 assert.equal(matrixRow.group, "networkTask");
 assert.equal(capabilityMatrix.assertMatrixClosed([matrixRow]).ok, true);
-assert.equal(capabilityMatrix.assertMatrixClosed([{ status: "未闭合", group: "x" }]).code, "CAPABILITY_MATRIX_OPEN");
+assert.ok(capabilityMatrix.STATUSES.includes("真实实现"));
+assert.ok(capabilityMatrix.STATUSES.includes("Godot 替代"));
+assert.ok(capabilityMatrix.STATUSES.includes("平台不支持明确失败"));
+assert.ok(capabilityMatrix.STATUSES.includes("方法表覆盖"));
+assert.ok(capabilityMatrix.STATUSES.includes("待实现"));
+assert.equal(capabilityMatrix.assertMatrixClosed([{ status: "待实现", group: "x" }]).code, "CAPABILITY_MATRIX_OPEN");
+assert.equal(capabilityMatrix.assertCommercialClosed([matrixRow]).ok, true);
+assert.equal(
+  capabilityMatrix.assertCommercialClosed([{ status: "方法表覆盖", group: "wx-api" }]).code,
+  "CAPABILITY_MATRIX_NOT_COMMERCIAL",
+);
+assert.equal(
+  capabilityMatrix.assertCommercialClosed([{ status: "待实现", group: "ad" }]).code,
+  "CAPABILITY_MATRIX_OPEN",
+);
 
 assert.deepEqual(JSON.parse(JSON.stringify(contract.PLATFORMS)), ["wechat", "douyin"]);
 assert.ok(contract.CAPABILITY_GROUPS.includes("lifecycle"));

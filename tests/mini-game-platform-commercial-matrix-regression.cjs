@@ -41,6 +41,11 @@ assert.match(matrix, /\| 抖音 \| 商业包结构 \| 已通过人工验收 \|/)
 assert.match(matrix, /最终商业闭合：未闭合/);
 assert.match(matrix, /iOS\/macOS 待目标设备或 macOS runner 验收/);
 assert.match(matrix, /商业启动诊断本阶段实施中/);
+assert.match(matrix, /真实实现/);
+assert.match(matrix, /Godot 替代/);
+assert.match(matrix, /平台不支持明确失败/);
+assert.match(matrix, /方法表覆盖/);
+assert.match(matrix, /待实现/);
 
 for (const token of [
   "platform-sdk-closed",
