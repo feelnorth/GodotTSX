@@ -1963,7 +1963,10 @@ function sanitizeCommercialMiniGameResources(resourceDir) {
     "    consumeInputFrame() {\n        return;\n    }\n}"
   );
   if (sanitized === source) {
-    throw new Error(`Unable to remove direct behaviour input path from ${baseGodotJs}`);
+    if (/applyInputEvent|consumeInputFrame|context\.input|wechat\.touch_|douyin\.touch_/.test(source)) {
+      throw new Error(`Unable to remove direct behaviour input path from ${baseGodotJs}`);
+    }
+    return;
   }
   fs.writeFileSync(baseGodotJs, sanitized, "utf8");
 }
