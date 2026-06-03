@@ -421,6 +421,13 @@ async function main() {
   assert.match(gameJs, /puerts-minigame-compat-required/);
   assert.match(gameJs, /adapter-required/);
   assert.match(gameJs, /installGodotJsBehaviourRuntime/);
+  assert.ok(
+    gameJs.indexOf('recordRuntimeLog("info", "adapter-required"') < gameJs.indexOf("installGodotJsBehaviourRuntime();"),
+    "WeChat TS behaviour input hooks must be installed after wechat-godot-adapter so real touch input follows the same adapter-first path as Douyin.",
+  );
+  assert.match(gameJs, /godot-js-behaviour-input-event/);
+  assert.match(gameJs, /__jsbradgeGodotJsBehaviourInputCounts/);
+  assert.match(gameJs, /dispatchGodotJsBehaviourTouchEvent\("wechat\.touch_start"/);
   assert.match(gameJs, /godot-js-behaviour-host-installed/);
   assert.match(gameJs, /papi-basketball-smoke-passed/);
   assert.match(

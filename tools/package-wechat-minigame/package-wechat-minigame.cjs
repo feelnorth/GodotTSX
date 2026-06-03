@@ -470,13 +470,13 @@ function createGameJs(
 
     require("./adapter/puerts-minigame-compat.js");
     recordRuntimeLog("info", "puerts-minigame-compat-required", {});
-    installGodotJsBehaviourRuntime();
 
     require("./godot-sdk/index.js");
     recordRuntimeLog("info", "godot-sdk-required", {});
 
     require("./adapter/wechat-godot-adapter.js");
     recordRuntimeLog("info", "adapter-required", {});
+    installGodotJsBehaviourRuntime();
 
     require("./godot/index.js");
     recordRuntimeLog("info", "godot-runtime-required", { engineType: typeof root.Engine });
@@ -661,24 +661,47 @@ function createGameJs(
     }
     if (typeof wx.onTouchStart === "function") {
       wx.onTouchStart(function onBehaviourTouchStart(event) {
-        dispatchGodotJsBehaviourEvent({ type: "wechat.touch_start", payload: normalizeTouchPayload(event) });
+        dispatchGodotJsBehaviourTouchEvent("wechat.touch_start", event);
       });
     }
     if (typeof wx.onTouchMove === "function") {
       wx.onTouchMove(function onBehaviourTouchMove(event) {
-        dispatchGodotJsBehaviourEvent({ type: "wechat.touch_move", payload: normalizeTouchPayload(event) });
+        dispatchGodotJsBehaviourTouchEvent("wechat.touch_move", event);
       });
     }
     if (typeof wx.onTouchEnd === "function") {
       wx.onTouchEnd(function onBehaviourTouchEnd(event) {
-        dispatchGodotJsBehaviourEvent({ type: "wechat.touch_end", payload: normalizeTouchPayload(event) });
+        dispatchGodotJsBehaviourTouchEvent("wechat.touch_end", event);
       });
     }
     if (typeof wx.onTouchCancel === "function") {
       wx.onTouchCancel(function onBehaviourTouchCancel(event) {
-        dispatchGodotJsBehaviourEvent({ type: "wechat.touch_cancel", payload: normalizeTouchPayload(event) });
+        dispatchGodotJsBehaviourTouchEvent("wechat.touch_cancel", event);
       });
     }
+  }
+
+  function dispatchGodotJsBehaviourTouchEvent(type, event) {
+    const payload = normalizeTouchPayload(event);
+    recordGodotJsBehaviourInputEvent(type, payload);
+    dispatchGodotJsBehaviourEvent({ type: type, payload: payload });
+  }
+
+  function recordGodotJsBehaviourInputEvent(type, payload) {
+    const counters = root.__jsbradgeGodotJsBehaviourInputCounts || {};
+    const key = String(type || "unknown");
+    const count = Number(counters[key] || 0) + 1;
+    counters[key] = count;
+    root.__jsbradgeGodotJsBehaviourInputCounts = counters;
+    if (count !== 1 && count % 30 !== 0) {
+      return;
+    }
+    recordRuntimeLog("info", "godot-js-behaviour-input-event", {
+      type: key,
+      count: count,
+      touches: Array.isArray(payload.touches) ? payload.touches.length : 0,
+      changedTouches: Array.isArray(payload.changedTouches) ? payload.changedTouches.length : 0
+    });
   }
 
   function normalizeTouchPayload(event) {
