@@ -204,6 +204,15 @@ for (const method of ["get_mouse_button_down", "get_mouse_button_up", "get_touch
     `Expected basketball TS to call Input.${method} through PAPI.`,
   );
 }
+for (const method of ["get_mouse_button_down", "get_mouse_button_up"]) {
+  const inputMouseCalls = calls.filter(
+    call => call.op === "papi.object.call" && call.params.target === "Input" && call.params.method === method,
+  );
+  assert.ok(inputMouseCalls.length > 0, `Expected basketball TS to call Input.${method}.`);
+  for (const call of inputMouseCalls) {
+    assert.deepEqual(call.params.args, [1], `Input.${method} must use Godot MOUSE_BUTTON_LEFT.`);
+  }
+}
 assert.ok(
   calls.some(call => call.op === "papi.object.set" && call.params.property === "linear_velocity"),
   "TS must drive Godot ball velocity through PAPI.",

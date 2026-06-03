@@ -9,6 +9,8 @@ import {
   wrapGodotObject,
 } from "./Base/godot";
 
+const godotMouseButtonLeft = 1;
+
 class JSGameManager extends GodotBehaviour<GodotObjectRef> {
   public static instance: JSGameManager;
 
@@ -30,12 +32,12 @@ class JSGameManager extends GodotBehaviour<GodotObjectRef> {
     const expectPressTimeMax = 1000;
     const input = this.context.CS.Input;
     const contacts = await input.getTouchCount();
-    const primaryDown = await input.GetMouseButtonDown(0);
+    const primaryDown = await input.GetMouseButtonDown(godotMouseButtonLeft);
     if (!this.pressed && (primaryDown || contacts !== 0)) {
       this.pressed = this.context.now();
       this.useTouch = contacts !== 0;
     }
-    const primaryUp = await input.GetMouseButtonUp(0);
+    const primaryUp = await input.GetMouseButtonUp(godotMouseButtonLeft);
     if (this.pressed && (this.useTouch ? contacts === 0 : primaryUp)) {
       const power = Math.min(expectPressTimeMax, this.context.now() - this.pressed) / expectPressTimeMax;
       await this.shootBall(power);
