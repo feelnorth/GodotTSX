@@ -21,6 +21,18 @@ assert.match(
   /mainScene:\s*"res:\/\/scenes\/basketball\/basketball_demo_web\.tscn"/,
   "Basketball Web export must use the Web-safe scene variant.",
 );
+assert.match(
+  exportScript,
+  /JSBRADGE_WECHAT_PROFILE\s*\|\|\s*"basketball"/,
+  "Web mini-game export must default to the basketball commercial profile.",
+);
+
+const wechatPackageScript = read("tools/package-wechat-minigame/package-wechat-minigame.cjs");
+assert.match(
+  wechatPackageScript,
+  /JSBRADGE_MINIGAME_PROFILE\s*\|\|\s*"basketball"/,
+  "WeChat package generation must default to the basketball commercial profile.",
+);
 
 assert.match(
   editorScene,

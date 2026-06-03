@@ -213,7 +213,7 @@ function readGodotWebExportMetadata() {
 }
 
 function resolveMiniGameProfile(webExportMetadata, env = process.env) {
-  const requested = (env.JSBRADGE_WECHAT_PROFILE || (webExportMetadata && webExportMetadata.profile) || "default").trim().toLowerCase();
+  const requested = (env.JSBRADGE_WECHAT_PROFILE || env.JSBRADGE_MINIGAME_PROFILE || "basketball").trim().toLowerCase();
   const normalized = requested === "puerts-basketball" ? "basketball" : requested;
   const profile = miniGameProfiles[normalized];
   if (!profile) {

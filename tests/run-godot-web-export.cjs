@@ -126,7 +126,7 @@ console.log(`Godot Web/WASM export smoke validation passed for profile ${exportP
 }
 
 function resolveExportProfile(env = process.env) {
-  const requested = (readCliOption("profile") || env.JSBRADGE_MINIGAME_PROFILE || env.JSBRADGE_WECHAT_PROFILE || "default").trim().toLowerCase();
+  const requested = (readCliOption("profile") || env.JSBRADGE_MINIGAME_PROFILE || env.JSBRADGE_WECHAT_PROFILE || "basketball").trim().toLowerCase();
   const normalized = requested === "puerts-basketball" ? "basketball" : requested;
   const baseProfile = exportProfiles[normalized];
   if (!baseProfile) {
