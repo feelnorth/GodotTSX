@@ -28,13 +28,21 @@
     var audios = Object.create(null);
     var nextId = 1;
 
-    function createEventMethod(audio, eventHandlers, eventName, nativeOnName) {
+    function createEventMethod(audio, eventHandlers, eventName, nativeOnName, nativeOffName) {
       return function (handler) {
+        if (typeof handler !== 'function') {
+          return response.fail('INVALID_EVENT_LISTENER', 'Listener is required');
+        }
         eventHandlers[eventName] = handler;
         if (audio && typeof audio[nativeOnName] === 'function') {
           audio[nativeOnName](handler);
         }
-        return response.ok(undefined);
+        return response.ok(function unsubscribe() {
+          delete eventHandlers[eventName];
+          if (audio && typeof audio[nativeOffName] === 'function') {
+            audio[nativeOffName](handler);
+          }
+        });
       };
     }
 
@@ -86,9 +94,9 @@
             destroy: function () {
               return destroyAudio(id);
             },
-            onPlay: createEventMethod(audio, eventHandlers, 'play', 'onPlay'),
-            onEnded: createEventMethod(audio, eventHandlers, 'ended', 'onEnded'),
-            onError: createEventMethod(audio, eventHandlers, 'error', 'onError'),
+            onPlay: createEventMethod(audio, eventHandlers, 'play', 'onPlay', 'offPlay'),
+            onEnded: createEventMethod(audio, eventHandlers, 'ended', 'onEnded', 'offEnded'),
+            onError: createEventMethod(audio, eventHandlers, 'error', 'onError', 'offError'),
             getState: function () {
               return response.ok({ id: id, src: audio.src, destroyed: !audios[id] });
             },

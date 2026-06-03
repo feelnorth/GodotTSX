@@ -46,7 +46,12 @@ assert.equal(sdk.cache.put("res://a.png", { filePath: "ttfile://usr/a.png" }).ok
 assert.equal(sdk.cache.get("res://a.png").value.filePath, "ttfile://usr/a.png");
 
 const audio = sdk.audio.createAudio("res://click.mp3").value;
-assert.equal(audio.onPlay(() => {}).ok, true);
+const offAudioPlay = audio.onPlay(() => {});
+assert.equal(offAudioPlay.ok, true);
+assert.equal(typeof offAudioPlay.value, "function");
+assert.equal(typeof audio.nativeObject.__handlers.play, "function");
+offAudioPlay.value();
+assert.equal(audio.nativeObject.__handlers.play, undefined);
 assert.equal(audio.play().ok, true);
 assert.equal(sdk.audio.listAudio().value.length, 1);
 assert.equal(sdk.audio.destroyAudio(audio.id).ok, true);

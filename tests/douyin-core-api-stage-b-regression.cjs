@@ -9,7 +9,8 @@ const vm = require("node:vm");
 const root = path.resolve(__dirname, "..");
 const sdkDir = path.join(root, "douyin-host", "godot-sdk");
 const ttMock = loadModule(path.join(root, "douyin-host", "tt-mock.js"));
-const sdk = loadSdk(ttMock.createTtMock());
+const tt = ttMock.createTtMock();
+const sdk = loadSdk(tt);
 
 for (const fileName of ["system.js", "logger.js", "update.js", "keyboard.js", "sensors.js"]) {
   const filePath = path.join(sdkDir, fileName);
@@ -32,10 +33,20 @@ assert.equal(sdk.logger.getLogManager().value.log("stage-b").ok, true);
 assert.equal(sdk.logger.getRealtimeLogManager().value.info("stage-b").ok, true);
 assert.equal(sdk.update.getUpdateManager().value.onCheckForUpdate(() => {}).ok, true);
 
-assert.equal(sdk.keyboard.onKeyboardInput(() => {}).ok, true);
+const offKeyboardInput = sdk.keyboard.onKeyboardInput(() => {});
+assert.equal(offKeyboardInput.ok, true);
+assert.equal(typeof offKeyboardInput.value, "function");
+assert.equal(typeof tt.__callbacks.keyboardInput, "function");
+offKeyboardInput.value();
+assert.equal(tt.__callbacks.keyboardInput, undefined);
 assert.equal(sdk.keyboard.showKeyboard({ defaultValue: "abc" }).ok, true);
 assert.equal(sdk.keyboard.hideKeyboard().ok, true);
-assert.equal(sdk.sensors.onAccelerometerChange(() => {}).ok, true);
+const offAccelerometer = sdk.sensors.onAccelerometerChange(() => {});
+assert.equal(offAccelerometer.ok, true);
+assert.equal(typeof offAccelerometer.value, "function");
+assert.equal(typeof tt.__callbacks.accelerometer, "function");
+offAccelerometer.value();
+assert.equal(tt.__callbacks.accelerometer, undefined);
 assert.equal(sdk.sensors.startDeviceMotionListening({ interval: "game" }).ok, true);
 
 const requestTask = sdk.network.createRequestTask({ url: "https://example.test/api" }).value;

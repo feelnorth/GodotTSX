@@ -175,12 +175,16 @@
         };
       },
       createInnerAudioContext: function () {
+        var handlers = Object.create(null);
         return {
           src: '',
           play: function () {},
           pause: function () {},
           stop: function () {},
           destroy: function () {},
+          onPlay: function (handler) { handlers.play = handler; },
+          offPlay: function () { delete handlers.play; },
+          __handlers: handlers,
         };
       },
       request: function (options) {
