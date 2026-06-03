@@ -6,8 +6,6 @@ const root = path.resolve(__dirname, "..");
 const projectPath = path.join(root, "godot-js-bridge-demo");
 const generatedBuildRoot = path.join(projectPath, "build");
 const buildDir = path.join(projectPath, "build", "web");
-const generatedWechatPackageDir = path.join(projectPath, "build", "wechatgame");
-const generatedDouyinPackageDir = path.join(projectPath, "build", "douyingame");
 const outputPath = path.join(buildDir, "index.html");
 const templatesDir = path.join(process.env.APPDATA ?? "", "Godot", "export_templates", "4.6.2.stable");
 const projectConfigPath = path.join(projectPath, "project.godot");
@@ -63,13 +61,9 @@ if (!godot) {
 }
 
 assertInside(buildDir, projectPath);
-assertInside(generatedWechatPackageDir, projectPath);
-assertInside(generatedDouyinPackageDir, projectPath);
 ensureGodotIgnoresGeneratedBuilds();
 assertNoRunningGodotEditor();
 removeGodotHotReloadCopies();
-removeGeneratedPackageIfPossible(generatedWechatPackageDir, "WeChat");
-removeGeneratedPackageIfPossible(generatedDouyinPackageDir, "Douyin");
 fs.rmSync(buildDir, { recursive: true, force: true });
 fs.mkdirSync(buildDir, { recursive: true });
 
@@ -242,20 +236,5 @@ function removeGodotHotReloadCopies() {
         fs.rmSync(path.join(dir, entry.name), { force: true });
       }
     }
-  }
-}
-
-function removeGeneratedPackageIfPossible(packageDir, platformName) {
-  try {
-    fs.rmSync(packageDir, { recursive: true, force: true });
-  } catch (error) {
-    if (error && (error.code === "EBUSY" || error.code === "EPERM")) {
-      console.warn(
-        `Skipping locked generated ${platformName} package: ${packageDir}. ` +
-          "Godot export presets exclude build/**, so this locked DevTools directory will not be packed into the Web export.",
-      );
-      return;
-    }
-    throw error;
   }
 }
