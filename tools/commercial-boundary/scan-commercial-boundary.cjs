@@ -7,7 +7,7 @@ const path = require("node:path");
 const RULES = [
   {
     code: "DIRECT_PLATFORM_INPUT_TO_TS",
-    pattern: /dispatchGodotJsBehaviourTouchEvent|wechat\.touch_|douyin\.touch_|touch_start|touch_end/,
+    pattern: /dispatchGodotJsBehaviourTouchEvent|wechat\.touch_|douyin\.touch_|touch_start|touch_end|wx\.onTouch(?:Start|Move|End|Cancel)|tt\.onTouch(?:Start|Move|End|Cancel)/,
     message: "Commercial packages must not route direct platform input into TS."
   },
   {
@@ -34,6 +34,8 @@ const RULES = [
 
 const SCANNED_EXTENSIONS = new Set([".js", ".cjs", ".mjs", ".json", ".md", ".ts"]);
 const SKIPPED_DIRECTORIES = new Set(["node_modules", ".git"]);
+const NATIVE_JS_ENGINE_PATH_PATTERN = /quickjs|quickjs-ng|v8_context|javascriptcore|jsbradge_runtime\.(dll|so|dylib|framework|wasm)/i;
+const NATIVE_RUNTIME_ARTIFACT_PATTERN = /(?:^|[/\\])[^/\\]*(?:native[-_])?runtime[^/\\]*\.(?:dll|so|dylib|framework|wasm)$/i;
 
 function walkFiles(rootDir) {
   const entries = fs.readdirSync(rootDir, { withFileTypes: true });
@@ -47,12 +49,29 @@ function walkFiles(rootDir) {
       continue;
     }
 
-    if (entry.isFile() && SCANNED_EXTENSIONS.has(path.extname(entry.name))) {
+    if (entry.isFile()) {
       files.push(path.join(rootDir, entry.name));
     }
   }
 
   return files;
+}
+
+function addViolation(violations, seenViolations, code, file, message) {
+  const key = `${code}:${file}`;
+  if (seenViolations.has(key)) {
+    return;
+  }
+
+  seenViolations.add(key);
+  violations.push({ code, file, message });
+}
+
+function isNativeJsEnginePath(relativeFile, basename) {
+  return NATIVE_JS_ENGINE_PATH_PATTERN.test(relativeFile)
+    || NATIVE_JS_ENGINE_PATH_PATTERN.test(basename)
+    || NATIVE_RUNTIME_ARTIFACT_PATTERN.test(relativeFile)
+    || NATIVE_RUNTIME_ARTIFACT_PATTERN.test(basename);
 }
 
 function scanCommercialBoundary({ rootDir, commercial = true } = {}) {
@@ -62,19 +81,41 @@ function scanCommercialBoundary({ rootDir, commercial = true } = {}) {
     return { ok: true, violations: [] };
   }
 
+  if (!fs.existsSync(resolvedRoot)) {
+    throw new Error(`Commercial boundary scan failed: root does not exist: ${resolvedRoot}`);
+  }
+
+  const rootStat = fs.statSync(resolvedRoot);
+  if (!rootStat.isDirectory()) {
+    throw new Error(`Commercial boundary scan failed: root is not a directory: ${resolvedRoot}`);
+  }
+
   const violations = [];
+  const seenViolations = new Set();
 
   for (const file of walkFiles(resolvedRoot)) {
-    const text = fs.readFileSync(file, "utf8");
     const relativeFile = path.relative(resolvedRoot, file).replace(/\\/g, "/");
+    const basename = path.basename(file);
+
+    if (isNativeJsEnginePath(relativeFile, basename)) {
+      addViolation(
+        violations,
+        seenViolations,
+        "NATIVE_JS_ENGINE_IN_MINIGAME",
+        relativeFile,
+        "Commercial mini-game packages must not include native JS engine artifacts."
+      );
+    }
+
+    if (!SCANNED_EXTENSIONS.has(path.extname(file))) {
+      continue;
+    }
+
+    const text = fs.readFileSync(file, "utf8");
 
     for (const rule of RULES) {
       if (rule.pattern.test(text)) {
-        violations.push({
-          code: rule.code,
-          file: relativeFile,
-          message: rule.message
-        });
+        addViolation(violations, seenViolations, rule.code, relativeFile, rule.message);
       }
     }
   }
@@ -86,7 +127,14 @@ function scanCommercialBoundary({ rootDir, commercial = true } = {}) {
 }
 
 if (require.main === module) {
-  const result = scanCommercialBoundary({ rootDir: process.argv[2] || process.cwd(), commercial: true });
+  let result;
+
+  try {
+    result = scanCommercialBoundary({ rootDir: process.argv[2] || process.cwd(), commercial: true });
+  } catch (error) {
+    console.error(error.message);
+    process.exit(1);
+  }
 
   if (!result.ok) {
     console.log(JSON.stringify(result, null, 2));
