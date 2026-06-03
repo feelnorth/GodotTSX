@@ -62,6 +62,7 @@
     "test:generator": "npm run generate:godot-api && npm run build && node tests/godot-api-generator-regression.mjs && npm run test:generator-errors",
     "test:generator-errors": "node tests/godot-api-generator-errors-regression.mjs",
     "test:commercial": "npm run test:godot-commercial-api-boundary && npm run generate:godot-api && npm run build && npm run test:editor-ts-host-boundary && node tests/commercial-validation.mjs",
+    "test:commercial-boundary": "node tests/commercial-package-boundary-regression.cjs",
     "test:godot-commercial-api": "npm run build && node tests/godot-commercial-api-regression.mjs",
     "test:commercial-diagnostics": "npm run build && node tests/commercial-diagnostics-regression.mjs",
     "test:commercial-startup-diagnostics": "npm run test:commercial-diagnostics && node tests/commercial-startup-diagnostics-acceptance.cjs",

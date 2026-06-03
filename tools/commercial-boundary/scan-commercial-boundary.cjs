@@ -1,0 +1,99 @@
+#!/usr/bin/env node
+"use strict";
+
+const fs = require("node:fs");
+const path = require("node:path");
+
+const RULES = [
+  {
+    code: "DIRECT_PLATFORM_INPUT_TO_TS",
+    pattern: /dispatchGodotJsBehaviourTouchEvent|wechat\.touch_|douyin\.touch_|touch_start|touch_end/,
+    message: "Commercial packages must not route direct platform input into TS."
+  },
+  {
+    code: "VISUAL_FALLBACK_PATH",
+    pattern: /startPapiVisualDemo|startBasketballCanvasValidationDemo|DirectVisual|marker fallback|visualSpec|fallbackSpec/i,
+    message: "Commercial packages must not include visual fallback paths."
+  },
+  {
+    code: "HEADLESS_AS_RESULT",
+    pattern: /headless-canvas-validation|--headless/,
+    message: "Commercial packages must not treat headless validation as a result."
+  },
+  {
+    code: "NATIVE_JS_ENGINE_IN_MINIGAME",
+    pattern: /quickjs|quickjs-ng|v8_context|javascriptcore|jsbradge_runtime\.(dll|so|dylib|framework)/i,
+    message: "Commercial mini-game packages must not include native JS engine artifacts."
+  },
+  {
+    code: "BUSINESS_CANVAS_REDRAW",
+    pattern: /drawBasketball|businessCanvas|canvasBusiness|gameplayCanvas/i,
+    message: "Commercial packages must not include business canvas redraw paths."
+  }
+];
+
+const SCANNED_EXTENSIONS = new Set([".js", ".cjs", ".mjs", ".json", ".md", ".ts"]);
+const SKIPPED_DIRECTORIES = new Set(["node_modules", ".git"]);
+
+function walkFiles(rootDir) {
+  const entries = fs.readdirSync(rootDir, { withFileTypes: true });
+  const files = [];
+
+  for (const entry of entries) {
+    if (entry.isDirectory()) {
+      if (!SKIPPED_DIRECTORIES.has(entry.name)) {
+        files.push(...walkFiles(path.join(rootDir, entry.name)));
+      }
+      continue;
+    }
+
+    if (entry.isFile() && SCANNED_EXTENSIONS.has(path.extname(entry.name))) {
+      files.push(path.join(rootDir, entry.name));
+    }
+  }
+
+  return files;
+}
+
+function scanCommercialBoundary({ rootDir, commercial = true } = {}) {
+  const resolvedRoot = path.resolve(rootDir || process.cwd());
+
+  if (!commercial) {
+    return { ok: true, violations: [] };
+  }
+
+  const violations = [];
+
+  for (const file of walkFiles(resolvedRoot)) {
+    const text = fs.readFileSync(file, "utf8");
+    const relativeFile = path.relative(resolvedRoot, file).replace(/\\/g, "/");
+
+    for (const rule of RULES) {
+      if (rule.pattern.test(text)) {
+        violations.push({
+          code: rule.code,
+          file: relativeFile,
+          message: rule.message
+        });
+      }
+    }
+  }
+
+  return {
+    ok: violations.length === 0,
+    violations
+  };
+}
+
+if (require.main === module) {
+  const result = scanCommercialBoundary({ rootDir: process.argv[2] || process.cwd(), commercial: true });
+
+  if (!result.ok) {
+    console.log(JSON.stringify(result, null, 2));
+    process.exit(1);
+  }
+
+  console.log("Commercial boundary scan passed.");
+}
+
+module.exports = { RULES, scanCommercialBoundary };
