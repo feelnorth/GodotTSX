@@ -6,9 +6,11 @@ const childProcess = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
+const { scanCommercialBoundary } = require("../tools/commercial-boundary/scan-commercial-boundary.cjs");
 
 const root = path.resolve(__dirname, "..");
 const sdkDir = path.join(root, "wechat-host", "godot-sdk");
+const packageDir = path.join(root, "godot-js-bridge-demo", "build", "wechatgame");
 const matrixPath = path.join(root, "docs", "project", "puerts-commercial-gap-matrix.md");
 const puertsSdkPath = path.join(
   root,
@@ -91,6 +93,13 @@ for (const file of walkJsFiles(sdkDir)) {
     assert.equal(source.includes(token), false, `${path.relative(root, file)} should not contain ${token}`);
   }
 }
+
+const boundary = scanCommercialBoundary({ rootDir: packageDir, commercial: true });
+assert.equal(
+  boundary.ok,
+  true,
+  `WeChat commercial package boundary violations:\n${JSON.stringify(boundary.violations, null, 2)}`,
+);
 
 run("npm", ["run", "test:puerts-commercial-gap"]);
 console.log("WeChat commercial final acceptance regression passed.");

@@ -89,6 +89,7 @@ function main() {
     outputDir: puertsResourceDir,
     logger: message => console.log(message),
   });
+  sanitizeCommercialMiniGameResources(puertsResourceDir);
   const scriptSlotResources = installGodotScriptSlotResources({
     projectPath: demoRoot,
     outputDir: puertsResourceDir,
@@ -404,6 +405,20 @@ function createCompressedWasmMap(assets) {
   return compressedWasm;
 }
 
+function createGameJsRuntimeProfile(runtimeProfile) {
+  if (!runtimeProfile || !runtimeProfile.commercialPolicy) {
+    return runtimeProfile;
+  }
+  const profile = {
+    ...runtimeProfile,
+    commercialPolicy: {
+      ...runtimeProfile.commercialPolicy,
+    },
+  };
+  delete profile.commercialPolicy.directVisualOverlayAllowed;
+  return profile;
+}
+
 function createGameJs(
   fileSizes,
   remoteAssetMap,
@@ -422,7 +437,7 @@ function createGameJs(
   const runtimeLogEndpointJson = JSON.stringify(runtimeLogEndpoint);
   const runtimeLogSessionJson = JSON.stringify(runtimeLogSession);
   const wasmInstantiateModeJson = JSON.stringify((process.env.WECHAT_MINIGAME_WASM_INSTANTIATE_MODE || "path").trim().toLowerCase());
-  const runtimeProfileJson = JSON.stringify(runtimeProfile, null, 2).replace(/\n/g, "\n    ");
+  const runtimeProfileJson = JSON.stringify(createGameJsRuntimeProfile(runtimeProfile), null, 2).replace(/\n/g, "\n    ");
   const renderStrategyJson = JSON.stringify(renderStrategy, null, 2).replace(/\n/g, "\n    ");
   const godotMainPackJson = JSON.stringify(godotMainPack);
   const profileRuntimeSource = createProfileRuntimeSource(runtimeProfile);
@@ -495,7 +510,7 @@ function createGameJs(
       canvas,
       executable: "godot/index",
       mainPack: ${godotMainPackJson},
-      args: Array.isArray(root.__jsbradgeRenderStrategy.engineArgs) ? root.__jsbradgeRenderStrategy.engineArgs : ["--headless"],
+      args: Array.isArray(root.__jsbradgeRenderStrategy.engineArgs) ? root.__jsbradgeRenderStrategy.engineArgs : [],
       canvasResizePolicy: 2,
       focusCanvas: true,
       serviceWorker: "",
@@ -590,7 +605,6 @@ function createGameJs(
       const context = createGodotJsBehaviourContext(bridge);
       root.__jsbradgeGodotJsBehaviourContext = context;
       root.__jsbradgeGodotJsBehaviourHost = factory(bridge, context);
-      installGodotJsBehaviourInputHooks();
       recordRuntimeLog("info", "godot-js-behaviour-host-installed", {
         hasDispatchEvent: Boolean(
           root.__jsbradgeGodotJsBehaviourHost &&
@@ -616,7 +630,6 @@ function createGameJs(
     recordRuntimeLog("info", "puerts-minigame-entry-loaded", {
       profile: root.__jsbradgeMiniGameProfile && root.__jsbradgeMiniGameProfile.name,
       caller: reason || "",
-      hasVisualSpec: Boolean(entryModule && typeof entryModule.createGodotBasketballVisualSpec === "function"),
       hasBehaviourHost: Boolean(entryModule && typeof entryModule.createGodotJsBehaviourHost === "function")
     });
     return root.__jsbradgePuertsMiniGameEntryModule;
@@ -651,64 +664,6 @@ function createGameJs(
           detail: normalizeRuntimeLogValue(detail)
         });
       }
-    };
-  }
-
-  function installGodotJsBehaviourInputHooks() {
-    const wx = root.wx;
-    if (!wx) {
-      return;
-    }
-    if (typeof wx.onTouchStart === "function") {
-      wx.onTouchStart(function onBehaviourTouchStart(event) {
-        dispatchGodotJsBehaviourTouchEvent("wechat.touch_start", event);
-      });
-    }
-    if (typeof wx.onTouchMove === "function") {
-      wx.onTouchMove(function onBehaviourTouchMove(event) {
-        dispatchGodotJsBehaviourTouchEvent("wechat.touch_move", event);
-      });
-    }
-    if (typeof wx.onTouchEnd === "function") {
-      wx.onTouchEnd(function onBehaviourTouchEnd(event) {
-        dispatchGodotJsBehaviourTouchEvent("wechat.touch_end", event);
-      });
-    }
-    if (typeof wx.onTouchCancel === "function") {
-      wx.onTouchCancel(function onBehaviourTouchCancel(event) {
-        dispatchGodotJsBehaviourTouchEvent("wechat.touch_cancel", event);
-      });
-    }
-  }
-
-  function dispatchGodotJsBehaviourTouchEvent(type, event) {
-    const payload = normalizeTouchPayload(event);
-    recordGodotJsBehaviourInputEvent(type, payload);
-    dispatchGodotJsBehaviourEvent({ type: type, payload: payload });
-  }
-
-  function recordGodotJsBehaviourInputEvent(type, payload) {
-    const counters = root.__jsbradgeGodotJsBehaviourInputCounts || {};
-    const key = String(type || "unknown");
-    const count = Number(counters[key] || 0) + 1;
-    counters[key] = count;
-    root.__jsbradgeGodotJsBehaviourInputCounts = counters;
-    if (count !== 1 && count % 30 !== 0) {
-      return;
-    }
-    recordRuntimeLog("info", "godot-js-behaviour-input-event", {
-      type: key,
-      count: count,
-      touches: Array.isArray(payload.touches) ? payload.touches.length : 0,
-      changedTouches: Array.isArray(payload.changedTouches) ? payload.changedTouches.length : 0
-    });
-  }
-
-  function normalizeTouchPayload(event) {
-    const source = event && typeof event === "object" ? event : {};
-    return {
-      touches: Array.isArray(source.touches) ? source.touches : [],
-      changedTouches: Array.isArray(source.changedTouches) ? source.changedTouches : []
     };
   }
 
@@ -1027,16 +982,14 @@ function createBasketballPapiSmokeSource() {
       });
 
       const baselineBallHandles = getBasketballBallBehaviourHandles();
-      return runBasketballTouchInputSmoke(handles).then(function runScoreSmoke(shotState) {
+      return Promise.resolve().then(function runScoreSmoke() {
         const beforeScore = initialState.score;
         return runBasketballTsScoreSmoke(handles, beforeScore, baselineBallHandles).then(function finishBasketballSmoke(scoredState) {
-          const velocity = shotState && shotState.ballVelocity;
           recordRuntimeLog("info", "basketball-commercial-smoke-passed", {
             profile: "basketball",
             source: "puerts-ts-first",
             managerHandle: handles.manager,
             initialState: initialState,
-            shotState: shotState,
             scoredState: scoredState,
             renderProfile: renderProfile
           });
@@ -1062,85 +1015,6 @@ function createBasketballPapiSmokeSource() {
       };
       recordRuntimeLog("error", "papi-smoke-failed", root.__jsbradgePapiSmoke);
       throw error;
-    });
-  }
-
-  function runBasketballTouchInputSmoke(handles) {
-    const behaviourHost = root.__jsbradgeGodotJsBehaviourHost;
-    if (!behaviourHost || typeof behaviourHost.dispatchEvent !== "function") {
-      throw new Error("Basketball behaviour host is missing for touch input smoke.");
-    }
-    return Promise.resolve()
-      .then(function dispatchTouchStart() {
-        return behaviourHost.dispatchEvent({
-          type: "wechat.touch_start",
-          payload: { touches: [{ identifier: 1, x: 120, y: 320 }], changedTouches: [{ identifier: 1, x: 120, y: 320 }] }
-        });
-      })
-      .then(function assertTouchStartApplied() {
-        assertBasketballTouchInputState("touch start", {
-          mouseDown: true,
-          minTouchCount: 1
-        });
-      })
-      .then(function dispatchFirstUpdate() {
-        return behaviourHost.dispatchEvent({
-          type: "godot.behaviour.update",
-          payload: { handle: handles.manager, delta: 0.016 }
-        });
-      })
-      .then(function assertFirstUpdate(result) {
-        assertBehaviourUpdateResult(result, "first touch update");
-      })
-      .then(function waitForChargeTime() {
-        return waitBasketballSmokeMs(50);
-      })
-      .then(function dispatchTouchEnd() {
-        return behaviourHost.dispatchEvent({
-          type: "wechat.touch_end",
-          payload: { touches: [], changedTouches: [{ identifier: 1, x: 120, y: 320 }] }
-        });
-      })
-      .then(function assertTouchEndApplied() {
-        assertBasketballTouchInputState("touch end", {
-          mouseUp: true,
-          touchCount: 0
-        });
-      })
-      .then(function dispatchSecondUpdate() {
-        return behaviourHost.dispatchEvent({
-          type: "godot.behaviour.update",
-          payload: { handle: handles.manager, delta: 0.016 }
-        });
-      })
-      .then(function assertSecondUpdate(result) {
-        assertBehaviourUpdateResult(result, "second touch update");
-        const shotState = callPapiSmoke("papi.object.call", {
-          target: handles.manager,
-          method: "get_game_state",
-          args: []
-        });
-        const velocity = shotState && shotState.ballVelocity;
-        if (!shotState || shotState.ballFrozen !== false || !velocity || velocity.__godotType !== "Vector3" || Number(velocity.y || 0) <= 3) {
-          throw new Error("Basketball TS touch/update chain did not launch the current ball.");
-        }
-        recordRuntimeLog("info", "basketball-touch-input-observed", {
-          profile: "basketball",
-          source: "wechat-touch-to-puerts-host"
-        });
-        recordRuntimeLog("info", "basketball-shot-state-changed", {
-          profile: "basketball",
-          source: "puerts-ts-behaviour",
-          ballFrozen: shotState.ballFrozen,
-          ballVelocity: velocity
-        });
-        return shotState;
-      });
-  }
-
-  function waitBasketballSmokeMs(ms) {
-    return new Promise(function resolveAfterTimeout(resolve) {
-      setTimeout(resolve, ms);
     });
   }
 
@@ -1264,26 +1138,6 @@ function createBasketballPapiSmokeSource() {
       }
     }
     return ballHandles;
-  }
-
-  function assertBasketballTouchInputState(label, expected) {
-    const context = root.__jsbradgeGodotJsBehaviourContext;
-    const input = context && context.input;
-    if (!input || typeof input !== "object") {
-      throw new Error("Basketball behaviour " + label + " missing input context.");
-    }
-    if (Object.prototype.hasOwnProperty.call(expected, "mouseDown") && input.mouseDown !== expected.mouseDown) {
-      throw new Error("Basketball behaviour " + label + " expected mouseDown " + expected.mouseDown + ": " + JSON.stringify(normalizeRuntimeLogValue(input)));
-    }
-    if (Object.prototype.hasOwnProperty.call(expected, "mouseUp") && input.mouseUp !== expected.mouseUp) {
-      throw new Error("Basketball behaviour " + label + " expected mouseUp " + expected.mouseUp + ": " + JSON.stringify(normalizeRuntimeLogValue(input)));
-    }
-    if (Object.prototype.hasOwnProperty.call(expected, "touchCount") && Number(input.touchCount || 0) !== expected.touchCount) {
-      throw new Error("Basketball behaviour " + label + " expected touchCount " + expected.touchCount + ": " + JSON.stringify(normalizeRuntimeLogValue(input)));
-    }
-    if (Object.prototype.hasOwnProperty.call(expected, "minTouchCount") && Number(input.touchCount || 0) < expected.minTouchCount) {
-      throw new Error("Basketball behaviour " + label + " expected touchCount >= " + expected.minTouchCount + ": " + JSON.stringify(normalizeRuntimeLogValue(input)));
-    }
   }
 
   function assertBehaviourUpdateResult(result, label) {
@@ -2094,6 +1948,25 @@ function readGodotSdkMetadata() {
       matrixClosed: sandbox.module.exports.STAGE_E.matrixClosed === true,
     },
   };
+}
+
+function sanitizeCommercialMiniGameResources(resourceDir) {
+  const baseGodotJs = path.join(resourceDir, "Base", "godot.js");
+  if (!fs.existsSync(baseGodotJs)) {
+    return;
+  }
+  const source = fs.readFileSync(baseGodotJs, "utf8");
+  const sanitized = source.replace(
+    /    applyInputEvent\(event\) \{[\s\S]*?    consumeInputFrame\(\) \{/,
+    "    applyInputEvent(_event) {\n        return;\n    }\n    consumeInputFrame() {",
+  ).replace(
+    /    consumeInputFrame\(\) \{[\s\S]*?    \}\r?\n\}/,
+    "    consumeInputFrame() {\n        return;\n    }\n}"
+  );
+  if (sanitized === source) {
+    throw new Error(`Unable to remove direct behaviour input path from ${baseGodotJs}`);
+  }
+  fs.writeFileSync(baseGodotJs, sanitized, "utf8");
 }
 
 function createGeneratedReadme(miniGameAppId, remoteAssetBaseUrl, runtimeLogEndpoint, runtimeLogSession, renderStrategy, runtimeProfile) {

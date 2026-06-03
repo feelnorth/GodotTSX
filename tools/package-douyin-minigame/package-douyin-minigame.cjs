@@ -67,6 +67,7 @@ function main() {
     sourceDir: resourceSourceDir,
     outputDir: puertsResourceDir,
   });
+  sanitizeCommercialMiniGameResources(puertsResourceDir);
   const scriptSlotResources = installGodotScriptSlotResources({
     projectPath: demoRoot,
     outputDir: puertsResourceDir,
@@ -234,7 +235,6 @@ function createDouyinGameJsSource(fileSizes, webExportMetadata) {
       const context = createGodotJsBehaviourContext(bridge);
       root.__jsbradgeGodotJsBehaviourContext = context;
       root.__jsbradgeGodotJsBehaviourHost = factory(bridge, context);
-      installGodotJsBehaviourInputHooks();
       recordRuntimeLog("info", "godot-js-behaviour-host-installed", {
         hasDispatchEvent: Boolean(
           root.__jsbradgeGodotJsBehaviourHost &&
@@ -294,41 +294,6 @@ function createDouyinGameJsSource(fileSizes, webExportMetadata) {
           detail: normalizeLogDetail(detail)
         });
       }
-    };
-  }
-
-  function installGodotJsBehaviourInputHooks() {
-    const tt = root.tt;
-    if (!tt) {
-      return;
-    }
-    if (typeof tt.onTouchStart === "function") {
-      tt.onTouchStart(function onBehaviourTouchStart(event) {
-        dispatchGodotJsBehaviourEvent({ type: "wechat.touch_start", payload: normalizeTouchPayload(event) });
-      });
-    }
-    if (typeof tt.onTouchMove === "function") {
-      tt.onTouchMove(function onBehaviourTouchMove(event) {
-        dispatchGodotJsBehaviourEvent({ type: "wechat.touch_move", payload: normalizeTouchPayload(event) });
-      });
-    }
-    if (typeof tt.onTouchEnd === "function") {
-      tt.onTouchEnd(function onBehaviourTouchEnd(event) {
-        dispatchGodotJsBehaviourEvent({ type: "wechat.touch_end", payload: normalizeTouchPayload(event) });
-      });
-    }
-    if (typeof tt.onTouchCancel === "function") {
-      tt.onTouchCancel(function onBehaviourTouchCancel(event) {
-        dispatchGodotJsBehaviourEvent({ type: "wechat.touch_cancel", payload: normalizeTouchPayload(event) });
-      });
-    }
-  }
-
-  function normalizeTouchPayload(event) {
-    const source = event && typeof event === "object" ? event : {};
-    return {
-      touches: Array.isArray(source.touches) ? source.touches : [],
-      changedTouches: Array.isArray(source.changedTouches) ? source.changedTouches : []
     };
   }
 
@@ -637,6 +602,25 @@ function collectRelativeFiles(dir) {
     }
   }
   return files.sort();
+}
+
+function sanitizeCommercialMiniGameResources(resourceDir) {
+  const baseGodotJs = path.join(resourceDir, "Base", "godot.js");
+  if (!fs.existsSync(baseGodotJs)) {
+    return;
+  }
+  const source = fs.readFileSync(baseGodotJs, "utf8");
+  const sanitized = source.replace(
+    /    applyInputEvent\(event\) \{[\s\S]*?    consumeInputFrame\(\) \{/,
+    "    applyInputEvent(_event) {\n        return;\n    }\n    consumeInputFrame() {",
+  ).replace(
+    /    consumeInputFrame\(\) \{[\s\S]*?    \}\r?\n\}/,
+    "    consumeInputFrame() {\n        return;\n    }\n}"
+  );
+  if (sanitized === source) {
+    throw new Error(`Unable to remove direct behaviour input path from ${baseGodotJs}`);
+  }
+  fs.writeFileSync(baseGodotJs, sanitized, "utf8");
 }
 
 function writeJson(filePath, value) {

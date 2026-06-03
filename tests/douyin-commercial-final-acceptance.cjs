@@ -6,9 +6,11 @@ const childProcess = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
+const { scanCommercialBoundary } = require("../tools/commercial-boundary/scan-commercial-boundary.cjs");
 
 const root = path.resolve(__dirname, "..");
 const sdkDir = path.join(root, "douyin-host", "godot-sdk");
+const packageDir = path.join(root, "godot-js-bridge-demo", "build", "douyingame");
 
 for (const script of [
   "test:douyin-puerts-parity-matrix",
@@ -34,6 +36,13 @@ assert.equal(packageManifest.godotSdk.stageDouyinE.commercialParity, true);
 assert.equal(packageManifest.commercialBoundary.noGameBusinessLogic, true);
 assert.equal(packageManifest.commercialBoundary.noCanvasBusinessRedraw, true);
 assert.equal(packageManifest.commercialBoundary.noFallbackAsCommercialResult, true);
+
+const boundary = scanCommercialBoundary({ rootDir: packageDir, commercial: true });
+assert.equal(
+  boundary.ok,
+  true,
+  `Douyin commercial package boundary violations:\n${JSON.stringify(boundary.violations, null, 2)}`,
+);
 
 for (const relativeRoot of ["douyin-host"]) {
   for (const file of walkJsFiles(path.join(root, relativeRoot))) {

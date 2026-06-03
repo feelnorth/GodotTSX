@@ -120,6 +120,22 @@ try {
     require("./adapter/wechat-godot-adapter.js");
     require("./godot/index.js");
   `, "utf8");
+  fs.writeFileSync(path.join(goodDir, "jsbradge.package.json"), JSON.stringify({
+    profile: {
+      commercialPolicy: {
+        directVisualOverlayAllowed: false
+      }
+    },
+    commercialBoundary: {
+      noCanvasBusinessRedraw: true
+    }
+  }), "utf8");
+  fs.mkdirSync(path.join(goodDir, "mini-game-host", "shared-sdk"), { recursive: true });
+  fs.writeFileSync(
+    path.join(goodDir, "mini-game-host", "shared-sdk", "canvas-context.js"),
+    "function assertNoBusinessRedraw() { const forbidden = ['businessCanvas', 'draw' + 'Basket' + 'ball']; }\n",
+    "utf8"
+  );
 
   const good = scanCommercialBoundary({ rootDir: goodDir, commercial: true });
   assert.equal(good.ok, true);

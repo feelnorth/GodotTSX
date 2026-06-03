@@ -161,8 +161,9 @@ assert.doesNotMatch(gameJs, /scheduleRuntimeDiagnostics\(canvas\)/);
 assert.doesNotMatch(gameJs, /douyin-runtime-snapshot/);
 assert.match(gameJs, /installGodotJsBehaviourRuntime/);
 assert.match(gameJs, /createGodotJsBehaviourHost/);
-assert.match(gameJs, /installGodotJsBehaviourInputHooks/);
-assert.match(gameJs, /tt\.onTouchStart/);
+assert.doesNotMatch(gameJs, /installGodotJsBehaviourInputHooks/);
+assert.doesNotMatch(gameJs, /tt\.onTouchStart[\s\S]*dispatchGodotJsBehaviourEvent/);
+assert.doesNotMatch(gameJs, /wechat\.touch_start/);
 assert.doesNotMatch(gameJs, /shoot_ball|record_prescore|drawBasketball|wechat-canvas-visual-ready|marker fallback|direct visual overlay/);
 
 const godotRuntimeJs = fs.readFileSync(path.join(packageDir, "godot/index.js"), "utf8");
