@@ -4,7 +4,7 @@ import {
   GodotVariantInput,
   GodotObjectHandle,
   GodotObjectRef,
-  createDefaultBasketballContext,
+  createGodotBehaviourContext,
   vector3,
   wrapGodotObject,
 } from "./Base/godot";
@@ -18,7 +18,7 @@ class JSGameManager extends GodotBehaviour<GodotObjectRef> {
   protected shotSequence = 0;
 
   constructor(mb: GodotObjectRef, context?: GodotBasketballContext) {
-    super(mb, context ?? createDefaultBasketballContext(mb.bridge));
+    super(mb, createGodotBehaviourContext(mb.bridge, context));
   }
 
   async Start(): Promise<void> {
@@ -28,12 +28,15 @@ class JSGameManager extends GodotBehaviour<GodotObjectRef> {
 
   async Update(): Promise<void> {
     const expectPressTimeMax = 1000;
-    const input = this.context.input;
-    if (!this.pressed && (input.mouseDown || input.touchCount !== 0)) {
+    const input = this.context.CS.Input;
+    const contacts = await input.getTouchCount();
+    const primaryDown = await input.GetMouseButtonDown(0);
+    if (!this.pressed && (primaryDown || contacts !== 0)) {
       this.pressed = this.context.now();
-      this.useTouch = input.touchCount !== 0;
+      this.useTouch = contacts !== 0;
     }
-    if (this.pressed && (this.useTouch ? input.touchCount === 0 : input.mouseUp)) {
+    const primaryUp = await input.GetMouseButtonUp(0);
+    if (this.pressed && (this.useTouch ? contacts === 0 : primaryUp)) {
       const power = Math.min(expectPressTimeMax, this.context.now() - this.pressed) / expectPressTimeMax;
       await this.shootBall(power);
       this.pressed = 0;

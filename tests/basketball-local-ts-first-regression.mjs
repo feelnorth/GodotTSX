@@ -29,12 +29,28 @@ assert.match(baseSource, /destroyBehaviour/);
 const calls = [];
 const events = [];
 const scheduled = [];
+const inputFrames = [];
 let now = 1000;
 let ballIndex = 0;
 
 const bridge = {
   call(op, params) {
     calls.push({ op, params });
+    if (op === "papi.object.call" && params.target === "Input") {
+      const frame = inputFrames[0] ?? {};
+      if (params.method === "get_mouse_button_down") {
+        return frame.down === true;
+      }
+      if (params.method === "get_mouse_button_up") {
+        return frame.up === true;
+      }
+      if (params.method === "get_mouse_button") {
+        return frame.held === true;
+      }
+      if (params.method === "get_touch_count") {
+        return frame.contacts ?? 0;
+      }
+    }
     if (op === "papi.object.call" && params.method === "spawn_ball") {
       ballIndex += 1;
       return { __godotType: "ObjectRef", handle: `basketball_ball_${ballIndex}`, className: "RigidBody3D" };
@@ -48,7 +64,6 @@ const bridge = {
 
 const context = {
   bridge,
-  input: { mouseDown: false, mouseUp: false, touchCount: 0 },
   now: () => now,
   setTimeout(callback, ms) {
     scheduled.push({ callback, ms });
@@ -116,26 +131,25 @@ await host.dispatchEvent({
 assert.deepEqual(events.map(event => event.type), ["basketball-ts-ball-spawned"]);
 assert.equal(events[0].detail.ball.handle, "basketball_ball_1");
 
-const inputBeforeDirectTouch = { ...context.input };
 assert.deepEqual(
   await host.dispatchEvent({ type: "wechat.touch_start", payload: { touches: [{ identifier: 1 }] } }),
   { status: "ignored" },
 );
-assert.deepEqual(context.input, inputBeforeDirectTouch);
-context.input.mouseDown = true;
-context.input.touchCount = 1;
+inputFrames[0] = { down: true, up: false, contacts: 1 };
 await host.dispatchEvent({ type: "godot.behaviour.update", payload: { handle: "basketball_manager", delta: 0.016 } });
 now = 1750;
-context.input.mouseDown = false;
-context.input.touchCount = 0;
-context.input.mouseUp = true;
+inputFrames[0] = { down: false, up: true, contacts: 0 };
 await host.dispatchEvent({ type: "godot.behaviour.update", payload: { handle: "basketball_manager", delta: 0.016 } });
-context.input.mouseUp = false;
 
 const shot = events.find(event => event.type === "basketball-ts-shot");
 assert.ok(shot, "local TS-first harness must emit basketball-ts-shot.");
 assert.deepEqual(shot.detail.velocity, { __godotType: "Vector3", x: 2.5, y: 7.5, z: 0 });
 assert.equal(scheduled[0].ms, 500);
+assert.equal(
+  events.some(event => /^(wechat|douyin)\.touch_/.test(event.type)),
+  false,
+  "Platform touch paths must not be recorded as basketball TS business events.",
+);
 
 scheduled[0].callback();
 for (let index = 0; index < 5; index += 1) {
@@ -170,8 +184,26 @@ assert.ok(events.some(event => event.type === "basketball-ts-prescore"), "local 
 assert.ok(events.some(event => event.type === "basketball-ts-score"), "local TS-first harness must emit basketball-ts-score.");
 assert.deepEqual(
   calls.filter(call => call.op === "papi.object.call").map(call => call.params.method),
-  ["spawn_ball", "get_shot_velocity", "spawn_ball", "record_prescore", "record_score"],
+  [
+    "spawn_ball",
+    "get_touch_count",
+    "get_mouse_button_down",
+    "get_mouse_button_up",
+    "get_touch_count",
+    "get_mouse_button_down",
+    "get_mouse_button_up",
+    "get_shot_velocity",
+    "spawn_ball",
+    "record_prescore",
+    "record_score",
+  ],
 );
+for (const method of ["get_mouse_button_down", "get_mouse_button_up", "get_touch_count"]) {
+  assert.ok(
+    calls.some(call => call.op === "papi.object.call" && call.params.target === "Input" && call.params.method === method),
+    `Expected basketball TS to call Input.${method} through PAPI.`,
+  );
+}
 assert.ok(
   calls.some(call => call.op === "papi.object.set" && call.params.property === "linear_velocity"),
   "TS must drive Godot ball velocity through PAPI.",

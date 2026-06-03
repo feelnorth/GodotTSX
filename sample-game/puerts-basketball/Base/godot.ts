@@ -39,6 +39,46 @@ export interface GodotBehaviourEvent {
   };
 }
 
+export class GodotInputFacade {
+  constructor(private readonly bridge: GodotBridge) {}
+
+  async GetMouseButtonDown(button: number): Promise<boolean> {
+    return this.bridge.call<boolean>("papi.object.call", {
+      target: "Input",
+      method: "get_mouse_button_down",
+      args: [toGodotVariant(button)],
+    });
+  }
+
+  async GetMouseButtonUp(button: number): Promise<boolean> {
+    return this.bridge.call<boolean>("papi.object.call", {
+      target: "Input",
+      method: "get_mouse_button_up",
+      args: [toGodotVariant(button)],
+    });
+  }
+
+  async GetMouseButton(button: number): Promise<boolean> {
+    return this.bridge.call<boolean>("papi.object.call", {
+      target: "Input",
+      method: "get_mouse_button",
+      args: [toGodotVariant(button)],
+    });
+  }
+
+  async getTouchCount(): Promise<number> {
+    return this.bridge.call<number>("papi.object.call", {
+      target: "Input",
+      method: "get_touch_count",
+      args: [],
+    });
+  }
+}
+
+export interface GodotCSNamespace {
+  readonly Input: GodotInputFacade;
+}
+
 export interface GodotJsBehaviourInstance {
   Awake?(): void | Promise<void>;
   Start?(): void | Promise<void>;
@@ -56,6 +96,7 @@ export type GodotJsBehaviourFactoryMap = Record<string, GodotJsBehaviourFactory>
 
 export interface GodotBasketballContext {
   readonly bridge: GodotBridge;
+  readonly CS: GodotCSNamespace;
   readonly now: () => number;
   readonly setTimeout: (callback: () => void, ms: number) => unknown;
   readonly recordEvent?: (type: string, detail?: GodotVariantInput) => void;
@@ -158,7 +199,7 @@ export class GodotJsBehaviourHost {
     private readonly bridge: GodotBridge,
     context?: GodotBasketballContext,
   ) {
-    this.context = context ?? createDefaultBasketballContext(bridge);
+    this.context = createGodotBehaviourContext(bridge, context);
   }
 
   async dispatchEvent(event: GodotBehaviourEvent): Promise<{ readonly status: string; readonly handle?: string }> {
@@ -254,6 +295,7 @@ export class GodotJsBehaviourHost {
 export function createDefaultBasketballContext(bridge: GodotBridge): GodotBasketballContext {
   return {
     bridge,
+    CS: createGodotCSNamespace(bridge),
     now: () => Date.now(),
     setTimeout: (callback, ms) => setTimeout(callback, ms),
   };
@@ -266,9 +308,16 @@ export function createGodotBehaviourContext(
   const defaults = createDefaultBasketballContext(bridge);
   return {
     bridge,
+    CS: (options as Partial<GodotBehaviourContext>).CS ?? defaults.CS,
     now: options.now ?? defaults.now,
     setTimeout: options.setTimeout ?? defaults.setTimeout,
     recordEvent: options.recordEvent,
+  };
+}
+
+export function createGodotCSNamespace(bridge: GodotBridge): GodotCSNamespace {
+  return {
+    Input: new GodotInputFacade(bridge),
   };
 }
 

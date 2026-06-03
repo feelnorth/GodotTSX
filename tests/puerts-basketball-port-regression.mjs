@@ -67,17 +67,37 @@ assert.equal(typeof entry.createGodotJsBehaviourHost, "function");
 const calls = [];
 const scheduled = [];
 const businessEvents = [];
+const inputFrames = [];
 const allowedObjectCallMethods = new Set([
   "spawn_ball",
   "get_shot_velocity",
   "record_prescore",
   "record_score",
+  "get_mouse_button_down",
+  "get_mouse_button_up",
+  "get_mouse_button",
+  "get_touch_count",
 ]);
 const bridge = {
   call(op, params) {
     calls.push({ op, params });
     if (op === "papi.object.call") {
       assert.ok(allowedObjectCallMethods.has(params.method), `Unexpected papi.object.call method: ${params.method}`);
+      if (params.target === "Input") {
+        const frame = inputFrames[0] ?? {};
+        if (params.method === "get_mouse_button_down") {
+          return frame.down === true;
+        }
+        if (params.method === "get_mouse_button_up") {
+          return frame.up === true;
+        }
+        if (params.method === "get_mouse_button") {
+          return frame.held === true;
+        }
+        if (params.method === "get_touch_count") {
+          return frame.contacts ?? 0;
+        }
+      }
       if (params.method === "spawn_ball") {
         return { __godotType: "ObjectRef", handle: `ball_${calls.length}`, className: "RigidBody3D" };
       }
@@ -102,7 +122,6 @@ const managerRef = {
 };
 const context = {
   bridge,
-  input: { mouseDown: false, mouseUp: false, touchCount: 0 },
   now: () => currentNow,
   setTimeout(callback, ms) {
     scheduled.push({ callback, ms });
@@ -135,7 +154,6 @@ const delayedBridge = {
 };
 const delayedContext = {
   bridge: delayedBridge,
-  input: { mouseDown: false, mouseUp: false, touchCount: 0 },
   now: () => currentNow,
   setTimeout(callback, ms) {
     scheduled.push({ callback, ms });
@@ -195,15 +213,19 @@ assert.deepEqual(
 );
 assert.equal(businessEvents.at(-1).detail?.ball?.handle, "ball_1");
 const manualShotEventIndex = businessEvents.length;
-context.input.mouseDown = true;
+inputFrames[0] = { down: true, up: false, contacts: 0 };
 await manager.Update();
-context.input.mouseDown = false;
-context.input.mouseUp = true;
+inputFrames[0] = { down: false, up: true, contacts: 0 };
 currentNow = 1750;
 await manager.Update();
-context.input.mouseUp = false;
 
 assert.ok(calls.some(call => call.op === "papi.object.call" && call.params.method === "spawn_ball"));
+for (const method of ["get_mouse_button_down", "get_mouse_button_up", "get_touch_count"]) {
+  assert.ok(
+    calls.some(call => call.op === "papi.object.call" && call.params.target === "Input" && call.params.method === method),
+    `TS gameplay must read Input.${method} through object PAPI.`,
+  );
+}
 assert.ok(calls.some(call => call.op === "papi.object.set" && call.params.property === "freeze" && call.params.value === false));
 assert.ok(
   calls.some(
@@ -228,17 +250,19 @@ assert.deepEqual(shotEvent.detail?.velocity, { __godotType: "Vector3", x: 0, y: 
 assert.equal(shotEvent.detail?.ball?.handle, "ball_1");
 assert.equal(shotEvent.detail?.diagnostics, undefined);
 assert.equal(businessEvents[manualShotEventIndex + 1].detail?.delayMs, 500);
+assert.equal(
+  businessEvents.some(event => /^(wechat|douyin)\.touch_/.test(event.type)),
+  false,
+  "Platform touch paths must not be recorded as basketball TS business events.",
+);
 const velocitySetCountAfterFirstShot = calls.filter(call => call.op === "papi.object.set" && call.params.property === "linear_velocity").length;
 const skippedShotEventIndex = businessEvents.length;
-context.input.mouseDown = true;
-context.input.mouseUp = false;
+inputFrames[0] = { down: true, up: false, contacts: 0 };
 currentNow = 1800;
 await manager.Update();
-context.input.mouseDown = false;
-context.input.mouseUp = true;
+inputFrames[0] = { down: false, up: true, contacts: 0 };
 currentNow = 1820;
 await manager.Update();
-context.input.mouseUp = false;
 assert.deepEqual(
   businessEvents.slice(skippedShotEventIndex).map(event => event.type),
   ["basketball-ts-shot-skipped"],
@@ -291,21 +315,15 @@ assert.deepEqual(startResult, { status: "started", handle: "basketball_manager" 
 assert.equal(host.snapshot.instanceCount, 1);
 
 currentNow = 3000;
-const hostInputBeforeDirectTouch = { ...context.input };
 assert.deepEqual(
   await host.dispatchEvent({ type: "wechat.touch_start", payload: { touches: [{ identifier: 1 }] } }),
   { status: "ignored" },
 );
-assert.deepEqual(context.input, hostInputBeforeDirectTouch);
-context.input.mouseDown = true;
-context.input.touchCount = 1;
+inputFrames[0] = { down: true, up: false, contacts: 1 };
 await host.dispatchEvent({ type: "godot.behaviour.update", payload: { handle: "basketball_manager", delta: 0.016 } });
 currentNow = 3800;
-context.input.mouseDown = false;
-context.input.touchCount = 0;
-context.input.mouseUp = true;
+inputFrames[0] = { down: false, up: true, contacts: 0 };
 await host.dispatchEvent({ type: "godot.behaviour.update", payload: { handle: "basketball_manager", delta: 0.016 } });
-context.input.mouseUp = false;
 assert.ok(
   calls.some(
     call =>
@@ -439,7 +457,7 @@ await tapHost.dispatchEvent({
 });
 const tapCallStart = calls.length;
 currentNow = 5000;
-const tapInputBeforeDirectTouch = { ...context.input };
+inputFrames[0] = { down: false, up: false, contacts: 0 };
 assert.deepEqual(
   await tapHost.dispatchEvent({ type: "wechat.touch_start", payload: { touches: [{ identifier: 1 }] } }),
   { status: "ignored" },
@@ -449,7 +467,6 @@ assert.deepEqual(
   await tapHost.dispatchEvent({ type: "wechat.touch_end", payload: { touches: [] } }),
   { status: "ignored" },
 );
-assert.deepEqual(context.input, tapInputBeforeDirectTouch);
 await tapHost.dispatchEvent({ type: "godot.behaviour.update", payload: { handle: "tap_basketball_manager", delta: 0.016 } });
 const tapShotVelocity = calls.slice(tapCallStart).find(
   call =>
