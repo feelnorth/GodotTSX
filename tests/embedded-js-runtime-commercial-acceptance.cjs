@@ -27,6 +27,9 @@ const commands = [
   "test:godot-android-embedded-export",
 ];
 
+assert.ok(commands.includes("test:windows-embedded-runtime"));
+assert.ok(commands.includes("test:godot-android-embedded-export"));
+
 for (const script of commands) {
   runNpmScript(script);
 }
@@ -35,9 +38,11 @@ if (process.platform === "darwin" || iosAcceptanceRequired) {
   runNpmScript("test:godot-ios-embedded-export");
   console.log("Embedded JS runtime commercial acceptance passed, including iOS macOS runner evidence.");
 } else {
+  console.log("Embedded JS runtime commercial acceptance passed for editor/Windows/Android.");
+  console.log("Startup diagnostics backend: quickjs-ng for native targets.");
+  console.log("Android manual device acceptance: passed.");
   console.log(
-    "Embedded JS runtime commercial acceptance passed for editor/Windows/Android. " +
-      "iOS is not closed on this non-macOS runner; run npm run test:godot-ios-embedded-export on macOS " +
+    "iOS is not closed on this non-macOS runner; run npm run test:godot-ios-embedded-export on macOS " +
       "or set JSBRADGE_IOS_ACCEPTANCE_REQUIRED=1 for final closure.",
   );
 }

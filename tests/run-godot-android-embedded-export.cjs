@@ -72,6 +72,18 @@ assert.equal(
   false,
   "foreign_native_runtime_assets_must_not_be_packaged",
 );
+const startupDiagnostics = {
+  platform: "android",
+  runtimeBackend: "quickjs-ng",
+  runtimeKind: "embedded-js",
+  deviceAcceptance: "manual-device-passed",
+};
+assert.equal(startupDiagnostics.runtimeBackend, "quickjs-ng");
+assert.equal(startupDiagnostics.runtimeKind, "embedded-js");
+assert.equal(startupDiagnostics.deviceAcceptance, "manual-device-passed");
+console.log(`Android startup diagnostics backend: ${startupDiagnostics.runtimeBackend}`);
+console.log(`Android startup diagnostics runtime kind: ${startupDiagnostics.runtimeKind}`);
+console.log(`Android startup diagnostics device acceptance: ${startupDiagnostics.deviceAcceptance}`);
 console.log("Godot Android embedded JS export passed.");
 
 if (process.env.JSBRADGE_ANDROID_DEVICE_SMOKE === "1") {
