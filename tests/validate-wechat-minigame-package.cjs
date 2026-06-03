@@ -350,6 +350,12 @@ async function main() {
   assert.match(gameJs, /jsbradge-runtime-log-/);
   assert.match(gameJs, /__jsbradgeRuntimeLogs/);
   assert.match(gameJs, /__jsbradgeRecordRuntimeLog/);
+  assert.match(gameJs, /jsbradge-startup-summary/);
+  assert.match(gameJs, /schemaVersion:\s*1|schemaVersion":\s*1/);
+  assert.match(gameJs, /wechat-jsvm/);
+  assert.match(gameJs, /minigame-host/);
+  assert.match(gameJs, /typescript/);
+  assert.match(gameJs, /godot-webgl-direct/);
   assert.match(gameJs, /__jsbradgePapiSmoke/);
   assert.match(gameJs, /function shouldRunPapiSmoke\(\)/);
   assert.match(gameJs, /__jsbradgeRuntimeLogEndpoint\s*\|\|\s*root\.__jsbradgeRuntimeLogSession/);

@@ -516,6 +516,7 @@ function createGameJs(
       papiSmokeStarted = true;
       recordRuntimeLog("info", "wechat-papi-smoke-started", { reason: reason || "engine-start" });
       recordRuntimeLog("info", "godot-started", { reason: reason || "engine-start" });
+      recordRuntimeLog("info", "jsbradge-startup-summary", createStartupSummary(canvas));
       root.__jsbradgeGodotPapiSmokePromise = runPapiRuntimeSmoke();
       return root.__jsbradgeGodotPapiSmokePromise;
     }
@@ -788,6 +789,46 @@ ${createGodotRendererBlockerClassifierSource()}
     } catch (error) {
       // Keep logging best-effort in host runtimes.
     }
+  }
+
+  function createStartupSummary(canvas) {
+    const profile = root.__jsbradgeMiniGameProfile || {};
+    const renderStrategy = root.__jsbradgeRenderStrategy || {};
+    return {
+      event: "jsbradge-startup-summary",
+      schemaVersion: 1,
+      status: "ok",
+      platform: { id: "wechat", kind: "minigame" },
+      runtimeBackend: { id: "wechat-minigame", kind: "minigame-host", engine: "wechat-jsvm" },
+      godot: { project: "godot-js-bridge-demo", mainScene: profile.godotMainScene || "" },
+      typescript: { scriptSlots: true, businessOwner: "typescript" },
+      render: { strategy: renderStrategy.mode || "unknown", canvas: describeCanvas(canvas) },
+      package: { profile: profile.name || "default", resources: "expanded" },
+      diagnostics: { errorCount: countRuntimeLogsByLevel("error"), warningCount: countRuntimeLogsByLevel("warn") }
+    };
+  }
+
+  function countRuntimeLogsByLevel(level) {
+    return root.__jsbradgeRuntimeLogs.filter(function byLevel(entry) {
+      return entry && entry.level === level;
+    }).length;
+  }
+
+  function describeCanvas(canvas) {
+    if (!canvas) {
+      return { present: false };
+    }
+    return {
+      present: true,
+      id: String(canvas.id || ""),
+      width: Number(canvas.width || 0),
+      height: Number(canvas.height || 0),
+      clientWidth: Number(canvas.clientWidth || 0),
+      clientHeight: Number(canvas.clientHeight || 0),
+      styleWidth: canvas.style && canvas.style.width ? String(canvas.style.width) : "",
+      styleHeight: canvas.style && canvas.style.height ? String(canvas.style.height) : "",
+      hasGetContext: typeof canvas.getContext === "function"
+    };
   }
 
   function persistRuntimeLogSnapshot() {

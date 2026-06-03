@@ -175,19 +175,22 @@ function createDouyinGameJsSource(fileSizes, webExportMetadata) {
     root.__jsbradgeGodotStartPromise = engine.startGame().then(function onStarted() {
       recordRuntimeLog("info", "godot-started", { reason: "engine-start-promise" });
       recordRuntimeLog("info", "jsbradge-startup-summary", {
-        platform: "douyin",
-        profile: root.__jsbradgeMiniGameProfile && root.__jsbradgeMiniGameProfile.name,
-        jsRuntime: "douyin-jsvm",
-        resourceRoot: "puerts_minigame_js_resources",
-        behaviourHost: root.__jsbradgeGodotJsBehaviourHost &&
-          typeof root.__jsbradgeGodotJsBehaviourHost.dispatchEvent === "function"
-          ? "installed"
-          : "missing",
-        godot: "started",
-        render: {
-          backend: "webgl",
-          canvas: describeCanvas(canvas)
-        }
+        event: "jsbradge-startup-summary",
+        schemaVersion: 1,
+        status: "ok",
+        platform: { id: "douyin", kind: "minigame" },
+        runtimeBackend: { id: "douyin-minigame", kind: "minigame-host", engine: "douyin-jsvm" },
+        godot: {
+          project: "godot-js-bridge-demo",
+          mainScene: root.__jsbradgeMiniGameProfile && root.__jsbradgeMiniGameProfile.godotMainScene || ""
+        },
+        typescript: { scriptSlots: true, businessOwner: "typescript" },
+        render: { strategy: "godot-webgl-direct", canvas: describeCanvas(canvas) },
+        package: {
+          profile: root.__jsbradgeMiniGameProfile && root.__jsbradgeMiniGameProfile.name || "default",
+          resources: "expanded"
+        },
+        diagnostics: { errorCount: countRuntimeLogsByLevel("error"), warningCount: countRuntimeLogsByLevel("warn") }
       });
       return true;
     }).catch(function onStartError(error) {
@@ -428,6 +431,12 @@ function createDouyinGameJsSource(fileSizes, webExportMetadata) {
       return true;
     }
     return entry && entry.source === "jsbradge-startup-summary";
+  }
+
+  function countRuntimeLogsByLevel(level) {
+    return root.__jsbradgeRuntimeLogs.filter(function byLevel(entry) {
+      return entry && entry.level === level;
+    }).length;
   }
 
   function describeCanvas(canvas) {
