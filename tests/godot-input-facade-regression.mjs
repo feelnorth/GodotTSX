@@ -44,6 +44,11 @@ const runtime = createGodotPapiRuntime(client);
 const api = new GodotGeneratedApi(runtime);
 
 const input = await api.getInput();
+const singletonCall = memory.calls.find(call => call.op === "papi.singleton.get");
+assert.ok(singletonCall, "Expected Input facade to acquire the Input singleton");
+assert.equal(singletonCall.params.name, "Input");
+assert.equal(singletonCall.params.typeHint, "Input");
+assert.match(singletonCall.params.handle, /^papi_\d+_Input$/);
 assert.equal(input.className, "Input");
 
 assert.equal(await input.callGetMouseButtonDown(0), true);
