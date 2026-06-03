@@ -40,6 +40,21 @@ diagnostics.captureError(
 );
 
 const report = diagnostics.createReport("commercial-diagnostics-test");
+report.startupSummary = {
+  event: "jsbradge-startup-summary",
+  schemaVersion: 1,
+  status: "ok",
+  platform: { id: "android", kind: "native", device: "manual-device" },
+  runtimeBackend: { id: "quickjs-ng", kind: "embedded-js", engine: "quickjs-ng" },
+  godot: { version: "4.6.2.stable", project: "godot-js-bridge-demo" },
+  typescript: {
+    bundleManifest: "res://../sample-game/commercial-ts-authoring/jsbradge.bundle.json",
+    scriptSlots: true,
+  },
+  render: { strategy: "native-renderer" },
+  package: { profile: "commercial-ts-authoring", resources: "packed" },
+  diagnostics: { errorCount: 0, warningCount: 0 },
+};
 assert.equal(report.name, "commercial-diagnostics-test");
 assert.equal(report.sessionId, "session_test");
 assert.ok(report.logs.some(item => item.event === "runtime-started"));
@@ -57,6 +72,14 @@ const written = writeCommercialDiagnosticsReport(report, reportDir);
 assert.ok(fs.existsSync(written.jsonPath));
 assert.ok(fs.existsSync(written.markdownPath));
 assert.match(fs.readFileSync(written.markdownPath, "utf8"), /method_not_found/);
+const writtenJson = JSON.parse(fs.readFileSync(written.jsonPath, "utf8"));
+const writtenMarkdown = fs.readFileSync(written.markdownPath, "utf8");
+assert.equal(writtenJson.startupSummary.event, "jsbradge-startup-summary");
+assert.equal(writtenJson.startupSummary.runtimeBackend.engine, "quickjs-ng");
+assert.match(writtenMarkdown, /## 启动摘要/);
+assert.match(writtenMarkdown, /jsbradge-startup-summary/);
+assert.match(writtenMarkdown, /quickjs-ng/);
+assert.doesNotMatch(writtenMarkdown, /杩愯|閿欒|�/);
 
 diagnostics.captureError(new Error("Plain failure"), { phase: "plain-error" });
 diagnostics.captureError("string failure", { phase: "unknown-error" });
