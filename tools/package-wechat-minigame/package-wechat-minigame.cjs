@@ -1846,14 +1846,14 @@ function createProjectConfig(miniGameAppId, assets) {
       disableUseStrict: false,
       showES6CompileOption: false,
       useCompilerPlugins: false,
-      ignoreUploadUnusedFiles: true,
-      ignoreDevUnusedFiles: true,
+      ignoreUploadUnusedFiles: false,
+      ignoreDevUnusedFiles: false,
       condition: false,
     },
     condition: {},
     packOptions: {
       ignore: [],
-      include: [],
+      include: createLocalGodotRuntimeIncludes(assets),
     },
     editorSetting: {
       tabIndent: "insertSpaces",
@@ -1865,8 +1865,17 @@ function createProjectConfig(miniGameAppId, assets) {
       type: "file",
       value: asset.target,
     }));
+    const remoteTargets = new Set(remoteAssets.map(asset => asset.target));
+    config.packOptions.include = config.packOptions.include.filter(asset => !remoteTargets.has(asset.value));
   }
   return config;
+}
+
+function createLocalGodotRuntimeIncludes(assets) {
+  const requiredTargets = new Set(["godot/index.pck", "godot/index.wasm", "godot/index.wasm.br"]);
+  return assets
+    .filter(asset => asset.packaging === "local" && requiredTargets.has(asset.target))
+    .map(asset => ({ type: "file", value: asset.target }));
 }
 
 function createProjectPrivateConfig(projectConfig) {

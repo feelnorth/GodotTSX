@@ -158,6 +158,8 @@ async function main() {
   assert.strictEqual(projectConfig.setting.useMultiFrameRuntime, true);
   assert.strictEqual(projectConfig.setting.useApiHook, false);
   assert.strictEqual(projectConfig.setting.useApiHostProcess, false);
+  assert.strictEqual(projectConfig.setting.ignoreUploadUnusedFiles, false);
+  assert.strictEqual(projectConfig.setting.ignoreDevUnusedFiles, false);
   assert.ok(
     projectConfig.setting.babelSetting.ignore.includes("godot/index.js"),
     "Godot runtime should be ignored by WeChat Babel compiler like Puerts ignores its WebGL framework.",
@@ -175,6 +177,23 @@ async function main() {
       expectedIgnoredAssets.push({ type: "file", value: "godot/index.wasm" });
     }
     assert.deepStrictEqual(projectConfig.packOptions.ignore, expectedIgnoredAssets);
+  }
+  assert.ok(
+    Array.isArray(projectConfig.packOptions.include),
+    "project.config.json must include an explicit packOptions.include list for dynamic Godot runtime assets.",
+  );
+  const includedAssetValues = projectConfig.packOptions.include.map(asset => asset.value).sort();
+  if (remoteMode) {
+    assert.equal(includedAssetValues.includes("godot/index.pck"), false);
+    if (remoteWasmEnabled) {
+      assert.equal(includedAssetValues.includes("godot/index.wasm"), false);
+    }
+  } else {
+    assert.ok(includedAssetValues.includes("godot/index.pck"), "Local package must include godot/index.pck explicitly.");
+    assert.ok(includedAssetValues.includes("godot/index.wasm"), "Local package must include godot/index.wasm explicitly.");
+  }
+  if (!remoteMode || !remoteWasmEnabled) {
+    assert.ok(includedAssetValues.includes("godot/index.wasm.br"), "Local package must include godot/index.wasm.br explicitly.");
   }
 
   const manifest = readJson("jsbradge.package.json");
