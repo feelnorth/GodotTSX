@@ -88,7 +88,13 @@ function isNativeJsEnginePath(relativeFile, basename) {
 
 function createRuleScanText(relativeFile, text, code) {
   if (code === "BUSINESS_CANVAS_REDRAW" && BUSINESS_REDRAW_POLICY_FILES.has(relativeFile)) {
-    return "";
+    return text
+      .replace(/\bassertNoBusinessRedraw\b/g, "assertCommercialCanvasPolicy")
+      .replace(/\bnoCanvasBusinessRedraw\b/g, "commercialCanvasPolicyClean")
+      .replace(/(["'])businessCanvas\1/g, "$1commercialCanvasPolicyKey$1")
+      .replace(/(["'])canvasBusiness\1/g, "$1commercialCanvasPolicyKey$1")
+      .replace(/(["'])gameplayCanvas\1/g, "$1commercialCanvasPolicyKey$1")
+      .replace(/(["'])drawBasketball\1/g, "$1commercialCanvasPolicyKey$1");
   }
 
   if (relativeFile === "jsbradge.package.json") {

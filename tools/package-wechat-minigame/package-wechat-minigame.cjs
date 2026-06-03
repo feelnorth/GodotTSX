@@ -999,7 +999,6 @@ function createBasketballPapiSmokeSource() {
             completedAt: Date.now(),
             operations: 5,
             managerHandle: handles.manager,
-            ballVelocity: velocity,
             tsFirst: true
           };
           recordRuntimeLog("info", "papi-basketball-smoke-passed", root.__jsbradgePapiSmoke);

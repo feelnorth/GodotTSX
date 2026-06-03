@@ -131,15 +131,40 @@ try {
     }
   }), "utf8");
   fs.mkdirSync(path.join(goodDir, "mini-game-host", "shared-sdk"), { recursive: true });
+  fs.mkdirSync(path.join(goodDir, "godot-sdk"), { recursive: true });
   fs.writeFileSync(
     path.join(goodDir, "mini-game-host", "shared-sdk", "canvas-context.js"),
     "function assertNoBusinessRedraw() { const forbidden = ['businessCanvas', 'draw' + 'Basket' + 'ball']; }\n",
+    "utf8"
+  );
+  fs.writeFileSync(
+    path.join(goodDir, "godot-sdk", "texture.js"),
+    "function assertNoBusinessRedraw() { const forbiddenKeys = ['gameplay', 'businessCanvas', 'drawLoop']; }\n",
     "utf8"
   );
 
   const good = scanCommercialBoundary({ rootDir: goodDir, commercial: true });
   assert.equal(good.ok, true);
   assert.deepEqual(good.violations, []);
+
+  const sdkBusinessRedrawDir = path.join(tempRoot, "sdk-business-redraw");
+  fs.mkdirSync(path.join(sdkBusinessRedrawDir, "mini-game-host", "shared-sdk"), { recursive: true });
+  fs.mkdirSync(path.join(sdkBusinessRedrawDir, "godot-sdk"), { recursive: true });
+  fs.writeFileSync(
+    path.join(sdkBusinessRedrawDir, "mini-game-host", "shared-sdk", "canvas-context.js"),
+    "function assertNoBusinessRedraw() {}\nfunction drawBasketball() {}\n",
+    "utf8"
+  );
+  fs.writeFileSync(
+    path.join(sdkBusinessRedrawDir, "godot-sdk", "texture.js"),
+    "function assertNoBusinessRedraw() {}\nconst businessCanvas = true;\n",
+    "utf8"
+  );
+
+  const sdkBusinessRedraw = scanCommercialBoundary({ rootDir: sdkBusinessRedrawDir, commercial: true });
+  assert.equal(sdkBusinessRedraw.ok, false);
+  assertViolation(sdkBusinessRedraw, "BUSINESS_CANVAS_REDRAW", "mini-game-host/shared-sdk/canvas-context.js");
+  assertViolation(sdkBusinessRedraw, "BUSINESS_CANVAS_REDRAW", "godot-sdk/texture.js");
 
   const missingRoot = path.join(tempRoot, "missing-root");
   const cli = childProcess.spawnSync(process.execPath, [
