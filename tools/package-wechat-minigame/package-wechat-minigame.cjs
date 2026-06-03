@@ -1874,9 +1874,11 @@ function createGodotSdkManifest() {
         }
       : null,
     stageE: sdkModule.STAGE_E
-      ? {
+        ? {
           commercialAcceptance: sdkModule.STAGE_E.commercialAcceptance === true,
           wxApiMethods: sdkModule.STAGE_E.wxApiMethods,
+          wxApiMethodTableCovered: sdkModule.STAGE_E.wxApiMethodTableCovered === true,
+          matrixCommercialClosed: sdkModule.STAGE_E.matrixCommercialClosed === true,
           matrixClosed: sdkModule.STAGE_E.matrixClosed === true,
         }
       : null,
@@ -1939,6 +1941,8 @@ function readGodotSdkMetadata() {
     STAGE_E: {
       commercialAcceptance: sandbox.module.exports.STAGE_E.commercialAcceptance === true,
       wxApiMethods: sandbox.module.exports.STAGE_E.wxApiMethods,
+      wxApiMethodTableCovered: sandbox.module.exports.STAGE_E.wxApiMethodTableCovered === true,
+      matrixCommercialClosed: sandbox.module.exports.STAGE_E.matrixCommercialClosed === true,
       matrixClosed: sandbox.module.exports.STAGE_E.matrixClosed === true,
     },
   };

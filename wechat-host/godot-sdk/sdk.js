@@ -167,7 +167,9 @@
   var STAGE_E = Object.freeze({
     commercialAcceptance: true,
     wxApiMethods: 303,
-    matrixClosed: true,
+    wxApiMethodTableCovered: true,
+    matrixCommercialClosed: false,
+    matrixClosed: false,
   });
   var MODULES = [
     'sdk',
@@ -351,6 +353,8 @@
           stageE: {
             commercialAcceptance: STAGE_E.commercialAcceptance,
             wxApiMethods: STAGE_E.wxApiMethods,
+            wxApiMethodTableCovered: STAGE_E.wxApiMethodTableCovered,
+            matrixCommercialClosed: STAGE_E.matrixCommercialClosed,
             matrixClosed: STAGE_E.matrixClosed,
           },
         };

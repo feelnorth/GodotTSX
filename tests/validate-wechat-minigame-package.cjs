@@ -238,7 +238,9 @@ async function main() {
   assert.deepStrictEqual(manifest.godotSdk.stageE, sourceGodotSdkMetadata.STAGE_E);
   assert.strictEqual(manifest.godotSdk.stageE.commercialAcceptance, true);
   assert.strictEqual(manifest.godotSdk.stageE.wxApiMethods, 303);
-  assert.strictEqual(manifest.godotSdk.stageE.matrixClosed, true);
+  assert.strictEqual(manifest.godotSdk.stageE.wxApiMethodTableCovered, true);
+  assert.strictEqual(manifest.godotSdk.stageE.matrixCommercialClosed, false);
+  assert.notStrictEqual(manifest.godotSdk.stageE.matrixClosed, true);
   assert.deepStrictEqual(manifest.godotSdk.capabilities, expectedGodotSdkCapabilities);
   assert.strictEqual(manifest.godot.executable, "godot/index");
   assert.strictEqual(manifest.godot.mainPack, remoteMode ? "godot/index.pck" : "godot/index.pck.bin.txt");
@@ -849,6 +851,8 @@ function readSourceGodotSdkMetadata() {
     STAGE_E: {
       commercialAcceptance: sandbox.module.exports.STAGE_E.commercialAcceptance === true,
       wxApiMethods: sandbox.module.exports.STAGE_E.wxApiMethods,
+      wxApiMethodTableCovered: sandbox.module.exports.STAGE_E.wxApiMethodTableCovered === true,
+      matrixCommercialClosed: sandbox.module.exports.STAGE_E.matrixCommercialClosed === true,
       matrixClosed: sandbox.module.exports.STAGE_E.matrixClosed === true,
     },
   };

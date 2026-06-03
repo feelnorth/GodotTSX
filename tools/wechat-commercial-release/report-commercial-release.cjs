@@ -197,8 +197,9 @@ function renderGodotSdkSection(manifest) {
         "### 阶段 E 微信平台 SDK/API 验收",
         "",
         `- Puerts WX 方法面：${stageE.wxApiMethods || UNDECLARED} 个入口已进入 Godot wxApi 兼容层。`,
-        `- 差距矩阵闭合：${stageE.matrixClosed === true ? "是" : "否"}`,
-        "- 结论：微信平台 SDK/API 矩阵可闭合；Renderer 与最终商业闭合必须由独立 Renderer 门禁给出。",
+        `- 方法表覆盖：${stageE.wxApiMethodTableCovered === true ? "是" : "否"}`,
+        `- SDK/API 商业闭合：${stageE.matrixCommercialClosed === true ? "是" : "否"}`,
+        "- 结论：微信平台 SDK/API 仍不能仅凭方法表覆盖声明商业闭合；Renderer 与最终商业闭合必须由独立 Renderer 门禁给出。",
       ]
     : [
         "",

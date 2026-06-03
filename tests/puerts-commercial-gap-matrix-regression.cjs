@@ -85,7 +85,9 @@ assert.match(matrix, /## 后续实施顺序/);
 assert.match(matrix, /阶段 B：商业核心 API 已补齐/);
 assert.match(matrix, /阶段 C：媒体与资源工程化已补齐/);
 assert.match(matrix, /阶段 D：扩展平台能力与跨平台抽象准备已补齐/);
-assert.match(matrix, /阶段 E：微信商业验收矩阵已闭合/);
+assert.match(matrix, /阶段 E：微信商业验收流程已接入/);
+assert.match(matrix, /303 个 WX_\* 当前仅为方法表覆盖/);
+assert.doesNotMatch(matrix, /阶段 E：微信商业验收矩阵已闭合/);
 
 const moduleMap = fs.readFileSync(path.join(root, "docs", "project", "module-map.md"), "utf8");
 assert.match(moduleMap, /puerts-commercial-gap-matrix\.md/);
