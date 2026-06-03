@@ -5,13 +5,13 @@
   "nodeClassCount": 10,
   "resourceClassCount": 6,
   "signalCount": 26,
-  "methodCount": 107,
+  "methodCount": 111,
   "propertyCount": 42,
   "classes": 26,
   "singletons": 4,
   "generatedClasses": 21,
   "generatedProperties": 42,
-  "generatedMethods": 107,
+  "generatedMethods": 111,
   "generatedSignals": 26,
   "generatedSingletonAccessors": 4
 }

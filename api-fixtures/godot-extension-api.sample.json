@@ -320,6 +320,10 @@
       "inherits": "Object",
       "properties": [],
       "methods": [
+        { "name": "get_mouse_button_down", "return_value": { "type": "bool" }, "arguments": [{ "name": "button", "type": "int" }] },
+        { "name": "get_mouse_button_up", "return_value": { "type": "bool" }, "arguments": [{ "name": "button", "type": "int" }] },
+        { "name": "get_mouse_button", "return_value": { "type": "bool" }, "arguments": [{ "name": "button", "type": "int" }] },
+        { "name": "get_touch_count", "return_value": { "type": "int" }, "arguments": [] },
         { "name": "is_action_pressed", "return_value": { "type": "bool" }, "arguments": [{ "name": "action", "type": "StringName" }] },
         { "name": "get_vector", "return_value": { "type": "Vector2" }, "arguments": [
           { "name": "negative_x", "type": "StringName" },
