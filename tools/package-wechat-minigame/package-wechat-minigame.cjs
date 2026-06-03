@@ -646,11 +646,6 @@ function createGameJs(
   function createGodotJsBehaviourContext(bridge) {
     return {
       bridge: bridge,
-      input: {
-        mouseDown: false,
-        mouseUp: false,
-        touchCount: 0
-      },
       now: function now() {
         return Date.now();
       },

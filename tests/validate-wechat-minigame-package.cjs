@@ -425,6 +425,11 @@ async function main() {
     gameJs.indexOf('recordRuntimeLog("info", "adapter-required"') < gameJs.indexOf("installGodotJsBehaviourRuntime();"),
     "WeChat TS behaviour runtime must be installed after wechat-godot-adapter so real touch input follows the same adapter-first path as Douyin.",
   );
+  assert.doesNotMatch(
+    gameJs,
+    /context\.input|input:\s*\{\s*mouseDown|mouseDown|mouseUp|touchCount/,
+    "WeChat commercial BehaviourHost context must not expose legacy host-owned input state.",
+  );
   assert.doesNotMatch(gameJs, /godot-js-behaviour-input-event/);
   assert.doesNotMatch(gameJs, /__jsbradgeGodotJsBehaviourInputCounts/);
   assert.doesNotMatch(gameJs, /dispatchGodotJsBehaviourTouchEvent/);

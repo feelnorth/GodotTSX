@@ -164,6 +164,11 @@ assert.match(gameJs, /createGodotJsBehaviourHost/);
 assert.doesNotMatch(gameJs, /installGodotJsBehaviourInputHooks/);
 assert.doesNotMatch(gameJs, /tt\.onTouchStart[\s\S]*dispatchGodotJsBehaviourEvent/);
 assert.doesNotMatch(gameJs, /wechat\.touch_start/);
+assert.doesNotMatch(
+  gameJs,
+  /context\.input|input:\s*\{\s*mouseDown|mouseDown|mouseUp|touchCount/,
+  "Douyin commercial BehaviourHost context must not expose legacy host-owned input state.",
+);
 assert.doesNotMatch(gameJs, /shoot_ball|record_prescore|drawBasketball|wechat-canvas-visual-ready|marker fallback|direct visual overlay/);
 
 const godotRuntimeJs = fs.readFileSync(path.join(packageDir, "godot/index.js"), "utf8");
