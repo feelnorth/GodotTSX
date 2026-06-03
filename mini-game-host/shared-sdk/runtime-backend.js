@@ -20,6 +20,9 @@ function createMiniGameRuntimeBackendManifest(options) {
     throw new Error("bundleName is required");
   }
   return {
+    id: platform === "wechat" ? "wechat-minigame" : "douyin-minigame",
+    kind: "minigame-host",
+    engine: platform === "wechat" ? "wechat-jsvm" : "douyin-jsvm",
     backend: {
       id: platform === "wechat" ? "wechat-minigame" : "douyin-minigame",
       kind: "minigame-host",
@@ -27,6 +30,20 @@ function createMiniGameRuntimeBackendManifest(options) {
     },
     bundleName,
     embeddedJsEngineIncluded: false,
+    runtimeContract: "jsbradge-jsenv-v1",
+  };
+}
+
+function createNativeRuntimeBackendManifest(options) {
+  const platform = String(options && options.platform ? options.platform : "");
+  if (!/^(editor|windows|android|ios|macos)$/.test(platform)) {
+    throw new Error(`unsupported_native_platform:${platform}`);
+  }
+  return {
+    id: `${platform}-native`,
+    kind: "native-embedded",
+    engine: "quickjs-ng",
+    embeddedJsEngineIncluded: true,
     runtimeContract: "jsbradge-jsenv-v1",
   };
 }
@@ -43,5 +60,6 @@ function assertNoEmbeddedJsEngineArtifacts(files) {
 
 module.exports = {
   createMiniGameRuntimeBackendManifest,
+  createNativeRuntimeBackendManifest,
   assertNoEmbeddedJsEngineArtifacts,
 };

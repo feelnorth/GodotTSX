@@ -8,7 +8,12 @@ const root = path.resolve(__dirname, "..", "..");
 const outputPath = path.join(root, "docs", "project", "mini-game-platform-commercial-matrix.md");
 
 const rows = [
-  ["Godot 编辑器", "内嵌 JS 引擎", "已通过门禁，等待最终闭合", "test:godot-embedded-js-runtime"],
+  [
+    "Godot 编辑器",
+    "内嵌 JS 引擎",
+    "已通过门禁，等待最终闭合",
+    ["test:godot-embedded-js-runtime", "test:embedded-js-runtime-commercial-acceptance"],
+  ],
   [
     "Godot 原生脚本槽位",
     ".ts/.js Script 资源",

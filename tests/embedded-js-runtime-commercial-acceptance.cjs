@@ -4,6 +4,7 @@
 const assert = require("node:assert/strict");
 const childProcess = require("node:child_process");
 const path = require("node:path");
+const runtimeBackend = require("../mini-game-host/shared-sdk/runtime-backend.js");
 
 const root = path.resolve(__dirname, "..");
 const iosAcceptanceRequired = process.env.JSBRADGE_IOS_ACCEPTANCE_REQUIRED === "1";
@@ -29,6 +30,13 @@ const commands = [
 
 assert.ok(commands.includes("test:windows-embedded-runtime"));
 assert.ok(commands.includes("test:godot-android-embedded-export"));
+
+const windowsManifest = runtimeBackend.createNativeRuntimeBackendManifest({ platform: "windows" });
+assert.equal(windowsManifest.kind, "native-embedded");
+assert.equal(windowsManifest.engine, "quickjs-ng");
+const androidManifest = runtimeBackend.createNativeRuntimeBackendManifest({ platform: "android" });
+assert.equal(androidManifest.kind, "native-embedded");
+assert.equal(androidManifest.engine, "quickjs-ng");
 
 for (const script of commands) {
   runNpmScript(script);

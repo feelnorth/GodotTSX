@@ -2,6 +2,7 @@
 "use strict";
 
 const assert = require("node:assert/strict");
+const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
@@ -67,7 +68,27 @@ assert.equal(manifest.platform, "douyin");
 assert.equal(manifest.douyin.apiNamespace, "tt");
 assert.equal(manifest.runtimeBackend.backend.kind, "minigame-host");
 assert.equal(manifest.runtimeBackend.backend.engine, "douyin-jsvm");
+assert.equal(manifest.runtimeBackend.kind, "minigame-host");
+assert.equal(manifest.runtimeBackend.engine, "douyin-jsvm");
 assert.equal(manifest.runtimeBackend.embeddedJsEngineIncluded, false);
+assert.equal(manifest.scriptBusinessOwner, "typescript");
+assert.equal(manifest.tsBundle.source, "sample-game/puerts-basketball");
+assert.equal(
+  manifest.tsBundle.manifest,
+  "puerts_minigame_js_resources/godot-script-slots/_external/sample-game/puerts-basketball/jsbradge.bundle.json",
+);
+assert.match(manifest.tsBundle.digest, /^[a-f0-9]{64}$/);
+assert.equal(manifest.tsBundle.manifestDigest, sha256File(path.join(packageDir, manifest.tsBundle.manifest)));
+assert.deepEqual(
+  manifest.tsBundle.modules.map(module => module.path),
+  ["entry.js", "JSGameManager.js", "JSBallBehaviour.js", "Base/godot.js", "Base/base.js"],
+);
+assert.ok(manifest.tsBundle.modules.every(module => /^[a-f0-9]{64}$/.test(module.digest)));
+assert.deepEqual(
+  manifest.tsBundle,
+  createExpectedTsBundleManifest(),
+  "Douyin package manifest must identify the packaged basketball TS bundle and every packaged module digest.",
+);
 assert.equal(manifest.profile.scriptBusinessOwner, "typescript");
 assert.match(manifest.profile.resourceSourceDir, /sample-game\/puerts-basketball$/);
 assert.equal(manifest.profile.scriptSlotResources.embeddedJsEngineIncluded, false);
@@ -198,6 +219,29 @@ assert.match(entryJs, /createGodotJsBehaviourHost/);
 assert.match(entryJs, /JSGameManager/);
 
 console.log("Douyin mini-game package validation passed.");
+
+function sha256File(filePath) {
+  return crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
+}
+
+function createExpectedTsBundleManifest() {
+  const source = "sample-game/puerts-basketball";
+  const manifest = "puerts_minigame_js_resources/godot-script-slots/_external/sample-game/puerts-basketball/jsbradge.bundle.json";
+  const modules = JSON.parse(fs.readFileSync(path.join(packageDir, manifest), "utf8")).modules.map(modulePath => ({
+    path: modulePath,
+    digest: sha256File(path.join(packageDir, "puerts_minigame_js_resources", modulePath)),
+  }));
+  const canonical = {
+    source,
+    manifest,
+    manifestDigest: sha256File(path.join(packageDir, manifest)),
+    modules,
+  };
+  return {
+    ...canonical,
+    digest: crypto.createHash("sha256").update(JSON.stringify(canonical)).digest("hex"),
+  };
+}
 
 function collectJs(dir, prefix = "") {
   const result = [];

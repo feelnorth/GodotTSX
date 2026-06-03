@@ -207,7 +207,27 @@ async function main() {
   assert.strictEqual(manifest.renderStrategy, expectedRenderStrategy.mode);
   assert.equal(manifest.runtimeBackend.backend.kind, "minigame-host");
   assert.equal(manifest.runtimeBackend.backend.engine, "wechat-jsvm");
+  assert.equal(manifest.runtimeBackend.kind, "minigame-host");
+  assert.equal(manifest.runtimeBackend.engine, "wechat-jsvm");
   assert.equal(manifest.runtimeBackend.embeddedJsEngineIncluded, false);
+  assert.equal(manifest.scriptBusinessOwner, "typescript");
+  assert.equal(manifest.tsBundle.source, "sample-game/puerts-basketball");
+  assert.equal(
+    manifest.tsBundle.manifest,
+    "puerts_minigame_js_resources/godot-script-slots/_external/sample-game/puerts-basketball/jsbradge.bundle.json",
+  );
+  assert.match(manifest.tsBundle.digest, /^[a-f0-9]{64}$/);
+  assert.equal(manifest.tsBundle.manifestDigest, fileSha256(path.join(packageDir, manifest.tsBundle.manifest)));
+  assert.deepStrictEqual(
+    manifest.tsBundle.modules.map(module => module.path),
+    ["entry.js", "JSGameManager.js", "JSBallBehaviour.js", "Base/godot.js", "Base/base.js"],
+  );
+  assert.ok(manifest.tsBundle.modules.every(module => /^[a-f0-9]{64}$/.test(module.digest)));
+  assert.deepStrictEqual(
+    manifest.tsBundle,
+    createExpectedTsBundleManifest(),
+    "WeChat package manifest must identify the packaged basketball TS bundle and every packaged module digest.",
+  );
   assert.deepStrictEqual(manifest.assetSummary, {
     total: manifest.assets.length,
     remote: manifest.assets.filter(asset => asset.packaging === "remote").length,
@@ -798,6 +818,25 @@ function assertSharedSdkPackageMatchesSource() {
 
 function fileSha256(filePath) {
   return crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
+}
+
+function createExpectedTsBundleManifest() {
+  const source = "sample-game/puerts-basketball";
+  const manifest = "puerts_minigame_js_resources/godot-script-slots/_external/sample-game/puerts-basketball/jsbradge.bundle.json";
+  const modules = JSON.parse(fs.readFileSync(path.join(packageDir, manifest), "utf8")).modules.map(modulePath => ({
+    path: modulePath,
+    digest: fileSha256(path.join(packageDir, "puerts_minigame_js_resources", modulePath)),
+  }));
+  const canonical = {
+    source,
+    manifest,
+    manifestDigest: fileSha256(path.join(packageDir, manifest)),
+    modules,
+  };
+  return {
+    ...canonical,
+    digest: crypto.createHash("sha256").update(JSON.stringify(canonical)).digest("hex"),
+  };
 }
 
 function readSourceGodotSdkMetadata() {

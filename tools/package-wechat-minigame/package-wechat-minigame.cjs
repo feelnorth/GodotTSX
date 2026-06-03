@@ -1805,6 +1805,7 @@ function createPackageManifest(
 ) {
   const remoteWasmEnabled = isRemoteWasmEnabled();
   const releaseProfile = resolveReleaseProfile();
+  const scriptBusinessOwner = runtimeProfile.scriptBusinessOwner;
   return {
     generatedBy: "JsBradge package-wechat-minigame",
     generatedAt: new Date().toISOString(),
@@ -1818,6 +1819,8 @@ function createPackageManifest(
       platform: "wechat",
       bundleName: profile.resourceSourceDir || "sample-game/puerts-basketball",
     }),
+    scriptBusinessOwner,
+    tsBundle: createTsBundleManifest(outputDir),
     wechat: {
       appid: miniGameAppId,
       appidSource: miniGameAppId === defaultMiniGameAppId ? "default-placeholder" : "WECHAT_MINIGAME_APPID",
@@ -1840,6 +1843,27 @@ function createPackageManifest(
       local: assets.filter(asset => asset.packaging === "local").length,
     },
     assets: assets.map(createManifestAsset),
+  };
+}
+
+function createTsBundleManifest(packageRoot) {
+  const source = "sample-game/puerts-basketball";
+  const manifest = "puerts_minigame_js_resources/godot-script-slots/_external/sample-game/puerts-basketball/jsbradge.bundle.json";
+  const manifestPath = path.join(packageRoot, manifest);
+  const manifestDigest = sha256File(manifestPath);
+  const modules = JSON.parse(fs.readFileSync(manifestPath, "utf8")).modules.map(modulePath => ({
+    path: modulePath,
+    digest: sha256File(path.join(packageRoot, "puerts_minigame_js_resources", modulePath)),
+  }));
+  const canonical = {
+    source,
+    manifest,
+    manifestDigest,
+    modules,
+  };
+  return {
+    ...canonical,
+    digest: sha256Buffer(Buffer.from(JSON.stringify(canonical), "utf8")),
   };
 }
 

@@ -4,6 +4,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
+const crypto = require("node:crypto");
 const { buildMiniGameJsResources } = require("../build-minigame-js-resources/build-minigame-js-resources.cjs");
 const { installGodotScriptSlotResources } = require("../collect-godot-script-slot-resources/collect-godot-script-slot-resources.cjs");
 const { patchGodotRuntimeJs } = require("../godot-web-minigame-template/godot-web-minigame-template.cjs");
@@ -494,6 +495,8 @@ function createManifest(minigameResources, scriptSlotResources, webExportMetadat
       platform: "douyin",
       bundleName: profile.resourceSourceDir || "sample-game/puerts-basketball",
     }),
+    scriptBusinessOwner: profile.scriptBusinessOwner,
+    tsBundle: createTsBundleManifest(outputDir),
     douyin: { apiNamespace: "tt" },
     godotSdk: {
       version: sdkModule.VERSION,
@@ -519,6 +522,27 @@ function createManifest(minigameResources, scriptSlotResources, webExportMetadat
       noCanvasBusinessRedraw: true,
       noFallbackAsCommercialResult: true,
     },
+  };
+}
+
+function createTsBundleManifest(packageRoot) {
+  const source = "sample-game/puerts-basketball";
+  const manifest = "puerts_minigame_js_resources/godot-script-slots/_external/sample-game/puerts-basketball/jsbradge.bundle.json";
+  const manifestPath = path.join(packageRoot, manifest);
+  const manifestDigest = sha256File(manifestPath);
+  const modules = JSON.parse(fs.readFileSync(manifestPath, "utf8")).modules.map(modulePath => ({
+    path: modulePath,
+    digest: sha256File(path.join(packageRoot, "puerts_minigame_js_resources", modulePath)),
+  }));
+  const canonical = {
+    source,
+    manifest,
+    manifestDigest,
+    modules,
+  };
+  return {
+    ...canonical,
+    digest: sha256String(JSON.stringify(canonical)),
   };
 }
 
@@ -640,6 +664,14 @@ function assertDirectory(dirPath) {
   if (!fs.existsSync(dirPath) || !fs.statSync(dirPath).isDirectory()) {
     throw new Error(`Missing directory: ${dirPath}`);
   }
+}
+
+function sha256File(filePath) {
+  return crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
+}
+
+function sha256String(value) {
+  return crypto.createHash("sha256").update(value).digest("hex");
 }
 
 function normalizePath(filePath) {

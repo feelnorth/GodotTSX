@@ -4,7 +4,7 @@
 
 | 平台 | 能力组 | 状态 | 验收命令 |
 | --- | --- | --- | --- |
-| Godot 编辑器 | 内嵌 JS 引擎 | 已通过门禁，等待最终闭合 | `npm run test:godot-embedded-js-runtime` |
+| Godot 编辑器 | 内嵌 JS 引擎 | 已通过门禁，等待最终闭合 | `npm run test:godot-embedded-js-runtime`、`npm run test:embedded-js-runtime-commercial-acceptance` |
 | Godot 原生脚本槽位 | .ts/.js Script 资源 | 已通过门禁，等待平台人工验收 | `npm run test:native-ts-script-slot-commercial-acceptance`、`npm run test:godot-native-ts-script-slot`、`npm run test:collect-godot-script-slot-resources` |
 | 商业 TS Authoring 闭环 | 模板、metadata、bundle manifest、诊断、包体验收 | 已通过门禁，等待人工项目验收 | `npm run test:commercial-ts-authoring-acceptance` |
 | Windows | 内嵌 JS 引擎导出 | 已通过导出与运行链路验收 | `npm run test:windows-embedded-runtime`、`npm run test:godot-windows-embedded-export` |
