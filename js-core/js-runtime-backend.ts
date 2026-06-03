@@ -3,7 +3,6 @@ export type JsRuntimeBackendKind = "native-embedded" | "minigame-host" | "node-d
 export type JsRuntimeEngine =
   | "quickjs"
   | "quickjs-ng"
-  | "v8"
   | "javascriptcore"
   | "wechat-jsvm"
   | "douyin-jsvm"
@@ -15,7 +14,6 @@ const jsRuntimeBackendKinds = ["native-embedded", "minigame-host", "node-dev"] a
 const jsRuntimeEngines = [
   "quickjs",
   "quickjs-ng",
-  "v8",
   "javascriptcore",
   "wechat-jsvm",
   "douyin-jsvm",
