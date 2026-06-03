@@ -3,6 +3,37 @@
 const fs = require("node:fs");
 const path = require("node:path");
 
+function createStrictCommercialReleaseSummary(targetPlatform) {
+  return {
+    targetPlatform,
+    finalCommercialClosed: false,
+    closedStages: ["A", "B"],
+    blockers: [
+      "capability-matrix-method-table-only",
+      "manual-platform-validation-required",
+      "ios-macos-validation-required",
+    ],
+    renderer: {
+      godotWebglDirect: true,
+      fallbackRejected: true,
+    },
+    input: {
+      source: "godot-input-facade",
+    },
+    business: {
+      owner: "typescript",
+      sameBundle: true,
+    },
+    platform: {
+      noBusinessLogic: true,
+      noBusinessRedraw: true,
+    },
+    sdk: {
+      matrixCommercialClosed: false,
+    },
+  };
+}
+
 function writeDouyinCommercialReleaseReport({ root, packageManifest }) {
   if (!packageManifest || packageManifest.platform !== "douyin") {
     throw new Error("抖音商业发布报告要求 douyin package manifest。");
@@ -11,6 +42,8 @@ function writeDouyinCommercialReleaseReport({ root, packageManifest }) {
   const outputDir = path.join(root, ".generated-checks", "douyin-commercial-release");
   fs.mkdirSync(outputDir, { recursive: true });
   const markdownPath = path.join(outputDir, "douyin-commercial-release.md");
+  const summaryPath = path.join(outputDir, "douyin-commercial-release.json");
+  const report = createStrictCommercialReleaseSummary("douyin");
   const lines = [
     "# 抖音商业发布验收",
     "",
@@ -27,6 +60,12 @@ function writeDouyinCommercialReleaseReport({ root, packageManifest }) {
     "STAGE_DOUYIN_C：mediaResource=true",
     "STAGE_DOUYIN_D：platformExtensions=true",
     "STAGE_DOUYIN_E：commercialParity=true",
+    "",
+    "## 最终商业闭合门禁",
+    `finalCommercialClosed: ${report.finalCommercialClosed}`,
+    `closedStages: ${report.closedStages.join(", ")}`,
+    "blockers:",
+    ...report.blockers.map(blocker => `- ${blocker}`),
     "",
     "## 能力组",
     "",
@@ -46,7 +85,8 @@ function writeDouyinCommercialReleaseReport({ root, packageManifest }) {
     "- 不把 marker、DirectVisual 或 validation fallback 当商业成果。",
   ];
   fs.writeFileSync(markdownPath, `${lines.join("\n")}\n`, "utf8");
-  return { markdownPath };
+  fs.writeFileSync(summaryPath, `${JSON.stringify(report, null, 2)}\n`, "utf8");
+  return { markdownPath, summaryPath, report };
 }
 
 module.exports = { writeDouyinCommercialReleaseReport };

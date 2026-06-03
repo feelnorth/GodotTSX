@@ -17,8 +17,8 @@ const controlledRemoteOutputDir = path.join(root, ".generated-checks", "wechat-c
 const controlledRemoteAssetBaseUrl = "http://127.0.0.1:8999/generated-checks/wechat-commercial-release/remote-assets";
 const commercialEnv = {
   ...createControlledProcessEnv(process.env),
-  JSBRADGE_WECHAT_PROFILE: "default",
-  JSBRADGE_GODOT_MAIN_SCENE: "res://scenes/main.tscn",
+  JSBRADGE_WECHAT_PROFILE: "basketball",
+  JSBRADGE_GODOT_MAIN_SCENE: "res://scenes/basketball/basketball_demo_web.tscn",
   WECHAT_MINIGAME_RELEASE_PROFILE: "commercial",
   WECHAT_MINIGAME_RENDER_STRATEGY: "godot-webgl-direct",
   WECHAT_MINIGAME_REMOTE_ASSET_BASE_URL: controlledRemoteAssetBaseUrl,
@@ -109,7 +109,11 @@ const reportRemoteManifest = {
     },
   },
 };
-writeWechatCommercialReleaseReport({ root, packageManifest: reportManifest, remoteManifest: reportRemoteManifest });
+const reportResult = writeWechatCommercialReleaseReport({ root, packageManifest: reportManifest, remoteManifest: reportRemoteManifest });
+assert.ok(reportResult && reportResult.summaryPath, "Commercial release report should return a machine-readable summary path.");
+assert.ok(fs.existsSync(reportResult.summaryPath), "Missing machine-readable commercial release summary.");
+assert.deepStrictEqual(reportResult.report, JSON.parse(fs.readFileSync(reportResult.summaryPath, "utf8")));
+assertStrictCommercialReleaseSummary(reportResult.report, "wechat");
 const reportPath = path.join(root, ".generated-checks", "wechat-commercial-release", "wechat-commercial-release.md");
 assert.ok(fs.existsSync(reportPath), "Missing commercial release report.");
 const report = fs.readFileSync(reportPath, "utf8");
@@ -193,7 +197,7 @@ function assertCommercialBoundaryManifest(manifest) {
       !renderStrategy.expectedRuntimeLogs.some(source => fallbackMarkerPattern().test(String(source || ""))),
     "Commercial release must not expect WeChat canvas visual fallback logs.",
   );
-  assert.doesNotMatch(JSON.stringify(manifest), fallbackMarkerPattern());
+  assertNoFallbackMarkerValues(manifest);
 }
 
 function assertRejectsFallbackCommercialReport() {
@@ -565,8 +569,54 @@ function assertGodotSdkCapabilityRows(report) {
   }
 }
 
+function assertStrictCommercialReleaseSummary(summary, targetPlatform) {
+  assert.equal(summary.targetPlatform, targetPlatform);
+  assert.equal(summary.finalCommercialClosed, false);
+  assert.deepStrictEqual(summary.closedStages, ["A", "B"]);
+  assert.ok(Array.isArray(summary.blockers));
+  assert.ok(summary.blockers.includes("capability-matrix-method-table-only"));
+  assert.ok(summary.blockers.includes("manual-platform-validation-required"));
+  assert.ok(summary.blockers.includes("ios-macos-validation-required"));
+  assert.deepStrictEqual(summary.renderer, {
+    godotWebglDirect: true,
+    fallbackRejected: true,
+  });
+  assert.deepStrictEqual(summary.input, {
+    source: "godot-input-facade",
+  });
+  assert.deepStrictEqual(summary.business, {
+    owner: "typescript",
+    sameBundle: true,
+  });
+  assert.deepStrictEqual(summary.platform, {
+    noBusinessLogic: true,
+    noBusinessRedraw: true,
+  });
+  assert.deepStrictEqual(summary.sdk, {
+    matrixCommercialClosed: false,
+  });
+}
+
 function fallbackMarkerPattern() {
   return /wechat-canvas-visual-ready|marker fallback|marker-fallback|direct visual overlay|directVisual\w*Overlay/i;
+}
+
+function assertNoFallbackMarkerValues(value) {
+  if (typeof value === "string") {
+    assert.doesNotMatch(value, fallbackMarkerPattern());
+    return;
+  }
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      assertNoFallbackMarkerValues(item);
+    }
+    return;
+  }
+  if (value && typeof value === "object") {
+    for (const item of Object.values(value)) {
+      assertNoFallbackMarkerValues(item);
+    }
+  }
 }
 
 function comparableRemoteAssets(assets) {

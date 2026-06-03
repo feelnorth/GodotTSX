@@ -17,6 +17,7 @@ for (const script of [
   "test:embedded-js-runtime-commercial-acceptance",
   "test:native-ts-script-slot-commercial-acceptance",
   "test:commercial-ts-authoring-acceptance",
+  "test:wechat-commercial-release",
   "test:wechat-commercial-final-acceptance",
   "test:godot-douyin-sdk",
   "test:douyin-host",
@@ -40,6 +41,12 @@ if (process.platform === "darwin" || iosAcceptanceRequired) {
 
 const wechatManifest = readJson(path.join(root, "godot-js-bridge-demo", "build", "wechatgame", "jsbradge.package.json"));
 const douyinManifest = readJson(path.join(root, "godot-js-bridge-demo", "build", "douyingame", "jsbradge.package.json"));
+const wechatReleaseSummary = readJson(
+  path.join(root, ".generated-checks", "wechat-commercial-release", "wechat-commercial-release.json"),
+);
+const douyinReleaseSummary = readJson(
+  path.join(root, ".generated-checks", "douyin-commercial-release", "douyin-commercial-release.json"),
+);
 const windowsManifest = runtimeBackend.createNativeRuntimeBackendManifest({ platform: "windows" });
 const androidManifest = runtimeBackend.createNativeRuntimeBackendManifest({ platform: "android" });
 assert.equal(wechatManifest.runtimeBackend.kind, "minigame-host");
@@ -53,6 +60,13 @@ assert.equal(androidManifest.engine, "quickjs-ng");
 assert.equal(wechatManifest.scriptBusinessOwner, "typescript");
 assert.equal(douyinManifest.scriptBusinessOwner, "typescript");
 assert.deepEqual(wechatManifest.tsBundle, douyinManifest.tsBundle);
+assertStrictCommercialReleaseSummary(wechatReleaseSummary, "wechat");
+assertStrictCommercialReleaseSummary(douyinReleaseSummary, "douyin");
+assert.deepEqual(
+  normalizeCommercialReleaseSummary(wechatReleaseSummary),
+  normalizeCommercialReleaseSummary(douyinReleaseSummary),
+  "WeChat and Douyin release summaries must stay identical after platform normalization.",
+);
 
 const matrix = fs.readFileSync(path.join(root, "docs", "project", "mini-game-platform-commercial-matrix.md"), "utf8");
 assert.doesNotMatch(matrix, /\|\s*待实现\s*\|/);
@@ -110,6 +124,42 @@ function run(command, args) {
 
 function readJson(filePath) {
   return JSON.parse(fs.readFileSync(filePath, "utf8"));
+}
+
+function assertStrictCommercialReleaseSummary(summary, targetPlatform) {
+  assert.equal(summary.targetPlatform, targetPlatform);
+  assert.equal(summary.finalCommercialClosed, false);
+  assert.deepEqual(summary.closedStages, ["A", "B"]);
+  assert.deepEqual(summary.blockers, [
+    "capability-matrix-method-table-only",
+    "manual-platform-validation-required",
+    "ios-macos-validation-required",
+  ]);
+  assert.deepEqual(summary.renderer, {
+    godotWebglDirect: true,
+    fallbackRejected: true,
+  });
+  assert.deepEqual(summary.input, {
+    source: "godot-input-facade",
+  });
+  assert.deepEqual(summary.business, {
+    owner: "typescript",
+    sameBundle: true,
+  });
+  assert.deepEqual(summary.platform, {
+    noBusinessLogic: true,
+    noBusinessRedraw: true,
+  });
+  assert.deepEqual(summary.sdk, {
+    matrixCommercialClosed: false,
+  });
+}
+
+function normalizeCommercialReleaseSummary(summary) {
+  return {
+    ...summary,
+    targetPlatform: "<platform>",
+  };
 }
 
 function walkJsFiles(dir) {

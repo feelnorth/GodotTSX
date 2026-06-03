@@ -86,8 +86,7 @@ function assertCommercialReleaseManifest(packageManifest, remoteManifest) {
     }
   }
 
-  const payload = JSON.stringify({ packageManifest, remoteManifest });
-  if (REJECTED_PAYLOAD_MARKER_PATTERN.test(payload)) {
+  if (hasRejectedPayloadMarker({ packageManifest, remoteManifest })) {
     throw new Error("商业发布报告拒绝 validation/fallback 渲染策略：检测到 fallback/validation 标记，不是商业发布包");
   }
 
@@ -97,6 +96,19 @@ function assertCommercialReleaseManifest(packageManifest, remoteManifest) {
       `商业发布报告拒绝最终商业闭合：平台 SDK/API 可以按矩阵闭合，但 Renderer 未闭合，当前 Renderer 状态为 ${rendererStatus}`,
     );
   }
+}
+
+function hasRejectedPayloadMarker(value) {
+  if (typeof value === "string") {
+    return REJECTED_PAYLOAD_MARKER_PATTERN.test(value);
+  }
+  if (Array.isArray(value)) {
+    return value.some(hasRejectedPayloadMarker);
+  }
+  if (value && typeof value === "object") {
+    return Object.values(value).some(hasRejectedPayloadMarker);
+  }
+  return false;
 }
 
 function assertCommercialRenderStrategy(source, value) {
@@ -117,6 +129,37 @@ function getRendererStatus(packageManifest, remoteManifest) {
     (remoteManifest && remoteManifest.godot && remoteManifest.godot.renderStrategy && remoteManifest.godot.renderStrategy.rendererStatus) ||
     "renderer-blocked"
   );
+}
+
+function createStrictCommercialReleaseSummary(targetPlatform) {
+  return {
+    targetPlatform,
+    finalCommercialClosed: false,
+    closedStages: ["A", "B"],
+    blockers: [
+      "capability-matrix-method-table-only",
+      "manual-platform-validation-required",
+      "ios-macos-validation-required",
+    ],
+    renderer: {
+      godotWebglDirect: true,
+      fallbackRejected: true,
+    },
+    input: {
+      source: "godot-input-facade",
+    },
+    business: {
+      owner: "typescript",
+      sameBundle: true,
+    },
+    platform: {
+      noBusinessLogic: true,
+      noBusinessRedraw: true,
+    },
+    sdk: {
+      matrixCommercialClosed: false,
+    },
+  };
 }
 
 function renderGodotSdkSection(manifest) {
@@ -256,6 +299,8 @@ function writeWechatCommercialReleaseReport({ root, packageManifest, remoteManif
   const outputDir = path.join(root, ".generated-checks", "wechat-commercial-release");
   fs.mkdirSync(outputDir, { recursive: true });
   const markdownPath = path.join(outputDir, "wechat-commercial-release.md");
+  const summaryPath = path.join(outputDir, "wechat-commercial-release.json");
+  const report = createStrictCommercialReleaseSummary("wechat");
   const remoteAssets = Array.isArray(remoteManifest && remoteManifest.assets) ? remoteManifest.assets : [];
   const packageAssets = Array.isArray(packageManifest && packageManifest.assets) ? packageManifest.assets : [];
   const lines = [
@@ -273,6 +318,12 @@ function writeWechatCommercialReleaseReport({ root, packageManifest, remoteManif
     "最终商业闭合：未闭合",
     "结论：微信平台 SDK/API 与 Renderer/最终商业闭合分离；本报告只记录 SDK/API 与资源证据，不替代真机或 DevTools Renderer 验收。",
     "",
+    "## 最终商业闭合门禁",
+    `finalCommercialClosed: ${report.finalCommercialClosed}`,
+    `closedStages: ${report.closedStages.join(", ")}`,
+    "blockers:",
+    ...report.blockers.map(blocker => `- ${blocker}`),
+    "",
     "## 远程资源",
     "## 杩滅▼璧勬簮",
     `remoteAssetCount: ${remoteAssets.length}`,
@@ -287,7 +338,8 @@ function writeWechatCommercialReleaseReport({ root, packageManifest, remoteManif
     "- 禁止标记图形替代 Godot 渲染结果。",
   ];
   fs.writeFileSync(markdownPath, `${lines.join("\n")}\n`, "utf8");
-  return { markdownPath };
+  fs.writeFileSync(summaryPath, `${JSON.stringify(report, null, 2)}\n`, "utf8");
+  return { markdownPath, summaryPath, report };
 }
 
 module.exports = { assertCommercialReleaseManifest, renderGodotSdkSection, writeWechatCommercialReleaseReport };

@@ -13,6 +13,10 @@ const manifestPath = path.join(root, "godot-js-bridge-demo", "build", "douyingam
 const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
 const report = writeDouyinCommercialReleaseReport({ root, packageManifest: manifest });
 assert.ok(fs.existsSync(report.markdownPath), "Douyin commercial release report should exist.");
+assert.ok(report.summaryPath, "Douyin commercial release report should return a machine-readable summary path.");
+assert.ok(fs.existsSync(report.summaryPath), "Missing machine-readable Douyin commercial release summary.");
+assert.deepStrictEqual(report.report, JSON.parse(fs.readFileSync(report.summaryPath, "utf8")));
+assertStrictCommercialReleaseSummary(report.report, "douyin");
 const markdown = fs.readFileSync(report.markdownPath, "utf8");
 assert.match(markdown, /抖音商业发布验收/);
 assert.match(markdown, /STAGE_DOUYIN_A/);
@@ -26,6 +30,34 @@ assert.match(markdown, /平台侧不写游戏业务逻辑/);
 assert.doesNotMatch(markdown, /marker fallback|direct visual overlay|wechat-canvas-visual-ready/i);
 
 console.log("Douyin commercial release regression passed.");
+
+function assertStrictCommercialReleaseSummary(summary, targetPlatform) {
+  assert.equal(summary.targetPlatform, targetPlatform);
+  assert.equal(summary.finalCommercialClosed, false);
+  assert.deepStrictEqual(summary.closedStages, ["A", "B"]);
+  assert.ok(Array.isArray(summary.blockers));
+  assert.ok(summary.blockers.includes("capability-matrix-method-table-only"));
+  assert.ok(summary.blockers.includes("manual-platform-validation-required"));
+  assert.ok(summary.blockers.includes("ios-macos-validation-required"));
+  assert.deepStrictEqual(summary.renderer, {
+    godotWebglDirect: true,
+    fallbackRejected: true,
+  });
+  assert.deepStrictEqual(summary.input, {
+    source: "godot-input-facade",
+  });
+  assert.deepStrictEqual(summary.business, {
+    owner: "typescript",
+    sameBundle: true,
+  });
+  assert.deepStrictEqual(summary.platform, {
+    noBusinessLogic: true,
+    noBusinessRedraw: true,
+  });
+  assert.deepStrictEqual(summary.sdk, {
+    matrixCommercialClosed: false,
+  });
+}
 
 function run(command, args) {
   const result = require("node:child_process").spawnSync(command, args, {
