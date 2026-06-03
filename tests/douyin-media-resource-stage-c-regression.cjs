@@ -9,7 +9,8 @@ const vm = require("node:vm");
 const root = path.resolve(__dirname, "..");
 const sdkDir = path.join(root, "douyin-host", "godot-sdk");
 const ttMock = loadModule(path.join(root, "douyin-host", "tt-mock.js"));
-const sdk = loadSdk(ttMock.createTtMock());
+const tt = ttMock.createTtMock();
+const sdk = loadSdk(tt);
 
 for (const fileName of [
   "fs.js",
@@ -59,9 +60,22 @@ assert.equal(sdk.audio.destroyAudio(audio.id).ok, true);
 assert.equal(sdk.font.loadFont("res://fonts/main.ttf").value.family, "GodotFont");
 assert.equal(sdk.texture.createTextureDescriptor("res://textures/ball.png").value.kind, "godot-resource");
 assert.equal(sdk.video.createVideo({ src: "res://intro.mp4" }).ok, true);
-assert.equal(sdk.recorder.getRecorderManager().value.onStart(() => {}).ok, true);
+const recorder = sdk.recorder.getRecorderManager().value;
+const offRecorderStart = recorder.onStart(() => {});
+assert.equal(offRecorderStart.ok, true);
+assert.equal(typeof offRecorderStart.value, "function");
+assert.equal(typeof tt.__callbacks.recorderStart, "function");
+offRecorderStart.value();
+assert.equal(tt.__callbacks.recorderStart, undefined);
 assert.equal(sdk.camera.createCameraContext().ok, true);
-assert.equal(sdk.gameRecorder.getGameRecorderManager().value.start({ duration: 10 }).ok, true);
+const gameRecorder = sdk.gameRecorder.getGameRecorderManager().value;
+const offGameRecorderStart = gameRecorder.onStart(() => {});
+assert.equal(offGameRecorderStart.ok, true);
+assert.equal(typeof offGameRecorderStart.value, "function");
+assert.equal(typeof tt.__callbacks.gameRecorderStart, "function");
+offGameRecorderStart.value();
+assert.equal(tt.__callbacks.gameRecorderStart, undefined);
+assert.equal(gameRecorder.start({ duration: 10 }).ok, true);
 assert.equal(sdk.videoDecoder.createVideoDecoder({ source: "res://intro.mp4" }).ok, true);
 
 console.log("Douyin media resource stage C regression passed.");

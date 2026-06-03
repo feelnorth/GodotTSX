@@ -16,13 +16,25 @@
 
   function createSystem(options) {
     var tt = (options || {}).tt || {};
+    function on(apiName, offName, handler) {
+      if (typeof handler !== 'function') return response.fail('INVALID_EVENT_LISTENER', 'Listener is required');
+      if (typeof tt[apiName] !== 'function') return response.unavailable(apiName);
+      try {
+        tt[apiName](handler);
+        return response.ok(function unsubscribe() {
+          if (typeof tt[offName] === 'function') tt[offName](handler);
+        });
+      } catch (error) {
+        return response.normalizeError(error, 'SYSTEM_EVENT_FAILED');
+      }
+    }
     return {
       getSystemInfoSync: function () { return response.callHostSync(tt, 'getSystemInfoSync'); },
       getWindowInfo: function () { return response.callHostSync(tt, 'getWindowInfo'); },
       getLaunchOptionsSync: function () { return response.callHostSync(tt, 'getLaunchOptionsSync'); },
-      onError: function (handler) { return response.callHostSync(tt, 'onError', handler); },
+      onError: function (handler) { return on('onError', 'offError', handler); },
       offError: function (handler) { return response.callHostSync(tt, 'offError', handler); },
-      onUnhandledRejection: function (handler) { return response.callHostSync(tt, 'onUnhandledRejection', handler); },
+      onUnhandledRejection: function (handler) { return on('onUnhandledRejection', 'offUnhandledRejection', handler); },
       offUnhandledRejection: function (handler) { return response.callHostSync(tt, 'offUnhandledRejection', handler); },
     };
   }

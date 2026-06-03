@@ -115,8 +115,11 @@
       getUpdateManager: function () {
         return {
           onCheckForUpdate: function (handler) { callbacks.updateCheck = handler; },
+          offCheckForUpdate: function () { delete callbacks.updateCheck; },
           onUpdateReady: function (handler) { callbacks.updateReady = handler; },
+          offUpdateReady: function () { delete callbacks.updateReady; },
           onUpdateFailed: function (handler) { callbacks.updateFailed = handler; },
+          offUpdateFailed: function () { delete callbacks.updateFailed; },
           applyUpdate: function () {},
         };
       },
@@ -218,6 +221,7 @@
       getRecorderManager: function () {
         return {
           onStart: function (handler) { callbacks.recorderStart = handler; },
+          offStart: function () { delete callbacks.recorderStart; },
           start: function () {},
           stop: function () {},
         };
@@ -234,6 +238,7 @@
           start: function () {},
           stop: function () {},
           onStart: function (handler) { callbacks.gameRecorderStart = handler; },
+          offStart: function () { delete callbacks.gameRecorderStart; },
         };
       },
       createVideoDecoder: function () {
@@ -262,16 +267,23 @@
         return { kind: 'douyin-open-data-context', postMessage: function () {} };
       },
       createRewardedVideoAd: function () {
+        var handlers = Object.create(null);
         return {
           show: function () { return Promise.resolve({}); },
           load: function () { return Promise.resolve({}); },
-          onClose: function () {},
+          onClose: function (handler) { handlers.close = handler; },
+          offClose: function () { delete handlers.close; },
+          __handlers: handlers,
         };
       },
       createInterstitialAd: function () {
+        var handlers = Object.create(null);
         return {
           show: function () { return Promise.resolve({}); },
           load: function () { return Promise.resolve({}); },
+          onClose: function (handler) { handlers.close = handler; },
+          offClose: function () { delete handlers.close; },
+          __handlers: handlers,
         };
       },
       openBluetoothAdapter: function (options) {

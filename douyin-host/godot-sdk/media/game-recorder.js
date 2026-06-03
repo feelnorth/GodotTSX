@@ -18,8 +18,21 @@
     return {
       start: function (payload) { return call(manager, 'start', payload || {}); },
       stop: function () { return call(manager, 'stop'); },
-      onStart: function (handler) { return call(manager, 'onStart', handler); },
+      onStart: function (handler) { return on(manager, 'onStart', 'offStart', handler); },
     };
+  }
+
+  function on(target, onName, offName, handler) {
+    if (typeof handler !== 'function') return response.fail('INVALID_EVENT_LISTENER', 'Listener is required');
+    if (!target || typeof target[onName] !== 'function') return response.unavailable('gameRecorder.' + onName);
+    try {
+      target[onName](handler);
+      return response.ok(function unsubscribe() {
+        if (typeof target[offName] === 'function') target[offName](handler);
+      });
+    } catch (error) {
+      return response.normalizeError(error, 'GAME_RECORDER_FAILED');
+    }
   }
 
   function call(target, method, payload) {

@@ -27,11 +27,22 @@ for (const name of ["system", "logger", "update", "keyboard", "sensors", "networ
 assert.equal(sdk.system.getSystemInfoSync().value.platform, "devtools");
 assert.equal(sdk.system.getWindowInfo().value.windowWidth, 960);
 assert.equal(sdk.system.getLaunchOptionsSync().value.scene, "douyin-devtools");
-assert.equal(sdk.system.onError(() => {}).ok, true);
+const offSystemError = sdk.system.onError(() => {});
+assert.equal(offSystemError.ok, true);
+assert.equal(typeof offSystemError.value, "function");
+assert.equal(typeof tt.__callbacks.error, "function");
+offSystemError.value();
+assert.equal(tt.__callbacks.error, undefined);
 
 assert.equal(sdk.logger.getLogManager().value.log("stage-b").ok, true);
 assert.equal(sdk.logger.getRealtimeLogManager().value.info("stage-b").ok, true);
-assert.equal(sdk.update.getUpdateManager().value.onCheckForUpdate(() => {}).ok, true);
+const updateManager = sdk.update.getUpdateManager().value;
+const offUpdateCheck = updateManager.onCheckForUpdate(() => {});
+assert.equal(offUpdateCheck.ok, true);
+assert.equal(typeof offUpdateCheck.value, "function");
+assert.equal(typeof tt.__callbacks.updateCheck, "function");
+offUpdateCheck.value();
+assert.equal(tt.__callbacks.updateCheck, undefined);
 
 const offKeyboardInput = sdk.keyboard.onKeyboardInput(() => {});
 assert.equal(offKeyboardInput.ok, true);

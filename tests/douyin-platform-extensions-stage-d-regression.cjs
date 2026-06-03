@@ -9,7 +9,8 @@ const vm = require("node:vm");
 const root = path.resolve(__dirname, "..");
 const sdkDir = path.join(root, "douyin-host", "godot-sdk");
 const ttMock = loadModule(path.join(root, "douyin-host", "tt-mock.js"));
-const sdk = loadSdk(ttMock.createTtMock());
+const tt = ttMock.createTtMock();
+const sdk = loadSdk(tt);
 
 for (const fileName of [
   "auth.js",
@@ -39,7 +40,14 @@ assert.equal(sdk.auth.authorize({ scope: "scope.userInfo" }).ok, true);
 assert.equal(sdk.user.getUserInfo({}).ok, true);
 assert.equal(sdk.share.shareAppMessage({ title: "hello" }).ok, true);
 assert.equal(sdk.openData.getOpenDataContext().value.kind, "douyin-open-data-context");
-assert.equal(sdk.ad.createRewardedVideoAd({ adUnitId: "ad" }).value.show().ok, true);
+const rewardedAd = sdk.ad.createRewardedVideoAd({ adUnitId: "ad" }).value;
+assert.equal(rewardedAd.show().ok, true);
+const offAdClose = rewardedAd.onClose(() => {});
+assert.equal(offAdClose.ok, true);
+assert.equal(typeof offAdClose.value, "function");
+assert.equal(typeof rewardedAd.nativeAd.__handlers.close, "function");
+offAdClose.value();
+assert.equal(rewardedAd.nativeAd.__handlers.close, undefined);
 assert.equal(sdk.cloud.callFunction({ name: "ping" }).code, "PLATFORM_API_UNAVAILABLE");
 assert.equal(sdk.gameClub.createGameClubButton({}).code, "PLATFORM_API_UNAVAILABLE");
 assert.equal(sdk.chat.joinVoIPChat({}).code, "PLATFORM_API_UNAVAILABLE");
@@ -48,11 +56,22 @@ assert.equal(sdk.bluetooth.createBLEConnection({ deviceId: "device" }).ok, true)
 
 const tcp = sdk.tcpSocket.createTCPSocket().value;
 assert.equal(tcp.connect({ address: "127.0.0.1", port: 80 }).ok, true);
-assert.equal(tcp.onMessage(() => {}).ok, true);
+const offTcpMessage = tcp.onMessage(() => {});
+assert.equal(offTcpMessage.ok, true);
+assert.equal(typeof offTcpMessage.value, "function");
+assert.equal(typeof tcp.nativeSocket.__handlers.message, "function");
+offTcpMessage.value();
+assert.equal(tcp.nativeSocket.__handlers.message, undefined);
 assert.equal(tcp.close().ok, true);
 const udp = sdk.udpSocket.createUDPSocket().value;
 assert.equal(udp.bind(0).ok, true);
 assert.equal(udp.send({ address: "127.0.0.1", port: 80, message: "x" }).ok, true);
+const offUdpMessage = udp.onMessage(() => {});
+assert.equal(offUdpMessage.ok, true);
+assert.equal(typeof offUdpMessage.value, "function");
+assert.equal(typeof udp.nativeSocket.__handlers.message, "function");
+offUdpMessage.value();
+assert.equal(udp.nativeSocket.__handlers.message, undefined);
 assert.equal(udp.close().ok, true);
 
 console.log("Douyin platform extensions stage D regression passed.");

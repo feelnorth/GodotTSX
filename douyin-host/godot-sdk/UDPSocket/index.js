@@ -20,9 +20,22 @@
       bind: function (port) { return call(socket, 'bind', port); },
       send: function (payload) { return call(socket, 'send', payload || {}); },
       close: function () { return call(socket, 'close'); },
-      onMessage: function (handler) { return call(socket, 'onMessage', handler); },
+      onMessage: function (handler) { return on(socket, 'onMessage', 'offMessage', handler); },
       offMessage: function (handler) { return call(socket, 'offMessage', handler); },
     };
+  }
+
+  function on(socket, onName, offName, handler) {
+    if (typeof handler !== 'function') return response.fail('INVALID_EVENT_LISTENER', 'Listener is required');
+    if (!socket || typeof socket[onName] !== 'function') return response.unavailable('udpSocket.' + onName);
+    try {
+      socket[onName](handler);
+      return response.ok(function unsubscribe() {
+        if (typeof socket[offName] === 'function') socket[offName](handler);
+      });
+    } catch (error) {
+      return response.normalizeError(error, 'UDP_SOCKET_FAILED');
+    }
   }
 
   function call(socket, method, payload) {

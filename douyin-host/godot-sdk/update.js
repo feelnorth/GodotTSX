@@ -16,11 +16,24 @@
 
   function wrapUpdateManager(manager) {
     return {
-      onCheckForUpdate: function (handler) { return callManager(manager, 'onCheckForUpdate', handler); },
-      onUpdateReady: function (handler) { return callManager(manager, 'onUpdateReady', handler); },
-      onUpdateFailed: function (handler) { return callManager(manager, 'onUpdateFailed', handler); },
+      onCheckForUpdate: function (handler) { return onManager(manager, 'onCheckForUpdate', 'offCheckForUpdate', handler); },
+      onUpdateReady: function (handler) { return onManager(manager, 'onUpdateReady', 'offUpdateReady', handler); },
+      onUpdateFailed: function (handler) { return onManager(manager, 'onUpdateFailed', 'offUpdateFailed', handler); },
       applyUpdate: function () { return callManager(manager, 'applyUpdate'); },
     };
+  }
+
+  function onManager(manager, onName, offName, handler) {
+    if (typeof handler !== 'function') return response.fail('INVALID_EVENT_LISTENER', 'Listener is required');
+    if (!manager || typeof manager[onName] !== 'function') return response.unavailable('updateManager.' + onName);
+    try {
+      manager[onName](handler);
+      return response.ok(function unsubscribe() {
+        if (typeof manager[offName] === 'function') manager[offName](handler);
+      });
+    } catch (error) {
+      return response.normalizeError(error, 'UPDATE_MANAGER_FAILED');
+    }
   }
 
   function callManager(manager, method, payload) {
