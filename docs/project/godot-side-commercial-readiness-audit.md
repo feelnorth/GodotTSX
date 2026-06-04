@@ -99,3 +99,17 @@ npm run test:godot-editor-commercial-authoring-flow
 3. source map、断点、单步、变量查看、runtime console。
 4. TS 编辑器补全、跳转、文档索引。
 5. 长时间运行、GC、异常隔离和热重载状态迁移压测。
+
+## 5. 本阶段新增闭合
+
+- TS 异常诊断已标准化为 `jsbradge-diagnostic-v1`。
+- QuickJS 异常已输出 `stack` 和 `stackFrames`。
+- 编辑器工具链已提供 TS 脚本模板创建、manifest 校验、runtime snapshot 报告。
+- 原生 QuickJS-ng runtime 已提供 health、GC、dispatch 统计和长时间 dispatch 验收。
+- Backend capability matrix 已明确 QuickJS-ng 为当前已实装原生后端，V8/JSC 仍是后续实装项。
+
+仍未闭合：
+
+- iOS/macOS 设备验收。
+- V8/JSC 后端实装。
+- 完整断点、单步、变量查看级别的 TS 调试器。

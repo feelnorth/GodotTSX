@@ -25,6 +25,10 @@
       return { event: "input", inputCount: this.inputCount, input: context.input || null };
     }
 
+    throwDiagnosticsProbe(context) {
+      throw new Error("editor_commercial_diagnostics_probe:" + String(context.nodePath || ""));
+    }
+
     dispose() {
       return { event: "dispose" };
     }

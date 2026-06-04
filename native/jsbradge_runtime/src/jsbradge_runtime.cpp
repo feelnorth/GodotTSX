@@ -18,7 +18,11 @@ void JsBradgeRuntime::_bind_methods() {
   ClassDB::bind_method(D_METHOD("call_ts_instance", "event_type", "payload"), &JsBradgeRuntime::call_ts_instance);
   ClassDB::bind_method(D_METHOD("reload_bundle"), &JsBradgeRuntime::reload_bundle);
   ClassDB::bind_method(D_METHOD("get_runtime_snapshot"), &JsBradgeRuntime::get_runtime_snapshot);
+  ClassDB::bind_method(D_METHOD("get_runtime_health"), &JsBradgeRuntime::get_runtime_health);
+  ClassDB::bind_method(D_METHOD("run_runtime_gc"), &JsBradgeRuntime::run_runtime_gc);
   ClassDB::bind_method(D_METHOD("debug_snapshot"), &JsBradgeRuntime::debug_snapshot);
+  ClassDB::bind_method(D_METHOD("record_runtime_diagnostic", "diagnostic"), &JsBradgeRuntime::record_runtime_diagnostic);
+  ClassDB::bind_method(D_METHOD("get_recent_diagnostics"), &JsBradgeRuntime::get_recent_diagnostics);
   ClassDB::bind_method(
       D_METHOD("record_commercial_script_diagnostic", "diagnostic"),
       &JsBradgeRuntime::record_commercial_script_diagnostic);
@@ -62,6 +66,7 @@ Dictionary JsBradgeRuntime::load_bundle_manifest(const Dictionary &manifest) {
       "    type === 'godot.behaviour.update' ? 'update' :"
       "    type === 'godot.behaviour.physics_update' ? 'physicsUpdate' :"
       "    type === 'godot.behaviour.input' ? 'input' :"
+      "    type === 'godot.behaviour.debug_probe' ? 'throwDiagnosticsProbe' :"
       "    type === 'godot.behaviour.dispose' ? 'dispose' : '';"
       "  if (!method || typeof instance[method] !== 'function') return { ok:true, skipped:true, method };"
       "  const value = instance[method](payload);"
@@ -116,6 +121,7 @@ Dictionary JsBradgeRuntime::load_bundle_manifest(const Dictionary &manifest) {
 
 Dictionary JsBradgeRuntime::dispatch_behaviour_event(const Dictionary &event) {
   const uint64_t started = Time::get_singleton()->get_ticks_usec();
+  dispatch_count += 1;
   recent_events.push_back(event);
   while (recent_events.size() > 200) {
     recent_events.remove_at(0);
@@ -135,6 +141,7 @@ Dictionary JsBradgeRuntime::dispatch_behaviour_event(const Dictionary &event) {
   }
   const bool js_ok = !js_result.has("ok") || bool(Variant(js_result["ok"]));
   if (!js_ok) {
+    failed_dispatch_count += 1;
     Dictionary diagnostic;
     diagnostic["code"] = "runtime.dispatch.exception";
     diagnostic["severity"] = "error";
@@ -146,7 +153,8 @@ Dictionary JsBradgeRuntime::dispatch_behaviour_event(const Dictionary &event) {
     diagnostic["line"] = int64_t(js_result.get("line", 0));
     diagnostic["column"] = int64_t(js_result.get("column", 0));
     diagnostic["stack"] = String(js_result.get("stack", ""));
-    record_diagnostic(diagnostic);
+    diagnostic["stackFrames"] = js_result.get("stackFrames", Array());
+    record_runtime_diagnostic(diagnostic);
   }
   return dispatchResult;
 }
@@ -201,6 +209,7 @@ Dictionary JsBradgeRuntime::reload_bundle() {
   result["code"] = "runtime.backend.reload";
   result["bundleName"] = bundle_name;
   result["engine"] = "quickjs-ng";
+  last_reload_unix_ms = Time::get_singleton()->get_ticks_msec();
   return result;
 }
 
@@ -223,11 +232,43 @@ Dictionary JsBradgeRuntime::debug_snapshot() const {
   return get_runtime_snapshot();
 }
 
+Dictionary JsBradgeRuntime::get_runtime_health() const {
+  Dictionary health;
+  health["initialized"] = initialized;
+  health["bundleLoaded"] = bundle_loaded;
+  health["bundleName"] = bundle_name;
+  health["dispatchCount"] = int64_t(dispatch_count);
+  health["failedDispatchCount"] = int64_t(failed_dispatch_count);
+  health["lastReloadUnixMs"] = int64_t(last_reload_unix_ms);
+  health["quickjs"] = quickjs.get_runtime_stats();
+  return health;
+}
+
+void JsBradgeRuntime::run_runtime_gc() {
+  quickjs.run_gc();
+}
+
 void JsBradgeRuntime::record_commercial_script_diagnostic(const Dictionary &diagnostic) {
   commercial_script_diagnostics.push_back(diagnostic);
   while (commercial_script_diagnostics.size() > 200) {
     commercial_script_diagnostics.remove_at(0);
   }
+}
+
+void JsBradgeRuntime::record_runtime_diagnostic(const Dictionary &diagnostic) {
+  Dictionary normalized = diagnostic.duplicate(true);
+  normalized["diagnosticSchemaVersion"] = "jsbradge-diagnostic-v1";
+  if (!normalized.has("severity")) {
+    normalized["severity"] = "error";
+  }
+  if (!normalized.has("sourceMapIdentity")) {
+    normalized["sourceMapIdentity"] = String(normalized.get("sourcePath", ""));
+  }
+  record_diagnostic(normalized);
+}
+
+Array JsBradgeRuntime::get_recent_diagnostics() const {
+  return recent_diagnostics.duplicate(true);
 }
 
 void JsBradgeRuntime::register_script_instance() {
@@ -252,6 +293,8 @@ void JsBradgeRuntime::dispose_runtime() {
   commercial_script_diagnostics.clear();
   loaded_bundle_manifest.clear();
   script_records.clear();
+  dispatch_count = 0;
+  failed_dispatch_count = 0;
 }
 
 Dictionary JsBradgeRuntime::make_dispatch_error(const String &code, const String &message, const Dictionary &payload) const {

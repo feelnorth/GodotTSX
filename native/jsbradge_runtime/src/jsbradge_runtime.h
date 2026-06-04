@@ -23,7 +23,11 @@ public:
   Dictionary call_ts_instance(const String &event_type, const Dictionary &payload);
   Dictionary reload_bundle();
   Dictionary get_runtime_snapshot() const;
+  Dictionary get_runtime_health() const;
+  void run_runtime_gc();
   Dictionary debug_snapshot() const;
+  void record_runtime_diagnostic(const Dictionary &diagnostic);
+  Array get_recent_diagnostics() const;
   void record_commercial_script_diagnostic(const Dictionary &diagnostic);
   void register_script_instance();
   void unregister_script_instance();
@@ -44,6 +48,9 @@ private:
   Dictionary loaded_bundle_manifest;
   Dictionary script_records;
   QuickJsRuntime quickjs;
+  uint64_t dispatch_count = 0;
+  uint64_t failed_dispatch_count = 0;
+  uint64_t last_reload_unix_ms = 0;
 
   Dictionary make_dispatch_error(const String &code, const String &message, const Dictionary &payload) const;
   Dictionary make_dispatch_ok(const String &event_type, const Dictionary &payload, const Dictionary &js_result, uint64_t duration_usec) const;

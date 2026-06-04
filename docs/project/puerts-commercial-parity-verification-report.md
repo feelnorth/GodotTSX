@@ -134,3 +134,11 @@ node tests/run-godot-android-embedded-export.cjs
 - 平台 SDK、资源收集、启动诊断、包结构、发布检查已有商业化基线。
 
 全平台商业最终闭合仍需 iOS/macOS 设备验收，以及 manifest 全矩阵字段收口后再声明。
+
+## Godot TS 开发工作流新增对齐
+
+- 对齐 Puerts 的“业务逻辑由 TS 承担”方向：Godot 节点生命周期已进入 TS class instance。
+- 对齐 Puerts 的“启动和运行诊断可读”方向：新增标准化 diagnostics、runtime health、backend capability。
+- 对齐 Puerts 的“商业开发工具链”方向：新增 TS 脚本模板创建、manifest 校验、runtime snapshot 报告和 Godot headless 自动验收。
+- 未声明对齐 Puerts 的完整调试器：断点、单步、变量查看仍是后续实装项。
+- 未声明 V8/JSC 后端进入完成状态：当前 capability matrix 只允许 QuickJS-ng 作为当前可用原生后端通过商业验收。

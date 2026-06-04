@@ -2,6 +2,7 @@ const jsRuntimeBackendKinds = ["native-embedded", "minigame-host", "node-dev"];
 const jsRuntimeEngines = [
     "quickjs",
     "quickjs-ng",
+    "v8",
     "javascriptcore",
     "wechat-jsvm",
     "douyin-jsvm",

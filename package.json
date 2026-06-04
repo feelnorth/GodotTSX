@@ -127,7 +127,17 @@
     "test:native-inspector-exports": "node tests/native-inspector-exports-regression.cjs",
     "test:native-editor-debug-diagnostics": "node tests/native-editor-debug-diagnostics-regression.cjs",
     "test:native-runtime-backend-selector": "node tests/native-runtime-backend-selector-regression.cjs",
-    "test:godot-editor-commercial-authoring-flow": "npm run test:generator && npm run test:real-godot-api && npm run test:native-editor-runtime-dispatch && npm run test:native-inspector-exports && npm run test:native-editor-debug-diagnostics && npm run test:native-runtime-backend-selector && npm run test:godot-editor-commercial-runtime && npm run test:godot-windows-embedded-export && npm run test:godot-android-embedded-export"
+    "test:godot-editor-commercial-authoring-flow": "npm run test:generator && npm run test:real-godot-api && npm run test:native-editor-runtime-dispatch && npm run test:native-inspector-exports && npm run test:native-editor-debug-diagnostics && npm run test:native-runtime-backend-selector && npm run test:godot-editor-commercial-runtime && npm run test:godot-windows-embedded-export && npm run test:godot-android-embedded-export",
+    "test:native-debug-diagnostics-product": "node tests/native-debug-diagnostics-product-regression.cjs",
+    "test:godot-editor-debug-diagnostics": "node tests/run-godot-editor-debug-diagnostics-validation.cjs",
+    "create:commercial-ts-script": "node tools/jsbradge-editor/create-ts-script.cjs",
+    "test:editor-commercial-tooling": "node tests/editor-commercial-tooling-regression.cjs && node tools/jsbradge-editor/validate-commercial-authoring.cjs sample-game/editor-commercial-flow/jsbradge.bundle.json",
+    "test:godot-editor-tooling": "node tests/run-godot-editor-tooling-validation.cjs",
+    "test:native-runtime-hardening": "node tests/native-runtime-hardening-regression.cjs",
+    "test:godot-native-runtime-hardening": "node tests/run-godot-native-runtime-hardening-validation.cjs",
+    "test:runtime-backend-extension-design": "node tests/runtime-backend-extension-design-regression.cjs",
+    "test:native-platform-hardening": "npm run test:godot-windows-embedded-export && npm run test:godot-android-embedded-export",
+    "test:godot-ts-commercial-dev-workflow": "npm run test:godot-editor-commercial-authoring-flow && npm run test:native-debug-diagnostics-product && npm run test:godot-editor-debug-diagnostics && npm run test:editor-commercial-tooling && npm run test:godot-editor-tooling && npm run test:native-runtime-hardening && npm run test:godot-native-runtime-hardening && npm run test:runtime-backend-extension-design && npm run test:native-platform-hardening"
   },
   "devDependencies": {
     "miniprogram-automator": "0.12.1"

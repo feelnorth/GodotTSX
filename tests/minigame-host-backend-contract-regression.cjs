@@ -30,9 +30,12 @@ assert.equal(douyin.engine, "douyin-jsvm");
 
 const windows = runtimeBackend.createNativeRuntimeBackendManifest({ platform: "windows" });
 assert.deepEqual(windows, {
-  id: "windows-native",
+  id: "windows-quickjs-ng",
+  platform: "windows",
   kind: "native-embedded",
   engine: "quickjs-ng",
+  requestedEngine: "quickjs-ng",
+  availableEngines: ["quickjs-ng", "v8"],
   embeddedJsEngineIncluded: true,
   runtimeContract: "jsbradge-jsenv-v1",
 });

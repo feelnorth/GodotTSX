@@ -5,6 +5,7 @@ extern "C" {
 }
 
 #include <godot_cpp/variant/dictionary.hpp>
+#include <godot_cpp/variant/array.hpp>
 #include <godot_cpp/variant/string.hpp>
 
 namespace godot {
@@ -19,10 +20,14 @@ public:
   Dictionary call_function(const String &function_name, const Dictionary &payload);
   Dictionary set_global_json(const String &name, const Dictionary &value);
   Dictionary get_last_error() const;
+  void run_gc();
+  Dictionary get_runtime_stats() const;
   void dispose();
 
 private:
   Dictionary make_error(const String &code, const String &message, const String &filename = "") const;
+  Dictionary normalize_exception(JSValue exception, const String &filename) const;
+  Array parse_stack_frames(const String &stack_text, const String &filename) const;
   String dictionary_to_json(const Dictionary &value) const;
   Dictionary json_to_dictionary(const String &value) const;
 

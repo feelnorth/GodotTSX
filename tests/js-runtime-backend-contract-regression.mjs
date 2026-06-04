@@ -59,6 +59,12 @@ assert.deepEqual(validateRuntimeBackendDescriptor({
 }), ["backend.engine is invalid"]);
 
 assert.deepEqual(validateRuntimeBackendDescriptor({
+  id: "native-v8-design",
+  kind: "native-embedded",
+  engine: "v8",
+}), []);
+
+assert.deepEqual(validateRuntimeBackendDescriptor({
   id: "wechat",
   kind: "minigame-host",
   engine: "wechat-jsvm",

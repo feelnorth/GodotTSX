@@ -3,6 +3,7 @@ export type JsRuntimeBackendKind = "native-embedded" | "minigame-host" | "node-d
 export type JsRuntimeEngine =
   | "quickjs"
   | "quickjs-ng"
+  | "v8"
   | "javascriptcore"
   | "wechat-jsvm"
   | "douyin-jsvm"
@@ -14,6 +15,7 @@ const jsRuntimeBackendKinds = ["native-embedded", "minigame-host", "node-dev"] a
 const jsRuntimeEngines = [
   "quickjs",
   "quickjs-ng",
+  "v8",
   "javascriptcore",
   "wechat-jsvm",
   "douyin-jsvm",
@@ -29,6 +31,11 @@ export interface JsRuntimeBackendDescriptor {
   readonly id: string;
   readonly kind: JsRuntimeBackendKind;
   readonly engine: JsRuntimeEngine;
+}
+
+export interface JsRuntimeBackendCapabilityDescriptor {
+  readonly engine: JsRuntimeEngine;
+  readonly implemented: boolean;
 }
 
 export interface JsBundleManifest {

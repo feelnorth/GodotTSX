@@ -86,14 +86,7 @@ Dictionary QuickJsRuntime::call_function(const String &function_name, const Dict
 
   if (JS_IsException(call_result)) {
     JSValue exception = JS_GetException(context);
-    const char *message = JS_ToCString(context, exception);
-    Dictionary error = make_error("quickjs_exception", message == nullptr ? "QuickJS exception." : String(message), function_name);
-    JSValue stack = JS_GetPropertyStr(context, exception, "stack");
-    const char *stack_text = JS_ToCString(context, stack);
-    error["stack"] = stack_text == nullptr ? "" : String(stack_text);
-    JS_FreeCString(context, stack_text);
-    JS_FreeValue(context, stack);
-    JS_FreeCString(context, message);
+    Dictionary error = normalize_exception(exception, function_name);
     JS_FreeValue(context, exception);
     JS_FreeValue(context, call_result);
     last_error = error;
@@ -134,6 +127,19 @@ Dictionary QuickJsRuntime::get_last_error() const {
   return last_error.duplicate(true);
 }
 
+void QuickJsRuntime::run_gc() {
+  if (runtime != nullptr) {
+    JS_RunGC(runtime);
+  }
+}
+
+Dictionary QuickJsRuntime::get_runtime_stats() const {
+  Dictionary stats;
+  stats["initialized"] = runtime != nullptr && context != nullptr;
+  stats["lastError"] = last_error.duplicate(true);
+  return stats;
+}
+
 void QuickJsRuntime::dispose() {
   if (context != nullptr) {
     JS_FreeContext(context);
@@ -153,7 +159,53 @@ Dictionary QuickJsRuntime::make_error(const String &code, const String &message,
   error["error"] = code;
   error["message"] = message;
   error["filename"] = filename;
+  error["sourcePath"] = filename;
+  error["line"] = int64_t(0);
+  error["column"] = int64_t(0);
+  error["stackFrames"] = Array();
   return error;
+}
+
+Dictionary QuickJsRuntime::normalize_exception(JSValue exception, const String &filename) const {
+  Dictionary error;
+  const char *message = JS_ToCString(context, exception);
+  error["ok"] = false;
+  error["errorCode"] = "quickjs_exception";
+  error["error"] = "quickjs_exception";
+  error["message"] = message == nullptr ? "QuickJS exception." : String(message);
+  error["filename"] = filename;
+  error["sourcePath"] = filename;
+  error["line"] = int64_t(0);
+  error["column"] = int64_t(0);
+  JS_FreeCString(context, message);
+
+  JSValue stack = JS_GetPropertyStr(context, exception, "stack");
+  const char *stack_text = JS_ToCString(context, stack);
+  const String stack_string = stack_text == nullptr ? "" : String(stack_text);
+  error["stack"] = stack_string;
+  error["stackFrames"] = parse_stack_frames(stack_string, filename);
+  JS_FreeCString(context, stack_text);
+  JS_FreeValue(context, stack);
+  return error;
+}
+
+Array QuickJsRuntime::parse_stack_frames(const String &stack_text, const String &filename) const {
+  Array frames;
+  PackedStringArray lines = stack_text.split("\n");
+  for (int64_t index = 0; index < lines.size(); index += 1) {
+    const String line_text = lines[index].strip_edges();
+    if (line_text.is_empty()) {
+      continue;
+    }
+    Dictionary frame;
+    frame["raw"] = line_text;
+    frame["sourcePath"] = filename;
+    frame["line"] = int64_t(0);
+    frame["column"] = int64_t(0);
+    frame["functionName"] = line_text.get_slice(" ", 0);
+    frames.push_back(frame);
+  }
+  return frames;
 }
 
 String QuickJsRuntime::dictionary_to_json(const Dictionary &value) const {

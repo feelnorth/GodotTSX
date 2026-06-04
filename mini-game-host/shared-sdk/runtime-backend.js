@@ -40,16 +40,21 @@ function createNativeRuntimeBackendManifest(options) {
   if (!/^(editor|windows|android|ios|macos)$/.test(platform)) {
     throw new Error(`unsupported_native_platform:${platform}`);
   }
+  const matrix = createNativeRuntimeCapabilityMatrix();
   const availableByPlatform = {
-    editor: ["quickjs-ng", "nodejs"],
-    windows: ["quickjs-ng"],
-    android: ["quickjs-ng"],
-    ios: ["quickjs-ng", "javascriptcore"],
-    macos: ["quickjs-ng", "javascriptcore"],
+    editor: Object.values(matrix.editor).map(entry => entry.engine),
+    windows: Object.values(matrix.windows).map(entry => entry.engine),
+    android: Object.values(matrix.android).map(entry => entry.engine),
+    ios: Object.values(matrix.ios).map(entry => entry.engine),
+    macos: Object.values(matrix.macos).map(entry => entry.engine),
   };
   const availableEngines = availableByPlatform[platform];
   if (!availableEngines.includes(requestedEngine)) {
     throw new Error(`unsupported_native_engine:${platform}:${requestedEngine}`);
+  }
+  const capability = Object.values(matrix[platform]).find(entry => entry.engine === requestedEngine);
+  if (!capability || capability.implemented !== true) {
+    throw new Error(`native_engine_not_implemented:${platform}:${requestedEngine}`);
   }
   return {
     id: `${platform}-${requestedEngine}`,
@@ -60,6 +65,31 @@ function createNativeRuntimeBackendManifest(options) {
     availableEngines,
     embeddedJsEngineIncluded: requestedEngine !== "nodejs",
     runtimeContract: "jsbradge-jsenv-v1",
+  };
+}
+
+function createNativeRuntimeCapabilityMatrix() {
+  return {
+    editor: {
+      quickjsNg: { engine: "quickjs-ng", implemented: true },
+      nodejs: { engine: "nodejs", implemented: false },
+    },
+    windows: {
+      quickjsNg: { engine: "quickjs-ng", implemented: true },
+      v8: { engine: "v8", implemented: false },
+    },
+    android: {
+      quickjsNg: { engine: "quickjs-ng", implemented: true },
+      v8: { engine: "v8", implemented: false },
+    },
+    ios: {
+      quickjsNg: { engine: "quickjs-ng", implemented: true },
+      javascriptCore: { engine: "javascriptcore", implemented: false },
+    },
+    macos: {
+      quickjsNg: { engine: "quickjs-ng", implemented: true },
+      javascriptCore: { engine: "javascriptcore", implemented: false },
+    },
   };
 }
 
@@ -76,5 +106,6 @@ function assertNoEmbeddedJsEngineArtifacts(files) {
 module.exports = {
   createMiniGameRuntimeBackendManifest,
   createNativeRuntimeBackendManifest,
+  createNativeRuntimeCapabilityMatrix,
   assertNoEmbeddedJsEngineArtifacts,
 };
