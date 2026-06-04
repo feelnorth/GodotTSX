@@ -229,8 +229,11 @@ assert.equal(snapshot.capabilities.storage, true);
 assert.equal(snapshot.capabilities.canvas, true);
 assert.equal(snapshot.stageC.mediaResource, true);
 assert.equal(snapshot.stageD.platformExtensions, true);
-assert.equal(snapshot.stageE.commercialAcceptance, true);
+assert.equal(snapshot.stageE.commercialAcceptance, false);
 assert.equal(snapshot.stageE.wxApiMethods, 303);
+assert.equal(snapshot.stageE.wxApiSemanticCoverage.total, 303);
+assert.equal(snapshot.stageE.wxApiSemanticCoverage.commercialClosed, true);
+assert.equal(snapshot.stageE.wxApiSemanticCoverage.methodTableOnlyCount, 0);
 
 assert.equal(root.__jsbradgeGodotSDK.storage.setJson('profile', { level: 3 }).ok, true);
 assert.deepEqual(JSON.parse(JSON.stringify(root.__jsbradgeGodotSDK.storage.getJson('profile').value)), { level: 3 });

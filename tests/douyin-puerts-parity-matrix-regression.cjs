@@ -31,6 +31,8 @@ for (const group of [
 for (const stage of ["STAGE_DOUYIN_B", "STAGE_DOUYIN_C", "STAGE_DOUYIN_D", "STAGE_DOUYIN_E"]) {
   assert.match(matrix, new RegExp(stage), `${stage} should be listed.`);
 }
+assert.match(matrix, /STAGE_DOUYIN_E\.commercialParity = false/);
+assert.match(matrix, /STAGE_DOUYIN_E\.matrixClosed = false/);
 assert.doesNotMatch(matrix, /\|\s*未闭合\s*\|/);
 assert.match(matrix, /npm run test:douyin-core-api-stage-b/);
 assert.match(matrix, /npm run test:douyin-media-resource-stage-c/);

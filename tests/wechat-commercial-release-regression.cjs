@@ -15,6 +15,8 @@ const packageDir = path.join(root, "godot-js-bridge-demo", "build", "wechatgame"
 const manifestPath = path.join(packageDir, "jsbradge.package.json");
 const controlledRemoteOutputDir = path.join(root, ".generated-checks", "wechat-commercial-release", "remote-assets");
 const controlledRemoteAssetBaseUrl = "http://127.0.0.1:8999/generated-checks/wechat-commercial-release/remote-assets";
+const preservedPackageDir = path.join(root, ".generated-checks", "wechat-commercial-release", "preserved-wechatgame");
+const hadManualPackage = fs.existsSync(packageDir);
 const commercialEnv = {
   ...createControlledProcessEnv(process.env),
   JSBRADGE_WECHAT_PROFILE: "basketball",
@@ -24,6 +26,9 @@ const commercialEnv = {
   WECHAT_MINIGAME_REMOTE_ASSET_BASE_URL: controlledRemoteAssetBaseUrl,
   WECHAT_MINIGAME_REMOTE_ASSET_OUTPUT_DIR: controlledRemoteOutputDir,
 };
+
+preserveManualPackage();
+process.on("exit", restoreManualPackage);
 
 ensureCommercialPackage();
 
@@ -51,7 +56,7 @@ assert.ok(manifest.godotSdk.stageC.groups.includes("videoDecoder"));
 assert.ok(manifest.godotSdk.stageD && manifest.godotSdk.stageD.platformExtensions === true);
 assert.ok(manifest.godotSdk.stageD.groups.includes("bluetooth"));
 assert.ok(manifest.godotSdk.stageD.groups.includes("socket"));
-assert.ok(manifest.godotSdk.stageE && manifest.godotSdk.stageE.commercialAcceptance === true);
+assert.ok(manifest.godotSdk.stageE && manifest.godotSdk.stageE.commercialAcceptance === false);
 assert.strictEqual(manifest.godotSdk.stageE.wxApiMethods, 303);
 assert.strictEqual(manifest.godotSdk.stageE.wxApiMethodTableCovered, true);
 assert.strictEqual(manifest.godotSdk.stageE.matrixCommercialClosed, false);
@@ -181,6 +186,25 @@ function ensureCommercialPackage() {
   runNodeScript("tests/run-godot-web-export.cjs", commercialEnv);
   runNodeScript("tools/package-wechat-minigame/package-wechat-minigame.cjs", commercialEnv);
   runNodeScript("tools/publish-wechat-remote-assets/publish-wechat-remote-assets.cjs", commercialEnv);
+}
+
+function preserveManualPackage() {
+  fs.rmSync(preservedPackageDir, { recursive: true, force: true });
+  if (hadManualPackage) {
+    fs.cpSync(packageDir, preservedPackageDir, { recursive: true });
+  }
+}
+
+function restoreManualPackage() {
+  try {
+    fs.rmSync(packageDir, { recursive: true, force: true });
+    if (hadManualPackage) {
+      fs.cpSync(preservedPackageDir, packageDir, { recursive: true });
+    }
+    fs.rmSync(preservedPackageDir, { recursive: true, force: true });
+  } catch (error) {
+    process.stderr.write(`Failed to restore manual WeChat package after commercial release regression: ${error && error.stack ? error.stack : error}\n`);
+  }
 }
 
 function assertCommercialBoundaryManifest(manifest) {
@@ -574,8 +598,9 @@ function assertStrictCommercialReleaseSummary(summary, targetPlatform) {
   assert.equal(summary.finalCommercialClosed, false);
   assert.deepStrictEqual(summary.closedStages, ["A", "B"]);
   assert.ok(Array.isArray(summary.blockers));
-  assert.ok(summary.blockers.includes("capability-matrix-method-table-only"));
-  assert.ok(summary.blockers.includes("manual-platform-validation-required"));
+  assert.ok(!summary.blockers.includes("startup-diagnostics-manual-sampling-required"));
+  assert.ok(!summary.blockers.includes("capability-matrix-method-table-only"));
+  assert.ok(!summary.blockers.includes("manual-platform-validation-required"));
   assert.ok(summary.blockers.includes("ios-macos-validation-required"));
   assert.deepStrictEqual(summary.renderer, {
     godotWebglDirect: true,

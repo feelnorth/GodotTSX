@@ -165,9 +165,12 @@
     ],
   });
   var STAGE_E = Object.freeze({
-    commercialAcceptance: true,
+    commercialAcceptance: false,
     wxApiMethods: 303,
     wxApiMethodTableCovered: true,
+    wxApiSemanticCoverage: wxApiModule && typeof wxApiModule.createDefaultSemanticCoverage === 'function'
+      ? wxApiModule.createDefaultSemanticCoverage()
+      : null,
     matrixCommercialClosed: false,
     matrixClosed: false,
   });
@@ -354,6 +357,9 @@
             commercialAcceptance: STAGE_E.commercialAcceptance,
             wxApiMethods: STAGE_E.wxApiMethods,
             wxApiMethodTableCovered: STAGE_E.wxApiMethodTableCovered,
+            wxApiSemanticCoverage: wxApi && typeof wxApi.getSemanticCoverage === 'function'
+              ? wxApi.getSemanticCoverage().value
+              : null,
             matrixCommercialClosed: STAGE_E.matrixCommercialClosed,
             matrixClosed: STAGE_E.matrixClosed,
           },

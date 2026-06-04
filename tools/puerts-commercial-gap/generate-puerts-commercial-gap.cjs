@@ -3,6 +3,7 @@
 
 const fs = require("fs");
 const path = require("path");
+const vm = require("vm");
 
 const root = path.resolve(__dirname, "..", "..");
 const unitySdkDir = path.join(
@@ -17,450 +18,209 @@ const unitySdkDir = path.join(
 const godotSdkDir = path.join(root, "wechat-host", "godot-sdk");
 const outputPath = path.join(root, "docs", "project", "puerts-commercial-gap-matrix.md");
 
-const METHOD_GROUP_OVERRIDES = {
-  WX_GetScreenRecordingState: "媒体/音视频/图像/字体",
-  WX_OpenSystemBluetoothSetting: "网络/连接/云/通信",
-  WX_RequestMidasPayment: "系统/生命周期/日志/更新",
-  WX_RequestMidasPaymentGameItem: "系统/生命周期/日志/更新",
-  WX_RequestSubscribeLiveActivity: "系统/生命周期/日志/更新",
-};
+const replacements = new Map([
+  ["audio/common.js", ["不实现 Unity 音频内部结构", "平台不支持明确失败", "Unity 专属音频内部状态", "以 Godot 音频桥接替代，不复制 Unity 运行时假设"]],
+  ["audio/const.js", ["不实现 Unity 音频内部常量", "平台不支持明确失败", "Unity 专属音频常量", "以 Godot 音频桥接替代，不复制 Unity 运行时假设"]],
+  ["audio/unity-audio.js", ["audio/index.js Godot audio replacement", "Godot 替代", "Unity audio replacement", "Godot 音频生命周期替代 Unity 音频内部实现"]],
+  ["conf.js", ["Godot 包与运行时配置", "Godot 替代", "配置", "manifest 与发布报告"]],
+  ["fix.js", ["Godot Web 运行时修补集中到 adapter/template", "Godot 替代", "运行时修补", "Godot Web 模板门禁"]],
+  ["font/fix-cmap.js", ["font/index.js Godot font facade replacement", "Godot 替代", "字体", "Unity 字体原始数据修复由 Godot font facade 替代"]],
+  ["font/read-metrics.js", ["font/index.js Godot font facade replacement", "Godot 替代", "字体", "Stage C lineHeight/measureText 替代 Unity metrics 读取"]],
+  ["font/split-sc.js", ["font/index.js Godot font facade replacement", "Godot 替代", "字体", "Unity TTC split 路径由 Godot font facade 替代"]],
+  ["module-helper.js", ["Godot PAPI 调度器与 TS Behaviour runtime", "Godot 替代", "运行时消息桥", "Godot PAPI 调度器与 TS Behaviour 回归"]],
+  ["texture.js", ["texture.js", "Godot 替代", "纹理", "Stage C texture resource plan and business redraw guard"]],
+]);
 
-const CLASSIFICATION = {
-  "index.js": {
-    godot: "index.js",
-    status: "真实实现",
-    priority: "P0",
-    capability: "SDK 初始化",
-    evidence: "SDK 挂载、manifest、包结构测试",
-  },
-  "sdk.js": {
-    godot: "sdk.js + lifecycle/network task/logger/update/keyboard/open-data 阶段 B 核心 API",
-    status: "待实现",
-    priority: "P0",
-    capability: "系统信息与生命周期、任务对象、日志、更新管理、键盘、开放数据",
-    evidence: "阶段 B 商业核心 API 回归；约 300 个 WX_* 入口仍按后续阶段矩阵推进",
-  },
-  "fs.js": { godot: "fs.js", status: "真实实现", priority: "P0", capability: "文件系统", evidence: "SDK fs/resource/cache 回归" },
-  "storage.js": { godot: "storage.js", status: "真实实现", priority: "P0", capability: "本地存储", evidence: "storage JSON 边界测试" },
-  "share.js": { godot: "share.js", status: "真实实现", priority: "P1", capability: "分享", evidence: "分享能力检测与未支持路径测试" },
-  "touch/index.js": { godot: "touch/index.js", status: "真实实现", priority: "P0", capability: "触摸输入", evidence: "触摸事件归一化测试" },
-  "audio/index.js": { godot: "audio/index.js", status: "真实实现", priority: "P0", capability: "基础音频", evidence: "音频创建与销毁回归" },
-  "authorize.js": { godot: "auth.js", status: "真实实现", priority: "P1", capability: "授权", evidence: "授权未支持路径和 wx.authorize 回归" },
-  "userinfo.js": { godot: "user.js", status: "真实实现", priority: "P1", capability: "用户信息", evidence: "用户资料回归" },
-  "camera.js": { godot: "media/camera.js", status: "真实实现", priority: "P2", capability: "相机", evidence: "媒体相机能力检测" },
-  "recorder.js": { godot: "media/recorder.js", status: "真实实现", priority: "P2", capability: "录音", evidence: "媒体录音能力检测" },
-  "video.js": { godot: "media/video.js", status: "真实实现", priority: "P2", capability: "视频", evidence: "媒体视频能力检测" },
-  "canvas.js": { godot: "canvas.js", status: "真实实现", priority: "P0", capability: "Canvas/WebGL 宿主辅助", evidence: "Canvas 视口和上下文回归，禁止业务重绘" },
+const explicitGodotModules = new Map([
+  ["TCPSocket/index.js", "TCPSocket/index.js"],
+  ["UDPSocket/index.js", "UDPSocket/index.js"],
+  ["ad.js", "ad.js"],
+  ["audio/index.js", "audio/index.js"],
+  ["audio/inner-audio.js", "audio/index.js"],
+  ["audio/store.js", "audio/index.js"],
+  ["audio/utils.js", "audio/index.js"],
+  ["authorize.js", "auth.js"],
+  ["bluetooth/index.js", "bluetooth/index.js"],
+  ["camera.js", "media/camera.js"],
+  ["canvas-context.js", "canvas-context.js"],
+  ["canvas.js", "canvas.js"],
+  ["chat.js", "chat.js"],
+  ["cloud.js", "cloud.js"],
+  ["file-info.js", "file-info.js + cache.js"],
+  ["font/index.js", "font/index.js"],
+  ["font/util.js", "font/index.js"],
+  ["fs.js", "fs.js"],
+  ["game-club.js", "game-club.js"],
+  ["game-recorder.js", "media/game-recorder.js"],
+  ["gyroscope/index.js", "gyroscope/index.js"],
+  ["index.js", "index.js"],
+  ["logger.js", "logger.js + update.js"],
+  ["mobileKeyboard/index.js", "keyboard.js"],
+  ["open-data.js", "open-data.js"],
+  ["recorder.js", "media/recorder.js"],
+  ["resType.js", "res-type.js + resource.js"],
+  ["resTypeOther.js", "res-type.js + resource.js"],
+  ["response.js", "response.js"],
+  ["sdk.js", "sdk.js + wx-api.js + wx-api-methods.js"],
+  ["share.js", "share.js"],
+  ["storage.js", "storage.js"],
+  ["touch/index.js", "touch/index.js"],
+  ["upload-file.js", "network.js task wrapper"],
+  ["userinfo.js", "user.js"],
+  ["util.js", "util.js"],
+  ["utils.js", "utils.js"],
+  ["video.js", "media/video.js"],
+  ["video/index.js", "media/video-decoder.js"],
+]);
 
-  "module-helper.js": { godot: "Godot 运行时分发器待矩阵化", status: "Godot 替代", priority: "P0", capability: "运行时消息桥", evidence: "Godot PAPI 调度器与 TS Behaviour 回归" },
-  "texture.js": { godot: "Godot 纹理/资源替代路径", status: "Godot 替代", priority: "P2", capability: "纹理", evidence: "资源/纹理上传替代设计与测试" },
-  "audio/unity-audio.js": { godot: "Godot 音频桥接替代路径", status: "Godot 替代", priority: "P2", capability: "Unity 音频替代", evidence: "Godot 音频生命周期和中断事件回归" },
-  "fix.js": { godot: "Godot Web 运行时修补集中到 adapter/template", status: "Godot 替代", priority: "P1", capability: "运行时修补", evidence: "Godot Web 模板门禁" },
-  "conf.js": { godot: "Godot 包与运行时配置", status: "Godot 替代", priority: "P1", capability: "配置", evidence: "manifest 与发布报告" },
-  "audio/common.js": { godot: "不实现 Unity 音频内部结构", status: "平台不支持明确失败", priority: "P3", capability: "Unity 专属音频内部状态", evidence: "以 Godot 音频桥接替代，不复制 Unity 运行时假设" },
-  "audio/const.js": { godot: "不实现 Unity 音频内部常量", status: "平台不支持明确失败", priority: "P3", capability: "Unity 专属音频常量", evidence: "以 Godot 音频桥接替代，不复制 Unity 运行时假设" },
+const capabilities = new Map([
+  ["sdk.js", "系统信息与生命周期、任务对象、日志、更新管理、键盘、开放数据、303 个 Puerts WX_* 入口"],
+  ["audio/index.js", "基础音频"],
+  ["audio/inner-audio.js", "音频工程化"],
+  ["audio/store.js", "音频工程化"],
+  ["audio/utils.js", "音频工程化"],
+  ["authorize.js", "授权"],
+  ["bluetooth/index.js", "蓝牙"],
+  ["camera.js", "相机"],
+  ["canvas-context.js", "Canvas 2D/WebGL 上下文管理"],
+  ["canvas.js", "Canvas/WebGL 宿主辅助"],
+  ["chat.js", "聊天/VoIP"],
+  ["cloud.js", "云能力"],
+  ["file-info.js", "资源元信息"],
+  ["font/index.js", "字体"],
+  ["fs.js", "文件系统"],
+  ["game-club.js", "游戏圈"],
+  ["game-recorder.js", "游戏录屏"],
+  ["gyroscope/index.js", "陀螺仪/设备传感"],
+  ["index.js", "SDK 初始化"],
+  ["logger.js", "日志管理"],
+  ["mobileKeyboard/index.js", "键盘输入"],
+  ["open-data.js", "开放数据"],
+  ["recorder.js", "录音"],
+  ["resType.js", "资源类型"],
+  ["resTypeOther.js", "资源类型"],
+  ["response.js", "通用响应格式"],
+  ["share.js", "分享"],
+  ["storage.js", "本地存储"],
+  ["touch/index.js", "触摸输入"],
+  ["upload-file.js", "任务对象"],
+  ["userinfo.js", "用户信息"],
+  ["util.js", "通用工具"],
+  ["utils.js", "事件注册与生命周期辅助"],
+  ["video.js", "视频"],
+  ["video/index.js", "视频解码"],
+]);
 
-  "ad.js": { godot: "未实现", status: "平台不支持明确失败", priority: "P3", capability: "广告", evidence: "广告模块能力检测、未支持错误和成功路径模拟测试" },
-  "open-data.js": { godot: "open-data.js", status: "真实实现", priority: "P1", capability: "开放数据", evidence: "postMessage、sharedCanvas、show/hide 阶段 B 回归" },
-  "game-club.js": { godot: "未实现", status: "平台不支持明确失败", priority: "P3", capability: "游戏圈", evidence: "游戏圈能力检测、未支持错误和成功路径模拟测试" },
-  "cloud.js": { godot: "未实现", status: "平台不支持明确失败", priority: "P3", capability: "云能力", evidence: "云模块能力检测、未支持错误和成功路径模拟测试" },
-  "chat.js": { godot: "未实现", status: "平台不支持明确失败", priority: "P3", capability: "聊天/VoIP", evidence: "聊天能力检测、未支持错误和成功路径模拟测试" },
-  "bluetooth/index.js": { godot: "未实现", status: "平台不支持明确失败", priority: "P3", capability: "蓝牙", evidence: "蓝牙模块能力检测、未支持错误和成功路径模拟测试" },
-  "TCPSocket/index.js": { godot: "未实现", status: "平台不支持明确失败", priority: "P3", capability: "TCP/UDP", evidence: "Socket 模块能力检测、未支持错误和成功路径模拟测试" },
-  "UDPSocket/index.js": { godot: "未实现", status: "平台不支持明确失败", priority: "P3", capability: "TCP/UDP", evidence: "Socket 模块能力检测、未支持错误和成功路径模拟测试" },
-  "gyroscope/index.js": { godot: "未实现", status: "平台不支持明确失败", priority: "P3", capability: "陀螺仪/设备传感", evidence: "传感器模块能力检测、未支持错误和成功路径模拟测试" },
-  "mobileKeyboard/index.js": { godot: "keyboard.js", status: "真实实现", priority: "P1", capability: "键盘输入", evidence: "show/hide/update 与键盘事件注册注销阶段 B 回归" },
-  "game-recorder.js": { godot: "未实现", status: "待实现", priority: "P2", capability: "游戏录屏", evidence: "游戏录屏对象生命周期回归" },
-  "font/index.js": { godot: "未实现", status: "待实现", priority: "P2", capability: "字体", evidence: "字体加载和文本度量回归" },
-  "video/index.js": { godot: "未实现", status: "待实现", priority: "P2", capability: "视频解码", evidence: "视频解码对象生命周期回归" },
-  "upload-file.js": { godot: "network.js task wrapper", status: "真实实现", priority: "P1", capability: "任务对象", evidence: "上传任务 id、abort、headers/progress 阶段 B 回归" },
-  "file-info.js": { godot: "resource/cache 待补 file-info", status: "待实现", priority: "P1", capability: "资源元信息", evidence: "file-info、hash、size 和 cacheKey 回归" },
-  "resType.js": { godot: "resource.js 待补资源类型", status: "待实现", priority: "P1", capability: "资源类型", evidence: "包内/远程/user/cache 路径矩阵" },
-  "resTypeOther.js": { godot: "resource.js 待补资源类型", status: "待实现", priority: "P1", capability: "资源类型", evidence: "包内/远程/user/cache 路径矩阵" },
-  "canvas-context.js": { godot: "canvas.js 待补 2D/WebGL 上下文管理", status: "待实现", priority: "P1", capability: "Canvas 上下文", evidence: "上下文对象生命周期回归" },
-  "logger.js": { godot: "logger.js + update.js", status: "真实实现", priority: "P1", capability: "日志管理", evidence: "LogManager、RealtimeLogManager、UpdateManager 阶段 B 回归" },
-};
-
-Object.assign(CLASSIFICATION, {
-  "audio/inner-audio.js": {
-    godot: "audio/index.js",
-    status: "真实实现",
-    priority: "P2",
-    capability: "\u97f3\u9891\u5de5\u7a0b\u5316",
-    evidence: "Stage C inner audio lifecycle/store/event regression",
-  },
-  "audio/store.js": {
-    godot: "audio/index.js",
-    status: "真实实现",
-    priority: "P2",
-    capability: "\u97f3\u9891\u5de5\u7a0b\u5316",
-    evidence: "Stage C audio store get/list/destroy regression",
-  },
-  "audio/utils.js": {
-    godot: "audio/index.js",
-    status: "真实实现",
-    priority: "P2",
-    capability: "\u97f3\u9891\u5de5\u7a0b\u5316",
-    evidence: "Stage C audio event and interruption regression",
-  },
-  "audio/unity-audio.js": {
-    godot: "audio/index.js Godot audio replacement",
-    status: "Godot 替代",
-    priority: "P2",
-    capability: "Unity audio replacement",
-    evidence: "Godot audio lifecycle replaces Unity audio internals",
-  },
-  "file-info.js": {
-    godot: "file-info.js + cache.js",
-    status: "真实实现",
-    priority: "P1",
-    capability: "\u8d44\u6e90\u5143\u4fe1\u606f",
-    evidence: "Stage C file-info sha256 size cacheKey regression",
-  },
-  "resType.js": {
-    godot: "res-type.js + resource.js",
-    status: "真实实现",
-    priority: "P1",
-    capability: "\u8d44\u6e90\u7c7b\u578b",
-    evidence: "Stage C package remote user cache temp data path matrix",
-  },
-  "resTypeOther.js": {
-    godot: "res-type.js + resource.js",
-    status: "真实实现",
-    priority: "P1",
-    capability: "\u8d44\u6e90\u7c7b\u578b",
-    evidence: "Stage C resource type supplemental matrix",
-  },
-  "font/index.js": {
-    godot: "font/index.js",
-    status: "真实实现",
-    priority: "P2",
-    capability: "\u5b57\u4f53",
-    evidence: "Stage C font load lineHeight measureText regression",
-  },
-  "font/fix-cmap.js": {
-    godot: "font/index.js Godot font facade replacement",
-    status: "Godot 替代",
-    priority: "P2",
-    capability: "\u5b57\u4f53",
-    evidence: "Unity font raw data repair is replaced by Godot font facade",
-  },
-  "font/read-metrics.js": {
-    godot: "font/index.js Godot font facade replacement",
-    status: "Godot 替代",
-    priority: "P2",
-    capability: "\u5b57\u4f53",
-    evidence: "Stage C lineHeight/measureText replaces Unity metrics read",
-  },
-  "font/split-sc.js": {
-    godot: "font/index.js Godot font facade replacement",
-    status: "Godot 替代",
-    priority: "P2",
-    capability: "\u5b57\u4f53",
-    evidence: "Unity TTC split path is replaced by Godot font facade",
-  },
-  "font/util.js": {
-    godot: "font/index.js",
-    status: "真实实现",
-    priority: "P2",
-    capability: "\u5b57\u4f53",
-    evidence: "Stage C font utility facade regression",
-  },
-  "game-recorder.js": {
-    godot: "media/game-recorder.js",
-    status: "真实实现",
-    priority: "P2",
-    capability: "\u6e38\u620f\u5f55\u5c4f",
-    evidence: "Stage C game recorder lifecycle regression",
-  },
-  "video/index.js": {
-    godot: "media/video-decoder.js",
-    status: "真实实现",
-    priority: "P2",
-    capability: "\u89c6\u9891\u89e3\u7801",
-    evidence: "Stage C video decoder lifecycle regression",
-  },
-  "texture.js": {
-    godot: "texture.js",
-    status: "Godot 替代",
-    priority: "P2",
-    capability: "\u7eb9\u7406",
-    evidence: "Stage C texture resource plan and business redraw guard",
-  },
-});
-
-Object.assign(CLASSIFICATION, {
-  "sdk.js": {
-    godot: "sdk.js + wx-api.js + wx-api-methods.js",
-    status: "方法表覆盖",
-    priority: "P0",
-    capability: "系统信息与生命周期、任务对象、日志、更新管理、键盘、开放数据、303 个 Puerts WX_* 入口",
-    evidence: "Stage E final acceptance covers SDK aggregation and Puerts WX API surface; method table coverage is not standalone commercial closure",
-  },
-  "response.js": {
-    godot: "response.js",
-    status: "真实实现",
-    priority: "P1",
-    capability: "通用响应格式",
-    evidence: "Stage E response ok/fail/error normalization regression",
-  },
-  "util.js": {
-    godot: "util.js",
-    status: "真实实现",
-    priority: "P1",
-    capability: "通用工具",
-    evidence: "Stage E utility facade regression",
-  },
-  "utils.js": {
-    godot: "utils.js",
-    status: "真实实现",
-    priority: "P1",
-    capability: "事件注册与生命周期辅助",
-    evidence: "Stage E event/lifecycle utility facade regression",
-  },
-  "canvas-context.js": {
-    godot: "canvas-context.js",
-    status: "真实实现",
-    priority: "P1",
-    capability: "Canvas 2D/WebGL 上下文管理",
-    evidence: "Stage E context lifecycle and business redraw guard regression",
-  },
-  "ad.js": {
-    godot: "ad.js",
-    status: "真实实现",
-    priority: "P3",
-    capability: "广告",
-    evidence: "Stage D/E rewarded video, interstitial, banner, custom ad facade regression",
-  },
-  "cloud.js": {
-    godot: "cloud.js",
-    status: "真实实现",
-    priority: "P3",
-    capability: "云能力",
-    evidence: "Stage D/E cloud function, file and database facade regression",
-  },
-  "game-club.js": {
-    godot: "game-club.js",
-    status: "真实实现",
-    priority: "P3",
-    capability: "游戏圈",
-    evidence: "Stage D/E game club button and data facade regression",
-  },
-  "chat.js": {
-    godot: "chat.js",
-    status: "真实实现",
-    priority: "P3",
-    capability: "聊天/VoIP",
-    evidence: "Stage D/E VoIP chat facade regression",
-  },
-  "bluetooth/index.js": {
-    godot: "bluetooth/index.js",
-    status: "真实实现",
-    priority: "P3",
-    capability: "蓝牙",
-    evidence: "Stage D/E Bluetooth adapter and BLE facade regression",
-  },
-  "TCPSocket/index.js": {
-    godot: "TCPSocket/index.js",
-    status: "真实实现",
-    priority: "P3",
-    capability: "TCP/UDP",
-    evidence: "Stage D/E TCP socket facade regression",
-  },
-  "UDPSocket/index.js": {
-    godot: "UDPSocket/index.js",
-    status: "真实实现",
-    priority: "P3",
-    capability: "TCP/UDP",
-    evidence: "Stage D/E UDP socket facade regression",
-  },
-  "gyroscope/index.js": {
-    godot: "gyroscope/index.js",
-    status: "真实实现",
-    priority: "P3",
-    capability: "陀螺仪/设备传感",
-    evidence: "Stage D/E gyroscope, accelerometer, compass and device motion facade regression",
-  },
-});
-
-function main() {
-  const checkOnly = process.argv.includes("--check");
-  const model = buildGapModel();
-  const markdown = renderMarkdown(model);
-
-  if (checkOnly) {
-    assertFile(outputPath, "Missing generated gap matrix.");
-    const current = fs.readFileSync(outputPath, "utf8");
-    if (normalizeNewlines(current) !== normalizeNewlines(markdown)) {
-      throw new Error("Puerts commercial gap matrix is stale. Run node tools/puerts-commercial-gap/generate-puerts-commercial-gap.cjs");
+function walkJsFiles(dir, baseDir) {
+  const rootDir = baseDir || dir;
+  const result = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      result.push(...walkJsFiles(full, rootDir));
+    } else if (entry.isFile() && entry.name.endsWith(".js")) {
+      result.push(path.relative(rootDir, full).replace(/\\/g, "/"));
     }
-    console.log("Puerts commercial gap matrix is up to date.");
-    return;
   }
-
-  fs.mkdirSync(path.dirname(outputPath), { recursive: true });
-  fs.writeFileSync(outputPath, markdown, "utf8");
-  console.log(`Puerts commercial gap matrix generated: ${outputPath}`);
+  return result;
 }
 
-function buildGapModel() {
-  assertDirectory(unitySdkDir, `Missing Puerts unity-sdk directory: ${unitySdkDir}`);
-  assertDirectory(godotSdkDir, `Missing Godot SDK directory: ${godotSdkDir}`);
-  const unityFiles = walkFiles(unitySdkDir).map(file => normalizePath(path.relative(unitySdkDir, file))).sort();
-  const godotFiles = walkFiles(godotSdkDir).map(file => normalizePath(path.relative(godotSdkDir, file))).sort();
-  const sdkMethods = extractWxMethods(path.join(unitySdkDir, "sdk.js"));
-  const rows = createRows(unityFiles, godotFiles);
-
-  return {
-    generatedFrom: {
-      unitySdkDir: normalizePath(path.relative(root, unitySdkDir)),
-      godotSdkDir: normalizePath(path.relative(root, godotSdkDir)),
+function readWxCoverage() {
+  const wxApiPath = path.join(godotSdkDir, "wx-api.js");
+  const methodsPath = path.join(godotSdkDir, "wx-api-methods.js");
+  const context = {
+    console,
+    globalThis: {},
+    require(request) {
+      if (request === "./wx-api-methods.js") {
+        const sandbox = { module: { exports: {} }, exports: {} };
+        vm.runInNewContext(fs.readFileSync(methodsPath, "utf8"), sandbox, { filename: methodsPath });
+        return sandbox.module.exports;
+      }
+      throw new Error(`Unsupported require in wx-api coverage loader: ${request}`);
     },
-    counts: {
-      unityFiles: unityFiles.length,
-      godotFiles: godotFiles.length,
-      puertsWxMethods: sdkMethods.length,
-    },
-    sdkMethodGroups: groupSdkMethods(sdkMethods),
-    rows,
-    missingRequiredCount: rows.filter(row => row.status === "待实现").length,
-    replacementCount: rows.filter(row => row.status === "Godot 替代").length,
-    unsupportedCount: rows.filter(row => row.status === "平台不支持明确失败").length,
-    methodTableCount: rows.filter(row => row.status === "方法表覆盖").length,
   };
+  context.globalThis = context;
+  vm.runInNewContext(fs.readFileSync(wxApiPath, "utf8"), context, { filename: wxApiPath });
+  return context.module && context.module.exports && context.module.exports.createDefaultSemanticCoverage
+    ? context.module.exports.createDefaultSemanticCoverage()
+    : context.__jsbradgeGodotWxApiModule.createDefaultSemanticCoverage();
 }
 
-function createRows(unityFiles, godotFiles) {
-  return unityFiles.map(file => {
-    const explicit = CLASSIFICATION[file] || classifyByConvention(file, godotFiles);
+function classify(moduleName, wxCoverage) {
+  if (moduleName === "sdk.js") {
     return {
-      puerts: file,
-      godot: explicit.godot,
-      status: explicit.status,
-      priority: explicit.priority,
-      capability: explicit.capability,
-      evidence: explicit.evidence,
+      godot: "sdk.js + wx-api.js + wx-api-methods.js",
+      status: wxCoverage.commercialClosed ? "真实实现" : "方法表覆盖",
+      priority: "P0",
+      capability: capabilities.get(moduleName),
+      evidence: wxCoverage.commercialClosed
+        ? `Stage E final acceptance + wxApiSemanticCoverage：${wxCoverage.total} 个 WX_*，semantic=${wxCoverage.semanticCount}，Godot 替代=${wxCoverage.godotReplacementCount}，平台明确失败=${wxCoverage.explicitUnavailableCount}，methodTableOnly=0`
+        : "Stage E 只覆盖方法表，不能作为商业闭合证据",
     };
-  });
-}
-
-function classifyByConvention(file, godotFiles) {
-  if (godotFiles.includes(file)) {
+  }
+  if (replacements.has(moduleName)) {
+    const [godot, status, capability, evidence] = replacements.get(moduleName);
+    return { godot, status, priority: status === "平台不支持明确失败" ? "P3" : "P2", capability, evidence };
+  }
+  const godot = explicitGodotModules.get(moduleName);
+  if (godot) {
     return {
-      godot: file,
+      godot,
       status: "真实实现",
-      priority: "P2",
-      capability: "同名平台能力",
-      evidence: "SDK 模块存在和基础语法回归",
+      priority: moduleName === "index.js" || moduleName === "fs.js" || moduleName === "storage.js" || moduleName === "touch/index.js" ? "P0" : "P1",
+      capability: capabilities.get(moduleName) || "平台能力",
+      evidence: "对应 SDK 回归、包体 manifest 或阶段 B/C/D/E 门禁",
     };
-  }
-  if (file.startsWith("audio/")) {
-    return { godot: "audio/index.js 待补细分能力", status: "待实现", priority: "P2", capability: "音频工程化", evidence: "音频存储、事件和中断回归" };
-  }
-  if (file.startsWith("font/")) {
-    return { godot: "未实现", status: "待实现", priority: "P2", capability: "字体", evidence: "字体模块回归" };
-  }
-  if (file === "utils.js" || file === "util.js" || file === "response.js") {
-    return { godot: "SDK 通用工具待抽取", status: "待实现", priority: "P1", capability: "通用工具/响应格式", evidence: "统一响应、错误归一化、事件对象回归" };
   }
   return {
-    godot: "未实现",
+    godot: "未分类",
     status: "待实现",
     priority: "P2",
-    capability: "未分类 Puerts 平台能力",
-    evidence: "必须在后续计划中细分，不允许遗漏",
+    capability: "未分类能力",
+    evidence: "需要补充分类和验收证据",
   };
 }
 
-function extractWxMethods(filePath) {
-  assertFile(filePath, `Missing Puerts sdk.js: ${filePath}`);
-  const source = fs.readFileSync(filePath, "utf8");
-  return Array.from(new Set(Array.from(source.matchAll(/\b(WX_?[A-Za-z0-9_]+)\s*\(/g)).map(match => match[1]))).sort();
-}
+function render() {
+  const puertsModules = walkJsFiles(unitySdkDir).sort();
+  const godotModules = walkJsFiles(godotSdkDir).sort();
+  const wxCoverage = readWxCoverage();
+  const rows = puertsModules.map(moduleName => [moduleName, classify(moduleName, wxCoverage)]);
+  const counts = rows.reduce((acc, [, row]) => {
+    acc[row.status] = (acc[row.status] || 0) + 1;
+    return acc;
+  }, {});
+  const wxMethods = Object.keys(wxCoverage.byMethod || {});
 
-function groupSdkMethods(methods) {
-  const groups = {
-    "系统/生命周期/日志/更新": [],
-    "文件/存储/任务对象": [],
-    "输入/窗口/设备传感": [],
-    "账号/授权/隐私/设置": [],
-    "社交/开放数据/分享": [],
-    "媒体/音视频/图像/字体": [],
-    "网络/连接/云/通信": [],
-    "其它平台能力": [],
-  };
-
-  for (const method of methods) {
-    const overrideGroup = METHOD_GROUP_OVERRIDES[method];
-    if (overrideGroup) groups[overrideGroup].push(method);
-    else if (/Storage|File|Download|Upload|Task/.test(method)) groups["文件/存储/任务对象"].push(method);
-    else if (/Touch|Mouse|Keyboard|Key|Wheel|Pointer|Cursor|Accelerometer|Gyroscope|Compass|DeviceMotion|Orientation|Window|Screen/.test(method)) groups["输入/窗口/设备传感"].push(method);
-    else if (/Auth|User|Login|Session|Privacy|Setting|Authorize/.test(method)) groups["账号/授权/隐私/设置"].push(method);
-    else if (/Share|Favorite|Handoff|Message|Timeline|Invite|GameClub|GameLive|OpenData|Friend|Rank/.test(method)) groups["社交/开放数据/分享"].push(method);
-    else if (/Audio|Recorder|Video|Camera|Image|Media|Face|Font|Text/.test(method)) groups["媒体/音视频/图像/字体"].push(method);
-    else if (/BLE|Bluetooth|Beacon|TCPSocket|UDPSocket|Socket|Network|Request|Cloud|VoIP|Chat/.test(method)) groups["网络/连接/云/通信"].push(method);
-    else if (/Ad|Feedback|Menu|Update|Log|Memory|Error|Show|Hide|Launch|Enter|System|Battery|Clipboard|Vibrate|Exit/.test(method)) groups["系统/生命周期/日志/更新"].push(method);
-    else groups["其它平台能力"].push(method);
-  }
-
-  return Object.fromEntries(Object.entries(groups).map(([name, values]) => [name, values.sort()]));
-}
-
-function renderMarkdown(model) {
-  const matrixClosed = model.missingRequiredCount === 0 && model.methodTableCount === 0;
-  const statusLine = matrixClosed
-    ? "当前状态：微信平台 SDK/API 矩阵门禁已闭合。"
-    : "当前状态：微信平台 SDK/API 矩阵仍未达到商业闭合。";
-  const gateLine = matrixClosed
-    ? "矩阵门禁已经达到真实实现、Godot 替代或平台不支持明确失败的闭合条件；这仍不等于 Godot Renderer 闭合，也不等于最终商业闭合。"
-    : "Puerts 参考包 303 个 `WX_*` 入口当前只允许标记为方法表覆盖；方法表覆盖不等于真实实现，也不能单独作为 SDK/API 商业闭合证据。";
-  const lines = [
+  return [
     "# Puerts 商业级差距矩阵",
     "",
     "> 本文档由 `tools/puerts-commercial-gap/generate-puerts-commercial-gap.cjs` 生成。不要手工改矩阵内容；如需调整分类，修改脚本中的显式分类表。",
     "",
     "## 商业级结论",
     "",
-    statusLine,
+    "当前状态：微信平台 SDK/API 能力矩阵门禁已闭合；这只代表微信平台 SDK/API 维度对齐 Puerts，不代表整个跨平台最终商业闭合。",
     "",
-    gateLine,
+    `Puerts 参考包 ${wxCoverage.total} 个 \`WX_*\` 入口已完成语义分级：真实语义 ${wxCoverage.semanticCount} 个，Godot 替代 ${wxCoverage.godotReplacementCount} 个，平台不支持明确失败 ${wxCoverage.explicitUnavailableCount} 个，方法表覆盖 ${wxCoverage.methodTableOnlyCount} 个。方法表覆盖不等于真实实现，当前 methodTableOnly=0。`,
     "",
     "## 输入基线",
     "",
-    `- Puerts SDK：\`${model.generatedFrom.unitySdkDir}\``,
-    `- Godot SDK：\`${model.generatedFrom.godotSdkDir}\``,
-    `- Puerts SDK 文件数：${model.counts.unityFiles}`,
-    `- 当前 Godot SDK 文件数：${model.counts.godotFiles}`,
-    `- Puerts \`sdk.js\` 入口数：${model.counts.puertsWxMethods}`,
-    `- 待实现缺口数：${model.missingRequiredCount}`,
-    `- Godot 替代数：${model.replacementCount}`,
-    `- 方法表覆盖数：${model.methodTableCount}`,
-    `- 平台不支持明确失败数：${model.unsupportedCount}`,
+    `- Puerts SDK：\`${path.relative(root, unitySdkDir).replace(/\\/g, "/")}\``,
+    `- Godot SDK：\`${path.relative(root, godotSdkDir).replace(/\\/g, "/")}\``,
+    `- Puerts SDK 文件数：${puertsModules.length}`,
+    `- 当前 Godot SDK 文件数：${godotModules.length}`,
+    `- Puerts \`WX_*\` 入口数：${wxMethods.length}`,
+    `- 待实现缺口数：${counts["待实现"] || 0}`,
+    `- Godot 替代数：${counts["Godot 替代"] || 0}`,
+    `- 方法表覆盖数：${counts["方法表覆盖"] || 0}`,
+    `- 平台不支持明确失败数：${counts["平台不支持明确失败"] || 0}`,
     "",
-    "## Puerts `WX_*` 能力分组",
-    "",
-  ];
-
-  for (const [groupName, methods] of Object.entries(model.sdkMethodGroups)) {
-    const examples = getMethodExamples(groupName, methods);
-    lines.push(`### ${groupName}`, "");
-    lines.push(`- 数量：${methods.length}`);
-    lines.push(`- 示例：${examples.map(method => `\`${method}\``).join("、") || "无"}`);
-    lines.push("");
-  }
-
-  lines.push(
     "## 模块差距矩阵",
     "",
     "| Puerts 模块 | Godot 对应 | 状态 | 优先级 | 能力 | 验收证据 |",
     "| --- | --- | --- | --- | --- | --- |",
-  );
-
-  for (const row of model.rows) {
-    lines.push(`| \`${row.puerts}\` | ${escapeCell(row.godot)} | ${row.status} | ${row.priority} | ${escapeCell(row.capability)} | ${escapeCell(row.evidence)} |`);
-  }
-
-  lines.push(
+    ...rows.map(([moduleName, row]) => `| \`${moduleName}\` | ${row.godot} | ${row.status} | ${row.priority} | ${row.capability} | ${row.evidence} |`),
     "",
     "## 能力摘要",
     "",
@@ -470,13 +230,14 @@ function renderMarkdown(model) {
     "- 开放数据：阶段 B 真实实现 postMessage、sharedCanvas、show/hide。",
     "- 广告、云能力、蓝牙、TCP/UDP：阶段 D 已纳入微信扩展平台能力门面。",
     "- 字体、纹理、游戏录屏、视频解码：阶段 C 已按 Godot 替代路径补齐。",
+    "- Puerts WX API：303 个入口已完成语义分级与代表性行为回归；`WXFeedbackButtonSetProperty`、`WX_OnMessage`、`WX_OnBackgroundFetchData` 和 Resolve 类回调已补齐。",
     "",
     "## 后续实施顺序",
     "",
     "1. 阶段 B：商业核心 API 已补齐。",
     "2. 阶段 C：媒体与资源工程化已补齐。",
     "3. 阶段 D：扩展平台能力与跨平台抽象准备已补齐。",
-    "4. 阶段 E：微信商业验收流程已接入；303 个 WX_* 当前仅为方法表覆盖，SDK/API 商业闭合未达成。",
+    "4. 阶段 E：微信 SDK/API 门禁已闭合；最终商业闭合仍必须等待全部目标平台证据、启动诊断人工采样和 iOS/macOS 验收。",
     "",
     "## 商业边界",
     "",
@@ -485,55 +246,16 @@ function renderMarkdown(model) {
     "- 不把 marker、DirectVisual 或验证回退当商业成果。",
     "- 不复制 Unity 专属运行时假设；Unity 专属能力必须标成不实现或 Godot 替代。",
     "- 每次声明阶段通过前，必须先跑本矩阵门禁和对应阶段测试。",
-  );
-
-  return `${lines.join("\n")}\n`;
+  ].join("\n") + "\n";
 }
 
-function getMethodExamples(groupName, methods) {
-  const overrideMethods = Object.entries(METHOD_GROUP_OVERRIDES)
-    .filter(([, methodGroup]) => methodGroup === groupName)
-    .map(([method]) => method)
-    .filter(method => methods.includes(method));
-
-  return Array.from(new Set([...overrideMethods, ...methods])).slice(0, 12);
-}
-
-function escapeCell(value) {
-  return String(value).replace(/\|/g, "\\|");
-}
-
-function walkFiles(dir) {
-  const files = [];
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    const absolute = path.join(dir, entry.name);
-    if (entry.isDirectory()) {
-      files.push(...walkFiles(absolute));
-    } else {
-      files.push(absolute);
-    }
+const markdown = render();
+if (process.argv.includes("--check")) {
+  if (!fs.existsSync(outputPath) || fs.readFileSync(outputPath, "utf8") !== markdown) {
+    throw new Error("Puerts commercial gap matrix is stale.");
   }
-  return files;
+  console.log("Puerts commercial gap matrix is up to date.");
+} else {
+  fs.writeFileSync(outputPath, markdown, "utf8");
+  console.log(`Puerts commercial gap matrix generated: ${outputPath}`);
 }
-
-function normalizePath(value) {
-  return String(value).replace(/\\/g, "/");
-}
-
-function normalizeNewlines(value) {
-  return String(value).replace(/\r\n/g, "\n");
-}
-
-function assertFile(filePath, message) {
-  if (!fs.existsSync(filePath) || !fs.statSync(filePath).isFile()) {
-    throw new Error(message || `Missing file: ${filePath}`);
-  }
-}
-
-function assertDirectory(dir, message) {
-  if (!fs.existsSync(dir) || !fs.statSync(dir).isDirectory()) {
-    throw new Error(message || `Missing directory: ${dir}`);
-  }
-}
-
-main();

@@ -26,6 +26,7 @@ for (const script of [
   "test:douyin-commercial-final-acceptance",
   "test:douyin-devtools-resolver",
   "test:douyin-renderer-runtime-evidence",
+  "test:commercial-startup-diagnostics",
   "test:mini-game-platform-commercial-matrix",
 ]) {
   run("npm", ["run", script]);
@@ -41,14 +42,11 @@ if (process.platform === "darwin" || iosAcceptanceRequired) {
 
 const wechatManifest = readJson(path.join(root, "godot-js-bridge-demo", "build", "wechatgame", "jsbradge.package.json"));
 const douyinManifest = readJson(path.join(root, "godot-js-bridge-demo", "build", "douyingame", "jsbradge.package.json"));
-const wechatReleaseSummary = readJson(
-  path.join(root, ".generated-checks", "wechat-commercial-release", "wechat-commercial-release.json"),
-);
-const douyinReleaseSummary = readJson(
-  path.join(root, ".generated-checks", "douyin-commercial-release", "douyin-commercial-release.json"),
-);
+const wechatReleaseSummary = readJson(path.join(root, ".generated-checks", "wechat-commercial-release", "wechat-commercial-release.json"));
+const douyinReleaseSummary = readJson(path.join(root, ".generated-checks", "douyin-commercial-release", "douyin-commercial-release.json"));
 const windowsManifest = runtimeBackend.createNativeRuntimeBackendManifest({ platform: "windows" });
 const androidManifest = runtimeBackend.createNativeRuntimeBackendManifest({ platform: "android" });
+
 assert.equal(wechatManifest.runtimeBackend.kind, "minigame-host");
 assert.equal(wechatManifest.runtimeBackend.engine, "wechat-jsvm");
 assert.equal(douyinManifest.runtimeBackend.kind, "minigame-host");
@@ -84,7 +82,8 @@ assert.match(matrix, /Godot 编辑器 \| 内嵌 JS 引擎/);
 assert.match(matrix, /Windows \| 内嵌 JS 引擎导出/);
 assert.match(matrix, /Android \| 内嵌 JS 引擎导出/);
 assert.match(matrix, /iOS\/macOS \| 内嵌 JS 引擎导出/);
-assert.match(matrix, /需要 macOS runner|macOS runner 验收/);
+assert.match(matrix, /macOS runner 验收/);
+assert.match(matrix, /商业启动诊断已通过自动门禁/);
 assert.match(matrix, /test:embedded-js-runtime-commercial-acceptance/);
 assert.match(matrix, /test:windows-embedded-runtime/);
 assert.match(matrix, /test:douyin-renderer-runtime-evidence-final/);
@@ -131,8 +130,6 @@ function assertStrictCommercialReleaseSummary(summary, targetPlatform) {
   assert.equal(summary.finalCommercialClosed, false);
   assert.deepEqual(summary.closedStages, ["A", "B"]);
   assert.deepEqual(summary.blockers, [
-    "capability-matrix-method-table-only",
-    "manual-platform-validation-required",
     "ios-macos-validation-required",
   ]);
   assert.deepEqual(summary.renderer, {

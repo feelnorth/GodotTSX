@@ -324,10 +324,6 @@ assert.deepEqual(startResult, { status: "started", handle: "basketball_manager" 
 assert.equal(host.snapshot.instanceCount, 1);
 
 currentNow = 3000;
-assert.deepEqual(
-  await host.dispatchEvent({ type: "wechat.touch_start", payload: { touches: [{ identifier: 1 }] } }),
-  { status: "ignored" },
-);
 inputFrames[0] = { down: true, up: false, contacts: 1 };
 await host.dispatchEvent({ type: "godot.behaviour.update", payload: { handle: "basketball_manager", delta: 0.016 } });
 currentNow = 3800;
@@ -467,15 +463,7 @@ await tapHost.dispatchEvent({
 const tapCallStart = calls.length;
 currentNow = 5000;
 inputFrames[0] = { down: false, up: false, contacts: 0 };
-assert.deepEqual(
-  await tapHost.dispatchEvent({ type: "wechat.touch_start", payload: { touches: [{ identifier: 1 }] } }),
-  { status: "ignored" },
-);
 currentNow = 5120;
-assert.deepEqual(
-  await tapHost.dispatchEvent({ type: "wechat.touch_end", payload: { touches: [] } }),
-  { status: "ignored" },
-);
 await tapHost.dispatchEvent({ type: "godot.behaviour.update", payload: { handle: "tap_basketball_manager", delta: 0.016 } });
 const tapShotVelocity = calls.slice(tapCallStart).find(
   call =>

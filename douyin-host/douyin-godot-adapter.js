@@ -300,6 +300,8 @@
       var y = Number(source.clientY != null ? source.clientY : source.y != null ? source.y : source.pageY != null ? source.pageY : 0);
       return {
         identifier: source.identifier != null ? source.identifier : index,
+        x: x,
+        y: y,
         clientX: x,
         clientY: y,
         pageX: Number(source.pageX != null ? source.pageX : x),

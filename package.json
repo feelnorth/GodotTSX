@@ -34,7 +34,7 @@
     "test:commercial-ts-script-scaffold": "node tests/jsbradge-commercial-script-scaffold-regression.cjs",
     "test:commercial-ts-bundle-manifest": "node tests/jsbradge-commercial-bundle-manifest-regression.cjs",
     "test:gdscript-bridge": "node tests/validate-gdscript-bridge-runtime.cjs && npm run test:godot-editor-ts-host-client",
-    "test:wechat-host": "npm run build && node tests/wechat-host-regression.mjs",
+    "test:wechat-host": "npm run build && node tests/wechat-host-regression.mjs && node tests/wechat-adapter-input-regression.cjs",
     "test:wechat-wasm-transport": "npm run build && node tests/wechat-wasm-transport-regression.mjs",
     "test:godot-api": "npm run build && node tests/godot-api-binding-regression.mjs",
     "test:godot-input-facade": "npm run build && node tests/godot-input-facade-regression.mjs",

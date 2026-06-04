@@ -36,7 +36,7 @@ const STRATEGIES = Object.freeze({
 });
 
 function resolveRenderStrategy(env = process.env) {
-  const mode = (env.WECHAT_MINIGAME_RENDER_STRATEGY || "headless-canvas-validation").trim().toLowerCase();
+  const mode = (env.WECHAT_MINIGAME_RENDER_STRATEGY || "godot-webgl-direct").trim().toLowerCase();
   const strategy = STRATEGIES[mode];
   if (!strategy) {
     throw new Error(`Invalid WECHAT_MINIGAME_RENDER_STRATEGY: ${mode}. Expected one of: ${listRenderStrategyModes().join(", ")}`);

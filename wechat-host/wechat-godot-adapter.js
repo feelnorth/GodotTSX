@@ -20,6 +20,7 @@
   installDialogFallbacks();
   installBinaryObjectFallbacks();
   installEventTarget(root);
+  installTouchEnvironment();
   installCanvasElement();
   createCanvas("godot-canvas");
   installDocument();
@@ -977,20 +978,62 @@
   }
 
   function installEventTarget(target) {
-    if (typeof target.addEventListener !== "function") {
-      safeSetDefault(target, "addEventListener", function addEventListener(type, listener) {
-        addListener(target, type, listener);
-      });
+    if (!target || target.__jsbradgeEventTargetWrapped) {
+      return;
     }
-    if (typeof target.removeEventListener !== "function") {
-      safeSetDefault(target, "removeEventListener", function removeEventListener(type, listener) {
-        removeListener(target, type, listener);
-      });
-    }
-    if (typeof target.dispatchEvent !== "function") {
-      safeSetDefault(target, "dispatchEvent", function dispatchEvent(event) {
-        dispatch(target, event);
-        return true;
+    const nativeAddEventListener = typeof target.addEventListener === "function" ? target.addEventListener : null;
+    const nativeRemoveEventListener = typeof target.removeEventListener === "function" ? target.removeEventListener : null;
+    const nativeDispatchEvent = typeof target.dispatchEvent === "function" ? target.dispatchEvent : null;
+    safeSetValue(target, "addEventListener", function addEventListener(type, listener, options) {
+      addListener(target, type, listener);
+      if (nativeAddEventListener) {
+        try {
+          nativeAddEventListener.call(target, type, listener, options);
+        } catch (error) {
+          emitAdapterLog("warn", "event-target-native-add-failed", { type, error });
+        }
+      }
+    });
+    safeSetValue(target, "removeEventListener", function removeEventListener(type, listener, options) {
+      removeListener(target, type, listener);
+      if (nativeRemoveEventListener) {
+        try {
+          nativeRemoveEventListener.call(target, type, listener, options);
+        } catch (error) {
+          emitAdapterLog("warn", "event-target-native-remove-failed", { type, error });
+        }
+      }
+    });
+    safeSetValue(target, "dispatchEvent", function dispatchEvent(event) {
+      dispatch(target, event);
+      if (nativeDispatchEvent) {
+        try {
+          return nativeDispatchEvent.call(target, event);
+        } catch (error) {
+          emitAdapterLog("warn", "event-target-native-dispatch-failed", {
+            type: event && event.type,
+            error,
+          });
+        }
+      }
+      return true;
+    });
+    safeSetValue(target, "__jsbradgeEventTargetWrapped", true);
+  }
+
+  function installTouchEnvironment() {
+    safeSetDefault(root, "ontouchstart", null);
+    safeSetDefault(root, "ontouchmove", null);
+    safeSetDefault(root, "ontouchend", null);
+    safeSetDefault(root, "ontouchcancel", null);
+
+    const navigator = ensureObjectProperty("navigator", {});
+    safeSetDefault(navigator, "maxTouchPoints", 1);
+    safeSetDefault(navigator, "msMaxTouchPoints", 1);
+
+    if (typeof safeGetValue(root, "TouchEvent") !== "function") {
+      safeSetValue(root, "TouchEvent", function MiniGameTouchEvent(type, init) {
+        return createHostEvent(type, init || {});
       });
     }
   }
@@ -1055,6 +1098,8 @@
         screenX: numberOr(touch && touch.screenX, clientX),
         screenY: numberOr(touch && touch.screenY, clientY),
         force: numberOr(touch && touch.force, 1),
+        x: clientX,
+        y: clientY,
       };
     });
   }

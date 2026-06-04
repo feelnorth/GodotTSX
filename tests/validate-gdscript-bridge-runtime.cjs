@@ -24,6 +24,9 @@ for (const functionName of [
   "get_state_snapshot",
   "_handle_api_call",
   "_handle_api_batch",
+  "_record_mouse_button_state",
+  "_record_touch_state",
+  "_consume_touch_count",
   "_api_node_get",
   "_api_node_create",
   "_api_papi_class_create",
@@ -51,6 +54,18 @@ assert.match(bridgeRuntime, /JavaScriptBridge/);
 assert.match(bridgeRuntime, /create_callback/);
 assert.match(bridgeRuntime, /__jsbradgeDispatchJson/);
 assert.match(bridgeRuntime, /window\["__jsbradgeDispatchJson"\]\s*=/);
+assert.match(bridgeRuntime, /_api_handles\["Input"\]\s*=\s*Input/);
+assert.match(bridgeRuntime, /_api_handles\["Engine"\]\s*=\s*Engine/);
+assert.match(bridgeRuntime, /if handle == "Input":[\s\S]*?return Input/);
+assert.match(bridgeRuntime, /if handle == "Engine":[\s\S]*?return Engine/);
+assert.match(bridgeRuntime, /_input_mouse_down_buttons\[button\]\s*=\s*int\(_input_mouse_down_buttons\.get\(button,\s*0\)\)\s*\+\s*1/);
+assert.match(bridgeRuntime, /_input_mouse_up_buttons\[button\]\s*=\s*int\(_input_mouse_up_buttons\.get\(button,\s*0\)\)\s*\+\s*1/);
+assert.match(bridgeRuntime, /var _input_touch_start_edges := 0/);
+assert.match(bridgeRuntime, /_input_touch_start_edges \+= 1/);
+assert.match(bridgeRuntime, /"get_touch_count":[\s\S]*?_consume_touch_count\(\)/);
+assert.match(bridgeRuntime, /func _consume_touch_count\(\) -> int:[\s\S]*?if _input_touches\.size\(\) > 0:[\s\S]*?_input_touch_start_edges = 0[\s\S]*?return _input_touches\.size\(\)[\s\S]*?if _input_touch_start_edges > 0:[\s\S]*?_input_touch_start_edges -= 1[\s\S]*?return 1[\s\S]*?return 0/);
+assert.doesNotMatch(bridgeRuntime, /_clear_input_edges_before\(Engine\.get_process_frames\(\)\)/);
+assert.doesNotMatch(bridgeRuntime, /minigame_input|__jsbradgeMiniGameInputDispatch|__jsbradge_minigame_input/);
 assert.doesNotMatch(bridgeRuntime, /JavaScriptBridge\.eval/);
 assert.doesNotMatch(bridgeRuntime, /window\.set\(/);
 

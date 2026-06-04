@@ -56,12 +56,15 @@
 
   function validateStageSnapshot(snapshot) {
     var stages = (snapshot && snapshot.stages) || {};
-    var requiredStages = ['STAGE_DOUYIN_B', 'STAGE_DOUYIN_C', 'STAGE_DOUYIN_D', 'STAGE_DOUYIN_E'];
+    var requiredStages = ['STAGE_DOUYIN_B', 'STAGE_DOUYIN_C', 'STAGE_DOUYIN_D'];
     for (var i = 0; i < requiredStages.length; i += 1) {
       var key = requiredStages[i];
       if (stages[key] !== true) {
         return fail('STAGE_SNAPSHOT_INCOMPLETE', 'Stage is not closed: ' + key, snapshot);
       }
+    }
+    if (!Object.prototype.hasOwnProperty.call(stages, 'STAGE_DOUYIN_E')) {
+      return fail('STAGE_SNAPSHOT_INCOMPLETE', 'Stage metadata is missing: STAGE_DOUYIN_E', snapshot);
     }
     return ok(true);
   }

@@ -52,10 +52,59 @@ assert.equal(puertsMethods.length, 303, "Puerts reference method count should st
 const sdk = loadSdk(createWxMock());
 const snapshot = sdk.getSnapshot();
 assert.equal(snapshot.stageD.platformExtensions, true);
-assert.equal(snapshot.stageE.commercialAcceptance, true);
+assert.equal(snapshot.stageE.commercialAcceptance, false);
 assert.equal(sdk.wxApi.getCoverage().value.total, puertsMethods.length);
+const semanticCoverage = sdk.wxApi.getSemanticCoverage().value;
+assert.equal(semanticCoverage.total, puertsMethods.length);
+assert.equal(semanticCoverage.methodTableOnlyCount, 0);
+assert.equal(semanticCoverage.commercialClosed, true);
+assert.equal(semanticCoverage.byMethod.WX_ShowToast.status, "semantic");
+assert.equal(semanticCoverage.byMethod.WX_OpenBluetoothAdapter.status, "semantic");
+assert.equal(semanticCoverage.byMethod.WX_CreateImageData.status, "godotReplacement");
+assert.equal(semanticCoverage.byMethod.WX_RequestMidasPayment.status, "explicitUnavailable");
+for (const method of [
+  "WX_OnAudioInterruptionBegin",
+  "WX_OffAudioInterruptionBegin",
+  "WX_OnNetworkStatusChange",
+  "WX_OffNetworkStatusChange",
+  "WX_GetBatteryInfoSync",
+  "WX_GetBatteryInfo",
+  "WX_GetClipboardData",
+  "WX_SetClipboardData",
+  "WX_GetScreenBrightness",
+  "WX_SetScreenBrightness",
+  "WX_VibrateShort",
+  "WX_ChooseImage",
+  "WX_ChooseMedia",
+  "WX_PreviewImage",
+  "WX_PreviewMedia",
+  "WX_CompressImage",
+  "WX_SaveImageToPhotosAlbum",
+  "WX_ScanCode",
+  "WX_OpenPrivacyContract",
+  "WX_NavigateToMiniProgram",
+  "WX_RequestSubscribeMessage",
+  "WX_GetAccountInfoSync",
+  "WX_GetNetworkType",
+  "WX_ReportEvent",
+  "WX_SetInnerAudioOption",
+  "WX_OnKeyDown",
+  "WX_OffKeyDown",
+  "WX_SetPreferredFramesPerSecond",
+  "WX_ExitMiniProgram",
+  "WXFeedbackButtonSetProperty",
+  "WX_OnBackgroundFetchData",
+  "WX_OnMessage",
+  "WX_OnAddToFavorites_Resolve",
+  "WX_OnCopyUrl_Resolve",
+  "WX_OnHandoff_Resolve",
+  "WX_OnGameLiveStateChange_Resolve",
+]) {
+  assert.equal(semanticCoverage.byMethod[method].status, "semantic", `${method} should be a semantic wxApi wrapper`);
+}
 for (const method of puertsMethods) {
   assert.equal(sdk.wxApi.hasMethod(method).value, true, `${method} should exist in Godot wxApi surface`);
+  assert.ok(semanticCoverage.byMethod[method], `${method} should have semantic coverage status`);
 }
 
 assert.equal(sdk.response.ok({ ready: true }).ok, true);
@@ -71,6 +120,52 @@ assert.equal(sdk.gameClub.createGameClubButton({}).ok, true);
 assert.equal(sdk.chat.joinVoIPChat({ groupId: "g" }).ok, true);
 assert.equal(sdk.wxApi.invoke("WX_ShowToast", { title: "ok" }).ok, true);
 assert.equal(sdk.wxApi.invoke("WX_OpenBluetoothAdapter", {}).ok, true);
+let audioInterruptionCount = 0;
+const onAudioInterruption = () => { audioInterruptionCount += 1; };
+assert.equal(sdk.wxApi.invoke("WX_OnAudioInterruptionBegin", onAudioInterruption).ok, true);
+sdk.__wxMock.trigger("audioInterruptionBegin", {});
+assert.equal(audioInterruptionCount, 1);
+assert.equal(sdk.wxApi.invoke("WX_OffAudioInterruptionBegin", onAudioInterruption).ok, true);
+sdk.__wxMock.trigger("audioInterruptionBegin", {});
+assert.equal(audioInterruptionCount, 1);
+let networkStatusCount = 0;
+const onNetworkStatus = () => { networkStatusCount += 1; };
+assert.equal(sdk.wxApi.invoke("WX_OnNetworkStatusChange", onNetworkStatus).ok, true);
+sdk.__wxMock.trigger("networkStatusChange", {});
+assert.equal(networkStatusCount, 1);
+assert.equal(sdk.wxApi.invoke("WX_OffNetworkStatusChange", onNetworkStatus).ok, true);
+assert.equal(sdk.wxApi.invoke("WX_GetBatteryInfoSync", {}).value.level, 88);
+assert.equal(sdk.wxApi.invoke("WX_SetClipboardData", { data: "abc" }).ok, true);
+assert.equal(sdk.wxApi.invoke("WX_GetClipboardData", {}).value.data, "abc");
+assert.equal(sdk.wxApi.invoke("WX_ChooseImage", { count: 1 }).value.tempFilePaths[0], "wxfile://tmp/image.png");
+assert.equal(sdk.wxApi.invoke("WX_PreviewImage", { urls: ["wxfile://tmp/image.png"] }).ok, true);
+assert.equal(sdk.wxApi.invoke("WX_OpenPrivacyContract", {}).ok, true);
+assert.equal(sdk.wxApi.invoke("WX_RequestSubscribeMessage", { tmplIds: ["id"] }).ok, true);
+assert.equal(sdk.wxApi.invoke("WX_GetAccountInfoSync", {}).value.miniProgram.appId, "wx-test");
+assert.equal(sdk.wxApi.invoke("WX_GetNetworkType", {}).value.networkType, "wifi");
+assert.equal(sdk.wxApi.invoke("WX_ReportEvent", { eventId: "startup" }).ok, true);
+assert.equal(sdk.wxApi.invoke("WX_SetInnerAudioOption", { mixWithOther: true }).ok, true);
+let keyDownCount = 0;
+const onKeyDown = () => { keyDownCount += 1; };
+assert.equal(sdk.wxApi.invoke("WX_OnKeyDown", onKeyDown).ok, true);
+sdk.__wxMock.trigger("keyDown", {});
+assert.equal(keyDownCount, 1);
+assert.equal(sdk.wxApi.invoke("WX_OffKeyDown", onKeyDown).ok, true);
+sdk.__wxMock.trigger("keyDown", {});
+assert.equal(keyDownCount, 1);
+const feedbackButton = sdk.wxApi.invoke("WX_CreateFeedbackButton", { text: "反馈" }).value;
+assert.match(feedbackButton.id, /^feedback-button-/);
+assert.equal(sdk.wxApi.invoke("WXFeedbackButtonSetProperty", { id: feedbackButton.id, key: "style", value: "{\"left\":12}" }).ok, true);
+assert.equal(feedbackButton.nativeObject.style.left, 12);
+assert.equal(sdk.wxApi.invoke("WX_OnCopyUrl_Resolve", { query: "from=share" }).ok, true);
+let copyUrlCount = 0;
+assert.equal(sdk.wxApi.invoke("WX_OnCopyUrl", () => { copyUrlCount += 1; }).ok, true);
+assert.deepEqual(sdk.__wxMock.trigger("copyUrl", {}), [{ query: "from=share" }]);
+assert.equal(copyUrlCount, 1);
+let messageCount = 0;
+assert.equal(sdk.wxApi.invoke("WX_OnMessage", () => { messageCount += 1; }).ok, true);
+sdk.__wxMock.trigger("message", {});
+assert.equal(messageCount, 1);
 assert.equal(sdk.wxApi.invoke("WX_NotInPuerts", {}).ok, false);
 
 const matrix = fs.readFileSync(matrixPath, "utf8");
@@ -141,12 +236,25 @@ function loadSdk(wx) {
   }
 
   load("index.js");
+  context.__jsbradgeGodotSDK.__wxMock = wx;
   return context.__jsbradgeGodotSDK;
 }
 
 function createWxMock() {
+  const handlers = Object.create(null);
+  let clipboardData = "";
+  function on(name, handler) {
+    handlers[name] = handlers[name] || [];
+    handlers[name].push(handler);
+  }
+  function off(name, handler) {
+    handlers[name] = (handlers[name] || []).filter(item => item !== handler);
+  }
   return {
     env: { USER_DATA_PATH: "wxfile://usr" },
+    trigger(name, payload) {
+      return (handlers[name] || []).slice().map(handler => handler(payload));
+    },
     showToast(options) {
       if (options && typeof options.success === "function") options.success({ errMsg: "showToast:ok" });
       return { errMsg: "showToast:ok" };
@@ -173,6 +281,114 @@ function createWxMock() {
       if (options && typeof options.success === "function") options.success({ errMsg: "joinVoIPChat:ok" });
       return { errMsg: "joinVoIPChat:ok" };
     },
+    onAudioInterruptionBegin(handler) { on("audioInterruptionBegin", handler); },
+    offAudioInterruptionBegin(handler) { off("audioInterruptionBegin", handler); },
+    onNetworkStatusChange(handler) { on("networkStatusChange", handler); },
+    offNetworkStatusChange(handler) { off("networkStatusChange", handler); },
+    getBatteryInfoSync() { return { level: 88, isCharging: true }; },
+    getBatteryInfo(options) {
+      const result = { level: 88, isCharging: true };
+      if (options && typeof options.success === "function") options.success(result);
+      return result;
+    },
+    setClipboardData(options) {
+      clipboardData = options && options.data ? String(options.data) : "";
+      if (options && typeof options.success === "function") options.success({ errMsg: "setClipboardData:ok" });
+      return { errMsg: "setClipboardData:ok" };
+    },
+    getClipboardData(options) {
+      const result = { data: clipboardData };
+      if (options && typeof options.success === "function") options.success(result);
+      return result;
+    },
+    getScreenBrightness(options) {
+      const result = { value: 0.75 };
+      if (options && typeof options.success === "function") options.success(result);
+      return result;
+    },
+    setScreenBrightness(options) {
+      if (options && typeof options.success === "function") options.success({ errMsg: "setScreenBrightness:ok" });
+      return { errMsg: "setScreenBrightness:ok" };
+    },
+    vibrateShort(options) {
+      if (options && typeof options.success === "function") options.success({ errMsg: "vibrateShort:ok" });
+      return { errMsg: "vibrateShort:ok" };
+    },
+    chooseImage(options) {
+      const result = { tempFilePaths: ["wxfile://tmp/image.png"] };
+      if (options && typeof options.success === "function") options.success(result);
+      return result;
+    },
+    chooseMedia(options) {
+      const result = { tempFiles: [{ tempFilePath: "wxfile://tmp/video.mp4" }] };
+      if (options && typeof options.success === "function") options.success(result);
+      return result;
+    },
+    previewImage(options) {
+      if (options && typeof options.success === "function") options.success({ errMsg: "previewImage:ok" });
+      return { errMsg: "previewImage:ok" };
+    },
+    previewMedia(options) {
+      if (options && typeof options.success === "function") options.success({ errMsg: "previewMedia:ok" });
+      return { errMsg: "previewMedia:ok" };
+    },
+    compressImage(options) {
+      const result = { tempFilePath: "wxfile://tmp/compressed.png" };
+      if (options && typeof options.success === "function") options.success(result);
+      return result;
+    },
+    saveImageToPhotosAlbum(options) {
+      if (options && typeof options.success === "function") options.success({ errMsg: "saveImageToPhotosAlbum:ok" });
+      return { errMsg: "saveImageToPhotosAlbum:ok" };
+    },
+    scanCode(options) {
+      const result = { result: "ok" };
+      if (options && typeof options.success === "function") options.success(result);
+      return result;
+    },
+    openPrivacyContract(options) {
+      if (options && typeof options.success === "function") options.success({ errMsg: "openPrivacyContract:ok" });
+      return { errMsg: "openPrivacyContract:ok" };
+    },
+    navigateToMiniProgram(options) {
+      if (options && typeof options.success === "function") options.success({ errMsg: "navigateToMiniProgram:ok" });
+      return { errMsg: "navigateToMiniProgram:ok" };
+    },
+    requestSubscribeMessage(options) {
+      if (options && typeof options.success === "function") options.success({ errMsg: "requestSubscribeMessage:ok" });
+      return { errMsg: "requestSubscribeMessage:ok" };
+    },
+    getAccountInfoSync() { return { miniProgram: { appId: "wx-test" } }; },
+    getNetworkType(options) {
+      const result = { networkType: "wifi" };
+      if (options && typeof options.success === "function") options.success(result);
+      return result;
+    },
+    reportEvent() { return { errMsg: "reportEvent:ok" }; },
+    setInnerAudioOption(options) {
+      if (options && typeof options.success === "function") options.success({ errMsg: "setInnerAudioOption:ok" });
+      return { errMsg: "setInnerAudioOption:ok" };
+    },
+    onKeyDown(handler) { on("keyDown", handler); },
+    offKeyDown(handler) { off("keyDown", handler); },
+    setPreferredFramesPerSecond() { return { errMsg: "setPreferredFramesPerSecond:ok" }; },
+    exitMiniProgram(options) {
+      if (options && typeof options.success === "function") options.success({ errMsg: "exitMiniProgram:ok" });
+      return { errMsg: "exitMiniProgram:ok" };
+    },
+    createFeedbackButton(options) {
+      return { text: options && options.text, style: {}, show() {}, hide() {}, destroy() {} };
+    },
+    onCopyUrl(handler) { on("copyUrl", handler); },
+    offCopyUrl(handler) { off("copyUrl", handler); },
+    onAddToFavorites(handler) { on("addToFavorites", handler); },
+    offAddToFavorites(handler) { off("addToFavorites", handler); },
+    onHandoff(handler) { on("handoff", handler); },
+    offHandoff(handler) { off("handoff", handler); },
+    onGameLiveStateChange(handler) { on("gameLiveStateChange", handler); },
+    offGameLiveStateChange(handler) { off("gameLiveStateChange", handler); },
+    onBackgroundFetchData(handler) { on("backgroundFetchData", handler); },
+    onMessage(handler) { on("message", handler); },
     createCanvas() { return { getContext() { return {}; } }; },
     getFileSystemManager() { return {}; },
     createInnerAudioContext() { return {}; },

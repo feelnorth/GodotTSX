@@ -17,7 +17,16 @@
   function wrapRecorder(manager) {
     return {
       onStart: function (handler) { return on(manager, 'onStart', 'offStart', handler); },
+      onStop: function (handler) { return on(manager, 'onStop', 'offStop', handler); },
+      onPause: function (handler) { return on(manager, 'onPause', 'offPause', handler); },
+      onResume: function (handler) { return on(manager, 'onResume', 'offResume', handler); },
+      onError: function (handler) { return on(manager, 'onError', 'offError', handler); },
+      onFrameRecorded: function (handler) { return on(manager, 'onFrameRecorded', 'offFrameRecorded', handler); },
+      onInterruptionBegin: function (handler) { return on(manager, 'onInterruptionBegin', 'offInterruptionBegin', handler); },
+      onInterruptionEnd: function (handler) { return on(manager, 'onInterruptionEnd', 'offInterruptionEnd', handler); },
       start: function (payload) { return call(manager, 'start', payload || {}); },
+      pause: function () { return call(manager, 'pause'); },
+      resume: function () { return call(manager, 'resume'); },
       stop: function () { return call(manager, 'stop'); },
     };
   }

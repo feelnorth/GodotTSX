@@ -33,12 +33,16 @@
         if (typeof handler !== 'function') {
           return response.fail('INVALID_EVENT_LISTENER', 'Listener is required');
         }
-        eventHandlers[eventName] = handler;
+        eventHandlers[eventName] = eventHandlers[eventName] || [];
+        eventHandlers[eventName].push(handler);
         if (audio && typeof audio[nativeOnName] === 'function') {
           audio[nativeOnName](handler);
         }
         return response.ok(function unsubscribe() {
-          delete eventHandlers[eventName];
+          removeHandler(eventHandlers[eventName], handler);
+          if (eventHandlers[eventName] && eventHandlers[eventName].length === 0) {
+            delete eventHandlers[eventName];
+          }
           if (audio && typeof audio[nativeOffName] === 'function') {
             audio[nativeOffName](handler);
           }
@@ -51,54 +55,117 @@
       if (!wrapper) {
         return response.ok(false);
       }
-      if (wrapper.nativeObject && typeof wrapper.nativeObject.destroy === 'function') {
-        wrapper.nativeObject.destroy();
+      return wrapper.destroy();
+    }
+
+    function getAudio(id) {
+      var wrapper = audios[id];
+      if (!wrapper) {
+        return response.fail('AUDIO_NOT_FOUND', 'Audio object does not exist', { id: id });
       }
-      delete audios[id];
-      return response.ok(true);
+      return response.ok(wrapper);
+    }
+
+    function removeHandler(handlers, handler) {
+      if (!handlers) {
+        return;
+      }
+      var index = handlers.indexOf(handler);
+      if (index >= 0) {
+        handlers.splice(index, 1);
+      }
     }
 
     return {
-      createAudio: function (src) {
+      createAudio: function (input) {
         if (typeof tt.createInnerAudioContext !== 'function') {
           return response.unavailable('createInnerAudioContext');
         }
         try {
+          var params = typeof input === 'string' ? { src: input } : Object.assign({}, input || {});
           var audio = tt.createInnerAudioContext();
-          audio.src = src || '';
+          audio.src = params.src || '';
+          if (params.loop !== undefined) {
+            audio.loop = !!params.loop;
+          }
           var id = 'audio-' + nextId;
           var eventHandlers = Object.create(null);
+          var state = {
+            id: id,
+            src: audio.src,
+            loop: !!audio.loop,
+            playing: false,
+            destroyed: false,
+          };
           nextId += 1;
+
+          function ensureAlive() {
+            if (state.destroyed) {
+              return response.fail('AUDIO_DESTROYED', 'Audio object has been destroyed', { id: id });
+            }
+            return response.ok(true);
+          }
+
+          function callAudio(methodName, args, update) {
+            var alive = ensureAlive();
+            if (!alive.ok) {
+              return alive;
+            }
+            if (audio && typeof audio[methodName] === 'function') {
+              audio[methodName].apply(audio, args || []);
+            }
+            if (typeof update === 'function') {
+              update();
+            }
+            return response.ok(true);
+          }
+
           var wrapper = {
             id: id,
             nativeObject: audio,
-            src: audio.src,
-            play: function () {
-              if (audio.play) {
-                audio.play();
+            setSource: function (src) {
+              var alive = ensureAlive();
+              if (!alive.ok) {
+                return alive;
               }
+              state.src = String(src || '');
+              audio.src = state.src;
               return response.ok(true);
+            },
+            play: function () {
+              return callAudio('play', [], function () { state.playing = true; });
             },
             pause: function () {
-              if (audio.pause) {
-                audio.pause();
-              }
-              return response.ok(true);
+              return callAudio('pause', [], function () { state.playing = false; });
             },
             stop: function () {
-              if (audio.stop) {
-                audio.stop();
-              }
-              return response.ok(true);
+              return callAudio('stop', [], function () { state.playing = false; });
+            },
+            seek: function (position) {
+              return callAudio('seek', [position]);
             },
             destroy: function () {
-              return destroyAudio(id);
+              if (!state.destroyed && audio && typeof audio.destroy === 'function') {
+                audio.destroy();
+              }
+              state.destroyed = true;
+              state.playing = false;
+              delete audios[id];
+              return response.ok(true);
             },
             onPlay: createEventMethod(audio, eventHandlers, 'play', 'onPlay', 'offPlay'),
+            onPause: createEventMethod(audio, eventHandlers, 'pause', 'onPause', 'offPause'),
+            onStop: createEventMethod(audio, eventHandlers, 'stop', 'onStop', 'offStop'),
             onEnded: createEventMethod(audio, eventHandlers, 'ended', 'onEnded', 'offEnded'),
             onError: createEventMethod(audio, eventHandlers, 'error', 'onError', 'offError'),
+            onWaiting: createEventMethod(audio, eventHandlers, 'waiting', 'onWaiting', 'offWaiting'),
+            onCanplay: createEventMethod(audio, eventHandlers, 'canplay', 'onCanplay', 'offCanplay'),
+            onSeeking: createEventMethod(audio, eventHandlers, 'seeking', 'onSeeking', 'offSeeking'),
+            onSeeked: createEventMethod(audio, eventHandlers, 'seeked', 'onSeeked', 'offSeeked'),
             getState: function () {
-              return response.ok({ id: id, src: audio.src, destroyed: !audios[id] });
+              state.src = audio.src;
+              state.loop = !!audio.loop;
+              return response.ok(Object.assign({}, state));
             },
           };
           audios[id] = wrapper;
@@ -108,8 +175,11 @@
         }
       },
       listAudio: function () {
-        return response.ok(Object.keys(audios).map(function (id) { return audios[id]; }));
+        return response.ok(Object.keys(audios).sort().map(function (id) {
+          return audios[id].getState().value;
+        }));
       },
+      getAudio: getAudio,
       destroyAudio: destroyAudio,
     };
   }

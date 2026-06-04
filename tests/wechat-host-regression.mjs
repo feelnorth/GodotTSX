@@ -38,7 +38,7 @@ const wx = createWxMock();
 const bridge = createPapiBridge();
 const commercial = createCommercialMiniGameRuntime({ wx, bridge });
 
-assert.deepEqual(wx.handlerCounts, { show: 1, hide: 1, touchStart: 1, touchMove: 1, touchEnd: 1 });
+assert.deepEqual(wx.handlerCounts, { show: 1, hide: 1, touchStart: 0, touchMove: 0, touchEnd: 0 });
 wx.triggerShow();
 wx.triggerHide();
 wx.triggerTouchStart([{ identifier: 1, x: 10, y: 20 }]);
@@ -46,7 +46,7 @@ wx.triggerTouchMove([{ identifier: 1, x: 12, y: 24 }]);
 wx.triggerTouchEnd([{ identifier: 1, x: 12, y: 24 }]);
 assert.deepEqual(
   commercial.runtime.host.takeEvents().map(event => event.type),
-  ["wechat.show", "wechat.hide", "wechat.touch_start", "wechat.touch_move", "wechat.touch_end"],
+  ["wechat.show", "wechat.hide"],
 );
 
 const label = await commercial.runtime.generated.createLabel();

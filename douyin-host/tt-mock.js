@@ -181,12 +181,31 @@
         var handlers = Object.create(null);
         return {
           src: '',
+          loop: false,
+          destroyed: false,
           play: function () {},
           pause: function () {},
           stop: function () {},
-          destroy: function () {},
+          seek: function () {},
+          destroy: function () { this.destroyed = true; },
           onPlay: function (handler) { handlers.play = handler; },
           offPlay: function () { delete handlers.play; },
+          onPause: function (handler) { handlers.pause = handler; },
+          offPause: function () { delete handlers.pause; },
+          onStop: function (handler) { handlers.stop = handler; },
+          offStop: function () { delete handlers.stop; },
+          onEnded: function (handler) { handlers.ended = handler; },
+          offEnded: function () { delete handlers.ended; },
+          onError: function (handler) { handlers.error = handler; },
+          offError: function () { delete handlers.error; },
+          onWaiting: function (handler) { handlers.waiting = handler; },
+          offWaiting: function () { delete handlers.waiting; },
+          onCanplay: function (handler) { handlers.canplay = handler; },
+          offCanplay: function () { delete handlers.canplay; },
+          onSeeking: function (handler) { handlers.seeking = handler; },
+          offSeeking: function () { delete handlers.seeking; },
+          onSeeked: function (handler) { handlers.seeked = handler; },
+          offSeeked: function () { delete handlers.seeked; },
           __handlers: handlers,
         };
       },
@@ -212,25 +231,64 @@
         return createFsManager();
       },
       createVideo: function () {
+        var handlers = Object.create(null);
         return {
           play: function () {},
           pause: function () {},
+          stop: function () {},
+          seek: function () {},
+          requestFullScreen: function () {},
+          exitFullScreen: function () {},
           destroy: function () {},
+          onEnded: function (handler) { handlers.ended = handler; },
+          offEnded: function () { delete handlers.ended; },
+          onError: function (handler) { handlers.error = handler; },
+          offError: function () { delete handlers.error; },
+          onTimeUpdate: function (handler) { handlers.timeUpdate = handler; },
+          offTimeUpdate: function () { delete handlers.timeUpdate; },
+          __handlers: handlers,
         };
       },
       getRecorderManager: function () {
         return {
           onStart: function (handler) { callbacks.recorderStart = handler; },
           offStart: function () { delete callbacks.recorderStart; },
+          onStop: function (handler) { callbacks.recorderStop = handler; },
+          offStop: function () { delete callbacks.recorderStop; },
+          onPause: function (handler) { callbacks.recorderPause = handler; },
+          offPause: function () { delete callbacks.recorderPause; },
+          onResume: function (handler) { callbacks.recorderResume = handler; },
+          offResume: function () { delete callbacks.recorderResume; },
+          onError: function (handler) { callbacks.recorderError = handler; },
+          offError: function () { delete callbacks.recorderError; },
+          onFrameRecorded: function (handler) { callbacks.recorderFrameRecorded = handler; },
+          offFrameRecorded: function () { delete callbacks.recorderFrameRecorded; },
+          onInterruptionBegin: function (handler) { callbacks.recorderInterruptionBegin = handler; },
+          offInterruptionBegin: function () { delete callbacks.recorderInterruptionBegin; },
+          onInterruptionEnd: function (handler) { callbacks.recorderInterruptionEnd = handler; },
+          offInterruptionEnd: function () { delete callbacks.recorderInterruptionEnd; },
           start: function () {},
+          pause: function () {},
+          resume: function () {},
           stop: function () {},
         };
       },
       createCameraContext: function () {
+        var handlers = Object.create(null);
         return {
+          listenFrameChange: function () {},
+          closeFrameChange: function () {},
+          destroy: function () {},
           takePhoto: function (options) {
             if (options && typeof options.success === 'function') options.success({ tempImagePath: 'ttfile://tmp/photo.jpg' });
           },
+          onStop: function (handler) { handlers.stop = handler; },
+          offStop: function () { delete handlers.stop; },
+          onCameraFrame: function (handler) { handlers.cameraFrame = handler; },
+          offCameraFrame: function () { delete handlers.cameraFrame; },
+          onAuthCancel: function (handler) { handlers.authCancel = handler; },
+          offAuthCancel: function () { delete handlers.authCancel; },
+          __handlers: handlers,
         };
       },
       getGameRecorderManager: function () {

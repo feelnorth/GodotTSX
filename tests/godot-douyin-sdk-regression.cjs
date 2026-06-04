@@ -34,6 +34,13 @@ for (const fileName of requiredFiles) {
 
 const ttMock = loadModule(path.join(root, "douyin-host", "tt-mock.js"));
 const sdk = loadSdk(ttMock.createTtMock());
+
+main().catch(error => {
+  console.error(error);
+  process.exit(1);
+});
+
+async function main() {
 const snapshot = sdk.getSnapshot();
 assert.equal(snapshot.platform, "douyin-minigame");
 assert.equal(snapshot.apiNamespace, "tt");
@@ -54,7 +61,7 @@ assert.equal(sdk.touch.onTouchStart(() => {}).ok, true);
 assert.equal(sdk.canvas.createCanvas().ok, true);
 assert.equal(sdk.canvasContext.assertNoBusinessRedraw({ drawLoop: true }).code, "CANVAS_BUSINESS_REDRAW_FORBIDDEN");
 assert.equal(sdk.audio.createAudio("res://click.mp3").ok, true);
-assert.equal(sdk.network.request({ url: "https://example.test/api" }).ok, true);
+assert.equal((await sdk.network.request({ url: "https://example.test/api" })).ok, true);
 assert.equal(sdk.openCapabilities.login({}).code, "PLATFORM_API_UNAVAILABLE");
 
 for (const file of walkJsFiles(path.join(root, "douyin-host"))) {
@@ -65,6 +72,7 @@ for (const file of walkJsFiles(path.join(root, "douyin-host"))) {
 }
 
 console.log("Godot Douyin SDK regression passed.");
+}
 
 function loadSdk(tt) {
   const context = vm.createContext({ console, setTimeout, clearTimeout, tt, GameGlobal: {}, globalThis: null });

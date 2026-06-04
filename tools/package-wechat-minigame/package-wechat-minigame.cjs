@@ -533,9 +533,24 @@ function createGameJs(
 
     root.__jsbradgeGodotEngine = engine;
     recordRuntimeLog("info", "engine-created", { hasCanvas: Boolean(canvas) });
+    let startupDiagnosticsRecorded = false;
     let papiSmokeStarted = false;
     function shouldRunPapiSmoke() {
       return Boolean(root.__jsbradgeRuntimeLogEndpoint || root.__jsbradgeRuntimeLogSession);
+    }
+    function recordStartupDiagnosticsOnce(reason) {
+      if (startupDiagnosticsRecorded) {
+        return;
+      }
+      startupDiagnosticsRecorded = true;
+      const summary = createStartupSummary(canvas);
+      recordRuntimeLog("info", "godot-started", { reason: reason || "engine-start" });
+      recordRuntimeLog("info", "jsbradge-startup-summary", summary);
+      try {
+        console.info("[JsBradge]", "jsbradge-startup-summary", summary);
+      } catch (error) {
+        // Console output is diagnostic-only; runtime log storage remains authoritative.
+      }
     }
     function startPapiSmokeOnce(reason) {
       if (papiSmokeStarted) {
@@ -548,12 +563,11 @@ function createGameJs(
       }
       papiSmokeStarted = true;
       recordRuntimeLog("info", "wechat-papi-smoke-started", { reason: reason || "engine-start" });
-      recordRuntimeLog("info", "godot-started", { reason: reason || "engine-start" });
-      recordRuntimeLog("info", "jsbradge-startup-summary", createStartupSummary(canvas));
       root.__jsbradgeGodotPapiSmokePromise = runPapiRuntimeSmoke();
       return root.__jsbradgeGodotPapiSmokePromise;
     }
     root.__jsbradgeGodotStartPromise = engine.startGame().then(function onStarted() {
+      recordStartupDiagnosticsOnce("engine-start-promise");
       return startPapiSmokeOnce("engine-start-promise");
     }).catch(function onStartError(error) {
       recordRuntimeLog("error", "godot-start-failed", error);
@@ -1820,7 +1834,7 @@ function createPackageManifest(
       bundleName: profile.resourceSourceDir || "sample-game/puerts-basketball",
     }),
     scriptBusinessOwner,
-    tsBundle: createTsBundleManifest(outputDir),
+    tsBundle: createTsBundleManifest(outputDir, profile),
     wechat: {
       appid: miniGameAppId,
       appidSource: miniGameAppId === defaultMiniGameAppId ? "default-placeholder" : "WECHAT_MINIGAME_APPID",
@@ -1846,12 +1860,18 @@ function createPackageManifest(
   };
 }
 
-function createTsBundleManifest(packageRoot) {
-  const source = "sample-game/puerts-basketball";
-  const manifest = "puerts_minigame_js_resources/godot-script-slots/_external/sample-game/puerts-basketball/jsbradge.bundle.json";
+function createTsBundleManifest(packageRoot, profile) {
+  const resourceManifest = readMiniGameResourceManifest(packageRoot);
+  const source = profile.resourceSourceDir || normalizeResourceSourceDir(resourceManifest.sourceDir);
+  const manifest = profile.name === "basketball"
+    ? "puerts_minigame_js_resources/godot-script-slots/_external/sample-game/puerts-basketball/jsbradge.bundle.json"
+    : "puerts_minigame_js_resources/jsbradge.minigame-resources.json";
   const manifestPath = path.join(packageRoot, manifest);
   const manifestDigest = sha256File(manifestPath);
-  const modules = JSON.parse(fs.readFileSync(manifestPath, "utf8")).modules.map(modulePath => ({
+  const modulePaths = profile.name === "basketball"
+    ? JSON.parse(fs.readFileSync(manifestPath, "utf8")).modules
+    : resourceManifest.resources;
+  const modules = modulePaths.map(modulePath => ({
     path: modulePath,
     digest: sha256File(path.join(packageRoot, "puerts_minigame_js_resources", modulePath)),
   }));
@@ -1867,6 +1887,16 @@ function createTsBundleManifest(packageRoot) {
   };
 }
 
+function readMiniGameResourceManifest(packageRoot) {
+  const manifestPath = path.join(packageRoot, "puerts_minigame_js_resources", "jsbradge.minigame-resources.json");
+  return JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+}
+
+function normalizeResourceSourceDir(sourceDir) {
+  const relative = path.relative(root, String(sourceDir || "")).replace(/\\/g, "/");
+  return relative && !relative.startsWith("..") ? relative : String(sourceDir || "");
+}
+
 function createManifestAsset(asset) {
   const manifestAsset = { ...asset };
   delete manifestAsset.inlineData;
@@ -1875,6 +1905,9 @@ function createManifestAsset(asset) {
 
 function createGodotSdkManifest() {
   const sdkModule = readGodotSdkMetadata();
+  const wxApiSemanticCoverage = sdkModule.STAGE_E && sdkModule.STAGE_E.wxApiSemanticCoverage
+    ? sdkModule.STAGE_E.wxApiSemanticCoverage
+    : readWxApiSemanticCoverage();
   return {
     version: sdkModule.VERSION,
     entry: "godot-sdk/index.js",
@@ -1902,6 +1935,7 @@ function createGodotSdkManifest() {
           commercialAcceptance: sdkModule.STAGE_E.commercialAcceptance === true,
           wxApiMethods: sdkModule.STAGE_E.wxApiMethods,
           wxApiMethodTableCovered: sdkModule.STAGE_E.wxApiMethodTableCovered === true,
+          wxApiSemanticCoverage,
           matrixCommercialClosed: sdkModule.STAGE_E.matrixCommercialClosed === true,
           matrixClosed: sdkModule.STAGE_E.matrixClosed === true,
         }
@@ -1916,6 +1950,106 @@ function createGodotSdkManifest() {
       network: true,
     },
   };
+}
+
+function readWxApiSemanticCoverage() {
+  const methodsPath = path.join(godotSdkSource, "wx-api-methods.js");
+  const source = fs.readFileSync(methodsPath, "utf8");
+  const methods = Array.from(source.matchAll(/"([^"]+)"/g)).map(match => match[1]).filter(method => /^WX_?/.test(method));
+  const byMethod = {};
+  const counts = {
+    semantic: 0,
+    godotReplacement: 0,
+    explicitUnavailable: 0,
+    methodTableOnly: 0,
+  };
+  for (const method of methods) {
+    const status = classifyWxApiSemanticStatus(method);
+    counts[status] += 1;
+    byMethod[method] = {
+      status,
+      wxApiName: toWxApiName(method),
+    };
+  }
+  return {
+    total: methods.length,
+    semanticCount: counts.semantic,
+    godotReplacementCount: counts.godotReplacement,
+    explicitUnavailableCount: counts.explicitUnavailable,
+    methodTableOnlyCount: counts.methodTableOnly,
+    commercialClosed: counts.methodTableOnly === 0,
+    byMethod,
+  };
+}
+
+function classifyWxApiSemanticStatus(method) {
+  const godotReplacement = new Set([
+    "WX_CreateImageData",
+    "WX_CreatePath2D",
+    "WX_GetTextLineHeight",
+    "WX_LoadFont",
+    "WX_RevokeBufferURL",
+  ]);
+  const explicitUnavailable = new Set([
+    "WX_RequestMidasFriendPayment",
+    "WX_RequestMidasPayment",
+    "WX_RequestMidasPaymentGameItem",
+  ]);
+  const semanticPrefixes = [
+    /^WX_(Show|Hide|Update)Keyboard$/,
+    /^WX_(On|Off)Keyboard/,
+    /^WX_(On|Off)(Show|Hide|Error|UnhandledRejection|MemoryWarning|WindowResize)$/,
+    /^WX_(Get|Set|Remove)Storage/,
+    /^WX_(Get|Set)ClipboardData$/,
+    /^WX_(Get|Set)ScreenBrightness$/,
+    /^WX_GetBatteryInfo/,
+    /^WX_(VibrateShort|VibrateLong|SetKeepScreenOn|TriggerGC|UpdateWeChatApp)$/,
+    /^WX_(ChooseImage|ChooseMedia|ChooseMessageFile|PreviewImage|PreviewMedia|CompressImage|SaveImageToPhotosAlbum|ScanCode)$/,
+    /^WX_(NavigateToMiniProgram|OpenAppAuthorizeSetting|OpenBusinessView|OpenCard|OpenChannels|OpenCustomerService|OpenPage|OpenPrivacyContract)/,
+    /^WX_(RequirePrivacyAuthorize|RequestSubscribeMessage|RequestSubscribeSystemMessage|RequestSubscribeLiveActivity|ReserveChannelsLive)$/,
+    /^WX_(AddCard|AuthPrivateMessage|CheckGameLiveEnabled|CheckIsAddedToMyMiniProgram|ExitMiniProgram|ExitPointerLock|FaceDetect|InitFaceDetect|GetAccountInfoSync|GetAppAuthorizeSetting)$/,
+    /^WX_Get(AvailableAudioSources|BackgroundFetchData|BackgroundFetchToken|ChannelsLiveInfo|ChannelsLiveNoticeInfo|ExptInfoSync|ExtConfig|ExtConfigSync|FuzzyLocation|GameLiveState|GroupEnterInfo|InferenceEnvInfo|LocalIPAddress|MenuButtonBoundingClientRect|NetworkType|PrivacySetting|RealtimeLogManager|ScreenRecordingState|ShareInfo|SystemInfoAsync|SystemSetting|UserCurrentGameliveInfo|UserGameLiveDetails|UserRecentGameLiveInfo|WeRunData)$/,
+    /^WX_(IsPointerLocked|IsVKSupport|ReportEvent|ReportMonitor|ReportPerformance|ReportScene|ReportUserBehaviorBranchAnalytics|RequestPointerLock|RestartMiniProgram|SaveFileToDisk)$/,
+    /^WX_Set(BackgroundFetchToken|Cursor|DeviceOrientation|EnableDebug|HandoffQuery|InnerAudioOption|MenuStyle|MessageToFriendQuery|PreferredFramesPerSecond|StatusBarStyle|VisualEffectOnCapture)$/,
+    /^WX_(ShowShareImageMenu|StartGameLive|StopFaceDetect|FeedbackButtonSetProperty)$/,
+    /^WXFeedbackButtonSetProperty$/,
+    /^WX_On(BackgroundFetchData|Message)$/,
+    /^WX_On(AddToFavorites|CopyUrl|Handoff|GameLiveStateChange)_Resolve$/,
+    /^WX_(On|Off)(AddToFavorites|BluetoothAdapterStateChange|BluetoothDeviceFound|CopyUrl|DeviceOrientationChange|GameLiveStateChange|Handoff|InteractiveStorageModified|KeyDown|KeyUp|MouseDown|MouseMove|MouseUp|VoIPChatInterrupted|VoIPChatMembersChanged|VoIPChatSpeakersChanged|VoIPChatStateChanged|Wheel)$/,
+    /^WX_(Request|Download|Upload)File$/,
+    /^WX_(Request|Download|Upload)Task/,
+    /^WX_(Get|Realtime)?LogManager/,
+    /^WX_(UpdateManager|GetUpdateManager)/,
+    /^WX_(Authorize|Login|CheckSession|GetSetting|OpenSetting|GetUserInfo)/,
+    /^WX_(ShareAppMessage|ShowShareMenu|HideShareMenu|UpdateShareMenu|OnShare|OffShare)/,
+    /^WX_(Create|Show|Hide|Destroy)?FeedbackButton/,
+    /^WX_(Open|Close|Start|Stop|Get|Set|Read|Write|Notify|Make|Is).*Bluetooth/,
+    /^WX_.*BLE/,
+    /^WX_(CreateVideoDecoder|VideoDecoder)/,
+    /^WX_(OperateGameRecorderVideo|GetGameClubData|CreateGameClubButton)/,
+    /^WX_(Join|Exit|Update).*VoIPChat/,
+    /^WX_(Start|Stop|On|Off)(Accelerometer|Compass|DeviceMotion|Gyroscope)/,
+    /^WX_(On|Off)AudioInterruption/,
+    /^WX_(On|Off)Network(Status|Weak)/,
+    /^WX_(On|Off)UserCaptureScreen/,
+    /^WX_(On|Off)ScreenRecordingStateChanged/,
+    /^WX_(Start|Stop|Get|On|Off)Beacon/,
+    /^WX_(ShowToast|HideToast|ShowLoading|HideLoading|ShowModal|ShowActionSheet)$/,
+    /^WX_(GetSystemInfo|GetSystemInfoSync|GetDeviceInfo|GetWindowInfo|GetAppBaseInfo|GetLaunchOptionsSync|GetEnterOptionsSync)$/,
+    /^WX_(OpenDataContext|GetOpenDataContext|SetUserCloudStorage|RemoveUserCloudStorage|GetUserCloudStorage|GetUserInteractiveStorage)/,
+    /^WX_(CreateTCPSocket|CreateUDPSocket)/,
+  ];
+  if (godotReplacement.has(method)) return "godotReplacement";
+  if (explicitUnavailable.has(method)) return "explicitUnavailable";
+  if (semanticPrefixes.some(pattern => pattern.test(method))) return "semantic";
+  return "methodTableOnly";
+}
+
+function toWxApiName(methodName) {
+  const stripped = String(methodName || "").replace(/^WX_?/, "");
+  if (!stripped) return "";
+  const compact = stripped.replace(/_([A-Za-z0-9])/g, (_, character) => character.toUpperCase());
+  return compact.charAt(0).toLowerCase() + compact.slice(1);
 }
 
 function readGodotSdkMetadata() {
@@ -1944,7 +2078,7 @@ function readGodotSdkMetadata() {
   if (!sandbox.module.exports.STAGE_D || sandbox.module.exports.STAGE_D.platformExtensions !== true) {
     throw new Error(`Godot SDK metadata STAGE_D is missing: ${sdkPath}`);
   }
-  if (!sandbox.module.exports.STAGE_E || sandbox.module.exports.STAGE_E.commercialAcceptance !== true) {
+  if (!sandbox.module.exports.STAGE_E || sandbox.module.exports.STAGE_E.wxApiMethodTableCovered !== true) {
     throw new Error(`Godot SDK metadata STAGE_E is missing: ${sdkPath}`);
   }
   return {
@@ -1966,6 +2100,7 @@ function readGodotSdkMetadata() {
       commercialAcceptance: sandbox.module.exports.STAGE_E.commercialAcceptance === true,
       wxApiMethods: sandbox.module.exports.STAGE_E.wxApiMethods,
       wxApiMethodTableCovered: sandbox.module.exports.STAGE_E.wxApiMethodTableCovered === true,
+      wxApiSemanticCoverage: sandbox.module.exports.STAGE_E.wxApiSemanticCoverage || null,
       matrixCommercialClosed: sandbox.module.exports.STAGE_E.matrixCommercialClosed === true,
       matrixClosed: sandbox.module.exports.STAGE_E.matrixClosed === true,
     },

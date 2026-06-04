@@ -87,9 +87,6 @@ export function createCommercialMiniGameRuntime(options = {}) {
       : () => {},
     platform.onShow(payload => runtime.host.receiveEvent(createBridgeEvent("wechat.show", payload))),
     platform.onHide(payload => runtime.host.receiveEvent(createBridgeEvent("wechat.hide", payload))),
-    platform.onTouchStart(touches => runtime.host.receiveEvent(createBridgeEvent("wechat.touch_start", { touches }))),
-    platform.onTouchMove(touches => runtime.host.receiveEvent(createBridgeEvent("wechat.touch_move", { touches }))),
-    platform.onTouchEnd(touches => runtime.host.receiveEvent(createBridgeEvent("wechat.touch_end", { touches }))),
   ];
 
   return {

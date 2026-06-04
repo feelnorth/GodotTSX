@@ -11,6 +11,9 @@ const stageCFiles = [
   'file-info.js',
   'font/index.js',
   'texture.js',
+  'media/video.js',
+  'media/recorder.js',
+  'media/camera.js',
   'media/game-recorder.js',
   'media/video-decoder.js',
 ];
@@ -41,6 +44,9 @@ function createSandbox() {
   const sha256 = crypto.createHash('sha256').update(bytes).digest('hex');
   const audioInterruptionBeginHandlers = [];
   const audioInterruptionEndHandlers = [];
+  const video = createNativeLifecycleObject('video', ['play', 'pause', 'stop', 'seek', 'requestFullScreen', 'exitFullScreen', 'destroy']);
+  const recorder = createNativeLifecycleObject('recorder', ['start', 'stop', 'pause', 'resume']);
+  const camera = createNativeLifecycleObject('camera', ['listenFrameChange', 'closeFrameChange', 'destroy', 'takePhoto']);
   const gameRecorder = createNativeLifecycleObject('gameRecorder', ['start', 'stop', 'pause', 'resume', 'abort']);
   const videoDecoder = createNativeLifecycleObject('videoDecoder', ['start', 'stop', 'seek', 'remove']);
   const wx = {
@@ -48,6 +54,9 @@ function createSandbox() {
       USER_DATA_PATH: 'wxfile://usr',
     },
     gameRecorder,
+    video,
+    recorder,
+    camera,
     videoDecoder,
     rawAudios: [],
     getFileSystemManager() {
@@ -133,6 +142,16 @@ function createSandbox() {
     },
     getGameRecorder() {
       return gameRecorder;
+    },
+    createVideo(options) {
+      video.options = options;
+      return video;
+    },
+    getRecorderManager() {
+      return recorder;
+    },
+    createCameraContext() {
+      return camera;
     },
     operateGameRecorderVideo(options) {
       return { errMsg: 'operateGameRecorderVideo:ok', operation: options.operation, path: options.path };
@@ -259,6 +278,39 @@ async function main() {
   assert.equal(interruptionCount, 1);
   assert.equal(audio.destroy().ok, true);
   assert.equal(sdk.audio.getAudio(audio.id).ok, false);
+
+  let videoEndedCount = 0;
+  const video = sdk.media.video.createVideo({ src: 'video/intro.mp4', width: 320 }).value;
+  assert.equal(video.on('ended', () => { videoEndedCount += 1; }).ok, true);
+  assert.equal(video.play().ok, true);
+  wx.video.trigger('ended', {});
+  assert.equal(videoEndedCount, 1);
+  assert.equal(video.seek(2.5).ok, true);
+  assert.equal(video.destroy().ok, true);
+  assert.equal(video.play().code, 'MEDIA_OBJECT_DESTROYED');
+
+  let recorderPauseCount = 0;
+  const recorderManager = sdk.media.recorder.getRecorderManager().value;
+  const offRecorderPause = recorderManager.on('pause', () => { recorderPauseCount += 1; });
+  assert.equal(offRecorderPause.ok, true);
+  recorderManager.start({ duration: 10 });
+  assert.equal(recorderManager.pause().ok, true);
+  wx.recorder.trigger('pause', {});
+  assert.equal(recorderPauseCount, 1);
+  offRecorderPause.value();
+  wx.recorder.trigger('pause', {});
+  assert.equal(recorderPauseCount, 1);
+  assert.equal(recorderManager.resume().ok, true);
+  assert.equal(recorderManager.stop().ok, true);
+
+  let cameraStopCount = 0;
+  const camera = sdk.media.camera.createCamera().value;
+  assert.equal(camera.on('stop', () => { cameraStopCount += 1; }).ok, true);
+  assert.equal(camera.listenFrameChange().ok, true);
+  wx.camera.trigger('stop', {});
+  assert.equal(cameraStopCount, 1);
+  assert.equal(camera.closeFrameChange().ok, true);
+  assert.equal(camera.destroy().ok, true);
 
   assert.equal(sdk.font.loadFont('fonts/main.ttf').value.family, 'MockFontFamily');
   const lineHeight = sdk.font.getTextLineHeight({ fontSize: 20 }).value;

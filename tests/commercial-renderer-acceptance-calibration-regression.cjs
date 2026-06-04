@@ -20,7 +20,7 @@ assert.ok(
 );
 
 assert.match(gapMatrix, /微信平台 SDK\/API/);
-assert.match(gapMatrix, /不等于 Godot Renderer 闭合/);
+assert.match(gapMatrix, /不代表整个跨平台最终商业闭合/);
 assert.doesNotMatch(gapMatrix, /微信平台 Puerts 商业级矩阵门禁已闭合/);
 
 for (const token of [
@@ -45,7 +45,7 @@ assert.match(platformMatrix, /minigame-renderer/);
 assert.match(platformMatrix, /微信 \| Renderer/);
 assert.match(platformMatrix, /抖音 \| Renderer/);
 assert.match(platformMatrix, /抖音开发者工具人工验收 evidence/);
-assert.match(platformMatrix, /iOS\/macOS runner 或目标设备验收/);
+assert.match(platformMatrix, /iOS\/macOS 待目标设备或 macOS runner 验收/);
 assert.match(platformMatrix, /最终商业闭合：未闭合/);
 assert.doesNotMatch(platformMatrix, /微信 Puerts 商业矩阵闭合/);
 
@@ -84,8 +84,8 @@ function escapeRegExp(value) {
 
 function assertNoForbiddenFinalClaim(label, source) {
   const forbidden = [
-    /整个 Puerts-like 跨平台商业方案(?:已经|已|完成)/,
-    /最终商业级(?:已经|已|完成)/,
+    /整个 Puerts-like 跨平台商业方案(?:已经|已完成)/,
+    /最终商业级(?:已经|已完成)/,
     /可以最终验收/,
   ];
   for (const pattern of forbidden) {

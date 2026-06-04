@@ -30,12 +30,14 @@ var _web_dispatch_callback = null
 var _input_mouse_down_buttons: Dictionary = {}
 var _input_mouse_up_buttons: Dictionary = {}
 var _input_touches: Dictionary = {}
+var _input_touch_start_edges := 0
 
 
 func initialize() -> void:
 	print("[JsBradge] BridgeRuntime.initialize")
 	set_process(true)
 	set_process_input(true)
+	_register_builtin_singletons()
 	_status = "ready"
 	_apply_scene_state()
 	_register_web_dispatcher()
@@ -45,23 +47,10 @@ func initialize() -> void:
 func _input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		var mouse_event := event as InputEventMouseButton
-		var button := int(mouse_event.button_index)
-		var frame := Engine.get_process_frames()
-		if mouse_event.pressed:
-			_input_mouse_down_buttons[button] = frame
-		else:
-			_input_mouse_up_buttons[button] = frame
+		_record_mouse_button_state(int(mouse_event.button_index), mouse_event.pressed)
 	if event is InputEventScreenTouch:
 		var touch_event := event as InputEventScreenTouch
-		var touch_index := int(touch_event.index)
-		if touch_event.pressed:
-			_input_touches[touch_index] = true
-		else:
-			_input_touches.erase(touch_index)
-
-
-func _process(_delta: float) -> void:
-	_clear_input_edges_before(Engine.get_process_frames())
+		_record_touch_state(int(touch_event.index), touch_event.pressed)
 
 
 func dispatch(command: Dictionary) -> Dictionary:
@@ -142,6 +131,11 @@ func register_external_object(handle: String, object: Object) -> Dictionary:
 		return _fail("api_call", "missing_external_object")
 	_api_handles[handle] = object
 	return _api_ok("papi.object.register_external", _encode_object_ref(handle, object))
+
+
+func _register_builtin_singletons() -> void:
+	_api_handles["Input"] = Input
+	_api_handles["Engine"] = Engine
 
 
 func ensure_object_ref(object: Object, preferred_handle: String = ""):
@@ -229,6 +223,21 @@ func _handle_api_batch(payload: Dictionary) -> Dictionary:
 		"value": results,
 		"snapshot": get_state_snapshot()
 	}
+
+
+func _record_mouse_button_state(button: int, pressed: bool) -> void:
+	if pressed:
+		_input_mouse_down_buttons[button] = int(_input_mouse_down_buttons.get(button, 0)) + 1
+	else:
+		_input_mouse_up_buttons[button] = int(_input_mouse_up_buttons.get(button, 0)) + 1
+
+
+func _record_touch_state(touch_index: int, pressed: bool) -> void:
+	if pressed:
+		_input_touch_start_edges += 1
+		_input_touches[touch_index] = true
+	else:
+		_input_touches.erase(touch_index)
 
 
 func _apply(command_name: String) -> Dictionary:
@@ -486,32 +495,43 @@ func _api_singleton_get(params: Dictionary) -> Dictionary:
 
 
 func _api_input_call(method_name: String, args: Array) -> Dictionary:
-	_clear_input_edges_before(Engine.get_process_frames())
 	match method_name:
 		"get_mouse_button_down":
 			if args.size() < 1:
 				return { "handled": true, "ok": false, "error": "missing_input_button" }
-			return { "handled": true, "ok": true, "value": _input_mouse_down_buttons.has(int(args[0])) }
+			return { "handled": true, "ok": true, "value": _consume_input_edge(_input_mouse_down_buttons, int(args[0])) }
 		"get_mouse_button_up":
 			if args.size() < 1:
 				return { "handled": true, "ok": false, "error": "missing_input_button" }
-			return { "handled": true, "ok": true, "value": _input_mouse_up_buttons.has(int(args[0])) }
+			return { "handled": true, "ok": true, "value": _consume_input_edge(_input_mouse_up_buttons, int(args[0])) }
 		"get_mouse_button":
 			if args.size() < 1:
 				return { "handled": true, "ok": false, "error": "missing_input_button" }
 			return { "handled": true, "ok": true, "value": Input.is_mouse_button_pressed(int(args[0])) }
 		"get_touch_count":
-			return { "handled": true, "ok": true, "value": _input_touches.size() }
+			return { "handled": true, "ok": true, "value": _consume_touch_count() }
 	return { "handled": false }
 
 
-func _clear_input_edges_before(frame: int) -> void:
-	for button in _input_mouse_down_buttons.keys():
-		if int(_input_mouse_down_buttons[button]) < frame:
-			_input_mouse_down_buttons.erase(button)
-	for button in _input_mouse_up_buttons.keys():
-		if int(_input_mouse_up_buttons[button]) < frame:
-			_input_mouse_up_buttons.erase(button)
+func _consume_input_edge(edges: Dictionary, button: int) -> bool:
+	var count := int(edges.get(button, 0))
+	if count <= 0:
+		return false
+	if count == 1:
+		edges.erase(button)
+	else:
+		edges[button] = count - 1
+	return true
+
+
+func _consume_touch_count() -> int:
+	if _input_touches.size() > 0:
+		_input_touch_start_edges = 0
+		return _input_touches.size()
+	if _input_touch_start_edges > 0:
+		_input_touch_start_edges -= 1
+		return 1
+	return 0
 
 
 func _api_signal_connect(params: Dictionary) -> Dictionary:
@@ -633,6 +653,10 @@ func _emit_web_event(event_type: String, payload: Dictionary) -> void:
 
 
 func _resolve_object(handle: String) -> Object:
+	if handle == "Input":
+		return Input
+	if handle == "Engine":
+		return Engine
 	return _api_handles.get(handle) as Object
 
 

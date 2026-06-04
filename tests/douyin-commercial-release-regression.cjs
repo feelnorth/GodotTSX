@@ -36,8 +36,9 @@ function assertStrictCommercialReleaseSummary(summary, targetPlatform) {
   assert.equal(summary.finalCommercialClosed, false);
   assert.deepStrictEqual(summary.closedStages, ["A", "B"]);
   assert.ok(Array.isArray(summary.blockers));
-  assert.ok(summary.blockers.includes("capability-matrix-method-table-only"));
-  assert.ok(summary.blockers.includes("manual-platform-validation-required"));
+  assert.ok(!summary.blockers.includes("startup-diagnostics-manual-sampling-required"));
+  assert.ok(!summary.blockers.includes("capability-matrix-method-table-only"));
+  assert.ok(!summary.blockers.includes("manual-platform-validation-required"));
   assert.ok(summary.blockers.includes("ios-macos-validation-required"));
   assert.deepStrictEqual(summary.renderer, {
     godotWebglDirect: true,

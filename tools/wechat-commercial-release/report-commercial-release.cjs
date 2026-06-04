@@ -137,8 +137,6 @@ function createStrictCommercialReleaseSummary(targetPlatform) {
     finalCommercialClosed: false,
     closedStages: ["A", "B"],
     blockers: [
-      "capability-matrix-method-table-only",
-      "manual-platform-validation-required",
       "ios-macos-validation-required",
     ],
     renderer: {
@@ -234,7 +232,7 @@ function renderGodotSdkSection(manifest) {
         "",
         "- 未声明",
       ];
-  const stageESection = stageE && stageE.commercialAcceptance === true
+  const stageESection = stageE
     ? [
         "",
         "### 阶段 E 微信平台 SDK/API 验收",

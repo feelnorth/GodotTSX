@@ -26,6 +26,12 @@ const sandbox = {
   console,
   setTimeout,
   clearTimeout,
+  __jsbradgeDispatchedCommands: [],
+  __jsbradgeDispatchJson(json) {
+    const command = JSON.parse(json);
+    this.__jsbradgeDispatchedCommands.push(command);
+    return JSON.stringify({ ok: true, command: "minigame_input" });
+  },
   require(request) {
     if (request === "./godot-sdk/index.js") return {};
     if (request === "./adapter/douyin-godot-adapter.js") return {};
@@ -55,12 +61,13 @@ assert.equal(sandbox.document.querySelector("#godot-canvas"), canvas);
 assert.deepEqual(Array.from(sandbox.document.querySelectorAll("#godot-canvas")), [canvas]);
 assert.equal(sandbox.document.getElementById("godot-canvas"), canvas);
 const dispatchedEvents = [];
-canvas.addEventListener("touchstart", event => dispatchedEvents.push({ target: "canvas", type: event.type, x: event.changedTouches[0].clientX }));
-sandbox.addEventListener("touchstart", event => dispatchedEvents.push({ target: "window", type: event.type, x: event.changedTouches[0].clientX }));
+canvas.addEventListener("touchstart", event => dispatchedEvents.push({ target: "canvas", type: event.type, x: event.changedTouches[0].x }));
+sandbox.addEventListener("touchstart", event => dispatchedEvents.push({ target: "window", type: event.type, x: event.changedTouches[0].x }));
 sandbox.tt.__callbacks.touchstart({
   touches: [{ identifier: 7, x: 12, y: 34 }],
   changedTouches: [{ identifier: 7, x: 12, y: 34 }],
 });
+assert.deepEqual(sandbox.__jsbradgeDispatchedCommands, []);
 assert.ok(dispatchedEvents.some(event => event.target === "canvas" && event.type === "touchstart" && event.x === 12));
 assert.ok(dispatchedEvents.some(event => event.target === "window" && event.type === "touchstart" && event.x === 12));
 const fsManager = sandbox.tt.getFileSystemManager();
@@ -82,6 +89,9 @@ assert.equal(sandbox.__jsbradgeDouyinBooted, true);
 
 const source = fs.readFileSync(path.join(hostDir, "game.js"), "utf8");
 assert.doesNotMatch(source, /shoot_ball|record_prescore|drawBasketball|wechat-canvas-visual-ready|marker fallback|direct visual overlay/);
+const adapterSource = fs.readFileSync(path.join(hostDir, "douyin-godot-adapter.js"), "utf8");
+assert.doesNotMatch(adapterSource, /minigame_input|__jsbradgeMiniGameInputDispatch/);
+assert.doesNotMatch(adapterSource, /dispatchGodotJsBehaviourTouchEvent|shootBall|spawnBall|basketball-ts-shot/);
 
 console.log("Douyin host regression passed.");
 }

@@ -17,7 +17,12 @@
         return fail('WX_API_UNAVAILABLE', 'wx.getRecorderManager is unavailable');
       }
       try {
-        return ok(wx.getRecorderManager());
+        return ok(createLifecycleWrapper('recorder', wx.getRecorderManager(), {
+          start: function (state) { state.started = true; },
+          stop: function (state) { state.started = false; },
+          pause: function (state) { state.paused = true; },
+          resume: function (state) { state.paused = false; },
+        }));
       } catch (error) {
         return fail('WX_GET_RECORDER_MANAGER_FAILED', error.message || String(error), error);
       }
@@ -27,6 +32,63 @@
   }
 
   var exportsObject = { createRecorder: createRecorder };
+
+  function createLifecycleWrapper(kind, rawObject, methods) {
+    var state = { kind: kind, started: false, paused: false, destroyed: false };
+
+    function call(methodName, options) {
+      if (state.destroyed) {
+        return fail('MEDIA_OBJECT_DESTROYED', kind + ' has been destroyed', { method: methodName });
+      }
+      var result;
+      if (rawObject && typeof rawObject[methodName] === 'function') {
+        result = rawObject[methodName](options || {});
+      }
+      if (methods[methodName]) {
+        methods[methodName](state);
+      }
+      return ok(result);
+    }
+
+    return {
+      kind: kind,
+      rawObject: rawObject,
+      start: function (options) { return call('start', options); },
+      stop: function (options) { return call('stop', options); },
+      pause: function (options) { return call('pause', options); },
+      resume: function (options) { return call('resume', options); },
+      on: function (eventName, handler) { return registerEvent(rawObject, eventName, handler); },
+      off: function (eventName, handler) { return unregisterEvent(rawObject, eventName, handler); },
+      getState: function () { return ok(Object.assign({}, state)); },
+    };
+  }
+
+  function registerEvent(rawObject, eventName, handler) {
+    if (typeof handler !== 'function') {
+      return fail('INVALID_EVENT_HANDLER', 'Event handler must be a function');
+    }
+    var methodName = 'on' + toMethodSuffix(eventName);
+    if (!rawObject || typeof rawObject[methodName] !== 'function') {
+      return fail('WX_MEDIA_EVENT_UNAVAILABLE', methodName + ' is unavailable', { event: eventName });
+    }
+    rawObject[methodName](handler);
+    return ok(function unsubscribe() {
+      unregisterEvent(rawObject, eventName, handler);
+    });
+  }
+
+  function unregisterEvent(rawObject, eventName, handler) {
+    var methodName = 'off' + toMethodSuffix(eventName);
+    if (rawObject && typeof rawObject[methodName] === 'function') {
+      rawObject[methodName](handler);
+    }
+    return ok(undefined);
+  }
+
+  function toMethodSuffix(eventName) {
+    var value = String(eventName || '');
+    return value.charAt(0).toUpperCase() + value.slice(1);
+  }
 
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = exportsObject;

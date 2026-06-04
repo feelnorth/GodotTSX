@@ -12,6 +12,12 @@ const ttMock = loadModule(path.join(root, "douyin-host", "tt-mock.js"));
 const tt = ttMock.createTtMock();
 const sdk = loadSdk(tt);
 
+main().catch(error => {
+  console.error(error);
+  process.exit(1);
+});
+
+async function main() {
 for (const fileName of ["system.js", "logger.js", "update.js", "keyboard.js", "sensors.js"]) {
   const filePath = path.join(sdkDir, fileName);
   assert.ok(fs.existsSync(filePath), `${fileName} should exist.`);
@@ -60,19 +66,102 @@ offAccelerometer.value();
 assert.equal(tt.__callbacks.accelerometer, undefined);
 assert.equal(sdk.sensors.startDeviceMotionListening({ interval: "game" }).ok, true);
 
+const requestResult = await sdk.network.request({ url: "https://example.test/api" });
+assert.equal(requestResult.ok, true);
+assert.equal(requestResult.value.statusCode, 200);
+assert.deepEqual(JSON.parse(JSON.stringify(requestResult.value.data)), {});
+
+const downloadResult = await sdk.network.downloadFile({ url: "https://example.test/a.bin" });
+assert.equal(downloadResult.ok, true);
+assert.equal(downloadResult.value.statusCode, 200);
+assert.equal(downloadResult.value.tempFilePath, "ttfile://tmp/file.bin");
+
+const uploadResult = await sdk.network.uploadFile({
+  url: "https://example.test/up",
+  filePath: "ttfile://tmp/a.bin",
+  name: "file",
+});
+assert.equal(uploadResult.ok, true);
+assert.equal(uploadResult.value.statusCode, 200);
+assert.equal(uploadResult.value.data, "{}");
+
 const requestTask = sdk.network.createRequestTask({ url: "https://example.test/api" }).value;
 assert.match(requestTask.id, /^request-/);
-assert.equal(requestTask.onHeadersReceived(() => {}).ok, true);
-assert.equal(requestTask.onProgressUpdate(() => {}).ok, true);
+let requestHeaderCount = 0;
+const offRequestHeaders = requestTask.onHeadersReceived(() => {
+  requestHeaderCount += 1;
+});
+assert.equal(offRequestHeaders.ok, true);
+assert.equal(typeof offRequestHeaders.value, "function");
+requestTask.nativeTask.__handlers.headers({ header: { trace: "request" } });
+assert.equal(requestHeaderCount, 1);
+offRequestHeaders.value();
+assert.equal(requestTask.nativeTask.__handlers.headers, undefined);
+let requestProgressCount = 0;
+const offRequestProgress = requestTask.onProgressUpdate(() => {
+  requestProgressCount += 1;
+});
+assert.equal(offRequestProgress.ok, true);
+requestTask.nativeTask.__handlers.progress({ progress: 10 });
+assert.equal(requestProgressCount, 1);
+offRequestProgress.value();
+assert.equal(requestTask.nativeTask.__handlers.progress, undefined);
 assert.equal(requestTask.abort().ok, true);
 assert.equal(requestTask.getState().value.aborted, true);
+assert.equal((await requestTask.promise).ok, true);
 
 const downloadTask = sdk.network.createDownloadTask({ url: "https://example.test/a.bin" }).value;
 assert.match(downloadTask.id, /^download-/);
+assert.equal((await downloadTask.promise).value.tempFilePath, "ttfile://tmp/file.bin");
 const uploadTask = sdk.network.createUploadTask({ url: "https://example.test/up", filePath: "ttfile://tmp/a.bin", name: "file" }).value;
 assert.match(uploadTask.id, /^upload-/);
+assert.equal((await uploadTask.promise).value.data, "{}");
+
+const failingTt = ttMock.createTtMock();
+failingTt.request = function request(options) {
+  options.fail({ errMsg: "request:fail timeout" });
+  return createNativeTask();
+};
+failingTt.downloadFile = function downloadFile(options) {
+  options.success({ statusCode: 500, data: { error: "server" } });
+  return createNativeTask();
+};
+failingTt.uploadFile = function uploadFile(options) {
+  options.fail({ errMsg: "uploadFile:fail denied" });
+  return createNativeTask();
+};
+const failingSdk = loadSdk(failingTt);
+const failedRequest = await failingSdk.network.request({ url: "https://example.test/fail" });
+assert.equal(failedRequest.ok, false);
+assert.equal(failedRequest.code, "TT_REQUEST_FAILED");
+const failedDownload = await failingSdk.network.downloadFile({ url: "https://example.test/fail.bin" });
+assert.equal(failedDownload.ok, false);
+assert.equal(failedDownload.code, "HTTP_STATUS_ERROR");
+assert.equal(failedDownload.detail.statusCode, 500);
+const failedUpload = await failingSdk.network.uploadFile({
+  url: "https://example.test/upload",
+  filePath: "ttfile://tmp/a.bin",
+  name: "file",
+});
+assert.equal(failedUpload.ok, false);
+assert.equal(failedUpload.code, "TT_UPLOAD_FAILED");
+
+const unavailableSdk = loadSdk({});
+assert.equal((await unavailableSdk.network.request({ url: "https://example.test" })).code, "PLATFORM_API_UNAVAILABLE");
+assert.equal(unavailableSdk.network.createRequestTask({ url: "https://example.test" }).code, "PLATFORM_API_UNAVAILABLE");
 
 console.log("Douyin core API stage B regression passed.");
+}
+
+function createNativeTask() {
+  return {
+    abort() {},
+    onHeadersReceived() {},
+    offHeadersReceived() {},
+    onProgressUpdate() {},
+    offProgressUpdate() {},
+  };
+}
 
 function loadSdk(tt) {
   const context = vm.createContext({ console, setTimeout, clearTimeout, tt, GameGlobal: {}, globalThis: null });

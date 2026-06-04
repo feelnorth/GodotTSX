@@ -27,6 +27,26 @@
         }
         return response.ok({ family: 'GodotFont', source: fontPath, replacement: 'godot-runtime' });
       },
+      getTextLineHeight: function (options) {
+        var params = options || {};
+        var fontSize = Number(params.fontSize) || 16;
+        return response.ok({
+          lineHeight: Math.ceil(fontSize * 1.2),
+          fallback: true,
+          replacement: 'godot-runtime',
+        });
+      },
+      measureText: function (options) {
+        var params = options || {};
+        var text = String(params.text || '');
+        var fontSize = Number(params.fontSize) || 16;
+        return response.ok({
+          width: text.length * fontSize * 0.5,
+          metrics: null,
+          fallback: true,
+          replacement: 'godot-runtime',
+        });
+      },
     };
   }
 

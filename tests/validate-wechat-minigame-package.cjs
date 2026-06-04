@@ -211,22 +211,18 @@ async function main() {
   assert.equal(manifest.runtimeBackend.engine, "wechat-jsvm");
   assert.equal(manifest.runtimeBackend.embeddedJsEngineIncluded, false);
   assert.equal(manifest.scriptBusinessOwner, "typescript");
-  assert.equal(manifest.tsBundle.source, "sample-game/puerts-basketball");
-  assert.equal(
-    manifest.tsBundle.manifest,
-    "puerts_minigame_js_resources/godot-script-slots/_external/sample-game/puerts-basketball/jsbradge.bundle.json",
-  );
+  const expectedProfile = expectedMiniGameProfile(manifest);
+  const expectedTsBundle = createExpectedTsBundleManifest(expectedProfile);
+  assert.equal(manifest.tsBundle.source, expectedTsBundle.source);
+  assert.equal(manifest.tsBundle.manifest, expectedTsBundle.manifest);
   assert.match(manifest.tsBundle.digest, /^[a-f0-9]{64}$/);
   assert.equal(manifest.tsBundle.manifestDigest, fileSha256(path.join(packageDir, manifest.tsBundle.manifest)));
-  assert.deepStrictEqual(
-    manifest.tsBundle.modules.map(module => module.path),
-    ["entry.js", "JSGameManager.js", "JSBallBehaviour.js", "Base/godot.js", "Base/base.js"],
-  );
+  assert.deepStrictEqual(manifest.tsBundle.modules.map(module => module.path), expectedTsBundle.modules.map(module => module.path));
   assert.ok(manifest.tsBundle.modules.every(module => /^[a-f0-9]{64}$/.test(module.digest)));
   assert.deepStrictEqual(
     manifest.tsBundle,
-    createExpectedTsBundleManifest(),
-    "WeChat package manifest must identify the packaged basketball TS bundle and every packaged module digest.",
+    expectedTsBundle,
+    "WeChat package manifest must identify the packaged TS resources and every packaged module digest.",
   );
   assert.deepStrictEqual(manifest.assetSummary, {
     total: manifest.assets.length,
@@ -255,16 +251,17 @@ async function main() {
   assert.strictEqual(manifest.godotSdk.stageD.platformExtensions, true);
   assert.ok(manifest.godotSdk.stageD.groups.includes("bluetooth"));
   assert.ok(manifest.godotSdk.stageD.groups.includes("socket"));
-  assert.deepStrictEqual(manifest.godotSdk.stageE, sourceGodotSdkMetadata.STAGE_E);
-  assert.strictEqual(manifest.godotSdk.stageE.commercialAcceptance, true);
+  assert.strictEqual(manifest.godotSdk.stageE.commercialAcceptance, false);
   assert.strictEqual(manifest.godotSdk.stageE.wxApiMethods, 303);
   assert.strictEqual(manifest.godotSdk.stageE.wxApiMethodTableCovered, true);
+  assert.strictEqual(manifest.godotSdk.stageE.wxApiSemanticCoverage.total, 303);
+  assert.strictEqual(manifest.godotSdk.stageE.wxApiSemanticCoverage.commercialClosed, true);
+  assert.strictEqual(manifest.godotSdk.stageE.wxApiSemanticCoverage.methodTableOnlyCount, 0);
   assert.strictEqual(manifest.godotSdk.stageE.matrixCommercialClosed, false);
   assert.notStrictEqual(manifest.godotSdk.stageE.matrixClosed, true);
   assert.deepStrictEqual(manifest.godotSdk.capabilities, expectedGodotSdkCapabilities);
   assert.strictEqual(manifest.godot.executable, "godot/index");
   assert.strictEqual(manifest.godot.mainPack, remoteMode ? "godot/index.pck" : "godot/index.pck.bin.txt");
-  const expectedProfile = expectedMiniGameProfile(manifest);
   expectedRenderStrategy = expectedRenderStrategyForProfile(expectedRenderStrategy, manifest.profile);
   assert.strictEqual(manifest.profile.name, expectedProfile.name);
   assert.strictEqual(manifest.profile.scriptBusinessOwner, "typescript");
@@ -462,6 +459,20 @@ async function main() {
     gameJs,
     /if \(!shouldRunPapiSmoke\(\)\)[\s\S]*manual-commercial-runtime[\s\S]*papi-smoke-skipped[\s\S]*Promise\.resolve/,
     "manual WeChat commercial runtime must not auto-run PAPI smoke or mutate the basketball game state.",
+  );
+  const smokeGuardIndex = gameJs.indexOf("if (!shouldRunPapiSmoke())");
+  const godotStartedIndex = gameJs.indexOf('recordRuntimeLog("info", "godot-started"');
+  const startupSummaryIndex = gameJs.indexOf('recordRuntimeLog("info", "jsbradge-startup-summary"');
+  assert.ok(smokeGuardIndex >= 0, "WeChat package must keep PAPI smoke behind an explicit runtime-log endpoint/session guard.");
+  assert.ok(godotStartedIndex >= 0, "WeChat package must record godot-started in normal commercial startup.");
+  assert.ok(startupSummaryIndex >= 0, "WeChat package must record jsbradge-startup-summary in normal commercial startup.");
+  assert.ok(
+    godotStartedIndex < smokeGuardIndex,
+    "WeChat commercial startup must record godot-started before deciding whether to skip PAPI smoke.",
+  );
+  assert.ok(
+    startupSummaryIndex < smokeGuardIndex,
+    "WeChat commercial startup must record jsbradge-startup-summary before deciding whether to skip PAPI smoke.",
   );
   assertBasketballTsFirstRuntime(gameJs, manifest);
   if (expectedProfile.name === "basketball") {
@@ -820,10 +831,17 @@ function fileSha256(filePath) {
   return crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
 }
 
-function createExpectedTsBundleManifest() {
-  const source = "sample-game/puerts-basketball";
-  const manifest = "puerts_minigame_js_resources/godot-script-slots/_external/sample-game/puerts-basketball/jsbradge.bundle.json";
-  const modules = JSON.parse(fs.readFileSync(path.join(packageDir, manifest), "utf8")).modules.map(modulePath => ({
+function createExpectedTsBundleManifest(profile) {
+  const resourcesManifestPath = "puerts_minigame_js_resources/jsbradge.minigame-resources.json";
+  const resourcesManifest = readJson(resourcesManifestPath);
+  const source = profile.resourceSourceDir || normalizeResourceSourceDir(resourcesManifest.sourceDir);
+  const manifest = profile.name === "basketball"
+    ? "puerts_minigame_js_resources/godot-script-slots/_external/sample-game/puerts-basketball/jsbradge.bundle.json"
+    : resourcesManifestPath;
+  const modulePaths = profile.name === "basketball"
+    ? JSON.parse(fs.readFileSync(path.join(packageDir, manifest), "utf8")).modules
+    : resourcesManifest.resources;
+  const modules = modulePaths.map(modulePath => ({
     path: modulePath,
     digest: fileSha256(path.join(packageDir, "puerts_minigame_js_resources", modulePath)),
   }));
@@ -837,6 +855,11 @@ function createExpectedTsBundleManifest() {
     ...canonical,
     digest: crypto.createHash("sha256").update(JSON.stringify(canonical)).digest("hex"),
   };
+}
+
+function normalizeResourceSourceDir(sourceDir) {
+  const relative = path.relative(root, String(sourceDir || "")).replace(/\\/g, "/");
+  return relative && !relative.startsWith("..") ? relative : String(sourceDir || "");
 }
 
 function readSourceGodotSdkMetadata() {
@@ -869,8 +892,8 @@ function readSourceGodotSdkMetadata() {
   assert.ok(sandbox.module.exports.STAGE_E, "Source godot-sdk sdk.js must export STAGE_E.");
   assert.strictEqual(
     sandbox.module.exports.STAGE_E.commercialAcceptance,
-    true,
-    "Source godot-sdk STAGE_E.commercialAcceptance must be true.",
+    false,
+    "Source godot-sdk STAGE_E.commercialAcceptance must stay false until the SDK/API matrix is commercially closed.",
   );
   return {
     VERSION: sandbox.module.exports.VERSION,
@@ -891,6 +914,7 @@ function readSourceGodotSdkMetadata() {
       commercialAcceptance: sandbox.module.exports.STAGE_E.commercialAcceptance === true,
       wxApiMethods: sandbox.module.exports.STAGE_E.wxApiMethods,
       wxApiMethodTableCovered: sandbox.module.exports.STAGE_E.wxApiMethodTableCovered === true,
+      wxApiSemanticCoverage: sandbox.module.exports.STAGE_E.wxApiSemanticCoverage,
       matrixCommercialClosed: sandbox.module.exports.STAGE_E.matrixCommercialClosed === true,
       matrixClosed: sandbox.module.exports.STAGE_E.matrixClosed === true,
     },
@@ -1074,6 +1098,7 @@ async function validateAdapterSandbox() {
   let wxReadFileCalled = 0;
   let wxErrorHandler = null;
   const wxCallbacks = {};
+  const minigameInputCommands = [];
   const sandboxConsole = {
     debug() {},
     error() {
@@ -1145,6 +1170,11 @@ async function validateAdapterSandbox() {
       return Promise.reject(new Error("Native fetch must be replaced by JsBradge adapter fetch."));
     },
     WebAssembly: undefined,
+    __jsbradgeDispatchJson(json) {
+      const command = JSON.parse(json);
+      minigameInputCommands.push(command);
+      return JSON.stringify({ ok: true, command: command.type });
+    },
     WXWebAssembly: {
       instantiate(wasmSource) {
         wasmInstantiateSources.push(wasmSource);
@@ -1325,6 +1355,10 @@ async function validateAdapterSandbox() {
   assert.strictEqual(typeof sandbox.__jsbradgeRecordHostActivity, "function");
   assert.strictEqual(typeof sandbox.__jsbradgeInstantiateWasm, "function");
   assert.strictEqual(typeof sandbox.__jsbradgeWechatInputLifecycle, "object");
+  assert.strictEqual("ontouchstart" in sandbox, true);
+  assert.strictEqual("ontouchend" in sandbox, true);
+  assert.strictEqual(typeof sandbox.TouchEvent, "function");
+  assert.ok(sandbox.navigator.maxTouchPoints >= 1);
   assert.ok(sandbox.__jsbradgeWechatInputLifecycle.installed.some(entry => entry.api === "onTouchStart"));
   assert.ok(sandbox.__jsbradgeWechatInputLifecycle.installed.some(entry => entry.api === "onTouchCancel"));
   assert.ok(sandbox.__jsbradgeWechatInputLifecycle.installed.some(entry => entry.api === "onWindowResize"));
@@ -1427,8 +1461,8 @@ async function validateAdapterSandbox() {
   assert.strictEqual(queriedCanvases.length, 1);
   assert.strictEqual(queriedCanvases[0], runtimeCanvas);
   const dispatchedEvents = [];
-  runtimeCanvas.addEventListener("touchstart", event => dispatchedEvents.push({ target: "canvas", type: event.type, x: event.changedTouches[0].clientX }));
-  sandbox.addEventListener("touchstart", event => dispatchedEvents.push({ target: "window", type: event.type, x: event.changedTouches[0].clientX }));
+  runtimeCanvas.addEventListener("touchstart", event => dispatchedEvents.push({ target: "canvas", type: event.type, x: event.changedTouches[0].x }));
+  sandbox.addEventListener("touchstart", event => dispatchedEvents.push({ target: "window", type: event.type, x: event.changedTouches[0].x }));
   sandbox.document.addEventListener("resize", event => dispatchedEvents.push({ target: "document", type: event.type, width: event.windowWidth }));
   sandbox.addEventListener("hide", event => dispatchedEvents.push({ target: "window", type: event.type, hidden: event.hidden }));
   wxCallbacks.touchstart({
@@ -1438,6 +1472,7 @@ async function validateAdapterSandbox() {
   wxCallbacks.resize({ windowWidth: 480, windowHeight: 800 });
   wxCallbacks.hide({ scene: 1001 });
   wxCallbacks.show({ scene: 1001 });
+  assert.deepStrictEqual(minigameInputCommands, []);
   assert.ok(dispatchedEvents.some(event => event.target === "canvas" && event.type === "touchstart" && event.x === 12));
   assert.ok(dispatchedEvents.some(event => event.target === "window" && event.type === "touchstart" && event.x === 12));
   assert.ok(dispatchedEvents.some(event => event.target === "document" && event.type === "resize" && event.width === 480));
@@ -1449,7 +1484,9 @@ async function validateAdapterSandbox() {
   assert.strictEqual(sandbox.document.hidden, false);
   assert.strictEqual(sandbox.document.visibilityState, "visible");
   assert.ok(
-    sandbox.__jsbradgeRuntimeLogs.some(entry => entry && entry.source === "wechat-input-lifecycle-event" && entry.detail && entry.detail.type === "touchstart"),
+    sandbox.__jsbradgeRuntimeLogs.some(
+      entry => entry && entry.source === "wechat-input-lifecycle-event" && entry.detail && entry.detail.type === "touchstart",
+    ),
   );
 
   const response = await sandbox.fetch("godot/index.wasm");

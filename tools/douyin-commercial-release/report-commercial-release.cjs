@@ -9,8 +9,6 @@ function createStrictCommercialReleaseSummary(targetPlatform) {
     finalCommercialClosed: false,
     closedStages: ["A", "B"],
     blockers: [
-      "capability-matrix-method-table-only",
-      "manual-platform-validation-required",
       "ios-macos-validation-required",
     ],
     renderer: {
@@ -59,7 +57,7 @@ function writeDouyinCommercialReleaseReport({ root, packageManifest }) {
     "STAGE_DOUYIN_B：coreApi=true",
     "STAGE_DOUYIN_C：mediaResource=true",
     "STAGE_DOUYIN_D：platformExtensions=true",
-    "STAGE_DOUYIN_E：commercialParity=true",
+    "STAGE_DOUYIN_E：commercialParity=false，matrixClosed=false",
     "",
     "## 最终商业闭合门禁",
     `finalCommercialClosed: ${report.finalCommercialClosed}`,

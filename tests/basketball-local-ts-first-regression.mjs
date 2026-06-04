@@ -131,10 +131,6 @@ await host.dispatchEvent({
 assert.deepEqual(events.map(event => event.type), ["basketball-ts-ball-spawned"]);
 assert.equal(events[0].detail.ball.handle, "basketball_ball_1");
 
-assert.deepEqual(
-  await host.dispatchEvent({ type: "wechat.touch_start", payload: { touches: [{ identifier: 1 }] } }),
-  { status: "ignored" },
-);
 inputFrames[0] = { down: true, up: false, contacts: 1 };
 await host.dispatchEvent({ type: "godot.behaviour.update", payload: { handle: "basketball_manager", delta: 0.016 } });
 now = 1750;
