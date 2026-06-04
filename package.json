@@ -29,6 +29,7 @@
     "test:minigame-host-backend-contract": "node tests/minigame-host-backend-contract-regression.cjs",
     "test:native-runtime-scaffold": "node tests/native-runtime-scaffold-regression.cjs",
     "test:native-quickjs-runtime": "node tests/native-quickjs-runtime-regression.cjs",
+    "test:native-editor-runtime-dispatch": "node tests/native-editor-runtime-dispatch-regression.cjs",
     "test:native-script-language-scaffold": "node tests/native-script-language-scaffold-regression.cjs",
     "test:jsbradge-script-metadata": "node tests/jsbradge-script-metadata-regression.cjs",
     "test:commercial-ts-script-scaffold": "node tests/jsbradge-commercial-script-scaffold-regression.cjs",
@@ -56,6 +57,7 @@
     "test:embedded-js-runtime-commercial-acceptance": "node tests/embedded-js-runtime-commercial-acceptance.cjs",
     "test:godot-native-ts-script-slot": "node tests/run-godot-native-ts-script-slot-validation.cjs",
     "test:godot-commercial-ts-authoring": "node tests/run-godot-commercial-ts-authoring-validation.cjs",
+    "test:godot-editor-commercial-runtime": "node tests/run-godot-editor-commercial-runtime-validation.cjs",
     "test:collect-godot-script-slot-resources": "node tests/collect-godot-script-slot-resources-regression.cjs",
     "create:jsbradge-script": "node tools/create-jsbradge-script/create-jsbradge-script.cjs",
     "test:native-ts-script-slot-commercial-acceptance": "npm run test:native-script-language-scaffold && npm run test:jsbradge-script-metadata && npm run test:godot-native-ts-script-slot && npm run test:collect-godot-script-slot-resources && npm run test:wechat-minigame-package && npm run test:douyin-minigame-package",
@@ -121,7 +123,11 @@
     "test:wechat-wasm-instantiation-probe": "node tests/run-wechat-wasm-instantiation-probe.cjs",
     "diagnose:wechat-wasm": "node tools/wechat-wasm-template/check-wechat-wasm-compatibility.cjs",
     "test:wechat-godot-template-gate": "npm run test:godot-web-export && npm run package:wechat-minigame && npm run diagnose:wechat-wasm && npm run validate:godot-web-minigame-template",
-    "test:superpowers-workflow": "node tests/superpowers-workflow-regression.cjs"
+    "test:superpowers-workflow": "node tests/superpowers-workflow-regression.cjs",
+    "test:native-inspector-exports": "node tests/native-inspector-exports-regression.cjs",
+    "test:native-editor-debug-diagnostics": "node tests/native-editor-debug-diagnostics-regression.cjs",
+    "test:native-runtime-backend-selector": "node tests/native-runtime-backend-selector-regression.cjs",
+    "test:godot-editor-commercial-authoring-flow": "npm run test:generator && npm run test:real-godot-api && npm run test:native-editor-runtime-dispatch && npm run test:native-inspector-exports && npm run test:native-editor-debug-diagnostics && npm run test:native-runtime-backend-selector && npm run test:godot-editor-commercial-runtime && npm run test:godot-windows-embedded-export && npm run test:godot-android-embedded-export"
   },
   "devDependencies": {
     "miniprogram-automator": "0.12.1"

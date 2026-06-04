@@ -1,0 +1,101 @@
+# Godot 侧商业级能力审计报告
+
+日期：2026-06-04
+
+## 1. 当前结论
+
+不考虑 iOS/macOS 设备验收时，Godot 侧编辑器/Windows/Android 的 TS 商业开发链路已经达到“商业化基线可验收”：
+
+- `.ts/.js` 可以作为 Godot 原生 Script 资源挂到节点 script 槽位。
+- 原生 QuickJS-ng runtime 已加载 bundle manifest 和 JS entry。
+- Godot 生命周期已真实 dispatch 到 TS class instance 方法，不再返回 `native_runtime_scaffold`。
+- `@jsbradge exports` 已映射为 Godot Inspector property list，并支持实例 get/set。
+- runtime snapshot 已包含 dispatch result、diagnostics、backend selector。
+- Windows/Android 原生导出继续使用内嵌 QuickJS-ng。
+- 微信/抖音小游戏继续使用宿主 JS VM，不混入原生 JS 引擎 artifact。
+
+仍未闭合：
+
+- iOS/macOS 设备验收。
+- V8/JSC 后端实装。
+- 完整断点、单步、变量查看级别的 TS 调试器。
+- 编辑器补全、跳转、source map 的完整产品化体验。
+
+## 2. 已闭合能力
+
+### Godot API 导出
+
+- 默认生成器：`tools/generate-godot-api/generate-godot-api.cjs`
+- 商业 exposure：`tools/generate-godot-api/commercial-api.exposure.json`
+- 真实 Godot API dump 验证：`tests/real-godot-api-generation.cjs`
+
+当前状态：默认商业 facade 和真实 Godot 4.6.2 API dump 生成链路均纳入聚合门禁。
+
+### TS 脚本挂载
+
+- `JsBradgeScriptLanguage` 注册 `JsBradgeTS`。
+- `JsBradgeScriptResourceLoader` 识别 `.ts/.js`。
+- `JsBradgeScript` 可作为节点 Script。
+- `editor_commercial_runtime_demo.tscn` 使用 `EditorCommercialRuntimeDemo.ts` 作为 Script 槽位资源。
+
+当前状态：不是 `JsScriptComponent` 子节点，也不是小游戏侧重绘。
+
+### QuickJS-ng 原生运行时
+
+- `JsBradgeRuntime::load_bundle_manifest()` 加载 manifest 和 entry JS。
+- `JsBradgeRuntime::register_ts_instance()` 注册每个 Godot script instance 对应的 TS class instance。
+- `JsBradgeRuntime::dispatch_behaviour_event()` 调用 QuickJS 中的 `__jsbradgeNativeDispatch`。
+- 构造函数缺失、bundle 缺失等情况按错误返回，不创建占位成功实例。
+
+当前状态：TS 方法真实执行，dispatch result 包含 JS 返回值、耗时和 lastError。
+
+### Inspector exports
+
+- `@jsbradge exports speed:number=4.5,enabled:boolean=true` 已解析默认值。
+- `_get_script_property_list()` 返回 Godot property metadata。
+- `JsBradgeScriptInstance` 支持 exported property get/set。
+
+当前状态：编辑器 Inspector 可展示、运行时可读写。
+
+### 诊断与 reload
+
+- QuickJS exception 记录 `stack`。
+- dispatch 失败写入 `recentDiagnostics`，包含 `sourcePath`、`className`、`eventType`、`line`、`column`、`stack`。
+- `reload_bundle()` 可重新加载当前 manifest。
+
+当前状态：具备商业运行诊断基线，但还不是完整断点调试器。
+
+### 后端选择
+
+- 小游戏平台：微信使用 `wechat-jsvm`，抖音使用 `douyin-jsvm`。
+- 原生平台：editor/windows/android 默认 `quickjs-ng`。
+- selector 已记录 `requestedEngine` 和 `availableEngines`。
+- iOS/macOS manifest 语义允许 `quickjs-ng/javascriptcore`，但设备验收未闭合。
+
+## 3. 自动验证
+
+聚合门禁：
+
+```powershell
+npm run test:godot-editor-commercial-authoring-flow
+```
+
+该门禁包含：
+
+- `npm run test:generator`
+- `npm run test:real-godot-api`
+- `npm run test:native-editor-runtime-dispatch`
+- `npm run test:native-inspector-exports`
+- `npm run test:native-editor-debug-diagnostics`
+- `npm run test:native-runtime-backend-selector`
+- `npm run test:godot-editor-commercial-runtime`
+- `npm run test:godot-windows-embedded-export`
+- `npm run test:godot-android-embedded-export`
+
+## 4. 后续商业增强项
+
+1. iOS/macOS native artifact 构建和设备验收。
+2. V8/JSC 后端实装及平台选择策略。
+3. source map、断点、单步、变量查看、runtime console。
+4. TS 编辑器补全、跳转、文档索引。
+5. 长时间运行、GC、异常隔离和热重载状态迁移压测。

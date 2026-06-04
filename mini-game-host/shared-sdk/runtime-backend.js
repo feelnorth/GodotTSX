@@ -36,14 +36,29 @@ function createMiniGameRuntimeBackendManifest(options) {
 
 function createNativeRuntimeBackendManifest(options) {
   const platform = String(options && options.platform ? options.platform : "");
+  const requestedEngine = String(options && options.engine ? options.engine : "quickjs-ng");
   if (!/^(editor|windows|android|ios|macos)$/.test(platform)) {
     throw new Error(`unsupported_native_platform:${platform}`);
   }
+  const availableByPlatform = {
+    editor: ["quickjs-ng", "nodejs"],
+    windows: ["quickjs-ng"],
+    android: ["quickjs-ng"],
+    ios: ["quickjs-ng", "javascriptcore"],
+    macos: ["quickjs-ng", "javascriptcore"],
+  };
+  const availableEngines = availableByPlatform[platform];
+  if (!availableEngines.includes(requestedEngine)) {
+    throw new Error(`unsupported_native_engine:${platform}:${requestedEngine}`);
+  }
   return {
-    id: `${platform}-native`,
+    id: `${platform}-${requestedEngine}`,
+    platform,
     kind: "native-embedded",
-    engine: "quickjs-ng",
-    embeddedJsEngineIncluded: true,
+    engine: requestedEngine,
+    requestedEngine,
+    availableEngines,
+    embeddedJsEngineIncluded: requestedEngine !== "nodejs",
     runtimeContract: "jsbradge-jsenv-v1",
   };
 }

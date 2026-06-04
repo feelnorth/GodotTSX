@@ -1,0 +1,17 @@
+{
+  "name": "editor-commercial-flow",
+  "entry": "entry.js",
+  "factory": "createGodotJsBehaviourHost",
+  "moduleFormat": "global",
+  "resources": ["entry.js"],
+  "sourceMap": false,
+  "runtimeContract": "jsbradge-jsenv-v1",
+  "supportedBackends": ["quickjs-ng", "wechat-jsvm", "douyin-jsvm", "nodejs"],
+  "businessLogicOwner": "typescript",
+  "scripts": [
+    {
+      "className": "EditorCommercialRuntimeDemo",
+      "source": "res://scripts/ts/EditorCommercialRuntimeDemo.ts"
+    }
+  ]
+}

@@ -17,8 +17,11 @@ public:
   ~JsBradgeRuntime() override;
 
   void initialize_runtime(const Dictionary &options);
-  void load_bundle_manifest(const Dictionary &manifest);
+  Dictionary load_bundle_manifest(const Dictionary &manifest);
   Dictionary dispatch_behaviour_event(const Dictionary &event);
+  Dictionary register_ts_instance(const Dictionary &payload);
+  Dictionary call_ts_instance(const String &event_type, const Dictionary &payload);
+  Dictionary reload_bundle();
   Dictionary get_runtime_snapshot() const;
   Dictionary debug_snapshot() const;
   void record_commercial_script_diagnostic(const Dictionary &diagnostic);
@@ -31,11 +34,21 @@ protected:
 
 private:
   bool initialized = false;
+  bool bundle_loaded = false;
   String bundle_name;
   int instance_count = 0;
   Array recent_events;
+  Array recent_dispatch_results;
+  Array recent_diagnostics;
   Array commercial_script_diagnostics;
+  Dictionary loaded_bundle_manifest;
+  Dictionary script_records;
   QuickJsRuntime quickjs;
+
+  Dictionary make_dispatch_error(const String &code, const String &message, const Dictionary &payload) const;
+  Dictionary make_dispatch_ok(const String &event_type, const Dictionary &payload, const Dictionary &js_result, uint64_t duration_usec) const;
+  Dictionary select_runtime_backend() const;
+  void record_diagnostic(const Dictionary &diagnostic);
 };
 
 } // namespace godot

@@ -5,6 +5,9 @@
 
 #include <godot_cpp/core/gdextension_interface_loader.hpp>
 #include <godot_cpp/core/memory.hpp>
+#include <godot_cpp/classes/wrapped.hpp>
+#include <godot_cpp/core/property_info.hpp>
+#include <godot_cpp/templates/list.hpp>
 #include <godot_cpp/variant/node_path.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
 #include <godot_cpp/variant/variant.hpp>
@@ -13,22 +16,57 @@ namespace godot {
 
 namespace {
 
-GDExtensionBool set_func(JsBradgeScriptInstance *, const StringName *, const Variant *) {
-  return false;
-}
-
-GDExtensionBool get_func(JsBradgeScriptInstance *, const StringName *, Variant *) {
-  return false;
-}
-
-const GDExtensionPropertyInfo *get_property_list_func(JsBradgeScriptInstance *, uint32_t *count) {
-  if (count != nullptr) {
-    *count = 0;
+Variant::Type variant_type_for_jsbradge_export(const String &type) {
+  if (type == "number" || type == "float") {
+    return Variant::FLOAT;
   }
-  return nullptr;
+  if (type == "int") {
+    return Variant::INT;
+  }
+  if (type == "boolean" || type == "bool") {
+    return Variant::BOOL;
+  }
+  if (type == "string") {
+    return Variant::STRING;
+  }
+  return Variant::NIL;
 }
 
-void free_property_list_func(JsBradgeScriptInstance *, const GDExtensionPropertyInfo *, uint32_t) {}
+GDExtensionBool set_func(JsBradgeScriptInstance *instance, const StringName *name, const Variant *value) {
+  if (instance == nullptr || name == nullptr || value == nullptr) {
+    return false;
+  }
+  return instance->set_exported_property(String(*name), *value);
+}
+
+GDExtensionBool get_func(JsBradgeScriptInstance *instance, const StringName *name, Variant *value) {
+  if (instance == nullptr || name == nullptr || value == nullptr) {
+    return false;
+  }
+  return instance->get_exported_property(String(*name), value);
+}
+
+const GDExtensionPropertyInfo *get_property_list_func(JsBradgeScriptInstance *instance, uint32_t *count) {
+  List<PropertyInfo> *properties = memnew(List<PropertyInfo>);
+  if (instance != nullptr) {
+    for (int64_t index = 0; index < instance->metadata.exports.size(); index += 1) {
+      const JsBradgeScriptExportMetadata &export_metadata = instance->metadata.exports[index];
+      properties->push_back(PropertyInfo(
+          variant_type_for_jsbradge_export(export_metadata.type),
+          StringName(export_metadata.name),
+          export_metadata.property_hint,
+          export_metadata.hint_string,
+          export_metadata.usage));
+    }
+  }
+  return internal::create_c_property_list(properties, count);
+}
+
+void free_property_list_func(JsBradgeScriptInstance *, const GDExtensionPropertyInfo *property_list, uint32_t) {
+  if (property_list != nullptr) {
+    internal::free_c_property_list(const_cast<GDExtensionPropertyInfo *>(property_list));
+  }
+}
 
 GDExtensionBool property_can_revert_func(JsBradgeScriptInstance *, const StringName *) {
   return false;
@@ -79,6 +117,19 @@ bool has_lifecycle_event(const JsBradgeScriptInstance *instance, const String &e
 bool is_commercial_script(const JsBradgeScriptInstance *instance) {
   return instance != nullptr && instance->metadata.owner == "typescript" &&
       !instance->metadata.bundle_manifest_path.is_empty();
+}
+
+Dictionary make_manifest_dictionary(const JsBradgeScriptInstance *instance) {
+  Dictionary manifest;
+  if (instance == nullptr) {
+    return manifest;
+  }
+  manifest["name"] = instance->metadata.class_name;
+  manifest["entry"] = "entry.js";
+  manifest["manifestPath"] = instance->metadata.bundle_manifest_path;
+  manifest["runtimeContract"] = "jsbradge-jsenv-v1";
+  manifest["businessLogicOwner"] = instance->metadata.owner;
+  return manifest;
 }
 
 GDExtensionBool has_method_func(JsBradgeScriptInstance *instance, const StringName *name) {
@@ -169,6 +220,8 @@ void notification_func(JsBradgeScriptInstance *instance, int32_t what, GDExtensi
       Dictionary options;
       options["bundleName"] = instance->metadata.class_name;
       runtime->call("initialize_runtime", options);
+      runtime->call("load_bundle_manifest", make_manifest_dictionary(instance));
+      runtime->call("register_ts_instance", make_payload(instance));
       if (!instance->registered) {
         runtime->call("register_script_instance");
         instance->registered = true;
@@ -273,6 +326,10 @@ JsBradgeScriptInstance::JsBradgeScriptInstance(Object *owner, Ref<JsBradgeScript
     node->set_process(metadata.auto_process);
     node->set_physics_process(metadata.auto_process);
   }
+  for (int64_t index = 0; index < metadata.exports.size(); index += 1) {
+    const JsBradgeScriptExportMetadata &export_metadata = metadata.exports[index];
+    exported_properties[export_metadata.name] = export_metadata.default_value;
+  }
 }
 
 JsBradgeScriptInstance::~JsBradgeScriptInstance() {
@@ -328,6 +385,29 @@ void JsBradgeScriptInstance::dispatch(const String &type, const Dictionary &payl
   event["type"] = type;
   event["payload"] = payload;
   runtime->call("dispatch_behaviour_event", event);
+}
+
+bool JsBradgeScriptInstance::set_exported_property(const String &name, const Variant &value) {
+  for (int64_t index = 0; index < metadata.exports.size(); index += 1) {
+    if (metadata.exports[index].name == name) {
+      exported_properties[name] = value;
+      return true;
+    }
+  }
+  return false;
+}
+
+bool JsBradgeScriptInstance::get_exported_property(const String &name, Variant *value) const {
+  if (value == nullptr) {
+    return false;
+  }
+  for (int64_t index = 0; index < metadata.exports.size(); index += 1) {
+    if (metadata.exports[index].name == name) {
+      *value = exported_properties.has(name) ? exported_properties[name] : metadata.exports[index].default_value;
+      return true;
+    }
+  }
+  return false;
 }
 
 } // namespace godot

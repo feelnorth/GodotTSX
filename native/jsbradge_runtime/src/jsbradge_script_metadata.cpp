@@ -1,6 +1,5 @@
 #include "jsbradge_script_metadata.h"
 
-#include <godot_cpp/variant/dictionary.hpp>
 #include <godot_cpp/variant/variant.hpp>
 
 namespace godot {
@@ -53,8 +52,41 @@ PackedStringArray parse_lifecycle(const String &value, String &error) {
   return lifecycle;
 }
 
-Array parse_exports(const String &value, String &error) {
-  Array exports;
+Variant parse_export_default_value(const String &type, const String &value, bool has_default) {
+  if (!has_default) {
+    if (type == "number" || type == "float") {
+      return 0.0;
+    }
+    if (type == "int") {
+      return int64_t(0);
+    }
+    if (type == "boolean" || type == "bool") {
+      return false;
+    }
+    if (type == "string") {
+      return String();
+    }
+    return Variant();
+  }
+  const String trimmed = value.strip_edges();
+  if (type == "number" || type == "float") {
+    return trimmed.to_float();
+  }
+  if (type == "int") {
+    return int64_t(trimmed.to_int());
+  }
+  if (type == "boolean" || type == "bool") {
+    return trimmed == "true";
+  }
+  if (type == "string") {
+    return trimmed;
+  }
+  return trimmed;
+}
+
+Vector<JsBradgeScriptExportMetadata> parse_exports(const String &value, String &error) {
+  // Parser fixture: speed:number=4.5,enabled:boolean=true,title:string=Player
+  Vector<JsBradgeScriptExportMetadata> exports;
   if (value.is_empty()) {
     return exports;
   }
@@ -65,16 +97,21 @@ Array parse_exports(const String &value, String &error) {
 
     PackedStringArray pair = item.split(":", false, 1);
     const String name = pair.size() > 0 ? pair[0].strip_edges() : "";
-    const String type = pair.size() > 1 && !pair[1].strip_edges().is_empty() ? pair[1].strip_edges() : "variant";
+    String type_and_default = pair.size() > 1 && !pair[1].strip_edges().is_empty() ? pair[1].strip_edges() : "variant";
+    PackedStringArray typed_parts = type_and_default.split("=", false, 1);
+    const String type = typed_parts.size() > 0 && !typed_parts[0].strip_edges().is_empty() ? typed_parts[0].strip_edges() : "variant";
+    const bool has_default = typed_parts.size() > 1;
+    const String default_text = has_default ? typed_parts[1].strip_edges() : "";
     if (!is_valid_export_name(name)) {
       if (error.is_empty()) {
         error = "jsbradge_exports_invalid";
       }
       continue;
     }
-    Dictionary export_metadata;
-    export_metadata["name"] = name;
-    export_metadata["type"] = type;
+    JsBradgeScriptExportMetadata export_metadata;
+    export_metadata.name = name;
+    export_metadata.type = type;
+    export_metadata.default_value = parse_export_default_value(type, default_text, has_default);
     exports.push_back(export_metadata);
   }
   return exports;

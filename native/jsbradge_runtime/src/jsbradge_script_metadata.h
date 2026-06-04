@@ -1,14 +1,20 @@
 #pragma once
 
-#include <godot_cpp/variant/array.hpp>
+#include <godot_cpp/classes/global_constants.hpp>
 #include <godot_cpp/variant/packed_string_array.hpp>
 #include <godot_cpp/variant/string.hpp>
+#include <godot_cpp/variant/variant.hpp>
+#include <godot_cpp/templates/vector.hpp>
 
 namespace godot {
 
-struct JsBradgeScriptExport {
+struct JsBradgeScriptExportMetadata {
   String name;
   String type;
+  Variant default_value;
+  PropertyHint property_hint = PROPERTY_HINT_NONE;
+  String hint_string;
+  uint32_t usage = PROPERTY_USAGE_DEFAULT;
 };
 
 struct JsBradgeScriptMetadata {
@@ -18,7 +24,7 @@ struct JsBradgeScriptMetadata {
   bool auto_process = true;
   PackedStringArray lifecycle;
   String owner;
-  Array exports;
+  Vector<JsBradgeScriptExportMetadata> exports;
   String error;
 };
 

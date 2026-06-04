@@ -1,0 +1,33 @@
+#!/usr/bin/env node
+"use strict";
+
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const runtimeBackend = require("../mini-game-host/shared-sdk/runtime-backend.js");
+
+const root = path.resolve(__dirname, "..");
+const runtimeSource = fs.readFileSync(path.join(root, "native/jsbradge_runtime/src/jsbradge_runtime.cpp"), "utf8");
+
+for (const platform of ["editor", "windows", "android", "ios", "macos"]) {
+  const manifest = runtimeBackend.createNativeRuntimeBackendManifest({ platform, engine: "quickjs-ng" });
+  assert.equal(manifest.kind, "native-embedded");
+  assert.equal(manifest.engine, "quickjs-ng");
+  assert.equal(manifest.platform, platform);
+  assert.deepEqual(manifest.availableEngines.includes("quickjs-ng"), true);
+}
+
+assert.throws(
+  () => runtimeBackend.createNativeRuntimeBackendManifest({ platform: "windows", engine: "wechat-jsvm" }),
+  /unsupported_native_engine/
+);
+assert.throws(
+  () => runtimeBackend.createNativeRuntimeBackendManifest({ platform: "ios", engine: "v8" }),
+  /unsupported_native_engine/
+);
+
+assert.match(runtimeSource, /select_runtime_backend/);
+assert.match(runtimeSource, /requestedEngine/);
+assert.match(runtimeSource, /availableEngines/);
+
+console.log("Native runtime backend selector regression passed.");

@@ -5,8 +5,45 @@
 
 #include <godot_cpp/classes/script_language.hpp>
 #include <godot_cpp/core/class_db.hpp>
+#include <godot_cpp/core/property_info.hpp>
 
 namespace godot {
+
+namespace {
+
+Variant::Type variant_type_for_jsbradge_export(const String &type) {
+  if (type == "number" || type == "float") {
+    return Variant::FLOAT;
+  }
+  if (type == "int") {
+    return Variant::INT;
+  }
+  if (type == "boolean" || type == "bool") {
+    return Variant::BOOL;
+  }
+  if (type == "string") {
+    return Variant::STRING;
+  }
+  return Variant::NIL;
+}
+
+TypedArray<Dictionary> exports_to_property_list(const Vector<JsBradgeScriptExportMetadata> &exports) {
+  TypedArray<Dictionary> properties;
+  for (int64_t index = 0; index < exports.size(); index += 1) {
+    const JsBradgeScriptExportMetadata &export_metadata = exports[index];
+    const uint32_t usage = export_metadata.usage == 0 ? PROPERTY_USAGE_DEFAULT : export_metadata.usage;
+    PropertyInfo info(
+        variant_type_for_jsbradge_export(export_metadata.type),
+        StringName(export_metadata.name),
+        export_metadata.property_hint,
+        export_metadata.hint_string,
+        usage);
+    properties.push_back(Dictionary(info));
+  }
+  return properties;
+}
+
+} // namespace
 
 void JsBradgeScript::_bind_methods() {
   ClassDB::bind_method(D_METHOD("set_source_path", "path"), &JsBradgeScript::set_source_path);
@@ -90,15 +127,27 @@ bool JsBradgeScript::_has_script_signal(const StringName &) const { return false
 
 TypedArray<Dictionary> JsBradgeScript::_get_script_signal_list() const { return {}; }
 
-bool JsBradgeScript::_has_property_default_value(const StringName &) const { return false; }
+bool JsBradgeScript::_has_property_default_value(const StringName &property) const {
+  return has_exported_property(property);
+}
 
-Variant JsBradgeScript::_get_property_default_value(const StringName &) const { return Variant(); }
+Variant JsBradgeScript::_get_property_default_value(const StringName &property) const {
+  for (int64_t index = 0; index < metadata.exports.size(); index += 1) {
+    const JsBradgeScriptExportMetadata &export_metadata = metadata.exports[index];
+    if (StringName(export_metadata.name) == property) {
+      return export_metadata.default_value;
+    }
+  }
+  return Variant();
+}
 
 void JsBradgeScript::_update_exports() {}
 
 TypedArray<Dictionary> JsBradgeScript::_get_script_method_list() const { return {}; }
 
-TypedArray<Dictionary> JsBradgeScript::_get_script_property_list() const { return {}; }
+TypedArray<Dictionary> JsBradgeScript::_get_script_property_list() const {
+  return exports_to_property_list(metadata.exports);
+}
 
 int32_t JsBradgeScript::_get_member_line(const StringName &) const { return -1; }
 
@@ -115,5 +164,14 @@ void JsBradgeScript::set_source_path(const String &path) { source_path = path; }
 String JsBradgeScript::get_source_path() const { return source_path; }
 
 JsBradgeScriptMetadata JsBradgeScript::get_metadata() const { return metadata; }
+
+bool JsBradgeScript::has_exported_property(const StringName &property) const {
+  for (int64_t index = 0; index < metadata.exports.size(); index += 1) {
+    if (StringName(metadata.exports[index].name) == property) {
+      return true;
+    }
+  }
+  return false;
+}
 
 } // namespace godot

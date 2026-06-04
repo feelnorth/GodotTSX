@@ -1,5 +1,8 @@
 #include "jsbradge_runtime.h"
 
+#include <godot_cpp/classes/file_access.hpp>
+#include <godot_cpp/classes/json.hpp>
+#include <godot_cpp/classes/time.hpp>
 #include <godot_cpp/core/class_db.hpp>
 
 namespace godot {
@@ -11,6 +14,9 @@ void JsBradgeRuntime::_bind_methods() {
   ClassDB::bind_method(D_METHOD("initialize_runtime", "options"), &JsBradgeRuntime::initialize_runtime);
   ClassDB::bind_method(D_METHOD("load_bundle_manifest", "manifest"), &JsBradgeRuntime::load_bundle_manifest);
   ClassDB::bind_method(D_METHOD("dispatch_behaviour_event", "event"), &JsBradgeRuntime::dispatch_behaviour_event);
+  ClassDB::bind_method(D_METHOD("register_ts_instance", "payload"), &JsBradgeRuntime::register_ts_instance);
+  ClassDB::bind_method(D_METHOD("call_ts_instance", "event_type", "payload"), &JsBradgeRuntime::call_ts_instance);
+  ClassDB::bind_method(D_METHOD("reload_bundle"), &JsBradgeRuntime::reload_bundle);
   ClassDB::bind_method(D_METHOD("get_runtime_snapshot"), &JsBradgeRuntime::get_runtime_snapshot);
   ClassDB::bind_method(D_METHOD("debug_snapshot"), &JsBradgeRuntime::debug_snapshot);
   ClassDB::bind_method(
@@ -28,43 +34,188 @@ void JsBradgeRuntime::initialize_runtime(const Dictionary &options) {
   }
 }
 
-void JsBradgeRuntime::load_bundle_manifest(const Dictionary &manifest) {
-  quickjs.evaluate("globalThis.__jsbradgeNativeRuntimeReady = true; 'ok';", "jsbradge-bootstrap.js");
+Dictionary JsBradgeRuntime::load_bundle_manifest(const Dictionary &manifest) {
+  loaded_bundle_manifest = manifest.duplicate(true);
+  initialized = quickjs.initialize();
   if (manifest.has("name")) {
     bundle_name = String(manifest["name"]);
   }
+  const String bootstrap =
+      "globalThis.__jsbradgeNativeRuntimeReady = true;"
+      "globalThis.__jsbradgeNativeBundleManifest = globalThis.__jsbradgeNativeBundleManifest || {};"
+      "globalThis.__jsbradgeNativeInstances = globalThis.__jsbradgeNativeInstances || {};"
+      "globalThis.__jsbradgeNativeRegisterInstance = function(payload) {"
+      "  const className = payload && payload.className;"
+      "  const Ctor = globalThis[className];"
+      "  if (typeof Ctor !== 'function') return { ok:false, errorCode:'ts_class_constructor_missing', className: className || '' };"
+      "  globalThis.__jsbradgeNativeInstances[payload.handle] = new Ctor();"
+      "  return { ok:true, className };"
+      "};"
+      "globalThis.__jsbradgeNativeDispatch = function(event) {"
+      "  const instances = globalThis.__jsbradgeNativeInstances || {};"
+      "  const payload = event && event.payload || {};"
+      "  const handle = payload.handle;"
+      "  const instance = instances[handle];"
+      "  if (!instance) return { ok:false, errorCode:'ts_instance_missing', handle: handle || '' };"
+      "  const type = event && event.type || '';"
+      "  const method = type === 'godot.behaviour.start' ? 'start' :"
+      "    type === 'godot.behaviour.update' ? 'update' :"
+      "    type === 'godot.behaviour.physics_update' ? 'physicsUpdate' :"
+      "    type === 'godot.behaviour.input' ? 'input' :"
+      "    type === 'godot.behaviour.dispose' ? 'dispose' : '';"
+      "  if (!method || typeof instance[method] !== 'function') return { ok:true, skipped:true, method };"
+      "  const value = instance[method](payload);"
+      "  return { ok:true, method, value: value === undefined ? null : value };"
+      "};";
+  quickjs.evaluate(bootstrap, "jsbradge-native-bootstrap.js");
+
+  const String manifest_path = String(manifest.get("manifestPath", ""));
+  if (!manifest_path.is_empty()) {
+    Ref<FileAccess> manifest_file = FileAccess::open(manifest_path, FileAccess::READ);
+    if (manifest_file.is_valid()) {
+      Variant parsed_manifest = JSON::parse_string(manifest_file->get_as_text());
+      if (parsed_manifest.get_type() == Variant::DICTIONARY) {
+        Dictionary parsed_dictionary = parsed_manifest;
+        loaded_bundle_manifest = parsed_dictionary.duplicate(true);
+        if (parsed_dictionary.has("name")) {
+          bundle_name = String(parsed_dictionary["name"]);
+        }
+        const String entry = String(parsed_dictionary.get("entry", "entry.js"));
+        const String entry_path = manifest_path.get_base_dir().path_join(entry);
+        Ref<FileAccess> entry_file = FileAccess::open(entry_path, FileAccess::READ);
+        if (entry_file.is_valid()) {
+          quickjs.evaluate(entry_file->get_as_text(), entry_path);
+        } else {
+          Dictionary diagnostic;
+          diagnostic["code"] = "bundle_entry_missing";
+          diagnostic["severity"] = "error";
+          diagnostic["phase"] = "bundle.load";
+          diagnostic["message"] = "Bundle entry file cannot be opened.";
+          diagnostic["sourcePath"] = entry_path;
+          record_diagnostic(diagnostic);
+        }
+      }
+    } else {
+      Dictionary diagnostic;
+      diagnostic["code"] = "bundle_manifest_missing";
+      diagnostic["severity"] = "error";
+      diagnostic["phase"] = "bundle.load";
+      diagnostic["message"] = "Bundle manifest cannot be opened.";
+      diagnostic["sourcePath"] = manifest_path;
+      record_diagnostic(diagnostic);
+    }
+  }
+
+  bundle_loaded = true;
+  Dictionary result;
+  result["ok"] = true;
+  result["bundleName"] = bundle_name;
+  result["runtimeContract"] = String(manifest.get("runtimeContract", "jsbradge-jsenv-v1"));
+  return result;
 }
 
 Dictionary JsBradgeRuntime::dispatch_behaviour_event(const Dictionary &event) {
+  const uint64_t started = Time::get_singleton()->get_ticks_usec();
   recent_events.push_back(event);
   while (recent_events.size() > 200) {
     recent_events.remove_at(0);
   }
 
-  Dictionary result;
-  result["status"] = "native_runtime_scaffold";
-  if (event.has("payload")) {
-    Dictionary payload = event["payload"];
-    if (payload.has("handle")) {
-      result["handle"] = payload["handle"];
-    }
+  Dictionary payload;
+  if (event.has("payload") && Variant(event["payload"]).get_type() == Variant::DICTIONARY) {
+    payload = event["payload"];
+  }
+  const String event_type = String(event.get("type", ""));
+  Dictionary js_result = call_ts_instance(event_type, payload);
+  const uint64_t duration = Time::get_singleton()->get_ticks_usec() - started;
+  Dictionary dispatchResult = make_dispatch_ok(event_type, payload, js_result, duration);
+  recent_dispatch_results.push_back(dispatchResult);
+  while (recent_dispatch_results.size() > 200) {
+    recent_dispatch_results.remove_at(0);
+  }
+  const bool js_ok = !js_result.has("ok") || bool(Variant(js_result["ok"]));
+  if (!js_ok) {
+    Dictionary diagnostic;
+    diagnostic["code"] = "runtime.dispatch.exception";
+    diagnostic["severity"] = "error";
+    diagnostic["phase"] = "dispatch";
+    diagnostic["message"] = String(js_result.get("message", js_result.get("errorCode", "dispatch_failed")));
+    diagnostic["sourcePath"] = String(payload.get("sourcePath", ""));
+    diagnostic["className"] = String(payload.get("className", ""));
+    diagnostic["eventType"] = event_type;
+    diagnostic["line"] = int64_t(js_result.get("line", 0));
+    diagnostic["column"] = int64_t(js_result.get("column", 0));
+    diagnostic["stack"] = String(js_result.get("stack", ""));
+    record_diagnostic(diagnostic);
+  }
+  return dispatchResult;
+}
+
+Dictionary JsBradgeRuntime::register_ts_instance(const Dictionary &payload) {
+  const String handle = String(payload.get("handle", ""));
+  const String class_name = String(payload.get("className", ""));
+  if (handle.is_empty() || class_name.is_empty()) {
+    return make_dispatch_error("ts_instance_metadata_invalid", "TS instance handle or className is missing.", payload);
+  }
+
+  Dictionary record;
+  record["handle"] = handle;
+  record["className"] = class_name;
+  record["manifestPath"] = String(payload.get("manifestPath", ""));
+  record["sourcePath"] = String(payload.get("sourcePath", ""));
+  record["owner"] = String(payload.get("owner", ""));
+  script_records[handle] = record;
+
+  Dictionary result = quickjs.call_function("__jsbradgeNativeRegisterInstance", payload);
+  const bool registered = !result.has("ok") || bool(Variant(result["ok"]));
+  if (!registered) {
+    record_diagnostic(make_dispatch_error(String(result.get("errorCode", "ts_instance_register_failed")), "Failed to register TS instance.", payload));
   }
   return result;
 }
 
-Dictionary JsBradgeRuntime::get_runtime_snapshot() const {
-  Dictionary backend;
-  backend["id"] = "editor-quickjs-ng";
-  backend["kind"] = "native-embedded";
-  backend["engine"] = "quickjs-ng";
+Dictionary JsBradgeRuntime::call_ts_instance(const String &event_type, const Dictionary &payload) {
+  if (!bundle_loaded) {
+    return make_dispatch_error("bundle_not_loaded", "Bundle manifest has not been loaded.", payload);
+  }
+  Dictionary event;
+  event["type"] = event_type;
+  event["payload"] = payload.duplicate(true);
+  return quickjs.call_function("__jsbradgeNativeDispatch", event);
+}
 
+Dictionary JsBradgeRuntime::reload_bundle() {
+  Dictionary manifest = loaded_bundle_manifest.duplicate(true);
+  if (manifest.is_empty()) {
+    return make_dispatch_error("bundle_manifest_missing", "Cannot reload without a loaded manifest.", Dictionary());
+  }
+  dispose_runtime();
+  initialized = quickjs.initialize();
+  Dictionary load_result = load_bundle_manifest(manifest);
+  const bool load_ok = !load_result.has("ok") || bool(Variant(load_result["ok"]));
+  if (!load_ok) {
+    return load_result;
+  }
+  Dictionary result;
+  result["ok"] = true;
+  result["code"] = "runtime.backend.reload";
+  result["bundleName"] = bundle_name;
+  result["engine"] = "quickjs-ng";
+  return result;
+}
+
+Dictionary JsBradgeRuntime::get_runtime_snapshot() const {
   Dictionary snapshot;
-  snapshot["backend"] = backend;
+  snapshot["backend"] = select_runtime_backend();
   snapshot["initialized"] = initialized;
   snapshot["bundleName"] = bundle_name;
   snapshot["instanceCount"] = instance_count;
   snapshot["recentEvents"] = recent_events.duplicate(true);
+  snapshot["recentDispatchResults"] = recent_dispatch_results.duplicate(true);
+  snapshot["recentDiagnostics"] = recent_diagnostics.duplicate(true);
   snapshot["commercialScriptDiagnostics"] = commercial_script_diagnostics.duplicate(true);
+  snapshot["loadedBundleManifest"] = loaded_bundle_manifest.duplicate(true);
+  snapshot["scriptRecords"] = script_records.duplicate(true);
   return snapshot;
 }
 
@@ -94,8 +245,58 @@ void JsBradgeRuntime::dispose_runtime() {
   initialized = false;
   bundle_name = "";
   instance_count = 0;
+  bundle_loaded = false;
   recent_events.clear();
+  recent_dispatch_results.clear();
+  recent_diagnostics.clear();
   commercial_script_diagnostics.clear();
+  loaded_bundle_manifest.clear();
+  script_records.clear();
+}
+
+Dictionary JsBradgeRuntime::make_dispatch_error(const String &code, const String &message, const Dictionary &payload) const {
+  Dictionary error;
+  error["ok"] = false;
+  error["errorCode"] = code;
+  error["error"] = code;
+  error["message"] = message;
+  error["payload"] = payload.duplicate(true);
+  error["lastError"] = quickjs.get_last_error();
+  return error;
+}
+
+Dictionary JsBradgeRuntime::make_dispatch_ok(const String &event_type, const Dictionary &payload, const Dictionary &js_result, uint64_t duration_usec) const {
+  Dictionary result;
+  result["ok"] = js_result.has("ok") ? bool(Variant(js_result["ok"])) : true;
+  result["eventType"] = event_type;
+  result["handle"] = String(payload.get("handle", ""));
+  result["dispatchResult"] = js_result.duplicate(true);
+  result["jsResult"] = js_result.duplicate(true);
+  result["durationMs"] = double(duration_usec) / 1000.0;
+  result["lastError"] = quickjs.get_last_error();
+  return result;
+}
+
+Dictionary JsBradgeRuntime::select_runtime_backend() const {
+  Array available_engines;
+  available_engines.push_back("quickjs-ng");
+
+  Dictionary backend;
+  backend["id"] = "editor-quickjs-ng";
+  backend["kind"] = "native-embedded";
+  backend["engine"] = "quickjs-ng";
+  backend["requestedEngine"] = "quickjs-ng";
+  backend["availableEngines"] = available_engines;
+  backend["embeddedJsEngineIncluded"] = true;
+  backend["runtimeContract"] = "jsbradge-jsenv-v1";
+  return backend;
+}
+
+void JsBradgeRuntime::record_diagnostic(const Dictionary &diagnostic) {
+  recent_diagnostics.push_back(diagnostic);
+  while (recent_diagnostics.size() > 200) {
+    recent_diagnostics.remove_at(0);
+  }
 }
 
 } // namespace godot
