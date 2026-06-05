@@ -385,6 +385,20 @@ void QuickJsRuntime::record_debug_hook_event(const JSDebugHookInfo *info) {
   event["line"] = int64_t(info->line_num);
   event["column"] = int64_t(info->col_num);
   event["filename"] = info->filename == nullptr ? String() : String(info->filename);
+  event["generatedLine"] = int64_t(info->line_num);
+  event["generatedColumn"] = int64_t(info->col_num);
+  event["generatedSourcePath"] = info->filename == nullptr ? String() : String(info->filename);
+  Dictionary generated_location;
+  generated_location["sourcePath"] = event["generatedSourcePath"];
+  generated_location["sourceMapIdentity"] = event["generatedSourcePath"];
+  generated_location["line"] = event["generatedLine"];
+  generated_location["column"] = event["generatedColumn"];
+  Dictionary mapped_location = apply_source_map(generated_location);
+  event["mappedSourcePath"] = String(mapped_location.get("sourcePath", event["generatedSourcePath"]));
+  event["mappedLine"] = int64_t(mapped_location.get("line", event["generatedLine"]));
+  event["mappedColumn"] = int64_t(mapped_location.get("column", event["generatedColumn"]));
+  event["sourceMapIdentity"] = String(mapped_location.get("sourceMapIdentity", event["mappedSourcePath"]));
+  event["sourceMapResolved"] = bool(Variant(mapped_location.get("sourceMapResolved", false)));
   event["eventIndex"] = int64_t(debug_hook_event_count);
   debug_hook_events.push_back(event);
   while (debug_hook_events.size() > 200) {

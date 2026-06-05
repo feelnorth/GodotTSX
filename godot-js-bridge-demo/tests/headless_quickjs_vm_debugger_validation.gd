@@ -56,6 +56,18 @@ func _init() -> void:
 		printerr("quickjs_vm_debugger_generated_source_invalid:%s" % JSON.stringify(debug_hit))
 		quit(1)
 		return
+	if int(debug_hit.get("generatedLine", 0)) <= 0:
+		printerr("quickjs_vm_debugger_generated_line_missing:%s" % JSON.stringify(debug_hit))
+		quit(1)
+		return
+	if String(debug_hit.get("sourceMapIdentity", "")).is_empty():
+		printerr("quickjs_vm_debugger_source_map_identity_missing:%s" % JSON.stringify(debug_hit))
+		quit(1)
+		return
+	if String(debug_hit.get("mappedSourcePath", "")).is_empty():
+		printerr("quickjs_vm_debugger_mapped_source_missing:%s" % JSON.stringify(debug_hit))
+		quit(1)
+		return
 
 	var protocol: Dictionary = runtime.call("get_debug_protocol_snapshot")
 	if protocol.get("debuggerPaused", false) != true:
