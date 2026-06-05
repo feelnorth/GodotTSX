@@ -145,7 +145,9 @@
     "test:godot-ts-editor-debugger-commercial": "npm run test:native-source-map-console && npm run test:native-editor-language-services && npm run test:native-debug-protocol && npm run test:godot-editor-debugger-commercial",
     "test:native-debug-boundary-controls": "node tests/native-debug-boundary-controls-regression.cjs",
     "test:godot-editor-debug-boundary-controls": "node tests/run-godot-editor-debug-boundary-controls-validation.cjs",
-    "test:godot-ts-debugger-boundary-controls": "npm run test:native-debug-boundary-controls && npm run test:godot-editor-debug-boundary-controls"
+    "test:godot-ts-debugger-boundary-controls": "npm run test:native-debug-boundary-controls && npm run test:godot-editor-debug-boundary-controls",
+    "test:godot-editor-debugger-panel": "node tests/godot-editor-debugger-panel-regression.cjs && node tests/run-godot-editor-debugger-panel-validation.cjs",
+    "test:godot-ts-debugger-editor-panel": "npm run test:godot-editor-debugger-panel && npm run test:godot-ts-debugger-boundary-controls"
   },
   "devDependencies": {
     "miniprogram-automator": "0.12.1"

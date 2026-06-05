@@ -145,3 +145,19 @@ npm run test:godot-editor-commercial-authoring-flow
 - 当前 step 是 Godot 生命周期事件边界级 step，不是 QuickJS 源码行级 step。
 - 当前变量快照覆盖 TS 实例公开字段，不等同于完整调用栈局部变量树。
 - 还没有编辑器 UI 面板；当前通过 runtime API 和 headless 门禁验证协议能力。
+
+## 8. 编辑器调试面板新增闭合
+
+日期：2026-06-05
+
+已闭合：
+- 新增 `addons/jsbradge_editor` Godot 编辑器插件，提供 `JsBradge TS` bottom panel。
+- 面板可查找 `JsBradgeRuntime`，刷新 `jsbradge-debug-v1` snapshot。
+- 面板提供断点设置、暂停、继续、step、变量快照入口。
+- 面板展示 `recentConsoleEntries`、`recentDiagnostics`、`recentDebugHits`、pause state 和 backend。
+- 自动门禁 `test:godot-ts-debugger-editor-panel` 已覆盖插件静态结构、Godot headless 脚本加载和边界调试协议回归。
+
+仍未闭合：
+- 当前面板是协议操作面板，不是源码编辑器内行号断点 UI。
+- 当前 step 仍是生命周期边界级 step，不是 QuickJS 源码行级 step。
+- 变量展示仍是实例公开字段快照，不是完整调用栈局部变量树。

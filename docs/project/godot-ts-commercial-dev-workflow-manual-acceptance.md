@@ -111,4 +111,35 @@ Godot editor debug boundary controls validation passed.
 验收边界：
 - 这是生命周期边界调试，不是 QuickJS 源码行级单步。
 - 当前变量快照是 TS 实例公开字段，不是完整调用栈局部变量树。
-- 当前能力通过 runtime API 暴露，编辑器 UI 面板仍是后续项。
+- 当前能力通过 runtime API 暴露，编辑器 UI 面板已由第 8 节闭合。
+
+## 8. 编辑器调试面板验收
+
+1. 执行：
+
+```powershell
+npm run test:godot-ts-debugger-editor-panel
+```
+
+2. 确认输出包含：
+
+```text
+Godot editor debugger panel regression passed.
+editor_debugger_panel_validation_passed
+Godot editor debugger panel validation passed.
+editor_debug_boundary_controls_validation_passed
+```
+
+3. 打开 Godot 编辑器，进入 `Project -> Project Settings -> Plugins`。
+4. 启用 `JsBradge TS Debugger`。
+5. 底部面板应出现 `JsBradge TS`。
+6. 打开 `res://scenes/native_script_slot/editor_commercial_runtime_demo.tscn`。
+7. 在面板点击 `查找 Runtime`，应能找到 `JsBradgeRuntime`。
+8. 点击 `刷新 Snapshot`，应看到 `protocolVersion`、backend、breakpoints、console、diagnostics、debug hits。
+9. 设置 `sourcePath=res://scripts/ts/EditorCommercialRuntimeDemo.ts`、`eventType=godot.behaviour.start`、`pauseOnHit=true` 后点击 `设置断点`。
+10. 运行场景或触发生命周期事件后，可通过 `刷新 Snapshot` 查看暂停状态和命中记录。
+
+验收边界：
+- 面板是 runtime 调试协议操作面板，不是源码编辑器内行号断点 UI。
+- 当前 step 是生命周期事件边界级 step。
+- 当前变量快照是 TS 实例公开字段。

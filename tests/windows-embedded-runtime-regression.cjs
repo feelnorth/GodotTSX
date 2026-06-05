@@ -22,6 +22,7 @@ assert.ok(windowsPreset, "Windows Embedded JS preset not found.");
 assert.equal(windowsPreset.platform, "\"Windows Desktop\"");
 assert.match(windowsPreset.include_filter, /addons\/jsbradge_runtime\/bin\/windows\/release\/jsbradge_runtime\.dll/);
 assert.match(windowsPreset.exclude_filter, /addons\/jsbradge_runtime\/bin\/windows\/debug\/\*\*/);
+assert.match(windowsPreset.exclude_filter, /addons\/jsbradge_editor\/\*\*/);
 assert.match(windowsPreset.exclude_filter, /addons\/jsbradge_runtime\/bin\/\*\*\/\*\.lib/);
 assert.match(windowsPreset.exclude_filter, /addons\/jsbradge_runtime\/bin\/\*\*\/\*\.exp/);
 assert.match(windowsPreset.exclude_filter, /extension_api\.json/);

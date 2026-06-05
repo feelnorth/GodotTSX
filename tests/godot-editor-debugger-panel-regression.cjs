@@ -1,0 +1,42 @@
+#!/usr/bin/env node
+"use strict";
+
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const root = path.resolve(__dirname, "..");
+const addonDir = path.join(root, "godot-js-bridge-demo/addons/jsbradge_editor");
+const pluginCfgPath = path.join(addonDir, "plugin.cfg");
+const pluginPath = path.join(addonDir, "plugin.gd");
+const panelPath = path.join(addonDir, "jsbradge_debugger_panel.gd");
+
+assert.ok(fs.existsSync(pluginCfgPath), "plugin.cfg is required.");
+assert.ok(fs.existsSync(pluginPath), "plugin.gd is required.");
+assert.ok(fs.existsSync(panelPath), "jsbradge_debugger_panel.gd is required.");
+
+const pluginCfg = fs.readFileSync(pluginCfgPath, "utf8");
+const plugin = fs.readFileSync(pluginPath, "utf8");
+const panel = fs.readFileSync(panelPath, "utf8");
+const exportPresets = fs.readFileSync(path.join(root, "godot-js-bridge-demo/export_presets.cfg"), "utf8");
+
+assert.match(pluginCfg, /name="JsBradge TS Debugger"/);
+assert.match(pluginCfg, /script="plugin\.gd"/);
+assert.match(plugin, /extends EditorPlugin/);
+assert.match(plugin, /add_control_to_bottom_panel/);
+assert.match(plugin, /remove_control_from_bottom_panel/);
+assert.match(panel, /生命周期边界调试/);
+assert.match(panel, /get_debug_protocol_snapshot/);
+assert.match(panel, /set_debug_breakpoint/);
+assert.match(panel, /pause_debugger/);
+assert.match(panel, /resume_debugger/);
+assert.match(panel, /step_debugger/);
+assert.match(panel, /inspect_debug_variables/);
+assert.match(panel, /recentConsoleEntries/);
+assert.match(panel, /recentDiagnostics/);
+assert.match(panel, /recentDebugHits/);
+assert.match(panel, /_find_runtime/);
+assert.match(panel, /_render_snapshot/);
+assert.match(exportPresets, /addons\/jsbradge_editor\/\*\*/);
+
+console.log("Godot editor debugger panel regression passed.");
