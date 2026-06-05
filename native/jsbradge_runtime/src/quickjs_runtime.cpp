@@ -24,6 +24,9 @@ bool QuickJsRuntime::initialize() {
     runtime = nullptr;
     return false;
   }
+  if (debug_hook_enabled) {
+    JS_SetDebugHook(runtime, &QuickJsRuntime::handle_debug_hook, this);
+  }
   inject_console_capture();
   return true;
 }
@@ -177,6 +180,38 @@ Array QuickJsRuntime::drain_console_entries() {
   return entries;
 }
 
+Dictionary QuickJsRuntime::enable_debug_hook() {
+  debug_hook_enabled = true;
+  if (runtime != nullptr) {
+    JS_SetDebugHook(runtime, &QuickJsRuntime::handle_debug_hook, this);
+  }
+
+  Dictionary result;
+  result["ok"] = true;
+  result["enabled"] = debug_hook_enabled;
+  result["eventCount"] = int64_t(debug_hook_event_count);
+  return result;
+}
+
+Dictionary QuickJsRuntime::disable_debug_hook() {
+  debug_hook_enabled = false;
+  if (runtime != nullptr) {
+    JS_SetDebugHook(runtime, nullptr, nullptr);
+  }
+
+  Dictionary result;
+  result["ok"] = true;
+  result["enabled"] = debug_hook_enabled;
+  result["eventCount"] = int64_t(debug_hook_event_count);
+  return result;
+}
+
+Array QuickJsRuntime::drain_debug_hook_events() {
+  Array drained = debug_hook_events.duplicate(true);
+  debug_hook_events.clear();
+  return drained;
+}
+
 void QuickJsRuntime::run_gc() {
   if (runtime != nullptr) {
     JS_RunGC(runtime);
@@ -187,6 +222,14 @@ Dictionary QuickJsRuntime::get_runtime_stats() const {
   Dictionary stats;
   stats["initialized"] = runtime != nullptr && context != nullptr;
   stats["lastError"] = last_error.duplicate(true);
+  Dictionary debug_hook;
+  debug_hook["enabled"] = debug_hook_enabled;
+  debug_hook["eventCount"] = int64_t(debug_hook_event_count);
+  debug_hook["pendingEventCount"] = int64_t(debug_hook_events.size());
+  debug_hook["capacity"] = int64_t(200);
+  debug_hook["engine"] = "quickjs-ng";
+  debug_hook["schemaVersion"] = "jsbradge-quickjs-vm-debug-hook-v1";
+  stats["quickjsVmDebugHook"] = debug_hook;
   return stats;
 }
 
@@ -234,11 +277,41 @@ void QuickJsRuntime::dispose() {
     context = nullptr;
   }
   if (runtime != nullptr) {
+    JS_SetDebugHook(runtime, nullptr, nullptr);
     JS_FreeRuntime(runtime);
     runtime = nullptr;
   }
   last_error.clear();
   clear_source_maps();
+  debug_hook_events.clear();
+}
+
+int QuickJsRuntime::handle_debug_hook(JSContext *ctx, const JSDebugHookInfo *info, void *opaque) {
+  (void)ctx;
+  QuickJsRuntime *self = static_cast<QuickJsRuntime *>(opaque);
+  if (self == nullptr || info == nullptr) {
+    return 0;
+  }
+  self->record_debug_hook_event(info);
+  return 0;
+}
+
+void QuickJsRuntime::record_debug_hook_event(const JSDebugHookInfo *info) {
+  debug_hook_event_count += 1;
+
+  Dictionary event;
+  event["schemaVersion"] = "jsbradge-quickjs-vm-debug-hook-event-v1";
+  event["engine"] = "quickjs-ng";
+  event["pc"] = int64_t(info->pc);
+  event["opcode"] = int64_t(info->opcode);
+  event["line"] = int64_t(info->line_num);
+  event["column"] = int64_t(info->col_num);
+  event["filename"] = info->filename == nullptr ? String() : String(info->filename);
+  event["eventIndex"] = int64_t(debug_hook_event_count);
+  debug_hook_events.push_back(event);
+  while (debug_hook_events.size() > 200) {
+    debug_hook_events.remove_at(0);
+  }
 }
 
 Dictionary QuickJsRuntime::make_error(const String &code, const String &message, const String &filename) const {

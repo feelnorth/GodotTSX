@@ -33,6 +33,9 @@ void JsBradgeRuntime::_bind_methods() {
   ClassDB::bind_method(D_METHOD("resume_debugger"), &JsBradgeRuntime::resume_debugger);
   ClassDB::bind_method(D_METHOD("step_debugger"), &JsBradgeRuntime::step_debugger);
   ClassDB::bind_method(D_METHOD("inspect_debug_variables", "query"), &JsBradgeRuntime::inspect_debug_variables);
+  ClassDB::bind_method(D_METHOD("enable_quickjs_vm_debug_hook"), &JsBradgeRuntime::enable_quickjs_vm_debug_hook);
+  ClassDB::bind_method(D_METHOD("disable_quickjs_vm_debug_hook"), &JsBradgeRuntime::disable_quickjs_vm_debug_hook);
+  ClassDB::bind_method(D_METHOD("drain_quickjs_vm_debug_hook_events"), &JsBradgeRuntime::drain_quickjs_vm_debug_hook_events);
   ClassDB::bind_method(D_METHOD("get_script_language_debug_snapshot"), &JsBradgeRuntime::get_script_language_debug_snapshot);
   ClassDB::bind_method(D_METHOD("record_runtime_diagnostic", "diagnostic"), &JsBradgeRuntime::record_runtime_diagnostic);
   ClassDB::bind_method(D_METHOD("get_recent_diagnostics"), &JsBradgeRuntime::get_recent_diagnostics);
@@ -72,6 +75,9 @@ void JsBradgeRuntime::initialize_runtime(const Dictionary &options) {
     return;
   }
   initialized = quickjs.initialize();
+  if (initialized && bool(Variant(options.get("enableQuickJsVmDebugHook", false)))) {
+    quickjs.enable_debug_hook();
+  }
   if (options.has("bundleName")) {
     bundle_name = String(options["bundleName"]);
   }
@@ -115,6 +121,9 @@ Dictionary JsBradgeRuntime::load_bundle_manifest(const Dictionary &manifest) {
     return result;
   }
   initialized = quickjs.initialize();
+  if (initialized && bool(Variant(manifest.get("enableQuickJsVmDebugHook", false)))) {
+    quickjs.enable_debug_hook();
+  }
   quickjs.clear_source_maps();
   if (manifest.has("name")) {
     bundle_name = String(manifest["name"]);
@@ -479,6 +488,8 @@ Dictionary JsBradgeRuntime::get_runtime_snapshot() const {
   snapshot["debuggerPaused"] = debugger_paused;
   snapshot["stepMode"] = debug_step_mode;
   snapshot["pauseReason"] = debug_pause_reason.duplicate(true);
+  Dictionary quickjs_stats = quickjs.get_runtime_stats();
+  snapshot["quickjsVmDebugHook"] = quickjs_stats.get("quickjsVmDebugHook", Dictionary());
   return snapshot;
 }
 
@@ -533,6 +544,8 @@ Dictionary JsBradgeRuntime::get_debug_protocol_snapshot() const {
   snapshot["debuggerPaused"] = debugger_paused;
   snapshot["stepMode"] = debug_step_mode;
   snapshot["pauseReason"] = debug_pause_reason.duplicate(true);
+  Dictionary quickjs_stats = quickjs.get_runtime_stats();
+  snapshot["quickjsVmDebugHook"] = quickjs_stats.get("quickjsVmDebugHook", Dictionary());
   return snapshot;
 }
 
@@ -633,6 +646,21 @@ Dictionary JsBradgeRuntime::inspect_debug_variables(const Dictionary &query) {
     return result;
   }
   return result;
+}
+
+Dictionary JsBradgeRuntime::enable_quickjs_vm_debug_hook() {
+  if (!initialized) {
+    initialized = quickjs.initialize();
+  }
+  return quickjs.enable_debug_hook();
+}
+
+Dictionary JsBradgeRuntime::disable_quickjs_vm_debug_hook() {
+  return quickjs.disable_debug_hook();
+}
+
+Array JsBradgeRuntime::drain_quickjs_vm_debug_hook_events() {
+  return quickjs.drain_debug_hook_events();
 }
 
 Dictionary JsBradgeRuntime::get_script_language_debug_snapshot() const {

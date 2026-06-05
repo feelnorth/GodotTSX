@@ -24,12 +24,17 @@ public:
   void clear_source_maps();
   void inject_console_capture();
   Array drain_console_entries();
+  Dictionary enable_debug_hook();
+  Dictionary disable_debug_hook();
+  Array drain_debug_hook_events();
   void run_gc();
   Dictionary get_runtime_stats() const;
   Dictionary get_memory_usage() const;
   void dispose();
 
 private:
+  static int handle_debug_hook(JSContext *ctx, const JSDebugHookInfo *info, void *opaque);
+  void record_debug_hook_event(const JSDebugHookInfo *info);
   Dictionary make_error(const String &code, const String &message, const String &filename = "") const;
   Dictionary normalize_exception(JSValue exception, const String &filename) const;
   Array parse_stack_frames(const String &stack_text, const String &filename) const;
@@ -47,6 +52,9 @@ private:
   JSContext *context = nullptr;
   Dictionary last_error;
   Array source_maps;
+  bool debug_hook_enabled = false;
+  Array debug_hook_events;
+  uint64_t debug_hook_event_count = 0;
 };
 
 } // namespace godot
