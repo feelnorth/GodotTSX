@@ -359,6 +359,12 @@ Dictionary QuickJsRuntime::get_runtime_stats() const {
   debug_hook["sourceLineStepMode"] = debug_hook_source_line_step_mode;
   debug_hook["sourceLineStepOrigin"] = debug_hook_source_line_step_origin.duplicate(true);
   debug_hook["lastPause"] = last_debug_hook_pause.duplicate(true);
+  Dictionary local_variables;
+  local_variables["nativeLocalsAvailable"] = false;
+  local_variables["nativeLocalsCompleteness"] = "unavailable";
+  local_variables["unavailableReason"] = "quickjs-ng-debug-hook-does-not-expose-frame-locals";
+  local_variables["commercialBlocker"] = "quickjs-native-locals-enumeration";
+  debug_hook["localVariables"] = local_variables;
   stats["quickjsVmDebugHook"] = debug_hook;
   return stats;
 }
