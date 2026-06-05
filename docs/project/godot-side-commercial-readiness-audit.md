@@ -69,6 +69,7 @@
 - `get_runtime_stability_report()` 输出 `jsbradge-runtime-stability-v1` 稳定性报告，包含 dispatch、失败 dispatch、GC、reload、recent buffer 容量、backend health 和 QuickJS-ng 内存采样。
 - QuickJS-ng 内存采样来自 `JS_ComputeMemoryUsage`，报告字段包含 `memorySampleCount`、`lastMemorySample`、`peakMemoryUsedSize`、`peakMallocSize`。
 - `test:godot-native-runtime-stability` 覆盖 260 次连续 dispatch、TS 异常隔离、异常后继续执行、GC、reload 后重新注册 TS instance 并继续 dispatch，同时断言内存采样可用且峰值不小于最近采样。
+- `test:godot-native-runtime-soak` 覆盖 2000 次带 `stressItems` 真实 TS 负载 dispatch，每 100 次采样一次 QuickJS-ng 内存，断言跨时间窗口内存趋势、峰值单调、recent buffer 容量和 reload 后契约，作为当前原生链路的真实项目负载压测门禁。
 
 状态：具备商业运行诊断基线，但不是完整源码级调试器。
 
@@ -140,6 +141,7 @@ npm run test:cross-platform-commercial-acceptance
 npm run test:commercial-acceptance-boundary
 npm run test:commercial-final-acceptance-report
 npm run test:godot-native-runtime-stability
+npm run test:godot-native-runtime-soak
 ```
 
 macOS 静态门禁：
@@ -160,7 +162,7 @@ npm run test:godot-macos-embedded-export
 2. macOS 目标机导出和启动验收。
 3. V8/JSC 原生后端实装与真实运行门禁。
 4. QuickJS VM 源码行级暂停、源码行级单步和完整局部变量树。
-5. QuickJS-ng 更长时间的 soak 测试、跨时间窗口内存曲线趋势分析和真实项目负载压测。
+5. 更大规模真实商业项目的长时间 soak、设备侧内存曲线采样和线上性能阈值校准。
 
 ## 6. 声明边界
 

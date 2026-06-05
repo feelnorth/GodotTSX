@@ -4,6 +4,8 @@
   "sources": ["res://scripts/ts/EditorCommercialRuntimeDemo.ts"],
   "names": [
     "EditorCommercialRuntimeDemo",
+    "stressHistory",
+    "stressChecksum",
     "start",
     "update",
     "physicsUpdate",
@@ -14,45 +16,59 @@
   "mappings": ";;;;;;;;IAQE;;;;;;IACA;;;;;IACA;;;;IACA;;;;;IACA;;;;IACA",
   "x_jsbradgeLineMappings": [
     {
-      "generatedLine": 9,
+      "generatedLine": 7,
       "generatedColumn": 4,
       "source": "res://scripts/ts/EditorCommercialRuntimeDemo.ts",
       "sourceLine": 9,
       "sourceColumn": 2
     },
     {
-      "generatedLine": 15,
+      "generatedLine": 8,
       "generatedColumn": 4,
       "source": "res://scripts/ts/EditorCommercialRuntimeDemo.ts",
       "sourceLine": 10,
       "sourceColumn": 2
     },
     {
-      "generatedLine": 20,
-      "generatedColumn": 4,
-      "source": "res://scripts/ts/EditorCommercialRuntimeDemo.ts",
-      "sourceLine": 11,
-      "sourceColumn": 2
-    },
-    {
-      "generatedLine": 24,
+      "generatedLine": 11,
       "generatedColumn": 4,
       "source": "res://scripts/ts/EditorCommercialRuntimeDemo.ts",
       "sourceLine": 12,
       "sourceColumn": 2
     },
     {
-      "generatedLine": 29,
+      "generatedLine": 17,
       "generatedColumn": 4,
       "source": "res://scripts/ts/EditorCommercialRuntimeDemo.ts",
       "sourceLine": 13,
       "sourceColumn": 2
     },
     {
-      "generatedLine": 33,
+      "generatedLine": 41,
       "generatedColumn": 4,
       "source": "res://scripts/ts/EditorCommercialRuntimeDemo.ts",
-      "sourceLine": 14,
+      "sourceLine": 34,
+      "sourceColumn": 2
+    },
+    {
+      "generatedLine": 45,
+      "generatedColumn": 4,
+      "source": "res://scripts/ts/EditorCommercialRuntimeDemo.ts",
+      "sourceLine": 35,
+      "sourceColumn": 2
+    },
+    {
+      "generatedLine": 50,
+      "generatedColumn": 4,
+      "source": "res://scripts/ts/EditorCommercialRuntimeDemo.ts",
+      "sourceLine": 36,
+      "sourceColumn": 2
+    },
+    {
+      "generatedLine": 54,
+      "generatedColumn": 4,
+      "source": "res://scripts/ts/EditorCommercialRuntimeDemo.ts",
+      "sourceLine": 37,
       "sourceColumn": 2
     }
   ]

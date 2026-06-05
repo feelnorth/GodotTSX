@@ -63,6 +63,7 @@ for (const gate of [
   "test:godot-ts-editor-debugger-commercial",
   "test:godot-ts-debugger-editor-panel",
   "test:godot-native-runtime-stability",
+  "test:godot-native-runtime-soak",
 ]) {
   assert.ok(
     report.automaticGatePlan.some(item => item.script === gate),
@@ -146,6 +147,7 @@ assert.match(markdown, /macos-static-export-gate/);
 assert.match(markdown, /macOS 导出静态门禁/);
 assert.match(markdown, /原生 QuickJS-ng 稳定性压力门禁/);
 assert.match(markdown, /QuickJS-ng 内存采样/);
+assert.match(markdown, /原生 QuickJS-ng soak 与内存趋势门禁/);
 assert.match(markdown, /不得声明完整最终商业级全平台闭合/);
 assert.match(markdown, /微信、抖音、Godot 编辑器、Windows、Android/);
 assert.match(markdown, /QuickJS VM 源码行级暂停\/单步/);

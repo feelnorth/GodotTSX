@@ -100,6 +100,7 @@ function buildAutomaticGatePlan() {
     "test:godot-ts-debugger-editor-panel",
     "test:macos-embedded-runtime",
     "test:godot-native-runtime-stability",
+    "test:godot-native-runtime-soak",
   ];
   const fromBoundary = new Map(boundary.automaticGates.map(gate => [gate.script, gate]));
 
