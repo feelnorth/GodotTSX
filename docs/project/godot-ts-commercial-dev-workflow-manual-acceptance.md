@@ -192,3 +192,30 @@ Native script source navigation regression passed.
 验收边界：
 - 当前是 TS 源文件静态成员行号导航，不是 sourcemap 文件反查。
 - 当前能力用于编辑器跳转和断点辅助，不代表 QuickJS VM 源码行级暂停/单步已完成。
+
+## 11. Source Map 诊断映射验收
+
+1. 执行：
+```powershell
+npm run test:native-source-map-resolution
+```
+
+2. 确认输出包含：
+```text
+Native source map resolution regression passed.
+```
+
+3. 执行聚合调试门禁：
+```powershell
+npm run test:godot-ts-editor-debugger-commercial
+```
+
+4. 该步骤验证：
+- `sample-game/editor-commercial-flow/jsbradge.bundle.json` 声明 `sourceMap=true` 和 `sourceMaps=["entry.js.map"]`。
+- `sample-game/editor-commercial-flow/entry.js.map` 存在，并把 `entry.js` 的 generated 行列映射回 `res://scripts/ts/EditorCommercialRuntimeDemo.ts`。
+- QuickJS 异常 stack 解析会保留 generated 位置，同时输出映射后的 TS `sourcePath`、`sourceMapIdentity`、`line`、`column`。
+- `test:godot-ts-editor-debugger-commercial` 同时覆盖 console、source map、语言服务、debug protocol、ScriptLanguage 调试桥接和 Godot headless 验收。
+
+验收边界：
+- 当前 source map 使用 JsBradge 显式映射表 `x_jsbradgeLineMappings`，不是完整 VLQ `mappings` 解码。
+- 当前能力用于异常诊断和调试栈回源，不等同于 QuickJS VM 源码行级暂停/单步。

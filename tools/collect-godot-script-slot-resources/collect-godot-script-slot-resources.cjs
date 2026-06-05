@@ -37,6 +37,10 @@ function collectGodotScriptSlotResources(options) {
         const manifestRelativePath = toProjectRelativePath(projectPath, manifestFile);
         resources.add(manifestRelativePath);
         addPackageResource(packageResourcesByResource, manifestRelativePath, metadata);
+        for (const manifestResource of collectBundleManifestResources(projectPath, manifestFile)) {
+          resources.add(manifestResource);
+          addPackageResource(packageResourcesByResource, manifestResource, metadata);
+        }
       }
       scriptsByResource.set(resourcePath, {
         resourcePath,
@@ -128,6 +132,41 @@ function addPackageResource(packageResourcesByResource, resource, metadata) {
     businessOwner: metadata.owner || "",
     className: metadata.className,
   });
+}
+
+function collectBundleManifestResources(projectPath, manifestFile) {
+  if (!fs.existsSync(manifestFile)) {
+    return [];
+  }
+  const manifestDir = path.dirname(manifestFile);
+  const manifest = JSON.parse(fs.readFileSync(manifestFile, "utf8"));
+  const resourceValues = new Map();
+  if (typeof manifest.entry === "string" && manifest.entry) {
+    resourceValues.set(manifest.entry, false);
+  }
+  for (const value of Array.isArray(manifest.resources) ? manifest.resources : []) {
+    if (typeof value === "string" && value) {
+      resourceValues.set(value, false);
+    }
+  }
+  for (const value of Array.isArray(manifest.sourceMaps) ? manifest.sourceMaps : []) {
+    if (typeof value === "string" && value) {
+      resourceValues.set(value, true);
+    }
+  }
+
+  const resources = [];
+  for (const [value, required] of resourceValues) {
+    const filePath = resolveGodotResourcePath(projectPath, value, manifestDir);
+    if (!fs.existsSync(filePath)) {
+      if (!required) {
+        continue;
+      }
+      throw new Error(`godot_script_slot_manifest_resource_missing:${value}`);
+    }
+    resources.push(toProjectRelativePath(projectPath, filePath));
+  }
+  return resources.sort();
 }
 
 function createRequiredScriptSet(requiredScripts) {

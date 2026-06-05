@@ -128,6 +128,14 @@ Dictionary QuickJsRuntime::get_last_error() const {
   return last_error.duplicate(true);
 }
 
+void QuickJsRuntime::register_source_map(const Dictionary &source_map) {
+  source_maps.push_back(source_map.duplicate(true));
+}
+
+void QuickJsRuntime::clear_source_maps() {
+  source_maps.clear();
+}
+
 void QuickJsRuntime::inject_console_capture() {
   if (context == nullptr) {
     return;
@@ -192,6 +200,7 @@ void QuickJsRuntime::dispose() {
     runtime = nullptr;
   }
   last_error.clear();
+  clear_source_maps();
 }
 
 Dictionary QuickJsRuntime::make_error(const String &code, const String &message, const String &filename) const {
@@ -298,6 +307,61 @@ Dictionary QuickJsRuntime::parse_stack_location(const String &line_text, const S
   }
   location["line"] = int64_t(line_text_value.to_int());
   location["column"] = int64_t(column_text.to_int());
+  return apply_source_map(location);
+}
+
+Dictionary QuickJsRuntime::apply_source_map(const Dictionary &generated_location) const {
+  Dictionary location = generated_location.duplicate(true);
+  const String generated_source_path = String(location.get("sourcePath", ""));
+  const int64_t generated_line = int64_t(location.get("line", 0));
+  const int64_t generated_column = int64_t(location.get("column", 0));
+  if (generated_source_path.is_empty() || generated_line <= 0) {
+    return location;
+  }
+
+  for (int64_t map_index = 0; map_index < source_maps.size(); map_index += 1) {
+    if (Variant(source_maps[map_index]).get_type() != Variant::DICTIONARY) {
+      continue;
+    }
+    Dictionary source_map = source_maps[map_index];
+    const String generated_file = String(source_map.get("file", ""));
+    if (!generated_file.is_empty() && generated_source_path != generated_file &&
+        !generated_source_path.ends_with("/" + generated_file) &&
+        !generated_source_path.ends_with("\\" + generated_file)) {
+      continue;
+    }
+    if (!source_map.has("x_jsbradgeLineMappings") ||
+        Variant(source_map["x_jsbradgeLineMappings"]).get_type() != Variant::ARRAY) {
+      continue;
+    }
+    Array mappings = source_map["x_jsbradgeLineMappings"];
+    for (int64_t mapping_index = 0; mapping_index < mappings.size(); mapping_index += 1) {
+      if (Variant(mappings[mapping_index]).get_type() != Variant::DICTIONARY) {
+        continue;
+      }
+      Dictionary mapping = mappings[mapping_index];
+      const int64_t mapping_line = int64_t(mapping.get("generatedLine", 0));
+      const int64_t mapping_column = int64_t(mapping.get("generatedColumn", 0));
+      if (mapping_line != generated_line || mapping_column > generated_column) {
+        continue;
+      }
+      const String original_source = String(mapping.get("source", ""));
+      if (original_source.is_empty()) {
+        continue;
+      }
+      location["generatedSourcePath"] = generated_source_path;
+      location["generatedLine"] = generated_line;
+      location["generatedColumn"] = generated_column;
+      location["sourcePath"] = original_source;
+      location["sourceMapIdentity"] = String(mapping.get("sourceMapIdentity", original_source));
+      location["line"] = int64_t(mapping.get("sourceLine", generated_line));
+      location["column"] = int64_t(mapping.get("sourceColumn", generated_column));
+      location["sourceMapResolved"] = true;
+      return location;
+    }
+  }
+
+  location["sourceMapResolved"] = false;
   return location;
 }
 

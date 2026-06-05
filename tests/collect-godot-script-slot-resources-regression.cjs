@@ -40,6 +40,18 @@ assert.ok(commercial.resources.includes("../sample-game/commercial-ts-authoring/
 assert.ok(commercial.packageResources.some(resource => resource.businessOwner === "typescript"));
 assert.ok(commercial.packageResources.some(resource => resource.packagePath === "godot-script-slots/scripts/ts/CommercialAuthoringDemo.ts"));
 
+const editorCommercial = collectGodotScriptSlotResources({
+  projectPath: path.join(root, "godot-js-bridge-demo"),
+  scenePaths: ["res://scenes/native_script_slot/editor_commercial_runtime_demo.tscn"],
+  commercialRequiredScripts: ["scripts/ts/EditorCommercialRuntimeDemo.ts"],
+});
+
+assert.ok(editorCommercial.resources.includes("scripts/ts/EditorCommercialRuntimeDemo.ts"));
+assert.ok(editorCommercial.resources.includes("../sample-game/editor-commercial-flow/jsbradge.bundle.json"));
+assert.ok(editorCommercial.resources.includes("../sample-game/editor-commercial-flow/entry.js"));
+assert.ok(editorCommercial.resources.includes("../sample-game/editor-commercial-flow/entry.js.map"));
+assert.ok(editorCommercial.packageResources.some(resource => resource.packagePath === "godot-script-slots/_external/sample-game/editor-commercial-flow/entry.js.map"));
+
 for (const relativePath of [
   "tools/package-wechat-minigame/package-wechat-minigame.cjs",
   "tools/package-douyin-minigame/package-douyin-minigame.cjs",
@@ -65,6 +77,22 @@ try {
   assert.equal(manifest.resources[0].resource, "../sample-game/puerts-basketball/jsbradge.bundle.json");
 } finally {
   fs.rmSync(outputDir, { recursive: true, force: true });
+}
+
+const editorOutputDir = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-editor-script-slots-"));
+try {
+  const installed = installGodotScriptSlotResources({
+    projectPath: path.join(root, "godot-js-bridge-demo"),
+    scenePaths: ["res://scenes/native_script_slot/editor_commercial_runtime_demo.tscn"],
+    outputDir: editorOutputDir,
+    commercialRequiredScripts: ["scripts/ts/EditorCommercialRuntimeDemo.ts"],
+  });
+  assert.ok(installed.resources.some(resource => resource.resource === "../sample-game/editor-commercial-flow/entry.js.map"));
+  assert.ok(fs.existsSync(path.join(editorOutputDir, "godot-script-slots/_external/sample-game/editor-commercial-flow/entry.js.map")));
+  const manifest = JSON.parse(fs.readFileSync(path.join(editorOutputDir, "godot-script-slots.json"), "utf8"));
+  assert.ok(manifest.resources.some(resource => resource.resource === "../sample-game/editor-commercial-flow/entry.js.map"));
+} finally {
+  fs.rmSync(editorOutputDir, { recursive: true, force: true });
 }
 
 console.log("Godot script slot resource collection regression passed.");

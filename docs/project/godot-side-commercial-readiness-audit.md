@@ -206,3 +206,19 @@ npm run test:godot-editor-commercial-authoring-flow
 仍未闭合：
 - 当前行号来自 TS 源文件静态扫描，不是 sourcemap 文件反查。
 - 当前能力提升编辑器跳转、成员定位和断点辅助，不等同于 QuickJS VM 源码行级暂停/单步。
+
+## 12. Source Map 诊断映射新增闭合
+
+日期：2026-06-05
+
+已闭合：
+- `QuickJsRuntime` 已新增 source map registry，支持 `register_source_map()`、`clear_source_maps()`，并在热重载/销毁时清理旧映射。
+- `JsBradgeRuntime.load_bundle_manifest()` 已支持读取 bundle manifest 的 `sourceMaps` 数组，可加载相对 manifest 的 `.map` 文件，也可接收内联 source map 字典。
+- QuickJS 异常 stack 中的 generated `file:line:column` 会通过 `x_jsbradgeLineMappings` 映射回 TS 源文件，诊断帧包含 `sourcePath`、`sourceMapIdentity`、`line`、`column`、`generatedSourcePath`、`generatedLine`、`generatedColumn`、`sourceMapResolved`。
+- `sample-game/editor-commercial-flow` 已提供 `entry.js.map`，`EditorCommercialRuntimeDemo.ts` 与 JS 诊断探针方法保持一致。
+- 自动门禁 `test:native-source-map-resolution` 已接入 `test:godot-ts-editor-debugger-commercial`。
+- `collect-godot-script-slot-resources` 已跟随 bundle manifest 的 `sourceMaps` 收集 `.map` 文件；微信/抖音包的 `godot-script-slots` 资源清单可以携带脚本槽位 TS 诊断映射文件。
+
+仍未闭合：
+- 当前实现支持 JsBradge 显式行列映射表 `x_jsbradgeLineMappings`，还不是完整 VLQ `mappings` 解码器。
+- 当前能力用于异常诊断和调试栈回源，不等同于 QuickJS VM opcode/source line 级暂停/单步。

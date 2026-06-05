@@ -52,6 +52,7 @@ void JsBradgeRuntime::initialize_runtime(const Dictionary &options) {
 Dictionary JsBradgeRuntime::load_bundle_manifest(const Dictionary &manifest) {
   loaded_bundle_manifest = manifest.duplicate(true);
   initialized = quickjs.initialize();
+  quickjs.clear_source_maps();
   if (manifest.has("name")) {
     bundle_name = String(manifest["name"]);
   }
@@ -110,6 +111,7 @@ Dictionary JsBradgeRuntime::load_bundle_manifest(const Dictionary &manifest) {
         if (parsed_dictionary.has("name")) {
           bundle_name = String(parsed_dictionary["name"]);
         }
+        load_source_maps_from_manifest(parsed_dictionary, manifest_path);
         const String entry = String(parsed_dictionary.get("entry", "entry.js"));
         const String entry_path = manifest_path.get_base_dir().path_join(entry);
         Ref<FileAccess> entry_file = FileAccess::open(entry_path, FileAccess::READ);
@@ -135,6 +137,8 @@ Dictionary JsBradgeRuntime::load_bundle_manifest(const Dictionary &manifest) {
       diagnostic["sourcePath"] = manifest_path;
       record_diagnostic(diagnostic);
     }
+  } else {
+    load_source_maps_from_manifest(manifest, "");
   }
 
   bundle_loaded = true;
@@ -616,6 +620,54 @@ void JsBradgeRuntime::collect_console_entries() {
   }
   while (recent_console_entries.size() > 200) {
     recent_console_entries.remove_at(0);
+  }
+}
+
+void JsBradgeRuntime::load_source_maps_from_manifest(const Dictionary &manifest, const String &manifest_path) {
+  if (!manifest.has("sourceMaps") || Variant(manifest["sourceMaps"]).get_type() != Variant::ARRAY) {
+    return;
+  }
+  const String manifest_dir = manifest_path.is_empty() ? "" : manifest_path.get_base_dir();
+  Array source_maps = manifest["sourceMaps"];
+  for (int64_t index = 0; index < source_maps.size(); index += 1) {
+    const Variant entry = source_maps[index];
+    if (entry.get_type() == Variant::DICTIONARY) {
+      Dictionary source_map = entry;
+      quickjs.register_source_map(source_map);
+      continue;
+    }
+    const String map_path_value = String(entry);
+    if (map_path_value.is_empty()) {
+      continue;
+    }
+    const String map_path = manifest_dir.is_empty() ? map_path_value : manifest_dir.path_join(map_path_value);
+    Ref<FileAccess> map_file = FileAccess::open(map_path, FileAccess::READ);
+    if (!map_file.is_valid()) {
+      Dictionary diagnostic;
+      diagnostic["code"] = "source_map_missing";
+      diagnostic["severity"] = "warning";
+      diagnostic["phase"] = "bundle.load";
+      diagnostic["message"] = "Source map file cannot be opened.";
+      diagnostic["sourcePath"] = map_path;
+      record_diagnostic(diagnostic);
+      continue;
+    }
+    Variant parsed_map = JSON::parse_string(map_file->get_as_text());
+    if (parsed_map.get_type() != Variant::DICTIONARY) {
+      Dictionary diagnostic;
+      diagnostic["code"] = "source_map_invalid";
+      diagnostic["severity"] = "warning";
+      diagnostic["phase"] = "bundle.load";
+      diagnostic["message"] = "Source map file must parse to a Dictionary.";
+      diagnostic["sourcePath"] = map_path;
+      record_diagnostic(diagnostic);
+      continue;
+    }
+    Dictionary source_map = parsed_map;
+    if (!source_map.has("sourceMapPath")) {
+      source_map["sourceMapPath"] = map_path;
+    }
+    quickjs.register_source_map(source_map);
   }
 }
 

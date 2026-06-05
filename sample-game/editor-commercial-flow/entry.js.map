@@ -1,0 +1,59 @@
+{
+  "version": 3,
+  "file": "entry.js",
+  "sources": ["res://scripts/ts/EditorCommercialRuntimeDemo.ts"],
+  "names": [
+    "EditorCommercialRuntimeDemo",
+    "start",
+    "update",
+    "physicsUpdate",
+    "input",
+    "throwDiagnosticsProbe",
+    "dispose"
+  ],
+  "mappings": "",
+  "x_jsbradgeLineMappings": [
+    {
+      "generatedLine": 9,
+      "generatedColumn": 4,
+      "source": "res://scripts/ts/EditorCommercialRuntimeDemo.ts",
+      "sourceLine": 9,
+      "sourceColumn": 2
+    },
+    {
+      "generatedLine": 15,
+      "generatedColumn": 4,
+      "source": "res://scripts/ts/EditorCommercialRuntimeDemo.ts",
+      "sourceLine": 10,
+      "sourceColumn": 2
+    },
+    {
+      "generatedLine": 20,
+      "generatedColumn": 4,
+      "source": "res://scripts/ts/EditorCommercialRuntimeDemo.ts",
+      "sourceLine": 11,
+      "sourceColumn": 2
+    },
+    {
+      "generatedLine": 24,
+      "generatedColumn": 4,
+      "source": "res://scripts/ts/EditorCommercialRuntimeDemo.ts",
+      "sourceLine": 12,
+      "sourceColumn": 2
+    },
+    {
+      "generatedLine": 29,
+      "generatedColumn": 4,
+      "source": "res://scripts/ts/EditorCommercialRuntimeDemo.ts",
+      "sourceLine": 13,
+      "sourceColumn": 2
+    },
+    {
+      "generatedLine": 33,
+      "generatedColumn": 4,
+      "source": "res://scripts/ts/EditorCommercialRuntimeDemo.ts",
+      "sourceLine": 14,
+      "sourceColumn": 2
+    }
+  ]
+}

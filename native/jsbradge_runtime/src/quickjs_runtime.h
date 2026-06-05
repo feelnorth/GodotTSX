@@ -20,6 +20,8 @@ public:
   Dictionary call_function(const String &function_name, const Dictionary &payload);
   Dictionary set_global_json(const String &name, const Dictionary &value);
   Dictionary get_last_error() const;
+  void register_source_map(const Dictionary &source_map);
+  void clear_source_maps();
   void inject_console_capture();
   Array drain_console_entries();
   void run_gc();
@@ -31,12 +33,14 @@ private:
   Dictionary normalize_exception(JSValue exception, const String &filename) const;
   Array parse_stack_frames(const String &stack_text, const String &filename) const;
   Dictionary parse_stack_location(const String &line_text, const String &fallback_filename) const;
+  Dictionary apply_source_map(const Dictionary &generated_location) const;
   String dictionary_to_json(const Dictionary &value) const;
   Dictionary json_to_dictionary(const String &value) const;
 
   JSRuntime *runtime = nullptr;
   JSContext *context = nullptr;
   Dictionary last_error;
+  Array source_maps;
 };
 
 } // namespace godot

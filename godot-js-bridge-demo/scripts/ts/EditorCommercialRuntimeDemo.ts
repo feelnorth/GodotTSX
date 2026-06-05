@@ -10,5 +10,6 @@ export class EditorCommercialRuntimeDemo {
   update(context) {}
   physicsUpdate(context) {}
   input(context) {}
+  throwDiagnosticsProbe(context) {}
   dispose(context) {}
 }
