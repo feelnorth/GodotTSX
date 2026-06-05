@@ -27,7 +27,13 @@ assert.throws(
 );
 
 assert.match(runtimeSource, /select_runtime_backend/);
+assert.match(runtimeSource, /requested_runtime_engine/);
+assert.match(runtimeSource, /backend_selection_error/);
+assert.match(runtimeSource, /String\("editor-"\) \+ requested_runtime_engine/);
 assert.match(runtimeSource, /requestedEngine/);
 assert.match(runtimeSource, /availableEngines/);
+assert.match(runtimeSource, /selectionStatus/);
+assert.match(runtimeSource, /fallbackApplied/);
+assert.match(runtimeSource, /native_engine_not_implemented/);
 
 console.log("Native runtime backend selector regression passed.");

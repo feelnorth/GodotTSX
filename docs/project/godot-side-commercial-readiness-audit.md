@@ -70,6 +70,7 @@
 - 小游戏平台：微信使用 `wechat-jsvm`，抖音使用 `douyin-jsvm`。
 - 原生平台：editor/windows/android 默认 `quickjs-ng`。
 - selector 已记录 `requestedEngine` 和 `availableEngines`。
+- 原生 runtime 已记录 `selectionStatus`、`fallbackApplied` 和 `backend_selection_error`：请求未实装的 `v8`/`javascriptcore` 等后端时返回 `native_engine_not_implemented`，不会静默降级到 `quickjs-ng`。
 - iOS/macOS manifest 语义允许 `quickjs-ng/javascriptcore`，但设备验收未闭合。
 
 ## 3. 自动验证
@@ -107,6 +108,7 @@ npm run test:godot-editor-commercial-authoring-flow
 - 编辑器工具链已提供 TS 脚本模板创建、manifest 校验、runtime snapshot 报告。
 - 原生 QuickJS-ng runtime 已提供 health、GC、dispatch 统计和长时间 dispatch 验收。
 - Backend capability matrix 已明确 QuickJS-ng 为当前已实装原生后端，V8/JSC 仍是后续实装项。
+- 原生 backend selector 已阻断未实装后端静默 fallback：snapshot 会暴露请求后端、选择状态和 `fallbackApplied=false`。
 
 仍未闭合：
 
@@ -226,4 +228,4 @@ npm run test:godot-editor-commercial-authoring-flow
 
 仍未闭合：
 - 当前能力用于异常诊断和调试栈回源，不等同于 QuickJS VM opcode/source line 级暂停/单步。
-- 当前环境缺 `native/jsbradge_runtime/godot-cpp`，本节新增 C++ 能力已通过源码级门禁，但尚未重编进入实际 `jsbradge_runtime.dll`。
+- 本机已通过 `.tools/godot-cpp` 重建 Windows debug/release `jsbradge_runtime.dll`；Android/iOS/macOS 原生库重建仍需对应平台工具链证据。

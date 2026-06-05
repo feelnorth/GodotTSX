@@ -41,7 +41,11 @@ assert.ok(
 assert.match(nativeRuntimeSourceBundle, /quickjs-ng/i);
 assert.match(nativeRuntimeBuild, /third_party\/quickjs-ng/);
 assert.match(nativeRuntimeSource, /backend\["kind"\]\s*=\s*"native-embedded"/);
-assert.match(nativeRuntimeSource, /backend\["engine"\]\s*=\s*"quickjs-ng"/);
+assert.match(nativeRuntimeSource, /requested_runtime_engine\s*=\s*"quickjs-ng"/);
+assert.match(nativeRuntimeSource, /backend\["engine"\]\s*=\s*backend_selection_error\.is_empty\(\)/);
+assert.match(nativeRuntimeSource, /backend\["selectionStatus"\]/);
+assert.match(nativeRuntimeSource, /backend\["fallbackApplied"\]\s*=\s*false/);
+assert.match(nativeRuntimeSource, /backend_selection_error\s*=\s*"native_engine_not_implemented"/);
 
 const startupDiagnostics = {
   platform: "windows",

@@ -43,6 +43,26 @@ void JsBradgeRuntime::_bind_methods() {
 }
 
 void JsBradgeRuntime::initialize_runtime(const Dictionary &options) {
+  if (options.has("requestedEngine")) {
+    requested_runtime_engine = String(options["requestedEngine"]);
+  }
+  if (requested_runtime_engine.is_empty()) {
+    requested_runtime_engine = "quickjs-ng";
+  }
+  backend_selection_error = "";
+  if (requested_runtime_engine != "quickjs-ng") {
+    backend_selection_error = "native_engine_not_implemented";
+    initialized = false;
+    Dictionary diagnostic;
+    diagnostic["code"] = backend_selection_error;
+    diagnostic["severity"] = "error";
+    diagnostic["phase"] = "runtime.backend.select";
+    diagnostic["message"] = "Requested native JS runtime engine is not implemented.";
+    diagnostic["requestedEngine"] = requested_runtime_engine;
+    diagnostic["fallbackApplied"] = false;
+    record_diagnostic(diagnostic);
+    return;
+  }
   initialized = quickjs.initialize();
   if (options.has("bundleName")) {
     bundle_name = String(options["bundleName"]);
@@ -51,6 +71,34 @@ void JsBradgeRuntime::initialize_runtime(const Dictionary &options) {
 
 Dictionary JsBradgeRuntime::load_bundle_manifest(const Dictionary &manifest) {
   loaded_bundle_manifest = manifest.duplicate(true);
+  if (manifest.has("requestedEngine")) {
+    requested_runtime_engine = String(manifest["requestedEngine"]);
+  }
+  if (requested_runtime_engine.is_empty()) {
+    requested_runtime_engine = "quickjs-ng";
+  }
+  backend_selection_error = "";
+  if (requested_runtime_engine != "quickjs-ng") {
+    backend_selection_error = "native_engine_not_implemented";
+    initialized = false;
+    bundle_loaded = false;
+    Dictionary diagnostic;
+    diagnostic["code"] = backend_selection_error;
+    diagnostic["severity"] = "error";
+    diagnostic["phase"] = "runtime.backend.select";
+    diagnostic["message"] = "Requested native JS runtime engine is not implemented.";
+    diagnostic["requestedEngine"] = requested_runtime_engine;
+    diagnostic["fallbackApplied"] = false;
+    record_diagnostic(diagnostic);
+
+    Dictionary result;
+    result["ok"] = false;
+    result["errorCode"] = backend_selection_error;
+    result["requestedEngine"] = requested_runtime_engine;
+    result["fallbackApplied"] = false;
+    result["backend"] = select_runtime_backend();
+    return result;
+  }
   initialized = quickjs.initialize();
   quickjs.clear_source_maps();
   if (manifest.has("name")) {
@@ -493,6 +541,8 @@ void JsBradgeRuntime::dispose_runtime() {
   script_records.clear();
   debug_breakpoints.clear();
   debug_pause_reason.clear();
+  requested_runtime_engine = "quickjs-ng";
+  backend_selection_error = "";
   debugger_paused = false;
   debug_step_mode = false;
   dispatch_count = 0;
@@ -531,13 +581,20 @@ Dictionary JsBradgeRuntime::select_runtime_backend() const {
   available_engines.push_back("quickjs-ng");
 
   Dictionary backend;
-  backend["id"] = "editor-quickjs-ng";
+  backend["id"] = backend_selection_error.is_empty() ? String("editor-quickjs-ng") : String("editor-") + requested_runtime_engine;
   backend["kind"] = "native-embedded";
-  backend["engine"] = "quickjs-ng";
-  backend["requestedEngine"] = "quickjs-ng";
+  backend["engine"] = backend_selection_error.is_empty() ? String("quickjs-ng") : requested_runtime_engine;
+  backend["requestedEngine"] = requested_runtime_engine;
   backend["availableEngines"] = available_engines;
-  backend["embeddedJsEngineIncluded"] = true;
+  backend["implemented"] = backend_selection_error.is_empty();
+  backend["active"] = backend_selection_error.is_empty();
+  backend["selectionStatus"] = backend_selection_error.is_empty() ? String("selected") : backend_selection_error;
+  backend["fallbackApplied"] = false;
+  backend["embeddedJsEngineIncluded"] = backend_selection_error.is_empty();
   backend["runtimeContract"] = "jsbradge-jsenv-v1";
+  if (!backend_selection_error.is_empty()) {
+    backend["errorCode"] = backend_selection_error;
+  }
   return backend;
 }
 

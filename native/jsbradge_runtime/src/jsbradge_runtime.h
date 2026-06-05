@@ -60,6 +60,8 @@ private:
   Dictionary debug_breakpoints;
   Array recent_debug_hits;
   Dictionary debug_pause_reason;
+  String requested_runtime_engine = "quickjs-ng";
+  String backend_selection_error;
   QuickJsRuntime quickjs;
   bool debugger_paused = false;
   bool debug_step_mode = false;

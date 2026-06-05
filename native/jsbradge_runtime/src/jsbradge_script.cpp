@@ -45,8 +45,11 @@ TypedArray<Dictionary> exports_to_property_list(const Vector<JsBradgeScriptExpor
 
 bool line_contains_ts_method(const String &line, const String &method) {
   const String trimmed = line.strip_edges();
-  return trimmed.find(method + "(") >= 0 || trimmed.find(method + " (") >= 0 ||
-      trimmed.find("async " + method + "(") >= 0 || trimmed.find("async " + method + " (") >= 0;
+  const String compact_call = method + String("(");
+  const String spaced_call = method + String(" (");
+  const String async_prefix = String("async ") + method;
+  return trimmed.find(compact_call) >= 0 || trimmed.find(spaced_call) >= 0 ||
+      trimmed.find(async_prefix + String("(")) >= 0 || trimmed.find(async_prefix + String(" (")) >= 0;
 }
 
 Dictionary make_method_info(const StringName &name, int32_t line) {

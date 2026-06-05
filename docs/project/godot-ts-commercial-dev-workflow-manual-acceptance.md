@@ -45,6 +45,9 @@ npm run create:commercial-ts-script DemoGeneratedController sample-game/editor-c
 1. 执行 `npm run test:runtime-backend-extension-design`。
 2. 确认 QuickJS-ng 标记为 `implemented=true`。
 3. 确认 V8/JSC 未实装时不能被选择为商业完成后端。
+4. 执行 `npm run test:native-runtime-backend-selector`。
+5. 确认原生 runtime snapshot 暴露 `requestedEngine`、`availableEngines`、`selectionStatus`、`fallbackApplied`。
+6. 确认请求未实装后端时错误码为 `native_engine_not_implemented`，且 `fallbackApplied=false`，不能静默切回 `quickjs-ng`。
 
 ## 6. 不通过条件
 
@@ -53,6 +56,7 @@ npm run create:commercial-ts-script DemoGeneratedController sample-game/editor-c
 - `@jsbradge exports` 不显示或无法 set/get。
 - Windows/Android 导出包缺少 native runtime artifact。
 - V8/JSC 被描述为已经进入完成状态。
+- 请求 V8/JSC 后 runtime 自动 fallback 到 QuickJS-ng 且没有错误诊断。
 - iOS/macOS 被描述为已设备验收。
 
 ## 6. 编辑器调试商业化验收
