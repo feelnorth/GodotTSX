@@ -28,6 +28,7 @@ public:
   Dictionary disable_debug_hook();
   Array drain_debug_hook_events();
   Dictionary set_debug_hook_breakpoint(const Dictionary &breakpoint);
+  Dictionary clear_debug_hook_breakpoint(const Dictionary &breakpoint);
   void clear_debug_hook_breakpoints();
   Dictionary step_debug_hook();
   Dictionary get_last_debug_hook_pause() const;

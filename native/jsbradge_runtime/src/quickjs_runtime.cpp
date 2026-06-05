@@ -231,6 +231,22 @@ Dictionary QuickJsRuntime::set_debug_hook_breakpoint(const Dictionary &breakpoin
   return result;
 }
 
+Dictionary QuickJsRuntime::clear_debug_hook_breakpoint(const Dictionary &breakpoint) {
+  const String key = make_debug_hook_breakpoint_key(breakpoint);
+  const bool existed = debug_hook_breakpoints.has(key);
+  if (existed) {
+    debug_hook_breakpoints.erase(key);
+  }
+  last_debug_hook_pause.clear();
+
+  Dictionary result;
+  result["ok"] = true;
+  result["key"] = key;
+  result["existed"] = existed;
+  result["remainingBreakpointCount"] = int64_t(debug_hook_breakpoints.size());
+  return result;
+}
+
 void QuickJsRuntime::clear_debug_hook_breakpoints() {
   debug_hook_breakpoints.clear();
   debug_hook_step_mode = false;

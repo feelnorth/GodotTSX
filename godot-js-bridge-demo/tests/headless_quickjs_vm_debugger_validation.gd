@@ -78,6 +78,51 @@ func _init() -> void:
 		quit(1)
 		return
 
+	runtime.call("resume_debugger")
+	var vm_breakpoint := {
+		"sourcePath": String(record.get("sourcePath", "")),
+		"generatedSourcePath": generated_source_path,
+		"generatedLine": int(debug_hit.get("line", 0)),
+		"generatedColumn": int(debug_hit.get("column", 0)),
+		"enabled": true,
+		"pauseOnHit": true,
+		"vmHookRequired": true
+	}
+	var set_vm_breakpoint: Dictionary = runtime.call("set_debug_breakpoint", vm_breakpoint)
+	if set_vm_breakpoint.get("ok", false) != true:
+		printerr("quickjs_vm_debugger_breakpoint_set_failed:%s" % JSON.stringify(set_vm_breakpoint))
+		quit(1)
+		return
+
+	var cleared_vm_breakpoint: Dictionary = runtime.call("clear_debug_breakpoint", vm_breakpoint)
+	if cleared_vm_breakpoint.get("existed", false) != true:
+		printerr("quickjs_vm_debugger_breakpoint_clear_failed:%s" % JSON.stringify(cleared_vm_breakpoint))
+		quit(1)
+		return
+
+	var cleared_dispatch_result := _dispatch_update(runtime, record)
+	if cleared_dispatch_result.get("dispatchResult", {}).get("paused", false) == true:
+		printerr("quickjs_vm_debugger_cleared_breakpoint_should_not_pause:%s" % JSON.stringify(cleared_dispatch_result))
+		quit(1)
+		return
+
+	runtime.call("set_debug_breakpoint", vm_breakpoint)
+	var breakpoint_dispatch_result := _dispatch_update(runtime, record)
+	var breakpoint_dispatch: Dictionary = breakpoint_dispatch_result.get("dispatchResult", {})
+	if breakpoint_dispatch.get("paused", false) != true:
+		printerr("quickjs_vm_debugger_breakpoint_should_pause:%s" % JSON.stringify(breakpoint_dispatch_result))
+		quit(1)
+		return
+	var breakpoint_hit: Dictionary = breakpoint_dispatch.get("debugHit", {})
+	if String(breakpoint_hit.get("code", "")) != "debugger_quickjs_vm_breakpoint_pause":
+		printerr("quickjs_vm_debugger_breakpoint_code_invalid:%s" % JSON.stringify(breakpoint_hit))
+		quit(1)
+		return
+	if breakpoint_hit.get("vmHookBreakpoint", false) != true:
+		printerr("quickjs_vm_debugger_breakpoint_marker_missing:%s" % JSON.stringify(breakpoint_hit))
+		quit(1)
+		return
+
 	print("quickjs_vm_debugger_validation_passed")
 	quit(0)
 
@@ -92,3 +137,16 @@ func _find_editor_demo_record(runtime: Node) -> Dictionary:
 			normalized["handle"] = String(key)
 			return normalized
 	return {}
+
+
+func _dispatch_update(runtime: Node, record: Dictionary) -> Dictionary:
+	return runtime.call("dispatch_behaviour_event", {
+		"type": "godot.behaviour.update",
+		"payload": {
+			"handle": String(record.get("handle", "")),
+			"className": String(record.get("className", "")),
+			"sourcePath": String(record.get("sourcePath", "")),
+			"sourceMemberLines": record.get("sourceMemberLines", {}),
+			"delta": 0.016
+		}
+	})

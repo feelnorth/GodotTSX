@@ -22,6 +22,7 @@ assert.match(
 );
 
 assert.match(quickjsHeader, /set_debug_hook_breakpoint\(const Dictionary &breakpoint\)/);
+assert.match(quickjsHeader, /clear_debug_hook_breakpoint\(const Dictionary &breakpoint\)/);
 assert.match(quickjsHeader, /clear_debug_hook_breakpoints\(\)/);
 assert.match(quickjsHeader, /step_debug_hook\(\)/);
 assert.match(quickjsHeader, /get_last_debug_hook_pause\(\) const/);
@@ -41,6 +42,7 @@ assert.match(quickjsSource, /return 1;/);
 assert.match(runtimeHeader, /step_quickjs_vm_debug_hook\(\)/);
 assert.match(runtimeSource, /ClassDB::bind_method\(D_METHOD\("step_quickjs_vm_debug_hook"/);
 assert.match(runtimeSource, /quickjs\.set_debug_hook_breakpoint\(normalized\)/);
+assert.match(runtimeSource, /quickjs\.clear_debug_hook_breakpoint\(breakpoint\)/);
 assert.match(runtimeSource, /quickjs\.clear_debug_hook_breakpoints\(\)/);
 assert.match(runtimeSource, /quickjs\.step_debug_hook\(\)/);
 assert.match(runtimeSource, /quickjs\.get_last_debug_hook_pause\(\)/);

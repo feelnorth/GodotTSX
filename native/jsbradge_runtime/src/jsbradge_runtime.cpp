@@ -550,6 +550,9 @@ Dictionary JsBradgeRuntime::clear_debug_breakpoint(const Dictionary &breakpoint)
   if (existed) {
     debug_breakpoints.erase(key);
   }
+  if (bool(Variant(breakpoint.get("vmHookRequired", false))) || breakpoint.has("generatedSourcePath")) {
+    quickjs.clear_debug_hook_breakpoint(breakpoint);
+  }
   Dictionary result;
   result["ok"] = true;
   result["key"] = key;
