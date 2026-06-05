@@ -36,5 +36,6 @@ const pending = boundary.notClosed.find((entry) => entry.id === "quickjs-vm-step
 assert.ok(pending, "quickjs-vm-step-debugger boundary item is required.");
 assert.notEqual(pending.status, "closed");
 assert.match(pending.reason, /VM hook/);
+assert.match(pending.reason, /VM 单步暂停基础/);
 
 console.log("QuickJS VM debug hook regression passed.");

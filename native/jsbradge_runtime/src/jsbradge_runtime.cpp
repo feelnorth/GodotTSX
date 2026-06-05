@@ -35,6 +35,7 @@ void JsBradgeRuntime::_bind_methods() {
   ClassDB::bind_method(D_METHOD("inspect_debug_variables", "query"), &JsBradgeRuntime::inspect_debug_variables);
   ClassDB::bind_method(D_METHOD("enable_quickjs_vm_debug_hook"), &JsBradgeRuntime::enable_quickjs_vm_debug_hook);
   ClassDB::bind_method(D_METHOD("disable_quickjs_vm_debug_hook"), &JsBradgeRuntime::disable_quickjs_vm_debug_hook);
+  ClassDB::bind_method(D_METHOD("step_quickjs_vm_debug_hook"), &JsBradgeRuntime::step_quickjs_vm_debug_hook);
   ClassDB::bind_method(D_METHOD("drain_quickjs_vm_debug_hook_events"), &JsBradgeRuntime::drain_quickjs_vm_debug_hook_events);
   ClassDB::bind_method(D_METHOD("get_script_language_debug_snapshot"), &JsBradgeRuntime::get_script_language_debug_snapshot);
   ClassDB::bind_method(D_METHOD("record_runtime_diagnostic", "diagnostic"), &JsBradgeRuntime::record_runtime_diagnostic);
@@ -371,6 +372,30 @@ Dictionary JsBradgeRuntime::dispatch_behaviour_event(const Dictionary &event) {
       return dispatchResult;
     }
   }
+  Dictionary vm_pause = quickjs.get_last_debug_hook_pause();
+  if (!vm_pause.is_empty()) {
+    quickjs.clear_last_debug_hook_pause();
+    Dictionary vm_hit = vm_pause.duplicate(true);
+    vm_hit["code"] = String(vm_hit.get("code", "debugger_quickjs_vm_pause"));
+    vm_hit["eventType"] = event_type;
+    vm_hit["sourcePath"] = String(payload.get("sourcePath", ""));
+    vm_hit["generatedSourcePath"] = String(vm_hit.get("filename", ""));
+    vm_hit["handle"] = String(payload.get("handle", ""));
+    vm_hit["pauseOnHit"] = true;
+    vm_hit["quickjsVmDebugHook"] = true;
+    recent_debug_hits.push_back(vm_hit.duplicate(true));
+    while (recent_debug_hits.size() > 200) {
+      recent_debug_hits.remove_at(0);
+    }
+    Dictionary paused_result = make_debugger_paused_event(event_type, payload, vm_hit);
+    Dictionary dispatchResult = make_dispatch_ok(event_type, payload, paused_result, duration);
+    recent_dispatch_results.push_back(dispatchResult);
+    while (recent_dispatch_results.size() > 200) {
+      recent_dispatch_results.remove_at(0);
+    }
+    sample_runtime_memory();
+    return dispatchResult;
+  }
   Dictionary dispatchResult = make_dispatch_ok(event_type, payload, js_result, duration);
   recent_dispatch_results.push_back(dispatchResult);
   while (recent_dispatch_results.size() > 200) {
@@ -507,6 +532,11 @@ Dictionary JsBradgeRuntime::set_debug_breakpoint(const Dictionary &breakpoint) {
     normalized["hitCount"] = int64_t(0);
   }
   debug_breakpoints[key] = normalized;
+  if (bool(Variant(normalized.get("vmHookRequired", false)))) {
+    normalized["hitCondition"] = int64_t(normalized.get("normalizedHitCondition", 0));
+    normalized["sourcePath"] = String(normalized.get("generatedSourcePath", normalized.get("sourcePath", "")));
+    quickjs.set_debug_hook_breakpoint(normalized);
+  }
   Dictionary result;
   result["ok"] = true;
   result["key"] = key;
@@ -529,6 +559,7 @@ Dictionary JsBradgeRuntime::clear_debug_breakpoint(const Dictionary &breakpoint)
 
 void JsBradgeRuntime::clear_debug_breakpoints() {
   debug_breakpoints.clear();
+  quickjs.clear_debug_hook_breakpoints();
 }
 
 Dictionary JsBradgeRuntime::get_debug_protocol_snapshot() const {
@@ -657,6 +688,13 @@ Dictionary JsBradgeRuntime::enable_quickjs_vm_debug_hook() {
 
 Dictionary JsBradgeRuntime::disable_quickjs_vm_debug_hook() {
   return quickjs.disable_debug_hook();
+}
+
+Dictionary JsBradgeRuntime::step_quickjs_vm_debug_hook() {
+  debugger_paused = false;
+  debug_step_mode = false;
+  debug_pause_reason.clear();
+  return quickjs.step_debug_hook();
 }
 
 Array JsBradgeRuntime::drain_quickjs_vm_debug_hook_events() {

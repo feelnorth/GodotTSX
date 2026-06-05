@@ -27,6 +27,11 @@ public:
   Dictionary enable_debug_hook();
   Dictionary disable_debug_hook();
   Array drain_debug_hook_events();
+  Dictionary set_debug_hook_breakpoint(const Dictionary &breakpoint);
+  void clear_debug_hook_breakpoints();
+  Dictionary step_debug_hook();
+  Dictionary get_last_debug_hook_pause() const;
+  void clear_last_debug_hook_pause();
   void run_gc();
   Dictionary get_runtime_stats() const;
   Dictionary get_memory_usage() const;
@@ -35,6 +40,10 @@ public:
 private:
   static int handle_debug_hook(JSContext *ctx, const JSDebugHookInfo *info, void *opaque);
   void record_debug_hook_event(const JSDebugHookInfo *info);
+  bool should_pause_for_debug_hook_event(const Dictionary &event);
+  String make_debug_hook_breakpoint_key(const Dictionary &breakpoint) const;
+  bool source_path_matches(const String &event_source_path, const String &breakpoint_source_path) const;
+  bool is_debug_hook_internal_source(const String &source_path) const;
   Dictionary make_error(const String &code, const String &message, const String &filename = "") const;
   Dictionary normalize_exception(JSValue exception, const String &filename) const;
   Array parse_stack_frames(const String &stack_text, const String &filename) const;
@@ -55,6 +64,9 @@ private:
   bool debug_hook_enabled = false;
   Array debug_hook_events;
   uint64_t debug_hook_event_count = 0;
+  Dictionary debug_hook_breakpoints;
+  bool debug_hook_step_mode = false;
+  Dictionary last_debug_hook_pause;
 };
 
 } // namespace godot

@@ -167,7 +167,9 @@
     "test:debug-instrumenter": "node tests/debug-instrumenter-regression.cjs",
     "test:quickjs-vm-debug-hook": "node tests/quickjs-vm-debug-hook-regression.cjs",
     "test:native-quickjs-vm-debug-hook-bridge": "node tests/native-quickjs-vm-debug-hook-bridge-regression.cjs",
-    "test:godot-ts-debugger-boundary-controls": "npm run test:native-debug-boundary-controls && npm run test:godot-editor-debug-boundary-controls && npm run test:debug-instrumenter && npm run test:quickjs-vm-debug-hook && npm run test:native-quickjs-vm-debug-hook-bridge && npm run test:native-source-line-debugger && npm run test:godot-source-line-debugger",
+    "test:native-quickjs-vm-debugger-strategy": "node tests/native-quickjs-vm-debugger-strategy-regression.cjs",
+    "test:godot-quickjs-vm-debugger": "node tests/run-godot-quickjs-vm-debugger-validation.cjs",
+    "test:godot-ts-debugger-boundary-controls": "npm run test:native-debug-boundary-controls && npm run test:godot-editor-debug-boundary-controls && npm run test:debug-instrumenter && npm run test:quickjs-vm-debug-hook && npm run test:native-quickjs-vm-debug-hook-bridge && npm run test:native-quickjs-vm-debugger-strategy && npm run test:godot-quickjs-vm-debugger && npm run test:native-source-line-debugger && npm run test:godot-source-line-debugger",
     "test:godot-editor-debugger-panel": "node tests/godot-editor-debugger-panel-regression.cjs && node tests/run-godot-editor-debugger-panel-validation.cjs",
     "test:godot-ts-debugger-editor-panel": "npm run test:godot-editor-debugger-panel && npm run test:godot-ts-debugger-boundary-controls"
   },

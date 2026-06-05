@@ -60,7 +60,7 @@
 | `macos-runner` | pending-runner | 需要 macOS runner 或目标机执行 macOS/iOS 相关导出验收。 |
 | `v8-backend` | not-implemented | V8 仍是后续原生 JS runtime 后端实装项，当前不能作为可选商业完成后端。 |
 | `jsc-backend` | not-implemented | JavaScriptCore 仍是后续原生 JS runtime 后端实装项，当前不能作为可选商业完成后端。 |
-| `quickjs-vm-step-debugger` | not-implemented | 当前已具备生命周期边界断点、插桩源码行断点和 QuickJS VM hook 基础设施；完整 QuickJS VM step debugger、协议级暂停/单步和完整调用栈局部变量树仍未闭合。 |
+| `quickjs-vm-step-debugger` | not-implemented | 当前已具备生命周期边界断点、插桩源码行断点、QuickJS VM hook 基础设施和 VM 单步暂停基础；完整 QuickJS VM step debugger 的断点策略矩阵、协议级暂停/恢复模型和完整调用栈局部变量树仍未闭合。 |
 
 ## 声明策略
 

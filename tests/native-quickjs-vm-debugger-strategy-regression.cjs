@@ -1,0 +1,51 @@
+#!/usr/bin/env node
+"use strict";
+
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const root = path.resolve(__dirname, "..");
+const packageJson = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
+const quickjsHeader = fs.readFileSync(path.join(root, "native/jsbradge_runtime/src/quickjs_runtime.h"), "utf8");
+const quickjsSource = fs.readFileSync(path.join(root, "native/jsbradge_runtime/src/quickjs_runtime.cpp"), "utf8");
+const runtimeHeader = fs.readFileSync(path.join(root, "native/jsbradge_runtime/src/jsbradge_runtime.h"), "utf8");
+const runtimeSource = fs.readFileSync(path.join(root, "native/jsbradge_runtime/src/jsbradge_runtime.cpp"), "utf8");
+
+assert.equal(
+  packageJson.scripts["test:native-quickjs-vm-debugger-strategy"],
+  "node tests/native-quickjs-vm-debugger-strategy-regression.cjs",
+);
+assert.match(
+  packageJson.scripts["test:godot-ts-debugger-boundary-controls"],
+  /test:native-quickjs-vm-debugger-strategy/,
+);
+
+assert.match(quickjsHeader, /set_debug_hook_breakpoint\(const Dictionary &breakpoint\)/);
+assert.match(quickjsHeader, /clear_debug_hook_breakpoints\(\)/);
+assert.match(quickjsHeader, /step_debug_hook\(\)/);
+assert.match(quickjsHeader, /get_last_debug_hook_pause\(\) const/);
+assert.match(quickjsHeader, /debug_hook_breakpoints/);
+assert.match(quickjsHeader, /debug_hook_step_mode/);
+assert.match(quickjsHeader, /last_debug_hook_pause/);
+assert.match(quickjsHeader, /should_pause_for_debug_hook_event\(const Dictionary &event\)/);
+
+assert.match(quickjsSource, /debugger_quickjs_vm_breakpoint_pause/);
+assert.match(quickjsSource, /debugger_quickjs_vm_step_pause/);
+assert.match(quickjsSource, /vmHookBreakpoint/);
+assert.match(quickjsSource, /vmHookStep/);
+assert.match(quickjsSource, /source_path_matches/);
+assert.match(quickjsSource, /hitCondition/);
+assert.match(quickjsSource, /return 1;/);
+
+assert.match(runtimeHeader, /step_quickjs_vm_debug_hook\(\)/);
+assert.match(runtimeSource, /ClassDB::bind_method\(D_METHOD\("step_quickjs_vm_debug_hook"/);
+assert.match(runtimeSource, /quickjs\.set_debug_hook_breakpoint\(normalized\)/);
+assert.match(runtimeSource, /quickjs\.clear_debug_hook_breakpoints\(\)/);
+assert.match(runtimeSource, /quickjs\.step_debug_hook\(\)/);
+assert.match(runtimeSource, /quickjs\.get_last_debug_hook_pause\(\)/);
+assert.match(runtimeSource, /debugger_quickjs_vm_pause/);
+assert.match(runtimeSource, /quickjsVmDebugHook/);
+assert.match(runtimeSource, /vmHookRequired/);
+
+console.log("Native QuickJS VM debugger strategy regression passed.");
