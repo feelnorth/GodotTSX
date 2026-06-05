@@ -127,6 +127,13 @@ func _init() -> void:
 		printerr("editor_debugger_panel_debug_config_backend_invalid:%s" % JSON.stringify(debug_config))
 		quit(1)
 		return
+	var expression_edit: LineEdit = panel.get("_expression_edit")
+	expression_edit.text = "startCount + 1"
+	debug_config = panel.call("_build_debug_config_snapshot")
+	if String(debug_config.get("watchExpression", "")) != "startCount + 1":
+		printerr("editor_debugger_panel_debug_config_watch_expression_invalid:%s" % JSON.stringify(debug_config))
+		quit(1)
+		return
 	source_path_edit.text = ""
 	event_type_edit.text = ""
 	line_spin.value = 0
@@ -134,6 +141,7 @@ func _init() -> void:
 	column_spin.value = 0
 	var pause_check: CheckBox = panel.get("_pause_on_hit_check")
 	pause_check.button_pressed = false
+	expression_edit.text = ""
 	panel.call("_apply_debug_config_snapshot", JSON.stringify(debug_config))
 	if source_path_edit.text != "res://scripts/ts/EditorCommercialRuntimeDemo.ts":
 		printerr("editor_debugger_panel_apply_debug_config_source_invalid:%s" % source_path_edit.text)
@@ -149,6 +157,10 @@ func _init() -> void:
 		return
 	if not pause_check.button_pressed:
 		printerr("editor_debugger_panel_apply_debug_config_pause_invalid")
+		quit(1)
+		return
+	if expression_edit.text != "startCount + 1":
+		printerr("editor_debugger_panel_apply_debug_config_watch_expression_invalid:%s" % expression_edit.text)
 		quit(1)
 		return
 	var profile_path := "user://jsbradge-debugger-panel-validation-profiles.json"
@@ -172,6 +184,7 @@ func _init() -> void:
 	line_spin.value = 0
 	column_spin.value = 0
 	pause_check.button_pressed = false
+	expression_edit.text = ""
 	var load_result: Dictionary = panel.call("_load_debug_config_profile", "validation-profile")
 	if not load_result.get("ok", false):
 		printerr("editor_debugger_panel_load_profile_failed:%s" % JSON.stringify(load_result))
@@ -191,6 +204,10 @@ func _init() -> void:
 		return
 	if not pause_check.button_pressed:
 		printerr("editor_debugger_panel_load_profile_pause_invalid")
+		quit(1)
+		return
+	if expression_edit.text != "startCount + 1":
+		printerr("editor_debugger_panel_load_profile_watch_expression_invalid:%s" % expression_edit.text)
 		quit(1)
 		return
 	var delete_result: Dictionary = panel.call("_delete_debug_config_profile", "validation-profile")

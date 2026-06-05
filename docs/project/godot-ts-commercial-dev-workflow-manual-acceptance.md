@@ -158,10 +158,10 @@ editor_debug_boundary_controls_validation_passed
 13. 设置 `pauseOnHit=true` 后点击 `设置断点`。
 14. `Breakpoints` 列表应出现刚设置的源码行断点。
 15. 点击 `清除选中断点` 或 `清空断点` 后，断点列表应同步刷新。
-16. 点击 `调试配置`，`Summary` 应显示 `jsbradge-debug-config-v1` 快照，内容包含 backend、sourcePath、line、eventType、pauseOnHit、breakpoints、scriptRecords 和 runtimeHealth；支持复制给其他开发者复现当前调试状态。
-17. 清空或修改 sourcePath、eventType、line、column、pauseOnHit 后，点击 `应用配置`，应从剪贴板中的 `jsbradge-debug-config-v1` 恢复这些调试字段。
+16. 点击 `调试配置`，`Summary` 应显示 `jsbradge-debug-config-v1` 快照，内容包含 backend、sourcePath、line、eventType、pauseOnHit、watchExpression、breakpoints、scriptRecords 和 runtimeHealth；支持复制给其他开发者复现当前调试状态。
+17. 清空或修改 sourcePath、eventType、line、column、pauseOnHit、watch expression 后，点击 `应用配置`，应从剪贴板中的 `jsbradge-debug-config-v1` 恢复这些调试字段。
 18. 在 `profile` 输入框填写名称后点击 `保存 Profile`，应把当前调试配置保存到本机 `jsbradge-debug-profile-store-v1`。
-19. 清空或修改调试字段后点击 `加载 Profile`，应按 profile 名称恢复 sourcePath、eventType、line、column、pauseOnHit 等字段。
+19. 清空或修改调试字段后点击 `加载 Profile`，应按 profile 名称恢复 sourcePath、eventType、line、column、pauseOnHit、watch expression 等字段。
 20. 点击 `列出 Profile`，`Summary` 应显示当前本机已保存 profile 名称列表。
 21. 点击 `删除 Profile` 后，再用相同名称点击 `加载 Profile` 应返回 `profile_not_found`，不会恢复已删除配置。
 22. 运行场景或触发生命周期事件后，可通过 `刷新 Snapshot` 查看暂停状态和命中记录。

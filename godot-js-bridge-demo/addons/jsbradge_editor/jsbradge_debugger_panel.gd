@@ -698,6 +698,7 @@ func _build_debug_config_snapshot() -> Dictionary:
 		"className": String(source_request.get("className", "")),
 		"handle": String(source_request.get("handle", "")),
 		"pauseOnHit": _pause_on_hit_check.button_pressed,
+		"watchExpression": _expression_edit.text.strip_edges(),
 		"breakpoints": _metadata_dictionary(snapshot.get("breakpoints", {})),
 		"scriptRecords": _metadata_dictionary(snapshot.get("scriptRecords", {})),
 		"runtimeHealth": _metadata_dictionary(snapshot.get("runtimeHealth", {}))
@@ -721,6 +722,7 @@ func _apply_debug_config_snapshot(json_text: String) -> void:
 	_line_spin.value = int(config.get("line", _line_spin.value))
 	_column_spin.value = int(config.get("column", _column_spin.value))
 	_pause_on_hit_check.button_pressed = bool(config.get("pauseOnHit", _pause_on_hit_check.button_pressed))
+	_expression_edit.text = String(config.get("watchExpression", _expression_edit.text)).strip_edges()
 	_write_json("debug_config_applied", config)
 
 

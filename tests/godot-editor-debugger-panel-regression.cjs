@@ -57,6 +57,7 @@ assert.match(panel, /step_debugger/);
 assert.match(panel, /inspect_debug_variables/);
 assert.match(panel, /evaluate_debug_expression/);
 assert.match(panel, /watch expression/);
+assert.match(panel, /watchExpression/);
 assert.match(panel, /_on_evaluate_expression_pressed/);
 assert.match(panel, /_evaluate_selected_expression/);
 assert.match(panel, /recentConsoleEntries/);
