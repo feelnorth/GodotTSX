@@ -31,6 +31,7 @@ func _init() -> void:
 		"_build_selected_source_request",
 		"_on_debug_config_pressed",
 		"_build_debug_config_snapshot",
+		"_build_debug_protocol_snapshot",
 		"_on_apply_debug_config_pressed",
 		"_apply_debug_config_snapshot",
 		"_save_debug_config_profile",
@@ -137,6 +138,34 @@ func _init() -> void:
 	var watch_expressions: Array = debug_config.get("watchExpressions", [])
 	if watch_expressions.size() != 2 or String(watch_expressions[0]) != "startCount + 1" or String(watch_expressions[1]) != "className":
 		printerr("editor_debugger_panel_debug_config_watch_expressions_invalid:%s" % JSON.stringify(debug_config))
+		quit(1)
+		return
+	panel.set("_last_watch_expression_result", {
+		"ok": true,
+		"debugProtocolFeature": "watch-expression-batch-readonly-evaluate",
+		"watchExpressions": watch_expressions,
+		"results": [
+			{"ok": true, "expression": "startCount + 1", "value": 2, "readOnly": true},
+			{"ok": true, "expression": "className", "value": "EditorCommercialRuntimeDemo", "readOnly": true}
+		]
+	})
+	var protocol_snapshot: Dictionary = panel.call("_build_debug_protocol_snapshot")
+	if protocol_snapshot.get("protocolVersion", "") != "jsbradge-debug-v1":
+		printerr("editor_debugger_panel_protocol_snapshot_version_invalid:%s" % JSON.stringify(protocol_snapshot))
+		quit(1)
+		return
+	var protocol_watch_expressions: Array = protocol_snapshot.get("watchExpressions", [])
+	if protocol_watch_expressions.size() != 2 or String(protocol_watch_expressions[0]) != "startCount + 1" or String(protocol_watch_expressions[1]) != "className":
+		printerr("editor_debugger_panel_protocol_watch_expressions_invalid:%s" % JSON.stringify(protocol_snapshot))
+		quit(1)
+		return
+	var protocol_watch_results: Dictionary = protocol_snapshot.get("watchResults", {})
+	if protocol_watch_results.get("debugProtocolFeature", "") != "watch-expression-batch-readonly-evaluate":
+		printerr("editor_debugger_panel_protocol_watch_results_feature_invalid:%s" % JSON.stringify(protocol_snapshot))
+		quit(1)
+		return
+	if Array(protocol_watch_results.get("results", [])).size() != 2:
+		printerr("editor_debugger_panel_protocol_watch_results_missing:%s" % JSON.stringify(protocol_snapshot))
 		quit(1)
 		return
 	source_path_edit.text = ""

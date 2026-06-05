@@ -25,6 +25,7 @@ var _source_lines_output: TextEdit
 var _raw_snapshot_output: TextEdit
 var _last_snapshot: Dictionary = {}
 var _last_open_source_request: Dictionary = {}
+var _last_watch_expression_result: Dictionary = {}
 var _debug_profile_store_path := "user://jsbradge-debugger-profiles.json"
 var _editor_plugin: EditorPlugin
 
@@ -616,6 +617,7 @@ func _evaluate_selected_expression() -> void:
 		"watchExpressions": watch_expressions,
 		"results": results
 	}
+	_last_watch_expression_result = result.duplicate(true)
 	_variables_output.text = _json(result)
 	_write_status("evaluate_debug_expression: %s" % String(result.get("errorCode", "ok")))
 
@@ -725,6 +727,16 @@ func _build_debug_config_snapshot() -> Dictionary:
 		"scriptRecords": _metadata_dictionary(snapshot.get("scriptRecords", {})),
 		"runtimeHealth": _metadata_dictionary(snapshot.get("runtimeHealth", {}))
 	}
+
+
+func _build_debug_protocol_snapshot() -> Dictionary:
+	var snapshot := _last_snapshot.duplicate(true)
+	if not snapshot.has("protocolVersion") or String(snapshot.get("protocolVersion", "")).is_empty():
+		snapshot["protocolVersion"] = "jsbradge-debug-v1"
+	snapshot["watchExpressions"] = _build_watch_expressions()
+	snapshot["watchResults"] = _last_watch_expression_result.duplicate(true)
+	snapshot["panelProtocolFeature"] = "editor-panel-watch-expression-snapshot"
+	return snapshot
 
 
 func _apply_debug_config_snapshot(json_text: String) -> void:

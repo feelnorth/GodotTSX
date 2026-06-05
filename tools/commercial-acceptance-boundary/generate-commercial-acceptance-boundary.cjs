@@ -52,6 +52,15 @@ const boundary = {
       nativeLocalsAvailable: true,
       nativeLocalsCompleteness: "args-and-locals-readonly-snapshot",
     },
+    editorPanelWatchSnapshot: {
+      status: "closed-current-platform-baseline",
+      gate: "test:godot-ts-debugger-editor-panel",
+      evidence:
+        "编辑器调试面板可导出包含 watchExpressions 和最近一次只读 watchResults 的 jsbradge-debug-v1 面板协议快照，供 headless/团队复现消费。",
+      protocolFeature: "editor-panel-watch-expression-snapshot",
+      watchResultFeature: "watch-expression-batch-readonly-evaluate",
+      scopeBoundary: "面板协议快照证据，不声明为 V8 inspector 或 runtime 原生 watch store。",
+    },
   },
   automaticGates: [
     {
@@ -194,6 +203,7 @@ function renderMarkdown(model) {
     "| --- | --- | --- | --- |",
     `| \`manifestFullMatrix\` | ${model.closedEvidence.manifestFullMatrix.status} | \`npm run ${model.closedEvidence.manifestFullMatrix.gate}\` | 微信 \`${model.closedEvidence.manifestFullMatrix.wechat}\`；抖音 \`${model.closedEvidence.manifestFullMatrix.douyin}\` |`,
     `| \`quickjsVmStepDebugger\` | ${model.closedEvidence.quickjsVmStepDebugger.status} | \`npm run ${model.closedEvidence.quickjsVmStepDebugger.gate}\` | ${model.closedEvidence.quickjsVmStepDebugger.evidence} ${model.closedEvidence.quickjsVmStepDebugger.localVariablesProtocol} nativeLocalsAvailable=${model.closedEvidence.quickjsVmStepDebugger.nativeLocalsAvailable} nativeLocalsCompleteness=${model.closedEvidence.quickjsVmStepDebugger.nativeLocalsCompleteness} |`,
+    `| \`editorPanelWatchSnapshot\` | ${model.closedEvidence.editorPanelWatchSnapshot.status} | \`npm run ${model.closedEvidence.editorPanelWatchSnapshot.gate}\` | ${model.closedEvidence.editorPanelWatchSnapshot.evidence} protocolFeature=${model.closedEvidence.editorPanelWatchSnapshot.protocolFeature} watchResultFeature=${model.closedEvidence.editorPanelWatchSnapshot.watchResultFeature}；${model.closedEvidence.editorPanelWatchSnapshot.scopeBoundary} |`,
     "",
     "## 自动门禁",
     "",

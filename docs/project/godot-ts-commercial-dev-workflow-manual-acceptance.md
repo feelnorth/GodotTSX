@@ -168,10 +168,11 @@ editor_debug_boundary_controls_validation_passed
 23. 切换分栏确认 `Summary`、`Console`、`Diagnostics`、`Debug Hits`、`Variables`、`Source Lines`、`Raw Snapshot` 均可显示对应协议数据。
 24. 选中一个 TS instance 后点击 `变量快照`，`Variables` 分栏应显示 `inspect_debug_variables` 返回值。
 25. 在 `watch expression` 输入 `startCount + 1; className` 或多个 TS 实例公开字段表达式后点击 `Evaluate`，`Variables` 分栏应显示批量结果，整体结果包含 `debugProtocolFeature=watch-expression-batch-readonly-evaluate` 和 `watchExpressions`，单条结果包含 `debugProtocolFeature=watch-expression-readonly-evaluate`、`readOnly=true`、`sideEffectsAllowed=false`。
-26. 输入 `startCount = 100` 这类赋值表达式后点击 `Evaluate`，应返回 `debug_expression_side_effect_rejected`，再次点击 `变量快照` 时原字段值不应被修改。
+26. 调用或通过 headless 验收触发面板 `_build_debug_protocol_snapshot` 时，快照应包含 `protocolVersion=jsbradge-debug-v1`、当前 `watchExpressions`、最近一次 `watchResults`，并标注 `panelProtocolFeature=editor-panel-watch-expression-snapshot`。
+27. 输入 `startCount = 100` 这类赋值表达式后点击 `Evaluate`，应返回 `debug_expression_side_effect_rejected`，再次点击 `变量快照` 时原字段值不应被修改。
 
 验收边界：
-- 面板是 runtime 调试协议工作台，已支持从 TS instance 的 `sourceMemberLines` 辅助设置源码行生命周期断点、打开对应 TS 源脚本、批量只读 watch expressions、导入/导出调试配置快照，并保存、加载、列出、删除本机 Profile；但不是完整源码编辑器内行号断点 UI。
+- 面板是 runtime 调试协议工作台，已支持从 TS instance 的 `sourceMemberLines` 辅助设置源码行生命周期断点、打开对应 TS 源脚本、批量只读 watch expressions、导出 watch 结果面板协议快照、导入/导出调试配置快照，并保存、加载、列出、删除本机 Profile；但不是完整源码编辑器内行号断点 UI。
 - 当前 step 是生命周期事件边界级 step。
 - 当前变量快照和 watch expression 主要面向 TS 实例公开字段；watch expression 是只读辅助能力，不是任意 JS eval，也不允许副作用表达式。
 

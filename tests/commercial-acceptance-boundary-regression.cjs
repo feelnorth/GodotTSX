@@ -134,6 +134,10 @@ assert.ok(
 assert.ok(boundary.closedEvidence.quickjsVmStepDebugger, "quickjsVmStepDebugger closed evidence is required.");
 assert.equal(boundary.closedEvidence.quickjsVmStepDebugger.nativeLocalsAvailable, true);
 assert.equal(boundary.closedEvidence.quickjsVmStepDebugger.nativeLocalsCompleteness, "args-and-locals-readonly-snapshot");
+assert.ok(boundary.closedEvidence.editorPanelWatchSnapshot, "editorPanelWatchSnapshot closed evidence is required.");
+assert.equal(boundary.closedEvidence.editorPanelWatchSnapshot.gate, "test:godot-ts-debugger-editor-panel");
+assert.equal(boundary.closedEvidence.editorPanelWatchSnapshot.protocolFeature, "editor-panel-watch-expression-snapshot");
+assert.equal(boundary.closedEvidence.editorPanelWatchSnapshot.watchResultFeature, "watch-expression-batch-readonly-evaluate");
 
 assert.match(markdown, /# 商业验收边界清单/);
 assert.match(markdown, /自动门禁/);
@@ -148,6 +152,10 @@ assert.match(markdown, /不得声明完整最终商业级全平台闭合/);
 assert.match(markdown, /localVariables/);
 assert.match(markdown, /nativeLocalsAvailable=true/);
 assert.match(markdown, /args-and-locals-readonly-snapshot/);
+assert.match(markdown, /editorPanelWatchSnapshot/);
+assert.match(markdown, /watchExpressions/);
+assert.match(markdown, /watchResults/);
+assert.match(markdown, /editor-panel-watch-expression-snapshot/);
 assert.ok(
   !boundary.claimPolicy.requiredFinalClosureEvidence.some(item => /manifest/i.test(item)),
   "manifest full matrix evidence is closed and must not remain in requiredFinalClosureEvidence.",
