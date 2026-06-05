@@ -100,6 +100,41 @@ func _init() -> void:
 		quit(1)
 		return
 
+	runtime.call("clear_debug_breakpoints")
+	runtime.call("resume_debugger")
+	runtime.call("set_debug_breakpoint", {
+		"sourcePath": source_path,
+		"line": update_line,
+		"column": 1,
+		"enabled": true,
+		"pauseOnHit": true,
+		"hitCondition": 2
+	})
+	var hit_condition_first: Dictionary = _dispatch_update(runtime, record)
+	if hit_condition_first.get("dispatchResult", {}).get("paused", false) == true:
+		printerr("debug_source_line_hit_condition_should_wait:%s" % JSON.stringify(hit_condition_first))
+		quit(1)
+		return
+	var hit_condition_protocol: Dictionary = runtime.call("get_debug_protocol_snapshot")
+	var hit_condition_breakpoints: Dictionary = hit_condition_protocol.get("breakpoints", {})
+	var hit_condition_key := "%s:%d:1" % [source_path, update_line]
+	var hit_condition_breakpoint: Dictionary = hit_condition_breakpoints.get(hit_condition_key, {})
+	if int(hit_condition_breakpoint.get("hitCount", 0)) != 1:
+		printerr("debug_source_line_hit_condition_count_invalid:%s" % JSON.stringify(hit_condition_protocol))
+		quit(1)
+		return
+	var hit_condition_second: Dictionary = _dispatch_update(runtime, record)
+	var hit_condition_dispatch: Dictionary = hit_condition_second.get("dispatchResult", {})
+	if hit_condition_dispatch.get("paused", false) != true:
+		printerr("debug_source_line_hit_condition_should_pause:%s" % JSON.stringify(hit_condition_second))
+		quit(1)
+		return
+	var hit_condition_debug_hit: Dictionary = hit_condition_dispatch.get("debugHit", {})
+	if int(hit_condition_debug_hit.get("hitCount", 0)) != 2 or int(hit_condition_debug_hit.get("normalizedHitCondition", 0)) != 2:
+		printerr("debug_source_line_hit_condition_hit_invalid:%s" % JSON.stringify(hit_condition_dispatch))
+		quit(1)
+		return
+
 	print("source_line_debugger_validation_passed")
 	quit(0)
 

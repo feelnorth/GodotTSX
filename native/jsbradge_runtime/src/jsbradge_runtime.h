@@ -84,6 +84,7 @@ private:
   String make_debug_breakpoint_key(const Dictionary &breakpoint) const;
   String debug_method_for_event(const String &event_type) const;
   bool is_breakpoint_line_in_method_range(const Dictionary &breakpoint, const Dictionary &payload, const String &event_type) const;
+  int64_t normalize_debug_hit_condition(const Dictionary &breakpoint) const;
   Dictionary check_debug_breakpoint_hit(const String &event_type, const Dictionary &payload);
   Dictionary make_debugger_paused_event(const String &event_type, const Dictionary &payload, const Dictionary &hit);
   void record_diagnostic(const Dictionary &diagnostic);

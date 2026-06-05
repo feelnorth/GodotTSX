@@ -406,6 +406,10 @@ Dictionary JsBradgeRuntime::set_debug_breakpoint(const Dictionary &breakpoint) {
   Dictionary normalized = breakpoint.duplicate(true);
   normalized["key"] = key;
   normalized["enabled"] = bool(Variant(normalized.get("enabled", true)));
+  normalized["normalizedHitCondition"] = normalize_debug_hit_condition(normalized);
+  if (!normalized.has("hitCount")) {
+    normalized["hitCount"] = int64_t(0);
+  }
   debug_breakpoints[key] = normalized;
   Dictionary result;
   result["ok"] = true;
@@ -818,6 +822,26 @@ bool JsBradgeRuntime::is_breakpoint_line_in_method_range(const Dictionary &break
   return next_method_line <= 0 || breakpoint_line < next_method_line;
 }
 
+int64_t JsBradgeRuntime::normalize_debug_hit_condition(const Dictionary &breakpoint) const {
+  if (!breakpoint.has("hitCondition")) {
+    return int64_t(0);
+  }
+
+  const Variant raw = breakpoint.get("hitCondition", Variant());
+  if (raw.get_type() == Variant::INT || raw.get_type() == Variant::FLOAT) {
+    const int64_t value = int64_t(raw);
+    return value > 0 ? value : int64_t(0);
+  }
+
+  const String text = String(raw).strip_edges();
+  if (text.is_empty() || !text.is_valid_int()) {
+    return int64_t(0);
+  }
+
+  const int64_t value = text.to_int();
+  return value > 0 ? value : int64_t(0);
+}
+
 Dictionary JsBradgeRuntime::check_debug_breakpoint_hit(const String &event_type, const Dictionary &payload) {
   const String source_path = String(payload.get("sourcePath", ""));
   Dictionary hit;
@@ -843,6 +867,27 @@ Dictionary JsBradgeRuntime::check_debug_breakpoint_hit(const String &event_type,
     if (!is_breakpoint_line_in_method_range(breakpoint, payload, event_type)) {
       continue;
     }
+    const int64_t hit_count = int64_t(breakpoint.get("hitCount", 0)) + 1;
+    const int64_t hit_condition = normalize_debug_hit_condition(breakpoint);
+    breakpoint["hitCount"] = hit_count;
+    breakpoint["normalizedHitCondition"] = hit_condition;
+    debug_breakpoints[key] = breakpoint;
+    if (hit_condition > 0 && hit_count < hit_condition) {
+      Dictionary pending_hit = breakpoint.duplicate(true);
+      pending_hit["code"] = "debugger_breakpoint_hit_condition_pending";
+      pending_hit["eventType"] = event_type;
+      pending_hit["sourcePath"] = source_path;
+      pending_hit["handle"] = String(payload.get("handle", ""));
+      pending_hit["sourceLineBreakpoint"] = int64_t(pending_hit.get("line", 0)) > 0;
+      pending_hit["functionName"] = debug_method_for_event(event_type);
+      pending_hit["timestampUnixMs"] = Time::get_singleton()->get_ticks_msec();
+      recent_debug_hits.push_back(pending_hit);
+      while (recent_debug_hits.size() > 200) {
+        recent_debug_hits.remove_at(0);
+      }
+      continue;
+    }
+
     hit = breakpoint.duplicate(true);
     hit["code"] = "debugger_breakpoint_hit";
     hit["eventType"] = event_type;

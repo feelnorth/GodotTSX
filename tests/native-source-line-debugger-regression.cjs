@@ -29,9 +29,14 @@ assert.match(scriptInstanceSource, /sourceMemberLines/);
 
 assert.match(runtimeHeader, /debug_method_for_event/);
 assert.match(runtimeHeader, /is_breakpoint_line_in_method_range/);
+assert.match(runtimeHeader, /normalize_debug_hit_condition/);
 assert.match(runtimeSource, /sourceMemberLines/);
 assert.match(runtimeSource, /debug_method_for_event/);
 assert.match(runtimeSource, /is_breakpoint_line_in_method_range/);
+assert.match(runtimeSource, /hitCondition/);
+assert.match(runtimeSource, /hitCount/);
+assert.match(runtimeSource, /normalizedHitCondition/);
+assert.match(runtimeSource, /debugger_breakpoint_hit_condition_pending/);
 assert.match(runtimeSource, /sourceLineBreakpoint/);
 assert.match(runtimeSource, /locals/);
 assert.match(runtimeSource, /members/);
@@ -45,6 +50,10 @@ assert.ok(fs.existsSync(headlessValidationPath), "Godot source-line debugger val
 const headlessValidation = fs.readFileSync(headlessValidationPath, "utf8");
 assert.match(headlessValidation, /debug_source_line_wrong_method_should_not_pause/);
 assert.match(headlessValidation, /debug_source_line_update_should_pause/);
+assert.match(headlessValidation, /debug_source_line_hit_condition_should_wait/);
+assert.match(headlessValidation, /debug_source_line_hit_condition_should_pause/);
+assert.match(headlessValidation, /hitCondition/);
+assert.match(headlessValidation, /hitCount/);
 assert.match(headlessValidation, /sourceMemberLines/);
 assert.match(headlessValidation, /locals/);
 assert.match(headlessValidation, /members/);
@@ -57,5 +66,6 @@ assert.match(headlessValidation, /source_line_debugger_validation_passed/);
 
 assert.match(docs, /源码行生命周期断点/);
 assert.match(docs, /locals\/members\/variableTree/);
+assert.match(docs, /hitCondition/);
 
 console.log("Native source-line debugger regression passed.");
