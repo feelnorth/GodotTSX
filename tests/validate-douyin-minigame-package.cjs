@@ -26,6 +26,7 @@ for (const fileName of [
   "mini-game-host/shared-sdk/canvas-context.js",
   "mini-game-host/shared-sdk/platform-contract.js",
   "mini-game-host/shared-sdk/runtime-backend.js",
+  "mini-game-host/shared-sdk/commercial-manifest.js",
   "mini-game-host/shared-sdk/package.json",
   "godot-sdk/index.js",
   "godot-sdk/sdk.js",
@@ -89,6 +90,24 @@ assert.deepEqual(
   createExpectedTsBundleManifest(),
   "Douyin package manifest must identify the packaged basketball TS bundle and every packaged module digest.",
 );
+assert.equal(manifest.commercialManifest.schemaVersion, 1);
+assert.equal(manifest.commercialManifest.platform, "douyin");
+assert.equal(manifest.commercialManifest.runtimeBackend.kind, "minigame-host");
+assert.equal(manifest.commercialManifest.runtimeBackend.engine, "douyin-jsvm");
+assert.equal(manifest.commercialManifest.runtimeBackend.embeddedJsEngineIncluded, false);
+assert.equal(manifest.commercialManifest.typescript.businessOwner, "typescript");
+assert.equal(manifest.commercialManifest.typescript.tsBundleDigest, manifest.tsBundle.digest);
+assert.equal(manifest.commercialManifest.typescript.scriptSlotsIncluded, true);
+assert.equal(manifest.commercialManifest.godot.mainScene, "res://scenes/basketball/basketball_demo_web.tscn");
+assert.equal(manifest.commercialManifest.godot.mainPack, "godot/index.pck");
+assert.equal(manifest.commercialManifest.renderStrategy.mode, "godot-webgl-direct");
+assert.equal(manifest.commercialManifest.renderStrategy.godotRendererExpected, true);
+assert.equal(manifest.commercialManifest.renderStrategy.hostVisualBusinessLogicForbidden, true);
+assert.equal(manifest.commercialManifest.packageBoundary.noGameBusinessLogicInHost, true);
+assert.equal(manifest.commercialManifest.packageBoundary.noFallbackAsCommercialResult, true);
+assert.equal(manifest.commercialManifest.currentPlatformCommercialBaselineClosed, true);
+assert.equal(manifest.commercialManifest.finalCommercialClosed, false);
+assert.deepEqual(manifest.commercialManifest.finalBlockers, ["ios-macos-validation-required"]);
 assert.equal(manifest.profile.scriptBusinessOwner, "typescript");
 assert.match(manifest.profile.resourceSourceDir, /sample-game\/puerts-basketball$/);
 assert.equal(manifest.profile.scriptSlotResources.embeddedJsEngineIncluded, false);

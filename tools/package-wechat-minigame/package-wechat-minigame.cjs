@@ -14,6 +14,10 @@ const {
   createMiniGameRuntimeBackendManifest,
   assertNoEmbeddedJsEngineArtifacts,
 } = require("../../mini-game-host/shared-sdk/runtime-backend.js");
+const {
+  createCommercialManifest,
+  validateCommercialManifest,
+} = require("../../mini-game-host/shared-sdk/commercial-manifest.js");
 
 const root = path.resolve(__dirname, "..", "..");
 const demoRoot = path.join(root, "godot-js-bridge-demo");
@@ -1820,6 +1824,26 @@ function createPackageManifest(
   const remoteWasmEnabled = isRemoteWasmEnabled();
   const releaseProfile = resolveReleaseProfile();
   const scriptBusinessOwner = runtimeProfile.scriptBusinessOwner;
+  const runtimeBackend = createMiniGameRuntimeBackendManifest({
+    platform: "wechat",
+    bundleName: profile.resourceSourceDir || "sample-game/puerts-basketball",
+  });
+  const tsBundle = createTsBundleManifest(outputDir, profile);
+  const godot = {
+    executable: "godot/index",
+    mainPack: godotMainPack,
+    mainScene: runtimeProfile.godotMainScene,
+    renderStrategy,
+  };
+  const commercialManifest = createCommercialManifest({
+    platform: "wechat",
+    runtimeBackend,
+    scriptBusinessOwner,
+    tsBundle,
+    godot,
+    renderStrategy,
+  });
+  validateCommercialManifest(commercialManifest);
   return {
     generatedBy: "JsBradge package-wechat-minigame",
     generatedAt: new Date().toISOString(),
@@ -1829,12 +1853,10 @@ function createPackageManifest(
     boundary:
       "Package generation, static validation, and DevTools preview are separate from upload approval, device runtime, WebGL, audio, input, file-system compatibility, and performance validation.",
     entry: "game.js",
-    runtimeBackend: createMiniGameRuntimeBackendManifest({
-      platform: "wechat",
-      bundleName: profile.resourceSourceDir || "sample-game/puerts-basketball",
-    }),
+    runtimeBackend,
     scriptBusinessOwner,
-    tsBundle: createTsBundleManifest(outputDir, profile),
+    tsBundle,
+    commercialManifest,
     wechat: {
       appid: miniGameAppId,
       appidSource: miniGameAppId === defaultMiniGameAppId ? "default-placeholder" : "WECHAT_MINIGAME_APPID",
@@ -1844,12 +1866,7 @@ function createPackageManifest(
       remoteWasmEnabled,
     },
     godotSdk: createGodotSdkManifest(),
-    godot: {
-      executable: "godot/index",
-      mainPack: godotMainPack,
-      mainScene: runtimeProfile.godotMainScene,
-      renderStrategy,
-    },
+    godot,
     profile: runtimeProfile,
     assetSummary: {
       total: assets.length,

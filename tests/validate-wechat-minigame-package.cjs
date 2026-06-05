@@ -76,6 +76,7 @@ const requiredSharedSdkFiles = [
   "mini-game-host/shared-sdk/canvas-context.js",
   "mini-game-host/shared-sdk/platform-contract.js",
   "mini-game-host/shared-sdk/runtime-backend.js",
+  "mini-game-host/shared-sdk/commercial-manifest.js",
   "mini-game-host/shared-sdk/package.json",
 ];
 
@@ -224,6 +225,24 @@ async function main() {
     expectedTsBundle,
     "WeChat package manifest must identify the packaged TS resources and every packaged module digest.",
   );
+  assert.strictEqual(manifest.commercialManifest.schemaVersion, 1);
+  assert.strictEqual(manifest.commercialManifest.platform, "wechat");
+  assert.strictEqual(manifest.commercialManifest.runtimeBackend.kind, "minigame-host");
+  assert.strictEqual(manifest.commercialManifest.runtimeBackend.engine, "wechat-jsvm");
+  assert.strictEqual(manifest.commercialManifest.runtimeBackend.embeddedJsEngineIncluded, false);
+  assert.strictEqual(manifest.commercialManifest.typescript.businessOwner, "typescript");
+  assert.strictEqual(manifest.commercialManifest.typescript.tsBundleDigest, manifest.tsBundle.digest);
+  assert.strictEqual(manifest.commercialManifest.typescript.scriptSlotsIncluded, true);
+  assert.strictEqual(manifest.commercialManifest.godot.mainScene, expectedProfile.godotMainScene);
+  assert.strictEqual(manifest.commercialManifest.godot.mainPack, remoteMode ? "godot/index.pck" : "godot/index.pck.bin.txt");
+  assert.strictEqual(manifest.commercialManifest.renderStrategy.mode, "godot-webgl-direct");
+  assert.strictEqual(manifest.commercialManifest.renderStrategy.godotRendererExpected, true);
+  assert.strictEqual(manifest.commercialManifest.renderStrategy.hostVisualBusinessLogicForbidden, true);
+  assert.strictEqual(manifest.commercialManifest.packageBoundary.noGameBusinessLogicInHost, true);
+  assert.strictEqual(manifest.commercialManifest.packageBoundary.noFallbackAsCommercialResult, true);
+  assert.strictEqual(manifest.commercialManifest.currentPlatformCommercialBaselineClosed, true);
+  assert.strictEqual(manifest.commercialManifest.finalCommercialClosed, false);
+  assert.deepStrictEqual(manifest.commercialManifest.finalBlockers, ["ios-macos-validation-required"]);
   assert.deepStrictEqual(manifest.assetSummary, {
     total: manifest.assets.length,
     remote: manifest.assets.filter(asset => asset.packaging === "remote").length,

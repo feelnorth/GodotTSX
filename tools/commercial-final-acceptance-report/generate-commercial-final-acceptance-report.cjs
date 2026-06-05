@@ -4,6 +4,7 @@
 const childProcess = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
+const { validateCommercialManifest } = require("../../mini-game-host/shared-sdk/commercial-manifest.js");
 
 const root = path.resolve(__dirname, "..", "..");
 const boundaryPath = "docs/project/commercial-acceptance-boundary.json";
@@ -126,6 +127,7 @@ function inspectWechatManifest(relativePath) {
   assertEqual(manifest.runtimeBackend?.embeddedJsEngineIncluded, false, "WeChat embedded JS engine flag");
   assertEqual(manifest.scriptBusinessOwner, "typescript", "WeChat script business owner");
   assertEqual(manifest.renderStrategy, "godot-webgl-direct", "WeChat render strategy");
+  validateCommercialManifest(manifest.commercialManifest);
 
   return {
     id: "wechat-package-manifest",
@@ -138,6 +140,9 @@ function inspectWechatManifest(relativePath) {
       scriptBusinessOwner: manifest.scriptBusinessOwner,
       renderStrategy: manifest.renderStrategy,
       mainScene: manifest.godot?.mainScene,
+      commercialManifest: manifest.commercialManifest.currentPlatformCommercialBaselineClosed
+        ? "closed-current-platform-baseline"
+        : "not-closed",
     },
   };
 }
@@ -149,6 +154,7 @@ function inspectDouyinManifest(relativePath) {
   assertEqual(manifest.runtimeBackend?.embeddedJsEngineIncluded, false, "Douyin embedded JS engine flag");
   assertEqual(manifest.scriptBusinessOwner, "typescript", "Douyin script business owner");
   assertEqual(manifest.godot?.renderStrategy?.mode, "godot-webgl-direct", "Douyin render strategy");
+  validateCommercialManifest(manifest.commercialManifest);
 
   return {
     id: "douyin-package-manifest",
@@ -161,6 +167,9 @@ function inspectDouyinManifest(relativePath) {
       scriptBusinessOwner: manifest.scriptBusinessOwner,
       renderStrategy: manifest.godot.renderStrategy.mode,
       mainScene: manifest.godot?.mainScene,
+      commercialManifest: manifest.commercialManifest.currentPlatformCommercialBaselineClosed
+        ? "closed-current-platform-baseline"
+        : "not-closed",
     },
   };
 }

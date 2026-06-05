@@ -1,0 +1,59 @@
+#!/usr/bin/env node
+"use strict";
+
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const root = path.resolve(__dirname, "..");
+const packageJson = readJson("package.json");
+const {
+  createCommercialManifest,
+  validateCommercialManifest,
+} = require("../mini-game-host/shared-sdk/commercial-manifest.js");
+
+assert.equal(
+  packageJson.scripts["test:minigame-commercial-manifest-contract"],
+  "node tests/minigame-commercial-manifest-contract-regression.cjs",
+);
+
+for (const [id, manifestPath, expectedEngine] of [
+  ["wechat", "godot-js-bridge-demo/build/wechatgame/jsbradge.package.json", "wechat-jsvm"],
+  ["douyin", "godot-js-bridge-demo/build/douyingame/jsbradge.package.json", "douyin-jsvm"],
+]) {
+  const manifest = readJson(manifestPath);
+  assert.ok(manifest.commercialManifest, `${id} package must include commercialManifest.`);
+  validateCommercialManifest(manifest.commercialManifest);
+  assert.equal(manifest.commercialManifest.schemaVersion, 1);
+  assert.equal(manifest.commercialManifest.platform, id);
+  assert.equal(manifest.commercialManifest.runtimeBackend.kind, "minigame-host");
+  assert.equal(manifest.commercialManifest.runtimeBackend.engine, expectedEngine);
+  assert.equal(manifest.commercialManifest.runtimeBackend.embeddedJsEngineIncluded, false);
+  assert.equal(manifest.commercialManifest.typescript.businessOwner, "typescript");
+  assert.match(manifest.commercialManifest.typescript.tsBundleDigest, /^[a-f0-9]{64}$/);
+  assert.equal(manifest.commercialManifest.typescript.scriptSlotsIncluded, true);
+  assert.equal(manifest.commercialManifest.renderStrategy.mode, "godot-webgl-direct");
+  assert.equal(manifest.commercialManifest.renderStrategy.godotRendererExpected, true);
+  assert.equal(manifest.commercialManifest.renderStrategy.hostVisualBusinessLogicForbidden, true);
+  assert.equal(manifest.commercialManifest.packageBoundary.noGameBusinessLogicInHost, true);
+  assert.equal(manifest.commercialManifest.packageBoundary.noFallbackAsCommercialResult, true);
+  assert.equal(manifest.commercialManifest.currentPlatformCommercialBaselineClosed, true);
+  assert.equal(manifest.commercialManifest.finalCommercialClosed, false);
+  assert.deepEqual(manifest.commercialManifest.finalBlockers, ["ios-macos-validation-required"]);
+}
+
+const sample = createCommercialManifest({
+  platform: "wechat",
+  runtimeBackend: { kind: "minigame-host", engine: "wechat-jsvm", embeddedJsEngineIncluded: false },
+  scriptBusinessOwner: "typescript",
+  tsBundle: { digest: "a".repeat(64) },
+  godot: { mainScene: "res://scenes/main.tscn", mainPack: "godot/index.pck" },
+  renderStrategy: { mode: "godot-webgl-direct" },
+});
+assert.doesNotThrow(() => validateCommercialManifest(sample));
+
+console.log("Mini-game commercial manifest contract regression passed.");
+
+function readJson(relativePath) {
+  return JSON.parse(fs.readFileSync(path.join(root, relativePath), "utf8"));
+}

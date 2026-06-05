@@ -73,6 +73,20 @@ assert.ok(
   report.sourceEvidenceChecks.some(item => item.id === "douyin-package-manifest" && item.details.runtimeEngine === "douyin-jsvm"),
 );
 assert.ok(
+  report.sourceEvidenceChecks.some(
+    item =>
+      item.id === "wechat-package-manifest" &&
+      item.details.commercialManifest === "closed-current-platform-baseline",
+  ),
+);
+assert.ok(
+  report.sourceEvidenceChecks.some(
+    item =>
+      item.id === "douyin-package-manifest" &&
+      item.details.commercialManifest === "closed-current-platform-baseline",
+  ),
+);
+assert.ok(
   report.sourceEvidenceChecks.some(item => item.id === "windows-runtime" && item.details.kind === "native-artifact"),
 );
 assert.ok(

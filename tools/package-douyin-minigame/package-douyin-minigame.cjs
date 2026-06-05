@@ -12,6 +12,10 @@ const {
   createMiniGameRuntimeBackendManifest,
   assertNoEmbeddedJsEngineArtifacts,
 } = require("../../mini-game-host/shared-sdk/runtime-backend.js");
+const {
+  createCommercialManifest,
+  validateCommercialManifest,
+} = require("../../mini-game-host/shared-sdk/commercial-manifest.js");
 
 const root = path.resolve(__dirname, "..", "..");
 const demoRoot = path.join(root, "godot-js-bridge-demo");
@@ -487,16 +491,37 @@ function createManifest(minigameResources, scriptSlotResources, webExportMetadat
       packageResources: scriptSlotResources.manifest.packageResources,
     },
   };
+  const runtimeBackend = createMiniGameRuntimeBackendManifest({
+    platform: "douyin",
+    bundleName: profile.resourceSourceDir || "sample-game/puerts-basketball",
+  });
+  const tsBundle = createTsBundleManifest(outputDir);
+  const godot = {
+    executable: "godot/index",
+    mainPack: "godot/index.pck",
+    packagedMainPack: `godot/${douyinGodotPackFileName}`,
+    mainScene: webExportMetadata.mainScene,
+    renderStrategy: {
+      mode: "godot-webgl-direct",
+    },
+  };
+  const commercialManifest = createCommercialManifest({
+    platform: "douyin",
+    runtimeBackend,
+    scriptBusinessOwner: profile.scriptBusinessOwner,
+    tsBundle,
+    godot,
+    renderStrategy: godot.renderStrategy,
+  });
+  validateCommercialManifest(commercialManifest);
   return {
     platform: "douyin",
     generatedAt: new Date().toISOString(),
     entry: "game.js",
-    runtimeBackend: createMiniGameRuntimeBackendManifest({
-      platform: "douyin",
-      bundleName: profile.resourceSourceDir || "sample-game/puerts-basketball",
-    }),
+    runtimeBackend,
     scriptBusinessOwner: profile.scriptBusinessOwner,
-    tsBundle: createTsBundleManifest(outputDir),
+    tsBundle,
+    commercialManifest,
     douyin: { apiNamespace: "tt" },
     godotSdk: {
       version: sdkModule.VERSION,
@@ -507,15 +532,7 @@ function createManifest(minigameResources, scriptSlotResources, webExportMetadat
       stageDouyinD: sdkModule.STAGE_DOUYIN_D,
       stageDouyinE: sdkModule.STAGE_DOUYIN_E,
     },
-    godot: {
-      executable: "godot/index",
-      mainPack: "godot/index.pck",
-      packagedMainPack: `godot/${douyinGodotPackFileName}`,
-      mainScene: webExportMetadata.mainScene,
-      renderStrategy: {
-        mode: "godot-webgl-direct",
-      },
-    },
+    godot,
     profile,
     commercialBoundary: {
       noGameBusinessLogic: true,
