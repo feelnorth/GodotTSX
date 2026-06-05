@@ -51,12 +51,22 @@ func _init() -> void:
 		return
 	var dispatch_results_by_type: Dictionary = component_snapshot.get("dispatchResultsByType", {})
 	var start_dispatch: Dictionary = dispatch_results_by_type.get("godot.behaviour.start", {})
-	if String(start_dispatch.get("status", "")) != "native_runtime_scaffold":
-		printerr("js_script_component_native_dispatch_missing")
+	if not bool(start_dispatch.get("ok", false)):
+		printerr("js_script_component_native_dispatch_failed")
+		quit(1)
+		return
+	if String(start_dispatch.get("eventType", "")) != "godot.behaviour.start":
+		printerr("js_script_component_native_dispatch_event_invalid")
 		quit(1)
 		return
 	if String(start_dispatch.get("handle", "")) != "basketball_manager":
 		printerr("js_script_component_native_dispatch_handle_invalid")
+		quit(1)
+		return
+	var runtime_snapshot_after_dispatch: Dictionary = runtime.get_runtime_snapshot()
+	var recent_dispatch_results: Array = runtime_snapshot_after_dispatch.get("recentDispatchResults", [])
+	if recent_dispatch_results.is_empty():
+		printerr("embedded_runtime_recent_dispatch_missing")
 		quit(1)
 		return
 

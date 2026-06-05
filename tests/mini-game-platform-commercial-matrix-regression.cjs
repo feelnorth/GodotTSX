@@ -28,7 +28,7 @@ for (const expected of [
   "| 微信 |",
   "| 抖音 |",
   "| Godot 编辑器 | 内嵌 JS 引擎 |",
-  "| Godot 原生脚本槽位 | .ts/.js Script 资源 | 已通过门禁，等待平台人工验收 |",
+  "| .ts/.js 原生脚本槽位 | .ts/.js Script 资源 | 已通过门禁，等待平台人工验收 |",
   "| 商业 TS Authoring 闭环 | 模板、metadata、bundle manifest、诊断、包体验收 | 已通过门禁，等待人工项目验收 |",
   "| Windows | 内嵌 JS 引擎导出 | 已通过导出与运行链路验收 |",
   "| Android | 内嵌 JS 引擎导出 | 已通过 APK 导出与真机运行验收 |",
@@ -70,13 +70,11 @@ assert.match(matrix, /Puerts reference parity/);
 assert.match(matrix, /final acceptance/);
 assert.doesNotMatch(matrix, /GL_MAX_FRAGMENT_UNIFORM_VECTORS.*阻断/);
 assert.doesNotMatch(matrix, /微信 Puerts 商业矩阵闭合/);
-
 assertNoMojibake("matrix", matrix);
 
 console.log("Mini-game platform commercial matrix regression passed.");
 
 function assertNoMojibake(label, source) {
-  const mojibakePattern =
-    /锟絴閿焲鏉﹟闂亅閺墊閻瓅閸焲瀵皘閹秥瀹竱妤爘鐠簗缁媩濡瘄鐎箌缁緗鎼磡闂倈妫磡閸殀娑搢涓剕涔剕涔€|涔涔祙閵唡鈧?/u;
+  const mojibakePattern = /[�]|閿|闁|鐭|鍟|寰|鎶|绂|楠|宸|鏈|鍐|璧|鏂|鐪|瀹|渚|涓|丏|乄|乣|乀|乥|乵|乺|乻|乂|€|\?/u;
   assert.doesNotMatch(source, mojibakePattern, `${label} should not contain replacement characters or mojibake tokens.`);
 }

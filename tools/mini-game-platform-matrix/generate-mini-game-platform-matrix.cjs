@@ -9,7 +9,7 @@ const outputPath = path.join(root, "docs", "project", "mini-game-platform-commer
 
 const rows = [
   ["Godot 编辑器", "内嵌 JS 引擎", "已通过门禁，等待最终闭合", ["test:godot-embedded-js-runtime", "test:embedded-js-runtime-commercial-acceptance"]],
-  ["Godot 原生脚本槽位", ".ts/.js Script 资源", "已通过门禁，等待平台人工验收", ["test:native-ts-script-slot-commercial-acceptance", "test:godot-native-ts-script-slot", "test:collect-godot-script-slot-resources"]],
+  [".ts/.js 原生脚本槽位", ".ts/.js Script 资源", "已通过门禁，等待平台人工验收", ["test:native-ts-script-slot-commercial-acceptance", "test:godot-native-ts-script-slot", "test:collect-godot-script-slot-resources"]],
   ["商业 TS Authoring 闭环", "模板、metadata、bundle manifest、诊断、包体验收", "已通过门禁，等待人工项目验收", "test:commercial-ts-authoring-acceptance"],
   ["Windows", "内嵌 JS 引擎导出", "已通过导出与运行链路验收", ["test:windows-embedded-runtime", "test:godot-windows-embedded-export"]],
   ["Android", "内嵌 JS 引擎导出", "已通过 APK 导出与真机运行验收", "test:godot-android-embedded-export"],
@@ -26,7 +26,7 @@ const rows = [
   ["抖音", "Stage B 核心 API", "已通过门禁", "test:douyin-core-api-stage-b"],
   ["抖音", "Stage C 媒体资源", "已通过门禁", "test:douyin-media-resource-stage-c"],
   ["抖音", "Stage D 平台扩展", "已通过门禁", "test:douyin-platform-extensions-stage-d"],
-  ["抖音", "Stage E 发布/边界门禁", "已通过门禁，最终商业闭合 false", "test:douyin-commercial-final-acceptance"],
+  ["抖音", "Stage E 发布/边界门禁", "已通过门禁，finalCommercialClosed=false", "test:douyin-commercial-final-acceptance"],
   ["抖音", "商业发布报告", "已通过门禁", "test:douyin-commercial-release"],
   ["抖音", "开发者工具解析", "已通过门禁", "test:douyin-devtools-resolver"],
   ["抖音", "Renderer runtime 证据入口", "已接入门禁并归档抖音开发者工具人工验收 evidence", "test:douyin-renderer-runtime-evidence"],
@@ -41,7 +41,7 @@ const statusModel = [
   ["方法表覆盖", "仅证明入口、方法名或签名表存在，不能单独作为商业闭合或真实实现证据。"],
   ["待实现", "还缺真实实现、替代路径或明确失败语义，商业闭合必须阻断。"],
   ["platform-sdk-closed", "平台 API/SDK 能力矩阵闭合，例如微信 `WX_*` 接口和抖音平台契约。"],
-  ["authoring-closed", "TS 脚本、bundle manifest、Godot headless、小程序包资源闭环通过。"],
+  ["authoring-closed", "TS 脚本、bundle manifest、Godot headless、小游戏包资源闭环通过。"],
   ["renderer-investigating", "Godot Renderer 路线仍在探针或裁剪阶段，不能作为最终商业发布依据。"],
   ["renderer-blocked", "某条 Renderer 路线已有明确阻断原因。"],
   ["renderer-closed", "Godot 游戏画面由 Godot 导出产物在目标小程序环境中呈现，不依赖业务重绘、marker 或 fallback。"],
