@@ -62,7 +62,12 @@ void JsBradgeRuntime::initialize_runtime(const Dictionary &options) {
     diagnostic["phase"] = "runtime.backend.select";
     diagnostic["message"] = "Requested native JS runtime engine is not implemented.";
     diagnostic["requestedEngine"] = requested_runtime_engine;
+    diagnostic["selectionPolicy"] = "no-fallback";
+    diagnostic["fallbackAllowed"] = false;
     diagnostic["fallbackApplied"] = false;
+    diagnostic["commercialSelectable"] = false;
+    diagnostic["artifactKind"] = "gdextension-dynamic-library";
+    diagnostic["buildGate"] = "test:godot-editor-commercial-runtime";
     record_diagnostic(diagnostic);
     return;
   }
@@ -91,13 +96,20 @@ Dictionary JsBradgeRuntime::load_bundle_manifest(const Dictionary &manifest) {
     diagnostic["phase"] = "runtime.backend.select";
     diagnostic["message"] = "Requested native JS runtime engine is not implemented.";
     diagnostic["requestedEngine"] = requested_runtime_engine;
+    diagnostic["selectionPolicy"] = "no-fallback";
+    diagnostic["fallbackAllowed"] = false;
     diagnostic["fallbackApplied"] = false;
+    diagnostic["commercialSelectable"] = false;
+    diagnostic["artifactKind"] = "gdextension-dynamic-library";
+    diagnostic["buildGate"] = "test:godot-editor-commercial-runtime";
     record_diagnostic(diagnostic);
 
     Dictionary result;
     result["ok"] = false;
     result["errorCode"] = backend_selection_error;
     result["requestedEngine"] = requested_runtime_engine;
+    result["selectionPolicy"] = "no-fallback";
+    result["fallbackAllowed"] = false;
     result["fallbackApplied"] = false;
     result["backend"] = select_runtime_backend();
     return result;
@@ -752,6 +764,11 @@ Dictionary JsBradgeRuntime::select_runtime_backend() const {
   backend["implemented"] = backend_selection_error.is_empty();
   backend["active"] = backend_selection_error.is_empty();
   backend["selectionStatus"] = backend_selection_error.is_empty() ? String("selected") : backend_selection_error;
+  backend["selectionPolicy"] = "no-fallback";
+  backend["commercialSelectable"] = backend_selection_error.is_empty();
+  backend["artifactKind"] = "gdextension-dynamic-library";
+  backend["buildGate"] = "test:godot-editor-commercial-runtime";
+  backend["fallbackAllowed"] = false;
   backend["fallbackApplied"] = false;
   backend["embeddedJsEngineIncluded"] = backend_selection_error.is_empty();
   backend["runtimeContract"] = "jsbradge-jsenv-v1";

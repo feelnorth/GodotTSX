@@ -8,6 +8,14 @@ const runtimeBackend = require("../mini-game-host/shared-sdk/runtime-backend.js"
 
 const root = path.resolve(__dirname, "..");
 const runtimeSource = fs.readFileSync(path.join(root, "native/jsbradge_runtime/src/jsbradge_runtime.cpp"), "utf8");
+const embeddedValidation = fs.readFileSync(
+  path.join(root, "godot-js-bridge-demo/tests/headless_embedded_js_runtime_validation.gd"),
+  "utf8",
+);
+const editorValidation = fs.readFileSync(
+  path.join(root, "godot-js-bridge-demo/tests/headless_editor_commercial_runtime_validation.gd"),
+  "utf8",
+);
 
 for (const platform of ["editor", "windows", "android", "ios", "macos"]) {
   const manifest = runtimeBackend.createNativeRuntimeBackendManifest({ platform, engine: "quickjs-ng" });
@@ -33,7 +41,21 @@ assert.match(runtimeSource, /String\("editor-"\) \+ requested_runtime_engine/);
 assert.match(runtimeSource, /requestedEngine/);
 assert.match(runtimeSource, /availableEngines/);
 assert.match(runtimeSource, /selectionStatus/);
+assert.match(runtimeSource, /selectionPolicy/);
+assert.match(runtimeSource, /commercialSelectable/);
+assert.match(runtimeSource, /artifactKind/);
+assert.match(runtimeSource, /buildGate/);
+assert.match(runtimeSource, /fallbackAllowed/);
 assert.match(runtimeSource, /fallbackApplied/);
 assert.match(runtimeSource, /native_engine_not_implemented/);
+
+for (const validation of [embeddedValidation, editorValidation]) {
+  assert.match(validation, /selectionPolicy/);
+  assert.match(validation, /no-fallback/);
+  assert.match(validation, /commercialSelectable/);
+  assert.match(validation, /artifactKind/);
+  assert.match(validation, /buildGate/);
+  assert.match(validation, /fallbackAllowed/);
+}
 
 console.log("Native runtime backend selector regression passed.");

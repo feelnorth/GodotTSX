@@ -26,6 +26,30 @@ func _init() -> void:
 		printerr("embedded_runtime_engine_invalid")
 		quit(1)
 		return
+	if String(backend.get("selectionPolicy", "")) != "no-fallback":
+		printerr("embedded_runtime_selection_policy_invalid")
+		quit(1)
+		return
+	if bool(backend.get("commercialSelectable", false)) != true:
+		printerr("embedded_runtime_commercial_selectable_invalid")
+		quit(1)
+		return
+	if String(backend.get("artifactKind", "")) != "gdextension-dynamic-library":
+		printerr("embedded_runtime_artifact_kind_invalid")
+		quit(1)
+		return
+	if String(backend.get("buildGate", "")) != "test:godot-editor-commercial-runtime":
+		printerr("embedded_runtime_build_gate_invalid")
+		quit(1)
+		return
+	if bool(backend.get("fallbackAllowed", true)) != false:
+		printerr("embedded_runtime_fallback_allowed_invalid")
+		quit(1)
+		return
+	if bool(backend.get("fallbackApplied", true)) != false:
+		printerr("embedded_runtime_fallback_applied_invalid")
+		quit(1)
+		return
 	if not bool(snapshot.get("initialized", false)):
 		printerr("embedded_runtime_not_initialized")
 		quit(1)

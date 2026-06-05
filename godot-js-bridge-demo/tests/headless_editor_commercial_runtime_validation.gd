@@ -46,6 +46,30 @@ func _init() -> void:
 		printerr("editor_commercial_engine_invalid")
 		quit(1)
 		return
+	if String(backend.get("selectionPolicy", "")) != "no-fallback":
+		printerr("editor_commercial_selection_policy_invalid")
+		quit(1)
+		return
+	if bool(backend.get("commercialSelectable", false)) != true:
+		printerr("editor_commercial_selectable_invalid")
+		quit(1)
+		return
+	if String(backend.get("artifactKind", "")) != "gdextension-dynamic-library":
+		printerr("editor_commercial_artifact_kind_invalid")
+		quit(1)
+		return
+	if String(backend.get("buildGate", "")) != "test:godot-editor-commercial-runtime":
+		printerr("editor_commercial_build_gate_invalid")
+		quit(1)
+		return
+	if bool(backend.get("fallbackAllowed", true)) != false:
+		printerr("editor_commercial_fallback_allowed_invalid")
+		quit(1)
+		return
+	if bool(backend.get("fallbackApplied", true)) != false:
+		printerr("editor_commercial_fallback_applied_invalid")
+		quit(1)
+		return
 
 	var dispatch_results: Array = snapshot.get("recentDispatchResults", [])
 	var saw_start := false
