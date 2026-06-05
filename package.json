@@ -119,6 +119,7 @@
     "test:douyin-commercial-final-acceptance": "node tests/douyin-commercial-final-acceptance.cjs",
     "test:mini-game-platform-commercial-matrix": "node tests/mini-game-platform-commercial-matrix-regression.cjs",
     "test:commercial-renderer-acceptance-calibration": "node tests/commercial-renderer-acceptance-calibration-regression.cjs",
+    "test:cross-platform-commercial-acceptance-regression": "node tests/cross-platform-commercial-acceptance-regression.cjs",
     "test:cross-platform-commercial-acceptance": "node tests/cross-platform-commercial-acceptance.cjs",
     "test:wechat-devtools-open": "npm run test:wechat-remote-assets && node tests/run-wechat-devtools-open.cjs",
     "test:wechat-devtools-preview": "npm run test:godot-web-export && npm run package:wechat-minigame && node tests/validate-wechat-minigame-package.cjs && node tests/run-wechat-devtools-preview.cjs",
