@@ -31,6 +31,10 @@ const boundary = {
       windowsRuntime: "godot-js-bridge-demo/build/windows-embedded-js/jsbradge_runtime.dll",
       androidApk: "godot-js-bridge-demo/build/android-embedded-js/JsBradge.apk",
     },
+    nativeExportGates: {
+      macosStaticGate: "test:macos-embedded-runtime",
+      macosTargetExportGate: "test:godot-macos-embedded-export",
+    },
   },
   closedEvidence: {
     manifestFullMatrix: {
@@ -65,6 +69,11 @@ const boundary = {
       script: "test:commercial-startup-diagnostics",
       scope: "商业启动诊断",
       evidence: "jsbradge-startup-summary、runtime backend、平台标识、错误模型和人工采样边界",
+    },
+    {
+      script: "test:macos-embedded-runtime",
+      scope: "macOS 导出静态门禁",
+      evidence: "macOS export preset、GDExtension dylib 映射、SCons macOS 分支和目标机导出 runner 规则",
     },
   ],
   manualAcceptance: [
@@ -161,6 +170,8 @@ function renderMarkdown(model) {
     `| Windows 可执行文件 | \`${model.sourceEvidence.nativeArtifacts.windowsExecutable}\` |`,
     `| Windows runtime | \`${model.sourceEvidence.nativeArtifacts.windowsRuntime}\` |`,
     `| Android APK | \`${model.sourceEvidence.nativeArtifacts.androidApk}\` |`,
+    `| macOS 导出静态门禁 | \`npm run ${model.sourceEvidence.nativeExportGates.macosStaticGate}\` |`,
+    `| macOS 目标机导出门禁 | \`npm run ${model.sourceEvidence.nativeExportGates.macosTargetExportGate}\` |`,
     "",
     "## 已闭合证据",
     "",

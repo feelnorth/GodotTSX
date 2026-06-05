@@ -41,6 +41,14 @@ function createReport() {
     inspectNativeArtifact("windows-executable", boundary.sourceEvidence.nativeArtifacts.windowsExecutable),
     inspectNativeArtifact("windows-runtime", boundary.sourceEvidence.nativeArtifacts.windowsRuntime),
     inspectNativeArtifact("android-apk", boundary.sourceEvidence.nativeArtifacts.androidApk),
+    inspectExportGate("macos-static-export-gate", boundary.sourceEvidence.nativeExportGates.macosStaticGate, {
+      runner: "current-host",
+      status: "static-gate-available",
+    }),
+    inspectExportGate("macos-target-export-gate", boundary.sourceEvidence.nativeExportGates.macosTargetExportGate, {
+      runner: "macos-required",
+      status: "pending-target-runner",
+    }),
   ];
 
   return {
@@ -90,6 +98,7 @@ function buildAutomaticGatePlan() {
     "test:godot-ts-commercial-dev-workflow",
     "test:godot-ts-editor-debugger-commercial",
     "test:godot-ts-debugger-editor-panel",
+    "test:macos-embedded-runtime",
   ];
   const fromBoundary = new Map(boundary.automaticGates.map(gate => [gate.script, gate]));
 
@@ -209,6 +218,22 @@ function inspectNativeArtifact(id, relativePath) {
     details: {
       kind: "native-artifact",
       sizeBytes: stat.size,
+    },
+  };
+}
+
+function inspectExportGate(id, script, details) {
+  if (!packageJson.scripts[script]) {
+    throw new Error(`Missing native export gate script: ${script}`);
+  }
+  return {
+    id,
+    path: `package.json#/scripts/${script}`,
+    exists: true,
+    details: {
+      kind: "native-export-gate",
+      command: `npm run ${script}`,
+      ...details,
     },
   };
 }

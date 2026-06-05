@@ -39,6 +39,11 @@ npm run create:commercial-ts-script DemoGeneratedController sample-game/editor-c
 2. 确认 health 中 `dispatchCount` 增长。
 3. 确认 `failedDispatchCount` 为 0。
 4. 执行 `npm run test:native-platform-hardening`。
+5. 执行 `npm run test:macos-embedded-runtime`，确认 macOS export preset、GDExtension dylib 映射、SCons macOS 分支和目标机导出 runner 规则通过静态门禁。
+
+说明：
+- `npm run test:godot-macos-embedded-export` 只能在 macOS runner 或目标机执行；在 Windows 上不能把它作为通过项。
+- macOS 当前是“导出门禁已具备”，不是“目标平台验收已闭合”。
 
 ## 5. 后端矩阵验收
 
@@ -221,5 +226,5 @@ npm run test:godot-ts-editor-debugger-commercial
 - `test:godot-ts-editor-debugger-commercial` 同时覆盖 console、source map、语言服务、debug protocol、ScriptLanguage 调试桥接和 Godot headless 验收。
 
 验收边界：
-- 当前 source map 使用 JsBradge 显式映射表 `x_jsbradgeLineMappings`，不是完整 VLQ `mappings` 解码。
+- 当前 source map 已支持标准 Source Map v3 `mappings` 的 Base64 VLQ 解码，并保留 `x_jsbradgeLineMappings` 作为显式映射兼容路径。
 - 当前能力用于异常诊断和调试栈回源，不等同于 QuickJS VM 源码行级暂停/单步。

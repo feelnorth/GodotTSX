@@ -9,6 +9,8 @@ const projectSettings = fs.readFileSync(path.join(projectPath, "project.godot"),
 const sconstruct = fs.readFileSync(path.join(root, "native", "jsbradge_runtime", "SConstruct"), "utf8");
 const androidExportRunner = fs.readFileSync(path.join(root, "tests", "run-godot-android-embedded-export.cjs"), "utf8");
 const iosExportRunner = fs.readFileSync(path.join(root, "tests", "run-godot-ios-embedded-export.cjs"), "utf8");
+const macosExportRunner = fs.readFileSync(path.join(root, "tests", "run-godot-macos-embedded-export.cjs"), "utf8");
+const packageJson = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
 const gdextension = fs.readFileSync(
   path.join(projectPath, "addons", "jsbradge_runtime", "jsbradge_runtime.gdextension"),
   "utf8",
@@ -43,8 +45,21 @@ assert.match(iosPreset.exclude_filter, /addons\/jsbradge_runtime\/bin\/\*\*\/\*\
 assert.match(iosPreset.exclude_filter, /extension_api\.json/);
 assert.equal(iosPreset.export_path, "\"build/ios-embedded-js/JsBradge.ipa\"");
 
+const macosPreset = findPresetByName(exportPresets, "macOS Embedded JS");
+assert.ok(macosPreset, "macOS Embedded JS preset not found.");
+assert.equal(macosPreset.platform, "\"macOS\"");
+assert.equal(macosPreset.include_filter, "\"addons/jsbradge_runtime/bin/macos/release/libjsbradge_runtime.dylib\"");
+assert.match(macosPreset.exclude_filter, /addons\/jsbradge_runtime\/bin\/macos\/debug\/\*\*/);
+assert.match(macosPreset.exclude_filter, /addons\/jsbradge_editor\/\*\*/);
+assert.match(macosPreset.exclude_filter, /addons\/jsbradge_runtime\/bin\/windows\/\*\*/);
+assert.match(macosPreset.exclude_filter, /addons\/jsbradge_runtime\/bin\/android\/\*\*/);
+assert.match(macosPreset.exclude_filter, /addons\/jsbradge_runtime\/bin\/ios\/\*\*/);
+assert.match(macosPreset.exclude_filter, /extension_api\.json/);
+assert.equal(macosPreset.export_path, "\"build/macos-embedded-js/JsBradge.zip\"");
+
 assert.match(gdextension, /android\.release\.arm64\s*=\s*"res:\/\/addons\/jsbradge_runtime\/bin\/android\/release\/arm64\/libjsbradge_runtime\.so"/);
 assert.match(gdextension, /ios\.release\s*=\s*"res:\/\/addons\/jsbradge_runtime\/bin\/ios\/release\/libjsbradge_runtime\.ios\.template_release\.xcframework"/);
+assert.match(gdextension, /macos\.release\s*=\s*"res:\/\/addons\/jsbradge_runtime\/bin\/macos\/release\/libjsbradge_runtime\.dylib"/);
 assert.match(gdextension, /\[dependencies\]/);
 assert.match(gdextension, /ios\.release\s*=\s*\{\s*"res:\/\/addons\/jsbradge_runtime\/bin\/ios\/release\/libgodot-cpp\.ios\.template_release\.xcframework": ""\s*\}/s);
 assert.match(projectSettings, /textures\/vram_compression\/import_etc2_astc=true/);
@@ -53,6 +68,8 @@ assert.match(sconstruct, /str\(platform_name\) == "ios"/);
 assert.match(sconstruct, /ios_simulator/);
 assert.match(sconstruct, /libjsbradge_runtime\.ios\./);
 assert.match(sconstruct, /env\.StaticLibrary\(target=target_path, source=sources\)/);
+assert.match(sconstruct, /str\(platform_name\) == "macos"/);
+assert.match(sconstruct, /env\.SharedLibrary\(target=target_path, source=sources\)/);
 assert.match(iosExportRunner, /ensureExtensionApi/);
 assert.match(iosExportRunner, /ensureGodotCpp/);
 assert.match(iosExportRunner, /ensureIosNativeRuntime/);
@@ -69,6 +86,13 @@ assert.match(iosExportRunner, /jsbradge_runtime_library_init\|JsBradgeRuntime/);
 assert.match(androidExportRunner, /resolveAndroidTestKeystore/);
 assert.match(androidExportRunner, /zip64_not_supported/);
 assert.match(androidExportRunner, /zip_central_directory_out_of_bounds/);
+assert.match(macosExportRunner, /macos_embedded_export_requires_macos_runner/);
+assert.match(macosExportRunner, /ensureExtensionApi/);
+assert.match(macosExportRunner, /ensureGodotCpp/);
+assert.match(macosExportRunner, /ensureMacosNativeRuntime/);
+assert.match(macosExportRunner, /validateMacosExport/);
+assert.match(macosExportRunner, /jsbradge_runtime_library_init\|JsBradgeRuntime/);
+assert.match(packageJson.scripts["test:native-platform-hardening"], /test:macos-embedded-runtime/);
 
 console.log("Native mobile export config regression passed.");
 

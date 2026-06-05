@@ -100,6 +100,22 @@ assert.ok(
 assert.ok(
   report.sourceEvidenceChecks.some(item => item.id === "android-apk" && item.details.kind === "native-artifact"),
 );
+assert.ok(
+  report.sourceEvidenceChecks.some(
+    item =>
+      item.id === "macos-static-export-gate" &&
+      item.details.kind === "native-export-gate" &&
+      item.details.command === "npm run test:macos-embedded-runtime",
+  ),
+);
+assert.ok(
+  report.sourceEvidenceChecks.some(
+    item =>
+      item.id === "macos-target-export-gate" &&
+      item.details.kind === "native-export-gate" &&
+      item.details.command === "npm run test:godot-macos-embedded-export",
+  ),
+);
 
 assert.deepEqual(
   report.manualAcceptance.map(item => `${item.id}:${item.status}`),
@@ -125,6 +141,8 @@ assert.match(markdown, /# 最终商业验收报告/);
 assert.match(markdown, /当前可通知人工验收范围/);
 assert.match(markdown, /已闭合证据/);
 assert.match(markdown, /manifestFullMatrix/);
+assert.match(markdown, /macos-static-export-gate/);
+assert.match(markdown, /macOS 导出静态门禁/);
 assert.match(markdown, /不得声明完整最终商业级全平台闭合/);
 assert.match(markdown, /微信、抖音、Godot 编辑器、Windows、Android/);
 assert.match(markdown, /QuickJS VM 源码行级暂停\/单步/);

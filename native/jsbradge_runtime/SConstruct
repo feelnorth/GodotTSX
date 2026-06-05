@@ -48,6 +48,19 @@ elif str(platform_name) == "ios":
         "libjsbradge_runtime.ios." + str(target_name) + ios_suffix,
     )
     library = env.StaticLibrary(target=target_path, source=sources)
+elif str(platform_name) == "macos":
+    target_path = os.path.join(
+        "..",
+        "..",
+        "godot-js-bridge-demo",
+        "addons",
+        "jsbradge_runtime",
+        "bin",
+        "macos",
+        configuration,
+        "libjsbradge_runtime",
+    )
+    library = env.SharedLibrary(target=target_path, source=sources)
 else:
     target_path = os.path.join(
         "..",

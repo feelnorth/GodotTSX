@@ -63,6 +63,10 @@ assert.deepEqual(boundary.sourceEvidence.nativeArtifacts, {
   windowsRuntime: "godot-js-bridge-demo/build/windows-embedded-js/jsbradge_runtime.dll",
   androidApk: "godot-js-bridge-demo/build/android-embedded-js/JsBradge.apk",
 });
+assert.deepEqual(boundary.sourceEvidence.nativeExportGates, {
+  macosStaticGate: "test:macos-embedded-runtime",
+  macosTargetExportGate: "test:godot-macos-embedded-export",
+});
 
 const wechatManifest = readJson(boundary.sourceEvidence.wechatPackageManifest);
 const douyinManifest = readJson(boundary.sourceEvidence.douyinPackageManifest);
@@ -114,6 +118,7 @@ for (const requiredGate of [
   "test:godot-ts-editor-debugger-commercial",
   "test:godot-ts-debugger-editor-panel",
   "test:commercial-startup-diagnostics",
+  "test:macos-embedded-runtime",
 ]) {
   assert.ok(
     boundary.automaticGates.some(gate => gate.script === requiredGate),
@@ -140,7 +145,7 @@ for (const pendingId of [
   "jsc-backend",
   "quickjs-source-line-debugger",
 ]) {
-  const item = boundary.notClosed.find(entry => entry.id === pendingId);
+const item = boundary.notClosed.find(entry => entry.id === pendingId);
   assert.ok(item, `notClosed should include ${pendingId}`);
   assert.notEqual(item.status, "closed");
 }
@@ -149,6 +154,7 @@ assert.match(markdown, /# 商业验收边界清单/);
 assert.match(markdown, /自动门禁/);
 assert.match(markdown, /人工验收/);
 assert.match(markdown, /manifestFullMatrix/);
+assert.match(markdown, /macOS 导出静态门禁/);
 assert.match(markdown, /未闭合项/);
 assert.match(markdown, /不得声明完整最终商业级全平台闭合/);
 assert.ok(

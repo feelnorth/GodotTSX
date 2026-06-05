@@ -21,6 +21,8 @@
 | Windows 可执行文件 | `godot-js-bridge-demo/build/windows-embedded-js/JsBradge.exe` |
 | Windows runtime | `godot-js-bridge-demo/build/windows-embedded-js/jsbradge_runtime.dll` |
 | Android APK | `godot-js-bridge-demo/build/android-embedded-js/JsBradge.apk` |
+| macOS 导出静态门禁 | `npm run test:macos-embedded-runtime` |
+| macOS 目标机导出门禁 | `npm run test:godot-macos-embedded-export` |
 
 ## 已闭合证据
 
@@ -37,6 +39,7 @@
 | `npm run test:godot-ts-editor-debugger-commercial` | 编辑器 TS 诊断与调试协议商业基线 | source map、console、diagnostics、debug protocol 和 ScriptLanguage 调试快照 |
 | `npm run test:godot-ts-debugger-editor-panel` | 编辑器调试工作台 UI 基线 | bottom panel、断点列表、console、diagnostics、debug hits 和变量快照视图 |
 | `npm run test:commercial-startup-diagnostics` | 商业启动诊断 | jsbradge-startup-summary、runtime backend、平台标识、错误模型和人工采样边界 |
+| `npm run test:macos-embedded-runtime` | macOS 导出静态门禁 | macOS export preset、GDExtension dylib 映射、SCons macOS 分支和目标机导出 runner 规则 |
 
 ## 人工验收
 
