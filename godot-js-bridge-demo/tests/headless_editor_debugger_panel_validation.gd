@@ -35,6 +35,8 @@ func _init() -> void:
 		"_apply_debug_config_snapshot",
 		"_save_debug_config_profile",
 		"_load_debug_config_profile",
+		"_list_debug_config_profiles",
+		"_delete_debug_config_profile",
 		"_on_set_breakpoint_pressed",
 		"_on_clear_breakpoints_pressed",
 		"_on_pause_pressed",
@@ -156,6 +158,15 @@ func _init() -> void:
 		printerr("editor_debugger_panel_save_profile_failed:%s" % JSON.stringify(save_result))
 		quit(1)
 		return
+	var list_result: Dictionary = panel.call("_list_debug_config_profiles")
+	if not list_result.get("ok", false):
+		printerr("editor_debugger_panel_list_profile_failed:%s" % JSON.stringify(list_result))
+		quit(1)
+		return
+	if not Array(list_result.get("profiles", [])).has("validation-profile"):
+		printerr("editor_debugger_panel_list_profile_missing:%s" % JSON.stringify(list_result))
+		quit(1)
+		return
 	source_path_edit.text = ""
 	event_type_edit.text = ""
 	line_spin.value = 0
@@ -180,6 +191,16 @@ func _init() -> void:
 		return
 	if not pause_check.button_pressed:
 		printerr("editor_debugger_panel_load_profile_pause_invalid")
+		quit(1)
+		return
+	var delete_result: Dictionary = panel.call("_delete_debug_config_profile", "validation-profile")
+	if not delete_result.get("ok", false):
+		printerr("editor_debugger_panel_delete_profile_failed:%s" % JSON.stringify(delete_result))
+		quit(1)
+		return
+	var load_deleted_result: Dictionary = panel.call("_load_debug_config_profile", "validation-profile")
+	if load_deleted_result.get("ok", false):
+		printerr("editor_debugger_panel_deleted_profile_loaded:%s" % JSON.stringify(load_deleted_result))
 		quit(1)
 		return
 	if FileAccess.file_exists(profile_path):

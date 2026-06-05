@@ -153,6 +153,16 @@ func _build_ui() -> void:
 	load_profile_button.pressed.connect(_on_load_profile_pressed)
 	controls_row.add_child(load_profile_button)
 
+	var list_profile_button := Button.new()
+	list_profile_button.text = "列出 Profile"
+	list_profile_button.pressed.connect(_on_list_profile_pressed)
+	controls_row.add_child(list_profile_button)
+
+	var delete_profile_button := Button.new()
+	delete_profile_button.text = "删除 Profile"
+	delete_profile_button.pressed.connect(_on_delete_profile_pressed)
+	controls_row.add_child(delete_profile_button)
+
 	var clear_breakpoint_button := Button.new()
 	clear_breakpoint_button.text = "清除选中断点"
 	clear_breakpoint_button.pressed.connect(_on_clear_breakpoint_pressed)
@@ -394,6 +404,15 @@ func _on_save_profile_pressed() -> void:
 func _on_load_profile_pressed() -> void:
 	var result := _load_debug_config_profile(_profile_name_edit.text)
 	_write_status("load_profile: %s" % JSON.stringify(result))
+
+
+func _on_list_profile_pressed() -> void:
+	_write_json("profiles", _list_debug_config_profiles())
+
+
+func _on_delete_profile_pressed() -> void:
+	var result := _delete_debug_config_profile(_profile_name_edit.text)
+	_write_status("delete_profile: %s" % JSON.stringify(result))
 
 
 func _on_script_selected(_index: int) -> void:
@@ -694,6 +713,32 @@ func _load_debug_config_profile(profile_name: String) -> Dictionary:
 	var config := _metadata_dictionary(profiles.get(normalized_name, {}))
 	_apply_debug_config_snapshot(JSON.stringify(config))
 	return {"ok": true, "profileName": normalized_name, "config": config}
+
+
+func _list_debug_config_profiles() -> Dictionary:
+	var store := _read_debug_profile_store()
+	var profiles := _metadata_dictionary(store.get("profiles", {}))
+	var profile_names: Array[String] = []
+	for profile_name in profiles.keys():
+		profile_names.push_back(String(profile_name))
+	profile_names.sort()
+	return {"ok": true, "profiles": profile_names, "profileCount": profile_names.size()}
+
+
+func _delete_debug_config_profile(profile_name: String) -> Dictionary:
+	var normalized_name := profile_name.strip_edges()
+	if normalized_name.is_empty():
+		return {"ok": false, "error": "profile_name_required"}
+	var store := _read_debug_profile_store()
+	var profiles := _metadata_dictionary(store.get("profiles", {}))
+	if not profiles.has(normalized_name):
+		return {"ok": false, "error": "profile_not_found", "profileName": normalized_name}
+	profiles.erase(normalized_name)
+	store["profiles"] = profiles
+	var save_result := _write_debug_profile_store(store)
+	if not save_result.get("ok", false):
+		return save_result
+	return {"ok": true, "profileName": normalized_name, "profileCount": profiles.size()}
 
 
 func _read_debug_profile_store() -> Dictionary:

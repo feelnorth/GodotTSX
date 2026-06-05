@@ -90,10 +90,10 @@
 - 面板可从选中的 TS instance 读取 `sourceMemberLines`，按当前 `eventType` 自动填充源码行生命周期断点的 `sourcePath` 和 `line`。
 - 面板可从选中的 TS instance 打开对应 TS 源脚本，并按当前生命周期方法行生成定位请求。
 - 面板可生成并应用 `jsbradge-debug-config-v1` 调试配置快照，包含 runtime、backend、选中 TS instance、源码行断点、pauseOnHit、breakpoints 和 runtime health，便于商业团队复制复现调试状态。
-- 面板可把调试配置保存到 `jsbradge-debug-profile-store-v1` 本地 Profile store，并按 profile 名称加载恢复常用调试字段。
+- 面板可把调试配置保存到 `jsbradge-debug-profile-store-v1` 本地 Profile store，并按 profile 名称加载恢复常用调试字段；同时支持列出和删除本地 Profile。
 - 面板展示 `recentConsoleEntries`、`recentDiagnostics`、`recentDebugHits`、pause state、backend、script records。
 
-状态：是 runtime 调试协议工作台，已具备源码行生命周期断点辅助设置、TS 源脚本打开入口、调试配置快照导入/导出和本地 Profile 持久化；仍不是完整源码编辑器内行号断点 UI。
+状态：是 runtime 调试协议工作台，已具备源码行生命周期断点辅助设置、TS 源脚本打开入口、调试配置快照导入/导出和本地 Profile 管理；仍不是完整源码编辑器内行号断点 UI。
 
 ### 源码行生命周期断点
 

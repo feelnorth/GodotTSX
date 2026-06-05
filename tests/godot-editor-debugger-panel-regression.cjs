@@ -46,6 +46,8 @@ assert.match(panel, /_apply_debug_config_snapshot/);
 assert.match(panel, /_on_apply_debug_config_pressed/);
 assert.match(panel, /_save_debug_config_profile/);
 assert.match(panel, /_load_debug_config_profile/);
+assert.match(panel, /_list_debug_config_profiles/);
+assert.match(panel, /_delete_debug_config_profile/);
 assert.match(panel, /jsbradge-debug-profile-store-v1/);
 assert.match(panel, /edit_resource/);
 assert.match(panel, /get_script_editor/);
