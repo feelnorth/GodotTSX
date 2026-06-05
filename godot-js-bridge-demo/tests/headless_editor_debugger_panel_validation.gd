@@ -31,6 +31,8 @@ func _init() -> void:
 		"_build_selected_source_request",
 		"_on_debug_config_pressed",
 		"_build_debug_config_snapshot",
+		"_on_apply_debug_config_pressed",
+		"_apply_debug_config_snapshot",
 		"_on_set_breakpoint_pressed",
 		"_on_clear_breakpoints_pressed",
 		"_on_pause_pressed",
@@ -119,6 +121,30 @@ func _init() -> void:
 		return
 	if debug_config.get("backend", {}).get("engine", "") != "quickjs-ng":
 		printerr("editor_debugger_panel_debug_config_backend_invalid:%s" % JSON.stringify(debug_config))
+		quit(1)
+		return
+	source_path_edit.text = ""
+	event_type_edit.text = ""
+	line_spin.value = 0
+	var column_spin: SpinBox = panel.get("_column_spin")
+	column_spin.value = 0
+	var pause_check: CheckBox = panel.get("_pause_on_hit_check")
+	pause_check.button_pressed = false
+	panel.call("_apply_debug_config_snapshot", JSON.stringify(debug_config))
+	if source_path_edit.text != "res://scripts/ts/EditorCommercialRuntimeDemo.ts":
+		printerr("editor_debugger_panel_apply_debug_config_source_invalid:%s" % source_path_edit.text)
+		quit(1)
+		return
+	if event_type_edit.text != "godot.behaviour.update":
+		printerr("editor_debugger_panel_apply_debug_config_event_invalid:%s" % event_type_edit.text)
+		quit(1)
+		return
+	if int(line_spin.value) != 34 or int(column_spin.value) != 1:
+		printerr("editor_debugger_panel_apply_debug_config_location_invalid:%s:%s" % [int(line_spin.value), int(column_spin.value)])
+		quit(1)
+		return
+	if not pause_check.button_pressed:
+		printerr("editor_debugger_panel_apply_debug_config_pause_invalid")
 		quit(1)
 		return
 

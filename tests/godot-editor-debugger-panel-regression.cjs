@@ -42,6 +42,8 @@ assert.match(panel, /_build_selected_source_request/);
 assert.match(panel, /_last_open_source_request/);
 assert.match(panel, /_build_debug_config_snapshot/);
 assert.match(panel, /jsbradge-debug-config-v1/);
+assert.match(panel, /_apply_debug_config_snapshot/);
+assert.match(panel, /_on_apply_debug_config_pressed/);
 assert.match(panel, /edit_resource/);
 assert.match(panel, /get_script_editor/);
 assert.match(panel, /pause_debugger/);

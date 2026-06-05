@@ -130,6 +130,11 @@ func _build_ui() -> void:
 	debug_config_button.pressed.connect(_on_debug_config_pressed)
 	controls_row.add_child(debug_config_button)
 
+	var apply_debug_config_button := Button.new()
+	apply_debug_config_button.text = "应用配置"
+	apply_debug_config_button.pressed.connect(_on_apply_debug_config_pressed)
+	controls_row.add_child(apply_debug_config_button)
+
 	var clear_breakpoint_button := Button.new()
 	clear_breakpoint_button.text = "清除选中断点"
 	clear_breakpoint_button.pressed.connect(_on_clear_breakpoint_pressed)
@@ -354,6 +359,13 @@ func _on_debug_config_pressed() -> void:
 	_write_json("debug_config", config)
 	if DisplayServer.has_feature(DisplayServer.FEATURE_CLIPBOARD):
 		DisplayServer.clipboard_set(JSON.stringify(config, "\t"))
+
+
+func _on_apply_debug_config_pressed() -> void:
+	if not DisplayServer.has_feature(DisplayServer.FEATURE_CLIPBOARD):
+		_write_status("当前环境不支持剪贴板。")
+		return
+	_apply_debug_config_snapshot(DisplayServer.clipboard_get())
 
 
 func _on_script_selected(_index: int) -> void:
@@ -607,6 +619,26 @@ func _build_debug_config_snapshot() -> Dictionary:
 		"scriptRecords": _metadata_dictionary(snapshot.get("scriptRecords", {})),
 		"runtimeHealth": _metadata_dictionary(snapshot.get("runtimeHealth", {}))
 	}
+
+
+func _apply_debug_config_snapshot(json_text: String) -> void:
+	var parsed := JSON.parse_string(json_text)
+	if not (parsed is Dictionary):
+		_write_status("调试配置 JSON 无效。")
+		return
+	var config := _metadata_dictionary(parsed)
+	if String(config.get("schemaVersion", "")) != "jsbradge-debug-config-v1":
+		_write_status("调试配置 schemaVersion 无效。")
+		return
+	_runtime_path = NodePath(String(config.get("runtimePath", "")))
+	if not String(_runtime_path).is_empty():
+		_runtime_path_edit.text = String(_runtime_path)
+	_source_path_edit.text = String(config.get("sourcePath", _source_path_edit.text)).strip_edges()
+	_event_type_edit.text = String(config.get("eventType", _event_type_edit.text)).strip_edges()
+	_line_spin.value = int(config.get("line", _line_spin.value))
+	_column_spin.value = int(config.get("column", _column_spin.value))
+	_pause_on_hit_check.button_pressed = bool(config.get("pauseOnHit", _pause_on_hit_check.button_pressed))
+	_write_json("debug_config_applied", config)
 
 
 func _debug_method_for_event(event_type: String) -> String:
