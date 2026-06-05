@@ -129,3 +129,19 @@ npm run test:godot-editor-commercial-authoring-flow
 - 当前 debug protocol 具备断点注册和快照能力，但还不是完整暂停/继续/单步/变量树 UI 调试器。
 - iOS/macOS 仍未进入设备验收闭合。
 - V8/JSC 仍未实装为可选择的商业后端。
+
+## 7. 生命周期边界调试新增闭合
+
+日期：2026-06-05
+
+已闭合：
+- `JsBradgeRuntime` 已支持生命周期边界断点命中记录，断点条件覆盖 `sourcePath`、`eventType`、`line`、`column` 元数据。
+- 调试协议已支持 `pause_debugger()`、`resume_debugger()`、`step_debugger()`。
+- `inspect_debug_variables()` 已可从 QuickJS-ng 中读取 TS class instance 的公开字段快照。
+- `get_debug_protocol_snapshot()` 已包含 `recentDebugHits`、`debuggerPaused`、`stepMode`、`pauseReason`。
+- Godot headless 验收 `test:godot-ts-debugger-boundary-controls` 已覆盖断点暂停、变量读取、继续执行和下一生命周期事件 step 暂停。
+
+仍未闭合：
+- 当前 step 是 Godot 生命周期事件边界级 step，不是 QuickJS 源码行级 step。
+- 当前变量快照覆盖 TS 实例公开字段，不等同于完整调用栈局部变量树。
+- 还没有编辑器 UI 面板；当前通过 runtime API 和 headless 门禁验证协议能力。

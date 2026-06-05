@@ -84,3 +84,31 @@ Godot editor debugger commercial validation passed.
 验收边界：
 - 该步骤验证的是商业调试协议基础能力，不等同于完整断点暂停、单步执行和变量树 UI。
 - iOS/macOS、V8/JSC 不纳入本步骤完成结论。
+
+## 7. 生命周期边界调试验收
+
+1. 执行：
+
+```powershell
+npm run test:godot-ts-debugger-boundary-controls
+```
+
+2. 确认输出包含：
+
+```text
+Native debug boundary controls regression passed.
+editor_debug_boundary_controls_validation_passed
+Godot editor debug boundary controls validation passed.
+```
+
+3. 该验收会自动验证：
+- 设置 `pauseOnHit=true` 的生命周期边界断点。
+- dispatch `godot.behaviour.start` 时暂停且不执行 TS 方法。
+- `inspect_debug_variables()` 能读取 TS 实例公开字段。
+- `resume_debugger()` 后再次 dispatch 可以继续执行。
+- `step_debugger()` 后下一次生命周期事件会暂停。
+
+验收边界：
+- 这是生命周期边界调试，不是 QuickJS 源码行级单步。
+- 当前变量快照是 TS 实例公开字段，不是完整调用栈局部变量树。
+- 当前能力通过 runtime API 暴露，编辑器 UI 面板仍是后续项。

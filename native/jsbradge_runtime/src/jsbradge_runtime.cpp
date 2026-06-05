@@ -25,6 +25,10 @@ void JsBradgeRuntime::_bind_methods() {
   ClassDB::bind_method(D_METHOD("clear_debug_breakpoint", "breakpoint"), &JsBradgeRuntime::clear_debug_breakpoint);
   ClassDB::bind_method(D_METHOD("clear_debug_breakpoints"), &JsBradgeRuntime::clear_debug_breakpoints);
   ClassDB::bind_method(D_METHOD("get_debug_protocol_snapshot"), &JsBradgeRuntime::get_debug_protocol_snapshot);
+  ClassDB::bind_method(D_METHOD("pause_debugger", "reason"), &JsBradgeRuntime::pause_debugger);
+  ClassDB::bind_method(D_METHOD("resume_debugger"), &JsBradgeRuntime::resume_debugger);
+  ClassDB::bind_method(D_METHOD("step_debugger"), &JsBradgeRuntime::step_debugger);
+  ClassDB::bind_method(D_METHOD("inspect_debug_variables", "query"), &JsBradgeRuntime::inspect_debug_variables);
   ClassDB::bind_method(D_METHOD("record_runtime_diagnostic", "diagnostic"), &JsBradgeRuntime::record_runtime_diagnostic);
   ClassDB::bind_method(D_METHOD("get_recent_diagnostics"), &JsBradgeRuntime::get_recent_diagnostics);
   ClassDB::bind_method(D_METHOD("get_recent_console_entries"), &JsBradgeRuntime::get_recent_console_entries);
@@ -59,6 +63,19 @@ Dictionary JsBradgeRuntime::load_bundle_manifest(const Dictionary &manifest) {
       "  if (typeof Ctor !== 'function') return { ok:false, errorCode:'ts_class_constructor_missing', className: className || '' };"
       "  globalThis.__jsbradgeNativeInstances[payload.handle] = new Ctor();"
       "  return { ok:true, className };"
+      "};"
+      "globalThis.__jsbradgeNativeDebugInspect = function(payload) {"
+      "  const instances = globalThis.__jsbradgeNativeInstances || {};"
+      "  const handle = payload && payload.handle;"
+      "  const instance = instances[handle];"
+      "  if (!instance) return { ok:false, errorCode:'ts_instance_missing', handle: handle || '' };"
+      "  const variables = {};"
+      "  Object.keys(instance).forEach(function(key) {"
+      "    const value = instance[key];"
+      "    if (typeof value === 'function') return;"
+      "    try { JSON.stringify(value); variables[key] = value; } catch (_) { variables[key] = String(value); }"
+      "  });"
+      "  return { ok:true, handle, className: payload.className || '', variables };"
       "};"
       "globalThis.__jsbradgeNativeDispatch = function(event) {"
       "  const instances = globalThis.__jsbradgeNativeInstances || {};"
@@ -139,6 +156,54 @@ Dictionary JsBradgeRuntime::dispatch_behaviour_event(const Dictionary &event) {
     payload = event["payload"];
   }
   const String event_type = String(event.get("type", ""));
+
+  Dictionary debug_hit = check_debug_breakpoint_hit(event_type, payload);
+  if (!debug_hit.is_empty()) {
+    const bool should_pause = bool(Variant(debug_hit.get("pauseOnHit", false))) || debug_step_mode;
+    debug_step_mode = false;
+    if (should_pause) {
+      Dictionary paused_result = make_debugger_paused_event(event_type, payload, debug_hit);
+      const uint64_t duration = Time::get_singleton()->get_ticks_usec() - started;
+      Dictionary dispatchResult = make_dispatch_ok(event_type, payload, paused_result, duration);
+      recent_dispatch_results.push_back(dispatchResult);
+      while (recent_dispatch_results.size() > 200) {
+        recent_dispatch_results.remove_at(0);
+      }
+      return dispatchResult;
+    }
+  } else if (debug_step_mode) {
+    Dictionary step_hit;
+    step_hit["code"] = "debugger_step_boundary";
+    step_hit["eventType"] = event_type;
+    step_hit["sourcePath"] = String(payload.get("sourcePath", ""));
+    step_hit["handle"] = String(payload.get("handle", ""));
+    step_hit["pauseOnHit"] = true;
+    recent_debug_hits.push_back(step_hit);
+    while (recent_debug_hits.size() > 200) {
+      recent_debug_hits.remove_at(0);
+    }
+    debug_step_mode = false;
+    Dictionary paused_result = make_debugger_paused_event(event_type, payload, step_hit);
+    const uint64_t duration = Time::get_singleton()->get_ticks_usec() - started;
+    Dictionary dispatchResult = make_dispatch_ok(event_type, payload, paused_result, duration);
+    recent_dispatch_results.push_back(dispatchResult);
+    while (recent_dispatch_results.size() > 200) {
+      recent_dispatch_results.remove_at(0);
+    }
+    return dispatchResult;
+  }
+
+  if (debugger_paused) {
+    Dictionary paused_result = make_debugger_paused_event(event_type, payload, debug_pause_reason);
+    const uint64_t duration = Time::get_singleton()->get_ticks_usec() - started;
+    Dictionary dispatchResult = make_dispatch_ok(event_type, payload, paused_result, duration);
+    recent_dispatch_results.push_back(dispatchResult);
+    while (recent_dispatch_results.size() > 200) {
+      recent_dispatch_results.remove_at(0);
+    }
+    return dispatchResult;
+  }
+
   Dictionary js_result = call_ts_instance(event_type, payload);
   collect_console_entries();
   const uint64_t duration = Time::get_singleton()->get_ticks_usec() - started;
@@ -235,6 +300,10 @@ Dictionary JsBradgeRuntime::get_runtime_snapshot() const {
   snapshot["loadedBundleManifest"] = loaded_bundle_manifest.duplicate(true);
   snapshot["scriptRecords"] = script_records.duplicate(true);
   snapshot["debugBreakpoints"] = debug_breakpoints.duplicate(true);
+  snapshot["recentDebugHits"] = recent_debug_hits.duplicate(true);
+  snapshot["debuggerPaused"] = debugger_paused;
+  snapshot["stepMode"] = debug_step_mode;
+  snapshot["pauseReason"] = debug_pause_reason.duplicate(true);
   return snapshot;
 }
 
@@ -281,7 +350,67 @@ Dictionary JsBradgeRuntime::get_debug_protocol_snapshot() const {
   snapshot["recentConsoleEntries"] = recent_console_entries.duplicate(true);
   snapshot["runtimeHealth"] = get_runtime_health();
   snapshot["scriptRecords"] = script_records.duplicate(true);
+  snapshot["recentDebugHits"] = recent_debug_hits.duplicate(true);
+  snapshot["debuggerPaused"] = debugger_paused;
+  snapshot["stepMode"] = debug_step_mode;
+  snapshot["pauseReason"] = debug_pause_reason.duplicate(true);
   return snapshot;
+}
+
+Dictionary JsBradgeRuntime::pause_debugger(const Dictionary &reason) {
+  debugger_paused = true;
+  debug_step_mode = false;
+  debug_pause_reason = reason.duplicate(true);
+  if (!debug_pause_reason.has("code")) {
+    debug_pause_reason["code"] = "debugger_manual_pause";
+  }
+  Dictionary result;
+  result["ok"] = true;
+  result["debuggerPaused"] = debugger_paused;
+  result["pauseReason"] = debug_pause_reason.duplicate(true);
+  return result;
+}
+
+Dictionary JsBradgeRuntime::resume_debugger() {
+  debugger_paused = false;
+  debug_step_mode = false;
+  Dictionary previous_reason = debug_pause_reason.duplicate(true);
+  debug_pause_reason.clear();
+  Dictionary result;
+  result["ok"] = true;
+  result["debuggerPaused"] = debugger_paused;
+  result["previousPauseReason"] = previous_reason;
+  return result;
+}
+
+Dictionary JsBradgeRuntime::step_debugger() {
+  debugger_paused = false;
+  debug_step_mode = true;
+  Dictionary previous_reason = debug_pause_reason.duplicate(true);
+  debug_pause_reason.clear();
+  Dictionary result;
+  result["ok"] = true;
+  result["debuggerPaused"] = debugger_paused;
+  result["stepMode"] = debug_step_mode;
+  result["previousPauseReason"] = previous_reason;
+  return result;
+}
+
+Dictionary JsBradgeRuntime::inspect_debug_variables(const Dictionary &query) {
+  Dictionary payload = query.duplicate(true);
+  if (!payload.has("className")) {
+    const String handle = String(payload.get("handle", ""));
+    if (script_records.has(handle)) {
+      Dictionary record = script_records[handle];
+      payload["className"] = String(record.get("className", ""));
+    }
+  }
+  Dictionary result = quickjs.call_function("__jsbradgeNativeDebugInspect", payload);
+  const bool ok = !result.has("ok") || bool(Variant(result["ok"]));
+  if (ok && result.has("value") && Variant(result["value"]).get_type() == Variant::DICTIONARY) {
+    return result["value"];
+  }
+  return result;
 }
 
 Dictionary JsBradgeRuntime::get_runtime_health() const {
@@ -348,10 +477,14 @@ void JsBradgeRuntime::dispose_runtime() {
   recent_dispatch_results.clear();
   recent_diagnostics.clear();
   recent_console_entries.clear();
+  recent_debug_hits.clear();
   commercial_script_diagnostics.clear();
   loaded_bundle_manifest.clear();
   script_records.clear();
   debug_breakpoints.clear();
+  debug_pause_reason.clear();
+  debugger_paused = false;
+  debug_step_mode = false;
   dispatch_count = 0;
   failed_dispatch_count = 0;
 }
@@ -399,6 +532,61 @@ String JsBradgeRuntime::make_debug_breakpoint_key(const Dictionary &breakpoint) 
   const int64_t line = int64_t(breakpoint.get("line", 0));
   const int64_t column = int64_t(breakpoint.get("column", 0));
   return source_path + String(":") + String::num_int64(line) + String(":") + String::num_int64(column);
+}
+
+Dictionary JsBradgeRuntime::check_debug_breakpoint_hit(const String &event_type, const Dictionary &payload) {
+  const String source_path = String(payload.get("sourcePath", ""));
+  Dictionary hit;
+  if (source_path.is_empty()) {
+    return hit;
+  }
+
+  Array keys = debug_breakpoints.keys();
+  for (int64_t index = 0; index < keys.size(); index += 1) {
+    const Variant key = keys[index];
+    Dictionary breakpoint = debug_breakpoints[key];
+    if (!bool(Variant(breakpoint.get("enabled", true)))) {
+      continue;
+    }
+    const String breakpoint_source = String(breakpoint.get("sourcePath", breakpoint.get("path", "")));
+    if (breakpoint_source != source_path) {
+      continue;
+    }
+    const String breakpoint_event = String(breakpoint.get("eventType", ""));
+    if (!breakpoint_event.is_empty() && breakpoint_event != event_type) {
+      continue;
+    }
+    hit = breakpoint.duplicate(true);
+    hit["code"] = "debugger_breakpoint_hit";
+    hit["eventType"] = event_type;
+    hit["sourcePath"] = source_path;
+    hit["handle"] = String(payload.get("handle", ""));
+    hit["timestampUnixMs"] = Time::get_singleton()->get_ticks_msec();
+    recent_debug_hits.push_back(hit);
+    while (recent_debug_hits.size() > 200) {
+      recent_debug_hits.remove_at(0);
+    }
+    return hit;
+  }
+  return hit;
+}
+
+Dictionary JsBradgeRuntime::make_debugger_paused_event(const String &event_type, const Dictionary &payload, const Dictionary &hit) {
+  debugger_paused = true;
+  debug_pause_reason = hit.duplicate(true);
+  if (!debug_pause_reason.has("code")) {
+    debug_pause_reason["code"] = "debugger_paused_event";
+  }
+  Dictionary variables = inspect_debug_variables(payload);
+  Dictionary result;
+  result["ok"] = true;
+  result["paused"] = true;
+  result["errorCode"] = "debugger_paused_event";
+  result["eventType"] = event_type;
+  result["handle"] = String(payload.get("handle", ""));
+  result["debugHit"] = hit.duplicate(true);
+  result["variables"] = variables.duplicate(true);
+  return result;
 }
 
 void JsBradgeRuntime::record_diagnostic(const Dictionary &diagnostic) {

@@ -30,6 +30,10 @@ public:
   Dictionary clear_debug_breakpoint(const Dictionary &breakpoint);
   void clear_debug_breakpoints();
   Dictionary get_debug_protocol_snapshot() const;
+  Dictionary pause_debugger(const Dictionary &reason);
+  Dictionary resume_debugger();
+  Dictionary step_debugger();
+  Dictionary inspect_debug_variables(const Dictionary &query);
   void record_runtime_diagnostic(const Dictionary &diagnostic);
   Array get_recent_diagnostics() const;
   Array get_recent_console_entries();
@@ -54,7 +58,11 @@ private:
   Dictionary loaded_bundle_manifest;
   Dictionary script_records;
   Dictionary debug_breakpoints;
+  Array recent_debug_hits;
+  Dictionary debug_pause_reason;
   QuickJsRuntime quickjs;
+  bool debugger_paused = false;
+  bool debug_step_mode = false;
   uint64_t dispatch_count = 0;
   uint64_t failed_dispatch_count = 0;
   uint64_t last_reload_unix_ms = 0;
@@ -63,6 +71,8 @@ private:
   Dictionary make_dispatch_ok(const String &event_type, const Dictionary &payload, const Dictionary &js_result, uint64_t duration_usec) const;
   Dictionary select_runtime_backend() const;
   String make_debug_breakpoint_key(const Dictionary &breakpoint) const;
+  Dictionary check_debug_breakpoint_hit(const String &event_type, const Dictionary &payload);
+  Dictionary make_debugger_paused_event(const String &event_type, const Dictionary &payload, const Dictionary &hit);
   void record_diagnostic(const Dictionary &diagnostic);
   void collect_console_entries();
 };
