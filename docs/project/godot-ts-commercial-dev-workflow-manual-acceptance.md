@@ -170,3 +170,25 @@ Native ScriptLanguage debugger bridge regression passed.
 验收边界：
 - 这是 Godot ScriptLanguage 调试接口桥接，不是 QuickJS VM 源码行级单步。
 - locals/members 当前来自 TS instance 公开字段快照，不是完整调用栈局部变量树。
+
+## 10. TS Script 源成员导航验收
+
+1. 执行：
+```powershell
+npm run test:native-script-source-navigation
+```
+
+2. 确认输出包含：
+```text
+Native script source navigation regression passed.
+```
+
+3. 该步骤验证：
+- `JsBradgeScript::_get_member_line()` 不再固定返回 `-1`。
+- `JsBradgeScript::_get_members()` 和 `_get_script_method_list()` 不再固定返回空列表。
+- TS 源文件中的 `@jsbradge class`、`@jsbradge exports`、`start/update/physicsUpdate/input/dispose` 会被扫描为成员行号。
+- `get_source_member_lines()` 可供编辑器插件或诊断工具读取成员行号快照。
+
+验收边界：
+- 当前是 TS 源文件静态成员行号导航，不是 sourcemap 文件反查。
+- 当前能力用于编辑器跳转和断点辅助，不代表 QuickJS VM 源码行级暂停/单步已完成。

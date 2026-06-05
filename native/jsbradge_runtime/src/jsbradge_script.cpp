@@ -43,11 +43,25 @@ TypedArray<Dictionary> exports_to_property_list(const Vector<JsBradgeScriptExpor
   return properties;
 }
 
+bool line_contains_ts_method(const String &line, const String &method) {
+  const String trimmed = line.strip_edges();
+  return trimmed.find(method + "(") >= 0 || trimmed.find(method + " (") >= 0 ||
+      trimmed.find("async " + method + "(") >= 0 || trimmed.find("async " + method + " (") >= 0;
+}
+
+Dictionary make_method_info(const StringName &name, int32_t line) {
+  Dictionary result;
+  result["name"] = name;
+  result["line"] = int64_t(line);
+  return result;
+}
+
 } // namespace
 
 void JsBradgeScript::_bind_methods() {
   ClassDB::bind_method(D_METHOD("set_source_path", "path"), &JsBradgeScript::set_source_path);
   ClassDB::bind_method(D_METHOD("get_source_path"), &JsBradgeScript::get_source_path);
+  ClassDB::bind_method(D_METHOD("get_source_member_lines"), &JsBradgeScript::get_source_member_lines);
 }
 
 bool JsBradgeScript::_editor_can_reload_from_file() { return true; }
@@ -77,10 +91,12 @@ String JsBradgeScript::_get_source_code() const { return source_code; }
 void JsBradgeScript::_set_source_code(const String &code) {
   source_code = code;
   metadata = parse_jsbradge_script_metadata(source_code);
+  collect_source_member_lines();
 }
 
 Error JsBradgeScript::_reload(bool) {
   metadata = parse_jsbradge_script_metadata(source_code);
+  collect_source_member_lines();
   return metadata.error.is_empty() ? OK : ERR_PARSE_ERROR;
 }
 
@@ -143,17 +159,39 @@ Variant JsBradgeScript::_get_property_default_value(const StringName &property) 
 
 void JsBradgeScript::_update_exports() {}
 
-TypedArray<Dictionary> JsBradgeScript::_get_script_method_list() const { return {}; }
+TypedArray<Dictionary> JsBradgeScript::_get_script_method_list() const {
+  TypedArray<Dictionary> methods;
+  static const char *method_names[] = {"start", "update", "physicsUpdate", "input", "dispose"};
+  for (int64_t index = 0; index < 5; index += 1) {
+    const StringName method_name(method_names[index]);
+    if (source_member_lines.has(method_name)) {
+      methods.push_back(make_method_info(method_name, int32_t(int64_t(source_member_lines.get(method_name, -1)))));
+    }
+  }
+  return methods;
+}
 
 TypedArray<Dictionary> JsBradgeScript::_get_script_property_list() const {
   return exports_to_property_list(metadata.exports);
 }
 
-int32_t JsBradgeScript::_get_member_line(const StringName &) const { return -1; }
+int32_t JsBradgeScript::_get_member_line(const StringName &member) const {
+  if (!source_member_lines.has(member)) {
+    return -1;
+  }
+  return int32_t(int64_t(source_member_lines.get(member, -1)));
+}
 
 Dictionary JsBradgeScript::_get_constants() const { return {}; }
 
-TypedArray<StringName> JsBradgeScript::_get_members() const { return {}; }
+TypedArray<StringName> JsBradgeScript::_get_members() const {
+  TypedArray<StringName> members;
+  Array keys = source_member_lines.keys();
+  for (int64_t index = 0; index < keys.size(); index += 1) {
+    members.push_back(StringName(String(keys[index])));
+  }
+  return members;
+}
 
 bool JsBradgeScript::_is_placeholder_fallback_enabled() const { return false; }
 
@@ -165,6 +203,10 @@ String JsBradgeScript::get_source_path() const { return source_path; }
 
 JsBradgeScriptMetadata JsBradgeScript::get_metadata() const { return metadata; }
 
+Dictionary JsBradgeScript::get_source_member_lines() const {
+  return source_member_lines.duplicate(true);
+}
+
 bool JsBradgeScript::has_exported_property(const StringName &property) const {
   for (int64_t index = 0; index < metadata.exports.size(); index += 1) {
     if (StringName(metadata.exports[index].name) == property) {
@@ -172,6 +214,38 @@ bool JsBradgeScript::has_exported_property(const StringName &property) const {
     }
   }
   return false;
+}
+
+void JsBradgeScript::collect_source_member_lines() {
+  source_member_lines.clear();
+  PackedStringArray lines = source_code.split("\n");
+  for (int64_t index = 0; index < lines.size(); index += 1) {
+    const String line = lines[index].strip_edges();
+    const int64_t editor_line = index + 1;
+    if (line.begins_with("// @jsbradge class ") && !metadata.class_name.is_empty()) {
+      source_member_lines[StringName(metadata.class_name)] = editor_line;
+    }
+    if (line.begins_with("// @jsbradge exports ")) {
+      for (int64_t export_index = 0; export_index < metadata.exports.size(); export_index += 1) {
+        source_member_lines[StringName(metadata.exports[export_index].name)] = editor_line;
+      }
+    }
+    if (line_contains_ts_method(line, "start")) {
+      source_member_lines[StringName("start")] = editor_line;
+    }
+    if (line_contains_ts_method(line, "update")) {
+      source_member_lines[StringName("update")] = editor_line;
+    }
+    if (line_contains_ts_method(line, "physicsUpdate")) {
+      source_member_lines[StringName("physicsUpdate")] = editor_line;
+    }
+    if (line_contains_ts_method(line, "input")) {
+      source_member_lines[StringName("input")] = editor_line;
+    }
+    if (line_contains_ts_method(line, "dispose")) {
+      source_member_lines[StringName("dispose")] = editor_line;
+    }
+  }
 }
 
 } // namespace godot

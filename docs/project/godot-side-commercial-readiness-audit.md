@@ -191,3 +191,18 @@ npm run test:godot-editor-commercial-authoring-flow
 仍未闭合：
 - 这是 Godot ScriptLanguage 调试接口桥接，仍不是 QuickJS VM opcode/source line 级暂停器。
 - 变量来源仍是 TS instance 公开字段和诊断快照，不是完整调用栈局部变量树。
+
+## 11. TS Script 源成员导航新增闭合
+
+日期：2026-06-05
+
+已闭合：
+- `JsBradgeScript` 会在 `_set_source_code()` 和 `_reload()` 时扫描 `.ts/.js` 源码，记录 `@jsbradge class`、`@jsbradge exports` 和 TS 生命周期方法的编辑器行号。
+- `_get_member_line()` 不再固定返回 `-1`，可返回 class、export property、`start/update/physicsUpdate/input/dispose` 的源文件行号。
+- `_get_members()` 和 `_get_script_method_list()` 不再固定返回空列表，Godot 编辑器可以获得 TS 脚本成员与生命周期方法列表。
+- `get_source_member_lines()` 暴露当前脚本资源的成员行号快照，便于编辑器插件、诊断面板或自动化验收读取。
+- 自动门禁 `test:native-script-source-navigation` 已接入 `test:godot-editor-commercial-authoring-flow`。
+
+仍未闭合：
+- 当前行号来自 TS 源文件静态扫描，不是 sourcemap 文件反查。
+- 当前能力提升编辑器跳转、成员定位和断点辅助，不等同于 QuickJS VM 源码行级暂停/单步。

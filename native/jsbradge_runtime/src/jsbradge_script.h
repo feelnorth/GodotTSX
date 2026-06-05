@@ -56,6 +56,7 @@ public:
   String get_source_path() const;
   JsBradgeScriptMetadata get_metadata() const;
   bool has_exported_property(const StringName &property) const;
+  Dictionary get_source_member_lines() const;
 
 protected:
   static void _bind_methods();
@@ -64,6 +65,9 @@ private:
   String source_path;
   String source_code;
   JsBradgeScriptMetadata metadata;
+  Dictionary source_member_lines;
+
+  void collect_source_member_lines();
 };
 
 } // namespace godot
