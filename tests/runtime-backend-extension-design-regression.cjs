@@ -3,6 +3,11 @@
 
 const assert = require("node:assert/strict");
 const runtimeBackend = require("../mini-game-host/shared-sdk/runtime-backend.js");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const root = path.resolve(__dirname, "..");
+const docsPath = path.join(root, "docs/project/native-runtime-backend-extension-contract.md");
 
 const matrix = runtimeBackend.createNativeRuntimeCapabilityMatrix();
 assert.equal(matrix.editor.quickjsNg.implemented, true);
@@ -10,13 +15,62 @@ assert.equal(matrix.windows.quickjsNg.implemented, true);
 assert.equal(matrix.android.quickjsNg.implemented, true);
 assert.equal(matrix.ios.javascriptCore.implemented, false);
 assert.equal(matrix.macos.javascriptCore.implemented, false);
-assert.throws(
-  () => runtimeBackend.createNativeRuntimeBackendManifest({ platform: "windows", engine: "v8" }),
-  /native_engine_not_implemented/
-);
-assert.throws(
-  () => runtimeBackend.createNativeRuntimeBackendManifest({ platform: "ios", engine: "javascriptcore" }),
-  /native_engine_not_implemented/
-);
+
+for (const [platform, capabilities] of Object.entries(matrix)) {
+  for (const capability of Object.values(capabilities)) {
+    assert.equal(capability.selectionPolicy, "no-fallback", `${platform}:${capability.engine} must reject fallback selection.`);
+    assert.equal(capability.fallbackAllowed, false, `${platform}:${capability.engine} must not silently fallback.`);
+    assert.equal(typeof capability.commercialSelectable, "boolean", `${platform}:${capability.engine} must declare commercial selectability.`);
+    assert.equal(typeof capability.artifactKind, "string", `${platform}:${capability.engine} must declare runtime artifact kind.`);
+    assert.equal(typeof capability.buildGate, "string", `${platform}:${capability.engine} must declare build gate.`);
+    if (capability.implemented) {
+      assert.equal(capability.commercialSelectable, true, `${platform}:${capability.engine} should be selectable when implemented.`);
+      assert.equal(capability.status, "implemented");
+    } else {
+      assert.equal(capability.commercialSelectable, false, `${platform}:${capability.engine} must not be selectable before implementation.`);
+      assert.match(capability.status, /not-implemented|planned/);
+    }
+  }
+}
+
+const windowsQuickjsManifest = runtimeBackend.createNativeRuntimeBackendManifest({ platform: "windows", engine: "quickjs-ng" });
+assert.equal(windowsQuickjsManifest.selectionPolicy, "no-fallback");
+assert.equal(windowsQuickjsManifest.fallbackApplied, false);
+assert.equal(windowsQuickjsManifest.commercialSelectable, true);
+assert.equal(windowsQuickjsManifest.artifactKind, "gdextension-dynamic-library");
+assert.equal(windowsQuickjsManifest.buildGate, "test:godot-windows-embedded-export");
+
+assertNativeEngineNotImplemented("windows", "v8", "test:native-v8-runtime");
+assertNativeEngineNotImplemented("ios", "javascriptcore", "test:godot-ios-embedded-export");
+
+assert.ok(fs.existsSync(docsPath), "原生 runtime 后端扩展契约文档必须存在。");
+const docs = fs.readFileSync(docsPath, "utf8");
+assert.match(docs, /# 原生 JS Runtime 后端扩展契约/);
+assert.match(docs, /不允许静默 fallback/);
+assert.match(docs, /QuickJS-ng/);
+assert.match(docs, /V8/);
+assert.match(docs, /JavaScriptCore/);
+assert.match(docs, /commercialSelectable/);
+assert.match(docs, /buildGate/);
+assert.match(docs, /iOS\/macOS/);
+assert.doesNotMatch(docs, /MVP|demo|样板|�|锟|鍟|妗|璁|楠|闂|乣|乄|涓|寰|鎶|鏈|€/);
+
+function assertNativeEngineNotImplemented(platform, engine, buildGate) {
+  assert.throws(
+    () => runtimeBackend.createNativeRuntimeBackendManifest({ platform, engine }),
+    error => {
+      assert.match(error.message, /native_engine_not_implemented/);
+      assert.equal(error.code, "native_engine_not_implemented");
+      assert.equal(error.platform, platform);
+      assert.equal(error.engine, engine);
+      assert.equal(error.fallbackApplied, false);
+      assert.equal(error.selectionPolicy, "no-fallback");
+      assert.equal(error.buildGate, buildGate);
+      assert.ok(Array.isArray(error.availableEngines));
+      assert.ok(error.availableEngines.includes(engine));
+      return true;
+    },
+  );
+}
 
 console.log("Runtime backend extension design regression passed.");

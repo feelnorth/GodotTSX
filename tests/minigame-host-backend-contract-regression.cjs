@@ -29,7 +29,7 @@ assert.equal(douyin.kind, "minigame-host");
 assert.equal(douyin.engine, "douyin-jsvm");
 
 const windows = runtimeBackend.createNativeRuntimeBackendManifest({ platform: "windows" });
-assert.deepEqual(windows, {
+assert.deepEqual(pickManifestContractFields(windows), {
   id: "windows-quickjs-ng",
   platform: "windows",
   kind: "native-embedded",
@@ -39,6 +39,12 @@ assert.deepEqual(windows, {
   embeddedJsEngineIncluded: true,
   runtimeContract: "jsbradge-jsenv-v1",
 });
+assert.equal(windows.commercialSelectable, true);
+assert.equal(windows.artifactKind, "gdextension-dynamic-library");
+assert.equal(windows.buildGate, "test:godot-windows-embedded-export");
+assert.equal(windows.selectionPolicy, "no-fallback");
+assert.equal(windows.fallbackAllowed, false);
+assert.equal(windows.fallbackApplied, false);
 
 const android = runtimeBackend.createNativeRuntimeBackendManifest({ platform: "android" });
 assert.equal(android.kind, "native-embedded");
@@ -51,5 +57,18 @@ assert.throws(
 assert.doesNotThrow(
   () => runtimeBackend.assertNoEmbeddedJsEngineArtifacts(["godot/index.wasm", "puerts_minigame_js_resources/entry.js"]),
 );
+
+function pickManifestContractFields(manifest) {
+  return {
+    id: manifest.id,
+    platform: manifest.platform,
+    kind: manifest.kind,
+    engine: manifest.engine,
+    requestedEngine: manifest.requestedEngine,
+    availableEngines: manifest.availableEngines,
+    embeddedJsEngineIncluded: manifest.embeddedJsEngineIncluded,
+    runtimeContract: manifest.runtimeContract,
+  };
+}
 
 console.log("MiniGameHostBackend contract regression passed.");

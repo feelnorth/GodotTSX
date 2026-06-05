@@ -54,7 +54,7 @@ function createNativeRuntimeBackendManifest(options) {
   }
   const capability = Object.values(matrix[platform]).find(entry => entry.engine === requestedEngine);
   if (!capability || capability.implemented !== true) {
-    throw new Error(`native_engine_not_implemented:${platform}:${requestedEngine}`);
+    throw createNativeBackendSelectionError("native_engine_not_implemented", platform, requestedEngine, availableEngines, capability);
   }
   return {
     id: `${platform}-${requestedEngine}`,
@@ -65,32 +65,69 @@ function createNativeRuntimeBackendManifest(options) {
     availableEngines,
     embeddedJsEngineIncluded: requestedEngine !== "nodejs",
     runtimeContract: "jsbradge-jsenv-v1",
+    commercialSelectable: capability.commercialSelectable,
+    artifactKind: capability.artifactKind,
+    buildGate: capability.buildGate,
+    selectionPolicy: capability.selectionPolicy,
+    fallbackAllowed: capability.fallbackAllowed,
+    fallbackApplied: false,
   };
 }
 
 function createNativeRuntimeCapabilityMatrix() {
   return {
     editor: {
-      quickjsNg: { engine: "quickjs-ng", implemented: true },
-      nodejs: { engine: "nodejs", implemented: false },
+      quickjsNg: nativeCapability("quickjs-ng", true, "gdextension-dynamic-library", "test:godot-editor-commercial-runtime"),
+      nodejs: nativeCapability("nodejs", false, "external-dev-process", "test:node-dev-backend-contract", "planned-dev-only"),
     },
     windows: {
-      quickjsNg: { engine: "quickjs-ng", implemented: true },
-      v8: { engine: "v8", implemented: false },
+      quickjsNg: nativeCapability("quickjs-ng", true, "gdextension-dynamic-library", "test:godot-windows-embedded-export"),
+      v8: nativeCapability("v8", false, "gdextension-dynamic-library", "test:native-v8-runtime"),
     },
     android: {
-      quickjsNg: { engine: "quickjs-ng", implemented: true },
-      v8: { engine: "v8", implemented: false },
+      quickjsNg: nativeCapability("quickjs-ng", true, "gdextension-shared-object", "test:godot-android-embedded-export"),
+      v8: nativeCapability("v8", false, "gdextension-shared-object", "test:native-v8-runtime"),
     },
     ios: {
-      quickjsNg: { engine: "quickjs-ng", implemented: true },
-      javascriptCore: { engine: "javascriptcore", implemented: false },
+      quickjsNg: nativeCapability("quickjs-ng", true, "gdextension-static-or-framework-library", "test:godot-ios-embedded-export"),
+      javascriptCore: nativeCapability("javascriptcore", false, "system-framework", "test:godot-ios-embedded-export"),
     },
     macos: {
-      quickjsNg: { engine: "quickjs-ng", implemented: true },
-      javascriptCore: { engine: "javascriptcore", implemented: false },
+      quickjsNg: nativeCapability("quickjs-ng", true, "gdextension-dynamic-library", "test:godot-macos-embedded-export"),
+      javascriptCore: nativeCapability("javascriptcore", false, "system-framework", "test:godot-macos-embedded-export"),
     },
   };
+}
+
+function nativeCapability(engine, implemented, artifactKind, buildGate, status) {
+  return {
+    engine,
+    implemented,
+    status: status || (implemented ? "implemented" : "not-implemented"),
+    commercialSelectable: implemented === true,
+    artifactKind,
+    buildGate,
+    selectionPolicy: "no-fallback",
+    fallbackAllowed: false,
+  };
+}
+
+function createNativeBackendSelectionError(code, platform, engine, availableEngines, capability) {
+  const error = new Error(`${code}:${platform}:${engine}`);
+  error.code = code;
+  error.platform = platform;
+  error.engine = engine;
+  error.availableEngines = availableEngines.slice();
+  error.selectionPolicy = "no-fallback";
+  error.fallbackAllowed = false;
+  error.fallbackApplied = false;
+  if (capability) {
+    error.status = capability.status;
+    error.commercialSelectable = capability.commercialSelectable;
+    error.artifactKind = capability.artifactKind;
+    error.buildGate = capability.buildGate;
+  }
+  return error;
 }
 
 function assertNoEmbeddedJsEngineArtifacts(files) {
