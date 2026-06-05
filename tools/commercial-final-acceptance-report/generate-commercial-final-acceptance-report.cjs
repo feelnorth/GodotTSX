@@ -298,7 +298,7 @@ function renderMarkdown(model) {
     "## 最终闭合仍需证据",
     "",
     ...model.requiredFinalClosureEvidence.map(item => `- ${item}`),
-    "- QuickJS VM 源码行级暂停/单步和完整局部变量树仍是调试器增强项，不能用现有生命周期边界断点替代声明。",
+    "- QuickJS VM 调试当前已具备 VM pause 调用栈、源码行 step、TS 源码行 VM breakpoint、变量树来源标注和 hitCondition 断点策略矩阵基础；最终仍需 QuickJS 原生 locals 枚举、V8 inspector 级协议能力和全后端调试一致性证据。",
     "",
   ].join("\n");
 }

@@ -113,7 +113,11 @@ assert.match(markdown, /QuickJS-ng 内存采样/);
 assert.match(markdown, /原生 QuickJS-ng soak 与内存趋势门禁/);
 assert.match(markdown, /不得声明完整最终商业级全平台闭合/);
 assert.match(markdown, /微信、抖音、Godot 编辑器、Windows、Android/);
-assert.match(markdown, /QuickJS VM 源码行级暂停\/单步/);
+assert.match(markdown, /VM pause 调用栈/);
+assert.match(markdown, /变量树来源/);
+assert.match(markdown, /hitCondition 断点策略矩阵/);
+assert.match(markdown, /QuickJS 原生 locals/);
+assert.doesNotMatch(markdown, /QuickJS VM 源码行级暂停\/单步和完整局部变量树仍是调试器增强项/);
 assert.doesNotMatch(markdown, /MVP|fallback|�|锟|鍟|妗|璁|楠|闂|乣|乄|涓|寰|鎶|鏈|€/);
 
 console.log("Commercial final acceptance report regression passed.");
