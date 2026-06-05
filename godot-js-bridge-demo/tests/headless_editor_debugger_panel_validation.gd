@@ -128,10 +128,15 @@ func _init() -> void:
 		quit(1)
 		return
 	var expression_edit: LineEdit = panel.get("_expression_edit")
-	expression_edit.text = "startCount + 1"
+	expression_edit.text = "startCount + 1; className"
 	debug_config = panel.call("_build_debug_config_snapshot")
 	if String(debug_config.get("watchExpression", "")) != "startCount + 1":
 		printerr("editor_debugger_panel_debug_config_watch_expression_invalid:%s" % JSON.stringify(debug_config))
+		quit(1)
+		return
+	var watch_expressions: Array = debug_config.get("watchExpressions", [])
+	if watch_expressions.size() != 2 or String(watch_expressions[0]) != "startCount + 1" or String(watch_expressions[1]) != "className":
+		printerr("editor_debugger_panel_debug_config_watch_expressions_invalid:%s" % JSON.stringify(debug_config))
 		quit(1)
 		return
 	source_path_edit.text = ""
@@ -159,7 +164,7 @@ func _init() -> void:
 		printerr("editor_debugger_panel_apply_debug_config_pause_invalid")
 		quit(1)
 		return
-	if expression_edit.text != "startCount + 1":
+	if expression_edit.text != "startCount + 1; className":
 		printerr("editor_debugger_panel_apply_debug_config_watch_expression_invalid:%s" % expression_edit.text)
 		quit(1)
 		return
@@ -206,7 +211,7 @@ func _init() -> void:
 		printerr("editor_debugger_panel_load_profile_pause_invalid")
 		quit(1)
 		return
-	if expression_edit.text != "startCount + 1":
+	if expression_edit.text != "startCount + 1; className":
 		printerr("editor_debugger_panel_load_profile_watch_expression_invalid:%s" % expression_edit.text)
 		quit(1)
 		return

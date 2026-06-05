@@ -158,20 +158,20 @@ editor_debug_boundary_controls_validation_passed
 13. 设置 `pauseOnHit=true` 后点击 `设置断点`。
 14. `Breakpoints` 列表应出现刚设置的源码行断点。
 15. 点击 `清除选中断点` 或 `清空断点` 后，断点列表应同步刷新。
-16. 点击 `调试配置`，`Summary` 应显示 `jsbradge-debug-config-v1` 快照，内容包含 backend、sourcePath、line、eventType、pauseOnHit、watchExpression、breakpoints、scriptRecords 和 runtimeHealth；支持复制给其他开发者复现当前调试状态。
-17. 清空或修改 sourcePath、eventType、line、column、pauseOnHit、watch expression 后，点击 `应用配置`，应从剪贴板中的 `jsbradge-debug-config-v1` 恢复这些调试字段。
+16. 点击 `调试配置`，`Summary` 应显示 `jsbradge-debug-config-v1` 快照，内容包含 backend、sourcePath、line、eventType、pauseOnHit、watchExpression、watchExpressions、breakpoints、scriptRecords 和 runtimeHealth；支持复制给其他开发者复现当前调试状态。
+17. 清空或修改 sourcePath、eventType、line、column、pauseOnHit、watch expression 后，点击 `应用配置`，应从剪贴板中的 `jsbradge-debug-config-v1` 恢复这些调试字段；多条 watch expressions 使用 `;` 分隔并恢复到输入框。
 18. 在 `profile` 输入框填写名称后点击 `保存 Profile`，应把当前调试配置保存到本机 `jsbradge-debug-profile-store-v1`。
-19. 清空或修改调试字段后点击 `加载 Profile`，应按 profile 名称恢复 sourcePath、eventType、line、column、pauseOnHit、watch expression 等字段。
+19. 清空或修改调试字段后点击 `加载 Profile`，应按 profile 名称恢复 sourcePath、eventType、line、column、pauseOnHit、watch expression/watchExpressions 等字段。
 20. 点击 `列出 Profile`，`Summary` 应显示当前本机已保存 profile 名称列表。
 21. 点击 `删除 Profile` 后，再用相同名称点击 `加载 Profile` 应返回 `profile_not_found`，不会恢复已删除配置。
 22. 运行场景或触发生命周期事件后，可通过 `刷新 Snapshot` 查看暂停状态和命中记录。
 23. 切换分栏确认 `Summary`、`Console`、`Diagnostics`、`Debug Hits`、`Variables`、`Source Lines`、`Raw Snapshot` 均可显示对应协议数据。
 24. 选中一个 TS instance 后点击 `变量快照`，`Variables` 分栏应显示 `inspect_debug_variables` 返回值。
-25. 在 `watch expression` 输入 `startCount + 1` 或某个 TS 实例公开字段表达式后点击 `Evaluate`，`Variables` 分栏应显示 `evaluate_debug_expression` 返回值，结果包含 `debugProtocolFeature=watch-expression-readonly-evaluate`、`readOnly=true`、`sideEffectsAllowed=false`。
+25. 在 `watch expression` 输入 `startCount + 1; className` 或多个 TS 实例公开字段表达式后点击 `Evaluate`，`Variables` 分栏应显示批量结果，整体结果包含 `debugProtocolFeature=watch-expression-batch-readonly-evaluate` 和 `watchExpressions`，单条结果包含 `debugProtocolFeature=watch-expression-readonly-evaluate`、`readOnly=true`、`sideEffectsAllowed=false`。
 26. 输入 `startCount = 100` 这类赋值表达式后点击 `Evaluate`，应返回 `debug_expression_side_effect_rejected`，再次点击 `变量快照` 时原字段值不应被修改。
 
 验收边界：
-- 面板是 runtime 调试协议工作台，已支持从 TS instance 的 `sourceMemberLines` 辅助设置源码行生命周期断点、打开对应 TS 源脚本、只读 watch expression、导入/导出调试配置快照，并保存、加载、列出、删除本机 Profile；但不是完整源码编辑器内行号断点 UI。
+- 面板是 runtime 调试协议工作台，已支持从 TS instance 的 `sourceMemberLines` 辅助设置源码行生命周期断点、打开对应 TS 源脚本、批量只读 watch expressions、导入/导出调试配置快照，并保存、加载、列出、删除本机 Profile；但不是完整源码编辑器内行号断点 UI。
 - 当前 step 是生命周期事件边界级 step。
 - 当前变量快照和 watch expression 主要面向 TS 实例公开字段；watch expression 是只读辅助能力，不是任意 JS eval，也不允许副作用表达式。
 

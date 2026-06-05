@@ -600,15 +600,35 @@ func _evaluate_selected_expression() -> void:
 	if record.is_empty():
 		_write_status("没有可 evaluate 的 TS instance。")
 		return
-	var result: Dictionary = runtime.call("evaluate_debug_expression", {
-		"handle": String(record.get("handle", "")),
-		"className": String(record.get("className", "")),
-		"sourcePath": String(record.get("sourcePath", "")),
-		"nodePath": String(record.get("nodePath", "")),
-		"expression": _expression_edit.text.strip_edges()
-	})
+	var watch_expressions := _build_watch_expressions()
+	var results: Array = []
+	for expression in watch_expressions:
+		results.push_back(runtime.call("evaluate_debug_expression", {
+			"handle": String(record.get("handle", "")),
+			"className": String(record.get("className", "")),
+			"sourcePath": String(record.get("sourcePath", "")),
+			"nodePath": String(record.get("nodePath", "")),
+			"expression": String(expression)
+		}))
+	var result := {
+		"ok": true,
+		"debugProtocolFeature": "watch-expression-batch-readonly-evaluate",
+		"watchExpressions": watch_expressions,
+		"results": results
+	}
 	_variables_output.text = _json(result)
 	_write_status("evaluate_debug_expression: %s" % String(result.get("errorCode", "ok")))
+
+
+func _build_watch_expressions() -> Array:
+	var expressions: Array = []
+	for raw_expression in _expression_edit.text.split(";", false):
+		var expression := String(raw_expression).strip_edges()
+		if not expression.is_empty():
+			expressions.push_back(expression)
+	if expressions.is_empty():
+		expressions.push_back("this")
+	return expressions
 
 
 func _apply_selected_source_line_to_breakpoint(write_status := true) -> void:
@@ -685,6 +705,7 @@ func _build_selected_source_request() -> Dictionary:
 func _build_debug_config_snapshot() -> Dictionary:
 	var source_request := _build_selected_source_request()
 	var snapshot := _last_snapshot.duplicate(true)
+	var watch_expressions := _build_watch_expressions()
 	return {
 		"schemaVersion": "jsbradge-debug-config-v1",
 		"runtimePath": String(_runtime_path),
@@ -698,7 +719,8 @@ func _build_debug_config_snapshot() -> Dictionary:
 		"className": String(source_request.get("className", "")),
 		"handle": String(source_request.get("handle", "")),
 		"pauseOnHit": _pause_on_hit_check.button_pressed,
-		"watchExpression": _expression_edit.text.strip_edges(),
+		"watchExpression": String(watch_expressions[0]),
+		"watchExpressions": watch_expressions,
 		"breakpoints": _metadata_dictionary(snapshot.get("breakpoints", {})),
 		"scriptRecords": _metadata_dictionary(snapshot.get("scriptRecords", {})),
 		"runtimeHealth": _metadata_dictionary(snapshot.get("runtimeHealth", {}))
@@ -722,7 +744,15 @@ func _apply_debug_config_snapshot(json_text: String) -> void:
 	_line_spin.value = int(config.get("line", _line_spin.value))
 	_column_spin.value = int(config.get("column", _column_spin.value))
 	_pause_on_hit_check.button_pressed = bool(config.get("pauseOnHit", _pause_on_hit_check.button_pressed))
-	_expression_edit.text = String(config.get("watchExpression", _expression_edit.text)).strip_edges()
+	if config.has("watchExpressions") and config.get("watchExpressions", []) is Array:
+		var restored_expressions: Array[String] = []
+		for expression in Array(config.get("watchExpressions", [])):
+			var expression_text := String(expression).strip_edges()
+			if not expression_text.is_empty():
+				restored_expressions.push_back(expression_text)
+		_expression_edit.text = "; ".join(restored_expressions)
+	else:
+		_expression_edit.text = String(config.get("watchExpression", _expression_edit.text)).strip_edges()
 	_write_json("debug_config_applied", config)
 
 
