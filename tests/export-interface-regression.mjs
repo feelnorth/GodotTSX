@@ -4,12 +4,16 @@ import * as sdk from "../dist/js-core/index.js";
 
 const EXPECTED_RUNTIME_EXPORTS = [
   "Area3DApi",
+  "AnimationPlayerApi",
+  "AudioStreamPlayerApi",
   "Basis",
   "ButtonApi",
   "ButtonRef",
   "Camera3DApi",
+  "CharacterBody3DApi",
   "CallableVariant",
   "Color",
+  "ColorRectApi",
   "ColorRectRef",
   "CompressedTexture2DApi",
   "CommercialDiagnostics",
@@ -60,9 +64,11 @@ const EXPECTED_RUNTIME_EXPORTS = [
   "Projection",
   "RID",
   "Quaternion",
+  "RayCast3DApi",
   "Rect2",
   "Rect2i",
   "ResourceApi",
+  "ResourceLoaderApi",
   "ResourceRef",
   "RigidBody3DApi",
   "SceneTreeRef",
@@ -73,6 +79,7 @@ const EXPECTED_RUNTIME_EXPORTS = [
   "StandardMaterial3DApi",
   "Texture2DApi",
   "TimeApi",
+  "TimerApi",
   "Transform2D",
   "Transform3D",
   "Vector2",
@@ -321,7 +328,14 @@ assert.equal(await (await generated.getTime()).callGetTicksMsec(), 99);
 assert.equal(sdk.GeneratedGodotClassRegistry.Button.className, "Button");
 assert.ok(sdk.GeneratedGodotClassRegistry.Button.signals.includes("pressed"));
 assert.equal(sdk.GeneratedGodotClassRegistry.RigidBody3D.inherits, "PhysicsBody3D");
+assert.equal(sdk.GeneratedGodotClassRegistry.CharacterBody3D.inherits, "PhysicsBody3D");
+assert.ok(sdk.GeneratedGodotClassRegistry.CharacterBody3D.properties.includes("velocity"));
+assert.ok(sdk.GeneratedGodotClassRegistry.RayCast3D.properties.includes("target_position"));
+assert.ok(sdk.GeneratedGodotClassRegistry.AnimationPlayer.methods.includes("play"));
+assert.ok(sdk.GeneratedGodotClassRegistry.AudioStreamPlayer.properties.includes("stream"));
+assert.ok(sdk.GeneratedGodotClassRegistry.Timer.signals.includes("timeout"));
 assert.ok(sdk.GeneratedGodotInheritanceRegistry.RigidBody3D.includes("Node"));
+assert.ok(sdk.GeneratedGodotInheritanceRegistry.CharacterBody3D.includes("Node"));
 
 assert.equal(sdk.wrapGeneratedPapiObject(papi, label.toVariant()) instanceof sdk.LabelApi, true);
 assert.equal(sdk.wrapGeneratedObjectRef(client, label.toVariant()) instanceof sdk.LabelApi, true);
@@ -516,7 +530,12 @@ const generatedConstructors = {
   MeshInstance3DApi: "MeshInstance3D",
   PhysicsBody3DApi: "PhysicsBody3D",
   RigidBody3DApi: "RigidBody3D",
+  CharacterBody3DApi: "CharacterBody3D",
+  RayCast3DApi: "RayCast3D",
   Area3DApi: "Area3D",
+  AnimationPlayerApi: "AnimationPlayer",
+  AudioStreamPlayerApi: "AudioStreamPlayer",
+  TimerApi: "Timer",
   Texture2DApi: "Texture2D",
   CompressedTexture2DApi: "CompressedTexture2D",
   MaterialApi: "Material",

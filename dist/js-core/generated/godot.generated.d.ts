@@ -133,6 +133,61 @@ export declare class RigidBody3DApi extends ObjectRef {
     onTreeExited(callback: GodotSignalCallback): Promise<SignalConnection>;
     onBodyEntered(callback: GodotSignalCallback): Promise<SignalConnection>;
 }
+export declare class CharacterBody3DApi extends ObjectRef {
+    constructor(client: GodotApiClient, handle: string, className: string);
+    get name(): Promise<string>;
+    getName(): Promise<string>;
+    setNameProperty(value: string): Promise<void>;
+    setName(value: string): Promise<void>;
+    get position(): Promise<GodotVector3>;
+    getPosition(): Promise<GodotVector3>;
+    setPositionProperty(value: GodotVector3): Promise<void>;
+    setPosition(value: GodotVector3): Promise<void>;
+    get velocity(): Promise<GodotVector3>;
+    getVelocity(): Promise<GodotVector3>;
+    setVelocityProperty(value: GodotVector3): Promise<void>;
+    setVelocity(value: GodotVector3): Promise<void>;
+    callGetClass(): Promise<string>;
+    callToString(): Promise<string>;
+    callAddChild(node: GodotPapiObjectProxy | ObjectRef | GodotObjectHandle): Promise<void>;
+    callRemoveChild(node: GodotPapiObjectProxy | ObjectRef | GodotObjectHandle): Promise<void>;
+    callGetNode(path: string): Promise<NodeApi>;
+    callQueueFree(): Promise<void>;
+    callLookAt(target: GodotVector3): Promise<void>;
+    callMoveAndSlide(): Promise<boolean>;
+    onReady(callback: GodotSignalCallback): Promise<SignalConnection>;
+    onTreeExited(callback: GodotSignalCallback): Promise<SignalConnection>;
+}
+export declare class RayCast3DApi extends ObjectRef {
+    constructor(client: GodotApiClient, handle: string, className: string);
+    get name(): Promise<string>;
+    getName(): Promise<string>;
+    setNameProperty(value: string): Promise<void>;
+    setName(value: string): Promise<void>;
+    get position(): Promise<GodotVector3>;
+    getPosition(): Promise<GodotVector3>;
+    setPositionProperty(value: GodotVector3): Promise<void>;
+    setPosition(value: GodotVector3): Promise<void>;
+    get enabled(): Promise<boolean>;
+    getEnabled(): Promise<boolean>;
+    setEnabledProperty(value: boolean): Promise<void>;
+    setEnabled(value: boolean): Promise<void>;
+    get target_position(): Promise<GodotVector3>;
+    getTargetPosition(): Promise<GodotVector3>;
+    setTargetPositionProperty(value: GodotVector3): Promise<void>;
+    setTargetPosition(value: GodotVector3): Promise<void>;
+    callGetClass(): Promise<string>;
+    callToString(): Promise<string>;
+    callAddChild(node: GodotPapiObjectProxy | ObjectRef | GodotObjectHandle): Promise<void>;
+    callRemoveChild(node: GodotPapiObjectProxy | ObjectRef | GodotObjectHandle): Promise<void>;
+    callGetNode(path: string): Promise<NodeApi>;
+    callQueueFree(): Promise<void>;
+    callLookAt(target: GodotVector3): Promise<void>;
+    callIsColliding(): Promise<boolean>;
+    callGetCollider(): Promise<Node3DApi>;
+    onReady(callback: GodotSignalCallback): Promise<SignalConnection>;
+    onTreeExited(callback: GodotSignalCallback): Promise<SignalConnection>;
+}
 export declare class Area3DApi extends ObjectRef {
     constructor(client: GodotApiClient, handle: string, className: string);
     get name(): Promise<string>;
@@ -157,6 +212,81 @@ export declare class Area3DApi extends ObjectRef {
     onReady(callback: GodotSignalCallback): Promise<SignalConnection>;
     onTreeExited(callback: GodotSignalCallback): Promise<SignalConnection>;
     onBodyEntered(callback: GodotSignalCallback): Promise<SignalConnection>;
+}
+export declare class AnimationPlayerApi extends ObjectRef {
+    constructor(client: GodotApiClient, handle: string, className: string);
+    get name(): Promise<string>;
+    getName(): Promise<string>;
+    setNameProperty(value: string): Promise<void>;
+    setName(value: string): Promise<void>;
+    get current_animation(): Promise<string>;
+    getCurrentAnimation(): Promise<string>;
+    setCurrentAnimationProperty(value: string): Promise<void>;
+    setCurrentAnimation(value: string): Promise<void>;
+    callGetClass(): Promise<string>;
+    callToString(): Promise<string>;
+    callAddChild(node: GodotPapiObjectProxy | ObjectRef | GodotObjectHandle): Promise<void>;
+    callRemoveChild(node: GodotPapiObjectProxy | ObjectRef | GodotObjectHandle): Promise<void>;
+    callGetNode(path: string): Promise<NodeApi>;
+    callQueueFree(): Promise<void>;
+    callPlay(name?: string): Promise<void>;
+    callStop(): Promise<void>;
+    callIsPlaying(): Promise<boolean>;
+    onReady(callback: GodotSignalCallback): Promise<SignalConnection>;
+    onTreeExited(callback: GodotSignalCallback): Promise<SignalConnection>;
+    onAnimationFinished(callback: GodotSignalCallback): Promise<SignalConnection>;
+}
+export declare class AudioStreamPlayerApi extends ObjectRef {
+    constructor(client: GodotApiClient, handle: string, className: string);
+    get name(): Promise<string>;
+    getName(): Promise<string>;
+    setNameProperty(value: string): Promise<void>;
+    setName(value: string): Promise<void>;
+    get stream(): Promise<ResourceApi>;
+    getStream(): Promise<ResourceApi>;
+    setStreamProperty(value: GodotPapiObjectProxy | ObjectRef | GodotObjectHandle): Promise<void>;
+    setStream(value: GodotPapiObjectProxy | ObjectRef | GodotObjectHandle): Promise<void>;
+    get volume_db(): Promise<number>;
+    getVolumeDb(): Promise<number>;
+    setVolumeDbProperty(value: number): Promise<void>;
+    setVolumeDb(value: number): Promise<void>;
+    callGetClass(): Promise<string>;
+    callToString(): Promise<string>;
+    callAddChild(node: GodotPapiObjectProxy | ObjectRef | GodotObjectHandle): Promise<void>;
+    callRemoveChild(node: GodotPapiObjectProxy | ObjectRef | GodotObjectHandle): Promise<void>;
+    callGetNode(path: string): Promise<NodeApi>;
+    callQueueFree(): Promise<void>;
+    callPlay(from_position?: number): Promise<void>;
+    callStop(): Promise<void>;
+    onReady(callback: GodotSignalCallback): Promise<SignalConnection>;
+    onTreeExited(callback: GodotSignalCallback): Promise<SignalConnection>;
+    onFinished(callback: GodotSignalCallback): Promise<SignalConnection>;
+}
+export declare class TimerApi extends ObjectRef {
+    constructor(client: GodotApiClient, handle: string, className: string);
+    get name(): Promise<string>;
+    getName(): Promise<string>;
+    setNameProperty(value: string): Promise<void>;
+    setName(value: string): Promise<void>;
+    get wait_time(): Promise<number>;
+    getWaitTime(): Promise<number>;
+    setWaitTimeProperty(value: number): Promise<void>;
+    setWaitTime(value: number): Promise<void>;
+    get one_shot(): Promise<boolean>;
+    getOneShot(): Promise<boolean>;
+    setOneShotProperty(value: boolean): Promise<void>;
+    setOneShot(value: boolean): Promise<void>;
+    callGetClass(): Promise<string>;
+    callToString(): Promise<string>;
+    callAddChild(node: GodotPapiObjectProxy | ObjectRef | GodotObjectHandle): Promise<void>;
+    callRemoveChild(node: GodotPapiObjectProxy | ObjectRef | GodotObjectHandle): Promise<void>;
+    callGetNode(path: string): Promise<NodeApi>;
+    callQueueFree(): Promise<void>;
+    callStart(time_sec?: number): Promise<void>;
+    callStop(): Promise<void>;
+    onReady(callback: GodotSignalCallback): Promise<SignalConnection>;
+    onTreeExited(callback: GodotSignalCallback): Promise<SignalConnection>;
+    onTimeout(callback: GodotSignalCallback): Promise<SignalConnection>;
 }
 export declare class ControlApi extends ObjectRef {
     constructor(client: GodotApiClient, handle: string, className: string);
@@ -486,6 +616,24 @@ export declare const GeneratedGodotClassRegistry: {
         readonly signals: readonly ["ready", "tree_exited", "body_entered"];
         readonly enums: readonly [];
     };
+    readonly CharacterBody3D: {
+        readonly className: "CharacterBody3D";
+        readonly inherits: "PhysicsBody3D";
+        readonly kind: "node";
+        readonly methods: readonly ["get_class", "to_string", "add_child", "remove_child", "get_node", "queue_free", "look_at", "move_and_slide"];
+        readonly properties: readonly ["name", "position", "velocity"];
+        readonly signals: readonly ["ready", "tree_exited"];
+        readonly enums: readonly [];
+    };
+    readonly RayCast3D: {
+        readonly className: "RayCast3D";
+        readonly inherits: "Node3D";
+        readonly kind: "node";
+        readonly methods: readonly ["get_class", "to_string", "add_child", "remove_child", "get_node", "queue_free", "look_at", "is_colliding", "get_collider"];
+        readonly properties: readonly ["name", "position", "enabled", "target_position"];
+        readonly signals: readonly ["ready", "tree_exited"];
+        readonly enums: readonly [];
+    };
     readonly Area3D: {
         readonly className: "Area3D";
         readonly inherits: "Node3D";
@@ -493,6 +641,33 @@ export declare const GeneratedGodotClassRegistry: {
         readonly methods: readonly ["get_class", "to_string", "add_child", "remove_child", "get_node", "queue_free", "look_at"];
         readonly properties: readonly ["name", "position", "monitoring"];
         readonly signals: readonly ["ready", "tree_exited", "body_entered"];
+        readonly enums: readonly [];
+    };
+    readonly AnimationPlayer: {
+        readonly className: "AnimationPlayer";
+        readonly inherits: "Node";
+        readonly kind: "node";
+        readonly methods: readonly ["get_class", "to_string", "add_child", "remove_child", "get_node", "queue_free", "play", "stop", "is_playing"];
+        readonly properties: readonly ["name", "current_animation"];
+        readonly signals: readonly ["ready", "tree_exited", "animation_finished"];
+        readonly enums: readonly [];
+    };
+    readonly AudioStreamPlayer: {
+        readonly className: "AudioStreamPlayer";
+        readonly inherits: "Node";
+        readonly kind: "node";
+        readonly methods: readonly ["get_class", "to_string", "add_child", "remove_child", "get_node", "queue_free", "play", "stop"];
+        readonly properties: readonly ["name", "stream", "volume_db"];
+        readonly signals: readonly ["ready", "tree_exited", "finished"];
+        readonly enums: readonly [];
+    };
+    readonly Timer: {
+        readonly className: "Timer";
+        readonly inherits: "Node";
+        readonly kind: "node";
+        readonly methods: readonly ["get_class", "to_string", "add_child", "remove_child", "get_node", "queue_free", "start", "stop"];
+        readonly properties: readonly ["name", "wait_time", "one_shot"];
+        readonly signals: readonly ["ready", "tree_exited", "timeout"];
         readonly enums: readonly [];
     };
     readonly Control: {
@@ -648,7 +823,12 @@ export declare const GeneratedGodotInheritanceRegistry: {
     readonly MeshInstance3D: readonly ["MeshInstance3D", "Node3D", "Node", "Object"];
     readonly PhysicsBody3D: readonly ["PhysicsBody3D", "Node3D", "Node", "Object"];
     readonly RigidBody3D: readonly ["RigidBody3D", "PhysicsBody3D", "Node3D", "Node", "Object"];
+    readonly CharacterBody3D: readonly ["CharacterBody3D", "PhysicsBody3D", "Node3D", "Node", "Object"];
+    readonly RayCast3D: readonly ["RayCast3D", "Node3D", "Node", "Object"];
     readonly Area3D: readonly ["Area3D", "Node3D", "Node", "Object"];
+    readonly AnimationPlayer: readonly ["AnimationPlayer", "Node", "Object"];
+    readonly AudioStreamPlayer: readonly ["AudioStreamPlayer", "Node", "Object"];
+    readonly Timer: readonly ["Timer", "Node", "Object"];
     readonly Control: readonly ["Control", "CanvasItem", "Node", "Object"];
     readonly Label: readonly ["Label", "Control", "CanvasItem", "Node", "Object"];
     readonly Button: readonly ["Button", "Control", "CanvasItem", "Node", "Object"];
@@ -673,7 +853,12 @@ export declare const GODOT_GENERATED_CLASS_REGISTRY: {
     readonly MeshInstance3D: typeof MeshInstance3DApi;
     readonly PhysicsBody3D: typeof PhysicsBody3DApi;
     readonly RigidBody3D: typeof RigidBody3DApi;
+    readonly CharacterBody3D: typeof CharacterBody3DApi;
+    readonly RayCast3D: typeof RayCast3DApi;
     readonly Area3D: typeof Area3DApi;
+    readonly AnimationPlayer: typeof AnimationPlayerApi;
+    readonly AudioStreamPlayer: typeof AudioStreamPlayerApi;
+    readonly Timer: typeof TimerApi;
     readonly Control: typeof ControlApi;
     readonly Label: typeof LabelApi;
     readonly Button: typeof ButtonApi;
@@ -710,7 +895,12 @@ export declare class GeneratedGodotApi {
     createMeshInstance3D(): Promise<MeshInstance3DApi>;
     createPhysicsBody3D(): Promise<PhysicsBody3DApi>;
     createRigidBody3D(): Promise<RigidBody3DApi>;
+    createCharacterBody3D(): Promise<CharacterBody3DApi>;
+    createRayCast3D(): Promise<RayCast3DApi>;
     createArea3D(): Promise<Area3DApi>;
+    createAnimationPlayer(): Promise<AnimationPlayerApi>;
+    createAudioStreamPlayer(): Promise<AudioStreamPlayerApi>;
+    createTimer(): Promise<TimerApi>;
     createControl(): Promise<ControlApi>;
     createLabel(): Promise<LabelApi>;
     createButton(): Promise<ButtonApi>;

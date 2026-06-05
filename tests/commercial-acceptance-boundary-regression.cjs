@@ -7,10 +7,10 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
-const packageJson = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
+const packageJson = readJson("package.json");
 const generator = path.join(root, "tools", "commercial-acceptance-boundary", "generate-commercial-acceptance-boundary.cjs");
-const jsonPath = path.join(root, "docs", "project", "commercial-acceptance-boundary.json");
-const markdownPath = path.join(root, "docs", "project", "commercial-acceptance-boundary.md");
+const jsonPath = "docs/project/commercial-acceptance-boundary.json";
+const markdownPath = "docs/project/commercial-acceptance-boundary.md";
 
 assert.equal(
   packageJson.scripts["test:commercial-acceptance-boundary"],
@@ -23,13 +23,11 @@ const result = childProcess.spawnSync(process.execPath, [generator, "--check"], 
 });
 if (result.stdout) process.stdout.write(result.stdout);
 if (result.stderr) process.stderr.write(result.stderr);
-if (result.error) {
-  throw result.error;
-}
+if (result.error) throw result.error;
 assert.equal(result.status, 0, "商业验收边界清单必须是最新生成结果。");
 
-const boundary = JSON.parse(fs.readFileSync(jsonPath, "utf8"));
-const markdown = fs.readFileSync(markdownPath, "utf8");
+const boundary = readJson(jsonPath);
+const markdown = fs.readFileSync(path.join(root, markdownPath), "utf8");
 
 assert.equal(boundary.schemaVersion, 1);
 assert.equal(boundary.finalCommercialClosed, false);
@@ -41,23 +39,11 @@ assert.deepEqual(boundary.currentCommercialBaselineClosedPlatforms, [
   "windows",
   "android",
 ]);
-assert.ok(boundary.sourceEvidence, "boundary should expose sourceEvidence for machine verification.");
-assert.equal(
-  boundary.sourceEvidence.wechatPackageManifest,
-  "godot-js-bridge-demo/build/wechatgame/jsbradge.package.json",
-);
-assert.equal(
-  boundary.sourceEvidence.douyinPackageManifest,
-  "godot-js-bridge-demo/build/douyingame/jsbradge.package.json",
-);
-assert.equal(
-  boundary.sourceEvidence.wechatCommercialReleaseSummary,
-  ".generated-checks/wechat-commercial-release/wechat-commercial-release.json",
-);
-assert.equal(
-  boundary.sourceEvidence.douyinCommercialReleaseSummary,
-  ".generated-checks/douyin-commercial-release/douyin-commercial-release.json",
-);
+
+assert.equal(boundary.sourceEvidence.wechatPackageManifest, "godot-js-bridge-demo/build/wechatgame/jsbradge.package.json");
+assert.equal(boundary.sourceEvidence.douyinPackageManifest, "godot-js-bridge-demo/build/douyingame/jsbradge.package.json");
+assert.equal(boundary.sourceEvidence.wechatCommercialReleaseSummary, ".generated-checks/wechat-commercial-release/wechat-commercial-release.json");
+assert.equal(boundary.sourceEvidence.douyinCommercialReleaseSummary, ".generated-checks/douyin-commercial-release/douyin-commercial-release.json");
 assert.deepEqual(boundary.sourceEvidence.nativeArtifacts, {
   windowsExecutable: "godot-js-bridge-demo/build/windows-embedded-js/JsBradge.exe",
   windowsRuntime: "godot-js-bridge-demo/build/windows-embedded-js/jsbradge_runtime.dll",
@@ -94,7 +80,6 @@ assert.equal(douyinManifest.commercialManifest.currentPlatformCommercialBaseline
 assert.equal(douyinManifest.commercialManifest.finalCommercialClosed, false);
 assert.deepEqual(wechatManifest.tsBundle, douyinManifest.tsBundle);
 
-assert.ok(boundary.closedEvidence, "boundary should expose closedEvidence for already closed commercial evidence.");
 assert.deepEqual(boundary.closedEvidence.manifestFullMatrix, {
   status: "closed-current-platform-baseline",
   gate: "test:minigame-commercial-manifest-contract",
@@ -122,32 +107,18 @@ for (const requiredGate of [
   "test:godot-native-runtime-stability",
   "test:godot-native-runtime-soak",
 ]) {
-  assert.ok(
-    boundary.automaticGates.some(gate => gate.script === requiredGate),
-    `automatic boundary should include ${requiredGate}`,
-  );
+  assert.ok(boundary.automaticGates.some(gate => gate.script === requiredGate), `automatic boundary should include ${requiredGate}`);
   assert.ok(packageJson.scripts[requiredGate], `${requiredGate} must exist in package.json`);
 }
 
-for (const manualId of [
-  "wechat-basketball",
-  "douyin-basketball",
-  "windows-basketball",
-  "android-device-apk",
-]) {
+for (const manualId of ["wechat-basketball", "douyin-basketball", "windows-basketball", "android-device-apk"]) {
   const item = boundary.manualAcceptance.find(entry => entry.id === manualId);
   assert.ok(item, `manual acceptance should include ${manualId}`);
   assert.equal(item.status, "passed");
 }
 
-for (const pendingId of [
-  "ios-device",
-  "macos-runner",
-  "v8-backend",
-  "jsc-backend",
-  "quickjs-source-line-debugger",
-]) {
-const item = boundary.notClosed.find(entry => entry.id === pendingId);
+for (const pendingId of ["ios-device", "macos-runner", "v8-backend", "jsc-backend", "quickjs-source-line-debugger"]) {
+  const item = boundary.notClosed.find(entry => entry.id === pendingId);
   assert.ok(item, `notClosed should include ${pendingId}`);
   assert.notEqual(item.status, "closed");
 }
@@ -166,7 +137,7 @@ assert.ok(
   !boundary.claimPolicy.requiredFinalClosureEvidence.some(item => /manifest/i.test(item)),
   "manifest full matrix evidence is closed and must not remain in requiredFinalClosureEvidence.",
 );
-assert.doesNotMatch(markdown, /MVP|样板链路|�|鍟|妗|璁|楠|闂|乣/);
+assert.doesNotMatch(markdown, /MVP|样板链路|�|锟|鍟|妗|璁|楠|闂|乣|乄|涓|寰|鎶|鏈|€/);
 
 console.log("Commercial acceptance boundary regression passed.");
 

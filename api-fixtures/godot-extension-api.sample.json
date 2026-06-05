@@ -118,6 +118,32 @@
       "enums": []
     },
     {
+      "name": "CharacterBody3D",
+      "inherits": "PhysicsBody3D",
+      "methods": [
+        { "name": "move_and_slide", "return_value": { "type": "bool" }, "arguments": [] }
+      ],
+      "properties": [
+        { "name": "velocity", "type": "Vector3" }
+      ],
+      "signals": [],
+      "enums": []
+    },
+    {
+      "name": "RayCast3D",
+      "inherits": "Node3D",
+      "methods": [
+        { "name": "is_colliding", "return_value": { "type": "bool" }, "arguments": [] },
+        { "name": "get_collider", "return_value": { "type": "Node3D" }, "arguments": [] }
+      ],
+      "properties": [
+        { "name": "enabled", "type": "bool" },
+        { "name": "target_position", "type": "Vector3" }
+      ],
+      "signals": [],
+      "enums": []
+    },
+    {
       "name": "Area3D",
       "inherits": "Node3D",
       "methods": [],
@@ -126,6 +152,54 @@
       ],
       "signals": [
         { "name": "body_entered", "arguments": [{ "name": "body", "type": "Node" }] }
+      ],
+      "enums": []
+    },
+    {
+      "name": "AnimationPlayer",
+      "inherits": "Node",
+      "methods": [
+        { "name": "play", "return_value": { "type": "void" }, "arguments": [{ "name": "name", "type": "StringName", "default_value": "\"\"" }] },
+        { "name": "stop", "return_value": { "type": "void" }, "arguments": [] },
+        { "name": "is_playing", "return_value": { "type": "bool" }, "arguments": [] }
+      ],
+      "properties": [
+        { "name": "current_animation", "type": "String" }
+      ],
+      "signals": [
+        { "name": "animation_finished", "arguments": [{ "name": "anim_name", "type": "StringName" }] }
+      ],
+      "enums": []
+    },
+    {
+      "name": "AudioStreamPlayer",
+      "inherits": "Node",
+      "methods": [
+        { "name": "play", "return_value": { "type": "void" }, "arguments": [{ "name": "from_position", "type": "float", "default_value": "0.0" }] },
+        { "name": "stop", "return_value": { "type": "void" }, "arguments": [] }
+      ],
+      "properties": [
+        { "name": "stream", "type": "Resource" },
+        { "name": "volume_db", "type": "float" }
+      ],
+      "signals": [
+        { "name": "finished", "arguments": [] }
+      ],
+      "enums": []
+    },
+    {
+      "name": "Timer",
+      "inherits": "Node",
+      "methods": [
+        { "name": "start", "return_value": { "type": "void" }, "arguments": [{ "name": "time_sec", "type": "float", "default_value": "-1.0" }] },
+        { "name": "stop", "return_value": { "type": "void" }, "arguments": [] }
+      ],
+      "properties": [
+        { "name": "wait_time", "type": "float" },
+        { "name": "one_shot", "type": "bool" }
+      ],
+      "signals": [
+        { "name": "timeout", "arguments": [] }
       ],
       "enums": []
     },

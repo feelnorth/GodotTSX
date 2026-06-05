@@ -23,9 +23,7 @@ const result = childProcess.spawnSync(process.execPath, [generator], {
 });
 if (result.stdout) process.stdout.write(result.stdout);
 if (result.stderr) process.stderr.write(result.stderr);
-if (result.error) {
-  throw result.error;
-}
+if (result.error) throw result.error;
 assert.equal(result.status, 0, "最终商业验收报告必须能重新生成。");
 
 const report = readJson(reportJsonPath);
@@ -45,7 +43,7 @@ assert.deepEqual(report.conclusion.closedBaselinePlatforms, [
   "windows",
   "android",
 ]);
-assert.ok(report.closedEvidence, "final acceptance report should include closedEvidence.");
+
 assert.deepEqual(report.closedEvidence.manifestFullMatrix, {
   status: "closed-current-platform-baseline",
   gate: "test:minigame-commercial-manifest-contract",
@@ -65,10 +63,7 @@ for (const gate of [
   "test:godot-native-runtime-stability",
   "test:godot-native-runtime-soak",
 ]) {
-  assert.ok(
-    report.automaticGatePlan.some(item => item.script === gate),
-    `最终报告必须列出自动门禁：${gate}`,
-  );
+  assert.ok(report.automaticGatePlan.some(item => item.script === gate), `最终报告必须列出自动门禁：${gate}`);
   assert.ok(packageJson.scripts[gate], `package.json 必须存在自动门禁：${gate}`);
 }
 
@@ -76,48 +71,22 @@ for (const evidence of report.sourceEvidenceChecks) {
   assert.equal(evidence.exists, true, `证据文件必须存在：${evidence.path}`);
 }
 
-assert.ok(
-  report.sourceEvidenceChecks.some(item => item.id === "wechat-package-manifest" && item.details.runtimeEngine === "wechat-jsvm"),
-);
-assert.ok(
-  report.sourceEvidenceChecks.some(item => item.id === "douyin-package-manifest" && item.details.runtimeEngine === "douyin-jsvm"),
-);
-assert.ok(
-  report.sourceEvidenceChecks.some(
-    item =>
-      item.id === "wechat-package-manifest" &&
-      item.details.commercialManifest === "closed-current-platform-baseline",
-  ),
-);
-assert.ok(
-  report.sourceEvidenceChecks.some(
-    item =>
-      item.id === "douyin-package-manifest" &&
-      item.details.commercialManifest === "closed-current-platform-baseline",
-  ),
-);
-assert.ok(
-  report.sourceEvidenceChecks.some(item => item.id === "windows-runtime" && item.details.kind === "native-artifact"),
-);
-assert.ok(
-  report.sourceEvidenceChecks.some(item => item.id === "android-apk" && item.details.kind === "native-artifact"),
-);
-assert.ok(
-  report.sourceEvidenceChecks.some(
-    item =>
-      item.id === "macos-static-export-gate" &&
-      item.details.kind === "native-export-gate" &&
-      item.details.command === "npm run test:macos-embedded-runtime",
-  ),
-);
-assert.ok(
-  report.sourceEvidenceChecks.some(
-    item =>
-      item.id === "macos-target-export-gate" &&
-      item.details.kind === "native-export-gate" &&
-      item.details.command === "npm run test:godot-macos-embedded-export",
-  ),
-);
+assert.ok(report.sourceEvidenceChecks.some(item => item.id === "wechat-package-manifest" && item.details.runtimeEngine === "wechat-jsvm"));
+assert.ok(report.sourceEvidenceChecks.some(item => item.id === "douyin-package-manifest" && item.details.runtimeEngine === "douyin-jsvm"));
+assert.ok(report.sourceEvidenceChecks.some(item => item.id === "wechat-package-manifest" && item.details.commercialManifest === "closed-current-platform-baseline"));
+assert.ok(report.sourceEvidenceChecks.some(item => item.id === "douyin-package-manifest" && item.details.commercialManifest === "closed-current-platform-baseline"));
+assert.ok(report.sourceEvidenceChecks.some(item => item.id === "windows-runtime" && item.details.kind === "native-artifact"));
+assert.ok(report.sourceEvidenceChecks.some(item => item.id === "android-apk" && item.details.kind === "native-artifact"));
+assert.ok(report.sourceEvidenceChecks.some(item =>
+  item.id === "macos-static-export-gate" &&
+  item.details.kind === "native-export-gate" &&
+  item.details.command === "npm run test:macos-embedded-runtime",
+));
+assert.ok(report.sourceEvidenceChecks.some(item =>
+  item.id === "macos-target-export-gate" &&
+  item.details.kind === "native-export-gate" &&
+  item.details.command === "npm run test:godot-macos-embedded-export",
+));
 
 assert.deepEqual(
   report.manualAcceptance.map(item => `${item.id}:${item.status}`),
@@ -129,13 +98,7 @@ assert.deepEqual(
   ],
 );
 
-for (const pendingId of [
-  "ios-device",
-  "macos-runner",
-  "v8-backend",
-  "jsc-backend",
-  "quickjs-source-line-debugger",
-]) {
+for (const pendingId of ["ios-device", "macos-runner", "v8-backend", "jsc-backend", "quickjs-source-line-debugger"]) {
   assert.ok(report.remainingWork.some(item => item.id === pendingId), `最终报告必须保留未闭合项：${pendingId}`);
 }
 
@@ -151,7 +114,7 @@ assert.match(markdown, /原生 QuickJS-ng soak 与内存趋势门禁/);
 assert.match(markdown, /不得声明完整最终商业级全平台闭合/);
 assert.match(markdown, /微信、抖音、Godot 编辑器、Windows、Android/);
 assert.match(markdown, /QuickJS VM 源码行级暂停\/单步/);
-assert.doesNotMatch(markdown, /MVP|fallback/);
+assert.doesNotMatch(markdown, /MVP|fallback|�|锟|鍟|妗|璁|楠|闂|乣|乄|涓|寰|鎶|鏈|€/);
 
 console.log("Commercial final acceptance report regression passed.");
 

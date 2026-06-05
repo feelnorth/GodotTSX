@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 
 import {
   ButtonApi,
+  CharacterBody3DApi,
   GodotBridgeHost,
   GODOT_GENERATED_CLASS_REGISTRY,
   GODOT_GENERATED_PAPI_CLASS_DEFINITIONS,
@@ -84,11 +85,33 @@ for (const token of [
   "setPosition(value: GodotVector3)",
   "callLookAt(target: GodotVector3)",
   "export class RigidBody3DApi",
+  "export class CharacterBody3DApi",
+  "setVelocity(value: GodotVector3)",
+  "getVelocity(): Promise<GodotVector3>",
+  "callMoveAndSlide(): Promise<boolean>",
+  "export class RayCast3DApi",
+  "setTargetPosition(value: GodotVector3)",
+  "callIsColliding(): Promise<boolean>",
+  "callGetCollider(): Promise<Node3DApi>",
+  "export class AnimationPlayerApi",
+  "callPlay(name?: string)",
+  "callIsPlaying(): Promise<boolean>",
+  "export class AudioStreamPlayerApi",
+  "setStream(value: GodotPapiObjectProxy | ObjectRef | GodotObjectHandle)",
+  "callPlay(from_position?: number)",
+  "export class TimerApi",
+  "callStart(time_sec?: number)",
+  "onTimeout(callback: GodotSignalCallback)",
   "export class CompressedTexture2DApi",
   "export const GeneratedGodotClassRegistry",
   "getInput()",
   "setSize(value: GodotVector2)",
   "createColorRect()",
+  "createCharacterBody3D()",
+  "createRayCast3D()",
+  "createAnimationPlayer()",
+  "createAudioStreamPlayer()",
+  "createTimer()",
   "getResourceLoader()",
   "callGrabFocus()",
   "onPressed(callback: GodotSignalCallback)",
@@ -118,15 +141,23 @@ assert.equal(GODOT_GENERATED_CLASS_REGISTRY.Button, ButtonApi);
 assert.equal(GeneratedGodotClassRegistry.Button.className, "Button");
 assert.ok(GeneratedGodotClassRegistry.Button.properties.includes("text"));
 assert.ok(GeneratedGodotClassRegistry.Button.signals.includes("pressed"));
+assert.equal(GODOT_GENERATED_CLASS_REGISTRY.CharacterBody3D, CharacterBody3DApi);
 assert.equal(GODOT_GENERATED_SINGLETONS.Engine, "Engine");
 assert.equal(GODOT_GENERATED_SINGLETONS.ProjectSettings, "ProjectSettings");
 assert.equal(GODOT_GENERATED_SINGLETONS.Input, "Input");
 assert.equal(GODOT_GENERATED_SINGLETONS.Time, "Time");
 assert.equal(GeneratedGodotClassRegistry.Node3D.kind, "node");
 assert.equal(GeneratedGodotClassRegistry.RigidBody3D.inherits, "PhysicsBody3D");
+assert.equal(GeneratedGodotClassRegistry.CharacterBody3D.inherits, "PhysicsBody3D");
+assert.ok(GeneratedGodotClassRegistry.CharacterBody3D.properties.includes("velocity"));
+assert.ok(GeneratedGodotClassRegistry.RayCast3D.properties.includes("target_position"));
+assert.ok(GeneratedGodotClassRegistry.AnimationPlayer.methods.includes("play"));
+assert.ok(GeneratedGodotClassRegistry.AudioStreamPlayer.properties.includes("stream"));
+assert.ok(GeneratedGodotClassRegistry.Timer.signals.includes("timeout"));
 assert.equal(GeneratedGodotClassRegistry.CompressedTexture2D.kind, "resource");
 assert.ok(GeneratedGodotClassRegistry.Button.signals.includes("pressed"));
 assert.ok(GeneratedGodotInheritanceRegistry.RigidBody3D.includes("Node"));
+assert.ok(GeneratedGodotInheritanceRegistry.CharacterBody3D.includes("Node"));
 assert.ok(GODOT_GENERATED_PAPI_CLASS_DEFINITIONS.some(definition => definition.className === "Button"));
 assert.equal(typeof GeneratedGodotApi, "function");
 assert.equal(typeof registerGeneratedGodotClasses, "function");

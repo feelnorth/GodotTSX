@@ -20,8 +20,11 @@ import {
   type BridgeEvent,
   type BridgeResult,
   type BridgeTransport,
+  type AnimationPlayerApi,
+  type AudioStreamPlayerApi,
   type ButtonApi,
   type Camera3DApi,
+  type CharacterBody3DApi,
   type CompressedTexture2DApi,
   type DemoRuntimeState,
   type GodotApiOperation,
@@ -66,8 +69,10 @@ import {
   type MiniGameTouchPoint,
   type NodeRef,
   type PackedSceneRef,
+  type RayCast3DApi,
   type RigidBody3DApi,
   type SingletonRef,
+  type TimerApi,
 } from "../dist/js-core/index.js";
 
 function expectType<TValue>(_value: TValue): void {}
@@ -217,6 +222,11 @@ const buttonApiPromise: Promise<ButtonApi> = Promise.resolve(null as unknown as 
 const node3dApiPromise: Promise<Node3DApi> = Promise.resolve(null as unknown as Node3DApi);
 const camera3dApiPromise: Promise<Camera3DApi> = Promise.resolve(null as unknown as Camera3DApi);
 const rigidBody3dApiPromise: Promise<RigidBody3DApi> = Promise.resolve(null as unknown as RigidBody3DApi);
+const characterBody3dApiPromise: Promise<CharacterBody3DApi> = Promise.resolve(null as unknown as CharacterBody3DApi);
+const rayCast3dApiPromise: Promise<RayCast3DApi> = Promise.resolve(null as unknown as RayCast3DApi);
+const animationPlayerApiPromise: Promise<AnimationPlayerApi> = Promise.resolve(null as unknown as AnimationPlayerApi);
+const audioStreamPlayerApiPromise: Promise<AudioStreamPlayerApi> = Promise.resolve(null as unknown as AudioStreamPlayerApi);
+const timerApiPromise: Promise<TimerApi> = Promise.resolve(null as unknown as TimerApi);
 const compressedTexture2dApiPromise: Promise<CompressedTexture2DApi> = Promise.resolve(null as unknown as CompressedTexture2DApi);
 const node3dApi = new Node3DApi(apiClient, "node3d", "Node3D");
 expectType<GodotBridgeHost>(host);
@@ -228,12 +238,36 @@ expectType<Promise<ButtonApi>>(buttonApiPromise);
 expectType<Promise<Node3DApi>>(node3dApiPromise);
 expectType<Promise<Camera3DApi>>(camera3dApiPromise);
 expectType<Promise<RigidBody3DApi>>(rigidBody3dApiPromise);
+expectType<Promise<CharacterBody3DApi>>(characterBody3dApiPromise);
+expectType<Promise<RayCast3DApi>>(rayCast3dApiPromise);
+expectType<Promise<AnimationPlayerApi>>(animationPlayerApiPromise);
+expectType<Promise<AudioStreamPlayerApi>>(audioStreamPlayerApiPromise);
+expectType<Promise<TimerApi>>(timerApiPromise);
 expectType<Promise<CompressedTexture2DApi>>(compressedTexture2dApiPromise);
 expectType<Promise<GodotVector3>>(node3dApi.getPosition());
 expectType<Promise<void>>(node3dApi.setPosition(Vector3(1, 2, 3)));
 expectType<Promise<void>>(node3dApi.callLookAt(Vector3(0, 0, 0)));
 expectType<Node3DApi>(wrapGeneratedObjectRef(apiClient, { __godotType: "ObjectRef", handle: "node3d", className: "Node3D" }));
+const characterBody3dApi = null as unknown as CharacterBody3DApi;
+const rayCast3dApi = null as unknown as RayCast3DApi;
+const animationPlayerApi = null as unknown as AnimationPlayerApi;
+const audioStreamPlayerApi = null as unknown as AudioStreamPlayerApi;
+const timerApi = null as unknown as TimerApi;
+expectType<Promise<GodotVector3>>(characterBody3dApi.getVelocity());
+expectType<Promise<void>>(characterBody3dApi.setVelocity(Vector3(1, 2, 3)));
+expectType<Promise<boolean>>(characterBody3dApi.callMoveAndSlide());
+expectType<Promise<void>>(rayCast3dApi.setTargetPosition(Vector3(0, 0, -10)));
+expectType<Promise<boolean>>(rayCast3dApi.callIsColliding());
+expectType<Promise<Node3DApi>>(rayCast3dApi.callGetCollider());
+expectType<Promise<void>>(animationPlayerApi.callPlay("Run"));
+expectType<Promise<void>>(animationPlayerApi.callStop());
+expectType<Promise<boolean>>(animationPlayerApi.callIsPlaying());
+expectType<Promise<void>>(audioStreamPlayerApi.callPlay());
+expectType<Promise<void>>(audioStreamPlayerApi.callStop());
+expectType<Promise<void>>(timerApi.callStart());
+expectType<Promise<void>>(timerApi.callStop());
 expectType<readonly string[]>(GeneratedGodotInheritanceRegistry.RigidBody3D);
+expectType<readonly string[]>(GeneratedGodotInheritanceRegistry.CharacterBody3D);
 expectType<Promise<NodeRef>>(commercialApi.node.get("/root/Main"));
 expectType<Promise<PackedSceneRef>>(commercialApi.resource.loadPackedScene("res://scene.tscn"));
 expectType<Promise<SingletonRef>>(commercialApi.singleton.get("Engine"));

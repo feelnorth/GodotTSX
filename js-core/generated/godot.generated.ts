@@ -447,6 +447,190 @@ export class RigidBody3DApi extends ObjectRef {
   }
 }
 
+export class CharacterBody3DApi extends ObjectRef {
+  constructor(client: GodotApiClient, handle: string, className: string) {
+    super(client, handle, className);
+  }
+  get name(): Promise<string> {
+    return this.get<string>("name");
+  }
+  getName(): Promise<string> {
+    return this.get<string>("name");
+  }
+  setNameProperty(value: string): Promise<void> {
+    return this.set("name", toGeneratedPapiArg(value));
+  }
+  setName(value: string): Promise<void> {
+    return this.set("name", toGeneratedPapiArg(value));
+  }
+  get position(): Promise<GodotVector3> {
+    return this.get<GodotVector3>("position");
+  }
+  getPosition(): Promise<GodotVector3> {
+    return this.get<GodotVector3>("position");
+  }
+  setPositionProperty(value: GodotVector3): Promise<void> {
+    return this.set("position", toGeneratedPapiArg(value));
+  }
+  setPosition(value: GodotVector3): Promise<void> {
+    return this.set("position", toGeneratedPapiArg(value));
+  }
+  get velocity(): Promise<GodotVector3> {
+    return this.get<GodotVector3>("velocity");
+  }
+  getVelocity(): Promise<GodotVector3> {
+    return this.get<GodotVector3>("velocity");
+  }
+  setVelocityProperty(value: GodotVector3): Promise<void> {
+    return this.set("velocity", toGeneratedPapiArg(value));
+  }
+  setVelocity(value: GodotVector3): Promise<void> {
+    return this.set("velocity", toGeneratedPapiArg(value));
+  }
+  callGetClass(): Promise<string> {
+    const callArgs: GodotVariantInput[] = [];
+    return this.call<string>("get_class", callArgs);
+  }
+  callToString(): Promise<string> {
+    const callArgs: GodotVariantInput[] = [];
+    return this.call<string>("to_string", callArgs);
+  }
+  callAddChild(node: GodotPapiObjectProxy | ObjectRef | GodotObjectHandle): Promise<void> {
+    const callArgs: GodotVariantInput[] = [];
+    callArgs.push(toGeneratedPapiArg(node));
+    return this.call("add_child", callArgs).then(() => undefined);
+  }
+  callRemoveChild(node: GodotPapiObjectProxy | ObjectRef | GodotObjectHandle): Promise<void> {
+    const callArgs: GodotVariantInput[] = [];
+    callArgs.push(toGeneratedPapiArg(node));
+    return this.call("remove_child", callArgs).then(() => undefined);
+  }
+  callGetNode(path: string): Promise<NodeApi> {
+    const callArgs: GodotVariantInput[] = [];
+    callArgs.push(toGeneratedPapiArg(path));
+    return this.call<GodotObjectHandle>("get_node", callArgs).then(ref => wrapGeneratedObjectRef<NodeApi>(this.client, ref));
+  }
+  callQueueFree(): Promise<void> {
+    const callArgs: GodotVariantInput[] = [];
+    return this.call("queue_free", callArgs).then(() => undefined);
+  }
+  callLookAt(target: GodotVector3): Promise<void> {
+    const callArgs: GodotVariantInput[] = [];
+    callArgs.push(toGeneratedPapiArg(target));
+    return this.call("look_at", callArgs).then(() => undefined);
+  }
+  callMoveAndSlide(): Promise<boolean> {
+    const callArgs: GodotVariantInput[] = [];
+    return this.call<boolean>("move_and_slide", callArgs);
+  }
+  onReady(callback: GodotSignalCallback): Promise<SignalConnection> {
+    return this.connectRef("ready", callback);
+  }
+  onTreeExited(callback: GodotSignalCallback): Promise<SignalConnection> {
+    return this.connectRef("tree_exited", callback);
+  }
+}
+
+export class RayCast3DApi extends ObjectRef {
+  constructor(client: GodotApiClient, handle: string, className: string) {
+    super(client, handle, className);
+  }
+  get name(): Promise<string> {
+    return this.get<string>("name");
+  }
+  getName(): Promise<string> {
+    return this.get<string>("name");
+  }
+  setNameProperty(value: string): Promise<void> {
+    return this.set("name", toGeneratedPapiArg(value));
+  }
+  setName(value: string): Promise<void> {
+    return this.set("name", toGeneratedPapiArg(value));
+  }
+  get position(): Promise<GodotVector3> {
+    return this.get<GodotVector3>("position");
+  }
+  getPosition(): Promise<GodotVector3> {
+    return this.get<GodotVector3>("position");
+  }
+  setPositionProperty(value: GodotVector3): Promise<void> {
+    return this.set("position", toGeneratedPapiArg(value));
+  }
+  setPosition(value: GodotVector3): Promise<void> {
+    return this.set("position", toGeneratedPapiArg(value));
+  }
+  get enabled(): Promise<boolean> {
+    return this.get<boolean>("enabled");
+  }
+  getEnabled(): Promise<boolean> {
+    return this.get<boolean>("enabled");
+  }
+  setEnabledProperty(value: boolean): Promise<void> {
+    return this.set("enabled", toGeneratedPapiArg(value));
+  }
+  setEnabled(value: boolean): Promise<void> {
+    return this.set("enabled", toGeneratedPapiArg(value));
+  }
+  get target_position(): Promise<GodotVector3> {
+    return this.get<GodotVector3>("target_position");
+  }
+  getTargetPosition(): Promise<GodotVector3> {
+    return this.get<GodotVector3>("target_position");
+  }
+  setTargetPositionProperty(value: GodotVector3): Promise<void> {
+    return this.set("target_position", toGeneratedPapiArg(value));
+  }
+  setTargetPosition(value: GodotVector3): Promise<void> {
+    return this.set("target_position", toGeneratedPapiArg(value));
+  }
+  callGetClass(): Promise<string> {
+    const callArgs: GodotVariantInput[] = [];
+    return this.call<string>("get_class", callArgs);
+  }
+  callToString(): Promise<string> {
+    const callArgs: GodotVariantInput[] = [];
+    return this.call<string>("to_string", callArgs);
+  }
+  callAddChild(node: GodotPapiObjectProxy | ObjectRef | GodotObjectHandle): Promise<void> {
+    const callArgs: GodotVariantInput[] = [];
+    callArgs.push(toGeneratedPapiArg(node));
+    return this.call("add_child", callArgs).then(() => undefined);
+  }
+  callRemoveChild(node: GodotPapiObjectProxy | ObjectRef | GodotObjectHandle): Promise<void> {
+    const callArgs: GodotVariantInput[] = [];
+    callArgs.push(toGeneratedPapiArg(node));
+    return this.call("remove_child", callArgs).then(() => undefined);
+  }
+  callGetNode(path: string): Promise<NodeApi> {
+    const callArgs: GodotVariantInput[] = [];
+    callArgs.push(toGeneratedPapiArg(path));
+    return this.call<GodotObjectHandle>("get_node", callArgs).then(ref => wrapGeneratedObjectRef<NodeApi>(this.client, ref));
+  }
+  callQueueFree(): Promise<void> {
+    const callArgs: GodotVariantInput[] = [];
+    return this.call("queue_free", callArgs).then(() => undefined);
+  }
+  callLookAt(target: GodotVector3): Promise<void> {
+    const callArgs: GodotVariantInput[] = [];
+    callArgs.push(toGeneratedPapiArg(target));
+    return this.call("look_at", callArgs).then(() => undefined);
+  }
+  callIsColliding(): Promise<boolean> {
+    const callArgs: GodotVariantInput[] = [];
+    return this.call<boolean>("is_colliding", callArgs);
+  }
+  callGetCollider(): Promise<Node3DApi> {
+    const callArgs: GodotVariantInput[] = [];
+    return this.call<GodotObjectHandle>("get_collider", callArgs).then(ref => wrapGeneratedObjectRef<Node3DApi>(this.client, ref));
+  }
+  onReady(callback: GodotSignalCallback): Promise<SignalConnection> {
+    return this.connectRef("ready", callback);
+  }
+  onTreeExited(callback: GodotSignalCallback): Promise<SignalConnection> {
+    return this.connectRef("tree_exited", callback);
+  }
+}
+
 export class Area3DApi extends ObjectRef {
   constructor(client: GodotApiClient, handle: string, className: string) {
     super(client, handle, className);
@@ -527,6 +711,265 @@ export class Area3DApi extends ObjectRef {
   }
   onBodyEntered(callback: GodotSignalCallback): Promise<SignalConnection> {
     return this.connectRef("body_entered", callback);
+  }
+}
+
+export class AnimationPlayerApi extends ObjectRef {
+  constructor(client: GodotApiClient, handle: string, className: string) {
+    super(client, handle, className);
+  }
+  get name(): Promise<string> {
+    return this.get<string>("name");
+  }
+  getName(): Promise<string> {
+    return this.get<string>("name");
+  }
+  setNameProperty(value: string): Promise<void> {
+    return this.set("name", toGeneratedPapiArg(value));
+  }
+  setName(value: string): Promise<void> {
+    return this.set("name", toGeneratedPapiArg(value));
+  }
+  get current_animation(): Promise<string> {
+    return this.get<string>("current_animation");
+  }
+  getCurrentAnimation(): Promise<string> {
+    return this.get<string>("current_animation");
+  }
+  setCurrentAnimationProperty(value: string): Promise<void> {
+    return this.set("current_animation", toGeneratedPapiArg(value));
+  }
+  setCurrentAnimation(value: string): Promise<void> {
+    return this.set("current_animation", toGeneratedPapiArg(value));
+  }
+  callGetClass(): Promise<string> {
+    const callArgs: GodotVariantInput[] = [];
+    return this.call<string>("get_class", callArgs);
+  }
+  callToString(): Promise<string> {
+    const callArgs: GodotVariantInput[] = [];
+    return this.call<string>("to_string", callArgs);
+  }
+  callAddChild(node: GodotPapiObjectProxy | ObjectRef | GodotObjectHandle): Promise<void> {
+    const callArgs: GodotVariantInput[] = [];
+    callArgs.push(toGeneratedPapiArg(node));
+    return this.call("add_child", callArgs).then(() => undefined);
+  }
+  callRemoveChild(node: GodotPapiObjectProxy | ObjectRef | GodotObjectHandle): Promise<void> {
+    const callArgs: GodotVariantInput[] = [];
+    callArgs.push(toGeneratedPapiArg(node));
+    return this.call("remove_child", callArgs).then(() => undefined);
+  }
+  callGetNode(path: string): Promise<NodeApi> {
+    const callArgs: GodotVariantInput[] = [];
+    callArgs.push(toGeneratedPapiArg(path));
+    return this.call<GodotObjectHandle>("get_node", callArgs).then(ref => wrapGeneratedObjectRef<NodeApi>(this.client, ref));
+  }
+  callQueueFree(): Promise<void> {
+    const callArgs: GodotVariantInput[] = [];
+    return this.call("queue_free", callArgs).then(() => undefined);
+  }
+  callPlay(name?: string): Promise<void> {
+    const callArgs: GodotVariantInput[] = [];
+    if (name !== undefined) {
+      callArgs.push(toGeneratedPapiArg(name));
+    }
+    return this.call("play", callArgs).then(() => undefined);
+  }
+  callStop(): Promise<void> {
+    const callArgs: GodotVariantInput[] = [];
+    return this.call("stop", callArgs).then(() => undefined);
+  }
+  callIsPlaying(): Promise<boolean> {
+    const callArgs: GodotVariantInput[] = [];
+    return this.call<boolean>("is_playing", callArgs);
+  }
+  onReady(callback: GodotSignalCallback): Promise<SignalConnection> {
+    return this.connectRef("ready", callback);
+  }
+  onTreeExited(callback: GodotSignalCallback): Promise<SignalConnection> {
+    return this.connectRef("tree_exited", callback);
+  }
+  onAnimationFinished(callback: GodotSignalCallback): Promise<SignalConnection> {
+    return this.connectRef("animation_finished", callback);
+  }
+}
+
+export class AudioStreamPlayerApi extends ObjectRef {
+  constructor(client: GodotApiClient, handle: string, className: string) {
+    super(client, handle, className);
+  }
+  get name(): Promise<string> {
+    return this.get<string>("name");
+  }
+  getName(): Promise<string> {
+    return this.get<string>("name");
+  }
+  setNameProperty(value: string): Promise<void> {
+    return this.set("name", toGeneratedPapiArg(value));
+  }
+  setName(value: string): Promise<void> {
+    return this.set("name", toGeneratedPapiArg(value));
+  }
+  get stream(): Promise<ResourceApi> {
+    return this.get<GodotObjectHandle>("stream").then(ref => wrapGeneratedObjectRef<ResourceApi>(this.client, ref));
+  }
+  getStream(): Promise<ResourceApi> {
+    return this.get<GodotObjectHandle>("stream").then(ref => wrapGeneratedObjectRef<ResourceApi>(this.client, ref));
+  }
+  setStreamProperty(value: GodotPapiObjectProxy | ObjectRef | GodotObjectHandle): Promise<void> {
+    return this.set("stream", toGeneratedPapiArg(value));
+  }
+  setStream(value: GodotPapiObjectProxy | ObjectRef | GodotObjectHandle): Promise<void> {
+    return this.set("stream", toGeneratedPapiArg(value));
+  }
+  get volume_db(): Promise<number> {
+    return this.get<number>("volume_db");
+  }
+  getVolumeDb(): Promise<number> {
+    return this.get<number>("volume_db");
+  }
+  setVolumeDbProperty(value: number): Promise<void> {
+    return this.set("volume_db", toGeneratedPapiArg(value));
+  }
+  setVolumeDb(value: number): Promise<void> {
+    return this.set("volume_db", toGeneratedPapiArg(value));
+  }
+  callGetClass(): Promise<string> {
+    const callArgs: GodotVariantInput[] = [];
+    return this.call<string>("get_class", callArgs);
+  }
+  callToString(): Promise<string> {
+    const callArgs: GodotVariantInput[] = [];
+    return this.call<string>("to_string", callArgs);
+  }
+  callAddChild(node: GodotPapiObjectProxy | ObjectRef | GodotObjectHandle): Promise<void> {
+    const callArgs: GodotVariantInput[] = [];
+    callArgs.push(toGeneratedPapiArg(node));
+    return this.call("add_child", callArgs).then(() => undefined);
+  }
+  callRemoveChild(node: GodotPapiObjectProxy | ObjectRef | GodotObjectHandle): Promise<void> {
+    const callArgs: GodotVariantInput[] = [];
+    callArgs.push(toGeneratedPapiArg(node));
+    return this.call("remove_child", callArgs).then(() => undefined);
+  }
+  callGetNode(path: string): Promise<NodeApi> {
+    const callArgs: GodotVariantInput[] = [];
+    callArgs.push(toGeneratedPapiArg(path));
+    return this.call<GodotObjectHandle>("get_node", callArgs).then(ref => wrapGeneratedObjectRef<NodeApi>(this.client, ref));
+  }
+  callQueueFree(): Promise<void> {
+    const callArgs: GodotVariantInput[] = [];
+    return this.call("queue_free", callArgs).then(() => undefined);
+  }
+  callPlay(from_position?: number): Promise<void> {
+    const callArgs: GodotVariantInput[] = [];
+    if (from_position !== undefined) {
+      callArgs.push(toGeneratedPapiArg(from_position));
+    }
+    return this.call("play", callArgs).then(() => undefined);
+  }
+  callStop(): Promise<void> {
+    const callArgs: GodotVariantInput[] = [];
+    return this.call("stop", callArgs).then(() => undefined);
+  }
+  onReady(callback: GodotSignalCallback): Promise<SignalConnection> {
+    return this.connectRef("ready", callback);
+  }
+  onTreeExited(callback: GodotSignalCallback): Promise<SignalConnection> {
+    return this.connectRef("tree_exited", callback);
+  }
+  onFinished(callback: GodotSignalCallback): Promise<SignalConnection> {
+    return this.connectRef("finished", callback);
+  }
+}
+
+export class TimerApi extends ObjectRef {
+  constructor(client: GodotApiClient, handle: string, className: string) {
+    super(client, handle, className);
+  }
+  get name(): Promise<string> {
+    return this.get<string>("name");
+  }
+  getName(): Promise<string> {
+    return this.get<string>("name");
+  }
+  setNameProperty(value: string): Promise<void> {
+    return this.set("name", toGeneratedPapiArg(value));
+  }
+  setName(value: string): Promise<void> {
+    return this.set("name", toGeneratedPapiArg(value));
+  }
+  get wait_time(): Promise<number> {
+    return this.get<number>("wait_time");
+  }
+  getWaitTime(): Promise<number> {
+    return this.get<number>("wait_time");
+  }
+  setWaitTimeProperty(value: number): Promise<void> {
+    return this.set("wait_time", toGeneratedPapiArg(value));
+  }
+  setWaitTime(value: number): Promise<void> {
+    return this.set("wait_time", toGeneratedPapiArg(value));
+  }
+  get one_shot(): Promise<boolean> {
+    return this.get<boolean>("one_shot");
+  }
+  getOneShot(): Promise<boolean> {
+    return this.get<boolean>("one_shot");
+  }
+  setOneShotProperty(value: boolean): Promise<void> {
+    return this.set("one_shot", toGeneratedPapiArg(value));
+  }
+  setOneShot(value: boolean): Promise<void> {
+    return this.set("one_shot", toGeneratedPapiArg(value));
+  }
+  callGetClass(): Promise<string> {
+    const callArgs: GodotVariantInput[] = [];
+    return this.call<string>("get_class", callArgs);
+  }
+  callToString(): Promise<string> {
+    const callArgs: GodotVariantInput[] = [];
+    return this.call<string>("to_string", callArgs);
+  }
+  callAddChild(node: GodotPapiObjectProxy | ObjectRef | GodotObjectHandle): Promise<void> {
+    const callArgs: GodotVariantInput[] = [];
+    callArgs.push(toGeneratedPapiArg(node));
+    return this.call("add_child", callArgs).then(() => undefined);
+  }
+  callRemoveChild(node: GodotPapiObjectProxy | ObjectRef | GodotObjectHandle): Promise<void> {
+    const callArgs: GodotVariantInput[] = [];
+    callArgs.push(toGeneratedPapiArg(node));
+    return this.call("remove_child", callArgs).then(() => undefined);
+  }
+  callGetNode(path: string): Promise<NodeApi> {
+    const callArgs: GodotVariantInput[] = [];
+    callArgs.push(toGeneratedPapiArg(path));
+    return this.call<GodotObjectHandle>("get_node", callArgs).then(ref => wrapGeneratedObjectRef<NodeApi>(this.client, ref));
+  }
+  callQueueFree(): Promise<void> {
+    const callArgs: GodotVariantInput[] = [];
+    return this.call("queue_free", callArgs).then(() => undefined);
+  }
+  callStart(time_sec?: number): Promise<void> {
+    const callArgs: GodotVariantInput[] = [];
+    if (time_sec !== undefined) {
+      callArgs.push(toGeneratedPapiArg(time_sec));
+    }
+    return this.call("start", callArgs).then(() => undefined);
+  }
+  callStop(): Promise<void> {
+    const callArgs: GodotVariantInput[] = [];
+    return this.call("stop", callArgs).then(() => undefined);
+  }
+  onReady(callback: GodotSignalCallback): Promise<SignalConnection> {
+    return this.connectRef("ready", callback);
+  }
+  onTreeExited(callback: GodotSignalCallback): Promise<SignalConnection> {
+    return this.connectRef("tree_exited", callback);
+  }
+  onTimeout(callback: GodotSignalCallback): Promise<SignalConnection> {
+    return this.connectRef("timeout", callback);
   }
 }
 
@@ -1921,6 +2364,208 @@ export const GODOT_GENERATED_PAPI_CLASS_DEFINITIONS: readonly GodotPapiClassDefi
     ]
   },
   {
+    "className": "CharacterBody3D",
+    "superClassName": "PhysicsBody3D",
+    "kind": "node",
+    "properties": [
+      {
+        "name": "name",
+        "godotName": "name",
+        "type": "String",
+        "readOnly": false
+      },
+      {
+        "name": "position",
+        "godotName": "position",
+        "type": "Vector3",
+        "readOnly": false
+      },
+      {
+        "name": "velocity",
+        "godotName": "velocity",
+        "type": "Vector3",
+        "readOnly": false
+      }
+    ],
+    "methods": [
+      {
+        "name": "getClass",
+        "godotName": "get_class",
+        "returnType": "String",
+        "argumentTypes": []
+      },
+      {
+        "name": "toString",
+        "godotName": "to_string",
+        "returnType": "String",
+        "argumentTypes": []
+      },
+      {
+        "name": "addChild",
+        "godotName": "add_child",
+        "returnType": "void",
+        "argumentTypes": [
+          "Node"
+        ]
+      },
+      {
+        "name": "removeChild",
+        "godotName": "remove_child",
+        "returnType": "void",
+        "argumentTypes": [
+          "Node"
+        ]
+      },
+      {
+        "name": "getNode",
+        "godotName": "get_node",
+        "returnType": "Node",
+        "argumentTypes": [
+          "NodePath"
+        ]
+      },
+      {
+        "name": "queueFree",
+        "godotName": "queue_free",
+        "returnType": "void",
+        "argumentTypes": []
+      },
+      {
+        "name": "lookAt",
+        "godotName": "look_at",
+        "returnType": "void",
+        "argumentTypes": [
+          "Vector3"
+        ]
+      },
+      {
+        "name": "moveAndSlide",
+        "godotName": "move_and_slide",
+        "returnType": "bool",
+        "argumentTypes": []
+      }
+    ],
+    "signals": [
+      {
+        "name": "ready",
+        "godotName": "ready",
+        "argumentTypes": []
+      },
+      {
+        "name": "treeExited",
+        "godotName": "tree_exited",
+        "argumentTypes": []
+      }
+    ]
+  },
+  {
+    "className": "RayCast3D",
+    "superClassName": "Node3D",
+    "kind": "node",
+    "properties": [
+      {
+        "name": "name",
+        "godotName": "name",
+        "type": "String",
+        "readOnly": false
+      },
+      {
+        "name": "position",
+        "godotName": "position",
+        "type": "Vector3",
+        "readOnly": false
+      },
+      {
+        "name": "enabled",
+        "godotName": "enabled",
+        "type": "bool",
+        "readOnly": false
+      },
+      {
+        "name": "target_position",
+        "godotName": "target_position",
+        "type": "Vector3",
+        "readOnly": false
+      }
+    ],
+    "methods": [
+      {
+        "name": "getClass",
+        "godotName": "get_class",
+        "returnType": "String",
+        "argumentTypes": []
+      },
+      {
+        "name": "toString",
+        "godotName": "to_string",
+        "returnType": "String",
+        "argumentTypes": []
+      },
+      {
+        "name": "addChild",
+        "godotName": "add_child",
+        "returnType": "void",
+        "argumentTypes": [
+          "Node"
+        ]
+      },
+      {
+        "name": "removeChild",
+        "godotName": "remove_child",
+        "returnType": "void",
+        "argumentTypes": [
+          "Node"
+        ]
+      },
+      {
+        "name": "getNode",
+        "godotName": "get_node",
+        "returnType": "Node",
+        "argumentTypes": [
+          "NodePath"
+        ]
+      },
+      {
+        "name": "queueFree",
+        "godotName": "queue_free",
+        "returnType": "void",
+        "argumentTypes": []
+      },
+      {
+        "name": "lookAt",
+        "godotName": "look_at",
+        "returnType": "void",
+        "argumentTypes": [
+          "Vector3"
+        ]
+      },
+      {
+        "name": "isColliding",
+        "godotName": "is_colliding",
+        "returnType": "bool",
+        "argumentTypes": []
+      },
+      {
+        "name": "getCollider",
+        "godotName": "get_collider",
+        "returnType": "Node3D",
+        "argumentTypes": []
+      }
+    ],
+    "signals": [
+      {
+        "name": "ready",
+        "godotName": "ready",
+        "argumentTypes": []
+      },
+      {
+        "name": "treeExited",
+        "godotName": "tree_exited",
+        "argumentTypes": []
+      }
+    ]
+  },
+  {
     "className": "Area3D",
     "superClassName": "Node3D",
     "kind": "node",
@@ -2013,6 +2658,308 @@ export const GODOT_GENERATED_PAPI_CLASS_DEFINITIONS: readonly GodotPapiClassDefi
         "argumentTypes": [
           "Node"
         ]
+      }
+    ]
+  },
+  {
+    "className": "AnimationPlayer",
+    "superClassName": "Node",
+    "kind": "node",
+    "properties": [
+      {
+        "name": "name",
+        "godotName": "name",
+        "type": "String",
+        "readOnly": false
+      },
+      {
+        "name": "current_animation",
+        "godotName": "current_animation",
+        "type": "String",
+        "readOnly": false
+      }
+    ],
+    "methods": [
+      {
+        "name": "getClass",
+        "godotName": "get_class",
+        "returnType": "String",
+        "argumentTypes": []
+      },
+      {
+        "name": "toString",
+        "godotName": "to_string",
+        "returnType": "String",
+        "argumentTypes": []
+      },
+      {
+        "name": "addChild",
+        "godotName": "add_child",
+        "returnType": "void",
+        "argumentTypes": [
+          "Node"
+        ]
+      },
+      {
+        "name": "removeChild",
+        "godotName": "remove_child",
+        "returnType": "void",
+        "argumentTypes": [
+          "Node"
+        ]
+      },
+      {
+        "name": "getNode",
+        "godotName": "get_node",
+        "returnType": "Node",
+        "argumentTypes": [
+          "NodePath"
+        ]
+      },
+      {
+        "name": "queueFree",
+        "godotName": "queue_free",
+        "returnType": "void",
+        "argumentTypes": []
+      },
+      {
+        "name": "play",
+        "godotName": "play",
+        "returnType": "void",
+        "argumentTypes": [
+          "StringName"
+        ]
+      },
+      {
+        "name": "stop",
+        "godotName": "stop",
+        "returnType": "void",
+        "argumentTypes": []
+      },
+      {
+        "name": "isPlaying",
+        "godotName": "is_playing",
+        "returnType": "bool",
+        "argumentTypes": []
+      }
+    ],
+    "signals": [
+      {
+        "name": "ready",
+        "godotName": "ready",
+        "argumentTypes": []
+      },
+      {
+        "name": "treeExited",
+        "godotName": "tree_exited",
+        "argumentTypes": []
+      },
+      {
+        "name": "animationFinished",
+        "godotName": "animation_finished",
+        "argumentTypes": [
+          "StringName"
+        ]
+      }
+    ]
+  },
+  {
+    "className": "AudioStreamPlayer",
+    "superClassName": "Node",
+    "kind": "node",
+    "properties": [
+      {
+        "name": "name",
+        "godotName": "name",
+        "type": "String",
+        "readOnly": false
+      },
+      {
+        "name": "stream",
+        "godotName": "stream",
+        "type": "Resource",
+        "readOnly": false
+      },
+      {
+        "name": "volume_db",
+        "godotName": "volume_db",
+        "type": "float",
+        "readOnly": false
+      }
+    ],
+    "methods": [
+      {
+        "name": "getClass",
+        "godotName": "get_class",
+        "returnType": "String",
+        "argumentTypes": []
+      },
+      {
+        "name": "toString",
+        "godotName": "to_string",
+        "returnType": "String",
+        "argumentTypes": []
+      },
+      {
+        "name": "addChild",
+        "godotName": "add_child",
+        "returnType": "void",
+        "argumentTypes": [
+          "Node"
+        ]
+      },
+      {
+        "name": "removeChild",
+        "godotName": "remove_child",
+        "returnType": "void",
+        "argumentTypes": [
+          "Node"
+        ]
+      },
+      {
+        "name": "getNode",
+        "godotName": "get_node",
+        "returnType": "Node",
+        "argumentTypes": [
+          "NodePath"
+        ]
+      },
+      {
+        "name": "queueFree",
+        "godotName": "queue_free",
+        "returnType": "void",
+        "argumentTypes": []
+      },
+      {
+        "name": "play",
+        "godotName": "play",
+        "returnType": "void",
+        "argumentTypes": [
+          "float"
+        ]
+      },
+      {
+        "name": "stop",
+        "godotName": "stop",
+        "returnType": "void",
+        "argumentTypes": []
+      }
+    ],
+    "signals": [
+      {
+        "name": "ready",
+        "godotName": "ready",
+        "argumentTypes": []
+      },
+      {
+        "name": "treeExited",
+        "godotName": "tree_exited",
+        "argumentTypes": []
+      },
+      {
+        "name": "finished",
+        "godotName": "finished",
+        "argumentTypes": []
+      }
+    ]
+  },
+  {
+    "className": "Timer",
+    "superClassName": "Node",
+    "kind": "node",
+    "properties": [
+      {
+        "name": "name",
+        "godotName": "name",
+        "type": "String",
+        "readOnly": false
+      },
+      {
+        "name": "wait_time",
+        "godotName": "wait_time",
+        "type": "float",
+        "readOnly": false
+      },
+      {
+        "name": "one_shot",
+        "godotName": "one_shot",
+        "type": "bool",
+        "readOnly": false
+      }
+    ],
+    "methods": [
+      {
+        "name": "getClass",
+        "godotName": "get_class",
+        "returnType": "String",
+        "argumentTypes": []
+      },
+      {
+        "name": "toString",
+        "godotName": "to_string",
+        "returnType": "String",
+        "argumentTypes": []
+      },
+      {
+        "name": "addChild",
+        "godotName": "add_child",
+        "returnType": "void",
+        "argumentTypes": [
+          "Node"
+        ]
+      },
+      {
+        "name": "removeChild",
+        "godotName": "remove_child",
+        "returnType": "void",
+        "argumentTypes": [
+          "Node"
+        ]
+      },
+      {
+        "name": "getNode",
+        "godotName": "get_node",
+        "returnType": "Node",
+        "argumentTypes": [
+          "NodePath"
+        ]
+      },
+      {
+        "name": "queueFree",
+        "godotName": "queue_free",
+        "returnType": "void",
+        "argumentTypes": []
+      },
+      {
+        "name": "start",
+        "godotName": "start",
+        "returnType": "void",
+        "argumentTypes": [
+          "float"
+        ]
+      },
+      {
+        "name": "stop",
+        "godotName": "stop",
+        "returnType": "void",
+        "argumentTypes": []
+      }
+    ],
+    "signals": [
+      {
+        "name": "ready",
+        "godotName": "ready",
+        "argumentTypes": []
+      },
+      {
+        "name": "treeExited",
+        "godotName": "tree_exited",
+        "argumentTypes": []
+      },
+      {
+        "name": "timeout",
+        "godotName": "timeout",
+        "argumentTypes": []
       }
     ]
   },
@@ -3121,6 +4068,58 @@ export const GeneratedGodotClassRegistry =
     ],
     "enums": []
   },
+  "CharacterBody3D": {
+    "className": "CharacterBody3D",
+    "inherits": "PhysicsBody3D",
+    "kind": "node",
+    "methods": [
+      "get_class",
+      "to_string",
+      "add_child",
+      "remove_child",
+      "get_node",
+      "queue_free",
+      "look_at",
+      "move_and_slide"
+    ],
+    "properties": [
+      "name",
+      "position",
+      "velocity"
+    ],
+    "signals": [
+      "ready",
+      "tree_exited"
+    ],
+    "enums": []
+  },
+  "RayCast3D": {
+    "className": "RayCast3D",
+    "inherits": "Node3D",
+    "kind": "node",
+    "methods": [
+      "get_class",
+      "to_string",
+      "add_child",
+      "remove_child",
+      "get_node",
+      "queue_free",
+      "look_at",
+      "is_colliding",
+      "get_collider"
+    ],
+    "properties": [
+      "name",
+      "position",
+      "enabled",
+      "target_position"
+    ],
+    "signals": [
+      "ready",
+      "tree_exited"
+    ],
+    "enums": []
+  },
   "Area3D": {
     "className": "Area3D",
     "inherits": "Node3D",
@@ -3143,6 +4142,84 @@ export const GeneratedGodotClassRegistry =
       "ready",
       "tree_exited",
       "body_entered"
+    ],
+    "enums": []
+  },
+  "AnimationPlayer": {
+    "className": "AnimationPlayer",
+    "inherits": "Node",
+    "kind": "node",
+    "methods": [
+      "get_class",
+      "to_string",
+      "add_child",
+      "remove_child",
+      "get_node",
+      "queue_free",
+      "play",
+      "stop",
+      "is_playing"
+    ],
+    "properties": [
+      "name",
+      "current_animation"
+    ],
+    "signals": [
+      "ready",
+      "tree_exited",
+      "animation_finished"
+    ],
+    "enums": []
+  },
+  "AudioStreamPlayer": {
+    "className": "AudioStreamPlayer",
+    "inherits": "Node",
+    "kind": "node",
+    "methods": [
+      "get_class",
+      "to_string",
+      "add_child",
+      "remove_child",
+      "get_node",
+      "queue_free",
+      "play",
+      "stop"
+    ],
+    "properties": [
+      "name",
+      "stream",
+      "volume_db"
+    ],
+    "signals": [
+      "ready",
+      "tree_exited",
+      "finished"
+    ],
+    "enums": []
+  },
+  "Timer": {
+    "className": "Timer",
+    "inherits": "Node",
+    "kind": "node",
+    "methods": [
+      "get_class",
+      "to_string",
+      "add_child",
+      "remove_child",
+      "get_node",
+      "queue_free",
+      "start",
+      "stop"
+    ],
+    "properties": [
+      "name",
+      "wait_time",
+      "one_shot"
+    ],
+    "signals": [
+      "ready",
+      "tree_exited",
+      "timeout"
     ],
     "enums": []
   },
@@ -3490,9 +4567,37 @@ export const GeneratedGodotInheritanceRegistry =
     "Node",
     "Object"
   ],
+  "CharacterBody3D": [
+    "CharacterBody3D",
+    "PhysicsBody3D",
+    "Node3D",
+    "Node",
+    "Object"
+  ],
+  "RayCast3D": [
+    "RayCast3D",
+    "Node3D",
+    "Node",
+    "Object"
+  ],
   "Area3D": [
     "Area3D",
     "Node3D",
+    "Node",
+    "Object"
+  ],
+  "AnimationPlayer": [
+    "AnimationPlayer",
+    "Node",
+    "Object"
+  ],
+  "AudioStreamPlayer": [
+    "AudioStreamPlayer",
+    "Node",
+    "Object"
+  ],
+  "Timer": [
+    "Timer",
     "Node",
     "Object"
   ],
@@ -3586,7 +4691,12 @@ export const GODOT_GENERATED_CLASS_REGISTRY = {
   "MeshInstance3D": MeshInstance3DApi,
   "PhysicsBody3D": PhysicsBody3DApi,
   "RigidBody3D": RigidBody3DApi,
+  "CharacterBody3D": CharacterBody3DApi,
+  "RayCast3D": RayCast3DApi,
   "Area3D": Area3DApi,
+  "AnimationPlayer": AnimationPlayerApi,
+  "AudioStreamPlayer": AudioStreamPlayerApi,
+  "Timer": TimerApi,
   "Control": ControlApi,
   "Label": LabelApi,
   "Button": ButtonApi,
@@ -3670,8 +4780,23 @@ export class GeneratedGodotApi {
   createRigidBody3D(): Promise<RigidBody3DApi> {
     return this.runtime.createObject("RigidBody3D").then(ref => wrapGeneratedPapiObject<RigidBody3DApi>(this.runtime, ref));
   }
+  createCharacterBody3D(): Promise<CharacterBody3DApi> {
+    return this.runtime.createObject("CharacterBody3D").then(ref => wrapGeneratedPapiObject<CharacterBody3DApi>(this.runtime, ref));
+  }
+  createRayCast3D(): Promise<RayCast3DApi> {
+    return this.runtime.createObject("RayCast3D").then(ref => wrapGeneratedPapiObject<RayCast3DApi>(this.runtime, ref));
+  }
   createArea3D(): Promise<Area3DApi> {
     return this.runtime.createObject("Area3D").then(ref => wrapGeneratedPapiObject<Area3DApi>(this.runtime, ref));
+  }
+  createAnimationPlayer(): Promise<AnimationPlayerApi> {
+    return this.runtime.createObject("AnimationPlayer").then(ref => wrapGeneratedPapiObject<AnimationPlayerApi>(this.runtime, ref));
+  }
+  createAudioStreamPlayer(): Promise<AudioStreamPlayerApi> {
+    return this.runtime.createObject("AudioStreamPlayer").then(ref => wrapGeneratedPapiObject<AudioStreamPlayerApi>(this.runtime, ref));
+  }
+  createTimer(): Promise<TimerApi> {
+    return this.runtime.createObject("Timer").then(ref => wrapGeneratedPapiObject<TimerApi>(this.runtime, ref));
   }
   createControl(): Promise<ControlApi> {
     return this.runtime.createObject("Control").then(ref => wrapGeneratedPapiObject<ControlApi>(this.runtime, ref));
