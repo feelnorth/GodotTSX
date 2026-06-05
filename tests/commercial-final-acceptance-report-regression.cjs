@@ -1,0 +1,113 @@
+#!/usr/bin/env node
+"use strict";
+
+const assert = require("node:assert/strict");
+const childProcess = require("node:child_process");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const root = path.resolve(__dirname, "..");
+const packageJson = readJson("package.json");
+const generator = path.join(root, "tools", "commercial-final-acceptance-report", "generate-commercial-final-acceptance-report.cjs");
+const reportJsonPath = ".generated-checks/commercial-final-acceptance/commercial-final-acceptance-report.json";
+const reportMarkdownPath = ".generated-checks/commercial-final-acceptance/commercial-final-acceptance-report.md";
+
+assert.equal(
+  packageJson.scripts["test:commercial-final-acceptance-report"],
+  "node tests/commercial-final-acceptance-report-regression.cjs",
+);
+
+const result = childProcess.spawnSync(process.execPath, [generator], {
+  cwd: root,
+  encoding: "utf8",
+});
+if (result.stdout) process.stdout.write(result.stdout);
+if (result.stderr) process.stderr.write(result.stderr);
+if (result.error) {
+  throw result.error;
+}
+assert.equal(result.status, 0, "最终商业验收报告必须能重新生成。");
+
+const report = readJson(reportJsonPath);
+const markdown = fs.readFileSync(path.join(root, reportMarkdownPath), "utf8");
+
+assert.equal(report.schemaVersion, 1);
+assert.equal(report.generatedBy, "tools/commercial-final-acceptance-report/generate-commercial-final-acceptance-report.cjs");
+assert.equal(report.boundarySource, "docs/project/commercial-acceptance-boundary.json");
+assert.match(report.git.commit, /^[0-9a-f]{7,40}$/);
+assert.equal(report.conclusion.currentBaselineReadyForManualAcceptance, true);
+assert.equal(report.conclusion.finalFullPlatformCommercialClosed, false);
+assert.equal(report.conclusion.finalBlocker, "ios-macos-validation-required");
+assert.deepEqual(report.conclusion.closedBaselinePlatforms, [
+  "godot-editor",
+  "wechat",
+  "douyin",
+  "windows",
+  "android",
+]);
+
+for (const gate of [
+  "test:commercial-acceptance-boundary",
+  "test:commercial",
+  "test:cross-platform-commercial-acceptance-regression",
+  "test:cross-platform-commercial-acceptance",
+  "test:godot-ts-commercial-dev-workflow",
+  "test:godot-ts-editor-debugger-commercial",
+  "test:godot-ts-debugger-editor-panel",
+]) {
+  assert.ok(
+    report.automaticGatePlan.some(item => item.script === gate),
+    `最终报告必须列出自动门禁：${gate}`,
+  );
+  assert.ok(packageJson.scripts[gate], `package.json 必须存在自动门禁：${gate}`);
+}
+
+for (const evidence of report.sourceEvidenceChecks) {
+  assert.equal(evidence.exists, true, `证据文件必须存在：${evidence.path}`);
+}
+
+assert.ok(
+  report.sourceEvidenceChecks.some(item => item.id === "wechat-package-manifest" && item.details.runtimeEngine === "wechat-jsvm"),
+);
+assert.ok(
+  report.sourceEvidenceChecks.some(item => item.id === "douyin-package-manifest" && item.details.runtimeEngine === "douyin-jsvm"),
+);
+assert.ok(
+  report.sourceEvidenceChecks.some(item => item.id === "windows-runtime" && item.details.kind === "native-artifact"),
+);
+assert.ok(
+  report.sourceEvidenceChecks.some(item => item.id === "android-apk" && item.details.kind === "native-artifact"),
+);
+
+assert.deepEqual(
+  report.manualAcceptance.map(item => `${item.id}:${item.status}`),
+  [
+    "wechat-basketball:passed",
+    "douyin-basketball:passed",
+    "windows-basketball:passed",
+    "android-device-apk:passed",
+  ],
+);
+
+for (const pendingId of [
+  "ios-device",
+  "macos-runner",
+  "v8-backend",
+  "jsc-backend",
+  "quickjs-source-line-debugger",
+]) {
+  assert.ok(report.remainingWork.some(item => item.id === pendingId), `最终报告必须保留未闭合项：${pendingId}`);
+}
+
+assert.match(markdown, /# 最终商业验收报告/);
+assert.match(markdown, /当前可通知人工验收范围/);
+assert.match(markdown, /不得声明完整最终商业级全平台闭合/);
+assert.match(markdown, /微信、抖音、Godot 编辑器、Windows、Android/);
+assert.match(markdown, /QuickJS VM 源码行级暂停\/单步/);
+assert.doesNotMatch(markdown, /MVP|fallback/);
+
+console.log("Commercial final acceptance report regression passed.");
+
+function readJson(relativePath) {
+  return JSON.parse(fs.readFileSync(path.join(root, relativePath), "utf8"));
+}
