@@ -37,6 +37,7 @@ assert.ok(pending, "quickjs-vm-step-debugger boundary item is required.");
 assert.notEqual(pending.status, "closed");
 assert.match(pending.reason, /VM hook/);
 assert.match(pending.reason, /VM 单步暂停基础/);
+assert.match(pending.reason, /VM 源码行 step 基础/);
 assert.match(pending.reason, /source map 回源位置/);
 
 console.log("QuickJS VM debug hook regression passed.");

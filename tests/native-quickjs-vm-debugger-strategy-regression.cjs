@@ -25,17 +25,22 @@ assert.match(quickjsHeader, /set_debug_hook_breakpoint\(const Dictionary &breakp
 assert.match(quickjsHeader, /clear_debug_hook_breakpoint\(const Dictionary &breakpoint\)/);
 assert.match(quickjsHeader, /clear_debug_hook_breakpoints\(\)/);
 assert.match(quickjsHeader, /step_debug_hook\(\)/);
+assert.match(quickjsHeader, /step_debug_hook_source_line\(const Dictionary &origin\)/);
 assert.match(quickjsHeader, /get_last_debug_hook_pause\(\) const/);
 assert.match(quickjsHeader, /clear_debug_hook_pause_state\(\)/);
 assert.match(quickjsHeader, /debug_hook_breakpoints/);
 assert.match(quickjsHeader, /debug_hook_step_mode/);
+assert.match(quickjsHeader, /debug_hook_source_line_step_mode/);
+assert.match(quickjsHeader, /debug_hook_source_line_step_origin/);
 assert.match(quickjsHeader, /last_debug_hook_pause/);
 assert.match(quickjsHeader, /should_pause_for_debug_hook_event\(const Dictionary &event\)/);
 
 assert.match(quickjsSource, /debugger_quickjs_vm_breakpoint_pause/);
 assert.match(quickjsSource, /debugger_quickjs_vm_step_pause/);
+assert.match(quickjsSource, /debugger_quickjs_vm_source_line_step_pause/);
 assert.match(quickjsSource, /vmHookBreakpoint/);
 assert.match(quickjsSource, /vmHookStep/);
+assert.match(quickjsSource, /vmHookSourceLineStep/);
 assert.match(quickjsSource, /generatedLine/);
 assert.match(quickjsSource, /generatedColumn/);
 assert.match(quickjsSource, /generatedSourcePath/);
@@ -48,11 +53,14 @@ assert.match(quickjsSource, /hitCondition/);
 assert.match(quickjsSource, /return 1;/);
 
 assert.match(runtimeHeader, /step_quickjs_vm_debug_hook\(\)/);
+assert.match(runtimeHeader, /step_quickjs_vm_source_line\(\)/);
 assert.match(runtimeSource, /ClassDB::bind_method\(D_METHOD\("step_quickjs_vm_debug_hook"/);
+assert.match(runtimeSource, /ClassDB::bind_method\(D_METHOD\("step_quickjs_vm_source_line"/);
 assert.match(runtimeSource, /quickjs\.set_debug_hook_breakpoint\(normalized\)/);
 assert.match(runtimeSource, /quickjs\.clear_debug_hook_breakpoint\(breakpoint\)/);
 assert.match(runtimeSource, /quickjs\.clear_debug_hook_breakpoints\(\)/);
 assert.match(runtimeSource, /quickjs\.step_debug_hook\(\)/);
+assert.match(runtimeSource, /quickjs\.step_debug_hook_source_line\(debug_pause_reason\)/);
 assert.match(runtimeSource, /quickjs\.get_last_debug_hook_pause\(\)/);
 assert.match(runtimeSource, /quickjs\.clear_debug_hook_pause_state\(\)/);
 assert.match(runtimeSource, /debugger_quickjs_vm_pause/);

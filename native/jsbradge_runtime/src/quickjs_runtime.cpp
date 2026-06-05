@@ -250,10 +250,14 @@ Dictionary QuickJsRuntime::clear_debug_hook_breakpoint(const Dictionary &breakpo
 void QuickJsRuntime::clear_debug_hook_breakpoints() {
   debug_hook_breakpoints.clear();
   debug_hook_step_mode = false;
+  debug_hook_source_line_step_mode = false;
+  debug_hook_source_line_step_origin.clear();
   last_debug_hook_pause.clear();
 }
 
 Dictionary QuickJsRuntime::step_debug_hook() {
+  debug_hook_source_line_step_mode = false;
+  debug_hook_source_line_step_origin.clear();
   debug_hook_step_mode = true;
   enable_debug_hook();
 
@@ -261,6 +265,20 @@ Dictionary QuickJsRuntime::step_debug_hook() {
   result["ok"] = true;
   result["vmHookStep"] = true;
   result["enabled"] = debug_hook_enabled;
+  return result;
+}
+
+Dictionary QuickJsRuntime::step_debug_hook_source_line(const Dictionary &origin) {
+  debug_hook_step_mode = false;
+  debug_hook_source_line_step_mode = true;
+  debug_hook_source_line_step_origin = origin.duplicate(true);
+  enable_debug_hook();
+
+  Dictionary result;
+  result["ok"] = true;
+  result["vmHookSourceLineStep"] = true;
+  result["enabled"] = debug_hook_enabled;
+  result["origin"] = debug_hook_source_line_step_origin.duplicate(true);
   return result;
 }
 
@@ -274,6 +292,8 @@ void QuickJsRuntime::clear_last_debug_hook_pause() {
 
 void QuickJsRuntime::clear_debug_hook_pause_state() {
   debug_hook_step_mode = false;
+  debug_hook_source_line_step_mode = false;
+  debug_hook_source_line_step_origin.clear();
   last_debug_hook_pause.clear();
 }
 
@@ -296,6 +316,8 @@ Dictionary QuickJsRuntime::get_runtime_stats() const {
   debug_hook["schemaVersion"] = "jsbradge-quickjs-vm-debug-hook-v1";
   debug_hook["breakpointCount"] = int64_t(debug_hook_breakpoints.size());
   debug_hook["stepMode"] = debug_hook_step_mode;
+  debug_hook["sourceLineStepMode"] = debug_hook_source_line_step_mode;
+  debug_hook["sourceLineStepOrigin"] = debug_hook_source_line_step_origin.duplicate(true);
   debug_hook["lastPause"] = last_debug_hook_pause.duplicate(true);
   stats["quickjsVmDebugHook"] = debug_hook;
   return stats;
@@ -354,6 +376,8 @@ void QuickJsRuntime::dispose() {
   debug_hook_events.clear();
   debug_hook_breakpoints.clear();
   debug_hook_step_mode = false;
+  debug_hook_source_line_step_mode = false;
+  debug_hook_source_line_step_origin.clear();
   last_debug_hook_pause.clear();
 }
 
@@ -410,6 +434,25 @@ bool QuickJsRuntime::should_pause_for_debug_hook_event(const Dictionary &event) 
   const String event_source_path = String(event.get("filename", ""));
   if (is_debug_hook_internal_source(event_source_path)) {
     return false;
+  }
+
+  if (debug_hook_source_line_step_mode) {
+    const String origin_source = String(debug_hook_source_line_step_origin.get("sourceMapIdentity",
+        debug_hook_source_line_step_origin.get("mappedSourcePath", debug_hook_source_line_step_origin.get("sourcePath", ""))));
+    const int64_t origin_line = int64_t(debug_hook_source_line_step_origin.get("mappedLine",
+        debug_hook_source_line_step_origin.get("line", 0)));
+    const String event_source = String(event.get("sourceMapIdentity", event.get("mappedSourcePath", event_source_path)));
+    const int64_t event_line = int64_t(event.get("mappedLine", event.get("line", 0)));
+    if (origin_source.is_empty() || origin_line <= 0 || event_source != origin_source || event_line != origin_line) {
+      debug_hook_source_line_step_mode = false;
+      debug_hook_source_line_step_origin.clear();
+      last_debug_hook_pause = event.duplicate(true);
+      last_debug_hook_pause["code"] = "debugger_quickjs_vm_source_line_step_pause";
+      last_debug_hook_pause["vmHookSourceLineStep"] = true;
+      last_debug_hook_pause["vmHookStep"] = false;
+      last_debug_hook_pause["vmHookBreakpoint"] = false;
+      return true;
+    }
   }
 
   if (debug_hook_step_mode) {

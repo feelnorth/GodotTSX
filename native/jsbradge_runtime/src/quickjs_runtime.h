@@ -31,6 +31,7 @@ public:
   Dictionary clear_debug_hook_breakpoint(const Dictionary &breakpoint);
   void clear_debug_hook_breakpoints();
   Dictionary step_debug_hook();
+  Dictionary step_debug_hook_source_line(const Dictionary &origin);
   Dictionary get_last_debug_hook_pause() const;
   void clear_last_debug_hook_pause();
   void clear_debug_hook_pause_state();
@@ -68,6 +69,8 @@ private:
   uint64_t debug_hook_event_count = 0;
   Dictionary debug_hook_breakpoints;
   bool debug_hook_step_mode = false;
+  bool debug_hook_source_line_step_mode = false;
+  Dictionary debug_hook_source_line_step_origin;
   Dictionary last_debug_hook_pause;
 };
 

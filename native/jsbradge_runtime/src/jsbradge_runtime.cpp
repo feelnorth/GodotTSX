@@ -36,6 +36,7 @@ void JsBradgeRuntime::_bind_methods() {
   ClassDB::bind_method(D_METHOD("enable_quickjs_vm_debug_hook"), &JsBradgeRuntime::enable_quickjs_vm_debug_hook);
   ClassDB::bind_method(D_METHOD("disable_quickjs_vm_debug_hook"), &JsBradgeRuntime::disable_quickjs_vm_debug_hook);
   ClassDB::bind_method(D_METHOD("step_quickjs_vm_debug_hook"), &JsBradgeRuntime::step_quickjs_vm_debug_hook);
+  ClassDB::bind_method(D_METHOD("step_quickjs_vm_source_line"), &JsBradgeRuntime::step_quickjs_vm_source_line);
   ClassDB::bind_method(D_METHOD("drain_quickjs_vm_debug_hook_events"), &JsBradgeRuntime::drain_quickjs_vm_debug_hook_events);
   ClassDB::bind_method(D_METHOD("get_script_language_debug_snapshot"), &JsBradgeRuntime::get_script_language_debug_snapshot);
   ClassDB::bind_method(D_METHOD("record_runtime_diagnostic", "diagnostic"), &JsBradgeRuntime::record_runtime_diagnostic);
@@ -699,6 +700,14 @@ Dictionary JsBradgeRuntime::step_quickjs_vm_debug_hook() {
   debug_step_mode = false;
   debug_pause_reason.clear();
   return quickjs.step_debug_hook();
+}
+
+Dictionary JsBradgeRuntime::step_quickjs_vm_source_line() {
+  Dictionary result = quickjs.step_debug_hook_source_line(debug_pause_reason);
+  debugger_paused = false;
+  debug_step_mode = false;
+  debug_pause_reason.clear();
+  return result;
 }
 
 Array JsBradgeRuntime::drain_quickjs_vm_debug_hook_events() {

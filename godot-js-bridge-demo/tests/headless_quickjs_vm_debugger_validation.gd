@@ -89,6 +89,31 @@ func _init() -> void:
 		printerr("quickjs_vm_debugger_scope_tree_missing:%s" % JSON.stringify(language_snapshot))
 		quit(1)
 		return
+	var first_mapped_line := int(debug_hit.get("mappedLine", debug_hit.get("line", 0)))
+	var source_line_step_result: Dictionary = runtime.call("step_quickjs_vm_source_line")
+	if source_line_step_result.get("vmHookSourceLineStep", false) != true:
+		printerr("quickjs_vm_debugger_source_line_step_enable_failed:%s" % JSON.stringify(source_line_step_result))
+		quit(1)
+		return
+	var source_line_step_dispatch_result := _dispatch_update(runtime, record)
+	var source_line_step_dispatch: Dictionary = source_line_step_dispatch_result.get("dispatchResult", {})
+	if source_line_step_dispatch.get("paused", false) != true:
+		printerr("quickjs_vm_debugger_source_line_step_should_pause:%s" % JSON.stringify(source_line_step_dispatch_result))
+		quit(1)
+		return
+	var source_line_step_hit: Dictionary = source_line_step_dispatch.get("debugHit", {})
+	if String(source_line_step_hit.get("code", "")) != "debugger_quickjs_vm_source_line_step_pause":
+		printerr("quickjs_vm_debugger_source_line_step_code_invalid:%s" % JSON.stringify(source_line_step_hit))
+		quit(1)
+		return
+	if source_line_step_hit.get("vmHookSourceLineStep", false) != true:
+		printerr("quickjs_vm_debugger_source_line_step_marker_missing:%s" % JSON.stringify(source_line_step_hit))
+		quit(1)
+		return
+	if int(source_line_step_hit.get("mappedLine", 0)) == first_mapped_line:
+		printerr("quickjs_vm_debugger_source_line_step_same_line:%s" % JSON.stringify(source_line_step_hit))
+		quit(1)
+		return
 
 	runtime.call("resume_debugger")
 	var vm_breakpoint := {
