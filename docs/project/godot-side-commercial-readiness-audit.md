@@ -89,6 +89,7 @@
 - VM 单步暂停、VM 源码行 step、TS 源码行 VM breakpoint 到 generated VM 位置的标准 source map 反向解析已纳入 `test:godot-quickjs-vm-debugger`。
 - VM pause 调用栈来自 QuickJS exception stack，并标注 `callStackCompleteness=quickjs-exception-stack`。
 - 变量快照标注 `variableCompleteness=ts-instance-snapshot` 和 `vmLocalVariables=unavailable`，避免把 TS instance 快照误声明为 QuickJS 原生 locals。
+- 协议快照 `quickjsVmDebugHook.localVariables` 已明确标注 `nativeLocalsAvailable=false`、`nativeLocalsCompleteness=unavailable`、`unavailableReason=quickjs-ng-debug-hook-does-not-expose-frame-locals` 和 `commercialBlocker=quickjs-native-locals-enumeration`，把 QuickJS 原生 locals 枚举作为显式未闭合项。
 - VM breakpoint 的 `hitCondition` 断点策略矩阵基础已验证，按一次 JS dispatch 计数，避免同一源码行多个 opcode 提前消耗命中次数。
 
 状态：已具备 QuickJS VM 源码行暂停/单步基础、VM pause 调用栈、变量树来源标注和 hitCondition 断点策略矩阵基础；仍未闭合 QuickJS 原生 locals 枚举、V8 inspector 级协议能力和全后端调试一致性。
