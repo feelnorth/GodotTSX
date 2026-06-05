@@ -61,7 +61,7 @@ Godot 迁移时，微信/Puerts 宿主边界继续对齐 Puerts；Unity C# wrapp
 
 截至 2026-05-25 的 Task 10 记录，商业验收以 `JSBRADGE_WECHAT_PROFILE=basketball` 和 `WECHAT_MINIGAME_RENDER_STRATEGY=godot-webgl-direct` 为准；Task 1-9 已把对应 gate 切到微信商业篮球场景/玩法证据：包结构要求 `wechat-commercial-basketball` profile，篮球 profile 禁止 canvas fallback 与 DirectVisual overlay；Godot headless gate 要求商业场景 snapshot、真实球场/篮架资产、球体物理参数、触发器位置与 TS 记分链路；DevTools/runtime report gate 要求 `basketballCommercialSmokePassedCount`、`basketballTouchInputObservedCount`、`basketballShotStateChangedCount`、`basketballScoreChainObservedCount`，并要求 `basketballCanvasValidationReadyCount` 与 `papiVisualDemoTickCount` 为 0。
 
-Task 10 正在记录全量回归和阶段验收。当前本机 `npm run test:wechat-basketball-final-acceptance` 在 304 秒处超时，`.generated-checks/wechat-devtools-runtime-log.json` 已采集到商业玩法证据计数各 2 次且 fallback 计数为 0，但 `.generated-checks/wechat-devtools-console-runtime.json` 显示截图捕获阶段失败：`PowerShell screenshot capture failed`。因此本机 final acceptance 尚未完整通过，不能声明微信商业验收通过。剩余验收项是：在可用的微信 DevTools/automator 截图环境中重新跑通 final acceptance，并在真机上采集 `jsbradge.package.json`、`wechat-devtools-runtime-log.json`、`screenshot.png`、`device.json` 后运行 `npm run validate:wechat-device-evidence`。
+截至 2026-06-05，微信、抖音、Windows、Android 篮球人工验收已通过。当前商业结论限定在这四个平台：真实 Godot 3D 画面、TS-first 篮球玩法、Godot 输入事件链、小游戏侧无业务重绘、无 marker/direct visual fallback 均已作为验收边界保留。当前仍不声明 iOS/macOS 或 V8/JSC 后端闭合；这些属于全平台最终闭合前的目标设备/后端实装项。
 
 ## 表现一致性前置阶段
 
@@ -87,21 +87,21 @@ Basketball commercial profile 的玩法验收以 `sample-game/puerts-basketball`
 
 当前本地 TS-first 证据由 `npm run test:basketball-local-ts-first` 提供；它加载同一份 Basketball TS bundle，验证触摸、发球、重生、预得分和得分均来自 TS behaviour。后续若接入 Godot 编辑器内 Node/Socket host，应继续复用这条 TS behaviour host 语义，而不是在 GDScript 里重写玩法。
 
-## Puerts-like Godot 商业核心 API MVP
+## Puerts-like Godot 商业核心 API 基线
 
 截至 2026-05-28，项目新增 Puerts-like Godot 商业核心 API facade。TS 业务层可以通过 `ObjectRef`、`NodeRef`、`ResourceRef`、`PackedSceneRef`、`SceneTreeRef`、`SignalRef` 和 singleton facade 操作 Godot，而不是直接散落裸 PAPI 字符串。
 
-当前完成的是商业核心 API MVP，不是 Godot 全 ClassDB 覆盖。ClassDB/API dump 生成器已具备白名单 exposure/registry 路线，后续可逐步扩展生成类型和 wrapper，并继续把生成物接入公共导出和 API 回归。
+当前完成的是商业核心 API 基线，不是 Godot 全 ClassDB 覆盖。ClassDB/API dump 生成器已具备白名单 exposure/registry 路线，后续扩展生成类型和 wrapper 时必须继续接入公共导出和 API 回归，不能回到手写特判路径。
 
 本阶段还新增第二个非篮球 UI/场景/资源样例，用于锁定 API 泛化能力。该样例覆盖节点获取、信号连接、资源加载、PackedScene 实例化和 SceneTree 操作，避免商业 API 只服务 Basketball 特判路径。
 
-## Godot 编辑器 TS Host 商业 MVP
+## Godot 编辑器 TS Host 商业基线
 
-截至 2026-05-28，项目新增 Godot 编辑器/本地 TS Host MVP：Godot 可连接本机 Node TS Host，把 `JsBehaviourHost` 生命周期事件发送给同一份 Puerts-style TS bundle，并允许 TS 通过 PAPI 调回 Godot 对象。Basketball 编辑器 TS-first 验收由 `npm run test:godot-editor-ts-host` 提供。
+截至 2026-05-28，项目新增 Godot 编辑器/本地 TS Host 商业基线：Godot 可连接本机 Node TS Host，把 `JsBehaviourHost` 生命周期事件发送给同一份 Puerts-style TS bundle，并允许 TS 通过 PAPI 调回 Godot 对象。Basketball 编辑器 TS-first 验收由 `npm run test:godot-editor-ts-host` 提供。
 
 该验收不只检查 `hasBall=true`，还要求 `editor_ts_first_enabled=true`、TS spawn 前没有 GDScript-owned ball、`EditorTsHostClient` 收到 `basketball-ts-ball-spawned` runtime log，随后真实 Godot ball 才存在。这个证据链用于证明首球来自 TS Host 的 `JSGameManager.Start()`，而不是本地 GDScript fallback。
 
-该阶段仍不是完整 Puerts API 兼容层；当前完成的是商业主干 MVP，包括 ObjectRef、Variant、PAPI、behaviour event、runtime log 和 Basketball 样板链路。后续需要继续扩 API 矩阵、增加第二商业样例和真机性能验收。
+该阶段仍不是完整 Puerts API 兼容层；当前完成的是商业主干基线，包括 ObjectRef、Variant、PAPI、behaviour event、runtime log 和 Basketball 链路。后续扩 API 矩阵、增加第二商业样例和真机性能验收时，必须继续复用这套 TS behaviour host 语义。
 
 ## 商业级产品化验收记录
 

@@ -276,6 +276,45 @@ export declare class ButtonApi extends ObjectRef {
     onGuiInput(callback: GodotSignalCallback): Promise<SignalConnection>;
     onPressed(callback: GodotSignalCallback): Promise<SignalConnection>;
 }
+export declare class ColorRectApi extends ObjectRef {
+    constructor(client: GodotApiClient, handle: string, className: string);
+    get name(): Promise<string>;
+    getName(): Promise<string>;
+    setNameProperty(value: string): Promise<void>;
+    setName(value: string): Promise<void>;
+    get visible(): Promise<boolean>;
+    getVisible(): Promise<boolean>;
+    setVisibleProperty(value: boolean): Promise<void>;
+    setVisible(value: boolean): Promise<void>;
+    get modulate(): Promise<GodotColor>;
+    getModulate(): Promise<GodotColor>;
+    setModulateProperty(value: GodotColor): Promise<void>;
+    setModulate(value: GodotColor): Promise<void>;
+    get position(): Promise<GodotVector2>;
+    getPosition(): Promise<GodotVector2>;
+    setPositionProperty(value: GodotVector2): Promise<void>;
+    setPosition(value: GodotVector2): Promise<void>;
+    get size(): Promise<GodotVector2>;
+    getSize(): Promise<GodotVector2>;
+    setSizeProperty(value: GodotVector2): Promise<void>;
+    setSize(value: GodotVector2): Promise<void>;
+    get color(): Promise<GodotColor>;
+    getColor(): Promise<GodotColor>;
+    setColorProperty(value: GodotColor): Promise<void>;
+    setColor(value: GodotColor): Promise<void>;
+    callGetClass(): Promise<string>;
+    callToString(): Promise<string>;
+    callAddChild(node: GodotPapiObjectProxy | ObjectRef | GodotObjectHandle): Promise<void>;
+    callRemoveChild(node: GodotPapiObjectProxy | ObjectRef | GodotObjectHandle): Promise<void>;
+    callGetNode(path: string): Promise<NodeApi>;
+    callQueueFree(): Promise<void>;
+    callShow(): Promise<void>;
+    callHide(): Promise<void>;
+    callGrabFocus(): Promise<void>;
+    onReady(callback: GodotSignalCallback): Promise<SignalConnection>;
+    onTreeExited(callback: GodotSignalCallback): Promise<SignalConnection>;
+    onGuiInput(callback: GodotSignalCallback): Promise<SignalConnection>;
+}
 export declare class ResourceApi extends ObjectRef {
     constructor(client: GodotApiClient, handle: string, className: string);
     get resource_path(): Promise<string>;
@@ -338,6 +377,13 @@ export declare class StandardMaterial3DApi extends ObjectRef {
     setAlbedoColor(value: GodotColor): Promise<void>;
     callGetClass(): Promise<string>;
     callToString(): Promise<string>;
+}
+export declare class ResourceLoaderApi extends ObjectRef {
+    constructor(client: GodotApiClient, handle: string, className: string);
+    callGetClass(): Promise<string>;
+    callToString(): Promise<string>;
+    callLoad(path: string, type_hint?: string): Promise<ResourceApi>;
+    callExists(path: string, type_hint?: string): Promise<boolean>;
 }
 export declare class EngineApi extends ObjectRef {
     constructor(client: GodotApiClient, handle: string, className: string);
@@ -478,6 +524,15 @@ export declare const GeneratedGodotClassRegistry: {
             }];
         }];
     };
+    readonly ColorRect: {
+        readonly className: "ColorRect";
+        readonly inherits: "Control";
+        readonly kind: "node";
+        readonly methods: readonly ["get_class", "to_string", "add_child", "remove_child", "get_node", "queue_free", "show", "hide", "grab_focus"];
+        readonly properties: readonly ["name", "visible", "modulate", "position", "size", "color"];
+        readonly signals: readonly ["ready", "tree_exited", "gui_input"];
+        readonly enums: readonly [];
+    };
     readonly Resource: {
         readonly className: "Resource";
         readonly inherits: "Object";
@@ -532,6 +587,15 @@ export declare const GeneratedGodotClassRegistry: {
         readonly signals: readonly [];
         readonly enums: readonly [];
     };
+    readonly ResourceLoader: {
+        readonly className: "ResourceLoader";
+        readonly inherits: "Object";
+        readonly kind: "object";
+        readonly methods: readonly ["get_class", "to_string", "load", "exists"];
+        readonly properties: readonly [];
+        readonly signals: readonly [];
+        readonly enums: readonly [];
+    };
     readonly Engine: {
         readonly className: "Engine";
         readonly inherits: "Object";
@@ -581,12 +645,14 @@ export declare const GeneratedGodotInheritanceRegistry: {
     readonly Control: readonly ["Control", "CanvasItem", "Node", "Object"];
     readonly Label: readonly ["Label", "Control", "CanvasItem", "Node", "Object"];
     readonly Button: readonly ["Button", "Control", "CanvasItem", "Node", "Object"];
+    readonly ColorRect: readonly ["ColorRect", "Control", "CanvasItem", "Node", "Object"];
     readonly Resource: readonly ["Resource", "Object"];
     readonly Texture2D: readonly ["Texture2D", "Resource", "Object"];
     readonly CompressedTexture2D: readonly ["CompressedTexture2D", "Texture2D", "Resource", "Object"];
     readonly PackedScene: readonly ["PackedScene", "Resource", "Object"];
     readonly Material: readonly ["Material", "Resource", "Object"];
     readonly StandardMaterial3D: readonly ["StandardMaterial3D", "Material", "Resource", "Object"];
+    readonly ResourceLoader: readonly ["ResourceLoader", "Object"];
     readonly Engine: readonly ["Engine", "Object"];
     readonly ProjectSettings: readonly ["ProjectSettings", "Object"];
     readonly Input: readonly ["Input", "Object"];
@@ -604,18 +670,21 @@ export declare const GODOT_GENERATED_CLASS_REGISTRY: {
     readonly Control: typeof ControlApi;
     readonly Label: typeof LabelApi;
     readonly Button: typeof ButtonApi;
+    readonly ColorRect: typeof ColorRectApi;
     readonly Resource: typeof ResourceApi;
     readonly Texture2D: typeof Texture2DApi;
     readonly CompressedTexture2D: typeof CompressedTexture2DApi;
     readonly PackedScene: typeof PackedSceneApi;
     readonly Material: typeof MaterialApi;
     readonly StandardMaterial3D: typeof StandardMaterial3DApi;
+    readonly ResourceLoader: typeof ResourceLoaderApi;
     readonly Engine: typeof EngineApi;
     readonly ProjectSettings: typeof ProjectSettingsApi;
     readonly Input: typeof InputApi;
     readonly Time: typeof TimeApi;
 };
 export declare const GODOT_GENERATED_SINGLETONS: {
+    readonly ResourceLoader: "ResourceLoader";
     readonly Engine: "Engine";
     readonly ProjectSettings: "ProjectSettings";
     readonly Input: "Input";
@@ -638,12 +707,14 @@ export declare class GeneratedGodotApi {
     createControl(): Promise<ControlApi>;
     createLabel(): Promise<LabelApi>;
     createButton(): Promise<ButtonApi>;
+    createColorRect(): Promise<ColorRectApi>;
     loadResource(resourcePath: string): Promise<ResourceApi>;
     loadTexture2D(resourcePath: string): Promise<Texture2DApi>;
     loadCompressedTexture2D(resourcePath: string): Promise<CompressedTexture2DApi>;
     loadPackedScene(resourcePath: string): Promise<PackedSceneApi>;
     loadMaterial(resourcePath: string): Promise<MaterialApi>;
     loadStandardMaterial3D(resourcePath: string): Promise<StandardMaterial3DApi>;
+    getResourceLoader(): Promise<ResourceLoaderApi>;
     getEngine(): Promise<EngineApi>;
     getProjectSettings(): Promise<ProjectSettingsApi>;
     getInput(): Promise<InputApi>;

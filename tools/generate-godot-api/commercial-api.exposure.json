@@ -4,8 +4,10 @@
     "Node",
     "SceneTree",
     "Resource",
+    "ResourceLoader",
     "PackedScene",
     "Control",
+    "ColorRect",
     "Label",
     "Button",
     "TextureRect",
@@ -29,7 +31,7 @@
   "includeEnums": true,
   "includeProperties": true,
   "includeMethods": true,
-  "includeSingletons": ["Engine", "ProjectSettings", "Input", "Time"],
+  "includeSingletons": ["ResourceLoader", "Engine", "ProjectSettings", "Input", "Time"],
   "excludeClasses": [],
   "naming": {
     "classSuffix": "Api"
