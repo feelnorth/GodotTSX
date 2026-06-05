@@ -113,3 +113,19 @@ npm run test:godot-editor-commercial-authoring-flow
 - iOS/macOS 设备验收。
 - V8/JSC 后端实装。
 - 完整断点、单步、变量查看级别的 TS 调试器。
+
+## 6. 编辑器调试商业化新增闭合
+
+日期：2026-06-05
+
+已闭合：
+- QuickJS-ng 异常 stack frame 解析已包含 `sourcePath`、`sourceMapIdentity`、`line`、`column`，不再只输出 0 行列。
+- 原生 runtime 已捕获 TS `console.log/warn/error`，并通过 `get_recent_console_entries()`、`get_runtime_snapshot().recentConsoleEntries` 暴露。
+- `JsBradgeScriptLanguage` 已提供基础补全、lookup、public annotations 和 documentation 支持，覆盖 `@jsbradge` 元数据、生命周期方法、`Godot` facade、runtime console。
+- `JsBradgeRuntime` 已提供 `jsbradge-debug-v1` 调试协议快照，包含 backend、breakpoints、recentDiagnostics、recentConsoleEntries、runtimeHealth、scriptRecords。
+- Godot headless 验收 `test:godot-editor-debugger-commercial` 已覆盖断点注册、TS console 捕获、异常诊断和 debug protocol snapshot。
+
+仍未闭合：
+- 当前 debug protocol 具备断点注册和快照能力，但还不是完整暂停/继续/单步/变量树 UI 调试器。
+- iOS/macOS 仍未进入设备验收闭合。
+- V8/JSC 仍未实装为可选择的商业后端。

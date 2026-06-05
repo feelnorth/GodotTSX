@@ -54,3 +54,33 @@ npm run create:commercial-ts-script DemoGeneratedController sample-game/editor-c
 - Windows/Android 导出包缺少 native runtime artifact。
 - V8/JSC 被描述为已经进入完成状态。
 - iOS/macOS 被描述为已设备验收。
+
+## 6. 编辑器调试商业化验收
+
+1. 执行：
+
+```powershell
+npm run test:godot-ts-editor-debugger-commercial
+```
+
+2. 确认输出包含：
+
+```text
+Native source map console regression passed.
+Native editor language services regression passed.
+Native debug protocol regression passed.
+editor_debugger_commercial_validation_passed
+Godot editor debugger commercial validation passed.
+```
+
+3. 在 Godot 编辑器中打开 `res://scenes/native_script_slot/editor_commercial_runtime_demo.tscn`。
+4. 确认 TS 脚本资源仍能挂载在节点 script 槽位，Inspector 中 `@jsbradge exports` 属性仍可见。
+5. 执行 headless 验收脚本 `res://tests/headless_editor_debugger_commercial_validation.gd`，确认 runtime snapshot 中包含：
+   - `recentConsoleEntries`
+   - `recentDiagnostics`
+   - `debugBreakpoints`
+   - `protocolVersion=jsbradge-debug-v1`
+
+验收边界：
+- 该步骤验证的是商业调试协议基础能力，不等同于完整断点暂停、单步执行和变量树 UI。
+- iOS/macOS、V8/JSC 不纳入本步骤完成结论。

@@ -9,6 +9,39 @@
 
 namespace godot {
 
+namespace {
+Dictionary make_completion_option(const String &display, const String &insert_text, const String &category) {
+  Dictionary option;
+  option["display"] = display;
+  option["insert_text"] = insert_text;
+  option["kind"] = category;
+  option["location"] = "JsBradgeTS";
+  return option;
+}
+
+Dictionary make_lookup_result(const String &symbol, int32_t type, const String &description, const String &path) {
+  Dictionary result;
+  result["result"] = OK;
+  result["type"] = type;
+  result["symbol"] = symbol;
+  result["description"] = description;
+  result["doc"] = description;
+  result["path"] = path;
+  result["line"] = int64_t(1);
+  result["column"] = int64_t(1);
+  return result;
+}
+
+Dictionary make_annotation(const String &name, const String &description) {
+  Dictionary annotation;
+  annotation["name"] = name;
+  annotation["description"] = description;
+  annotation["doc"] = description;
+  annotation["arguments"] = Array();
+  return annotation;
+}
+} // namespace
+
 void JsBradgeScriptLanguage::_bind_methods() {}
 
 void JsBradgeScriptLanguage::_init() {}
@@ -96,15 +129,58 @@ Error JsBradgeScriptLanguage::_open_in_external_editor(const Ref<Script> &, int3
 bool JsBradgeScriptLanguage::_overrides_external_editor() { return false; }
 
 Dictionary JsBradgeScriptLanguage::_complete_code(const String &, const String &, Object *) const {
+  Array options;
+  options.push_back(make_completion_option("@jsbradge class", "// @jsbradge class ClassName", "annotation"));
+  options.push_back(make_completion_option("@jsbradge manifest", "// @jsbradge manifest res://scripts/ts/jsbradge.bundle.json", "annotation"));
+  options.push_back(make_completion_option("@jsbradge runtime", "// @jsbradge runtime ../JsBradgeRuntime", "annotation"));
+  options.push_back(make_completion_option("@jsbradge owner", "// @jsbradge owner typescript", "annotation"));
+  options.push_back(make_completion_option("@jsbradge exports", "// @jsbradge exports speed:number=4.5,enabled:boolean=true", "annotation"));
+  options.push_back(make_completion_option("@jsbradge lifecycle", "// @jsbradge lifecycle start,update,input,dispose", "annotation"));
+  options.push_back(make_completion_option("start(context)", "start(context) {\n  console.log(\"start\", context.nodePath);\n}", "method"));
+  options.push_back(make_completion_option("update(context)", "update(context) {\n}", "method"));
+  options.push_back(make_completion_option("physicsUpdate(context)", "physicsUpdate(context) {\n}", "method"));
+  options.push_back(make_completion_option("input(context)", "input(context) {\n}", "method"));
+  options.push_back(make_completion_option("dispose(context)", "dispose(context) {\n}", "method"));
+  options.push_back(make_completion_option("Godot", "Godot", "global"));
+  options.push_back(make_completion_option("console.log", "console.log()", "global"));
+
   Dictionary result;
   result["result"] = OK;
-  result["options"] = Array();
+  result["options"] = options;
   result["force"] = false;
   result["call_hint"] = "";
   return result;
 }
 
-Dictionary JsBradgeScriptLanguage::_lookup_code(const String &, const String &, const String &, Object *) const {
+Dictionary JsBradgeScriptLanguage::_lookup_code(const String &, const String &symbol, const String &path, Object *) const {
+  if (symbol == "@jsbradge" || symbol.begins_with("@jsbradge")) {
+    return make_lookup_result(
+        symbol,
+        LOOKUP_RESULT_CLASS_ANNOTATION,
+        "JsBradge TypeScript script metadata directive. It binds a TS class, bundle manifest, runtime path, owner and exported Inspector properties.",
+        path);
+  }
+  if (symbol == "Godot") {
+    return make_lookup_result(
+        symbol,
+        LOOKUP_RESULT_CLASS,
+        "Godot API facade exposed to JsBradge TypeScript scripts through the generated commercial API surface.",
+        path);
+  }
+  if (symbol == "console" || symbol.begins_with("console.")) {
+    return make_lookup_result(
+        symbol,
+        LOOKUP_RESULT_CLASS_PROPERTY,
+        "Runtime console captured by JsBradgeRuntime and exposed in debug protocol snapshots.",
+        path);
+  }
+  if (symbol == "start" || symbol == "update" || symbol == "physicsUpdate" || symbol == "input" || symbol == "dispose") {
+    return make_lookup_result(
+        symbol,
+        LOOKUP_RESULT_CLASS_METHOD,
+        "JsBradge lifecycle method dispatched from the Godot node script instance into the TypeScript class instance.",
+        path);
+  }
   Dictionary result;
   result["result"] = ERR_DOES_NOT_EXIST;
   result["type"] = LOOKUP_RESULT_MAX;
@@ -153,9 +229,18 @@ TypedArray<Dictionary> JsBradgeScriptLanguage::_get_public_functions() const { r
 
 Dictionary JsBradgeScriptLanguage::_get_public_constants() const { return {}; }
 
-TypedArray<Dictionary> JsBradgeScriptLanguage::_get_public_annotations() const { return {}; }
+TypedArray<Dictionary> JsBradgeScriptLanguage::_get_public_annotations() const {
+  TypedArray<Dictionary> annotations;
+  annotations.push_back(make_annotation("@jsbradge class", "Declares the exported TypeScript class name used by the runtime instance registry."));
+  annotations.push_back(make_annotation("@jsbradge manifest", "Declares the bundle manifest path loaded by the embedded or host JavaScript runtime."));
+  annotations.push_back(make_annotation("@jsbradge runtime", "Declares the relative Godot runtime node path used by the script instance."));
+  annotations.push_back(make_annotation("@jsbradge owner", "Must be typescript for commercial TS-owned gameplay scripts."));
+  annotations.push_back(make_annotation("@jsbradge exports", "Declares Inspector-visible exported properties and defaults."));
+  annotations.push_back(make_annotation("@jsbradge lifecycle", "Declares lifecycle methods expected on the TypeScript class."));
+  return annotations;
+}
 
-bool JsBradgeScriptLanguage::_supports_documentation() const { return false; }
+bool JsBradgeScriptLanguage::_supports_documentation() const { return true; }
 
 PackedStringArray JsBradgeScriptLanguage::_get_reserved_words() const {
   PackedStringArray words;

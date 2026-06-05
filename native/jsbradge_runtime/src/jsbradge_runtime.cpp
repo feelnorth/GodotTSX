@@ -21,8 +21,13 @@ void JsBradgeRuntime::_bind_methods() {
   ClassDB::bind_method(D_METHOD("get_runtime_health"), &JsBradgeRuntime::get_runtime_health);
   ClassDB::bind_method(D_METHOD("run_runtime_gc"), &JsBradgeRuntime::run_runtime_gc);
   ClassDB::bind_method(D_METHOD("debug_snapshot"), &JsBradgeRuntime::debug_snapshot);
+  ClassDB::bind_method(D_METHOD("set_debug_breakpoint", "breakpoint"), &JsBradgeRuntime::set_debug_breakpoint);
+  ClassDB::bind_method(D_METHOD("clear_debug_breakpoint", "breakpoint"), &JsBradgeRuntime::clear_debug_breakpoint);
+  ClassDB::bind_method(D_METHOD("clear_debug_breakpoints"), &JsBradgeRuntime::clear_debug_breakpoints);
+  ClassDB::bind_method(D_METHOD("get_debug_protocol_snapshot"), &JsBradgeRuntime::get_debug_protocol_snapshot);
   ClassDB::bind_method(D_METHOD("record_runtime_diagnostic", "diagnostic"), &JsBradgeRuntime::record_runtime_diagnostic);
   ClassDB::bind_method(D_METHOD("get_recent_diagnostics"), &JsBradgeRuntime::get_recent_diagnostics);
+  ClassDB::bind_method(D_METHOD("get_recent_console_entries"), &JsBradgeRuntime::get_recent_console_entries);
   ClassDB::bind_method(
       D_METHOD("record_commercial_script_diagnostic", "diagnostic"),
       &JsBradgeRuntime::record_commercial_script_diagnostic);
@@ -73,6 +78,7 @@ Dictionary JsBradgeRuntime::load_bundle_manifest(const Dictionary &manifest) {
       "  return { ok:true, method, value: value === undefined ? null : value };"
       "};";
   quickjs.evaluate(bootstrap, "jsbradge-native-bootstrap.js");
+  collect_console_entries();
 
   const String manifest_path = String(manifest.get("manifestPath", ""));
   if (!manifest_path.is_empty()) {
@@ -90,6 +96,7 @@ Dictionary JsBradgeRuntime::load_bundle_manifest(const Dictionary &manifest) {
         Ref<FileAccess> entry_file = FileAccess::open(entry_path, FileAccess::READ);
         if (entry_file.is_valid()) {
           quickjs.evaluate(entry_file->get_as_text(), entry_path);
+          collect_console_entries();
         } else {
           Dictionary diagnostic;
           diagnostic["code"] = "bundle_entry_missing";
@@ -133,6 +140,7 @@ Dictionary JsBradgeRuntime::dispatch_behaviour_event(const Dictionary &event) {
   }
   const String event_type = String(event.get("type", ""));
   Dictionary js_result = call_ts_instance(event_type, payload);
+  collect_console_entries();
   const uint64_t duration = Time::get_singleton()->get_ticks_usec() - started;
   Dictionary dispatchResult = make_dispatch_ok(event_type, payload, js_result, duration);
   recent_dispatch_results.push_back(dispatchResult);
@@ -222,14 +230,58 @@ Dictionary JsBradgeRuntime::get_runtime_snapshot() const {
   snapshot["recentEvents"] = recent_events.duplicate(true);
   snapshot["recentDispatchResults"] = recent_dispatch_results.duplicate(true);
   snapshot["recentDiagnostics"] = recent_diagnostics.duplicate(true);
+  snapshot["recentConsoleEntries"] = recent_console_entries.duplicate(true);
   snapshot["commercialScriptDiagnostics"] = commercial_script_diagnostics.duplicate(true);
   snapshot["loadedBundleManifest"] = loaded_bundle_manifest.duplicate(true);
   snapshot["scriptRecords"] = script_records.duplicate(true);
+  snapshot["debugBreakpoints"] = debug_breakpoints.duplicate(true);
   return snapshot;
 }
 
 Dictionary JsBradgeRuntime::debug_snapshot() const {
   return get_runtime_snapshot();
+}
+
+Dictionary JsBradgeRuntime::set_debug_breakpoint(const Dictionary &breakpoint) {
+  const String key = make_debug_breakpoint_key(breakpoint);
+  Dictionary normalized = breakpoint.duplicate(true);
+  normalized["key"] = key;
+  normalized["enabled"] = bool(Variant(normalized.get("enabled", true)));
+  debug_breakpoints[key] = normalized;
+  Dictionary result;
+  result["ok"] = true;
+  result["key"] = key;
+  result["breakpoint"] = normalized;
+  return result;
+}
+
+Dictionary JsBradgeRuntime::clear_debug_breakpoint(const Dictionary &breakpoint) {
+  const String key = make_debug_breakpoint_key(breakpoint);
+  const bool existed = debug_breakpoints.has(key);
+  if (existed) {
+    debug_breakpoints.erase(key);
+  }
+  Dictionary result;
+  result["ok"] = true;
+  result["key"] = key;
+  result["existed"] = existed;
+  return result;
+}
+
+void JsBradgeRuntime::clear_debug_breakpoints() {
+  debug_breakpoints.clear();
+}
+
+Dictionary JsBradgeRuntime::get_debug_protocol_snapshot() const {
+  Dictionary snapshot;
+  snapshot["protocolVersion"] = "jsbradge-debug-v1";
+  snapshot["backend"] = select_runtime_backend();
+  snapshot["breakpoints"] = debug_breakpoints.duplicate(true);
+  snapshot["recentDiagnostics"] = recent_diagnostics.duplicate(true);
+  snapshot["recentConsoleEntries"] = recent_console_entries.duplicate(true);
+  snapshot["runtimeHealth"] = get_runtime_health();
+  snapshot["scriptRecords"] = script_records.duplicate(true);
+  return snapshot;
 }
 
 Dictionary JsBradgeRuntime::get_runtime_health() const {
@@ -271,6 +323,11 @@ Array JsBradgeRuntime::get_recent_diagnostics() const {
   return recent_diagnostics.duplicate(true);
 }
 
+Array JsBradgeRuntime::get_recent_console_entries() {
+  collect_console_entries();
+  return recent_console_entries.duplicate(true);
+}
+
 void JsBradgeRuntime::register_script_instance() {
   instance_count += 1;
 }
@@ -290,9 +347,11 @@ void JsBradgeRuntime::dispose_runtime() {
   recent_events.clear();
   recent_dispatch_results.clear();
   recent_diagnostics.clear();
+  recent_console_entries.clear();
   commercial_script_diagnostics.clear();
   loaded_bundle_manifest.clear();
   script_records.clear();
+  debug_breakpoints.clear();
   dispatch_count = 0;
   failed_dispatch_count = 0;
 }
@@ -335,10 +394,27 @@ Dictionary JsBradgeRuntime::select_runtime_backend() const {
   return backend;
 }
 
+String JsBradgeRuntime::make_debug_breakpoint_key(const Dictionary &breakpoint) const {
+  const String source_path = String(breakpoint.get("sourcePath", breakpoint.get("path", "")));
+  const int64_t line = int64_t(breakpoint.get("line", 0));
+  const int64_t column = int64_t(breakpoint.get("column", 0));
+  return source_path + String(":") + String::num_int64(line) + String(":") + String::num_int64(column);
+}
+
 void JsBradgeRuntime::record_diagnostic(const Dictionary &diagnostic) {
   recent_diagnostics.push_back(diagnostic);
   while (recent_diagnostics.size() > 200) {
     recent_diagnostics.remove_at(0);
+  }
+}
+
+void JsBradgeRuntime::collect_console_entries() {
+  Array drained = quickjs.drain_console_entries();
+  for (int64_t index = 0; index < drained.size(); index += 1) {
+    recent_console_entries.push_back(drained[index]);
+  }
+  while (recent_console_entries.size() > 200) {
+    recent_console_entries.remove_at(0);
   }
 }
 

@@ -137,7 +137,12 @@
     "test:godot-native-runtime-hardening": "node tests/run-godot-native-runtime-hardening-validation.cjs",
     "test:runtime-backend-extension-design": "node tests/runtime-backend-extension-design-regression.cjs",
     "test:native-platform-hardening": "npm run test:godot-windows-embedded-export && npm run test:godot-android-embedded-export",
-    "test:godot-ts-commercial-dev-workflow": "npm run test:godot-editor-commercial-authoring-flow && npm run test:native-debug-diagnostics-product && npm run test:godot-editor-debug-diagnostics && npm run test:editor-commercial-tooling && npm run test:godot-editor-tooling && npm run test:native-runtime-hardening && npm run test:godot-native-runtime-hardening && npm run test:runtime-backend-extension-design && npm run test:native-platform-hardening"
+    "test:godot-ts-commercial-dev-workflow": "npm run test:godot-editor-commercial-authoring-flow && npm run test:native-debug-diagnostics-product && npm run test:godot-editor-debug-diagnostics && npm run test:editor-commercial-tooling && npm run test:godot-editor-tooling && npm run test:native-runtime-hardening && npm run test:godot-native-runtime-hardening && npm run test:runtime-backend-extension-design && npm run test:native-platform-hardening",
+    "test:native-source-map-console": "node tests/native-source-map-console-regression.cjs",
+    "test:native-editor-language-services": "node tests/native-editor-language-services-regression.cjs",
+    "test:native-debug-protocol": "node tests/native-debug-protocol-regression.cjs",
+    "test:godot-editor-debugger-commercial": "node tests/run-godot-editor-debugger-commercial-validation.cjs",
+    "test:godot-ts-editor-debugger-commercial": "npm run test:native-source-map-console && npm run test:native-editor-language-services && npm run test:native-debug-protocol && npm run test:godot-editor-debugger-commercial"
   },
   "devDependencies": {
     "miniprogram-automator": "0.12.1"

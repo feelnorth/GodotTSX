@@ -26,8 +26,13 @@ public:
   Dictionary get_runtime_health() const;
   void run_runtime_gc();
   Dictionary debug_snapshot() const;
+  Dictionary set_debug_breakpoint(const Dictionary &breakpoint);
+  Dictionary clear_debug_breakpoint(const Dictionary &breakpoint);
+  void clear_debug_breakpoints();
+  Dictionary get_debug_protocol_snapshot() const;
   void record_runtime_diagnostic(const Dictionary &diagnostic);
   Array get_recent_diagnostics() const;
+  Array get_recent_console_entries();
   void record_commercial_script_diagnostic(const Dictionary &diagnostic);
   void register_script_instance();
   void unregister_script_instance();
@@ -44,9 +49,11 @@ private:
   Array recent_events;
   Array recent_dispatch_results;
   Array recent_diagnostics;
+  Array recent_console_entries;
   Array commercial_script_diagnostics;
   Dictionary loaded_bundle_manifest;
   Dictionary script_records;
+  Dictionary debug_breakpoints;
   QuickJsRuntime quickjs;
   uint64_t dispatch_count = 0;
   uint64_t failed_dispatch_count = 0;
@@ -55,7 +62,9 @@ private:
   Dictionary make_dispatch_error(const String &code, const String &message, const Dictionary &payload) const;
   Dictionary make_dispatch_ok(const String &event_type, const Dictionary &payload, const Dictionary &js_result, uint64_t duration_usec) const;
   Dictionary select_runtime_backend() const;
+  String make_debug_breakpoint_key(const Dictionary &breakpoint) const;
   void record_diagnostic(const Dictionary &diagnostic);
+  void collect_console_entries();
 };
 
 } // namespace godot

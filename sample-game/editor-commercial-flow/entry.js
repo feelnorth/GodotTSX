@@ -8,6 +8,7 @@
 
     start(context) {
       this.startCount += 1;
+      console.log("editor_commercial_start", context.nodePath || "");
       return { event: "start", startCount: this.startCount, nodePath: context.nodePath || "" };
     }
 

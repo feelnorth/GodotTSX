@@ -24,6 +24,7 @@ bool QuickJsRuntime::initialize() {
     runtime = nullptr;
     return false;
   }
+  inject_console_capture();
   return true;
 }
 
@@ -127,6 +128,47 @@ Dictionary QuickJsRuntime::get_last_error() const {
   return last_error.duplicate(true);
 }
 
+void QuickJsRuntime::inject_console_capture() {
+  if (context == nullptr) {
+    return;
+  }
+  const String source =
+      "globalThis.__jsbradgeConsoleEntries = globalThis.__jsbradgeConsoleEntries || [];"
+      "globalThis.console = globalThis.console || {};"
+      "(function(){"
+      "  function capture(level, args) {"
+      "    const values = Array.prototype.slice.call(args).map(function(value) {"
+      "      if (typeof value === 'string') return value;"
+      "      try { return JSON.stringify(value); } catch (_) { return String(value); }"
+      "    });"
+      "    globalThis.__jsbradgeConsoleEntries.push({ level: level, message: values.join(' '), values: values, timestamp: Date.now ? Date.now() : 0 });"
+      "  }"
+      "  console.log = function(){ capture('log', arguments); };"
+      "  console.warn = function(){ capture('warn', arguments); };"
+      "  console.error = function(){ capture('error', arguments); };"
+      "})();";
+  evaluate(source, "jsbradge-console-capture.js");
+}
+
+Array QuickJsRuntime::drain_console_entries() {
+  Array entries;
+  if (context == nullptr) {
+    return entries;
+  }
+  const String json_text = evaluate(
+      "(function(){"
+      "  const entries = globalThis.__jsbradgeConsoleEntries || [];"
+      "  globalThis.__jsbradgeConsoleEntries = [];"
+      "  return JSON.stringify(entries);"
+      "})()",
+      "jsbradge-console-drain.js");
+  Variant parsed = JSON::parse_string(json_text);
+  if (parsed.get_type() == Variant::ARRAY) {
+    return parsed;
+  }
+  return entries;
+}
+
 void QuickJsRuntime::run_gc() {
   if (runtime != nullptr) {
     JS_RunGC(runtime);
@@ -160,6 +202,7 @@ Dictionary QuickJsRuntime::make_error(const String &code, const String &message,
   error["message"] = message;
   error["filename"] = filename;
   error["sourcePath"] = filename;
+  error["sourceMapIdentity"] = filename;
   error["line"] = int64_t(0);
   error["column"] = int64_t(0);
   error["stackFrames"] = Array();
@@ -175,6 +218,7 @@ Dictionary QuickJsRuntime::normalize_exception(JSValue exception, const String &
   error["message"] = message == nullptr ? "QuickJS exception." : String(message);
   error["filename"] = filename;
   error["sourcePath"] = filename;
+  error["sourceMapIdentity"] = filename;
   error["line"] = int64_t(0);
   error["column"] = int64_t(0);
   JS_FreeCString(context, message);
@@ -183,7 +227,15 @@ Dictionary QuickJsRuntime::normalize_exception(JSValue exception, const String &
   const char *stack_text = JS_ToCString(context, stack);
   const String stack_string = stack_text == nullptr ? "" : String(stack_text);
   error["stack"] = stack_string;
-  error["stackFrames"] = parse_stack_frames(stack_string, filename);
+  Array frames = parse_stack_frames(stack_string, filename);
+  error["stackFrames"] = frames;
+  if (!frames.is_empty()) {
+    Dictionary first_frame = frames[0];
+    error["sourcePath"] = String(first_frame.get("sourcePath", filename));
+    error["sourceMapIdentity"] = String(first_frame.get("sourceMapIdentity", filename));
+    error["line"] = int64_t(first_frame.get("line", 0));
+    error["column"] = int64_t(first_frame.get("column", 0));
+  }
   JS_FreeCString(context, stack_text);
   JS_FreeValue(context, stack);
   return error;
@@ -197,15 +249,56 @@ Array QuickJsRuntime::parse_stack_frames(const String &stack_text, const String 
     if (line_text.is_empty()) {
       continue;
     }
+    Dictionary location = parse_stack_location(line_text, filename);
     Dictionary frame;
     frame["raw"] = line_text;
-    frame["sourcePath"] = filename;
-    frame["line"] = int64_t(0);
-    frame["column"] = int64_t(0);
+    frame["sourcePath"] = String(location.get("sourcePath", filename));
+    frame["sourceMapIdentity"] = String(location.get("sourceMapIdentity", filename));
+    frame["line"] = int64_t(location.get("line", 0));
+    frame["column"] = int64_t(location.get("column", 0));
     frame["functionName"] = line_text.get_slice(" ", 0);
     frames.push_back(frame);
   }
   return frames;
+}
+
+Dictionary QuickJsRuntime::parse_stack_location(const String &line_text, const String &fallback_filename) const {
+  Dictionary location;
+  location["sourcePath"] = fallback_filename;
+  location["sourceMapIdentity"] = fallback_filename;
+  location["line"] = int64_t(0);
+  location["column"] = int64_t(0);
+
+  String candidate = line_text;
+  const int32_t close_paren = candidate.rfind(")");
+  if (close_paren >= 0) {
+    const int32_t open_paren = candidate.rfind("(");
+    if (open_paren >= 0 && open_paren < close_paren) {
+      candidate = candidate.substr(open_paren + 1, close_paren - open_paren - 1);
+    }
+  } else if (candidate.begins_with("at ")) {
+    candidate = candidate.substr(3).strip_edges();
+  }
+
+  const int32_t column_separator = candidate.rfind(":");
+  if (column_separator < 0) {
+    return location;
+  }
+  const String column_text = candidate.substr(column_separator + 1).strip_edges();
+  const String before_column = candidate.substr(0, column_separator);
+  const int32_t line_separator = before_column.rfind(":");
+  if (line_separator < 0) {
+    return location;
+  }
+  const String line_text_value = before_column.substr(line_separator + 1).strip_edges();
+  const String source_path = before_column.substr(0, line_separator).strip_edges();
+  if (!source_path.is_empty()) {
+    location["sourcePath"] = source_path;
+    location["sourceMapIdentity"] = source_path;
+  }
+  location["line"] = int64_t(line_text_value.to_int());
+  location["column"] = int64_t(column_text.to_int());
+  return location;
 }
 
 String QuickJsRuntime::dictionary_to_json(const Dictionary &value) const {
