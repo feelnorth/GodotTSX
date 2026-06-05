@@ -63,6 +63,11 @@
       "script": "test:macos-embedded-runtime",
       "scope": "macOS 导出静态门禁",
       "evidence": "macOS export preset、GDExtension dylib 映射、SCons macOS 分支和目标机导出 runner 规则"
+    },
+    {
+      "script": "test:godot-native-runtime-stability",
+      "scope": "原生 QuickJS-ng 稳定性压力门禁",
+      "evidence": "长时间 dispatch、异常隔离、GC、reload 后重新注册与稳定性报告容量断言"
     }
   ],
   "manualAcceptance": [

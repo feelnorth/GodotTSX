@@ -21,6 +21,7 @@ void JsBradgeRuntime::_bind_methods() {
   ClassDB::bind_method(D_METHOD("reload_bundle"), &JsBradgeRuntime::reload_bundle);
   ClassDB::bind_method(D_METHOD("get_runtime_snapshot"), &JsBradgeRuntime::get_runtime_snapshot);
   ClassDB::bind_method(D_METHOD("get_runtime_health"), &JsBradgeRuntime::get_runtime_health);
+  ClassDB::bind_method(D_METHOD("get_runtime_stability_report"), &JsBradgeRuntime::get_runtime_stability_report);
   ClassDB::bind_method(D_METHOD("run_runtime_gc"), &JsBradgeRuntime::run_runtime_gc);
   ClassDB::bind_method(D_METHOD("debug_snapshot"), &JsBradgeRuntime::debug_snapshot);
   ClassDB::bind_method(D_METHOD("set_debug_breakpoint", "breakpoint"), &JsBradgeRuntime::set_debug_breakpoint);
@@ -324,7 +325,13 @@ Dictionary JsBradgeRuntime::reload_bundle() {
   if (manifest.is_empty()) {
     return make_dispatch_error("bundle_manifest_missing", "Cannot reload without a loaded manifest.", Dictionary());
   }
+  const uint64_t previous_reload_count = reload_count;
+  const uint64_t previous_gc_run_count = gc_run_count;
+  const uint64_t previous_last_gc_unix_ms = last_gc_unix_ms;
   dispose_runtime();
+  reload_count = previous_reload_count + 1;
+  gc_run_count = previous_gc_run_count;
+  last_gc_unix_ms = previous_last_gc_unix_ms;
   initialized = quickjs.initialize();
   Dictionary load_result = load_bundle_manifest(manifest);
   const bool load_ok = !load_result.has("ok") || bool(Variant(load_result["ok"]));
@@ -479,12 +486,42 @@ Dictionary JsBradgeRuntime::get_runtime_health() const {
   health["dispatchCount"] = int64_t(dispatch_count);
   health["failedDispatchCount"] = int64_t(failed_dispatch_count);
   health["lastReloadUnixMs"] = int64_t(last_reload_unix_ms);
+  health["reloadCount"] = int64_t(reload_count);
+  health["gcRunCount"] = int64_t(gc_run_count);
+  health["lastGcUnixMs"] = int64_t(last_gc_unix_ms);
   health["quickjs"] = quickjs.get_runtime_stats();
   return health;
 }
 
+Dictionary JsBradgeRuntime::get_runtime_stability_report() const {
+  Dictionary report;
+  report["stabilitySchemaVersion"] = "jsbradge-runtime-stability-v1";
+  report["backend"] = select_runtime_backend();
+  report["health"] = get_runtime_health();
+  report["dispatchCount"] = int64_t(dispatch_count);
+  report["failedDispatchCount"] = int64_t(failed_dispatch_count);
+  report["reloadCount"] = int64_t(reload_count);
+  report["gcRunCount"] = int64_t(gc_run_count);
+  report["lastReloadUnixMs"] = int64_t(last_reload_unix_ms);
+  report["lastGcUnixMs"] = int64_t(last_gc_unix_ms);
+  report["recentEventCount"] = int64_t(recent_events.size());
+  report["recentDispatchResultCount"] = int64_t(recent_dispatch_results.size());
+  report["recentDiagnosticCount"] = int64_t(recent_diagnostics.size());
+  report["recentConsoleEntryCount"] = int64_t(recent_console_entries.size());
+  report["eventCapacity"] = int64_t(200);
+  report["dispatchResultCapacity"] = int64_t(200);
+  report["diagnosticCapacity"] = int64_t(200);
+  report["consoleCapacity"] = int64_t(200);
+  report["initialized"] = initialized;
+  report["bundleLoaded"] = bundle_loaded;
+  report["lastError"] = quickjs.get_last_error();
+  return report;
+}
+
 void JsBradgeRuntime::run_runtime_gc() {
   quickjs.run_gc();
+  gc_run_count += 1;
+  last_gc_unix_ms = Time::get_singleton()->get_ticks_msec();
 }
 
 void JsBradgeRuntime::record_commercial_script_diagnostic(const Dictionary &diagnostic) {
@@ -547,6 +584,10 @@ void JsBradgeRuntime::dispose_runtime() {
   debug_step_mode = false;
   dispatch_count = 0;
   failed_dispatch_count = 0;
+  reload_count = 0;
+  gc_run_count = 0;
+  last_gc_unix_ms = 0;
+  last_reload_unix_ms = 0;
   JsBradgeScriptLanguage *language = JsBradgeScriptLanguage::get_singleton();
   if (language != nullptr) {
     language->clear_debug_snapshot();

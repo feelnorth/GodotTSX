@@ -119,6 +119,7 @@ for (const requiredGate of [
   "test:godot-ts-debugger-editor-panel",
   "test:commercial-startup-diagnostics",
   "test:macos-embedded-runtime",
+  "test:godot-native-runtime-stability",
 ]) {
   assert.ok(
     boundary.automaticGates.some(gate => gate.script === requiredGate),
@@ -155,6 +156,7 @@ assert.match(markdown, /自动门禁/);
 assert.match(markdown, /人工验收/);
 assert.match(markdown, /manifestFullMatrix/);
 assert.match(markdown, /macOS 导出静态门禁/);
+assert.match(markdown, /原生 QuickJS-ng 稳定性压力门禁/);
 assert.match(markdown, /未闭合项/);
 assert.match(markdown, /不得声明完整最终商业级全平台闭合/);
 assert.ok(

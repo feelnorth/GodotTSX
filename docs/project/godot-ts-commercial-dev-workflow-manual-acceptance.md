@@ -38,8 +38,10 @@ npm run create:commercial-ts-script DemoGeneratedController sample-game/editor-c
 1. 执行 `npm run test:godot-native-runtime-hardening`。
 2. 确认 health 中 `dispatchCount` 增长。
 3. 确认 `failedDispatchCount` 为 0。
-4. 执行 `npm run test:native-platform-hardening`。
-5. 执行 `npm run test:macos-embedded-runtime`，确认 macOS export preset、GDExtension dylib 映射、SCons macOS 分支和目标机导出 runner 规则通过静态门禁。
+4. 执行 `npm run test:godot-native-runtime-stability`。
+5. 确认输出包含 `runtime_stability_validation_passed`，该步骤覆盖连续 dispatch、TS 异常隔离、GC、reload 后重新注册与稳定性报告容量断言。
+6. 执行 `npm run test:native-platform-hardening`。
+7. 执行 `npm run test:macos-embedded-runtime`，确认 macOS export preset、GDExtension dylib 映射、SCons macOS 分支和目标机导出 runner 规则通过静态门禁。
 
 说明：
 - `npm run test:godot-macos-embedded-export` 只能在 macOS runner 或目标机执行；在 Windows 上不能把它作为通过项。
@@ -60,6 +62,7 @@ npm run create:commercial-ts-script DemoGeneratedController sample-game/editor-c
 - TS 异常没有 `stack` 或 `stackFrames`。
 - `@jsbradge exports` 不显示或无法 set/get。
 - Windows/Android 导出包缺少 native runtime artifact。
+- `get_runtime_stability_report()` 缺少 `jsbradge-runtime-stability-v1` 或稳定性压力门禁不通过。
 - V8/JSC 被描述为已经进入完成状态。
 - 请求 V8/JSC 后 runtime 自动 fallback 到 QuickJS-ng 且没有错误诊断。
 - iOS/macOS 被描述为已设备验收。

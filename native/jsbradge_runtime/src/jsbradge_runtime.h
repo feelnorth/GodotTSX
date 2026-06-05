@@ -24,6 +24,7 @@ public:
   Dictionary reload_bundle();
   Dictionary get_runtime_snapshot() const;
   Dictionary get_runtime_health() const;
+  Dictionary get_runtime_stability_report() const;
   void run_runtime_gc();
   Dictionary debug_snapshot() const;
   Dictionary set_debug_breakpoint(const Dictionary &breakpoint);
@@ -68,6 +69,9 @@ private:
   uint64_t dispatch_count = 0;
   uint64_t failed_dispatch_count = 0;
   uint64_t last_reload_unix_ms = 0;
+  uint64_t reload_count = 0;
+  uint64_t gc_run_count = 0;
+  uint64_t last_gc_unix_ms = 0;
 
   Dictionary make_dispatch_error(const String &code, const String &message, const Dictionary &payload) const;
   Dictionary make_dispatch_ok(const String &event_type, const Dictionary &payload, const Dictionary &js_result, uint64_t duration_usec) const;
