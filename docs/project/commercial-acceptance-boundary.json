@@ -10,6 +10,17 @@
     "windows",
     "android"
   ],
+  "sourceEvidence": {
+    "wechatPackageManifest": "godot-js-bridge-demo/build/wechatgame/jsbradge.package.json",
+    "douyinPackageManifest": "godot-js-bridge-demo/build/douyingame/jsbradge.package.json",
+    "wechatCommercialReleaseSummary": ".generated-checks/wechat-commercial-release/wechat-commercial-release.json",
+    "douyinCommercialReleaseSummary": ".generated-checks/douyin-commercial-release/douyin-commercial-release.json",
+    "nativeArtifacts": {
+      "windowsExecutable": "godot-js-bridge-demo/build/windows-embedded-js/JsBradge.exe",
+      "windowsRuntime": "godot-js-bridge-demo/build/windows-embedded-js/jsbradge_runtime.dll",
+      "androidApk": "godot-js-bridge-demo/build/android-embedded-js/JsBradge.apk"
+    }
+  },
   "automaticGates": [
     {
       "script": "test:cross-platform-commercial-acceptance",

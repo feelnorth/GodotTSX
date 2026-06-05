@@ -10,6 +10,18 @@
 - 微信、抖音、Godot 编辑器、Windows、Android 当前商业基线可验收。
 - 不得声明完整最终商业级全平台闭合，直到 iOS/macOS 和全矩阵字段完成闭合。
 
+## 机器证据来源
+
+| 证据 | 路径 |
+| --- | --- |
+| 微信包 manifest | `godot-js-bridge-demo/build/wechatgame/jsbradge.package.json` |
+| 抖音包 manifest | `godot-js-bridge-demo/build/douyingame/jsbradge.package.json` |
+| 微信商业发布摘要 | `.generated-checks/wechat-commercial-release/wechat-commercial-release.json` |
+| 抖音商业发布摘要 | `.generated-checks/douyin-commercial-release/douyin-commercial-release.json` |
+| Windows 可执行文件 | `godot-js-bridge-demo/build/windows-embedded-js/JsBradge.exe` |
+| Windows runtime | `godot-js-bridge-demo/build/windows-embedded-js/jsbradge_runtime.dll` |
+| Android APK | `godot-js-bridge-demo/build/android-embedded-js/JsBradge.apk` |
+
 ## 自动门禁
 
 | 命令 | 范围 | 证据 |

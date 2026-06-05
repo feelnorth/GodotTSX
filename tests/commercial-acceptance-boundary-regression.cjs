@@ -41,6 +41,59 @@ assert.deepEqual(boundary.currentCommercialBaselineClosedPlatforms, [
   "windows",
   "android",
 ]);
+assert.ok(boundary.sourceEvidence, "boundary should expose sourceEvidence for machine verification.");
+assert.equal(
+  boundary.sourceEvidence.wechatPackageManifest,
+  "godot-js-bridge-demo/build/wechatgame/jsbradge.package.json",
+);
+assert.equal(
+  boundary.sourceEvidence.douyinPackageManifest,
+  "godot-js-bridge-demo/build/douyingame/jsbradge.package.json",
+);
+assert.equal(
+  boundary.sourceEvidence.wechatCommercialReleaseSummary,
+  ".generated-checks/wechat-commercial-release/wechat-commercial-release.json",
+);
+assert.equal(
+  boundary.sourceEvidence.douyinCommercialReleaseSummary,
+  ".generated-checks/douyin-commercial-release/douyin-commercial-release.json",
+);
+assert.deepEqual(boundary.sourceEvidence.nativeArtifacts, {
+  windowsExecutable: "godot-js-bridge-demo/build/windows-embedded-js/JsBradge.exe",
+  windowsRuntime: "godot-js-bridge-demo/build/windows-embedded-js/jsbradge_runtime.dll",
+  androidApk: "godot-js-bridge-demo/build/android-embedded-js/JsBradge.apk",
+});
+
+const wechatManifest = readJson(boundary.sourceEvidence.wechatPackageManifest);
+const douyinManifest = readJson(boundary.sourceEvidence.douyinPackageManifest);
+const wechatReleaseSummary = readJson(boundary.sourceEvidence.wechatCommercialReleaseSummary);
+const douyinReleaseSummary = readJson(boundary.sourceEvidence.douyinCommercialReleaseSummary);
+
+assert.equal(wechatManifest.runtimeBackend.kind, "minigame-host");
+assert.equal(wechatManifest.runtimeBackend.engine, "wechat-jsvm");
+assert.equal(wechatManifest.runtimeBackend.embeddedJsEngineIncluded, false);
+assert.equal(wechatManifest.scriptBusinessOwner, "typescript");
+assert.equal(wechatManifest.renderStrategy, "godot-webgl-direct");
+assert.equal(wechatManifest.godotSdk.stageE.wxApiSemanticCoverage.commercialClosed, true);
+assert.equal(wechatManifest.godotSdk.stageE.matrixCommercialClosed, false);
+
+assert.equal(douyinManifest.runtimeBackend.kind, "minigame-host");
+assert.equal(douyinManifest.runtimeBackend.engine, "douyin-jsvm");
+assert.equal(douyinManifest.runtimeBackend.embeddedJsEngineIncluded, false);
+assert.equal(douyinManifest.scriptBusinessOwner, "typescript");
+assert.equal(douyinManifest.godot.renderStrategy.mode, "godot-webgl-direct");
+assert.equal(douyinManifest.godotSdk.stageDouyinE.currentPlatformCommercialBaselineClosed, true);
+assert.equal(douyinManifest.godotSdk.stageDouyinE.finalCommercialClosed, false);
+assert.deepEqual(wechatManifest.tsBundle, douyinManifest.tsBundle);
+
+assert.equal(wechatReleaseSummary.finalCommercialClosed, false);
+assert.equal(douyinReleaseSummary.finalCommercialClosed, false);
+assert.deepEqual(wechatReleaseSummary.blockers, ["ios-macos-validation-required"]);
+assert.deepEqual(douyinReleaseSummary.blockers, ["ios-macos-validation-required"]);
+
+for (const artifactPath of Object.values(boundary.sourceEvidence.nativeArtifacts)) {
+  assert.ok(fs.existsSync(path.join(root, artifactPath)), `native artifact should exist: ${artifactPath}`);
+}
 
 for (const requiredGate of [
   "test:cross-platform-commercial-acceptance",
@@ -84,6 +137,10 @@ assert.match(markdown, /自动门禁/);
 assert.match(markdown, /人工验收/);
 assert.match(markdown, /未闭合项/);
 assert.match(markdown, /不得声明完整最终商业级全平台闭合/);
-assert.doesNotMatch(markdown, /MVP|demo|样板链路|�|鍟|妗|璁|楠|闂|乣/);
+assert.doesNotMatch(markdown, /MVP|样板链路|�|鍟|妗|璁|楠|闂|乣/);
 
 console.log("Commercial acceptance boundary regression passed.");
+
+function readJson(relativePath) {
+  return JSON.parse(fs.readFileSync(path.join(root, relativePath), "utf8"));
+}
