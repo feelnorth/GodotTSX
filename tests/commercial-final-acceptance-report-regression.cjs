@@ -98,7 +98,7 @@ assert.deepEqual(
   ],
 );
 
-for (const pendingId of ["ios-device", "macos-runner", "v8-backend", "jsc-backend", "quickjs-source-line-debugger"]) {
+for (const pendingId of ["ios-device", "macos-runner", "v8-backend", "jsc-backend", "quickjs-vm-step-debugger"]) {
   assert.ok(report.remainingWork.some(item => item.id === pendingId), `最终报告必须保留未闭合项：${pendingId}`);
 }
 

@@ -130,6 +130,7 @@ Dictionary JsBradgeRuntime::load_bundle_manifest(const Dictionary &manifest) {
       "  globalThis.__jsbradgeNativeInstances[payload.handle] = new Ctor();"
       "  return { ok:true, className };"
       "};"
+      "globalThis.__jsbradgeNativeDebugState = globalThis.__jsbradgeNativeDebugState || { breakpoints: [] };"
       "globalThis.__jsbradgeNativeDebugInspect = function(payload) {"
       "  const instances = globalThis.__jsbradgeNativeInstances || {};"
       "  const handle = payload && payload.handle;"
@@ -153,6 +154,38 @@ Dictionary JsBradgeRuntime::load_bundle_manifest(const Dictionary &manifest) {
       "  };"
       "  return { ok:true, handle, className: payload.className || '', variables, locals, members:variables, variableTree };"
       "};"
+      "globalThis.__jsbradgeNativeDebugProbe = function(probe) {"
+      "  const state = globalThis.__jsbradgeNativeDebugState || {};"
+      "  const event = globalThis.__jsbradgeNativeActiveEvent || {};"
+      "  const payload = event.payload || {};"
+      "  const breakpoints = Array.isArray(state.breakpoints) ? state.breakpoints : [];"
+      "  for (let index = 0; index < breakpoints.length; index += 1) {"
+      "    const breakpoint = breakpoints[index] || {};"
+      "    if (breakpoint.enabled === false || breakpoint.probeRequired !== true) continue;"
+      "    if (String(breakpoint.sourcePath || breakpoint.path || '') !== String(probe.sourcePath || payload.sourcePath || '')) continue;"
+      "    if (Number(breakpoint.line || 0) > 0 && Number(breakpoint.line || 0) !== Number(probe.line || 0)) continue;"
+      "    if (String(breakpoint.eventType || '') && String(breakpoint.eventType || '') !== String(event.type || '')) continue;"
+      "    const hit = Object.assign({}, breakpoint, {"
+      "      code: 'debugger_source_line_probe_pause',"
+      "      eventType: String(event.type || ''),"
+      "      sourcePath: String(probe.sourcePath || payload.sourcePath || ''),"
+      "      sourceMapIdentity: String(probe.sourceMapIdentity || probe.sourcePath || payload.sourcePath || ''),"
+      "      line: Number(probe.line || breakpoint.line || 0),"
+      "      column: Number(probe.column || breakpoint.column || 0),"
+      "      handle: String(payload.handle || ''),"
+      "      functionName: String(probe.functionName || ''),"
+      "      sourceLineBreakpoint: true,"
+      "      instrumentation: 'source-line-probe',"
+      "      pauseOnHit: breakpoint.pauseOnHit !== false,"
+      "      timestampUnixMs: Date.now ? Date.now() : 0"
+      "    });"
+      "    const error = new Error('JsBradge debugger source line probe pause.');"
+      "    error.__jsbradgeDebuggerPause = true;"
+      "    error.debugHit = hit;"
+      "    throw error;"
+      "  }"
+      "  return { ok:true, skipped:true };"
+      "};"
       "globalThis.__jsbradgeNativeDispatch = function(event) {"
       "  const instances = globalThis.__jsbradgeNativeInstances || {};"
       "  const payload = event && event.payload || {};"
@@ -167,8 +200,18 @@ Dictionary JsBradgeRuntime::load_bundle_manifest(const Dictionary &manifest) {
       "    type === 'godot.behaviour.debug_probe' ? 'throwDiagnosticsProbe' :"
       "    type === 'godot.behaviour.dispose' ? 'dispose' : '';"
       "  if (!method || typeof instance[method] !== 'function') return { ok:true, skipped:true, method };"
-      "  const value = instance[method](payload);"
-      "  return { ok:true, method, value: value === undefined ? null : value };"
+      "  globalThis.__jsbradgeNativeActiveEvent = event;"
+      "  try {"
+      "    const value = instance[method](payload);"
+      "    return { ok:true, method, value: value === undefined ? null : value };"
+      "  } catch (error) {"
+      "    if (error && error.__jsbradgeDebuggerPause) {"
+      "      return { ok:true, paused:true, errorCode:'debugger_source_line_probe_pause', method, debugHit:error.debugHit || {} };"
+      "    }"
+      "    throw error;"
+      "  } finally {"
+      "    globalThis.__jsbradgeNativeActiveEvent = null;"
+      "  }"
       "};";
   quickjs.evaluate(bootstrap, "jsbradge-native-bootstrap.js");
   collect_console_entries();
@@ -290,6 +333,35 @@ Dictionary JsBradgeRuntime::dispatch_behaviour_event(const Dictionary &event) {
   Dictionary js_result = call_ts_instance(event_type, payload);
   collect_console_entries();
   const uint64_t duration = Time::get_singleton()->get_ticks_usec() - started;
+  if (bool(Variant(js_result.get("ok", true))) &&
+      js_result.has("value") &&
+      Variant(js_result["value"]).get_type() == Variant::DICTIONARY) {
+    Dictionary value = js_result["value"];
+    if (bool(Variant(value.get("paused", false)))) {
+      Dictionary probe_hit = value.get("debugHit", Dictionary());
+      if (probe_hit.is_empty()) {
+        probe_hit["code"] = "debugger_source_line_probe_pause";
+        probe_hit["eventType"] = event_type;
+        probe_hit["sourcePath"] = String(payload.get("sourcePath", ""));
+        probe_hit["handle"] = String(payload.get("handle", ""));
+        probe_hit["pauseOnHit"] = true;
+        probe_hit["sourceLineBreakpoint"] = true;
+        probe_hit["instrumentation"] = "source-line-probe";
+      }
+      recent_debug_hits.push_back(probe_hit.duplicate(true));
+      while (recent_debug_hits.size() > 200) {
+        recent_debug_hits.remove_at(0);
+      }
+      Dictionary paused_result = make_debugger_paused_event(event_type, payload, probe_hit);
+      Dictionary dispatchResult = make_dispatch_ok(event_type, payload, paused_result, duration);
+      recent_dispatch_results.push_back(dispatchResult);
+      while (recent_dispatch_results.size() > 200) {
+        recent_dispatch_results.remove_at(0);
+      }
+      sample_runtime_memory();
+      return dispatchResult;
+    }
+  }
   Dictionary dispatchResult = make_dispatch_ok(event_type, payload, js_result, duration);
   recent_dispatch_results.push_back(dispatchResult);
   while (recent_dispatch_results.size() > 200) {
@@ -347,6 +419,7 @@ Dictionary JsBradgeRuntime::call_ts_instance(const String &event_type, const Dic
   if (!bundle_loaded) {
     return make_dispatch_error("bundle_not_loaded", "Bundle manifest has not been loaded.", payload);
   }
+  quickjs.set_global_json("__jsbradgeNativeDebugState", make_debug_probe_state(event_type, payload));
   Dictionary event;
   event["type"] = event_type;
   event["payload"] = payload.duplicate(true);
@@ -778,6 +851,33 @@ Dictionary JsBradgeRuntime::select_runtime_backend() const {
   return backend;
 }
 
+Dictionary JsBradgeRuntime::make_debug_probe_state(const String &event_type, const Dictionary &payload) const {
+  Dictionary state;
+  state["schemaVersion"] = "jsbradge-debug-probe-state-v1";
+  state["eventType"] = event_type;
+  state["sourcePath"] = String(payload.get("sourcePath", ""));
+  state["handle"] = String(payload.get("handle", ""));
+
+  Array breakpoints;
+  Array keys = debug_breakpoints.keys();
+  for (int64_t index = 0; index < keys.size(); index += 1) {
+    const Variant key = keys[index];
+    if (Variant(debug_breakpoints[key]).get_type() != Variant::DICTIONARY) {
+      continue;
+    }
+    Dictionary breakpoint = debug_breakpoints[key];
+    if (!bool(Variant(breakpoint.get("enabled", true)))) {
+      continue;
+    }
+    if (!bool(Variant(breakpoint.get("probeRequired", false)))) {
+      continue;
+    }
+    breakpoints.push_back(breakpoint.duplicate(true));
+  }
+  state["breakpoints"] = breakpoints;
+  return state;
+}
+
 String JsBradgeRuntime::make_debug_breakpoint_key(const Dictionary &breakpoint) const {
   const String source_path = String(breakpoint.get("sourcePath", breakpoint.get("path", "")));
   const int64_t line = int64_t(breakpoint.get("line", 0));
@@ -871,6 +971,9 @@ Dictionary JsBradgeRuntime::check_debug_breakpoint_hit(const String &event_type,
     const Variant key = keys[index];
     Dictionary breakpoint = debug_breakpoints[key];
     if (!bool(Variant(breakpoint.get("enabled", true)))) {
+      continue;
+    }
+    if (bool(Variant(breakpoint.get("probeRequired", false)))) {
       continue;
     }
     const String breakpoint_source = String(breakpoint.get("sourcePath", breakpoint.get("path", "")));

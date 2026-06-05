@@ -6,6 +6,11 @@
   "resources": ["entry.js", "entry.js.map"],
   "sourceMap": true,
   "sourceMaps": ["entry.js.map"],
+  "debugInstrumentation": {
+    "schemaVersion": "jsbradge-debug-instrumentation-v1",
+    "mode": "source-line-probe",
+    "entry": "entry.js"
+  },
   "runtimeContract": "jsbradge-jsenv-v1",
   "supportedBackends": ["quickjs-ng", "wechat-jsvm", "douyin-jsvm", "nodejs"],
   "businessLogicOwner": "typescript",

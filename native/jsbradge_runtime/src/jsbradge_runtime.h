@@ -81,6 +81,7 @@ private:
   Dictionary make_dispatch_error(const String &code, const String &message, const Dictionary &payload) const;
   Dictionary make_dispatch_ok(const String &event_type, const Dictionary &payload, const Dictionary &js_result, uint64_t duration_usec) const;
   Dictionary select_runtime_backend() const;
+  Dictionary make_debug_probe_state(const String &event_type, const Dictionary &payload) const;
   String make_debug_breakpoint_key(const Dictionary &breakpoint) const;
   String debug_method_for_event(const String &event_type) const;
   bool is_breakpoint_line_in_method_range(const Dictionary &breakpoint, const Dictionary &payload, const String &event_type) const;

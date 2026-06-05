@@ -173,7 +173,7 @@ editor_debug_boundary_controls_validation_passed
 - 当前 step 是生命周期事件边界级 step。
 - 当前变量快照是 TS 实例公开字段。
 
-## 8.1 源码行生命周期断点验收
+## 8.1 生命周期边界断点与插桩源码行断点验收
 
 1. 执行：
 
@@ -192,15 +192,18 @@ Godot source-line debugger validation passed.
 
 3. 该步骤验证：
 - TS Script 资源会把 `get_source_member_lines()` 解析出的 `sourceMemberLines` 传给原生 runtime。
-- runtime 设置源码行断点后，会按 `start/update/physicsUpdate/input/dispose` 的成员行号范围过滤生命周期事件。
+- runtime 设置生命周期边界断点后，会按 `start/update/physicsUpdate/input/dispose` 的成员行号范围过滤生命周期事件。
 - `start` 行号断点不会错误暂停 `godot.behaviour.update`。
 - `update` 行号断点会暂停 `godot.behaviour.update`，pause reason 包含 `sourceLineBreakpoint=true`、`functionName`、`line`、`sourcePath` 和 `eventType`。
+- 插桩源码行断点通过 bundle 中的 `__jsbradgeNativeDebugProbe` 执行点进入 QuickJS，命中 `line=21` 时返回 `debugger_source_line_probe_pause`，证明暂停发生在 TS 方法内部执行点，而不是只在方法入口前。
+- 插桩 bundle manifest 必须声明 `debugInstrumentation.schemaVersion=jsbradge-debug-instrumentation-v1` 和 `mode=source-line-probe`。
 - 变量快照包含 `locals/members/variableTree`，其中 `members` 来自 TS instance 公开字段。
 - ScriptLanguage 调试快照包含 `selectedFrameIndex/callStack/scopeTree`，编辑器调试面板和 headless 验收可消费同一份暂停导航结构。
-- 源码行生命周期断点支持 `hitCondition` 命中次数条件，runtime 会维护 `hitCount` 和 `normalizedHitCondition`；未达到条件时记录 pending debug hit 但不暂停，达到条件后才触发暂停。
+- 生命周期边界断点支持 `hitCondition` 命中次数条件，runtime 会维护 `hitCount` 和 `normalizedHitCondition`；未达到条件时记录 pending debug hit 但不暂停，达到条件后才触发暂停。
 
 验收边界：
-- 这是源码行生命周期断点，不是 QuickJS VM 源码行级暂停/单步。
+- 生命周期边界断点与插桩源码行断点已经分开验证；插桩断点能证明 QuickJS 执行到插桩源码行后暂停。
+- 当前仍不是 QuickJS VM 原生调试器协议级单步，不提供完整调用栈局部变量树。
 - `locals/members/variableTree/scopeTree` 是 runtime 可观测变量与作用域快照，不是完整 QuickJS VM 调用栈局部变量树。
 - 源码编辑器内行号断点 UI 仍属于后续增强项。
 

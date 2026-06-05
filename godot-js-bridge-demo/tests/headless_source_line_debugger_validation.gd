@@ -104,6 +104,36 @@ func _init() -> void:
 	runtime.call("resume_debugger")
 	runtime.call("set_debug_breakpoint", {
 		"sourcePath": source_path,
+		"line": 21,
+		"column": 5,
+		"enabled": true,
+		"pauseOnHit": true,
+		"probeRequired": true
+	})
+	var probe_line_result: Dictionary = _dispatch_update(runtime, record)
+	var probe_dispatch: Dictionary = probe_line_result.get("dispatchResult", {})
+	if probe_dispatch.get("paused", false) != true:
+		printerr("debug_source_line_probe_inside_update_should_pause:%s" % JSON.stringify(probe_line_result))
+		quit(1)
+		return
+	var probe_debug_hit: Dictionary = probe_dispatch.get("debugHit", {})
+	if String(probe_debug_hit.get("code", "")) != "debugger_source_line_probe_pause":
+		printerr("debug_source_line_probe_code_invalid:%s" % JSON.stringify(probe_debug_hit))
+		quit(1)
+		return
+	if String(probe_debug_hit.get("instrumentation", "")) != "source-line-probe":
+		printerr("debug_source_line_probe_instrumentation_invalid:%s" % JSON.stringify(probe_debug_hit))
+		quit(1)
+		return
+	if int(probe_debug_hit.get("line", 0)) != 21:
+		printerr("debug_source_line_probe_line_invalid:%s" % JSON.stringify(probe_debug_hit))
+		quit(1)
+		return
+
+	runtime.call("clear_debug_breakpoints")
+	runtime.call("resume_debugger")
+	runtime.call("set_debug_breakpoint", {
+		"sourcePath": source_path,
 		"line": update_line,
 		"column": 1,
 		"enabled": true,

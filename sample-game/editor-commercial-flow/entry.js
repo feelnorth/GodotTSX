@@ -23,6 +23,16 @@
         const value = Number(item && item.value) || 0;
         frameChecksum += id + Math.floor(value * 1000);
       }
+      if (typeof root.__jsbradgeNativeDebugProbe === "function") {
+        root.__jsbradgeNativeDebugProbe({
+          instrumentation: "source-line-probe",
+          sourcePath: "res://scripts/ts/EditorCommercialRuntimeDemo.ts",
+          sourceMapIdentity: "res://scripts/ts/EditorCommercialRuntimeDemo.ts",
+          line: 21,
+          column: 5,
+          functionName: "update"
+        });
+      }
       this.stressChecksum += frameChecksum;
       this.stressHistory.push({ frameChecksum, count: stressItems.length });
       if (this.stressHistory.length > 64) {

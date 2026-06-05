@@ -117,7 +117,7 @@ for (const manualId of ["wechat-basketball", "douyin-basketball", "windows-baske
   assert.equal(item.status, "passed");
 }
 
-for (const pendingId of ["ios-device", "macos-runner", "v8-backend", "jsc-backend", "quickjs-source-line-debugger"]) {
+for (const pendingId of ["ios-device", "macos-runner", "v8-backend", "jsc-backend", "quickjs-vm-step-debugger"]) {
   const item = boundary.notClosed.find(entry => entry.id === pendingId);
   assert.ok(item, `notClosed should include ${pendingId}`);
   assert.notEqual(item.status, "closed");

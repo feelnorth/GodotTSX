@@ -44,28 +44,35 @@
       "sourceColumn": 2
     },
     {
-      "generatedLine": 41,
+      "generatedLine": 36,
+      "generatedColumn": 6,
+      "source": "res://scripts/ts/EditorCommercialRuntimeDemo.ts",
+      "sourceLine": 21,
+      "sourceColumn": 4
+    },
+    {
+      "generatedLine": 51,
       "generatedColumn": 4,
       "source": "res://scripts/ts/EditorCommercialRuntimeDemo.ts",
       "sourceLine": 34,
       "sourceColumn": 2
     },
     {
-      "generatedLine": 45,
+      "generatedLine": 55,
       "generatedColumn": 4,
       "source": "res://scripts/ts/EditorCommercialRuntimeDemo.ts",
       "sourceLine": 35,
       "sourceColumn": 2
     },
     {
-      "generatedLine": 50,
+      "generatedLine": 60,
       "generatedColumn": 4,
       "source": "res://scripts/ts/EditorCommercialRuntimeDemo.ts",
       "sourceLine": 36,
       "sourceColumn": 2
     },
     {
-      "generatedLine": 54,
+      "generatedLine": 64,
       "generatedColumn": 4,
       "source": "res://scripts/ts/EditorCommercialRuntimeDemo.ts",
       "sourceLine": 37,
