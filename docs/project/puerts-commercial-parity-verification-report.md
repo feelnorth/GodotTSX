@@ -10,7 +10,7 @@
 结论分两层：
 
 1. 不含 iOS/macOS 的当前商业基线：微信、抖音、Windows、Android 已具备 Puerts-like 商业方案的核心结构。业务逻辑由 TypeScript 持有，小游戏平台使用宿主 JS VM，原生/编辑器链路使用内嵌 QuickJS-ng，渲染由 Godot WebGL 直接持有，不在小游戏侧重绘业务画面。
-2. 全平台最终闭合：尚不能声明完成。原因是 iOS/macOS 仍未做设备侧人工验收，且当前 manifest 中保留了全矩阵未闭合字段，例如微信 `matrixCommercialClosed=false`、抖音 `matrixClosed=false`。这些字段表示“不声明全平台/全矩阵最终闭合”，不是当前四平台篮球商业基线失败。
+2. 全平台最终闭合：尚不能声明完成。原因是 iOS/macOS 仍未做设备侧人工验收，且当前 manifest 中保留了全矩阵未闭合字段，例如微信 `matrixCommercialClosed=false`、抖音 `finalCommercialClosed=false/matrixClosed=false`。这些字段表示“不声明全平台/全矩阵最终闭合”，不是当前四平台篮球商业基线失败。
 
 ## 2. Puerts 参考方案拆解
 
@@ -76,7 +76,8 @@ JsBradge 当前采用 Godot 等价实现，而不是逐字复制 Unity API：
 - `runtimeBackend.runtimeContract = jsbradge-jsenv-v1`
 - `scriptBusinessOwner = typescript`
 - TS bundle 模块与微信一致
-- `stageDouyinE.commercialParity = false`
+- `stageDouyinE.currentPlatformCommercialBaselineClosed = true`
+- `stageDouyinE.finalCommercialClosed = false`
 - `stageDouyinE.matrixClosed = false`
 
 目录规模对比：
@@ -117,7 +118,7 @@ node tests/run-godot-android-embedded-export.cjs
 ## 7. 未闭合项与风险
 
 1. iOS/macOS 未验收：不能声明全平台最终商业闭合。
-2. 抖音 manifest 中 `commercialParity=false/matrixClosed=false` 需要后续拆成更精确的字段，避免把“未声明全矩阵闭合”误读为“当前抖音篮球基线失败”。
+2. 抖音 manifest 已拆分为 `currentPlatformCommercialBaselineClosed=true` 与 `finalCommercialClosed=false/matrixClosed=false`；前者表示当前抖音商业基线已闭合，后者表示 iOS/macOS 等全平台最终闭合仍未完成。
 3. 微信 manifest 中 `matrixCommercialClosed=false` 同样表示全矩阵未闭合，不影响微信当前 API 语义覆盖 `commercialClosed=true` 的结论。
 4. 现有部分历史文档存在编码异常，应单独做文档清理，不应作为本报告证据来源。
 5. 当前 Godot API 是 Godot 语义等价，不是 Unity `CS.UnityEngine` API 逐字兼容。商业目标应定义为“Puerts-like 架构和开发体验”，不是“Unity API 名称级兼容”。

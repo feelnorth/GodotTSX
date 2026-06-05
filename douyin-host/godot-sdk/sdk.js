@@ -132,7 +132,8 @@
     groups: ['auth', 'user', 'share', 'openData', 'ad', 'cloud', 'gameClub', 'chat', 'bluetooth', 'socket'],
   });
   var STAGE_DOUYIN_E = Object.freeze({
-    commercialParity: false,
+    currentPlatformCommercialBaselineClosed: true,
+    finalCommercialClosed: false,
     matrixClosed: false,
   });
   var MODULES = Object.freeze([
@@ -277,7 +278,8 @@
             groups: Array.from(STAGE_DOUYIN_D.groups),
           },
           stageDouyinE: {
-            commercialParity: STAGE_DOUYIN_E.commercialParity,
+            currentPlatformCommercialBaselineClosed: STAGE_DOUYIN_E.currentPlatformCommercialBaselineClosed,
+            finalCommercialClosed: STAGE_DOUYIN_E.finalCommercialClosed,
             matrixClosed: STAGE_DOUYIN_E.matrixClosed,
           },
         };

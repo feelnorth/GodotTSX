@@ -26,13 +26,15 @@ for (const script of [
 const ttMock = loadModule(path.join(root, "douyin-host", "tt-mock.js"));
 const sdk = loadSdk(ttMock.createTtMock());
 const snapshot = sdk.getSnapshot();
-assert.equal(snapshot.stageDouyinE.commercialParity, false);
+assert.equal(snapshot.stageDouyinE.currentPlatformCommercialBaselineClosed, true);
+assert.equal(snapshot.stageDouyinE.finalCommercialClosed, false);
 assert.equal(snapshot.stageDouyinE.matrixClosed, false);
 assert.equal(snapshot.platformContract.platformId, "douyin");
 assert.equal(snapshot.platformContract.apiNamespace, "tt");
 
 const packageManifest = JSON.parse(fs.readFileSync(path.join(root, "godot-js-bridge-demo", "build", "douyingame", "jsbradge.package.json"), "utf8"));
-assert.equal(packageManifest.godotSdk.stageDouyinE.commercialParity, false);
+assert.equal(packageManifest.godotSdk.stageDouyinE.currentPlatformCommercialBaselineClosed, true);
+assert.equal(packageManifest.godotSdk.stageDouyinE.finalCommercialClosed, false);
 assert.equal(packageManifest.commercialBoundary.noGameBusinessLogic, true);
 assert.equal(packageManifest.commercialBoundary.noCanvasBusinessRedraw, true);
 assert.equal(packageManifest.commercialBoundary.noFallbackAsCommercialResult, true);

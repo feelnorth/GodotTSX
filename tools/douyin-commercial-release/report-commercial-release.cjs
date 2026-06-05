@@ -57,7 +57,7 @@ function writeDouyinCommercialReleaseReport({ root, packageManifest }) {
     "STAGE_DOUYIN_B：coreApi=true",
     "STAGE_DOUYIN_C：mediaResource=true",
     "STAGE_DOUYIN_D：platformExtensions=true",
-    "STAGE_DOUYIN_E：commercialParity=false，matrixClosed=false",
+    "STAGE_DOUYIN_E：currentPlatformCommercialBaselineClosed=true，finalCommercialClosed=false，matrixClosed=false",
     "",
     "## 最终商业闭合门禁",
     `finalCommercialClosed: ${report.finalCommercialClosed}`,
