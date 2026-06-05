@@ -152,15 +152,17 @@ editor_debug_boundary_controls_validation_passed
 7. 在面板点击 `查找 Runtime`，应能找到 `JsBradgeRuntime`。
 8. 点击 `刷新 Snapshot`，应看到状态栏显示 `protocolVersion`、backend、paused/step、dispatch/failed dispatch 计数。
 9. 左侧 `TS Script Instances` 应列出 TS instance，包含 className、sourcePath、nodePath。
-10. 设置 `sourcePath=res://scripts/ts/EditorCommercialRuntimeDemo.ts`、`eventType=godot.behaviour.start`、`pauseOnHit=true` 后点击 `设置断点`。
-11. `Breakpoints` 列表应出现刚设置的断点。
-12. 点击 `清除选中断点` 或 `清空断点` 后，断点列表应同步刷新。
-13. 运行场景或触发生命周期事件后，可通过 `刷新 Snapshot` 查看暂停状态和命中记录。
-14. 切换分栏确认 `Summary`、`Console`、`Diagnostics`、`Debug Hits`、`Variables`、`Raw Snapshot` 均可显示对应协议数据。
-15. 选中一个 TS instance 后点击 `变量快照`，`Variables` 分栏应显示 `inspect_debug_variables` 返回值。
+10. 选中一个 TS instance，若该实例包含 `sourceMemberLines`，面板应能显示 `start/update/physicsUpdate/input/dispose` 的源码行号摘要。
+11. 设置 `eventType=godot.behaviour.update` 后点击 `使用选中脚本行号`，`sourcePath` 和 `line` 应自动填充为选中 TS 脚本的 `update` 成员行号。
+12. 设置 `pauseOnHit=true` 后点击 `设置断点`。
+13. `Breakpoints` 列表应出现刚设置的源码行断点。
+14. 点击 `清除选中断点` 或 `清空断点` 后，断点列表应同步刷新。
+15. 运行场景或触发生命周期事件后，可通过 `刷新 Snapshot` 查看暂停状态和命中记录。
+16. 切换分栏确认 `Summary`、`Console`、`Diagnostics`、`Debug Hits`、`Variables`、`Source Lines`、`Raw Snapshot` 均可显示对应协议数据。
+17. 选中一个 TS instance 后点击 `变量快照`，`Variables` 分栏应显示 `inspect_debug_variables` 返回值。
 
 验收边界：
-- 面板是 runtime 调试协议工作台，不是源码编辑器内行号断点 UI。
+- 面板是 runtime 调试协议工作台，已支持从 TS instance 的 `sourceMemberLines` 辅助设置源码行生命周期断点，但不是完整源码编辑器内行号断点 UI。
 - 当前 step 是生命周期事件边界级 step。
 - 当前变量快照是 TS 实例公开字段。
 

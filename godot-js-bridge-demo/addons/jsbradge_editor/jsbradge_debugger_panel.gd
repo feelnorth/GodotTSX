@@ -19,6 +19,7 @@ var _console_output: TextEdit
 var _diagnostics_output: TextEdit
 var _debug_hits_output: TextEdit
 var _variables_output: TextEdit
+var _source_lines_output: TextEdit
 var _raw_snapshot_output: TextEdit
 var _last_snapshot: Dictionary = {}
 
@@ -31,7 +32,7 @@ func _init() -> void:
 
 func _build_ui() -> void:
 	var title := Label.new()
-	title.text = "JsBradge TS 生命周期边界调试工作台"
+	title.text = "JsBradge TS 源码行调试工作台"
 	add_child(title)
 
 	var runtime_row := HBoxContainer.new()
@@ -112,6 +113,11 @@ func _build_ui() -> void:
 	breakpoint_button.pressed.connect(_on_set_breakpoint_pressed)
 	controls_row.add_child(breakpoint_button)
 
+	var apply_source_line_button := Button.new()
+	apply_source_line_button.text = "使用选中脚本行号"
+	apply_source_line_button.pressed.connect(_on_apply_source_line_pressed)
+	controls_row.add_child(apply_source_line_button)
+
 	var clear_breakpoint_button := Button.new()
 	clear_breakpoint_button.text = "清除选中断点"
 	clear_breakpoint_button.pressed.connect(_on_clear_breakpoint_pressed)
@@ -181,6 +187,7 @@ func _build_ui() -> void:
 	_diagnostics_output = _create_text_tab(tabs, "Diagnostics")
 	_debug_hits_output = _create_text_tab(tabs, "Debug Hits")
 	_variables_output = _create_text_tab(tabs, "Variables")
+	_source_lines_output = _create_text_tab(tabs, "Source Lines")
 	_raw_snapshot_output = _create_text_tab(tabs, "Raw Snapshot")
 
 
@@ -318,11 +325,16 @@ func _on_inspect_pressed() -> void:
 	_inspect_selected_script()
 
 
+func _on_apply_source_line_pressed() -> void:
+	_apply_selected_source_line_to_breakpoint()
+
+
 func _on_script_selected(_index: int) -> void:
 	var record := _selected_script_record()
 	if record.is_empty():
 		return
 	_source_path_edit.text = String(record.get("sourcePath", _source_path_edit.text))
+	_apply_selected_source_line_to_breakpoint(false)
 	_write_status("选中 TS instance: %s" % String(record.get("className", "")))
 
 
@@ -352,6 +364,7 @@ func _populate_snapshot(snapshot: Dictionary) -> void:
 	_render_console_entries(snapshot.get("recentConsoleEntries", []))
 	_render_diagnostics(snapshot.get("recentDiagnostics", []))
 	_render_debug_hits(snapshot.get("recentDebugHits", []))
+	_render_source_member_lines(snapshot.get("scriptRecords", {}))
 
 	var summary := {
 		"protocolVersion": snapshot.get("protocolVersion", ""),
@@ -380,10 +393,14 @@ func _render_scripts(scriptRecords: Dictionary) -> void:
 	for key in scriptRecords.keys():
 		var record := _metadata_dictionary(scriptRecords.get(key, {}))
 		record["handle"] = String(key)
+		var source_member_lines: Dictionary = _metadata_dictionary(record.get("sourceMemberLines", {}))
+		var line_summary := ""
+		if not source_member_lines.is_empty():
+			line_summary = " lines=%s" % _format_source_member_lines(source_member_lines)
 		var label := "%s  %s  %s" % [
 			String(record.get("className", "")),
 			String(record.get("sourcePath", "")),
-			String(record.get("nodePath", ""))
+			String(record.get("nodePath", "")) + line_summary
 		]
 		var item_index := _scripts_list.add_item(label)
 		_scripts_list.set_item_metadata(item_index, record)
@@ -421,6 +438,29 @@ func _render_debug_hits(entries: Array) -> void:
 	_debug_hits_output.text = _render_entries(entries)
 
 
+func _render_source_member_lines(scriptRecords: Dictionary) -> void:
+	var lines: Array[String] = []
+	for key in scriptRecords.keys():
+		var record := _metadata_dictionary(scriptRecords.get(key, {}))
+		var source_member_lines := _metadata_dictionary(record.get("sourceMemberLines", {}))
+		if source_member_lines.is_empty():
+			continue
+		lines.push_back("%s %s %s" % [
+			String(record.get("className", "")),
+			String(record.get("sourcePath", "")),
+			_format_source_member_lines(source_member_lines)
+		])
+	_source_lines_output.text = "[]" if lines.is_empty() else "\n".join(lines)
+
+
+func _format_source_member_lines(source_member_lines: Dictionary) -> String:
+	var pairs: Array[String] = []
+	for method in ["start", "update", "physicsUpdate", "input", "dispose"]:
+		if source_member_lines.has(method):
+			pairs.push_back("%s:%s" % [method, int(source_member_lines.get(method, 0))])
+	return ", ".join(pairs)
+
+
 func _render_entries(entries: Array) -> String:
 	if entries.is_empty():
 		return "[]"
@@ -447,6 +487,49 @@ func _inspect_selected_script() -> void:
 	})
 	_variables_output.text = _json(result)
 	_write_status("inspect_debug_variables: %s" % String(record.get("className", "")))
+
+
+func _apply_selected_source_line_to_breakpoint(write_status := true) -> void:
+	var record := _selected_script_record()
+	if record.is_empty():
+		if write_status:
+			_write_status("没有选中的 TS instance，无法填充源码行断点。")
+		return
+	var source_member_lines := _metadata_dictionary(record.get("sourceMemberLines", {}))
+	if source_member_lines.is_empty():
+		if write_status:
+			_write_status("选中 TS instance 没有 sourceMemberLines。")
+		return
+	var method := _debug_method_for_event(_event_type_edit.text.strip_edges())
+	if method.is_empty():
+		if write_status:
+			_write_status("当前 eventType 没有对应 TS 生命周期方法。")
+		return
+	var line := int(source_member_lines.get(method, 0))
+	if line <= 0:
+		if write_status:
+			_write_status("sourceMemberLines 中没有 %s 行号。" % method)
+		return
+	_source_path_edit.text = String(record.get("sourcePath", _source_path_edit.text))
+	_line_spin.value = line
+	_column_spin.value = 1
+	if write_status:
+		_write_status("已填充源码行断点: %s:%s %s" % [_source_path_edit.text, line, method])
+
+
+func _debug_method_for_event(event_type: String) -> String:
+	match event_type:
+		"godot.behaviour.start":
+			return "start"
+		"godot.behaviour.update":
+			return "update"
+		"godot.behaviour.physics_update":
+			return "physicsUpdate"
+		"godot.behaviour.input":
+			return "input"
+		"godot.behaviour.dispose":
+			return "dispose"
+	return ""
 
 
 func _selected_script_record() -> Dictionary:

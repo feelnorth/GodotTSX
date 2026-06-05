@@ -87,9 +87,10 @@
 - `addons/jsbradge_editor` 提供 `JsBradge TS` bottom panel。
 - 面板可查找 `JsBradgeRuntime` 并刷新 `jsbradge-debug-v1` snapshot。
 - 面板提供断点设置、暂停、继续、step、变量快照入口。
+- 面板可从选中的 TS instance 读取 `sourceMemberLines`，按当前 `eventType` 自动填充源码行生命周期断点的 `sourcePath` 和 `line`。
 - 面板展示 `recentConsoleEntries`、`recentDiagnostics`、`recentDebugHits`、pause state、backend、script records。
 
-状态：是 runtime 调试协议工作台，不是源码编辑器内行号断点 UI。
+状态：是 runtime 调试协议工作台，已具备源码行生命周期断点辅助设置；仍不是完整源码编辑器内行号断点 UI。
 
 ### 源码行生命周期断点
 

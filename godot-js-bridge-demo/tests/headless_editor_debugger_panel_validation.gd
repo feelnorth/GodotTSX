@@ -21,6 +21,10 @@ func _init() -> void:
 		"_render_diagnostics",
 		"_render_debug_hits",
 		"_inspect_selected_script",
+		"_on_apply_source_line_pressed",
+		"_apply_selected_source_line_to_breakpoint",
+		"_debug_method_for_event",
+		"_render_source_member_lines",
 		"_on_set_breakpoint_pressed",
 		"_on_clear_breakpoints_pressed",
 		"_on_pause_pressed",
@@ -36,6 +40,48 @@ func _init() -> void:
 
 	if String(panel.name) != "JsBradgeDebuggerPanel":
 		printerr("editor_debugger_panel_name_invalid")
+		quit(1)
+		return
+
+	panel.call("_render_snapshot", {
+		"protocolVersion": "jsbradge-debug-v1",
+		"backend": {"kind": "native-embedded", "engine": "quickjs-ng"},
+		"runtimeHealth": {"dispatchCount": 0, "failedDispatchCount": 0},
+		"scriptRecords": {
+			"editor-demo": {
+				"className": "EditorCommercialRuntimeDemo",
+				"sourcePath": "res://scripts/ts/EditorCommercialRuntimeDemo.ts",
+				"nodePath": "/root/Demo",
+				"sourceMemberLines": {
+					"start": 12,
+					"update": 34
+				}
+			}
+		},
+		"breakpoints": {},
+		"recentConsoleEntries": [],
+		"recentDiagnostics": [],
+		"recentDebugHits": [],
+		"debuggerPaused": false,
+		"stepMode": false
+	})
+	var scripts_list: ItemList = panel.get("_scripts_list")
+	if scripts_list == null or scripts_list.item_count != 1:
+		printerr("editor_debugger_panel_source_line_script_list_invalid")
+		quit(1)
+		return
+	scripts_list.select(0)
+	var event_type_edit: LineEdit = panel.get("_event_type_edit")
+	event_type_edit.text = "godot.behaviour.update"
+	panel.call("_apply_selected_source_line_to_breakpoint")
+	var line_spin: SpinBox = panel.get("_line_spin")
+	var source_path_edit: LineEdit = panel.get("_source_path_edit")
+	if int(line_spin.value) != 34:
+		printerr("editor_debugger_panel_source_line_not_applied:%s" % int(line_spin.value))
+		quit(1)
+		return
+	if source_path_edit.text != "res://scripts/ts/EditorCommercialRuntimeDemo.ts":
+		printerr("editor_debugger_panel_source_path_not_applied:%s" % source_path_edit.text)
 		quit(1)
 		return
 
