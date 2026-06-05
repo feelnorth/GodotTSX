@@ -123,6 +123,24 @@ func _init() -> void:
 		quit(1)
 		return
 
+	runtime.call("resume_debugger")
+	runtime.call("clear_debug_breakpoints")
+	var pending_step_result: Dictionary = runtime.call("step_quickjs_vm_debug_hook")
+	if pending_step_result.get("vmHookStep", false) != true:
+		printerr("quickjs_vm_debugger_pending_step_enable_failed:%s" % JSON.stringify(pending_step_result))
+		quit(1)
+		return
+	var resume_after_pending_step: Dictionary = runtime.call("resume_debugger")
+	if resume_after_pending_step.get("debuggerPaused", true) != false:
+		printerr("quickjs_vm_debugger_resume_after_pending_step_failed:%s" % JSON.stringify(resume_after_pending_step))
+		quit(1)
+		return
+	var resumed_step_dispatch := _dispatch_update(runtime, record)
+	if resumed_step_dispatch.get("dispatchResult", {}).get("paused", false) == true:
+		printerr("quickjs_vm_debugger_resumed_step_should_not_pause:%s" % JSON.stringify(resumed_step_dispatch))
+		quit(1)
+		return
+
 	print("quickjs_vm_debugger_validation_passed")
 	quit(0)
 

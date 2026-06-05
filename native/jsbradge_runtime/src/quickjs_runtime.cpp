@@ -272,6 +272,11 @@ void QuickJsRuntime::clear_last_debug_hook_pause() {
   last_debug_hook_pause.clear();
 }
 
+void QuickJsRuntime::clear_debug_hook_pause_state() {
+  debug_hook_step_mode = false;
+  last_debug_hook_pause.clear();
+}
+
 void QuickJsRuntime::run_gc() {
   if (runtime != nullptr) {
     JS_RunGC(runtime);

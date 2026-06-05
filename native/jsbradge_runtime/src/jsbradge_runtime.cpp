@@ -600,6 +600,7 @@ Dictionary JsBradgeRuntime::pause_debugger(const Dictionary &reason) {
 Dictionary JsBradgeRuntime::resume_debugger() {
   debugger_paused = false;
   debug_step_mode = false;
+  quickjs.clear_debug_hook_pause_state();
   Dictionary previous_reason = debug_pause_reason.duplicate(true);
   debug_pause_reason.clear();
   JsBradgeScriptLanguage *language = JsBradgeScriptLanguage::get_singleton();

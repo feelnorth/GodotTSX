@@ -33,6 +33,7 @@ public:
   Dictionary step_debug_hook();
   Dictionary get_last_debug_hook_pause() const;
   void clear_last_debug_hook_pause();
+  void clear_debug_hook_pause_state();
   void run_gc();
   Dictionary get_runtime_stats() const;
   Dictionary get_memory_usage() const;
