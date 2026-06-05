@@ -1,0 +1,186 @@
+#!/usr/bin/env node
+"use strict";
+
+const fs = require("node:fs");
+const path = require("node:path");
+
+const root = path.resolve(__dirname, "..", "..");
+const jsonPath = path.join(root, "docs", "project", "commercial-acceptance-boundary.json");
+const markdownPath = path.join(root, "docs", "project", "commercial-acceptance-boundary.md");
+const packageJson = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
+
+const boundary = {
+  schemaVersion: 1,
+  generatedBy: "tools/commercial-acceptance-boundary/generate-commercial-acceptance-boundary.cjs",
+  finalCommercialClosed: false,
+  finalCommercialBlocker: "ios-macos-validation-required",
+  currentCommercialBaselineClosedPlatforms: [
+    "godot-editor",
+    "wechat",
+    "douyin",
+    "windows",
+    "android",
+  ],
+  automaticGates: [
+    {
+      script: "test:cross-platform-commercial-acceptance",
+      scope: "微信、抖音、编辑器、Windows、Android 当前商业基线总门禁",
+      evidence: "包结构、runtime backend、TS 业务归属、Renderer 边界、启动诊断和平台矩阵断言",
+    },
+    {
+      script: "test:godot-ts-commercial-dev-workflow",
+      scope: "Godot 编辑器商业开发链路",
+      evidence: "真实 Godot API dump、TS 脚本槽位、Inspector exports、原生导出和工具链门禁",
+    },
+    {
+      script: "test:godot-ts-editor-debugger-commercial",
+      scope: "编辑器 TS 诊断与调试协议商业基线",
+      evidence: "source map、console、diagnostics、debug protocol 和 ScriptLanguage 调试快照",
+    },
+    {
+      script: "test:godot-ts-debugger-editor-panel",
+      scope: "编辑器调试工作台 UI 基线",
+      evidence: "bottom panel、断点列表、console、diagnostics、debug hits 和变量快照视图",
+    },
+    {
+      script: "test:commercial-startup-diagnostics",
+      scope: "商业启动诊断",
+      evidence: "jsbradge-startup-summary、runtime backend、平台标识、错误模型和人工采样边界",
+    },
+  ],
+  manualAcceptance: [
+    {
+      id: "wechat-basketball",
+      platform: "微信",
+      status: "passed",
+      evidence: "篮球 profile 人工验收：真实 Godot WebGL direct 画面，点击投篮进入 Godot/TS 链路，无小游戏侧业务重绘。",
+    },
+    {
+      id: "douyin-basketball",
+      platform: "抖音",
+      status: "passed",
+      evidence: "篮球 profile 人工验收：真实 Godot WebGL direct 画面，触摸输入正常，runtime evidence 门禁可复验。",
+    },
+    {
+      id: "windows-basketball",
+      platform: "Windows",
+      status: "passed",
+      evidence: "Windows 篮球场景人工验收通过，原生 backend 为 quickjs-ng。",
+    },
+    {
+      id: "android-device-apk",
+      platform: "Android",
+      status: "passed",
+      evidence: "Android 真机 APK 人工验收通过，原生 backend 为 quickjs-ng。",
+    },
+  ],
+  notClosed: [
+    {
+      id: "ios-device",
+      status: "pending-target-device",
+      reason: "需要 iOS 目标设备完成导出、启动、日志诊断和 smoke 验收。",
+    },
+    {
+      id: "macos-runner",
+      status: "pending-runner",
+      reason: "需要 macOS runner 或目标机执行 macOS/iOS 相关导出验收。",
+    },
+    {
+      id: "v8-backend",
+      status: "not-implemented",
+      reason: "V8 仍是后续原生 JS runtime 后端实装项，当前不能作为可选商业完成后端。",
+    },
+    {
+      id: "jsc-backend",
+      status: "not-implemented",
+      reason: "JavaScriptCore 仍是后续原生 JS runtime 后端实装项，当前不能作为可选商业完成后端。",
+    },
+    {
+      id: "quickjs-source-line-debugger",
+      status: "not-implemented",
+      reason: "当前调试能力是生命周期边界级断点/step 和实例公开字段快照，不是 QuickJS VM 源码行级暂停/单步和完整局部变量树。",
+    },
+  ],
+  claimPolicy: {
+    canClaimCurrentCommercialBaseline: true,
+    canClaimFinalFullPlatformCommercialClosure: false,
+    requiredFinalClosureEvidence: [
+      "iOS/macOS 目标平台验收",
+      "manifest 全矩阵闭合字段收口",
+      "若要求 Puerts 级多后端，则 V8/JSC 至少一个后端完成真实构建与运行门禁",
+    ],
+  },
+};
+
+for (const gate of boundary.automaticGates) {
+  if (!packageJson.scripts[gate.script]) {
+    throw new Error(`Missing package.json script referenced by commercial boundary: ${gate.script}`);
+  }
+}
+
+function renderMarkdown(model) {
+  return [
+    "# 商业验收边界清单",
+    "",
+    "> 本文档由 `tools/commercial-acceptance-boundary/generate-commercial-acceptance-boundary.cjs` 生成。",
+    "",
+    `最终商业闭合：${model.finalCommercialClosed ? "已闭合" : "未闭合"}`,
+    `最终阻断项：${model.finalCommercialBlocker}`,
+    "",
+    "## 当前可声明范围",
+    "",
+    "- 微信、抖音、Godot 编辑器、Windows、Android 当前商业基线可验收。",
+    "- 不得声明完整最终商业级全平台闭合，直到 iOS/macOS 和全矩阵字段完成闭合。",
+    "",
+    "## 自动门禁",
+    "",
+    "| 命令 | 范围 | 证据 |",
+    "| --- | --- | --- |",
+    ...model.automaticGates.map(gate => `| \`npm run ${gate.script}\` | ${gate.scope} | ${gate.evidence} |`),
+    "",
+    "## 人工验收",
+    "",
+    "| ID | 平台 | 状态 | 证据 |",
+    "| --- | --- | --- | --- |",
+    ...model.manualAcceptance.map(item => `| \`${item.id}\` | ${item.platform} | ${item.status} | ${item.evidence} |`),
+    "",
+    "## 未闭合项",
+    "",
+    "| ID | 状态 | 原因 |",
+    "| --- | --- | --- |",
+    ...model.notClosed.map(item => `| \`${item.id}\` | ${item.status} | ${item.reason} |`),
+    "",
+    "## 声明策略",
+    "",
+    `- 当前商业基线：${model.claimPolicy.canClaimCurrentCommercialBaseline ? "可声明" : "不可声明"}`,
+    `- 完整最终商业级全平台闭合：${model.claimPolicy.canClaimFinalFullPlatformCommercialClosure ? "可声明" : "不可声明"}`,
+    "- 最终闭合仍需：",
+    ...model.claimPolicy.requiredFinalClosureEvidence.map(item => `  - ${item}`),
+    "",
+  ].join("\n");
+}
+
+const json = `${JSON.stringify(boundary, null, 2)}\n`;
+const markdown = renderMarkdown(boundary);
+
+if (process.argv.includes("--check")) {
+  assertFresh(jsonPath, json);
+  assertFresh(markdownPath, markdown);
+  console.log("Commercial acceptance boundary is up to date.");
+} else {
+  fs.mkdirSync(path.dirname(jsonPath), { recursive: true });
+  fs.writeFileSync(jsonPath, json, "utf8");
+  fs.writeFileSync(markdownPath, markdown, "utf8");
+  console.log(`Commercial acceptance boundary generated: ${jsonPath}`);
+  console.log(`Commercial acceptance boundary generated: ${markdownPath}`);
+}
+
+function assertFresh(filePath, expected) {
+  if (!fs.existsSync(filePath)) {
+    throw new Error(`Commercial acceptance boundary is missing: ${filePath}`);
+  }
+  const actual = fs.readFileSync(filePath, "utf8");
+  if (actual !== expected) {
+    throw new Error(`Commercial acceptance boundary is stale: ${filePath}`);
+  }
+}

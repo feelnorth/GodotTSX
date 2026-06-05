@@ -1,0 +1,49 @@
+# 商业验收边界清单
+
+> 本文档由 `tools/commercial-acceptance-boundary/generate-commercial-acceptance-boundary.cjs` 生成。
+
+最终商业闭合：未闭合
+最终阻断项：ios-macos-validation-required
+
+## 当前可声明范围
+
+- 微信、抖音、Godot 编辑器、Windows、Android 当前商业基线可验收。
+- 不得声明完整最终商业级全平台闭合，直到 iOS/macOS 和全矩阵字段完成闭合。
+
+## 自动门禁
+
+| 命令 | 范围 | 证据 |
+| --- | --- | --- |
+| `npm run test:cross-platform-commercial-acceptance` | 微信、抖音、编辑器、Windows、Android 当前商业基线总门禁 | 包结构、runtime backend、TS 业务归属、Renderer 边界、启动诊断和平台矩阵断言 |
+| `npm run test:godot-ts-commercial-dev-workflow` | Godot 编辑器商业开发链路 | 真实 Godot API dump、TS 脚本槽位、Inspector exports、原生导出和工具链门禁 |
+| `npm run test:godot-ts-editor-debugger-commercial` | 编辑器 TS 诊断与调试协议商业基线 | source map、console、diagnostics、debug protocol 和 ScriptLanguage 调试快照 |
+| `npm run test:godot-ts-debugger-editor-panel` | 编辑器调试工作台 UI 基线 | bottom panel、断点列表、console、diagnostics、debug hits 和变量快照视图 |
+| `npm run test:commercial-startup-diagnostics` | 商业启动诊断 | jsbradge-startup-summary、runtime backend、平台标识、错误模型和人工采样边界 |
+
+## 人工验收
+
+| ID | 平台 | 状态 | 证据 |
+| --- | --- | --- | --- |
+| `wechat-basketball` | 微信 | passed | 篮球 profile 人工验收：真实 Godot WebGL direct 画面，点击投篮进入 Godot/TS 链路，无小游戏侧业务重绘。 |
+| `douyin-basketball` | 抖音 | passed | 篮球 profile 人工验收：真实 Godot WebGL direct 画面，触摸输入正常，runtime evidence 门禁可复验。 |
+| `windows-basketball` | Windows | passed | Windows 篮球场景人工验收通过，原生 backend 为 quickjs-ng。 |
+| `android-device-apk` | Android | passed | Android 真机 APK 人工验收通过，原生 backend 为 quickjs-ng。 |
+
+## 未闭合项
+
+| ID | 状态 | 原因 |
+| --- | --- | --- |
+| `ios-device` | pending-target-device | 需要 iOS 目标设备完成导出、启动、日志诊断和 smoke 验收。 |
+| `macos-runner` | pending-runner | 需要 macOS runner 或目标机执行 macOS/iOS 相关导出验收。 |
+| `v8-backend` | not-implemented | V8 仍是后续原生 JS runtime 后端实装项，当前不能作为可选商业完成后端。 |
+| `jsc-backend` | not-implemented | JavaScriptCore 仍是后续原生 JS runtime 后端实装项，当前不能作为可选商业完成后端。 |
+| `quickjs-source-line-debugger` | not-implemented | 当前调试能力是生命周期边界级断点/step 和实例公开字段快照，不是 QuickJS VM 源码行级暂停/单步和完整局部变量树。 |
+
+## 声明策略
+
+- 当前商业基线：可声明
+- 完整最终商业级全平台闭合：不可声明
+- 最终闭合仍需：
+  - iOS/macOS 目标平台验收
+  - manifest 全矩阵闭合字段收口
+  - 若要求 Puerts 级多后端，则 V8/JSC 至少一个后端完成真实构建与运行门禁

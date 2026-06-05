@@ -43,6 +43,7 @@ for (const script of [
   "test:douyin-devtools-resolver",
   "test:douyin-renderer-runtime-evidence",
   "test:commercial-startup-diagnostics",
+  "test:commercial-acceptance-boundary",
   "test:mini-game-platform-commercial-matrix",
 ]) {
   run("npm", ["run", script]);

@@ -66,6 +66,7 @@ for (const requiredLeafGate of [
   "test:godot-commercial-ts-authoring",
   "test:wechat-minigame-package",
   "test:douyin-minigame-package",
+  "test:commercial-acceptance-boundary",
 ]) {
   assert.equal(
     invokedScripts.includes(requiredLeafGate),
