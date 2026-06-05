@@ -163,7 +163,9 @@
     "test:godot-editor-debug-boundary-controls": "node tests/run-godot-editor-debug-boundary-controls-validation.cjs",
     "test:native-source-line-debugger": "node tests/native-source-line-debugger-regression.cjs",
     "test:godot-source-line-debugger": "node tests/run-godot-source-line-debugger-validation.cjs",
-    "test:godot-ts-debugger-boundary-controls": "npm run test:native-debug-boundary-controls && npm run test:godot-editor-debug-boundary-controls && npm run test:native-source-line-debugger && npm run test:godot-source-line-debugger",
+    "instrument:debug-source-lines": "node tools/jsbradge-debug-instrumenter/instrument-source-lines.cjs",
+    "test:debug-instrumenter": "node tests/debug-instrumenter-regression.cjs",
+    "test:godot-ts-debugger-boundary-controls": "npm run test:native-debug-boundary-controls && npm run test:godot-editor-debug-boundary-controls && npm run test:debug-instrumenter && npm run test:native-source-line-debugger && npm run test:godot-source-line-debugger",
     "test:godot-editor-debugger-panel": "node tests/godot-editor-debugger-panel-regression.cjs && node tests/run-godot-editor-debugger-panel-validation.cjs",
     "test:godot-ts-debugger-editor-panel": "npm run test:godot-editor-debugger-panel && npm run test:godot-ts-debugger-boundary-controls"
   },

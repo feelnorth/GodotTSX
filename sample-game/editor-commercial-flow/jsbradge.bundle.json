@@ -9,7 +9,15 @@
   "debugInstrumentation": {
     "schemaVersion": "jsbradge-debug-instrumentation-v1",
     "mode": "source-line-probe",
-    "entry": "entry.js"
+    "entry": "entry.js",
+    "instrumented": true,
+    "probeCount": 1,
+    "probes": [
+      {
+        "source": "res://scripts/ts/EditorCommercialRuntimeDemo.ts",
+        "line": 21
+      }
+    ]
   },
   "runtimeContract": "jsbradge-jsenv-v1",
   "supportedBackends": ["quickjs-ng", "wechat-jsvm", "douyin-jsvm", "nodejs"],
