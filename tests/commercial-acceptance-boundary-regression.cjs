@@ -76,6 +76,8 @@ assert.equal(wechatManifest.scriptBusinessOwner, "typescript");
 assert.equal(wechatManifest.renderStrategy, "godot-webgl-direct");
 assert.equal(wechatManifest.godotSdk.stageE.wxApiSemanticCoverage.commercialClosed, true);
 assert.equal(wechatManifest.godotSdk.stageE.matrixCommercialClosed, false);
+assert.equal(wechatManifest.commercialManifest.currentPlatformCommercialBaselineClosed, true);
+assert.equal(wechatManifest.commercialManifest.finalCommercialClosed, false);
 
 assert.equal(douyinManifest.runtimeBackend.kind, "minigame-host");
 assert.equal(douyinManifest.runtimeBackend.engine, "douyin-jsvm");
@@ -84,7 +86,18 @@ assert.equal(douyinManifest.scriptBusinessOwner, "typescript");
 assert.equal(douyinManifest.godot.renderStrategy.mode, "godot-webgl-direct");
 assert.equal(douyinManifest.godotSdk.stageDouyinE.currentPlatformCommercialBaselineClosed, true);
 assert.equal(douyinManifest.godotSdk.stageDouyinE.finalCommercialClosed, false);
+assert.equal(douyinManifest.commercialManifest.currentPlatformCommercialBaselineClosed, true);
+assert.equal(douyinManifest.commercialManifest.finalCommercialClosed, false);
 assert.deepEqual(wechatManifest.tsBundle, douyinManifest.tsBundle);
+
+assert.ok(boundary.closedEvidence, "boundary should expose closedEvidence for already closed commercial evidence.");
+assert.deepEqual(boundary.closedEvidence.manifestFullMatrix, {
+  status: "closed-current-platform-baseline",
+  gate: "test:minigame-commercial-manifest-contract",
+  wechat: "godot-js-bridge-demo/build/wechatgame/jsbradge.package.json#/commercialManifest",
+  douyin: "godot-js-bridge-demo/build/douyingame/jsbradge.package.json#/commercialManifest",
+});
+assert.ok(packageJson.scripts[boundary.closedEvidence.manifestFullMatrix.gate]);
 
 assert.equal(wechatReleaseSummary.finalCommercialClosed, false);
 assert.equal(douyinReleaseSummary.finalCommercialClosed, false);
@@ -135,8 +148,13 @@ for (const pendingId of [
 assert.match(markdown, /# 商业验收边界清单/);
 assert.match(markdown, /自动门禁/);
 assert.match(markdown, /人工验收/);
+assert.match(markdown, /manifestFullMatrix/);
 assert.match(markdown, /未闭合项/);
 assert.match(markdown, /不得声明完整最终商业级全平台闭合/);
+assert.ok(
+  !boundary.claimPolicy.requiredFinalClosureEvidence.some(item => /manifest/i.test(item)),
+  "manifest full matrix evidence is closed and must not remain in requiredFinalClosureEvidence.",
+);
 assert.doesNotMatch(markdown, /MVP|样板链路|�|鍟|妗|璁|楠|闂|乣/);
 
 console.log("Commercial acceptance boundary regression passed.");

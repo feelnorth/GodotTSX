@@ -61,6 +61,7 @@ function createReport() {
         "微信、抖音、Godot 编辑器、Windows、Android 当前商业基线可通知人工验收；不得声明完整最终商业级全平台闭合。",
     },
     automaticGatePlan: buildAutomaticGatePlan(),
+    closedEvidence: boundary.closedEvidence,
     sourceEvidenceChecks,
     manualAcceptance: boundary.manualAcceptance,
     remainingWork: boundary.notClosed,
@@ -238,6 +239,12 @@ function renderMarkdown(model) {
     "| --- | --- | --- |",
     ...model.automaticGatePlan.map(gate => `| \`${gate.command}\` | ${gate.scope} | ${gate.evidence} |`),
     "",
+    "## 已闭合证据",
+    "",
+    "| ID | 状态 | 门禁 | 证据 |",
+    "| --- | --- | --- | --- |",
+    ...renderClosedEvidenceRows(model.closedEvidence),
+    "",
     "## 真实证据检查",
     "",
     "| ID | 路径 | 结果 | 关键字段 |",
@@ -275,6 +282,16 @@ function readJson(relativePath) {
     throw new Error(`Missing JSON evidence: ${relativePath}`);
   }
   return JSON.parse(fs.readFileSync(absolutePath, "utf8"));
+}
+
+function renderClosedEvidenceRows(closedEvidence) {
+  if (!closedEvidence || !closedEvidence.manifestFullMatrix) {
+    return [];
+  }
+  const evidence = closedEvidence.manifestFullMatrix;
+  return [
+    `| \`manifestFullMatrix\` | ${evidence.status} | \`npm run ${evidence.gate}\` | 微信 \`${evidence.wechat}\`；抖音 \`${evidence.douyin}\` |`,
+  ];
 }
 
 function formatPlatform(platform) {

@@ -32,6 +32,14 @@ const boundary = {
       androidApk: "godot-js-bridge-demo/build/android-embedded-js/JsBradge.apk",
     },
   },
+  closedEvidence: {
+    manifestFullMatrix: {
+      status: "closed-current-platform-baseline",
+      gate: "test:minigame-commercial-manifest-contract",
+      wechat: "godot-js-bridge-demo/build/wechatgame/jsbradge.package.json#/commercialManifest",
+      douyin: "godot-js-bridge-demo/build/douyingame/jsbradge.package.json#/commercialManifest",
+    },
+  },
   automaticGates: [
     {
       script: "test:cross-platform-commercial-acceptance",
@@ -117,7 +125,6 @@ const boundary = {
     canClaimFinalFullPlatformCommercialClosure: false,
     requiredFinalClosureEvidence: [
       "iOS/macOS 目标平台验收",
-      "manifest 全矩阵闭合字段收口",
       "若要求 Puerts 级多后端，则 V8/JSC 至少一个后端完成真实构建与运行门禁",
     ],
   },
@@ -154,6 +161,12 @@ function renderMarkdown(model) {
     `| Windows 可执行文件 | \`${model.sourceEvidence.nativeArtifacts.windowsExecutable}\` |`,
     `| Windows runtime | \`${model.sourceEvidence.nativeArtifacts.windowsRuntime}\` |`,
     `| Android APK | \`${model.sourceEvidence.nativeArtifacts.androidApk}\` |`,
+    "",
+    "## 已闭合证据",
+    "",
+    "| ID | 状态 | 门禁 | 证据 |",
+    "| --- | --- | --- | --- |",
+    `| \`manifestFullMatrix\` | ${model.closedEvidence.manifestFullMatrix.status} | \`npm run ${model.closedEvidence.manifestFullMatrix.gate}\` | 微信 \`${model.closedEvidence.manifestFullMatrix.wechat}\`；抖音 \`${model.closedEvidence.manifestFullMatrix.douyin}\` |`,
     "",
     "## 自动门禁",
     "",

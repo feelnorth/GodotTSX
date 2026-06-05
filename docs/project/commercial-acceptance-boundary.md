@@ -22,6 +22,12 @@
 | Windows runtime | `godot-js-bridge-demo/build/windows-embedded-js/jsbradge_runtime.dll` |
 | Android APK | `godot-js-bridge-demo/build/android-embedded-js/JsBradge.apk` |
 
+## 已闭合证据
+
+| ID | 状态 | 门禁 | 证据 |
+| --- | --- | --- | --- |
+| `manifestFullMatrix` | closed-current-platform-baseline | `npm run test:minigame-commercial-manifest-contract` | 微信 `godot-js-bridge-demo/build/wechatgame/jsbradge.package.json#/commercialManifest`；抖音 `godot-js-bridge-demo/build/douyingame/jsbradge.package.json#/commercialManifest` |
+
 ## 自动门禁
 
 | 命令 | 范围 | 证据 |
@@ -57,5 +63,4 @@
 - 完整最终商业级全平台闭合：不可声明
 - 最终闭合仍需：
   - iOS/macOS 目标平台验收
-  - manifest 全矩阵闭合字段收口
   - 若要求 Puerts 级多后端，则 V8/JSC 至少一个后端完成真实构建与运行门禁

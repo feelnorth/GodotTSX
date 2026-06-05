@@ -45,6 +45,14 @@ assert.deepEqual(report.conclusion.closedBaselinePlatforms, [
   "windows",
   "android",
 ]);
+assert.ok(report.closedEvidence, "final acceptance report should include closedEvidence.");
+assert.deepEqual(report.closedEvidence.manifestFullMatrix, {
+  status: "closed-current-platform-baseline",
+  gate: "test:minigame-commercial-manifest-contract",
+  wechat: "godot-js-bridge-demo/build/wechatgame/jsbradge.package.json#/commercialManifest",
+  douyin: "godot-js-bridge-demo/build/douyingame/jsbradge.package.json#/commercialManifest",
+});
+assert.ok(packageJson.scripts[report.closedEvidence.manifestFullMatrix.gate]);
 
 for (const gate of [
   "test:commercial-acceptance-boundary",
@@ -115,6 +123,8 @@ for (const pendingId of [
 
 assert.match(markdown, /# 最终商业验收报告/);
 assert.match(markdown, /当前可通知人工验收范围/);
+assert.match(markdown, /已闭合证据/);
+assert.match(markdown, /manifestFullMatrix/);
 assert.match(markdown, /不得声明完整最终商业级全平台闭合/);
 assert.match(markdown, /微信、抖音、Godot 编辑器、Windows、Android/);
 assert.match(markdown, /QuickJS VM 源码行级暂停\/单步/);

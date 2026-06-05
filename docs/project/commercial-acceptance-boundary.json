@@ -21,6 +21,14 @@
       "androidApk": "godot-js-bridge-demo/build/android-embedded-js/JsBradge.apk"
     }
   },
+  "closedEvidence": {
+    "manifestFullMatrix": {
+      "status": "closed-current-platform-baseline",
+      "gate": "test:minigame-commercial-manifest-contract",
+      "wechat": "godot-js-bridge-demo/build/wechatgame/jsbradge.package.json#/commercialManifest",
+      "douyin": "godot-js-bridge-demo/build/douyingame/jsbradge.package.json#/commercialManifest"
+    }
+  },
   "automaticGates": [
     {
       "script": "test:cross-platform-commercial-acceptance",
@@ -106,7 +114,6 @@
     "canClaimFinalFullPlatformCommercialClosure": false,
     "requiredFinalClosureEvidence": [
       "iOS/macOS 目标平台验收",
-      "manifest 全矩阵闭合字段收口",
       "若要求 Puerts 级多后端，则 V8/JSC 至少一个后端完成真实构建与运行门禁"
     ]
   }
