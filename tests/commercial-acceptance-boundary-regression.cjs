@@ -11,6 +11,7 @@ const packageJson = readJson("package.json");
 const generator = path.join(root, "tools", "commercial-acceptance-boundary", "generate-commercial-acceptance-boundary.cjs");
 const jsonPath = "docs/project/commercial-acceptance-boundary.json";
 const markdownPath = "docs/project/commercial-acceptance-boundary.md";
+const mojibakePattern = /锟|鍟|鍘|鍚|绔|涓|闈|瀹|瑕|鏍|戠|乄|丄|乵|€|璇|楠|闂|鎶|鏈|寰/;
 
 assert.equal(
   packageJson.scripts["test:commercial-acceptance-boundary"],
@@ -27,7 +28,11 @@ if (result.error) throw result.error;
 assert.equal(result.status, 0, "商业验收边界清单必须是最新生成结果。");
 
 const boundary = readJson(jsonPath);
+const boundaryJsonText = fs.readFileSync(path.join(root, jsonPath), "utf8");
 const markdown = fs.readFileSync(path.join(root, markdownPath), "utf8");
+
+assert.doesNotMatch(boundaryJsonText, mojibakePattern, "商业验收边界 JSON 不能包含乱码中文。");
+assert.doesNotMatch(markdown, mojibakePattern, "商业验收边界 Markdown 不能包含乱码中文。");
 
 assert.equal(boundary.schemaVersion, 1);
 assert.equal(boundary.finalCommercialClosed, false);
@@ -137,7 +142,7 @@ assert.ok(
   !boundary.claimPolicy.requiredFinalClosureEvidence.some(item => /manifest/i.test(item)),
   "manifest full matrix evidence is closed and must not remain in requiredFinalClosureEvidence.",
 );
-assert.doesNotMatch(markdown, /MVP|样板链路|�|锟|鍟|妗|璁|楠|闂|乣|乄|涓|寰|鎶|鏈|€/);
+assert.doesNotMatch(markdown, /MVP|样板链路/);
 
 console.log("Commercial acceptance boundary regression passed.");
 

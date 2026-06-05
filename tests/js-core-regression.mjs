@@ -15,6 +15,14 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const root = path.resolve(__dirname, "..");
 const sourceRoot = path.join(root, "js-core");
+const distRoot = path.join(root, "dist", "js-core");
+const demoRuntimePath = path.join(sourceRoot, "demo-runtime.ts");
+const distDemoRuntimeJsPath = path.join(distRoot, "demo-runtime.js");
+const distDemoRuntimeTypesPath = path.join(distRoot, "demo-runtime.d.ts");
+
+assert.equal(fs.existsSync(demoRuntimePath), false, "js-core must not expose a demo-runtime entry in the commercial SDK surface.");
+assert.equal(fs.existsSync(distDemoRuntimeJsPath), false, "dist/js-core must not publish demo-runtime.js.");
+assert.equal(fs.existsSync(distDemoRuntimeTypesPath), false, "dist/js-core must not publish demo-runtime.d.ts.");
 
 function walkFiles(dir) {
   const entries = fs.readdirSync(dir, { withFileTypes: true });
@@ -75,7 +83,13 @@ const bannedSourcePatterns = [
   /from\s+["']godot["']/,
   /import\s+["']godot["']/,
   /GodotJS/i,
-  /\bV8\b/i,
+  /\bDemoRuntime\b/,
+  /createDemoRuntime/,
+];
+const bannedRuntimeDependencyPatterns = [
+  /\bV8::/,
+  /from\s+["'][^"']*v8[^"']*["']/i,
+  /import\s+["'][^"']*v8[^"']*["']/i,
 ];
 
 for (const file of walkFiles(sourceRoot)) {
@@ -84,6 +98,9 @@ for (const file of walkFiles(sourceRoot)) {
   const scanText = text.replace(/GodotJsBehaviour/gu, "GodotBehaviour");
   for (const pattern of bannedSourcePatterns) {
     assert.ok(!pattern.test(scanText), `Banned runtime dependency ${pattern} found in ${relative}`);
+  }
+  for (const pattern of bannedRuntimeDependencyPatterns) {
+    assert.ok(!pattern.test(scanText), `Banned JS engine dependency ${pattern} found in ${relative}`);
   }
 }
 

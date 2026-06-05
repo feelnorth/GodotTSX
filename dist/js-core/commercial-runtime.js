@@ -1,5 +1,5 @@
 import { createBridgeCommand } from "./bridge-protocol.js";
-export class DemoRuntime {
+export class CommercialRuntime {
     constructor(host) {
         this.host = host;
         this.commandLog = [];
@@ -9,16 +9,10 @@ export class DemoRuntime {
             commandLog: this.commandLog.slice(),
         };
     }
-    boot() {
-        this.enqueuePapiCall("boot");
-    }
-    enterMap() {
-        this.enqueuePapiCall("enter_map");
-    }
-    movePlayer(dx, dy) {
-        this.enqueuePapiCall("move_entity", [dx, dy]);
-    }
-    enqueuePapiCall(method, args = []) {
+    callRootMethod(method, args = []) {
+        if (!method) {
+            throw new Error("method is required");
+        }
         this.commandLog.push(method);
         this.host.enqueue(createBridgeCommand("api_call", {
             op: "papi.object.call",
@@ -30,6 +24,6 @@ export class DemoRuntime {
         }));
     }
 }
-export function createDemoRuntime(host) {
-    return new DemoRuntime(host);
+export function createCommercialRuntime(host) {
+    return new CommercialRuntime(host);
 }

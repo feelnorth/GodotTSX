@@ -1,34 +1,25 @@
 import { GodotBridgeHost } from "./bridge-host.js";
 import { createBridgeCommand } from "./bridge-protocol.js";
 
-export interface DemoRuntimeState {
+export interface CommercialRuntimeState {
   readonly commandLog: readonly string[];
 }
 
-export class DemoRuntime {
+export class CommercialRuntime {
   private commandLog: string[] = [];
 
   constructor(private readonly host: GodotBridgeHost) {}
 
-  snapshot(): DemoRuntimeState {
+  snapshot(): CommercialRuntimeState {
     return {
       commandLog: this.commandLog.slice(),
     };
   }
 
-  boot(): void {
-    this.enqueuePapiCall("boot");
-  }
-
-  enterMap(): void {
-    this.enqueuePapiCall("enter_map");
-  }
-
-  movePlayer(dx: number, dy: number): void {
-    this.enqueuePapiCall("move_entity", [dx, dy]);
-  }
-
-  private enqueuePapiCall(method: string, args: readonly unknown[] = []): void {
+  callRootMethod(method: string, args: readonly unknown[] = []): void {
+    if (!method) {
+      throw new Error("method is required");
+    }
     this.commandLog.push(method);
     this.host.enqueue(
       createBridgeCommand("api_call", {
@@ -43,6 +34,6 @@ export class DemoRuntime {
   }
 }
 
-export function createDemoRuntime(host: GodotBridgeHost): DemoRuntime {
-  return new DemoRuntime(host);
+export function createCommercialRuntime(host: GodotBridgeHost): CommercialRuntime {
+  return new CommercialRuntime(host);
 }

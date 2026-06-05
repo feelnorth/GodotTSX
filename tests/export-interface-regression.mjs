@@ -17,8 +17,8 @@ const EXPECTED_RUNTIME_EXPORTS = [
   "ColorRectRef",
   "CompressedTexture2DApi",
   "CommercialDiagnostics",
+  "CommercialRuntime",
   "ControlApi",
-  "DemoRuntime",
   "EngineApi",
   "GODOT_GENERATED_CLASS_REGISTRY",
   "GODOT_GENERATED_PAPI_CLASS_DEFINITIONS",
@@ -97,7 +97,7 @@ const EXPECTED_RUNTIME_EXPORTS = [
   "createBridgeEvent",
   "createCommercialDiagnostics",
   "createDefaultGodotBehaviourContext",
-  "createDemoRuntime",
+  "createCommercialRuntime",
   "createEditorTsHostMessage",
   "createGodotApiClient",
   "createGodotBehaviourContext",
@@ -126,6 +126,8 @@ const EXPECTED_RUNTIME_EXPORTS = [
 ].sort();
 
 assert.deepEqual(Object.keys(sdk).sort(), EXPECTED_RUNTIME_EXPORTS);
+assert.equal("DemoRuntime" in sdk, false);
+assert.equal("createDemoRuntime" in sdk, false);
 
 function createPapiTransport() {
   const calls = [];
