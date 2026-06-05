@@ -101,9 +101,10 @@
 - `JsBradgeRuntime::register_ts_instance()` 保存 `sourceMemberLines`，供调试断点过滤和 runtime snapshot 使用。
 - `check_debug_breakpoint_hit()` 已按生命周期事件对应方法范围过滤源码行断点，避免 `start` 行断点错误命中 `update` 事件。
 - 暂停原因包含 `sourceLineBreakpoint`、`functionName`、`line`、`sourcePath`、`eventType`，变量快照包含 `locals/members/variableTree`。
+- 暂停快照新增 `selectedFrameIndex/callStack/scopeTree`，并通过 `JsBradgeRuntime::get_script_language_debug_snapshot()` 暴露给 Godot headless 验收和编辑器调试消费。
 - 自动门禁：`test:native-source-line-debugger`、`test:godot-source-line-debugger`。
 
-状态：源码行感知生命周期断点和结构化变量快照已增强；仍不是 QuickJS VM 源码行级暂停、源码行级单步或完整调用栈局部变量树。
+状态：源码行感知生命周期断点、结构化变量快照和暂停导航结构已增强；仍不是 QuickJS VM 源码行级暂停、源码行级单步或完整调用栈局部变量树。
 
 ### 后端选择
 

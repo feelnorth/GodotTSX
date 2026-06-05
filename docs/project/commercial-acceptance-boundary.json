@@ -125,7 +125,7 @@
     {
       "id": "quickjs-source-line-debugger",
       "status": "not-implemented",
-      "reason": "当前调试能力是生命周期边界级断点/step 和实例公开字段快照，不是 QuickJS VM 源码行级暂停/单步和完整局部变量树。"
+      "reason": "当前调试能力是生命周期边界级断点/step、实例公开字段快照和暂停导航结构，不是 QuickJS VM 源码行级暂停/单步和完整局部变量树。"
     }
   ],
   "claimPolicy": {

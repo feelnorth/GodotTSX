@@ -6,6 +6,7 @@
 #include <godot_cpp/classes/json.hpp>
 #include <godot_cpp/classes/time.hpp>
 #include <godot_cpp/core/class_db.hpp>
+#include <godot_cpp/variant/typed_array.hpp>
 
 namespace godot {
 
@@ -32,6 +33,7 @@ void JsBradgeRuntime::_bind_methods() {
   ClassDB::bind_method(D_METHOD("resume_debugger"), &JsBradgeRuntime::resume_debugger);
   ClassDB::bind_method(D_METHOD("step_debugger"), &JsBradgeRuntime::step_debugger);
   ClassDB::bind_method(D_METHOD("inspect_debug_variables", "query"), &JsBradgeRuntime::inspect_debug_variables);
+  ClassDB::bind_method(D_METHOD("get_script_language_debug_snapshot"), &JsBradgeRuntime::get_script_language_debug_snapshot);
   ClassDB::bind_method(D_METHOD("record_runtime_diagnostic", "diagnostic"), &JsBradgeRuntime::record_runtime_diagnostic);
   ClassDB::bind_method(D_METHOD("get_recent_diagnostics"), &JsBradgeRuntime::get_recent_diagnostics);
   ClassDB::bind_method(D_METHOD("get_recent_console_entries"), &JsBradgeRuntime::get_recent_console_entries);
@@ -544,6 +546,30 @@ Dictionary JsBradgeRuntime::inspect_debug_variables(const Dictionary &query) {
   return result;
 }
 
+Dictionary JsBradgeRuntime::get_script_language_debug_snapshot() const {
+  Dictionary snapshot;
+  JsBradgeScriptLanguage *language = JsBradgeScriptLanguage::get_singleton();
+  if (language == nullptr) {
+    return snapshot;
+  }
+
+  snapshot["error"] = language->_debug_get_error();
+  snapshot["stackLevelCount"] = int64_t(language->_debug_get_stack_level_count());
+  snapshot["selectedFrameIndex"] = int64_t(0);
+  TypedArray<Dictionary> stack_info = language->_debug_get_current_stack_info();
+  snapshot["currentStackInfo"] = stack_info;
+  if (!stack_info.is_empty() && Variant(stack_info[0]).get_type() == Variant::DICTIONARY) {
+    Dictionary selected_frame = stack_info[0];
+    snapshot["selectedFrameIndex"] = selected_frame.get("selectedFrameIndex", int64_t(0));
+    snapshot["callStack"] = selected_frame.get("callStack", Array());
+    snapshot["scopeTree"] = selected_frame.get("scopeTree", Array());
+  } else {
+    snapshot["callStack"] = Array();
+    snapshot["scopeTree"] = Array();
+  }
+  return snapshot;
+}
+
 Dictionary JsBradgeRuntime::get_runtime_health() const {
   Dictionary health;
   health["initialized"] = initialized;
@@ -945,6 +971,32 @@ Dictionary JsBradgeRuntime::make_debug_snapshot_from_pause(
   Array frames;
   frames.push_back(frame);
 
+  Array scope_tree;
+  Dictionary locals = variables.get("locals", Dictionary());
+  if (!locals.is_empty()) {
+    Dictionary locals_scope;
+    locals_scope["name"] = "locals";
+    locals_scope["kind"] = "scope";
+    locals_scope["values"] = locals.duplicate(true);
+    scope_tree.push_back(locals_scope);
+  }
+  Dictionary members = variables.get("members", Dictionary());
+  if (!members.is_empty()) {
+    Dictionary members_scope;
+    members_scope["name"] = "members";
+    members_scope["kind"] = "scope";
+    members_scope["values"] = members.duplicate(true);
+    scope_tree.push_back(members_scope);
+  }
+  Array variable_tree = variables.get("variableTree", Array());
+  if (!variable_tree.is_empty()) {
+    Dictionary variables_scope;
+    variables_scope["name"] = "variables";
+    variables_scope["kind"] = "scope";
+    variables_scope["children"] = variable_tree.duplicate(true);
+    scope_tree.push_back(variables_scope);
+  }
+
   Dictionary error;
   error["code"] = String(hit.get("code", "debugger_paused_event"));
   error["message"] = "JsBradge debugger paused at TypeScript lifecycle boundary.";
@@ -954,6 +1006,9 @@ Dictionary JsBradgeRuntime::make_debug_snapshot_from_pause(
   snapshot["reason"] = "pause";
   snapshot["error"] = error;
   snapshot["stackFrames"] = frames;
+  snapshot["selectedFrameIndex"] = int64_t(0);
+  snapshot["callStack"] = frames.duplicate(true);
+  snapshot["scopeTree"] = scope_tree;
   snapshot["variables"] = variables.duplicate(true);
   snapshot["runtime"] = get_runtime_health();
   snapshot["backend"] = select_runtime_backend();

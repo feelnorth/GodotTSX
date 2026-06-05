@@ -60,7 +60,7 @@
 | `macos-runner` | pending-runner | 需要 macOS runner 或目标机执行 macOS/iOS 相关导出验收。 |
 | `v8-backend` | not-implemented | V8 仍是后续原生 JS runtime 后端实装项，当前不能作为可选商业完成后端。 |
 | `jsc-backend` | not-implemented | JavaScriptCore 仍是后续原生 JS runtime 后端实装项，当前不能作为可选商业完成后端。 |
-| `quickjs-source-line-debugger` | not-implemented | 当前调试能力是生命周期边界级断点/step 和实例公开字段快照，不是 QuickJS VM 源码行级暂停/单步和完整局部变量树。 |
+| `quickjs-source-line-debugger` | not-implemented | 当前调试能力是生命周期边界级断点/step、实例公开字段快照和暂停导航结构，不是 QuickJS VM 源码行级暂停/单步和完整局部变量树。 |
 
 ## 声明策略
 

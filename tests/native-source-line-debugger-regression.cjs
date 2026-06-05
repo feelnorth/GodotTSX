@@ -36,6 +36,10 @@ assert.match(runtimeSource, /sourceLineBreakpoint/);
 assert.match(runtimeSource, /locals/);
 assert.match(runtimeSource, /members/);
 assert.match(runtimeSource, /variableTree/);
+assert.match(runtimeSource, /callStack/);
+assert.match(runtimeSource, /selectedFrameIndex/);
+assert.match(runtimeSource, /scopeTree/);
+assert.match(runtimeSource, /get_script_language_debug_snapshot/);
 
 assert.ok(fs.existsSync(headlessValidationPath), "Godot source-line debugger validation script is missing.");
 const headlessValidation = fs.readFileSync(headlessValidationPath, "utf8");
@@ -45,6 +49,10 @@ assert.match(headlessValidation, /sourceMemberLines/);
 assert.match(headlessValidation, /locals/);
 assert.match(headlessValidation, /members/);
 assert.match(headlessValidation, /variableTree/);
+assert.match(headlessValidation, /callStack/);
+assert.match(headlessValidation, /selectedFrameIndex/);
+assert.match(headlessValidation, /scopeTree/);
+assert.match(headlessValidation, /get_script_language_debug_snapshot/);
 assert.match(headlessValidation, /source_line_debugger_validation_passed/);
 
 assert.match(docs, /源码行生命周期断点/);

@@ -86,6 +86,19 @@ func _init() -> void:
 		printerr("debug_source_line_members_invalid:%s" % JSON.stringify(variables))
 		quit(1)
 		return
+	var language_snapshot: Dictionary = runtime.call("get_script_language_debug_snapshot")
+	if int(language_snapshot.get("selectedFrameIndex", -1)) != 0:
+		printerr("debug_source_line_selected_frame_invalid:%s" % JSON.stringify(language_snapshot))
+		quit(1)
+		return
+	if Array(language_snapshot.get("callStack", [])).is_empty():
+		printerr("debug_source_line_call_stack_missing:%s" % JSON.stringify(language_snapshot))
+		quit(1)
+		return
+	if Array(language_snapshot.get("scopeTree", [])).is_empty():
+		printerr("debug_source_line_scope_tree_missing:%s" % JSON.stringify(language_snapshot))
+		quit(1)
+		return
 
 	print("source_line_debugger_validation_passed")
 	quit(0)

@@ -196,10 +196,11 @@ Godot source-line debugger validation passed.
 - `start` 行号断点不会错误暂停 `godot.behaviour.update`。
 - `update` 行号断点会暂停 `godot.behaviour.update`，pause reason 包含 `sourceLineBreakpoint=true`、`functionName`、`line`、`sourcePath` 和 `eventType`。
 - 变量快照包含 `locals/members/variableTree`，其中 `members` 来自 TS instance 公开字段。
+- ScriptLanguage 调试快照包含 `selectedFrameIndex/callStack/scopeTree`，编辑器调试面板和 headless 验收可消费同一份暂停导航结构。
 
 验收边界：
 - 这是源码行生命周期断点，不是 QuickJS VM 源码行级暂停/单步。
-- `locals/members/variableTree` 是 runtime 可观测变量快照，不是完整调用栈局部变量树。
+- `locals/members/variableTree/scopeTree` 是 runtime 可观测变量与作用域快照，不是完整 QuickJS VM 调用栈局部变量树。
 - 源码编辑器内行号断点 UI 仍属于后续增强项。
 
 ## 9. Godot ScriptLanguage 调试接口验收

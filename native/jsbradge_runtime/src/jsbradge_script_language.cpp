@@ -250,7 +250,11 @@ TypedArray<Dictionary> JsBradgeScriptLanguage::_debug_get_current_stack_info() {
   Array frames = current_debug_snapshot.get("stackFrames", Array());
   for (int64_t index = 0; index < frames.size(); index += 1) {
     if (Variant(frames[index]).get_type() == Variant::DICTIONARY) {
-      stack_info.push_back(Dictionary(frames[index]).duplicate(true));
+      Dictionary frame = Dictionary(frames[index]).duplicate(true);
+      frame["selectedFrameIndex"] = current_debug_snapshot.get("selectedFrameIndex", int64_t(0));
+      frame["callStack"] = current_debug_snapshot.get("callStack", Array());
+      frame["scopeTree"] = current_debug_snapshot.get("scopeTree", Array());
+      stack_info.push_back(frame);
     }
   }
   return stack_info;
