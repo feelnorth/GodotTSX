@@ -314,6 +314,9 @@ struct JSRuntime {
     JSInterruptHandler *interrupt_handler;
     void *interrupt_opaque;
 
+    JSDebugHook *debug_hook;
+    void *debug_opaque;
+
     JSPromiseHook *promise_hook;
     void *promise_hook_opaque;
     // for smuggling the parent promise from js_promise_then
@@ -2121,6 +2124,42 @@ void JS_SetInterruptHandler(JSRuntime *rt, JSInterruptHandler *cb, void *opaque)
 {
     rt->interrupt_handler = cb;
     rt->interrupt_opaque = opaque;
+}
+
+void JS_SetDebugHook(JSRuntime *rt, JSDebugHook *cb, void *opaque)
+{
+    rt->debug_hook = cb;
+    rt->debug_opaque = opaque;
+}
+
+static int find_line_num(JSContext *ctx, JSFunctionBytecode *b,
+                         uint32_t pc_value, int *col);
+
+static int js_call_debug_hook(JSContext *ctx, JSFunctionBytecode *b, const uint8_t *pc)
+{
+    if (ctx->rt->debug_hook == NULL || b == NULL || pc == NULL)
+        return 0;
+
+    int col_num = 0;
+    int pc_offset = (int)(pc - b->byte_code_buf);
+    int line_num = find_line_num(ctx, b, pc_offset, &col_num);
+    const char *filename = JS_AtomToCString(ctx, b->filename);
+    JSDebugHookInfo info = {
+        .pc = pc_offset,
+        .opcode = *pc,
+        .line_num = line_num,
+        .col_num = col_num,
+        .filename = filename != NULL ? filename : "",
+    };
+
+    int ret = ctx->rt->debug_hook(ctx, &info, ctx->rt->debug_opaque);
+    if (filename != NULL)
+        JS_FreeCString(ctx, filename);
+    if (ret != 0) {
+        JS_ThrowInternalError(ctx, "JsBradge QuickJS debug hook pause");
+        return -1;
+    }
+    return 0;
 }
 
 void JS_SetCanBlock(JSRuntime *rt, bool can_block)
@@ -17570,7 +17609,8 @@ static JSValue JS_CallInternal(JSContext *caller_ctx, JSValueConst func_obj,
 #endif
 
 #if !DIRECT_DISPATCH
-#define SWITCH(pc)      DUMP_BYTECODE_OR_DONT(pc) switch (opcode = *pc++)
+#define JS_DEBUG_HOOK_OR_DONT(pc) if (unlikely(ctx->rt->debug_hook != NULL) && unlikely(js_call_debug_hook(ctx, b, pc) != 0)) goto exception;
+#define SWITCH(pc)      JS_DEBUG_HOOK_OR_DONT(pc) DUMP_BYTECODE_OR_DONT(pc) switch (opcode = *pc++)
 #define CASE(op)        case op
 #define DEFAULT         default
 #define BREAK           break
@@ -17581,7 +17621,8 @@ static JSValue JS_CallInternal(JSContext *caller_ctx, JSValueConst func_obj,
 #include "quickjs-opcode.h"
         [ OP_COUNT ... 255 ] = &&case_default
     };
-#define SWITCH(pc)      DUMP_BYTECODE_OR_DONT(pc) __extension__ ({ goto *dispatch_table[opcode = *pc++]; });
+#define JS_DEBUG_HOOK_OR_DONT(pc) if (unlikely(ctx->rt->debug_hook != NULL) && unlikely(js_call_debug_hook(ctx, b, pc) != 0)) goto exception;
+#define SWITCH(pc)      JS_DEBUG_HOOK_OR_DONT(pc) DUMP_BYTECODE_OR_DONT(pc) __extension__ ({ goto *dispatch_table[opcode = *pc++]; });
 #define CASE(op)        case_ ## op
 #define DEFAULT         case_default
 #define BREAK           SWITCH(pc)

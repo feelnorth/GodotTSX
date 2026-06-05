@@ -1130,6 +1130,17 @@ typedef void JSPromiseHook(JSContext *ctx, JSPromiseHookType type,
 JS_EXTERN void JS_SetPromiseHook(JSRuntime *rt, JSPromiseHook promise_hook,
                                  void *opaque);
 
+typedef struct JSDebugHookInfo {
+    int64_t pc;
+    int opcode;
+    int line_num;
+    int col_num;
+    const char *filename;
+} JSDebugHookInfo;
+
+typedef int JSDebugHook(JSContext *ctx, const JSDebugHookInfo *info, void *opaque);
+JS_EXTERN void JS_SetDebugHook(JSRuntime *rt, JSDebugHook *cb, void *opaque);
+
 /* is_handled = true means that the rejection is handled */
 typedef void JSHostPromiseRejectionTracker(JSContext *ctx, JSValueConst promise,
                                            JSValueConst reason,

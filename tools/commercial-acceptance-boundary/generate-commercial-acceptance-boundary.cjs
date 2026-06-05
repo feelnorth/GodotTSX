@@ -137,7 +137,7 @@ const boundary = {
     {
       id: "quickjs-vm-step-debugger",
       status: "not-implemented",
-      reason: "当前已具备生命周期边界断点和插桩源码行断点；未闭合项是 QuickJS VM 原生调试器协议级暂停/单步和完整调用栈局部变量树。",
+      reason: "当前已具备生命周期边界断点、插桩源码行断点和 QuickJS VM hook 基础设施；完整 QuickJS VM step debugger、协议级暂停/单步和完整调用栈局部变量树仍未闭合。",
     },
   ],
   claimPolicy: {
