@@ -191,6 +191,7 @@ Dictionary JsBradgeRuntime::load_bundle_manifest(const Dictionary &manifest) {
   }
 
   bundle_loaded = true;
+  sample_runtime_memory();
   Dictionary result;
   result["ok"] = true;
   result["bundleName"] = bundle_name;
@@ -224,6 +225,7 @@ Dictionary JsBradgeRuntime::dispatch_behaviour_event(const Dictionary &event) {
       while (recent_dispatch_results.size() > 200) {
         recent_dispatch_results.remove_at(0);
       }
+      sample_runtime_memory();
       return dispatchResult;
     }
   } else if (debug_step_mode) {
@@ -245,6 +247,7 @@ Dictionary JsBradgeRuntime::dispatch_behaviour_event(const Dictionary &event) {
     while (recent_dispatch_results.size() > 200) {
       recent_dispatch_results.remove_at(0);
     }
+    sample_runtime_memory();
     return dispatchResult;
   }
 
@@ -256,6 +259,7 @@ Dictionary JsBradgeRuntime::dispatch_behaviour_event(const Dictionary &event) {
     while (recent_dispatch_results.size() > 200) {
       recent_dispatch_results.remove_at(0);
     }
+    sample_runtime_memory();
     return dispatchResult;
   }
 
@@ -284,6 +288,7 @@ Dictionary JsBradgeRuntime::dispatch_behaviour_event(const Dictionary &event) {
     diagnostic["stackFrames"] = js_result.get("stackFrames", Array());
     record_runtime_diagnostic(diagnostic);
   }
+  sample_runtime_memory();
   return dispatchResult;
 }
 
@@ -328,10 +333,18 @@ Dictionary JsBradgeRuntime::reload_bundle() {
   const uint64_t previous_reload_count = reload_count;
   const uint64_t previous_gc_run_count = gc_run_count;
   const uint64_t previous_last_gc_unix_ms = last_gc_unix_ms;
+  const uint64_t previous_memory_sample_count = memory_sample_count;
+  const uint64_t previous_peak_memory_used_size = peak_memory_used_size;
+  const uint64_t previous_peak_malloc_size = peak_malloc_size;
+  const Dictionary previous_last_memory_sample = last_memory_sample.duplicate(true);
   dispose_runtime();
   reload_count = previous_reload_count + 1;
   gc_run_count = previous_gc_run_count;
   last_gc_unix_ms = previous_last_gc_unix_ms;
+  memory_sample_count = previous_memory_sample_count;
+  peak_memory_used_size = previous_peak_memory_used_size;
+  peak_malloc_size = previous_peak_malloc_size;
+  last_memory_sample = previous_last_memory_sample.duplicate(true);
   initialized = quickjs.initialize();
   Dictionary load_result = load_bundle_manifest(manifest);
   const bool load_ok = !load_result.has("ok") || bool(Variant(load_result["ok"]));
@@ -502,6 +515,10 @@ Dictionary JsBradgeRuntime::get_runtime_stability_report() const {
   report["failedDispatchCount"] = int64_t(failed_dispatch_count);
   report["reloadCount"] = int64_t(reload_count);
   report["gcRunCount"] = int64_t(gc_run_count);
+  report["memorySampleCount"] = int64_t(memory_sample_count);
+  report["lastMemorySample"] = last_memory_sample.duplicate(true);
+  report["peakMemoryUsedSize"] = int64_t(peak_memory_used_size);
+  report["peakMallocSize"] = int64_t(peak_malloc_size);
   report["lastReloadUnixMs"] = int64_t(last_reload_unix_ms);
   report["lastGcUnixMs"] = int64_t(last_gc_unix_ms);
   report["recentEventCount"] = int64_t(recent_events.size());
@@ -522,6 +539,7 @@ void JsBradgeRuntime::run_runtime_gc() {
   quickjs.run_gc();
   gc_run_count += 1;
   last_gc_unix_ms = Time::get_singleton()->get_ticks_msec();
+  sample_runtime_memory();
 }
 
 void JsBradgeRuntime::record_commercial_script_diagnostic(const Dictionary &diagnostic) {
@@ -550,6 +568,23 @@ Array JsBradgeRuntime::get_recent_diagnostics() const {
 Array JsBradgeRuntime::get_recent_console_entries() {
   collect_console_entries();
   return recent_console_entries.duplicate(true);
+}
+
+void JsBradgeRuntime::sample_runtime_memory() {
+  Dictionary memory = quickjs.get_memory_usage();
+  if (!bool(Variant(memory.get("available", false)))) {
+    return;
+  }
+  last_memory_sample = memory.duplicate(true);
+  memory_sample_count += 1;
+  const uint64_t memory_used_size = uint64_t(int64_t(memory.get("memoryUsedSize", 0)));
+  const uint64_t malloc_size = uint64_t(int64_t(memory.get("mallocSize", 0)));
+  if (memory_used_size > peak_memory_used_size) {
+    peak_memory_used_size = memory_used_size;
+  }
+  if (malloc_size > peak_malloc_size) {
+    peak_malloc_size = malloc_size;
+  }
 }
 
 void JsBradgeRuntime::register_script_instance() {
@@ -588,6 +623,10 @@ void JsBradgeRuntime::dispose_runtime() {
   gc_run_count = 0;
   last_gc_unix_ms = 0;
   last_reload_unix_ms = 0;
+  memory_sample_count = 0;
+  peak_memory_used_size = 0;
+  peak_malloc_size = 0;
+  last_memory_sample.clear();
   JsBradgeScriptLanguage *language = JsBradgeScriptLanguage::get_singleton();
   if (language != nullptr) {
     language->clear_debug_snapshot();

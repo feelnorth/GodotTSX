@@ -26,6 +26,7 @@ public:
   Array drain_console_entries();
   void run_gc();
   Dictionary get_runtime_stats() const;
+  Dictionary get_memory_usage() const;
   void dispose();
 
 private:

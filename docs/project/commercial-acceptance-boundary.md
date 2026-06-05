@@ -40,7 +40,7 @@
 | `npm run test:godot-ts-debugger-editor-panel` | 编辑器调试工作台 UI 基线 | bottom panel、断点列表、console、diagnostics、debug hits 和变量快照视图 |
 | `npm run test:commercial-startup-diagnostics` | 商业启动诊断 | jsbradge-startup-summary、runtime backend、平台标识、错误模型和人工采样边界 |
 | `npm run test:macos-embedded-runtime` | macOS 导出静态门禁 | macOS export preset、GDExtension dylib 映射、SCons macOS 分支和目标机导出 runner 规则 |
-| `npm run test:godot-native-runtime-stability` | 原生 QuickJS-ng 稳定性压力门禁 | 长时间 dispatch、异常隔离、GC、reload 后重新注册与稳定性报告容量断言 |
+| `npm run test:godot-native-runtime-stability` | 原生 QuickJS-ng 稳定性压力门禁 | 长时间 dispatch、异常隔离、GC、reload 后重新注册、稳定性报告容量断言和 QuickJS-ng 内存采样 |
 
 ## 人工验收
 

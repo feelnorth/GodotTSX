@@ -66,8 +66,9 @@
 - dispatch 失败写入 `recentDiagnostics`，包含 `sourcePath`、`className`、`eventType`、`line`、`column`、`stack`。
 - `reload_bundle()` 可重新加载当前 manifest。
 - TS `console.log/warn/error` 可进入 runtime console snapshot。
-- `get_runtime_stability_report()` 输出 `jsbradge-runtime-stability-v1` 稳定性报告，包含 dispatch、失败 dispatch、GC、reload、recent buffer 容量和 backend health。
-- `test:godot-native-runtime-stability` 覆盖 260 次连续 dispatch、TS 异常隔离、异常后继续执行、GC、reload 后重新注册 TS instance 并继续 dispatch。
+- `get_runtime_stability_report()` 输出 `jsbradge-runtime-stability-v1` 稳定性报告，包含 dispatch、失败 dispatch、GC、reload、recent buffer 容量、backend health 和 QuickJS-ng 内存采样。
+- QuickJS-ng 内存采样来自 `JS_ComputeMemoryUsage`，报告字段包含 `memorySampleCount`、`lastMemorySample`、`peakMemoryUsedSize`、`peakMallocSize`。
+- `test:godot-native-runtime-stability` 覆盖 260 次连续 dispatch、TS 异常隔离、异常后继续执行、GC、reload 后重新注册 TS instance 并继续 dispatch，同时断言内存采样可用且峰值不小于最近采样。
 
 状态：具备商业运行诊断基线，但不是完整源码级调试器。
 
@@ -159,7 +160,7 @@ npm run test:godot-macos-embedded-export
 2. macOS 目标机导出和启动验收。
 3. V8/JSC 原生后端实装与真实运行门禁。
 4. QuickJS VM 源码行级暂停、源码行级单步和完整局部变量树。
-5. QuickJS-ng 更长时间的 soak 测试、内存曲线采样和真实项目负载压测。
+5. QuickJS-ng 更长时间的 soak 测试、跨时间窗口内存曲线趋势分析和真实项目负载压测。
 
 ## 6. 声明边界
 

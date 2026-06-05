@@ -8,6 +8,8 @@ const path = require("node:path");
 const root = path.resolve(__dirname, "..");
 const runtimeHeader = fs.readFileSync(path.join(root, "native/jsbradge_runtime/src/jsbradge_runtime.h"), "utf8");
 const runtimeSource = fs.readFileSync(path.join(root, "native/jsbradge_runtime/src/jsbradge_runtime.cpp"), "utf8");
+const quickjsHeader = fs.readFileSync(path.join(root, "native/jsbradge_runtime/src/quickjs_runtime.h"), "utf8");
+const quickjsSource = fs.readFileSync(path.join(root, "native/jsbradge_runtime/src/quickjs_runtime.cpp"), "utf8");
 const packageJson = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
 const headlessValidation = fs.readFileSync(
   path.join(root, "godot-js-bridge-demo/tests/headless_native_runtime_stability_validation.gd"),
@@ -24,10 +26,20 @@ assert.match(runtimeSource, /eventCapacity/);
 assert.match(runtimeSource, /reloadCount/);
 assert.match(runtimeSource, /gcRunCount/);
 assert.match(runtimeSource, /lastGcUnixMs/);
+assert.match(runtimeSource, /memorySampleCount/);
+assert.match(runtimeSource, /lastMemorySample/);
+assert.match(runtimeSource, /peakMemoryUsedSize/);
+assert.match(runtimeSource, /peakMallocSize/);
+assert.match(quickjsHeader, /get_memory_usage/);
+assert.match(quickjsSource, /JS_ComputeMemoryUsage/);
+assert.match(quickjsSource, /memory_used_size/);
+assert.match(quickjsSource, /malloc_size/);
 
 assert.match(headlessValidation, /get_runtime_stability_report/);
 assert.match(headlessValidation, /runtime_stability_exception_isolated/);
 assert.match(headlessValidation, /runtime_stability_reload_preserved_contract/);
+assert.match(headlessValidation, /runtime_stability_memory_sample_missing/);
+assert.match(headlessValidation, /peakMemoryUsedSize/);
 assert.match(headlessValidation, /runtime_stability_validation_passed/);
 
 assert.equal(

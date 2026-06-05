@@ -72,6 +72,10 @@ private:
   uint64_t reload_count = 0;
   uint64_t gc_run_count = 0;
   uint64_t last_gc_unix_ms = 0;
+  uint64_t memory_sample_count = 0;
+  uint64_t peak_memory_used_size = 0;
+  uint64_t peak_malloc_size = 0;
+  Dictionary last_memory_sample;
 
   Dictionary make_dispatch_error(const String &code, const String &message, const Dictionary &payload) const;
   Dictionary make_dispatch_ok(const String &event_type, const Dictionary &payload, const Dictionary &js_result, uint64_t duration_usec) const;
@@ -81,6 +85,7 @@ private:
   Dictionary make_debugger_paused_event(const String &event_type, const Dictionary &payload, const Dictionary &hit);
   void record_diagnostic(const Dictionary &diagnostic);
   void collect_console_entries();
+  void sample_runtime_memory();
   void load_source_maps_from_manifest(const Dictionary &manifest, const String &manifest_path);
   void publish_debug_snapshot(const Dictionary &snapshot) const;
   Dictionary make_debug_snapshot_from_pause(const String &event_type, const Dictionary &payload, const Dictionary &hit, const Dictionary &variables) const;

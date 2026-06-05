@@ -190,6 +190,44 @@ Dictionary QuickJsRuntime::get_runtime_stats() const {
   return stats;
 }
 
+Dictionary QuickJsRuntime::get_memory_usage() const {
+  Dictionary memory;
+  memory["available"] = runtime != nullptr;
+  if (runtime == nullptr) {
+    return memory;
+  }
+
+  JSMemoryUsage usage = {};
+  JS_ComputeMemoryUsage(runtime, &usage);
+  memory["mallocSize"] = usage.malloc_size;
+  memory["mallocLimit"] = usage.malloc_limit;
+  memory["memoryUsedSize"] = usage.memory_used_size;
+  memory["mallocCount"] = usage.malloc_count;
+  memory["memoryUsedCount"] = usage.memory_used_count;
+  memory["atomCount"] = usage.atom_count;
+  memory["atomSize"] = usage.atom_size;
+  memory["strCount"] = usage.str_count;
+  memory["strSize"] = usage.str_size;
+  memory["objCount"] = usage.obj_count;
+  memory["objSize"] = usage.obj_size;
+  memory["propCount"] = usage.prop_count;
+  memory["propSize"] = usage.prop_size;
+  memory["shapeCount"] = usage.shape_count;
+  memory["shapeSize"] = usage.shape_size;
+  memory["jsFuncCount"] = usage.js_func_count;
+  memory["jsFuncSize"] = usage.js_func_size;
+  memory["jsFuncCodeSize"] = usage.js_func_code_size;
+  memory["jsFuncPc2LineCount"] = usage.js_func_pc2line_count;
+  memory["jsFuncPc2LineSize"] = usage.js_func_pc2line_size;
+  memory["cFuncCount"] = usage.c_func_count;
+  memory["arrayCount"] = usage.array_count;
+  memory["fastArrayCount"] = usage.fast_array_count;
+  memory["fastArrayElements"] = usage.fast_array_elements;
+  memory["binaryObjectCount"] = usage.binary_object_count;
+  memory["binaryObjectSize"] = usage.binary_object_size;
+  return memory;
+}
+
 void QuickJsRuntime::dispose() {
   if (context != nullptr) {
     JS_FreeContext(context);

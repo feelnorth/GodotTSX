@@ -67,7 +67,7 @@
     {
       "script": "test:godot-native-runtime-stability",
       "scope": "原生 QuickJS-ng 稳定性压力门禁",
-      "evidence": "长时间 dispatch、异常隔离、GC、reload 后重新注册与稳定性报告容量断言"
+      "evidence": "长时间 dispatch、异常隔离、GC、reload 后重新注册、稳定性报告容量断言和 QuickJS-ng 内存采样"
     }
   ],
   "manualAcceptance": [

@@ -59,6 +59,31 @@ func _init() -> void:
 		printerr("runtime_stability_gc_count_invalid")
 		quit(1)
 		return
+	var memory_sample: Dictionary = report.get("lastMemorySample", {})
+	if int(report.get("memorySampleCount", 0)) < 1:
+		printerr("runtime_stability_memory_sample_missing")
+		quit(1)
+		return
+	if memory_sample.get("available", false) != true:
+		printerr("runtime_stability_memory_sample_unavailable")
+		quit(1)
+		return
+	if int(memory_sample.get("memoryUsedSize", 0)) <= 0:
+		printerr("runtime_stability_memory_used_size_invalid")
+		quit(1)
+		return
+	if int(memory_sample.get("mallocSize", 0)) <= 0:
+		printerr("runtime_stability_malloc_size_invalid")
+		quit(1)
+		return
+	if int(report.get("peakMemoryUsedSize", 0)) < int(memory_sample.get("memoryUsedSize", 0)):
+		printerr("runtime_stability_peak_memory_used_size_invalid")
+		quit(1)
+		return
+	if int(report.get("peakMallocSize", 0)) < int(memory_sample.get("mallocSize", 0)):
+		printerr("runtime_stability_peak_malloc_size_invalid")
+		quit(1)
+		return
 	if int(report.get("recentEventCount", 0)) > int(report.get("eventCapacity", 0)):
 		printerr("runtime_stability_event_capacity_exceeded")
 		quit(1)
