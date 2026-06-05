@@ -79,12 +79,18 @@ public:
   static JsBradgeScriptLanguage *get_singleton();
   static JsBradgeScriptLanguage *get_or_create_singleton();
   static void delete_singleton();
+  void update_debug_snapshot(const Dictionary &snapshot);
+  void clear_debug_snapshot();
 
 protected:
   static void _bind_methods();
 
 private:
   static JsBradgeScriptLanguage *singleton;
+  Dictionary current_debug_snapshot;
+
+  Dictionary get_debug_frame(int32_t level) const;
+  Dictionary get_debug_variables() const;
 };
 
 } // namespace godot

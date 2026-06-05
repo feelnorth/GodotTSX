@@ -195,29 +195,66 @@ void JsBradgeScriptLanguage::_add_named_global_constant(const StringName &, cons
 
 void JsBradgeScriptLanguage::_remove_named_global_constant(const StringName &) {}
 
-String JsBradgeScriptLanguage::_debug_get_error() const { return ""; }
+String JsBradgeScriptLanguage::_debug_get_error() const {
+  Dictionary error = current_debug_snapshot.get("error", Dictionary());
+  return String(error.get("message", error.get("code", "")));
+}
 
-int32_t JsBradgeScriptLanguage::_debug_get_stack_level_count() const { return 0; }
+int32_t JsBradgeScriptLanguage::_debug_get_stack_level_count() const {
+  Array frames = current_debug_snapshot.get("stackFrames", Array());
+  return int32_t(frames.size());
+}
 
-int32_t JsBradgeScriptLanguage::_debug_get_stack_level_line(int32_t) const { return 0; }
+int32_t JsBradgeScriptLanguage::_debug_get_stack_level_line(int32_t level) const {
+  Dictionary frame = get_debug_frame(level);
+  return int32_t(int64_t(frame.get("line", 0)));
+}
 
-String JsBradgeScriptLanguage::_debug_get_stack_level_function(int32_t) const { return ""; }
+String JsBradgeScriptLanguage::_debug_get_stack_level_function(int32_t level) const {
+  Dictionary frame = get_debug_frame(level);
+  return String(frame.get("functionName", frame.get("eventType", "")));
+}
 
-String JsBradgeScriptLanguage::_debug_get_stack_level_source(int32_t) const { return ""; }
+String JsBradgeScriptLanguage::_debug_get_stack_level_source(int32_t level) const {
+  Dictionary frame = get_debug_frame(level);
+  return String(frame.get("sourcePath", frame.get("sourceMapIdentity", "")));
+}
 
-Dictionary JsBradgeScriptLanguage::_debug_get_stack_level_locals(int32_t, int32_t, int32_t) { return {}; }
+Dictionary JsBradgeScriptLanguage::_debug_get_stack_level_locals(int32_t, int32_t, int32_t) {
+  return get_debug_variables();
+}
 
-Dictionary JsBradgeScriptLanguage::_debug_get_stack_level_members(int32_t, int32_t, int32_t) { return {}; }
+Dictionary JsBradgeScriptLanguage::_debug_get_stack_level_members(int32_t, int32_t, int32_t) {
+  return get_debug_variables();
+}
 
 void *JsBradgeScriptLanguage::_debug_get_stack_level_instance(int32_t) { return nullptr; }
 
-Dictionary JsBradgeScriptLanguage::_debug_get_globals(int32_t, int32_t) { return {}; }
+Dictionary JsBradgeScriptLanguage::_debug_get_globals(int32_t, int32_t) {
+  Dictionary globals;
+  globals["runtime"] = current_debug_snapshot.get("runtime", Dictionary());
+  globals["backend"] = current_debug_snapshot.get("backend", Dictionary());
+  return globals;
+}
 
-String JsBradgeScriptLanguage::_debug_parse_stack_level_expression(int32_t, const String &, int32_t, int32_t) {
+String JsBradgeScriptLanguage::_debug_parse_stack_level_expression(int32_t, const String &expression, int32_t, int32_t) {
+  Dictionary variables = get_debug_variables();
+  if (variables.has(expression)) {
+    return Variant(variables[expression]).stringify();
+  }
   return "";
 }
 
-TypedArray<Dictionary> JsBradgeScriptLanguage::_debug_get_current_stack_info() { return {}; }
+TypedArray<Dictionary> JsBradgeScriptLanguage::_debug_get_current_stack_info() {
+  TypedArray<Dictionary> stack_info;
+  Array frames = current_debug_snapshot.get("stackFrames", Array());
+  for (int64_t index = 0; index < frames.size(); index += 1) {
+    if (Variant(frames[index]).get_type() == Variant::DICTIONARY) {
+      stack_info.push_back(Dictionary(frames[index]).duplicate(true));
+    }
+  }
+  return stack_info;
+}
 
 void JsBradgeScriptLanguage::_reload_all_scripts() {}
 
@@ -362,6 +399,33 @@ void JsBradgeScriptLanguage::delete_singleton() {
     memdelete(singleton);
     singleton = nullptr;
   }
+}
+
+void JsBradgeScriptLanguage::update_debug_snapshot(const Dictionary &snapshot) {
+  current_debug_snapshot = snapshot.duplicate(true);
+}
+
+void JsBradgeScriptLanguage::clear_debug_snapshot() {
+  current_debug_snapshot.clear();
+}
+
+Dictionary JsBradgeScriptLanguage::get_debug_frame(int32_t level) const {
+  Array frames = current_debug_snapshot.get("stackFrames", Array());
+  if (level < 0 || level >= frames.size()) {
+    return {};
+  }
+  if (Variant(frames[level]).get_type() != Variant::DICTIONARY) {
+    return {};
+  }
+  return Dictionary(frames[level]).duplicate(true);
+}
+
+Dictionary JsBradgeScriptLanguage::get_debug_variables() const {
+  Dictionary variables = current_debug_snapshot.get("variables", Dictionary());
+  if (variables.has("variables") && Variant(variables["variables"]).get_type() == Variant::DICTIONARY) {
+    return Dictionary(variables["variables"]).duplicate(true);
+  }
+  return variables.duplicate(true);
 }
 
 JsBradgeScriptLanguage *JsBradgeScriptLanguage::singleton = nullptr;

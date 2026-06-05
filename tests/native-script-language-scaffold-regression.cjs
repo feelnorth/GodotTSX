@@ -84,7 +84,9 @@ assert.match(scriptLanguage, /Dictionary JsBradgeScriptLanguage::_complete_code/
 assert.match(scriptLanguage, /result\["result"\]\s*=\s*OK/);
 assert.match(scriptLanguage, /result\["force"\]\s*=\s*false/);
 assert.match(scriptLanguage, /result\["call_hint"\]\s*=\s*""/);
-assert.match(scriptLanguage, /result\["options"\]\s*=\s*Array\(\)/);
+assert.match(scriptLanguage, /Array options;/);
+assert.match(scriptLanguage, /options\.push_back\(make_completion_option\("@jsbradge class"/);
+assert.match(scriptLanguage, /result\["options"\]\s*=\s*options/);
 assert.match(scriptLanguage, /Dictionary JsBradgeScriptLanguage::_lookup_code/);
 assert.match(scriptLanguage, /result\["result"\]\s*=\s*ERR_DOES_NOT_EXIST/);
 assert.match(scriptLanguage, /result\["type"\]\s*=\s*LOOKUP_RESULT_MAX/);

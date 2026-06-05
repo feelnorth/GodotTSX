@@ -1,5 +1,7 @@
 #include "jsbradge_runtime.h"
 
+#include "jsbradge_script_language.h"
+
 #include <godot_cpp/classes/file_access.hpp>
 #include <godot_cpp/classes/json.hpp>
 #include <godot_cpp/classes/time.hpp>
@@ -376,6 +378,10 @@ Dictionary JsBradgeRuntime::resume_debugger() {
   debug_step_mode = false;
   Dictionary previous_reason = debug_pause_reason.duplicate(true);
   debug_pause_reason.clear();
+  JsBradgeScriptLanguage *language = JsBradgeScriptLanguage::get_singleton();
+  if (language != nullptr) {
+    language->clear_debug_snapshot();
+  }
   Dictionary result;
   result["ok"] = true;
   result["debuggerPaused"] = debugger_paused;
@@ -487,6 +493,10 @@ void JsBradgeRuntime::dispose_runtime() {
   debug_step_mode = false;
   dispatch_count = 0;
   failed_dispatch_count = 0;
+  JsBradgeScriptLanguage *language = JsBradgeScriptLanguage::get_singleton();
+  if (language != nullptr) {
+    language->clear_debug_snapshot();
+  }
 }
 
 Dictionary JsBradgeRuntime::make_dispatch_error(const String &code, const String &message, const Dictionary &payload) const {
@@ -578,6 +588,8 @@ Dictionary JsBradgeRuntime::make_debugger_paused_event(const String &event_type,
     debug_pause_reason["code"] = "debugger_paused_event";
   }
   Dictionary variables = inspect_debug_variables(payload);
+  debug_pause_reason["variables"] = variables.duplicate(true);
+  publish_debug_snapshot(make_debug_snapshot_from_pause(event_type, payload, hit, variables));
   Dictionary result;
   result["ok"] = true;
   result["paused"] = true;
@@ -594,6 +606,7 @@ void JsBradgeRuntime::record_diagnostic(const Dictionary &diagnostic) {
   while (recent_diagnostics.size() > 200) {
     recent_diagnostics.remove_at(0);
   }
+  publish_debug_snapshot(make_debug_snapshot_from_diagnostic(diagnostic));
 }
 
 void JsBradgeRuntime::collect_console_entries() {
@@ -604,6 +617,73 @@ void JsBradgeRuntime::collect_console_entries() {
   while (recent_console_entries.size() > 200) {
     recent_console_entries.remove_at(0);
   }
+}
+
+void JsBradgeRuntime::publish_debug_snapshot(const Dictionary &snapshot) const {
+  JsBradgeScriptLanguage *language = JsBradgeScriptLanguage::get_singleton();
+  if (language != nullptr) {
+    language->update_debug_snapshot(snapshot);
+  }
+}
+
+Dictionary JsBradgeRuntime::make_debug_snapshot_from_pause(
+    const String &event_type,
+    const Dictionary &payload,
+    const Dictionary &hit,
+    const Dictionary &variables) const {
+  Dictionary frame;
+  frame["sourcePath"] = String(hit.get("sourcePath", payload.get("sourcePath", "")));
+  frame["sourceMapIdentity"] = String(hit.get("sourceMapIdentity", frame.get("sourcePath", "")));
+  frame["line"] = int64_t(hit.get("line", payload.get("line", 0)));
+  frame["column"] = int64_t(hit.get("column", payload.get("column", 0)));
+  frame["functionName"] = String(hit.get("functionName", event_type));
+  frame["eventType"] = event_type;
+  frame["handle"] = String(payload.get("handle", ""));
+  frame["className"] = String(payload.get("className", ""));
+
+  Array frames;
+  frames.push_back(frame);
+
+  Dictionary error;
+  error["code"] = String(hit.get("code", "debugger_paused_event"));
+  error["message"] = "JsBradge debugger paused at TypeScript lifecycle boundary.";
+
+  Dictionary snapshot;
+  snapshot["protocolVersion"] = "jsbradge-debug-v1";
+  snapshot["reason"] = "pause";
+  snapshot["error"] = error;
+  snapshot["stackFrames"] = frames;
+  snapshot["variables"] = variables.duplicate(true);
+  snapshot["runtime"] = get_runtime_health();
+  snapshot["backend"] = select_runtime_backend();
+  return snapshot;
+}
+
+Dictionary JsBradgeRuntime::make_debug_snapshot_from_diagnostic(const Dictionary &diagnostic) const {
+  Array frames = diagnostic.get("stackFrames", Array());
+  if (frames.is_empty()) {
+    Dictionary frame;
+    frame["sourcePath"] = String(diagnostic.get("sourcePath", ""));
+    frame["sourceMapIdentity"] = String(diagnostic.get("sourceMapIdentity", diagnostic.get("sourcePath", "")));
+    frame["line"] = int64_t(diagnostic.get("line", 0));
+    frame["column"] = int64_t(diagnostic.get("column", 0));
+    frame["functionName"] = String(diagnostic.get("eventType", diagnostic.get("phase", "")));
+    frames.push_back(frame);
+  }
+
+  Dictionary error;
+  error["code"] = String(diagnostic.get("code", "runtime.diagnostic"));
+  error["message"] = String(diagnostic.get("message", diagnostic.get("code", "")));
+
+  Dictionary snapshot;
+  snapshot["protocolVersion"] = "jsbradge-debug-v1";
+  snapshot["reason"] = "diagnostic";
+  snapshot["error"] = error;
+  snapshot["stackFrames"] = frames.duplicate(true);
+  snapshot["variables"] = Dictionary();
+  snapshot["runtime"] = get_runtime_health();
+  snapshot["backend"] = select_runtime_backend();
+  return snapshot;
 }
 
 } // namespace godot

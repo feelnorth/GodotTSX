@@ -69,6 +69,7 @@ npm run test:godot-ts-editor-debugger-commercial
 Native source map console regression passed.
 Native editor language services regression passed.
 Native debug protocol regression passed.
+Native ScriptLanguage debugger bridge regression passed.
 editor_debugger_commercial_validation_passed
 Godot editor debugger commercial validation passed.
 ```
@@ -148,3 +149,24 @@ editor_debug_boundary_controls_validation_passed
 - 面板是 runtime 调试协议工作台，不是源码编辑器内行号断点 UI。
 - 当前 step 是生命周期事件边界级 step。
 - 当前变量快照是 TS 实例公开字段。
+
+## 9. Godot ScriptLanguage 调试接口验收
+
+1. 执行：
+```powershell
+npm run test:native-script-language-debugger
+```
+
+2. 确认输出包含：
+```text
+Native ScriptLanguage debugger bridge regression passed.
+```
+
+3. 该步骤验证：
+- `JsBradgeRuntime` 会把 pause/diagnostic 转成 `jsbradge-debug-v1` 调试快照。
+- `JsBradgeScriptLanguage` 的 `_debug_get_error()`、stack level、source、line、function、locals、members、globals 和 current stack info 不再是空实现。
+- `resume_debugger()` 与 `dispose_runtime()` 会清理语言层调试快照，避免旧错误污染后续调试。
+
+验收边界：
+- 这是 Godot ScriptLanguage 调试接口桥接，不是 QuickJS VM 源码行级单步。
+- locals/members 当前来自 TS instance 公开字段快照，不是完整调用栈局部变量树。

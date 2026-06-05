@@ -75,6 +75,9 @@ private:
   Dictionary make_debugger_paused_event(const String &event_type, const Dictionary &payload, const Dictionary &hit);
   void record_diagnostic(const Dictionary &diagnostic);
   void collect_console_entries();
+  void publish_debug_snapshot(const Dictionary &snapshot) const;
+  Dictionary make_debug_snapshot_from_pause(const String &event_type, const Dictionary &payload, const Dictionary &hit, const Dictionary &variables) const;
+  Dictionary make_debug_snapshot_from_diagnostic(const Dictionary &diagnostic) const;
 };
 
 } // namespace godot

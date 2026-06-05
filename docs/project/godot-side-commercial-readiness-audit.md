@@ -176,3 +176,18 @@ npm run test:godot-editor-commercial-authoring-flow
 - 当前仍不是 QuickJS 源码行级调试器；断点命中和 step 以 Godot 生命周期事件边界为准。
 - 当前变量快照仍是 TS instance 公开字段，不是调用栈局部变量树。
 - 当前工作台不提供源码编辑器内行号断点点击 UI。
+
+## 10. ScriptLanguage 调试快照桥接新增闭合
+
+日期：2026-06-05
+
+已闭合：
+- `JsBradgeRuntime` 在断点暂停、step 暂停和运行时诊断时会发布 `jsbradge-debug-v1` 调试快照。
+- `JsBradgeScriptLanguage` 的 Godot 调试接口不再返回空实现，已从当前快照暴露 `_debug_get_error()`、stack level count、source、line、function、locals、members、globals 和 current stack info。
+- 断点暂停快照包含 `sourcePath`、`sourceMapIdentity`、`line`、`column`、`eventType`、`handle`、`className` 与 TS instance 公开字段变量。
+- 异常诊断快照复用 QuickJS-ng 解析出的 `stackFrames`，可进入 Godot ScriptLanguage 调试信息通道。
+- 自动门禁 `test:native-script-language-debugger` 已接入 `test:godot-ts-editor-debugger-commercial`。
+
+仍未闭合：
+- 这是 Godot ScriptLanguage 调试接口桥接，仍不是 QuickJS VM opcode/source line 级暂停器。
+- 变量来源仍是 TS instance 公开字段和诊断快照，不是完整调用栈局部变量树。

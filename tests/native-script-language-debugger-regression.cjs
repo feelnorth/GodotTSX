@@ -1,0 +1,49 @@
+#!/usr/bin/env node
+"use strict";
+
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const root = path.resolve(__dirname, "..");
+const languageHeader = fs.readFileSync(path.join(root, "native/jsbradge_runtime/src/jsbradge_script_language.h"), "utf8");
+const languageSource = fs.readFileSync(path.join(root, "native/jsbradge_runtime/src/jsbradge_script_language.cpp"), "utf8");
+const runtimeHeader = fs.readFileSync(path.join(root, "native/jsbradge_runtime/src/jsbradge_runtime.h"), "utf8");
+const runtimeSource = fs.readFileSync(path.join(root, "native/jsbradge_runtime/src/jsbradge_runtime.cpp"), "utf8");
+
+assert.match(languageHeader, /update_debug_snapshot/);
+assert.match(languageHeader, /clear_debug_snapshot/);
+assert.match(languageHeader, /current_debug_snapshot/);
+assert.match(languageHeader, /get_debug_frame/);
+assert.match(languageHeader, /get_debug_variables/);
+
+assert.match(languageSource, /String JsBradgeScriptLanguage::_debug_get_error\(\) const/);
+assert.match(languageSource, /int32_t JsBradgeScriptLanguage::_debug_get_stack_level_count\(\) const/);
+assert.match(languageSource, /JsBradgeScriptLanguage::_debug_get_stack_level_line/);
+assert.match(languageSource, /JsBradgeScriptLanguage::_debug_get_stack_level_function/);
+assert.match(languageSource, /JsBradgeScriptLanguage::_debug_get_stack_level_source/);
+assert.match(languageSource, /JsBradgeScriptLanguage::_debug_get_stack_level_locals/);
+assert.match(languageSource, /JsBradgeScriptLanguage::_debug_get_stack_level_members/);
+assert.match(languageSource, /JsBradgeScriptLanguage::_debug_get_globals/);
+assert.match(languageSource, /JsBradgeScriptLanguage::_debug_parse_stack_level_expression/);
+assert.match(languageSource, /JsBradgeScriptLanguage::_debug_get_current_stack_info/);
+assert.match(languageSource, /current_debug_snapshot\.get\("stackFrames"/);
+assert.match(languageSource, /current_debug_snapshot\.get\("variables"/);
+assert.doesNotMatch(languageSource, /String JsBradgeScriptLanguage::_debug_get_error\(\) const \{ return ""; \}/);
+assert.doesNotMatch(languageSource, /int32_t JsBradgeScriptLanguage::_debug_get_stack_level_count\(\) const \{ return 0; \}/);
+assert.doesNotMatch(languageSource, /TypedArray<Dictionary> JsBradgeScriptLanguage::_debug_get_current_stack_info\(\) \{ return \{\}; \}/);
+
+assert.match(runtimeHeader, /publish_debug_snapshot/);
+assert.match(runtimeHeader, /make_debug_snapshot_from_pause/);
+assert.match(runtimeHeader, /make_debug_snapshot_from_diagnostic/);
+assert.match(runtimeSource, /#include "jsbradge_script_language\.h"/);
+assert.match(runtimeSource, /publish_debug_snapshot\(make_debug_snapshot_from_pause/);
+assert.match(runtimeSource, /publish_debug_snapshot\(make_debug_snapshot_from_diagnostic/);
+assert.match(runtimeSource, /language->update_debug_snapshot/);
+assert.match(runtimeSource, /language->clear_debug_snapshot/);
+assert.match(runtimeSource, /snapshot\["protocolVersion"\]\s*=\s*"jsbradge-debug-v1"/);
+assert.match(runtimeSource, /snapshot\["stackFrames"\]/);
+assert.match(runtimeSource, /snapshot\["variables"\]/);
+assert.match(runtimeSource, /debug_pause_reason\["variables"\]/);
+
+console.log("Native ScriptLanguage debugger bridge regression passed.");
