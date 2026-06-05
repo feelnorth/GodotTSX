@@ -35,6 +35,7 @@ public:
   Dictionary resume_debugger();
   Dictionary step_debugger();
   Dictionary inspect_debug_variables(const Dictionary &query);
+  Dictionary evaluate_debug_expression(const Dictionary &query);
   Dictionary enable_quickjs_vm_debug_hook();
   Dictionary disable_quickjs_vm_debug_hook();
   Dictionary step_quickjs_vm_debug_hook();

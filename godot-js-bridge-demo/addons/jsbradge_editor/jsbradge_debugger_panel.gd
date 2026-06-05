@@ -7,6 +7,7 @@ var _runtime_path_edit: LineEdit
 var _source_path_edit: LineEdit
 var _event_type_edit: LineEdit
 var _profile_name_edit: LineEdit
+var _expression_edit: LineEdit
 var _line_spin: SpinBox
 var _column_spin: SpinBox
 var _pause_on_hit_check: CheckBox
@@ -193,6 +194,17 @@ func _build_ui() -> void:
 	inspect_button.pressed.connect(_on_inspect_pressed)
 	controls_row.add_child(inspect_button)
 
+	_expression_edit = LineEdit.new()
+	_expression_edit.placeholder_text = "watch expression"
+	_expression_edit.text = "this"
+	_expression_edit.custom_minimum_size.x = 180
+	controls_row.add_child(_expression_edit)
+
+	var evaluate_button := Button.new()
+	evaluate_button.text = "Evaluate"
+	evaluate_button.pressed.connect(_on_evaluate_expression_pressed)
+	controls_row.add_child(evaluate_button)
+
 	var lists_row := HBoxContainer.new()
 	lists_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	add_child(lists_row)
@@ -372,6 +384,10 @@ func _on_step_pressed() -> void:
 
 func _on_inspect_pressed() -> void:
 	_inspect_selected_script()
+
+
+func _on_evaluate_expression_pressed() -> void:
+	_evaluate_selected_expression()
 
 
 func _on_apply_source_line_pressed() -> void:
@@ -573,6 +589,26 @@ func _inspect_selected_script() -> void:
 	})
 	_variables_output.text = _json(result)
 	_write_status("inspect_debug_variables: %s" % String(record.get("className", "")))
+
+
+func _evaluate_selected_expression() -> void:
+	var runtime := _find_runtime()
+	if runtime == null:
+		_write_status("未找到 JsBradgeRuntime。")
+		return
+	var record := _selected_script_record()
+	if record.is_empty():
+		_write_status("没有可 evaluate 的 TS instance。")
+		return
+	var result: Dictionary = runtime.call("evaluate_debug_expression", {
+		"handle": String(record.get("handle", "")),
+		"className": String(record.get("className", "")),
+		"sourcePath": String(record.get("sourcePath", "")),
+		"nodePath": String(record.get("nodePath", "")),
+		"expression": _expression_edit.text.strip_edges()
+	})
+	_variables_output.text = _json(result)
+	_write_status("evaluate_debug_expression: %s" % String(result.get("errorCode", "ok")))
 
 
 func _apply_selected_source_line_to_breakpoint(write_status := true) -> void:

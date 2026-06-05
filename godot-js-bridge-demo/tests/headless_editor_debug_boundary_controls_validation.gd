@@ -44,6 +44,40 @@ func _init() -> void:
 		quit(1)
 		return
 
+	var expression_result: Dictionary = runtime.call("evaluate_debug_expression", {
+		"handle": handle,
+		"className": "EditorCommercialRuntimeDemo",
+		"sourcePath": source_path,
+		"nodePath": String(node.get_path()),
+		"expression": "startCount + 1"
+	})
+	if expression_result.get("ok", false) != true or int(expression_result.get("value", -1)) != initial_start_count + 1:
+		printerr("debug_boundary_expression_invalid:%s" % JSON.stringify(expression_result))
+		quit(1)
+		return
+	if expression_result.get("sideEffectsAllowed", true) != false or expression_result.get("readOnly", false) != true:
+		printerr("debug_boundary_expression_contract_invalid:%s" % JSON.stringify(expression_result))
+		quit(1)
+		return
+
+	var rejected_expression: Dictionary = runtime.call("evaluate_debug_expression", {
+		"handle": handle,
+		"className": "EditorCommercialRuntimeDemo",
+		"sourcePath": source_path,
+		"nodePath": String(node.get_path()),
+		"expression": "startCount = 100"
+	})
+	if rejected_expression.get("ok", true) != false or String(rejected_expression.get("errorCode", "")) != "debug_expression_side_effect_rejected":
+		printerr("debug_boundary_expression_side_effect_should_reject:%s" % JSON.stringify(rejected_expression))
+		quit(1)
+		return
+	var variables_after_rejected_expression: Dictionary = runtime.call("inspect_debug_variables", payload)
+	var variables_map_after_rejected_expression: Dictionary = variables_after_rejected_expression.get("variables", {})
+	if int(variables_map_after_rejected_expression.get("startCount", -1)) != initial_start_count:
+		printerr("debug_boundary_expression_mutated_state:%s" % JSON.stringify(variables_after_rejected_expression))
+		quit(1)
+		return
+
 	var breakpoint_result: Dictionary = runtime.call("set_debug_breakpoint", {
 		"sourcePath": source_path,
 		"line": 12,

@@ -33,6 +33,7 @@ void JsBradgeRuntime::_bind_methods() {
   ClassDB::bind_method(D_METHOD("resume_debugger"), &JsBradgeRuntime::resume_debugger);
   ClassDB::bind_method(D_METHOD("step_debugger"), &JsBradgeRuntime::step_debugger);
   ClassDB::bind_method(D_METHOD("inspect_debug_variables", "query"), &JsBradgeRuntime::inspect_debug_variables);
+  ClassDB::bind_method(D_METHOD("evaluate_debug_expression", "query"), &JsBradgeRuntime::evaluate_debug_expression);
   ClassDB::bind_method(D_METHOD("enable_quickjs_vm_debug_hook"), &JsBradgeRuntime::enable_quickjs_vm_debug_hook);
   ClassDB::bind_method(D_METHOD("disable_quickjs_vm_debug_hook"), &JsBradgeRuntime::disable_quickjs_vm_debug_hook);
   ClassDB::bind_method(D_METHOD("step_quickjs_vm_debug_hook"), &JsBradgeRuntime::step_quickjs_vm_debug_hook);
@@ -164,6 +165,31 @@ Dictionary JsBradgeRuntime::load_bundle_manifest(const Dictionary &manifest) {
       "    eventType: payload.eventType || payload.type || ''"
       "  };"
       "  return { ok:true, handle, className: payload.className || '', variables, locals, members:variables, variableTree };"
+      "};"
+      "globalThis.__jsbradgeNativeDebugEvaluate = function(payload) {"
+      "  const expression = String(payload && payload.expression || '').trim();"
+      "  if (!expression) return { ok:false, errorCode:'debug_expression_empty', readOnly:true, sideEffectsAllowed:false };"
+      "  if (expression.length > 512) return { ok:false, errorCode:'debug_expression_too_long', readOnly:true, sideEffectsAllowed:false };"
+      "  const sideEffectPattern = /(^|[^=!<>])=(?!=)|\\+\\+|--|\\bdelete\\b|\\bnew\\b|\\bfunction\\b|=>|\\bawait\\b|\\bimport\\b|\\bwhile\\b|\\bfor\\b|\\bthrow\\b|\\btry\\b|\\bcatch\\b/;"
+      "  const callPattern = /(^|[^A-Za-z0-9_$])(?!Number\\s*\\(|String\\s*\\(|Boolean\\s*\\(|Math\\.[A-Za-z_$][\\w$]*\\s*\\()[A-Za-z_$][\\w$\\.]*\\s*\\(/;"
+      "  if (sideEffectPattern.test(expression) || callPattern.test(expression)) {"
+      "    return { ok:false, errorCode:'debug_expression_side_effect_rejected', expression, readOnly:true, sideEffectsAllowed:false };"
+      "  }"
+      "  const inspect = globalThis.__jsbradgeNativeDebugInspect(payload);"
+      "  if (!inspect || inspect.ok === false) return inspect || { ok:false, errorCode:'debug_expression_inspect_failed', readOnly:true, sideEffectsAllowed:false };"
+      "  const variables = Object.assign({}, inspect.variables || {});"
+      "  const locals = Object.assign({}, inspect.locals || {});"
+      "  const instances = globalThis.__jsbradgeNativeInstances || {};"
+      "  const instance = instances[payload && payload.handle];"
+      "  try {"
+      "    const evaluator = Function('variables', 'locals', 'instance', 'with (locals) { with (variables) { return (' + expression + '); } }');"
+      "    const value = evaluator.call(instance, variables, locals, instance);"
+      "    let inspected = value;"
+      "    try { JSON.stringify(value); } catch (_) { inspected = String(value); }"
+      "    return { ok:true, expression, value: inspected === undefined ? null : inspected, kind: Array.isArray(inspected) ? 'array' : typeof inspected, readOnly:true, sideEffectsAllowed:false, variableCompleteness: inspect.variableCompleteness || 'ts-instance-snapshot' };"
+      "  } catch (error) {"
+      "    return { ok:false, errorCode:'debug_expression_evaluation_failed', expression, message: String(error && error.message || error), readOnly:true, sideEffectsAllowed:false };"
+      "  }"
       "};"
       "globalThis.__jsbradgeNativeDebugProbe = function(probe) {"
       "  const state = globalThis.__jsbradgeNativeDebugState || {};"
@@ -698,6 +724,38 @@ Dictionary JsBradgeRuntime::inspect_debug_variables(const Dictionary &query) {
       result["vmLocalVariables"] = "unavailable";
     }
     return result;
+  }
+  return result;
+}
+
+Dictionary JsBradgeRuntime::evaluate_debug_expression(const Dictionary &query) {
+  Dictionary payload = query.duplicate(true);
+  if (!payload.has("className")) {
+    const String handle = String(payload.get("handle", ""));
+    if (script_records.has(handle)) {
+      Dictionary record = script_records[handle];
+      payload["className"] = String(record.get("className", ""));
+      if (!payload.has("sourcePath")) {
+        payload["sourcePath"] = String(record.get("sourcePath", ""));
+      }
+      if (!payload.has("sourceMemberLines") && record.has("sourceMemberLines")) {
+        Dictionary source_member_lines = record["sourceMemberLines"];
+        payload["sourceMemberLines"] = source_member_lines.duplicate(true);
+      }
+    }
+  }
+  Dictionary result = quickjs.call_function("__jsbradgeNativeDebugEvaluate", payload);
+  const bool ok = !result.has("ok") || bool(Variant(result["ok"]));
+  if (ok && result.has("value") && Variant(result["value"]).get_type() == Variant::DICTIONARY) {
+    result = result["value"];
+  }
+  if (!result.has("expression")) {
+    result["expression"] = String(payload.get("expression", ""));
+  }
+  result["readOnly"] = true;
+  result["sideEffectsAllowed"] = false;
+  if (!result.has("debugProtocolFeature")) {
+    result["debugProtocolFeature"] = "watch-expression-readonly-evaluate";
   }
   return result;
 }

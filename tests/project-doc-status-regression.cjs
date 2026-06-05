@@ -39,6 +39,8 @@ assert.match(godotSideAudit, /QuickJS 原生 args\/locals 只读快照/);
 assert.match(godotSideAudit, /quickjsVmDebugHook\.localVariables/);
 assert.match(godotSideAudit, /nativeLocalsAvailable=true/);
 assert.match(godotSideAudit, /args-and-locals-readonly-snapshot/);
+assert.match(godotSideAudit, /watch-expression-readonly-evaluate/);
+assert.match(godotSideAudit, /sideEffectsAllowed=false/);
 assert.doesNotMatch(godotSideAudit, /nativeLocalsAvailable=false/);
 assert.doesNotMatch(godotSideAudit, /quickjs-ng-debug-hook-does-not-expose-frame-locals/);
 assert.doesNotMatch(godotSideAudit, /quickjs-native-locals-enumeration/);
