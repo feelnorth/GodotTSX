@@ -330,25 +330,12 @@ Dictionary QuickJsRuntime::apply_source_map(const Dictionary &generated_location
         !generated_source_path.ends_with("\\" + generated_file)) {
       continue;
     }
-    if (!source_map.has("x_jsbradgeLineMappings") ||
-        Variant(source_map["x_jsbradgeLineMappings"]).get_type() != Variant::ARRAY) {
-      continue;
+    Dictionary mapping = find_standard_source_map_mapping(source_map, generated_line, generated_column);
+    if (mapping.is_empty()) {
+      mapping = find_explicit_source_map_mapping(source_map, generated_line, generated_column);
     }
-    Array mappings = source_map["x_jsbradgeLineMappings"];
-    for (int64_t mapping_index = 0; mapping_index < mappings.size(); mapping_index += 1) {
-      if (Variant(mappings[mapping_index]).get_type() != Variant::DICTIONARY) {
-        continue;
-      }
-      Dictionary mapping = mappings[mapping_index];
-      const int64_t mapping_line = int64_t(mapping.get("generatedLine", 0));
-      const int64_t mapping_column = int64_t(mapping.get("generatedColumn", 0));
-      if (mapping_line != generated_line || mapping_column > generated_column) {
-        continue;
-      }
+    if (!mapping.is_empty()) {
       const String original_source = String(mapping.get("source", ""));
-      if (original_source.is_empty()) {
-        continue;
-      }
       location["generatedSourcePath"] = generated_source_path;
       location["generatedLine"] = generated_line;
       location["generatedColumn"] = generated_column;
@@ -363,6 +350,197 @@ Dictionary QuickJsRuntime::apply_source_map(const Dictionary &generated_location
 
   location["sourceMapResolved"] = false;
   return location;
+}
+
+Dictionary QuickJsRuntime::find_explicit_source_map_mapping(
+    const Dictionary &source_map,
+    int64_t generated_line,
+    int64_t generated_column) const {
+  Dictionary best_mapping;
+  int64_t best_column = -1;
+  if (!source_map.has("x_jsbradgeLineMappings") ||
+      Variant(source_map["x_jsbradgeLineMappings"]).get_type() != Variant::ARRAY) {
+    return best_mapping;
+  }
+  Array mappings = source_map["x_jsbradgeLineMappings"];
+  for (int64_t mapping_index = 0; mapping_index < mappings.size(); mapping_index += 1) {
+    if (Variant(mappings[mapping_index]).get_type() != Variant::DICTIONARY) {
+      continue;
+    }
+    Dictionary mapping = mappings[mapping_index];
+    const int64_t mapping_line = int64_t(mapping.get("generatedLine", 0));
+    const int64_t mapping_column = int64_t(mapping.get("generatedColumn", 0));
+    const String original_source = String(mapping.get("source", ""));
+    if (mapping_line != generated_line ||
+        mapping_column > generated_column ||
+        mapping_column < best_column ||
+        original_source.is_empty()) {
+      continue;
+    }
+    best_column = mapping_column;
+    best_mapping = mapping;
+  }
+  return best_mapping;
+}
+
+Dictionary QuickJsRuntime::find_standard_source_map_mapping(
+    const Dictionary &source_map,
+    int64_t generated_line,
+    int64_t generated_column) const {
+  Dictionary best_mapping;
+  if (!source_map.has("mappings") || Variant(source_map["mappings"]).get_type() != Variant::STRING ||
+      !source_map.has("sources") || Variant(source_map["sources"]).get_type() != Variant::ARRAY) {
+    return best_mapping;
+  }
+
+  const String mappings = String(source_map["mappings"]);
+  if (mappings.is_empty()) {
+    return best_mapping;
+  }
+  Array sources = source_map["sources"];
+  Array names;
+  if (source_map.has("names") && Variant(source_map["names"]).get_type() == Variant::ARRAY) {
+    names = source_map["names"];
+  }
+
+  int64_t index = 0;
+  int64_t line = 1;
+  int64_t previous_generated_column = 0;
+  int64_t previous_source_index = 0;
+  int64_t previous_source_line = 0;
+  int64_t previous_source_column = 0;
+  int64_t previous_name_index = 0;
+  int64_t best_column = -1;
+
+  while (index < mappings.length()) {
+    const char32_t separator = mappings[index];
+    if (separator == ';') {
+      line += 1;
+      previous_generated_column = 0;
+      index += 1;
+      continue;
+    }
+    if (separator == ',') {
+      index += 1;
+      continue;
+    }
+
+    int64_t generated_column_delta = 0;
+    bool ok = true;
+    generated_column_delta = decode_base64_vlq_value(mappings, index, ok);
+    if (!ok) {
+      return best_mapping;
+    }
+    previous_generated_column += generated_column_delta;
+
+    if (index >= mappings.length() || mappings[index] == ',' || mappings[index] == ';') {
+      continue;
+    }
+
+    const int64_t source_index_delta = decode_base64_vlq_value(mappings, index, ok);
+    const int64_t source_line_delta = ok ? decode_base64_vlq_value(mappings, index, ok) : 0;
+    const int64_t source_column_delta = ok ? decode_base64_vlq_value(mappings, index, ok) : 0;
+    if (!ok) {
+      return best_mapping;
+    }
+    previous_source_index += source_index_delta;
+    previous_source_line += source_line_delta;
+    previous_source_column += source_column_delta;
+
+    if (index < mappings.length() && mappings[index] != ',' && mappings[index] != ';') {
+      previous_name_index += decode_base64_vlq_value(mappings, index, ok);
+      if (!ok) {
+        return best_mapping;
+      }
+    }
+    if (!skip_source_map_segment_tail(mappings, index)) {
+      return best_mapping;
+    }
+
+    if (line != generated_line ||
+        previous_generated_column > generated_column ||
+        previous_generated_column < best_column ||
+        previous_source_index < 0 ||
+        previous_source_index >= sources.size()) {
+      continue;
+    }
+
+    const String original_source = String(sources[previous_source_index]);
+    if (original_source.is_empty()) {
+      continue;
+    }
+
+    Dictionary mapping;
+    mapping["generatedLine"] = line;
+    mapping["generatedColumn"] = previous_generated_column;
+    mapping["source"] = original_source;
+    mapping["sourceLine"] = previous_source_line + 1;
+    mapping["sourceColumn"] = previous_source_column;
+    mapping["sourceMapIdentity"] = original_source;
+    if (previous_name_index >= 0 && previous_name_index < names.size()) {
+      mapping["name"] = String(names[previous_name_index]);
+    }
+    best_column = previous_generated_column;
+    best_mapping = mapping;
+  }
+
+  return best_mapping;
+}
+
+int64_t QuickJsRuntime::decode_base64_vlq_value(const String &mappings, int64_t &index, bool &ok) const {
+  int64_t result = 0;
+  int64_t shift = 0;
+  bool continuation = false;
+  do {
+    if (index >= mappings.length()) {
+      ok = false;
+      return 0;
+    }
+    int64_t digit = decode_base64_char(mappings[index]);
+    index += 1;
+    if (digit < 0) {
+      ok = false;
+      return 0;
+    }
+    continuation = (digit & 32) != 0;
+    digit &= 31;
+    result += digit << shift;
+    shift += 5;
+  } while (continuation);
+
+  const bool negative = (result & 1) != 0;
+  result >>= 1;
+  return negative ? -result : result;
+}
+
+int64_t QuickJsRuntime::decode_base64_char(char32_t value) const {
+  if (value >= 'A' && value <= 'Z') {
+    return value - 'A';
+  }
+  if (value >= 'a' && value <= 'z') {
+    return value - 'a' + 26;
+  }
+  if (value >= '0' && value <= '9') {
+    return value - '0' + 52;
+  }
+  if (value == '+') {
+    return 62;
+  }
+  if (value == '/') {
+    return 63;
+  }
+  return -1;
+}
+
+bool QuickJsRuntime::skip_source_map_segment_tail(const String &mappings, int64_t &index) const {
+  while (index < mappings.length() && mappings[index] != ',' && mappings[index] != ';') {
+    bool ok = true;
+    decode_base64_vlq_value(mappings, index, ok);
+    if (!ok) {
+      return false;
+    }
+  }
+  return true;
 }
 
 String QuickJsRuntime::dictionary_to_json(const Dictionary &value) const {

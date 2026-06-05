@@ -219,6 +219,11 @@ npm run test:godot-editor-commercial-authoring-flow
 - 自动门禁 `test:native-source-map-resolution` 已接入 `test:godot-ts-editor-debugger-commercial`。
 - `collect-godot-script-slot-resources` 已跟随 bundle manifest 的 `sourceMaps` 收集 `.map` 文件；微信/抖音包的 `godot-script-slots` 资源清单可以携带脚本槽位 TS 诊断映射文件。
 
+新增闭合：
+- `QuickJsRuntime` 已在源码中支持标准 Source Map v3 `mappings` 的 Base64 VLQ 解码，并按 generated line/column 选择最近的原始 TS source segment。
+- `x_jsbradgeLineMappings` 仍保留为 JsBradge 显式映射兼容路径；标准 `mappings` 优先，显式映射作为兼容兜底。
+- `sample-game/editor-commercial-flow/entry.js.map` 已提供非空标准 `mappings`，`test:native-source-map-resolution` 覆盖标准解码入口和资源声明。
+
 仍未闭合：
-- 当前实现支持 JsBradge 显式行列映射表 `x_jsbradgeLineMappings`，还不是完整 VLQ `mappings` 解码器。
 - 当前能力用于异常诊断和调试栈回源，不等同于 QuickJS VM opcode/source line 级暂停/单步。
+- 当前环境缺 `native/jsbradge_runtime/godot-cpp`，本节新增 C++ 能力已通过源码级门禁，但尚未重编进入实际 `jsbradge_runtime.dll`。

@@ -28,6 +28,9 @@ assert.match(quickjsHeader, /apply_source_map/);
 assert.match(quickjsHeader, /source_maps/);
 
 assert.match(quickjsSource, /x_jsbradgeLineMappings/);
+assert.match(quickjsSource, /decode_base64_vlq_value/);
+assert.match(quickjsSource, /find_standard_source_map_mapping/);
+assert.match(quickjsSource, /skip_source_map_segment_tail/);
 assert.match(quickjsSource, /sourceMapResolved/);
 assert.match(quickjsSource, /generatedSourcePath/);
 assert.match(quickjsSource, /generatedLine/);
@@ -56,6 +59,7 @@ assert.deepEqual(editorManifest.sourceMaps, ["entry.js.map"]);
 assert.ok(editorManifest.resources.includes("entry.js.map"));
 assert.equal(editorSourceMap.file, "entry.js");
 assert.equal(editorSourceMap.sources[0], "res://scripts/ts/EditorCommercialRuntimeDemo.ts");
+assert.match(editorSourceMap.mappings, /[A-Za-z0-9+/]/);
 assert.ok(Array.isArray(editorSourceMap.x_jsbradgeLineMappings));
 assert.ok(editorSourceMap.x_jsbradgeLineMappings.length >= 5);
 assert.match(editorTsSource, /throwDiagnosticsProbe\(context\)/);

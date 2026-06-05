@@ -34,6 +34,11 @@ private:
   Array parse_stack_frames(const String &stack_text, const String &filename) const;
   Dictionary parse_stack_location(const String &line_text, const String &fallback_filename) const;
   Dictionary apply_source_map(const Dictionary &generated_location) const;
+  Dictionary find_explicit_source_map_mapping(const Dictionary &source_map, int64_t generated_line, int64_t generated_column) const;
+  Dictionary find_standard_source_map_mapping(const Dictionary &source_map, int64_t generated_line, int64_t generated_column) const;
+  int64_t decode_base64_vlq_value(const String &mappings, int64_t &index, bool &ok) const;
+  int64_t decode_base64_char(char32_t value) const;
+  bool skip_source_map_segment_tail(const String &mappings, int64_t &index) const;
   String dictionary_to_json(const Dictionary &value) const;
   Dictionary json_to_dictionary(const String &value) const;
 
