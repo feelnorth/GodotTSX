@@ -25,8 +25,11 @@ for (const functionName of [
   "_handle_api_call",
   "_handle_api_batch",
   "_record_mouse_button_state",
+  "_record_key_state",
   "_record_touch_state",
   "_consume_touch_count",
+  "_get_touch_position",
+  "_get_touch_positions",
   "_api_node_get",
   "_api_node_create",
   "_api_papi_class_create",
@@ -60,10 +63,26 @@ assert.match(bridgeRuntime, /if handle == "Input":[\s\S]*?return Input/);
 assert.match(bridgeRuntime, /if handle == "Engine":[\s\S]*?return Engine/);
 assert.match(bridgeRuntime, /_input_mouse_down_buttons\[button\]\s*=\s*int\(_input_mouse_down_buttons\.get\(button,\s*0\)\)\s*\+\s*1/);
 assert.match(bridgeRuntime, /_input_mouse_up_buttons\[button\]\s*=\s*int\(_input_mouse_up_buttons\.get\(button,\s*0\)\)\s*\+\s*1/);
+assert.match(bridgeRuntime, /var _input_key_down_events: Dictionary = \{\}/);
+assert.match(bridgeRuntime, /var _input_key_up_events: Dictionary = \{\}/);
+assert.match(bridgeRuntime, /var _input_mouse_position := Vector2\.ZERO/);
+assert.match(bridgeRuntime, /var _input_touch_positions: Dictionary = \{\}/);
+assert.match(bridgeRuntime, /event is InputEventKey/);
+assert.match(bridgeRuntime, /_record_key_state\(int\(key_event\.keycode\), int\(key_event\.physical_keycode\), key_event\.pressed\)/);
 assert.match(bridgeRuntime, /var _input_touch_start_edges := 0/);
 assert.match(bridgeRuntime, /_input_touch_start_edges \+= 1/);
+assert.match(bridgeRuntime, /_input_touch_positions\[touch_index\]\s*=\s*position/);
 assert.match(bridgeRuntime, /"get_touch_count":[\s\S]*?_consume_touch_count\(\)/);
+assert.match(bridgeRuntime, /"get_touch_position":[\s\S]*?_get_touch_position\(int\(args\[0\]\)\)/);
+assert.match(bridgeRuntime, /"get_touch_positions":[\s\S]*?_get_touch_positions\(\)/);
+assert.match(bridgeRuntime, /"get_mouse_position":[\s\S]*?_input_mouse_position/);
+assert.match(bridgeRuntime, /"get_key_down":[\s\S]*?_consume_input_edge\(_input_key_down_events, int\(args\[0\]\)\)/);
+assert.match(bridgeRuntime, /"get_key_up":[\s\S]*?_consume_input_edge\(_input_key_up_events, int\(args\[0\]\)\)/);
+assert.match(bridgeRuntime, /"is_key_pressed":[\s\S]*?Input\.is_key_pressed\(int\(args\[0\]\)\)/);
+assert.match(bridgeRuntime, /"is_physical_key_pressed":[\s\S]*?Input\.is_physical_key_pressed\(int\(args\[0\]\)\)/);
 assert.match(bridgeRuntime, /func _consume_touch_count\(\) -> int:[\s\S]*?if _input_touches\.size\(\) > 0:[\s\S]*?_input_touch_start_edges = 0[\s\S]*?return _input_touches\.size\(\)[\s\S]*?if _input_touch_start_edges > 0:[\s\S]*?_input_touch_start_edges -= 1[\s\S]*?return 1[\s\S]*?return 0/);
+assert.match(bridgeRuntime, /func _get_touch_position\(touch_index: int\) -> Vector2:[\s\S]*?return _input_touch_positions\.get\(touch_index, Vector2\.ZERO\)/);
+assert.match(bridgeRuntime, /func _get_touch_positions\(\) -> Array:[\s\S]*?_input_touches\.keys\(\)/);
 assert.doesNotMatch(bridgeRuntime, /_clear_input_edges_before\(Engine\.get_process_frames\(\)\)/);
 assert.doesNotMatch(bridgeRuntime, /minigame_input|__jsbradgeMiniGameInputDispatch|__jsbradge_minigame_input/);
 assert.doesNotMatch(bridgeRuntime, /JavaScriptBridge\.eval/);

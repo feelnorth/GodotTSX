@@ -31,6 +31,7 @@ tags: ["project", "api", "overview"]
 - 方法返回 Godot 对象时会自动包装成生成 API 类，例如 `PackedSceneApi.callInstantiate()` 返回 `NodeApi`。
 - 生成器已通过真实 Godot 4.6.2 `extension_api.json` 验证，覆盖 1023 个 class wrapper 和 39 个 singleton accessor 的 strict 编译。
 - 生成器会在 TypeScript 侧重命名 Godot 参数/成员撞名，例如 `class`、`default`、`arguments`、`args`、`_get_rid`/`get_rid` 和 `release` 属性；桥接调用仍保留原始 Godot 方法名与参数顺序。
+- `InputApi` 提供商业常用输入 facade：鼠标按钮 down/up/pressed、鼠标位置、触点数量、触点位置列表、键盘 down/up/pressed、物理按键 pressed、action pressed 和 vector。
 - 当前强类型生成重点覆盖 classes、继承成员、properties、methods、signals 和 singletons；utility functions、global enums、builtin class 全量强类型仍属于后续扩展边界。
 
 ## JS 对象代理

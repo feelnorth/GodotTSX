@@ -324,6 +324,13 @@
         { "name": "get_mouse_button_up", "return_value": { "type": "bool" }, "arguments": [{ "name": "button", "type": "int" }] },
         { "name": "get_mouse_button", "return_value": { "type": "bool" }, "arguments": [{ "name": "button", "type": "int" }] },
         { "name": "get_touch_count", "return_value": { "type": "int" }, "arguments": [] },
+        { "name": "get_touch_position", "return_value": { "type": "Vector2" }, "arguments": [{ "name": "index", "type": "int" }] },
+        { "name": "get_touch_positions", "return_value": { "type": "Array" }, "arguments": [] },
+        { "name": "get_mouse_position", "return_value": { "type": "Vector2" }, "arguments": [] },
+        { "name": "get_key_down", "return_value": { "type": "bool" }, "arguments": [{ "name": "keycode", "type": "int" }] },
+        { "name": "get_key_up", "return_value": { "type": "bool" }, "arguments": [{ "name": "keycode", "type": "int" }] },
+        { "name": "is_key_pressed", "return_value": { "type": "bool" }, "arguments": [{ "name": "keycode", "type": "int" }] },
+        { "name": "is_physical_key_pressed", "return_value": { "type": "bool" }, "arguments": [{ "name": "keycode", "type": "int" }] },
         { "name": "is_action_pressed", "return_value": { "type": "bool" }, "arguments": [{ "name": "action", "type": "StringName" }] },
         { "name": "get_vector", "return_value": { "type": "Vector2" }, "arguments": [
           { "name": "negative_x", "type": "StringName" },

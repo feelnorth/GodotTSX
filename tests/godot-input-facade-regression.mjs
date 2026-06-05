@@ -28,6 +28,18 @@ function createMemoryBridgeHost() {
         if (params.method === "get_touch_count") {
           return bridgeOk(command.id, 2);
         }
+        if (params.method === "get_touch_position") {
+          return bridgeOk(command.id, { __godotType: "Vector2", x: 12, y: 34 });
+        }
+        if (params.method === "get_touch_positions") {
+          return bridgeOk(command.id, [
+            { __godotType: "Vector2", x: 12, y: 34 },
+            { __godotType: "Vector2", x: 56, y: 78 },
+          ]);
+        }
+        if (params.method === "get_mouse_position") {
+          return bridgeOk(command.id, { __godotType: "Vector2", x: 90, y: 123 });
+        }
         return bridgeOk(command.id, true);
       }
 
@@ -55,6 +67,16 @@ assert.equal(await input.callGetMouseButtonDown(0), true);
 assert.equal(await input.callGetMouseButtonUp(0), true);
 assert.equal(await input.callGetMouseButton(0), true);
 assert.equal(await input.callGetTouchCount(), 2);
+assert.deepEqual(await input.callGetTouchPosition(0), { __godotType: "Vector2", x: 12, y: 34 });
+assert.deepEqual(await input.callGetTouchPositions(), [
+  { __godotType: "Vector2", x: 12, y: 34 },
+  { __godotType: "Vector2", x: 56, y: 78 },
+]);
+assert.deepEqual(await input.callGetMousePosition(), { __godotType: "Vector2", x: 90, y: 123 });
+assert.equal(await input.callGetKeyDown(32), true);
+assert.equal(await input.callGetKeyUp(32), true);
+assert.equal(await input.callIsKeyPressed(32), true);
+assert.equal(await input.callIsPhysicalKeyPressed(32), true);
 assert.equal(await input.callIsActionPressed("shoot"), true);
 
 const calledMethods = memory.calls
@@ -66,6 +88,13 @@ for (const method of [
   "get_mouse_button_up",
   "get_mouse_button",
   "get_touch_count",
+  "get_touch_position",
+  "get_touch_positions",
+  "get_mouse_position",
+  "get_key_down",
+  "get_key_up",
+  "is_key_pressed",
+  "is_physical_key_pressed",
   "is_action_pressed",
 ]) {
   assert.ok(calledMethods.includes(method), `Expected Input facade to call ${method}`);

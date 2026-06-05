@@ -29,7 +29,11 @@ var _api_events: Array[Dictionary] = []
 var _web_dispatch_callback = null
 var _input_mouse_down_buttons: Dictionary = {}
 var _input_mouse_up_buttons: Dictionary = {}
+var _input_key_down_events: Dictionary = {}
+var _input_key_up_events: Dictionary = {}
+var _input_mouse_position := Vector2.ZERO
 var _input_touches: Dictionary = {}
+var _input_touch_positions: Dictionary = {}
 var _input_touch_start_edges := 0
 
 
@@ -47,10 +51,18 @@ func initialize() -> void:
 func _input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		var mouse_event := event as InputEventMouseButton
+		_input_mouse_position = mouse_event.position
 		_record_mouse_button_state(int(mouse_event.button_index), mouse_event.pressed)
+	if event is InputEventMouseMotion:
+		var motion_event := event as InputEventMouseMotion
+		_input_mouse_position = motion_event.position
+	if event is InputEventKey:
+		var key_event := event as InputEventKey
+		if not key_event.echo:
+			_record_key_state(int(key_event.keycode), int(key_event.physical_keycode), key_event.pressed)
 	if event is InputEventScreenTouch:
 		var touch_event := event as InputEventScreenTouch
-		_record_touch_state(int(touch_event.index), touch_event.pressed)
+		_record_touch_state(int(touch_event.index), touch_event.pressed, touch_event.position)
 
 
 func dispatch(command: Dictionary) -> Dictionary:
@@ -232,12 +244,25 @@ func _record_mouse_button_state(button: int, pressed: bool) -> void:
 		_input_mouse_up_buttons[button] = int(_input_mouse_up_buttons.get(button, 0)) + 1
 
 
-func _record_touch_state(touch_index: int, pressed: bool) -> void:
+func _record_key_state(keycode: int, physical_keycode: int, pressed: bool) -> void:
+	if pressed:
+		_input_key_down_events[keycode] = int(_input_key_down_events.get(keycode, 0)) + 1
+		if physical_keycode != keycode:
+			_input_key_down_events[physical_keycode] = int(_input_key_down_events.get(physical_keycode, 0)) + 1
+	else:
+		_input_key_up_events[keycode] = int(_input_key_up_events.get(keycode, 0)) + 1
+		if physical_keycode != keycode:
+			_input_key_up_events[physical_keycode] = int(_input_key_up_events.get(physical_keycode, 0)) + 1
+
+
+func _record_touch_state(touch_index: int, pressed: bool, position: Vector2) -> void:
 	if pressed:
 		_input_touch_start_edges += 1
 		_input_touches[touch_index] = true
+		_input_touch_positions[touch_index] = position
 	else:
 		_input_touches.erase(touch_index)
+		_input_touch_positions.erase(touch_index)
 
 
 func _apply(command_name: String) -> Dictionary:
@@ -510,6 +535,30 @@ func _api_input_call(method_name: String, args: Array) -> Dictionary:
 			return { "handled": true, "ok": true, "value": Input.is_mouse_button_pressed(int(args[0])) }
 		"get_touch_count":
 			return { "handled": true, "ok": true, "value": _consume_touch_count() }
+		"get_touch_position":
+			if args.size() < 1:
+				return { "handled": true, "ok": false, "error": "missing_input_touch_index" }
+			return { "handled": true, "ok": true, "value": _get_touch_position(int(args[0])) }
+		"get_touch_positions":
+			return { "handled": true, "ok": true, "value": _get_touch_positions() }
+		"get_mouse_position":
+			return { "handled": true, "ok": true, "value": _input_mouse_position }
+		"get_key_down":
+			if args.size() < 1:
+				return { "handled": true, "ok": false, "error": "missing_input_keycode" }
+			return { "handled": true, "ok": true, "value": _consume_input_edge(_input_key_down_events, int(args[0])) }
+		"get_key_up":
+			if args.size() < 1:
+				return { "handled": true, "ok": false, "error": "missing_input_keycode" }
+			return { "handled": true, "ok": true, "value": _consume_input_edge(_input_key_up_events, int(args[0])) }
+		"is_key_pressed":
+			if args.size() < 1:
+				return { "handled": true, "ok": false, "error": "missing_input_keycode" }
+			return { "handled": true, "ok": true, "value": Input.is_key_pressed(int(args[0])) }
+		"is_physical_key_pressed":
+			if args.size() < 1:
+				return { "handled": true, "ok": false, "error": "missing_input_keycode" }
+			return { "handled": true, "ok": true, "value": Input.is_physical_key_pressed(int(args[0])) }
 	return { "handled": false }
 
 
@@ -532,6 +581,19 @@ func _consume_touch_count() -> int:
 		_input_touch_start_edges -= 1
 		return 1
 	return 0
+
+
+func _get_touch_position(touch_index: int) -> Vector2:
+	return _input_touch_positions.get(touch_index, Vector2.ZERO)
+
+
+func _get_touch_positions() -> Array:
+	var positions := []
+	var touch_indices := _input_touches.keys()
+	touch_indices.sort()
+	for touch_index in touch_indices:
+		positions.append(_input_touch_positions.get(touch_index, Vector2.ZERO))
+	return positions
 
 
 func _api_signal_connect(params: Dictionary) -> Dictionary:

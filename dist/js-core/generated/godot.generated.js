@@ -1301,6 +1301,39 @@ export class InputApi extends ObjectRef {
         const callArgs = [];
         return this.call("get_touch_count", callArgs);
     }
+    callGetTouchPosition(index) {
+        const callArgs = [];
+        callArgs.push(toGeneratedPapiArg(index));
+        return this.call("get_touch_position", callArgs);
+    }
+    callGetTouchPositions() {
+        const callArgs = [];
+        return this.call("get_touch_positions", callArgs);
+    }
+    callGetMousePosition() {
+        const callArgs = [];
+        return this.call("get_mouse_position", callArgs);
+    }
+    callGetKeyDown(keycode) {
+        const callArgs = [];
+        callArgs.push(toGeneratedPapiArg(keycode));
+        return this.call("get_key_down", callArgs);
+    }
+    callGetKeyUp(keycode) {
+        const callArgs = [];
+        callArgs.push(toGeneratedPapiArg(keycode));
+        return this.call("get_key_up", callArgs);
+    }
+    callIsKeyPressed(keycode) {
+        const callArgs = [];
+        callArgs.push(toGeneratedPapiArg(keycode));
+        return this.call("is_key_pressed", callArgs);
+    }
+    callIsPhysicalKeyPressed(keycode) {
+        const callArgs = [];
+        callArgs.push(toGeneratedPapiArg(keycode));
+        return this.call("is_physical_key_pressed", callArgs);
+    }
     callIsActionPressed(action) {
         const callArgs = [];
         callArgs.push(toGeneratedPapiArg(action));
@@ -2807,6 +2840,58 @@ export const GODOT_GENERATED_PAPI_CLASS_DEFINITIONS = [
                 "argumentTypes": []
             },
             {
+                "name": "getTouchPosition",
+                "godotName": "get_touch_position",
+                "returnType": "Vector2",
+                "argumentTypes": [
+                    "int"
+                ]
+            },
+            {
+                "name": "getTouchPositions",
+                "godotName": "get_touch_positions",
+                "returnType": "Array",
+                "argumentTypes": []
+            },
+            {
+                "name": "getMousePosition",
+                "godotName": "get_mouse_position",
+                "returnType": "Vector2",
+                "argumentTypes": []
+            },
+            {
+                "name": "getKeyDown",
+                "godotName": "get_key_down",
+                "returnType": "bool",
+                "argumentTypes": [
+                    "int"
+                ]
+            },
+            {
+                "name": "getKeyUp",
+                "godotName": "get_key_up",
+                "returnType": "bool",
+                "argumentTypes": [
+                    "int"
+                ]
+            },
+            {
+                "name": "isKeyPressed",
+                "godotName": "is_key_pressed",
+                "returnType": "bool",
+                "argumentTypes": [
+                    "int"
+                ]
+            },
+            {
+                "name": "isPhysicalKeyPressed",
+                "godotName": "is_physical_key_pressed",
+                "returnType": "bool",
+                "argumentTypes": [
+                    "int"
+                ]
+            },
+            {
                 "name": "isActionPressed",
                 "godotName": "is_action_pressed",
                 "returnType": "bool",
@@ -3310,6 +3395,13 @@ export const GeneratedGodotClassRegistry = {
             "get_mouse_button_up",
             "get_mouse_button",
             "get_touch_count",
+            "get_touch_position",
+            "get_touch_positions",
+            "get_mouse_position",
+            "get_key_down",
+            "get_key_up",
+            "is_key_pressed",
+            "is_physical_key_pressed",
             "is_action_pressed",
             "get_vector"
         ],

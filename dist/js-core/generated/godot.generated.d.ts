@@ -405,6 +405,13 @@ export declare class InputApi extends ObjectRef {
     callGetMouseButtonUp(button: number): Promise<boolean>;
     callGetMouseButton(button: number): Promise<boolean>;
     callGetTouchCount(): Promise<number>;
+    callGetTouchPosition(index: number): Promise<GodotVector2>;
+    callGetTouchPositions(): Promise<readonly GodotVariant[]>;
+    callGetMousePosition(): Promise<GodotVector2>;
+    callGetKeyDown(keycode: number): Promise<boolean>;
+    callGetKeyUp(keycode: number): Promise<boolean>;
+    callIsKeyPressed(keycode: number): Promise<boolean>;
+    callIsPhysicalKeyPressed(keycode: number): Promise<boolean>;
     callIsActionPressed(action: string): Promise<boolean>;
     callGetVector(negative_x: string, positive_x: string, negative_y: string, positive_y: string): Promise<GodotVector2>;
 }
@@ -618,7 +625,7 @@ export declare const GeneratedGodotClassRegistry: {
         readonly className: "Input";
         readonly inherits: "Object";
         readonly kind: "object";
-        readonly methods: readonly ["get_class", "to_string", "get_mouse_button_down", "get_mouse_button_up", "get_mouse_button", "get_touch_count", "is_action_pressed", "get_vector"];
+        readonly methods: readonly ["get_class", "to_string", "get_mouse_button_down", "get_mouse_button_up", "get_mouse_button", "get_touch_count", "get_touch_position", "get_touch_positions", "get_mouse_position", "get_key_down", "get_key_up", "is_key_pressed", "is_physical_key_pressed", "is_action_pressed", "get_vector"];
         readonly properties: readonly [];
         readonly signals: readonly [];
         readonly enums: readonly [];

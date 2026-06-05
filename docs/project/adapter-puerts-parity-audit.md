@@ -37,7 +37,7 @@ wx/tt.onTouch*
   -> Godot Web runtime 接收 canvas 输入
   -> Godot InputEvent / _input
   -> bridge_runtime.gd 记录 Godot Input facade 状态
-  -> TS GeneratedGodotApi.InputApi 读取 callGetMouseButtonDown / callGetMouseButtonUp / callGetMouseButton / callGetTouchCount
+  -> TS GeneratedGodotApi.InputApi 读取 mouse/touch/key/action/vector
   -> TS 玩法逻辑发球
 ```
 
@@ -45,8 +45,8 @@ wx/tt.onTouch*
 
 当前相关证据：
 
-- `godot-js-bridge-demo/scripts/bridge/bridge_runtime.gd` 接收 `InputEventMouseButton` 与 `InputEventScreenTouch`，并暴露 `get_mouse_button_down`、`get_mouse_button_up`、`get_mouse_button`、`get_touch_count`。
-- `js-core/generated/godot.generated.ts` 的 `InputApi` 已包含 `callGetMouseButtonDown`、`callGetMouseButtonUp`、`callGetMouseButton`、`callGetTouchCount`、`callIsActionPressed`、`callGetVector`。
+- `godot-js-bridge-demo/scripts/bridge/bridge_runtime.gd` 接收 `InputEventMouseButton`、`InputEventMouseMotion`、`InputEventScreenTouch` 与 `InputEventKey`，并暴露鼠标按钮、鼠标位置、触点数量、触点位置、键盘边沿、键盘持续状态、action 和 vector 查询。
+- `js-core/generated/godot.generated.ts` 的 `InputApi` 已包含 `callGetMouseButtonDown`、`callGetMouseButtonUp`、`callGetMouseButton`、`callGetMousePosition`、`callGetTouchCount`、`callGetTouchPosition`、`callGetTouchPositions`、`callGetKeyDown`、`callGetKeyUp`、`callIsKeyPressed`、`callIsPhysicalKeyPressed`、`callIsActionPressed`、`callGetVector`。
 - `tests/godot-input-facade-regression.mjs` 验证 TS 侧 Input facade。
 - `tests/puerts-basketball-port-regression.mjs` 与 `tests/basketball-local-ts-first-regression.mjs` 验证篮球玩法 TS 通过 Godot Input/PAPI，而不是读取平台输入 context。
 - `tests/commercial-package-boundary-regression.cjs`、微信/抖音包校验脚本禁止商业包出现平台 touch 直连业务路径。
@@ -59,7 +59,7 @@ wx/tt.onTouch*
 | 横屏与项目配置 | `deviceOrientation: landscape` 等小游戏配置 | 微信/抖音包写入 landscape，并带平台 manifest 校验 | 已纳入门禁 | 继续以平台真实开发工具为准 |
 | Canvas/DOM adapter | 宿主 touch/mouse 转 DOM/canvas 事件 | 微信/抖音 adapter 派发 DOM/canvas 事件供 Godot Web runtime 接收 | 方向对齐 | adapter 不得写玩法状态 |
 | WebGL/WASM | Unity WebGL direct | Godot WebGL direct，小游戏侧不做业务重绘 | 合理差异 | 商业包禁止 canvas fallback、visual demo、headless-as-result |
-| 输入链路 | TS 读 `UnityEngine.Input` | TS 读 Godot Input facade：`callGetMouseButtonDown/up`、`callGetMouseButton`、`callGetTouchCount` | 微信、抖音、Windows、Android 当前商业基线已对齐 | 继续补更完整的 Godot 输入 API，如键盘、手柄、多指细节 |
+| 输入链路 | TS 读 `UnityEngine.Input` | TS 读 Godot Input facade：鼠标按钮、鼠标位置、触点数量/位置、键盘按键、action、vector | 微信、抖音、Windows、Android 当前商业基线已对齐 | 继续补更完整的 Godot 输入 API，如手柄、多指手势细节、输入映射管理 |
 | TS 业务挂载 | TS 类挂 Unity MonoBehaviour 风格对象 | TS 资源可挂 Godot 节点，BehaviourHost 负责生命周期与 PAPI | 当前商业开发链路可用 | 原生 ScriptLanguage 深度体验仍可继续增强 |
 | Godot API facade | Puerts 生成 CS 类型访问 Unity API | 生成 `GeneratedGodotApi`，覆盖节点、刚体、资源、输入等关键 API | 当前样例和门禁可用 | API 覆盖面要随项目逐步扩充，不能只靠手写 demo |
 | 平台 SDK API | `unity-sdk` 包装大量 `WX_*` | 微信/抖音 SDK facade + shared SDK + capability matrix | 微信/抖音基础商业包可用 | 高阶 API 仍需真实平台语义验收 |

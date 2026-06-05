@@ -31,6 +31,7 @@
 - 默认生成器：`tools/generate-godot-api/generate-godot-api.cjs`
 - 商业 exposure：`tools/generate-godot-api/commercial-api.exposure.json`
 - 真实 Godot API dump 验证：`tests/real-godot-api-generation.cjs`
+- `InputApi` 已覆盖鼠标按钮、鼠标位置、触点数量、触点位置、键盘边沿、键盘持续状态、action 和 vector 查询。
 
 状态：默认商业 facade 和真实 Godot API dump 生成链路均纳入自动门禁。
 

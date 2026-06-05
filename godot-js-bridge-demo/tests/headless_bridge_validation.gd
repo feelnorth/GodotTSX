@@ -312,6 +312,77 @@ func _run() -> void:
 	})
 	_check(singleton.get("ok") == true, "api_papi_singleton_get")
 
+	var input_mouse_down := InputEventMouseButton.new()
+	input_mouse_down.button_index = MOUSE_BUTTON_LEFT
+	input_mouse_down.pressed = true
+	input_mouse_down.position = Vector2(90, 123)
+	Input.parse_input_event(input_mouse_down)
+	await process_frame
+	var input_mouse_position = _api(bridge, "papi.object.call", {
+		"target": "input",
+		"method": "get_mouse_position",
+		"args": []
+	})
+	var input_position_scale := float(input_mouse_position.get("value", {}).get("x", 0.0)) / 90.0
+	_check(input_mouse_position.get("ok") == true and _approx(float(input_mouse_position.get("value", {}).get("y", 0.0)), 123.0 * input_position_scale), "api_papi_input_mouse_position")
+
+	var input_key_down := InputEventKey.new()
+	input_key_down.keycode = KEY_SPACE
+	input_key_down.physical_keycode = KEY_SPACE
+	input_key_down.pressed = true
+	Input.parse_input_event(input_key_down)
+	await process_frame
+	var input_key_down_result = _api(bridge, "papi.object.call", {
+		"target": "input",
+		"method": "get_key_down",
+		"args": [KEY_SPACE]
+	})
+	_check(input_key_down_result.get("ok") == true and bool(input_key_down_result.get("value", false)), "api_papi_input_key_down")
+	var input_key_pressed_result = _api(bridge, "papi.object.call", {
+		"target": "input",
+		"method": "is_key_pressed",
+		"args": [KEY_SPACE]
+	})
+	_check(input_key_pressed_result.get("ok") == true and bool(input_key_pressed_result.get("value", false)), "api_papi_input_key_pressed")
+	var input_physical_key_pressed_result = _api(bridge, "papi.object.call", {
+		"target": "input",
+		"method": "is_physical_key_pressed",
+		"args": [KEY_SPACE]
+	})
+	_check(input_physical_key_pressed_result.get("ok") == true and bool(input_physical_key_pressed_result.get("value", false)), "api_papi_input_physical_key_pressed")
+	var input_key_up := InputEventKey.new()
+	input_key_up.keycode = KEY_SPACE
+	input_key_up.physical_keycode = KEY_SPACE
+	input_key_up.pressed = false
+	Input.parse_input_event(input_key_up)
+	await process_frame
+	var input_key_up_result = _api(bridge, "papi.object.call", {
+		"target": "input",
+		"method": "get_key_up",
+		"args": [KEY_SPACE]
+	})
+	_check(input_key_up_result.get("ok") == true and bool(input_key_up_result.get("value", false)), "api_papi_input_key_up")
+
+	var input_touch := InputEventScreenTouch.new()
+	input_touch.index = 0
+	input_touch.pressed = true
+	input_touch.position = Vector2(12, 34)
+	Input.parse_input_event(input_touch)
+	await process_frame
+	var input_touch_position = _api(bridge, "papi.object.call", {
+		"target": "input",
+		"method": "get_touch_position",
+		"args": [0]
+	})
+	_check(input_touch_position.get("ok") == true and _approx(float(input_touch_position.get("value", {}).get("x", 0.0)), 12.0 * input_position_scale) and _approx(float(input_touch_position.get("value", {}).get("y", 0.0)), 34.0 * input_position_scale), "api_papi_input_touch_position")
+	var input_touch_positions = _api(bridge, "papi.object.call", {
+		"target": "input",
+		"method": "get_touch_positions",
+		"args": []
+	})
+	var input_touch_positions_value: Array = input_touch_positions.get("value", [])
+	_check(input_touch_positions.get("ok") == true and input_touch_positions_value.size() == 1 and _approx(float(input_touch_positions_value[0].get("x", 0.0)), 12.0 * input_position_scale) and _approx(float(input_touch_positions_value[0].get("y", 0.0)), 34.0 * input_position_scale), "api_papi_input_touch_positions")
+
 	var valid_label = _api(bridge, "papi.object.is_valid", {
 		"target": "label"
 	})
@@ -427,6 +498,10 @@ func _check(condition: bool, name: String) -> void:
 	else:
 		print("[FAIL] ", name)
 		_failures.append(name)
+
+
+func _approx(actual: float, expected: float, tolerance: float = 0.05) -> bool:
+	return abs(actual - expected) <= tolerance
 
 
 func _finish() -> void:
