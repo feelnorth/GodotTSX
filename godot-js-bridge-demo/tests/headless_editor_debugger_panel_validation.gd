@@ -29,6 +29,8 @@ func _init() -> void:
 		"_on_open_source_pressed",
 		"_open_selected_script_source",
 		"_build_selected_source_request",
+		"_on_debug_config_pressed",
+		"_build_debug_config_snapshot",
 		"_on_set_breakpoint_pressed",
 		"_on_clear_breakpoints_pressed",
 		"_on_pause_pressed",
@@ -100,6 +102,23 @@ func _init() -> void:
 		return
 	if source_request.get("method", "") != "update":
 		printerr("editor_debugger_panel_open_source_method_invalid:%s" % JSON.stringify(source_request))
+		quit(1)
+		return
+	var debug_config: Dictionary = panel.call("_build_debug_config_snapshot")
+	if debug_config.get("schemaVersion", "") != "jsbradge-debug-config-v1":
+		printerr("editor_debugger_panel_debug_config_schema_invalid:%s" % JSON.stringify(debug_config))
+		quit(1)
+		return
+	if debug_config.get("sourcePath", "") != "res://scripts/ts/EditorCommercialRuntimeDemo.ts":
+		printerr("editor_debugger_panel_debug_config_source_invalid:%s" % JSON.stringify(debug_config))
+		quit(1)
+		return
+	if int(debug_config.get("line", 0)) != 34:
+		printerr("editor_debugger_panel_debug_config_line_invalid:%s" % JSON.stringify(debug_config))
+		quit(1)
+		return
+	if debug_config.get("backend", {}).get("engine", "") != "quickjs-ng":
+		printerr("editor_debugger_panel_debug_config_backend_invalid:%s" % JSON.stringify(debug_config))
 		quit(1)
 		return
 

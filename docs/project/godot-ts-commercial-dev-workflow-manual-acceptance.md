@@ -158,12 +158,13 @@ editor_debug_boundary_controls_validation_passed
 13. 设置 `pauseOnHit=true` 后点击 `设置断点`。
 14. `Breakpoints` 列表应出现刚设置的源码行断点。
 15. 点击 `清除选中断点` 或 `清空断点` 后，断点列表应同步刷新。
-16. 运行场景或触发生命周期事件后，可通过 `刷新 Snapshot` 查看暂停状态和命中记录。
-17. 切换分栏确认 `Summary`、`Console`、`Diagnostics`、`Debug Hits`、`Variables`、`Source Lines`、`Raw Snapshot` 均可显示对应协议数据。
-18. 选中一个 TS instance 后点击 `变量快照`，`Variables` 分栏应显示 `inspect_debug_variables` 返回值。
+16. 点击 `调试配置`，`Summary` 应显示 `jsbradge-debug-config-v1` 快照，内容包含 backend、sourcePath、line、eventType、pauseOnHit、breakpoints、scriptRecords 和 runtimeHealth；支持复制给其他开发者复现当前调试状态。
+17. 运行场景或触发生命周期事件后，可通过 `刷新 Snapshot` 查看暂停状态和命中记录。
+18. 切换分栏确认 `Summary`、`Console`、`Diagnostics`、`Debug Hits`、`Variables`、`Source Lines`、`Raw Snapshot` 均可显示对应协议数据。
+19. 选中一个 TS instance 后点击 `变量快照`，`Variables` 分栏应显示 `inspect_debug_variables` 返回值。
 
 验收边界：
-- 面板是 runtime 调试协议工作台，已支持从 TS instance 的 `sourceMemberLines` 辅助设置源码行生命周期断点，并可从面板打开对应 TS 源脚本；但不是完整源码编辑器内行号断点 UI。
+- 面板是 runtime 调试协议工作台，已支持从 TS instance 的 `sourceMemberLines` 辅助设置源码行生命周期断点、打开对应 TS 源脚本并生成调试配置快照；但不是完整源码编辑器内行号断点 UI。
 - 当前 step 是生命周期事件边界级 step。
 - 当前变量快照是 TS 实例公开字段。
 

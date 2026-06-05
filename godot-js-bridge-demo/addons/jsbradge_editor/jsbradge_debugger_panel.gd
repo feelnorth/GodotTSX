@@ -125,6 +125,11 @@ func _build_ui() -> void:
 	open_source_button.pressed.connect(_on_open_source_pressed)
 	controls_row.add_child(open_source_button)
 
+	var debug_config_button := Button.new()
+	debug_config_button.text = "调试配置"
+	debug_config_button.pressed.connect(_on_debug_config_pressed)
+	controls_row.add_child(debug_config_button)
+
 	var clear_breakpoint_button := Button.new()
 	clear_breakpoint_button.text = "清除选中断点"
 	clear_breakpoint_button.pressed.connect(_on_clear_breakpoint_pressed)
@@ -342,6 +347,13 @@ func _on_apply_source_line_pressed() -> void:
 
 func _on_open_source_pressed() -> void:
 	_open_selected_script_source()
+
+
+func _on_debug_config_pressed() -> void:
+	var config := _build_debug_config_snapshot()
+	_write_json("debug_config", config)
+	if DisplayServer.has_feature(DisplayServer.FEATURE_CLIPBOARD):
+		DisplayServer.clipboard_set(JSON.stringify(config, "\t"))
 
 
 func _on_script_selected(_index: int) -> void:
@@ -572,6 +584,28 @@ func _build_selected_source_request() -> Dictionary:
 		"method": method,
 		"className": String(record.get("className", "")),
 		"handle": String(record.get("handle", ""))
+	}
+
+
+func _build_debug_config_snapshot() -> Dictionary:
+	var source_request := _build_selected_source_request()
+	var snapshot := _last_snapshot.duplicate(true)
+	return {
+		"schemaVersion": "jsbradge-debug-config-v1",
+		"runtimePath": String(_runtime_path),
+		"protocolVersion": String(snapshot.get("protocolVersion", "")),
+		"backend": _metadata_dictionary(snapshot.get("backend", {})),
+		"sourcePath": String(source_request.get("sourcePath", _source_path_edit.text.strip_edges())),
+		"line": int(source_request.get("line", _line_spin.value)),
+		"column": int(source_request.get("column", _column_spin.value)),
+		"eventType": String(source_request.get("eventType", _event_type_edit.text.strip_edges())),
+		"method": String(source_request.get("method", "")),
+		"className": String(source_request.get("className", "")),
+		"handle": String(source_request.get("handle", "")),
+		"pauseOnHit": _pause_on_hit_check.button_pressed,
+		"breakpoints": _metadata_dictionary(snapshot.get("breakpoints", {})),
+		"scriptRecords": _metadata_dictionary(snapshot.get("scriptRecords", {})),
+		"runtimeHealth": _metadata_dictionary(snapshot.get("runtimeHealth", {}))
 	}
 
 
