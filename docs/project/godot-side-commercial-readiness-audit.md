@@ -144,7 +144,7 @@ npm run test:godot-editor-commercial-authoring-flow
 仍未闭合：
 - 当前 step 是 Godot 生命周期事件边界级 step，不是 QuickJS 源码行级 step。
 - 当前变量快照覆盖 TS 实例公开字段，不等同于完整调用栈局部变量树。
-- 还没有编辑器 UI 面板；当前通过 runtime API 和 headless 门禁验证协议能力。
+- 编辑器 UI 面板已由第 8 节和第 9 节闭合；当前通过 runtime API、工作台 UI 和 headless 门禁验证协议能力。
 
 ## 8. 编辑器调试面板新增闭合
 
@@ -158,6 +158,21 @@ npm run test:godot-editor-commercial-authoring-flow
 - 自动门禁 `test:godot-ts-debugger-editor-panel` 已覆盖插件静态结构、Godot headless 脚本加载和边界调试协议回归。
 
 仍未闭合：
-- 当前面板是协议操作面板，不是源码编辑器内行号断点 UI。
 - 当前 step 仍是生命周期边界级 step，不是 QuickJS 源码行级 step。
 - 变量展示仍是实例公开字段快照，不是完整调用栈局部变量树。
+
+## 9. 编辑器调试工作台新增闭合
+
+日期：2026-06-05
+
+已闭合：
+- `JsBradge TS` bottom panel 已升级为调试工作台，包含脚本实例列表、断点列表、状态栏和分栏输出。
+- 工作台按 `scriptRecords` 展示 TS instance 的 handle、className、sourcePath、nodePath。
+- 工作台按 `breakpoints` 展示断点，并支持清除选中断点、清空断点。
+- 工作台把 `recentConsoleEntries`、`recentDiagnostics`、`recentDebugHits`、变量快照、raw snapshot 拆成独立分栏，避免商业调试时只能看一段 JSON。
+- 自动门禁 `test:godot-editor-debugger-panel` 已覆盖工作台静态结构和 Godot headless 加载。
+
+仍未闭合：
+- 当前仍不是 QuickJS 源码行级调试器；断点命中和 step 以 Godot 生命周期事件边界为准。
+- 当前变量快照仍是 TS instance 公开字段，不是调用栈局部变量树。
+- 当前工作台不提供源码编辑器内行号断点点击 UI。

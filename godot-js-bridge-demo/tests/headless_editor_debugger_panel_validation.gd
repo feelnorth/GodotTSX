@@ -16,7 +16,13 @@ func _init() -> void:
 	var required_methods := [
 		"_find_runtime",
 		"_render_snapshot",
+		"_populate_snapshot",
+		"_render_console_entries",
+		"_render_diagnostics",
+		"_render_debug_hits",
+		"_inspect_selected_script",
 		"_on_set_breakpoint_pressed",
+		"_on_clear_breakpoints_pressed",
 		"_on_pause_pressed",
 		"_on_resume_pressed",
 		"_on_step_pressed",

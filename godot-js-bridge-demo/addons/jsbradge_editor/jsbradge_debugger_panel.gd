@@ -9,18 +9,29 @@ var _event_type_edit: LineEdit
 var _line_spin: SpinBox
 var _column_spin: SpinBox
 var _pause_on_hit_check: CheckBox
-var _output: TextEdit
+var _status_label: Label
+var _backend_label: Label
+var _pause_label: Label
+var _scripts_list: ItemList
+var _breakpoints_list: ItemList
+var _summary_output: TextEdit
+var _console_output: TextEdit
+var _diagnostics_output: TextEdit
+var _debug_hits_output: TextEdit
+var _variables_output: TextEdit
+var _raw_snapshot_output: TextEdit
+var _last_snapshot: Dictionary = {}
 
 
 func _init() -> void:
 	name = "JsBradgeDebuggerPanel"
-	custom_minimum_size = Vector2(720, 260)
+	custom_minimum_size = Vector2(960, 420)
 	_build_ui()
 
 
 func _build_ui() -> void:
 	var title := Label.new()
-	title.text = "JsBradge TS 生命周期边界调试"
+	title.text = "JsBradge TS 生命周期边界调试工作台"
 	add_child(title)
 
 	var runtime_row := HBoxContainer.new()
@@ -40,6 +51,24 @@ func _build_ui() -> void:
 	refresh_button.text = "刷新 Snapshot"
 	refresh_button.pressed.connect(_on_refresh_pressed)
 	runtime_row.add_child(refresh_button)
+
+	var status_row := HBoxContainer.new()
+	add_child(status_row)
+
+	_status_label = Label.new()
+	_status_label.text = "Runtime: 未连接"
+	_status_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	status_row.add_child(_status_label)
+
+	_backend_label = Label.new()
+	_backend_label.text = "Backend: -"
+	_backend_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	status_row.add_child(_backend_label)
+
+	_pause_label = Label.new()
+	_pause_label.text = "Debugger: running"
+	_pause_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	status_row.add_child(_pause_label)
 
 	var breakpoint_row := HBoxContainer.new()
 	add_child(breakpoint_row)
@@ -83,6 +112,16 @@ func _build_ui() -> void:
 	breakpoint_button.pressed.connect(_on_set_breakpoint_pressed)
 	controls_row.add_child(breakpoint_button)
 
+	var clear_breakpoint_button := Button.new()
+	clear_breakpoint_button.text = "清除选中断点"
+	clear_breakpoint_button.pressed.connect(_on_clear_breakpoint_pressed)
+	controls_row.add_child(clear_breakpoint_button)
+
+	var clear_breakpoints_button := Button.new()
+	clear_breakpoints_button.text = "清空断点"
+	clear_breakpoints_button.pressed.connect(_on_clear_breakpoints_pressed)
+	controls_row.add_child(clear_breakpoints_button)
+
 	var pause_button := Button.new()
 	pause_button.text = "暂停"
 	pause_button.pressed.connect(_on_pause_pressed)
@@ -103,10 +142,56 @@ func _build_ui() -> void:
 	inspect_button.pressed.connect(_on_inspect_pressed)
 	controls_row.add_child(inspect_button)
 
-	_output = TextEdit.new()
-	_output.editable = false
-	_output.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	add_child(_output)
+	var lists_row := HBoxContainer.new()
+	lists_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	add_child(lists_row)
+
+	var scripts_panel := VBoxContainer.new()
+	scripts_panel.custom_minimum_size.x = 360
+	lists_row.add_child(scripts_panel)
+
+	var scripts_label := Label.new()
+	scripts_label.text = "TS Script Instances"
+	scripts_panel.add_child(scripts_label)
+
+	_scripts_list = ItemList.new()
+	_scripts_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_scripts_list.item_selected.connect(_on_script_selected)
+	scripts_panel.add_child(_scripts_list)
+
+	var breakpoints_panel := VBoxContainer.new()
+	breakpoints_panel.custom_minimum_size.x = 360
+	lists_row.add_child(breakpoints_panel)
+
+	var breakpoints_label := Label.new()
+	breakpoints_label.text = "Breakpoints"
+	breakpoints_panel.add_child(breakpoints_label)
+
+	_breakpoints_list = ItemList.new()
+	_breakpoints_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	breakpoints_panel.add_child(_breakpoints_list)
+
+	var tabs := TabContainer.new()
+	tabs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	lists_row.add_child(tabs)
+
+	_summary_output = _create_text_tab(tabs, "Summary")
+	_console_output = _create_text_tab(tabs, "Console")
+	_diagnostics_output = _create_text_tab(tabs, "Diagnostics")
+	_debug_hits_output = _create_text_tab(tabs, "Debug Hits")
+	_variables_output = _create_text_tab(tabs, "Variables")
+	_raw_snapshot_output = _create_text_tab(tabs, "Raw Snapshot")
+
+
+func _create_text_tab(tabs: TabContainer, tab_name: String) -> TextEdit:
+	var output := TextEdit.new()
+	output.name = tab_name
+	output.editable = false
+	output.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	output.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	tabs.add_child(output)
+	return output
 
 
 func _find_runtime() -> Node:
@@ -145,7 +230,7 @@ func _on_find_runtime_pressed() -> void:
 		_write_status("未找到 JsBradgeRuntime。")
 		return
 	_write_status("Runtime: %s" % runtime.get_path())
-	_render_snapshot(runtime.call("get_debug_protocol_snapshot"))
+	_refresh_runtime_snapshot(runtime)
 
 
 func _on_refresh_pressed() -> void:
@@ -153,7 +238,7 @@ func _on_refresh_pressed() -> void:
 	if runtime == null:
 		_write_status("未找到 JsBradgeRuntime。")
 		return
-	_render_snapshot(runtime.call("get_debug_protocol_snapshot"))
+	_refresh_runtime_snapshot(runtime)
 
 
 func _on_set_breakpoint_pressed() -> void:
@@ -170,7 +255,33 @@ func _on_set_breakpoint_pressed() -> void:
 		"pauseOnHit": _pause_on_hit_check.button_pressed
 	}
 	var result: Dictionary = runtime.call("set_debug_breakpoint", debug_breakpoint)
-	_write_json("set_debug_breakpoint", result)
+	_write_status("set_debug_breakpoint: %s" % JSON.stringify(result))
+	_refresh_runtime_snapshot(runtime)
+
+
+func _on_clear_breakpoint_pressed() -> void:
+	var runtime := _find_runtime()
+	if runtime == null:
+		_write_status("未找到 JsBradgeRuntime。")
+		return
+	var selected := _breakpoints_list.get_selected_items()
+	if selected.is_empty():
+		_write_status("请选择一个断点。")
+		return
+	var breakpoint_data := _metadata_dictionary(_breakpoints_list.get_item_metadata(selected[0]))
+	var result: Dictionary = runtime.call("clear_debug_breakpoint", breakpoint_data)
+	_write_status("clear_debug_breakpoint: %s" % JSON.stringify(result))
+	_refresh_runtime_snapshot(runtime)
+
+
+func _on_clear_breakpoints_pressed() -> void:
+	var runtime := _find_runtime()
+	if runtime == null:
+		_write_status("未找到 JsBradgeRuntime。")
+		return
+	runtime.call("clear_debug_breakpoints")
+	_write_status("clear_debug_breakpoints: ok")
+	_refresh_runtime_snapshot(runtime)
 
 
 func _on_pause_pressed() -> void:
@@ -178,7 +289,9 @@ func _on_pause_pressed() -> void:
 	if runtime == null:
 		_write_status("未找到 JsBradgeRuntime。")
 		return
-	_write_json("pause_debugger", runtime.call("pause_debugger", {"code": "editor_panel_manual_pause"}))
+	var result: Dictionary = runtime.call("pause_debugger", {"code": "editor_panel_manual_pause"})
+	_write_status("pause_debugger: %s" % JSON.stringify(result))
+	_refresh_runtime_snapshot(runtime)
 
 
 func _on_resume_pressed() -> void:
@@ -186,7 +299,9 @@ func _on_resume_pressed() -> void:
 	if runtime == null:
 		_write_status("未找到 JsBradgeRuntime。")
 		return
-	_write_json("resume_debugger", runtime.call("resume_debugger"))
+	var result: Dictionary = runtime.call("resume_debugger")
+	_write_status("resume_debugger: %s" % JSON.stringify(result))
+	_refresh_runtime_snapshot(runtime)
 
 
 func _on_step_pressed() -> void:
@@ -194,45 +309,169 @@ func _on_step_pressed() -> void:
 	if runtime == null:
 		_write_status("未找到 JsBradgeRuntime。")
 		return
-	_write_json("step_debugger", runtime.call("step_debugger"))
+	var result: Dictionary = runtime.call("step_debugger")
+	_write_status("step_debugger: %s" % JSON.stringify(result))
+	_refresh_runtime_snapshot(runtime)
 
 
 func _on_inspect_pressed() -> void:
+	_inspect_selected_script()
+
+
+func _on_script_selected(_index: int) -> void:
+	var record := _selected_script_record()
+	if record.is_empty():
+		return
+	_source_path_edit.text = String(record.get("sourcePath", _source_path_edit.text))
+	_write_status("选中 TS instance: %s" % String(record.get("className", "")))
+
+
+func _refresh_runtime_snapshot(runtime: Node) -> void:
+	_render_snapshot(runtime.call("get_debug_protocol_snapshot"))
+
+
+func _render_snapshot(snapshot: Dictionary) -> void:
+	_last_snapshot = snapshot.duplicate(true)
+	_populate_snapshot(snapshot)
+	_raw_snapshot_output.text = _json(snapshot)
+
+
+func _populate_snapshot(snapshot: Dictionary) -> void:
+	var backend: Dictionary = snapshot.get("backend", {})
+	var runtimeHealth: Dictionary = snapshot.get("runtimeHealth", {})
+	_backend_label.text = "Backend: %s / %s" % [backend.get("kind", "-"), backend.get("engine", "-")]
+	_pause_label.text = "Debugger: paused=%s step=%s" % [snapshot.get("debuggerPaused", false), snapshot.get("stepMode", false)]
+	_status_label.text = "Protocol: %s | dispatch=%s failed=%s" % [
+		snapshot.get("protocolVersion", ""),
+		runtimeHealth.get("dispatchCount", 0),
+		runtimeHealth.get("failedDispatchCount", 0)
+	]
+
+	_render_scripts(snapshot.get("scriptRecords", {}))
+	_render_breakpoints(snapshot.get("breakpoints", {}))
+	_render_console_entries(snapshot.get("recentConsoleEntries", []))
+	_render_diagnostics(snapshot.get("recentDiagnostics", []))
+	_render_debug_hits(snapshot.get("recentDebugHits", []))
+
+	var summary := {
+		"protocolVersion": snapshot.get("protocolVersion", ""),
+		"backend": backend,
+		"debuggerPaused": snapshot.get("debuggerPaused", false),
+		"stepMode": snapshot.get("stepMode", false),
+		"pauseReason": snapshot.get("pauseReason", {}),
+		"runtimeHealth": runtimeHealth,
+		"scriptCount": Dictionary(snapshot.get("scriptRecords", {})).size(),
+		"breakpointCount": Dictionary(snapshot.get("breakpoints", {})).size(),
+		"recentConsoleCount": Array(snapshot.get("recentConsoleEntries", [])).size(),
+		"recentDiagnosticsCount": Array(snapshot.get("recentDiagnostics", [])).size(),
+		"recentDebugHitsCount": Array(snapshot.get("recentDebugHits", [])).size()
+	}
+	_summary_output.text = _json(summary)
+
+
+func _render_scripts(scriptRecords: Dictionary) -> void:
+	var selected_handle := ""
+	var selected := _scripts_list.get_selected_items()
+	if not selected.is_empty():
+		var selected_record := _metadata_dictionary(_scripts_list.get_item_metadata(selected[0]))
+		selected_handle = String(selected_record.get("handle", ""))
+	_scripts_list.clear()
+	var restored_index := -1
+	for key in scriptRecords.keys():
+		var record := _metadata_dictionary(scriptRecords.get(key, {}))
+		record["handle"] = String(key)
+		var label := "%s  %s  %s" % [
+			String(record.get("className", "")),
+			String(record.get("sourcePath", "")),
+			String(record.get("nodePath", ""))
+		]
+		var item_index := _scripts_list.add_item(label)
+		_scripts_list.set_item_metadata(item_index, record)
+		if String(key) == selected_handle:
+			restored_index = item_index
+	if restored_index >= 0:
+		_scripts_list.select(restored_index)
+
+
+func _render_breakpoints(breakpoints: Dictionary) -> void:
+	_breakpoints_list.clear()
+	for key in breakpoints.keys():
+		var breakpoint_data := _metadata_dictionary(breakpoints.get(key, {}))
+		var label := "%s:%s:%s %s pause=%s enabled=%s" % [
+			String(breakpoint_data.get("sourcePath", "")),
+			breakpoint_data.get("line", 0),
+			breakpoint_data.get("column", 0),
+			String(breakpoint_data.get("eventType", "")),
+			breakpoint_data.get("pauseOnHit", false),
+			breakpoint_data.get("enabled", true)
+		]
+		var item_index := _breakpoints_list.add_item(label)
+		_breakpoints_list.set_item_metadata(item_index, breakpoint_data)
+
+
+func _render_console_entries(entries: Array) -> void:
+	_console_output.text = _render_entries(entries)
+
+
+func _render_diagnostics(entries: Array) -> void:
+	_diagnostics_output.text = _render_entries(entries)
+
+
+func _render_debug_hits(entries: Array) -> void:
+	_debug_hits_output.text = _render_entries(entries)
+
+
+func _render_entries(entries: Array) -> String:
+	if entries.is_empty():
+		return "[]"
+	var lines: Array[String] = []
+	for entry in entries:
+		lines.push_back(_json(entry))
+	return "\n\n".join(lines)
+
+
+func _inspect_selected_script() -> void:
 	var runtime := _find_runtime()
 	if runtime == null:
 		_write_status("未找到 JsBradgeRuntime。")
 		return
-	var snapshot: Dictionary = runtime.call("get_debug_protocol_snapshot")
-	var script_records: Dictionary = snapshot.get("scriptRecords", {})
-	for key in script_records.keys():
-		var record: Dictionary = script_records.get(key, {})
-		var result: Dictionary = runtime.call("inspect_debug_variables", {
-			"handle": String(key),
-			"className": String(record.get("className", ""))
-		})
-		_write_json("inspect_debug_variables", result)
+	var record := _selected_script_record()
+	if record.is_empty():
+		_write_status("没有可检查的 TS instance。")
 		return
-	_write_status("没有可检查的 TS instance。")
+	var result: Dictionary = runtime.call("inspect_debug_variables", {
+		"handle": String(record.get("handle", "")),
+		"className": String(record.get("className", "")),
+		"sourcePath": String(record.get("sourcePath", "")),
+		"nodePath": String(record.get("nodePath", ""))
+	})
+	_variables_output.text = _json(result)
+	_write_status("inspect_debug_variables: %s" % String(record.get("className", "")))
 
 
-func _render_snapshot(snapshot: Dictionary) -> void:
-	var summary := {
-		"protocolVersion": snapshot.get("protocolVersion", ""),
-		"backend": snapshot.get("backend", {}),
-		"debuggerPaused": snapshot.get("debuggerPaused", false),
-		"stepMode": snapshot.get("stepMode", false),
-		"pauseReason": snapshot.get("pauseReason", {}),
-		"breakpoints": snapshot.get("breakpoints", {}),
-		"recentDebugHits": snapshot.get("recentDebugHits", []),
-		"recentConsoleEntries": snapshot.get("recentConsoleEntries", []),
-		"recentDiagnostics": snapshot.get("recentDiagnostics", [])
-	}
-	_write_json("get_debug_protocol_snapshot", summary)
+func _selected_script_record() -> Dictionary:
+	var selected := _scripts_list.get_selected_items()
+	if selected.is_empty():
+		return {}
+	return _metadata_dictionary(_scripts_list.get_item_metadata(selected[0]))
+
+
+func _metadata_dictionary(value: Variant) -> Dictionary:
+	if value is Dictionary:
+		return value.duplicate(true)
+	return {}
 
 
 func _write_status(message: String) -> void:
-	_output.text = message
+	if _status_label != null:
+		_status_label.text = message
+	if _summary_output != null:
+		_summary_output.text = message
 
 
 func _write_json(title: String, value: Variant) -> void:
-	_output.text = "%s\n%s" % [title, JSON.stringify(value, "\t")]
+	_summary_output.text = "%s\n%s" % [title, _json(value)]
+
+
+func _json(value: Variant) -> String:
+	return JSON.stringify(value, "\t")
