@@ -164,6 +164,35 @@ editor_debug_boundary_controls_validation_passed
 - 当前 step 是生命周期事件边界级 step。
 - 当前变量快照是 TS 实例公开字段。
 
+## 8.1 源码行生命周期断点验收
+
+1. 执行：
+
+```powershell
+npm run test:native-source-line-debugger
+npm run test:godot-source-line-debugger
+```
+
+2. 确认输出包含：
+
+```text
+Native source-line debugger regression passed.
+source_line_debugger_validation_passed
+Godot source-line debugger validation passed.
+```
+
+3. 该步骤验证：
+- TS Script 资源会把 `get_source_member_lines()` 解析出的 `sourceMemberLines` 传给原生 runtime。
+- runtime 设置源码行断点后，会按 `start/update/physicsUpdate/input/dispose` 的成员行号范围过滤生命周期事件。
+- `start` 行号断点不会错误暂停 `godot.behaviour.update`。
+- `update` 行号断点会暂停 `godot.behaviour.update`，pause reason 包含 `sourceLineBreakpoint=true`、`functionName`、`line`、`sourcePath` 和 `eventType`。
+- 变量快照包含 `locals/members/variableTree`，其中 `members` 来自 TS instance 公开字段。
+
+验收边界：
+- 这是源码行生命周期断点，不是 QuickJS VM 源码行级暂停/单步。
+- `locals/members/variableTree` 是 runtime 可观测变量快照，不是完整调用栈局部变量树。
+- 源码编辑器内行号断点 UI 仍属于后续增强项。
+
 ## 9. Godot ScriptLanguage 调试接口验收
 
 1. 执行：

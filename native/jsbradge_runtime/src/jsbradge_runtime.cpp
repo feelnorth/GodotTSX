@@ -122,12 +122,22 @@ Dictionary JsBradgeRuntime::load_bundle_manifest(const Dictionary &manifest) {
       "  const instance = instances[handle];"
       "  if (!instance) return { ok:false, errorCode:'ts_instance_missing', handle: handle || '' };"
       "  const variables = {};"
+      "  const variableTree = [];"
       "  Object.keys(instance).forEach(function(key) {"
       "    const value = instance[key];"
       "    if (typeof value === 'function') return;"
-      "    try { JSON.stringify(value); variables[key] = value; } catch (_) { variables[key] = String(value); }"
+      "    let inspected = value;"
+      "    try { JSON.stringify(value); } catch (_) { inspected = String(value); }"
+      "    variables[key] = inspected;"
+      "    variableTree.push({ name:key, kind:Array.isArray(inspected) ? 'array' : typeof inspected, value:inspected });"
       "  });"
-      "  return { ok:true, handle, className: payload.className || '', variables };"
+      "  const locals = {"
+      "    handle: handle || '',"
+      "    className: payload.className || '',"
+      "    sourcePath: payload.sourcePath || '',"
+      "    eventType: payload.eventType || payload.type || ''"
+      "  };"
+      "  return { ok:true, handle, className: payload.className || '', variables, locals, members:variables, variableTree };"
       "};"
       "globalThis.__jsbradgeNativeDispatch = function(event) {"
       "  const instances = globalThis.__jsbradgeNativeInstances || {};"
@@ -305,6 +315,10 @@ Dictionary JsBradgeRuntime::register_ts_instance(const Dictionary &payload) {
   record["manifestPath"] = String(payload.get("manifestPath", ""));
   record["sourcePath"] = String(payload.get("sourcePath", ""));
   record["owner"] = String(payload.get("owner", ""));
+  if (payload.has("sourceMemberLines") && Variant(payload["sourceMemberLines"]).get_type() == Variant::DICTIONARY) {
+    Dictionary source_member_lines = payload["sourceMemberLines"];
+    record["sourceMemberLines"] = source_member_lines.duplicate(true);
+  }
   script_records[handle] = record;
 
   Dictionary result = quickjs.call_function("__jsbradgeNativeRegisterInstance", payload);
@@ -481,12 +495,51 @@ Dictionary JsBradgeRuntime::inspect_debug_variables(const Dictionary &query) {
     if (script_records.has(handle)) {
       Dictionary record = script_records[handle];
       payload["className"] = String(record.get("className", ""));
+      if (!payload.has("sourcePath")) {
+        payload["sourcePath"] = String(record.get("sourcePath", ""));
+      }
+      if (!payload.has("sourceMemberLines") && record.has("sourceMemberLines")) {
+        Dictionary source_member_lines = record["sourceMemberLines"];
+        payload["sourceMemberLines"] = source_member_lines.duplicate(true);
+      }
     }
   }
   Dictionary result = quickjs.call_function("__jsbradgeNativeDebugInspect", payload);
   const bool ok = !result.has("ok") || bool(Variant(result["ok"]));
   if (ok && result.has("value") && Variant(result["value"]).get_type() == Variant::DICTIONARY) {
-    return result["value"];
+    result = result["value"];
+  }
+  if (ok) {
+    if (!result.has("variables") || Variant(result["variables"]).get_type() != Variant::DICTIONARY) {
+      Dictionary variables;
+      result["variables"] = variables;
+    }
+    Dictionary variables = result["variables"];
+    if (!result.has("members") || Variant(result["members"]).get_type() != Variant::DICTIONARY) {
+      result["members"] = variables.duplicate(true);
+    }
+    if (!result.has("locals") || Variant(result["locals"]).get_type() != Variant::DICTIONARY) {
+      Dictionary locals;
+      locals["handle"] = String(payload.get("handle", ""));
+      locals["className"] = String(payload.get("className", ""));
+      locals["sourcePath"] = String(payload.get("sourcePath", ""));
+      locals["eventType"] = String(payload.get("eventType", payload.get("type", "")));
+      result["locals"] = locals;
+    }
+    if (!result.has("variableTree") || Variant(result["variableTree"]).get_type() != Variant::ARRAY) {
+      Array variable_tree;
+      Array keys = variables.keys();
+      for (int64_t index = 0; index < keys.size(); index += 1) {
+        const Variant key = keys[index];
+        Dictionary entry;
+        entry["name"] = String(key);
+        entry["kind"] = Variant::get_type_name(variables[key].get_type());
+        entry["value"] = variables[key];
+        variable_tree.push_back(entry);
+      }
+      result["variableTree"] = variable_tree;
+    }
+    return result;
   }
   return result;
 }
@@ -685,6 +738,60 @@ String JsBradgeRuntime::make_debug_breakpoint_key(const Dictionary &breakpoint) 
   return source_path + String(":") + String::num_int64(line) + String(":") + String::num_int64(column);
 }
 
+String JsBradgeRuntime::debug_method_for_event(const String &event_type) const {
+  if (event_type == "godot.behaviour.start") {
+    return "start";
+  }
+  if (event_type == "godot.behaviour.update") {
+    return "update";
+  }
+  if (event_type == "godot.behaviour.physics_update") {
+    return "physicsUpdate";
+  }
+  if (event_type == "godot.behaviour.input") {
+    return "input";
+  }
+  if (event_type == "godot.behaviour.dispose") {
+    return "dispose";
+  }
+  return "";
+}
+
+bool JsBradgeRuntime::is_breakpoint_line_in_method_range(const Dictionary &breakpoint, const Dictionary &payload, const String &event_type) const {
+  const int64_t breakpoint_line = int64_t(breakpoint.get("line", 0));
+  if (breakpoint_line <= 0) {
+    return true;
+  }
+  const String method = debug_method_for_event(event_type);
+  if (method.is_empty()) {
+    return true;
+  }
+  if (!payload.has("sourceMemberLines") || Variant(payload["sourceMemberLines"]).get_type() != Variant::DICTIONARY) {
+    return true;
+  }
+
+  Dictionary source_member_lines = payload["sourceMemberLines"];
+  const int64_t method_line = int64_t(source_member_lines.get(method, 0));
+  if (method_line <= 0) {
+    return true;
+  }
+  if (breakpoint_line < method_line) {
+    return false;
+  }
+
+  int64_t next_method_line = 0;
+  Array keys = source_member_lines.keys();
+  for (int64_t index = 0; index < keys.size(); index += 1) {
+    const Variant key = keys[index];
+    const String key_string = String(key);
+    const int64_t candidate_line = int64_t(source_member_lines.get(key_string, 0));
+    if (candidate_line > method_line && (next_method_line == 0 || candidate_line < next_method_line)) {
+      next_method_line = candidate_line;
+    }
+  }
+  return next_method_line <= 0 || breakpoint_line < next_method_line;
+}
+
 Dictionary JsBradgeRuntime::check_debug_breakpoint_hit(const String &event_type, const Dictionary &payload) {
   const String source_path = String(payload.get("sourcePath", ""));
   Dictionary hit;
@@ -707,11 +814,16 @@ Dictionary JsBradgeRuntime::check_debug_breakpoint_hit(const String &event_type,
     if (!breakpoint_event.is_empty() && breakpoint_event != event_type) {
       continue;
     }
+    if (!is_breakpoint_line_in_method_range(breakpoint, payload, event_type)) {
+      continue;
+    }
     hit = breakpoint.duplicate(true);
     hit["code"] = "debugger_breakpoint_hit";
     hit["eventType"] = event_type;
     hit["sourcePath"] = source_path;
     hit["handle"] = String(payload.get("handle", ""));
+    hit["sourceLineBreakpoint"] = int64_t(hit.get("line", 0)) > 0;
+    hit["functionName"] = debug_method_for_event(event_type);
     hit["timestampUnixMs"] = Time::get_singleton()->get_ticks_msec();
     recent_debug_hits.push_back(hit);
     while (recent_debug_hits.size() > 200) {

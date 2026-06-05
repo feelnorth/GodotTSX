@@ -91,6 +91,16 @@
 
 状态：是 runtime 调试协议工作台，不是源码编辑器内行号断点 UI。
 
+### 源码行生命周期断点
+
+- `JsBradgeScript::get_source_member_lines()` 会把 TS 源文件中的 `start/update/physicsUpdate/input/dispose` 成员行号暴露给 runtime。
+- `JsBradgeRuntime::register_ts_instance()` 保存 `sourceMemberLines`，供调试断点过滤和 runtime snapshot 使用。
+- `check_debug_breakpoint_hit()` 已按生命周期事件对应方法范围过滤源码行断点，避免 `start` 行断点错误命中 `update` 事件。
+- 暂停原因包含 `sourceLineBreakpoint`、`functionName`、`line`、`sourcePath`、`eventType`，变量快照包含 `locals/members/variableTree`。
+- 自动门禁：`test:native-source-line-debugger`、`test:godot-source-line-debugger`。
+
+状态：源码行感知生命周期断点和结构化变量快照已增强；仍不是 QuickJS VM 源码行级暂停、源码行级单步或完整调用栈局部变量树。
+
 ### 后端选择
 
 - 小游戏平台：微信使用 `wechat-jsvm`，抖音使用 `douyin-jsvm`。

@@ -170,6 +170,7 @@ Dictionary make_payload(JsBradgeScriptInstance *instance) {
   payload["owner"] = instance->metadata.owner;
   payload["handle"] = instance->handle;
   payload["sourcePath"] = instance->script.is_valid() ? instance->script->get_source_path() : "";
+  payload["sourceMemberLines"] = instance->script.is_valid() ? instance->script->get_source_member_lines() : Dictionary();
   if (Node *node = Object::cast_to<Node>(instance->owner)) {
     if (node->is_inside_tree()) {
       payload["nodePath"] = String(node->get_path());

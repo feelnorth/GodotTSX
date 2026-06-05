@@ -161,7 +161,9 @@
     "test:godot-ts-editor-debugger-commercial": "npm run test:native-source-map-console && npm run test:native-source-map-resolution && npm run test:native-editor-language-services && npm run test:native-debug-protocol && npm run test:native-script-language-debugger && npm run test:godot-editor-debugger-commercial",
     "test:native-debug-boundary-controls": "node tests/native-debug-boundary-controls-regression.cjs",
     "test:godot-editor-debug-boundary-controls": "node tests/run-godot-editor-debug-boundary-controls-validation.cjs",
-    "test:godot-ts-debugger-boundary-controls": "npm run test:native-debug-boundary-controls && npm run test:godot-editor-debug-boundary-controls",
+    "test:native-source-line-debugger": "node tests/native-source-line-debugger-regression.cjs",
+    "test:godot-source-line-debugger": "node tests/run-godot-source-line-debugger-validation.cjs",
+    "test:godot-ts-debugger-boundary-controls": "npm run test:native-debug-boundary-controls && npm run test:godot-editor-debug-boundary-controls && npm run test:native-source-line-debugger && npm run test:godot-source-line-debugger",
     "test:godot-editor-debugger-panel": "node tests/godot-editor-debugger-panel-regression.cjs && node tests/run-godot-editor-debugger-panel-validation.cjs",
     "test:godot-ts-debugger-editor-panel": "npm run test:godot-editor-debugger-panel && npm run test:godot-ts-debugger-boundary-controls"
   },

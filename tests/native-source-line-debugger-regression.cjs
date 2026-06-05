@@ -1,0 +1,53 @@
+#!/usr/bin/env node
+"use strict";
+
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const root = path.resolve(__dirname, "..");
+const packageJson = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
+const runtimeHeader = fs.readFileSync(path.join(root, "native/jsbradge_runtime/src/jsbradge_runtime.h"), "utf8");
+const runtimeSource = fs.readFileSync(path.join(root, "native/jsbradge_runtime/src/jsbradge_runtime.cpp"), "utf8");
+const scriptInstanceSource = fs.readFileSync(path.join(root, "native/jsbradge_runtime/src/jsbradge_script_instance.cpp"), "utf8");
+const headlessValidationPath = path.join(root, "godot-js-bridge-demo/tests/headless_source_line_debugger_validation.gd");
+const docs = fs.readFileSync(path.join(root, "docs/project/godot-ts-commercial-dev-workflow-manual-acceptance.md"), "utf8");
+
+assert.equal(
+  packageJson.scripts["test:native-source-line-debugger"],
+  "node tests/native-source-line-debugger-regression.cjs",
+);
+assert.equal(
+  packageJson.scripts["test:godot-source-line-debugger"],
+  "node tests/run-godot-source-line-debugger-validation.cjs",
+);
+assert.match(packageJson.scripts["test:godot-ts-debugger-boundary-controls"], /test:native-source-line-debugger/);
+assert.match(packageJson.scripts["test:godot-ts-debugger-boundary-controls"], /test:godot-source-line-debugger/);
+
+assert.match(scriptInstanceSource, /get_source_member_lines/);
+assert.match(scriptInstanceSource, /sourceMemberLines/);
+
+assert.match(runtimeHeader, /debug_method_for_event/);
+assert.match(runtimeHeader, /is_breakpoint_line_in_method_range/);
+assert.match(runtimeSource, /sourceMemberLines/);
+assert.match(runtimeSource, /debug_method_for_event/);
+assert.match(runtimeSource, /is_breakpoint_line_in_method_range/);
+assert.match(runtimeSource, /sourceLineBreakpoint/);
+assert.match(runtimeSource, /locals/);
+assert.match(runtimeSource, /members/);
+assert.match(runtimeSource, /variableTree/);
+
+assert.ok(fs.existsSync(headlessValidationPath), "Godot source-line debugger validation script is missing.");
+const headlessValidation = fs.readFileSync(headlessValidationPath, "utf8");
+assert.match(headlessValidation, /debug_source_line_wrong_method_should_not_pause/);
+assert.match(headlessValidation, /debug_source_line_update_should_pause/);
+assert.match(headlessValidation, /sourceMemberLines/);
+assert.match(headlessValidation, /locals/);
+assert.match(headlessValidation, /members/);
+assert.match(headlessValidation, /variableTree/);
+assert.match(headlessValidation, /source_line_debugger_validation_passed/);
+
+assert.match(docs, /源码行生命周期断点/);
+assert.match(docs, /locals\/members\/variableTree/);
+
+console.log("Native source-line debugger regression passed.");
