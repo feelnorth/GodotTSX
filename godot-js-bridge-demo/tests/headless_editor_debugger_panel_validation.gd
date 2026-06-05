@@ -33,6 +33,8 @@ func _init() -> void:
 		"_build_debug_config_snapshot",
 		"_on_apply_debug_config_pressed",
 		"_apply_debug_config_snapshot",
+		"_save_debug_config_profile",
+		"_load_debug_config_profile",
 		"_on_set_breakpoint_pressed",
 		"_on_clear_breakpoints_pressed",
 		"_on_pause_pressed",
@@ -147,6 +149,41 @@ func _init() -> void:
 		printerr("editor_debugger_panel_apply_debug_config_pause_invalid")
 		quit(1)
 		return
+	var profile_path := "user://jsbradge-debugger-panel-validation-profiles.json"
+	panel.set("_debug_profile_store_path", profile_path)
+	var save_result: Dictionary = panel.call("_save_debug_config_profile", "validation-profile")
+	if not save_result.get("ok", false):
+		printerr("editor_debugger_panel_save_profile_failed:%s" % JSON.stringify(save_result))
+		quit(1)
+		return
+	source_path_edit.text = ""
+	event_type_edit.text = ""
+	line_spin.value = 0
+	column_spin.value = 0
+	pause_check.button_pressed = false
+	var load_result: Dictionary = panel.call("_load_debug_config_profile", "validation-profile")
+	if not load_result.get("ok", false):
+		printerr("editor_debugger_panel_load_profile_failed:%s" % JSON.stringify(load_result))
+		quit(1)
+		return
+	if source_path_edit.text != "res://scripts/ts/EditorCommercialRuntimeDemo.ts":
+		printerr("editor_debugger_panel_load_profile_source_invalid:%s" % source_path_edit.text)
+		quit(1)
+		return
+	if event_type_edit.text != "godot.behaviour.update":
+		printerr("editor_debugger_panel_load_profile_event_invalid:%s" % event_type_edit.text)
+		quit(1)
+		return
+	if int(line_spin.value) != 34 or int(column_spin.value) != 1:
+		printerr("editor_debugger_panel_load_profile_location_invalid:%s:%s" % [int(line_spin.value), int(column_spin.value)])
+		quit(1)
+		return
+	if not pause_check.button_pressed:
+		printerr("editor_debugger_panel_load_profile_pause_invalid")
+		quit(1)
+		return
+	if FileAccess.file_exists(profile_path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(profile_path))
 
 	panel.queue_free()
 	print("editor_debugger_panel_validation_passed")

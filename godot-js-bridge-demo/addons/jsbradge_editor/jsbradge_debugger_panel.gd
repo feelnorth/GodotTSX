@@ -6,6 +6,7 @@ var _runtime_path := NodePath("")
 var _runtime_path_edit: LineEdit
 var _source_path_edit: LineEdit
 var _event_type_edit: LineEdit
+var _profile_name_edit: LineEdit
 var _line_spin: SpinBox
 var _column_spin: SpinBox
 var _pause_on_hit_check: CheckBox
@@ -23,6 +24,7 @@ var _source_lines_output: TextEdit
 var _raw_snapshot_output: TextEdit
 var _last_snapshot: Dictionary = {}
 var _last_open_source_request: Dictionary = {}
+var _debug_profile_store_path := "user://jsbradge-debugger-profiles.json"
 var _editor_plugin: EditorPlugin
 
 
@@ -110,6 +112,12 @@ func _build_ui() -> void:
 	var controls_row := HBoxContainer.new()
 	add_child(controls_row)
 
+	_profile_name_edit = LineEdit.new()
+	_profile_name_edit.placeholder_text = "profile"
+	_profile_name_edit.text = "default"
+	_profile_name_edit.custom_minimum_size.x = 120
+	controls_row.add_child(_profile_name_edit)
+
 	var breakpoint_button := Button.new()
 	breakpoint_button.text = "设置断点"
 	breakpoint_button.pressed.connect(_on_set_breakpoint_pressed)
@@ -134,6 +142,16 @@ func _build_ui() -> void:
 	apply_debug_config_button.text = "应用配置"
 	apply_debug_config_button.pressed.connect(_on_apply_debug_config_pressed)
 	controls_row.add_child(apply_debug_config_button)
+
+	var save_profile_button := Button.new()
+	save_profile_button.text = "保存 Profile"
+	save_profile_button.pressed.connect(_on_save_profile_pressed)
+	controls_row.add_child(save_profile_button)
+
+	var load_profile_button := Button.new()
+	load_profile_button.text = "加载 Profile"
+	load_profile_button.pressed.connect(_on_load_profile_pressed)
+	controls_row.add_child(load_profile_button)
 
 	var clear_breakpoint_button := Button.new()
 	clear_breakpoint_button.text = "清除选中断点"
@@ -366,6 +384,16 @@ func _on_apply_debug_config_pressed() -> void:
 		_write_status("当前环境不支持剪贴板。")
 		return
 	_apply_debug_config_snapshot(DisplayServer.clipboard_get())
+
+
+func _on_save_profile_pressed() -> void:
+	var result := _save_debug_config_profile(_profile_name_edit.text)
+	_write_status("save_profile: %s" % JSON.stringify(result))
+
+
+func _on_load_profile_pressed() -> void:
+	var result := _load_debug_config_profile(_profile_name_edit.text)
+	_write_status("load_profile: %s" % JSON.stringify(result))
 
 
 func _on_script_selected(_index: int) -> void:
@@ -639,6 +667,64 @@ func _apply_debug_config_snapshot(json_text: String) -> void:
 	_column_spin.value = int(config.get("column", _column_spin.value))
 	_pause_on_hit_check.button_pressed = bool(config.get("pauseOnHit", _pause_on_hit_check.button_pressed))
 	_write_json("debug_config_applied", config)
+
+
+func _save_debug_config_profile(profile_name: String) -> Dictionary:
+	var normalized_name := profile_name.strip_edges()
+	if normalized_name.is_empty():
+		return {"ok": false, "error": "profile_name_required"}
+	var store := _read_debug_profile_store()
+	var profiles := _metadata_dictionary(store.get("profiles", {}))
+	profiles[normalized_name] = _build_debug_config_snapshot()
+	store["profiles"] = profiles
+	var save_result := _write_debug_profile_store(store)
+	if not save_result.get("ok", false):
+		return save_result
+	return {"ok": true, "profileName": normalized_name, "profileCount": profiles.size()}
+
+
+func _load_debug_config_profile(profile_name: String) -> Dictionary:
+	var normalized_name := profile_name.strip_edges()
+	if normalized_name.is_empty():
+		return {"ok": false, "error": "profile_name_required"}
+	var store := _read_debug_profile_store()
+	var profiles := _metadata_dictionary(store.get("profiles", {}))
+	if not profiles.has(normalized_name):
+		return {"ok": false, "error": "profile_not_found", "profileName": normalized_name}
+	var config := _metadata_dictionary(profiles.get(normalized_name, {}))
+	_apply_debug_config_snapshot(JSON.stringify(config))
+	return {"ok": true, "profileName": normalized_name, "config": config}
+
+
+func _read_debug_profile_store() -> Dictionary:
+	if not FileAccess.file_exists(_debug_profile_store_path):
+		return {"schemaVersion": "jsbradge-debug-profile-store-v1", "profiles": {}}
+	var file := FileAccess.open(_debug_profile_store_path, FileAccess.READ)
+	if file == null:
+		return {"schemaVersion": "jsbradge-debug-profile-store-v1", "profiles": {}}
+	var parsed := JSON.parse_string(file.get_as_text())
+	if not (parsed is Dictionary):
+		return {"schemaVersion": "jsbradge-debug-profile-store-v1", "profiles": {}}
+	var store := _metadata_dictionary(parsed)
+	if String(store.get("schemaVersion", "")) != "jsbradge-debug-profile-store-v1":
+		return {"schemaVersion": "jsbradge-debug-profile-store-v1", "profiles": {}}
+	if not (store.get("profiles", {}) is Dictionary):
+		store["profiles"] = {}
+	return store
+
+
+func _write_debug_profile_store(store: Dictionary) -> Dictionary:
+	store["schemaVersion"] = "jsbradge-debug-profile-store-v1"
+	if not (store.get("profiles", {}) is Dictionary):
+		store["profiles"] = {}
+	var absolute_path := ProjectSettings.globalize_path(_debug_profile_store_path)
+	var parent_dir := absolute_path.get_base_dir()
+	DirAccess.make_dir_recursive_absolute(parent_dir)
+	var file := FileAccess.open(_debug_profile_store_path, FileAccess.WRITE)
+	if file == null:
+		return {"ok": false, "error": "profile_store_open_failed", "path": _debug_profile_store_path}
+	file.store_string(JSON.stringify(store, "\t"))
+	return {"ok": true, "path": _debug_profile_store_path}
 
 
 func _debug_method_for_event(event_type: String) -> String:
