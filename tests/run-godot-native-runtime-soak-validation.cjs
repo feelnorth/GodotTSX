@@ -31,6 +31,14 @@ const result = spawnSync(godot, [
 ], {
   cwd: root,
   encoding: "utf8",
+  env: {
+    ...process.env,
+    JSBRADGE_SOAK_DISPATCH_COUNT: process.env.JSBRADGE_SOAK_DISPATCH_COUNT || "2000",
+    JSBRADGE_SOAK_SAMPLE_INTERVAL: process.env.JSBRADGE_SOAK_SAMPLE_INTERVAL || "100",
+    JSBRADGE_SOAK_MAX_AVG_DISPATCH_MS: process.env.JSBRADGE_SOAK_MAX_AVG_DISPATCH_MS || "0",
+    JSBRADGE_SOAK_MAX_PEAK_MEMORY_BYTES: process.env.JSBRADGE_SOAK_MAX_PEAK_MEMORY_BYTES || "0",
+    JSBRADGE_SOAK_MIN_SAMPLES: process.env.JSBRADGE_SOAK_MIN_SAMPLES || "20",
+  },
   timeout: 240000,
   windowsHide: true,
 });

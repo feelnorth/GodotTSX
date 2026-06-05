@@ -41,7 +41,7 @@ npm run create:commercial-ts-script DemoGeneratedController sample-game/editor-c
 4. 执行 `npm run test:godot-native-runtime-stability`。
 5. 确认输出包含 `runtime_stability_validation_passed`，该步骤覆盖连续 dispatch、TS 异常隔离、GC、reload 后重新注册、稳定性报告容量断言，以及 QuickJS-ng `JS_ComputeMemoryUsage` 内存采样字段 `memorySampleCount`、`lastMemorySample`、`peakMemoryUsedSize`、`peakMallocSize`。
 6. 执行 `npm run test:godot-native-runtime-soak`。
-7. 确认输出包含 `runtime_soak_validation_passed`，该步骤覆盖 2000 次带 `stressItems` 的真实 TS 负载 dispatch、跨时间窗口内存趋势、峰值单调、recent buffer 容量和 reload 后契约。
+7. 确认输出包含 `runtime_soak_validation_passed`，该步骤覆盖 2000 次带 `stressItems` 的真实 TS 负载 dispatch、跨时间窗口内存趋势、峰值单调、recent buffer 容量、reload 后契约，以及可配置性能/内存预算。可通过 `JSBRADGE_SOAK_DISPATCH_COUNT`、`JSBRADGE_SOAK_SAMPLE_INTERVAL`、`JSBRADGE_SOAK_MAX_AVG_DISPATCH_MS`、`JSBRADGE_SOAK_MAX_PEAK_MEMORY_BYTES`、`JSBRADGE_SOAK_MIN_SAMPLES` 调整项目级门禁阈值；预算为 0 表示只采样不做上限失败。
 8. 执行 `npm run test:native-platform-hardening`。
 9. 执行 `npm run test:macos-embedded-runtime`，确认 macOS export preset、GDExtension dylib 映射、SCons macOS 分支和目标机导出 runner 规则通过静态门禁。
 

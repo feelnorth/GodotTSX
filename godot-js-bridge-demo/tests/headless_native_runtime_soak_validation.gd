@@ -5,6 +5,16 @@ const SOAK_SAMPLE_INTERVAL := 100
 
 
 func _init() -> void:
+	var soak_dispatch_count := _env_int("JSBRADGE_SOAK_DISPATCH_COUNT", SOAK_DISPATCH_COUNT)
+	var soak_sample_interval := _env_int("JSBRADGE_SOAK_SAMPLE_INTERVAL", SOAK_SAMPLE_INTERVAL)
+	var max_avg_dispatch_ms := _env_float("JSBRADGE_SOAK_MAX_AVG_DISPATCH_MS", 0.0)
+	var max_peak_memory_bytes := _env_int("JSBRADGE_SOAK_MAX_PEAK_MEMORY_BYTES", 0)
+	var min_samples := _env_int("JSBRADGE_SOAK_MIN_SAMPLES", max(1, soak_dispatch_count / soak_sample_interval))
+	if soak_dispatch_count <= 0 or soak_sample_interval <= 0 or min_samples <= 0:
+		printerr("runtime_soak_sample_budget_invalid")
+		quit(1)
+		return
+
 	var scene: Node = load("res://scenes/native_script_slot/editor_commercial_runtime_demo.tscn").instantiate()
 	root.add_child(scene)
 	await process_frame
@@ -27,9 +37,13 @@ func _init() -> void:
 	var samples: Array[Dictionary] = []
 	var previous_peak_memory := 0
 	var previous_peak_malloc := 0
+	var total_dispatch_usec := 0
 
-	for index in range(SOAK_DISPATCH_COUNT):
+	for index in range(soak_dispatch_count):
+		var dispatch_started_usec := Time.get_ticks_usec()
 		var result := _dispatch_stress_update(runtime, handle, index)
+		var dispatch_duration_usec := Time.get_ticks_usec() - dispatch_started_usec
+		total_dispatch_usec += dispatch_duration_usec
 		if result.get("ok", false) != true:
 			printerr("runtime_soak_dispatch_failed:%s" % JSON.stringify(result))
 			quit(1)
@@ -39,7 +53,7 @@ func _init() -> void:
 			printerr("runtime_soak_stress_checksum_missing:%s" % JSON.stringify(result))
 			quit(1)
 			return
-		if (index + 1) % SOAK_SAMPLE_INTERVAL == 0:
+		if (index + 1) % soak_sample_interval == 0:
 			runtime.call("run_runtime_gc")
 			var report: Dictionary = runtime.call("get_runtime_stability_report")
 			var memory_sample: Dictionary = report.get("lastMemorySample", {})
@@ -68,11 +82,12 @@ func _init() -> void:
 				"memoryUsedSize": int(memory_sample.get("memoryUsedSize", 0)),
 				"mallocSize": int(memory_sample.get("mallocSize", 0)),
 				"peakMemoryUsedSize": peak_memory,
-				"peakMallocSize": peak_malloc
+				"peakMallocSize": peak_malloc,
+				"dispatchDurationMs": float(dispatch_duration_usec) / 1000.0
 			})
 
 	var final_report: Dictionary = runtime.call("get_runtime_stability_report")
-	if int(final_report.get("dispatchCount", 0)) < SOAK_DISPATCH_COUNT:
+	if int(final_report.get("dispatchCount", 0)) < soak_dispatch_count:
 		printerr("runtime_soak_dispatch_count_invalid")
 		quit(1)
 		return
@@ -80,7 +95,7 @@ func _init() -> void:
 		printerr("runtime_soak_failed_dispatch_count_invalid")
 		quit(1)
 		return
-	if samples.size() < SOAK_DISPATCH_COUNT / SOAK_SAMPLE_INTERVAL:
+	if samples.size() < min_samples:
 		printerr("runtime_soak_memory_trend_missing")
 		quit(1)
 		return
@@ -90,6 +105,15 @@ func _init() -> void:
 		return
 	if int(final_report.get("recentDispatchResultCount", 0)) > int(final_report.get("dispatchResultCapacity", 0)):
 		printerr("runtime_soak_dispatch_capacity_exceeded")
+		quit(1)
+		return
+	var avg_dispatch_ms := (float(total_dispatch_usec) / 1000.0) / float(soak_dispatch_count)
+	if max_avg_dispatch_ms > 0.0 and avg_dispatch_ms > max_avg_dispatch_ms:
+		printerr("runtime_soak_avg_dispatch_budget_exceeded:%.3f>%0.3f" % [avg_dispatch_ms, max_avg_dispatch_ms])
+		quit(1)
+		return
+	if max_peak_memory_bytes > 0 and int(final_report.get("peakMemoryUsedSize", 0)) > max_peak_memory_bytes:
+		printerr("runtime_soak_peak_memory_budget_exceeded:%d>%d" % [int(final_report.get("peakMemoryUsedSize", 0)), max_peak_memory_bytes])
 		quit(1)
 		return
 
@@ -103,14 +127,28 @@ func _init() -> void:
 		printerr("runtime_soak_register_after_reload_failed:%s" % JSON.stringify(register_result))
 		quit(1)
 		return
-	var reloaded_dispatch := _dispatch_stress_update(runtime, String(record.get("handle", "")), SOAK_DISPATCH_COUNT + 1)
+	var reloaded_dispatch := _dispatch_stress_update(runtime, String(record.get("handle", "")), soak_dispatch_count + 1)
 	if reloaded_dispatch.get("ok", false) != true:
 		printerr("runtime_soak_reload_dispatch_failed:%s" % JSON.stringify(reloaded_dispatch))
 		quit(1)
 		return
 
-	print("runtime_soak_validation_passed samples=%d dispatch=%d" % [samples.size(), SOAK_DISPATCH_COUNT])
+	print("runtime_soak_validation_passed samples=%d dispatch=%d avgDispatchMs=%.3f peakMemory=%d" % [samples.size(), soak_dispatch_count, avg_dispatch_ms, int(final_report.get("peakMemoryUsedSize", 0))])
 	quit(0)
+
+
+func _env_int(name: String, default_value: int) -> int:
+	var value := OS.get_environment(name)
+	if value.is_empty() or not value.is_valid_int():
+		return default_value
+	return int(value)
+
+
+func _env_float(name: String, default_value: float) -> float:
+	var value := OS.get_environment(name)
+	if value.is_empty() or not value.is_valid_float():
+		return default_value
+	return float(value)
 
 
 func _find_editor_demo_record(runtime: Node) -> Dictionary:

@@ -70,7 +70,7 @@
 - `get_runtime_stability_report()` 输出 `jsbradge-runtime-stability-v1` 稳定性报告，包含 dispatch、失败 dispatch、GC、reload、recent buffer 容量、backend health 和 QuickJS-ng 内存采样。
 - QuickJS-ng 内存采样来自 `JS_ComputeMemoryUsage`，报告字段包含 `memorySampleCount`、`lastMemorySample`、`peakMemoryUsedSize`、`peakMallocSize`。
 - `test:godot-native-runtime-stability` 覆盖 260 次连续 dispatch、TS 异常隔离、异常后继续执行、GC、reload 后重新注册 TS instance 并继续 dispatch，同时断言内存采样可用且峰值不小于最近采样。
-- `test:godot-native-runtime-soak` 覆盖 2000 次带 `stressItems` 真实 TS 负载 dispatch，每 100 次采样一次 QuickJS-ng 内存，断言跨时间窗口内存趋势、峰值单调、recent buffer 容量和 reload 后契约，作为当前原生链路的真实项目负载压测门禁。
+- `test:godot-native-runtime-soak` 覆盖 2000 次带 `stressItems` 真实 TS 负载 dispatch，每 100 次采样一次 QuickJS-ng 内存，断言跨时间窗口内存趋势、峰值单调、recent buffer 容量、reload 后契约，以及可配置性能/内存预算；项目可通过 `JSBRADGE_SOAK_MAX_AVG_DISPATCH_MS`、`JSBRADGE_SOAK_MAX_PEAK_MEMORY_BYTES`、`JSBRADGE_SOAK_DISPATCH_COUNT`、`JSBRADGE_SOAK_SAMPLE_INTERVAL`、`JSBRADGE_SOAK_MIN_SAMPLES` 校准商业阈值，作为当前原生链路的真实项目负载压测门禁。
 
 状态：具备商业运行诊断基线，但不是完整源码级调试器。
 

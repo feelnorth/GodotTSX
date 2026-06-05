@@ -82,6 +82,7 @@ const boundary = {
     },
     {
       script: "test:godot-native-runtime-soak",
+      budgetEnv: "JSBRADGE_SOAK_MAX_AVG_DISPATCH_MS/JSBRADGE_SOAK_MAX_PEAK_MEMORY_BYTES",
       scope: "原生 QuickJS-ng soak 与内存趋势门禁",
       evidence: "2000 次真实 TS 负载 dispatch、跨时间窗口内存趋势、峰值单调、recent buffer 容量和 reload 后契约",
     },
@@ -193,7 +194,10 @@ function renderMarkdown(model) {
     "",
     "| 命令 | 范围 | 证据 |",
     "| --- | --- | --- |",
-    ...model.automaticGates.map(gate => `| \`npm run ${gate.script}\` | ${gate.scope} | ${gate.evidence} |`),
+    ...model.automaticGates.map(gate => {
+      const budgetEvidence = gate.budgetEnv ? `${gate.evidence}; budgetEnv=${gate.budgetEnv}` : gate.evidence;
+      return `| \`npm run ${gate.script}\` | ${gate.scope} | ${budgetEvidence} |`;
+    }),
     "",
     "## 人工验收",
     "",
