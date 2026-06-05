@@ -10,6 +10,7 @@ var _panel: Control
 func _enter_tree() -> void:
 	_panel = DebuggerPanel.new()
 	_panel.name = "JsBradgeTSDebuggerPanel"
+	_panel.call("set_editor_plugin", self)
 	add_control_to_bottom_panel(_panel, "JsBradge TS")
 
 

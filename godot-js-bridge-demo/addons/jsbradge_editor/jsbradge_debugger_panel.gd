@@ -22,6 +22,8 @@ var _variables_output: TextEdit
 var _source_lines_output: TextEdit
 var _raw_snapshot_output: TextEdit
 var _last_snapshot: Dictionary = {}
+var _last_open_source_request: Dictionary = {}
+var _editor_plugin: EditorPlugin
 
 
 func _init() -> void:
@@ -118,6 +120,11 @@ func _build_ui() -> void:
 	apply_source_line_button.pressed.connect(_on_apply_source_line_pressed)
 	controls_row.add_child(apply_source_line_button)
 
+	var open_source_button := Button.new()
+	open_source_button.text = "打开脚本"
+	open_source_button.pressed.connect(_on_open_source_pressed)
+	controls_row.add_child(open_source_button)
+
 	var clear_breakpoint_button := Button.new()
 	clear_breakpoint_button.text = "清除选中断点"
 	clear_breakpoint_button.pressed.connect(_on_clear_breakpoint_pressed)
@@ -199,6 +206,10 @@ func _create_text_tab(tabs: TabContainer, tab_name: String) -> TextEdit:
 	output.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	tabs.add_child(output)
 	return output
+
+
+func set_editor_plugin(editor_plugin: EditorPlugin) -> void:
+	_editor_plugin = editor_plugin
 
 
 func _find_runtime() -> Node:
@@ -327,6 +338,10 @@ func _on_inspect_pressed() -> void:
 
 func _on_apply_source_line_pressed() -> void:
 	_apply_selected_source_line_to_breakpoint()
+
+
+func _on_open_source_pressed() -> void:
+	_open_selected_script_source()
 
 
 func _on_script_selected(_index: int) -> void:
@@ -515,6 +530,49 @@ func _apply_selected_source_line_to_breakpoint(write_status := true) -> void:
 	_column_spin.value = 1
 	if write_status:
 		_write_status("已填充源码行断点: %s:%s %s" % [_source_path_edit.text, line, method])
+
+
+func _open_selected_script_source() -> void:
+	var request := _build_selected_source_request()
+	_last_open_source_request = request.duplicate(true)
+	if request.is_empty():
+		_write_status("没有可打开的 TS 源脚本。")
+		return
+	if _editor_plugin != null and Engine.is_editor_hint():
+		var resource := load(String(request.get("sourcePath", "")))
+		if resource != null:
+			_editor_plugin.get_editor_interface().edit_resource(resource)
+			var script_editor := _editor_plugin.get_editor_interface().get_script_editor()
+			if script_editor != null and script_editor.has_method("goto_line"):
+				script_editor.call("goto_line", max(0, int(request.get("line", 1)) - 1))
+	_write_status("open_source: %s:%s %s" % [
+		String(request.get("sourcePath", "")),
+		int(request.get("line", 0)),
+		String(request.get("method", ""))
+	])
+
+
+func _build_selected_source_request() -> Dictionary:
+	var record := _selected_script_record()
+	if record.is_empty():
+		return {}
+	var source_path := String(record.get("sourcePath", _source_path_edit.text)).strip_edges()
+	if source_path.is_empty():
+		return {}
+	var method := _debug_method_for_event(_event_type_edit.text.strip_edges())
+	var line := int(_line_spin.value)
+	var source_member_lines := _metadata_dictionary(record.get("sourceMemberLines", {}))
+	if not method.is_empty() and source_member_lines.has(method):
+		line = int(source_member_lines.get(method, line))
+	return {
+		"sourcePath": source_path,
+		"line": line,
+		"column": int(_column_spin.value),
+		"eventType": _event_type_edit.text.strip_edges(),
+		"method": method,
+		"className": String(record.get("className", "")),
+		"handle": String(record.get("handle", ""))
+	}
 
 
 func _debug_method_for_event(event_type: String) -> String:

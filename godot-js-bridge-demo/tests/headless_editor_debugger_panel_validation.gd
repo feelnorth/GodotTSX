@@ -25,6 +25,10 @@ func _init() -> void:
 		"_apply_selected_source_line_to_breakpoint",
 		"_debug_method_for_event",
 		"_render_source_member_lines",
+		"set_editor_plugin",
+		"_on_open_source_pressed",
+		"_open_selected_script_source",
+		"_build_selected_source_request",
 		"_on_set_breakpoint_pressed",
 		"_on_clear_breakpoints_pressed",
 		"_on_pause_pressed",
@@ -82,6 +86,20 @@ func _init() -> void:
 		return
 	if source_path_edit.text != "res://scripts/ts/EditorCommercialRuntimeDemo.ts":
 		printerr("editor_debugger_panel_source_path_not_applied:%s" % source_path_edit.text)
+		quit(1)
+		return
+	panel.call("_open_selected_script_source")
+	var source_request: Dictionary = panel.get("_last_open_source_request")
+	if source_request.get("sourcePath", "") != "res://scripts/ts/EditorCommercialRuntimeDemo.ts":
+		printerr("editor_debugger_panel_open_source_path_invalid:%s" % JSON.stringify(source_request))
+		quit(1)
+		return
+	if int(source_request.get("line", 0)) != 34:
+		printerr("editor_debugger_panel_open_source_line_invalid:%s" % JSON.stringify(source_request))
+		quit(1)
+		return
+	if source_request.get("method", "") != "update":
+		printerr("editor_debugger_panel_open_source_method_invalid:%s" % JSON.stringify(source_request))
 		quit(1)
 		return
 
