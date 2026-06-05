@@ -14,6 +14,7 @@ const godotSideAudit = fs.readFileSync(
   path.join(root, "docs/project/godot-side-commercial-readiness-audit.md"),
   "utf8"
 );
+const readme = fs.readFileSync(path.join(root, "README.md"), "utf8");
 
 for (const stalePhrase of [
   "final acceptance 尚未完整通过",
@@ -37,5 +38,8 @@ assert.match(godotSideAudit, /hitCondition 断点策略矩阵/);
 assert.match(godotSideAudit, /QuickJS 原生 locals 枚举/);
 assert.doesNotMatch(godotSideAudit, /QuickJS VM 源码行级暂停、源码行级单步和完整局部变量树已经完成/);
 assert.doesNotMatch(godotSideAudit, /QuickJS VM 源码行级暂停、源码行级单步和完整局部变量树。/);
+assert.doesNotMatch(readme, /窄业务命令 demo/);
+assert.doesNotMatch(readme, /demo 已能/);
+assert.match(readme, /商业化可用 SDK 工程/);
 
 console.log("Project doc status regression passed.");

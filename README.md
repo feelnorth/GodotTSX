@@ -11,7 +11,7 @@ JsBradge 是面向 **Godot 微信小游戏** 的商业化 JS/TS 绑定方案验�
   -> Godot Node / Resource / Signal / Scene
 ```
 
-本仓库的验收口径不是“窄业务命令 demo 跑通”，而是“商业化可用 SDK 工程”：开发者能用生成出的 Godot API 类编写小游戏常见逻辑，并通过自动化回归证明节点、场景、资源、单例、信号、生命周期、微信风格宿主、Godot dispatcher 合同和导出接口都能闭环。
+本仓库的验收口径不是“单一验证链路跑通”，而是“商业化可用 SDK 工程”：开发者能用生成出的 Godot API 类编写小游戏常见逻辑，并通过自动化回归证明节点、场景、资源、单例、信号、生命周期、微信风格宿主、Godot dispatcher 合同和导出接口都能闭环。
 
 ## 当前已具备
 
@@ -88,7 +88,7 @@ npm run test:godot-demo
 当前仓库已经完成商业化可用 SDK 工程面，并已证明生成器能吃真实 Godot 4.6.2 API dump；但真实上线仍需要接入具体项目环境：
 
 - 生成器已支持真实 Godot 4.6.2 全量 class/singleton wrapper 生成和编译验证；utility functions、global enums 和 builtin classes 的完整强类型封装仍需后续扩展。
-- demo 已能通过 Godot 4.6.2 真实导出 Web/WASM，能生成微信小游戏工程包，并已通过本机微信开发者工具 CLI 打开/关闭烟测；设置真实小游戏 AppID 和远程 Godot 资源基址后可执行 DevTools `preview` 并生成二维码/preview info。当前本机 DevTools runtime smoke 已能自动启动模拟器、触发编译、收集运行时日志，并启动到 `godot-started` 且无 fatal runtime error；远程 `.pck` 已可发布到本机 nginx 热更目录并通过下载 hash 校验。上传、真机运行和 WebGL/音频/输入/文件系统兼容仍需继续验证。
+- 当前 Godot Web/WASM 链路已能通过 Godot 4.6.2 真实导出，能生成微信小游戏工程包，并已通过本机微信开发者工具 CLI 打开/关闭烟测；设置真实小游戏 AppID 和远程 Godot 资源基址后可执行 DevTools `preview` 并生成二维码/preview info。当前本机 DevTools runtime smoke 已能自动启动模拟器、触发编译、收集运行时日志，并启动到 `godot-started` 且无 fatal runtime error；远程 `.pck` 已可发布到本机 nginx 热更目录并通过下载 hash 校验。上传、真机运行和 WebGL/音频/输入/文件系统兼容仍需继续验证。
 - 已修复 DevTools 模拟器内 `navigator` 只读 getter、裸 `WebAssembly` 不存在、`WXWebAssembly.instantiate` 路径签名不一致、Wasm EH section、以及 `auto` 偶发不执行 `game.js` 等启动阶段问题；当前报告仍有 WebGL2 unsupported 等 warning，后续完整商业验收需要覆盖真机、上传审核、资源分发、渲染/音频/输入/文件系统 parity 和性能压测。
 - SDK 已有对象有效性、释放、信号断开和常见 Variant 往返接口；大型项目仍应按业务策略配置对象生命周期审计。
 - `Transform2D`、`Transform3D`、`Basis`、`Projection`、`RID`、`Callable` 和 PackedArray 高性能传输仍属于后续扩展。
