@@ -534,6 +534,7 @@ Dictionary JsBradgeRuntime::set_debug_breakpoint(const Dictionary &breakpoint) {
   }
   debug_breakpoints[key] = normalized;
   if (bool(Variant(normalized.get("vmHookRequired", false)))) {
+    normalized = quickjs.resolve_source_location_to_generated(normalized);
     normalized["hitCondition"] = int64_t(normalized.get("normalizedHitCondition", 0));
     normalized["sourcePath"] = String(normalized.get("generatedSourcePath", normalized.get("sourcePath", "")));
     quickjs.set_debug_hook_breakpoint(normalized);
@@ -552,7 +553,8 @@ Dictionary JsBradgeRuntime::clear_debug_breakpoint(const Dictionary &breakpoint)
     debug_breakpoints.erase(key);
   }
   if (bool(Variant(breakpoint.get("vmHookRequired", false))) || breakpoint.has("generatedSourcePath")) {
-    quickjs.clear_debug_hook_breakpoint(breakpoint);
+    Dictionary normalized = quickjs.resolve_source_location_to_generated(breakpoint);
+    quickjs.clear_debug_hook_breakpoint(normalized);
   }
   Dictionary result;
   result["ok"] = true;
@@ -1050,6 +1052,9 @@ Dictionary JsBradgeRuntime::check_debug_breakpoint_hit(const String &event_type,
     const Variant key = keys[index];
     Dictionary breakpoint = debug_breakpoints[key];
     if (!bool(Variant(breakpoint.get("enabled", true)))) {
+      continue;
+    }
+    if (bool(Variant(breakpoint.get("vmHookRequired", false)))) {
       continue;
     }
     if (bool(Variant(breakpoint.get("probeRequired", false)))) {

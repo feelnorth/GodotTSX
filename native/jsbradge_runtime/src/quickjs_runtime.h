@@ -32,6 +32,7 @@ public:
   void clear_debug_hook_breakpoints();
   Dictionary step_debug_hook();
   Dictionary step_debug_hook_source_line(const Dictionary &origin);
+  Dictionary resolve_source_location_to_generated(const Dictionary &source_location) const;
   Dictionary get_last_debug_hook_pause() const;
   void clear_last_debug_hook_pause();
   void clear_debug_hook_pause_state();
@@ -52,6 +53,8 @@ private:
   Array parse_stack_frames(const String &stack_text, const String &filename) const;
   Dictionary parse_stack_location(const String &line_text, const String &fallback_filename) const;
   Dictionary apply_source_map(const Dictionary &generated_location) const;
+  Dictionary find_generated_source_map_mapping(const Dictionary &source_map, const String &source_path, int64_t source_line, int64_t source_column) const;
+  Dictionary find_generated_standard_source_map_mapping(const Dictionary &source_map, const String &source_path, int64_t source_line, int64_t source_column) const;
   Dictionary find_explicit_source_map_mapping(const Dictionary &source_map, int64_t generated_line, int64_t generated_column) const;
   Dictionary find_standard_source_map_mapping(const Dictionary &source_map, int64_t generated_line, int64_t generated_column) const;
   int64_t decode_base64_vlq_value(const String &mappings, int64_t &index, bool &ok) const;

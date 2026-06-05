@@ -282,6 +282,40 @@ Dictionary QuickJsRuntime::step_debug_hook_source_line(const Dictionary &origin)
   return result;
 }
 
+Dictionary QuickJsRuntime::resolve_source_location_to_generated(const Dictionary &source_location) const {
+  Dictionary resolved = source_location.duplicate(true);
+  const String source_path = String(source_location.get("sourceMapIdentity", source_location.get("mappedSourcePath", source_location.get("sourcePath", ""))));
+  const int64_t source_line = int64_t(source_location.get("mappedLine", source_location.get("line", 0)));
+  const int64_t source_column = int64_t(source_location.get("mappedColumn", source_location.get("column", 0)));
+  if (source_path.is_empty() || source_line <= 0) {
+    resolved["sourceMapReverseResolved"] = false;
+    return resolved;
+  }
+
+  for (int64_t map_index = 0; map_index < source_maps.size(); map_index += 1) {
+    if (Variant(source_maps[map_index]).get_type() != Variant::DICTIONARY) {
+      continue;
+    }
+    Dictionary source_map = source_maps[map_index];
+    Dictionary mapping = find_generated_source_map_mapping(source_map, source_path, source_line, source_column);
+    if (mapping.is_empty()) {
+      continue;
+    }
+    resolved["sourceMapIdentity"] = source_path;
+    resolved["mappedSourcePath"] = source_path;
+    resolved["mappedLine"] = source_line;
+    resolved["mappedColumn"] = source_column;
+    resolved["generatedSourcePath"] = String(mapping.get("generatedSourcePath", mapping.get("file", "")));
+    resolved["generatedLine"] = int64_t(mapping.get("generatedLine", source_line));
+    resolved["generatedColumn"] = int64_t(mapping.get("generatedColumn", source_column));
+    resolved["sourceMapReverseResolved"] = true;
+    return resolved;
+  }
+
+  resolved["sourceMapReverseResolved"] = false;
+  return resolved;
+}
+
 Dictionary QuickJsRuntime::get_last_debug_hook_pause() const {
   return last_debug_hook_pause.duplicate(true);
 }
@@ -437,6 +471,9 @@ bool QuickJsRuntime::should_pause_for_debug_hook_event(const Dictionary &event) 
   }
 
   if (debug_hook_source_line_step_mode) {
+    if (!bool(Variant(event.get("sourceMapResolved", false)))) {
+      return false;
+    }
     const String origin_source = String(debug_hook_source_line_step_origin.get("sourceMapIdentity",
         debug_hook_source_line_step_origin.get("mappedSourcePath", debug_hook_source_line_step_origin.get("sourcePath", ""))));
     const int64_t origin_line = int64_t(debug_hook_source_line_step_origin.get("mappedLine",
@@ -712,6 +749,159 @@ Dictionary QuickJsRuntime::find_explicit_source_map_mapping(
     best_column = mapping_column;
     best_mapping = mapping;
   }
+  return best_mapping;
+}
+
+Dictionary QuickJsRuntime::find_generated_source_map_mapping(
+    const Dictionary &source_map,
+    const String &source_path,
+    int64_t source_line,
+    int64_t source_column) const {
+  Dictionary standard_mapping = find_generated_standard_source_map_mapping(source_map, source_path, source_line, source_column);
+  if (!standard_mapping.is_empty()) {
+    return standard_mapping;
+  }
+
+  Dictionary best_mapping;
+  int64_t best_source_column = -1;
+  if (!source_map.has("x_jsbradgeLineMappings") ||
+      Variant(source_map["x_jsbradgeLineMappings"]).get_type() != Variant::ARRAY) {
+    return best_mapping;
+  }
+  Array mappings = source_map["x_jsbradgeLineMappings"];
+  for (int64_t mapping_index = 0; mapping_index < mappings.size(); mapping_index += 1) {
+    if (Variant(mappings[mapping_index]).get_type() != Variant::DICTIONARY) {
+      continue;
+    }
+    Dictionary mapping = mappings[mapping_index];
+    const String mapping_source = String(mapping.get("source", ""));
+    const int64_t mapping_source_line = int64_t(mapping.get("sourceLine", 0));
+    const int64_t mapping_source_column = int64_t(mapping.get("sourceColumn", 0));
+    if (!source_path_matches(mapping_source, source_path) ||
+        mapping_source_line != source_line ||
+        (source_column > 0 && mapping_source_column > source_column) ||
+        mapping_source_column < best_source_column) {
+      continue;
+    }
+    Dictionary generated;
+    generated["file"] = String(source_map.get("file", ""));
+    generated["generatedSourcePath"] = String(source_map.get("file", ""));
+    generated["generatedLine"] = int64_t(mapping.get("generatedLine", 0));
+    generated["generatedColumn"] = int64_t(mapping.get("generatedColumn", 0));
+    generated["source"] = mapping_source;
+    generated["sourceLine"] = mapping_source_line;
+    generated["sourceColumn"] = mapping_source_column;
+    best_source_column = mapping_source_column;
+    best_mapping = generated;
+  }
+  return best_mapping;
+}
+
+Dictionary QuickJsRuntime::find_generated_standard_source_map_mapping(
+    const Dictionary &source_map,
+    const String &source_path,
+    int64_t source_line,
+    int64_t source_column) const {
+  Dictionary best_mapping;
+  int64_t best_source_column = -1;
+  int64_t best_generated_line = 0;
+  int64_t best_generated_column = 0;
+  if (!source_map.has("mappings") || Variant(source_map["mappings"]).get_type() != Variant::STRING ||
+      !source_map.has("sources") || Variant(source_map["sources"]).get_type() != Variant::ARRAY) {
+    return best_mapping;
+  }
+
+  const String mappings = String(source_map["mappings"]);
+  if (mappings.is_empty()) {
+    return best_mapping;
+  }
+  Array sources = source_map["sources"];
+
+  int64_t index = 0;
+  int64_t line = 1;
+  int64_t previous_generated_column = 0;
+  int64_t previous_source_index = 0;
+  int64_t previous_source_line = 0;
+  int64_t previous_source_column = 0;
+  int64_t previous_name_index = 0;
+
+  while (index < mappings.length()) {
+    const char32_t separator = mappings[index];
+    if (separator == ';') {
+      line += 1;
+      previous_generated_column = 0;
+      index += 1;
+      continue;
+    }
+    if (separator == ',') {
+      index += 1;
+      continue;
+    }
+
+    bool ok = true;
+    const int64_t generated_column_delta = decode_base64_vlq_value(mappings, index, ok);
+    if (!ok) {
+      return best_mapping;
+    }
+    previous_generated_column += generated_column_delta;
+
+    if (index >= mappings.length() || mappings[index] == ',' || mappings[index] == ';') {
+      continue;
+    }
+
+    const int64_t source_index_delta = decode_base64_vlq_value(mappings, index, ok);
+    const int64_t source_line_delta = ok ? decode_base64_vlq_value(mappings, index, ok) : 0;
+    const int64_t source_column_delta = ok ? decode_base64_vlq_value(mappings, index, ok) : 0;
+    if (!ok) {
+      return best_mapping;
+    }
+    previous_source_index += source_index_delta;
+    previous_source_line += source_line_delta;
+    previous_source_column += source_column_delta;
+
+    if (index < mappings.length() && mappings[index] != ',' && mappings[index] != ';') {
+      previous_name_index += decode_base64_vlq_value(mappings, index, ok);
+      if (!ok) {
+        return best_mapping;
+      }
+    }
+    if (!skip_source_map_segment_tail(mappings, index)) {
+      return best_mapping;
+    }
+
+    if (previous_source_index < 0 || previous_source_index >= sources.size()) {
+      continue;
+    }
+    const String original_source = String(sources[previous_source_index]);
+    const int64_t original_line = previous_source_line + 1;
+    const int64_t original_column = previous_source_column;
+    if (!source_path_matches(original_source, source_path) ||
+        original_line != source_line ||
+        (source_column > 0 && original_column > source_column) ||
+        original_column < best_source_column) {
+      continue;
+    }
+    if (original_column == best_source_column &&
+        (best_generated_line > 0 && (line > best_generated_line ||
+            (line == best_generated_line && previous_generated_column >= best_generated_column)))) {
+      continue;
+    }
+
+    Dictionary mapping;
+    mapping["file"] = String(source_map.get("file", ""));
+    mapping["generatedSourcePath"] = String(source_map.get("file", ""));
+    mapping["generatedLine"] = line;
+    mapping["generatedColumn"] = previous_generated_column;
+    mapping["source"] = original_source;
+    mapping["sourceLine"] = original_line;
+    mapping["sourceColumn"] = original_column;
+    mapping["sourceMapIdentity"] = original_source;
+    best_source_column = original_column;
+    best_generated_line = line;
+    best_generated_column = previous_generated_column;
+    best_mapping = mapping;
+  }
+
   return best_mapping;
 }
 

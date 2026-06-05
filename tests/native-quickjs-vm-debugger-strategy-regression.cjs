@@ -26,6 +26,7 @@ assert.match(quickjsHeader, /clear_debug_hook_breakpoint\(const Dictionary &brea
 assert.match(quickjsHeader, /clear_debug_hook_breakpoints\(\)/);
 assert.match(quickjsHeader, /step_debug_hook\(\)/);
 assert.match(quickjsHeader, /step_debug_hook_source_line\(const Dictionary &origin\)/);
+assert.match(quickjsHeader, /resolve_source_location_to_generated\(const Dictionary &source_location\) const/);
 assert.match(quickjsHeader, /get_last_debug_hook_pause\(\) const/);
 assert.match(quickjsHeader, /clear_debug_hook_pause_state\(\)/);
 assert.match(quickjsHeader, /debug_hook_breakpoints/);
@@ -38,6 +39,7 @@ assert.match(quickjsHeader, /should_pause_for_debug_hook_event\(const Dictionary
 assert.match(quickjsSource, /debugger_quickjs_vm_breakpoint_pause/);
 assert.match(quickjsSource, /debugger_quickjs_vm_step_pause/);
 assert.match(quickjsSource, /debugger_quickjs_vm_source_line_step_pause/);
+assert.match(quickjsSource, /sourceMapResolved/);
 assert.match(quickjsSource, /vmHookBreakpoint/);
 assert.match(quickjsSource, /vmHookStep/);
 assert.match(quickjsSource, /vmHookSourceLineStep/);
@@ -48,6 +50,18 @@ assert.match(quickjsSource, /mappedSourcePath/);
 assert.match(quickjsSource, /mappedLine/);
 assert.match(quickjsSource, /mappedColumn/);
 assert.match(quickjsSource, /apply_source_map\(generated_location\)/);
+assert.match(quickjsSource, /find_generated_source_map_mapping/);
+assert.match(quickjsHeader, /find_generated_standard_source_map_mapping/);
+assert.match(quickjsSource, /find_generated_standard_source_map_mapping\(source_map, source_path, source_line, source_column\)/);
+const generatedReverseMappingFunction = quickjsSource.slice(
+  quickjsSource.indexOf("Dictionary QuickJsRuntime::find_generated_source_map_mapping"),
+  quickjsSource.indexOf("Dictionary QuickJsRuntime::find_generated_standard_source_map_mapping"),
+);
+assert.ok(
+  generatedReverseMappingFunction.indexOf("find_generated_standard_source_map_mapping(source_map, source_path, source_line, source_column)") <
+    generatedReverseMappingFunction.indexOf("x_jsbradgeLineMappings"),
+  "source-line VM breakpoints must resolve through the standard source map before x_jsbradgeLineMappings fallback",
+);
 assert.match(quickjsSource, /source_path_matches/);
 assert.match(quickjsSource, /hitCondition/);
 assert.match(quickjsSource, /return 1;/);
@@ -57,7 +71,10 @@ assert.match(runtimeHeader, /step_quickjs_vm_source_line\(\)/);
 assert.match(runtimeSource, /ClassDB::bind_method\(D_METHOD\("step_quickjs_vm_debug_hook"/);
 assert.match(runtimeSource, /ClassDB::bind_method\(D_METHOD\("step_quickjs_vm_source_line"/);
 assert.match(runtimeSource, /quickjs\.set_debug_hook_breakpoint\(normalized\)/);
-assert.match(runtimeSource, /quickjs\.clear_debug_hook_breakpoint\(breakpoint\)/);
+assert.match(runtimeSource, /quickjs\.resolve_source_location_to_generated\(normalized\)/);
+assert.match(runtimeSource, /quickjs\.clear_debug_hook_breakpoint\(normalized\)/);
+assert.match(runtimeSource, /vmHookRequired/);
+assert.match(runtimeSource, /breakpoint\.get\("vmHookRequired"/);
 assert.match(runtimeSource, /quickjs\.clear_debug_hook_breakpoints\(\)/);
 assert.match(runtimeSource, /quickjs\.step_debug_hook\(\)/);
 assert.match(runtimeSource, /quickjs\.step_debug_hook_source_line\(debug_pause_reason\)/);

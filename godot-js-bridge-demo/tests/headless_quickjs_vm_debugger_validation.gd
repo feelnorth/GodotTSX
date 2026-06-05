@@ -110,12 +110,53 @@ func _init() -> void:
 		printerr("quickjs_vm_debugger_source_line_step_marker_missing:%s" % JSON.stringify(source_line_step_hit))
 		quit(1)
 		return
+	if int(source_line_step_hit.get("mappedLine", 0)) <= 0:
+		printerr("quickjs_vm_debugger_source_line_step_mapped_line_missing:%s" % JSON.stringify(source_line_step_hit))
+		quit(1)
+		return
 	if int(source_line_step_hit.get("mappedLine", 0)) == first_mapped_line:
 		printerr("quickjs_vm_debugger_source_line_step_same_line:%s" % JSON.stringify(source_line_step_hit))
 		quit(1)
 		return
 
 	runtime.call("resume_debugger")
+	runtime.call("clear_debug_breakpoints")
+	var source_mapped_breakpoint := {
+		"sourcePath": String(source_line_step_hit.get("sourceMapIdentity", source_line_step_hit.get("mappedSourcePath", ""))),
+		"line": int(source_line_step_hit.get("mappedLine", 0)),
+		"column": int(source_line_step_hit.get("mappedColumn", 0)),
+		"enabled": true,
+		"pauseOnHit": true,
+		"vmHookRequired": true
+	}
+	var set_source_mapped_breakpoint: Dictionary = runtime.call("set_debug_breakpoint", source_mapped_breakpoint)
+	if set_source_mapped_breakpoint.get("ok", false) != true:
+		printerr("quickjs_vm_debugger_source_mapped_breakpoint_set_failed:%s" % JSON.stringify(set_source_mapped_breakpoint))
+		quit(1)
+		return
+	var source_mapped_dispatch_result := _dispatch_update(runtime, record)
+	var source_mapped_dispatch: Dictionary = source_mapped_dispatch_result.get("dispatchResult", {})
+	if source_mapped_dispatch.get("paused", false) != true:
+		printerr("quickjs_vm_debugger_source_mapped_breakpoint_should_pause:%s" % JSON.stringify({
+			"breakpoint": source_mapped_breakpoint,
+			"setResult": set_source_mapped_breakpoint,
+			"dispatchResult": source_mapped_dispatch_result,
+			"runtimeSnapshot": runtime.call("get_runtime_snapshot")
+		}))
+		quit(1)
+		return
+	var source_mapped_hit: Dictionary = source_mapped_dispatch.get("debugHit", {})
+	if String(source_mapped_hit.get("code", "")) != "debugger_quickjs_vm_breakpoint_pause":
+		printerr("quickjs_vm_debugger_source_mapped_breakpoint_code_invalid:%s" % JSON.stringify(source_mapped_hit))
+		quit(1)
+		return
+	if String(source_mapped_hit.get("sourceMapIdentity", "")) != String(source_mapped_breakpoint.get("sourcePath", "")):
+		printerr("quickjs_vm_debugger_source_mapped_breakpoint_identity_invalid:%s" % JSON.stringify(source_mapped_hit))
+		quit(1)
+		return
+
+	runtime.call("resume_debugger")
+	runtime.call("clear_debug_breakpoints")
 	var vm_breakpoint := {
 		"sourcePath": String(record.get("sourcePath", "")),
 		"generatedSourcePath": generated_source_path,
