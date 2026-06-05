@@ -22,7 +22,7 @@
 - 完整最终商业级全平台闭合。
 - iOS/macOS 目标平台已经验收完成。
 - V8/JSC 已经作为可选择商业后端实装。
-- 完整 QuickJS inspector 级调试器、QuickJS 原生 locals 枚举和全后端调试一致性已经完成。
+- 完整 QuickJS inspector 级调试器、V8 inspector 级协议能力和全后端调试一致性已经完成。
 
 ## 2. 已闭合能力
 
@@ -88,11 +88,11 @@
 - QuickJS-ng debug hook 已接入 `JSDebugHookInfo`，可记录 generated line/column/source。
 - VM 单步暂停、VM 源码行 step、TS 源码行 VM breakpoint 到 generated VM 位置的标准 source map 反向解析已纳入 `test:godot-quickjs-vm-debugger`。
 - VM pause 调用栈来自 QuickJS exception stack，并标注 `callStackCompleteness=quickjs-exception-stack`。
-- 变量快照标注 `variableCompleteness=ts-instance-snapshot` 和 `vmLocalVariables=unavailable`，避免把 TS instance 快照误声明为 QuickJS 原生 locals。
-- 协议快照 `quickjsVmDebugHook.localVariables` 已明确标注 `nativeLocalsAvailable=false`、`nativeLocalsCompleteness=unavailable`、`unavailableReason=quickjs-ng-debug-hook-does-not-expose-frame-locals` 和 `commercialBlocker=quickjs-native-locals-enumeration`，把 QuickJS 原生 locals 枚举作为显式未闭合项。
+- 变量快照标注 `variableCompleteness=ts-instance-and-native-locals-snapshot` 和 `vmLocalVariables=available`，区分 TS instance 成员快照与 QuickJS 原生 args/locals 只读快照。
+- 协议快照 `quickjsVmDebugHook.localVariables` 已明确标注 `nativeLocalsAvailable=true` 和 `nativeLocalsCompleteness=args-and-locals-readonly-snapshot`，用于证明当前 QuickJS-ng VM pause 时可取得 arguments 与局部变量只读快照。
 - VM breakpoint 的 `hitCondition` 断点策略矩阵基础已验证，按一次 JS dispatch 计数，避免同一源码行多个 opcode 提前消耗命中次数。
 
-状态：已具备 QuickJS VM 源码行暂停/单步基础、VM pause 调用栈、变量树来源标注和 hitCondition 断点策略矩阵基础；仍未闭合 QuickJS 原生 locals 枚举、V8 inspector 级协议能力和全后端调试一致性。
+状态：已具备 QuickJS VM 源码行暂停/单步基础、VM pause 调用栈、变量树来源标注、QuickJS 原生 args/locals 只读快照和 hitCondition 断点策略矩阵基础；仍未闭合完整 QuickJS inspector 级调试器、V8 inspector 级协议能力和全后端调试一致性。
 
 ### 编辑器调试工作台
 
@@ -188,7 +188,7 @@ npm run test:godot-macos-embedded-export
 1. iOS 目标设备验收。
 2. macOS 目标机导出和启动验收。
 3. V8/JSC 原生后端实装与真实运行门禁。
-4. QuickJS 原生 locals 枚举、V8 inspector 级协议能力和全后端调试一致性。
+4. V8 inspector 级协议能力和全后端调试一致性。
 5. 更大规模真实商业项目的长时间 soak、设备侧内存曲线采样和线上性能阈值校准。
 
 ## 6. 声明边界

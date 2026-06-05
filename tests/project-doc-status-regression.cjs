@@ -8,11 +8,11 @@ const path = require("node:path");
 const root = path.resolve(__dirname, "..");
 const basketballMigration = fs.readFileSync(
   path.join(root, "docs/project/puerts-basketball-godot-migration.md"),
-  "utf8"
+  "utf8",
 );
 const godotSideAudit = fs.readFileSync(
   path.join(root, "docs/project/godot-side-commercial-readiness-audit.md"),
-  "utf8"
+  "utf8",
 );
 const readme = fs.readFileSync(path.join(root, "README.md"), "utf8");
 
@@ -35,11 +35,13 @@ assert.match(basketballMigration, /Godot 编辑器 TS Host 商业基线/);
 assert.match(godotSideAudit, /VM pause 调用栈/);
 assert.match(godotSideAudit, /变量树来源标注/);
 assert.match(godotSideAudit, /hitCondition 断点策略矩阵/);
-assert.match(godotSideAudit, /QuickJS 原生 locals 枚举/);
+assert.match(godotSideAudit, /QuickJS 原生 args\/locals 只读快照/);
 assert.match(godotSideAudit, /quickjsVmDebugHook\.localVariables/);
-assert.match(godotSideAudit, /nativeLocalsAvailable=false/);
-assert.match(godotSideAudit, /quickjs-ng-debug-hook-does-not-expose-frame-locals/);
-assert.match(godotSideAudit, /quickjs-native-locals-enumeration/);
+assert.match(godotSideAudit, /nativeLocalsAvailable=true/);
+assert.match(godotSideAudit, /args-and-locals-readonly-snapshot/);
+assert.doesNotMatch(godotSideAudit, /nativeLocalsAvailable=false/);
+assert.doesNotMatch(godotSideAudit, /quickjs-ng-debug-hook-does-not-expose-frame-locals/);
+assert.doesNotMatch(godotSideAudit, /quickjs-native-locals-enumeration/);
 assert.doesNotMatch(godotSideAudit, /QuickJS VM 源码行级暂停、源码行级单步和完整局部变量树已经完成/);
 assert.doesNotMatch(godotSideAudit, /QuickJS VM 源码行级暂停、源码行级单步和完整局部变量树。/);
 assert.doesNotMatch(readme, /窄业务命令 demo/);
