@@ -298,7 +298,7 @@ function renderMarkdown(model) {
     "## 最终闭合仍需证据",
     "",
     ...model.requiredFinalClosureEvidence.map(item => `- ${item}`),
-    "- QuickJS VM 调试当前已具备 VM pause 调用栈、源码行 step、TS 源码行 VM breakpoint、变量树来源标注和 hitCondition 断点策略矩阵基础；调试协议已通过 quickjsVmDebugHook.localVariables 明确标注 nativeLocalsAvailable=false、unavailableReason=quickjs-ng-debug-hook-does-not-expose-frame-locals、commercialBlocker=quickjs-native-locals-enumeration；最终仍需 QuickJS 原生 locals 枚举、V8 inspector 级协议能力和全后端调试一致性证据。",
+    "- QuickJS VM 调试当前已具备 VM pause 调用栈、源码行 step、TS 源码行 VM breakpoint、变量树来源标注、hitCondition 断点策略矩阵和 QuickJS 原生 locals 只读快照；调试协议已通过 quickjsVmDebugHook.localVariables 明确标注 nativeLocalsAvailable=true、nativeLocalsCompleteness=args-and-locals-readonly-snapshot；最终仍需 V8 inspector 级协议能力和全后端调试一致性证据。",
     "",
   ].join("\n");
 }
@@ -316,9 +316,16 @@ function renderClosedEvidenceRows(closedEvidence) {
     return [];
   }
   const evidence = closedEvidence.manifestFullMatrix;
-  return [
+  const rows = [
     `| \`manifestFullMatrix\` | ${evidence.status} | \`npm run ${evidence.gate}\` | 微信 \`${evidence.wechat}\`；抖音 \`${evidence.douyin}\` |`,
   ];
+  if (closedEvidence.quickjsVmStepDebugger) {
+    const debuggerEvidence = closedEvidence.quickjsVmStepDebugger;
+    rows.push(
+      `| \`quickjsVmStepDebugger\` | ${debuggerEvidence.status} | \`npm run ${debuggerEvidence.gate}\` | ${debuggerEvidence.evidence} ${debuggerEvidence.localVariablesProtocol} nativeLocalsAvailable=${debuggerEvidence.nativeLocalsAvailable} nativeLocalsCompleteness=${debuggerEvidence.nativeLocalsCompleteness} |`,
+    );
+  }
+  return rows;
 }
 
 function formatPlatform(platform) {

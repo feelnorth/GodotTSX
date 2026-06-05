@@ -1130,12 +1130,25 @@ typedef void JSPromiseHook(JSContext *ctx, JSPromiseHookType type,
 JS_EXTERN void JS_SetPromiseHook(JSRuntime *rt, JSPromiseHook promise_hook,
                                  void *opaque);
 
+typedef struct JSDebugLocalVariableInfo {
+    const char *name;
+    const char *scope;
+    const char *value_preview;
+    const char *value_type;
+    int index;
+    int value_available;
+} JSDebugLocalVariableInfo;
+
 typedef struct JSDebugHookInfo {
     int64_t pc;
     int opcode;
     int line_num;
     int col_num;
     const char *filename;
+    const JSDebugLocalVariableInfo *local_variables;
+    int local_variable_count;
+    int native_locals_available;
+    const char *native_locals_completeness;
 } JSDebugHookInfo;
 
 typedef int JSDebugHook(JSContext *ctx, const JSDebugHookInfo *info, void *opaque);

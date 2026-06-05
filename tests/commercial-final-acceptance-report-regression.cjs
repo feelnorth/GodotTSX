@@ -98,9 +98,16 @@ assert.deepEqual(
   ],
 );
 
-for (const pendingId of ["ios-device", "macos-runner", "v8-backend", "jsc-backend", "quickjs-vm-step-debugger"]) {
+for (const pendingId of ["ios-device", "macos-runner", "v8-backend", "jsc-backend"]) {
   assert.ok(report.remainingWork.some(item => item.id === pendingId), `最终报告必须保留未闭合项：${pendingId}`);
 }
+assert.ok(
+  !report.remainingWork.some(item => item.id === "quickjs-vm-step-debugger"),
+  "quickjs-vm-step-debugger must not remain in final report remainingWork after native locals snapshots are available.",
+);
+assert.ok(report.closedEvidence.quickjsVmStepDebugger, "final report must include quickjsVmStepDebugger closed evidence.");
+assert.equal(report.closedEvidence.quickjsVmStepDebugger.nativeLocalsAvailable, true);
+assert.equal(report.closedEvidence.quickjsVmStepDebugger.nativeLocalsCompleteness, "args-and-locals-readonly-snapshot");
 
 assert.match(markdown, /# 最终商业验收报告/);
 assert.match(markdown, /当前可通知人工验收范围/);
@@ -118,9 +125,8 @@ assert.match(markdown, /变量树来源/);
 assert.match(markdown, /hitCondition 断点策略矩阵/);
 assert.match(markdown, /QuickJS 原生 locals/);
 assert.match(markdown, /localVariables/);
-assert.match(markdown, /nativeLocalsAvailable=false/);
-assert.match(markdown, /quickjs-ng-debug-hook-does-not-expose-frame-locals/);
-assert.match(markdown, /quickjs-native-locals-enumeration/);
+assert.match(markdown, /nativeLocalsAvailable=true/);
+assert.match(markdown, /args-and-locals-readonly-snapshot/);
 assert.doesNotMatch(markdown, /QuickJS VM 源码行级暂停\/单步和完整局部变量树仍是调试器增强项/);
 assert.doesNotMatch(markdown, /MVP|fallback|�|锟|鍟|妗|璁|楠|闂|乣|乄|涓|寰|鎶|鏈|€/);
 

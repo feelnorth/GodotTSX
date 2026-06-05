@@ -21,6 +21,11 @@ assert.match(quickjsHeader, /int64_t\s+pc/);
 assert.match(quickjsHeader, /int\s+line_num/);
 assert.match(quickjsHeader, /int\s+col_num/);
 assert.match(quickjsHeader, /const char \*filename/);
+assert.match(quickjsHeader, /typedef struct JSDebugLocalVariableInfo/);
+assert.match(quickjsHeader, /const JSDebugLocalVariableInfo \*local_variables/);
+assert.match(quickjsHeader, /int\s+local_variable_count/);
+assert.match(quickjsHeader, /native_locals_available/);
+assert.match(quickjsHeader, /native_locals_completeness/);
 assert.match(quickjsHeader, /typedef int JSDebugHook\(JSContext \*ctx, const JSDebugHookInfo \*info, void \*opaque\)/);
 assert.match(quickjsHeader, /JS_SetDebugHook\(JSRuntime \*rt, JSDebugHook \*cb, void \*opaque\)/);
 
@@ -29,20 +34,22 @@ assert.match(quickjsSource, /debug_opaque/);
 assert.match(quickjsSource, /static int find_line_num\(JSContext \*ctx, JSFunctionBytecode \*b,\s*uint32_t pc_value, int \*col\);/);
 assert.match(quickjsSource, /js_call_debug_hook/);
 assert.match(quickjsSource, /find_line_num\(ctx,\s*b,\s*pc_offset/);
+assert.match(quickjsSource, /build_debug_hook_local_variables/);
+assert.match(quickjsSource, /JSStackFrame \*sf = ctx->rt->current_stack_frame/);
+assert.match(quickjsSource, /sf->var_buf == NULL/);
 assert.match(quickjsSource, /JS_ThrowInternalError\(ctx,\s*"JsBradge QuickJS debug hook pause"/);
 assert.match(quickjsSource, /JS_SetDebugHook\(JSRuntime \*rt, JSDebugHook \*cb, void \*opaque\)/);
 
-const pending = boundary.notClosed.find((entry) => entry.id === "quickjs-vm-step-debugger");
-assert.ok(pending, "quickjs-vm-step-debugger boundary item is required.");
-assert.notEqual(pending.status, "closed");
-assert.match(pending.reason, /VM hook/);
-assert.match(pending.reason, /VM 单步暂停基础/);
-assert.match(pending.reason, /VM 源码行 step 基础/);
-assert.match(pending.reason, /source map 回源位置/);
-assert.match(pending.reason, /TS 源码行 VM breakpoint 到 generated VM 位置/);
-assert.match(pending.reason, /标准 source map 反向解析/);
-assert.match(pending.reason, /VM pause 调用栈/);
-assert.match(pending.reason, /变量树来源/);
-assert.match(pending.reason, /断点策略矩阵/);
+assert.ok(
+  !boundary.notClosed.some((entry) => entry.id === "quickjs-vm-step-debugger"),
+  "quickjs-vm-step-debugger must not remain in notClosed once native locals snapshots are exposed.",
+);
+const debuggerEvidence = boundary.closedEvidence.quickjsVmStepDebugger;
+assert.ok(debuggerEvidence, "quickjs-vm-step-debugger closed evidence is required.");
+assert.equal(debuggerEvidence.status, "closed-current-platform-baseline");
+assert.equal(debuggerEvidence.gate, "test:godot-ts-debugger-boundary-controls");
+assert.equal(debuggerEvidence.localVariablesProtocol, "quickjsVmDebugHook.localVariables");
+assert.equal(debuggerEvidence.nativeLocalsAvailable, true);
+assert.equal(debuggerEvidence.nativeLocalsCompleteness, "args-and-locals-readonly-snapshot");
 
 console.log("QuickJS VM debug hook regression passed.");

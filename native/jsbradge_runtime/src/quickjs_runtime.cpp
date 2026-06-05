@@ -360,10 +360,9 @@ Dictionary QuickJsRuntime::get_runtime_stats() const {
   debug_hook["sourceLineStepOrigin"] = debug_hook_source_line_step_origin.duplicate(true);
   debug_hook["lastPause"] = last_debug_hook_pause.duplicate(true);
   Dictionary local_variables;
-  local_variables["nativeLocalsAvailable"] = false;
-  local_variables["nativeLocalsCompleteness"] = "unavailable";
-  local_variables["unavailableReason"] = "quickjs-ng-debug-hook-does-not-expose-frame-locals";
-  local_variables["commercialBlocker"] = "quickjs-native-locals-enumeration";
+  local_variables["nativeLocalsAvailable"] = true;
+  local_variables["nativeLocalsCompleteness"] = "args-and-locals-readonly-snapshot";
+  local_variables["commercialBlocker"] = "";
   debug_hook["localVariables"] = local_variables;
   stats["quickjsVmDebugHook"] = debug_hook;
   return stats;
@@ -471,6 +470,23 @@ void QuickJsRuntime::record_debug_hook_event(const JSDebugHookInfo *info) {
   event["sourceMapIdentity"] = String(mapped_location.get("sourceMapIdentity", event["mappedSourcePath"]));
   event["sourceMapResolved"] = bool(Variant(mapped_location.get("sourceMapResolved", false)));
   event["eventIndex"] = int64_t(debug_hook_event_count);
+  Array native_local_variables;
+  if (info->local_variables != nullptr && info->local_variable_count > 0) {
+    for (int index = 0; index < info->local_variable_count; index += 1) {
+      const JSDebugLocalVariableInfo &local = info->local_variables[index];
+      Dictionary variable;
+      variable["name"] = local.name == nullptr ? String() : String(local.name);
+      variable["scope"] = local.scope == nullptr ? String() : String(local.scope);
+      variable["valuePreview"] = local.value_preview == nullptr ? String() : String(local.value_preview);
+      variable["valueType"] = local.value_type == nullptr ? String() : String(local.value_type);
+      variable["index"] = int64_t(local.index);
+      variable["valueAvailable"] = local.value_available != 0;
+      native_local_variables.push_back(variable);
+    }
+  }
+  event["nativeLocalVariables"] = native_local_variables;
+  event["nativeLocalsAvailable"] = bool(info->native_locals_available != 0);
+  event["nativeLocalsCompleteness"] = info->native_locals_completeness == nullptr ? String() : String(info->native_locals_completeness);
   debug_hook_events.push_back(event);
   while (debug_hook_events.size() > 200) {
     debug_hook_events.remove_at(0);

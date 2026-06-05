@@ -43,6 +43,15 @@ const boundary = {
       wechat: "godot-js-bridge-demo/build/wechatgame/jsbradge.package.json#/commercialManifest",
       douyin: "godot-js-bridge-demo/build/douyingame/jsbradge.package.json#/commercialManifest",
     },
+    quickjsVmStepDebugger: {
+      status: "closed-current-platform-baseline",
+      gate: "test:godot-ts-debugger-boundary-controls",
+      evidence:
+        "VM pause 调用栈、源码行 step、TS 源码行 VM breakpoint、hitCondition 断点策略矩阵和 QuickJS 原生 args/locals 只读快照已通过自动门禁。",
+      localVariablesProtocol: "quickjsVmDebugHook.localVariables",
+      nativeLocalsAvailable: true,
+      nativeLocalsCompleteness: "args-and-locals-readonly-snapshot",
+    },
   },
   automaticGates: [
     {
@@ -134,11 +143,6 @@ const boundary = {
       status: "not-implemented",
       reason: "JavaScriptCore 仍是后续原生 JS runtime 后端实装项，当前不能作为可选商业完成后端。",
     },
-    {
-      id: "quickjs-vm-step-debugger",
-      status: "not-implemented",
-      reason: "当前已具备生命周期边界断点、插桩源码行断点、QuickJS VM hook 基础设施、VM 单步暂停基础、VM 源码行 step 基础、generated 位置与 source map 回源位置标准化、TS 源码行 VM breakpoint 到 generated VM 位置的标准 source map 反向解析、VM pause 调用栈、变量树来源标注和 hitCondition 断点策略矩阵基础；调试协议已通过 quickjsVmDebugHook.localVariables 明确标注 nativeLocalsAvailable=false、unavailableReason=quickjs-ng-debug-hook-does-not-expose-frame-locals、commercialBlocker=quickjs-native-locals-enumeration；完整 QuickJS VM step debugger 的 QuickJS 原生 locals 枚举、V8 inspector 级协议能力和全后端调试一致性仍未闭合。",
-    },
   ],
   claimPolicy: {
     canClaimCurrentCommercialBaseline: true,
@@ -189,6 +193,7 @@ function renderMarkdown(model) {
     "| ID | 状态 | 门禁 | 证据 |",
     "| --- | --- | --- | --- |",
     `| \`manifestFullMatrix\` | ${model.closedEvidence.manifestFullMatrix.status} | \`npm run ${model.closedEvidence.manifestFullMatrix.gate}\` | 微信 \`${model.closedEvidence.manifestFullMatrix.wechat}\`；抖音 \`${model.closedEvidence.manifestFullMatrix.douyin}\` |`,
+    `| \`quickjsVmStepDebugger\` | ${model.closedEvidence.quickjsVmStepDebugger.status} | \`npm run ${model.closedEvidence.quickjsVmStepDebugger.gate}\` | ${model.closedEvidence.quickjsVmStepDebugger.evidence} ${model.closedEvidence.quickjsVmStepDebugger.localVariablesProtocol} nativeLocalsAvailable=${model.closedEvidence.quickjsVmStepDebugger.nativeLocalsAvailable} nativeLocalsCompleteness=${model.closedEvidence.quickjsVmStepDebugger.nativeLocalsCompleteness} |`,
     "",
     "## 自动门禁",
     "",

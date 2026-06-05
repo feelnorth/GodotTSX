@@ -83,12 +83,27 @@ func _init() -> void:
 		quit(1)
 		return
 	var vm_variables: Dictionary = dispatch.get("variables", {})
-	if String(vm_variables.get("vmLocalVariables", "")) != "unavailable":
+	if String(vm_variables.get("vmLocalVariables", "")) != "available":
 		printerr("quickjs_vm_debugger_vm_locals_availability_missing:%s" % JSON.stringify(vm_variables))
 		quit(1)
 		return
-	if String(vm_variables.get("variableCompleteness", "")) != "ts-instance-snapshot":
+	if String(vm_variables.get("variableCompleteness", "")) != "ts-instance-and-native-locals-snapshot":
 		printerr("quickjs_vm_debugger_variable_completeness_missing:%s" % JSON.stringify(vm_variables))
+		quit(1)
+		return
+	var native_locals: Array = debug_hit.get("nativeLocalVariables", [])
+	if native_locals.is_empty():
+		printerr("quickjs_vm_debugger_native_locals_missing:%s" % JSON.stringify(debug_hit))
+		quit(1)
+		return
+	var has_context_argument := false
+	for local in native_locals:
+		var local_entry: Dictionary = local
+		if String(local_entry.get("name", "")) == "context" and String(local_entry.get("scope", "")) == "argument":
+			has_context_argument = true
+			break
+	if !has_context_argument:
+		printerr("quickjs_vm_debugger_context_argument_missing:%s" % JSON.stringify(native_locals))
 		quit(1)
 		return
 
@@ -107,19 +122,15 @@ func _init() -> void:
 		printerr("quickjs_vm_debugger_local_variables_capability_missing:%s" % JSON.stringify(hook_stats))
 		quit(1)
 		return
-	if bool(local_variables_capability.get("nativeLocalsAvailable", true)) != false:
+	if bool(local_variables_capability.get("nativeLocalsAvailable", false)) != true:
 		printerr("quickjs_vm_debugger_native_locals_availability_invalid:%s" % JSON.stringify(local_variables_capability))
 		quit(1)
 		return
-	if String(local_variables_capability.get("nativeLocalsCompleteness", "")) != "unavailable":
+	if String(local_variables_capability.get("nativeLocalsCompleteness", "")) != "args-and-locals-readonly-snapshot":
 		printerr("quickjs_vm_debugger_native_locals_completeness_invalid:%s" % JSON.stringify(local_variables_capability))
 		quit(1)
 		return
-	if String(local_variables_capability.get("unavailableReason", "")) != "quickjs-ng-debug-hook-does-not-expose-frame-locals":
-		printerr("quickjs_vm_debugger_native_locals_reason_invalid:%s" % JSON.stringify(local_variables_capability))
-		quit(1)
-		return
-	if String(local_variables_capability.get("commercialBlocker", "")) != "quickjs-native-locals-enumeration":
+	if String(local_variables_capability.get("commercialBlocker", "")) != "":
 		printerr("quickjs_vm_debugger_native_locals_blocker_invalid:%s" % JSON.stringify(local_variables_capability))
 		quit(1)
 		return

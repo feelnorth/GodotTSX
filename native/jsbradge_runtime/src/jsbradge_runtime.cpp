@@ -1132,6 +1132,14 @@ Dictionary JsBradgeRuntime::make_debugger_paused_event(const String &event_type,
     debug_pause_reason["code"] = "debugger_paused_event";
   }
   Dictionary variables = inspect_debug_variables(payload);
+  if (hit.has("nativeLocalVariables") && Variant(hit["nativeLocalVariables"]).get_type() == Variant::ARRAY) {
+    Array native_local_variables = hit["nativeLocalVariables"];
+    if (!native_local_variables.is_empty()) {
+      variables["nativeLocalVariables"] = native_local_variables.duplicate(true);
+      variables["vmLocalVariables"] = "available";
+      variables["variableCompleteness"] = "ts-instance-and-native-locals-snapshot";
+    }
+  }
   debug_pause_reason["variables"] = variables.duplicate(true);
   publish_debug_snapshot(make_debug_snapshot_from_pause(event_type, payload, hit, variables));
   Dictionary result;

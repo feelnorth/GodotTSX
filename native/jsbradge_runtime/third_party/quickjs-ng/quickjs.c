@@ -2135,6 +2135,118 @@ void JS_SetDebugHook(JSRuntime *rt, JSDebugHook *cb, void *opaque)
 static int find_line_num(JSContext *ctx, JSFunctionBytecode *b,
                          uint32_t pc_value, int *col);
 
+static const char *debug_hook_value_type(JSValueConst value)
+{
+    if (JS_IsUndefined(value))
+        return "undefined";
+    if (JS_IsNull(value))
+        return "null";
+    if (JS_IsBool(value))
+        return "boolean";
+    if (JS_IsNumber(value))
+        return "number";
+    if (JS_IsString(value))
+        return "string";
+    if (JS_IsObject(value))
+        return "object";
+    switch (JS_VALUE_GET_NORM_TAG(value)) {
+    case JS_TAG_UNINITIALIZED:
+        return "uninitialized";
+    case JS_TAG_SYMBOL:
+        return "symbol";
+    case JS_TAG_BIG_INT:
+    case JS_TAG_SHORT_BIG_INT:
+        return "bigint";
+    default:
+        return "unknown";
+    }
+}
+
+static bool debug_hook_can_preview_value(JSValueConst value)
+{
+    return JS_IsUndefined(value) || JS_IsNull(value) || JS_IsBool(value) ||
+           JS_IsNumber(value) || JS_IsString(value);
+}
+
+static void set_debug_hook_local_variable(JSContext *ctx,
+                                          JSDebugLocalVariableInfo *local,
+                                          JSAtom name,
+                                          const char *scope,
+                                          int index,
+                                          JSValueConst value)
+{
+    local->name = JS_AtomToCString(ctx, name);
+    local->scope = scope;
+    local->index = index;
+    local->value_type = debug_hook_value_type(value);
+    local->value_available = debug_hook_can_preview_value(value) ? 1 : 0;
+    local->value_preview = NULL;
+    if (local->value_available) {
+        local->value_preview = JS_ToCString(ctx, value);
+    }
+}
+
+static JSDebugLocalVariableInfo *build_debug_hook_local_variables(JSContext *ctx,
+                                                                  JSFunctionBytecode *b,
+                                                                  JSStackFrame *sf,
+                                                                  int *count)
+{
+    int total_count;
+    JSDebugLocalVariableInfo *locals;
+    int local_index = 0;
+
+    *count = 0;
+    if (ctx == NULL || b == NULL || sf == NULL)
+        return NULL;
+
+    total_count = b->arg_count + (sf->var_buf == NULL ? 0 : b->var_count);
+    if (total_count <= 0)
+        return NULL;
+
+    locals = js_mallocz(ctx, sizeof(*locals) * total_count);
+    if (locals == NULL)
+        return NULL;
+
+    for (int i = 0; i < b->arg_count; i++) {
+        JSValueConst value = i < sf->arg_count && sf->arg_buf != NULL ? sf->arg_buf[i] : JS_UNDEFINED;
+        set_debug_hook_local_variable(ctx,
+                                      &locals[local_index],
+                                      b->vardefs[i].var_name,
+                                      "argument",
+                                      i,
+                                      value);
+        local_index++;
+    }
+    for (int i = 0; sf->var_buf != NULL && i < b->var_count; i++) {
+        set_debug_hook_local_variable(ctx,
+                                      &locals[local_index],
+                                      b->vardefs[b->arg_count + i].var_name,
+                                      "local",
+                                      i,
+                                      sf->var_buf[i]);
+        local_index++;
+    }
+
+    *count = local_index;
+    return locals;
+}
+
+static void free_debug_hook_local_variables(JSContext *ctx,
+                                            JSDebugLocalVariableInfo *locals,
+                                            int count)
+{
+    if (locals == NULL)
+        return;
+
+    for (int i = 0; i < count; i++) {
+        if (locals[i].name != NULL)
+            JS_FreeCString(ctx, locals[i].name);
+        if (locals[i].value_preview != NULL)
+            JS_FreeCString(ctx, locals[i].value_preview);
+    }
+    js_free(ctx, locals);
+}
+
 static int js_call_debug_hook(JSContext *ctx, JSFunctionBytecode *b, const uint8_t *pc)
 {
     if (ctx->rt->debug_hook == NULL || b == NULL || pc == NULL)
@@ -2144,15 +2256,23 @@ static int js_call_debug_hook(JSContext *ctx, JSFunctionBytecode *b, const uint8
     int pc_offset = (int)(pc - b->byte_code_buf);
     int line_num = find_line_num(ctx, b, pc_offset, &col_num);
     const char *filename = JS_AtomToCString(ctx, b->filename);
+    JSStackFrame *sf = ctx->rt->current_stack_frame;
+    int local_variable_count = 0;
+    JSDebugLocalVariableInfo *local_variables = build_debug_hook_local_variables(ctx, b, sf, &local_variable_count);
     JSDebugHookInfo info = {
         .pc = pc_offset,
         .opcode = *pc,
         .line_num = line_num,
         .col_num = col_num,
         .filename = filename != NULL ? filename : "",
+        .local_variables = local_variables,
+        .local_variable_count = local_variable_count,
+        .native_locals_available = local_variable_count > 0,
+        .native_locals_completeness = "args-and-locals-readonly-snapshot",
     };
 
     int ret = ctx->rt->debug_hook(ctx, &info, ctx->rt->debug_opaque);
+    free_debug_hook_local_variables(ctx, local_variables, local_variable_count);
     if (filename != NULL)
         JS_FreeCString(ctx, filename);
     if (ret != 0) {

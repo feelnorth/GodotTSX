@@ -122,11 +122,18 @@ for (const manualId of ["wechat-basketball", "douyin-basketball", "windows-baske
   assert.equal(item.status, "passed");
 }
 
-for (const pendingId of ["ios-device", "macos-runner", "v8-backend", "jsc-backend", "quickjs-vm-step-debugger"]) {
+for (const pendingId of ["ios-device", "macos-runner", "v8-backend", "jsc-backend"]) {
   const item = boundary.notClosed.find(entry => entry.id === pendingId);
   assert.ok(item, `notClosed should include ${pendingId}`);
   assert.notEqual(item.status, "closed");
 }
+assert.ok(
+  !boundary.notClosed.some(entry => entry.id === "quickjs-vm-step-debugger"),
+  "quickjs-vm-step-debugger must be closed for the current platform baseline once native locals snapshots are available.",
+);
+assert.ok(boundary.closedEvidence.quickjsVmStepDebugger, "quickjsVmStepDebugger closed evidence is required.");
+assert.equal(boundary.closedEvidence.quickjsVmStepDebugger.nativeLocalsAvailable, true);
+assert.equal(boundary.closedEvidence.quickjsVmStepDebugger.nativeLocalsCompleteness, "args-and-locals-readonly-snapshot");
 
 assert.match(markdown, /# 商业验收边界清单/);
 assert.match(markdown, /自动门禁/);
@@ -139,9 +146,8 @@ assert.match(markdown, /原生 QuickJS-ng soak 与内存趋势门禁/);
 assert.match(markdown, /未闭合项/);
 assert.match(markdown, /不得声明完整最终商业级全平台闭合/);
 assert.match(markdown, /localVariables/);
-assert.match(markdown, /nativeLocalsAvailable=false/);
-assert.match(markdown, /quickjs-ng-debug-hook-does-not-expose-frame-locals/);
-assert.match(markdown, /quickjs-native-locals-enumeration/);
+assert.match(markdown, /nativeLocalsAvailable=true/);
+assert.match(markdown, /args-and-locals-readonly-snapshot/);
 assert.ok(
   !boundary.claimPolicy.requiredFinalClosureEvidence.some(item => /manifest/i.test(item)),
   "manifest full matrix evidence is closed and must not remain in requiredFinalClosureEvidence.",
