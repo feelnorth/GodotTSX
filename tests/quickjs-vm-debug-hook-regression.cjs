@@ -41,5 +41,8 @@ assert.match(pending.reason, /VM 源码行 step 基础/);
 assert.match(pending.reason, /source map 回源位置/);
 assert.match(pending.reason, /TS 源码行 VM breakpoint 到 generated VM 位置/);
 assert.match(pending.reason, /标准 source map 反向解析/);
+assert.match(pending.reason, /VM pause 调用栈/);
+assert.match(pending.reason, /变量树来源/);
+assert.match(pending.reason, /断点策略矩阵/);
 
 console.log("QuickJS VM debug hook regression passed.");

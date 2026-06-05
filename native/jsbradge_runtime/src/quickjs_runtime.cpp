@@ -249,6 +249,7 @@ Dictionary QuickJsRuntime::clear_debug_hook_breakpoint(const Dictionary &breakpo
 
 void QuickJsRuntime::clear_debug_hook_breakpoints() {
   debug_hook_breakpoints.clear();
+  debug_hook_turn_counted_breakpoints.clear();
   debug_hook_step_mode = false;
   debug_hook_source_line_step_mode = false;
   debug_hook_source_line_step_origin.clear();
@@ -280,6 +281,10 @@ Dictionary QuickJsRuntime::step_debug_hook_source_line(const Dictionary &origin)
   result["enabled"] = debug_hook_enabled;
   result["origin"] = debug_hook_source_line_step_origin.duplicate(true);
   return result;
+}
+
+void QuickJsRuntime::reset_debug_hook_turn_state() {
+  debug_hook_turn_counted_breakpoints.clear();
 }
 
 Dictionary QuickJsRuntime::resolve_source_location_to_generated(const Dictionary &source_location) const {
@@ -328,6 +333,7 @@ void QuickJsRuntime::clear_debug_hook_pause_state() {
   debug_hook_step_mode = false;
   debug_hook_source_line_step_mode = false;
   debug_hook_source_line_step_origin.clear();
+  debug_hook_turn_counted_breakpoints.clear();
   last_debug_hook_pause.clear();
 }
 
@@ -409,6 +415,7 @@ void QuickJsRuntime::dispose() {
   clear_source_maps();
   debug_hook_events.clear();
   debug_hook_breakpoints.clear();
+  debug_hook_turn_counted_breakpoints.clear();
   debug_hook_step_mode = false;
   debug_hook_source_line_step_mode = false;
   debug_hook_source_line_step_origin.clear();
@@ -525,7 +532,11 @@ bool QuickJsRuntime::should_pause_for_debug_hook_event(const Dictionary &event) 
     if (breakpoint_column > 0 && event_column < breakpoint_column) {
       continue;
     }
+    if (debug_hook_turn_counted_breakpoints.has(key)) {
+      continue;
+    }
 
+    debug_hook_turn_counted_breakpoints.push_back(key);
     const int64_t hit_count = int64_t(breakpoint.get("hitCount", 0)) + 1;
     const int64_t hit_condition = int64_t(breakpoint.get("hitCondition", 0));
     breakpoint["hitCount"] = hit_count;

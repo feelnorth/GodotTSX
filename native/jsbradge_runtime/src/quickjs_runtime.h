@@ -32,6 +32,7 @@ public:
   void clear_debug_hook_breakpoints();
   Dictionary step_debug_hook();
   Dictionary step_debug_hook_source_line(const Dictionary &origin);
+  void reset_debug_hook_turn_state();
   Dictionary resolve_source_location_to_generated(const Dictionary &source_location) const;
   Dictionary get_last_debug_hook_pause() const;
   void clear_last_debug_hook_pause();
@@ -74,6 +75,7 @@ private:
   bool debug_hook_step_mode = false;
   bool debug_hook_source_line_step_mode = false;
   Dictionary debug_hook_source_line_step_origin;
+  Array debug_hook_turn_counted_breakpoints;
   Dictionary last_debug_hook_pause;
 };
 

@@ -375,6 +375,7 @@ Dictionary JsBradgeRuntime::dispatch_behaviour_event(const Dictionary &event) {
   }
   Dictionary vm_pause = quickjs.get_last_debug_hook_pause();
   if (!vm_pause.is_empty()) {
+    Dictionary vm_error = quickjs.get_last_error();
     quickjs.clear_last_debug_hook_pause();
     Dictionary vm_hit = vm_pause.duplicate(true);
     vm_hit["code"] = String(vm_hit.get("code", "debugger_quickjs_vm_pause"));
@@ -384,6 +385,14 @@ Dictionary JsBradgeRuntime::dispatch_behaviour_event(const Dictionary &event) {
     vm_hit["handle"] = String(payload.get("handle", ""));
     vm_hit["pauseOnHit"] = true;
     vm_hit["quickjsVmDebugHook"] = true;
+    if (vm_error.has("stackFrames") && Variant(vm_error["stackFrames"]).get_type() == Variant::ARRAY) {
+      Array stack_frames = vm_error["stackFrames"];
+      if (!stack_frames.is_empty()) {
+        vm_hit["callStack"] = stack_frames.duplicate(true);
+        vm_hit["callStackCompleteness"] = "quickjs-exception-stack";
+        vm_hit["exceptionMessage"] = String(vm_error.get("message", ""));
+      }
+    }
     recent_debug_hits.push_back(vm_hit.duplicate(true));
     while (recent_debug_hits.size() > 200) {
       recent_debug_hits.remove_at(0);
@@ -458,6 +467,7 @@ Dictionary JsBradgeRuntime::call_ts_instance(const String &event_type, const Dic
   Dictionary event;
   event["type"] = event_type;
   event["payload"] = payload.duplicate(true);
+  quickjs.reset_debug_hook_turn_state();
   return quickjs.call_function("__jsbradgeNativeDispatch", event);
 }
 
@@ -680,6 +690,12 @@ Dictionary JsBradgeRuntime::inspect_debug_variables(const Dictionary &query) {
         variable_tree.push_back(entry);
       }
       result["variableTree"] = variable_tree;
+    }
+    if (!result.has("variableCompleteness")) {
+      result["variableCompleteness"] = "ts-instance-snapshot";
+    }
+    if (!result.has("vmLocalVariables")) {
+      result["vmLocalVariables"] = "unavailable";
     }
     return result;
   }
@@ -1218,7 +1234,11 @@ Dictionary JsBradgeRuntime::make_debug_snapshot_from_pause(
   frame["className"] = String(payload.get("className", ""));
 
   Array frames;
-  frames.push_back(frame);
+  if (hit.has("callStack") && Variant(hit["callStack"]).get_type() == Variant::ARRAY && !Array(hit["callStack"]).is_empty()) {
+    frames = Array(hit["callStack"]).duplicate(true);
+  } else {
+    frames.push_back(frame);
+  }
 
   Array scope_tree;
   Dictionary locals = variables.get("locals", Dictionary());
@@ -1226,6 +1246,7 @@ Dictionary JsBradgeRuntime::make_debug_snapshot_from_pause(
     Dictionary locals_scope;
     locals_scope["name"] = "locals";
     locals_scope["kind"] = "scope";
+    locals_scope["completeness"] = "ts-dispatch-context";
     locals_scope["values"] = locals.duplicate(true);
     scope_tree.push_back(locals_scope);
   }
@@ -1234,6 +1255,7 @@ Dictionary JsBradgeRuntime::make_debug_snapshot_from_pause(
     Dictionary members_scope;
     members_scope["name"] = "members";
     members_scope["kind"] = "scope";
+    members_scope["completeness"] = String(variables.get("variableCompleteness", "ts-instance-snapshot"));
     members_scope["values"] = members.duplicate(true);
     scope_tree.push_back(members_scope);
   }
@@ -1242,6 +1264,7 @@ Dictionary JsBradgeRuntime::make_debug_snapshot_from_pause(
     Dictionary variables_scope;
     variables_scope["name"] = "variables";
     variables_scope["kind"] = "scope";
+    variables_scope["completeness"] = String(variables.get("variableCompleteness", "ts-instance-snapshot"));
     variables_scope["children"] = variable_tree.duplicate(true);
     scope_tree.push_back(variables_scope);
   }

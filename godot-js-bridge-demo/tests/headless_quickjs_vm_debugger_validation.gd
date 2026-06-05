@@ -68,6 +68,29 @@ func _init() -> void:
 		printerr("quickjs_vm_debugger_mapped_source_missing:%s" % JSON.stringify(debug_hit))
 		quit(1)
 		return
+	var vm_call_stack: Array = debug_hit.get("callStack", [])
+	if vm_call_stack.size() < 2:
+		printerr("quickjs_vm_debugger_call_stack_too_shallow:%s" % JSON.stringify(debug_hit))
+		quit(1)
+		return
+	var top_frame: Dictionary = vm_call_stack[0]
+	if String(top_frame.get("sourceMapIdentity", "")).is_empty() or int(top_frame.get("generatedLine", top_frame.get("line", 0))) <= 0:
+		printerr("quickjs_vm_debugger_call_stack_frame_mapping_invalid:%s" % JSON.stringify(top_frame))
+		quit(1)
+		return
+	if String(debug_hit.get("callStackCompleteness", "")) != "quickjs-exception-stack":
+		printerr("quickjs_vm_debugger_call_stack_completeness_missing:%s" % JSON.stringify(debug_hit))
+		quit(1)
+		return
+	var vm_variables: Dictionary = dispatch.get("variables", {})
+	if String(vm_variables.get("vmLocalVariables", "")) != "unavailable":
+		printerr("quickjs_vm_debugger_vm_locals_availability_missing:%s" % JSON.stringify(vm_variables))
+		quit(1)
+		return
+	if String(vm_variables.get("variableCompleteness", "")) != "ts-instance-snapshot":
+		printerr("quickjs_vm_debugger_variable_completeness_missing:%s" % JSON.stringify(vm_variables))
+		quit(1)
+		return
 
 	var protocol: Dictionary = runtime.call("get_debug_protocol_snapshot")
 	if protocol.get("debuggerPaused", false) != true:
@@ -152,6 +175,32 @@ func _init() -> void:
 		return
 	if String(source_mapped_hit.get("sourceMapIdentity", "")) != String(source_mapped_breakpoint.get("sourcePath", "")):
 		printerr("quickjs_vm_debugger_source_mapped_breakpoint_identity_invalid:%s" % JSON.stringify(source_mapped_hit))
+		quit(1)
+		return
+
+	runtime.call("resume_debugger")
+	runtime.call("clear_debug_breakpoints")
+	var hit_condition_breakpoint := source_mapped_breakpoint.duplicate(true)
+	hit_condition_breakpoint["hitCondition"] = 2
+	var set_hit_condition_breakpoint: Dictionary = runtime.call("set_debug_breakpoint", hit_condition_breakpoint)
+	if int(set_hit_condition_breakpoint.get("breakpoint", {}).get("normalizedHitCondition", 0)) != 2:
+		printerr("quickjs_vm_debugger_hit_condition_normalization_invalid:%s" % JSON.stringify(set_hit_condition_breakpoint))
+		quit(1)
+		return
+	var hit_condition_first_result := _dispatch_update(runtime, record)
+	if hit_condition_first_result.get("dispatchResult", {}).get("paused", false) == true:
+		printerr("quickjs_vm_debugger_hit_condition_first_should_not_pause:%s" % JSON.stringify(hit_condition_first_result))
+		quit(1)
+		return
+	var hit_condition_second_result := _dispatch_update(runtime, record)
+	var hit_condition_second_dispatch: Dictionary = hit_condition_second_result.get("dispatchResult", {})
+	if hit_condition_second_dispatch.get("paused", false) != true:
+		printerr("quickjs_vm_debugger_hit_condition_second_should_pause:%s" % JSON.stringify(hit_condition_second_result))
+		quit(1)
+		return
+	var hit_condition_hit: Dictionary = hit_condition_second_dispatch.get("debugHit", {})
+	if hit_condition_hit.get("vmHookBreakpoint", false) != true or int(hit_condition_hit.get("hitCount", 0)) != 2:
+		printerr("quickjs_vm_debugger_hit_condition_hit_invalid:%s" % JSON.stringify(hit_condition_hit))
 		quit(1)
 		return
 
