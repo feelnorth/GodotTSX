@@ -17,10 +17,10 @@ JsBradge 的最终验收目标是：开发者可以像使用 Puerts/uLua 一样�
 
 - 微信平台 SDK/API：`platform-sdk-closed`，由 Puerts `WX_*` 入口矩阵和微信 SDK 回归测试约束。
 - 商业 TS Authoring：`authoring-closed`，编辑器、Windows、Android、微信、抖音包资源链路已有门禁。
-- Renderer：`renderer-blocked` / `renderer-investigating`，`godot-webgl-direct` 在微信 WebGL2 下受 `GL_MAX_FRAGMENT_UNIFORM_VECTORS (261)` 与 Godot Compatibility shader 限制阻断。
+- Renderer：`renderer-closed`，当前微信篮球 profile 已按 `godot-webgl-direct` 在微信开发者工具验收通过：Godot Web/WASM 启动、真实 Godot 画面可见、点击投篮链路进入 Godot/TS，且拒绝 marker、DirectVisual、canvas 业务重绘和平台输入绕过。
 - 最终商业闭合：未闭合。
 
-当前结论：Renderer 未闭合，最终商业闭合未闭合。
+当前结论：微信当前商业基线已闭合；iOS/macOS 设备验收、V8/JSC 后端实装和全平台最终闭合仍未闭合。
 
 微信侧只负责平台适配、资源、输入、生命周期、日志与启动验证；游戏业务逻辑仍由 Godot 场景和 TS Behaviour/PAPI 驱动。禁止把 marker、DirectVisual、fallback 或 canvas 业务重绘写成商业结果。
 
@@ -36,7 +36,7 @@ JsBradge 的最终验收目标是：开发者可以像使用 Puerts/uLua 一样�
 - remote `.pck` 生成包已通过本机微信开发者工具 CLI 打开/关闭烟测；本地 `.pck` 包只保留为结构回归，不作为 runtime/manual 验收包。
 - 设置真实小游戏 AppID 和远程 Godot 资源基址后，生成包可通过本机微信开发者工具 CLI `preview` 并产出二维码/preview info。
 - 远程 `.pck` 已可发布到本机 nginx 热更目录，并通过 HTTP 下载 size/hash 校验；DevTools runtime smoke 可在启动前自动发布远程资源。
-- 商业示例脚本和阶段性 Node/Godot 回归；最终“每个导出接口自动化接口测试”必须等商业功能闭环完成后统一生成。
+- 商业示例脚本和阶段性 Node/Godot 回归；导出接口、Variant、Signal、生命周期、生成 wrapper 和真实 Godot API dump 已纳入自动化接口测试矩阵。
 
 ## 后续商业化里程碑
 
@@ -55,8 +55,8 @@ JsBradge 的最终验收目标是：开发者可以像使用 Puerts/uLua 一样�
 - 已完成：本机微信开发者工具 CLI 可打开并关闭生成的 `build/wechatgame` 工程包。
 - 已完成：设置 `WECHAT_MINIGAME_APPID` 和 `WECHAT_MINIGAME_REMOTE_ASSET_BASE_URL` 后，本机微信开发者工具 CLI 可执行 `preview` 并输出二维码与 preview info；本次验证中直接打包 Godot WASM 会触发 4MB 代码包限制，远程 `.wasm/.pck` 模式后预览包为 664817 bytes。
 - 已完成：远程 `.pck` 可发布到本地热更目录，并通过本地 HTTP 热更地址下载校验；历史报告曾启动到 `godot-started` 并出现 `papi-smoke-passed`，该记录只作为 runtime smoke 历史证据，不作为 Renderer 或最终商业闭合依据。
-- 项目接入项：继续在真机验证 JS VM 到 Godot WASM 的 `papi.*` 调用通道、触摸输入、WebGL、音频和文件系统。
-- 项目接入项：把远程 `.wasm/.pck` 上传到真实 HTTPS/CDN 域名并配置微信合法域名，继续执行真机扫码、上传前检查和模拟器内 WebGL/音频/输入/文件系统运行验证。
+- 项目接入项：发布前继续执行真实微信开发者工具/真机验收，重点复验触摸输入、WebGL、音频、文件系统、远程资源、启动诊断和商业 release report。
+- 项目接入项：正式上线前把远程 `.wasm/.pck` 上传到真实 HTTPS/CDN 域名并配置微信合法域名，执行扫码、上传前检查和目标机型兼容验证。
 
 ### M3：生命周期与内存管理
 
@@ -71,8 +71,8 @@ JsBradge 的最终验收目标是：开发者可以像使用 Puerts/uLua 一样�
 ### M5：商业开发体验
 
 - 已完成：商业示例脚本。
-- 已完成：导出接口自动化测试和类型导出静态断言。
-- 项目接入项：热更新或脚本更新策略、source map、性能 profiling 和迁移指南。
+- 已完成：导出接口自动化测试、类型导出静态断言和迁移指南。
+- 项目接入项：热更新或脚本更新策略、source map 深度调试、性能 profiling 和 iOS/macOS 验收。
 
 ## 当前 Change 要求
 

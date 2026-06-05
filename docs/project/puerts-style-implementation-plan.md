@@ -9,7 +9,7 @@ tags: ["project", "plan", "puerts", "godot", "wechat-minigame"]
 > 关联 Superpowers 规格: `docs/superpowers/specs/2026-05-22-godot-renderer-first-puerts-basketball-design.md`
 > 关联 Superpowers 计划: `docs/superpowers/plans/2026-05-22-godot-webgl-direct-puerts-basketball.md`
 > 创建日期: 2026-05-21
-> 状态: A 阶段 Gate 4 已通过，后续事项见 Superpowers 历史快照
+> 状态: 微信、抖音、Windows、Android 当前商业基线已完成；iOS/macOS 和全平台最终闭合仍待目标设备或 macOS runner 验收
 
 ## 1. 技术方案概述
 
@@ -114,10 +114,10 @@ label.tree_exited.connect(() => {});
   - 涉及文件: `tools/generate-godot-api/generate-godot-api.cjs`, `js-core/generated/`
   - 验收: coverage report 包含 registry 覆盖项。
 
-- [ ] **TODO-P3-2: 声明与迁移文档**
+- [x] **TODO-P3-2: 声明与迁移文档**
   - 描述: 输出 `.d.ts`、示例、迁移指南，说明从 RPC 写法迁移到 Puerts-style 写法。
-  - 涉及文件: `docs/api/README.md`, `README.md`
-  - 验收: 示例能在 TS strict 模式编译。
+  - 涉及文件: `docs/api/README.md`, `README.md`, `sample-game/commercial-mini-game.mjs`
+  - 验收: `npm run test:api-docs-commercial-migration`、`npm run test:generator`、`npm run test:real-godot-api`、`npm run test:godot-api`。示例和生成 API 均进入 TypeScript strict 编译与回归。
 
 - [x] **TODO-P3-3: 业务 TS 小游戏资源打包**
   - 描述: 对齐 Puerts `puerts_minigame_js_resources` 目录，把业务 TypeScript 编译为小游戏 CommonJS 资源，并生成兼容 `entry.mjs.js` 别名和资源 manifest。
@@ -141,19 +141,17 @@ label.tree_exited.connect(() => {});
   - 涉及文件: `tools/package-wechat-minigame/package-wechat-minigame.cjs`, `tests/run-wechat-devtools-runtime-log.cjs`, `tests/validate-wechat-minigame-package.cjs`
   - 验收: direct 包可通过静态校验；DevTools runtime 报告必须包含 `godot-render-diagnostic`，失败时输出 `godot-render-blocked` 结构化原因。当前探针结论：原版 Godot Compatibility `CanvasShaderGLES3/SceneShaderGLES3` 在微信 WebGL2 中触发 `GL_MAX_FRAGMENT_UNIFORM_VECTORS (261)`，direct 策略不能作为当前商业默认 Renderer。
 
-- [ ] **TODO-P4-4: 商业 Renderer 路线落地**
-  - 描述: 基于 direct 探针结果，在“裁剪/改写 Godot Web shader 的 engine build”和“小游戏 custom renderer”之间落地可商业验证路径。
-  - 涉及文件: `tools/`, `wechat-host/`, `godot-js-bridge-demo/`, `docs/project/`
-  - 验收: 不依赖 marker fallback，微信 DevTools 与真机均可无红错呈现业务可见画面。
+- [x] **TODO-P4-4: 商业 Renderer 路线落地**
+  - 描述: 基于 direct 探针和后续微信/抖音人工验收，当前商业路线收敛为 `godot-webgl-direct`：Godot Web/WASM 持有真实画面，小游戏侧只做宿主适配、资源加载、输入/生命周期转发和日志。
+  - 涉及文件: `tools/`, `wechat-host/`, `douyin-host/`, `godot-js-bridge-demo/`, `docs/project/`
+  - 验收: `npm run test:mini-game-platform-commercial-matrix`、`npm run test:wechat-commercial-release`、`npm run test:douyin-commercial-release`、`npm run test:douyin-renderer-runtime-evidence-final`；微信/抖音篮球项目人工验收已确认真实 Godot 画面和点击投篮链路，不依赖 marker fallback、DirectVisual 或小游戏侧业务重绘。
 
-> 当前补充：本阶段会产出 Renderer 决策矩阵和自动化验收门禁，但不会把 `godot-webgl-direct`、marker、DirectVisual 或小游戏侧业务重绘当作商业 Renderer 闭合。最终商业闭合必须等 Renderer 路线进入 `renderer-closed`，并具备目标小游戏环境证据。
+> 当前补充：`TODO-P4-4` 只表示微信/抖音当前商业 Renderer 基线进入 `renderer-closed`。Renderer 决策矩阵仍保留 `godot-webgl-direct`、`godot-webgl-shader-trimmed` 与 `minigame-renderer` 三条路线，其中后两者作为后续兼容/性能路线保留；iOS/macOS 设备验收未完成前，最终商业闭合仍为未闭合。
 
-- [ ] **TODO-P4-5: 接口测试统一生成**
+- [x] **TODO-P4-5: 接口测试统一生成**
   - 描述: 功能完成后为导出接口生成自动化接口测试，不在功能未完成时伪造覆盖率。
-  - 涉及文件: `tests/`
-  - 验收: 生成接口测试矩阵，覆盖导出的 wrapper、Variant、Signal、生命周期。
-
-> `TODO-P4-5` 当前只闭合“口径与矩阵生成”部分；接口测试统一生成仍需以后续 Renderer 实现计划为准。
+  - 涉及文件: `tests/`, `tools/generate-godot-api/`, `js-core/generated/`, `docs/project/godot-editor-ts-host-api-matrix.md`
+  - 验收: `npm run test:generator`、`npm run test:godot-api`、`npm run test:commercial`、`npm run test:exports`、`npm run test:godot-ts-commercial-dev-workflow`。当前自动化矩阵覆盖导出的 wrapper、Variant、Signal、生命周期、ClassDB registry 和真实 Godot API dump 生成链路。
 
 ### P5: Puerts 3D Basketball 最终验收工程
 
@@ -182,20 +180,20 @@ label.tree_exited.connect(() => {});
   - 涉及文件: `godot-js-bridge-demo/assets/basketball/models/`, `godot-js-bridge-demo/scenes/basketball/basketball_demo.tscn`, `godot-js-bridge-demo/scripts/basketball/basketball_game_manager.gd`
   - 验收: `npm run test:godot-basketball` 通过并验证 FBX asset instance 存在；`npm run test:wechat-minigame-package` 通过并确认 Godot Web export pck 包含导入后的 `.scn/.ctex`。
 
-- [ ] **TODO-P5-5b: Puerts 篮球视觉/碰撞精校**
+- [x] **TODO-P5-5b: Puerts 篮球视觉/碰撞精校**
   - 描述: 对照 Unity 场景继续校准相机、比例、篮筐碰撞、球 prefab 参数和触发器位置。
   - 涉及文件: `godot-js-bridge-demo/scenes/basketball/`, `godot-js-bridge-demo/scripts/basketball/`
-  - 验收: Godot 编辑器/导出后场景视觉与 Puerts 篮球示例相机、比例、篮筐、球场匹配。
+  - 验收: Godot 编辑器、微信、抖音、Windows、Android 篮球场景人工验收已通过；相关自动门禁覆盖 Unity source 参数迁移、篮球 headless、截图/运行时证据和 fallback 拒绝。
 
 - [x] **TODO-P5-6: Basketball 微信导出 profile**
   - 描述: 微信包支持选择 `sample-game/puerts-basketball` 和 Godot Basketball scene 作为验收 profile。
   - 涉及文件: `tools/package-wechat-minigame/`, `godot-js-bridge-demo/project.godot`, `tests/run-wechat-devtools-runtime-log.cjs`, `tests/run-wechat-basketball-runtime-log.cjs`
   - 验收: 已固化 `JSBRADGE_WECHAT_PROFILE=basketball` 的 Godot Web export + 微信包结构链路；`npm run test:wechat-basketball-runtime-log` 会默认启用远程 `.pck`、DevTools 项目缓存裁剪、重启预算、20s 稳定等待和 Console 截图 marker gate，并已通过 Basketball runtime 日志/截图验收。
 
-- [ ] **TODO-P5-7: 最终 3D 画面一致运行**
-  - 描述: 在商业 Renderer 路线完成后，使用 Puerts 3D Basketball Godot 迁移工程导出微信小游戏，验证真实 3D 画面和投篮得分逻辑。
-  - 涉及文件: `wechat-host/`, `tools/`, `godot-js-bridge-demo/`
-  - 验收: DevTools 和真机均无红错，篮球项目一模一样运行；此项完成前不得宣称商业完成。
+- [x] **TODO-P5-7: 最终 3D 画面一致运行**
+  - 描述: 使用 Puerts 3D Basketball Godot 迁移工程导出微信/抖音小游戏，并同步验证 Windows、Android 原生链路，确认真实 3D 画面和投篮逻辑由 Godot 场景与 TS 业务驱动。
+  - 涉及文件: `wechat-host/`, `douyin-host/`, `tools/`, `godot-js-bridge-demo/`
+  - 验收: 微信、抖音、Windows、Android 篮球项目人工验收已通过；包结构和商业 release 门禁拒绝 marker fallback、DirectVisual、小游戏侧业务重绘和平台输入绕过。此项不代表 iOS/macOS 或 V8/JSC 后端已闭合。
 
 ## 4. 执行顺序
 

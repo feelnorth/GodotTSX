@@ -55,7 +55,8 @@ assert.match(wechatReleaseTool, /Renderer 未闭合/);
 assert.match(wechatReleaseTool, /validation\/fallback/);
 assert.match(wechatReleaseTool, /marker fallback|direct visual overlay|DirectVisual/);
 
-assert.match(wechatPlan, /Renderer 未闭合/);
+assert.match(wechatPlan, /renderer-closed/);
+assert.match(wechatPlan, /微信当前商业基线已闭合/);
 assert.match(wechatPlan, /SDK\/API/);
 assert.doesNotMatch(wechatPlan, /最新 DevTools 仍有 Console 红错/);
 
