@@ -138,6 +138,10 @@ assert.match(markdown, /QuickJS-ng 内存采样/);
 assert.match(markdown, /原生 QuickJS-ng soak 与内存趋势门禁/);
 assert.match(markdown, /未闭合项/);
 assert.match(markdown, /不得声明完整最终商业级全平台闭合/);
+assert.match(markdown, /localVariables/);
+assert.match(markdown, /nativeLocalsAvailable=false/);
+assert.match(markdown, /quickjs-ng-debug-hook-does-not-expose-frame-locals/);
+assert.match(markdown, /quickjs-native-locals-enumeration/);
 assert.ok(
   !boundary.claimPolicy.requiredFinalClosureEvidence.some(item => /manifest/i.test(item)),
   "manifest full matrix evidence is closed and must not remain in requiredFinalClosureEvidence.",

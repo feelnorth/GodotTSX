@@ -298,7 +298,7 @@ function renderMarkdown(model) {
     "## 最终闭合仍需证据",
     "",
     ...model.requiredFinalClosureEvidence.map(item => `- ${item}`),
-    "- QuickJS VM 调试当前已具备 VM pause 调用栈、源码行 step、TS 源码行 VM breakpoint、变量树来源标注和 hitCondition 断点策略矩阵基础；最终仍需 QuickJS 原生 locals 枚举、V8 inspector 级协议能力和全后端调试一致性证据。",
+    "- QuickJS VM 调试当前已具备 VM pause 调用栈、源码行 step、TS 源码行 VM breakpoint、变量树来源标注和 hitCondition 断点策略矩阵基础；调试协议已通过 quickjsVmDebugHook.localVariables 明确标注 nativeLocalsAvailable=false、unavailableReason=quickjs-ng-debug-hook-does-not-expose-frame-locals、commercialBlocker=quickjs-native-locals-enumeration；最终仍需 QuickJS 原生 locals 枚举、V8 inspector 级协议能力和全后端调试一致性证据。",
     "",
   ].join("\n");
 }

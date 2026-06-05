@@ -60,7 +60,7 @@
 | `macos-runner` | pending-runner | 需要 macOS runner 或目标机执行 macOS/iOS 相关导出验收。 |
 | `v8-backend` | not-implemented | V8 仍是后续原生 JS runtime 后端实装项，当前不能作为可选商业完成后端。 |
 | `jsc-backend` | not-implemented | JavaScriptCore 仍是后续原生 JS runtime 后端实装项，当前不能作为可选商业完成后端。 |
-| `quickjs-vm-step-debugger` | not-implemented | 当前已具备生命周期边界断点、插桩源码行断点、QuickJS VM hook 基础设施、VM 单步暂停基础、VM 源码行 step 基础、generated 位置与 source map 回源位置标准化、TS 源码行 VM breakpoint 到 generated VM 位置的标准 source map 反向解析、VM pause 调用栈、变量树来源标注和 hitCondition 断点策略矩阵基础；完整 QuickJS VM step debugger 的 QuickJS 原生 locals 枚举、V8 inspector 级协议能力和全后端调试一致性仍未闭合。 |
+| `quickjs-vm-step-debugger` | not-implemented | 当前已具备生命周期边界断点、插桩源码行断点、QuickJS VM hook 基础设施、VM 单步暂停基础、VM 源码行 step 基础、generated 位置与 source map 回源位置标准化、TS 源码行 VM breakpoint 到 generated VM 位置的标准 source map 反向解析、VM pause 调用栈、变量树来源标注和 hitCondition 断点策略矩阵基础；调试协议已通过 quickjsVmDebugHook.localVariables 明确标注 nativeLocalsAvailable=false、unavailableReason=quickjs-ng-debug-hook-does-not-expose-frame-locals、commercialBlocker=quickjs-native-locals-enumeration；完整 QuickJS VM step debugger 的 QuickJS 原生 locals 枚举、V8 inspector 级协议能力和全后端调试一致性仍未闭合。 |
 
 ## 声明策略
 

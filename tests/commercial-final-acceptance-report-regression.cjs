@@ -117,6 +117,10 @@ assert.match(markdown, /VM pause 调用栈/);
 assert.match(markdown, /变量树来源/);
 assert.match(markdown, /hitCondition 断点策略矩阵/);
 assert.match(markdown, /QuickJS 原生 locals/);
+assert.match(markdown, /localVariables/);
+assert.match(markdown, /nativeLocalsAvailable=false/);
+assert.match(markdown, /quickjs-ng-debug-hook-does-not-expose-frame-locals/);
+assert.match(markdown, /quickjs-native-locals-enumeration/);
 assert.doesNotMatch(markdown, /QuickJS VM 源码行级暂停\/单步和完整局部变量树仍是调试器增强项/);
 assert.doesNotMatch(markdown, /MVP|fallback|�|锟|鍟|妗|璁|楠|闂|乣|乄|涓|寰|鎶|鏈|€/);
 
