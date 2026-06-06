@@ -123,6 +123,8 @@ assertStrictCommercialReleaseSummary(reportResult.report, "wechat");
 const reportPath = path.join(root, ".generated-checks", "wechat-commercial-release", "wechat-commercial-release.md");
 assert.ok(fs.existsSync(reportPath), "Missing commercial release report.");
 const report = fs.readFileSync(reportPath, "utf8");
+assertNoMojibake("wechat commercial release report source", fs.readFileSync(path.join(root, "tools", "wechat-commercial-release", "report-commercial-release.cjs"), "utf8"));
+assertNoMojibake("wechat commercial release report", report);
 assert.match(report, /微信商业发布验收/);
 assert.match(report, /远程资源/);
 assert.match(report, /## Godot 微信小游戏商业 SDK/);
@@ -161,6 +163,7 @@ assert.doesNotMatch(report, /canvas fallback|marker fallback/i);
 assert.doesNotMatch(report, /wechat-canvas-visual-ready|marker fallback|marker-fallback|direct visual overlay|directVisual\w*Overlay/i);
 
 const missingGodotSdkSection = renderGodotSdkSection({ godotSdk: {} }).join("\n");
+assertNoMojibake("missing Godot SDK section", missingGodotSdkSection);
 assert.match(missingGodotSdkSection, /SDK 版本：`未声明`/);
 assert.match(missingGodotSdkSection, /入口：`未声明`/);
 assert.ok(missingGodotSdkSection.includes("未声明"));
@@ -175,12 +178,21 @@ const nonBooleanCapabilitySection = renderGodotSdkSection({
     },
   },
 }).join("\n");
+assertNoMojibake("non-boolean Godot SDK section", nonBooleanCapabilitySection);
 assert.match(nonBooleanCapabilitySection, /\| strictTrue \| 已接入 \|/);
 assert.match(nonBooleanCapabilitySection, /\| strictFalse \| 未接入 \|/);
 assert.match(nonBooleanCapabilitySection, /\| stringFalse \| 未接入 \|/);
 assert.doesNotMatch(nonBooleanCapabilitySection, /\| stringFalse \| 已接入 \|/);
 
 console.log("WeChat commercial release regression passed.");
+
+function assertNoMojibake(label, text) {
+  assert.doesNotMatch(
+    text,
+    /锟|鍟|鍘|鍚|绔|涓|闈|瀹|瑕|鏍|戠|乄|乣|丄|乵|€|璇|楠|闂|鎶|鏈|寰|鐗|鍏|妯|鑳|闃|绂|杩|銆/u,
+    `${label} must not contain mojibake text.`,
+  );
+}
 
 function ensureCommercialPackage() {
   fs.rmSync(controlledRemoteOutputDir, { recursive: true, force: true });
