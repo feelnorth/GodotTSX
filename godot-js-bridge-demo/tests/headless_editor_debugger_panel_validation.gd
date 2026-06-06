@@ -43,7 +43,9 @@ func _init() -> void:
 		"_on_export_profile_file_pressed",
 		"_on_import_profile_file_pressed",
 		"_on_export_debug_session_file_pressed",
+		"_on_import_debug_session_file_pressed",
 		"_export_debug_session_file",
+		"_import_debug_session_file",
 		"_on_set_breakpoint_pressed",
 		"_on_clear_breakpoints_pressed",
 		"_on_pause_pressed",
@@ -350,6 +352,46 @@ func _init() -> void:
 		printerr("editor_debugger_panel_session_watch_results_missing:%s" % JSON.stringify(session_payload))
 		quit(1)
 		return
+	source_path_edit.text = ""
+	event_type_edit.text = ""
+	line_spin.value = 0
+	column_spin.value = 0
+	expression_edit.text = ""
+	panel.set("_last_watch_expression_result", {})
+	panel.call("_on_import_debug_session_file_pressed")
+	var session_import_result: Dictionary = JSON.parse_string(panel.get("_summary_output").text.split("\n", false, 1)[1])
+	if not session_import_result.get("ok", false):
+		printerr("editor_debugger_panel_import_session_failed:%s" % JSON.stringify(session_import_result))
+		quit(1)
+		return
+	if source_path_edit.text != "res://scripts/ts/EditorCommercialRuntimeDemo.ts":
+		printerr("editor_debugger_panel_import_session_source_invalid:%s" % source_path_edit.text)
+		quit(1)
+		return
+	if event_type_edit.text != "godot.behaviour.update":
+		printerr("editor_debugger_panel_import_session_event_invalid:%s" % event_type_edit.text)
+		quit(1)
+		return
+	if expression_edit.text != "startCount + 1; className":
+		printerr("editor_debugger_panel_import_session_watch_expression_invalid:%s" % expression_edit.text)
+		quit(1)
+		return
+	protocol_snapshot = panel.call("_build_debug_protocol_snapshot")
+	if protocol_snapshot.get("watchResults", {}).get("debugProtocolFeature", "") != "watch-expression-batch-readonly-evaluate":
+		printerr("editor_debugger_panel_import_session_watch_results_not_restored:%s" % JSON.stringify(protocol_snapshot))
+		quit(1)
+		return
+	var invalid_session_path := "user://jsbradge-debugger-panel-invalid-session.json"
+	var invalid_session_file := FileAccess.open(invalid_session_path, FileAccess.WRITE)
+	invalid_session_file.store_string("{\"schemaVersion\":\"wrong\"}")
+	invalid_session_file.close()
+	session_file_path_edit.text = invalid_session_path
+	panel.call("_on_import_debug_session_file_pressed")
+	var invalid_session_result: Dictionary = JSON.parse_string(panel.get("_summary_output").text.split("\n", false, 1)[1])
+	if invalid_session_result.get("ok", false) or invalid_session_result.get("error", "") != "debug_session_file_schema_invalid":
+		printerr("editor_debugger_panel_invalid_session_import_invalid:%s" % JSON.stringify(invalid_session_result))
+		quit(1)
+		return
 	if FileAccess.file_exists(profile_path):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(profile_path))
 	if FileAccess.file_exists(export_path):
@@ -358,6 +400,8 @@ func _init() -> void:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(corrupt_path))
 	if FileAccess.file_exists(session_path):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(session_path))
+	if FileAccess.file_exists(invalid_session_path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(invalid_session_path))
 
 	panel.queue_free()
 	print("editor_debugger_panel_validation_passed")

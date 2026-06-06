@@ -194,6 +194,11 @@ func _build_ui() -> void:
 	export_session_file_button.pressed.connect(_on_export_debug_session_file_pressed)
 	controls_row.add_child(export_session_file_button)
 
+	var import_session_file_button := Button.new()
+	import_session_file_button.text = "导入 Session 文件"
+	import_session_file_button.pressed.connect(_on_import_debug_session_file_pressed)
+	controls_row.add_child(import_session_file_button)
+
 	var clear_breakpoint_button := Button.new()
 	clear_breakpoint_button.text = "清除选中断点"
 	clear_breakpoint_button.pressed.connect(_on_clear_breakpoint_pressed)
@@ -471,6 +476,10 @@ func _on_import_profile_file_pressed() -> void:
 
 func _on_export_debug_session_file_pressed() -> void:
 	_write_json("debug_session_file_export", _export_debug_session_file(_session_file_path_edit.text))
+
+
+func _on_import_debug_session_file_pressed() -> void:
+	_write_json("debug_session_file_import", _import_debug_session_file(_session_file_path_edit.text))
 
 
 func _on_script_selected(_index: int) -> void:
@@ -951,6 +960,46 @@ func _export_debug_session_file(file_path: String) -> Dictionary:
 		"schemaVersion": String(session_file.get("schemaVersion", "")),
 		"path": normalized_path,
 		"profileName": String(session_file.get("profileName", ""))
+	}
+
+
+func _import_debug_session_file(file_path: String) -> Dictionary:
+	var normalized_path := file_path.strip_edges()
+	if normalized_path.is_empty():
+		return {"ok": false, "error": "debug_session_file_path_required"}
+	if not FileAccess.file_exists(normalized_path):
+		return {"ok": false, "error": "debug_session_file_not_found", "path": normalized_path}
+	var file := FileAccess.open(normalized_path, FileAccess.READ)
+	if file == null:
+		return {"ok": false, "error": "debug_session_file_open_failed", "path": normalized_path}
+	var parser := JSON.new()
+	var parse_error := parser.parse(file.get_as_text())
+	if parse_error != OK:
+		return {"ok": false, "error": "debug_session_file_invalid_json", "path": normalized_path}
+	if not (parser.data is Dictionary):
+		return {"ok": false, "error": "debug_session_file_invalid_json", "path": normalized_path}
+	var session_file := _metadata_dictionary(parser.data)
+	if String(session_file.get("schemaVersion", "")) != "jsbradge-debug-session-file-v1":
+		return {"ok": false, "error": "debug_session_file_schema_invalid", "path": normalized_path}
+	var debug_config := _metadata_dictionary(session_file.get("debugConfig", {}))
+	if String(debug_config.get("schemaVersion", "")) != "jsbradge-debug-config-v1":
+		return {"ok": false, "error": "debug_session_debug_config_schema_invalid", "path": normalized_path}
+	var protocol_snapshot := _metadata_dictionary(session_file.get("debugProtocolSnapshot", {}))
+	if String(protocol_snapshot.get("protocolVersion", "")) != "jsbradge-debug-v1":
+		return {"ok": false, "error": "debug_session_protocol_schema_invalid", "path": normalized_path}
+	_apply_debug_config_snapshot(JSON.stringify(debug_config))
+	_last_snapshot = protocol_snapshot.duplicate(true)
+	_last_watch_expression_result = _metadata_dictionary(protocol_snapshot.get("watchResults", {}))
+	if session_file.has("profileName"):
+		_profile_name_edit.text = String(session_file.get("profileName", _profile_name_edit.text)).strip_edges()
+	if session_file.has("profileFilePath"):
+		_profile_file_path_edit.text = String(session_file.get("profileFilePath", _profile_file_path_edit.text)).strip_edges()
+	_render_snapshot(_build_debug_protocol_snapshot())
+	return {
+		"ok": true,
+		"schemaVersion": String(session_file.get("schemaVersion", "")),
+		"path": normalized_path,
+		"profileName": _profile_name_edit.text.strip_edges()
 	}
 
 

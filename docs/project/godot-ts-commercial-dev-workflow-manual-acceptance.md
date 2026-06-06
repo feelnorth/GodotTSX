@@ -165,7 +165,7 @@ editor_debug_boundary_controls_validation_passed
 20. 点击 `列出 Profile`，`Summary` 应显示当前本机已保存 profile 名称列表。
 21. 点击 `删除 Profile` 后，再用相同名称点击 `加载 Profile` 应返回 `profile_not_found`，不会恢复已删除配置。
 22. 在 `Profile 文件路径` 输入框填写 `user://jsbradge-debug-profile.json` 或项目约定路径，点击 `导出 Profile 文件` 应生成 `jsbradge-debug-profile-file-v1` 文件；删除本地同名 Profile 后点击 `导入 Profile 文件` 应恢复配置。导入损坏 JSON 应返回 `profile_file_invalid_json` 且不污染本地 store。
-23. 在 `Session 文件路径` 输入框填写 `user://jsbradge-debug-session.json` 或项目约定路径，点击 `导出 Session 文件` 应生成 `jsbradge-debug-session-file-v1` 文件，文件中应包含 `debugConfig.schemaVersion=jsbradge-debug-config-v1` 和 `debugProtocolSnapshot.protocolVersion=jsbradge-debug-v1`。
+23. 在 `Session 文件路径` 输入框填写 `user://jsbradge-debug-session.json` 或项目约定路径，点击 `导出 Session 文件` 应生成 `jsbradge-debug-session-file-v1` 文件，文件中应包含 `debugConfig.schemaVersion=jsbradge-debug-config-v1` 和 `debugProtocolSnapshot.protocolVersion=jsbradge-debug-v1`；修改当前字段后点击 `导入 Session 文件` 应恢复 debugConfig 字段和最近一次 `watchResults`。导入错误 schema 应返回 `debug_session_file_schema_invalid`。
 24. 运行场景或触发生命周期事件后，可通过 `刷新 Snapshot` 查看暂停状态和命中记录。
 25. 切换分栏确认 `Summary`、`Console`、`Diagnostics`、`Debug Hits`、`Variables`、`Source Lines`、`Raw Snapshot` 均可显示对应协议数据。
 26. 选中一个 TS instance 后点击 `变量快照`，`Variables` 分栏应显示 `inspect_debug_variables` 返回值。
@@ -174,7 +174,7 @@ editor_debug_boundary_controls_validation_passed
 29. 输入 `startCount = 100` 这类赋值表达式后点击 `Evaluate`，应返回 `debug_expression_side_effect_rejected`，再次点击 `变量快照` 时原字段值不应被修改。
 
 验收边界：
-- 面板是 runtime 调试协议工作台，已支持从 TS instance 的 `sourceMemberLines` 辅助设置源码行生命周期断点、打开对应 TS 源脚本、批量只读 watch expressions、导出 watch 结果面板协议快照、导入/导出调试配置快照，并保存、加载、列出、删除本机 Profile，且支持 Profile 文件迁移和 Session 文件归档；但不是完整源码编辑器内行号断点 UI。
+- 面板是 runtime 调试协议工作台，已支持从 TS instance 的 `sourceMemberLines` 辅助设置源码行生命周期断点、打开对应 TS 源脚本、批量只读 watch expressions、导出 watch 结果面板协议快照、导入/导出调试配置快照，并保存、加载、列出、删除本机 Profile，且支持 Profile 文件迁移和 Session 文件复现；但不是完整源码编辑器内行号断点 UI。
 - 当前 step 是生命周期事件边界级 step。
 - 当前变量快照和 watch expression 主要面向 TS 实例公开字段；watch expression 是只读辅助能力，不是任意 JS eval，也不允许副作用表达式。
 
