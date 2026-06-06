@@ -2,6 +2,7 @@
 
 const fs = require("fs");
 const path = require("path");
+const { FINAL_COMMERCIAL_BLOCKERS } = require("../../mini-game-host/shared-sdk/commercial-manifest.js");
 
 const UNDECLARED = "未声明";
 const COMMERCIAL_RENDER_STRATEGY = "godot-webgl-direct";
@@ -136,9 +137,7 @@ function createStrictCommercialReleaseSummary(targetPlatform) {
     targetPlatform,
     finalCommercialClosed: false,
     closedStages: ["A", "B"],
-    blockers: [
-      "ios-macos-validation-required",
-    ],
+    blockers: [...FINAL_COMMERCIAL_BLOCKERS],
     renderer: {
       godotWebglDirect: true,
       fallbackRejected: true,

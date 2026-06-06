@@ -5,7 +5,10 @@ const childProcess = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
-const { validateCommercialManifest } = require("../../mini-game-host/shared-sdk/commercial-manifest.js");
+const {
+  FINAL_COMMERCIAL_BLOCKERS,
+  validateCommercialManifest,
+} = require("../../mini-game-host/shared-sdk/commercial-manifest.js");
 
 const root = path.resolve(__dirname, "..", "..");
 const boundaryPath = "docs/project/commercial-acceptance-boundary.json";
@@ -324,7 +327,7 @@ function inspectDouyinManifest(relativePath) {
 function inspectReleaseSummary(id, relativePath) {
   const summary = readJson(relativePath);
   assertEqual(summary.finalCommercialClosed, false, `${id} finalCommercialClosed`);
-  assertEqual(summary.blockers?.[0], "ios-macos-validation-required", `${id} blocker`);
+  assertEqual(JSON.stringify(summary.blockers), JSON.stringify(FINAL_COMMERCIAL_BLOCKERS), `${id} blockers`);
 
   return {
     id,

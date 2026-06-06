@@ -6,6 +6,7 @@ const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
+const { FINAL_COMMERCIAL_BLOCKERS } = require("../mini-game-host/shared-sdk/commercial-manifest.js");
 
 const root = path.resolve(__dirname, "..");
 const packageDir = path.join(root, "godot-js-bridge-demo", "build", "douyingame");
@@ -107,7 +108,7 @@ assert.equal(manifest.commercialManifest.packageBoundary.noGameBusinessLogicInHo
 assert.equal(manifest.commercialManifest.packageBoundary.noFallbackAsCommercialResult, true);
 assert.equal(manifest.commercialManifest.currentPlatformCommercialBaselineClosed, true);
 assert.equal(manifest.commercialManifest.finalCommercialClosed, false);
-assert.deepEqual(manifest.commercialManifest.finalBlockers, ["ios-macos-validation-required"]);
+assert.deepEqual(manifest.commercialManifest.finalBlockers, FINAL_COMMERCIAL_BLOCKERS);
 assert.equal(manifest.profile.scriptBusinessOwner, "typescript");
 assert.match(manifest.profile.resourceSourceDir, /sample-game\/puerts-basketball$/);
 assert.equal(manifest.profile.scriptSlotResources.embeddedJsEngineIncluded, false);

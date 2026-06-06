@@ -3,6 +3,7 @@
 
 const fs = require("node:fs");
 const path = require("node:path");
+const { FINAL_COMMERCIAL_BLOCKERS } = require("../../mini-game-host/shared-sdk/commercial-manifest.js");
 
 const root = path.resolve(__dirname, "..", "..");
 const jsonPath = path.join(root, "docs", "project", "commercial-acceptance-boundary.json");
@@ -14,12 +15,7 @@ const boundary = {
   generatedBy: "tools/commercial-acceptance-boundary/generate-commercial-acceptance-boundary.cjs",
   finalCommercialClosed: false,
   finalCommercialBlocker: "ios-macos-validation-required",
-  finalCommercialBlockers: [
-    "ios-device-validation-required",
-    "macos-runner-validation-required",
-    "v8-backend-implementation-required",
-    "jsc-backend-implementation-required",
-  ],
+  finalCommercialBlockers: [...FINAL_COMMERCIAL_BLOCKERS],
   currentCommercialBaselineClosedPlatforms: [
     "godot-editor",
     "wechat",

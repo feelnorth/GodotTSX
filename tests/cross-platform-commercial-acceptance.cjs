@@ -5,6 +5,7 @@ const assert = require("node:assert/strict");
 const childProcess = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
+const { FINAL_COMMERCIAL_BLOCKERS } = require("../mini-game-host/shared-sdk/commercial-manifest.js");
 const runtimeBackend = require("../mini-game-host/shared-sdk/runtime-backend.js");
 
 const root = path.resolve(__dirname, "..");
@@ -146,9 +147,7 @@ function assertStrictCommercialReleaseSummary(summary, targetPlatform) {
   assert.equal(summary.targetPlatform, targetPlatform);
   assert.equal(summary.finalCommercialClosed, false);
   assert.deepEqual(summary.closedStages, ["A", "B"]);
-  assert.deepEqual(summary.blockers, [
-    "ios-macos-validation-required",
-  ]);
+  assert.deepEqual(summary.blockers, FINAL_COMMERCIAL_BLOCKERS);
   assert.deepEqual(summary.renderer, {
     godotWebglDirect: true,
     fallbackRejected: true,

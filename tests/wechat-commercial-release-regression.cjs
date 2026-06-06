@@ -5,6 +5,7 @@ const assert = require("assert");
 const childProcess = require("child_process");
 const fs = require("fs");
 const path = require("path");
+const { FINAL_COMMERCIAL_BLOCKERS } = require("../mini-game-host/shared-sdk/commercial-manifest.js");
 const {
   renderGodotSdkSection,
   writeWechatCommercialReleaseReport,
@@ -601,7 +602,7 @@ function assertStrictCommercialReleaseSummary(summary, targetPlatform) {
   assert.ok(!summary.blockers.includes("startup-diagnostics-manual-sampling-required"));
   assert.ok(!summary.blockers.includes("capability-matrix-method-table-only"));
   assert.ok(!summary.blockers.includes("manual-platform-validation-required"));
-  assert.ok(summary.blockers.includes("ios-macos-validation-required"));
+  assert.deepStrictEqual(summary.blockers, FINAL_COMMERCIAL_BLOCKERS);
   assert.deepStrictEqual(summary.renderer, {
     godotWebglDirect: true,
     fallbackRejected: true,

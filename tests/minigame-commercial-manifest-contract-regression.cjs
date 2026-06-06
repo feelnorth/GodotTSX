@@ -9,6 +9,7 @@ const root = path.resolve(__dirname, "..");
 const packageJson = readJson("package.json");
 const {
   createCommercialManifest,
+  FINAL_COMMERCIAL_BLOCKERS,
   validateCommercialManifest,
 } = require("../mini-game-host/shared-sdk/commercial-manifest.js");
 
@@ -39,7 +40,7 @@ for (const [id, manifestPath, expectedEngine] of [
   assert.equal(manifest.commercialManifest.packageBoundary.noFallbackAsCommercialResult, true);
   assert.equal(manifest.commercialManifest.currentPlatformCommercialBaselineClosed, true);
   assert.equal(manifest.commercialManifest.finalCommercialClosed, false);
-  assert.deepEqual(manifest.commercialManifest.finalBlockers, ["ios-macos-validation-required"]);
+  assert.deepEqual(manifest.commercialManifest.finalBlockers, FINAL_COMMERCIAL_BLOCKERS);
 }
 
 const sample = createCommercialManifest({

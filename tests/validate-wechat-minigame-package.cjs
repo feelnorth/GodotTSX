@@ -4,6 +4,7 @@ const crypto = require("crypto");
 const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
+const { FINAL_COMMERCIAL_BLOCKERS } = require("../mini-game-host/shared-sdk/commercial-manifest.js");
 const { validateGodotWebMiniGameTemplate } = require("../tools/godot-web-minigame-template/godot-web-minigame-template.cjs");
 const { resolveRenderStrategy } = require("../tools/wechat-render-strategies/wechat-render-strategies.cjs");
 
@@ -242,7 +243,7 @@ async function main() {
   assert.strictEqual(manifest.commercialManifest.packageBoundary.noFallbackAsCommercialResult, true);
   assert.strictEqual(manifest.commercialManifest.currentPlatformCommercialBaselineClosed, true);
   assert.strictEqual(manifest.commercialManifest.finalCommercialClosed, false);
-  assert.deepStrictEqual(manifest.commercialManifest.finalBlockers, ["ios-macos-validation-required"]);
+  assert.deepStrictEqual(manifest.commercialManifest.finalBlockers, FINAL_COMMERCIAL_BLOCKERS);
   assert.deepStrictEqual(manifest.assetSummary, {
     total: manifest.assets.length,
     remote: manifest.assets.filter(asset => asset.packaging === "remote").length,

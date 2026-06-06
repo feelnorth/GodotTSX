@@ -5,6 +5,7 @@ const assert = require("node:assert/strict");
 const childProcess = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
+const { FINAL_COMMERCIAL_BLOCKERS } = require("../mini-game-host/shared-sdk/commercial-manifest.js");
 
 const root = path.resolve(__dirname, "..");
 const packageJson = readJson("package.json");
@@ -37,12 +38,7 @@ assert.doesNotMatch(markdown, mojibakePattern, "商业验收边界 Markdown 不�
 assert.equal(boundary.schemaVersion, 1);
 assert.equal(boundary.finalCommercialClosed, false);
 assert.equal(boundary.finalCommercialBlocker, "ios-macos-validation-required");
-assert.deepEqual(boundary.finalCommercialBlockers, [
-  "ios-device-validation-required",
-  "macos-runner-validation-required",
-  "v8-backend-implementation-required",
-  "jsc-backend-implementation-required",
-]);
+assert.deepEqual(boundary.finalCommercialBlockers, FINAL_COMMERCIAL_BLOCKERS);
 assert.deepEqual(boundary.currentCommercialBaselineClosedPlatforms, [
   "godot-editor",
   "wechat",
@@ -101,8 +97,8 @@ assert.ok(packageJson.scripts[boundary.closedEvidence.manifestFullMatrix.gate]);
 
 assert.equal(wechatReleaseSummary.finalCommercialClosed, false);
 assert.equal(douyinReleaseSummary.finalCommercialClosed, false);
-assert.deepEqual(wechatReleaseSummary.blockers, ["ios-macos-validation-required"]);
-assert.deepEqual(douyinReleaseSummary.blockers, ["ios-macos-validation-required"]);
+assert.deepEqual(wechatReleaseSummary.blockers, FINAL_COMMERCIAL_BLOCKERS);
+assert.deepEqual(douyinReleaseSummary.blockers, FINAL_COMMERCIAL_BLOCKERS);
 
 for (const artifactPath of Object.values(boundary.sourceEvidence.nativeArtifacts)) {
   assert.ok(fs.existsSync(path.join(root, artifactPath)), `native artifact should exist: ${artifactPath}`);

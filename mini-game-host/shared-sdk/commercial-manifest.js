@@ -1,5 +1,12 @@
 "use strict";
 
+const FINAL_COMMERCIAL_BLOCKERS = Object.freeze([
+  "ios-device-validation-required",
+  "macos-runner-validation-required",
+  "v8-backend-implementation-required",
+  "jsc-backend-implementation-required",
+]);
+
 function createCommercialManifest(options) {
   const runtimeBackend = options.runtimeBackend || {};
   const tsBundle = options.tsBundle || {};
@@ -34,7 +41,7 @@ function createCommercialManifest(options) {
     },
     currentPlatformCommercialBaselineClosed: options.currentPlatformCommercialBaselineClosed !== false,
     finalCommercialClosed: false,
-    finalBlockers: ["ios-macos-validation-required"],
+    finalBlockers: [...FINAL_COMMERCIAL_BLOCKERS],
   };
 }
 
@@ -76,7 +83,9 @@ function validateCommercialManifest(manifest) {
   );
   assert(manifest.finalCommercialClosed === false, "commercialManifest finalCommercialClosed must remain false.");
   assert(
-    Array.isArray(manifest.finalBlockers) && manifest.finalBlockers.includes("ios-macos-validation-required"),
+    Array.isArray(manifest.finalBlockers) &&
+      manifest.finalBlockers.length === FINAL_COMMERCIAL_BLOCKERS.length &&
+      FINAL_COMMERCIAL_BLOCKERS.every((blocker, index) => manifest.finalBlockers[index] === blocker),
     "commercialManifest must keep final blocker evidence.",
   );
   return true;
@@ -96,6 +105,7 @@ function assert(condition, message) {
 }
 
 module.exports = {
+  FINAL_COMMERCIAL_BLOCKERS,
   createCommercialManifest,
   validateCommercialManifest,
 };
