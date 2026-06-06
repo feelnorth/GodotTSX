@@ -15,6 +15,26 @@
 
 后续 V8 或 JavaScriptCore 接入时，必须新增真实后端类并实现同一接口，再由 backend selector 选择对应实例。只新增文档、方法表或 selector 配置不算后端实装；未接入真实二进制和运行门禁前仍必须保持 `commercialSelectable=false` 与 `selectionPolicy: no-fallback`。
 
+### 后端自描述 ABI
+
+每个 `NativeJsRuntimeBackend` 实现都必须提供 `get_backend_descriptor()`。该方法是原生后端与 `JsBradgeRuntime`、编辑器调试面板、导出验收报告之间的统一能力契约，不能只在外层 selector 中硬编码能力字段。
+
+`get_backend_descriptor()` 至少必须返回以下字段：
+
+- `engine`：后端引擎名，例如 `quickjs-ng`、`v8`、`javascriptcore` 或 `nodejs`。
+- `implemented`：是否已有真实可运行实现。
+- `active`：当前后端是否可作为运行实例使用。
+- `selectionStatus`：选择结果，例如 `selected`、`native_engine_not_implemented` 或 `node_dev_backend_not_embedded`。
+- `selectionPolicy`：固定为 `no-fallback`，未实现后端不得静默退回 QuickJS-ng。
+- `commercialSelectable`：只有真实实现、真实构建产物和运行门禁全部存在时才能为 `true`。
+- `artifactKind`：后端产物类型，例如 `gdextension-dynamic-library`、`gdextension-shared-object`、`system-framework` 或 `external-dev-process`。
+- `buildGate`：证明该后端可构建或可导出的门禁脚本。
+- `fallbackAllowed` 与 `fallbackApplied`：必须为 `false`。
+- `embeddedJsEngineIncluded`：当前导出产物是否包含内嵌 JS 引擎。
+- `runtimeContract`：固定为 `jsbradge-jsenv-v1`。
+
+`JsBradgeRuntime::select_runtime_backend()` 可以叠加平台上下文字段，例如 `platform`、`runtimePlatform`、`availableEngines`、平台相关 `artifactKind` 和 `buildGate`，但不能替代后端自身的 `get_backend_descriptor()`。后续新增 V8/JSC 后端时，必须先补齐该 ABI，再接入 selector 和平台构建门禁。
+
 ## 当前矩阵
 
 | 平台 | 后端 | commercialSelectable | artifactKind | buildGate | 状态 |
