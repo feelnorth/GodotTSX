@@ -44,9 +44,12 @@ assert.match(runtimeHeader, /drain_quickjs_vm_debug_hook_events/);
 
 assert.match(runtimeSource, /ClassDB::bind_method\(D_METHOD\("enable_quickjs_vm_debug_hook"/);
 assert.match(runtimeSource, /ClassDB::bind_method\(D_METHOD\("drain_quickjs_vm_debug_hook_events"/);
-assert.match(runtimeSource, /quickjs\.enable_debug_hook\(\)/);
-assert.match(runtimeSource, /quickjs\.disable_debug_hook\(\)/);
-assert.match(runtimeSource, /quickjs\.drain_debug_hook_events\(\)/);
+assert.match(runtimeSource, /runtime_backend\(\)\.enable_debug_hook\(\)/);
+assert.match(runtimeSource, /runtime_backend\(\)\.disable_debug_hook\(\)/);
+assert.match(runtimeSource, /runtime_backend\(\)\.drain_debug_hook_events\(\)/);
+assert.doesNotMatch(runtimeSource, /quickjs\.enable_debug_hook\(\)/);
+assert.doesNotMatch(runtimeSource, /quickjs\.disable_debug_hook\(\)/);
+assert.doesNotMatch(runtimeSource, /quickjs\.drain_debug_hook_events\(\)/);
 assert.match(runtimeSource, /snapshot\["quickjsVmDebugHook"\]/);
 assert.match(runtimeSource, /enableQuickJsVmDebugHook/);
 

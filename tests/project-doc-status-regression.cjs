@@ -15,6 +15,15 @@ const godotSideAudit = fs.readFileSync(
   "utf8",
 );
 const readme = fs.readFileSync(path.join(root, "README.md"), "utf8");
+const projectDocDir = path.join(root, "docs", "project");
+const mojibakePattern = /鍘|鐢|绋|閫|楠|闂|涓|乄|丄|乮|乵|銆|€|�/;
+
+for (const entry of fs.readdirSync(projectDocDir, { withFileTypes: true })) {
+  if (!entry.isFile() || !entry.name.endsWith(".md")) continue;
+  const relativePath = `docs/project/${entry.name}`;
+  const content = fs.readFileSync(path.join(projectDocDir, entry.name), "utf8");
+  assert.doesNotMatch(content, mojibakePattern, `${relativePath} must be readable Chinese, not mojibake.`);
+}
 
 for (const stalePhrase of [
   "final acceptance 尚未完整通过",

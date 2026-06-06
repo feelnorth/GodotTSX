@@ -13,6 +13,14 @@ namespace godot {
 JsBradgeRuntime::JsBradgeRuntime() = default;
 JsBradgeRuntime::~JsBradgeRuntime() = default;
 
+NativeJsRuntimeBackend &JsBradgeRuntime::runtime_backend() {
+  return *active_runtime_backend;
+}
+
+const NativeJsRuntimeBackend &JsBradgeRuntime::runtime_backend() const {
+  return *active_runtime_backend;
+}
+
 void JsBradgeRuntime::_bind_methods() {
   ClassDB::bind_method(D_METHOD("initialize_runtime", "options"), &JsBradgeRuntime::initialize_runtime);
   ClassDB::bind_method(D_METHOD("load_bundle_manifest", "manifest"), &JsBradgeRuntime::load_bundle_manifest);
@@ -77,9 +85,9 @@ void JsBradgeRuntime::initialize_runtime(const Dictionary &options) {
     record_diagnostic(diagnostic);
     return;
   }
-  initialized = quickjs.initialize();
+  initialized = runtime_backend().initialize();
   if (initialized && bool(Variant(options.get("enableQuickJsVmDebugHook", false)))) {
-    quickjs.enable_debug_hook();
+    runtime_backend().enable_debug_hook();
   }
   if (options.has("bundleName")) {
     bundle_name = String(options["bundleName"]);
@@ -123,11 +131,11 @@ Dictionary JsBradgeRuntime::load_bundle_manifest(const Dictionary &manifest) {
     result["backend"] = select_runtime_backend();
     return result;
   }
-  initialized = quickjs.initialize();
+  initialized = runtime_backend().initialize();
   if (initialized && bool(Variant(manifest.get("enableQuickJsVmDebugHook", false)))) {
-    quickjs.enable_debug_hook();
+    runtime_backend().enable_debug_hook();
   }
-  quickjs.clear_source_maps();
+  runtime_backend().clear_source_maps();
   if (manifest.has("name")) {
     bundle_name = String(manifest["name"]);
   }
@@ -250,7 +258,7 @@ Dictionary JsBradgeRuntime::load_bundle_manifest(const Dictionary &manifest) {
       "    globalThis.__jsbradgeNativeActiveEvent = null;"
       "  }"
       "};";
-  quickjs.evaluate(bootstrap, "jsbradge-native-bootstrap.js");
+  runtime_backend().evaluate(bootstrap, "jsbradge-native-bootstrap.js");
   collect_console_entries();
 
   const String manifest_path = String(manifest.get("manifestPath", ""));
@@ -269,7 +277,7 @@ Dictionary JsBradgeRuntime::load_bundle_manifest(const Dictionary &manifest) {
         const String entry_path = manifest_path.get_base_dir().path_join(entry);
         Ref<FileAccess> entry_file = FileAccess::open(entry_path, FileAccess::READ);
         if (entry_file.is_valid()) {
-          quickjs.evaluate(entry_file->get_as_text(), entry_path);
+          runtime_backend().evaluate(entry_file->get_as_text(), entry_path);
           collect_console_entries();
         } else {
           Dictionary diagnostic;
@@ -399,10 +407,10 @@ Dictionary JsBradgeRuntime::dispatch_behaviour_event(const Dictionary &event) {
       return dispatchResult;
     }
   }
-  Dictionary vm_pause = quickjs.get_last_debug_hook_pause();
+  Dictionary vm_pause = runtime_backend().get_last_debug_hook_pause();
   if (!vm_pause.is_empty()) {
-    Dictionary vm_error = quickjs.get_last_error();
-    quickjs.clear_last_debug_hook_pause();
+    Dictionary vm_error = runtime_backend().get_last_error();
+    runtime_backend().clear_last_debug_hook_pause();
     Dictionary vm_hit = vm_pause.duplicate(true);
     vm_hit["code"] = String(vm_hit.get("code", "debugger_quickjs_vm_pause"));
     vm_hit["eventType"] = event_type;
@@ -477,7 +485,7 @@ Dictionary JsBradgeRuntime::register_ts_instance(const Dictionary &payload) {
   }
   script_records[handle] = record;
 
-  Dictionary result = quickjs.call_function("__jsbradgeNativeRegisterInstance", payload);
+  Dictionary result = runtime_backend().call_function("__jsbradgeNativeRegisterInstance", payload);
   const bool registered = !result.has("ok") || bool(Variant(result["ok"]));
   if (!registered) {
     record_diagnostic(make_dispatch_error(String(result.get("errorCode", "ts_instance_register_failed")), "Failed to register TS instance.", payload));
@@ -489,12 +497,12 @@ Dictionary JsBradgeRuntime::call_ts_instance(const String &event_type, const Dic
   if (!bundle_loaded) {
     return make_dispatch_error("bundle_not_loaded", "Bundle manifest has not been loaded.", payload);
   }
-  quickjs.set_global_json("__jsbradgeNativeDebugState", make_debug_probe_state(event_type, payload));
+  runtime_backend().set_global_json("__jsbradgeNativeDebugState", make_debug_probe_state(event_type, payload));
   Dictionary event;
   event["type"] = event_type;
   event["payload"] = payload.duplicate(true);
-  quickjs.reset_debug_hook_turn_state();
-  return quickjs.call_function("__jsbradgeNativeDispatch", event);
+  runtime_backend().reset_debug_hook_turn_state();
+  return runtime_backend().call_function("__jsbradgeNativeDispatch", event);
 }
 
 Dictionary JsBradgeRuntime::reload_bundle() {
@@ -517,7 +525,7 @@ Dictionary JsBradgeRuntime::reload_bundle() {
   peak_memory_used_size = previous_peak_memory_used_size;
   peak_malloc_size = previous_peak_malloc_size;
   last_memory_sample = previous_last_memory_sample.duplicate(true);
-  initialized = quickjs.initialize();
+  initialized = runtime_backend().initialize();
   Dictionary load_result = load_bundle_manifest(manifest);
   const bool load_ok = !load_result.has("ok") || bool(Variant(load_result["ok"]));
   if (!load_ok) {
@@ -550,7 +558,7 @@ Dictionary JsBradgeRuntime::get_runtime_snapshot() const {
   snapshot["debuggerPaused"] = debugger_paused;
   snapshot["stepMode"] = debug_step_mode;
   snapshot["pauseReason"] = debug_pause_reason.duplicate(true);
-  Dictionary quickjs_stats = quickjs.get_runtime_stats();
+  Dictionary quickjs_stats = runtime_backend().get_runtime_stats();
   snapshot["quickjsVmDebugHook"] = quickjs_stats.get("quickjsVmDebugHook", Dictionary());
   return snapshot;
 }
@@ -570,10 +578,10 @@ Dictionary JsBradgeRuntime::set_debug_breakpoint(const Dictionary &breakpoint) {
   }
   debug_breakpoints[key] = normalized;
   if (bool(Variant(normalized.get("vmHookRequired", false)))) {
-    normalized = quickjs.resolve_source_location_to_generated(normalized);
+    normalized = runtime_backend().resolve_source_location_to_generated(normalized);
     normalized["hitCondition"] = int64_t(normalized.get("normalizedHitCondition", 0));
     normalized["sourcePath"] = String(normalized.get("generatedSourcePath", normalized.get("sourcePath", "")));
-    quickjs.set_debug_hook_breakpoint(normalized);
+    runtime_backend().set_debug_hook_breakpoint(normalized);
   }
   Dictionary result;
   result["ok"] = true;
@@ -589,8 +597,8 @@ Dictionary JsBradgeRuntime::clear_debug_breakpoint(const Dictionary &breakpoint)
     debug_breakpoints.erase(key);
   }
   if (bool(Variant(breakpoint.get("vmHookRequired", false))) || breakpoint.has("generatedSourcePath")) {
-    Dictionary normalized = quickjs.resolve_source_location_to_generated(breakpoint);
-    quickjs.clear_debug_hook_breakpoint(normalized);
+    Dictionary normalized = runtime_backend().resolve_source_location_to_generated(breakpoint);
+    runtime_backend().clear_debug_hook_breakpoint(normalized);
   }
   Dictionary result;
   result["ok"] = true;
@@ -601,7 +609,7 @@ Dictionary JsBradgeRuntime::clear_debug_breakpoint(const Dictionary &breakpoint)
 
 void JsBradgeRuntime::clear_debug_breakpoints() {
   debug_breakpoints.clear();
-  quickjs.clear_debug_hook_breakpoints();
+  runtime_backend().clear_debug_hook_breakpoints();
 }
 
 Dictionary JsBradgeRuntime::get_debug_protocol_snapshot() const {
@@ -617,7 +625,7 @@ Dictionary JsBradgeRuntime::get_debug_protocol_snapshot() const {
   snapshot["debuggerPaused"] = debugger_paused;
   snapshot["stepMode"] = debug_step_mode;
   snapshot["pauseReason"] = debug_pause_reason.duplicate(true);
-  Dictionary quickjs_stats = quickjs.get_runtime_stats();
+  Dictionary quickjs_stats = runtime_backend().get_runtime_stats();
   snapshot["quickjsVmDebugHook"] = quickjs_stats.get("quickjsVmDebugHook", Dictionary());
   return snapshot;
 }
@@ -639,7 +647,7 @@ Dictionary JsBradgeRuntime::pause_debugger(const Dictionary &reason) {
 Dictionary JsBradgeRuntime::resume_debugger() {
   debugger_paused = false;
   debug_step_mode = false;
-  quickjs.clear_debug_hook_pause_state();
+  runtime_backend().clear_debug_hook_pause_state();
   Dictionary previous_reason = debug_pause_reason.duplicate(true);
   debug_pause_reason.clear();
   JsBradgeScriptLanguage *language = JsBradgeScriptLanguage::get_singleton();
@@ -682,7 +690,7 @@ Dictionary JsBradgeRuntime::inspect_debug_variables(const Dictionary &query) {
       }
     }
   }
-  Dictionary result = quickjs.call_function("__jsbradgeNativeDebugInspect", payload);
+  Dictionary result = runtime_backend().call_function("__jsbradgeNativeDebugInspect", payload);
   const bool ok = !result.has("ok") || bool(Variant(result["ok"]));
   if (ok && result.has("value") && Variant(result["value"]).get_type() == Variant::DICTIONARY) {
     result = result["value"];
@@ -744,7 +752,7 @@ Dictionary JsBradgeRuntime::evaluate_debug_expression(const Dictionary &query) {
       }
     }
   }
-  Dictionary result = quickjs.call_function("__jsbradgeNativeDebugEvaluate", payload);
+  Dictionary result = runtime_backend().call_function("__jsbradgeNativeDebugEvaluate", payload);
   const bool ok = !result.has("ok") || bool(Variant(result["ok"]));
   if (ok && result.has("value") && Variant(result["value"]).get_type() == Variant::DICTIONARY) {
     result = result["value"];
@@ -762,24 +770,24 @@ Dictionary JsBradgeRuntime::evaluate_debug_expression(const Dictionary &query) {
 
 Dictionary JsBradgeRuntime::enable_quickjs_vm_debug_hook() {
   if (!initialized) {
-    initialized = quickjs.initialize();
+    initialized = runtime_backend().initialize();
   }
-  return quickjs.enable_debug_hook();
+  return runtime_backend().enable_debug_hook();
 }
 
 Dictionary JsBradgeRuntime::disable_quickjs_vm_debug_hook() {
-  return quickjs.disable_debug_hook();
+  return runtime_backend().disable_debug_hook();
 }
 
 Dictionary JsBradgeRuntime::step_quickjs_vm_debug_hook() {
   debugger_paused = false;
   debug_step_mode = false;
   debug_pause_reason.clear();
-  return quickjs.step_debug_hook();
+  return runtime_backend().step_debug_hook();
 }
 
 Dictionary JsBradgeRuntime::step_quickjs_vm_source_line() {
-  Dictionary result = quickjs.step_debug_hook_source_line(debug_pause_reason);
+  Dictionary result = runtime_backend().step_debug_hook_source_line(debug_pause_reason);
   debugger_paused = false;
   debug_step_mode = false;
   debug_pause_reason.clear();
@@ -787,7 +795,7 @@ Dictionary JsBradgeRuntime::step_quickjs_vm_source_line() {
 }
 
 Array JsBradgeRuntime::drain_quickjs_vm_debug_hook_events() {
-  return quickjs.drain_debug_hook_events();
+  return runtime_backend().drain_debug_hook_events();
 }
 
 Dictionary JsBradgeRuntime::get_script_language_debug_snapshot() const {
@@ -825,7 +833,7 @@ Dictionary JsBradgeRuntime::get_runtime_health() const {
   health["reloadCount"] = int64_t(reload_count);
   health["gcRunCount"] = int64_t(gc_run_count);
   health["lastGcUnixMs"] = int64_t(last_gc_unix_ms);
-  health["quickjs"] = quickjs.get_runtime_stats();
+  health["quickjs"] = runtime_backend().get_runtime_stats();
   return health;
 }
 
@@ -854,12 +862,12 @@ Dictionary JsBradgeRuntime::get_runtime_stability_report() const {
   report["consoleCapacity"] = int64_t(200);
   report["initialized"] = initialized;
   report["bundleLoaded"] = bundle_loaded;
-  report["lastError"] = quickjs.get_last_error();
+  report["lastError"] = runtime_backend().get_last_error();
   return report;
 }
 
 void JsBradgeRuntime::run_runtime_gc() {
-  quickjs.run_gc();
+  runtime_backend().run_gc();
   gc_run_count += 1;
   last_gc_unix_ms = Time::get_singleton()->get_ticks_msec();
   sample_runtime_memory();
@@ -894,7 +902,7 @@ Array JsBradgeRuntime::get_recent_console_entries() {
 }
 
 void JsBradgeRuntime::sample_runtime_memory() {
-  Dictionary memory = quickjs.get_memory_usage();
+  Dictionary memory = runtime_backend().get_memory_usage();
   if (!bool(Variant(memory.get("available", false)))) {
     return;
   }
@@ -921,7 +929,7 @@ void JsBradgeRuntime::unregister_script_instance() {
 }
 
 void JsBradgeRuntime::dispose_runtime() {
-  quickjs.dispose();
+  runtime_backend().dispose();
   initialized = false;
   bundle_name = "";
   instance_count = 0;
@@ -963,7 +971,7 @@ Dictionary JsBradgeRuntime::make_dispatch_error(const String &code, const String
   error["error"] = code;
   error["message"] = message;
   error["payload"] = payload.duplicate(true);
-  error["lastError"] = quickjs.get_last_error();
+  error["lastError"] = runtime_backend().get_last_error();
   return error;
 }
 
@@ -975,7 +983,7 @@ Dictionary JsBradgeRuntime::make_dispatch_ok(const String &event_type, const Dic
   result["dispatchResult"] = js_result.duplicate(true);
   result["jsResult"] = js_result.duplicate(true);
   result["durationMs"] = double(duration_usec) / 1000.0;
-  result["lastError"] = quickjs.get_last_error();
+  result["lastError"] = runtime_backend().get_last_error();
   return result;
 }
 
@@ -1220,7 +1228,7 @@ void JsBradgeRuntime::record_diagnostic(const Dictionary &diagnostic) {
 }
 
 void JsBradgeRuntime::collect_console_entries() {
-  Array drained = quickjs.drain_console_entries();
+  Array drained = runtime_backend().drain_console_entries();
   for (int64_t index = 0; index < drained.size(); index += 1) {
     recent_console_entries.push_back(drained[index]);
   }
@@ -1239,7 +1247,7 @@ void JsBradgeRuntime::load_source_maps_from_manifest(const Dictionary &manifest,
     const Variant entry = source_maps[index];
     if (entry.get_type() == Variant::DICTIONARY) {
       Dictionary source_map = entry;
-      quickjs.register_source_map(source_map);
+      runtime_backend().register_source_map(source_map);
       continue;
     }
     const String map_path_value = String(entry);
@@ -1273,7 +1281,7 @@ void JsBradgeRuntime::load_source_maps_from_manifest(const Dictionary &manifest,
     if (!source_map.has("sourceMapPath")) {
       source_map["sourceMapPath"] = map_path;
     }
-    quickjs.register_source_map(source_map);
+    runtime_backend().register_source_map(source_map);
   }
 }
 

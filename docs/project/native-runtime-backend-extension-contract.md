@@ -9,6 +9,12 @@
 - `buildGate` 必须指向能证明该后端可构建或可导出的自动门禁。
 - `artifactKind` 必须说明该后端在目标平台上的产物类型，避免把文档设计误认为实际二进制能力。
 
+## 原生后端接口边界
+
+原生 GDExtension 层必须通过 `NativeJsRuntimeBackend` 访问 JS 引擎能力，不能让 `JsBradgeRuntime` 继续把 QuickJS-ng 作为不可替换的硬编码实现。当前 `QuickJsRuntime` 是 `NativeJsRuntimeBackend` 的第一个商业实现，覆盖初始化、evaluate、call、JSON bridge、console、source map、debug hook、GC、内存统计和 dispose。
+
+后续 V8 或 JavaScriptCore 接入时，必须新增真实后端类并实现同一接口，再由 backend selector 选择对应实例。只新增文档、方法表或 selector 配置不算后端实装；未接入真实二进制和运行门禁前仍必须保持 `commercialSelectable=false` 与 `selectionPolicy: no-fallback`。
+
 ## 当前矩阵
 
 | 平台 | 后端 | commercialSelectable | artifactKind | buildGate | 状态 |

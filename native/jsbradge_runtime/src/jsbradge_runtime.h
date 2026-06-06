@@ -71,6 +71,7 @@ private:
   String requested_runtime_engine = "quickjs-ng";
   String backend_selection_error;
   QuickJsRuntime quickjs;
+  NativeJsRuntimeBackend *active_runtime_backend = &quickjs;
   bool debugger_paused = false;
   bool debug_step_mode = false;
   uint64_t dispatch_count = 0;
@@ -86,6 +87,8 @@ private:
 
   Dictionary make_dispatch_error(const String &code, const String &message, const Dictionary &payload) const;
   Dictionary make_dispatch_ok(const String &event_type, const Dictionary &payload, const Dictionary &js_result, uint64_t duration_usec) const;
+  NativeJsRuntimeBackend &runtime_backend();
+  const NativeJsRuntimeBackend &runtime_backend() const;
   Dictionary select_runtime_backend() const;
   Dictionary make_debug_probe_state(const String &event_type, const Dictionary &payload) const;
   String make_debug_breakpoint_key(const Dictionary &breakpoint) const;

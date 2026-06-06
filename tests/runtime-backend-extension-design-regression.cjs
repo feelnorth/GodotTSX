@@ -53,6 +53,8 @@ assert.match(docs, /JavaScriptCore/);
 assert.match(docs, /commercialSelectable/);
 assert.match(docs, /buildGate/);
 assert.match(docs, /iOS\/macOS/);
+assert.match(docs, /NativeJsRuntimeBackend/);
+assert.match(docs, /QuickJsRuntime/);
 assert.doesNotMatch(docs, /MVP|demo|样板|锟|鍘|鍚|绔|涓|闈|瀹|瑕|鏍|戠|€|乄|丄|乵/);
 
 function assertNativeEngineNotImplemented(platform, engine, buildGate) {
