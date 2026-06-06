@@ -44,6 +44,9 @@ assert.match(runtimeSource, /fallbackAllowed/);
 assert.match(runtimeSource, /fallbackApplied/);
 assert.match(runtimeSource, /selectionPolicy/);
 assert.match(runtimeSource, /no-fallback/);
+assert.match(runtimeSource, /unsupported_native_engine/);
+assert.match(runtimeSource, /availableEngines/);
+assert.match(runtimeSource, /runtime_engine_supported_for_platform\(native_runtime_platform, engine\)/);
 
 console.log("Native runtime backend matrix parity regression passed.");
 

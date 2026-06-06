@@ -94,6 +94,7 @@ private:
   String normalize_native_runtime_platform(const Dictionary &options) const;
   NativeJsRuntimeBackend *select_runtime_backend_instance(const String &engine);
   Array available_engines_for_runtime_platform(const String &platform) const;
+  bool runtime_engine_supported_for_platform(const String &platform, const String &engine) const;
   String build_gate_for_runtime_backend(const String &platform, const String &engine) const;
   String artifact_kind_for_runtime_backend(const String &platform, const String &engine) const;
   Dictionary make_backend_selection_diagnostic() const;

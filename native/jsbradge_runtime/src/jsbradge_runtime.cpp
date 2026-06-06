@@ -51,6 +51,10 @@ String JsBradgeRuntime::normalize_native_runtime_platform(const Dictionary &opti
 }
 
 NativeJsRuntimeBackend *JsBradgeRuntime::select_runtime_backend_instance(const String &engine) {
+  if (!runtime_engine_supported_for_platform(native_runtime_platform, engine)) {
+    backend_selection_error = "unsupported_native_engine";
+    return active_runtime_backend;
+  }
   if (engine == "quickjs-ng") {
     backend_selection_error = "";
     return &quickjs;
@@ -72,6 +76,16 @@ Array JsBradgeRuntime::available_engines_for_runtime_platform(const String &plat
     available_engines.push_back("javascriptcore");
   }
   return available_engines;
+}
+
+bool JsBradgeRuntime::runtime_engine_supported_for_platform(const String &platform, const String &engine) const {
+  Array available_engines = available_engines_for_runtime_platform(platform);
+  for (int64_t index = 0; index < available_engines.size(); index += 1) {
+    if (String(available_engines[index]) == engine) {
+      return true;
+    }
+  }
+  return false;
 }
 
 String JsBradgeRuntime::build_gate_for_runtime_backend(const String &platform, const String &engine) const {
@@ -117,7 +131,9 @@ Dictionary JsBradgeRuntime::make_backend_selection_diagnostic() const {
   diagnostic["code"] = backend_selection_error;
   diagnostic["severity"] = "error";
   diagnostic["phase"] = "runtime.backend.select";
-  diagnostic["message"] = "Requested native JS runtime engine is not implemented.";
+  diagnostic["message"] = backend_selection_error == "unsupported_native_engine"
+                              ? String("Requested unsupported native JS runtime engine for platform.")
+                              : String("Requested native JS runtime engine is not implemented.");
   diagnostic["requestedEngine"] = requested_runtime_engine;
   diagnostic["runtimePlatform"] = native_runtime_platform;
   diagnostic["selectionPolicy"] = "no-fallback";
@@ -126,6 +142,7 @@ Dictionary JsBradgeRuntime::make_backend_selection_diagnostic() const {
   diagnostic["commercialSelectable"] = false;
   diagnostic["artifactKind"] = artifact_kind_for_runtime_backend(native_runtime_platform, requested_runtime_engine);
   diagnostic["buildGate"] = build_gate_for_runtime_backend(native_runtime_platform, requested_runtime_engine);
+  diagnostic["availableEngines"] = available_engines_for_runtime_platform(native_runtime_platform);
   return diagnostic;
 }
 

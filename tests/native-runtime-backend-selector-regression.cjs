@@ -50,6 +50,7 @@ assert.match(runtimeSource, /requestedEngine/);
 assert.match(runtimeSource, /runtimePlatform/);
 assert.match(runtimeSource, /availableEngines/);
 assert.match(runtimeSource, /available_engines_for_runtime_platform/);
+assert.match(runtimeSource, /runtime_engine_supported_for_platform/);
 assert.match(runtimeSource, /available_engines\.push_back\("v8"\)/);
 assert.match(runtimeSource, /available_engines\.push_back\("javascriptcore"\)/);
 assert.match(runtimeSource, /available_engines\.push_back\("nodejs"\)/);
@@ -61,6 +62,8 @@ assert.match(runtimeSource, /buildGate/);
 assert.match(runtimeSource, /fallbackAllowed/);
 assert.match(runtimeSource, /fallbackApplied/);
 assert.match(runtimeSource, /native_engine_not_implemented/);
+assert.match(runtimeSource, /unsupported_native_engine/);
+assert.match(runtimeSource, /unsupported native JS runtime engine for platform/i);
 assert.doesNotMatch(runtimeSource, /diagnostic\["buildGate"\] = "test:godot-editor-commercial-runtime";/);
 assert.doesNotMatch(runtimeSource, /backend\["buildGate"\] = "test:godot-editor-commercial-runtime";/);
 
