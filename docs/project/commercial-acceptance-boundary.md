@@ -4,6 +4,7 @@
 
 最终商业闭合：未闭合
 最终阻断项：ios-macos-validation-required
+最终阻断项列表：ios-device-validation-required、macos-runner-validation-required、v8-backend-implementation-required、jsc-backend-implementation-required
 
 ## 当前可声明范围
 

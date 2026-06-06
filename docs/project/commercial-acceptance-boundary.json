@@ -3,6 +3,12 @@
   "generatedBy": "tools/commercial-acceptance-boundary/generate-commercial-acceptance-boundary.cjs",
   "finalCommercialClosed": false,
   "finalCommercialBlocker": "ios-macos-validation-required",
+  "finalCommercialBlockers": [
+    "ios-device-validation-required",
+    "macos-runner-validation-required",
+    "v8-backend-implementation-required",
+    "jsc-backend-implementation-required"
+  ],
   "currentCommercialBaselineClosedPlatforms": [
     "godot-editor",
     "wechat",

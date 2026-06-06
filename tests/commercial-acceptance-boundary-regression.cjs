@@ -37,6 +37,12 @@ assert.doesNotMatch(markdown, mojibakePattern, "商业验收边界 Markdown 不�
 assert.equal(boundary.schemaVersion, 1);
 assert.equal(boundary.finalCommercialClosed, false);
 assert.equal(boundary.finalCommercialBlocker, "ios-macos-validation-required");
+assert.deepEqual(boundary.finalCommercialBlockers, [
+  "ios-device-validation-required",
+  "macos-runner-validation-required",
+  "v8-backend-implementation-required",
+  "jsc-backend-implementation-required",
+]);
 assert.deepEqual(boundary.currentCommercialBaselineClosedPlatforms, [
   "godot-editor",
   "wechat",
@@ -143,6 +149,11 @@ assert.equal(boundary.closedEvidence.editorPanelWatchSnapshot.sessionFileSchema,
 assert.equal(boundary.closedEvidence.editorPanelWatchSnapshot.sessionFileImportRestores, "debugConfig-and-watchResults");
 
 assert.match(markdown, /# 商业验收边界清单/);
+assert.match(markdown, /最终阻断项列表/);
+assert.match(markdown, /ios-device-validation-required/);
+assert.match(markdown, /macos-runner-validation-required/);
+assert.match(markdown, /v8-backend-implementation-required/);
+assert.match(markdown, /jsc-backend-implementation-required/);
 assert.match(markdown, /自动门禁/);
 assert.match(markdown, /人工验收/);
 assert.match(markdown, /manifestFullMatrix/);

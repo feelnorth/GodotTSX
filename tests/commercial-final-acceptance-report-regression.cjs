@@ -36,6 +36,12 @@ assert.match(report.git.commit, /^[0-9a-f]{7,40}$/);
 assert.equal(report.conclusion.currentBaselineReadyForManualAcceptance, true);
 assert.equal(report.conclusion.finalFullPlatformCommercialClosed, false);
 assert.equal(report.conclusion.finalBlocker, "ios-macos-validation-required");
+assert.deepEqual(report.conclusion.finalBlockers, [
+  "ios-device-validation-required",
+  "macos-runner-validation-required",
+  "v8-backend-implementation-required",
+  "jsc-backend-implementation-required",
+]);
 assert.deepEqual(report.conclusion.closedBaselinePlatforms, [
   "godot-editor",
   "wechat",
@@ -170,6 +176,11 @@ assertRequirementAudit(report.requirementAudit, {
 });
 
 assert.match(markdown, /# 最终商业验收报告/);
+assert.match(markdown, /最终阻断项列表/);
+assert.match(markdown, /ios-device-validation-required/);
+assert.match(markdown, /macos-runner-validation-required/);
+assert.match(markdown, /v8-backend-implementation-required/);
+assert.match(markdown, /jsc-backend-implementation-required/);
 assert.match(markdown, /## 商业要求逐项审计/);
 assert.match(markdown, /minigame-host-jsvm-runtime/);
 assert.match(markdown, /typescript-business-logic-owner/);

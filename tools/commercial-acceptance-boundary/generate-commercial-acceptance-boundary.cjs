@@ -14,6 +14,12 @@ const boundary = {
   generatedBy: "tools/commercial-acceptance-boundary/generate-commercial-acceptance-boundary.cjs",
   finalCommercialClosed: false,
   finalCommercialBlocker: "ios-macos-validation-required",
+  finalCommercialBlockers: [
+    "ios-device-validation-required",
+    "macos-runner-validation-required",
+    "v8-backend-implementation-required",
+    "jsc-backend-implementation-required",
+  ],
   currentCommercialBaselineClosedPlatforms: [
     "godot-editor",
     "wechat",
@@ -180,6 +186,7 @@ function renderMarkdown(model) {
     "",
     `最终商业闭合：${model.finalCommercialClosed ? "已闭合" : "未闭合"}`,
     `最终阻断项：${model.finalCommercialBlocker}`,
+    `最终阻断项列表：${model.finalCommercialBlockers.join("、")}`,
     "",
     "## 当前可声明范围",
     "",

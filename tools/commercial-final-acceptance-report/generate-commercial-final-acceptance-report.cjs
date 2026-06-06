@@ -64,6 +64,7 @@ function createReport() {
       currentBaselineReadyForManualAcceptance: boundary.claimPolicy.canClaimCurrentCommercialBaseline,
       finalFullPlatformCommercialClosed: boundary.claimPolicy.canClaimFinalFullPlatformCommercialClosure,
       finalBlocker: boundary.finalCommercialBlocker,
+      finalBlockers: boundary.finalCommercialBlockers,
       closedBaselinePlatforms: boundary.currentCommercialBaselineClosedPlatforms,
       allowedClaim:
         "微信、抖音、Godot 编辑器、Windows、Android 当前商业基线可通知人工验收；不得声明完整最终商业级全平台闭合。",
@@ -358,6 +359,7 @@ function renderMarkdown(model) {
     `- 当前基线可验收：${model.conclusion.currentBaselineReadyForManualAcceptance ? "是" : "否"}`,
     `- 完整最终商业级全平台闭合：${model.conclusion.finalFullPlatformCommercialClosed ? "是" : "否"}`,
     `- 最终阻断项：${model.conclusion.finalBlocker}`,
+    `- 最终阻断项列表：${model.conclusion.finalBlockers.join("、")}`,
     "- 不得声明完整最终商业级全平台闭合，直到未闭合项全部完成并有真实平台证据。",
     "",
     "## Git 状态",
