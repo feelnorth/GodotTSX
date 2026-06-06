@@ -1,0 +1,224 @@
+#!/usr/bin/env node
+"use strict";
+
+const assert = require("node:assert/strict");
+const childProcess = require("node:child_process");
+const crypto = require("node:crypto");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+
+const root = path.resolve(__dirname, "..");
+const packageJson = readJson("package.json");
+const gate = path.join(root, "tools", "commercial-final-acceptance-report", "assert-final-evidence-package.cjs");
+
+assert.equal(
+  packageJson.scripts["validate:commercial-final-evidence-package"],
+  "node tools/commercial-final-acceptance-report/assert-final-evidence-package.cjs",
+);
+assert.ok(fs.existsSync(gate), "commercial final evidence package gate must exist.");
+
+const defaultResult = runGate({});
+assert.notEqual(defaultResult.status, 0, "final evidence package gate must fail without dependency and target evidence.");
+const defaultOutput = `${defaultResult.stdout}\n${defaultResult.stderr}`;
+assert.match(defaultOutput, /Final commercial evidence package is not closed/);
+assert.match(defaultOutput, /native-runtime-backend-dependencies/);
+assert.match(defaultOutput, /native-v8-target-evidence/);
+assert.match(defaultOutput, /native-target-platform-evidence/);
+
+const fixture = createFixtureEvidence();
+const closedResult = runGate({
+  JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS: fixture.dependencyRoot,
+  JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_REPORT_DIR: fixture.dependencyReportDir,
+  JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR: fixture.v8EvidenceDir,
+  JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR: fixture.targetEvidenceDir,
+});
+assert.equal(closedResult.status, 0, closedResult.stderr || closedResult.stdout);
+assert.match(closedResult.stdout, /Final commercial evidence package is closed/);
+assert.match(closedResult.stdout, /native-runtime-backend-dependencies/);
+assert.match(closedResult.stdout, /native-v8-target-evidence/);
+assert.match(closedResult.stdout, /native-target-platform-evidence/);
+
+console.log("Commercial final evidence package regression passed.");
+
+function createFixtureEvidence() {
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-final-evidence-package-"));
+  const dependencyRoot = path.join(tmpRoot, "dependencies");
+  const dependencyReportDir = path.join(tmpRoot, "dependency-report");
+  const v8EvidenceDir = path.join(tmpRoot, "v8-evidence");
+  const targetEvidenceDir = path.join(tmpRoot, "target-evidence");
+  fs.mkdirSync(path.join(dependencyRoot, "v8", "include"), { recursive: true });
+  fs.mkdirSync(path.join(dependencyRoot, "v8", "lib"), { recursive: true });
+  fs.mkdirSync(path.join(dependencyRoot, "JavaScriptCore.framework", "Headers"), { recursive: true });
+  fs.mkdirSync(v8EvidenceDir, { recursive: true });
+  fs.mkdirSync(targetEvidenceDir, { recursive: true });
+
+  const v8IncludeDir = path.join(dependencyRoot, "v8", "include");
+  const v8LibDir = path.join(dependencyRoot, "v8", "lib");
+  fs.writeFileSync(path.join(v8IncludeDir, "v8.h"), "/* v8 */\n", "utf8");
+  fs.writeFileSync(path.join(v8IncludeDir, "libplatform.h"), "/* libplatform */\n", "utf8");
+  fs.writeFileSync(path.join(v8LibDir, "v8_monolith.lib"), "fixture v8 lib\n", "utf8");
+  fs.writeFileSync(path.join(dependencyRoot, "JavaScriptCore.framework", "Headers", "JavaScriptCore.h"), "/* jsc */\n", "utf8");
+  fs.writeFileSync(path.join(dependencyRoot, "JavaScriptCore.framework", "Headers", "JSContextRef.h"), "/* jsc context */\n", "utf8");
+
+  const v8ArtifactPath = path.join(tmpRoot, "jsbradge_runtime.dll");
+  const v8LogPath = path.join(tmpRoot, "v8-startup.log");
+  const v8Summary = "[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js v8=enabled";
+  fs.writeFileSync(v8ArtifactPath, "v8 artifact\n", "utf8");
+  fs.writeFileSync(v8LogPath, `${v8Summary}\n`, "utf8");
+  writeJson(path.join(v8EvidenceDir, "windows.json"), v8Evidence({
+    platform: "windows",
+    artifactKind: "gdextension-dynamic-library",
+    buildCommand: "python -m SCons -C native/jsbradge_runtime platform=windows target=template_release v8_include_dir=C:\\v8\\include v8_lib_dir=C:\\v8\\lib v8_libs=v8_monolith",
+    artifactPath: v8ArtifactPath,
+    artifactSha256: sha256File(v8ArtifactPath),
+    includeDir: v8IncludeDir,
+    libDir: v8LibDir,
+    startupLogPath: v8LogPath,
+    startupSummaryLine: v8Summary,
+  }));
+  writeJson(path.join(v8EvidenceDir, "android.json"), v8Evidence({
+    platform: "android",
+    artifactKind: "gdextension-shared-object",
+    buildCommand: "python -m SCons -C native/jsbradge_runtime platform=android arch=arm64 target=template_release v8_include_dir=/v8/include v8_lib_dir=/v8/lib v8_libs=v8_monolith",
+    artifactPath: v8ArtifactPath,
+    artifactSha256: sha256File(v8ArtifactPath),
+    includeDir: v8IncludeDir,
+    libDir: v8LibDir,
+    startupLogPath: v8LogPath,
+    startupSummaryLine: v8Summary,
+  }));
+
+  const targetArtifactPath = path.join(tmpRoot, "JsBradge-target.bin");
+  const targetLogPath = path.join(tmpRoot, "target-startup.log");
+  const targetSummary = "[jsbradge-startup-summary] runtimeBackend=quickjs-ng runtimeKind=embedded-js";
+  fs.writeFileSync(targetArtifactPath, "target artifact\n", "utf8");
+  fs.writeFileSync(targetLogPath, `${targetSummary}\n`, "utf8");
+  writeJson(path.join(targetEvidenceDir, "ios.json"), targetEvidence({
+    platform: "ios",
+    artifactKind: "ipa",
+    exportCommand: "npm run test:godot-ios-embedded-export",
+    artifactPath: targetArtifactPath,
+    artifactSha256: sha256File(targetArtifactPath),
+    startupLogPath: targetLogPath,
+    startupSummaryLine: targetSummary,
+    deviceKind: "physical-device",
+    model: "iPhone fixture",
+    osVersion: "iOS 18.0",
+    runner: "macOS runner fixture",
+  }));
+  writeJson(path.join(targetEvidenceDir, "macos.json"), targetEvidence({
+    platform: "macos",
+    artifactKind: "zip",
+    exportCommand: "npm run test:godot-macos-embedded-export",
+    artifactPath: targetArtifactPath,
+    artifactSha256: sha256File(targetArtifactPath),
+    startupLogPath: targetLogPath,
+    startupSummaryLine: targetSummary,
+    deviceKind: "target-machine",
+    model: "Mac fixture",
+    osVersion: "macOS 15.0",
+    runner: "macOS runner fixture",
+  }));
+
+  return {
+    dependencyRoot,
+    dependencyReportDir,
+    v8EvidenceDir,
+    targetEvidenceDir,
+  };
+}
+
+function v8Evidence(options) {
+  return {
+    schemaVersion: 1,
+    templateOnly: false,
+    platform: options.platform,
+    artifactKind: options.artifactKind,
+    buildCommand: options.buildCommand,
+    v8Sdk: {
+      includeDir: options.includeDir,
+      libDir: options.libDir,
+      libs: ["v8_monolith"],
+    },
+    artifact: {
+      path: options.artifactPath,
+      sha256: options.artifactSha256,
+    },
+    startupDiagnostics: {
+      launchMode: "target-launch",
+      runtimeBackend: {
+        engine: "v8",
+        runtimeKind: "embedded-js",
+      },
+    },
+    tsDispatchSmoke: {
+      ok: true,
+      event: "basketball-shoot",
+      observedTsHandler: "BasketballController.onPointerPressed",
+    },
+    logEvidence: {
+      startupLogPath: options.startupLogPath,
+      summaryLine: options.startupSummaryLine,
+    },
+  };
+}
+
+function targetEvidence(options) {
+  return {
+    schemaVersion: 1,
+    templateOnly: false,
+    platform: options.platform,
+    artifactKind: options.artifactKind,
+    exportCommand: options.exportCommand,
+    artifact: {
+      path: options.artifactPath,
+      sha256: options.artifactSha256,
+    },
+    startupDiagnostics: {
+      launchMode: "target-launch",
+      runtimeBackend: {
+        engine: "quickjs-ng",
+        runtimeKind: "embedded-js",
+      },
+    },
+    tsDispatchSmoke: {
+      ok: true,
+      event: "basketball-shoot",
+      observedTsHandler: "BasketballController.onPointerPressed",
+    },
+    logEvidence: {
+      startupLogPath: options.startupLogPath,
+      summaryLine: options.startupSummaryLine,
+    },
+    manualDevice: {
+      deviceKind: options.deviceKind,
+      model: options.model,
+      osVersion: options.osVersion,
+      runner: options.runner,
+    },
+  };
+}
+
+function runGate(env) {
+  return childProcess.spawnSync(process.execPath, [gate], {
+    cwd: root,
+    encoding: "utf8",
+    env: {
+      ...process.env,
+      ...env,
+    },
+  });
+}
+
+function readJson(relativePath) {
+  return JSON.parse(fs.readFileSync(path.join(root, relativePath), "utf8"));
+}
+
+function writeJson(filePath, value) {
+  fs.writeFileSync(filePath, `${JSON.stringify(value, null, 2)}\n`, "utf8");
+}
+
+function sha256File(filePath) {
+  return crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
+}

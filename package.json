@@ -128,6 +128,8 @@
     "test:cross-platform-commercial-acceptance": "node tests/cross-platform-commercial-acceptance.cjs",
     "test:commercial-acceptance-boundary": "node tests/commercial-acceptance-boundary-regression.cjs",
     "test:commercial-final-acceptance-report": "npm run build && node tests/commercial-final-acceptance-report-regression.cjs",
+    "validate:commercial-final-evidence-package": "node tools/commercial-final-acceptance-report/assert-final-evidence-package.cjs",
+    "test:commercial-final-evidence-package": "node tests/commercial-final-evidence-package-regression.cjs",
     "validate:commercial-final-closure": "node tools/commercial-final-acceptance-report/assert-final-closure.cjs",
     "test:commercial-final-closure-strict": "node tests/commercial-final-closure-strict-regression.cjs",
     "test:commercial-final-current-state": "npm run build && node tests/run-commercial-final-current-state.cjs",

@@ -48,6 +48,7 @@ for (const command of [
   "npm run test:cross-platform-commercial-acceptance",
   "npm run test:godot-ts-commercial-dev-workflow",
   "npm run test:commercial-final-current-state",
+  "npm run validate:commercial-final-evidence-package",
   "npm run validate:native-runtime-backend-dependencies-closed",
   "npm run validate:native-v8-target-evidence-closed",
   "npm run validate:native-target-platform-evidence-closed",
