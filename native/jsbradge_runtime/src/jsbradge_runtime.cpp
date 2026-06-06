@@ -32,6 +32,24 @@ String JsBradgeRuntime::normalize_requested_runtime_engine(const Dictionary &opt
   return engine;
 }
 
+String JsBradgeRuntime::normalize_native_runtime_platform(const Dictionary &options) const {
+  String platform = native_runtime_platform;
+  if (options.has("runtimePlatform")) {
+    platform = String(options["runtimePlatform"]);
+  } else if (options.has("platform")) {
+    platform = String(options["platform"]);
+  } else if (options.has("targetPlatform")) {
+    platform = String(options["targetPlatform"]);
+  }
+  if (platform.is_empty()) {
+    platform = "editor";
+  }
+  if (platform != "editor" && platform != "windows" && platform != "android" && platform != "ios" && platform != "macos") {
+    return "editor";
+  }
+  return platform;
+}
+
 NativeJsRuntimeBackend *JsBradgeRuntime::select_runtime_backend_instance(const String &engine) {
   if (engine == "quickjs-ng") {
     backend_selection_error = "";
@@ -41,6 +59,38 @@ NativeJsRuntimeBackend *JsBradgeRuntime::select_runtime_backend_instance(const S
   return active_runtime_backend;
 }
 
+String JsBradgeRuntime::build_gate_for_runtime_backend(const String &platform, const String &engine) const {
+  if (engine == "v8") {
+    return "test:native-v8-runtime";
+  }
+  if (platform == "windows") {
+    return "test:godot-windows-embedded-export";
+  }
+  if (platform == "android") {
+    return "test:godot-android-embedded-export";
+  }
+  if (platform == "ios") {
+    return "test:godot-ios-embedded-export";
+  }
+  if (platform == "macos") {
+    return "test:godot-macos-embedded-export";
+  }
+  return "test:godot-editor-commercial-runtime";
+}
+
+String JsBradgeRuntime::artifact_kind_for_runtime_backend(const String &platform, const String &engine) const {
+  if (engine == "javascriptcore") {
+    return "system-framework";
+  }
+  if (platform == "android") {
+    return "gdextension-shared-object";
+  }
+  if (platform == "ios") {
+    return "gdextension-static-or-framework-library";
+  }
+  return "gdextension-dynamic-library";
+}
+
 Dictionary JsBradgeRuntime::make_backend_selection_diagnostic() const {
   Dictionary diagnostic;
   diagnostic["code"] = backend_selection_error;
@@ -48,12 +98,13 @@ Dictionary JsBradgeRuntime::make_backend_selection_diagnostic() const {
   diagnostic["phase"] = "runtime.backend.select";
   diagnostic["message"] = "Requested native JS runtime engine is not implemented.";
   diagnostic["requestedEngine"] = requested_runtime_engine;
+  diagnostic["runtimePlatform"] = native_runtime_platform;
   diagnostic["selectionPolicy"] = "no-fallback";
   diagnostic["fallbackAllowed"] = false;
   diagnostic["fallbackApplied"] = false;
   diagnostic["commercialSelectable"] = false;
-  diagnostic["artifactKind"] = "gdextension-dynamic-library";
-  diagnostic["buildGate"] = "test:godot-editor-commercial-runtime";
+  diagnostic["artifactKind"] = artifact_kind_for_runtime_backend(native_runtime_platform, requested_runtime_engine);
+  diagnostic["buildGate"] = build_gate_for_runtime_backend(native_runtime_platform, requested_runtime_engine);
   return diagnostic;
 }
 
@@ -97,6 +148,7 @@ void JsBradgeRuntime::_bind_methods() {
 
 void JsBradgeRuntime::initialize_runtime(const Dictionary &options) {
   requested_runtime_engine = normalize_requested_runtime_engine(options);
+  native_runtime_platform = normalize_native_runtime_platform(options);
   active_runtime_backend = select_runtime_backend_instance(requested_runtime_engine);
   if (!backend_selection_error.is_empty()) {
     initialized = false;
@@ -115,6 +167,7 @@ void JsBradgeRuntime::initialize_runtime(const Dictionary &options) {
 Dictionary JsBradgeRuntime::load_bundle_manifest(const Dictionary &manifest) {
   loaded_bundle_manifest = manifest.duplicate(true);
   requested_runtime_engine = normalize_requested_runtime_engine(manifest);
+  native_runtime_platform = normalize_native_runtime_platform(manifest);
   active_runtime_backend = select_runtime_backend_instance(requested_runtime_engine);
   if (!backend_selection_error.is_empty()) {
     initialized = false;
@@ -125,6 +178,7 @@ Dictionary JsBradgeRuntime::load_bundle_manifest(const Dictionary &manifest) {
     result["ok"] = false;
     result["errorCode"] = backend_selection_error;
     result["requestedEngine"] = requested_runtime_engine;
+    result["runtimePlatform"] = native_runtime_platform;
     result["selectionPolicy"] = "no-fallback";
     result["fallbackAllowed"] = false;
     result["fallbackApplied"] = false;
@@ -945,6 +999,7 @@ void JsBradgeRuntime::dispose_runtime() {
   debug_breakpoints.clear();
   debug_pause_reason.clear();
   requested_runtime_engine = "quickjs-ng";
+  native_runtime_platform = "editor";
   backend_selection_error = "";
   debugger_paused = false;
   debug_step_mode = false;
@@ -994,16 +1049,18 @@ Dictionary JsBradgeRuntime::select_runtime_backend() const {
   Dictionary backend;
   backend["id"] = backend_selection_error.is_empty() ? String("editor-quickjs-ng") : String("editor-") + requested_runtime_engine;
   backend["kind"] = "native-embedded";
+  backend["platform"] = native_runtime_platform;
   backend["engine"] = backend_selection_error.is_empty() ? String("quickjs-ng") : requested_runtime_engine;
   backend["requestedEngine"] = requested_runtime_engine;
+  backend["runtimePlatform"] = native_runtime_platform;
   backend["availableEngines"] = available_engines;
   backend["implemented"] = backend_selection_error.is_empty();
   backend["active"] = backend_selection_error.is_empty();
   backend["selectionStatus"] = backend_selection_error.is_empty() ? String("selected") : backend_selection_error;
   backend["selectionPolicy"] = "no-fallback";
   backend["commercialSelectable"] = backend_selection_error.is_empty();
-  backend["artifactKind"] = "gdextension-dynamic-library";
-  backend["buildGate"] = "test:godot-editor-commercial-runtime";
+  backend["artifactKind"] = artifact_kind_for_runtime_backend(native_runtime_platform, requested_runtime_engine);
+  backend["buildGate"] = build_gate_for_runtime_backend(native_runtime_platform, requested_runtime_engine);
   backend["fallbackAllowed"] = false;
   backend["fallbackApplied"] = false;
   backend["embeddedJsEngineIncluded"] = backend_selection_error.is_empty();

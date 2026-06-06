@@ -36,13 +36,18 @@ assert.throws(
 
 assert.match(runtimeSource, /select_runtime_backend/);
 assert.match(runtimeSource, /normalize_requested_runtime_engine/);
+assert.match(runtimeSource, /normalize_native_runtime_platform/);
+assert.match(runtimeSource, /build_gate_for_runtime_backend/);
+assert.match(runtimeSource, /artifact_kind_for_runtime_backend/);
 assert.match(runtimeSource, /select_runtime_backend_instance/);
 assert.match(runtimeSource, /make_backend_selection_diagnostic/);
 assert.match(runtimeSource, /requested_runtime_engine/);
+assert.match(runtimeSource, /native_runtime_platform/);
 assert.match(runtimeSource, /backend_selection_error/);
 assert.doesNotMatch(runtimeSource, /if \(requested_runtime_engine != "quickjs-ng"\)[\s\S]*?diagnostic\["code"\] = backend_selection_error;[\s\S]*?if \(requested_runtime_engine != "quickjs-ng"\)[\s\S]*?diagnostic\["code"\] = backend_selection_error;/);
 assert.match(runtimeSource, /String\("editor-"\) \+ requested_runtime_engine/);
 assert.match(runtimeSource, /requestedEngine/);
+assert.match(runtimeSource, /runtimePlatform/);
 assert.match(runtimeSource, /availableEngines/);
 assert.match(runtimeSource, /selectionStatus/);
 assert.match(runtimeSource, /selectionPolicy/);
@@ -52,6 +57,8 @@ assert.match(runtimeSource, /buildGate/);
 assert.match(runtimeSource, /fallbackAllowed/);
 assert.match(runtimeSource, /fallbackApplied/);
 assert.match(runtimeSource, /native_engine_not_implemented/);
+assert.doesNotMatch(runtimeSource, /diagnostic\["buildGate"\] = "test:godot-editor-commercial-runtime";/);
+assert.doesNotMatch(runtimeSource, /backend\["buildGate"\] = "test:godot-editor-commercial-runtime";/);
 
 for (const validation of [embeddedValidation, editorValidation]) {
   assert.match(validation, /selectionPolicy/);

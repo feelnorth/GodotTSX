@@ -69,6 +69,7 @@ private:
   Array recent_debug_hits;
   Dictionary debug_pause_reason;
   String requested_runtime_engine = "quickjs-ng";
+  String native_runtime_platform = "editor";
   String backend_selection_error;
   QuickJsRuntime quickjs;
   NativeJsRuntimeBackend *active_runtime_backend = &quickjs;
@@ -90,7 +91,10 @@ private:
   NativeJsRuntimeBackend &runtime_backend();
   const NativeJsRuntimeBackend &runtime_backend() const;
   String normalize_requested_runtime_engine(const Dictionary &options) const;
+  String normalize_native_runtime_platform(const Dictionary &options) const;
   NativeJsRuntimeBackend *select_runtime_backend_instance(const String &engine);
+  String build_gate_for_runtime_backend(const String &platform, const String &engine) const;
+  String artifact_kind_for_runtime_backend(const String &platform, const String &engine) const;
   Dictionary make_backend_selection_diagnostic() const;
   Dictionary select_runtime_backend() const;
   Dictionary make_debug_probe_state(const String &event_type, const Dictionary &payload) const;
