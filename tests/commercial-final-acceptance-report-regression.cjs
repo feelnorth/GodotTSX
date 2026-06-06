@@ -401,6 +401,17 @@ assert.match(markdown, /no-fallback/);
 assert.doesNotMatch(markdown, /QuickJS VM 源码行级暂停\/单步和完整局部变量树仍是调试器增强项/);
 assert.doesNotMatch(markdown, /MVP|业务.*fallback|渲染.*fallback|validation fallback|�|锟|鍟|妗|璁|楠|闂|乣|乄|涓|寰|鎶|鏈|€/);
 
+const restoreDefaultResult = runGenerator();
+assert.equal(restoreDefaultResult.status, 0, restoreDefaultResult.stderr || restoreDefaultResult.stdout);
+const restoredDefaultReport = readJson(reportJsonPath);
+assert.deepEqual(restoredDefaultReport.computedFinalClosureReadiness.blockingEvidence, [
+  "native-runtime-backend-dependencies",
+  "native-v8-target-evidence",
+  "native-target-platform-evidence",
+]);
+assert.equal(restoredDefaultReport.nativeRuntimeBackendDependencyReport.finalCommercialDependencyClosed, false);
+assert.deepEqual(restoredDefaultReport.nativeRuntimeBackendDependencyReport.blockingMissingEngines, ["v8", "javascriptcore"]);
+
 console.log("Commercial final acceptance report regression passed.");
 
 function runGenerator(env = {}) {

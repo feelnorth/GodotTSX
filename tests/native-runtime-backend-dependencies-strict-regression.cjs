@@ -1,0 +1,62 @@
+#!/usr/bin/env node
+"use strict";
+
+const assert = require("node:assert/strict");
+const childProcess = require("node:child_process");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+
+const root = path.resolve(__dirname, "..");
+const packageJson = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
+const strictGate = path.join(root, "tools", "native-runtime-backend-dependencies", "assert-dependencies-closed.cjs");
+
+assert.equal(
+  packageJson.scripts["validate:native-runtime-backend-dependencies-closed"],
+  "node tools/native-runtime-backend-dependencies/assert-dependencies-closed.cjs",
+);
+assert.ok(fs.existsSync(strictGate), "native runtime backend strict dependency gate must exist.");
+
+const currentResult = runStrictGate({});
+assert.notEqual(currentResult.status, 0, "strict dependency gate must fail when V8/JSC dependencies are missing.");
+assert.match(`${currentResult.stdout}\n${currentResult.stderr}`, /Native runtime backend dependencies are not closed/);
+assert.match(`${currentResult.stdout}\n${currentResult.stderr}`, /v8/);
+assert.match(`${currentResult.stdout}\n${currentResult.stderr}`, /javascriptcore/);
+
+const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-native-deps-strict-"));
+const externalRoot = path.join(tmpRoot, "external");
+const reportDir = path.join(tmpRoot, "report");
+fs.mkdirSync(path.join(externalRoot, "v8", "include"), { recursive: true });
+fs.mkdirSync(path.join(externalRoot, "v8", "lib"), { recursive: true });
+fs.writeFileSync(path.join(externalRoot, "v8", "include", "v8.h"), "/* v8 header */\n", "utf8");
+fs.writeFileSync(path.join(externalRoot, "v8", "include", "libplatform.h"), "/* v8 libplatform header */\n", "utf8");
+fs.writeFileSync(path.join(externalRoot, "v8", "lib", "libv8_monolith.lib"), "fixture v8 library\n", "utf8");
+fs.mkdirSync(path.join(externalRoot, "JavaScriptCore.framework", "Headers"), { recursive: true });
+fs.writeFileSync(path.join(externalRoot, "JavaScriptCore.framework", "Headers", "JavaScriptCore.h"), "/* jsc header */\n", "utf8");
+fs.writeFileSync(path.join(externalRoot, "JavaScriptCore.framework", "Headers", "JSContextRef.h"), "/* jsc context */\n", "utf8");
+
+const closedResult = runStrictGate({
+  JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS: externalRoot,
+  JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_REPORT_DIR: reportDir,
+});
+assert.equal(closedResult.status, 0, closedResult.stderr || closedResult.stdout);
+assert.match(closedResult.stdout, /Native runtime backend dependencies are closed/);
+
+const report = JSON.parse(fs.readFileSync(path.join(reportDir, "native-runtime-backend-dependencies.json"), "utf8"));
+assert.equal(report.finalCommercialDependencyClosed, true);
+assert.deepEqual(report.blockingMissingEngines, []);
+assert.equal(report.engines.v8.commercialDependencyReady, true);
+assert.equal(report.engines.javascriptcore.commercialDependencyReady, true);
+
+console.log("Native runtime backend strict dependency regression passed.");
+
+function runStrictGate(env) {
+  return childProcess.spawnSync(process.execPath, [strictGate], {
+    cwd: root,
+    encoding: "utf8",
+    env: {
+      ...process.env,
+      ...env,
+    },
+  });
+}

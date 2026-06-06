@@ -20,7 +20,7 @@ assert.equal(
 );
 assert.equal(
   packageJson.scripts["test:native-runtime-backend-dependencies"],
-  "node tools/native-runtime-backend-dependencies/scan-native-runtime-backend-dependencies.cjs && node tools/native-runtime-backend-dependencies/scan-native-runtime-backend-dependencies.cjs --check && node tests/native-runtime-backend-dependencies-regression.cjs",
+  "node tools/native-runtime-backend-dependencies/scan-native-runtime-backend-dependencies.cjs && node tools/native-runtime-backend-dependencies/scan-native-runtime-backend-dependencies.cjs --check && node tests/native-runtime-backend-dependencies-regression.cjs && node tests/native-runtime-backend-dependencies-strict-regression.cjs",
 );
 assert.ok(fs.existsSync(scannerPath), "native runtime backend dependency scanner must exist");
 assert.ok(fs.existsSync(reportPath), "native runtime backend dependency JSON report must exist");
