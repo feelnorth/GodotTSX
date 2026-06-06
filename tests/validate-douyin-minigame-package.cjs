@@ -46,6 +46,7 @@ for (const fileName of [
   "godot/index.bin",
   "puerts_minigame_js_resources/entry.js",
   "puerts_minigame_js_resources/entry.mjs.js",
+  "puerts_minigame_js_resources/jsbradge.minigame-resources.json",
   "puerts_minigame_js_resources/JSGameManager.js",
   "puerts_minigame_js_resources/Base/godot.js",
   "puerts_minigame_js_resources/godot-script-slots.json",
@@ -237,6 +238,12 @@ assert.match(adapterJs, /douyin-fetch-local-failed/);
 assert.match(adapterJs, /\.bin/);
 
 const entryJs = fs.readFileSync(path.join(packageDir, "puerts_minigame_js_resources/entry.mjs.js"), "utf8");
+const resourcesManifest = JSON.parse(fs.readFileSync(path.join(packageDir, "puerts_minigame_js_resources/jsbradge.minigame-resources.json"), "utf8"));
+assert.equal(resourcesManifest.commercial, true);
+assert.equal(resourcesManifest.defaultResourceGenerated, false);
+assert.equal(resourcesManifest.mode, "tsc");
+assert.ok(resourcesManifest.resources.includes("entry.js"));
+assert.ok(resourcesManifest.resources.includes("entry.mjs.js"));
 assert.match(entryJs, /createGodotJsBehaviourHost/);
 assert.match(entryJs, /JSGameManager/);
 

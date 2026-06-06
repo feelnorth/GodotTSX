@@ -8,17 +8,23 @@ function buildMiniGameJsResources(options = {}) {
   const sourceDir = path.resolve(root, options.sourceDir || process.env.JSBRADGE_MINIGAME_RESOURCE_SOURCE_DIR || "sample-game/minigame");
   const outputDir = path.resolve(root, options.outputDir || process.env.JSBRADGE_MINIGAME_RESOURCE_OUTPUT_DIR || "godot-js-bridge-demo/build/wechatgame/puerts_minigame_js_resources");
   const logger = typeof options.logger === "function" ? options.logger : () => {};
+  const commercial = options.commercial === true;
 
   fs.mkdirSync(outputDir, { recursive: true });
   if (!fs.existsSync(sourceDir)) {
+    if (commercial) {
+      throw new Error(`Commercial mini-game JS resources source directory is missing: ${sourceDir}`);
+    }
     writeDefaultResource(outputDir);
     writeManifest(outputDir, {
       sourceDir,
       mode: "default",
+      commercial,
+      defaultResourceGenerated: true,
       resources: ["entry.mjs.js"],
     });
     logger(`Mini-game JS resources generated from default entry: ${outputDir}`);
-    return { sourceDir, outputDir, mode: "default", resources: ["entry.mjs.js"] };
+    return { sourceDir, outputDir, mode: "default", commercial, defaultResourceGenerated: true, resources: ["entry.mjs.js"] };
   }
 
   const buildDir = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-minigame-resources-"));
@@ -34,6 +40,9 @@ function buildMiniGameJsResources(options = {}) {
 
     const resources = copyJavaScriptResources(compiledDir, outputDir);
     if (resources.length === 0) {
+      if (commercial) {
+        throw new Error(`Commercial mini-game JS resources build produced no JavaScript files: ${sourceDir}`);
+      }
       writeDefaultResource(outputDir);
       resources.push("entry.mjs.js");
       mode = `${mode}+default`;
@@ -42,10 +51,12 @@ function buildMiniGameJsResources(options = {}) {
     writeManifest(outputDir, {
       sourceDir,
       mode,
+      commercial,
+      defaultResourceGenerated: mode.includes("default"),
       resources: resources.slice().sort(),
     });
     logger(`Mini-game JS resources generated: ${resources.length} file(s) -> ${outputDir}`);
-    return { sourceDir, outputDir, mode, resources: resources.slice().sort() };
+    return { sourceDir, outputDir, mode, commercial, defaultResourceGenerated: mode.includes("default"), resources: resources.slice().sort() };
   } finally {
     fs.rmSync(buildDir, { recursive: true, force: true });
   }

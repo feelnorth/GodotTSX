@@ -71,6 +71,7 @@ function main() {
     root,
     sourceDir: resourceSourceDir,
     outputDir: puertsResourceDir,
+    commercial: true,
   });
   sanitizeCommercialMiniGameResources(puertsResourceDir);
   const scriptSlotResources = installGodotScriptSlotResources({

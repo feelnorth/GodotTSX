@@ -6,6 +6,7 @@ const childProcess = require("node:child_process");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
+const { buildMiniGameJsResources } = require("../tools/build-minigame-js-resources/build-minigame-js-resources.cjs");
 const { scanCommercialBoundary } = require("../tools/commercial-boundary/scan-commercial-boundary.cjs");
 
 const root = path.resolve(__dirname, "..");
@@ -146,6 +147,16 @@ try {
   const good = scanCommercialBoundary({ rootDir: goodDir, commercial: true });
   assert.equal(good.ok, true);
   assert.deepEqual(good.violations, []);
+
+  assert.throws(
+    () => buildMiniGameJsResources({
+      root,
+      sourceDir: path.join(tempRoot, "missing-commercial-resources"),
+      outputDir: path.join(tempRoot, "commercial-output"),
+      commercial: true,
+    }),
+    /Commercial mini-game JS resources source directory is missing/,
+  );
 
   const sdkBusinessRedrawDir = path.join(tempRoot, "sdk-business-redraw");
   fs.mkdirSync(path.join(sdkBusinessRedrawDir, "mini-game-host", "shared-sdk"), { recursive: true });

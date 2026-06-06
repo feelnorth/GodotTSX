@@ -594,6 +594,8 @@ async function main() {
   const entryJs = read("puerts_minigame_js_resources/entry.mjs.js");
   const resourcesManifest = readJson("puerts_minigame_js_resources/jsbradge.minigame-resources.json");
   const scriptSlotManifest = readJson("puerts_minigame_js_resources/godot-script-slots.json");
+  assert.strictEqual(resourcesManifest.commercial, true);
+  assert.strictEqual(resourcesManifest.defaultResourceGenerated, false);
   assert.strictEqual(resourcesManifest.mode, "tsc");
   assert.ok(resourcesManifest.resources.includes("entry.js"));
   assert.ok(resourcesManifest.resources.includes("entry.mjs.js"));

@@ -91,6 +91,7 @@ function main() {
     root,
     sourceDir: resolveMiniGameResourceSourceDir(miniGameProfile),
     outputDir: puertsResourceDir,
+    commercial: true,
     logger: message => console.log(message),
   });
   sanitizeCommercialMiniGameResources(puertsResourceDir);
