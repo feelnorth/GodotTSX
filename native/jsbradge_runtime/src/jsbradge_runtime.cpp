@@ -59,6 +59,21 @@ NativeJsRuntimeBackend *JsBradgeRuntime::select_runtime_backend_instance(const S
   return active_runtime_backend;
 }
 
+Array JsBradgeRuntime::available_engines_for_runtime_platform(const String &platform) const {
+  Array available_engines;
+  available_engines.push_back("quickjs-ng");
+  if (platform == "editor") {
+    available_engines.push_back("nodejs");
+  }
+  if (platform == "windows" || platform == "android") {
+    available_engines.push_back("v8");
+  }
+  if (platform == "ios" || platform == "macos") {
+    available_engines.push_back("javascriptcore");
+  }
+  return available_engines;
+}
+
 String JsBradgeRuntime::build_gate_for_runtime_backend(const String &platform, const String &engine) const {
   if (engine == "v8") {
     return "test:native-v8-runtime";
@@ -1043,8 +1058,7 @@ Dictionary JsBradgeRuntime::make_dispatch_ok(const String &event_type, const Dic
 }
 
 Dictionary JsBradgeRuntime::select_runtime_backend() const {
-  Array available_engines;
-  available_engines.push_back("quickjs-ng");
+  Array available_engines = available_engines_for_runtime_platform(native_runtime_platform);
 
   Dictionary backend;
   backend["id"] = backend_selection_error.is_empty() ? String("editor-quickjs-ng") : String("editor-") + requested_runtime_engine;
