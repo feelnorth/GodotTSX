@@ -21,6 +21,10 @@ assert.equal(
   "node tools/commercial-final-acceptance-report/generate-final-evidence-package-checklist.cjs --check && node tests/commercial-final-evidence-package-checklist-regression.cjs",
 );
 assert.ok(fs.existsSync(generator), "final evidence package checklist generator must exist.");
+assert.ok(
+  fs.existsSync(path.join(root, "tools/commercial-final-acceptance-report/assert-current-baseline-manual-recheck.cjs")),
+  "current baseline manual recheck gate must exist.",
+);
 assert.ok(fs.existsSync(path.join(root, checklistJsonPath)), "final evidence package checklist JSON must exist.");
 assert.ok(fs.existsSync(path.join(root, checklistMarkdownPath)), "final evidence package checklist Markdown must exist.");
 

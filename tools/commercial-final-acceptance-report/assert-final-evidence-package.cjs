@@ -7,6 +7,10 @@ const path = require("node:path");
 const root = path.resolve(__dirname, "..", "..");
 const gates = [
   {
+    id: "current-baseline-manual-recheck",
+    script: path.join(root, "tools", "commercial-final-acceptance-report", "assert-current-baseline-manual-recheck.cjs"),
+  },
+  {
     id: "native-runtime-backend-dependencies",
     script: path.join(root, "tools", "native-runtime-backend-dependencies", "assert-dependencies-closed.cjs"),
   },

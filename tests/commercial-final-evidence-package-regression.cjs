@@ -22,6 +22,7 @@ const defaultResult = runGate({});
 assert.notEqual(defaultResult.status, 0, "final evidence package gate must fail without dependency and target evidence.");
 const defaultOutput = `${defaultResult.stdout}\n${defaultResult.stderr}`;
 assert.match(defaultOutput, /Final commercial evidence package is not closed/);
+assert.match(defaultOutput, /current-baseline-manual-recheck/);
 assert.match(defaultOutput, /native-runtime-backend-dependencies/);
 assert.match(defaultOutput, /native-v8-target-evidence/);
 assert.match(defaultOutput, /native-target-platform-evidence/);
@@ -35,6 +36,7 @@ const closedResult = runGate({
 });
 assert.equal(closedResult.status, 0, closedResult.stderr || closedResult.stdout);
 assert.match(closedResult.stdout, /Final commercial evidence package is closed/);
+assert.match(closedResult.stdout, /current-baseline-manual-recheck/);
 assert.match(closedResult.stdout, /native-runtime-backend-dependencies/);
 assert.match(closedResult.stdout, /native-v8-target-evidence/);
 assert.match(closedResult.stdout, /native-target-platform-evidence/);
