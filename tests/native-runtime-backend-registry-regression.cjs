@@ -39,6 +39,10 @@ assert.match(unsupportedSource, /selectionPolicy/);
 assert.match(unsupportedSource, /no-fallback/);
 assert.match(unsupportedSource, /fallbackAllowed/);
 assert.match(unsupportedSource, /commercialSelectable/);
+assert.match(unsupportedSource, /manual:v8-backend-implementation/);
+assert.match(unsupportedSource, /manual:jsc-backend-implementation/);
+assert.doesNotMatch(unsupportedSource, /manual:native-backend-implementation/);
+assert.match(unsupportedSource, /engine_name == "javascriptcore"[\s\S]*system-framework/);
 assert.match(unsupportedSource, /get_runtime_stats/);
 assert.match(unsupportedSource, /get_memory_usage/);
 

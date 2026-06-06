@@ -24,8 +24,19 @@ Dictionary UnsupportedNativeRuntimeBackend::get_backend_descriptor() const {
   descriptor["selectionStatus"] = error_code;
   descriptor["selectionPolicy"] = "no-fallback";
   descriptor["commercialSelectable"] = false;
-  descriptor["artifactKind"] = engine_name == "nodejs" ? String("external-dev-process") : String("gdextension-dynamic-library");
-  descriptor["buildGate"] = engine_name == "nodejs" ? String("test:node-dev-backend-contract") : String("manual:native-backend-implementation");
+  if (engine_name == "nodejs") {
+    descriptor["artifactKind"] = "external-dev-process";
+    descriptor["buildGate"] = "test:node-dev-backend-contract";
+  } else if (engine_name == "javascriptcore") {
+    descriptor["artifactKind"] = "system-framework";
+    descriptor["buildGate"] = "manual:jsc-backend-implementation";
+  } else if (engine_name == "v8") {
+    descriptor["artifactKind"] = "gdextension-dynamic-library";
+    descriptor["buildGate"] = "manual:v8-backend-implementation";
+  } else {
+    descriptor["artifactKind"] = "gdextension-dynamic-library";
+    descriptor["buildGate"] = "manual:unknown-native-backend-implementation";
+  }
   descriptor["fallbackAllowed"] = false;
   descriptor["fallbackApplied"] = false;
   descriptor["embeddedJsEngineIncluded"] = false;
