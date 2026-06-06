@@ -41,7 +41,7 @@
 - Modify: `tests/quickjs-vm-debug-hook-regression.cjs`
 - Modify: `tests/native-quickjs-vm-debugger-strategy-regression.cjs`
 
-- [ ] **Step 1: 写失败测试**
+- [x] **Step 1: 写失败测试**
 
 在 `tests/quickjs-vm-debug-hook-regression.cjs` 增加断言：
 
@@ -62,7 +62,7 @@ assert.match(quickjsSource, /nativeLocalsAvailable\"\] = true/);
 assert.doesNotMatch(quickjsSource, /quickjs-ng-debug-hook-does-not-expose-frame-locals/);
 ```
 
-- [ ] **Step 2: 运行 RED**
+- [x] **Step 2: 运行 RED**
 
 Run:
 
@@ -81,7 +81,7 @@ Expected: 至少一个测试失败，原因是 QuickJS hook API 和 GDExtension 
 - Modify: `native/jsbradge_runtime/third_party/quickjs-ng/quickjs.h`
 - Modify: `native/jsbradge_runtime/third_party/quickjs-ng/quickjs.c`
 
-- [ ] **Step 1: 最小实现**
+- [x] **Step 1: 最小实现**
 
 在 `quickjs.h` 新增：
 
@@ -119,7 +119,7 @@ static void free_debug_hook_local_variables(JSContext *ctx,
 
 helper 只复制参数与局部变量的名称、scope、类型和安全预览；对对象/函数等非原始值使用 `value_available=0`，避免调试 hook 触发用户 getter 或复杂序列化。
 
-- [ ] **Step 2: 运行 GREEN 静态测试**
+- [x] **Step 2: 运行 GREEN 静态测试**
 
 Run:
 
@@ -137,7 +137,7 @@ Expected: PASS。
 - Modify: `native/jsbradge_runtime/src/quickjs_runtime.cpp`
 - Modify: `godot-js-bridge-demo/tests/headless_quickjs_vm_debugger_validation.gd`
 
-- [ ] **Step 1: 写 Godot headless 失败测试**
+- [x] **Step 1: 写 Godot headless 失败测试**
 
 将 `headless_quickjs_vm_debugger_validation.gd` 中对 locals capability 的断言改为：
 
@@ -157,7 +157,7 @@ if native_locals.is_empty():
 	return
 ```
 
-- [ ] **Step 2: 运行 RED**
+- [x] **Step 2: 运行 RED**
 
 Run:
 
@@ -167,7 +167,7 @@ npm run test:godot-quickjs-vm-debugger
 
 Expected: FAIL，原因是 runtime 还没复制 `nativeLocalVariables` 或 capability 仍是 unavailable。
 
-- [ ] **Step 3: 最小实现**
+- [x] **Step 3: 最小实现**
 
 在 `QuickJsRuntime::record_debug_hook_event()` 中遍历 `info->local_variables`，复制为：
 
@@ -197,7 +197,7 @@ local_variables["nativeLocalsCompleteness"] = "args-and-locals-readonly-snapshot
 local_variables["commercialBlocker"] = "";
 ```
 
-- [ ] **Step 4: 编译并运行 GREEN**
+- [x] **Step 4: 编译并运行 GREEN**
 
 Run:
 
@@ -220,7 +220,7 @@ Expected: 全部 PASS。
 - Generated: `docs/project/commercial-acceptance-boundary.json`
 - Generated: `docs/project/commercial-acceptance-boundary.md`
 
-- [ ] **Step 1: 写失败测试**
+- [x] **Step 1: 写失败测试**
 
 要求 `quickjs-vm-step-debugger` 不再出现在 `notClosed`，并要求报告仍保留 iOS/macOS/V8/JSC 未闭合：
 
@@ -232,7 +232,7 @@ assert.ok(boundary.notClosed.some((entry) => entry.id === "v8-backend"));
 assert.ok(boundary.notClosed.some((entry) => entry.id === "jsc-backend"));
 ```
 
-- [ ] **Step 2: 运行 RED**
+- [x] **Step 2: 运行 RED**
 
 Run:
 
@@ -243,7 +243,7 @@ npm run test:commercial-final-acceptance-report
 
 Expected: FAIL，因为当前边界仍把 `quickjs-vm-step-debugger` 标记为未闭合。
 
-- [ ] **Step 3: 最小实现并生成文档**
+- [x] **Step 3: 最小实现并生成文档**
 
 更新生成器，把 QuickJS VM step debugger 作为当前平台已闭合能力写入 `closedEvidence` 或 `automaticGates`；保留 `finalCommercialClosed=false`，原因仍是 iOS/macOS 设备验收与 V8/JSC 可选后端未实装。
 
@@ -266,7 +266,7 @@ Expected: 全部 PASS。
 - Modify: `godot-js-bridge-demo/addons/jsbradge_runtime/bin/windows/release/jsbradge_runtime.dll`
 - Modify: `godot-js-bridge-demo/addons/jsbradge_runtime/bin/android/release/arm64/libjsbradge_runtime.so`
 
-- [ ] **Step 1: 顺序重编产物**
+- [x] **Step 1: 顺序重编产物**
 
 Run:
 
@@ -279,7 +279,7 @@ python -m SCons -C native/jsbradge_runtime target=template_release platform=andr
 
 Expected: 三个产物全部生成成功。
 
-- [ ] **Step 2: 运行总门禁**
+- [x] **Step 2: 运行总门禁**
 
 Run:
 
@@ -301,7 +301,7 @@ Expected: 全部 PASS。
 **Files:**
 - All files changed by Tasks 1-5.
 
-- [ ] **Step 1: 提交**
+- [x] **Step 1: 提交**
 
 Run:
 

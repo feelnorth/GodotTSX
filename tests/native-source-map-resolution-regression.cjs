@@ -40,10 +40,11 @@ assert.match(quickjsSource, /clear_source_maps/);
 assert.match(quickjsSource, /apply_source_map\(location\)/);
 
 assert.match(runtimeHeader, /load_source_maps_from_manifest/);
-assert.match(runtimeSource, /quickjs\.clear_source_maps\(\)/);
 assert.match(runtimeSource, /load_source_maps_from_manifest/);
 assert.match(runtimeSource, /sourceMaps/);
-assert.match(runtimeSource, /quickjs\.register_source_map/);
+assert.match(runtimeSource, /runtime_backend\(\)\.clear_source_maps\(\)/);
+assert.match(runtimeSource, /runtime_backend\(\)\.register_source_map/);
+assert.doesNotMatch(runtimeSource, /quickjs\.(clear_source_maps|register_source_map)/);
 
 assert.equal(
   packageJson.scripts["test:native-source-map-resolution"],
