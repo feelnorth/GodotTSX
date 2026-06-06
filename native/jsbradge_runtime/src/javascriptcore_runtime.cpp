@@ -77,7 +77,14 @@ Dictionary JavaScriptCoreRuntime::get_backend_descriptor() const {
   descriptor["active"] = context != nullptr;
   descriptor["selectionStatus"] = context != nullptr ? String("selected") : String("available");
   descriptor["selectionPolicy"] = "no-fallback";
+#if defined(__APPLE__)
   descriptor["commercialSelectable"] = true;
+  descriptor["dependencyStatus"] = "present";
+#else
+  descriptor["commercialSelectable"] = false;
+  descriptor["dependencyStatus"] = "missing";
+  descriptor["selectionStatus"] = "javascriptcore_runtime_not_available_on_this_platform";
+#endif
   descriptor["artifactKind"] = "system-framework";
   descriptor["buildGate"] = "test:native-javascriptcore-runtime";
   descriptor["fallbackAllowed"] = false;

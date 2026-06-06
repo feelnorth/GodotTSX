@@ -63,7 +63,14 @@ Dictionary V8Runtime::get_backend_descriptor() const {
   descriptor["active"] = isolate != nullptr && context != nullptr;
   descriptor["selectionStatus"] = isolate != nullptr && context != nullptr ? String("selected") : String("available");
   descriptor["selectionPolicy"] = "no-fallback";
+#if defined(JSBRADGE_WITH_V8)
   descriptor["commercialSelectable"] = true;
+  descriptor["dependencyStatus"] = "present";
+#else
+  descriptor["commercialSelectable"] = false;
+  descriptor["dependencyStatus"] = "missing";
+  descriptor["selectionStatus"] = "v8_runtime_dependency_missing";
+#endif
   descriptor["artifactKind"] = "gdextension-dynamic-library";
   descriptor["buildGate"] = "test:native-v8-runtime";
   descriptor["fallbackAllowed"] = false;
