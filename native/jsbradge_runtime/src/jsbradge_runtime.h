@@ -1,6 +1,7 @@
 #pragma once
 
 #include "quickjs_runtime.h"
+#include "unsupported_native_runtime_backend.h"
 
 #include <godot_cpp/classes/node.hpp>
 #include <godot_cpp/variant/array.hpp>
@@ -72,6 +73,9 @@ private:
   String native_runtime_platform = "editor";
   String backend_selection_error;
   QuickJsRuntime quickjs;
+  UnsupportedNativeRuntimeBackend v8_backend;
+  UnsupportedNativeRuntimeBackend javascriptcore_backend;
+  UnsupportedNativeRuntimeBackend nodejs_backend;
   NativeJsRuntimeBackend *active_runtime_backend = &quickjs;
   bool debugger_paused = false;
   bool debug_step_mode = false;

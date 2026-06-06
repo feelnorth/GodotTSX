@@ -10,7 +10,10 @@
 
 namespace godot {
 
-JsBradgeRuntime::JsBradgeRuntime() = default;
+JsBradgeRuntime::JsBradgeRuntime() :
+    v8_backend("v8", "native_engine_not_implemented"),
+    javascriptcore_backend("javascriptcore", "native_engine_not_implemented"),
+    nodejs_backend("nodejs", "node_dev_backend_not_embedded") {}
 JsBradgeRuntime::~JsBradgeRuntime() = default;
 
 NativeJsRuntimeBackend &JsBradgeRuntime::runtime_backend() {
@@ -59,8 +62,20 @@ NativeJsRuntimeBackend *JsBradgeRuntime::select_runtime_backend_instance(const S
     backend_selection_error = "";
     return &quickjs;
   }
-  backend_selection_error = "native_engine_not_implemented";
-  return active_runtime_backend;
+  if (engine == "v8") {
+    backend_selection_error = v8_backend.get_error_code();
+    return &v8_backend;
+  }
+  if (engine == "javascriptcore") {
+    backend_selection_error = javascriptcore_backend.get_error_code();
+    return &javascriptcore_backend;
+  }
+  if (engine == "nodejs") {
+    backend_selection_error = nodejs_backend.get_error_code();
+    return &nodejs_backend;
+  }
+  backend_selection_error = v8_backend.get_error_code();
+  return &v8_backend;
 }
 
 Array JsBradgeRuntime::available_engines_for_runtime_platform(const String &platform) const {

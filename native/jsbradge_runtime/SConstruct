@@ -16,6 +16,9 @@ quickjs_sources = [
     f"{quickjs_dir}/libunicode.c",
     f"{quickjs_dir}/dtoa.c",
 ]
+backend_registry_sources = [
+    "src/unsupported_native_runtime_backend.cpp",
+]
 sources = Glob("src/*.cpp") + quickjs_sources
 platform_name = ARGUMENTS.get("platform", env.get("platform", "windows"))
 target_name = ARGUMENTS.get("target", env.get("target", "template_debug"))
