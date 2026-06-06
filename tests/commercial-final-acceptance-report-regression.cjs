@@ -24,6 +24,9 @@ assert.equal(result.status, 0, "最终商业验收报告必须能重新生成。
 
 const report = readJson(reportJsonPath);
 const markdown = fs.readFileSync(path.join(root, reportMarkdownPath), "utf8");
+const finalReportText = `${JSON.stringify(report)}\n${markdown}`;
+const mojibakePattern = /�|锟|鍟|鍘|鍚|绔|涓|闈|瀹|瑕|鏍|戠|乄|丄|乵|銆|€|寰|鎶|鏈|楠|闂|鐪|鍙|鏄|鍚|缂|璇|鐢|妫|浣|瑙|杩|绡|鐩|鏃|灏|宸|鍩|绾|绋|澶/u;
+assert.doesNotMatch(finalReportText, mojibakePattern, "final commercial report must be readable Chinese without mojibake.");
 
 assert.equal(report.schemaVersion, 1);
 assert.equal(report.generatedBy, "tools/commercial-final-acceptance-report/generate-commercial-final-acceptance-report.cjs");
