@@ -100,6 +100,7 @@ function createNativeRuntimeCapabilityMatrix() {
 }
 
 function nativeCapability(engine, implemented, artifactKind, buildGate, status) {
+  const dependencyStatus = engine === "quickjs-ng" ? "present" : "missing";
   return {
     engine,
     implemented,
@@ -107,6 +108,9 @@ function nativeCapability(engine, implemented, artifactKind, buildGate, status) 
     commercialSelectable: implemented === true,
     artifactKind,
     buildGate,
+    dependencyProbe: "native-runtime-backend-dependencies",
+    dependencyGate: "test:native-runtime-backend-dependencies",
+    dependencyStatus,
     selectionPolicy: "no-fallback",
     fallbackAllowed: false,
   };
@@ -126,6 +130,9 @@ function createNativeBackendSelectionError(code, platform, engine, availableEngi
     error.commercialSelectable = capability.commercialSelectable;
     error.artifactKind = capability.artifactKind;
     error.buildGate = capability.buildGate;
+    error.dependencyProbe = capability.dependencyProbe;
+    error.dependencyGate = capability.dependencyGate;
+    error.dependencyStatus = capability.dependencyStatus;
   }
   return error;
 }

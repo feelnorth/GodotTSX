@@ -15,6 +15,7 @@ const boundaryPath = "docs/project/commercial-acceptance-boundary.json";
 const outputDir = ".generated-checks/commercial-final-acceptance";
 const outputJsonPath = path.join(outputDir, "commercial-final-acceptance-report.json");
 const outputMarkdownPath = path.join(outputDir, "commercial-final-acceptance-report.md");
+const nativeDependencyReportPath = ".generated-checks/native-runtime-backend-dependencies/native-runtime-backend-dependencies.json";
 const packageJson = readJson("package.json");
 const boundary = readJson(boundaryPath);
 
@@ -24,8 +25,10 @@ main().catch(error => {
 });
 
 async function main() {
+  refreshNativeRuntimeBackendDependencyReport();
   const nativeRuntimeBackendCapabilities = await loadNativeRuntimeBackendCapabilities();
-  const report = createReport(nativeRuntimeBackendCapabilities);
+  const nativeRuntimeBackendDependencyReport = readJson(nativeDependencyReportPath);
+  const report = createReport(nativeRuntimeBackendCapabilities, nativeRuntimeBackendDependencyReport);
   const json = `${JSON.stringify(report, null, 2)}\n`;
   const markdown = renderMarkdown(report);
 
@@ -42,7 +45,7 @@ async function main() {
   }
 }
 
-function createReport(nativeRuntimeBackendCapabilities) {
+function createReport(nativeRuntimeBackendCapabilities, nativeRuntimeBackendDependencyReport) {
   validateBoundary();
 
   const sourceEvidenceChecks = [
@@ -85,6 +88,7 @@ function createReport(nativeRuntimeBackendCapabilities) {
     closedEvidence: boundary.closedEvidence,
     sourceEvidenceChecks,
     nativeRuntimeBackendCapabilities,
+    nativeRuntimeBackendDependencyReport,
     requirementAudit: buildRequirementAudit(sourceEvidenceChecks),
     manualAcceptance: boundary.manualAcceptance,
     remainingWork: boundary.notClosed,
@@ -114,6 +118,7 @@ function buildAutomaticGatePlan() {
     "test:godot-ts-commercial-dev-workflow",
     "test:godot-ts-editor-debugger-commercial",
     "test:godot-ts-debugger-editor-panel",
+    "test:native-runtime-backend-dependencies",
     "test:macos-embedded-runtime",
     "test:godot-native-runtime-stability",
     "test:godot-native-runtime-soak",
@@ -161,6 +166,9 @@ async function loadNativeRuntimeBackendCapabilities() {
     selectionPolicy: capability.selectionPolicy,
     fallbackAllowed: capability.fallbackAllowed,
     defaultEngine: capability.defaultEngine === true,
+    dependencyProbe: capability.dependencyProbe ?? "native-runtime-backend-dependencies",
+    dependencyGate: capability.dependencyGate ?? "test:native-runtime-backend-dependencies",
+    dependencyStatus: capability.dependencyStatus ?? (capability.engine === "quickjs-ng" ? "present" : "missing"),
     reason: capability.reason ?? "",
   }));
 }
@@ -448,6 +456,16 @@ function renderMarkdown(model) {
     "",
     "## 最终闭合仍需证据",
     "",
+    "## 原生 JS Runtime 后端依赖探测",
+    "",
+    `- 门禁：\`test:native-runtime-backend-dependencies\``,
+    `- 完整商业依赖闭合：${model.nativeRuntimeBackendDependencyReport.finalCommercialDependencyClosed ? "是" : "否"}`,
+    `- 阻断引擎：${model.nativeRuntimeBackendDependencyReport.blockingMissingEngines.join("、") || "无"}`,
+    "",
+    "| Engine | dependencyStatus | commercialDependencyReady |",
+    "| --- | --- | --- |",
+    ...Object.entries(model.nativeRuntimeBackendDependencyReport.engines).map(([engine, item]) => `| ${item.displayName || engine} (\`${engine}\`) | ${item.dependencyStatus} | ${item.commercialDependencyReady ? "true" : "false"} |`),
+    "",
     ...model.requiredFinalClosureEvidence.map(item => `- ${item}`),
     "- QuickJS VM 调试当前已具备 VM pause 调用栈、源码行 step、TS 源码行 VM breakpoint、变量树来源标注、hitCondition 断点策略矩阵和 QuickJS 原生 locals 只读快照；调试协议已通过 quickjsVmDebugHook.localVariables 明确标注 nativeLocalsAvailable=true、nativeLocalsCompleteness=args-and-locals-readonly-snapshot；最终仍需 V8 inspector 级协议能力和全后端调试一致性证据。",
     "",
@@ -460,6 +478,20 @@ function readJson(relativePath) {
     throw new Error(`Missing JSON evidence: ${relativePath}`);
   }
   return JSON.parse(fs.readFileSync(absolutePath, "utf8"));
+}
+
+function refreshNativeRuntimeBackendDependencyReport() {
+  const scanner = path.join(root, "tools", "native-runtime-backend-dependencies", "scan-native-runtime-backend-dependencies.cjs");
+  const result = childProcess.spawnSync(process.execPath, [scanner], {
+    cwd: root,
+    encoding: "utf8",
+  });
+  if (result.stdout) process.stdout.write(result.stdout);
+  if (result.stderr) process.stderr.write(result.stderr);
+  if (result.error) throw result.error;
+  if (result.status !== 0) {
+    throw new Error("Native runtime backend dependency report generation failed.");
+  }
 }
 
 function renderClosedEvidenceRows(closedEvidence) {

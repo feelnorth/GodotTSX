@@ -43,6 +43,7 @@
 | `npm run test:godot-ts-editor-debugger-commercial` | 编辑器 TS 诊断与调试协议商业基线 | source map、console、diagnostics、debug protocol 和 ScriptLanguage 调试快照 |
 | `npm run test:godot-ts-debugger-editor-panel` | 编辑器调试工作台 UI 基线 | bottom panel、断点列表、console、diagnostics、debug hits 和变量快照视图 |
 | `npm run test:commercial-startup-diagnostics` | 商业启动诊断 | jsbradge-startup-summary、runtime backend、平台标识、错误模型和人工采样边界 |
+| `npm run test:native-runtime-backend-dependencies` | 原生 JS Runtime 后端依赖探测 | QuickJS-ng 源码依赖存在，V8/JavaScriptCore 缺少本项目可构建依赖时保持非商业可选。 |
 | `npm run test:macos-embedded-runtime` | macOS 导出静态门禁 | macOS export preset、GDExtension dylib 映射、SCons macOS 分支和目标机导出 runner 规则 |
 | `npm run test:godot-native-runtime-stability` | 原生 QuickJS-ng 稳定性压力门禁 | 长时间 dispatch、异常隔离、GC、reload 后重新注册、稳定性报告容量断言和 QuickJS-ng 内存采样 |
 | `npm run test:godot-native-runtime-soak` | 原生 QuickJS-ng soak 与内存趋势门禁 | 2000 次真实 TS 负载 dispatch、跨时间窗口内存趋势、峰值单调、recent buffer 容量和 reload 后契约; budgetEnv=JSBRADGE_SOAK_MAX_AVG_DISPATCH_MS/JSBRADGE_SOAK_MAX_PEAK_MEMORY_BYTES |

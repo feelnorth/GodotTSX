@@ -12,6 +12,9 @@ export interface JsRuntimeBackendCapabilityDescriptor {
     readonly commercialSelectable: boolean;
     readonly selectionPolicy: "default-native-commercial" | "no-fallback";
     readonly fallbackAllowed: boolean;
+    readonly dependencyProbe: "native-runtime-backend-dependencies";
+    readonly dependencyGate: "test:native-runtime-backend-dependencies";
+    readonly dependencyStatus: "present" | "missing";
     readonly defaultEngine?: boolean;
     readonly reason?: string;
 }

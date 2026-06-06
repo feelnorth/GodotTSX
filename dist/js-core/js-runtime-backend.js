@@ -112,6 +112,9 @@ export function getNativeRuntimeBackendCapabilities() {
             commercialSelectable: true,
             selectionPolicy: "default-native-commercial",
             fallbackAllowed: false,
+            dependencyProbe: "native-runtime-backend-dependencies",
+            dependencyGate: "test:native-runtime-backend-dependencies",
+            dependencyStatus: "present",
             defaultEngine: true,
         },
         {
@@ -120,6 +123,9 @@ export function getNativeRuntimeBackendCapabilities() {
             commercialSelectable: false,
             selectionPolicy: "no-fallback",
             fallbackAllowed: false,
+            dependencyProbe: "native-runtime-backend-dependencies",
+            dependencyGate: "test:native-runtime-backend-dependencies",
+            dependencyStatus: "missing",
             reason: "V8 native runtime backend is not implemented.",
         },
         {
@@ -128,6 +134,9 @@ export function getNativeRuntimeBackendCapabilities() {
             commercialSelectable: false,
             selectionPolicy: "no-fallback",
             fallbackAllowed: false,
+            dependencyProbe: "native-runtime-backend-dependencies",
+            dependencyGate: "test:native-runtime-backend-dependencies",
+            dependencyStatus: "missing",
             reason: "JavaScriptCore native runtime backend is not implemented.",
         },
     ];

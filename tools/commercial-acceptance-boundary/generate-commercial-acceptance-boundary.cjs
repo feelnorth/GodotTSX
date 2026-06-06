@@ -99,6 +99,11 @@ const boundary = {
       evidence: "jsbradge-startup-summary、runtime backend、平台标识、错误模型和人工采样边界",
     },
     {
+      script: "test:native-runtime-backend-dependencies",
+      scope: "原生 JS Runtime 后端依赖探测",
+      evidence: "QuickJS-ng 源码依赖存在，V8/JavaScriptCore 缺少本项目可构建依赖时保持非商业可选。",
+    },
+    {
       script: "test:macos-embedded-runtime",
       scope: "macOS 导出静态门禁",
       evidence: "macOS export preset、GDExtension dylib 映射、SCons macOS 分支和目标机导出 runner 规则",

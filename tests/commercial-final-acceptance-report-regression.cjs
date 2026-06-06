@@ -67,6 +67,7 @@ for (const gate of [
   "test:godot-ts-commercial-dev-workflow",
   "test:godot-ts-editor-debugger-commercial",
   "test:godot-ts-debugger-editor-panel",
+  "test:native-runtime-backend-dependencies",
   "test:godot-native-runtime-stability",
   "test:godot-native-runtime-soak",
 ]) {
@@ -123,13 +124,20 @@ assert.deepEqual(
     item.commercialSelectable,
     item.selectionPolicy,
     item.fallbackAllowed,
+    item.dependencyStatus,
   ]),
   [
-    ["quickjs-ng", true, true, "default-native-commercial", false],
-    ["v8", false, false, "no-fallback", false],
-    ["javascriptcore", false, false, "no-fallback", false],
+    ["quickjs-ng", true, true, "default-native-commercial", false, "present"],
+    ["v8", false, false, "no-fallback", false, "missing"],
+    ["javascriptcore", false, false, "no-fallback", false, "missing"],
   ],
 );
+
+assert.equal(report.nativeRuntimeBackendDependencyReport.finalCommercialDependencyClosed, false);
+assert.deepEqual(report.nativeRuntimeBackendDependencyReport.blockingMissingEngines, ["v8", "javascriptcore"]);
+assert.equal(report.nativeRuntimeBackendDependencyReport.engines["quickjs-ng"].commercialDependencyReady, true);
+assert.equal(report.nativeRuntimeBackendDependencyReport.engines.v8.commercialDependencyReady, false);
+assert.equal(report.nativeRuntimeBackendDependencyReport.engines.javascriptcore.commercialDependencyReady, false);
 
 assert.ok(Array.isArray(report.requirementAudit), "final report must include requirementAudit.");
 assertRequirementAudit(report.requirementAudit, {
@@ -227,6 +235,10 @@ assert.match(markdown, /args-and-locals-readonly-snapshot/);
 assert.match(markdown, /## 原生 JS 后端能力矩阵/);
 assert.match(markdown, /quickjs-ng/);
 assert.match(markdown, /default-native-commercial/);
+assert.match(markdown, /## 原生 JS Runtime 后端依赖探测/);
+assert.match(markdown, /test:native-runtime-backend-dependencies/);
+assert.match(markdown, /V8.*missing/);
+assert.match(markdown, /JavaScriptCore.*missing/);
 assert.match(markdown, /javascriptcore/);
 assert.match(markdown, /no-fallback/);
 assert.doesNotMatch(markdown, /QuickJS VM 源码行级暂停\/单步和完整局部变量树仍是调试器增强项/);

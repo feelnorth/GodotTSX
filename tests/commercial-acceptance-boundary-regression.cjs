@@ -110,6 +110,7 @@ for (const requiredGate of [
   "test:godot-ts-commercial-dev-workflow",
   "test:godot-ts-editor-debugger-commercial",
   "test:godot-ts-debugger-editor-panel",
+  "test:native-runtime-backend-dependencies",
   "test:commercial-startup-diagnostics",
   "test:macos-embedded-runtime",
   "test:godot-native-runtime-stability",

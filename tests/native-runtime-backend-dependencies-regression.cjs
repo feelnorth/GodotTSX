@@ -1,0 +1,77 @@
+#!/usr/bin/env node
+"use strict";
+
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const runtimeBackend = require("../mini-game-host/shared-sdk/runtime-backend.js");
+
+const root = path.resolve(__dirname, "..");
+const packageJson = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
+const scannerPath = path.join(root, "tools/native-runtime-backend-dependencies/scan-native-runtime-backend-dependencies.cjs");
+const reportPath = path.join(root, ".generated-checks/native-runtime-backend-dependencies/native-runtime-backend-dependencies.json");
+const markdownPath = path.join(root, ".generated-checks/native-runtime-backend-dependencies/native-runtime-backend-dependencies.md");
+
+assert.equal(
+  packageJson.scripts["generate:native-runtime-backend-dependencies"],
+  "node tools/native-runtime-backend-dependencies/scan-native-runtime-backend-dependencies.cjs",
+);
+assert.equal(
+  packageJson.scripts["test:native-runtime-backend-dependencies"],
+  "node tools/native-runtime-backend-dependencies/scan-native-runtime-backend-dependencies.cjs && node tools/native-runtime-backend-dependencies/scan-native-runtime-backend-dependencies.cjs --check && node tests/native-runtime-backend-dependencies-regression.cjs",
+);
+assert.ok(fs.existsSync(scannerPath), "native runtime backend dependency scanner must exist");
+assert.ok(fs.existsSync(reportPath), "native runtime backend dependency JSON report must exist");
+assert.ok(fs.existsSync(markdownPath), "native runtime backend dependency Markdown report must exist");
+
+const report = JSON.parse(fs.readFileSync(reportPath, "utf8"));
+assert.equal(report.schemaVersion, 1);
+assert.equal(report.generatedBy, "tools/native-runtime-backend-dependencies/scan-native-runtime-backend-dependencies.cjs");
+assert.equal(report.finalCommercialDependencyClosed, false);
+assert.deepEqual(report.blockingMissingEngines, ["v8", "javascriptcore"]);
+
+assert.equal(report.engines["quickjs-ng"].dependencyStatus, "present");
+assert.equal(report.engines["quickjs-ng"].commercialDependencyReady, true);
+assert.match(report.engines["quickjs-ng"].evidence.headers.join("\n"), /quickjs\.h/);
+assert.match(report.engines["quickjs-ng"].evidence.sources.join("\n"), /quickjs\.c/);
+
+assert.equal(report.engines.v8.dependencyStatus, "missing");
+assert.equal(report.engines.v8.commercialDependencyReady, false);
+assert.equal(report.engines.v8.requiredEvidence.headers.includes("v8.h"), true);
+assert.equal(report.engines.v8.requiredEvidence.libraries.includes("libv8"), true);
+
+assert.equal(report.engines.javascriptcore.dependencyStatus, "missing");
+assert.equal(report.engines.javascriptcore.commercialDependencyReady, false);
+assert.equal(report.engines.javascriptcore.requiredEvidence.frameworks.includes("JavaScriptCore.framework"), true);
+
+const matrix = runtimeBackend.createNativeRuntimeCapabilityMatrix();
+assert.equal(matrix.windows.quickjsNg.dependencyProbe, "native-runtime-backend-dependencies");
+assert.equal(matrix.windows.quickjsNg.dependencyStatus, "present");
+assert.equal(matrix.windows.v8.dependencyProbe, "native-runtime-backend-dependencies");
+assert.equal(matrix.windows.v8.dependencyStatus, "missing");
+assert.equal(matrix.android.v8.dependencyStatus, "missing");
+assert.equal(matrix.ios.javascriptCore.dependencyStatus, "missing");
+assert.equal(matrix.macos.javascriptCore.dependencyStatus, "missing");
+
+for (const [platform, capabilities] of Object.entries(matrix)) {
+  for (const capability of Object.values(capabilities)) {
+    assert.equal(capability.dependencyProbe, "native-runtime-backend-dependencies", `${platform}:${capability.engine} must name dependency probe`);
+    assert.match(capability.dependencyGate, /test:native-runtime-backend-dependencies/, `${platform}:${capability.engine} must declare dependency gate`);
+    if (capability.commercialSelectable) {
+      assert.equal(capability.dependencyStatus, "present", `${platform}:${capability.engine} selectable backend must have present dependencies`);
+    }
+    if (capability.dependencyStatus !== "present") {
+      assert.equal(capability.commercialSelectable, false, `${platform}:${capability.engine} missing dependencies cannot be commercial selectable`);
+    }
+  }
+}
+
+const markdown = fs.readFileSync(markdownPath, "utf8");
+assert.match(markdown, /# 原生 JS Runtime 后端依赖探测报告/);
+assert.match(markdown, /QuickJS-ng/);
+assert.match(markdown, /V8/);
+assert.match(markdown, /JavaScriptCore/);
+assert.match(markdown, /不是商业可选后端/);
+assert.doesNotMatch(markdown, /V8 已完成|JavaScriptCore 已完成|完整最终商业级全平台闭合/);
+
+console.log("Native runtime backend dependencies regression passed.");

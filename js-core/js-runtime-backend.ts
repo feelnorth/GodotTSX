@@ -39,6 +39,9 @@ export interface JsRuntimeBackendCapabilityDescriptor {
   readonly commercialSelectable: boolean;
   readonly selectionPolicy: "default-native-commercial" | "no-fallback";
   readonly fallbackAllowed: boolean;
+  readonly dependencyProbe: "native-runtime-backend-dependencies";
+  readonly dependencyGate: "test:native-runtime-backend-dependencies";
+  readonly dependencyStatus: "present" | "missing";
   readonly defaultEngine?: boolean;
   readonly reason?: string;
 }
@@ -172,6 +175,9 @@ export function getNativeRuntimeBackendCapabilities(): readonly JsRuntimeBackend
       commercialSelectable: true,
       selectionPolicy: "default-native-commercial",
       fallbackAllowed: false,
+      dependencyProbe: "native-runtime-backend-dependencies",
+      dependencyGate: "test:native-runtime-backend-dependencies",
+      dependencyStatus: "present",
       defaultEngine: true,
     },
     {
@@ -180,6 +186,9 @@ export function getNativeRuntimeBackendCapabilities(): readonly JsRuntimeBackend
       commercialSelectable: false,
       selectionPolicy: "no-fallback",
       fallbackAllowed: false,
+      dependencyProbe: "native-runtime-backend-dependencies",
+      dependencyGate: "test:native-runtime-backend-dependencies",
+      dependencyStatus: "missing",
       reason: "V8 native runtime backend is not implemented.",
     },
     {
@@ -188,6 +197,9 @@ export function getNativeRuntimeBackendCapabilities(): readonly JsRuntimeBackend
       commercialSelectable: false,
       selectionPolicy: "no-fallback",
       fallbackAllowed: false,
+      dependencyProbe: "native-runtime-backend-dependencies",
+      dependencyGate: "test:native-runtime-backend-dependencies",
+      dependencyStatus: "missing",
       reason: "JavaScriptCore native runtime backend is not implemented.",
     },
   ];
