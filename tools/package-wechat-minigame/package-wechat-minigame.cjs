@@ -31,7 +31,7 @@ const sharedSdkSource = path.join(root, "mini-game-host", "shared-sdk");
 
 const requiredWebFiles = ["index.js", "index.wasm", "index.pck"];
 const defaultMiniGameAppId = "touristappid";
-const miniGameProjectName = "jsbradge-bridge-demo";
+const miniGameProjectName = "jsbradge-commercial-game";
 const remoteAssetExtensions = new Set([".pck"]);
 const defaultInlineRemoteAssetMaxBytes = 64 * 1024;
 const webExportMetadataFile = "jsbradge.web-export.json";

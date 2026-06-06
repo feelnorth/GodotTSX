@@ -60,7 +60,7 @@ function main() {
   writeJson(path.join(outputDir, "game.json"), { deviceOrientation: "landscape" });
   writeJson(path.join(outputDir, "project.config.json"), {
     appid: douyinAppId,
-    projectname: "jsbradge-bridge-demo",
+    projectname: "jsbradge-commercial-game",
     setting: { es6: true },
   });
   copyDir(webBuildDir, path.join(outputDir, "godot"), filePath => path.basename(filePath).toLowerCase() !== "index.html");

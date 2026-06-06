@@ -63,7 +63,7 @@ assert.equal(gameJson.deviceOrientation, "landscape");
 
 const projectConfig = JSON.parse(fs.readFileSync(path.join(packageDir, "project.config.json"), "utf8"));
 assert.equal(projectConfig.appid, "ttd955afe847317fb202");
-assert.equal(projectConfig.projectname, "jsbradge-bridge-demo");
+assert.equal(projectConfig.projectname, "jsbradge-commercial-game");
 assert.equal(projectConfig.setting.es6, true);
 
 const manifest = JSON.parse(fs.readFileSync(path.join(packageDir, "jsbradge.package.json"), "utf8"));

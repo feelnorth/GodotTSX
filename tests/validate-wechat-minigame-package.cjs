@@ -14,7 +14,7 @@ const godotBuildIgnorePath = path.join(root, "godot-js-bridge-demo", "build", ".
 const godotSdkSourceDir = path.join(root, "wechat-host", "godot-sdk");
 const sharedSdkSourceDir = path.join(root, "mini-game-host", "shared-sdk");
 const defaultMiniGameAppId = "touristappid";
-const expectedProjectName = "jsbradge-bridge-demo";
+const expectedProjectName = "jsbradge-commercial-game";
 const expectedGodotSdkCapabilities = {
   filesystem: true,
   storage: true,
