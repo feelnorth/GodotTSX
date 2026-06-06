@@ -33,6 +33,10 @@ assert.equal(typeof report.reproducibleNativeBuildReady, "boolean");
 assert.equal(typeof report.toolchainReady, "boolean");
 assert.equal(typeof report.artifactsFreshAgainstSources, "boolean");
 assert.ok(Array.isArray(report.blockingReasons), "report must include blockingReasons.");
+assert.equal(report.reproducibleNativeBuildReady, true, "native runtime build toolchain gate must fail before this regression when artifacts are stale.");
+assert.equal(report.toolchainReady, true, "native runtime toolchain must be ready for commercial native builds.");
+assert.equal(report.artifactsFreshAgainstSources, true, "native runtime artifacts must be fresh against native sources.");
+assert.match(scannerSource, /Native runtime build toolchain is not ready/);
 
 assert.equal(report.tools.python.kind, "python");
 assert.equal(typeof report.tools.python.available, "boolean");

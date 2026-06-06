@@ -16,6 +16,24 @@ bool UnsupportedNativeRuntimeBackend::initialize() {
   return false;
 }
 
+Dictionary UnsupportedNativeRuntimeBackend::get_backend_descriptor() const {
+  Dictionary descriptor;
+  descriptor["engine"] = engine_name;
+  descriptor["implemented"] = false;
+  descriptor["active"] = false;
+  descriptor["selectionStatus"] = error_code;
+  descriptor["selectionPolicy"] = "no-fallback";
+  descriptor["commercialSelectable"] = false;
+  descriptor["artifactKind"] = engine_name == "nodejs" ? String("external-dev-process") : String("gdextension-dynamic-library");
+  descriptor["buildGate"] = engine_name == "nodejs" ? String("test:node-dev-backend-contract") : String("manual:native-backend-implementation");
+  descriptor["fallbackAllowed"] = false;
+  descriptor["fallbackApplied"] = false;
+  descriptor["embeddedJsEngineIncluded"] = false;
+  descriptor["runtimeContract"] = "jsbradge-jsenv-v1";
+  descriptor["errorCode"] = error_code;
+  return descriptor;
+}
+
 String UnsupportedNativeRuntimeBackend::evaluate(const String &source, const String &filename) {
   (void)source;
   (void)filename;

@@ -18,6 +18,7 @@ public:
   ~QuickJsRuntime() override;
 
   bool initialize() override;
+  Dictionary get_backend_descriptor() const override;
   String evaluate(const String &source, const String &filename) override;
   Dictionary call_function(const String &function_name, const Dictionary &payload) override;
   Dictionary set_global_json(const String &name, const Dictionary &value) override;

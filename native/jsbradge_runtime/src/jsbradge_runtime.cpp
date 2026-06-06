@@ -1099,7 +1099,7 @@ Dictionary JsBradgeRuntime::select_runtime_backend() const {
   Array available_engines = available_engines_for_runtime_platform(native_runtime_platform);
   const String selected_engine = backend_selection_error.is_empty() ? String("quickjs-ng") : requested_runtime_engine;
 
-  Dictionary backend;
+  Dictionary backend = runtime_backend().get_backend_descriptor();
   backend["id"] = String(native_runtime_platform) + String("-") + selected_engine;
   backend["kind"] = "native-embedded";
   backend["platform"] = native_runtime_platform;
@@ -1107,17 +1107,17 @@ Dictionary JsBradgeRuntime::select_runtime_backend() const {
   backend["requestedEngine"] = requested_runtime_engine;
   backend["runtimePlatform"] = native_runtime_platform;
   backend["availableEngines"] = available_engines;
-  backend["implemented"] = backend_selection_error.is_empty();
-  backend["active"] = backend_selection_error.is_empty();
-  backend["selectionStatus"] = backend_selection_error.is_empty() ? String("selected") : backend_selection_error;
-  backend["selectionPolicy"] = "no-fallback";
-  backend["commercialSelectable"] = backend_selection_error.is_empty();
+  backend["implemented"] = bool(Variant(backend.get("implemented", backend_selection_error.is_empty())));
+  backend["active"] = bool(Variant(backend.get("active", backend_selection_error.is_empty())));
+  backend["selectionStatus"] = String(backend.get("selectionStatus", backend_selection_error.is_empty() ? String("selected") : backend_selection_error));
+  backend["selectionPolicy"] = String(backend.get("selectionPolicy", "no-fallback"));
+  backend["commercialSelectable"] = bool(Variant(backend.get("commercialSelectable", backend_selection_error.is_empty())));
   backend["artifactKind"] = artifact_kind_for_runtime_backend(native_runtime_platform, requested_runtime_engine);
   backend["buildGate"] = build_gate_for_runtime_backend(native_runtime_platform, requested_runtime_engine);
   backend["fallbackAllowed"] = false;
   backend["fallbackApplied"] = false;
-  backend["embeddedJsEngineIncluded"] = backend_selection_error.is_empty();
-  backend["runtimeContract"] = "jsbradge-jsenv-v1";
+  backend["embeddedJsEngineIncluded"] = bool(Variant(backend.get("embeddedJsEngineIncluded", backend_selection_error.is_empty())));
+  backend["runtimeContract"] = String(backend.get("runtimeContract", "jsbradge-jsenv-v1"));
   if (!backend_selection_error.is_empty()) {
     backend["errorCode"] = backend_selection_error;
   }

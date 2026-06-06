@@ -18,6 +18,9 @@ const markdown = renderMarkdown(report);
 if (process.argv.includes("--check")) {
   assertFresh(jsonPath, json);
   assertFresh(markdownPath, markdown);
+  if (!report.reproducibleNativeBuildReady) {
+    throw new Error(`Native runtime build toolchain is not ready: ${report.blockingReasons.join(",") || "unknown"}`);
+  }
   console.log("Native runtime build toolchain report is up to date.");
 } else {
   fs.mkdirSync(outputDir, { recursive: true });

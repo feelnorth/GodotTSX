@@ -31,6 +31,23 @@ bool QuickJsRuntime::initialize() {
   return true;
 }
 
+Dictionary QuickJsRuntime::get_backend_descriptor() const {
+  Dictionary descriptor;
+  descriptor["engine"] = "quickjs-ng";
+  descriptor["implemented"] = true;
+  descriptor["active"] = true;
+  descriptor["selectionStatus"] = "selected";
+  descriptor["selectionPolicy"] = "no-fallback";
+  descriptor["commercialSelectable"] = true;
+  descriptor["artifactKind"] = "gdextension-dynamic-library";
+  descriptor["buildGate"] = "test:godot-editor-commercial-runtime";
+  descriptor["fallbackAllowed"] = false;
+  descriptor["fallbackApplied"] = false;
+  descriptor["embeddedJsEngineIncluded"] = true;
+  descriptor["runtimeContract"] = "jsbradge-jsenv-v1";
+  return descriptor;
+}
+
 String QuickJsRuntime::evaluate(const String &source, const String &filename) {
   if (context == nullptr) {
     return "quickjs_runtime_not_initialized";

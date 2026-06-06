@@ -11,6 +11,7 @@ public:
   virtual ~NativeJsRuntimeBackend() = default;
 
   virtual bool initialize() = 0;
+  virtual Dictionary get_backend_descriptor() const = 0;
   virtual String evaluate(const String &source, const String &filename) = 0;
   virtual Dictionary call_function(const String &function_name, const Dictionary &payload) = 0;
   virtual Dictionary set_global_json(const String &name, const Dictionary &value) = 0;

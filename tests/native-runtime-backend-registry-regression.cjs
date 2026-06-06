@@ -9,6 +9,9 @@ const root = path.resolve(__dirname, "..");
 const nativeDir = path.join(root, "native", "jsbradge_runtime");
 const runtimeHeader = read("src/jsbradge_runtime.h");
 const runtimeSource = read("src/jsbradge_runtime.cpp");
+const backendHeader = read("src/native_js_runtime_backend.h");
+const quickjsHeader = read("src/quickjs_runtime.h");
+const quickjsSource = read("src/quickjs_runtime.cpp");
 const unsupportedHeader = read("src/unsupported_native_runtime_backend.h");
 const unsupportedSource = read("src/unsupported_native_runtime_backend.cpp");
 const sconstruct = fs.readFileSync(path.join(nativeDir, "SConstruct"), "utf8");
@@ -21,6 +24,14 @@ assert.equal(
 
 assert.match(unsupportedHeader, /class UnsupportedNativeRuntimeBackend : public NativeJsRuntimeBackend/);
 assert.match(unsupportedHeader, /UnsupportedNativeRuntimeBackend\(const String &engine_name, const String &error_code\)/);
+assert.match(backendHeader, /virtual Dictionary get_backend_descriptor\(\) const = 0/);
+assert.match(quickjsHeader, /Dictionary get_backend_descriptor\(\) const override/);
+assert.match(quickjsSource, /QuickJsRuntime::get_backend_descriptor\(\) const/);
+assert.match(quickjsSource, /commercialSelectable/);
+assert.match(quickjsSource, /artifactKind/);
+assert.match(quickjsSource, /buildGate/);
+assert.match(unsupportedHeader, /Dictionary get_backend_descriptor\(\) const override/);
+assert.match(unsupportedSource, /UnsupportedNativeRuntimeBackend::get_backend_descriptor\(\) const/);
 assert.match(unsupportedHeader, /get_engine_name\(\) const/);
 assert.match(unsupportedSource, /UnsupportedNativeRuntimeBackend::initialize\(\)/);
 assert.match(unsupportedSource, /native_engine_not_implemented|node_dev_backend_not_embedded/);
@@ -46,6 +57,7 @@ assert.match(runtimeSource, /backend_selection_error = v8_backend\.get_error_cod
 assert.match(runtimeSource, /backend_selection_error = javascriptcore_backend\.get_error_code\(\)/);
 assert.match(runtimeSource, /backend_selection_error = nodejs_backend\.get_error_code\(\)/);
 assert.doesNotMatch(runtimeSource, /backend_selection_error = "native_engine_not_implemented";\s*return active_runtime_backend;/);
+assert.match(runtimeSource, /runtime_backend\(\)\.get_backend_descriptor\(\)/);
 
 assert.match(sconstruct, /unsupported_native_runtime_backend\.cpp/);
 
