@@ -36,6 +36,12 @@
       "report": ".generated-checks/native-runtime-backend-implementation/native-runtime-backend-implementation.json",
       "gate": "test:native-runtime-backend-implementation"
     },
+    "nativeV8TargetEvidence": {
+      "template": "docs/project/native-v8-target-evidence-template.json",
+      "documentation": "docs/project/native-v8-target-evidence.md",
+      "report": ".generated-checks/native-v8-target-evidence/native-v8-target-evidence-report.json",
+      "gate": "test:native-v8-target-evidence"
+    },
     "nativeTargetPlatformEvidence": {
       "template": "docs/project/native-target-platform-evidence-template.json",
       "documentation": "docs/project/native-target-platform-evidence.md",
@@ -105,6 +111,11 @@
       "script": "test:native-runtime-backend-dependencies",
       "scope": "原生 JS Runtime 后端依赖探测",
       "evidence": "QuickJS-ng 源码依赖存在，V8/JavaScriptCore 缺少本项目可构建依赖时保持非商业可选。"
+    },
+    {
+      "script": "test:native-v8-target-evidence",
+      "scope": "V8 SDK、目标构建、启动日志和 TS dispatch smoke 证据包门禁",
+      "evidence": "V8 适配类存在不等于商业可选；必须提供 Windows/Android V8 SDK、artifact、runtimeBackend=v8 启动日志和 TS dispatch smoke。"
     },
     {
       "script": "test:native-runtime-backend-implementation",

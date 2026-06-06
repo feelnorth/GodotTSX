@@ -47,9 +47,11 @@ assert.ok(report.computedFinalClosureReadiness, "final report must include compu
 assert.equal(report.computedFinalClosureReadiness.finalCommercialEvidenceReady, false);
 assert.deepEqual(report.computedFinalClosureReadiness.blockingEvidence, [
   "native-runtime-backend-dependencies",
+  "native-v8-target-evidence",
   "native-target-platform-evidence",
 ]);
 assert.equal(report.computedFinalClosureReadiness.gates.nativeRuntimeBackendDependencies.closed, false);
+assert.equal(report.computedFinalClosureReadiness.gates.nativeV8TargetEvidence.closed, false);
 assert.equal(report.computedFinalClosureReadiness.gates.nativeRuntimeBackendImplementation.closed, true);
 assert.equal(report.computedFinalClosureReadiness.gates.nativeTargetPlatformEvidence.closed, false);
 assert.deepEqual(report.computedFinalClosureReadiness.claimConsistency, {
@@ -77,6 +79,7 @@ for (const gate of [
   "test:godot-ts-editor-debugger-commercial",
   "test:godot-ts-debugger-editor-panel",
   "test:native-runtime-backend-dependencies",
+  "test:native-v8-target-evidence",
   "test:native-runtime-build-toolchain",
   "test:godot-native-runtime-stability",
   "test:godot-native-runtime-soak",
@@ -148,6 +151,22 @@ assert.deepEqual(report.nativeRuntimeBackendDependencyReport.blockingMissingEngi
 assert.equal(report.nativeRuntimeBackendDependencyReport.engines["quickjs-ng"].commercialDependencyReady, true);
 assert.equal(report.nativeRuntimeBackendDependencyReport.engines.v8.commercialDependencyReady, false);
 assert.equal(report.nativeRuntimeBackendDependencyReport.engines.javascriptcore.commercialDependencyReady, false);
+
+assert.ok(report.nativeV8TargetEvidenceReport, "final report must include nativeV8TargetEvidenceReport.");
+assert.equal(report.nativeV8TargetEvidenceReport.schemaVersion, 1);
+assert.equal(
+  report.nativeV8TargetEvidenceReport.generatedBy,
+  "tools/native-v8-target-evidence/validate-evidence.cjs",
+);
+assert.equal(report.nativeV8TargetEvidenceReport.finalV8TargetEvidenceClosed, false);
+assert.equal(report.nativeV8TargetEvidenceReport.platforms.windows.closed, false);
+assert.equal(report.nativeV8TargetEvidenceReport.platforms.android.closed, false);
+assert.ok(report.sourceEvidenceChecks.some(item =>
+  item.id === "native-v8-target-evidence" &&
+  item.details.kind === "native-v8-target-evidence" &&
+  item.details.gate === "test:native-v8-target-evidence" &&
+  item.details.finalV8TargetEvidenceClosed === false,
+));
 
 assert.ok(report.nativeRuntimeBackendImplementationReport, "final report must include nativeRuntimeBackendImplementationReport.");
 assert.equal(report.nativeRuntimeBackendImplementationReport.schemaVersion, 1);

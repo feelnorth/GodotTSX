@@ -68,6 +68,12 @@ assert.deepEqual(boundary.sourceEvidence.nativeRuntimeBackendImplementation, {
   report: ".generated-checks/native-runtime-backend-implementation/native-runtime-backend-implementation.json",
   gate: "test:native-runtime-backend-implementation",
 });
+assert.deepEqual(boundary.sourceEvidence.nativeV8TargetEvidence, {
+  template: "docs/project/native-v8-target-evidence-template.json",
+  documentation: "docs/project/native-v8-target-evidence.md",
+  report: ".generated-checks/native-v8-target-evidence/native-v8-target-evidence-report.json",
+  gate: "test:native-v8-target-evidence",
+});
 
 const wechatManifest = readJson(boundary.sourceEvidence.wechatPackageManifest);
 const douyinManifest = readJson(boundary.sourceEvidence.douyinPackageManifest);
@@ -119,6 +125,7 @@ for (const requiredGate of [
   "test:godot-ts-editor-debugger-commercial",
   "test:godot-ts-debugger-editor-panel",
   "test:native-runtime-backend-dependencies",
+  "test:native-v8-target-evidence",
   "test:native-runtime-build-toolchain",
   "test:commercial-startup-diagnostics",
   "test:macos-embedded-runtime",
@@ -165,6 +172,7 @@ assert.match(markdown, /v8-dependency-validation/);
 assert.match(markdown, /自动门禁/);
 assert.match(markdown, /test:js-runtime-backend-contract/);
 assert.match(markdown, /test:native-runtime-build-toolchain/);
+assert.match(markdown, /test:native-v8-target-evidence/);
 assert.match(markdown, /原生 runtime 构建工具链/);
 assert.match(markdown, /原生 JS 后端能力矩阵/);
 assert.match(markdown, /人工验收/);

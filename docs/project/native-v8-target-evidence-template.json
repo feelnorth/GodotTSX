@@ -1,0 +1,94 @@
+{
+  "schemaVersion": 1,
+  "templateOnly": true,
+  "platformsRequiredForV8Closure": [
+    "windows",
+    "android"
+  ],
+  "requiredFields": [
+    "platform",
+    "artifactKind",
+    "buildCommand",
+    "v8Sdk.includeDir",
+    "v8Sdk.libDir",
+    "v8Sdk.libs",
+    "artifact.path",
+    "artifact.sha256",
+    "startupDiagnostics.launchMode",
+    "startupDiagnostics.runtimeBackend.engine",
+    "startupDiagnostics.runtimeBackend.runtimeKind",
+    "tsDispatchSmoke.ok",
+    "tsDispatchSmoke.event",
+    "tsDispatchSmoke.observedTsHandler",
+    "logEvidence.startupLogPath",
+    "logEvidence.summaryLine"
+  ],
+  "windowsExample": {
+    "schemaVersion": 1,
+    "templateOnly": false,
+    "platform": "windows",
+    "artifactKind": "gdextension-dynamic-library",
+    "buildCommand": "python -m SCons -C native/jsbradge_runtime platform=windows target=template_release v8_include_dir=C:\\v8\\include v8_lib_dir=C:\\v8\\lib v8_libs=v8_monolith",
+    "v8Sdk": {
+      "includeDir": "absolute-or-evidence-relative/v8/include",
+      "libDir": "absolute-or-evidence-relative/v8/lib",
+      "libs": [
+        "v8_monolith"
+      ]
+    },
+    "artifact": {
+      "path": "absolute-or-evidence-relative/jsbradge_runtime.dll",
+      "sha256": "replace-with-real-64-char-sha256"
+    },
+    "startupDiagnostics": {
+      "launchMode": "target-launch",
+      "runtimeBackend": {
+        "engine": "v8",
+        "runtimeKind": "embedded-js"
+      }
+    },
+    "tsDispatchSmoke": {
+      "ok": true,
+      "event": "basketball-shoot",
+      "observedTsHandler": "BasketballController.onPointerPressed"
+    },
+    "logEvidence": {
+      "startupLogPath": "logs/jsbradge-v8-startup.log",
+      "summaryLine": "[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js v8=enabled"
+    }
+  },
+  "androidExample": {
+    "schemaVersion": 1,
+    "templateOnly": false,
+    "platform": "android",
+    "artifactKind": "gdextension-shared-object",
+    "buildCommand": "python -m SCons -C native/jsbradge_runtime platform=android arch=arm64 target=template_release v8_include_dir=/v8/include v8_lib_dir=/v8/lib v8_libs=v8_monolith",
+    "v8Sdk": {
+      "includeDir": "absolute-or-evidence-relative/v8/include",
+      "libDir": "absolute-or-evidence-relative/v8/lib",
+      "libs": [
+        "v8_monolith"
+      ]
+    },
+    "artifact": {
+      "path": "absolute-or-evidence-relative/libjsbradge_runtime.so",
+      "sha256": "replace-with-real-64-char-sha256"
+    },
+    "startupDiagnostics": {
+      "launchMode": "target-launch",
+      "runtimeBackend": {
+        "engine": "v8",
+        "runtimeKind": "embedded-js"
+      }
+    },
+    "tsDispatchSmoke": {
+      "ok": true,
+      "event": "basketball-shoot",
+      "observedTsHandler": "BasketballController.onPointerPressed"
+    },
+    "logEvidence": {
+      "startupLogPath": "logs/jsbradge-v8-startup.log",
+      "summaryLine": "[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js v8=enabled"
+    }
+  }
+}
