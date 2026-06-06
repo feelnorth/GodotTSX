@@ -1,0 +1,132 @@
+#!/usr/bin/env node
+"use strict";
+
+const assert = require("node:assert/strict");
+const childProcess = require("node:child_process");
+const crypto = require("node:crypto");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+
+const root = path.resolve(__dirname, "..");
+const packageJson = readJson("package.json");
+const strictGate = path.join(root, "tools", "native-v8-target-evidence", "assert-evidence-closed.cjs");
+
+assert.equal(
+  packageJson.scripts["validate:native-v8-target-evidence-closed"],
+  "node tools/native-v8-target-evidence/assert-evidence-closed.cjs",
+);
+assert.ok(fs.existsSync(strictGate), "native V8 target strict evidence gate must exist.");
+
+const currentResult = runStrictGate({});
+assert.notEqual(currentResult.status, 0, "strict V8 target evidence gate must fail without Windows/Android evidence.");
+assert.match(`${currentResult.stdout}\n${currentResult.stderr}`, /Native V8 target evidence is not closed/);
+assert.match(`${currentResult.stdout}\n${currentResult.stderr}`, /windows/);
+assert.match(`${currentResult.stdout}\n${currentResult.stderr}`, /android/);
+
+const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-v8-strict-"));
+const evidenceDir = path.join(tmpRoot, "evidence");
+const includeDir = path.join(tmpRoot, "v8", "include");
+const libDir = path.join(tmpRoot, "v8", "lib");
+fs.mkdirSync(evidenceDir, { recursive: true });
+fs.mkdirSync(includeDir, { recursive: true });
+fs.mkdirSync(libDir, { recursive: true });
+fs.writeFileSync(path.join(includeDir, "v8.h"), "/* v8 */\n", "utf8");
+fs.writeFileSync(path.join(includeDir, "libplatform.h"), "/* libplatform */\n", "utf8");
+fs.writeFileSync(path.join(libDir, "v8_monolith.lib"), "fixture lib\n", "utf8");
+
+const startupSummaryLine = "[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js v8=enabled";
+const startupLogPath = path.join(tmpRoot, "v8-startup.log");
+fs.writeFileSync(startupLogPath, `${startupSummaryLine}\n`, "utf8");
+const artifactPath = path.join(tmpRoot, "jsbradge_runtime.dll");
+fs.writeFileSync(artifactPath, "fixture artifact\n", "utf8");
+const artifactSha256 = sha256File(artifactPath);
+
+writeJson(path.join(evidenceDir, "windows.json"), evidence({
+  platform: "windows",
+  artifactKind: "gdextension-dynamic-library",
+  buildCommand: "python -m SCons -C native/jsbradge_runtime platform=windows target=template_release v8_include_dir=C:\\v8\\include v8_lib_dir=C:\\v8\\lib v8_libs=v8_monolith",
+  artifactPath,
+  artifactSha256,
+  includeDir,
+  libDir,
+  startupLogPath,
+  startupSummaryLine,
+}));
+writeJson(path.join(evidenceDir, "android.json"), evidence({
+  platform: "android",
+  artifactKind: "gdextension-shared-object",
+  buildCommand: "python -m SCons -C native/jsbradge_runtime platform=android arch=arm64 target=template_release v8_include_dir=/v8/include v8_lib_dir=/v8/lib v8_libs=v8_monolith",
+  artifactPath,
+  artifactSha256,
+  includeDir,
+  libDir,
+  startupLogPath,
+  startupSummaryLine,
+}));
+
+const closedResult = runStrictGate({
+  JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR: evidenceDir,
+});
+assert.equal(closedResult.status, 0, closedResult.stderr || closedResult.stdout);
+assert.match(closedResult.stdout, /Native V8 target evidence is closed/);
+
+console.log("Native V8 target strict evidence regression passed.");
+
+function evidence(options) {
+  return {
+    schemaVersion: 1,
+    templateOnly: false,
+    platform: options.platform,
+    artifactKind: options.artifactKind,
+    buildCommand: options.buildCommand,
+    v8Sdk: {
+      includeDir: options.includeDir,
+      libDir: options.libDir,
+      libs: ["v8_monolith"],
+    },
+    artifact: {
+      path: options.artifactPath,
+      sha256: options.artifactSha256,
+    },
+    startupDiagnostics: {
+      launchMode: "target-launch",
+      runtimeBackend: {
+        engine: "v8",
+        runtimeKind: "embedded-js",
+      },
+    },
+    tsDispatchSmoke: {
+      ok: true,
+      event: "basketball-shoot",
+      observedTsHandler: "BasketballController.onPointerPressed",
+    },
+    logEvidence: {
+      startupLogPath: options.startupLogPath,
+      summaryLine: options.startupSummaryLine,
+    },
+  };
+}
+
+function runStrictGate(env) {
+  return childProcess.spawnSync(process.execPath, [strictGate], {
+    cwd: root,
+    encoding: "utf8",
+    env: {
+      ...process.env,
+      ...env,
+    },
+  });
+}
+
+function readJson(relativePath) {
+  return JSON.parse(fs.readFileSync(path.join(root, relativePath), "utf8"));
+}
+
+function writeJson(filePath, value) {
+  fs.writeFileSync(filePath, `${JSON.stringify(value, null, 2)}\n`, "utf8");
+}
+
+function sha256File(filePath) {
+  return crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
+}
