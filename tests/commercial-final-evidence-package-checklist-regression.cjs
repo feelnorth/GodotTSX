@@ -33,6 +33,7 @@ assert.equal(checkResult.status, 0, checkResult.stderr || checkResult.stdout);
 const checklist = readJson(checklistJsonPath);
 assert.equal(checklist.schemaVersion, 1);
 assert.equal(checklist.generatedBy, "tools/commercial-final-acceptance-report/generate-final-evidence-package-checklist.cjs");
+assert.equal(checklist.preflightCommand, "npm run preflight:commercial-final-evidence-package");
 assert.equal(checklist.finalClosureCommand, "npm run validate:commercial-final-closure");
 assert.equal(checklist.evidencePackageCommand, "npm run validate:commercial-final-evidence-package");
 assert.deepEqual(checklist.requiredEvidenceGroups.map(group => group.id), [
@@ -63,6 +64,7 @@ assert.match(markdown, /# 最终商业证据包清单/);
 assert.match(markdown, /native-runtime-backend-dependencies/);
 assert.match(markdown, /native-v8-target-evidence/);
 assert.match(markdown, /native-target-platform-evidence/);
+assert.match(markdown, /npm run preflight:commercial-final-evidence-package/);
 assert.match(markdown, /npm run validate:commercial-final-evidence-package/);
 assert.match(markdown, /npm run validate:commercial-final-closure/);
 assert.match(markdown, /不得声明完整最终商业级已闭合。/);

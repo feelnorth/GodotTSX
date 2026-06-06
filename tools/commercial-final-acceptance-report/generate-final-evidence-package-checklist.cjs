@@ -27,6 +27,7 @@ function createChecklist() {
   return {
     schemaVersion: 1,
     generatedBy: "tools/commercial-final-acceptance-report/generate-final-evidence-package-checklist.cjs",
+    preflightCommand: "npm run preflight:commercial-final-evidence-package",
     evidencePackageCommand: "npm run validate:commercial-final-evidence-package",
     finalClosureCommand: "npm run validate:commercial-final-closure",
     requiredEvidenceGroups: [
@@ -88,6 +89,7 @@ function renderMarkdown(model) {
     "",
     "## 总入口",
     "",
+    `- 证据输入预检：\`${model.preflightCommand}\``,
     `- 证据包预检：\`${model.evidencePackageCommand}\``,
     `- 最终闭合判断：\`${model.finalClosureCommand}\``,
     "",

@@ -43,6 +43,7 @@ npm run test:commercial-final-current-state
 ```powershell
 npm run generate:commercial-final-evidence-package-checklist
 npm run test:commercial-final-evidence-package-checklist
+npm run preflight:commercial-final-evidence-package
 npm run validate:commercial-final-evidence-package
 npm run validate:native-runtime-backend-dependencies-closed
 npm run validate:native-v8-target-evidence-closed

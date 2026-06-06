@@ -1,6 +1,7 @@
 {
   "schemaVersion": 1,
   "generatedBy": "tools/commercial-final-acceptance-report/generate-final-evidence-package-checklist.cjs",
+  "preflightCommand": "npm run preflight:commercial-final-evidence-package",
   "evidencePackageCommand": "npm run validate:commercial-final-evidence-package",
   "finalClosureCommand": "npm run validate:commercial-final-closure",
   "requiredEvidenceGroups": [

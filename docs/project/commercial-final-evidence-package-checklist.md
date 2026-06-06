@@ -5,6 +5,7 @@
 
 ## 总入口
 
+- 证据输入预检：`npm run preflight:commercial-final-evidence-package`
 - 证据包预检：`npm run validate:commercial-final-evidence-package`
 - 最终闭合判断：`npm run validate:commercial-final-closure`
 
