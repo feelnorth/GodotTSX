@@ -32,12 +32,13 @@ function createReport() {
     python: inspectPython(),
     scons: inspectSCons(),
   };
+  const androidBuild = inspectAndroidBuild();
   const nativeRuntime = inspectNativeRuntimeSources();
   const sourceNewestMtimeMs = nativeRuntime.sources
     .map(source => statMtimeMs(path.join(root, source)))
     .reduce((max, value) => Math.max(max, value), 0);
   const artifacts = inspectArtifacts(sourceNewestMtimeMs);
-  const toolchainReady = tools.python.available && tools.scons.available && inspectGodotCpp().exists;
+  const toolchainReady = tools.python.available && tools.scons.available && inspectGodotCpp().exists && androidBuild.available;
   const artifactsFreshAgainstSources = Object.values(artifacts).every(artifact => artifact.exists && artifact.freshAgainstSources);
   const blockingReasons = [];
 
@@ -56,6 +57,7 @@ function createReport() {
     artifactsFreshAgainstSources,
     blockingReasons,
     tools,
+    androidBuild,
     godotCpp: inspectGodotCpp(),
     nativeRuntime,
     artifacts,
@@ -187,6 +189,88 @@ function inspectGodotCpp() {
   };
 }
 
+function inspectAndroidBuild() {
+  const candidates = [];
+  const preferredVersion = process.env.JSBRADGE_ANDROID_NDK_VERSION || process.env.ANDROID_NDK_VERSION || "";
+  const explicitNdkRoots = [
+    process.env.ANDROID_NDK_ROOT,
+    process.env.ANDROID_NDK_HOME,
+    process.env.ANDROID_NDK,
+  ].filter(Boolean);
+  for (const ndkRoot of explicitNdkRoots) {
+    addNdkCandidate(candidates, ndkRoot, path.basename(ndkRoot), "env");
+  }
+
+  const sdkRoots = [
+    process.env.ANDROID_HOME,
+    process.env.ANDROID_SDK_ROOT,
+    process.env.LOCALAPPDATA ? path.join(process.env.LOCALAPPDATA, "Android", "Sdk") : "",
+    "C:\\Users\\Administrator\\AppData\\Local\\Android\\Sdk",
+  ].filter(Boolean);
+  for (const sdkRoot of sdkRoots) {
+    const ndkRoot = path.join(sdkRoot, "ndk");
+    if (!fs.existsSync(ndkRoot)) continue;
+    for (const entry of fs.readdirSync(ndkRoot, { withFileTypes: true })) {
+      if (entry.isDirectory()) {
+        addNdkCandidate(candidates, path.join(ndkRoot, entry.name), entry.name, "sdk");
+      }
+    }
+  }
+
+  const uniqueCandidates = dedupeNdkCandidates(candidates);
+  uniqueCandidates.sort(compareNdkCandidates);
+  const selected = selectNdkCandidate(uniqueCandidates, preferredVersion);
+  return {
+    kind: "android-ndk",
+    available: Boolean(selected),
+    selectedVersion: selected ? selected.version : "",
+    selectedPath: selected ? relativeOrAbsolute(selected.path) : "",
+    sconsArgument: selected ? `ndk_version=${selected.version}` : "",
+    preferredVersion,
+    candidates: uniqueCandidates.map(candidate => ({
+      version: candidate.version,
+      path: relativeOrAbsolute(candidate.path),
+      source: candidate.source,
+    })),
+    error: selected ? "" : "android_ndk_not_found",
+  };
+}
+
+function addNdkCandidate(candidates, candidatePath, version, source) {
+  if (!candidatePath || !version || !/^\d+\.\d+\.\d+$/.test(version)) return;
+  if (!fs.existsSync(candidatePath) || !fs.statSync(candidatePath).isDirectory()) return;
+  candidates.push({ path: candidatePath, version, source });
+}
+
+function dedupeNdkCandidates(candidates) {
+  const byPath = new Map();
+  for (const candidate of candidates) {
+    byPath.set(path.resolve(candidate.path).toLowerCase(), candidate);
+  }
+  return [...byPath.values()];
+}
+
+function selectNdkCandidate(candidates, preferredVersion) {
+  if (preferredVersion) {
+    return candidates.find(candidate => candidate.version === preferredVersion) || null;
+  }
+  return candidates[0] || null;
+}
+
+function compareNdkCandidates(left, right) {
+  return compareVersions(right.version, left.version) || left.path.localeCompare(right.path);
+}
+
+function compareVersions(left, right) {
+  const leftParts = left.split(".").map(Number);
+  const rightParts = right.split(".").map(Number);
+  for (let index = 0; index < Math.max(leftParts.length, rightParts.length); index += 1) {
+    const delta = (leftParts[index] || 0) - (rightParts[index] || 0);
+    if (delta !== 0) return delta;
+  }
+  return 0;
+}
+
 function inspectNativeRuntimeSources() {
   const nativeRoot = path.join(root, "native", "jsbradge_runtime");
   const sources = listFiles(path.join(nativeRoot, "src"))
@@ -249,6 +333,7 @@ function renderMarkdown(model) {
     "| --- | --- | --- | --- |",
     `| Python | ${model.tools.python.available ? "是" : "否"} | \`${model.tools.python.command || "-"}\` | ${model.tools.python.version || model.tools.python.error || "-"} |`,
     `| SCons | ${model.tools.scons.available ? "是" : "否"} | \`${model.tools.scons.command || "-"}\` | ${model.tools.scons.version || model.tools.scons.error || "-"} |`,
+    `| Android NDK | ${model.androidBuild.available ? "是" : "否"} | \`${model.androidBuild.sconsArgument || "-"}\` | ${model.androidBuild.selectedVersion || model.androidBuild.error || "-"} |`,
     `| godot-cpp | ${model.godotCpp.exists ? "是" : "否"} | \`${model.godotCpp.path}\` | mtimeMs=${model.godotCpp.mtimeMs} |`,
     "",
     "## 源码清单",
@@ -313,6 +398,11 @@ function firstLine(value) {
 
 function relative(filePath) {
   return path.relative(root, filePath).replace(/\\/g, "/");
+}
+
+function relativeOrAbsolute(filePath) {
+  const relativePath = path.relative(root, filePath);
+  return relativePath.startsWith("..") || path.isAbsolute(relativePath) ? filePath : relativePath.replace(/\\/g, "/");
 }
 
 function assertFresh(filePath, expected) {

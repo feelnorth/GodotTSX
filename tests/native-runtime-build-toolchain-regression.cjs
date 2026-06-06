@@ -49,6 +49,12 @@ assert.ok(report.nativeRuntime.sources.includes("native/jsbradge_runtime/src/uns
 assert.ok(report.nativeRuntime.sources.includes("native/jsbradge_runtime/src/unsupported_native_runtime_backend.h"));
 assert.ok(report.nativeRuntime.sources.every(source => fs.existsSync(path.join(root, source))), "all reported native runtime sources must exist.");
 
+assert.equal(report.androidBuild.kind, "android-ndk");
+assert.equal(typeof report.androidBuild.available, "boolean");
+assert.ok(Array.isArray(report.androidBuild.candidates), "Android build report must include checked NDK candidates.");
+assert.ok(report.androidBuild.selectedVersion === "" || /^\d+\.\d+\.\d+$/.test(report.androidBuild.selectedVersion));
+assert.ok(report.androidBuild.sconsArgument === "" || /^ndk_version=\d+\.\d+\.\d+$/.test(report.androidBuild.sconsArgument));
+
 for (const artifactId of ["windowsReleaseDll", "windowsDebugDll", "androidReleaseSo"]) {
   const artifact = report.artifacts[artifactId];
   assert.ok(artifact, `missing artifact report: ${artifactId}`);
