@@ -5,7 +5,9 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const root = path.resolve(__dirname, "..", "..");
-const outputDir = path.join(root, ".generated-checks", "native-runtime-backend-dependencies");
+const outputDir = process.env.JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_REPORT_DIR
+  ? path.resolve(process.env.JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_REPORT_DIR)
+  : path.join(root, ".generated-checks", "native-runtime-backend-dependencies");
 const jsonPath = path.join(outputDir, "native-runtime-backend-dependencies.json");
 const markdownPath = path.join(outputDir, "native-runtime-backend-dependencies.md");
 
@@ -79,10 +81,13 @@ function inspectQuickJsNg() {
 }
 
 function inspectV8() {
-  const thirdPartyRoot = path.join(root, "native", "jsbradge_runtime", "third_party");
-  const headers = findByBasename(thirdPartyRoot, ["v8.h", "libplatform.h"]);
-  const libraries = findByPattern(thirdPartyRoot, /(^|[\\/])libv8(\.|_|$)|v8(_monolith)?\.(lib|a|so|dll|dylib)$/i);
-  const ready = headers.some(file => /v8\.h$/i.test(file)) && libraries.length > 0;
+  const headers = dependencyRoots().flatMap(scanRoot => findByBasename(scanRoot, ["v8.h", "libplatform.h"]));
+  const libraries = dependencyRoots().flatMap(scanRoot =>
+    findByPattern(scanRoot, /(^|[\\/])libv8(\.|_|$)|v8(_monolith)?\.(lib|a|so|dll|dylib)$/i)
+  );
+  const ready = headers.some(file => /v8\.h$/i.test(file)) &&
+    headers.some(file => /libplatform\.h$/i.test(file)) &&
+    libraries.length > 0;
 
   return {
     displayName: "V8",
@@ -104,9 +109,8 @@ function inspectV8() {
 }
 
 function inspectJavaScriptCore() {
-  const thirdPartyRoot = path.join(root, "native", "jsbradge_runtime", "third_party");
-  const headers = findByBasename(thirdPartyRoot, ["JavaScriptCore.h", "JSContextRef.h"]);
-  const frameworks = findByPattern(thirdPartyRoot, /JavaScriptCore\.framework/i);
+  const headers = dependencyRoots().flatMap(scanRoot => findByBasename(scanRoot, ["JavaScriptCore.h", "JSContextRef.h"]));
+  const frameworks = dependencyRoots().flatMap(scanRoot => findByPattern(scanRoot, /JavaScriptCore\.framework/i));
   const ready = frameworks.length > 0 || (headers.length > 0 && process.platform === "darwin");
 
   return {
@@ -137,6 +141,12 @@ function renderMarkdown(model) {
     "",
     `完整商业依赖闭合：${model.finalCommercialDependencyClosed ? "是" : "否"}`,
     `阻断引擎：${model.blockingMissingEngines.join("、") || "无"}`,
+    "",
+    "## 配置入口",
+    "",
+    "- `JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS`：可选，使用当前系统路径分隔符分隔的外部 V8/JSC SDK 根目录列表；扫描器会在默认 `native/jsbradge_runtime/third_party` 之外追加这些根目录作为依赖证据来源。",
+    "- `JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_REPORT_DIR`：可选，重定向本次扫描报告输出目录；用于 CI 或测试在临时目录生成证据，不污染仓库默认报告。",
+    "- 外部依赖只证明依赖可被发现，不等于 V8/JSC 后端已经实装；后端仍必须有真实适配类、构建链接规则、运行门禁和 no-fallback 选择证据。",
     "",
     "| 后端 | 依赖状态 | 商业依赖就绪 | 当前证据 | 缺失要求 |",
     "| --- | --- | --- | --- | --- |",
@@ -203,12 +213,27 @@ function listFiles(dir) {
   return results;
 }
 
+function dependencyRoots() {
+  const defaultRoot = path.join(root, "native", "jsbradge_runtime", "third_party");
+  const configured = String(process.env.JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS || "")
+    .split(path.delimiter)
+    .map(entry => entry.trim())
+    .filter(Boolean)
+    .map(entry => path.resolve(entry));
+  return [...new Set([defaultRoot, ...configured])];
+}
+
 function relativeIfExists(filePath) {
   return fs.existsSync(filePath) ? relative(filePath) : "";
 }
 
 function relative(filePath) {
-  return path.relative(root, filePath).replace(/\\/g, "/");
+  const normalized = path.resolve(filePath);
+  const relativePath = path.relative(root, normalized);
+  if (!relativePath.startsWith("..") && !path.isAbsolute(relativePath)) {
+    return relativePath.replace(/\\/g, "/");
+  }
+  return normalized.replace(/\\/g, "/");
 }
 
 function assertFresh(filePath, expected) {

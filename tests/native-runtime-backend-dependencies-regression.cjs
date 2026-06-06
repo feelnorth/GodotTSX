@@ -2,7 +2,9 @@
 "use strict";
 
 const assert = require("node:assert/strict");
+const childProcess = require("node:child_process");
 const fs = require("node:fs");
+const os = require("node:os");
 const path = require("node:path");
 const runtimeBackend = require("../mini-game-host/shared-sdk/runtime-backend.js");
 
@@ -44,6 +46,41 @@ assert.equal(report.engines.javascriptcore.dependencyStatus, "missing");
 assert.equal(report.engines.javascriptcore.commercialDependencyReady, false);
 assert.equal(report.engines.javascriptcore.requiredEvidence.frameworks.includes("JavaScriptCore.framework"), true);
 
+const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-native-deps-"));
+const externalRoot = path.join(tempRoot, "external");
+const outputDir = path.join(tempRoot, "report");
+fs.mkdirSync(path.join(externalRoot, "v8", "include"), { recursive: true });
+fs.mkdirSync(path.join(externalRoot, "v8", "lib"), { recursive: true });
+fs.writeFileSync(path.join(externalRoot, "v8", "include", "v8.h"), "/* v8 header */\n");
+fs.writeFileSync(path.join(externalRoot, "v8", "include", "libplatform.h"), "/* v8 libplatform header */\n");
+fs.writeFileSync(path.join(externalRoot, "v8", "lib", "libv8_monolith.lib"), "fake-v8-lib\n");
+fs.mkdirSync(path.join(externalRoot, "JavaScriptCore.framework", "Headers"), { recursive: true });
+fs.writeFileSync(path.join(externalRoot, "JavaScriptCore.framework", "Headers", "JavaScriptCore.h"), "/* jsc header */\n");
+fs.writeFileSync(path.join(externalRoot, "JavaScriptCore.framework", "Headers", "JSContextRef.h"), "/* jsc context */\n");
+
+childProcess.execFileSync(process.execPath, [scannerPath], {
+  cwd: root,
+  env: {
+    ...process.env,
+    JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS: externalRoot,
+    JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_REPORT_DIR: outputDir,
+  },
+  stdio: "pipe",
+});
+
+const externalReport = JSON.parse(
+  fs.readFileSync(path.join(outputDir, "native-runtime-backend-dependencies.json"), "utf8"),
+);
+assert.equal(externalReport.engines.v8.dependencyStatus, "present");
+assert.equal(externalReport.engines.v8.commercialDependencyReady, true);
+assert.match(externalReport.engines.v8.evidence.headers.join("\n"), /v8\.h/);
+assert.match(externalReport.engines.v8.evidence.headers.join("\n"), /libplatform\.h/);
+assert.match(externalReport.engines.v8.evidence.libraries.join("\n"), /libv8_monolith\.lib/);
+assert.equal(externalReport.engines.javascriptcore.dependencyStatus, "present");
+assert.equal(externalReport.engines.javascriptcore.commercialDependencyReady, true);
+assert.match(externalReport.engines.javascriptcore.evidence.frameworks.join("\n"), /JavaScriptCore\.framework/);
+assert.deepEqual(externalReport.blockingMissingEngines, []);
+
 const matrix = runtimeBackend.createNativeRuntimeCapabilityMatrix();
 assert.equal(matrix.windows.quickjsNg.dependencyProbe, "native-runtime-backend-dependencies");
 assert.equal(matrix.windows.quickjsNg.dependencyStatus, "present");
@@ -71,6 +108,8 @@ assert.match(markdown, /# 原生 JS Runtime 后端依赖探测报告/);
 assert.match(markdown, /QuickJS-ng/);
 assert.match(markdown, /V8/);
 assert.match(markdown, /JavaScriptCore/);
+assert.match(markdown, /JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS/);
+assert.match(markdown, /JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_REPORT_DIR/);
 assert.match(markdown, /不是商业可选后端/);
 assert.doesNotMatch(markdown, /V8 已完成|JavaScriptCore 已完成|完整最终商业级全平台闭合/);
 
