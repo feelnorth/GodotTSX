@@ -48,3 +48,19 @@
 - V8：需要真实 V8 SDK 依赖、目标构建、启动日志、TS dispatch smoke 和调试一致性证据。
 - JavaScriptCore：需要 iOS/macOS runner 或目标设备完成构建、启动日志、TS dispatch smoke 和人工验收。
 - iOS/macOS：没有目标设备/runner 证据前，不得声明完整最终商业级全平台闭合。
+
+## V8 SDK 构建参数
+
+`native/jsbradge_runtime/SConstruct` 支持两种 V8 SDK 配置方式：
+
+```powershell
+python -m SCons -C native/jsbradge_runtime platform=windows target=template_release v8_include_dir=C:\v8\include v8_lib_dir=C:\v8\lib v8_libs=v8_monolith
+```
+
+或使用环境变量：
+
+- `JSBRADGE_V8_INCLUDE_DIR`
+- `JSBRADGE_V8_LIB_DIR`
+- `JSBRADGE_V8_LIBS`
+
+只有显式提供 V8 include 路径，并提供 lib 路径或 lib 列表时，构建才会定义 `JSBRADGE_WITH_V8`。默认构建不启用 V8，不会静默 fallback，也不会把缺失 SDK 伪装成已可商用选择。

@@ -11,6 +11,7 @@ const header = read("src/v8_runtime.h");
 const source = read("src/v8_runtime.cpp");
 const runtimeHeader = read("src/jsbradge_runtime.h");
 const runtimeSource = read("src/jsbradge_runtime.cpp");
+const sconstruct = fs.readFileSync(path.join(runtimeDir, "SConstruct"), "utf8");
 const packageJson = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
 
 assert.equal(packageJson.scripts["test:native-v8-runtime"], "node tests/native-v8-runtime-regression.cjs");
@@ -39,6 +40,14 @@ assert.match(runtimeSource, /return &v8_backend/);
 assert.match(runtimeSource, /backend_selection_error = "";\s*return &v8_backend/);
 assert.doesNotMatch(runtimeSource, /v8_backend\.get_error_code\(\)/);
 assert.match(runtimeSource, /test:native-v8-runtime/);
+
+assert.match(sconstruct, /v8_include_dir/);
+assert.match(sconstruct, /v8_lib_dir/);
+assert.match(sconstruct, /v8_libs/);
+assert.match(sconstruct, /JSBRADGE_WITH_V8/);
+assert.match(sconstruct, /CPPDEFINES/);
+assert.match(sconstruct, /LIBPATH/);
+assert.match(sconstruct, /LIBS/);
 
 console.log("Native V8 runtime regression passed.");
 
