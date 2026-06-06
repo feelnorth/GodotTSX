@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import {
+  assertNativeRuntimeEngineImplemented,
   createJsBundleManifest,
   createRuntimeSnapshot,
+  getNativeRuntimeBackendCapabilities,
   validateJsBundleManifest,
   validateRuntimeBackendDescriptor,
 } from "../dist/js-core/index.js";
@@ -63,6 +65,45 @@ assert.deepEqual(validateRuntimeBackendDescriptor({
   kind: "native-embedded",
   engine: "v8",
 }), []);
+
+const nativeCapabilities = getNativeRuntimeBackendCapabilities();
+assert.deepEqual(
+  nativeCapabilities.map((capability) => [
+    capability.engine,
+    capability.implemented,
+    capability.commercialSelectable,
+    capability.selectionPolicy,
+  ]),
+  [
+    ["quickjs-ng", true, true, "default-native-commercial"],
+    ["v8", false, false, "no-fallback"],
+    ["javascriptcore", false, false, "no-fallback"],
+  ],
+);
+assert.equal(nativeCapabilities[0].defaultEngine, true);
+assert.match(nativeCapabilities[1].reason, /not implemented/i);
+assert.match(nativeCapabilities[2].reason, /not implemented/i);
+assert.deepEqual(assertNativeRuntimeEngineImplemented("quickjs-ng"), {
+  ok: true,
+  engine: "quickjs-ng",
+  selectionPolicy: "default-native-commercial",
+});
+assert.deepEqual(assertNativeRuntimeEngineImplemented("v8"), {
+  ok: false,
+  engine: "v8",
+  errorCode: "native_engine_not_implemented",
+  selectionPolicy: "no-fallback",
+  fallbackAllowed: false,
+  commercialSelectable: false,
+});
+assert.deepEqual(assertNativeRuntimeEngineImplemented("javascriptcore"), {
+  ok: false,
+  engine: "javascriptcore",
+  errorCode: "native_engine_not_implemented",
+  selectionPolicy: "no-fallback",
+  fallbackAllowed: false,
+  commercialSelectable: false,
+});
 
 assert.deepEqual(validateRuntimeBackendDescriptor({
   id: "wechat",

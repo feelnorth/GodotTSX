@@ -4,6 +4,7 @@
 const childProcess = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
+const { pathToFileURL } = require("node:url");
 const { validateCommercialManifest } = require("../../mini-game-host/shared-sdk/commercial-manifest.js");
 
 const root = path.resolve(__dirname, "..", "..");
@@ -14,23 +15,31 @@ const outputMarkdownPath = path.join(outputDir, "commercial-final-acceptance-rep
 const packageJson = readJson("package.json");
 const boundary = readJson(boundaryPath);
 
-const report = createReport();
-const json = `${JSON.stringify(report, null, 2)}\n`;
-const markdown = renderMarkdown(report);
+main().catch(error => {
+  console.error(error);
+  process.exit(1);
+});
 
-if (process.argv.includes("--check")) {
-  assertFresh(outputJsonPath, json);
-  assertFresh(outputMarkdownPath, markdown);
-  console.log("Commercial final acceptance report is up to date.");
-} else {
-  fs.mkdirSync(path.join(root, outputDir), { recursive: true });
-  fs.writeFileSync(path.join(root, outputJsonPath), json, "utf8");
-  fs.writeFileSync(path.join(root, outputMarkdownPath), markdown, "utf8");
-  console.log(`Commercial final acceptance report generated: ${outputJsonPath}`);
-  console.log(`Commercial final acceptance report generated: ${outputMarkdownPath}`);
+async function main() {
+  const nativeRuntimeBackendCapabilities = await loadNativeRuntimeBackendCapabilities();
+  const report = createReport(nativeRuntimeBackendCapabilities);
+  const json = `${JSON.stringify(report, null, 2)}\n`;
+  const markdown = renderMarkdown(report);
+
+  if (process.argv.includes("--check")) {
+    assertFresh(outputJsonPath, json);
+    assertFresh(outputMarkdownPath, markdown);
+    console.log("Commercial final acceptance report is up to date.");
+  } else {
+    fs.mkdirSync(path.join(root, outputDir), { recursive: true });
+    fs.writeFileSync(path.join(root, outputJsonPath), json, "utf8");
+    fs.writeFileSync(path.join(root, outputMarkdownPath), markdown, "utf8");
+    console.log(`Commercial final acceptance report generated: ${outputJsonPath}`);
+    console.log(`Commercial final acceptance report generated: ${outputMarkdownPath}`);
+  }
 }
 
-function createReport() {
+function createReport(nativeRuntimeBackendCapabilities) {
   validateBoundary();
 
   const sourceEvidenceChecks = [
@@ -72,6 +81,7 @@ function createReport() {
     automaticGatePlan: buildAutomaticGatePlan(),
     closedEvidence: boundary.closedEvidence,
     sourceEvidenceChecks,
+    nativeRuntimeBackendCapabilities,
     requirementAudit: buildRequirementAudit(sourceEvidenceChecks),
     manualAcceptance: boundary.manualAcceptance,
     remainingWork: boundary.notClosed,
@@ -132,6 +142,23 @@ function describeSupplementalGate(script) {
     default:
       return "商业验收补充门禁";
   }
+}
+
+async function loadNativeRuntimeBackendCapabilities() {
+  const moduleUrl = pathToFileURL(path.join(root, "dist", "js-core", "js-runtime-backend.js")).href;
+  const runtimeBackendModule = await import(moduleUrl);
+  if (typeof runtimeBackendModule.getNativeRuntimeBackendCapabilities !== "function") {
+    throw new Error("dist/js-core/js-runtime-backend.js must export getNativeRuntimeBackendCapabilities.");
+  }
+  return runtimeBackendModule.getNativeRuntimeBackendCapabilities().map(capability => ({
+    engine: capability.engine,
+    implemented: capability.implemented,
+    commercialSelectable: capability.commercialSelectable,
+    selectionPolicy: capability.selectionPolicy,
+    fallbackAllowed: capability.fallbackAllowed,
+    defaultEngine: capability.defaultEngine === true,
+    reason: capability.reason ?? "",
+  }));
 }
 
 function buildRequirementAudit(sourceEvidenceChecks) {
@@ -379,6 +406,12 @@ function renderMarkdown(model) {
     "| ID | 状态 | 门禁 | 证据 | 人工证据 | 剩余动作 |",
     "| --- | --- | --- | --- | --- | --- |",
     ...model.requirementAudit.map(item => `| \`${item.id}\` | ${item.status} | \`${item.gate}\` | ${item.evidence} | ${item.manualEvidence} | ${item.remainingAction} |`),
+    "",
+    "## 原生 JS 后端能力矩阵",
+    "",
+    "| Engine | 已实装 | 商业可选 | 选择策略 | 允许 fallback | 默认 | 原因 |",
+    "| --- | --- | --- | --- | --- | --- | --- |",
+    ...model.nativeRuntimeBackendCapabilities.map(item => `| \`${item.engine}\` | ${item.implemented ? "是" : "否"} | ${item.commercialSelectable ? "是" : "否"} | ${item.selectionPolicy} | ${item.fallbackAllowed ? "是" : "否"} | ${item.defaultEngine ? "是" : "否"} | ${item.reason || "-"} |`),
     "",
     "## 已闭合证据",
     "",

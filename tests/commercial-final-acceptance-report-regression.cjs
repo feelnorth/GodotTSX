@@ -115,6 +115,21 @@ assert.ok(report.closedEvidence.quickjsVmStepDebugger, "final report must includ
 assert.equal(report.closedEvidence.quickjsVmStepDebugger.nativeLocalsAvailable, true);
 assert.equal(report.closedEvidence.quickjsVmStepDebugger.nativeLocalsCompleteness, "args-and-locals-readonly-snapshot");
 
+assert.deepEqual(
+  report.nativeRuntimeBackendCapabilities.map(item => [
+    item.engine,
+    item.implemented,
+    item.commercialSelectable,
+    item.selectionPolicy,
+    item.fallbackAllowed,
+  ]),
+  [
+    ["quickjs-ng", true, true, "default-native-commercial", false],
+    ["v8", false, false, "no-fallback", false],
+    ["javascriptcore", false, false, "no-fallback", false],
+  ],
+);
+
 assert.ok(Array.isArray(report.requirementAudit), "final report must include requirementAudit.");
 assertRequirementAudit(report.requirementAudit, {
   id: "minigame-host-jsvm-runtime",
@@ -207,8 +222,13 @@ assert.match(markdown, /QuickJS 原生 locals/);
 assert.match(markdown, /localVariables/);
 assert.match(markdown, /nativeLocalsAvailable=true/);
 assert.match(markdown, /args-and-locals-readonly-snapshot/);
+assert.match(markdown, /## 原生 JS 后端能力矩阵/);
+assert.match(markdown, /quickjs-ng/);
+assert.match(markdown, /default-native-commercial/);
+assert.match(markdown, /javascriptcore/);
+assert.match(markdown, /no-fallback/);
 assert.doesNotMatch(markdown, /QuickJS VM 源码行级暂停\/单步和完整局部变量树仍是调试器增强项/);
-assert.doesNotMatch(markdown, /MVP|fallback|�|锟|鍟|妗|璁|楠|闂|乣|乄|涓|寰|鎶|鏈|€/);
+assert.doesNotMatch(markdown, /MVP|业务.*fallback|渲染.*fallback|validation fallback|�|锟|鍟|妗|璁|楠|闂|乣|乄|涓|寰|鎶|鏈|€/);
 
 console.log("Commercial final acceptance report regression passed.");
 

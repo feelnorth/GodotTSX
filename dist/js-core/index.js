@@ -7,7 +7,7 @@ export { Color as color, Vector2 as vector2 } from "./godot-api.js";
 export * from "./platform.js";
 export * from "./puerts-style-runtime.js";
 export * from "./runtime.js";
-export { createJsBundleManifest, createRuntimeSnapshot, validateJsBundleManifest, validateRuntimeBackendDescriptor, } from "./js-runtime-backend.js";
+export { assertNativeRuntimeEngineImplemented, createJsBundleManifest, createRuntimeSnapshot, getNativeRuntimeBackendCapabilities, validateJsBundleManifest, validateRuntimeBackendDescriptor, } from "./js-runtime-backend.js";
 export * from "./node-dev-backend.js";
 export * from "./generated/godot.generated.js";
 export * from "./editor-ts-host-protocol.js";

@@ -9,6 +9,11 @@ export interface JsRuntimeBackendDescriptor {
 export interface JsRuntimeBackendCapabilityDescriptor {
     readonly engine: JsRuntimeEngine;
     readonly implemented: boolean;
+    readonly commercialSelectable: boolean;
+    readonly selectionPolicy: "default-native-commercial" | "no-fallback";
+    readonly fallbackAllowed: boolean;
+    readonly defaultEngine?: boolean;
+    readonly reason?: string;
 }
 export interface JsBundleManifest {
     readonly name: string;
@@ -49,3 +54,12 @@ export declare function createJsBundleManifest(input: CreateJsBundleManifestInpu
 export declare function validateJsBundleManifest(value: unknown): string[];
 export declare function createRuntimeSnapshot(snapshot: JsRuntimeSnapshot): JsRuntimeSnapshot;
 export declare function validateRuntimeBackendDescriptor(value: unknown): string[];
+export declare function getNativeRuntimeBackendCapabilities(): readonly JsRuntimeBackendCapabilityDescriptor[];
+export declare function assertNativeRuntimeEngineImplemented(engine: JsRuntimeEngine): {
+    readonly ok: boolean;
+    readonly engine: JsRuntimeEngine;
+    readonly selectionPolicy: "default-native-commercial" | "no-fallback";
+    readonly errorCode?: "native_engine_not_implemented";
+    readonly fallbackAllowed?: boolean;
+    readonly commercialSelectable?: boolean;
+};

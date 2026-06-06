@@ -104,3 +104,49 @@ export function validateRuntimeBackendDescriptor(value) {
         errors.push(`engine ${backend.engine} is not valid for node-dev`);
     return errors;
 }
+export function getNativeRuntimeBackendCapabilities() {
+    return [
+        {
+            engine: "quickjs-ng",
+            implemented: true,
+            commercialSelectable: true,
+            selectionPolicy: "default-native-commercial",
+            fallbackAllowed: false,
+            defaultEngine: true,
+        },
+        {
+            engine: "v8",
+            implemented: false,
+            commercialSelectable: false,
+            selectionPolicy: "no-fallback",
+            fallbackAllowed: false,
+            reason: "V8 native runtime backend is not implemented.",
+        },
+        {
+            engine: "javascriptcore",
+            implemented: false,
+            commercialSelectable: false,
+            selectionPolicy: "no-fallback",
+            fallbackAllowed: false,
+            reason: "JavaScriptCore native runtime backend is not implemented.",
+        },
+    ];
+}
+export function assertNativeRuntimeEngineImplemented(engine) {
+    const capability = getNativeRuntimeBackendCapabilities().find((item) => item.engine === engine);
+    if (capability?.implemented && capability.commercialSelectable) {
+        return {
+            ok: true,
+            engine,
+            selectionPolicy: capability.selectionPolicy,
+        };
+    }
+    return {
+        ok: false,
+        engine,
+        errorCode: "native_engine_not_implemented",
+        selectionPolicy: "no-fallback",
+        fallbackAllowed: false,
+        commercialSelectable: false,
+    };
+}
