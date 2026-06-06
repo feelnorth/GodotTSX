@@ -1,12 +1,12 @@
 # 最终商业验收索引
 
-日期：2026-06-06
-
-本文档是当前人工验收入口。它只描述已经有证据支持的验收范围和仍不能声明完成的边界，不替代 `docs/project/commercial-acceptance-boundary.json`。
+> 本文档由 `tools/commercial-acceptance-index/generate-commercial-acceptance-index.cjs` 生成。
+> 权威数据源：`docs/project/commercial-acceptance-boundary.json`。
+> 如需更新，请执行 `npm run generate:commercial-acceptance-index`。
 
 ## 当前结论
 
-当前可以通知人工验收的范围：微信、抖音、Godot 编辑器、Windows、Android 当前商业基线。
+当前可以通知人工验收的范围：Godot 编辑器、微信、抖音、Windows、Android 当前商业基线。
 
 当前不得声明完整最终商业级全平台闭合。iOS/macOS 需要目标设备或 macOS runner 完成导出、启动、日志诊断和 smoke 验收；V8/JSC 当前不是可选商业完成后端。
 
@@ -14,13 +14,13 @@
 
 | 范围 | 当前状态 | 关键边界 |
 | --- | --- | --- |
+| Godot 编辑器 | 当前商业基线已通过 | `.ts/.js` 可作为 Godot Script 资源挂载，Inspector exports、调试面板和 Profile/Session 工作流已纳入门禁 |
 | 微信 | 当前商业基线已通过 | Godot WebGL direct，小游戏侧不承载游戏业务逻辑，业务在 Godot/TS 业务逻辑中执行 |
 | 抖音 | 当前商业基线已通过 | Godot WebGL direct，输入链路进入 Godot，小游戏侧不做业务重绘 |
-| Godot 编辑器 | 当前商业基线已通过 | `.ts/.js` 可作为 Godot Script 资源挂载，Inspector exports、调试面板和 Profile/Session 工作流已纳入门禁 |
 | Windows | 当前商业基线已通过 | 编辑器、Windows、Android 使用内嵌 QuickJS-ng，Windows 导出包含原生 runtime 产物 |
 | Android | 当前商业基线已通过 | APK 导出与真机验收边界已记录，原生 backend 为 QuickJS-ng |
 
-微信、抖音小游戏使用宿主 JS VM；不会把 QuickJS/V8/JSC 原生 JS 引擎 artifact 打入小游戏包。
+微信、抖音小游戏使用宿主 JS VM；不把 QuickJS/V8/JSC 原生 JS 引擎 artifact 打入小游戏包。
 
 ## 自动门禁
 
@@ -40,6 +40,20 @@ npm run test:douyin-minigame-package
 npm run test:godot-windows-embedded-export
 npm run test:godot-android-embedded-export
 ```
+
+## 边界数据自动门禁
+
+| 命令 | 来源 |
+| --- | --- |
+| `npm run test:cross-platform-commercial-acceptance` | `docs/project/commercial-acceptance-boundary.json#/automaticGates` |
+| `npm run test:js-runtime-backend-contract` | `docs/project/commercial-acceptance-boundary.json#/automaticGates` |
+| `npm run test:godot-ts-commercial-dev-workflow` | `docs/project/commercial-acceptance-boundary.json#/automaticGates` |
+| `npm run test:godot-ts-editor-debugger-commercial` | `docs/project/commercial-acceptance-boundary.json#/automaticGates` |
+| `npm run test:godot-ts-debugger-editor-panel` | `docs/project/commercial-acceptance-boundary.json#/automaticGates` |
+| `npm run test:commercial-startup-diagnostics` | `docs/project/commercial-acceptance-boundary.json#/automaticGates` |
+| `npm run test:macos-embedded-runtime` | `docs/project/commercial-acceptance-boundary.json#/automaticGates` |
+| `npm run test:godot-native-runtime-stability` | `docs/project/commercial-acceptance-boundary.json#/automaticGates` |
+| `npm run test:godot-native-runtime-soak` | `docs/project/commercial-acceptance-boundary.json#/automaticGates` |
 
 ## 人工验收建议
 

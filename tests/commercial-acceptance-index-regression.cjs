@@ -7,22 +7,41 @@ const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
 const indexPath = path.join(root, "docs", "project", "final-commercial-acceptance-index.md");
+const boundaryPath = path.join(root, "docs", "project", "commercial-acceptance-boundary.json");
+const generatorPath = path.join(root, "tools", "commercial-acceptance-index", "generate-commercial-acceptance-index.cjs");
 const packageJson = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
+const boundary = JSON.parse(fs.readFileSync(boundaryPath, "utf8"));
+
+assert.equal(
+  packageJson.scripts["generate:commercial-acceptance-index"],
+  "node tools/commercial-acceptance-index/generate-commercial-acceptance-index.cjs",
+);
 
 assert.equal(
   packageJson.scripts["test:commercial-acceptance-index"],
-  "node tests/commercial-acceptance-index-regression.cjs",
+  "node tools/commercial-acceptance-index/generate-commercial-acceptance-index.cjs --check && node tests/commercial-acceptance-index-regression.cjs",
 );
+
+assert.ok(fs.existsSync(generatorPath), "commercial acceptance index generator must exist");
 
 const index = fs.readFileSync(indexPath, "utf8");
 
 assert.match(index, /# 最终商业验收索引/);
+assert.match(index, /由 `tools\/commercial-acceptance-index\/generate-commercial-acceptance-index\.cjs` 生成/);
+assert.match(index, /权威数据源：`docs\/project\/commercial-acceptance-boundary\.json`/);
+assert.match(index, /如需更新，请执行 `npm run generate:commercial-acceptance-index`/);
 assert.match(index, /当前可以通知人工验收的范围/);
-assert.match(index, /微信/);
-assert.match(index, /抖音/);
-assert.match(index, /Godot 编辑器/);
-assert.match(index, /Windows/);
-assert.match(index, /Android/);
+assert.match(index, /不得声明完整最终商业级全平台闭合/);
+assert.match(index, /小游戏侧不承载游戏业务逻辑/);
+assert.match(index, /Godot\/TS 业务逻辑/);
+assert.match(index, /微信、抖音小游戏使用宿主 JS VM/);
+assert.match(index, /编辑器、Windows、Android 使用内嵌 QuickJS-ng/);
+assert.match(index, /V8\/JSC 当前不是可选商业完成后端/);
+assert.match(index, /iOS\/macOS 需要目标设备或 macOS runner/);
+
+for (const platform of boundary.currentCommercialBaselineClosedPlatforms) {
+  assert.match(index, new RegExp(`\\| ${escapeRegExp(renderPlatformName(platform))} \\|`), `验收索引必须列出已闭合平台：${platform}`);
+}
 
 for (const command of [
   "npm run test:commercial",
@@ -36,30 +55,32 @@ for (const command of [
   assert.match(index, new RegExp(escapeRegExp(command)), `验收索引必须列出命令：${command}`);
 }
 
-for (const blocker of [
-  "ios-device-validation-required",
-  "macos-runner-validation-required",
-  "v8-backend-implementation-required",
-  "jsc-backend-implementation-required",
-]) {
+for (const blocker of boundary.finalCommercialBlockers) {
   assert.match(index, new RegExp(escapeRegExp(blocker)), `验收索引必须列出最终阻断项：${blocker}`);
 }
 
-assert.match(index, /不得声明完整最终商业级全平台闭合/);
-assert.match(index, /小游戏侧不承载游戏业务逻辑/);
-assert.match(index, /Godot\/TS 业务逻辑/);
-assert.match(index, /微信、抖音小游戏使用宿主 JS VM/);
-assert.match(index, /编辑器、Windows、Android 使用内嵌 QuickJS-ng/);
-assert.match(index, /V8\/JSC 当前不是可选商业完成后端/);
-assert.match(index, /iOS\/macOS 需要目标设备或 macOS runner/);
-assert.match(index, /docs\/project\/commercial-acceptance-boundary\.json/);
-assert.match(index, /docs\/project\/commercial-acceptance-boundary\.md/);
-assert.match(index, /docs\/project\/godot-side-commercial-readiness-audit\.md/);
-assert.match(index, /docs\/project\/puerts-commercial-parity-verification-report\.md/);
+for (const evidencePath of [
+  "docs/project/commercial-acceptance-boundary.json",
+  "docs/project/commercial-acceptance-boundary.md",
+  "docs/project/godot-side-commercial-readiness-audit.md",
+  "docs/project/puerts-commercial-parity-verification-report.md",
+]) {
+  assert.match(index, new RegExp(escapeRegExp(evidencePath)), `验收索引必须列出证据文件：${evidencePath}`);
+}
 
 assert.doesNotMatch(index, /MVP|demo 性质|可以最终验收完整商业级|完整最终商业级已完成/);
 
 console.log("Commercial acceptance index regression passed.");
+
+function renderPlatformName(platform) {
+  return {
+    "godot-editor": "Godot 编辑器",
+    wechat: "微信",
+    douyin: "抖音",
+    windows: "Windows",
+    android: "Android",
+  }[platform] ?? platform;
+}
 
 function escapeRegExp(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
