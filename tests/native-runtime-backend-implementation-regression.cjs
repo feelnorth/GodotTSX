@@ -98,41 +98,34 @@ const fixtureReportDir = path.join(fixtureRoot, "reports");
 fs.mkdirSync(path.join(fixtureRuntimeDir, "src"), { recursive: true });
 writeJson(path.join(fixtureRoot, "package.json"), {
   scripts: {
+    "test:native-quickjs-runtime": "node fixture-quickjs-runtime-test.cjs",
     "test:native-v8-runtime": "node fixture-v8-runtime-test.cjs",
+    "test:native-javascriptcore-runtime": "node fixture-jsc-runtime-test.cjs",
   },
 });
-fs.writeFileSync(
-  path.join(fixtureRuntimeDir, "src", "v8_runtime.h"),
-  [
-    "#pragma once",
-    "class NativeJsRuntimeBackend {};",
-    "class V8Runtime : public NativeJsRuntimeBackend {",
-    "  void get_backend_descriptor();",
-    "  void evaluate();",
-    "  void call_function();",
-    "  void set_global_json();",
-    "};",
-  ].join("\n"),
-  "utf8",
-);
-fs.writeFileSync(
-  path.join(fixtureRuntimeDir, "src", "v8_runtime.cpp"),
-  [
-    "#include \"v8_runtime.h\"",
-    "void V8Runtime::get_backend_descriptor() {}",
-    "void V8Runtime::evaluate() {}",
-    "void V8Runtime::call_function() {}",
-    "void V8Runtime::set_global_json() {}",
-  ].join("\n"),
-  "utf8",
-);
+writeBackendFixture(fixtureRuntimeDir, {
+  adapterClass: "QuickJsRuntime",
+  fileBase: "quickjs_runtime",
+});
+writeBackendFixture(fixtureRuntimeDir, {
+  adapterClass: "V8Runtime",
+  fileBase: "v8_runtime",
+});
+writeBackendFixture(fixtureRuntimeDir, {
+  adapterClass: "JavaScriptCoreRuntime",
+  fileBase: "javascriptcore_runtime",
+});
 fs.writeFileSync(
   path.join(fixtureRuntimeDir, "src", "jsbradge_runtime.h"),
   [
     "#pragma once",
+    "#include \"quickjs_runtime.h\"",
     "#include \"v8_runtime.h\"",
+    "#include \"javascriptcore_runtime.h\"",
     "class JsBradgeRuntime {",
+    "  QuickJsRuntime quickjs;",
     "  V8Runtime v8;",
+    "  JavaScriptCoreRuntime javascriptcore;",
     "};",
   ].join("\n"),
   "utf8",
@@ -141,8 +134,15 @@ fs.writeFileSync(
   path.join(fixtureRuntimeDir, "src", "jsbradge_runtime.cpp"),
   [
     "#include \"jsbradge_runtime.h\"",
+    "const char *quickjs_engine = \"quickjs-ng\";",
+    "NativeJsRuntimeBackend *select_quickjs_runtime_backend_instance() {",
+    "  return &quickjs;",
+    "}",
     "NativeJsRuntimeBackend *select_runtime_backend_instance() {",
     "  return &v8;",
+    "}",
+    "NativeJsRuntimeBackend *select_javascriptcore_runtime_backend_instance() {",
+    "  return &javascriptcore;",
     "}",
   ].join("\n"),
   "utf8",
@@ -172,6 +172,14 @@ assert.match(fixtureReport.engines.v8.evidence.selectorIntegration.join("\n"), /
 assert.match(fixtureReport.engines.v8.evidence.selectorIntegration.join("\n"), /src\/jsbradge_runtime\.cpp/);
 assert.match(fixtureReport.engines.v8.evidence.buildIntegration.join("\n"), /SConstruct/);
 assert.doesNotMatch(fixtureReport.engines.v8.missingEvidence.join("\n"), /test:native-v8-runtime/);
+assert.equal(fixtureReport.engines.javascriptcore.implementationStatus, "implemented");
+assert.equal(fixtureReport.engines.javascriptcore.commercialImplementationReady, true);
+assert.equal(fixtureReport.engines.javascriptcore.buildGate, "test:native-javascriptcore-runtime");
+assert.match(fixtureReport.engines.javascriptcore.evidence.selectorIntegration.join("\n"), /src\/jsbradge_runtime\.h/);
+assert.match(fixtureReport.engines.javascriptcore.evidence.selectorIntegration.join("\n"), /src\/jsbradge_runtime\.cpp/);
+assert.match(fixtureReport.engines.javascriptcore.evidence.buildIntegration.join("\n"), /SConstruct/);
+assert.equal(fixtureReport.finalCommercialImplementationClosed, true);
+assert.deepEqual(fixtureReport.blockingMissingEngines, []);
 
 const markdown = fs.readFileSync(markdownPath, "utf8");
 assert.match(markdown, /# 原生 JS Runtime 后端实现证据报告/);
@@ -195,4 +203,32 @@ function assertEngine(report, engine, expected) {
 
 function writeJson(filePath, value) {
   fs.writeFileSync(filePath, `${JSON.stringify(value, null, 2)}\n`, "utf8");
+}
+
+function writeBackendFixture(runtimeDir, options) {
+  fs.writeFileSync(
+    path.join(runtimeDir, "src", `${options.fileBase}.h`),
+    [
+      "#pragma once",
+      "class NativeJsRuntimeBackend {};",
+      `class ${options.adapterClass} : public NativeJsRuntimeBackend {`,
+      "  void get_backend_descriptor();",
+      "  void evaluate();",
+      "  void call_function();",
+      "  void set_global_json();",
+      "};",
+    ].join("\n"),
+    "utf8",
+  );
+  fs.writeFileSync(
+    path.join(runtimeDir, "src", `${options.fileBase}.cpp`),
+    [
+      `#include "${options.fileBase}.h"`,
+      `void ${options.adapterClass}::get_backend_descriptor() {}`,
+      `void ${options.adapterClass}::evaluate() {}`,
+      `void ${options.adapterClass}::call_function() {}`,
+      `void ${options.adapterClass}::set_global_json() {}`,
+    ].join("\n"),
+    "utf8",
+  );
 }
