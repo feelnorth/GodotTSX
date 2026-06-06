@@ -41,6 +41,10 @@ const boundary = {
       report: ".generated-checks/native-runtime-build-toolchain/native-runtime-build-toolchain.json",
       gate: "test:native-runtime-build-toolchain",
     },
+    nativeRuntimeBackendImplementation: {
+      report: ".generated-checks/native-runtime-backend-implementation/native-runtime-backend-implementation.json",
+      gate: "test:native-runtime-backend-implementation",
+    },
     nativeTargetPlatformEvidence: {
       template: "docs/project/native-target-platform-evidence-template.json",
       documentation: "docs/project/native-target-platform-evidence.md",
@@ -112,6 +116,11 @@ const boundary = {
       script: "test:native-runtime-backend-dependencies",
       scope: "原生 JS Runtime 后端依赖探测",
       evidence: "QuickJS-ng 源码依赖存在，V8/JavaScriptCore 缺少本项目可构建依赖时保持非商业可选。",
+    },
+    {
+      script: "test:native-runtime-backend-implementation",
+      scope: "原生 JS Runtime 后端真实实现证据",
+      evidence: "QuickJS-ng 具备真实 NativeJsRuntimeBackend 适配类和运行门禁；V8/JavaScriptCore 未具备真实适配类、构建链路和运行门禁前保持未闭合。",
     },
     {
       script: "test:native-runtime-build-toolchain",

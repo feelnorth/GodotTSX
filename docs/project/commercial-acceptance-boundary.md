@@ -50,6 +50,7 @@
 | `npm run test:godot-ts-debugger-editor-panel` | 编辑器调试工作台 UI 基线 | bottom panel、断点列表、console、diagnostics、debug hits 和变量快照视图 |
 | `npm run test:commercial-startup-diagnostics` | 商业启动诊断 | jsbradge-startup-summary、runtime backend、平台标识、错误模型和人工采样边界 |
 | `npm run test:native-runtime-backend-dependencies` | 原生 JS Runtime 后端依赖探测 | QuickJS-ng 源码依赖存在，V8/JavaScriptCore 缺少本项目可构建依赖时保持非商业可选。 |
+| `npm run test:native-runtime-backend-implementation` | 原生 JS Runtime 后端真实实现证据 | QuickJS-ng 具备真实 NativeJsRuntimeBackend 适配类和运行门禁；V8/JavaScriptCore 未具备真实适配类、构建链路和运行门禁前保持未闭合。 |
 | `npm run test:native-runtime-build-toolchain` | 原生 runtime 可复现构建工具链与 artifact 新鲜度 | Python/SCons/godot-cpp、native 源码清单、Windows/Android artifact SHA256 与源码 mtime 新鲜度报告。 |
 | `npm run test:macos-embedded-runtime` | macOS 导出静态门禁 | macOS export preset、GDExtension dylib 映射、SCons macOS 分支和目标机导出 runner 规则 |
 | `npm run test:native-target-platform-evidence` | iOS/macOS 目标机证据包门禁 | 证据包 schema、模板检查、artifact SHA256、启动日志、QuickJS-ng embedded runtime、TS dispatch smoke 和设备/runner 信息 |

@@ -136,6 +136,25 @@ assert.equal(report.nativeRuntimeBackendDependencyReport.engines["quickjs-ng"].c
 assert.equal(report.nativeRuntimeBackendDependencyReport.engines.v8.commercialDependencyReady, false);
 assert.equal(report.nativeRuntimeBackendDependencyReport.engines.javascriptcore.commercialDependencyReady, false);
 
+assert.ok(report.nativeRuntimeBackendImplementationReport, "final report must include nativeRuntimeBackendImplementationReport.");
+assert.equal(report.nativeRuntimeBackendImplementationReport.schemaVersion, 1);
+assert.equal(
+  report.nativeRuntimeBackendImplementationReport.generatedBy,
+  "tools/native-runtime-backend-implementation/scan-native-runtime-backend-implementation.cjs",
+);
+assert.equal(report.nativeRuntimeBackendImplementationReport.finalCommercialImplementationClosed, false);
+assert.deepEqual(report.nativeRuntimeBackendImplementationReport.blockingMissingEngines, ["v8", "javascriptcore"]);
+assert.equal(report.nativeRuntimeBackendImplementationReport.engines["quickjs-ng"].commercialImplementationReady, true);
+assert.equal(report.nativeRuntimeBackendImplementationReport.engines.v8.commercialImplementationReady, false);
+assert.equal(report.nativeRuntimeBackendImplementationReport.engines.javascriptcore.commercialImplementationReady, false);
+assert.ok(report.automaticGatePlan.some(item => item.script === "test:native-runtime-backend-implementation"));
+assert.ok(report.sourceEvidenceChecks.some(item =>
+  item.id === "native-runtime-backend-implementation" &&
+  item.details.kind === "native-runtime-backend-implementation" &&
+  item.details.gate === "test:native-runtime-backend-implementation" &&
+  item.details.finalCommercialImplementationClosed === false,
+));
+
 assert.ok(report.nativeRuntimeBuildToolchainReport, "final report must include nativeRuntimeBuildToolchainReport.");
 assert.equal(report.nativeRuntimeBuildToolchainReport.schemaVersion, 1);
 assert.equal(

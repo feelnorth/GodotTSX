@@ -64,6 +64,10 @@ assert.deepEqual(boundary.sourceEvidence.nativeRuntimeBuildToolchain, {
   report: ".generated-checks/native-runtime-build-toolchain/native-runtime-build-toolchain.json",
   gate: "test:native-runtime-build-toolchain",
 });
+assert.deepEqual(boundary.sourceEvidence.nativeRuntimeBackendImplementation, {
+  report: ".generated-checks/native-runtime-backend-implementation/native-runtime-backend-implementation.json",
+  gate: "test:native-runtime-backend-implementation",
+});
 
 const wechatManifest = readJson(boundary.sourceEvidence.wechatPackageManifest);
 const douyinManifest = readJson(boundary.sourceEvidence.douyinPackageManifest);
@@ -120,6 +124,7 @@ for (const requiredGate of [
   "test:macos-embedded-runtime",
   "test:godot-native-runtime-stability",
   "test:godot-native-runtime-soak",
+  "test:native-runtime-backend-implementation",
 ]) {
   assert.ok(boundary.automaticGates.some(gate => gate.script === requiredGate), `automatic boundary should include ${requiredGate}`);
   assert.ok(packageJson.scripts[requiredGate], `${requiredGate} must exist in package.json`);
