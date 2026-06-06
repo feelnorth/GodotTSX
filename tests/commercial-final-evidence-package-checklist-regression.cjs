@@ -71,6 +71,9 @@ assert.deepEqual(targetGroup.requiredPlatforms, ["ios", "macos"]);
 assert.ok(targetGroup.requiredCommands.includes("npm run collect:native-target-platform-evidence"));
 
 const markdown = fs.readFileSync(path.join(root, checklistMarkdownPath), "utf8");
+const checklistText = `${JSON.stringify(checklist)}\n${markdown}`;
+const mojibakePattern = /�|锟|鍟|鍘|鍚|绔|涓|闈|瀹|瑕|鏍|戠|乄|丄|乵|銆|€|寰|鎶|鏈|楠|闂|鐪|鍙|鏄|鍚|缂|璇|鐢|妫|浣|瑙|杩|绡|鐩|鏃|灏|宸|鍩|绾|绋|澶/u;
+assert.doesNotMatch(checklistText, mojibakePattern, "final evidence package checklist must be readable Chinese without mojibake.");
 assert.match(markdown, /# 最终商业证据包清单/);
 assert.match(markdown, /current-baseline-manual-recheck/);
 assert.match(markdown, /native-runtime-backend-dependencies/);
@@ -79,8 +82,8 @@ assert.match(markdown, /native-target-platform-evidence/);
 assert.match(markdown, /npm run preflight:commercial-final-evidence-package/);
 assert.match(markdown, /npm run validate:commercial-final-evidence-package/);
 assert.match(markdown, /npm run validate:commercial-final-closure/);
-assert.match(markdown, /不得声明完整最终商业级已闭合。/);
-assert.match(markdown, /不表示当前已经闭合。/);
+assert.match(markdown, /不得声明完整最终商业级已闭合/);
+assert.match(markdown, /不表示当前已经闭合/);
 assert.doesNotMatch(markdown, /可以最终验收|demo|MVP|当前已闭合。|完整最终商业级已完成/);
 
 console.log("Commercial final evidence package checklist regression passed.");
