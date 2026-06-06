@@ -63,6 +63,10 @@ function createReport(
   nativeTargetPlatformEvidenceReport,
 ) {
   validateBoundary();
+  const mergedNativeRuntimeBackendCapabilities = mergeNativeRuntimeBackendDependencyStatus(
+    nativeRuntimeBackendCapabilities,
+    nativeRuntimeBackendDependencyReport,
+  );
 
   const sourceEvidenceChecks = [
     inspectWechatManifest(boundary.sourceEvidence.wechatPackageManifest),
@@ -105,7 +109,7 @@ function createReport(
     automaticGatePlan: buildAutomaticGatePlan(),
     closedEvidence: boundary.closedEvidence,
     sourceEvidenceChecks,
-    nativeRuntimeBackendCapabilities,
+    nativeRuntimeBackendCapabilities: mergedNativeRuntimeBackendCapabilities,
     nativeRuntimeBackendDependencyReport,
     nativeRuntimeBuildToolchainReport,
     nativeTargetPlatformEvidenceReport,
@@ -114,6 +118,19 @@ function createReport(
     remainingWork: boundary.notClosed,
     requiredFinalClosureEvidence: boundary.claimPolicy.requiredFinalClosureEvidence,
   };
+}
+
+function mergeNativeRuntimeBackendDependencyStatus(capabilities, dependencyReport) {
+  return capabilities.map(capability => {
+    const dependency = dependencyReport.engines && dependencyReport.engines[capability.engine];
+    if (!dependency || !dependency.dependencyStatus) {
+      return capability;
+    }
+    return {
+      ...capability,
+      dependencyStatus: dependency.dependencyStatus,
+    };
+  });
 }
 
 function validateBoundary() {

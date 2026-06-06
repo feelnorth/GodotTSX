@@ -203,6 +203,40 @@ assert.equal(
   "V8/JSC 未闭合时，真实 iOS/macOS 证据不能直接放开最终商业级闭合声明。",
 );
 
+const fakeDependencyRoot = path.join(tmpEvidenceRoot, "native-dependencies");
+fs.mkdirSync(path.join(fakeDependencyRoot, "v8", "include"), { recursive: true });
+fs.mkdirSync(path.join(fakeDependencyRoot, "v8", "lib"), { recursive: true });
+fs.mkdirSync(path.join(fakeDependencyRoot, "jsc", "JavaScriptCore.framework"), { recursive: true });
+fs.writeFileSync(path.join(fakeDependencyRoot, "v8", "include", "v8.h"), "// fixture v8 header\n", "utf8");
+fs.writeFileSync(path.join(fakeDependencyRoot, "v8", "include", "libplatform.h"), "// fixture v8 libplatform header\n", "utf8");
+fs.writeFileSync(path.join(fakeDependencyRoot, "v8", "lib", "v8_monolith.lib"), "fixture v8 library", "utf8");
+fs.writeFileSync(path.join(fakeDependencyRoot, "jsc", "JavaScriptCore.framework", "JavaScriptCore"), "fixture jsc framework", "utf8");
+const dependencyEvidenceResult = runGenerator({
+  JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS: fakeDependencyRoot,
+});
+assert.equal(dependencyEvidenceResult.status, 0, dependencyEvidenceResult.stderr || dependencyEvidenceResult.stdout);
+const dependencyEvidenceReport = readJson(reportJsonPath);
+assert.equal(dependencyEvidenceReport.nativeRuntimeBackendDependencyReport.engines.v8.dependencyStatus, "present");
+assert.equal(dependencyEvidenceReport.nativeRuntimeBackendDependencyReport.engines.javascriptcore.dependencyStatus, "present");
+assertBackendCapability(dependencyEvidenceReport.nativeRuntimeBackendCapabilities, "v8", {
+  dependencyStatus: "present",
+  implemented: false,
+  commercialSelectable: false,
+});
+assertBackendCapability(dependencyEvidenceReport.nativeRuntimeBackendCapabilities, "javascriptcore", {
+  dependencyStatus: "present",
+  implemented: false,
+  commercialSelectable: false,
+});
+assert.ok(
+  dependencyEvidenceReport.remainingWork.some(item => item.id === "v8-backend"),
+  "V8 依赖存在不等于 V8 后端实现闭合。",
+);
+assert.ok(
+  dependencyEvidenceReport.remainingWork.some(item => item.id === "jsc-backend"),
+  "JSC 依赖存在不等于 JSC 后端实现闭合。",
+);
+
 assert.ok(Array.isArray(report.requirementAudit), "final report must include requirementAudit.");
 assertRequirementAudit(report.requirementAudit, {
   id: "minigame-host-jsvm-runtime",
@@ -375,6 +409,14 @@ function writeJson(filePath, value) {
 
 function sha256File(filePath) {
   return crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
+}
+
+function assertBackendCapability(capabilities, engine, expected) {
+  const capability = capabilities.find(item => item.engine === engine);
+  assert.ok(capability, `native runtime backend capabilities must include ${engine}`);
+  for (const [key, value] of Object.entries(expected)) {
+    assert.equal(capability[key], value, `${engine}.${key}`);
+  }
 }
 
 function assertRequirementAudit(items, expected) {
