@@ -1,0 +1,93 @@
+{
+  "schemaVersion": 1,
+  "templateOnly": true,
+  "platformsRequiredForFinalClosure": [
+    "ios",
+    "macos"
+  ],
+  "requiredFields": [
+    "platform",
+    "artifactKind",
+    "exportCommand",
+    "artifact.path",
+    "artifact.sha256",
+    "startupDiagnostics.launchMode",
+    "startupDiagnostics.runtimeBackend.engine",
+    "startupDiagnostics.runtimeBackend.runtimeKind",
+    "tsDispatchSmoke.ok",
+    "tsDispatchSmoke.event",
+    "tsDispatchSmoke.observedTsHandler",
+    "logEvidence.startupLogPath",
+    "logEvidence.summaryLine",
+    "manualDevice.deviceKind",
+    "manualDevice.model",
+    "manualDevice.osVersion",
+    "manualDevice.runner"
+  ],
+  "iosExample": {
+    "schemaVersion": 1,
+    "templateOnly": false,
+    "platform": "ios",
+    "artifactKind": "ipa",
+    "exportCommand": "npm run test:godot-ios-embedded-export",
+    "artifact": {
+      "path": "absolute-or-evidence-relative/JsBradge.ipa",
+      "sha256": "replace-with-real-64-char-sha256"
+    },
+    "startupDiagnostics": {
+      "launchMode": "target-launch",
+      "runtimeBackend": {
+        "engine": "quickjs-ng",
+        "runtimeKind": "embedded-js"
+      }
+    },
+    "tsDispatchSmoke": {
+      "ok": true,
+      "event": "basketball-shoot",
+      "observedTsHandler": "BasketballController.onPointerPressed"
+    },
+    "logEvidence": {
+      "startupLogPath": "logs/jsbradge-startup.log",
+      "summaryLine": "[jsbradge-startup-summary] runtimeBackend=quickjs-ng runtimeKind=embedded-js"
+    },
+    "manualDevice": {
+      "deviceKind": "physical-device",
+      "model": "iPhone model",
+      "osVersion": "iOS version",
+      "runner": "macOS runner identity"
+    }
+  },
+  "macosExample": {
+    "schemaVersion": 1,
+    "templateOnly": false,
+    "platform": "macos",
+    "artifactKind": "zip",
+    "exportCommand": "npm run test:godot-macos-embedded-export",
+    "artifact": {
+      "path": "absolute-or-evidence-relative/JsBradge.zip",
+      "sha256": "replace-with-real-64-char-sha256"
+    },
+    "startupDiagnostics": {
+      "launchMode": "target-launch",
+      "runtimeBackend": {
+        "engine": "quickjs-ng",
+        "runtimeKind": "embedded-js"
+      }
+    },
+    "tsDispatchSmoke": {
+      "ok": true,
+      "event": "basketball-shoot",
+      "observedTsHandler": "BasketballController.onPointerPressed"
+    },
+    "logEvidence": {
+      "startupLogPath": "logs/jsbradge-startup.log",
+      "summaryLine": "[jsbradge-startup-summary] runtimeBackend=quickjs-ng runtimeKind=embedded-js"
+    },
+    "manualDevice": {
+      "deviceKind": "target-machine",
+      "model": "Mac model",
+      "osVersion": "macOS version",
+      "runner": "macOS runner identity"
+    }
+  }
+}

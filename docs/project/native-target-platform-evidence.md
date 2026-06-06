@@ -1,0 +1,36 @@
+# 原生目标平台证据包
+
+本文档定义 iOS/macOS 最终商业闭合所需的真实目标机证据。模板和静态导出只能说明流程存在，不能替代目标设备或目标机器启动验收。
+
+## 适用范围
+
+- iOS：必须使用真实 iOS 设备，不接受 `simulator-only`。
+- macOS：必须在目标 macOS 机器或 macOS runner 上启动应用，不接受 `headless` 或 `static-only`。
+- 两个平台都必须使用内嵌 `quickjs-ng`，`runtimeKind` 必须为 `embedded-js`。
+
+## 采集步骤
+
+1. 在目标平台执行对应导出门禁。
+   - iOS：`npm run test:godot-ios-embedded-export`
+   - macOS：`npm run test:godot-macos-embedded-export`
+2. 计算导出产物 SHA256，并记录到 `artifact.sha256`。
+3. 在目标设备或目标机器启动导出产物。
+4. 保留启动日志，日志摘要必须包含 `quickjs-ng` 和 `embedded-js`。
+5. 执行 TS dispatch smoke，例如篮球点击投篮链路，确认事件进入 Godot/TS 业务处理函数。
+6. 按 `docs/project/native-target-platform-evidence-template.json` 创建 iOS/macOS 证据 JSON。
+7. 执行 `npm run validate:native-target-platform-evidence -- <evidence-file-or-dir>`。
+
+## 不接受的证据
+
+- 只提交模板。
+- iOS 只跑模拟器。
+- 只跑 headless、静态扫描或导出检查。
+- 缺少 artifact SHA256。
+- 缺少启动日志摘要。
+- runtime backend 不是 `quickjs-ng`。
+- runtime kind 不是 `embedded-js`。
+- 没有 TS dispatch smoke，或 smoke 没有进入 TS handler。
+
+## 当前边界
+
+当前仓库已提供证据包格式、模板检查和自动验证器。没有真实 iOS/macOS 证据包时，验证器会生成未闭合报告，不会把最终商业级全平台闭合误判为完成。

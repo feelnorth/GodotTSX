@@ -1,0 +1,282 @@
+#!/usr/bin/env node
+"use strict";
+
+const crypto = require("node:crypto");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const root = path.resolve(__dirname, "..", "..");
+const templatePath = path.join(root, "docs", "project", "native-target-platform-evidence-template.json");
+const outputDir = path.join(root, ".generated-checks", "native-target-platform-evidence");
+const outputJsonPath = path.join(outputDir, "native-target-platform-evidence-report.json");
+const outputMarkdownPath = path.join(outputDir, "native-target-platform-evidence-report.md");
+const args = process.argv.slice(2);
+const templateCheck = args.includes("--template-check");
+const evidenceInputs = args.filter(arg => arg !== "--template-check");
+
+main();
+
+function main() {
+  try {
+    const template = readJson(templatePath);
+    validateTemplate(template);
+
+    const evidenceFiles = templateCheck ? [] : resolveEvidenceFiles(evidenceInputs);
+    const platformReports = {
+      ios: createPendingPlatform("ios", "尚无 iOS 真实目标设备证据包。"),
+      macos: createPendingPlatform("macos", "尚无 macOS 真实目标机证据包。"),
+    };
+
+    for (const filePath of evidenceFiles) {
+      const evidence = readJson(filePath);
+      const platformReport = validateEvidence(evidence, filePath);
+      platformReports[platformReport.platform] = platformReport;
+    }
+
+    const report = {
+      schemaVersion: 1,
+      generatedBy: "tools/native-target-platform-evidence/validate-evidence.cjs",
+      templateSource: "docs/project/native-target-platform-evidence-template.json",
+      evidenceInputs: evidenceFiles.map(filePath => path.relative(root, filePath).replace(/\\/g, "/")),
+      templateCheckOnly: templateCheck,
+      finalNativeTargetEvidenceClosed: platformReports.ios.closed && platformReports.macos.closed,
+      platforms: platformReports,
+    };
+
+    writeReport(report);
+    console.log(`Native target platform evidence report generated: ${path.relative(root, outputJsonPath)}`);
+    console.log(`Native target platform evidence report generated: ${path.relative(root, outputMarkdownPath)}`);
+  } catch (error) {
+    const report = {
+      schemaVersion: 1,
+      generatedBy: "tools/native-target-platform-evidence/validate-evidence.cjs",
+      finalNativeTargetEvidenceClosed: false,
+      error: String(error && error.message ? error.message : error),
+      platforms: {
+        ios: createPendingPlatform("ios", "证据包校验失败。"),
+        macos: createPendingPlatform("macos", "证据包校验失败。"),
+      },
+    };
+    writeReport(report);
+    console.error(`Native target platform evidence validation failed: ${report.error}`);
+    process.exit(1);
+  }
+}
+
+function resolveEvidenceFiles(inputs) {
+  const explicitInputs = inputs.length > 0
+    ? inputs
+    : (process.env.JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR ? [process.env.JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR] : []);
+  const files = [];
+
+  for (const input of explicitInputs) {
+    const resolved = path.resolve(root, input);
+    if (!fs.existsSync(resolved)) {
+      throw new Error(`证据路径不存在：${input}`);
+    }
+    const stat = fs.statSync(resolved);
+    if (stat.isDirectory()) {
+      for (const entry of fs.readdirSync(resolved).sort()) {
+        if (entry.endsWith(".json")) {
+          files.push(path.join(resolved, entry));
+        }
+      }
+    } else {
+      files.push(resolved);
+    }
+  }
+
+  return files;
+}
+
+function validateTemplate(template) {
+  assertEqual(template.schemaVersion, 1, "template.schemaVersion");
+  assertEqual(template.templateOnly, true, "template.templateOnly");
+  assertArrayEqual(template.platformsRequiredForFinalClosure, ["ios", "macos"], "template.platformsRequiredForFinalClosure");
+  if (!template.requiredFields || !Array.isArray(template.requiredFields)) {
+    throw new Error("模板必须声明 requiredFields。");
+  }
+}
+
+function validateEvidence(evidence, evidencePath) {
+  assertEqual(evidence.schemaVersion, 1, "schemaVersion");
+  if (evidence.templateOnly === true) {
+    throw new Error("模板证据不能作为目标平台验收闭合证据。");
+  }
+  if (!["ios", "macos"].includes(evidence.platform)) {
+    throw new Error(`不支持的平台证据：${evidence.platform}`);
+  }
+
+  const expected = expectedPlatformContract(evidence.platform);
+  assertEqual(evidence.artifactKind, expected.artifactKind, `${evidence.platform}.artifactKind`);
+  assertEqual(evidence.exportCommand, expected.exportCommand, `${evidence.platform}.exportCommand`);
+  assertRequiredString(evidence.artifact && evidence.artifact.path, `${evidence.platform}.artifact.path`);
+  assertRequiredString(evidence.artifact && evidence.artifact.sha256, `${evidence.platform}.artifact.sha256`);
+  assertSha256(evidence.artifact.sha256, `${evidence.platform}.artifact.sha256`);
+  validateArtifactHash(evidence.artifact, evidencePath);
+
+  assertEqual(
+    evidence.startupDiagnostics && evidence.startupDiagnostics.launchMode,
+    "target-launch",
+    `${evidence.platform}.startupDiagnostics.launchMode`,
+  );
+  assertEqual(
+    evidence.startupDiagnostics && evidence.startupDiagnostics.runtimeBackend && evidence.startupDiagnostics.runtimeBackend.engine,
+    "quickjs-ng",
+    `${evidence.platform}.startupDiagnostics.runtimeBackend.engine`,
+  );
+  assertEqual(
+    evidence.startupDiagnostics && evidence.startupDiagnostics.runtimeBackend && evidence.startupDiagnostics.runtimeBackend.runtimeKind,
+    "embedded-js",
+    `${evidence.platform}.startupDiagnostics.runtimeBackend.runtimeKind`,
+  );
+
+  assertEqual(evidence.tsDispatchSmoke && evidence.tsDispatchSmoke.ok, true, `${evidence.platform}.tsDispatchSmoke.ok`);
+  assertRequiredString(evidence.tsDispatchSmoke && evidence.tsDispatchSmoke.event, `${evidence.platform}.tsDispatchSmoke.event`);
+  assertRequiredString(
+    evidence.tsDispatchSmoke && evidence.tsDispatchSmoke.observedTsHandler,
+    `${evidence.platform}.tsDispatchSmoke.observedTsHandler`,
+  );
+
+  assertRequiredString(evidence.logEvidence && evidence.logEvidence.startupLogPath, `${evidence.platform}.logEvidence.startupLogPath`);
+  assertRequiredString(evidence.logEvidence && evidence.logEvidence.summaryLine, `${evidence.platform}.logEvidence.summaryLine`);
+  if (!/quickjs-ng/.test(evidence.logEvidence.summaryLine) || !/embedded-js/.test(evidence.logEvidence.summaryLine)) {
+    throw new Error(`${evidence.platform}.logEvidence.summaryLine 必须包含 quickjs-ng 和 embedded-js。`);
+  }
+
+  validateManualDevice(evidence.platform, evidence.manualDevice);
+
+  return {
+    platform: evidence.platform,
+    closed: true,
+    evidencePath: path.relative(root, evidencePath).replace(/\\/g, "/"),
+    artifact: {
+      kind: evidence.artifactKind,
+      path: evidence.artifact.path,
+      sha256: evidence.artifact.sha256,
+    },
+    startupDiagnostics: evidence.startupDiagnostics,
+    tsDispatchSmoke: evidence.tsDispatchSmoke,
+    logEvidence: evidence.logEvidence,
+    manualDevice: evidence.manualDevice,
+  };
+}
+
+function expectedPlatformContract(platform) {
+  if (platform === "ios") {
+    return {
+      artifactKind: "ipa",
+      exportCommand: "npm run test:godot-ios-embedded-export",
+    };
+  }
+  return {
+    artifactKind: "zip",
+    exportCommand: "npm run test:godot-macos-embedded-export",
+  };
+}
+
+function validateArtifactHash(artifact, evidencePath) {
+  const artifactPath = path.isAbsolute(artifact.path)
+    ? artifact.path
+    : path.resolve(path.dirname(evidencePath), artifact.path);
+  if (!fs.existsSync(artifactPath)) {
+    throw new Error(`artifact.path 指向的文件不存在：${artifact.path}`);
+  }
+  const actualSha256 = crypto.createHash("sha256").update(fs.readFileSync(artifactPath)).digest("hex");
+  if (actualSha256 !== artifact.sha256) {
+    throw new Error(`artifact.sha256 不匹配：expected ${artifact.sha256}, actual ${actualSha256}`);
+  }
+}
+
+function validateManualDevice(platform, manualDevice) {
+  if (!manualDevice || typeof manualDevice !== "object") {
+    throw new Error(`${platform}.manualDevice 必须存在。`);
+  }
+  assertRequiredString(manualDevice.deviceKind, `${platform}.manualDevice.deviceKind`);
+  assertRequiredString(manualDevice.model, `${platform}.manualDevice.model`);
+  assertRequiredString(manualDevice.osVersion, `${platform}.manualDevice.osVersion`);
+  assertRequiredString(manualDevice.runner, `${platform}.manualDevice.runner`);
+
+  const rejectedKinds = ["headless", "static-only"];
+  if (platform === "ios") {
+    rejectedKinds.push("simulator-only");
+  }
+  if (rejectedKinds.includes(manualDevice.deviceKind)) {
+    throw new Error(`${platform}.manualDevice.deviceKind=${manualDevice.deviceKind} 不能作为商业目标机验收。`);
+  }
+}
+
+function createPendingPlatform(platform, reason) {
+  return {
+    platform,
+    closed: false,
+    reason,
+  };
+}
+
+function writeReport(report) {
+  fs.mkdirSync(outputDir, { recursive: true });
+  fs.writeFileSync(outputJsonPath, `${JSON.stringify(report, null, 2)}\n`, "utf8");
+  fs.writeFileSync(outputMarkdownPath, renderMarkdown(report), "utf8");
+}
+
+function renderMarkdown(report) {
+  return [
+    "# 原生目标平台证据包校验报告",
+    "",
+    "> 该报告由 `tools/native-target-platform-evidence/validate-evidence.cjs` 生成，用于区分真实 iOS/macOS 目标机验收与模板、静态导出或 headless 检查。",
+    "",
+    `- 最终原生目标证据闭合：${report.finalNativeTargetEvidenceClosed ? "是" : "否"}`,
+    `- 模板检查模式：${report.templateCheckOnly ? "是" : "否"}`,
+    report.error ? `- 错误：${report.error}` : "",
+    "",
+    "| 平台 | 闭合 | artifact | runtime | TS dispatch | 设备/runner |",
+    "| --- | --- | --- | --- | --- | --- |",
+    renderPlatformRow("iOS", report.platforms.ios),
+    renderPlatformRow("macOS", report.platforms.macos),
+    "",
+  ].filter(Boolean).join("\n");
+}
+
+function renderPlatformRow(label, platform) {
+  if (!platform || !platform.closed) {
+    return `| ${label} | 否 | - | - | - | ${platform ? platform.reason : "缺少报告"} |`;
+  }
+  return [
+    `| ${label}`,
+    "是",
+    `${platform.artifact.kind} ${platform.artifact.sha256}`,
+    `${platform.startupDiagnostics.runtimeBackend.engine}/${platform.startupDiagnostics.runtimeBackend.runtimeKind}`,
+    platform.tsDispatchSmoke.ok ? platform.tsDispatchSmoke.observedTsHandler : "失败",
+    `${platform.manualDevice.model} ${platform.manualDevice.osVersion}`,
+    "|",
+  ].join(" | ");
+}
+
+function readJson(filePath) {
+  return JSON.parse(fs.readFileSync(filePath, "utf8"));
+}
+
+function assertEqual(actual, expected, label) {
+  if (actual !== expected) {
+    throw new Error(`${label} expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
+  }
+}
+
+function assertArrayEqual(actual, expected, label) {
+  if (!Array.isArray(actual) || actual.length !== expected.length || actual.some((item, index) => item !== expected[index])) {
+    throw new Error(`${label} expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
+  }
+}
+
+function assertRequiredString(value, label) {
+  if (typeof value !== "string" || value.trim() === "") {
+    throw new Error(`${label} 必须是非空字符串。`);
+  }
+}
+
+function assertSha256(value, label) {
+  if (!/^[0-9a-f]{64}$/i.test(value)) {
+    throw new Error(`${label} 必须是 64 位 SHA256。`);
+  }
+}

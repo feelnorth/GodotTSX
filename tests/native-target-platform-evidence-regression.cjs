@@ -1,0 +1,223 @@
+#!/usr/bin/env node
+"use strict";
+
+const assert = require("node:assert/strict");
+const childProcess = require("node:child_process");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+
+const root = path.resolve(__dirname, "..");
+const packageJson = readJson("package.json");
+const validator = path.join(root, "tools", "native-target-platform-evidence", "validate-evidence.cjs");
+const templateJsonPath = "docs/project/native-target-platform-evidence-template.json";
+const templateMarkdownPath = "docs/project/native-target-platform-evidence.md";
+const reportJsonPath = ".generated-checks/native-target-platform-evidence/native-target-platform-evidence-report.json";
+const reportMarkdownPath = ".generated-checks/native-target-platform-evidence/native-target-platform-evidence-report.md";
+
+assert.equal(
+  packageJson.scripts["validate:native-target-platform-evidence"],
+  "node tools/native-target-platform-evidence/validate-evidence.cjs",
+);
+assert.equal(
+  packageJson.scripts["test:native-target-platform-evidence"],
+  "node tools/native-target-platform-evidence/validate-evidence.cjs --template-check && node tests/native-target-platform-evidence-regression.cjs",
+);
+assert.ok(fs.existsSync(validator), "native target platform evidence validator must exist.");
+assert.ok(fs.existsSync(path.join(root, templateJsonPath)), "native target platform evidence JSON template must exist.");
+assert.ok(fs.existsSync(path.join(root, templateMarkdownPath)), "native target platform evidence documentation must exist.");
+
+const template = readJson(templateJsonPath);
+assert.equal(template.schemaVersion, 1);
+assert.equal(template.templateOnly, true, "template evidence must be explicitly marked templateOnly.");
+assert.deepEqual(template.platformsRequiredForFinalClosure, ["ios", "macos"]);
+
+const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-native-target-evidence-"));
+const artifactPath = path.join(tmpRoot, "JsBradge.ipa");
+fs.writeFileSync(artifactPath, "fixture artifact", "utf8");
+const sha256 = sha256File(artifactPath);
+
+const validIos = evidence({
+  platform: "ios",
+  artifactKind: "ipa",
+  exportCommand: "npm run test:godot-ios-embedded-export",
+  artifactPath,
+  artifactSha256: sha256,
+  deviceKind: "physical-device",
+  device: {
+    model: "iPhone acceptance fixture",
+    osVersion: "iOS 18.0",
+    runner: "macOS target runner",
+  },
+});
+const validMacos = evidence({
+  platform: "macos",
+  artifactKind: "zip",
+  exportCommand: "npm run test:godot-macos-embedded-export",
+  artifactPath,
+  artifactSha256: sha256,
+  deviceKind: "target-machine",
+  device: {
+    model: "Mac acceptance fixture",
+    osVersion: "macOS 15.0",
+    runner: "macOS target runner",
+  },
+});
+
+const evidenceDir = path.join(tmpRoot, "valid");
+fs.mkdirSync(evidenceDir);
+writeJson(path.join(evidenceDir, "ios.json"), validIos);
+writeJson(path.join(evidenceDir, "macos.json"), validMacos);
+
+const validResult = runValidator([evidenceDir]);
+assert.equal(validResult.status, 0, validResult.stderr || validResult.stdout);
+
+const report = readJson(reportJsonPath);
+assert.equal(report.schemaVersion, 1);
+assert.equal(report.generatedBy, "tools/native-target-platform-evidence/validate-evidence.cjs");
+assert.equal(report.finalNativeTargetEvidenceClosed, true);
+assert.equal(report.platforms.ios.closed, true);
+assert.equal(report.platforms.ios.artifact.kind, "ipa");
+assert.equal(report.platforms.ios.startupDiagnostics.runtimeBackend.engine, "quickjs-ng");
+assert.equal(report.platforms.ios.startupDiagnostics.runtimeBackend.runtimeKind, "embedded-js");
+assert.equal(report.platforms.ios.tsDispatchSmoke.ok, true);
+assert.equal(report.platforms.macos.closed, true);
+assert.equal(report.platforms.macos.artifact.kind, "zip");
+assert.equal(report.platforms.macos.startupDiagnostics.runtimeBackend.engine, "quickjs-ng");
+assert.equal(report.platforms.macos.tsDispatchSmoke.ok, true);
+
+const markdown = fs.readFileSync(path.join(root, reportMarkdownPath), "utf8");
+assert.match(markdown, /# 原生目标平台证据包校验报告/);
+assert.match(markdown, /iOS/);
+assert.match(markdown, /macOS/);
+assert.match(markdown, /quickjs-ng/);
+assert.doesNotMatch(markdown, /模板.*已闭合|simulator-only.*已闭合|headless.*已闭合/);
+
+assertRejected("template-only evidence cannot close final validation", {
+  ...validIos,
+  templateOnly: true,
+});
+assertRejected("iOS simulator evidence cannot replace physical device validation", {
+  ...validIos,
+  manualDevice: {
+    ...validIos.manualDevice,
+    deviceKind: "simulator-only",
+  },
+});
+assertRejected("headless evidence cannot replace target launch validation", {
+  ...validMacos,
+  manualDevice: {
+    ...validMacos.manualDevice,
+    deviceKind: "headless",
+  },
+});
+assertRejected("static-only evidence cannot replace target launch validation", {
+  ...validMacos,
+  startupDiagnostics: {
+    ...validMacos.startupDiagnostics,
+    launchMode: "static-only",
+  },
+});
+assertRejected("missing TS dispatch smoke must fail validation", {
+  ...validIos,
+  tsDispatchSmoke: {
+    ok: false,
+    event: "",
+    observedTsHandler: "",
+  },
+});
+assertRejected("native target evidence must use quickjs-ng embedded runtime", {
+  ...validIos,
+  startupDiagnostics: {
+    ...validIos.startupDiagnostics,
+    runtimeBackend: {
+      engine: "node-dev",
+      runtimeKind: "host-js",
+    },
+  },
+});
+assertRejected("artifact SHA256 is required", {
+  ...validIos,
+  artifact: {
+    ...validIos.artifact,
+    sha256: "",
+  },
+});
+assertRejected("startup log evidence is required", {
+  ...validIos,
+  logEvidence: {
+    startupLogPath: "",
+    summaryLine: "",
+  },
+});
+
+const templateResult = runValidator(["--template-check"]);
+assert.equal(templateResult.status, 0, templateResult.stderr || templateResult.stdout);
+const templateReport = readJson(reportJsonPath);
+assert.equal(templateReport.finalNativeTargetEvidenceClosed, false, "template check cannot close final target evidence.");
+assert.equal(templateReport.platforms.ios.closed, false);
+assert.equal(templateReport.platforms.macos.closed, false);
+
+console.log("Native target platform evidence regression passed.");
+
+function evidence(options) {
+  return {
+    schemaVersion: 1,
+    templateOnly: false,
+    platform: options.platform,
+    artifactKind: options.artifactKind,
+    exportCommand: options.exportCommand,
+    artifact: {
+      path: options.artifactPath,
+      sha256: options.artifactSha256,
+    },
+    startupDiagnostics: {
+      launchMode: "target-launch",
+      runtimeBackend: {
+        engine: "quickjs-ng",
+        runtimeKind: "embedded-js",
+      },
+    },
+    tsDispatchSmoke: {
+      ok: true,
+      event: "basketball-shoot",
+      observedTsHandler: "BasketballController.onPointerPressed",
+    },
+    logEvidence: {
+      startupLogPath: "logs/jsbradge-startup.log",
+      summaryLine: "[jsbradge-startup-summary] runtimeBackend=quickjs-ng runtimeKind=embedded-js",
+    },
+    manualDevice: {
+      deviceKind: options.deviceKind,
+      ...options.device,
+    },
+  };
+}
+
+function assertRejected(label, candidate) {
+  const invalidPath = path.join(tmpRoot, `${label.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}.json`);
+  writeJson(invalidPath, candidate);
+  const result = runValidator([invalidPath]);
+  assert.notEqual(result.status, 0, label);
+  assert.match(`${result.stdout}\n${result.stderr}`, /Native target platform evidence validation failed|证据包校验失败/, label);
+}
+
+function runValidator(args) {
+  return childProcess.spawnSync(process.execPath, [validator, ...args], {
+    cwd: root,
+    encoding: "utf8",
+  });
+}
+
+function readJson(relativePath) {
+  return JSON.parse(fs.readFileSync(path.join(root, relativePath), "utf8"));
+}
+
+function writeJson(filePath, value) {
+  fs.writeFileSync(filePath, `${JSON.stringify(value, null, 2)}\n`, "utf8");
+}
+
+function sha256File(filePath) {
+  const crypto = require("node:crypto");
+  return crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
+}

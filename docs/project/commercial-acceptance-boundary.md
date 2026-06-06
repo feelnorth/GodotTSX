@@ -24,6 +24,10 @@
 | Android APK | `godot-js-bridge-demo/build/android-embedded-js/JsBradge.apk` |
 | macOS 导出静态门禁 | `npm run test:macos-embedded-runtime` |
 | macOS 目标机导出门禁 | `npm run test:godot-macos-embedded-export` |
+| iOS/macOS 证据包模板 | `docs/project/native-target-platform-evidence-template.json` |
+| iOS/macOS 证据包说明 | `docs/project/native-target-platform-evidence.md` |
+| iOS/macOS 证据包报告 | `.generated-checks/native-target-platform-evidence/native-target-platform-evidence-report.json` |
+| iOS/macOS 证据包门禁 | `npm run test:native-target-platform-evidence` |
 
 ## 已闭合证据
 
@@ -45,6 +49,7 @@
 | `npm run test:commercial-startup-diagnostics` | 商业启动诊断 | jsbradge-startup-summary、runtime backend、平台标识、错误模型和人工采样边界 |
 | `npm run test:native-runtime-backend-dependencies` | 原生 JS Runtime 后端依赖探测 | QuickJS-ng 源码依赖存在，V8/JavaScriptCore 缺少本项目可构建依赖时保持非商业可选。 |
 | `npm run test:macos-embedded-runtime` | macOS 导出静态门禁 | macOS export preset、GDExtension dylib 映射、SCons macOS 分支和目标机导出 runner 规则 |
+| `npm run test:native-target-platform-evidence` | iOS/macOS 目标机证据包门禁 | 证据包 schema、模板检查、artifact SHA256、启动日志、QuickJS-ng embedded runtime、TS dispatch smoke 和设备/runner 信息 |
 | `npm run test:godot-native-runtime-stability` | 原生 QuickJS-ng 稳定性压力门禁 | 长时间 dispatch、异常隔离、GC、reload 后重新注册、稳定性报告容量断言和 QuickJS-ng 内存采样 |
 | `npm run test:godot-native-runtime-soak` | 原生 QuickJS-ng soak 与内存趋势门禁 | 2000 次真实 TS 负载 dispatch、跨时间窗口内存趋势、峰值单调、recent buffer 容量和 reload 后契约; budgetEnv=JSBRADGE_SOAK_MAX_AVG_DISPATCH_MS/JSBRADGE_SOAK_MAX_PEAK_MEMORY_BYTES |
 

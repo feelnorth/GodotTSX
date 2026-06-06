@@ -37,6 +37,12 @@ const boundary = {
       macosStaticGate: "test:macos-embedded-runtime",
       macosTargetExportGate: "test:godot-macos-embedded-export",
     },
+    nativeTargetPlatformEvidence: {
+      template: "docs/project/native-target-platform-evidence-template.json",
+      documentation: "docs/project/native-target-platform-evidence.md",
+      report: ".generated-checks/native-target-platform-evidence/native-target-platform-evidence-report.json",
+      gate: "test:native-target-platform-evidence",
+    },
   },
   closedEvidence: {
     manifestFullMatrix: {
@@ -107,6 +113,11 @@ const boundary = {
       script: "test:macos-embedded-runtime",
       scope: "macOS 导出静态门禁",
       evidence: "macOS export preset、GDExtension dylib 映射、SCons macOS 分支和目标机导出 runner 规则",
+    },
+    {
+      script: "test:native-target-platform-evidence",
+      scope: "iOS/macOS 目标机证据包门禁",
+      evidence: "证据包 schema、模板检查、artifact SHA256、启动日志、QuickJS-ng embedded runtime、TS dispatch smoke 和设备/runner 信息",
     },
     {
       script: "test:godot-native-runtime-stability",
@@ -212,6 +223,10 @@ function renderMarkdown(model) {
     `| Android APK | \`${model.sourceEvidence.nativeArtifacts.androidApk}\` |`,
     `| macOS 导出静态门禁 | \`npm run ${model.sourceEvidence.nativeExportGates.macosStaticGate}\` |`,
     `| macOS 目标机导出门禁 | \`npm run ${model.sourceEvidence.nativeExportGates.macosTargetExportGate}\` |`,
+    `| iOS/macOS 证据包模板 | \`${model.sourceEvidence.nativeTargetPlatformEvidence.template}\` |`,
+    `| iOS/macOS 证据包说明 | \`${model.sourceEvidence.nativeTargetPlatformEvidence.documentation}\` |`,
+    `| iOS/macOS 证据包报告 | \`${model.sourceEvidence.nativeTargetPlatformEvidence.report}\` |`,
+    `| iOS/macOS 证据包门禁 | \`npm run ${model.sourceEvidence.nativeTargetPlatformEvidence.gate}\` |`,
     "",
     "## 已闭合证据",
     "",
