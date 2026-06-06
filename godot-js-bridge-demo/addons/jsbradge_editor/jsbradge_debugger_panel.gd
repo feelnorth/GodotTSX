@@ -7,6 +7,7 @@ var _runtime_path_edit: LineEdit
 var _source_path_edit: LineEdit
 var _event_type_edit: LineEdit
 var _profile_name_edit: LineEdit
+var _profile_file_path_edit: LineEdit
 var _expression_edit: LineEdit
 var _line_spin: SpinBox
 var _column_spin: SpinBox
@@ -120,6 +121,12 @@ func _build_ui() -> void:
 	_profile_name_edit.custom_minimum_size.x = 120
 	controls_row.add_child(_profile_name_edit)
 
+	_profile_file_path_edit = LineEdit.new()
+	_profile_file_path_edit.placeholder_text = "Profile 文件路径"
+	_profile_file_path_edit.text = "user://jsbradge-debug-profile.json"
+	_profile_file_path_edit.custom_minimum_size.x = 220
+	controls_row.add_child(_profile_file_path_edit)
+
 	var breakpoint_button := Button.new()
 	breakpoint_button.text = "设置断点"
 	breakpoint_button.pressed.connect(_on_set_breakpoint_pressed)
@@ -164,6 +171,16 @@ func _build_ui() -> void:
 	delete_profile_button.text = "删除 Profile"
 	delete_profile_button.pressed.connect(_on_delete_profile_pressed)
 	controls_row.add_child(delete_profile_button)
+
+	var export_profile_file_button := Button.new()
+	export_profile_file_button.text = "导出 Profile 文件"
+	export_profile_file_button.pressed.connect(_on_export_profile_file_pressed)
+	controls_row.add_child(export_profile_file_button)
+
+	var import_profile_file_button := Button.new()
+	import_profile_file_button.text = "导入 Profile 文件"
+	import_profile_file_button.pressed.connect(_on_import_profile_file_pressed)
+	controls_row.add_child(import_profile_file_button)
 
 	var clear_breakpoint_button := Button.new()
 	clear_breakpoint_button.text = "清除选中断点"
@@ -430,6 +447,14 @@ func _on_list_profile_pressed() -> void:
 func _on_delete_profile_pressed() -> void:
 	var result := _delete_debug_config_profile(_profile_name_edit.text)
 	_write_status("delete_profile: %s" % JSON.stringify(result))
+
+
+func _on_export_profile_file_pressed() -> void:
+	_write_json("debug_profile_file_export", _export_debug_config_profile_file(_profile_name_edit.text, _profile_file_path_edit.text))
+
+
+func _on_import_profile_file_pressed() -> void:
+	_write_json("debug_profile_file_import", _import_debug_config_profile_file(_profile_file_path_edit.text, _profile_name_edit.text))
 
 
 func _on_script_selected(_index: int) -> void:

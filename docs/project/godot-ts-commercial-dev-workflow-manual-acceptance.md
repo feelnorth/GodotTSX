@@ -164,7 +164,7 @@ editor_debug_boundary_controls_validation_passed
 19. 清空或修改调试字段后点击 `加载 Profile`，应按 profile 名称恢复 sourcePath、eventType、line、column、pauseOnHit、watch expression/watchExpressions 等字段。
 20. 点击 `列出 Profile`，`Summary` 应显示当前本机已保存 profile 名称列表。
 21. 点击 `删除 Profile` 后，再用相同名称点击 `加载 Profile` 应返回 `profile_not_found`，不会恢复已删除配置。
-22. 通过 headless 验收或工具调用 `_export_debug_config_profile_file` 导出 `jsbradge-debug-profile-file-v1` 文件，删除本地同名 Profile 后调用 `_import_debug_config_profile_file` 应恢复配置；导入损坏 JSON 应返回 `profile_file_invalid_json` 且不污染本地 store。
+22. 在 `Profile 文件路径` 输入框填写 `user://jsbradge-debug-profile.json` 或项目约定路径，点击 `导出 Profile 文件` 应生成 `jsbradge-debug-profile-file-v1` 文件；删除本地同名 Profile 后点击 `导入 Profile 文件` 应恢复配置。导入损坏 JSON 应返回 `profile_file_invalid_json` 且不污染本地 store。
 23. 运行场景或触发生命周期事件后，可通过 `刷新 Snapshot` 查看暂停状态和命中记录。
 24. 切换分栏确认 `Summary`、`Console`、`Diagnostics`、`Debug Hits`、`Variables`、`Source Lines`、`Raw Snapshot` 均可显示对应协议数据。
 25. 选中一个 TS instance 后点击 `变量快照`，`Variables` 分栏应显示 `inspect_debug_variables` 返回值。
