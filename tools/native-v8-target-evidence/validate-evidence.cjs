@@ -96,6 +96,9 @@ function validateTemplate(template) {
   if (!Array.isArray(template.requiredFields) || !template.requiredFields.includes("v8Sdk.includeDir")) {
     throw new Error("模板必须声明 V8 requiredFields。");
   }
+  if (!template.requiredFields.includes("v8Sdk.targetArchitecture")) {
+    throw new Error("template must declare v8Sdk.targetArchitecture.");
+  }
 }
 
 function validateEvidence(evidence, evidencePath) {
@@ -161,6 +164,7 @@ function validateEvidence(evidence, evidencePath) {
       includeDir: evidence.v8Sdk.includeDir,
       libDir: evidence.v8Sdk.libDir,
       libs: evidence.v8Sdk.libs,
+      targetArchitecture: evidence.v8Sdk.targetArchitecture,
     },
     startupDiagnostics: evidence.startupDiagnostics,
     tsDispatchSmoke: evidence.tsDispatchSmoke,
@@ -170,8 +174,8 @@ function validateEvidence(evidence, evidencePath) {
 
 function expectedPlatformContract(platform) {
   return platform === "windows"
-    ? { artifactKind: "gdextension-dynamic-library" }
-    : { artifactKind: "gdextension-shared-object" };
+    ? { artifactKind: "gdextension-dynamic-library", targetArchitecture: "x64" }
+    : { artifactKind: "gdextension-shared-object", targetArchitecture: "arm64-v8a" };
 }
 
 function validateV8Sdk(v8Sdk, evidencePath, platform) {
@@ -180,11 +184,14 @@ function validateV8Sdk(v8Sdk, evidencePath, platform) {
   }
   assertRequiredString(v8Sdk.includeDir, `${platform}.v8Sdk.includeDir`);
   assertRequiredString(v8Sdk.libDir, `${platform}.v8Sdk.libDir`);
+  assertRequiredString(v8Sdk.targetArchitecture, `${platform}.v8Sdk.targetArchitecture`);
+  assertEqual(v8Sdk.targetArchitecture, expectedPlatformContract(platform).targetArchitecture, `${platform}.v8Sdk.targetArchitecture`);
   if (!Array.isArray(v8Sdk.libs) || v8Sdk.libs.length === 0) {
     throw new Error(`${platform}.v8Sdk.libs 必须是非空数组。`);
   }
   const includeDir = resolveEvidencePath(v8Sdk.includeDir, evidencePath);
   const libDir = resolveEvidencePath(v8Sdk.libDir, evidencePath);
+  validateV8SdkTargetArchitecture(platform, libDir);
   if (!fs.existsSync(includeDir) || !fs.statSync(includeDir).isDirectory()) {
     throw new Error(`${platform}.v8Sdk.includeDir 指向的目录不存在：${v8Sdk.includeDir}`);
   }
@@ -197,6 +204,7 @@ function validateV8Sdk(v8Sdk, evidencePath, platform) {
     }
   }
   const libEntries = fs.readdirSync(libDir).map(entry => entry.toLowerCase());
+  validateV8LibraryNames(platform, libEntries);
   for (const lib of v8Sdk.libs) {
     const normalized = String(lib).toLowerCase();
     const found = libEntries.some(entry =>
@@ -211,6 +219,36 @@ function validateV8Sdk(v8Sdk, evidencePath, platform) {
       throw new Error(`${platform}.v8Sdk.libs 声明的库不存在：${lib}`);
     }
   }
+}
+
+function validateV8SdkTargetArchitecture(platform, libDir) {
+  const normalized = normalizePathForMatch(libDir);
+  if (platform === "windows") {
+    if (/(^|\/)(win32|x86)(\/|$)/i.test(normalized)) {
+      throw new Error("windows.v8Sdk.libDir must not point to win32/x86 V8 SDK.");
+    }
+    if (!/(^|\/)(win64|x64)(\/|$)|(^|\/)windows\/x64(\/|$)/i.test(normalized)) {
+      throw new Error("windows.v8Sdk.libDir must point to Windows x64 V8 SDK.");
+    }
+    return;
+  }
+
+  if (!/(^|\/)android(\/|$)/i.test(normalized) || !/(^|\/)(arm64-v8a|arm64|aarch64)(\/|$)/i.test(normalized)) {
+    throw new Error("android.v8Sdk.libDir must point to Android arm64-v8a V8 SDK.");
+  }
+}
+
+function validateV8LibraryNames(platform, libEntries) {
+  const hasPlatformLibrary = platform === "windows"
+    ? libEntries.some(entry => /^((lib)?v8(_monolith)?|v8\.dll)\.lib$/i.test(entry))
+    : libEntries.some(entry => /^libv8(_monolith)?\.a$/i.test(entry));
+  if (!hasPlatformLibrary) {
+    throw new Error(`${platform}.v8Sdk.libDir is missing a target-platform V8 library.`);
+  }
+}
+
+function normalizePathForMatch(value) {
+  return String(value).replace(/\\/g, "/");
 }
 
 function validateArtifactHash(artifact, evidencePath) {
@@ -281,7 +319,7 @@ function renderPlatformRow(label, platform) {
     `${platform.artifact.kind} ${platform.artifact.sha256}`,
     `runtimeBackend=${platform.startupDiagnostics.runtimeBackend.engine}; runtimeKind=${platform.startupDiagnostics.runtimeBackend.runtimeKind}`,
     platform.tsDispatchSmoke.ok ? platform.tsDispatchSmoke.observedTsHandler : "失败",
-    `${platform.v8Sdk.includeDir}; libs=${platform.v8Sdk.libs.join(",")}`,
+    `${platform.v8Sdk.includeDir}; targetArchitecture=${platform.v8Sdk.targetArchitecture}; libs=${platform.v8Sdk.libs.join(",")}`,
     "|",
   ].join(" | ");
 }

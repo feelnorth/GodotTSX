@@ -18,6 +18,7 @@ function main() {
     const v8IncludeDir = requireExistingDirectory(options.v8IncludeDir, "--v8-include-dir");
     const v8LibDir = requireExistingDirectory(options.v8LibDir, "--v8-lib-dir");
     const v8Libs = parseList(requireString(options.v8Libs, "--v8-libs"));
+    const targetArchitecture = options.targetArchitecture || expectedTargetArchitecture(platform);
     const buildCommand = requireString(options.buildCommand, "--build-command");
     const outputDir = path.resolve(root, options.outputDir || ".generated-checks/native-v8-target-evidence/input");
 
@@ -35,6 +36,7 @@ function main() {
         includeDir: v8IncludeDir,
         libDir: v8LibDir,
         libs: v8Libs,
+        targetArchitecture,
       },
       artifact: {
         path: artifactPath,
@@ -94,6 +96,10 @@ function parseArgs(args) {
         options.v8Libs = next;
         index += 1;
         break;
+      case "--target-architecture":
+        options.targetArchitecture = next;
+        index += 1;
+        break;
       case "--build-command":
         options.buildCommand = next;
         index += 1;
@@ -107,6 +113,10 @@ function parseArgs(args) {
     }
   }
   return options;
+}
+
+function expectedTargetArchitecture(platform) {
+  return platform === "windows" ? "x64" : "arm64-v8a";
 }
 
 function requireChoice(value, choices, label) {

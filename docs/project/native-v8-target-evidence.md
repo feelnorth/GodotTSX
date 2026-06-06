@@ -7,7 +7,9 @@
 必须同时提供 Windows 和 Android 两个平台的证据：
 
 - V8 SDK include 目录，且包含 `v8.h` 与 `libplatform.h`。
-- V8 SDK lib 目录和参与链接的库名。
+- V8 SDK lib 目录和参与链接的库名，并在证据中填写 `v8Sdk.targetArchitecture`。
+- Windows 证据必须使用 `v8Sdk.targetArchitecture=x64`，且 lib 目录应指向 `win64` / `x64` 目录，不能使用 `win32` / `x86` V8 SDK。
+- Android 证据必须使用 `v8Sdk.targetArchitecture=arm64-v8a`，且 lib 目录应指向 `android/arm64-v8a`、`android/arm64` 或 `android/aarch64` 目录。
 - 使用 V8 参数构建出的 native runtime artifact。
 - artifact SHA256。
 - 目标启动日志，且日志中明确 `runtimeBackend=v8`、`runtimeKind=embedded-js`。
@@ -34,7 +36,8 @@ npm run validate:native-v8-target-evidence -- path\to\v8-evidence-dir
 真实目标启动后，优先用采集器生成 evidence JSON，再交给校验器闭合：
 
 ```powershell
-npm run collect:native-v8-target-evidence -- --platform windows --artifact path\to\jsbradge_runtime.dll --startup-log path\to\v8-startup.log --v8-include-dir path\to\v8\include --v8-lib-dir path\to\v8\lib --v8-libs v8_monolith --build-command "python -m SCons -C native/jsbradge_runtime platform=windows target=template_release v8_include_dir=... v8_lib_dir=... v8_libs=v8_monolith" --output-dir path\to\v8-evidence
+npm run collect:native-v8-target-evidence -- --platform windows --artifact path\to\jsbradge_runtime.dll --startup-log path\to\v8-startup.log --v8-include-dir path\to\v8\include --v8-lib-dir path\to\v8\win64\lib --v8-libs v8.dll.lib --target-architecture x64 --build-command "python -m SCons -C native/jsbradge_runtime platform=windows target=template_release runtime_variant=v8 v8_include_dir=... v8_lib_dir=... v8_libs=v8.dll.lib" --output-dir path\to\v8-evidence
+npm run collect:native-v8-target-evidence -- --platform android --artifact path\to\libjsbradge_runtime.so --startup-log path\to\v8-startup.log --v8-include-dir path\to\v8\include --v8-lib-dir path\to\v8\android\arm64-v8a --v8-libs v8_monolith --target-architecture arm64-v8a --build-command "python -m SCons -C native/jsbradge_runtime platform=android arch=arm64 target=template_release runtime_variant=v8 v8_include_dir=... v8_lib_dir=... v8_libs=v8_monolith" --output-dir path\to\v8-evidence
 npm run validate:native-v8-target-evidence -- path\to\v8-evidence
 ```
 

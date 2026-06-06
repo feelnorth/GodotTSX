@@ -12,6 +12,7 @@
     "v8Sdk.includeDir",
     "v8Sdk.libDir",
     "v8Sdk.libs",
+    "v8Sdk.targetArchitecture",
     "artifact.path",
     "artifact.sha256",
     "startupDiagnostics.launchMode",
@@ -28,13 +29,14 @@
     "templateOnly": false,
     "platform": "windows",
     "artifactKind": "gdextension-dynamic-library",
-    "buildCommand": "python -m SCons -C native/jsbradge_runtime platform=windows target=template_release v8_include_dir=C:\\v8\\include v8_lib_dir=C:\\v8\\lib v8_libs=v8_monolith",
+    "buildCommand": "python -m SCons -C native/jsbradge_runtime platform=windows target=template_release runtime_variant=v8 v8_include_dir=C:\\v8\\include v8_lib_dir=C:\\v8\\win64\\lib v8_libs=v8.dll.lib",
     "v8Sdk": {
       "includeDir": "absolute-or-evidence-relative/v8/include",
-      "libDir": "absolute-or-evidence-relative/v8/lib",
+      "libDir": "absolute-or-evidence-relative/v8/win64/lib",
       "libs": [
-        "v8_monolith"
-      ]
+        "v8.dll.lib"
+      ],
+      "targetArchitecture": "x64"
     },
     "artifact": {
       "path": "absolute-or-evidence-relative/jsbradge_runtime.dll",
@@ -62,13 +64,14 @@
     "templateOnly": false,
     "platform": "android",
     "artifactKind": "gdextension-shared-object",
-    "buildCommand": "python -m SCons -C native/jsbradge_runtime platform=android arch=arm64 target=template_release v8_include_dir=/v8/include v8_lib_dir=/v8/lib v8_libs=v8_monolith",
+    "buildCommand": "python -m SCons -C native/jsbradge_runtime platform=android arch=arm64 target=template_release runtime_variant=v8 v8_include_dir=/v8/include v8_lib_dir=/v8/android/arm64-v8a v8_libs=v8_monolith",
     "v8Sdk": {
       "includeDir": "absolute-or-evidence-relative/v8/include",
-      "libDir": "absolute-or-evidence-relative/v8/lib",
+      "libDir": "absolute-or-evidence-relative/v8/android/arm64-v8a",
       "libs": [
         "v8_monolith"
-      ]
+      ],
+      "targetArchitecture": "arm64-v8a"
     },
     "artifact": {
       "path": "absolute-or-evidence-relative/libjsbradge_runtime.so",

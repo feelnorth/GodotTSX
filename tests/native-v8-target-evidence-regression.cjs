@@ -27,22 +27,31 @@ assert.equal(
 assert.ok(fs.existsSync(validator), "native V8 target evidence validator must exist.");
 assert.ok(fs.existsSync(path.join(root, templateJsonPath)), "native V8 target evidence JSON template must exist.");
 assert.ok(fs.existsSync(path.join(root, templateMarkdownPath)), "native V8 target evidence documentation must exist.");
+const templateMarkdown = fs.readFileSync(path.join(root, templateMarkdownPath), "utf8");
+assert.match(templateMarkdown, /v8Sdk\.targetArchitecture/);
+assert.match(templateMarkdown, /--target-architecture/);
+assert.match(templateMarkdown, /x64/);
+assert.match(templateMarkdown, /arm64-v8a/);
 
 const template = readJson(templateJsonPath);
 assert.equal(template.schemaVersion, 1);
 assert.equal(template.templateOnly, true);
 assert.deepEqual(template.platformsRequiredForV8Closure, ["windows", "android"]);
 assert.ok(template.requiredFields.includes("v8Sdk.includeDir"));
+assert.ok(template.requiredFields.includes("v8Sdk.targetArchitecture"));
 assert.ok(template.requiredFields.includes("startupDiagnostics.runtimeBackend.engine"));
 
 const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-v8-target-evidence-"));
 const v8IncludeDir = path.join(tmpRoot, "v8", "include");
-const v8LibDir = path.join(tmpRoot, "v8", "lib");
+const windowsV8LibDir = path.join(tmpRoot, "v8", "win64", "lib");
+const androidV8LibDir = path.join(tmpRoot, "v8", "android", "arm64-v8a");
 fs.mkdirSync(v8IncludeDir, { recursive: true });
-fs.mkdirSync(v8LibDir, { recursive: true });
+fs.mkdirSync(windowsV8LibDir, { recursive: true });
+fs.mkdirSync(androidV8LibDir, { recursive: true });
 fs.writeFileSync(path.join(v8IncludeDir, "v8.h"), "/* v8 header */\n", "utf8");
 fs.writeFileSync(path.join(v8IncludeDir, "libplatform.h"), "/* libplatform header */\n", "utf8");
-fs.writeFileSync(path.join(v8LibDir, "v8_monolith.lib"), "fixture v8 lib\n", "utf8");
+fs.writeFileSync(path.join(windowsV8LibDir, "v8.dll.lib"), "fixture windows v8 lib\n", "utf8");
+fs.writeFileSync(path.join(androidV8LibDir, "libv8_monolith.a"), "fixture android v8 lib\n", "utf8");
 
 const artifactPath = path.join(tmpRoot, "jsbradge_runtime.dll");
 fs.writeFileSync(artifactPath, "fixture native v8 artifact", "utf8");
@@ -62,8 +71,9 @@ writeJson(path.join(evidenceDir, "windows.json"), v8Evidence({
   startupLogPath,
   startupSummaryLine,
   v8IncludeDir,
-  v8LibDir,
-  v8Libs: ["v8_monolith"],
+  v8LibDir: windowsV8LibDir,
+  v8Libs: ["v8.dll.lib"],
+  targetArchitecture: "x64",
 }));
 writeJson(path.join(evidenceDir, "android.json"), v8Evidence({
   platform: "android",
@@ -74,8 +84,9 @@ writeJson(path.join(evidenceDir, "android.json"), v8Evidence({
   startupLogPath,
   startupSummaryLine,
   v8IncludeDir,
-  v8LibDir,
+  v8LibDir: androidV8LibDir,
   v8Libs: ["v8_monolith"],
+  targetArchitecture: "arm64-v8a",
 }));
 
 const validResult = runValidator([evidenceDir]);
@@ -87,22 +98,52 @@ assert.equal(report.finalV8TargetEvidenceClosed, true);
 assert.equal(report.platforms.windows.closed, true);
 assert.equal(report.platforms.android.closed, true);
 assert.equal(report.platforms.windows.startupDiagnostics.runtimeBackend.engine, "v8");
+assert.equal(report.platforms.windows.v8Sdk.targetArchitecture, "x64");
 assert.equal(report.platforms.android.tsDispatchSmoke.ok, true);
+assert.equal(report.platforms.android.v8Sdk.targetArchitecture, "arm64-v8a");
 
 const markdown = fs.readFileSync(path.join(root, reportMarkdownPath), "utf8");
 assert.match(markdown, /# V8 目标运行证据包校验报告/);
 assert.match(markdown, /Windows/);
 assert.match(markdown, /Android/);
 assert.match(markdown, /runtimeBackend=v8/);
+assert.match(markdown, /targetArchitecture=x64/);
+assert.match(markdown, /targetArchitecture=arm64-v8a/);
 assert.doesNotMatch(markdown, /templateOnly.*已闭合|quickjs-ng.*已闭合/);
 
-assertRejected("template evidence cannot close V8 validation", { ...v8Evidence({ platform: "windows", artifactKind: "gdextension-dynamic-library", buildCommand: "x", artifactPath, artifactSha256, startupLogPath, startupSummaryLine, v8IncludeDir, v8LibDir, v8Libs: ["v8_monolith"] }), templateOnly: true });
+assertRejected("template evidence cannot close V8 validation", { ...v8Evidence({ platform: "windows", artifactKind: "gdextension-dynamic-library", buildCommand: "x", artifactPath, artifactSha256, startupLogPath, startupSummaryLine, v8IncludeDir, v8LibDir: windowsV8LibDir, v8Libs: ["v8.dll.lib"], targetArchitecture: "x64" }), templateOnly: true });
 assertRejected("V8 startup must use v8 engine", mutateValid({ startupDiagnostics: { launchMode: "target-launch", runtimeBackend: { engine: "quickjs-ng", runtimeKind: "embedded-js" } } }));
-assertRejected("V8 SDK include dir must exist", mutateValid({ v8Sdk: { includeDir: path.join(tmpRoot, "missing"), libDir: v8LibDir, libs: ["v8_monolith"] } }));
+assertRejected("V8 SDK include dir must exist", mutateValid({ v8Sdk: { includeDir: path.join(tmpRoot, "missing"), libDir: windowsV8LibDir, libs: ["v8.dll.lib"], targetArchitecture: "x64" } }));
 assertRejected("V8 SDK headers are required", (() => {
   const badInclude = path.join(tmpRoot, "bad-include");
   fs.mkdirSync(badInclude);
-  return mutateValid({ v8Sdk: { includeDir: badInclude, libDir: v8LibDir, libs: ["v8_monolith"] } });
+  return mutateValid({ v8Sdk: { includeDir: badInclude, libDir: windowsV8LibDir, libs: ["v8.dll.lib"], targetArchitecture: "x64" } });
+})());
+assertRejected("Windows V8 evidence must reject x86 SDK libraries", (() => {
+  const x86LibDir = path.join(tmpRoot, "v8", "win32", "libs");
+  fs.mkdirSync(x86LibDir, { recursive: true });
+  fs.writeFileSync(path.join(x86LibDir, "v8.dll.lib"), "fixture x86 v8 lib\n", "utf8");
+  return mutateValid({ v8Sdk: { includeDir: v8IncludeDir, libDir: x86LibDir, libs: ["v8.dll.lib"], targetArchitecture: "x64" } });
+})());
+assertRejected("Android V8 evidence must reject non arm64 SDK libraries", (() => {
+  const androidX86LibDir = path.join(tmpRoot, "v8", "android", "x86");
+  fs.mkdirSync(androidX86LibDir, { recursive: true });
+  fs.writeFileSync(path.join(androidX86LibDir, "libv8_monolith.a"), "fixture android x86 v8 lib\n", "utf8");
+  return {
+    ...v8Evidence({
+      platform: "android",
+      artifactKind: "gdextension-shared-object",
+      buildCommand: "python -m SCons -C native/jsbradge_runtime platform=android arch=arm64 target=template_release v8_include_dir=/v8/include v8_lib_dir=/v8/lib v8_libs=v8_monolith",
+      artifactPath,
+      artifactSha256,
+      startupLogPath,
+      startupSummaryLine,
+      v8IncludeDir,
+      v8LibDir: androidX86LibDir,
+      v8Libs: ["v8_monolith"],
+      targetArchitecture: "arm64-v8a",
+    }),
+  };
 })());
 assertRejected("V8 artifact hash is required", mutateValid({ artifact: { path: artifactPath, sha256: "" } }));
 assertRejected("V8 TS dispatch smoke is required", mutateValid({ tsDispatchSmoke: { ok: false, event: "", observedTsHandler: "" } }));
@@ -128,6 +169,7 @@ function v8Evidence(options) {
       includeDir: options.v8IncludeDir,
       libDir: options.v8LibDir,
       libs: options.v8Libs,
+      targetArchitecture: options.targetArchitecture,
     },
     artifact: {
       path: options.artifactPath,
@@ -163,8 +205,9 @@ function mutateValid(patch) {
       startupLogPath,
       startupSummaryLine,
       v8IncludeDir,
-      v8LibDir,
-      v8Libs: ["v8_monolith"],
+      v8LibDir: windowsV8LibDir,
+      v8Libs: ["v8.dll.lib"],
+      targetArchitecture: "x64",
     }),
     ...patch,
   };
