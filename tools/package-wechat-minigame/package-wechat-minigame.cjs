@@ -2178,6 +2178,10 @@ function createGeneratedReadme(miniGameAppId, remoteAssetBaseUrl, runtimeLogEndp
         : "当前渲染策略是 `headless-canvas-validation`：Godot 以 `--headless` 验证 `papi.*` 语义，微信屏幕 canvas 绘制 Puerts Basketball-style 标记。这是阶段性验证画面，不代表 Puerts Basketball 最终渲染已还原。"
       : `当前渲染策略是 \`${renderStrategy && renderStrategy.mode ? renderStrategy.mode : "unknown"}\`：${renderStrategy && renderStrategy.purpose ? renderStrategy.purpose : "未声明用途"}`;
   const profileLine = `当前 profile 是 \`${runtimeProfile.name}\`：${runtimeProfile.displayName}；Godot 主场景 \`${runtimeProfile.godotMainScene}\`，业务资源目录 \`${runtimeProfile.resourceSourceDir}\`。`;
+  const projectConfigLine =
+    miniGameAppId === defaultMiniGameAppId
+      ? "`project.config.json`：微信开发者工具项目配置，当前使用占位 appid `touristappid`。"
+      : `\`project.config.json\`：微信开发者工具项目配置，AppID 为 \`${miniGameAppId}\`，项目名为 \`${miniGameProjectName}\`。`;
 
   return `# JsBradge 微信小游戏包
 
@@ -2187,7 +2191,7 @@ function createGeneratedReadme(miniGameAppId, remoteAssetBaseUrl, runtimeLogEndp
 
 - \`game.js\`：微信小游戏入口，加载 adapter 和 Godot Web runtime。
 - \`game.json\`：小游戏基础配置。
-- \`project.config.json\`：微信开发者工具项目配置，占位 appid 为 \`touristappid\`。
+- ${projectConfigLine}
 - \`adapter/puerts-minigame-compat.js\`：对齐 Puerts 小游戏公开宿主边界，提供 \`wxRequire\`、\`__tgjsSetPromiseRejectCallback\` 和 \`puerts_minigame_js_resources\` 模块加载入口。
 - \`adapter/wechat-godot-adapter.js\`：最小 \`window/document/fetch/canvas/requestAnimationFrame\` 兼容层。
 - \`puerts_minigame_js_resources/\`：预留给 Puerts-style 业务 JS 资源目录，路径与 Puerts 小游戏构建输出保持一致。

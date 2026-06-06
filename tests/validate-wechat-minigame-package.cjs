@@ -708,6 +708,11 @@ async function main() {
   assert.match(godotRuntimeJs, /Chrome\/120\.0\.0\.0/);
 
   const readme = read("README.md");
+  assert.match(readme, new RegExp(escapeRegExp(expectedAppId)));
+  assert.match(readme, new RegExp(escapeRegExp(expectedProjectName)));
+  if (expectedAppId !== defaultMiniGameAppId) {
+    assert.doesNotMatch(readme, /touristappid|占位 appid/);
+  }
   if (expectedProfile.name === "basketball") {
     assert.doesNotMatch(readme, /微信屏幕 canvas 绘制/);
     assert.match(readme, /WeChat canvas visual fallback is disabled/);
