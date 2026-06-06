@@ -4,6 +4,7 @@
 const assert = require("node:assert/strict");
 const childProcess = require("node:child_process");
 const fs = require("node:fs");
+const os = require("node:os");
 const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
@@ -82,6 +83,58 @@ assert.match(report.engines.javascriptcore.missingEvidence.join("\n"), /src\/jav
 assert.match(report.engines.javascriptcore.missingEvidence.join("\n"), /src\/javascriptcore_runtime\.cpp/);
 assert.match(report.engines.javascriptcore.missingEvidence.join("\n"), /test:native-javascriptcore-runtime/);
 
+const fixtureRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-native-impl-"));
+const fixtureRuntimeDir = path.join(fixtureRoot, "native", "jsbradge_runtime");
+const fixtureReportDir = path.join(fixtureRoot, "reports");
+fs.mkdirSync(path.join(fixtureRuntimeDir, "src"), { recursive: true });
+writeJson(path.join(fixtureRoot, "package.json"), {
+  scripts: {
+    "test:native-v8-runtime": "node fixture-v8-runtime-test.cjs",
+  },
+});
+fs.writeFileSync(
+  path.join(fixtureRuntimeDir, "src", "v8_runtime.h"),
+  [
+    "#pragma once",
+    "class NativeJsRuntimeBackend {};",
+    "class V8Runtime : public NativeJsRuntimeBackend {",
+    "  void get_backend_descriptor();",
+    "  void evaluate();",
+    "  void call_function();",
+    "  void set_global_json();",
+    "};",
+  ].join("\n"),
+  "utf8",
+);
+fs.writeFileSync(
+  path.join(fixtureRuntimeDir, "src", "v8_runtime.cpp"),
+  [
+    "#include \"v8_runtime.h\"",
+    "void V8Runtime::get_backend_descriptor() {}",
+    "void V8Runtime::evaluate() {}",
+    "void V8Runtime::call_function() {}",
+    "void V8Runtime::set_global_json() {}",
+  ].join("\n"),
+  "utf8",
+);
+
+childProcess.execFileSync(process.execPath, [scannerPath], {
+  cwd: root,
+  env: {
+    ...process.env,
+    JSBRADGE_NATIVE_RUNTIME_IMPLEMENTATION_ROOT: fixtureRoot,
+    JSBRADGE_NATIVE_RUNTIME_IMPLEMENTATION_REPORT_DIR: fixtureReportDir,
+  },
+  stdio: "pipe",
+});
+const fixtureReport = JSON.parse(
+  fs.readFileSync(path.join(fixtureReportDir, "native-runtime-backend-implementation.json"), "utf8"),
+);
+assert.equal(fixtureReport.engines.v8.implementationStatus, "implemented");
+assert.equal(fixtureReport.engines.v8.commercialImplementationReady, true);
+assert.equal(fixtureReport.engines.v8.buildGate, "test:native-v8-runtime");
+assert.doesNotMatch(fixtureReport.engines.v8.missingEvidence.join("\n"), /test:native-v8-runtime/);
+
 const markdown = fs.readFileSync(markdownPath, "utf8");
 assert.match(markdown, /# 原生 JS Runtime 后端实现证据报告/);
 assert.match(markdown, /QuickJS-ng/);
@@ -100,4 +153,8 @@ function assertEngine(report, engine, expected) {
   for (const [key, value] of Object.entries(expected)) {
     assert.equal(item[key], value, `${engine}.${key}`);
   }
+}
+
+function writeJson(filePath, value) {
+  fs.writeFileSync(filePath, `${JSON.stringify(value, null, 2)}\n`, "utf8");
 }

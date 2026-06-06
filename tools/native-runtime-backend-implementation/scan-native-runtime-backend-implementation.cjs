@@ -5,10 +5,15 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const root = path.resolve(__dirname, "..", "..");
-const outputDir = path.join(root, ".generated-checks", "native-runtime-backend-implementation");
+const implementationRoot = process.env.JSBRADGE_NATIVE_RUNTIME_IMPLEMENTATION_ROOT
+  ? path.resolve(process.env.JSBRADGE_NATIVE_RUNTIME_IMPLEMENTATION_ROOT)
+  : root;
+const outputDir = process.env.JSBRADGE_NATIVE_RUNTIME_IMPLEMENTATION_REPORT_DIR
+  ? path.resolve(process.env.JSBRADGE_NATIVE_RUNTIME_IMPLEMENTATION_REPORT_DIR)
+  : path.join(root, ".generated-checks", "native-runtime-backend-implementation");
 const jsonPath = path.join(outputDir, "native-runtime-backend-implementation.json");
 const markdownPath = path.join(outputDir, "native-runtime-backend-implementation.md");
-const packageJson = readJson("package.json");
+const packageJson = readJsonFromRoot(implementationRoot, "package.json");
 
 const report = createReport();
 const json = `${JSON.stringify(report, null, 2)}\n`;
@@ -68,8 +73,8 @@ function createReport() {
 }
 
 function inspectBackend(options) {
-  const headerPath = path.join(root, "native", "jsbradge_runtime", options.header);
-  const sourcePath = path.join(root, "native", "jsbradge_runtime", options.source);
+  const headerPath = path.join(implementationRoot, "native", "jsbradge_runtime", options.header);
+  const sourcePath = path.join(implementationRoot, "native", "jsbradge_runtime", options.source);
   const headerText = readIfExists(headerPath);
   const sourceText = readIfExists(sourcePath);
   const combined = `${headerText}\n${sourceText}`;
@@ -108,7 +113,7 @@ function inspectBackend(options) {
     implementationStatus: ready ? "implemented" : "missing",
     commercialImplementationReady: ready,
     adapterClass: options.adapterClass,
-    buildGate: options.buildGate,
+    buildGate: ready ? options.expectedGateScript : options.buildGate,
     expectedRunGate: options.expectedGateScript,
     evidence: {
       headers: headerText ? [options.header] : [],
@@ -151,8 +156,8 @@ function renderMarkdown(model) {
   ].join("\n");
 }
 
-function readJson(relativePath) {
-  return JSON.parse(fs.readFileSync(path.join(root, relativePath), "utf8"));
+function readJsonFromRoot(baseDir, relativePath) {
+  return JSON.parse(fs.readFileSync(path.join(baseDir, relativePath), "utf8"));
 }
 
 function readIfExists(filePath) {
