@@ -44,10 +44,10 @@
 | Android | QuickJS-ng | true | `gdextension-shared-object` | `test:godot-android-embedded-export` | 已实现 |
 | iOS | QuickJS-ng | true | `gdextension-static-or-framework-library` | `test:godot-ios-embedded-export` | 静态导出链路存在，仍需目标设备验收 |
 | macOS | QuickJS-ng | true | `gdextension-dynamic-library` | `test:godot-macos-embedded-export` | 静态导出链路存在，仍需目标机验收 |
-| Windows | V8 | false | `gdextension-dynamic-library` | `test:native-v8-runtime` | 未实装 |
-| Android | V8 | false | `gdextension-shared-object` | `test:native-v8-runtime` | 未实装 |
-| iOS | JavaScriptCore | false | `system-framework` | `test:godot-ios-embedded-export` | 未实装 |
-| macOS | JavaScriptCore | false | `system-framework` | `test:godot-macos-embedded-export` | 未实装 |
+| Windows | V8 | false | `gdextension-dynamic-library` | `manual:v8-backend-implementation` | 未实装 |
+| Android | V8 | false | `gdextension-shared-object` | `manual:v8-backend-implementation` | 未实装 |
+| iOS | JavaScriptCore | false | `system-framework` | `manual:jsc-backend-implementation` | 未实装 |
+| macOS | JavaScriptCore | false | `system-framework` | `manual:jsc-backend-implementation` | 未实装 |
 
 ## 后续接入要求
 
@@ -55,6 +55,6 @@ V8 或 JavaScriptCore 要进入商业可选后端，必须同时完成：
 
 1. 原生适配层：统一实现 `jsbradge-jsenv-v1` 的 evaluate、call、JSON bridge、异常归一化、console/source map、内存统计和生命周期清理。
 2. 构建链路：在目标平台生成真实二进制产物，并纳入 export preset 或平台工程。
-3. 运行门禁：新增后端专属自动测试，例如 `test:native-v8-runtime`，并纳入商业总门禁。
+3. 运行门禁：新增后端专属自动测试，例如未来的 `test:native-v8-runtime`，并纳入商业总门禁；在真实脚本存在前必须保持 `manual:*`，不能引用不存在的 npm script。
 4. 选择策略：请求未实现后端时继续保持 no-fallback；只有真实后端通过门禁后，`commercialSelectable` 才能改为 `true`。
 5. 平台验收：iOS/macOS 仍必须在目标设备或目标机完成启动、日志、TS dispatch 和 smoke 验收。

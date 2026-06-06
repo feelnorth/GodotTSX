@@ -82,19 +82,19 @@ function createNativeRuntimeCapabilityMatrix() {
     },
     windows: {
       quickjsNg: nativeCapability("quickjs-ng", true, "gdextension-dynamic-library", "test:godot-windows-embedded-export"),
-      v8: nativeCapability("v8", false, "gdextension-dynamic-library", "test:native-v8-runtime"),
+      v8: nativeCapability("v8", false, "gdextension-dynamic-library", "manual:v8-backend-implementation"),
     },
     android: {
       quickjsNg: nativeCapability("quickjs-ng", true, "gdextension-shared-object", "test:godot-android-embedded-export"),
-      v8: nativeCapability("v8", false, "gdextension-shared-object", "test:native-v8-runtime"),
+      v8: nativeCapability("v8", false, "gdextension-shared-object", "manual:v8-backend-implementation"),
     },
     ios: {
       quickjsNg: nativeCapability("quickjs-ng", true, "gdextension-static-or-framework-library", "test:godot-ios-embedded-export"),
-      javascriptCore: nativeCapability("javascriptcore", false, "system-framework", "test:godot-ios-embedded-export"),
+      javascriptCore: nativeCapability("javascriptcore", false, "system-framework", "manual:jsc-backend-implementation"),
     },
     macos: {
       quickjsNg: nativeCapability("quickjs-ng", true, "gdextension-dynamic-library", "test:godot-macos-embedded-export"),
-      javascriptCore: nativeCapability("javascriptcore", false, "system-framework", "test:godot-macos-embedded-export"),
+      javascriptCore: nativeCapability("javascriptcore", false, "system-framework", "manual:jsc-backend-implementation"),
     },
   };
 }

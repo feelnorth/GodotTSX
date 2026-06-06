@@ -57,7 +57,7 @@
     "test:windows-embedded-runtime": "node tests/windows-embedded-runtime-regression.cjs",
     "test:godot-windows-embedded-export": "node tests/godot-windows-embedded-export-gate-regression.cjs && node tests/run-godot-windows-embedded-export.cjs",
     "test:native-mobile-export-config": "node tests/native-mobile-export-config-regression.cjs",
-    "test:godot-android-embedded-export": "node tests/run-godot-android-embedded-export.cjs",
+    "test:godot-android-embedded-export": "node tests/godot-android-embedded-export-gate-regression.cjs && node tests/run-godot-android-embedded-export.cjs",
     "test:godot-ios-embedded-export": "node tests/run-godot-ios-embedded-export.cjs",
     "test:godot-macos-embedded-export": "node tests/run-godot-macos-embedded-export.cjs",
     "test:macos-embedded-runtime": "node tests/macos-embedded-runtime-regression.cjs",

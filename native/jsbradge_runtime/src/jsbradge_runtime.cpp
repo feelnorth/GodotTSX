@@ -105,7 +105,10 @@ bool JsBradgeRuntime::runtime_engine_supported_for_platform(const String &platfo
 
 String JsBradgeRuntime::build_gate_for_runtime_backend(const String &platform, const String &engine) const {
   if (engine == "v8") {
-    return "test:native-v8-runtime";
+    return "manual:v8-backend-implementation";
+  }
+  if (engine == "javascriptcore") {
+    return "manual:jsc-backend-implementation";
   }
   if (engine == "nodejs") {
     return "test:node-dev-backend-contract";

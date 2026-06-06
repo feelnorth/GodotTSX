@@ -56,6 +56,13 @@ if (result.error) {
   throw result.error;
 }
 
+const combinedOutput = result.stdout + result.stderr;
+assert.doesNotMatch(
+  combinedOutput,
+  /GDExtension dynamic library not found|Failed to open[\s\S]*jsbradge_runtime\.dll|~jsbradge_runtime\.dll/,
+  "Godot Android export emitted a native GDExtension load error.",
+);
+
 assert.equal(result.status, 0, result.stderr || result.stdout);
 assert.ok(fs.existsSync(output), `Expected ${output}`);
 const apkEntries = listZipEntries(output);

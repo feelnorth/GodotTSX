@@ -8,6 +8,7 @@ const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
 const docsPath = path.join(root, "docs/project/native-runtime-backend-extension-contract.md");
+const packageJson = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
 
 const matrix = runtimeBackend.createNativeRuntimeCapabilityMatrix();
 assert.equal(matrix.editor.quickjsNg.implemented, true);
@@ -23,6 +24,9 @@ for (const [platform, capabilities] of Object.entries(matrix)) {
     assert.equal(typeof capability.commercialSelectable, "boolean", `${platform}:${capability.engine} must declare commercial selectability.`);
     assert.equal(typeof capability.artifactKind, "string", `${platform}:${capability.engine} must declare runtime artifact kind.`);
     assert.equal(typeof capability.buildGate, "string", `${platform}:${capability.engine} must declare build gate.`);
+    if (!capability.buildGate.startsWith("manual:")) {
+      assert.ok(packageJson.scripts[capability.buildGate], `${platform}:${capability.engine} buildGate must reference an existing npm script or use manual:*`);
+    }
     if (capability.implemented) {
       assert.equal(capability.commercialSelectable, true, `${platform}:${capability.engine} should be selectable when implemented.`);
       assert.equal(capability.status, "implemented");
@@ -40,8 +44,8 @@ assert.equal(windowsQuickjsManifest.commercialSelectable, true);
 assert.equal(windowsQuickjsManifest.artifactKind, "gdextension-dynamic-library");
 assert.equal(windowsQuickjsManifest.buildGate, "test:godot-windows-embedded-export");
 
-assertNativeEngineNotImplemented("windows", "v8", "test:native-v8-runtime");
-assertNativeEngineNotImplemented("ios", "javascriptcore", "test:godot-ios-embedded-export");
+assertNativeEngineNotImplemented("windows", "v8", "manual:v8-backend-implementation");
+assertNativeEngineNotImplemented("ios", "javascriptcore", "manual:jsc-backend-implementation");
 
 assert.ok(fs.existsSync(docsPath), "原生 runtime 后端扩展契约文档必须存在。");
 const docs = fs.readFileSync(docsPath, "utf8");
