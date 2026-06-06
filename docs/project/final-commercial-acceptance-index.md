@@ -41,6 +41,8 @@ npm run test:commercial-final-current-state
 严格判断是否可以声明完整最终商业级闭合时，必须执行以下命令。当前缺少 V8/JSC 依赖和 iOS/macOS 目标证据时，这些命令应当失败并打印阻断项：
 
 ```powershell
+npm run generate:commercial-final-evidence-package-checklist
+npm run test:commercial-final-evidence-package-checklist
 npm run validate:commercial-final-evidence-package
 npm run validate:native-runtime-backend-dependencies-closed
 npm run validate:native-v8-target-evidence-closed
@@ -103,6 +105,8 @@ npm run test:godot-android-embedded-export
 
 - `docs/project/commercial-acceptance-boundary.json`
 - `docs/project/commercial-acceptance-boundary.md`
+- `docs/project/commercial-final-evidence-package-checklist.json`
+- `docs/project/commercial-final-evidence-package-checklist.md`
 - `docs/project/godot-side-commercial-readiness-audit.md`
 - `docs/project/puerts-commercial-parity-verification-report.md`
 - `.generated-checks/commercial-final-acceptance/commercial-final-acceptance-report.json`

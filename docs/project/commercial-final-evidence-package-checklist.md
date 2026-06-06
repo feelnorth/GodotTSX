@@ -1,0 +1,23 @@
+# 最终商业证据包清单
+
+> 本文档由 `tools/commercial-final-acceptance-report/generate-final-evidence-package-checklist.cjs` 生成。
+> 它只定义完整最终商业级闭合需要提交和验证的证据包，不表示当前已经闭合。
+
+## 总入口
+
+- 证据包预检：`npm run validate:commercial-final-evidence-package`
+- 最终闭合判断：`npm run validate:commercial-final-closure`
+
+## 证据分组
+
+| 证据组 | 平台 | 输入 | 采集/验证命令 | 严格闭合命令 | 验收标准 |
+| --- | --- | --- | --- | --- | --- |
+| `native-runtime-backend-dependencies` | windows, android, ios, macos | `JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS`<br>`JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_REPORT_DIR` | `npm run generate:native-runtime-backend-dependencies`<br>`npm run validate:native-runtime-backend-dependencies-closed` | `npm run validate:native-runtime-backend-dependencies-closed` | V8/JSC 依赖可被扫描器发现，V8 包含 v8.h、libplatform.h 和可链接库，JSC 包含 JavaScriptCore framework/header 证据。 | |
+| `native-v8-target-evidence` | windows, android | `JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR` | `npm run collect:native-v8-target-evidence`<br>`npm run validate:native-v8-target-evidence`<br>`npm run validate:native-v8-target-evidence-closed` | `npm run validate:native-v8-target-evidence-closed` | Windows/Android 均有 V8 构建产物、artifact SHA256、runtimeBackend=v8 启动日志和 TS dispatch smoke。 | |
+| `native-target-platform-evidence` | ios, macos | `JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR` | `npm run collect:native-target-platform-evidence`<br>`npm run validate:native-target-platform-evidence`<br>`npm run validate:native-target-platform-evidence-closed` | `npm run validate:native-target-platform-evidence-closed` | iOS/macOS 均有真实目标设备或目标机启动记录、artifact SHA256、runtimeBackend=quickjs-ng 启动日志和 TS dispatch smoke。 | |
+
+## 声明规则
+
+- 上述三个证据组全部闭合之前，不得声明完整最终商业级已闭合。
+- `validate:commercial-final-evidence-package` 只证明证据包齐全；最终是否可以对外声明仍以 `validate:commercial-final-closure` 为准。
+- 模板、示例 JSON、headless 检查、静态导出检查不能替代真实目标运行证据。

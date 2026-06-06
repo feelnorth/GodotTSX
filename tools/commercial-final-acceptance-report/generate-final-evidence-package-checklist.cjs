@@ -1,0 +1,125 @@
+#!/usr/bin/env node
+"use strict";
+
+const fs = require("node:fs");
+const path = require("node:path");
+
+const root = path.resolve(__dirname, "..", "..");
+const outputJsonPath = path.join(root, "docs", "project", "commercial-final-evidence-package-checklist.json");
+const outputMarkdownPath = path.join(root, "docs", "project", "commercial-final-evidence-package-checklist.md");
+
+const checklist = createChecklist();
+const json = `${JSON.stringify(checklist, null, 2)}\n`;
+const markdown = renderMarkdown(checklist);
+
+if (process.argv.includes("--check")) {
+  assertFresh(outputJsonPath, json);
+  assertFresh(outputMarkdownPath, markdown);
+  console.log("Commercial final evidence package checklist is up to date.");
+} else {
+  fs.writeFileSync(outputJsonPath, json, "utf8");
+  fs.writeFileSync(outputMarkdownPath, markdown, "utf8");
+  console.log(`Commercial final evidence package checklist generated: ${path.relative(root, outputJsonPath)}`);
+  console.log(`Commercial final evidence package checklist generated: ${path.relative(root, outputMarkdownPath)}`);
+}
+
+function createChecklist() {
+  return {
+    schemaVersion: 1,
+    generatedBy: "tools/commercial-final-acceptance-report/generate-final-evidence-package-checklist.cjs",
+    evidencePackageCommand: "npm run validate:commercial-final-evidence-package",
+    finalClosureCommand: "npm run validate:commercial-final-closure",
+    requiredEvidenceGroups: [
+      {
+        id: "native-runtime-backend-dependencies",
+        title: "原生 JS Runtime 后端依赖",
+        requiredInputs: [
+          "JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS",
+          "JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_REPORT_DIR",
+        ],
+        requiredPlatforms: ["windows", "android", "ios", "macos"],
+        requiredCommands: [
+          "npm run generate:native-runtime-backend-dependencies",
+          "npm run validate:native-runtime-backend-dependencies-closed",
+        ],
+        strictClosureCommand: "npm run validate:native-runtime-backend-dependencies-closed",
+        acceptanceCriterion: "V8/JSC 依赖可被扫描器发现，V8 包含 v8.h、libplatform.h 和可链接库，JSC 包含 JavaScriptCore framework/header 证据。",
+      },
+      {
+        id: "native-v8-target-evidence",
+        title: "V8 目标运行证据",
+        requiredInputs: [
+          "JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR",
+        ],
+        requiredPlatforms: ["windows", "android"],
+        requiredCommands: [
+          "npm run collect:native-v8-target-evidence",
+          "npm run validate:native-v8-target-evidence",
+          "npm run validate:native-v8-target-evidence-closed",
+        ],
+        strictClosureCommand: "npm run validate:native-v8-target-evidence-closed",
+        acceptanceCriterion: "Windows/Android 均有 V8 构建产物、artifact SHA256、runtimeBackend=v8 启动日志和 TS dispatch smoke。",
+      },
+      {
+        id: "native-target-platform-evidence",
+        title: "iOS/macOS 目标平台证据",
+        requiredInputs: [
+          "JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR",
+        ],
+        requiredPlatforms: ["ios", "macos"],
+        requiredCommands: [
+          "npm run collect:native-target-platform-evidence",
+          "npm run validate:native-target-platform-evidence",
+          "npm run validate:native-target-platform-evidence-closed",
+        ],
+        strictClosureCommand: "npm run validate:native-target-platform-evidence-closed",
+        acceptanceCriterion: "iOS/macOS 均有真实目标设备或目标机启动记录、artifact SHA256、runtimeBackend=quickjs-ng 启动日志和 TS dispatch smoke。",
+      },
+    ],
+  };
+}
+
+function renderMarkdown(model) {
+  return [
+    "# 最终商业证据包清单",
+    "",
+    "> 本文档由 `tools/commercial-final-acceptance-report/generate-final-evidence-package-checklist.cjs` 生成。",
+    "> 它只定义完整最终商业级闭合需要提交和验证的证据包，不表示当前已经闭合。",
+    "",
+    "## 总入口",
+    "",
+    `- 证据包预检：\`${model.evidencePackageCommand}\``,
+    `- 最终闭合判断：\`${model.finalClosureCommand}\``,
+    "",
+    "## 证据分组",
+    "",
+    "| 证据组 | 平台 | 输入 | 采集/验证命令 | 严格闭合命令 | 验收标准 |",
+    "| --- | --- | --- | --- | --- | --- |",
+    ...model.requiredEvidenceGroups.map(group => [
+      `| \`${group.id}\``,
+      group.requiredPlatforms.join(", "),
+      group.requiredInputs.map(input => `\`${input}\``).join("<br>"),
+      group.requiredCommands.map(command => `\`${command}\``).join("<br>"),
+      `\`${group.strictClosureCommand}\``,
+      group.acceptanceCriterion,
+      "|",
+    ].join(" | ")),
+    "",
+    "## 声明规则",
+    "",
+    "- 上述三个证据组全部闭合之前，不得声明完整最终商业级已闭合。",
+    "- `validate:commercial-final-evidence-package` 只证明证据包齐全；最终是否可以对外声明仍以 `validate:commercial-final-closure` 为准。",
+    "- 模板、示例 JSON、headless 检查、静态导出检查不能替代真实目标运行证据。",
+    "",
+  ].join("\n");
+}
+
+function assertFresh(filePath, expected) {
+  if (!fs.existsSync(filePath)) {
+    throw new Error(`Commercial final evidence package checklist is missing: ${path.relative(root, filePath)}`);
+  }
+  const actual = fs.readFileSync(filePath, "utf8");
+  if (actual !== expected) {
+    throw new Error(`Commercial final evidence package checklist is stale: ${path.relative(root, filePath)}`);
+  }
+}

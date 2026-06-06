@@ -48,6 +48,8 @@ for (const command of [
   "npm run test:cross-platform-commercial-acceptance",
   "npm run test:godot-ts-commercial-dev-workflow",
   "npm run test:commercial-final-current-state",
+  "npm run generate:commercial-final-evidence-package-checklist",
+  "npm run test:commercial-final-evidence-package-checklist",
   "npm run validate:commercial-final-evidence-package",
   "npm run validate:native-runtime-backend-dependencies-closed",
   "npm run validate:native-v8-target-evidence-closed",
@@ -81,6 +83,8 @@ for (const evidenceBlocker of [
 for (const evidencePath of [
   "docs/project/commercial-acceptance-boundary.json",
   "docs/project/commercial-acceptance-boundary.md",
+  "docs/project/commercial-final-evidence-package-checklist.json",
+  "docs/project/commercial-final-evidence-package-checklist.md",
   "docs/project/godot-side-commercial-readiness-audit.md",
   "docs/project/puerts-commercial-parity-verification-report.md",
 ]) {

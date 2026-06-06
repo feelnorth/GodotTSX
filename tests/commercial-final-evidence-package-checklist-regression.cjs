@@ -1,0 +1,76 @@
+#!/usr/bin/env node
+"use strict";
+
+const assert = require("node:assert/strict");
+const childProcess = require("node:child_process");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const root = path.resolve(__dirname, "..");
+const packageJson = readJson("package.json");
+const generator = path.join(root, "tools", "commercial-final-acceptance-report", "generate-final-evidence-package-checklist.cjs");
+const checklistJsonPath = "docs/project/commercial-final-evidence-package-checklist.json";
+const checklistMarkdownPath = "docs/project/commercial-final-evidence-package-checklist.md";
+
+assert.equal(
+  packageJson.scripts["generate:commercial-final-evidence-package-checklist"],
+  "node tools/commercial-final-acceptance-report/generate-final-evidence-package-checklist.cjs",
+);
+assert.equal(
+  packageJson.scripts["test:commercial-final-evidence-package-checklist"],
+  "node tools/commercial-final-acceptance-report/generate-final-evidence-package-checklist.cjs --check && node tests/commercial-final-evidence-package-checklist-regression.cjs",
+);
+assert.ok(fs.existsSync(generator), "final evidence package checklist generator must exist.");
+assert.ok(fs.existsSync(path.join(root, checklistJsonPath)), "final evidence package checklist JSON must exist.");
+assert.ok(fs.existsSync(path.join(root, checklistMarkdownPath)), "final evidence package checklist Markdown must exist.");
+
+const checkResult = childProcess.spawnSync(process.execPath, [generator, "--check"], {
+  cwd: root,
+  encoding: "utf8",
+});
+assert.equal(checkResult.status, 0, checkResult.stderr || checkResult.stdout);
+
+const checklist = readJson(checklistJsonPath);
+assert.equal(checklist.schemaVersion, 1);
+assert.equal(checklist.generatedBy, "tools/commercial-final-acceptance-report/generate-final-evidence-package-checklist.cjs");
+assert.equal(checklist.finalClosureCommand, "npm run validate:commercial-final-closure");
+assert.equal(checklist.evidencePackageCommand, "npm run validate:commercial-final-evidence-package");
+assert.deepEqual(checklist.requiredEvidenceGroups.map(group => group.id), [
+  "native-runtime-backend-dependencies",
+  "native-v8-target-evidence",
+  "native-target-platform-evidence",
+]);
+
+const dependencyGroup = checklist.requiredEvidenceGroups.find(group => group.id === "native-runtime-backend-dependencies");
+assert.ok(dependencyGroup.requiredInputs.includes("JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS"));
+assert.equal(dependencyGroup.strictClosureCommand, "npm run validate:native-runtime-backend-dependencies-closed");
+assert.match(dependencyGroup.acceptanceCriterion, /V8\/JSC/);
+
+const v8Group = checklist.requiredEvidenceGroups.find(group => group.id === "native-v8-target-evidence");
+assert.ok(v8Group.requiredInputs.includes("JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR"));
+assert.equal(v8Group.strictClosureCommand, "npm run validate:native-v8-target-evidence-closed");
+assert.deepEqual(v8Group.requiredPlatforms, ["windows", "android"]);
+assert.ok(v8Group.requiredCommands.includes("npm run collect:native-v8-target-evidence"));
+
+const targetGroup = checklist.requiredEvidenceGroups.find(group => group.id === "native-target-platform-evidence");
+assert.ok(targetGroup.requiredInputs.includes("JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR"));
+assert.equal(targetGroup.strictClosureCommand, "npm run validate:native-target-platform-evidence-closed");
+assert.deepEqual(targetGroup.requiredPlatforms, ["ios", "macos"]);
+assert.ok(targetGroup.requiredCommands.includes("npm run collect:native-target-platform-evidence"));
+
+const markdown = fs.readFileSync(path.join(root, checklistMarkdownPath), "utf8");
+assert.match(markdown, /# 最终商业证据包清单/);
+assert.match(markdown, /native-runtime-backend-dependencies/);
+assert.match(markdown, /native-v8-target-evidence/);
+assert.match(markdown, /native-target-platform-evidence/);
+assert.match(markdown, /npm run validate:commercial-final-evidence-package/);
+assert.match(markdown, /npm run validate:commercial-final-closure/);
+assert.match(markdown, /不得声明完整最终商业级已闭合。/);
+assert.match(markdown, /不表示当前已经闭合。/);
+assert.doesNotMatch(markdown, /可以最终验收|demo|MVP|当前已闭合。|完整最终商业级已完成/);
+
+console.log("Commercial final evidence package checklist regression passed.");
+
+function readJson(relativePath) {
+  return JSON.parse(fs.readFileSync(path.join(root, relativePath), "utf8"));
+}

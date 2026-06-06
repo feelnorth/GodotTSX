@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "generatedBy": "tools/commercial-final-acceptance-report/generate-final-evidence-package-checklist.cjs",
+  "evidencePackageCommand": "npm run validate:commercial-final-evidence-package",
+  "finalClosureCommand": "npm run validate:commercial-final-closure",
+  "requiredEvidenceGroups": [
+    {
+      "id": "native-runtime-backend-dependencies",
+      "title": "原生 JS Runtime 后端依赖",
+      "requiredInputs": [
+        "JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS",
+        "JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_REPORT_DIR"
+      ],
+      "requiredPlatforms": [
+        "windows",
+        "android",
+        "ios",
+        "macos"
+      ],
+      "requiredCommands": [
+        "npm run generate:native-runtime-backend-dependencies",
+        "npm run validate:native-runtime-backend-dependencies-closed"
+      ],
+      "strictClosureCommand": "npm run validate:native-runtime-backend-dependencies-closed",
+      "acceptanceCriterion": "V8/JSC 依赖可被扫描器发现，V8 包含 v8.h、libplatform.h 和可链接库，JSC 包含 JavaScriptCore framework/header 证据。"
+    },
+    {
+      "id": "native-v8-target-evidence",
+      "title": "V8 目标运行证据",
+      "requiredInputs": [
+        "JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR"
+      ],
+      "requiredPlatforms": [
+        "windows",
+        "android"
+      ],
+      "requiredCommands": [
+        "npm run collect:native-v8-target-evidence",
+        "npm run validate:native-v8-target-evidence",
+        "npm run validate:native-v8-target-evidence-closed"
+      ],
+      "strictClosureCommand": "npm run validate:native-v8-target-evidence-closed",
+      "acceptanceCriterion": "Windows/Android 均有 V8 构建产物、artifact SHA256、runtimeBackend=v8 启动日志和 TS dispatch smoke。"
+    },
+    {
+      "id": "native-target-platform-evidence",
+      "title": "iOS/macOS 目标平台证据",
+      "requiredInputs": [
+        "JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR"
+      ],
+      "requiredPlatforms": [
+        "ios",
+        "macos"
+      ],
+      "requiredCommands": [
+        "npm run collect:native-target-platform-evidence",
+        "npm run validate:native-target-platform-evidence",
+        "npm run validate:native-target-platform-evidence-closed"
+      ],
+      "strictClosureCommand": "npm run validate:native-target-platform-evidence-closed",
+      "acceptanceCriterion": "iOS/macOS 均有真实目标设备或目标机启动记录、artifact SHA256、runtimeBackend=quickjs-ng 启动日志和 TS dispatch smoke。"
+    }
+  ]
+}
