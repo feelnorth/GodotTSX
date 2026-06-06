@@ -136,6 +136,7 @@ function createReport(
     ),
     requirementAudit: buildRequirementAudit(sourceEvidenceChecks),
     manualAcceptance: boundary.manualAcceptance,
+    manualAcceptanceChecklist: buildManualAcceptanceChecklist(sourceEvidenceChecks),
     remainingWork: boundary.notClosed,
     requiredFinalClosureEvidence: boundary.claimPolicy.requiredFinalClosureEvidence,
   };
@@ -689,6 +690,12 @@ function renderMarkdown(model) {
     "| --- | --- | --- | --- |",
     ...model.manualAcceptance.map(item => `| \`${item.id}\` | ${item.platform} | ${item.status} | ${item.evidence} |`),
     "",
+    "## 人工验收复核清单",
+    "",
+    "| ID | 平台 | 包或产物 | 步骤 | 期望信号 | 拒绝条件 |",
+    "| --- | --- | --- | --- | --- | --- |",
+    ...model.manualAcceptanceChecklist.map(item => `| \`${item.id}\` | ${item.platform} | \`${item.packageOrArtifact}\` | ${item.steps.join("<br>")} | ${item.expectedSignals.join("<br>")} | ${item.rejectIf.join("<br>")} |`),
+    "",
     "## 未闭合项",
     "",
     "| ID | 状态 | 原因 |",
@@ -874,6 +881,89 @@ function findRemainingWork(id) {
     throw new Error(`Missing remaining work for requirement audit: ${id}`);
   }
   return item;
+}
+
+function buildManualAcceptanceChecklist(sourceEvidenceChecks) {
+  const wechatManifest = findSourceEvidence(sourceEvidenceChecks, "wechat-package-manifest");
+  const douyinManifest = findSourceEvidence(sourceEvidenceChecks, "douyin-package-manifest");
+  const windowsExecutable = findSourceEvidence(sourceEvidenceChecks, "windows-executable");
+  const windowsRuntime = findSourceEvidence(sourceEvidenceChecks, "windows-runtime");
+  const androidApk = findSourceEvidence(sourceEvidenceChecks, "android-apk");
+
+  return [
+    {
+      id: "wechat-basketball",
+      platform: "wechat",
+      status: "ready-for-recheck",
+      packageOrArtifact: wechatManifest.path,
+      steps: [
+        "使用微信开发者工具打开微信小游戏构建目录。",
+        "确认篮球场景可见，点击或触摸后篮球投向篮框。",
+        "检查启动日志和 package manifest，确认 runtimeEngine=wechat-jsvm、renderStrategy=godot-webgl-direct、scriptBusinessOwner=typescript。",
+      ],
+      expectedSignals: [
+        "画面来自 Godot WebGL direct，不是小游戏侧 canvas 业务重绘。",
+        "点击输入进入 Godot/TS 链路，篮球可重新发射。",
+      ],
+      rejectIf: [
+        "黑屏、点击无响应、小游戏侧出现篮球业务重绘或降级渲染日志，或 manifest 主场景不是篮球商业场景。",
+      ],
+    },
+    {
+      id: "douyin-basketball",
+      platform: "douyin",
+      status: "ready-for-recheck",
+      packageOrArtifact: douyinManifest.path,
+      steps: [
+        "使用抖音开发者工具打开抖音小游戏构建目录。",
+        "确认篮球场景可见，触摸后篮球投向篮框。",
+        "检查启动日志和 package manifest，确认 runtimeEngine=douyin-jsvm、renderStrategy=godot-webgl-direct、scriptBusinessOwner=typescript。",
+      ],
+      expectedSignals: [
+        "画面来自 Godot WebGL direct，不是抖音侧业务重绘。",
+        "触摸输入进入 Godot/TS 链路，篮球发射方向稳定朝篮框。",
+      ],
+      rejectIf: [
+        "白屏、触摸无响应、小游戏侧出现业务重绘或降级渲染日志，或 manifest 主场景不是篮球商业场景。",
+      ],
+    },
+    {
+      id: "windows-basketball",
+      platform: "windows",
+      status: "ready-for-recheck",
+      packageOrArtifact: `${windowsExecutable.path}; ${windowsRuntime.path}`,
+      steps: [
+        "运行 Windows 导出目录中的 JsBradge.exe。",
+        "确认篮球场景可见，点击后篮球投向篮框。",
+        "检查启动诊断，确认原生 runtime backend 为 quickjs-ng，业务脚本归属 TypeScript。",
+      ],
+      expectedSignals: [
+        `可执行文件 sha256=${windowsExecutable.details.sha256}`,
+        `runtime dll sha256=${windowsRuntime.details.sha256}`,
+      ],
+      rejectIf: [
+        "运行黑屏、点击无响应、请求 V8/JSC 后静默降级，或启动诊断未标明 quickjs-ng。",
+      ],
+    },
+    {
+      id: "android-device-apk",
+      platform: "android",
+      status: "ready-for-recheck",
+      packageOrArtifact: androidApk.path,
+      steps: [
+        "安装并运行 Android APK。",
+        "确认篮球场景可见，触摸后篮球投向篮框。",
+        "检查启动诊断，确认原生 runtime backend 为 quickjs-ng，业务脚本归属 TypeScript。",
+      ],
+      expectedSignals: [
+        `APK sha256=${androidApk.details.sha256}`,
+        "真机运行无崩溃，TS dispatch smoke 正常。",
+      ],
+      rejectIf: [
+        "真机黑屏、触摸无响应、请求 V8/JSC 后静默降级，或启动诊断未标明 quickjs-ng。",
+      ],
+    },
+  ];
 }
 
 function joinManualEvidence(ids) {

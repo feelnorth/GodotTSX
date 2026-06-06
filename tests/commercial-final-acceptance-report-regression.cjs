@@ -126,6 +126,23 @@ assert.deepEqual(
   ],
 );
 
+assert.ok(Array.isArray(report.manualAcceptanceChecklist), "final report must include manualAcceptanceChecklist.");
+assert.deepEqual(
+  report.manualAcceptanceChecklist.map(item => `${item.id}:${item.platform}:${item.status}`),
+  [
+    "wechat-basketball:wechat:ready-for-recheck",
+    "douyin-basketball:douyin:ready-for-recheck",
+    "windows-basketball:windows:ready-for-recheck",
+    "android-device-apk:android:ready-for-recheck",
+  ],
+);
+for (const item of report.manualAcceptanceChecklist) {
+  assert.ok(item.packageOrArtifact, `${item.id} must identify package or artifact.`);
+  assert.ok(Array.isArray(item.steps) && item.steps.length >= 3, `${item.id} must include concrete manual steps.`);
+  assert.ok(Array.isArray(item.expectedSignals) && item.expectedSignals.length >= 2, `${item.id} must include expected signals.`);
+  assert.ok(Array.isArray(item.rejectIf) && item.rejectIf.length >= 1, `${item.id} must include rejection criteria.`);
+}
+
 for (const pendingId of ["ios-device", "macos-runner", "v8-dependency-validation", "jsc-target-validation"]) {
   assert.ok(report.remainingWork.some(item => item.id === pendingId), `最终报告必须保留未闭合项：${pendingId}`);
 }
