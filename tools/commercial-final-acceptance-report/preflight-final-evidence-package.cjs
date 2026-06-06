@@ -3,8 +3,17 @@
 
 const fs = require("node:fs");
 const path = require("node:path");
+const childProcess = require("node:child_process");
 
 const root = path.resolve(__dirname, "..", "..");
+const currentBaselineManualRecheck = {
+  id: "current-baseline-manual-recheck",
+  script: path.join(root, "tools", "commercial-final-acceptance-report", "assert-current-baseline-manual-recheck.cjs"),
+  commands: [
+    "npm run test:commercial-final-acceptance-report",
+    "npm run test:commercial-final-current-state",
+  ],
+};
 
 const requirements = [
   {
@@ -44,14 +53,17 @@ const requirements = [
 
 const result = {
   ok: true,
-  groups: requirements.map(inspectRequirement),
+  groups: [
+    inspectCurrentBaselineManualRecheck(currentBaselineManualRecheck),
+    ...requirements.map(inspectRequirement),
+  ],
 };
 result.ok = result.groups.every(group => group.ok);
 
 if (result.ok) {
   console.log("最终商业证据预检已通过。");
   for (const group of result.groups) {
-    console.log(`- ${group.id}=ready`);
+    console.log(`- ${group.id}=${group.status}`);
   }
   console.log("- 下一步：npm run validate:commercial-final-evidence-package");
   process.exit(0);
@@ -59,7 +71,7 @@ if (result.ok) {
 
 console.error("最终商业证据预检未通过。");
 for (const group of result.groups) {
-  console.error(`- ${group.id}=${group.ok ? "ready" : "missing-inputs"}`);
+  console.error(`- ${group.id}=${group.status}`);
   for (const missing of group.missingInputs) {
     console.error(`  - 缺少或路径不可用：${missing.name}`);
     console.error(`    当前值：${missing.value || "(empty)"}`);
@@ -75,8 +87,27 @@ function inspectRequirement(requirement) {
   return {
     id: requirement.id,
     ok: missingInputs.length === 0,
+    status: missingInputs.length === 0 ? "ready" : "missing-inputs",
     inputs: inputStates,
     missingInputs,
+    commands: requirement.commands,
+  };
+}
+
+function inspectCurrentBaselineManualRecheck(requirement) {
+  const check = childProcess.spawnSync(process.execPath, [requirement.script], {
+    cwd: root,
+    encoding: "utf8",
+    env: process.env,
+  });
+  if (check.error) throw check.error;
+  const ok = check.status === 0;
+  return {
+    id: requirement.id,
+    ok,
+    status: ok ? "closed" : "not-closed",
+    inputs: [],
+    missingInputs: [],
     commands: requirement.commands,
   };
 }

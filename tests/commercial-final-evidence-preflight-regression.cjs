@@ -35,6 +35,7 @@ assert.match(output, /JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS/);
 assert.match(output, /JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_REPORT_DIR/);
 assert.match(output, /JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR/);
 assert.match(output, /JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR/);
+assert.match(output, /current-baseline-manual-recheck=closed/);
 assert.match(output, /npm run collect:native-v8-target-evidence/);
 assert.match(output, /npm run collect:native-target-platform-evidence/);
 assert.match(output, /npm run validate:commercial-final-evidence-package/);
