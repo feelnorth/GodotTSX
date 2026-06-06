@@ -87,8 +87,8 @@ assert.equal(matrix.windows.quickjsNg.dependencyStatus, "present");
 assert.equal(matrix.windows.v8.dependencyProbe, "native-runtime-backend-dependencies");
 assert.equal(matrix.windows.v8.dependencyStatus, "missing");
 assert.equal(matrix.android.v8.dependencyStatus, "missing");
-assert.equal(matrix.ios.javascriptCore.dependencyStatus, "present");
-assert.equal(matrix.macos.javascriptCore.dependencyStatus, "present");
+assert.equal(matrix.ios.javascriptCore.dependencyStatus, "missing");
+assert.equal(matrix.macos.javascriptCore.dependencyStatus, "missing");
 
 for (const [platform, capabilities] of Object.entries(matrix)) {
   for (const capability of Object.values(capabilities)) {

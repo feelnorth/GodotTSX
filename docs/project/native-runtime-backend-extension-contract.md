@@ -6,7 +6,7 @@
 
 - 不允许静默 fallback：请求某个原生后端时，必须选择该后端或返回结构化错误，不能自动切回 QuickJS-ng。
 - `selectionPolicy` 固定为 `no-fallback`，`fallbackAllowed=false`，`fallbackApplied=false`。
-- `commercialSelectable=true` 只表示仓库内存在真实后端适配类、selector 接入和运行门禁；依赖 SDK、目标构建和设备验收由独立门禁继续证明。
+- `commercialSelectable=true` 表示该后端在当前仓库、依赖 SDK、目标构建和设备验收边界内均可作为商业选择；只有适配类或 selector 接入时必须保持 `commercialSelectable=false`。
 - 小游戏包不得混入 QuickJS/V8/JSC/native runtime artifact。
 
 ## 后端矩阵
@@ -18,8 +18,8 @@
 | Android | QuickJS-ng | true | `gdextension-shared-object` | `test:godot-android-embedded-export` | 已有真机验收 |
 | Windows | V8 | false | `gdextension-dynamic-library` | `test:native-v8-runtime` | 适配类和 selector 已接入，仍需 V8 SDK/目标运行证据 |
 | Android | V8 | false | `gdextension-shared-object` | `test:native-v8-runtime` | 适配类和 selector 已接入，仍需 V8 SDK/目标运行证据 |
-| iOS | JavaScriptCore | true | `system-framework` | `test:native-javascriptcore-runtime` | 适配类和 Apple framework 构建接入已存在，仍需目标设备证据 |
-| macOS | JavaScriptCore | true | `system-framework` | `test:native-javascriptcore-runtime` | 适配类和 Apple framework 构建接入已存在，仍需 macOS runner 证据 |
+| iOS | JavaScriptCore | false | `system-framework` | `test:native-javascriptcore-runtime` | 适配类和 Apple framework 构建接入已存在，仍需目标设备证据 |
+| macOS | JavaScriptCore | false | `system-framework` | `test:native-javascriptcore-runtime` | 适配类和 Apple framework 构建接入已存在，仍需 macOS runner 证据 |
 | Editor | Node.js | false | `external-dev-process` | `test:node-dev-backend-contract` | 仅开发诊断边界，不作为内嵌商业后端 |
 
 ## ABI 边界

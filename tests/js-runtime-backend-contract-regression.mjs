@@ -77,12 +77,13 @@ assert.deepEqual(
   [
     ["quickjs-ng", true, true, "default-native-commercial"],
     ["v8", true, false, "no-fallback"],
-    ["javascriptcore", true, true, "no-fallback"],
+    ["javascriptcore", true, false, "no-fallback"],
   ],
 );
 assert.equal(nativeCapabilities[0].defaultEngine, true);
 assert.match(nativeCapabilities[1].reason, /JSBRADGE_WITH_V8/i);
 assert.match(nativeCapabilities[2].reason, /Apple target platforms/i);
+assert.match(nativeCapabilities[2].reason, /target evidence/i);
 assert.deepEqual(assertNativeRuntimeEngineImplemented("quickjs-ng"), {
   ok: true,
   engine: "quickjs-ng",

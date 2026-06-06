@@ -194,13 +194,13 @@ export function getNativeRuntimeBackendCapabilities(): readonly JsRuntimeBackend
     {
       engine: "javascriptcore",
       implemented: true,
-      commercialSelectable: true,
+      commercialSelectable: false,
       selectionPolicy: "no-fallback",
       fallbackAllowed: false,
       dependencyProbe: "native-runtime-backend-dependencies",
       dependencyGate: "test:native-runtime-backend-dependencies",
       dependencyStatus: "missing",
-      reason: "JavaScriptCore native runtime backend is implemented for Apple target platforms; final closure still requires target evidence.",
+      reason: "JavaScriptCore native runtime backend is implemented for Apple target platforms; commercial selection still requires JavaScriptCore dependency and target evidence.",
     },
   ];
 }

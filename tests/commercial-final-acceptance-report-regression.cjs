@@ -142,7 +142,7 @@ assert.deepEqual(
   [
     ["quickjs-ng", true, true, "default-native-commercial", false, "present"],
     ["v8", true, false, "no-fallback", false, "missing"],
-    ["javascriptcore", true, true, "no-fallback", false, "missing"],
+    ["javascriptcore", true, false, "no-fallback", false, "missing"],
   ],
 );
 
@@ -277,7 +277,7 @@ assertBackendCapability(dependencyEvidenceReport.nativeRuntimeBackendCapabilitie
 assertBackendCapability(dependencyEvidenceReport.nativeRuntimeBackendCapabilities, "javascriptcore", {
   dependencyStatus: "present",
   implemented: true,
-  commercialSelectable: true,
+  commercialSelectable: false,
 });
 assert.ok(
   dependencyEvidenceReport.remainingWork.some(item => item.id === "v8-dependency-validation"),

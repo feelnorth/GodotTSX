@@ -65,7 +65,7 @@ assert.equal(androidV8Manifest.buildGate, "test:native-v8-runtime");
 const iosJscManifest = runtimeBackend.createNativeRuntimeBackendManifest({ platform: "ios", engine: "javascriptcore" });
 assert.equal(iosJscManifest.selectionPolicy, "no-fallback");
 assert.equal(iosJscManifest.fallbackApplied, false);
-assert.equal(iosJscManifest.commercialSelectable, true);
+assert.equal(iosJscManifest.commercialSelectable, false);
 assert.equal(iosJscManifest.artifactKind, "system-framework");
 assert.equal(iosJscManifest.buildGate, "test:native-javascriptcore-runtime");
 

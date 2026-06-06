@@ -100,7 +100,7 @@ function createNativeRuntimeCapabilityMatrix() {
 }
 
 function nativeCapability(engine, implemented, artifactKind, buildGate, status) {
-  const dependencyStatus = engine === "quickjs-ng" || engine === "javascriptcore" ? "present" : "missing";
+  const dependencyStatus = engine === "quickjs-ng" ? "present" : "missing";
   return {
     engine,
     implemented,
