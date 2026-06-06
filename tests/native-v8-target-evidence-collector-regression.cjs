@@ -1,0 +1,126 @@
+#!/usr/bin/env node
+"use strict";
+
+const assert = require("node:assert/strict");
+const childProcess = require("node:child_process");
+const crypto = require("node:crypto");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+
+const root = path.resolve(__dirname, "..");
+const packageJson = readJson("package.json");
+const collector = path.join(root, "tools", "native-v8-target-evidence", "collect-evidence.cjs");
+const validator = path.join(root, "tools", "native-v8-target-evidence", "validate-evidence.cjs");
+
+assert.equal(
+  packageJson.scripts["collect:native-v8-target-evidence"],
+  "node tools/native-v8-target-evidence/collect-evidence.cjs",
+);
+assert.ok(fs.existsSync(collector), "native V8 target evidence collector must exist.");
+
+const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-v8-evidence-collector-"));
+const sdkRoot = path.join(tmpRoot, "v8");
+const includeDir = path.join(sdkRoot, "include");
+const libDir = path.join(sdkRoot, "lib");
+const outputDir = path.join(tmpRoot, "evidence");
+const logsDir = path.join(tmpRoot, "logs");
+fs.mkdirSync(includeDir, { recursive: true });
+fs.mkdirSync(libDir, { recursive: true });
+fs.mkdirSync(outputDir, { recursive: true });
+fs.mkdirSync(logsDir, { recursive: true });
+
+fs.writeFileSync(path.join(includeDir, "v8.h"), "/* fixture v8.h */\n", "utf8");
+fs.writeFileSync(path.join(includeDir, "libplatform.h"), "/* fixture libplatform.h */\n", "utf8");
+fs.writeFileSync(path.join(libDir, "v8_monolith.lib"), "fixture lib\n", "utf8");
+
+const startupSummaryLine = "[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js v8=enabled";
+const tsSmokeLine = "[jsbradge-ts-dispatch-smoke] ok=true event=basketball-shoot handler=BasketballController.onPointerPressed";
+
+const windowsArtifact = path.join(tmpRoot, "jsbradge_runtime.dll");
+const windowsLog = path.join(logsDir, "windows-v8-startup.log");
+fs.writeFileSync(windowsArtifact, "windows v8 artifact\n", "utf8");
+fs.writeFileSync(windowsLog, `${startupSummaryLine}\n${tsSmokeLine}\n`, "utf8");
+
+const windowsResult = runCollector([
+  "--platform", "windows",
+  "--artifact", windowsArtifact,
+  "--startup-log", windowsLog,
+  "--v8-include-dir", includeDir,
+  "--v8-lib-dir", libDir,
+  "--v8-libs", "v8_monolith",
+  "--build-command", "python -m SCons -C native/jsbradge_runtime platform=windows target=template_release v8_include_dir=C:\\v8\\include v8_lib_dir=C:\\v8\\lib v8_libs=v8_monolith",
+  "--output-dir", outputDir,
+]);
+assert.equal(windowsResult.status, 0, windowsResult.stderr || windowsResult.stdout);
+
+const windowsEvidence = readJsonFrom(path.join(outputDir, "windows.json"));
+assert.equal(windowsEvidence.platform, "windows");
+assert.equal(windowsEvidence.artifactKind, "gdextension-dynamic-library");
+assert.equal(windowsEvidence.artifact.sha256, sha256File(windowsArtifact));
+assert.equal(windowsEvidence.startupDiagnostics.runtimeBackend.engine, "v8");
+assert.equal(windowsEvidence.startupDiagnostics.runtimeBackend.runtimeKind, "embedded-js");
+assert.equal(windowsEvidence.logEvidence.summaryLine, startupSummaryLine);
+assert.equal(windowsEvidence.tsDispatchSmoke.ok, true);
+assert.equal(windowsEvidence.tsDispatchSmoke.event, "basketball-shoot");
+assert.equal(windowsEvidence.tsDispatchSmoke.observedTsHandler, "BasketballController.onPointerPressed");
+
+const androidArtifact = path.join(tmpRoot, "libjsbradge_runtime.so");
+const androidLog = path.join(logsDir, "android-v8-startup.log");
+fs.writeFileSync(path.join(libDir, "libv8_monolith.a"), "fixture android lib\n", "utf8");
+fs.writeFileSync(androidArtifact, "android v8 artifact\n", "utf8");
+fs.writeFileSync(androidLog, `${startupSummaryLine}\n${tsSmokeLine}\n`, "utf8");
+
+const androidResult = runCollector([
+  "--platform", "android",
+  "--artifact", androidArtifact,
+  "--startup-log", androidLog,
+  "--v8-include-dir", includeDir,
+  "--v8-lib-dir", libDir,
+  "--v8-libs", "v8_monolith",
+  "--build-command", "python -m SCons -C native/jsbradge_runtime platform=android arch=arm64 target=template_release v8_include_dir=/v8/include v8_lib_dir=/v8/lib v8_libs=v8_monolith",
+  "--output-dir", outputDir,
+]);
+assert.equal(androidResult.status, 0, androidResult.stderr || androidResult.stdout);
+
+const validationResult = childProcess.spawnSync(process.execPath, [validator, outputDir], {
+  cwd: root,
+  encoding: "utf8",
+});
+assert.equal(validationResult.status, 0, validationResult.stderr || validationResult.stdout);
+
+const missingSmokeLog = path.join(logsDir, "missing-smoke.log");
+fs.writeFileSync(missingSmokeLog, `${startupSummaryLine}\n`, "utf8");
+const missingSmokeResult = runCollector([
+  "--platform", "windows",
+  "--artifact", windowsArtifact,
+  "--startup-log", missingSmokeLog,
+  "--v8-include-dir", includeDir,
+  "--v8-lib-dir", libDir,
+  "--v8-libs", "v8_monolith",
+  "--build-command", "python -m SCons -C native/jsbradge_runtime platform=windows target=template_release v8_include_dir=C:\\v8\\include v8_lib_dir=C:\\v8\\lib v8_libs=v8_monolith",
+  "--output-dir", path.join(tmpRoot, "bad-evidence"),
+]);
+assert.notEqual(missingSmokeResult.status, 0, "collector must reject startup logs without TS dispatch smoke.");
+assert.match(`${missingSmokeResult.stdout}\n${missingSmokeResult.stderr}`, /TS dispatch smoke/i);
+
+console.log("Native V8 target evidence collector regression passed.");
+
+function runCollector(args) {
+  return childProcess.spawnSync(process.execPath, [collector, ...args], {
+    cwd: root,
+    encoding: "utf8",
+  });
+}
+
+function readJson(relativePath) {
+  return readJsonFrom(path.join(root, relativePath));
+}
+
+function readJsonFrom(filePath) {
+  return JSON.parse(fs.readFileSync(filePath, "utf8"));
+}
+
+function sha256File(filePath) {
+  return crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
+}

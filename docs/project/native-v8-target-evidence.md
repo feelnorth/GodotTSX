@@ -29,6 +29,22 @@ npm run validate:native-v8-target-evidence -- path\to\v8-evidence-dir
 
 证据目录可以包含 `windows.json` 和 `android.json`。字段格式参考 `docs/project/native-v8-target-evidence-template.json`。
 
+## 证据采集命令
+
+真实目标启动后，优先用采集器生成 evidence JSON，再交给校验器闭合：
+
+```powershell
+npm run collect:native-v8-target-evidence -- --platform windows --artifact path\to\jsbradge_runtime.dll --startup-log path\to\v8-startup.log --v8-include-dir path\to\v8\include --v8-lib-dir path\to\v8\lib --v8-libs v8_monolith --build-command "python -m SCons -C native/jsbradge_runtime platform=windows target=template_release v8_include_dir=... v8_lib_dir=... v8_libs=v8_monolith" --output-dir path\to\v8-evidence
+npm run validate:native-v8-target-evidence -- path\to\v8-evidence
+```
+
+启动日志必须包含两类商业证据行：
+
+- `[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js ...`
+- `[jsbradge-ts-dispatch-smoke] ok=true event=<事件名> handler=<TS处理器名>`
+
+采集器会自动计算 artifact SHA256，并从日志中提取 runtime backend 和 TS dispatch smoke；它不替代目标设备运行，也不会把模板、QuickJS 日志或 headless 静态检查当作 V8 闭合证据。
+
 ## 不可作为闭合证据
 
 - 只有 `V8Runtime` 源码或 selector 接入。
