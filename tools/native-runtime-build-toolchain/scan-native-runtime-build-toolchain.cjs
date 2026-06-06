@@ -69,12 +69,59 @@ function inspectPython() {
     "python3",
     "py",
   ].filter(Boolean);
-  return inspectCommand("python", candidates, candidate => {
-    if (candidate === "py") {
-      return [candidate, ["-3", "--version"]];
+
+  const attempted = [];
+  for (const candidate of candidates) {
+    attempted.push(candidate);
+    const probe = validatePythonExecutable(candidate);
+    if (probe.available) {
+      return {
+        kind: "python",
+        available: true,
+        command: candidate,
+        version: probe.version,
+        candidates: attempted,
+        error: "",
+      };
     }
-    return [candidate, ["--version"]];
-  });
+  }
+
+  return {
+    kind: "python",
+    available: false,
+    command: "",
+    version: "",
+    candidates: attempted,
+    error: "python_not_found_or_not_runnable",
+  };
+}
+
+function validatePythonExecutable(candidate) {
+  const versionArgs = candidate === "py" ? ["-3", "--version"] : ["--version"];
+  const smokeArgs = candidate === "py"
+    ? ["-3", "-c", "print('jsbradge_python_smoke_ok')"]
+    : ["-c", "print('jsbradge_python_smoke_ok')"];
+  const versionProbe = spawn(candidate, versionArgs);
+  if (versionProbe.status !== 0) {
+    return {
+      available: false,
+      version: "",
+      error: firstLine(versionProbe.stderr || versionProbe.stdout || versionProbe.error || "python version probe failed"),
+    };
+  }
+  const smokeProbe = spawn(candidate, smokeArgs);
+  if (smokeProbe.status !== 0 || !/jsbradge_python_smoke_ok/.test(smokeProbe.stdout || smokeProbe.stderr)) {
+    return {
+      available: false,
+      version: "",
+      error: firstLine(smokeProbe.stderr || smokeProbe.stdout || smokeProbe.error || "python smoke probe failed"),
+    };
+  }
+  return {
+    available: true,
+    version: firstLine(versionProbe.stdout || versionProbe.stderr),
+    error: "",
+  };
 }
 
 function inspectSCons() {

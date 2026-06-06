@@ -1097,12 +1097,13 @@ Dictionary JsBradgeRuntime::make_dispatch_ok(const String &event_type, const Dic
 
 Dictionary JsBradgeRuntime::select_runtime_backend() const {
   Array available_engines = available_engines_for_runtime_platform(native_runtime_platform);
+  const String selected_engine = backend_selection_error.is_empty() ? String("quickjs-ng") : requested_runtime_engine;
 
   Dictionary backend;
-  backend["id"] = backend_selection_error.is_empty() ? String("editor-quickjs-ng") : String("editor-") + requested_runtime_engine;
+  backend["id"] = String(native_runtime_platform) + String("-") + selected_engine;
   backend["kind"] = "native-embedded";
   backend["platform"] = native_runtime_platform;
-  backend["engine"] = backend_selection_error.is_empty() ? String("quickjs-ng") : requested_runtime_engine;
+  backend["engine"] = selected_engine;
   backend["requestedEngine"] = requested_runtime_engine;
   backend["runtimePlatform"] = native_runtime_platform;
   backend["availableEngines"] = available_engines;

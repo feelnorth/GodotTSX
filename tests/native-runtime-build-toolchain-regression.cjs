@@ -20,6 +20,9 @@ assert.equal(
   "node tools/native-runtime-build-toolchain/scan-native-runtime-build-toolchain.cjs && node tools/native-runtime-build-toolchain/scan-native-runtime-build-toolchain.cjs --check && node tests/native-runtime-build-toolchain-regression.cjs",
 );
 assert.ok(fs.existsSync(scannerPath), "native runtime build toolchain scanner must exist.");
+const scannerSource = fs.readFileSync(scannerPath, "utf8");
+assert.match(scannerSource, /validatePythonExecutable/);
+assert.match(scannerSource, /jsbradge_python_smoke_ok/);
 assert.ok(fs.existsSync(path.join(root, reportPath)), "native runtime build toolchain JSON report must exist.");
 assert.ok(fs.existsSync(path.join(root, markdownPath)), "native runtime build toolchain Markdown report must exist.");
 

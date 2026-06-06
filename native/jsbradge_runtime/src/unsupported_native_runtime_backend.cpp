@@ -1,5 +1,7 @@
 #include "unsupported_native_runtime_backend.h"
 
+#include <godot_cpp/variant/variant.hpp>
+
 namespace godot {
 
 static const char *NATIVE_ENGINE_NOT_IMPLEMENTED = "native_engine_not_implemented";
