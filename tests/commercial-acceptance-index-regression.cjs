@@ -47,6 +47,7 @@ for (const command of [
   "npm run test:commercial",
   "npm run test:cross-platform-commercial-acceptance",
   "npm run test:godot-ts-commercial-dev-workflow",
+  "npm run test:commercial-final-current-state",
   "npm run test:wechat-minigame-package",
   "npm run test:douyin-minigame-package",
   "npm run test:godot-windows-embedded-export",
@@ -54,6 +55,10 @@ for (const command of [
 ]) {
   assert.match(index, new RegExp(escapeRegExp(command)), `验收索引必须列出命令：${command}`);
 }
+
+assert.match(index, /工作区干净/);
+assert.match(index, /git\.commit/);
+assert.match(index, /当前 `HEAD`/);
 
 for (const blocker of boundary.finalCommercialBlockers) {
   assert.match(index, new RegExp(escapeRegExp(blocker)), `验收索引必须列出最终阻断项：${blocker}`);

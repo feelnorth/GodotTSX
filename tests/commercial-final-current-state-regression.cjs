@@ -1,0 +1,33 @@
+#!/usr/bin/env node
+"use strict";
+
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const root = path.resolve(__dirname, "..");
+const packageJson = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
+const runnerPath = path.join(root, "tests", "run-commercial-final-current-state.cjs");
+const acceptanceIndex = fs.readFileSync(path.join(root, "docs", "project", "final-commercial-acceptance-index.md"), "utf8");
+
+assert.equal(
+  packageJson.scripts["test:commercial-final-current-state"],
+  "npm run build && node tests/run-commercial-final-current-state.cjs",
+  "package.json 必须提供提交后最终验收当前状态门禁。",
+);
+assert.ok(fs.existsSync(runnerPath), "最终验收当前状态 runner 必须存在。");
+
+const runnerSource = fs.readFileSync(runnerPath, "utf8");
+assert.match(runnerSource, /generate-commercial-final-acceptance-report\.cjs/);
+assert.match(runnerSource, /git\(\["status", "--short"\]\)/);
+assert.match(runnerSource, /commercial_final_current_state_requires_clean_worktree/);
+assert.match(runnerSource, /git\(\["rev-parse", "HEAD"\]\)/);
+assert.match(runnerSource, /report\.git\.commit/);
+assert.match(runnerSource, /commercial_final_current_state_report_commit_stale/);
+assert.match(runnerSource, /finalFullPlatformCommercialClosed/);
+assert.match(runnerSource, /finalFullPlatformCommercialClosed === false/);
+assert.match(acceptanceIndex, /npm run test:commercial-final-current-state/);
+assert.match(acceptanceIndex, /工作区干净/);
+assert.match(acceptanceIndex, /git\.commit/);
+
+console.log("Commercial final current state regression passed.");
