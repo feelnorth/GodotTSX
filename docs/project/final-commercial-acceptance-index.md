@@ -90,6 +90,14 @@ npm run test:godot-android-embedded-export
 | `ios-device-validation-required` | 未闭合 | iOS 目标设备完成导出、启动、日志诊断、TS dispatch 和 smoke 验收 |
 | `macos-runner-validation-required` | 未闭合 | macOS runner 或目标机完成 macOS 导出、启动和 smoke 验收 |
 
+## 最终证据阻断项
+
+| 证据门禁 | 当前状态 | 严格闭合命令 |
+| --- | --- | --- |
+| `native-runtime-backend-dependencies` | 未闭合：缺少 V8/JSC 依赖证据 | `npm run validate:native-runtime-backend-dependencies-closed` |
+| `native-v8-target-evidence` | 未闭合：缺少 Windows/Android V8 目标运行证据 | `npm run validate:native-v8-target-evidence-closed` |
+| `native-target-platform-evidence` | 未闭合：缺少 iOS/macOS 目标设备或目标机证据 | `npm run validate:native-target-platform-evidence-closed` |
+
 ## 权威证据文件
 
 - `docs/project/commercial-acceptance-boundary.json`

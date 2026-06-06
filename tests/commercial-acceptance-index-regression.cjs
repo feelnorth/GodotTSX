@@ -68,6 +68,15 @@ for (const blocker of boundary.finalCommercialBlockers) {
   assert.match(index, new RegExp(escapeRegExp(blocker)), `验收索引必须列出最终阻断项：${blocker}`);
 }
 
+assert.match(index, /最终证据阻断项/);
+for (const evidenceBlocker of [
+  "native-runtime-backend-dependencies",
+  "native-v8-target-evidence",
+  "native-target-platform-evidence",
+]) {
+  assert.match(index, new RegExp(escapeRegExp(evidenceBlocker)), `验收索引必须列出最终证据阻断项：${evidenceBlocker}`);
+}
+
 for (const evidencePath of [
   "docs/project/commercial-acceptance-boundary.json",
   "docs/project/commercial-acceptance-boundary.md",
