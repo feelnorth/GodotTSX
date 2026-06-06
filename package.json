@@ -136,7 +136,7 @@
     "test:superpowers-workflow": "node tests/superpowers-workflow-regression.cjs",
     "test:native-inspector-exports": "node tests/native-inspector-exports-regression.cjs",
     "test:native-editor-debug-diagnostics": "node tests/native-editor-debug-diagnostics-regression.cjs",
-    "test:native-runtime-backend-selector": "node tests/native-runtime-backend-selector-regression.cjs",
+    "test:native-runtime-backend-selector": "node tests/native-runtime-backend-selector-regression.cjs && node tests/native-runtime-backend-matrix-parity-regression.cjs",
     "test:godot-editor-commercial-authoring-flow": "npm run test:generator && npm run test:real-godot-api && npm run test:native-editor-runtime-dispatch && npm run test:native-inspector-exports && npm run test:native-script-source-navigation && npm run test:native-editor-debug-diagnostics && npm run test:native-runtime-backend-selector && npm run test:godot-editor-commercial-runtime && npm run test:godot-windows-embedded-export && npm run test:godot-android-embedded-export",
     "test:native-debug-diagnostics-product": "node tests/native-debug-diagnostics-product-regression.cjs",
     "test:godot-editor-debug-diagnostics": "node tests/run-godot-editor-debug-diagnostics-validation.cjs",

@@ -78,6 +78,9 @@ String JsBradgeRuntime::build_gate_for_runtime_backend(const String &platform, c
   if (engine == "v8") {
     return "test:native-v8-runtime";
   }
+  if (engine == "nodejs") {
+    return "test:node-dev-backend-contract";
+  }
   if (platform == "windows") {
     return "test:godot-windows-embedded-export";
   }
@@ -94,6 +97,9 @@ String JsBradgeRuntime::build_gate_for_runtime_backend(const String &platform, c
 }
 
 String JsBradgeRuntime::artifact_kind_for_runtime_backend(const String &platform, const String &engine) const {
+  if (engine == "nodejs") {
+    return "external-dev-process";
+  }
   if (engine == "javascriptcore") {
     return "system-framework";
   }
