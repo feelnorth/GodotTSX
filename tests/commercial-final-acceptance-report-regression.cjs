@@ -55,6 +55,12 @@ assert.deepEqual(report.computedFinalClosureReadiness.blockingEvidence, [
 assert.equal(report.computedFinalClosureReadiness.gates.nativeRuntimeBackendDependencies.closed, false);
 assert.equal(report.computedFinalClosureReadiness.gates.nativeRuntimeBackendImplementation.closed, false);
 assert.equal(report.computedFinalClosureReadiness.gates.nativeTargetPlatformEvidence.closed, false);
+assert.deepEqual(report.computedFinalClosureReadiness.claimConsistency, {
+  finalClaimAllowed: false,
+  evidenceReady: false,
+  consistent: true,
+  reason: "evidence-not-ready-final-claim-disabled",
+});
 
 assert.deepEqual(report.closedEvidence.manifestFullMatrix, {
   status: "closed-current-platform-baseline",

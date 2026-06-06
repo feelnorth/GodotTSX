@@ -159,13 +159,28 @@ function computeFinalClosureReadiness(
   const blockingEvidence = Object.values(gates)
     .filter(gate => !gate.closed)
     .map(gate => gate.id);
+  const evidenceReady = blockingEvidence.length === 0;
+  const finalClaimAllowed = boundary.claimPolicy.canClaimFinalFullPlatformCommercialClosure === true;
 
   return {
-    finalCommercialEvidenceReady: blockingEvidence.length === 0,
+    finalCommercialEvidenceReady: evidenceReady,
     blockingEvidence,
     gates,
+    claimConsistency: {
+      finalClaimAllowed,
+      evidenceReady,
+      consistent: !(finalClaimAllowed && !evidenceReady),
+      reason: describeClaimConsistency(finalClaimAllowed, evidenceReady),
+    },
     claimPolicyStillControlsFinalClosure: true,
   };
+}
+
+function describeClaimConsistency(finalClaimAllowed, evidenceReady) {
+  if (finalClaimAllowed && evidenceReady) return "evidence-ready-final-claim-enabled";
+  if (!finalClaimAllowed && !evidenceReady) return "evidence-not-ready-final-claim-disabled";
+  if (!finalClaimAllowed && evidenceReady) return "evidence-ready-final-claim-disabled-by-policy";
+  return "final-claim-enabled-without-evidence";
 }
 
 function mergeNativeRuntimeBackendDependencyStatus(capabilities, dependencyReport) {
@@ -570,6 +585,8 @@ function renderMarkdown(model) {
     "",
     `- finalCommercialEvidenceReady=${model.computedFinalClosureReadiness.finalCommercialEvidenceReady}`,
     `- claimPolicyStillControlsFinalClosure=${model.computedFinalClosureReadiness.claimPolicyStillControlsFinalClosure}`,
+    `- claimConsistency=${model.computedFinalClosureReadiness.claimConsistency.consistent}`,
+    `- claimConsistencyReason=${model.computedFinalClosureReadiness.claimConsistency.reason}`,
     `- blockingEvidence=${model.computedFinalClosureReadiness.blockingEvidence.join("、") || "无"}`,
     "",
     "| 证据门禁 | 闭合 | 阻断项 |",

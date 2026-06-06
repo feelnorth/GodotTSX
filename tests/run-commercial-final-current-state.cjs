@@ -34,6 +34,18 @@ assert.deepEqual(report.conclusion.finalBlockers, [
   "v8-backend-implementation-required",
   "jsc-backend-implementation-required",
 ]);
+assert.equal(report.computedFinalClosureReadiness.finalCommercialEvidenceReady, false);
+assert.deepEqual(report.computedFinalClosureReadiness.blockingEvidence, [
+  "native-runtime-backend-dependencies",
+  "native-runtime-backend-implementation",
+  "native-target-platform-evidence",
+]);
+assert.deepEqual(report.computedFinalClosureReadiness.claimConsistency, {
+  finalClaimAllowed: false,
+  evidenceReady: false,
+  consistent: true,
+  reason: "evidence-not-ready-final-claim-disabled",
+});
 
 const postStatus = git(["status", "--short"]);
 assert.equal(postStatus, "", `commercial_final_current_state_must_not_modify_tracked_files:\n${postStatus}`);
