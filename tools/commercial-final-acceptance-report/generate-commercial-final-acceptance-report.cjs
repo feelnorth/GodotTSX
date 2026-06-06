@@ -2,6 +2,7 @@
 "use strict";
 
 const childProcess = require("node:child_process");
+const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
@@ -486,8 +487,13 @@ function inspectNativeArtifact(id, relativePath) {
     details: {
       kind: "native-artifact",
       sizeBytes: stat.size,
+      sha256: sha256File(absolutePath),
     },
   };
+}
+
+function sha256File(filePath) {
+  return crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
 }
 
 function inspectExportGate(id, script, details) {

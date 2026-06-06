@@ -98,6 +98,13 @@ assert.ok(report.sourceEvidenceChecks.some(item => item.id === "wechat-package-m
 assert.ok(report.sourceEvidenceChecks.some(item => item.id === "douyin-package-manifest" && item.details.commercialManifest === "closed-current-platform-baseline"));
 assert.ok(report.sourceEvidenceChecks.some(item => item.id === "windows-runtime" && item.details.kind === "native-artifact"));
 assert.ok(report.sourceEvidenceChecks.some(item => item.id === "android-apk" && item.details.kind === "native-artifact"));
+for (const artifactId of ["windows-executable", "windows-runtime", "android-apk"]) {
+  const artifactEvidence = report.sourceEvidenceChecks.find(item => item.id === artifactId);
+  assert.ok(artifactEvidence, `final report must include ${artifactId} evidence.`);
+  assert.equal(artifactEvidence.details.kind, "native-artifact");
+  assert.equal(typeof artifactEvidence.details.sizeBytes, "number");
+  assert.match(artifactEvidence.details.sha256, /^[0-9a-f]{64}$/, `${artifactId} must include artifact SHA256.`);
+}
 assert.ok(report.sourceEvidenceChecks.some(item =>
   item.id === "macos-static-export-gate" &&
   item.details.kind === "native-export-gate" &&
