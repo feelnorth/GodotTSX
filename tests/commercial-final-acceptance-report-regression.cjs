@@ -3,7 +3,9 @@
 
 const assert = require("node:assert/strict");
 const childProcess = require("node:child_process");
+const crypto = require("node:crypto");
 const fs = require("node:fs");
+const os = require("node:os");
 const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
@@ -17,13 +19,7 @@ assert.equal(
   "npm run build && node tests/commercial-final-acceptance-report-regression.cjs",
 );
 
-const result = childProcess.spawnSync(process.execPath, [generator], {
-  cwd: root,
-  encoding: "utf8",
-});
-if (result.stdout) process.stdout.write(result.stdout);
-if (result.stderr) process.stderr.write(result.stderr);
-if (result.error) throw result.error;
+const result = runGenerator();
 assert.equal(result.status, 0, "最终商业验收报告必须能重新生成。");
 
 const report = readJson(reportJsonPath);
@@ -156,6 +152,57 @@ assert.ok(report.sourceEvidenceChecks.some(item =>
   item.details.gate === "test:native-runtime-build-toolchain",
 ));
 
+const tmpEvidenceRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-final-native-evidence-"));
+const artifactPath = path.join(tmpEvidenceRoot, "JsBradge-target.bin");
+fs.writeFileSync(artifactPath, "commercial final target artifact fixture", "utf8");
+const artifactSha256 = sha256File(artifactPath);
+const startupLogPath = path.join(tmpEvidenceRoot, "jsbradge-startup.log");
+const startupSummaryLine = "[jsbradge-startup-summary] runtimeBackend=quickjs-ng runtimeKind=embedded-js";
+fs.writeFileSync(startupLogPath, `target launch\n${startupSummaryLine}\n`, "utf8");
+const evidenceDir = path.join(tmpEvidenceRoot, "evidence");
+fs.mkdirSync(evidenceDir);
+writeJson(path.join(evidenceDir, "ios.json"), nativeTargetEvidence({
+  platform: "ios",
+  artifactKind: "ipa",
+  exportCommand: "npm run test:godot-ios-embedded-export",
+  artifactPath,
+  artifactSha256,
+  startupLogPath,
+  startupSummaryLine,
+  deviceKind: "physical-device",
+  model: "iPhone target fixture",
+  osVersion: "iOS 18.0",
+  runner: "macOS target runner",
+}));
+writeJson(path.join(evidenceDir, "macos.json"), nativeTargetEvidence({
+  platform: "macos",
+  artifactKind: "zip",
+  exportCommand: "npm run test:godot-macos-embedded-export",
+  artifactPath,
+  artifactSha256,
+  startupLogPath,
+  startupSummaryLine,
+  deviceKind: "target-machine",
+  model: "Mac target fixture",
+  osVersion: "macOS 15.0",
+  runner: "macOS target runner",
+}));
+
+const realEvidenceResult = runGenerator({
+  JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR: evidenceDir,
+});
+assert.equal(realEvidenceResult.status, 0, realEvidenceResult.stderr || realEvidenceResult.stdout);
+const realEvidenceReport = readJson(reportJsonPath);
+assert.equal(realEvidenceReport.nativeTargetPlatformEvidenceReport.templateCheckOnly, false);
+assert.equal(realEvidenceReport.nativeTargetPlatformEvidenceReport.finalNativeTargetEvidenceClosed, true);
+assert.equal(realEvidenceReport.nativeTargetPlatformEvidenceReport.platforms.ios.closed, true);
+assert.equal(realEvidenceReport.nativeTargetPlatformEvidenceReport.platforms.macos.closed, true);
+assert.equal(
+  realEvidenceReport.conclusion.finalFullPlatformCommercialClosed,
+  false,
+  "V8/JSC 未闭合时，真实 iOS/macOS 证据不能直接放开最终商业级闭合声明。",
+);
+
 assert.ok(Array.isArray(report.requirementAudit), "final report must include requirementAudit.");
 assertRequirementAudit(report.requirementAudit, {
   id: "minigame-host-jsvm-runtime",
@@ -267,8 +314,67 @@ assert.doesNotMatch(markdown, /MVP|业务.*fallback|渲染.*fallback|validation 
 
 console.log("Commercial final acceptance report regression passed.");
 
+function runGenerator(env = {}) {
+  const result = childProcess.spawnSync(process.execPath, [generator], {
+    cwd: root,
+    encoding: "utf8",
+    env: {
+      ...process.env,
+      ...env,
+    },
+  });
+  if (result.stdout) process.stdout.write(result.stdout);
+  if (result.stderr) process.stderr.write(result.stderr);
+  if (result.error) throw result.error;
+  return result;
+}
+
 function readJson(relativePath) {
   return JSON.parse(fs.readFileSync(path.join(root, relativePath), "utf8"));
+}
+
+function nativeTargetEvidence(options) {
+  return {
+    schemaVersion: 1,
+    templateOnly: false,
+    platform: options.platform,
+    artifactKind: options.artifactKind,
+    exportCommand: options.exportCommand,
+    artifact: {
+      path: options.artifactPath,
+      sha256: options.artifactSha256,
+    },
+    startupDiagnostics: {
+      launchMode: "target-launch",
+      runtimeBackend: {
+        engine: "quickjs-ng",
+        runtimeKind: "embedded-js",
+      },
+    },
+    tsDispatchSmoke: {
+      ok: true,
+      event: "basketball-shoot",
+      observedTsHandler: "BasketballController.onPointerPressed",
+    },
+    logEvidence: {
+      startupLogPath: options.startupLogPath,
+      summaryLine: options.startupSummaryLine,
+    },
+    manualDevice: {
+      deviceKind: options.deviceKind,
+      model: options.model,
+      osVersion: options.osVersion,
+      runner: options.runner,
+    },
+  };
+}
+
+function writeJson(filePath, value) {
+  fs.writeFileSync(filePath, `${JSON.stringify(value, null, 2)}\n`, "utf8");
+}
+
+function sha256File(filePath) {
+  return crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
 }
 
 function assertRequirementAudit(items, expected) {

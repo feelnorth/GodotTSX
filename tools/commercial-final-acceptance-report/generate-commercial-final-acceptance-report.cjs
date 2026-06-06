@@ -600,7 +600,10 @@ function refreshNativeRuntimeBuildToolchainReport() {
 
 function refreshNativeTargetPlatformEvidenceReport() {
   const validator = path.join(root, "tools", "native-target-platform-evidence", "validate-evidence.cjs");
-  const result = childProcess.spawnSync(process.execPath, [validator, "--template-check"], {
+  const validatorArgs = process.env.JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR
+    ? [validator, process.env.JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR]
+    : [validator, "--template-check"];
+  const result = childProcess.spawnSync(process.execPath, validatorArgs, {
     cwd: root,
     encoding: "utf8",
   });
