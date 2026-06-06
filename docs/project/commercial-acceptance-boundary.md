@@ -4,7 +4,7 @@
 
 最终商业闭合：未闭合
 最终阻断项：ios-macos-validation-required
-最终阻断项列表：ios-device-validation-required、macos-runner-validation-required、v8-backend-implementation-required、jsc-backend-implementation-required
+最终阻断项列表：ios-device-validation-required、macos-runner-validation-required
 
 ## 当前可声明范围
 
@@ -44,7 +44,7 @@
 | 命令 | 范围 | 证据 |
 | --- | --- | --- |
 | `npm run test:cross-platform-commercial-acceptance` | 微信、抖音、编辑器、Windows、Android 当前商业基线总门禁 | 包结构、runtime backend、TS 业务归属、Renderer 边界、启动诊断和平台矩阵断言 |
-| `npm run test:js-runtime-backend-contract` | 原生 JS 后端能力矩阵 | QuickJS-ng 当前原生商业后端、V8/JSC 未实装且 no-fallback 的机器契约 |
+| `npm run test:js-runtime-backend-contract` | 原生 JS 后端能力矩阵 | QuickJS-ng 当前原生商业默认后端；V8 Windows/Android 目标后端实现门禁；JavaScriptCore Apple 目标后端实现门禁；三者均保持 no-fallback 选择契约。 |
 | `npm run test:godot-ts-commercial-dev-workflow` | Godot 编辑器商业开发链路 | 真实 Godot API dump、TS 脚本槽位、Inspector exports、原生导出和工具链门禁 |
 | `npm run test:godot-ts-editor-debugger-commercial` | 编辑器 TS 诊断与调试协议商业基线 | source map、console、diagnostics、debug protocol 和 ScriptLanguage 调试快照 |
 | `npm run test:godot-ts-debugger-editor-panel` | 编辑器调试工作台 UI 基线 | bottom panel、断点列表、console、diagnostics、debug hits 和变量快照视图 |
@@ -72,8 +72,8 @@
 | --- | --- | --- |
 | `ios-device` | pending-target-device | 需要 iOS 目标设备完成导出、启动、日志诊断和 smoke 验收。 |
 | `macos-runner` | pending-runner | 需要 macOS runner 或目标机执行 macOS/iOS 相关导出验收。 |
-| `v8-backend` | not-implemented | V8 仍是后续原生 JS runtime 后端实装项，当前不能作为可选商业完成后端。 |
-| `jsc-backend` | not-implemented | JavaScriptCore 仍是后续原生 JS runtime 后端实装项，当前不能作为可选商业完成后端。 |
+| `v8-dependency-validation` | implemented-awaiting-sdk-validation | V8 原生 JS runtime 后端已有真实适配类、selector 接入和静态运行门禁；最终闭合仍需 V8 SDK 依赖、目标构建和 TS dispatch smoke 证据。 |
+| `jsc-target-validation` | implemented-awaiting-target-validation | JavaScriptCore 原生 JS runtime 后端已有真实适配类、Apple framework 构建接入和静态运行门禁；最终闭合仍需 iOS/macOS runner 构建、启动和 TS dispatch smoke 证据。 |
 
 ## 声明策略
 
@@ -81,4 +81,4 @@
 - 完整最终商业级全平台闭合：不可声明
 - 最终闭合仍需：
   - iOS/macOS 目标平台验收
-  - 若要求 Puerts 级多后端，则 V8/JSC 至少一个后端完成真实构建与运行门禁
+  - 若要求 Puerts 级多后端，则 V8 后端仍需完成真实构建与运行门禁；JavaScriptCore 仍需 Apple runner 目标证据

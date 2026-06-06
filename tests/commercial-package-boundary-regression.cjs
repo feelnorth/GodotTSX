@@ -10,6 +10,13 @@ const { buildMiniGameJsResources } = require("../tools/build-minigame-js-resourc
 const { scanCommercialBoundary } = require("../tools/commercial-boundary/scan-commercial-boundary.cjs");
 
 const root = path.resolve(__dirname, "..");
+const minigameResourceBuilderSource = fs.readFileSync(
+  path.join(root, "tools/build-minigame-js-resources/build-minigame-js-resources.cjs"),
+  "utf8",
+);
+
+assert.match(minigameResourceBuilderSource, /npm\.cmd"[\s\S]*"exec"[\s\S]*"--"[\s\S]*"tsc"/);
+assert.match(minigameResourceBuilderSource, /command: "npm"[\s\S]*"exec"[\s\S]*"--"[\s\S]*"tsc"/);
 
 const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), "commercial-boundary-"));
 

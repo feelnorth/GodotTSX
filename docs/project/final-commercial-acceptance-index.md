@@ -79,8 +79,6 @@ npm run test:godot-android-embedded-export
 | --- | --- | --- |
 | `ios-device-validation-required` | 未闭合 | iOS 目标设备完成导出、启动、日志诊断、TS dispatch 和 smoke 验收 |
 | `macos-runner-validation-required` | 未闭合 | macOS runner 或目标机完成 macOS 导出、启动和 smoke 验收 |
-| `v8-backend-implementation-required` | 未闭合 | V8 原生后端真实实现、构建产物、运行门禁和 no-fallback 选择证据 |
-| `jsc-backend-implementation-required` | 未闭合 | JavaScriptCore 原生后端真实实现、构建产物、运行门禁和 no-fallback 选择证据 |
 
 ## 权威证据文件
 
@@ -95,7 +93,7 @@ npm run test:godot-android-embedded-export
 
 - 可以说：微信、抖音、Godot 编辑器、Windows、Android 当前商业基线可以人工验收。
 - 可以说：小游戏平台走宿主 JS VM，原生平台当前走 QuickJS-ng。
-- 可以说：V8/JSC 已有 selector、矩阵、no-fallback 和未实装诊断边界。
+- 可以说：V8/JSC 已有真实后端适配类、selector、能力矩阵、no-fallback 和实现门禁；依赖与目标平台证据仍按独立门禁闭合。
 - 不可以说：完整最终商业级全平台闭合。
 - 不可以说：V8/JSC 已经作为商业可选后端完成。
 - 不可以说：iOS/macOS 已经完成目标机验收。

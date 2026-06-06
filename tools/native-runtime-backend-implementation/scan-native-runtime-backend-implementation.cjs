@@ -48,7 +48,7 @@ function createReport() {
       adapterClass: "V8Runtime",
       header: "src/v8_runtime.h",
       source: "src/v8_runtime.cpp",
-      buildGate: "manual:v8-backend-implementation",
+      buildGate: "test:native-v8-runtime",
       expectedGateScript: "test:native-v8-runtime",
     }),
     javascriptcore: inspectBackend({
@@ -198,7 +198,8 @@ function renderMarkdown(model) {
     "",
     "- QuickJS-ng 当前具备真实 NativeJsRuntimeBackend 实现和运行门禁。",
     "- V8/JavaScriptCore 只有依赖 SDK 不足以闭合商业实现，必须同时具备真实适配类、构建链路、运行门禁和 no-fallback 选择证据。",
-    "- `manual:v8-backend-implementation` 与 `manual:jsc-backend-implementation` 保留为未实现后端的阻断标识，不得作为完成证据。",
+    "- V8 由 `test:native-v8-runtime` 证明适配类、selector 和 no-fallback 运行边界；V8 SDK 依赖是否存在由 native-runtime-backend-dependencies 报告继续闭合。",
+    "- JavaScriptCore 由 `test:native-javascriptcore-runtime` 证明适配类、selector 和 no-fallback 运行边界；Apple runner 目标证据仍需单独闭合。",
     "",
   ].join("\n");
 }

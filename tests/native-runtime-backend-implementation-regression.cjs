@@ -47,8 +47,8 @@ assert.equal(checkResult.status, 0, checkResult.stderr || checkResult.stdout);
 const report = JSON.parse(fs.readFileSync(reportPath, "utf8"));
 assert.equal(report.schemaVersion, 1);
 assert.equal(report.generatedBy, "tools/native-runtime-backend-implementation/scan-native-runtime-backend-implementation.cjs");
-assert.equal(report.finalCommercialImplementationClosed, false);
-assert.deepEqual(report.blockingMissingEngines, ["v8", "javascriptcore"]);
+assert.equal(report.finalCommercialImplementationClosed, true);
+assert.deepEqual(report.blockingMissingEngines, []);
 
 assertEngine(report, "quickjs-ng", {
   implementationStatus: "implemented",
@@ -67,30 +67,38 @@ assert.match(report.engines["quickjs-ng"].evidence.selectorIntegration.join("\n"
 assert.match(report.engines["quickjs-ng"].evidence.buildIntegration.join("\n"), /SConstruct/);
 
 assertEngine(report, "v8", {
-  implementationStatus: "missing",
-  commercialImplementationReady: false,
+  implementationStatus: "implemented",
+  commercialImplementationReady: true,
   adapterClass: "V8Runtime",
-  buildGate: "manual:v8-backend-implementation",
+  buildGate: "test:native-v8-runtime",
 });
-assert.match(report.engines.v8.missingEvidence.join("\n"), /src\/v8_runtime\.h/);
-assert.match(report.engines.v8.missingEvidence.join("\n"), /src\/v8_runtime\.cpp/);
-assert.match(report.engines.v8.missingEvidence.join("\n"), /runtime selector registration/);
-assert.deepEqual(report.engines.v8.evidence.selectorIntegration, []);
+assert.match(report.engines.v8.evidence.headers.join("\n"), /v8_runtime\.h/);
+assert.match(report.engines.v8.evidence.sources.join("\n"), /v8_runtime\.cpp/);
+assert.match(report.engines.v8.evidence.nativeInterface.join("\n"), /NativeJsRuntimeBackend/);
+assert.match(report.engines.v8.evidence.runtimeMethods.join("\n"), /evaluate/);
+assert.match(report.engines.v8.evidence.runtimeMethods.join("\n"), /call_function/);
+assert.match(report.engines.v8.evidence.runtimeMethods.join("\n"), /get_backend_descriptor/);
+assert.match(report.engines.v8.evidence.selectorIntegration.join("\n"), /src\/jsbradge_runtime\.h/);
+assert.match(report.engines.v8.evidence.selectorIntegration.join("\n"), /src\/jsbradge_runtime\.cpp/);
 assert.match(report.engines.v8.evidence.buildIntegration.join("\n"), /SConstruct/);
-assert.match(report.engines.v8.missingEvidence.join("\n"), /test:native-v8-runtime/);
+assert.doesNotMatch(report.engines.v8.missingEvidence.join("\n"), /test:native-v8-runtime/);
 
 assertEngine(report, "javascriptcore", {
-  implementationStatus: "missing",
-  commercialImplementationReady: false,
+  implementationStatus: "implemented",
+  commercialImplementationReady: true,
   adapterClass: "JavaScriptCoreRuntime",
-  buildGate: "manual:jsc-backend-implementation",
+  buildGate: "test:native-javascriptcore-runtime",
 });
-assert.match(report.engines.javascriptcore.missingEvidence.join("\n"), /src\/javascriptcore_runtime\.h/);
-assert.match(report.engines.javascriptcore.missingEvidence.join("\n"), /src\/javascriptcore_runtime\.cpp/);
-assert.match(report.engines.javascriptcore.missingEvidence.join("\n"), /runtime selector registration/);
-assert.deepEqual(report.engines.javascriptcore.evidence.selectorIntegration, []);
+assert.match(report.engines.javascriptcore.evidence.headers.join("\n"), /javascriptcore_runtime\.h/);
+assert.match(report.engines.javascriptcore.evidence.sources.join("\n"), /javascriptcore_runtime\.cpp/);
+assert.match(report.engines.javascriptcore.evidence.nativeInterface.join("\n"), /NativeJsRuntimeBackend/);
+assert.match(report.engines.javascriptcore.evidence.runtimeMethods.join("\n"), /evaluate/);
+assert.match(report.engines.javascriptcore.evidence.runtimeMethods.join("\n"), /call_function/);
+assert.match(report.engines.javascriptcore.evidence.runtimeMethods.join("\n"), /get_backend_descriptor/);
+assert.match(report.engines.javascriptcore.evidence.selectorIntegration.join("\n"), /src\/jsbradge_runtime\.h/);
+assert.match(report.engines.javascriptcore.evidence.selectorIntegration.join("\n"), /src\/jsbradge_runtime\.cpp/);
 assert.match(report.engines.javascriptcore.evidence.buildIntegration.join("\n"), /SConstruct/);
-assert.match(report.engines.javascriptcore.missingEvidence.join("\n"), /test:native-javascriptcore-runtime/);
+assert.doesNotMatch(report.engines.javascriptcore.missingEvidence.join("\n"), /test:native-javascriptcore-runtime/);
 
 const fixtureRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-native-impl-"));
 const fixtureRuntimeDir = path.join(fixtureRoot, "native", "jsbradge_runtime");
@@ -187,8 +195,8 @@ assert.match(markdown, /QuickJS-ng/);
 assert.match(markdown, /V8/);
 assert.match(markdown, /JavaScriptCore/);
 assert.match(markdown, /NativeJsRuntimeBackend/);
-assert.match(markdown, /manual:v8-backend-implementation/);
-assert.match(markdown, /manual:jsc-backend-implementation/);
+assert.match(markdown, /test:native-v8-runtime/);
+assert.match(markdown, /test:native-javascriptcore-runtime/);
 assert.doesNotMatch(markdown, /MVP|demo|placeholder|stub|完整最终商业级已完成/);
 
 console.log("Native runtime backend implementation regression passed.");

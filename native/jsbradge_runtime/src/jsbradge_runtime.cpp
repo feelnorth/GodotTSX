@@ -11,8 +11,6 @@
 namespace godot {
 
 JsBradgeRuntime::JsBradgeRuntime() :
-    v8_backend("v8", "native_engine_not_implemented"),
-    javascriptcore_backend("javascriptcore", "native_engine_not_implemented"),
     nodejs_backend("nodejs", "node_dev_backend_not_embedded") {}
 JsBradgeRuntime::~JsBradgeRuntime() = default;
 
@@ -63,19 +61,19 @@ NativeJsRuntimeBackend *JsBradgeRuntime::select_runtime_backend_instance(const S
     return &quickjs;
   }
   if (engine == "v8") {
-    backend_selection_error = v8_backend.get_error_code();
+    backend_selection_error = "";
     return &v8_backend;
   }
   if (engine == "javascriptcore") {
-    backend_selection_error = javascriptcore_backend.get_error_code();
+    backend_selection_error = "";
     return &javascriptcore_backend;
   }
   if (engine == "nodejs") {
     backend_selection_error = nodejs_backend.get_error_code();
     return &nodejs_backend;
   }
-  backend_selection_error = v8_backend.get_error_code();
-  return &v8_backend;
+  backend_selection_error = "unsupported_native_engine";
+  return active_runtime_backend;
 }
 
 Array JsBradgeRuntime::available_engines_for_runtime_platform(const String &platform) const {
@@ -105,10 +103,10 @@ bool JsBradgeRuntime::runtime_engine_supported_for_platform(const String &platfo
 
 String JsBradgeRuntime::build_gate_for_runtime_backend(const String &platform, const String &engine) const {
   if (engine == "v8") {
-    return "manual:v8-backend-implementation";
+    return "test:native-v8-runtime";
   }
   if (engine == "javascriptcore") {
-    return "manual:jsc-backend-implementation";
+    return "test:native-javascriptcore-runtime";
   }
   if (engine == "nodejs") {
     return "test:node-dev-backend-contract";

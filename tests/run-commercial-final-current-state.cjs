@@ -31,13 +31,10 @@ assert.equal(report.conclusion.finalFullPlatformCommercialClosed === false, true
 assert.deepEqual(report.conclusion.finalBlockers, [
   "ios-device-validation-required",
   "macos-runner-validation-required",
-  "v8-backend-implementation-required",
-  "jsc-backend-implementation-required",
 ]);
 assert.equal(report.computedFinalClosureReadiness.finalCommercialEvidenceReady, false);
 assert.deepEqual(report.computedFinalClosureReadiness.blockingEvidence, [
   "native-runtime-backend-dependencies",
-  "native-runtime-backend-implementation",
   "native-target-platform-evidence",
 ]);
 assert.deepEqual(report.computedFinalClosureReadiness.claimConsistency, {

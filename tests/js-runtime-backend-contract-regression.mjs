@@ -76,33 +76,27 @@ assert.deepEqual(
   ]),
   [
     ["quickjs-ng", true, true, "default-native-commercial"],
-    ["v8", false, false, "no-fallback"],
-    ["javascriptcore", false, false, "no-fallback"],
+    ["v8", true, false, "no-fallback"],
+    ["javascriptcore", true, true, "no-fallback"],
   ],
 );
 assert.equal(nativeCapabilities[0].defaultEngine, true);
-assert.match(nativeCapabilities[1].reason, /not implemented/i);
-assert.match(nativeCapabilities[2].reason, /not implemented/i);
+assert.match(nativeCapabilities[1].reason, /JSBRADGE_WITH_V8/i);
+assert.match(nativeCapabilities[2].reason, /Apple target platforms/i);
 assert.deepEqual(assertNativeRuntimeEngineImplemented("quickjs-ng"), {
   ok: true,
   engine: "quickjs-ng",
   selectionPolicy: "default-native-commercial",
 });
 assert.deepEqual(assertNativeRuntimeEngineImplemented("v8"), {
-  ok: false,
+  ok: true,
   engine: "v8",
-  errorCode: "native_engine_not_implemented",
   selectionPolicy: "no-fallback",
-  fallbackAllowed: false,
-  commercialSelectable: false,
 });
 assert.deepEqual(assertNativeRuntimeEngineImplemented("javascriptcore"), {
-  ok: false,
+  ok: true,
   engine: "javascriptcore",
-  errorCode: "native_engine_not_implemented",
   selectionPolicy: "no-fallback",
-  fallbackAllowed: false,
-  commercialSelectable: false,
 });
 
 assert.deepEqual(validateRuntimeBackendDescriptor({

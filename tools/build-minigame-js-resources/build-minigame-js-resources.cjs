@@ -105,11 +105,14 @@ function createTscCandidates(root) {
   const localBin = path.join(root, "node_modules", ".bin");
   if (process.platform === "win32") {
     pushExistingCommand(candidates, path.join(localBin, "tsc.cmd"));
+    candidates.push({ command: "npm.cmd", args: ["exec", "--", "tsc"] });
+    candidates.push({ command: "npm", args: ["exec", "--", "tsc"] });
     candidates.push({ command: "tsc.cmd", args: [] });
     candidates.push({ command: "cmd.exe", args: ["/d", "/s", "/c", "tsc"] });
     candidates.push({ command: "tsc", args: [] });
   } else {
     pushExistingCommand(candidates, path.join(localBin, "tsc"));
+    candidates.push({ command: "npm", args: ["exec", "--", "tsc"] });
     candidates.push({ command: "tsc", args: [] });
   }
   return candidates;

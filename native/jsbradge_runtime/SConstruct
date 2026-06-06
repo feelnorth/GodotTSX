@@ -38,6 +38,7 @@ if str(platform_name) == "android":
     )
     library = env.SharedLibrary(target=target_path, source=sources)
 elif str(platform_name) == "ios":
+    env.Append(FRAMEWORKS=["JavaScriptCore"])
     ios_simulator = str(ARGUMENTS.get("ios_simulator", env.get("ios_simulator", "no"))) == "yes"
     ios_suffix = ".simulator" if ios_simulator else ""
     target_path = os.path.join(
@@ -53,6 +54,7 @@ elif str(platform_name) == "ios":
     )
     library = env.StaticLibrary(target=target_path, source=sources)
 elif str(platform_name) == "macos":
+    env.Append(FRAMEWORKS=["JavaScriptCore"])
     target_path = os.path.join(
         "..",
         "..",

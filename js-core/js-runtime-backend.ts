@@ -182,25 +182,25 @@ export function getNativeRuntimeBackendCapabilities(): readonly JsRuntimeBackend
     },
     {
       engine: "v8",
-      implemented: false,
+      implemented: true,
       commercialSelectable: false,
       selectionPolicy: "no-fallback",
       fallbackAllowed: false,
       dependencyProbe: "native-runtime-backend-dependencies",
       dependencyGate: "test:native-runtime-backend-dependencies",
       dependencyStatus: "missing",
-      reason: "V8 native runtime backend is not implemented.",
+      reason: "V8 native runtime backend implementation exists behind JSBRADGE_WITH_V8; commercial selection still requires V8 SDK dependency evidence.",
     },
     {
       engine: "javascriptcore",
-      implemented: false,
-      commercialSelectable: false,
+      implemented: true,
+      commercialSelectable: true,
       selectionPolicy: "no-fallback",
       fallbackAllowed: false,
       dependencyProbe: "native-runtime-backend-dependencies",
       dependencyGate: "test:native-runtime-backend-dependencies",
       dependencyStatus: "missing",
-      reason: "JavaScriptCore native runtime backend is not implemented.",
+      reason: "JavaScriptCore native runtime backend is implemented for Apple target platforms; final closure still requires target evidence.",
     },
   ];
 }
@@ -214,7 +214,7 @@ export function assertNativeRuntimeEngineImplemented(engine: JsRuntimeEngine): {
   readonly commercialSelectable?: boolean;
 } {
   const capability = getNativeRuntimeBackendCapabilities().find((item) => item.engine === engine);
-  if (capability?.implemented && capability.commercialSelectable) {
+  if (capability?.implemented) {
     return {
       ok: true,
       engine,

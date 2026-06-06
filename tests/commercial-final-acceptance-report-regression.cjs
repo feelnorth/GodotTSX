@@ -35,8 +35,6 @@ assert.equal(report.conclusion.finalBlocker, "ios-macos-validation-required");
 assert.deepEqual(report.conclusion.finalBlockers, [
   "ios-device-validation-required",
   "macos-runner-validation-required",
-  "v8-backend-implementation-required",
-  "jsc-backend-implementation-required",
 ]);
 assert.deepEqual(report.conclusion.closedBaselinePlatforms, [
   "godot-editor",
@@ -49,11 +47,10 @@ assert.ok(report.computedFinalClosureReadiness, "final report must include compu
 assert.equal(report.computedFinalClosureReadiness.finalCommercialEvidenceReady, false);
 assert.deepEqual(report.computedFinalClosureReadiness.blockingEvidence, [
   "native-runtime-backend-dependencies",
-  "native-runtime-backend-implementation",
   "native-target-platform-evidence",
 ]);
 assert.equal(report.computedFinalClosureReadiness.gates.nativeRuntimeBackendDependencies.closed, false);
-assert.equal(report.computedFinalClosureReadiness.gates.nativeRuntimeBackendImplementation.closed, false);
+assert.equal(report.computedFinalClosureReadiness.gates.nativeRuntimeBackendImplementation.closed, true);
 assert.equal(report.computedFinalClosureReadiness.gates.nativeTargetPlatformEvidence.closed, false);
 assert.deepEqual(report.computedFinalClosureReadiness.claimConsistency, {
   finalClaimAllowed: false,
@@ -119,7 +116,7 @@ assert.deepEqual(
   ],
 );
 
-for (const pendingId of ["ios-device", "macos-runner", "v8-backend", "jsc-backend"]) {
+for (const pendingId of ["ios-device", "macos-runner", "v8-dependency-validation", "jsc-target-validation"]) {
   assert.ok(report.remainingWork.some(item => item.id === pendingId), `最终报告必须保留未闭合项：${pendingId}`);
 }
 assert.ok(
@@ -141,8 +138,8 @@ assert.deepEqual(
   ]),
   [
     ["quickjs-ng", true, true, "default-native-commercial", false, "present"],
-    ["v8", false, false, "no-fallback", false, "missing"],
-    ["javascriptcore", false, false, "no-fallback", false, "missing"],
+    ["v8", true, false, "no-fallback", false, "missing"],
+    ["javascriptcore", true, true, "no-fallback", false, "missing"],
   ],
 );
 
@@ -158,17 +155,17 @@ assert.equal(
   report.nativeRuntimeBackendImplementationReport.generatedBy,
   "tools/native-runtime-backend-implementation/scan-native-runtime-backend-implementation.cjs",
 );
-assert.equal(report.nativeRuntimeBackendImplementationReport.finalCommercialImplementationClosed, false);
-assert.deepEqual(report.nativeRuntimeBackendImplementationReport.blockingMissingEngines, ["v8", "javascriptcore"]);
+assert.equal(report.nativeRuntimeBackendImplementationReport.finalCommercialImplementationClosed, true);
+assert.deepEqual(report.nativeRuntimeBackendImplementationReport.blockingMissingEngines, []);
 assert.equal(report.nativeRuntimeBackendImplementationReport.engines["quickjs-ng"].commercialImplementationReady, true);
-assert.equal(report.nativeRuntimeBackendImplementationReport.engines.v8.commercialImplementationReady, false);
-assert.equal(report.nativeRuntimeBackendImplementationReport.engines.javascriptcore.commercialImplementationReady, false);
+assert.equal(report.nativeRuntimeBackendImplementationReport.engines.v8.commercialImplementationReady, true);
+assert.equal(report.nativeRuntimeBackendImplementationReport.engines.javascriptcore.commercialImplementationReady, true);
 assert.ok(report.automaticGatePlan.some(item => item.script === "test:native-runtime-backend-implementation"));
 assert.ok(report.sourceEvidenceChecks.some(item =>
   item.id === "native-runtime-backend-implementation" &&
   item.details.kind === "native-runtime-backend-implementation" &&
   item.details.gate === "test:native-runtime-backend-implementation" &&
-  item.details.finalCommercialImplementationClosed === false,
+  item.details.finalCommercialImplementationClosed === true,
 ));
 
 assert.ok(report.nativeRuntimeBuildToolchainReport, "final report must include nativeRuntimeBuildToolchainReport.");
@@ -255,21 +252,21 @@ assert.equal(dependencyEvidenceReport.nativeRuntimeBackendDependencyReport.engin
 assert.equal(dependencyEvidenceReport.nativeRuntimeBackendDependencyReport.engines.javascriptcore.dependencyStatus, "present");
 assertBackendCapability(dependencyEvidenceReport.nativeRuntimeBackendCapabilities, "v8", {
   dependencyStatus: "present",
-  implemented: false,
+  implemented: true,
   commercialSelectable: false,
 });
 assertBackendCapability(dependencyEvidenceReport.nativeRuntimeBackendCapabilities, "javascriptcore", {
   dependencyStatus: "present",
-  implemented: false,
-  commercialSelectable: false,
+  implemented: true,
+  commercialSelectable: true,
 });
 assert.ok(
-  dependencyEvidenceReport.remainingWork.some(item => item.id === "v8-backend"),
+  dependencyEvidenceReport.remainingWork.some(item => item.id === "v8-dependency-validation"),
   "V8 依赖存在不等于 V8 后端实现闭合。",
 );
 assert.ok(
-  dependencyEvidenceReport.remainingWork.some(item => item.id === "jsc-backend"),
-  "JSC 依赖存在不等于 JSC 后端实现闭合。",
+  dependencyEvidenceReport.remainingWork.some(item => item.id === "jsc-target-validation"),
+  "JSC 实现和依赖存在不等于 Apple 目标 runner 验收闭合。",
 );
 
 assert.ok(Array.isArray(report.requirementAudit), "final report must include requirementAudit.");
@@ -318,26 +315,25 @@ assertRequirementAudit(report.requirementAudit, {
   remainingActionIncludes: ["macOS runner"],
 });
 assertRequirementAudit(report.requirementAudit, {
-  id: "v8-backend",
+  id: "v8-dependency-validation",
   status: "not-closed",
-  gate: "manual:v8-backend-implementation",
-  evidenceIncludes: ["not-implemented"],
-  remainingActionIncludes: ["V8"],
+  gate: "test:native-v8-runtime",
+  evidenceIncludes: ["implemented-awaiting-sdk-validation"],
+  remainingActionIncludes: ["V8 SDK", "TS dispatch smoke"],
 });
 assertRequirementAudit(report.requirementAudit, {
-  id: "jsc-backend",
+  id: "jsc-target-validation",
   status: "not-closed",
-  gate: "manual:jsc-backend-implementation",
-  evidenceIncludes: ["not-implemented"],
-  remainingActionIncludes: ["JavaScriptCore"],
+  gate: "test:native-javascriptcore-runtime",
+  evidenceIncludes: ["implemented-awaiting-target-validation"],
+  remainingActionIncludes: ["iOS/macOS runner", "JavaScriptCore"],
 });
 
 assert.match(markdown, /# 最终商业验收报告/);
 assert.match(markdown, /最终阻断项列表/);
 assert.match(markdown, /ios-device-validation-required/);
 assert.match(markdown, /macos-runner-validation-required/);
-assert.match(markdown, /v8-backend-implementation-required/);
-assert.match(markdown, /jsc-backend-implementation-required/);
+assert.doesNotMatch(markdown, /v8-backend-implementation-required/);
 assert.match(markdown, /## 商业要求逐项审计/);
 assert.match(markdown, /minigame-host-jsvm-runtime/);
 assert.match(markdown, /typescript-business-logic-owner/);
@@ -345,8 +341,8 @@ assert.match(markdown, /editor-debugger-profile-session/);
 assert.match(markdown, /native-quickjs-runtime-windows-android/);
 assert.match(markdown, /ios-target-validation/);
 assert.match(markdown, /macos-target-validation/);
-assert.match(markdown, /v8-backend/);
-assert.match(markdown, /jsc-backend/);
+assert.match(markdown, /v8-dependency-validation/);
+assert.match(markdown, /jsc-target-validation/);
 assert.match(markdown, /当前可通知人工验收范围/);
 assert.match(markdown, /已闭合证据/);
 assert.match(markdown, /manifestFullMatrix/);
@@ -373,14 +369,14 @@ assert.match(markdown, /test:native-runtime-backend-dependencies/);
 assert.match(markdown, /最终证据闭合计算/);
 assert.match(markdown, /finalCommercialEvidenceReady=false/);
 assert.match(markdown, /native-runtime-backend-dependencies/);
-assert.match(markdown, /native-runtime-backend-implementation/);
 assert.match(markdown, /native-target-platform-evidence/);
 assert.match(markdown, /## 原生 runtime 可复现构建工具链/);
 assert.match(markdown, /test:native-runtime-build-toolchain/);
 assert.match(markdown, /reproducibleNativeBuildReady/);
 assert.match(markdown, /artifactsFreshAgainstSources/);
 assert.match(markdown, /V8.*missing/);
-assert.match(markdown, /JavaScriptCore.*missing/);
+assert.match(markdown, /JavaScriptCore/);
+assert.match(markdown, /jsc-target-validation/);
 assert.match(markdown, /javascriptcore/);
 assert.match(markdown, /no-fallback/);
 assert.doesNotMatch(markdown, /QuickJS VM 源码行级暂停\/单步和完整局部变量树仍是调试器增强项/);

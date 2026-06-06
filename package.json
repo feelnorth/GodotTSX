@@ -31,6 +31,8 @@
     "test:minigame-commercial-manifest-contract": "node tests/minigame-commercial-manifest-contract-regression.cjs",
     "test:native-runtime-scaffold": "node tests/native-runtime-scaffold-regression.cjs",
     "test:native-quickjs-runtime": "node tests/native-quickjs-runtime-regression.cjs",
+    "test:native-javascriptcore-runtime": "node tests/native-javascriptcore-runtime-regression.cjs",
+    "test:native-v8-runtime": "node tests/native-v8-runtime-regression.cjs",
     "test:native-editor-runtime-dispatch": "node tests/native-editor-runtime-dispatch-regression.cjs",
     "test:native-script-language-scaffold": "node tests/native-script-language-scaffold-regression.cjs",
     "test:native-script-source-navigation": "node tests/native-script-source-navigation-regression.cjs",

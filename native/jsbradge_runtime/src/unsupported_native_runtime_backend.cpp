@@ -30,9 +30,6 @@ Dictionary UnsupportedNativeRuntimeBackend::get_backend_descriptor() const {
   } else if (engine_name == "javascriptcore") {
     descriptor["artifactKind"] = "system-framework";
     descriptor["buildGate"] = "manual:jsc-backend-implementation";
-  } else if (engine_name == "v8") {
-    descriptor["artifactKind"] = "gdextension-dynamic-library";
-    descriptor["buildGate"] = "manual:v8-backend-implementation";
   } else {
     descriptor["artifactKind"] = "gdextension-dynamic-library";
     descriptor["buildGate"] = "manual:unknown-native-backend-implementation";

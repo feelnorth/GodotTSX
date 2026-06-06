@@ -90,7 +90,7 @@ const boundary = {
     {
       script: "test:js-runtime-backend-contract",
       scope: "原生 JS 后端能力矩阵",
-      evidence: "QuickJS-ng 当前原生商业后端、V8/JSC 未实装且 no-fallback 的机器契约",
+      evidence: "QuickJS-ng 当前原生商业默认后端；V8 Windows/Android 目标后端实现门禁；JavaScriptCore Apple 目标后端实现门禁；三者均保持 no-fallback 选择契约。",
     },
     {
       script: "test:godot-ts-commercial-dev-workflow",
@@ -187,14 +187,14 @@ const boundary = {
       reason: "需要 macOS runner 或目标机执行 macOS/iOS 相关导出验收。",
     },
     {
-      id: "v8-backend",
-      status: "not-implemented",
-      reason: "V8 仍是后续原生 JS runtime 后端实装项，当前不能作为可选商业完成后端。",
+      id: "v8-dependency-validation",
+      status: "implemented-awaiting-sdk-validation",
+      reason: "V8 原生 JS runtime 后端已有真实适配类、selector 接入和静态运行门禁；最终闭合仍需 V8 SDK 依赖、目标构建和 TS dispatch smoke 证据。",
     },
     {
-      id: "jsc-backend",
-      status: "not-implemented",
-      reason: "JavaScriptCore 仍是后续原生 JS runtime 后端实装项，当前不能作为可选商业完成后端。",
+      id: "jsc-target-validation",
+      status: "implemented-awaiting-target-validation",
+      reason: "JavaScriptCore 原生 JS runtime 后端已有真实适配类、Apple framework 构建接入和静态运行门禁；最终闭合仍需 iOS/macOS runner 构建、启动和 TS dispatch smoke 证据。",
     },
   ],
   claimPolicy: {
@@ -202,7 +202,7 @@ const boundary = {
     canClaimFinalFullPlatformCommercialClosure: false,
     requiredFinalClosureEvidence: [
       "iOS/macOS 目标平台验收",
-      "若要求 Puerts 级多后端，则 V8/JSC 至少一个后端完成真实构建与运行门禁",
+      "若要求 Puerts 级多后端，则 V8 后端仍需完成真实构建与运行门禁；JavaScriptCore 仍需 Apple runner 目标证据",
     ],
   },
 };

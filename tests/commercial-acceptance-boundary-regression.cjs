@@ -136,7 +136,7 @@ for (const manualId of ["wechat-basketball", "douyin-basketball", "windows-baske
   assert.equal(item.status, "passed");
 }
 
-for (const pendingId of ["ios-device", "macos-runner", "v8-backend", "jsc-backend"]) {
+for (const pendingId of ["ios-device", "macos-runner", "v8-dependency-validation", "jsc-target-validation"]) {
   const item = boundary.notClosed.find(entry => entry.id === pendingId);
   assert.ok(item, `notClosed should include ${pendingId}`);
   assert.notEqual(item.status, "closed");
@@ -160,8 +160,8 @@ assert.match(markdown, /# 商业验收边界清单/);
 assert.match(markdown, /最终阻断项列表/);
 assert.match(markdown, /ios-device-validation-required/);
 assert.match(markdown, /macos-runner-validation-required/);
-assert.match(markdown, /v8-backend-implementation-required/);
-assert.match(markdown, /jsc-backend-implementation-required/);
+assert.doesNotMatch(markdown, /v8-backend-implementation-required/);
+assert.match(markdown, /v8-dependency-validation/);
 assert.match(markdown, /自动门禁/);
 assert.match(markdown, /test:js-runtime-backend-contract/);
 assert.match(markdown, /test:native-runtime-build-toolchain/);

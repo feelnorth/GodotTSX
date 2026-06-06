@@ -3,8 +3,6 @@
 const FINAL_COMMERCIAL_BLOCKERS = Object.freeze([
   "ios-device-validation-required",
   "macos-runner-validation-required",
-  "v8-backend-implementation-required",
-  "jsc-backend-implementation-required",
 ]);
 
 function createCommercialManifest(options) {

@@ -284,8 +284,8 @@ function buildRequirementAudit(sourceEvidenceChecks) {
   const macosTargetGate = findSourceEvidence(sourceEvidenceChecks, "macos-target-export-gate");
   const iosPending = findRemainingWork("ios-device");
   const macosPending = findRemainingWork("macos-runner");
-  const v8Pending = findRemainingWork("v8-backend");
-  const jscPending = findRemainingWork("jsc-backend");
+  const v8Pending = findRemainingWork("v8-dependency-validation");
+  const jscPending = findRemainingWork("jsc-target-validation");
 
   return [
     {
@@ -300,7 +300,7 @@ function buildRequirementAudit(sourceEvidenceChecks) {
         `主场景=${wechatManifest.details.mainScene}`,
       ].join("；"),
       manualEvidence: joinManualEvidence(["wechat-basketball", "douyin-basketball"]),
-      remainingAction: "无，当前微信/抖音商业基线已闭合；完整最终闭合仍受 iOS/macOS/V8/JSC 边界限制。",
+      remainingAction: "无，当前微信/抖音商业基线已闭合；完整最终闭合仍受 iOS/macOS 目标证据与 V8 后端限制。",
     },
     {
       id: "typescript-business-logic-owner",
@@ -363,20 +363,20 @@ function buildRequirementAudit(sourceEvidenceChecks) {
       remainingAction: "需要 macOS runner 或目标机执行导出、启动、日志诊断和 smoke 验收。",
     },
     {
-      id: "v8-backend",
+      id: "v8-dependency-validation",
       status: "not-closed",
-      gate: "manual:v8-backend-implementation",
+      gate: "test:native-v8-runtime",
       evidence: `${v8Pending.status}：${v8Pending.reason}`,
-      manualEvidence: "尚无 V8 后端真实构建、运行和调试一致性验收记录。",
-      remainingAction: "需要实装 V8 后端，并补齐构建、运行、调试协议和平台矩阵门禁。",
+      manualEvidence: "V8 后端适配类和 selector 已有静态门禁；尚无 V8 SDK 依赖、目标构建和 TS dispatch smoke 验收记录。",
+      remainingAction: "需要补齐 V8 SDK 依赖、目标构建、启动日志、TS dispatch smoke 和调试一致性证据。",
     },
     {
-      id: "jsc-backend",
+      id: "jsc-target-validation",
       status: "not-closed",
-      gate: "manual:jsc-backend-implementation",
+      gate: "test:native-javascriptcore-runtime",
       evidence: `${jscPending.status}：${jscPending.reason}`,
-      manualEvidence: "尚无 JavaScriptCore 后端真实构建、运行和调试一致性验收记录。",
-      remainingAction: "需要实装 JavaScriptCore 后端，并补齐构建、运行、调试协议和平台矩阵门禁。",
+      manualEvidence: "尚无 Apple 目标 runner 上的 JavaScriptCore 后端构建、启动和 TS dispatch smoke 验收记录。",
+      remainingAction: "需要在 iOS/macOS runner 上执行 JavaScriptCore 目标构建、启动日志诊断和 TS dispatch smoke。",
     },
   ];
 }

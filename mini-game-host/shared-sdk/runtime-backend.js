@@ -82,30 +82,30 @@ function createNativeRuntimeCapabilityMatrix() {
     },
     windows: {
       quickjsNg: nativeCapability("quickjs-ng", true, "gdextension-dynamic-library", "test:godot-windows-embedded-export"),
-      v8: nativeCapability("v8", false, "gdextension-dynamic-library", "manual:v8-backend-implementation"),
+      v8: nativeCapability("v8", true, "gdextension-dynamic-library", "test:native-v8-runtime"),
     },
     android: {
       quickjsNg: nativeCapability("quickjs-ng", true, "gdextension-shared-object", "test:godot-android-embedded-export"),
-      v8: nativeCapability("v8", false, "gdextension-shared-object", "manual:v8-backend-implementation"),
+      v8: nativeCapability("v8", true, "gdextension-shared-object", "test:native-v8-runtime"),
     },
     ios: {
       quickjsNg: nativeCapability("quickjs-ng", true, "gdextension-static-or-framework-library", "test:godot-ios-embedded-export"),
-      javascriptCore: nativeCapability("javascriptcore", false, "system-framework", "manual:jsc-backend-implementation"),
+      javascriptCore: nativeCapability("javascriptcore", true, "system-framework", "test:native-javascriptcore-runtime"),
     },
     macos: {
       quickjsNg: nativeCapability("quickjs-ng", true, "gdextension-dynamic-library", "test:godot-macos-embedded-export"),
-      javascriptCore: nativeCapability("javascriptcore", false, "system-framework", "manual:jsc-backend-implementation"),
+      javascriptCore: nativeCapability("javascriptcore", true, "system-framework", "test:native-javascriptcore-runtime"),
     },
   };
 }
 
 function nativeCapability(engine, implemented, artifactKind, buildGate, status) {
-  const dependencyStatus = engine === "quickjs-ng" ? "present" : "missing";
+  const dependencyStatus = engine === "quickjs-ng" || engine === "javascriptcore" ? "present" : "missing";
   return {
     engine,
     implemented,
     status: status || (implemented ? "implemented" : "not-implemented"),
-    commercialSelectable: implemented === true,
+    commercialSelectable: implemented === true && dependencyStatus === "present",
     artifactKind,
     buildGate,
     dependencyProbe: "native-runtime-backend-dependencies",

@@ -14,8 +14,8 @@ const matrix = runtimeBackend.createNativeRuntimeCapabilityMatrix();
 assert.equal(matrix.editor.quickjsNg.implemented, true);
 assert.equal(matrix.windows.quickjsNg.implemented, true);
 assert.equal(matrix.android.quickjsNg.implemented, true);
-assert.equal(matrix.ios.javascriptCore.implemented, false);
-assert.equal(matrix.macos.javascriptCore.implemented, false);
+assert.equal(matrix.ios.javascriptCore.implemented, true);
+assert.equal(matrix.macos.javascriptCore.implemented, true);
 
 for (const [platform, capabilities] of Object.entries(matrix)) {
   for (const capability of Object.values(capabilities)) {
@@ -28,8 +28,12 @@ for (const [platform, capabilities] of Object.entries(matrix)) {
       assert.ok(packageJson.scripts[capability.buildGate], `${platform}:${capability.engine} buildGate must reference an existing npm script or use manual:*`);
     }
     if (capability.implemented) {
-      assert.equal(capability.commercialSelectable, true, `${platform}:${capability.engine} should be selectable when implemented.`);
       assert.equal(capability.status, "implemented");
+      if (capability.dependencyStatus === "present") {
+        assert.equal(capability.commercialSelectable, true, `${platform}:${capability.engine} should be selectable when implemented dependencies are present.`);
+      } else {
+        assert.equal(capability.commercialSelectable, false, `${platform}:${capability.engine} must not be selectable before dependencies are present.`);
+      }
     } else {
       assert.equal(capability.commercialSelectable, false, `${platform}:${capability.engine} must not be selectable before implementation.`);
       assert.match(capability.status, /not-implemented|planned/);
@@ -44,8 +48,26 @@ assert.equal(windowsQuickjsManifest.commercialSelectable, true);
 assert.equal(windowsQuickjsManifest.artifactKind, "gdextension-dynamic-library");
 assert.equal(windowsQuickjsManifest.buildGate, "test:godot-windows-embedded-export");
 
-assertNativeEngineNotImplemented("windows", "v8", "manual:v8-backend-implementation");
-assertNativeEngineNotImplemented("ios", "javascriptcore", "manual:jsc-backend-implementation");
+const windowsV8Manifest = runtimeBackend.createNativeRuntimeBackendManifest({ platform: "windows", engine: "v8" });
+assert.equal(windowsV8Manifest.selectionPolicy, "no-fallback");
+assert.equal(windowsV8Manifest.fallbackApplied, false);
+assert.equal(windowsV8Manifest.commercialSelectable, false);
+assert.equal(windowsV8Manifest.artifactKind, "gdextension-dynamic-library");
+assert.equal(windowsV8Manifest.buildGate, "test:native-v8-runtime");
+
+const androidV8Manifest = runtimeBackend.createNativeRuntimeBackendManifest({ platform: "android", engine: "v8" });
+assert.equal(androidV8Manifest.selectionPolicy, "no-fallback");
+assert.equal(androidV8Manifest.fallbackApplied, false);
+assert.equal(androidV8Manifest.commercialSelectable, false);
+assert.equal(androidV8Manifest.artifactKind, "gdextension-shared-object");
+assert.equal(androidV8Manifest.buildGate, "test:native-v8-runtime");
+
+const iosJscManifest = runtimeBackend.createNativeRuntimeBackendManifest({ platform: "ios", engine: "javascriptcore" });
+assert.equal(iosJscManifest.selectionPolicy, "no-fallback");
+assert.equal(iosJscManifest.fallbackApplied, false);
+assert.equal(iosJscManifest.commercialSelectable, true);
+assert.equal(iosJscManifest.artifactKind, "system-framework");
+assert.equal(iosJscManifest.buildGate, "test:native-javascriptcore-runtime");
 
 assert.ok(fs.existsSync(docsPath), "原生 runtime 后端扩展契约文档必须存在。");
 const docs = fs.readFileSync(docsPath, "utf8");
