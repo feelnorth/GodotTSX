@@ -60,6 +60,10 @@ assert.deepEqual(boundary.sourceEvidence.nativeExportGates, {
   macosStaticGate: "test:macos-embedded-runtime",
   macosTargetExportGate: "test:godot-macos-embedded-export",
 });
+assert.deepEqual(boundary.sourceEvidence.nativeRuntimeBuildToolchain, {
+  report: ".generated-checks/native-runtime-build-toolchain/native-runtime-build-toolchain.json",
+  gate: "test:native-runtime-build-toolchain",
+});
 
 const wechatManifest = readJson(boundary.sourceEvidence.wechatPackageManifest);
 const douyinManifest = readJson(boundary.sourceEvidence.douyinPackageManifest);
@@ -111,6 +115,7 @@ for (const requiredGate of [
   "test:godot-ts-editor-debugger-commercial",
   "test:godot-ts-debugger-editor-panel",
   "test:native-runtime-backend-dependencies",
+  "test:native-runtime-build-toolchain",
   "test:commercial-startup-diagnostics",
   "test:macos-embedded-runtime",
   "test:godot-native-runtime-stability",
@@ -154,6 +159,8 @@ assert.match(markdown, /v8-backend-implementation-required/);
 assert.match(markdown, /jsc-backend-implementation-required/);
 assert.match(markdown, /自动门禁/);
 assert.match(markdown, /test:js-runtime-backend-contract/);
+assert.match(markdown, /test:native-runtime-build-toolchain/);
+assert.match(markdown, /原生 runtime 构建工具链/);
 assert.match(markdown, /原生 JS 后端能力矩阵/);
 assert.match(markdown, /人工验收/);
 assert.match(markdown, /manifestFullMatrix/);

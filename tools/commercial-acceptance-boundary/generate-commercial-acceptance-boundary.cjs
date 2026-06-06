@@ -37,6 +37,10 @@ const boundary = {
       macosStaticGate: "test:macos-embedded-runtime",
       macosTargetExportGate: "test:godot-macos-embedded-export",
     },
+    nativeRuntimeBuildToolchain: {
+      report: ".generated-checks/native-runtime-build-toolchain/native-runtime-build-toolchain.json",
+      gate: "test:native-runtime-build-toolchain",
+    },
     nativeTargetPlatformEvidence: {
       template: "docs/project/native-target-platform-evidence-template.json",
       documentation: "docs/project/native-target-platform-evidence.md",
@@ -108,6 +112,11 @@ const boundary = {
       script: "test:native-runtime-backend-dependencies",
       scope: "原生 JS Runtime 后端依赖探测",
       evidence: "QuickJS-ng 源码依赖存在，V8/JavaScriptCore 缺少本项目可构建依赖时保持非商业可选。",
+    },
+    {
+      script: "test:native-runtime-build-toolchain",
+      scope: "原生 runtime 可复现构建工具链与 artifact 新鲜度",
+      evidence: "Python/SCons/godot-cpp、native 源码清单、Windows/Android artifact SHA256 与源码 mtime 新鲜度报告。",
     },
     {
       script: "test:macos-embedded-runtime",
@@ -223,6 +232,8 @@ function renderMarkdown(model) {
     `| Android APK | \`${model.sourceEvidence.nativeArtifacts.androidApk}\` |`,
     `| macOS 导出静态门禁 | \`npm run ${model.sourceEvidence.nativeExportGates.macosStaticGate}\` |`,
     `| macOS 目标机导出门禁 | \`npm run ${model.sourceEvidence.nativeExportGates.macosTargetExportGate}\` |`,
+    `| 原生 runtime 构建工具链报告 | \`${model.sourceEvidence.nativeRuntimeBuildToolchain.report}\` |`,
+    `| 原生 runtime 构建工具链门禁 | \`npm run ${model.sourceEvidence.nativeRuntimeBuildToolchain.gate}\` |`,
     `| iOS/macOS 证据包模板 | \`${model.sourceEvidence.nativeTargetPlatformEvidence.template}\` |`,
     `| iOS/macOS 证据包说明 | \`${model.sourceEvidence.nativeTargetPlatformEvidence.documentation}\` |`,
     `| iOS/macOS 证据包报告 | \`${model.sourceEvidence.nativeTargetPlatformEvidence.report}\` |`,

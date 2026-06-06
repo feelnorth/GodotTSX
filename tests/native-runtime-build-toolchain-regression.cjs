@@ -1,0 +1,85 @@
+#!/usr/bin/env node
+"use strict";
+
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const root = path.resolve(__dirname, "..");
+const packageJson = readJson("package.json");
+const scannerPath = path.join(root, "tools", "native-runtime-build-toolchain", "scan-native-runtime-build-toolchain.cjs");
+const reportPath = ".generated-checks/native-runtime-build-toolchain/native-runtime-build-toolchain.json";
+const markdownPath = ".generated-checks/native-runtime-build-toolchain/native-runtime-build-toolchain.md";
+
+assert.equal(
+  packageJson.scripts["generate:native-runtime-build-toolchain"],
+  "node tools/native-runtime-build-toolchain/scan-native-runtime-build-toolchain.cjs",
+);
+assert.equal(
+  packageJson.scripts["test:native-runtime-build-toolchain"],
+  "node tools/native-runtime-build-toolchain/scan-native-runtime-build-toolchain.cjs && node tools/native-runtime-build-toolchain/scan-native-runtime-build-toolchain.cjs --check && node tests/native-runtime-build-toolchain-regression.cjs",
+);
+assert.ok(fs.existsSync(scannerPath), "native runtime build toolchain scanner must exist.");
+assert.ok(fs.existsSync(path.join(root, reportPath)), "native runtime build toolchain JSON report must exist.");
+assert.ok(fs.existsSync(path.join(root, markdownPath)), "native runtime build toolchain Markdown report must exist.");
+
+const report = readJson(reportPath);
+assert.equal(report.schemaVersion, 1);
+assert.equal(report.generatedBy, "tools/native-runtime-build-toolchain/scan-native-runtime-build-toolchain.cjs");
+assert.equal(typeof report.reproducibleNativeBuildReady, "boolean");
+assert.equal(typeof report.toolchainReady, "boolean");
+assert.equal(typeof report.artifactsFreshAgainstSources, "boolean");
+assert.ok(Array.isArray(report.blockingReasons), "report must include blockingReasons.");
+
+assert.equal(report.tools.python.kind, "python");
+assert.equal(typeof report.tools.python.available, "boolean");
+assert.ok(Array.isArray(report.tools.python.candidates));
+assert.equal(report.tools.scons.kind, "scons");
+assert.equal(typeof report.tools.scons.available, "boolean");
+assert.ok(Array.isArray(report.tools.scons.candidates));
+
+assert.equal(report.godotCpp.path, ".tools/godot-cpp/SConstruct");
+assert.equal(report.godotCpp.exists, true);
+assert.equal(report.nativeRuntime.sconstruct, "native/jsbradge_runtime/SConstruct");
+assert.ok(report.nativeRuntime.sources.includes("native/jsbradge_runtime/src/jsbradge_runtime.cpp"));
+assert.ok(report.nativeRuntime.sources.includes("native/jsbradge_runtime/src/unsupported_native_runtime_backend.cpp"));
+assert.ok(report.nativeRuntime.sources.includes("native/jsbradge_runtime/src/unsupported_native_runtime_backend.h"));
+assert.ok(report.nativeRuntime.sources.every(source => fs.existsSync(path.join(root, source))), "all reported native runtime sources must exist.");
+
+for (const artifactId of ["windowsReleaseDll", "windowsDebugDll", "androidReleaseSo"]) {
+  const artifact = report.artifacts[artifactId];
+  assert.ok(artifact, `missing artifact report: ${artifactId}`);
+  assert.equal(typeof artifact.exists, "boolean");
+  assert.equal(typeof artifact.freshAgainstSources, "boolean");
+  if (artifact.exists) {
+    assert.match(artifact.sha256, /^[0-9a-f]{64}$/);
+    assert.ok(artifact.sizeBytes > 0);
+    assert.ok(artifact.mtimeMs > 0);
+  }
+}
+
+if (!report.tools.python.available || !report.tools.scons.available) {
+  assert.equal(report.toolchainReady, false);
+  assert.equal(report.reproducibleNativeBuildReady, false);
+  assert.ok(report.blockingReasons.includes("native-build-toolchain-missing"));
+}
+
+if (!report.artifactsFreshAgainstSources) {
+  assert.equal(report.reproducibleNativeBuildReady, false);
+  assert.ok(report.blockingReasons.includes("native-artifacts-stale-or-missing"));
+}
+
+const markdown = fs.readFileSync(path.join(root, markdownPath), "utf8");
+assert.match(markdown, /# 原生 runtime 可复现构建工具链报告/);
+assert.match(markdown, /Python/);
+assert.match(markdown, /SCons/);
+assert.match(markdown, /godot-cpp/);
+assert.match(markdown, /unsupported_native_runtime_backend/);
+assert.match(markdown, /reproducibleNativeBuildReady/);
+assert.doesNotMatch(markdown, /完整最终商业级已完成|V8 已完成|JSC 已完成/);
+
+console.log("Native runtime build toolchain regression passed.");
+
+function readJson(relativePath) {
+  return JSON.parse(fs.readFileSync(path.join(root, relativePath), "utf8"));
+}
