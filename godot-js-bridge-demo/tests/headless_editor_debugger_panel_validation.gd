@@ -42,6 +42,8 @@ func _init() -> void:
 		"_import_debug_config_profile_file",
 		"_on_export_profile_file_pressed",
 		"_on_import_profile_file_pressed",
+		"_on_export_debug_session_file_pressed",
+		"_export_debug_session_file",
 		"_on_set_breakpoint_pressed",
 		"_on_clear_breakpoints_pressed",
 		"_on_pause_pressed",
@@ -208,6 +210,11 @@ func _init() -> void:
 		printerr("editor_debugger_panel_profile_file_path_edit_missing")
 		quit(1)
 		return
+	var session_file_path_edit: LineEdit = panel.get("_session_file_path_edit")
+	if session_file_path_edit == null:
+		printerr("editor_debugger_panel_session_file_path_edit_missing")
+		quit(1)
+		return
 	var save_result: Dictionary = panel.call("_save_debug_config_profile", "validation-profile")
 	if not save_result.get("ok", false):
 		printerr("editor_debugger_panel_save_profile_failed:%s" % JSON.stringify(save_result))
@@ -309,12 +316,48 @@ func _init() -> void:
 		printerr("editor_debugger_panel_corrupt_profile_import_invalid:%s" % JSON.stringify(corrupt_import_result))
 		quit(1)
 		return
+	var session_path := "user://jsbradge-debugger-panel-session.json"
+	session_file_path_edit.text = session_path
+	panel.call("_on_export_debug_session_file_pressed")
+	var session_export_result: Dictionary = JSON.parse_string(panel.get("_summary_output").text.split("\n", false, 1)[1])
+	if not session_export_result.get("ok", false):
+		printerr("editor_debugger_panel_export_session_failed:%s" % JSON.stringify(session_export_result))
+		quit(1)
+		return
+	if session_export_result.get("schemaVersion", "") != "jsbradge-debug-session-file-v1":
+		printerr("editor_debugger_panel_export_session_schema_invalid:%s" % JSON.stringify(session_export_result))
+		quit(1)
+		return
+	var session_file := FileAccess.open(session_path, FileAccess.READ)
+	if session_file == null:
+		printerr("editor_debugger_panel_export_session_file_missing:%s" % session_path)
+		quit(1)
+		return
+	var session_payload: Dictionary = JSON.parse_string(session_file.get_as_text())
+	if session_payload.get("schemaVersion", "") != "jsbradge-debug-session-file-v1":
+		printerr("editor_debugger_panel_session_file_schema_invalid:%s" % JSON.stringify(session_payload))
+		quit(1)
+		return
+	if session_payload.get("debugConfig", {}).get("schemaVersion", "") != "jsbradge-debug-config-v1":
+		printerr("editor_debugger_panel_session_debug_config_missing:%s" % JSON.stringify(session_payload))
+		quit(1)
+		return
+	if session_payload.get("debugProtocolSnapshot", {}).get("protocolVersion", "") != "jsbradge-debug-v1":
+		printerr("editor_debugger_panel_session_protocol_snapshot_missing:%s" % JSON.stringify(session_payload))
+		quit(1)
+		return
+	if session_payload.get("debugProtocolSnapshot", {}).get("watchResults", {}).get("debugProtocolFeature", "") != "watch-expression-batch-readonly-evaluate":
+		printerr("editor_debugger_panel_session_watch_results_missing:%s" % JSON.stringify(session_payload))
+		quit(1)
+		return
 	if FileAccess.file_exists(profile_path):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(profile_path))
 	if FileAccess.file_exists(export_path):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(export_path))
 	if FileAccess.file_exists(corrupt_path):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(corrupt_path))
+	if FileAccess.file_exists(session_path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(session_path))
 
 	panel.queue_free()
 	print("editor_debugger_panel_validation_passed")

@@ -30,7 +30,7 @@
 | --- | --- | --- | --- |
 | `manifestFullMatrix` | closed-current-platform-baseline | `npm run test:minigame-commercial-manifest-contract` | 微信 `godot-js-bridge-demo/build/wechatgame/jsbradge.package.json#/commercialManifest`；抖音 `godot-js-bridge-demo/build/douyingame/jsbradge.package.json#/commercialManifest` |
 | `quickjsVmStepDebugger` | closed-current-platform-baseline | `npm run test:godot-ts-debugger-boundary-controls` | VM pause 调用栈、源码行 step、TS 源码行 VM breakpoint、hitCondition 断点策略矩阵和 QuickJS 原生 args/locals 只读快照已通过自动门禁。 quickjsVmDebugHook.localVariables nativeLocalsAvailable=true nativeLocalsCompleteness=args-and-locals-readonly-snapshot |
-| `editorPanelWatchSnapshot` | closed-current-platform-baseline | `npm run test:godot-ts-debugger-editor-panel` | 编辑器调试面板可导出包含 watchExpressions 和最近一次只读 watchResults 的 jsbradge-debug-v1 面板协议快照，并支持 jsbradge-debug-profile-file-v1 Profile 文件导入/导出和损坏文件结构化拒绝，供 headless/团队复现消费。 protocolFeature=editor-panel-watch-expression-snapshot watchResultFeature=watch-expression-batch-readonly-evaluate profileFileSchema=jsbradge-debug-profile-file-v1；面板协议快照证据，不声明为 V8 inspector 或 runtime 原生 watch store。 |
+| `editorPanelWatchSnapshot` | closed-current-platform-baseline | `npm run test:godot-ts-debugger-editor-panel` | 编辑器调试面板可导出包含 watchExpressions 和最近一次只读 watchResults 的 jsbradge-debug-v1 面板协议快照，支持 jsbradge-debug-profile-file-v1 Profile 文件导入/导出和损坏文件结构化拒绝，并支持 jsbradge-debug-session-file-v1 调试会话文件导出，供 headless/团队复现消费。 protocolFeature=editor-panel-watch-expression-snapshot watchResultFeature=watch-expression-batch-readonly-evaluate profileFileSchema=jsbradge-debug-profile-file-v1 sessionFileSchema=jsbradge-debug-session-file-v1；面板协议快照证据，不声明为 V8 inspector 或 runtime 原生 watch store。 |
 
 ## 自动门禁
 

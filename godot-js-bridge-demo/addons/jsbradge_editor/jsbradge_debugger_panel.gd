@@ -8,6 +8,7 @@ var _source_path_edit: LineEdit
 var _event_type_edit: LineEdit
 var _profile_name_edit: LineEdit
 var _profile_file_path_edit: LineEdit
+var _session_file_path_edit: LineEdit
 var _expression_edit: LineEdit
 var _line_spin: SpinBox
 var _column_spin: SpinBox
@@ -127,6 +128,12 @@ func _build_ui() -> void:
 	_profile_file_path_edit.custom_minimum_size.x = 220
 	controls_row.add_child(_profile_file_path_edit)
 
+	_session_file_path_edit = LineEdit.new()
+	_session_file_path_edit.placeholder_text = "Session 文件路径"
+	_session_file_path_edit.text = "user://jsbradge-debug-session.json"
+	_session_file_path_edit.custom_minimum_size.x = 220
+	controls_row.add_child(_session_file_path_edit)
+
 	var breakpoint_button := Button.new()
 	breakpoint_button.text = "设置断点"
 	breakpoint_button.pressed.connect(_on_set_breakpoint_pressed)
@@ -181,6 +188,11 @@ func _build_ui() -> void:
 	import_profile_file_button.text = "导入 Profile 文件"
 	import_profile_file_button.pressed.connect(_on_import_profile_file_pressed)
 	controls_row.add_child(import_profile_file_button)
+
+	var export_session_file_button := Button.new()
+	export_session_file_button.text = "导出 Session 文件"
+	export_session_file_button.pressed.connect(_on_export_debug_session_file_pressed)
+	controls_row.add_child(export_session_file_button)
 
 	var clear_breakpoint_button := Button.new()
 	clear_breakpoint_button.text = "清除选中断点"
@@ -455,6 +467,10 @@ func _on_export_profile_file_pressed() -> void:
 
 func _on_import_profile_file_pressed() -> void:
 	_write_json("debug_profile_file_import", _import_debug_config_profile_file(_profile_file_path_edit.text, _profile_name_edit.text))
+
+
+func _on_export_debug_session_file_pressed() -> void:
+	_write_json("debug_session_file_export", _export_debug_session_file(_session_file_path_edit.text))
 
 
 func _on_script_selected(_index: int) -> void:
@@ -911,6 +927,31 @@ func _import_debug_config_profile_file(file_path: String, override_profile_name 
 	if not save_result.get("ok", false):
 		return save_result
 	return {"ok": true, "profileName": imported_name, "path": normalized_path, "profileCount": profiles.size()}
+
+
+func _export_debug_session_file(file_path: String) -> Dictionary:
+	var normalized_path := file_path.strip_edges()
+	if normalized_path.is_empty():
+		return {"ok": false, "error": "debug_session_file_path_required"}
+	var session_file := {
+		"schemaVersion": "jsbradge-debug-session-file-v1",
+		"debugConfig": _build_debug_config_snapshot(),
+		"debugProtocolSnapshot": _build_debug_protocol_snapshot(),
+		"profileName": _profile_name_edit.text.strip_edges(),
+		"profileFilePath": _profile_file_path_edit.text.strip_edges()
+	}
+	var absolute_path := ProjectSettings.globalize_path(normalized_path)
+	DirAccess.make_dir_recursive_absolute(absolute_path.get_base_dir())
+	var file := FileAccess.open(normalized_path, FileAccess.WRITE)
+	if file == null:
+		return {"ok": false, "error": "debug_session_file_open_failed", "path": normalized_path}
+	file.store_string(JSON.stringify(session_file, "\t"))
+	return {
+		"ok": true,
+		"schemaVersion": String(session_file.get("schemaVersion", "")),
+		"path": normalized_path,
+		"profileName": String(session_file.get("profileName", ""))
+	}
 
 
 func _read_debug_profile_store() -> Dictionary:

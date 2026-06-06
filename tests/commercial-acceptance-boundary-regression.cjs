@@ -139,6 +139,7 @@ assert.equal(boundary.closedEvidence.editorPanelWatchSnapshot.gate, "test:godot-
 assert.equal(boundary.closedEvidence.editorPanelWatchSnapshot.protocolFeature, "editor-panel-watch-expression-snapshot");
 assert.equal(boundary.closedEvidence.editorPanelWatchSnapshot.watchResultFeature, "watch-expression-batch-readonly-evaluate");
 assert.equal(boundary.closedEvidence.editorPanelWatchSnapshot.profileFileSchema, "jsbradge-debug-profile-file-v1");
+assert.equal(boundary.closedEvidence.editorPanelWatchSnapshot.sessionFileSchema, "jsbradge-debug-session-file-v1");
 
 assert.match(markdown, /# 商业验收边界清单/);
 assert.match(markdown, /自动门禁/);
@@ -158,6 +159,7 @@ assert.match(markdown, /watchExpressions/);
 assert.match(markdown, /watchResults/);
 assert.match(markdown, /editor-panel-watch-expression-snapshot/);
 assert.match(markdown, /jsbradge-debug-profile-file-v1/);
+assert.match(markdown, /jsbradge-debug-session-file-v1/);
 assert.ok(
   !boundary.claimPolicy.requiredFinalClosureEvidence.some(item => /manifest/i.test(item)),
   "manifest full matrix evidence is closed and must not remain in requiredFinalClosureEvidence.",
