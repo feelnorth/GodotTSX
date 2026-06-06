@@ -120,10 +120,51 @@ function createReport(
     nativeRuntimeBackendImplementationReport,
     nativeRuntimeBuildToolchainReport,
     nativeTargetPlatformEvidenceReport,
+    computedFinalClosureReadiness: computeFinalClosureReadiness(
+      nativeRuntimeBackendDependencyReport,
+      nativeRuntimeBackendImplementationReport,
+      nativeTargetPlatformEvidenceReport,
+    ),
     requirementAudit: buildRequirementAudit(sourceEvidenceChecks),
     manualAcceptance: boundary.manualAcceptance,
     remainingWork: boundary.notClosed,
     requiredFinalClosureEvidence: boundary.claimPolicy.requiredFinalClosureEvidence,
+  };
+}
+
+function computeFinalClosureReadiness(
+  nativeRuntimeBackendDependencyReport,
+  nativeRuntimeBackendImplementationReport,
+  nativeTargetPlatformEvidenceReport,
+) {
+  const gates = {
+    nativeRuntimeBackendDependencies: {
+      id: "native-runtime-backend-dependencies",
+      closed: nativeRuntimeBackendDependencyReport.finalCommercialDependencyClosed === true,
+      blocking: nativeRuntimeBackendDependencyReport.blockingMissingEngines ?? [],
+    },
+    nativeRuntimeBackendImplementation: {
+      id: "native-runtime-backend-implementation",
+      closed: nativeRuntimeBackendImplementationReport.finalCommercialImplementationClosed === true,
+      blocking: nativeRuntimeBackendImplementationReport.blockingMissingEngines ?? [],
+    },
+    nativeTargetPlatformEvidence: {
+      id: "native-target-platform-evidence",
+      closed: nativeTargetPlatformEvidenceReport.finalNativeTargetEvidenceClosed === true,
+      blocking: Object.entries(nativeTargetPlatformEvidenceReport.platforms ?? {})
+        .filter(([, platform]) => !platform.closed)
+        .map(([platform]) => platform),
+    },
+  };
+  const blockingEvidence = Object.values(gates)
+    .filter(gate => !gate.closed)
+    .map(gate => gate.id);
+
+  return {
+    finalCommercialEvidenceReady: blockingEvidence.length === 0,
+    blockingEvidence,
+    gates,
+    claimPolicyStillControlsFinalClosure: true,
   };
 }
 
@@ -524,6 +565,16 @@ function renderMarkdown(model) {
     `- 最终阻断项：${model.conclusion.finalBlocker}`,
     `- 最终阻断项列表：${model.conclusion.finalBlockers.join("、")}`,
     "- 不得声明完整最终商业级全平台闭合，直到未闭合项全部完成并有真实平台证据。",
+    "",
+    "## 最终证据闭合计算",
+    "",
+    `- finalCommercialEvidenceReady=${model.computedFinalClosureReadiness.finalCommercialEvidenceReady}`,
+    `- claimPolicyStillControlsFinalClosure=${model.computedFinalClosureReadiness.claimPolicyStillControlsFinalClosure}`,
+    `- blockingEvidence=${model.computedFinalClosureReadiness.blockingEvidence.join("、") || "无"}`,
+    "",
+    "| 证据门禁 | 闭合 | 阻断项 |",
+    "| --- | --- | --- |",
+    ...Object.values(model.computedFinalClosureReadiness.gates).map(gate => `| \`${gate.id}\` | ${gate.closed ? "true" : "false"} | ${(gate.blocking || []).join("、") || "无"} |`),
     "",
     "## Git 状态",
     "",

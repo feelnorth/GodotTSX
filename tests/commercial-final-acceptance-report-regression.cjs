@@ -45,6 +45,16 @@ assert.deepEqual(report.conclusion.closedBaselinePlatforms, [
   "windows",
   "android",
 ]);
+assert.ok(report.computedFinalClosureReadiness, "final report must include computedFinalClosureReadiness.");
+assert.equal(report.computedFinalClosureReadiness.finalCommercialEvidenceReady, false);
+assert.deepEqual(report.computedFinalClosureReadiness.blockingEvidence, [
+  "native-runtime-backend-dependencies",
+  "native-runtime-backend-implementation",
+  "native-target-platform-evidence",
+]);
+assert.equal(report.computedFinalClosureReadiness.gates.nativeRuntimeBackendDependencies.closed, false);
+assert.equal(report.computedFinalClosureReadiness.gates.nativeRuntimeBackendImplementation.closed, false);
+assert.equal(report.computedFinalClosureReadiness.gates.nativeTargetPlatformEvidence.closed, false);
 
 assert.deepEqual(report.closedEvidence.manifestFullMatrix, {
   status: "closed-current-platform-baseline",
@@ -354,6 +364,11 @@ assert.match(markdown, /quickjs-ng/);
 assert.match(markdown, /default-native-commercial/);
 assert.match(markdown, /## 原生 JS Runtime 后端依赖探测/);
 assert.match(markdown, /test:native-runtime-backend-dependencies/);
+assert.match(markdown, /最终证据闭合计算/);
+assert.match(markdown, /finalCommercialEvidenceReady=false/);
+assert.match(markdown, /native-runtime-backend-dependencies/);
+assert.match(markdown, /native-runtime-backend-implementation/);
+assert.match(markdown, /native-target-platform-evidence/);
 assert.match(markdown, /## 原生 runtime 可复现构建工具链/);
 assert.match(markdown, /test:native-runtime-build-toolchain/);
 assert.match(markdown, /reproducibleNativeBuildReady/);
