@@ -25,6 +25,11 @@ assert.match(runtimeHeader, /load_bundle_manifest/);
 assert.match(runtimeHeader, /dispatch_behaviour_event/);
 assert.match(runtimeHeader, /get_runtime_snapshot/);
 
+const sconstruct = fs.readFileSync(path.join(nativeDir, "SConstruct"), "utf8");
+assert.match(sconstruct, /default_godot_cpp_dir/);
+assert.match(sconstruct, /\.tools", "godot-cpp"/);
+assert.match(sconstruct, /SConscript\(os\.path\.join\(godot_cpp_dir, "SConstruct"\)\)/);
+
 const quickjsHeader = fs.readFileSync(path.join(nativeDir, "src", "quickjs_runtime.h"), "utf8");
 assert.match(quickjsHeader, /class QuickJsRuntime/);
 assert.match(quickjsHeader, /initialize/);

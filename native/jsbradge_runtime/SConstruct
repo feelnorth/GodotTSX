@@ -1,7 +1,8 @@
 #!/usr/bin/env python
 import os
 
-godot_cpp_dir = ARGUMENTS.get("godot_cpp_dir", os.environ.get("GODOT_CPP_DIR", "godot-cpp"))
+default_godot_cpp_dir = os.path.normpath(os.path.join("..", "..", ".tools", "godot-cpp"))
+godot_cpp_dir = ARGUMENTS.get("godot_cpp_dir", os.environ.get("GODOT_CPP_DIR", default_godot_cpp_dir))
 env = SConscript(os.path.join(godot_cpp_dir, "SConstruct"))
 env.Append(CPPPATH=["src"])
 quickjs_dir = "third_party/quickjs-ng"
