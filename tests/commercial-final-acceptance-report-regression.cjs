@@ -283,11 +283,13 @@ assert.equal(
 
 const fakeDependencyRoot = path.join(tmpEvidenceRoot, "native-dependencies");
 fs.mkdirSync(path.join(fakeDependencyRoot, "v8", "include"), { recursive: true });
-fs.mkdirSync(path.join(fakeDependencyRoot, "v8", "lib"), { recursive: true });
+fs.mkdirSync(path.join(fakeDependencyRoot, "v8", "win64", "lib"), { recursive: true });
+fs.mkdirSync(path.join(fakeDependencyRoot, "v8", "android", "arm64-v8a"), { recursive: true });
 fs.mkdirSync(path.join(fakeDependencyRoot, "jsc", "JavaScriptCore.framework"), { recursive: true });
 fs.writeFileSync(path.join(fakeDependencyRoot, "v8", "include", "v8.h"), "// fixture v8 header\n", "utf8");
 fs.writeFileSync(path.join(fakeDependencyRoot, "v8", "include", "libplatform.h"), "// fixture v8 libplatform header\n", "utf8");
-fs.writeFileSync(path.join(fakeDependencyRoot, "v8", "lib", "v8_monolith.lib"), "fixture v8 library", "utf8");
+fs.writeFileSync(path.join(fakeDependencyRoot, "v8", "win64", "lib", "v8.dll.lib"), "fixture v8 windows x64 library", "utf8");
+fs.writeFileSync(path.join(fakeDependencyRoot, "v8", "android", "arm64-v8a", "libv8_monolith.a"), "fixture v8 android arm64 library", "utf8");
 fs.writeFileSync(path.join(fakeDependencyRoot, "jsc", "JavaScriptCore.framework", "JavaScriptCore"), "fixture jsc framework", "utf8");
 const dependencyEvidenceResult = runGenerator({
   JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS: fakeDependencyRoot,
@@ -295,6 +297,8 @@ const dependencyEvidenceResult = runGenerator({
 assert.equal(dependencyEvidenceResult.status, 0, dependencyEvidenceResult.stderr || dependencyEvidenceResult.stdout);
 const dependencyEvidenceReport = readJson(reportJsonPath);
 assert.equal(dependencyEvidenceReport.nativeRuntimeBackendDependencyReport.engines.v8.dependencyStatus, "present");
+assert.equal(dependencyEvidenceReport.nativeRuntimeBackendDependencyReport.engines.v8.requiredTargets.windowsX64.dependencyStatus, "present");
+assert.equal(dependencyEvidenceReport.nativeRuntimeBackendDependencyReport.engines.v8.requiredTargets.androidArm64.dependencyStatus, "present");
 assert.equal(dependencyEvidenceReport.nativeRuntimeBackendDependencyReport.engines.javascriptcore.dependencyStatus, "present");
 assertBackendCapability(dependencyEvidenceReport.nativeRuntimeBackendCapabilities, "v8", {
   dependencyStatus: "present",

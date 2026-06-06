@@ -27,10 +27,12 @@ const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-native-deps-stri
 const externalRoot = path.join(tmpRoot, "external");
 const reportDir = path.join(tmpRoot, "report");
 fs.mkdirSync(path.join(externalRoot, "v8", "include"), { recursive: true });
-fs.mkdirSync(path.join(externalRoot, "v8", "lib"), { recursive: true });
+fs.mkdirSync(path.join(externalRoot, "v8", "win64", "lib"), { recursive: true });
+fs.mkdirSync(path.join(externalRoot, "v8", "android", "arm64-v8a"), { recursive: true });
 fs.writeFileSync(path.join(externalRoot, "v8", "include", "v8.h"), "/* v8 header */\n", "utf8");
 fs.writeFileSync(path.join(externalRoot, "v8", "include", "libplatform.h"), "/* v8 libplatform header */\n", "utf8");
-fs.writeFileSync(path.join(externalRoot, "v8", "lib", "libv8_monolith.lib"), "fixture v8 library\n", "utf8");
+fs.writeFileSync(path.join(externalRoot, "v8", "win64", "lib", "v8.dll.lib"), "fixture v8 windows x64 library\n", "utf8");
+fs.writeFileSync(path.join(externalRoot, "v8", "android", "arm64-v8a", "libv8_monolith.a"), "fixture v8 android arm64 library\n", "utf8");
 fs.mkdirSync(path.join(externalRoot, "JavaScriptCore.framework", "Headers"), { recursive: true });
 fs.writeFileSync(path.join(externalRoot, "JavaScriptCore.framework", "Headers", "JavaScriptCore.h"), "/* jsc header */\n", "utf8");
 fs.writeFileSync(path.join(externalRoot, "JavaScriptCore.framework", "Headers", "JSContextRef.h"), "/* jsc context */\n", "utf8");

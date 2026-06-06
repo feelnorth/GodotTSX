@@ -39,6 +39,10 @@ sources = Glob("src/*.cpp") + quickjs_sources
 platform_name = ARGUMENTS.get("platform", env.get("platform", "windows"))
 target_name = ARGUMENTS.get("target", env.get("target", "template_debug"))
 configuration = "debug" if "debug" in str(target_name) else "release"
+runtime_variant = str(ARGUMENTS.get("runtime_variant", os.environ.get("JSBRADGE_RUNTIME_VARIANT", ""))).strip()
+if runtime_variant and not runtime_variant.replace("-", "").replace("_", "").isalnum():
+    raise ValueError("runtime_variant may only contain letters, numbers, '-' and '_'.")
+configuration_dir = configuration + ("-" + runtime_variant if runtime_variant else "")
 if str(platform_name) == "android":
     target_path = os.path.join(
         "..",
@@ -48,7 +52,7 @@ if str(platform_name) == "android":
         "jsbradge_runtime",
         "bin",
         "android",
-        configuration,
+        configuration_dir,
         str(ARGUMENTS.get("arch", env.get("arch", "arm64"))),
         "libjsbradge_runtime",
     )
@@ -65,7 +69,7 @@ elif str(platform_name) == "ios":
         "jsbradge_runtime",
         "bin",
         "ios",
-        configuration,
+        configuration_dir,
         "libjsbradge_runtime.ios." + str(target_name) + ios_suffix,
     )
     library = env.StaticLibrary(target=target_path, source=sources)
@@ -79,7 +83,7 @@ elif str(platform_name) == "macos":
         "jsbradge_runtime",
         "bin",
         "macos",
-        configuration,
+        configuration_dir,
         "libjsbradge_runtime",
     )
     library = env.SharedLibrary(target=target_path, source=sources)
@@ -92,7 +96,7 @@ else:
         "jsbradge_runtime",
         "bin",
         str(platform_name),
-        configuration,
+        configuration_dir,
         "jsbradge_runtime",
     )
     library = env.SharedLibrary(target=target_path, source=sources)

@@ -83,11 +83,12 @@ function inspectQuickJsNg() {
 function inspectV8() {
   const headers = dependencyRoots().flatMap(scanRoot => findByBasename(scanRoot, ["v8.h", "libplatform.h"]));
   const libraries = dependencyRoots().flatMap(scanRoot =>
-    findByPattern(scanRoot, /(^|[\\/])libv8(\.|_|$)|v8(_monolith)?\.(lib|a|so|dll|dylib)$/i)
+    findByPattern(scanRoot, /(^|[\\/])libv8(\.|_|$)|v8(\.dll)?\.lib$|v8(_monolith)?\.(lib|a|so|dll|dylib)$/i)
   );
-  const ready = headers.some(file => /v8\.h$/i.test(file)) &&
-    headers.some(file => /libplatform\.h$/i.test(file)) &&
-    libraries.length > 0;
+  const requiredTargets = inspectV8RequiredTargets(libraries);
+  const hasHeaders = headers.some(file => /v8\.h$/i.test(file)) &&
+    headers.some(file => /libplatform\.h$/i.test(file));
+  const ready = hasHeaders && Object.values(requiredTargets).every(target => target.dependencyStatus === "present");
 
   return {
     displayName: "V8",
@@ -98,6 +99,7 @@ function inspectV8() {
       libraries: ["libv8"],
       buildSystem: ["SCons/CMake platform link rule"],
     },
+    requiredTargets,
     evidence: {
       headers,
       sources: [],
@@ -106,6 +108,47 @@ function inspectV8() {
     },
     commercialSelectableWhenImplemented: ready,
   };
+}
+
+function inspectV8RequiredTargets(libraries) {
+  const windowsX64Libraries = libraries.filter(isWindowsX64V8Library);
+  const androidArm64Libraries = libraries.filter(isAndroidArm64V8Library);
+  return {
+    windowsX64: {
+      displayName: "Windows x64",
+      dependencyStatus: windowsX64Libraries.length > 0 ? "present" : "missing",
+      libraries: windowsX64Libraries,
+      requiredPathHints: ["win64", "windows/x64", "x64"],
+    },
+    androidArm64: {
+      displayName: "Android arm64-v8a",
+      dependencyStatus: androidArm64Libraries.length > 0 ? "present" : "missing",
+      libraries: androidArm64Libraries,
+      requiredPathHints: ["android/arm64-v8a", "android/arm64", "android/aarch64"],
+    },
+  };
+}
+
+function isWindowsX64V8Library(file) {
+  const normalized = normalizePathForMatch(file);
+  return isWindowsV8ImportLibrary(normalized) &&
+    !/(^|\/)(win32|x86)(\/|$)/i.test(normalized) &&
+    /(^|\/)(win64|x64)(\/|$)|(^|\/)windows\/x64(\/|$)/i.test(normalized);
+}
+
+function isAndroidArm64V8Library(file) {
+  const normalized = normalizePathForMatch(file);
+  return /(^|\/)android(\/|$)/i.test(normalized) &&
+    /(^|\/)(arm64-v8a|arm64|aarch64)(\/|$)/i.test(normalized) &&
+    /(^|\/)libv8(_monolith)?\.a$/i.test(normalized);
+}
+
+function isWindowsV8ImportLibrary(file) {
+  return /(^|\/)(libv8(_monolith)?\.lib|v8(\.dll)?\.lib)$/i.test(file);
+}
+
+function normalizePathForMatch(file) {
+  return String(file).replace(/\\/g, "/");
 }
 
 function inspectJavaScriptCore() {

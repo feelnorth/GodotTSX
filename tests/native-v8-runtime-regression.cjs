@@ -51,6 +51,13 @@ assert.match(sconstruct, /JSBRADGE_WITH_V8/);
 assert.match(sconstruct, /CPPDEFINES/);
 assert.match(sconstruct, /LIBPATH/);
 assert.match(sconstruct, /LIBS/);
+assert.match(sconstruct, /runtime_variant/);
+assert.match(sconstruct, /configuration_dir/);
+assert.match(
+  sconstruct,
+  /configuration_dir\s*=\s*configuration\s*\+\s*\("-"\s*\+\s*runtime_variant\s+if\s+runtime_variant\s+else\s+""\)/,
+  "SConstruct must support isolated runtime variant output directories for V8 builds.",
+);
 
 console.log("Native V8 runtime regression passed.");
 

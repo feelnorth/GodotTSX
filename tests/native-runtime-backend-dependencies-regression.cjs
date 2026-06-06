@@ -50,10 +50,12 @@ const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-native-deps-"))
 const externalRoot = path.join(tempRoot, "external");
 const outputDir = path.join(tempRoot, "report");
 fs.mkdirSync(path.join(externalRoot, "v8", "include"), { recursive: true });
-fs.mkdirSync(path.join(externalRoot, "v8", "lib"), { recursive: true });
+fs.mkdirSync(path.join(externalRoot, "v8", "win64", "lib"), { recursive: true });
+fs.mkdirSync(path.join(externalRoot, "v8", "android", "arm64-v8a"), { recursive: true });
 fs.writeFileSync(path.join(externalRoot, "v8", "include", "v8.h"), "/* v8 header */\n");
 fs.writeFileSync(path.join(externalRoot, "v8", "include", "libplatform.h"), "/* v8 libplatform header */\n");
-fs.writeFileSync(path.join(externalRoot, "v8", "lib", "libv8_monolith.lib"), "fake-v8-lib\n");
+fs.writeFileSync(path.join(externalRoot, "v8", "win64", "lib", "v8.dll.lib"), "fake-v8-win64-lib\n");
+fs.writeFileSync(path.join(externalRoot, "v8", "android", "arm64-v8a", "libv8_monolith.a"), "fake-v8-android-arm64-lib\n");
 fs.mkdirSync(path.join(externalRoot, "JavaScriptCore.framework", "Headers"), { recursive: true });
 fs.writeFileSync(path.join(externalRoot, "JavaScriptCore.framework", "Headers", "JavaScriptCore.h"), "/* jsc header */\n");
 fs.writeFileSync(path.join(externalRoot, "JavaScriptCore.framework", "Headers", "JSContextRef.h"), "/* jsc context */\n");
@@ -75,7 +77,12 @@ assert.equal(externalReport.engines.v8.dependencyStatus, "present");
 assert.equal(externalReport.engines.v8.commercialDependencyReady, true);
 assert.match(externalReport.engines.v8.evidence.headers.join("\n"), /v8\.h/);
 assert.match(externalReport.engines.v8.evidence.headers.join("\n"), /libplatform\.h/);
-assert.match(externalReport.engines.v8.evidence.libraries.join("\n"), /libv8_monolith\.lib/);
+assert.match(externalReport.engines.v8.evidence.libraries.join("\n"), /v8\.dll\.lib/);
+assert.match(externalReport.engines.v8.evidence.libraries.join("\n"), /libv8_monolith\.a/);
+assert.equal(externalReport.engines.v8.requiredTargets.windowsX64.dependencyStatus, "present");
+assert.match(externalReport.engines.v8.requiredTargets.windowsX64.libraries.join("\n"), /v8\.dll\.lib/);
+assert.equal(externalReport.engines.v8.requiredTargets.androidArm64.dependencyStatus, "present");
+assert.match(externalReport.engines.v8.requiredTargets.androidArm64.libraries.join("\n"), /libv8_monolith\.a/);
 assert.equal(externalReport.engines.javascriptcore.dependencyStatus, "present");
 assert.equal(externalReport.engines.javascriptcore.commercialDependencyReady, true);
 assert.match(externalReport.engines.javascriptcore.evidence.frameworks.join("\n"), /JavaScriptCore\.framework/);
@@ -89,6 +96,35 @@ assert.equal(matrix.windows.v8.dependencyStatus, "missing");
 assert.equal(matrix.android.v8.dependencyStatus, "missing");
 assert.equal(matrix.ios.javascriptCore.dependencyStatus, "missing");
 assert.equal(matrix.macos.javascriptCore.dependencyStatus, "missing");
+
+const x86OnlyRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-native-deps-x86-v8-"));
+fs.mkdirSync(path.join(x86OnlyRoot, "win32", "include", "v8"), { recursive: true });
+fs.mkdirSync(path.join(x86OnlyRoot, "win32", "libs"), { recursive: true });
+fs.mkdirSync(path.join(x86OnlyRoot, "android", "arm64-v8a", "v8"), { recursive: true });
+fs.writeFileSync(path.join(x86OnlyRoot, "win32", "include", "v8", "v8.h"), "/* v8 header */\n");
+fs.writeFileSync(path.join(x86OnlyRoot, "win32", "include", "v8", "libplatform.h"), "/* v8 libplatform header */\n");
+fs.writeFileSync(path.join(x86OnlyRoot, "win32", "libs", "v8.dll.lib"), "fake-v8-x86-lib\n");
+fs.writeFileSync(path.join(x86OnlyRoot, "android", "arm64-v8a", "v8", "libv8_monolith.a"), "fake-v8-android-arm64-lib\n");
+
+const x86OnlyReportDir = path.join(x86OnlyRoot, "report");
+childProcess.execFileSync(process.execPath, [scannerPath], {
+  cwd: root,
+  env: {
+    ...process.env,
+    JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS: x86OnlyRoot,
+    JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_REPORT_DIR: x86OnlyReportDir,
+  },
+  stdio: "pipe",
+});
+
+const x86OnlyReport = JSON.parse(
+  fs.readFileSync(path.join(x86OnlyReportDir, "native-runtime-backend-dependencies.json"), "utf8"),
+);
+assert.equal(x86OnlyReport.engines.v8.dependencyStatus, "missing");
+assert.equal(x86OnlyReport.engines.v8.commercialDependencyReady, false);
+assert.equal(x86OnlyReport.engines.v8.requiredTargets.windowsX64.dependencyStatus, "missing");
+assert.deepEqual(x86OnlyReport.engines.v8.requiredTargets.windowsX64.libraries, []);
+assert.equal(x86OnlyReport.engines.v8.requiredTargets.androidArm64.dependencyStatus, "present");
 
 for (const [platform, capabilities] of Object.entries(matrix)) {
   for (const capability of Object.values(capabilities)) {
