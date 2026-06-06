@@ -74,6 +74,7 @@ function main() {
   const renderStrategy = resolveRenderStrategy();
   const webExportMetadata = readGodotWebExportMetadata();
   const miniGameProfile = resolveMiniGameProfile(webExportMetadata);
+  assertCommercialMiniGameProfile(miniGameProfile);
   const godotMainScene = resolveGodotMainScene(miniGameProfile, webExportMetadata);
   assertWebExportMatchesProfile(miniGameProfile, godotMainScene, webExportMetadata);
   prepareOutputDir();
@@ -226,6 +227,18 @@ function resolveMiniGameProfile(webExportMetadata, env = process.env) {
     throw new Error(`Invalid JSBRADGE_WECHAT_PROFILE: ${requested}. Expected one of: ${Object.keys(miniGameProfiles).join(", ")}`);
   }
   return profile;
+}
+
+function assertCommercialMiniGameProfile(profile) {
+  if (!profile || profile.name !== "basketball") {
+    throw new Error(
+      `Commercial WeChat package profile is not allowed: ${profile && profile.name ? profile.name : "unknown"}. ` +
+        "Use JSBRADGE_WECHAT_PROFILE=basketball so the package contains the real Godot basketball scene and TS gameplay.",
+    );
+  }
+  if (!profile.commercialPolicy || profile.commercialPolicy.canvasFallbackAllowed !== false || profile.commercialPolicy.directVisualOverlayAllowed !== false) {
+    throw new Error(`Commercial WeChat package profile is missing no-fallback policy: ${profile.name}`);
+  }
 }
 
 function resolveGodotMainScene(profile, webExportMetadata, env = process.env) {

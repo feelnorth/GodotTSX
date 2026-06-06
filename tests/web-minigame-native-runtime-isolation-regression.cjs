@@ -1,6 +1,8 @@
 const assert = require("assert");
 const fs = require("fs");
+const { createRequire } = require("module");
 const path = require("path");
+const vm = require("vm");
 
 const root = path.resolve(__dirname, "..");
 const projectPath = path.join(root, "godot-js-bridge-demo");
@@ -33,6 +35,20 @@ assert.match(
   /JSBRADGE_MINIGAME_PROFILE\s*\|\|\s*"basketball"/,
   "WeChat package generation must default to the basketball commercial profile.",
 );
+assert.match(
+  wechatPackageScript,
+  /assertCommercialMiniGameProfile\(miniGameProfile\)/,
+  "WeChat commercial package generation must reject legacy visual/default profiles before writing package output.",
+);
+
+const wechatPackageModule = loadWechatPackageModuleForTest(wechatPackageScript);
+const defaultProfile = wechatPackageModule.resolveMiniGameProfile(null, { JSBRADGE_WECHAT_PROFILE: "default" });
+assert.throws(
+  () => wechatPackageModule.assertCommercialMiniGameProfile(defaultProfile),
+  /Commercial WeChat package profile is not allowed/,
+);
+const basketballProfile = wechatPackageModule.resolveMiniGameProfile(null, { JSBRADGE_WECHAT_PROFILE: "basketball" });
+assert.doesNotThrow(() => wechatPackageModule.assertCommercialMiniGameProfile(basketballProfile));
 
 assert.match(
   editorScene,
@@ -65,4 +81,29 @@ console.log("Web mini-game native runtime isolation regression passed.");
 
 function read(relativePath) {
   return fs.readFileSync(path.join(root, relativePath), "utf8");
+}
+
+function loadWechatPackageModuleForTest(source) {
+  const packageScriptPath = path.join(root, "tools", "package-wechat-minigame", "package-wechat-minigame.cjs");
+  const module = { exports: {} };
+  const sandbox = {
+    __dirname: path.join(root, "tools", "package-wechat-minigame"),
+    Buffer,
+    console,
+    module,
+    exports: module.exports,
+    process: {
+      env: {},
+      argv: [],
+    },
+    require: createRequire(packageScriptPath),
+  };
+  const testSource = source.replace(
+    /\nmain\(\);\s*$/,
+    "\nmodule.exports = { resolveMiniGameProfile, assertCommercialMiniGameProfile };\n",
+  );
+  vm.runInNewContext(testSource, sandbox, {
+    filename: packageScriptPath,
+  });
+  return module.exports;
 }
