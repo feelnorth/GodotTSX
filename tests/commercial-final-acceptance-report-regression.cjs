@@ -14,7 +14,7 @@ const reportMarkdownPath = ".generated-checks/commercial-final-acceptance/commer
 
 assert.equal(
   packageJson.scripts["test:commercial-final-acceptance-report"],
-  "node tests/commercial-final-acceptance-report-regression.cjs",
+  "npm run build && node tests/commercial-final-acceptance-report-regression.cjs",
 );
 
 const result = childProcess.spawnSync(process.execPath, [generator], {

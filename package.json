@@ -125,7 +125,7 @@
     "test:cross-platform-commercial-acceptance-regression": "node tests/cross-platform-commercial-acceptance-regression.cjs",
     "test:cross-platform-commercial-acceptance": "node tests/cross-platform-commercial-acceptance.cjs",
     "test:commercial-acceptance-boundary": "node tests/commercial-acceptance-boundary-regression.cjs",
-    "test:commercial-final-acceptance-report": "node tests/commercial-final-acceptance-report-regression.cjs",
+    "test:commercial-final-acceptance-report": "npm run build && node tests/commercial-final-acceptance-report-regression.cjs",
     "test:wechat-devtools-open": "npm run test:wechat-remote-assets && node tests/run-wechat-devtools-open.cjs",
     "test:wechat-devtools-preview": "npm run test:godot-web-export && npm run package:wechat-minigame && node tests/validate-wechat-minigame-package.cjs && node tests/run-wechat-devtools-preview.cjs",
     "test:wechat-devtools-runtime-log": "npm run test:godot-web-export && node tests/run-wechat-devtools-runtime-log.cjs",
