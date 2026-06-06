@@ -110,6 +110,7 @@ for (const artifactPath of Object.values(boundary.sourceEvidence.nativeArtifacts
 
 for (const requiredGate of [
   "test:cross-platform-commercial-acceptance",
+  "test:js-runtime-backend-contract",
   "test:godot-ts-commercial-dev-workflow",
   "test:godot-ts-editor-debugger-commercial",
   "test:godot-ts-debugger-editor-panel",
@@ -155,6 +156,8 @@ assert.match(markdown, /macos-runner-validation-required/);
 assert.match(markdown, /v8-backend-implementation-required/);
 assert.match(markdown, /jsc-backend-implementation-required/);
 assert.match(markdown, /自动门禁/);
+assert.match(markdown, /test:js-runtime-backend-contract/);
+assert.match(markdown, /原生 JS 后端能力矩阵/);
 assert.match(markdown, /人工验收/);
 assert.match(markdown, /manifestFullMatrix/);
 assert.match(markdown, /macOS 导出静态门禁/);

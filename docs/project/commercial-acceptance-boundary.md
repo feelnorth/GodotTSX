@@ -38,6 +38,7 @@
 | 命令 | 范围 | 证据 |
 | --- | --- | --- |
 | `npm run test:cross-platform-commercial-acceptance` | 微信、抖音、编辑器、Windows、Android 当前商业基线总门禁 | 包结构、runtime backend、TS 业务归属、Renderer 边界、启动诊断和平台矩阵断言 |
+| `npm run test:js-runtime-backend-contract` | 原生 JS 后端能力矩阵 | QuickJS-ng 当前原生商业后端、V8/JSC 未实装且 no-fallback 的机器契约 |
 | `npm run test:godot-ts-commercial-dev-workflow` | Godot 编辑器商业开发链路 | 真实 Godot API dump、TS 脚本槽位、Inspector exports、原生导出和工具链门禁 |
 | `npm run test:godot-ts-editor-debugger-commercial` | 编辑器 TS 诊断与调试协议商业基线 | source map、console、diagnostics、debug protocol 和 ScriptLanguage 调试快照 |
 | `npm run test:godot-ts-debugger-editor-panel` | 编辑器调试工作台 UI 基线 | bottom panel、断点列表、console、diagnostics、debug hits 和变量快照视图 |

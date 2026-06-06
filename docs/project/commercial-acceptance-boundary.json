@@ -65,6 +65,11 @@
       "evidence": "包结构、runtime backend、TS 业务归属、Renderer 边界、启动诊断和平台矩阵断言"
     },
     {
+      "script": "test:js-runtime-backend-contract",
+      "scope": "原生 JS 后端能力矩阵",
+      "evidence": "QuickJS-ng 当前原生商业后端、V8/JSC 未实装且 no-fallback 的机器契约"
+    },
+    {
       "script": "test:godot-ts-commercial-dev-workflow",
       "scope": "Godot 编辑器商业开发链路",
       "evidence": "真实 Godot API dump、TS 脚本槽位、Inspector exports、原生导出和工具链门禁"

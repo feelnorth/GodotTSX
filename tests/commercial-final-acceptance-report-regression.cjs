@@ -63,6 +63,7 @@ for (const gate of [
   "test:commercial",
   "test:cross-platform-commercial-acceptance-regression",
   "test:cross-platform-commercial-acceptance",
+  "test:js-runtime-backend-contract",
   "test:godot-ts-commercial-dev-workflow",
   "test:godot-ts-editor-debugger-commercial",
   "test:godot-ts-debugger-editor-panel",
@@ -209,6 +210,7 @@ assert.match(markdown, /当前可通知人工验收范围/);
 assert.match(markdown, /已闭合证据/);
 assert.match(markdown, /manifestFullMatrix/);
 assert.match(markdown, /macos-static-export-gate/);
+assert.match(markdown, /test:js-runtime-backend-contract/);
 assert.match(markdown, /macOS 导出静态门禁/);
 assert.match(markdown, /原生 QuickJS-ng 稳定性压力门禁/);
 assert.match(markdown, /QuickJS-ng 内存采样/);

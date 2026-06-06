@@ -107,6 +107,7 @@ function buildAutomaticGatePlan() {
     "test:commercial",
     "test:cross-platform-commercial-acceptance-regression",
     "test:cross-platform-commercial-acceptance",
+    "test:js-runtime-backend-contract",
     "test:godot-ts-commercial-dev-workflow",
     "test:godot-ts-editor-debugger-commercial",
     "test:godot-ts-debugger-editor-panel",
