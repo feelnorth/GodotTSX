@@ -125,6 +125,7 @@ for (const requiredGate of [
   "test:godot-ts-editor-debugger-commercial",
   "test:godot-ts-debugger-editor-panel",
   "test:native-runtime-backend-dependencies",
+  "test:godot-export-lock",
   "test:native-v8-target-evidence",
   "test:native-runtime-build-toolchain",
   "test:commercial-startup-diagnostics",

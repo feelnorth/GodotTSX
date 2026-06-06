@@ -1,6 +1,7 @@
 const fs = require("fs");
 const path = require("path");
 const { spawnSync } = require("child_process");
+const { withGodotProjectLock } = require("./helpers/godot-project-lock.cjs");
 
 const root = path.resolve(__dirname, "..");
 const projectPath = path.join(root, "godot-js-bridge-demo");
@@ -60,70 +61,72 @@ if (!godot) {
   process.exit(1);
 }
 
-assertInside(buildDir, projectPath);
-ensureGodotIgnoresGeneratedBuilds();
-assertNoRunningGodotEditor();
-removeGodotHotReloadCopies();
-fs.rmSync(buildDir, { recursive: true, force: true });
-fs.mkdirSync(buildDir, { recursive: true });
+withGodotProjectLock(projectPath, () => {
+  assertInside(buildDir, projectPath);
+  ensureGodotIgnoresGeneratedBuilds();
+  assertNoRunningGodotEditor();
+  removeGodotHotReloadCopies();
+  fs.rmSync(buildDir, { recursive: true, force: true });
+  fs.mkdirSync(buildDir, { recursive: true });
 
-const exportProfile = resolveExportProfile();
-const originalProjectConfig = fs.readFileSync(projectConfigPath, "utf8");
-const patchedProjectConfig = patchProjectMainScene(originalProjectConfig, exportProfile.mainScene);
-let restoredProjectConfig = false;
+  const exportProfile = resolveExportProfile();
+  const originalProjectConfig = fs.readFileSync(projectConfigPath, "utf8");
+  const patchedProjectConfig = patchProjectMainScene(originalProjectConfig, exportProfile.mainScene);
+  let restoredProjectConfig = false;
 
-try {
-  if (patchedProjectConfig !== originalProjectConfig) {
-    fs.writeFileSync(projectConfigPath, patchedProjectConfig, "utf8");
-  }
+  try {
+    if (patchedProjectConfig !== originalProjectConfig) {
+      fs.writeFileSync(projectConfigPath, patchedProjectConfig, "utf8");
+    }
 
-  const result = spawnSync(godot, ["--headless", "--path", projectPath, "--export-release", "Web", outputPath], {
-    cwd: projectPath,
-    encoding: "utf8",
-    stdio: "pipe",
-  });
+    const result = spawnSync(godot, ["--headless", "--path", projectPath, "--export-release", "Web", outputPath], {
+      cwd: projectPath,
+      encoding: "utf8",
+      stdio: "pipe",
+    });
 
-  if (result.stdout) {
-    process.stdout.write(result.stdout);
-  }
-  if (result.stderr) {
-    process.stderr.write(result.stderr);
-  }
-  if (result.error) {
-    console.error(result.error.message);
-    process.exitCode = 1;
-    return;
-  }
-  if (result.status !== 0) {
-    process.exitCode = result.status ?? 1;
-    return;
-  }
-
-  for (const filename of ["index.html", "index.js", "index.wasm", "index.pck"]) {
-    const filePath = path.join(buildDir, filename);
-    if (!fs.existsSync(filePath)) {
-      console.error(`Missing exported file: ${filePath}`);
+    if (result.stdout) {
+      process.stdout.write(result.stdout);
+    }
+    if (result.stderr) {
+      process.stderr.write(result.stderr);
+    }
+    if (result.error) {
+      console.error(result.error.message);
       process.exitCode = 1;
       return;
     }
-    if (fs.statSync(filePath).size <= 0) {
-      console.error(`Exported file is empty: ${filePath}`);
-      process.exitCode = 1;
+    if (result.status !== 0) {
+      process.exitCode = result.status ?? 1;
       return;
     }
-  }
 
-  writeWebExportMetadata(exportProfile, godot);
-console.log(`Godot Web/WASM export smoke validation passed for profile ${exportProfile.name}.`);
-} finally {
-  if (patchedProjectConfig !== originalProjectConfig) {
-    fs.writeFileSync(projectConfigPath, originalProjectConfig, "utf8");
-    restoredProjectConfig = true;
+    for (const filename of ["index.html", "index.js", "index.wasm", "index.pck"]) {
+      const filePath = path.join(buildDir, filename);
+      if (!fs.existsSync(filePath)) {
+        console.error(`Missing exported file: ${filePath}`);
+        process.exitCode = 1;
+        return;
+      }
+      if (fs.statSync(filePath).size <= 0) {
+        console.error(`Exported file is empty: ${filePath}`);
+        process.exitCode = 1;
+        return;
+      }
+    }
+
+    writeWebExportMetadata(exportProfile, godot);
+    console.log(`Godot Web/WASM export smoke validation passed for profile ${exportProfile.name}.`);
+  } finally {
+    if (patchedProjectConfig !== originalProjectConfig) {
+      fs.writeFileSync(projectConfigPath, originalProjectConfig, "utf8");
+      restoredProjectConfig = true;
+    }
+    if (restoredProjectConfig) {
+      console.log("Restored godot-js-bridge-demo/project.godot after temporary export main_scene override.");
+    }
   }
-  if (restoredProjectConfig) {
-    console.log("Restored godot-js-bridge-demo/project.godot after temporary export main_scene override.");
-  }
-}
+});
 
 function resolveExportProfile(env = process.env) {
   const requested = (readCliOption("profile") || env.JSBRADGE_MINIGAME_PROFILE || env.JSBRADGE_WECHAT_PROFILE || "basketball").trim().toLowerCase();

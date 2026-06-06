@@ -1,0 +1,30 @@
+#!/usr/bin/env node
+"use strict";
+
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const root = path.resolve(__dirname, "..");
+const helperPath = path.join(root, "tests", "helpers", "godot-project-lock.cjs");
+assert.ok(fs.existsSync(helperPath), "shared Godot project lock helper must exist.");
+
+for (const relativePath of [
+  "tests/run-godot-windows-embedded-export.cjs",
+  "tests/run-godot-android-embedded-export.cjs",
+  "tests/run-godot-web-export.cjs",
+  "tests/run-godot-ios-embedded-export.cjs",
+  "tests/run-godot-macos-embedded-export.cjs",
+]) {
+  const source = fs.readFileSync(path.join(root, relativePath), "utf8");
+  assert.match(source, /withGodotProjectLock/, `${relativePath} must run through the shared Godot project lock.`);
+  assert.match(source, /godot-js-bridge-demo/, `${relativePath} must lock the shared Godot project workspace.`);
+}
+
+const helper = fs.readFileSync(helperPath, "utf8");
+assert.match(helper, /fs\.mkdirSync\(lockPath/);
+assert.match(helper, /fs\.rmSync\(lockPath/);
+assert.match(helper, /Date\.now\(\) - startedAt/);
+assert.match(helper, /JSBRADGE_GODOT_PROJECT_LOCK_TIMEOUT_MS/);
+
+console.log("Godot export lock regression passed.");

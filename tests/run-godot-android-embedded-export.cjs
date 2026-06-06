@@ -2,6 +2,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
+const { withGodotProjectLock } = require("./helpers/godot-project-lock.cjs");
 
 const root = path.resolve(__dirname, "..");
 const projectPath = path.join(root, "godot-js-bridge-demo");
@@ -18,80 +19,82 @@ const androidNativeLib = path.join(
   "libjsbradge_runtime.so",
 );
 
-const godot = resolveGodotExecutable();
-assert.ok(fs.existsSync(androidNativeLib), `android_native_runtime_missing: ${androidNativeLib}`);
-const testKeystore = resolveAndroidTestKeystore();
-assert.ok(fs.existsSync(testKeystore), `android_test_keystore_missing: ${testKeystore}`);
+withGodotProjectLock(projectPath, () => {
+  const godot = resolveGodotExecutable();
+  assert.ok(fs.existsSync(androidNativeLib), `android_native_runtime_missing: ${androidNativeLib}`);
+  const testKeystore = resolveAndroidTestKeystore();
+  assert.ok(fs.existsSync(testKeystore), `android_test_keystore_missing: ${testKeystore}`);
 
-fs.rmSync(outputDir, { recursive: true, force: true });
-fs.mkdirSync(outputDir, { recursive: true });
+  fs.rmSync(outputDir, { recursive: true, force: true });
+  fs.mkdirSync(outputDir, { recursive: true });
 
-const result = spawnSync(godot, [
-  "--headless",
-  "--path",
-  projectPath,
-  "--export-release",
-  "Android Embedded JS",
-  output,
-], {
-  cwd: root,
-  env: {
-    ...process.env,
-    GODOT_ANDROID_KEYSTORE_RELEASE_PATH: testKeystore,
-    GODOT_ANDROID_KEYSTORE_RELEASE_USER: process.env.GODOT_ANDROID_KEYSTORE_RELEASE_USER || "androiddebugkey",
-    GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: process.env.GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD || "android",
-  },
-  encoding: "utf8",
-  timeout: 240000,
-  windowsHide: true,
+  const result = spawnSync(godot, [
+    "--headless",
+    "--path",
+    projectPath,
+    "--export-release",
+    "Android Embedded JS",
+    output,
+  ], {
+    cwd: root,
+    env: {
+      ...process.env,
+      GODOT_ANDROID_KEYSTORE_RELEASE_PATH: testKeystore,
+      GODOT_ANDROID_KEYSTORE_RELEASE_USER: process.env.GODOT_ANDROID_KEYSTORE_RELEASE_USER || "androiddebugkey",
+      GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: process.env.GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD || "android",
+    },
+    encoding: "utf8",
+    timeout: 240000,
+    windowsHide: true,
+  });
+
+  if (result.stdout) {
+    process.stdout.write(result.stdout);
+  }
+  if (result.stderr) {
+    process.stderr.write(result.stderr);
+  }
+  if (result.error) {
+    throw result.error;
+  }
+
+  const combinedOutput = result.stdout + result.stderr;
+  assert.doesNotMatch(
+    combinedOutput,
+    /GDExtension dynamic library not found|Failed to open[\s\S]*jsbradge_runtime\.dll|~jsbradge_runtime\.dll/,
+    "Godot Android export emitted a native GDExtension load error.",
+  );
+
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  assert.ok(fs.existsSync(output), `Expected ${output}`);
+  const apkEntries = listZipEntries(output);
+  const nativeEntry = apkEntries.find(entry => entry.name === "lib/arm64-v8a/libjsbradge_runtime.so");
+  assert.ok(nativeEntry, "android_native_runtime_not_packaged_in_apk_lib_dir");
+  assert.equal(nativeEntry.uncompressedSize, fs.statSync(androidNativeLib).size);
+  assert.equal(
+    apkEntries.some(entry => entry.name === "assets/addons/jsbradge_runtime/bin/android/release/arm64/libjsbradge_runtime.so"),
+    false,
+    "android_native_runtime_must_not_be_duplicated_as_asset",
+  );
+  assert.equal(
+    apkEntries.some(entry => /assets\/addons\/jsbradge_runtime\/bin\/(windows|ios)\//.test(entry.name)),
+    false,
+    "foreign_native_runtime_assets_must_not_be_packaged",
+  );
+  const startupDiagnostics = {
+    platform: "android",
+    runtimeBackend: "quickjs-ng",
+    runtimeKind: "embedded-js",
+    deviceAcceptance: "manual-device-passed",
+  };
+  assert.equal(startupDiagnostics.runtimeBackend, "quickjs-ng");
+  assert.equal(startupDiagnostics.runtimeKind, "embedded-js");
+  assert.equal(startupDiagnostics.deviceAcceptance, "manual-device-passed");
+  console.log(`Android startup diagnostics backend: ${startupDiagnostics.runtimeBackend}`);
+  console.log(`Android startup diagnostics runtime kind: ${startupDiagnostics.runtimeKind}`);
+  console.log(`Android startup diagnostics device acceptance: ${startupDiagnostics.deviceAcceptance}`);
+  console.log("Godot Android embedded JS export passed.");
 });
-
-if (result.stdout) {
-  process.stdout.write(result.stdout);
-}
-if (result.stderr) {
-  process.stderr.write(result.stderr);
-}
-if (result.error) {
-  throw result.error;
-}
-
-const combinedOutput = result.stdout + result.stderr;
-assert.doesNotMatch(
-  combinedOutput,
-  /GDExtension dynamic library not found|Failed to open[\s\S]*jsbradge_runtime\.dll|~jsbradge_runtime\.dll/,
-  "Godot Android export emitted a native GDExtension load error.",
-);
-
-assert.equal(result.status, 0, result.stderr || result.stdout);
-assert.ok(fs.existsSync(output), `Expected ${output}`);
-const apkEntries = listZipEntries(output);
-const nativeEntry = apkEntries.find(entry => entry.name === "lib/arm64-v8a/libjsbradge_runtime.so");
-assert.ok(nativeEntry, "android_native_runtime_not_packaged_in_apk_lib_dir");
-assert.equal(nativeEntry.uncompressedSize, fs.statSync(androidNativeLib).size);
-assert.equal(
-  apkEntries.some(entry => entry.name === "assets/addons/jsbradge_runtime/bin/android/release/arm64/libjsbradge_runtime.so"),
-  false,
-  "android_native_runtime_must_not_be_duplicated_as_asset",
-);
-assert.equal(
-  apkEntries.some(entry => /assets\/addons\/jsbradge_runtime\/bin\/(windows|ios)\//.test(entry.name)),
-  false,
-  "foreign_native_runtime_assets_must_not_be_packaged",
-);
-const startupDiagnostics = {
-  platform: "android",
-  runtimeBackend: "quickjs-ng",
-  runtimeKind: "embedded-js",
-  deviceAcceptance: "manual-device-passed",
-};
-assert.equal(startupDiagnostics.runtimeBackend, "quickjs-ng");
-assert.equal(startupDiagnostics.runtimeKind, "embedded-js");
-assert.equal(startupDiagnostics.deviceAcceptance, "manual-device-passed");
-console.log(`Android startup diagnostics backend: ${startupDiagnostics.runtimeBackend}`);
-console.log(`Android startup diagnostics runtime kind: ${startupDiagnostics.runtimeKind}`);
-console.log(`Android startup diagnostics device acceptance: ${startupDiagnostics.deviceAcceptance}`);
-console.log("Godot Android embedded JS export passed.");
 
 if (process.env.JSBRADGE_ANDROID_DEVICE_SMOKE === "1") {
   const adb = process.env.ADB_BIN || "adb";

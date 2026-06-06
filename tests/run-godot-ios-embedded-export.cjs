@@ -2,6 +2,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
+const { withGodotProjectLock } = require("./helpers/godot-project-lock.cjs");
 
 const root = path.resolve(__dirname, "..");
 const projectPath = path.join(root, "godot-js-bridge-demo");
@@ -27,42 +28,44 @@ if (process.platform !== "darwin") {
   throw new Error("ios_embedded_export_requires_macos_runner");
 }
 
-const godot = resolveGodotExecutable();
-ensureExtensionApi(godot);
-ensureIosNativeRuntime();
-assert.ok(fs.existsSync(iosNativeXcframework), `ios_native_runtime_missing: ${iosNativeXcframework}`);
-assert.ok(fs.existsSync(iosGodotCppXcframework), `ios_godot_cpp_dependency_missing: ${iosGodotCppXcframework}`);
+withGodotProjectLock(projectPath, () => {
+  const godot = resolveGodotExecutable();
+  ensureExtensionApi(godot);
+  ensureIosNativeRuntime();
+  assert.ok(fs.existsSync(iosNativeXcframework), `ios_native_runtime_missing: ${iosNativeXcframework}`);
+  assert.ok(fs.existsSync(iosGodotCppXcframework), `ios_godot_cpp_dependency_missing: ${iosGodotCppXcframework}`);
 
-fs.rmSync(outputDir, { recursive: true, force: true });
-fs.mkdirSync(outputDir, { recursive: true });
+  fs.rmSync(outputDir, { recursive: true, force: true });
+  fs.mkdirSync(outputDir, { recursive: true });
 
-const result = spawnSync(godot, [
-  "--headless",
-  "--path",
-  projectPath,
-  "--export-release",
-  "iOS Embedded JS",
-  output,
-], {
-  cwd: root,
-  encoding: "utf8",
-  timeout: 300000,
+  const result = spawnSync(godot, [
+    "--headless",
+    "--path",
+    projectPath,
+    "--export-release",
+    "iOS Embedded JS",
+    output,
+  ], {
+    cwd: root,
+    encoding: "utf8",
+    timeout: 300000,
+  });
+
+  if (result.stdout) {
+    process.stdout.write(result.stdout);
+  }
+  if (result.stderr) {
+    process.stderr.write(result.stderr);
+  }
+  if (result.error) {
+    throw result.error;
+  }
+
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  assert.ok(fs.existsSync(output), `Expected ${output}`);
+  validateIpa(output, result.stdout + result.stderr);
+  console.log("Godot iOS embedded JS export passed.");
 });
-
-if (result.stdout) {
-  process.stdout.write(result.stdout);
-}
-if (result.stderr) {
-  process.stderr.write(result.stderr);
-}
-if (result.error) {
-  throw result.error;
-}
-
-assert.equal(result.status, 0, result.stderr || result.stdout);
-assert.ok(fs.existsSync(output), `Expected ${output}`);
-validateIpa(output, result.stdout + result.stderr);
-console.log("Godot iOS embedded JS export passed.");
 
 function resolveGodotExecutable() {
   const candidates = [

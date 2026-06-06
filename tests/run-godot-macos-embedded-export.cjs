@@ -2,6 +2,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
+const { withGodotProjectLock } = require("./helpers/godot-project-lock.cjs");
 
 const root = path.resolve(__dirname, "..");
 const projectPath = path.join(root, "godot-js-bridge-demo");
@@ -24,35 +25,37 @@ if (process.platform !== "darwin") {
   throw new Error("macos_embedded_export_requires_macos_runner");
 }
 
-const godot = resolveGodotExecutable();
-ensureExtensionApi(godot);
-ensureMacosNativeRuntime();
-assert.ok(fs.existsSync(macosNativeDylib), `macos_native_runtime_missing: ${macosNativeDylib}`);
+withGodotProjectLock(projectPath, () => {
+  const godot = resolveGodotExecutable();
+  ensureExtensionApi(godot);
+  ensureMacosNativeRuntime();
+  assert.ok(fs.existsSync(macosNativeDylib), `macos_native_runtime_missing: ${macosNativeDylib}`);
 
-fs.rmSync(outputDir, { recursive: true, force: true });
-fs.mkdirSync(outputDir, { recursive: true });
+  fs.rmSync(outputDir, { recursive: true, force: true });
+  fs.mkdirSync(outputDir, { recursive: true });
 
-const result = spawnSync(godot, [
-  "--headless",
-  "--path",
-  projectPath,
-  "--export-release",
-  "macOS Embedded JS",
-  output,
-], {
-  cwd: root,
-  encoding: "utf8",
-  timeout: 300000,
+  const result = spawnSync(godot, [
+    "--headless",
+    "--path",
+    projectPath,
+    "--export-release",
+    "macOS Embedded JS",
+    output,
+  ], {
+    cwd: root,
+    encoding: "utf8",
+    timeout: 300000,
+  });
+
+  writeProcessOutput(result);
+  if (result.error) {
+    throw result.error;
+  }
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  assert.ok(fs.existsSync(output), `Expected ${output}`);
+  validateMacosExport(output, result.stdout + result.stderr);
+  console.log("Godot macOS embedded JS export passed.");
 });
-
-writeProcessOutput(result);
-if (result.error) {
-  throw result.error;
-}
-assert.equal(result.status, 0, result.stderr || result.stdout);
-assert.ok(fs.existsSync(output), `Expected ${output}`);
-validateMacosExport(output, result.stdout + result.stderr);
-console.log("Godot macOS embedded JS export passed.");
 
 function resolveGodotExecutable() {
   const candidates = [

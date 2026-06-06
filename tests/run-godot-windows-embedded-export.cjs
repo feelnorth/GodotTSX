@@ -2,6 +2,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
+const { withGodotProjectLock } = require("./helpers/godot-project-lock.cjs");
 
 const root = path.resolve(__dirname, "..");
 const projectPath = path.join(root, "godot-js-bridge-demo");
@@ -34,63 +35,65 @@ function existsOrCommand(candidate) {
   return candidate === "godot" || candidate === "godot4" || fs.existsSync(candidate);
 }
 
-const godot = candidates.find(existsOrCommand);
-assert.ok(godot, "Godot executable not found. Set GODOT_BIN or GODOT4_BIN.");
+withGodotProjectLock(projectPath, () => {
+  const godot = candidates.find(existsOrCommand);
+  assert.ok(godot, "Godot executable not found. Set GODOT_BIN or GODOT4_BIN.");
 
-fs.rmSync(outputDir, { recursive: true, force: true });
-fs.mkdirSync(outputDir, { recursive: true });
+  fs.rmSync(outputDir, { recursive: true, force: true });
+  fs.mkdirSync(outputDir, { recursive: true });
 
-const result = spawnSync(godot, [
-  "--headless",
-  "--path",
-  projectPath,
-  "--export-release",
-  "Windows Embedded JS",
-  output,
-], {
-  cwd: root,
-  encoding: "utf8",
-  timeout: 180000,
-  windowsHide: true,
+  const result = spawnSync(godot, [
+    "--headless",
+    "--path",
+    projectPath,
+    "--export-release",
+    "Windows Embedded JS",
+    output,
+  ], {
+    cwd: root,
+    encoding: "utf8",
+    timeout: 180000,
+    windowsHide: true,
+  });
+
+  if (result.stdout) {
+    process.stdout.write(result.stdout);
+  }
+  if (result.stderr) {
+    process.stderr.write(result.stderr);
+  }
+  if (result.error) {
+    throw result.error;
+  }
+
+  const combinedOutput = result.stdout + result.stderr;
+  assert.doesNotMatch(
+    combinedOutput,
+    /GDExtension dynamic library not found|Failed to open[\s\S]*jsbradge_runtime\.dll|~jsbradge_runtime\.dll/,
+    "Godot Windows export emitted a native GDExtension load error.",
+  );
+
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  assert.ok(fs.existsSync(output), `Expected ${output}`);
+  assert.ok(fs.existsSync(outputPck), `Expected ${outputPck}`);
+  assert.ok(fs.existsSync(outputNativeDll), "Expected exported native runtime DLL.");
+  assert.equal(fs.statSync(outputNativeDll).size, fs.statSync(sourceReleaseDll).size);
+
+  const pckEntries = listPckEntries(outputPck);
+  assert.ok(
+    pckEntries.some(entry => entry.path === "addons/jsbradge_runtime/bin/windows/release/jsbradge_runtime.dll"),
+    "Expected release native runtime DLL inside exported PCK.",
+  );
+  for (const entry of pckEntries) {
+    assert.doesNotMatch(entry.path, /^addons\/jsbradge_runtime\/bin\/windows\/debug\//);
+    assert.doesNotMatch(entry.path, /^addons\/jsbradge_runtime\/bin\/.*\/~/);
+    assert.doesNotMatch(entry.path, /\.lib$/);
+    assert.doesNotMatch(entry.path, /\.exp$/);
+    assert.notEqual(entry.path, "extension_api.json");
+  }
+
+  console.log("Godot Windows embedded JS export passed.");
 });
-
-if (result.stdout) {
-  process.stdout.write(result.stdout);
-}
-if (result.stderr) {
-  process.stderr.write(result.stderr);
-}
-if (result.error) {
-  throw result.error;
-}
-
-const combinedOutput = result.stdout + result.stderr;
-assert.doesNotMatch(
-  combinedOutput,
-  /GDExtension dynamic library not found|Failed to open[\s\S]*jsbradge_runtime\.dll|~jsbradge_runtime\.dll/,
-  "Godot Windows export emitted a native GDExtension load error.",
-);
-
-assert.equal(result.status, 0, result.stderr || result.stdout);
-assert.ok(fs.existsSync(output), `Expected ${output}`);
-assert.ok(fs.existsSync(outputPck), `Expected ${outputPck}`);
-assert.ok(fs.existsSync(outputNativeDll), "Expected exported native runtime DLL.");
-assert.equal(fs.statSync(outputNativeDll).size, fs.statSync(sourceReleaseDll).size);
-
-const pckEntries = listPckEntries(outputPck);
-assert.ok(
-  pckEntries.some(entry => entry.path === "addons/jsbradge_runtime/bin/windows/release/jsbradge_runtime.dll"),
-  "Expected release native runtime DLL inside exported PCK.",
-);
-for (const entry of pckEntries) {
-  assert.doesNotMatch(entry.path, /^addons\/jsbradge_runtime\/bin\/windows\/debug\//);
-  assert.doesNotMatch(entry.path, /^addons\/jsbradge_runtime\/bin\/.*\/~/);
-  assert.doesNotMatch(entry.path, /\.lib$/);
-  assert.doesNotMatch(entry.path, /\.exp$/);
-  assert.notEqual(entry.path, "extension_api.json");
-}
-
-console.log("Godot Windows embedded JS export passed.");
 
 function listPckEntries(pckPath) {
   const buffer = fs.readFileSync(pckPath);
