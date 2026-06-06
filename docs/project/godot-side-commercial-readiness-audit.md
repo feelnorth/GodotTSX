@@ -104,10 +104,11 @@
 - 面板提供只读 watch expression 输入，可用 `;` 维护多条 `watchExpressions`，并通过 `evaluate_debug_expression` 批量执行 `watch-expression-batch-readonly-evaluate`；单条结果使用 `watch-expression-readonly-evaluate`，并明确标注 `readOnly=true`、`sideEffectsAllowed=false`，赋值、构造、删除、函数调用等副作用表达式返回 `debug_expression_side_effect_rejected`。
 - 面板可生成并应用 `jsbradge-debug-config-v1` 调试配置快照，包含 runtime、backend、选中 TS instance、源码行断点、pauseOnHit、watchExpression/watchExpressions、breakpoints 和 runtime health，便于商业团队复制复现当前调试状态。
 - 面板可把调试配置保存到 `jsbradge-debug-profile-store-v1` 本地 Profile store，并按 profile 名称加载恢复常用调试字段和 watchExpressions；同时支持列出和删除本地 Profile。
+- 面板支持 `jsbradge-debug-profile-file-v1` Profile 文件导入/导出，便于跨机器迁移调试配置；导入损坏 JSON、错误 schema 或缺少 `jsbradge-debug-config-v1` 配置时会返回结构化错误，不污染本地 Profile store。
 - 面板可导出 `jsbradge-debug-v1` 面板协议快照，包含当前 `watchExpressions` 和最近一次只读批量求值 `watchResults`，其中 `panelProtocolFeature=editor-panel-watch-expression-snapshot`，便于 headless 验收、IDE 集成或团队复现消费；该能力是面板协议证据，不声明为 V8 inspector 或 runtime 原生 watch store。
 - 面板展示 `recentConsoleEntries`、`recentDiagnostics`、`recentDebugHits`、pause state、backend、script records。
 
-状态：是 runtime 调试协议工作台，已具备源码行生命周期断点辅助设置、TS 源脚本打开入口、批量只读 watch expressions、watch 结果面板协议快照、调试配置快照导入/导出和本地 Profile 管理；仍不是完整源码编辑器内行号断点 UI，也不是任意 JS eval 或 inspector 表达式求值。
+状态：是 runtime 调试协议工作台，已具备源码行生命周期断点辅助设置、TS 源脚本打开入口、批量只读 watch expressions、watch 结果面板协议快照、调试配置快照导入/导出、本地 Profile 管理和 Profile 文件迁移；仍不是完整源码编辑器内行号断点 UI，也不是任意 JS eval 或 inspector 表达式求值。
 
 ### 源码行生命周期断点
 

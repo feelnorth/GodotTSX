@@ -38,6 +38,8 @@ func _init() -> void:
 		"_load_debug_config_profile",
 		"_list_debug_config_profiles",
 		"_delete_debug_config_profile",
+		"_export_debug_config_profile_file",
+		"_import_debug_config_profile_file",
 		"_on_set_breakpoint_pressed",
 		"_on_clear_breakpoints_pressed",
 		"_on_pause_pressed",
@@ -254,8 +256,51 @@ func _init() -> void:
 		printerr("editor_debugger_panel_deleted_profile_loaded:%s" % JSON.stringify(load_deleted_result))
 		quit(1)
 		return
+	save_result = panel.call("_save_debug_config_profile", "portable-profile")
+	if not save_result.get("ok", false):
+		printerr("editor_debugger_panel_save_portable_profile_failed:%s" % JSON.stringify(save_result))
+		quit(1)
+		return
+	var export_path := "user://jsbradge-debugger-panel-portable-profile.json"
+	var export_result: Dictionary = panel.call("_export_debug_config_profile_file", "portable-profile", export_path)
+	if not export_result.get("ok", false):
+		printerr("editor_debugger_panel_export_profile_failed:%s" % JSON.stringify(export_result))
+		quit(1)
+		return
+	if export_result.get("schemaVersion", "") != "jsbradge-debug-profile-file-v1":
+		printerr("editor_debugger_panel_export_profile_schema_invalid:%s" % JSON.stringify(export_result))
+		quit(1)
+		return
+	delete_result = panel.call("_delete_debug_config_profile", "portable-profile")
+	if not delete_result.get("ok", false):
+		printerr("editor_debugger_panel_delete_portable_profile_failed:%s" % JSON.stringify(delete_result))
+		quit(1)
+		return
+	var import_result: Dictionary = panel.call("_import_debug_config_profile_file", export_path)
+	if not import_result.get("ok", false):
+		printerr("editor_debugger_panel_import_profile_failed:%s" % JSON.stringify(import_result))
+		quit(1)
+		return
+	load_result = panel.call("_load_debug_config_profile", "portable-profile")
+	if not load_result.get("ok", false):
+		printerr("editor_debugger_panel_imported_profile_load_failed:%s" % JSON.stringify(load_result))
+		quit(1)
+		return
+	var corrupt_path := "user://jsbradge-debugger-panel-corrupt-profile.json"
+	var corrupt_file := FileAccess.open(corrupt_path, FileAccess.WRITE)
+	corrupt_file.store_string("{not-json")
+	corrupt_file.close()
+	var corrupt_import_result: Dictionary = panel.call("_import_debug_config_profile_file", corrupt_path)
+	if corrupt_import_result.get("ok", false) or corrupt_import_result.get("error", "") != "profile_file_invalid_json":
+		printerr("editor_debugger_panel_corrupt_profile_import_invalid:%s" % JSON.stringify(corrupt_import_result))
+		quit(1)
+		return
 	if FileAccess.file_exists(profile_path):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(profile_path))
+	if FileAccess.file_exists(export_path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(export_path))
+	if FileAccess.file_exists(corrupt_path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(corrupt_path))
 
 	panel.queue_free()
 	print("editor_debugger_panel_validation_passed")

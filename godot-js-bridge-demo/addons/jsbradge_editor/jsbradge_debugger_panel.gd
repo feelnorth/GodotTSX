@@ -821,6 +821,73 @@ func _delete_debug_config_profile(profile_name: String) -> Dictionary:
 	return {"ok": true, "profileName": normalized_name, "profileCount": profiles.size()}
 
 
+func _export_debug_config_profile_file(profile_name: String, file_path: String) -> Dictionary:
+	var normalized_name := profile_name.strip_edges()
+	if normalized_name.is_empty():
+		return {"ok": false, "error": "profile_name_required"}
+	var normalized_path := file_path.strip_edges()
+	if normalized_path.is_empty():
+		return {"ok": false, "error": "profile_file_path_required"}
+	var store := _read_debug_profile_store()
+	var profiles := _metadata_dictionary(store.get("profiles", {}))
+	if not profiles.has(normalized_name):
+		return {"ok": false, "error": "profile_not_found", "profileName": normalized_name}
+	var profile_file := {
+		"schemaVersion": "jsbradge-debug-profile-file-v1",
+		"profileName": normalized_name,
+		"config": _metadata_dictionary(profiles.get(normalized_name, {}))
+	}
+	var absolute_path := ProjectSettings.globalize_path(normalized_path)
+	DirAccess.make_dir_recursive_absolute(absolute_path.get_base_dir())
+	var file := FileAccess.open(normalized_path, FileAccess.WRITE)
+	if file == null:
+		return {"ok": false, "error": "profile_file_open_failed", "path": normalized_path}
+	file.store_string(JSON.stringify(profile_file, "\t"))
+	return {
+		"ok": true,
+		"schemaVersion": String(profile_file.get("schemaVersion", "")),
+		"profileName": normalized_name,
+		"path": normalized_path
+	}
+
+
+func _import_debug_config_profile_file(file_path: String, override_profile_name := "") -> Dictionary:
+	var normalized_path := file_path.strip_edges()
+	if normalized_path.is_empty():
+		return {"ok": false, "error": "profile_file_path_required"}
+	if not FileAccess.file_exists(normalized_path):
+		return {"ok": false, "error": "profile_file_not_found", "path": normalized_path}
+	var file := FileAccess.open(normalized_path, FileAccess.READ)
+	if file == null:
+		return {"ok": false, "error": "profile_file_open_failed", "path": normalized_path}
+	var parser := JSON.new()
+	var parse_error := parser.parse(file.get_as_text())
+	if parse_error != OK:
+		return {"ok": false, "error": "profile_file_invalid_json", "path": normalized_path}
+	var parsed := parser.data
+	if not (parsed is Dictionary):
+		return {"ok": false, "error": "profile_file_invalid_json", "path": normalized_path}
+	var profile_file := _metadata_dictionary(parsed)
+	if String(profile_file.get("schemaVersion", "")) != "jsbradge-debug-profile-file-v1":
+		return {"ok": false, "error": "profile_file_schema_invalid", "path": normalized_path}
+	var config := _metadata_dictionary(profile_file.get("config", {}))
+	if String(config.get("schemaVersion", "")) != "jsbradge-debug-config-v1":
+		return {"ok": false, "error": "profile_file_config_schema_invalid", "path": normalized_path}
+	var imported_name := override_profile_name.strip_edges()
+	if imported_name.is_empty():
+		imported_name = String(profile_file.get("profileName", "")).strip_edges()
+	if imported_name.is_empty():
+		return {"ok": false, "error": "profile_name_required", "path": normalized_path}
+	var store := _read_debug_profile_store()
+	var profiles := _metadata_dictionary(store.get("profiles", {}))
+	profiles[imported_name] = config
+	store["profiles"] = profiles
+	var save_result := _write_debug_profile_store(store)
+	if not save_result.get("ok", false):
+		return save_result
+	return {"ok": true, "profileName": imported_name, "path": normalized_path, "profileCount": profiles.size()}
+
+
 func _read_debug_profile_store() -> Dictionary:
 	if not FileAccess.file_exists(_debug_profile_store_path):
 		return {"schemaVersion": "jsbradge-debug-profile-store-v1", "profiles": {}}
