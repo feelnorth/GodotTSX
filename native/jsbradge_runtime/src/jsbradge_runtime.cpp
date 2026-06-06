@@ -21,6 +21,42 @@ const NativeJsRuntimeBackend &JsBradgeRuntime::runtime_backend() const {
   return *active_runtime_backend;
 }
 
+String JsBradgeRuntime::normalize_requested_runtime_engine(const Dictionary &options) const {
+  String engine = requested_runtime_engine;
+  if (options.has("requestedEngine")) {
+    engine = String(options["requestedEngine"]);
+  }
+  if (engine.is_empty()) {
+    engine = "quickjs-ng";
+  }
+  return engine;
+}
+
+NativeJsRuntimeBackend *JsBradgeRuntime::select_runtime_backend_instance(const String &engine) {
+  if (engine == "quickjs-ng") {
+    backend_selection_error = "";
+    return &quickjs;
+  }
+  backend_selection_error = "native_engine_not_implemented";
+  return active_runtime_backend;
+}
+
+Dictionary JsBradgeRuntime::make_backend_selection_diagnostic() const {
+  Dictionary diagnostic;
+  diagnostic["code"] = backend_selection_error;
+  diagnostic["severity"] = "error";
+  diagnostic["phase"] = "runtime.backend.select";
+  diagnostic["message"] = "Requested native JS runtime engine is not implemented.";
+  diagnostic["requestedEngine"] = requested_runtime_engine;
+  diagnostic["selectionPolicy"] = "no-fallback";
+  diagnostic["fallbackAllowed"] = false;
+  diagnostic["fallbackApplied"] = false;
+  diagnostic["commercialSelectable"] = false;
+  diagnostic["artifactKind"] = "gdextension-dynamic-library";
+  diagnostic["buildGate"] = "test:godot-editor-commercial-runtime";
+  return diagnostic;
+}
+
 void JsBradgeRuntime::_bind_methods() {
   ClassDB::bind_method(D_METHOD("initialize_runtime", "options"), &JsBradgeRuntime::initialize_runtime);
   ClassDB::bind_method(D_METHOD("load_bundle_manifest", "manifest"), &JsBradgeRuntime::load_bundle_manifest);
@@ -60,29 +96,11 @@ void JsBradgeRuntime::_bind_methods() {
 }
 
 void JsBradgeRuntime::initialize_runtime(const Dictionary &options) {
-  if (options.has("requestedEngine")) {
-    requested_runtime_engine = String(options["requestedEngine"]);
-  }
-  if (requested_runtime_engine.is_empty()) {
-    requested_runtime_engine = "quickjs-ng";
-  }
-  backend_selection_error = "";
-  if (requested_runtime_engine != "quickjs-ng") {
-    backend_selection_error = "native_engine_not_implemented";
+  requested_runtime_engine = normalize_requested_runtime_engine(options);
+  active_runtime_backend = select_runtime_backend_instance(requested_runtime_engine);
+  if (!backend_selection_error.is_empty()) {
     initialized = false;
-    Dictionary diagnostic;
-    diagnostic["code"] = backend_selection_error;
-    diagnostic["severity"] = "error";
-    diagnostic["phase"] = "runtime.backend.select";
-    diagnostic["message"] = "Requested native JS runtime engine is not implemented.";
-    diagnostic["requestedEngine"] = requested_runtime_engine;
-    diagnostic["selectionPolicy"] = "no-fallback";
-    diagnostic["fallbackAllowed"] = false;
-    diagnostic["fallbackApplied"] = false;
-    diagnostic["commercialSelectable"] = false;
-    diagnostic["artifactKind"] = "gdextension-dynamic-library";
-    diagnostic["buildGate"] = "test:godot-editor-commercial-runtime";
-    record_diagnostic(diagnostic);
+    record_diagnostic(make_backend_selection_diagnostic());
     return;
   }
   initialized = runtime_backend().initialize();
@@ -96,30 +114,12 @@ void JsBradgeRuntime::initialize_runtime(const Dictionary &options) {
 
 Dictionary JsBradgeRuntime::load_bundle_manifest(const Dictionary &manifest) {
   loaded_bundle_manifest = manifest.duplicate(true);
-  if (manifest.has("requestedEngine")) {
-    requested_runtime_engine = String(manifest["requestedEngine"]);
-  }
-  if (requested_runtime_engine.is_empty()) {
-    requested_runtime_engine = "quickjs-ng";
-  }
-  backend_selection_error = "";
-  if (requested_runtime_engine != "quickjs-ng") {
-    backend_selection_error = "native_engine_not_implemented";
+  requested_runtime_engine = normalize_requested_runtime_engine(manifest);
+  active_runtime_backend = select_runtime_backend_instance(requested_runtime_engine);
+  if (!backend_selection_error.is_empty()) {
     initialized = false;
     bundle_loaded = false;
-    Dictionary diagnostic;
-    diagnostic["code"] = backend_selection_error;
-    diagnostic["severity"] = "error";
-    diagnostic["phase"] = "runtime.backend.select";
-    diagnostic["message"] = "Requested native JS runtime engine is not implemented.";
-    diagnostic["requestedEngine"] = requested_runtime_engine;
-    diagnostic["selectionPolicy"] = "no-fallback";
-    diagnostic["fallbackAllowed"] = false;
-    diagnostic["fallbackApplied"] = false;
-    diagnostic["commercialSelectable"] = false;
-    diagnostic["artifactKind"] = "gdextension-dynamic-library";
-    diagnostic["buildGate"] = "test:godot-editor-commercial-runtime";
-    record_diagnostic(diagnostic);
+    record_diagnostic(make_backend_selection_diagnostic());
 
     Dictionary result;
     result["ok"] = false;

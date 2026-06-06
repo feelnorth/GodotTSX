@@ -35,8 +35,12 @@ assert.throws(
 );
 
 assert.match(runtimeSource, /select_runtime_backend/);
+assert.match(runtimeSource, /normalize_requested_runtime_engine/);
+assert.match(runtimeSource, /select_runtime_backend_instance/);
+assert.match(runtimeSource, /make_backend_selection_diagnostic/);
 assert.match(runtimeSource, /requested_runtime_engine/);
 assert.match(runtimeSource, /backend_selection_error/);
+assert.doesNotMatch(runtimeSource, /if \(requested_runtime_engine != "quickjs-ng"\)[\s\S]*?diagnostic\["code"\] = backend_selection_error;[\s\S]*?if \(requested_runtime_engine != "quickjs-ng"\)[\s\S]*?diagnostic\["code"\] = backend_selection_error;/);
 assert.match(runtimeSource, /String\("editor-"\) \+ requested_runtime_engine/);
 assert.match(runtimeSource, /requestedEngine/);
 assert.match(runtimeSource, /availableEngines/);

@@ -22,7 +22,7 @@
 - 完整最终商业级全平台闭合。
 - iOS/macOS 目标平台已经验收完成。
 - V8/JSC 已经作为可选择商业后端实装。
-- 完整 QuickJS inspector 级调试器、V8 inspector 级协议能力和全后端调试一致性已经完成。
+- 完整 QuickJS inspector 级调试器、V8 inspector 级协议能力和全后端调试一致性的闭合状态。
 
 ## 2. 已闭合能力
 

@@ -59,4 +59,9 @@ assert.doesNotMatch(readme, /窄业务命令 demo/);
 assert.doesNotMatch(readme, /demo 已能/);
 assert.match(readme, /商业化可用 SDK 工程/);
 
+assert.doesNotMatch(
+  godotSideAudit,
+  /完整 QuickJS inspector 级调试器、V8 inspector 级协议能力和全后端调试一致性已经(?:完成|闭合)/,
+);
+
 console.log("Project doc status regression passed.");
