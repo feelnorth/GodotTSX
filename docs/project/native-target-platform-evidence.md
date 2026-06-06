@@ -20,6 +20,23 @@
 6. 按 `docs/project/native-target-platform-evidence-template.json` 创建 iOS/macOS 证据 JSON。
 7. 执行 `npm run validate:native-target-platform-evidence -- <evidence-file-or-dir>`。
 
+## 证据采集命令
+
+真实目标启动后，优先使用采集器生成 evidence JSON，再交给校验器闭合：
+
+```powershell
+npm run collect:native-target-platform-evidence -- --platform ios --artifact path\to\JsBradge.ipa --startup-log path\to\ios-startup.log --device-kind physical-device --device-model "iPhone model" --os-version "iOS version" --runner "macOS runner identity" --output-dir path\to\native-target-evidence
+npm run collect:native-target-platform-evidence -- --platform macos --artifact path\to\JsBradge.zip --startup-log path\to\macos-startup.log --device-kind target-machine --device-model "Mac model" --os-version "macOS version" --runner "macOS runner identity" --output-dir path\to\native-target-evidence
+npm run validate:native-target-platform-evidence -- path\to\native-target-evidence
+```
+
+启动日志必须包含两类商业证据行：
+
+- `[jsbradge-startup-summary] runtimeBackend=quickjs-ng runtimeKind=embedded-js ...`
+- `[jsbradge-ts-dispatch-smoke] ok=true event=<事件名> handler=<TS处理器名>`
+
+采集器会自动计算 artifact SHA256，并提取 runtime backend 和 TS dispatch smoke。它不替代真实 iOS 设备或 macOS 目标机运行；`simulator-only`、`headless`、`static-only` 仍不能作为最终商业闭合证据。
+
 ## 不接受的证据
 
 - 只提交模板。
