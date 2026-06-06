@@ -75,9 +75,16 @@ function createReport() {
 function inspectBackend(options) {
   const headerPath = path.join(implementationRoot, "native", "jsbradge_runtime", options.header);
   const sourcePath = path.join(implementationRoot, "native", "jsbradge_runtime", options.source);
+  const runtimeHeaderPath = path.join(implementationRoot, "native", "jsbradge_runtime", "src", "jsbradge_runtime.h");
+  const runtimeSourcePath = path.join(implementationRoot, "native", "jsbradge_runtime", "src", "jsbradge_runtime.cpp");
+  const sconstructPath = path.join(implementationRoot, "native", "jsbradge_runtime", "SConstruct");
   const headerText = readIfExists(headerPath);
   const sourceText = readIfExists(sourcePath);
+  const runtimeHeaderText = readIfExists(runtimeHeaderPath);
+  const runtimeSourceText = readIfExists(runtimeSourcePath);
+  const sconstructText = readIfExists(sconstructPath);
   const combined = `${headerText}\n${sourceText}`;
+  const runtimeCombined = `${runtimeHeaderText}\n${runtimeSourceText}`;
   const nativeInterface = /NativeJsRuntimeBackend/.test(combined) ? ["NativeJsRuntimeBackend"] : [];
   const runtimeMethods = [
     "initialize",
@@ -98,7 +105,18 @@ function inspectBackend(options) {
     runtimeMethods.includes(method),
   );
   const hasGate = Boolean(packageJson.scripts[options.expectedGateScript]);
-  const ready = Boolean(headerText) && Boolean(sourceText) && hasAdapterClass && nativeInterface.length > 0 && hasRequiredMethods && hasGate;
+  const selectorIntegration = inspectSelectorIntegration(options, runtimeHeaderText, runtimeSourceText, runtimeCombined);
+  const buildIntegration = inspectBuildIntegration(options, sconstructText);
+  const hasSelectorIntegration = selectorIntegration.length >= 2;
+  const hasBuildIntegration = buildIntegration.length > 0;
+  const ready = Boolean(headerText) &&
+    Boolean(sourceText) &&
+    hasAdapterClass &&
+    nativeInterface.length > 0 &&
+    hasRequiredMethods &&
+    hasSelectorIntegration &&
+    hasBuildIntegration &&
+    hasGate;
   const missingEvidence = [];
 
   if (!headerText) missingEvidence.push(options.header);
@@ -106,6 +124,8 @@ function inspectBackend(options) {
   if (!hasAdapterClass) missingEvidence.push(`${options.adapterClass} adapter class`);
   if (nativeInterface.length === 0) missingEvidence.push("NativeJsRuntimeBackend implementation");
   if (!hasRequiredMethods) missingEvidence.push("jsbradge-jsenv-v1 runtime method implementation");
+  if (!hasSelectorIntegration) missingEvidence.push("runtime selector registration");
+  if (!hasBuildIntegration) missingEvidence.push("SConstruct build integration");
   if (!hasGate) missingEvidence.push(options.expectedGateScript);
 
   return {
@@ -120,9 +140,34 @@ function inspectBackend(options) {
       sources: sourceText ? [options.source] : [],
       nativeInterface,
       runtimeMethods,
+      selectorIntegration,
+      buildIntegration,
     },
     missingEvidence,
   };
+}
+
+function inspectSelectorIntegration(options, runtimeHeaderText, runtimeSourceText, runtimeCombined) {
+  const evidence = [];
+  const referencesAdapter = runtimeCombined.includes(options.adapterClass);
+  if (!referencesAdapter) {
+    return evidence;
+  }
+  if (runtimeHeaderText) {
+    evidence.push("src/jsbradge_runtime.h");
+  }
+  if (runtimeSourceText && runtimeCombined.includes(options.engine) && /return\s+&/.test(runtimeSourceText)) {
+    evidence.push("src/jsbradge_runtime.cpp");
+  }
+  return evidence;
+}
+
+function inspectBuildIntegration(options, sconstructText) {
+  if (!sconstructText) return [];
+  if (/Glob\(["']src\/\*\.cpp["']\)/.test(sconstructText) || sconstructText.includes(options.source)) {
+    return ["SConstruct"];
+  }
+  return [];
 }
 
 function renderMarkdown(model) {
@@ -142,6 +187,8 @@ function renderMarkdown(model) {
         ...item.evidence.sources,
         ...item.evidence.nativeInterface,
         ...item.evidence.runtimeMethods,
+        ...item.evidence.selectorIntegration,
+        ...item.evidence.buildIntegration,
       ].join("<br>") || "无";
       const missing = item.missingEvidence.join("<br>") || "无";
       return `| ${item.displayName} (\`${engine}\`) | ${item.implementationStatus} | ${item.commercialImplementationReady ? "是" : "否"} | \`${item.adapterClass}\` | \`${item.buildGate}\` / \`${item.expectedRunGate}\` | ${evidence} | ${missing} |`;
