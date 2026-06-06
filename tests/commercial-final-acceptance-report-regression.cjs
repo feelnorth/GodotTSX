@@ -109,7 +109,76 @@ assert.ok(report.closedEvidence.quickjsVmStepDebugger, "final report must includ
 assert.equal(report.closedEvidence.quickjsVmStepDebugger.nativeLocalsAvailable, true);
 assert.equal(report.closedEvidence.quickjsVmStepDebugger.nativeLocalsCompleteness, "args-and-locals-readonly-snapshot");
 
+assert.ok(Array.isArray(report.requirementAudit), "final report must include requirementAudit.");
+assertRequirementAudit(report.requirementAudit, {
+  id: "minigame-host-jsvm-runtime",
+  status: "closed-current-platform-baseline",
+  gate: "test:cross-platform-commercial-acceptance",
+  evidenceIncludes: ["wechat-jsvm", "douyin-jsvm", "godot-webgl-direct"],
+});
+assertRequirementAudit(report.requirementAudit, {
+  id: "typescript-business-logic-owner",
+  status: "closed-current-platform-baseline",
+  gate: "test:godot-ts-commercial-dev-workflow",
+  evidenceIncludes: ["scriptBusinessOwner=typescript", "Godot/TS"],
+});
+assertRequirementAudit(report.requirementAudit, {
+  id: "godot-editor-ts-node-attachment",
+  status: "closed-current-platform-baseline",
+  gate: "test:godot-ts-commercial-dev-workflow",
+  evidenceIncludes: ["TS 脚本槽位", "Inspector exports"],
+});
+assertRequirementAudit(report.requirementAudit, {
+  id: "editor-debugger-profile-session",
+  status: "closed-current-platform-baseline",
+  gate: "test:godot-ts-debugger-editor-panel",
+  evidenceIncludes: ["jsbradge-debug-profile-file-v1", "jsbradge-debug-session-file-v1"],
+});
+assertRequirementAudit(report.requirementAudit, {
+  id: "native-quickjs-runtime-windows-android",
+  status: "closed-current-platform-baseline",
+  gate: "test:godot-native-runtime-soak",
+  evidenceIncludes: ["Windows", "Android", "quickjs-ng"],
+});
+assertRequirementAudit(report.requirementAudit, {
+  id: "ios-target-validation",
+  status: "not-closed",
+  gate: "manual:ios-device",
+  evidenceIncludes: ["pending-target-device"],
+  remainingActionIncludes: ["iOS 目标设备"],
+});
+assertRequirementAudit(report.requirementAudit, {
+  id: "macos-target-validation",
+  status: "not-closed",
+  gate: "test:godot-macos-embedded-export",
+  evidenceIncludes: ["pending-target-runner"],
+  remainingActionIncludes: ["macOS runner"],
+});
+assertRequirementAudit(report.requirementAudit, {
+  id: "v8-backend",
+  status: "not-closed",
+  gate: "manual:v8-backend-implementation",
+  evidenceIncludes: ["not-implemented"],
+  remainingActionIncludes: ["V8"],
+});
+assertRequirementAudit(report.requirementAudit, {
+  id: "jsc-backend",
+  status: "not-closed",
+  gate: "manual:jsc-backend-implementation",
+  evidenceIncludes: ["not-implemented"],
+  remainingActionIncludes: ["JavaScriptCore"],
+});
+
 assert.match(markdown, /# 最终商业验收报告/);
+assert.match(markdown, /## 商业要求逐项审计/);
+assert.match(markdown, /minigame-host-jsvm-runtime/);
+assert.match(markdown, /typescript-business-logic-owner/);
+assert.match(markdown, /editor-debugger-profile-session/);
+assert.match(markdown, /native-quickjs-runtime-windows-android/);
+assert.match(markdown, /ios-target-validation/);
+assert.match(markdown, /macos-target-validation/);
+assert.match(markdown, /v8-backend/);
+assert.match(markdown, /jsc-backend/);
 assert.match(markdown, /当前可通知人工验收范围/);
 assert.match(markdown, /已闭合证据/);
 assert.match(markdown, /manifestFullMatrix/);
@@ -134,4 +203,25 @@ console.log("Commercial final acceptance report regression passed.");
 
 function readJson(relativePath) {
   return JSON.parse(fs.readFileSync(path.join(root, relativePath), "utf8"));
+}
+
+function assertRequirementAudit(items, expected) {
+  const item = items.find(candidate => candidate.id === expected.id);
+  assert.ok(item, `requirementAudit must include ${expected.id}`);
+  assert.equal(item.status, expected.status, `${expected.id} status`);
+  assert.equal(item.gate, expected.gate, `${expected.id} gate`);
+  assert.ok(item.evidence, `${expected.id} evidence`);
+  for (const fragment of expected.evidenceIncludes ?? []) {
+    assert.match(item.evidence, new RegExp(escapeRegExp(fragment)), `${expected.id} evidence must include ${fragment}`);
+  }
+  if (expected.remainingActionIncludes) {
+    assert.ok(item.remainingAction, `${expected.id} remainingAction`);
+    for (const fragment of expected.remainingActionIncludes) {
+      assert.match(item.remainingAction, new RegExp(escapeRegExp(fragment)), `${expected.id} remainingAction must include ${fragment}`);
+    }
+  }
+}
+
+function escapeRegExp(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }

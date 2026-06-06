@@ -71,6 +71,7 @@ function createReport() {
     automaticGatePlan: buildAutomaticGatePlan(),
     closedEvidence: boundary.closedEvidence,
     sourceEvidenceChecks,
+    requirementAudit: buildRequirementAudit(sourceEvidenceChecks),
     manualAcceptance: boundary.manualAcceptance,
     remainingWork: boundary.notClosed,
     requiredFinalClosureEvidence: boundary.claimPolicy.requiredFinalClosureEvidence,
@@ -130,6 +131,111 @@ function describeSupplementalGate(script) {
     default:
       return "商业验收补充门禁";
   }
+}
+
+function buildRequirementAudit(sourceEvidenceChecks) {
+  const wechatManifest = findSourceEvidence(sourceEvidenceChecks, "wechat-package-manifest");
+  const douyinManifest = findSourceEvidence(sourceEvidenceChecks, "douyin-package-manifest");
+  const windowsRuntime = findSourceEvidence(sourceEvidenceChecks, "windows-runtime");
+  const androidApk = findSourceEvidence(sourceEvidenceChecks, "android-apk");
+  const macosTargetGate = findSourceEvidence(sourceEvidenceChecks, "macos-target-export-gate");
+  const iosPending = findRemainingWork("ios-device");
+  const macosPending = findRemainingWork("macos-runner");
+  const v8Pending = findRemainingWork("v8-backend");
+  const jscPending = findRemainingWork("jsc-backend");
+
+  return [
+    {
+      id: "minigame-host-jsvm-runtime",
+      status: "closed-current-platform-baseline",
+      gate: "test:cross-platform-commercial-acceptance",
+      evidence: [
+        `微信 runtime=${wechatManifest.details.runtimeEngine}`,
+        `抖音 runtime=${douyinManifest.details.runtimeEngine}`,
+        `微信渲染=${wechatManifest.details.renderStrategy}`,
+        `抖音渲染=${douyinManifest.details.renderStrategy}`,
+        `主场景=${wechatManifest.details.mainScene}`,
+      ].join("；"),
+      manualEvidence: joinManualEvidence(["wechat-basketball", "douyin-basketball"]),
+      remainingAction: "无，当前微信/抖音商业基线已闭合；完整最终闭合仍受 iOS/macOS/V8/JSC 边界限制。",
+    },
+    {
+      id: "typescript-business-logic-owner",
+      status: "closed-current-platform-baseline",
+      gate: "test:godot-ts-commercial-dev-workflow",
+      evidence: [
+        `微信 ${formatDetails(wechatManifest.details, ["scriptBusinessOwner", "mainScene"])}`,
+        `抖音 ${formatDetails(douyinManifest.details, ["scriptBusinessOwner", "mainScene"])}`,
+        "篮球人工验收确认点击投篮进入 Godot/TS 链路，无小游戏侧业务重绘。",
+      ].join("；"),
+      manualEvidence: joinManualEvidence(["wechat-basketball", "douyin-basketball", "windows-basketball", "android-device-apk"]),
+      remainingAction: "无，当前基线业务脚本归属为 TypeScript。",
+    },
+    {
+      id: "godot-editor-ts-node-attachment",
+      status: "closed-current-platform-baseline",
+      gate: "test:godot-ts-commercial-dev-workflow",
+      evidence: "真实 Godot API dump、TS 脚本槽位、Inspector exports、原生导出和工具链门禁覆盖编辑器节点挂载链路。",
+      manualEvidence: "Godot 编辑器列入当前闭合平台基线。",
+      remainingAction: "无，当前编辑器 TS 节点挂载商业基线已闭合。",
+    },
+    {
+      id: "editor-debugger-profile-session",
+      status: "closed-current-platform-baseline",
+      gate: "test:godot-ts-debugger-editor-panel",
+      evidence: [
+        boundary.closedEvidence.editorPanelWatchSnapshot.evidence,
+        `Profile schema=${boundary.closedEvidence.editorPanelWatchSnapshot.profileFileSchema}`,
+        `Session schema=${boundary.closedEvidence.editorPanelWatchSnapshot.sessionFileSchema}`,
+      ].join("；"),
+      manualEvidence: "调试 Profile/Session 文件能力由自动门禁验证，供团队复现和人工排查使用。",
+      remainingAction: "无，当前编辑器调试 Profile/Session 商业基线已闭合；不等同于 V8 inspector 级协议。",
+    },
+    {
+      id: "native-quickjs-runtime-windows-android",
+      status: "closed-current-platform-baseline",
+      gate: "test:godot-native-runtime-soak",
+      evidence: [
+        `Windows runtime=${windowsRuntime.path}`,
+        `Android APK=${androidApk.path}`,
+        "原生 backend 为 quickjs-ng，稳定性与 soak 门禁覆盖 dispatch、异常隔离、GC、reload 和内存趋势。",
+      ].join("；"),
+      manualEvidence: joinManualEvidence(["windows-basketball", "android-device-apk"]),
+      remainingAction: "无，当前 Windows/Android QuickJS-ng 商业基线已闭合。",
+    },
+    {
+      id: "ios-target-validation",
+      status: "not-closed",
+      gate: "manual:ios-device",
+      evidence: `${iosPending.status}：${iosPending.reason}`,
+      manualEvidence: "尚无 iOS 目标设备验收记录。",
+      remainingAction: "需要 iOS 目标设备完成导出、启动、日志诊断和 smoke 验收。",
+    },
+    {
+      id: "macos-target-validation",
+      status: "not-closed",
+      gate: "test:godot-macos-embedded-export",
+      evidence: `${macosTargetGate.details.status}；${macosPending.status}：${macosPending.reason}`,
+      manualEvidence: "尚无 macOS 目标机启动验收记录。",
+      remainingAction: "需要 macOS runner 或目标机执行导出、启动、日志诊断和 smoke 验收。",
+    },
+    {
+      id: "v8-backend",
+      status: "not-closed",
+      gate: "manual:v8-backend-implementation",
+      evidence: `${v8Pending.status}：${v8Pending.reason}`,
+      manualEvidence: "尚无 V8 后端真实构建、运行和调试一致性验收记录。",
+      remainingAction: "需要实装 V8 后端，并补齐构建、运行、调试协议和平台矩阵门禁。",
+    },
+    {
+      id: "jsc-backend",
+      status: "not-closed",
+      gate: "manual:jsc-backend-implementation",
+      evidence: `${jscPending.status}：${jscPending.reason}`,
+      manualEvidence: "尚无 JavaScriptCore 后端真实构建、运行和调试一致性验收记录。",
+      remainingAction: "需要实装 JavaScriptCore 后端，并补齐构建、运行、调试协议和平台矩阵门禁。",
+    },
+  ];
 }
 
 function inspectWechatManifest(relativePath) {
@@ -266,6 +372,12 @@ function renderMarkdown(model) {
     "| --- | --- | --- |",
     ...model.automaticGatePlan.map(gate => `| \`${gate.command}\` | ${gate.scope} | ${gate.evidence} |`),
     "",
+    "## 商业要求逐项审计",
+    "",
+    "| ID | 状态 | 门禁 | 证据 | 人工证据 | 剩余动作 |",
+    "| --- | --- | --- | --- | --- | --- |",
+    ...model.requirementAudit.map(item => `| \`${item.id}\` | ${item.status} | \`${item.gate}\` | ${item.evidence} | ${item.manualEvidence} | ${item.remainingAction} |`),
+    "",
     "## 已闭合证据",
     "",
     "| ID | 状态 | 门禁 | 证据 |",
@@ -345,6 +457,38 @@ function formatPlatformList(platforms) {
     ...platforms.filter(platform => !preferredOrder.includes(platform)),
   ];
   return ordered.map(formatPlatform).join("、");
+}
+
+function findSourceEvidence(sourceEvidenceChecks, id) {
+  const evidence = sourceEvidenceChecks.find(item => item.id === id);
+  if (!evidence) {
+    throw new Error(`Missing source evidence for requirement audit: ${id}`);
+  }
+  return evidence;
+}
+
+function findRemainingWork(id) {
+  const item = boundary.notClosed.find(candidate => candidate.id === id);
+  if (!item) {
+    throw new Error(`Missing remaining work for requirement audit: ${id}`);
+  }
+  return item;
+}
+
+function joinManualEvidence(ids) {
+  return ids
+    .map(id => {
+      const item = boundary.manualAcceptance.find(candidate => candidate.id === id);
+      if (!item) {
+        throw new Error(`Missing manual acceptance evidence for requirement audit: ${id}`);
+      }
+      return `${item.platform}:${item.status}`;
+    })
+    .join("；");
+}
+
+function formatDetails(details, keys) {
+  return keys.map(key => `${key}=${details[key]}`).join("；");
 }
 
 function assertFresh(relativePath, expected) {
