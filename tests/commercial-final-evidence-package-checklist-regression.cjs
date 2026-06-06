@@ -37,10 +37,17 @@ assert.equal(checklist.preflightCommand, "npm run preflight:commercial-final-evi
 assert.equal(checklist.finalClosureCommand, "npm run validate:commercial-final-closure");
 assert.equal(checklist.evidencePackageCommand, "npm run validate:commercial-final-evidence-package");
 assert.deepEqual(checklist.requiredEvidenceGroups.map(group => group.id), [
+  "current-baseline-manual-recheck",
   "native-runtime-backend-dependencies",
   "native-v8-target-evidence",
   "native-target-platform-evidence",
 ]);
+
+const manualRecheckGroup = checklist.requiredEvidenceGroups.find(group => group.id === "current-baseline-manual-recheck");
+assert.deepEqual(manualRecheckGroup.requiredPlatforms, ["wechat", "douyin", "windows", "android"]);
+assert.ok(manualRecheckGroup.requiredInputs.includes(".generated-checks/commercial-final-acceptance/commercial-final-acceptance-report.json#/manualAcceptanceChecklist"));
+assert.equal(manualRecheckGroup.strictClosureCommand, "npm run test:commercial-final-acceptance-report");
+assert.match(manualRecheckGroup.acceptanceCriterion, /人工复核清单/);
 
 const dependencyGroup = checklist.requiredEvidenceGroups.find(group => group.id === "native-runtime-backend-dependencies");
 assert.ok(dependencyGroup.requiredInputs.includes("JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS"));
@@ -61,6 +68,7 @@ assert.ok(targetGroup.requiredCommands.includes("npm run collect:native-target-p
 
 const markdown = fs.readFileSync(path.join(root, checklistMarkdownPath), "utf8");
 assert.match(markdown, /# 最终商业证据包清单/);
+assert.match(markdown, /current-baseline-manual-recheck/);
 assert.match(markdown, /native-runtime-backend-dependencies/);
 assert.match(markdown, /native-v8-target-evidence/);
 assert.match(markdown, /native-target-platform-evidence/);

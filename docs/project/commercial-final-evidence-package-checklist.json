@@ -6,6 +6,25 @@
   "finalClosureCommand": "npm run validate:commercial-final-closure",
   "requiredEvidenceGroups": [
     {
+      "id": "current-baseline-manual-recheck",
+      "title": "当前商业基线人工复核清单",
+      "requiredInputs": [
+        ".generated-checks/commercial-final-acceptance/commercial-final-acceptance-report.json#/manualAcceptanceChecklist"
+      ],
+      "requiredPlatforms": [
+        "wechat",
+        "douyin",
+        "windows",
+        "android"
+      ],
+      "requiredCommands": [
+        "npm run test:commercial-final-acceptance-report",
+        "npm run test:commercial-final-current-state"
+      ],
+      "strictClosureCommand": "npm run test:commercial-final-acceptance-report",
+      "acceptanceCriterion": "最终商业验收报告必须包含微信、抖音、Windows、Android 的人工复核清单，且每项包含包或产物、复核步骤、期望信号和拒绝条件。"
+    },
+    {
       "id": "native-runtime-backend-dependencies",
       "title": "原生 JS Runtime 后端依赖",
       "requiredInputs": [
