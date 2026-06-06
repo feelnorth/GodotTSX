@@ -143,6 +143,7 @@ function validateEvidence(evidence, evidencePath) {
   if (!/quickjs-ng/.test(evidence.logEvidence.summaryLine) || !/embedded-js/.test(evidence.logEvidence.summaryLine)) {
     throw new Error(`${evidence.platform}.logEvidence.summaryLine 必须包含 quickjs-ng 和 embedded-js。`);
   }
+  validateStartupLog(evidence.logEvidence, evidencePath, evidence.platform);
 
   validateManualDevice(evidence.platform, evidence.manualDevice);
 
@@ -185,6 +186,19 @@ function validateArtifactHash(artifact, evidencePath) {
   const actualSha256 = crypto.createHash("sha256").update(fs.readFileSync(artifactPath)).digest("hex");
   if (actualSha256 !== artifact.sha256) {
     throw new Error(`artifact.sha256 不匹配：expected ${artifact.sha256}, actual ${actualSha256}`);
+  }
+}
+
+function validateStartupLog(logEvidence, evidencePath, platform) {
+  const logPath = path.isAbsolute(logEvidence.startupLogPath)
+    ? logEvidence.startupLogPath
+    : path.resolve(path.dirname(evidencePath), logEvidence.startupLogPath);
+  if (!fs.existsSync(logPath)) {
+    throw new Error(`${platform}.logEvidence.startupLogPath 指向的日志文件不存在：${logEvidence.startupLogPath}`);
+  }
+  const logText = fs.readFileSync(logPath, "utf8");
+  if (!logText.includes(logEvidence.summaryLine)) {
+    throw new Error(`${platform}.logEvidence.summaryLine 必须出现在 startupLogPath 指向的日志文件中。`);
   }
 }
 

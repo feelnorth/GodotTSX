@@ -36,6 +36,11 @@ const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-native-target-ev
 const artifactPath = path.join(tmpRoot, "JsBradge.ipa");
 fs.writeFileSync(artifactPath, "fixture artifact", "utf8");
 const sha256 = sha256File(artifactPath);
+const logDir = path.join(tmpRoot, "logs");
+fs.mkdirSync(logDir, { recursive: true });
+const startupLogPath = path.join(logDir, "jsbradge-startup.log");
+const startupSummaryLine = "[jsbradge-startup-summary] runtimeBackend=quickjs-ng runtimeKind=embedded-js";
+fs.writeFileSync(startupLogPath, `native target launch\n${startupSummaryLine}\n`, "utf8");
 
 const validIos = evidence({
   platform: "ios",
@@ -43,6 +48,8 @@ const validIos = evidence({
   exportCommand: "npm run test:godot-ios-embedded-export",
   artifactPath,
   artifactSha256: sha256,
+  startupLogPath,
+  startupSummaryLine,
   deviceKind: "physical-device",
   device: {
     model: "iPhone acceptance fixture",
@@ -56,6 +63,8 @@ const validMacos = evidence({
   exportCommand: "npm run test:godot-macos-embedded-export",
   artifactPath,
   artifactSha256: sha256,
+  startupLogPath,
+  startupSummaryLine,
   deviceKind: "target-machine",
   device: {
     model: "Mac acceptance fixture",
@@ -150,6 +159,22 @@ assertRejected("startup log evidence is required", {
     summaryLine: "",
   },
 });
+assertRejected("startup log file must exist", {
+  ...validIos,
+  logEvidence: {
+    startupLogPath: path.join(tmpRoot, "logs", "missing.log"),
+    summaryLine: startupSummaryLine,
+  },
+});
+const mismatchedLogPath = path.join(logDir, "jsbradge-startup-mismatch.log");
+fs.writeFileSync(mismatchedLogPath, "native target launch without expected summary\n", "utf8");
+assertRejected("startup log must contain summary line", {
+  ...validIos,
+  logEvidence: {
+    startupLogPath: mismatchedLogPath,
+    summaryLine: startupSummaryLine,
+  },
+});
 
 const templateResult = runValidator(["--template-check"]);
 assert.equal(templateResult.status, 0, templateResult.stderr || templateResult.stdout);
@@ -184,8 +209,8 @@ function evidence(options) {
       observedTsHandler: "BasketballController.onPointerPressed",
     },
     logEvidence: {
-      startupLogPath: "logs/jsbradge-startup.log",
-      summaryLine: "[jsbradge-startup-summary] runtimeBackend=quickjs-ng runtimeKind=embedded-js",
+      startupLogPath: options.startupLogPath,
+      summaryLine: options.startupSummaryLine,
     },
     manualDevice: {
       deviceKind: options.deviceKind,
