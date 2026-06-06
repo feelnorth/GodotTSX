@@ -1,0 +1,77 @@
+# 最终商业验收索引
+
+日期：2026-06-06
+
+本文档是当前人工验收入口。它只描述已经有证据支持的验收范围和仍不能声明完成的边界，不替代 `docs/project/commercial-acceptance-boundary.json`。
+
+## 当前结论
+
+当前可以通知人工验收的范围：微信、抖音、Godot 编辑器、Windows、Android 当前商业基线。
+
+当前不得声明完整最终商业级全平台闭合。iOS/macOS 需要目标设备或 macOS runner 完成导出、启动、日志诊断和 smoke 验收；V8/JSC 当前不是可选商业完成后端。
+
+## 已可验收范围
+
+| 范围 | 当前状态 | 关键边界 |
+| --- | --- | --- |
+| 微信 | 当前商业基线已通过 | Godot WebGL direct，小游戏侧不承载游戏业务逻辑，业务在 Godot/TS 业务逻辑中执行 |
+| 抖音 | 当前商业基线已通过 | Godot WebGL direct，输入链路进入 Godot，小游戏侧不做业务重绘 |
+| Godot 编辑器 | 当前商业基线已通过 | `.ts/.js` 可作为 Godot Script 资源挂载，Inspector exports、调试面板和 Profile/Session 工作流已纳入门禁 |
+| Windows | 当前商业基线已通过 | 编辑器、Windows、Android 使用内嵌 QuickJS-ng，Windows 导出包含原生 runtime 产物 |
+| Android | 当前商业基线已通过 | APK 导出与真机验收边界已记录，原生 backend 为 QuickJS-ng |
+
+微信、抖音小游戏使用宿主 JS VM；不会把 QuickJS/V8/JSC 原生 JS 引擎 artifact 打入小游戏包。
+
+## 自动门禁
+
+验收前建议顺序执行以下命令，避免多个 Godot 导出并行造成 APK 或工程文件锁。
+
+```powershell
+npm run test:commercial
+npm run test:cross-platform-commercial-acceptance
+npm run test:godot-ts-commercial-dev-workflow
+```
+
+按平台拆分验收时可执行：
+
+```powershell
+npm run test:wechat-minigame-package
+npm run test:douyin-minigame-package
+npm run test:godot-windows-embedded-export
+npm run test:godot-android-embedded-export
+```
+
+## 人工验收建议
+
+1. 微信：打开 `godot-js-bridge-demo/build/wechatgame`，确认篮球场景画面、点击投篮、启动日志和 manifest 中 `runtimeBackend.engine=wechat-jsvm`。
+2. 抖音：打开 `godot-js-bridge-demo/build/douyingame`，确认篮球场景画面、触摸投篮、启动日志和 manifest 中 `runtimeBackend.engine=douyin-jsvm`。
+3. Godot 编辑器：打开 Godot 工程，检查 TS 脚本可挂到节点 `script` 槽位，Inspector exports 可见，调试面板可生成 snapshot/Profile/Session。
+4. Windows：运行 Windows 导出产物，确认篮球场景可运行，原生 runtime 为 `quickjs-ng`。
+5. Android：安装 APK 真机运行，确认篮球场景可运行，原生 runtime 为 `quickjs-ng`。
+
+## 最终阻断项
+
+| 阻断项 | 当前状态 | 需要的证据 |
+| --- | --- | --- |
+| `ios-device-validation-required` | 未闭合 | iOS 目标设备完成导出、启动、日志诊断、TS dispatch 和 smoke 验收 |
+| `macos-runner-validation-required` | 未闭合 | macOS runner 或目标机完成 macOS 导出、启动和 smoke 验收 |
+| `v8-backend-implementation-required` | 未闭合 | V8 原生后端真实实现、构建产物、运行门禁和 no-fallback 选择证据 |
+| `jsc-backend-implementation-required` | 未闭合 | JavaScriptCore 原生后端真实实现、构建产物、运行门禁和 no-fallback 选择证据 |
+
+## 权威证据文件
+
+- `docs/project/commercial-acceptance-boundary.json`
+- `docs/project/commercial-acceptance-boundary.md`
+- `docs/project/godot-side-commercial-readiness-audit.md`
+- `docs/project/puerts-commercial-parity-verification-report.md`
+- `.generated-checks/commercial-final-acceptance/commercial-final-acceptance-report.json`
+- `.generated-checks/commercial-final-acceptance/commercial-final-acceptance-report.md`
+
+## 声明规则
+
+- 可以说：微信、抖音、Godot 编辑器、Windows、Android 当前商业基线可以人工验收。
+- 可以说：小游戏平台走宿主 JS VM，原生平台当前走 QuickJS-ng。
+- 可以说：V8/JSC 已有 selector、矩阵、no-fallback 和未实装诊断边界。
+- 不可以说：完整最终商业级全平台闭合。
+- 不可以说：V8/JSC 已经作为商业可选后端完成。
+- 不可以说：iOS/macOS 已经完成目标机验收。
