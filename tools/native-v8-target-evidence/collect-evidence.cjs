@@ -2,6 +2,7 @@
 "use strict";
 
 const crypto = require("node:crypto");
+const childProcess = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
 const {
@@ -18,6 +19,10 @@ main();
 function main() {
   try {
     const options = parseArgs(process.argv.slice(2));
+    if (options.aggregate === true) {
+      collectAllTargetEvidence();
+      return;
+    }
     const platform = requireChoice(options.platform, ["windows", "android"], "--platform");
     const artifactPath = requireExistingFile(options.artifact, "--artifact");
     const startupLogPath = requireExistingFile(options.startupLog, "--startup-log");
@@ -114,11 +119,43 @@ function parseArgs(args) {
         options.outputDir = next;
         index += 1;
         break;
+      case "--all":
+        options.aggregate = true;
+        break;
       default:
         throw new Error(`未知参数：${arg}`);
     }
   }
+  if (args.length === 0) {
+    options.aggregate = true;
+  }
   return options;
+}
+
+function collectAllTargetEvidence() {
+  const collectors = [
+    path.join(root, "tools", "native-v8-target-evidence", "collect-windows-target-evidence.cjs"),
+    path.join(root, "tools", "native-v8-target-evidence", "collect-android-device-evidence.cjs"),
+  ];
+  const failures = [];
+  for (const collector of collectors) {
+    const result = childProcess.spawnSync(process.execPath, [collector], {
+      cwd: root,
+      encoding: "utf8",
+      windowsHide: true,
+    });
+    if (result.stdout) process.stdout.write(result.stdout);
+    if (result.stderr) process.stderr.write(result.stderr);
+    if (result.error) {
+      failures.push(`${relative(collector)}: ${result.error.message}`);
+    } else if (result.status !== 0) {
+      failures.push(`${relative(collector)}: exit ${result.status}`);
+    }
+  }
+  if (failures.length > 0) {
+    throw new Error(`Native V8 aggregate target evidence collection failed.\n${failures.join("\n")}`);
+  }
+  console.log("Native V8 aggregate target evidence collection passed.");
 }
 
 function expectedTargetArchitecture(platform) {
@@ -190,4 +227,8 @@ function findTsDispatchSmoke(logText) {
 
 function sha256File(filePath) {
   return crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
+}
+
+function relative(filePath) {
+  return path.relative(root, path.resolve(filePath)).replace(/\\/g, "/");
 }

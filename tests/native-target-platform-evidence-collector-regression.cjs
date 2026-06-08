@@ -19,6 +19,18 @@ assert.equal(
 );
 assert.ok(fs.existsSync(collector), "native target platform evidence collector must exist.");
 
+const aggregateResult = runCollector([], {
+  env: {
+    ...process.env,
+    JSBRADGE_IOS_TARGET_RUNNER: "",
+  },
+});
+assert.notEqual(aggregateResult.status, 0, "aggregate native target collector should fail on this machine without external Apple target evidence.");
+const aggregateOutput = `${aggregateResult.stdout}\n${aggregateResult.stderr}`;
+assert.doesNotMatch(aggregateOutput, /--platform 必须提供|--platform must be provided/);
+assert.match(aggregateOutput, /collect-ios-target-evidence\.cjs/);
+assert.match(aggregateOutput, /collect-macos-target-evidence\.cjs/);
+
 const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-native-target-collector-"));
 const outputDir = path.join(tmpRoot, "evidence");
 const logDir = path.join(tmpRoot, "logs");
@@ -127,10 +139,11 @@ assert.match(`${wrongSmokeResult.stdout}\n${wrongSmokeResult.stderr}`, /Basketba
 
 console.log("Native target platform evidence collector regression passed.");
 
-function runCollector(args) {
+function runCollector(args, options = {}) {
   return childProcess.spawnSync(process.execPath, [collector, ...args], {
     cwd: root,
     encoding: "utf8",
+    env: options.env || process.env,
   });
 }
 

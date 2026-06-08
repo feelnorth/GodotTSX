@@ -19,6 +19,21 @@ assert.equal(
 );
 assert.ok(fs.existsSync(collector), "native V8 target evidence collector must exist.");
 
+const aggregateResult = runCollector([], {
+  env: {
+    ...process.env,
+    JSBRADGE_V8_INCLUDE_DIR: "",
+    JSBRADGE_V8_WINDOWS_LIB_DIR: "",
+    JSBRADGE_V8_ANDROID_LIB_DIR: "",
+    JSBRADGE_V8_LIBS: "",
+  },
+});
+assert.notEqual(aggregateResult.status, 0, "aggregate V8 collector should fail on this machine without external target evidence.");
+const aggregateOutput = `${aggregateResult.stdout}\n${aggregateResult.stderr}`;
+assert.doesNotMatch(aggregateOutput, /--platform 必须提供|--platform must be provided/);
+assert.match(aggregateOutput, /collect-windows-target-evidence\.cjs/);
+assert.match(aggregateOutput, /collect-android-device-evidence\.cjs/);
+
 const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-v8-evidence-collector-"));
 const sdkRoot = path.join(tmpRoot, "v8");
 const includeDir = path.join(sdkRoot, "include");
@@ -126,10 +141,11 @@ assert.match(`${wrongSmokeResult.stdout}\n${wrongSmokeResult.stderr}`, /Basketba
 
 console.log("Native V8 target evidence collector regression passed.");
 
-function runCollector(args) {
+function runCollector(args, options = {}) {
   return childProcess.spawnSync(process.execPath, [collector, ...args], {
     cwd: root,
     encoding: "utf8",
+    env: options.env || process.env,
   });
 }
 

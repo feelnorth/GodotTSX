@@ -9,6 +9,7 @@ const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
 const packageJson = readJson("package.json");
+const aggregateCollector = path.join(root, "tools", "native-jsc-target-evidence", "collect-evidence.cjs");
 const iosRunner = path.join(root, "tools", "native-jsc-target-evidence", "collect-ios-target-evidence.cjs");
 const macosRunner = path.join(root, "tools", "native-jsc-target-evidence", "collect-macos-target-evidence.cjs");
 const validator = path.join(root, "tools", "native-jsc-target-evidence", "validate-evidence.cjs");
@@ -21,8 +22,27 @@ assert.equal(
   packageJson.scripts["collect:native-jsc-macos-target-evidence"],
   "node tools/native-jsc-target-evidence/collect-macos-target-evidence.cjs",
 );
+assert.equal(
+  packageJson.scripts["collect:native-jsc-target-evidence"],
+  "node tools/native-jsc-target-evidence/collect-evidence.cjs",
+);
+assert.ok(fs.existsSync(aggregateCollector), "JSC aggregate target evidence collector must exist.");
 assert.ok(fs.existsSync(iosRunner), "JSC iOS target evidence runner must exist.");
 assert.ok(fs.existsSync(macosRunner), "JSC macOS target evidence runner must exist.");
+
+const aggregateResult = childProcess.spawnSync(process.execPath, [aggregateCollector], {
+  cwd: root,
+  encoding: "utf8",
+  env: {
+    ...process.env,
+    JSBRADGE_IOS_JSC_TARGET_RUNNER: "",
+  },
+});
+assert.notEqual(aggregateResult.status, 0, "aggregate JSC collector should fail on this machine without external Apple target evidence.");
+const aggregateOutput = `${aggregateResult.stdout}\n${aggregateResult.stderr}`;
+assert.doesNotMatch(aggregateOutput, /--platform 必须提供|--platform must be provided/);
+assert.match(aggregateOutput, /collect-ios-target-evidence\.cjs/);
+assert.match(aggregateOutput, /collect-macos-target-evidence\.cjs/);
 
 const tmpBase = path.join(root, ".generated-checks", "native-jsc-target-runner-fixtures");
 fs.mkdirSync(tmpBase, { recursive: true });
