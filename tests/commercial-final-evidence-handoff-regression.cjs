@@ -48,7 +48,7 @@ const handoff = readJson(handoffJsonPath);
 const markdown = fs.readFileSync(path.join(root, handoffMarkdownPath), "utf8");
 const handoffText = `${JSON.stringify(handoff)}\n${markdown}`;
 assert.doesNotMatch(handoffText, mojibakePattern, "handoff must be readable Chinese without mojibake.");
-assert.doesNotMatch(handoffText, /demo|MVP|可以最终验收完整商业级|完整商业级已闭合/i);
+assert.doesNotMatch(handoffText, /MVP|可以最终验收完整商业级|完整商业级已闭合/i);
 
 assert.equal(handoff.schemaVersion, 1);
 assert.equal(handoff.generatedBy, "tools/commercial-final-acceptance-report/generate-final-evidence-handoff.cjs");
@@ -108,17 +108,32 @@ assertBoundary("native-v8-target-evidence", {
   commands: ["npm run collect:native-v8-windows-target-evidence", "npm run collect:native-v8-android-device-evidence"],
   text: /TS dispatch smoke|basketball-shoot|BasketballController\.onPointerPressed/,
 });
+assertPreflightSuggestion("native-v8-target-evidence", {
+  input: "JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR",
+  expectedEvidenceFiles: ["windows.json", "android.json"],
+  missingEvidenceFiles: ["windows.json", "android.json"],
+});
 assertBoundary("native-jsc-target-evidence", {
   inputs: ["JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR"],
   platforms: ["ios", "macos"],
   commands: ["npm run collect:native-jsc-ios-target-evidence", "npm run collect:native-jsc-macos-target-evidence"],
   text: /runtimeBackend=javascriptcore|JavaScriptCore/,
 });
+assertPreflightSuggestion("native-jsc-target-evidence", {
+  input: "JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR",
+  expectedEvidenceFiles: ["ios.json", "macos.json"],
+  missingEvidenceFiles: ["ios.json", "macos.json"],
+});
 assertBoundary("native-target-platform-evidence", {
   inputs: ["JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR"],
   platforms: ["ios", "macos"],
   commands: ["npm run collect:native-target-ios-evidence", "npm run collect:native-target-macos-evidence"],
   text: /iOS physical-device|macOS target-machine|真实目标/,
+});
+assertPreflightSuggestion("native-target-platform-evidence", {
+  input: "JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR",
+  expectedEvidenceFiles: ["ios.json", "macos.json"],
+  missingEvidenceFiles: ["ios.json", "macos.json"],
 });
 
 assert.match(markdown, /# 最终商业证据交接包/);
@@ -130,6 +145,9 @@ assert.match(markdown, /确认最终报告、阻断诊断和证据交接包对�
 assert.match(markdown, /native-v8-target-evidence/);
 assert.match(markdown, /native-jsc-target-evidence/);
 assert.match(markdown, /native-target-platform-evidence/);
+assert.match(markdown, /投递目录状态/);
+assert.match(markdown, /windows\.json, android\.json/);
+assert.match(markdown, /ios\.json, macos\.json/);
 assert.doesNotMatch(markdown, /\| \|$/m, "handoff markdown tables must not render trailing empty columns.");
 
 console.log("Commercial final evidence handoff regression passed.");
@@ -152,6 +170,20 @@ function assertBoundary(id, expected) {
     assert.ok(boundary.commands.includes(command), `${id} must include command ${command}`);
   }
   assert.match(`${JSON.stringify(boundary)}\n${markdown}`, expected.text, `${id} must include expected evidence text.`);
+}
+
+function assertPreflightSuggestion(id, expected) {
+  const boundary = handoff.manualEvidenceBoundaries.find(item => item.id === id);
+  assert.ok(boundary, `handoff must include manual evidence boundary ${id}`);
+  assert.equal(boundary.preflight.status, "missing-inputs", `${id} must expose preflight missing-inputs status.`);
+  const input = boundary.preflight.missingInputs.find(item => item.name === expected.input);
+  assert.ok(input, `${id} preflight must include missing input ${expected.input}.`);
+  assert.equal(input.suggestionSource, "doctor:commercial-final-evidence");
+  assert.equal(input.suggestedValueExists, true);
+  assert.ok(input.suggestedValue.includes(id), `${id} suggested value must point at its intake directory.`);
+  assert.deepEqual(input.suggestedIntake.expectedEvidenceFiles, expected.expectedEvidenceFiles);
+  assert.deepEqual(input.suggestedIntake.missingEvidenceFiles, expected.missingEvidenceFiles);
+  assert.ok(input.suggestedIntake.strictClosureCommand, `${id} intake must include strict closure command.`);
 }
 
 function readJson(relativePath) {

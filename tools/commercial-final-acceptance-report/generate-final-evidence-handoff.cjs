@@ -6,10 +6,13 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const root = path.resolve(__dirname, "..", "..");
+const bootstrapGenerator = path.join(root, "tools", "commercial-final-acceptance-report", "bootstrap-final-evidence-env.cjs");
+const preflightGenerator = path.join(root, "tools", "commercial-final-acceptance-report", "preflight-final-evidence-package.cjs");
 const diagnosticsGenerator = path.join(root, "tools", "commercial-final-acceptance-report", "generate-final-blocker-diagnostics.cjs");
 const diagnosticsPath = path.join(root, ".generated-checks", "commercial-final-acceptance", "commercial-final-blocker-diagnostics.json");
 const checklistPath = path.join(root, "docs", "project", "commercial-final-evidence-package-checklist.json");
 const outputDir = path.join(root, ".generated-checks", "commercial-final-acceptance");
+const preflightPath = path.join(outputDir, "final-evidence-preflight.json");
 const outputJsonPath = path.join(outputDir, "final-evidence-handoff.json");
 const outputMarkdownPath = path.join(outputDir, "final-evidence-handoff.md");
 
@@ -18,9 +21,12 @@ main();
 function main() {
   try {
     refreshDiagnostics();
+    refreshBootstrapEnvironment();
+    refreshPreflightReport();
     const diagnostics = readJson(diagnosticsPath);
     const checklist = readJson(checklistPath);
-    const handoff = createHandoff(diagnostics, checklist);
+    const preflight = readJson(preflightPath);
+    const handoff = createHandoff(diagnostics, checklist, preflight);
     const json = `${JSON.stringify(handoff, null, 2)}\n`;
     const markdown = renderMarkdown(handoff);
 
@@ -55,10 +61,41 @@ function refreshDiagnostics() {
   }
 }
 
-function createHandoff(diagnostics, checklist) {
+function refreshBootstrapEnvironment() {
+  const result = childProcess.spawnSync(process.execPath, [bootstrapGenerator], {
+    cwd: root,
+    encoding: "utf8",
+  });
+  if (result.stdout) process.stdout.write(result.stdout);
+  if (result.stderr) process.stderr.write(result.stderr);
+  if (result.error) throw result.error;
+  if (result.status !== 0) {
+    throw new Error("Commercial final evidence bootstrap generation failed.");
+  }
+}
+
+function refreshPreflightReport() {
+  const result = childProcess.spawnSync(process.execPath, [preflightGenerator], {
+    cwd: root,
+    encoding: "utf8",
+  });
+  if (result.error) throw result.error;
+  if (result.status !== 0 && result.status !== 1) {
+    if (result.stdout) process.stdout.write(result.stdout);
+    if (result.stderr) process.stderr.write(result.stderr);
+    throw new Error("Commercial final evidence preflight generation failed.");
+  }
+  if (!fs.existsSync(preflightPath)) {
+    throw new Error(`Commercial final evidence preflight report is missing: ${relative(preflightPath)}`);
+  }
+}
+
+function createHandoff(diagnostics, checklist, preflight) {
   const checklistById = new Map((checklist.requiredEvidenceGroups || []).map(group => [group.id, group]));
+  const preflightById = new Map((preflight.groups || []).map(group => [group.id, group]));
   const manualEvidenceBoundaries = (diagnostics.blockers || []).map(blocker => {
     const checklistGroup = checklistById.get(blocker.id) || {};
+    const preflightGroup = preflightById.get(blocker.id);
     return {
       id: blocker.id,
       title: checklistGroup.title || blocker.id,
@@ -72,6 +109,7 @@ function createHandoff(diagnostics, checklist) {
       strictClosureCommand: checklistGroup.strictClosureCommand || "",
       acceptanceCriterion: checklistGroup.acceptanceCriterion || "",
       reason: blocker.reason || "",
+      preflight: createPreflightBoundary(preflightGroup),
     };
   });
 
@@ -81,6 +119,7 @@ function createHandoff(diagnostics, checklist) {
     sourceReports: {
       blockerDiagnostics: ".generated-checks/commercial-final-acceptance/commercial-final-blocker-diagnostics.json",
       evidenceChecklist: "docs/project/commercial-final-evidence-package-checklist.json",
+      evidencePreflight: ".generated-checks/commercial-final-acceptance/final-evidence-preflight.json",
     },
     git: diagnostics.git,
     finalFullPlatformCommercialClosed: diagnostics.finalFullPlatformCommercialClosed === true,
@@ -130,6 +169,45 @@ function createHandoff(diagnostics, checklist) {
   };
 }
 
+function createPreflightBoundary(group) {
+  if (!group) {
+    return {
+      ok: false,
+      status: "not-run",
+      missingInputs: [],
+    };
+  }
+  return {
+    ok: group.ok === true,
+    status: group.status || "",
+    missingInputs: (group.missingInputs || []).map(createPreflightInputSummary),
+  };
+}
+
+function createPreflightInputSummary(input) {
+  return {
+    name: input.name || "",
+    value: input.value || "",
+    suggestedValue: input.suggestedValue || "",
+    suggestionSource: input.suggestionSource || "",
+    suggestedValueExists: input.suggestedValueExists === true,
+    suggestedIntake: createSuggestedIntakeSummary(input.suggestedIntake),
+  };
+}
+
+function createSuggestedIntakeSummary(intake) {
+  if (!intake) {
+    return null;
+  }
+  return {
+    expectedEvidenceFiles: normalizeList(intake.expectedEvidenceFiles),
+    presentEvidenceFiles: normalizeList(intake.presentEvidenceFiles),
+    missingEvidenceFiles: normalizeList(intake.missingEvidenceFiles),
+    strictClosureCommand: intake.strictClosureCommand || "",
+    requiredSignals: normalizeList(intake.requiredSignals),
+  };
+}
+
 function renderMarkdown(handoff) {
   return [
     "# 最终商业证据交接包",
@@ -156,14 +234,16 @@ function renderMarkdown(handoff) {
     "",
     "## 人工/外部证据边界",
     "",
-    "| 证据组 | 平台 | 必填输入 | 可选输入 | 缺失证据 | 采集/验证命令 | 严格闭合命令 | 验收标准 |",
-    "| --- | --- | --- | --- | --- | --- | --- | --- |",
+    "| 证据组 | 平台 | 必填输入 | 可选输入 | 缺失证据 | 预检状态 | 投递目录状态 | 采集/验证命令 | 严格闭合命令 | 验收标准 |",
+    "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     ...handoff.manualEvidenceBoundaries.map(boundary => [
       `| \`${boundary.id}\``,
       boundary.requiredPlatforms.join(", ") || "-",
       boundary.requiredInputs.map(item => `\`${item}\``).join("<br>") || "-",
       boundary.optionalInputs.map(item => `\`${item}\``).join("<br>") || "-",
       boundary.missingEvidence.join("<br>") || "-",
+      boundary.preflight?.status || "-",
+      renderPreflightSuggestion(boundary.preflight),
       boundary.commands.map(command => `\`${command}\``).join("<br>") || "-",
       boundary.strictClosureCommand ? `\`${boundary.strictClosureCommand}\`` : "-",
       boundary.acceptanceCriterion || "-",
@@ -184,8 +264,39 @@ function renderMarkdown(handoff) {
   ].join("\n");
 }
 
+function renderPreflightSuggestion(preflight) {
+  if (!preflight || !Array.isArray(preflight.missingInputs) || preflight.missingInputs.length === 0) {
+    return "-";
+  }
+  return preflight.missingInputs.map(input => {
+    const lines = [
+      `缺少输入：\`${input.name}\``,
+    ];
+    if (input.suggestedValue) {
+      lines.push(`建议值：\`${input.suggestedValue}\``);
+      lines.push(`建议来源：${input.suggestionSource || "-"}`);
+      lines.push(`建议路径可用：${input.suggestedValueExists ? "是" : "否"}`);
+    }
+    if (input.suggestedIntake) {
+      lines.push(`投递目录状态：期望 ${formatList(input.suggestedIntake.expectedEvidenceFiles)}；已有 ${formatList(input.suggestedIntake.presentEvidenceFiles)}；缺少 ${formatList(input.suggestedIntake.missingEvidenceFiles)}`);
+      if (input.suggestedIntake.strictClosureCommand) {
+        lines.push(`严格闭合命令：\`${input.suggestedIntake.strictClosureCommand}\``);
+      }
+    }
+    return lines.join("<br>");
+  }).join("<br><br>");
+}
+
 function unique(items) {
   return [...new Set(items.filter(item => typeof item === "string" && item.trim() !== ""))];
+}
+
+function normalizeList(items) {
+  return Array.isArray(items) ? items.map(item => String(item)).filter(Boolean) : [];
+}
+
+function formatList(items) {
+  return Array.isArray(items) && items.length > 0 ? items.join(", ") : "无";
 }
 
 function readJson(filePath) {
