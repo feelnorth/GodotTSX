@@ -299,7 +299,7 @@ fs.mkdirSync(path.join(fakeDependencyRoot, "v8", "android", "arm64-v8a"), { recu
 fs.mkdirSync(path.join(fakeDependencyRoot, "jsc", "JavaScriptCore.framework"), { recursive: true });
 fs.writeFileSync(path.join(fakeDependencyRoot, "v8", "include", "v8.h"), "// fixture v8 header\n", "utf8");
 fs.writeFileSync(path.join(fakeDependencyRoot, "v8", "include", "libplatform.h"), "// fixture v8 libplatform header\n", "utf8");
-fs.writeFileSync(path.join(fakeDependencyRoot, "v8", "win64", "lib", "v8.dll.lib"), "fixture v8 windows x64 library", "utf8");
+writeCoffArchiveFixture(path.join(fakeDependencyRoot, "v8", "win64", "lib", "v8.dll.lib"), 0x8664);
 writeArElfFixture(path.join(fakeDependencyRoot, "v8", "android", "arm64-v8a", "libv8_monolith.a"), 0xb7);
 fs.writeFileSync(path.join(fakeDependencyRoot, "jsc", "JavaScriptCore.framework", "JavaScriptCore"), "fixture jsc framework", "utf8");
 const dependencyEvidenceResult = runGenerator({
@@ -608,4 +608,20 @@ function writeArElfFixture(file, machine) {
   Buffer.from(String(elf.length).padEnd(10, " ")).copy(header, 48);
   Buffer.from("`\n").copy(header, 58);
   fs.writeFileSync(file, Buffer.concat([Buffer.from("!<arch>\n"), header, elf]));
+}
+
+function writeCoffArchiveFixture(file, machine) {
+  const coff = Buffer.alloc(20);
+  coff.writeUInt16LE(machine, 0);
+  coff.writeUInt16LE(1, 2);
+  const name = Buffer.from("v8.obj/         ");
+  const header = Buffer.alloc(60, " ");
+  name.copy(header, 0);
+  Buffer.from("0           ").copy(header, 16);
+  Buffer.from("0     ").copy(header, 28);
+  Buffer.from("0     ").copy(header, 34);
+  Buffer.from("100644  ").copy(header, 40);
+  Buffer.from(String(coff.length).padEnd(10, " ")).copy(header, 48);
+  Buffer.from("`\n").copy(header, 58);
+  fs.writeFileSync(file, Buffer.concat([Buffer.from("!<arch>\n"), header, coff]));
 }

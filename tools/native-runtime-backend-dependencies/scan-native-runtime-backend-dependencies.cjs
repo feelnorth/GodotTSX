@@ -141,23 +141,27 @@ function isWindowsX64V8Library(file) {
   const normalized = normalizePathForMatch(file);
   return (isWindowsV8ImportLibrary(normalized) || isWindowsV8RuntimeLibrary(normalized)) &&
     !/(^|\/)(win32|x86)(\/|$)/i.test(normalized) &&
-    /(^|\/)(win64|x64)(\/|$)|(^|\/)windows\/x64(\/|$)/i.test(normalized);
+    /(^|\/)(win64|x64)(\/|$)|(^|\/)windows\/x64(\/|$)/i.test(normalized) &&
+    readWindowsV8LibraryArchitecture(resolveEvidencePath(file)).architecture === "x64";
 }
 
 function createRejectedWindowsV8Library(file) {
   const normalized = normalizePathForMatch(file);
-  if (!isWindowsV8RuntimeLibrary(normalized)) {
+  if (!isWindowsV8ImportLibrary(normalized) && !isWindowsV8RuntimeLibrary(normalized)) {
     return null;
   }
-  const architecture = readPeArchitecture(resolveEvidencePath(file));
-  if (architecture.architecture !== "x86") {
+  if (!/(^|\/)(win64|x64|win32|x86)(\/|$)|(^|\/)windows\/x64(\/|$)/i.test(normalized)) {
+    return null;
+  }
+  const architecture = readWindowsV8LibraryArchitecture(resolveEvidencePath(file));
+  if (architecture.architecture === "x64") {
     return null;
   }
   return {
     library: normalized,
     architecture: architecture.architecture,
     machine: architecture.machine,
-    reason: "requires-windows-x64",
+    reason: "requires-windows-x64-coff-or-pe",
   };
 }
 
@@ -206,21 +210,74 @@ function resolveEvidencePath(file) {
 function readPeArchitecture(file) {
   try {
     const buffer = fs.readFileSync(file);
-    if (buffer.length < 0x46 || buffer.toString("ascii", 0, 2) !== "MZ") {
-      return { architecture: "unknown", machine: "unknown" };
-    }
-    const peOffset = buffer.readUInt32LE(0x3c);
-    if (peOffset < 0 || peOffset + 6 > buffer.length || buffer.toString("ascii", peOffset, peOffset + 4) !== "PE\0\0") {
-      return { architecture: "unknown", machine: "unknown" };
-    }
-    const machine = buffer.readUInt16LE(peOffset + 4);
-    return {
-      architecture: machine === 0x8664 ? "x64" : machine === 0x14c ? "x86" : machine === 0xaa64 ? "arm64" : "unknown",
-      machine: `0x${machine.toString(16)}`,
-    };
+    return readPeArchitectureFromBuffer(buffer);
   } catch {
     return { architecture: "unknown", machine: "unknown" };
   }
+}
+
+function readWindowsV8LibraryArchitecture(file) {
+  if (/\.dll$/i.test(file)) {
+    return readPeArchitecture(file);
+  }
+  return readCoffArchiveArchitecture(file);
+}
+
+function readPeArchitectureFromBuffer(buffer) {
+  if (buffer.length < 0x46 || buffer.toString("ascii", 0, 2) !== "MZ") {
+    return { architecture: "unknown", machine: "unknown" };
+  }
+  const peOffset = buffer.readUInt32LE(0x3c);
+  if (peOffset < 0 || peOffset + 6 > buffer.length || buffer.toString("ascii", peOffset, peOffset + 4) !== "PE\0\0") {
+    return { architecture: "unknown", machine: "unknown" };
+  }
+  return machineToArchitecture(buffer.readUInt16LE(peOffset + 4));
+}
+
+function readCoffArchiveArchitecture(file) {
+  try {
+    const buffer = fs.readFileSync(file);
+    if (buffer.length < 8 || buffer.toString("ascii", 0, 8) !== "!<arch>\n") {
+      return { architecture: "unknown", machine: "unknown" };
+    }
+    let offset = 8;
+    while (offset + 60 <= buffer.length) {
+      const sizeText = buffer.toString("ascii", offset + 48, offset + 58).trim();
+      const size = Number.parseInt(sizeText, 10);
+      const dataOffset = offset + 60;
+      if (!Number.isFinite(size) || size < 0 || dataOffset + size > buffer.length) {
+        return { architecture: "unknown", machine: "unknown" };
+      }
+      const architecture = readCoffArchitectureFromBuffer(buffer.subarray(dataOffset, dataOffset + size));
+      if (architecture.architecture !== "unknown") {
+        return architecture;
+      }
+      offset = dataOffset + size + (size % 2);
+    }
+    return { architecture: "unknown", machine: "unknown" };
+  } catch {
+    return { architecture: "unknown", machine: "unknown" };
+  }
+}
+
+function readCoffArchitectureFromBuffer(buffer) {
+  if (buffer.length >= 8 && buffer.readUInt16LE(0) === 0 && buffer.readUInt16LE(2) === 0xffff) {
+    return machineToArchitecture(buffer.readUInt16LE(6));
+  }
+  if (buffer.length >= 20) {
+    const numberOfSections = buffer.readUInt16LE(2);
+    if (numberOfSections > 0 && numberOfSections < 512) {
+      return machineToArchitecture(buffer.readUInt16LE(0));
+    }
+  }
+  return { architecture: "unknown", machine: "unknown" };
+}
+
+function machineToArchitecture(machine) {
+  return {
+    architecture: machine === 0x8664 ? "x64" : machine === 0x14c ? "x86" : machine === 0xaa64 ? "arm64" : "unknown",
+    machine: `0x${machine.toString(16)}`,
+  };
 }
 
 function readArElfArchitecture(file) {

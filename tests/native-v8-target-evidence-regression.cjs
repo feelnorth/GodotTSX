@@ -50,7 +50,7 @@ fs.mkdirSync(windowsV8LibDir, { recursive: true });
 fs.mkdirSync(androidV8LibDir, { recursive: true });
 fs.writeFileSync(path.join(v8IncludeDir, "v8.h"), "/* v8 header */\n", "utf8");
 fs.writeFileSync(path.join(v8IncludeDir, "libplatform.h"), "/* libplatform header */\n", "utf8");
-fs.writeFileSync(path.join(windowsV8LibDir, "v8.dll.lib"), "fixture windows v8 lib\n", "utf8");
+writeCoffArchiveFixture(path.join(windowsV8LibDir, "v8.dll.lib"), 0x8664);
 writeArElfFixture(path.join(androidV8LibDir, "libv8_monolith.a"), 0xb7);
 
 const windowsArtifactPath = path.join(tmpRoot, "jsbradge_runtime.dll");
@@ -125,8 +125,14 @@ assertRejected("V8 SDK headers are required", (() => {
 assertRejected("Windows V8 evidence must reject x86 SDK libraries", (() => {
   const x86LibDir = path.join(tmpRoot, "v8", "win32", "libs");
   fs.mkdirSync(x86LibDir, { recursive: true });
-  fs.writeFileSync(path.join(x86LibDir, "v8.dll.lib"), "fixture x86 v8 lib\n", "utf8");
+  writeCoffArchiveFixture(path.join(x86LibDir, "v8.dll.lib"), 0x14c);
   return mutateValid({ v8Sdk: { includeDir: v8IncludeDir, libDir: x86LibDir, libs: ["v8.dll.lib"], targetArchitecture: "x64" } });
+})());
+assertRejected("Windows V8 evidence must reject non x64 SDK libraries", (() => {
+  const invalidWindowsLibDir = path.join(tmpRoot, "v8-invalid", "win64", "lib");
+  fs.mkdirSync(invalidWindowsLibDir, { recursive: true });
+  fs.writeFileSync(path.join(invalidWindowsLibDir, "v8.dll.lib"), "not-a-coff-archive\n", "utf8");
+  return mutateValid({ v8Sdk: { includeDir: v8IncludeDir, libDir: invalidWindowsLibDir, libs: ["v8.dll.lib"], targetArchitecture: "x64" } });
 })());
 assertRejected("Android V8 evidence must reject non arm64 SDK libraries", (() => {
   const androidX86LibDir = path.join(tmpRoot, "v8", "android", "x86");
@@ -319,4 +325,20 @@ function writeArElfFixture(file, machine) {
   Buffer.from(String(elf.length).padEnd(10, " ")).copy(header, 48);
   Buffer.from("`\n").copy(header, 58);
   fs.writeFileSync(file, Buffer.concat([Buffer.from("!<arch>\n"), header, elf]));
+}
+
+function writeCoffArchiveFixture(file, machine) {
+  const coff = Buffer.alloc(20);
+  coff.writeUInt16LE(machine, 0);
+  coff.writeUInt16LE(1, 2);
+  const name = Buffer.from("v8.obj/         ");
+  const header = Buffer.alloc(60, " ");
+  name.copy(header, 0);
+  Buffer.from("0           ").copy(header, 16);
+  Buffer.from("0     ").copy(header, 28);
+  Buffer.from("0     ").copy(header, 34);
+  Buffer.from("100644  ").copy(header, 40);
+  Buffer.from(String(coff.length).padEnd(10, " ")).copy(header, 48);
+  Buffer.from("`\n").copy(header, 58);
+  fs.writeFileSync(file, Buffer.concat([Buffer.from("!<arch>\n"), header, coff]));
 }

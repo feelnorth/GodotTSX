@@ -250,7 +250,15 @@ function validateV8LibraryNames(platform, libEntries) {
 }
 
 function validateV8SdkLibraryArchitecture(platform, libDir) {
-  if (platform !== "android") {
+  if (platform === "windows") {
+    const library = fs.readdirSync(libDir)
+      .find(entry => /^((lib)?v8(_monolith)?|v8\.dll)\.lib$/i.test(entry) || /^v8\.dll$/i.test(entry));
+    const architecture = library
+      ? readWindowsV8LibraryArchitecture(path.join(libDir, library))
+      : { architecture: "unknown", machine: "unknown" };
+    if (architecture.architecture !== "x64") {
+      throw new Error(`windows.v8Sdk.libDir library architecture expected x64, got ${architecture.architecture} (${architecture.machine}).`);
+    }
     return;
   }
 
@@ -290,22 +298,74 @@ function validateArtifactArchitecture(platform, artifact, evidencePath) {
 
 function readPeArchitecture(file) {
   try {
-    const buffer = fs.readFileSync(file);
-    if (buffer.length < 0x46 || buffer.toString("ascii", 0, 2) !== "MZ") {
-      return { architecture: "unknown", machine: "unknown" };
-    }
-    const peOffset = buffer.readUInt32LE(0x3c);
-    if (peOffset < 0 || peOffset + 6 > buffer.length || buffer.toString("ascii", peOffset, peOffset + 4) !== "PE\0\0") {
-      return { architecture: "unknown", machine: "unknown" };
-    }
-    const machine = buffer.readUInt16LE(peOffset + 4);
-    return {
-      architecture: machine === 0x8664 ? "x64" : machine === 0x14c ? "x86" : machine === 0xaa64 ? "arm64" : "unknown",
-      machine: `0x${machine.toString(16)}`,
-    };
+    return readPeArchitectureFromBuffer(fs.readFileSync(file));
   } catch {
     return { architecture: "unknown", machine: "unknown" };
   }
+}
+
+function readWindowsV8LibraryArchitecture(file) {
+  if (/\.dll$/i.test(file)) {
+    return readPeArchitecture(file);
+  }
+  return readCoffArchiveArchitecture(file);
+}
+
+function readPeArchitectureFromBuffer(buffer) {
+  if (buffer.length < 0x46 || buffer.toString("ascii", 0, 2) !== "MZ") {
+    return { architecture: "unknown", machine: "unknown" };
+  }
+  const peOffset = buffer.readUInt32LE(0x3c);
+  if (peOffset < 0 || peOffset + 6 > buffer.length || buffer.toString("ascii", peOffset, peOffset + 4) !== "PE\0\0") {
+    return { architecture: "unknown", machine: "unknown" };
+  }
+  return machineToArchitecture(buffer.readUInt16LE(peOffset + 4));
+}
+
+function readCoffArchiveArchitecture(file) {
+  try {
+    const buffer = fs.readFileSync(file);
+    if (buffer.length < 8 || buffer.toString("ascii", 0, 8) !== "!<arch>\n") {
+      return { architecture: "unknown", machine: "unknown" };
+    }
+    let offset = 8;
+    while (offset + 60 <= buffer.length) {
+      const sizeText = buffer.toString("ascii", offset + 48, offset + 58).trim();
+      const size = Number.parseInt(sizeText, 10);
+      const dataOffset = offset + 60;
+      if (!Number.isFinite(size) || size < 0 || dataOffset + size > buffer.length) {
+        return { architecture: "unknown", machine: "unknown" };
+      }
+      const architecture = readCoffArchitectureFromBuffer(buffer.subarray(dataOffset, dataOffset + size));
+      if (architecture.architecture !== "unknown") {
+        return architecture;
+      }
+      offset = dataOffset + size + (size % 2);
+    }
+    return { architecture: "unknown", machine: "unknown" };
+  } catch {
+    return { architecture: "unknown", machine: "unknown" };
+  }
+}
+
+function readCoffArchitectureFromBuffer(buffer) {
+  if (buffer.length >= 8 && buffer.readUInt16LE(0) === 0 && buffer.readUInt16LE(2) === 0xffff) {
+    return machineToArchitecture(buffer.readUInt16LE(6));
+  }
+  if (buffer.length >= 20) {
+    const numberOfSections = buffer.readUInt16LE(2);
+    if (numberOfSections > 0 && numberOfSections < 512) {
+      return machineToArchitecture(buffer.readUInt16LE(0));
+    }
+  }
+  return { architecture: "unknown", machine: "unknown" };
+}
+
+function machineToArchitecture(machine) {
+  return {
+    architecture: machine === 0x8664 ? "x64" : machine === 0x14c ? "x86" : machine === 0xaa64 ? "arm64" : "unknown",
+    machine: `0x${machine.toString(16)}`,
+  };
 }
 
 function readElfArchitecture(file) {

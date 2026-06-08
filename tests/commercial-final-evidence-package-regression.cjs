@@ -61,7 +61,7 @@ function createFixtureEvidence() {
   const androidV8LibDir = path.join(dependencyRoot, "v8", "android", "arm64-v8a");
   fs.writeFileSync(path.join(v8IncludeDir, "v8.h"), "/* v8 */\n", "utf8");
   fs.writeFileSync(path.join(v8IncludeDir, "libplatform.h"), "/* libplatform */\n", "utf8");
-  fs.writeFileSync(path.join(windowsV8LibDir, "v8.dll.lib"), "fixture windows x64 v8 lib\n", "utf8");
+  writeCoffArchiveFixture(path.join(windowsV8LibDir, "v8.dll.lib"), 0x8664);
   writeArElfFixture(path.join(androidV8LibDir, "libv8_monolith.a"), 0xb7);
   fs.writeFileSync(path.join(dependencyRoot, "JavaScriptCore.framework", "Headers", "JavaScriptCore.h"), "/* jsc */\n", "utf8");
   fs.writeFileSync(path.join(dependencyRoot, "JavaScriptCore.framework", "Headers", "JSContextRef.h"), "/* jsc context */\n", "utf8");
@@ -280,6 +280,22 @@ function writeArElfFixture(file, machine) {
   Buffer.from(String(elf.length).padEnd(10, " ")).copy(header, 48);
   Buffer.from("`\n").copy(header, 58);
   fs.writeFileSync(file, Buffer.concat([Buffer.from("!<arch>\n"), header, elf]));
+}
+
+function writeCoffArchiveFixture(file, machine) {
+  const coff = Buffer.alloc(20);
+  coff.writeUInt16LE(machine, 0);
+  coff.writeUInt16LE(1, 2);
+  const name = Buffer.from("v8.obj/         ");
+  const header = Buffer.alloc(60, " ");
+  name.copy(header, 0);
+  Buffer.from("0           ").copy(header, 16);
+  Buffer.from("0     ").copy(header, 28);
+  Buffer.from("0     ").copy(header, 34);
+  Buffer.from("100644  ").copy(header, 40);
+  Buffer.from(String(coff.length).padEnd(10, " ")).copy(header, 48);
+  Buffer.from("`\n").copy(header, 58);
+  fs.writeFileSync(file, Buffer.concat([Buffer.from("!<arch>\n"), header, coff]));
 }
 
 function writeZipFixture(filePath, entries) {

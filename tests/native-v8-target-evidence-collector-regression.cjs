@@ -34,7 +34,7 @@ fs.mkdirSync(logsDir, { recursive: true });
 
 fs.writeFileSync(path.join(includeDir, "v8.h"), "/* fixture v8.h */\n", "utf8");
 fs.writeFileSync(path.join(includeDir, "libplatform.h"), "/* fixture libplatform.h */\n", "utf8");
-fs.writeFileSync(path.join(windowsLibDir, "v8.dll.lib"), "fixture windows x64 lib\n", "utf8");
+writeCoffArchiveFixture(path.join(windowsLibDir, "v8.dll.lib"), 0x8664);
 writeArElfFixture(path.join(androidLibDir, "libv8_monolith.a"), 0xb7);
 
 const startupSummaryLine = "[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js v8=enabled";
@@ -166,4 +166,20 @@ function writeArElfFixture(file, machine) {
   Buffer.from(String(elf.length).padEnd(10, " ")).copy(header, 48);
   Buffer.from("`\n").copy(header, 58);
   fs.writeFileSync(file, Buffer.concat([Buffer.from("!<arch>\n"), header, elf]));
+}
+
+function writeCoffArchiveFixture(file, machine) {
+  const coff = Buffer.alloc(20);
+  coff.writeUInt16LE(machine, 0);
+  coff.writeUInt16LE(1, 2);
+  const name = Buffer.from("v8.obj/         ");
+  const header = Buffer.alloc(60, " ");
+  name.copy(header, 0);
+  Buffer.from("0           ").copy(header, 16);
+  Buffer.from("0     ").copy(header, 28);
+  Buffer.from("0     ").copy(header, 34);
+  Buffer.from("100644  ").copy(header, 40);
+  Buffer.from(String(coff.length).padEnd(10, " ")).copy(header, 48);
+  Buffer.from("`\n").copy(header, 58);
+  fs.writeFileSync(file, Buffer.concat([Buffer.from("!<arch>\n"), header, coff]));
 }
