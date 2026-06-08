@@ -69,6 +69,20 @@ function createChecklist() {
         acceptanceCriterion: "V8/JSC 依赖可被扫描器发现；V8 必须包含 v8.h、libplatform.h、Windows x64 COFF/PE 可链接库和 Android arm64-v8a ar/ELF 可链接库；JSC 必须包含 JavaScriptCore framework/header 证据，且 framework binary 为 x64+arm64 Mach-O。",
       },
       {
+        id: "native-runtime-backend-implementation",
+        title: "原生 JS Runtime 后端实现",
+        requiredInputs: [
+          ".generated-checks/native-runtime-backend-implementation/native-runtime-backend-implementation.json#/finalCommercialImplementationClosed",
+        ],
+        requiredPlatforms: ["native-runtime"],
+        requiredCommands: [
+          "npm run test:native-runtime-backend-implementation",
+          "npm run validate:native-runtime-backend-implementation-closed",
+        ],
+        strictClosureCommand: "npm run validate:native-runtime-backend-implementation-closed",
+        acceptanceCriterion: "QuickJS-ng、V8、JavaScriptCore 必须均具备真实 NativeJsRuntimeBackend 适配类、selector 接入、构建链路、运行门禁和 no-fallback 选择证据；该项只证明仓库内实现闭合，V8/JSC 的 SDK 依赖和目标运行证据仍由独立证据组闭合。",
+      },
+      {
         id: "native-v8-target-evidence",
         title: "V8 目标运行证据",
         requiredInputs: [

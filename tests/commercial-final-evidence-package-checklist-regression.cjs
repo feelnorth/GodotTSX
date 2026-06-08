@@ -47,6 +47,7 @@ assert.equal(checklist.evidencePackageCommand, "npm run validate:commercial-fina
 assert.deepEqual(checklist.requiredEvidenceGroups.map(group => group.id), [
   "current-baseline-manual-recheck",
   "native-runtime-backend-dependencies",
+  "native-runtime-backend-implementation",
   "native-v8-target-evidence",
   "native-jsc-target-evidence",
   "native-target-platform-evidence",
@@ -71,6 +72,18 @@ assert.match(dependencyGroup.acceptanceCriterion, /Windows x64/);
 assert.match(dependencyGroup.acceptanceCriterion, /Android arm64-v8a/);
 assert.match(dependencyGroup.acceptanceCriterion, /COFF\/PE/);
 assert.match(dependencyGroup.acceptanceCriterion, /Mach-O/);
+
+const implementationGroup = checklist.requiredEvidenceGroups.find(group => group.id === "native-runtime-backend-implementation");
+assert.ok(implementationGroup.requiredInputs.includes(".generated-checks/native-runtime-backend-implementation/native-runtime-backend-implementation.json#/finalCommercialImplementationClosed"));
+assert.equal(implementationGroup.strictClosureCommand, "npm run validate:native-runtime-backend-implementation-closed");
+assert.deepEqual(implementationGroup.requiredPlatforms, ["native-runtime"]);
+assert.ok(implementationGroup.requiredCommands.includes("npm run test:native-runtime-backend-implementation"));
+assert.ok(implementationGroup.requiredCommands.includes("npm run validate:native-runtime-backend-implementation-closed"));
+assert.match(implementationGroup.acceptanceCriterion, /QuickJS-ng/);
+assert.match(implementationGroup.acceptanceCriterion, /V8/);
+assert.match(implementationGroup.acceptanceCriterion, /JavaScriptCore/);
+assert.match(implementationGroup.acceptanceCriterion, /NativeJsRuntimeBackend/);
+assert.match(implementationGroup.acceptanceCriterion, /no-fallback/);
 
 const v8Group = checklist.requiredEvidenceGroups.find(group => group.id === "native-v8-target-evidence");
 assert.ok(v8Group.requiredInputs.includes("JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR"));
@@ -123,6 +136,8 @@ assert.match(markdown, /current-baseline-manual-recheck/);
 assert.match(markdown, /native-runtime-backend-dependencies/);
 assert.match(markdown, /可选输入/);
 assert.match(markdown, /JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_REPORT_DIR/);
+assert.match(markdown, /native-runtime-backend-implementation/);
+assert.match(markdown, /npm run validate:native-runtime-backend-implementation-closed/);
 assert.match(markdown, /native-v8-target-evidence/);
 assert.match(markdown, /npm run collect:native-v8-windows-target-evidence/);
 assert.match(markdown, /npm run collect:native-v8-android-device-evidence/);
