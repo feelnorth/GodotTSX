@@ -99,6 +99,11 @@ function createHandoff(diagnostics, checklist) {
         id: "commercial-local-gate",
         command: "npm run test:commercial",
         scope: "本地商业门禁，覆盖当前自动化回归、报告生成和证据边界一致性。",
+        coveredCommands: [
+          "npm run test:scaffold",
+          "npm run test:godot-ts-commercial-dev-workflow",
+          "npm run test:commercial-final-evidence-handoff",
+        ],
       },
       {
         id: "commercial-current-state",
@@ -140,9 +145,14 @@ function renderMarkdown(handoff) {
     "",
     "## 自动门禁",
     "",
-    "| 门禁 | 命令 | 证明范围 |",
-    "| --- | --- | --- |",
-    ...handoff.automaticGates.map(gate => `| \`${gate.id}\` | \`${gate.command}\` | ${gate.scope} |`),
+    "| 门禁 | 命令 | 证明范围 | 覆盖子命令 |",
+    "| --- | --- | --- | --- |",
+    ...handoff.automaticGates.map(gate => {
+      const coveredCommands = Array.isArray(gate.coveredCommands) && gate.coveredCommands.length > 0
+        ? gate.coveredCommands.map(command => `\`${command}\``).join("<br>")
+        : "-";
+      return `| \`${gate.id}\` | \`${gate.command}\` | ${gate.scope} | ${coveredCommands} |`;
+    }),
     "",
     "## 人工/外部证据边界",
     "",

@@ -81,6 +81,20 @@ for (const command of [
   assert.match(markdown, new RegExp(escapeRegExp(command)));
 }
 
+const commercialLocalGate = handoff.automaticGates.find(gate => gate.id === "commercial-local-gate");
+assert.deepEqual(
+  commercialLocalGate.coveredCommands,
+  [
+    "npm run test:scaffold",
+    "npm run test:godot-ts-commercial-dev-workflow",
+    "npm run test:commercial-final-evidence-handoff",
+  ],
+  "commercial-local-gate must disclose its key covered subcommands so automatic and manual boundaries are reviewable.",
+);
+for (const command of commercialLocalGate.coveredCommands) {
+  assert.match(markdown, new RegExp(escapeRegExp(command)), `handoff markdown must disclose covered command ${command}`);
+}
+
 assertBoundary("native-runtime-backend-dependencies", {
   inputs: ["JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS"],
   optionalInputs: ["JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_REPORT_DIR"],
