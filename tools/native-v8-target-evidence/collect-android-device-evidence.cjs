@@ -4,6 +4,7 @@
 const childProcess = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
+const { EXPECTED_TS_SMOKE_LOG_PREFIX } = require("../commercial-final-acceptance-report/ts-dispatch-smoke-contract.cjs");
 
 const root = path.resolve(__dirname, "..", "..");
 const defaultProject = path.join(root, ".generated-checks", "native-runtime-variant", "android-v8-project");
@@ -108,7 +109,7 @@ function captureLogcat(adbCommand, adbPrefixArgs, serial, attempts = 5, delayMs 
       label: "adb_logcat_dump",
     });
     lastLog = `${result.stdout}\n${result.stderr}`;
-    if (lastLog.includes("[jsbradge-startup-summary]") && lastLog.includes("[jsbradge-ts-dispatch-smoke]")) {
+    if (lastLog.includes("[jsbradge-startup-summary]") && lastLog.includes(EXPECTED_TS_SMOKE_LOG_PREFIX)) {
       return lastLog;
     }
     sleep(waitMs);

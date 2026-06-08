@@ -4,6 +4,7 @@
 const childProcess = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
+const { renderTsDispatchSmokeRequirement } = require("./ts-dispatch-smoke-contract.cjs");
 
 const root = path.resolve(__dirname, "..", "..");
 const finalReportGenerator = path.join(root, "tools", "commercial-final-acceptance-report", "generate-commercial-final-acceptance-report.cjs");
@@ -159,7 +160,7 @@ function createV8TargetBlocker(finalReport) {
   if (report?.platforms?.android?.closed !== true) {
     missing.push("Android V8 target launch log：需要 runtimeBackend=v8、runtimeKind=embedded-js、TS dispatch smoke 和 arm64-v8a runtime artifact。");
   }
-  missing.push("TS dispatch smoke：必须证明篮球点击事件进入 BasketballController.onPointerPressed。");
+  missing.push(renderTsDispatchSmokeRequirement());
   return {
     id: "native-v8-target-evidence",
     closed: report?.finalV8TargetEvidenceClosed === true,

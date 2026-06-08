@@ -4,10 +4,14 @@
 const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
+const {
+  EXPECTED_TS_SMOKE_LOG_PREFIX,
+  parseTsDispatchSmokeLine,
+  renderTsDispatchSmokeRequirement,
+  validateTsDispatchSmoke,
+} = require("../commercial-final-acceptance-report/ts-dispatch-smoke-contract.cjs");
 
 const root = path.resolve(__dirname, "..", "..");
-const EXPECTED_TS_SMOKE_EVENT = "basketball-shoot";
-const EXPECTED_TS_SMOKE_HANDLER = "BasketballController.onPointerPressed";
 
 main();
 
@@ -160,26 +164,15 @@ function findStartupSummaryLine(logText) {
 function findTsDispatchSmoke(logText) {
   const line = logText
     .split(/\r?\n/)
-    .find(candidate => candidate.includes("[jsbradge-ts-dispatch-smoke]"));
+    .find(candidate => candidate.includes(EXPECTED_TS_SMOKE_LOG_PREFIX));
   if (!line) {
     throw new Error("启动日志缺少 TS dispatch smoke。");
   }
-  const ok = /(?:^|\s)ok=true(?:\s|$)/.test(line);
-  const event = extractToken(line, "event");
-  const handler = extractToken(line, "handler");
-  if (!ok || event !== EXPECTED_TS_SMOKE_EVENT || handler !== EXPECTED_TS_SMOKE_HANDLER) {
-    throw new Error(`TS dispatch smoke 必须证明 ${EXPECTED_TS_SMOKE_EVENT} 进入 ${EXPECTED_TS_SMOKE_HANDLER}。`);
+  try {
+    return validateTsDispatchSmoke(parseTsDispatchSmokeLine(line), "evidence");
+  } catch {
+    throw new Error(renderTsDispatchSmokeRequirement());
   }
-  return {
-    ok: true,
-    event,
-    observedTsHandler: handler,
-  };
-}
-
-function extractToken(line, key) {
-  const match = line.match(new RegExp(`(?:^|\\s)${key}=([^\\s]+)`));
-  return match ? match[1] : "";
 }
 
 function sha256File(filePath) {

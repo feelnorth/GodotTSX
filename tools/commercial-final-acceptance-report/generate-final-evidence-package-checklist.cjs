@@ -3,6 +3,7 @@
 
 const fs = require("node:fs");
 const path = require("node:path");
+const { renderTsDispatchSmokeRequirement } = require("./ts-dispatch-smoke-contract.cjs");
 
 const root = path.resolve(__dirname, "..", "..");
 const outputJsonPath = path.join(root, "docs", "project", "commercial-final-evidence-package-checklist.json");
@@ -24,6 +25,7 @@ if (process.argv.includes("--check")) {
 }
 
 function createChecklist() {
+  const tsSmokeRequirement = renderTsDispatchSmokeRequirement();
   return {
     schemaVersion: 1,
     generatedBy: "tools/commercial-final-acceptance-report/generate-final-evidence-package-checklist.cjs",
@@ -79,7 +81,7 @@ function createChecklist() {
           "npm run validate:native-v8-target-evidence-closed",
         ],
         strictClosureCommand: "npm run validate:native-v8-target-evidence-closed",
-        acceptanceCriterion: "Windows/Android 均有 V8 构建产物、artifact SHA256、runtimeBackend=v8 启动日志和 TS dispatch smoke；TS smoke 必须证明 basketball-shoot 进入 BasketballController.onPointerPressed；Windows 证据必须为 targetArchitecture=x64 且 SDK 库为 COFF/PE x64，Android 证据必须为 targetArchitecture=arm64-v8a 且 SDK 库为 ar/ELF arm64。",
+        acceptanceCriterion: `Windows/Android 均有 V8 构建产物、artifact SHA256、runtimeBackend=v8 启动日志和 TS dispatch smoke；${tsSmokeRequirement}；Windows 证据必须为 targetArchitecture=x64 且 SDK 库为 COFF/PE x64，Android 证据必须为 targetArchitecture=arm64-v8a 且 SDK 库为 ar/ELF arm64。`,
       },
       {
         id: "native-jsc-target-evidence",
@@ -96,7 +98,7 @@ function createChecklist() {
           "npm run validate:native-jsc-target-evidence-closed",
         ],
         strictClosureCommand: "npm run validate:native-jsc-target-evidence-closed",
-        acceptanceCriterion: "iOS/macOS 均有 JavaScriptCore 目标启动记录、artifact SHA256、runtimeBackend=javascriptcore 启动日志和 TS dispatch smoke；TS smoke 必须证明 basketball-shoot 进入 BasketballController.onPointerPressed；iOS 证据必须为 targetArchitecture=arm64 且 .ipa 内 .app 可执行文件为 arm64 Mach-O，macOS 证据必须为 targetArchitecture=universal 且 .app/Contents/MacOS 可执行文件为 x64+arm64 Mach-O。",
+        acceptanceCriterion: `iOS/macOS 均有 JavaScriptCore 目标启动记录、artifact SHA256、runtimeBackend=javascriptcore 启动日志和 TS dispatch smoke；${tsSmokeRequirement}；iOS 证据必须为 targetArchitecture=arm64 且 .ipa 内 .app 可执行文件为 arm64 Mach-O，macOS 证据必须为 targetArchitecture=universal 且 .app/Contents/MacOS 可执行文件为 x64+arm64 Mach-O。`,
       },
       {
         id: "native-target-platform-evidence",
@@ -113,7 +115,7 @@ function createChecklist() {
           "npm run validate:native-target-platform-evidence-closed",
         ],
         strictClosureCommand: "npm run validate:native-target-platform-evidence-closed",
-        acceptanceCriterion: "iOS/macOS 均有真实目标设备或目标机启动记录、artifact SHA256、runtimeBackend=quickjs-ng 启动日志和 TS dispatch smoke；TS smoke 必须证明 basketball-shoot 进入 BasketballController.onPointerPressed；iOS 证据必须为 targetArchitecture=arm64 且 .ipa 内 .app 可执行文件为 arm64 Mach-O，macOS 证据必须为 targetArchitecture=universal 且 .app/Contents/MacOS 可执行文件为 x64+arm64 Mach-O。",
+        acceptanceCriterion: `iOS/macOS 均有真实目标设备或目标机启动记录、artifact SHA256、runtimeBackend=quickjs-ng 启动日志和 TS dispatch smoke；${tsSmokeRequirement}；iOS 证据必须为 targetArchitecture=arm64 且 .ipa 内 .app 可执行文件为 arm64 Mach-O，macOS 证据必须为 targetArchitecture=universal 且 .app/Contents/MacOS 可执行文件为 x64+arm64 Mach-O。`,
       },
     ],
   };
