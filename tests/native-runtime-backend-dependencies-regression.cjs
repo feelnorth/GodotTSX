@@ -104,6 +104,7 @@ fs.mkdirSync(path.join(x86OnlyRoot, "android", "arm64-v8a", "v8"), { recursive: 
 fs.writeFileSync(path.join(x86OnlyRoot, "win32", "include", "v8", "v8.h"), "/* v8 header */\n");
 fs.writeFileSync(path.join(x86OnlyRoot, "win32", "include", "v8", "libplatform.h"), "/* v8 libplatform header */\n");
 fs.writeFileSync(path.join(x86OnlyRoot, "win32", "libs", "v8.dll.lib"), "fake-v8-x86-lib\n");
+writePeFixture(path.join(x86OnlyRoot, "win32", "libs", "v8.dll"), 0x14c);
 fs.writeFileSync(path.join(x86OnlyRoot, "android", "arm64-v8a", "v8", "libv8_monolith.a"), "fake-v8-android-arm64-lib\n");
 
 const x86OnlyReportDir = path.join(x86OnlyRoot, "report");
@@ -124,6 +125,14 @@ assert.equal(x86OnlyReport.engines.v8.dependencyStatus, "missing");
 assert.equal(x86OnlyReport.engines.v8.commercialDependencyReady, false);
 assert.equal(x86OnlyReport.engines.v8.requiredTargets.windowsX64.dependencyStatus, "missing");
 assert.deepEqual(x86OnlyReport.engines.v8.requiredTargets.windowsX64.libraries, []);
+assert.deepEqual(x86OnlyReport.engines.v8.requiredTargets.windowsX64.rejectedLibraries, [
+  {
+    library: path.join(x86OnlyRoot, "win32", "libs", "v8.dll").replace(/\\/g, "/"),
+    architecture: "x86",
+    machine: "0x14c",
+    reason: "requires-windows-x64",
+  },
+]);
 assert.equal(x86OnlyReport.engines.v8.requiredTargets.androidArm64.dependencyStatus, "present");
 
 for (const [platform, capabilities] of Object.entries(matrix)) {
@@ -150,3 +159,12 @@ assert.match(markdown, /不是商业可选后端/);
 assert.doesNotMatch(markdown, /V8 已完成|JavaScriptCore 已完成|完整最终商业级全平台闭合/);
 
 console.log("Native runtime backend dependencies regression passed.");
+
+function writePeFixture(file, machine) {
+  const buffer = Buffer.alloc(128);
+  buffer.write("MZ", 0, "ascii");
+  buffer.writeUInt32LE(0x40, 0x3c);
+  buffer.write("PE\0\0", 0x40, "ascii");
+  buffer.writeUInt16LE(machine, 0x44);
+  fs.writeFileSync(file, buffer);
+}

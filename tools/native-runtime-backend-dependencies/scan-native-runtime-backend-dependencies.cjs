@@ -112,12 +112,16 @@ function inspectV8() {
 
 function inspectV8RequiredTargets(libraries) {
   const windowsX64Libraries = libraries.filter(isWindowsX64V8Library);
+  const rejectedWindowsLibraries = libraries
+    .map(createRejectedWindowsV8Library)
+    .filter(Boolean);
   const androidArm64Libraries = libraries.filter(isAndroidArm64V8Library);
   return {
     windowsX64: {
       displayName: "Windows x64",
       dependencyStatus: windowsX64Libraries.length > 0 ? "present" : "missing",
       libraries: windowsX64Libraries,
+      rejectedLibraries: rejectedWindowsLibraries,
       requiredPathHints: ["win64", "windows/x64", "x64"],
     },
     androidArm64: {
@@ -131,9 +135,26 @@ function inspectV8RequiredTargets(libraries) {
 
 function isWindowsX64V8Library(file) {
   const normalized = normalizePathForMatch(file);
-  return isWindowsV8ImportLibrary(normalized) &&
+  return (isWindowsV8ImportLibrary(normalized) || isWindowsV8RuntimeLibrary(normalized)) &&
     !/(^|\/)(win32|x86)(\/|$)/i.test(normalized) &&
     /(^|\/)(win64|x64)(\/|$)|(^|\/)windows\/x64(\/|$)/i.test(normalized);
+}
+
+function createRejectedWindowsV8Library(file) {
+  const normalized = normalizePathForMatch(file);
+  if (!isWindowsV8RuntimeLibrary(normalized)) {
+    return null;
+  }
+  const architecture = readPeArchitecture(resolveEvidencePath(file));
+  if (architecture.architecture !== "x86") {
+    return null;
+  }
+  return {
+    library: normalized,
+    architecture: architecture.architecture,
+    machine: architecture.machine,
+    reason: "requires-windows-x64",
+  };
 }
 
 function isAndroidArm64V8Library(file) {
@@ -145,6 +166,37 @@ function isAndroidArm64V8Library(file) {
 
 function isWindowsV8ImportLibrary(file) {
   return /(^|\/)(libv8(_monolith)?\.lib|v8(\.dll)?\.lib)$/i.test(file);
+}
+
+function isWindowsV8RuntimeLibrary(file) {
+  return /(^|\/)v8\.dll$/i.test(file);
+}
+
+function resolveEvidencePath(file) {
+  if (path.isAbsolute(file)) {
+    return file;
+  }
+  return path.join(root, file);
+}
+
+function readPeArchitecture(file) {
+  try {
+    const buffer = fs.readFileSync(file);
+    if (buffer.length < 0x46 || buffer.toString("ascii", 0, 2) !== "MZ") {
+      return { architecture: "unknown", machine: "unknown" };
+    }
+    const peOffset = buffer.readUInt32LE(0x3c);
+    if (peOffset < 0 || peOffset + 6 > buffer.length || buffer.toString("ascii", peOffset, peOffset + 4) !== "PE\0\0") {
+      return { architecture: "unknown", machine: "unknown" };
+    }
+    const machine = buffer.readUInt16LE(peOffset + 4);
+    return {
+      architecture: machine === 0x8664 ? "x64" : machine === 0x14c ? "x86" : machine === 0xaa64 ? "arm64" : "unknown",
+      machine: `0x${machine.toString(16)}`,
+    };
+  } catch {
+    return { architecture: "unknown", machine: "unknown" };
+  }
 }
 
 function normalizePathForMatch(file) {
