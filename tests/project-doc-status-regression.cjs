@@ -19,6 +19,7 @@ const documents = {
   commercialTsAuthoringExperiencePlan: read("docs/superpowers/plans/2026-06-01-commercial-ts-authoring-experience.md"),
   commercialRendererAcceptanceCalibrationPlan: read("docs/superpowers/plans/2026-06-02-commercial-renderer-acceptance-calibration.md"),
   commercialStartupDiagnosticsPlan: read("docs/superpowers/plans/2026-06-03-commercial-startup-diagnostics.md"),
+  puertsStrictCommercialImplementationPlan: read("docs/superpowers/plans/2026-06-03-puerts-strict-commercial-implementation.md"),
   godotTsCommercialDevPlan: read("docs/superpowers/plans/2026-06-04-godot-ts-commercial-dev-workflow.md"),
   godotEditorCommercialAuthoringFlowPlan: read("docs/superpowers/plans/2026-06-04-godot-editor-commercial-authoring-flow.md"),
   godotTsEditorDebuggerCommercializationPlan: read("docs/superpowers/plans/2026-06-05-godot-ts-editor-debugger-commercialization.md"),
@@ -114,10 +115,23 @@ assertClosedPlan("commercialStartupDiagnosticsPlan", documents.commercialStartup
   /npm run test:commercial-startup-diagnostics/,
   /npm run test:mini-game-platform-commercial-matrix/,
 ]);
+assertClosedPlan("puertsStrictCommercialImplementationPlan", documents.puertsStrictCommercialImplementationPlan, [
+  /npm run test:commercial-boundary/,
+  /npm run test:wechat-commercial-final-acceptance/,
+  /npm run test:douyin-commercial-final-acceptance/,
+  /npm run test:commercial/,
+  /npm run validate:commercial-final-closure/,
+]);
 assert.match(documents.superpowersOpenPlanStatus, /# Superpowers 剩余开放计划状态台账/);
 assert.match(documents.superpowersOpenPlanStatus, /npm run validate:commercial-final-closure/);
 assert.match(documents.superpowersOpenPlanStatus, /外部证据阻断/);
 assert.match(documents.superpowersOpenPlanStatus, /可继续收敛/);
+assert.match(documents.superpowersOpenPlanStatus, /当前无可继续收敛计划/);
+assert.doesNotMatch(
+  documents.superpowersOpenPlanStatus,
+  /\| `2026-06-03-puerts-strict-commercial-implementation\.md` \| 可继续收敛 \|/,
+  "Puerts strict commercial plan must not remain in the open actionable plan table.",
+);
 for (const planFile of [
   "2026-06-01-commercial-ts-authoring-experience.md",
   "2026-06-01-godot-embedded-js-runtime.md",
