@@ -32,8 +32,12 @@ const startupLogPath = path.join(tmpRoot, "target-startup.log");
 fs.writeFileSync(startupLogPath, `${startupSummaryLine}\n`, "utf8");
 const iosArtifactPath = path.join(tmpRoot, "JsBradge.ipa");
 const macosArtifactPath = path.join(tmpRoot, "JsBradge.zip");
-fs.writeFileSync(iosArtifactPath, "fixture ios artifact\n", "utf8");
-fs.writeFileSync(macosArtifactPath, "fixture macos artifact\n", "utf8");
+writeZipFixture(iosArtifactPath, [
+  ["Payload/JsBradge.app/JsBradge", machoThin(0x0100000c)],
+]);
+writeZipFixture(macosArtifactPath, [
+  ["JsBradge.app/Contents/MacOS/JsBradge", machoFat([0x01000007, 0x0100000c])],
+]);
 const iosArtifactSha256 = sha256File(iosArtifactPath);
 const macosArtifactSha256 = sha256File(macosArtifactPath);
 
@@ -132,4 +136,46 @@ function writeJson(filePath, value) {
 
 function sha256File(filePath) {
   return crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
+}
+
+function writeZipFixture(filePath, entries) {
+  const chunks = [];
+  for (const [name, data] of entries) {
+    const nameBuffer = Buffer.from(name);
+    const header = Buffer.alloc(30);
+    header.writeUInt32LE(0x04034b50, 0);
+    header.writeUInt16LE(20, 4);
+    header.writeUInt16LE(0, 6);
+    header.writeUInt16LE(0, 8);
+    header.writeUInt32LE(0, 10);
+    header.writeUInt32LE(0, 14);
+    header.writeUInt32LE(data.length, 18);
+    header.writeUInt32LE(data.length, 22);
+    header.writeUInt16LE(nameBuffer.length, 26);
+    header.writeUInt16LE(0, 28);
+    chunks.push(header, nameBuffer, data);
+  }
+  fs.writeFileSync(filePath, Buffer.concat(chunks));
+}
+
+function machoThin(cpuType) {
+  const buffer = Buffer.alloc(32);
+  buffer.writeUInt32LE(0xfeedfacf, 0);
+  buffer.writeUInt32LE(cpuType, 4);
+  return buffer;
+}
+
+function machoFat(cpuTypes) {
+  const header = Buffer.alloc(8 + cpuTypes.length * 20);
+  header.writeUInt32BE(0xcafebabe, 0);
+  header.writeUInt32BE(cpuTypes.length, 4);
+  for (let index = 0; index < cpuTypes.length; index += 1) {
+    const offset = 8 + index * 20;
+    header.writeUInt32BE(cpuTypes[index], offset);
+    header.writeUInt32BE(0, offset + 4);
+    header.writeUInt32BE(0, offset + 8);
+    header.writeUInt32BE(0, offset + 12);
+    header.writeUInt32BE(0, offset + 16);
+  }
+  return header;
 }

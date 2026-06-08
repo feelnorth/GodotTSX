@@ -41,8 +41,12 @@ assert.match(templateMarkdown, /universal|x64/);
 const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-native-target-evidence-"));
 const iosArtifactPath = path.join(tmpRoot, "JsBradge.ipa");
 const macosArtifactPath = path.join(tmpRoot, "JsBradge.zip");
-fs.writeFileSync(iosArtifactPath, "fixture ios artifact", "utf8");
-fs.writeFileSync(macosArtifactPath, "fixture macos artifact", "utf8");
+writeZipFixture(iosArtifactPath, [
+  ["Payload/JsBradge.app/JsBradge", machoThin(0x0100000c)],
+]);
+writeZipFixture(macosArtifactPath, [
+  ["JsBradge.app/Contents/MacOS/JsBradge", machoFat([0x01000007, 0x0100000c])],
+]);
 const iosSha256 = sha256File(iosArtifactPath);
 const macosSha256 = sha256File(macosArtifactPath);
 const logDir = path.join(tmpRoot, "logs");
@@ -174,10 +178,36 @@ assertRejected("iOS target architecture must be arm64", {
   ...validIos,
   targetArchitecture: "x64",
 });
+assertRejected("iOS artifact must contain arm64 Mach-O", (() => {
+  const badIosArtifactPath = path.join(tmpRoot, "JsBradge-x86.ipa");
+  writeZipFixture(badIosArtifactPath, [
+    ["Payload/JsBradge.app/JsBradge", machoThin(0x01000007)],
+  ]);
+  return {
+    ...validIos,
+    artifact: {
+      path: badIosArtifactPath,
+      sha256: sha256File(badIosArtifactPath),
+    },
+  };
+})());
 assertRejected("macOS target architecture must be explicit", {
   ...validMacos,
   targetArchitecture: "",
 });
+assertRejected("macOS artifact must contain universal Mach-O", (() => {
+  const badMacosArtifactPath = path.join(tmpRoot, "JsBradge-x64-only.zip");
+  writeZipFixture(badMacosArtifactPath, [
+    ["JsBradge.app/Contents/MacOS/JsBradge", machoThin(0x01000007)],
+  ]);
+  return {
+    ...validMacos,
+    artifact: {
+      path: badMacosArtifactPath,
+      sha256: sha256File(badMacosArtifactPath),
+    },
+  };
+})());
 assertRejected("missing TS dispatch smoke must fail validation", {
   ...validIos,
   tsDispatchSmoke: {
@@ -297,4 +327,46 @@ function writeJson(filePath, value) {
 function sha256File(filePath) {
   const crypto = require("node:crypto");
   return crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
+}
+
+function writeZipFixture(filePath, entries) {
+  const chunks = [];
+  for (const [name, data] of entries) {
+    const nameBuffer = Buffer.from(name);
+    const header = Buffer.alloc(30);
+    header.writeUInt32LE(0x04034b50, 0);
+    header.writeUInt16LE(20, 4);
+    header.writeUInt16LE(0, 6);
+    header.writeUInt16LE(0, 8);
+    header.writeUInt32LE(0, 10);
+    header.writeUInt32LE(0, 14);
+    header.writeUInt32LE(data.length, 18);
+    header.writeUInt32LE(data.length, 22);
+    header.writeUInt16LE(nameBuffer.length, 26);
+    header.writeUInt16LE(0, 28);
+    chunks.push(header, nameBuffer, data);
+  }
+  fs.writeFileSync(filePath, Buffer.concat(chunks));
+}
+
+function machoThin(cpuType) {
+  const buffer = Buffer.alloc(32);
+  buffer.writeUInt32LE(0xfeedfacf, 0);
+  buffer.writeUInt32LE(cpuType, 4);
+  return buffer;
+}
+
+function machoFat(cpuTypes) {
+  const header = Buffer.alloc(8 + cpuTypes.length * 20);
+  header.writeUInt32BE(0xcafebabe, 0);
+  header.writeUInt32BE(cpuTypes.length, 4);
+  for (let index = 0; index < cpuTypes.length; index += 1) {
+    const offset = 8 + index * 20;
+    header.writeUInt32BE(cpuTypes[index], offset);
+    header.writeUInt32BE(0, offset + 4);
+    header.writeUInt32BE(0, offset + 8);
+    header.writeUInt32BE(0, offset + 12);
+    header.writeUInt32BE(0, offset + 16);
+  }
+  return header;
 }

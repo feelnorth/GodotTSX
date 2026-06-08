@@ -119,6 +119,7 @@ function validateEvidence(evidence, evidencePath) {
   assertRequiredString(evidence.artifact && evidence.artifact.sha256, `${evidence.platform}.artifact.sha256`);
   assertSha256(evidence.artifact.sha256, `${evidence.platform}.artifact.sha256`);
   validateArtifactHash(evidence.artifact, evidencePath, expected.artifactExtension, evidence.platform);
+  validatePackagedMachOArchitecture(evidence.platform, evidence.artifact, evidencePath);
 
   assertEqual(
     evidence.startupDiagnostics && evidence.startupDiagnostics.launchMode,
@@ -202,6 +203,97 @@ function validateArtifactHash(artifact, evidencePath, artifactExtension, platfor
   if (actualSha256 !== artifact.sha256) {
     throw new Error(`artifact.sha256 不匹配：expected ${artifact.sha256}, actual ${actualSha256}`);
   }
+}
+
+function validatePackagedMachOArchitecture(platform, artifact, evidencePath) {
+  const artifactPath = path.isAbsolute(artifact.path)
+    ? artifact.path
+    : path.resolve(path.dirname(evidencePath), artifact.path);
+  const architectures = scanZipMachOArchitectures(artifactPath);
+
+  if (platform === "ios" && !architectures.has("arm64")) {
+    throw new Error("ios.artifact must contain an arm64 Mach-O executable.");
+  }
+
+  if (platform === "macos" && (!architectures.has("x64") || !architectures.has("arm64"))) {
+    throw new Error("macos.artifact must contain a universal x64 + arm64 Mach-O executable.");
+  }
+}
+
+function scanZipMachOArchitectures(filePath) {
+  const buffer = fs.readFileSync(filePath);
+  const architectures = new Set();
+  let offset = 0;
+
+  while (offset + 30 <= buffer.length) {
+    const signature = buffer.readUInt32LE(offset);
+    if (signature !== 0x04034b50) {
+      break;
+    }
+
+    const compressionMethod = buffer.readUInt16LE(offset + 8);
+    const compressedSize = buffer.readUInt32LE(offset + 18);
+    const fileNameLength = buffer.readUInt16LE(offset + 26);
+    const extraFieldLength = buffer.readUInt16LE(offset + 28);
+    const dataOffset = offset + 30 + fileNameLength + extraFieldLength;
+    const nextOffset = dataOffset + compressedSize;
+
+    if (nextOffset > buffer.length) {
+      break;
+    }
+
+    if (compressionMethod === 0) {
+      const entryArchitectures = readMachOArchitectures(buffer.subarray(dataOffset, nextOffset));
+      for (const architecture of entryArchitectures) {
+        architectures.add(architecture);
+      }
+    }
+
+    offset = nextOffset;
+  }
+
+  return architectures;
+}
+
+function readMachOArchitectures(buffer) {
+  if (buffer.length < 8) {
+    return [];
+  }
+
+  const thinMagic = buffer.readUInt32LE(0);
+  if (thinMagic === 0xfeedfacf || thinMagic === 0xfeedface) {
+    const architecture = cpuTypeToArchitecture(buffer.readUInt32LE(4));
+    return architecture ? [architecture] : [];
+  }
+
+  const fatMagic = buffer.readUInt32BE(0);
+  if (fatMagic === 0xcafebabe || fatMagic === 0xcafebabf) {
+    const count = buffer.readUInt32BE(4);
+    const architectures = [];
+    for (let index = 0; index < count; index += 1) {
+      const archOffset = 8 + index * 20;
+      if (archOffset + 20 > buffer.length) {
+        break;
+      }
+      const architecture = cpuTypeToArchitecture(buffer.readUInt32BE(archOffset));
+      if (architecture) {
+        architectures.push(architecture);
+      }
+    }
+    return architectures;
+  }
+
+  return [];
+}
+
+function cpuTypeToArchitecture(cpuType) {
+  if (cpuType === 0x0100000c) {
+    return "arm64";
+  }
+  if (cpuType === 0x01000007) {
+    return "x64";
+  }
+  return "";
 }
 
 function validateStartupLog(logEvidence, evidencePath, platform) {
