@@ -106,6 +106,8 @@ npm run test:godot-android-embedded-export
 | `ios-device-validation-required` | 未闭合 | iOS 目标设备完成导出、启动、日志诊断、TS dispatch 和 smoke 验收 |
 | `macos-runner-validation-required` | 未闭合 | macOS runner 或目标机完成 macOS 导出、启动和 smoke 验收 |
 
+平台粒度阻断仅作为来源边界说明，不额外增加最终阻断项数量。最终通知口径以 `final-evidence-handoff.json` 的 `blockerIds` 和 `canNotifyFinalAcceptance` 为准。
+
 ## 最终证据阻断项
 
 | 证据门禁 | 当前状态 | 严格闭合命令 |

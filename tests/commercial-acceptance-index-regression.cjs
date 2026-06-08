@@ -112,6 +112,9 @@ for (const evidencePath of [
 
 assert.match(index, /最终证据交接包/);
 assert.match(index, /自动门禁与人工\/外部证据边界/);
+assert.match(index, /平台粒度阻断仅作为来源边界说明/);
+assert.match(index, /不额外增加最终阻断项数量/);
+assert.match(index, /最终通知口径以 `final-evidence-handoff\.json` 的 `blockerIds` 和 `canNotifyFinalAcceptance` 为准/);
 
 assert.doesNotMatch(index, /MVP|demo 性质|可以最终验收完整商业级|完整最终商业级已完成/);
 

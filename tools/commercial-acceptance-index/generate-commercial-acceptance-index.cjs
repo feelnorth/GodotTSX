@@ -109,6 +109,8 @@ function renderIndex(model) {
     "| --- | --- | --- |",
     ...model.finalCommercialBlockers.map(renderBlockerRow),
     "",
+    "平台粒度阻断仅作为来源边界说明，不额外增加最终阻断项数量。最终通知口径以 `final-evidence-handoff.json` 的 `blockerIds` 和 `canNotifyFinalAcceptance` 为准。",
+    "",
     "## 最终证据阻断项",
     "",
     "| 证据门禁 | 当前状态 | 严格闭合命令 |",
