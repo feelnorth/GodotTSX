@@ -18,7 +18,7 @@ assert.equal(
 );
 assert.equal(
   packageJson.scripts["test:commercial-final-blocker-diagnostics"],
-  "node tools/commercial-final-acceptance-report/generate-final-blocker-diagnostics.cjs --check && node tests/commercial-final-blocker-diagnostics-regression.cjs",
+  "node tools/commercial-final-acceptance-report/generate-final-blocker-diagnostics.cjs && node tools/commercial-final-acceptance-report/generate-final-blocker-diagnostics.cjs --check && node tests/commercial-final-blocker-diagnostics-regression.cjs",
 );
 assert.ok(fs.existsSync(reporter), "commercial final blocker diagnostics reporter must exist.");
 

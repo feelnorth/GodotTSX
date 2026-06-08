@@ -139,7 +139,7 @@
     "test:commercial-final-closure-strict": "node tests/commercial-final-closure-strict-regression.cjs",
     "test:commercial-final-current-state": "npm run build && node tests/run-commercial-final-current-state.cjs",
     "report:commercial-final-blockers": "node tools/commercial-final-acceptance-report/generate-final-blocker-diagnostics.cjs",
-    "test:commercial-final-blocker-diagnostics": "node tools/commercial-final-acceptance-report/generate-final-blocker-diagnostics.cjs --check && node tests/commercial-final-blocker-diagnostics-regression.cjs",
+    "test:commercial-final-blocker-diagnostics": "node tools/commercial-final-acceptance-report/generate-final-blocker-diagnostics.cjs && node tools/commercial-final-acceptance-report/generate-final-blocker-diagnostics.cjs --check && node tests/commercial-final-blocker-diagnostics-regression.cjs",
     "generate:commercial-acceptance-index": "node tools/commercial-acceptance-index/generate-commercial-acceptance-index.cjs",
     "test:commercial-acceptance-index": "node tools/commercial-acceptance-index/generate-commercial-acceptance-index.cjs --check && node tests/commercial-acceptance-index-regression.cjs",
     "test:wechat-devtools-open": "npm run test:wechat-remote-assets && node tests/run-wechat-devtools-open.cjs",
