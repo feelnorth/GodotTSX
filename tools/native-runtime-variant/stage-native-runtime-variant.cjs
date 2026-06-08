@@ -24,8 +24,8 @@ function main() {
     }
 
     fs.rmSync(resolvedOutputDir, { recursive: true, force: true });
+    fs.cpSync(project, resolvedOutputDir, { recursive: true });
     fs.mkdirSync(path.dirname(contract.activeArtifact), { recursive: true });
-    fs.mkdirSync(path.dirname(contract.stagedGdextension), { recursive: true });
     fs.copyFileSync(contract.sourceArtifact, contract.activeArtifact);
     fs.copyFileSync(contract.sourceGdextension, contract.stagedGdextension);
 
