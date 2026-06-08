@@ -265,6 +265,21 @@ assertRejected("native target evidence must use quickjs-ng embedded runtime", {
     },
   },
 });
+const looseSummaryLine = "[jsbradge-startup-summary] backend=quickjs-ng kind=embedded-js";
+const looseSummaryLogPath = path.join(logDir, "jsbradge-startup-loose-summary.log");
+fs.writeFileSync(looseSummaryLogPath, `${looseSummaryLine}\n${tsSmokeLine}\n`, "utf8");
+assertRejected("startup summary must use runtimeBackend and runtimeKind keys", {
+  ...validIos,
+  logEvidence: {
+    startupLogPath: looseSummaryLogPath,
+    summaryLine: looseSummaryLine,
+  },
+  sourceAudit: sourceAudit({
+    collector: "tools/native-target-platform-evidence/collect-evidence.cjs",
+    artifactPath: iosArtifactPath,
+    startupLogPath: looseSummaryLogPath,
+  }),
+});
 assertRejected("artifact SHA256 is required", {
   ...validIos,
   artifact: {

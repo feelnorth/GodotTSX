@@ -81,6 +81,8 @@ assertBlocker(report, "native-jsc-target-evidence", [
 assertBlocker(report, "native-target-platform-evidence", [
   "iOS physical-device target evidence",
   "macOS target-machine evidence",
+  "runtimeBackend=quickjs-ng",
+  "runtimeKind=embedded-js",
 ], [
   "npm run collect:native-target-ios-evidence",
   "npm run collect:native-target-macos-evidence",
@@ -93,6 +95,8 @@ assert.match(markdown, /native-v8-target-evidence/);
 assert.match(markdown, /native-jsc-target-evidence/);
 assert.match(markdown, /native-target-platform-evidence/);
 assert.match(markdown, /runtimeBackend=javascriptcore/);
+assert.match(markdown, /runtimeBackend=quickjs-ng/);
+assert.match(markdown, /runtimeKind=embedded-js/);
 assert.match(markdown, /npm run collect:native-jsc-ios-target-evidence/);
 assert.doesNotMatch(markdown, /\| \|$/m, "blocker diagnostics markdown tables must not render trailing empty columns.");
 assert.doesNotMatch(markdown, /可以最终验收|完整商业级已闭合|demo|MVP/i);

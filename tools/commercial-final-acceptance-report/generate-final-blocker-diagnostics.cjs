@@ -200,6 +200,7 @@ function createJscTargetBlocker(finalReport) {
 function createNativeTargetPlatformBlocker(finalReport) {
   const report = finalReport.nativeTargetPlatformEvidenceReport;
   const missing = [];
+  missing.push("runtimeBackend=quickjs-ng：启动日志必须包含 runtimeBackend=quickjs-ng、runtimeKind=embedded-js 和 TS dispatch smoke。");
   if (report?.platforms?.ios?.closed !== true) {
     missing.push("iOS physical-device target evidence：需要 .ipa、arm64 Mach-O、真机启动日志和 TS dispatch smoke。");
   }

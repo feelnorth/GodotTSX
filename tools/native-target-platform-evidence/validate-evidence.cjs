@@ -161,8 +161,8 @@ function validateEvidence(evidence, evidencePath) {
 
   assertRequiredString(evidence.logEvidence && evidence.logEvidence.startupLogPath, `${evidence.platform}.logEvidence.startupLogPath`);
   assertRequiredString(evidence.logEvidence && evidence.logEvidence.summaryLine, `${evidence.platform}.logEvidence.summaryLine`);
-  if (!/quickjs-ng/.test(evidence.logEvidence.summaryLine) || !/embedded-js/.test(evidence.logEvidence.summaryLine)) {
-    throw new Error(`${evidence.platform}.logEvidence.summaryLine 必须包含 quickjs-ng 和 embedded-js。`);
+  if (!/runtimeBackend=quickjs-ng/.test(evidence.logEvidence.summaryLine) || !/runtimeKind=embedded-js/.test(evidence.logEvidence.summaryLine)) {
+    throw new Error(`${evidence.platform}.logEvidence.summaryLine 必须包含 runtimeBackend=quickjs-ng 和 runtimeKind=embedded-js。`);
   }
   validateStartupLog(evidence.logEvidence, evidencePath, evidence.platform);
 
