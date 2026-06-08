@@ -1,0 +1,175 @@
+#!/usr/bin/env node
+"use strict";
+
+const crypto = require("node:crypto");
+const fs = require("node:fs");
+const path = require("node:path");
+
+main();
+
+function main() {
+  try {
+    const options = parseArgs(process.argv.slice(2));
+    const project = requireDirectory(options.project, "--project");
+    const outputDir = requireString(options.outputDir, "--output-dir");
+    const platform = requireChoice(options.platform, ["windows", "android"], "--platform");
+    const engine = requireChoice(options.engine || "quickjs-ng", ["quickjs-ng", "v8"], "--engine");
+    const configuration = requireChoice(options.configuration || "release", ["debug", "release"], "--configuration");
+    const arch = options.arch || defaultArch(platform);
+
+    const resolvedOutputDir = path.resolve(outputDir);
+    const contract = createArtifactContract({ project, outputDir: resolvedOutputDir, platform, engine, configuration, arch });
+    if (!fs.existsSync(contract.sourceArtifact) || !fs.statSync(contract.sourceArtifact).isFile()) {
+      throw new Error(`native_runtime_variant_artifact_missing:${relative(project, contract.sourceArtifact)}`);
+    }
+
+    fs.rmSync(resolvedOutputDir, { recursive: true, force: true });
+    fs.mkdirSync(path.dirname(contract.activeArtifact), { recursive: true });
+    fs.mkdirSync(path.dirname(contract.stagedGdextension), { recursive: true });
+    fs.copyFileSync(contract.sourceArtifact, contract.activeArtifact);
+    fs.copyFileSync(contract.sourceGdextension, contract.stagedGdextension);
+
+    const manifest = {
+      schemaVersion: 1,
+      generatedBy: "tools/native-runtime-variant/stage-native-runtime-variant.cjs",
+      platform,
+      engine,
+      configuration,
+      arch,
+      selectionPolicy: "no-fallback",
+      fallbackAllowed: false,
+      fallbackApplied: false,
+      sourceArtifact: normalize(relative(project, contract.sourceArtifact)),
+      activeArtifact: normalize(relative(outputDir, contract.activeArtifact)),
+      gdextension: normalize(relative(outputDir, contract.stagedGdextension)),
+      sha256: sha256File(contract.sourceArtifact),
+    };
+    fs.writeFileSync(contract.manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, "utf8");
+    console.log(`Native runtime variant staged: ${manifest.platform}/${manifest.engine} -> ${manifest.activeArtifact}`);
+  } catch (error) {
+    console.error(error && error.message ? error.message : String(error));
+    process.exit(1);
+  }
+}
+
+function parseArgs(args) {
+  const options = {};
+  const positional = [];
+  for (let index = 0; index < args.length; index += 1) {
+    const arg = args[index];
+    const next = args[index + 1];
+    switch (arg) {
+      case "--project":
+        options.project = next;
+        index += 1;
+        break;
+      case "--output-dir":
+        options.outputDir = next;
+        index += 1;
+        break;
+      case "--platform":
+        options.platform = next;
+        index += 1;
+        break;
+      case "--engine":
+        options.engine = next;
+        index += 1;
+        break;
+      case "--configuration":
+        options.configuration = next;
+        index += 1;
+        break;
+      case "--arch":
+        options.arch = next;
+        index += 1;
+        break;
+      default:
+        if (arg.startsWith("--")) {
+          throw new Error(`unknown_argument:${arg}`);
+        }
+        positional.push(arg);
+    }
+  }
+  if (positional.length > 0) {
+    [
+      options.project,
+      options.outputDir,
+      options.platform,
+      options.engine,
+      options.configuration,
+      options.arch,
+    ].forEach((value, index) => {
+      if (value === undefined && positional[index] !== undefined) {
+        const keys = ["project", "outputDir", "platform", "engine", "configuration", "arch"];
+        options[keys[index]] = positional[index];
+      }
+    });
+    if (positional.length > 6) {
+      throw new Error(`too_many_positional_arguments:${positional.length}`);
+    }
+  }
+  return options;
+}
+
+function createArtifactContract({ project, outputDir, platform, engine, configuration, arch }) {
+  const addonRoot = path.join(project, "addons", "jsbradge_runtime");
+  const sourceGdextension = path.join(addonRoot, "jsbradge_runtime.gdextension");
+  if (!fs.existsSync(sourceGdextension) || !fs.statSync(sourceGdextension).isFile()) {
+    throw new Error("native_runtime_gdextension_missing:addons/jsbradge_runtime/jsbradge_runtime.gdextension");
+  }
+
+  const variantConfiguration = engine === "quickjs-ng" ? configuration : `${configuration}-v8`;
+  const activeRelative = platform === "windows"
+    ? path.join("addons", "jsbradge_runtime", "bin", "windows", configuration, "jsbradge_runtime.dll")
+    : path.join("addons", "jsbradge_runtime", "bin", "android", configuration, arch, "libjsbradge_runtime.so");
+  const sourceRelative = platform === "windows"
+    ? path.join("addons", "jsbradge_runtime", "bin", "windows", variantConfiguration, "jsbradge_runtime.dll")
+    : path.join("addons", "jsbradge_runtime", "bin", "android", variantConfiguration, arch, "libjsbradge_runtime.so");
+
+  return {
+    sourceGdextension,
+    stagedGdextension: path.join(outputDir, "addons", "jsbradge_runtime", "jsbradge_runtime.gdextension"),
+    manifestPath: path.join(outputDir, "addons", "jsbradge_runtime", "native-runtime-selection.json"),
+    sourceArtifact: path.join(project, sourceRelative),
+    activeArtifact: path.join(outputDir, activeRelative),
+  };
+}
+
+function defaultArch(platform) {
+  return platform === "android" ? "arm64" : "x64";
+}
+
+function requireString(value, label) {
+  if (typeof value !== "string" || value.trim() === "") {
+    throw new Error(`${label}_required`);
+  }
+  return value;
+}
+
+function requireDirectory(value, label) {
+  const resolved = path.resolve(requireString(value, label));
+  if (!fs.existsSync(resolved) || !fs.statSync(resolved).isDirectory()) {
+    throw new Error(`${label}_not_found:${value}`);
+  }
+  return resolved;
+}
+
+function requireChoice(value, choices, label) {
+  const text = requireString(value, label);
+  if (!choices.includes(text)) {
+    throw new Error(`${label}_invalid:${text}`);
+  }
+  return text;
+}
+
+function sha256File(filePath) {
+  return crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
+}
+
+function relative(from, to) {
+  return path.relative(from, to);
+}
+
+function normalize(value) {
+  return value.replace(/\\/g, "/");
+}

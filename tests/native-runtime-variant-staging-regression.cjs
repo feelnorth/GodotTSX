@@ -1,0 +1,125 @@
+#!/usr/bin/env node
+"use strict";
+
+const assert = require("node:assert/strict");
+const childProcess = require("node:child_process");
+const crypto = require("node:crypto");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+
+const root = path.resolve(__dirname, "..");
+const tool = path.join(root, "tools", "native-runtime-variant", "stage-native-runtime-variant.cjs");
+const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-runtime-variant-"));
+const project = path.join(tmpRoot, "project");
+const outputDir = path.join(tmpRoot, "staged-android-v8");
+
+const quickjsArtifact = path.join(
+  project,
+  "addons",
+  "jsbradge_runtime",
+  "bin",
+  "android",
+  "release",
+  "arm64",
+  "libjsbradge_runtime.so",
+);
+const v8Artifact = path.join(
+  project,
+  "addons",
+  "jsbradge_runtime",
+  "bin",
+  "android",
+  "release-v8",
+  "arm64",
+  "libjsbradge_runtime.so",
+);
+const gdextension = path.join(project, "addons", "jsbradge_runtime", "jsbradge_runtime.gdextension");
+
+fs.mkdirSync(path.dirname(quickjsArtifact), { recursive: true });
+fs.mkdirSync(path.dirname(v8Artifact), { recursive: true });
+fs.writeFileSync(quickjsArtifact, "quickjs artifact must remain untouched\n");
+fs.writeFileSync(v8Artifact, "v8 android artifact\n");
+fs.writeFileSync(
+  gdextension,
+  [
+    "[configuration]",
+    "entry_symbol = \"jsbradge_runtime_library_init\"",
+    "",
+    "[libraries]",
+    "android.release.arm64 = \"res://addons/jsbradge_runtime/bin/android/release/arm64/libjsbradge_runtime.so\"",
+    "",
+  ].join("\n"),
+);
+
+const result = childProcess.spawnSync(process.execPath, [
+  tool,
+  "--project", project,
+  "--output-dir", outputDir,
+  "--platform", "android",
+  "--engine", "v8",
+  "--configuration", "release",
+  "--arch", "arm64",
+], { cwd: root, encoding: "utf8" });
+
+assert.equal(result.status, 0, result.stderr || result.stdout);
+
+const stagedArtifact = path.join(
+  outputDir,
+  "addons",
+  "jsbradge_runtime",
+  "bin",
+  "android",
+  "release",
+  "arm64",
+  "libjsbradge_runtime.so",
+);
+const manifestPath = path.join(outputDir, "addons", "jsbradge_runtime", "native-runtime-selection.json");
+
+assert.equal(fs.readFileSync(quickjsArtifact, "utf8"), "quickjs artifact must remain untouched\n");
+assert.equal(fs.readFileSync(stagedArtifact, "utf8"), "v8 android artifact\n");
+assert.equal(fs.readFileSync(path.join(outputDir, "addons", "jsbradge_runtime", "jsbradge_runtime.gdextension"), "utf8"), fs.readFileSync(gdextension, "utf8"));
+
+const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+assert.equal(manifest.schemaVersion, 1);
+assert.equal(manifest.platform, "android");
+assert.equal(manifest.engine, "v8");
+assert.equal(manifest.selectionPolicy, "no-fallback");
+assert.equal(manifest.fallbackAllowed, false);
+assert.equal(manifest.fallbackApplied, false);
+assert.equal(manifest.sourceArtifact.endsWith("release-v8/arm64/libjsbradge_runtime.so"), true);
+assert.equal(manifest.activeArtifact.endsWith("release/arm64/libjsbradge_runtime.so"), true);
+assert.equal(manifest.sha256, sha256File(v8Artifact));
+
+const missing = childProcess.spawnSync(process.execPath, [
+  tool,
+  "--project", project,
+  "--output-dir", path.join(tmpRoot, "missing"),
+  "--platform", "windows",
+  "--engine", "v8",
+], { cwd: root, encoding: "utf8" });
+assert.notEqual(missing.status, 0);
+assert.match(`${missing.stdout}\n${missing.stderr}`, /native_runtime_variant_artifact_missing/);
+assert.equal(fs.existsSync(path.join(tmpRoot, "missing")), false);
+
+const positionalOutputDir = path.join(tmpRoot, "staged-android-v8-positional");
+const positional = childProcess.spawnSync(process.execPath, [
+  tool,
+  project,
+  positionalOutputDir,
+  "android",
+  "v8",
+  "release",
+  "arm64",
+], { cwd: root, encoding: "utf8" });
+assert.equal(positional.status, 0, positional.stderr || positional.stdout);
+assert.equal(
+  fs.readFileSync(path.join(positionalOutputDir, "addons", "jsbradge_runtime", "bin", "android", "release", "arm64", "libjsbradge_runtime.so"), "utf8"),
+  "v8 android artifact\n",
+);
+
+console.log("Native runtime variant staging regression passed.");
+
+function sha256File(filePath) {
+  return crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
+}

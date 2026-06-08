@@ -70,6 +70,7 @@ NativeJsRuntimeBackend *JsBradgeRuntime::select_runtime_backend_instance(const S
   }
   if (engine == "nodejs") {
     backend_selection_error = nodejs_backend.get_error_code();
+    backend_selection_error = "native_engine_not_implemented";
     return &nodejs_backend;
   }
   backend_selection_error = "unsupported_native_engine";
@@ -1098,13 +1099,13 @@ Dictionary JsBradgeRuntime::make_dispatch_ok(const String &event_type, const Dic
 
 Dictionary JsBradgeRuntime::select_runtime_backend() const {
   Array available_engines = available_engines_for_runtime_platform(native_runtime_platform);
-  const String selected_engine = backend_selection_error.is_empty() ? String("quickjs-ng") : requested_runtime_engine;
+  const String selected_engine = backend_selection_error.is_empty() ? requested_runtime_engine : requested_runtime_engine;
 
   Dictionary backend = runtime_backend().get_backend_descriptor();
   backend["id"] = String(native_runtime_platform) + String("-") + selected_engine;
   backend["kind"] = "native-embedded";
   backend["platform"] = native_runtime_platform;
-  backend["engine"] = selected_engine;
+  backend["engine"] = backend_selection_error.is_empty() ? requested_runtime_engine : selected_engine;
   backend["requestedEngine"] = requested_runtime_engine;
   backend["runtimePlatform"] = native_runtime_platform;
   backend["availableEngines"] = available_engines;
