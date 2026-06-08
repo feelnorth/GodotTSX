@@ -1,0 +1,234 @@
+#!/usr/bin/env node
+"use strict";
+
+const childProcess = require("node:child_process");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const root = path.resolve(__dirname, "..", "..");
+const finalReportGenerator = path.join(root, "tools", "commercial-final-acceptance-report", "generate-commercial-final-acceptance-report.cjs");
+const finalReportJsonPath = path.join(root, ".generated-checks", "commercial-final-acceptance", "commercial-final-acceptance-report.json");
+const outputDir = path.join(root, ".generated-checks", "commercial-final-acceptance");
+const outputJsonPath = path.join(outputDir, "commercial-final-blocker-diagnostics.json");
+const outputMarkdownPath = path.join(outputDir, "commercial-final-blocker-diagnostics.md");
+
+main();
+
+function main() {
+  try {
+    refreshFinalAcceptanceReport();
+    const finalReport = readJson(finalReportJsonPath);
+    const diagnostics = createDiagnostics(finalReport);
+    const json = `${JSON.stringify(diagnostics, null, 2)}\n`;
+    const markdown = renderMarkdown(diagnostics);
+
+    if (process.argv.includes("--check")) {
+      assertFresh(outputJsonPath, json);
+      assertFresh(outputMarkdownPath, markdown);
+      console.log("Commercial final blocker diagnostics is up to date.");
+      return;
+    }
+
+    fs.mkdirSync(outputDir, { recursive: true });
+    fs.writeFileSync(outputJsonPath, json, "utf8");
+    fs.writeFileSync(outputMarkdownPath, markdown, "utf8");
+    console.log(`Commercial final blocker diagnostics generated: ${relative(outputJsonPath)}`);
+    console.log(`Commercial final blocker diagnostics generated: ${relative(outputMarkdownPath)}`);
+  } catch (error) {
+    console.error(error && error.message ? error.message : String(error));
+    process.exit(1);
+  }
+}
+
+function refreshFinalAcceptanceReport() {
+  const result = childProcess.spawnSync(process.execPath, [finalReportGenerator], {
+    cwd: root,
+    encoding: "utf8",
+  });
+  if (result.stdout) process.stdout.write(result.stdout);
+  if (result.stderr) process.stderr.write(result.stderr);
+  if (result.error) throw result.error;
+  if (result.status !== 0) {
+    throw new Error("Commercial final acceptance report generation failed.");
+  }
+}
+
+function createDiagnostics(finalReport) {
+  const blockerIds = finalReport.computedFinalClosureReadiness?.blockingEvidence ?? [];
+  const blockers = blockerIds.map(id => createBlocker(finalReport, id));
+  return {
+    schemaVersion: 1,
+    generatedBy: "tools/commercial-final-acceptance-report/generate-final-blocker-diagnostics.cjs",
+    sourceReport: ".generated-checks/commercial-final-acceptance/commercial-final-acceptance-report.json",
+    git: finalReport.git,
+    finalFullPlatformCommercialClosed: finalReport.conclusion?.finalFullPlatformCommercialClosed === true,
+    finalCommercialEvidenceReady: finalReport.computedFinalClosureReadiness?.finalCommercialEvidenceReady === true,
+    canNotifyFinalAcceptance: finalReport.conclusion?.finalFullPlatformCommercialClosed === true && blockers.length === 0,
+    blockerIds,
+    blockers,
+    currentBaselineClosedPlatforms: finalReport.conclusion?.closedBaselinePlatforms ?? [],
+  };
+}
+
+function createBlocker(finalReport, id) {
+  switch (id) {
+    case "native-runtime-backend-dependencies":
+      return createDependencyBlocker(finalReport);
+    case "native-v8-target-evidence":
+      return createV8TargetBlocker(finalReport);
+    case "native-jsc-target-evidence":
+      return createJscTargetBlocker(finalReport);
+    case "native-target-platform-evidence":
+      return createNativeTargetPlatformBlocker(finalReport);
+    default:
+      return {
+        id,
+        closed: false,
+        reason: "最终报告包含未知阻断项，需要先补诊断映射。",
+        missingEvidence: ["未知阻断项的证据定义"],
+        nextCommands: ["npm run test:commercial-final-acceptance-report"],
+      };
+  }
+}
+
+function createDependencyBlocker(finalReport) {
+  const report = finalReport.nativeRuntimeBackendDependencyReport;
+  const missing = [];
+  if (report?.engines?.v8?.commercialDependencyReady !== true) {
+    const windows = report.engines.v8.requiredTargets?.windowsX64;
+    if (windows?.dependencyStatus !== "present") {
+      missing.push("V8 Windows x64 SDK：需要 v8.h、libplatform.h 和 Windows x64 COFF/PE 可链接库；当前 win32/x86 V8 会被拒绝。");
+    }
+    const android = report.engines.v8.requiredTargets?.androidArm64;
+    if (android?.dependencyStatus !== "present") {
+      missing.push("V8 Android arm64-v8a SDK：需要 ar/ELF arm64 的 libv8_monolith.a。");
+    }
+  }
+  if (report?.engines?.javascriptcore?.commercialDependencyReady !== true) {
+    missing.push("JavaScriptCore framework/header：需要 JavaScriptCore.framework、JavaScriptCore.h、JSContextRef.h，且 framework binary 为 x64+arm64 Mach-O。");
+  }
+  return {
+    id: "native-runtime-backend-dependencies",
+    closed: report?.finalCommercialDependencyClosed === true,
+    reason: "原生 JS 后端依赖没有全部具备真实可扫描证据。",
+    missingEvidence: missing,
+    nextCommands: [
+      "设置 JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS 指向真实 V8/JSC SDK 根目录",
+      "npm run generate:native-runtime-backend-dependencies",
+      "npm run validate:native-runtime-backend-dependencies-closed",
+    ],
+  };
+}
+
+function createV8TargetBlocker(finalReport) {
+  const report = finalReport.nativeV8TargetEvidenceReport;
+  const missing = [];
+  if (report?.platforms?.windows?.closed !== true) {
+    missing.push("Windows V8 target launch log：需要 runtimeBackend=v8、runtimeKind=embedded-js、TS dispatch smoke 和 x64 runtime artifact。");
+  }
+  if (report?.platforms?.android?.closed !== true) {
+    missing.push("Android V8 target launch log：需要 runtimeBackend=v8、runtimeKind=embedded-js、TS dispatch smoke 和 arm64-v8a runtime artifact。");
+  }
+  missing.push("TS dispatch smoke：必须证明篮球点击事件进入 BasketballController.onPointerPressed。");
+  return {
+    id: "native-v8-target-evidence",
+    closed: report?.finalV8TargetEvidenceClosed === true,
+    reason: "V8 目标运行证据尚未同时覆盖 Windows 和 Android。",
+    missingEvidence: [...new Set(missing)],
+    nextCommands: [
+      "npm run collect:native-v8-windows-target-evidence",
+      "npm run collect:native-v8-android-device-evidence",
+      "npm run validate:native-v8-target-evidence-closed",
+    ],
+  };
+}
+
+function createJscTargetBlocker(finalReport) {
+  const report = finalReport.nativeJscTargetEvidenceReport;
+  const missing = [];
+  if (report?.platforms?.ios?.closed !== true) {
+    missing.push("iOS JavaScriptCore target launch log：需要真机启动记录、runtimeBackend=javascriptcore、runtimeKind=embedded-js 和 TS dispatch smoke。");
+  }
+  if (report?.platforms?.macos?.closed !== true) {
+    missing.push("macOS JavaScriptCore target launch log：需要目标机器启动记录、runtimeBackend=javascriptcore、runtimeKind=embedded-js 和 TS dispatch smoke。");
+  }
+  missing.push("runtimeBackend=javascriptcore：日志必须证明没有静默回退到 quickjs-ng 或其他后端。");
+  return {
+    id: "native-jsc-target-evidence",
+    closed: report?.finalJscTargetEvidenceClosed === true,
+    reason: "JavaScriptCore 目标运行证据尚未同时覆盖 iOS 和 macOS。",
+    missingEvidence: [...new Set(missing)],
+    nextCommands: [
+      "npm run collect:native-jsc-ios-target-evidence",
+      "npm run collect:native-jsc-macos-target-evidence",
+      "npm run validate:native-jsc-target-evidence-closed",
+    ],
+  };
+}
+
+function createNativeTargetPlatformBlocker(finalReport) {
+  const report = finalReport.nativeTargetPlatformEvidenceReport;
+  const missing = [];
+  if (report?.platforms?.ios?.closed !== true) {
+    missing.push("iOS physical-device target evidence：需要 .ipa、arm64 Mach-O、真机启动日志和 TS dispatch smoke。");
+  }
+  if (report?.platforms?.macos?.closed !== true) {
+    missing.push("macOS target-machine evidence：需要 .zip、x64+arm64 universal Mach-O、目标机器启动日志和 TS dispatch smoke。");
+  }
+  return {
+    id: "native-target-platform-evidence",
+    closed: report?.finalNativeTargetEvidenceClosed === true,
+    reason: "Apple 目标平台证据尚未同时覆盖 iOS 真机和 macOS 目标机器。",
+    missingEvidence: missing,
+    nextCommands: [
+      "npm run collect:native-target-ios-evidence",
+      "npm run collect:native-target-macos-evidence",
+      "npm run validate:native-target-platform-evidence-closed",
+    ],
+  };
+}
+
+function renderMarkdown(model) {
+  return [
+    "# 最终商业级阻断诊断",
+    "",
+    `- 最终全平台商业级闭合：${model.finalFullPlatformCommercialClosed ? "是" : "否"}`,
+    `- 最终证据已就绪：${model.finalCommercialEvidenceReady ? "是" : "否"}`,
+    `- 可以通知最终验收：${model.canNotifyFinalAcceptance ? "是" : "否"}`,
+    model.canNotifyFinalAcceptance ? "" : "- 当前结论：不能通知最终验收。",
+    "",
+    "| 阻断项 | 闭合 | 原因 | 缺失证据 | 下一步命令 |",
+    "| --- | --- | --- | --- | --- |",
+    ...model.blockers.map(blocker => [
+      `| \`${blocker.id}\``,
+      blocker.closed ? "是" : "否",
+      blocker.reason,
+      blocker.missingEvidence.join("<br>"),
+      blocker.nextCommands.map(command => `\`${command}\``).join("<br>"),
+      "|",
+    ].join(" | ")),
+    "",
+    "## 当前可复核基线",
+    "",
+    model.currentBaselineClosedPlatforms.map(platform => `- ${platform}`).join("\n"),
+    "",
+  ].filter(Boolean).join("\n");
+}
+
+function readJson(filePath) {
+  return JSON.parse(fs.readFileSync(filePath, "utf8"));
+}
+
+function assertFresh(filePath, expected) {
+  if (!fs.existsSync(filePath)) {
+    throw new Error(`Commercial final blocker diagnostics is missing: ${relative(filePath)}`);
+  }
+  const actual = fs.readFileSync(filePath, "utf8");
+  if (actual !== expected) {
+    throw new Error(`Commercial final blocker diagnostics is stale: ${relative(filePath)}`);
+  }
+}
+
+function relative(filePath) {
+  return path.relative(root, path.resolve(filePath)).replace(/\\/g, "/");
+}
