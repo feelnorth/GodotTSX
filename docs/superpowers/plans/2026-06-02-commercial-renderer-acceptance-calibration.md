@@ -8,6 +8,10 @@
 
 **Tech Stack:** Node.js CommonJS 工具链、npm 回归脚本、Markdown 中文文档、Superpowers TDD/review workflow。
 
+**当前状态：** 已完成并纳入自动门禁；本计划覆盖 Renderer 状态模型、微信/抖音 Renderer 路线矩阵、Puerts gap 口径校准、商业发布报告拒绝语义和最终验收禁语。
+
+**验收边界：** 已通过 `npm run test:commercial-renderer-acceptance-calibration`、`npm run test:mini-game-platform-commercial-matrix` 和 `npm run test:cross-platform-commercial-acceptance`；本计划只闭合口径校准与门禁自动化，不声明 Godot Renderer 或整个 Puerts-like 商业方案最终完成。
+
 ---
 
 ## Scope Check
@@ -61,7 +65,7 @@
 - Create: `tests/commercial-renderer-acceptance-calibration-regression.cjs`
 - Modify: `package.json`
 
-- [ ] **Step 1: 写失败测试**
+- [x] **Step 1: 写失败测试**
 
 Create `tests/commercial-renderer-acceptance-calibration-regression.cjs`:
 
@@ -162,7 +166,7 @@ Modify `package.json` scripts:
 "test:commercial-renderer-acceptance-calibration": "node tests/commercial-renderer-acceptance-calibration-regression.cjs"
 ```
 
-- [ ] **Step 2: 运行测试确认失败**
+- [x] **Step 2: 运行测试确认失败**
 
 Run:
 
@@ -172,7 +176,7 @@ npm run test:commercial-renderer-acceptance-calibration
 
 Expected: FAIL because the status model, Renderer route matrix and corrected wording do not exist yet.
 
-- [ ] **Step 3: Commit 测试骨架**
+- [x] **Step 3: Commit 测试骨架**
 
 ```powershell
 git add package.json tests/commercial-renderer-acceptance-calibration-regression.cjs
@@ -187,7 +191,7 @@ git commit -m "test: add commercial renderer acceptance calibration gate"
 - Modify: `tests/puerts-commercial-gap-matrix-regression.cjs`
 - Generate: `docs/project/puerts-commercial-gap-matrix.md`
 
-- [ ] **Step 1: 更新失败断言**
+- [x] **Step 1: 更新失败断言**
 
 In `tests/puerts-commercial-gap-matrix-regression.cjs`, replace the old conclusion assertions with:
 
@@ -207,7 +211,7 @@ npm run test:puerts-commercial-gap
 
 Expected: FAIL because generator still emits the old commercial wording.
 
-- [ ] **Step 2: 更新 gap 生成器文案**
+- [x] **Step 2: 更新 gap 生成器文案**
 
 In `tools/puerts-commercial-gap/generate-puerts-commercial-gap.cjs`, change `statusLine` and `gateLine`:
 
@@ -222,7 +226,7 @@ const gateLine = matrixClosed
 
 Keep module rows unchanged.
 
-- [ ] **Step 3: 重新生成文档并验证**
+- [x] **Step 3: 重新生成文档并验证**
 
 Run:
 
@@ -234,7 +238,7 @@ npm run test:commercial-renderer-acceptance-calibration
 
 Expected: `test:puerts-commercial-gap` PASS; calibration gate may still fail on platform matrix and release report.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```powershell
 git add tools/puerts-commercial-gap/generate-puerts-commercial-gap.cjs docs/project/puerts-commercial-gap-matrix.md tests/puerts-commercial-gap-matrix-regression.cjs
@@ -249,7 +253,7 @@ git commit -m "docs: clarify puerts sdk api closure scope"
 - Modify: `tests/mini-game-platform-commercial-matrix-regression.cjs`
 - Generate: `docs/project/mini-game-platform-commercial-matrix.md`
 
-- [ ] **Step 1: 更新矩阵回归断言**
+- [x] **Step 1: 更新矩阵回归断言**
 
 Append to `tests/mini-game-platform-commercial-matrix-regression.cjs` before `assertNoMojibake`:
 
@@ -283,7 +287,7 @@ npm run test:mini-game-platform-commercial-matrix
 
 Expected: FAIL because the matrix does not include Renderer status rows yet.
 
-- [ ] **Step 2: 扩展 matrix generator**
+- [x] **Step 2: 扩展 matrix generator**
 
 In `tools/mini-game-platform-matrix/generate-mini-game-platform-matrix.cjs`, add:
 
@@ -335,7 +339,7 @@ Then render three sections after the main platform table:
 
 Also replace the final status paragraph with wording that does not claim overall commercial completion.
 
-- [ ] **Step 3: 重新生成矩阵并验证**
+- [x] **Step 3: 重新生成矩阵并验证**
 
 Run:
 
@@ -347,7 +351,7 @@ npm run test:commercial-renderer-acceptance-calibration
 
 Expected: matrix test PASS or only fail on release report/doc sections.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```powershell
 git add tools/mini-game-platform-matrix/generate-mini-game-platform-matrix.cjs docs/project/mini-game-platform-commercial-matrix.md tests/mini-game-platform-commercial-matrix-regression.cjs
@@ -361,7 +365,7 @@ git commit -m "docs: add commercial renderer status matrix"
 - Modify: `tools/wechat-commercial-release/report-commercial-release.cjs`
 - Modify: `tests/wechat-commercial-release-regression.cjs`
 
-- [ ] **Step 1: 更新负向测试**
+- [x] **Step 1: 更新负向测试**
 
 In `tests/wechat-commercial-release-regression.cjs`, add this fixture inside `assertRejectsFallbackCommercialReport()`:
 
@@ -409,7 +413,7 @@ npm run test:wechat-commercial-release
 
 Expected: FAIL because report writer does not yet distinguish Renderer closure.
 
-- [ ] **Step 2: 实现 Renderer 状态拒绝**
+- [x] **Step 2: 实现 Renderer 状态拒绝**
 
 In `tools/wechat-commercial-release/report-commercial-release.cjs`, add:
 
@@ -468,7 +472,7 @@ writeWechatCommercialReleaseReport({ root, packageManifest: reportManifest, remo
 
 Use the original manifest for package structure assertions, and the `reportManifest` only for positive report rendering.
 
-- [ ] **Step 3: 更新报告文案**
+- [x] **Step 3: 更新报告文案**
 
 In `renderGodotSdkSection`, rename:
 
@@ -496,7 +500,7 @@ In `writeWechatCommercialReleaseReport`, add a Renderer section:
 "最终商业闭合：Renderer 为 renderer-closed 时才允许闭合；当前报告只记录证据，不替代真机或 DevTools 验收。",
 ```
 
-- [ ] **Step 4: Verify**
+- [x] **Step 4: Verify**
 
 Run:
 
@@ -507,7 +511,7 @@ npm run test:commercial-renderer-acceptance-calibration
 
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```powershell
 git add tools/wechat-commercial-release/report-commercial-release.cjs tests/wechat-commercial-release-regression.cjs
@@ -521,7 +525,7 @@ git commit -m "test: gate wechat commercial release on renderer status"
 - Modify: `docs/project/wechat-js-bridge-plan.md`
 - Modify: `docs/project/puerts-style-implementation-plan.md`
 
-- [ ] **Step 1: 修改微信计划文档**
+- [x] **Step 1: 修改微信计划文档**
 
 In `docs/project/wechat-js-bridge-plan.md`, replace stale final-status paragraphs with:
 
@@ -542,7 +546,7 @@ Remove or rewrite any current sentence matching:
 最新 DevTools 仍有 Console 红错
 ```
 
-- [ ] **Step 2: 修改 Puerts-style 实施计划**
+- [x] **Step 2: 修改 Puerts-style 实施计划**
 
 In `docs/project/puerts-style-implementation-plan.md`, keep `TODO-P4-4` unchecked and add:
 
@@ -556,7 +560,7 @@ Ensure `TODO-P4-5` is either still accurately unchecked or explicitly points to 
 > `TODO-P4-5` 当前只闭合“口径与矩阵生成”部分；接口测试统一生成仍需以后续 Renderer 实现计划为准。
 ```
 
-- [ ] **Step 3: Verify**
+- [x] **Step 3: Verify**
 
 Run:
 
@@ -567,7 +571,7 @@ git diff --check
 
 Expected: PASS and no whitespace errors.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```powershell
 git add docs/project/wechat-js-bridge-plan.md docs/project/puerts-style-implementation-plan.md
@@ -580,7 +584,7 @@ git commit -m "docs: align commercial renderer acceptance wording"
 
 - Modify: `package.json` if Task 1 did not already wire aggregate scripts.
 
-- [ ] **Step 1: 确认 npm 脚本链路**
+- [x] **Step 1: 确认 npm 脚本链路**
 
 Ensure `package.json` contains:
 
@@ -590,7 +594,7 @@ Ensure `package.json` contains:
 
 Do not make `test:wechat-commercial-release` pass by weakening Renderer rejection. Positive report fixtures may use `renderer-closed`; generated default package remains a package validation artifact, not final commercial closure evidence.
 
-- [ ] **Step 2: Run final gates**
+- [x] **Step 2: Run final gates**
 
 Run:
 
@@ -613,7 +617,7 @@ Expected:
 - `test:cross-platform-commercial-acceptance` PASS for non-iOS gates; iOS remains macOS runner pending unless explicitly forced.
 - `git diff --check` prints no output.
 
-- [ ] **Step 3: Commit final wiring if needed**
+- [x] **Step 3: Commit final wiring if needed**
 
 Only if Task 6 changed files:
 
@@ -622,7 +626,7 @@ git add package.json
 git commit -m "test: wire commercial renderer acceptance calibration"
 ```
 
-- [ ] **Step 4: Push**
+- [x] **Step 4: Push**
 
 After all commits:
 

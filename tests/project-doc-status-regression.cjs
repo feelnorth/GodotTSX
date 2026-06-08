@@ -17,6 +17,7 @@ const documents = {
   nativeRuntimeDependencyReport: read(".generated-checks/native-runtime-backend-dependencies/native-runtime-backend-dependencies.md"),
   superpowersOpenPlanStatus: read("docs/project/superpowers-open-plan-status.md"),
   commercialTsAuthoringExperiencePlan: read("docs/superpowers/plans/2026-06-01-commercial-ts-authoring-experience.md"),
+  commercialRendererAcceptanceCalibrationPlan: read("docs/superpowers/plans/2026-06-02-commercial-renderer-acceptance-calibration.md"),
   godotTsCommercialDevPlan: read("docs/superpowers/plans/2026-06-04-godot-ts-commercial-dev-workflow.md"),
   godotEditorCommercialAuthoringFlowPlan: read("docs/superpowers/plans/2026-06-04-godot-editor-commercial-authoring-flow.md"),
   godotTsEditorDebuggerCommercializationPlan: read("docs/superpowers/plans/2026-06-05-godot-ts-editor-debugger-commercialization.md"),
@@ -101,6 +102,11 @@ assert.match(documents.nativeRuntimeBackendContract, /# 原生 JS Runtime 后端
 assert.match(documents.nativeRuntimeDependencyReport, /# 原生 JS Runtime 后端依赖探测报告/);
 assertClosedPlan("commercialTsAuthoringExperiencePlan", documents.commercialTsAuthoringExperiencePlan, [
   /npm run test:commercial-ts-authoring-acceptance/,
+  /npm run test:cross-platform-commercial-acceptance/,
+]);
+assertClosedPlan("commercialRendererAcceptanceCalibrationPlan", documents.commercialRendererAcceptanceCalibrationPlan, [
+  /npm run test:commercial-renderer-acceptance-calibration/,
+  /npm run test:mini-game-platform-commercial-matrix/,
   /npm run test:cross-platform-commercial-acceptance/,
 ]);
 assert.match(documents.superpowersOpenPlanStatus, /# Superpowers 剩余开放计划状态台账/);
