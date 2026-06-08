@@ -28,8 +28,9 @@ const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-target-strict-")
 const evidenceDir = path.join(tmpRoot, "evidence");
 fs.mkdirSync(evidenceDir, { recursive: true });
 const startupSummaryLine = "[jsbradge-startup-summary] runtimeBackend=quickjs-ng runtimeKind=embedded-js";
+const tsSmokeLine = "[jsbradge-ts-dispatch-smoke] ok=true event=basketball-shoot handler=BasketballController.onPointerPressed";
 const startupLogPath = path.join(tmpRoot, "target-startup.log");
-fs.writeFileSync(startupLogPath, `${startupSummaryLine}\n`, "utf8");
+fs.writeFileSync(startupLogPath, `${startupSummaryLine}\n${tsSmokeLine}\n`, "utf8");
 const iosArtifactPath = path.join(tmpRoot, "JsBradge.ipa");
 const macosArtifactPath = path.join(tmpRoot, "JsBradge.zip");
 writeZipFixture(iosArtifactPath, [

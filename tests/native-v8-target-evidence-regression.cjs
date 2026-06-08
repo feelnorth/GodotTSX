@@ -61,7 +61,8 @@ writeElfFixture(androidArtifactPath, 0xb7);
 const androidArtifactSha256 = sha256File(androidArtifactPath);
 const startupLogPath = path.join(tmpRoot, "jsbradge-v8-startup.log");
 const startupSummaryLine = "[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js v8=enabled";
-fs.writeFileSync(startupLogPath, `target launch\n${startupSummaryLine}\n`, "utf8");
+const tsSmokeLine = "[jsbradge-ts-dispatch-smoke] ok=true event=basketball-shoot handler=BasketballController.onPointerPressed";
+fs.writeFileSync(startupLogPath, `target launch\n${startupSummaryLine}\n${tsSmokeLine}\n`, "utf8");
 
 const evidenceDir = path.join(tmpRoot, "valid");
 fs.mkdirSync(evidenceDir);
@@ -196,7 +197,13 @@ assertRejected("Android V8 SDK must reject non arm64 library archive", (() => {
 })());
 assertRejected("V8 artifact hash is required", mutateValid({ artifact: { path: windowsArtifactPath, sha256: "" } }));
 assertRejected("V8 TS dispatch smoke is required", mutateValid({ tsDispatchSmoke: { ok: false, event: "", observedTsHandler: "" } }));
+assertRejected("V8 TS dispatch smoke must be basketball handler", mutateValid({ tsDispatchSmoke: { ok: true, event: "ui-click", observedTsHandler: "OtherController.onClick" } }));
 assertRejected("V8 startup log must include summary line", mutateValid({ logEvidence: { startupLogPath, summaryLine: "[jsbradge-startup-summary] runtimeBackend=v8 missing" } }));
+assertRejected("V8 startup log must include basketball TS smoke", (() => {
+  const missingSmokeLogPath = path.join(tmpRoot, "jsbradge-v8-missing-smoke.log");
+  fs.writeFileSync(missingSmokeLogPath, `${startupSummaryLine}\n`, "utf8");
+  return mutateValid({ logEvidence: { startupLogPath: missingSmokeLogPath, summaryLine: startupSummaryLine } });
+})());
 
 const templateResult = runValidator(["--template-check"]);
 assert.equal(templateResult.status, 0, templateResult.stderr || templateResult.stdout);

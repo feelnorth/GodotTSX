@@ -116,6 +116,24 @@ const badResult = childProcess.spawnSync(process.execPath, [
 assert.notEqual(badResult.status, 0, "collector must reject non-JavaScriptCore startup logs.");
 assert.match(`${badResult.stdout}\n${badResult.stderr}`, /javascriptcore|TS dispatch smoke/i);
 
+const wrongSmokeLog = path.join(logsDir, "wrong-smoke.log");
+fs.writeFileSync(wrongSmokeLog, `${startupSummaryLine}\n[jsbradge-ts-dispatch-smoke] ok=true event=ui-click handler=OtherController.onClick\n`, "utf8");
+const wrongSmokeResult = childProcess.spawnSync(process.execPath, [
+  collector,
+  "--platform", "ios",
+  "--artifact", iosArtifact,
+  "--startup-log", wrongSmokeLog,
+  "--device-model", "iPhone JSC fixture",
+  "--os-version", "iOS 18.0",
+  "--runner", "macOS runner fixture",
+  "--output-dir", path.join(tmpRoot, "wrong-evidence"),
+], {
+  cwd: root,
+  encoding: "utf8",
+});
+assert.notEqual(wrongSmokeResult.status, 0, "collector must reject non-basketball TS dispatch smoke.");
+assert.match(`${wrongSmokeResult.stdout}\n${wrongSmokeResult.stderr}`, /BasketballController\.onPointerPressed|basketball-shoot/i);
+
 console.log("Native JSC target evidence regression passed.");
 
 function readJson(relativePath) {

@@ -13,6 +13,8 @@ const outputMarkdownPath = path.join(outputDir, "native-v8-target-evidence-repor
 const args = process.argv.slice(2);
 const templateCheck = args.includes("--template-check");
 const evidenceInputs = args.filter(arg => arg !== "--template-check");
+const EXPECTED_TS_SMOKE_EVENT = "basketball-shoot";
+const EXPECTED_TS_SMOKE_HANDLER = "BasketballController.onPointerPressed";
 
 main();
 
@@ -140,9 +142,7 @@ function validateEvidence(evidence, evidencePath) {
     `${evidence.platform}.startupDiagnostics.runtimeBackend.runtimeKind`,
   );
 
-  assertEqual(evidence.tsDispatchSmoke && evidence.tsDispatchSmoke.ok, true, `${evidence.platform}.tsDispatchSmoke.ok`);
-  assertRequiredString(evidence.tsDispatchSmoke && evidence.tsDispatchSmoke.event, `${evidence.platform}.tsDispatchSmoke.event`);
-  assertRequiredString(evidence.tsDispatchSmoke && evidence.tsDispatchSmoke.observedTsHandler, `${evidence.platform}.tsDispatchSmoke.observedTsHandler`);
+  validateTsDispatchSmoke(evidence.tsDispatchSmoke, evidence.platform);
 
   assertRequiredString(evidence.logEvidence && evidence.logEvidence.startupLogPath, `${evidence.platform}.logEvidence.startupLogPath`);
   assertRequiredString(evidence.logEvidence && evidence.logEvidence.summaryLine, `${evidence.platform}.logEvidence.summaryLine`);
@@ -425,6 +425,29 @@ function validateStartupLog(logEvidence, evidencePath, platform) {
   if (!logText.includes(logEvidence.summaryLine)) {
     throw new Error(`${platform}.logEvidence.summaryLine 必须出现在 startupLogPath 指向的日志文件中。`);
   }
+  if (!findExpectedTsDispatchSmokeLine(logText)) {
+    throw new Error(`${platform}.logEvidence.startupLogPath 必须包含 ${EXPECTED_TS_SMOKE_EVENT} -> ${EXPECTED_TS_SMOKE_HANDLER} 的 TS dispatch smoke。`);
+  }
+}
+
+function validateTsDispatchSmoke(smoke, platform) {
+  assertEqual(smoke && smoke.ok, true, `${platform}.tsDispatchSmoke.ok`);
+  assertEqual(smoke && smoke.event, EXPECTED_TS_SMOKE_EVENT, `${platform}.tsDispatchSmoke.event`);
+  assertEqual(smoke && smoke.observedTsHandler, EXPECTED_TS_SMOKE_HANDLER, `${platform}.tsDispatchSmoke.observedTsHandler`);
+}
+
+function findExpectedTsDispatchSmokeLine(logText) {
+  return logText.split(/\r?\n/).some(line =>
+    line.includes("[jsbradge-ts-dispatch-smoke]") &&
+    /(?:^|\s)ok=true(?:\s|$)/.test(line) &&
+    extractToken(line, "event") === EXPECTED_TS_SMOKE_EVENT &&
+    extractToken(line, "handler") === EXPECTED_TS_SMOKE_HANDLER
+  );
+}
+
+function extractToken(line, key) {
+  const match = line.match(new RegExp(`(?:^|\\s)${key}=([^\\s]+)`));
+  return match ? match[1] : "";
 }
 
 function resolveEvidencePath(value, evidencePath) {

@@ -109,6 +109,21 @@ const missingSmokeResult = runCollector([
 assert.notEqual(missingSmokeResult.status, 0, "collector must reject startup logs without TS dispatch smoke.");
 assert.match(`${missingSmokeResult.stdout}\n${missingSmokeResult.stderr}`, /TS dispatch smoke/i);
 
+const wrongSmokeLog = path.join(logsDir, "wrong-smoke.log");
+fs.writeFileSync(wrongSmokeLog, `${startupSummaryLine}\n[jsbradge-ts-dispatch-smoke] ok=true event=ui-click handler=OtherController.onClick\n`, "utf8");
+const wrongSmokeResult = runCollector([
+  "--platform", "windows",
+  "--artifact", windowsArtifact,
+  "--startup-log", wrongSmokeLog,
+  "--v8-include-dir", includeDir,
+  "--v8-lib-dir", windowsLibDir,
+  "--v8-libs", "v8.dll.lib",
+  "--build-command", "python -m SCons -C native/jsbradge_runtime platform=windows target=template_release runtime_variant=v8 v8_include_dir=C:\\v8\\include v8_lib_dir=C:\\v8\\win64\\lib v8_libs=v8.dll.lib",
+  "--output-dir", path.join(tmpRoot, "wrong-evidence"),
+]);
+assert.notEqual(wrongSmokeResult.status, 0, "collector must reject non-basketball TS dispatch smoke.");
+assert.match(`${wrongSmokeResult.stdout}\n${wrongSmokeResult.stderr}`, /BasketballController\.onPointerPressed|basketball-shoot/i);
+
 console.log("Native V8 target evidence collector regression passed.");
 
 function runCollector(args) {

@@ -19,7 +19,7 @@
 3. 计算导出产物 SHA256，并记录到 `artifact.sha256`。
 4. 在目标设备或目标机器启动导出产物。
 5. 保留启动日志，日志摘要必须包含 `quickjs-ng` 和 `embedded-js`。
-6. 执行 TS dispatch smoke，例如篮球点击投篮链路，确认事件进入 Godot/TS 业务处理函数。
+6. 执行 TS dispatch smoke，必须确认篮球点击事件 `basketball-shoot` 进入 `BasketballController.onPointerPressed`。
 7. 按 `docs/project/native-target-platform-evidence-template.json` 创建 iOS/macOS 证据 JSON。
 8. 执行 `npm run validate:native-target-platform-evidence -- <evidence-file-or-dir>`。
 
@@ -36,7 +36,7 @@ npm run validate:native-target-platform-evidence -- path\to\native-target-eviden
 启动日志必须包含两类商业证据行：
 
 - `[jsbradge-startup-summary] runtimeBackend=quickjs-ng runtimeKind=embedded-js ...`
-- `[jsbradge-ts-dispatch-smoke] ok=true event=<事件名> handler=<TS处理器名>`
+- `[jsbradge-ts-dispatch-smoke] ok=true event=basketball-shoot handler=BasketballController.onPointerPressed`
 
 采集器会自动计算 artifact SHA256，并提取 runtime backend 和 TS dispatch smoke。它不替代真实 iOS 设备或 macOS 目标机运行；`simulator-only`、`headless`、`static-only` 仍不能作为最终商业闭合证据。
 不传 `--target-architecture` 时，采集器会按平台默认写入 iOS `arm64`、macOS `universal`；校验器仍会拒绝错误或空的 `targetArchitecture`。
@@ -52,7 +52,7 @@ npm run validate:native-target-platform-evidence -- path\to\native-target-eviden
 - 缺少启动日志摘要。
 - runtime backend 不是 `quickjs-ng`。
 - runtime kind 不是 `embedded-js`。
-- 没有 TS dispatch smoke，或 smoke 没有进入 TS handler。
+- 没有 TS dispatch smoke，或 smoke 没有证明 `basketball-shoot -> BasketballController.onPointerPressed`。
 
 ## 当前边界
 

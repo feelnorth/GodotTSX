@@ -13,7 +13,7 @@
 - 使用 V8 参数构建出的 native runtime artifact。
 - artifact SHA256。
 - 目标启动日志，且日志中明确 `runtimeBackend=v8`、`runtimeKind=embedded-js`。
-- TS dispatch smoke，证明业务事件进入 Godot/TS 链路。
+- TS dispatch smoke，必须证明篮球点击事件 `basketball-shoot` 进入 `BasketballController.onPointerPressed`。
 
 ## 校验命令
 
@@ -44,7 +44,7 @@ npm run validate:native-v8-target-evidence -- path\to\v8-evidence
 启动日志必须包含两类商业证据行：
 
 - `[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js ...`
-- `[jsbradge-ts-dispatch-smoke] ok=true event=<事件名> handler=<TS处理器名>`
+- `[jsbradge-ts-dispatch-smoke] ok=true event=basketball-shoot handler=BasketballController.onPointerPressed`
 
 采集器会自动计算 artifact SHA256，并从日志中提取 runtime backend 和 TS dispatch smoke；它不替代目标设备运行，也不会把模板、QuickJS 日志或 headless 静态检查当作 V8 闭合证据。
 

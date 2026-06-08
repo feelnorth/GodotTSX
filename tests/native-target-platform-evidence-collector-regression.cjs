@@ -110,6 +110,21 @@ const missingSmokeResult = runCollector([
 assert.notEqual(missingSmokeResult.status, 0, "collector must reject startup logs without TS dispatch smoke.");
 assert.match(`${missingSmokeResult.stdout}\n${missingSmokeResult.stderr}`, /TS dispatch smoke/i);
 
+const wrongSmokeLog = path.join(logDir, "wrong-smoke.log");
+fs.writeFileSync(wrongSmokeLog, `${startupSummaryLine}\n[jsbradge-ts-dispatch-smoke] ok=true event=ui-click handler=OtherController.onClick\n`, "utf8");
+const wrongSmokeResult = runCollector([
+  "--platform", "ios",
+  "--artifact", iosArtifact,
+  "--startup-log", wrongSmokeLog,
+  "--device-kind", "physical-device",
+  "--device-model", "iPhone acceptance fixture",
+  "--os-version", "iOS 18.0",
+  "--runner", "macOS runner fixture",
+  "--output-dir", path.join(tmpRoot, "wrong-evidence"),
+]);
+assert.notEqual(wrongSmokeResult.status, 0, "collector must reject non-basketball TS dispatch smoke.");
+assert.match(`${wrongSmokeResult.stdout}\n${wrongSmokeResult.stderr}`, /BasketballController\.onPointerPressed|basketball-shoot/i);
+
 console.log("Native target platform evidence collector regression passed.");
 
 function runCollector(args) {

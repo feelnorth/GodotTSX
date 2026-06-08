@@ -298,7 +298,8 @@ const iosArtifactSha256 = sha256File(iosArtifactPath);
 const macosArtifactSha256 = sha256File(macosArtifactPath);
 const startupLogPath = path.join(tmpEvidenceRoot, "jsbradge-startup.log");
 const startupSummaryLine = "[jsbradge-startup-summary] runtimeBackend=quickjs-ng runtimeKind=embedded-js";
-fs.writeFileSync(startupLogPath, `target launch\n${startupSummaryLine}\n`, "utf8");
+const tsSmokeLine = "[jsbradge-ts-dispatch-smoke] ok=true event=basketball-shoot handler=BasketballController.onPointerPressed";
+fs.writeFileSync(startupLogPath, `target launch\n${startupSummaryLine}\n${tsSmokeLine}\n`, "utf8");
 const evidenceDir = path.join(tmpEvidenceRoot, "evidence");
 fs.mkdirSync(evidenceDir);
 writeJson(path.join(evidenceDir, "ios.json"), nativeTargetEvidence({

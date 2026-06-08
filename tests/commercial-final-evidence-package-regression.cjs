@@ -114,7 +114,7 @@ function createFixtureEvidence() {
   const v8Summary = "[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js v8=enabled";
   writePeFixture(windowsV8ArtifactPath, 0x8664);
   writeElfFixture(androidV8ArtifactPath, 0xb7);
-  fs.writeFileSync(v8LogPath, `${v8Summary}\n`, "utf8");
+  fs.writeFileSync(v8LogPath, `${v8Summary}\n${tsSmokeLine()}\n`, "utf8");
   writeJson(path.join(v8EvidenceDir, "windows.json"), v8Evidence({
     platform: "windows",
     artifactKind: "gdextension-dynamic-library",

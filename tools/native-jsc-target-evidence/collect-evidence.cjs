@@ -6,6 +6,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const root = path.resolve(__dirname, "..", "..");
+const EXPECTED_TS_SMOKE_EVENT = "basketball-shoot";
+const EXPECTED_TS_SMOKE_HANDLER = "BasketballController.onPointerPressed";
 
 main();
 
@@ -157,8 +159,8 @@ function findTsDispatchSmoke(logText) {
   const ok = /(?:^|\s)ok=true(?:\s|$)/.test(line);
   const event = extractToken(line, "event");
   const handler = extractToken(line, "handler");
-  if (!ok || !event || !handler) {
-    throw new Error("TS dispatch smoke 必须包含 ok=true、event 和 handler。");
+  if (!ok || event !== EXPECTED_TS_SMOKE_EVENT || handler !== EXPECTED_TS_SMOKE_HANDLER) {
+    throw new Error(`TS dispatch smoke 必须证明 ${EXPECTED_TS_SMOKE_EVENT} 进入 ${EXPECTED_TS_SMOKE_HANDLER}。`);
   }
   return {
     ok: true,

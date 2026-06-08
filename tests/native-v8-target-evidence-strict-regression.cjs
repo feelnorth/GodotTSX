@@ -39,8 +39,9 @@ writeCoffArchiveFixture(path.join(windowsLibDir, "v8.dll.lib"), 0x8664);
 writeArElfFixture(path.join(androidLibDir, "libv8_monolith.a"), 0xb7);
 
 const startupSummaryLine = "[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js v8=enabled";
+const tsSmokeLine = "[jsbradge-ts-dispatch-smoke] ok=true event=basketball-shoot handler=BasketballController.onPointerPressed";
 const startupLogPath = path.join(tmpRoot, "v8-startup.log");
-fs.writeFileSync(startupLogPath, `${startupSummaryLine}\n`, "utf8");
+fs.writeFileSync(startupLogPath, `${startupSummaryLine}\n${tsSmokeLine}\n`, "utf8");
 const windowsArtifactPath = path.join(tmpRoot, "jsbradge_runtime.dll");
 writePeFixture(windowsArtifactPath, 0x8664);
 const windowsArtifactSha256 = sha256File(windowsArtifactPath);

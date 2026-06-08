@@ -54,7 +54,8 @@ const logDir = path.join(tmpRoot, "logs");
 fs.mkdirSync(logDir, { recursive: true });
 const startupLogPath = path.join(logDir, "jsbradge-startup.log");
 const startupSummaryLine = "[jsbradge-startup-summary] runtimeBackend=quickjs-ng runtimeKind=embedded-js";
-fs.writeFileSync(startupLogPath, `native target launch\n${startupSummaryLine}\n`, "utf8");
+const tsSmokeLine = "[jsbradge-ts-dispatch-smoke] ok=true event=basketball-shoot handler=BasketballController.onPointerPressed";
+fs.writeFileSync(startupLogPath, `native target launch\n${startupSummaryLine}\n${tsSmokeLine}\n`, "utf8");
 
 const validIos = evidence({
   platform: "ios",
@@ -243,6 +244,14 @@ assertRejected("missing TS dispatch smoke must fail validation", {
     observedTsHandler: "",
   },
 });
+assertRejected("wrong TS dispatch smoke handler must fail validation", {
+  ...validIos,
+  tsDispatchSmoke: {
+    ok: true,
+    event: "ui-click",
+    observedTsHandler: "OtherController.onClick",
+  },
+});
 assertRejected("native target evidence must use quickjs-ng embedded runtime", {
   ...validIos,
   startupDiagnostics: {
@@ -280,6 +289,15 @@ assertRejected("startup log must contain summary line", {
   ...validIos,
   logEvidence: {
     startupLogPath: mismatchedLogPath,
+    summaryLine: startupSummaryLine,
+  },
+});
+const missingSmokeLogPath = path.join(logDir, "jsbradge-startup-missing-smoke.log");
+fs.writeFileSync(missingSmokeLogPath, `${startupSummaryLine}\n`, "utf8");
+assertRejected("startup log must contain basketball TS smoke", {
+  ...validIos,
+  logEvidence: {
+    startupLogPath: missingSmokeLogPath,
     summaryLine: startupSummaryLine,
   },
 });
