@@ -79,6 +79,7 @@ assert.ok(targetGroup.requiredInputs.includes("JSBRADGE_NATIVE_TARGET_EVIDENCE_D
 assert.equal(targetGroup.strictClosureCommand, "npm run validate:native-target-platform-evidence-closed");
 assert.deepEqual(targetGroup.requiredPlatforms, ["ios", "macos"]);
 assert.ok(targetGroup.requiredCommands.includes("npm run collect:native-target-platform-evidence"));
+assert.ok(targetGroup.requiredCommands.includes("npm run collect:native-target-macos-evidence"));
 assert.match(targetGroup.acceptanceCriterion, /targetArchitecture=arm64/);
 assert.match(targetGroup.acceptanceCriterion, /targetArchitecture=universal/);
 assert.match(targetGroup.acceptanceCriterion, /\.app/);
@@ -95,6 +96,7 @@ assert.match(markdown, /native-v8-target-evidence/);
 assert.match(markdown, /npm run collect:native-v8-windows-target-evidence/);
 assert.match(markdown, /npm run collect:native-v8-android-device-evidence/);
 assert.match(markdown, /native-target-platform-evidence/);
+assert.match(markdown, /npm run collect:native-target-macos-evidence/);
 assert.match(markdown, /Windows x64/);
 assert.match(markdown, /Android arm64-v8a/);
 assert.match(markdown, /targetArchitecture=x64/);

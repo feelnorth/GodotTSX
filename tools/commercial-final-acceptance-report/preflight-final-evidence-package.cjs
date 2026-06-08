@@ -50,6 +50,7 @@ const requirements = [
     ],
     commands: [
       "npm run collect:native-target-platform-evidence",
+      "npm run collect:native-target-macos-evidence",
       "npm run validate:native-target-platform-evidence",
       "npm run validate:native-target-platform-evidence-closed",
     ],
