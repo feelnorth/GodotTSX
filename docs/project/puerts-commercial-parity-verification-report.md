@@ -1,7 +1,7 @@
 ﻿# Puerts 商业级对比验证报告
 
-日期：2026-06-04
-基线提交：`6d20267 feat: close commercial minigame bridge baseline`
+日期：2026-06-08
+基线范围：当前仓库商业门禁与人工验收记录，以 `docs/project/final-commercial-acceptance-index.md`、`docs/project/godot-side-commercial-readiness-audit.md` 和 `.generated-checks/commercial-final-acceptance/*` 当前状态报告为准。
 
 ## 1. 结论摘要
 
@@ -140,6 +140,6 @@ node tests/run-godot-android-embedded-export.cjs
 
 - 对齐 Puerts 的“业务逻辑由 TS 承担”方向：Godot 节点生命周期已进入 TS class instance。
 - 对齐 Puerts 的“启动和运行诊断可读”方向：新增标准化 diagnostics、runtime health、backend capability。
-- 对齐 Puerts 的“商业开发工具链”方向：新增 TS 脚本模板创建、manifest 校验、runtime snapshot 报告和 Godot headless 自动验收。
-- 未声明对齐 Puerts 的完整调试器：断点、单步、变量查看仍是后续实装项。
+- 对齐 Puerts 的“商业开发工具链”方向：TS 脚本模板创建、manifest 校验、runtime snapshot 报告、Godot headless 自动验收和调试面板 Profile/Session/watch expression 工作流已纳入门禁。
+- 调试链路当前已具备 QuickJS VM 源码行暂停/单步基础、源码行生命周期断点、变量快照、QuickJS 原生 args/locals 只读快照和调试面板复现文件；仍不声明完整 QuickJS inspector 级调试器、V8 inspector 级协议能力或全后端调试一致性闭合。
 - 未声明 V8/JSC 后端进入完成状态：当前 capability matrix 只允许 QuickJS-ng 作为当前可用原生后端通过商业验收。

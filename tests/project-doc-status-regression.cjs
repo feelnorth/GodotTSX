@@ -11,6 +11,7 @@ const projectDocDir = path.join(root, "docs", "project");
 const documents = {
   basketballMigration: read("docs/project/puerts-basketball-godot-migration.md"),
   godotSideAudit: read("docs/project/godot-side-commercial-readiness-audit.md"),
+  puertsParityReport: read("docs/project/puerts-commercial-parity-verification-report.md"),
   nativeRuntimeBackendContract: read("docs/project/native-runtime-backend-extension-contract.md"),
   nativeRuntimeDependencyReport: read(".generated-checks/native-runtime-backend-dependencies/native-runtime-backend-dependencies.md"),
   readme: read("README.md"),
@@ -47,6 +48,13 @@ assert.doesNotMatch(documents.godotSideAudit, /nativeLocalsAvailable=false/);
 assert.doesNotMatch(documents.godotSideAudit, /quickjs-ng-debug-hook-does-not-expose-frame-locals/);
 assert.doesNotMatch(documents.godotSideAudit, /quickjs-native-locals-enumeration/);
 assert.doesNotMatch(documents.godotSideAudit, /完整 QuickJS inspector 级调试器、V8 inspector 级协议能力和全后端调试一致性已经(?:完成|闭合)/);
+
+assert.doesNotMatch(documents.puertsParityReport, /基线提交：`[0-9a-f]{7,40}\b/);
+assert.match(documents.puertsParityReport, /基线范围：当前仓库商业门禁与人工验收记录/);
+assert.match(documents.puertsParityReport, /QuickJS VM 源码行暂停\/单步基础/);
+assert.match(documents.puertsParityReport, /调试面板 Profile\/Session\/watch expression 工作流/);
+assert.match(documents.puertsParityReport, /仍不声明完整 QuickJS inspector 级调试器、V8 inspector 级协议能力或全后端调试一致性闭合/);
+assert.doesNotMatch(documents.puertsParityReport, /断点、单步、变量查看仍是后续实装项/);
 
 assert.match(documents.nativeRuntimeBackendContract, /# 原生 JS Runtime 后端扩展契约/);
 assert.match(documents.nativeRuntimeDependencyReport, /# 原生 JS Runtime 后端依赖探测报告/);
