@@ -36,7 +36,7 @@ fs.mkdirSync(androidLibDir, { recursive: true });
 fs.writeFileSync(path.join(includeDir, "v8.h"), "/* v8 */\n", "utf8");
 fs.writeFileSync(path.join(includeDir, "libplatform.h"), "/* libplatform */\n", "utf8");
 fs.writeFileSync(path.join(windowsLibDir, "v8.dll.lib"), "fixture windows x64 lib\n", "utf8");
-fs.writeFileSync(path.join(androidLibDir, "libv8_monolith.a"), "fixture android arm64 lib\n", "utf8");
+writeArElfFixture(path.join(androidLibDir, "libv8_monolith.a"), 0xb7);
 
 const startupSummaryLine = "[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js v8=enabled";
 const startupLogPath = path.join(tmpRoot, "v8-startup.log");
@@ -159,4 +159,23 @@ function writeElfFixture(file, machine) {
   buffer.writeUInt8(1, 5);
   buffer.writeUInt16LE(machine, 18);
   fs.writeFileSync(file, buffer);
+}
+
+function writeArElfFixture(file, machine) {
+  const elf = Buffer.alloc(64);
+  elf.writeUInt8(0x7f, 0);
+  elf.write("ELF", 1, "ascii");
+  elf.writeUInt8(2, 4);
+  elf.writeUInt8(1, 5);
+  elf.writeUInt16LE(machine, 18);
+  const name = Buffer.from("v8.o/           ");
+  const header = Buffer.alloc(60, " ");
+  name.copy(header, 0);
+  Buffer.from("0           ").copy(header, 16);
+  Buffer.from("0     ").copy(header, 28);
+  Buffer.from("0     ").copy(header, 34);
+  Buffer.from("100644  ").copy(header, 40);
+  Buffer.from(String(elf.length).padEnd(10, " ")).copy(header, 48);
+  Buffer.from("`\n").copy(header, 58);
+  fs.writeFileSync(file, Buffer.concat([Buffer.from("!<arch>\n"), header, elf]));
 }

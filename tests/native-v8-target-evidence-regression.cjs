@@ -51,7 +51,7 @@ fs.mkdirSync(androidV8LibDir, { recursive: true });
 fs.writeFileSync(path.join(v8IncludeDir, "v8.h"), "/* v8 header */\n", "utf8");
 fs.writeFileSync(path.join(v8IncludeDir, "libplatform.h"), "/* libplatform header */\n", "utf8");
 fs.writeFileSync(path.join(windowsV8LibDir, "v8.dll.lib"), "fixture windows v8 lib\n", "utf8");
-fs.writeFileSync(path.join(androidV8LibDir, "libv8_monolith.a"), "fixture android v8 lib\n", "utf8");
+writeArElfFixture(path.join(androidV8LibDir, "libv8_monolith.a"), 0xb7);
 
 const windowsArtifactPath = path.join(tmpRoot, "jsbradge_runtime.dll");
 writePeFixture(windowsArtifactPath, 0x8664);
@@ -170,6 +170,24 @@ assertRejected("Android V8 evidence must reject non arm64 artifact", (() => {
     targetArchitecture: "arm64-v8a",
   });
 })());
+assertRejected("Android V8 SDK must reject non arm64 library archive", (() => {
+  const invalidAndroidV8LibDir = path.join(tmpRoot, "android-invalid-sdk", "android", "arm64-v8a");
+  fs.mkdirSync(invalidAndroidV8LibDir, { recursive: true });
+  fs.writeFileSync(path.join(invalidAndroidV8LibDir, "libv8_monolith.a"), "not-an-arm64-ar-archive\n", "utf8");
+  return v8Evidence({
+    platform: "android",
+    artifactKind: "gdextension-shared-object",
+    buildCommand: "python -m SCons -C native/jsbradge_runtime platform=android arch=arm64 target=template_release v8_include_dir=/v8/include v8_lib_dir=/v8/lib v8_libs=v8_monolith",
+    artifactPath: androidArtifactPath,
+    artifactSha256: androidArtifactSha256,
+    startupLogPath,
+    startupSummaryLine,
+    v8IncludeDir,
+    v8LibDir: invalidAndroidV8LibDir,
+    v8Libs: ["v8_monolith"],
+    targetArchitecture: "arm64-v8a",
+  });
+})());
 assertRejected("V8 artifact hash is required", mutateValid({ artifact: { path: windowsArtifactPath, sha256: "" } }));
 assertRejected("V8 TS dispatch smoke is required", mutateValid({ tsDispatchSmoke: { ok: false, event: "", observedTsHandler: "" } }));
 assertRejected("V8 startup log must include summary line", mutateValid({ logEvidence: { startupLogPath, summaryLine: "[jsbradge-startup-summary] runtimeBackend=v8 missing" } }));
@@ -282,4 +300,23 @@ function writeElfFixture(file, machine) {
   buffer.writeUInt8(1, 5);
   buffer.writeUInt16LE(machine, 18);
   fs.writeFileSync(file, buffer);
+}
+
+function writeArElfFixture(file, machine) {
+  const elf = Buffer.alloc(64);
+  elf.writeUInt8(0x7f, 0);
+  elf.write("ELF", 1, "ascii");
+  elf.writeUInt8(2, 4);
+  elf.writeUInt8(1, 5);
+  elf.writeUInt16LE(machine, 18);
+  const name = Buffer.from("v8.o/           ");
+  const header = Buffer.alloc(60, " ");
+  name.copy(header, 0);
+  Buffer.from("0           ").copy(header, 16);
+  Buffer.from("0     ").copy(header, 28);
+  Buffer.from("0     ").copy(header, 34);
+  Buffer.from("100644  ").copy(header, 40);
+  Buffer.from(String(elf.length).padEnd(10, " ")).copy(header, 48);
+  Buffer.from("`\n").copy(header, 58);
+  fs.writeFileSync(file, Buffer.concat([Buffer.from("!<arch>\n"), header, elf]));
 }
