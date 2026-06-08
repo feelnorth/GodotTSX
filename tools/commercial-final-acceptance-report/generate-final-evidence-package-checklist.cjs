@@ -9,7 +9,7 @@ const root = path.resolve(__dirname, "..", "..");
 const outputJsonPath = path.join(root, "docs", "project", "commercial-final-evidence-package-checklist.json");
 const outputMarkdownPath = path.join(root, "docs", "project", "commercial-final-evidence-package-checklist.md");
 
-const checklist = createChecklist();
+const checklist = addSourceAuditRequirements(createChecklist());
 const json = `${JSON.stringify(checklist, null, 2)}\n`;
 const markdown = renderMarkdown(checklist);
 
@@ -134,6 +134,24 @@ function createChecklist() {
         acceptanceCriterion: `iOS/macOS 均有真实目标设备或目标机启动记录、artifact SHA256、runtimeBackend=quickjs-ng 启动日志和 TS dispatch smoke；${tsSmokeRequirement}；iOS 证据必须为 targetArchitecture=arm64 且 .ipa 内 .app 可执行文件为 arm64 Mach-O，macOS 证据必须为 targetArchitecture=universal 且 .app/Contents/MacOS 可执行文件为 x64+arm64 Mach-O。`,
       },
     ],
+  };
+}
+
+function addSourceAuditRequirements(model) {
+  const sourceAuditRequirement = "evidence JSON 必须包含 sourceAudit.collectedBy、sourceAudit.artifactSha256、sourceAudit.startupLogSha256 和 sourceAudit.startupLogBytes，且验证器会用 artifact 与启动日志重新计算 hash。";
+  const targetEvidenceGroups = new Set([
+    "native-v8-target-evidence",
+    "native-jsc-target-evidence",
+    "native-target-platform-evidence",
+  ]);
+  return {
+    ...model,
+    requiredEvidenceGroups: model.requiredEvidenceGroups.map(group => targetEvidenceGroups.has(group.id)
+      ? {
+          ...group,
+          acceptanceCriterion: `${group.acceptanceCriterion} ${sourceAuditRequirement}`,
+        }
+      : group),
   };
 }
 

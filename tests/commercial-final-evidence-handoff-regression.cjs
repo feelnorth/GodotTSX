@@ -136,7 +136,7 @@ assertBoundary("native-v8-target-evidence", {
   inputs: ["JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR"],
   platforms: ["windows", "android"],
   commands: ["npm run collect:native-v8-windows-target-evidence", "npm run collect:native-v8-android-device-evidence"],
-  text: /TS dispatch smoke|basketball-shoot|BasketballController\.onPointerPressed/,
+  text: /sourceAudit|TS dispatch smoke|basketball-shoot|BasketballController\.onPointerPressed/,
 });
 assertV8TargetBootstrapSummary();
 assertPreflightSuggestion("native-v8-target-evidence", {
@@ -148,7 +148,7 @@ assertBoundary("native-jsc-target-evidence", {
   inputs: ["JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR"],
   platforms: ["ios", "macos"],
   commands: ["npm run collect:native-jsc-ios-target-evidence", "npm run collect:native-jsc-macos-target-evidence"],
-  text: /runtimeBackend=javascriptcore|JavaScriptCore/,
+  text: /sourceAudit|runtimeBackend=javascriptcore|JavaScriptCore/,
 });
 assertPreflightSuggestion("native-jsc-target-evidence", {
   input: "JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR",
@@ -166,6 +166,11 @@ assertPreflightSuggestion("native-target-platform-evidence", {
   expectedEvidenceFiles: ["ios.json", "macos.json"],
   missingEvidenceFiles: ["ios.json", "macos.json"],
 });
+assert.match(
+  `${JSON.stringify(handoff.manualEvidenceBoundaries.find(item => item.id === "native-target-platform-evidence"))}\n${markdown}`,
+  /sourceAudit/,
+  "native-target-platform-evidence handoff must disclose sourceAudit requirements.",
+);
 
 assert.match(markdown, /# 最终商业证据交接包/);
 assert.match(markdown, /当前不能通知最终验收/);
@@ -184,6 +189,8 @@ assert.match(markdown, /windows\.json, android\.json/);
 assert.match(markdown, /ios\.json, macos\.json/);
 assert.match(markdown, /下一步执行计划/);
 assert.match(markdown, /final-evidence-next-actions\.ps1/);
+assert.match(markdown, /sourceAudit\.collectedBy/);
+assert.match(markdown, /sourceAudit\.startupLogSha256/);
 assert.match(markdown, /native-v8-target-evidence -> manual-evidence/);
 assert.doesNotMatch(markdown, /\| \|$/m, "handoff markdown tables must not render trailing empty columns.");
 

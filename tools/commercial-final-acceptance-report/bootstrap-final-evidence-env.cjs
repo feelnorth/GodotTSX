@@ -496,6 +496,10 @@ function createEvidenceIntakeScaffold(suggestedEnvironment) {
         "BasketballController.onPointerPressed",
         "Windows targetArchitecture=x64",
         "Android targetArchitecture=arm64-v8a",
+        "sourceAudit.collectedBy",
+        "sourceAudit.artifactSha256",
+        "sourceAudit.startupLogSha256",
+        "sourceAudit.startupLogBytes",
       ],
       notes: [
         "input 顶层只放真实 evidence JSON，例如 windows.json 和 android.json。",
@@ -523,6 +527,10 @@ function createEvidenceIntakeScaffold(suggestedEnvironment) {
         "BasketballController.onPointerPressed",
         "iOS targetArchitecture=arm64",
         "macOS targetArchitecture=universal",
+        "sourceAudit.collectedBy",
+        "sourceAudit.artifactSha256",
+        "sourceAudit.startupLogSha256",
+        "sourceAudit.startupLogBytes",
       ],
       notes: [
         "必须来自真实 iOS 设备和 macOS 目标机启动记录。",
@@ -550,6 +558,10 @@ function createEvidenceIntakeScaffold(suggestedEnvironment) {
         "BasketballController.onPointerPressed",
         "iOS targetArchitecture=arm64",
         "macOS targetArchitecture=universal",
+        "sourceAudit.collectedBy",
+        "sourceAudit.artifactSha256",
+        "sourceAudit.startupLogSha256",
+        "sourceAudit.startupLogBytes",
       ],
       notes: [
         "必须来自真实 iOS 目标设备或 macOS 目标机启动记录。",

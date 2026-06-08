@@ -196,6 +196,18 @@ assert.equal(v8Scaffold.inputEnv, "JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR");
 assert.deepEqual(v8Scaffold.expectedEvidenceFiles, ["windows.json", "android.json"]);
 assert.ok(v8Scaffold.requiredSignals.includes("runtimeBackend=v8"));
 assert.ok(v8Scaffold.requiredSignals.includes("BasketballController.onPointerPressed"));
+assert.ok(v8Scaffold.requiredSignals.includes("sourceAudit.collectedBy"));
+assert.ok(v8Scaffold.requiredSignals.includes("sourceAudit.startupLogSha256"));
+for (const id of [
+  "native-v8-target-evidence",
+  "native-jsc-target-evidence",
+  "native-target-platform-evidence",
+]) {
+  const scaffold = report.evidenceIntakeScaffold.groups.find(group => group.id === id);
+  assert.ok(scaffold.requiredSignals.includes("sourceAudit.collectedBy"), `${id} must require collector source audit.`);
+  assert.ok(scaffold.requiredSignals.includes("sourceAudit.artifactSha256"), `${id} must require artifact source audit.`);
+  assert.ok(scaffold.requiredSignals.includes("sourceAudit.startupLogSha256"), `${id} must require startup log source audit.`);
+}
 const v8InputDir = path.join(intakeRoot, "native-v8-target-evidence", "input");
 const v8ReadmePath = path.join(v8InputDir, "README.md");
 const v8ManifestPath = path.join(v8InputDir, "_intake", "evidence-intake-manifest.json");
@@ -213,10 +225,14 @@ assert.match(v8Readme, /windows\.json/);
 assert.match(v8Readme, /android\.json/);
 assert.match(v8Readme, /runtimeBackend=v8/);
 assert.match(v8Readme, /BasketballController\.onPointerPressed/);
+assert.match(v8Readme, /sourceAudit\.collectedBy/);
+assert.match(v8Readme, /sourceAudit\.startupLogSha256/);
 assert.equal(v8Manifest.schemaVersion, 1);
 assert.equal(v8Manifest.templateOnly, true);
 assert.equal(v8Manifest.inputEnv, "JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR");
 assert.deepEqual(v8Manifest.expectedEvidenceFiles, ["windows.json", "android.json"]);
+assert.ok(v8Manifest.requiredSignals.includes("sourceAudit.collectedBy"));
+assert.ok(v8Manifest.requiredSignals.includes("sourceAudit.startupLogSha256"));
 for (const group of report.evidenceIntakeScaffold.groups) {
   assert.ok(fs.existsSync(group.readmePath), `${group.id} README must exist.`);
   assert.ok(fs.existsSync(group.manifestPath), `${group.id} intake manifest must exist.`);

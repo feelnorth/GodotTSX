@@ -98,6 +98,7 @@ assert.match(v8Group.acceptanceCriterion, /basketball-shoot/);
 assert.match(v8Group.acceptanceCriterion, /BasketballController\.onPointerPressed/);
 assert.match(v8Group.acceptanceCriterion, /COFF\/PE/);
 assert.match(v8Group.acceptanceCriterion, /ar\/ELF/);
+assert.match(v8Group.acceptanceCriterion, /sourceAudit/);
 
 const targetGroup = checklist.requiredEvidenceGroups.find(group => group.id === "native-target-platform-evidence");
 assert.ok(targetGroup.requiredInputs.includes("JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR"));
@@ -112,6 +113,7 @@ assert.match(targetGroup.acceptanceCriterion, /basketball-shoot/);
 assert.match(targetGroup.acceptanceCriterion, /BasketballController\.onPointerPressed/);
 assert.match(targetGroup.acceptanceCriterion, /\.app/);
 assert.match(targetGroup.acceptanceCriterion, /Mach-O/);
+assert.match(targetGroup.acceptanceCriterion, /sourceAudit/);
 
 const jscGroup = checklist.requiredEvidenceGroups.find(group => group.id === "native-jsc-target-evidence");
 assert.ok(jscGroup.requiredInputs.includes("JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR"));
@@ -126,6 +128,7 @@ assert.match(jscGroup.acceptanceCriterion, /runtimeBackend=javascriptcore/);
 assert.match(jscGroup.acceptanceCriterion, /TS dispatch smoke/);
 assert.match(jscGroup.acceptanceCriterion, /basketball-shoot/);
 assert.match(jscGroup.acceptanceCriterion, /BasketballController\.onPointerPressed/);
+assert.match(jscGroup.acceptanceCriterion, /sourceAudit/);
 
 const markdown = fs.readFileSync(path.join(root, checklistMarkdownPath), "utf8");
 const checklistText = `${JSON.stringify(checklist)}\n${markdown}`;
@@ -166,6 +169,8 @@ assert.match(markdown, /final-evidence-preflight\.md/);
 assert.match(markdown, /npm run validate:commercial-final-closure/);
 assert.match(markdown, /basketball-shoot/);
 assert.match(markdown, /BasketballController\.onPointerPressed/);
+assert.match(markdown, /sourceAudit\.collectedBy/);
+assert.match(markdown, /sourceAudit\.startupLogSha256/);
 assert.match(markdown, /不得声明完整最终商业级已闭合/);
 assert.match(markdown, /不表示当前已经闭合/);
 assert.doesNotMatch(markdown, /可以最终验收|demo|MVP|当前已闭合。|完整最终商业级已完成/);
