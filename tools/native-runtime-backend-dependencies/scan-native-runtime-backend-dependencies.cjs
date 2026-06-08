@@ -116,6 +116,9 @@ function inspectV8RequiredTargets(libraries) {
     .map(createRejectedWindowsV8Library)
     .filter(Boolean);
   const androidArm64Libraries = libraries.filter(isAndroidArm64V8Library);
+  const rejectedAndroidLibraries = libraries
+    .map(createRejectedAndroidV8Library)
+    .filter(Boolean);
   return {
     windowsX64: {
       displayName: "Windows x64",
@@ -128,6 +131,7 @@ function inspectV8RequiredTargets(libraries) {
       displayName: "Android arm64-v8a",
       dependencyStatus: androidArm64Libraries.length > 0 ? "present" : "missing",
       libraries: androidArm64Libraries,
+      rejectedLibraries: rejectedAndroidLibraries,
       requiredPathHints: ["android/arm64-v8a", "android/arm64", "android/aarch64"],
     },
   };
@@ -161,7 +165,27 @@ function isAndroidArm64V8Library(file) {
   const normalized = normalizePathForMatch(file);
   return /(^|\/)android(\/|$)/i.test(normalized) &&
     /(^|\/)(arm64-v8a|arm64|aarch64)(\/|$)/i.test(normalized) &&
-    /(^|\/)libv8(_monolith)?\.a$/i.test(normalized);
+    /(^|\/)libv8(_monolith)?\.a$/i.test(normalized) &&
+    readArElfArchitecture(resolveEvidencePath(file)).architecture === "arm64";
+}
+
+function createRejectedAndroidV8Library(file) {
+  const normalized = normalizePathForMatch(file);
+  if (!/(^|\/)android(\/|$)/i.test(normalized) ||
+    !/(^|\/)(arm64-v8a|arm64|aarch64)(\/|$)/i.test(normalized) ||
+    !/(^|\/)libv8(_monolith)?\.a$/i.test(normalized)) {
+    return null;
+  }
+  const architecture = readArElfArchitecture(resolveEvidencePath(file));
+  if (architecture.architecture === "arm64") {
+    return null;
+  }
+  return {
+    library: normalized,
+    architecture: architecture.architecture,
+    machine: architecture.machine,
+    reason: "requires-android-arm64-elf-archive",
+  };
 }
 
 function isWindowsV8ImportLibrary(file) {
@@ -197,6 +221,47 @@ function readPeArchitecture(file) {
   } catch {
     return { architecture: "unknown", machine: "unknown" };
   }
+}
+
+function readArElfArchitecture(file) {
+  try {
+    const buffer = fs.readFileSync(file);
+    if (buffer.length < 8 || buffer.toString("ascii", 0, 8) !== "!<arch>\n") {
+      return { architecture: "unknown", machine: "unknown" };
+    }
+    let offset = 8;
+    while (offset + 60 <= buffer.length) {
+      const sizeText = buffer.toString("ascii", offset + 48, offset + 58).trim();
+      const size = Number.parseInt(sizeText, 10);
+      const dataOffset = offset + 60;
+      if (!Number.isFinite(size) || size < 0 || dataOffset + size > buffer.length) {
+        return { architecture: "unknown", machine: "unknown" };
+      }
+      const entry = buffer.subarray(dataOffset, dataOffset + size);
+      const architecture = readElfArchitectureFromBuffer(entry);
+      if (architecture.architecture !== "unknown") {
+        return architecture;
+      }
+      offset = dataOffset + size + (size % 2);
+    }
+    return { architecture: "unknown", machine: "unknown" };
+  } catch {
+    return { architecture: "unknown", machine: "unknown" };
+  }
+}
+
+function readElfArchitectureFromBuffer(buffer) {
+  if (buffer.length < 20 ||
+    buffer.readUInt8(0) !== 0x7f ||
+    buffer.toString("ascii", 1, 4) !== "ELF") {
+    return { architecture: "unknown", machine: "unknown" };
+  }
+  const littleEndian = buffer.readUInt8(5) !== 2;
+  const machine = littleEndian ? buffer.readUInt16LE(18) : buffer.readUInt16BE(18);
+  return {
+    architecture: machine === 0xb7 ? "arm64" : machine === 0x28 ? "arm" : machine === 0x3e ? "x64" : "unknown",
+    machine: `0x${machine.toString(16)}`,
+  };
 }
 
 function normalizePathForMatch(file) {

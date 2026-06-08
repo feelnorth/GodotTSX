@@ -55,7 +55,7 @@ fs.mkdirSync(path.join(externalRoot, "v8", "android", "arm64-v8a"), { recursive:
 fs.writeFileSync(path.join(externalRoot, "v8", "include", "v8.h"), "/* v8 header */\n");
 fs.writeFileSync(path.join(externalRoot, "v8", "include", "libplatform.h"), "/* v8 libplatform header */\n");
 fs.writeFileSync(path.join(externalRoot, "v8", "win64", "lib", "v8.dll.lib"), "fake-v8-win64-lib\n");
-fs.writeFileSync(path.join(externalRoot, "v8", "android", "arm64-v8a", "libv8_monolith.a"), "fake-v8-android-arm64-lib\n");
+writeArElfFixture(path.join(externalRoot, "v8", "android", "arm64-v8a", "libv8_monolith.a"), 0xb7);
 fs.mkdirSync(path.join(externalRoot, "JavaScriptCore.framework", "Headers"), { recursive: true });
 fs.writeFileSync(path.join(externalRoot, "JavaScriptCore.framework", "Headers", "JavaScriptCore.h"), "/* jsc header */\n");
 fs.writeFileSync(path.join(externalRoot, "JavaScriptCore.framework", "Headers", "JSContextRef.h"), "/* jsc context */\n");
@@ -105,7 +105,7 @@ fs.writeFileSync(path.join(x86OnlyRoot, "win32", "include", "v8", "v8.h"), "/* v
 fs.writeFileSync(path.join(x86OnlyRoot, "win32", "include", "v8", "libplatform.h"), "/* v8 libplatform header */\n");
 fs.writeFileSync(path.join(x86OnlyRoot, "win32", "libs", "v8.dll.lib"), "fake-v8-x86-lib\n");
 writePeFixture(path.join(x86OnlyRoot, "win32", "libs", "v8.dll"), 0x14c);
-fs.writeFileSync(path.join(x86OnlyRoot, "android", "arm64-v8a", "v8", "libv8_monolith.a"), "fake-v8-android-arm64-lib\n");
+writeArElfFixture(path.join(x86OnlyRoot, "android", "arm64-v8a", "v8", "libv8_monolith.a"), 0xb7);
 
 const x86OnlyReportDir = path.join(x86OnlyRoot, "report");
 childProcess.execFileSync(process.execPath, [scannerPath], {
@@ -134,6 +134,42 @@ assert.deepEqual(x86OnlyReport.engines.v8.requiredTargets.windowsX64.rejectedLib
   },
 ]);
 assert.equal(x86OnlyReport.engines.v8.requiredTargets.androidArm64.dependencyStatus, "present");
+
+const invalidAndroidRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-native-deps-invalid-android-v8-"));
+fs.mkdirSync(path.join(invalidAndroidRoot, "v8", "include"), { recursive: true });
+fs.mkdirSync(path.join(invalidAndroidRoot, "v8", "win64", "lib"), { recursive: true });
+fs.mkdirSync(path.join(invalidAndroidRoot, "android", "arm64-v8a", "v8"), { recursive: true });
+fs.writeFileSync(path.join(invalidAndroidRoot, "v8", "include", "v8.h"), "/* v8 header */\n");
+fs.writeFileSync(path.join(invalidAndroidRoot, "v8", "include", "libplatform.h"), "/* v8 libplatform header */\n");
+fs.writeFileSync(path.join(invalidAndroidRoot, "v8", "win64", "lib", "v8.dll.lib"), "fake-v8-win64-lib\n");
+fs.writeFileSync(path.join(invalidAndroidRoot, "android", "arm64-v8a", "v8", "libv8_monolith.a"), "not-an-ar-archive\n");
+
+const invalidAndroidReportDir = path.join(invalidAndroidRoot, "report");
+childProcess.execFileSync(process.execPath, [scannerPath], {
+  cwd: root,
+  env: {
+    ...process.env,
+    JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS: invalidAndroidRoot,
+    JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_REPORT_DIR: invalidAndroidReportDir,
+  },
+  stdio: "pipe",
+});
+
+const invalidAndroidReport = JSON.parse(
+  fs.readFileSync(path.join(invalidAndroidReportDir, "native-runtime-backend-dependencies.json"), "utf8"),
+);
+assert.equal(invalidAndroidReport.engines.v8.dependencyStatus, "missing");
+assert.equal(invalidAndroidReport.engines.v8.requiredTargets.windowsX64.dependencyStatus, "present");
+assert.equal(invalidAndroidReport.engines.v8.requiredTargets.androidArm64.dependencyStatus, "missing");
+assert.deepEqual(invalidAndroidReport.engines.v8.requiredTargets.androidArm64.libraries, []);
+assert.deepEqual(invalidAndroidReport.engines.v8.requiredTargets.androidArm64.rejectedLibraries, [
+  {
+    library: path.join(invalidAndroidRoot, "android", "arm64-v8a", "v8", "libv8_monolith.a").replace(/\\/g, "/"),
+    architecture: "unknown",
+    machine: "unknown",
+    reason: "requires-android-arm64-elf-archive",
+  },
+]);
 
 for (const [platform, capabilities] of Object.entries(matrix)) {
   for (const capability of Object.values(capabilities)) {
@@ -167,4 +203,23 @@ function writePeFixture(file, machine) {
   buffer.write("PE\0\0", 0x40, "ascii");
   buffer.writeUInt16LE(machine, 0x44);
   fs.writeFileSync(file, buffer);
+}
+
+function writeArElfFixture(file, machine) {
+  const elf = Buffer.alloc(64);
+  elf.writeUInt8(0x7f, 0);
+  elf.write("ELF", 1, "ascii");
+  elf.writeUInt8(2, 4);
+  elf.writeUInt8(1, 5);
+  elf.writeUInt16LE(machine, 18);
+  const name = Buffer.from("v8.o/           ");
+  const header = Buffer.alloc(60, " ");
+  name.copy(header, 0);
+  Buffer.from("0           ").copy(header, 16);
+  Buffer.from("0     ").copy(header, 28);
+  Buffer.from("0     ").copy(header, 34);
+  Buffer.from("100644  ").copy(header, 40);
+  Buffer.from(String(elf.length).padEnd(10, " ")).copy(header, 48);
+  Buffer.from("`\n").copy(header, 58);
+  fs.writeFileSync(file, Buffer.concat([Buffer.from("!<arch>\n"), header, elf]));
 }

@@ -32,7 +32,7 @@ fs.mkdirSync(path.join(externalRoot, "v8", "android", "arm64-v8a"), { recursive:
 fs.writeFileSync(path.join(externalRoot, "v8", "include", "v8.h"), "/* v8 header */\n", "utf8");
 fs.writeFileSync(path.join(externalRoot, "v8", "include", "libplatform.h"), "/* v8 libplatform header */\n", "utf8");
 fs.writeFileSync(path.join(externalRoot, "v8", "win64", "lib", "v8.dll.lib"), "fixture v8 windows x64 library\n", "utf8");
-fs.writeFileSync(path.join(externalRoot, "v8", "android", "arm64-v8a", "libv8_monolith.a"), "fixture v8 android arm64 library\n", "utf8");
+writeArElfFixture(path.join(externalRoot, "v8", "android", "arm64-v8a", "libv8_monolith.a"), 0xb7);
 fs.mkdirSync(path.join(externalRoot, "JavaScriptCore.framework", "Headers"), { recursive: true });
 fs.writeFileSync(path.join(externalRoot, "JavaScriptCore.framework", "Headers", "JavaScriptCore.h"), "/* jsc header */\n", "utf8");
 fs.writeFileSync(path.join(externalRoot, "JavaScriptCore.framework", "Headers", "JSContextRef.h"), "/* jsc context */\n", "utf8");
@@ -61,4 +61,23 @@ function runStrictGate(env) {
       ...env,
     },
   });
+}
+
+function writeArElfFixture(file, machine) {
+  const elf = Buffer.alloc(64);
+  elf.writeUInt8(0x7f, 0);
+  elf.write("ELF", 1, "ascii");
+  elf.writeUInt8(2, 4);
+  elf.writeUInt8(1, 5);
+  elf.writeUInt16LE(machine, 18);
+  const name = Buffer.from("v8.o/           ");
+  const header = Buffer.alloc(60, " ");
+  name.copy(header, 0);
+  Buffer.from("0           ").copy(header, 16);
+  Buffer.from("0     ").copy(header, 28);
+  Buffer.from("0     ").copy(header, 34);
+  Buffer.from("100644  ").copy(header, 40);
+  Buffer.from(String(elf.length).padEnd(10, " ")).copy(header, 48);
+  Buffer.from("`\n").copy(header, 58);
+  fs.writeFileSync(file, Buffer.concat([Buffer.from("!<arch>\n"), header, elf]));
 }
