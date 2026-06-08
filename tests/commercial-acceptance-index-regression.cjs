@@ -51,6 +51,8 @@ for (const command of [
   "npm run generate:commercial-final-evidence-package-checklist",
   "npm run test:commercial-final-evidence-package-checklist",
   "npm run preflight:commercial-final-evidence-package",
+  "npm run report:commercial-final-evidence-handoff",
+  "npm run test:commercial-final-evidence-handoff",
   "npm run validate:commercial-final-evidence-package",
   "npm run validate:native-runtime-backend-dependencies-closed",
   "npm run validate:native-v8-target-evidence-closed",
@@ -88,9 +90,14 @@ for (const evidencePath of [
   "docs/project/commercial-final-evidence-package-checklist.md",
   "docs/project/godot-side-commercial-readiness-audit.md",
   "docs/project/puerts-commercial-parity-verification-report.md",
+  ".generated-checks/commercial-final-acceptance/final-evidence-handoff.json",
+  ".generated-checks/commercial-final-acceptance/final-evidence-handoff.md",
 ]) {
   assert.match(index, new RegExp(escapeRegExp(evidencePath)), `验收索引必须列出证据文件：${evidencePath}`);
 }
+
+assert.match(index, /最终证据交接包/);
+assert.match(index, /自动门禁与人工\/外部证据边界/);
 
 assert.doesNotMatch(index, /MVP|demo 性质|可以最终验收完整商业级|完整最终商业级已完成/);
 

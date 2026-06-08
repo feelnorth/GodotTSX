@@ -44,11 +44,20 @@ npm run test:commercial-final-current-state
 npm run generate:commercial-final-evidence-package-checklist
 npm run test:commercial-final-evidence-package-checklist
 npm run preflight:commercial-final-evidence-package
+npm run report:commercial-final-evidence-handoff
+npm run test:commercial-final-evidence-handoff
 npm run validate:commercial-final-evidence-package
 npm run validate:native-runtime-backend-dependencies-closed
 npm run validate:native-v8-target-evidence-closed
 npm run validate:native-target-platform-evidence-closed
 npm run validate:commercial-final-closure
+```
+
+最终证据交接包用于查看自动门禁与人工/外部证据边界：
+
+```powershell
+npm run report:commercial-final-evidence-handoff
+npm run test:commercial-final-evidence-handoff
 ```
 
 按平台拆分验收时可执行：
@@ -101,6 +110,7 @@ npm run test:godot-android-embedded-export
 | --- | --- | --- |
 | `native-runtime-backend-dependencies` | 未闭合：缺少 V8/JSC 依赖证据 | `npm run validate:native-runtime-backend-dependencies-closed` |
 | `native-v8-target-evidence` | 未闭合：缺少 Windows/Android V8 目标运行证据 | `npm run validate:native-v8-target-evidence-closed` |
+| `native-jsc-target-evidence` | 未闭合：缺少 iOS/macOS JavaScriptCore 目标运行证据 | `npm run validate:native-jsc-target-evidence-closed` |
 | `native-target-platform-evidence` | 未闭合：缺少 iOS/macOS 目标设备或目标机证据 | `npm run validate:native-target-platform-evidence-closed` |
 
 ## 权威证据文件
@@ -113,6 +123,8 @@ npm run test:godot-android-embedded-export
 - `docs/project/puerts-commercial-parity-verification-report.md`
 - `.generated-checks/commercial-final-acceptance/commercial-final-acceptance-report.json`
 - `.generated-checks/commercial-final-acceptance/commercial-final-acceptance-report.md`
+- `.generated-checks/commercial-final-acceptance/final-evidence-handoff.json`
+- `.generated-checks/commercial-final-acceptance/final-evidence-handoff.md`
 
 ## 声明规则
 
