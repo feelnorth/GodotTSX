@@ -1,0 +1,163 @@
+#!/usr/bin/env node
+"use strict";
+
+const assert = require("node:assert/strict");
+const childProcess = require("node:child_process");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+
+const root = path.resolve(__dirname, "..");
+const packageJson = readJson(path.join(root, "package.json"));
+const tool = path.join(root, "tools", "commercial-final-acceptance-report", "bootstrap-final-evidence-env.cjs");
+const docPath = path.join(root, "docs", "project", "commercial-final-evidence-bootstrap.md");
+
+assert.equal(
+  packageJson.scripts["doctor:commercial-final-evidence"],
+  "node tools/commercial-final-acceptance-report/bootstrap-final-evidence-env.cjs",
+);
+assert.equal(
+  packageJson.scripts["test:commercial-final-evidence-bootstrap"],
+  "node tests/commercial-final-evidence-bootstrap-regression.cjs",
+);
+assert.match(
+  packageJson.scripts["test:commercial"],
+  /npm run test:commercial-final-evidence-bootstrap/,
+  "commercial gate must cover final evidence bootstrap.",
+);
+assert.ok(fs.existsSync(tool), "final evidence bootstrap tool must exist.");
+assert.ok(fs.existsSync(docPath), "final evidence bootstrap Chinese doc must exist.");
+
+const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-final-evidence-bootstrap-"));
+const sdkRoot = path.join(tmpRoot, "external");
+const reportDir = path.join(tmpRoot, "reports");
+createPartialV8Sdk(sdkRoot);
+
+const result = childProcess.spawnSync(process.execPath, [tool], {
+  cwd: root,
+  encoding: "utf8",
+  env: {
+    ...process.env,
+    JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_SEARCH_ROOTS: sdkRoot,
+    JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_REPORT_DIR: reportDir,
+  },
+});
+if (result.stdout) process.stdout.write(result.stdout);
+if (result.stderr) process.stderr.write(result.stderr);
+assert.equal(result.status, 0, result.stderr || result.stdout);
+
+const checkResult = childProcess.spawnSync(process.execPath, [tool, "--check"], {
+  cwd: root,
+  encoding: "utf8",
+  env: {
+    ...process.env,
+    JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_SEARCH_ROOTS: sdkRoot,
+    JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_REPORT_DIR: reportDir,
+  },
+});
+assert.equal(checkResult.status, 0, checkResult.stderr || checkResult.stdout);
+
+const report = readJson(path.join(reportDir, "final-evidence-bootstrap.json"));
+const markdown = fs.readFileSync(path.join(reportDir, "final-evidence-bootstrap.md"), "utf8");
+const powershell = fs.readFileSync(path.join(reportDir, "final-evidence-env.ps1"), "utf8");
+const doc = fs.readFileSync(docPath, "utf8");
+
+assert.equal(report.schemaVersion, 1);
+assert.equal(report.generatedBy, "tools/commercial-final-acceptance-report/bootstrap-final-evidence-env.cjs");
+assert.equal(report.canNotifyFinalAcceptance, false);
+assert.equal(report.suggestedEnvironment.JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS, sdkRoot);
+assert.match(report.suggestedEnvironment.JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR, /native-v8-target-evidence[\\/]input/);
+assert.match(report.suggestedEnvironment.JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR, /native-jsc-target-evidence[\\/]input/);
+assert.match(report.suggestedEnvironment.JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR, /native-target-platform-evidence[\\/]input/);
+assert.equal(report.dependencyScan.engines.v8.requiredTargets.androidArm64.dependencyStatus, "present");
+assert.equal(report.dependencyScan.engines.v8.requiredTargets.windowsX64.dependencyStatus, "missing");
+assert.equal(report.dependencyScan.engines.javascriptcore.commercialDependencyReady, false);
+assert.ok(
+  report.missingExternalEvidence.some(item => item.includes("V8 Windows x64")),
+  "bootstrap must keep Windows x64 V8 as external missing evidence.",
+);
+assert.ok(
+  report.missingExternalEvidence.some(item => item.includes("JavaScriptCore")),
+  "bootstrap must keep JavaScriptCore as external missing evidence.",
+);
+assert.ok(
+  report.nextCommands.includes("npm run preflight:commercial-final-evidence-package"),
+  "bootstrap must route back into preflight.",
+);
+assert.ok(
+  report.nextCommands.includes("npm run collect:native-v8-target-evidence"),
+  "bootstrap must include aggregate V8 target evidence collection.",
+);
+assert.ok(
+  report.nextCommands.includes("npm run collect:native-jsc-target-evidence"),
+  "bootstrap must include aggregate JSC target evidence collection.",
+);
+assert.ok(
+  report.nextCommands.includes("npm run collect:native-target-platform-evidence"),
+  "bootstrap must include aggregate native target evidence collection.",
+);
+
+assert.match(powershell, /\$env:JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS/);
+assert.match(powershell, /\$env:JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR/);
+assert.match(powershell, /New-Item -ItemType Directory -Force/);
+assert.match(markdown, /最终商业证据准备报告/);
+assert.match(markdown, /不能通知最终验收/);
+assert.match(markdown, /V8 Windows x64/);
+assert.match(markdown, /JavaScriptCore/);
+assert.match(doc, /最终商业证据准备/);
+assert.match(doc, /doctor:commercial-final-evidence/);
+assert.match(doc, /final-evidence-env\.ps1/);
+assert.doesNotMatch(`${markdown}\n${doc}`, /鏈|閿|涓嶅緱|鍟嗕笟/);
+assert.doesNotMatch(`${markdown}\n${doc}`, /MVP|demo|可以通知最终验收/);
+
+console.log("Commercial final evidence bootstrap regression passed.");
+
+function createPartialV8Sdk(base) {
+  const androidInclude = path.join(base, "android", "arm64-v8a", "include", "v8");
+  const androidLib = path.join(base, "android", "arm64-v8a", "v8");
+  const win32Include = path.join(base, "win32", "include", "v8");
+  const win32Lib = path.join(base, "win32", "libs");
+  fs.mkdirSync(path.join(androidInclude, "libplatform"), { recursive: true });
+  fs.mkdirSync(androidLib, { recursive: true });
+  fs.mkdirSync(path.join(win32Include, "libplatform"), { recursive: true });
+  fs.mkdirSync(win32Lib, { recursive: true });
+  fs.writeFileSync(path.join(androidInclude, "v8.h"), "/* fixture */\n", "utf8");
+  fs.writeFileSync(path.join(androidInclude, "libplatform", "libplatform.h"), "/* fixture */\n", "utf8");
+  fs.writeFileSync(path.join(win32Include, "v8.h"), "/* fixture */\n", "utf8");
+  fs.writeFileSync(path.join(win32Include, "libplatform", "libplatform.h"), "/* fixture */\n", "utf8");
+  writeArElfFixture(path.join(androidLib, "libv8_monolith.a"), 0xb7);
+  writeCoffArchiveFixture(path.join(win32Lib, "v8.dll.lib"), 0x14c);
+}
+
+function writeArElfFixture(file, machine) {
+  const elf = Buffer.alloc(64);
+  elf.writeUInt8(0x7f, 0);
+  elf.write("ELF", 1, "ascii");
+  elf.writeUInt8(2, 4);
+  elf.writeUInt8(1, 5);
+  elf.writeUInt16LE(machine, 18);
+  writeArchive(file, "v8.o/           ", elf);
+}
+
+function writeCoffArchiveFixture(file, machine) {
+  const coff = Buffer.alloc(20);
+  coff.writeUInt16LE(machine, 0);
+  coff.writeUInt16LE(1, 2);
+  writeArchive(file, "v8.obj/         ", coff);
+}
+
+function writeArchive(file, name, data) {
+  const header = Buffer.alloc(60, " ");
+  Buffer.from(name).copy(header, 0);
+  Buffer.from("0           ").copy(header, 16);
+  Buffer.from("0     ").copy(header, 28);
+  Buffer.from("0     ").copy(header, 34);
+  Buffer.from("100644  ").copy(header, 40);
+  Buffer.from(String(data.length).padEnd(10, " ")).copy(header, 48);
+  Buffer.from("`\n").copy(header, 58);
+  fs.writeFileSync(file, Buffer.concat([Buffer.from("!<arch>\n"), header, data]));
+}
+
+function readJson(filePath) {
+  return JSON.parse(fs.readFileSync(filePath, "utf8"));
+}

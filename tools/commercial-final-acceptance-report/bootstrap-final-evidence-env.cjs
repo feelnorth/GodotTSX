@@ -1,0 +1,313 @@
+#!/usr/bin/env node
+"use strict";
+
+const childProcess = require("node:child_process");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const root = path.resolve(__dirname, "..", "..");
+const outputDir = process.env.JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_REPORT_DIR
+  ? path.resolve(process.env.JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_REPORT_DIR)
+  : path.join(root, ".generated-checks", "commercial-final-acceptance");
+const outputJsonPath = path.join(outputDir, "final-evidence-bootstrap.json");
+const outputMarkdownPath = path.join(outputDir, "final-evidence-bootstrap.md");
+const outputPowerShellPath = path.join(outputDir, "final-evidence-env.ps1");
+
+main();
+
+function main() {
+  try {
+    const report = createReport();
+    const json = `${JSON.stringify(report, null, 2)}\n`;
+    const markdown = renderMarkdown(report);
+    const powershell = renderPowerShell(report);
+
+    if (process.argv.includes("--check")) {
+      assertFresh(outputJsonPath, json);
+      assertFresh(outputMarkdownPath, markdown);
+      assertFresh(outputPowerShellPath, powershell);
+      console.log("Commercial final evidence bootstrap is up to date.");
+      return;
+    }
+
+    fs.mkdirSync(outputDir, { recursive: true });
+    fs.writeFileSync(outputJsonPath, json, "utf8");
+    fs.writeFileSync(outputMarkdownPath, markdown, "utf8");
+    fs.writeFileSync(outputPowerShellPath, powershell, "utf8");
+    console.log(`Commercial final evidence bootstrap generated: ${relative(outputJsonPath)}`);
+    console.log(`Commercial final evidence bootstrap generated: ${relative(outputMarkdownPath)}`);
+    console.log(`Commercial final evidence bootstrap generated: ${relative(outputPowerShellPath)}`);
+  } catch (error) {
+    console.error(error && error.message ? error.message : String(error));
+    process.exit(1);
+  }
+}
+
+function createReport() {
+  const dependencyRoots = discoverDependencyRoots();
+  const dependencyScan = runDependencyScan(dependencyRoots);
+  const targetEvidence = inspectTargetEvidence();
+  const suggestedEnvironment = createSuggestedEnvironment(dependencyRoots, dependencyScan);
+  const missingExternalEvidence = createMissingEvidence(dependencyScan, targetEvidence);
+
+  return {
+    schemaVersion: 1,
+    generatedBy: "tools/commercial-final-acceptance-report/bootstrap-final-evidence-env.cjs",
+    canNotifyFinalAcceptance: false,
+    reason: "该报告只准备外部证据输入，不替代真实 SDK、设备、目标机或启动日志证据。",
+    dependencyRoots,
+    suggestedEnvironment,
+    dependencyScan,
+    targetEvidence,
+    missingExternalEvidence,
+    nextCommands: [
+      "npm run preflight:commercial-final-evidence-package",
+      "npm run generate:native-runtime-backend-dependencies",
+      "npm run validate:native-runtime-backend-dependencies-closed",
+      "npm run collect:native-v8-target-evidence",
+      "npm run validate:native-v8-target-evidence-closed",
+      "npm run collect:native-jsc-target-evidence",
+      "npm run validate:native-jsc-target-evidence-closed",
+      "npm run collect:native-target-platform-evidence",
+      "npm run validate:native-target-platform-evidence-closed",
+      "npm run validate:commercial-final-evidence-package",
+      "npm run validate:commercial-final-closure",
+    ],
+    generatedFiles: {
+      json: relative(outputJsonPath),
+      markdown: relative(outputMarkdownPath),
+      powershell: relative(outputPowerShellPath),
+    },
+  };
+}
+
+function discoverDependencyRoots() {
+  return unique([
+    ...splitPaths(process.env.JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS || ""),
+    ...splitPaths(process.env.JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_SEARCH_ROOTS || ""),
+  ])
+    .map(item => path.resolve(item))
+    .filter(item => fs.existsSync(item) && fs.statSync(item).isDirectory());
+}
+
+function runDependencyScan(dependencyRoots) {
+  const dependencyReportDir = path.join(outputDir, "bootstrap-native-runtime-backend-dependencies");
+  const scanner = path.join(root, "tools", "native-runtime-backend-dependencies", "scan-native-runtime-backend-dependencies.cjs");
+  const result = childProcess.spawnSync(process.execPath, [scanner], {
+    cwd: root,
+    encoding: "utf8",
+    env: {
+      ...process.env,
+      JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS: dependencyRoots.join(path.delimiter),
+      JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_REPORT_DIR: dependencyReportDir,
+    },
+    windowsHide: true,
+  });
+  if (result.stdout) process.stdout.write(result.stdout);
+  if (result.stderr) process.stderr.write(result.stderr);
+  if (result.error) throw result.error;
+  if (result.status !== 0) {
+    throw new Error(`native_runtime_dependency_scan_failed:${result.status}`);
+  }
+  return readJson(path.join(dependencyReportDir, "native-runtime-backend-dependencies.json"));
+}
+
+function inspectTargetEvidence() {
+  return {
+    v8: {
+      windowsRuntimeArtifact: inspectFile(".generated-checks/native-runtime-variant/windows-v8-project/build/windows-embedded-js/jsbradge_runtime.dll"),
+      androidRuntimeArtifact: inspectFile(".generated-checks/native-runtime-variant/android-v8-project/addons/jsbradge_runtime/bin/android/release/arm64/libjsbradge_runtime.so"),
+      androidApk: inspectFile(".generated-checks/native-runtime-variant/android-v8-project/build/android-embedded-js/JsBradge.apk"),
+      authorizedAndroidDevices: listAuthorizedAndroidDevices(),
+    },
+    javascriptcore: {
+      iosArtifact: inspectFile("godot-js-bridge-demo/build/ios-jsc/JsBradge.ipa"),
+      macosArtifact: inspectFile("godot-js-bridge-demo/build/macos-jsc/JsBradge.zip"),
+    },
+    nativeTarget: {
+      iosArtifact: inspectFile("godot-js-bridge-demo/build/ios-embedded-js/JsBradge.ipa"),
+      macosArtifact: inspectFile("godot-js-bridge-demo/build/macos-embedded-js/JsBradge.zip"),
+    },
+  };
+}
+
+function createSuggestedEnvironment(dependencyRoots, dependencyScan) {
+  const v8 = dependencyScan.engines?.v8 || {};
+  const androidLib = first(v8.requiredTargets?.androidArm64?.libraries);
+  const windowsLib = first(v8.requiredTargets?.windowsX64?.libraries);
+  const androidInclude = findExistingSubdir(dependencyRoots, ["android", "arm64-v8a", "include", "v8"]);
+  const windowsInclude = findExistingSubdir(dependencyRoots, ["win64", "include", "v8"])
+    || findExistingSubdir(dependencyRoots, ["windows", "x64", "include", "v8"])
+    || findExistingSubdir(dependencyRoots, ["x64", "include", "v8"]);
+
+  const env = {
+    JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS: dependencyRoots.join(path.delimiter),
+    JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR: path.join(root, ".generated-checks", "native-v8-target-evidence", "input"),
+    JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR: path.join(root, ".generated-checks", "native-jsc-target-evidence", "input"),
+    JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR: path.join(root, ".generated-checks", "native-target-platform-evidence", "input"),
+  };
+
+  if (androidInclude || windowsInclude) {
+    env.JSBRADGE_V8_INCLUDE_DIR = androidInclude || windowsInclude;
+  }
+  if (androidLib) {
+    env.JSBRADGE_V8_ANDROID_LIB_DIR = path.dirname(resolveEvidencePath(androidLib));
+  }
+  if (windowsLib) {
+    env.JSBRADGE_V8_WINDOWS_LIB_DIR = path.dirname(resolveEvidencePath(windowsLib));
+  }
+  if (androidLib || windowsLib) {
+    env.JSBRADGE_V8_LIBS = androidLib ? "v8_monolith" : path.basename(windowsLib, ".lib");
+  }
+
+  return env;
+}
+
+function createMissingEvidence(dependencyScan, targetEvidence) {
+  const missing = [];
+  const v8 = dependencyScan.engines?.v8;
+  if (v8?.requiredTargets?.windowsX64?.dependencyStatus !== "present") {
+    missing.push("V8 Windows x64 SDK：需要 v8.h、libplatform.h 和 Windows x64 COFF/PE 可链接库。");
+  }
+  if (v8?.requiredTargets?.androidArm64?.dependencyStatus !== "present") {
+    missing.push("V8 Android arm64-v8a SDK：需要 arm64-v8a 的 libv8_monolith.a。");
+  }
+  if (dependencyScan.engines?.javascriptcore?.commercialDependencyReady !== true) {
+    missing.push("JavaScriptCore SDK：需要 JavaScriptCore.framework、JavaScriptCore.h、JSContextRef.h 和 x64+arm64 Mach-O framework binary。");
+  }
+  if (!targetEvidence.v8.windowsRuntimeArtifact.exists) {
+    missing.push("V8 Windows target evidence：缺少 Windows V8 runtime artifact 和 runtimeBackend=v8 启动日志。");
+  }
+  if (!targetEvidence.v8.androidRuntimeArtifact.exists || !targetEvidence.v8.androidApk.exists || targetEvidence.v8.authorizedAndroidDevices.length === 0) {
+    missing.push("V8 Android target evidence：需要 Android V8 APK、runtime artifact、授权设备和 TS dispatch smoke 日志。");
+  }
+  if (!targetEvidence.javascriptcore.iosArtifact.exists || !targetEvidence.javascriptcore.macosArtifact.exists) {
+    missing.push("JavaScriptCore target evidence：需要 iOS/macOS JSC 构建产物和 runtimeBackend=javascriptcore 启动日志。");
+  }
+  if (!targetEvidence.nativeTarget.iosArtifact.exists || !targetEvidence.nativeTarget.macosArtifact.exists) {
+    missing.push("iOS/macOS native target evidence：需要默认 quickjs-ng 的 iOS/macOS 产物、目标运行日志和 TS dispatch smoke。");
+  }
+  return unique(missing);
+}
+
+function listAuthorizedAndroidDevices() {
+  const adb = process.env.ADB_BIN || "adb";
+  const result = childProcess.spawnSync(adb, ["devices"], {
+    cwd: root,
+    encoding: "utf8",
+    timeout: 10000,
+    windowsHide: true,
+  });
+  if (result.error || result.status !== 0) {
+    return [];
+  }
+  return result.stdout
+    .split(/\r?\n/)
+    .map(line => line.trim())
+    .filter(line => line && !line.startsWith("List of devices"))
+    .map(line => line.split(/\s+/))
+    .filter(([, state]) => state === "device")
+    .map(([serial]) => serial);
+}
+
+function renderMarkdown(report) {
+  return [
+    "# 最终商业证据准备报告",
+    "",
+    "> 本报告只负责准备最终证据输入，不会把缺失的 SDK、设备、目标机或启动日志伪造成闭合证据。",
+    "",
+    `- 能否通知最终验收：${report.canNotifyFinalAcceptance ? "可以" : "不能通知最终验收"}`,
+    `- 依赖根目录：${report.dependencyRoots.length > 0 ? report.dependencyRoots.map(item => `\`${item}\``).join("；") : "未发现"}`,
+    "",
+    "## 建议环境变量",
+    "",
+    ...Object.entries(report.suggestedEnvironment).map(([name, value]) => `- \`${name}\` = \`${value}\``),
+    "",
+    "## 缺失外部证据",
+    "",
+    ...(report.missingExternalEvidence.length > 0
+      ? report.missingExternalEvidence.map(item => `- ${item}`)
+      : ["- 未发现缺失项；仍需运行最终严格闭合命令确认。"]),
+    "",
+    "## 后续命令",
+    "",
+    ...report.nextCommands.map(command => `- \`${command}\``),
+    "",
+  ].join("\n");
+}
+
+function renderPowerShell(report) {
+  return [
+    "# Generated by JsBradge commercial final evidence bootstrap.",
+    "# Run this in the same PowerShell session before collecting final external evidence.",
+    ...Object.entries(report.suggestedEnvironment).map(([name, value]) => `$env:${name}='${escapePowerShell(value)}'`),
+    "",
+    ...[
+      "JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR",
+      "JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR",
+      "JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR",
+    ]
+      .filter(name => report.suggestedEnvironment[name])
+      .map(name => `New-Item -ItemType Directory -Force $env:${name} | Out-Null`),
+    "",
+    "npm run preflight:commercial-final-evidence-package",
+    "",
+  ].join("\n");
+}
+
+function inspectFile(relativePath) {
+  const absolute = path.join(root, relativePath);
+  return {
+    path: relativePath.replace(/\\/g, "/"),
+    exists: fs.existsSync(absolute) && fs.statSync(absolute).isFile(),
+    sizeBytes: fs.existsSync(absolute) && fs.statSync(absolute).isFile() ? fs.statSync(absolute).size : 0,
+  };
+}
+
+function findExistingSubdir(roots, parts) {
+  for (const item of roots) {
+    const candidate = path.join(item, ...parts);
+    if (fs.existsSync(path.join(candidate, "v8.h")) && fs.existsSync(path.join(candidate, "libplatform", "libplatform.h"))) {
+      return candidate;
+    }
+  }
+  return "";
+}
+
+function splitPaths(value) {
+  return String(value || "").split(path.delimiter).map(item => item.trim()).filter(Boolean);
+}
+
+function resolveEvidencePath(filePath) {
+  return path.isAbsolute(filePath) ? filePath : path.join(root, filePath);
+}
+
+function first(items) {
+  return Array.isArray(items) && items.length > 0 ? items[0] : "";
+}
+
+function unique(items) {
+  return [...new Set(items.filter(Boolean))];
+}
+
+function readJson(filePath) {
+  return JSON.parse(fs.readFileSync(filePath, "utf8"));
+}
+
+function assertFresh(filePath, expected) {
+  if (!fs.existsSync(filePath)) {
+    throw new Error(`Commercial final evidence bootstrap is missing: ${relative(filePath)}`);
+  }
+  const actual = fs.readFileSync(filePath, "utf8");
+  if (actual !== expected) {
+    throw new Error(`Commercial final evidence bootstrap is stale: ${relative(filePath)}`);
+  }
+}
+
+function escapePowerShell(value) {
+  return String(value).replace(/'/g, "''");
+}
+
+function relative(filePath) {
+  return path.relative(root, path.resolve(filePath)).replace(/\\/g, "/");
+}
