@@ -36,6 +36,7 @@ assert.equal(report.computedFinalClosureReadiness.finalCommercialEvidenceReady, 
 assert.deepEqual(report.computedFinalClosureReadiness.blockingEvidence, [
   "native-runtime-backend-dependencies",
   "native-v8-target-evidence",
+  "native-jsc-target-evidence",
   "native-target-platform-evidence",
 ]);
 assert.deepEqual(report.computedFinalClosureReadiness.claimConsistency, {

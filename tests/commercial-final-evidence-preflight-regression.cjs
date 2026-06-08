@@ -24,6 +24,7 @@ const result = childProcess.spawnSync(process.execPath, [preflight], {
     JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS: "",
     JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_REPORT_DIR: "",
     JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR: "",
+    JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR: "",
     JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR: "",
   },
 });
@@ -34,6 +35,7 @@ assert.match(output, /最终商业证据预检未通过/);
 assert.match(output, /JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS/);
 assert.match(output, /JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_REPORT_DIR/);
 assert.match(output, /JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR/);
+assert.match(output, /JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR/);
 assert.match(output, /JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR/);
 assert.match(output, /current-baseline-manual-recheck=closed/);
 assert.match(output, /npm run collect:native-v8-target-evidence/);
@@ -42,6 +44,8 @@ assert.match(output, /npm run collect:native-v8-android-device-evidence/);
 assert.match(output, /npm run collect:native-target-platform-evidence/);
 assert.match(output, /npm run collect:native-target-ios-evidence/);
 assert.match(output, /npm run collect:native-target-macos-evidence/);
+assert.match(output, /npm run collect:native-jsc-target-evidence/);
+assert.match(output, /runtimeBackend=javascriptcore/);
 assert.match(output, /Windows x64/);
 assert.match(output, /Android arm64-v8a/);
 assert.match(output, /targetArchitecture=x64/);

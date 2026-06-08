@@ -44,6 +44,7 @@ assert.deepEqual(checklist.requiredEvidenceGroups.map(group => group.id), [
   "current-baseline-manual-recheck",
   "native-runtime-backend-dependencies",
   "native-v8-target-evidence",
+  "native-jsc-target-evidence",
   "native-target-platform-evidence",
 ]);
 
@@ -86,6 +87,16 @@ assert.match(targetGroup.acceptanceCriterion, /targetArchitecture=universal/);
 assert.match(targetGroup.acceptanceCriterion, /\.app/);
 assert.match(targetGroup.acceptanceCriterion, /Mach-O/);
 
+const jscGroup = checklist.requiredEvidenceGroups.find(group => group.id === "native-jsc-target-evidence");
+assert.ok(jscGroup.requiredInputs.includes("JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR"));
+assert.equal(jscGroup.strictClosureCommand, "npm run validate:native-jsc-target-evidence-closed");
+assert.deepEqual(jscGroup.requiredPlatforms, ["ios", "macos"]);
+assert.ok(jscGroup.requiredCommands.includes("npm run collect:native-jsc-target-evidence"));
+assert.ok(jscGroup.requiredCommands.includes("npm run validate:native-jsc-target-evidence"));
+assert.match(jscGroup.acceptanceCriterion, /JavaScriptCore/);
+assert.match(jscGroup.acceptanceCriterion, /runtimeBackend=javascriptcore/);
+assert.match(jscGroup.acceptanceCriterion, /TS dispatch smoke/);
+
 const markdown = fs.readFileSync(path.join(root, checklistMarkdownPath), "utf8");
 const checklistText = `${JSON.stringify(checklist)}\n${markdown}`;
 const mojibakePattern = /�|锟|鍟|鍘|鍚|绔|涓|闈|瀹|瑕|鏍|戠|乄|丄|乵|銆|€|寰|鎶|鏈|楠|闂|鐪|鍙|鏄|鍚|缂|璇|鐢|妫|浣|瑙|杩|绡|鐩|鏃|灏|宸|鍩|绾|绋|澶/u;
@@ -97,6 +108,9 @@ assert.match(markdown, /native-v8-target-evidence/);
 assert.match(markdown, /npm run collect:native-v8-windows-target-evidence/);
 assert.match(markdown, /npm run collect:native-v8-android-device-evidence/);
 assert.match(markdown, /native-target-platform-evidence/);
+assert.match(markdown, /native-jsc-target-evidence/);
+assert.match(markdown, /npm run collect:native-jsc-target-evidence/);
+assert.match(markdown, /runtimeBackend=javascriptcore/);
 assert.match(markdown, /npm run collect:native-target-ios-evidence/);
 assert.match(markdown, /npm run collect:native-target-macos-evidence/);
 assert.match(markdown, /Windows x64/);

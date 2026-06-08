@@ -42,6 +42,7 @@ assert.deepEqual(report.conclusion.finalBlockers, [
 assert.deepEqual(report.conclusion.finalEvidenceBlockers, [
   "native-runtime-backend-dependencies",
   "native-v8-target-evidence",
+  "native-jsc-target-evidence",
   "native-target-platform-evidence",
 ]);
 assert.deepEqual(report.conclusion.closedBaselinePlatforms, [
@@ -56,10 +57,12 @@ assert.equal(report.computedFinalClosureReadiness.finalCommercialEvidenceReady, 
 assert.deepEqual(report.computedFinalClosureReadiness.blockingEvidence, [
   "native-runtime-backend-dependencies",
   "native-v8-target-evidence",
+  "native-jsc-target-evidence",
   "native-target-platform-evidence",
 ]);
 assert.equal(report.computedFinalClosureReadiness.gates.nativeRuntimeBackendDependencies.closed, false);
 assert.equal(report.computedFinalClosureReadiness.gates.nativeV8TargetEvidence.closed, false);
+assert.equal(report.computedFinalClosureReadiness.gates.nativeJscTargetEvidence.closed, false);
 assert.equal(report.computedFinalClosureReadiness.gates.nativeRuntimeBackendImplementation.closed, true);
 assert.equal(report.computedFinalClosureReadiness.gates.nativeTargetPlatformEvidence.closed, false);
 assert.deepEqual(report.computedFinalClosureReadiness.claimConsistency, {
@@ -89,6 +92,7 @@ for (const gate of [
   "test:native-runtime-backend-dependencies",
   "test:native-runtime-variant-staging-report",
   "test:native-v8-target-evidence",
+  "test:native-jsc-target-evidence",
   "test:native-runtime-build-toolchain",
   "test:godot-native-runtime-stability",
   "test:godot-native-runtime-soak",
@@ -199,6 +203,22 @@ assert.ok(report.sourceEvidenceChecks.some(item =>
   item.details.kind === "native-v8-target-evidence" &&
   item.details.gate === "test:native-v8-target-evidence" &&
   item.details.finalV8TargetEvidenceClosed === false,
+));
+
+assert.ok(report.nativeJscTargetEvidenceReport, "final report must include nativeJscTargetEvidenceReport.");
+assert.equal(report.nativeJscTargetEvidenceReport.schemaVersion, 1);
+assert.equal(
+  report.nativeJscTargetEvidenceReport.generatedBy,
+  "tools/native-jsc-target-evidence/validate-evidence.cjs",
+);
+assert.equal(report.nativeJscTargetEvidenceReport.finalJscTargetEvidenceClosed, false);
+assert.equal(report.nativeJscTargetEvidenceReport.platforms.ios.closed, false);
+assert.equal(report.nativeJscTargetEvidenceReport.platforms.macos.closed, false);
+assert.ok(report.sourceEvidenceChecks.some(item =>
+  item.id === "native-jsc-target-evidence" &&
+  item.details.kind === "native-jsc-target-evidence" &&
+  item.details.gate === "test:native-jsc-target-evidence" &&
+  item.details.finalJscTargetEvidenceClosed === false,
 ));
 
 assert.ok(report.nativeRuntimeVariantStagingReport, "final report must include nativeRuntimeVariantStagingReport.");
@@ -461,8 +481,9 @@ assert.match(markdown, /## 原生 JS Runtime 后端依赖探测/);
 assert.match(markdown, /test:native-runtime-backend-dependencies/);
 assert.match(markdown, /最终证据闭合计算/);
 assert.match(markdown, /finalCommercialEvidenceReady=false/);
-assert.match(markdown, /最终证据阻断项列表：native-runtime-backend-dependencies、native-v8-target-evidence、native-target-platform-evidence/);
+assert.match(markdown, /最终证据阻断项列表：native-runtime-backend-dependencies、native-v8-target-evidence、native-jsc-target-evidence、native-target-platform-evidence/);
 assert.match(markdown, /native-runtime-backend-dependencies/);
+assert.match(markdown, /native-jsc-target-evidence/);
 assert.match(markdown, /native-target-platform-evidence/);
 assert.match(markdown, /Android V8 staging/);
 assert.match(markdown, /target-launch-log/);
@@ -485,6 +506,7 @@ const restoredDefaultReport = readJson(reportJsonPath);
 assert.deepEqual(restoredDefaultReport.computedFinalClosureReadiness.blockingEvidence, [
   "native-runtime-backend-dependencies",
   "native-v8-target-evidence",
+  "native-jsc-target-evidence",
   "native-target-platform-evidence",
 ]);
 assert.equal(restoredDefaultReport.nativeRuntimeBackendDependencyReport.finalCommercialDependencyClosed, false);

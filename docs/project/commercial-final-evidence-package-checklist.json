@@ -65,6 +65,24 @@
       "acceptanceCriterion": "Windows/Android 均有 V8 构建产物、artifact SHA256、runtimeBackend=v8 启动日志和 TS dispatch smoke；Windows 证据必须为 targetArchitecture=x64 且 SDK 库为 COFF/PE x64，Android 证据必须为 targetArchitecture=arm64-v8a 且 SDK 库为 ar/ELF arm64。"
     },
     {
+      "id": "native-jsc-target-evidence",
+      "title": "JavaScriptCore 目标运行证据",
+      "requiredInputs": [
+        "JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR"
+      ],
+      "requiredPlatforms": [
+        "ios",
+        "macos"
+      ],
+      "requiredCommands": [
+        "npm run collect:native-jsc-target-evidence",
+        "npm run validate:native-jsc-target-evidence",
+        "npm run validate:native-jsc-target-evidence-closed"
+      ],
+      "strictClosureCommand": "npm run validate:native-jsc-target-evidence-closed",
+      "acceptanceCriterion": "iOS/macOS 均有 JavaScriptCore 目标启动记录、artifact SHA256、runtimeBackend=javascriptcore 启动日志和 TS dispatch smoke；iOS 证据必须为 targetArchitecture=arm64 且 .ipa 内 .app 可执行文件为 arm64 Mach-O，macOS 证据必须为 targetArchitecture=universal 且 .app/Contents/MacOS 可执行文件为 x64+arm64 Mach-O。"
+    },
+    {
       "id": "native-target-platform-evidence",
       "title": "iOS/macOS 目标平台证据",
       "requiredInputs": [

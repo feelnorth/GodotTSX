@@ -44,6 +44,18 @@ const requirements = [
     acceptanceCriterion: "Windows/Android 均有 V8 构建产物、artifact SHA256、runtimeBackend=v8 启动日志和 TS dispatch smoke；Windows 证据必须为 targetArchitecture=x64，Android 证据必须为 targetArchitecture=arm64-v8a。",
   },
   {
+    id: "native-jsc-target-evidence",
+    inputs: [
+      "JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR",
+    ],
+    commands: [
+      "npm run collect:native-jsc-target-evidence",
+      "npm run validate:native-jsc-target-evidence",
+      "npm run validate:native-jsc-target-evidence-closed",
+    ],
+    acceptanceCriterion: "iOS/macOS 均有 JavaScriptCore 目标启动记录、artifact SHA256、runtimeBackend=javascriptcore 启动日志和 TS dispatch smoke；iOS 证据必须为 targetArchitecture=arm64，macOS 证据必须为 targetArchitecture=universal。",
+  },
+  {
     id: "native-target-platform-evidence",
     inputs: [
       "JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR",

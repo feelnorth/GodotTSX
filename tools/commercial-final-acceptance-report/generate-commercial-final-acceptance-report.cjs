@@ -21,6 +21,7 @@ const nativeImplementationReportPath = ".generated-checks/native-runtime-backend
 const nativeBuildToolchainReportPath = ".generated-checks/native-runtime-build-toolchain/native-runtime-build-toolchain.json";
 const nativeRuntimeVariantStagingReportPath = ".generated-checks/native-runtime-variant/native-runtime-variant-staging-report.json";
 const nativeV8TargetEvidenceReportPath = ".generated-checks/native-v8-target-evidence/native-v8-target-evidence-report.json";
+const nativeJscTargetEvidenceReportPath = ".generated-checks/native-jsc-target-evidence/native-jsc-target-evidence-report.json";
 const nativeTargetEvidenceReportPath = ".generated-checks/native-target-platform-evidence/native-target-platform-evidence-report.json";
 const packageJson = readJson("package.json");
 const boundary = readJson(boundaryPath);
@@ -36,6 +37,7 @@ async function main() {
   refreshNativeRuntimeBuildToolchainReport();
   refreshNativeRuntimeVariantStagingReport();
   refreshNativeV8TargetEvidenceReport();
+  refreshNativeJscTargetEvidenceReport();
   refreshNativeTargetPlatformEvidenceReport();
   const nativeRuntimeBackendCapabilities = await loadNativeRuntimeBackendCapabilities();
   const nativeRuntimeBackendDependencyReport = readJson(nativeDependencyReportPath);
@@ -43,6 +45,7 @@ async function main() {
   const nativeRuntimeBuildToolchainReport = readJson(nativeBuildToolchainReportPath);
   const nativeRuntimeVariantStagingReport = readJson(nativeRuntimeVariantStagingReportPath);
   const nativeV8TargetEvidenceReport = readJson(nativeV8TargetEvidenceReportPath);
+  const nativeJscTargetEvidenceReport = readJson(nativeJscTargetEvidenceReportPath);
   const nativeTargetPlatformEvidenceReport = readJson(nativeTargetEvidenceReportPath);
   const report = createReport(
     nativeRuntimeBackendCapabilities,
@@ -51,6 +54,7 @@ async function main() {
     nativeRuntimeBuildToolchainReport,
     nativeRuntimeVariantStagingReport,
     nativeV8TargetEvidenceReport,
+    nativeJscTargetEvidenceReport,
     nativeTargetPlatformEvidenceReport,
   );
   const json = `${JSON.stringify(report, null, 2)}\n`;
@@ -76,6 +80,7 @@ function createReport(
   nativeRuntimeBuildToolchainReport,
   nativeRuntimeVariantStagingReport,
   nativeV8TargetEvidenceReport,
+  nativeJscTargetEvidenceReport,
   nativeTargetPlatformEvidenceReport,
 ) {
   validateBoundary();
@@ -104,12 +109,14 @@ function createReport(
     inspectNativeRuntimeBuildToolchainReport(nativeRuntimeBuildToolchainReport),
     inspectNativeRuntimeVariantStagingReport(nativeRuntimeVariantStagingReport),
     inspectNativeV8TargetEvidenceReport(nativeV8TargetEvidenceReport),
+    inspectNativeJscTargetEvidenceReport(nativeJscTargetEvidenceReport),
     inspectNativeTargetEvidenceReport(nativeTargetPlatformEvidenceReport),
   ];
   const computedFinalClosureReadiness = computeFinalClosureReadiness(
     nativeRuntimeBackendDependencyReport,
     nativeRuntimeBackendImplementationReport,
     nativeV8TargetEvidenceReport,
+    nativeJscTargetEvidenceReport,
     nativeTargetPlatformEvidenceReport,
   );
 
@@ -141,6 +148,7 @@ function createReport(
     nativeRuntimeBuildToolchainReport,
     nativeRuntimeVariantStagingReport,
     nativeV8TargetEvidenceReport,
+    nativeJscTargetEvidenceReport,
     nativeTargetPlatformEvidenceReport,
     computedFinalClosureReadiness,
     requirementAudit: buildRequirementAudit(sourceEvidenceChecks),
@@ -155,6 +163,7 @@ function computeFinalClosureReadiness(
   nativeRuntimeBackendDependencyReport,
   nativeRuntimeBackendImplementationReport,
   nativeV8TargetEvidenceReport,
+  nativeJscTargetEvidenceReport,
   nativeTargetPlatformEvidenceReport,
 ) {
   const gates = {
@@ -172,6 +181,13 @@ function computeFinalClosureReadiness(
       id: "native-v8-target-evidence",
       closed: nativeV8TargetEvidenceReport.finalV8TargetEvidenceClosed === true,
       blocking: Object.entries(nativeV8TargetEvidenceReport.platforms ?? {})
+        .filter(([, platform]) => !platform.closed)
+        .map(([platform]) => platform),
+    },
+    nativeJscTargetEvidence: {
+      id: "native-jsc-target-evidence",
+      closed: nativeJscTargetEvidenceReport.finalJscTargetEvidenceClosed === true,
+      blocking: Object.entries(nativeJscTargetEvidenceReport.platforms ?? {})
         .filter(([, platform]) => !platform.closed)
         .map(([platform]) => platform),
     },
@@ -250,6 +266,7 @@ function buildAutomaticGatePlan() {
     "test:native-runtime-build-toolchain",
     "test:native-runtime-variant-staging-report",
     "test:native-v8-target-evidence",
+    "test:native-jsc-target-evidence",
     "test:macos-embedded-runtime",
     "test:godot-native-runtime-stability",
     "test:godot-native-runtime-soak",
@@ -575,6 +592,32 @@ function inspectNativeV8TargetEvidenceReport(report) {
   };
 }
 
+function inspectNativeJscTargetEvidenceReport(report) {
+  if (report.schemaVersion !== 1) {
+    throw new Error("Native JSC target evidence report schemaVersion must be 1.");
+  }
+  if (report.generatedBy !== "tools/native-jsc-target-evidence/validate-evidence.cjs") {
+    throw new Error("Native JSC target evidence report must be generated by validate-evidence.cjs.");
+  }
+  if (!report.platforms || !report.platforms.ios || !report.platforms.macos) {
+    throw new Error("Native JSC target evidence report must include ios and macos platform summaries.");
+  }
+
+  return {
+    id: "native-jsc-target-evidence",
+    path: nativeJscTargetEvidenceReportPath,
+    exists: true,
+    details: {
+      kind: "native-jsc-target-evidence",
+      gate: "test:native-jsc-target-evidence",
+      finalJscTargetEvidenceClosed: report.finalJscTargetEvidenceClosed,
+      iosClosed: report.platforms.ios.closed,
+      macosClosed: report.platforms.macos.closed,
+      templateCheckOnly: report.templateCheckOnly === true,
+    },
+  };
+}
+
 function inspectNativeRuntimeVariantStagingReport(report) {
   if (report.schemaVersion !== 1) {
     throw new Error("Native runtime variant staging report schemaVersion must be 1.");
@@ -781,6 +824,14 @@ function renderMarkdown(model) {
     `- blockingReasons：${model.nativeRuntimeBuildToolchainReport.blockingReasons.join("、") || "无"}`,
     "- 若该项为否，不得声明 native runtime 源码变更已通过真实二进制重编译。",
     "",
+    "## JavaScriptCore 目标运行证据包",
+    "",
+    "- 门禁：`test:native-jsc-target-evidence`",
+    `- iOS JSC 证据闭合：${model.nativeJscTargetEvidenceReport.platforms.ios.closed ? "是" : "否"}`,
+    `- macOS JSC 证据闭合：${model.nativeJscTargetEvidenceReport.platforms.macos.closed ? "是" : "否"}`,
+    `- JavaScriptCore 目标证据最终闭合：${model.nativeJscTargetEvidenceReport.finalJscTargetEvidenceClosed ? "是" : "否"}`,
+    "- 必须包含 runtimeBackend=javascriptcore、runtimeKind=embedded-js 和 TS dispatch smoke。",
+    "",
     "## 原生目标平台证据包",
     "",
     `- 门禁：\`test:native-target-platform-evidence\``,
@@ -873,6 +924,23 @@ function refreshNativeV8TargetEvidenceReport() {
   if (result.error) throw result.error;
   if (result.status !== 0) {
     throw new Error("Native V8 target evidence report generation failed.");
+  }
+}
+
+function refreshNativeJscTargetEvidenceReport() {
+  const validator = path.join(root, "tools", "native-jsc-target-evidence", "validate-evidence.cjs");
+  const validatorArgs = process.env.JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR
+    ? [validator, process.env.JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR]
+    : [validator, "--template-check"];
+  const result = childProcess.spawnSync(process.execPath, validatorArgs, {
+    cwd: root,
+    encoding: "utf8",
+  });
+  if (result.stdout) process.stdout.write(result.stdout);
+  if (result.stderr) process.stderr.write(result.stderr);
+  if (result.error) throw result.error;
+  if (result.status !== 0) {
+    throw new Error("Native JSC target evidence report generation failed.");
   }
 }
 

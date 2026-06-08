@@ -1,0 +1,169 @@
+#!/usr/bin/env node
+"use strict";
+
+const assert = require("node:assert/strict");
+const childProcess = require("node:child_process");
+const crypto = require("node:crypto");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+
+const root = path.resolve(__dirname, "..");
+const packageJson = readJson("package.json");
+const validator = path.join(root, "tools", "native-jsc-target-evidence", "validate-evidence.cjs");
+const collector = path.join(root, "tools", "native-jsc-target-evidence", "collect-evidence.cjs");
+const strictGate = path.join(root, "tools", "native-jsc-target-evidence", "assert-evidence-closed.cjs");
+const templateJsonPath = "docs/project/native-jsc-target-evidence-template.json";
+const templateMarkdownPath = "docs/project/native-jsc-target-evidence.md";
+const reportJsonPath = ".generated-checks/native-jsc-target-evidence/native-jsc-target-evidence-report.json";
+
+assert.equal(packageJson.scripts["collect:native-jsc-target-evidence"], "node tools/native-jsc-target-evidence/collect-evidence.cjs");
+assert.equal(packageJson.scripts["validate:native-jsc-target-evidence"], "node tools/native-jsc-target-evidence/validate-evidence.cjs");
+assert.equal(packageJson.scripts["validate:native-jsc-target-evidence-closed"], "node tools/native-jsc-target-evidence/assert-evidence-closed.cjs");
+assert.equal(
+  packageJson.scripts["test:native-jsc-target-evidence"],
+  "node tools/native-jsc-target-evidence/validate-evidence.cjs --template-check && node tests/native-jsc-target-evidence-regression.cjs && node tests/native-jsc-target-evidence-strict-regression.cjs",
+);
+assert.ok(fs.existsSync(validator), "native JSC target evidence validator must exist.");
+assert.ok(fs.existsSync(collector), "native JSC target evidence collector must exist.");
+assert.ok(fs.existsSync(strictGate), "native JSC target strict gate must exist.");
+assert.ok(fs.existsSync(path.join(root, templateJsonPath)), "native JSC target evidence JSON template must exist.");
+assert.ok(fs.existsSync(path.join(root, templateMarkdownPath)), "native JSC target evidence documentation must exist.");
+
+const template = readJson(templateJsonPath);
+assert.equal(template.schemaVersion, 1);
+assert.equal(template.templateOnly, true);
+assert.deepEqual(template.platformsRequiredForJscClosure, ["ios", "macos"]);
+assert.ok(template.requiredFields.includes("startupDiagnostics.runtimeBackend.engine"));
+assert.ok(template.requiredFields.includes("tsDispatchSmoke.observedTsHandler"));
+
+const templateResult = childProcess.spawnSync(process.execPath, [validator, "--template-check"], {
+  cwd: root,
+  encoding: "utf8",
+});
+assert.equal(templateResult.status, 0, templateResult.stderr || templateResult.stdout);
+const templateReport = readJson(reportJsonPath);
+assert.equal(templateReport.finalJscTargetEvidenceClosed, false);
+assert.equal(templateReport.platforms.ios.closed, false);
+assert.equal(templateReport.platforms.macos.closed, false);
+
+const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-jsc-target-evidence-"));
+const evidenceDir = path.join(tmpRoot, "evidence");
+const logsDir = path.join(tmpRoot, "logs");
+fs.mkdirSync(evidenceDir, { recursive: true });
+fs.mkdirSync(logsDir, { recursive: true });
+
+const iosArtifact = path.join(tmpRoot, "JsBradge.ipa");
+const macosArtifact = path.join(tmpRoot, "JsBradge.zip");
+writeZipFixture(iosArtifact, [["Payload/JsBradge.app/JsBradge", machoThin(0x0100000c)]]);
+writeZipFixture(macosArtifact, [["JsBradge.app/Contents/MacOS/JsBradge", machoFat([0x01000007, 0x0100000c])]]);
+const startupSummaryLine = "[jsbradge-startup-summary] runtimeBackend=javascriptcore runtimeKind=embedded-js";
+const tsSmokeLine = "[jsbradge-ts-dispatch-smoke] ok=true event=basketball-shoot handler=BasketballController.onPointerPressed";
+const iosLog = path.join(logsDir, "ios-jsc-startup.log");
+const macosLog = path.join(logsDir, "macos-jsc-startup.log");
+fs.writeFileSync(iosLog, `${startupSummaryLine}\n${tsSmokeLine}\n`, "utf8");
+fs.writeFileSync(macosLog, `${startupSummaryLine}\n${tsSmokeLine}\n`, "utf8");
+
+for (const [platform, artifact, logPath, model, osVersion, runnerName] of [
+  ["ios", iosArtifact, iosLog, "iPhone JSC fixture", "iOS 18.0", "macOS runner fixture"],
+  ["macos", macosArtifact, macosLog, "Mac JSC fixture", "macOS 15.0", "macOS runner fixture"],
+]) {
+  const result = childProcess.spawnSync(process.execPath, [
+    collector,
+    "--platform", platform,
+    "--artifact", artifact,
+    "--startup-log", logPath,
+    "--device-model", model,
+    "--os-version", osVersion,
+    "--runner", runnerName,
+    "--output-dir", evidenceDir,
+  ], {
+    cwd: root,
+    encoding: "utf8",
+  });
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+}
+
+const validationResult = childProcess.spawnSync(process.execPath, [validator, evidenceDir], {
+  cwd: root,
+  encoding: "utf8",
+});
+assert.equal(validationResult.status, 0, validationResult.stderr || validationResult.stdout);
+const report = readJson(reportJsonPath);
+assert.equal(report.finalJscTargetEvidenceClosed, true);
+assert.equal(report.platforms.ios.closed, true);
+assert.equal(report.platforms.ios.startupDiagnostics.runtimeBackend.engine, "javascriptcore");
+assert.equal(report.platforms.ios.targetArchitecture, "arm64");
+assert.equal(report.platforms.macos.closed, true);
+assert.equal(report.platforms.macos.startupDiagnostics.runtimeBackend.engine, "javascriptcore");
+assert.equal(report.platforms.macos.targetArchitecture, "universal");
+
+const badLog = path.join(logsDir, "quickjs-startup.log");
+fs.writeFileSync(badLog, "[jsbradge-startup-summary] runtimeBackend=quickjs-ng runtimeKind=embedded-js\n", "utf8");
+const badResult = childProcess.spawnSync(process.execPath, [
+  collector,
+  "--platform", "ios",
+  "--artifact", iosArtifact,
+  "--startup-log", badLog,
+  "--device-model", "iPhone JSC fixture",
+  "--os-version", "iOS 18.0",
+  "--runner", "macOS runner fixture",
+  "--output-dir", path.join(tmpRoot, "bad-evidence"),
+], {
+  cwd: root,
+  encoding: "utf8",
+});
+assert.notEqual(badResult.status, 0, "collector must reject non-JavaScriptCore startup logs.");
+assert.match(`${badResult.stdout}\n${badResult.stderr}`, /javascriptcore|TS dispatch smoke/i);
+
+console.log("Native JSC target evidence regression passed.");
+
+function readJson(relativePath) {
+  return JSON.parse(fs.readFileSync(path.join(root, relativePath), "utf8"));
+}
+
+function sha256File(filePath) {
+  return crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
+}
+
+function writeZipFixture(filePath, entries) {
+  const chunks = [];
+  for (const [name, data] of entries) {
+    const nameBuffer = Buffer.from(name);
+    const header = Buffer.alloc(30);
+    header.writeUInt32LE(0x04034b50, 0);
+    header.writeUInt16LE(20, 4);
+    header.writeUInt16LE(0, 6);
+    header.writeUInt16LE(0, 8);
+    header.writeUInt32LE(0, 10);
+    header.writeUInt32LE(0, 14);
+    header.writeUInt32LE(data.length, 18);
+    header.writeUInt32LE(data.length, 22);
+    header.writeUInt16LE(nameBuffer.length, 26);
+    header.writeUInt16LE(0, 28);
+    chunks.push(header, nameBuffer, data);
+  }
+  fs.writeFileSync(filePath, Buffer.concat(chunks));
+}
+
+function machoThin(cpuType) {
+  const buffer = Buffer.alloc(32);
+  buffer.writeUInt32LE(0xfeedfacf, 0);
+  buffer.writeUInt32LE(cpuType, 4);
+  return buffer;
+}
+
+function machoFat(cpuTypes) {
+  const header = Buffer.alloc(8 + cpuTypes.length * 20);
+  header.writeUInt32BE(0xcafebabe, 0);
+  header.writeUInt32BE(cpuTypes.length, 4);
+  for (let index = 0; index < cpuTypes.length; index += 1) {
+    const offset = 8 + index * 20;
+    header.writeUInt32BE(cpuTypes[index], offset);
+    header.writeUInt32BE(0, offset + 4);
+    header.writeUInt32BE(0, offset + 8);
+    header.writeUInt32BE(0, offset + 12);
+    header.writeUInt32BE(0, offset + 16);
+  }
+  return header;
+}
