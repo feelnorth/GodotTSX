@@ -34,6 +34,8 @@ assert.ok(fs.existsSync(reportMarkdownPath), "blocker diagnostics Markdown must 
 
 const report = readJsonFrom(reportJsonPath);
 const markdown = fs.readFileSync(reportMarkdownPath, "utf8");
+const reportText = `${JSON.stringify(report)}\n${markdown}`;
+assert.doesNotMatch(reportText, /锛|銆|鐩|鍟|闂|瀹|涓|乀|乺|乤|€\?/u, "blocker diagnostics must be readable Chinese without mojibake.");
 assert.equal(report.schemaVersion, 1);
 assert.equal(report.generatedBy, "tools/commercial-final-acceptance-report/generate-final-blocker-diagnostics.cjs");
 assert.equal(report.finalFullPlatformCommercialClosed, false);

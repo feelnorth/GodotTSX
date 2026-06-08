@@ -8,7 +8,9 @@ const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
 const generator = path.join(root, "tools", "commercial-final-acceptance-report", "generate-commercial-final-acceptance-report.cjs");
+const blockerDiagnosticsGenerator = path.join(root, "tools", "commercial-final-acceptance-report", "generate-final-blocker-diagnostics.cjs");
 const reportJsonPath = path.join(root, ".generated-checks", "commercial-final-acceptance", "commercial-final-acceptance-report.json");
+const blockerDiagnosticsJsonPath = path.join(root, ".generated-checks", "commercial-final-acceptance", "commercial-final-blocker-diagnostics.json");
 
 const preStatus = git(["status", "--short"]);
 assert.equal(preStatus, "", `commercial_final_current_state_requires_clean_worktree:\n${preStatus}`);
@@ -45,6 +47,20 @@ assert.deepEqual(report.computedFinalClosureReadiness.claimConsistency, {
   consistent: true,
   reason: "evidence-not-ready-final-claim-disabled",
 });
+
+const generateBlockerDiagnostics = childProcess.spawnSync(process.execPath, [blockerDiagnosticsGenerator], {
+  cwd: root,
+  encoding: "utf8",
+});
+if (generateBlockerDiagnostics.stdout) process.stdout.write(generateBlockerDiagnostics.stdout);
+if (generateBlockerDiagnostics.stderr) process.stderr.write(generateBlockerDiagnostics.stderr);
+if (generateBlockerDiagnostics.error) throw generateBlockerDiagnostics.error;
+assert.equal(generateBlockerDiagnostics.status, 0, generateBlockerDiagnostics.stderr || generateBlockerDiagnostics.stdout);
+const blockerDiagnostics = JSON.parse(fs.readFileSync(blockerDiagnosticsJsonPath, "utf8"));
+assert.equal(blockerDiagnostics.git.commit, head, "commercial_final_blocker_diagnostics_commit_stale");
+assert.equal(blockerDiagnostics.git.workingTreeClean, true, "commercial_final_blocker_diagnostics_must_be_clean");
+assert.equal(blockerDiagnostics.canNotifyFinalAcceptance, false);
+assert.deepEqual(blockerDiagnostics.blockerIds, report.computedFinalClosureReadiness.blockingEvidence);
 
 const postStatus = git(["status", "--short"]);
 assert.equal(postStatus, "", `commercial_final_current_state_must_not_modify_tracked_files:\n${postStatus}`);
