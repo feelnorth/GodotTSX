@@ -48,6 +48,8 @@ assert.match(output, /JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR/);
 assert.match(output, /JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR/);
 assert.match(output, /JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR/);
 assert.match(output, /current-baseline-manual-recheck=closed/);
+assert.match(output, /native-runtime-backend-implementation=closed/);
+assert.match(output, /npm run validate:native-runtime-backend-implementation-closed/);
 assert.match(output, /npm run collect:native-v8-target-evidence/);
 assert.match(output, /npm run collect:native-v8-windows-target-evidence/);
 assert.match(output, /npm run collect:native-v8-android-device-evidence/);
@@ -78,6 +80,11 @@ assert.equal(report.generatedBy, "tools/commercial-final-acceptance-report/prefl
 assert.equal(report.ok, false);
 assert.ok(report.groups.some(group => group.id === "current-baseline-manual-recheck" && group.status === "closed"));
 assert.ok(report.groups.some(group =>
+  group.id === "native-runtime-backend-implementation" &&
+  group.status === "closed" &&
+  group.commands.includes("npm run validate:native-runtime-backend-implementation-closed")
+));
+assert.ok(report.groups.some(group =>
   group.id === "native-runtime-backend-dependencies" &&
   group.status === "inputs-configured" &&
   group.inputs.some(input => input.name === "JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS" && input.required === true) &&
@@ -95,6 +102,8 @@ assert.match(markdown, /预检通过：否/);
 assert.match(markdown, /inputs-configured/);
 assert.match(markdown, /只表示必填输入路径已配置/);
 assert.match(markdown, /不表示证据内容已经闭合/);
+assert.match(markdown, /native-runtime-backend-implementation/);
+assert.match(markdown, /npm run validate:native-runtime-backend-implementation-closed/);
 assert.match(markdown, /native-v8-target-evidence/);
 assert.match(markdown, /JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR/);
 assert.match(markdown, /npm run validate:commercial-final-evidence-package/);

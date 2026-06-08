@@ -20,6 +20,15 @@ const currentBaselineManualRecheck = {
   ],
   acceptanceCriterion: "微信、抖音、Windows、Android 人工复核清单已生成且当前基线可复核。",
 };
+const nativeRuntimeBackendImplementation = {
+  id: "native-runtime-backend-implementation",
+  script: path.join(root, "tools", "native-runtime-backend-implementation", "assert-implementation-closed.cjs"),
+  commands: [
+    "npm run test:native-runtime-backend-implementation",
+    "npm run validate:native-runtime-backend-implementation-closed",
+  ],
+  acceptanceCriterion: "QuickJS-ng、V8、JavaScriptCore 均具备真实 NativeJsRuntimeBackend 适配类、selector 接入、构建链路、运行门禁和 no-fallback 选择证据。",
+};
 
 const requirements = [
   {
@@ -85,7 +94,8 @@ const result = {
   generatedBy: "tools/commercial-final-acceptance-report/preflight-final-evidence-package.cjs",
   ok: true,
   groups: [
-    inspectCurrentBaselineManualRecheck(currentBaselineManualRecheck),
+    inspectClosedGate(currentBaselineManualRecheck),
+    inspectClosedGate(nativeRuntimeBackendImplementation),
     ...requirements.map(inspectRequirement),
   ],
 };
@@ -131,7 +141,7 @@ function inspectRequirement(requirement) {
   };
 }
 
-function inspectCurrentBaselineManualRecheck(requirement) {
+function inspectClosedGate(requirement) {
   const check = childProcess.spawnSync(process.execPath, [requirement.script], {
     cwd: root,
     encoding: "utf8",
