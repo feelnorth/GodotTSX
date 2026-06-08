@@ -1,0 +1,147 @@
+#!/usr/bin/env node
+"use strict";
+
+const assert = require("node:assert/strict");
+const childProcess = require("node:child_process");
+const crypto = require("node:crypto");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const root = path.resolve(__dirname, "..");
+const packageJson = readJson("package.json");
+const runner = path.join(root, "tools", "native-target-platform-evidence", "collect-ios-target-evidence.cjs");
+const validator = path.join(root, "tools", "native-target-platform-evidence", "validate-evidence.cjs");
+
+assert.equal(
+  packageJson.scripts["collect:native-target-ios-evidence"],
+  "node tools/native-target-platform-evidence/collect-ios-target-evidence.cjs",
+);
+assert.ok(fs.existsSync(runner), "iOS target evidence runner must exist.");
+
+const tmpBase = path.join(root, ".generated-checks", "native-target-ios-runner-fixtures");
+fs.mkdirSync(tmpBase, { recursive: true });
+const tmpRoot = fs.mkdtempSync(path.join(tmpBase, "case-"));
+const project = path.join(tmpRoot, "ios-project");
+const artifact = path.join(project, "build", "ios-embedded-js", "JsBradge.ipa");
+const outputDir = path.join(tmpRoot, "evidence");
+const fakeDeviceRunner = path.join(tmpRoot, "fake-ios-device-runner.cjs");
+const badDeviceRunner = path.join(tmpRoot, "fake-ios-device-runner-missing-smoke.cjs");
+
+fs.mkdirSync(path.dirname(artifact), { recursive: true });
+writeZipFixture(artifact, [
+  ["Payload/JsBradge.app/JsBradge", machoThin(0x0100000c)],
+]);
+fs.writeFileSync(fakeDeviceRunner, fakeIosDeviceRunnerSource(), "utf8");
+fs.writeFileSync(badDeviceRunner, fakeIosDeviceRunnerMissingSmokeSource(), "utf8");
+
+const result = childProcess.spawnSync(process.execPath, [
+  runner,
+  "--project", project,
+  "--launch-command", process.execPath,
+  "--launch-arg", fakeDeviceRunner,
+  "--device-model", "iPhone target fixture",
+  "--os-version", "iOS 18.0",
+  "--runner", "macOS runner fixture",
+  "--output-dir", outputDir,
+], {
+  cwd: root,
+  encoding: "utf8",
+});
+assert.equal(result.status, 0, result.stderr || result.stdout);
+
+const evidencePath = path.join(outputDir, "ios.json");
+const logPath = path.join(outputDir, "logs", "ios-startup.log");
+assert.ok(fs.existsSync(evidencePath), "runner must write iOS evidence.");
+assert.ok(fs.existsSync(logPath), "runner must persist captured startup log.");
+
+const evidence = readJsonFrom(evidencePath);
+assert.equal(evidence.platform, "ios");
+assert.equal(evidence.artifact.path, artifact);
+assert.equal(evidence.artifact.sha256, sha256File(artifact));
+assert.equal(evidence.startupDiagnostics.runtimeBackend.engine, "quickjs-ng");
+assert.equal(evidence.startupDiagnostics.runtimeBackend.runtimeKind, "embedded-js");
+assert.equal(evidence.tsDispatchSmoke.ok, true);
+assert.equal(evidence.tsDispatchSmoke.event, "basketball-shoot");
+assert.equal(evidence.tsDispatchSmoke.observedTsHandler, "BasketballController.onPointerPressed");
+assert.equal(evidence.manualDevice.deviceKind, "physical-device");
+assert.equal(evidence.manualDevice.model, "iPhone target fixture");
+assert.equal(evidence.manualDevice.osVersion, "iOS 18.0");
+assert.equal(evidence.manualDevice.runner, "macOS runner fixture");
+
+const validationResult = childProcess.spawnSync(process.execPath, [validator, outputDir], {
+  cwd: root,
+  encoding: "utf8",
+});
+assert.equal(validationResult.status, 0, validationResult.stderr || validationResult.stdout);
+
+const badResult = childProcess.spawnSync(process.execPath, [
+  runner,
+  "--project", project,
+  "--launch-command", process.execPath,
+  "--launch-arg", badDeviceRunner,
+  "--device-model", "iPhone target fixture",
+  "--os-version", "iOS 18.0",
+  "--runner", "macOS runner fixture",
+  "--output-dir", path.join(tmpRoot, "bad-evidence"),
+], {
+  cwd: root,
+  encoding: "utf8",
+});
+assert.notEqual(badResult.status, 0, "runner must fail when target log has no TS dispatch smoke.");
+assert.match(`${badResult.stdout}\n${badResult.stderr}`, /TS dispatch smoke|ios_target_evidence_collection_failed/i);
+
+console.log("Native target iOS evidence runner regression passed.");
+
+function fakeIosDeviceRunnerSource() {
+  return `#!/usr/bin/env node
+"use strict";
+console.log("[jsbradge-startup-summary] runtimeBackend=quickjs-ng runtimeKind=embedded-js");
+console.log("[jsbradge-ts-dispatch-smoke] ok=true event=basketball-shoot handler=BasketballController.onPointerPressed");
+`;
+}
+
+function fakeIosDeviceRunnerMissingSmokeSource() {
+  return `#!/usr/bin/env node
+"use strict";
+console.log("[jsbradge-startup-summary] runtimeBackend=quickjs-ng runtimeKind=embedded-js");
+`;
+}
+
+function readJson(relativePath) {
+  return readJsonFrom(path.join(root, relativePath));
+}
+
+function readJsonFrom(filePath) {
+  return JSON.parse(fs.readFileSync(filePath, "utf8"));
+}
+
+function sha256File(filePath) {
+  return crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
+}
+
+function writeZipFixture(filePath, entries) {
+  const chunks = [];
+  for (const [name, data] of entries) {
+    const nameBuffer = Buffer.from(name);
+    const header = Buffer.alloc(30);
+    header.writeUInt32LE(0x04034b50, 0);
+    header.writeUInt16LE(20, 4);
+    header.writeUInt16LE(0, 6);
+    header.writeUInt16LE(0, 8);
+    header.writeUInt32LE(0, 10);
+    header.writeUInt32LE(0, 14);
+    header.writeUInt32LE(data.length, 18);
+    header.writeUInt32LE(data.length, 22);
+    header.writeUInt16LE(nameBuffer.length, 26);
+    header.writeUInt16LE(0, 28);
+    chunks.push(header, nameBuffer, data);
+  }
+  fs.writeFileSync(filePath, Buffer.concat(chunks));
+}
+
+function machoThin(cpuType) {
+  const buffer = Buffer.alloc(32);
+  buffer.writeUInt32LE(0xfeedfacf, 0);
+  buffer.writeUInt32LE(cpuType, 4);
+  return buffer;
+}

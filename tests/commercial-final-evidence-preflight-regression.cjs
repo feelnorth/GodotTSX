@@ -40,6 +40,7 @@ assert.match(output, /npm run collect:native-v8-target-evidence/);
 assert.match(output, /npm run collect:native-v8-windows-target-evidence/);
 assert.match(output, /npm run collect:native-v8-android-device-evidence/);
 assert.match(output, /npm run collect:native-target-platform-evidence/);
+assert.match(output, /npm run collect:native-target-ios-evidence/);
 assert.match(output, /npm run collect:native-target-macos-evidence/);
 assert.match(output, /Windows x64/);
 assert.match(output, /Android arm64-v8a/);
