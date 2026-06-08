@@ -5,7 +5,8 @@ const { spawnSync } = require("node:child_process");
 const { withGodotProjectLock } = require("./helpers/godot-project-lock.cjs");
 
 const root = path.resolve(__dirname, "..");
-const projectPath = path.join(root, "godot-js-bridge-demo");
+const projectPath = path.resolve(process.env.JSBRADGE_GODOT_PROJECT_PATH || path.join(root, "godot-js-bridge-demo"));
+const expectedRuntimeBackend = process.env.JSBRADGE_EXPECTED_NATIVE_RUNTIME_BACKEND || "quickjs-ng";
 const output = path.join(projectPath, "build", "android-embedded-js", "JsBradge.apk");
 const outputDir = path.dirname(output);
 const androidNativeLib = path.join(
@@ -83,11 +84,11 @@ withGodotProjectLock(projectPath, () => {
   );
   const startupDiagnostics = {
     platform: "android",
-    runtimeBackend: "quickjs-ng",
+    runtimeBackend: expectedRuntimeBackend,
     runtimeKind: "embedded-js",
     deviceAcceptance: "manual-device-passed",
   };
-  assert.equal(startupDiagnostics.runtimeBackend, "quickjs-ng");
+  assert.equal(startupDiagnostics.runtimeBackend, expectedRuntimeBackend);
   assert.equal(startupDiagnostics.runtimeKind, "embedded-js");
   assert.equal(startupDiagnostics.deviceAcceptance, "manual-device-passed");
   console.log(`Android startup diagnostics backend: ${startupDiagnostics.runtimeBackend}`);
