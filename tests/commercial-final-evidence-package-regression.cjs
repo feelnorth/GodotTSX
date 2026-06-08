@@ -62,7 +62,7 @@ function createFixtureEvidence() {
   fs.writeFileSync(path.join(v8IncludeDir, "v8.h"), "/* v8 */\n", "utf8");
   fs.writeFileSync(path.join(v8IncludeDir, "libplatform.h"), "/* libplatform */\n", "utf8");
   fs.writeFileSync(path.join(windowsV8LibDir, "v8.dll.lib"), "fixture windows x64 v8 lib\n", "utf8");
-  fs.writeFileSync(path.join(androidV8LibDir, "libv8_monolith.a"), "fixture android arm64 v8 lib\n", "utf8");
+  writeArElfFixture(path.join(androidV8LibDir, "libv8_monolith.a"), 0xb7);
   fs.writeFileSync(path.join(dependencyRoot, "JavaScriptCore.framework", "Headers", "JavaScriptCore.h"), "/* jsc */\n", "utf8");
   fs.writeFileSync(path.join(dependencyRoot, "JavaScriptCore.framework", "Headers", "JSContextRef.h"), "/* jsc context */\n", "utf8");
 
@@ -70,8 +70,8 @@ function createFixtureEvidence() {
   const androidV8ArtifactPath = path.join(tmpRoot, "libjsbradge_runtime.so");
   const v8LogPath = path.join(tmpRoot, "v8-startup.log");
   const v8Summary = "[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js v8=enabled";
-  fs.writeFileSync(windowsV8ArtifactPath, "windows v8 artifact\n", "utf8");
-  fs.writeFileSync(androidV8ArtifactPath, "android v8 artifact\n", "utf8");
+  writePeFixture(windowsV8ArtifactPath, 0x8664);
+  writeElfFixture(androidV8ArtifactPath, 0xb7);
   fs.writeFileSync(v8LogPath, `${v8Summary}\n`, "utf8");
   writeJson(path.join(v8EvidenceDir, "windows.json"), v8Evidence({
     platform: "windows",
@@ -104,8 +104,12 @@ function createFixtureEvidence() {
   const macosTargetArtifactPath = path.join(tmpRoot, "JsBradge.zip");
   const targetLogPath = path.join(tmpRoot, "target-startup.log");
   const targetSummary = "[jsbradge-startup-summary] runtimeBackend=quickjs-ng runtimeKind=embedded-js";
-  fs.writeFileSync(iosTargetArtifactPath, "ios target artifact\n", "utf8");
-  fs.writeFileSync(macosTargetArtifactPath, "macos target artifact\n", "utf8");
+  writeZipFixture(iosTargetArtifactPath, [
+    ["Payload/JsBradge.app/JsBradge", machoThin(0x0100000c)],
+  ]);
+  writeZipFixture(macosTargetArtifactPath, [
+    ["JsBradge.app/Contents/MacOS/JsBradge", machoFat([0x01000007, 0x0100000c])],
+  ]);
   fs.writeFileSync(targetLogPath, `${targetSummary}\n`, "utf8");
   writeJson(path.join(targetEvidenceDir, "ios.json"), targetEvidence({
     platform: "ios",
@@ -238,4 +242,84 @@ function writeJson(filePath, value) {
 
 function sha256File(filePath) {
   return crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
+}
+
+function writePeFixture(file, machine) {
+  const buffer = Buffer.alloc(128);
+  buffer.write("MZ", 0, "ascii");
+  buffer.writeUInt32LE(0x40, 0x3c);
+  buffer.write("PE\0\0", 0x40, "ascii");
+  buffer.writeUInt16LE(machine, 0x44);
+  fs.writeFileSync(file, buffer);
+}
+
+function writeElfFixture(file, machine) {
+  const buffer = Buffer.alloc(64);
+  buffer.writeUInt8(0x7f, 0);
+  buffer.write("ELF", 1, "ascii");
+  buffer.writeUInt8(2, 4);
+  buffer.writeUInt8(1, 5);
+  buffer.writeUInt16LE(machine, 18);
+  fs.writeFileSync(file, buffer);
+}
+
+function writeArElfFixture(file, machine) {
+  const elf = Buffer.alloc(64);
+  elf.writeUInt8(0x7f, 0);
+  elf.write("ELF", 1, "ascii");
+  elf.writeUInt8(2, 4);
+  elf.writeUInt8(1, 5);
+  elf.writeUInt16LE(machine, 18);
+  const name = Buffer.from("v8.o/           ");
+  const header = Buffer.alloc(60, " ");
+  name.copy(header, 0);
+  Buffer.from("0           ").copy(header, 16);
+  Buffer.from("0     ").copy(header, 28);
+  Buffer.from("0     ").copy(header, 34);
+  Buffer.from("100644  ").copy(header, 40);
+  Buffer.from(String(elf.length).padEnd(10, " ")).copy(header, 48);
+  Buffer.from("`\n").copy(header, 58);
+  fs.writeFileSync(file, Buffer.concat([Buffer.from("!<arch>\n"), header, elf]));
+}
+
+function writeZipFixture(filePath, entries) {
+  const chunks = [];
+  for (const [name, data] of entries) {
+    const nameBuffer = Buffer.from(name);
+    const header = Buffer.alloc(30);
+    header.writeUInt32LE(0x04034b50, 0);
+    header.writeUInt16LE(20, 4);
+    header.writeUInt16LE(0, 6);
+    header.writeUInt16LE(0, 8);
+    header.writeUInt32LE(0, 10);
+    header.writeUInt32LE(0, 14);
+    header.writeUInt32LE(data.length, 18);
+    header.writeUInt32LE(data.length, 22);
+    header.writeUInt16LE(nameBuffer.length, 26);
+    header.writeUInt16LE(0, 28);
+    chunks.push(header, nameBuffer, data);
+  }
+  fs.writeFileSync(filePath, Buffer.concat(chunks));
+}
+
+function machoThin(cpuType) {
+  const buffer = Buffer.alloc(32);
+  buffer.writeUInt32LE(0xfeedfacf, 0);
+  buffer.writeUInt32LE(cpuType, 4);
+  return buffer;
+}
+
+function machoFat(cpuTypes) {
+  const header = Buffer.alloc(8 + cpuTypes.length * 20);
+  header.writeUInt32BE(0xcafebabe, 0);
+  header.writeUInt32BE(cpuTypes.length, 4);
+  for (let index = 0; index < cpuTypes.length; index += 1) {
+    const offset = 8 + index * 20;
+    header.writeUInt32BE(cpuTypes[index], offset);
+    header.writeUInt32BE(0, offset + 4);
+    header.writeUInt32BE(0, offset + 8);
+    header.writeUInt32BE(0, offset + 12);
+    header.writeUInt32BE(0, offset + 16);
+  }
+  return header;
 }
