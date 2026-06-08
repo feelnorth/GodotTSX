@@ -34,8 +34,8 @@ function validateEvidenceSourceAudit(evidence, evidencePath, options) {
     throw new Error(`${platform}.sourceAudit.collectedBy expected ${expectedCollector}.`);
   }
   assertRequiredString(audit.collectorCommand, `${platform}.sourceAudit.collectorCommand`);
-  if (!audit.collectorCommand.includes(path.basename(expectedCollector))) {
-    throw new Error(`${platform}.sourceAudit.collectorCommand must name ${path.basename(expectedCollector)}.`);
+  if (!collectorCommandStartsWith(audit.collectorCommand, expectedCollector)) {
+    throw new Error(`${platform}.sourceAudit.collectorCommand must start with node ${expectedCollector}.`);
   }
   assertIsoTimestamp(audit.collectedAt, `${platform}.sourceAudit.collectedAt`);
   assertSha256(audit.artifactSha256, `${platform}.sourceAudit.artifactSha256`);
@@ -74,6 +74,14 @@ function normalizeCollector(collector, rootDir) {
 
 function renderCollectorCommand(collector, args, rootDir) {
   return ["node", normalizeCollector(collector, rootDir), ...args.map(String)].join(" ");
+}
+
+function collectorCommandStartsWith(command, expectedCollector) {
+  const normalized = String(command).trim().replace(/\\/g, "/");
+  return normalized === `node ${expectedCollector}` ||
+    normalized.startsWith(`node ${expectedCollector} `) ||
+    normalized === `node.exe ${expectedCollector}` ||
+    normalized.startsWith(`node.exe ${expectedCollector} `);
 }
 
 function resolveEvidencePath(value, evidencePath) {

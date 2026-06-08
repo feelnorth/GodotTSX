@@ -220,6 +220,16 @@ assertRejected("V8 source audit startup log hash must match", mutateValid({
     startupLogSha256: "0".repeat(64),
   }),
 }));
+assertRejected("V8 source audit collector command must match expected collector path", mutateValid({
+  sourceAudit: {
+    ...sourceAudit({
+      collector: "tools/native-v8-target-evidence/collect-evidence.cjs",
+      artifactPath: windowsArtifactPath,
+      startupLogPath,
+    }),
+    collectorCommand: "node tools/fake-native-v8-target-evidence/collect-evidence.cjs",
+  },
+}));
 
 const templateResult = runValidator(["--template-check"]);
 assert.equal(templateResult.status, 0, templateResult.stderr || templateResult.stdout);
