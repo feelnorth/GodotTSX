@@ -20,7 +20,7 @@ JsBradge 的最终验收目标是：开发者可以像使用 Puerts/uLua 一样�
 - Renderer：`renderer-closed`，当前微信篮球 profile 已按 `godot-webgl-direct` 在微信开发者工具验收通过：Godot Web/WASM 启动、真实 Godot 画面可见、点击投篮链路进入 Godot/TS，且拒绝 marker、DirectVisual、canvas 业务重绘和平台输入绕过。
 - 最终商业闭合：未闭合。
 
-当前结论：微信当前商业基线已闭合；iOS/macOS 设备验收、V8/JSC 后端实装和全平台最终闭合仍未闭合。
+当前结论：微信当前商业基线已闭合；iOS/macOS 设备验收、V8/JSC 依赖与目标运行证据和全平台最终闭合仍未闭合。
 
 微信侧只负责平台适配、资源、输入、生命周期、日志与启动验证；游戏业务逻辑仍由 Godot 场景和 TS Behaviour/PAPI 驱动。禁止把 marker、DirectVisual、fallback 或 canvas 业务重绘写成商业结果。
 

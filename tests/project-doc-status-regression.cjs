@@ -12,6 +12,7 @@ const documents = {
   basketballMigration: read("docs/project/puerts-basketball-godot-migration.md"),
   godotSideAudit: read("docs/project/godot-side-commercial-readiness-audit.md"),
   puertsParityReport: read("docs/project/puerts-commercial-parity-verification-report.md"),
+  wechatBridgePlan: read("docs/project/wechat-js-bridge-plan.md"),
   nativeRuntimeBackendContract: read("docs/project/native-runtime-backend-extension-contract.md"),
   nativeRuntimeDependencyReport: read(".generated-checks/native-runtime-backend-dependencies/native-runtime-backend-dependencies.md"),
   readme: read("README.md"),
@@ -34,6 +35,7 @@ assert.match(documents.basketballMigration, /微信、抖音、Windows、Android
 assert.match(documents.basketballMigration, /当前仍不声明 iOS\/macOS 或 V8\/JSC 后端闭合/);
 assert.match(documents.basketballMigration, /Puerts-like Godot 商业核心 API 基线/);
 assert.match(documents.basketballMigration, /Godot 编辑器 TS Host 商业基线/);
+assert.doesNotMatch(documents.basketballMigration, /后端实装项/);
 
 assert.match(documents.godotSideAudit, /VM pause 调用栈/);
 assert.match(documents.godotSideAudit, /变量树来源标注/);
@@ -48,6 +50,9 @@ assert.doesNotMatch(documents.godotSideAudit, /nativeLocalsAvailable=false/);
 assert.doesNotMatch(documents.godotSideAudit, /quickjs-ng-debug-hook-does-not-expose-frame-locals/);
 assert.doesNotMatch(documents.godotSideAudit, /quickjs-native-locals-enumeration/);
 assert.doesNotMatch(documents.godotSideAudit, /完整 QuickJS inspector 级调试器、V8 inspector 级协议能力和全后端调试一致性已经(?:完成|闭合)/);
+assert.doesNotMatch(documents.godotSideAudit, /V8\/JSC 原生后端实装与真实运行门禁/);
+assert.match(documents.godotSideAudit, /V8\/JSC 原生后端依赖、目标构建与真实运行证据/);
+assert.match(documents.godotSideAudit, /补齐 V8\/JSC 依赖与目标运行证据/);
 
 assert.doesNotMatch(documents.puertsParityReport, /基线提交：`[0-9a-f]{7,40}\b/);
 assert.match(documents.puertsParityReport, /基线范围：当前仓库商业门禁与人工验收记录/);
@@ -55,6 +60,9 @@ assert.match(documents.puertsParityReport, /QuickJS VM 源码行暂停\/单步�
 assert.match(documents.puertsParityReport, /调试面板 Profile\/Session\/watch expression 工作流/);
 assert.match(documents.puertsParityReport, /仍不声明完整 QuickJS inspector 级调试器、V8 inspector 级协议能力或全后端调试一致性闭合/);
 assert.doesNotMatch(documents.puertsParityReport, /断点、单步、变量查看仍是后续实装项/);
+
+assert.doesNotMatch(documents.wechatBridgePlan, /V8\/JSC 后端实装/);
+assert.match(documents.wechatBridgePlan, /V8\/JSC 依赖与目标运行证据/);
 
 assert.match(documents.nativeRuntimeBackendContract, /# 原生 JS Runtime 后端扩展契约/);
 assert.match(documents.nativeRuntimeDependencyReport, /# 原生 JS Runtime 后端依赖探测报告/);

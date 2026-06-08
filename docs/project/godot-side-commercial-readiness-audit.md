@@ -191,7 +191,7 @@ npm run test:godot-macos-embedded-export
 
 1. iOS 目标设备验收。
 2. macOS 目标机导出和启动验收。
-3. V8/JSC 原生后端实装与真实运行门禁。
+3. V8/JSC 原生后端依赖、目标构建与真实运行证据。
 4. V8 inspector 级协议能力和全后端调试一致性。
 5. 更大规模真实商业项目的长时间 soak、设备侧内存曲线采样和线上性能阈值校准。
 
@@ -199,4 +199,4 @@ npm run test:godot-macos-embedded-export
 
 当前可以通知用户验收的范围是：微信、抖音、Godot 编辑器、Windows、Android 当前商业基线。
 
-当前不能通知用户“完整最终商业级全平台闭合”。最终闭合仍需要 iOS/macOS 真实平台证据，以及按目标要求补齐 V8/JSC 或明确缩小多后端承诺范围。
+当前不能通知用户“完整最终商业级全平台闭合”。最终闭合仍需要 iOS/macOS 真实平台证据，以及按目标要求补齐 V8/JSC 依赖与目标运行证据或明确缩小多后端承诺范围。
