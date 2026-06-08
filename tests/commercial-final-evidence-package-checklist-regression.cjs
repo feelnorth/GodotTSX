@@ -67,6 +67,7 @@ assert.ok(v8Group.requiredInputs.includes("JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DI
 assert.equal(v8Group.strictClosureCommand, "npm run validate:native-v8-target-evidence-closed");
 assert.deepEqual(v8Group.requiredPlatforms, ["windows", "android"]);
 assert.ok(v8Group.requiredCommands.includes("npm run collect:native-v8-target-evidence"));
+assert.ok(v8Group.requiredCommands.includes("npm run collect:native-v8-android-device-evidence"));
 assert.match(v8Group.acceptanceCriterion, /targetArchitecture=x64/);
 assert.match(v8Group.acceptanceCriterion, /targetArchitecture=arm64-v8a/);
 assert.match(v8Group.acceptanceCriterion, /COFF\/PE/);
@@ -90,6 +91,7 @@ assert.match(markdown, /# 最终商业证据包清单/);
 assert.match(markdown, /current-baseline-manual-recheck/);
 assert.match(markdown, /native-runtime-backend-dependencies/);
 assert.match(markdown, /native-v8-target-evidence/);
+assert.match(markdown, /npm run collect:native-v8-android-device-evidence/);
 assert.match(markdown, /native-target-platform-evidence/);
 assert.match(markdown, /Windows x64/);
 assert.match(markdown, /Android arm64-v8a/);

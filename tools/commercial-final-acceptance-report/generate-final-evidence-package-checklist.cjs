@@ -69,6 +69,7 @@ function createChecklist() {
         requiredPlatforms: ["windows", "android"],
         requiredCommands: [
           "npm run collect:native-v8-target-evidence",
+          "npm run collect:native-v8-android-device-evidence",
           "npm run validate:native-v8-target-evidence",
           "npm run validate:native-v8-target-evidence-closed",
         ],
