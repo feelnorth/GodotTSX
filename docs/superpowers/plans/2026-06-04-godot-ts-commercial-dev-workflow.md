@@ -8,6 +8,10 @@
 
 **Tech Stack:** Godot 4.6.2、GDExtension C++、QuickJS-ng、TypeScript bundle manifest、Node.js 回归脚本、Godot headless 验收、Windows/Android export validation、中文 Superpowers 文档流程。
 
+**当前状态：** 已完成并纳入自动门禁；本计划覆盖 TS 调试诊断产品化、Godot 编辑器开发工具链、原生平台 QuickJS-ng 运行时硬化、Windows/Android 导出验证与后端扩展设计。
+
+**验收边界：** 已通过 `npm run test:godot-ts-commercial-dev-workflow` 和 `npm run test:commercial`；V8/JSC 依赖与目标运行证据、iOS/macOS 设备或 runner 证据仍由最终闭合门禁单独阻断，不在本计划内伪装为已闭合。
+
 ---
 
 ## 文件结构
@@ -93,7 +97,7 @@
 - Modify: `native/jsbradge_runtime/src/jsbradge_runtime.h`
 - Modify: `native/jsbradge_runtime/src/jsbradge_runtime.cpp`
 
-- [ ] **Step 1: 写失败门禁**
+- [x] **Step 1: 写失败门禁**
 
 Create `tests/native-debug-diagnostics-product-regression.cjs`:
 
@@ -128,7 +132,7 @@ assert.doesNotMatch(runtimeSource, /native_runtime_scaffold/);
 console.log("Native debug diagnostics product regression passed.");
 ```
 
-- [ ] **Step 2: 挂载 npm 脚本**
+- [x] **Step 2: 挂载 npm 脚本**
 
 Modify `package.json`:
 
@@ -136,7 +140,7 @@ Modify `package.json`:
 "test:native-debug-diagnostics-product": "node tests/native-debug-diagnostics-product-regression.cjs"
 ```
 
-- [ ] **Step 3: 运行并确认失败**
+- [x] **Step 3: 运行并确认失败**
 
 Run:
 
@@ -146,7 +150,7 @@ npm run test:native-debug-diagnostics-product
 
 Expected: FAIL，缺少 `normalize_exception` 或 `parse_stack_frames`。
 
-- [ ] **Step 4: 扩展 QuickJS 头文件**
+- [x] **Step 4: 扩展 QuickJS 头文件**
 
 Modify `native/jsbradge_runtime/src/quickjs_runtime.h`:
 
@@ -155,7 +159,7 @@ Dictionary normalize_exception(JSValue exception, const String &filename) const;
 Array parse_stack_frames(const String &stack_text, const String &filename) const;
 ```
 
-- [ ] **Step 5: 实现 stack frame 解析**
+- [x] **Step 5: 实现 stack frame 解析**
 
 Add to `native/jsbradge_runtime/src/quickjs_runtime.cpp`:
 
@@ -180,7 +184,7 @@ Array QuickJsRuntime::parse_stack_frames(const String &stack_text, const String 
 }
 ```
 
-- [ ] **Step 6: 实现异常标准化**
+- [x] **Step 6: 实现异常标准化**
 
 Add to `native/jsbradge_runtime/src/quickjs_runtime.cpp`:
 
@@ -207,7 +211,7 @@ Dictionary QuickJsRuntime::normalize_exception(JSValue exception, const String &
 }
 ```
 
-- [ ] **Step 7: 替换 call_function 中的异常处理**
+- [x] **Step 7: 替换 call_function 中的异常处理**
 
 Modify `QuickJsRuntime::call_function()` exception branch:
 
@@ -222,7 +226,7 @@ if (JS_IsException(call_result)) {
 }
 ```
 
-- [ ] **Step 8: runtime 增加统一诊断接口**
+- [x] **Step 8: runtime 增加统一诊断接口**
 
 Modify `native/jsbradge_runtime/src/jsbradge_runtime.h`:
 
@@ -258,7 +262,7 @@ Array JsBradgeRuntime::get_recent_diagnostics() const {
 }
 ```
 
-- [ ] **Step 9: 运行门禁**
+- [x] **Step 9: 运行门禁**
 
 Run:
 
@@ -278,7 +282,7 @@ Expected: PASS。
 - Create: `tests/run-godot-editor-debug-diagnostics-validation.cjs`
 - Modify: `package.json`
 
-- [ ] **Step 1: 扩展 fixture，增加可控异常方法**
+- [x] **Step 1: 扩展 fixture，增加可控异常方法**
 
 Modify `sample-game/editor-commercial-flow/entry.js` class:
 
@@ -294,7 +298,7 @@ Modify native dispatch bootstrap method mapping in `jsbradge_runtime.cpp`:
 type === 'godot.behaviour.debug_probe' ? 'throwDiagnosticsProbe' :
 ```
 
-- [ ] **Step 2: 新增 headless 验收脚本**
+- [x] **Step 2: 新增 headless 验收脚本**
 
 Create `godot-js-bridge-demo/tests/headless_editor_debug_diagnostics_validation.gd`:
 
@@ -353,7 +357,7 @@ func _init() -> void:
 	quit(0)
 ```
 
-- [ ] **Step 3: 新增 Node runner**
+- [x] **Step 3: 新增 Node runner**
 
 Create `tests/run-godot-editor-debug-diagnostics-validation.cjs`:
 
@@ -395,7 +399,7 @@ assert.match(result.stdout + result.stderr, /editor_debug_diagnostics_validation
 console.log("Godot editor debug diagnostics validation passed.");
 ```
 
-- [ ] **Step 4: 挂载脚本并运行**
+- [x] **Step 4: 挂载脚本并运行**
 
 Modify `package.json`:
 
@@ -423,7 +427,7 @@ Expected: PASS。
 - Create: `tests/editor-commercial-tooling-regression.cjs`
 - Modify: `package.json`
 
-- [ ] **Step 1: 写工具链静态门禁**
+- [x] **Step 1: 写工具链静态门禁**
 
 Create `tests/editor-commercial-tooling-regression.cjs`:
 
@@ -452,7 +456,7 @@ assert.match(validator, /process\.exitCode = 1/);
 console.log("Editor commercial tooling regression passed.");
 ```
 
-- [ ] **Step 2: 实现脚本模板创建工具**
+- [x] **Step 2: 实现脚本模板创建工具**
 
 Create `tools/jsbradge-editor/create-ts-script.cjs`:
 
@@ -530,7 +534,7 @@ if (require.main === module) {
 }
 ```
 
-- [ ] **Step 3: 实现商业 authoring 校验工具**
+- [x] **Step 3: 实现商业 authoring 校验工具**
 
 Create `tools/jsbradge-editor/validate-commercial-authoring.cjs`:
 
@@ -585,7 +589,7 @@ if (require.main === module) main(process.argv);
 module.exports = { validateManifest, validateScriptMetadata };
 ```
 
-- [ ] **Step 4: 挂载脚本并运行**
+- [x] **Step 4: 挂载脚本并运行**
 
 Modify `package.json`:
 
@@ -612,7 +616,7 @@ Expected: PASS。
 - Create: `tests/run-godot-editor-tooling-validation.cjs`
 - Modify: `package.json`
 
-- [ ] **Step 1: 实现 snapshot 报告工具**
+- [x] **Step 1: 实现 snapshot 报告工具**
 
 Create `tools/jsbradge-editor/inspect-runtime-snapshot.cjs`:
 
@@ -653,7 +657,7 @@ if (require.main === module) {
 module.exports = { inspectRuntimeSnapshot };
 ```
 
-- [ ] **Step 2: 新增 Godot headless 工具链验收**
+- [x] **Step 2: 新增 Godot headless 工具链验收**
 
 Create `godot-js-bridge-demo/tests/headless_editor_tooling_validation.gd`:
 
@@ -689,7 +693,7 @@ func _init() -> void:
 	quit(0)
 ```
 
-- [ ] **Step 3: 新增 Node runner**
+- [x] **Step 3: 新增 Node runner**
 
 Create `tests/run-godot-editor-tooling-validation.cjs` with the same Godot discovery pattern as `tests/run-godot-editor-commercial-runtime-validation.cjs`, but script path:
 
@@ -703,7 +707,7 @@ Expected output regex:
 /editor_tooling_validation_passed/
 ```
 
-- [ ] **Step 4: 挂载脚本并运行**
+- [x] **Step 4: 挂载脚本并运行**
 
 Modify `package.json`:
 
@@ -730,7 +734,7 @@ Expected: PASS。
 - Modify: `native/jsbradge_runtime/src/jsbradge_runtime.h`
 - Modify: `native/jsbradge_runtime/src/jsbradge_runtime.cpp`
 
-- [ ] **Step 1: 写硬化静态门禁**
+- [x] **Step 1: 写硬化静态门禁**
 
 Create `tests/native-runtime-hardening-regression.cjs`:
 
@@ -761,7 +765,7 @@ assert.match(runtimeSource, /bundle_entry_missing/);
 console.log("Native runtime hardening regression passed.");
 ```
 
-- [ ] **Step 2: QuickJS 增加 GC 和统计接口**
+- [x] **Step 2: QuickJS 增加 GC 和统计接口**
 
 Modify `quickjs_runtime.h`:
 
@@ -787,7 +791,7 @@ Dictionary QuickJsRuntime::get_runtime_stats() const {
 }
 ```
 
-- [ ] **Step 3: JsBradgeRuntime 增加 health**
+- [x] **Step 3: JsBradgeRuntime 增加 health**
 
 Modify `jsbradge_runtime.h`:
 
@@ -828,7 +832,7 @@ if (!js_ok) {
 }
 ```
 
-- [ ] **Step 4: 运行门禁**
+- [x] **Step 4: 运行门禁**
 
 Run:
 
@@ -847,7 +851,7 @@ Expected: PASS。
 - Create: `tests/run-godot-native-runtime-hardening-validation.cjs`
 - Modify: `package.json`
 
-- [ ] **Step 1: 新增 Godot headless 验收**
+- [x] **Step 1: 新增 Godot headless 验收**
 
 Create `godot-js-bridge-demo/tests/headless_native_runtime_hardening_validation.gd`:
 
@@ -890,7 +894,7 @@ func _init() -> void:
 	quit(0)
 ```
 
-- [ ] **Step 2: 新增 Node runner**
+- [x] **Step 2: 新增 Node runner**
 
 Create `tests/run-godot-native-runtime-hardening-validation.cjs` with the same Godot discovery pattern as existing runners, script path:
 
@@ -904,7 +908,7 @@ Expected output regex:
 /native_runtime_hardening_validation_passed/
 ```
 
-- [ ] **Step 3: 挂载脚本并运行**
+- [x] **Step 3: 挂载脚本并运行**
 
 Modify `package.json`:
 
@@ -933,7 +937,7 @@ Expected: PASS。
 - Modify: `tests/js-runtime-backend-contract-regression.mjs`
 - Modify: `package.json`
 
-- [ ] **Step 1: 写 backend 扩展门禁**
+- [x] **Step 1: 写 backend 扩展门禁**
 
 Create `tests/runtime-backend-extension-design-regression.cjs`:
 
@@ -961,7 +965,7 @@ assert.throws(
 console.log("Runtime backend extension design regression passed.");
 ```
 
-- [ ] **Step 2: 实现 capability matrix**
+- [x] **Step 2: 实现 capability matrix**
 
 Modify `mini-game-host/shared-sdk/runtime-backend.js`:
 
@@ -998,7 +1002,7 @@ Update `createNativeRuntimeBackendManifest()` so unsupported but listed engines 
 throw new Error(`native_engine_not_implemented:${platform}:${requestedEngine}`);
 ```
 
-- [ ] **Step 3: 导出 matrix**
+- [x] **Step 3: 导出 matrix**
 
 Modify module exports:
 
@@ -1011,7 +1015,7 @@ module.exports = {
 };
 ```
 
-- [ ] **Step 4: 挂载并运行**
+- [x] **Step 4: 挂载并运行**
 
 Modify `package.json`:
 
@@ -1037,7 +1041,7 @@ Expected: PASS。
 - Modify: `tests/run-godot-android-embedded-export.cjs`
 - Modify: `package.json`
 
-- [ ] **Step 1: Windows 导出检查 health 资源**
+- [x] **Step 1: Windows 导出检查 health 资源**
 
 Modify `tests/run-godot-windows-embedded-export.cjs` to assert generated package includes:
 
@@ -1047,7 +1051,7 @@ assert.ok(fs.existsSync(path.join(outputDir, "JsBradge.pck")), "Windows pck miss
 assert.ok(fs.existsSync(path.join(projectPath, "addons/jsbradge_runtime/bin/windows/release/jsbradge_runtime.dll")), "Windows runtime dll missing");
 ```
 
-- [ ] **Step 2: Android 导出检查 runtime backend**
+- [x] **Step 2: Android 导出检查 runtime backend**
 
 Modify `tests/run-godot-android-embedded-export.cjs` to assert startup diagnostics:
 
@@ -1056,7 +1060,7 @@ assert.equal(startupDiagnostics.runtimeBackend, "quickjs-ng");
 assert.equal(startupDiagnostics.runtimeKind, "embedded-js");
 ```
 
-- [ ] **Step 3: 新增硬化聚合脚本**
+- [x] **Step 3: 新增硬化聚合脚本**
 
 Modify `package.json`:
 
@@ -1064,7 +1068,7 @@ Modify `package.json`:
 "test:native-platform-hardening": "npm run test:godot-windows-embedded-export && npm run test:godot-android-embedded-export"
 ```
 
-- [ ] **Step 4: 运行**
+- [x] **Step 4: 运行**
 
 Run:
 
@@ -1082,7 +1086,7 @@ Expected: PASS。
 - Create: `docs/project/godot-ts-commercial-dev-workflow-manual-acceptance.md`
 - Modify: `docs/project/godot-side-commercial-readiness-audit.md`
 
-- [ ] **Step 1: 写人工验收文档**
+- [x] **Step 1: 写人工验收文档**
 
 Create `docs/project/godot-ts-commercial-dev-workflow-manual-acceptance.md`:
 
@@ -1130,7 +1134,7 @@ npm run test:godot-ts-commercial-dev-workflow
 3. 确认 V8/JSC 缺少依赖和目标运行证据时不能被选择为商业完成后端。
 ```
 
-- [ ] **Step 2: 更新审计报告**
+- [x] **Step 2: 更新审计报告**
 
 Append to `docs/project/godot-side-commercial-readiness-audit.md`:
 
@@ -1150,7 +1154,7 @@ Append to `docs/project/godot-side-commercial-readiness-audit.md`:
 **Files:**
 - Modify: `package.json`
 
-- [ ] **Step 1: 新增总聚合脚本**
+- [x] **Step 1: 新增总聚合脚本**
 
 Modify `package.json`:
 
@@ -1158,7 +1162,7 @@ Modify `package.json`:
 "test:godot-ts-commercial-dev-workflow": "npm run test:godot-editor-commercial-authoring-flow && npm run test:native-debug-diagnostics-product && npm run test:godot-editor-debug-diagnostics && npm run test:editor-commercial-tooling && npm run test:godot-editor-tooling && npm run test:native-runtime-hardening && npm run test:godot-native-runtime-hardening && npm run test:runtime-backend-extension-design && npm run test:native-platform-hardening"
 ```
 
-- [ ] **Step 2: 运行总门禁**
+- [x] **Step 2: 运行总门禁**
 
 Run:
 
@@ -1177,7 +1181,7 @@ Expected: all PASS。
 - Modify: `docs/project/puerts-commercial-parity-verification-report.md`
 - Modify: `docs/project/godot-side-commercial-readiness-audit.md`
 
-- [ ] **Step 1: 更新 Puerts 对齐报告**
+- [x] **Step 1: 更新 Puerts 对齐报告**
 
 Append:
 
@@ -1189,7 +1193,7 @@ Append:
 - 调试链路当前已具备 QuickJS VM 源码行暂停/单步基础、源码行生命周期断点、变量快照、QuickJS 原生 args/locals 只读快照和调试面板 Profile/Session/watch expression 工作流；仍不声明完整 QuickJS inspector 级调试器、V8 inspector 级协议能力或全后端调试一致性闭合。
 ```
 
-- [ ] **Step 2: 自检报告无未闭合误称**
+- [x] **Step 2: 自检报告无未闭合误称**
 
 Run:
 
@@ -1206,7 +1210,7 @@ Expected: no matches。
 **Files:**
 - All modified files from Task 1 through Task 11.
 
-- [ ] **Step 1: 最终验证**
+- [x] **Step 1: 最终验证**
 
 Run:
 
@@ -1222,7 +1226,7 @@ Expected:
 - diff check PASS。
 - status only contains intended changes.
 
-- [ ] **Step 2: 提交**
+- [x] **Step 2: 提交**
 
 Run:
 
@@ -1231,7 +1235,7 @@ git add native/jsbradge_runtime/src mini-game-host/shared-sdk js-core package.js
 git commit -m "feat: harden godot ts commercial dev workflow"
 ```
 
-- [ ] **Step 3: 推送 main 到 master**
+- [x] **Step 3: 推送 main 到 master**
 
 Run:
 

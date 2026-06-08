@@ -16,6 +16,8 @@ const documents = {
   nativeRuntimeBackendContract: read("docs/project/native-runtime-backend-extension-contract.md"),
   nativeRuntimeDependencyReport: read(".generated-checks/native-runtime-backend-dependencies/native-runtime-backend-dependencies.md"),
   godotTsCommercialDevPlan: read("docs/superpowers/plans/2026-06-04-godot-ts-commercial-dev-workflow.md"),
+  godotEditorCommercialAuthoringFlowPlan: read("docs/superpowers/plans/2026-06-04-godot-editor-commercial-authoring-flow.md"),
+  godotTsEditorDebuggerCommercializationPlan: read("docs/superpowers/plans/2026-06-05-godot-ts-editor-debugger-commercialization.md"),
   commercialMinigameResourceNoDefaultPlan: read("docs/superpowers/plans/2026-06-06-commercial-minigame-resource-no-default.md"),
   quickjsVmDebuggerCommercialClosurePlan: read("docs/superpowers/plans/2026-06-06-quickjs-vm-debugger-commercial-closure.md"),
   godotTsDebuggerBoundaryControlsPlan: read("docs/superpowers/plans/2026-06-05-godot-ts-debugger-boundary-controls.md"),
@@ -76,6 +78,19 @@ assert.doesNotMatch(documents.puertsParityReport, /断点、单步、变量查�
 assert.match(documents.godotTsCommercialDevPlan, /QuickJS VM 源码行暂停\/单步基础/);
 assert.match(documents.godotTsCommercialDevPlan, /调试面板 Profile\/Session\/watch expression 工作流/);
 assert.doesNotMatch(documents.godotTsCommercialDevPlan, /断点、单步、变量查看仍是后续实装项/);
+assertClosedPlan("godotTsCommercialDevPlan", documents.godotTsCommercialDevPlan, [
+  /npm run test:godot-ts-commercial-dev-workflow/,
+]);
+assertClosedPlan("godotEditorCommercialAuthoringFlowPlan", documents.godotEditorCommercialAuthoringFlowPlan, [
+  /npm run test:godot-editor-commercial-authoring-flow/,
+  /npm run test:godot-editor-commercial-runtime/,
+  /npm run test:godot-windows-embedded-export/,
+  /npm run test:godot-android-embedded-export/,
+]);
+assertClosedPlan("godotTsEditorDebuggerCommercializationPlan", documents.godotTsEditorDebuggerCommercializationPlan, [
+  /npm run test:godot-ts-editor-debugger-commercial/,
+  /npm run test:godot-ts-commercial-dev-workflow/,
+]);
 
 assert.doesNotMatch(documents.wechatBridgePlan, /V8\/JSC 后端实装/);
 assert.match(documents.wechatBridgePlan, /V8\/JSC 依赖与目标运行证据/);

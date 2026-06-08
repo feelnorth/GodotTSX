@@ -8,6 +8,10 @@
 
 **Tech Stack:** Godot 4.6.2 GDExtension C++、QuickJS-ng、TypeScript bundle manifest、Node.js 回归测试、Godot headless 验收、中文 Superpowers 文档。
 
+**当前状态：** 已完成并纳入自动门禁；本计划覆盖 source map 诊断定位、runtime console、编辑器补全/lookup、调试协议基础能力与 Godot headless 编辑器调试验收。
+
+**验收边界：** 已通过 `npm run test:godot-ts-editor-debugger-commercial` 和 `npm run test:godot-ts-commercial-dev-workflow`；不声明 V8/JSC 后端、iOS/macOS 平台证据或完整 Inspector 级调试一致性已闭合。
+
 ---
 
 ## 文件结构
@@ -43,7 +47,7 @@
 - Create: `tests/native-source-map-console-regression.cjs`
 - Modify: `package.json`
 
-- [ ] **Step 1: 写静态失败门禁**
+- [x] **Step 1: 写静态失败门禁**
 
 新增 `tests/native-source-map-console-regression.cjs`，检查：
 - `QuickJsRuntime::parse_stack_frames` 不再只写 0 行列。
@@ -51,7 +55,7 @@
 - QuickJS bootstrap 注入 `console.log/warn/error`。
 - runtime 暴露 `get_recent_console_entries`。
 
-- [ ] **Step 2: 挂载 npm 脚本**
+- [x] **Step 2: 挂载 npm 脚本**
 
 新增：
 
@@ -59,7 +63,7 @@
 "test:native-source-map-console": "node tests/native-source-map-console-regression.cjs"
 ```
 
-- [ ] **Step 3: 运行并确认失败**
+- [x] **Step 3: 运行并确认失败**
 
 ```powershell
 npm run test:native-source-map-console
@@ -77,19 +81,19 @@ npm run test:native-source-map-console
 - Modify: `native/jsbradge_runtime/src/jsbradge_runtime.h`
 - Modify: `native/jsbradge_runtime/src/jsbradge_runtime.cpp`
 
-- [ ] **Step 1: QuickJS 增加 console buffer API**
+- [x] **Step 1: QuickJS 增加 console buffer API**
 
 新增 `inject_console_capture()` 与 `drain_console_entries()`；初始化后注入 `globalThis.__jsbradgeConsoleEntries` 和 console 方法。
 
-- [ ] **Step 2: stack frame 解析 line/column**
+- [x] **Step 2: stack frame 解析 line/column**
 
 解析 QuickJS 常见栈格式中的 `file:line:column`，写入 `sourcePath`、`sourceMapIdentity`、`line`、`column`。
 
-- [ ] **Step 3: runtime 暴露 console entries**
+- [x] **Step 3: runtime 暴露 console entries**
 
 新增 `get_recent_console_entries()`，并在 `get_runtime_snapshot()` 中包含 `recentConsoleEntries`。
 
-- [ ] **Step 4: 运行门禁**
+- [x] **Step 4: 运行门禁**
 
 ```powershell
 npm run test:native-source-map-console
@@ -105,17 +109,17 @@ npm run test:native-source-map-console
 - Create: `tests/native-editor-language-services-regression.cjs`
 - Modify: `package.json`
 
-- [ ] **Step 1: 写静态失败门禁**
+- [x] **Step 1: 写静态失败门禁**
 
 检查 `_complete_code()` 产出 `@jsbradge`、生命周期方法、Godot/TS 常用符号；`_lookup_code()` 返回 `LOOKUP_RESULT_CLASS` 或文档结果；`_supports_documentation()` 返回 true；`_get_public_annotations()` 非空。
 
-- [ ] **Step 2: 挂载 npm 脚本**
+- [x] **Step 2: 挂载 npm 脚本**
 
 ```json
 "test:native-editor-language-services": "node tests/native-editor-language-services-regression.cjs"
 ```
 
-- [ ] **Step 3: 运行并确认失败**
+- [x] **Step 3: 运行并确认失败**
 
 ```powershell
 npm run test:native-editor-language-services
@@ -130,19 +134,19 @@ npm run test:native-editor-language-services
 **Files:**
 - Modify: `native/jsbradge_runtime/src/jsbradge_script_language.cpp`
 
-- [ ] **Step 1: 补齐 completion options**
+- [x] **Step 1: 补齐 completion options**
 
 提供 `@jsbradge class/manifest/runtime/owner/exports/lifecycle`、`start/update/physicsUpdate/input/dispose`、`Godot`、`console` 等补全项。
 
-- [ ] **Step 2: 补齐 lookup**
+- [x] **Step 2: 补齐 lookup**
 
 对 `@jsbradge`、`Godot`、`console`、生命周期方法返回可读说明和 source path。
 
-- [ ] **Step 3: 补齐 public annotations/documentation**
+- [x] **Step 3: 补齐 public annotations/documentation**
 
 返回 `@jsbradge` annotation 列表，并声明支持 documentation。
 
-- [ ] **Step 4: 运行门禁**
+- [x] **Step 4: 运行门禁**
 
 ```powershell
 npm run test:native-editor-language-services
@@ -158,17 +162,17 @@ npm run test:native-editor-language-services
 - Create: `tests/native-debug-protocol-regression.cjs`
 - Modify: `package.json`
 
-- [ ] **Step 1: 写静态失败门禁**
+- [x] **Step 1: 写静态失败门禁**
 
 检查 runtime 提供 `set_debug_breakpoint`、`clear_debug_breakpoint`、`clear_debug_breakpoints`、`get_debug_protocol_snapshot`，并在 snapshot 里包含 breakpoints、diagnostics、consoleEntries、backend。
 
-- [ ] **Step 2: 挂载 npm 脚本**
+- [x] **Step 2: 挂载 npm 脚本**
 
 ```json
 "test:native-debug-protocol": "node tests/native-debug-protocol-regression.cjs"
 ```
 
-- [ ] **Step 3: 运行并确认失败**
+- [x] **Step 3: 运行并确认失败**
 
 ```powershell
 npm run test:native-debug-protocol
@@ -184,11 +188,11 @@ npm run test:native-debug-protocol
 - Modify: `native/jsbradge_runtime/src/jsbradge_runtime.h`
 - Modify: `native/jsbradge_runtime/src/jsbradge_runtime.cpp`
 
-- [ ] **Step 1: 增加 breakpoint registry**
+- [x] **Step 1: 增加 breakpoint registry**
 
 以 `sourcePath:line:column` 为 key 存储断点字典，支持设置、清除单个、清空全部。
 
-- [ ] **Step 2: 增加 protocol snapshot**
+- [x] **Step 2: 增加 protocol snapshot**
 
 返回：
 - `protocolVersion=jsbradge-debug-v1`
@@ -198,7 +202,7 @@ npm run test:native-debug-protocol
 - `recentConsoleEntries`
 - `runtimeHealth`
 
-- [ ] **Step 3: 运行门禁**
+- [x] **Step 3: 运行门禁**
 
 ```powershell
 npm run test:native-debug-protocol
@@ -215,15 +219,15 @@ npm run test:native-debug-protocol
 - Create: `tests/run-godot-editor-debugger-commercial-validation.cjs`
 - Modify: `package.json`
 
-- [ ] **Step 1: 写 headless 验收脚本**
+- [x] **Step 1: 写 headless 验收脚本**
 
 场景加载 `editor_commercial_runtime_demo.tscn`，设置断点，触发 TS `start/update/debug_probe`，检查 console entries、diagnostics、debug protocol snapshot。
 
-- [ ] **Step 2: 写 Node runner**
+- [x] **Step 2: 写 Node runner**
 
 沿用现有 Godot discovery pattern，执行 headless 脚本并匹配 `editor_debugger_commercial_validation_passed`。
 
-- [ ] **Step 3: 挂载脚本并运行**
+- [x] **Step 3: 挂载脚本并运行**
 
 ```powershell
 npm run test:godot-editor-debugger-commercial
@@ -240,17 +244,17 @@ npm run test:godot-editor-debugger-commercial
 - Modify: `docs/project/godot-side-commercial-readiness-audit.md`
 - Modify: `docs/project/godot-ts-commercial-dev-workflow-manual-acceptance.md`
 
-- [ ] **Step 1: 新增聚合门禁**
+- [x] **Step 1: 新增聚合门禁**
 
 ```json
 "test:godot-ts-editor-debugger-commercial": "npm run test:native-source-map-console && npm run test:native-editor-language-services && npm run test:native-debug-protocol && npm run test:godot-editor-debugger-commercial"
 ```
 
-- [ ] **Step 2: 更新中文文档**
+- [x] **Step 2: 更新中文文档**
 
 明确本阶段已闭合：source map 诊断基础、runtime console、语言服务基础、debug protocol snapshot。明确仍未闭合：完整断点暂停/单步/变量树 UI、iOS/macOS 设备验收、V8/JSC 实装。
 
-- [ ] **Step 3: 最终验证**
+- [x] **Step 3: 最终验证**
 
 ```powershell
 npm run test:godot-ts-editor-debugger-commercial
@@ -258,7 +262,7 @@ npm run test:godot-ts-commercial-dev-workflow
 git diff --check
 ```
 
-- [ ] **Step 4: 提交并推送**
+- [x] **Step 4: 提交并推送**
 
 ```powershell
 git add native/jsbradge_runtime/src package.json tests godot-js-bridge-demo/tests docs/project docs/superpowers/plans

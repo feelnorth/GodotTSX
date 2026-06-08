@@ -8,6 +8,10 @@
 
 **Tech Stack:** Godot 4.6.2、GDExtension C++、QuickJS-ng、TypeScript bundle manifest、Node.js 回归脚本、Godot headless 验收、Superpowers 文档流程。
 
+**当前状态：** 已完成并纳入自动门禁；本计划覆盖 TS bundle 加载、TS class 实例化、生命周期 dispatch、Inspector exports、诊断/source map、后端选择和 Windows/Android 导出检查。
+
+**验收边界：** 已通过 `npm run test:godot-editor-commercial-authoring-flow`、`npm run test:godot-editor-commercial-runtime`、`npm run test:godot-windows-embedded-export`、`npm run test:godot-android-embedded-export`；小游戏平台仍走宿主 JS VM，本计划只闭合 Godot 编辑器/原生开发体验。
+
 ---
 
 ## 文件结构
@@ -63,7 +67,7 @@
 - Create: `tests/native-editor-runtime-dispatch-regression.cjs`
 - Modify: `package.json`
 
-- [ ] **Step 1: 写失败测试，禁止 scaffold dispatch 继续作为成功路径**
+- [x] **Step 1: 写失败测试，禁止 scaffold dispatch 继续作为成功路径**
 
 Create `tests/native-editor-runtime-dispatch-regression.cjs`:
 
@@ -99,7 +103,7 @@ assert.match(quickjsSource, /JS_ParseJSON|JS_JSONStringify/);
 console.log("Native editor runtime dispatch contract regression passed.");
 ```
 
-- [ ] **Step 2: 挂载 npm 脚本**
+- [x] **Step 2: 挂载 npm 脚本**
 
 Modify `package.json` scripts:
 
@@ -107,7 +111,7 @@ Modify `package.json` scripts:
 "test:native-editor-runtime-dispatch": "node tests/native-editor-runtime-dispatch-regression.cjs"
 ```
 
-- [ ] **Step 3: 运行测试确认失败**
+- [x] **Step 3: 运行测试确认失败**
 
 Run:
 
@@ -117,7 +121,7 @@ npm run test:native-editor-runtime-dispatch
 
 Expected: FAIL，原因包含 `native_runtime_scaffold` 或缺少 `call_function`。
 
-- [ ] **Step 4: 提交失败测试**
+- [x] **Step 4: 提交失败测试**
 
 Run:
 
@@ -137,7 +141,7 @@ git commit -m "test: add native editor runtime dispatch contract"
 - Modify: `native/jsbradge_runtime/src/jsbradge_runtime.cpp`
 - Modify: `native/jsbradge_runtime/src/jsbradge_script_instance.cpp`
 
-- [ ] **Step 1: 扩展 QuickJS runtime 头文件**
+- [x] **Step 1: 扩展 QuickJS runtime 头文件**
 
 Modify `native/jsbradge_runtime/src/quickjs_runtime.h` to include:
 
@@ -165,7 +169,7 @@ private:
 };
 ```
 
-- [ ] **Step 2: 实现 QuickJS function call**
+- [x] **Step 2: 实现 QuickJS function call**
 
 Modify `native/jsbradge_runtime/src/quickjs_runtime.cpp` with these behaviours:
 
@@ -225,7 +229,7 @@ Dictionary QuickJsRuntime::call_function(const String &function_name, const Dict
 
 Use Godot `JSON::parse_string()` and `JSON::stringify()` in `dictionary_to_json()` / `json_to_dictionary()`.
 
-- [ ] **Step 3: 扩展 JsBradgeRuntime 数据结构**
+- [x] **Step 3: 扩展 JsBradgeRuntime 数据结构**
 
 Modify `native/jsbradge_runtime/src/jsbradge_runtime.h` with:
 
@@ -248,7 +252,7 @@ Dictionary loaded_bundle_manifest;
 bool bundle_loaded = false;
 ```
 
-- [ ] **Step 4: 实现 manifest 加载和 native dispatch bootstrap**
+- [x] **Step 4: 实现 manifest 加载和 native dispatch bootstrap**
 
 Modify `JsBradgeRuntime::load_bundle_manifest()`:
 
@@ -281,7 +285,7 @@ void JsBradgeRuntime::load_bundle_manifest(const Dictionary &manifest) {
 }
 ```
 
-- [ ] **Step 5: 实现 instance 注册**
+- [x] **Step 5: 实现 instance 注册**
 
 Add:
 
@@ -330,7 +334,7 @@ globalThis.__jsbradgeNativeRegisterInstance = function(payload) {
 
 构造函数缺失必须硬失败，不能创建占位实例，也不能把 metadata-only 路径伪装成商业运行成功。
 
-- [ ] **Step 6: 替换 scaffold dispatch**
+- [x] **Step 6: 替换 scaffold dispatch**
 
 Modify `JsBradgeRuntime::dispatch_behaviour_event()`:
 
@@ -354,7 +358,7 @@ Dictionary JsBradgeRuntime::dispatch_behaviour_event(const Dictionary &event) {
 }
 ```
 
-- [ ] **Step 7: 更新 script instance ready 注册**
+- [x] **Step 7: 更新 script instance ready 注册**
 
 Modify `notification_func()` in `jsbradge_script_instance.cpp` so `NOTIFICATION_READY` calls:
 
@@ -365,7 +369,7 @@ runtime->call("register_ts_instance", make_payload(instance));
 runtime->call("register_script_instance");
 ```
 
-- [ ] **Step 8: 运行门禁**
+- [x] **Step 8: 运行门禁**
 
 Run:
 
@@ -377,7 +381,7 @@ npm run test:godot-native-ts-script-slot
 
 Expected: all PASS.
 
-- [ ] **Step 9: 提交**
+- [x] **Step 9: 提交**
 
 Run:
 
@@ -400,7 +404,7 @@ git commit -m "feat: dispatch native ts lifecycle through quickjs"
 - Create: `tests/run-godot-editor-commercial-runtime-validation.cjs`
 - Modify: `package.json`
 
-- [ ] **Step 1: 新增 TS class fixture**
+- [x] **Step 1: 新增 TS class fixture**
 
 Create `godot-js-bridge-demo/scripts/ts/EditorCommercialRuntimeDemo.ts`:
 
@@ -421,7 +425,7 @@ export class EditorCommercialRuntimeDemo {
 }
 ```
 
-- [ ] **Step 2: 新增 native QuickJS 可执行样例 JS**
+- [x] **Step 2: 新增 native QuickJS 可执行样例 JS**
 
 Create `sample-game/editor-commercial-flow/entry.ts`:
 
@@ -458,7 +462,7 @@ export class EditorCommercialRuntimeDemo {
 globalThis.EditorCommercialRuntimeDemo = EditorCommercialRuntimeDemo;
 ```
 
-- [ ] **Step 3: 新增 bundle manifest**
+- [x] **Step 3: 新增 bundle manifest**
 
 Create `sample-game/editor-commercial-flow/jsbradge.bundle.json`:
 
@@ -482,7 +486,7 @@ Create `sample-game/editor-commercial-flow/jsbradge.bundle.json`:
 }
 ```
 
-- [ ] **Step 4: 新增 Godot 场景**
+- [x] **Step 4: 新增 Godot 场景**
 
 Create `godot-js-bridge-demo/scenes/native_script_slot/editor_commercial_runtime_demo.tscn`:
 
@@ -499,7 +503,7 @@ Create `godot-js-bridge-demo/scenes/native_script_slot/editor_commercial_runtime
 script = ExtResource("1_editor_commercial_ts")
 ```
 
-- [ ] **Step 5: 写 headless 验收**
+- [x] **Step 5: 写 headless 验收**
 
 Create `godot-js-bridge-demo/tests/headless_editor_commercial_runtime_validation.gd`:
 
@@ -578,7 +582,7 @@ func _init() -> void:
 	quit(0)
 ```
 
-- [ ] **Step 6: 新增 Node runner**
+- [x] **Step 6: 新增 Node runner**
 
 Create `tests/run-godot-editor-commercial-runtime-validation.cjs`:
 
@@ -631,7 +635,7 @@ assert.doesNotMatch(output, /\b(?:ERROR|SCRIPT ERROR):/);
 console.log("Godot editor commercial runtime validation passed.");
 ```
 
-- [ ] **Step 7: 挂载 npm 脚本**
+- [x] **Step 7: 挂载 npm 脚本**
 
 Modify `package.json`:
 
@@ -639,7 +643,7 @@ Modify `package.json`:
 "test:godot-editor-commercial-runtime": "node tests/run-godot-editor-commercial-runtime-validation.cjs"
 ```
 
-- [ ] **Step 8: 运行测试确认通过**
+- [x] **Step 8: 运行测试确认通过**
 
 Run:
 
@@ -649,7 +653,7 @@ npm run test:godot-editor-commercial-runtime
 
 Expected: PASS with `editor_commercial_runtime_validation_passed`.
 
-- [ ] **Step 9: 提交**
+- [x] **Step 9: 提交**
 
 Run:
 
@@ -670,7 +674,7 @@ git commit -m "test: add editor commercial ts runtime validation"
 - Create: `tests/native-inspector-exports-regression.cjs`
 - Modify: `package.json`
 
-- [ ] **Step 1: 写静态失败测试**
+- [x] **Step 1: 写静态失败测试**
 
 Create `tests/native-inspector-exports-regression.cjs`:
 
@@ -703,7 +707,7 @@ assert.match(instanceSource, /get_exported_property/);
 console.log("Native Inspector exports regression passed.");
 ```
 
-- [ ] **Step 2: 扩展 metadata 结构**
+- [x] **Step 2: 扩展 metadata 结构**
 
 Modify `native/jsbradge_runtime/src/jsbradge_script_metadata.h`:
 
@@ -729,7 +733,7 @@ struct JsBradgeScriptMetadata {
 };
 ```
 
-- [ ] **Step 3: 支持 exports 默认值解析**
+- [x] **Step 3: 支持 exports 默认值解析**
 
 Modify `parse_exports()` in `jsbradge_script_metadata.cpp` so this input:
 
@@ -747,7 +751,7 @@ title -> type String, default "Player"
 
 The parser must reject invalid names with `jsbradge_exports_invalid`.
 
-- [ ] **Step 4: Script resource 暴露 property list**
+- [x] **Step 4: Script resource 暴露 property list**
 
 Modify `JsBradgeScript::_get_script_property_list()`:
 
@@ -767,7 +771,7 @@ TypedArray<Dictionary> JsBradgeScript::_get_script_property_list() const {
 }
 ```
 
-- [ ] **Step 5: Script instance 支持 property get/set**
+- [x] **Step 5: Script instance 支持 property get/set**
 
 Modify `jsbradge_script_instance.cpp`:
 
@@ -787,7 +791,7 @@ GDExtensionBool get_func(JsBradgeScriptInstance *instance, const StringName *nam
 }
 ```
 
-- [ ] **Step 6: Headless 验收补充 exports**
+- [x] **Step 6: Headless 验收补充 exports**
 
 Modify `headless_editor_commercial_runtime_validation.gd`:
 
@@ -803,7 +807,7 @@ if node.get("enabled") != true:
 	return
 ```
 
-- [ ] **Step 7: 挂载 npm 脚本并运行**
+- [x] **Step 7: 挂载 npm 脚本并运行**
 
 Modify `package.json`:
 
@@ -820,7 +824,7 @@ npm run test:godot-editor-commercial-runtime
 
 Expected: both PASS.
 
-- [ ] **Step 8: 提交**
+- [x] **Step 8: 提交**
 
 Run:
 
@@ -841,7 +845,7 @@ git commit -m "feat: expose ts metadata exports in godot inspector"
 - Create: `tests/native-editor-debug-diagnostics-regression.cjs`
 - Modify: `package.json`
 
-- [ ] **Step 1: 写诊断静态测试**
+- [x] **Step 1: 写诊断静态测试**
 
 Create `tests/native-editor-debug-diagnostics-regression.cjs`:
 
@@ -872,7 +876,7 @@ assert.match(quickjsSource, /JS_GetPropertyStr\(context, exception, "stack"\)/);
 console.log("Native editor debug diagnostics regression passed.");
 ```
 
-- [ ] **Step 2: QuickJS exception 增加 stack**
+- [x] **Step 2: QuickJS exception 增加 stack**
 
 Modify exception handling:
 
@@ -884,7 +888,7 @@ JS_FreeCString(context, stack_text);
 JS_FreeValue(context, stack);
 ```
 
-- [ ] **Step 3: runtime diagnostic 结构**
+- [x] **Step 3: runtime diagnostic 结构**
 
 Add diagnostic dictionary shape:
 
@@ -903,7 +907,7 @@ diagnostic["stack"] = String(error.get("stack", ""));
 recent_diagnostics.push_back(diagnostic);
 ```
 
-- [ ] **Step 4: 增加手动 reload 方法**
+- [x] **Step 4: 增加手动 reload 方法**
 
 Add `reload_bundle()`:
 
@@ -923,7 +927,7 @@ Dictionary JsBradgeRuntime::reload_bundle() {
 }
 ```
 
-- [ ] **Step 5: Headless 验收 reload**
+- [x] **Step 5: Headless 验收 reload**
 
 Modify `headless_editor_commercial_runtime_validation.gd`:
 
@@ -935,7 +939,7 @@ if reload_result.get("ok", false) != true:
 	return
 ```
 
-- [ ] **Step 6: 运行测试**
+- [x] **Step 6: 运行测试**
 
 Run:
 
@@ -946,7 +950,7 @@ npm run test:godot-editor-commercial-runtime
 
 Expected: both PASS.
 
-- [ ] **Step 7: 提交**
+- [x] **Step 7: 提交**
 
 Run:
 
@@ -966,7 +970,7 @@ git commit -m "feat: add native editor ts diagnostics and reload"
 - Modify: `native/jsbradge_runtime/src/jsbradge_runtime.h`
 - Modify: `package.json`
 
-- [ ] **Step 1: 写后端选择测试**
+- [x] **Step 1: 写后端选择测试**
 
 Create `tests/native-runtime-backend-selector-regression.cjs`:
 
@@ -1006,7 +1010,7 @@ assert.match(runtimeSource, /availableEngines/);
 console.log("Native runtime backend selector regression passed.");
 ```
 
-- [ ] **Step 2: 扩展 JS backend manifest**
+- [x] **Step 2: 扩展 JS backend manifest**
 
 Modify `mini-game-host/shared-sdk/runtime-backend.js`:
 
@@ -1041,7 +1045,7 @@ function createNativeRuntimeBackendManifest(options) {
 }
 ```
 
-- [ ] **Step 3: C++ runtime snapshot 记录选择**
+- [x] **Step 3: C++ runtime snapshot 记录选择**
 
 Modify native snapshot:
 
@@ -1056,7 +1060,7 @@ engines.push_back("quickjs-ng");
 backend["availableEngines"] = engines;
 ```
 
-- [ ] **Step 4: 运行测试**
+- [x] **Step 4: 运行测试**
 
 Run:
 
@@ -1068,7 +1072,7 @@ npm run test:commercial-startup-diagnostics
 
 Expected: all PASS.
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 Run:
 
@@ -1086,7 +1090,7 @@ git commit -m "feat: add native runtime backend selector"
 - Create: `docs/project/godot-editor-commercial-authoring-manual-acceptance.md`
 - Modify: `docs/project/godot-side-commercial-readiness-audit.md`
 
-- [ ] **Step 1: 新增聚合门禁**
+- [x] **Step 1: 新增聚合门禁**
 
 Modify `package.json`:
 
@@ -1094,7 +1098,7 @@ Modify `package.json`:
 "test:godot-editor-commercial-authoring-flow": "npm run test:generator && npm run test:real-godot-api && npm run test:native-editor-runtime-dispatch && npm run test:native-inspector-exports && npm run test:native-editor-debug-diagnostics && npm run test:native-runtime-backend-selector && npm run test:godot-editor-commercial-runtime && npm run test:godot-windows-embedded-export && npm run test:godot-android-embedded-export"
 ```
 
-- [ ] **Step 2: 新增人工验收文档**
+- [x] **Step 2: 新增人工验收文档**
 
 Create `docs/project/godot-editor-commercial-authoring-manual-acceptance.md`:
 
@@ -1143,7 +1147,7 @@ Create `docs/project/godot-editor-commercial-authoring-manual-acceptance.md`:
 - 微信/抖音包混入 QuickJS/V8/JSC/native artifact。
 ```
 
-- [ ] **Step 3: 更新审计报告状态**
+- [x] **Step 3: 更新审计报告状态**
 
 Modify `docs/project/godot-side-commercial-readiness-audit.md` after implementation:
 
@@ -1162,7 +1166,7 @@ Modify `docs/project/godot-side-commercial-readiness-audit.md` after implementat
 - 完整断点/单步调试。
 ```
 
-- [ ] **Step 4: 跑完整聚合门禁**
+- [x] **Step 4: 跑完整聚合门禁**
 
 Run:
 
@@ -1173,7 +1177,7 @@ git diff --check
 
 Expected: all PASS.
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 Run:
 
