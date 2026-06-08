@@ -3,6 +3,7 @@
 
 const assert = require("node:assert/strict");
 const childProcess = require("node:child_process");
+const crypto = require("node:crypto");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
@@ -149,12 +150,16 @@ assert.deepEqual(x86OnlyReport.engines.v8.requiredTargets.windowsX64.rejectedLib
     library: path.join(x86OnlyRoot, "win32", "libs", "v8.dll").replace(/\\/g, "/"),
     architecture: "x86",
     machine: "0x14c",
+    sizeBytes: fs.statSync(path.join(x86OnlyRoot, "win32", "libs", "v8.dll")).size,
+    sha256: sha256File(path.join(x86OnlyRoot, "win32", "libs", "v8.dll")),
     reason: "requires-windows-x64-coff-or-pe",
   },
   {
     library: path.join(x86OnlyRoot, "win32", "libs", "v8.dll.lib").replace(/\\/g, "/"),
     architecture: "x86",
     machine: "0x14c",
+    sizeBytes: fs.statSync(path.join(x86OnlyRoot, "win32", "libs", "v8.dll.lib")).size,
+    sha256: sha256File(path.join(x86OnlyRoot, "win32", "libs", "v8.dll.lib")),
     reason: "requires-windows-x64-coff-or-pe",
   },
 ]);
@@ -192,6 +197,8 @@ assert.deepEqual(invalidAndroidReport.engines.v8.requiredTargets.androidArm64.re
     library: path.join(invalidAndroidRoot, "android", "arm64-v8a", "v8", "libv8_monolith.a").replace(/\\/g, "/"),
     architecture: "unknown",
     machine: "unknown",
+    sizeBytes: fs.statSync(path.join(invalidAndroidRoot, "android", "arm64-v8a", "v8", "libv8_monolith.a")).size,
+    sha256: sha256File(path.join(invalidAndroidRoot, "android", "arm64-v8a", "v8", "libv8_monolith.a")),
     reason: "requires-android-arm64-elf-archive",
   },
 ]);
@@ -227,6 +234,8 @@ assert.deepEqual(invalidWindowsReport.engines.v8.requiredTargets.windowsX64.reje
     library: path.join(invalidWindowsRoot, "v8", "win64", "lib", "v8.dll.lib").replace(/\\/g, "/"),
     architecture: "unknown",
     machine: "unknown",
+    sizeBytes: fs.statSync(path.join(invalidWindowsRoot, "v8", "win64", "lib", "v8.dll.lib")).size,
+    sha256: sha256File(path.join(invalidWindowsRoot, "v8", "win64", "lib", "v8.dll.lib")),
     reason: "requires-windows-x64-coff-or-pe",
   },
 ]);
@@ -296,6 +305,10 @@ function assertEvidenceDetail(engineReport, kind, pathPattern) {
   assert.equal(typeof detail.sizeBytes, "number", "evidence detail must include sizeBytes.");
   assert.ok(detail.sizeBytes > 0, "evidence detail sizeBytes must be positive.");
   assert.match(detail.sha256, /^[a-f0-9]{64}$/, "evidence detail must include sha256.");
+}
+
+function sha256File(file) {
+  return crypto.createHash("sha256").update(fs.readFileSync(file)).digest("hex");
 }
 
 function writePeFixture(file, machine) {

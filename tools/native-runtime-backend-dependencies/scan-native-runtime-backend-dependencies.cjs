@@ -172,6 +172,7 @@ function createRejectedWindowsV8Library(file) {
     library: normalized,
     architecture: architecture.architecture,
     machine: architecture.machine,
+    ...createRejectedLibraryDigest(file),
     reason: "requires-windows-x64-coff-or-pe",
   };
 }
@@ -199,6 +200,7 @@ function createRejectedAndroidV8Library(file) {
     library: normalized,
     architecture: architecture.architecture,
     machine: architecture.machine,
+    ...createRejectedLibraryDigest(file),
     reason: "requires-android-arm64-elf-archive",
   };
 }
@@ -502,6 +504,18 @@ function createEvidenceDetail(kind, file) {
   return {
     kind,
     path: normalizePathForMatch(file),
+    sizeBytes: buffer.length,
+    sha256: crypto.createHash("sha256").update(buffer).digest("hex"),
+  };
+}
+
+function createRejectedLibraryDigest(file) {
+  const resolved = resolveEvidencePath(file);
+  if (!fs.existsSync(resolved) || !fs.statSync(resolved).isFile()) {
+    return {};
+  }
+  const buffer = fs.readFileSync(resolved);
+  return {
     sizeBytes: buffer.length,
     sha256: crypto.createHash("sha256").update(buffer).digest("hex"),
   };
