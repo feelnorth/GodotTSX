@@ -96,6 +96,28 @@ const badResult = childProcess.spawnSync(process.execPath, [
 assert.notEqual(badResult.status, 0, "runner must fail when target log has no TS dispatch smoke.");
 assert.match(`${badResult.stdout}\n${badResult.stderr}`, /TS dispatch smoke|windows_v8_evidence_collection_failed/i);
 
+const missingArtifactProject = path.join(tmpRoot, "missing-windows-v8-project");
+fs.mkdirSync(path.join(missingArtifactProject, "build", "windows-embedded-js"), { recursive: true });
+const missingArtifactResult = childProcess.spawnSync(process.execPath, [
+  runner,
+  "--project", missingArtifactProject,
+  "--v8-include-dir", includeDir,
+  "--v8-lib-dir", windowsLibDir,
+  "--v8-libs", "v8.dll.lib",
+  "--output-dir", path.join(tmpRoot, "missing-artifact-evidence"),
+], {
+  cwd: root,
+  encoding: "utf8",
+});
+const missingArtifactOutput = `${missingArtifactResult.stdout}\n${missingArtifactResult.stderr}`;
+assert.notEqual(missingArtifactResult.status, 0, "runner must fail when Windows V8 runtime artifact is missing.");
+assert.match(missingArtifactOutput, /Windows V8 采集诊断/);
+assert.match(missingArtifactOutput, /runtime artifact=缺失/);
+assert.match(missingArtifactOutput, /launch command=缺失/);
+assert.match(missingArtifactOutput, /JSBRADGE_V8_INCLUDE_DIR/);
+assert.match(missingArtifactOutput, /JSBRADGE_V8_WINDOWS_LIB_DIR/);
+assert.match(missingArtifactOutput, /collect:native-v8-windows-target-evidence/);
+
 console.log("Native V8 Windows target evidence runner regression passed.");
 
 function fakeWindowsTargetSource() {

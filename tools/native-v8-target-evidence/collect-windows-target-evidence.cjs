@@ -16,13 +16,20 @@ function main() {
     const options = parseArgs(process.argv.slice(2));
     const project = path.resolve(options.project || defaultProject);
     const outputDir = path.resolve(options.outputDir || defaultOutputDir);
-    const runtimeArtifact = requireExistingFile(
-      path.join(project, "build", "windows-embedded-js", "jsbradge_runtime.dll"),
-      "Windows V8 runtime artifact",
-    );
+    const runtimeArtifactPath = path.join(project, "build", "windows-embedded-js", "jsbradge_runtime.dll");
     const defaultExe = path.join(project, "build", "windows-embedded-js", "JsBradge.exe");
     const launchCommand = requireString(options.launchCommand || defaultExe, "--launch-command");
     const launchArgs = options.launchArgs || [];
+    if (!fileExists(runtimeArtifactPath)) {
+      throw new Error(createWindowsV8CollectionDiagnostics({
+        runtimeArtifactPath,
+        launchCommand,
+        v8IncludeValue: options.v8IncludeDir || process.env.JSBRADGE_V8_INCLUDE_DIR || "",
+        v8LibValue: options.v8LibDir || process.env.JSBRADGE_V8_WINDOWS_LIB_DIR || "",
+        v8LibsValue: options.v8Libs || process.env.JSBRADGE_V8_LIBS || "",
+      }));
+    }
+    const runtimeArtifact = path.resolve(runtimeArtifactPath);
     const v8IncludeDir = requireExistingDirectory(options.v8IncludeDir || process.env.JSBRADGE_V8_INCLUDE_DIR, "--v8-include-dir");
     const v8LibDir = requireExistingDirectory(options.v8LibDir || process.env.JSBRADGE_V8_WINDOWS_LIB_DIR, "--v8-lib-dir");
     const v8Libs = requireString(options.v8Libs || process.env.JSBRADGE_V8_LIBS, "--v8-libs");
@@ -75,6 +82,19 @@ function main() {
     console.error(error && error.message ? error.message : String(error));
     process.exit(1);
   }
+}
+
+function createWindowsV8CollectionDiagnostics(input) {
+  return [
+    "Windows V8 采集诊断",
+    `runtime artifact=${fileExists(input.runtimeArtifactPath) ? "存在" : "缺失"} ${input.runtimeArtifactPath}`,
+    `launch command=${isCommandName(input.launchCommand) || fileExists(input.launchCommand) ? "存在或命令名" : "缺失"} ${input.launchCommand}`,
+    `JSBRADGE_V8_INCLUDE_DIR=${input.v8IncludeValue || "(empty)"}`,
+    `JSBRADGE_V8_WINDOWS_LIB_DIR=${input.v8LibValue || "(empty)"}`,
+    `JSBRADGE_V8_LIBS=${input.v8LibsValue || "(empty)"}`,
+    "要求=Windows targetArchitecture=x64，runtimeBackend=v8，runtimeKind=embedded-js，且启动日志包含 basketball-shoot TS dispatch smoke。",
+    "下一步=先生成 Windows x64 V8 runtime artifact 和可启动 Windows target，再运行 npm run collect:native-v8-windows-target-evidence。",
+  ].join("；");
 }
 
 function parseArgs(args) {
@@ -148,10 +168,14 @@ function requireString(value, label) {
 
 function requireExistingFile(filePath, label) {
   const resolved = path.resolve(root, filePath);
-  if (!fs.existsSync(resolved) || !fs.statSync(resolved).isFile()) {
+  if (!fileExists(resolved)) {
     throw new Error(`${label} not found: ${filePath}`);
   }
   return resolved;
+}
+
+function fileExists(filePath) {
+  return fs.existsSync(filePath) && fs.statSync(filePath).isFile();
 }
 
 function requireExistingDirectory(value, label) {
