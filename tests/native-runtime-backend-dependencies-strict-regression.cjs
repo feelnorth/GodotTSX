@@ -36,6 +36,7 @@ writeArElfFixture(path.join(externalRoot, "v8", "android", "arm64-v8a", "libv8_m
 fs.mkdirSync(path.join(externalRoot, "JavaScriptCore.framework", "Headers"), { recursive: true });
 fs.writeFileSync(path.join(externalRoot, "JavaScriptCore.framework", "Headers", "JavaScriptCore.h"), "/* jsc header */\n", "utf8");
 fs.writeFileSync(path.join(externalRoot, "JavaScriptCore.framework", "Headers", "JSContextRef.h"), "/* jsc context */\n", "utf8");
+writeMachOFatFixture(path.join(externalRoot, "JavaScriptCore.framework", "JavaScriptCore"), [0x01000007, 0x0100000c]);
 
 const closedResult = runStrictGate({
   JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS: externalRoot,
@@ -96,4 +97,19 @@ function writeCoffArchiveFixture(file, machine) {
   Buffer.from(String(coff.length).padEnd(10, " ")).copy(header, 48);
   Buffer.from("`\n").copy(header, 58);
   fs.writeFileSync(file, Buffer.concat([Buffer.from("!<arch>\n"), header, coff]));
+}
+
+function writeMachOFatFixture(file, cpuTypes) {
+  const header = Buffer.alloc(8 + cpuTypes.length * 20);
+  header.writeUInt32BE(0xcafebabe, 0);
+  header.writeUInt32BE(cpuTypes.length, 4);
+  for (let index = 0; index < cpuTypes.length; index += 1) {
+    const offset = 8 + index * 20;
+    header.writeUInt32BE(cpuTypes[index], offset);
+    header.writeUInt32BE(0, offset + 4);
+    header.writeUInt32BE(0, offset + 8);
+    header.writeUInt32BE(0, offset + 12);
+    header.writeUInt32BE(0, offset + 16);
+  }
+  fs.writeFileSync(file, header);
 }

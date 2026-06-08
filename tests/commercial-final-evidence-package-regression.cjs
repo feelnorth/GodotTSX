@@ -65,6 +65,7 @@ function createFixtureEvidence() {
   writeArElfFixture(path.join(androidV8LibDir, "libv8_monolith.a"), 0xb7);
   fs.writeFileSync(path.join(dependencyRoot, "JavaScriptCore.framework", "Headers", "JavaScriptCore.h"), "/* jsc */\n", "utf8");
   fs.writeFileSync(path.join(dependencyRoot, "JavaScriptCore.framework", "Headers", "JSContextRef.h"), "/* jsc context */\n", "utf8");
+  writeMachOFatFixture(path.join(dependencyRoot, "JavaScriptCore.framework", "JavaScriptCore"), [0x01000007, 0x0100000c]);
 
   const windowsV8ArtifactPath = path.join(tmpRoot, "jsbradge_runtime.dll");
   const androidV8ArtifactPath = path.join(tmpRoot, "libjsbradge_runtime.so");
@@ -296,6 +297,21 @@ function writeCoffArchiveFixture(file, machine) {
   Buffer.from(String(coff.length).padEnd(10, " ")).copy(header, 48);
   Buffer.from("`\n").copy(header, 58);
   fs.writeFileSync(file, Buffer.concat([Buffer.from("!<arch>\n"), header, coff]));
+}
+
+function writeMachOFatFixture(file, cpuTypes) {
+  const header = Buffer.alloc(8 + cpuTypes.length * 20);
+  header.writeUInt32BE(0xcafebabe, 0);
+  header.writeUInt32BE(cpuTypes.length, 4);
+  for (let index = 0; index < cpuTypes.length; index += 1) {
+    const offset = 8 + index * 20;
+    header.writeUInt32BE(cpuTypes[index], offset);
+    header.writeUInt32BE(0, offset + 4);
+    header.writeUInt32BE(0, offset + 8);
+    header.writeUInt32BE(0, offset + 12);
+    header.writeUInt32BE(0, offset + 16);
+  }
+  fs.writeFileSync(file, header);
 }
 
 function writeZipFixture(filePath, entries) {

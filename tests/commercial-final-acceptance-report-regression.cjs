@@ -301,7 +301,10 @@ fs.writeFileSync(path.join(fakeDependencyRoot, "v8", "include", "v8.h"), "// fix
 fs.writeFileSync(path.join(fakeDependencyRoot, "v8", "include", "libplatform.h"), "// fixture v8 libplatform header\n", "utf8");
 writeCoffArchiveFixture(path.join(fakeDependencyRoot, "v8", "win64", "lib", "v8.dll.lib"), 0x8664);
 writeArElfFixture(path.join(fakeDependencyRoot, "v8", "android", "arm64-v8a", "libv8_monolith.a"), 0xb7);
-fs.writeFileSync(path.join(fakeDependencyRoot, "jsc", "JavaScriptCore.framework", "JavaScriptCore"), "fixture jsc framework", "utf8");
+fs.mkdirSync(path.join(fakeDependencyRoot, "jsc", "JavaScriptCore.framework", "Headers"), { recursive: true });
+fs.writeFileSync(path.join(fakeDependencyRoot, "jsc", "JavaScriptCore.framework", "Headers", "JavaScriptCore.h"), "// fixture jsc header\n", "utf8");
+fs.writeFileSync(path.join(fakeDependencyRoot, "jsc", "JavaScriptCore.framework", "Headers", "JSContextRef.h"), "// fixture jsc context header\n", "utf8");
+writeMachOFatFixture(path.join(fakeDependencyRoot, "jsc", "JavaScriptCore.framework", "JavaScriptCore"), [0x01000007, 0x0100000c]);
 const dependencyEvidenceResult = runGenerator({
   JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS: fakeDependencyRoot,
 });
@@ -624,4 +627,19 @@ function writeCoffArchiveFixture(file, machine) {
   Buffer.from(String(coff.length).padEnd(10, " ")).copy(header, 48);
   Buffer.from("`\n").copy(header, 58);
   fs.writeFileSync(file, Buffer.concat([Buffer.from("!<arch>\n"), header, coff]));
+}
+
+function writeMachOFatFixture(file, cpuTypes) {
+  const header = Buffer.alloc(8 + cpuTypes.length * 20);
+  header.writeUInt32BE(0xcafebabe, 0);
+  header.writeUInt32BE(cpuTypes.length, 4);
+  for (let index = 0; index < cpuTypes.length; index += 1) {
+    const offset = 8 + index * 20;
+    header.writeUInt32BE(cpuTypes[index], offset);
+    header.writeUInt32BE(0, offset + 4);
+    header.writeUInt32BE(0, offset + 8);
+    header.writeUInt32BE(0, offset + 12);
+    header.writeUInt32BE(0, offset + 16);
+  }
+  fs.writeFileSync(file, header);
 }

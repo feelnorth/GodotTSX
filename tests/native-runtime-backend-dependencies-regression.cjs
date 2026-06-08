@@ -59,6 +59,7 @@ writeArElfFixture(path.join(externalRoot, "v8", "android", "arm64-v8a", "libv8_m
 fs.mkdirSync(path.join(externalRoot, "JavaScriptCore.framework", "Headers"), { recursive: true });
 fs.writeFileSync(path.join(externalRoot, "JavaScriptCore.framework", "Headers", "JavaScriptCore.h"), "/* jsc header */\n");
 fs.writeFileSync(path.join(externalRoot, "JavaScriptCore.framework", "Headers", "JSContextRef.h"), "/* jsc context */\n");
+writeMachOFatFixture(path.join(externalRoot, "JavaScriptCore.framework", "JavaScriptCore"), [0x01000007, 0x0100000c]);
 
 childProcess.execFileSync(process.execPath, [scannerPath], {
   cwd: root,
@@ -212,6 +213,36 @@ assert.deepEqual(invalidWindowsReport.engines.v8.requiredTargets.windowsX64.reje
   },
 ]);
 
+const invalidJscRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-native-deps-invalid-jsc-"));
+fs.mkdirSync(path.join(invalidJscRoot, "v8", "include"), { recursive: true });
+fs.mkdirSync(path.join(invalidJscRoot, "v8", "win64", "lib"), { recursive: true });
+fs.mkdirSync(path.join(invalidJscRoot, "v8", "android", "arm64-v8a"), { recursive: true });
+fs.writeFileSync(path.join(invalidJscRoot, "v8", "include", "v8.h"), "/* v8 header */\n");
+fs.writeFileSync(path.join(invalidJscRoot, "v8", "include", "libplatform.h"), "/* v8 libplatform header */\n");
+writeCoffArchiveFixture(path.join(invalidJscRoot, "v8", "win64", "lib", "v8.dll.lib"), 0x8664);
+writeArElfFixture(path.join(invalidJscRoot, "v8", "android", "arm64-v8a", "libv8_monolith.a"), 0xb7);
+fs.mkdirSync(path.join(invalidJscRoot, "JavaScriptCore.framework", "Headers"), { recursive: true });
+fs.writeFileSync(path.join(invalidJscRoot, "JavaScriptCore.framework", "Headers", "JavaScriptCore.h"), "/* jsc header */\n");
+fs.writeFileSync(path.join(invalidJscRoot, "JavaScriptCore.framework", "Headers", "JSContextRef.h"), "/* jsc context */\n");
+
+const invalidJscReportDir = path.join(invalidJscRoot, "report");
+childProcess.execFileSync(process.execPath, [scannerPath], {
+  cwd: root,
+  env: {
+    ...process.env,
+    JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS: invalidJscRoot,
+    JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_REPORT_DIR: invalidJscReportDir,
+  },
+  stdio: "pipe",
+});
+
+const invalidJscReport = JSON.parse(
+  fs.readFileSync(path.join(invalidJscReportDir, "native-runtime-backend-dependencies.json"), "utf8"),
+);
+assert.equal(invalidJscReport.engines.javascriptcore.dependencyStatus, "missing");
+assert.equal(invalidJscReport.engines.javascriptcore.commercialDependencyReady, false);
+assert.deepEqual(invalidJscReport.blockingMissingEngines, ["javascriptcore"]);
+
 for (const [platform, capabilities] of Object.entries(matrix)) {
   for (const capability of Object.values(capabilities)) {
     assert.equal(capability.dependencyProbe, "native-runtime-backend-dependencies", `${platform}:${capability.engine} must name dependency probe`);
@@ -279,4 +310,19 @@ function writeCoffArchiveFixture(file, machine) {
   Buffer.from(String(coff.length).padEnd(10, " ")).copy(header, 48);
   Buffer.from("`\n").copy(header, 58);
   fs.writeFileSync(file, Buffer.concat([Buffer.from("!<arch>\n"), header, coff]));
+}
+
+function writeMachOFatFixture(file, cpuTypes) {
+  const header = Buffer.alloc(8 + cpuTypes.length * 20);
+  header.writeUInt32BE(0xcafebabe, 0);
+  header.writeUInt32BE(cpuTypes.length, 4);
+  for (let index = 0; index < cpuTypes.length; index += 1) {
+    const offset = 8 + index * 20;
+    header.writeUInt32BE(cpuTypes[index], offset);
+    header.writeUInt32BE(0, offset + 4);
+    header.writeUInt32BE(0, offset + 8);
+    header.writeUInt32BE(0, offset + 12);
+    header.writeUInt32BE(0, offset + 16);
+  }
+  fs.writeFileSync(file, header);
 }

@@ -327,8 +327,14 @@ function normalizePathForMatch(file) {
 
 function inspectJavaScriptCore() {
   const headers = dependencyRoots().flatMap(scanRoot => findByBasename(scanRoot, ["JavaScriptCore.h", "JSContextRef.h"]));
-  const frameworks = dependencyRoots().flatMap(scanRoot => findByPattern(scanRoot, /JavaScriptCore\.framework/i));
-  const ready = frameworks.length > 0 || (headers.length > 0 && process.platform === "darwin");
+  const frameworks = dependencyRoots().flatMap(scanRoot => findByPattern(scanRoot, /JavaScriptCore\.framework[\\/]JavaScriptCore$/i));
+  const validFrameworks = frameworks.filter(file => {
+    const architectures = readMachOArchitectures(resolveEvidencePath(file));
+    return architectures.has("x64") && architectures.has("arm64");
+  });
+  const hasHeaders = headers.some(file => /JavaScriptCore\.h$/i.test(file)) &&
+    headers.some(file => /JSContextRef\.h$/i.test(file));
+  const ready = hasHeaders && validFrameworks.length > 0;
 
   return {
     displayName: "JavaScriptCore",
@@ -343,10 +349,56 @@ function inspectJavaScriptCore() {
       headers,
       sources: [],
       libraries: [],
-      frameworks,
+      frameworks: validFrameworks,
     },
     commercialSelectableWhenImplemented: ready,
   };
+}
+
+function readMachOArchitectures(file) {
+  try {
+    const buffer = fs.readFileSync(file);
+    if (buffer.length < 8) {
+      return new Set();
+    }
+
+    const thinMagic = buffer.readUInt32LE(0);
+    if (thinMagic === 0xfeedfacf || thinMagic === 0xfeedface) {
+      const architecture = cpuTypeToMachOArchitecture(buffer.readUInt32LE(4));
+      return new Set(architecture ? [architecture] : []);
+    }
+
+    const fatMagic = buffer.readUInt32BE(0);
+    if (fatMagic === 0xcafebabe || fatMagic === 0xcafebabf) {
+      const count = buffer.readUInt32BE(4);
+      const architectures = new Set();
+      for (let index = 0; index < count; index += 1) {
+        const archOffset = 8 + index * 20;
+        if (archOffset + 20 > buffer.length) {
+          break;
+        }
+        const architecture = cpuTypeToMachOArchitecture(buffer.readUInt32BE(archOffset));
+        if (architecture) {
+          architectures.add(architecture);
+        }
+      }
+      return architectures;
+    }
+
+    return new Set();
+  } catch {
+    return new Set();
+  }
+}
+
+function cpuTypeToMachOArchitecture(cpuType) {
+  if (cpuType === 0x0100000c) {
+    return "arm64";
+  }
+  if (cpuType === 0x01000007) {
+    return "x64";
+  }
+  return "";
 }
 
 function renderMarkdown(model) {
