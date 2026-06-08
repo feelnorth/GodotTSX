@@ -192,6 +192,19 @@ assertRejected("iOS artifact must contain arm64 Mach-O", (() => {
     },
   };
 })());
+assertRejected("iOS artifact must contain app executable Mach-O", (() => {
+  const badIosArtifactPath = path.join(tmpRoot, "JsBradge-random-macho.ipa");
+  writeZipFixture(badIosArtifactPath, [
+    ["Payload/JsBradge.app/Assets/fake", machoThin(0x0100000c)],
+  ]);
+  return {
+    ...validIos,
+    artifact: {
+      path: badIosArtifactPath,
+      sha256: sha256File(badIosArtifactPath),
+    },
+  };
+})());
 assertRejected("macOS target architecture must be explicit", {
   ...validMacos,
   targetArchitecture: "",
@@ -200,6 +213,19 @@ assertRejected("macOS artifact must contain universal Mach-O", (() => {
   const badMacosArtifactPath = path.join(tmpRoot, "JsBradge-x64-only.zip");
   writeZipFixture(badMacosArtifactPath, [
     ["JsBradge.app/Contents/MacOS/JsBradge", machoThin(0x01000007)],
+  ]);
+  return {
+    ...validMacos,
+    artifact: {
+      path: badMacosArtifactPath,
+      sha256: sha256File(badMacosArtifactPath),
+    },
+  };
+})());
+assertRejected("macOS artifact must contain app executable Mach-O", (() => {
+  const badMacosArtifactPath = path.join(tmpRoot, "JsBradge-random-macho.zip");
+  writeZipFixture(badMacosArtifactPath, [
+    ["JsBradge.app/Contents/Resources/fake", machoFat([0x01000007, 0x0100000c])],
   ]);
   return {
     ...validMacos,

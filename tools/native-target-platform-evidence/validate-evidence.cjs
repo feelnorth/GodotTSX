@@ -210,7 +210,7 @@ function validatePackagedMachOArchitecture(platform, artifact, evidencePath) {
   const artifactPath = path.isAbsolute(artifact.path)
     ? artifact.path
     : path.resolve(path.dirname(evidencePath), artifact.path);
-  const architectures = scanZipMachOArchitectures(artifactPath);
+  const architectures = scanZipAppExecutableMachOArchitectures(artifactPath, platform);
 
   if (platform === "ios" && !architectures.has("arm64")) {
     throw new Error("ios.artifact must contain an arm64 Mach-O executable.");
@@ -221,7 +221,7 @@ function validatePackagedMachOArchitecture(platform, artifact, evidencePath) {
   }
 }
 
-function scanZipMachOArchitectures(filePath) {
+function scanZipAppExecutableMachOArchitectures(filePath, platform) {
   const buffer = fs.readFileSync(filePath);
   const architectures = new Set();
   let offset = 0;
@@ -236,6 +236,7 @@ function scanZipMachOArchitectures(filePath) {
     const compressedSize = buffer.readUInt32LE(offset + 18);
     const fileNameLength = buffer.readUInt16LE(offset + 26);
     const extraFieldLength = buffer.readUInt16LE(offset + 28);
+    const entryName = buffer.toString("utf8", offset + 30, offset + 30 + fileNameLength).replace(/\\/g, "/");
     const dataOffset = offset + 30 + fileNameLength + extraFieldLength;
     const nextOffset = dataOffset + compressedSize;
 
@@ -243,7 +244,9 @@ function scanZipMachOArchitectures(filePath) {
       break;
     }
 
-    const entryData = readZipEntryData(buffer.subarray(dataOffset, nextOffset), compressionMethod);
+    const entryData = isAppExecutableZipEntry(platform, entryName)
+      ? readZipEntryData(buffer.subarray(dataOffset, nextOffset), compressionMethod)
+      : null;
     if (entryData) {
       const entryArchitectures = readMachOArchitectures(entryData);
       for (const architecture of entryArchitectures) {
@@ -255,6 +258,13 @@ function scanZipMachOArchitectures(filePath) {
   }
 
   return architectures;
+}
+
+function isAppExecutableZipEntry(platform, entryName) {
+  if (platform === "ios") {
+    return /^Payload\/[^/]+\.app\/[^/.][^/]*$/.test(entryName);
+  }
+  return /^[^/]+\.app\/Contents\/MacOS\/[^/.][^/]*$/.test(entryName);
 }
 
 function readZipEntryData(data, compressionMethod) {
