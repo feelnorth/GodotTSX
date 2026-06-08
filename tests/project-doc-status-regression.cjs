@@ -17,6 +17,8 @@ const documents = {
   nativeRuntimeDependencyReport: read(".generated-checks/native-runtime-backend-dependencies/native-runtime-backend-dependencies.md"),
   godotTsCommercialDevPlan: read("docs/superpowers/plans/2026-06-04-godot-ts-commercial-dev-workflow.md"),
   commercialMinigameResourceNoDefaultPlan: read("docs/superpowers/plans/2026-06-06-commercial-minigame-resource-no-default.md"),
+  planningReadme: read("docs/planning/README.md"),
+  designReadme: read("docs/design/README.md"),
   readme: read("README.md"),
 };
 
@@ -84,6 +86,14 @@ assert.doesNotMatch(documents.commercialMinigameResourceNoDefaultPlan, /^- \[ \]
 assert.match(documents.commercialMinigameResourceNoDefaultPlan, /commercial: true/);
 assert.match(documents.commercialMinigameResourceNoDefaultPlan, /defaultResourceGenerated: false/);
 assert.match(documents.commercialMinigameResourceNoDefaultPlan, /npm run test:commercial-boundary/);
+
+for (const [name, content] of Object.entries({
+  planningReadme: documents.planningReadme,
+  designReadme: documents.designReadme,
+})) {
+  assert.doesNotMatch(content, /待补充|TBD|TODO/i, `${name} must not keep placeholder content.`);
+  assert.match(content, /Superpowers|商业级|最终闭合|证据/);
+}
 
 console.log("Project doc status regression passed.");
 
