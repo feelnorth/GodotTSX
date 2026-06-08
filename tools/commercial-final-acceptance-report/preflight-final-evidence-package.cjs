@@ -125,6 +125,12 @@ for (const group of result.groups) {
       console.error(`    建议值：${missing.suggestedValue}`);
       console.error(`    建议来源：${missing.suggestionSource}`);
       console.error(`    建议路径可用：${missing.suggestedValueExists ? "是" : "否"}`);
+      if (missing.suggestedIntake) {
+        console.error(`    投递目录状态：期望 ${formatList(missing.suggestedIntake.expectedEvidenceFiles)}；已有 ${formatList(missing.suggestedIntake.presentEvidenceFiles)}；缺少 ${formatList(missing.suggestedIntake.missingEvidenceFiles)}`);
+        if (missing.suggestedIntake.strictClosureCommand) {
+          console.error(`    严格闭合命令：${missing.suggestedIntake.strictClosureCommand}`);
+        }
+      }
     }
   }
   console.error(`  - 验收标准：${group.acceptanceCriterion}`);
@@ -176,6 +182,7 @@ function inspectInput(name, required) {
   const suggestedValue = bootstrapSuggestedEnvironment[name] || "";
   const suggestedPaths = splitInputPaths(suggestedValue);
   const suggestedExistingPaths = suggestedPaths.filter(item => fs.existsSync(resolveMaybeRelative(item)));
+  const suggestedIntake = inspectSuggestedIntake(suggestedPaths);
   return {
     name,
     value,
@@ -188,7 +195,59 @@ function inspectInput(name, required) {
     suggestedValueExists: suggestedPaths.length > 0 && suggestedExistingPaths.length === suggestedPaths.length,
     suggestedPaths,
     suggestedExistingPaths,
+    suggestedIntake,
   };
+}
+
+function inspectSuggestedIntake(suggestedPaths) {
+  for (const suggestedPath of suggestedPaths) {
+    const directory = resolveMaybeRelative(suggestedPath);
+    const manifestPath = path.join(directory, "_intake", "evidence-intake-manifest.json");
+    if (!fs.existsSync(manifestPath) || !fs.statSync(manifestPath).isFile()) {
+      continue;
+    }
+    try {
+      const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+      const expectedEvidenceFiles = Array.isArray(manifest.expectedEvidenceFiles)
+        ? manifest.expectedEvidenceFiles.map(item => String(item)).filter(Boolean)
+        : [];
+      const presentEvidenceFiles = expectedEvidenceFiles.filter(file => {
+        const filePath = path.join(directory, file);
+        return fs.existsSync(filePath) && fs.statSync(filePath).isFile();
+      });
+      const missingEvidenceFiles = expectedEvidenceFiles.filter(file => !presentEvidenceFiles.includes(file));
+      const topLevelJsonFiles = fs.existsSync(directory) && fs.statSync(directory).isDirectory()
+        ? fs.readdirSync(directory).filter(entry => entry.endsWith(".json")).sort()
+        : [];
+      return {
+        manifestPath,
+        directory,
+        evidenceGroupId: manifest.evidenceGroupId || "",
+        inputEnv: manifest.inputEnv || "",
+        expectedEvidenceFiles,
+        presentEvidenceFiles,
+        missingEvidenceFiles,
+        topLevelJsonFiles,
+        strictClosureCommand: manifest.strictClosureCommand || "",
+        requiredSignals: Array.isArray(manifest.requiredSignals) ? manifest.requiredSignals : [],
+      };
+    } catch {
+      return {
+        manifestPath,
+        directory,
+        evidenceGroupId: "",
+        inputEnv: "",
+        expectedEvidenceFiles: [],
+        presentEvidenceFiles: [],
+        missingEvidenceFiles: [],
+        topLevelJsonFiles: [],
+        strictClosureCommand: "",
+        requiredSignals: [],
+        error: "intake-manifest-unreadable",
+      };
+    }
+  }
+  return null;
 }
 
 function readBootstrapSuggestedEnvironment() {
@@ -234,7 +293,7 @@ function renderMarkdown(report) {
       const missing = group.missingInputs.map(input => input.name).join("<br>") || "无";
       const suggestions = group.missingInputs
         .map(input => input.suggestedValue
-          ? `${input.name}<br>建议值：\`${input.suggestedValue}\`<br>建议来源：${input.suggestionSource}<br>建议路径可用：${input.suggestedValueExists ? "是" : "否"}`
+          ? renderSuggestionMarkdown(input)
           : "")
         .filter(Boolean)
         .join("<br><br>") || "无";
@@ -253,4 +312,24 @@ function renderMarkdown(report) {
     "- `npm run validate:commercial-final-evidence-package`",
     "",
   ].join("\n");
+}
+
+function renderSuggestionMarkdown(input) {
+  const lines = [
+    `${input.name}`,
+    `建议值：\`${input.suggestedValue}\``,
+    `建议来源：${input.suggestionSource}`,
+    `建议路径可用：${input.suggestedValueExists ? "是" : "否"}`,
+  ];
+  if (input.suggestedIntake) {
+    lines.push(`投递目录状态：期望 ${formatList(input.suggestedIntake.expectedEvidenceFiles)}；已有 ${formatList(input.suggestedIntake.presentEvidenceFiles)}；缺少 ${formatList(input.suggestedIntake.missingEvidenceFiles)}`);
+    if (input.suggestedIntake.strictClosureCommand) {
+      lines.push(`严格闭合命令：\`${input.suggestedIntake.strictClosureCommand}\``);
+    }
+  }
+  return lines.join("<br>");
+}
+
+function formatList(items) {
+  return Array.isArray(items) && items.length > 0 ? items.join(", ") : "无";
 }

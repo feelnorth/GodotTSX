@@ -120,6 +120,17 @@ const suggestedV8TargetEvidenceDir = path.join(tmpRoot, "suggested-v8-target-evi
 fs.mkdirSync(suggestedReportDir, { recursive: true });
 fs.mkdirSync(suggestedDependencyRoot, { recursive: true });
 fs.mkdirSync(suggestedV8TargetEvidenceDir, { recursive: true });
+fs.mkdirSync(path.join(suggestedV8TargetEvidenceDir, "_intake"), { recursive: true });
+fs.writeFileSync(path.join(suggestedV8TargetEvidenceDir, "windows.json"), "{\"templateOnly\":false}\n", "utf8");
+fs.writeFileSync(path.join(suggestedV8TargetEvidenceDir, "_intake", "evidence-intake-manifest.json"), `${JSON.stringify({
+  schemaVersion: 1,
+  templateOnly: true,
+  evidenceGroupId: "native-v8-target-evidence",
+  inputEnv: "JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR",
+  expectedEvidenceFiles: ["windows.json", "android.json"],
+  strictClosureCommand: "npm run validate:native-v8-target-evidence-closed",
+  requiredSignals: ["runtimeBackend=v8", "BasketballController.onPointerPressed"],
+}, null, 2)}\n`, "utf8");
 fs.writeFileSync(path.join(suggestedReportDir, "final-evidence-bootstrap.json"), `${JSON.stringify({
   schemaVersion: 1,
   generatedBy: "tools/commercial-final-acceptance-report/bootstrap-final-evidence-env.cjs",
@@ -164,8 +175,16 @@ const missingV8Input = suggestedReport.groups
 assert.equal(missingV8Input.suggestedValue, suggestedV8TargetEvidenceDir);
 assert.equal(missingV8Input.suggestionSource, "doctor:commercial-final-evidence");
 assert.equal(missingV8Input.suggestedValueExists, true);
+assert.deepEqual(missingV8Input.suggestedIntake.expectedEvidenceFiles, ["windows.json", "android.json"]);
+assert.deepEqual(missingV8Input.suggestedIntake.presentEvidenceFiles, ["windows.json"]);
+assert.deepEqual(missingV8Input.suggestedIntake.missingEvidenceFiles, ["android.json"]);
+assert.equal(missingV8Input.suggestedIntake.strictClosureCommand, "npm run validate:native-v8-target-evidence-closed");
+assert.match(suggestedOutput, /android\.json/);
+assert.match(suggestedOutput, /投递目录状态/);
 assert.match(suggestedMarkdown, /建议值/);
 assert.match(suggestedMarkdown, /doctor:commercial-final-evidence/);
+assert.match(suggestedMarkdown, /android\.json/);
+assert.match(suggestedMarkdown, /投递目录状态/);
 assert.match(suggestedMarkdown, /missing-inputs/);
 
 console.log("Commercial final evidence preflight regression passed.");
