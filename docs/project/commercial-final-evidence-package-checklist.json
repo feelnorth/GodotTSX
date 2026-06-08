@@ -42,7 +42,7 @@
         "npm run validate:native-runtime-backend-dependencies-closed"
       ],
       "strictClosureCommand": "npm run validate:native-runtime-backend-dependencies-closed",
-      "acceptanceCriterion": "V8/JSC 依赖可被扫描器发现，V8 包含 v8.h、libplatform.h 和可链接库，JSC 包含 JavaScriptCore framework/header 证据。"
+      "acceptanceCriterion": "V8/JSC 依赖可被扫描器发现；V8 必须包含 v8.h、libplatform.h、Windows x64 可链接库和 Android arm64-v8a 可链接库；JSC 包含 JavaScriptCore framework/header 证据。"
     },
     {
       "id": "native-v8-target-evidence",
@@ -60,7 +60,7 @@
         "npm run validate:native-v8-target-evidence-closed"
       ],
       "strictClosureCommand": "npm run validate:native-v8-target-evidence-closed",
-      "acceptanceCriterion": "Windows/Android 均有 V8 构建产物、artifact SHA256、runtimeBackend=v8 启动日志和 TS dispatch smoke。"
+      "acceptanceCriterion": "Windows/Android 均有 V8 构建产物、artifact SHA256、runtimeBackend=v8 启动日志和 TS dispatch smoke；Windows 证据必须为 targetArchitecture=x64，Android 证据必须为 targetArchitecture=arm64-v8a。"
     },
     {
       "id": "native-target-platform-evidence",
@@ -78,7 +78,7 @@
         "npm run validate:native-target-platform-evidence-closed"
       ],
       "strictClosureCommand": "npm run validate:native-target-platform-evidence-closed",
-      "acceptanceCriterion": "iOS/macOS 均有真实目标设备或目标机启动记录、artifact SHA256、runtimeBackend=quickjs-ng 启动日志和 TS dispatch smoke。"
+      "acceptanceCriterion": "iOS/macOS 均有真实目标设备或目标机启动记录、artifact SHA256、runtimeBackend=quickjs-ng 启动日志和 TS dispatch smoke；iOS 证据必须为 targetArchitecture=arm64，macOS 证据必须为 targetArchitecture=universal。"
     }
   ]
 }
