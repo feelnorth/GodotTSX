@@ -11,6 +11,8 @@ const outputDir = process.env.JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_PREFLIGHT_REPOR
   : path.join(root, ".generated-checks", "commercial-final-acceptance");
 const outputJsonPath = path.join(outputDir, "final-evidence-preflight.json");
 const outputMarkdownPath = path.join(outputDir, "final-evidence-preflight.md");
+const bootstrapJsonPath = path.join(outputDir, "final-evidence-bootstrap.json");
+const bootstrapSuggestedEnvironment = readBootstrapSuggestedEnvironment();
 const currentBaselineManualRecheck = {
   id: "current-baseline-manual-recheck",
   script: path.join(root, "tools", "commercial-final-acceptance-report", "assert-current-baseline-manual-recheck.cjs"),
@@ -119,6 +121,11 @@ for (const group of result.groups) {
   for (const missing of group.missingInputs) {
     console.error(`  - 缺少或路径不可用：${missing.name}`);
     console.error(`    当前值：${missing.value || "(empty)"}`);
+    if (missing.suggestedValue) {
+      console.error(`    建议值：${missing.suggestedValue}`);
+      console.error(`    建议来源：${missing.suggestionSource}`);
+      console.error(`    建议路径可用：${missing.suggestedValueExists ? "是" : "否"}`);
+    }
   }
   console.error(`  - 验收标准：${group.acceptanceCriterion}`);
   console.error(`  - 采集/验证命令：${group.commands.join(" ; ")}`);
@@ -166,6 +173,9 @@ function inspectInput(name, required) {
   const value = process.env[name] ?? "";
   const parts = splitInputPaths(value);
   const existingParts = parts.filter(item => fs.existsSync(resolveMaybeRelative(item)));
+  const suggestedValue = bootstrapSuggestedEnvironment[name] || "";
+  const suggestedPaths = splitInputPaths(suggestedValue);
+  const suggestedExistingPaths = suggestedPaths.filter(item => fs.existsSync(resolveMaybeRelative(item)));
   return {
     name,
     value,
@@ -173,7 +183,26 @@ function inspectInput(name, required) {
     ok: parts.length > 0 && existingParts.length === parts.length,
     paths: parts,
     existingPaths: existingParts,
+    suggestedValue,
+    suggestionSource: suggestedValue ? "doctor:commercial-final-evidence" : "",
+    suggestedValueExists: suggestedPaths.length > 0 && suggestedExistingPaths.length === suggestedPaths.length,
+    suggestedPaths,
+    suggestedExistingPaths,
   };
+}
+
+function readBootstrapSuggestedEnvironment() {
+  if (!fs.existsSync(bootstrapJsonPath)) {
+    return {};
+  }
+  try {
+    const report = JSON.parse(fs.readFileSync(bootstrapJsonPath, "utf8"));
+    return report && typeof report.suggestedEnvironment === "object" && report.suggestedEnvironment
+      ? report.suggestedEnvironment
+      : {};
+  } catch {
+    return {};
+  }
 }
 
 function splitInputPaths(value) {
@@ -199,12 +228,18 @@ function renderMarkdown(report) {
     "",
     `预检通过：${report.ok ? "是" : "否"}`,
     "",
-    "| 证据组 | 状态 | 缺失必填输入 | 可选输入 | 验收标准 |",
-    "| --- | --- | --- | --- | --- |",
+    "| 证据组 | 状态 | 缺失必填输入 | 建议值 | 可选输入 | 验收标准 |",
+    "| --- | --- | --- | --- | --- | --- |",
     ...report.groups.map(group => {
       const missing = group.missingInputs.map(input => input.name).join("<br>") || "无";
+      const suggestions = group.missingInputs
+        .map(input => input.suggestedValue
+          ? `${input.name}<br>建议值：\`${input.suggestedValue}\`<br>建议来源：${input.suggestionSource}<br>建议路径可用：${input.suggestedValueExists ? "是" : "否"}`
+          : "")
+        .filter(Boolean)
+        .join("<br><br>") || "无";
       const optional = (group.optionalInputs || []).map(input => input.name).join("<br>") || "无";
-      return `| \`${group.id}\` | ${group.status} | ${missing} | ${optional} | ${group.acceptanceCriterion} |`;
+      return `| \`${group.id}\` | ${group.status} | ${missing} | ${suggestions} | ${optional} | ${group.acceptanceCriterion} |`;
     }),
     "",
     "## 下一步命令",

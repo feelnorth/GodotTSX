@@ -114,6 +114,60 @@ assert.match(markdown, /native-v8-target-evidence/);
 assert.match(markdown, /JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR/);
 assert.match(markdown, /npm run validate:commercial-final-evidence-package/);
 
+const suggestedReportDir = path.join(tmpRoot, "suggested-report");
+const suggestedDependencyRoot = path.join(tmpRoot, "suggested-dependency-root");
+const suggestedV8TargetEvidenceDir = path.join(tmpRoot, "suggested-v8-target-evidence");
+fs.mkdirSync(suggestedReportDir, { recursive: true });
+fs.mkdirSync(suggestedDependencyRoot, { recursive: true });
+fs.mkdirSync(suggestedV8TargetEvidenceDir, { recursive: true });
+fs.writeFileSync(path.join(suggestedReportDir, "final-evidence-bootstrap.json"), `${JSON.stringify({
+  schemaVersion: 1,
+  generatedBy: "tools/commercial-final-acceptance-report/bootstrap-final-evidence-env.cjs",
+  suggestedEnvironment: {
+    JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS: suggestedDependencyRoot,
+    JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR: suggestedV8TargetEvidenceDir,
+  },
+}, null, 2)}\n`, "utf8");
+
+const suggestedResult = childProcess.spawnSync(process.execPath, [preflight], {
+  cwd: root,
+  encoding: "utf8",
+  env: {
+    ...process.env,
+    JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS: "",
+    JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR: "",
+    JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR: "",
+    JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR: "",
+    JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_PREFLIGHT_REPORT_DIR: suggestedReportDir,
+  },
+});
+
+assert.notEqual(suggestedResult.status, 0, "preflight must still fail when inputs are missing even if doctor has suggestions.");
+const suggestedOutput = `${suggestedResult.stdout}\n${suggestedResult.stderr}`;
+assert.doesNotMatch(suggestedOutput, mojibakePattern, "preflight suggestion output must be readable Chinese without mojibake.");
+assert.match(suggestedOutput, /建议值/);
+assert.match(suggestedOutput, /doctor:commercial-final-evidence/);
+assert.match(suggestedOutput, new RegExp(escapeRegExp(suggestedDependencyRoot)));
+const suggestedReport = JSON.parse(fs.readFileSync(path.join(suggestedReportDir, "final-evidence-preflight.json"), "utf8"));
+const suggestedMarkdown = fs.readFileSync(path.join(suggestedReportDir, "final-evidence-preflight.md"), "utf8");
+const missingDependencyInput = suggestedReport.groups
+  .find(group => group.id === "native-runtime-backend-dependencies")
+  .missingInputs
+  .find(input => input.name === "JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS");
+assert.equal(missingDependencyInput.suggestedValue, suggestedDependencyRoot);
+assert.equal(missingDependencyInput.suggestionSource, "doctor:commercial-final-evidence");
+assert.equal(missingDependencyInput.suggestedValueExists, true);
+const missingV8Input = suggestedReport.groups
+  .find(group => group.id === "native-v8-target-evidence")
+  .missingInputs
+  .find(input => input.name === "JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR");
+assert.equal(missingV8Input.suggestedValue, suggestedV8TargetEvidenceDir);
+assert.equal(missingV8Input.suggestionSource, "doctor:commercial-final-evidence");
+assert.equal(missingV8Input.suggestedValueExists, true);
+assert.match(suggestedMarkdown, /建议值/);
+assert.match(suggestedMarkdown, /doctor:commercial-final-evidence/);
+assert.match(suggestedMarkdown, /missing-inputs/);
+
 console.log("Commercial final evidence preflight regression passed.");
 
 function createMojibakePattern() {
@@ -140,4 +194,8 @@ function createMojibakePattern() {
     "\\u9367",
     "\\u6ad2",
   ].join("|"), "u");
+}
+
+function escapeRegExp(value) {
+  return String(value).replace(/[\\^$.*+?()[\]{}|]/g, "\\$&");
 }
