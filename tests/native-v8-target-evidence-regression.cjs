@@ -53,9 +53,12 @@ fs.writeFileSync(path.join(v8IncludeDir, "libplatform.h"), "/* libplatform heade
 fs.writeFileSync(path.join(windowsV8LibDir, "v8.dll.lib"), "fixture windows v8 lib\n", "utf8");
 fs.writeFileSync(path.join(androidV8LibDir, "libv8_monolith.a"), "fixture android v8 lib\n", "utf8");
 
-const artifactPath = path.join(tmpRoot, "jsbradge_runtime.dll");
-fs.writeFileSync(artifactPath, "fixture native v8 artifact", "utf8");
-const artifactSha256 = sha256File(artifactPath);
+const windowsArtifactPath = path.join(tmpRoot, "jsbradge_runtime.dll");
+writePeFixture(windowsArtifactPath, 0x8664);
+const windowsArtifactSha256 = sha256File(windowsArtifactPath);
+const androidArtifactPath = path.join(tmpRoot, "libjsbradge_runtime.so");
+writeElfFixture(androidArtifactPath, 0xb7);
+const androidArtifactSha256 = sha256File(androidArtifactPath);
 const startupLogPath = path.join(tmpRoot, "jsbradge-v8-startup.log");
 const startupSummaryLine = "[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js v8=enabled";
 fs.writeFileSync(startupLogPath, `target launch\n${startupSummaryLine}\n`, "utf8");
@@ -66,8 +69,8 @@ writeJson(path.join(evidenceDir, "windows.json"), v8Evidence({
   platform: "windows",
   artifactKind: "gdextension-dynamic-library",
   buildCommand: "python -m SCons -C native/jsbradge_runtime platform=windows target=template_release v8_include_dir=C:\\v8\\include v8_lib_dir=C:\\v8\\lib v8_libs=v8_monolith",
-  artifactPath,
-  artifactSha256,
+  artifactPath: windowsArtifactPath,
+  artifactSha256: windowsArtifactSha256,
   startupLogPath,
   startupSummaryLine,
   v8IncludeDir,
@@ -79,8 +82,8 @@ writeJson(path.join(evidenceDir, "android.json"), v8Evidence({
   platform: "android",
   artifactKind: "gdextension-shared-object",
   buildCommand: "python -m SCons -C native/jsbradge_runtime platform=android arch=arm64 target=template_release v8_include_dir=/v8/include v8_lib_dir=/v8/lib v8_libs=v8_monolith",
-  artifactPath,
-  artifactSha256,
+  artifactPath: androidArtifactPath,
+  artifactSha256: androidArtifactSha256,
   startupLogPath,
   startupSummaryLine,
   v8IncludeDir,
@@ -111,7 +114,7 @@ assert.match(markdown, /targetArchitecture=x64/);
 assert.match(markdown, /targetArchitecture=arm64-v8a/);
 assert.doesNotMatch(markdown, /templateOnly.*已闭合|quickjs-ng.*已闭合/);
 
-assertRejected("template evidence cannot close V8 validation", { ...v8Evidence({ platform: "windows", artifactKind: "gdextension-dynamic-library", buildCommand: "x", artifactPath, artifactSha256, startupLogPath, startupSummaryLine, v8IncludeDir, v8LibDir: windowsV8LibDir, v8Libs: ["v8.dll.lib"], targetArchitecture: "x64" }), templateOnly: true });
+assertRejected("template evidence cannot close V8 validation", { ...v8Evidence({ platform: "windows", artifactKind: "gdextension-dynamic-library", buildCommand: "x", artifactPath: windowsArtifactPath, artifactSha256: windowsArtifactSha256, startupLogPath, startupSummaryLine, v8IncludeDir, v8LibDir: windowsV8LibDir, v8Libs: ["v8.dll.lib"], targetArchitecture: "x64" }), templateOnly: true });
 assertRejected("V8 startup must use v8 engine", mutateValid({ startupDiagnostics: { launchMode: "target-launch", runtimeBackend: { engine: "quickjs-ng", runtimeKind: "embedded-js" } } }));
 assertRejected("V8 SDK include dir must exist", mutateValid({ v8Sdk: { includeDir: path.join(tmpRoot, "missing"), libDir: windowsV8LibDir, libs: ["v8.dll.lib"], targetArchitecture: "x64" } }));
 assertRejected("V8 SDK headers are required", (() => {
@@ -134,8 +137,8 @@ assertRejected("Android V8 evidence must reject non arm64 SDK libraries", (() =>
       platform: "android",
       artifactKind: "gdextension-shared-object",
       buildCommand: "python -m SCons -C native/jsbradge_runtime platform=android arch=arm64 target=template_release v8_include_dir=/v8/include v8_lib_dir=/v8/lib v8_libs=v8_monolith",
-      artifactPath,
-      artifactSha256,
+      artifactPath: androidArtifactPath,
+      artifactSha256: androidArtifactSha256,
       startupLogPath,
       startupSummaryLine,
       v8IncludeDir,
@@ -145,7 +148,29 @@ assertRejected("Android V8 evidence must reject non arm64 SDK libraries", (() =>
     }),
   };
 })());
-assertRejected("V8 artifact hash is required", mutateValid({ artifact: { path: artifactPath, sha256: "" } }));
+assertRejected("Windows V8 evidence must reject x86 artifact", (() => {
+  const x86ArtifactPath = path.join(tmpRoot, "jsbradge_runtime_x86.dll");
+  writePeFixture(x86ArtifactPath, 0x14c);
+  return mutateValid({ artifact: { path: x86ArtifactPath, sha256: sha256File(x86ArtifactPath) } });
+})());
+assertRejected("Android V8 evidence must reject non arm64 artifact", (() => {
+  const androidX86ArtifactPath = path.join(tmpRoot, "libjsbradge_runtime_x86.so");
+  writeElfFixture(androidX86ArtifactPath, 0x03);
+  return v8Evidence({
+    platform: "android",
+    artifactKind: "gdextension-shared-object",
+    buildCommand: "python -m SCons -C native/jsbradge_runtime platform=android arch=arm64 target=template_release v8_include_dir=/v8/include v8_lib_dir=/v8/lib v8_libs=v8_monolith",
+    artifactPath: androidX86ArtifactPath,
+    artifactSha256: sha256File(androidX86ArtifactPath),
+    startupLogPath,
+    startupSummaryLine,
+    v8IncludeDir,
+    v8LibDir: androidV8LibDir,
+    v8Libs: ["v8_monolith"],
+    targetArchitecture: "arm64-v8a",
+  });
+})());
+assertRejected("V8 artifact hash is required", mutateValid({ artifact: { path: windowsArtifactPath, sha256: "" } }));
 assertRejected("V8 TS dispatch smoke is required", mutateValid({ tsDispatchSmoke: { ok: false, event: "", observedTsHandler: "" } }));
 assertRejected("V8 startup log must include summary line", mutateValid({ logEvidence: { startupLogPath, summaryLine: "[jsbradge-startup-summary] runtimeBackend=v8 missing" } }));
 
@@ -200,8 +225,8 @@ function mutateValid(patch) {
       platform: "windows",
       artifactKind: "gdextension-dynamic-library",
       buildCommand: "python -m SCons -C native/jsbradge_runtime platform=windows target=template_release v8_include_dir=C:\\v8\\include v8_lib_dir=C:\\v8\\lib v8_libs=v8_monolith",
-      artifactPath,
-      artifactSha256,
+      artifactPath: windowsArtifactPath,
+      artifactSha256: windowsArtifactSha256,
       startupLogPath,
       startupSummaryLine,
       v8IncludeDir,
@@ -238,4 +263,23 @@ function writeJson(filePath, value) {
 
 function sha256File(filePath) {
   return crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
+}
+
+function writePeFixture(file, machine) {
+  const buffer = Buffer.alloc(128);
+  buffer.write("MZ", 0, "ascii");
+  buffer.writeUInt32LE(0x40, 0x3c);
+  buffer.write("PE\0\0", 0x40, "ascii");
+  buffer.writeUInt16LE(machine, 0x44);
+  fs.writeFileSync(file, buffer);
+}
+
+function writeElfFixture(file, machine) {
+  const buffer = Buffer.alloc(64);
+  buffer.writeUInt8(0x7f, 0);
+  buffer.write("ELF", 1, "ascii");
+  buffer.writeUInt8(2, 4);
+  buffer.writeUInt8(1, 5);
+  buffer.writeUInt16LE(machine, 18);
+  fs.writeFileSync(file, buffer);
 }

@@ -35,14 +35,14 @@ fs.mkdirSync(logsDir, { recursive: true });
 fs.writeFileSync(path.join(includeDir, "v8.h"), "/* fixture v8.h */\n", "utf8");
 fs.writeFileSync(path.join(includeDir, "libplatform.h"), "/* fixture libplatform.h */\n", "utf8");
 fs.writeFileSync(path.join(windowsLibDir, "v8.dll.lib"), "fixture windows x64 lib\n", "utf8");
-fs.writeFileSync(path.join(androidLibDir, "libv8_monolith.a"), "fixture android arm64 lib\n", "utf8");
+writeArElfFixture(path.join(androidLibDir, "libv8_monolith.a"), 0xb7);
 
 const startupSummaryLine = "[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js v8=enabled";
 const tsSmokeLine = "[jsbradge-ts-dispatch-smoke] ok=true event=basketball-shoot handler=BasketballController.onPointerPressed";
 
 const windowsArtifact = path.join(tmpRoot, "jsbradge_runtime.dll");
 const windowsLog = path.join(logsDir, "windows-v8-startup.log");
-fs.writeFileSync(windowsArtifact, "windows v8 artifact\n", "utf8");
+writePeFixture(windowsArtifact, 0x8664);
 fs.writeFileSync(windowsLog, `${startupSummaryLine}\n${tsSmokeLine}\n`, "utf8");
 
 const windowsResult = runCollector([
@@ -71,7 +71,7 @@ assert.equal(windowsEvidence.tsDispatchSmoke.observedTsHandler, "BasketballContr
 
 const androidArtifact = path.join(tmpRoot, "libjsbradge_runtime.so");
 const androidLog = path.join(logsDir, "android-v8-startup.log");
-fs.writeFileSync(androidArtifact, "android v8 artifact\n", "utf8");
+writeElfFixture(androidArtifact, 0xb7);
 fs.writeFileSync(androidLog, `${startupSummaryLine}\n${tsSmokeLine}\n`, "utf8");
 
 const androidResult = runCollector([
@@ -128,4 +128,42 @@ function readJsonFrom(filePath) {
 
 function sha256File(filePath) {
   return crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
+}
+
+function writePeFixture(file, machine) {
+  const buffer = Buffer.alloc(128);
+  buffer.write("MZ", 0, "ascii");
+  buffer.writeUInt32LE(0x40, 0x3c);
+  buffer.write("PE\0\0", 0x40, "ascii");
+  buffer.writeUInt16LE(machine, 0x44);
+  fs.writeFileSync(file, buffer);
+}
+
+function writeElfFixture(file, machine) {
+  const buffer = Buffer.alloc(64);
+  buffer.writeUInt8(0x7f, 0);
+  buffer.write("ELF", 1, "ascii");
+  buffer.writeUInt8(2, 4);
+  buffer.writeUInt8(1, 5);
+  buffer.writeUInt16LE(machine, 18);
+  fs.writeFileSync(file, buffer);
+}
+
+function writeArElfFixture(file, machine) {
+  const elf = Buffer.alloc(64);
+  elf.writeUInt8(0x7f, 0);
+  elf.write("ELF", 1, "ascii");
+  elf.writeUInt8(2, 4);
+  elf.writeUInt8(1, 5);
+  elf.writeUInt16LE(machine, 18);
+  const name = Buffer.from("v8.o/           ");
+  const header = Buffer.alloc(60, " ");
+  name.copy(header, 0);
+  Buffer.from("0           ").copy(header, 16);
+  Buffer.from("0     ").copy(header, 28);
+  Buffer.from("0     ").copy(header, 34);
+  Buffer.from("100644  ").copy(header, 40);
+  Buffer.from(String(elf.length).padEnd(10, " ")).copy(header, 48);
+  Buffer.from("`\n").copy(header, 58);
+  fs.writeFileSync(file, Buffer.concat([Buffer.from("!<arch>\n"), header, elf]));
 }

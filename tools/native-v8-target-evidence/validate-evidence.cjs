@@ -126,6 +126,7 @@ function validateEvidence(evidence, evidencePath) {
   assertRequiredString(evidence.artifact && evidence.artifact.sha256, `${evidence.platform}.artifact.sha256`);
   assertSha256(evidence.artifact.sha256, `${evidence.platform}.artifact.sha256`);
   validateArtifactHash(evidence.artifact, evidencePath);
+  validateArtifactArchitecture(evidence.platform, evidence.artifact, evidencePath);
 
   assertEqual(evidence.startupDiagnostics && evidence.startupDiagnostics.launchMode, "target-launch", `${evidence.platform}.startupDiagnostics.launchMode`);
   assertEqual(
@@ -259,6 +260,54 @@ function validateArtifactHash(artifact, evidencePath) {
   const actualSha256 = crypto.createHash("sha256").update(fs.readFileSync(artifactPath)).digest("hex");
   if (actualSha256 !== artifact.sha256) {
     throw new Error(`artifact.sha256 不匹配：expected ${artifact.sha256}, actual ${actualSha256}`);
+  }
+}
+
+function validateArtifactArchitecture(platform, artifact, evidencePath) {
+  const artifactPath = resolveEvidencePath(artifact.path, evidencePath);
+  const actual = platform === "windows" ? readPeArchitecture(artifactPath) : readElfArchitecture(artifactPath);
+  const expected = platform === "windows" ? "x64" : "arm64";
+  if (actual.architecture !== expected) {
+    throw new Error(`${platform}.artifact.path architecture expected ${expected}, got ${actual.architecture} (${actual.machine}).`);
+  }
+}
+
+function readPeArchitecture(file) {
+  try {
+    const buffer = fs.readFileSync(file);
+    if (buffer.length < 0x46 || buffer.toString("ascii", 0, 2) !== "MZ") {
+      return { architecture: "unknown", machine: "unknown" };
+    }
+    const peOffset = buffer.readUInt32LE(0x3c);
+    if (peOffset < 0 || peOffset + 6 > buffer.length || buffer.toString("ascii", peOffset, peOffset + 4) !== "PE\0\0") {
+      return { architecture: "unknown", machine: "unknown" };
+    }
+    const machine = buffer.readUInt16LE(peOffset + 4);
+    return {
+      architecture: machine === 0x8664 ? "x64" : machine === 0x14c ? "x86" : machine === 0xaa64 ? "arm64" : "unknown",
+      machine: `0x${machine.toString(16)}`,
+    };
+  } catch {
+    return { architecture: "unknown", machine: "unknown" };
+  }
+}
+
+function readElfArchitecture(file) {
+  try {
+    const buffer = fs.readFileSync(file);
+    if (buffer.length < 20 ||
+      buffer.readUInt8(0) !== 0x7f ||
+      buffer.toString("ascii", 1, 4) !== "ELF") {
+      return { architecture: "unknown", machine: "unknown" };
+    }
+    const littleEndian = buffer.readUInt8(5) !== 2;
+    const machine = littleEndian ? buffer.readUInt16LE(18) : buffer.readUInt16BE(18);
+    return {
+      architecture: machine === 0xb7 ? "arm64" : machine === 0x28 ? "arm" : machine === 0x03 ? "x86" : machine === 0x3e ? "x64" : "unknown",
+      machine: `0x${machine.toString(16)}`,
+    };
+  } catch {
+    return { architecture: "unknown", machine: "unknown" };
   }
 }
 

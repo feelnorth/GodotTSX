@@ -41,16 +41,19 @@ fs.writeFileSync(path.join(androidLibDir, "libv8_monolith.a"), "fixture android 
 const startupSummaryLine = "[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js v8=enabled";
 const startupLogPath = path.join(tmpRoot, "v8-startup.log");
 fs.writeFileSync(startupLogPath, `${startupSummaryLine}\n`, "utf8");
-const artifactPath = path.join(tmpRoot, "jsbradge_runtime.dll");
-fs.writeFileSync(artifactPath, "fixture artifact\n", "utf8");
-const artifactSha256 = sha256File(artifactPath);
+const windowsArtifactPath = path.join(tmpRoot, "jsbradge_runtime.dll");
+writePeFixture(windowsArtifactPath, 0x8664);
+const windowsArtifactSha256 = sha256File(windowsArtifactPath);
+const androidArtifactPath = path.join(tmpRoot, "libjsbradge_runtime.so");
+writeElfFixture(androidArtifactPath, 0xb7);
+const androidArtifactSha256 = sha256File(androidArtifactPath);
 
 writeJson(path.join(evidenceDir, "windows.json"), evidence({
   platform: "windows",
   artifactKind: "gdextension-dynamic-library",
   buildCommand: "python -m SCons -C native/jsbradge_runtime platform=windows target=template_release runtime_variant=v8 v8_include_dir=C:\\v8\\include v8_lib_dir=C:\\v8\\win64\\lib v8_libs=v8.dll.lib",
-  artifactPath,
-  artifactSha256,
+  artifactPath: windowsArtifactPath,
+  artifactSha256: windowsArtifactSha256,
   includeDir,
   libDir: windowsLibDir,
   libs: ["v8.dll.lib"],
@@ -62,8 +65,8 @@ writeJson(path.join(evidenceDir, "android.json"), evidence({
   platform: "android",
   artifactKind: "gdextension-shared-object",
   buildCommand: "python -m SCons -C native/jsbradge_runtime platform=android arch=arm64 target=template_release runtime_variant=v8 v8_include_dir=/v8/include v8_lib_dir=/v8/android/arm64-v8a v8_libs=v8_monolith",
-  artifactPath,
-  artifactSha256,
+  artifactPath: androidArtifactPath,
+  artifactSha256: androidArtifactSha256,
   includeDir,
   libDir: androidLibDir,
   libs: ["v8_monolith"],
@@ -137,4 +140,23 @@ function writeJson(filePath, value) {
 
 function sha256File(filePath) {
   return crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
+}
+
+function writePeFixture(file, machine) {
+  const buffer = Buffer.alloc(128);
+  buffer.write("MZ", 0, "ascii");
+  buffer.writeUInt32LE(0x40, 0x3c);
+  buffer.write("PE\0\0", 0x40, "ascii");
+  buffer.writeUInt16LE(machine, 0x44);
+  fs.writeFileSync(file, buffer);
+}
+
+function writeElfFixture(file, machine) {
+  const buffer = Buffer.alloc(64);
+  buffer.writeUInt8(0x7f, 0);
+  buffer.write("ELF", 1, "ascii");
+  buffer.writeUInt8(2, 4);
+  buffer.writeUInt8(1, 5);
+  buffer.writeUInt16LE(machine, 18);
+  fs.writeFileSync(file, buffer);
 }
