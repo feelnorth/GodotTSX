@@ -18,7 +18,6 @@
 | `2026-06-01-godot-embedded-js-runtime.md` | 外部证据阻断 | 涉及编辑器/Windows/Android/iOS、V8、JavaScriptCore、小游戏宿主 VM 的总方案。QuickJS-ng 与小游戏宿主 VM 已有门禁，但 iOS/macOS、V8/JSC 目标证据未闭合前不能整份完成。 |
 | `2026-06-01-godot-ts-script-language.md` | 外部证据阻断 | Level 2 原生脚本挂载链路已有门禁，但计划包含 iOS/macOS runner 和更广平台验收。先保持开放，避免把平台证据缺口写成完成。 |
 | `2026-06-02-douyin-renderer-runtime-evidence.md` | 外部证据阻断 | 该计划明确要求真实抖音 IDE/真机 runtime 证据。没有 `DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE` 时只能生成 blocked 报告，不能用静态包校验冒充 runtime 通过。 |
-| `2026-06-03-commercial-startup-diagnostics.md` | 可继续收敛 | 启动诊断、日志摘要、平台矩阵和人工验收文档大多已有门禁。先运行 `npm run test:commercial-startup-diagnostics`、`npm run test:mini-game-platform-commercial-matrix` 后再判断是否可闭合。 |
 | `2026-06-03-puerts-strict-commercial-implementation.md` | 可继续收敛 | 这是严格对标 Puerts 的大计划。先运行 `npm run test:commercial-boundary`、`npm run test:wechat-commercial-final-acceptance`、`npm run test:douyin-commercial-final-acceptance`、`npm run test:commercial`，再按证据更新完成态或保留缺口。 |
 
 ## 当前已闭合计划状态
@@ -35,3 +34,4 @@
 - `2026-06-06-quickjs-vm-debugger-commercial-closure.md`
 - `2026-06-01-commercial-ts-authoring-experience.md`
 - `2026-06-02-commercial-renderer-acceptance-calibration.md`
+- `2026-06-03-commercial-startup-diagnostics.md`

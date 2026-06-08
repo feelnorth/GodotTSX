@@ -18,6 +18,7 @@ const documents = {
   superpowersOpenPlanStatus: read("docs/project/superpowers-open-plan-status.md"),
   commercialTsAuthoringExperiencePlan: read("docs/superpowers/plans/2026-06-01-commercial-ts-authoring-experience.md"),
   commercialRendererAcceptanceCalibrationPlan: read("docs/superpowers/plans/2026-06-02-commercial-renderer-acceptance-calibration.md"),
+  commercialStartupDiagnosticsPlan: read("docs/superpowers/plans/2026-06-03-commercial-startup-diagnostics.md"),
   godotTsCommercialDevPlan: read("docs/superpowers/plans/2026-06-04-godot-ts-commercial-dev-workflow.md"),
   godotEditorCommercialAuthoringFlowPlan: read("docs/superpowers/plans/2026-06-04-godot-editor-commercial-authoring-flow.md"),
   godotTsEditorDebuggerCommercializationPlan: read("docs/superpowers/plans/2026-06-05-godot-ts-editor-debugger-commercialization.md"),
@@ -108,6 +109,10 @@ assertClosedPlan("commercialRendererAcceptanceCalibrationPlan", documents.commer
   /npm run test:commercial-renderer-acceptance-calibration/,
   /npm run test:mini-game-platform-commercial-matrix/,
   /npm run test:cross-platform-commercial-acceptance/,
+]);
+assertClosedPlan("commercialStartupDiagnosticsPlan", documents.commercialStartupDiagnosticsPlan, [
+  /npm run test:commercial-startup-diagnostics/,
+  /npm run test:mini-game-platform-commercial-matrix/,
 ]);
 assert.match(documents.superpowersOpenPlanStatus, /# Superpowers 剩余开放计划状态台账/);
 assert.match(documents.superpowersOpenPlanStatus, /npm run validate:commercial-final-closure/);
