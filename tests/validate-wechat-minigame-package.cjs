@@ -103,7 +103,6 @@ async function main() {
     ...requiredGodotSdkFiles,
     ...requiredSharedSdkFiles,
     "godot/index.js",
-    "godot/jsbradge.web-export.json",
     "puerts_minigame_js_resources/entry.js",
     "puerts_minigame_js_resources/entry.mjs.js",
     "puerts_minigame_js_resources/jsbradge.minigame-resources.json",
@@ -132,6 +131,7 @@ async function main() {
   } else {
     assertMissing("godot/index.pck");
   }
+  assertMissing("godot/jsbradge.web-export.json");
 
   for (const file of walkFiles(packageDir)) {
     const relative = path.relative(packageDir, file).replace(/\\/g, "/");

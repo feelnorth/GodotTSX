@@ -330,6 +330,9 @@ function createGodotWebAssets(remoteAssetBaseUrl) {
     if (path.basename(normalized).toLowerCase() === "index.html") {
       continue;
     }
+    if (normalized === webExportMetadataFile) {
+      continue;
+    }
     const packaging = shouldUseRemoteAsset(normalized, remoteAssetBaseUrl) ? "remote" : "local";
     const asset = {
       source: normalized,
