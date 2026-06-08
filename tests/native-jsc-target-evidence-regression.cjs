@@ -22,7 +22,7 @@ assert.equal(packageJson.scripts["validate:native-jsc-target-evidence"], "node t
 assert.equal(packageJson.scripts["validate:native-jsc-target-evidence-closed"], "node tools/native-jsc-target-evidence/assert-evidence-closed.cjs");
 assert.equal(
   packageJson.scripts["test:native-jsc-target-evidence"],
-  "node tools/native-jsc-target-evidence/validate-evidence.cjs --template-check && node tests/native-jsc-target-evidence-regression.cjs && node tests/native-jsc-target-evidence-strict-regression.cjs",
+  "node tools/native-jsc-target-evidence/validate-evidence.cjs --template-check && node tests/native-jsc-target-evidence-regression.cjs && node tests/native-jsc-target-evidence-strict-regression.cjs && node tests/native-jsc-target-runner-regression.cjs",
 );
 assert.ok(fs.existsSync(validator), "native JSC target evidence validator must exist.");
 assert.ok(fs.existsSync(collector), "native JSC target evidence collector must exist.");

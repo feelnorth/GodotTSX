@@ -92,6 +92,8 @@ assert.ok(jscGroup.requiredInputs.includes("JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_
 assert.equal(jscGroup.strictClosureCommand, "npm run validate:native-jsc-target-evidence-closed");
 assert.deepEqual(jscGroup.requiredPlatforms, ["ios", "macos"]);
 assert.ok(jscGroup.requiredCommands.includes("npm run collect:native-jsc-target-evidence"));
+assert.ok(jscGroup.requiredCommands.includes("npm run collect:native-jsc-ios-target-evidence"));
+assert.ok(jscGroup.requiredCommands.includes("npm run collect:native-jsc-macos-target-evidence"));
 assert.ok(jscGroup.requiredCommands.includes("npm run validate:native-jsc-target-evidence"));
 assert.match(jscGroup.acceptanceCriterion, /JavaScriptCore/);
 assert.match(jscGroup.acceptanceCriterion, /runtimeBackend=javascriptcore/);
@@ -110,6 +112,8 @@ assert.match(markdown, /npm run collect:native-v8-android-device-evidence/);
 assert.match(markdown, /native-target-platform-evidence/);
 assert.match(markdown, /native-jsc-target-evidence/);
 assert.match(markdown, /npm run collect:native-jsc-target-evidence/);
+assert.match(markdown, /npm run collect:native-jsc-ios-target-evidence/);
+assert.match(markdown, /npm run collect:native-jsc-macos-target-evidence/);
 assert.match(markdown, /runtimeBackend=javascriptcore/);
 assert.match(markdown, /npm run collect:native-target-ios-evidence/);
 assert.match(markdown, /npm run collect:native-target-macos-evidence/);

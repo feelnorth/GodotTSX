@@ -45,6 +45,8 @@ assert.match(output, /npm run collect:native-target-platform-evidence/);
 assert.match(output, /npm run collect:native-target-ios-evidence/);
 assert.match(output, /npm run collect:native-target-macos-evidence/);
 assert.match(output, /npm run collect:native-jsc-target-evidence/);
+assert.match(output, /npm run collect:native-jsc-ios-target-evidence/);
+assert.match(output, /npm run collect:native-jsc-macos-target-evidence/);
 assert.match(output, /runtimeBackend=javascriptcore/);
 assert.match(output, /Windows x64/);
 assert.match(output, /Android arm64-v8a/);
