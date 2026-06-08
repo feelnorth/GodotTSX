@@ -41,6 +41,8 @@ assert.equal(report.engines["quickjs-ng"].dependencyStatus, "present");
 assert.equal(report.engines["quickjs-ng"].commercialDependencyReady, true);
 assert.match(report.engines["quickjs-ng"].evidence.headers.join("\n"), /quickjs\.h/);
 assert.match(report.engines["quickjs-ng"].evidence.sources.join("\n"), /quickjs\.c/);
+assertEvidenceDetail(report.engines["quickjs-ng"], "header", /quickjs\.h$/);
+assertEvidenceDetail(report.engines["quickjs-ng"], "source", /quickjs\.c$/);
 
 assert.equal(report.engines.v8.dependencyStatus, "missing");
 assert.equal(report.engines.v8.commercialDependencyReady, false);
@@ -92,6 +94,9 @@ assert.match(externalReport.engines.v8.evidence.headers.join("\n"), /v8\.h/);
 assert.match(externalReport.engines.v8.evidence.headers.join("\n"), /libplatform\.h/);
 assert.match(externalReport.engines.v8.evidence.libraries.join("\n"), /v8\.dll\.lib/);
 assert.match(externalReport.engines.v8.evidence.libraries.join("\n"), /libv8_monolith\.a/);
+assertEvidenceDetail(externalReport.engines.v8, "header", /v8\.h$/);
+assertEvidenceDetail(externalReport.engines.v8, "library", /v8\.dll\.lib$/);
+assertEvidenceDetail(externalReport.engines.v8, "library", /libv8_monolith\.a$/);
 assert.equal(externalReport.engines.v8.requiredTargets.windowsX64.dependencyStatus, "present");
 assert.match(externalReport.engines.v8.requiredTargets.windowsX64.libraries.join("\n"), /v8\.dll\.lib/);
 assert.equal(externalReport.engines.v8.requiredTargets.androidArm64.dependencyStatus, "present");
@@ -99,6 +104,7 @@ assert.match(externalReport.engines.v8.requiredTargets.androidArm64.libraries.jo
 assert.equal(externalReport.engines.javascriptcore.dependencyStatus, "present");
 assert.equal(externalReport.engines.javascriptcore.commercialDependencyReady, true);
 assert.match(externalReport.engines.javascriptcore.evidence.frameworks.join("\n"), /JavaScriptCore\.framework/);
+assertEvidenceDetail(externalReport.engines.javascriptcore, "framework", /JavaScriptCore\.framework\/JavaScriptCore$/);
 assert.deepEqual(externalReport.blockingMissingEngines, []);
 
 const matrix = runtimeBackend.createNativeRuntimeCapabilityMatrix();
@@ -277,10 +283,20 @@ assert.match(markdown, /JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS/);
 assert.match(markdown, /JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_REPORT_DIR/);
 assert.match(markdown, /扫描根目录/);
 assert.match(markdown, /native\/jsbradge_runtime\/third_party/);
+assert.match(markdown, /sha256/);
 assert.match(markdown, /不是商业可选后端/);
 assert.doesNotMatch(markdown, /V8 已完成|JavaScriptCore 已完成|完整最终商业级全平台闭合/);
 
 console.log("Native runtime backend dependencies regression passed.");
+
+function assertEvidenceDetail(engineReport, kind, pathPattern) {
+  assert.ok(Array.isArray(engineReport.evidenceDetails), "engine report must expose evidenceDetails.");
+  const detail = engineReport.evidenceDetails.find(item => item.kind === kind && pathPattern.test(item.path));
+  assert.ok(detail, `missing evidence detail for ${kind} ${pathPattern}`);
+  assert.equal(typeof detail.sizeBytes, "number", "evidence detail must include sizeBytes.");
+  assert.ok(detail.sizeBytes > 0, "evidence detail sizeBytes must be positive.");
+  assert.match(detail.sha256, /^[a-f0-9]{64}$/, "evidence detail must include sha256.");
+}
 
 function writePeFixture(file, machine) {
   const buffer = Buffer.alloc(128);

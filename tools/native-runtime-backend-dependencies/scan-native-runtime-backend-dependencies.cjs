@@ -3,6 +3,7 @@
 
 const fs = require("node:fs");
 const path = require("node:path");
+const crypto = require("node:crypto");
 
 const root = path.resolve(__dirname, "..", "..");
 const outputDir = process.env.JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_REPORT_DIR
@@ -77,6 +78,11 @@ function inspectQuickJsNg() {
       libraries: [],
       frameworks: [],
     },
+    evidenceDetails: createEvidenceDetails({
+      header: headers,
+      source: sources,
+      license: license ? [license] : [],
+    }),
     commercialSelectableWhenImplemented: ready,
   };
 }
@@ -107,6 +113,10 @@ function inspectV8() {
       libraries,
       frameworks: [],
     },
+    evidenceDetails: createEvidenceDetails({
+      header: headers,
+      library: libraries,
+    }),
     commercialSelectableWhenImplemented: ready,
   };
 }
@@ -352,6 +362,10 @@ function inspectJavaScriptCore() {
       libraries: [],
       frameworks: validFrameworks,
     },
+    evidenceDetails: createEvidenceDetails({
+      header: headers,
+      framework: validFrameworks,
+    }),
     commercialSelectableWhenImplemented: ready,
   };
 }
@@ -442,7 +456,18 @@ function renderMarkdown(model) {
     "",
     ...model.scanRoots.map(item => `- ${item.kind}: \`${item.path}\`，存在：${item.exists ? "是" : "否"}`),
     "",
+    "## 证据详情",
+    "",
+    ...Object.entries(model.engines).flatMap(([engine, item]) => renderEvidenceDetailLines(engine, item.evidenceDetails)),
+    "",
   ].join("\n");
+}
+
+function renderEvidenceDetailLines(engine, details) {
+  if (!Array.isArray(details) || details.length === 0) {
+    return [`- ${engine}: 无`];
+  }
+  return details.map(item => `- ${engine} ${item.kind}: \`${item.path}\` sizeBytes=${item.sizeBytes} sha256=${item.sha256}`);
 }
 
 function describeMissing(required, evidence) {
@@ -460,6 +485,26 @@ function describeMissing(required, evidence) {
     if (!evidence.frameworks.some(file => file.includes(framework))) missing.push(framework);
   }
   return missing.join("、") || "无";
+}
+
+function createEvidenceDetails(groups) {
+  return Object.entries(groups).flatMap(([kind, files]) =>
+    files.map(file => createEvidenceDetail(kind, file)).filter(Boolean)
+  );
+}
+
+function createEvidenceDetail(kind, file) {
+  const resolved = resolveEvidencePath(file);
+  if (!fs.existsSync(resolved) || !fs.statSync(resolved).isFile()) {
+    return null;
+  }
+  const buffer = fs.readFileSync(resolved);
+  return {
+    kind,
+    path: normalizePathForMatch(file),
+    sizeBytes: buffer.length,
+    sha256: crypto.createHash("sha256").update(buffer).digest("hex"),
+  };
 }
 
 function findByBasename(dir, basenames) {
