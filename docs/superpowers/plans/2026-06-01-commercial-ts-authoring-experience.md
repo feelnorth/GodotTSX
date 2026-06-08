@@ -8,6 +8,10 @@
 
 **Tech Stack:** Godot 4.6 GDExtension C++、godot-cpp、QuickJS-ng、Node.js CommonJS 工具、Godot headless validation、WeChat/Douyin package validators、Superpowers TDD/review workflow。
 
+**当前状态：** 已完成并纳入自动门禁；本计划覆盖商业 TS 脚本模板、metadata 规范、同源 bundle manifest、生命周期诊断、Godot headless authoring 验收、微信/抖音包体验证和商业矩阵接入。
+
+**验收边界：** 已通过 `npm run test:commercial-ts-authoring-acceptance` 和 `npm run test:cross-platform-commercial-acceptance`；本计划不声明 TypeScript LSP、完整 Inspector 自动属性面板、iOS/macOS runner 或 V8/JSC 目标证据闭合。
+
 ---
 
 ## Scope Check
@@ -79,7 +83,7 @@
 - Modify: `native/jsbradge_runtime/src/jsbradge_script_metadata.h`
 - Modify: `native/jsbradge_runtime/src/jsbradge_script_metadata.cpp`
 
-- [ ] **Step 1: 写失败测试，覆盖商业 metadata 字段**
+- [x] **Step 1: 写失败测试，覆盖商业 metadata 字段**
 
 Append to `tests/jsbradge-script-metadata-regression.cjs` before native file assertions:
 
@@ -129,7 +133,7 @@ npm run test:jsbradge-script-metadata
 
 Expected: FAIL because parser does not return `lifecycle` / `owner` / `exports` and does not enforce commercial manifest/owner.
 
-- [ ] **Step 2: 实现 Node parser 商业字段**
+- [x] **Step 2: 实现 Node parser 商业字段**
 
 Modify `tools/jsbradge-script-metadata/parse-jsbradge-script-metadata.cjs`:
 
@@ -201,7 +205,7 @@ function parseExports(value) {
 module.exports = { parseJsBradgeScriptMetadata, parseLifecycle, parseExports };
 ```
 
-- [ ] **Step 3: 更新旧测试期望**
+- [x] **Step 3: 更新旧测试期望**
 
 The existing non-commercial tests must include default fields:
 
@@ -231,7 +235,7 @@ assert.deepEqual(parseJsBradgeScriptMetadata("// @jsbradge class Player\n"), {
 });
 ```
 
-- [ ] **Step 4: 更新 native metadata 结构**
+- [x] **Step 4: 更新 native metadata 结构**
 
 Modify `native/jsbradge_runtime/src/jsbradge_script_metadata.h`:
 
@@ -260,7 +264,7 @@ Ensure the header includes:
 #include <godot_cpp/variant/packed_string_array.hpp>
 ```
 
-- [ ] **Step 5: 更新 native parser**
+- [x] **Step 5: 更新 native parser**
 
 Modify `native/jsbradge_runtime/src/jsbradge_script_metadata.cpp` so `parse_jsbradge_script_metadata` recognizes `lifecycle`, `owner`, and `exports`. Add helper:
 
@@ -272,7 +276,7 @@ static bool is_allowed_lifecycle(const String &value) {
 
 When parsing `lifecycle`, split by comma, strip values, and set `metadata.error = "jsbradge_lifecycle_invalid"` if any value is unknown. For `owner`, assign `metadata.owner = value`. For `exports`, store dictionaries shaped as `{ "name": name, "type": type }` in `metadata.exports`. Keep class missing and autoProcess errors unchanged.
 
-- [ ] **Step 6: 扩展 native 静态断言**
+- [x] **Step 6: 扩展 native 静态断言**
 
 Append to `tests/jsbradge-script-metadata-regression.cjs` native assertions:
 
@@ -292,7 +296,7 @@ npm run test:jsbradge-script-metadata
 
 Expected: PASS.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```powershell
 git add tools/jsbradge-script-metadata/parse-jsbradge-script-metadata.cjs tests/jsbradge-script-metadata-regression.cjs native/jsbradge_runtime/src/jsbradge_script_metadata.h native/jsbradge_runtime/src/jsbradge_script_metadata.cpp
@@ -308,7 +312,7 @@ git commit -m "feat: extend jsbradge commercial script metadata"
 - Create: `docs/project/commercial-ts-authoring-guide.md`
 - Modify: `package.json`
 
-- [ ] **Step 1: 写失败测试**
+- [x] **Step 1: 写失败测试**
 
 Create `tests/jsbradge-commercial-script-scaffold-regression.cjs`:
 
@@ -382,7 +386,7 @@ npm run test:commercial-ts-script-scaffold
 
 Expected: FAIL because the scaffolder and guide do not exist.
 
-- [ ] **Step 2: 实现脚手架**
+- [x] **Step 2: 实现脚手架**
 
 Create `tools/create-jsbradge-script/create-jsbradge-script.cjs`:
 
@@ -458,7 +462,7 @@ function renderManifest({ className, scriptPath }) {
 }
 ```
 
-- [ ] **Step 3: 编写中文指南**
+- [x] **Step 3: 编写中文指南**
 
 Create `docs/project/commercial-ts-authoring-guide.md`:
 
@@ -508,7 +512,7 @@ Then add a short “商业边界” section:
 - 不能把 marker、DirectVisual 或 validation fallback 当商业成果。
 ```
 
-- [ ] **Step 4: 添加 npm scripts 并验证**
+- [x] **Step 4: 添加 npm scripts 并验证**
 
 Add to `package.json`:
 
@@ -524,7 +528,7 @@ npm run test:commercial-ts-script-scaffold
 
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```powershell
 git add package.json tools/create-jsbradge-script tests/jsbradge-commercial-script-scaffold-regression.cjs docs/project/commercial-ts-authoring-guide.md
@@ -541,7 +545,7 @@ git commit -m "feat: add commercial ts authoring scaffold"
 - Create: `godot-js-bridge-demo/scripts/ts/CommercialAuthoringDemo.ts`
 - Modify: `package.json`
 
-- [ ] **Step 1: 写失败测试**
+- [x] **Step 1: 写失败测试**
 
 Create `tests/jsbradge-commercial-bundle-manifest-regression.cjs`:
 
@@ -602,7 +606,7 @@ npm run test:commercial-ts-bundle-manifest
 
 Expected: FAIL because validator and sample do not exist.
 
-- [ ] **Step 2: 实现 validator**
+- [x] **Step 2: 实现 validator**
 
 Create `tools/jsbradge-bundle-manifest/validate-jsbradge-bundle-manifest.cjs`:
 
@@ -637,7 +641,7 @@ function resolveManifestPath(root, manifestPath, value) {
 module.exports = { validateJsBradgeBundleManifest, resolveManifestPath };
 ```
 
-- [ ] **Step 3: 添加商业样板 TS 与 manifest**
+- [x] **Step 3: 添加商业样板 TS 与 manifest**
 
 Create `godot-js-bridge-demo/scripts/ts/CommercialAuthoringDemo.ts`:
 
@@ -675,7 +679,7 @@ Create `sample-game/commercial-ts-authoring/jsbradge.bundle.json`:
 }
 ```
 
-- [ ] **Step 4: Verify**
+- [x] **Step 4: Verify**
 
 Run:
 
@@ -685,7 +689,7 @@ npm run test:commercial-ts-bundle-manifest
 
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```powershell
 git add package.json tools/jsbradge-bundle-manifest tests/jsbradge-commercial-bundle-manifest-regression.cjs sample-game/commercial-ts-authoring godot-js-bridge-demo/scripts/ts/CommercialAuthoringDemo.ts
@@ -705,7 +709,7 @@ git commit -m "feat: add commercial ts bundle manifest"
 - Modify: `tests/native-script-language-scaffold-regression.cjs`
 - Modify: `package.json`
 
-- [ ] **Step 1: 写静态失败测试**
+- [x] **Step 1: 写静态失败测试**
 
 Append to `tests/native-script-language-scaffold-regression.cjs`:
 
@@ -730,7 +734,7 @@ npm run test:native-script-language-scaffold
 
 Expected: FAIL until native payload and diagnostics are added.
 
-- [ ] **Step 2: 补 native payload**
+- [x] **Step 2: 补 native payload**
 
 Modify `native/jsbradge_runtime/src/jsbradge_script_instance.cpp` inside notification payload construction so every event includes:
 
@@ -753,7 +757,7 @@ if (what == Node::NOTIFICATION_INPUT) {
 
 Ensure `_input` is in `has_method_func` and dispatches `godot.behaviour.input`.
 
-- [ ] **Step 3: 补 runtime 商业诊断 snapshot**
+- [x] **Step 3: 补 runtime 商业诊断 snapshot**
 
 Modify `native/jsbradge_runtime/src/jsbradge_runtime.h`:
 
@@ -793,7 +797,7 @@ diagnostic["owner"] = self->metadata.owner;
 runtime->call("record_commercial_script_diagnostic", diagnostic);
 ```
 
-- [ ] **Step 4: 创建商业场景**
+- [x] **Step 4: 创建商业场景**
 
 Create `godot-js-bridge-demo/scenes/native_script_slot/commercial_ts_authoring_demo.tscn` modeled after `native_ts_script_slot_demo.tscn`, with:
 
@@ -812,7 +816,7 @@ script = ExtResource("1_commercial_ts")
 
 Do not add `JsScriptComponent`.
 
-- [ ] **Step 5: 创建 headless 验收脚本**
+- [x] **Step 5: 创建 headless 验收脚本**
 
 Create `godot-js-bridge-demo/tests/headless_commercial_ts_authoring_validation.gd`:
 
@@ -841,7 +845,7 @@ func _initialize() -> void:
   quit(0)
 ```
 
-- [ ] **Step 6: 创建 Node runner**
+- [x] **Step 6: 创建 Node runner**
 
 Create `tests/run-godot-commercial-ts-authoring-validation.cjs`:
 
@@ -874,7 +878,7 @@ Add to `package.json`:
 "test:godot-commercial-ts-authoring": "node tests/run-godot-commercial-ts-authoring-validation.cjs"
 ```
 
-- [ ] **Step 7: Build and verify**
+- [x] **Step 7: Build and verify**
 
 Rebuild native extension:
 
@@ -893,7 +897,7 @@ npm run test:godot-native-ts-script-slot
 
 Expected: all PASS.
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```powershell
 git add package.json native/jsbradge_runtime/src godot-js-bridge-demo/scenes/native_script_slot/commercial_ts_authoring_demo.tscn godot-js-bridge-demo/tests/headless_commercial_ts_authoring_validation.gd tests/run-godot-commercial-ts-authoring-validation.cjs tests/native-script-language-scaffold-regression.cjs godot-js-bridge-demo/addons/jsbradge_runtime/bin/windows/debug/jsbradge_runtime.dll godot-js-bridge-demo/addons/jsbradge_runtime/bin/windows/release/jsbradge_runtime.dll
@@ -911,7 +915,7 @@ git commit -m "feat: validate commercial ts authoring runtime"
 - Modify: `tools/package-wechat-minigame/package-wechat-minigame.cjs`
 - Modify: `tools/package-douyin-minigame/package-douyin-minigame.cjs`
 
-- [ ] **Step 1: 扩展 collector 失败测试**
+- [x] **Step 1: 扩展 collector 失败测试**
 
 Append to `tests/collect-godot-script-slot-resources-regression.cjs`:
 
@@ -938,7 +942,7 @@ npm run test:collect-godot-script-slot-resources
 
 Expected: FAIL because collector does not expose owner/packageResources for commercial script.
 
-- [ ] **Step 2: 实现 collector 商业输出**
+- [x] **Step 2: 实现 collector 商业输出**
 
 Modify `tools/collect-godot-script-slot-resources/collect-godot-script-slot-resources.cjs`:
 
@@ -977,7 +981,7 @@ function normalizePackagePath(projectRelative) {
 }
 ```
 
-- [ ] **Step 3: 更新微信/抖音 packager manifest**
+- [x] **Step 3: 更新微信/抖音 packager manifest**
 
 In both `tools/package-wechat-minigame/package-wechat-minigame.cjs` and `tools/package-douyin-minigame/package-douyin-minigame.cjs`, ensure the package manifest includes:
 
@@ -989,7 +993,7 @@ scriptBusinessOwner: scriptSlotResources.packageResources.some(resource => resou
 
 and writes `packageResources` into `profile.scriptSlotResources`.
 
-- [ ] **Step 4: 更新包体验证**
+- [x] **Step 4: 更新包体验证**
 
 In `tests/validate-wechat-minigame-package.cjs`, assert:
 
@@ -1007,7 +1011,7 @@ assert.ok(packageFiles.includes("puerts_minigame_js_resources/godot-script-slots
 
 Mirror the same assertions in `tests/validate-douyin-minigame-package.cjs`.
 
-- [ ] **Step 5: Verify**
+- [x] **Step 5: Verify**
 
 Run:
 
@@ -1019,7 +1023,7 @@ npm run test:douyin-minigame-package
 
 Expected: all PASS; Web export warnings about missing wasm32 GDExtension are acceptable only if package validators confirm no native JS engine artifact is included in mini-game package.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```powershell
 git add tools/collect-godot-script-slot-resources tests/collect-godot-script-slot-resources-regression.cjs tools/package-wechat-minigame/package-wechat-minigame.cjs tools/package-douyin-minigame/package-douyin-minigame.cjs tests/validate-wechat-minigame-package.cjs tests/validate-douyin-minigame-package.cjs
@@ -1037,7 +1041,7 @@ git commit -m "feat: package commercial ts authoring resources"
 - Modify: `tests/embedded-js-runtime-commercial-acceptance.cjs`
 - Modify: `tests/cross-platform-commercial-acceptance.cjs`
 
-- [ ] **Step 1: 新增商业 authoring 聚合脚本**
+- [x] **Step 1: 新增商业 authoring 聚合脚本**
 
 Add to `package.json`:
 
@@ -1053,7 +1057,7 @@ npm run test:commercial-ts-authoring-acceptance
 
 Expected: PASS after Tasks 1-5.
 
-- [ ] **Step 2: 纳入 embedded/cross-platform acceptance**
+- [x] **Step 2: 纳入 embedded/cross-platform acceptance**
 
 Modify `tests/embedded-js-runtime-commercial-acceptance.cjs` command list to include:
 
@@ -1071,7 +1075,7 @@ Modify `tests/cross-platform-commercial-acceptance.cjs` command list to include:
 
 Place it after `test:native-ts-script-slot-commercial-acceptance`.
 
-- [ ] **Step 3: 更新商业矩阵生成器**
+- [x] **Step 3: 更新商业矩阵生成器**
 
 In `tools/mini-game-platform-matrix/generate-mini-game-platform-matrix.cjs`, add row after “Godot 原生脚本槽位”:
 
@@ -1090,7 +1094,7 @@ Run:
 node tools\mini-game-platform-matrix\generate-mini-game-platform-matrix.cjs
 ```
 
-- [ ] **Step 4: 更新矩阵回归**
+- [x] **Step 4: 更新矩阵回归**
 
 Append to `tests/mini-game-platform-commercial-matrix-regression.cjs`:
 
@@ -1101,7 +1105,7 @@ assert.match(embeddedAcceptance, /test:commercial-ts-authoring-acceptance/);
 assert.match(crossPlatformAcceptance, /test:commercial-ts-authoring-acceptance/);
 ```
 
-- [ ] **Step 5: Verify**
+- [x] **Step 5: Verify**
 
 Run:
 
@@ -1120,7 +1124,7 @@ Expected:
 - Existing iOS closure remains macOS runner pending.
 - `git diff --check` prints no output.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```powershell
 git add package.json tools/mini-game-platform-matrix/generate-mini-game-platform-matrix.cjs docs/project/mini-game-platform-commercial-matrix.md tests/mini-game-platform-commercial-matrix-regression.cjs tests/embedded-js-runtime-commercial-acceptance.cjs tests/cross-platform-commercial-acceptance.cjs

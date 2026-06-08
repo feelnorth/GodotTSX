@@ -15,7 +15,6 @@
 
 | 计划文件 | 当前分类 | 处理口径 |
 | --- | --- | --- |
-| `2026-06-01-commercial-ts-authoring-experience.md` | 可继续收敛 | 先运行 `npm run test:commercial-ts-authoring-acceptance`、`npm run test:cross-platform-commercial-acceptance`，通过后再闭合脚本模板、metadata、bundle manifest、微信/抖音包体验收相关任务。 |
 | `2026-06-01-godot-embedded-js-runtime.md` | 外部证据阻断 | 涉及编辑器/Windows/Android/iOS、V8、JavaScriptCore、小游戏宿主 VM 的总方案。QuickJS-ng 与小游戏宿主 VM 已有门禁，但 iOS/macOS、V8/JSC 目标证据未闭合前不能整份完成。 |
 | `2026-06-01-godot-ts-script-language.md` | 外部证据阻断 | Level 2 原生脚本挂载链路已有门禁，但计划包含 iOS/macOS runner 和更广平台验收。先保持开放，避免把平台证据缺口写成完成。 |
 | `2026-06-02-commercial-renderer-acceptance-calibration.md` | 可继续收敛 | 这是商业 renderer 和最终验收口径校准计划。先运行 `npm run test:commercial-renderer-acceptance-calibration`、`npm run test:mini-game-platform-commercial-matrix`、`npm run test:cross-platform-commercial-acceptance` 后再闭合。 |
@@ -35,3 +34,4 @@
 - `2026-06-05-godot-ts-debugger-workbench.md`
 - `2026-06-06-commercial-minigame-resource-no-default.md`
 - `2026-06-06-quickjs-vm-debugger-commercial-closure.md`
+- `2026-06-01-commercial-ts-authoring-experience.md`
