@@ -56,6 +56,7 @@ for (const command of [
   "npm run validate:commercial-final-evidence-package",
   "npm run validate:native-runtime-backend-dependencies-closed",
   "npm run validate:native-v8-target-evidence-closed",
+  "npm run validate:native-jsc-target-evidence-closed",
   "npm run validate:native-target-platform-evidence-closed",
   "npm run validate:commercial-final-closure",
   "npm run test:wechat-minigame-package",
@@ -69,6 +70,17 @@ for (const command of [
 assert.match(index, /工作区干净/);
 assert.match(index, /git\.commit/);
 assert.match(index, /当前 `HEAD`/);
+
+const strictClosureBlock = extractCommandBlockAfter(index, "严格判断是否可以声明完整最终商业级闭合时");
+for (const command of [
+  "npm run validate:native-runtime-backend-dependencies-closed",
+  "npm run validate:native-v8-target-evidence-closed",
+  "npm run validate:native-jsc-target-evidence-closed",
+  "npm run validate:native-target-platform-evidence-closed",
+  "npm run validate:commercial-final-closure",
+]) {
+  assert.match(strictClosureBlock, new RegExp(escapeRegExp(command)), `严格闭合命令块必须列出命令：${command}`);
+}
 
 for (const blocker of boundary.finalCommercialBlockers) {
   assert.match(index, new RegExp(escapeRegExp(blocker)), `验收索引必须列出最终阻断项：${blocker}`);
@@ -115,4 +127,18 @@ function renderPlatformName(platform) {
 
 function escapeRegExp(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function extractCommandBlockAfter(markdown, marker) {
+  const markerIndex = markdown.indexOf(marker);
+  assert.notEqual(markerIndex, -1, `验收索引必须包含段落：${marker}`);
+
+  const blockStart = markdown.indexOf("```powershell", markerIndex);
+  assert.notEqual(blockStart, -1, `段落 ${marker} 后必须包含 powershell 命令块`);
+
+  const contentStart = blockStart + "```powershell".length;
+  const blockEnd = markdown.indexOf("```", contentStart);
+  assert.notEqual(blockEnd, -1, `段落 ${marker} 后的 powershell 命令块必须闭合`);
+
+  return markdown.slice(contentStart, blockEnd);
 }

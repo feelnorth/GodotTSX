@@ -68,6 +68,7 @@ function renderIndex(model) {
     "npm run validate:commercial-final-evidence-package",
     "npm run validate:native-runtime-backend-dependencies-closed",
     "npm run validate:native-v8-target-evidence-closed",
+    "npm run validate:native-jsc-target-evidence-closed",
     "npm run validate:native-target-platform-evidence-closed",
     "npm run validate:commercial-final-closure",
     "```",
