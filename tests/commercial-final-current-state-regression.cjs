@@ -30,6 +30,11 @@ assert.match(
   /npm run test:scaffold/,
   "商业总门禁必须覆盖 Godot 工程基础 scaffold 校验，避免默认场景和 TS-first 工程口径退化。",
 );
+assert.match(
+  packageJson.scripts["test:commercial"],
+  /npm run test:godot-ts-commercial-dev-workflow/,
+  "商业总门禁必须执行 Godot 编辑器 TS 挂载、调试、原生导出和稳定性工作流；最终报告中的当前基线闭合不能只引用未执行 gate。",
+);
 assert.ok(fs.existsSync(runnerPath), "最终验收当前状态 runner 必须存在。");
 
 const runnerSource = fs.readFileSync(runnerPath, "utf8");
