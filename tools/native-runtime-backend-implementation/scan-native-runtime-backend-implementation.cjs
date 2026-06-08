@@ -107,9 +107,10 @@ function inspectBackend(options) {
   const hasGate = Boolean(packageJson.scripts[options.expectedGateScript]);
   const selectorIntegration = inspectSelectorIntegration(options, runtimeHeaderText, runtimeSourceText, runtimeCombined);
   const buildIntegration = inspectBuildIntegration(options, sconstructText);
+  const unsupportedCapabilities = inspectUnsupportedCapabilities(sourceText);
   const hasSelectorIntegration = selectorIntegration.length >= 2;
   const hasBuildIntegration = buildIntegration.length > 0;
-  const ready = Boolean(headerText) &&
+  const coreImplemented = Boolean(headerText) &&
     Boolean(sourceText) &&
     hasAdapterClass &&
     nativeInterface.length > 0 &&
@@ -117,6 +118,7 @@ function inspectBackend(options) {
     hasSelectorIntegration &&
     hasBuildIntegration &&
     hasGate;
+  const ready = coreImplemented && unsupportedCapabilities.length === 0;
   const missingEvidence = [];
 
   if (!headerText) missingEvidence.push(options.header);
@@ -127,13 +129,20 @@ function inspectBackend(options) {
   if (!hasSelectorIntegration) missingEvidence.push("runtime selector registration");
   if (!hasBuildIntegration) missingEvidence.push("SConstruct build integration");
   if (!hasGate) missingEvidence.push(options.expectedGateScript);
+  const existingMissingEvidence = new Set(missingEvidence);
+  for (const capability of unsupportedCapabilities) {
+    if (!existingMissingEvidence.has(capability.missingEvidence)) {
+      existingMissingEvidence.add(capability.missingEvidence);
+      missingEvidence.push(capability.missingEvidence);
+    }
+  }
 
   return {
     displayName: options.displayName,
-    implementationStatus: ready ? "implemented" : "missing",
+    implementationStatus: ready ? "implemented" : (coreImplemented ? "partial" : "missing"),
     commercialImplementationReady: ready,
     adapterClass: options.adapterClass,
-    buildGate: ready ? options.expectedGateScript : options.buildGate,
+    buildGate: hasGate ? options.expectedGateScript : options.buildGate,
     expectedRunGate: options.expectedGateScript,
     evidence: {
       headers: headerText ? [options.header] : [],
@@ -142,9 +151,50 @@ function inspectBackend(options) {
       runtimeMethods,
       selectorIntegration,
       buildIntegration,
+      unsupportedCapabilities: unsupportedCapabilities.map(item => item.marker),
     },
     missingEvidence,
   };
+}
+
+function inspectUnsupportedCapabilities(sourceText) {
+  const checks = [
+    {
+      marker: "debug hook is not wired",
+      pattern: /debug hook is not wired/i,
+      missingEvidence: "debug hook wiring",
+    },
+    {
+      marker: "v8_debug_hook_unavailable",
+      pattern: /v8_debug_hook_unavailable/,
+      missingEvidence: "debug hook wiring",
+    },
+    {
+      marker: "javascriptcore_debug_hook_unavailable",
+      pattern: /javascriptcore_debug_hook_unavailable/,
+      missingEvidence: "debug hook wiring",
+    },
+  ];
+  const found = [];
+  const seenMissingEvidence = new Set();
+  for (const check of checks) {
+    if (!check.pattern.test(sourceText)) {
+      continue;
+    }
+    if (seenMissingEvidence.has(check.missingEvidence)) {
+      found.push({
+        marker: check.marker,
+        missingEvidence: check.missingEvidence,
+      });
+      continue;
+    }
+    seenMissingEvidence.add(check.missingEvidence);
+    found.push({
+      marker: check.marker,
+      missingEvidence: check.missingEvidence,
+    });
+  }
+  return found;
 }
 
 function inspectSelectorIntegration(options, runtimeHeaderText, runtimeSourceText, runtimeCombined) {

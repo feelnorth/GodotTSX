@@ -24,6 +24,7 @@ const defaultOutput = `${defaultResult.stdout}\n${defaultResult.stderr}`;
 assert.match(defaultOutput, /Final commercial evidence package is not closed/);
 assert.match(defaultOutput, /current-baseline-manual-recheck/);
 assert.match(defaultOutput, /native-runtime-backend-dependencies/);
+assert.match(defaultOutput, /native-runtime-backend-implementation/);
 assert.match(defaultOutput, /native-v8-target-evidence/);
 assert.match(defaultOutput, /native-jsc-target-evidence/);
 assert.match(defaultOutput, /native-target-platform-evidence/);
@@ -32,6 +33,8 @@ const fixture = createFixtureEvidence();
 const missingJscResult = runGate({
   JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS: fixture.dependencyRoot,
   JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_REPORT_DIR: fixture.dependencyReportDir,
+  JSBRADGE_NATIVE_RUNTIME_IMPLEMENTATION_ROOT: fixture.implementationRoot,
+  JSBRADGE_NATIVE_RUNTIME_IMPLEMENTATION_REPORT_DIR: fixture.implementationReportDir,
   JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR: fixture.v8EvidenceDir,
   JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR: fixture.targetEvidenceDir,
 });
@@ -39,9 +42,22 @@ assert.notEqual(missingJscResult.status, 0, "final evidence package gate must fa
 const missingJscOutput = `${missingJscResult.stdout}\n${missingJscResult.stderr}`;
 assert.match(missingJscOutput, /native-jsc-target-evidence=not-closed/);
 
+const missingImplementationResult = runGate({
+  JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS: fixture.dependencyRoot,
+  JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_REPORT_DIR: fixture.dependencyReportDir,
+  JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR: fixture.v8EvidenceDir,
+  JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR: fixture.jscEvidenceDir,
+  JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR: fixture.targetEvidenceDir,
+});
+assert.notEqual(missingImplementationResult.status, 0, "final evidence package gate must fail when only native runtime backend implementation is missing.");
+const missingImplementationOutput = `${missingImplementationResult.stdout}\n${missingImplementationResult.stderr}`;
+assert.match(missingImplementationOutput, /native-runtime-backend-implementation=not-closed/);
+
 const closedResult = runGate({
   JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS: fixture.dependencyRoot,
   JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_REPORT_DIR: fixture.dependencyReportDir,
+  JSBRADGE_NATIVE_RUNTIME_IMPLEMENTATION_ROOT: fixture.implementationRoot,
+  JSBRADGE_NATIVE_RUNTIME_IMPLEMENTATION_REPORT_DIR: fixture.implementationReportDir,
   JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR: fixture.v8EvidenceDir,
   JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR: fixture.jscEvidenceDir,
   JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR: fixture.targetEvidenceDir,
@@ -50,6 +66,7 @@ assert.equal(closedResult.status, 0, closedResult.stderr || closedResult.stdout)
 assert.match(closedResult.stdout, /Final commercial evidence package is closed/);
 assert.match(closedResult.stdout, /current-baseline-manual-recheck/);
 assert.match(closedResult.stdout, /native-runtime-backend-dependencies/);
+assert.match(closedResult.stdout, /native-runtime-backend-implementation/);
 assert.match(closedResult.stdout, /native-v8-target-evidence/);
 assert.match(closedResult.stdout, /native-jsc-target-evidence/);
 assert.match(closedResult.stdout, /native-target-platform-evidence/);
@@ -60,6 +77,8 @@ function createFixtureEvidence() {
   const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-final-evidence-package-"));
   const dependencyRoot = path.join(tmpRoot, "dependencies");
   const dependencyReportDir = path.join(tmpRoot, "dependency-report");
+  const implementationRoot = path.join(tmpRoot, "implementation");
+  const implementationReportDir = path.join(tmpRoot, "implementation-report");
   const v8EvidenceDir = path.join(tmpRoot, "v8-evidence");
   const jscEvidenceDir = path.join(tmpRoot, "jsc-evidence");
   const targetEvidenceDir = path.join(tmpRoot, "target-evidence");
@@ -67,6 +86,7 @@ function createFixtureEvidence() {
   fs.mkdirSync(path.join(dependencyRoot, "v8", "win64", "lib"), { recursive: true });
   fs.mkdirSync(path.join(dependencyRoot, "v8", "android", "arm64-v8a"), { recursive: true });
   fs.mkdirSync(path.join(dependencyRoot, "JavaScriptCore.framework", "Headers"), { recursive: true });
+  createImplementationFixture(implementationRoot);
   fs.mkdirSync(v8EvidenceDir, { recursive: true });
   fs.mkdirSync(jscEvidenceDir, { recursive: true });
   fs.mkdirSync(targetEvidenceDir, { recursive: true });
@@ -197,10 +217,97 @@ function createFixtureEvidence() {
   return {
     dependencyRoot,
     dependencyReportDir,
+    implementationRoot,
+    implementationReportDir,
     v8EvidenceDir,
     jscEvidenceDir,
     targetEvidenceDir,
   };
+}
+
+function createImplementationFixture(implementationRoot) {
+  const runtimeDir = path.join(implementationRoot, "native", "jsbradge_runtime");
+  fs.mkdirSync(path.join(runtimeDir, "src"), { recursive: true });
+  writeJson(path.join(implementationRoot, "package.json"), {
+    scripts: {
+      "test:native-quickjs-runtime": "node fixture-quickjs-runtime-test.cjs",
+      "test:native-v8-runtime": "node fixture-v8-runtime-test.cjs",
+      "test:native-javascriptcore-runtime": "node fixture-jsc-runtime-test.cjs",
+    },
+  });
+  writeBackendFixture(runtimeDir, {
+    adapterClass: "QuickJsRuntime",
+    fileBase: "quickjs_runtime",
+  });
+  writeBackendFixture(runtimeDir, {
+    adapterClass: "V8Runtime",
+    fileBase: "v8_runtime",
+  });
+  writeBackendFixture(runtimeDir, {
+    adapterClass: "JavaScriptCoreRuntime",
+    fileBase: "javascriptcore_runtime",
+  });
+  fs.writeFileSync(
+    path.join(runtimeDir, "src", "jsbradge_runtime.h"),
+    [
+      "#pragma once",
+      "#include \"quickjs_runtime.h\"",
+      "#include \"v8_runtime.h\"",
+      "#include \"javascriptcore_runtime.h\"",
+      "class JsBradgeRuntime {",
+      "  QuickJsRuntime quickjs;",
+      "  V8Runtime v8;",
+      "  JavaScriptCoreRuntime javascriptcore;",
+      "};",
+    ].join("\n"),
+    "utf8",
+  );
+  fs.writeFileSync(
+    path.join(runtimeDir, "src", "jsbradge_runtime.cpp"),
+    [
+      "#include \"jsbradge_runtime.h\"",
+      "const char *quickjs_engine = \"quickjs-ng\";",
+      "NativeJsRuntimeBackend *select_quickjs_runtime_backend_instance() {",
+      "  return &quickjs;",
+      "}",
+      "NativeJsRuntimeBackend *select_runtime_backend_instance() {",
+      "  return &v8;",
+      "}",
+      "NativeJsRuntimeBackend *select_javascriptcore_runtime_backend_instance() {",
+      "  return &javascriptcore;",
+      "}",
+    ].join("\n"),
+    "utf8",
+  );
+  fs.writeFileSync(path.join(runtimeDir, "SConstruct"), "sources = Glob(\"src/*.cpp\")\n", "utf8");
+}
+
+function writeBackendFixture(runtimeDir, options) {
+  fs.writeFileSync(
+    path.join(runtimeDir, "src", `${options.fileBase}.h`),
+    [
+      "#pragma once",
+      "class NativeJsRuntimeBackend {};",
+      `class ${options.adapterClass} : public NativeJsRuntimeBackend {`,
+      "  void get_backend_descriptor();",
+      "  void evaluate();",
+      "  void call_function();",
+      "  void set_global_json();",
+      "};",
+    ].join("\n"),
+    "utf8",
+  );
+  fs.writeFileSync(
+    path.join(runtimeDir, "src", `${options.fileBase}.cpp`),
+    [
+      `#include "${options.fileBase}.h"`,
+      `void ${options.adapterClass}::get_backend_descriptor() {}`,
+      `void ${options.adapterClass}::evaluate() {}`,
+      `void ${options.adapterClass}::call_function() {}`,
+      `void ${options.adapterClass}::set_global_json() {}`,
+    ].join("\n"),
+    "utf8",
+  );
 }
 
 function v8Evidence(options) {

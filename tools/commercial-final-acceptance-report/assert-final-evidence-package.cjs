@@ -15,6 +15,10 @@ const gates = [
     script: path.join(root, "tools", "native-runtime-backend-dependencies", "assert-dependencies-closed.cjs"),
   },
   {
+    id: "native-runtime-backend-implementation",
+    script: path.join(root, "tools", "native-runtime-backend-implementation", "assert-implementation-closed.cjs"),
+  },
+  {
     id: "native-v8-target-evidence",
     script: path.join(root, "tools", "native-v8-target-evidence", "assert-evidence-closed.cjs"),
   },

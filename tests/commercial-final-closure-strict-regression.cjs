@@ -25,6 +25,7 @@ assert.notEqual(result.status, 0, "strict final closure gate must fail while fin
 const output = `${result.stdout}\n${result.stderr}`;
 assert.match(output, /Final commercial closure is not ready/);
 assert.match(output, /current-baseline-manual-recheck/);
+assert.match(output, /native-runtime-backend-implementation/);
 assert.match(output, /native-v8-target-evidence/);
 assert.match(output, /native-jsc-target-evidence/);
 assert.match(output, /native-target-platform-evidence/);

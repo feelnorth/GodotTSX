@@ -10,6 +10,7 @@ const path = require("node:path");
 const root = path.resolve(__dirname, "..");
 const packageJson = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
 const scannerPath = path.join(root, "tools/native-runtime-backend-implementation/scan-native-runtime-backend-implementation.cjs");
+const closedGatePath = path.join(root, "tools/native-runtime-backend-implementation/assert-implementation-closed.cjs");
 const reportPath = path.join(root, ".generated-checks/native-runtime-backend-implementation/native-runtime-backend-implementation.json");
 const markdownPath = path.join(root, ".generated-checks/native-runtime-backend-implementation/native-runtime-backend-implementation.md");
 
@@ -21,7 +22,12 @@ assert.equal(
   packageJson.scripts["test:native-runtime-backend-implementation"],
   "node tools/native-runtime-backend-implementation/scan-native-runtime-backend-implementation.cjs && node tools/native-runtime-backend-implementation/scan-native-runtime-backend-implementation.cjs --check && node tests/native-runtime-backend-implementation-regression.cjs",
 );
+assert.equal(
+  packageJson.scripts["validate:native-runtime-backend-implementation-closed"],
+  "node tools/native-runtime-backend-implementation/assert-implementation-closed.cjs",
+);
 assert.ok(fs.existsSync(scannerPath), "native runtime backend implementation scanner must exist.");
+assert.ok(fs.existsSync(closedGatePath), "native runtime backend implementation closed gate must exist.");
 
 const result = childProcess.spawnSync(process.execPath, [scannerPath], {
   cwd: root,
@@ -47,8 +53,8 @@ assert.equal(checkResult.status, 0, checkResult.stderr || checkResult.stdout);
 const report = JSON.parse(fs.readFileSync(reportPath, "utf8"));
 assert.equal(report.schemaVersion, 1);
 assert.equal(report.generatedBy, "tools/native-runtime-backend-implementation/scan-native-runtime-backend-implementation.cjs");
-assert.equal(report.finalCommercialImplementationClosed, true);
-assert.deepEqual(report.blockingMissingEngines, []);
+assert.equal(report.finalCommercialImplementationClosed, false);
+assert.deepEqual(report.blockingMissingEngines, ["v8", "javascriptcore"]);
 
 assertEngine(report, "quickjs-ng", {
   implementationStatus: "implemented",
@@ -67,8 +73,8 @@ assert.match(report.engines["quickjs-ng"].evidence.selectorIntegration.join("\n"
 assert.match(report.engines["quickjs-ng"].evidence.buildIntegration.join("\n"), /SConstruct/);
 
 assertEngine(report, "v8", {
-  implementationStatus: "implemented",
-  commercialImplementationReady: true,
+  implementationStatus: "partial",
+  commercialImplementationReady: false,
   adapterClass: "V8Runtime",
   buildGate: "test:native-v8-runtime",
 });
@@ -82,10 +88,12 @@ assert.match(report.engines.v8.evidence.selectorIntegration.join("\n"), /src\/js
 assert.match(report.engines.v8.evidence.selectorIntegration.join("\n"), /src\/jsbradge_runtime\.cpp/);
 assert.match(report.engines.v8.evidence.buildIntegration.join("\n"), /SConstruct/);
 assert.doesNotMatch(report.engines.v8.missingEvidence.join("\n"), /test:native-v8-runtime/);
+assert.match(report.engines.v8.missingEvidence.join("\n"), /debug hook wiring/);
+assert.match(report.engines.v8.evidence.unsupportedCapabilities.join("\n"), /v8_debug_hook_unavailable/);
 
 assertEngine(report, "javascriptcore", {
-  implementationStatus: "implemented",
-  commercialImplementationReady: true,
+  implementationStatus: "partial",
+  commercialImplementationReady: false,
   adapterClass: "JavaScriptCoreRuntime",
   buildGate: "test:native-javascriptcore-runtime",
 });
@@ -99,6 +107,8 @@ assert.match(report.engines.javascriptcore.evidence.selectorIntegration.join("\n
 assert.match(report.engines.javascriptcore.evidence.selectorIntegration.join("\n"), /src\/jsbradge_runtime\.cpp/);
 assert.match(report.engines.javascriptcore.evidence.buildIntegration.join("\n"), /SConstruct/);
 assert.doesNotMatch(report.engines.javascriptcore.missingEvidence.join("\n"), /test:native-javascriptcore-runtime/);
+assert.match(report.engines.javascriptcore.missingEvidence.join("\n"), /debug hook wiring/);
+assert.match(report.engines.javascriptcore.evidence.unsupportedCapabilities.join("\n"), /javascriptcore_debug_hook_unavailable/);
 
 const fixtureRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-native-impl-"));
 const fixtureRuntimeDir = path.join(fixtureRoot, "native", "jsbradge_runtime");
