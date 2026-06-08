@@ -99,6 +99,8 @@ assert.match(v8Group.acceptanceCriterion, /BasketballController\.onPointerPresse
 assert.match(v8Group.acceptanceCriterion, /COFF\/PE/);
 assert.match(v8Group.acceptanceCriterion, /ar\/ELF/);
 assert.match(v8Group.acceptanceCriterion, /sourceAudit/);
+assert.match(v8Group.acceptanceCriterion, /sourceAudit\.collectorCommand/);
+assert.match(v8Group.acceptanceCriterion, /node tools\/native-v8-target-evidence\/collect-evidence\.cjs/);
 
 const targetGroup = checklist.requiredEvidenceGroups.find(group => group.id === "native-target-platform-evidence");
 assert.ok(targetGroup.requiredInputs.includes("JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR"));
@@ -114,6 +116,8 @@ assert.match(targetGroup.acceptanceCriterion, /BasketballController\.onPointerPr
 assert.match(targetGroup.acceptanceCriterion, /\.app/);
 assert.match(targetGroup.acceptanceCriterion, /Mach-O/);
 assert.match(targetGroup.acceptanceCriterion, /sourceAudit/);
+assert.match(targetGroup.acceptanceCriterion, /sourceAudit\.collectorCommand/);
+assert.match(targetGroup.acceptanceCriterion, /node tools\/native-target-platform-evidence\/collect-evidence\.cjs/);
 
 const jscGroup = checklist.requiredEvidenceGroups.find(group => group.id === "native-jsc-target-evidence");
 assert.ok(jscGroup.requiredInputs.includes("JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR"));
@@ -129,6 +133,8 @@ assert.match(jscGroup.acceptanceCriterion, /TS dispatch smoke/);
 assert.match(jscGroup.acceptanceCriterion, /basketball-shoot/);
 assert.match(jscGroup.acceptanceCriterion, /BasketballController\.onPointerPressed/);
 assert.match(jscGroup.acceptanceCriterion, /sourceAudit/);
+assert.match(jscGroup.acceptanceCriterion, /sourceAudit\.collectorCommand/);
+assert.match(jscGroup.acceptanceCriterion, /node tools\/native-jsc-target-evidence\/collect-evidence\.cjs/);
 
 const markdown = fs.readFileSync(path.join(root, checklistMarkdownPath), "utf8");
 const checklistText = `${JSON.stringify(checklist)}\n${markdown}`;
@@ -170,6 +176,10 @@ assert.match(markdown, /npm run validate:commercial-final-closure/);
 assert.match(markdown, /basketball-shoot/);
 assert.match(markdown, /BasketballController\.onPointerPressed/);
 assert.match(markdown, /sourceAudit\.collectedBy/);
+assert.match(markdown, /sourceAudit\.collectorCommand/);
+assert.match(markdown, /node tools\/native-v8-target-evidence\/collect-evidence\.cjs/);
+assert.match(markdown, /node tools\/native-jsc-target-evidence\/collect-evidence\.cjs/);
+assert.match(markdown, /node tools\/native-target-platform-evidence\/collect-evidence\.cjs/);
 assert.match(markdown, /sourceAudit\.startupLogSha256/);
 assert.match(markdown, /不得声明完整最终商业级已闭合/);
 assert.match(markdown, /不表示当前已经闭合/);

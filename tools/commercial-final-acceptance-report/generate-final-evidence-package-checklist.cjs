@@ -139,6 +139,11 @@ function createChecklist() {
 
 function addSourceAuditRequirements(model) {
   const sourceAuditRequirement = "evidence JSON 必须包含 sourceAudit.collectedBy、sourceAudit.artifactSha256、sourceAudit.startupLogSha256 和 sourceAudit.startupLogBytes，且验证器会用 artifact 与启动日志重新计算 hash。";
+  const collectorCommands = {
+    "native-v8-target-evidence": "tools/native-v8-target-evidence/collect-evidence.cjs",
+    "native-jsc-target-evidence": "tools/native-jsc-target-evidence/collect-evidence.cjs",
+    "native-target-platform-evidence": "tools/native-target-platform-evidence/collect-evidence.cjs",
+  };
   const targetEvidenceGroups = new Set([
     "native-v8-target-evidence",
     "native-jsc-target-evidence",
@@ -149,10 +154,15 @@ function addSourceAuditRequirements(model) {
     requiredEvidenceGroups: model.requiredEvidenceGroups.map(group => targetEvidenceGroups.has(group.id)
       ? {
           ...group,
-          acceptanceCriterion: `${group.acceptanceCriterion} ${sourceAuditRequirement}`,
+          acceptanceCriterion: `${group.acceptanceCriterion} ${sourceAuditRequirement} ${sourceAuditCollectorCommandRequirement(group.id, collectorCommands)}`,
         }
       : group),
   };
+}
+
+function sourceAuditCollectorCommandRequirement(groupId, collectorCommands) {
+  const collectorCommand = collectorCommands[groupId];
+  return `sourceAudit.collectorCommand 必须以 \`node ${collectorCommand}\` 开头。`;
 }
 
 function renderMarkdown(model) {
