@@ -22,7 +22,7 @@ assert.equal(
 );
 assert.equal(
   packageJson.scripts["test:native-v8-target-evidence"],
-  "node tools/native-v8-target-evidence/validate-evidence.cjs --template-check && node tests/native-v8-target-evidence-regression.cjs && node tests/native-v8-target-evidence-collector-regression.cjs && node tests/native-v8-android-device-evidence-runner-regression.cjs && node tests/native-v8-target-evidence-strict-regression.cjs",
+  "node tools/native-v8-target-evidence/validate-evidence.cjs --template-check && node tests/native-v8-target-evidence-regression.cjs && node tests/native-v8-target-evidence-collector-regression.cjs && node tests/native-v8-windows-target-evidence-runner-regression.cjs && node tests/native-v8-android-device-evidence-runner-regression.cjs && node tests/native-v8-target-evidence-strict-regression.cjs",
 );
 assert.ok(fs.existsSync(validator), "native V8 target evidence validator must exist.");
 assert.ok(fs.existsSync(path.join(root, templateJsonPath)), "native V8 target evidence JSON template must exist.");
