@@ -4,6 +4,7 @@
 const childProcess = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
+const { summarizeAdbDeviceState } = require("../commercial-final-acceptance-report/adb-device-state.cjs");
 const { EXPECTED_TS_SMOKE_LOG_PREFIX } = require("../commercial-final-acceptance-report/ts-dispatch-smoke-contract.cjs");
 
 const root = path.resolve(__dirname, "..", "..");
@@ -73,30 +74,53 @@ function main() {
 }
 
 function resolveDevice(adbCommand, adbPrefixArgs, serial) {
-  const result = runAdbRaw(adbCommand, adbPrefixArgs, ["devices"], { timeout: 30000, label: "adb_devices" });
-  const devices = result.stdout
-    .split(/\r?\n/)
-    .map(line => line.trim())
-    .filter(line => line && !line.startsWith("List of devices"))
-    .map(line => {
-      const [deviceSerial, state] = line.split(/\s+/);
-      return { serial: deviceSerial, state };
-    })
-    .filter(device => device.state === "device");
+  const adbDeviceState = inspectAdbDeviceState(adbCommand, adbPrefixArgs);
+  const devices = adbDeviceState.authorizedDevices.map(deviceSerial => ({
+    serial: deviceSerial,
+    state: "device",
+  }));
   if (serial) {
     const matched = devices.find(device => device.serial === serial);
     if (!matched) {
-      throw new Error(`no_authorized_android_device:${serial}`);
+      throw new Error(createAdbDeviceStateError(`no_authorized_android_device:${serial}`, adbDeviceState));
     }
     return matched;
   }
   if (devices.length === 0) {
-    throw new Error("no_authorized_android_device");
+    throw new Error(createAdbDeviceStateError("no_authorized_android_device", adbDeviceState));
   }
   if (devices.length > 1) {
     throw new Error(`multiple_android_devices:${devices.map(device => device.serial).join(",")}; pass --serial`);
   }
   return devices[0];
+}
+
+function inspectAdbDeviceState(adbCommand, adbPrefixArgs) {
+  const result = childProcess.spawnSync(adbCommand, [...adbPrefixArgs, "devices"], {
+    cwd: root,
+    encoding: "utf8",
+    timeout: 30000,
+    windowsHide: true,
+  });
+
+  return summarizeAdbDeviceState({
+    ok: !result.error && result.status === 0,
+    stdout: result.stdout || "",
+    stderr: result.stderr || "",
+    error: result.error ? result.error.message || String(result.error) : "",
+    command: [adbCommand, ...adbPrefixArgs].join(" "),
+  });
+}
+
+function createAdbDeviceStateError(code, state) {
+  return [
+    code,
+    `ADB 状态=${state.status}`,
+    `授权设备=${formatList(state.authorizedDevices)}`,
+    `未授权设备=${formatList(state.unauthorizedDevices)}`,
+    `offline 设备=${formatList(state.offlineDevices)}`,
+    `建议=${state.recommendation}`,
+  ].join("；");
 }
 
 function captureLogcat(adbCommand, adbPrefixArgs, serial, attempts = 5, delayMs = 1000) {
@@ -230,6 +254,10 @@ function requireExistingDirectory(value, label) {
     throw new Error(`${label} not found: ${value}`);
   }
   return resolved;
+}
+
+function formatList(items) {
+  return Array.isArray(items) && items.length > 0 ? items.join(",") : "无";
 }
 
 function sleep(ms) {

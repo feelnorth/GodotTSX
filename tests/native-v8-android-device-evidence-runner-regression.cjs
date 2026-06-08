@@ -97,6 +97,9 @@ const noDeviceResult = childProcess.spawnSync(process.execPath, [
 });
 assert.notEqual(noDeviceResult.status, 0, "runner must fail when adb has no target device.");
 assert.match(`${noDeviceResult.stdout}\n${noDeviceResult.stderr}`, /no_authorized_android_device/);
+assert.match(`${noDeviceResult.stdout}\n${noDeviceResult.stderr}`, /ADB 状态=no-devices/);
+assert.match(`${noDeviceResult.stdout}\n${noDeviceResult.stderr}`, /授权设备=无/);
+assert.match(`${noDeviceResult.stdout}\n${noDeviceResult.stderr}`, /建议=连接 Android 设备/);
 
 console.log("Native V8 Android device evidence runner regression passed.");
 
