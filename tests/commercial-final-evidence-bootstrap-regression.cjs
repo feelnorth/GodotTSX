@@ -148,9 +148,31 @@ assert.match(nextActionsMarkdown, /最终商业证据下一步执行计划/);
 assert.match(nextActionsMarkdown, /不能通知最终验收/);
 assert.match(nextActionsMarkdown, /授权 Android 设备/);
 assert.match(nextActionsPowerShell, /Invoke-CommercialFinalEvidenceNextAction/);
+assert.match(nextActionsPowerShell, /param\(\[switch\]\$RunChecks\)/);
+assert.match(nextActionsPowerShell, /if \(\$RunChecks\)/);
+assert.match(nextActionsPowerShell, /\[command\]/);
+assert.match(nextActionsPowerShell, /\[manual\]/);
 assert.match(nextActionsPowerShell, /\$env:JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS/);
 assert.match(nextActionsPowerShell, /npm run doctor:commercial-final-evidence/);
 assert.match(nextActionsPowerShell, /npm run preflight:commercial-final-evidence-package/);
+const nextActionsPowerShellRun = childProcess.spawnSync("powershell", [
+  "-NoProfile",
+  "-ExecutionPolicy",
+  "Bypass",
+  "-File",
+  path.join(reportDir, "final-evidence-next-actions.ps1"),
+], {
+  cwd: root,
+  encoding: "utf8",
+});
+assert.equal(nextActionsPowerShellRun.status, 0, nextActionsPowerShellRun.stderr || nextActionsPowerShellRun.stdout);
+assert.match(nextActionsPowerShellRun.stdout, /\[manual\]/);
+assert.match(nextActionsPowerShellRun.stdout, /\[command\] npm run preflight:commercial-final-evidence-package/);
+assert.doesNotMatch(
+  `${nextActionsPowerShellRun.stdout}\n${nextActionsPowerShellRun.stderr}`,
+  /Native runtime backend dependency report generated/,
+  "next-actions PowerShell default mode must not execute collection or validation commands.",
+);
 assert.equal(report.evidenceIntakeScaffold.root, intakeRoot);
 assert.deepEqual(
   report.evidenceIntakeScaffold.groups.map(group => group.id),

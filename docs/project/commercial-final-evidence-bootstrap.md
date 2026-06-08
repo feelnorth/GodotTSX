@@ -41,7 +41,19 @@ npm run doctor:commercial-final-evidence
 生成的 `final-evidence-next-actions.*` 会记录同一份下一步执行计划：
 - `final-evidence-next-actions.json`：结构化证据组、步骤、必须信号和严格闭合命令，供自动门禁或外部脚本读取。
 - `final-evidence-next-actions.md`：中文人工执行说明，明确哪些步骤必须由真实 SDK、授权 Android 设备、iOS 真机或 macOS 目标机提供。
-- `final-evidence-next-actions.ps1`：PowerShell 执行脚本，只运行确定性检查并打印人工证据要求；不会创建或伪造 SDK、设备、目标机或启动日志证据。
+- `final-evidence-next-actions.ps1`：PowerShell 执行脚本，默认只打印诊断、人工证据要求和命令；显式传入 `-RunChecks` 才会执行确定性检查。它不会创建或伪造 SDK、设备、目标机或启动日志证据。
+
+查看下一步计划：
+
+```powershell
+. .generated-checks/commercial-final-acceptance/final-evidence-next-actions.ps1
+```
+
+执行其中的确定性检查：
+
+```powershell
+. .generated-checks/commercial-final-acceptance/final-evidence-next-actions.ps1 -RunChecks
+```
 
 证据投递脚手架：
 - 默认根目录为 `.generated-checks`，可通过 `JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_INTAKE_ROOT` 重定向到独立目录。

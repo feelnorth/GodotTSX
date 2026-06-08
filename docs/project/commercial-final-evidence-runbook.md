@@ -16,9 +16,16 @@ npm run test:commercial-final-current-state
 npm run preflight:commercial-final-evidence-package
 ```
 
-3. 按下文依次补齐证据组，再运行严格闭合命令。
+3. 查看最终证据下一步计划。该脚本默认只打印诊断、人工证据要求和命令；显式传入 `-RunChecks` 才会执行确定性检查。
 
-4. 所有证据组闭合后，运行最终证据包和最终声明门禁。
+```powershell
+. .generated-checks/commercial-final-acceptance/final-evidence-next-actions.ps1
+. .generated-checks/commercial-final-acceptance/final-evidence-next-actions.ps1 -RunChecks
+```
+
+4. 按下文依次补齐证据组，再运行严格闭合命令。
+
+5. 所有证据组闭合后，运行最终证据包和最终声明门禁。
 
 ```powershell
 npm run validate:commercial-final-evidence-package
