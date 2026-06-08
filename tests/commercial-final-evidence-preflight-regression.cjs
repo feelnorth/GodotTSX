@@ -4,11 +4,16 @@
 const assert = require("node:assert/strict");
 const childProcess = require("node:child_process");
 const fs = require("node:fs");
+const os = require("node:os");
 const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
 const packageJson = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
 const preflight = path.join(root, "tools", "commercial-final-acceptance-report", "preflight-final-evidence-package.cjs");
+const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-final-evidence-preflight-"));
+const reportDir = path.join(tmpRoot, "report");
+const reportJsonPath = path.join(reportDir, "final-evidence-preflight.json");
+const reportMarkdownPath = path.join(reportDir, "final-evidence-preflight.md");
 
 assert.equal(
   packageJson.scripts["preflight:commercial-final-evidence-package"],
@@ -26,6 +31,7 @@ const result = childProcess.spawnSync(process.execPath, [preflight], {
     JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR: "",
     JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR: "",
     JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR: "",
+    JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_PREFLIGHT_REPORT_DIR: reportDir,
   },
 });
 
@@ -56,5 +62,24 @@ assert.match(output, /targetArchitecture=arm64/);
 assert.match(output, /targetArchitecture=universal/);
 assert.match(output, /npm run validate:commercial-final-evidence-package/);
 assert.doesNotMatch(output, /最终商业证据预检已通过/);
+
+assert.ok(fs.existsSync(reportJsonPath), "preflight JSON report must be generated.");
+assert.ok(fs.existsSync(reportMarkdownPath), "preflight Markdown report must be generated.");
+const report = JSON.parse(fs.readFileSync(reportJsonPath, "utf8"));
+assert.equal(report.schemaVersion, 1);
+assert.equal(report.generatedBy, "tools/commercial-final-acceptance-report/preflight-final-evidence-package.cjs");
+assert.equal(report.ok, false);
+assert.ok(report.groups.some(group => group.id === "current-baseline-manual-recheck" && group.status === "closed"));
+assert.ok(report.groups.some(group =>
+  group.id === "native-v8-target-evidence" &&
+  group.status === "missing-inputs" &&
+  group.missingInputs.some(input => input.name === "JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR")
+));
+const markdown = fs.readFileSync(reportMarkdownPath, "utf8");
+assert.match(markdown, /# 最终商业证据预检报告/);
+assert.match(markdown, /预检通过：否/);
+assert.match(markdown, /native-v8-target-evidence/);
+assert.match(markdown, /JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR/);
+assert.match(markdown, /npm run validate:commercial-final-evidence-package/);
 
 console.log("Commercial final evidence preflight regression passed.");

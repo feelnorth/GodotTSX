@@ -6,6 +6,11 @@ const path = require("node:path");
 const childProcess = require("node:child_process");
 
 const root = path.resolve(__dirname, "..", "..");
+const outputDir = process.env.JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_PREFLIGHT_REPORT_DIR
+  ? path.resolve(process.env.JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_PREFLIGHT_REPORT_DIR)
+  : path.join(root, ".generated-checks", "commercial-final-acceptance");
+const outputJsonPath = path.join(outputDir, "final-evidence-preflight.json");
+const outputMarkdownPath = path.join(outputDir, "final-evidence-preflight.md");
 const currentBaselineManualRecheck = {
   id: "current-baseline-manual-recheck",
   script: path.join(root, "tools", "commercial-final-acceptance-report", "assert-current-baseline-manual-recheck.cjs"),
@@ -74,6 +79,8 @@ const requirements = [
 ];
 
 const result = {
+  schemaVersion: 1,
+  generatedBy: "tools/commercial-final-acceptance-report/preflight-final-evidence-package.cjs",
   ok: true,
   groups: [
     inspectCurrentBaselineManualRecheck(currentBaselineManualRecheck),
@@ -81,6 +88,7 @@ const result = {
   ],
 };
 result.ok = result.groups.every(group => group.ok);
+writeReport(result);
 
 if (result.ok) {
   console.log("最终商业证据预检已通过。");
@@ -157,4 +165,38 @@ function splitInputPaths(value) {
 
 function resolveMaybeRelative(inputPath) {
   return path.isAbsolute(inputPath) ? inputPath : path.join(root, inputPath);
+}
+
+function writeReport(report) {
+  fs.mkdirSync(outputDir, { recursive: true });
+  fs.writeFileSync(outputJsonPath, `${JSON.stringify(report, null, 2)}\n`, "utf8");
+  fs.writeFileSync(outputMarkdownPath, renderMarkdown(report), "utf8");
+}
+
+function renderMarkdown(report) {
+  return [
+    "# 最终商业证据预检报告",
+    "",
+    "> 本报告由 `tools/commercial-final-acceptance-report/preflight-final-evidence-package.cjs` 生成，用于在进入最终商业验收前检查证据目录和环境变量是否齐备。",
+    "",
+    `预检通过：${report.ok ? "是" : "否"}`,
+    "",
+    "| 证据组 | 状态 | 缺失输入 | 验收标准 |",
+    "| --- | --- | --- | --- |",
+    ...report.groups.map(group => {
+      const missing = group.missingInputs.map(input => input.name).join("<br>") || "无";
+      return `| \`${group.id}\` | ${group.status} | ${missing} | ${group.acceptanceCriterion} |`;
+    }),
+    "",
+    "## 下一步命令",
+    "",
+    ...report.groups.flatMap(group => [
+      `### ${group.id}`,
+      "",
+      ...group.commands.map(command => `- \`${command}\``),
+      "",
+    ]),
+    "- `npm run validate:commercial-final-evidence-package`",
+    "",
+  ].join("\n");
 }

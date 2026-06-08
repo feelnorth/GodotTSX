@@ -38,6 +38,10 @@ const checklist = readJson(checklistJsonPath);
 assert.equal(checklist.schemaVersion, 1);
 assert.equal(checklist.generatedBy, "tools/commercial-final-acceptance-report/generate-final-evidence-package-checklist.cjs");
 assert.equal(checklist.preflightCommand, "npm run preflight:commercial-final-evidence-package");
+assert.deepEqual(checklist.preflightReportPaths, [
+  ".generated-checks/commercial-final-acceptance/final-evidence-preflight.json",
+  ".generated-checks/commercial-final-acceptance/final-evidence-preflight.md",
+]);
 assert.equal(checklist.finalClosureCommand, "npm run validate:commercial-final-closure");
 assert.equal(checklist.evidencePackageCommand, "npm run validate:commercial-final-evidence-package");
 assert.deepEqual(checklist.requiredEvidenceGroups.map(group => group.id), [
@@ -72,6 +76,8 @@ assert.ok(v8Group.requiredCommands.includes("npm run collect:native-v8-windows-t
 assert.ok(v8Group.requiredCommands.includes("npm run collect:native-v8-android-device-evidence"));
 assert.match(v8Group.acceptanceCriterion, /targetArchitecture=x64/);
 assert.match(v8Group.acceptanceCriterion, /targetArchitecture=arm64-v8a/);
+assert.match(v8Group.acceptanceCriterion, /basketball-shoot/);
+assert.match(v8Group.acceptanceCriterion, /BasketballController\.onPointerPressed/);
 assert.match(v8Group.acceptanceCriterion, /COFF\/PE/);
 assert.match(v8Group.acceptanceCriterion, /ar\/ELF/);
 
@@ -84,6 +90,8 @@ assert.ok(targetGroup.requiredCommands.includes("npm run collect:native-target-i
 assert.ok(targetGroup.requiredCommands.includes("npm run collect:native-target-macos-evidence"));
 assert.match(targetGroup.acceptanceCriterion, /targetArchitecture=arm64/);
 assert.match(targetGroup.acceptanceCriterion, /targetArchitecture=universal/);
+assert.match(targetGroup.acceptanceCriterion, /basketball-shoot/);
+assert.match(targetGroup.acceptanceCriterion, /BasketballController\.onPointerPressed/);
 assert.match(targetGroup.acceptanceCriterion, /\.app/);
 assert.match(targetGroup.acceptanceCriterion, /Mach-O/);
 
@@ -98,6 +106,8 @@ assert.ok(jscGroup.requiredCommands.includes("npm run validate:native-jsc-target
 assert.match(jscGroup.acceptanceCriterion, /JavaScriptCore/);
 assert.match(jscGroup.acceptanceCriterion, /runtimeBackend=javascriptcore/);
 assert.match(jscGroup.acceptanceCriterion, /TS dispatch smoke/);
+assert.match(jscGroup.acceptanceCriterion, /basketball-shoot/);
+assert.match(jscGroup.acceptanceCriterion, /BasketballController\.onPointerPressed/);
 
 const markdown = fs.readFileSync(path.join(root, checklistMarkdownPath), "utf8");
 const checklistText = `${JSON.stringify(checklist)}\n${markdown}`;
@@ -129,7 +139,11 @@ assert.match(markdown, /\.app/);
 assert.match(markdown, /Mach-O/);
 assert.match(markdown, /npm run preflight:commercial-final-evidence-package/);
 assert.match(markdown, /npm run validate:commercial-final-evidence-package/);
+assert.match(markdown, /final-evidence-preflight\.json/);
+assert.match(markdown, /final-evidence-preflight\.md/);
 assert.match(markdown, /npm run validate:commercial-final-closure/);
+assert.match(markdown, /basketball-shoot/);
+assert.match(markdown, /BasketballController\.onPointerPressed/);
 assert.match(markdown, /不得声明完整最终商业级已闭合/);
 assert.match(markdown, /不表示当前已经闭合/);
 assert.doesNotMatch(markdown, /可以最终验收|demo|MVP|当前已闭合。|完整最终商业级已完成/);
