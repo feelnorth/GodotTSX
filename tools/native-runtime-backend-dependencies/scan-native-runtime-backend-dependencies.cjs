@@ -345,6 +345,9 @@ function inspectJavaScriptCore() {
     const architectures = readMachOArchitectures(resolveEvidencePath(file));
     return architectures.has("x64") && architectures.has("arm64");
   });
+  const rejectedFrameworks = frameworks
+    .map(createRejectedJavaScriptCoreFramework)
+    .filter(Boolean);
   const hasHeaders = headers.some(file => /JavaScriptCore\.h$/i.test(file)) &&
     headers.some(file => /JSContextRef\.h$/i.test(file));
   const ready = hasHeaders && validFrameworks.length > 0;
@@ -368,8 +371,32 @@ function inspectJavaScriptCore() {
       header: headers,
       framework: validFrameworks,
     }),
+    rejectedFrameworks,
     commercialSelectableWhenImplemented: ready,
   };
+}
+
+function createRejectedJavaScriptCoreFramework(file) {
+  const architectures = readMachOArchitectures(resolveEvidencePath(file));
+  if (architectures.has("x64") && architectures.has("arm64")) {
+    return null;
+  }
+  return {
+    framework: normalizePathForMatch(file),
+    architectures: sortMachOArchitectures(architectures),
+    ...createRejectedLibraryDigest(file),
+    reason: "requires-universal-x64-arm64-macho",
+  };
+}
+
+function sortMachOArchitectures(architectures) {
+  const order = new Map([
+    ["x64", 0],
+    ["arm64", 1],
+  ]);
+  return Array.from(architectures).sort((left, right) =>
+    (order.get(left) ?? 99) - (order.get(right) ?? 99) || left.localeCompare(right)
+  );
 }
 
 function readMachOArchitectures(file) {
@@ -461,6 +488,7 @@ function renderMarkdown(model) {
     "## 证据详情",
     "",
     ...Object.entries(model.engines).flatMap(([engine, item]) => renderEvidenceDetailLines(engine, item.evidenceDetails)),
+    ...Object.entries(model.engines).flatMap(([engine, item]) => renderRejectedEvidenceDetailLines(engine, item)),
     "",
   ].join("\n");
 }
@@ -470,6 +498,24 @@ function renderEvidenceDetailLines(engine, details) {
     return [`- ${engine}: 无`];
   }
   return details.map(item => `- ${engine} ${item.kind}: \`${item.path}\` sizeBytes=${item.sizeBytes} sha256=${item.sha256}`);
+}
+
+function renderRejectedEvidenceDetailLines(engine, item) {
+  if (engine === "v8") {
+    return Object.entries(item.requiredTargets || {}).flatMap(([target, targetReport]) =>
+      (targetReport.rejectedLibraries || []).map(rejected =>
+        `- rejected v8 ${target} library: \`${rejected.library}\` architecture=${rejected.architecture} machine=${rejected.machine} sizeBytes=${rejected.sizeBytes ?? "unknown"} sha256=${rejected.sha256 ?? "unknown"} reason=${rejected.reason}`
+      )
+    );
+  }
+
+  if (engine === "javascriptcore") {
+    return (item.rejectedFrameworks || []).map(rejected =>
+      `- rejected javascriptcore framework: \`${rejected.framework}\` architectures=${rejected.architectures.join(",") || "unknown"} sizeBytes=${rejected.sizeBytes ?? "unknown"} sha256=${rejected.sha256 ?? "unknown"} reason=${rejected.reason}`
+    );
+  }
+
+  return [];
 }
 
 function describeMissing(required, evidence) {

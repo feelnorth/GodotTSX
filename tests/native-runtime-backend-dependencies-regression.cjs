@@ -251,6 +251,8 @@ writeArElfFixture(path.join(invalidJscRoot, "v8", "android", "arm64-v8a", "libv8
 fs.mkdirSync(path.join(invalidJscRoot, "JavaScriptCore.framework", "Headers"), { recursive: true });
 fs.writeFileSync(path.join(invalidJscRoot, "JavaScriptCore.framework", "Headers", "JavaScriptCore.h"), "/* jsc header */\n");
 fs.writeFileSync(path.join(invalidJscRoot, "JavaScriptCore.framework", "Headers", "JSContextRef.h"), "/* jsc context */\n");
+const invalidJscFramework = path.join(invalidJscRoot, "JavaScriptCore.framework", "JavaScriptCore");
+writeMachOFatFixture(invalidJscFramework, [0x01000007]);
 
 const invalidJscReportDir = path.join(invalidJscRoot, "report");
 childProcess.execFileSync(process.execPath, [scannerPath], {
@@ -268,6 +270,23 @@ const invalidJscReport = JSON.parse(
 );
 assert.equal(invalidJscReport.engines.javascriptcore.dependencyStatus, "missing");
 assert.equal(invalidJscReport.engines.javascriptcore.commercialDependencyReady, false);
+assert.deepEqual(invalidJscReport.engines.javascriptcore.rejectedFrameworks, [
+  {
+    framework: invalidJscFramework.replace(/\\/g, "/"),
+    architectures: ["x64"],
+    sizeBytes: fs.statSync(invalidJscFramework).size,
+    sha256: sha256File(invalidJscFramework),
+    reason: "requires-universal-x64-arm64-macho",
+  },
+]);
+const invalidJscMarkdown = fs.readFileSync(
+  path.join(invalidJscReportDir, "native-runtime-backend-dependencies.md"),
+  "utf8",
+);
+assert.match(invalidJscMarkdown, /rejected javascriptcore framework:/);
+assert.match(invalidJscMarkdown, /architectures=x64/);
+assert.match(invalidJscMarkdown, /requires-universal-x64-arm64-macho/);
+assert.match(invalidJscMarkdown, /sha256=/);
 assert.deepEqual(invalidJscReport.blockingMissingEngines, ["javascriptcore"]);
 
 for (const [platform, capabilities] of Object.entries(matrix)) {
