@@ -9,6 +9,7 @@
     "platform",
     "artifactKind",
     "exportCommand",
+    "targetArchitecture",
     "artifact.path",
     "artifact.sha256",
     "startupDiagnostics.launchMode",
@@ -30,6 +31,7 @@
     "platform": "ios",
     "artifactKind": "ipa",
     "exportCommand": "npm run test:godot-ios-embedded-export",
+    "targetArchitecture": "arm64",
     "artifact": {
       "path": "absolute-or-evidence-relative/JsBradge.ipa",
       "sha256": "replace-with-real-64-char-sha256"
@@ -63,6 +65,7 @@
     "platform": "macos",
     "artifactKind": "zip",
     "exportCommand": "npm run test:godot-macos-embedded-export",
+    "targetArchitecture": "universal",
     "artifact": {
       "path": "absolute-or-evidence-relative/JsBradge.zip",
       "sha256": "replace-with-real-64-char-sha256"

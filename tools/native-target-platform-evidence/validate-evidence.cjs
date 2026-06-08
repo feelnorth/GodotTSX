@@ -96,6 +96,9 @@ function validateTemplate(template) {
   if (!template.requiredFields || !Array.isArray(template.requiredFields)) {
     throw new Error("模板必须声明 requiredFields。");
   }
+  if (!template.requiredFields.includes("targetArchitecture")) {
+    throw new Error("template.requiredFields 必须包含 targetArchitecture。");
+  }
 }
 
 function validateEvidence(evidence, evidencePath) {
@@ -110,10 +113,12 @@ function validateEvidence(evidence, evidencePath) {
   const expected = expectedPlatformContract(evidence.platform);
   assertEqual(evidence.artifactKind, expected.artifactKind, `${evidence.platform}.artifactKind`);
   assertEqual(evidence.exportCommand, expected.exportCommand, `${evidence.platform}.exportCommand`);
+  assertRequiredString(evidence.targetArchitecture, `${evidence.platform}.targetArchitecture`);
+  assertEqual(evidence.targetArchitecture, expected.targetArchitecture, `${evidence.platform}.targetArchitecture`);
   assertRequiredString(evidence.artifact && evidence.artifact.path, `${evidence.platform}.artifact.path`);
   assertRequiredString(evidence.artifact && evidence.artifact.sha256, `${evidence.platform}.artifact.sha256`);
   assertSha256(evidence.artifact.sha256, `${evidence.platform}.artifact.sha256`);
-  validateArtifactHash(evidence.artifact, evidencePath);
+  validateArtifactHash(evidence.artifact, evidencePath, expected.artifactExtension, evidence.platform);
 
   assertEqual(
     evidence.startupDiagnostics && evidence.startupDiagnostics.launchMode,
@@ -156,6 +161,7 @@ function validateEvidence(evidence, evidencePath) {
       path: evidence.artifact.path,
       sha256: evidence.artifact.sha256,
     },
+    targetArchitecture: evidence.targetArchitecture,
     startupDiagnostics: evidence.startupDiagnostics,
     tsDispatchSmoke: evidence.tsDispatchSmoke,
     logEvidence: evidence.logEvidence,
@@ -168,20 +174,29 @@ function expectedPlatformContract(platform) {
     return {
       artifactKind: "ipa",
       exportCommand: "npm run test:godot-ios-embedded-export",
+      targetArchitecture: "arm64",
+      artifactExtension: ".ipa",
+      manualDeviceKind: "physical-device",
     };
   }
   return {
     artifactKind: "zip",
     exportCommand: "npm run test:godot-macos-embedded-export",
+    targetArchitecture: "universal",
+    artifactExtension: ".zip",
+    manualDeviceKind: "target-machine",
   };
 }
 
-function validateArtifactHash(artifact, evidencePath) {
+function validateArtifactHash(artifact, evidencePath, artifactExtension, platform) {
   const artifactPath = path.isAbsolute(artifact.path)
     ? artifact.path
     : path.resolve(path.dirname(evidencePath), artifact.path);
   if (!fs.existsSync(artifactPath)) {
     throw new Error(`artifact.path 指向的文件不存在：${artifact.path}`);
+  }
+  if (path.extname(artifactPath).toLowerCase() !== artifactExtension) {
+    throw new Error(`${platform}.artifact.path 必须指向 ${artifactExtension} 产物。`);
   }
   const actualSha256 = crypto.createHash("sha256").update(fs.readFileSync(artifactPath)).digest("hex");
   if (actualSha256 !== artifact.sha256) {
@@ -210,6 +225,8 @@ function validateManualDevice(platform, manualDevice) {
   assertRequiredString(manualDevice.model, `${platform}.manualDevice.model`);
   assertRequiredString(manualDevice.osVersion, `${platform}.manualDevice.osVersion`);
   assertRequiredString(manualDevice.runner, `${platform}.manualDevice.runner`);
+  const expected = expectedPlatformContract(platform);
+  assertEqual(manualDevice.deviceKind, expected.manualDeviceKind, `${platform}.manualDevice.deviceKind`);
 
   const rejectedKinds = ["headless", "static-only"];
   if (platform === "ios") {
@@ -244,8 +261,8 @@ function renderMarkdown(report) {
     `- 模板检查模式：${report.templateCheckOnly ? "是" : "否"}`,
     report.error ? `- 错误：${report.error}` : "",
     "",
-    "| 平台 | 闭合 | artifact | runtime | TS dispatch | 设备/runner |",
-    "| --- | --- | --- | --- | --- | --- |",
+    "| 平台 | 闭合 | artifact | targetArchitecture | runtime | TS dispatch | 设备/runner |",
+    "| --- | --- | --- | --- | --- | --- | --- |",
     renderPlatformRow("iOS", report.platforms.ios),
     renderPlatformRow("macOS", report.platforms.macos),
     "",
@@ -254,12 +271,13 @@ function renderMarkdown(report) {
 
 function renderPlatformRow(label, platform) {
   if (!platform || !platform.closed) {
-    return `| ${label} | 否 | - | - | - | ${platform ? platform.reason : "缺少报告"} |`;
+    return `| ${label} | 否 | - | - | - | - | ${platform ? platform.reason : "缺少报告"} |`;
   }
   return [
     `| ${label}`,
     "是",
     `${platform.artifact.kind} ${platform.artifact.sha256}`,
+    `targetArchitecture=${platform.targetArchitecture}`,
     `${platform.startupDiagnostics.runtimeBackend.engine}/${platform.startupDiagnostics.runtimeBackend.runtimeKind}`,
     platform.tsDispatchSmoke.ok ? platform.tsDispatchSmoke.observedTsHandler : "失败",
     `${platform.manualDevice.model} ${platform.manualDevice.osVersion}`,

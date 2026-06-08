@@ -50,58 +50,70 @@ function createFixtureEvidence() {
   const v8EvidenceDir = path.join(tmpRoot, "v8-evidence");
   const targetEvidenceDir = path.join(tmpRoot, "target-evidence");
   fs.mkdirSync(path.join(dependencyRoot, "v8", "include"), { recursive: true });
-  fs.mkdirSync(path.join(dependencyRoot, "v8", "lib"), { recursive: true });
+  fs.mkdirSync(path.join(dependencyRoot, "v8", "win64", "lib"), { recursive: true });
+  fs.mkdirSync(path.join(dependencyRoot, "v8", "android", "arm64-v8a"), { recursive: true });
   fs.mkdirSync(path.join(dependencyRoot, "JavaScriptCore.framework", "Headers"), { recursive: true });
   fs.mkdirSync(v8EvidenceDir, { recursive: true });
   fs.mkdirSync(targetEvidenceDir, { recursive: true });
 
   const v8IncludeDir = path.join(dependencyRoot, "v8", "include");
-  const v8LibDir = path.join(dependencyRoot, "v8", "lib");
+  const windowsV8LibDir = path.join(dependencyRoot, "v8", "win64", "lib");
+  const androidV8LibDir = path.join(dependencyRoot, "v8", "android", "arm64-v8a");
   fs.writeFileSync(path.join(v8IncludeDir, "v8.h"), "/* v8 */\n", "utf8");
   fs.writeFileSync(path.join(v8IncludeDir, "libplatform.h"), "/* libplatform */\n", "utf8");
-  fs.writeFileSync(path.join(v8LibDir, "v8_monolith.lib"), "fixture v8 lib\n", "utf8");
+  fs.writeFileSync(path.join(windowsV8LibDir, "v8.dll.lib"), "fixture windows x64 v8 lib\n", "utf8");
+  fs.writeFileSync(path.join(androidV8LibDir, "libv8_monolith.a"), "fixture android arm64 v8 lib\n", "utf8");
   fs.writeFileSync(path.join(dependencyRoot, "JavaScriptCore.framework", "Headers", "JavaScriptCore.h"), "/* jsc */\n", "utf8");
   fs.writeFileSync(path.join(dependencyRoot, "JavaScriptCore.framework", "Headers", "JSContextRef.h"), "/* jsc context */\n", "utf8");
 
-  const v8ArtifactPath = path.join(tmpRoot, "jsbradge_runtime.dll");
+  const windowsV8ArtifactPath = path.join(tmpRoot, "jsbradge_runtime.dll");
+  const androidV8ArtifactPath = path.join(tmpRoot, "libjsbradge_runtime.so");
   const v8LogPath = path.join(tmpRoot, "v8-startup.log");
   const v8Summary = "[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js v8=enabled";
-  fs.writeFileSync(v8ArtifactPath, "v8 artifact\n", "utf8");
+  fs.writeFileSync(windowsV8ArtifactPath, "windows v8 artifact\n", "utf8");
+  fs.writeFileSync(androidV8ArtifactPath, "android v8 artifact\n", "utf8");
   fs.writeFileSync(v8LogPath, `${v8Summary}\n`, "utf8");
   writeJson(path.join(v8EvidenceDir, "windows.json"), v8Evidence({
     platform: "windows",
     artifactKind: "gdextension-dynamic-library",
-    buildCommand: "python -m SCons -C native/jsbradge_runtime platform=windows target=template_release v8_include_dir=C:\\v8\\include v8_lib_dir=C:\\v8\\lib v8_libs=v8_monolith",
-    artifactPath: v8ArtifactPath,
-    artifactSha256: sha256File(v8ArtifactPath),
+    buildCommand: "python -m SCons -C native/jsbradge_runtime platform=windows target=template_release runtime_variant=v8 v8_include_dir=C:\\v8\\include v8_lib_dir=C:\\v8\\win64\\lib v8_libs=v8.dll.lib",
+    artifactPath: windowsV8ArtifactPath,
+    artifactSha256: sha256File(windowsV8ArtifactPath),
     includeDir: v8IncludeDir,
-    libDir: v8LibDir,
+    libDir: windowsV8LibDir,
+    libs: ["v8.dll.lib"],
+    targetArchitecture: "x64",
     startupLogPath: v8LogPath,
     startupSummaryLine: v8Summary,
   }));
   writeJson(path.join(v8EvidenceDir, "android.json"), v8Evidence({
     platform: "android",
     artifactKind: "gdextension-shared-object",
-    buildCommand: "python -m SCons -C native/jsbradge_runtime platform=android arch=arm64 target=template_release v8_include_dir=/v8/include v8_lib_dir=/v8/lib v8_libs=v8_monolith",
-    artifactPath: v8ArtifactPath,
-    artifactSha256: sha256File(v8ArtifactPath),
+    buildCommand: "python -m SCons -C native/jsbradge_runtime platform=android arch=arm64 target=template_release runtime_variant=v8 v8_include_dir=/v8/include v8_lib_dir=/v8/android/arm64-v8a v8_libs=v8_monolith",
+    artifactPath: androidV8ArtifactPath,
+    artifactSha256: sha256File(androidV8ArtifactPath),
     includeDir: v8IncludeDir,
-    libDir: v8LibDir,
+    libDir: androidV8LibDir,
+    libs: ["v8_monolith"],
+    targetArchitecture: "arm64-v8a",
     startupLogPath: v8LogPath,
     startupSummaryLine: v8Summary,
   }));
 
-  const targetArtifactPath = path.join(tmpRoot, "JsBradge-target.bin");
+  const iosTargetArtifactPath = path.join(tmpRoot, "JsBradge.ipa");
+  const macosTargetArtifactPath = path.join(tmpRoot, "JsBradge.zip");
   const targetLogPath = path.join(tmpRoot, "target-startup.log");
   const targetSummary = "[jsbradge-startup-summary] runtimeBackend=quickjs-ng runtimeKind=embedded-js";
-  fs.writeFileSync(targetArtifactPath, "target artifact\n", "utf8");
+  fs.writeFileSync(iosTargetArtifactPath, "ios target artifact\n", "utf8");
+  fs.writeFileSync(macosTargetArtifactPath, "macos target artifact\n", "utf8");
   fs.writeFileSync(targetLogPath, `${targetSummary}\n`, "utf8");
   writeJson(path.join(targetEvidenceDir, "ios.json"), targetEvidence({
     platform: "ios",
     artifactKind: "ipa",
     exportCommand: "npm run test:godot-ios-embedded-export",
-    artifactPath: targetArtifactPath,
-    artifactSha256: sha256File(targetArtifactPath),
+    targetArchitecture: "arm64",
+    artifactPath: iosTargetArtifactPath,
+    artifactSha256: sha256File(iosTargetArtifactPath),
     startupLogPath: targetLogPath,
     startupSummaryLine: targetSummary,
     deviceKind: "physical-device",
@@ -113,8 +125,9 @@ function createFixtureEvidence() {
     platform: "macos",
     artifactKind: "zip",
     exportCommand: "npm run test:godot-macos-embedded-export",
-    artifactPath: targetArtifactPath,
-    artifactSha256: sha256File(targetArtifactPath),
+    targetArchitecture: "universal",
+    artifactPath: macosTargetArtifactPath,
+    artifactSha256: sha256File(macosTargetArtifactPath),
     startupLogPath: targetLogPath,
     startupSummaryLine: targetSummary,
     deviceKind: "target-machine",
@@ -141,7 +154,8 @@ function v8Evidence(options) {
     v8Sdk: {
       includeDir: options.includeDir,
       libDir: options.libDir,
-      libs: ["v8_monolith"],
+      libs: options.libs,
+      targetArchitecture: options.targetArchitecture,
     },
     artifact: {
       path: options.artifactPath,
@@ -173,6 +187,7 @@ function targetEvidence(options) {
     platform: options.platform,
     artifactKind: options.artifactKind,
     exportCommand: options.exportCommand,
+    targetArchitecture: options.targetArchitecture,
     artifact: {
       path: options.artifactPath,
       sha256: options.artifactSha256,

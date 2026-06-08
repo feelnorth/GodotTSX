@@ -30,16 +30,20 @@ fs.mkdirSync(evidenceDir, { recursive: true });
 const startupSummaryLine = "[jsbradge-startup-summary] runtimeBackend=quickjs-ng runtimeKind=embedded-js";
 const startupLogPath = path.join(tmpRoot, "target-startup.log");
 fs.writeFileSync(startupLogPath, `${startupSummaryLine}\n`, "utf8");
-const artifactPath = path.join(tmpRoot, "JsBradge-target.bin");
-fs.writeFileSync(artifactPath, "fixture artifact\n", "utf8");
-const artifactSha256 = sha256File(artifactPath);
+const iosArtifactPath = path.join(tmpRoot, "JsBradge.ipa");
+const macosArtifactPath = path.join(tmpRoot, "JsBradge.zip");
+fs.writeFileSync(iosArtifactPath, "fixture ios artifact\n", "utf8");
+fs.writeFileSync(macosArtifactPath, "fixture macos artifact\n", "utf8");
+const iosArtifactSha256 = sha256File(iosArtifactPath);
+const macosArtifactSha256 = sha256File(macosArtifactPath);
 
 writeJson(path.join(evidenceDir, "ios.json"), evidence({
   platform: "ios",
   artifactKind: "ipa",
   exportCommand: "npm run test:godot-ios-embedded-export",
-  artifactPath,
-  artifactSha256,
+  targetArchitecture: "arm64",
+  artifactPath: iosArtifactPath,
+  artifactSha256: iosArtifactSha256,
   startupLogPath,
   startupSummaryLine,
   deviceKind: "physical-device",
@@ -51,8 +55,9 @@ writeJson(path.join(evidenceDir, "macos.json"), evidence({
   platform: "macos",
   artifactKind: "zip",
   exportCommand: "npm run test:godot-macos-embedded-export",
-  artifactPath,
-  artifactSha256,
+  targetArchitecture: "universal",
+  artifactPath: macosArtifactPath,
+  artifactSha256: macosArtifactSha256,
   startupLogPath,
   startupSummaryLine,
   deviceKind: "target-machine",
@@ -76,6 +81,7 @@ function evidence(options) {
     platform: options.platform,
     artifactKind: options.artifactKind,
     exportCommand: options.exportCommand,
+    targetArchitecture: options.targetArchitecture,
     artifact: {
       path: options.artifactPath,
       sha256: options.artifactSha256,

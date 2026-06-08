@@ -19,6 +19,7 @@ function main() {
     const deviceModel = requireString(options.deviceModel, "--device-model");
     const osVersion = requireString(options.osVersion, "--os-version");
     const runner = requireString(options.runner, "--runner");
+    const targetArchitecture = options.targetArchitecture || expectedTargetArchitecture(platform);
     const outputDir = path.resolve(root, options.outputDir || ".generated-checks/native-target-platform-evidence/input");
 
     const logText = fs.readFileSync(startupLogPath, "utf8");
@@ -33,6 +34,7 @@ function main() {
       exportCommand: platform === "ios"
         ? "npm run test:godot-ios-embedded-export"
         : "npm run test:godot-macos-embedded-export",
+      targetArchitecture,
       artifact: {
         path: artifactPath,
         sha256: sha256File(artifactPath),
@@ -101,6 +103,10 @@ function parseArgs(args) {
         options.runner = next;
         index += 1;
         break;
+      case "--target-architecture":
+        options.targetArchitecture = next;
+        index += 1;
+        break;
       case "--output-dir":
         options.outputDir = next;
         index += 1;
@@ -110,6 +116,10 @@ function parseArgs(args) {
     }
   }
   return options;
+}
+
+function expectedTargetArchitecture(platform) {
+  return platform === "ios" ? "arm64" : "universal";
 }
 
 function requireChoice(value, choices, label) {

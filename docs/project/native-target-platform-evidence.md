@@ -7,26 +7,29 @@
 - iOS：必须使用真实 iOS 设备，不接受 `simulator-only`。
 - macOS：必须在目标 macOS 机器或 macOS runner 上启动应用，不接受 `headless` 或 `static-only`。
 - 两个平台都必须使用内嵌 `quickjs-ng`，`runtimeKind` 必须为 `embedded-js`。
+- iOS 证据必须声明 `targetArchitecture=arm64`，导出产物必须是 `.ipa`。
+- macOS 证据必须声明 `targetArchitecture=universal`，导出产物必须是 `.zip`。
 
 ## 采集步骤
 
 1. 在目标平台执行对应导出门禁。
    - iOS：`npm run test:godot-ios-embedded-export`
    - macOS：`npm run test:godot-macos-embedded-export`
-2. 计算导出产物 SHA256，并记录到 `artifact.sha256`。
-3. 在目标设备或目标机器启动导出产物。
-4. 保留启动日志，日志摘要必须包含 `quickjs-ng` 和 `embedded-js`。
-5. 执行 TS dispatch smoke，例如篮球点击投篮链路，确认事件进入 Godot/TS 业务处理函数。
-6. 按 `docs/project/native-target-platform-evidence-template.json` 创建 iOS/macOS 证据 JSON。
-7. 执行 `npm run validate:native-target-platform-evidence -- <evidence-file-or-dir>`。
+2. 确认导出产物类型和目标架构：iOS 使用 `JsBradge.ipa` 与 `targetArchitecture=arm64`，macOS 使用 `JsBradge.zip` 与 `targetArchitecture=universal`。
+3. 计算导出产物 SHA256，并记录到 `artifact.sha256`。
+4. 在目标设备或目标机器启动导出产物。
+5. 保留启动日志，日志摘要必须包含 `quickjs-ng` 和 `embedded-js`。
+6. 执行 TS dispatch smoke，例如篮球点击投篮链路，确认事件进入 Godot/TS 业务处理函数。
+7. 按 `docs/project/native-target-platform-evidence-template.json` 创建 iOS/macOS 证据 JSON。
+8. 执行 `npm run validate:native-target-platform-evidence -- <evidence-file-or-dir>`。
 
 ## 证据采集命令
 
 真实目标启动后，优先使用采集器生成 evidence JSON，再交给校验器闭合：
 
 ```powershell
-npm run collect:native-target-platform-evidence -- --platform ios --artifact path\to\JsBradge.ipa --startup-log path\to\ios-startup.log --device-kind physical-device --device-model "iPhone model" --os-version "iOS version" --runner "macOS runner identity" --output-dir path\to\native-target-evidence
-npm run collect:native-target-platform-evidence -- --platform macos --artifact path\to\JsBradge.zip --startup-log path\to\macos-startup.log --device-kind target-machine --device-model "Mac model" --os-version "macOS version" --runner "macOS runner identity" --output-dir path\to\native-target-evidence
+npm run collect:native-target-platform-evidence -- --platform ios --artifact path\to\JsBradge.ipa --startup-log path\to\ios-startup.log --device-kind physical-device --device-model "iPhone model" --os-version "iOS version" --runner "macOS runner identity" --target-architecture arm64 --output-dir path\to\native-target-evidence
+npm run collect:native-target-platform-evidence -- --platform macos --artifact path\to\JsBradge.zip --startup-log path\to\macos-startup.log --device-kind target-machine --device-model "Mac model" --os-version "macOS version" --runner "macOS runner identity" --target-architecture universal --output-dir path\to\native-target-evidence
 npm run validate:native-target-platform-evidence -- path\to\native-target-evidence
 ```
 
@@ -36,12 +39,15 @@ npm run validate:native-target-platform-evidence -- path\to\native-target-eviden
 - `[jsbradge-ts-dispatch-smoke] ok=true event=<事件名> handler=<TS处理器名>`
 
 采集器会自动计算 artifact SHA256，并提取 runtime backend 和 TS dispatch smoke。它不替代真实 iOS 设备或 macOS 目标机运行；`simulator-only`、`headless`、`static-only` 仍不能作为最终商业闭合证据。
+不传 `--target-architecture` 时，采集器会按平台默认写入 iOS `arm64`、macOS `universal`；校验器仍会拒绝错误或空的 `targetArchitecture`。
 
 ## 不接受的证据
 
 - 只提交模板。
 - iOS 只跑模拟器。
 - 只跑 headless、静态扫描或导出检查。
+- iOS 产物不是 `.ipa`，或 `targetArchitecture` 不是 `arm64`。
+- macOS 产物不是 `.zip`，或 `targetArchitecture` 为空/不等于 `universal`。
 - 缺少 artifact SHA256。
 - 缺少启动日志摘要。
 - runtime backend 不是 `quickjs-ng`。

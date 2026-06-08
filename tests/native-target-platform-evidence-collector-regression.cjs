@@ -49,6 +49,7 @@ const iosEvidence = readJsonFrom(path.join(outputDir, "ios.json"));
 assert.equal(iosEvidence.platform, "ios");
 assert.equal(iosEvidence.artifactKind, "ipa");
 assert.equal(iosEvidence.exportCommand, "npm run test:godot-ios-embedded-export");
+assert.equal(iosEvidence.targetArchitecture, "arm64");
 assert.equal(iosEvidence.artifact.sha256, sha256File(iosArtifact));
 assert.equal(iosEvidence.startupDiagnostics.runtimeBackend.engine, "quickjs-ng");
 assert.equal(iosEvidence.tsDispatchSmoke.ok, true);
@@ -72,6 +73,17 @@ const macosResult = runCollector([
   "--output-dir", outputDir,
 ]);
 assert.equal(macosResult.status, 0, macosResult.stderr || macosResult.stdout);
+const macosEvidence = readJsonFrom(path.join(outputDir, "macos.json"));
+assert.equal(macosEvidence.platform, "macos");
+assert.equal(macosEvidence.artifactKind, "zip");
+assert.equal(macosEvidence.exportCommand, "npm run test:godot-macos-embedded-export");
+assert.equal(macosEvidence.targetArchitecture, "universal");
+assert.equal(macosEvidence.artifact.sha256, sha256File(macosArtifact));
+assert.equal(macosEvidence.startupDiagnostics.runtimeBackend.engine, "quickjs-ng");
+assert.equal(macosEvidence.tsDispatchSmoke.ok, true);
+assert.equal(macosEvidence.tsDispatchSmoke.event, "basketball-shoot");
+assert.equal(macosEvidence.tsDispatchSmoke.observedTsHandler, "BasketballController.onPointerPressed");
+assert.equal(macosEvidence.manualDevice.deviceKind, "target-machine");
 
 const validationResult = childProcess.spawnSync(process.execPath, [validator, outputDir], {
   cwd: root,

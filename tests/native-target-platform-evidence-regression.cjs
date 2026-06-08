@@ -31,11 +31,20 @@ const template = readJson(templateJsonPath);
 assert.equal(template.schemaVersion, 1);
 assert.equal(template.templateOnly, true, "template evidence must be explicitly marked templateOnly.");
 assert.deepEqual(template.platformsRequiredForFinalClosure, ["ios", "macos"]);
+assert.ok(template.requiredFields.includes("targetArchitecture"));
+
+const templateMarkdown = fs.readFileSync(path.join(root, templateMarkdownPath), "utf8");
+assert.match(templateMarkdown, /targetArchitecture/);
+assert.match(templateMarkdown, /arm64/);
+assert.match(templateMarkdown, /universal|x64/);
 
 const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-native-target-evidence-"));
-const artifactPath = path.join(tmpRoot, "JsBradge.ipa");
-fs.writeFileSync(artifactPath, "fixture artifact", "utf8");
-const sha256 = sha256File(artifactPath);
+const iosArtifactPath = path.join(tmpRoot, "JsBradge.ipa");
+const macosArtifactPath = path.join(tmpRoot, "JsBradge.zip");
+fs.writeFileSync(iosArtifactPath, "fixture ios artifact", "utf8");
+fs.writeFileSync(macosArtifactPath, "fixture macos artifact", "utf8");
+const iosSha256 = sha256File(iosArtifactPath);
+const macosSha256 = sha256File(macosArtifactPath);
 const logDir = path.join(tmpRoot, "logs");
 fs.mkdirSync(logDir, { recursive: true });
 const startupLogPath = path.join(logDir, "jsbradge-startup.log");
@@ -46,8 +55,9 @@ const validIos = evidence({
   platform: "ios",
   artifactKind: "ipa",
   exportCommand: "npm run test:godot-ios-embedded-export",
-  artifactPath,
-  artifactSha256: sha256,
+  artifactPath: iosArtifactPath,
+  artifactSha256: iosSha256,
+  targetArchitecture: "arm64",
   startupLogPath,
   startupSummaryLine,
   deviceKind: "physical-device",
@@ -61,8 +71,9 @@ const validMacos = evidence({
   platform: "macos",
   artifactKind: "zip",
   exportCommand: "npm run test:godot-macos-embedded-export",
-  artifactPath,
-  artifactSha256: sha256,
+  artifactPath: macosArtifactPath,
+  artifactSha256: macosSha256,
+  targetArchitecture: "universal",
   startupLogPath,
   startupSummaryLine,
   deviceKind: "target-machine",
@@ -87,11 +98,13 @@ assert.equal(report.generatedBy, "tools/native-target-platform-evidence/validate
 assert.equal(report.finalNativeTargetEvidenceClosed, true);
 assert.equal(report.platforms.ios.closed, true);
 assert.equal(report.platforms.ios.artifact.kind, "ipa");
+assert.equal(report.platforms.ios.targetArchitecture, "arm64");
 assert.equal(report.platforms.ios.startupDiagnostics.runtimeBackend.engine, "quickjs-ng");
 assert.equal(report.platforms.ios.startupDiagnostics.runtimeBackend.runtimeKind, "embedded-js");
 assert.equal(report.platforms.ios.tsDispatchSmoke.ok, true);
 assert.equal(report.platforms.macos.closed, true);
 assert.equal(report.platforms.macos.artifact.kind, "zip");
+assert.equal(report.platforms.macos.targetArchitecture, "universal");
 assert.equal(report.platforms.macos.startupDiagnostics.runtimeBackend.engine, "quickjs-ng");
 assert.equal(report.platforms.macos.tsDispatchSmoke.ok, true);
 
@@ -100,6 +113,8 @@ assert.match(markdown, /# 原生目标平台证据包校验报告/);
 assert.match(markdown, /iOS/);
 assert.match(markdown, /macOS/);
 assert.match(markdown, /quickjs-ng/);
+assert.match(markdown, /targetArchitecture=arm64/);
+assert.match(markdown, /targetArchitecture=universal/);
 assert.doesNotMatch(markdown, /模板.*已闭合|simulator-only.*已闭合|headless.*已闭合/);
 
 assertRejected("template-only evidence cannot close final validation", {
@@ -111,6 +126,20 @@ assertRejected("iOS simulator evidence cannot replace physical device validation
   manualDevice: {
     ...validIos.manualDevice,
     deviceKind: "simulator-only",
+  },
+});
+assertRejected("iOS target evidence must use physical-device deviceKind", {
+  ...validIos,
+  manualDevice: {
+    ...validIos.manualDevice,
+    deviceKind: "target-machine",
+  },
+});
+assertRejected("macOS target evidence must use target-machine deviceKind", {
+  ...validMacos,
+  manualDevice: {
+    ...validMacos.manualDevice,
+    deviceKind: "physical-device",
   },
 });
 assertRejected("headless evidence cannot replace target launch validation", {
@@ -126,6 +155,28 @@ assertRejected("static-only evidence cannot replace target launch validation", {
     ...validMacos.startupDiagnostics,
     launchMode: "static-only",
   },
+});
+assertRejected("iOS artifact must be ipa file", {
+  ...validIos,
+  artifact: {
+    path: macosArtifactPath,
+    sha256: macosSha256,
+  },
+});
+assertRejected("macOS artifact must be zip file", {
+  ...validMacos,
+  artifact: {
+    path: iosArtifactPath,
+    sha256: iosSha256,
+  },
+});
+assertRejected("iOS target architecture must be arm64", {
+  ...validIos,
+  targetArchitecture: "x64",
+});
+assertRejected("macOS target architecture must be explicit", {
+  ...validMacos,
+  targetArchitecture: "",
 });
 assertRejected("missing TS dispatch smoke must fail validation", {
   ...validIos,
@@ -192,6 +243,7 @@ function evidence(options) {
     platform: options.platform,
     artifactKind: options.artifactKind,
     exportCommand: options.exportCommand,
+    targetArchitecture: options.targetArchitecture,
     artifact: {
       path: options.artifactPath,
       sha256: options.artifactSha256,

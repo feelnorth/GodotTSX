@@ -231,9 +231,12 @@ assert.ok(report.sourceEvidenceChecks.some(item =>
 ));
 
 const tmpEvidenceRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-final-native-evidence-"));
-const artifactPath = path.join(tmpEvidenceRoot, "JsBradge-target.bin");
-fs.writeFileSync(artifactPath, "commercial final target artifact fixture", "utf8");
-const artifactSha256 = sha256File(artifactPath);
+const iosArtifactPath = path.join(tmpEvidenceRoot, "JsBradge.ipa");
+const macosArtifactPath = path.join(tmpEvidenceRoot, "JsBradge.zip");
+fs.writeFileSync(iosArtifactPath, "commercial final ios target artifact fixture", "utf8");
+fs.writeFileSync(macosArtifactPath, "commercial final macos target artifact fixture", "utf8");
+const iosArtifactSha256 = sha256File(iosArtifactPath);
+const macosArtifactSha256 = sha256File(macosArtifactPath);
 const startupLogPath = path.join(tmpEvidenceRoot, "jsbradge-startup.log");
 const startupSummaryLine = "[jsbradge-startup-summary] runtimeBackend=quickjs-ng runtimeKind=embedded-js";
 fs.writeFileSync(startupLogPath, `target launch\n${startupSummaryLine}\n`, "utf8");
@@ -243,8 +246,9 @@ writeJson(path.join(evidenceDir, "ios.json"), nativeTargetEvidence({
   platform: "ios",
   artifactKind: "ipa",
   exportCommand: "npm run test:godot-ios-embedded-export",
-  artifactPath,
-  artifactSha256,
+  targetArchitecture: "arm64",
+  artifactPath: iosArtifactPath,
+  artifactSha256: iosArtifactSha256,
   startupLogPath,
   startupSummaryLine,
   deviceKind: "physical-device",
@@ -256,8 +260,9 @@ writeJson(path.join(evidenceDir, "macos.json"), nativeTargetEvidence({
   platform: "macos",
   artifactKind: "zip",
   exportCommand: "npm run test:godot-macos-embedded-export",
-  artifactPath,
-  artifactSha256,
+  targetArchitecture: "universal",
+  artifactPath: macosArtifactPath,
+  artifactSha256: macosArtifactSha256,
   startupLogPath,
   startupSummaryLine,
   deviceKind: "target-machine",
@@ -274,7 +279,9 @@ const realEvidenceReport = readJson(reportJsonPath);
 assert.equal(realEvidenceReport.nativeTargetPlatformEvidenceReport.templateCheckOnly, false);
 assert.equal(realEvidenceReport.nativeTargetPlatformEvidenceReport.finalNativeTargetEvidenceClosed, true);
 assert.equal(realEvidenceReport.nativeTargetPlatformEvidenceReport.platforms.ios.closed, true);
+assert.equal(realEvidenceReport.nativeTargetPlatformEvidenceReport.platforms.ios.targetArchitecture, "arm64");
 assert.equal(realEvidenceReport.nativeTargetPlatformEvidenceReport.platforms.macos.closed, true);
+assert.equal(realEvidenceReport.nativeTargetPlatformEvidenceReport.platforms.macos.targetArchitecture, "universal");
 assert.equal(
   realEvidenceReport.conclusion.finalFullPlatformCommercialClosed,
   false,
@@ -471,6 +478,7 @@ function nativeTargetEvidence(options) {
     platform: options.platform,
     artifactKind: options.artifactKind,
     exportCommand: options.exportCommand,
+    targetArchitecture: options.targetArchitecture,
     artifact: {
       path: options.artifactPath,
       sha256: options.artifactSha256,
