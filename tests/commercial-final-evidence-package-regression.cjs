@@ -25,13 +25,25 @@ assert.match(defaultOutput, /Final commercial evidence package is not closed/);
 assert.match(defaultOutput, /current-baseline-manual-recheck/);
 assert.match(defaultOutput, /native-runtime-backend-dependencies/);
 assert.match(defaultOutput, /native-v8-target-evidence/);
+assert.match(defaultOutput, /native-jsc-target-evidence/);
 assert.match(defaultOutput, /native-target-platform-evidence/);
 
 const fixture = createFixtureEvidence();
+const missingJscResult = runGate({
+  JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS: fixture.dependencyRoot,
+  JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_REPORT_DIR: fixture.dependencyReportDir,
+  JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR: fixture.v8EvidenceDir,
+  JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR: fixture.targetEvidenceDir,
+});
+assert.notEqual(missingJscResult.status, 0, "final evidence package gate must fail when only JSC target evidence is missing.");
+const missingJscOutput = `${missingJscResult.stdout}\n${missingJscResult.stderr}`;
+assert.match(missingJscOutput, /native-jsc-target-evidence=not-closed/);
+
 const closedResult = runGate({
   JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS: fixture.dependencyRoot,
   JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_REPORT_DIR: fixture.dependencyReportDir,
   JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR: fixture.v8EvidenceDir,
+  JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR: fixture.jscEvidenceDir,
   JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR: fixture.targetEvidenceDir,
 });
 assert.equal(closedResult.status, 0, closedResult.stderr || closedResult.stdout);
@@ -39,6 +51,7 @@ assert.match(closedResult.stdout, /Final commercial evidence package is closed/)
 assert.match(closedResult.stdout, /current-baseline-manual-recheck/);
 assert.match(closedResult.stdout, /native-runtime-backend-dependencies/);
 assert.match(closedResult.stdout, /native-v8-target-evidence/);
+assert.match(closedResult.stdout, /native-jsc-target-evidence/);
 assert.match(closedResult.stdout, /native-target-platform-evidence/);
 
 console.log("Commercial final evidence package regression passed.");
@@ -48,12 +61,14 @@ function createFixtureEvidence() {
   const dependencyRoot = path.join(tmpRoot, "dependencies");
   const dependencyReportDir = path.join(tmpRoot, "dependency-report");
   const v8EvidenceDir = path.join(tmpRoot, "v8-evidence");
+  const jscEvidenceDir = path.join(tmpRoot, "jsc-evidence");
   const targetEvidenceDir = path.join(tmpRoot, "target-evidence");
   fs.mkdirSync(path.join(dependencyRoot, "v8", "include"), { recursive: true });
   fs.mkdirSync(path.join(dependencyRoot, "v8", "win64", "lib"), { recursive: true });
   fs.mkdirSync(path.join(dependencyRoot, "v8", "android", "arm64-v8a"), { recursive: true });
   fs.mkdirSync(path.join(dependencyRoot, "JavaScriptCore.framework", "Headers"), { recursive: true });
   fs.mkdirSync(v8EvidenceDir, { recursive: true });
+  fs.mkdirSync(jscEvidenceDir, { recursive: true });
   fs.mkdirSync(targetEvidenceDir, { recursive: true });
 
   const v8IncludeDir = path.join(dependencyRoot, "v8", "include");
@@ -101,6 +116,44 @@ function createFixtureEvidence() {
     startupSummaryLine: v8Summary,
   }));
 
+  const iosJscArtifactPath = path.join(tmpRoot, "JsBradgeJsc.ipa");
+  const macosJscArtifactPath = path.join(tmpRoot, "JsBradgeJsc.zip");
+  const jscLogPath = path.join(tmpRoot, "jsc-startup.log");
+  const jscSummary = "[jsbradge-startup-summary] runtimeBackend=javascriptcore runtimeKind=embedded-js";
+  writeZipFixture(iosJscArtifactPath, [
+    ["Payload/JsBradge.app/JsBradge", machoThin(0x0100000c)],
+  ]);
+  writeZipFixture(macosJscArtifactPath, [
+    ["JsBradge.app/Contents/MacOS/JsBradge", machoFat([0x01000007, 0x0100000c])],
+  ]);
+  fs.writeFileSync(jscLogPath, `${jscSummary}\n${tsSmokeLine()}\n`, "utf8");
+  writeJson(path.join(jscEvidenceDir, "ios.json"), jscEvidence({
+    platform: "ios",
+    artifactKind: "ipa",
+    targetArchitecture: "arm64",
+    artifactPath: iosJscArtifactPath,
+    artifactSha256: sha256File(iosJscArtifactPath),
+    startupLogPath: jscLogPath,
+    startupSummaryLine: jscSummary,
+    deviceKind: "physical-device",
+    model: "iPhone JSC fixture",
+    osVersion: "iOS 18.0",
+    runner: "macOS runner fixture",
+  }));
+  writeJson(path.join(jscEvidenceDir, "macos.json"), jscEvidence({
+    platform: "macos",
+    artifactKind: "zip",
+    targetArchitecture: "universal",
+    artifactPath: macosJscArtifactPath,
+    artifactSha256: sha256File(macosJscArtifactPath),
+    startupLogPath: jscLogPath,
+    startupSummaryLine: jscSummary,
+    deviceKind: "target-machine",
+    model: "Mac JSC fixture",
+    osVersion: "macOS 15.0",
+    runner: "macOS runner fixture",
+  }));
+
   const iosTargetArtifactPath = path.join(tmpRoot, "JsBradge.ipa");
   const macosTargetArtifactPath = path.join(tmpRoot, "JsBradge.zip");
   const targetLogPath = path.join(tmpRoot, "target-startup.log");
@@ -111,7 +164,7 @@ function createFixtureEvidence() {
   writeZipFixture(macosTargetArtifactPath, [
     ["JsBradge.app/Contents/MacOS/JsBradge", machoFat([0x01000007, 0x0100000c])],
   ]);
-  fs.writeFileSync(targetLogPath, `${targetSummary}\n`, "utf8");
+  fs.writeFileSync(targetLogPath, `${targetSummary}\n${tsSmokeLine()}\n`, "utf8");
   writeJson(path.join(targetEvidenceDir, "ios.json"), targetEvidence({
     platform: "ios",
     artifactKind: "ipa",
@@ -145,6 +198,7 @@ function createFixtureEvidence() {
     dependencyRoot,
     dependencyReportDir,
     v8EvidenceDir,
+    jscEvidenceDir,
     targetEvidenceDir,
   };
 }
@@ -201,6 +255,46 @@ function targetEvidence(options) {
       launchMode: "target-launch",
       runtimeBackend: {
         engine: "quickjs-ng",
+        runtimeKind: "embedded-js",
+      },
+    },
+    tsDispatchSmoke: {
+      ok: true,
+      event: "basketball-shoot",
+      observedTsHandler: "BasketballController.onPointerPressed",
+    },
+    logEvidence: {
+      startupLogPath: options.startupLogPath,
+      summaryLine: options.startupSummaryLine,
+    },
+    manualDevice: {
+      deviceKind: options.deviceKind,
+      model: options.model,
+      osVersion: options.osVersion,
+      runner: options.runner,
+    },
+  };
+}
+
+function tsSmokeLine() {
+  return "[jsbradge-ts-dispatch-smoke] ok=true event=basketball-shoot handler=BasketballController.onPointerPressed";
+}
+
+function jscEvidence(options) {
+  return {
+    schemaVersion: 1,
+    templateOnly: false,
+    platform: options.platform,
+    artifactKind: options.artifactKind,
+    targetArchitecture: options.targetArchitecture,
+    artifact: {
+      path: options.artifactPath,
+      sha256: options.artifactSha256,
+    },
+    startupDiagnostics: {
+      launchMode: "target-launch",
+      runtimeBackend: {
+        engine: "javascriptcore",
         runtimeKind: "embedded-js",
       },
     },

@@ -93,6 +93,8 @@ for (const gate of [
   "test:native-runtime-variant-staging-report",
   "test:native-v8-target-evidence",
   "test:native-jsc-target-evidence",
+  "test:commercial-final-evidence-package",
+  "test:commercial-final-closure-strict",
   "test:native-runtime-build-toolchain",
   "test:godot-native-runtime-stability",
   "test:godot-native-runtime-soak",
