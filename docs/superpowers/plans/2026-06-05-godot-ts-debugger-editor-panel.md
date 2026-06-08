@@ -8,6 +8,10 @@
 
 **Tech Stack:** Godot 4.6.2 GDScript EditorPlugin、JsBradgeRuntime GDExtension、Node.js 静态回归测试、Godot headless 脚本解析验收、中文文档。
 
+**当前状态：** 已完成并纳入自动门禁；本计划覆盖 `addons/jsbradge_editor` 编辑器插件、底部调试面板、runtime 调试 API 调用和 Godot headless 面板加载验收。
+
+**验收边界：** 已通过 `npm run test:godot-ts-debugger-editor-panel` 和 `npm run test:godot-ts-editor-debugger-commercial`；面板只消费 runtime 协议，不承接游戏业务逻辑。
+
 ---
 
 ## 文件结构
@@ -136,7 +140,7 @@ npm run test:godot-ts-commercial-dev-workflow
 git diff --check
 ```
 
-- [ ] **Step 3: 提交推送**
+- [x] **Step 3: 提交推送**
 
 ```powershell
 git add godot-js-bridge-demo/addons/jsbradge_editor godot-js-bridge-demo/tests tests package.json docs/project docs/superpowers/plans

@@ -8,6 +8,10 @@
 
 **Tech Stack:** Godot 4.6.2 GDScript EditorPlugin、JsBradgeRuntime GDExtension、Node.js 静态门禁、Godot headless 面板加载验证、中文文档。
 
+**当前状态：** 已完成并纳入自动门禁；本计划覆盖调试工作台分栏、脚本实例列表、断点表、Console、Diagnostics、Debug Hits、Variables 与 Raw Snapshot。
+
+**验收边界：** 已通过 `npm run test:godot-ts-debugger-editor-panel` 和 `npm run test:godot-ts-commercial-dev-workflow`；不声明源码级全 IDE 调试器或跨 runtime Inspector 一致性闭合。
+
 ---
 
 ## 文件结构
@@ -135,7 +139,7 @@ git diff --check
 
 预期：全部 exit code 0。
 
-- [ ] **Step 3: 提交推送**
+- [x] **Step 3: 提交推送**
 
 ```powershell
 git add godot-js-bridge-demo/addons/jsbradge_editor godot-js-bridge-demo/tests/headless_editor_debugger_panel_validation.gd tests/godot-editor-debugger-panel-regression.cjs docs/project docs/superpowers/plans/2026-06-05-godot-ts-debugger-workbench.md

@@ -8,6 +8,10 @@
 
 **Tech Stack:** Godot 4.6 GDExtension C++、QuickJS-ng debug hook、GDScript headless validation、Node.js 回归测试、Superpowers TDD。
 
+**当前状态：** 已完成并纳入自动门禁；本计划覆盖 QuickJS VM pause 调用栈、变量树来源标注、断点策略矩阵、编辑器调试协议边界与商业边界文档更新。
+
+**验收边界：** 已通过 `npm run test:godot-quickjs-vm-debugger`、`npm run test:godot-ts-debugger-boundary-controls`、`npm run test:godot-ts-editor-debugger-commercial`、`npm run test:commercial`、`npm run test:godot-ts-commercial-dev-workflow`；不声明 iOS/macOS、V8/JSC 真实目标证据闭合。
+
 ---
 
 ## 文件结构
@@ -296,7 +300,7 @@ git diff --check
 
 Expected: 全部通过。
 
-- [ ] **Step 6: 提交推送**
+- [x] **Step 6: 提交推送**
 
 Run:
 

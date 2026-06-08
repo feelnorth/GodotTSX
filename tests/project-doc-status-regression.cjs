@@ -17,6 +17,10 @@ const documents = {
   nativeRuntimeDependencyReport: read(".generated-checks/native-runtime-backend-dependencies/native-runtime-backend-dependencies.md"),
   godotTsCommercialDevPlan: read("docs/superpowers/plans/2026-06-04-godot-ts-commercial-dev-workflow.md"),
   commercialMinigameResourceNoDefaultPlan: read("docs/superpowers/plans/2026-06-06-commercial-minigame-resource-no-default.md"),
+  quickjsVmDebuggerCommercialClosurePlan: read("docs/superpowers/plans/2026-06-06-quickjs-vm-debugger-commercial-closure.md"),
+  godotTsDebuggerBoundaryControlsPlan: read("docs/superpowers/plans/2026-06-05-godot-ts-debugger-boundary-controls.md"),
+  godotTsDebuggerEditorPanelPlan: read("docs/superpowers/plans/2026-06-05-godot-ts-debugger-editor-panel.md"),
+  godotTsDebuggerWorkbenchPlan: read("docs/superpowers/plans/2026-06-05-godot-ts-debugger-workbench.md"),
   planningReadme: read("docs/planning/README.md"),
   designReadme: read("docs/design/README.md"),
   readme: read("README.md"),
@@ -87,6 +91,24 @@ assert.match(documents.commercialMinigameResourceNoDefaultPlan, /commercial: tru
 assert.match(documents.commercialMinigameResourceNoDefaultPlan, /defaultResourceGenerated: false/);
 assert.match(documents.commercialMinigameResourceNoDefaultPlan, /npm run test:commercial-boundary/);
 
+assertClosedPlan("quickjsVmDebuggerCommercialClosurePlan", documents.quickjsVmDebuggerCommercialClosurePlan, [
+  /npm run test:godot-quickjs-vm-debugger/,
+  /npm run test:godot-ts-debugger-boundary-controls/,
+  /npm run test:godot-ts-editor-debugger-commercial/,
+]);
+assertClosedPlan("godotTsDebuggerBoundaryControlsPlan", documents.godotTsDebuggerBoundaryControlsPlan, [
+  /npm run test:godot-ts-debugger-boundary-controls/,
+  /npm run test:godot-ts-editor-debugger-commercial/,
+]);
+assertClosedPlan("godotTsDebuggerEditorPanelPlan", documents.godotTsDebuggerEditorPanelPlan, [
+  /npm run test:godot-ts-debugger-editor-panel/,
+  /npm run test:godot-ts-editor-debugger-commercial/,
+]);
+assertClosedPlan("godotTsDebuggerWorkbenchPlan", documents.godotTsDebuggerWorkbenchPlan, [
+  /npm run test:godot-ts-debugger-editor-panel/,
+  /npm run test:godot-ts-commercial-dev-workflow/,
+]);
+
 for (const [name, content] of Object.entries({
   planningReadme: documents.planningReadme,
   designReadme: documents.designReadme,
@@ -96,6 +118,13 @@ for (const [name, content] of Object.entries({
 }
 
 console.log("Project doc status regression passed.");
+
+function assertClosedPlan(name, content, requiredPatterns) {
+  assert.doesNotMatch(content, /^- \[ \]/m, `${name} must not keep unchecked tasks after its implementation gate is closed.`);
+  for (const pattern of requiredPatterns) {
+    assert.match(content, pattern, `${name} must record verification command ${pattern}.`);
+  }
+}
 
 function read(relativePath) {
   return fs.readFileSync(path.join(root, relativePath), "utf8");

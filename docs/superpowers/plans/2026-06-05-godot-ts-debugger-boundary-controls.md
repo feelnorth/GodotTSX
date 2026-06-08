@@ -8,6 +8,10 @@
 
 **Tech Stack:** Godot 4.6.2 GDExtension C++、QuickJS-ng、Node.js 静态门禁、Godot headless 验收、中文 Superpowers 文档。
 
+**当前状态：** 已完成并纳入自动门禁；本计划覆盖生命周期边界断点、暂停/继续/单步、TS 实例变量快照与 Godot headless 验收。
+
+**验收边界：** 已通过 `npm run test:godot-ts-debugger-boundary-controls` 和 `npm run test:godot-ts-editor-debugger-commercial`；该能力是 Godot 生命周期边界调试，不等同完整 QuickJS/V8 Inspector。
+
 ---
 
 ## 文件结构
@@ -37,7 +41,7 @@
 - Create: `tests/native-debug-boundary-controls-regression.cjs`
 - Modify: `package.json`
 
-- [ ] **Step 1: 写静态门禁**
+- [x] **Step 1: 写静态门禁**
 
 检查 runtime 具备：
 - `pause_debugger`
@@ -50,13 +54,13 @@
 - `stepMode`
 - `check_debug_breakpoint_hit`
 
-- [ ] **Step 2: 挂载脚本**
+- [x] **Step 2: 挂载脚本**
 
 ```json
 "test:native-debug-boundary-controls": "node tests/native-debug-boundary-controls-regression.cjs"
 ```
 
-- [ ] **Step 3: 运行并确认失败**
+- [x] **Step 3: 运行并确认失败**
 
 ```powershell
 npm run test:native-debug-boundary-controls
@@ -72,11 +76,11 @@ npm run test:native-debug-boundary-controls
 - Modify: `native/jsbradge_runtime/src/quickjs_runtime.h`
 - Modify: `native/jsbradge_runtime/src/jsbradge_runtime.cpp`
 
-- [ ] **Step 1: 在 bootstrap 增加 `__jsbradgeNativeDebugInspect`**
+- [x] **Step 1: 在 bootstrap 增加 `__jsbradgeNativeDebugInspect`**
 
 读取 `__jsbradgeNativeInstances[handle]` 的公开字段，过滤 function，返回 JSON 可序列化值。
 
-- [ ] **Step 2: runtime 通过 `quickjs.call_function()` 读取变量**
+- [x] **Step 2: runtime 通过 `quickjs.call_function()` 读取变量**
 
 新增 `inspect_debug_variables(query)`，返回 `variables`、`handle`、`className`。
 
@@ -88,19 +92,19 @@ npm run test:native-debug-boundary-controls
 - Modify: `native/jsbradge_runtime/src/jsbradge_runtime.h`
 - Modify: `native/jsbradge_runtime/src/jsbradge_runtime.cpp`
 
-- [ ] **Step 1: 增加状态字段**
+- [x] **Step 1: 增加状态字段**
 
 `debugger_paused`、`debug_step_mode`、`debug_pause_reason`、`recent_debug_hits`。
 
-- [ ] **Step 2: 增加控制方法**
+- [x] **Step 2: 增加控制方法**
 
 `pause_debugger(reason)`、`resume_debugger()`、`step_debugger()`。
 
-- [ ] **Step 3: dispatch 前检查断点**
+- [x] **Step 3: dispatch 前检查断点**
 
 当 breakpoint `enabled=true` 且 `sourcePath` 与 payload 匹配，并且 `eventType` 为空或匹配当前事件时，记录 hit；若 `pauseOnHit=true`，则设置暂停并返回 `{ ok:true, paused:true }`，不执行 TS 方法。
 
-- [ ] **Step 4: step 模式**
+- [x] **Step 4: step 模式**
 
 `step_debugger()` 解除当前暂停并设置下一次生命周期事件暂停一次。
 
@@ -113,7 +117,7 @@ npm run test:native-debug-boundary-controls
 - Create: `tests/run-godot-editor-debug-boundary-controls-validation.cjs`
 - Modify: `package.json`
 
-- [ ] **Step 1: 写 headless 脚本**
+- [x] **Step 1: 写 headless 脚本**
 
 流程：
 1. 打开 `editor_commercial_runtime_demo.tscn`。
@@ -126,7 +130,7 @@ npm run test:native-debug-boundary-controls
 8. step。
 9. dispatch update，确认再次 paused。
 
-- [ ] **Step 2: 写 Node runner 并挂载**
+- [x] **Step 2: 写 Node runner 并挂载**
 
 ```json
 "test:godot-editor-debug-boundary-controls": "node tests/run-godot-editor-debug-boundary-controls-validation.cjs"
@@ -141,13 +145,13 @@ npm run test:native-debug-boundary-controls
 - Modify: `docs/project/godot-side-commercial-readiness-audit.md`
 - Modify: `docs/project/godot-ts-commercial-dev-workflow-manual-acceptance.md`
 
-- [ ] **Step 1: 新增聚合门禁**
+- [x] **Step 1: 新增聚合门禁**
 
 ```json
 "test:godot-ts-debugger-boundary-controls": "npm run test:native-debug-boundary-controls && npm run test:godot-editor-debug-boundary-controls"
 ```
 
-- [ ] **Step 2: 最终验证**
+- [x] **Step 2: 最终验证**
 
 ```powershell
 npm run test:godot-ts-debugger-boundary-controls
@@ -156,7 +160,7 @@ npm run test:godot-ts-commercial-dev-workflow
 git diff --check
 ```
 
-- [ ] **Step 3: 提交推送**
+- [x] **Step 3: 提交推送**
 
 ```powershell
 git add native/jsbradge_runtime/src package.json tests godot-js-bridge-demo/tests docs/project docs/superpowers/plans
