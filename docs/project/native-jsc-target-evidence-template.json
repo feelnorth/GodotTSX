@@ -22,7 +22,13 @@
     "manualDevice.deviceKind",
     "manualDevice.model",
     "manualDevice.osVersion",
-    "manualDevice.runner"
+    "manualDevice.runner",
+    "sourceAudit.collectedBy",
+    "sourceAudit.collectedAt",
+    "sourceAudit.collectorCommand",
+    "sourceAudit.artifactSha256",
+    "sourceAudit.startupLogSha256",
+    "sourceAudit.startupLogBytes"
   ],
   "iosExample": {
     "schemaVersion": 1,
@@ -55,6 +61,15 @@
       "model": "iPhone model",
       "osVersion": "iOS version",
       "runner": "macOS runner identity"
+    },
+    "sourceAudit": {
+      "schemaVersion": 1,
+      "collectedBy": "tools/native-jsc-target-evidence/collect-evidence.cjs",
+      "collectedAt": "replace-with-collector-generated-iso-timestamp",
+      "collectorCommand": "node tools/native-jsc-target-evidence/collect-evidence.cjs --platform ios ...",
+      "artifactSha256": "same-as-artifact.sha256",
+      "startupLogSha256": "replace-with-real-startup-log-sha256",
+      "startupLogBytes": 1234
     }
   },
   "macosExample": {
@@ -88,6 +103,15 @@
       "model": "Mac model",
       "osVersion": "macOS version",
       "runner": "macOS runner identity"
+    },
+    "sourceAudit": {
+      "schemaVersion": 1,
+      "collectedBy": "tools/native-jsc-target-evidence/collect-evidence.cjs",
+      "collectedAt": "replace-with-collector-generated-iso-timestamp",
+      "collectorCommand": "node tools/native-jsc-target-evidence/collect-evidence.cjs --platform macos ...",
+      "artifactSha256": "same-as-artifact.sha256",
+      "startupLogSha256": "replace-with-real-startup-log-sha256",
+      "startupLogBytes": 1234
     }
   }
 }

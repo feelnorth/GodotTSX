@@ -113,6 +113,15 @@ function evidence(options) {
       osVersion: options.osVersion,
       runner: options.runner,
     },
+    sourceAudit: {
+      schemaVersion: 1,
+      collectedBy: "tools/native-target-platform-evidence/collect-evidence.cjs",
+      collectedAt: "2026-06-09T00:00:00.000Z",
+      collectorCommand: "node tools/native-target-platform-evidence/collect-evidence.cjs",
+      artifactSha256: sha256File(options.artifactPath),
+      startupLogSha256: sha256File(options.startupLogPath),
+      startupLogBytes: fs.statSync(options.startupLogPath).size,
+    },
   };
 }
 

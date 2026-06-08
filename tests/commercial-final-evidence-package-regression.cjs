@@ -351,6 +351,7 @@ function v8Evidence(options) {
       startupLogPath: options.startupLogPath,
       summaryLine: options.startupSummaryLine,
     },
+    sourceAudit: sourceAudit("tools/native-v8-target-evidence/collect-evidence.cjs", options),
   };
 }
 
@@ -388,6 +389,7 @@ function targetEvidence(options) {
       osVersion: options.osVersion,
       runner: options.runner,
     },
+    sourceAudit: sourceAudit("tools/native-target-platform-evidence/collect-evidence.cjs", options),
   };
 }
 
@@ -428,6 +430,19 @@ function jscEvidence(options) {
       osVersion: options.osVersion,
       runner: options.runner,
     },
+    sourceAudit: sourceAudit("tools/native-jsc-target-evidence/collect-evidence.cjs", options),
+  };
+}
+
+function sourceAudit(collector, options) {
+  return {
+    schemaVersion: 1,
+    collectedBy: collector,
+    collectedAt: "2026-06-09T00:00:00.000Z",
+    collectorCommand: `node ${collector}`,
+    artifactSha256: sha256File(options.artifactPath),
+    startupLogSha256: sha256File(options.startupLogPath),
+    startupLogBytes: fs.statSync(options.startupLogPath).size,
   };
 }
 

@@ -9,8 +9,10 @@ const {
   renderTsDispatchSmokeRequirement,
   validateTsDispatchSmoke,
 } = require("../commercial-final-acceptance-report/ts-dispatch-smoke-contract.cjs");
+const { validateEvidenceSourceAudit } = require("../evidence-source-audit/source-audit.cjs");
 
 const root = path.resolve(__dirname, "..", "..");
+const collectorPath = "tools/native-v8-target-evidence/collect-evidence.cjs";
 const templatePath = path.join(root, "docs", "project", "native-v8-target-evidence-template.json");
 const outputDir = path.join(root, ".generated-checks", "native-v8-target-evidence");
 const outputJsonPath = path.join(outputDir, "native-v8-target-evidence-report.json");
@@ -104,6 +106,18 @@ function validateTemplate(template) {
   if (!template.requiredFields.includes("v8Sdk.targetArchitecture")) {
     throw new Error("template must declare v8Sdk.targetArchitecture.");
   }
+  for (const field of [
+    "sourceAudit.collectedBy",
+    "sourceAudit.collectedAt",
+    "sourceAudit.collectorCommand",
+    "sourceAudit.artifactSha256",
+    "sourceAudit.startupLogSha256",
+    "sourceAudit.startupLogBytes",
+  ]) {
+    if (!template.requiredFields.includes(field)) {
+      throw new Error(`template.requiredFields must include ${field}.`);
+    }
+  }
 }
 
 function validateEvidence(evidence, evidencePath) {
@@ -153,6 +167,10 @@ function validateEvidence(evidence, evidencePath) {
     throw new Error(`${evidence.platform}.logEvidence.summaryLine 必须包含 runtimeBackend=v8 和 runtimeKind=embedded-js。`);
   }
   validateStartupLog(evidence.logEvidence, evidencePath, evidence.platform);
+  const sourceAudit = validateEvidenceSourceAudit(evidence, evidencePath, {
+    rootDir: root,
+    expectedCollector: collectorPath,
+  });
 
   return {
     platform: evidence.platform,
@@ -173,6 +191,7 @@ function validateEvidence(evidence, evidencePath) {
     startupDiagnostics: evidence.startupDiagnostics,
     tsDispatchSmoke: evidence.tsDispatchSmoke,
     logEvidence: evidence.logEvidence,
+    sourceAudit,
   };
 }
 

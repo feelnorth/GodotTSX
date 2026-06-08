@@ -84,6 +84,17 @@ for (const [platform, artifact, logPath, model, osVersion, runnerName] of [
   assert.equal(result.status, 0, result.stderr || result.stdout);
 }
 
+const iosEvidence = readJsonFrom(path.join(evidenceDir, "ios.json"));
+const macosEvidence = readJsonFrom(path.join(evidenceDir, "macos.json"));
+assert.equal(iosEvidence.sourceAudit.schemaVersion, 1);
+assert.equal(iosEvidence.sourceAudit.collectedBy, "tools/native-jsc-target-evidence/collect-evidence.cjs");
+assert.equal(iosEvidence.sourceAudit.artifactSha256, sha256File(iosArtifact));
+assert.equal(iosEvidence.sourceAudit.startupLogSha256, sha256File(iosLog));
+assert.match(iosEvidence.sourceAudit.collectorCommand, /collect-evidence\.cjs/);
+assert.equal(macosEvidence.sourceAudit.collectedBy, "tools/native-jsc-target-evidence/collect-evidence.cjs");
+assert.equal(macosEvidence.sourceAudit.artifactSha256, sha256File(macosArtifact));
+assert.equal(macosEvidence.sourceAudit.startupLogSha256, sha256File(macosLog));
+
 const validationResult = childProcess.spawnSync(process.execPath, [validator, evidenceDir], {
   cwd: root,
   encoding: "utf8",
@@ -94,9 +105,35 @@ assert.equal(report.finalJscTargetEvidenceClosed, true);
 assert.equal(report.platforms.ios.closed, true);
 assert.equal(report.platforms.ios.startupDiagnostics.runtimeBackend.engine, "javascriptcore");
 assert.equal(report.platforms.ios.targetArchitecture, "arm64");
+assert.equal(report.platforms.ios.sourceAudit.collectedBy, "tools/native-jsc-target-evidence/collect-evidence.cjs");
 assert.equal(report.platforms.macos.closed, true);
 assert.equal(report.platforms.macos.startupDiagnostics.runtimeBackend.engine, "javascriptcore");
 assert.equal(report.platforms.macos.targetArchitecture, "universal");
+assert.equal(report.platforms.macos.sourceAudit.startupLogSha256, sha256File(macosLog));
+
+const missingAudit = { ...iosEvidence };
+delete missingAudit.sourceAudit;
+const missingAuditPath = path.join(tmpRoot, "missing-jsc-source-audit.json");
+fs.writeFileSync(missingAuditPath, `${JSON.stringify(missingAudit, null, 2)}\n`, "utf8");
+const missingAuditResult = childProcess.spawnSync(process.execPath, [validator, missingAuditPath], {
+  cwd: root,
+  encoding: "utf8",
+});
+assert.notEqual(missingAuditResult.status, 0, "JSC validator must reject evidence without sourceAudit.");
+
+const mismatchedAuditPath = path.join(tmpRoot, "mismatched-jsc-source-audit.json");
+fs.writeFileSync(mismatchedAuditPath, `${JSON.stringify({
+  ...iosEvidence,
+  sourceAudit: {
+    ...iosEvidence.sourceAudit,
+    startupLogSha256: "0".repeat(64),
+  },
+}, null, 2)}\n`, "utf8");
+const mismatchedAuditResult = childProcess.spawnSync(process.execPath, [validator, mismatchedAuditPath], {
+  cwd: root,
+  encoding: "utf8",
+});
+assert.notEqual(mismatchedAuditResult.status, 0, "JSC validator must reject mismatched sourceAudit startupLogSha256.");
 
 const badLog = path.join(logsDir, "quickjs-startup.log");
 fs.writeFileSync(badLog, "[jsbradge-startup-summary] runtimeBackend=quickjs-ng runtimeKind=embedded-js\n", "utf8");
@@ -138,6 +175,10 @@ console.log("Native JSC target evidence regression passed.");
 
 function readJson(relativePath) {
   return JSON.parse(fs.readFileSync(path.join(root, relativePath), "utf8"));
+}
+
+function readJsonFrom(filePath) {
+  return JSON.parse(fs.readFileSync(filePath, "utf8"));
 }
 
 function sha256File(filePath) {

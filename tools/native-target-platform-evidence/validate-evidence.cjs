@@ -10,8 +10,10 @@ const {
   renderTsDispatchSmokeRequirement,
   validateTsDispatchSmoke,
 } = require("../commercial-final-acceptance-report/ts-dispatch-smoke-contract.cjs");
+const { validateEvidenceSourceAudit } = require("../evidence-source-audit/source-audit.cjs");
 
 const root = path.resolve(__dirname, "..", "..");
+const collectorPath = "tools/native-target-platform-evidence/collect-evidence.cjs";
 const templatePath = path.join(root, "docs", "project", "native-target-platform-evidence-template.json");
 const outputDir = path.join(root, ".generated-checks", "native-target-platform-evidence");
 const outputJsonPath = path.join(outputDir, "native-target-platform-evidence-report.json");
@@ -105,6 +107,18 @@ function validateTemplate(template) {
   if (!template.requiredFields.includes("targetArchitecture")) {
     throw new Error("template.requiredFields 必须包含 targetArchitecture。");
   }
+  for (const field of [
+    "sourceAudit.collectedBy",
+    "sourceAudit.collectedAt",
+    "sourceAudit.collectorCommand",
+    "sourceAudit.artifactSha256",
+    "sourceAudit.startupLogSha256",
+    "sourceAudit.startupLogBytes",
+  ]) {
+    if (!template.requiredFields.includes(field)) {
+      throw new Error(`template.requiredFields 必须包含 ${field}。`);
+    }
+  }
 }
 
 function validateEvidence(evidence, evidencePath) {
@@ -153,6 +167,10 @@ function validateEvidence(evidence, evidencePath) {
   validateStartupLog(evidence.logEvidence, evidencePath, evidence.platform);
 
   validateManualDevice(evidence.platform, evidence.manualDevice);
+  const sourceAudit = validateEvidenceSourceAudit(evidence, evidencePath, {
+    rootDir: root,
+    expectedCollector: collectorPath,
+  });
 
   return {
     platform: evidence.platform,
@@ -168,6 +186,7 @@ function validateEvidence(evidence, evidencePath) {
     tsDispatchSmoke: evidence.tsDispatchSmoke,
     logEvidence: evidence.logEvidence,
     manualDevice: evidence.manualDevice,
+    sourceAudit,
   };
 }
 

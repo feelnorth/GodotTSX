@@ -103,6 +103,9 @@ assert.equal(report.platforms.windows.closed, true);
 assert.equal(report.platforms.android.closed, true);
 assert.equal(report.platforms.windows.startupDiagnostics.runtimeBackend.engine, "v8");
 assert.equal(report.platforms.windows.v8Sdk.targetArchitecture, "x64");
+assert.equal(report.platforms.windows.sourceAudit.collectedBy, "tools/native-v8-target-evidence/collect-evidence.cjs");
+assert.equal(report.platforms.windows.sourceAudit.artifactSha256, windowsArtifactSha256);
+assert.equal(report.platforms.windows.sourceAudit.startupLogSha256, sha256File(startupLogPath));
 assert.equal(report.platforms.android.tsDispatchSmoke.ok, true);
 assert.equal(report.platforms.android.v8Sdk.targetArchitecture, "arm64-v8a");
 
@@ -204,6 +207,19 @@ assertRejected("V8 startup log must include basketball TS smoke", (() => {
   fs.writeFileSync(missingSmokeLogPath, `${startupSummaryLine}\n`, "utf8");
   return mutateValid({ logEvidence: { startupLogPath: missingSmokeLogPath, summaryLine: startupSummaryLine } });
 })());
+assertRejected("V8 source audit is required", (() => {
+  const candidate = mutateValid({});
+  delete candidate.sourceAudit;
+  return candidate;
+})());
+assertRejected("V8 source audit startup log hash must match", mutateValid({
+  sourceAudit: sourceAudit({
+    collector: "tools/native-v8-target-evidence/collect-evidence.cjs",
+    artifactPath: windowsArtifactPath,
+    startupLogPath,
+    startupLogSha256: "0".repeat(64),
+  }),
+}));
 
 const templateResult = runValidator(["--template-check"]);
 assert.equal(templateResult.status, 0, templateResult.stderr || templateResult.stdout);
@@ -247,6 +263,23 @@ function v8Evidence(options) {
       startupLogPath: options.startupLogPath,
       summaryLine: options.startupSummaryLine,
     },
+    sourceAudit: sourceAudit({
+      collector: "tools/native-v8-target-evidence/collect-evidence.cjs",
+      artifactPath: options.artifactPath,
+      startupLogPath: options.startupLogPath,
+    }),
+  };
+}
+
+function sourceAudit(options) {
+  return {
+    schemaVersion: 1,
+    collectedBy: options.collector,
+    collectedAt: "2026-06-09T00:00:00.000Z",
+    collectorCommand: `node ${options.collector}`,
+    artifactSha256: sha256File(options.artifactPath),
+    startupLogSha256: options.startupLogSha256 || sha256File(options.startupLogPath),
+    startupLogBytes: fs.statSync(options.startupLogPath).size,
   };
 }
 

@@ -108,6 +108,9 @@ assert.equal(report.platforms.ios.targetArchitecture, "arm64");
 assert.equal(report.platforms.ios.startupDiagnostics.runtimeBackend.engine, "quickjs-ng");
 assert.equal(report.platforms.ios.startupDiagnostics.runtimeBackend.runtimeKind, "embedded-js");
 assert.equal(report.platforms.ios.tsDispatchSmoke.ok, true);
+assert.equal(report.platforms.ios.sourceAudit.collectedBy, "tools/native-target-platform-evidence/collect-evidence.cjs");
+assert.equal(report.platforms.ios.sourceAudit.artifactSha256, iosSha256);
+assert.equal(report.platforms.ios.sourceAudit.startupLogSha256, sha256File(startupLogPath));
 assert.equal(report.platforms.macos.closed, true);
 assert.equal(report.platforms.macos.artifact.kind, "zip");
 assert.equal(report.platforms.macos.targetArchitecture, "universal");
@@ -301,6 +304,20 @@ assertRejected("startup log must contain basketball TS smoke", {
     summaryLine: startupSummaryLine,
   },
 });
+assertRejected("source audit is required", (() => {
+  const candidate = { ...validIos };
+  delete candidate.sourceAudit;
+  return candidate;
+})());
+assertRejected("source audit startup log hash must match", {
+  ...validIos,
+  sourceAudit: sourceAudit({
+    collector: "tools/native-target-platform-evidence/collect-evidence.cjs",
+    artifactPath: iosArtifactPath,
+    startupLogPath,
+    startupLogSha256: "0".repeat(64),
+  }),
+});
 
 const templateResult = runValidator(["--template-check"]);
 assert.equal(templateResult.status, 0, templateResult.stderr || templateResult.stdout);
@@ -343,6 +360,23 @@ function evidence(options) {
       deviceKind: options.deviceKind,
       ...options.device,
     },
+    sourceAudit: sourceAudit({
+      collector: "tools/native-target-platform-evidence/collect-evidence.cjs",
+      artifactPath: options.artifactPath,
+      startupLogPath: options.startupLogPath,
+    }),
+  };
+}
+
+function sourceAudit(options) {
+  return {
+    schemaVersion: 1,
+    collectedBy: options.collector,
+    collectedAt: "2026-06-09T00:00:00.000Z",
+    collectorCommand: `node ${options.collector}`,
+    artifactSha256: sha256File(options.artifactPath),
+    startupLogSha256: options.startupLogSha256 || sha256File(options.startupLogPath),
+    startupLogBytes: fs.statSync(options.startupLogPath).size,
   };
 }
 

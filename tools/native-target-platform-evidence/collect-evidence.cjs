@@ -11,8 +11,10 @@ const {
   renderTsDispatchSmokeRequirement,
   validateTsDispatchSmoke,
 } = require("../commercial-final-acceptance-report/ts-dispatch-smoke-contract.cjs");
+const { createEvidenceSourceAudit } = require("../evidence-source-audit/source-audit.cjs");
 
 const root = path.resolve(__dirname, "..", "..");
+const collectorPath = path.join(root, "tools", "native-target-platform-evidence", "collect-evidence.cjs");
 
 main();
 
@@ -68,6 +70,13 @@ function main() {
         osVersion,
         runner,
       },
+      sourceAudit: createEvidenceSourceAudit({
+        rootDir: root,
+        collector: collectorPath,
+        artifactPath,
+        startupLogPath,
+        commandArgs: process.argv.slice(2),
+      }),
     };
 
     fs.mkdirSync(outputDir, { recursive: true });

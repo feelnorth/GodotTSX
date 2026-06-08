@@ -22,7 +22,13 @@
     "tsDispatchSmoke.event",
     "tsDispatchSmoke.observedTsHandler",
     "logEvidence.startupLogPath",
-    "logEvidence.summaryLine"
+    "logEvidence.summaryLine",
+    "sourceAudit.collectedBy",
+    "sourceAudit.collectedAt",
+    "sourceAudit.collectorCommand",
+    "sourceAudit.artifactSha256",
+    "sourceAudit.startupLogSha256",
+    "sourceAudit.startupLogBytes"
   ],
   "windowsExample": {
     "schemaVersion": 1,
@@ -57,6 +63,15 @@
     "logEvidence": {
       "startupLogPath": "logs/jsbradge-v8-startup.log",
       "summaryLine": "[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js v8=enabled"
+    },
+    "sourceAudit": {
+      "schemaVersion": 1,
+      "collectedBy": "tools/native-v8-target-evidence/collect-evidence.cjs",
+      "collectedAt": "replace-with-collector-generated-iso-timestamp",
+      "collectorCommand": "node tools/native-v8-target-evidence/collect-evidence.cjs --platform windows ...",
+      "artifactSha256": "same-as-artifact.sha256",
+      "startupLogSha256": "replace-with-real-startup-log-sha256",
+      "startupLogBytes": 1234
     }
   },
   "androidExample": {
@@ -92,6 +107,15 @@
     "logEvidence": {
       "startupLogPath": "logs/jsbradge-v8-startup.log",
       "summaryLine": "[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js v8=enabled"
+    },
+    "sourceAudit": {
+      "schemaVersion": 1,
+      "collectedBy": "tools/native-v8-target-evidence/collect-evidence.cjs",
+      "collectedAt": "replace-with-collector-generated-iso-timestamp",
+      "collectorCommand": "node tools/native-v8-target-evidence/collect-evidence.cjs --platform android ...",
+      "artifactSha256": "same-as-artifact.sha256",
+      "startupLogSha256": "replace-with-real-startup-log-sha256",
+      "startupLogBytes": 1234
     }
   }
 }

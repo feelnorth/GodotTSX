@@ -83,6 +83,13 @@ assert.equal(windowsEvidence.v8Sdk.targetArchitecture, "x64");
 assert.equal(windowsEvidence.tsDispatchSmoke.ok, true);
 assert.equal(windowsEvidence.tsDispatchSmoke.event, "basketball-shoot");
 assert.equal(windowsEvidence.tsDispatchSmoke.observedTsHandler, "BasketballController.onPointerPressed");
+assert.equal(windowsEvidence.sourceAudit.schemaVersion, 1);
+assert.equal(windowsEvidence.sourceAudit.collectedBy, "tools/native-v8-target-evidence/collect-evidence.cjs");
+assert.match(windowsEvidence.sourceAudit.collectedAt, /^\d{4}-\d{2}-\d{2}T/);
+assert.equal(windowsEvidence.sourceAudit.artifactSha256, sha256File(windowsArtifact));
+assert.equal(windowsEvidence.sourceAudit.startupLogSha256, sha256File(windowsLog));
+assert.ok(windowsEvidence.sourceAudit.startupLogBytes > 0);
+assert.match(windowsEvidence.sourceAudit.collectorCommand, /collect-evidence\.cjs/);
 
 const androidArtifact = path.join(tmpRoot, "libjsbradge_runtime.so");
 const androidLog = path.join(logsDir, "android-v8-startup.log");
@@ -102,6 +109,9 @@ const androidResult = runCollector([
 assert.equal(androidResult.status, 0, androidResult.stderr || androidResult.stdout);
 const androidEvidence = readJsonFrom(path.join(outputDir, "android.json"));
 assert.equal(androidEvidence.v8Sdk.targetArchitecture, "arm64-v8a");
+assert.equal(androidEvidence.sourceAudit.collectedBy, "tools/native-v8-target-evidence/collect-evidence.cjs");
+assert.equal(androidEvidence.sourceAudit.artifactSha256, sha256File(androidArtifact));
+assert.equal(androidEvidence.sourceAudit.startupLogSha256, sha256File(androidLog));
 
 const validationResult = childProcess.spawnSync(process.execPath, [validator, outputDir], {
   cwd: root,

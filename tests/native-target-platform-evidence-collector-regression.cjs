@@ -80,6 +80,11 @@ assert.equal(iosEvidence.tsDispatchSmoke.ok, true);
 assert.equal(iosEvidence.tsDispatchSmoke.event, "basketball-shoot");
 assert.equal(iosEvidence.tsDispatchSmoke.observedTsHandler, "BasketballController.onPointerPressed");
 assert.equal(iosEvidence.manualDevice.deviceKind, "physical-device");
+assert.equal(iosEvidence.sourceAudit.schemaVersion, 1);
+assert.equal(iosEvidence.sourceAudit.collectedBy, "tools/native-target-platform-evidence/collect-evidence.cjs");
+assert.equal(iosEvidence.sourceAudit.artifactSha256, sha256File(iosArtifact));
+assert.equal(iosEvidence.sourceAudit.startupLogSha256, sha256File(iosLog));
+assert.match(iosEvidence.sourceAudit.collectorCommand, /collect-evidence\.cjs/);
 
 const macosArtifact = path.join(tmpRoot, "JsBradge.zip");
 const macosLog = path.join(logDir, "macos-startup.log");
@@ -110,6 +115,9 @@ assert.equal(macosEvidence.tsDispatchSmoke.ok, true);
 assert.equal(macosEvidence.tsDispatchSmoke.event, "basketball-shoot");
 assert.equal(macosEvidence.tsDispatchSmoke.observedTsHandler, "BasketballController.onPointerPressed");
 assert.equal(macosEvidence.manualDevice.deviceKind, "target-machine");
+assert.equal(macosEvidence.sourceAudit.collectedBy, "tools/native-target-platform-evidence/collect-evidence.cjs");
+assert.equal(macosEvidence.sourceAudit.artifactSha256, sha256File(macosArtifact));
+assert.equal(macosEvidence.sourceAudit.startupLogSha256, sha256File(macosLog));
 
 const validationResult = childProcess.spawnSync(process.execPath, [validator, outputDir], {
   cwd: root,
