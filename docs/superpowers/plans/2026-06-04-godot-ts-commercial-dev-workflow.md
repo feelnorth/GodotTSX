@@ -4,7 +4,7 @@
 
 **Goal:** 按“TS 调试诊断产品化、Godot 编辑器开发工具链、原生平台运行时硬化、后端扩展设计”四个顺序，把 Godot 侧 TS 商业开发体验补齐到可长期开发商业项目的状态。
 
-**Architecture:** 继续沿用 `JsBradgeScriptLanguage`、`JsBradgeScript`、`JsBradgeScriptInstance`、`JsBradgeRuntime`、QuickJS-ng GDExtension、`mini-game-host/shared-sdk/runtime-backend.js` 的边界。小游戏平台继续使用微信/抖音宿主 JS VM；编辑器、Windows、Android 继续使用内嵌 QuickJS-ng；V8/JSC 本计划先完成后端协议和构建选择设计，不声明引擎实装。执行方式为顺序连续执行：每个 Task 通过其门禁后进入下一个 Task，不在每个任务后请求人工确认；仅在门禁失败、外部设备缺失、或必须由用户做设备验收时暂停。
+**Architecture:** 继续沿用 `JsBradgeScriptLanguage`、`JsBradgeScript`、`JsBradgeScriptInstance`、`JsBradgeRuntime`、QuickJS-ng GDExtension、`mini-game-host/shared-sdk/runtime-backend.js` 的边界。小游戏平台继续使用微信/抖音宿主 JS VM；编辑器、Windows、Android 继续使用内嵌 QuickJS-ng；V8/JSC 后续已接入真实 NativeJsRuntimeBackend 适配类、selector、能力矩阵和 no-fallback 门禁，但缺少 SDK 依赖、目标构建、启动日志和 TS dispatch smoke 前不能声明为商业可选后端。执行方式为顺序连续执行：每个 Task 通过其门禁后进入下一个 Task，不在每个任务后请求人工确认；仅在门禁失败、外部设备缺失、或必须由用户做设备验收时暂停。
 
 **Tech Stack:** Godot 4.6.2、GDExtension C++、QuickJS-ng、TypeScript bundle manifest、Node.js 回归脚本、Godot headless 验收、Windows/Android export validation、中文 Superpowers 文档流程。
 
@@ -51,7 +51,7 @@
 - Create: `tests/native-runtime-hardening-regression.cjs`
   - 静态门禁：运行时健康、GC、错误隔离、负向路径必须存在。
 - Create: `tests/runtime-backend-extension-design-regression.cjs`
-  - 静态门禁：后端 registry、capability matrix、V8/JSC 明确为非实装状态。
+  - 静态门禁：后端 registry、capability matrix、V8/JSC 实现接入与商业闭合边界。
 - Create: `tests/run-godot-editor-debug-diagnostics-validation.cjs`
   - 执行 Godot headless 调试诊断验收。
 - Create: `tests/run-godot-editor-tooling-validation.cjs`
@@ -59,7 +59,7 @@
 - Create: `tests/run-godot-native-runtime-hardening-validation.cjs`
   - 执行 Godot headless 原生运行时硬化验收。
 - Modify: `mini-game-host/shared-sdk/runtime-backend.js`
-  - 增加 native backend registry/capability matrix，明确 QuickJS 实装、V8/JSC 设计占位但不可选择为已实装。
+  - 增加 native backend registry/capability matrix，明确 QuickJS-ng 为当前已验收默认后端，V8/JSC 已接入实现但缺依赖和目标运行证据前不可声明为商业可选闭合。
 - Modify: `js-core/js-runtime-backend.ts`
   - 增加 capability descriptor 类型和 validation。
 - Modify: `package.json`
@@ -67,7 +67,7 @@
 - Create: `docs/project/godot-ts-commercial-dev-workflow-manual-acceptance.md`
   - 中文人工验收文档，覆盖调试、编辑器工具、Windows/Android、后端矩阵。
 - Modify: `docs/project/godot-side-commercial-readiness-audit.md`
-  - 完成后更新状态，不提前宣称 iOS/macOS、V8/JSC、完整断点调试已完成。
+  - 完成后更新状态，不提前宣称 iOS/macOS、V8/JSC 商业可选闭合、完整 inspector 级调试一致性已完成。
 
 ---
 
@@ -80,7 +80,7 @@
    - Godot、Android SDK、编译器、文件锁等环境问题导致门禁无法继续。
    - 自动门禁通过，但需要用户设备侧人工验收。
    - 发现现有架构与计划冲突，需要改变公开 contract。
-5. 不允许把未实装的 V8/JSC、iOS/macOS 设备验收、完整断点调试描述为完成。
+5. 不允许把未闭合的 V8/JSC 依赖与目标运行证据、iOS/macOS 设备验收、完整 inspector 级调试一致性描述为完成。
 
 ---
 
@@ -924,7 +924,7 @@ Expected: PASS。
 
 ---
 
-### Task 7: Backend Capability Matrix 与非实装后端边界
+### Task 7: Backend Capability Matrix 与后端商业闭合边界
 
 **Files:**
 - Create: `tests/runtime-backend-extension-design-regression.cjs`
@@ -1127,7 +1127,7 @@ npm run test:godot-ts-commercial-dev-workflow
 
 1. 执行 `npm run test:runtime-backend-extension-design`。
 2. 确认 QuickJS-ng 标记为 implemented。
-3. 确认 V8/JSC 未实装时不能被选择为商业完成后端。
+3. 确认 V8/JSC 缺少依赖和目标运行证据时不能被选择为商业完成后端。
 ```
 
 - [ ] **Step 2: 更新审计报告**
@@ -1140,7 +1140,7 @@ Append to `docs/project/godot-side-commercial-readiness-audit.md`:
 - TS 异常诊断已标准化为 `jsbradge-diagnostic-v1`。
 - 编辑器工具链提供 TS 脚本模板创建、manifest 校验、runtime snapshot 报告。
 - 原生 QuickJS-ng runtime 提供 health、GC、dispatch 统计和长时间 dispatch 验收。
-- Backend capability matrix 明确 QuickJS-ng 已实装，V8/JSC 仍是后续实装项。
+- Backend capability matrix 明确 QuickJS-ng 是当前已验收默认原生后端，V8/JSC 已有真实适配实现但仍需依赖和目标运行证据闭合。
 ```
 
 ---
@@ -1186,7 +1186,7 @@ Append:
 
 - 对齐 Puerts 的“业务逻辑由 TS 承担”方向：Godot 节点生命周期已进入 TS class instance。
 - 对齐 Puerts 的“启动和运行诊断可读”方向：新增标准化 diagnostics、runtime health、backend capability。
-- 未声明对齐 Puerts 的完整调试器：断点、单步、变量查看仍是后续实装项。
+- 调试链路当前已具备 QuickJS VM 源码行暂停/单步基础、源码行生命周期断点、变量快照、QuickJS 原生 args/locals 只读快照和调试面板 Profile/Session/watch expression 工作流；仍不声明完整 QuickJS inspector 级调试器、V8 inspector 级协议能力或全后端调试一致性闭合。
 ```
 
 - [ ] **Step 2: 自检报告无未闭合误称**
@@ -1194,7 +1194,7 @@ Append:
 Run:
 
 ```powershell
-rg -n "V8.*已实装|JSC.*已实装|iOS.*已完成|macOS.*已完成|断点.*已完成" docs/project
+rg -n "V8/JSC 已经作为商业可选后端完成|iOS.*已完成|macOS.*已完成|完整.*调试.*已完成" docs/project
 ```
 
 Expected: no matches。
@@ -1258,9 +1258,9 @@ Type consistency:
 
 - 诊断 schema 固定为 `jsbradge-diagnostic-v1`。
 - 原生 runtime kind 固定为 `native-embedded`。
-- 已实装原生 engine 固定为 `quickjs-ng`。
+- 当前已验收默认原生 engine 固定为 `quickjs-ng`。
 - 小游戏 engine 固定为 `wechat-jsvm`、`douyin-jsvm`。
-- V8/JSC 在本计划中只进入 capability matrix，不能作为已实装 engine 通过商业验收。
+- V8/JSC 已进入 capability matrix 和真实适配实现门禁；缺少依赖、目标构建、启动日志和 TS dispatch smoke 前不能作为商业可选后端通过验收。
 
 Execution policy:
 

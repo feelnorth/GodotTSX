@@ -15,6 +15,7 @@ const documents = {
   wechatBridgePlan: read("docs/project/wechat-js-bridge-plan.md"),
   nativeRuntimeBackendContract: read("docs/project/native-runtime-backend-extension-contract.md"),
   nativeRuntimeDependencyReport: read(".generated-checks/native-runtime-backend-dependencies/native-runtime-backend-dependencies.md"),
+  godotTsCommercialDevPlan: read("docs/superpowers/plans/2026-06-04-godot-ts-commercial-dev-workflow.md"),
   readme: read("README.md"),
 };
 
@@ -53,6 +54,10 @@ assert.doesNotMatch(documents.godotSideAudit, /完整 QuickJS inspector 级调�
 assert.doesNotMatch(documents.godotSideAudit, /V8\/JSC 原生后端实装与真实运行门禁/);
 assert.match(documents.godotSideAudit, /V8\/JSC 原生后端依赖、目标构建与真实运行证据/);
 assert.match(documents.godotSideAudit, /补齐 V8\/JSC 依赖与目标运行证据/);
+assert.match(documents.godotSideAudit, /V8 和 JavaScriptCore 已具备真实 NativeJsRuntimeBackend 适配类、selector 接入、no-fallback 选择契约和实现门禁/);
+assert.doesNotMatch(documents.godotSideAudit, /当前只有 QuickJS-ng 是已实装原生后端/);
+assert.doesNotMatch(documents.godotSideAudit, /V8\/JSC 是后续扩展项/);
+assert.doesNotMatch(documents.godotSideAudit, /V8\/JSC 已经作为可选择商业后端实装/);
 
 assert.doesNotMatch(documents.puertsParityReport, /基线提交：`[0-9a-f]{7,40}\b/);
 assert.match(documents.puertsParityReport, /基线范围：当前仓库商业门禁与人工验收记录/);
@@ -60,6 +65,10 @@ assert.match(documents.puertsParityReport, /QuickJS VM 源码行暂停\/单步�
 assert.match(documents.puertsParityReport, /调试面板 Profile\/Session\/watch expression 工作流/);
 assert.match(documents.puertsParityReport, /仍不声明完整 QuickJS inspector 级调试器、V8 inspector 级协议能力或全后端调试一致性闭合/);
 assert.doesNotMatch(documents.puertsParityReport, /断点、单步、变量查看仍是后续实装项/);
+
+assert.match(documents.godotTsCommercialDevPlan, /QuickJS VM 源码行暂停\/单步基础/);
+assert.match(documents.godotTsCommercialDevPlan, /调试面板 Profile\/Session\/watch expression 工作流/);
+assert.doesNotMatch(documents.godotTsCommercialDevPlan, /断点、单步、变量查看仍是后续实装项/);
 
 assert.doesNotMatch(documents.wechatBridgePlan, /V8\/JSC 后端实装/);
 assert.match(documents.wechatBridgePlan, /V8\/JSC 依赖与目标运行证据/);

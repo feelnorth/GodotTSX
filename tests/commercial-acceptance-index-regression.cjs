@@ -36,7 +36,8 @@ assert.match(index, /小游戏侧不承载游戏业务逻辑/);
 assert.match(index, /Godot\/TS 业务逻辑/);
 assert.match(index, /微信、抖音小游戏使用宿主 JS VM/);
 assert.match(index, /编辑器、Windows、Android 使用内嵌 QuickJS-ng/);
-assert.match(index, /V8\/JSC 当前不是可选商业完成后端/);
+assert.match(index, /V8\/JSC 已接入真实适配实现，但缺少依赖和目标运行证据前不能声明为商业可选后端/);
+assert.doesNotMatch(index, /V8\/JSC 当前不是可选商业完成后端/);
 assert.match(index, /iOS\/macOS 需要目标设备或 macOS runner/);
 
 for (const platform of boundary.currentCommercialBaselineClosedPlatforms) {

@@ -94,6 +94,7 @@ assert.match(markdown, /native-jsc-target-evidence/);
 assert.match(markdown, /native-target-platform-evidence/);
 assert.match(markdown, /runtimeBackend=javascriptcore/);
 assert.match(markdown, /npm run collect:native-jsc-ios-target-evidence/);
+assert.doesNotMatch(markdown, /\| \|$/m, "blocker diagnostics markdown tables must not render trailing empty columns.");
 assert.doesNotMatch(markdown, /可以最终验收|完整商业级已闭合|demo|MVP/i);
 
 const checkResult = childProcess.spawnSync(process.execPath, [reporter, "--check"], {

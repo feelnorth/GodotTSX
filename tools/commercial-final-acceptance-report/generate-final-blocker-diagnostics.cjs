@@ -230,20 +230,23 @@ function renderMarkdown(model) {
     "",
     "| 阻断项 | 闭合 | 原因 | 缺失证据 | 下一步命令 |",
     "| --- | --- | --- | --- | --- |",
-    ...model.blockers.map(blocker => [
-      `| \`${blocker.id}\``,
+    ...model.blockers.map(blocker => renderTableRow([
+      `\`${blocker.id}\``,
       blocker.closed ? "是" : "否",
       blocker.reason,
       blocker.missingEvidence.join("<br>"),
       blocker.nextCommands.map(command => `\`${command}\``).join("<br>"),
-      "|",
-    ].join(" | ")),
+    ])),
     "",
     "## 当前可复核基线",
     "",
     model.currentBaselineClosedPlatforms.map(platform => `- ${platform}`).join("\n"),
     "",
   ].filter(Boolean).join("\n");
+}
+
+function renderTableRow(cells) {
+  return `| ${cells.join(" | ")} |`;
 }
 
 function readJson(filePath) {
