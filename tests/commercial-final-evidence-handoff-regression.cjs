@@ -52,6 +52,10 @@ assert.doesNotMatch(handoffText, /MVP|可以最终验收完整商业级|完整�
 
 assert.equal(handoff.schemaVersion, 1);
 assert.equal(handoff.generatedBy, "tools/commercial-final-acceptance-report/generate-final-evidence-handoff.cjs");
+assert.equal(
+  handoff.sourceReports.evidenceBootstrap,
+  ".generated-checks/commercial-final-acceptance/final-evidence-bootstrap.json",
+);
 assert.equal(handoff.canNotifyFinalAcceptance, false);
 assert.equal(handoff.finalFullPlatformCommercialClosed, false);
 assert.equal(handoff.claimBoundary.finalClaimAllowed, false);
@@ -102,12 +106,14 @@ assertBoundary("native-runtime-backend-dependencies", {
   commands: ["npm run validate:native-runtime-backend-dependencies-closed"],
   text: /V8\/JSC|SDK|JavaScriptCore/,
 });
+assertDependencyBootstrapSummary();
 assertBoundary("native-v8-target-evidence", {
   inputs: ["JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR"],
   platforms: ["windows", "android"],
   commands: ["npm run collect:native-v8-windows-target-evidence", "npm run collect:native-v8-android-device-evidence"],
   text: /TS dispatch smoke|basketball-shoot|BasketballController\.onPointerPressed/,
 });
+assertV8TargetBootstrapSummary();
 assertPreflightSuggestion("native-v8-target-evidence", {
   input: "JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR",
   expectedEvidenceFiles: ["windows.json", "android.json"],
@@ -145,6 +151,9 @@ assert.match(markdown, /确认最终报告、阻断诊断和证据交接包对�
 assert.match(markdown, /native-v8-target-evidence/);
 assert.match(markdown, /native-jsc-target-evidence/);
 assert.match(markdown, /native-target-platform-evidence/);
+assert.match(markdown, /doctor 摘要/);
+assert.match(markdown, /V8 Android arm64-v8a/);
+assert.match(markdown, /授权 Android 设备/);
 assert.match(markdown, /投递目录状态/);
 assert.match(markdown, /windows\.json, android\.json/);
 assert.match(markdown, /ios\.json, macos\.json/);
@@ -184,6 +193,34 @@ function assertPreflightSuggestion(id, expected) {
   assert.deepEqual(input.suggestedIntake.expectedEvidenceFiles, expected.expectedEvidenceFiles);
   assert.deepEqual(input.suggestedIntake.missingEvidenceFiles, expected.missingEvidenceFiles);
   assert.ok(input.suggestedIntake.strictClosureCommand, `${id} intake must include strict closure command.`);
+}
+
+function assertDependencyBootstrapSummary() {
+  const boundary = handoff.manualEvidenceBoundaries.find(item => item.id === "native-runtime-backend-dependencies");
+  assert.ok(boundary.bootstrap, "dependency boundary must include bootstrap summary.");
+  assert.ok(Array.isArray(boundary.bootstrap.dependencyRoots), "dependency bootstrap summary must include dependency roots.");
+  assert.ok(boundary.bootstrap.dependencyScan, "dependency bootstrap summary must include dependency scan.");
+  assert.ok(boundary.bootstrap.dependencyScan.v8, "dependency bootstrap summary must include V8 scan.");
+  assert.ok(boundary.bootstrap.dependencyScan.javascriptcore, "dependency bootstrap summary must include JavaScriptCore scan.");
+  assert.ok(
+    ["present", "missing"].includes(boundary.bootstrap.dependencyScan.v8.requiredTargets.windowsX64.dependencyStatus),
+    "dependency bootstrap summary must expose Windows x64 V8 status.",
+  );
+  assert.ok(
+    ["present", "missing"].includes(boundary.bootstrap.dependencyScan.v8.requiredTargets.androidArm64.dependencyStatus),
+    "dependency bootstrap summary must expose Android arm64 V8 status.",
+  );
+  assert.ok(Array.isArray(boundary.bootstrap.missingExternalEvidence));
+}
+
+function assertV8TargetBootstrapSummary() {
+  const boundary = handoff.manualEvidenceBoundaries.find(item => item.id === "native-v8-target-evidence");
+  assert.ok(boundary.bootstrap, "V8 target boundary must include bootstrap summary.");
+  assert.ok(boundary.bootstrap.targetEvidence, "V8 target bootstrap summary must include target evidence.");
+  assert.equal(typeof boundary.bootstrap.targetEvidence.androidApk.exists, "boolean");
+  assert.equal(typeof boundary.bootstrap.targetEvidence.androidRuntimeArtifact.exists, "boolean");
+  assert.equal(typeof boundary.bootstrap.targetEvidence.windowsRuntimeArtifact.exists, "boolean");
+  assert.ok(Array.isArray(boundary.bootstrap.targetEvidence.authorizedAndroidDevices));
 }
 
 function readJson(relativePath) {

@@ -12,6 +12,7 @@ const diagnosticsGenerator = path.join(root, "tools", "commercial-final-acceptan
 const diagnosticsPath = path.join(root, ".generated-checks", "commercial-final-acceptance", "commercial-final-blocker-diagnostics.json");
 const checklistPath = path.join(root, "docs", "project", "commercial-final-evidence-package-checklist.json");
 const outputDir = path.join(root, ".generated-checks", "commercial-final-acceptance");
+const bootstrapPath = path.join(outputDir, "final-evidence-bootstrap.json");
 const preflightPath = path.join(outputDir, "final-evidence-preflight.json");
 const outputJsonPath = path.join(outputDir, "final-evidence-handoff.json");
 const outputMarkdownPath = path.join(outputDir, "final-evidence-handoff.md");
@@ -25,8 +26,9 @@ function main() {
     refreshPreflightReport();
     const diagnostics = readJson(diagnosticsPath);
     const checklist = readJson(checklistPath);
+    const bootstrap = readJson(bootstrapPath);
     const preflight = readJson(preflightPath);
-    const handoff = createHandoff(diagnostics, checklist, preflight);
+    const handoff = createHandoff(diagnostics, checklist, bootstrap, preflight);
     const json = `${JSON.stringify(handoff, null, 2)}\n`;
     const markdown = renderMarkdown(handoff);
 
@@ -90,7 +92,7 @@ function refreshPreflightReport() {
   }
 }
 
-function createHandoff(diagnostics, checklist, preflight) {
+function createHandoff(diagnostics, checklist, bootstrap, preflight) {
   const checklistById = new Map((checklist.requiredEvidenceGroups || []).map(group => [group.id, group]));
   const preflightById = new Map((preflight.groups || []).map(group => [group.id, group]));
   const manualEvidenceBoundaries = (diagnostics.blockers || []).map(blocker => {
@@ -110,6 +112,7 @@ function createHandoff(diagnostics, checklist, preflight) {
       acceptanceCriterion: checklistGroup.acceptanceCriterion || "",
       reason: blocker.reason || "",
       preflight: createPreflightBoundary(preflightGroup),
+      bootstrap: createBootstrapBoundary(blocker.id, bootstrap),
     };
   });
 
@@ -119,6 +122,7 @@ function createHandoff(diagnostics, checklist, preflight) {
     sourceReports: {
       blockerDiagnostics: ".generated-checks/commercial-final-acceptance/commercial-final-blocker-diagnostics.json",
       evidenceChecklist: "docs/project/commercial-final-evidence-package-checklist.json",
+      evidenceBootstrap: ".generated-checks/commercial-final-acceptance/final-evidence-bootstrap.json",
       evidencePreflight: ".generated-checks/commercial-final-acceptance/final-evidence-preflight.json",
     },
     git: diagnostics.git,
@@ -208,6 +212,71 @@ function createSuggestedIntakeSummary(intake) {
   };
 }
 
+function createBootstrapBoundary(id, bootstrap) {
+  switch (id) {
+    case "native-runtime-backend-dependencies":
+      return {
+        dependencyRoots: normalizeList(bootstrap.dependencyRoots),
+        dependencyScan: createDependencyScanSummary(bootstrap.dependencyScan),
+        missingExternalEvidence: normalizeList(bootstrap.missingExternalEvidence)
+          .filter(item => /SDK|V8 Windows x64|V8 Android arm64-v8a|JavaScriptCore/.test(item) && !/target evidence/.test(item)),
+      };
+    case "native-v8-target-evidence":
+      return {
+        targetEvidence: bootstrap.targetEvidence?.v8 || {},
+        missingExternalEvidence: normalizeList(bootstrap.missingExternalEvidence)
+          .filter(item => /V8/.test(item)),
+      };
+    case "native-jsc-target-evidence":
+      return {
+        targetEvidence: bootstrap.targetEvidence?.javascriptcore || {},
+        missingExternalEvidence: normalizeList(bootstrap.missingExternalEvidence)
+          .filter(item => /JavaScriptCore|JSC/.test(item)),
+      };
+    case "native-target-platform-evidence":
+      return {
+        targetEvidence: bootstrap.targetEvidence?.nativeTarget || {},
+        missingExternalEvidence: normalizeList(bootstrap.missingExternalEvidence)
+          .filter(item => /iOS\/macOS native|quickjs-ng/.test(item)),
+      };
+    default:
+      return {};
+  }
+}
+
+function createDependencyScanSummary(scan) {
+  const v8 = scan?.engines?.v8 || {};
+  const javascriptcore = scan?.engines?.javascriptcore || {};
+  return {
+    finalCommercialDependencyClosed: scan?.finalCommercialDependencyClosed === true,
+    v8: {
+      dependencyStatus: v8.dependencyStatus || "",
+      commercialDependencyReady: v8.commercialDependencyReady === true,
+      requiredTargets: {
+        windowsX64: createDependencyTargetSummary(v8.requiredTargets?.windowsX64),
+        androidArm64: createDependencyTargetSummary(v8.requiredTargets?.androidArm64),
+      },
+    },
+    javascriptcore: {
+      dependencyStatus: javascriptcore.dependencyStatus || "",
+      commercialDependencyReady: javascriptcore.commercialDependencyReady === true,
+    },
+  };
+}
+
+function createDependencyTargetSummary(target) {
+  return {
+    dependencyStatus: target?.dependencyStatus || "",
+    libraries: normalizeList(target?.libraries),
+    rejectedLibraries: Array.isArray(target?.rejectedLibraries) ? target.rejectedLibraries.map(item => ({
+      library: item.library || "",
+      architecture: item.architecture || "",
+      machine: item.machine || "",
+      reason: item.reason || "",
+    })) : [],
+  };
+}
+
 function renderMarkdown(handoff) {
   return [
     "# 最终商业证据交接包",
@@ -234,8 +303,8 @@ function renderMarkdown(handoff) {
     "",
     "## 人工/外部证据边界",
     "",
-    "| 证据组 | 平台 | 必填输入 | 可选输入 | 缺失证据 | 预检状态 | 投递目录状态 | 采集/验证命令 | 严格闭合命令 | 验收标准 |",
-    "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+    "| 证据组 | 平台 | 必填输入 | 可选输入 | 缺失证据 | 预检状态 | 投递目录状态 | doctor 摘要 | 采集/验证命令 | 严格闭合命令 | 验收标准 |",
+    "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     ...handoff.manualEvidenceBoundaries.map(boundary => [
       `| \`${boundary.id}\``,
       boundary.requiredPlatforms.join(", ") || "-",
@@ -244,6 +313,7 @@ function renderMarkdown(handoff) {
       boundary.missingEvidence.join("<br>") || "-",
       boundary.preflight?.status || "-",
       renderPreflightSuggestion(boundary.preflight),
+      renderBootstrapSummary(boundary),
       boundary.commands.map(command => `\`${command}\``).join("<br>") || "-",
       boundary.strictClosureCommand ? `\`${boundary.strictClosureCommand}\`` : "-",
       boundary.acceptanceCriterion || "-",
@@ -285,6 +355,61 @@ function renderPreflightSuggestion(preflight) {
     }
     return lines.join("<br>");
   }).join("<br><br>");
+}
+
+function renderBootstrapSummary(boundary) {
+  const bootstrap = boundary.bootstrap || {};
+  if (boundary.id === "native-runtime-backend-dependencies" && bootstrap.dependencyScan) {
+    const v8 = bootstrap.dependencyScan.v8;
+    const jsc = bootstrap.dependencyScan.javascriptcore;
+    return [
+      `依赖根：${formatList((bootstrap.dependencyRoots || []).map(item => `\`${item}\``))}`,
+      `V8 Windows x64：${v8.requiredTargets.windowsX64.dependencyStatus}`,
+      `V8 Android arm64-v8a：${v8.requiredTargets.androidArm64.dependencyStatus}`,
+      `JavaScriptCore：${jsc.dependencyStatus}`,
+      ...formatRejectedLibraries(v8.requiredTargets.windowsX64.rejectedLibraries),
+    ].join("<br>");
+  }
+  if (boundary.id === "native-v8-target-evidence" && bootstrap.targetEvidence) {
+    const evidence = bootstrap.targetEvidence;
+    return [
+      `Windows runtime：${formatExists(evidence.windowsRuntimeArtifact)}`,
+      `Android runtime：${formatExists(evidence.androidRuntimeArtifact)}`,
+      `Android APK：${formatExists(evidence.androidApk)}`,
+      `授权 Android 设备：${formatList(evidence.authorizedAndroidDevices)}`,
+    ].join("<br>");
+  }
+  if (boundary.id === "native-jsc-target-evidence" && bootstrap.targetEvidence) {
+    const evidence = bootstrap.targetEvidence;
+    return [
+      `iOS JSC 产物：${formatExists(evidence.iosArtifact)}`,
+      `macOS JSC 产物：${formatExists(evidence.macosArtifact)}`,
+    ].join("<br>");
+  }
+  if (boundary.id === "native-target-platform-evidence" && bootstrap.targetEvidence) {
+    const evidence = bootstrap.targetEvidence;
+    return [
+      `iOS quickjs-ng 产物：${formatExists(evidence.iosArtifact)}`,
+      `macOS quickjs-ng 产物：${formatExists(evidence.macosArtifact)}`,
+    ].join("<br>");
+  }
+  return "-";
+}
+
+function formatRejectedLibraries(rejectedLibraries) {
+  if (!Array.isArray(rejectedLibraries) || rejectedLibraries.length === 0) {
+    return [];
+  }
+  return rejectedLibraries.map(item =>
+    `已拒绝库：${item.architecture || "unknown"} ${item.reason || "unknown"} ${item.library || ""}`.trim()
+  );
+}
+
+function formatExists(fileInfo) {
+  if (!fileInfo || typeof fileInfo.exists !== "boolean") {
+    return "未知";
+  }
+  return fileInfo.exists ? `存在 ${fileInfo.path || ""}`.trim() : `缺失 ${fileInfo.path || ""}`.trim();
 }
 
 function unique(items) {
