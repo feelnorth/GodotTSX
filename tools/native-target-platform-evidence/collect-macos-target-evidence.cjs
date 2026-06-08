@@ -16,12 +16,15 @@ function main() {
     const options = parseArgs(process.argv.slice(2));
     const project = path.resolve(options.project || defaultProject);
     const outputDir = path.resolve(options.outputDir || defaultOutputDir);
-    const artifact = requireExistingFile(
-      options.artifact || path.join(project, "build", "macos-embedded-js", "JsBradge.zip"),
-      "--artifact",
-    );
+    const artifactInput = options.artifact || path.join(project, "build", "macos-embedded-js", "JsBradge.zip");
     const defaultAppExecutable = path.join(project, "build", "macos-embedded-js", "macos-inspect", "JsBradge.app", "Contents", "MacOS", "JsBradge");
-    const launchCommand = requireString(options.launchCommand || defaultAppExecutable, "--launch-command");
+    const launchCommandInput = options.launchCommand || defaultAppExecutable;
+    const diagnostics = createMacosTargetCollectionDiagnostics({
+      artifactPath: path.resolve(root, artifactInput),
+      launchCommand: launchCommandInput,
+    });
+    const artifact = requireExistingFile(artifactInput, "--artifact", diagnostics);
+    const launchCommand = requireString(launchCommandInput, "--launch-command", diagnostics);
     const launchArgs = options.launchArgs || [];
     const deviceModel = requireString(options.deviceModel, "--device-model");
     const osVersion = requireString(options.osVersion, "--os-version");
@@ -29,7 +32,7 @@ function main() {
     const logPath = path.join(outputDir, "logs", "macos-startup.log");
 
     if (!isCommandName(launchCommand)) {
-      requireExistingFile(launchCommand, "--launch-command");
+      requireExistingFile(launchCommand, "--launch-command", diagnostics);
     }
     const launch = childProcess.spawnSync(launchCommand, launchArgs, {
       cwd: project,
@@ -126,19 +129,42 @@ function parseArgs(args) {
   return options;
 }
 
-function requireString(value, label) {
+function createMacosTargetCollectionDiagnostics(input) {
+  return [
+    "Native macOS target collection diagnostics",
+    `artifact=${fileExists(input.artifactPath) ? "exists" : "missing"} ${input.artifactPath}`,
+    `launch command=${describeLaunchCommand(input.launchCommand)} ${input.launchCommand || "(empty)"}`,
+    "runtimeBackend=quickjs-ng",
+    "runtimeKind=embedded-js",
+    "targetArchitecture=universal",
+    "TS smoke=basketball-shoot handler=BasketballController.onPointerPressed",
+    "next=npm run collect:native-target-macos-evidence",
+  ].join("\n");
+}
+
+function requireString(value, label, diagnostics) {
   if (typeof value !== "string" || value.trim() === "") {
-    throw new Error(`${label} must be provided.`);
+    throw new Error(diagnostics || `${label} must be provided.`);
   }
   return value;
 }
 
-function requireExistingFile(filePath, label) {
+function requireExistingFile(filePath, label, diagnostics) {
   const resolved = path.resolve(root, filePath);
-  if (!fs.existsSync(resolved) || !fs.statSync(resolved).isFile()) {
-    throw new Error(`${label} not found: ${filePath}`);
+  if (!fileExists(resolved)) {
+    throw new Error(diagnostics || `${label} not found: ${filePath}`);
   }
   return resolved;
+}
+
+function fileExists(filePath) {
+  return fs.existsSync(filePath) && fs.statSync(filePath).isFile();
+}
+
+function describeLaunchCommand(command) {
+  if (typeof command !== "string" || command.trim() === "") return "missing";
+  if (isCommandName(command)) return "command-name";
+  return fileExists(path.resolve(root, command)) ? "exists" : "missing";
 }
 
 function isCommandName(command) {

@@ -30,6 +30,16 @@ const aggregateOutput = `${aggregateResult.stdout}\n${aggregateResult.stderr}`;
 assert.doesNotMatch(aggregateOutput, /--platform 必须提供|--platform must be provided/);
 assert.match(aggregateOutput, /collect-ios-target-evidence\.cjs/);
 assert.match(aggregateOutput, /collect-macos-target-evidence\.cjs/);
+assert.match(aggregateOutput, /Native iOS target collection diagnostics/);
+assert.match(aggregateOutput, /Native macOS target collection diagnostics/);
+assert.match(aggregateOutput, /runtimeBackend=quickjs-ng/);
+assert.match(aggregateOutput, /runtimeKind=embedded-js/);
+assert.match(aggregateOutput, /targetArchitecture=arm64/);
+assert.match(aggregateOutput, /targetArchitecture=universal/);
+assert.match(aggregateOutput, /JSBRADGE_IOS_TARGET_RUNNER/);
+assert.match(aggregateOutput, /BasketballController\.onPointerPressed/);
+assert.match(aggregateOutput, /npm run collect:native-target-ios-evidence/);
+assert.match(aggregateOutput, /npm run collect:native-target-macos-evidence/);
 
 const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-native-target-collector-"));
 const outputDir = path.join(tmpRoot, "evidence");

@@ -34,6 +34,25 @@ writeZipFixture(artifact, [
 fs.writeFileSync(fakeApp, fakeMacosTargetSource(), "utf8");
 fs.writeFileSync(badApp, fakeMacosTargetMissingSmokeSource(), "utf8");
 
+const missingArtifactResult = childProcess.spawnSync(process.execPath, [
+  runner,
+  "--project", path.join(tmpRoot, "missing-macos-project"),
+], {
+  cwd: root,
+  encoding: "utf8",
+});
+assert.notEqual(missingArtifactResult.status, 0, "macOS runner must fail when the ZIP artifact is missing.");
+const missingArtifactOutput = `${missingArtifactResult.stdout}\n${missingArtifactResult.stderr}`;
+assert.match(missingArtifactOutput, /Native macOS target collection diagnostics/);
+assert.match(missingArtifactOutput, /build[\\/]macos-embedded-js[\\/]JsBradge\.zip/);
+assert.match(missingArtifactOutput, /runtimeBackend=quickjs-ng/);
+assert.match(missingArtifactOutput, /runtimeKind=embedded-js/);
+assert.match(missingArtifactOutput, /targetArchitecture=universal/);
+assert.match(missingArtifactOutput, /macos-inspect[\\/]JsBradge\.app[\\/]Contents[\\/]MacOS[\\/]JsBradge/);
+assert.match(missingArtifactOutput, /basketball-shoot/);
+assert.match(missingArtifactOutput, /BasketballController\.onPointerPressed/);
+assert.match(missingArtifactOutput, /npm run collect:native-target-macos-evidence/);
+
 const result = childProcess.spawnSync(process.execPath, [
   runner,
   "--project", project,

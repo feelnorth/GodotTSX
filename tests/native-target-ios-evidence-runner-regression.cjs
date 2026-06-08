@@ -34,6 +34,29 @@ writeZipFixture(artifact, [
 fs.writeFileSync(fakeDeviceRunner, fakeIosDeviceRunnerSource(), "utf8");
 fs.writeFileSync(badDeviceRunner, fakeIosDeviceRunnerMissingSmokeSource(), "utf8");
 
+const missingArtifactResult = childProcess.spawnSync(process.execPath, [
+  runner,
+  "--project", path.join(tmpRoot, "missing-ios-project"),
+], {
+  cwd: root,
+  encoding: "utf8",
+  env: {
+    ...process.env,
+    JSBRADGE_IOS_TARGET_RUNNER: "",
+  },
+});
+assert.notEqual(missingArtifactResult.status, 0, "iOS runner must fail when the IPA artifact is missing.");
+const missingArtifactOutput = `${missingArtifactResult.stdout}\n${missingArtifactResult.stderr}`;
+assert.match(missingArtifactOutput, /Native iOS target collection diagnostics/);
+assert.match(missingArtifactOutput, /build[\\/]ios-embedded-js[\\/]JsBradge\.ipa/);
+assert.match(missingArtifactOutput, /runtimeBackend=quickjs-ng/);
+assert.match(missingArtifactOutput, /runtimeKind=embedded-js/);
+assert.match(missingArtifactOutput, /targetArchitecture=arm64/);
+assert.match(missingArtifactOutput, /JSBRADGE_IOS_TARGET_RUNNER/);
+assert.match(missingArtifactOutput, /basketball-shoot/);
+assert.match(missingArtifactOutput, /BasketballController\.onPointerPressed/);
+assert.match(missingArtifactOutput, /npm run collect:native-target-ios-evidence/);
+
 const result = childProcess.spawnSync(process.execPath, [
   runner,
   "--project", project,

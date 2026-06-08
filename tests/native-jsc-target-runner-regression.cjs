@@ -43,6 +43,16 @@ const aggregateOutput = `${aggregateResult.stdout}\n${aggregateResult.stderr}`;
 assert.doesNotMatch(aggregateOutput, /--platform 必须提供|--platform must be provided/);
 assert.match(aggregateOutput, /collect-ios-target-evidence\.cjs/);
 assert.match(aggregateOutput, /collect-macos-target-evidence\.cjs/);
+assert.match(aggregateOutput, /Native JSC iOS target collection diagnostics/);
+assert.match(aggregateOutput, /Native JSC macOS target collection diagnostics/);
+assert.match(aggregateOutput, /runtimeBackend=javascriptcore/);
+assert.match(aggregateOutput, /runtimeKind=embedded-js/);
+assert.match(aggregateOutput, /targetArchitecture=arm64/);
+assert.match(aggregateOutput, /targetArchitecture=universal/);
+assert.match(aggregateOutput, /JSBRADGE_IOS_JSC_TARGET_RUNNER/);
+assert.match(aggregateOutput, /BasketballController\.onPointerPressed/);
+assert.match(aggregateOutput, /npm run collect:native-jsc-ios-target-evidence/);
+assert.match(aggregateOutput, /npm run collect:native-jsc-macos-target-evidence/);
 
 const tmpBase = path.join(root, ".generated-checks", "native-jsc-target-runner-fixtures");
 fs.mkdirSync(tmpBase, { recursive: true });
@@ -60,6 +70,44 @@ writeZipFixture(iosArtifact, [["Payload/JsBradge.app/JsBradge", machoThin(0x0100
 writeZipFixture(macosArtifact, [["JsBradge.app/Contents/MacOS/JsBradge", machoFat([0x01000007, 0x0100000c])]]);
 fs.writeFileSync(fakeRunner, fakeJscRunnerSource(), "utf8");
 fs.writeFileSync(badRunner, fakeQuickjsRunnerSource(), "utf8");
+
+const missingIosArtifactResult = childProcess.spawnSync(process.execPath, [
+  iosRunner,
+  "--project", path.join(tmpRoot, "missing-ios-project"),
+], {
+  cwd: root,
+  encoding: "utf8",
+  env: {
+    ...process.env,
+    JSBRADGE_IOS_JSC_TARGET_RUNNER: "",
+  },
+});
+assert.notEqual(missingIosArtifactResult.status, 0, "JSC iOS runner must fail when the IPA artifact is missing.");
+const missingIosArtifactOutput = `${missingIosArtifactResult.stdout}\n${missingIosArtifactResult.stderr}`;
+assert.match(missingIosArtifactOutput, /Native JSC iOS target collection diagnostics/);
+assert.match(missingIosArtifactOutput, /build[\\/]ios-jsc[\\/]JsBradge\.ipa/);
+assert.match(missingIosArtifactOutput, /runtimeBackend=javascriptcore/);
+assert.match(missingIosArtifactOutput, /targetArchitecture=arm64/);
+assert.match(missingIosArtifactOutput, /JSBRADGE_IOS_JSC_TARGET_RUNNER/);
+assert.match(missingIosArtifactOutput, /BasketballController\.onPointerPressed/);
+assert.match(missingIosArtifactOutput, /npm run collect:native-jsc-ios-target-evidence/);
+
+const missingMacosArtifactResult = childProcess.spawnSync(process.execPath, [
+  macosRunner,
+  "--project", path.join(tmpRoot, "missing-macos-project"),
+], {
+  cwd: root,
+  encoding: "utf8",
+});
+assert.notEqual(missingMacosArtifactResult.status, 0, "JSC macOS runner must fail when the ZIP artifact is missing.");
+const missingMacosArtifactOutput = `${missingMacosArtifactResult.stdout}\n${missingMacosArtifactResult.stderr}`;
+assert.match(missingMacosArtifactOutput, /Native JSC macOS target collection diagnostics/);
+assert.match(missingMacosArtifactOutput, /build[\\/]macos-jsc[\\/]JsBradge\.zip/);
+assert.match(missingMacosArtifactOutput, /runtimeBackend=javascriptcore/);
+assert.match(missingMacosArtifactOutput, /targetArchitecture=universal/);
+assert.match(missingMacosArtifactOutput, /macos-inspect[\\/]JsBradge\.app[\\/]Contents[\\/]MacOS[\\/]JsBradge/);
+assert.match(missingMacosArtifactOutput, /BasketballController\.onPointerPressed/);
+assert.match(missingMacosArtifactOutput, /npm run collect:native-jsc-macos-target-evidence/);
 
 const iosResult = childProcess.spawnSync(process.execPath, [
   iosRunner,

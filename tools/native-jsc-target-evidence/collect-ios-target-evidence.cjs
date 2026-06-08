@@ -16,11 +16,14 @@ function main() {
     const options = parseArgs(process.argv.slice(2));
     const project = path.resolve(options.project || defaultProject);
     const outputDir = path.resolve(options.outputDir || defaultOutputDir);
-    const artifact = requireExistingFile(
-      options.artifact || path.join(project, "build", "ios-jsc", "JsBradge.ipa"),
-      "--artifact",
-    );
-    const launchCommand = requireString(options.launchCommand || process.env.JSBRADGE_IOS_JSC_TARGET_RUNNER, "--launch-command");
+    const artifactInput = options.artifact || path.join(project, "build", "ios-jsc", "JsBradge.ipa");
+    const launchCommandInput = options.launchCommand || process.env.JSBRADGE_IOS_JSC_TARGET_RUNNER || "";
+    const diagnostics = createIosJscTargetCollectionDiagnostics({
+      artifactPath: path.resolve(root, artifactInput),
+      launchCommand: launchCommandInput,
+    });
+    const artifact = requireExistingFile(artifactInput, "--artifact", diagnostics);
+    const launchCommand = requireString(launchCommandInput, "--launch-command", diagnostics);
     const launchArgs = options.launchArgs || [];
     const deviceModel = requireString(options.deviceModel, "--device-model");
     const osVersion = requireString(options.osVersion, "--os-version");
@@ -28,7 +31,7 @@ function main() {
     const logPath = path.join(outputDir, "logs", "ios-jsc-startup.log");
 
     if (!isCommandName(launchCommand)) {
-      requireExistingFile(launchCommand, "--launch-command");
+      requireExistingFile(launchCommand, "--launch-command", diagnostics);
     }
     const launch = childProcess.spawnSync(launchCommand, launchArgs, {
       cwd: project,
@@ -136,19 +139,43 @@ function parseArgs(args) {
   return options;
 }
 
-function requireString(value, label) {
+function createIosJscTargetCollectionDiagnostics(input) {
+  return [
+    "Native JSC iOS target collection diagnostics",
+    `artifact=${fileExists(input.artifactPath) ? "exists" : "missing"} ${input.artifactPath}`,
+    `launch command=${describeLaunchCommand(input.launchCommand)} ${input.launchCommand || "(empty)"}`,
+    `JSBRADGE_IOS_JSC_TARGET_RUNNER=${process.env.JSBRADGE_IOS_JSC_TARGET_RUNNER || "(empty)"}`,
+    "runtimeBackend=javascriptcore",
+    "runtimeKind=embedded-js",
+    "targetArchitecture=arm64",
+    "TS smoke=basketball-shoot handler=BasketballController.onPointerPressed",
+    "next=npm run collect:native-jsc-ios-target-evidence",
+  ].join("\n");
+}
+
+function requireString(value, label, diagnostics) {
   if (typeof value !== "string" || value.trim() === "") {
-    throw new Error(`${label} must be provided.`);
+    throw new Error(diagnostics || `${label} must be provided.`);
   }
   return value;
 }
 
-function requireExistingFile(filePath, label) {
+function requireExistingFile(filePath, label, diagnostics) {
   const resolved = path.resolve(root, filePath);
-  if (!fs.existsSync(resolved) || !fs.statSync(resolved).isFile()) {
-    throw new Error(`${label} not found: ${filePath}`);
+  if (!fileExists(resolved)) {
+    throw new Error(diagnostics || `${label} not found: ${filePath}`);
   }
   return resolved;
+}
+
+function fileExists(filePath) {
+  return fs.existsSync(filePath) && fs.statSync(filePath).isFile();
+}
+
+function describeLaunchCommand(command) {
+  if (typeof command !== "string" || command.trim() === "") return "missing";
+  if (isCommandName(command)) return "command-name";
+  return fileExists(path.resolve(root, command)) ? "exists" : "missing";
 }
 
 function isCommandName(command) {
