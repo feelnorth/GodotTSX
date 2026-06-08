@@ -113,6 +113,7 @@ assert.match(markdown, /人工\/外部证据边界/);
 assert.match(markdown, /native-v8-target-evidence/);
 assert.match(markdown, /native-jsc-target-evidence/);
 assert.match(markdown, /native-target-platform-evidence/);
+assert.doesNotMatch(markdown, /\| \|$/m, "handoff markdown tables must not render trailing empty columns.");
 
 console.log("Commercial final evidence handoff regression passed.");
 

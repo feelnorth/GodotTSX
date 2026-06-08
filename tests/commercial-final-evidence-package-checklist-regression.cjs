@@ -147,6 +147,7 @@ assert.match(markdown, /BasketballController\.onPointerPressed/);
 assert.match(markdown, /不得声明完整最终商业级已闭合/);
 assert.match(markdown, /不表示当前已经闭合/);
 assert.doesNotMatch(markdown, /可以最终验收|demo|MVP|当前已闭合。|完整最终商业级已完成/);
+assert.doesNotMatch(markdown, /\| \|$/m, "final evidence package checklist tables must not render trailing empty columns.");
 
 console.log("Commercial final evidence package checklist regression passed.");
 
