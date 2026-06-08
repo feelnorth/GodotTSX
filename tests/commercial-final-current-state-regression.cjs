@@ -15,15 +15,29 @@ assert.equal(
   "npm run build && node tests/run-commercial-final-current-state.cjs",
   "package.json 必须提供提交后最终验收当前状态门禁。",
 );
+assert.equal(
+  packageJson.scripts["test:commercial-final-current-state-regression"],
+  "node tests/commercial-final-current-state-regression.cjs",
+  "package.json 必须提供最终验收当前状态结构回归。",
+);
+assert.match(
+  packageJson.scripts["test:commercial"],
+  /npm run test:commercial-final-current-state-regression/,
+  "商业总门禁必须覆盖最终验收当前状态结构回归。",
+);
 assert.ok(fs.existsSync(runnerPath), "最终验收当前状态 runner 必须存在。");
 
 const runnerSource = fs.readFileSync(runnerPath, "utf8");
 assert.match(runnerSource, /generate-commercial-final-acceptance-report\.cjs/);
+assert.match(runnerSource, /generate-final-evidence-handoff\.cjs/);
 assert.match(runnerSource, /git\(\["status", "--short"\]\)/);
 assert.match(runnerSource, /commercial_final_current_state_requires_clean_worktree/);
 assert.match(runnerSource, /git\(\["rev-parse", "HEAD"\]\)/);
 assert.match(runnerSource, /report\.git\.commit/);
 assert.match(runnerSource, /commercial_final_current_state_report_commit_stale/);
+assert.match(runnerSource, /final-evidence-handoff\.json/);
+assert.match(runnerSource, /handoff\.git\.commit/);
+assert.match(runnerSource, /commercial_final_evidence_handoff_commit_stale/);
 assert.match(runnerSource, /finalFullPlatformCommercialClosed/);
 assert.match(runnerSource, /finalFullPlatformCommercialClosed === false/);
 assert.match(acceptanceIndex, /npm run test:commercial-final-current-state/);

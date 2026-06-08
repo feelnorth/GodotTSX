@@ -102,7 +102,7 @@ function createHandoff(diagnostics, checklist) {
       {
         id: "commercial-current-state",
         command: "npm run test:commercial-final-current-state",
-        scope: "干净工作区下的当前状态门禁，确认最终报告和阻断诊断对应当前提交。",
+        scope: "干净工作区下的当前状态门禁，确认最终报告、阻断诊断和证据交接包对应当前提交。",
       },
       {
         id: "commercial-final-preflight",

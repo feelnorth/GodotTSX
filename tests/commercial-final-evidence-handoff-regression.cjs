@@ -110,6 +110,7 @@ assert.match(markdown, /# 最终商业证据交接包/);
 assert.match(markdown, /当前不能通知最终验收/);
 assert.match(markdown, /自动门禁/);
 assert.match(markdown, /人工\/外部证据边界/);
+assert.match(markdown, /确认最终报告、阻断诊断和证据交接包对应当前提交/);
 assert.match(markdown, /native-v8-target-evidence/);
 assert.match(markdown, /native-jsc-target-evidence/);
 assert.match(markdown, /native-target-platform-evidence/);

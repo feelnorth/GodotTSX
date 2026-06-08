@@ -71,6 +71,7 @@ for (const command of [
 assert.match(index, /工作区干净/);
 assert.match(index, /git\.commit/);
 assert.match(index, /当前 `HEAD`/);
+assert.match(index, /最终报告、阻断诊断和证据交接包/);
 
 const strictClosureBlock = extractCommandBlockAfter(index, "严格判断是否可以声明完整最终商业级闭合时");
 for (const command of [

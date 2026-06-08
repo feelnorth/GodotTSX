@@ -9,8 +9,10 @@ const path = require("node:path");
 const root = path.resolve(__dirname, "..");
 const generator = path.join(root, "tools", "commercial-final-acceptance-report", "generate-commercial-final-acceptance-report.cjs");
 const blockerDiagnosticsGenerator = path.join(root, "tools", "commercial-final-acceptance-report", "generate-final-blocker-diagnostics.cjs");
+const handoffGenerator = path.join(root, "tools", "commercial-final-acceptance-report", "generate-final-evidence-handoff.cjs");
 const reportJsonPath = path.join(root, ".generated-checks", "commercial-final-acceptance", "commercial-final-acceptance-report.json");
 const blockerDiagnosticsJsonPath = path.join(root, ".generated-checks", "commercial-final-acceptance", "commercial-final-blocker-diagnostics.json");
+const handoffJsonPath = path.join(root, ".generated-checks", "commercial-final-acceptance", "final-evidence-handoff.json");
 
 const preStatus = git(["status", "--short"]);
 assert.equal(preStatus, "", `commercial_final_current_state_requires_clean_worktree:\n${preStatus}`);
@@ -61,6 +63,20 @@ assert.equal(blockerDiagnostics.git.commit, head, "commercial_final_blocker_diag
 assert.equal(blockerDiagnostics.git.workingTreeClean, true, "commercial_final_blocker_diagnostics_must_be_clean");
 assert.equal(blockerDiagnostics.canNotifyFinalAcceptance, false);
 assert.deepEqual(blockerDiagnostics.blockerIds, report.computedFinalClosureReadiness.blockingEvidence);
+
+const generateHandoff = childProcess.spawnSync(process.execPath, [handoffGenerator], {
+  cwd: root,
+  encoding: "utf8",
+});
+if (generateHandoff.stdout) process.stdout.write(generateHandoff.stdout);
+if (generateHandoff.stderr) process.stderr.write(generateHandoff.stderr);
+if (generateHandoff.error) throw generateHandoff.error;
+assert.equal(generateHandoff.status, 0, generateHandoff.stderr || generateHandoff.stdout);
+const handoff = JSON.parse(fs.readFileSync(handoffJsonPath, "utf8"));
+assert.equal(handoff.git.commit, head, "commercial_final_evidence_handoff_commit_stale");
+assert.equal(handoff.git.workingTreeClean, true, "commercial_final_evidence_handoff_must_be_clean");
+assert.equal(handoff.canNotifyFinalAcceptance, false);
+assert.deepEqual(handoff.blockerIds, report.computedFinalClosureReadiness.blockingEvidence);
 
 const postStatus = git(["status", "--short"]);
 assert.equal(postStatus, "", `commercial_final_current_state_must_not_modify_tracked_files:\n${postStatus}`);
