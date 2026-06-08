@@ -38,6 +38,12 @@ assert.match(output, /JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR/);
 assert.match(output, /current-baseline-manual-recheck=closed/);
 assert.match(output, /npm run collect:native-v8-target-evidence/);
 assert.match(output, /npm run collect:native-target-platform-evidence/);
+assert.match(output, /Windows x64/);
+assert.match(output, /Android arm64-v8a/);
+assert.match(output, /targetArchitecture=x64/);
+assert.match(output, /targetArchitecture=arm64-v8a/);
+assert.match(output, /targetArchitecture=arm64/);
+assert.match(output, /targetArchitecture=universal/);
 assert.match(output, /npm run validate:commercial-final-evidence-package/);
 assert.doesNotMatch(output, /最终商业证据预检已通过/);
 

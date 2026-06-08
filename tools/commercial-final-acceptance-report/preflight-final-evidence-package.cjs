@@ -13,6 +13,7 @@ const currentBaselineManualRecheck = {
     "npm run test:commercial-final-acceptance-report",
     "npm run test:commercial-final-current-state",
   ],
+  acceptanceCriterion: "微信、抖音、Windows、Android 人工复核清单已生成且当前基线可复核。",
 };
 
 const requirements = [
@@ -26,6 +27,7 @@ const requirements = [
       "npm run generate:native-runtime-backend-dependencies",
       "npm run validate:native-runtime-backend-dependencies-closed",
     ],
+    acceptanceCriterion: "V8/JSC 依赖可被扫描器发现；V8 必须包含 v8.h、libplatform.h、Windows x64 可链接库和 Android arm64-v8a 可链接库；JSC 包含 JavaScriptCore framework/header 证据。",
   },
   {
     id: "native-v8-target-evidence",
@@ -37,6 +39,7 @@ const requirements = [
       "npm run validate:native-v8-target-evidence",
       "npm run validate:native-v8-target-evidence-closed",
     ],
+    acceptanceCriterion: "Windows/Android 均有 V8 构建产物、artifact SHA256、runtimeBackend=v8 启动日志和 TS dispatch smoke；Windows 证据必须为 targetArchitecture=x64，Android 证据必须为 targetArchitecture=arm64-v8a。",
   },
   {
     id: "native-target-platform-evidence",
@@ -48,6 +51,7 @@ const requirements = [
       "npm run validate:native-target-platform-evidence",
       "npm run validate:native-target-platform-evidence-closed",
     ],
+    acceptanceCriterion: "iOS/macOS 均有真实目标设备或目标机启动记录、artifact SHA256、runtimeBackend=quickjs-ng 启动日志和 TS dispatch smoke；iOS 证据必须为 targetArchitecture=arm64，macOS 证据必须为 targetArchitecture=universal。",
   },
 ];
 
@@ -64,6 +68,7 @@ if (result.ok) {
   console.log("最终商业证据预检已通过。");
   for (const group of result.groups) {
     console.log(`- ${group.id}=${group.status}`);
+    console.log(`  - 验收标准：${group.acceptanceCriterion}`);
   }
   console.log("- 下一步：npm run validate:commercial-final-evidence-package");
   process.exit(0);
@@ -76,6 +81,7 @@ for (const group of result.groups) {
     console.error(`  - 缺少或路径不可用：${missing.name}`);
     console.error(`    当前值：${missing.value || "(empty)"}`);
   }
+  console.error(`  - 验收标准：${group.acceptanceCriterion}`);
   console.error(`  - 采集/验证命令：${group.commands.join(" ; ")}`);
 }
 console.error("- 最终证据包验证：npm run validate:commercial-final-evidence-package");
@@ -91,6 +97,7 @@ function inspectRequirement(requirement) {
     inputs: inputStates,
     missingInputs,
     commands: requirement.commands,
+    acceptanceCriterion: requirement.acceptanceCriterion,
   };
 }
 
@@ -109,6 +116,7 @@ function inspectCurrentBaselineManualRecheck(requirement) {
     inputs: [],
     missingInputs: [],
     commands: requirement.commands,
+    acceptanceCriterion: requirement.acceptanceCriterion,
   };
 }
 
