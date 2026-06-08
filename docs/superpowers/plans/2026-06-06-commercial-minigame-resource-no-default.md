@@ -1,113 +1,108 @@
-# Commercial MiniGame Resource No Default Implementation Plan
+# 商业小游戏资源禁止默认兜底计划
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> 状态：已完成并纳入商业门禁。
+> 范围：只闭合微信/抖音商业小游戏包的 TS 业务资源构建边界，不代表最终全平台商业级闭合。
 
-**Goal:** 商业微信/抖音小游戏打包时，TS 业务资源缺失或编译后为空必须硬失败，不能生成默认 visual 资源。
+## 目标
 
-**Architecture:** `buildMiniGameJsResources` 保留非商业开发模式的默认资源行为；新增 `commercial: true` 路径，商业模式下缺少 sourceDir 或没有 JS 输出立即抛错。微信/抖音打包工具显式传入 `commercial: true`，测试覆盖 RED/GREEN。
+商业微信/抖音小游戏打包时，TS 业务资源缺失、源目录不存在，或编译后没有任何 JS 输出，必须硬失败；不能生成默认 visual 资源，也不能把默认 visual resource 当作商业结果。
 
-**Tech Stack:** Node.js CommonJS 工具、`node:assert` 回归测试、现有 npm 门禁。
+## 架构
 
----
+`buildMiniGameJsResources` 保留非商业开发模式的默认资源行为。商业模式通过 `commercial: true` 显式进入严格路径：
 
-### Task 1: 商业资源构建器门禁
+- 源目录不存在：抛出 `Commercial mini-game JS resources source directory is missing`。
+- 编译或复制后没有 JS 资源：抛出 `Commercial mini-game JS resources build produced no JavaScript files`。
+- 微信/抖音打包工具必须传入 `commercial: true`。
+- `jsbradge.minigame-resources.json` 必须写入 `commercial: true` 和 `defaultResourceGenerated: false`。
 
-**Files:**
-- Modify: `tests/commercial-package-boundary-regression.cjs`
-- Modify: `tools/build-minigame-js-resources/build-minigame-js-resources.cjs`
+## Task 1：商业资源构建器门禁
 
-- [ ] **Step 1: Write the failing test**
+**文件：**
 
-在 `tests/commercial-package-boundary-regression.cjs` 中引入 `buildMiniGameJsResources`，新增断言：
+- `tests/commercial-package-boundary-regression.cjs`
+- `tools/build-minigame-js-resources/build-minigame-js-resources.cjs`
 
-```js
-const { buildMiniGameJsResources } = require("../tools/build-minigame-js-resources/build-minigame-js-resources.cjs");
+- [x] **Step 1：写失败测试**
 
-assert.throws(
-  () => buildMiniGameJsResources({
-    root,
-    sourceDir: path.join(tempRoot, "missing-commercial-resources"),
-    outputDir: path.join(tempRoot, "commercial-output"),
-    commercial: true,
-  }),
-  /Commercial mini-game JS resources source directory is missing/,
-);
+已在 `tests/commercial-package-boundary-regression.cjs` 中覆盖缺失商业资源源目录的硬失败断言。
+
+- [x] **Step 2：确认 RED**
+
+该计划执行时已按 TDD 确认原实现会落入默认 visual resource 路径。
+
+- [x] **Step 3：实现严格商业模式**
+
+`buildMiniGameJsResources({ commercial: true })` 现在在源目录缺失或 JS 输出为空时直接抛错；非商业模式仍保留默认资源生成。
+
+- [x] **Step 4：确认 GREEN**
+
+验证命令：
+
+```powershell
+npm run test:commercial-boundary
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+## Task 2：微信/抖音打包接入商业模式
 
-Run: `npm run test:commercial-boundary`
+**文件：**
 
-Expected: FAIL，因为当前构建器会写入默认 visual resource。
+- `tools/package-wechat-minigame/package-wechat-minigame.cjs`
+- `tools/package-douyin-minigame/package-douyin-minigame.cjs`
+- `tests/validate-wechat-minigame-package.cjs`
+- `tests/validate-douyin-minigame-package.cjs`
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 1：写包校验断言**
 
-在 `buildMiniGameJsResources` 中读取 `options.commercial === true`。当 sourceDir 不存在或 `resources.length === 0` 时，商业模式抛错；非商业模式保持原行为。
-
-- [ ] **Step 4: Run test to verify it passes**
-
-Run: `npm run test:commercial-boundary`
-
-Expected: PASS。
-
-### Task 2: 微信/抖音打包接入商业模式
-
-**Files:**
-- Modify: `tools/package-wechat-minigame/package-wechat-minigame.cjs`
-- Modify: `tools/package-douyin-minigame/package-douyin-minigame.cjs`
-- Modify: `tests/validate-wechat-minigame-package.cjs`
-- Modify: `tests/validate-douyin-minigame-package.cjs`
-
-- [ ] **Step 1: Write failing package assertions**
-
-在微信/抖音包校验里断言 `jsbradge.minigame-resources.json` 包含：
+微信和抖音包校验均断言资源 manifest 包含：
 
 ```js
 commercial: true
 defaultResourceGenerated: false
 ```
 
-- [ ] **Step 2: Run package validation to verify it fails**
+- [x] **Step 2：确认包校验 RED**
 
-Run: `node tests/validate-wechat-minigame-package.cjs`
+该计划执行时已确认旧 manifest 缺少商业字段会失败。
 
-Expected: FAIL，manifest 尚无这些字段。
+- [x] **Step 3：打包器显式传入商业模式**
 
-- [ ] **Step 3: Pass commercial option and write manifest fields**
+微信/抖音打包器调用 `buildMiniGameJsResources({ ..., commercial: true })`，资源 manifest 固化商业模式字段。
 
-微信/抖音打包调用 `buildMiniGameJsResources({ ..., commercial: true })`，构建器在 manifest 中写入 `commercial` 与 `defaultResourceGenerated`。
+- [x] **Step 4：重建并验证包**
 
-- [ ] **Step 4: Rebuild and validate packages**
-
-Run:
+验证命令：
 
 ```powershell
 npm run test:wechat-minigame-package
 npm run test:douyin-minigame-package
 ```
 
-Expected: PASS。
+## Task 3：总门禁
 
-### Task 3: 总门禁
+- [x] **Step 1：商业门禁**
 
-**Files:**
-- No source changes unless verification finds a regression.
-
-- [ ] **Step 1: Run commercial gate**
-
-Run: `npm run test:commercial`
-
-Expected: PASS。
-
-- [ ] **Step 2: Commit and final current-state gate**
-
-Run:
+验证命令：
 
 ```powershell
-git add tests/commercial-package-boundary-regression.cjs tools/build-minigame-js-resources/build-minigame-js-resources.cjs tools/package-wechat-minigame/package-wechat-minigame.cjs tools/package-douyin-minigame/package-douyin-minigame.cjs tests/validate-wechat-minigame-package.cjs tests/validate-douyin-minigame-package.cjs docs/superpowers/plans/2026-06-06-commercial-minigame-resource-no-default.md
-git commit -m "test: forbid default minigame resources in commercial packages"
-npm run test:commercial-final-current-state
-git push origin main:master
+npm run test:commercial
 ```
 
-Expected: commit 成功，最终当前状态门禁 PASS，推送成功。
+- [x] **Step 2：当前状态门禁与推送**
+
+本计划对应实现已进入主线。当前最终状态仍由更高层门禁判断：
+
+```powershell
+npm run test:commercial-final-current-state
+npm run validate:commercial-final-closure
+```
+
+其中 `validate:commercial-final-closure` 只有在 V8/JSC 依赖、V8 target evidence、JSC target evidence、iOS/macOS native target evidence 全部闭合后才允许通过。
+
+## 验收边界
+
+本计划证明微信/抖音商业包不会在 TS 业务资源缺失时生成默认 visual resource。它不证明以下事项：
+
+- V8/JSC 原生后端依赖已闭合。
+- iOS/macOS 目标机 evidence 已闭合。
+- 最终全平台商业级已完成。

@@ -16,6 +16,7 @@ const documents = {
   nativeRuntimeBackendContract: read("docs/project/native-runtime-backend-extension-contract.md"),
   nativeRuntimeDependencyReport: read(".generated-checks/native-runtime-backend-dependencies/native-runtime-backend-dependencies.md"),
   godotTsCommercialDevPlan: read("docs/superpowers/plans/2026-06-04-godot-ts-commercial-dev-workflow.md"),
+  commercialMinigameResourceNoDefaultPlan: read("docs/superpowers/plans/2026-06-06-commercial-minigame-resource-no-default.md"),
   readme: read("README.md"),
 };
 
@@ -78,6 +79,11 @@ assert.match(documents.nativeRuntimeDependencyReport, /# 原生 JS Runtime 后�
 assert.doesNotMatch(documents.readme, /窄业务命令 demo/);
 assert.doesNotMatch(documents.readme, /demo 已能/);
 assert.match(documents.readme, /商业化可用 SDK 工程/);
+
+assert.doesNotMatch(documents.commercialMinigameResourceNoDefaultPlan, /^- \[ \]/m);
+assert.match(documents.commercialMinigameResourceNoDefaultPlan, /commercial: true/);
+assert.match(documents.commercialMinigameResourceNoDefaultPlan, /defaultResourceGenerated: false/);
+assert.match(documents.commercialMinigameResourceNoDefaultPlan, /npm run test:commercial-boundary/);
 
 console.log("Project doc status regression passed.");
 
