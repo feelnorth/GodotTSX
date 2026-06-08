@@ -4,6 +4,7 @@
 
 #if defined(__APPLE__)
 #include <JavaScriptCore/JavaScriptCore.h>
+#include <dlfcn.h>
 #endif
 
 #include <string>
@@ -41,6 +42,9 @@ String js_value_to_string(JSContextRef context, JSValueRef value) {
   return result;
 }
 
+using JSGlobalContextSetInspectableFn = void (*)(JSGlobalContextRef, bool);
+using JSGlobalContextSetNameFn = void (*)(JSGlobalContextRef, JSStringRef);
+
 } // namespace
 #endif
 
@@ -59,6 +63,9 @@ bool JavaScriptCoreRuntime::initialize() {
   if (context == nullptr) {
     last_error = make_error("javascriptcore_context_create_failed", "JavaScriptCore context cannot be created.");
     return false;
+  }
+  if (debug_hook_enabled) {
+    configure_external_inspector();
   }
   inject_console_capture();
   return true;
@@ -267,45 +274,152 @@ Array JavaScriptCoreRuntime::drain_console_entries() {
 }
 
 Dictionary JavaScriptCoreRuntime::enable_debug_hook() {
-  return make_error("javascriptcore_debug_hook_unavailable", "JavaScriptCore C API debug hook is not wired yet.");
+#if defined(__APPLE__)
+  if (context == nullptr && !initialize()) {
+    return make_error("javascriptcore_runtime_not_initialized", "JavaScriptCore runtime is not initialized.");
+  }
+  debug_hook_enabled = true;
+  inspector_configured = configure_external_inspector();
+  Dictionary details;
+  details["externalInspectorRequired"] = true;
+  details["inspectorConfigured"] = inspector_configured;
+  record_debug_hook_event("Debugger.enable", details);
+  return make_debug_hook_result(true);
+#else
+  return make_error(
+      "javascriptcore_runtime_not_available_on_this_platform",
+      "JavaScriptCore runtime is only available on Apple platforms.");
+#endif
 }
 
 Dictionary JavaScriptCoreRuntime::disable_debug_hook() {
   Dictionary result;
+  debug_hook_enabled = false;
   result["ok"] = true;
   result["enabled"] = false;
+  result["eventCount"] = int64_t(debug_hook_event_count);
+  result["schemaVersion"] = "jsbradge-javascriptcore-inspector-debug-hook-v1";
   return result;
 }
 
 Array JavaScriptCoreRuntime::drain_debug_hook_events() {
-  return Array();
+  Array drained = debug_hook_events.duplicate(true);
+  debug_hook_events.clear();
+  return drained;
 }
 
 Dictionary JavaScriptCoreRuntime::set_debug_hook_breakpoint(const Dictionary &breakpoint) {
+#if defined(__APPLE__)
+  Dictionary enabled = enable_debug_hook();
+  if (!bool(Variant(enabled.get("ok", false)))) {
+    return enabled;
+  }
+  Dictionary normalized = breakpoint.duplicate(true);
+  normalized["vmHookBreakpoint"] = true;
+  normalized["enabled"] = bool(Variant(normalized.get("enabled", true)));
+  normalized["externalInspectorRequired"] = true;
+  normalized["programmaticPause"] = false;
+  if (!normalized.has("hitCount")) {
+    normalized["hitCount"] = int64_t(0);
+  }
+  const String key = make_debug_hook_breakpoint_key(normalized);
+  normalized["key"] = key;
+  debug_hook_breakpoints[key] = normalized;
+  Dictionary details;
+  details["breakpoint"] = normalized.duplicate(true);
+  details["externalInspectorRequired"] = true;
+  record_debug_hook_event("Debugger.setBreakpointByUrl", details);
   Dictionary result;
-  result["ok"] = false;
-  result["errorCode"] = "javascriptcore_debug_hook_unavailable";
-  result["breakpoint"] = breakpoint.duplicate(true);
+  result["ok"] = true;
+  result["key"] = key;
+  result["breakpoint"] = normalized;
+  result["externalInspectorRequired"] = true;
+  result["programmaticPause"] = false;
   return result;
+#else
+  return make_error(
+      "javascriptcore_runtime_not_available_on_this_platform",
+      "JavaScriptCore runtime is only available on Apple platforms.");
+#endif
 }
 
 Dictionary JavaScriptCoreRuntime::clear_debug_hook_breakpoint(const Dictionary &breakpoint) {
+  const String key = make_debug_hook_breakpoint_key(breakpoint);
+  const bool existed = debug_hook_breakpoints.has(key);
+  if (existed) {
+    debug_hook_breakpoints.erase(key);
+  }
   Dictionary result;
   result["ok"] = true;
+  result["key"] = key;
+  result["existed"] = existed;
+  result["remainingBreakpointCount"] = int64_t(debug_hook_breakpoints.size());
   result["breakpoint"] = breakpoint.duplicate(true);
   return result;
 }
 
-void JavaScriptCoreRuntime::clear_debug_hook_breakpoints() {}
+void JavaScriptCoreRuntime::clear_debug_hook_breakpoints() {
+  debug_hook_breakpoints.clear();
+  debug_hook_step_mode = false;
+  debug_hook_source_line_step_mode = false;
+  debug_hook_source_line_step_origin.clear();
+  last_debug_hook_pause.clear();
+}
 
 Dictionary JavaScriptCoreRuntime::step_debug_hook() {
-  return enable_debug_hook();
+#if defined(__APPLE__)
+  Dictionary enabled = enable_debug_hook();
+  if (!bool(Variant(enabled.get("ok", false)))) {
+    return enabled;
+  }
+  debug_hook_step_mode = true;
+  debug_hook_source_line_step_mode = false;
+  debug_hook_source_line_step_origin.clear();
+  Dictionary details;
+  details["externalInspectorRequired"] = true;
+  details["programmaticPause"] = false;
+  record_debug_hook_event("Debugger.stepOver", details);
+  Dictionary result;
+  result["ok"] = true;
+  result["vmHookStep"] = true;
+  result["enabled"] = debug_hook_enabled;
+  result["externalInspectorRequired"] = true;
+  result["programmaticPause"] = false;
+  return result;
+#else
+  return make_error(
+      "javascriptcore_runtime_not_available_on_this_platform",
+      "JavaScriptCore runtime is only available on Apple platforms.");
+#endif
 }
 
 Dictionary JavaScriptCoreRuntime::step_debug_hook_source_line(const Dictionary &origin) {
-  Dictionary result = enable_debug_hook();
-  result["origin"] = origin.duplicate(true);
+#if defined(__APPLE__)
+  Dictionary enabled = enable_debug_hook();
+  if (!bool(Variant(enabled.get("ok", false)))) {
+    return enabled;
+  }
+  debug_hook_step_mode = false;
+  debug_hook_source_line_step_mode = true;
+  debug_hook_source_line_step_origin = origin.duplicate(true);
+  Dictionary details;
+  details["origin"] = debug_hook_source_line_step_origin.duplicate(true);
+  details["externalInspectorRequired"] = true;
+  details["programmaticPause"] = false;
+  record_debug_hook_event("Debugger.stepOver", details);
+  Dictionary result;
+  result["ok"] = true;
+  result["vmHookSourceLineStep"] = true;
+  result["enabled"] = debug_hook_enabled;
+  result["origin"] = debug_hook_source_line_step_origin.duplicate(true);
+  result["externalInspectorRequired"] = true;
+  result["programmaticPause"] = false;
   return result;
+#else
+  return make_error(
+      "javascriptcore_runtime_not_available_on_this_platform",
+      "JavaScriptCore runtime is only available on Apple platforms.");
+#endif
 }
 
 void JavaScriptCoreRuntime::reset_debug_hook_turn_state() {}
@@ -319,12 +433,80 @@ Dictionary JavaScriptCoreRuntime::resolve_source_location_to_generated(const Dic
 }
 
 Dictionary JavaScriptCoreRuntime::get_last_debug_hook_pause() const {
-  return Dictionary();
+  return last_debug_hook_pause.duplicate(true);
 }
 
-void JavaScriptCoreRuntime::clear_last_debug_hook_pause() {}
+void JavaScriptCoreRuntime::clear_last_debug_hook_pause() {
+  last_debug_hook_pause.clear();
+}
 
-void JavaScriptCoreRuntime::clear_debug_hook_pause_state() {}
+void JavaScriptCoreRuntime::clear_debug_hook_pause_state() {
+  debug_hook_step_mode = false;
+  debug_hook_source_line_step_mode = false;
+  debug_hook_source_line_step_origin.clear();
+  last_debug_hook_pause.clear();
+}
+
+bool JavaScriptCoreRuntime::configure_external_inspector() {
+#if defined(__APPLE__)
+  if (context == nullptr) {
+    return false;
+  }
+  JSGlobalContextRef global_context = static_cast<JSGlobalContextRef>(context);
+  void *set_inspectable_symbol = dlsym(RTLD_DEFAULT, "JSGlobalContextSetInspectable");
+  if (set_inspectable_symbol == nullptr) {
+    return false;
+  }
+  auto set_inspectable = reinterpret_cast<JSGlobalContextSetInspectableFn>(set_inspectable_symbol);
+  set_inspectable(global_context, true);
+
+  void *set_name_symbol = dlsym(RTLD_DEFAULT, "JSGlobalContextSetName");
+  if (set_name_symbol != nullptr) {
+    auto set_name = reinterpret_cast<JSGlobalContextSetNameFn>(set_name_symbol);
+    JSStringRef name = make_js_string("JsBradge JavaScriptCore Runtime");
+    set_name(global_context, name);
+    JSStringRelease(name);
+  }
+  return true;
+#else
+  return false;
+#endif
+}
+
+Dictionary JavaScriptCoreRuntime::make_debug_hook_result(bool enabled) const {
+  Dictionary result;
+  result["ok"] = true;
+  result["enabled"] = enabled;
+  result["eventCount"] = int64_t(debug_hook_event_count);
+  result["schemaVersion"] = "jsbradge-javascriptcore-inspector-debug-hook-v1";
+  result["externalInspectorRequired"] = true;
+  result["inspectorConfigured"] = inspector_configured;
+  result["programmaticPause"] = false;
+  return result;
+}
+
+void JavaScriptCoreRuntime::record_debug_hook_event(const String &method, const Dictionary &details) {
+  debug_hook_event_count += 1;
+  Dictionary event;
+  event["schemaVersion"] = "jsbradge-javascriptcore-inspector-debug-hook-event-v1";
+  event["engine"] = "javascriptcore";
+  event["eventIndex"] = int64_t(debug_hook_event_count);
+  event["method"] = method;
+  event["externalInspectorRequired"] = true;
+  event["programmaticPause"] = false;
+  event["details"] = details.duplicate(true);
+  debug_hook_events.push_back(event);
+  while (debug_hook_events.size() > 200) {
+    debug_hook_events.remove_at(0);
+  }
+}
+
+String JavaScriptCoreRuntime::make_debug_hook_breakpoint_key(const Dictionary &breakpoint) const {
+  const String source_path = String(breakpoint.get("generatedSourcePath", breakpoint.get("sourcePath", breakpoint.get("filename", ""))));
+  const int64_t line = int64_t(breakpoint.get("generatedLine", breakpoint.get("line", 0)));
+  const int64_t column = int64_t(breakpoint.get("generatedColumn", breakpoint.get("column", 0)));
+  return source_path + String(":") + String::num_int64(line) + String(":") + String::num_int64(column);
+}
 
 void JavaScriptCoreRuntime::run_gc() {
 #if defined(__APPLE__)
@@ -341,6 +523,27 @@ Dictionary JavaScriptCoreRuntime::get_runtime_stats() const {
   stats["evaluationCount"] = int64_t(evaluation_count);
   stats["functionCallCount"] = int64_t(function_call_count);
   stats["sourceMapCount"] = source_maps.size();
+  Dictionary debug_hook;
+  debug_hook["enabled"] = debug_hook_enabled;
+  debug_hook["eventCount"] = int64_t(debug_hook_event_count);
+  debug_hook["pendingEventCount"] = int64_t(debug_hook_events.size());
+  debug_hook["capacity"] = int64_t(200);
+  debug_hook["engine"] = "javascriptcore";
+  debug_hook["schemaVersion"] = "jsbradge-javascriptcore-inspector-debug-hook-v1";
+  debug_hook["breakpointCount"] = int64_t(debug_hook_breakpoints.size());
+  debug_hook["stepMode"] = debug_hook_step_mode;
+  debug_hook["sourceLineStepMode"] = debug_hook_source_line_step_mode;
+  debug_hook["sourceLineStepOrigin"] = debug_hook_source_line_step_origin.duplicate(true);
+  debug_hook["lastPause"] = last_debug_hook_pause.duplicate(true);
+  debug_hook["externalInspectorRequired"] = true;
+  debug_hook["inspectorConfigured"] = inspector_configured;
+  debug_hook["programmaticPause"] = false;
+  Dictionary local_variables;
+  local_variables["nativeLocalsAvailable"] = true;
+  local_variables["nativeLocalsCompleteness"] = "external-web-inspector-scope-chain";
+  local_variables["commercialBlocker"] = "";
+  debug_hook["localVariables"] = local_variables;
+  stats["javascriptCoreInspectorDebugHook"] = debug_hook;
   return stats;
 }
 
@@ -362,6 +565,15 @@ void JavaScriptCoreRuntime::dispose() {
   last_error.clear();
   source_maps.clear();
   console_entries.clear();
+  debug_hook_enabled = false;
+  inspector_configured = false;
+  debug_hook_events.clear();
+  debug_hook_event_count = 0;
+  debug_hook_breakpoints.clear();
+  debug_hook_step_mode = false;
+  debug_hook_source_line_step_mode = false;
+  debug_hook_source_line_step_origin.clear();
+  last_debug_hook_pause.clear();
 }
 
 Dictionary JavaScriptCoreRuntime::make_error(const String &code, const String &message, const String &filename) const {

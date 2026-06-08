@@ -28,6 +28,10 @@ assert.match(header, /Dictionary set_global_json\(const String &name, const Dict
 assert.match(source, /#if defined\(__APPLE__\)/);
 assert.match(source, /#include <JavaScriptCore\/JavaScriptCore\.h>/);
 assert.match(source, /JSGlobalContextCreate/);
+assert.match(source, /JSGlobalContextSetInspectable/);
+assert.match(source, /JSGlobalContextSetName/);
+assert.match(source, /jsbradge-javascriptcore-inspector-debug-hook-v1/);
+assert.match(source, /externalInspectorRequired/);
 assert.match(source, /JSEvaluateScript/);
 assert.match(source, /JSObjectCallAsFunction/);
 assert.match(source, /JSGlobalContextRelease/);
@@ -38,6 +42,8 @@ assert.match(source, /descriptor\["dependencyStatus"\] = "present"/);
 assert.match(source, /descriptor\["dependencyStatus"\] = "missing"/);
 assert.match(source, /test:native-javascriptcore-runtime/);
 assert.doesNotMatch(source, /QuickJsRuntime|quickjs-ng|UnsupportedNativeRuntimeBackend/);
+assert.doesNotMatch(source, /javascriptcore_debug_hook_unavailable/);
+assert.doesNotMatch(source, /JavaScriptCore C API debug hook is not wired yet/);
 assert.match(source, /javascriptcore_runtime_not_available_on_this_platform/);
 
 assert.match(runtimeHeader, /#include "javascriptcore_runtime.h"/);

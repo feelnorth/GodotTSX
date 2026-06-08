@@ -25,9 +25,17 @@ assert.match(header, /Dictionary set_global_json\(const String &name, const Dict
 assert.match(source, /#if defined\(JSBRADGE_WITH_V8\)/);
 assert.match(source, /#include <v8\.h>/);
 assert.match(source, /#include <libplatform\/libplatform\.h>/);
+assert.match(source, /#include <v8-inspector\.h>/);
 assert.match(source, /v8::Isolate::New/);
 assert.match(source, /v8::Script::Compile/);
 assert.match(source, /As<v8::Function>\(\)->Call/);
+assert.match(source, /v8_inspector::V8Inspector::create/);
+assert.match(source, /Debugger\.enable/);
+assert.match(source, /Debugger\.setBreakpointByUrl/);
+assert.match(source, /Debugger\.paused/);
+assert.match(source, /Debugger\.stepOver/);
+assert.doesNotMatch(source, /v8_debug_hook_unavailable/);
+assert.doesNotMatch(source, /V8 inspector\/debug hook is not wired yet/);
 assert.match(source, /V8Runtime::get_backend_descriptor\(\) const/);
 assert.match(source, /commercialSelectable/);
 assert.match(source, /#if defined\(JSBRADGE_WITH_V8\)[\s\S]*descriptor\["commercialSelectable"\] = true;[\s\S]*#else[\s\S]*descriptor\["commercialSelectable"\] = false;/);

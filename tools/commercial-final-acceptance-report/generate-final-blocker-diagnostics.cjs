@@ -96,24 +96,23 @@ function createBlocker(finalReport, id) {
 function createImplementationBlocker(finalReport) {
   const report = finalReport.nativeRuntimeBackendImplementationReport;
   const missing = [];
+  const nextCommands = ["npm run test:native-runtime-backend-implementation"];
   const v8 = report?.engines?.v8;
   const jsc = report?.engines?.javascriptcore;
   if (v8?.commercialImplementationReady !== true) {
     missing.push(`V8 debug hook wiring：需要真实接通 enable_debug_hook、breakpoint 和 step 调试链路；当前缺失 ${formatMissingEvidence(v8)}。`);
+    nextCommands.push("npm run test:native-v8-runtime");
   }
   if (jsc?.commercialImplementationReady !== true) {
     missing.push(`JavaScriptCore debug hook wiring：需要真实接通 enable_debug_hook、breakpoint 和 step 调试链路；当前缺失 ${formatMissingEvidence(jsc)}。`);
+    nextCommands.push("npm run test:native-javascriptcore-runtime");
   }
   return {
     id: "native-runtime-backend-implementation",
     closed: report?.finalCommercialImplementationClosed === true,
-    reason: "原生 V8/JavaScriptCore 后端仍存在显式未接线能力，不能把方法占位或 unavailable 结果当作商业级实现闭合。",
+    reason: "原生 JS 后端仍存在显式未接线能力，不能把方法占位或 unavailable 结果当作商业级实现闭合。",
     missingEvidence: [...new Set(missing)],
-    nextCommands: [
-      "npm run test:native-runtime-backend-implementation",
-      "npm run test:native-v8-runtime",
-      "npm run test:native-javascriptcore-runtime",
-    ],
+    nextCommands,
   };
 }
 

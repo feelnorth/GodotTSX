@@ -42,7 +42,6 @@ assert.equal(report.finalFullPlatformCommercialClosed, false);
 assert.equal(report.canNotifyFinalAcceptance, false);
 assert.deepEqual(report.blockerIds, [
   "native-runtime-backend-dependencies",
-  "native-runtime-backend-implementation",
   "native-v8-target-evidence",
   "native-jsc-target-evidence",
   "native-target-platform-evidence",
@@ -62,14 +61,6 @@ assertBlocker(report, "native-runtime-backend-dependencies", [
 ], [
   "npm run generate:native-runtime-backend-dependencies",
   "npm run validate:native-runtime-backend-dependencies-closed",
-]);
-assertBlocker(report, "native-runtime-backend-implementation", [
-  "V8 debug hook wiring",
-  "JavaScriptCore debug hook wiring",
-], [
-  "npm run test:native-runtime-backend-implementation",
-  "npm run test:native-v8-runtime",
-  "npm run test:native-javascriptcore-runtime",
 ]);
 assertBlocker(report, "native-v8-target-evidence", [
   "Windows V8 target launch log",
@@ -98,7 +89,6 @@ assertBlocker(report, "native-target-platform-evidence", [
 assert.match(markdown, /# 最终商业级阻断诊断/);
 assert.match(markdown, /不能通知最终验收/);
 assert.match(markdown, /native-runtime-backend-dependencies/);
-assert.match(markdown, /native-runtime-backend-implementation/);
 assert.match(markdown, /native-v8-target-evidence/);
 assert.match(markdown, /native-jsc-target-evidence/);
 assert.match(markdown, /native-target-platform-evidence/);

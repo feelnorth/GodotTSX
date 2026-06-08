@@ -843,7 +843,7 @@ function renderMarkdown(model) {
     "- 模板、headless、static-only、iOS simulator-only 不能替代真实目标机验收。",
     "",
     ...model.requiredFinalClosureEvidence.map(item => `- ${item}`),
-    "- QuickJS VM 调试当前已具备 VM pause 调用栈、源码行 step、TS 源码行 VM breakpoint、变量树来源标注、hitCondition 断点策略矩阵和 QuickJS 原生 locals 只读快照；调试协议已通过 quickjsVmDebugHook.localVariables 明确标注 nativeLocalsAvailable=true、nativeLocalsCompleteness=args-and-locals-readonly-snapshot；最终仍需 V8 inspector 级协议能力和全后端调试一致性证据。",
+    "- QuickJS VM 调试当前已具备 VM pause 调用栈、源码行 step、TS 源码行 VM breakpoint、变量树来源标注、hitCondition 断点策略矩阵和 QuickJS 原生 locals 只读快照；V8 已接入 inspector 级 enable/breakpoint/step 协议；JavaScriptCore 已接入 Apple Web Inspector inspectable context 并明确 externalInspectorRequired=true；最终仍需 V8/JSC 真实目标启动与 TS dispatch smoke 证据。",
     "",
   ].join("\n");
 }

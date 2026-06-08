@@ -45,6 +45,8 @@ assert.match(missingJscOutput, /native-jsc-target-evidence=not-closed/);
 const missingImplementationResult = runGate({
   JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS: fixture.dependencyRoot,
   JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_REPORT_DIR: fixture.dependencyReportDir,
+  JSBRADGE_NATIVE_RUNTIME_IMPLEMENTATION_ROOT: fixture.incompleteImplementationRoot,
+  JSBRADGE_NATIVE_RUNTIME_IMPLEMENTATION_REPORT_DIR: fixture.incompleteImplementationReportDir,
   JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR: fixture.v8EvidenceDir,
   JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR: fixture.jscEvidenceDir,
   JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR: fixture.targetEvidenceDir,
@@ -79,6 +81,8 @@ function createFixtureEvidence() {
   const dependencyReportDir = path.join(tmpRoot, "dependency-report");
   const implementationRoot = path.join(tmpRoot, "implementation");
   const implementationReportDir = path.join(tmpRoot, "implementation-report");
+  const incompleteImplementationRoot = path.join(tmpRoot, "incomplete-implementation");
+  const incompleteImplementationReportDir = path.join(tmpRoot, "incomplete-implementation-report");
   const v8EvidenceDir = path.join(tmpRoot, "v8-evidence");
   const jscEvidenceDir = path.join(tmpRoot, "jsc-evidence");
   const targetEvidenceDir = path.join(tmpRoot, "target-evidence");
@@ -87,6 +91,8 @@ function createFixtureEvidence() {
   fs.mkdirSync(path.join(dependencyRoot, "v8", "android", "arm64-v8a"), { recursive: true });
   fs.mkdirSync(path.join(dependencyRoot, "JavaScriptCore.framework", "Headers"), { recursive: true });
   createImplementationFixture(implementationRoot);
+  createImplementationFixture(incompleteImplementationRoot);
+  fs.rmSync(path.join(incompleteImplementationRoot, "native", "jsbradge_runtime", "src", "javascriptcore_runtime.cpp"));
   fs.mkdirSync(v8EvidenceDir, { recursive: true });
   fs.mkdirSync(jscEvidenceDir, { recursive: true });
   fs.mkdirSync(targetEvidenceDir, { recursive: true });
@@ -219,6 +225,8 @@ function createFixtureEvidence() {
     dependencyReportDir,
     implementationRoot,
     implementationReportDir,
+    incompleteImplementationRoot,
+    incompleteImplementationReportDir,
     v8EvidenceDir,
     jscEvidenceDir,
     targetEvidenceDir,

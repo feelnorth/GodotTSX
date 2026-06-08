@@ -38,6 +38,10 @@ public:
   void dispose() override;
 
 private:
+  bool configure_external_inspector();
+  Dictionary make_debug_hook_result(bool enabled) const;
+  void record_debug_hook_event(const String &method, const Dictionary &details);
+  String make_debug_hook_breakpoint_key(const Dictionary &breakpoint) const;
   Dictionary make_error(const String &code, const String &message, const String &filename = "") const;
   Dictionary normalize_exception(void *exception, const String &filename) const;
   String dictionary_to_json(const Dictionary &value) const;
@@ -47,6 +51,15 @@ private:
   Dictionary last_error;
   Array source_maps;
   Array console_entries;
+  bool debug_hook_enabled = false;
+  bool inspector_configured = false;
+  Array debug_hook_events;
+  uint64_t debug_hook_event_count = 0;
+  Dictionary debug_hook_breakpoints;
+  bool debug_hook_step_mode = false;
+  bool debug_hook_source_line_step_mode = false;
+  Dictionary debug_hook_source_line_step_origin;
+  Dictionary last_debug_hook_pause;
   uint64_t evaluation_count = 0;
   uint64_t function_call_count = 0;
 };
