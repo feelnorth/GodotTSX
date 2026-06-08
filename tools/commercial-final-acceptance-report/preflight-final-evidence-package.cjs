@@ -95,8 +95,9 @@ const result = {
   ok: true,
   groups: [
     inspectClosedGate(currentBaselineManualRecheck),
+    inspectRequirement(requirements[0]),
     inspectClosedGate(nativeRuntimeBackendImplementation),
-    ...requirements.map(inspectRequirement),
+    ...requirements.slice(1).map(inspectRequirement),
   ],
 };
 result.ok = result.groups.every(group => group.ok);

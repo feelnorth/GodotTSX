@@ -9,6 +9,7 @@ const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
 const packageJson = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
+const checklist = JSON.parse(fs.readFileSync(path.join(root, "docs/project/commercial-final-evidence-package-checklist.json"), "utf8"));
 const preflight = path.join(root, "tools", "commercial-final-acceptance-report", "preflight-final-evidence-package.cjs");
 const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-final-evidence-preflight-"));
 const reportDir = path.join(tmpRoot, "report");
@@ -78,6 +79,11 @@ assert.doesNotMatch(reportText, mojibakePattern, "preflight reports must be read
 assert.equal(report.schemaVersion, 1);
 assert.equal(report.generatedBy, "tools/commercial-final-acceptance-report/preflight-final-evidence-package.cjs");
 assert.equal(report.ok, false);
+assert.deepEqual(
+  report.groups.map(group => group.id),
+  checklist.requiredEvidenceGroups.map(group => group.id),
+  "preflight group order must match final evidence package checklist order.",
+);
 assert.ok(report.groups.some(group => group.id === "current-baseline-manual-recheck" && group.status === "closed"));
 assert.ok(report.groups.some(group =>
   group.id === "native-runtime-backend-implementation" &&
