@@ -26,6 +26,16 @@
 | macOS 目标机导出门禁 | `npm run test:godot-macos-embedded-export` |
 | 原生 runtime 构建工具链报告 | `.generated-checks/native-runtime-build-toolchain/native-runtime-build-toolchain.json` |
 | 原生 runtime 构建工具链门禁 | `npm run test:native-runtime-build-toolchain` |
+| 原生 JS Runtime 后端实现报告 | `.generated-checks/native-runtime-backend-implementation/native-runtime-backend-implementation.json` |
+| 原生 JS Runtime 后端实现门禁 | `npm run test:native-runtime-backend-implementation` |
+| V8 目标证据包模板 | `docs/project/native-v8-target-evidence-template.json` |
+| V8 目标证据包说明 | `docs/project/native-v8-target-evidence.md` |
+| V8 目标证据包报告 | `.generated-checks/native-v8-target-evidence/native-v8-target-evidence-report.json` |
+| V8 目标证据包门禁 | `npm run test:native-v8-target-evidence` |
+| JavaScriptCore 目标证据包模板 | `docs/project/native-jsc-target-evidence-template.json` |
+| JavaScriptCore 目标证据包说明 | `docs/project/native-jsc-target-evidence.md` |
+| JavaScriptCore 目标证据包报告 | `.generated-checks/native-jsc-target-evidence/native-jsc-target-evidence-report.json` |
+| JavaScriptCore 目标证据包门禁 | `npm run test:native-jsc-target-evidence` |
 | iOS/macOS 证据包模板 | `docs/project/native-target-platform-evidence-template.json` |
 | iOS/macOS 证据包说明 | `docs/project/native-target-platform-evidence.md` |
 | iOS/macOS 证据包报告 | `.generated-checks/native-target-platform-evidence/native-target-platform-evidence-report.json` |
@@ -52,7 +62,8 @@
 | `npm run test:native-runtime-backend-dependencies` | 原生 JS Runtime 后端依赖探测 | QuickJS-ng 源码依赖存在，V8/JavaScriptCore 缺少本项目可构建依赖时保持非商业可选。 |
 | `npm run test:godot-export-lock` | Godot 工程导出串行化 | Windows、Android、Web、iOS、macOS 导出脚本必须通过共享工程锁执行，避免 GDExtension 临时库和 project.godot 并发冲突。 |
 | `npm run test:native-v8-target-evidence` | V8 SDK、目标构建、启动日志和 TS dispatch smoke 证据包门禁 | V8 适配类存在不等于商业可选；必须提供 Windows/Android V8 SDK、artifact、runtimeBackend=v8 启动日志和 TS dispatch smoke。 |
-| `npm run test:native-runtime-backend-implementation` | 原生 JS Runtime 后端真实实现证据 | QuickJS-ng 具备真实 NativeJsRuntimeBackend 适配类和运行门禁；V8/JavaScriptCore 未具备真实适配类、构建链路和运行门禁前保持未闭合。 |
+| `npm run test:native-jsc-target-evidence` | JavaScriptCore 目标运行证据包门禁 | JavaScriptCore 适配类和 Apple framework 构建接入存在不等于商业可选；必须提供 iOS/macOS artifact、runtimeBackend=javascriptcore 启动日志和 TS dispatch smoke。 |
+| `npm run test:native-runtime-backend-implementation` | 原生 JS Runtime 后端真实实现证据 | QuickJS-ng、V8 和 JavaScriptCore 均具备真实 NativeJsRuntimeBackend 适配类、selector 接入和 no-fallback 实现门禁；V8/JSC 的商业可选闭合仍需依赖扫描、目标构建、启动日志和 TS dispatch smoke 证据。 |
 | `npm run test:native-runtime-build-toolchain` | 原生 runtime 可复现构建工具链与 artifact 新鲜度 | Python/SCons/godot-cpp、native 源码清单、Windows/Android artifact SHA256 与源码 mtime 新鲜度报告。 |
 | `npm run test:macos-embedded-runtime` | macOS 导出静态门禁 | macOS export preset、GDExtension dylib 映射、SCons macOS 分支和目标机导出 runner 规则 |
 | `npm run test:native-target-platform-evidence` | iOS/macOS 目标机证据包门禁 | 证据包 schema、模板检查、artifact SHA256、启动日志、QuickJS-ng embedded runtime、TS dispatch smoke 和设备/runner 信息 |

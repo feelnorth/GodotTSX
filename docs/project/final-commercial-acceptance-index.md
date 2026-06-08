@@ -83,6 +83,7 @@ npm run test:godot-android-embedded-export
 | `npm run test:native-runtime-backend-dependencies` | `docs/project/commercial-acceptance-boundary.json#/automaticGates` |
 | `npm run test:godot-export-lock` | `docs/project/commercial-acceptance-boundary.json#/automaticGates` |
 | `npm run test:native-v8-target-evidence` | `docs/project/commercial-acceptance-boundary.json#/automaticGates` |
+| `npm run test:native-jsc-target-evidence` | `docs/project/commercial-acceptance-boundary.json#/automaticGates` |
 | `npm run test:native-runtime-backend-implementation` | `docs/project/commercial-acceptance-boundary.json#/automaticGates` |
 | `npm run test:native-runtime-build-toolchain` | `docs/project/commercial-acceptance-boundary.json#/automaticGates` |
 | `npm run test:macos-embedded-runtime` | `docs/project/commercial-acceptance-boundary.json#/automaticGates` |
