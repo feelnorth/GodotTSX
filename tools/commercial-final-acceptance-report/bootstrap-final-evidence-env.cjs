@@ -12,6 +12,20 @@ const outputDir = process.env.JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_REPOR
 const outputJsonPath = path.join(outputDir, "final-evidence-bootstrap.json");
 const outputMarkdownPath = path.join(outputDir, "final-evidence-bootstrap.md");
 const outputPowerShellPath = path.join(outputDir, "final-evidence-env.ps1");
+const defaultDiscoveryMaxDepth = readPositiveInteger(process.env.JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_MAX_DEPTH, 6);
+const defaultDiscoveryMaxEntries = readPositiveInteger(process.env.JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_MAX_ENTRIES, 5000);
+
+const skippedDiscoveryDirectories = new Set([
+  ".git",
+  ".godot",
+  ".generated-checks",
+  "node_modules",
+  "build",
+  "dist",
+  "Library",
+  "Temp",
+  "obj",
+]);
 
 main();
 
@@ -44,7 +58,8 @@ function main() {
 }
 
 function createReport() {
-  const dependencyRoots = discoverDependencyRoots();
+  const dependencyDiscovery = discoverDependencyRoots();
+  const dependencyRoots = dependencyDiscovery.roots;
   const dependencyScan = runDependencyScan(dependencyRoots);
   const targetEvidence = inspectTargetEvidence();
   const suggestedEnvironment = createSuggestedEnvironment(dependencyRoots, dependencyScan);
@@ -56,6 +71,8 @@ function createReport() {
     canNotifyFinalAcceptance: false,
     reason: "该报告只准备外部证据输入，不替代真实 SDK、设备、目标机或启动日志证据。",
     dependencyRoots,
+    dependencyRootSources: dependencyDiscovery.sources,
+    discoveryLimits: dependencyDiscovery.limits,
     suggestedEnvironment,
     dependencyScan,
     targetEvidence,
@@ -82,12 +99,230 @@ function createReport() {
 }
 
 function discoverDependencyRoots() {
-  return unique([
-    ...splitPaths(process.env.JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS || ""),
-    ...splitPaths(process.env.JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_SEARCH_ROOTS || ""),
-  ])
+  const manualRoots = splitPaths(process.env.JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS || "")
     .map(item => path.resolve(item))
     .filter(item => fs.existsSync(item) && fs.statSync(item).isDirectory());
+  const explicitSearchRoots = splitPaths(process.env.JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_SEARCH_ROOTS || "")
+    .map(item => path.resolve(item))
+    .filter(item => fs.existsSync(item) && fs.statSync(item).isDirectory());
+  const explicitAutoRoots = splitPaths(process.env.JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_AUTO_ROOTS || "")
+    .map(item => path.resolve(item))
+    .filter(item => fs.existsSync(item) && fs.statSync(item).isDirectory());
+  const searchRootInputs = dedupeSearchRootInputs(explicitSearchRoots.length > 0
+    ? explicitSearchRoots.map(item => ({
+      root: item,
+      source: "explicit-search-root",
+      env: "JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_SEARCH_ROOTS",
+    }))
+    : explicitAutoRoots.length > 0
+      ? explicitAutoRoots.map(item => ({
+        root: item,
+        source: "explicit-auto-root",
+        env: "JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_AUTO_ROOTS",
+      }))
+      : defaultDiscoverySearchRoots().map(item => ({
+        root: item,
+        source: "default-auto-root",
+        env: "",
+      })));
+  const searchRoots = searchRootInputs.map(item => item.root);
+  const limits = {
+    searchRoots,
+    maxDepth: defaultDiscoveryMaxDepth,
+    maxEntries: defaultDiscoveryMaxEntries,
+    entriesVisited: 0,
+    searchRootReports: [],
+    truncated: false,
+  };
+  const rootSources = [];
+
+  for (const item of manualRoots) {
+    rootSources.push({
+      root: item,
+      source: "manual-env",
+      env: "JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS",
+      marker: detectDependencyRootMarker(item) || "manual-root",
+    });
+  }
+
+  for (const searchRootInput of searchRootInputs) {
+    rootSources.push(...discoverDependencyRootSources(searchRootInput, limits));
+  }
+
+  const sources = dedupeRootSources(rootSources);
+  return {
+    roots: sources.map(item => item.root),
+    sources,
+    limits,
+  };
+}
+
+function defaultDiscoverySearchRoots() {
+  const candidates = [
+    root,
+    path.resolve(root, ".."),
+    path.resolve(root, "..", ".."),
+    path.resolve(root, "..", "..", ".."),
+  ];
+  return candidates.filter(item => fs.existsSync(item) && fs.statSync(item).isDirectory());
+}
+
+function discoverDependencyRootSources(searchRootInput, limits) {
+  const searchRoot = searchRootInput.root;
+  const results = [];
+  const searchRootLimit = {
+    maxEntries: limits.maxEntries,
+    entriesVisited: 0,
+    truncated: false,
+  };
+  walkDiscoveryRoot(searchRoot, 0, searchRootInput, limits, searchRootLimit, results);
+  limits.entriesVisited += searchRootLimit.entriesVisited;
+  limits.truncated = limits.truncated || searchRootLimit.truncated;
+  limits.searchRootReports.push({
+    root: searchRoot,
+    entriesVisited: searchRootLimit.entriesVisited,
+    truncated: searchRootLimit.truncated,
+  });
+  return results;
+}
+
+function walkDiscoveryRoot(current, depth, searchRootInput, limits, searchRootLimit, results) {
+  const searchRoot = searchRootInput.root;
+  if (searchRootLimit.entriesVisited >= searchRootLimit.maxEntries) {
+    searchRootLimit.truncated = true;
+    return;
+  }
+  searchRootLimit.entriesVisited += 1;
+
+  const marker = detectDependencyRootMarker(current);
+  if (marker) {
+    results.push({
+      root: current,
+      source: path.resolve(current) === path.resolve(searchRoot) ? "search-root" : "auto-discovered",
+      env: searchRootInput.env,
+      searchRoot,
+      searchRootSource: searchRootInput.source,
+      marker,
+    });
+    return;
+  }
+
+  if (depth >= limits.maxDepth) {
+    return;
+  }
+
+  let entries = [];
+  try {
+    entries = fs.readdirSync(current, { withFileTypes: true });
+  } catch {
+    return;
+  }
+
+  for (const entry of sortDiscoveryEntries(entries)) {
+    if (!entry.isDirectory() || shouldSkipDiscoveryDirectory(entry.name)) {
+      continue;
+    }
+    walkDiscoveryRoot(path.join(current, entry.name), depth + 1, searchRootInput, limits, searchRootLimit, results);
+    if (searchRootLimit.truncated) {
+      return;
+    }
+  }
+}
+
+function shouldSkipDiscoveryDirectory(name) {
+  return skippedDiscoveryDirectories.has(name) || name.startsWith(".");
+}
+
+function sortDiscoveryEntries(entries) {
+  return [...entries].sort((left, right) => {
+    const priorityDelta = discoveryNamePriority(left.name) - discoveryNamePriority(right.name);
+    return priorityDelta || left.name.localeCompare(right.name);
+  });
+}
+
+function discoveryNamePriority(name) {
+  const normalized = String(name || "").toLowerCase();
+  if (/cocos-enhance-kit|cocos2d-x|javascriptcore|v8|jsc|external/.test(normalized)) {
+    return 0;
+  }
+  if (/cocos|engine|sdk|third[_-]?party|vendor|native/.test(normalized)) {
+    return 1;
+  }
+  return 2;
+}
+
+function detectDependencyRootMarker(candidateRoot) {
+  if (hasV8AndroidArm64Marker(candidateRoot)) {
+    return "v8-android-arm64";
+  }
+  if (hasV8WindowsX64Marker(candidateRoot)) {
+    return "v8-windows-x64";
+  }
+  if (hasJavaScriptCoreMarker(candidateRoot)) {
+    return "javascriptcore-framework";
+  }
+  return "";
+}
+
+function hasV8AndroidArm64Marker(candidateRoot) {
+  return hasFile(candidateRoot, "android", "arm64-v8a", "include", "v8", "v8.h") &&
+    hasFile(candidateRoot, "android", "arm64-v8a", "include", "v8", "libplatform", "libplatform.h") &&
+    hasFile(candidateRoot, "android", "arm64-v8a", "v8", "libv8_monolith.a");
+}
+
+function hasV8WindowsX64Marker(candidateRoot) {
+  return (
+    hasFile(candidateRoot, "win64", "include", "v8", "v8.h") ||
+    hasFile(candidateRoot, "windows", "x64", "include", "v8", "v8.h") ||
+    hasFile(candidateRoot, "x64", "include", "v8", "v8.h")
+  ) && (
+    hasFile(candidateRoot, "win64", "libs", "v8.dll.lib") ||
+    hasFile(candidateRoot, "win64", "v8", "v8.dll.lib") ||
+    hasFile(candidateRoot, "windows", "x64", "libs", "v8.dll.lib") ||
+    hasFile(candidateRoot, "x64", "libs", "v8.dll.lib") ||
+    hasFile(candidateRoot, "win64", "libs", "libv8_monolith.lib") ||
+    hasFile(candidateRoot, "windows", "x64", "libs", "libv8_monolith.lib") ||
+    hasFile(candidateRoot, "x64", "libs", "libv8_monolith.lib")
+  );
+}
+
+function hasJavaScriptCoreMarker(candidateRoot) {
+  return hasFile(candidateRoot, "JavaScriptCore.framework", "JavaScriptCore") &&
+    (
+      hasFile(candidateRoot, "JavaScriptCore.framework", "Headers", "JavaScriptCore.h") ||
+      hasFile(candidateRoot, "Headers", "JavaScriptCore", "JavaScriptCore.h") ||
+      hasFile(candidateRoot, "JavaScriptCore.h")
+    ) &&
+    (
+      hasFile(candidateRoot, "JavaScriptCore.framework", "Headers", "JSContextRef.h") ||
+      hasFile(candidateRoot, "Headers", "JavaScriptCore", "JSContextRef.h") ||
+      hasFile(candidateRoot, "JSContextRef.h")
+    );
+}
+
+function hasFile(base, ...parts) {
+  const candidate = path.join(base, ...parts);
+  return fs.existsSync(candidate) && fs.statSync(candidate).isFile();
+}
+
+function dedupeRootSources(sources) {
+  const byRoot = new Map();
+  for (const item of sources) {
+    if (!byRoot.has(item.root)) {
+      byRoot.set(item.root, item);
+    }
+  }
+  return Array.from(byRoot.values()).sort((left, right) => left.root.localeCompare(right.root));
+}
+
+function dedupeSearchRootInputs(inputs) {
+  const byRoot = new Map();
+  for (const item of inputs) {
+    if (!byRoot.has(item.root)) {
+      byRoot.set(item.root, item);
+    }
+  }
+  return Array.from(byRoot.values());
 }
 
 function runDependencyScan(dependencyRoots) {
@@ -218,6 +453,22 @@ function renderMarkdown(report) {
     "",
     `- 能否通知最终验收：${report.canNotifyFinalAcceptance ? "可以" : "不能通知最终验收"}`,
     `- 依赖根目录：${report.dependencyRoots.length > 0 ? report.dependencyRoots.map(item => `\`${item}\``).join("；") : "未发现"}`,
+    `- SDK 自动发现边界：深度 ${report.discoveryLimits.maxDepth}，每个搜索根最多 ${report.discoveryLimits.maxEntries} 个目录，本次合计访问 ${report.discoveryLimits.entriesVisited} 个目录${report.discoveryLimits.truncated ? "，至少一个搜索根已达到上限" : ""}`,
+    "",
+    "## 依赖根来源",
+    "",
+    ...(report.dependencyRootSources.length > 0
+      ? report.dependencyRootSources.map(item => {
+        const parts = [
+          `- \`${item.root}\``,
+          `来源：${item.source}`,
+          `标记：${item.marker}`,
+        ];
+        if (item.searchRoot) parts.push(`搜索根：\`${item.searchRoot}\``);
+        if (item.env) parts.push(`环境变量：\`${item.env}\``);
+        return parts.join("；");
+      })
+      : ["- 未发现可用 V8/JSC SDK 根目录。"]),
     "",
     "## 建议环境变量",
     "",
@@ -284,6 +535,11 @@ function resolveEvidencePath(filePath) {
 
 function first(items) {
   return Array.isArray(items) && items.length > 0 ? items[0] : "";
+}
+
+function readPositiveInteger(value, fallback) {
+  const parsed = Number.parseInt(String(value || ""), 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
 }
 
 function unique(items) {

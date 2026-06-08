@@ -29,7 +29,8 @@ assert.ok(fs.existsSync(tool), "final evidence bootstrap tool must exist.");
 assert.ok(fs.existsSync(docPath), "final evidence bootstrap Chinese doc must exist.");
 
 const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-final-evidence-bootstrap-"));
-const sdkRoot = path.join(tmpRoot, "external");
+const searchRoot = path.join(tmpRoot, "vendor");
+const sdkRoot = path.join(searchRoot, "cocos-enhance-kit-2.0.0-v2.4.13", "cocos2d-x", "external");
 const reportDir = path.join(tmpRoot, "reports");
 createPartialV8Sdk(sdkRoot);
 
@@ -38,7 +39,7 @@ const result = childProcess.spawnSync(process.execPath, [tool], {
   encoding: "utf8",
   env: {
     ...process.env,
-    JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_SEARCH_ROOTS: sdkRoot,
+    JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_SEARCH_ROOTS: searchRoot,
     JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_REPORT_DIR: reportDir,
   },
 });
@@ -51,7 +52,7 @@ const checkResult = childProcess.spawnSync(process.execPath, [tool, "--check"], 
   encoding: "utf8",
   env: {
     ...process.env,
-    JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_SEARCH_ROOTS: sdkRoot,
+    JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_SEARCH_ROOTS: searchRoot,
     JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_REPORT_DIR: reportDir,
   },
 });
@@ -65,6 +66,23 @@ const doc = fs.readFileSync(docPath, "utf8");
 assert.equal(report.schemaVersion, 1);
 assert.equal(report.generatedBy, "tools/commercial-final-acceptance-report/bootstrap-final-evidence-env.cjs");
 assert.equal(report.canNotifyFinalAcceptance, false);
+assert.deepEqual(report.dependencyRoots, [sdkRoot]);
+assert.deepEqual(report.discoveryLimits.searchRoots, [searchRoot]);
+assert.equal(report.discoveryLimits.maxDepth, 6);
+assert.equal(report.discoveryLimits.maxEntries, 5000);
+assert.ok(
+  report.discoveryLimits.entriesVisited > 0 && report.discoveryLimits.entriesVisited <= report.discoveryLimits.maxEntries,
+  "bootstrap discovery must report bounded filesystem traversal.",
+);
+assert.ok(
+  report.dependencyRootSources.some(item =>
+    item.root === sdkRoot &&
+    item.source === "auto-discovered" &&
+    item.searchRoot === searchRoot &&
+    item.marker === "v8-android-arm64"
+  ),
+  "bootstrap must mark the discovered Cocos-style V8 SDK root as auto-discovered.",
+);
 assert.equal(report.suggestedEnvironment.JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS, sdkRoot);
 assert.match(report.suggestedEnvironment.JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR, /native-v8-target-evidence[\\/]input/);
 assert.match(report.suggestedEnvironment.JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR, /native-jsc-target-evidence[\\/]input/);
@@ -109,6 +127,81 @@ assert.match(doc, /doctor:commercial-final-evidence/);
 assert.match(doc, /final-evidence-env\.ps1/);
 assert.doesNotMatch(`${markdown}\n${doc}`, /鏈|閿|涓嶅緱|鍟嗕笟/);
 assert.doesNotMatch(`${markdown}\n${doc}`, /MVP|demo|可以通知最终验收/);
+
+const crowdedTmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-final-evidence-crowded-"));
+const crowdedSearchRoot = path.join(crowdedTmpRoot, "vendor");
+const crowdedSdkRoot = path.join(
+  crowdedSearchRoot,
+  "zz-cocos-enhance-kit-2.0.0-v2.4.13",
+  "cocos-enhance-kit-2.0.0-v2.4.13",
+  "cocos2d-x",
+  "external",
+);
+const crowdedReportDir = path.join(crowdedTmpRoot, "reports");
+for (let index = 0; index < 80; index += 1) {
+  fs.mkdirSync(path.join(crowdedSearchRoot, `aaa-unrelated-${String(index).padStart(2, "0")}`, "deep", "tree"), { recursive: true });
+}
+createPartialV8Sdk(crowdedSdkRoot);
+
+const crowdedResult = childProcess.spawnSync(process.execPath, [tool], {
+  cwd: root,
+  encoding: "utf8",
+  env: {
+    ...process.env,
+    JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_SEARCH_ROOTS: crowdedSearchRoot,
+    JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_REPORT_DIR: crowdedReportDir,
+    JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_MAX_ENTRIES: "20",
+  },
+});
+if (crowdedResult.stdout) process.stdout.write(crowdedResult.stdout);
+if (crowdedResult.stderr) process.stderr.write(crowdedResult.stderr);
+assert.equal(crowdedResult.status, 0, crowdedResult.stderr || crowdedResult.stdout);
+const crowdedReport = readJson(path.join(crowdedReportDir, "final-evidence-bootstrap.json"));
+assert.deepEqual(crowdedReport.dependencyRoots, [crowdedSdkRoot]);
+assert.ok(
+  crowdedReport.dependencyRootSources.some(item =>
+    item.root === crowdedSdkRoot &&
+    item.source === "auto-discovered" &&
+    item.searchRoot === crowdedSearchRoot &&
+    item.marker === "v8-android-arm64"
+  ),
+  "bootstrap must prioritize common Cocos SDK layouts before generic traversal exhausts the directory budget.",
+);
+assert.ok(
+  crowdedReport.discoveryLimits.entriesVisited <= crowdedReport.discoveryLimits.maxEntries,
+  "prioritized discovery must still respect the configured directory budget.",
+);
+
+const multiRootTmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-final-evidence-multiroot-"));
+const unrelatedSearchRoot = path.join(multiRootTmpRoot, "unrelated");
+const validSearchRoot = path.join(multiRootTmpRoot, "valid");
+const multiRootSdkRoot = path.join(validSearchRoot, "cocos-enhance-kit", "cocos2d-x", "external");
+const multiRootReportDir = path.join(multiRootTmpRoot, "reports");
+for (let index = 0; index < 80; index += 1) {
+  fs.mkdirSync(path.join(unrelatedSearchRoot, `unrelated-${String(index).padStart(2, "0")}`, "deep", "tree"), { recursive: true });
+}
+createPartialV8Sdk(multiRootSdkRoot);
+const multiRootResult = childProcess.spawnSync(process.execPath, [tool], {
+  cwd: root,
+  encoding: "utf8",
+  env: {
+    ...process.env,
+    JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_SEARCH_ROOTS: [unrelatedSearchRoot, validSearchRoot].join(path.delimiter),
+    JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_REPORT_DIR: multiRootReportDir,
+    JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_MAX_ENTRIES: "20",
+  },
+});
+if (multiRootResult.stdout) process.stdout.write(multiRootResult.stdout);
+if (multiRootResult.stderr) process.stderr.write(multiRootResult.stderr);
+assert.equal(multiRootResult.status, 0, multiRootResult.stderr || multiRootResult.stdout);
+const multiRootReport = readJson(path.join(multiRootReportDir, "final-evidence-bootstrap.json"));
+assert.deepEqual(multiRootReport.dependencyRoots, [multiRootSdkRoot]);
+assert.deepEqual(
+  multiRootReport.discoveryLimits.searchRootReports.map(item => item.root),
+  [unrelatedSearchRoot, validSearchRoot],
+);
+assert.equal(multiRootReport.discoveryLimits.searchRootReports[0].truncated, true);
+assert.equal(multiRootReport.discoveryLimits.searchRootReports[1].truncated, false);
 
 console.log("Commercial final evidence bootstrap regression passed.");
 

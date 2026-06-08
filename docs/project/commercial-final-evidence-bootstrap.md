@@ -22,6 +22,20 @@ $env:JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_SEARCH_ROOTS="D:\path\to\v8-or
 npm run doctor:commercial-final-evidence
 ```
 
+自动发现规则：
+- `JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS`：手动指定真实 V8/JSC SDK 根目录，优先作为依赖证据输入。
+- `JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_SEARCH_ROOTS`：显式搜索根。可以指向 SDK 根，也可以指向包含 SDK 的父目录；doctor 会在有限深度内自动收敛到带有 V8/JSC 标记的真实 SDK 根。
+- `JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_AUTO_ROOTS`：没有显式搜索根时使用的自动搜索根；未设置时，doctor 只扫描仓库及有限父级候选。
+- `JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_MAX_DEPTH`：自动发现最大目录深度，默认 `6`。
+- `JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_MAX_ENTRIES`：每个搜索根自动发现最多访问目录数，默认 `5000`。
+
+生成的 `final-evidence-bootstrap.json` 会记录：
+- `dependencyRoots`：最终传给原生 JS Runtime 依赖扫描器的真实候选根。
+- `dependencyRootSources`：每个依赖根来自手动环境变量、显式搜索根还是自动发现，并记录识别到的标记。
+- `discoveryLimits`：本次搜索根、最大深度、每个搜索根最大目录数、每个搜索根实际访问目录数、合计访问目录数和是否触达上限。
+
+发现到 Android V8 或部分 JSC 文件不代表最终商业级闭合。Windows x64 V8、Android V8 目标启动日志、iOS/macOS JavaScriptCore 目标日志、iOS/macOS 原生目标日志仍必须分别通过严格闭合命令验证。
+
 后续仍必须运行严格门禁：
 
 ```powershell
