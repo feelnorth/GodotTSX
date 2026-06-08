@@ -452,6 +452,8 @@ function formatSuggestedDoctor(doctor) {
       `Android runtime=${formatExists(evidence.androidRuntimeArtifact)}`,
       `Android APK=${formatExists(evidence.androidApk)}`,
       `授权 Android 设备=${formatList(evidence.authorizedAndroidDevices)}`,
+      `ADB 状态=${evidence.adbDeviceState?.status || "-"}`,
+      `ADB 建议=${evidence.adbDeviceState?.recommendation || "-"}`,
     ].join("；");
   }
   if (doctor.kind === "jsc-target-evidence" || doctor.kind === "native-target-evidence") {

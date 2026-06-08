@@ -182,6 +182,18 @@ fs.writeFileSync(path.join(suggestedReportDir, "final-evidence-bootstrap.json"),
       androidRuntimeArtifact: { path: "fixture/android/libjsbradge_runtime.so", exists: true, sizeBytes: 1234 },
       androidApk: { path: "fixture/android/JsBradge.apk", exists: true, sizeBytes: 5678 },
       authorizedAndroidDevices: [],
+      adbDeviceState: {
+        adbAvailable: true,
+        command: "adb",
+        status: "no-devices",
+        authorizedDevices: [],
+        unauthorizedDevices: [],
+        offlineDevices: [],
+        otherDevices: [],
+        rawOutput: "List of devices attached\n\n",
+        error: "",
+        recommendation: "连接 Android 设备，开启 USB 调试并完成授权后重新运行 V8 Android target evidence 采集。",
+      },
     },
   },
   missingExternalEvidence: [
@@ -241,6 +253,7 @@ assert.equal(missingV8Input.suggestedDoctor.targetEvidence.androidRuntimeArtifac
 assert.equal(missingV8Input.suggestedDoctor.targetEvidence.androidApk.exists, true);
 assert.equal(missingV8Input.suggestedDoctor.targetEvidence.windowsRuntimeArtifact.exists, false);
 assert.deepEqual(missingV8Input.suggestedDoctor.targetEvidence.authorizedAndroidDevices, []);
+assert.equal(missingV8Input.suggestedDoctor.targetEvidence.adbDeviceState.status, "no-devices");
 assert.match(suggestedOutput, /android\.json/);
 assert.match(suggestedOutput, /投递目录状态/);
 assert.match(suggestedOutput, /V8 Windows x64/);
@@ -248,6 +261,8 @@ assert.match(suggestedOutput, /missing/);
 assert.match(suggestedOutput, /V8 Android arm64-v8a/);
 assert.match(suggestedOutput, /present/);
 assert.match(suggestedOutput, /JavaScriptCore/);
+assert.match(suggestedOutput, /ADB 状态=no-devices/);
+assert.match(suggestedOutput, /ADB 建议=连接 Android 设备/);
 assert.match(suggestedOutput, /授权 Android 设备/);
 assert.match(suggestedMarkdown, /建议值/);
 assert.match(suggestedMarkdown, /doctor:commercial-final-evidence/);
@@ -256,6 +271,7 @@ assert.match(suggestedMarkdown, /投递目录状态/);
 assert.match(suggestedMarkdown, /V8 Windows x64/);
 assert.match(suggestedMarkdown, /V8 Android arm64-v8a/);
 assert.match(suggestedMarkdown, /JavaScriptCore/);
+assert.match(suggestedMarkdown, /ADB 状态=no-devices/);
 assert.match(suggestedMarkdown, /授权 Android 设备/);
 assert.match(suggestedMarkdown, /missing-inputs/);
 

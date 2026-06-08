@@ -4,6 +4,7 @@
 const childProcess = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
+const { summarizeAdbDeviceState } = require("./adb-device-state.cjs");
 
 const root = path.resolve(__dirname, "..", "..");
 const outputDir = process.env.JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_REPORT_DIR
@@ -391,12 +392,14 @@ function runDependencyScan(dependencyRoots) {
 }
 
 function inspectTargetEvidence() {
+  const adbDeviceState = inspectAdbDeviceState();
   return {
     v8: {
       windowsRuntimeArtifact: inspectFile(".generated-checks/native-runtime-variant/windows-v8-project/build/windows-embedded-js/jsbradge_runtime.dll"),
       androidRuntimeArtifact: inspectFile(".generated-checks/native-runtime-variant/android-v8-project/addons/jsbradge_runtime/bin/android/release/arm64/libjsbradge_runtime.so"),
       androidApk: inspectFile(".generated-checks/native-runtime-variant/android-v8-project/build/android-embedded-js/JsBradge.apk"),
-      authorizedAndroidDevices: listAuthorizedAndroidDevices(),
+      authorizedAndroidDevices: adbDeviceState.authorizedDevices,
+      adbDeviceState,
     },
     javascriptcore: {
       iosArtifact: inspectFile("godot-js-bridge-demo/build/ios-jsc/JsBradge.ipa"),
@@ -664,6 +667,7 @@ function createV8NextActionGroup(report) {
       createPrepareDirectoryStep(report.suggestedEnvironment.JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR || "", "准备 V8 target evidence 投递目录。"),
       createManualEvidenceStep("投递 windows.json：必须来自 Windows x64 V8 target 启动，包含 runtimeBackend=v8、runtimeKind=embedded-js、basketball-shoot、BasketballController.onPointerPressed、Windows targetArchitecture=x64。"),
       createManualEvidenceStep("投递 android.json：必须来自授权 Android 设备上的 V8 target 启动，包含 runtimeBackend=v8、runtimeKind=embedded-js、basketball-shoot、BasketballController.onPointerPressed、Android targetArchitecture=arm64-v8a。"),
+      createManualEvidenceStep(`Android adb 状态：${report.targetEvidence.v8.adbDeviceState.status}；${report.targetEvidence.v8.adbDeviceState.recommendation}`),
       createRunCommandStep("npm run collect:native-v8-windows-target-evidence", "采集或整理 Windows V8 target evidence。"),
       createRunCommandStep("npm run collect:native-v8-android-device-evidence", "采集授权 Android 设备上的 V8 target evidence。"),
       createRunCommandStep("npm run collect:native-v8-target-evidence", "合并 V8 target evidence。"),
@@ -771,7 +775,7 @@ function findScaffoldGroup(report, id) {
   return report.evidenceIntakeScaffold.groups.find(group => group.id === id);
 }
 
-function listAuthorizedAndroidDevices() {
+function inspectAdbDeviceState() {
   const adb = process.env.ADB_BIN || "adb";
   const result = childProcess.spawnSync(adb, ["devices"], {
     cwd: root,
@@ -779,16 +783,14 @@ function listAuthorizedAndroidDevices() {
     timeout: 10000,
     windowsHide: true,
   });
-  if (result.error || result.status !== 0) {
-    return [];
-  }
-  return result.stdout
-    .split(/\r?\n/)
-    .map(line => line.trim())
-    .filter(line => line && !line.startsWith("List of devices"))
-    .map(line => line.split(/\s+/))
-    .filter(([, state]) => state === "device")
-    .map(([serial]) => serial);
+
+  return summarizeAdbDeviceState({
+    ok: !result.error && result.status === 0,
+    stdout: result.stdout || "",
+    stderr: result.stderr || "",
+    error: result.error ? result.error.message || String(result.error) : "",
+    command: adb,
+  });
 }
 
 function renderMarkdown(report) {

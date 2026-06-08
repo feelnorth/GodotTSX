@@ -96,6 +96,10 @@ assert.match(report.suggestedEnvironment.JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR, /n
 assert.equal(report.dependencyScan.engines.v8.requiredTargets.androidArm64.dependencyStatus, "present");
 assert.equal(report.dependencyScan.engines.v8.requiredTargets.windowsX64.dependencyStatus, "missing");
 assert.equal(report.dependencyScan.engines.javascriptcore.commercialDependencyReady, false);
+assert.equal(typeof report.targetEvidence.v8.adbDeviceState.adbAvailable, "boolean");
+assert.match(report.targetEvidence.v8.adbDeviceState.status, /^(authorized|unauthorized|offline|other-state|no-devices|adb-unavailable)$/);
+assert.ok(Array.isArray(report.targetEvidence.v8.adbDeviceState.authorizedDevices));
+assert.ok(report.targetEvidence.v8.adbDeviceState.recommendation.includes("Android"));
 assert.ok(
   report.missingExternalEvidence.some(item => item.includes("V8 Windows x64")),
   "bootstrap must keep Windows x64 V8 as external missing evidence.",
@@ -143,6 +147,7 @@ assert.deepEqual(
 const v8NextAction = nextActions.groups.find(group => group.id === "native-v8-target-evidence");
 assert.ok(v8NextAction.steps.some(step => step.kind === "manual-evidence" && /windows\.json/.test(step.description)));
 assert.ok(v8NextAction.steps.some(step => step.kind === "manual-evidence" && /android\.json/.test(step.description)));
+assert.ok(v8NextAction.steps.some(step => step.kind === "manual-evidence" && /Android adb 状态/.test(step.description)));
 assert.ok(v8NextAction.steps.some(step => step.kind === "run-command" && step.command === "npm run validate:native-v8-target-evidence-closed"));
 const dependencyNextAction = nextActions.groups.find(group => group.id === "native-runtime-backend-dependencies");
 assert.ok(dependencyNextAction.steps.some(step => step.kind === "manual-evidence" && /V8 Windows x64 SDK/.test(step.description)));

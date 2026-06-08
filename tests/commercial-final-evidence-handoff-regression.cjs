@@ -252,6 +252,9 @@ function assertV8TargetBootstrapSummary() {
   assert.equal(typeof boundary.bootstrap.targetEvidence.androidRuntimeArtifact.exists, "boolean");
   assert.equal(typeof boundary.bootstrap.targetEvidence.windowsRuntimeArtifact.exists, "boolean");
   assert.ok(Array.isArray(boundary.bootstrap.targetEvidence.authorizedAndroidDevices));
+  assert.ok(boundary.bootstrap.targetEvidence.adbDeviceState, "V8 target bootstrap summary must include adb device state.");
+  assert.match(boundary.bootstrap.targetEvidence.adbDeviceState.status, /^(authorized|unauthorized|offline|other-state|no-devices|adb-unavailable)$/);
+  assert.ok(boundary.bootstrap.targetEvidence.adbDeviceState.recommendation.includes("Android"));
 }
 
 function readJson(relativePath) {

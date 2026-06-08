@@ -1,0 +1,99 @@
+#!/usr/bin/env node
+"use strict";
+
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const root = path.resolve(__dirname, "..");
+const packageJson = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
+const modulePath = path.join(root, "tools", "commercial-final-acceptance-report", "adb-device-state.cjs");
+
+assert.equal(
+  packageJson.scripts["test:commercial-final-adb-device-state"],
+  "node tests/commercial-final-adb-device-state-regression.cjs",
+);
+assert.match(
+  packageJson.scripts["test:commercial"],
+  /npm run test:commercial-final-adb-device-state/,
+  "commercial gate must cover adb device state diagnostics.",
+);
+assert.ok(fs.existsSync(modulePath), "adb device state helper must exist.");
+
+const {
+  parseAdbDevicesOutput,
+  summarizeAdbDeviceState,
+} = require(modulePath);
+
+assert.deepEqual(parseAdbDevicesOutput([
+  "List of devices attached",
+  "",
+].join("\n")), []);
+
+assert.deepEqual(parseAdbDevicesOutput([
+  "List of devices attached",
+  "emulator-5554\tdevice",
+  "R58M1234567 unauthorized",
+  "offline-one\toffline",
+  "recovery-one\trecovery",
+].join("\n")), [
+  { serial: "emulator-5554", state: "device", raw: "emulator-5554\tdevice" },
+  { serial: "R58M1234567", state: "unauthorized", raw: "R58M1234567 unauthorized" },
+  { serial: "offline-one", state: "offline", raw: "offline-one\toffline" },
+  { serial: "recovery-one", state: "recovery", raw: "recovery-one\trecovery" },
+]);
+
+assert.deepEqual(summarizeAdbDeviceState({
+  ok: true,
+  stdout: "List of devices attached\n\n",
+  stderr: "",
+  command: "adb",
+}), {
+  adbAvailable: true,
+  command: "adb",
+  status: "no-devices",
+  authorizedDevices: [],
+  unauthorizedDevices: [],
+  offlineDevices: [],
+  otherDevices: [],
+  rawOutput: "List of devices attached\n\n",
+  error: "",
+  recommendation: "连接 Android 设备，开启 USB 调试并完成授权后重新运行 V8 Android target evidence 采集。",
+});
+
+assert.deepEqual(summarizeAdbDeviceState({
+  ok: true,
+  stdout: "List of devices attached\nR58M1234567\tunauthorized\n",
+  stderr: "",
+  command: "adb",
+}).status, "unauthorized");
+
+assert.deepEqual(summarizeAdbDeviceState({
+  ok: true,
+  stdout: "List of devices attached\nR58M1234567\toffline\n",
+  stderr: "",
+  command: "adb",
+}).status, "offline");
+
+const mixed = summarizeAdbDeviceState({
+  ok: true,
+  stdout: "List of devices attached\nemulator-5554\tdevice\nR58M1234567\tunauthorized\n",
+  stderr: "",
+  command: "adb",
+});
+assert.equal(mixed.status, "authorized");
+assert.deepEqual(mixed.authorizedDevices, ["emulator-5554"]);
+assert.deepEqual(mixed.unauthorizedDevices, ["R58M1234567"]);
+assert.match(mixed.recommendation, /已发现授权 Android 设备/);
+
+const unavailable = summarizeAdbDeviceState({
+  ok: false,
+  stdout: "",
+  stderr: "spawn adb ENOENT",
+  command: "adb",
+});
+assert.equal(unavailable.adbAvailable, false);
+assert.equal(unavailable.status, "adb-unavailable");
+assert.match(unavailable.recommendation, /ADB_BIN/);
+
+console.log("Commercial final adb device state regression passed.");

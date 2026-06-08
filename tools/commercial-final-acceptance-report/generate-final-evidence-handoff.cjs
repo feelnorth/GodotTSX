@@ -454,6 +454,8 @@ function renderBootstrapSummary(boundary) {
       `Android runtime：${formatExists(evidence.androidRuntimeArtifact)}`,
       `Android APK：${formatExists(evidence.androidApk)}`,
       `授权 Android 设备：${formatList(evidence.authorizedAndroidDevices)}`,
+      `ADB 状态：${evidence.adbDeviceState?.status || "-"}`,
+      `ADB 建议：${evidence.adbDeviceState?.recommendation || "-"}`,
     ].join("<br>");
   }
   if (boundary.id === "native-jsc-target-evidence" && bootstrap.targetEvidence) {
