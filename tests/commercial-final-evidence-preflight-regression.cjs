@@ -42,6 +42,7 @@ const output = `${result.stdout}\n${result.stderr}`;
 const mojibakePattern = createMojibakePattern();
 assert.doesNotMatch(output, mojibakePattern, "preflight console output must be readable Chinese without mojibake.");
 assert.match(output, /最终商业证据预检未通过/);
+assert.match(output, /native-runtime-backend-dependencies=inputs-configured/);
 assert.doesNotMatch(output, /缺少或路径不可用：JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_REPORT_DIR/);
 assert.match(output, /JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR/);
 assert.match(output, /JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR/);
@@ -78,11 +79,12 @@ assert.equal(report.ok, false);
 assert.ok(report.groups.some(group => group.id === "current-baseline-manual-recheck" && group.status === "closed"));
 assert.ok(report.groups.some(group =>
   group.id === "native-runtime-backend-dependencies" &&
-  group.status === "ready" &&
+  group.status === "inputs-configured" &&
   group.inputs.some(input => input.name === "JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS" && input.required === true) &&
   group.optionalInputs.some(input => input.name === "JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_REPORT_DIR" && input.required === false) &&
   !group.missingInputs.some(input => input.name === "JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_REPORT_DIR")
 ));
+assert.ok(!report.groups.some(group => group.status === "ready"), "preflight must not use ready because it does not prove evidence closure.");
 assert.ok(report.groups.some(group =>
   group.id === "native-v8-target-evidence" &&
   group.status === "missing-inputs" &&
@@ -90,6 +92,9 @@ assert.ok(report.groups.some(group =>
 ));
 assert.match(markdown, /# 最终商业证据预检报告/);
 assert.match(markdown, /预检通过：否/);
+assert.match(markdown, /inputs-configured/);
+assert.match(markdown, /只表示必填输入路径已配置/);
+assert.match(markdown, /不表示证据内容已经闭合/);
 assert.match(markdown, /native-v8-target-evidence/);
 assert.match(markdown, /JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR/);
 assert.match(markdown, /npm run validate:commercial-final-evidence-package/);

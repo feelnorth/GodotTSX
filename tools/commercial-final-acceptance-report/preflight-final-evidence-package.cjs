@@ -93,7 +93,7 @@ result.ok = result.groups.every(group => group.ok);
 writeReport(result);
 
 if (result.ok) {
-  console.log("最终商业证据预检已通过。");
+  console.log("最终商业证据输入预检已通过。");
   for (const group of result.groups) {
     console.log(`- ${group.id}=${group.status}`);
     console.log(`  - 验收标准：${group.acceptanceCriterion}`);
@@ -122,7 +122,7 @@ function inspectRequirement(requirement) {
   return {
     id: requirement.id,
     ok: missingInputs.length === 0,
-    status: missingInputs.length === 0 ? "ready" : "missing-inputs",
+    status: missingInputs.length === 0 ? "inputs-configured" : "missing-inputs",
     inputs: inputStates,
     optionalInputs: optionalInputStates,
     missingInputs,
@@ -184,6 +184,7 @@ function renderMarkdown(report) {
     "# 最终商业证据预检报告",
     "",
     "> 本报告由 `tools/commercial-final-acceptance-report/preflight-final-evidence-package.cjs` 生成，用于在进入最终商业验收前检查证据目录和环境变量是否齐备。",
+    "> `inputs-configured` 只表示必填输入路径已配置，不表示证据内容已经闭合；最终闭合仍以各严格闭合命令和 `validate:commercial-final-closure` 为准。",
     "",
     `预检通过：${report.ok ? "是" : "否"}`,
     "",
