@@ -87,6 +87,7 @@ for (const gate of [
   "test:godot-ts-editor-debugger-commercial",
   "test:godot-ts-debugger-editor-panel",
   "test:native-runtime-backend-dependencies",
+  "test:native-runtime-variant-staging-report",
   "test:native-v8-target-evidence",
   "test:native-runtime-build-toolchain",
   "test:godot-native-runtime-stability",
@@ -199,6 +200,29 @@ assert.ok(report.sourceEvidenceChecks.some(item =>
   item.details.gate === "test:native-v8-target-evidence" &&
   item.details.finalV8TargetEvidenceClosed === false,
 ));
+
+assert.ok(report.nativeRuntimeVariantStagingReport, "final report must include nativeRuntimeVariantStagingReport.");
+assert.equal(report.nativeRuntimeVariantStagingReport.schemaVersion, 1);
+assert.equal(
+  report.nativeRuntimeVariantStagingReport.generatedBy,
+  "tools/native-runtime-variant/generate-staging-report.cjs",
+);
+assert.equal(report.nativeRuntimeVariantStagingReport.finalTargetLaunchClosed, false);
+assert.deepEqual(report.nativeRuntimeVariantStagingReport.blockingEvidence, [
+  "target-launch-log",
+  "ts-dispatch-smoke",
+]);
+assert.equal(report.nativeRuntimeVariantStagingReport.platforms.android.engine, "v8");
+assert.equal(report.nativeRuntimeVariantStagingReport.platforms.android.stagingProjectReady, true);
+assert.ok(report.sourceEvidenceChecks.some(item =>
+  item.id === "native-runtime-variant-staging" &&
+  item.details.kind === "native-runtime-variant-staging" &&
+  item.details.gate === "test:native-runtime-variant-staging-report" &&
+  item.details.finalTargetLaunchClosed === false &&
+  item.details.androidEngine === "v8" &&
+  item.details.androidStagingProjectReady === true,
+));
+assert.ok(report.automaticGatePlan.some(item => item.script === "test:native-runtime-variant-staging-report"));
 
 assert.ok(report.nativeRuntimeBackendImplementationReport, "final report must include nativeRuntimeBackendImplementationReport.");
 assert.equal(report.nativeRuntimeBackendImplementationReport.schemaVersion, 1);
@@ -440,6 +464,9 @@ assert.match(markdown, /finalCommercialEvidenceReady=false/);
 assert.match(markdown, /最终证据阻断项列表：native-runtime-backend-dependencies、native-v8-target-evidence、native-target-platform-evidence/);
 assert.match(markdown, /native-runtime-backend-dependencies/);
 assert.match(markdown, /native-target-platform-evidence/);
+assert.match(markdown, /Android V8 staging/);
+assert.match(markdown, /target-launch-log/);
+assert.match(markdown, /ts-dispatch-smoke/);
 assert.match(markdown, /## 原生 runtime 可复现构建工具链/);
 assert.match(markdown, /test:native-runtime-build-toolchain/);
 assert.match(markdown, /reproducibleNativeBuildReady/);
