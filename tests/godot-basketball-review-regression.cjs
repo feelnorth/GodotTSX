@@ -98,6 +98,11 @@ assert.match(
   /if _should_use_local_gdscript_gameplay\(\):\s*[\r\n]+\s*spawn_ball\(\)/,
   "Basketball Web runtime must not pre-spawn a GDScript-owned ball before TS Start spawns the commercial ball.",
 );
+assert.doesNotMatch(
+  managerSource,
+  /DirectVisual|diagnostics_visual_enabled|wechat_canvas_fallback_allowed|_ensure_direct_visual/,
+  "Basketball commercial manager must not keep DirectVisual/canvas fallback implementation paths.",
+);
 assert.match(
   behaviourHostSource,
   /editor_ts_host_client_path/,

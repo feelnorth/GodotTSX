@@ -127,8 +127,8 @@ func _run() -> void:
 	var commercial_snapshot = manager.get_commercial_scene_snapshot() if manager.has_method("get_commercial_scene_snapshot") else {}
 	_check(commercial_snapshot.get("profile") == "basketball-commercial", "basketball_commercial_snapshot_profile")
 	_check(commercial_snapshot.get("godotOwnsSceneAndPhysics") == true, "basketball_commercial_godot_owns_scene")
-	_check(commercial_snapshot.get("directVisualOverlayVisible") == false, "basketball_commercial_overlay_hidden")
-	_check(commercial_snapshot.get("wechatCanvasFallbackAllowed") == false, "basketball_commercial_canvas_fallback_forbidden")
+	_check(not commercial_snapshot.has("directVisualOverlayVisible"), "basketball_commercial_overlay_path_removed")
+	_check(not commercial_snapshot.has("wechatCanvasFallbackAllowed"), "basketball_commercial_canvas_fallback_path_removed")
 	_check(commercial_snapshot.get("courtAssetPresent") == true, "basketball_commercial_court_asset_present")
 	_check(commercial_snapshot.get("standAssetPresent") == true, "basketball_commercial_stand_asset_present")
 	var camera_snapshot: Dictionary = commercial_snapshot.get("camera", {})
