@@ -35,11 +35,13 @@ function main() {
     const json = `${JSON.stringify(report, null, 2)}\n`;
     const markdown = renderMarkdown(report);
     const powershell = renderPowerShell(report);
+    const scaffoldFiles = renderEvidenceIntakeScaffoldFiles(report.evidenceIntakeScaffold);
 
     if (process.argv.includes("--check")) {
       assertFresh(outputJsonPath, json);
       assertFresh(outputMarkdownPath, markdown);
       assertFresh(outputPowerShellPath, powershell);
+      assertEvidenceIntakeScaffoldFresh(scaffoldFiles);
       console.log("Commercial final evidence bootstrap is up to date.");
       return;
     }
@@ -48,6 +50,7 @@ function main() {
     fs.writeFileSync(outputJsonPath, json, "utf8");
     fs.writeFileSync(outputMarkdownPath, markdown, "utf8");
     fs.writeFileSync(outputPowerShellPath, powershell, "utf8");
+    writeEvidenceIntakeScaffold(scaffoldFiles);
     console.log(`Commercial final evidence bootstrap generated: ${relative(outputJsonPath)}`);
     console.log(`Commercial final evidence bootstrap generated: ${relative(outputMarkdownPath)}`);
     console.log(`Commercial final evidence bootstrap generated: ${relative(outputPowerShellPath)}`);
@@ -64,6 +67,7 @@ function createReport() {
   const targetEvidence = inspectTargetEvidence();
   const suggestedEnvironment = createSuggestedEnvironment(dependencyRoots, dependencyScan);
   const missingExternalEvidence = createMissingEvidence(dependencyScan, targetEvidence);
+  const evidenceIntakeScaffold = createEvidenceIntakeScaffold(suggestedEnvironment);
 
   return {
     schemaVersion: 1,
@@ -77,6 +81,7 @@ function createReport() {
     dependencyScan,
     targetEvidence,
     missingExternalEvidence,
+    evidenceIntakeScaffold,
     nextCommands: [
       "npm run preflight:commercial-final-evidence-package",
       "npm run generate:native-runtime-backend-dependencies",
@@ -375,11 +380,12 @@ function createSuggestedEnvironment(dependencyRoots, dependencyScan) {
     || findExistingSubdir(dependencyRoots, ["windows", "x64", "include", "v8"])
     || findExistingSubdir(dependencyRoots, ["x64", "include", "v8"]);
 
+  const intakeRoot = evidenceIntakeRoot();
   const env = {
     JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS: dependencyRoots.join(path.delimiter),
-    JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR: path.join(root, ".generated-checks", "native-v8-target-evidence", "input"),
-    JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR: path.join(root, ".generated-checks", "native-jsc-target-evidence", "input"),
-    JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR: path.join(root, ".generated-checks", "native-target-platform-evidence", "input"),
+    JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR: path.join(intakeRoot, "native-v8-target-evidence", "input"),
+    JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR: path.join(intakeRoot, "native-jsc-target-evidence", "input"),
+    JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR: path.join(intakeRoot, "native-target-platform-evidence", "input"),
   };
 
   if (androidInclude || windowsInclude) {
@@ -396,6 +402,130 @@ function createSuggestedEnvironment(dependencyRoots, dependencyScan) {
   }
 
   return env;
+}
+
+function evidenceIntakeRoot() {
+  return process.env.JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_INTAKE_ROOT
+    ? path.resolve(process.env.JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_INTAKE_ROOT)
+    : path.join(root, ".generated-checks");
+}
+
+function createEvidenceIntakeScaffold(suggestedEnvironment) {
+  const intakeRoot = evidenceIntakeRoot();
+  const groups = [
+    {
+      id: "native-runtime-backend-dependencies",
+      title: "原生 JS Runtime 后端依赖",
+      inputEnv: "JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS",
+      directory: path.join(intakeRoot, "native-runtime-backend-dependencies"),
+      expectedEvidenceFiles: [],
+      commands: [
+        "npm run generate:native-runtime-backend-dependencies",
+        "npm run validate:native-runtime-backend-dependencies-closed",
+      ],
+      strictClosureCommand: "npm run validate:native-runtime-backend-dependencies-closed",
+      requiredSignals: [
+        "V8 Windows x64 SDK: v8.h, libplatform.h, COFF/PE x64 link library",
+        "V8 Android arm64-v8a SDK: libv8_monolith.a ar/ELF arm64",
+        "JavaScriptCore SDK: JavaScriptCore.framework, JavaScriptCore.h, JSContextRef.h, x64+arm64 Mach-O",
+      ],
+      notes: [
+        "该组不投递证据 JSON；需要把环境变量指向真实 SDK 根目录。",
+        "当前 doctor 发现的依赖根只用于提示，最终闭合仍以 strictClosureCommand 为准。",
+      ],
+      suggestedValue: suggestedEnvironment.JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS || "",
+    },
+    {
+      id: "native-v8-target-evidence",
+      title: "V8 目标运行证据",
+      inputEnv: "JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR",
+      directory: suggestedEnvironment.JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR,
+      expectedEvidenceFiles: ["windows.json", "android.json"],
+      commands: [
+        "npm run collect:native-v8-windows-target-evidence",
+        "npm run collect:native-v8-android-device-evidence",
+        "npm run collect:native-v8-target-evidence",
+        "npm run validate:native-v8-target-evidence-closed",
+      ],
+      strictClosureCommand: "npm run validate:native-v8-target-evidence-closed",
+      requiredSignals: [
+        "runtimeBackend=v8",
+        "runtimeKind=embedded-js",
+        "basketball-shoot",
+        "BasketballController.onPointerPressed",
+        "Windows targetArchitecture=x64",
+        "Android targetArchitecture=arm64-v8a",
+      ],
+      notes: [
+        "input 顶层只放真实 evidence JSON，例如 windows.json 和 android.json。",
+        "脚手架 manifest 放在 _intake 子目录，避免被 validate-evidence 当作真实证据读取。",
+      ],
+      suggestedValue: suggestedEnvironment.JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR || "",
+    },
+    {
+      id: "native-jsc-target-evidence",
+      title: "JavaScriptCore 目标运行证据",
+      inputEnv: "JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR",
+      directory: suggestedEnvironment.JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR,
+      expectedEvidenceFiles: ["ios.json", "macos.json"],
+      commands: [
+        "npm run collect:native-jsc-ios-target-evidence",
+        "npm run collect:native-jsc-macos-target-evidence",
+        "npm run collect:native-jsc-target-evidence",
+        "npm run validate:native-jsc-target-evidence-closed",
+      ],
+      strictClosureCommand: "npm run validate:native-jsc-target-evidence-closed",
+      requiredSignals: [
+        "runtimeBackend=javascriptcore",
+        "runtimeKind=embedded-js",
+        "basketball-shoot",
+        "BasketballController.onPointerPressed",
+        "iOS targetArchitecture=arm64",
+        "macOS targetArchitecture=universal",
+      ],
+      notes: [
+        "必须来自真实 iOS 设备和 macOS 目标机启动记录。",
+        "不能用 quickjs-ng 或其它后端日志替代 JavaScriptCore 证据。",
+      ],
+      suggestedValue: suggestedEnvironment.JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR || "",
+    },
+    {
+      id: "native-target-platform-evidence",
+      title: "iOS/macOS 原生目标平台证据",
+      inputEnv: "JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR",
+      directory: suggestedEnvironment.JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR,
+      expectedEvidenceFiles: ["ios.json", "macos.json"],
+      commands: [
+        "npm run collect:native-target-ios-evidence",
+        "npm run collect:native-target-macos-evidence",
+        "npm run collect:native-target-platform-evidence",
+        "npm run validate:native-target-platform-evidence-closed",
+      ],
+      strictClosureCommand: "npm run validate:native-target-platform-evidence-closed",
+      requiredSignals: [
+        "runtimeBackend=quickjs-ng",
+        "runtimeKind=embedded-js",
+        "basketball-shoot",
+        "BasketballController.onPointerPressed",
+        "iOS targetArchitecture=arm64",
+        "macOS targetArchitecture=universal",
+      ],
+      notes: [
+        "必须来自真实 iOS 目标设备或 macOS 目标机启动记录。",
+        "不得用 headless、模板导出或静态文件检查替代目标运行证据。",
+      ],
+      suggestedValue: suggestedEnvironment.JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR || "",
+    },
+  ].map(group => ({
+    ...group,
+    readmePath: path.join(group.directory, "README.md"),
+    manifestPath: path.join(group.directory, "_intake", "evidence-intake-manifest.json"),
+  }));
+
+  return {
+    root: intakeRoot,
+    groups,
+  };
 }
 
 function createMissingEvidence(dependencyScan, targetEvidence) {
@@ -474,6 +604,12 @@ function renderMarkdown(report) {
     "",
     ...Object.entries(report.suggestedEnvironment).map(([name, value]) => `- \`${name}\` = \`${value}\``),
     "",
+    "## 证据投递脚手架",
+    "",
+    ...report.evidenceIntakeScaffold.groups.map(group =>
+      `- \`${group.id}\`：\`${group.readmePath}\`，输入环境变量 \`${group.inputEnv}\`，期望文件 ${group.expectedEvidenceFiles.length > 0 ? group.expectedEvidenceFiles.map(item => `\`${item}\``).join("、") : "无顶层证据 JSON"}`
+    ),
+    "",
     "## 缺失外部证据",
     "",
     ...(report.missingExternalEvidence.length > 0
@@ -504,6 +640,80 @@ function renderPowerShell(report) {
     "npm run preflight:commercial-final-evidence-package",
     "",
   ].join("\n");
+}
+
+function renderEvidenceIntakeScaffoldFiles(scaffold) {
+  return scaffold.groups.flatMap(group => [
+    {
+      path: group.readmePath,
+      content: renderEvidenceIntakeReadme(group),
+    },
+    {
+      path: group.manifestPath,
+      content: `${JSON.stringify(renderEvidenceIntakeManifest(group), null, 2)}\n`,
+    },
+  ]);
+}
+
+function writeEvidenceIntakeScaffold(files) {
+  for (const file of files) {
+    fs.mkdirSync(path.dirname(file.path), { recursive: true });
+    fs.writeFileSync(file.path, file.content, "utf8");
+  }
+}
+
+function assertEvidenceIntakeScaffoldFresh(files) {
+  for (const file of files) {
+    assertFresh(file.path, file.content);
+  }
+}
+
+function renderEvidenceIntakeReadme(group) {
+  return [
+    `# ${group.title}证据投递说明`,
+    "",
+    `证据组：\`${group.id}\``,
+    `输入环境变量：\`${group.inputEnv}\``,
+    `建议值：\`${group.suggestedValue || "(empty)"}\``,
+    `严格闭合命令：\`${group.strictClosureCommand}\``,
+    "",
+    "## 期望投递文件",
+    "",
+    ...(group.expectedEvidenceFiles.length > 0
+      ? group.expectedEvidenceFiles.map(file => `- \`${file}\``)
+      : ["- 该组不在本目录投递顶层证据 JSON；请配置真实 SDK 根目录后运行依赖扫描和严格闭合命令。"]),
+    "",
+    "## 必须出现的信号",
+    "",
+    ...group.requiredSignals.map(signal => `- ${signal}`),
+    "",
+    "## 采集与验证命令",
+    "",
+    ...group.commands.map(command => `- \`${command}\``),
+    "",
+    "## 说明",
+    "",
+    ...group.notes.map(note => `- ${note}`),
+    "",
+    "只有严格闭合命令通过后，该证据组才算闭合；本脚手架只负责明确投递边界，不替代真实 SDK、设备、目标机或启动日志。",
+    "",
+  ].join("\n");
+}
+
+function renderEvidenceIntakeManifest(group) {
+  return {
+    schemaVersion: 1,
+    templateOnly: true,
+    generatedBy: "tools/commercial-final-acceptance-report/bootstrap-final-evidence-env.cjs",
+    evidenceGroupId: group.id,
+    inputEnv: group.inputEnv,
+    directory: group.directory,
+    expectedEvidenceFiles: group.expectedEvidenceFiles,
+    commands: group.commands,
+    strictClosureCommand: group.strictClosureCommand,
+    requiredSignals: group.requiredSignals,
+    notes: group.notes,
+  };
 }
 
 function inspectFile(relativePath) {

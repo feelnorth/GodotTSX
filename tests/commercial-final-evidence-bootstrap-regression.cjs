@@ -32,6 +32,7 @@ const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-final-evidence-b
 const searchRoot = path.join(tmpRoot, "vendor");
 const sdkRoot = path.join(searchRoot, "cocos-enhance-kit-2.0.0-v2.4.13", "cocos2d-x", "external");
 const reportDir = path.join(tmpRoot, "reports");
+const intakeRoot = path.join(tmpRoot, "final-evidence-intake");
 createPartialV8Sdk(sdkRoot);
 
 const result = childProcess.spawnSync(process.execPath, [tool], {
@@ -41,6 +42,7 @@ const result = childProcess.spawnSync(process.execPath, [tool], {
     ...process.env,
     JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_SEARCH_ROOTS: searchRoot,
     JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_REPORT_DIR: reportDir,
+    JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_INTAKE_ROOT: intakeRoot,
   },
 });
 if (result.stdout) process.stdout.write(result.stdout);
@@ -54,6 +56,7 @@ const checkResult = childProcess.spawnSync(process.execPath, [tool, "--check"], 
     ...process.env,
     JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_SEARCH_ROOTS: searchRoot,
     JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_REPORT_DIR: reportDir,
+    JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_INTAKE_ROOT: intakeRoot,
   },
 });
 assert.equal(checkResult.status, 0, checkResult.stderr || checkResult.stdout);
@@ -114,6 +117,46 @@ assert.ok(
   report.nextCommands.includes("npm run collect:native-target-platform-evidence"),
   "bootstrap must include aggregate native target evidence collection.",
 );
+assert.equal(report.evidenceIntakeScaffold.root, intakeRoot);
+assert.deepEqual(
+  report.evidenceIntakeScaffold.groups.map(group => group.id),
+  [
+    "native-runtime-backend-dependencies",
+    "native-v8-target-evidence",
+    "native-jsc-target-evidence",
+    "native-target-platform-evidence",
+  ],
+);
+const v8Scaffold = report.evidenceIntakeScaffold.groups.find(group => group.id === "native-v8-target-evidence");
+assert.equal(v8Scaffold.inputEnv, "JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR");
+assert.deepEqual(v8Scaffold.expectedEvidenceFiles, ["windows.json", "android.json"]);
+assert.ok(v8Scaffold.requiredSignals.includes("runtimeBackend=v8"));
+assert.ok(v8Scaffold.requiredSignals.includes("BasketballController.onPointerPressed"));
+const v8InputDir = path.join(intakeRoot, "native-v8-target-evidence", "input");
+const v8ReadmePath = path.join(v8InputDir, "README.md");
+const v8ManifestPath = path.join(v8InputDir, "_intake", "evidence-intake-manifest.json");
+assert.ok(fs.existsSync(v8ReadmePath), "doctor must create a V8 target evidence intake README.");
+assert.ok(fs.existsSync(v8ManifestPath), "doctor must create a V8 target evidence intake manifest outside top-level JSON scan.");
+assert.deepEqual(
+  fs.readdirSync(v8InputDir).filter(entry => entry.endsWith(".json")),
+  [],
+  "doctor must not place scaffold JSON at the top level of validator input directories.",
+);
+const v8Readme = fs.readFileSync(v8ReadmePath, "utf8");
+const v8Manifest = readJson(v8ManifestPath);
+assert.match(v8Readme, /native-v8-target-evidence/);
+assert.match(v8Readme, /windows\.json/);
+assert.match(v8Readme, /android\.json/);
+assert.match(v8Readme, /runtimeBackend=v8/);
+assert.match(v8Readme, /BasketballController\.onPointerPressed/);
+assert.equal(v8Manifest.schemaVersion, 1);
+assert.equal(v8Manifest.templateOnly, true);
+assert.equal(v8Manifest.inputEnv, "JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR");
+assert.deepEqual(v8Manifest.expectedEvidenceFiles, ["windows.json", "android.json"]);
+for (const group of report.evidenceIntakeScaffold.groups) {
+  assert.ok(fs.existsSync(group.readmePath), `${group.id} README must exist.`);
+  assert.ok(fs.existsSync(group.manifestPath), `${group.id} intake manifest must exist.`);
+}
 
 assert.match(powershell, /\$env:JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS/);
 assert.match(powershell, /\$env:JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR/);
@@ -125,6 +168,8 @@ assert.match(markdown, /JavaScriptCore/);
 assert.match(doc, /最终商业证据准备/);
 assert.match(doc, /doctor:commercial-final-evidence/);
 assert.match(doc, /final-evidence-env\.ps1/);
+assert.match(doc, /证据投递脚手架/);
+assert.match(doc, /JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_INTAKE_ROOT/);
 assert.doesNotMatch(`${markdown}\n${doc}`, /鏈|閿|涓嶅緱|鍟嗕笟/);
 assert.doesNotMatch(`${markdown}\n${doc}`, /MVP|demo|可以通知最终验收/);
 
@@ -138,6 +183,7 @@ const crowdedSdkRoot = path.join(
   "external",
 );
 const crowdedReportDir = path.join(crowdedTmpRoot, "reports");
+const crowdedIntakeRoot = path.join(crowdedTmpRoot, "intake");
 for (let index = 0; index < 80; index += 1) {
   fs.mkdirSync(path.join(crowdedSearchRoot, `aaa-unrelated-${String(index).padStart(2, "0")}`, "deep", "tree"), { recursive: true });
 }
@@ -150,6 +196,7 @@ const crowdedResult = childProcess.spawnSync(process.execPath, [tool], {
     ...process.env,
     JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_SEARCH_ROOTS: crowdedSearchRoot,
     JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_REPORT_DIR: crowdedReportDir,
+    JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_INTAKE_ROOT: crowdedIntakeRoot,
     JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_MAX_ENTRIES: "20",
   },
 });
@@ -177,6 +224,7 @@ const unrelatedSearchRoot = path.join(multiRootTmpRoot, "unrelated");
 const validSearchRoot = path.join(multiRootTmpRoot, "valid");
 const multiRootSdkRoot = path.join(validSearchRoot, "cocos-enhance-kit", "cocos2d-x", "external");
 const multiRootReportDir = path.join(multiRootTmpRoot, "reports");
+const multiRootIntakeRoot = path.join(multiRootTmpRoot, "intake");
 for (let index = 0; index < 80; index += 1) {
   fs.mkdirSync(path.join(unrelatedSearchRoot, `unrelated-${String(index).padStart(2, "0")}`, "deep", "tree"), { recursive: true });
 }
@@ -188,6 +236,7 @@ const multiRootResult = childProcess.spawnSync(process.execPath, [tool], {
     ...process.env,
     JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_SEARCH_ROOTS: [unrelatedSearchRoot, validSearchRoot].join(path.delimiter),
     JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_REPORT_DIR: multiRootReportDir,
+    JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_INTAKE_ROOT: multiRootIntakeRoot,
     JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_MAX_ENTRIES: "20",
   },
 });

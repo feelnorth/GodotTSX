@@ -33,6 +33,16 @@ npm run doctor:commercial-final-evidence
 - `dependencyRoots`：最终传给原生 JS Runtime 依赖扫描器的真实候选根。
 - `dependencyRootSources`：每个依赖根来自手动环境变量、显式搜索根还是自动发现，并记录识别到的标记。
 - `discoveryLimits`：本次搜索根、最大深度、每个搜索根最大目录数、每个搜索根实际访问目录数、合计访问目录数和是否触达上限。
+- `evidenceIntakeScaffold`：最终外部证据投递脚手架，列出每组证据的输入环境变量、投递目录、期望文件、严格闭合命令和必须出现的运行信号。
+
+证据投递脚手架：
+- 默认根目录为 `.generated-checks`，可通过 `JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_INTAKE_ROOT` 重定向到独立目录。
+- `native-v8-target-evidence/input`：投递 `windows.json`、`android.json`，顶层只放真实证据 JSON；README 和 manifest 放在 `_intake/`，避免被 validator 当作真实证据读取。
+- `native-jsc-target-evidence/input`：投递 `ios.json`、`macos.json`，要求 `runtimeBackend=javascriptcore`、`runtimeKind=embedded-js` 和 TS dispatch smoke。
+- `native-target-platform-evidence/input`：投递 `ios.json`、`macos.json`，要求 `runtimeBackend=quickjs-ng`、`runtimeKind=embedded-js` 和 TS dispatch smoke。
+- `native-runtime-backend-dependencies`：不投递顶层证据 JSON；需要配置 `JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS` 指向真实 V8/JSC SDK 根目录。
+
+脚手架只负责把外部证据边界落到目录和文件上，不代表任何证据组已经闭合。每组仍必须运行对应的严格闭合命令。
 
 发现到 Android V8 或部分 JSC 文件不代表最终商业级闭合。Windows x64 V8、Android V8 目标启动日志、iOS/macOS JavaScriptCore 目标日志、iOS/macOS 原生目标日志仍必须分别通过严格闭合命令验证。
 
