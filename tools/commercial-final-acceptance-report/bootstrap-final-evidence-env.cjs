@@ -86,6 +86,7 @@ function createReport() {
   const suggestedEnvironment = createSuggestedEnvironment(dependencyRoots, dependencyScan);
   const missingExternalEvidence = createMissingEvidence(dependencyScan, targetEvidence);
   const evidenceIntakeScaffold = createEvidenceIntakeScaffold(suggestedEnvironment);
+  const discoveryGuidance = createDiscoveryGuidance(dependencyDiscovery);
 
   return {
     schemaVersion: 1,
@@ -95,6 +96,7 @@ function createReport() {
     dependencyRoots,
     dependencyRootSources: dependencyDiscovery.sources,
     discoveryLimits: dependencyDiscovery.limits,
+    discoveryGuidance,
     suggestedEnvironment,
     dependencyScan,
     targetEvidence,
@@ -180,6 +182,21 @@ function discoverDependencyRoots() {
     roots: sources.map(item => item.root),
     sources,
     limits,
+  };
+}
+
+function createDiscoveryGuidance(discovery) {
+  const truncatedSearchRoots = (discovery.limits.searchRootReports || [])
+    .filter(item => item.truncated)
+    .map(item => item.root);
+  const searchComplete = truncatedSearchRoots.length === 0;
+  return {
+    searchComplete,
+    env: "JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_SEARCH_ROOTS",
+    truncatedSearchRoots,
+    recommendation: searchComplete
+      ? "SDK 自动发现未触达目录预算上限；仍建议在最终验收时显式指定真实 SDK 根目录。"
+      : "SDK 自动发现触达目录预算上限，不能证明未搜索到的目录没有 SDK；请设置显式搜索根指向真实 V8/JSC SDK 根目录或其直接父目录。",
   };
 }
 
@@ -607,11 +624,31 @@ function createDependencyNextActionGroup(report) {
     missingEvidence: report.missingExternalEvidence.filter(item => /SDK|V8 Windows x64|V8 Android arm64-v8a|JavaScriptCore/.test(item) && !/target evidence/.test(item)),
     requiredSignals: group?.requiredSignals || [],
     steps: [
+      ...createDependencyManualEvidenceSteps(report),
       createSetEnvStep("JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS", report.suggestedEnvironment.JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS || "", "指向真实 V8/JSC SDK 根目录。"),
       createRunCommandStep("npm run generate:native-runtime-backend-dependencies", "重新扫描 V8/JSC SDK 依赖。"),
       createRunCommandStep("npm run validate:native-runtime-backend-dependencies-closed", "严格验证 V8 Windows x64、V8 Android arm64-v8a 和 JavaScriptCore 依赖均已闭合。"),
     ],
   };
+}
+
+function createDependencyManualEvidenceSteps(report) {
+  const steps = [];
+  if (report.discoveryGuidance && report.discoveryGuidance.searchComplete === false) {
+    steps.push(createManualEvidenceStep(
+      `${report.discoveryGuidance.recommendation} 环境变量：${report.discoveryGuidance.env}。被截断搜索根：${report.discoveryGuidance.truncatedSearchRoots.join(", ")}。`
+    ));
+  }
+  if (report.dependencyScan.engines?.v8?.requiredTargets?.windowsX64?.dependencyStatus !== "present") {
+    steps.push(createManualEvidenceStep("提供 V8 Windows x64 SDK：必须包含 v8.h、libplatform.h 和 Windows x64 COFF/PE 可链接库，不能使用 win32/x86 V8 库替代。"));
+  }
+  if (report.dependencyScan.engines?.v8?.requiredTargets?.androidArm64?.dependencyStatus !== "present") {
+    steps.push(createManualEvidenceStep("提供 V8 Android arm64-v8a SDK：必须包含 arm64-v8a ar/ELF libv8_monolith.a。"));
+  }
+  if (report.dependencyScan.engines?.javascriptcore?.commercialDependencyReady !== true) {
+    steps.push(createManualEvidenceStep("提供 JavaScriptCore SDK：必须包含 JavaScriptCore.framework、JavaScriptCore.h、JSContextRef.h 和 x64+arm64 Mach-O framework binary。"));
+  }
+  return steps;
 }
 
 function createV8NextActionGroup(report) {
@@ -763,6 +800,8 @@ function renderMarkdown(report) {
     `- 能否通知最终验收：${report.canNotifyFinalAcceptance ? "可以" : "不能通知最终验收"}`,
     `- 依赖根目录：${report.dependencyRoots.length > 0 ? report.dependencyRoots.map(item => `\`${item}\``).join("；") : "未发现"}`,
     `- SDK 自动发现边界：深度 ${report.discoveryLimits.maxDepth}，每个搜索根最多 ${report.discoveryLimits.maxEntries} 个目录，本次合计访问 ${report.discoveryLimits.entriesVisited} 个目录${report.discoveryLimits.truncated ? "，至少一个搜索根已达到上限" : ""}`,
+    `- SDK 搜索是否完整：${report.discoveryGuidance.searchComplete ? "是" : "否"}`,
+    `- SDK 搜索建议：${report.discoveryGuidance.recommendation}`,
     "",
     "## 依赖根来源",
     "",

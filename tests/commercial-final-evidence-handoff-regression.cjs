@@ -230,6 +230,9 @@ function assertDependencyBootstrapSummary() {
   assert.ok(boundary.bootstrap.dependencyScan, "dependency bootstrap summary must include dependency scan.");
   assert.ok(boundary.bootstrap.dependencyScan.v8, "dependency bootstrap summary must include V8 scan.");
   assert.ok(boundary.bootstrap.dependencyScan.javascriptcore, "dependency bootstrap summary must include JavaScriptCore scan.");
+  assert.ok(boundary.bootstrap.discoveryGuidance, "dependency bootstrap summary must include SDK discovery guidance.");
+  assert.equal(boundary.bootstrap.discoveryGuidance.env, "JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_SEARCH_ROOTS");
+  assert.match(boundary.bootstrap.discoveryGuidance.recommendation, /SDK 自动发现|显式搜索根/);
   assert.ok(
     ["present", "missing"].includes(boundary.bootstrap.dependencyScan.v8.requiredTargets.windowsX64.dependencyStatus),
     "dependency bootstrap summary must expose Windows x64 V8 status.",

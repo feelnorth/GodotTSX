@@ -144,6 +144,9 @@ const v8NextAction = nextActions.groups.find(group => group.id === "native-v8-ta
 assert.ok(v8NextAction.steps.some(step => step.kind === "manual-evidence" && /windows\.json/.test(step.description)));
 assert.ok(v8NextAction.steps.some(step => step.kind === "manual-evidence" && /android\.json/.test(step.description)));
 assert.ok(v8NextAction.steps.some(step => step.kind === "run-command" && step.command === "npm run validate:native-v8-target-evidence-closed"));
+const dependencyNextAction = nextActions.groups.find(group => group.id === "native-runtime-backend-dependencies");
+assert.ok(dependencyNextAction.steps.some(step => step.kind === "manual-evidence" && /V8 Windows x64 SDK/.test(step.description)));
+assert.ok(dependencyNextAction.steps.some(step => step.kind === "manual-evidence" && /JavaScriptCore SDK/.test(step.description)));
 assert.match(nextActionsMarkdown, /最终商业证据下一步执行计划/);
 assert.match(nextActionsMarkdown, /不能通知最终验收/);
 assert.match(nextActionsMarkdown, /授权 Android 设备/);
@@ -301,6 +304,7 @@ if (multiRootResult.stdout) process.stdout.write(multiRootResult.stdout);
 if (multiRootResult.stderr) process.stderr.write(multiRootResult.stderr);
 assert.equal(multiRootResult.status, 0, multiRootResult.stderr || multiRootResult.stdout);
 const multiRootReport = readJson(path.join(multiRootReportDir, "final-evidence-bootstrap.json"));
+const multiRootNextActions = readJson(path.join(multiRootReportDir, "final-evidence-next-actions.json"));
 assert.deepEqual(multiRootReport.dependencyRoots, [multiRootSdkRoot]);
 assert.deepEqual(
   multiRootReport.discoveryLimits.searchRootReports.map(item => item.root),
@@ -308,6 +312,19 @@ assert.deepEqual(
 );
 assert.equal(multiRootReport.discoveryLimits.searchRootReports[0].truncated, true);
 assert.equal(multiRootReport.discoveryLimits.searchRootReports[1].truncated, false);
+assert.equal(multiRootReport.discoveryGuidance.searchComplete, false);
+assert.deepEqual(multiRootReport.discoveryGuidance.truncatedSearchRoots, [unrelatedSearchRoot]);
+assert.equal(
+  multiRootReport.discoveryGuidance.env,
+  "JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_SEARCH_ROOTS",
+);
+assert.match(multiRootReport.discoveryGuidance.recommendation, /显式搜索根/);
+assert.ok(
+  multiRootNextActions.groups
+    .find(group => group.id === "native-runtime-backend-dependencies")
+    .steps.some(step => step.kind === "manual-evidence" && /JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_SEARCH_ROOTS/.test(step.description)),
+  "next actions must tell the user how to remove truncated SDK discovery ambiguity.",
+);
 
 console.log("Commercial final evidence bootstrap regression passed.");
 

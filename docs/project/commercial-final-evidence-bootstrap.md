@@ -36,6 +36,7 @@ npm run doctor:commercial-final-evidence
 - `dependencyRoots`：最终传给原生 JS Runtime 依赖扫描器的真实候选根。
 - `dependencyRootSources`：每个依赖根来自手动环境变量、显式搜索根还是自动发现，并记录识别到的标记。
 - `discoveryLimits`：本次搜索根、最大深度、每个搜索根最大目录数、每个搜索根实际访问目录数、合计访问目录数和是否触达上限。
+- `discoveryGuidance`：SDK 自动发现是否触达目录预算上限，以及是否需要设置 `JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_SEARCH_ROOTS` 指向真实 V8/JSC SDK 根目录或直接父目录。
 - `evidenceIntakeScaffold`：最终外部证据投递脚手架，列出每组证据的输入环境变量、投递目录、期望文件、严格闭合命令和必须出现的运行信号。
 
 生成的 `final-evidence-next-actions.*` 会记录同一份下一步执行计划：

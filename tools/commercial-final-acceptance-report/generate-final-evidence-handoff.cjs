@@ -248,6 +248,7 @@ function createBootstrapBoundary(id, bootstrap) {
     case "native-runtime-backend-dependencies":
       return {
         dependencyRoots: normalizeList(bootstrap.dependencyRoots),
+        discoveryGuidance: createDiscoveryGuidanceSummary(bootstrap.discoveryGuidance),
         dependencyScan: createDependencyScanSummary(bootstrap.dependencyScan),
         missingExternalEvidence: normalizeList(bootstrap.missingExternalEvidence)
           .filter(item => /SDK|V8 Windows x64|V8 Android arm64-v8a|JavaScriptCore/.test(item) && !/target evidence/.test(item)),
@@ -292,6 +293,15 @@ function createDependencyScanSummary(scan) {
       dependencyStatus: javascriptcore.dependencyStatus || "",
       commercialDependencyReady: javascriptcore.commercialDependencyReady === true,
     },
+  };
+}
+
+function createDiscoveryGuidanceSummary(guidance) {
+  return {
+    searchComplete: guidance?.searchComplete === true,
+    env: guidance?.env || "JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_SEARCH_ROOTS",
+    truncatedSearchRoots: normalizeList(guidance?.truncatedSearchRoots),
+    recommendation: guidance?.recommendation || "",
   };
 }
 
@@ -429,6 +439,8 @@ function renderBootstrapSummary(boundary) {
     const jsc = bootstrap.dependencyScan.javascriptcore;
     return [
       `依赖根：${formatList((bootstrap.dependencyRoots || []).map(item => `\`${item}\``))}`,
+      `SDK 搜索完整：${bootstrap.discoveryGuidance?.searchComplete ? "是" : "否"}`,
+      `SDK 搜索建议：${bootstrap.discoveryGuidance?.recommendation || "-"}`,
       `V8 Windows x64：${v8.requiredTargets.windowsX64.dependencyStatus}`,
       `V8 Android arm64-v8a：${v8.requiredTargets.androidArm64.dependencyStatus}`,
       `JavaScriptCore：${jsc.dependencyStatus}`,
