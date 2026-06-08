@@ -31,6 +31,11 @@ assert.equal(report.schemaVersion, 1);
 assert.equal(report.generatedBy, "tools/native-runtime-backend-dependencies/scan-native-runtime-backend-dependencies.cjs");
 assert.equal(report.finalCommercialDependencyClosed, false);
 assert.deepEqual(report.blockingMissingEngines, ["v8", "javascriptcore"]);
+assert.ok(Array.isArray(report.scanRoots), "dependency report must expose scanned roots.");
+assert.deepEqual(report.scanRoots.filter(item => item.kind === "default-third-party").map(item => item.path), [
+  "native/jsbradge_runtime/third_party",
+]);
+assert.equal(report.scanRoots.find(item => item.kind === "default-third-party").exists, true);
 
 assert.equal(report.engines["quickjs-ng"].dependencyStatus, "present");
 assert.equal(report.engines["quickjs-ng"].commercialDependencyReady, true);
@@ -76,6 +81,13 @@ const externalReport = JSON.parse(
 );
 assert.equal(externalReport.engines.v8.dependencyStatus, "present");
 assert.equal(externalReport.engines.v8.commercialDependencyReady, true);
+assert.ok(
+  externalReport.scanRoots.some(item =>
+    item.kind === "configured" &&
+    item.path === externalRoot.replace(/\\/g, "/") &&
+    item.exists === true),
+  "external dependency report must identify configured SDK scan root.",
+);
 assert.match(externalReport.engines.v8.evidence.headers.join("\n"), /v8\.h/);
 assert.match(externalReport.engines.v8.evidence.headers.join("\n"), /libplatform\.h/);
 assert.match(externalReport.engines.v8.evidence.libraries.join("\n"), /v8\.dll\.lib/);
@@ -263,6 +275,8 @@ assert.match(markdown, /V8/);
 assert.match(markdown, /JavaScriptCore/);
 assert.match(markdown, /JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS/);
 assert.match(markdown, /JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_REPORT_DIR/);
+assert.match(markdown, /扫描根目录/);
+assert.match(markdown, /native\/jsbradge_runtime\/third_party/);
 assert.match(markdown, /不是商业可选后端/);
 assert.doesNotMatch(markdown, /V8 已完成|JavaScriptCore 已完成|完整最终商业级全平台闭合/);
 

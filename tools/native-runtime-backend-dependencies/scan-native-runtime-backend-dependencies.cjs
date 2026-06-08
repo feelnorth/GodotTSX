@@ -37,6 +37,7 @@ function createReport() {
   return {
     schemaVersion: 1,
     generatedBy: "tools/native-runtime-backend-dependencies/scan-native-runtime-backend-dependencies.cjs",
+    scanRoots: dependencyScanRoots(),
     finalCommercialDependencyClosed: Object.values(engines).every(engine => engine.commercialDependencyReady),
     blockingMissingEngines: Object.entries(engines)
       .filter(([, engine]) => !engine.commercialDependencyReady)
@@ -437,6 +438,10 @@ function renderMarkdown(model) {
     "- JavaScriptCore 缺少目标 Apple 平台 framework/link 证据时，不是商业可选后端。",
     "- 不得因为 Puerts 参考目录存在 V8/QuickJS 实现，就声明 JsBradge 已完成对应后端。",
     "",
+    "## 扫描根目录",
+    "",
+    ...model.scanRoots.map(item => `- ${item.kind}: \`${item.path}\`，存在：${item.exists ? "是" : "否"}`),
+    "",
   ].join("\n");
 }
 
@@ -483,13 +488,29 @@ function listFiles(dir) {
 }
 
 function dependencyRoots() {
+  return dependencyScanRoots().map(item => item.absolutePath);
+}
+
+function dependencyScanRoots() {
   const defaultRoot = path.join(root, "native", "jsbradge_runtime", "third_party");
   const configured = String(process.env.JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS || "")
     .split(path.delimiter)
     .map(entry => entry.trim())
     .filter(Boolean)
     .map(entry => path.resolve(entry));
-  return [...new Set([defaultRoot, ...configured])];
+  const roots = [];
+  for (const absolutePath of [defaultRoot, ...configured]) {
+    if (roots.some(item => item.absolutePath === absolutePath)) {
+      continue;
+    }
+    roots.push({
+      kind: absolutePath === defaultRoot ? "default-third-party" : "configured",
+      path: relative(absolutePath),
+      absolutePath,
+      exists: fs.existsSync(absolutePath),
+    });
+  }
+  return roots;
 }
 
 function relativeIfExists(filePath) {
