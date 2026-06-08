@@ -37,6 +37,8 @@ const result = childProcess.spawnSync(process.execPath, [preflight], {
 
 assert.notEqual(result.status, 0, "preflight must fail when required evidence inputs are not configured.");
 const output = `${result.stdout}\n${result.stderr}`;
+const mojibakePattern = createMojibakePattern();
+assert.doesNotMatch(output, mojibakePattern, "preflight console output must be readable Chinese without mojibake.");
 assert.match(output, /最终商业证据预检未通过/);
 assert.match(output, /JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS/);
 assert.match(output, /JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_REPORT_DIR/);
@@ -66,6 +68,9 @@ assert.doesNotMatch(output, /最终商业证据预检已通过/);
 assert.ok(fs.existsSync(reportJsonPath), "preflight JSON report must be generated.");
 assert.ok(fs.existsSync(reportMarkdownPath), "preflight Markdown report must be generated.");
 const report = JSON.parse(fs.readFileSync(reportJsonPath, "utf8"));
+const markdown = fs.readFileSync(reportMarkdownPath, "utf8");
+const reportText = `${JSON.stringify(report)}\n${markdown}`;
+assert.doesNotMatch(reportText, mojibakePattern, "preflight reports must be readable Chinese without mojibake.");
 assert.equal(report.schemaVersion, 1);
 assert.equal(report.generatedBy, "tools/commercial-final-acceptance-report/preflight-final-evidence-package.cjs");
 assert.equal(report.ok, false);
@@ -75,7 +80,6 @@ assert.ok(report.groups.some(group =>
   group.status === "missing-inputs" &&
   group.missingInputs.some(input => input.name === "JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR")
 ));
-const markdown = fs.readFileSync(reportMarkdownPath, "utf8");
 assert.match(markdown, /# 最终商业证据预检报告/);
 assert.match(markdown, /预检通过：否/);
 assert.match(markdown, /native-v8-target-evidence/);
@@ -83,3 +87,29 @@ assert.match(markdown, /JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR/);
 assert.match(markdown, /npm run validate:commercial-final-evidence-package/);
 
 console.log("Commercial final evidence preflight regression passed.");
+
+function createMojibakePattern() {
+  return new RegExp([
+    "\\u951b",
+    "\\u9286",
+    "\\u9429",
+    "\\u935f",
+    "\\u95c2",
+    "\\u7039",
+    "\\u6d93",
+    "\\u4e40",
+    "\\u4e7a",
+    "\\u4e64",
+    "\\u20ac\\?",
+    "\\u93c8",
+    "\\u7f01",
+    "\\u59ab",
+    "\\u6960",
+    "\\u93b9",
+    "\\u95ab",
+    "\\u935a",
+    "\\u6e1a",
+    "\\u9367",
+    "\\u6ad2",
+  ].join("|"), "u");
+}
