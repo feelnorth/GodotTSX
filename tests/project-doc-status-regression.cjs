@@ -15,6 +15,7 @@ const documents = {
   wechatBridgePlan: read("docs/project/wechat-js-bridge-plan.md"),
   nativeRuntimeBackendContract: read("docs/project/native-runtime-backend-extension-contract.md"),
   nativeRuntimeDependencyReport: read(".generated-checks/native-runtime-backend-dependencies/native-runtime-backend-dependencies.md"),
+  superpowersOpenPlanStatus: read("docs/project/superpowers-open-plan-status.md"),
   godotTsCommercialDevPlan: read("docs/superpowers/plans/2026-06-04-godot-ts-commercial-dev-workflow.md"),
   godotEditorCommercialAuthoringFlowPlan: read("docs/superpowers/plans/2026-06-04-godot-editor-commercial-authoring-flow.md"),
   godotTsEditorDebuggerCommercializationPlan: read("docs/superpowers/plans/2026-06-05-godot-ts-editor-debugger-commercialization.md"),
@@ -97,6 +98,21 @@ assert.match(documents.wechatBridgePlan, /V8\/JSC 依赖与目标运行证据/);
 
 assert.match(documents.nativeRuntimeBackendContract, /# 原生 JS Runtime 后端扩展契约/);
 assert.match(documents.nativeRuntimeDependencyReport, /# 原生 JS Runtime 后端依赖探测报告/);
+assert.match(documents.superpowersOpenPlanStatus, /# Superpowers 剩余开放计划状态台账/);
+assert.match(documents.superpowersOpenPlanStatus, /npm run validate:commercial-final-closure/);
+assert.match(documents.superpowersOpenPlanStatus, /外部证据阻断/);
+assert.match(documents.superpowersOpenPlanStatus, /可继续收敛/);
+for (const planFile of [
+  "2026-06-01-commercial-ts-authoring-experience.md",
+  "2026-06-01-godot-embedded-js-runtime.md",
+  "2026-06-01-godot-ts-script-language.md",
+  "2026-06-02-commercial-renderer-acceptance-calibration.md",
+  "2026-06-02-douyin-renderer-runtime-evidence.md",
+  "2026-06-03-commercial-startup-diagnostics.md",
+  "2026-06-03-puerts-strict-commercial-implementation.md",
+]) {
+  assert.match(documents.superpowersOpenPlanStatus, new RegExp(planFile.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+}
 assert.doesNotMatch(documents.readme, /窄业务命令 demo/);
 assert.doesNotMatch(documents.readme, /demo 已能/);
 assert.match(documents.readme, /商业化可用 SDK 工程/);
