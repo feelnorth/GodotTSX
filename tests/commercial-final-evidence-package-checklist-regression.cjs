@@ -59,6 +59,8 @@ assert.equal(dependencyGroup.strictClosureCommand, "npm run validate:native-runt
 assert.match(dependencyGroup.acceptanceCriterion, /V8\/JSC/);
 assert.match(dependencyGroup.acceptanceCriterion, /Windows x64/);
 assert.match(dependencyGroup.acceptanceCriterion, /Android arm64-v8a/);
+assert.match(dependencyGroup.acceptanceCriterion, /COFF\/PE/);
+assert.match(dependencyGroup.acceptanceCriterion, /Mach-O/);
 
 const v8Group = checklist.requiredEvidenceGroups.find(group => group.id === "native-v8-target-evidence");
 assert.ok(v8Group.requiredInputs.includes("JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR"));
@@ -67,6 +69,8 @@ assert.deepEqual(v8Group.requiredPlatforms, ["windows", "android"]);
 assert.ok(v8Group.requiredCommands.includes("npm run collect:native-v8-target-evidence"));
 assert.match(v8Group.acceptanceCriterion, /targetArchitecture=x64/);
 assert.match(v8Group.acceptanceCriterion, /targetArchitecture=arm64-v8a/);
+assert.match(v8Group.acceptanceCriterion, /COFF\/PE/);
+assert.match(v8Group.acceptanceCriterion, /ar\/ELF/);
 
 const targetGroup = checklist.requiredEvidenceGroups.find(group => group.id === "native-target-platform-evidence");
 assert.ok(targetGroup.requiredInputs.includes("JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR"));
@@ -75,6 +79,8 @@ assert.deepEqual(targetGroup.requiredPlatforms, ["ios", "macos"]);
 assert.ok(targetGroup.requiredCommands.includes("npm run collect:native-target-platform-evidence"));
 assert.match(targetGroup.acceptanceCriterion, /targetArchitecture=arm64/);
 assert.match(targetGroup.acceptanceCriterion, /targetArchitecture=universal/);
+assert.match(targetGroup.acceptanceCriterion, /\.app/);
+assert.match(targetGroup.acceptanceCriterion, /Mach-O/);
 
 const markdown = fs.readFileSync(path.join(root, checklistMarkdownPath), "utf8");
 const checklistText = `${JSON.stringify(checklist)}\n${markdown}`;
@@ -91,6 +97,10 @@ assert.match(markdown, /targetArchitecture=x64/);
 assert.match(markdown, /targetArchitecture=arm64-v8a/);
 assert.match(markdown, /targetArchitecture=arm64/);
 assert.match(markdown, /targetArchitecture=universal/);
+assert.match(markdown, /COFF\/PE/);
+assert.match(markdown, /ar\/ELF/);
+assert.match(markdown, /\.app/);
+assert.match(markdown, /Mach-O/);
 assert.match(markdown, /npm run preflight:commercial-final-evidence-package/);
 assert.match(markdown, /npm run validate:commercial-final-evidence-package/);
 assert.match(markdown, /npm run validate:commercial-final-closure/);
