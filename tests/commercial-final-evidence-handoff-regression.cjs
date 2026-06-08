@@ -83,6 +83,7 @@ for (const command of [
 
 assertBoundary("native-runtime-backend-dependencies", {
   inputs: ["JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS"],
+  optionalInputs: ["JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_REPORT_DIR"],
   platforms: ["windows", "android", "ios", "macos"],
   commands: ["npm run validate:native-runtime-backend-dependencies-closed"],
   text: /V8\/JSC|SDK|JavaScriptCore/,
@@ -110,6 +111,7 @@ assert.match(markdown, /# 最终商业证据交接包/);
 assert.match(markdown, /当前不能通知最终验收/);
 assert.match(markdown, /自动门禁/);
 assert.match(markdown, /人工\/外部证据边界/);
+assert.match(markdown, /可选输入/);
 assert.match(markdown, /确认最终报告、阻断诊断和证据交接包对应当前提交/);
 assert.match(markdown, /native-v8-target-evidence/);
 assert.match(markdown, /native-jsc-target-evidence/);
@@ -124,6 +126,10 @@ function assertBoundary(id, expected) {
   assert.equal(boundary.requiresExternalEvidence, true, `${id} must require external evidence.`);
   for (const input of expected.inputs) {
     assert.ok(boundary.requiredInputs.includes(input), `${id} must include required input ${input}`);
+  }
+  for (const input of expected.optionalInputs || []) {
+    assert.ok(boundary.optionalInputs.includes(input), `${id} must include optional input ${input}`);
+    assert.ok(!boundary.requiredInputs.includes(input), `${id} must not treat optional input ${input} as required.`);
   }
   for (const platform of expected.platforms) {
     assert.ok(boundary.requiredPlatforms.includes(platform), `${id} must include platform ${platform}`);

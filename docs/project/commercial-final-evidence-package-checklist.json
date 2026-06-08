@@ -32,7 +32,9 @@
       "id": "native-runtime-backend-dependencies",
       "title": "原生 JS Runtime 后端依赖",
       "requiredInputs": [
-        "JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS",
+        "JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS"
+      ],
+      "optionalInputs": [
         "JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_REPORT_DIR"
       ],
       "requiredPlatforms": [

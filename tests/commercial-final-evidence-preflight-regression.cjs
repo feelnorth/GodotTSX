@@ -12,8 +12,10 @@ const packageJson = JSON.parse(fs.readFileSync(path.join(root, "package.json"), 
 const preflight = path.join(root, "tools", "commercial-final-acceptance-report", "preflight-final-evidence-package.cjs");
 const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-final-evidence-preflight-"));
 const reportDir = path.join(tmpRoot, "report");
+const dependencyRoot = path.join(tmpRoot, "dependency-root");
 const reportJsonPath = path.join(reportDir, "final-evidence-preflight.json");
 const reportMarkdownPath = path.join(reportDir, "final-evidence-preflight.md");
+fs.mkdirSync(dependencyRoot, { recursive: true });
 
 assert.equal(
   packageJson.scripts["preflight:commercial-final-evidence-package"],
@@ -26,7 +28,7 @@ const result = childProcess.spawnSync(process.execPath, [preflight], {
   encoding: "utf8",
   env: {
     ...process.env,
-    JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS: "",
+    JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS: dependencyRoot,
     JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_REPORT_DIR: "",
     JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR: "",
     JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR: "",
@@ -40,8 +42,7 @@ const output = `${result.stdout}\n${result.stderr}`;
 const mojibakePattern = createMojibakePattern();
 assert.doesNotMatch(output, mojibakePattern, "preflight console output must be readable Chinese without mojibake.");
 assert.match(output, /最终商业证据预检未通过/);
-assert.match(output, /JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS/);
-assert.match(output, /JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_REPORT_DIR/);
+assert.doesNotMatch(output, /缺少或路径不可用：JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_REPORT_DIR/);
 assert.match(output, /JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR/);
 assert.match(output, /JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR/);
 assert.match(output, /JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR/);
@@ -75,6 +76,13 @@ assert.equal(report.schemaVersion, 1);
 assert.equal(report.generatedBy, "tools/commercial-final-acceptance-report/preflight-final-evidence-package.cjs");
 assert.equal(report.ok, false);
 assert.ok(report.groups.some(group => group.id === "current-baseline-manual-recheck" && group.status === "closed"));
+assert.ok(report.groups.some(group =>
+  group.id === "native-runtime-backend-dependencies" &&
+  group.status === "ready" &&
+  group.inputs.some(input => input.name === "JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS" && input.required === true) &&
+  group.optionalInputs.some(input => input.name === "JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_REPORT_DIR" && input.required === false) &&
+  !group.missingInputs.some(input => input.name === "JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_REPORT_DIR")
+));
 assert.ok(report.groups.some(group =>
   group.id === "native-v8-target-evidence" &&
   group.status === "missing-inputs" &&

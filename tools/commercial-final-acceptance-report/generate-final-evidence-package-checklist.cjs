@@ -56,6 +56,8 @@ function createChecklist() {
         title: "原生 JS Runtime 后端依赖",
         requiredInputs: [
           "JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS",
+        ],
+        optionalInputs: [
           "JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_REPORT_DIR",
         ],
         requiredPlatforms: ["windows", "android", "ios", "macos"],
@@ -137,12 +139,13 @@ function renderMarkdown(model) {
     "",
     "## 证据分组",
     "",
-    "| 证据组 | 平台 | 输入 | 采集/验证命令 | 严格闭合命令 | 验收标准 |",
-    "| --- | --- | --- | --- | --- | --- |",
+    "| 证据组 | 平台 | 必填输入 | 可选输入 | 采集/验证命令 | 严格闭合命令 | 验收标准 |",
+    "| --- | --- | --- | --- | --- | --- | --- |",
     ...model.requiredEvidenceGroups.map(group => [
       `| \`${group.id}\``,
       group.requiredPlatforms.join(", "),
       group.requiredInputs.map(input => `\`${input}\``).join("<br>"),
+      (group.optionalInputs || []).map(input => `\`${input}\``).join("<br>") || "-",
       group.requiredCommands.map(command => `\`${command}\``).join("<br>"),
       `\`${group.strictClosureCommand}\``,
       group.acceptanceCriterion,

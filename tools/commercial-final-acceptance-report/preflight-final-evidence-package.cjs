@@ -26,6 +26,8 @@ const requirements = [
     id: "native-runtime-backend-dependencies",
     inputs: [
       "JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS",
+    ],
+    optionalInputs: [
       "JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_REPORT_DIR",
     ],
     commands: [
@@ -114,13 +116,15 @@ console.error("- 最终证据包验证：npm run validate:commercial-final-evide
 process.exit(1);
 
 function inspectRequirement(requirement) {
-  const inputStates = requirement.inputs.map(name => inspectInput(name));
+  const inputStates = requirement.inputs.map(name => inspectInput(name, true));
+  const optionalInputStates = (requirement.optionalInputs || []).map(name => inspectInput(name, false));
   const missingInputs = inputStates.filter(input => !input.ok);
   return {
     id: requirement.id,
     ok: missingInputs.length === 0,
     status: missingInputs.length === 0 ? "ready" : "missing-inputs",
     inputs: inputStates,
+    optionalInputs: optionalInputStates,
     missingInputs,
     commands: requirement.commands,
     acceptanceCriterion: requirement.acceptanceCriterion,
@@ -140,19 +144,21 @@ function inspectCurrentBaselineManualRecheck(requirement) {
     ok,
     status: ok ? "closed" : "not-closed",
     inputs: [],
+    optionalInputs: [],
     missingInputs: [],
     commands: requirement.commands,
     acceptanceCriterion: requirement.acceptanceCriterion,
   };
 }
 
-function inspectInput(name) {
+function inspectInput(name, required) {
   const value = process.env[name] ?? "";
   const parts = splitInputPaths(value);
   const existingParts = parts.filter(item => fs.existsSync(resolveMaybeRelative(item)));
   return {
     name,
     value,
+    required,
     ok: parts.length > 0 && existingParts.length === parts.length,
     paths: parts,
     existingPaths: existingParts,
@@ -181,11 +187,12 @@ function renderMarkdown(report) {
     "",
     `预检通过：${report.ok ? "是" : "否"}`,
     "",
-    "| 证据组 | 状态 | 缺失输入 | 验收标准 |",
-    "| --- | --- | --- | --- |",
+    "| 证据组 | 状态 | 缺失必填输入 | 可选输入 | 验收标准 |",
+    "| --- | --- | --- | --- | --- |",
     ...report.groups.map(group => {
       const missing = group.missingInputs.map(input => input.name).join("<br>") || "无";
-      return `| \`${group.id}\` | ${group.status} | ${missing} | ${group.acceptanceCriterion} |`;
+      const optional = (group.optionalInputs || []).map(input => input.name).join("<br>") || "无";
+      return `| \`${group.id}\` | ${group.status} | ${missing} | ${optional} | ${group.acceptanceCriterion} |`;
     }),
     "",
     "## 下一步命令",

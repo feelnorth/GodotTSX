@@ -60,6 +60,11 @@ assert.match(manualRecheckGroup.acceptanceCriterion, /人工复核清单/);
 
 const dependencyGroup = checklist.requiredEvidenceGroups.find(group => group.id === "native-runtime-backend-dependencies");
 assert.ok(dependencyGroup.requiredInputs.includes("JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS"));
+assert.ok(!dependencyGroup.requiredInputs.includes("JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_REPORT_DIR"));
+assert.ok(
+  dependencyGroup.optionalInputs.includes("JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_REPORT_DIR"),
+  "runtime dependency report output directory must be optional because the scanner has a default report path.",
+);
 assert.equal(dependencyGroup.strictClosureCommand, "npm run validate:native-runtime-backend-dependencies-closed");
 assert.match(dependencyGroup.acceptanceCriterion, /V8\/JSC/);
 assert.match(dependencyGroup.acceptanceCriterion, /Windows x64/);
@@ -116,6 +121,8 @@ assert.doesNotMatch(checklistText, mojibakePattern, "final evidence package chec
 assert.match(markdown, /# 最终商业证据包清单/);
 assert.match(markdown, /current-baseline-manual-recheck/);
 assert.match(markdown, /native-runtime-backend-dependencies/);
+assert.match(markdown, /可选输入/);
+assert.match(markdown, /JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_REPORT_DIR/);
 assert.match(markdown, /native-v8-target-evidence/);
 assert.match(markdown, /npm run collect:native-v8-windows-target-evidence/);
 assert.match(markdown, /npm run collect:native-v8-android-device-evidence/);
