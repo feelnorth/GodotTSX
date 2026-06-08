@@ -4,6 +4,7 @@
 const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
+const zlib = require("node:zlib");
 
 const root = path.resolve(__dirname, "..", "..");
 const templatePath = path.join(root, "docs", "project", "native-target-platform-evidence-template.json");
@@ -242,8 +243,9 @@ function scanZipMachOArchitectures(filePath) {
       break;
     }
 
-    if (compressionMethod === 0) {
-      const entryArchitectures = readMachOArchitectures(buffer.subarray(dataOffset, nextOffset));
+    const entryData = readZipEntryData(buffer.subarray(dataOffset, nextOffset), compressionMethod);
+    if (entryData) {
+      const entryArchitectures = readMachOArchitectures(entryData);
       for (const architecture of entryArchitectures) {
         architectures.add(architecture);
       }
@@ -253,6 +255,20 @@ function scanZipMachOArchitectures(filePath) {
   }
 
   return architectures;
+}
+
+function readZipEntryData(data, compressionMethod) {
+  if (compressionMethod === 0) {
+    return data;
+  }
+  if (compressionMethod === 8) {
+    try {
+      return zlib.inflateRawSync(data);
+    } catch {
+      return null;
+    }
+  }
+  return null;
 }
 
 function readMachOArchitectures(buffer) {

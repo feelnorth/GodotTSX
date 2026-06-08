@@ -6,6 +6,7 @@ const childProcess = require("node:child_process");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
+const zlib = require("node:zlib");
 
 const root = path.resolve(__dirname, "..");
 const packageJson = readJson("package.json");
@@ -333,18 +334,19 @@ function writeZipFixture(filePath, entries) {
   const chunks = [];
   for (const [name, data] of entries) {
     const nameBuffer = Buffer.from(name);
+    const compressedData = zlib.deflateRawSync(data);
     const header = Buffer.alloc(30);
     header.writeUInt32LE(0x04034b50, 0);
     header.writeUInt16LE(20, 4);
     header.writeUInt16LE(0, 6);
-    header.writeUInt16LE(0, 8);
+    header.writeUInt16LE(8, 8);
     header.writeUInt32LE(0, 10);
     header.writeUInt32LE(0, 14);
-    header.writeUInt32LE(data.length, 18);
+    header.writeUInt32LE(compressedData.length, 18);
     header.writeUInt32LE(data.length, 22);
     header.writeUInt16LE(nameBuffer.length, 26);
     header.writeUInt16LE(0, 28);
-    chunks.push(header, nameBuffer, data);
+    chunks.push(header, nameBuffer, compressedData);
   }
   fs.writeFileSync(filePath, Buffer.concat(chunks));
 }
