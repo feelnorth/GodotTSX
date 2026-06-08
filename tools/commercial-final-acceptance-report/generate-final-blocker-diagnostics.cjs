@@ -12,6 +12,7 @@ const finalReportJsonPath = path.join(root, ".generated-checks", "commercial-fin
 const outputDir = path.join(root, ".generated-checks", "commercial-final-acceptance");
 const outputJsonPath = path.join(outputDir, "commercial-final-blocker-diagnostics.json");
 const outputMarkdownPath = path.join(outputDir, "commercial-final-blocker-diagnostics.md");
+const targetEvidenceSourceAuditRequirement = "sourceAudit：evidence JSON 必须包含 sourceAudit.collectedBy、sourceAudit.artifactSha256、sourceAudit.startupLogSha256 和 sourceAudit.startupLogBytes，验证器会重新计算 artifact 与启动日志 hash。";
 
 main();
 
@@ -161,6 +162,7 @@ function createV8TargetBlocker(finalReport) {
     missing.push("Android V8 target launch log：需要 runtimeBackend=v8、runtimeKind=embedded-js、TS dispatch smoke 和 arm64-v8a runtime artifact。");
   }
   missing.push(renderTsDispatchSmokeRequirement());
+  missing.push(targetEvidenceSourceAuditRequirement);
   return {
     id: "native-v8-target-evidence",
     closed: report?.finalV8TargetEvidenceClosed === true,
@@ -184,6 +186,7 @@ function createJscTargetBlocker(finalReport) {
     missing.push("macOS JavaScriptCore target launch log：需要目标机器启动记录、runtimeBackend=javascriptcore、runtimeKind=embedded-js 和 TS dispatch smoke。");
   }
   missing.push("runtimeBackend=javascriptcore：日志必须证明没有静默回退到 quickjs-ng 或其他后端。");
+  missing.push(targetEvidenceSourceAuditRequirement);
   return {
     id: "native-jsc-target-evidence",
     closed: report?.finalJscTargetEvidenceClosed === true,
@@ -207,6 +210,7 @@ function createNativeTargetPlatformBlocker(finalReport) {
   if (report?.platforms?.macos?.closed !== true) {
     missing.push("macOS target-machine evidence：需要 .zip、x64+arm64 universal Mach-O、目标机器启动日志和 TS dispatch smoke。");
   }
+  missing.push(targetEvidenceSourceAuditRequirement);
   return {
     id: "native-target-platform-evidence",
     closed: report?.finalNativeTargetEvidenceClosed === true,

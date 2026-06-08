@@ -66,6 +66,9 @@ assertBlocker(report, "native-v8-target-evidence", [
   "Windows V8 target launch log",
   "Android V8 target launch log",
   "TS dispatch smoke",
+  "sourceAudit.collectedBy",
+  "sourceAudit.artifactSha256",
+  "sourceAudit.startupLogSha256",
 ], [
   "npm run collect:native-v8-windows-target-evidence",
   "npm run collect:native-v8-android-device-evidence",
@@ -74,6 +77,9 @@ assertBlocker(report, "native-jsc-target-evidence", [
   "iOS JavaScriptCore target launch log",
   "macOS JavaScriptCore target launch log",
   "runtimeBackend=javascriptcore",
+  "sourceAudit.collectedBy",
+  "sourceAudit.artifactSha256",
+  "sourceAudit.startupLogSha256",
 ], [
   "npm run collect:native-jsc-ios-target-evidence",
   "npm run collect:native-jsc-macos-target-evidence",
@@ -83,6 +89,9 @@ assertBlocker(report, "native-target-platform-evidence", [
   "macOS target-machine evidence",
   "runtimeBackend=quickjs-ng",
   "runtimeKind=embedded-js",
+  "sourceAudit.collectedBy",
+  "sourceAudit.artifactSha256",
+  "sourceAudit.startupLogSha256",
 ], [
   "npm run collect:native-target-ios-evidence",
   "npm run collect:native-target-macos-evidence",
@@ -97,6 +106,9 @@ assert.match(markdown, /native-target-platform-evidence/);
 assert.match(markdown, /runtimeBackend=javascriptcore/);
 assert.match(markdown, /runtimeBackend=quickjs-ng/);
 assert.match(markdown, /runtimeKind=embedded-js/);
+assert.match(markdown, /sourceAudit\.collectedBy/);
+assert.match(markdown, /sourceAudit\.artifactSha256/);
+assert.match(markdown, /sourceAudit\.startupLogSha256/);
 assert.match(markdown, /npm run collect:native-jsc-ios-target-evidence/);
 assert.doesNotMatch(markdown, /\| \|$/m, "blocker diagnostics markdown tables must not render trailing empty columns.");
 assert.doesNotMatch(markdown, /可以最终验收|完整商业级已闭合|demo|MVP/i);
