@@ -1,0 +1,105 @@
+#!/usr/bin/env node
+"use strict";
+
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const root = path.resolve(__dirname, "..");
+const packageJson = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
+const runbookPath = path.join(root, "docs", "project", "commercial-final-evidence-runbook.md");
+
+assert.equal(
+  packageJson.scripts["test:commercial-final-evidence-runbook"],
+  "node tests/commercial-final-evidence-runbook-regression.cjs",
+);
+assert.match(
+  packageJson.scripts["test:commercial"],
+  /npm run test:commercial-final-evidence-runbook/,
+  "商业总门禁必须覆盖最终外部证据 runbook。",
+);
+
+assert.ok(fs.existsSync(runbookPath), "最终外部证据 runbook 必须存在。");
+const runbook = fs.readFileSync(runbookPath, "utf8");
+assert.doesNotMatch(runbook, /锟|�|鍘|鍚|绔|涓|闈|瀹|瑕|戠|銆|乄|丄|乵|€\?/u);
+assert.match(runbook, /# 最终商业外部证据执行手册/);
+assert.match(runbook, /不得通知最终验收/);
+assert.match(runbook, /所有阻断项闭合后/);
+assert.match(runbook, /npm run test:commercial-final-current-state/);
+assert.match(runbook, /npm run validate:commercial-final-closure/);
+
+for (const id of [
+  "current-baseline-manual-recheck",
+  "native-runtime-backend-dependencies",
+  "native-v8-target-evidence",
+  "native-jsc-target-evidence",
+  "native-target-platform-evidence",
+]) {
+  assert.match(runbook, new RegExp(escapeRegExp(id)), `runbook must include ${id}`);
+}
+
+for (const token of [
+  "JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS",
+  "JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_REPORT_DIR",
+  "JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR",
+  "JSBRADGE_V8_INCLUDE_DIR",
+  "JSBRADGE_V8_WINDOWS_LIB_DIR",
+  "JSBRADGE_V8_ANDROID_LIB_DIR",
+  "JSBRADGE_V8_LIBS",
+  "ADB_BIN",
+  "JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR",
+  "JSBRADGE_IOS_JSC_TARGET_RUNNER",
+  "JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR",
+  "JSBRADGE_IOS_TARGET_RUNNER",
+]) {
+  assert.match(runbook, new RegExp(escapeRegExp(token)), `runbook must include ${token}`);
+}
+
+for (const command of [
+  "npm run preflight:commercial-final-evidence-package",
+  "npm run generate:native-runtime-backend-dependencies",
+  "npm run validate:native-runtime-backend-dependencies-closed",
+  "npm run collect:native-v8-windows-target-evidence",
+  "npm run collect:native-v8-android-device-evidence",
+  "npm run validate:native-v8-target-evidence-closed",
+  "npm run collect:native-jsc-ios-target-evidence",
+  "npm run collect:native-jsc-macos-target-evidence",
+  "npm run validate:native-jsc-target-evidence-closed",
+  "npm run collect:native-target-ios-evidence",
+  "npm run collect:native-target-macos-evidence",
+  "npm run validate:native-target-platform-evidence-closed",
+  "npm run validate:commercial-final-evidence-package",
+  "npm run validate:commercial-final-closure",
+]) {
+  assert.match(runbook, new RegExp(escapeRegExp(command)), `runbook must include ${command}`);
+}
+
+for (const option of [
+  "--project",
+  "--output-dir",
+  "--artifact",
+  "--launch-command",
+  "--device-model",
+  "--os-version",
+  "--runner",
+  "--serial",
+]) {
+  assert.match(runbook, new RegExp(escapeRegExp(option)), `runbook must include ${option}`);
+}
+
+assert.match(runbook, /runtimeBackend=v8/);
+assert.match(runbook, /runtimeBackend=javascriptcore/);
+assert.match(runbook, /runtimeBackend=quickjs-ng/);
+assert.match(runbook, /basketball-shoot/);
+assert.match(runbook, /BasketballController\.onPointerPressed/);
+assert.match(runbook, /targetArchitecture=x64/);
+assert.match(runbook, /targetArchitecture=arm64-v8a/);
+assert.match(runbook, /targetArchitecture=arm64/);
+assert.match(runbook, /targetArchitecture=universal/);
+assert.doesNotMatch(runbook, /MVP|demo 性质|完整最终商业级已完成|可以最终验收完整商业级|跳过真机|伪造证据/i);
+
+console.log("Commercial final evidence runbook regression passed.");
+
+function escapeRegExp(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
