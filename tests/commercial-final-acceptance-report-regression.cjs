@@ -39,6 +39,11 @@ assert.deepEqual(report.conclusion.finalBlockers, [
   "ios-device-validation-required",
   "macos-runner-validation-required",
 ]);
+assert.deepEqual(report.conclusion.finalEvidenceBlockers, [
+  "native-runtime-backend-dependencies",
+  "native-v8-target-evidence",
+  "native-target-platform-evidence",
+]);
 assert.deepEqual(report.conclusion.closedBaselinePlatforms, [
   "godot-editor",
   "wechat",
@@ -432,6 +437,7 @@ assert.match(markdown, /## 原生 JS Runtime 后端依赖探测/);
 assert.match(markdown, /test:native-runtime-backend-dependencies/);
 assert.match(markdown, /最终证据闭合计算/);
 assert.match(markdown, /finalCommercialEvidenceReady=false/);
+assert.match(markdown, /最终证据阻断项列表：native-runtime-backend-dependencies、native-v8-target-evidence、native-target-platform-evidence/);
 assert.match(markdown, /native-runtime-backend-dependencies/);
 assert.match(markdown, /native-target-platform-evidence/);
 assert.match(markdown, /## 原生 runtime 可复现构建工具链/);

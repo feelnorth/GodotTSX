@@ -100,6 +100,12 @@ function createReport(
     inspectNativeV8TargetEvidenceReport(nativeV8TargetEvidenceReport),
     inspectNativeTargetEvidenceReport(nativeTargetPlatformEvidenceReport),
   ];
+  const computedFinalClosureReadiness = computeFinalClosureReadiness(
+    nativeRuntimeBackendDependencyReport,
+    nativeRuntimeBackendImplementationReport,
+    nativeV8TargetEvidenceReport,
+    nativeTargetPlatformEvidenceReport,
+  );
 
   return {
     schemaVersion: 1,
@@ -115,6 +121,7 @@ function createReport(
       finalFullPlatformCommercialClosed: boundary.claimPolicy.canClaimFinalFullPlatformCommercialClosure,
       finalBlocker: boundary.finalCommercialBlocker,
       finalBlockers: boundary.finalCommercialBlockers,
+      finalEvidenceBlockers: computedFinalClosureReadiness.blockingEvidence,
       closedBaselinePlatforms: boundary.currentCommercialBaselineClosedPlatforms,
       allowedClaim:
         "微信、抖音、Godot 编辑器、Windows、Android 当前商业基线可通知人工验收；不得声明完整最终商业级全平台闭合。",
@@ -128,12 +135,7 @@ function createReport(
     nativeRuntimeBuildToolchainReport,
     nativeV8TargetEvidenceReport,
     nativeTargetPlatformEvidenceReport,
-    computedFinalClosureReadiness: computeFinalClosureReadiness(
-      nativeRuntimeBackendDependencyReport,
-      nativeRuntimeBackendImplementationReport,
-      nativeV8TargetEvidenceReport,
-      nativeTargetPlatformEvidenceReport,
-    ),
+    computedFinalClosureReadiness,
     requirementAudit: buildRequirementAudit(sourceEvidenceChecks),
     manualAcceptance: boundary.manualAcceptance,
     manualAcceptanceChecklist: buildManualAcceptanceChecklist(sourceEvidenceChecks),
@@ -629,6 +631,7 @@ function renderMarkdown(model) {
     `- 完整最终商业级全平台闭合：${model.conclusion.finalFullPlatformCommercialClosed ? "是" : "否"}`,
     `- 最终阻断项：${model.conclusion.finalBlocker}`,
     `- 最终阻断项列表：${model.conclusion.finalBlockers.join("、")}`,
+    `- 最终证据阻断项列表：${model.conclusion.finalEvidenceBlockers.join("、") || "无"}`,
     "- 不得声明完整最终商业级全平台闭合，直到未闭合项全部完成并有真实平台证据。",
     "",
     "## 最终证据闭合计算",
