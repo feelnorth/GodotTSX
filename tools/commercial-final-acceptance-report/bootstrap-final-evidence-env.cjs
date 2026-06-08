@@ -12,6 +12,9 @@ const outputDir = process.env.JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_REPOR
 const outputJsonPath = path.join(outputDir, "final-evidence-bootstrap.json");
 const outputMarkdownPath = path.join(outputDir, "final-evidence-bootstrap.md");
 const outputPowerShellPath = path.join(outputDir, "final-evidence-env.ps1");
+const outputNextActionsJsonPath = path.join(outputDir, "final-evidence-next-actions.json");
+const outputNextActionsMarkdownPath = path.join(outputDir, "final-evidence-next-actions.md");
+const outputNextActionsPowerShellPath = path.join(outputDir, "final-evidence-next-actions.ps1");
 const defaultDiscoveryMaxDepth = readPositiveInteger(process.env.JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_MAX_DEPTH, 6);
 const defaultDiscoveryMaxEntries = readPositiveInteger(process.env.JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_MAX_ENTRIES, 5000);
 
@@ -32,15 +35,22 @@ main();
 function main() {
   try {
     const report = createReport();
+    const nextActions = createNextActions(report);
     const json = `${JSON.stringify(report, null, 2)}\n`;
     const markdown = renderMarkdown(report);
     const powershell = renderPowerShell(report);
+    const nextActionsJson = `${JSON.stringify(nextActions, null, 2)}\n`;
+    const nextActionsMarkdown = renderNextActionsMarkdown(nextActions);
+    const nextActionsPowerShell = renderNextActionsPowerShell(nextActions, report);
     const scaffoldFiles = renderEvidenceIntakeScaffoldFiles(report.evidenceIntakeScaffold);
 
     if (process.argv.includes("--check")) {
       assertFresh(outputJsonPath, json);
       assertFresh(outputMarkdownPath, markdown);
       assertFresh(outputPowerShellPath, powershell);
+      assertFresh(outputNextActionsJsonPath, nextActionsJson);
+      assertFresh(outputNextActionsMarkdownPath, nextActionsMarkdown);
+      assertFresh(outputNextActionsPowerShellPath, nextActionsPowerShell);
       assertEvidenceIntakeScaffoldFresh(scaffoldFiles);
       console.log("Commercial final evidence bootstrap is up to date.");
       return;
@@ -50,10 +60,16 @@ function main() {
     fs.writeFileSync(outputJsonPath, json, "utf8");
     fs.writeFileSync(outputMarkdownPath, markdown, "utf8");
     fs.writeFileSync(outputPowerShellPath, powershell, "utf8");
+    fs.writeFileSync(outputNextActionsJsonPath, nextActionsJson, "utf8");
+    fs.writeFileSync(outputNextActionsMarkdownPath, nextActionsMarkdown, "utf8");
+    fs.writeFileSync(outputNextActionsPowerShellPath, nextActionsPowerShell, "utf8");
     writeEvidenceIntakeScaffold(scaffoldFiles);
     console.log(`Commercial final evidence bootstrap generated: ${relative(outputJsonPath)}`);
     console.log(`Commercial final evidence bootstrap generated: ${relative(outputMarkdownPath)}`);
     console.log(`Commercial final evidence bootstrap generated: ${relative(outputPowerShellPath)}`);
+    console.log(`Commercial final evidence bootstrap generated: ${relative(outputNextActionsJsonPath)}`);
+    console.log(`Commercial final evidence bootstrap generated: ${relative(outputNextActionsMarkdownPath)}`);
+    console.log(`Commercial final evidence bootstrap generated: ${relative(outputNextActionsPowerShellPath)}`);
   } catch (error) {
     console.error(error && error.message ? error.message : String(error));
     process.exit(1);
@@ -99,6 +115,9 @@ function createReport() {
       json: relative(outputJsonPath),
       markdown: relative(outputMarkdownPath),
       powershell: relative(outputPowerShellPath),
+      nextActionsJson: relative(outputNextActionsJsonPath),
+      nextActionsMarkdown: relative(outputNextActionsMarkdownPath),
+      nextActionsPowerShell: relative(outputNextActionsPowerShellPath),
     },
   };
 }
@@ -555,6 +574,164 @@ function createMissingEvidence(dependencyScan, targetEvidence) {
   return unique(missing);
 }
 
+function createNextActions(report) {
+  return {
+    schemaVersion: 1,
+    generatedBy: "tools/commercial-final-acceptance-report/bootstrap-final-evidence-env.cjs",
+    canNotifyFinalAcceptance: false,
+    claimBoundary: "所有阻断项闭合前不能通知最终验收；该计划只给出下一步执行路径，不替代真实 SDK、设备、目标机或启动日志证据。",
+    suggestedEnvironment: report.suggestedEnvironment,
+    generatedFiles: {
+      json: relative(outputNextActionsJsonPath),
+      markdown: relative(outputNextActionsMarkdownPath),
+      powershell: relative(outputNextActionsPowerShellPath),
+    },
+    groups: [
+      createDependencyNextActionGroup(report),
+      createV8NextActionGroup(report),
+      createJscNextActionGroup(report),
+      createNativeTargetNextActionGroup(report),
+      createFinalClosureNextActionGroup(),
+    ],
+  };
+}
+
+function createDependencyNextActionGroup(report) {
+  const group = findScaffoldGroup(report, "native-runtime-backend-dependencies");
+  return {
+    id: "native-runtime-backend-dependencies",
+    title: "原生 JS Runtime 后端依赖",
+    status: report.dependencyScan.finalCommercialDependencyClosed ? "closed" : "external-evidence-required",
+    missingEvidence: report.missingExternalEvidence.filter(item => /SDK|V8 Windows x64|V8 Android arm64-v8a|JavaScriptCore/.test(item) && !/target evidence/.test(item)),
+    requiredSignals: group?.requiredSignals || [],
+    steps: [
+      createSetEnvStep("JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS", report.suggestedEnvironment.JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS || "", "指向真实 V8/JSC SDK 根目录。"),
+      createRunCommandStep("npm run generate:native-runtime-backend-dependencies", "重新扫描 V8/JSC SDK 依赖。"),
+      createRunCommandStep("npm run validate:native-runtime-backend-dependencies-closed", "严格验证 V8 Windows x64、V8 Android arm64-v8a 和 JavaScriptCore 依赖均已闭合。"),
+    ],
+  };
+}
+
+function createV8NextActionGroup(report) {
+  const group = findScaffoldGroup(report, "native-v8-target-evidence");
+  return {
+    id: "native-v8-target-evidence",
+    title: "V8 目标运行证据",
+    status: "external-evidence-required",
+    missingEvidence: report.missingExternalEvidence.filter(item => /V8/.test(item)),
+    requiredSignals: group?.requiredSignals || [],
+    steps: [
+      createSetEnvStep("JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR", report.suggestedEnvironment.JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR || "", "指向 V8 target evidence 投递目录。"),
+      createPrepareDirectoryStep(report.suggestedEnvironment.JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR || "", "准备 V8 target evidence 投递目录。"),
+      createManualEvidenceStep("投递 windows.json：必须来自 Windows x64 V8 target 启动，包含 runtimeBackend=v8、runtimeKind=embedded-js、basketball-shoot、BasketballController.onPointerPressed、Windows targetArchitecture=x64。"),
+      createManualEvidenceStep("投递 android.json：必须来自授权 Android 设备上的 V8 target 启动，包含 runtimeBackend=v8、runtimeKind=embedded-js、basketball-shoot、BasketballController.onPointerPressed、Android targetArchitecture=arm64-v8a。"),
+      createRunCommandStep("npm run collect:native-v8-windows-target-evidence", "采集或整理 Windows V8 target evidence。"),
+      createRunCommandStep("npm run collect:native-v8-android-device-evidence", "采集授权 Android 设备上的 V8 target evidence。"),
+      createRunCommandStep("npm run collect:native-v8-target-evidence", "合并 V8 target evidence。"),
+      createRunCommandStep("npm run validate:native-v8-target-evidence-closed", "严格验证 Windows/Android V8 target evidence。"),
+    ],
+  };
+}
+
+function createJscNextActionGroup(report) {
+  const group = findScaffoldGroup(report, "native-jsc-target-evidence");
+  return {
+    id: "native-jsc-target-evidence",
+    title: "JavaScriptCore 目标运行证据",
+    status: "external-evidence-required",
+    missingEvidence: report.missingExternalEvidence.filter(item => /JavaScriptCore|JSC/.test(item)),
+    requiredSignals: group?.requiredSignals || [],
+    steps: [
+      createSetEnvStep("JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR", report.suggestedEnvironment.JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR || "", "指向 JavaScriptCore target evidence 投递目录。"),
+      createPrepareDirectoryStep(report.suggestedEnvironment.JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR || "", "准备 JavaScriptCore target evidence 投递目录。"),
+      createManualEvidenceStep("投递 ios.json：必须来自 iOS 真机 JavaScriptCore target 启动，包含 runtimeBackend=javascriptcore、runtimeKind=embedded-js、basketball-shoot、BasketballController.onPointerPressed、iOS targetArchitecture=arm64。"),
+      createManualEvidenceStep("投递 macos.json：必须来自 macOS 目标机器 JavaScriptCore target 启动，包含 runtimeBackend=javascriptcore、runtimeKind=embedded-js、basketball-shoot、BasketballController.onPointerPressed、macOS targetArchitecture=universal。"),
+      createRunCommandStep("npm run collect:native-jsc-ios-target-evidence", "采集或整理 iOS JavaScriptCore target evidence。"),
+      createRunCommandStep("npm run collect:native-jsc-macos-target-evidence", "采集或整理 macOS JavaScriptCore target evidence。"),
+      createRunCommandStep("npm run collect:native-jsc-target-evidence", "合并 JavaScriptCore target evidence。"),
+      createRunCommandStep("npm run validate:native-jsc-target-evidence-closed", "严格验证 iOS/macOS JavaScriptCore target evidence。"),
+    ],
+  };
+}
+
+function createNativeTargetNextActionGroup(report) {
+  const group = findScaffoldGroup(report, "native-target-platform-evidence");
+  return {
+    id: "native-target-platform-evidence",
+    title: "iOS/macOS 原生目标平台证据",
+    status: "external-evidence-required",
+    missingEvidence: report.missingExternalEvidence.filter(item => /iOS\/macOS native|quickjs-ng/.test(item)),
+    requiredSignals: group?.requiredSignals || [],
+    steps: [
+      createSetEnvStep("JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR", report.suggestedEnvironment.JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR || "", "指向 iOS/macOS 原生目标平台 evidence 投递目录。"),
+      createPrepareDirectoryStep(report.suggestedEnvironment.JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR || "", "准备 iOS/macOS 原生目标平台 evidence 投递目录。"),
+      createManualEvidenceStep("投递 ios.json：必须来自 iOS 真机 quickjs-ng target 启动，包含 runtimeBackend=quickjs-ng、runtimeKind=embedded-js、basketball-shoot、BasketballController.onPointerPressed、iOS targetArchitecture=arm64。"),
+      createManualEvidenceStep("投递 macos.json：必须来自 macOS 目标机器 quickjs-ng target 启动，包含 runtimeBackend=quickjs-ng、runtimeKind=embedded-js、basketball-shoot、BasketballController.onPointerPressed、macOS targetArchitecture=universal。"),
+      createRunCommandStep("npm run collect:native-target-ios-evidence", "采集或整理 iOS 原生目标平台 evidence。"),
+      createRunCommandStep("npm run collect:native-target-macos-evidence", "采集或整理 macOS 原生目标平台 evidence。"),
+      createRunCommandStep("npm run collect:native-target-platform-evidence", "合并 iOS/macOS 原生目标平台 evidence。"),
+      createRunCommandStep("npm run validate:native-target-platform-evidence-closed", "严格验证 iOS/macOS 原生目标平台 evidence。"),
+    ],
+  };
+}
+
+function createFinalClosureNextActionGroup() {
+  return {
+    id: "final-commercial-closure",
+    title: "最终商业闭合门禁",
+    status: "blocked-until-all-evidence-closed",
+    missingEvidence: [],
+    requiredSignals: [
+      "npm run validate:commercial-final-evidence-package 通过",
+      "npm run validate:commercial-final-closure 通过",
+      "npm run test:commercial-final-current-state 绑定当前干净提交",
+    ],
+    steps: [
+      createRunCommandStep("npm run doctor:commercial-final-evidence", "刷新最终证据 doctor、投递脚手架和下一步执行计划。"),
+      createRunCommandStep("npm run preflight:commercial-final-evidence-package", "预检最终证据输入路径和投递目录。"),
+      createRunCommandStep("npm run validate:commercial-final-evidence-package", "严格验证最终证据包。"),
+      createRunCommandStep("npm run validate:commercial-final-closure", "严格验证最终商业闭合声明。"),
+      createRunCommandStep("npm run test:commercial-final-current-state", "确认报告与当前干净提交一致。"),
+    ],
+  };
+}
+
+function createSetEnvStep(name, value, description) {
+  return {
+    kind: "set-env",
+    name,
+    value,
+    description,
+  };
+}
+
+function createPrepareDirectoryStep(directory, description) {
+  return {
+    kind: "prepare-directory",
+    directory,
+    description,
+  };
+}
+
+function createManualEvidenceStep(description) {
+  return {
+    kind: "manual-evidence",
+    description,
+  };
+}
+
+function createRunCommandStep(command, description) {
+  return {
+    kind: "run-command",
+    command,
+    description,
+  };
+}
+
+function findScaffoldGroup(report, id) {
+  return report.evidenceIntakeScaffold.groups.find(group => group.id === id);
+}
+
 function listAuthorizedAndroidDevices() {
   const adb = process.env.ADB_BIN || "adb";
   const result = childProcess.spawnSync(adb, ["devices"], {
@@ -640,6 +817,115 @@ function renderPowerShell(report) {
     "npm run preflight:commercial-final-evidence-package",
     "",
   ].join("\n");
+}
+
+function renderNextActionsMarkdown(nextActions) {
+  return [
+    "# 最终商业证据下一步执行计划",
+    "",
+    "> 本计划由 `doctor:commercial-final-evidence` 生成，只明确下一步执行顺序和外部证据投递要求，不替代真实 SDK、设备、目标机或启动日志。",
+    "",
+    `- 能否通知最终验收：${nextActions.canNotifyFinalAcceptance ? "是" : "不能通知最终验收"}`,
+    `- 声明边界：${nextActions.claimBoundary}`,
+    "",
+    "## 执行顺序",
+    "",
+    ...nextActions.groups.flatMap(group => [
+      `### ${group.title}`,
+      "",
+      `- 证据组：\`${group.id}\``,
+      `- 状态：${group.status}`,
+      `- 缺失证据：${group.missingEvidence.length > 0 ? group.missingEvidence.join("；") : "无"}`,
+      "",
+      "必须信号：",
+      "",
+      ...(group.requiredSignals.length > 0 ? group.requiredSignals.map(signal => `- ${signal}`) : ["- 无"]),
+      "",
+      "步骤：",
+      "",
+      ...group.steps.map(renderNextActionStepMarkdown),
+      "",
+    ]),
+  ].join("\n");
+}
+
+function renderNextActionStepMarkdown(step) {
+  if (step.kind === "set-env") {
+    return `- 设置环境变量 \`${step.name}\` = \`${step.value}\`：${step.description}`;
+  }
+  if (step.kind === "prepare-directory") {
+    return `- 准备目录 \`${step.directory}\`：${step.description}`;
+  }
+  if (step.kind === "manual-evidence") {
+    return `- 人工证据：${step.description}`;
+  }
+  if (step.kind === "run-command") {
+    return `- 执行命令 \`${step.command}\`：${step.description}`;
+  }
+  return `- ${step.description || step.kind}`;
+}
+
+function renderNextActionsPowerShell(nextActions, report) {
+  const lines = [
+    "# Generated by JsBradge commercial final evidence bootstrap.",
+    "# This script executes only deterministic checks and prints manual evidence requirements.",
+    "# It does not create or fake SDK, device, target-machine, or launch-log evidence.",
+    "$ErrorActionPreference='Stop'",
+    "",
+    "function Invoke-CommercialFinalEvidenceNextAction {",
+    "  param([Parameter(Mandatory=$true)][string]$Command)",
+    "  Write-Host \"[JsBradge] run: $Command\"",
+    "  cmd /d /s /c $Command",
+    "  if ($LASTEXITCODE -ne 0) { throw \"command_failed:$Command\" }",
+    "}",
+    "",
+    `Write-Host '${escapePowerShell(nextActions.claimBoundary)}'`,
+    "",
+    ...Object.entries(report.suggestedEnvironment).map(([name, value]) => `$env:${name}='${escapePowerShell(value)}'`),
+    "",
+    ...[
+      "JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR",
+      "JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR",
+      "JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR",
+    ]
+      .filter(name => report.suggestedEnvironment[name])
+      .map(name => `New-Item -ItemType Directory -Force $env:${name} | Out-Null`),
+    "",
+  ];
+
+  for (const group of nextActions.groups) {
+    lines.push(`Write-Host '${escapePowerShell(`[${group.id}] ${group.title}`)}'`);
+    for (const step of group.steps) {
+      lines.push(...renderNextActionStepPowerShell(step));
+    }
+    lines.push("");
+  }
+
+  return `${lines.join("\n")}\n`;
+}
+
+function renderNextActionStepPowerShell(step) {
+  if (step.kind === "set-env") {
+    return [
+      `$env:${step.name}='${escapePowerShell(step.value)}'`,
+      `Write-Host '${escapePowerShell(`[env] ${step.name}: ${step.description}`)}'`,
+    ];
+  }
+  if (step.kind === "prepare-directory") {
+    return step.directory
+      ? [
+        `New-Item -ItemType Directory -Force '${escapePowerShell(step.directory)}' | Out-Null`,
+        `Write-Host '${escapePowerShell(`[dir] ${step.directory}: ${step.description}`)}'`,
+      ]
+      : [`Write-Host '${escapePowerShell(`[dir] ${step.description}`)}'`];
+  }
+  if (step.kind === "manual-evidence") {
+    return [`Write-Host '${escapePowerShell(`[manual] ${step.description}`)}'`];
+  }
+  if (step.kind === "run-command") {
+    return [`Invoke-CommercialFinalEvidenceNextAction '${escapePowerShell(step.command)}'`];
+  }
+  return [`Write-Host '${escapePowerShell(step.description || step.kind)}'`];
 }
 
 function renderEvidenceIntakeScaffoldFiles(scaffold) {

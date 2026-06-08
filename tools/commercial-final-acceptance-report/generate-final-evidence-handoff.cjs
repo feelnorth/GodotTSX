@@ -14,6 +14,7 @@ const checklistPath = path.join(root, "docs", "project", "commercial-final-evide
 const outputDir = path.join(root, ".generated-checks", "commercial-final-acceptance");
 const bootstrapPath = path.join(outputDir, "final-evidence-bootstrap.json");
 const preflightPath = path.join(outputDir, "final-evidence-preflight.json");
+const nextActionsPath = path.join(outputDir, "final-evidence-next-actions.json");
 const outputJsonPath = path.join(outputDir, "final-evidence-handoff.json");
 const outputMarkdownPath = path.join(outputDir, "final-evidence-handoff.md");
 
@@ -28,7 +29,8 @@ function main() {
     const checklist = readJson(checklistPath);
     const bootstrap = readJson(bootstrapPath);
     const preflight = readJson(preflightPath);
-    const handoff = createHandoff(diagnostics, checklist, bootstrap, preflight);
+    const nextActions = readJson(nextActionsPath);
+    const handoff = createHandoff(diagnostics, checklist, bootstrap, preflight, nextActions);
     const json = `${JSON.stringify(handoff, null, 2)}\n`;
     const markdown = renderMarkdown(handoff);
 
@@ -92,7 +94,7 @@ function refreshPreflightReport() {
   }
 }
 
-function createHandoff(diagnostics, checklist, bootstrap, preflight) {
+function createHandoff(diagnostics, checklist, bootstrap, preflight, nextActions) {
   const checklistById = new Map((checklist.requiredEvidenceGroups || []).map(group => [group.id, group]));
   const preflightById = new Map((preflight.groups || []).map(group => [group.id, group]));
   const manualEvidenceBoundaries = (diagnostics.blockers || []).map(blocker => {
@@ -124,6 +126,7 @@ function createHandoff(diagnostics, checklist, bootstrap, preflight) {
       evidenceChecklist: "docs/project/commercial-final-evidence-package-checklist.json",
       evidenceBootstrap: ".generated-checks/commercial-final-acceptance/final-evidence-bootstrap.json",
       evidencePreflight: ".generated-checks/commercial-final-acceptance/final-evidence-preflight.json",
+      evidenceNextActions: ".generated-checks/commercial-final-acceptance/final-evidence-next-actions.json",
     },
     git: diagnostics.git,
     finalFullPlatformCommercialClosed: diagnostics.finalFullPlatformCommercialClosed === true,
@@ -169,7 +172,35 @@ function createHandoff(diagnostics, checklist, bootstrap, preflight) {
         scope: "最终商业级闭合声明门禁，只有全部证据闭合后才允许通过。",
       },
     ],
+    nextActionPlan: createNextActionPlanSummary(nextActions),
     manualEvidenceBoundaries,
+  };
+}
+
+function createNextActionPlanSummary(nextActions) {
+  return {
+    canNotifyFinalAcceptance: nextActions.canNotifyFinalAcceptance === true,
+    claimBoundary: nextActions.claimBoundary || "",
+    files: {
+      json: nextActions.generatedFiles?.json || ".generated-checks/commercial-final-acceptance/final-evidence-next-actions.json",
+      markdown: nextActions.generatedFiles?.markdown || ".generated-checks/commercial-final-acceptance/final-evidence-next-actions.md",
+      powershell: nextActions.generatedFiles?.powershell || ".generated-checks/commercial-final-acceptance/final-evidence-next-actions.ps1",
+    },
+    groups: (nextActions.groups || []).map(group => ({
+      id: group.id || "",
+      title: group.title || group.id || "",
+      status: group.status || "",
+      missingEvidence: normalizeList(group.missingEvidence),
+      requiredSignals: normalizeList(group.requiredSignals),
+      steps: (group.steps || []).map(step => ({
+        kind: step.kind || "",
+        name: step.name || "",
+        value: step.value || "",
+        directory: step.directory || "",
+        command: step.command || "",
+        description: step.description || "",
+      })),
+    })),
   };
 }
 
@@ -301,6 +332,19 @@ function renderMarkdown(handoff) {
       return `| \`${gate.id}\` | \`${gate.command}\` | ${gate.scope} | ${coveredCommands} |`;
     }),
     "",
+    "## 下一步执行计划",
+    "",
+    `- 结构化计划：\`${handoff.nextActionPlan.files.json}\``,
+    `- 中文计划：\`${handoff.nextActionPlan.files.markdown}\``,
+    `- PowerShell 脚本：\`${handoff.nextActionPlan.files.powershell}\``,
+    `- 声明边界：${handoff.nextActionPlan.claimBoundary}`,
+    "",
+    "| 证据组 | 状态 | 下一步步骤 |",
+    "| --- | --- | --- |",
+    ...handoff.nextActionPlan.groups.map(group =>
+      `| \`${group.id}\` | ${group.status || "-"} | ${renderNextActionPlanSteps(group)} |`
+    ),
+    "",
     "## 人工/外部证据边界",
     "",
     "| 证据组 | 平台 | 必填输入 | 可选输入 | 缺失证据 | 预检状态 | 投递目录状态 | doctor 摘要 | 采集/验证命令 | 严格闭合命令 | 验收标准 |",
@@ -332,6 +376,27 @@ function renderMarkdown(handoff) {
     "- 自动门禁只能证明本地规则和报告一致，不能替代真实 SDK、真机或目标机器运行证据。",
     "",
   ].join("\n");
+}
+
+function renderNextActionPlanSteps(group) {
+  if (!Array.isArray(group.steps) || group.steps.length === 0) {
+    return "-";
+  }
+  return group.steps
+    .map(step => {
+      const label = `${group.id} -> ${step.kind}`;
+      if (step.command) {
+        return `${label}: \`${step.command}\``;
+      }
+      if (step.name) {
+        return `${label}: \`${step.name}\``;
+      }
+      if (step.directory) {
+        return `${label}: \`${step.directory}\``;
+      }
+      return `${label}: ${step.description || "-"}`;
+    })
+    .join("<br>");
 }
 
 function renderPreflightSuggestion(preflight) {

@@ -14,6 +14,9 @@ npm run doctor:commercial-final-evidence
 - `.generated-checks/commercial-final-acceptance/final-evidence-bootstrap.json`
 - `.generated-checks/commercial-final-acceptance/final-evidence-bootstrap.md`
 - `.generated-checks/commercial-final-acceptance/final-evidence-env.ps1`
+- `.generated-checks/commercial-final-acceptance/final-evidence-next-actions.json`
+- `.generated-checks/commercial-final-acceptance/final-evidence-next-actions.md`
+- `.generated-checks/commercial-final-acceptance/final-evidence-next-actions.ps1`
 
 如需指定外部 SDK 搜索根目录：
 
@@ -34,6 +37,11 @@ npm run doctor:commercial-final-evidence
 - `dependencyRootSources`：每个依赖根来自手动环境变量、显式搜索根还是自动发现，并记录识别到的标记。
 - `discoveryLimits`：本次搜索根、最大深度、每个搜索根最大目录数、每个搜索根实际访问目录数、合计访问目录数和是否触达上限。
 - `evidenceIntakeScaffold`：最终外部证据投递脚手架，列出每组证据的输入环境变量、投递目录、期望文件、严格闭合命令和必须出现的运行信号。
+
+生成的 `final-evidence-next-actions.*` 会记录同一份下一步执行计划：
+- `final-evidence-next-actions.json`：结构化证据组、步骤、必须信号和严格闭合命令，供自动门禁或外部脚本读取。
+- `final-evidence-next-actions.md`：中文人工执行说明，明确哪些步骤必须由真实 SDK、授权 Android 设备、iOS 真机或 macOS 目标机提供。
+- `final-evidence-next-actions.ps1`：PowerShell 执行脚本，只运行确定性检查并打印人工证据要求；不会创建或伪造 SDK、设备、目标机或启动日志证据。
 
 证据投递脚手架：
 - 默认根目录为 `.generated-checks`，可通过 `JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_INTAKE_ROOT` 重定向到独立目录。

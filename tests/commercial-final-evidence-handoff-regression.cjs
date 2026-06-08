@@ -56,6 +56,10 @@ assert.equal(
   handoff.sourceReports.evidenceBootstrap,
   ".generated-checks/commercial-final-acceptance/final-evidence-bootstrap.json",
 );
+assert.equal(
+  handoff.sourceReports.evidenceNextActions,
+  ".generated-checks/commercial-final-acceptance/final-evidence-next-actions.json",
+);
 assert.equal(handoff.canNotifyFinalAcceptance, false);
 assert.equal(handoff.finalFullPlatformCommercialClosed, false);
 assert.equal(handoff.claimBoundary.finalClaimAllowed, false);
@@ -73,6 +77,27 @@ assert.deepEqual(handoff.currentBaselineClosedPlatforms, [
   "windows",
   "android",
 ]);
+assert.equal(handoff.nextActionPlan.canNotifyFinalAcceptance, false);
+assert.equal(
+  handoff.nextActionPlan.files.powershell,
+  ".generated-checks/commercial-final-acceptance/final-evidence-next-actions.ps1",
+);
+assert.deepEqual(
+  handoff.nextActionPlan.groups.map(group => group.id),
+  [
+    "native-runtime-backend-dependencies",
+    "native-v8-target-evidence",
+    "native-jsc-target-evidence",
+    "native-target-platform-evidence",
+    "final-commercial-closure",
+  ],
+);
+assert.ok(
+  handoff.nextActionPlan.groups
+    .find(group => group.id === "native-v8-target-evidence")
+    .steps.some(step => step.kind === "manual-evidence" && /授权 Android 设备/.test(step.description)),
+  "handoff nextActionPlan must expose Android authorization as a manual evidence requirement.",
+);
 
 for (const command of [
   "npm run test:commercial",
@@ -157,6 +182,9 @@ assert.match(markdown, /授权 Android 设备/);
 assert.match(markdown, /投递目录状态/);
 assert.match(markdown, /windows\.json, android\.json/);
 assert.match(markdown, /ios\.json, macos\.json/);
+assert.match(markdown, /下一步执行计划/);
+assert.match(markdown, /final-evidence-next-actions\.ps1/);
+assert.match(markdown, /native-v8-target-evidence -> manual-evidence/);
 assert.doesNotMatch(markdown, /\| \|$/m, "handoff markdown tables must not render trailing empty columns.");
 
 console.log("Commercial final evidence handoff regression passed.");

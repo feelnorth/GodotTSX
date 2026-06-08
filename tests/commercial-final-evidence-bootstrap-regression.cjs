@@ -64,6 +64,9 @@ assert.equal(checkResult.status, 0, checkResult.stderr || checkResult.stdout);
 const report = readJson(path.join(reportDir, "final-evidence-bootstrap.json"));
 const markdown = fs.readFileSync(path.join(reportDir, "final-evidence-bootstrap.md"), "utf8");
 const powershell = fs.readFileSync(path.join(reportDir, "final-evidence-env.ps1"), "utf8");
+const nextActions = readJson(path.join(reportDir, "final-evidence-next-actions.json"));
+const nextActionsMarkdown = fs.readFileSync(path.join(reportDir, "final-evidence-next-actions.md"), "utf8");
+const nextActionsPowerShell = fs.readFileSync(path.join(reportDir, "final-evidence-next-actions.ps1"), "utf8");
 const doc = fs.readFileSync(docPath, "utf8");
 
 assert.equal(report.schemaVersion, 1);
@@ -117,6 +120,37 @@ assert.ok(
   report.nextCommands.includes("npm run collect:native-target-platform-evidence"),
   "bootstrap must include aggregate native target evidence collection.",
 );
+assert.equal(report.generatedFiles.nextActionsJson, path.relative(root, path.join(reportDir, "final-evidence-next-actions.json")).replace(/\\/g, "/"));
+assert.equal(report.generatedFiles.nextActionsMarkdown, path.relative(root, path.join(reportDir, "final-evidence-next-actions.md")).replace(/\\/g, "/"));
+assert.equal(report.generatedFiles.nextActionsPowerShell, path.relative(root, path.join(reportDir, "final-evidence-next-actions.ps1")).replace(/\\/g, "/"));
+assert.equal(nextActions.schemaVersion, 1);
+assert.equal(nextActions.generatedBy, "tools/commercial-final-acceptance-report/bootstrap-final-evidence-env.cjs");
+assert.equal(nextActions.canNotifyFinalAcceptance, false);
+assert.ok(
+  nextActions.claimBoundary.includes("所有阻断项闭合前不能通知最终验收"),
+  "next actions must keep the final claim boundary explicit.",
+);
+assert.deepEqual(
+  nextActions.groups.map(group => group.id),
+  [
+    "native-runtime-backend-dependencies",
+    "native-v8-target-evidence",
+    "native-jsc-target-evidence",
+    "native-target-platform-evidence",
+    "final-commercial-closure",
+  ],
+);
+const v8NextAction = nextActions.groups.find(group => group.id === "native-v8-target-evidence");
+assert.ok(v8NextAction.steps.some(step => step.kind === "manual-evidence" && /windows\.json/.test(step.description)));
+assert.ok(v8NextAction.steps.some(step => step.kind === "manual-evidence" && /android\.json/.test(step.description)));
+assert.ok(v8NextAction.steps.some(step => step.kind === "run-command" && step.command === "npm run validate:native-v8-target-evidence-closed"));
+assert.match(nextActionsMarkdown, /最终商业证据下一步执行计划/);
+assert.match(nextActionsMarkdown, /不能通知最终验收/);
+assert.match(nextActionsMarkdown, /授权 Android 设备/);
+assert.match(nextActionsPowerShell, /Invoke-CommercialFinalEvidenceNextAction/);
+assert.match(nextActionsPowerShell, /\$env:JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS/);
+assert.match(nextActionsPowerShell, /npm run doctor:commercial-final-evidence/);
+assert.match(nextActionsPowerShell, /npm run preflight:commercial-final-evidence-package/);
 assert.equal(report.evidenceIntakeScaffold.root, intakeRoot);
 assert.deepEqual(
   report.evidenceIntakeScaffold.groups.map(group => group.id),
@@ -168,9 +202,10 @@ assert.match(markdown, /JavaScriptCore/);
 assert.match(doc, /最终商业证据准备/);
 assert.match(doc, /doctor:commercial-final-evidence/);
 assert.match(doc, /final-evidence-env\.ps1/);
+assert.match(doc, /final-evidence-next-actions\.ps1/);
 assert.match(doc, /证据投递脚手架/);
 assert.match(doc, /JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_INTAKE_ROOT/);
-assert.doesNotMatch(`${markdown}\n${doc}`, /鏈|閿|涓嶅緱|鍟嗕笟/);
+assert.doesNotMatch(`${markdown}\n${nextActionsMarkdown}\n${doc}`, /鏈|閿|涓嶅緱|鍟嗕笟/);
 assert.doesNotMatch(`${markdown}\n${doc}`, /MVP|demo|可以通知最终验收/);
 
 const crowdedTmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-final-evidence-crowded-"));

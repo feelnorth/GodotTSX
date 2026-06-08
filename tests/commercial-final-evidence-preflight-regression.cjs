@@ -68,6 +68,8 @@ assert.match(output, /targetArchitecture=arm64-v8a/);
 assert.match(output, /targetArchitecture=arm64/);
 assert.match(output, /targetArchitecture=universal/);
 assert.match(output, /npm run validate:commercial-final-evidence-package/);
+assert.match(output, /下一步执行计划/);
+assert.match(output, /final-evidence-next-actions\.ps1/);
 assert.doesNotMatch(output, /最终商业证据预检已通过/);
 
 assert.ok(fs.existsSync(reportJsonPath), "preflight JSON report must be generated.");
@@ -79,6 +81,8 @@ assert.doesNotMatch(reportText, mojibakePattern, "preflight reports must be read
 assert.equal(report.schemaVersion, 1);
 assert.equal(report.generatedBy, "tools/commercial-final-acceptance-report/preflight-final-evidence-package.cjs");
 assert.equal(report.ok, false);
+assert.ok(report.nextActionPlan.files.powershell.endsWith("final-evidence-next-actions.ps1"));
+assert.ok(report.nextActionPlan.files.markdown.endsWith("final-evidence-next-actions.md"));
 assert.deepEqual(
   report.groups.map(group => group.id),
   checklist.requiredEvidenceGroups.map(group => group.id),
@@ -113,6 +117,8 @@ assert.match(markdown, /npm run validate:native-runtime-backend-implementation-c
 assert.match(markdown, /native-v8-target-evidence/);
 assert.match(markdown, /JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR/);
 assert.match(markdown, /npm run validate:commercial-final-evidence-package/);
+assert.match(markdown, /下一步执行计划/);
+assert.match(markdown, /final-evidence-next-actions\.ps1/);
 
 const suggestedReportDir = path.join(tmpRoot, "suggested-report");
 const suggestedDependencyRoot = path.join(tmpRoot, "suggested-dependency-root");

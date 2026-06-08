@@ -98,6 +98,7 @@ const result = {
   schemaVersion: 1,
   generatedBy: "tools/commercial-final-acceptance-report/preflight-final-evidence-package.cjs",
   ok: true,
+  nextActionPlan: createNextActionPlanSummary(),
   groups: [
     inspectClosedGate(currentBaselineManualRecheck),
     inspectRequirement(requirements[0]),
@@ -115,6 +116,7 @@ if (result.ok) {
     console.log(`  - 验收标准：${group.acceptanceCriterion}`);
   }
   console.log("- 下一步：npm run validate:commercial-final-evidence-package");
+  console.log(`- 下一步执行计划：${result.nextActionPlan.files.powershell}`);
   process.exit(0);
 }
 
@@ -143,7 +145,21 @@ for (const group of result.groups) {
   console.error(`  - 采集/验证命令：${group.commands.join(" ; ")}`);
 }
 console.error("- 最终证据包验证：npm run validate:commercial-final-evidence-package");
+console.error(`- 下一步执行计划：${result.nextActionPlan.files.powershell}`);
 process.exit(1);
+
+function createNextActionPlanSummary() {
+  const generatedFiles = bootstrapReport && typeof bootstrapReport.generatedFiles === "object" && bootstrapReport.generatedFiles
+    ? bootstrapReport.generatedFiles
+    : {};
+  return {
+    files: {
+      json: generatedFiles.nextActionsJson || normalizeOutputPath(path.join(outputDir, "final-evidence-next-actions.json")),
+      markdown: generatedFiles.nextActionsMarkdown || normalizeOutputPath(path.join(outputDir, "final-evidence-next-actions.md")),
+      powershell: generatedFiles.nextActionsPowerShell || normalizeOutputPath(path.join(outputDir, "final-evidence-next-actions.ps1")),
+    },
+  };
+}
 
 function inspectRequirement(requirement) {
   const inputStates = requirement.inputs.map(name => inspectInput(name, true));
@@ -339,6 +355,10 @@ function splitInputPaths(value) {
   return value.split(path.delimiter).map(item => item.trim()).filter(Boolean);
 }
 
+function normalizeOutputPath(filePath) {
+  return path.relative(root, path.resolve(filePath)).replace(/\\/g, "/");
+}
+
 function resolveMaybeRelative(inputPath) {
   return path.isAbsolute(inputPath) ? inputPath : path.join(root, inputPath);
 }
@@ -381,6 +401,12 @@ function renderMarkdown(report) {
       "",
     ]),
     "- `npm run validate:commercial-final-evidence-package`",
+    "",
+    "## 下一步执行计划",
+    "",
+    `- 结构化计划：\`${report.nextActionPlan.files.json}\``,
+    `- 中文计划：\`${report.nextActionPlan.files.markdown}\``,
+    `- PowerShell 脚本：\`${report.nextActionPlan.files.powershell}\``,
     "",
   ].join("\n");
 }
