@@ -75,32 +75,33 @@ function createNativeRuntimeBackendManifest(options) {
 }
 
 function createNativeRuntimeCapabilityMatrix() {
+  const dependencyStatuses = readNativeRuntimeDependencyStatuses();
   return {
     editor: {
-      quickjsNg: nativeCapability("quickjs-ng", true, "gdextension-dynamic-library", "test:godot-editor-commercial-runtime"),
-      nodejs: nativeCapability("nodejs", false, "external-dev-process", "test:node-dev-backend-contract", "planned-dev-only"),
+      quickjsNg: nativeCapability("quickjs-ng", true, "gdextension-dynamic-library", "test:godot-editor-commercial-runtime", "", dependencyStatuses),
+      nodejs: nativeCapability("nodejs", false, "external-dev-process", "test:node-dev-backend-contract", "planned-dev-only", dependencyStatuses),
     },
     windows: {
-      quickjsNg: nativeCapability("quickjs-ng", true, "gdextension-dynamic-library", "test:godot-windows-embedded-export"),
-      v8: nativeCapability("v8", true, "gdextension-dynamic-library", "test:native-v8-runtime"),
+      quickjsNg: nativeCapability("quickjs-ng", true, "gdextension-dynamic-library", "test:godot-windows-embedded-export", "", dependencyStatuses),
+      v8: nativeCapability("v8", true, "gdextension-dynamic-library", "test:native-v8-runtime", "", dependencyStatuses),
     },
     android: {
-      quickjsNg: nativeCapability("quickjs-ng", true, "gdextension-shared-object", "test:godot-android-embedded-export"),
-      v8: nativeCapability("v8", true, "gdextension-shared-object", "test:native-v8-runtime"),
+      quickjsNg: nativeCapability("quickjs-ng", true, "gdextension-shared-object", "test:godot-android-embedded-export", "", dependencyStatuses),
+      v8: nativeCapability("v8", true, "gdextension-shared-object", "test:native-v8-runtime", "", dependencyStatuses),
     },
     ios: {
-      quickjsNg: nativeCapability("quickjs-ng", true, "gdextension-static-or-framework-library", "test:godot-ios-embedded-export"),
-      javascriptCore: nativeCapability("javascriptcore", true, "system-framework", "test:native-javascriptcore-runtime"),
+      quickjsNg: nativeCapability("quickjs-ng", true, "gdextension-static-or-framework-library", "test:godot-ios-embedded-export", "", dependencyStatuses),
+      javascriptCore: nativeCapability("javascriptcore", true, "system-framework", "test:native-javascriptcore-runtime", "", dependencyStatuses),
     },
     macos: {
-      quickjsNg: nativeCapability("quickjs-ng", true, "gdextension-dynamic-library", "test:godot-macos-embedded-export"),
-      javascriptCore: nativeCapability("javascriptcore", true, "system-framework", "test:native-javascriptcore-runtime"),
+      quickjsNg: nativeCapability("quickjs-ng", true, "gdextension-dynamic-library", "test:godot-macos-embedded-export", "", dependencyStatuses),
+      javascriptCore: nativeCapability("javascriptcore", true, "system-framework", "test:native-javascriptcore-runtime", "", dependencyStatuses),
     },
   };
 }
 
-function nativeCapability(engine, implemented, artifactKind, buildGate, status) {
-  const dependencyStatus = engine === "quickjs-ng" ? "present" : "missing";
+function nativeCapability(engine, implemented, artifactKind, buildGate, status, dependencyStatuses) {
+  const dependencyStatus = dependencyStatuses[engine] || "missing";
   return {
     engine,
     implemented,
@@ -114,6 +115,65 @@ function nativeCapability(engine, implemented, artifactKind, buildGate, status) 
     selectionPolicy: "no-fallback",
     fallbackAllowed: false,
   };
+}
+
+function readNativeRuntimeDependencyStatuses() {
+  const fallback = {
+    "quickjs-ng": "present",
+    v8: "missing",
+    javascriptcore: "missing",
+    nodejs: "missing",
+  };
+  if (!isNodeCommonJsRuntime()) {
+    return fallback;
+  }
+  try {
+    const fs = requireNodeBuiltin("fs");
+    const path = requireNodeBuiltin("path");
+    const reportPath = path.resolve(
+      __dirname,
+      "..",
+      "..",
+      ".generated-checks",
+      "native-runtime-backend-dependencies",
+      "native-runtime-backend-dependencies.json",
+    );
+    if (!fs.existsSync(reportPath)) {
+      return fallback;
+    }
+    const report = JSON.parse(fs.readFileSync(reportPath, "utf8"));
+    return {
+      ...fallback,
+      "quickjs-ng": dependencyStatusFromReport(report, "quickjs-ng", fallback["quickjs-ng"]),
+      v8: dependencyStatusFromReport(report, "v8", fallback.v8),
+      javascriptcore: dependencyStatusFromReport(report, "javascriptcore", fallback.javascriptcore),
+    };
+  } catch {
+    return fallback;
+  }
+}
+
+function isNodeCommonJsRuntime() {
+  return (
+    typeof process === "object" &&
+    process !== null &&
+    process.versions &&
+    typeof process.versions.node === "string" &&
+    typeof module === "object" &&
+    module !== null &&
+    typeof module.require === "function" &&
+    typeof __dirname === "string"
+  );
+}
+
+function requireNodeBuiltin(name) {
+  const protocol = "node" + ":";
+  return module.require(protocol + name);
+}
+
+function dependencyStatusFromReport(report, engine, fallback) {
+  const status = report && report.engines && report.engines[engine] && report.engines[engine].dependencyStatus;
+  return status === "present" ? "present" : fallback;
 }
 
 function createNativeBackendSelectionError(code, platform, engine, availableEngines, capability) {

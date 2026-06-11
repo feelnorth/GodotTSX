@@ -40,9 +40,37 @@ Dictionary make_annotation(const String &name, const String &description) {
   annotation["arguments"] = Array();
   return annotation;
 }
+
+Dictionary normalize_godot_stack_frame(const Dictionary &input) {
+  Dictionary frame = input.duplicate(true);
+  const String file = String(frame.get("file", frame.get("sourcePath", frame.get("sourceMapIdentity", ""))));
+  const String function_name = String(frame.get("function", frame.get("functionName", frame.get("eventType", ""))));
+  frame["file"] = file;
+  frame["function"] = function_name;
+  if (!frame.has("sourcePath")) {
+    frame["sourcePath"] = file;
+  }
+  if (!frame.has("sourceMapIdentity")) {
+    frame["sourceMapIdentity"] = file;
+  }
+  if (!frame.has("functionName")) {
+    frame["functionName"] = function_name;
+  }
+  if (!frame.has("line")) {
+    frame["line"] = int64_t(0);
+  }
+  if (!frame.has("column")) {
+    frame["column"] = int64_t(0);
+  }
+  return frame;
+}
 } // namespace
 
-void JsBradgeScriptLanguage::_bind_methods() {}
+void JsBradgeScriptLanguage::_bind_methods() {
+  ClassDB::bind_method(
+      D_METHOD("make_editor_template", "class_name", "base_class_name"),
+      &JsBradgeScriptLanguage::make_editor_template);
+}
 
 void JsBradgeScriptLanguage::_init() {}
 
@@ -83,8 +111,41 @@ PackedStringArray JsBradgeScriptLanguage::_get_string_delimiters() const {
   return delimiters;
 }
 
-Ref<Script> JsBradgeScriptLanguage::_make_template(const String &, const String &, const String &) const {
-  return Ref<Script>();
+Ref<Script> JsBradgeScriptLanguage::_make_template(const String &, const String &class_name, const String &base_class_name) const {
+  String script_class_name = class_name.strip_edges().replace(" ", "").replace("-", "_").replace(".", "_");
+  if (script_class_name.is_empty()) {
+    script_class_name = "JsBradgeBehaviour";
+  }
+  const String godot_base_class_name = base_class_name.is_empty() ? "Node" : base_class_name;
+
+  String source;
+  source += "// @jsbradge class " + script_class_name + "\n";
+  source += "// @jsbradge manifest res://../sample-game/editor-commercial-flow/jsbradge.bundle.json\n";
+  source += "// @jsbradge runtime ../JsBradgeRuntime\n";
+  source += "// @jsbradge owner typescript\n";
+  source += "// @jsbradge lifecycle start,update,input,dispose\n";
+  source += "// @jsbradge exports enabled:boolean=true\n";
+  source += "// Godot base: " + godot_base_class_name + "\n\n";
+  source += "export class " + script_class_name + " {\n";
+  source += "  enabled = true;\n\n";
+  source += "  start(context) {\n";
+  source += "    console.log(\"[JsBradge] " + script_class_name + ".start\", context.nodePath);\n";
+  source += "  }\n\n";
+  source += "  update(context) {\n";
+  source += "    if (!this.enabled) {\n";
+  source += "      return;\n";
+  source += "    }\n";
+  source += "  }\n\n";
+  source += "  input(context) {\n";
+  source += "  }\n\n";
+  source += "  dispose(context) {\n";
+  source += "  }\n";
+  source += "}\n";
+
+  Ref<JsBradgeScript> script;
+  script.instantiate();
+  script->set_source_code(source);
+  return script;
 }
 
 TypedArray<Dictionary> JsBradgeScriptLanguage::_get_built_in_templates(const StringName &) const { return {}; }
@@ -93,6 +154,10 @@ bool JsBradgeScriptLanguage::_is_using_templates() { return false; }
 
 Object *JsBradgeScriptLanguage::_create_script() const {
   return memnew(JsBradgeScript);
+}
+
+Ref<Script> JsBradgeScriptLanguage::make_editor_template(const String &class_name, const String &base_class_name) const {
+  return _make_template("", class_name, base_class_name);
 }
 
 Dictionary JsBradgeScriptLanguage::_validate(const String &script, const String &path, bool, bool, bool, bool) const {
@@ -250,7 +315,7 @@ TypedArray<Dictionary> JsBradgeScriptLanguage::_debug_get_current_stack_info() {
   Array frames = current_debug_snapshot.get("stackFrames", Array());
   for (int64_t index = 0; index < frames.size(); index += 1) {
     if (Variant(frames[index]).get_type() == Variant::DICTIONARY) {
-      Dictionary frame = Dictionary(frames[index]).duplicate(true);
+      Dictionary frame = normalize_godot_stack_frame(Dictionary(frames[index]));
       frame["selectedFrameIndex"] = current_debug_snapshot.get("selectedFrameIndex", int64_t(0));
       frame["callStack"] = current_debug_snapshot.get("callStack", Array());
       frame["scopeTree"] = current_debug_snapshot.get("scopeTree", Array());
@@ -421,7 +486,7 @@ Dictionary JsBradgeScriptLanguage::get_debug_frame(int32_t level) const {
   if (Variant(frames[level]).get_type() != Variant::DICTIONARY) {
     return {};
   }
-  return Dictionary(frames[level]).duplicate(true);
+  return normalize_godot_stack_frame(Dictionary(frames[level]));
 }
 
 Dictionary JsBradgeScriptLanguage::get_debug_variables() const {

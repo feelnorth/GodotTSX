@@ -7,14 +7,18 @@ const path = require("node:path");
 
 const root = path.resolve(__dirname, "..", "..");
 const validator = path.join(root, "tools", "native-target-platform-evidence", "validate-evidence.cjs");
-const reportPath = path.join(root, ".generated-checks", "native-target-platform-evidence", "native-target-platform-evidence-report.json");
+const defaultEvidenceDir = path.join(root, ".generated-checks", "native-target-platform-evidence", "input");
+const defaultReportPath = path.join(root, ".generated-checks", "native-target-platform-evidence", "native-target-platform-evidence-report.json");
+const templateCheckReportPath = path.join(root, ".generated-checks", "native-target-platform-evidence", "template-check", "native-target-platform-evidence-report.json");
 
 main();
 
 function main() {
-  const args = process.env.JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR
-    ? [validator, process.env.JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR]
-    : [validator, "--template-check"];
+  const evidenceDir = process.env.JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR || existingDirectory(defaultEvidenceDir);
+  const args = evidenceDir ? [validator, evidenceDir] : [validator, "--template-check"];
+  const reportPath = process.env.JSBRADGE_NATIVE_TARGET_EVIDENCE_REPORT_DIR
+    ? path.join(path.resolve(process.env.JSBRADGE_NATIVE_TARGET_EVIDENCE_REPORT_DIR), "native-target-platform-evidence-report.json")
+    : evidenceDir ? defaultReportPath : templateCheckReportPath;
   const result = childProcess.spawnSync(process.execPath, args, {
     cwd: root,
     encoding: "utf8",
@@ -41,4 +45,8 @@ function main() {
   console.error("Native target platform evidence is not closed.");
   console.error(`- blockingPlatforms=${blocking.join(",") || "none"}`);
   process.exit(1);
+}
+
+function existingDirectory(directory) {
+  return fs.existsSync(directory) && fs.statSync(directory).isDirectory() ? directory : "";
 }

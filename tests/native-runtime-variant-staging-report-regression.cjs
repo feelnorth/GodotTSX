@@ -20,7 +20,7 @@ const selectionManifest = path.join(stagingProject, "addons", "jsbradge_runtime"
 fs.mkdirSync(path.dirname(runtimeArtifact), { recursive: true });
 fs.mkdirSync(path.dirname(apk), { recursive: true });
 fs.writeFileSync(runtimeArtifact, "android v8 runtime\n");
-fs.writeFileSync(apk, "android v8 apk\n");
+writeZipWithStoredEntry(apk, "lib/arm64-v8a/libjsbradge_runtime.so", fs.readFileSync(runtimeArtifact));
 fs.writeFileSync(selectionManifest, JSON.stringify({
   schemaVersion: 1,
   generatedBy: "tools/native-runtime-variant/stage-native-runtime-variant.cjs",
@@ -57,6 +57,11 @@ assert.equal(report.platforms.android.engine, "v8");
 assert.equal(report.platforms.android.stagingProjectReady, true);
 assert.equal(report.platforms.android.apk.exists, true);
 assert.equal(report.platforms.android.apk.sha256, sha256File(apk));
+assert.equal(report.platforms.android.apkRuntimeEntry.path, "lib/arm64-v8a/libjsbradge_runtime.so");
+assert.equal(report.platforms.android.apkRuntimeEntry.exists, true);
+assert.equal(report.platforms.android.apkRuntimeEntry.sizeBytes, fs.statSync(runtimeArtifact).size);
+assert.equal(report.platforms.android.apkRuntimeEntry.sha256, sha256File(runtimeArtifact));
+assert.equal(report.platforms.android.apkRuntimeEntry.matchesRuntimeArtifact, true);
 assert.equal(report.platforms.android.runtimeArtifact.exists, true);
 assert.equal(report.platforms.android.runtimeArtifact.sha256, sha256File(runtimeArtifact));
 assert.equal(report.platforms.android.selectionManifest.selectionPolicy, "no-fallback");
@@ -71,4 +76,77 @@ console.log("Native runtime variant staging report regression passed.");
 
 function sha256File(filePath) {
   return crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
+}
+
+function writeZipWithStoredEntry(filePath, entryName, content) {
+  const name = Buffer.from(entryName, "utf8");
+  const data = Buffer.from(content);
+  const crc = crc32(data);
+  const localHeader = Buffer.alloc(30);
+  localHeader.writeUInt32LE(0x04034b50, 0);
+  localHeader.writeUInt16LE(20, 4);
+  localHeader.writeUInt16LE(0, 6);
+  localHeader.writeUInt16LE(0, 8);
+  localHeader.writeUInt16LE(0, 10);
+  localHeader.writeUInt16LE(0, 12);
+  localHeader.writeUInt32LE(crc, 14);
+  localHeader.writeUInt32LE(data.length, 18);
+  localHeader.writeUInt32LE(data.length, 22);
+  localHeader.writeUInt16LE(name.length, 26);
+  localHeader.writeUInt16LE(0, 28);
+
+  const centralDirectory = Buffer.alloc(46);
+  centralDirectory.writeUInt32LE(0x02014b50, 0);
+  centralDirectory.writeUInt16LE(20, 4);
+  centralDirectory.writeUInt16LE(20, 6);
+  centralDirectory.writeUInt16LE(0, 8);
+  centralDirectory.writeUInt16LE(0, 10);
+  centralDirectory.writeUInt16LE(0, 12);
+  centralDirectory.writeUInt16LE(0, 14);
+  centralDirectory.writeUInt32LE(crc, 16);
+  centralDirectory.writeUInt32LE(data.length, 20);
+  centralDirectory.writeUInt32LE(data.length, 24);
+  centralDirectory.writeUInt16LE(name.length, 28);
+  centralDirectory.writeUInt16LE(0, 30);
+  centralDirectory.writeUInt16LE(0, 32);
+  centralDirectory.writeUInt16LE(0, 34);
+  centralDirectory.writeUInt16LE(0, 36);
+  centralDirectory.writeUInt32LE(0, 38);
+  centralDirectory.writeUInt32LE(0, 42);
+
+  const centralDirectoryOffset = localHeader.length + name.length + data.length;
+  const centralDirectorySize = centralDirectory.length + name.length;
+  const endOfCentralDirectory = Buffer.alloc(22);
+  endOfCentralDirectory.writeUInt32LE(0x06054b50, 0);
+  endOfCentralDirectory.writeUInt16LE(0, 4);
+  endOfCentralDirectory.writeUInt16LE(0, 6);
+  endOfCentralDirectory.writeUInt16LE(1, 8);
+  endOfCentralDirectory.writeUInt16LE(1, 10);
+  endOfCentralDirectory.writeUInt32LE(centralDirectorySize, 12);
+  endOfCentralDirectory.writeUInt32LE(centralDirectoryOffset, 16);
+  endOfCentralDirectory.writeUInt16LE(0, 20);
+
+  fs.writeFileSync(filePath, Buffer.concat([
+    localHeader,
+    name,
+    data,
+    centralDirectory,
+    name,
+    endOfCentralDirectory,
+  ]));
+}
+
+function crc32(buffer) {
+  const table = crc32.table || (crc32.table = Array.from({ length: 256 }, (_, index) => {
+    let value = index;
+    for (let bit = 0; bit < 8; bit += 1) {
+      value = (value & 1) ? (0xedb88320 ^ (value >>> 1)) : (value >>> 1);
+    }
+    return value >>> 0;
+  }));
+  let crc = 0xffffffff;
+  for (const byte of buffer) {
+    crc = table[(crc ^ byte) & 0xff] ^ (crc >>> 8);
+  }
+  return (crc ^ 0xffffffff) >>> 0;
 }

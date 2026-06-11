@@ -11,6 +11,7 @@ const outputDir = process.env.JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_REPORT_DIR
   : path.join(root, ".generated-checks", "native-runtime-backend-dependencies");
 const jsonPath = path.join(outputDir, "native-runtime-backend-dependencies.json");
 const markdownPath = path.join(outputDir, "native-runtime-backend-dependencies.md");
+const PUERTS_BACKEND_V8_SOURCE_URL = "https://github.com/puerts/backend-v8/releases/download/V8_13.6.233.17__260113/v8_bin_13.6.233.17.tar.gz";
 
 const report = createReport();
 const json = `${JSON.stringify(report, null, 2)}\n`;
@@ -88,13 +89,14 @@ function inspectQuickJsNg() {
 }
 
 function inspectV8() {
-  const headers = dependencyRoots().flatMap(scanRoot => findByBasename(scanRoot, ["v8.h", "libplatform.h"]));
+  const headers = dependencyRoots().flatMap(scanRoot => findByBasename(scanRoot, ["v8.h", "libplatform.h", "v8-inspector.h"]));
   const libraries = dependencyRoots().flatMap(scanRoot =>
-    findByPattern(scanRoot, /(^|[\\/])libv8(\.|_|$)|v8(\.dll)?\.lib$|v8(_monolith)?\.(lib|a|so|dll|dylib)$/i)
+    findByPattern(scanRoot, /(^|[\\/])libv8(\.|_|$)|v8(\.dll)?\.lib$|v8(_monolith)?\.(lib|a|so|dll|dylib)$|(^|[\\/])wee8\.lib$|(^|[\\/])libwee8\.a$/i)
   );
   const requiredTargets = inspectV8RequiredTargets(libraries);
   const hasHeaders = headers.some(file => /v8\.h$/i.test(file)) &&
-    headers.some(file => /libplatform\.h$/i.test(file));
+    headers.some(file => /libplatform\.h$/i.test(file)) &&
+    headers.some(file => /v8-inspector\.h$/i.test(file));
   const ready = hasHeaders && Object.values(requiredTargets).every(target => target.dependencyStatus === "present");
 
   return {
@@ -102,11 +104,12 @@ function inspectV8() {
     dependencyStatus: ready ? "present" : "missing",
     commercialDependencyReady: ready,
     requiredEvidence: {
-      headers: ["v8.h", "libplatform.h"],
-      libraries: ["libv8"],
+      headers: ["v8.h", "libplatform.h", "v8-inspector.h"],
+      libraries: ["libv8 or wee8"],
       buildSystem: ["SCons/CMake platform link rule"],
     },
     requiredTargets,
+    backendPackages: inspectV8BackendPackages(libraries),
     evidence: {
       headers,
       sources: [],
@@ -148,6 +151,69 @@ function inspectV8RequiredTargets(libraries) {
   };
 }
 
+function inspectV8BackendPackages(libraries) {
+  const packages = new Map();
+  for (const library of libraries) {
+    const normalized = normalizePathForMatch(library);
+    if (!/(^|\/)(wee8\.lib|libwee8\.a)$/i.test(normalized)) {
+      continue;
+    }
+    const resolved = resolveEvidencePath(library);
+    const packageRoot = findPuertsV8PackageRoot(resolved);
+    if (!packageRoot) {
+      continue;
+    }
+    const version = parsePuertsV8PackageVersion(packageRoot);
+    const key = normalizePathForMatch(packageRoot);
+    const existing = packages.get(key) || {
+      provider: "puerts-backend-v8",
+      version,
+      packageName: path.basename(packageRoot),
+      sourceUrl: PUERTS_BACKEND_V8_SOURCE_URL,
+      temporaryThirdPartyBackend: true,
+      root: relative(packageRoot),
+      includeDir: relative(path.join(packageRoot, "Inc")),
+      libraries: [],
+    };
+    existing.libraries.push(library);
+    packages.set(key, existing);
+  }
+
+  return Array.from(packages.values()).map(item => ({
+    ...item,
+    libraries: item.libraries
+      .map(library => relative(resolveEvidencePath(library)))
+      .sort(compareV8LibraryForReport),
+  }));
+}
+
+function findPuertsV8PackageRoot(filePath) {
+  let current = path.dirname(path.resolve(filePath));
+  while (current && current !== path.dirname(current)) {
+    if (/^v8_\d+\.\d+\.\d+\.\d+$/i.test(path.basename(current)) &&
+      fs.existsSync(path.join(current, "Inc")) &&
+      fs.existsSync(path.join(current, "Lib"))) {
+      return current;
+    }
+    current = path.dirname(current);
+  }
+  return "";
+}
+
+function parsePuertsV8PackageVersion(packageRoot) {
+  const match = /^v8_(\d+\.\d+\.\d+\.\d+)$/i.exec(path.basename(packageRoot));
+  return match ? match[1] : "";
+}
+
+function compareV8LibraryForReport(left, right) {
+  const platformWeight = value => {
+    if (/(^|\/)(win64|windows\/x64)(\/|$)/i.test(value)) return 0;
+    if (/(^|\/)android(\/|$)/i.test(value)) return 1;
+    return 2;
+  };
+  return platformWeight(left) - platformWeight(right) || left.localeCompare(right);
+}
+
 function isWindowsX64V8Library(file) {
   const normalized = normalizePathForMatch(file);
   return (isWindowsV8ImportLibrary(normalized) || isWindowsV8RuntimeLibrary(normalized)) &&
@@ -181,7 +247,7 @@ function isAndroidArm64V8Library(file) {
   const normalized = normalizePathForMatch(file);
   return /(^|\/)android(\/|$)/i.test(normalized) &&
     /(^|\/)(arm64-v8a|arm64|aarch64)(\/|$)/i.test(normalized) &&
-    /(^|\/)libv8(_monolith)?\.a$/i.test(normalized) &&
+    /(^|\/)(libv8(_monolith)?|libwee8)\.a$/i.test(normalized) &&
     readArElfArchitecture(resolveEvidencePath(file)).architecture === "arm64";
 }
 
@@ -189,7 +255,7 @@ function createRejectedAndroidV8Library(file) {
   const normalized = normalizePathForMatch(file);
   if (!/(^|\/)android(\/|$)/i.test(normalized) ||
     !/(^|\/)(arm64-v8a|arm64|aarch64)(\/|$)/i.test(normalized) ||
-    !/(^|\/)libv8(_monolith)?\.a$/i.test(normalized)) {
+    !/(^|\/)(libv8(_monolith)?|libwee8)\.a$/i.test(normalized)) {
     return null;
   }
   const architecture = readArElfArchitecture(resolveEvidencePath(file));
@@ -206,7 +272,7 @@ function createRejectedAndroidV8Library(file) {
 }
 
 function isWindowsV8ImportLibrary(file) {
-  return /(^|\/)(libv8(_monolith)?\.lib|v8(\.dll)?\.lib)$/i.test(file);
+  return /(^|\/)(libv8(_monolith)?\.lib|v8(\.dll)?\.lib|wee8\.lib)$/i.test(file);
 }
 
 function isWindowsV8RuntimeLibrary(file) {
@@ -341,6 +407,10 @@ function normalizePathForMatch(file) {
 function inspectJavaScriptCore() {
   const headers = dependencyRoots().flatMap(scanRoot => findByBasename(scanRoot, ["JavaScriptCore.h", "JSContextRef.h"]));
   const frameworks = dependencyRoots().flatMap(scanRoot => findByPattern(scanRoot, /JavaScriptCore\.framework[\\/]JavaScriptCore$/i));
+  const systemFrameworkLinkRules = inspectJavaScriptCoreSystemFrameworkLinkRules();
+  const systemFrameworkEvidence = systemFrameworkLinkRules.map(rule =>
+    `JavaScriptCore system framework Apple system framework link rule (${rule.platform}) via ${rule.path}`
+  );
   const validFrameworks = frameworks.filter(file => {
     const architectures = readMachOArchitectures(resolveEvidencePath(file));
     return architectures.has("x64") && architectures.has("arm64");
@@ -350,22 +420,27 @@ function inspectJavaScriptCore() {
     .filter(Boolean);
   const hasHeaders = headers.some(file => /JavaScriptCore\.h$/i.test(file)) &&
     headers.some(file => /JSContextRef\.h$/i.test(file));
-  const ready = hasHeaders && validFrameworks.length > 0;
+  const hasAppleSystemFrameworkLinkRules = ["ios", "macos"].every(platform =>
+    systemFrameworkLinkRules.some(rule => rule.platform === platform && rule.framework === "JavaScriptCore")
+  );
+  const ready = hasAppleSystemFrameworkLinkRules || (hasHeaders && validFrameworks.length > 0);
 
   return {
     displayName: "JavaScriptCore",
+    artifactKind: "system-framework",
     dependencyStatus: ready ? "present" : "missing",
     commercialDependencyReady: ready,
     requiredEvidence: {
-      frameworks: ["JavaScriptCore.framework"],
-      headers: ["JavaScriptCore.h", "JSContextRef.h"],
+      frameworks: ["JavaScriptCore system framework"],
+      headers: hasAppleSystemFrameworkLinkRules ? [] : ["JavaScriptCore.h", "JSContextRef.h"],
       buildSystem: ["Apple platform framework link rule"],
     },
+    systemFrameworkLinkRules,
     evidence: {
       headers,
       sources: [],
       libraries: [],
-      frameworks: validFrameworks,
+      frameworks: [...systemFrameworkEvidence, ...validFrameworks],
     },
     evidenceDetails: createEvidenceDetails({
       header: headers,
@@ -374,6 +449,31 @@ function inspectJavaScriptCore() {
     rejectedFrameworks,
     commercialSelectableWhenImplemented: ready,
   };
+}
+
+function inspectJavaScriptCoreSystemFrameworkLinkRules() {
+  const sconstructPath = path.join(root, "native", "jsbradge_runtime", "SConstruct");
+  if (!fs.existsSync(sconstructPath) || !fs.statSync(sconstructPath).isFile()) {
+    return [];
+  }
+  const source = fs.readFileSync(sconstructPath, "utf8");
+  return ["ios", "macos"]
+    .filter(platform => hasJavaScriptCoreFrameworkLinkRule(source, platform))
+    .map(platform => ({
+      platform,
+      framework: "JavaScriptCore",
+      buildSystem: "SCons",
+      path: relative(sconstructPath),
+      artifactKind: "system-framework",
+    }));
+}
+
+function hasJavaScriptCoreFrameworkLinkRule(source, platform) {
+  const escapedPlatform = platform.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const pattern = new RegExp(
+    `(if|elif)\\s+str\\(platform_name\\)\\s*==\\s*"${escapedPlatform}"[\\s\\S]*?env\\.Append\\(FRAMEWORKS=\\["JavaScriptCore"\\]\\)`
+  );
+  return pattern.test(source);
 }
 
 function createRejectedJavaScriptCoreFramework(file) {
@@ -527,7 +627,11 @@ function describeMissing(required, evidence) {
     if (!evidence.sources.some(file => file.endsWith(source))) missing.push(source);
   }
   for (const library of required.libraries ?? []) {
-    if (!evidence.libraries.some(file => file.toLowerCase().includes(library.toLowerCase()))) missing.push(library);
+    const alternatives = library.split(/\s+or\s+/i).map(item => item.trim().toLowerCase()).filter(Boolean);
+    const found = alternatives.length > 1
+      ? evidence.libraries.some(file => alternatives.some(alternative => file.toLowerCase().includes(alternative)))
+      : evidence.libraries.some(file => file.toLowerCase().includes(library.toLowerCase()));
+    if (!found) missing.push(library);
   }
   for (const framework of required.frameworks ?? []) {
     if (!evidence.frameworks.some(file => file.includes(framework))) missing.push(framework);
@@ -602,20 +706,66 @@ function dependencyScanRoots() {
     .split(path.delimiter)
     .map(entry => entry.trim())
     .filter(Boolean)
-    .map(entry => path.resolve(entry));
+    .map(entry => ({ kind: "configured", absolutePath: path.resolve(entry) }));
+  const puertsBackendRoots = discoverPuertsV8BootstrapRoots();
   const roots = [];
-  for (const absolutePath of [defaultRoot, ...configured]) {
-    if (roots.some(item => item.absolutePath === absolutePath)) {
+  for (const candidate of [
+    { kind: "default-third-party", absolutePath: defaultRoot },
+    ...configured,
+    ...puertsBackendRoots,
+  ]) {
+    if (roots.some(item => item.absolutePath === candidate.absolutePath)) {
       continue;
     }
     roots.push({
-      kind: absolutePath === defaultRoot ? "default-third-party" : "configured",
-      path: relative(absolutePath),
-      absolutePath,
-      exists: fs.existsSync(absolutePath),
+      kind: candidate.kind,
+      path: relative(candidate.absolutePath),
+      absolutePath: candidate.absolutePath,
+      exists: fs.existsSync(candidate.absolutePath),
     });
   }
   return roots;
+}
+
+function discoverPuertsV8BootstrapRoots() {
+  const roots = [];
+  const reportRoot = readPuertsV8BackendRootFromBootstrapReport();
+  if (reportRoot) {
+    roots.push({
+      kind: "puerts-backend-v8-bootstrap",
+      absolutePath: reportRoot,
+    });
+  }
+
+  return roots;
+}
+
+function readPuertsV8BackendRootFromBootstrapReport() {
+  const reportPath = path.join(outputDir, "puerts-v8-backend-bootstrap.json");
+  if (!fs.existsSync(reportPath) || !fs.statSync(reportPath).isFile()) {
+    return "";
+  }
+
+  try {
+    const report = JSON.parse(fs.readFileSync(reportPath, "utf8"));
+    const backendRoot = path.resolve(String(report.backendRoot || ""));
+    if (report.provider !== "puerts-backend-v8" || report.ready !== true) {
+      return "";
+    }
+    return isPuertsV8BackendRootReady(backendRoot) ? backendRoot : "";
+  } catch {
+    return "";
+  }
+}
+
+function isPuertsV8BackendRootReady(backendRoot) {
+  return [
+    path.join(backendRoot, "Inc", "v8.h"),
+    path.join(backendRoot, "Inc", "v8-inspector.h"),
+    path.join(backendRoot, "Inc", "libplatform", "libplatform.h"),
+    path.join(backendRoot, "Lib", "Win64", "wee8.lib"),
+    path.join(backendRoot, "Lib", "Android", "arm64-v8a", "libwee8.a"),
+  ].every(filePath => fs.existsSync(filePath) && fs.statSync(filePath).isFile());
 }
 
 function relativeIfExists(filePath) {

@@ -8,7 +8,7 @@
 
 当前可以通知人工验收的范围：Godot 编辑器、微信、抖音、Windows、Android 当前商业基线。
 
-当前不得声明完整最终商业级全平台闭合。iOS/macOS 需要目标设备或 macOS runner 完成导出、启动、日志诊断和 smoke 验收；V8/JSC 已接入真实适配实现，但缺少依赖和目标运行证据前不能声明为商业可选后端。
+当前不得声明完整最终商业级全平台闭合。V8 Windows/Android 目标运行证据已闭合；iOS/macOS 仍需要目标设备或 macOS runner 完成导出、启动、日志诊断和 smoke 验收，JavaScriptCore/目标平台证据闭合前不能声明完整最终商业级全平台闭合。
 
 ## 已可验收范围
 
@@ -38,7 +38,7 @@ npm run test:godot-ts-commercial-dev-workflow
 npm run test:commercial-final-current-state
 ```
 
-严格判断是否可以声明完整最终商业级闭合时，必须执行以下命令。当前缺少 V8/JSC 依赖和 iOS/macOS 目标证据时，这些命令应当失败并打印阻断项：
+严格判断是否可以声明完整最终商业级闭合时，必须执行以下命令。当前 iOS/macOS JavaScriptCore 和目标平台证据未闭合时，这些命令应当失败并打印阻断项：
 
 ```powershell
 npm run generate:commercial-final-evidence-package-checklist
@@ -103,6 +103,8 @@ npm run test:godot-android-embedded-export
 
 | 阻断项 | 当前状态 | 需要的证据 |
 | --- | --- | --- |
+| `native-jsc-target-evidence` | 未闭合 | 补齐目标平台商业闭合证据 |
+| `native-target-platform-evidence` | 未闭合 | 补齐目标平台商业闭合证据 |
 | `ios-device-validation-required` | 未闭合 | iOS 目标设备完成导出、启动、日志诊断、TS dispatch 和 smoke 验收 |
 | `macos-runner-validation-required` | 未闭合 | macOS runner 或目标机完成 macOS 导出、启动和 smoke 验收 |
 
@@ -112,10 +114,10 @@ npm run test:godot-android-embedded-export
 
 | 证据门禁 | 当前状态 | 严格闭合命令 |
 | --- | --- | --- |
-| `native-runtime-backend-dependencies` | 未闭合：缺少 V8/JSC 依赖证据 | `npm run validate:native-runtime-backend-dependencies-closed` |
-| `native-v8-target-evidence` | 未闭合：缺少 Windows/Android V8 目标运行证据 | `npm run validate:native-v8-target-evidence-closed` |
-| `native-jsc-target-evidence` | 未闭合：缺少 iOS/macOS JavaScriptCore 目标运行证据 | `npm run validate:native-jsc-target-evidence-closed` |
-| `native-target-platform-evidence` | 未闭合：缺少 iOS/macOS 目标设备或目标机证据 | `npm run validate:native-target-platform-evidence-closed` |
+| `native-runtime-backend-dependencies` | 已闭合 | `npm run validate:native-runtime-backend-dependencies-closed` |
+| `native-v8-target-evidence` | 已闭合 | `npm run validate:native-v8-target-evidence-closed` |
+| `native-jsc-target-evidence` | 未闭合：ios, macos | `npm run validate:native-jsc-target-evidence-closed` |
+| `native-target-platform-evidence` | 未闭合：ios, macos | `npm run validate:native-target-platform-evidence-closed` |
 
 ## 权威证据文件
 

@@ -33,7 +33,17 @@ const searchRoot = path.join(tmpRoot, "vendor");
 const sdkRoot = path.join(searchRoot, "cocos-enhance-kit-2.0.0-v2.4.13", "cocos2d-x", "external");
 const reportDir = path.join(tmpRoot, "reports");
 const intakeRoot = path.join(tmpRoot, "final-evidence-intake");
+const jscDiagnosticsInputDir = path.join(tmpRoot, "jsc-diagnostics-input");
+const nativeTargetDiagnosticsInputDir = path.join(tmpRoot, "native-target-diagnostics-input");
+const puertsBackendRoot = path.join(tmpRoot, "puerts-backend-v8", "v8_13.6.233.17");
+const puertsBootstrapReportPath = path.join(tmpRoot, "puerts-bootstrap", "puerts-v8-backend-bootstrap.json");
 createPartialV8Sdk(sdkRoot);
+createPuertsBackendV8Fixture(puertsBackendRoot, puertsBootstrapReportPath);
+writeTargetDiagnosticsFixtures({
+  jscInputDir: jscDiagnosticsInputDir,
+  nativeTargetInputDir: nativeTargetDiagnosticsInputDir,
+  generatedBy: "tests/commercial-final-evidence-bootstrap-regression.cjs",
+});
 
 const result = childProcess.spawnSync(process.execPath, [tool], {
   cwd: root,
@@ -43,6 +53,9 @@ const result = childProcess.spawnSync(process.execPath, [tool], {
     JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_SEARCH_ROOTS: searchRoot,
     JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_REPORT_DIR: reportDir,
     JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_INTAKE_ROOT: intakeRoot,
+    JSBRADGE_PUERTS_V8_BACKEND_BOOTSTRAP_REPORT: puertsBootstrapReportPath,
+    JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR: jscDiagnosticsInputDir,
+    JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR: nativeTargetDiagnosticsInputDir,
   },
 });
 if (result.stdout) process.stdout.write(result.stdout);
@@ -57,6 +70,9 @@ const checkResult = childProcess.spawnSync(process.execPath, [tool, "--check"], 
     JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_SEARCH_ROOTS: searchRoot,
     JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_REPORT_DIR: reportDir,
     JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_INTAKE_ROOT: intakeRoot,
+    JSBRADGE_PUERTS_V8_BACKEND_BOOTSTRAP_REPORT: puertsBootstrapReportPath,
+    JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR: jscDiagnosticsInputDir,
+    JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR: nativeTargetDiagnosticsInputDir,
   },
 });
 assert.equal(checkResult.status, 0, checkResult.stderr || checkResult.stdout);
@@ -72,7 +88,8 @@ const doc = fs.readFileSync(docPath, "utf8");
 assert.equal(report.schemaVersion, 1);
 assert.equal(report.generatedBy, "tools/commercial-final-acceptance-report/bootstrap-final-evidence-env.cjs");
 assert.equal(report.canNotifyFinalAcceptance, false);
-assert.deepEqual(report.dependencyRoots, [sdkRoot]);
+assert.ok(report.dependencyRoots.includes(sdkRoot), "bootstrap must retain discovered explicit SDK roots.");
+assert.ok(report.dependencyRoots.includes(puertsBackendRoot), "bootstrap must include Puerts backend-v8 roots from the bootstrap report.");
 assert.deepEqual(report.discoveryLimits.searchRoots, [searchRoot]);
 assert.equal(report.discoveryLimits.maxDepth, 6);
 assert.equal(report.discoveryLimits.maxEntries, 5000);
@@ -89,24 +106,41 @@ assert.ok(
   ),
   "bootstrap must mark the discovered Cocos-style V8 SDK root as auto-discovered.",
 );
-assert.equal(report.suggestedEnvironment.JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS, sdkRoot);
+assert.ok(
+  report.dependencyRootSources.some(item =>
+    item.root === puertsBackendRoot &&
+    item.source === "puerts-backend-v8-bootstrap" &&
+    item.env === "JSBRADGE_PUERTS_V8_BACKEND_BOOTSTRAP_REPORT" &&
+    item.marker === "puerts-backend-v8"
+  ),
+  "bootstrap must mark Puerts backend-v8 as a managed dependency source.",
+);
+assert.ok(report.suggestedEnvironment.JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS.includes(sdkRoot));
+assert.ok(report.suggestedEnvironment.JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS.includes(puertsBackendRoot));
+assert.equal(path.resolve(report.suggestedEnvironment.JSBRADGE_V8_BACKEND_ROOT), puertsBackendRoot);
+assert.equal(path.resolve(report.suggestedEnvironment.JSBRADGE_V8_INCLUDE_DIR), path.join(puertsBackendRoot, "Inc"));
+assert.equal(path.resolve(report.suggestedEnvironment.JSBRADGE_V8_ANDROID_LIB_DIR), path.join(puertsBackendRoot, "Lib", "Android", "arm64-v8a"));
+assert.equal(path.resolve(report.suggestedEnvironment.JSBRADGE_V8_WINDOWS_LIB_DIR), path.join(puertsBackendRoot, "Lib", "Win64"));
+assert.equal(report.suggestedEnvironment.JSBRADGE_V8_LIBS, "wee8");
 assert.match(report.suggestedEnvironment.JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR, /native-v8-target-evidence[\\/]input/);
 assert.match(report.suggestedEnvironment.JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR, /native-jsc-target-evidence[\\/]input/);
 assert.match(report.suggestedEnvironment.JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR, /native-target-platform-evidence[\\/]input/);
+assert.equal(report.dependencyScan.finalCommercialDependencyClosed, true);
 assert.equal(report.dependencyScan.engines.v8.requiredTargets.androidArm64.dependencyStatus, "present");
-assert.equal(report.dependencyScan.engines.v8.requiredTargets.windowsX64.dependencyStatus, "missing");
-assert.equal(report.dependencyScan.engines.javascriptcore.commercialDependencyReady, false);
+assert.equal(report.dependencyScan.engines.v8.requiredTargets.windowsX64.dependencyStatus, "present");
+assert.equal(report.dependencyScan.engines.v8.backendPackages[0].provider, "puerts-backend-v8");
+assert.equal(report.dependencyScan.engines.javascriptcore.commercialDependencyReady, true);
 assert.equal(typeof report.targetEvidence.v8.adbDeviceState.adbAvailable, "boolean");
 assert.match(report.targetEvidence.v8.adbDeviceState.status, /^(authorized|unauthorized|offline|other-state|no-devices|adb-unavailable)$/);
 assert.ok(Array.isArray(report.targetEvidence.v8.adbDeviceState.authorizedDevices));
 assert.ok(report.targetEvidence.v8.adbDeviceState.recommendation.includes("Android"));
 assert.ok(
-  report.missingExternalEvidence.some(item => item.includes("V8 Windows x64")),
-  "bootstrap must keep Windows x64 V8 as external missing evidence.",
+  !report.missingExternalEvidence.some(item => item.includes("V8 Windows x64")),
+  "bootstrap must not ask for manual Windows x64 V8 SDK evidence when Puerts backend-v8 is ready.",
 );
 assert.ok(
-  report.missingExternalEvidence.some(item => item.includes("JavaScriptCore")),
-  "bootstrap must keep JavaScriptCore as external missing evidence.",
+  !report.missingExternalEvidence.some(item => /JavaScriptCore.*SDK/.test(item)),
+  "bootstrap must not ask for a separate JavaScriptCore SDK when the Apple system framework link rule is present.",
 );
 assert.ok(
   report.nextCommands.includes("npm run preflight:commercial-final-evidence-package"),
@@ -145,22 +179,73 @@ assert.deepEqual(
   ],
 );
 const v8NextAction = nextActions.groups.find(group => group.id === "native-v8-target-evidence");
+assert.equal(
+  v8NextAction.androidDeviceDiagnostics.path,
+  ".generated-checks/native-v8-target-evidence/input/_diagnostics/android-device-diagnostics.json",
+);
+assert.equal(v8NextAction.androidDeviceDiagnostics.exists, true);
+assert.equal(v8NextAction.androidDeviceDiagnostics.reason, "no_authorized_android_device");
+assert.equal(v8NextAction.androidDeviceDiagnostics.nextCommand, "npm run collect:native-v8-android-device-evidence");
 assert.ok(v8NextAction.steps.some(step => step.kind === "manual-evidence" && /windows\.json/.test(step.description)));
 assert.ok(v8NextAction.steps.some(step => step.kind === "manual-evidence" && /android\.json/.test(step.description)));
 assert.ok(v8NextAction.steps.some(step => step.kind === "manual-evidence" && /Android adb 状态/.test(step.description)));
 assert.ok(v8NextAction.steps.some(step => step.kind === "run-command" && step.command === "npm run validate:native-v8-target-evidence-closed"));
 const dependencyNextAction = nextActions.groups.find(group => group.id === "native-runtime-backend-dependencies");
-assert.ok(dependencyNextAction.steps.some(step => step.kind === "manual-evidence" && /V8 Windows x64 SDK/.test(step.description)));
-assert.ok(dependencyNextAction.steps.some(step => step.kind === "manual-evidence" && /JavaScriptCore SDK/.test(step.description)));
+assert.equal(dependencyNextAction.status, "closed");
+assert.deepEqual(dependencyNextAction.missingEvidence, []);
+assert.ok(
+  dependencyNextAction.steps.some(step => step.kind === "run-command" && step.command === "npm run bootstrap:puerts-v8-backend"),
+  "dependency next actions must keep the Puerts-style backend-v8 bootstrap as the default V8 dependency route.",
+);
+assert.ok(!dependencyNextAction.steps.some(step => step.kind === "manual-evidence"));
+assert.ok(!dependencyNextAction.steps.some(step => /V8 Windows x64 SDK/.test(step.description)));
+assert.ok(!dependencyNextAction.steps.some(step => step.kind === "manual-evidence" && /JavaScriptCore SDK/.test(step.description)));
+const jscNextAction = nextActions.groups.find(group => group.id === "native-jsc-target-evidence");
+assert.equal(jscNextAction.targetDiagnostics.length, 2);
+assert.ok(jscNextAction.targetDiagnostics.some(item =>
+  path.resolve(item.path) === path.join(jscDiagnosticsInputDir, "_diagnostics", "ios-jsc-target-diagnostics.json") &&
+  item.reason === "missing_artifact" &&
+  item.nextCommand === "npm run collect:native-jsc-ios-target-evidence"
+));
+assert.ok(jscNextAction.targetDiagnostics.some(item =>
+  path.resolve(item.path) === path.join(jscDiagnosticsInputDir, "_diagnostics", "macos-jsc-target-diagnostics.json") &&
+  item.reason === "missing_artifact" &&
+  item.nextCommand === "npm run collect:native-jsc-macos-target-evidence"
+));
+const nativeTargetNextAction = nextActions.groups.find(group => group.id === "native-target-platform-evidence");
+assert.equal(nativeTargetNextAction.targetDiagnostics.length, 2);
+assert.ok(nativeTargetNextAction.targetDiagnostics.some(item =>
+  path.resolve(item.path) === path.join(nativeTargetDiagnosticsInputDir, "_diagnostics", "ios-target-diagnostics.json") &&
+  item.reason === "missing_artifact" &&
+  item.nextCommand === "npm run collect:native-target-ios-evidence"
+));
+assert.ok(nativeTargetNextAction.targetDiagnostics.some(item =>
+  path.resolve(item.path) === path.join(nativeTargetDiagnosticsInputDir, "_diagnostics", "macos-target-diagnostics.json") &&
+  item.reason === "missing_artifact" &&
+  item.nextCommand === "npm run collect:native-target-macos-evidence"
+));
 assert.match(nextActionsMarkdown, /最终商业证据下一步执行计划/);
 assert.match(nextActionsMarkdown, /不能通知最终验收/);
 assert.match(nextActionsMarkdown, /授权 Android 设备/);
+assert.match(nextActionsMarkdown, /android-device-diagnostics\.json/);
+assert.match(nextActionsMarkdown, /ios-jsc-target-diagnostics\.json/);
+assert.match(nextActionsMarkdown, /macos-jsc-target-diagnostics\.json/);
+assert.match(nextActionsMarkdown, /ios-target-diagnostics\.json/);
+assert.match(nextActionsMarkdown, /macos-target-diagnostics\.json/);
+assert.match(nextActionsMarkdown, /no_authorized_android_device/);
+assert.match(nextActionsMarkdown, /npm run collect:native-v8-android-device-evidence/);
 assert.match(nextActionsPowerShell, /Invoke-CommercialFinalEvidenceNextAction/);
 assert.match(nextActionsPowerShell, /param\(\[switch\]\$RunChecks\)/);
 assert.match(nextActionsPowerShell, /if \(\$RunChecks\)/);
 assert.match(nextActionsPowerShell, /\[command\]/);
 assert.match(nextActionsPowerShell, /\[manual\]/);
 assert.match(nextActionsPowerShell, /\$env:JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS/);
+assert.match(nextActionsPowerShell, /android-device-diagnostics\.json/);
+assert.match(nextActionsPowerShell, /ios-jsc-target-diagnostics\.json/);
+assert.match(nextActionsPowerShell, /macos-jsc-target-diagnostics\.json/);
+assert.match(nextActionsPowerShell, /ios-target-diagnostics\.json/);
+assert.match(nextActionsPowerShell, /macos-target-diagnostics\.json/);
+assert.match(nextActionsPowerShell, /no_authorized_android_device/);
 assert.match(nextActionsPowerShell, /npm run doctor:commercial-final-evidence/);
 assert.match(nextActionsPowerShell, /npm run preflight:commercial-final-evidence-package/);
 const nextActionsPowerShellRun = childProcess.spawnSync("powershell", [
@@ -256,7 +341,8 @@ assert.match(powershell, /\$env:JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR/);
 assert.match(powershell, /New-Item -ItemType Directory -Force/);
 assert.match(markdown, /最终商业证据准备报告/);
 assert.match(markdown, /不能通知最终验收/);
-assert.match(markdown, /V8 Windows x64/);
+assert.doesNotMatch(markdown, /V8 Windows x64 SDK/);
+assert.match(markdown, /V8 Android target evidence/);
 assert.match(markdown, /JavaScriptCore/);
 assert.match(doc, /最终商业证据准备/);
 assert.match(doc, /doctor:commercial-final-evidence/);
@@ -298,7 +384,7 @@ if (crowdedResult.stdout) process.stdout.write(crowdedResult.stdout);
 if (crowdedResult.stderr) process.stderr.write(crowdedResult.stderr);
 assert.equal(crowdedResult.status, 0, crowdedResult.stderr || crowdedResult.stdout);
 const crowdedReport = readJson(path.join(crowdedReportDir, "final-evidence-bootstrap.json"));
-assert.deepEqual(crowdedReport.dependencyRoots, [crowdedSdkRoot]);
+assert.ok(crowdedReport.dependencyRoots.includes(crowdedSdkRoot));
 assert.ok(
   crowdedReport.dependencyRootSources.some(item =>
     item.root === crowdedSdkRoot &&
@@ -339,7 +425,7 @@ if (multiRootResult.stderr) process.stderr.write(multiRootResult.stderr);
 assert.equal(multiRootResult.status, 0, multiRootResult.stderr || multiRootResult.stdout);
 const multiRootReport = readJson(path.join(multiRootReportDir, "final-evidence-bootstrap.json"));
 const multiRootNextActions = readJson(path.join(multiRootReportDir, "final-evidence-next-actions.json"));
-assert.deepEqual(multiRootReport.dependencyRoots, [multiRootSdkRoot]);
+assert.ok(multiRootReport.dependencyRoots.includes(multiRootSdkRoot));
 assert.deepEqual(
   multiRootReport.discoveryLimits.searchRootReports.map(item => item.root),
   [unrelatedSearchRoot, validSearchRoot],
@@ -353,11 +439,12 @@ assert.equal(
   "JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_SEARCH_ROOTS",
 );
 assert.match(multiRootReport.discoveryGuidance.recommendation, /显式搜索根/);
+assert.equal(multiRootReport.dependencyScan.finalCommercialDependencyClosed, true);
 assert.ok(
-  multiRootNextActions.groups
+  !multiRootNextActions.groups
     .find(group => group.id === "native-runtime-backend-dependencies")
     .steps.some(step => step.kind === "manual-evidence" && /JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_SEARCH_ROOTS/.test(step.description)),
-  "next actions must tell the user how to remove truncated SDK discovery ambiguity.",
+  "closed dependency next actions must not treat truncated SDK discovery as external evidence.",
 );
 
 console.log("Commercial final evidence bootstrap regression passed.");
@@ -377,6 +464,86 @@ function createPartialV8Sdk(base) {
   fs.writeFileSync(path.join(win32Include, "libplatform", "libplatform.h"), "/* fixture */\n", "utf8");
   writeArElfFixture(path.join(androidLib, "libv8_monolith.a"), 0xb7);
   writeCoffArchiveFixture(path.join(win32Lib, "v8.dll.lib"), 0x14c);
+}
+
+function createPuertsBackendV8Fixture(backendRoot, reportPath) {
+  fs.mkdirSync(path.join(backendRoot, "Inc", "libplatform"), { recursive: true });
+  fs.mkdirSync(path.join(backendRoot, "Lib", "Win64"), { recursive: true });
+  fs.mkdirSync(path.join(backendRoot, "Lib", "Android", "arm64-v8a"), { recursive: true });
+  fs.writeFileSync(path.join(backendRoot, "Inc", "v8.h"), "/* fixture */\n", "utf8");
+  fs.writeFileSync(path.join(backendRoot, "Inc", "v8-inspector.h"), "/* fixture */\n", "utf8");
+  fs.writeFileSync(path.join(backendRoot, "Inc", "libplatform", "libplatform.h"), "/* fixture */\n", "utf8");
+  writeCoffArchiveFixture(path.join(backendRoot, "Lib", "Win64", "wee8.lib"), 0x8664);
+  writeArElfFixture(path.join(backendRoot, "Lib", "Android", "arm64-v8a", "libwee8.a"), 0xb7);
+  fs.mkdirSync(path.dirname(reportPath), { recursive: true });
+  fs.writeFileSync(reportPath, `${JSON.stringify({
+    schemaVersion: 1,
+    generatedBy: "tools/native-runtime-backend-dependencies/bootstrap-puerts-v8-backend.cjs",
+    provider: "puerts-backend-v8",
+    version: "13.6.233.17",
+    packageName: "v8_13.6.233.17",
+    backendRoot,
+    ready: true,
+    requiredFilesMissing: [],
+    noManualIncludeLibRequired: true,
+  }, null, 2)}\n`, "utf8");
+}
+
+function writeTargetDiagnosticsFixtures(options) {
+  writeTargetDiagnosticsFixture({
+    filePath: path.join(options.jscInputDir, "_diagnostics", "ios-jsc-target-diagnostics.json"),
+    generatedBy: options.generatedBy,
+    platform: "ios",
+    runtimeBackend: "javascriptcore",
+    runtimeKind: "embedded-js",
+    targetArchitecture: "arm64",
+    nextCommand: "npm run collect:native-jsc-ios-target-evidence",
+  });
+  writeTargetDiagnosticsFixture({
+    filePath: path.join(options.jscInputDir, "_diagnostics", "macos-jsc-target-diagnostics.json"),
+    generatedBy: options.generatedBy,
+    platform: "macos",
+    runtimeBackend: "javascriptcore",
+    runtimeKind: "embedded-js",
+    targetArchitecture: "universal",
+    nextCommand: "npm run collect:native-jsc-macos-target-evidence",
+  });
+  writeTargetDiagnosticsFixture({
+    filePath: path.join(options.nativeTargetInputDir, "_diagnostics", "ios-target-diagnostics.json"),
+    generatedBy: options.generatedBy,
+    platform: "ios",
+    runtimeBackend: "quickjs-ng",
+    runtimeKind: "embedded-js",
+    targetArchitecture: "arm64",
+    nextCommand: "npm run collect:native-target-ios-evidence",
+  });
+  writeTargetDiagnosticsFixture({
+    filePath: path.join(options.nativeTargetInputDir, "_diagnostics", "macos-target-diagnostics.json"),
+    generatedBy: options.generatedBy,
+    platform: "macos",
+    runtimeBackend: "quickjs-ng",
+    runtimeKind: "embedded-js",
+    targetArchitecture: "universal",
+    nextCommand: "npm run collect:native-target-macos-evidence",
+  });
+}
+
+function writeTargetDiagnosticsFixture(options) {
+  const absolute = options.filePath;
+  fs.mkdirSync(path.dirname(absolute), { recursive: true });
+  fs.writeFileSync(absolute, `${JSON.stringify({
+    schemaVersion: 1,
+    generatedBy: options.generatedBy,
+    ok: false,
+    reason: "missing_artifact",
+    platform: options.platform,
+    runtimeBackend: options.runtimeBackend,
+    runtimeKind: options.runtimeKind,
+    targetArchitecture: options.targetArchitecture,
+    nextCommand: options.nextCommand,
+    nextAction: "Provide target evidence and rerun the collection command.",
+  }, null, 2)}\n`, "utf8");
+  fs.writeFileSync(absolute.replace(/\.json$/, ".md"), `# ${path.basename(options.filePath)}\n\n- reason: missing_artifact\n- next command: \`${options.nextCommand}\`\n`, "utf8");
 }
 
 function writeArElfFixture(file, machine) {

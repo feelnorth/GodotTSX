@@ -54,6 +54,7 @@ public:
 
   void set_source_path(const String &path);
   String get_source_path() const;
+  void set_source_code(const String &code);
   JsBradgeScriptMetadata get_metadata() const;
   bool has_exported_property(const StringName &property) const;
   Dictionary get_source_member_lines() const;

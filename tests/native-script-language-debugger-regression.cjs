@@ -29,6 +29,9 @@ assert.match(languageSource, /JsBradgeScriptLanguage::_debug_parse_stack_level_e
 assert.match(languageSource, /JsBradgeScriptLanguage::_debug_get_current_stack_info/);
 assert.match(languageSource, /current_debug_snapshot\.get\("stackFrames"/);
 assert.match(languageSource, /current_debug_snapshot\.get\("variables"/);
+assert.match(languageSource, /normalize_godot_stack_frame/);
+assert.match(languageSource, /frame\["file"\]/);
+assert.match(languageSource, /frame\["function"\]/);
 assert.doesNotMatch(languageSource, /String JsBradgeScriptLanguage::_debug_get_error\(\) const \{ return ""; \}/);
 assert.doesNotMatch(languageSource, /int32_t JsBradgeScriptLanguage::_debug_get_stack_level_count\(\) const \{ return 0; \}/);
 assert.doesNotMatch(languageSource, /TypedArray<Dictionary> JsBradgeScriptLanguage::_debug_get_current_stack_info\(\) \{ return \{\}; \}/);
@@ -45,5 +48,7 @@ assert.match(runtimeSource, /snapshot\["protocolVersion"\]\s*=\s*"jsbradge-debug
 assert.match(runtimeSource, /snapshot\["stackFrames"\]/);
 assert.match(runtimeSource, /snapshot\["variables"\]/);
 assert.match(runtimeSource, /debug_pause_reason\["variables"\]/);
+assert.match(runtimeSource, /frame\["file"\]/);
+assert.match(runtimeSource, /frame\["function"\]/);
 
 console.log("Native ScriptLanguage debugger bridge regression passed.");

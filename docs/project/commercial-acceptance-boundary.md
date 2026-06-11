@@ -3,8 +3,10 @@
 > 本文档由 `tools/commercial-acceptance-boundary/generate-commercial-acceptance-boundary.cjs` 生成。
 
 最终商业闭合：未闭合
-最终阻断项：ios-macos-validation-required
-最终阻断项列表：ios-device-validation-required、macos-runner-validation-required
+最终阻断项：final-evidence-validation-required
+最终阻断项列表：native-v8-target-evidence、native-jsc-target-evidence、native-target-platform-evidence、ios-device-validation-required、macos-runner-validation-required
+最终证据阻断项列表：native-v8-target-evidence、native-jsc-target-evidence、native-target-platform-evidence
+最终平台阻断项列表：ios-device-validation-required、macos-runner-validation-required
 
 ## 当前可声明范围
 
@@ -59,9 +61,9 @@
 | `npm run test:godot-ts-editor-debugger-commercial` | 编辑器 TS 诊断与调试协议商业基线 | source map、console、diagnostics、debug protocol 和 ScriptLanguage 调试快照 |
 | `npm run test:godot-ts-debugger-editor-panel` | 编辑器调试工作台 UI 基线 | bottom panel、断点列表、console、diagnostics、debug hits 和变量快照视图 |
 | `npm run test:commercial-startup-diagnostics` | 商业启动诊断 | jsbradge-startup-summary、runtime backend、平台标识、错误模型和人工采样边界 |
-| `npm run test:native-runtime-backend-dependencies` | 原生 JS Runtime 后端依赖探测 | QuickJS-ng 源码依赖存在，V8/JavaScriptCore 缺少本项目可构建依赖时保持非商业可选。 |
+| `npm run test:native-runtime-backend-dependencies` | 原生 JS Runtime 后端依赖探测 | QuickJS-ng 源码依赖存在；V8 按 Puerts backend-v8 或显式 SDK 扫描；JavaScriptCore 按 Apple system framework 链接规则扫描；依赖闭合不替代目标运行证据。 |
 | `npm run test:godot-export-lock` | Godot 工程导出串行化 | Windows、Android、Web、iOS、macOS 导出脚本必须通过共享工程锁执行，避免 GDExtension 临时库和 project.godot 并发冲突。 |
-| `npm run test:native-v8-target-evidence` | V8 SDK、目标构建、启动日志和 TS dispatch smoke 证据包门禁 | V8 适配类存在不等于商业可选；必须提供 Windows/Android V8 SDK、artifact、runtimeBackend=v8 启动日志和 TS dispatch smoke。 |
+| `npm run test:native-v8-target-evidence` | V8 目标构建、启动日志和 TS dispatch smoke 证据包门禁 | V8 适配类和 Puerts backend-v8 依赖存在不等于商业可选；必须提供 Windows/Android artifact、runtimeBackend=v8 启动日志和 TS dispatch smoke。 |
 | `npm run test:native-jsc-target-evidence` | JavaScriptCore 目标运行证据包门禁 | JavaScriptCore 适配类和 Apple framework 构建接入存在不等于商业可选；必须提供 iOS/macOS artifact、runtimeBackend=javascriptcore 启动日志和 TS dispatch smoke。 |
 | `npm run test:native-runtime-backend-implementation` | 原生 JS Runtime 后端真实实现证据 | QuickJS-ng、V8 和 JavaScriptCore 均具备真实 NativeJsRuntimeBackend 适配类、selector 接入和 no-fallback 实现门禁；V8/JSC 的商业可选闭合仍需依赖扫描、目标构建、启动日志和 TS dispatch smoke 证据。 |
 | `npm run test:native-runtime-build-toolchain` | 原生 runtime 可复现构建工具链与 artifact 新鲜度 | Python/SCons/godot-cpp、native 源码清单、Windows/Android artifact SHA256 与源码 mtime 新鲜度报告。 |
@@ -85,7 +87,7 @@
 | --- | --- | --- |
 | `ios-device` | pending-target-device | 需要 iOS 目标设备完成导出、启动、日志诊断和 smoke 验收。 |
 | `macos-runner` | pending-runner | 需要 macOS runner 或目标机执行 macOS/iOS 相关导出验收。 |
-| `v8-dependency-validation` | implemented-awaiting-sdk-validation | V8 原生 JS runtime 后端已有真实适配类、selector 接入和静态运行门禁；最终闭合仍需 V8 SDK 依赖、目标构建和 TS dispatch smoke 证据。 |
+| `v8-target-validation` | implemented-awaiting-target-validation | V8 原生 JS runtime 后端已有真实适配类、selector 接入和 Puerts backend-v8 依赖扫描；最终闭合仍需 Windows/Android V8 目标构建、启动日志和 TS dispatch smoke 证据。 |
 | `jsc-target-validation` | implemented-awaiting-target-validation | JavaScriptCore 原生 JS runtime 后端已有真实适配类、Apple framework 构建接入和静态运行门禁；最终闭合仍需 iOS/macOS runner 构建、启动和 TS dispatch smoke 证据。 |
 
 ## 声明策略
@@ -93,5 +95,8 @@
 - 当前商业基线：可声明
 - 完整最终商业级全平台闭合：不可声明
 - 最终闭合仍需：
-  - iOS/macOS 目标平台验收
-  - 若要求 Puerts 级多后端，则 V8 后端仍需完成真实构建与运行门禁；JavaScriptCore 仍需 Apple runner 目标证据
+  - native-v8-target-evidence：Windows/Android V8 目标运行证据闭合
+  - native-jsc-target-evidence：iOS/macOS JavaScriptCore 目标运行证据闭合
+  - native-target-platform-evidence：iOS/macOS quickjs-ng 原生目标平台证据闭合
+  - ios-device-validation-required：iOS 真实设备验收闭合
+  - macos-runner-validation-required：macOS runner 或目标机验收闭合

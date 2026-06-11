@@ -8,13 +8,44 @@
 #include <v8-inspector.h>
 #endif
 
+#include <cstring>
+#include <cstdio>
+#include <cstdlib>
 #include <memory>
+#include <mutex>
 #include <vector>
 
 namespace godot {
 
 #if defined(JSBRADGE_WITH_V8)
 namespace {
+
+std::once_flag g_v8_platform_once;
+std::unique_ptr<v8::Platform> g_v8_platform;
+
+void v8_native_trace(const char *message) {
+  const char *enabled = std::getenv("JSBRADGE_NATIVE_TRACE");
+  if (enabled == nullptr || enabled[0] == '\0') {
+    return;
+  }
+  std::fprintf(stderr, "[jsbradge-v8-trace] %s\n", message);
+  std::fflush(stderr);
+}
+
+void ensure_v8_platform_initialized() {
+  std::call_once(g_v8_platform_once, []() {
+    v8_native_trace("platform:flags-before");
+    const char *flags = "--stack_size=856";
+    v8::V8::SetFlagsFromString(flags, static_cast<int>(std::strlen(flags)));
+    v8_native_trace("platform:new-default-before");
+    g_v8_platform = v8::platform::NewDefaultPlatform();
+    v8_native_trace("platform:initialize-platform-before");
+    v8::V8::InitializePlatform(g_v8_platform.get());
+    v8_native_trace("platform:initialize-v8-before");
+    v8::V8::Initialize();
+    v8_native_trace("platform:initialized");
+  });
+}
 
 v8::Local<v8::String> make_v8_string(v8::Isolate *isolate, const String &value) {
   CharString utf8 = value.utf8();
@@ -99,6 +130,27 @@ public:
 private:
   V8Runtime *owner = nullptr;
 };
+
+void jsbradge_v8_bridge_call_json(const v8::FunctionCallbackInfo<v8::Value> &args) {
+  v8::Isolate *isolate = args.GetIsolate();
+  v8::HandleScope handle_scope(isolate);
+  V8Runtime *runtime = nullptr;
+  if (!args.Data().IsEmpty() && args.Data()->IsExternal()) {
+    runtime = static_cast<V8Runtime *>(args.Data().As<v8::External>()->Value());
+  }
+  Dictionary result;
+  if (runtime == nullptr || args.Length() < 1) {
+    result["ok"] = false;
+    result["errorCode"] = "native_bridge_callback_missing";
+  } else {
+    result = runtime->dispatch_bridge_call_json(v8_string_to_godot(isolate, args[0]));
+  }
+  v8::Local<v8::Context> local_context = isolate->GetCurrentContext();
+  v8::Local<v8::Value> parsed;
+  if (v8::JSON::Parse(local_context, make_v8_string(isolate, JSON::stringify(result))).ToLocal(&parsed)) {
+    args.GetReturnValue().Set(parsed);
+  }
+}
 #endif
 
 V8Runtime::V8Runtime() = default;
@@ -107,24 +159,40 @@ V8Runtime::~V8Runtime() {
   dispose();
 }
 
+void V8Runtime::set_bridge_dispatcher(NativeJsBridgeDispatcher *dispatcher) {
+  bridge_dispatcher = dispatcher;
+}
+
 bool V8Runtime::initialize() {
 #if defined(JSBRADGE_WITH_V8)
+  v8_native_trace("initialize:begin");
   if (isolate != nullptr && context != nullptr) {
+    v8_native_trace("initialize:already-ready");
     return true;
   }
+  ensure_v8_platform_initialized();
+  v8_native_trace("initialize:platform-ready");
+  platform = g_v8_platform.get();
   allocator = v8::ArrayBuffer::Allocator::NewDefaultAllocator();
   v8::Isolate::CreateParams create_params;
   create_params.array_buffer_allocator = static_cast<v8::ArrayBuffer::Allocator *>(allocator);
+  v8_native_trace("initialize:isolate-new-before");
   isolate = v8::Isolate::New(create_params);
+  v8_native_trace("initialize:isolate-new-after");
   if (isolate == nullptr) {
     last_error = make_error("v8_isolate_create_failed", "V8 isolate cannot be created.");
     return false;
   }
   v8::Isolate::Scope isolate_scope(static_cast<v8::Isolate *>(isolate));
   v8::HandleScope handle_scope(static_cast<v8::Isolate *>(isolate));
+  v8_native_trace("initialize:context-new-before");
   v8::Local<v8::Context> local_context = v8::Context::New(static_cast<v8::Isolate *>(isolate));
   context = new v8::Global<v8::Context>(static_cast<v8::Isolate *>(isolate), local_context);
+  v8_native_trace("initialize:bridge-callback-before");
+  install_bridge_callback();
+  v8_native_trace("initialize:console-capture-before");
   inject_console_capture();
+  v8_native_trace("initialize:end");
   return true;
 #else
   last_error = make_error("v8_runtime_dependency_missing", "V8 SDK is not linked. Define JSBRADGE_WITH_V8 and provide V8 headers/libraries.");
@@ -180,6 +248,7 @@ String V8Runtime::evaluate(const String &source, const String &filename) {
     last_error = make_error("v8_exception", v8_string_to_godot(v8_isolate, try_catch.Exception()), filename);
     return String(last_error.get("message", "v8_exception"));
   }
+  drain_pending_jobs();
   evaluation_count += 1;
   return v8_string_to_godot(v8_isolate, value);
 #else
@@ -215,6 +284,7 @@ Dictionary V8Runtime::call_function(const String &function_name, const Dictionar
     last_error = make_error("v8_exception", v8_string_to_godot(v8_isolate, try_catch.Exception()), function_name);
     return last_error.duplicate(true);
   }
+  drain_pending_jobs();
   v8::Local<v8::String> json_result;
   if (!v8::JSON::Stringify(local_context, call_result).ToLocal(&json_result)) {
     return make_error("v8_result_stringify_failed", "Failed to stringify V8 result.", function_name);
@@ -227,6 +297,26 @@ Dictionary V8Runtime::call_function(const String &function_name, const Dictionar
 #else
   return make_error("v8_runtime_dependency_missing", "V8 SDK is not linked. Define JSBRADGE_WITH_V8 and provide V8 headers/libraries.", function_name);
 #endif
+}
+
+Dictionary V8Runtime::dispatch_bridge_call_json(const String &request_json) {
+  Variant parsed = JSON::parse_string(request_json);
+  if (parsed.get_type() != Variant::DICTIONARY) {
+    return make_error("native_bridge_request_invalid", "Native bridge request must be a JSON object.");
+  }
+  Dictionary request = parsed;
+  const String op = String(request.get("op", ""));
+  Dictionary params;
+  if (request.has("params") && Variant(request["params"]).get_type() == Variant::DICTIONARY) {
+    params = request["params"];
+  }
+  if (op.is_empty()) {
+    return make_error("native_bridge_op_missing", "Native bridge request op is required.");
+  }
+  if (bridge_dispatcher == nullptr) {
+    return make_error("native_bridge_dispatcher_missing", "Native bridge dispatcher is not installed.", op);
+  }
+  return bridge_dispatcher->dispatch_api_call(op, params);
 }
 
 Dictionary V8Runtime::set_global_json(const String &name, const Dictionary &value) {
@@ -531,9 +621,16 @@ bool V8Runtime::ensure_debug_hook_session() {
   InspectorStringView origin("jsbradge://v8");
   context_info.origin = origin.view();
   static_cast<v8_inspector::V8Inspector *>(inspector)->contextCreated(context_info);
+  v8_inspector::StringView state;
+#if V8_MAJOR_VERSION >= 10
   inspector_session = static_cast<v8_inspector::V8Inspector *>(inspector)
-      ->connect(1, static_cast<V8InspectorChannelBridge *>(inspector_channel), v8_inspector::StringView())
+      ->connect(1, static_cast<V8InspectorChannelBridge *>(inspector_channel), state, v8_inspector::V8Inspector::kFullyTrusted)
       .release();
+#else
+  inspector_session = static_cast<v8_inspector::V8Inspector *>(inspector)
+      ->connect(1, static_cast<V8InspectorChannelBridge *>(inspector_channel), state)
+      .release();
+#endif
   return inspector_session != nullptr;
 #else
   return false;
@@ -863,6 +960,35 @@ Dictionary V8Runtime::get_memory_usage() const {
   }
 #endif
   return memory;
+}
+
+void V8Runtime::install_bridge_callback() {
+#if defined(JSBRADGE_WITH_V8)
+  if (isolate == nullptr || context == nullptr) {
+    return;
+  }
+  v8::Isolate *v8_isolate = static_cast<v8::Isolate *>(isolate);
+  v8::Isolate::Scope isolate_scope(v8_isolate);
+  v8::HandleScope handle_scope(v8_isolate);
+  v8::Local<v8::Context> local_context = static_cast<v8::Global<v8::Context> *>(context)->Get(v8_isolate);
+  v8::Context::Scope context_scope(local_context);
+  v8::Local<v8::Function> callback = v8::Function::New(
+      local_context,
+      jsbradge_v8_bridge_call_json,
+      v8::External::New(v8_isolate, this))
+                                      .ToLocalChecked();
+  local_context->Global()
+      ->Set(local_context, make_v8_string(v8_isolate, "__jsbradgeNativeBridgeCallJson"), callback)
+      .Check();
+#endif
+}
+
+void V8Runtime::drain_pending_jobs() {
+#if defined(JSBRADGE_WITH_V8)
+  if (isolate != nullptr) {
+    static_cast<v8::Isolate *>(isolate)->PerformMicrotaskCheckpoint();
+  }
+#endif
 }
 
 void V8Runtime::dispose() {

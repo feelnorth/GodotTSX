@@ -18,13 +18,20 @@ assert.equal(
 );
 assert.ok(fs.existsSync(strictGate), "native V8 target strict evidence gate must exist.");
 
-const currentResult = runStrictGate({});
+const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-v8-strict-"));
+const emptyEvidenceDir = path.join(tmpRoot, "empty-evidence");
+const strictReportDir = path.join(tmpRoot, "strict-reports");
+fs.mkdirSync(emptyEvidenceDir, { recursive: true });
+
+const currentResult = runStrictGate({
+  JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR: emptyEvidenceDir,
+  JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_REPORT_DIR: strictReportDir,
+});
 assert.notEqual(currentResult.status, 0, "strict V8 target evidence gate must fail without Windows/Android evidence.");
 assert.match(`${currentResult.stdout}\n${currentResult.stderr}`, /Native V8 target evidence is not closed/);
 assert.match(`${currentResult.stdout}\n${currentResult.stderr}`, /windows/);
 assert.match(`${currentResult.stdout}\n${currentResult.stderr}`, /android/);
 
-const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-v8-strict-"));
 const evidenceDir = path.join(tmpRoot, "evidence");
 const includeDir = path.join(tmpRoot, "v8", "include");
 const windowsLibDir = path.join(tmpRoot, "v8", "win64", "lib");
@@ -35,6 +42,7 @@ fs.mkdirSync(windowsLibDir, { recursive: true });
 fs.mkdirSync(androidLibDir, { recursive: true });
 fs.writeFileSync(path.join(includeDir, "v8.h"), "/* v8 */\n", "utf8");
 fs.writeFileSync(path.join(includeDir, "libplatform.h"), "/* libplatform */\n", "utf8");
+fs.writeFileSync(path.join(includeDir, "v8-inspector.h"), "/* v8 inspector */\n", "utf8");
 writeCoffArchiveFixture(path.join(windowsLibDir, "v8.dll.lib"), 0x8664);
 writeArElfFixture(path.join(androidLibDir, "libv8_monolith.a"), 0xb7);
 
@@ -48,6 +56,10 @@ const windowsArtifactSha256 = sha256File(windowsArtifactPath);
 const androidArtifactPath = path.join(tmpRoot, "libjsbradge_runtime.so");
 writeElfFixture(androidArtifactPath, 0xb7);
 const androidArtifactSha256 = sha256File(androidArtifactPath);
+const androidApkPath = path.join(tmpRoot, "JsBradge.apk");
+writeZipFixture(androidApkPath, {
+  "lib/arm64-v8a/libjsbradge_runtime.so": fs.readFileSync(androidArtifactPath),
+});
 
 writeJson(path.join(evidenceDir, "windows.json"), evidence({
   platform: "windows",
@@ -74,10 +86,12 @@ writeJson(path.join(evidenceDir, "android.json"), evidence({
   targetArchitecture: "arm64-v8a",
   startupLogPath,
   startupSummaryLine,
+  apkPath: androidApkPath,
 }));
 
 const closedResult = runStrictGate({
   JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR: evidenceDir,
+  JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_REPORT_DIR: strictReportDir,
 });
 assert.equal(closedResult.status, 0, closedResult.stderr || closedResult.stdout);
 assert.match(closedResult.stdout, /Native V8 target evidence is closed/);
@@ -101,6 +115,18 @@ function evidence(options) {
       path: options.artifactPath,
       sha256: options.artifactSha256,
     },
+    ...(options.platform === "android" ? {
+      apkRuntimeEntry: {
+        apkPath: options.apkPath,
+        apkSha256: sha256File(options.apkPath),
+        apkBytes: fs.statSync(options.apkPath).size,
+        path: "lib/arm64-v8a/libjsbradge_runtime.so",
+        sizeBytes: fs.statSync(options.artifactPath).size,
+        sha256: sha256File(options.artifactPath),
+        artifactSha256: options.artifactSha256,
+        matchesRuntimeArtifact: true,
+      },
+    } : {}),
     startupDiagnostics: {
       launchMode: "target-launch",
       runtimeBackend: {
@@ -204,4 +230,71 @@ function writeCoffArchiveFixture(file, machine) {
   Buffer.from(String(coff.length).padEnd(10, " ")).copy(header, 48);
   Buffer.from("`\n").copy(header, 58);
   fs.writeFileSync(file, Buffer.concat([Buffer.from("!<arch>\n"), header, coff]));
+}
+
+function writeZipFixture(file, entries) {
+  const localParts = [];
+  const centralParts = [];
+  let offset = 0;
+  for (const [name, content] of Object.entries(entries)) {
+    const nameBuffer = Buffer.from(name, "utf8");
+    const data = Buffer.isBuffer(content) ? content : Buffer.from(String(content));
+    const crc = crc32(data);
+    const local = Buffer.alloc(30);
+    local.writeUInt32LE(0x04034b50, 0);
+    local.writeUInt16LE(20, 4);
+    local.writeUInt16LE(0, 6);
+    local.writeUInt16LE(0, 8);
+    local.writeUInt16LE(0, 10);
+    local.writeUInt16LE(0, 12);
+    local.writeUInt32LE(crc, 14);
+    local.writeUInt32LE(data.length, 18);
+    local.writeUInt32LE(data.length, 22);
+    local.writeUInt16LE(nameBuffer.length, 26);
+    local.writeUInt16LE(0, 28);
+    localParts.push(local, nameBuffer, data);
+
+    const central = Buffer.alloc(46);
+    central.writeUInt32LE(0x02014b50, 0);
+    central.writeUInt16LE(20, 4);
+    central.writeUInt16LE(20, 6);
+    central.writeUInt16LE(0, 8);
+    central.writeUInt16LE(0, 10);
+    central.writeUInt16LE(0, 12);
+    central.writeUInt16LE(0, 14);
+    central.writeUInt32LE(crc, 16);
+    central.writeUInt32LE(data.length, 20);
+    central.writeUInt32LE(data.length, 24);
+    central.writeUInt16LE(nameBuffer.length, 28);
+    central.writeUInt16LE(0, 30);
+    central.writeUInt16LE(0, 32);
+    central.writeUInt16LE(0, 34);
+    central.writeUInt16LE(0, 36);
+    central.writeUInt32LE(0, 38);
+    central.writeUInt32LE(offset, 42);
+    centralParts.push(central, nameBuffer);
+    offset += local.length + nameBuffer.length + data.length;
+  }
+  const centralDirectory = Buffer.concat(centralParts);
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0);
+  end.writeUInt16LE(0, 4);
+  end.writeUInt16LE(0, 6);
+  end.writeUInt16LE(Object.keys(entries).length, 8);
+  end.writeUInt16LE(Object.keys(entries).length, 10);
+  end.writeUInt32LE(centralDirectory.length, 12);
+  end.writeUInt32LE(offset, 16);
+  end.writeUInt16LE(0, 20);
+  fs.writeFileSync(file, Buffer.concat([...localParts, centralDirectory, end]));
+}
+
+function crc32(buffer) {
+  let crc = 0xffffffff;
+  for (const byte of buffer) {
+    crc ^= byte;
+    for (let bit = 0; bit < 8; bit += 1) {
+      crc = (crc >>> 1) ^ (0xedb88320 & -(crc & 1));
+    }
+  }
+  return (crc ^ 0xffffffff) >>> 0;
 }

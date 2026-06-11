@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "generatedBy": "tools/godot-native-js-resources/build-godot-native-js-resources.cjs",
+  "sourceDir": "sample-game/puerts-basketball",
+  "outputDir": "godot-js-bridge-demo/native-js/puerts-basketball",
+  "mode": "tsc",
+  "commercial": true,
+  "resources": [
+    "Base/base.js",
+    "Base/godot.js",
+    "entry.js",
+    "entry.mjs.js",
+    "JSBallBehaviour.js",
+    "JSGameManager.js"
+  ],
+  "sourceManifestSha256": "b9d63bb56bceab5c004fccdfa658ce2a4c50f0539feaad4cf6f46d7e4fe73b35",
+  "bundleManifestSha256": "c3a34bbd3f4621b3b67c4c41168894dabb90e9f1634dc72135b8abcf1a3d3d4c"
+}

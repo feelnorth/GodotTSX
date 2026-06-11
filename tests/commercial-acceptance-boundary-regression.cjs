@@ -31,14 +31,24 @@ assert.equal(result.status, 0, "商业验收边界清单必须是最新生成结
 const boundary = readJson(jsonPath);
 const boundaryJsonText = fs.readFileSync(path.join(root, jsonPath), "utf8");
 const markdown = fs.readFileSync(path.join(root, markdownPath), "utf8");
+const expectedEvidenceBlockers = [
+  "native-v8-target-evidence",
+  "native-jsc-target-evidence",
+  "native-target-platform-evidence",
+];
 
 assert.doesNotMatch(boundaryJsonText, mojibakePattern, "商业验收边界 JSON 不能包含乱码中文。");
 assert.doesNotMatch(markdown, mojibakePattern, "商业验收边界 Markdown 不能包含乱码中文。");
 
 assert.equal(boundary.schemaVersion, 1);
 assert.equal(boundary.finalCommercialClosed, false);
-assert.equal(boundary.finalCommercialBlocker, "ios-macos-validation-required");
-assert.deepEqual(boundary.finalCommercialBlockers, FINAL_COMMERCIAL_BLOCKERS);
+assert.equal(boundary.finalCommercialBlocker, "final-evidence-validation-required");
+assert.deepEqual(boundary.finalCommercialEvidenceBlockers, expectedEvidenceBlockers);
+assert.deepEqual(boundary.finalCommercialPlatformBlockers, FINAL_COMMERCIAL_BLOCKERS);
+assert.deepEqual(boundary.finalCommercialBlockers, [
+  ...expectedEvidenceBlockers,
+  ...FINAL_COMMERCIAL_BLOCKERS,
+]);
 assert.deepEqual(boundary.currentCommercialBaselineClosedPlatforms, [
   "godot-editor",
   "wechat",
@@ -151,7 +161,7 @@ for (const manualId of ["wechat-basketball", "douyin-basketball", "windows-baske
   assert.equal(item.status, "passed");
 }
 
-for (const pendingId of ["ios-device", "macos-runner", "v8-dependency-validation", "jsc-target-validation"]) {
+for (const pendingId of ["ios-device", "macos-runner", "v8-target-validation", "jsc-target-validation"]) {
   const item = boundary.notClosed.find(entry => entry.id === pendingId);
   assert.ok(item, `notClosed should include ${pendingId}`);
   assert.notEqual(item.status, "closed");
@@ -175,8 +185,11 @@ assert.match(markdown, /# 商业验收边界清单/);
 assert.match(markdown, /最终阻断项列表/);
 assert.match(markdown, /ios-device-validation-required/);
 assert.match(markdown, /macos-runner-validation-required/);
+assert.match(markdown, /native-v8-target-evidence/);
+assert.match(markdown, /native-jsc-target-evidence/);
+assert.match(markdown, /native-target-platform-evidence/);
 assert.doesNotMatch(markdown, /v8-backend-implementation-required/);
-assert.match(markdown, /v8-dependency-validation/);
+assert.match(markdown, /v8-target-validation/);
 assert.match(markdown, /自动门禁/);
 assert.match(markdown, /test:js-runtime-backend-contract/);
 assert.match(markdown, /test:native-runtime-build-toolchain/);
@@ -208,6 +221,12 @@ assert.ok(
   !boundary.claimPolicy.requiredFinalClosureEvidence.some(item => /manifest/i.test(item)),
   "manifest full matrix evidence is closed and must not remain in requiredFinalClosureEvidence.",
 );
+for (const blocker of expectedEvidenceBlockers) {
+  assert.ok(
+    boundary.claimPolicy.requiredFinalClosureEvidence.some(item => item.includes(blocker)),
+    `required final closure evidence must name ${blocker}.`,
+  );
+}
 assert.doesNotMatch(markdown, /MVP|样板链路/);
 
 console.log("Commercial acceptance boundary regression passed.");

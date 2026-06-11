@@ -1,4 +1,4 @@
-[gd_scene load_steps=26 format=3 uid="uid://jsbradge_basketball_demo"]
+[gd_scene load_steps=27 format=3 uid="uid://jsbradge_basketball_demo"]
 
 [ext_resource type="Script" path="res://scripts/basketball/basketball_game_manager.gd" id="1_game"]
 [ext_resource type="Script" path="res://scripts/bridge/bridge_runtime.gd" id="2_bridge"]
@@ -8,6 +8,7 @@
 [ext_resource type="Texture2D" path="res://assets/basketball/models/12_unity_runtime.png" id="6_court_texture"]
 [ext_resource type="Script" path="res://scripts/bridge/editor_ts_host_client.gd" id="7_editor_ts_host"]
 [ext_resource type="Script" path="res://addons/jsbradge_runtime/js_script_component.gd" id="8_js_script_component"]
+[ext_resource type="Script" path="res://scripts/bridge/native_target_smoke.gd" id="9_native_smoke"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_court"]
 albedo_color = Color(1.045, 1.205, 1.43, 1)
@@ -96,9 +97,12 @@ script = ExtResource("1_game")
 script = ExtResource("8_js_script_component")
 runtime_path = NodePath("../JsBradgeRuntime")
 target_node_path = NodePath("..")
-bundle_manifest_path = "res://../sample-game/puerts-basketball/jsbradge.bundle.json"
+bundle_manifest_path = "res://native-js/puerts-basketball/jsbradge.bundle.json"
 js_class_name = "JSGameManager"
 object_handle = "basketball_manager"
+
+[node name="NativeTargetSmoke" type="Node" parent="."]
+script = ExtResource("9_native_smoke")
 
 [node name="BridgeRuntime" type="Node" parent="."]
 script = ExtResource("2_bridge")

@@ -7,8 +7,8 @@
 - iOS：必须使用真实 iOS 设备，不接受 `simulator-only`。
 - macOS：必须在目标 macOS 机器或 macOS runner 上启动应用，不接受 `headless` 或 `static-only`。
 - 两个平台都必须使用内嵌 `quickjs-ng`，`runtimeKind` 必须为 `embedded-js`。
-- iOS 证据必须声明 `targetArchitecture=arm64`，导出产物必须是 `.ipa`。
-- macOS 证据必须声明 `targetArchitecture=universal`，导出产物必须是 `.zip`。
+- iOS 证据必须声明 `targetArchitecture=arm64`，导出产物必须是 `.ipa`，证据 JSON 必须包含 `packagedExecutable.path`、`packagedExecutable.sha256`、`packagedExecutable.sizeBytes` 和 `packagedExecutable.architectures`。
+- macOS 证据必须声明 `targetArchitecture=universal`，导出产物必须是 `.zip`，证据 JSON 必须包含 `packagedExecutable.path`、`packagedExecutable.sha256`、`packagedExecutable.sizeBytes` 和 `packagedExecutable.architectures`。
 
 ## 采集步骤
 
@@ -38,7 +38,7 @@ npm run validate:native-target-platform-evidence -- path\to\native-target-eviden
 - `[jsbradge-startup-summary] runtimeBackend=quickjs-ng runtimeKind=embedded-js ...`
 - `[jsbradge-ts-dispatch-smoke] ok=true event=basketball-shoot handler=BasketballController.onPointerPressed`
 
-采集器会自动计算 artifact SHA256，并提取 runtime backend 和 TS dispatch smoke。它不替代真实 iOS 设备或 macOS 目标机运行；`simulator-only`、`headless`、`static-only` 仍不能作为最终商业闭合证据。
+采集器会自动计算 artifact SHA256，提取包内 `.app` 可执行文件的 `packagedExecutable` 指纹，并提取 runtime backend 和 TS dispatch smoke。它不替代真实 iOS 设备或 macOS 目标机运行；`simulator-only`、`headless`、`static-only` 仍不能作为最终商业闭合证据。
 不传 `--target-architecture` 时，采集器会按平台默认写入 iOS `arm64`、macOS `universal`；校验器仍会拒绝错误或空的 `targetArchitecture`。
 
 ## 不接受的证据
@@ -48,7 +48,7 @@ npm run validate:native-target-platform-evidence -- path\to\native-target-eviden
 - 只跑 headless、静态扫描或导出检查。
 - iOS 产物不是 `.ipa`，或 `targetArchitecture` 不是 `arm64`。
 - macOS 产物不是 `.zip`，或 `targetArchitecture` 为空/不等于 `universal`。
-- 缺少 artifact SHA256。
+- 缺少 artifact SHA256 或 `packagedExecutable` 指纹。
 - 缺少启动日志摘要。
 - runtime backend 不是 `quickjs-ng`。
 - runtime kind 不是 `embedded-js`。

@@ -79,6 +79,7 @@ public:
   static JsBradgeScriptLanguage *get_singleton();
   static JsBradgeScriptLanguage *get_or_create_singleton();
   static void delete_singleton();
+  Ref<Script> make_editor_template(const String &class_name, const String &base_class_name) const;
   void update_debug_snapshot(const Dictionary &snapshot);
   void clear_debug_snapshot();
 

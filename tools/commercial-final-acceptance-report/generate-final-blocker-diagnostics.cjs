@@ -46,6 +46,7 @@ function refreshFinalAcceptanceReport() {
   const result = childProcess.spawnSync(process.execPath, [finalReportGenerator], {
     cwd: root,
     encoding: "utf8",
+    env: process.env,
   });
   if (result.stdout) process.stdout.write(result.stdout);
   if (result.stderr) process.stderr.write(result.stderr);
@@ -88,7 +89,7 @@ function createBlocker(finalReport, id) {
       return {
         id,
         closed: false,
-        reason: "最终报告包含未知阻断项，需要先补诊断映射。",
+        reason: "最终报告包含未知阻断项，需要先补充诊断映射。",
         missingEvidence: ["未知阻断项的证据定义"],
         nextCommands: ["npm run test:commercial-final-acceptance-report"],
       };
@@ -129,11 +130,11 @@ function createDependencyBlocker(finalReport) {
   if (report?.engines?.v8?.commercialDependencyReady !== true) {
     const windows = report.engines.v8.requiredTargets?.windowsX64;
     if (windows?.dependencyStatus !== "present") {
-      missing.push("V8 Windows x64 SDK：需要 v8.h、libplatform.h 和 Windows x64 COFF/PE 可链接库；当前 win32/x86 V8 会被拒绝。");
+      missing.push("V8 Windows x64 SDK：需要 v8.h、libplatform.h 和 Windows x64 COFF/PE 可链接库；win32/x86 V8 会被拒绝。");
     }
     const android = report.engines.v8.requiredTargets?.androidArm64;
     if (android?.dependencyStatus !== "present") {
-      missing.push("V8 Android arm64-v8a SDK：需要 ar/ELF arm64 的 libv8_monolith.a。");
+      missing.push("V8 Android arm64-v8a SDK：需要 ar/ELF arm64 的 libv8_monolith.a 或 Puerts backend-v8 libwee8.a。");
     }
   }
   if (report?.engines?.javascriptcore?.commercialDependencyReady !== true) {
@@ -154,12 +155,13 @@ function createDependencyBlocker(finalReport) {
 
 function createV8TargetBlocker(finalReport) {
   const report = finalReport.nativeV8TargetEvidenceReport;
+  const androidV8Staging = createAndroidV8StagingDiagnostics(finalReport.nativeRuntimeVariantStagingReport?.platforms?.android);
   const missing = [];
   if (report?.platforms?.windows?.closed !== true) {
     missing.push("Windows V8 target launch log：需要 runtimeBackend=v8、runtimeKind=embedded-js、TS dispatch smoke 和 x64 runtime artifact。");
   }
   if (report?.platforms?.android?.closed !== true) {
-    missing.push("Android V8 target launch log：需要 runtimeBackend=v8、runtimeKind=embedded-js、TS dispatch smoke 和 arm64-v8a runtime artifact。");
+    missing.push("Android V8 target launch log：需要 runtimeBackend=v8、runtimeKind=embedded-js、TS dispatch smoke、arm64-v8a runtime artifact，且 APK 内包含 lib/arm64-v8a/libjsbradge_runtime.so。");
   }
   missing.push(renderTsDispatchSmokeRequirement());
   missing.push(targetEvidenceSourceAuditRequirement);
@@ -167,6 +169,8 @@ function createV8TargetBlocker(finalReport) {
     id: "native-v8-target-evidence",
     closed: report?.finalV8TargetEvidenceClosed === true,
     reason: "V8 目标运行证据尚未同时覆盖 Windows 和 Android。",
+    androidV8Staging,
+    resolvedEvidence: createAndroidV8ResolvedEvidence(androidV8Staging),
     missingEvidence: [...new Set(missing)],
     nextCommands: [
       "npm run collect:native-v8-windows-target-evidence",
@@ -174,6 +178,32 @@ function createV8TargetBlocker(finalReport) {
       "npm run validate:native-v8-target-evidence-closed",
     ],
   };
+}
+
+function createAndroidV8StagingDiagnostics(android) {
+  const apkRuntimeEntry = android?.apkRuntimeEntry || {};
+  return {
+    stagingProjectReady: android?.stagingProjectReady === true,
+    targetLaunchClosed: android?.targetLaunchClosed === true,
+    remainingEvidence: Array.isArray(android?.remainingEvidence) ? android.remainingEvidence.map(item => String(item)) : ["target-launch-log", "ts-dispatch-smoke"],
+    runtimeArtifact: android?.runtimeArtifact || {},
+    apk: android?.apk || {},
+    apkRuntimeEntry: {
+      path: String(apkRuntimeEntry.path || "lib/arm64-v8a/libjsbradge_runtime.so"),
+      exists: apkRuntimeEntry.exists === true,
+      sizeBytes: Number(apkRuntimeEntry.sizeBytes || 0),
+      sha256: String(apkRuntimeEntry.sha256 || ""),
+      matchesRuntimeArtifact: apkRuntimeEntry.matchesRuntimeArtifact === true,
+    },
+  };
+}
+
+function createAndroidV8ResolvedEvidence(staging) {
+  return [
+    `Android V8 staging ready=${staging.stagingProjectReady === true}`,
+    `APK runtime entry: ${staging.apkRuntimeEntry.path}, exists=${staging.apkRuntimeEntry.exists === true}, sha256=${staging.apkRuntimeEntry.sha256 || "-"}, matchesRuntimeArtifact=${staging.apkRuntimeEntry.matchesRuntimeArtifact === true}`,
+    `Android V8 staging remainingEvidence=${staging.remainingEvidence.join(", ")}`,
+  ];
 }
 
 function createJscTargetBlocker(finalReport) {
@@ -233,12 +263,13 @@ function renderMarkdown(model) {
     `- 可以通知最终验收：${model.canNotifyFinalAcceptance ? "是" : "否"}`,
     model.canNotifyFinalAcceptance ? "" : "- 当前结论：不能通知最终验收。",
     "",
-    "| 阻断项 | 闭合 | 原因 | 缺失证据 | 下一步命令 |",
-    "| --- | --- | --- | --- | --- |",
+    "| 阻断项 | 闭合 | 原因 | 已确认证据 | 缺失证据 | 下一步命令 |",
+    "| --- | --- | --- | --- | --- | --- |",
     ...model.blockers.map(blocker => renderTableRow([
       `\`${blocker.id}\``,
       blocker.closed ? "是" : "否",
       blocker.reason,
+      formatResolvedEvidence(blocker.resolvedEvidence),
       blocker.missingEvidence.join("<br>"),
       blocker.nextCommands.map(command => `\`${command}\``).join("<br>"),
     ])),
@@ -252,6 +283,10 @@ function renderMarkdown(model) {
 
 function renderTableRow(cells) {
   return `| ${cells.join(" | ")} |`;
+}
+
+function formatResolvedEvidence(items) {
+  return Array.isArray(items) && items.length > 0 ? items.join("<br>") : "-";
 }
 
 function readJson(filePath) {

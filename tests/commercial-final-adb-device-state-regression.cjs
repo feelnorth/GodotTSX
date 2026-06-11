@@ -24,6 +24,7 @@ const {
   parseAdbDevicesOutput,
   summarizeAdbDeviceState,
 } = require(modulePath);
+const mojibakePattern = /[鐎鐠閹閸闁瀹閿閵鈧閻鏉绻閺娑婢濮]|杩炴帴|璁惧|鎺堟潈|閲囬泦/u;
 
 assert.deepEqual(parseAdbDevicesOutput([
   "List of devices attached",
@@ -95,5 +96,15 @@ const unavailable = summarizeAdbDeviceState({
 assert.equal(unavailable.adbAvailable, false);
 assert.equal(unavailable.status, "adb-unavailable");
 assert.match(unavailable.recommendation, /ADB_BIN/);
+
+for (const state of [
+  summarizeAdbDeviceState({ ok: false, stdout: "", stderr: "spawn adb ENOENT", command: "adb" }),
+  summarizeAdbDeviceState({ ok: true, stdout: "List of devices attached\n\n", stderr: "", command: "adb" }),
+  summarizeAdbDeviceState({ ok: true, stdout: "List of devices attached\nR58M1234567\tunauthorized\n", stderr: "", command: "adb" }),
+  summarizeAdbDeviceState({ ok: true, stdout: "List of devices attached\nR58M1234567\toffline\n", stderr: "", command: "adb" }),
+  summarizeAdbDeviceState({ ok: true, stdout: "List of devices attached\nrecovery-one\trecovery\n", stderr: "", command: "adb" }),
+]) {
+  assert.doesNotMatch(state.recommendation, mojibakePattern, "ADB recommendation must be readable Chinese.");
+}
 
 console.log("Commercial final adb device state regression passed.");

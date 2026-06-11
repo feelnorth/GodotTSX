@@ -1,4 +1,5 @@
 .tools/
+.third_party_cache/
 .godot/
 .godot-api-dumps/
 .generated-checks/

@@ -21,6 +21,9 @@ function withGodotProjectLock(projectPath, action) {
       if (error && error.code !== "EEXIST") {
         throw error;
       }
+      if (removeStaleGodotProjectLock(lockPath)) {
+        continue;
+      }
       if (Date.now() - startedAt > timeoutMs) {
         throw new Error(`godot_project_lock_timeout:${lockPath}`);
       }
@@ -32,6 +35,43 @@ function withGodotProjectLock(projectPath, action) {
     return action();
   } finally {
     fs.rmSync(lockPath, { recursive: true, force: true });
+  }
+}
+
+function removeStaleGodotProjectLock(lockPath) {
+  const ownerPath = path.join(lockPath, "owner.json");
+  if (!fs.existsSync(ownerPath)) {
+    return false;
+  }
+
+  let owner;
+  try {
+    owner = JSON.parse(fs.readFileSync(ownerPath, "utf8"));
+  } catch {
+    return false;
+  }
+
+  const pid = Number(owner && owner.pid);
+  if (!Number.isInteger(pid) || pid <= 0) {
+    return false;
+  }
+  if (processExists(pid)) {
+    return false;
+  }
+
+  fs.rmSync(lockPath, { recursive: true, force: true });
+  return true;
+}
+
+function processExists(pid) {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    if (error && error.code === "ESRCH") {
+      return false;
+    }
+    return true;
   }
 }
 

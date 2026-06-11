@@ -12,7 +12,7 @@
 
 namespace godot {
 
-class JsBradgeRuntime : public Node {
+class JsBradgeRuntime : public Node, public NativeJsBridgeDispatcher {
   GDCLASS(JsBradgeRuntime, Node)
 
 public:
@@ -52,6 +52,7 @@ public:
   void register_script_instance();
   void unregister_script_instance();
   void dispose_runtime();
+  Dictionary dispatch_api_call(const String &op, const Dictionary &params) override;
 
 protected:
   static void _bind_methods();
@@ -105,6 +106,7 @@ private:
   String artifact_kind_for_runtime_backend(const String &platform, const String &engine) const;
   Dictionary make_backend_selection_diagnostic() const;
   Dictionary select_runtime_backend() const;
+  Node *resolve_bridge_runtime() const;
   Dictionary make_debug_probe_state(const String &event_type, const Dictionary &payload) const;
   String make_debug_breakpoint_key(const Dictionary &breakpoint) const;
   String debug_method_for_event(const String &event_type) const;

@@ -74,6 +74,7 @@ fs.writeFileSync(badRunner, fakeQuickjsRunnerSource(), "utf8");
 const missingIosArtifactResult = childProcess.spawnSync(process.execPath, [
   iosRunner,
   "--project", path.join(tmpRoot, "missing-ios-project"),
+  "--output-dir", path.join(tmpRoot, "missing-ios-evidence"),
 ], {
   cwd: root,
   encoding: "utf8",
@@ -91,10 +92,20 @@ assert.match(missingIosArtifactOutput, /targetArchitecture=arm64/);
 assert.match(missingIosArtifactOutput, /JSBRADGE_IOS_JSC_TARGET_RUNNER/);
 assert.match(missingIosArtifactOutput, /BasketballController\.onPointerPressed/);
 assert.match(missingIosArtifactOutput, /npm run collect:native-jsc-ios-target-evidence/);
+const missingIosDiagnostics = readJsonFrom(path.join(tmpRoot, "missing-ios-evidence", "_diagnostics", "ios-jsc-target-diagnostics.json"));
+assert.equal(missingIosDiagnostics.ok, false);
+assert.equal(missingIosDiagnostics.reason, "missing_artifact");
+assert.equal(missingIosDiagnostics.platform, "ios");
+assert.equal(missingIosDiagnostics.runtimeBackend, "javascriptcore");
+assert.equal(missingIosDiagnostics.runtimeKind, "embedded-js");
+assert.equal(missingIosDiagnostics.targetArchitecture, "arm64");
+assert.equal(missingIosDiagnostics.nextCommand, "npm run collect:native-jsc-ios-target-evidence");
+assert.ok(fs.existsSync(path.join(tmpRoot, "missing-ios-evidence", "_diagnostics", "ios-jsc-target-diagnostics.md")));
 
 const missingMacosArtifactResult = childProcess.spawnSync(process.execPath, [
   macosRunner,
   "--project", path.join(tmpRoot, "missing-macos-project"),
+  "--output-dir", path.join(tmpRoot, "missing-macos-evidence"),
 ], {
   cwd: root,
   encoding: "utf8",
@@ -108,6 +119,15 @@ assert.match(missingMacosArtifactOutput, /targetArchitecture=universal/);
 assert.match(missingMacosArtifactOutput, /macos-inspect[\\/]JsBradge\.app[\\/]Contents[\\/]MacOS[\\/]JsBradge/);
 assert.match(missingMacosArtifactOutput, /BasketballController\.onPointerPressed/);
 assert.match(missingMacosArtifactOutput, /npm run collect:native-jsc-macos-target-evidence/);
+const missingMacosDiagnostics = readJsonFrom(path.join(tmpRoot, "missing-macos-evidence", "_diagnostics", "macos-jsc-target-diagnostics.json"));
+assert.equal(missingMacosDiagnostics.ok, false);
+assert.equal(missingMacosDiagnostics.reason, "missing_artifact");
+assert.equal(missingMacosDiagnostics.platform, "macos");
+assert.equal(missingMacosDiagnostics.runtimeBackend, "javascriptcore");
+assert.equal(missingMacosDiagnostics.runtimeKind, "embedded-js");
+assert.equal(missingMacosDiagnostics.targetArchitecture, "universal");
+assert.equal(missingMacosDiagnostics.nextCommand, "npm run collect:native-jsc-macos-target-evidence");
+assert.ok(fs.existsSync(path.join(tmpRoot, "missing-macos-evidence", "_diagnostics", "macos-jsc-target-diagnostics.md")));
 
 const iosResult = childProcess.spawnSync(process.execPath, [
   iosRunner,
@@ -151,6 +171,10 @@ assert.equal(macosEvidence.artifact.sha256, sha256File(macosArtifact));
 const validationResult = childProcess.spawnSync(process.execPath, [validator, outputDir], {
   cwd: root,
   encoding: "utf8",
+  env: {
+    ...process.env,
+    JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_REPORT_DIR: path.join(tmpRoot, "reports"),
+  },
 });
 assert.equal(validationResult.status, 0, validationResult.stderr || validationResult.stdout);
 

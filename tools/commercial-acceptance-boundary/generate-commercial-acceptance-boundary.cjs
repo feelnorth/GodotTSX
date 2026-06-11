@@ -9,13 +9,23 @@ const root = path.resolve(__dirname, "..", "..");
 const jsonPath = path.join(root, "docs", "project", "commercial-acceptance-boundary.json");
 const markdownPath = path.join(root, "docs", "project", "commercial-acceptance-boundary.md");
 const packageJson = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
+const FINAL_COMMERCIAL_EVIDENCE_BLOCKERS = Object.freeze([
+  "native-v8-target-evidence",
+  "native-jsc-target-evidence",
+  "native-target-platform-evidence",
+]);
 
 const boundary = {
   schemaVersion: 1,
   generatedBy: "tools/commercial-acceptance-boundary/generate-commercial-acceptance-boundary.cjs",
   finalCommercialClosed: false,
-  finalCommercialBlocker: "ios-macos-validation-required",
-  finalCommercialBlockers: [...FINAL_COMMERCIAL_BLOCKERS],
+  finalCommercialBlocker: "final-evidence-validation-required",
+  finalCommercialEvidenceBlockers: [...FINAL_COMMERCIAL_EVIDENCE_BLOCKERS],
+  finalCommercialPlatformBlockers: [...FINAL_COMMERCIAL_BLOCKERS],
+  finalCommercialBlockers: [
+    ...FINAL_COMMERCIAL_EVIDENCE_BLOCKERS,
+    ...FINAL_COMMERCIAL_BLOCKERS,
+  ],
   currentCommercialBaselineClosedPlatforms: [
     "godot-editor",
     "wechat",
@@ -127,7 +137,7 @@ const boundary = {
     {
       script: "test:native-runtime-backend-dependencies",
       scope: "原生 JS Runtime 后端依赖探测",
-      evidence: "QuickJS-ng 源码依赖存在，V8/JavaScriptCore 缺少本项目可构建依赖时保持非商业可选。",
+      evidence: "QuickJS-ng 源码依赖存在；V8 按 Puerts backend-v8 或显式 SDK 扫描；JavaScriptCore 按 Apple system framework 链接规则扫描；依赖闭合不替代目标运行证据。",
     },
     {
       script: "test:godot-export-lock",
@@ -136,8 +146,8 @@ const boundary = {
     },
     {
       script: "test:native-v8-target-evidence",
-      scope: "V8 SDK、目标构建、启动日志和 TS dispatch smoke 证据包门禁",
-      evidence: "V8 适配类存在不等于商业可选；必须提供 Windows/Android V8 SDK、artifact、runtimeBackend=v8 启动日志和 TS dispatch smoke。",
+      scope: "V8 目标构建、启动日志和 TS dispatch smoke 证据包门禁",
+      evidence: "V8 适配类和 Puerts backend-v8 依赖存在不等于商业可选；必须提供 Windows/Android artifact、runtimeBackend=v8 启动日志和 TS dispatch smoke。",
     },
     {
       script: "test:native-jsc-target-evidence",
@@ -214,9 +224,9 @@ const boundary = {
       reason: "需要 macOS runner 或目标机执行 macOS/iOS 相关导出验收。",
     },
     {
-      id: "v8-dependency-validation",
-      status: "implemented-awaiting-sdk-validation",
-      reason: "V8 原生 JS runtime 后端已有真实适配类、selector 接入和静态运行门禁；最终闭合仍需 V8 SDK 依赖、目标构建和 TS dispatch smoke 证据。",
+      id: "v8-target-validation",
+      status: "implemented-awaiting-target-validation",
+      reason: "V8 原生 JS runtime 后端已有真实适配类、selector 接入和 Puerts backend-v8 依赖扫描；最终闭合仍需 Windows/Android V8 目标构建、启动日志和 TS dispatch smoke 证据。",
     },
     {
       id: "jsc-target-validation",
@@ -228,8 +238,11 @@ const boundary = {
     canClaimCurrentCommercialBaseline: true,
     canClaimFinalFullPlatformCommercialClosure: false,
     requiredFinalClosureEvidence: [
-      "iOS/macOS 目标平台验收",
-      "若要求 Puerts 级多后端，则 V8 后端仍需完成真实构建与运行门禁；JavaScriptCore 仍需 Apple runner 目标证据",
+      "native-v8-target-evidence：Windows/Android V8 目标运行证据闭合",
+      "native-jsc-target-evidence：iOS/macOS JavaScriptCore 目标运行证据闭合",
+      "native-target-platform-evidence：iOS/macOS quickjs-ng 原生目标平台证据闭合",
+      "ios-device-validation-required：iOS 真实设备验收闭合",
+      "macos-runner-validation-required：macOS runner 或目标机验收闭合",
     ],
   },
 };
@@ -249,6 +262,8 @@ function renderMarkdown(model) {
     `最终商业闭合：${model.finalCommercialClosed ? "已闭合" : "未闭合"}`,
     `最终阻断项：${model.finalCommercialBlocker}`,
     `最终阻断项列表：${model.finalCommercialBlockers.join("、")}`,
+    `最终证据阻断项列表：${model.finalCommercialEvidenceBlockers.join("、")}`,
+    `最终平台阻断项列表：${model.finalCommercialPlatformBlockers.join("、")}`,
     "",
     "## 当前可声明范围",
     "",

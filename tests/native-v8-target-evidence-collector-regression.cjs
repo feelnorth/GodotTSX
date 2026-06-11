@@ -31,7 +31,6 @@ const aggregateResult = runCollector([], {
 assert.notEqual(aggregateResult.status, 0, "aggregate V8 collector should fail on this machine without external target evidence.");
 const aggregateOutput = `${aggregateResult.stdout}\n${aggregateResult.stderr}`;
 assert.doesNotMatch(aggregateOutput, /--platform 必须提供|--platform must be provided/);
-assert.match(aggregateOutput, /collect-windows-target-evidence\.cjs/);
 assert.match(aggregateOutput, /collect-android-device-evidence\.cjs/);
 
 const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-v8-evidence-collector-"));
@@ -49,6 +48,7 @@ fs.mkdirSync(logsDir, { recursive: true });
 
 fs.writeFileSync(path.join(includeDir, "v8.h"), "/* fixture v8.h */\n", "utf8");
 fs.writeFileSync(path.join(includeDir, "libplatform.h"), "/* fixture libplatform.h */\n", "utf8");
+fs.writeFileSync(path.join(includeDir, "v8-inspector.h"), "/* fixture v8-inspector.h */\n", "utf8");
 writeCoffArchiveFixture(path.join(windowsLibDir, "v8.dll.lib"), 0x8664);
 writeArElfFixture(path.join(androidLibDir, "libv8_monolith.a"), 0xb7);
 
@@ -93,12 +93,17 @@ assert.match(windowsEvidence.sourceAudit.collectorCommand, /collect-evidence\.cj
 
 const androidArtifact = path.join(tmpRoot, "libjsbradge_runtime.so");
 const androidLog = path.join(logsDir, "android-v8-startup.log");
+const androidApk = path.join(tmpRoot, "JsBradge.apk");
 writeElfFixture(androidArtifact, 0xb7);
+writeZipFixture(androidApk, {
+  "lib/arm64-v8a/libjsbradge_runtime.so": fs.readFileSync(androidArtifact),
+});
 fs.writeFileSync(androidLog, `${startupSummaryLine}\n${tsSmokeLine}\n`, "utf8");
 
 const androidResult = runCollector([
   "--platform", "android",
   "--artifact", androidArtifact,
+  "--apk", androidApk,
   "--startup-log", androidLog,
   "--v8-include-dir", includeDir,
   "--v8-lib-dir", androidLibDir,
@@ -109,6 +114,13 @@ const androidResult = runCollector([
 assert.equal(androidResult.status, 0, androidResult.stderr || androidResult.stdout);
 const androidEvidence = readJsonFrom(path.join(outputDir, "android.json"));
 assert.equal(androidEvidence.v8Sdk.targetArchitecture, "arm64-v8a");
+assert.equal(androidEvidence.apkRuntimeEntry.apkPath, androidApk);
+assert.equal(androidEvidence.apkRuntimeEntry.apkSha256, sha256File(androidApk));
+assert.equal(androidEvidence.apkRuntimeEntry.apkBytes, fs.statSync(androidApk).size);
+assert.equal(androidEvidence.apkRuntimeEntry.path, "lib/arm64-v8a/libjsbradge_runtime.so");
+assert.equal(androidEvidence.apkRuntimeEntry.sha256, sha256File(androidArtifact));
+assert.equal(androidEvidence.apkRuntimeEntry.artifactSha256, sha256File(androidArtifact));
+assert.equal(androidEvidence.apkRuntimeEntry.matchesRuntimeArtifact, true);
 assert.equal(androidEvidence.sourceAudit.collectedBy, "tools/native-v8-target-evidence/collect-evidence.cjs");
 assert.equal(androidEvidence.sourceAudit.artifactSha256, sha256File(androidArtifact));
 assert.equal(androidEvidence.sourceAudit.startupLogSha256, sha256File(androidLog));
@@ -116,8 +128,105 @@ assert.equal(androidEvidence.sourceAudit.startupLogSha256, sha256File(androidLog
 const validationResult = childProcess.spawnSync(process.execPath, [validator, outputDir], {
   cwd: root,
   encoding: "utf8",
+  env: {
+    ...process.env,
+    JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_REPORT_DIR: path.join(tmpRoot, "reports", "collector"),
+  },
 });
 assert.equal(validationResult.status, 0, validationResult.stderr || validationResult.stdout);
+
+const puertsBackendRoot = path.join(tmpRoot, "puerts-backend-v8", "v8_13.6.233.17");
+const puertsIncludeDir = path.join(puertsBackendRoot, "Inc");
+const puertsWindowsLibDir = path.join(puertsBackendRoot, "Lib", "Win64");
+const puertsAndroidLibDir = path.join(puertsBackendRoot, "Lib", "Android", "arm64-v8a");
+const puertsOutputDir = path.join(tmpRoot, "puerts-evidence");
+fs.mkdirSync(path.join(puertsIncludeDir, "libplatform"), { recursive: true });
+fs.mkdirSync(puertsWindowsLibDir, { recursive: true });
+fs.mkdirSync(puertsAndroidLibDir, { recursive: true });
+fs.writeFileSync(path.join(puertsIncludeDir, "v8.h"), "/* puerts fixture v8.h */\n", "utf8");
+fs.writeFileSync(path.join(puertsIncludeDir, "v8-inspector.h"), "/* puerts fixture v8-inspector.h */\n", "utf8");
+fs.writeFileSync(path.join(puertsIncludeDir, "libplatform", "libplatform.h"), "/* puerts fixture libplatform.h */\n", "utf8");
+writeCoffArchiveFixture(path.join(puertsWindowsLibDir, "wee8.lib"), 0x8664);
+writeArElfFixture(path.join(puertsAndroidLibDir, "libwee8.a"), 0xb7);
+
+const puertsWindowsResult = runCollector([
+  "--platform", "windows",
+  "--artifact", windowsArtifact,
+  "--startup-log", windowsLog,
+  "--v8-backend-root", puertsBackendRoot,
+  "--build-command", `python -m SCons -C native/jsbradge_runtime platform=windows target=template_release runtime_variant=v8 v8_backend_root=${puertsBackendRoot}`,
+  "--output-dir", puertsOutputDir,
+]);
+assert.equal(puertsWindowsResult.status, 0, puertsWindowsResult.stderr || puertsWindowsResult.stdout);
+const puertsWindowsEvidence = readJsonFrom(path.join(puertsOutputDir, "windows.json"));
+assert.equal(puertsWindowsEvidence.v8Sdk.includeDir, puertsIncludeDir);
+assert.equal(puertsWindowsEvidence.v8Sdk.libDir, puertsWindowsLibDir);
+assert.deepEqual(puertsWindowsEvidence.v8Sdk.libs, ["wee8"]);
+assert.equal(puertsWindowsEvidence.v8Sdk.provider, "puerts-backend-v8");
+assert.equal(puertsWindowsEvidence.v8Sdk.temporaryThirdPartyBackend, true);
+
+const puertsAndroidResult = runCollector([
+  "--platform", "android",
+  "--artifact", androidArtifact,
+  "--apk", androidApk,
+  "--startup-log", androidLog,
+  "--v8-backend-root", puertsBackendRoot,
+  "--build-command", `python -m SCons -C native/jsbradge_runtime platform=android arch=arm64 target=template_release runtime_variant=v8 v8_backend_root=${puertsBackendRoot}`,
+  "--output-dir", puertsOutputDir,
+]);
+assert.equal(puertsAndroidResult.status, 0, puertsAndroidResult.stderr || puertsAndroidResult.stdout);
+const puertsAndroidEvidence = readJsonFrom(path.join(puertsOutputDir, "android.json"));
+assert.equal(puertsAndroidEvidence.v8Sdk.includeDir, puertsIncludeDir);
+assert.equal(puertsAndroidEvidence.v8Sdk.libDir, puertsAndroidLibDir);
+assert.deepEqual(puertsAndroidEvidence.v8Sdk.libs, ["wee8"]);
+assert.equal(puertsAndroidEvidence.v8Sdk.provider, "puerts-backend-v8");
+assert.equal(puertsAndroidEvidence.v8Sdk.temporaryThirdPartyBackend, true);
+assert.equal(puertsAndroidEvidence.apkRuntimeEntry.matchesRuntimeArtifact, true);
+const puertsValidationResult = childProcess.spawnSync(process.execPath, [validator, puertsOutputDir], {
+  cwd: root,
+  encoding: "utf8",
+  env: {
+    ...process.env,
+    JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_REPORT_DIR: path.join(tmpRoot, "reports", "puerts-collector"),
+  },
+});
+assert.equal(puertsValidationResult.status, 0, puertsValidationResult.stderr || puertsValidationResult.stdout);
+
+const defaultPuertsReportDir = path.join(tmpRoot, "default-puerts-report");
+writePuertsBackendBootstrapReport(defaultPuertsReportDir, puertsBackendRoot);
+const defaultPuertsOutputDir = path.join(tmpRoot, "default-puerts-evidence");
+const defaultPuertsWindowsResult = runCollector([
+  "--platform", "windows",
+  "--artifact", windowsArtifact,
+  "--startup-log", windowsLog,
+  "--build-command", `python -m SCons -C native/jsbradge_runtime platform=windows target=template_release runtime_variant=v8 v8_backend_root=${puertsBackendRoot}`,
+  "--output-dir", defaultPuertsOutputDir,
+], {
+  env: createDefaultPuertsBackendEnv(defaultPuertsReportDir),
+});
+assert.equal(defaultPuertsWindowsResult.status, 0, defaultPuertsWindowsResult.stderr || defaultPuertsWindowsResult.stdout);
+const defaultPuertsWindowsEvidence = readJsonFrom(path.join(defaultPuertsOutputDir, "windows.json"));
+assert.equal(defaultPuertsWindowsEvidence.v8Sdk.includeDir, puertsIncludeDir);
+assert.equal(defaultPuertsWindowsEvidence.v8Sdk.libDir, puertsWindowsLibDir);
+assert.deepEqual(defaultPuertsWindowsEvidence.v8Sdk.libs, ["wee8"]);
+assert.equal(defaultPuertsWindowsEvidence.v8Sdk.provider, "puerts-backend-v8");
+
+const defaultPuertsAndroidResult = runCollector([
+  "--platform", "android",
+  "--artifact", androidArtifact,
+  "--apk", androidApk,
+  "--startup-log", androidLog,
+  "--build-command", `python -m SCons -C native/jsbradge_runtime platform=android arch=arm64 target=template_release runtime_variant=v8 v8_backend_root=${puertsBackendRoot}`,
+  "--output-dir", defaultPuertsOutputDir,
+], {
+  env: createDefaultPuertsBackendEnv(defaultPuertsReportDir),
+});
+assert.equal(defaultPuertsAndroidResult.status, 0, defaultPuertsAndroidResult.stderr || defaultPuertsAndroidResult.stdout);
+const defaultPuertsAndroidEvidence = readJsonFrom(path.join(defaultPuertsOutputDir, "android.json"));
+assert.equal(defaultPuertsAndroidEvidence.v8Sdk.includeDir, puertsIncludeDir);
+assert.equal(defaultPuertsAndroidEvidence.v8Sdk.libDir, puertsAndroidLibDir);
+assert.deepEqual(defaultPuertsAndroidEvidence.v8Sdk.libs, ["wee8"]);
+assert.equal(defaultPuertsAndroidEvidence.v8Sdk.provider, "puerts-backend-v8");
 
 const missingSmokeLog = path.join(logsDir, "missing-smoke.log");
 fs.writeFileSync(missingSmokeLog, `${startupSummaryLine}\n`, "utf8");
@@ -157,6 +266,31 @@ function runCollector(args, options = {}) {
     encoding: "utf8",
     env: options.env || process.env,
   });
+}
+
+function writePuertsBackendBootstrapReport(reportDir, backendRoot) {
+  fs.mkdirSync(reportDir, { recursive: true });
+  fs.writeFileSync(path.join(reportDir, "puerts-v8-backend-bootstrap.json"), `${JSON.stringify({
+    schemaVersion: 1,
+    generatedBy: "tests/native-v8-target-evidence-collector-regression.cjs",
+    provider: "puerts-backend-v8",
+    version: "13.6.233.17",
+    packageName: "v8_13.6.233.17",
+    backendRoot,
+    ready: true,
+  }, null, 2)}\n`, "utf8");
+}
+
+function createDefaultPuertsBackendEnv(reportDir) {
+  return {
+    ...process.env,
+    JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_REPORT_DIR: reportDir,
+    JSBRADGE_V8_BACKEND_ROOT: "",
+    JSBRADGE_V8_INCLUDE_DIR: "",
+    JSBRADGE_V8_WINDOWS_LIB_DIR: "",
+    JSBRADGE_V8_ANDROID_LIB_DIR: "",
+    JSBRADGE_V8_LIBS: "",
+  };
 }
 
 function readJson(relativePath) {
@@ -207,6 +341,73 @@ function writeArElfFixture(file, machine) {
   Buffer.from(String(elf.length).padEnd(10, " ")).copy(header, 48);
   Buffer.from("`\n").copy(header, 58);
   fs.writeFileSync(file, Buffer.concat([Buffer.from("!<arch>\n"), header, elf]));
+}
+
+function writeZipFixture(file, entries) {
+  const localParts = [];
+  const centralParts = [];
+  let offset = 0;
+  for (const [name, content] of Object.entries(entries)) {
+    const nameBuffer = Buffer.from(name, "utf8");
+    const data = Buffer.isBuffer(content) ? content : Buffer.from(String(content));
+    const crc = crc32(data);
+    const local = Buffer.alloc(30);
+    local.writeUInt32LE(0x04034b50, 0);
+    local.writeUInt16LE(20, 4);
+    local.writeUInt16LE(0, 6);
+    local.writeUInt16LE(0, 8);
+    local.writeUInt16LE(0, 10);
+    local.writeUInt16LE(0, 12);
+    local.writeUInt32LE(crc, 14);
+    local.writeUInt32LE(data.length, 18);
+    local.writeUInt32LE(data.length, 22);
+    local.writeUInt16LE(nameBuffer.length, 26);
+    local.writeUInt16LE(0, 28);
+    localParts.push(local, nameBuffer, data);
+
+    const central = Buffer.alloc(46);
+    central.writeUInt32LE(0x02014b50, 0);
+    central.writeUInt16LE(20, 4);
+    central.writeUInt16LE(20, 6);
+    central.writeUInt16LE(0, 8);
+    central.writeUInt16LE(0, 10);
+    central.writeUInt16LE(0, 12);
+    central.writeUInt16LE(0, 14);
+    central.writeUInt32LE(crc, 16);
+    central.writeUInt32LE(data.length, 20);
+    central.writeUInt32LE(data.length, 24);
+    central.writeUInt16LE(nameBuffer.length, 28);
+    central.writeUInt16LE(0, 30);
+    central.writeUInt16LE(0, 32);
+    central.writeUInt16LE(0, 34);
+    central.writeUInt16LE(0, 36);
+    central.writeUInt32LE(0, 38);
+    central.writeUInt32LE(offset, 42);
+    centralParts.push(central, nameBuffer);
+    offset += local.length + nameBuffer.length + data.length;
+  }
+  const centralDirectory = Buffer.concat(centralParts);
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0);
+  end.writeUInt16LE(0, 4);
+  end.writeUInt16LE(0, 6);
+  end.writeUInt16LE(Object.keys(entries).length, 8);
+  end.writeUInt16LE(Object.keys(entries).length, 10);
+  end.writeUInt32LE(centralDirectory.length, 12);
+  end.writeUInt32LE(offset, 16);
+  end.writeUInt16LE(0, 20);
+  fs.writeFileSync(file, Buffer.concat([...localParts, centralDirectory, end]));
+}
+
+function crc32(buffer) {
+  let crc = 0xffffffff;
+  for (const byte of buffer) {
+    crc ^= byte;
+    for (let bit = 0; bit < 8; bit += 1) {
+      crc = (crc >>> 1) ^ (0xedb88320 & -(crc & 1));
+    }
+  }
+  return (crc ^ 0xffffffff) >>> 0;
 }
 
 function writeCoffArchiveFixture(file, machine) {

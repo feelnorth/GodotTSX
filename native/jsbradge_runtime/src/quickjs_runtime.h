@@ -17,6 +17,7 @@ public:
   QuickJsRuntime();
   ~QuickJsRuntime() override;
 
+  void set_bridge_dispatcher(NativeJsBridgeDispatcher *dispatcher) override;
   bool initialize() override;
   Dictionary get_backend_descriptor() const override;
   String evaluate(const String &source, const String &filename) override;
@@ -44,6 +45,7 @@ public:
   Dictionary get_runtime_stats() const override;
   Dictionary get_memory_usage() const override;
   void dispose() override;
+  Dictionary dispatch_bridge_call_json(const String &request_json);
 
 private:
   static int handle_debug_hook(JSContext *ctx, const JSDebugHookInfo *info, void *opaque);
@@ -66,9 +68,11 @@ private:
   bool skip_source_map_segment_tail(const String &mappings, int64_t &index) const;
   String dictionary_to_json(const Dictionary &value) const;
   Dictionary json_to_dictionary(const String &value) const;
+  void drain_pending_jobs();
 
   JSRuntime *runtime = nullptr;
   JSContext *context = nullptr;
+  NativeJsBridgeDispatcher *bridge_dispatcher = nullptr;
   Dictionary last_error;
   Array source_maps;
   bool debug_hook_enabled = false;

@@ -6,10 +6,20 @@
 
 namespace godot {
 
+class NativeJsBridgeDispatcher {
+public:
+  virtual ~NativeJsBridgeDispatcher() = default;
+
+  virtual Dictionary dispatch_api_call(const String &op, const Dictionary &params) = 0;
+};
+
 class NativeJsRuntimeBackend {
 public:
   virtual ~NativeJsRuntimeBackend() = default;
 
+  virtual void set_bridge_dispatcher(NativeJsBridgeDispatcher *dispatcher) {
+    (void)dispatcher;
+  }
   virtual bool initialize() = 0;
   virtual Dictionary get_backend_descriptor() const = 0;
   virtual String evaluate(const String &source, const String &filename) = 0;

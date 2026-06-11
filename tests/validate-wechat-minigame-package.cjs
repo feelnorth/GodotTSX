@@ -1036,6 +1036,9 @@ function walkFiles(dir) {
 }
 
 function nodeCheck(filePath) {
+  if (isInsideDirectory(filePath, packageDir)) {
+    assertNoMiniGameNodeProtocolImports(path.relative(packageDir, filePath).replace(/\\/g, "/"), fs.readFileSync(filePath, "utf8"));
+  }
   const result = childProcess.spawnSync(process.execPath, ["--check", filePath], {
     cwd: root,
     encoding: "utf8",
@@ -1048,6 +1051,26 @@ function nodeCheck(filePath) {
     process.stderr.write(result.stderr);
   }
   assert.strictEqual(result.status, 0, `node --check failed: ${filePath}`);
+}
+
+function assertNoMiniGameNodeProtocolImports(relativePath, source) {
+  const forbiddenPatterns = [
+    /\brequire\s*\(\s*["']node:[^"']+["']\s*\)/,
+    /\bfrom\s+["']node:[^"']+["']/,
+    /\bimport\s*\(\s*["']node:[^"']+["']\s*\)/,
+  ];
+  for (const pattern of forbiddenPatterns) {
+    assert.doesNotMatch(
+      source,
+      pattern,
+      `${relativePath} must not include Node.js node: protocol imports in the WeChat mini-game package.`,
+    );
+  }
+}
+
+function isInsideDirectory(filePath, directory) {
+  const relative = path.relative(directory, filePath);
+  return relative !== "" && !relative.startsWith("..") && !path.isAbsolute(relative);
 }
 
 async function validatePuertsCompatSandbox() {

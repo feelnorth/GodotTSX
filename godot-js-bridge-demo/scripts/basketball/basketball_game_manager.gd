@@ -17,6 +17,7 @@ const UNITY_SKYBOX_FRAME_BACKGROUND_COLOR := Color(0.411765, 0.384314, 0.360784,
 const UNITY_AMBIENT_PROBE_FLOOR_COLOR := Color(0.118220739, 0.190076739, 0.340963334, 1.0)
 const UNITY_STANDARD_GAMMA_TEXTURE_COMPENSATION := Color(1.045, 1.205, 1.43, 1.0)
 const UNITY_RENDER_PROFILE_PATH := "res://assets/basketball/render_profiles/unity_basketball_render_profile.json"
+const NATIVE_TS_BUNDLE_MANIFEST_PATH := "res://native-js/puerts-basketball/jsbradge.bundle.json"
 const UNITY_CAMERA_POSITION := Vector3(-1.26, 10.76, -7.29)
 const UNITY_CAMERA_ROTATION := Quaternion(0.3501655, 0.3782354, -0.15722738, 0.8423786)
 const UNITY_DIRECTIONAL_LIGHT_POSITION := Vector3(0.0, 3.0, 0.0)
@@ -383,7 +384,11 @@ func _schedule_next_ball() -> void:
 
 
 func _should_use_local_gdscript_gameplay() -> bool:
-	return not OS.has_feature("web") and not editor_ts_first_enabled
+	return not OS.has_feature("web") and not editor_ts_first_enabled and not _has_native_ts_bundle()
+
+
+func _has_native_ts_bundle() -> bool:
+	return FileAccess.file_exists(NATIVE_TS_BUNDLE_MANIFEST_PATH)
 
 
 func _configure_editor_ts_host_validation_environment() -> void:

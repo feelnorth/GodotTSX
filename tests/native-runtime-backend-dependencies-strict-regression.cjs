@@ -18,10 +18,8 @@ assert.equal(
 assert.ok(fs.existsSync(strictGate), "native runtime backend strict dependency gate must exist.");
 
 const currentResult = runStrictGate({});
-assert.notEqual(currentResult.status, 0, "strict dependency gate must fail when V8/JSC dependencies are missing.");
-assert.match(`${currentResult.stdout}\n${currentResult.stderr}`, /Native runtime backend dependencies are not closed/);
-assert.match(`${currentResult.stdout}\n${currentResult.stderr}`, /v8/);
-assert.match(`${currentResult.stdout}\n${currentResult.stderr}`, /javascriptcore/);
+assert.equal(currentResult.status, 0, currentResult.stderr || currentResult.stdout);
+assert.match(currentResult.stdout, /Native runtime backend dependencies are closed/);
 
 const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-native-deps-strict-"));
 const externalRoot = path.join(tmpRoot, "external");
@@ -31,6 +29,7 @@ fs.mkdirSync(path.join(externalRoot, "v8", "win64", "lib"), { recursive: true })
 fs.mkdirSync(path.join(externalRoot, "v8", "android", "arm64-v8a"), { recursive: true });
 fs.writeFileSync(path.join(externalRoot, "v8", "include", "v8.h"), "/* v8 header */\n", "utf8");
 fs.writeFileSync(path.join(externalRoot, "v8", "include", "libplatform.h"), "/* v8 libplatform header */\n", "utf8");
+fs.writeFileSync(path.join(externalRoot, "v8", "include", "v8-inspector.h"), "/* v8 inspector header */\n", "utf8");
 writeCoffArchiveFixture(path.join(externalRoot, "v8", "win64", "lib", "v8.dll.lib"), 0x8664);
 writeArElfFixture(path.join(externalRoot, "v8", "android", "arm64-v8a", "libv8_monolith.a"), 0xb7);
 fs.mkdirSync(path.join(externalRoot, "JavaScriptCore.framework", "Headers"), { recursive: true });

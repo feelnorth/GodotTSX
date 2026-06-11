@@ -1,0 +1,17 @@
+{
+  "name": "puerts-basketball",
+  "entry": "entry.js",
+  "modules": [
+    "entry.js",
+    "JSGameManager.js",
+    "JSBallBehaviour.js",
+    "Base/godot.js",
+    "Base/base.js"
+  ],
+  "runtimeContract": "jsbradge-jsenv-v1",
+  "supportedBackends": [
+    "quickjs-ng",
+    "v8"
+  ],
+  "businessLogicOwner": "typescript"
+}

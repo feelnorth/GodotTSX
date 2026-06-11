@@ -4,6 +4,11 @@
 const childProcess = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
+const {
+  hasExplicitV8SdkInput,
+  resolveConfiguredPuertsV8BackendRoot,
+  resolvePuertsV8Backend,
+} = require("./puerts-v8-backend.cjs");
 
 const root = path.resolve(__dirname, "..", "..");
 const defaultProject = path.join(root, ".generated-checks", "native-runtime-variant", "windows-v8-project");
@@ -17,29 +22,59 @@ function main() {
     const project = path.resolve(options.project || defaultProject);
     const outputDir = path.resolve(options.outputDir || defaultOutputDir);
     const runtimeArtifactPath = path.join(project, "build", "windows-embedded-js", "jsbradge_runtime.dll");
+    const gdextensionRuntimeArtifactPath = path.join(
+      project,
+      "build",
+      "windows-embedded-js",
+      "addons",
+      "jsbradge_runtime",
+      "bin",
+      "windows",
+      "release",
+      "jsbradge_runtime.dll",
+    );
     const defaultExe = path.join(project, "build", "windows-embedded-js", "JsBradge.exe");
     const launchCommand = requireString(options.launchCommand || defaultExe, "--launch-command");
     const launchArgs = options.launchArgs || [];
+    const hasExplicitSdk = hasExplicitV8SdkInput([
+      options.v8IncludeDir,
+      process.env.JSBRADGE_V8_INCLUDE_DIR,
+      options.v8LibDir,
+      process.env.JSBRADGE_V8_WINDOWS_LIB_DIR,
+      options.v8Libs,
+      process.env.JSBRADGE_V8_LIBS,
+    ]);
+    const v8BackendRoot = resolveConfiguredPuertsV8BackendRoot({
+      rootDir: root,
+      explicitBackendRoot: options.v8BackendRoot,
+      allowDiscovery: !hasExplicitSdk,
+    });
+    const v8Backend = v8BackendRoot ? resolvePuertsV8Backend(v8BackendRoot, "windows") : null;
     if (!fileExists(runtimeArtifactPath)) {
       throw new Error(createWindowsV8CollectionDiagnostics({
         runtimeArtifactPath,
         launchCommand,
+        v8BackendRootValue: v8BackendRoot,
         v8IncludeValue: options.v8IncludeDir || process.env.JSBRADGE_V8_INCLUDE_DIR || "",
         v8LibValue: options.v8LibDir || process.env.JSBRADGE_V8_WINDOWS_LIB_DIR || "",
         v8LibsValue: options.v8Libs || process.env.JSBRADGE_V8_LIBS || "",
       }));
     }
+    materializeWindowsGDExtensionRuntime(runtimeArtifactPath, gdextensionRuntimeArtifactPath);
     const runtimeArtifact = path.resolve(runtimeArtifactPath);
-    const v8IncludeDir = requireExistingDirectory(options.v8IncludeDir || process.env.JSBRADGE_V8_INCLUDE_DIR, "--v8-include-dir");
-    const v8LibDir = requireExistingDirectory(options.v8LibDir || process.env.JSBRADGE_V8_WINDOWS_LIB_DIR, "--v8-lib-dir");
-    const v8Libs = requireString(options.v8Libs || process.env.JSBRADGE_V8_LIBS, "--v8-libs");
-    const buildCommand = options.buildCommand || defaultBuildCommand(v8IncludeDir, v8LibDir, v8Libs);
+    const v8IncludeDir = requireExistingDirectory(options.v8IncludeDir || process.env.JSBRADGE_V8_INCLUDE_DIR || (v8Backend && v8Backend.includeDir), "--v8-include-dir");
+    const v8LibDir = requireExistingDirectory(options.v8LibDir || process.env.JSBRADGE_V8_WINDOWS_LIB_DIR || (v8Backend && v8Backend.libDir), "--v8-lib-dir");
+    const v8Libs = requireString(options.v8Libs || process.env.JSBRADGE_V8_LIBS || (v8Backend && v8Backend.libs), "--v8-libs");
+    const buildCommand = options.buildCommand || defaultBuildCommand(v8IncludeDir, v8LibDir, v8Libs, v8BackendRoot);
     const logPath = path.join(outputDir, "logs", "windows-v8-startup.log");
+    const godotLogPath = path.join(outputDir, "logs", "windows-v8-godot.log");
+    const effectiveLaunchArgs = withExplicitGodotLogFile(launchArgs, godotLogPath);
+    fs.mkdirSync(path.dirname(logPath), { recursive: true });
 
     if (!isCommandName(launchCommand)) {
       requireExistingFile(launchCommand, "--launch-command");
     }
-    const launch = childProcess.spawnSync(launchCommand, launchArgs, {
+    const launch = childProcess.spawnSync(launchCommand, effectiveLaunchArgs, {
       cwd: path.join(project, "build", "windows-embedded-js"),
       encoding: "utf8",
       timeout: Number(options.timeoutMs || 60000),
@@ -47,14 +82,13 @@ function main() {
     });
     if (launch.error) throw launch.error;
     const logText = `${launch.stdout || ""}\n${launch.stderr || ""}`;
-    fs.mkdirSync(path.dirname(logPath), { recursive: true });
     fs.writeFileSync(logPath, logText, "utf8");
     if (launch.status !== 0) {
       throw new Error(`windows_target_launch_failed:${launch.status}`);
     }
 
     const collector = path.join(root, "tools", "native-v8-target-evidence", "collect-evidence.cjs");
-    const collectResult = childProcess.spawnSync(process.execPath, [
+    const collectArgs = [
       collector,
       "--platform", "windows",
       "--artifact", runtimeArtifact,
@@ -65,7 +99,11 @@ function main() {
       "--target-architecture", "x64",
       "--build-command", buildCommand,
       "--output-dir", outputDir,
-    ], {
+    ];
+    if (v8BackendRoot) {
+      collectArgs.push("--v8-backend-root", v8BackendRoot);
+    }
+    const collectResult = childProcess.spawnSync(process.execPath, collectArgs, {
       cwd: root,
       encoding: "utf8",
       windowsHide: true,
@@ -81,6 +119,15 @@ function main() {
   } catch (error) {
     console.error(error && error.message ? error.message : String(error));
     process.exit(1);
+  }
+}
+
+function materializeWindowsGDExtensionRuntime(sourceArtifact, targetArtifact) {
+  fs.mkdirSync(path.dirname(targetArtifact), { recursive: true });
+  if (!fileExists(targetArtifact) ||
+    fs.statSync(targetArtifact).size !== fs.statSync(sourceArtifact).size ||
+    fs.readFileSync(targetArtifact).compare(fs.readFileSync(sourceArtifact)) !== 0) {
+    fs.copyFileSync(sourceArtifact, targetArtifact);
   }
 }
 
@@ -132,6 +179,10 @@ function parseArgs(args) {
         options.v8Libs = next;
         index += 1;
         break;
+      case "--v8-backend-root":
+        options.v8BackendRoot = next;
+        index += 1;
+        break;
       case "--build-command":
         options.buildCommand = next;
         index += 1;
@@ -147,7 +198,16 @@ function parseArgs(args) {
   return options;
 }
 
-function defaultBuildCommand(v8IncludeDir, v8LibDir, v8Libs) {
+function defaultBuildCommand(v8IncludeDir, v8LibDir, v8Libs, v8BackendRoot) {
+  if (v8BackendRoot) {
+    return [
+      "python -m SCons -C native/jsbradge_runtime",
+      "platform=windows",
+      "target=template_release",
+      "runtime_variant=v8",
+      `v8_backend_root=${v8BackendRoot}`,
+    ].join(" ");
+  }
   return [
     "python -m SCons -C native/jsbradge_runtime",
     "platform=windows",
@@ -157,6 +217,14 @@ function defaultBuildCommand(v8IncludeDir, v8LibDir, v8Libs) {
     `v8_lib_dir=${v8LibDir}`,
     `v8_libs=${v8Libs}`,
   ].join(" ");
+}
+
+function withExplicitGodotLogFile(launchArgs, logPath) {
+  const args = Array.isArray(launchArgs) ? [...launchArgs] : [];
+  if (args.includes("--log-file")) {
+    return args;
+  }
+  return [...args, "--log-file", logPath];
 }
 
 function requireString(value, label) {

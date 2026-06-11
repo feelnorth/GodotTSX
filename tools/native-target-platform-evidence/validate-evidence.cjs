@@ -11,16 +11,17 @@ const {
   validateTsDispatchSmoke,
 } = require("../commercial-final-acceptance-report/ts-dispatch-smoke-contract.cjs");
 const { validateEvidenceSourceAudit } = require("../evidence-source-audit/source-audit.cjs");
+const { validatePackagedExecutableEvidence } = require("../packaged-executable-evidence.cjs");
 
 const root = path.resolve(__dirname, "..", "..");
 const collectorPath = "tools/native-target-platform-evidence/collect-evidence.cjs";
 const templatePath = path.join(root, "docs", "project", "native-target-platform-evidence-template.json");
-const outputDir = path.join(root, ".generated-checks", "native-target-platform-evidence");
-const outputJsonPath = path.join(outputDir, "native-target-platform-evidence-report.json");
-const outputMarkdownPath = path.join(outputDir, "native-target-platform-evidence-report.md");
 const args = process.argv.slice(2);
 const templateCheck = args.includes("--template-check");
 const evidenceInputs = args.filter(arg => arg !== "--template-check");
+const outputDir = resolveOutputDir();
+const outputJsonPath = path.join(outputDir, "native-target-platform-evidence-report.json");
+const outputMarkdownPath = path.join(outputDir, "native-target-platform-evidence-report.md");
 
 main();
 
@@ -71,6 +72,14 @@ function main() {
   }
 }
 
+function resolveOutputDir() {
+  if (process.env.JSBRADGE_NATIVE_TARGET_EVIDENCE_REPORT_DIR) {
+    return path.resolve(process.env.JSBRADGE_NATIVE_TARGET_EVIDENCE_REPORT_DIR);
+  }
+  const baseDir = path.join(root, ".generated-checks", "native-target-platform-evidence");
+  return templateCheck ? path.join(baseDir, "template-check") : baseDir;
+}
+
 function resolveEvidenceFiles(inputs) {
   const explicitInputs = inputs.length > 0
     ? inputs
@@ -85,7 +94,7 @@ function resolveEvidenceFiles(inputs) {
     const stat = fs.statSync(resolved);
     if (stat.isDirectory()) {
       for (const entry of fs.readdirSync(resolved).sort()) {
-        if (entry.endsWith(".json")) {
+        if (isEvidenceJsonFile(entry)) {
           files.push(path.join(resolved, entry));
         }
       }
@@ -95,6 +104,20 @@ function resolveEvidenceFiles(inputs) {
   }
 
   return files;
+}
+
+function isEvidenceJsonFile(entry) {
+  if (!entry.endsWith(".json")) {
+    return false;
+  }
+  if (entry.startsWith("_")) {
+    return false;
+  }
+  return !new Set([
+    "ios-target-diagnostics.json",
+    "macos-target-diagnostics.json",
+    "evidence-intake-manifest.json",
+  ]).has(entry);
 }
 
 function validateTemplate(template) {
@@ -108,6 +131,10 @@ function validateTemplate(template) {
     throw new Error("template.requiredFields 必须包含 targetArchitecture。");
   }
   for (const field of [
+    "packagedExecutable.path",
+    "packagedExecutable.sha256",
+    "packagedExecutable.sizeBytes",
+    "packagedExecutable.architectures",
     "sourceAudit.collectedBy",
     "sourceAudit.collectedAt",
     "sourceAudit.collectorCommand",
@@ -140,6 +167,11 @@ function validateEvidence(evidence, evidencePath) {
   assertSha256(evidence.artifact.sha256, `${evidence.platform}.artifact.sha256`);
   validateArtifactHash(evidence.artifact, evidencePath, expected.artifactExtension, evidence.platform);
   validatePackagedMachOArchitecture(evidence.platform, evidence.artifact, evidencePath);
+  const packagedExecutable = validatePackagedExecutableEvidence({
+    platform: evidence.platform,
+    artifactPath: resolveEvidencePath(evidence.artifact.path, evidencePath),
+    packagedExecutable: evidence.packagedExecutable,
+  });
 
   assertEqual(
     evidence.startupDiagnostics && evidence.startupDiagnostics.launchMode,
@@ -181,6 +213,7 @@ function validateEvidence(evidence, evidencePath) {
       path: evidence.artifact.path,
       sha256: evidence.artifact.sha256,
     },
+    packagedExecutable,
     targetArchitecture: evidence.targetArchitecture,
     startupDiagnostics: evidence.startupDiagnostics,
     tsDispatchSmoke: evidence.tsDispatchSmoke,
@@ -210,9 +243,7 @@ function expectedPlatformContract(platform) {
 }
 
 function validateArtifactHash(artifact, evidencePath, artifactExtension, platform) {
-  const artifactPath = path.isAbsolute(artifact.path)
-    ? artifact.path
-    : path.resolve(path.dirname(evidencePath), artifact.path);
+  const artifactPath = resolveEvidencePath(artifact.path, evidencePath);
   if (!fs.existsSync(artifactPath)) {
     throw new Error(`artifact.path 指向的文件不存在：${artifact.path}`);
   }
@@ -225,10 +256,12 @@ function validateArtifactHash(artifact, evidencePath, artifactExtension, platfor
   }
 }
 
+function resolveEvidencePath(value, evidencePath) {
+  return path.isAbsolute(value) ? value : path.resolve(path.dirname(evidencePath), value);
+}
+
 function validatePackagedMachOArchitecture(platform, artifact, evidencePath) {
-  const artifactPath = path.isAbsolute(artifact.path)
-    ? artifact.path
-    : path.resolve(path.dirname(evidencePath), artifact.path);
+  const artifactPath = resolveEvidencePath(artifact.path, evidencePath);
   const architectures = scanZipAppExecutableMachOArchitectures(artifactPath, platform);
 
   if (platform === "ios" && !architectures.has("arm64")) {

@@ -3,6 +3,7 @@
 #include "jsbradge_runtime.h"
 #include "jsbradge_script_language.h"
 
+#include <godot_cpp/classes/engine.hpp>
 #include <godot_cpp/core/gdextension_interface_loader.hpp>
 #include <godot_cpp/core/memory.hpp>
 #include <godot_cpp/classes/wrapped.hpp>
@@ -119,6 +120,17 @@ bool is_commercial_script(const JsBradgeScriptInstance *instance) {
       !instance->metadata.bundle_manifest_path.is_empty();
 }
 
+bool should_dispatch_runtime(const JsBradgeScriptInstance *instance) {
+  if (instance == nullptr) {
+    return false;
+  }
+  Engine *engine = Engine::get_singleton();
+  if (engine != nullptr && engine->is_editor_hint()) {
+    return false;
+  }
+  return true;
+}
+
 Dictionary make_manifest_dictionary(const JsBradgeScriptInstance *instance) {
   Dictionary manifest;
   if (instance == nullptr) {
@@ -188,7 +200,7 @@ Dictionary make_input_summary(const Variant *event) {
 
 void call_func(JsBradgeScriptInstance *instance, const StringName *name, const Variant **args, GDExtensionInt argument_count, Variant *ret,
     GDExtensionCallError *error) {
-  if (instance != nullptr && name != nullptr && *name == StringName("_input") && has_lifecycle_event(instance, "input")) {
+  if (should_dispatch_runtime(instance) && name != nullptr && *name == StringName("_input") && has_lifecycle_event(instance, "input")) {
     Dictionary payload = make_payload(instance);
     payload["input"] = make_input_summary(argument_count > 0 && args != nullptr ? args[0] : nullptr);
     instance->dispatch("godot.behaviour.input", payload);
@@ -203,6 +215,9 @@ void call_func(JsBradgeScriptInstance *instance, const StringName *name, const V
 
 void notification_func(JsBradgeScriptInstance *instance, int32_t what, GDExtensionBool) {
   if (instance == nullptr) {
+    return;
+  }
+  if (!should_dispatch_runtime(instance)) {
     return;
   }
 
@@ -324,8 +339,11 @@ JsBradgeScriptInstance::JsBradgeScriptInstance(Object *owner, Ref<JsBradgeScript
   const uint64_t owner_id = owner != nullptr ? owner->get_instance_id() : 0;
   handle = (metadata.class_name.is_empty() ? node_name : metadata.class_name) + String("_") + String::num_uint64(owner_id);
   if (Node *node = Object::cast_to<Node>(owner)) {
-    node->set_process(metadata.auto_process);
-    node->set_physics_process(metadata.auto_process);
+    Engine *engine = Engine::get_singleton();
+    if (engine == nullptr || !engine->is_editor_hint()) {
+      node->set_process(metadata.auto_process);
+      node->set_physics_process(metadata.auto_process);
+    }
   }
   for (int64_t index = 0; index < metadata.exports.size(); index += 1) {
     const JsBradgeScriptExportMetadata &export_metadata = metadata.exports[index];
@@ -362,7 +380,7 @@ Node *JsBradgeScriptInstance::resolve_runtime_node() const {
     return nullptr;
   }
 
-  const String paths[] = { metadata.runtime_path, "../JsBradgeRuntime", "/root/Main/JsBradgeRuntime" };
+  const String paths[] = { metadata.runtime_path, "JsBradgeRuntime", "../JsBradgeRuntime", "/root/Main/JsBradgeRuntime" };
   for (const String &path : paths) {
     if (path.is_empty()) {
       continue;
@@ -373,7 +391,10 @@ Node *JsBradgeScriptInstance::resolve_runtime_node() const {
     }
   }
 
-  UtilityFunctions::push_error("js_script_language_runtime_missing");
+  if (!runtime_missing_reported) {
+    UtilityFunctions::push_error("js_script_language_runtime_missing");
+    runtime_missing_reported = true;
+  }
   return nullptr;
 }
 

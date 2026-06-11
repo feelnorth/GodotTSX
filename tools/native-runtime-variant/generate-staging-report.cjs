@@ -4,6 +4,7 @@
 const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
+const zlib = require("node:zlib");
 
 const root = path.resolve(__dirname, "..", "..");
 const defaultProject = path.join(root, ".generated-checks", "native-runtime-variant", "android-v8-project");
@@ -60,6 +61,7 @@ function inspectAndroidV8Staging(project) {
   const selectionManifest = readJsonIfExists(manifestPath);
   const runtimeArtifact = inspectFile(runtimeArtifactPath);
   const apk = inspectFile(apkPath);
+  const apkRuntimeEntry = inspectZipEntry(apkPath, "lib/arm64-v8a/libjsbradge_runtime.so", runtimeArtifact);
   const manifestMatchesRuntime = selectionManifest &&
     selectionManifest.platform === "android" &&
     selectionManifest.engine === "v8" &&
@@ -73,7 +75,7 @@ function inspectAndroidV8Staging(project) {
     platform: "android",
     engine: "v8",
     project: relative(project),
-    stagingProjectReady: Boolean(selectionManifest && manifestMatchesRuntime && runtimeArtifact.exists && apk.exists),
+    stagingProjectReady: Boolean(selectionManifest && manifestMatchesRuntime && runtimeArtifact.exists && apk.exists && apkRuntimeEntry.matchesRuntimeArtifact),
     targetLaunchClosed: false,
     remainingEvidence: ["target-launch-log", "ts-dispatch-smoke"],
     selectionManifest: selectionManifest ? {
@@ -90,6 +92,7 @@ function inspectAndroidV8Staging(project) {
     },
     runtimeArtifact,
     apk,
+    apkRuntimeEntry,
   };
 }
 
@@ -109,6 +112,119 @@ function inspectFile(filePath) {
     sizeBytes: stat.size,
     sha256: sha256File(filePath),
   };
+}
+
+function inspectZipEntry(zipPath, entryName, expectedFile) {
+  const base = {
+    path: entryName,
+    exists: false,
+    sizeBytes: 0,
+    sha256: "",
+    matchesRuntimeArtifact: false,
+  };
+  if (!fs.existsSync(zipPath) || !fs.statSync(zipPath).isFile()) {
+    return base;
+  }
+  try {
+    const entry = readZipEntry(zipPath, entryName);
+    if (!entry) {
+      return base;
+    }
+    const sha256 = sha256Buffer(entry.content);
+    return {
+      path: entryName,
+      exists: true,
+      sizeBytes: entry.content.length,
+      sha256,
+      compressionMethod: entry.compressionMethod,
+      matchesRuntimeArtifact: Boolean(expectedFile && expectedFile.exists && sha256 === expectedFile.sha256),
+    };
+  } catch (error) {
+    return {
+      ...base,
+      error: error && error.message ? error.message : String(error),
+    };
+  }
+}
+
+function readZipEntry(zipPath, entryName) {
+  const buffer = fs.readFileSync(zipPath);
+  const eocdOffset = findEndOfCentralDirectory(buffer);
+  if (eocdOffset < 0) {
+    throw new Error(`invalid_zip:${relative(zipPath)}`);
+  }
+  const entryCount = buffer.readUInt16LE(eocdOffset + 10);
+  const centralDirectoryOffset = buffer.readUInt32LE(eocdOffset + 16);
+  let offset = centralDirectoryOffset;
+  for (let index = 0; index < entryCount; index += 1) {
+    if (offset + 46 > buffer.length || buffer.readUInt32LE(offset) !== 0x02014b50) {
+      throw new Error(`invalid_central_directory:${relative(zipPath)}`);
+    }
+    const compressionMethod = buffer.readUInt16LE(offset + 10);
+    const compressedSize = buffer.readUInt32LE(offset + 20);
+    const uncompressedSize = buffer.readUInt32LE(offset + 24);
+    const nameLength = buffer.readUInt16LE(offset + 28);
+    const extraLength = buffer.readUInt16LE(offset + 30);
+    const commentLength = buffer.readUInt16LE(offset + 32);
+    const localHeaderOffset = buffer.readUInt32LE(offset + 42);
+    const nameStart = offset + 46;
+    const nameEnd = nameStart + nameLength;
+    if (nameEnd > buffer.length) {
+      throw new Error(`invalid_entry_name:${relative(zipPath)}`);
+    }
+    const name = buffer.subarray(nameStart, nameEnd).toString("utf8").replace(/\\/g, "/");
+    if (name === entryName) {
+      return {
+        compressionMethod,
+        content: readZipLocalEntryContent(buffer, zipPath, {
+          compressionMethod,
+          compressedSize,
+          uncompressedSize,
+          localHeaderOffset,
+        }),
+      };
+    }
+    offset = nameEnd + extraLength + commentLength;
+  }
+  return null;
+}
+
+function readZipLocalEntryContent(buffer, zipPath, entry) {
+  const localHeaderOffset = entry.localHeaderOffset;
+  if (localHeaderOffset + 30 > buffer.length || buffer.readUInt32LE(localHeaderOffset) !== 0x04034b50) {
+    throw new Error(`invalid_local_header:${relative(zipPath)}`);
+  }
+  const nameLength = buffer.readUInt16LE(localHeaderOffset + 26);
+  const extraLength = buffer.readUInt16LE(localHeaderOffset + 28);
+  const dataStart = localHeaderOffset + 30 + nameLength + extraLength;
+  const dataEnd = dataStart + entry.compressedSize;
+  if (dataEnd > buffer.length) {
+    throw new Error(`invalid_entry_data:${relative(zipPath)}`);
+  }
+  const data = buffer.subarray(dataStart, dataEnd);
+  if (entry.compressionMethod === 0) {
+    return Buffer.from(data);
+  }
+  if (entry.compressionMethod === 8) {
+    const inflated = zlib.inflateRawSync(data);
+    if (inflated.length !== entry.uncompressedSize) {
+      throw new Error(`invalid_deflated_size:${relative(zipPath)}`);
+    }
+    return inflated;
+  }
+  throw new Error(`unsupported_zip_compression:${entry.compressionMethod}`);
+}
+
+function findEndOfCentralDirectory(buffer) {
+  const minimumSize = 22;
+  const maxCommentLength = 0xffff;
+  const start = Math.max(0, buffer.length - minimumSize - maxCommentLength);
+  for (let offset = buffer.length - minimumSize; offset >= start; offset -= 1) {
+    if (buffer.readUInt32LE(offset) === 0x06054b50) {
+      return offset;
+    }
+  }
+  return -1;
 }
 
 function renderMarkdown(report) {
@@ -166,6 +282,10 @@ function readJsonIfExists(filePath) {
 
 function sha256File(filePath) {
   return crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
+}
+
+function sha256Buffer(buffer) {
+  return crypto.createHash("sha256").update(buffer).digest("hex");
 }
 
 function relative(filePath) {

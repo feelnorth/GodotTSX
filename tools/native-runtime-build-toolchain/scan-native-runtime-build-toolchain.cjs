@@ -10,6 +10,7 @@ const root = path.resolve(__dirname, "..", "..");
 const outputDir = path.join(root, ".generated-checks", "native-runtime-build-toolchain");
 const jsonPath = path.join(outputDir, "native-runtime-build-toolchain.json");
 const markdownPath = path.join(outputDir, "native-runtime-build-toolchain.md");
+const pySconsSitePackages = path.join(root, ".tools", "py-scons", "Lib", "site-packages");
 
 const report = createReport();
 const json = `${JSON.stringify(report, null, 2)}\n`;
@@ -70,6 +71,8 @@ function createReport() {
 function inspectPython() {
   const candidates = [
     process.env.PYTHON,
+    path.join(root, ".tools", "py-scons", "Scripts", "python.exe"),
+    ...discoverBundledPythonCandidates(),
     "python",
     "python3",
     "py",
@@ -114,6 +117,14 @@ function validatePythonExecutable(candidate) {
       error: firstLine(versionProbe.stderr || versionProbe.stdout || versionProbe.error || "python version probe failed"),
     };
   }
+  const version = firstLine(versionProbe.stdout || versionProbe.stderr);
+  if (!/^Python 3\./.test(version)) {
+    return {
+      available: false,
+      version,
+      error: "python_3_required",
+    };
+  }
   const smokeProbe = spawn(candidate, smokeArgs);
   if (smokeProbe.status !== 0 || !/jsbradge_python_smoke_ok/.test(smokeProbe.stdout || smokeProbe.stderr)) {
     return {
@@ -124,7 +135,7 @@ function validatePythonExecutable(candidate) {
   }
   return {
     available: true,
-    version: firstLine(versionProbe.stdout || versionProbe.stderr),
+    version,
     error: "",
   };
 }
@@ -132,12 +143,20 @@ function validatePythonExecutable(candidate) {
 function inspectSCons() {
   const candidates = [
     process.env.SCONS,
+    path.join(root, ".tools", "py-scons", "Scripts", "scons.exe"),
     "scons",
     "scons.bat",
   ].filter(Boolean);
   const direct = inspectCommand("scons", candidates, candidate => [candidate, ["--version"]]);
   if (direct.available) {
-    return direct;
+    const python = inspectPython();
+    const moduleCandidate = python.available ? `${python.command} -m SCons` : "python -m SCons";
+    const bundledModuleCandidate = `${moduleCandidate} (PYTHONPATH=${pySconsSitePackages})`;
+    return {
+      ...direct,
+      candidates: Array.from(new Set([...direct.candidates, moduleCandidate, bundledModuleCandidate])),
+      pythonPath: fs.existsSync(pySconsSitePackages) ? pySconsSitePackages : "",
+    };
   }
 
   const python = inspectPython();
@@ -145,14 +164,50 @@ function inspectSCons() {
     return direct;
   }
   const moduleProbe = spawn(python.command, python.command === "py" ? ["-3", "-m", "SCons", "--version"] : ["-m", "SCons", "--version"]);
+  const moduleCandidate = `${python.command} -m SCons`;
+  if (moduleProbe.status === 0) {
+    return {
+      kind: "scons",
+      available: true,
+      command: moduleCandidate,
+      version: firstLine(moduleProbe.stdout || moduleProbe.stderr),
+      candidates: [...direct.candidates, moduleCandidate],
+      error: "",
+    };
+  }
+  const bundledModuleCandidate = `${python.command} -m SCons (PYTHONPATH=${pySconsSitePackages})`;
+  const bundledModuleProbe = fs.existsSync(pySconsSitePackages)
+    ? spawn(python.command, python.command === "py" ? ["-3", "-m", "SCons", "--version"] : ["-m", "SCons", "--version"], {
+      PYTHONPATH: prependPathEnv(process.env.PYTHONPATH || "", pySconsSitePackages),
+    })
+    : { status: 1, stdout: "", stderr: "", error: "py_scons_site_packages_missing" };
   return {
     kind: "scons",
-    available: moduleProbe.status === 0,
-    command: moduleProbe.status === 0 ? `${python.command} -m SCons` : "",
-    version: moduleProbe.status === 0 ? firstLine(moduleProbe.stdout || moduleProbe.stderr) : "",
-    candidates: [...direct.candidates, `${python.command} -m SCons`],
-    error: moduleProbe.status === 0 ? "" : firstLine(moduleProbe.stderr || moduleProbe.stdout || moduleProbe.error || "SCons module not available"),
+    available: bundledModuleProbe.status === 0,
+    command: bundledModuleProbe.status === 0 ? moduleCandidate : "",
+    version: bundledModuleProbe.status === 0 ? firstLine(bundledModuleProbe.stdout || bundledModuleProbe.stderr) : "",
+    candidates: [...direct.candidates, moduleCandidate, bundledModuleCandidate],
+    pythonPath: bundledModuleProbe.status === 0 ? pySconsSitePackages : "",
+    error: bundledModuleProbe.status === 0 ? "" : firstLine(bundledModuleProbe.stderr || bundledModuleProbe.stdout || bundledModuleProbe.error || "SCons module not available"),
   };
+}
+
+function discoverBundledPythonCandidates() {
+  const candidates = [];
+  const roots = [
+    "D:\\soft\\androidSDK\\ndk",
+    "D:\\soft\\androidNDK",
+  ];
+  for (const searchRoot of roots) {
+    if (!fs.existsSync(searchRoot) || !fs.statSync(searchRoot).isDirectory()) continue;
+    for (const ndkRoot of findNdkRoots(searchRoot, 0, 3).sort((left, right) => compareVersions(readNdkRevision(right), readNdkRevision(left)))) {
+      candidates.push(
+        path.join(ndkRoot, "toolchains", "llvm", "prebuilt", "windows-x86_64", "python3", "python.exe"),
+        path.join(ndkRoot, "prebuilt", "windows-x86_64", "bin", "python.exe"),
+      );
+    }
+  }
+  return candidates.filter(candidate => fs.existsSync(candidate));
 }
 
 function inspectCommand(kind, candidates, buildArgs) {
@@ -207,6 +262,7 @@ function inspectAndroidBuild() {
   const sdkRoots = [
     process.env.ANDROID_HOME,
     process.env.ANDROID_SDK_ROOT,
+    "D:\\soft\\androidSDK",
     process.env.LOCALAPPDATA ? path.join(process.env.LOCALAPPDATA, "Android", "Sdk") : "",
     "C:\\Users\\Administrator\\AppData\\Local\\Android\\Sdk",
   ].filter(Boolean);
@@ -219,6 +275,7 @@ function inspectAndroidBuild() {
       }
     }
   }
+  addStandaloneNdkCandidates(candidates, "D:\\soft\\androidNDK", "default-soft-android-ndk");
 
   const uniqueCandidates = dedupeNdkCandidates(candidates);
   uniqueCandidates.sort(compareNdkCandidates);
@@ -240,9 +297,38 @@ function inspectAndroidBuild() {
 }
 
 function addNdkCandidate(candidates, candidatePath, version, source) {
-  if (!candidatePath || !version || !/^\d+\.\d+\.\d+$/.test(version)) return;
   if (!fs.existsSync(candidatePath) || !fs.statSync(candidatePath).isDirectory()) return;
-  candidates.push({ path: candidatePath, version, source });
+  const resolvedVersion = /^\d+\.\d+\.\d+$/.test(String(version || "")) ? version : readNdkRevision(candidatePath);
+  if (!resolvedVersion || !/^\d+\.\d+\.\d+$/.test(resolvedVersion)) return;
+  candidates.push({ path: candidatePath, version: resolvedVersion, source });
+}
+
+function addStandaloneNdkCandidates(candidates, searchRoot, source) {
+  if (!fs.existsSync(searchRoot) || !fs.statSync(searchRoot).isDirectory()) return;
+  for (const candidate of findNdkRoots(searchRoot, 0, 3)) {
+    addNdkCandidate(candidates, candidate, readNdkRevision(candidate), source);
+  }
+}
+
+function findNdkRoots(current, depth, maxDepth) {
+  if (fs.existsSync(path.join(current, "source.properties")) && fs.existsSync(path.join(current, "ndk-build.cmd"))) {
+    return [current];
+  }
+  if (depth >= maxDepth) return [];
+  const results = [];
+  for (const entry of fs.readdirSync(current, { withFileTypes: true })) {
+    if (entry.isDirectory()) {
+      results.push(...findNdkRoots(path.join(current, entry.name), depth + 1, maxDepth));
+    }
+  }
+  return results;
+}
+
+function readNdkRevision(candidatePath) {
+  const sourceProperties = path.join(candidatePath, "source.properties");
+  if (!fs.existsSync(sourceProperties)) return "";
+  const match = /Pkg\.Revision\s*=\s*(\d+\.\d+\.\d+)/.exec(fs.readFileSync(sourceProperties, "utf8"));
+  return match ? match[1] : "";
 }
 
 function dedupeNdkCandidates(candidates) {
@@ -358,10 +444,14 @@ function renderMarkdown(model) {
   ].join("\n");
 }
 
-function spawn(command, args) {
+function spawn(command, args, env = {}) {
   const result = childProcess.spawnSync(command, args, {
     cwd: root,
     encoding: "utf8",
+    env: {
+      ...process.env,
+      ...env,
+    },
     timeout: 10000,
     windowsHide: true,
   });
@@ -397,6 +487,10 @@ function statMtimeMs(filePath) {
 
 function firstLine(value) {
   return String(value || "").split(/\r?\n/).find(line => line.trim())?.trim() || "";
+}
+
+function prependPathEnv(existing, entry) {
+  return existing ? `${entry}${path.delimiter}${existing}` : entry;
 }
 
 function relative(filePath) {

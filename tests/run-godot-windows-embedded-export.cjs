@@ -6,10 +6,21 @@ const { withGodotProjectLock } = require("./helpers/godot-project-lock.cjs");
 
 const root = path.resolve(__dirname, "..");
 const projectPath = path.join(root, "godot-js-bridge-demo");
+const projectConfigPath = path.join(projectPath, "project.godot");
 const output = path.join(projectPath, "build", "windows-embedded-js", "JsBradge.exe");
 const outputDir = path.dirname(output);
 const outputPck = path.join(outputDir, "JsBradge.pck");
 const outputNativeDll = path.join(outputDir, "jsbradge_runtime.dll");
+const outputNestedNativeDll = path.join(
+  outputDir,
+  "addons",
+  "jsbradge_runtime",
+  "bin",
+  "windows",
+  "release",
+  "jsbradge_runtime.dll",
+);
+const windowsMainScene = "res://scenes/basketball/basketball_demo.tscn";
 const sourceReleaseDll = path.join(
   projectPath,
   "addons",
@@ -42,20 +53,100 @@ withGodotProjectLock(projectPath, () => {
   fs.rmSync(outputDir, { recursive: true, force: true });
   fs.mkdirSync(outputDir, { recursive: true });
 
-  const result = spawnSync(godot, [
-    "--headless",
-    "--path",
-    projectPath,
-    "--export-release",
-    "Windows Embedded JS",
-    output,
-  ], {
-    cwd: root,
+  const originalProjectConfig = fs.readFileSync(projectConfigPath, "utf8");
+  const patchedProjectConfig = patchProjectMainScene(originalProjectConfig, windowsMainScene);
+  let restoredProjectConfig = false;
+
+  try {
+    if (patchedProjectConfig !== originalProjectConfig) {
+      fs.writeFileSync(projectConfigPath, patchedProjectConfig, "utf8");
+    }
+
+    const result = spawnSync(godot, [
+      "--headless",
+      "--path",
+      projectPath,
+      "--export-release",
+      "Windows Embedded JS",
+      output,
+    ], {
+      cwd: root,
+      encoding: "utf8",
+      timeout: 180000,
+      windowsHide: true,
+    });
+
+    if (result.stdout) {
+      process.stdout.write(result.stdout);
+    }
+    if (result.stderr) {
+      process.stderr.write(result.stderr);
+    }
+    if (result.error) {
+      throw result.error;
+    }
+
+    const combinedOutput = result.stdout + result.stderr;
+    assert.doesNotMatch(
+      combinedOutput,
+      /GDExtension dynamic library not found|Failed to open[\s\S]*jsbradge_runtime\.dll|~jsbradge_runtime\.dll/,
+      "Godot Windows export emitted a native GDExtension load error.",
+    );
+
+    assert.equal(result.status, 0, result.stderr || result.stdout);
+    assert.ok(fs.existsSync(output), `Expected ${output}`);
+    assert.ok(fs.existsSync(outputPck), `Expected ${outputPck}`);
+    assert.ok(fs.existsSync(outputNativeDll), "Expected exported native runtime DLL.");
+    assert.equal(fs.statSync(outputNativeDll).size, fs.statSync(sourceReleaseDll).size);
+    installWindowsGDExtensionRuntimePath();
+    assert.ok(fs.existsSync(outputNestedNativeDll), "Expected native runtime DLL at the .gdextension runtime path.");
+    assert.equal(fs.statSync(outputNestedNativeDll).size, fs.statSync(sourceReleaseDll).size);
+
+    const pckEntries = listPckEntries(outputPck);
+    assert.ok(
+      pckEntries.some(entry => entry.path === "addons/jsbradge_runtime/bin/windows/release/jsbradge_runtime.dll"),
+      "Expected release native runtime DLL inside exported PCK.",
+    );
+    assert.ok(
+      pckEntries.some(entry => entry.path === "scenes/basketball/basketball_demo.tscn.remap"),
+      "Expected Windows export to include the basketball acceptance scene.",
+    );
+    for (const entry of pckEntries) {
+      assert.doesNotMatch(entry.path, /^addons\/jsbradge_runtime\/bin\/windows\/debug\//);
+      assert.doesNotMatch(entry.path, /^addons\/jsbradge_runtime\/bin\/.*\/~/);
+      assert.doesNotMatch(entry.path, /\.lib$/);
+      assert.doesNotMatch(entry.path, /\.exp$/);
+      assert.notEqual(entry.path, "extension_api.json");
+    }
+
+    runExportedExecutableSmoke();
+  } finally {
+    if (patchedProjectConfig !== originalProjectConfig) {
+      fs.writeFileSync(projectConfigPath, originalProjectConfig, "utf8");
+      restoredProjectConfig = true;
+    }
+    if (restoredProjectConfig) {
+      console.log("Restored godot-js-bridge-demo/project.godot after temporary Windows export main_scene override.");
+    }
+  }
+
+  console.log("Godot Windows embedded JS export passed.");
+});
+
+function patchProjectMainScene(source, mainScene) {
+  if (!/run\/main_scene="[^"]+"/.test(source)) {
+    throw new Error("Unable to find run/main_scene in godot-js-bridge-demo/project.godot.");
+  }
+  return source.replace(/run\/main_scene="[^"]+"/, `run/main_scene="${mainScene}"`);
+}
+
+function runExportedExecutableSmoke() {
+  const result = spawnSync(output, ["--verbose", "--debug", "--quit-after", "5"], {
+    cwd: outputDir,
     encoding: "utf8",
-    timeout: 180000,
+    timeout: 30000,
     windowsHide: true,
   });
-
   if (result.stdout) {
     process.stdout.write(result.stdout);
   }
@@ -65,35 +156,30 @@ withGodotProjectLock(projectPath, () => {
   if (result.error) {
     throw result.error;
   }
-
   const combinedOutput = result.stdout + result.stderr;
   assert.doesNotMatch(
     combinedOutput,
-    /GDExtension dynamic library not found|Failed to open[\s\S]*jsbradge_runtime\.dll|~jsbradge_runtime\.dll/,
-    "Godot Windows export emitted a native GDExtension load error.",
+    /GDExtension dynamic library not found|Error loading extension|Cannot get class 'JsBradgeRuntime'/,
+    "Exported Windows executable failed to load the native GDExtension runtime.",
   );
-
-  assert.equal(result.status, 0, result.stderr || result.stdout);
-  assert.ok(fs.existsSync(output), `Expected ${output}`);
-  assert.ok(fs.existsSync(outputPck), `Expected ${outputPck}`);
-  assert.ok(fs.existsSync(outputNativeDll), "Expected exported native runtime DLL.");
-  assert.equal(fs.statSync(outputNativeDll).size, fs.statSync(sourceReleaseDll).size);
-
-  const pckEntries = listPckEntries(outputPck);
-  assert.ok(
-    pckEntries.some(entry => entry.path === "addons/jsbradge_runtime/bin/windows/release/jsbradge_runtime.dll"),
-    "Expected release native runtime DLL inside exported PCK.",
+  assert.doesNotMatch(
+    combinedOutput,
+    /No loader found for resource[\s\S]*expected type: Script/,
+    "Exported Windows executable failed to load a Script resource. The package likely launched a TS script scene before the ScriptLanguage loader was available.",
   );
-  for (const entry of pckEntries) {
-    assert.doesNotMatch(entry.path, /^addons\/jsbradge_runtime\/bin\/windows\/debug\//);
-    assert.doesNotMatch(entry.path, /^addons\/jsbradge_runtime\/bin\/.*\/~/);
-    assert.doesNotMatch(entry.path, /\.lib$/);
-    assert.doesNotMatch(entry.path, /\.exp$/);
-    assert.notEqual(entry.path, "extension_api.json");
-  }
+  assert.doesNotMatch(
+    combinedOutput,
+    /Failed loading scene:/,
+    "Exported Windows executable failed to load its startup scene.",
+  );
+  assert.equal(result.status, 0, combinedOutput);
+  console.log("Godot Windows embedded JS executable smoke passed.");
+}
 
-  console.log("Godot Windows embedded JS export passed.");
-});
+function installWindowsGDExtensionRuntimePath() {
+  fs.mkdirSync(path.dirname(outputNestedNativeDll), { recursive: true });
+  fs.copyFileSync(sourceReleaseDll, outputNestedNativeDll);
+}
 
 function listPckEntries(pckPath) {
   const buffer = fs.readFileSync(pckPath);

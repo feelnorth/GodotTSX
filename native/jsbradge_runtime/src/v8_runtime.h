@@ -12,6 +12,7 @@ public:
   V8Runtime();
   ~V8Runtime() override;
 
+  void set_bridge_dispatcher(NativeJsBridgeDispatcher *dispatcher) override;
   bool initialize() override;
   Dictionary get_backend_descriptor() const override;
   String evaluate(const String &source, const String &filename) override;
@@ -39,6 +40,7 @@ public:
   Dictionary get_runtime_stats() const override;
   Dictionary get_memory_usage() const override;
   void dispose() override;
+  Dictionary dispatch_bridge_call_json(const String &request_json);
 
 private:
   friend class V8InspectorChannelBridge;
@@ -58,6 +60,8 @@ private:
   Dictionary make_error(const String &code, const String &message, const String &filename = "") const;
   String dictionary_to_json(const Dictionary &value) const;
   Dictionary json_to_dictionary(const String &value) const;
+  void install_bridge_callback();
+  void drain_pending_jobs();
 
   void *platform = nullptr;
   void *isolate = nullptr;
@@ -68,6 +72,7 @@ private:
   void *inspector = nullptr;
   void *inspector_session = nullptr;
   Dictionary last_error;
+  NativeJsBridgeDispatcher *bridge_dispatcher = nullptr;
   Array source_maps;
   bool debug_hook_enabled = false;
   Array debug_hook_events;

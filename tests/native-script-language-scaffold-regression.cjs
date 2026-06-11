@@ -48,6 +48,8 @@ const expectedFiles = [
   "native/jsbradge_runtime/src/jsbradge_script_instance.cpp",
   "native/jsbradge_runtime/src/jsbradge_script_resource_loader.h",
   "native/jsbradge_runtime/src/jsbradge_script_resource_loader.cpp",
+  "native/jsbradge_runtime/src/jsbradge_script_resource_saver.h",
+  "native/jsbradge_runtime/src/jsbradge_script_resource_saver.cpp",
 ];
 
 for (const relativePath of expectedFiles) {
@@ -58,11 +60,13 @@ const registerTypes = fs.readFileSync(path.join(root, "native/jsbradge_runtime/s
 assert.match(registerTypes, /JsBradgeScriptLanguage::get_or_create_singleton/);
 assert.match(registerTypes, /JsBradgeScriptLanguage::delete_singleton/);
 assert.match(registerTypes, /ResourceLoader::get_singleton\(\)->add_resource_format_loader/);
+assert.match(registerTypes, /ResourceSaver::get_singleton\(\)->add_resource_format_saver/);
 assert.match(registerTypes, /MODULE_INITIALIZATION_LEVEL_SCENE/);
 assert.match(registerTypes, /ClassDB::register_class<JsBradgeRuntime>/);
 assert.match(registerTypes, /ClassDB::register_class<JsBradgeScript>/);
 assert.match(registerTypes, /ClassDB::register_class<JsBradgeScriptLanguage>/);
 assert.match(registerTypes, /ClassDB::register_class<JsBradgeScriptResourceLoader>/);
+assert.match(registerTypes, /ClassDB::register_class<JsBradgeScriptResourceSaver>/);
 assert.doesNotMatch(registerTypes, /JsScriptComponent/);
 
 const scriptLanguage = fs.readFileSync(path.join(root, "native/jsbradge_runtime/src/jsbradge_script_language.cpp"), "utf8");
@@ -77,6 +81,19 @@ assert.match(scriptLanguage, /return "JsBradgeTS"/);
 assert.match(scriptLanguage, /String JsBradgeScriptLanguage::_get_extension/);
 assert.match(scriptLanguage, /return "ts"/);
 assert.match(scriptLanguage, /JsBradgeScript/);
+assert.match(scriptLanguage, /D_METHOD\("make_editor_template"/);
+assert.match(scriptLanguage, /JsBradgeScriptLanguage::make_editor_template/);
+assert.match(scriptLanguage, /return _make_template\("", class_name, base_class_name\)/);
+assert.doesNotMatch(scriptLanguage, /Ref<Script> JsBradgeScriptLanguage::_make_template\([^)]*\) const\s*\{\s*return Ref<Script>\(\);\s*\}/s);
+assert.match(scriptLanguage, /Ref<JsBradgeScript>\s+script/);
+assert.match(scriptLanguage, /script\.instantiate\(\)/);
+assert.match(scriptLanguage, /script->set_source_code/);
+assert.match(scriptLanguage, /@jsbradge class/);
+assert.match(scriptLanguage, /@jsbradge manifest/);
+assert.match(scriptLanguage, /@jsbradge runtime/);
+assert.match(scriptLanguage, /@jsbradge owner typescript/);
+assert.match(scriptLanguage, /@jsbradge lifecycle start,update,input,dispose/);
+assert.match(scriptLanguage, /@jsbradge exports enabled:boolean=true/);
 assert.match(scriptLanguage, /extensions\.push_back\("ts"\)/);
 assert.match(scriptLanguage, /extensions\.push_back\("js"\)/);
 assert.match(scriptLanguage, /bool JsBradgeScriptLanguage::_overrides_external_editor\(\)/);
@@ -124,6 +141,11 @@ assert.match(scriptInstance, /input/);
 assert.match(scriptInstance, /has_lifecycle_event\([^)]*"input"/s);
 assert.match(scriptInstance, /metadata\.owner\s*==\s*"typescript"/);
 assert.match(scriptInstance, /!.*metadata\.bundle_manifest_path\.is_empty\(\)/);
+assert.match(scriptInstance, /Engine::get_singleton\(\)/);
+assert.match(scriptInstance, /is_editor_hint\(\)/);
+assert.match(scriptInstance, /should_dispatch_runtime/);
+assert.match(scriptInstance, /return;\s*\}\s*Dictionary payload = make_payload/s);
+assert.match(scriptInstance, /"JsBradgeRuntime"/);
 assert.doesNotMatch(scriptInstance, /JsScriptComponent/);
 
 const runtimeSource = fs.readFileSync(path.join(root, "native/jsbradge_runtime/src/jsbradge_runtime.cpp"), "utf8");
@@ -140,5 +162,14 @@ assert.match(loader, /_get_recognized_extensions/);
 assert.match(loader, /FileAccess::open/);
 assert.match(loader, /Ref<JsBradgeScript>/);
 assert.match(loader, /set_source_path/);
+
+const saver = fs.readFileSync(path.join(root, "native/jsbradge_runtime/src/jsbradge_script_resource_saver.cpp"), "utf8");
+assert.match(saver, /_get_recognized_extensions/);
+assert.match(saver, /_recognize_path/);
+assert.match(saver, /FileAccess::open/);
+assert.match(saver, /FileAccess::WRITE/);
+assert.match(saver, /store_string/);
+assert.match(saver, /get_source_code/);
+assert.match(saver, /Ref<JsBradgeScript>/);
 
 console.log("Native TS/JS ScriptLanguage API feasibility regression passed.");

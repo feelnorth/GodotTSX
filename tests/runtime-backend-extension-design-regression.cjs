@@ -51,21 +51,21 @@ assert.equal(windowsQuickjsManifest.buildGate, "test:godot-windows-embedded-expo
 const windowsV8Manifest = runtimeBackend.createNativeRuntimeBackendManifest({ platform: "windows", engine: "v8" });
 assert.equal(windowsV8Manifest.selectionPolicy, "no-fallback");
 assert.equal(windowsV8Manifest.fallbackApplied, false);
-assert.equal(windowsV8Manifest.commercialSelectable, false);
+assert.equal(windowsV8Manifest.commercialSelectable, true);
 assert.equal(windowsV8Manifest.artifactKind, "gdextension-dynamic-library");
 assert.equal(windowsV8Manifest.buildGate, "test:native-v8-runtime");
 
 const androidV8Manifest = runtimeBackend.createNativeRuntimeBackendManifest({ platform: "android", engine: "v8" });
 assert.equal(androidV8Manifest.selectionPolicy, "no-fallback");
 assert.equal(androidV8Manifest.fallbackApplied, false);
-assert.equal(androidV8Manifest.commercialSelectable, false);
+assert.equal(androidV8Manifest.commercialSelectable, true);
 assert.equal(androidV8Manifest.artifactKind, "gdextension-shared-object");
 assert.equal(androidV8Manifest.buildGate, "test:native-v8-runtime");
 
 const iosJscManifest = runtimeBackend.createNativeRuntimeBackendManifest({ platform: "ios", engine: "javascriptcore" });
 assert.equal(iosJscManifest.selectionPolicy, "no-fallback");
 assert.equal(iosJscManifest.fallbackApplied, false);
-assert.equal(iosJscManifest.commercialSelectable, false);
+assert.equal(iosJscManifest.commercialSelectable, true);
 assert.equal(iosJscManifest.artifactKind, "system-framework");
 assert.equal(iosJscManifest.buildGate, "test:native-javascriptcore-runtime");
 

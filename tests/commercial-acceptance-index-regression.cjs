@@ -8,9 +8,11 @@ const path = require("node:path");
 const root = path.resolve(__dirname, "..");
 const indexPath = path.join(root, "docs", "project", "final-commercial-acceptance-index.md");
 const boundaryPath = path.join(root, "docs", "project", "commercial-acceptance-boundary.json");
+const finalReportPath = path.join(root, ".generated-checks", "commercial-final-acceptance", "commercial-final-acceptance-report.json");
 const generatorPath = path.join(root, "tools", "commercial-acceptance-index", "generate-commercial-acceptance-index.cjs");
 const packageJson = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
 const boundary = JSON.parse(fs.readFileSync(boundaryPath, "utf8"));
+const finalReport = JSON.parse(fs.readFileSync(finalReportPath, "utf8"));
 
 assert.equal(
   packageJson.scripts["generate:commercial-acceptance-index"],
@@ -36,9 +38,13 @@ assert.match(index, /小游戏侧不承载游戏业务逻辑/);
 assert.match(index, /Godot\/TS 业务逻辑/);
 assert.match(index, /微信、抖音小游戏使用宿主 JS VM/);
 assert.match(index, /编辑器、Windows、Android 使用内嵌 QuickJS-ng/);
-assert.match(index, /V8\/JSC 已接入真实适配实现，但缺少依赖和目标运行证据前不能声明为商业可选后端/);
+assert.match(index, /V8 Windows\/Android 目标运行证据已闭合/);
+assert.match(index, /JavaScriptCore\/目标平台证据闭合前不能声明完整最终商业级全平台闭合/);
+assert.doesNotMatch(index, /V8 Android 目标运行证据和 iOS\/macOS JavaScriptCore\/目标平台证据闭合前不能声明为商业可选后端/);
 assert.doesNotMatch(index, /V8\/JSC 当前不是可选商业完成后端/);
-assert.match(index, /iOS\/macOS 需要目标设备或 macOS runner/);
+assert.match(index, /iOS\/macOS 仍需要目标设备或 macOS runner/);
+assert.match(index, /当前 iOS\/macOS JavaScriptCore 和目标平台证据未闭合/);
+assert.doesNotMatch(index, /当前缺少 V8\/JSC 依赖和 iOS\/macOS 目标证据/);
 
 for (const platform of boundary.currentCommercialBaselineClosedPlatforms) {
   assert.match(index, new RegExp(`\\| ${escapeRegExp(renderPlatformName(platform))} \\|`), `验收索引必须列出已闭合平台：${platform}`);
@@ -84,18 +90,19 @@ for (const command of [
   assert.match(strictClosureBlock, new RegExp(escapeRegExp(command)), `严格闭合命令块必须列出命令：${command}`);
 }
 
-for (const blocker of boundary.finalCommercialBlockers) {
+for (const blocker of finalReport.conclusion.finalBlockers) {
   assert.match(index, new RegExp(escapeRegExp(blocker)), `验收索引必须列出最终阻断项：${blocker}`);
 }
 
 assert.match(index, /最终证据阻断项/);
-for (const evidenceBlocker of [
-  "native-runtime-backend-dependencies",
-  "native-v8-target-evidence",
-  "native-target-platform-evidence",
-]) {
+for (const evidenceBlocker of finalReport.conclusion.finalEvidenceBlockers) {
   assert.match(index, new RegExp(escapeRegExp(evidenceBlocker)), `验收索引必须列出最终证据阻断项：${evidenceBlocker}`);
 }
+assert.match(index, /`native-runtime-backend-dependencies` \| 已闭合 \| `npm run validate:native-runtime-backend-dependencies-closed`/);
+assert.doesNotMatch(index, /`native-runtime-backend-dependencies` \| 未闭合/);
+assert.match(index, /`native-v8-target-evidence` \| 已闭合 \| `npm run validate:native-v8-target-evidence-closed`/);
+assert.match(index, /`native-jsc-target-evidence` \| 未闭合：ios, macos/);
+assert.match(index, /`native-target-platform-evidence` \| 未闭合：ios, macos/);
 
 for (const evidencePath of [
   "docs/project/commercial-acceptance-boundary.json",

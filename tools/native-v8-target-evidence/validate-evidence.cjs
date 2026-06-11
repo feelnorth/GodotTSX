@@ -4,6 +4,7 @@
 const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
+const zlib = require("node:zlib");
 const {
   findExpectedTsDispatchSmokeLine,
   renderTsDispatchSmokeRequirement,
@@ -13,13 +14,15 @@ const { validateEvidenceSourceAudit } = require("../evidence-source-audit/source
 
 const root = path.resolve(__dirname, "..", "..");
 const collectorPath = "tools/native-v8-target-evidence/collect-evidence.cjs";
+const PUERTS_BACKEND_V8_PROVIDER = "puerts-backend-v8";
+const PUERTS_BACKEND_V8_SOURCE_URL = "https://github.com/puerts/backend-v8/releases/download/V8_13.6.233.17__260113/v8_bin_13.6.233.17.tar.gz";
 const templatePath = path.join(root, "docs", "project", "native-v8-target-evidence-template.json");
-const outputDir = path.join(root, ".generated-checks", "native-v8-target-evidence");
-const outputJsonPath = path.join(outputDir, "native-v8-target-evidence-report.json");
-const outputMarkdownPath = path.join(outputDir, "native-v8-target-evidence-report.md");
 const args = process.argv.slice(2);
 const templateCheck = args.includes("--template-check");
 const evidenceInputs = args.filter(arg => arg !== "--template-check");
+const outputDir = resolveOutputDir();
+const outputJsonPath = path.join(outputDir, "native-v8-target-evidence-report.json");
+const outputMarkdownPath = path.join(outputDir, "native-v8-target-evidence-report.md");
 
 main();
 
@@ -70,6 +73,14 @@ function main() {
   }
 }
 
+function resolveOutputDir() {
+  if (process.env.JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_REPORT_DIR) {
+    return path.resolve(process.env.JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_REPORT_DIR);
+  }
+  const baseDir = path.join(root, ".generated-checks", "native-v8-target-evidence");
+  return templateCheck ? path.join(baseDir, "template-check") : baseDir;
+}
+
 function resolveEvidenceFiles(inputs) {
   const explicitInputs = inputs.length > 0
     ? inputs
@@ -84,7 +95,7 @@ function resolveEvidenceFiles(inputs) {
     const stat = fs.statSync(resolved);
     if (stat.isDirectory()) {
       for (const entry of fs.readdirSync(resolved).sort()) {
-        if (entry.endsWith(".json")) {
+        if (isEvidenceJsonFile(entry)) {
           files.push(path.join(resolved, entry));
         }
       }
@@ -94,6 +105,18 @@ function resolveEvidenceFiles(inputs) {
   }
 
   return files;
+}
+
+function isEvidenceJsonFile(entry) {
+  if (!entry.endsWith(".json")) {
+    return false;
+  }
+  if (entry.startsWith("_")) {
+    return false;
+  }
+  return !new Set([
+    "android-device-diagnostics.json",
+  ]).has(entry);
 }
 
 function validateTemplate(template) {
@@ -118,6 +141,20 @@ function validateTemplate(template) {
       throw new Error(`template.requiredFields must include ${field}.`);
     }
   }
+  const androidFields = template.conditionalRequiredFields && template.conditionalRequiredFields.whenPlatformAndroid;
+  for (const field of [
+    "apkRuntimeEntry.apkPath",
+    "apkRuntimeEntry.apkSha256",
+    "apkRuntimeEntry.apkBytes",
+    "apkRuntimeEntry.path",
+    "apkRuntimeEntry.sha256",
+    "apkRuntimeEntry.artifactSha256",
+    "apkRuntimeEntry.matchesRuntimeArtifact",
+  ]) {
+    if (!Array.isArray(androidFields) || !androidFields.includes(field)) {
+      throw new Error(`template.conditionalRequiredFields.whenPlatformAndroid must include ${field}.`);
+    }
+  }
 }
 
 function validateEvidence(evidence, evidencePath) {
@@ -132,10 +169,10 @@ function validateEvidence(evidence, evidencePath) {
   const expected = expectedPlatformContract(evidence.platform);
   assertEqual(evidence.artifactKind, expected.artifactKind, `${evidence.platform}.artifactKind`);
   assertRequiredString(evidence.buildCommand, `${evidence.platform}.buildCommand`);
-  if (!/v8_include_dir|JSBRADGE_V8_INCLUDE_DIR/.test(evidence.buildCommand)) {
+  if (!/v8_include_dir|JSBRADGE_V8_INCLUDE_DIR|v8_backend_root|JSBRADGE_V8_BACKEND_ROOT/.test(evidence.buildCommand)) {
     throw new Error(`${evidence.platform}.buildCommand 必须包含 V8 include 配置。`);
   }
-  if (!/v8_lib_dir|v8_libs|JSBRADGE_V8_LIB_DIR|JSBRADGE_V8_LIBS/.test(evidence.buildCommand)) {
+  if (!/v8_lib_dir|v8_libs|JSBRADGE_V8_LIB_DIR|JSBRADGE_V8_LIBS|v8_backend_root|JSBRADGE_V8_BACKEND_ROOT/.test(evidence.buildCommand)) {
     throw new Error(`${evidence.platform}.buildCommand 必须包含 V8 lib 配置。`);
   }
 
@@ -146,6 +183,9 @@ function validateEvidence(evidence, evidencePath) {
   assertSha256(evidence.artifact.sha256, `${evidence.platform}.artifact.sha256`);
   validateArtifactHash(evidence.artifact, evidencePath);
   validateArtifactArchitecture(evidence.platform, evidence.artifact, evidencePath);
+  const apkRuntimeEntry = evidence.platform === "android"
+    ? validateAndroidApkRuntimeEntry(evidence.apkRuntimeEntry, evidence.artifact, evidencePath)
+    : null;
 
   assertEqual(evidence.startupDiagnostics && evidence.startupDiagnostics.launchMode, "target-launch", `${evidence.platform}.startupDiagnostics.launchMode`);
   assertEqual(
@@ -181,12 +221,14 @@ function validateEvidence(evidence, evidencePath) {
       path: evidence.artifact.path,
       sha256: evidence.artifact.sha256,
     },
+    ...(apkRuntimeEntry ? { apkRuntimeEntry } : {}),
     buildCommand: evidence.buildCommand,
     v8Sdk: {
       includeDir: evidence.v8Sdk.includeDir,
       libDir: evidence.v8Sdk.libDir,
       libs: evidence.v8Sdk.libs,
       targetArchitecture: evidence.v8Sdk.targetArchitecture,
+      ...copyOptionalV8SdkProvenance(evidence.v8Sdk),
     },
     startupDiagnostics: evidence.startupDiagnostics,
     tsDispatchSmoke: evidence.tsDispatchSmoke,
@@ -221,14 +263,18 @@ function validateV8Sdk(v8Sdk, evidencePath, platform) {
   if (!fs.existsSync(libDir) || !fs.statSync(libDir).isDirectory()) {
     throw new Error(`${platform}.v8Sdk.libDir 指向的目录不存在：${v8Sdk.libDir}`);
   }
-  for (const header of ["v8.h", "libplatform.h"]) {
+  for (const header of ["v8.h", "v8-inspector.h"]) {
     if (!fs.existsSync(path.join(includeDir, header))) {
       throw new Error(`${platform}.v8Sdk.includeDir 缺少 ${header}。`);
     }
   }
+  if (!hasAnyHeader(includeDir, ["libplatform.h", path.join("libplatform", "libplatform.h")])) {
+    throw new Error(`${platform}.v8Sdk.includeDir 缺少 libplatform.h。`);
+  }
   const libEntries = fs.readdirSync(libDir).map(entry => entry.toLowerCase());
   validateV8LibraryNames(platform, libEntries);
   validateV8SdkLibraryArchitecture(platform, libDir);
+  validateV8SdkProvenance(platform, v8Sdk, libEntries);
   for (const lib of v8Sdk.libs) {
     const normalized = String(lib).toLowerCase();
     const found = libEntries.some(entry =>
@@ -243,6 +289,35 @@ function validateV8Sdk(v8Sdk, evidencePath, platform) {
       throw new Error(`${platform}.v8Sdk.libs 声明的库不存在：${lib}`);
     }
   }
+}
+
+function hasAnyHeader(includeDir, candidates) {
+  return candidates.some(candidate => fs.existsSync(path.join(includeDir, candidate)));
+}
+
+function usesPuertsWee8(libEntries) {
+  return libEntries.some(entry => /^wee8\.lib$/i.test(entry) || /^libwee8\.a$/i.test(entry));
+}
+
+function validateV8SdkProvenance(platform, v8Sdk, libEntries) {
+  if (!usesPuertsWee8(libEntries)) {
+    return;
+  }
+  assertEqual(v8Sdk.provider, PUERTS_BACKEND_V8_PROVIDER, `${platform}.v8Sdk.provider`);
+  assertRequiredString(v8Sdk.version, `${platform}.v8Sdk.version`);
+  assertEqual(v8Sdk.sourceUrl, PUERTS_BACKEND_V8_SOURCE_URL, `${platform}.v8Sdk.sourceUrl`);
+  assertEqual(v8Sdk.temporaryThirdPartyBackend, true, `${platform}.v8Sdk.temporaryThirdPartyBackend`);
+  assertRequiredString(v8Sdk.packageName, `${platform}.v8Sdk.packageName`);
+}
+
+function copyOptionalV8SdkProvenance(v8Sdk) {
+  const result = {};
+  for (const key of ["provider", "version", "packageName", "sourceUrl", "temporaryThirdPartyBackend"]) {
+    if (Object.prototype.hasOwnProperty.call(v8Sdk, key)) {
+      result[key] = v8Sdk[key];
+    }
+  }
+  return result;
 }
 
 function validateV8SdkTargetArchitecture(platform, libDir) {
@@ -264,8 +339,8 @@ function validateV8SdkTargetArchitecture(platform, libDir) {
 
 function validateV8LibraryNames(platform, libEntries) {
   const hasPlatformLibrary = platform === "windows"
-    ? libEntries.some(entry => /^((lib)?v8(_monolith)?|v8\.dll)\.lib$/i.test(entry))
-    : libEntries.some(entry => /^libv8(_monolith)?\.a$/i.test(entry));
+    ? libEntries.some(entry => /^((lib)?v8(_monolith)?|v8\.dll|wee8)\.lib$/i.test(entry))
+    : libEntries.some(entry => /^(libv8(_monolith)?|libwee8)\.a$/i.test(entry));
   if (!hasPlatformLibrary) {
     throw new Error(`${platform}.v8Sdk.libDir is missing a target-platform V8 library.`);
   }
@@ -274,7 +349,7 @@ function validateV8LibraryNames(platform, libEntries) {
 function validateV8SdkLibraryArchitecture(platform, libDir) {
   if (platform === "windows") {
     const library = fs.readdirSync(libDir)
-      .find(entry => /^((lib)?v8(_monolith)?|v8\.dll)\.lib$/i.test(entry) || /^v8\.dll$/i.test(entry));
+      .find(entry => /^((lib)?v8(_monolith)?|v8\.dll|wee8)\.lib$/i.test(entry) || /^v8\.dll$/i.test(entry));
     const architecture = library
       ? readWindowsV8LibraryArchitecture(path.join(libDir, library))
       : { architecture: "unknown", machine: "unknown" };
@@ -285,7 +360,7 @@ function validateV8SdkLibraryArchitecture(platform, libDir) {
   }
 
   const library = fs.readdirSync(libDir)
-    .find(entry => /^libv8(_monolith)?\.a$/i.test(entry));
+    .find(entry => /^(libv8(_monolith)?|libwee8)\.a$/i.test(entry));
   const architecture = library
     ? readArElfArchitecture(path.join(libDir, library))
     : { architecture: "unknown", machine: "unknown" };
@@ -316,6 +391,146 @@ function validateArtifactArchitecture(platform, artifact, evidencePath) {
   if (actual.architecture !== expected) {
     throw new Error(`${platform}.artifact.path architecture expected ${expected}, got ${actual.architecture} (${actual.machine}).`);
   }
+}
+
+function validateAndroidApkRuntimeEntry(apkRuntimeEntry, artifact, evidencePath) {
+  const label = "android.apkRuntimeEntry";
+  if (!apkRuntimeEntry || typeof apkRuntimeEntry !== "object") {
+    throw new Error(`${label} must be provided.`);
+  }
+  assertRequiredString(apkRuntimeEntry.apkPath, `${label}.apkPath`);
+  assertRequiredString(apkRuntimeEntry.apkSha256, `${label}.apkSha256`);
+  assertSha256(apkRuntimeEntry.apkSha256, `${label}.apkSha256`);
+  if (!Number.isFinite(Number(apkRuntimeEntry.apkBytes)) || Number(apkRuntimeEntry.apkBytes) <= 0) {
+    throw new Error(`${label}.apkBytes must be a positive number.`);
+  }
+  assertRequiredString(apkRuntimeEntry.path, `${label}.path`);
+  assertEqual(apkRuntimeEntry.path, "lib/arm64-v8a/libjsbradge_runtime.so", `${label}.path`);
+  assertRequiredString(apkRuntimeEntry.sha256, `${label}.sha256`);
+  assertSha256(apkRuntimeEntry.sha256, `${label}.sha256`);
+  assertRequiredString(apkRuntimeEntry.artifactSha256, `${label}.artifactSha256`);
+  assertSha256(apkRuntimeEntry.artifactSha256, `${label}.artifactSha256`);
+  assertEqual(apkRuntimeEntry.artifactSha256, artifact.sha256, `${label}.artifactSha256`);
+  assertEqual(apkRuntimeEntry.matchesRuntimeArtifact, true, `${label}.matchesRuntimeArtifact`);
+
+  const apkPath = resolveEvidencePath(apkRuntimeEntry.apkPath, evidencePath);
+  if (!fs.existsSync(apkPath) || !fs.statSync(apkPath).isFile()) {
+    throw new Error(`${label}.apkPath not found: ${apkRuntimeEntry.apkPath}`);
+  }
+  const apkStat = fs.statSync(apkPath);
+  const actualApkSha256 = crypto.createHash("sha256").update(fs.readFileSync(apkPath)).digest("hex");
+  if (actualApkSha256 !== apkRuntimeEntry.apkSha256) {
+    throw new Error(`${label}.apkSha256 mismatch: expected ${apkRuntimeEntry.apkSha256}, actual ${actualApkSha256}`);
+  }
+  if (Number(apkRuntimeEntry.apkBytes) !== apkStat.size) {
+    throw new Error(`${label}.apkBytes mismatch: expected ${apkRuntimeEntry.apkBytes}, actual ${apkStat.size}`);
+  }
+  const entry = readZipEntry(apkPath, apkRuntimeEntry.path);
+  if (!entry) {
+    throw new Error(`android_v8_apk_runtime_missing:${apkRuntimeEntry.path}`);
+  }
+  const actualEntrySha256 = sha256Buffer(entry.content);
+  if (actualEntrySha256 !== apkRuntimeEntry.sha256) {
+    throw new Error(`${label}.sha256 mismatch: expected ${apkRuntimeEntry.sha256}, actual ${actualEntrySha256}`);
+  }
+  if (actualEntrySha256 !== artifact.sha256) {
+    throw new Error(`android_v8_apk_runtime_mismatch:${apkRuntimeEntry.path}:apk=${actualEntrySha256}:artifact=${artifact.sha256}`);
+  }
+  if (Object.prototype.hasOwnProperty.call(apkRuntimeEntry, "sizeBytes") && Number(apkRuntimeEntry.sizeBytes) !== entry.content.length) {
+    throw new Error(`${label}.sizeBytes mismatch: expected ${apkRuntimeEntry.sizeBytes}, actual ${entry.content.length}`);
+  }
+
+  return {
+    apkPath: apkRuntimeEntry.apkPath,
+    apkSha256: actualApkSha256,
+    apkBytes: apkStat.size,
+    path: apkRuntimeEntry.path,
+    sizeBytes: entry.content.length,
+    sha256: actualEntrySha256,
+    artifactSha256: artifact.sha256,
+    compressionMethod: entry.compressionMethod,
+    matchesRuntimeArtifact: true,
+  };
+}
+
+function readZipEntry(zipPath, expectedEntry) {
+  const buffer = fs.readFileSync(zipPath);
+  const eocdOffset = findEndOfCentralDirectory(buffer);
+  if (eocdOffset < 0) {
+    throw new Error(`android_v8_apk_invalid_zip:${zipPath}`);
+  }
+  const entryCount = buffer.readUInt16LE(eocdOffset + 10);
+  const centralDirectoryOffset = buffer.readUInt32LE(eocdOffset + 16);
+  let offset = centralDirectoryOffset;
+  for (let index = 0; index < entryCount; index += 1) {
+    if (offset + 46 > buffer.length || buffer.readUInt32LE(offset) !== 0x02014b50) {
+      throw new Error(`android_v8_apk_invalid_central_directory:${zipPath}`);
+    }
+    const compressionMethod = buffer.readUInt16LE(offset + 10);
+    const compressedSize = buffer.readUInt32LE(offset + 20);
+    const uncompressedSize = buffer.readUInt32LE(offset + 24);
+    const nameLength = buffer.readUInt16LE(offset + 28);
+    const extraLength = buffer.readUInt16LE(offset + 30);
+    const commentLength = buffer.readUInt16LE(offset + 32);
+    const localHeaderOffset = buffer.readUInt32LE(offset + 42);
+    const nameStart = offset + 46;
+    const nameEnd = nameStart + nameLength;
+    if (nameEnd > buffer.length) {
+      throw new Error(`android_v8_apk_invalid_entry_name:${zipPath}`);
+    }
+    const name = buffer.subarray(nameStart, nameEnd).toString("utf8").replace(/\\/g, "/");
+    if (name === expectedEntry) {
+      return {
+        compressionMethod,
+        content: readZipLocalEntryContent(buffer, zipPath, {
+          compressionMethod,
+          compressedSize,
+          uncompressedSize,
+          localHeaderOffset,
+        }),
+      };
+    }
+    offset = nameEnd + extraLength + commentLength;
+  }
+  return null;
+}
+
+function readZipLocalEntryContent(buffer, zipPath, entry) {
+  const localHeaderOffset = entry.localHeaderOffset;
+  if (localHeaderOffset + 30 > buffer.length || buffer.readUInt32LE(localHeaderOffset) !== 0x04034b50) {
+    throw new Error(`android_v8_apk_invalid_local_header:${zipPath}`);
+  }
+  const nameLength = buffer.readUInt16LE(localHeaderOffset + 26);
+  const extraLength = buffer.readUInt16LE(localHeaderOffset + 28);
+  const dataStart = localHeaderOffset + 30 + nameLength + extraLength;
+  const dataEnd = dataStart + entry.compressedSize;
+  if (dataEnd > buffer.length) {
+    throw new Error(`android_v8_apk_invalid_entry_data:${zipPath}`);
+  }
+  const data = buffer.subarray(dataStart, dataEnd);
+  if (entry.compressionMethod === 0) {
+    return Buffer.from(data);
+  }
+  if (entry.compressionMethod === 8) {
+    const inflated = zlib.inflateRawSync(data);
+    if (inflated.length !== entry.uncompressedSize) {
+      throw new Error(`android_v8_apk_invalid_deflated_size:${zipPath}`);
+    }
+    return inflated;
+  }
+  throw new Error(`android_v8_apk_unsupported_compression:${entry.compressionMethod}`);
+}
+
+function findEndOfCentralDirectory(buffer) {
+  const minimumSize = 22;
+  const maxCommentLength = 0xffff;
+  const start = Math.max(0, buffer.length - minimumSize - maxCommentLength);
+  for (let offset = buffer.length - minimumSize; offset >= start; offset -= 1) {
+    if (buffer.readUInt32LE(offset) === 0x06054b50) {
+      return offset;
+    }
+  }
+  return -1;
 }
 
 function readPeArchitecture(file) {
@@ -523,6 +738,10 @@ function assertRequiredString(value, label) {
   if (typeof value !== "string" || value.trim() === "") {
     throw new Error(`${label} 必须是非空字符串。`);
   }
+}
+
+function sha256Buffer(buffer) {
+  return crypto.createHash("sha256").update(buffer).digest("hex");
 }
 
 function assertSha256(value, label) {

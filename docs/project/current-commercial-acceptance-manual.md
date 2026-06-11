@@ -1,0 +1,912 @@
+# 当前商业化全平台验收手册（不含 iOS/macOS）
+
+> 本文档用于人工逐项验收当前 JsBradge 商业化基线。验收范围明确排除 iOS/macOS。  
+> 当前允许验收结论：Godot 编辑器、微信、抖音、Windows、Android 已达到 Puerts-like 当前商业化全平台验收状态。  
+> 当前不允许验收结论：完整最终商业级全平台闭合、iOS/macOS 已完成、JSC 已作为商业可选后端完成。
+
+## 1. 验收范围
+
+本次验收覆盖：
+
+| 范围 | 验收目标 |
+| --- | --- |
+| Godot 编辑器 | 能用 TS/JS 脚本资源挂载节点，Inspector exports、调试面板、Profile/Session 工作流可用 |
+| TS 业务链路 | 篮球业务由 TypeScript 持有，不回退到小游戏侧业务重绘或 GDScript 业务兜底 |
+| 微信小游戏 | 宿主 JS VM，Godot WebGL direct 渲染，输入进入 Godot/TS 链路 |
+| 抖音小游戏 | 宿主 JS VM，Godot WebGL direct 渲染，输入进入 Godot/TS 链路 |
+| Windows | 原生内嵌 QuickJS-ng 当前商业默认后端，导出可运行 |
+| Android | 原生内嵌 QuickJS-ng 当前商业默认后端，APK 可运行 |
+| V8 目标证据 | Windows/Android V8 target evidence 已闭合，不能静默 fallback |
+| 商业报告 | 自动门禁、人工验收边界、剩余 iOS/macOS 阻断清晰 |
+
+本次不验收：
+
+| 范围 | 原因 |
+| --- | --- |
+| iOS | 缺少目标设备运行证据 |
+| macOS | 缺少 macOS runner 或目标机运行证据 |
+| JavaScriptCore 完整闭合 | 依赖 iOS/macOS 目标运行证据 |
+| 完整最终商业级全平台闭合 | 仍被 iOS/macOS/JSC 证据阻断 |
+
+## 2. 验收前准备
+
+### 2.1 工作目录
+
+所有命令默认在仓库根目录执行：
+
+```powershell
+cd E:\project\cocos\workspace\godot\JsBradge
+```
+
+### 2.2 必要工具
+
+请确认以下工具可用：
+
+```powershell
+node -v
+npm -v
+adb version
+```
+
+期望：
+
+- `node` 和 `npm` 可正常输出版本。
+- `adb version` 可正常输出 Android Debug Bridge 版本。
+
+### 2.3 避免导出文件锁
+
+执行自动门禁或重新构建前，建议关闭：
+
+- Godot 编辑器
+- 微信开发者工具
+- 抖音开发者工具
+- 正在运行的 `JsBradge.exe`
+- 正在安装或运行旧 APK 的 Android 设备窗口
+
+如果你只是打开已有包做人工验收，可以不关闭开发工具；如果要重新构建包，建议先关闭。
+
+### 2.4 当前证据基线检查
+
+执行：
+
+```powershell
+npm.cmd run test:commercial-acceptance-index
+npm.cmd run test:commercial-final-acceptance-report
+npm.cmd run validate:native-v8-target-evidence-closed
+```
+
+通过标准：
+
+- `Commercial acceptance index regression passed.`
+- `Commercial final acceptance report regression passed.`
+- `Native V8 target evidence is closed.`
+
+拒收条件：
+
+- 任一命令失败。
+- V8 evidence 未闭合。
+- 最终报告仍把 `native-v8-target-evidence` 列为最终阻断项。
+
+### 2.5 最终闭合口径检查
+
+执行：
+
+```powershell
+npm.cmd run validate:commercial-final-closure
+```
+
+本次验收中该命令应当失败。通过标准不是 exit code 为 0，而是失败原因必须只剩 iOS/macOS 相关阻断。
+
+允许出现：
+
+```text
+Native V8 target evidence is closed.
+Native JSC target evidence is not closed.
+- blockingPlatforms=ios,macos
+Native target platform evidence is not closed.
+- blockingPlatforms=ios,macos
+blockingEvidence=native-jsc-target-evidence,native-target-platform-evidence
+finalBlockers=native-jsc-target-evidence,native-target-platform-evidence,ios-device-validation-required,macos-runner-validation-required
+```
+
+拒收条件：
+
+- `native-v8-target-evidence` 又出现在 `blockingEvidence`。
+- `native-runtime-backend-dependencies` 未闭合。
+- `native-runtime-backend-implementation` 未闭合。
+- 微信、抖音、Windows、Android 当前基线未闭合。
+
+## 3. Puerts-like 商业化总检查
+
+本节用于确认方向是否对标 Puerts，而不是只看篮球 demo 能不能跑。
+
+### 3.1 TS 业务归属
+
+检查源码：
+
+```powershell
+Get-ChildItem sample-game\puerts-basketball
+Get-Content sample-game\puerts-basketball\JSGameManager.ts
+Get-Content sample-game\puerts-basketball\JSBallBehaviour.ts
+```
+
+通过标准：
+
+- 篮球业务存在于 `sample-game/puerts-basketball/JSGameManager.ts`。
+- 球触发和计分相关逻辑存在于 `sample-game/puerts-basketball/JSBallBehaviour.ts`。
+- 业务逻辑使用 Godot/PAPI 暴露能力，不在微信/抖音侧重写。
+
+拒收条件：
+
+- 小游戏侧出现篮球业务重绘或业务计算主实现。
+- 篮球发射、触发、计分完全依赖 GDScript 业务兜底。
+
+### 3.2 Godot 工程内 TS 资源
+
+检查构建后的 Godot 工程资源：
+
+```powershell
+Get-ChildItem godot-js-bridge-demo\native-js\puerts-basketball
+```
+
+通过标准：
+
+- 存在 `JSGameManager.js`。
+- 存在 `JSBallBehaviour.js`。
+- Godot 工程可以加载这些 JS 资源作为运行时业务脚本。
+
+拒收条件：
+
+- `native-js/puerts-basketball` 目录缺失。
+- 只有 GDScript 业务脚本，没有 TS/JS 业务产物。
+
+### 3.3 自动门禁
+
+执行：
+
+```powershell
+npm.cmd run test:godot-ts-commercial-dev-workflow
+```
+
+通过标准：
+
+- 命令通过。
+- 输出过程中不出现 TS 挂载、Inspector exports、调试面板、native runtime hardening、soak 等关键门禁失败。
+
+拒收条件：
+
+- `test:godot-ts-commercial-dev-workflow` 失败。
+- 失败原因不是本机环境缺少目标设备，而是商业开发链路自身失败。
+
+## 4. Godot 编辑器验收
+
+### 4.1 打开工程
+
+用 Godot 打开：
+
+```text
+E:\project\cocos\workspace\godot\JsBradge\godot-js-bridge-demo
+```
+
+通过标准：
+
+- 工程可打开。
+- 插件和 GDExtension 不报阻断性错误。
+- 项目树能看到篮球场景和 `native-js` 资源。
+
+拒收条件：
+
+- 工程打开即报阻断性错误。
+- GDExtension 加载失败导致 JS runtime 不可用。
+
+### 4.2 打开篮球场景
+
+打开场景：
+
+```text
+godot-js-bridge-demo/scenes/basketball/basketball_demo.tscn
+```
+
+通过标准：
+
+- 篮球场景可见。
+- 篮球、篮框、场地、摄像机表现与当前已验收基线一致。
+- 运行场景后不是黑屏。
+
+拒收条件：
+
+- 编辑器显示正常但运行黑屏。
+- 场景主逻辑不是篮球验收场景。
+
+### 4.3 运行和输入
+
+在 Godot 中运行场景，点击或触摸窗口。
+
+通过标准：
+
+- 点击后篮球朝篮框方向发射。
+- 球发出后再次点击按当前设计产生新一轮可控发射，不应持续操控空中旧球。
+- 输出日志不出现 TS dispatch 失败。
+
+拒收条件：
+
+- 点击无响应。
+- 球朝错误方向稳定发射。
+- 多次点击只操控空中旧球。
+- 控制台出现 JS runtime 崩溃、脚本类构造失败、bundle 缺失等错误。
+
+### 4.4 TS 脚本挂载能力
+
+在编辑器中检查 TS/JS 脚本资源是否能作为脚本槽位资源被识别。
+
+辅助门禁：
+
+```powershell
+npm.cmd run test:native-ts-script-slot-commercial-acceptance
+npm.cmd run test:godot-editor-commercial-authoring-flow
+```
+
+通过标准：
+
+- `.ts/.js` 可作为 Godot Script 资源挂载链路的一部分。
+- Inspector exports、脚本元数据、资源收集门禁通过。
+
+拒收条件：
+
+- 只能通过额外 GDScript wrapper 才能表达业务脚本。
+- TS 脚本无法被编辑器链路识别。
+
+### 4.5 调试和诊断能力
+
+执行：
+
+```powershell
+npm.cmd run test:godot-ts-editor-debugger-commercial
+npm.cmd run test:godot-ts-debugger-editor-panel
+```
+
+通过标准：
+
+- source map、console、diagnostics、debug protocol、ScriptLanguage 调试快照门禁通过。
+- 调试面板 Profile/Session/watch expression 工作流通过。
+
+拒收条件：
+
+- 调试面板无法生成快照。
+- Profile/Session 导入导出失败。
+- TS 错误无法回源到可读诊断。
+
+## 5. 微信小游戏验收
+
+### 5.1 构建包检查
+
+执行：
+
+```powershell
+npm.cmd run test:wechat-minigame-package
+```
+
+通过标准：
+
+- 命令通过。
+- 构建目录存在：
+
+```text
+godot-js-bridge-demo/build/wechatgame
+```
+
+### 5.2 manifest 检查
+
+执行：
+
+```powershell
+node -e "const fs=require('fs'); const m=JSON.parse(fs.readFileSync('godot-js-bridge-demo/build/wechatgame/jsbradge.package.json','utf8')); console.log({engine:m.runtimeBackend&&m.runtimeBackend.engine, kind:m.runtimeBackend&&m.runtimeBackend.kind, embedded:m.runtimeBackend&&m.runtimeBackend.embeddedJsEngineIncluded, renderStrategy:m.renderStrategy, scriptBusinessOwner:m.scriptBusinessOwner, mainScene:m.mainScene});"
+```
+
+通过标准：
+
+```text
+engine: 'wechat-jsvm'
+kind: 'minigame-host'
+embedded: false
+renderStrategy: 'godot-webgl-direct'
+scriptBusinessOwner: 'typescript'
+mainScene: 'res://scenes/basketball/basketball_demo_web.tscn'
+```
+
+拒收条件：
+
+- `embeddedJsEngineIncluded` 为 `true`。
+- `renderStrategy` 不是 `godot-webgl-direct`。
+- `scriptBusinessOwner` 不是 `typescript`。
+- 主场景不是篮球商业场景。
+
+### 5.3 微信开发者工具打开
+
+用微信开发者工具导入：
+
+```text
+E:\project\cocos\workspace\godot\JsBradge\godot-js-bridge-demo\build\wechatgame
+```
+
+步骤：
+
+1. 导入项目。
+2. 使用你自己的微信测试 AppID 或开发者工具允许的测试配置。
+3. 点击编译。
+4. 等待首帧出现。
+5. 打开调试器 Console。
+
+通过标准：
+
+- 篮球场景可见。
+- 没有黑屏。
+- Console 中没有 Wasm 加载失败、JS runtime 初始化失败、主场景加载失败。
+- 启动日志能看到 JsBradge/Godot 相关诊断。
+
+拒收条件：
+
+- 黑屏。
+- 需要小游戏侧重绘篮球画面才能显示。
+- Console 出现资源加载失败且无法恢复。
+
+### 5.4 微信输入和玩法
+
+在微信开发者工具模拟器中点击或触摸画面。
+
+通过标准：
+
+- 篮球朝篮框方向发射。
+- 多次点击可以进行后续投篮。
+- 输入链路进入 Godot，再进入 TS 业务逻辑。
+- 不出现小游戏侧手写业务输入绕过 Godot 的迹象。
+
+拒收条件：
+
+- 点击无响应。
+- 球稳定朝错误方向发射。
+- 只能通过小游戏侧 JS 手动控制篮球。
+- 出现 fallback 或降级渲染日志。
+
+### 5.5 微信通过记录
+
+验收通过后记录：
+
+```text
+微信小游戏：通过
+开发者工具版本：
+AppID：
+是否看到篮球场景：是
+点击投篮是否正常：是
+Console 是否有阻断错误：否
+备注：
+```
+
+## 6. 抖音小游戏验收
+
+### 6.1 构建包检查
+
+执行：
+
+```powershell
+npm.cmd run test:douyin-minigame-package
+```
+
+通过标准：
+
+- 命令通过。
+- 构建目录存在：
+
+```text
+godot-js-bridge-demo/build/douyingame
+```
+
+### 6.2 manifest 检查
+
+执行：
+
+```powershell
+node -e "const fs=require('fs'); const m=JSON.parse(fs.readFileSync('godot-js-bridge-demo/build/douyingame/jsbradge.package.json','utf8')); console.log({engine:m.runtimeBackend&&m.runtimeBackend.engine, kind:m.runtimeBackend&&m.runtimeBackend.kind, embedded:m.runtimeBackend&&m.runtimeBackend.embeddedJsEngineIncluded, renderStrategy:m.renderStrategy, scriptBusinessOwner:m.scriptBusinessOwner, mainScene:m.mainScene});"
+```
+
+通过标准：
+
+```text
+engine: 'douyin-jsvm'
+kind: 'minigame-host'
+embedded: false
+renderStrategy: 'godot-webgl-direct'
+scriptBusinessOwner: 'typescript'
+mainScene: 'res://scenes/basketball/basketball_demo_web.tscn'
+```
+
+拒收条件：
+
+- `embeddedJsEngineIncluded` 为 `true`。
+- `renderStrategy` 不是 `godot-webgl-direct`。
+- `scriptBusinessOwner` 不是 `typescript`。
+
+### 6.3 抖音开发者工具打开
+
+用抖音开发者工具导入：
+
+```text
+E:\project\cocos\workspace\godot\JsBradge\godot-js-bridge-demo\build\douyingame
+```
+
+步骤：
+
+1. 使用抖音小游戏 AppID：`ttd955afe847317fb202`。
+2. 导入构建目录。
+3. 点击编译或预览。
+4. 等待首帧出现。
+5. 打开调试日志。
+
+通过标准：
+
+- 篮球场景可见。
+- 没有白屏。
+- 没有主包资源缺失、Wasm 启动失败、canvas/context 创建失败等阻断错误。
+
+拒收条件：
+
+- 白屏。
+- 触摸无响应。
+- 需要手动改包才能显示。
+
+### 6.4 抖音输入和玩法
+
+在抖音开发者工具模拟器中点击或触摸画面。
+
+通过标准：
+
+- 篮球朝篮框方向发射。
+- 多次触摸可以进行后续投篮。
+- 输入进入 Godot/TS 链路。
+- 不出现抖音侧业务重绘。
+
+拒收条件：
+
+- 触摸无响应。
+- 球稳定朝右侧或错误方向发射。
+- 只能依赖小游戏侧业务 JS 控制篮球。
+
+### 6.5 抖音通过记录
+
+```text
+抖音小游戏：通过
+开发者工具路径：D:\soft\@bytedminiprogram-ide
+AppID：ttd955afe847317fb202
+是否看到篮球场景：是
+触摸投篮是否正常：是
+Console 是否有阻断错误：否
+备注：
+```
+
+## 7. Windows 验收
+
+### 7.1 构建检查
+
+执行：
+
+```powershell
+npm.cmd run test:godot-windows-embedded-export
+```
+
+通过标准：
+
+- 命令通过。
+- 产物存在：
+
+```text
+godot-js-bridge-demo/build/windows-embedded-js/JsBradge.exe
+godot-js-bridge-demo/build/windows-embedded-js/jsbradge_runtime.dll
+```
+
+### 7.2 运行 Windows 包
+
+运行：
+
+```powershell
+Start-Process .\godot-js-bridge-demo\build\windows-embedded-js\JsBradge.exe
+```
+
+通过标准：
+
+- 窗口能启动。
+- 篮球场景可见。
+- 点击后篮球朝篮框发射。
+- 多次点击逻辑正常。
+
+拒收条件：
+
+- 启动崩溃。
+- 黑屏。
+- 点击无响应。
+- 篮球方向错误。
+
+### 7.3 Windows runtime 口径
+
+当前 Windows 普通商业包默认 runtime backend 为 `quickjs-ng`。V8 是 target evidence 闭合项，不代表普通商业包默认改为 V8。
+
+通过标准：
+
+- 普通 Windows 包可以稳定运行。
+- 请求不可用后端时不允许静默 fallback。
+- V8 evidence 另见第 9 节。
+
+拒收条件：
+
+- 普通包请求 V8/JSC 后静默 fallback 到 QuickJS-ng 并伪装成功。
+- runtime 诊断缺失，无法判断实际 backend。
+
+### 7.4 Windows 通过记录
+
+```text
+Windows：通过
+运行文件：godot-js-bridge-demo/build/windows-embedded-js/JsBradge.exe
+是否看到篮球场景：是
+点击投篮是否正常：是
+是否出现崩溃或黑屏：否
+备注：
+```
+
+## 8. Android 验收
+
+### 8.1 构建检查
+
+执行：
+
+```powershell
+npm.cmd run test:godot-android-embedded-export
+```
+
+通过标准：
+
+- 命令通过。
+- 产物存在：
+
+```text
+godot-js-bridge-demo/build/android-embedded-js/JsBradge.apk
+```
+
+### 8.2 连接设备或模拟器
+
+执行：
+
+```powershell
+adb devices
+```
+
+通过标准：
+
+- 至少一台设备状态为 `device`。
+
+如果使用 MuMu，必要时执行：
+
+```powershell
+adb connect 127.0.0.1:16384
+adb devices
+```
+
+如果有多台设备，后续命令加 `-s <serial>`。
+
+### 8.3 安装和运行 APK
+
+单设备：
+
+```powershell
+adb install -r godot-js-bridge-demo\build\android-embedded-js\JsBradge.apk
+adb shell monkey -p org.godotengine.jsbradge 1
+```
+
+多设备示例：
+
+```powershell
+adb -s 127.0.0.1:16384 install -r godot-js-bridge-demo\build\android-embedded-js\JsBradge.apk
+adb -s 127.0.0.1:16384 shell monkey -p org.godotengine.jsbradge 1
+```
+
+通过标准：
+
+- APK 安装成功。
+- 应用能启动。
+- 篮球场景可见。
+- 触摸后篮球朝篮框发射。
+
+拒收条件：
+
+- 安装失败。
+- 启动崩溃。
+- 黑屏。
+- 触摸无响应。
+
+### 8.4 Android 日志检查
+
+单设备：
+
+```powershell
+adb logcat -d | Select-String "jsbradge-startup-summary|BasketballController.onPointerPressed|TS dispatch"
+```
+
+多设备示例：
+
+```powershell
+adb -s 127.0.0.1:16384 logcat -d | Select-String "jsbradge-startup-summary|BasketballController.onPointerPressed|TS dispatch"
+```
+
+通过标准：
+
+- 能看到 JsBradge/Godot 启动诊断。
+- 普通 Android 商业包 runtime backend 为 `quickjs-ng`。
+- 没有 JS runtime 初始化失败或 dispatch 崩溃。
+
+拒收条件：
+
+- runtime backend 无法辨认。
+- 日志出现 bundle 缺失、构造 TS class 失败、dispatch 异常后不可恢复。
+
+### 8.5 Android 通过记录
+
+```text
+Android：通过
+设备/模拟器 serial：
+APK：godot-js-bridge-demo/build/android-embedded-js/JsBradge.apk
+是否看到篮球场景：是
+触摸投篮是否正常：是
+是否出现崩溃或黑屏：否
+备注：
+```
+
+## 9. V8 目标证据验收
+
+V8 验收不是普通玩法包验收，而是证明 Windows/Android 的 V8 target evidence 可闭合，且 TS dispatch 真正进入业务处理函数。
+
+### 9.1 验证已有 V8 证据
+
+执行：
+
+```powershell
+npm.cmd run validate:native-v8-target-evidence-closed
+```
+
+通过标准：
+
+```text
+Native V8 target evidence is closed.
+```
+
+拒收条件：
+
+- 命令失败。
+- `blockingPlatforms=android` 或 `blockingPlatforms=windows`。
+
+### 9.2 重新采集 Android V8 证据
+
+如果需要重新采集 Android V8 证据，先确认设备：
+
+```powershell
+adb devices
+```
+
+如果是 MuMu：
+
+```powershell
+adb connect 127.0.0.1:16384
+adb devices
+```
+
+采集：
+
+```powershell
+node tools\native-v8-target-evidence\collect-android-device-evidence.cjs --serial 127.0.0.1:16384 --logcat-attempts 12 --logcat-delay-ms 1500
+npm.cmd run validate:native-v8-target-evidence-closed
+```
+
+通过标准：
+
+- 生成 `.generated-checks/native-v8-target-evidence/input/android.json`。
+- `runtimeBackend.engine` 为 `v8`。
+- `runtimeKind` 为 `embedded-js`。
+- `tsDispatchSmoke.ok` 为 `true`。
+- `observedTsHandler` 为 `BasketballController.onPointerPressed`。
+
+拒收条件：
+
+- APK 安装失败。
+- 启动日志没有 `runtimeBackend=v8`。
+- TS dispatch smoke 没有命中 `BasketballController.onPointerPressed`。
+
+### 9.3 查看 Android V8 证据 JSON
+
+执行：
+
+```powershell
+node -e "const fs=require('fs'); const e=JSON.parse(fs.readFileSync('.generated-checks/native-v8-target-evidence/input/android.json','utf8')); console.log({backend:e.startupDiagnostics.runtimeBackend, smoke:e.tsDispatchSmoke, apkRuntimeEntry:e.apkRuntimeEntry&&e.apkRuntimeEntry.matchesRuntimeArtifact});"
+```
+
+通过标准：
+
+```text
+backend.engine = v8
+backend.runtimeKind = embedded-js
+smoke.ok = true
+smoke.observedTsHandler = BasketballController.onPointerPressed
+apkRuntimeEntry = true
+```
+
+## 10. 平台包结构和资源验收
+
+### 10.1 微信/抖音资源目录
+
+执行：
+
+```powershell
+Get-ChildItem godot-js-bridge-demo\build\wechatgame\puerts_minigame_js_resources
+Get-ChildItem godot-js-bridge-demo\build\douyingame\puerts_minigame_js_resources
+```
+
+通过标准：
+
+- 微信和抖音包内都有 `puerts_minigame_js_resources`。
+- 目录中存在篮球业务模块。
+
+拒收条件：
+
+- 小游戏包没有 TS/JS 业务资源。
+- 业务资源只存在开发目录，未进入小游戏包。
+
+### 10.2 小游戏宿主 JS VM 隔离
+
+执行：
+
+```powershell
+npm.cmd run test:web-minigame-native-runtime-isolation
+```
+
+通过标准：
+
+- 小游戏包不打入 QuickJS/V8/JSC 原生引擎 artifact。
+- 微信/抖音使用宿主 JS VM。
+
+拒收条件：
+
+- 小游戏包包含原生 JS 引擎二进制。
+- 小游戏 runtime kind 不是 `minigame-host`。
+
+## 11. 启动诊断和商业日志验收
+
+执行：
+
+```powershell
+npm.cmd run test:commercial-startup-diagnostics
+```
+
+通过标准：
+
+- 启动诊断包含 runtime backend。
+- 启动诊断包含平台和资源摘要。
+- 不出现伪成功或静默 fallback。
+
+拒收条件：
+
+- 启动失败但报告成功。
+- backend 选择失败后静默切换到其他 backend。
+- 日志无法定位平台、runtime、业务脚本归属。
+
+## 12. 稳定性和压力验收
+
+执行：
+
+```powershell
+npm.cmd run test:godot-native-runtime-stability
+npm.cmd run test:godot-native-runtime-soak
+```
+
+通过标准：
+
+- 连续 dispatch 稳定。
+- JS 异常隔离后 runtime 可继续执行。
+- GC、reload、recent diagnostics、内存采样门禁通过。
+- soak 负载门禁通过。
+
+拒收条件：
+
+- 一次 TS 异常导致 runtime 不可恢复。
+- reload 后 TS instance 无法重新注册。
+- 内存采样缺失或明显异常。
+
+## 13. 最终报告验收
+
+### 13.1 生成报告
+
+执行：
+
+```powershell
+npm.cmd run test:commercial-final-acceptance-report
+npm.cmd run test:commercial-acceptance-index
+```
+
+通过标准：
+
+- 两个命令通过。
+- `docs/project/final-commercial-acceptance-index.md` 中显示：
+  - Godot 编辑器、微信、抖音、Windows、Android 当前商业基线已通过。
+  - `native-v8-target-evidence` 已闭合。
+  - 剩余最终阻断项只有 iOS/macOS/JSC 相关。
+
+### 13.2 检查当前最终报告 JSON
+
+执行：
+
+```powershell
+node -e "const fs=require('fs'); const r=JSON.parse(fs.readFileSync('.generated-checks/commercial-final-acceptance/commercial-final-acceptance-report.json','utf8')); console.log({baseline:r.conclusion.currentBaselineReadyForManualAcceptance, platforms:r.conclusion.closedBaselinePlatforms, evidenceBlockers:r.conclusion.finalEvidenceBlockers, finalBlockers:r.conclusion.finalBlockers, remainingWork:r.remainingWork.map(x=>x.id), v8:r.computedFinalClosureReadiness.gates.nativeV8TargetEvidence.closed});"
+```
+
+通过标准：
+
+```text
+baseline = true
+platforms includes godot-editor, wechat, douyin, windows, android
+evidenceBlockers = native-jsc-target-evidence,native-target-platform-evidence
+finalBlockers = native-jsc-target-evidence,native-target-platform-evidence,ios-device-validation-required,macos-runner-validation-required
+remainingWork = ios-device,macos-runner,jsc-target-validation
+v8 = true
+```
+
+拒收条件：
+
+- `baseline` 不是 `true`。
+- `platforms` 缺少微信、抖音、Windows、Android、Godot 编辑器任一项。
+- `native-v8-target-evidence` 出现在 `evidenceBlockers`。
+- `v8` 不是 `true`。
+
+## 14. 通过结论模板
+
+当第 3 到第 13 节全部通过后，使用下面结论：
+
+```text
+当前人工验收结论：
+
+1. Godot 编辑器 TS 开发链路：通过
+2. 微信小游戏：通过
+3. 抖音小游戏：通过
+4. Windows：通过
+5. Android：通过
+6. Windows/Android V8 target evidence：通过
+7. 商业报告和验收边界：通过
+
+结论：
+在排除 iOS/macOS 的范围内，JsBradge 当前已达到 Puerts-like 商业化全平台验收状态。
+
+限制：
+仍不能声明完整最终商业级全平台闭合。剩余项是 iOS/macOS 目标平台证据与 JavaScriptCore 目标运行证据。
+```
+
+## 15. 问题回填模板
+
+如果任一项失败，请按下面格式回填：
+
+```text
+失败平台/模块：
+执行步骤编号：
+执行命令或操作：
+实际现象：
+控制台/日志关键错误：
+截图路径：
+是否可复现：
+备注：
+```
+
+常见失败判定：
+
+| 现象 | 归类 |
+| --- | --- |
+| 微信/抖音黑屏 | 小游戏包、Godot WebGL、资源加载或模板问题 |
+| 微信/抖音点击无响应 | 输入进入 Godot 事件链或 TS dispatch 问题 |
+| 篮球方向错误 | TS 业务参数、场景节点引用或输入坐标问题 |
+| Windows/Android 崩溃 | 原生 runtime、GDExtension 或导出包问题 |
+| V8 evidence 失败 | 目标证据采集、ABI、V8 backend 或 TS smoke 问题 |
+| final closure 失败但只剩 iOS/macOS | 本次验收允许 |
+| final closure 失败且包含 V8/微信/抖音/Windows/Android | 本次验收拒收 |
+

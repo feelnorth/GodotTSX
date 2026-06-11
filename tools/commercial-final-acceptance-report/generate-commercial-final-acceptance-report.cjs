@@ -20,9 +20,15 @@ const nativeDependencyReportPath = ".generated-checks/native-runtime-backend-dep
 const nativeImplementationReportPath = ".generated-checks/native-runtime-backend-implementation/native-runtime-backend-implementation.json";
 const nativeBuildToolchainReportPath = ".generated-checks/native-runtime-build-toolchain/native-runtime-build-toolchain.json";
 const nativeRuntimeVariantStagingReportPath = ".generated-checks/native-runtime-variant/native-runtime-variant-staging-report.json";
-const nativeV8TargetEvidenceReportPath = ".generated-checks/native-v8-target-evidence/native-v8-target-evidence-report.json";
-const nativeJscTargetEvidenceReportPath = ".generated-checks/native-jsc-target-evidence/native-jsc-target-evidence-report.json";
-const nativeTargetEvidenceReportPath = ".generated-checks/native-target-platform-evidence/native-target-platform-evidence-report.json";
+const nativeV8TargetEvidenceDefaultReportPath = ".generated-checks/native-v8-target-evidence/native-v8-target-evidence-report.json";
+const nativeV8TargetEvidenceTemplateCheckReportPath = ".generated-checks/native-v8-target-evidence/template-check/native-v8-target-evidence-report.json";
+let nativeV8TargetEvidenceReportPath = nativeV8TargetEvidenceDefaultReportPath;
+const nativeJscTargetEvidenceDefaultReportPath = ".generated-checks/native-jsc-target-evidence/native-jsc-target-evidence-report.json";
+const nativeJscTargetEvidenceTemplateCheckReportPath = ".generated-checks/native-jsc-target-evidence/template-check/native-jsc-target-evidence-report.json";
+let nativeJscTargetEvidenceReportPath = nativeJscTargetEvidenceDefaultReportPath;
+const nativeTargetEvidenceDefaultReportPath = ".generated-checks/native-target-platform-evidence/native-target-platform-evidence-report.json";
+const nativeTargetEvidenceTemplateCheckReportPath = ".generated-checks/native-target-platform-evidence/template-check/native-target-platform-evidence-report.json";
+let nativeTargetEvidenceReportPath = nativeTargetEvidenceDefaultReportPath;
 const packageJson = readJson("package.json");
 const boundary = readJson(boundaryPath);
 
@@ -119,6 +125,12 @@ function createReport(
     nativeJscTargetEvidenceReport,
     nativeTargetPlatformEvidenceReport,
   );
+  const finalEvidenceBlockers = computedFinalClosureReadiness.blockingEvidence;
+  const finalBlocker = finalEvidenceBlockers.length > 0
+    ? "final-evidence-validation-required"
+    : boundary.finalCommercialBlocker;
+  const finalBlockers = buildFinalBlockers(boundary, finalEvidenceBlockers);
+  const remainingWork = buildRemainingWork(boundary.notClosed, computedFinalClosureReadiness);
 
   return {
     schemaVersion: 1,
@@ -132,9 +144,9 @@ function createReport(
     conclusion: {
       currentBaselineReadyForManualAcceptance: boundary.claimPolicy.canClaimCurrentCommercialBaseline,
       finalFullPlatformCommercialClosed: boundary.claimPolicy.canClaimFinalFullPlatformCommercialClosure,
-      finalBlocker: boundary.finalCommercialBlocker,
-      finalBlockers: boundary.finalCommercialBlockers,
-      finalEvidenceBlockers: computedFinalClosureReadiness.blockingEvidence,
+      finalBlocker,
+      finalBlockers,
+      finalEvidenceBlockers,
       closedBaselinePlatforms: boundary.currentCommercialBaselineClosedPlatforms,
       allowedClaim:
         "微信、抖音、Godot 编辑器、Windows、Android 当前商业基线可通知人工验收；不得声明完整最终商业级全平台闭合。",
@@ -154,7 +166,7 @@ function createReport(
     requirementAudit: buildRequirementAudit(sourceEvidenceChecks),
     manualAcceptance: boundary.manualAcceptance,
     manualAcceptanceChecklist: buildManualAcceptanceChecklist(sourceEvidenceChecks),
-    remainingWork: boundary.notClosed,
+    remainingWork,
     requiredFinalClosureEvidence: boundary.claimPolicy.requiredFinalClosureEvidence,
   };
 }
@@ -224,6 +236,28 @@ function describeClaimConsistency(finalClaimAllowed, evidenceReady) {
   if (!finalClaimAllowed && !evidenceReady) return "evidence-not-ready-final-claim-disabled";
   if (!finalClaimAllowed && evidenceReady) return "evidence-ready-final-claim-disabled-by-policy";
   return "final-claim-enabled-without-evidence";
+}
+
+function buildFinalBlockers(boundaryModel, finalEvidenceBlockers) {
+  const evidenceBlockers = new Set(boundaryModel.finalCommercialEvidenceBlockers || []);
+  const staticNonEvidenceBlockers = (boundaryModel.finalCommercialBlockers || [])
+    .filter(blocker => !evidenceBlockers.has(blocker));
+  return uniqueList([
+    ...finalEvidenceBlockers,
+    ...staticNonEvidenceBlockers,
+  ]);
+}
+
+function buildRemainingWork(items, computedFinalClosureReadiness) {
+  return items.filter(item => {
+    if (item.id === "v8-target-validation") {
+      return computedFinalClosureReadiness.gates.nativeV8TargetEvidence.closed !== true;
+    }
+    if (item.id === "jsc-target-validation") {
+      return computedFinalClosureReadiness.gates.nativeJscTargetEvidence.closed !== true;
+    }
+    return true;
+  });
 }
 
 function mergeNativeRuntimeBackendDependencyStatus(capabilities, dependencyReport) {
@@ -330,9 +364,10 @@ function buildRequirementAudit(sourceEvidenceChecks) {
   const windowsRuntime = findSourceEvidence(sourceEvidenceChecks, "windows-runtime");
   const androidApk = findSourceEvidence(sourceEvidenceChecks, "android-apk");
   const macosTargetGate = findSourceEvidence(sourceEvidenceChecks, "macos-target-export-gate");
+  const v8TargetEvidence = findSourceEvidence(sourceEvidenceChecks, "native-v8-target-evidence");
   const iosPending = findRemainingWork("ios-device");
   const macosPending = findRemainingWork("macos-runner");
-  const v8Pending = findRemainingWork("v8-dependency-validation");
+  const v8Pending = findRemainingWork("v8-target-validation");
   const jscPending = findRemainingWork("jsc-target-validation");
 
   return [
@@ -411,12 +446,12 @@ function buildRequirementAudit(sourceEvidenceChecks) {
       remainingAction: "需要 macOS runner 或目标机执行导出、启动、日志诊断和 smoke 验收。",
     },
     {
-      id: "v8-dependency-validation",
+      id: "v8-target-validation",
       status: "not-closed",
       gate: "test:native-v8-runtime",
       evidence: `${v8Pending.status}：${v8Pending.reason}`,
-      manualEvidence: "V8 后端适配类和 selector 已有静态门禁；尚无 V8 SDK 依赖、目标构建和 TS dispatch smoke 验收记录。",
-      remainingAction: "需要补齐 V8 SDK 依赖、目标构建、启动日志、TS dispatch smoke 和调试一致性证据。",
+      manualEvidence: "V8 后端适配类、selector 和 Puerts backend-v8 依赖已有门禁；尚无 Android V8 目标运行和 TS dispatch smoke 验收记录。",
+      remainingAction: "需要补齐 Windows/Android V8 目标构建、启动日志、TS dispatch smoke 和调试一致性证据；当前重点是 Android V8 target evidence。",
     },
     {
       id: "jsc-target-validation",
@@ -426,7 +461,7 @@ function buildRequirementAudit(sourceEvidenceChecks) {
       manualEvidence: "尚无 Apple 目标 runner 上的 JavaScriptCore 后端构建、启动和 TS dispatch smoke 验收记录。",
       remainingAction: "需要在 iOS/macOS runner 上执行 JavaScriptCore 目标构建、启动日志诊断和 TS dispatch smoke。",
     },
-  ];
+  ].filter(item => item.id !== "v8-target-validation" || v8TargetEvidence.details.finalV8TargetEvidenceClosed !== true);
 }
 
 function inspectWechatManifest(relativePath) {
@@ -914,9 +949,10 @@ function refreshNativeRuntimeVariantStagingReport() {
 
 function refreshNativeV8TargetEvidenceReport() {
   const validator = path.join(root, "tools", "native-v8-target-evidence", "validate-evidence.cjs");
-  const validatorArgs = process.env.JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR
-    ? [validator, process.env.JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR]
-    : [validator, "--template-check"];
+  const evidenceDir = process.env.JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR ||
+    existingDirectory(path.join(root, ".generated-checks", "native-v8-target-evidence", "input"));
+  const validatorArgs = evidenceDir ? [validator, evidenceDir] : [validator, "--template-check"];
+  nativeV8TargetEvidenceReportPath = evidenceDir ? nativeV8TargetEvidenceDefaultReportPath : nativeV8TargetEvidenceTemplateCheckReportPath;
   const result = childProcess.spawnSync(process.execPath, validatorArgs, {
     cwd: root,
     encoding: "utf8",
@@ -931,9 +967,10 @@ function refreshNativeV8TargetEvidenceReport() {
 
 function refreshNativeJscTargetEvidenceReport() {
   const validator = path.join(root, "tools", "native-jsc-target-evidence", "validate-evidence.cjs");
-  const validatorArgs = process.env.JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR
-    ? [validator, process.env.JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR]
-    : [validator, "--template-check"];
+  const evidenceDir = process.env.JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR ||
+    existingDirectory(path.join(root, ".generated-checks", "native-jsc-target-evidence", "input"));
+  const validatorArgs = evidenceDir ? [validator, evidenceDir] : [validator, "--template-check"];
+  nativeJscTargetEvidenceReportPath = evidenceDir ? nativeJscTargetEvidenceDefaultReportPath : nativeJscTargetEvidenceTemplateCheckReportPath;
   const result = childProcess.spawnSync(process.execPath, validatorArgs, {
     cwd: root,
     encoding: "utf8",
@@ -948,9 +985,10 @@ function refreshNativeJscTargetEvidenceReport() {
 
 function refreshNativeTargetPlatformEvidenceReport() {
   const validator = path.join(root, "tools", "native-target-platform-evidence", "validate-evidence.cjs");
-  const validatorArgs = process.env.JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR
-    ? [validator, process.env.JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR]
-    : [validator, "--template-check"];
+  const evidenceDir = process.env.JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR ||
+    existingDirectory(path.join(root, ".generated-checks", "native-target-platform-evidence", "input"));
+  const validatorArgs = evidenceDir ? [validator, evidenceDir] : [validator, "--template-check"];
+  nativeTargetEvidenceReportPath = evidenceDir ? nativeTargetEvidenceDefaultReportPath : nativeTargetEvidenceTemplateCheckReportPath;
   const result = childProcess.spawnSync(process.execPath, validatorArgs, {
     cwd: root,
     encoding: "utf8",
@@ -961,6 +999,10 @@ function refreshNativeTargetPlatformEvidenceReport() {
   if (result.status !== 0) {
     throw new Error("Native target platform evidence report generation failed.");
   }
+}
+
+function existingDirectory(directory) {
+  return fs.existsSync(directory) && fs.statSync(directory).isDirectory() ? directory : "";
 }
 
 function renderClosedEvidenceRows(closedEvidence) {
@@ -1112,6 +1154,10 @@ function joinManualEvidence(ids) {
 
 function formatDetails(details, keys) {
   return keys.map(key => `${key}=${details[key]}`).join("；");
+}
+
+function uniqueList(items) {
+  return Array.from(new Set(items.filter(Boolean)));
 }
 
 function assertFresh(relativePath, expected) {

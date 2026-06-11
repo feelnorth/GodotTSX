@@ -170,7 +170,9 @@ assert.equal(manifest.godot.renderStrategy.mode, "godot-webgl-direct");
 
 for (const relative of collectJs(packageDir)) {
   const filePath = path.join(packageDir, relative);
-  assert.doesNotThrow(() => new vm.Script(fs.readFileSync(filePath, "utf8"), { filename: filePath }), `${relative} should parse.`);
+  const source = fs.readFileSync(filePath, "utf8");
+  assertNoMiniGameNodeProtocolImports(relative, source);
+  assert.doesNotThrow(() => new vm.Script(source, { filename: filePath }), `${relative} should parse.`);
 }
 
 const gameJs = fs.readFileSync(path.join(packageDir, "game.js"), "utf8");
@@ -284,4 +286,19 @@ function collectJs(dir, prefix = "") {
     }
   }
   return result;
+}
+
+function assertNoMiniGameNodeProtocolImports(relativePath, source) {
+  const forbiddenPatterns = [
+    /\brequire\s*\(\s*["']node:[^"']+["']\s*\)/,
+    /\bfrom\s+["']node:[^"']+["']/,
+    /\bimport\s*\(\s*["']node:[^"']+["']\s*\)/,
+  ];
+  for (const pattern of forbiddenPatterns) {
+    assert.doesNotMatch(
+      source,
+      pattern,
+      `${relativePath} must not include Node.js node: protocol imports in the Douyin mini-game package.`,
+    );
+  }
 }

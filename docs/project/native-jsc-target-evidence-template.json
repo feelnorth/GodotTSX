@@ -11,6 +11,10 @@
     "targetArchitecture",
     "artifact.path",
     "artifact.sha256",
+    "packagedExecutable.path",
+    "packagedExecutable.sha256",
+    "packagedExecutable.sizeBytes",
+    "packagedExecutable.architectures",
     "startupDiagnostics.launchMode",
     "startupDiagnostics.runtimeBackend.engine",
     "startupDiagnostics.runtimeBackend.runtimeKind",
@@ -39,6 +43,14 @@
     "artifact": {
       "path": "absolute-or-evidence-relative/JsBradge.ipa",
       "sha256": "replace-with-real-64-char-sha256"
+    },
+    "packagedExecutable": {
+      "path": "Payload/JsBradge.app/JsBradge",
+      "sha256": "replace-with-real-packaged-executable-sha256",
+      "sizeBytes": 123456,
+      "architectures": [
+        "arm64"
+      ]
     },
     "startupDiagnostics": {
       "launchMode": "target-launch",
@@ -81,6 +93,15 @@
     "artifact": {
       "path": "absolute-or-evidence-relative/JsBradge.zip",
       "sha256": "replace-with-real-64-char-sha256"
+    },
+    "packagedExecutable": {
+      "path": "JsBradge.app/Contents/MacOS/JsBradge",
+      "sha256": "replace-with-real-packaged-executable-sha256",
+      "sizeBytes": 123456,
+      "architectures": [
+        "x64",
+        "arm64"
+      ]
     },
     "startupDiagnostics": {
       "launchMode": "target-launch",

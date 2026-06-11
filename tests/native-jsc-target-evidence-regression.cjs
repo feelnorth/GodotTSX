@@ -16,6 +16,7 @@ const strictGate = path.join(root, "tools", "native-jsc-target-evidence", "asser
 const templateJsonPath = "docs/project/native-jsc-target-evidence-template.json";
 const templateMarkdownPath = "docs/project/native-jsc-target-evidence.md";
 const reportJsonPath = ".generated-checks/native-jsc-target-evidence/native-jsc-target-evidence-report.json";
+const templateCheckReportJsonPath = ".generated-checks/native-jsc-target-evidence/template-check/native-jsc-target-evidence-report.json";
 
 assert.equal(packageJson.scripts["collect:native-jsc-target-evidence"], "node tools/native-jsc-target-evidence/collect-evidence.cjs");
 assert.equal(packageJson.scripts["validate:native-jsc-target-evidence"], "node tools/native-jsc-target-evidence/validate-evidence.cjs");
@@ -36,18 +37,38 @@ assert.equal(template.templateOnly, true);
 assert.deepEqual(template.platformsRequiredForJscClosure, ["ios", "macos"]);
 assert.ok(template.requiredFields.includes("startupDiagnostics.runtimeBackend.engine"));
 assert.ok(template.requiredFields.includes("tsDispatchSmoke.observedTsHandler"));
+assert.ok(template.requiredFields.includes("packagedExecutable.path"));
+assert.ok(template.requiredFields.includes("packagedExecutable.sha256"));
+assert.ok(template.requiredFields.includes("packagedExecutable.sizeBytes"));
+assert.ok(template.requiredFields.includes("packagedExecutable.architectures"));
 
+const templateCheckSentinel = {
+  schemaVersion: 1,
+  generatedBy: "tests/native-jsc-target-evidence-regression.cjs",
+  sentinel: "template-check-must-not-overwrite-current-report",
+};
+const currentReportPath = path.join(root, reportJsonPath);
+const previousCurrentReport = readOptionalFile(currentReportPath);
+writeJson(currentReportPath, templateCheckSentinel);
 const templateResult = childProcess.spawnSync(process.execPath, [validator, "--template-check"], {
   cwd: root,
   encoding: "utf8",
 });
 assert.equal(templateResult.status, 0, templateResult.stderr || templateResult.stdout);
-const templateReport = readJson(reportJsonPath);
+assert.deepEqual(
+  readJson(reportJsonPath),
+  templateCheckSentinel,
+  "template-check must not overwrite the current JSC target evidence report.",
+);
+const templateReport = readJson(templateCheckReportJsonPath);
 assert.equal(templateReport.finalJscTargetEvidenceClosed, false);
 assert.equal(templateReport.platforms.ios.closed, false);
 assert.equal(templateReport.platforms.macos.closed, false);
+restoreOptionalFile(currentReportPath, previousCurrentReport);
 
 const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-jsc-target-evidence-"));
+const testReportDir = path.join(tmpRoot, "reports");
+const testReportJsonPath = path.join(testReportDir, "native-jsc-target-evidence-report.json");
 const evidenceDir = path.join(tmpRoot, "evidence");
 const logsDir = path.join(tmpRoot, "logs");
 fs.mkdirSync(evidenceDir, { recursive: true });
@@ -83,6 +104,26 @@ for (const [platform, artifact, logPath, model, osVersion, runnerName] of [
   });
   assert.equal(result.status, 0, result.stderr || result.stdout);
 }
+writeJson(path.join(evidenceDir, "_diagnostics.json"), {
+  schemaVersion: 1,
+  generatedBy: "tests/native-jsc-target-evidence-regression.cjs",
+  ok: false,
+});
+writeJson(path.join(evidenceDir, "ios-jsc-target-diagnostics.json"), {
+  schemaVersion: 1,
+  generatedBy: "tools/native-jsc-target-evidence/collect-ios-target-evidence.cjs",
+  ok: false,
+});
+writeJson(path.join(evidenceDir, "macos-jsc-target-diagnostics.json"), {
+  schemaVersion: 1,
+  generatedBy: "tools/native-jsc-target-evidence/collect-macos-target-evidence.cjs",
+  ok: false,
+});
+writeJson(path.join(evidenceDir, "evidence-intake-manifest.json"), {
+  schemaVersion: 1,
+  generatedBy: "tools/commercial-final-acceptance-report/preflight-final-evidence-package.cjs",
+  inputs: [],
+});
 
 const iosEvidence = readJsonFrom(path.join(evidenceDir, "ios.json"));
 const macosEvidence = readJsonFrom(path.join(evidenceDir, "macos.json"));
@@ -91,25 +132,41 @@ assert.equal(iosEvidence.sourceAudit.collectedBy, "tools/native-jsc-target-evide
 assert.equal(iosEvidence.sourceAudit.artifactSha256, sha256File(iosArtifact));
 assert.equal(iosEvidence.sourceAudit.startupLogSha256, sha256File(iosLog));
 assert.match(iosEvidence.sourceAudit.collectorCommand, /collect-evidence\.cjs/);
+assert.equal(iosEvidence.packagedExecutable.path, "Payload/JsBradge.app/JsBradge");
+assert.deepEqual(iosEvidence.packagedExecutable.architectures, ["arm64"]);
 assert.equal(macosEvidence.sourceAudit.collectedBy, "tools/native-jsc-target-evidence/collect-evidence.cjs");
 assert.equal(macosEvidence.sourceAudit.artifactSha256, sha256File(macosArtifact));
 assert.equal(macosEvidence.sourceAudit.startupLogSha256, sha256File(macosLog));
+assert.equal(macosEvidence.packagedExecutable.path, "JsBradge.app/Contents/MacOS/JsBradge");
+assert.deepEqual(macosEvidence.packagedExecutable.architectures, ["x64", "arm64"]);
 
 const validationResult = childProcess.spawnSync(process.execPath, [validator, evidenceDir], {
   cwd: root,
   encoding: "utf8",
+  env: {
+    ...process.env,
+    JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_REPORT_DIR: testReportDir,
+  },
 });
 assert.equal(validationResult.status, 0, validationResult.stderr || validationResult.stdout);
-const report = readJson(reportJsonPath);
+const report = readJsonFrom(testReportJsonPath);
 assert.equal(report.finalJscTargetEvidenceClosed, true);
 assert.equal(report.platforms.ios.closed, true);
 assert.equal(report.platforms.ios.startupDiagnostics.runtimeBackend.engine, "javascriptcore");
 assert.equal(report.platforms.ios.targetArchitecture, "arm64");
 assert.equal(report.platforms.ios.sourceAudit.collectedBy, "tools/native-jsc-target-evidence/collect-evidence.cjs");
+assert.equal(report.platforms.ios.packagedExecutable.path, "Payload/JsBradge.app/JsBradge");
+assert.deepEqual(report.platforms.ios.packagedExecutable.architectures, ["arm64"]);
 assert.equal(report.platforms.macos.closed, true);
 assert.equal(report.platforms.macos.startupDiagnostics.runtimeBackend.engine, "javascriptcore");
 assert.equal(report.platforms.macos.targetArchitecture, "universal");
 assert.equal(report.platforms.macos.sourceAudit.startupLogSha256, sha256File(macosLog));
+assert.equal(report.platforms.macos.packagedExecutable.path, "JsBradge.app/Contents/MacOS/JsBradge");
+assert.deepEqual(report.platforms.macos.packagedExecutable.architectures, ["x64", "arm64"]);
+assert.deepEqual(report.evidenceInputs, [
+  path.join(evidenceDir, "ios.json").replace(/\\/g, "/"),
+  path.join(evidenceDir, "macos.json").replace(/\\/g, "/"),
+].map(filePath => path.relative(root, filePath).replace(/\\/g, "/")));
 
 const missingAudit = { ...iosEvidence };
 delete missingAudit.sourceAudit;
@@ -118,6 +175,10 @@ fs.writeFileSync(missingAuditPath, `${JSON.stringify(missingAudit, null, 2)}\n`,
 const missingAuditResult = childProcess.spawnSync(process.execPath, [validator, missingAuditPath], {
   cwd: root,
   encoding: "utf8",
+  env: {
+    ...process.env,
+    JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_REPORT_DIR: testReportDir,
+  },
 });
 assert.notEqual(missingAuditResult.status, 0, "JSC validator must reject evidence without sourceAudit.");
 
@@ -132,8 +193,44 @@ fs.writeFileSync(mismatchedAuditPath, `${JSON.stringify({
 const mismatchedAuditResult = childProcess.spawnSync(process.execPath, [validator, mismatchedAuditPath], {
   cwd: root,
   encoding: "utf8",
+  env: {
+    ...process.env,
+    JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_REPORT_DIR: testReportDir,
+  },
 });
 assert.notEqual(mismatchedAuditResult.status, 0, "JSC validator must reject mismatched sourceAudit startupLogSha256.");
+
+const missingExecutableEvidence = { ...iosEvidence };
+delete missingExecutableEvidence.packagedExecutable;
+const missingExecutablePath = path.join(tmpRoot, "missing-jsc-packaged-executable.json");
+fs.writeFileSync(missingExecutablePath, `${JSON.stringify(missingExecutableEvidence, null, 2)}\n`, "utf8");
+const missingExecutableResult = childProcess.spawnSync(process.execPath, [validator, missingExecutablePath], {
+  cwd: root,
+  encoding: "utf8",
+  env: {
+    ...process.env,
+    JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_REPORT_DIR: testReportDir,
+  },
+});
+assert.notEqual(missingExecutableResult.status, 0, "JSC validator must reject evidence without packagedExecutable.");
+
+const mismatchedExecutablePath = path.join(tmpRoot, "mismatched-jsc-packaged-executable.json");
+fs.writeFileSync(mismatchedExecutablePath, `${JSON.stringify({
+  ...iosEvidence,
+  packagedExecutable: {
+    ...iosEvidence.packagedExecutable,
+    sha256: "0".repeat(64),
+  },
+}, null, 2)}\n`, "utf8");
+const mismatchedExecutableResult = childProcess.spawnSync(process.execPath, [validator, mismatchedExecutablePath], {
+  cwd: root,
+  encoding: "utf8",
+  env: {
+    ...process.env,
+    JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_REPORT_DIR: testReportDir,
+  },
+});
+assert.notEqual(mismatchedExecutableResult.status, 0, "JSC validator must reject mismatched packagedExecutable sha256.");
 
 const badLog = path.join(logsDir, "quickjs-startup.log");
 fs.writeFileSync(badLog, "[jsbradge-startup-summary] runtimeBackend=quickjs-ng runtimeKind=embedded-js\n", "utf8");
@@ -179,6 +276,23 @@ function readJson(relativePath) {
 
 function readJsonFrom(filePath) {
   return JSON.parse(fs.readFileSync(filePath, "utf8"));
+}
+
+function writeJson(filePath, value) {
+  fs.mkdirSync(path.dirname(filePath), { recursive: true });
+  fs.writeFileSync(filePath, `${JSON.stringify(value, null, 2)}\n`, "utf8");
+}
+
+function readOptionalFile(filePath) {
+  return fs.existsSync(filePath) ? fs.readFileSync(filePath, "utf8") : null;
+}
+
+function restoreOptionalFile(filePath, content) {
+  if (content === null) {
+    fs.rmSync(filePath, { force: true });
+    return;
+  }
+  fs.writeFileSync(filePath, content, "utf8");
 }
 
 function sha256File(filePath) {

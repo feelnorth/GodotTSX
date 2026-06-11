@@ -98,7 +98,7 @@ func _register_web_dispatcher() -> void:
 	if window == null:
 		window = JavaScriptBridge.get_interface("globalThis")
 	if window == null:
-		print("[JsBradge] BridgeRuntime.web_window_missing")
+		print("[JsBradge] BridgeRuntime.web_dispatcher_skipped_non_web")
 		return
 
 	_web_dispatch_callback = JavaScriptBridge.create_callback(Callable(self, "_on_web_dispatch_json"))

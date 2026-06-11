@@ -36,7 +36,10 @@ const missingJscResult = runGate({
   JSBRADGE_NATIVE_RUNTIME_IMPLEMENTATION_ROOT: fixture.implementationRoot,
   JSBRADGE_NATIVE_RUNTIME_IMPLEMENTATION_REPORT_DIR: fixture.implementationReportDir,
   JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR: fixture.v8EvidenceDir,
+  JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_REPORT_DIR: fixture.v8ReportDir,
+  JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_REPORT_DIR: fixture.jscReportDir,
   JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR: fixture.targetEvidenceDir,
+  JSBRADGE_NATIVE_TARGET_EVIDENCE_REPORT_DIR: fixture.targetReportDir,
 });
 assert.notEqual(missingJscResult.status, 0, "final evidence package gate must fail when only JSC target evidence is missing.");
 const missingJscOutput = `${missingJscResult.stdout}\n${missingJscResult.stderr}`;
@@ -48,8 +51,11 @@ const missingImplementationResult = runGate({
   JSBRADGE_NATIVE_RUNTIME_IMPLEMENTATION_ROOT: fixture.incompleteImplementationRoot,
   JSBRADGE_NATIVE_RUNTIME_IMPLEMENTATION_REPORT_DIR: fixture.incompleteImplementationReportDir,
   JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR: fixture.v8EvidenceDir,
+  JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_REPORT_DIR: fixture.v8ReportDir,
   JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR: fixture.jscEvidenceDir,
+  JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_REPORT_DIR: fixture.jscReportDir,
   JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR: fixture.targetEvidenceDir,
+  JSBRADGE_NATIVE_TARGET_EVIDENCE_REPORT_DIR: fixture.targetReportDir,
 });
 assert.notEqual(missingImplementationResult.status, 0, "final evidence package gate must fail when only native runtime backend implementation is missing.");
 const missingImplementationOutput = `${missingImplementationResult.stdout}\n${missingImplementationResult.stderr}`;
@@ -61,8 +67,11 @@ const closedResult = runGate({
   JSBRADGE_NATIVE_RUNTIME_IMPLEMENTATION_ROOT: fixture.implementationRoot,
   JSBRADGE_NATIVE_RUNTIME_IMPLEMENTATION_REPORT_DIR: fixture.implementationReportDir,
   JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR: fixture.v8EvidenceDir,
+  JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_REPORT_DIR: fixture.v8ReportDir,
   JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR: fixture.jscEvidenceDir,
+  JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_REPORT_DIR: fixture.jscReportDir,
   JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR: fixture.targetEvidenceDir,
+  JSBRADGE_NATIVE_TARGET_EVIDENCE_REPORT_DIR: fixture.targetReportDir,
 });
 assert.equal(closedResult.status, 0, closedResult.stderr || closedResult.stdout);
 assert.match(closedResult.stdout, /Final commercial evidence package is closed/);
@@ -86,6 +95,9 @@ function createFixtureEvidence() {
   const v8EvidenceDir = path.join(tmpRoot, "v8-evidence");
   const jscEvidenceDir = path.join(tmpRoot, "jsc-evidence");
   const targetEvidenceDir = path.join(tmpRoot, "target-evidence");
+  const v8ReportDir = path.join(tmpRoot, "v8-report");
+  const jscReportDir = path.join(tmpRoot, "jsc-report");
+  const targetReportDir = path.join(tmpRoot, "target-report");
   fs.mkdirSync(path.join(dependencyRoot, "v8", "include"), { recursive: true });
   fs.mkdirSync(path.join(dependencyRoot, "v8", "win64", "lib"), { recursive: true });
   fs.mkdirSync(path.join(dependencyRoot, "v8", "android", "arm64-v8a"), { recursive: true });
@@ -100,9 +112,10 @@ function createFixtureEvidence() {
   const v8IncludeDir = path.join(dependencyRoot, "v8", "include");
   const windowsV8LibDir = path.join(dependencyRoot, "v8", "win64", "lib");
   const androidV8LibDir = path.join(dependencyRoot, "v8", "android", "arm64-v8a");
-  fs.writeFileSync(path.join(v8IncludeDir, "v8.h"), "/* v8 */\n", "utf8");
-  fs.writeFileSync(path.join(v8IncludeDir, "libplatform.h"), "/* libplatform */\n", "utf8");
-  writeCoffArchiveFixture(path.join(windowsV8LibDir, "v8.dll.lib"), 0x8664);
+fs.writeFileSync(path.join(v8IncludeDir, "v8.h"), "/* v8 */\n", "utf8");
+fs.writeFileSync(path.join(v8IncludeDir, "libplatform.h"), "/* libplatform */\n", "utf8");
+fs.writeFileSync(path.join(v8IncludeDir, "v8-inspector.h"), "/* v8 inspector */\n", "utf8");
+writeCoffArchiveFixture(path.join(windowsV8LibDir, "v8.dll.lib"), 0x8664);
   writeArElfFixture(path.join(androidV8LibDir, "libv8_monolith.a"), 0xb7);
   fs.writeFileSync(path.join(dependencyRoot, "JavaScriptCore.framework", "Headers", "JavaScriptCore.h"), "/* jsc */\n", "utf8");
   fs.writeFileSync(path.join(dependencyRoot, "JavaScriptCore.framework", "Headers", "JSContextRef.h"), "/* jsc context */\n", "utf8");
@@ -110,10 +123,14 @@ function createFixtureEvidence() {
 
   const windowsV8ArtifactPath = path.join(tmpRoot, "jsbradge_runtime.dll");
   const androidV8ArtifactPath = path.join(tmpRoot, "libjsbradge_runtime.so");
+  const androidV8ApkPath = path.join(tmpRoot, "JsBradgeV8.apk");
   const v8LogPath = path.join(tmpRoot, "v8-startup.log");
   const v8Summary = "[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js v8=enabled";
   writePeFixture(windowsV8ArtifactPath, 0x8664);
   writeElfFixture(androidV8ArtifactPath, 0xb7);
+  writeZipWithStoredEntries(androidV8ApkPath, [
+    ["lib/arm64-v8a/libjsbradge_runtime.so", fs.readFileSync(androidV8ArtifactPath)],
+  ]);
   fs.writeFileSync(v8LogPath, `${v8Summary}\n${tsSmokeLine()}\n`, "utf8");
   writeJson(path.join(v8EvidenceDir, "windows.json"), v8Evidence({
     platform: "windows",
@@ -138,6 +155,7 @@ function createFixtureEvidence() {
     libDir: androidV8LibDir,
     libs: ["v8_monolith"],
     targetArchitecture: "arm64-v8a",
+    apkPath: androidV8ApkPath,
     startupLogPath: v8LogPath,
     startupSummaryLine: v8Summary,
   }));
@@ -228,8 +246,11 @@ function createFixtureEvidence() {
     incompleteImplementationRoot,
     incompleteImplementationReportDir,
     v8EvidenceDir,
+    v8ReportDir,
     jscEvidenceDir,
+    jscReportDir,
     targetEvidenceDir,
+    targetReportDir,
   };
 }
 
@@ -335,6 +356,19 @@ function v8Evidence(options) {
       path: options.artifactPath,
       sha256: options.artifactSha256,
     },
+    ...(options.platform === "android" ? {
+      apkRuntimeEntry: {
+        apkPath: options.apkPath,
+        apkSha256: sha256File(options.apkPath),
+        apkBytes: fs.statSync(options.apkPath).size,
+        path: "lib/arm64-v8a/libjsbradge_runtime.so",
+        sizeBytes: fs.statSync(options.artifactPath).size,
+        sha256: options.artifactSha256,
+        artifactSha256: options.artifactSha256,
+        compressionMethod: 0,
+        matchesRuntimeArtifact: true,
+      },
+    } : {}),
     startupDiagnostics: {
       launchMode: "target-launch",
       runtimeBackend: {
@@ -367,6 +401,7 @@ function targetEvidence(options) {
       path: options.artifactPath,
       sha256: options.artifactSha256,
     },
+    packagedExecutable: packagedExecutable(options.platform),
     startupDiagnostics: {
       launchMode: "target-launch",
       runtimeBackend: {
@@ -408,6 +443,7 @@ function jscEvidence(options) {
       path: options.artifactPath,
       sha256: options.artifactSha256,
     },
+    packagedExecutable: packagedExecutable(options.platform),
     startupDiagnostics: {
       launchMode: "target-launch",
       runtimeBackend: {
@@ -446,6 +482,18 @@ function sourceAudit(collector, options) {
   };
 }
 
+function packagedExecutable(platform) {
+  const content = platform === "ios"
+    ? machoThin(0x0100000c)
+    : machoFat([0x01000007, 0x0100000c]);
+  return {
+    path: platform === "ios" ? "Payload/JsBradge.app/JsBradge" : "JsBradge.app/Contents/MacOS/JsBradge",
+    sha256: sha256Buffer(content),
+    sizeBytes: content.length,
+    architectures: platform === "ios" ? ["arm64"] : ["x64", "arm64"],
+  };
+}
+
 function runGate(env) {
   return childProcess.spawnSync(process.execPath, [gate], {
     cwd: root,
@@ -467,6 +515,10 @@ function writeJson(filePath, value) {
 
 function sha256File(filePath) {
   return crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
+}
+
+function sha256Buffer(buffer) {
+  return crypto.createHash("sha256").update(buffer).digest("hex");
 }
 
 function writePeFixture(file, machine) {
@@ -556,6 +608,62 @@ function writeZipFixture(filePath, entries) {
     chunks.push(header, nameBuffer, data);
   }
   fs.writeFileSync(filePath, Buffer.concat(chunks));
+}
+
+function writeZipWithStoredEntries(filePath, entries) {
+  const chunks = [];
+  const centralDirectory = [];
+  let offset = 0;
+  for (const [name, data] of entries) {
+    const nameBuffer = Buffer.from(name, "utf8");
+    const content = Buffer.from(data);
+    const localHeader = Buffer.alloc(30);
+    localHeader.writeUInt32LE(0x04034b50, 0);
+    localHeader.writeUInt16LE(20, 4);
+    localHeader.writeUInt16LE(0, 6);
+    localHeader.writeUInt16LE(0, 8);
+    localHeader.writeUInt16LE(0, 10);
+    localHeader.writeUInt16LE(0, 12);
+    localHeader.writeUInt32LE(0, 14);
+    localHeader.writeUInt32LE(content.length, 18);
+    localHeader.writeUInt32LE(content.length, 22);
+    localHeader.writeUInt16LE(nameBuffer.length, 26);
+    localHeader.writeUInt16LE(0, 28);
+    chunks.push(localHeader, nameBuffer, content);
+
+    const centralHeader = Buffer.alloc(46);
+    centralHeader.writeUInt32LE(0x02014b50, 0);
+    centralHeader.writeUInt16LE(20, 4);
+    centralHeader.writeUInt16LE(20, 6);
+    centralHeader.writeUInt16LE(0, 8);
+    centralHeader.writeUInt16LE(0, 10);
+    centralHeader.writeUInt16LE(0, 12);
+    centralHeader.writeUInt16LE(0, 14);
+    centralHeader.writeUInt32LE(0, 16);
+    centralHeader.writeUInt32LE(content.length, 20);
+    centralHeader.writeUInt32LE(content.length, 24);
+    centralHeader.writeUInt16LE(nameBuffer.length, 28);
+    centralHeader.writeUInt16LE(0, 30);
+    centralHeader.writeUInt16LE(0, 32);
+    centralHeader.writeUInt16LE(0, 34);
+    centralHeader.writeUInt16LE(0, 36);
+    centralHeader.writeUInt32LE(0, 38);
+    centralHeader.writeUInt32LE(offset, 42);
+    centralDirectory.push(centralHeader, nameBuffer);
+    offset += localHeader.length + nameBuffer.length + content.length;
+  }
+  const centralDirectoryOffset = offset;
+  const centralDirectorySize = centralDirectory.reduce((total, chunk) => total + chunk.length, 0);
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0);
+  end.writeUInt16LE(0, 4);
+  end.writeUInt16LE(0, 6);
+  end.writeUInt16LE(entries.length, 8);
+  end.writeUInt16LE(entries.length, 10);
+  end.writeUInt32LE(centralDirectorySize, 12);
+  end.writeUInt32LE(centralDirectoryOffset, 16);
+  end.writeUInt16LE(0, 20);
+  fs.writeFileSync(filePath, Buffer.concat([...chunks, ...centralDirectory, end]));
 }
 
 function machoThin(cpuType) {

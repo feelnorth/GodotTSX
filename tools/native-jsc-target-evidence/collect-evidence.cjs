@@ -12,6 +12,7 @@ const {
   validateTsDispatchSmoke,
 } = require("../commercial-final-acceptance-report/ts-dispatch-smoke-contract.cjs");
 const { createEvidenceSourceAudit } = require("../evidence-source-audit/source-audit.cjs");
+const { createPackagedExecutableEvidence } = require("../packaged-executable-evidence.cjs");
 
 const root = path.resolve(__dirname, "..", "..");
 const collectorPath = path.join(root, "tools", "native-jsc-target-evidence", "collect-evidence.cjs");
@@ -48,6 +49,7 @@ function main() {
         path: artifactPath,
         sha256: sha256File(artifactPath),
       },
+      packagedExecutable: createPackagedExecutableEvidence({ platform, artifactPath }),
       startupDiagnostics: {
         launchMode: "target-launch",
         runtimeBackend: {

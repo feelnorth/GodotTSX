@@ -8,7 +8,21 @@
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/variant/typed_array.hpp>
 
+#include <cstdio>
+#include <cstdlib>
+
 namespace godot {
+
+namespace {
+void jsbradge_native_trace(const char *message) {
+  const char *enabled = std::getenv("JSBRADGE_NATIVE_TRACE");
+  if (enabled == nullptr || enabled[0] == '\0') {
+    return;
+  }
+  std::fprintf(stderr, "[jsbradge-native-trace] %s\n", message);
+  std::fflush(stderr);
+}
+} // namespace
 
 JsBradgeRuntime::JsBradgeRuntime() :
     nodejs_backend("nodejs", "node_dev_backend_not_embedded") {}
@@ -202,28 +216,36 @@ void JsBradgeRuntime::_bind_methods() {
 }
 
 void JsBradgeRuntime::initialize_runtime(const Dictionary &options) {
+  jsbradge_native_trace("initialize_runtime:begin");
   requested_runtime_engine = normalize_requested_runtime_engine(options);
   native_runtime_platform = normalize_native_runtime_platform(options);
   active_runtime_backend = select_runtime_backend_instance(requested_runtime_engine);
+  runtime_backend().set_bridge_dispatcher(this);
   if (!backend_selection_error.is_empty()) {
     initialized = false;
     record_diagnostic(make_backend_selection_diagnostic());
+    jsbradge_native_trace("initialize_runtime:backend-selection-error");
     return;
   }
+  jsbradge_native_trace("initialize_runtime:backend-initialize-before");
   initialized = runtime_backend().initialize();
+  jsbradge_native_trace("initialize_runtime:backend-initialize-after");
   if (initialized && bool(Variant(options.get("enableQuickJsVmDebugHook", false)))) {
     runtime_backend().enable_debug_hook();
   }
   if (options.has("bundleName")) {
     bundle_name = String(options["bundleName"]);
   }
+  jsbradge_native_trace("initialize_runtime:end");
 }
 
 Dictionary JsBradgeRuntime::load_bundle_manifest(const Dictionary &manifest) {
+  jsbradge_native_trace("load_bundle_manifest:begin");
   loaded_bundle_manifest = manifest.duplicate(true);
   requested_runtime_engine = normalize_requested_runtime_engine(manifest);
   native_runtime_platform = normalize_native_runtime_platform(manifest);
   active_runtime_backend = select_runtime_backend_instance(requested_runtime_engine);
+  runtime_backend().set_bridge_dispatcher(this);
   if (!backend_selection_error.is_empty()) {
     initialized = false;
     bundle_loaded = false;
@@ -238,9 +260,12 @@ Dictionary JsBradgeRuntime::load_bundle_manifest(const Dictionary &manifest) {
     result["fallbackAllowed"] = false;
     result["fallbackApplied"] = false;
     result["backend"] = select_runtime_backend();
+    jsbradge_native_trace("load_bundle_manifest:backend-selection-error");
     return result;
   }
+  jsbradge_native_trace("load_bundle_manifest:backend-initialize-before");
   initialized = runtime_backend().initialize();
+  jsbradge_native_trace("load_bundle_manifest:backend-initialize-after");
   if (initialized && bool(Variant(manifest.get("enableQuickJsVmDebugHook", false)))) {
     runtime_backend().enable_debug_hook();
   }
@@ -367,7 +392,116 @@ Dictionary JsBradgeRuntime::load_bundle_manifest(const Dictionary &manifest) {
       "    globalThis.__jsbradgeNativeActiveEvent = null;"
       "  }"
       "};";
+  jsbradge_native_trace("load_bundle_manifest:evaluate-bootstrap-before");
   runtime_backend().evaluate(bootstrap, "jsbradge-native-bootstrap.js");
+  jsbradge_native_trace("load_bundle_manifest:evaluate-bootstrap-after");
+  const String puerts_host_bootstrap =
+      "globalThis.__jsbradgeNativeRecordedEvents = globalThis.__jsbradgeNativeRecordedEvents || [];"
+      "globalThis.__jsbradgeNativeTimers = globalThis.__jsbradgeNativeTimers || { nextId: 1, callbacks: {} };"
+      "globalThis.__jsbradgeNativeBridgeCallJson = globalThis.__jsbradgeNativeBridgeCallJson || function() {"
+      "  return { ok:false, errorCode:'native_bridge_callback_missing', message:'Native bridge callback is not installed.' };"
+      "};"
+      "globalThis.__jsbradgeNativeBridge = globalThis.__jsbradgeNativeBridge || {"
+      "  call: function(op, params) {"
+      "    const response = globalThis.__jsbradgeNativeBridgeCallJson(JSON.stringify({ op: op, params: params || {} }));"
+      "    if (!response || response.ok === false) {"
+      "      const error = new Error(String(response && (response.message || response.errorCode) || 'native_bridge_call_failed'));"
+      "      error.response = response || null;"
+      "      throw error;"
+      "    }"
+      "    return response.value === undefined ? null : response.value;"
+      "  }"
+      "};"
+      "globalThis.__jsbradgeNativeBehaviourContext = globalThis.__jsbradgeNativeBehaviourContext || {"
+      "  bridge: globalThis.__jsbradgeNativeBridge,"
+      "  now: function() { return Date.now ? Date.now() : 0; },"
+      "  setTimeout: function(callback, ms) {"
+      "    const id = globalThis.__jsbradgeNativeTimers.nextId++;"
+      "    globalThis.__jsbradgeNativeTimers.callbacks[id] = { callback: callback, dueAt: (Date.now ? Date.now() : 0) + Number(ms || 0) };"
+      "    return id;"
+      "  },"
+      "  recordEvent: function(type, detail) {"
+      "    const event = { type: String(type || ''), detail: detail === undefined ? null : detail, timestamp: Date.now ? Date.now() : 0 };"
+      "    globalThis.__jsbradgeNativeRecordedEvents.push(event);"
+      "    if (globalThis.console && typeof console.log === 'function') console.log(type, detail === undefined ? '' : detail);"
+      "  }"
+      "};"
+      "globalThis.__jsbradgeNativePumpTimers = function() {"
+      "  const timers = globalThis.__jsbradgeNativeTimers;"
+      "  const callbacks = timers && timers.callbacks || {};"
+      "  const now = Date.now ? Date.now() : 0;"
+      "  Object.keys(callbacks).forEach(function(id) {"
+      "    const timer = callbacks[id];"
+      "    if (!timer || Number(timer.dueAt || 0) > now) return;"
+      "    delete callbacks[id];"
+      "    if (typeof timer.callback === 'function') timer.callback();"
+      "  });"
+      "};"
+      "globalThis.__jsbradgeNativeAwaitSync = function(value) {"
+      "  if (value && typeof value.then === 'function') {"
+      "    const promiseKind = typeof Promise === 'function' ? 'Promise' : 'thenable';"
+      "    const box = { ok:true, pending:true, value:null };"
+      "    box.promiseKind = promiseKind;"
+      "    value.then(function(resolved) { box.pending = false; box.value = resolved === undefined ? null : resolved; },"
+      "      function(error) { box.pending = false; box.ok = false; box.errorCode = 'native_promise_rejected'; box.message = String(error && error.message || error); });"
+      "    return box;"
+      "  }"
+      "  return { ok:true, pending:false, value: value === undefined ? null : value };"
+      "};"
+      "globalThis.__jsbradgeNativeNormalizeModuleId = function(request, parent) {"
+      "  let id = String(request || '').replace(/\\\\/g, '/');"
+      "  if (id.startsWith('./') || id.startsWith('../')) {"
+      "    const base = parent ? String(parent).replace(/\\\\/g, '/').split('/').slice(0, -1) : [];"
+      "    for (const part of id.split('/')) {"
+      "      if (!part || part === '.') continue;"
+      "      if (part === '..') base.pop(); else base.push(part);"
+      "    }"
+      "    id = base.join('/');"
+      "  }"
+      "  return id.endsWith('.js') ? id : id + '.js';"
+      "};"
+      "globalThis.__jsbradgeNativeInstallCommonJsBundle = function(moduleSources, manifest) {"
+      "  const sources = moduleSources || {};"
+      "  const cache = {};"
+      "  const normalize = globalThis.__jsbradgeNativeNormalizeModuleId;"
+      "  function load(request, parent) {"
+      "    const id = normalize(request, parent || '');"
+      "    if (cache[id]) return cache[id].exports;"
+      "    const source = sources[id] || sources[id.replace(/\\.js$/, '')];"
+      "    if (typeof source !== 'string') throw new Error('native_module_missing:' + id);"
+      "    const module = { id: id, exports: {} };"
+      "    cache[id] = module;"
+      "    const localRequire = function(child) { return load(child, id); };"
+      "    const fn = Function('require', 'module', 'exports', source + '\\n//# sourceURL=' + id);"
+      "    fn(localRequire, module, module.exports);"
+      "    return module.exports;"
+      "  }"
+      "  const entry = String((manifest && manifest.entry) || 'entry.js');"
+      "  const entryModule = load(entry, '');"
+      "  globalThis.__jsbradgeNativeModuleCache = cache;"
+      "  globalThis.__jsbradgeNativeEntryModule = entryModule;"
+      "  if (entryModule && typeof entryModule.createGodotJsBehaviourHost === 'function') {"
+      "    globalThis.__jsbradgeNativeBehaviourHost = entryModule.createGodotJsBehaviourHost("
+      "      globalThis.__jsbradgeNativeBridge,"
+      "      globalThis.__jsbradgeNativeBehaviourContext"
+      "    );"
+      "  }"
+      "  return { ok:true, entry: entry, hasBehaviourHost: !!globalThis.__jsbradgeNativeBehaviourHost };"
+      "};"
+      "globalThis.__jsbradgeNativeLegacyDispatch = globalThis.__jsbradgeNativeDispatch;"
+      "globalThis.__jsbradgeNativeDispatch = function(event) {"
+      "  const host = globalThis.__jsbradgeNativeBehaviourHost;"
+      "  if (typeof globalThis.__jsbradgeNativePumpTimers === 'function') globalThis.__jsbradgeNativePumpTimers();"
+      "  if (host && typeof host.dispatchEvent === 'function') {"
+      "    const dispatchResult = globalThis.__jsbradgeNativeAwaitSync(host.dispatchEvent(event));"
+      "    if (typeof globalThis.__jsbradgeNativePumpTimers === 'function') globalThis.__jsbradgeNativePumpTimers();"
+      "    return dispatchResult;"
+      "  }"
+      "  return globalThis.__jsbradgeNativeLegacyDispatch(event);"
+      "};";
+  jsbradge_native_trace("load_bundle_manifest:evaluate-host-bootstrap-before");
+  runtime_backend().evaluate(puerts_host_bootstrap, "jsbradge-native-puerts-host-bootstrap.js");
+  jsbradge_native_trace("load_bundle_manifest:evaluate-host-bootstrap-after");
   collect_console_entries();
 
   const String manifest_path = String(manifest.get("manifestPath", ""));
@@ -383,19 +517,59 @@ Dictionary JsBradgeRuntime::load_bundle_manifest(const Dictionary &manifest) {
         }
         load_source_maps_from_manifest(parsed_dictionary, manifest_path);
         const String entry = String(parsed_dictionary.get("entry", "entry.js"));
-        const String entry_path = manifest_path.get_base_dir().path_join(entry);
-        Ref<FileAccess> entry_file = FileAccess::open(entry_path, FileAccess::READ);
-        if (entry_file.is_valid()) {
-          runtime_backend().evaluate(entry_file->get_as_text(), entry_path);
+        Dictionary module_sources;
+        if (parsed_dictionary.has("modules") && Variant(parsed_dictionary["modules"]).get_type() == Variant::ARRAY) {
+          Array modules = parsed_dictionary["modules"];
+          for (int64_t module_index = 0; module_index < modules.size(); module_index += 1) {
+            const String module_path = String(modules[module_index]);
+            if (module_path.is_empty()) {
+              continue;
+            }
+            const String resolved_module_path = manifest_path.get_base_dir().path_join(module_path);
+            Ref<FileAccess> module_file = FileAccess::open(resolved_module_path, FileAccess::READ);
+            if (!module_file.is_valid()) {
+              Dictionary diagnostic;
+              diagnostic["code"] = "bundle_module_missing";
+              diagnostic["severity"] = "error";
+              diagnostic["phase"] = "bundle.load";
+              diagnostic["message"] = "Bundle module file cannot be opened.";
+              diagnostic["sourcePath"] = resolved_module_path;
+              diagnostic["module"] = module_path;
+              record_diagnostic(diagnostic);
+              continue;
+            }
+            module_sources[module_path] = module_file->get_as_text();
+            if (module_path.ends_with(".js")) {
+              module_sources[module_path.trim_suffix(".js")] = module_sources[module_path];
+            }
+          }
+        }
+        if (!module_sources.is_empty()) {
+          runtime_backend().set_global_json("__jsbradgeNativeModuleSources", module_sources);
+          runtime_backend().set_global_json("__jsbradgeNativeBundleManifest", parsed_dictionary);
+          jsbradge_native_trace("load_bundle_manifest:install-commonjs-before");
+          runtime_backend().evaluate(
+              "__jsbradgeNativeInstallCommonJsBundle(__jsbradgeNativeModuleSources, __jsbradgeNativeBundleManifest);",
+              "jsbradge-native-install-commonjs-bundle.js");
+          jsbradge_native_trace("load_bundle_manifest:install-commonjs-after");
           collect_console_entries();
         } else {
-          Dictionary diagnostic;
-          diagnostic["code"] = "bundle_entry_missing";
-          diagnostic["severity"] = "error";
-          diagnostic["phase"] = "bundle.load";
-          diagnostic["message"] = "Bundle entry file cannot be opened.";
-          diagnostic["sourcePath"] = entry_path;
-          record_diagnostic(diagnostic);
+          const String entry_path = manifest_path.get_base_dir().path_join(entry);
+          Ref<FileAccess> entry_file = FileAccess::open(entry_path, FileAccess::READ);
+          if (entry_file.is_valid()) {
+            jsbradge_native_trace("load_bundle_manifest:evaluate-entry-before");
+            runtime_backend().evaluate(entry_file->get_as_text(), entry_path);
+            jsbradge_native_trace("load_bundle_manifest:evaluate-entry-after");
+            collect_console_entries();
+          } else {
+            Dictionary diagnostic;
+            diagnostic["code"] = "bundle_entry_missing";
+            diagnostic["severity"] = "error";
+            diagnostic["phase"] = "bundle.load";
+            diagnostic["message"] = "Bundle entry file cannot be opened.";
+            diagnostic["sourcePath"] = entry_path;
+            record_diagnostic(diagnostic);
+          }
         }
       }
     } else {
@@ -417,6 +591,7 @@ Dictionary JsBradgeRuntime::load_bundle_manifest(const Dictionary &manifest) {
   result["ok"] = true;
   result["bundleName"] = bundle_name;
   result["runtimeContract"] = String(manifest.get("runtimeContract", "jsbradge-jsenv-v1"));
+  jsbradge_native_trace("load_bundle_manifest:end");
   return result;
 }
 
@@ -1126,6 +1301,50 @@ Dictionary JsBradgeRuntime::select_runtime_backend() const {
   return backend;
 }
 
+Node *JsBradgeRuntime::resolve_bridge_runtime() const {
+  Node *parent = get_parent();
+  if (parent == nullptr) {
+    return nullptr;
+  }
+  Node *bridge = parent->get_node_or_null(NodePath("BridgeRuntime"));
+  if (bridge != nullptr) {
+    return bridge;
+  }
+  return parent->get_node_or_null(NodePath("../BridgeRuntime"));
+}
+
+Dictionary JsBradgeRuntime::dispatch_api_call(const String &op, const Dictionary &params) {
+  Dictionary payload;
+  payload["op"] = op;
+  payload["params"] = params.duplicate(true);
+
+  Dictionary command;
+  command["type"] = "api_call";
+  command["payload"] = payload;
+
+  Node *bridge = resolve_bridge_runtime();
+  if (bridge == nullptr || !bridge->has_method("dispatch")) {
+    Dictionary error;
+    error["ok"] = false;
+    error["errorCode"] = "bridge_runtime_missing";
+    error["message"] = "BridgeRuntime.dispatch is required for native JS PAPI calls.";
+    error["op"] = op;
+    return error;
+  }
+
+  Variant result = bridge->call("dispatch", command);
+  if (result.get_type() == Variant::DICTIONARY) {
+    return Dictionary(result);
+  }
+
+  Dictionary error;
+  error["ok"] = false;
+  error["errorCode"] = "bridge_runtime_invalid_response";
+  error["message"] = "BridgeRuntime.dispatch must return a Dictionary.";
+  error["op"] = op;
+  return error;
+}
+
 Dictionary JsBradgeRuntime::make_debug_probe_state(const String &event_type, const Dictionary &payload) const {
   Dictionary state;
   state["schemaVersion"] = "jsbradge-debug-probe-state-v1";
@@ -1412,9 +1631,11 @@ Dictionary JsBradgeRuntime::make_debug_snapshot_from_pause(
   Dictionary frame;
   frame["sourcePath"] = String(hit.get("sourcePath", payload.get("sourcePath", "")));
   frame["sourceMapIdentity"] = String(hit.get("sourceMapIdentity", frame.get("sourcePath", "")));
+  frame["file"] = String(frame.get("sourcePath", frame.get("sourceMapIdentity", "")));
   frame["line"] = int64_t(hit.get("line", payload.get("line", 0)));
   frame["column"] = int64_t(hit.get("column", payload.get("column", 0)));
   frame["functionName"] = String(hit.get("functionName", event_type));
+  frame["function"] = String(frame.get("functionName", event_type));
   frame["eventType"] = event_type;
   frame["handle"] = String(payload.get("handle", ""));
   frame["className"] = String(payload.get("className", ""));
@@ -1479,9 +1700,11 @@ Dictionary JsBradgeRuntime::make_debug_snapshot_from_diagnostic(const Dictionary
     Dictionary frame;
     frame["sourcePath"] = String(diagnostic.get("sourcePath", ""));
     frame["sourceMapIdentity"] = String(diagnostic.get("sourceMapIdentity", diagnostic.get("sourcePath", "")));
+    frame["file"] = String(frame.get("sourcePath", frame.get("sourceMapIdentity", "")));
     frame["line"] = int64_t(diagnostic.get("line", 0));
     frame["column"] = int64_t(diagnostic.get("column", 0));
     frame["functionName"] = String(diagnostic.get("eventType", diagnostic.get("phase", "")));
+    frame["function"] = String(frame.get("functionName", ""));
     frames.push_back(frame);
   }
 

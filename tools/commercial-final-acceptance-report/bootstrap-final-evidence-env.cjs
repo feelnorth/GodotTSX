@@ -174,6 +174,8 @@ function discoverDependencyRoots() {
     });
   }
 
+  rootSources.push(...discoverPuertsBackendRootSources());
+
   for (const searchRootInput of searchRootInputs) {
     rootSources.push(...discoverDependencyRootSources(searchRootInput, limits));
   }
@@ -209,6 +211,63 @@ function defaultDiscoverySearchRoots() {
     path.resolve(root, "..", "..", ".."),
   ];
   return candidates.filter(item => fs.existsSync(item) && fs.statSync(item).isDirectory());
+}
+
+function discoverPuertsBackendRootSources() {
+  const source = readPuertsBackendBootstrapSource();
+  if (!source) {
+    return [];
+  }
+  return [{
+    root: source.backendRoot,
+    source: "puerts-backend-v8-bootstrap",
+    env: source.env,
+    reportPath: source.reportPath,
+    marker: "puerts-backend-v8",
+  }];
+}
+
+function readPuertsBackendBootstrapSource() {
+  const candidates = [];
+  const explicitReport = String(process.env.JSBRADGE_PUERTS_V8_BACKEND_BOOTSTRAP_REPORT || "").trim();
+  if (explicitReport) {
+    candidates.push({
+      reportPath: path.resolve(explicitReport),
+      env: "JSBRADGE_PUERTS_V8_BACKEND_BOOTSTRAP_REPORT",
+    });
+  }
+  candidates.push({
+    reportPath: path.join(root, ".generated-checks", "native-runtime-backend-dependencies", "puerts-v8-backend-bootstrap.json"),
+    env: "default-puerts-v8-backend-bootstrap",
+  });
+
+  for (const candidate of candidates) {
+    const source = readPuertsBackendBootstrapReport(candidate);
+    if (source) {
+      return source;
+    }
+  }
+  return null;
+}
+
+function readPuertsBackendBootstrapReport(candidate) {
+  if (!fs.existsSync(candidate.reportPath) || !fs.statSync(candidate.reportPath).isFile()) {
+    return null;
+  }
+  try {
+    const report = JSON.parse(fs.readFileSync(candidate.reportPath, "utf8"));
+    const backendRoot = path.resolve(String(report.backendRoot || ""));
+    if (report.provider !== "puerts-backend-v8" || report.ready !== true || !hasPuertsBackendV8Marker(backendRoot)) {
+      return null;
+    }
+    return {
+      backendRoot,
+      env: candidate.env,
+      reportPath: candidate.reportPath,
+    };
+  } catch {
+    return null;
+  }
 }
 
 function discoverDependencyRootSources(searchRootInput, limits) {
@@ -296,6 +355,9 @@ function discoveryNamePriority(name) {
 }
 
 function detectDependencyRootMarker(candidateRoot) {
+  if (hasPuertsBackendV8Marker(candidateRoot)) {
+    return "puerts-backend-v8";
+  }
   if (hasV8AndroidArm64Marker(candidateRoot)) {
     return "v8-android-arm64";
   }
@@ -306,6 +368,18 @@ function detectDependencyRootMarker(candidateRoot) {
     return "javascriptcore-framework";
   }
   return "";
+}
+
+function hasPuertsBackendV8Marker(candidateRoot) {
+  return /^v8_\d+\.\d+\.\d+\.\d+$/i.test(path.basename(candidateRoot)) &&
+    hasFile(candidateRoot, "Inc", "v8.h") &&
+    hasFile(candidateRoot, "Inc", "v8-inspector.h") &&
+    (
+      hasFile(candidateRoot, "Inc", "libplatform.h") ||
+      hasFile(candidateRoot, "Inc", "libplatform", "libplatform.h")
+    ) &&
+    hasFile(candidateRoot, "Lib", "Win64", "wee8.lib") &&
+    hasFile(candidateRoot, "Lib", "Android", "arm64-v8a", "libwee8.a");
 }
 
 function hasV8AndroidArm64Marker(candidateRoot) {
@@ -398,16 +472,28 @@ function inspectTargetEvidence() {
       windowsRuntimeArtifact: inspectFile(".generated-checks/native-runtime-variant/windows-v8-project/build/windows-embedded-js/jsbradge_runtime.dll"),
       androidRuntimeArtifact: inspectFile(".generated-checks/native-runtime-variant/android-v8-project/addons/jsbradge_runtime/bin/android/release/arm64/libjsbradge_runtime.so"),
       androidApk: inspectFile(".generated-checks/native-runtime-variant/android-v8-project/build/android-embedded-js/JsBradge.apk"),
+      androidV8Staging: inspectAndroidV8StagingReport(),
+      androidDeviceDiagnostics: inspectAndroidDeviceDiagnostics(),
       authorizedAndroidDevices: adbDeviceState.authorizedDevices,
       adbDeviceState,
     },
     javascriptcore: {
       iosArtifact: inspectFile("godot-js-bridge-demo/build/ios-jsc/JsBradge.ipa"),
       macosArtifact: inspectFile("godot-js-bridge-demo/build/macos-jsc/JsBradge.zip"),
+      targetDiagnostics: inspectTargetDiagnostics(createTargetDiagnosticPaths(
+        "JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR",
+        ".generated-checks/native-jsc-target-evidence/input",
+        ["ios-jsc-target-diagnostics.json", "macos-jsc-target-diagnostics.json"],
+      )),
     },
     nativeTarget: {
       iosArtifact: inspectFile("godot-js-bridge-demo/build/ios-embedded-js/JsBradge.ipa"),
       macosArtifact: inspectFile("godot-js-bridge-demo/build/macos-embedded-js/JsBradge.zip"),
+      targetDiagnostics: inspectTargetDiagnostics(createTargetDiagnosticPaths(
+        "JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR",
+        ".generated-checks/native-target-platform-evidence/input",
+        ["ios-target-diagnostics.json", "macos-target-diagnostics.json"],
+      )),
     },
   };
 }
@@ -416,6 +502,7 @@ function createSuggestedEnvironment(dependencyRoots, dependencyScan) {
   const v8 = dependencyScan.engines?.v8 || {};
   const androidLib = first(v8.requiredTargets?.androidArm64?.libraries);
   const windowsLib = first(v8.requiredTargets?.windowsX64?.libraries);
+  const puertsBackend = first(v8.backendPackages || []);
   const androidInclude = findExistingSubdir(dependencyRoots, ["android", "arm64-v8a", "include", "v8"]);
   const windowsInclude = findExistingSubdir(dependencyRoots, ["win64", "include", "v8"])
     || findExistingSubdir(dependencyRoots, ["windows", "x64", "include", "v8"])
@@ -432,14 +519,21 @@ function createSuggestedEnvironment(dependencyRoots, dependencyScan) {
   if (androidInclude || windowsInclude) {
     env.JSBRADGE_V8_INCLUDE_DIR = androidInclude || windowsInclude;
   }
-  if (androidLib) {
+  if (puertsBackend && puertsBackend.provider === "puerts-backend-v8") {
+    const puertsBackendRoot = resolveEvidencePath(puertsBackend.root);
+    env.JSBRADGE_V8_BACKEND_ROOT = puertsBackendRoot;
+    env.JSBRADGE_V8_INCLUDE_DIR = path.join(puertsBackendRoot, "Inc");
+    env.JSBRADGE_V8_ANDROID_LIB_DIR = path.join(puertsBackendRoot, "Lib", "Android", "arm64-v8a");
+    env.JSBRADGE_V8_WINDOWS_LIB_DIR = path.join(puertsBackendRoot, "Lib", "Win64");
+    env.JSBRADGE_V8_LIBS = "wee8";
+  } else if (androidLib) {
     env.JSBRADGE_V8_ANDROID_LIB_DIR = path.dirname(resolveEvidencePath(androidLib));
   }
-  if (windowsLib) {
+  if (!puertsBackend && windowsLib) {
     env.JSBRADGE_V8_WINDOWS_LIB_DIR = path.dirname(resolveEvidencePath(windowsLib));
   }
-  if (androidLib || windowsLib) {
-    env.JSBRADGE_V8_LIBS = androidLib ? "v8_monolith" : path.basename(windowsLib, ".lib");
+  if (!env.JSBRADGE_V8_LIBS && (androidLib || windowsLib)) {
+    env.JSBRADGE_V8_LIBS = androidLib ? path.basename(androidLib, ".a").replace(/^lib/, "") : path.basename(windowsLib, ".lib");
   }
 
   return env;
@@ -466,12 +560,15 @@ function createEvidenceIntakeScaffold(suggestedEnvironment) {
       ],
       strictClosureCommand: "npm run validate:native-runtime-backend-dependencies-closed",
       requiredSignals: [
-        "V8 Windows x64 SDK: v8.h, libplatform.h, COFF/PE x64 link library",
-        "V8 Android arm64-v8a SDK: libv8_monolith.a ar/ELF arm64",
-        "JavaScriptCore SDK: JavaScriptCore.framework, JavaScriptCore.h, JSContextRef.h, x64+arm64 Mach-O",
+        "V8 dependency: Puerts backend-v8 or explicit SDK with v8.h, v8-inspector.h, libplatform.h or libplatform/libplatform.h",
+        "V8 Windows x64 dependency: COFF/PE x64 link library",
+        "Puerts backend-v8 temporary dependency: wee8 with provider/sourceUrl/temporaryThirdPartyBackend",
+        "V8 Android arm64-v8a dependency: libv8_monolith.a or Puerts libwee8.a ar/ELF arm64",
+        "JavaScriptCore dependency: Apple system framework link rule or explicit JavaScriptCore.framework/header evidence",
       ],
       notes: [
-        "该组不投递证据 JSON；需要把环境变量指向真实 SDK 根目录。",
+        "该组不投递证据 JSON；默认可消费 Puerts backend-v8 引导报告和 Apple system framework 链接规则。",
+        "JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS 仅用于显式覆盖或补充 SDK 根目录，不是默认必填项。",
         "当前 doctor 发现的依赖根只用于提示，最终闭合仍以 strictClosureCommand 为准。",
       ],
       suggestedValue: suggestedEnvironment.JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS || "",
@@ -597,7 +694,7 @@ function createMissingEvidence(dependencyScan, targetEvidence) {
     missing.push("V8 Android arm64-v8a SDK：需要 arm64-v8a 的 libv8_monolith.a。");
   }
   if (dependencyScan.engines?.javascriptcore?.commercialDependencyReady !== true) {
-    missing.push("JavaScriptCore SDK：需要 JavaScriptCore.framework、JavaScriptCore.h、JSContextRef.h 和 x64+arm64 Mach-O framework binary。");
+    missing.push("JavaScriptCore dependency：需要 Apple system framework 链接规则，或显式 JavaScriptCore.framework、JavaScriptCore.h、JSContextRef.h 和 x64+arm64 Mach-O framework binary。");
   }
   if (!targetEvidence.v8.windowsRuntimeArtifact.exists) {
     missing.push("V8 Windows target evidence：缺少 Windows V8 runtime artifact 和 runtimeBackend=v8 启动日志。");
@@ -646,28 +743,30 @@ function createDependencyNextActionGroup(report) {
     requiredSignals: group?.requiredSignals || [],
     steps: [
       ...createDependencyManualEvidenceSteps(report),
-      createSetEnvStep("JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS", report.suggestedEnvironment.JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS || "", "指向真实 V8/JSC SDK 根目录。"),
-      createRunCommandStep("npm run generate:native-runtime-backend-dependencies", "重新扫描 V8/JSC SDK 依赖。"),
-      createRunCommandStep("npm run validate:native-runtime-backend-dependencies-closed", "严格验证 V8 Windows x64、V8 Android arm64-v8a 和 JavaScriptCore 依赖均已闭合。"),
+      createRunCommandStep("npm run bootstrap:puerts-v8-backend", "按 Puerts backend-v8 固定包路线准备 V8 依赖；业务项目不需要手工传 v8_include_dir/v8_lib_dir。"),
+      createSetEnvStep("JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS", report.suggestedEnvironment.JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS || "", "可选：指向额外 V8/JSC SDK 根目录；默认优先使用 Puerts backend-v8 引导和 Apple system framework 链接规则。"),
+      createRunCommandStep("npm run generate:native-runtime-backend-dependencies", "重新扫描 V8/JSC 依赖。"),
+      createRunCommandStep("npm run validate:native-runtime-backend-dependencies-closed", "严格验证 V8 Windows x64、V8 Android arm64-v8a 和 JavaScriptCore system framework 依赖均已闭合。"),
     ],
   };
 }
 
 function createDependencyManualEvidenceSteps(report) {
   const steps = [];
-  if (report.discoveryGuidance && report.discoveryGuidance.searchComplete === false) {
+  const dependencyClosed = report.dependencyScan.finalCommercialDependencyClosed === true;
+  if (!dependencyClosed && report.discoveryGuidance && report.discoveryGuidance.searchComplete === false) {
     steps.push(createManualEvidenceStep(
       `${report.discoveryGuidance.recommendation} 环境变量：${report.discoveryGuidance.env}。被截断搜索根：${report.discoveryGuidance.truncatedSearchRoots.join(", ")}。`
     ));
   }
-  if (report.dependencyScan.engines?.v8?.requiredTargets?.windowsX64?.dependencyStatus !== "present") {
+  if (!dependencyClosed && report.dependencyScan.engines?.v8?.requiredTargets?.windowsX64?.dependencyStatus !== "present") {
     steps.push(createManualEvidenceStep("提供 V8 Windows x64 SDK：必须包含 v8.h、libplatform.h 和 Windows x64 COFF/PE 可链接库，不能使用 win32/x86 V8 库替代。"));
   }
-  if (report.dependencyScan.engines?.v8?.requiredTargets?.androidArm64?.dependencyStatus !== "present") {
+  if (!dependencyClosed && report.dependencyScan.engines?.v8?.requiredTargets?.androidArm64?.dependencyStatus !== "present") {
     steps.push(createManualEvidenceStep("提供 V8 Android arm64-v8a SDK：必须包含 arm64-v8a ar/ELF libv8_monolith.a。"));
   }
-  if (report.dependencyScan.engines?.javascriptcore?.commercialDependencyReady !== true) {
-    steps.push(createManualEvidenceStep("提供 JavaScriptCore SDK：必须包含 JavaScriptCore.framework、JavaScriptCore.h、JSContextRef.h 和 x64+arm64 Mach-O framework binary。"));
+  if (!dependencyClosed && report.dependencyScan.engines?.javascriptcore?.commercialDependencyReady !== true) {
+    steps.push(createManualEvidenceStep("提供 JavaScriptCore 依赖证据：优先使用 Apple system framework 链接规则；若使用显式 SDK，则必须包含 JavaScriptCore.framework、JavaScriptCore.h、JSContextRef.h 和 x64+arm64 Mach-O framework binary。"));
   }
   return steps;
 }
@@ -680,6 +779,7 @@ function createV8NextActionGroup(report) {
     status: "external-evidence-required",
     missingEvidence: report.missingExternalEvidence.filter(item => /V8/.test(item)),
     requiredSignals: group?.requiredSignals || [],
+    androidDeviceDiagnostics: report.targetEvidence.v8.androidDeviceDiagnostics || {},
     steps: [
       createSetEnvStep("JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR", report.suggestedEnvironment.JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR || "", "指向 V8 target evidence 投递目录。"),
       createPrepareDirectoryStep(report.suggestedEnvironment.JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR || "", "准备 V8 target evidence 投递目录。"),
@@ -702,6 +802,7 @@ function createJscNextActionGroup(report) {
     status: "external-evidence-required",
     missingEvidence: report.missingExternalEvidence.filter(item => /JavaScriptCore|JSC/.test(item)),
     requiredSignals: group?.requiredSignals || [],
+    targetDiagnostics: report.targetEvidence.javascriptcore.targetDiagnostics || [],
     steps: [
       createSetEnvStep("JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR", report.suggestedEnvironment.JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR || "", "指向 JavaScriptCore target evidence 投递目录。"),
       createPrepareDirectoryStep(report.suggestedEnvironment.JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR || "", "准备 JavaScriptCore target evidence 投递目录。"),
@@ -723,6 +824,7 @@ function createNativeTargetNextActionGroup(report) {
     status: "external-evidence-required",
     missingEvidence: report.missingExternalEvidence.filter(item => /iOS\/macOS native|quickjs-ng/.test(item)),
     requiredSignals: group?.requiredSignals || [],
+    targetDiagnostics: report.targetEvidence.nativeTarget.targetDiagnostics || [],
     steps: [
       createSetEnvStep("JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR", report.suggestedEnvironment.JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR || "", "指向 iOS/macOS 原生目标平台 evidence 投递目录。"),
       createPrepareDirectoryStep(report.suggestedEnvironment.JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR || "", "准备 iOS/macOS 原生目标平台 evidence 投递目录。"),
@@ -897,6 +999,7 @@ function renderNextActionsMarkdown(nextActions) {
       `- 证据组：\`${group.id}\``,
       `- 状态：${group.status}`,
       `- 缺失证据：${group.missingEvidence.length > 0 ? group.missingEvidence.join("；") : "无"}`,
+      ...renderNextActionGroupDiagnosticsMarkdown(group),
       "",
       "必须信号：",
       "",
@@ -908,6 +1011,29 @@ function renderNextActionsMarkdown(nextActions) {
       "",
     ]),
   ].join("\n");
+}
+
+function renderNextActionGroupDiagnosticsMarkdown(group) {
+  if (!group.androidDeviceDiagnostics) {
+    return renderTargetDiagnosticsMarkdown(group.targetDiagnostics || []);
+  }
+  const diagnostics = group.androidDeviceDiagnostics;
+  return [
+    `- Android 设备诊断：${diagnostics.path ? `\`${diagnostics.path}\`` : "未生成"}`,
+    `- Android 诊断状态：${diagnostics.exists ? "已生成" : "未生成"}；reason=${diagnostics.reason || "-"}`,
+    `- Android 下一步命令：${diagnostics.nextCommand ? `\`${diagnostics.nextCommand}\`` : "-"}`,
+    ...renderTargetDiagnosticsMarkdown(group.targetDiagnostics || []),
+  ];
+}
+
+function renderTargetDiagnosticsMarkdown(items) {
+  if (!Array.isArray(items) || items.length === 0) {
+    return [];
+  }
+  return items.flatMap(item => [
+    `- 目标诊断：${item.path ? `\`${item.path}\`` : "未生成"}；platform=${item.platform || "-"}；reason=${item.reason || "-"}`,
+    `- 目标下一步命令：${item.nextCommand ? `\`${item.nextCommand}\`` : "-"}`,
+  ]);
 }
 
 function renderNextActionStepMarkdown(step) {
@@ -957,6 +1083,7 @@ function renderNextActionsPowerShell(nextActions, report) {
 
   for (const group of nextActions.groups) {
     lines.push(`Write-Host '${escapePowerShell(`[${group.id}] ${group.title}`)}'`);
+    lines.push(...renderNextActionGroupDiagnosticsPowerShell(group));
     for (const step of group.steps) {
       lines.push(...renderNextActionStepPowerShell(step));
     }
@@ -964,6 +1091,30 @@ function renderNextActionsPowerShell(nextActions, report) {
   }
 
   return `${lines.join("\n")}\n`;
+}
+
+function renderNextActionGroupDiagnosticsPowerShell(group) {
+  if (!group.androidDeviceDiagnostics) {
+    return renderTargetDiagnosticsPowerShell(group.targetDiagnostics || []);
+  }
+  const diagnostics = group.androidDeviceDiagnostics;
+  return [
+    `Write-Host '${escapePowerShell(`[diagnostic] Android device diagnostics: ${diagnostics.path || "not-generated"}`)}'`,
+    `Write-Host '${escapePowerShell(`[diagnostic] Android reason: ${diagnostics.reason || "-"}`)}'`,
+    `Write-Host '${escapePowerShell(`[diagnostic] Android next command: ${diagnostics.nextCommand || "-"}`)}'`,
+    ...renderTargetDiagnosticsPowerShell(group.targetDiagnostics || []),
+  ];
+}
+
+function renderTargetDiagnosticsPowerShell(items) {
+  if (!Array.isArray(items) || items.length === 0) {
+    return [];
+  }
+  return items.flatMap(item => [
+    `Write-Host '${escapePowerShell(`[diagnostic] Target diagnostics: ${item.path || "not-generated"}`)}'`,
+    `Write-Host '${escapePowerShell(`[diagnostic] Target reason: ${item.reason || "-"}`)}'`,
+    `Write-Host '${escapePowerShell(`[diagnostic] Target next command: ${item.nextCommand || "-"}`)}'`,
+  ]);
 }
 
 function renderNextActionStepPowerShell(step) {
@@ -1066,13 +1217,133 @@ function renderEvidenceIntakeManifest(group) {
   };
 }
 
-function inspectFile(relativePath) {
-  const absolute = path.join(root, relativePath);
+function inspectFile(filePath) {
+  const absolute = resolveInputPath(filePath);
   return {
-    path: relativePath.replace(/\\/g, "/"),
+    path: filePath.replace(/\\/g, "/"),
     exists: fs.existsSync(absolute) && fs.statSync(absolute).isFile(),
     sizeBytes: fs.existsSync(absolute) && fs.statSync(absolute).isFile() ? fs.statSync(absolute).size : 0,
   };
+}
+
+function resolveInputPath(filePath) {
+  return path.isAbsolute(filePath) ? filePath : path.join(root, filePath);
+}
+
+function inspectAndroidDeviceDiagnostics() {
+  const relativePath = ".generated-checks/native-v8-target-evidence/input/_diagnostics/android-device-diagnostics.json";
+  const file = inspectFile(relativePath);
+  if (!file.exists) {
+    return file;
+  }
+  try {
+    const report = readJson(resolveInputPath(relativePath));
+    return {
+      ...file,
+      ok: report.ok === true,
+      reason: String(report.reason || ""),
+      generatedAt: String(report.generatedAt || ""),
+      adbDeviceState: report.adbDeviceState || {},
+      nextCommand: String(report.nextCommand || ""),
+      nextAction: String(report.nextAction || ""),
+    };
+  } catch (error) {
+    return {
+      ...file,
+      ok: false,
+      reason: `invalid_diagnostics:${error && error.message ? error.message : String(error)}`,
+    };
+  }
+}
+
+function inspectAndroidV8StagingReport() {
+  const relativePath = ".generated-checks/native-runtime-variant/native-runtime-variant-staging-report.json";
+  const file = inspectFile(relativePath);
+  if (!file.exists) {
+    return {
+      ...file,
+      stagingProjectReady: false,
+      remainingEvidence: ["target-launch-log", "ts-dispatch-smoke"],
+      apkRuntimeEntry: {
+        path: "lib/arm64-v8a/libjsbradge_runtime.so",
+        exists: false,
+        sizeBytes: 0,
+        sha256: "",
+        matchesRuntimeArtifact: false,
+      },
+    };
+  }
+  try {
+    const report = readJson(resolveInputPath(relativePath));
+    const android = report.platforms?.android || {};
+    const apkRuntimeEntry = android.apkRuntimeEntry || {};
+    return {
+      ...file,
+      stagingProjectReady: android.stagingProjectReady === true,
+      targetLaunchClosed: android.targetLaunchClosed === true,
+      remainingEvidence: Array.isArray(android.remainingEvidence) ? android.remainingEvidence.map(item => String(item)) : [],
+      runtimeArtifact: android.runtimeArtifact || {},
+      apk: android.apk || {},
+      apkRuntimeEntry: {
+        path: String(apkRuntimeEntry.path || "lib/arm64-v8a/libjsbradge_runtime.so"),
+        exists: apkRuntimeEntry.exists === true,
+        sizeBytes: Number(apkRuntimeEntry.sizeBytes || 0),
+        sha256: String(apkRuntimeEntry.sha256 || ""),
+        matchesRuntimeArtifact: apkRuntimeEntry.matchesRuntimeArtifact === true,
+      },
+    };
+  } catch (error) {
+    return {
+      ...file,
+      stagingProjectReady: false,
+      remainingEvidence: ["target-launch-log", "ts-dispatch-smoke"],
+      apkRuntimeEntry: {
+        path: "lib/arm64-v8a/libjsbradge_runtime.so",
+        exists: false,
+        sizeBytes: 0,
+        sha256: "",
+        matchesRuntimeArtifact: false,
+      },
+      error: `invalid_staging_report:${error && error.message ? error.message : String(error)}`,
+    };
+  }
+}
+
+function inspectTargetDiagnostics(relativePaths) {
+  return relativePaths.map(relativePath => inspectTargetDiagnostic(relativePath)).filter(item => item.exists);
+}
+
+function createTargetDiagnosticPaths(envName, defaultInputDir, fileNames) {
+  const configuredInputDir = String(process.env[envName] || "").trim();
+  const inputDir = configuredInputDir || defaultInputDir;
+  return fileNames.map(fileName => path.join(inputDir, "_diagnostics", fileName));
+}
+
+function inspectTargetDiagnostic(relativePath) {
+  const file = inspectFile(relativePath);
+  if (!file.exists) {
+    return file;
+  }
+  try {
+    const report = readJson(resolveInputPath(relativePath));
+    return {
+      ...file,
+      ok: report.ok === true,
+      reason: String(report.reason || ""),
+      platform: String(report.platform || ""),
+      runtimeBackend: String(report.runtimeBackend || ""),
+      runtimeKind: String(report.runtimeKind || ""),
+      targetArchitecture: String(report.targetArchitecture || ""),
+      nextCommand: String(report.nextCommand || ""),
+      nextAction: String(report.nextAction || ""),
+    };
+  } catch (error) {
+    return {
+      ...file,
+      ok: false,
+      reason: `invalid_diagnostics:${error && error.message ? error.message : String(error)}`,
+    };
+  }
 }
 
 function findExistingSubdir(roots, parts) {

@@ -41,7 +41,6 @@ assert.equal(report.generatedBy, "tools/commercial-final-acceptance-report/gener
 assert.equal(report.finalFullPlatformCommercialClosed, false);
 assert.equal(report.canNotifyFinalAcceptance, false);
 assert.deepEqual(report.blockerIds, [
-  "native-runtime-backend-dependencies",
   "native-v8-target-evidence",
   "native-jsc-target-evidence",
   "native-target-platform-evidence",
@@ -55,24 +54,18 @@ for (const blocker of report.blockers) {
   assert.ok(blocker.reason, `${blocker.id} must include a concrete reason.`);
 }
 
-assertBlocker(report, "native-runtime-backend-dependencies", [
-  "V8 Windows x64 SDK",
-  "JavaScriptCore framework/header",
-], [
-  "npm run generate:native-runtime-backend-dependencies",
-  "npm run validate:native-runtime-backend-dependencies-closed",
-]);
 assertBlocker(report, "native-v8-target-evidence", [
-  "Windows V8 target launch log",
   "Android V8 target launch log",
+  "lib/arm64-v8a/libjsbradge_runtime.so",
   "TS dispatch smoke",
   "sourceAudit.collectedBy",
   "sourceAudit.artifactSha256",
   "sourceAudit.startupLogSha256",
 ], [
-  "npm run collect:native-v8-windows-target-evidence",
   "npm run collect:native-v8-android-device-evidence",
+  "npm run validate:native-v8-target-evidence-closed",
 ]);
+assertAndroidV8StagingDiagnostics(report);
 assertBlocker(report, "native-jsc-target-evidence", [
   "iOS JavaScriptCore target launch log",
   "macOS JavaScriptCore target launch log",
@@ -99,7 +92,7 @@ assertBlocker(report, "native-target-platform-evidence", [
 
 assert.match(markdown, /# 最终商业级阻断诊断/);
 assert.match(markdown, /不能通知最终验收/);
-assert.match(markdown, /native-runtime-backend-dependencies/);
+assert.doesNotMatch(markdown, /native-runtime-backend-dependencies/);
 assert.match(markdown, /native-v8-target-evidence/);
 assert.match(markdown, /native-jsc-target-evidence/);
 assert.match(markdown, /native-target-platform-evidence/);
@@ -109,6 +102,10 @@ assert.match(markdown, /runtimeKind=embedded-js/);
 assert.match(markdown, /sourceAudit\.collectedBy/);
 assert.match(markdown, /sourceAudit\.artifactSha256/);
 assert.match(markdown, /sourceAudit\.startupLogSha256/);
+assert.match(markdown, /lib\/arm64-v8a\/libjsbradge_runtime\.so/);
+assert.match(markdown, /Android V8 staging ready=true/);
+assert.match(markdown, /APK runtime entry/);
+assert.match(markdown, /matchesRuntimeArtifact=true/);
 assert.match(markdown, /npm run collect:native-jsc-ios-target-evidence/);
 assert.doesNotMatch(markdown, /\| \|$/m, "blocker diagnostics markdown tables must not render trailing empty columns.");
 assert.doesNotMatch(markdown, /可以最终验收|完整商业级已闭合|demo|MVP/i);
@@ -132,6 +129,16 @@ function assertBlocker(report, id, missingFragments, commandFragments) {
   for (const fragment of commandFragments) {
     assert.match(commandText, new RegExp(escapeRegExp(fragment)), `${id} nextCommands must include ${fragment}`);
   }
+}
+
+function assertAndroidV8StagingDiagnostics(report) {
+  const blocker = report.blockers.find(item => item.id === "native-v8-target-evidence");
+  assert.ok(blocker.androidV8Staging, "V8 blocker must include Android V8 staging diagnostics.");
+  assert.equal(blocker.androidV8Staging.stagingProjectReady, true);
+  assert.equal(blocker.androidV8Staging.apkRuntimeEntry.path, "lib/arm64-v8a/libjsbradge_runtime.so");
+  assert.equal(blocker.androidV8Staging.apkRuntimeEntry.exists, true);
+  assert.equal(blocker.androidV8Staging.apkRuntimeEntry.matchesRuntimeArtifact, true);
+  assert.deepEqual(blocker.androidV8Staging.remainingEvidence, ["target-launch-log", "ts-dispatch-smoke"]);
 }
 
 function readJson(relativePath) {

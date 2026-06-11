@@ -23,6 +23,10 @@ assert.ok(fs.existsSync(scannerPath), "native runtime build toolchain scanner mu
 const scannerSource = fs.readFileSync(scannerPath, "utf8");
 assert.match(scannerSource, /validatePythonExecutable/);
 assert.match(scannerSource, /jsbradge_python_smoke_ok/);
+assert.match(scannerSource, /py-scons/);
+assert.match(scannerSource, /site-packages/);
+assert.match(scannerSource, /D:\\\\soft\\\\androidSDK/);
+assert.match(scannerSource, /D:\\\\soft\\\\androidNDK/);
 assert.ok(fs.existsSync(path.join(root, reportPath)), "native runtime build toolchain JSON report must exist.");
 assert.ok(fs.existsSync(path.join(root, markdownPath)), "native runtime build toolchain Markdown report must exist.");
 
@@ -41,9 +45,24 @@ assert.match(scannerSource, /Native runtime build toolchain is not ready/);
 assert.equal(report.tools.python.kind, "python");
 assert.equal(typeof report.tools.python.available, "boolean");
 assert.ok(Array.isArray(report.tools.python.candidates));
+if (report.tools.python.available) {
+  assert.match(report.tools.python.version, /Python 3\./, "native build toolchain must use Python 3+ for SCons 4.x.");
+}
+assert.ok(
+  report.tools.python.candidates.some(candidate => /py-scons[\\/]Scripts[\\/]python\.exe/i.test(candidate)),
+  "toolchain scanner must check the project-bundled py-scons Python before falling back to global Python launchers.",
+);
 assert.equal(report.tools.scons.kind, "scons");
 assert.equal(typeof report.tools.scons.available, "boolean");
 assert.ok(Array.isArray(report.tools.scons.candidates));
+assert.ok(
+  report.tools.scons.candidates.some(candidate => /py-scons[\\/]Scripts[\\/]scons\.exe/i.test(candidate)),
+  "toolchain scanner must check the project-bundled py-scons SCons before falling back to global SCons.",
+);
+assert.ok(
+  report.tools.scons.candidates.some(candidate => /py-scons[\\/]Lib[\\/]site-packages/i.test(candidate)),
+  "toolchain scanner must support NDK Python plus project-bundled SCons site-packages.",
+);
 
 assert.equal(report.godotCpp.path, ".tools/godot-cpp/SConstruct");
 assert.equal(report.godotCpp.exists, true);
@@ -56,6 +75,14 @@ assert.ok(report.nativeRuntime.sources.every(source => fs.existsSync(path.join(r
 assert.equal(report.androidBuild.kind, "android-ndk");
 assert.equal(typeof report.androidBuild.available, "boolean");
 assert.ok(Array.isArray(report.androidBuild.candidates), "Android build report must include checked NDK candidates.");
+assert.ok(
+  report.androidBuild.candidates.some(candidate => /D:[\\/]soft[\\/]androidSDK[\\/]ndk[\\/]/i.test(candidate.path)),
+  "Android NDK discovery must include D:/soft/androidSDK/ndk installations.",
+);
+assert.ok(
+  report.androidBuild.candidates.some(candidate => /D:[\\/]soft[\\/]androidNDK[\\/]/i.test(candidate.path)),
+  "Android NDK discovery must include D:/soft/androidNDK installations.",
+);
 assert.ok(report.androidBuild.selectedVersion === "" || /^\d+\.\d+\.\d+$/.test(report.androidBuild.selectedVersion));
 assert.ok(report.androidBuild.sconsArgument === "" || /^ndk_version=\d+\.\d+\.\d+$/.test(report.androidBuild.sconsArgument));
 

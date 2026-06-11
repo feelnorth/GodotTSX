@@ -255,7 +255,10 @@ function createBootstrapBoundary(id, bootstrap) {
       };
     case "native-v8-target-evidence":
       return {
-        targetEvidence: bootstrap.targetEvidence?.v8 || {},
+        targetEvidence: {
+          ...(bootstrap.targetEvidence?.v8 || {}),
+          puertsBackend: createPuertsBackendSummary(bootstrap),
+        },
         missingExternalEvidence: normalizeList(bootstrap.missingExternalEvidence)
           .filter(item => /V8/.test(item)),
       };
@@ -302,6 +305,34 @@ function createDiscoveryGuidanceSummary(guidance) {
     env: guidance?.env || "JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_SEARCH_ROOTS",
     truncatedSearchRoots: normalizeList(guidance?.truncatedSearchRoots),
     recommendation: guidance?.recommendation || "",
+  };
+}
+
+function createPuertsBackendSummary(bootstrap) {
+  const backend = (bootstrap.dependencyScan?.engines?.v8?.backendPackages || [])
+    .find(item => item.provider === "puerts-backend-v8");
+  if (!backend) {
+    return {
+      ready: false,
+      provider: "puerts-backend-v8",
+      reason: "Puerts backend-v8 dependency package was not found in dependency scan.",
+    };
+  }
+  const libraries = normalizeList(backend.libraries);
+  const hasWindowsLib = libraries.some(item => /(^|\/)Lib\/Win64\/wee8\.lib$/i.test(normalizePath(item)));
+  const hasAndroidLib = libraries.some(item => /(^|\/)Lib\/Android\/arm64-v8a\/libwee8\.a$/i.test(normalizePath(item)));
+  return {
+    ready: Boolean(backend.root && backend.includeDir && hasWindowsLib && hasAndroidLib),
+    provider: backend.provider || "puerts-backend-v8",
+    version: backend.version || "",
+    packageName: backend.packageName || "",
+    sourceUrl: backend.sourceUrl || "",
+    temporaryThirdPartyBackend: backend.temporaryThirdPartyBackend === true,
+    backendRoot: backend.root || "",
+    includeDir: backend.includeDir || "",
+    windowsLibReady: hasWindowsLib,
+    androidArm64LibReady: hasAndroidLib,
+    noManualIncludeLibRequired: Boolean(backend.root && backend.includeDir && hasWindowsLib && hasAndroidLib),
   };
 }
 
@@ -450,12 +481,15 @@ function renderBootstrapSummary(boundary) {
   if (boundary.id === "native-v8-target-evidence" && bootstrap.targetEvidence) {
     const evidence = bootstrap.targetEvidence;
     return [
+      formatPuertsBackendSummary(evidence.puertsBackend),
+      ...formatAndroidV8Staging(evidence.androidV8Staging),
       `Windows runtime：${formatExists(evidence.windowsRuntimeArtifact)}`,
       `Android runtime：${formatExists(evidence.androidRuntimeArtifact)}`,
       `Android APK：${formatExists(evidence.androidApk)}`,
       `授权 Android 设备：${formatList(evidence.authorizedAndroidDevices)}`,
       `ADB 状态：${evidence.adbDeviceState?.status || "-"}`,
       `ADB 建议：${evidence.adbDeviceState?.recommendation || "-"}`,
+      `Android 设备诊断：${formatAndroidDeviceDiagnostics(evidence.androidDeviceDiagnostics)}`,
     ].join("<br>");
   }
   if (boundary.id === "native-jsc-target-evidence" && bootstrap.targetEvidence) {
@@ -463,6 +497,7 @@ function renderBootstrapSummary(boundary) {
     return [
       `iOS JSC 产物：${formatExists(evidence.iosArtifact)}`,
       `macOS JSC 产物：${formatExists(evidence.macosArtifact)}`,
+      ...formatTargetDiagnostics(evidence.targetDiagnostics),
     ].join("<br>");
   }
   if (boundary.id === "native-target-platform-evidence" && bootstrap.targetEvidence) {
@@ -470,9 +505,39 @@ function renderBootstrapSummary(boundary) {
     return [
       `iOS quickjs-ng 产物：${formatExists(evidence.iosArtifact)}`,
       `macOS quickjs-ng 产物：${formatExists(evidence.macosArtifact)}`,
+      ...formatTargetDiagnostics(evidence.targetDiagnostics),
     ].join("<br>");
   }
   return "-";
+}
+
+function formatAndroidV8Staging(staging) {
+  if (!staging) {
+    return [
+      "Android V8 staging ready=false",
+      "APK runtime entry: unavailable",
+      "Android V8 staging remainingEvidence=target-launch-log, ts-dispatch-smoke",
+    ];
+  }
+  const entry = staging.apkRuntimeEntry || {};
+  return [
+    `Android V8 staging ready=${staging.stagingProjectReady === true}`,
+    `APK runtime entry: ${entry.path || "lib/arm64-v8a/libjsbradge_runtime.so"}, exists=${entry.exists === true}, sha256=${entry.sha256 || "-"}, matchesRuntimeArtifact=${entry.matchesRuntimeArtifact === true}`,
+    `Android V8 staging remainingEvidence=${formatList(staging.remainingEvidence)}`,
+  ];
+}
+
+function formatPuertsBackendSummary(backend) {
+  if (!backend) {
+    return "Puerts backend-v8：ready=false";
+  }
+  return [
+    `Puerts backend-v8：ready=${backend.ready === true}`,
+    `provider=${backend.provider || "-"}`,
+    `version=${backend.version || "-"}`,
+    `backendRoot=${backend.backendRoot || "-"}`,
+    `noManualIncludeLibRequired=${backend.noManualIncludeLibRequired === true}`,
+  ].join("; ");
 }
 
 function formatRejectedLibraries(rejectedLibraries) {
@@ -489,6 +554,37 @@ function formatExists(fileInfo) {
     return "未知";
   }
   return fileInfo.exists ? `存在 ${fileInfo.path || ""}`.trim() : `缺失 ${fileInfo.path || ""}`.trim();
+}
+
+function formatAndroidDeviceDiagnostics(diagnostics) {
+  if (!diagnostics || diagnostics.exists !== true) {
+    return "无";
+  }
+  const parts = [
+    diagnostics.path || "",
+    diagnostics.reason ? `reason=${diagnostics.reason}` : "",
+    diagnostics.adbDeviceState?.status ? `ADB=${diagnostics.adbDeviceState.status}` : "",
+  ].filter(Boolean);
+  return parts.join("；");
+}
+
+function formatTargetDiagnostics(diagnostics) {
+  if (!Array.isArray(diagnostics) || diagnostics.length === 0) {
+    return ["目标诊断：无"];
+  }
+  return diagnostics.map(item => {
+    const parts = [
+      item.path || "",
+      item.platform ? `platform=${item.platform}` : "",
+      item.reason ? `reason=${item.reason}` : "",
+      item.nextCommand ? `next=${item.nextCommand}` : "",
+    ].filter(Boolean);
+    return `目标诊断：${parts.join("；")}`;
+  });
+}
+
+function normalizePath(value) {
+  return String(value || "").replace(/\\/g, "/");
 }
 
 function unique(items) {

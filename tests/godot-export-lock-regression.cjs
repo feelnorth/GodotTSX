@@ -3,11 +3,13 @@
 
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
+const os = require("node:os");
 const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
 const helperPath = path.join(root, "tests", "helpers", "godot-project-lock.cjs");
 assert.ok(fs.existsSync(helperPath), "shared Godot project lock helper must exist.");
+const { withGodotProjectLock } = require(helperPath);
 
 for (const relativePath of [
   "tests/run-godot-windows-embedded-export.cjs",
@@ -26,5 +28,28 @@ assert.match(helper, /fs\.mkdirSync\(lockPath/);
 assert.match(helper, /fs\.rmSync\(lockPath/);
 assert.match(helper, /Date\.now\(\) - startedAt/);
 assert.match(helper, /JSBRADGE_GODOT_PROJECT_LOCK_TIMEOUT_MS/);
+assert.match(helper, /removeStaleGodotProjectLock/);
+assert.match(helper, /processExists/);
+
+const staleProjectPath = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-stale-godot-lock-"));
+try {
+  const lockPath = path.join(staleProjectPath, ".jsbradge-godot-export.lock");
+  fs.mkdirSync(lockPath);
+  fs.writeFileSync(path.join(lockPath, "owner.json"), JSON.stringify({
+    pid: 99999999,
+    startedAt: new Date(Date.now() - 3600000).toISOString(),
+    projectPath: staleProjectPath,
+  }, null, 2), "utf8");
+  let called = false;
+  const result = withGodotProjectLock(staleProjectPath, () => {
+    called = true;
+    return "stale-lock-cleared";
+  });
+  assert.equal(result, "stale-lock-cleared");
+  assert.equal(called, true);
+  assert.equal(fs.existsSync(lockPath), false);
+} finally {
+  fs.rmSync(staleProjectPath, { recursive: true, force: true });
+}
 
 console.log("Godot export lock regression passed.");

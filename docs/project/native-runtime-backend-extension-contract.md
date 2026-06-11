@@ -6,7 +6,8 @@
 
 - 不允许静默 fallback：请求某个原生后端时，必须选择该后端或返回结构化错误，不能自动切回 QuickJS-ng。
 - `selectionPolicy` 固定为 `no-fallback`，`fallbackAllowed=false`，`fallbackApplied=false`。
-- `commercialSelectable=true` 表示该后端在当前仓库、依赖 SDK、目标构建和设备验收边界内均可作为商业选择；只有适配类或 selector 接入时必须保持 `commercialSelectable=false`。
+- `commercialSelectable=true` 表示该后端在当前仓库、依赖 SDK、目标构建和设备验收边界内均可作为商业选择。
+- 只有适配类或 selector 接入时必须保持 `commercialSelectable=false`。
 - 小游戏包不得混入 QuickJS/V8/JSC/native runtime artifact。
 
 ## 后端矩阵
@@ -43,24 +44,44 @@
 
 当前仓库内的真实后端适配类为 `QuickJsRuntime`、`V8Runtime` 和 `JavaScriptCoreRuntime`。未嵌入的开发诊断后端使用 `UnsupportedNativeRuntimeBackend` 表达结构化错误，不作为商业可选运行时。
 
+## V8 SDK 构建参数
+
+`native/jsbradge_runtime/SConstruct` 支持三种 V8 SDK 配置方式。
+
+普通 V8 SDK 显式路径：
+
+```powershell
+python -m SCons -C native/jsbradge_runtime platform=windows target=template_release runtime_variant=v8 v8_include_dir=C:\v8\include v8_lib_dir=C:\v8\win64\lib v8_libs=v8.dll.lib
+python -m SCons -C native/jsbradge_runtime platform=android arch=arm64 target=template_release runtime_variant=v8 v8_include_dir=/v8/include v8_lib_dir=/v8/android/arm64-v8a v8_libs=v8_monolith
+```
+
+普通 V8 SDK 环境变量：
+
+- `JSBRADGE_V8_INCLUDE_DIR`
+- `JSBRADGE_V8_LIB_DIR`
+- `JSBRADGE_V8_WINDOWS_LIB_DIR`
+- `JSBRADGE_V8_ANDROID_LIB_DIR`
+- `JSBRADGE_V8_LIBS`
+
+Puerts `backend-v8` 临时第三方包根目录：
+
+```powershell
+$env:JSBRADGE_V8_BACKEND_ROOT="D:\third_party\puerts-backend-v8\v8_13.6.233.17"
+python -m SCons -C native/jsbradge_runtime platform=windows target=template_release runtime_variant=v8 v8_backend_root=$env:JSBRADGE_V8_BACKEND_ROOT
+python -m SCons -C native/jsbradge_runtime platform=android arch=arm64 target=template_release runtime_variant=v8 v8_backend_root=$env:JSBRADGE_V8_BACKEND_ROOT
+```
+
+Puerts 模式会自动推导：
+
+- include：`<root>/Inc`
+- Windows lib：`<root>/Lib/Win64`，链接库名 `wee8`
+- Android lib：`<root>/Lib/Android/arm64-v8a`，链接库名 `wee8`
+- 编译宏：`V8_94_OR_NEWER`、`V8_118_OR_NEWER`、`V8_129_OR_NEWER`、`V8_136_OR_NEWER`
+
+只有显式提供 V8 include 路径，并提供 lib 路径或 lib 列表时，构建才会定义 `JSBRADGE_WITH_V8`。默认构建不启用 V8，不会静默 fallback，也不会把缺失 SDK 伪装成商业可选后端。
+
 ## 仍需闭合
 
 - V8：需要真实 V8 SDK 依赖、目标构建、启动日志、TS dispatch smoke 和调试一致性证据。
 - JavaScriptCore：需要 iOS/macOS runner 或目标设备完成构建、启动日志、TS dispatch smoke 和人工验收。
-- iOS/macOS：没有目标设备/runner 证据前，不得声明完整最终商业级全平台闭合。
-
-## V8 SDK 构建参数
-
-`native/jsbradge_runtime/SConstruct` 支持两种 V8 SDK 配置方式：
-
-```powershell
-python -m SCons -C native/jsbradge_runtime platform=windows target=template_release v8_include_dir=C:\v8\include v8_lib_dir=C:\v8\lib v8_libs=v8_monolith
-```
-
-或使用环境变量：
-
-- `JSBRADGE_V8_INCLUDE_DIR`
-- `JSBRADGE_V8_LIB_DIR`
-- `JSBRADGE_V8_LIBS`
-
-只有显式提供 V8 include 路径，并提供 lib 路径或 lib 列表时，构建才会定义 `JSBRADGE_WITH_V8`。默认构建不启用 V8，不会静默 fallback，也不会把缺失 SDK 伪装成已可商用选择。
+- iOS/macOS：没有目标设备或 runner 证据前，不得声明完整最终商业级全平台闭合。

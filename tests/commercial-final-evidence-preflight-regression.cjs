@@ -97,7 +97,8 @@ assert.ok(report.groups.some(group =>
 assert.ok(report.groups.some(group =>
   group.id === "native-runtime-backend-dependencies" &&
   group.status === "inputs-configured" &&
-  group.inputs.some(input => input.name === "JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS" && input.required === true) &&
+  group.inputs.length === 0 &&
+  group.optionalInputs.some(input => input.name === "JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS" && input.required === false) &&
   group.optionalInputs.some(input => input.name === "JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_REPORT_DIR" && input.required === false) &&
   !group.missingInputs.some(input => input.name === "JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_REPORT_DIR")
 ));
@@ -198,7 +199,7 @@ fs.writeFileSync(path.join(suggestedReportDir, "final-evidence-bootstrap.json"),
   },
   missingExternalEvidence: [
     "V8 Windows x64 SDK：需要 v8.h、libplatform.h 和 Windows x64 COFF/PE 可链接库。",
-    "JavaScriptCore SDK：需要 JavaScriptCore.framework、JavaScriptCore.h、JSContextRef.h 和 x64+arm64 Mach-O framework binary。",
+    "JavaScriptCore dependency：需要 Apple system framework 链接规则，或显式 JavaScriptCore.framework、JavaScriptCore.h、JSContextRef.h 和 x64+arm64 Mach-O framework binary。",
     "V8 Android target evidence：需要 Android V8 APK、runtime artifact、授权设备和 TS dispatch smoke 日志。",
   ],
 }, null, 2)}\n`, "utf8");
@@ -221,22 +222,24 @@ const suggestedOutput = `${suggestedResult.stdout}\n${suggestedResult.stderr}`;
 assert.doesNotMatch(suggestedOutput, mojibakePattern, "preflight suggestion output must be readable Chinese without mojibake.");
 assert.match(suggestedOutput, /建议值/);
 assert.match(suggestedOutput, /doctor:commercial-final-evidence/);
-assert.match(suggestedOutput, new RegExp(escapeRegExp(suggestedDependencyRoot)));
+assert.doesNotMatch(suggestedOutput, /缺少或路径不可用：JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS/);
 const suggestedReport = JSON.parse(fs.readFileSync(path.join(suggestedReportDir, "final-evidence-preflight.json"), "utf8"));
 const suggestedMarkdown = fs.readFileSync(path.join(suggestedReportDir, "final-evidence-preflight.md"), "utf8");
-const missingDependencyInput = suggestedReport.groups
+const dependencyOptionalInput = suggestedReport.groups
   .find(group => group.id === "native-runtime-backend-dependencies")
-  .missingInputs
+  .optionalInputs
   .find(input => input.name === "JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS");
-assert.equal(missingDependencyInput.suggestedValue, suggestedDependencyRoot);
-assert.equal(missingDependencyInput.suggestionSource, "doctor:commercial-final-evidence");
-assert.equal(missingDependencyInput.suggestedValueExists, true);
-assert.equal(missingDependencyInput.suggestedDoctor.kind, "dependency-scan");
-assert.equal(missingDependencyInput.suggestedDoctor.finalCommercialDependencyClosed, false);
-assert.equal(missingDependencyInput.suggestedDoctor.v8WindowsX64.dependencyStatus, "missing");
-assert.equal(missingDependencyInput.suggestedDoctor.v8AndroidArm64.dependencyStatus, "present");
-assert.equal(missingDependencyInput.suggestedDoctor.javascriptcore.dependencyStatus, "missing");
-assert.equal(missingDependencyInput.suggestedDoctor.rejectedWindowsLibraries[0].architecture, "x86");
+assert.equal(dependencyOptionalInput.suggestedValue, suggestedDependencyRoot);
+assert.equal(dependencyOptionalInput.suggestionSource, "doctor:commercial-final-evidence");
+assert.equal(dependencyOptionalInput.suggestedValueExists, true);
+assert.equal(dependencyOptionalInput.suggestedDoctor.kind, "dependency-scan");
+assert.equal(dependencyOptionalInput.suggestedDoctor.finalCommercialDependencyClosed, false);
+assert.equal(dependencyOptionalInput.suggestedDoctor.v8WindowsX64.dependencyStatus, "missing");
+assert.equal(dependencyOptionalInput.suggestedDoctor.v8AndroidArm64.dependencyStatus, "present");
+assert.equal(dependencyOptionalInput.suggestedDoctor.javascriptcore.dependencyStatus, "missing");
+assert.equal(dependencyOptionalInput.suggestedDoctor.rejectedWindowsLibraries[0].architecture, "x86");
+assert.match(dependencyOptionalInput.suggestedDoctor.missingExternalEvidence.join("\n"), /V8 Windows x64/);
+assert.match(dependencyOptionalInput.suggestedDoctor.missingExternalEvidence.join("\n"), /JavaScriptCore dependency/);
 const missingV8Input = suggestedReport.groups
   .find(group => group.id === "native-v8-target-evidence")
   .missingInputs
@@ -256,11 +259,6 @@ assert.deepEqual(missingV8Input.suggestedDoctor.targetEvidence.authorizedAndroid
 assert.equal(missingV8Input.suggestedDoctor.targetEvidence.adbDeviceState.status, "no-devices");
 assert.match(suggestedOutput, /android\.json/);
 assert.match(suggestedOutput, /投递目录状态/);
-assert.match(suggestedOutput, /V8 Windows x64/);
-assert.match(suggestedOutput, /missing/);
-assert.match(suggestedOutput, /V8 Android arm64-v8a/);
-assert.match(suggestedOutput, /present/);
-assert.match(suggestedOutput, /JavaScriptCore/);
 assert.match(suggestedOutput, /ADB 状态=no-devices/);
 assert.match(suggestedOutput, /ADB 建议=连接 Android 设备/);
 assert.match(suggestedOutput, /授权 Android 设备/);
@@ -268,12 +266,33 @@ assert.match(suggestedMarkdown, /建议值/);
 assert.match(suggestedMarkdown, /doctor:commercial-final-evidence/);
 assert.match(suggestedMarkdown, /android\.json/);
 assert.match(suggestedMarkdown, /投递目录状态/);
-assert.match(suggestedMarkdown, /V8 Windows x64/);
-assert.match(suggestedMarkdown, /V8 Android arm64-v8a/);
-assert.match(suggestedMarkdown, /JavaScriptCore/);
 assert.match(suggestedMarkdown, /ADB 状态=no-devices/);
 assert.match(suggestedMarkdown, /授权 Android 设备/);
 assert.match(suggestedMarkdown, /missing-inputs/);
+
+const configuredV8Result = childProcess.spawnSync(process.execPath, [preflight], {
+  cwd: root,
+  encoding: "utf8",
+  env: {
+    ...process.env,
+    JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS: "",
+    JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR: suggestedV8TargetEvidenceDir,
+    JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR: "",
+    JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR: "",
+    JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_PREFLIGHT_REPORT_DIR: suggestedReportDir,
+  },
+});
+assert.notEqual(configuredV8Result.status, 0, "preflight must still fail while Apple evidence inputs are missing.");
+const configuredV8Output = `${configuredV8Result.stdout}\n${configuredV8Result.stderr}`;
+assert.match(configuredV8Output, /native-v8-target-evidence=inputs-configured/);
+assert.match(configuredV8Output, /投递目录状态/);
+assert.match(configuredV8Output, /已有 windows\.json/);
+assert.match(configuredV8Output, /缺少 android\.json/);
+const configuredV8Markdown = fs.readFileSync(path.join(suggestedReportDir, "final-evidence-preflight.md"), "utf8");
+assert.match(configuredV8Markdown, /native-v8-target-evidence/);
+assert.match(configuredV8Markdown, /投递目录状态/);
+assert.match(configuredV8Markdown, /已有 windows\.json/);
+assert.match(configuredV8Markdown, /缺少 android\.json/);
 
 console.log("Commercial final evidence preflight regression passed.");
 

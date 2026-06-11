@@ -2,10 +2,17 @@
 "use strict";
 
 const childProcess = require("node:child_process");
+const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
+const zlib = require("node:zlib");
 const { summarizeAdbDeviceState } = require("../commercial-final-acceptance-report/adb-device-state.cjs");
 const { EXPECTED_TS_SMOKE_LOG_PREFIX } = require("../commercial-final-acceptance-report/ts-dispatch-smoke-contract.cjs");
+const {
+  hasExplicitV8SdkInput,
+  resolveConfiguredPuertsV8BackendRoot,
+  resolvePuertsV8Backend,
+} = require("./puerts-v8-backend.cjs");
 
 const root = path.resolve(__dirname, "..", "..");
 const defaultProject = path.join(root, ".generated-checks", "native-runtime-variant", "android-v8-project");
@@ -22,16 +29,36 @@ function main() {
     const packageName = options.packageName || defaultPackageName;
     const adbCommand = options.adb || process.env.ADB_BIN || "adb";
     const adbPrefixArgs = options.adbArgs || [];
-    const device = resolveDevice(adbCommand, adbPrefixArgs, options.serial);
+    const hasExplicitSdk = hasExplicitV8SdkInput([
+      options.v8IncludeDir,
+      process.env.JSBRADGE_V8_INCLUDE_DIR,
+      options.v8LibDir,
+      process.env.JSBRADGE_V8_ANDROID_LIB_DIR,
+      options.v8Libs,
+      process.env.JSBRADGE_V8_LIBS,
+    ]);
+    const v8BackendRoot = resolveConfiguredPuertsV8BackendRoot({
+      rootDir: root,
+      explicitBackendRoot: options.v8BackendRoot,
+      allowDiscovery: !hasExplicitSdk,
+    });
+    const v8Backend = v8BackendRoot ? resolvePuertsV8Backend(v8BackendRoot, "android") : null;
+    const device = resolveDeviceWithDiagnostics({
+      adbCommand,
+      adbPrefixArgs,
+      serial: options.serial,
+      outputDir,
+    });
     const apk = requireExistingFile(path.join(project, "build", "android-embedded-js", "JsBradge.apk"), "Android V8 staging APK");
     const runtimeArtifact = requireExistingFile(
       path.join(project, "addons", "jsbradge_runtime", "bin", "android", "release", "arm64", "libjsbradge_runtime.so"),
       "Android V8 runtime artifact",
     );
-    const v8IncludeDir = requireExistingDirectory(options.v8IncludeDir || process.env.JSBRADGE_V8_INCLUDE_DIR, "--v8-include-dir");
-    const v8LibDir = requireExistingDirectory(options.v8LibDir || process.env.JSBRADGE_V8_ANDROID_LIB_DIR, "--v8-lib-dir");
-    const v8Libs = requireString(options.v8Libs || process.env.JSBRADGE_V8_LIBS, "--v8-libs");
-    const buildCommand = options.buildCommand || defaultBuildCommand(v8IncludeDir, v8LibDir, v8Libs);
+    requireApkRuntimeEntryMatchesArtifact(apk, "lib/arm64-v8a/libjsbradge_runtime.so", runtimeArtifact);
+    const v8IncludeDir = requireExistingDirectory(options.v8IncludeDir || process.env.JSBRADGE_V8_INCLUDE_DIR || (v8Backend && v8Backend.includeDir), "--v8-include-dir");
+    const v8LibDir = requireExistingDirectory(options.v8LibDir || process.env.JSBRADGE_V8_ANDROID_LIB_DIR || (v8Backend && v8Backend.libDir), "--v8-lib-dir");
+    const v8Libs = requireString(options.v8Libs || process.env.JSBRADGE_V8_LIBS || (v8Backend && v8Backend.libs), "--v8-libs");
+    const buildCommand = options.buildCommand || defaultBuildCommand(v8IncludeDir, v8LibDir, v8Libs, v8BackendRoot);
     const logPath = path.join(outputDir, "logs", "android-v8-startup.log");
 
     runAdb(adbCommand, adbPrefixArgs, device.serial, ["install", "-r", apk], { timeout: 180000, label: "adb_install" });
@@ -43,10 +70,11 @@ function main() {
     fs.writeFileSync(logPath, logText, "utf8");
 
     const collector = path.join(root, "tools", "native-v8-target-evidence", "collect-evidence.cjs");
-    const collectResult = childProcess.spawnSync(process.execPath, [
+    const collectArgs = [
       collector,
       "--platform", "android",
       "--artifact", runtimeArtifact,
+      "--apk", apk,
       "--startup-log", logPath,
       "--v8-include-dir", v8IncludeDir,
       "--v8-lib-dir", v8LibDir,
@@ -54,7 +82,11 @@ function main() {
       "--target-architecture", "arm64-v8a",
       "--build-command", buildCommand,
       "--output-dir", outputDir,
-    ], {
+    ];
+    if (v8BackendRoot) {
+      collectArgs.push("--v8-backend-root", v8BackendRoot);
+    }
+    const collectResult = childProcess.spawnSync(process.execPath, collectArgs, {
       cwd: root,
       encoding: "utf8",
       windowsHide: true,
@@ -73,6 +105,24 @@ function main() {
   }
 }
 
+function resolveDeviceWithDiagnostics({ adbCommand, adbPrefixArgs, serial, outputDir }) {
+  try {
+    return resolveDevice(adbCommand, adbPrefixArgs, serial);
+  } catch (error) {
+    if (error && error.adbDeviceState) {
+      writeAndroidDeviceDiagnostics({
+        outputDir,
+        reason: error.reasonCode || "adb_device_unavailable",
+        adbCommand,
+        adbPrefixArgs,
+        serial,
+        adbDeviceState: error.adbDeviceState,
+      });
+    }
+    throw error;
+  }
+}
+
 function resolveDevice(adbCommand, adbPrefixArgs, serial) {
   const adbDeviceState = inspectAdbDeviceState(adbCommand, adbPrefixArgs);
   const devices = adbDeviceState.authorizedDevices.map(deviceSerial => ({
@@ -82,12 +132,12 @@ function resolveDevice(adbCommand, adbPrefixArgs, serial) {
   if (serial) {
     const matched = devices.find(device => device.serial === serial);
     if (!matched) {
-      throw new Error(createAdbDeviceStateError(`no_authorized_android_device:${serial}`, adbDeviceState));
+      throw createAdbDeviceStateException(`no_authorized_android_device:${serial}`, adbDeviceState);
     }
     return matched;
   }
   if (devices.length === 0) {
-    throw new Error(createAdbDeviceStateError("no_authorized_android_device", adbDeviceState));
+    throw createAdbDeviceStateException("no_authorized_android_device", adbDeviceState);
   }
   if (devices.length > 1) {
     throw new Error(`multiple_android_devices:${devices.map(device => device.serial).join(",")}; pass --serial`);
@@ -121,6 +171,54 @@ function createAdbDeviceStateError(code, state) {
     `offline 设备=${formatList(state.offlineDevices)}`,
     `建议=${state.recommendation}`,
   ].join("；");
+}
+
+function createAdbDeviceStateException(code, state) {
+  const error = new Error(createAdbDeviceStateError(code, state));
+  error.reasonCode = String(code).split(":")[0];
+  error.adbDeviceState = state;
+  return error;
+}
+
+function writeAndroidDeviceDiagnostics({ outputDir, reason, adbCommand, adbPrefixArgs, serial, adbDeviceState }) {
+  const diagnosticsDir = path.join(outputDir, "_diagnostics");
+  const report = {
+    schemaVersion: 1,
+    generatedBy: "tools/native-v8-target-evidence/collect-android-device-evidence.cjs",
+    ok: false,
+    reason,
+    generatedAt: new Date().toISOString(),
+    outputDir: relative(outputDir),
+    adbCommand,
+    adbArgs: adbPrefixArgs,
+    requestedSerial: serial || "",
+    adbDeviceState,
+    nextCommand: "npm run collect:native-v8-android-device-evidence",
+    nextAction: adbDeviceState.recommendation || "连接 Android 设备，开启 USB 调试并授权后重新采集 Android V8 target evidence。",
+  };
+  fs.mkdirSync(diagnosticsDir, { recursive: true });
+  fs.rmSync(path.join(outputDir, "android-device-diagnostics.json"), { force: true });
+  fs.rmSync(path.join(outputDir, "android-device-diagnostics.md"), { force: true });
+  fs.writeFileSync(path.join(diagnosticsDir, "android-device-diagnostics.json"), `${JSON.stringify(report, null, 2)}\n`, "utf8");
+  fs.writeFileSync(path.join(diagnosticsDir, "android-device-diagnostics.md"), renderAndroidDeviceDiagnosticsMarkdown(report), "utf8");
+}
+
+function renderAndroidDeviceDiagnosticsMarkdown(report) {
+  return [
+    "# Android V8 target evidence 设备诊断",
+    "",
+    "> 该文件由 Android V8 target evidence 采集器在无法选择授权设备时生成。它不是闭合证据，只用于说明当前为什么不能采集真实 Android V8 target evidence。",
+    "",
+    `- ok: ${report.ok}`,
+    `- reason: ${report.reason}`,
+    `- ADB 状态: ${report.adbDeviceState.status}`,
+    `- 授权设备: ${formatList(report.adbDeviceState.authorizedDevices)}`,
+    `- 未授权设备: ${formatList(report.adbDeviceState.unauthorizedDevices)}`,
+    `- offline 设备: ${formatList(report.adbDeviceState.offlineDevices)}`,
+    `- 建议: ${report.nextAction}`,
+    `- 下一步命令: \`${report.nextCommand}\``,
+    "",
+  ].join("\n");
 }
 
 function captureLogcat(adbCommand, adbPrefixArgs, serial, attempts = 5, delayMs = 1000) {
@@ -202,6 +300,10 @@ function parseArgs(args) {
         options.v8Libs = next;
         index += 1;
         break;
+      case "--v8-backend-root":
+        options.v8BackendRoot = next;
+        index += 1;
+        break;
       case "--build-command":
         options.buildCommand = next;
         index += 1;
@@ -221,7 +323,17 @@ function parseArgs(args) {
   return options;
 }
 
-function defaultBuildCommand(v8IncludeDir, v8LibDir, v8Libs) {
+function defaultBuildCommand(v8IncludeDir, v8LibDir, v8Libs, v8BackendRoot) {
+  if (v8BackendRoot) {
+    return [
+      "python -m SCons -C native/jsbradge_runtime",
+      "platform=android",
+      "arch=arm64",
+      "target=template_release",
+      "runtime_variant=v8",
+      `v8_backend_root=${v8BackendRoot}`,
+    ].join(" ");
+  }
   return [
     "python -m SCons -C native/jsbradge_runtime",
     "platform=android",
@@ -248,12 +360,112 @@ function requireExistingFile(filePath, label) {
   return path.resolve(filePath);
 }
 
+function requireApkRuntimeEntryMatchesArtifact(apkPath, expectedEntry, runtimeArtifactPath) {
+  const entry = readZipEntry(apkPath, expectedEntry);
+  if (!entry) {
+    throw new Error(`android_v8_apk_runtime_missing:${expectedEntry}`);
+  }
+  const apkRuntimeSha256 = sha256Buffer(entry.content);
+  const runtimeArtifactSha256 = sha256File(runtimeArtifactPath);
+  if (apkRuntimeSha256 !== runtimeArtifactSha256) {
+    throw new Error(`android_v8_apk_runtime_mismatch:${expectedEntry}:apk=${apkRuntimeSha256}:artifact=${runtimeArtifactSha256}`);
+  }
+}
+
+function readZipEntry(zipPath, expectedEntry) {
+  const buffer = fs.readFileSync(zipPath);
+  const eocdOffset = findEndOfCentralDirectory(buffer);
+  if (eocdOffset < 0) {
+    throw new Error(`android_v8_apk_invalid_zip:${zipPath}`);
+  }
+  const entryCount = buffer.readUInt16LE(eocdOffset + 10);
+  const centralDirectoryOffset = buffer.readUInt32LE(eocdOffset + 16);
+  let offset = centralDirectoryOffset;
+  for (let index = 0; index < entryCount; index += 1) {
+    if (offset + 46 > buffer.length || buffer.readUInt32LE(offset) !== 0x02014b50) {
+      throw new Error(`android_v8_apk_invalid_central_directory:${zipPath}`);
+    }
+    const compressionMethod = buffer.readUInt16LE(offset + 10);
+    const compressedSize = buffer.readUInt32LE(offset + 20);
+    const uncompressedSize = buffer.readUInt32LE(offset + 24);
+    const nameLength = buffer.readUInt16LE(offset + 28);
+    const extraLength = buffer.readUInt16LE(offset + 30);
+    const commentLength = buffer.readUInt16LE(offset + 32);
+    const localHeaderOffset = buffer.readUInt32LE(offset + 42);
+    const nameStart = offset + 46;
+    const nameEnd = nameStart + nameLength;
+    if (nameEnd > buffer.length) {
+      throw new Error(`android_v8_apk_invalid_entry_name:${zipPath}`);
+    }
+    const name = buffer.subarray(nameStart, nameEnd).toString("utf8").replace(/\\/g, "/");
+    if (name === expectedEntry) {
+      return {
+        compressionMethod,
+        content: readZipLocalEntryContent(buffer, zipPath, {
+          compressionMethod,
+          compressedSize,
+          uncompressedSize,
+          localHeaderOffset,
+        }),
+      };
+    }
+    offset = nameEnd + extraLength + commentLength;
+  }
+  return null;
+}
+
+function readZipLocalEntryContent(buffer, zipPath, entry) {
+  const localHeaderOffset = entry.localHeaderOffset;
+  if (localHeaderOffset + 30 > buffer.length || buffer.readUInt32LE(localHeaderOffset) !== 0x04034b50) {
+    throw new Error(`android_v8_apk_invalid_local_header:${zipPath}`);
+  }
+  const nameLength = buffer.readUInt16LE(localHeaderOffset + 26);
+  const extraLength = buffer.readUInt16LE(localHeaderOffset + 28);
+  const dataStart = localHeaderOffset + 30 + nameLength + extraLength;
+  const dataEnd = dataStart + entry.compressedSize;
+  if (dataEnd > buffer.length) {
+    throw new Error(`android_v8_apk_invalid_entry_data:${zipPath}`);
+  }
+  const data = buffer.subarray(dataStart, dataEnd);
+  if (entry.compressionMethod === 0) {
+    return Buffer.from(data);
+  }
+  if (entry.compressionMethod === 8) {
+    const inflated = zlib.inflateRawSync(data);
+    if (inflated.length !== entry.uncompressedSize) {
+      throw new Error(`android_v8_apk_invalid_deflated_size:${zipPath}`);
+    }
+    return inflated;
+  }
+  throw new Error(`android_v8_apk_unsupported_compression:${entry.compressionMethod}`);
+}
+
+function findEndOfCentralDirectory(buffer) {
+  const minimumSize = 22;
+  const maxCommentLength = 0xffff;
+  const start = Math.max(0, buffer.length - minimumSize - maxCommentLength);
+  for (let offset = buffer.length - minimumSize; offset >= start; offset -= 1) {
+    if (buffer.readUInt32LE(offset) === 0x06054b50) {
+      return offset;
+    }
+  }
+  return -1;
+}
+
 function requireExistingDirectory(value, label) {
   const resolved = path.resolve(root, requireString(value, label));
   if (!fs.existsSync(resolved) || !fs.statSync(resolved).isDirectory()) {
     throw new Error(`${label} not found: ${value}`);
   }
   return resolved;
+}
+
+function sha256File(filePath) {
+  return crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
+}
+
+function sha256Buffer(buffer) {
+  return crypto.createHash("sha256").update(buffer).digest("hex");
 }
 
 function formatList(items) {

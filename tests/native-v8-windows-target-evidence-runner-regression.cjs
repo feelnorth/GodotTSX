@@ -24,20 +24,46 @@ const tmpRoot = fs.mkdtempSync(path.join(tmpBase, "case-"));
 const project = path.join(tmpRoot, "windows-v8-project");
 const app = path.join(project, "build", "windows-embedded-js", "JsBradge.exe");
 const runtimeArtifact = path.join(project, "build", "windows-embedded-js", "jsbradge_runtime.dll");
+const gdextensionRuntimeArtifact = path.join(
+  project,
+  "build",
+  "windows-embedded-js",
+  "addons",
+  "jsbradge_runtime",
+  "bin",
+  "windows",
+  "release",
+  "jsbradge_runtime.dll",
+);
 const sdkRoot = path.join(tmpRoot, "v8");
 const includeDir = path.join(sdkRoot, "include");
 const windowsLibDir = path.join(sdkRoot, "win64", "lib");
+const puertsBackendRoot = path.join(tmpRoot, "puerts-backend-v8", "v8_13.6.233.17");
+const puertsIncludeDir = path.join(puertsBackendRoot, "Inc");
+const puertsWindowsLibDir = path.join(puertsBackendRoot, "Lib", "Win64");
+const puertsAndroidLibDir = path.join(puertsBackendRoot, "Lib", "Android", "arm64-v8a");
+const defaultPuertsReportDir = path.join(tmpRoot, "default-puerts-report");
 const outputDir = path.join(tmpRoot, "evidence");
 const fakeApp = path.join(tmpRoot, "fake-windows-target.cjs");
 
 fs.mkdirSync(path.dirname(app), { recursive: true });
 fs.mkdirSync(includeDir, { recursive: true });
 fs.mkdirSync(windowsLibDir, { recursive: true });
+fs.mkdirSync(path.join(puertsIncludeDir, "libplatform"), { recursive: true });
+fs.mkdirSync(puertsWindowsLibDir, { recursive: true });
+fs.mkdirSync(puertsAndroidLibDir, { recursive: true });
 fs.writeFileSync(app, "windows app fixture\n", "utf8");
 writePeFixture(runtimeArtifact, 0x8664);
 fs.writeFileSync(path.join(includeDir, "v8.h"), "/* fixture v8.h */\n", "utf8");
 fs.writeFileSync(path.join(includeDir, "libplatform.h"), "/* fixture libplatform.h */\n", "utf8");
+fs.writeFileSync(path.join(includeDir, "v8-inspector.h"), "/* fixture v8-inspector.h */\n", "utf8");
 writeCoffArchiveFixture(path.join(windowsLibDir, "v8.dll.lib"), 0x8664);
+fs.writeFileSync(path.join(puertsIncludeDir, "v8.h"), "/* puerts fixture v8.h */\n", "utf8");
+fs.writeFileSync(path.join(puertsIncludeDir, "v8-inspector.h"), "/* puerts fixture v8-inspector.h */\n", "utf8");
+fs.writeFileSync(path.join(puertsIncludeDir, "libplatform", "libplatform.h"), "/* puerts fixture libplatform.h */\n", "utf8");
+writeCoffArchiveFixture(path.join(puertsWindowsLibDir, "wee8.lib"), 0x8664);
+writeArElfFixture(path.join(puertsAndroidLibDir, "libwee8.a"), 0xb7);
+writePuertsBackendBootstrapReport(defaultPuertsReportDir, puertsBackendRoot);
 fs.writeFileSync(fakeApp, fakeWindowsTargetSource(), "utf8");
 
 const result = childProcess.spawnSync(process.execPath, [
@@ -59,6 +85,8 @@ const evidencePath = path.join(outputDir, "windows.json");
 const logPath = path.join(outputDir, "logs", "windows-v8-startup.log");
 assert.ok(fs.existsSync(evidencePath), "runner must write Windows V8 evidence.");
 assert.ok(fs.existsSync(logPath), "runner must persist captured startup log.");
+assert.ok(fs.existsSync(gdextensionRuntimeArtifact), "runner must materialize the GDExtension DLL at the exported gdextension path.");
+assert.equal(sha256File(gdextensionRuntimeArtifact), sha256File(runtimeArtifact));
 
 const evidence = readJsonFrom(evidencePath);
 assert.equal(evidence.platform, "windows");
@@ -75,8 +103,32 @@ assert.match(fs.readFileSync(logPath, "utf8"), /runtimeBackend=v8/);
 const validationResult = childProcess.spawnSync(process.execPath, [validator, outputDir], {
   cwd: root,
   encoding: "utf8",
+  env: {
+    ...process.env,
+    JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_REPORT_DIR: path.join(tmpRoot, "reports"),
+  },
 });
 assert.equal(validationResult.status, 0, validationResult.stderr || validationResult.stdout);
+
+const defaultPuertsOutputDir = path.join(tmpRoot, "default-puerts-evidence");
+const defaultPuertsResult = childProcess.spawnSync(process.execPath, [
+  runner,
+  "--project", project,
+  "--launch-command", process.execPath,
+  "--launch-arg", fakeApp,
+  "--output-dir", defaultPuertsOutputDir,
+], {
+  cwd: root,
+  encoding: "utf8",
+  env: createDefaultPuertsBackendEnv(defaultPuertsReportDir),
+});
+assert.equal(defaultPuertsResult.status, 0, defaultPuertsResult.stderr || defaultPuertsResult.stdout);
+const defaultPuertsEvidence = readJsonFrom(path.join(defaultPuertsOutputDir, "windows.json"));
+assert.equal(defaultPuertsEvidence.v8Sdk.includeDir, puertsIncludeDir);
+assert.equal(defaultPuertsEvidence.v8Sdk.libDir, puertsWindowsLibDir);
+assert.deepEqual(defaultPuertsEvidence.v8Sdk.libs, ["wee8"]);
+assert.equal(defaultPuertsEvidence.v8Sdk.provider, "puerts-backend-v8");
+assert.match(defaultPuertsEvidence.buildCommand, /v8_backend_root=/);
 
 const badApp = path.join(tmpRoot, "fake-windows-target-missing-smoke.cjs");
 fs.writeFileSync(badApp, fakeWindowsTargetMissingSmokeSource(), "utf8");
@@ -123,6 +175,12 @@ console.log("Native V8 Windows target evidence runner regression passed.");
 function fakeWindowsTargetSource() {
   return `#!/usr/bin/env node
 "use strict";
+const args = process.argv.slice(2);
+const logIndex = args.indexOf("--log-file");
+if (logIndex === -1 || !/windows-v8-godot\\.log$/.test(args[logIndex + 1] || "")) {
+  console.error("missing explicit Godot --log-file");
+  process.exit(23);
+}
 console.log("[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js v8=enabled");
 console.log("[jsbradge-ts-dispatch-smoke] ok=true event=basketball-shoot handler=BasketballController.onPointerPressed");
 `;
@@ -131,6 +189,12 @@ console.log("[jsbradge-ts-dispatch-smoke] ok=true event=basketball-shoot handler
 function fakeWindowsTargetMissingSmokeSource() {
   return `#!/usr/bin/env node
 "use strict";
+const args = process.argv.slice(2);
+const logIndex = args.indexOf("--log-file");
+if (logIndex === -1 || !/windows-v8-godot\\.log$/.test(args[logIndex + 1] || "")) {
+  console.error("missing explicit Godot --log-file");
+  process.exit(23);
+}
 console.log("[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js v8=enabled");
 `;
 }
@@ -170,4 +234,48 @@ function writeCoffArchiveFixture(file, machine) {
   Buffer.from(String(coff.length).padEnd(10, " ")).copy(header, 48);
   Buffer.from("`\n").copy(header, 58);
   fs.writeFileSync(file, Buffer.concat([Buffer.from("!<arch>\n"), header, coff]));
+}
+
+function writeArElfFixture(file, machine) {
+  const elf = Buffer.alloc(64);
+  elf.writeUInt8(0x7f, 0);
+  elf.write("ELF", 1, "ascii");
+  elf.writeUInt8(2, 4);
+  elf.writeUInt8(1, 5);
+  elf.writeUInt16LE(machine, 18);
+  const name = Buffer.from("v8.o/           ");
+  const header = Buffer.alloc(60, " ");
+  name.copy(header, 0);
+  Buffer.from("0           ").copy(header, 16);
+  Buffer.from("0     ").copy(header, 28);
+  Buffer.from("0     ").copy(header, 34);
+  Buffer.from("100644  ").copy(header, 40);
+  Buffer.from(String(elf.length).padEnd(10, " ")).copy(header, 48);
+  Buffer.from("`\n").copy(header, 58);
+  fs.writeFileSync(file, Buffer.concat([Buffer.from("!<arch>\n"), header, elf]));
+}
+
+function writePuertsBackendBootstrapReport(reportDir, backendRoot) {
+  fs.mkdirSync(reportDir, { recursive: true });
+  fs.writeFileSync(path.join(reportDir, "puerts-v8-backend-bootstrap.json"), `${JSON.stringify({
+    schemaVersion: 1,
+    generatedBy: "tests/native-v8-windows-target-evidence-runner-regression.cjs",
+    provider: "puerts-backend-v8",
+    version: "13.6.233.17",
+    packageName: "v8_13.6.233.17",
+    backendRoot,
+    ready: true,
+  }, null, 2)}\n`, "utf8");
+}
+
+function createDefaultPuertsBackendEnv(reportDir) {
+  return {
+    ...process.env,
+    JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_REPORT_DIR: reportDir,
+    JSBRADGE_V8_BACKEND_ROOT: "",
+    JSBRADGE_V8_INCLUDE_DIR: "",
+    JSBRADGE_V8_WINDOWS_LIB_DIR: "",
+    JSBRADGE_V8_ANDROID_LIB_DIR: "",
+    JSBRADGE_V8_LIBS: "",
+  };
 }

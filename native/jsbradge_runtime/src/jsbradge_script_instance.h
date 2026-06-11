@@ -31,6 +31,7 @@ public:
   String handle;
   Dictionary exported_properties;
   bool registered = false;
+  mutable bool runtime_missing_reported = false;
 };
 
 } // namespace godot

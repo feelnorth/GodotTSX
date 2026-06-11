@@ -85,6 +85,8 @@ assert.equal(iosEvidence.sourceAudit.collectedBy, "tools/native-target-platform-
 assert.equal(iosEvidence.sourceAudit.artifactSha256, sha256File(iosArtifact));
 assert.equal(iosEvidence.sourceAudit.startupLogSha256, sha256File(iosLog));
 assert.match(iosEvidence.sourceAudit.collectorCommand, /collect-evidence\.cjs/);
+assert.equal(iosEvidence.packagedExecutable.path, "Payload/JsBradge.app/JsBradge");
+assert.deepEqual(iosEvidence.packagedExecutable.architectures, ["arm64"]);
 
 const macosArtifact = path.join(tmpRoot, "JsBradge.zip");
 const macosLog = path.join(logDir, "macos-startup.log");
@@ -118,10 +120,16 @@ assert.equal(macosEvidence.manualDevice.deviceKind, "target-machine");
 assert.equal(macosEvidence.sourceAudit.collectedBy, "tools/native-target-platform-evidence/collect-evidence.cjs");
 assert.equal(macosEvidence.sourceAudit.artifactSha256, sha256File(macosArtifact));
 assert.equal(macosEvidence.sourceAudit.startupLogSha256, sha256File(macosLog));
+assert.equal(macosEvidence.packagedExecutable.path, "JsBradge.app/Contents/MacOS/JsBradge");
+assert.deepEqual(macosEvidence.packagedExecutable.architectures, ["x64", "arm64"]);
 
 const validationResult = childProcess.spawnSync(process.execPath, [validator, outputDir], {
   cwd: root,
   encoding: "utf8",
+  env: {
+    ...process.env,
+    JSBRADGE_NATIVE_TARGET_EVIDENCE_REPORT_DIR: path.join(tmpRoot, "reports"),
+  },
 });
 assert.equal(validationResult.status, 0, validationResult.stderr || validationResult.stdout);
 

@@ -7,9 +7,11 @@ const path = require("node:path");
 const root = path.resolve(__dirname, "..", "..");
 const boundaryPath = path.join(root, "docs", "project", "commercial-acceptance-boundary.json");
 const indexPath = path.join(root, "docs", "project", "final-commercial-acceptance-index.md");
+const finalReportPath = path.join(root, ".generated-checks", "commercial-final-acceptance", "commercial-final-acceptance-report.json");
 
 const boundary = JSON.parse(fs.readFileSync(boundaryPath, "utf8"));
-const markdown = renderIndex(boundary);
+const finalReport = readJsonIfExists(finalReportPath);
+const markdown = renderIndex(boundary, finalReport);
 
 if (process.argv.includes("--check")) {
   assertFresh(indexPath, markdown);
@@ -19,7 +21,10 @@ if (process.argv.includes("--check")) {
   console.log(`Commercial acceptance index generated: ${indexPath}`);
 }
 
-function renderIndex(model) {
+function renderIndex(model, finalReport) {
+  const finalBlockers = finalReport?.conclusion?.finalBlockers || model.finalCommercialBlockers;
+  const v8TargetEvidenceClosed =
+    finalReport?.computedFinalClosureReadiness?.gates?.nativeV8TargetEvidence?.closed === true;
   return [
     "# 最终商业验收索引",
     "",
@@ -31,7 +36,7 @@ function renderIndex(model) {
     "",
     `当前可以通知人工验收的范围：${model.currentCommercialBaselineClosedPlatforms.map(renderPlatformName).join("、")} 当前商业基线。`,
     "",
-    "当前不得声明完整最终商业级全平台闭合。iOS/macOS 需要目标设备或 macOS runner 完成导出、启动、日志诊断和 smoke 验收；V8/JSC 已接入真实适配实现，但缺少依赖和目标运行证据前不能声明为商业可选后端。",
+    renderCurrentConclusion(v8TargetEvidenceClosed),
     "",
     "## 已可验收范围",
     "",
@@ -57,7 +62,7 @@ function renderIndex(model) {
     "npm run test:commercial-final-current-state",
     "```",
     "",
-    "严格判断是否可以声明完整最终商业级闭合时，必须执行以下命令。当前缺少 V8/JSC 依赖和 iOS/macOS 目标证据时，这些命令应当失败并打印阻断项：",
+    renderStrictClosureIntro(v8TargetEvidenceClosed),
     "",
     "```powershell",
     "npm run generate:commercial-final-evidence-package-checklist",
@@ -107,7 +112,7 @@ function renderIndex(model) {
     "",
     "| 阻断项 | 当前状态 | 需要的证据 |",
     "| --- | --- | --- |",
-    ...model.finalCommercialBlockers.map(renderBlockerRow),
+    ...finalBlockers.map(renderBlockerRow),
     "",
     "平台粒度阻断仅作为来源边界说明，不额外增加最终阻断项数量。最终通知口径以 `final-evidence-handoff.json` 的 `blockerIds` 和 `canNotifyFinalAcceptance` 为准。",
     "",
@@ -115,10 +120,7 @@ function renderIndex(model) {
     "",
     "| 证据门禁 | 当前状态 | 严格闭合命令 |",
     "| --- | --- | --- |",
-    "| `native-runtime-backend-dependencies` | 未闭合：缺少 V8/JSC 依赖证据 | `npm run validate:native-runtime-backend-dependencies-closed` |",
-    "| `native-v8-target-evidence` | 未闭合：缺少 Windows/Android V8 目标运行证据 | `npm run validate:native-v8-target-evidence-closed` |",
-    "| `native-jsc-target-evidence` | 未闭合：缺少 iOS/macOS JavaScriptCore 目标运行证据 | `npm run validate:native-jsc-target-evidence-closed` |",
-    "| `native-target-platform-evidence` | 未闭合：缺少 iOS/macOS 目标设备或目标机证据 | `npm run validate:native-target-platform-evidence-closed` |",
+    ...renderFinalEvidenceGateRows(finalReport),
     "",
     "## 权威证据文件",
     "",
@@ -143,6 +145,44 @@ function renderIndex(model) {
     "- 不可以说：iOS/macOS 已经完成目标机验收。",
     "",
   ].join("\n");
+}
+
+function renderFinalEvidenceGateRows(finalReport) {
+  const gates = finalReport?.computedFinalClosureReadiness?.gates || {};
+  return [
+    renderEvidenceGateRow(gates.nativeRuntimeBackendDependencies, "native-runtime-backend-dependencies", "npm run validate:native-runtime-backend-dependencies-closed"),
+    renderEvidenceGateRow(gates.nativeV8TargetEvidence, "native-v8-target-evidence", "npm run validate:native-v8-target-evidence-closed"),
+    renderEvidenceGateRow(gates.nativeJscTargetEvidence, "native-jsc-target-evidence", "npm run validate:native-jsc-target-evidence-closed"),
+    renderEvidenceGateRow(gates.nativeTargetPlatformEvidence, "native-target-platform-evidence", "npm run validate:native-target-platform-evidence-closed"),
+  ];
+}
+
+function renderCurrentConclusion(v8TargetEvidenceClosed) {
+  if (v8TargetEvidenceClosed) {
+    return "当前不得声明完整最终商业级全平台闭合。V8 Windows/Android 目标运行证据已闭合；iOS/macOS 仍需要目标设备或 macOS runner 完成导出、启动、日志诊断和 smoke 验收，JavaScriptCore/目标平台证据闭合前不能声明完整最终商业级全平台闭合。";
+  }
+
+  return "当前不得声明完整最终商业级全平台闭合。iOS/macOS 需要目标设备或 macOS runner 完成导出、启动、日志诊断和 smoke 验收；V8 依赖已按 Puerts backend-v8 闭合，但 V8 Android 目标运行证据和 iOS/macOS JavaScriptCore/目标平台证据闭合前不能声明为商业可选后端。";
+}
+
+function renderStrictClosureIntro(v8TargetEvidenceClosed) {
+  if (v8TargetEvidenceClosed) {
+    return "严格判断是否可以声明完整最终商业级闭合时，必须执行以下命令。当前 iOS/macOS JavaScriptCore 和目标平台证据未闭合时，这些命令应当失败并打印阻断项：";
+  }
+
+  return "严格判断是否可以声明完整最终商业级闭合时，必须执行以下命令。当前缺少 V8/JSC 依赖和 iOS/macOS 目标证据时，这些命令应当失败并打印阻断项：";
+}
+
+function renderEvidenceGateRow(gate, fallbackId, command) {
+  const id = gate?.id || fallbackId;
+  const status = gate?.closed === true
+    ? "已闭合"
+    : `未闭合${formatBlockingPlatforms(gate?.blocking)}`;
+  return `| \`${id}\` | ${status} | \`${command}\` |`;
+}
+
+function formatBlockingPlatforms(blocking) {
+  return Array.isArray(blocking) && blocking.length > 0 ? `：${blocking.join(", ")}` : "";
 }
 
 function renderPlatformRow(platform) {
@@ -184,4 +224,11 @@ function assertFresh(filePath, expected) {
   if (actual !== expected) {
     throw new Error(`Commercial acceptance index is stale: ${filePath}`);
   }
+}
+
+function readJsonIfExists(filePath) {
+  if (!fs.existsSync(filePath) || !fs.statSync(filePath).isFile()) {
+    return null;
+  }
+  return JSON.parse(fs.readFileSync(filePath, "utf8"));
 }

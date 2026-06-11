@@ -12,16 +12,17 @@ const {
   validateTsDispatchSmoke,
 } = require("../commercial-final-acceptance-report/ts-dispatch-smoke-contract.cjs");
 const { validateEvidenceSourceAudit } = require("../evidence-source-audit/source-audit.cjs");
+const { validatePackagedExecutableEvidence } = require("../packaged-executable-evidence.cjs");
 
 const root = path.resolve(__dirname, "..", "..");
 const collectorPath = "tools/native-jsc-target-evidence/collect-evidence.cjs";
 const templatePath = path.join(root, "docs", "project", "native-jsc-target-evidence-template.json");
-const outputDir = path.join(root, ".generated-checks", "native-jsc-target-evidence");
-const outputJsonPath = path.join(outputDir, "native-jsc-target-evidence-report.json");
-const outputMarkdownPath = path.join(outputDir, "native-jsc-target-evidence-report.md");
 const args = process.argv.slice(2);
 const templateCheck = args.includes("--template-check");
 const evidenceInputs = args.filter(arg => arg !== "--template-check");
+const outputDir = resolveOutputDir();
+const outputJsonPath = path.join(outputDir, "native-jsc-target-evidence-report.json");
+const outputMarkdownPath = path.join(outputDir, "native-jsc-target-evidence-report.md");
 
 main();
 
@@ -72,6 +73,14 @@ function main() {
   }
 }
 
+function resolveOutputDir() {
+  if (process.env.JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_REPORT_DIR) {
+    return path.resolve(process.env.JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_REPORT_DIR);
+  }
+  const baseDir = path.join(root, ".generated-checks", "native-jsc-target-evidence");
+  return templateCheck ? path.join(baseDir, "template-check") : baseDir;
+}
+
 function resolveEvidenceFiles(inputs) {
   const explicitInputs = inputs.length > 0
     ? inputs
@@ -86,7 +95,7 @@ function resolveEvidenceFiles(inputs) {
     const stat = fs.statSync(resolved);
     if (stat.isDirectory()) {
       for (const entry of fs.readdirSync(resolved).sort()) {
-        if (entry.endsWith(".json")) {
+        if (isEvidenceJsonFile(entry)) {
           files.push(path.join(resolved, entry));
         }
       }
@@ -98,6 +107,20 @@ function resolveEvidenceFiles(inputs) {
   return files;
 }
 
+function isEvidenceJsonFile(entry) {
+  if (!entry.endsWith(".json")) {
+    return false;
+  }
+  if (entry.startsWith("_")) {
+    return false;
+  }
+  return !new Set([
+    "ios-jsc-target-diagnostics.json",
+    "macos-jsc-target-diagnostics.json",
+    "evidence-intake-manifest.json",
+  ]).has(entry);
+}
+
 function validateTemplate(template) {
   assertEqual(template.schemaVersion, 1, "template.schemaVersion");
   assertEqual(template.templateOnly, true, "template.templateOnly");
@@ -107,6 +130,10 @@ function validateTemplate(template) {
   }
   for (const field of [
     "startupDiagnostics.runtimeBackend.engine",
+    "packagedExecutable.path",
+    "packagedExecutable.sha256",
+    "packagedExecutable.sizeBytes",
+    "packagedExecutable.architectures",
     "tsDispatchSmoke.observedTsHandler",
     "sourceAudit.collectedBy",
     "sourceAudit.collectedAt",
@@ -139,6 +166,11 @@ function validateEvidence(evidence, evidencePath) {
   assertSha256(evidence.artifact.sha256, `${evidence.platform}.artifact.sha256`);
   validateArtifactHash(evidence.artifact, evidencePath, expected.artifactExtension, evidence.platform);
   validatePackagedMachOArchitecture(evidence.platform, evidence.artifact, evidencePath);
+  const packagedExecutable = validatePackagedExecutableEvidence({
+    platform: evidence.platform,
+    artifactPath: resolveEvidencePath(evidence.artifact.path, evidencePath),
+    packagedExecutable: evidence.packagedExecutable,
+  });
 
   assertEqual(evidence.startupDiagnostics && evidence.startupDiagnostics.launchMode, "target-launch", `${evidence.platform}.startupDiagnostics.launchMode`);
   assertEqual(
@@ -175,6 +207,7 @@ function validateEvidence(evidence, evidencePath) {
       path: evidence.artifact.path,
       sha256: evidence.artifact.sha256,
     },
+    packagedExecutable,
     targetArchitecture: evidence.targetArchitecture,
     startupDiagnostics: evidence.startupDiagnostics,
     tsDispatchSmoke: evidence.tsDispatchSmoke,

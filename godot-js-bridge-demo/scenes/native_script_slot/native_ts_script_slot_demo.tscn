@@ -1,10 +1,12 @@
-[gd_scene load_steps=2 format=3 uid="uid://native_ts_script_slot_demo"]
+[gd_scene format=3 uid="uid://d1vm4vq3cfgbd"]
 
-[ext_resource type="Script" path="res://scripts/ts/JSNativeScriptDemo.ts" id="1_native_ts"]
+[ext_resource type="Script" uid="uid://daqmc3o6tvi1p" path="res://scenes/native_script_slot/native_ts_script_slot_demo.ts" id="1_frpcq"]
+[ext_resource type="Script" uid="uid://g5hrqqq4wg50" path="res://scripts/ts/JSNativeScriptDemo.ts" id="1_native_ts"]
 
-[node name="NativeTsScriptSlotDemo" type="Node3D"]
+[node name="NativeTsScriptSlotDemo" type="Node3D" unique_id=842862445]
+script = ExtResource("1_frpcq")
 
-[node name="JsBradgeRuntime" type="JsBradgeRuntime" parent="."]
+[node name="JsBradgeRuntime" type="JsBradgeRuntime" parent="." unique_id=1473945133]
 
-[node name="ScriptedNode" type="Node3D" parent="."]
+[node name="ScriptedNode" type="Node3D" parent="." unique_id=352568726]
 script = ExtResource("1_native_ts")

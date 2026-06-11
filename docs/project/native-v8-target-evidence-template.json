@@ -30,6 +30,24 @@
     "sourceAudit.startupLogSha256",
     "sourceAudit.startupLogBytes"
   ],
+  "conditionalRequiredFields": {
+    "whenPlatformAndroid": [
+      "apkRuntimeEntry.apkPath",
+      "apkRuntimeEntry.apkSha256",
+      "apkRuntimeEntry.apkBytes",
+      "apkRuntimeEntry.path",
+      "apkRuntimeEntry.sha256",
+      "apkRuntimeEntry.artifactSha256",
+      "apkRuntimeEntry.matchesRuntimeArtifact"
+    ],
+    "whenUsingPuertsWee8": [
+      "v8Sdk.provider",
+      "v8Sdk.version",
+      "v8Sdk.packageName",
+      "v8Sdk.sourceUrl",
+      "v8Sdk.temporaryThirdPartyBackend"
+    ]
+  },
   "windowsExample": {
     "schemaVersion": 1,
     "templateOnly": false,
@@ -92,6 +110,16 @@
       "path": "absolute-or-evidence-relative/libjsbradge_runtime.so",
       "sha256": "replace-with-real-64-char-sha256"
     },
+    "apkRuntimeEntry": {
+      "apkPath": "absolute-or-evidence-relative/JsBradge.apk",
+      "apkSha256": "replace-with-real-apk-sha256",
+      "apkBytes": 12345678,
+      "path": "lib/arm64-v8a/libjsbradge_runtime.so",
+      "sizeBytes": 1234,
+      "sha256": "same-as-artifact.sha256",
+      "artifactSha256": "same-as-artifact.sha256",
+      "matchesRuntimeArtifact": true
+    },
     "startupDiagnostics": {
       "launchMode": "target-launch",
       "runtimeBackend": {
@@ -113,6 +141,55 @@
       "collectedBy": "tools/native-v8-target-evidence/collect-evidence.cjs",
       "collectedAt": "replace-with-collector-generated-iso-timestamp",
       "collectorCommand": "node tools/native-v8-target-evidence/collect-evidence.cjs --platform android ...",
+      "artifactSha256": "same-as-artifact.sha256",
+      "startupLogSha256": "replace-with-real-startup-log-sha256",
+      "startupLogBytes": 1234
+    }
+  },
+  "puertsBackendV8Example": {
+    "schemaVersion": 1,
+    "templateOnly": false,
+    "platform": "windows",
+    "artifactKind": "gdextension-dynamic-library",
+    "buildCommand": "python -m SCons -C native/jsbradge_runtime platform=windows target=template_release runtime_variant=v8 v8_backend_root=D:\\third_party\\puerts-backend-v8\\v8_13.6.233.17",
+    "v8Sdk": {
+      "includeDir": "D:\\third_party\\puerts-backend-v8\\v8_13.6.233.17\\Inc",
+      "libDir": "D:\\third_party\\puerts-backend-v8\\v8_13.6.233.17\\Lib\\Win64",
+      "libs": [
+        "wee8"
+      ],
+      "targetArchitecture": "x64",
+      "provider": "puerts-backend-v8",
+      "version": "13.6.233.17",
+      "packageName": "v8_13.6.233.17",
+      "sourceUrl": "https://github.com/puerts/backend-v8/releases/download/V8_13.6.233.17__260113/v8_bin_13.6.233.17.tar.gz",
+      "temporaryThirdPartyBackend": true
+    },
+    "artifact": {
+      "path": "absolute-or-evidence-relative/jsbradge_runtime.dll",
+      "sha256": "replace-with-real-64-char-sha256"
+    },
+    "startupDiagnostics": {
+      "launchMode": "target-launch",
+      "runtimeBackend": {
+        "engine": "v8",
+        "runtimeKind": "embedded-js"
+      }
+    },
+    "tsDispatchSmoke": {
+      "ok": true,
+      "event": "basketball-shoot",
+      "observedTsHandler": "BasketballController.onPointerPressed"
+    },
+    "logEvidence": {
+      "startupLogPath": "logs/jsbradge-v8-startup.log",
+      "summaryLine": "[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js v8=enabled"
+    },
+    "sourceAudit": {
+      "schemaVersion": 1,
+      "collectedBy": "tools/native-v8-target-evidence/collect-evidence.cjs",
+      "collectedAt": "replace-with-collector-generated-iso-timestamp",
+      "collectorCommand": "node tools/native-v8-target-evidence/collect-evidence.cjs --platform windows --v8-backend-root ...",
       "artifactSha256": "same-as-artifact.sha256",
       "startupLogSha256": "replace-with-real-startup-log-sha256",
       "startupLogBytes": 1234

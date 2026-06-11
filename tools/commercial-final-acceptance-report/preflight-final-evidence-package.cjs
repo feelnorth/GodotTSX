@@ -38,17 +38,16 @@ const nativeRuntimeBackendImplementation = {
 const requirements = [
   {
     id: "native-runtime-backend-dependencies",
-    inputs: [
-      "JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS",
-    ],
+    inputs: [],
     optionalInputs: [
+      "JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS",
       "JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_REPORT_DIR",
     ],
     commands: [
       "npm run generate:native-runtime-backend-dependencies",
       "npm run validate:native-runtime-backend-dependencies-closed",
     ],
-    acceptanceCriterion: "V8/JSC 依赖可被扫描器发现；V8 必须包含 v8.h、libplatform.h、Windows x64 可链接库和 Android arm64-v8a 可链接库；JSC 包含 JavaScriptCore framework/header 证据。",
+    acceptanceCriterion: "V8/JSC 依赖可被扫描器发现；V8 可由 Puerts backend-v8 固定包或显式 SDK 提供 v8.h、v8-inspector.h、libplatform.h、Windows x64 可链接库和 Android arm64-v8a 可链接库；JSC 可由 Apple system JavaScriptCore framework 链接规则或显式 framework/header 证据提供。",
   },
   {
     id: "native-v8-target-evidence",
@@ -123,6 +122,15 @@ if (result.ok) {
 console.error("最终商业证据预检未通过。");
 for (const group of result.groups) {
   console.error(`- ${group.id}=${group.status}`);
+  for (const input of group.inputs || []) {
+    if (input.ok && input.inputIntake) {
+      console.error(`  - 输入投递目录：${input.name}`);
+      console.error(`    投递目录状态：期望 ${formatList(input.inputIntake.expectedEvidenceFiles)}；已有 ${formatList(input.inputIntake.presentEvidenceFiles)}；缺少 ${formatList(input.inputIntake.missingEvidenceFiles)}`);
+      if (input.inputIntake.strictClosureCommand) {
+        console.error(`    严格闭合命令：${input.inputIntake.strictClosureCommand}`);
+      }
+    }
+  }
   for (const missing of group.missingInputs) {
     console.error(`  - 缺少或路径不可用：${missing.name}`);
     console.error(`    当前值：${missing.value || "(empty)"}`);
@@ -204,6 +212,7 @@ function inspectInput(name, required) {
   const suggestedValue = bootstrapSuggestedEnvironment[name] || "";
   const suggestedPaths = splitInputPaths(suggestedValue);
   const suggestedExistingPaths = suggestedPaths.filter(item => fs.existsSync(resolveMaybeRelative(item)));
+  const inputIntake = inspectSuggestedIntake(parts);
   const suggestedIntake = inspectSuggestedIntake(suggestedPaths);
   const suggestedDoctor = inspectSuggestedDoctor(name);
   return {
@@ -218,6 +227,7 @@ function inspectInput(name, required) {
     suggestedValueExists: suggestedPaths.length > 0 && suggestedExistingPaths.length === suggestedPaths.length,
     suggestedPaths,
     suggestedExistingPaths,
+    inputIntake,
     suggestedIntake,
     suggestedDoctor,
   };
@@ -378,8 +388,8 @@ function renderMarkdown(report) {
     "",
     `预检通过：${report.ok ? "是" : "否"}`,
     "",
-    "| 证据组 | 状态 | 缺失必填输入 | 建议值 | 可选输入 | 验收标准 |",
-    "| --- | --- | --- | --- | --- | --- |",
+    "| 证据组 | 状态 | 缺失必填输入 | 建议值 | 投递目录状态 | 可选输入 | 验收标准 |",
+    "| --- | --- | --- | --- | --- | --- | --- |",
     ...report.groups.map(group => {
       const missing = group.missingInputs.map(input => input.name).join("<br>") || "无";
       const suggestions = group.missingInputs
@@ -388,8 +398,12 @@ function renderMarkdown(report) {
           : "")
         .filter(Boolean)
         .join("<br><br>") || "无";
+      const intakeStatus = group.inputs
+        .map(renderInputIntakeMarkdown)
+        .filter(Boolean)
+        .join("<br><br>") || "无";
       const optional = (group.optionalInputs || []).map(input => input.name).join("<br>") || "无";
-      return `| \`${group.id}\` | ${group.status} | ${missing} | ${suggestions} | ${optional} | ${group.acceptanceCriterion} |`;
+      return `| \`${group.id}\` | ${group.status} | ${missing} | ${suggestions} | ${intakeStatus} | ${optional} | ${group.acceptanceCriterion} |`;
     }),
     "",
     "## 下一步命令",
@@ -409,6 +423,20 @@ function renderMarkdown(report) {
     `- PowerShell 脚本：\`${report.nextActionPlan.files.powershell}\``,
     "",
   ].join("\n");
+}
+
+function renderInputIntakeMarkdown(input) {
+  if (!input || !input.inputIntake) {
+    return "";
+  }
+  const lines = [
+    `${input.name}`,
+    `投递目录状态：期望 ${formatList(input.inputIntake.expectedEvidenceFiles)}；已有 ${formatList(input.inputIntake.presentEvidenceFiles)}；缺少 ${formatList(input.inputIntake.missingEvidenceFiles)}`,
+  ];
+  if (input.inputIntake.strictClosureCommand) {
+    lines.push(`严格闭合命令：\`${input.inputIntake.strictClosureCommand}\``);
+  }
+  return lines.join("<br>");
 }
 
 function renderSuggestionMarkdown(input) {

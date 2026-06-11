@@ -57,6 +57,8 @@ assert.match(bridgeRuntime, /JavaScriptBridge/);
 assert.match(bridgeRuntime, /create_callback/);
 assert.match(bridgeRuntime, /__jsbradgeDispatchJson/);
 assert.match(bridgeRuntime, /window\["__jsbradgeDispatchJson"\]\s*=/);
+assert.match(bridgeRuntime, /BridgeRuntime\.web_dispatcher_skipped_non_web/);
+assert.doesNotMatch(bridgeRuntime, /BridgeRuntime\.web_window_missing/);
 assert.match(bridgeRuntime, /_api_handles\["Input"\]\s*=\s*Input/);
 assert.match(bridgeRuntime, /_api_handles\["Engine"\]\s*=\s*Engine/);
 assert.match(bridgeRuntime, /if handle == "Input":[\s\S]*?return Input/);

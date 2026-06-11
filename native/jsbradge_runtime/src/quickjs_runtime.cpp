@@ -2,12 +2,37 @@
 
 #include <godot_cpp/classes/json.hpp>
 
+#include <cstring>
+
 namespace godot {
+
+namespace {
+
+JSValue jsbradge_quickjs_bridge_call_json(JSContext *ctx, JSValueConst _this_val, int argc, JSValueConst *argv) {
+  (void)_this_val;
+  QuickJsRuntime *runtime = static_cast<QuickJsRuntime *>(JS_GetContextOpaque(ctx));
+  if (runtime == nullptr || argc < 1) {
+    const char *error_json = "{\"ok\":false,\"errorCode\":\"native_bridge_callback_missing\"}";
+    return JS_ParseJSON(ctx, error_json, strlen(error_json), "<jsbradge-bridge-error>");
+  }
+  const char *request_text = JS_ToCString(ctx, argv[0]);
+  Dictionary result = runtime->dispatch_bridge_call_json(request_text == nullptr ? String("{}") : String(request_text));
+  JS_FreeCString(ctx, request_text);
+  const String result_json = JSON::stringify(result);
+  CharString result_utf8 = result_json.utf8();
+  return JS_ParseJSON(ctx, result_utf8.get_data(), result_utf8.length(), "<jsbradge-bridge-result>");
+}
+
+} // namespace
 
 QuickJsRuntime::QuickJsRuntime() = default;
 
 QuickJsRuntime::~QuickJsRuntime() {
   dispose();
+}
+
+void QuickJsRuntime::set_bridge_dispatcher(NativeJsBridgeDispatcher *dispatcher) {
+  bridge_dispatcher = dispatcher;
 }
 
 bool QuickJsRuntime::initialize() {
@@ -27,6 +52,14 @@ bool QuickJsRuntime::initialize() {
   if (debug_hook_enabled) {
     JS_SetDebugHook(runtime, &QuickJsRuntime::handle_debug_hook, this);
   }
+  JS_SetContextOpaque(context, this);
+  JSValue global = JS_GetGlobalObject(context);
+  JS_SetPropertyStr(
+      context,
+      global,
+      "__jsbradgeNativeBridgeCallJson",
+      JS_NewCFunction(context, jsbradge_quickjs_bridge_call_json, "__jsbradgeNativeBridgeCallJson", 1));
+  JS_FreeValue(context, global);
   inject_console_capture();
   return true;
 }
@@ -69,6 +102,7 @@ String QuickJsRuntime::evaluate(const String &source, const String &filename) {
     JS_FreeValue(context, value);
     return result;
   }
+  drain_pending_jobs();
   const char *text = JS_ToCString(context, value);
   String result = text == nullptr ? "" : String(text);
   JS_FreeCString(context, text);
@@ -101,6 +135,7 @@ Dictionary QuickJsRuntime::call_function(const String &function_name, const Dict
 
   JSValue argv[1] = { json };
   JSValue call_result = JS_Call(context, function, global, 1, argv);
+  drain_pending_jobs();
   JS_FreeValue(context, json);
   JS_FreeValue(context, function);
   JS_FreeValue(context, global);
@@ -128,6 +163,26 @@ Dictionary QuickJsRuntime::call_function(const String &function_name, const Dict
   result["ok"] = true;
   result["value"] = value;
   return result;
+}
+
+Dictionary QuickJsRuntime::dispatch_bridge_call_json(const String &request_json) {
+  Variant parsed = JSON::parse_string(request_json);
+  if (parsed.get_type() != Variant::DICTIONARY) {
+    return make_error("native_bridge_request_invalid", "Native bridge request must be a JSON object.");
+  }
+  Dictionary request = parsed;
+  const String op = String(request.get("op", ""));
+  Dictionary params;
+  if (request.has("params") && Variant(request["params"]).get_type() == Variant::DICTIONARY) {
+    params = request["params"];
+  }
+  if (op.is_empty()) {
+    return make_error("native_bridge_op_missing", "Native bridge request op is required.");
+  }
+  if (bridge_dispatcher == nullptr) {
+    return make_error("native_bridge_dispatcher_missing", "Native bridge dispatcher is not installed.", op);
+  }
+  return bridge_dispatcher->dispatch_api_call(op, params);
 }
 
 Dictionary QuickJsRuntime::set_global_json(const String &name, const Dictionary &value) {
@@ -1127,6 +1182,15 @@ Dictionary QuickJsRuntime::json_to_dictionary(const String &value) const {
   Dictionary wrapped;
   wrapped["value"] = parsed;
   return wrapped;
+}
+
+void QuickJsRuntime::drain_pending_jobs() {
+  if (runtime == nullptr) {
+    return;
+  }
+  JSContext *job_context = nullptr;
+  while (JS_ExecutePendingJob(runtime, &job_context) > 0) {
+  }
 }
 
 } // namespace godot

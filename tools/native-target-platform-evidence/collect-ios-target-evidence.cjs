@@ -4,6 +4,10 @@
 const childProcess = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
+const {
+  renderTargetEvidenceDiagnosticsText,
+  writeTargetEvidenceDiagnostics,
+} = require("../native-target-evidence-diagnostics.cjs");
 
 const root = path.resolve(__dirname, "..", "..");
 const defaultProject = path.join(root, "godot-js-bridge-demo");
@@ -21,6 +25,7 @@ function main() {
     const diagnostics = createIosTargetCollectionDiagnostics({
       artifactPath: path.resolve(root, artifactInput),
       launchCommand: launchCommandInput,
+      outputDir,
     });
     const artifact = requireExistingFile(artifactInput, "--artifact", diagnostics);
     const launchCommand = requireString(launchCommandInput, "--launch-command", diagnostics);
@@ -129,22 +134,26 @@ function parseArgs(args) {
 }
 
 function createIosTargetCollectionDiagnostics(input) {
-  return [
-    "Native iOS target collection diagnostics",
-    `artifact=${fileExists(input.artifactPath) ? "exists" : "missing"} ${input.artifactPath}`,
-    `launch command=${describeLaunchCommand(input.launchCommand)} ${input.launchCommand || "(empty)"}`,
-    `JSBRADGE_IOS_TARGET_RUNNER=${process.env.JSBRADGE_IOS_TARGET_RUNNER || "(empty)"}`,
-    "runtimeBackend=quickjs-ng",
-    "runtimeKind=embedded-js",
-    "targetArchitecture=arm64",
-    "TS smoke=basketball-shoot handler=BasketballController.onPointerPressed",
-    "next=npm run collect:native-target-ios-evidence",
-  ].join("\n");
+  return {
+    generatedBy: "tools/native-target-platform-evidence/collect-ios-target-evidence.cjs",
+    fileBaseName: "ios-target-diagnostics",
+    title: "Native iOS target collection diagnostics",
+    platform: "ios",
+    artifactPath: input.artifactPath,
+    launchCommand: input.launchCommand,
+    outputDir: input.outputDir,
+    runnerEnvName: "JSBRADGE_IOS_TARGET_RUNNER",
+    runtimeBackend: "quickjs-ng",
+    runtimeKind: "embedded-js",
+    targetArchitecture: "arm64",
+    nextCommand: "npm run collect:native-target-ios-evidence",
+  };
 }
 
 function requireString(value, label, diagnostics) {
   if (typeof value !== "string" || value.trim() === "") {
-    throw new Error(diagnostics || `${label} must be provided.`);
+    if (diagnostics) failWithDiagnostics(diagnostics, "missing_required_option");
+    throw new Error(`${label} must be provided.`);
   }
   return value;
 }
@@ -152,19 +161,20 @@ function requireString(value, label, diagnostics) {
 function requireExistingFile(filePath, label, diagnostics) {
   const resolved = path.resolve(root, filePath);
   if (!fileExists(resolved)) {
-    throw new Error(diagnostics || `${label} not found: ${filePath}`);
+    if (diagnostics) failWithDiagnostics(diagnostics, label === "--launch-command" ? "missing_launch_command" : "missing_artifact");
+    throw new Error(`${label} not found: ${filePath}`);
   }
   return resolved;
 }
 
-function fileExists(filePath) {
-  return fs.existsSync(filePath) && fs.statSync(filePath).isFile();
+function failWithDiagnostics(diagnostics, reason) {
+  const report = { ...diagnostics, reason };
+  writeTargetEvidenceDiagnostics(report);
+  throw new Error(renderTargetEvidenceDiagnosticsText(report));
 }
 
-function describeLaunchCommand(command) {
-  if (typeof command !== "string" || command.trim() === "") return "missing";
-  if (isCommandName(command)) return "command-name";
-  return fileExists(path.resolve(root, command)) ? "exists" : "missing";
+function fileExists(filePath) {
+  return fs.existsSync(filePath) && fs.statSync(filePath).isFile();
 }
 
 function isCommandName(command) {

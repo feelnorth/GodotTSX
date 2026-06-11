@@ -4,6 +4,7 @@
 const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
+const { buildMiniGameJsResources } = require("../build-minigame-js-resources/build-minigame-js-resources.cjs");
 
 main();
 
@@ -16,6 +17,7 @@ function main() {
     const engine = requireChoice(options.engine || "quickjs-ng", ["quickjs-ng", "v8"], "--engine");
     const configuration = requireChoice(options.configuration || "release", ["debug", "release"], "--configuration");
     const arch = options.arch || defaultArch(platform);
+    const nativeTargetSmoke = options.nativeTargetSmoke === true;
 
     const resolvedOutputDir = path.resolve(outputDir);
     const contract = createArtifactContract({ project, outputDir: resolvedOutputDir, platform, engine, configuration, arch });
@@ -28,6 +30,12 @@ function main() {
     fs.mkdirSync(path.dirname(contract.activeArtifact), { recursive: true });
     fs.copyFileSync(contract.sourceArtifact, contract.activeArtifact);
     fs.copyFileSync(contract.sourceGdextension, contract.stagedGdextension);
+    if (projectNeedsPuertsBasketballBundle(resolvedOutputDir)) {
+      stagePuertsBasketballBundle({ root: path.resolve(__dirname, "..", ".."), outputDir: resolvedOutputDir });
+    }
+    if (nativeTargetSmoke) {
+      enableNativeTargetSmoke(resolvedOutputDir);
+    }
 
     const manifest = {
       schemaVersion: 1,
@@ -39,6 +47,7 @@ function main() {
       selectionPolicy: "no-fallback",
       fallbackAllowed: false,
       fallbackApplied: false,
+      nativeTargetSmoke,
       sourceArtifact: normalize(relative(project, contract.sourceArtifact)),
       activeArtifact: normalize(relative(outputDir, contract.activeArtifact)),
       gdextension: normalize(relative(outputDir, contract.stagedGdextension)),
@@ -82,6 +91,9 @@ function parseArgs(args) {
       case "--arch":
         options.arch = next;
         index += 1;
+        break;
+      case "--native-target-smoke":
+        options.nativeTargetSmoke = true;
         break;
       default:
         if (arg.startsWith("--")) {
@@ -133,6 +145,72 @@ function createArtifactContract({ project, outputDir, platform, engine, configur
     sourceArtifact: path.join(project, sourceRelative),
     activeArtifact: path.join(outputDir, activeRelative),
   };
+}
+
+function stagePuertsBasketballBundle({ root, outputDir }) {
+  const bundleDir = path.join(outputDir, "native-js", "puerts-basketball");
+  const sourceManifestPath = path.join(root, "sample-game", "puerts-basketball", "jsbradge.bundle.json");
+  const sourceManifest = JSON.parse(fs.readFileSync(sourceManifestPath, "utf8"));
+  const reusableResourceDir = findReusablePuertsBasketballResources(root);
+  if (reusableResourceDir) {
+    fs.rmSync(bundleDir, { recursive: true, force: true });
+    fs.cpSync(reusableResourceDir, bundleDir, { recursive: true });
+  } else {
+    buildMiniGameJsResources({
+      root,
+      sourceDir: "sample-game/puerts-basketball",
+      outputDir: bundleDir,
+      commercial: true,
+    });
+  }
+  const manifest = {
+    ...sourceManifest,
+    runtimeContract: sourceManifest.runtimeContract || "jsbradge-jsenv-v1",
+    supportedBackends: Array.from(new Set([...(sourceManifest.supportedBackends || []), "quickjs-ng", "v8"])),
+    businessLogicOwner: "typescript",
+  };
+  fs.writeFileSync(path.join(bundleDir, "jsbradge.bundle.json"), `${JSON.stringify(manifest, null, 2)}\n`, "utf8");
+}
+
+function findReusablePuertsBasketballResources(root) {
+  const candidates = [
+    path.join(root, "godot-js-bridge-demo", "build", "wechatgame", "puerts_minigame_js_resources"),
+    path.join(root, "godot-js-bridge-demo", "build", "douyingame", "puerts_minigame_js_resources"),
+    path.join(root, ".generated-checks", "basketball-local-ts-first"),
+  ];
+  return candidates.find(candidate => {
+    if (!fs.existsSync(candidate) || !fs.statSync(candidate).isDirectory()) {
+      return false;
+    }
+    return [
+      "entry.js",
+      "JSGameManager.js",
+      "JSBallBehaviour.js",
+      path.join("Base", "godot.js"),
+    ].every(relativePath => fs.existsSync(path.join(candidate, relativePath)));
+  }) || "";
+}
+
+function projectNeedsPuertsBasketballBundle(outputDir) {
+  const scenePath = path.join(outputDir, "scenes", "basketball", "basketball_demo.tscn");
+  if (!fs.existsSync(scenePath) || !fs.statSync(scenePath).isFile()) {
+    return false;
+  }
+  const scene = fs.readFileSync(scenePath, "utf8");
+  return /JsScriptComponent/.test(scene) || /native-js\/puerts-basketball\/jsbradge\.bundle\.json/.test(scene);
+}
+
+function enableNativeTargetSmoke(outputDir) {
+  const projectFile = path.join(outputDir, "project.godot");
+  let source = fs.readFileSync(projectFile, "utf8");
+  if (!/\[jsbradge\]/.test(source)) {
+    source += "\n[jsbradge]\n\nnative_target_smoke=true\n";
+  } else if (!/^native_target_smoke=/m.test(source)) {
+    source = source.replace(/\[jsbradge\]\r?\n/, "[jsbradge]\n\nnative_target_smoke=true\n");
+  } else {
+    source = source.replace(/^native_target_smoke=.*$/m, "native_target_smoke=true");
+  }
+  fs.writeFileSync(projectFile, source, "utf8");
 }
 
 function defaultArch(platform) {

@@ -6,10 +6,11 @@
 
 必须同时提供 Windows 和 Android 两个平台的证据：
 
-- V8 SDK include 目录，且包含 `v8.h` 与 `libplatform.h`。
+- V8 SDK include 目录，且包含 `v8.h`、`v8-inspector.h`，以及 `libplatform.h` 或 `libplatform/libplatform.h`。
 - V8 SDK lib 目录和参与链接的库名，并在证据中填写 `v8Sdk.targetArchitecture`。
 - Windows 证据必须使用 `v8Sdk.targetArchitecture=x64`，且 lib 目录应指向 `win64` / `x64` 目录，不能使用 `win32` / `x86` V8 SDK。
 - Android 证据必须使用 `v8Sdk.targetArchitecture=arm64-v8a`，且 lib 目录应指向 `android/arm64-v8a`、`android/arm64` 或 `android/aarch64` 目录。
+- Android 目标 APK 必须包含 `lib/arm64-v8a/libjsbradge_runtime.so`；证据 JSON 必须写入 `apkRuntimeEntry.apkPath`、`apkRuntimeEntry.apkSha256`、`apkRuntimeEntry.apkBytes`、`apkRuntimeEntry.path`、`apkRuntimeEntry.sha256`、`apkRuntimeEntry.artifactSha256` 和 `apkRuntimeEntry.matchesRuntimeArtifact`，验证器会重新读取 APK 并比对 APK 本体 hash、entry hash 与 artifact hash；只存在项目目录里的 `.so` 不能作为 Android 目标运行证据。
 - 使用 V8 参数构建出的 native runtime artifact。
 - artifact SHA256。
 - 目标启动日志，且日志中明确 `runtimeBackend=v8`、`runtimeKind=embedded-js`。
@@ -31,15 +32,51 @@ npm run validate:native-v8-target-evidence -- path\to\v8-evidence-dir
 
 证据目录可以包含 `windows.json` 和 `android.json`。字段格式参考 `docs/project/native-v8-target-evidence-template.json`。
 
-## 证据采集命令
+## 普通 V8 SDK 采集
 
 真实目标启动后，优先用采集器生成 evidence JSON，再交给校验器闭合：
 
 ```powershell
 npm run collect:native-v8-target-evidence -- --platform windows --artifact path\to\jsbradge_runtime.dll --startup-log path\to\v8-startup.log --v8-include-dir path\to\v8\include --v8-lib-dir path\to\v8\win64\lib --v8-libs v8.dll.lib --target-architecture x64 --build-command "python -m SCons -C native/jsbradge_runtime platform=windows target=template_release runtime_variant=v8 v8_include_dir=... v8_lib_dir=... v8_libs=v8.dll.lib" --output-dir path\to\v8-evidence
-npm run collect:native-v8-target-evidence -- --platform android --artifact path\to\libjsbradge_runtime.so --startup-log path\to\v8-startup.log --v8-include-dir path\to\v8\include --v8-lib-dir path\to\v8\android\arm64-v8a --v8-libs v8_monolith --target-architecture arm64-v8a --build-command "python -m SCons -C native/jsbradge_runtime platform=android arch=arm64 target=template_release runtime_variant=v8 v8_include_dir=... v8_lib_dir=... v8_libs=v8_monolith" --output-dir path\to\v8-evidence
+npm run collect:native-v8-target-evidence -- --platform android --artifact path\to\libjsbradge_runtime.so --apk path\to\JsBradge.apk --startup-log path\to\v8-startup.log --v8-include-dir path\to\v8\include --v8-lib-dir path\to\v8\android\arm64-v8a --v8-libs v8_monolith --target-architecture arm64-v8a --build-command "python -m SCons -C native/jsbradge_runtime platform=android arch=arm64 target=template_release runtime_variant=v8 v8_include_dir=... v8_lib_dir=... v8_libs=v8_monolith" --output-dir path\to\v8-evidence
 npm run validate:native-v8-target-evidence -- path\to\v8-evidence
 ```
+
+## Puerts backend-v8 临时接入
+
+在 JsBradge 自己编译并托管 V8 SDK 之前，可以使用 Puerts `backend-v8` release 包作为真实 V8 后端测试源。该包必须按临时第三方依赖处理，证据中必须保留 `provider=puerts-backend-v8`、`sourceUrl`、`version`、`packageName` 和 `temporaryThirdPartyBackend=true`，不得声明为 JsBradge 自有 SDK。
+
+Puerts 当前参考包：
+
+```text
+https://github.com/puerts/backend-v8/releases/download/V8_13.6.233.17__260113/v8_bin_13.6.233.17.tar.gz
+```
+
+解压后的包根目录形如 `v8_13.6.233.17`，JsBradge 支持直接传入该根目录：
+
+```powershell
+$env:JSBRADGE_V8_BACKEND_ROOT="D:\third_party\puerts-backend-v8\v8_13.6.233.17"
+python -m SCons -C native/jsbradge_runtime platform=windows target=template_release runtime_variant=v8 v8_backend_root=$env:JSBRADGE_V8_BACKEND_ROOT
+python -m SCons -C native/jsbradge_runtime platform=android arch=arm64 target=template_release runtime_variant=v8 v8_backend_root=$env:JSBRADGE_V8_BACKEND_ROOT
+```
+
+采集 evidence 时也可以直接使用包根目录：
+
+```powershell
+npm run collect:native-v8-target-evidence -- --platform windows --artifact path\to\jsbradge_runtime.dll --startup-log path\to\v8-startup.log --v8-backend-root D:\third_party\puerts-backend-v8\v8_13.6.233.17 --target-architecture x64 --build-command "python -m SCons -C native/jsbradge_runtime platform=windows target=template_release runtime_variant=v8 v8_backend_root=D:\third_party\puerts-backend-v8\v8_13.6.233.17" --output-dir path\to\v8-evidence
+npm run collect:native-v8-target-evidence -- --platform android --artifact path\to\libjsbradge_runtime.so --apk path\to\JsBradge.apk --startup-log path\to\v8-startup.log --v8-backend-root D:\third_party\puerts-backend-v8\v8_13.6.233.17 --target-architecture arm64-v8a --build-command "python -m SCons -C native/jsbradge_runtime platform=android arch=arm64 target=template_release runtime_variant=v8 v8_backend_root=D:\third_party\puerts-backend-v8\v8_13.6.233.17" --output-dir path\to\v8-evidence
+```
+
+该模式会自动推导：
+
+- include：`Inc`
+- Windows x64 lib：`Lib/Win64/wee8.lib`
+- Android arm64-v8a lib：`Lib/Android/arm64-v8a/libwee8.a`
+- 链接库名：`wee8`
+
+如果 `wee8.lib` 或 `libwee8.a` 没有携带 Puerts provider 来源字段，校验器会拒绝该证据。这样可以保证临时复用 Puerts 后端时仍然保留真实依赖边界，后续切换为 JsBradge 自己托管的 V8 SDK 时也能明确对比差异。
+
+## 启动日志要求
 
 启动日志必须包含两类商业证据行：
 

@@ -204,6 +204,8 @@ void JsBradgeScript::set_source_path(const String &path) { source_path = path; }
 
 String JsBradgeScript::get_source_path() const { return source_path; }
 
+void JsBradgeScript::set_source_code(const String &code) { _set_source_code(code); }
+
 JsBradgeScriptMetadata JsBradgeScript::get_metadata() const { return metadata; }
 
 Dictionary JsBradgeScript::get_source_member_lines() const {

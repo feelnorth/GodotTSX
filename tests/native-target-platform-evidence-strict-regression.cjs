@@ -18,13 +18,20 @@ assert.equal(
 );
 assert.ok(fs.existsSync(strictGate), "native target platform strict evidence gate must exist.");
 
-const currentResult = runStrictGate({});
+const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-target-strict-"));
+const emptyEvidenceDir = path.join(tmpRoot, "empty-evidence");
+const strictReportDir = path.join(tmpRoot, "strict-reports");
+fs.mkdirSync(emptyEvidenceDir, { recursive: true });
+
+const currentResult = runStrictGate({
+  JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR: emptyEvidenceDir,
+  JSBRADGE_NATIVE_TARGET_EVIDENCE_REPORT_DIR: strictReportDir,
+});
 assert.notEqual(currentResult.status, 0, "strict native target evidence gate must fail without iOS/macOS evidence.");
 assert.match(`${currentResult.stdout}\n${currentResult.stderr}`, /Native target platform evidence is not closed/);
 assert.match(`${currentResult.stdout}\n${currentResult.stderr}`, /ios/);
 assert.match(`${currentResult.stdout}\n${currentResult.stderr}`, /macos/);
 
-const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-target-strict-"));
 const evidenceDir = path.join(tmpRoot, "evidence");
 fs.mkdirSync(evidenceDir, { recursive: true });
 const startupSummaryLine = "[jsbradge-startup-summary] runtimeBackend=quickjs-ng runtimeKind=embedded-js";
@@ -73,6 +80,7 @@ writeJson(path.join(evidenceDir, "macos.json"), evidence({
 
 const closedResult = runStrictGate({
   JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR: evidenceDir,
+  JSBRADGE_NATIVE_TARGET_EVIDENCE_REPORT_DIR: strictReportDir,
 });
 assert.equal(closedResult.status, 0, closedResult.stderr || closedResult.stdout);
 assert.match(closedResult.stdout, /Native target platform evidence is closed/);
@@ -91,6 +99,7 @@ function evidence(options) {
       path: options.artifactPath,
       sha256: options.artifactSha256,
     },
+    packagedExecutable: packagedExecutable(options.platform),
     startupDiagnostics: {
       launchMode: "target-launch",
       runtimeBackend: {
@@ -122,6 +131,18 @@ function evidence(options) {
       startupLogSha256: sha256File(options.startupLogPath),
       startupLogBytes: fs.statSync(options.startupLogPath).size,
     },
+  };
+}
+
+function packagedExecutable(platform) {
+  const bytes = platform === "ios"
+    ? machoThin(0x0100000c)
+    : machoFat([0x01000007, 0x0100000c]);
+  return {
+    path: platform === "ios" ? "Payload/JsBradge.app/JsBradge" : "JsBradge.app/Contents/MacOS/JsBradge",
+    sha256: crypto.createHash("sha256").update(bytes).digest("hex"),
+    sizeBytes: bytes.length,
+    architectures: platform === "ios" ? ["arm64"] : ["x64", "arm64"],
   };
 }
 

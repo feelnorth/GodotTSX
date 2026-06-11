@@ -1,6 +1,8 @@
 extends Node
 class_name JsScriptComponent
 
+const NATIVE_RUNTIME_SELECTION_PATH := "res://addons/jsbradge_runtime/native-runtime-selection.json"
+
 @export var runtime_path: NodePath = NodePath("/root/Main/JsBradgeRuntime")
 @export var target_node_path: NodePath = NodePath("..")
 @export_file("*.json") var bundle_manifest_path := "" # @export var bundle_manifest_path
@@ -45,14 +47,23 @@ func _start_js_component() -> void:
 	if object_handle == "":
 		object_handle = "js_component_%s_%d" % [String(_target.name).replace(" ", "_"), _target.get_instance_id()]
 	var manifest := _load_manifest(bundle_manifest_path) if bundle_manifest_path != "" else {}
+	if not manifest.is_empty():
+		manifest["manifestPath"] = bundle_manifest_path
+	var runtime_options := _load_native_runtime_selection_options()
+	runtime_options["bundleName"] = String(manifest.get("name", js_class_name))
+	if runtime_options.has("requestedEngine"):
+		manifest["requestedEngine"] = runtime_options["requestedEngine"]
+	if runtime_options.has("runtimePlatform"):
+		manifest["runtimePlatform"] = runtime_options["runtimePlatform"]
 	if _runtime.has_method("initialize_runtime"):
-		_runtime.initialize_runtime({ "bundleName": String(manifest.get("name", js_class_name)) })
+		_runtime.initialize_runtime(runtime_options)
 	if not manifest.is_empty() and _runtime.has_method("load_bundle_manifest"):
 		_runtime.load_bundle_manifest(manifest)
 	_started = true
 	_dispatch("godot.behaviour.start", {
 		"className": js_class_name,
 		"handle": object_handle,
+		"object": _make_object_ref(),
 		"nodePath": String(_target.get_path())
 	})
 
@@ -90,3 +101,21 @@ func _load_manifest(path: String) -> Dictionary:
 	if typeof(parsed) == TYPE_DICTIONARY:
 		return parsed
 	return {}
+
+
+func _load_native_runtime_selection_options() -> Dictionary:
+	var selection := _load_manifest(NATIVE_RUNTIME_SELECTION_PATH)
+	var options := {}
+	if selection.has("engine"):
+		options["requestedEngine"] = String(selection.get("engine", ""))
+	if selection.has("platform"):
+		options["runtimePlatform"] = String(selection.get("platform", ""))
+	return options
+
+
+func _make_object_ref() -> Dictionary:
+	return {
+		"__godotType": "ObjectRef",
+		"handle": object_handle,
+		"className": _target.get_class()
+	}

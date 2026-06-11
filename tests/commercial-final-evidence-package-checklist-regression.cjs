@@ -60,7 +60,8 @@ assert.equal(manualRecheckGroup.strictClosureCommand, "npm run test:commercial-f
 assert.match(manualRecheckGroup.acceptanceCriterion, /人工复核清单/);
 
 const dependencyGroup = checklist.requiredEvidenceGroups.find(group => group.id === "native-runtime-backend-dependencies");
-assert.ok(dependencyGroup.requiredInputs.includes("JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS"));
+assert.deepEqual(dependencyGroup.requiredInputs, []);
+assert.ok(dependencyGroup.optionalInputs.includes("JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS"));
 assert.ok(!dependencyGroup.requiredInputs.includes("JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_REPORT_DIR"));
 assert.ok(
   dependencyGroup.optionalInputs.includes("JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_REPORT_DIR"),
@@ -68,10 +69,13 @@ assert.ok(
 );
 assert.equal(dependencyGroup.strictClosureCommand, "npm run validate:native-runtime-backend-dependencies-closed");
 assert.match(dependencyGroup.acceptanceCriterion, /V8\/JSC/);
+assert.match(dependencyGroup.acceptanceCriterion, /v8-inspector\.h/);
+assert.match(dependencyGroup.acceptanceCriterion, /wee8/);
+assert.match(dependencyGroup.acceptanceCriterion, /temporaryThirdPartyBackend/);
 assert.match(dependencyGroup.acceptanceCriterion, /Windows x64/);
 assert.match(dependencyGroup.acceptanceCriterion, /Android arm64-v8a/);
 assert.match(dependencyGroup.acceptanceCriterion, /COFF\/PE/);
-assert.match(dependencyGroup.acceptanceCriterion, /Mach-O/);
+assert.match(dependencyGroup.acceptanceCriterion, /Apple system JavaScriptCore framework/);
 
 const implementationGroup = checklist.requiredEvidenceGroups.find(group => group.id === "native-runtime-backend-implementation");
 assert.ok(implementationGroup.requiredInputs.includes(".generated-checks/native-runtime-backend-implementation/native-runtime-backend-implementation.json#/finalCommercialImplementationClosed"));
@@ -98,6 +102,7 @@ assert.match(v8Group.acceptanceCriterion, /basketball-shoot/);
 assert.match(v8Group.acceptanceCriterion, /BasketballController\.onPointerPressed/);
 assert.match(v8Group.acceptanceCriterion, /COFF\/PE/);
 assert.match(v8Group.acceptanceCriterion, /ar\/ELF/);
+assert.match(v8Group.acceptanceCriterion, /lib\/arm64-v8a\/libjsbradge_runtime\.so/);
 assert.match(v8Group.acceptanceCriterion, /sourceAudit/);
 assert.match(v8Group.acceptanceCriterion, /sourceAudit\.collectorCommand/);
 assert.match(v8Group.acceptanceCriterion, /node tools\/native-v8-target-evidence\/collect-evidence\.cjs/);
@@ -166,6 +171,7 @@ assert.match(markdown, /targetArchitecture=arm64/);
 assert.match(markdown, /targetArchitecture=universal/);
 assert.match(markdown, /COFF\/PE/);
 assert.match(markdown, /ar\/ELF/);
+assert.match(markdown, /lib\/arm64-v8a\/libjsbradge_runtime\.so/);
 assert.match(markdown, /\.app/);
 assert.match(markdown, /Mach-O/);
 assert.match(markdown, /npm run preflight:commercial-final-evidence-package/);

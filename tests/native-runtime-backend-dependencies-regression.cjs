@@ -21,7 +21,7 @@ assert.equal(
 );
 assert.equal(
   packageJson.scripts["test:native-runtime-backend-dependencies"],
-  "node tools/native-runtime-backend-dependencies/scan-native-runtime-backend-dependencies.cjs && node tools/native-runtime-backend-dependencies/scan-native-runtime-backend-dependencies.cjs --check && node tests/native-runtime-backend-dependencies-regression.cjs && node tests/native-runtime-backend-dependencies-strict-regression.cjs",
+  "npm run bootstrap:puerts-v8-backend && node tools/native-runtime-backend-dependencies/scan-native-runtime-backend-dependencies.cjs && node tools/native-runtime-backend-dependencies/scan-native-runtime-backend-dependencies.cjs --check && node tests/native-runtime-backend-dependencies-regression.cjs && node tests/native-runtime-backend-dependencies-strict-regression.cjs && npm run test:puerts-v8-backend-bootstrap",
 );
 assert.ok(fs.existsSync(scannerPath), "native runtime backend dependency scanner must exist");
 assert.ok(fs.existsSync(reportPath), "native runtime backend dependency JSON report must exist");
@@ -30,13 +30,20 @@ assert.ok(fs.existsSync(markdownPath), "native runtime backend dependency Markdo
 const report = JSON.parse(fs.readFileSync(reportPath, "utf8"));
 assert.equal(report.schemaVersion, 1);
 assert.equal(report.generatedBy, "tools/native-runtime-backend-dependencies/scan-native-runtime-backend-dependencies.cjs");
-assert.equal(report.finalCommercialDependencyClosed, false);
-assert.deepEqual(report.blockingMissingEngines, ["v8", "javascriptcore"]);
+assert.equal(report.finalCommercialDependencyClosed, true);
+assert.deepEqual(report.blockingMissingEngines, []);
 assert.ok(Array.isArray(report.scanRoots), "dependency report must expose scanned roots.");
 assert.deepEqual(report.scanRoots.filter(item => item.kind === "default-third-party").map(item => item.path), [
   "native/jsbradge_runtime/third_party",
 ]);
 assert.equal(report.scanRoots.find(item => item.kind === "default-third-party").exists, true);
+assert.ok(
+  report.scanRoots.some(item =>
+    item.kind === "puerts-backend-v8-bootstrap" &&
+    /(^|\/)\.third_party_cache\/puerts-backend-v8\/v8_13\.6\.233\.17$/.test(item.path) &&
+    item.exists === true),
+  "default dependency report must consume Puerts backend-v8 bootstrap evidence.",
+);
 
 assert.equal(report.engines["quickjs-ng"].dependencyStatus, "present");
 assert.equal(report.engines["quickjs-ng"].commercialDependencyReady, true);
@@ -45,14 +52,34 @@ assert.match(report.engines["quickjs-ng"].evidence.sources.join("\n"), /quickjs\
 assertEvidenceDetail(report.engines["quickjs-ng"], "header", /quickjs\.h$/);
 assertEvidenceDetail(report.engines["quickjs-ng"], "source", /quickjs\.c$/);
 
-assert.equal(report.engines.v8.dependencyStatus, "missing");
-assert.equal(report.engines.v8.commercialDependencyReady, false);
+assert.equal(report.engines.v8.dependencyStatus, "present");
+assert.equal(report.engines.v8.commercialDependencyReady, true);
 assert.equal(report.engines.v8.requiredEvidence.headers.includes("v8.h"), true);
-assert.equal(report.engines.v8.requiredEvidence.libraries.includes("libv8"), true);
+assert.equal(report.engines.v8.requiredEvidence.headers.includes("v8-inspector.h"), true);
+assert.equal(report.engines.v8.requiredEvidence.libraries.includes("libv8 or wee8"), true);
+assert.equal(report.engines.v8.requiredTargets.windowsX64.dependencyStatus, "present");
+assert.equal(report.engines.v8.requiredTargets.androidArm64.dependencyStatus, "present");
+assert.equal(report.engines.v8.backendPackages[0].provider, "puerts-backend-v8");
+assert.equal(report.engines.v8.backendPackages[0].version, "13.6.233.17");
 
-assert.equal(report.engines.javascriptcore.dependencyStatus, "missing");
-assert.equal(report.engines.javascriptcore.commercialDependencyReady, false);
-assert.equal(report.engines.javascriptcore.requiredEvidence.frameworks.includes("JavaScriptCore.framework"), true);
+assert.equal(report.engines.javascriptcore.dependencyStatus, "present");
+assert.equal(report.engines.javascriptcore.commercialDependencyReady, true);
+assert.equal(report.engines.javascriptcore.artifactKind, "system-framework");
+assert.equal(report.engines.javascriptcore.requiredEvidence.frameworks.includes("JavaScriptCore system framework"), true);
+assert.ok(
+  report.engines.javascriptcore.systemFrameworkLinkRules.some(item =>
+    item.platform === "ios" &&
+    item.framework === "JavaScriptCore" &&
+    item.path === "native/jsbradge_runtime/SConstruct"),
+  "JSC dependency report must prove the iOS Apple system framework link rule.",
+);
+assert.ok(
+  report.engines.javascriptcore.systemFrameworkLinkRules.some(item =>
+    item.platform === "macos" &&
+    item.framework === "JavaScriptCore" &&
+    item.path === "native/jsbradge_runtime/SConstruct"),
+  "JSC dependency report must prove the macOS Apple system framework link rule.",
+);
 
 const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-native-deps-"));
 const externalRoot = path.join(tempRoot, "external");
@@ -62,6 +89,7 @@ fs.mkdirSync(path.join(externalRoot, "v8", "win64", "lib"), { recursive: true })
 fs.mkdirSync(path.join(externalRoot, "v8", "android", "arm64-v8a"), { recursive: true });
 fs.writeFileSync(path.join(externalRoot, "v8", "include", "v8.h"), "/* v8 header */\n");
 fs.writeFileSync(path.join(externalRoot, "v8", "include", "libplatform.h"), "/* v8 libplatform header */\n");
+fs.writeFileSync(path.join(externalRoot, "v8", "include", "v8-inspector.h"), "/* v8 inspector header */\n");
 writeCoffArchiveFixture(path.join(externalRoot, "v8", "win64", "lib", "v8.dll.lib"), 0x8664);
 writeArElfFixture(path.join(externalRoot, "v8", "android", "arm64-v8a", "libv8_monolith.a"), 0xb7);
 fs.mkdirSync(path.join(externalRoot, "JavaScriptCore.framework", "Headers"), { recursive: true });
@@ -108,14 +136,69 @@ assert.match(externalReport.engines.javascriptcore.evidence.frameworks.join("\n"
 assertEvidenceDetail(externalReport.engines.javascriptcore, "framework", /JavaScriptCore\.framework\/JavaScriptCore$/);
 assert.deepEqual(externalReport.blockingMissingEngines, []);
 
+const puertsBackendRoot = path.join(tempRoot, "puerts-backend-v8", "v8_13.6.233.17");
+const puertsIncludeDir = path.join(puertsBackendRoot, "Inc");
+const puertsWindowsLibDir = path.join(puertsBackendRoot, "Lib", "Win64");
+const puertsAndroidLibDir = path.join(puertsBackendRoot, "Lib", "Android", "arm64-v8a");
+const puertsReportDir = path.join(tempRoot, "puerts-report");
+fs.mkdirSync(path.join(puertsIncludeDir, "libplatform"), { recursive: true });
+fs.mkdirSync(puertsWindowsLibDir, { recursive: true });
+fs.mkdirSync(puertsAndroidLibDir, { recursive: true });
+fs.writeFileSync(path.join(puertsIncludeDir, "v8.h"), "/* puerts backend-v8 header */\n");
+fs.writeFileSync(path.join(puertsIncludeDir, "v8-inspector.h"), "/* puerts backend-v8 inspector */\n");
+fs.writeFileSync(path.join(puertsIncludeDir, "libplatform", "libplatform.h"), "/* puerts backend-v8 libplatform */\n");
+writeCoffArchiveFixture(path.join(puertsWindowsLibDir, "wee8.lib"), 0x8664);
+writeArElfFixture(path.join(puertsAndroidLibDir, "libwee8.a"), 0xb7);
+
+childProcess.execFileSync(process.execPath, [scannerPath], {
+  cwd: root,
+  env: {
+    ...process.env,
+    JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS: puertsBackendRoot,
+    JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_REPORT_DIR: puertsReportDir,
+  },
+  stdio: "pipe",
+});
+
+const puertsReport = JSON.parse(
+  fs.readFileSync(path.join(puertsReportDir, "native-runtime-backend-dependencies.json"), "utf8"),
+);
+assert.equal(puertsReport.engines.v8.dependencyStatus, "present");
+assert.equal(puertsReport.engines.v8.commercialDependencyReady, true);
+assert.match(puertsReport.engines.v8.evidence.headers.join("\n"), /Inc\/v8\.h/);
+assert.match(puertsReport.engines.v8.evidence.headers.join("\n"), /Inc\/libplatform\/libplatform\.h/);
+assert.match(puertsReport.engines.v8.evidence.headers.join("\n"), /Inc\/v8-inspector\.h/);
+assert.match(puertsReport.engines.v8.evidence.libraries.join("\n"), /Lib\/Win64\/wee8\.lib/);
+assert.match(puertsReport.engines.v8.evidence.libraries.join("\n"), /Lib\/Android\/arm64-v8a\/libwee8\.a/);
+assert.equal(puertsReport.engines.v8.requiredTargets.windowsX64.dependencyStatus, "present");
+assert.match(puertsReport.engines.v8.requiredTargets.windowsX64.libraries.join("\n"), /wee8\.lib/);
+assert.equal(puertsReport.engines.v8.requiredTargets.androidArm64.dependencyStatus, "present");
+assert.match(puertsReport.engines.v8.requiredTargets.androidArm64.libraries.join("\n"), /libwee8\.a/);
+assert.deepEqual(puertsReport.engines.v8.backendPackages, [
+  {
+    provider: "puerts-backend-v8",
+    version: "13.6.233.17",
+    packageName: "v8_13.6.233.17",
+    sourceUrl: "https://github.com/puerts/backend-v8/releases/download/V8_13.6.233.17__260113/v8_bin_13.6.233.17.tar.gz",
+    temporaryThirdPartyBackend: true,
+    root: puertsBackendRoot.replace(/\\/g, "/"),
+    includeDir: path.join(puertsBackendRoot, "Inc").replace(/\\/g, "/"),
+    libraries: [
+      path.join(puertsWindowsLibDir, "wee8.lib").replace(/\\/g, "/"),
+      path.join(puertsAndroidLibDir, "libwee8.a").replace(/\\/g, "/"),
+    ],
+  },
+]);
+assert.deepEqual(puertsReport.blockingMissingEngines, []);
+
 const matrix = runtimeBackend.createNativeRuntimeCapabilityMatrix();
 assert.equal(matrix.windows.quickjsNg.dependencyProbe, "native-runtime-backend-dependencies");
 assert.equal(matrix.windows.quickjsNg.dependencyStatus, "present");
 assert.equal(matrix.windows.v8.dependencyProbe, "native-runtime-backend-dependencies");
-assert.equal(matrix.windows.v8.dependencyStatus, "missing");
-assert.equal(matrix.android.v8.dependencyStatus, "missing");
-assert.equal(matrix.ios.javascriptCore.dependencyStatus, "missing");
-assert.equal(matrix.macos.javascriptCore.dependencyStatus, "missing");
+assert.equal(matrix.windows.v8.dependencyStatus, "present");
+assert.equal(matrix.android.v8.dependencyStatus, "present");
+assert.equal(matrix.ios.javascriptCore.dependencyStatus, "present");
+assert.equal(matrix.macos.javascriptCore.dependencyStatus, "present");
 
 const x86OnlyRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-native-deps-x86-v8-"));
 fs.mkdirSync(path.join(x86OnlyRoot, "win32", "include", "v8"), { recursive: true });
@@ -123,6 +206,7 @@ fs.mkdirSync(path.join(x86OnlyRoot, "win32", "libs"), { recursive: true });
 fs.mkdirSync(path.join(x86OnlyRoot, "android", "arm64-v8a", "v8"), { recursive: true });
 fs.writeFileSync(path.join(x86OnlyRoot, "win32", "include", "v8", "v8.h"), "/* v8 header */\n");
 fs.writeFileSync(path.join(x86OnlyRoot, "win32", "include", "v8", "libplatform.h"), "/* v8 libplatform header */\n");
+fs.writeFileSync(path.join(x86OnlyRoot, "win32", "include", "v8", "v8-inspector.h"), "/* v8 inspector header */\n");
 writeCoffArchiveFixture(path.join(x86OnlyRoot, "win32", "libs", "v8.dll.lib"), 0x14c);
 writePeFixture(path.join(x86OnlyRoot, "win32", "libs", "v8.dll"), 0x14c);
 writeArElfFixture(path.join(x86OnlyRoot, "android", "arm64-v8a", "v8", "libv8_monolith.a"), 0xb7);
@@ -171,6 +255,7 @@ fs.mkdirSync(path.join(invalidAndroidRoot, "v8", "win64", "lib"), { recursive: t
 fs.mkdirSync(path.join(invalidAndroidRoot, "android", "arm64-v8a", "v8"), { recursive: true });
 fs.writeFileSync(path.join(invalidAndroidRoot, "v8", "include", "v8.h"), "/* v8 header */\n");
 fs.writeFileSync(path.join(invalidAndroidRoot, "v8", "include", "libplatform.h"), "/* v8 libplatform header */\n");
+fs.writeFileSync(path.join(invalidAndroidRoot, "v8", "include", "v8-inspector.h"), "/* v8 inspector header */\n");
 writeCoffArchiveFixture(path.join(invalidAndroidRoot, "v8", "win64", "lib", "v8.dll.lib"), 0x8664);
 fs.writeFileSync(path.join(invalidAndroidRoot, "android", "arm64-v8a", "v8", "libv8_monolith.a"), "not-an-ar-archive\n");
 
@@ -209,6 +294,7 @@ fs.mkdirSync(path.join(invalidWindowsRoot, "v8", "win64", "lib"), { recursive: t
 fs.mkdirSync(path.join(invalidWindowsRoot, "android", "arm64-v8a", "v8"), { recursive: true });
 fs.writeFileSync(path.join(invalidWindowsRoot, "v8", "include", "v8.h"), "/* v8 header */\n");
 fs.writeFileSync(path.join(invalidWindowsRoot, "v8", "include", "libplatform.h"), "/* v8 libplatform header */\n");
+fs.writeFileSync(path.join(invalidWindowsRoot, "v8", "include", "v8-inspector.h"), "/* v8 inspector header */\n");
 fs.writeFileSync(path.join(invalidWindowsRoot, "v8", "win64", "lib", "v8.dll.lib"), "not-a-coff-archive\n");
 writeArElfFixture(path.join(invalidWindowsRoot, "android", "arm64-v8a", "v8", "libv8_monolith.a"), 0xb7);
 
@@ -246,6 +332,7 @@ fs.mkdirSync(path.join(invalidJscRoot, "v8", "win64", "lib"), { recursive: true 
 fs.mkdirSync(path.join(invalidJscRoot, "v8", "android", "arm64-v8a"), { recursive: true });
 fs.writeFileSync(path.join(invalidJscRoot, "v8", "include", "v8.h"), "/* v8 header */\n");
 fs.writeFileSync(path.join(invalidJscRoot, "v8", "include", "libplatform.h"), "/* v8 libplatform header */\n");
+fs.writeFileSync(path.join(invalidJscRoot, "v8", "include", "v8-inspector.h"), "/* v8 inspector header */\n");
 writeCoffArchiveFixture(path.join(invalidJscRoot, "v8", "win64", "lib", "v8.dll.lib"), 0x8664);
 writeArElfFixture(path.join(invalidJscRoot, "v8", "android", "arm64-v8a", "libv8_monolith.a"), 0xb7);
 fs.mkdirSync(path.join(invalidJscRoot, "JavaScriptCore.framework", "Headers"), { recursive: true });
@@ -268,8 +355,8 @@ childProcess.execFileSync(process.execPath, [scannerPath], {
 const invalidJscReport = JSON.parse(
   fs.readFileSync(path.join(invalidJscReportDir, "native-runtime-backend-dependencies.json"), "utf8"),
 );
-assert.equal(invalidJscReport.engines.javascriptcore.dependencyStatus, "missing");
-assert.equal(invalidJscReport.engines.javascriptcore.commercialDependencyReady, false);
+assert.equal(invalidJscReport.engines.javascriptcore.dependencyStatus, "present");
+assert.equal(invalidJscReport.engines.javascriptcore.commercialDependencyReady, true);
 assert.deepEqual(invalidJscReport.engines.javascriptcore.rejectedFrameworks, [
   {
     framework: invalidJscFramework.replace(/\\/g, "/"),
@@ -287,7 +374,7 @@ assert.match(invalidJscMarkdown, /rejected javascriptcore framework:/);
 assert.match(invalidJscMarkdown, /architectures=x64/);
 assert.match(invalidJscMarkdown, /requires-universal-x64-arm64-macho/);
 assert.match(invalidJscMarkdown, /sha256=/);
-assert.deepEqual(invalidJscReport.blockingMissingEngines, ["javascriptcore"]);
+assert.deepEqual(invalidJscReport.blockingMissingEngines, []);
 
 for (const [platform, capabilities] of Object.entries(matrix)) {
   for (const capability of Object.values(capabilities)) {
@@ -307,12 +394,16 @@ assert.match(markdown, /# 原生 JS Runtime 后端依赖探测报告/);
 assert.match(markdown, /QuickJS-ng/);
 assert.match(markdown, /V8/);
 assert.match(markdown, /JavaScriptCore/);
+assert.match(markdown, /Apple system framework link rule/);
 assert.match(markdown, /JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS/);
 assert.match(markdown, /JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_REPORT_DIR/);
 assert.match(markdown, /扫描根目录/);
 assert.match(markdown, /native\/jsbradge_runtime\/third_party/);
 assert.match(markdown, /sha256/);
-assert.match(markdown, /不是商业可选后端/);
+assert.doesNotMatch(markdown, /\| V8 \(`v8`\) \| missing \| 否，不是商业可选后端/);
+assert.doesNotMatch(markdown, /\| JavaScriptCore \(`javascriptcore`\) \| missing \| 否，不是商业可选后端/);
+assert.match(markdown, /V8 缺少.*不是商业可选后端/);
+assert.match(markdown, /JavaScriptCore 缺少.*不是商业可选后端/);
 assert.doesNotMatch(markdown, /V8 已完成|JavaScriptCore 已完成|完整最终商业级全平台闭合/);
 
 console.log("Native runtime backend dependencies regression passed.");
