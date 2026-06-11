@@ -1,8 +1,8 @@
 QUICKJS_DIR = "third_party/quickjs-ng"
 
 CORE_SOURCES = [
-    "src/jsbradge_runtime.cpp",
-    "src/unsupported_native_runtime_backend.cpp",
+    "core/jsbradge_runtime.cpp",
+    "core/unsupported_native_runtime_backend.cpp",
 ]
 
 GODOT_SOURCES = [
@@ -35,7 +35,9 @@ def get_runtime_sources():
 
 def get_include_dirs():
     return [
-        "src",
+        "include",
+        "include/jsbradge",
+        "core",
         "godot",
         "backends/quickjs",
         "backends/v8",

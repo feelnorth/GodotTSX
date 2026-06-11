@@ -8,8 +8,8 @@ const path = require("node:path");
 const root = path.resolve(__dirname, "..");
 const languageHeader = fs.readFileSync(path.join(root, "native/jsbradge_runtime/godot/jsbradge_script_language.h"), "utf8");
 const languageSource = fs.readFileSync(path.join(root, "native/jsbradge_runtime/godot/jsbradge_script_language.cpp"), "utf8");
-const runtimeHeader = fs.readFileSync(path.join(root, "native/jsbradge_runtime/src/jsbradge_runtime.h"), "utf8");
-const runtimeSource = fs.readFileSync(path.join(root, "native/jsbradge_runtime/src/jsbradge_runtime.cpp"), "utf8");
+const runtimeHeader = fs.readFileSync(path.join(root, "native/jsbradge_runtime/core/jsbradge_runtime.h"), "utf8");
+const runtimeSource = fs.readFileSync(path.join(root, "native/jsbradge_runtime/core/jsbradge_runtime.cpp"), "utf8");
 
 assert.match(languageHeader, /update_debug_snapshot/);
 assert.match(languageHeader, /clear_debug_snapshot/);

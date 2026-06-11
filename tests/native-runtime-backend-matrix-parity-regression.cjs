@@ -7,7 +7,7 @@ const path = require("node:path");
 const runtimeBackend = require("../mini-game-host/shared-sdk/runtime-backend.js");
 
 const root = path.resolve(__dirname, "..");
-const runtimeSource = fs.readFileSync(path.join(root, "native/jsbradge_runtime/src/jsbradge_runtime.cpp"), "utf8");
+const runtimeSource = fs.readFileSync(path.join(root, "native/jsbradge_runtime/core/jsbradge_runtime.cpp"), "utf8");
 const matrix = runtimeBackend.createNativeRuntimeCapabilityMatrix();
 
 const expected = {

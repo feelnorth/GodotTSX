@@ -67,9 +67,9 @@ assert.ok(
 assert.equal(report.godotCpp.path, ".tools/godot-cpp/SConstruct");
 assert.equal(report.godotCpp.exists, true);
 assert.equal(report.nativeRuntime.sconstruct, "native/jsbradge_runtime/SConstruct");
-assert.ok(report.nativeRuntime.sources.includes("native/jsbradge_runtime/src/jsbradge_runtime.cpp"));
-assert.ok(report.nativeRuntime.sources.includes("native/jsbradge_runtime/src/unsupported_native_runtime_backend.cpp"));
-assert.ok(report.nativeRuntime.sources.includes("native/jsbradge_runtime/src/unsupported_native_runtime_backend.h"));
+assert.ok(report.nativeRuntime.sources.includes("native/jsbradge_runtime/core/jsbradge_runtime.cpp"));
+assert.ok(report.nativeRuntime.sources.includes("native/jsbradge_runtime/core/unsupported_native_runtime_backend.cpp"));
+assert.ok(report.nativeRuntime.sources.includes("native/jsbradge_runtime/core/unsupported_native_runtime_backend.h"));
 assert.ok(report.nativeRuntime.sources.every(source => fs.existsSync(path.join(root, source))), "all reported native runtime sources must exist.");
 
 assert.equal(report.androidBuild.kind, "android-ndk");

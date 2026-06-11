@@ -12,7 +12,7 @@ const gdextension = fs.readFileSync(
 const nativeRuntimeReadme = fs.readFileSync(path.join(root, "native", "jsbradge_runtime", "README.md"), "utf8");
 const nativeRuntimeBuild = fs.readFileSync(path.join(root, "native", "jsbradge_runtime", "SConstruct"), "utf8");
 const nativeRuntimeSource = fs.readFileSync(
-  path.join(root, "native", "jsbradge_runtime", "src", "jsbradge_runtime.cpp"),
+  path.join(root, "native", "jsbradge_runtime", "core", "jsbradge_runtime.cpp"),
   "utf8",
 );
 const nativeRuntimeSourceBundle = [nativeRuntimeReadme, nativeRuntimeBuild, nativeRuntimeSource].join("\n");

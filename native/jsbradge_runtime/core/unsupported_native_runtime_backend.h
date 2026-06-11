@@ -1,6 +1,6 @@
 #pragma once
 
-#include "native_js_runtime_backend.h"
+#include "jsbradge/native_js_runtime_backend.h"
 
 namespace godot {
 

@@ -11,15 +11,15 @@ for (const relativePath of [
   "SConstruct",
   "godot/register_types.cpp",
   "godot/register_types.h",
-  "src/jsbradge_runtime.cpp",
-  "src/jsbradge_runtime.h",
+  "core/jsbradge_runtime.cpp",
+  "core/jsbradge_runtime.h",
   "backends/quickjs/quickjs_runtime.cpp",
   "backends/quickjs/quickjs_runtime.h",
 ]) {
   assert.ok(fs.existsSync(path.join(nativeDir, relativePath)), `${relativePath} must exist`);
 }
 
-const runtimeHeader = fs.readFileSync(path.join(nativeDir, "src", "jsbradge_runtime.h"), "utf8");
+const runtimeHeader = fs.readFileSync(path.join(nativeDir, "core", "jsbradge_runtime.h"), "utf8");
 assert.match(runtimeHeader, /class JsBradgeRuntime : public Node/);
 assert.match(runtimeHeader, /load_bundle_manifest/);
 assert.match(runtimeHeader, /dispatch_behaviour_event/);

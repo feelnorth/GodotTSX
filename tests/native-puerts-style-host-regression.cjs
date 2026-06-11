@@ -7,9 +7,9 @@ const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
 
-const runtimeSource = read("native/jsbradge_runtime/src/jsbradge_runtime.cpp");
-const runtimeHeader = read("native/jsbradge_runtime/src/jsbradge_runtime.h");
-const backendHeader = read("native/jsbradge_runtime/src/native_js_runtime_backend.h");
+const runtimeSource = read("native/jsbradge_runtime/core/jsbradge_runtime.cpp");
+const runtimeHeader = read("native/jsbradge_runtime/core/jsbradge_runtime.h");
+const backendHeader = read("native/jsbradge_runtime/include/jsbradge/native_js_runtime_backend.h");
 const quickjsSource = read("native/jsbradge_runtime/backends/quickjs/quickjs_runtime.cpp");
 const quickjsHeader = read("native/jsbradge_runtime/backends/quickjs/quickjs_runtime.h");
 const v8Source = read("native/jsbradge_runtime/backends/v8/v8_runtime.cpp");

@@ -68,8 +68,8 @@ assert.match(report.engines["quickjs-ng"].evidence.nativeInterface.join("\n"), /
 assert.match(report.engines["quickjs-ng"].evidence.runtimeMethods.join("\n"), /evaluate/);
 assert.match(report.engines["quickjs-ng"].evidence.runtimeMethods.join("\n"), /call_function/);
 assert.match(report.engines["quickjs-ng"].evidence.runtimeMethods.join("\n"), /get_backend_descriptor/);
-assert.match(report.engines["quickjs-ng"].evidence.selectorIntegration.join("\n"), /src\/jsbradge_runtime\.h/);
-assert.match(report.engines["quickjs-ng"].evidence.selectorIntegration.join("\n"), /src\/jsbradge_runtime\.cpp/);
+assert.match(report.engines["quickjs-ng"].evidence.selectorIntegration.join("\n"), /core\/jsbradge_runtime\.h/);
+assert.match(report.engines["quickjs-ng"].evidence.selectorIntegration.join("\n"), /core\/jsbradge_runtime\.cpp/);
 assert.match(report.engines["quickjs-ng"].evidence.buildIntegration.join("\n"), /SConstruct/);
 
 assertEngine(report, "v8", {
@@ -84,8 +84,8 @@ assert.match(report.engines.v8.evidence.nativeInterface.join("\n"), /NativeJsRun
 assert.match(report.engines.v8.evidence.runtimeMethods.join("\n"), /evaluate/);
 assert.match(report.engines.v8.evidence.runtimeMethods.join("\n"), /call_function/);
 assert.match(report.engines.v8.evidence.runtimeMethods.join("\n"), /get_backend_descriptor/);
-assert.match(report.engines.v8.evidence.selectorIntegration.join("\n"), /src\/jsbradge_runtime\.h/);
-assert.match(report.engines.v8.evidence.selectorIntegration.join("\n"), /src\/jsbradge_runtime\.cpp/);
+assert.match(report.engines.v8.evidence.selectorIntegration.join("\n"), /core\/jsbradge_runtime\.h/);
+assert.match(report.engines.v8.evidence.selectorIntegration.join("\n"), /core\/jsbradge_runtime\.cpp/);
 assert.match(report.engines.v8.evidence.buildIntegration.join("\n"), /SConstruct/);
 assert.doesNotMatch(report.engines.v8.missingEvidence.join("\n"), /test:native-v8-runtime/);
 assert.doesNotMatch(report.engines.v8.missingEvidence.join("\n"), /debug hook wiring/);
@@ -103,8 +103,8 @@ assert.match(report.engines.javascriptcore.evidence.nativeInterface.join("\n"), 
 assert.match(report.engines.javascriptcore.evidence.runtimeMethods.join("\n"), /evaluate/);
 assert.match(report.engines.javascriptcore.evidence.runtimeMethods.join("\n"), /call_function/);
 assert.match(report.engines.javascriptcore.evidence.runtimeMethods.join("\n"), /get_backend_descriptor/);
-assert.match(report.engines.javascriptcore.evidence.selectorIntegration.join("\n"), /src\/jsbradge_runtime\.h/);
-assert.match(report.engines.javascriptcore.evidence.selectorIntegration.join("\n"), /src\/jsbradge_runtime\.cpp/);
+assert.match(report.engines.javascriptcore.evidence.selectorIntegration.join("\n"), /core\/jsbradge_runtime\.h/);
+assert.match(report.engines.javascriptcore.evidence.selectorIntegration.join("\n"), /core\/jsbradge_runtime\.cpp/);
 assert.match(report.engines.javascriptcore.evidence.buildIntegration.join("\n"), /SConstruct/);
 assert.doesNotMatch(report.engines.javascriptcore.missingEvidence.join("\n"), /test:native-javascriptcore-runtime/);
 assert.doesNotMatch(report.engines.javascriptcore.missingEvidence.join("\n"), /debug hook wiring/);
@@ -114,6 +114,7 @@ const fixtureRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-native-impl-
 const fixtureRuntimeDir = path.join(fixtureRoot, "native", "jsbradge_runtime");
 const fixtureReportDir = path.join(fixtureRoot, "reports");
 fs.mkdirSync(path.join(fixtureRuntimeDir, "src"), { recursive: true });
+fs.mkdirSync(path.join(fixtureRuntimeDir, "core"), { recursive: true });
 fs.mkdirSync(path.join(fixtureRuntimeDir, "build", "scons"), { recursive: true });
 writeJson(path.join(fixtureRoot, "package.json"), {
   scripts: {
@@ -135,7 +136,7 @@ writeBackendFixture(fixtureRuntimeDir, {
   fileBase: "javascriptcore_runtime",
 });
 fs.writeFileSync(
-  path.join(fixtureRuntimeDir, "src", "jsbradge_runtime.h"),
+  path.join(fixtureRuntimeDir, "core", "jsbradge_runtime.h"),
   [
     "#pragma once",
     "#include \"quickjs_runtime.h\"",
@@ -150,7 +151,7 @@ fs.writeFileSync(
   "utf8",
 );
 fs.writeFileSync(
-  path.join(fixtureRuntimeDir, "src", "jsbradge_runtime.cpp"),
+  path.join(fixtureRuntimeDir, "core", "jsbradge_runtime.cpp"),
   [
     "#include \"jsbradge_runtime.h\"",
     "const char *quickjs_engine = \"quickjs-ng\";",
@@ -202,16 +203,16 @@ const fixtureReport = JSON.parse(
 assert.equal(fixtureReport.engines.v8.implementationStatus, "implemented");
 assert.equal(fixtureReport.engines.v8.commercialImplementationReady, true);
 assert.equal(fixtureReport.engines.v8.buildGate, "test:native-v8-runtime");
-assert.match(fixtureReport.engines.v8.evidence.selectorIntegration.join("\n"), /src\/jsbradge_runtime\.h/);
-assert.match(fixtureReport.engines.v8.evidence.selectorIntegration.join("\n"), /src\/jsbradge_runtime\.cpp/);
+assert.match(fixtureReport.engines.v8.evidence.selectorIntegration.join("\n"), /core\/jsbradge_runtime\.h/);
+assert.match(fixtureReport.engines.v8.evidence.selectorIntegration.join("\n"), /core\/jsbradge_runtime\.cpp/);
 assert.match(fixtureReport.engines.v8.evidence.buildIntegration.join("\n"), /SConstruct/);
 assert.match(fixtureReport.engines.v8.evidence.buildIntegration.join("\n"), /build\/scons\/runtime_sources\.py/);
 assert.doesNotMatch(fixtureReport.engines.v8.missingEvidence.join("\n"), /test:native-v8-runtime/);
 assert.equal(fixtureReport.engines.javascriptcore.implementationStatus, "implemented");
 assert.equal(fixtureReport.engines.javascriptcore.commercialImplementationReady, true);
 assert.equal(fixtureReport.engines.javascriptcore.buildGate, "test:native-javascriptcore-runtime");
-assert.match(fixtureReport.engines.javascriptcore.evidence.selectorIntegration.join("\n"), /src\/jsbradge_runtime\.h/);
-assert.match(fixtureReport.engines.javascriptcore.evidence.selectorIntegration.join("\n"), /src\/jsbradge_runtime\.cpp/);
+assert.match(fixtureReport.engines.javascriptcore.evidence.selectorIntegration.join("\n"), /core\/jsbradge_runtime\.h/);
+assert.match(fixtureReport.engines.javascriptcore.evidence.selectorIntegration.join("\n"), /core\/jsbradge_runtime\.cpp/);
 assert.match(fixtureReport.engines.javascriptcore.evidence.buildIntegration.join("\n"), /SConstruct/);
 assert.match(fixtureReport.engines.javascriptcore.evidence.buildIntegration.join("\n"), /build\/scons\/runtime_sources\.py/);
 assert.equal(fixtureReport.finalCommercialImplementationClosed, true);

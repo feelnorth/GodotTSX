@@ -148,12 +148,12 @@ assert.match(scriptInstance, /return;\s*\}\s*Dictionary payload = make_payload/s
 assert.match(scriptInstance, /"JsBradgeRuntime"/);
 assert.doesNotMatch(scriptInstance, /JsScriptComponent/);
 
-const runtimeSource = fs.readFileSync(path.join(root, "native/jsbradge_runtime/src/jsbradge_runtime.cpp"), "utf8");
+const runtimeSource = fs.readFileSync(path.join(root, "native/jsbradge_runtime/core/jsbradge_runtime.cpp"), "utf8");
 assert.match(runtimeSource, /recent_events/);
 assert.match(runtimeSource, /register_script_instance/);
 assert.match(runtimeSource, /unregister_script_instance/);
 
-const runtimeHeaderCommercial = fs.readFileSync(path.join(root, "native/jsbradge_runtime/src/jsbradge_runtime.h"), "utf8");
+const runtimeHeaderCommercial = fs.readFileSync(path.join(root, "native/jsbradge_runtime/core/jsbradge_runtime.h"), "utf8");
 assert.match(runtimeHeaderCommercial, /commercial_script_diagnostics/);
 assert.match(runtimeSource, /commercialScriptDiagnostics/);
 

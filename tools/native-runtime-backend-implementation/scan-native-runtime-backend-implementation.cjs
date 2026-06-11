@@ -75,8 +75,8 @@ function createReport() {
 function inspectBackend(options) {
   const headerPath = path.join(implementationRoot, "native", "jsbradge_runtime", options.header);
   const sourcePath = path.join(implementationRoot, "native", "jsbradge_runtime", options.source);
-  const runtimeHeaderPath = path.join(implementationRoot, "native", "jsbradge_runtime", "src", "jsbradge_runtime.h");
-  const runtimeSourcePath = path.join(implementationRoot, "native", "jsbradge_runtime", "src", "jsbradge_runtime.cpp");
+  const runtimeHeaderPath = path.join(implementationRoot, "native", "jsbradge_runtime", "core", "jsbradge_runtime.h");
+  const runtimeSourcePath = path.join(implementationRoot, "native", "jsbradge_runtime", "core", "jsbradge_runtime.cpp");
   const sconstructPath = path.join(implementationRoot, "native", "jsbradge_runtime", "SConstruct");
   const runtimeSourcesPath = path.join(implementationRoot, "native", "jsbradge_runtime", "build", "scons", "runtime_sources.py");
   const headerText = readIfExists(headerPath);
@@ -206,10 +206,10 @@ function inspectSelectorIntegration(options, runtimeHeaderText, runtimeSourceTex
     return evidence;
   }
   if (runtimeHeaderText) {
-    evidence.push("src/jsbradge_runtime.h");
+    evidence.push("core/jsbradge_runtime.h");
   }
   if (runtimeSourceText && runtimeCombined.includes(options.engine) && /return\s+&/.test(runtimeSourceText)) {
-    evidence.push("src/jsbradge_runtime.cpp");
+    evidence.push("core/jsbradge_runtime.cpp");
   }
   return evidence;
 }

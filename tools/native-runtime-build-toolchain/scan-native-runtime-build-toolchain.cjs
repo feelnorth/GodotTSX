@@ -362,7 +362,15 @@ function compareVersions(left, right) {
 
 function inspectNativeRuntimeSources() {
   const nativeRoot = path.join(root, "native", "jsbradge_runtime");
-  const sources = listFiles(path.join(nativeRoot, "src"))
+  const sourceDirectories = [
+    "include",
+    "core",
+    "godot",
+    "backends",
+    "third_party/quickjs-ng",
+  ];
+  const sources = sourceDirectories
+    .flatMap(relativeDir => listFiles(path.join(nativeRoot, relativeDir)))
     .filter(file => /\.(cpp|h)$/i.test(file))
     .map(relative)
     .sort();

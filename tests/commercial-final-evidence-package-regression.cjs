@@ -257,6 +257,7 @@ writeCoffArchiveFixture(path.join(windowsV8LibDir, "v8.dll.lib"), 0x8664);
 function createImplementationFixture(implementationRoot) {
   const runtimeDir = path.join(implementationRoot, "native", "jsbradge_runtime");
   fs.mkdirSync(path.join(runtimeDir, "src"), { recursive: true });
+  fs.mkdirSync(path.join(runtimeDir, "core"), { recursive: true });
   fs.mkdirSync(path.join(runtimeDir, "build", "scons"), { recursive: true });
   writeJson(path.join(implementationRoot, "package.json"), {
     scripts: {
@@ -278,7 +279,7 @@ function createImplementationFixture(implementationRoot) {
     fileBase: "javascriptcore_runtime",
   });
   fs.writeFileSync(
-    path.join(runtimeDir, "src", "jsbradge_runtime.h"),
+    path.join(runtimeDir, "core", "jsbradge_runtime.h"),
     [
       "#pragma once",
       "#include \"quickjs_runtime.h\"",
@@ -293,7 +294,7 @@ function createImplementationFixture(implementationRoot) {
     "utf8",
   );
   fs.writeFileSync(
-    path.join(runtimeDir, "src", "jsbradge_runtime.cpp"),
+    path.join(runtimeDir, "core", "jsbradge_runtime.cpp"),
     [
       "#include \"jsbradge_runtime.h\"",
       "const char *quickjs_engine = \"quickjs-ng\";",

@@ -9,8 +9,8 @@ const root = path.resolve(__dirname, "..");
 const runtimeDir = path.join(root, "native", "jsbradge_runtime");
 const header = read("backends/javascriptcore/javascriptcore_runtime.h");
 const source = read("backends/javascriptcore/javascriptcore_runtime.cpp");
-const runtimeHeader = read("src/jsbradge_runtime.h");
-const runtimeSource = read("src/jsbradge_runtime.cpp");
+const runtimeHeader = read("core/jsbradge_runtime.h");
+const runtimeSource = read("core/jsbradge_runtime.cpp");
 const sconstruct = fs.readFileSync(path.join(runtimeDir, "SConstruct"), "utf8");
 const packageJson = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
 
