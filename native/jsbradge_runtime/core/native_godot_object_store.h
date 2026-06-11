@@ -1,6 +1,7 @@
 #pragma once
 
 #include <godot_cpp/classes/object.hpp>
+#include <godot_cpp/classes/ref_counted.hpp>
 #include <godot_cpp/core/object_id.hpp>
 #include <godot_cpp/templates/hash_map.hpp>
 #include <godot_cpp/templates/vector.hpp>
@@ -58,6 +59,7 @@ private:
   Entry *get_entry(const String &handle);
   bool is_object_entry_valid(const Entry &entry) const;
   bool is_variant_entry_valid(const Entry &entry) const;
+  void retain_ref_counted_object(Object *object, Entry &entry) const;
   Dictionary make_ref(
       const String &godot_type,
       const String &handle,

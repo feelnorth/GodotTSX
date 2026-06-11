@@ -23,6 +23,7 @@ for (const relativePath of requiredFiles) {
 const dispatcherHeader = read("native/jsbradge_runtime/core/native_godot_papi_dispatcher.h");
 const dispatcherSource = read("native/jsbradge_runtime/core/native_godot_papi_dispatcher.cpp");
 const objectStoreHeader = read("native/jsbradge_runtime/core/native_godot_object_store.h");
+const objectStoreSource = read("native/jsbradge_runtime/core/native_godot_object_store.cpp");
 const variantCodecHeader = read("native/jsbradge_runtime/core/native_godot_variant_codec.h");
 const runtimeHeader = read("native/jsbradge_runtime/core/jsbradge_runtime.h");
 const runtimeSource = read("native/jsbradge_runtime/core/jsbradge_runtime.cpp");
@@ -39,6 +40,18 @@ assert.match(objectStoreHeader, /register_object/);
 assert.match(objectStoreHeader, /resolve_object/);
 assert.match(objectStoreHeader, /release_handle/);
 assert.match(objectStoreHeader, /get_store_stats/);
+assert.match(
+  objectStoreHeader,
+  /Dictionary\s+make_object_ref\s*\(\s*const\s+String\s*&\s*\w+\s*,\s*Object\s*\*\s*\w+\s*,\s*const\s+String\s*&\s*\w+\s*=\s*String\(\)\s*\)\s*const\s*;/,
+);
+assert.match(
+  objectStoreHeader,
+  /Dictionary\s+make_variant_ref\s*\(\s*const\s+String\s*&\s*\w+\s*,\s*const\s+Variant\s*&\s*\w+\s*,\s*const\s+String\s*&\s*\w+\s*=\s*String\(\)\s*\)\s*const\s*;/,
+);
+assert.match(objectStoreSource, /ref\["className"\]\s*=/);
+assert.match(objectStoreSource, /Object::cast_to<RefCounted>/);
+assert.match(objectStoreSource, /->reference\s*\(\s*\)/);
+assert.match(objectStoreSource, /->unreference\s*\(\s*\)/);
 
 assert.match(variantCodecHeader, /class NativeGodotVariantCodec/);
 assert.match(variantCodecHeader, /encode_variant/);

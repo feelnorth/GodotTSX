@@ -1,6 +1,7 @@
 #include "native_godot_object_store.h"
 
 #include <godot_cpp/classes/node.hpp>
+#include <godot_cpp/classes/ref_counted.hpp>
 #include <godot_cpp/classes/resource.hpp>
 #include <godot_cpp/core/memory.hpp>
 #include <godot_cpp/core/object.hpp>
@@ -28,6 +29,7 @@ Dictionary NativeGodotObjectStore::register_object(
   entry.kind = OBJECT_REF_KIND;
   entry.type_hint = type_hint.is_empty() ? object->get_class() : type_hint;
   entry.owned_by_store = owned_by_store;
+  retain_ref_counted_object(object, entry);
 
   const String handle = allocate_handle(preferred_handle);
   entries.insert(handle, entry);
@@ -199,19 +201,39 @@ Dictionary NativeGodotObjectStore::make_ref(
   ref["__godotType"] = godot_type;
   ref["handle"] = handle;
   ref["type"] = type_hint;
+  if (godot_type == OBJECT_REF_KIND) {
+    ref["className"] = type_hint;
+  }
   ref["valid"] = valid;
   ref["ok"] = ok;
   return ref;
 }
 
+void NativeGodotObjectStore::retain_ref_counted_object(Object *object, Entry &entry) const {
+  RefCounted *ref_counted = Object::cast_to<RefCounted>(object);
+  if (ref_counted == nullptr) {
+    return;
+  }
+
+  ref_counted->reference();
+  entry.retained_value = object;
+}
+
 void NativeGodotObjectStore::release_entry(const Entry &entry) {
-  if (entry.kind != OBJECT_REF_KIND || !entry.owned_by_store || !entry.object_id.is_valid()) {
+  if (entry.kind != OBJECT_REF_KIND || !entry.object_id.is_valid()) {
     return;
   }
 
   Object *object = ObjectDB::get_instance(static_cast<uint64_t>(entry.object_id));
-  if (object != nullptr) {
-    memdelete(object);
+  RefCounted *ref_counted = Object::cast_to<RefCounted>(object);
+  if (ref_counted != nullptr) {
+    if (ref_counted->unreference()) {
+      memdelete(ref_counted);
+    }
+  } else if (object != nullptr) {
+    if (entry.owned_by_store) {
+      memdelete(object);
+    }
   }
 }
 
