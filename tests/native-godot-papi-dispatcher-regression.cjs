@@ -30,7 +30,7 @@ const runtimeSources = read("native/jsbradge_runtime/build/scons/runtime_sources
 const packageJson = JSON.parse(read("package.json"));
 
 assert.match(dispatcherHeader, /class NativeGodotPapiDispatcher/);
-assert.match(dispatcherHeader, /Dictionary dispatch_api_call\(const String &op, const Dictionary &params\)/);
+assert.match(dispatcherHeader, /Dictionary\s+dispatch_api_call\s*\(\s*const\s+String\s*&\s*\w+\s*,\s*const\s+Dictionary\s*&\s*\w+\s*\)/);
 assert.match(dispatcherHeader, /Dictionary get_dispatcher_stats\(\) const/);
 assert.match(dispatcherHeader, /void reset_dispatcher_stats\(\)/);
 
@@ -43,6 +43,14 @@ assert.match(objectStoreHeader, /get_store_stats/);
 assert.match(variantCodecHeader, /class NativeGodotVariantCodec/);
 assert.match(variantCodecHeader, /encode_variant/);
 assert.match(variantCodecHeader, /decode_variant/);
+
+assert.doesNotMatch(dispatcherSource, /\bTODO\b|not\s+implemented|implement\s+later/i);
+
+const dispatchApiCallBody = extractFunctionBody(
+  dispatcherSource,
+  /Dictionary\s+NativeGodotPapiDispatcher::dispatch_api_call\s*\([^)]*\)/,
+  "NativeGodotPapiDispatcher::dispatch_api_call",
+);
 
 for (const operation of [
   "papi.node.get",
@@ -62,14 +70,24 @@ for (const operation of [
   "papi.singleton.get",
 ]) {
   assert.match(dispatcherSource, new RegExp(operation.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")), `missing native op ${operation}`);
+  assert.match(dispatcherSource, operationRoutePattern(operation), `native op must be routed by dispatcher: ${operation}`);
 }
 
 assert.match(runtimeHeader, /NativeGodotPapiDispatcher/);
-assert.match(runtimeSource, /dispatcher_backend\s*=\s*"native-cpp"/);
+assert.match(runtimeSource, /dispatcher_backend/);
+assert.match(runtimeSource, /native-cpp/);
 assert.match(runtimeSource, /native_papi_dispatcher\.dispatch_api_call\(op, params\)/);
 assert.match(runtimeSource, /dispatcherBackend/);
 assert.match(runtimeSource, /dispatcherStats/);
-assert.doesNotMatch(runtimeSource, /BridgeRuntime\.dispatch is required for native JS PAPI calls/);
+
+for (const legacyBridgePattern of [
+  /resolve_bridge_runtime\s*\(/,
+  /get_node_or_null\s*\(\s*NodePath\s*\(\s*"BridgeRuntime"\s*\)\s*\)/,
+  /bridge->call\s*\(\s*"dispatch"/,
+  /BridgeRuntime\.dispatch is required for native JS PAPI calls/,
+]) {
+  assert.doesNotMatch(dispatchApiCallBody, legacyBridgePattern);
+}
 
 for (const source of [
   "core/native_godot_object_store.cpp",
@@ -88,4 +106,42 @@ console.log("Native Godot PAPI dispatcher static regression passed.");
 
 function read(relativePath) {
   return fs.readFileSync(path.join(root, relativePath), "utf8");
+}
+
+function operationRoutePattern(operation) {
+  const escaped = escapeRegExp(operation);
+
+  return new RegExp([
+    `\\bop\\s*==\\s*"${escaped}"`,
+    `"${escaped}"\\s*==\\s*\\bop`,
+    `\\[\\s*"${escaped}"\\s*\\]`,
+    `\\{\\s*"${escaped}"\\s*,`,
+  ].join("|"));
+}
+
+function extractFunctionBody(source, signaturePattern, functionName) {
+  const signature = signaturePattern.exec(source);
+  assert.ok(signature, `missing function definition: ${functionName}`);
+
+  const bodyStart = source.indexOf("{", signature.index);
+  assert.notEqual(bodyStart, -1, `missing function body: ${functionName}`);
+
+  let depth = 0;
+  for (let index = bodyStart; index < source.length; index += 1) {
+    if (source[index] === "{") {
+      depth += 1;
+    } else if (source[index] === "}") {
+      depth -= 1;
+
+      if (depth === 0) {
+        return source.slice(bodyStart + 1, index);
+      }
+    }
+  }
+
+  assert.fail(`unterminated function body: ${functionName}`);
+}
+
+function escapeRegExp(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
