@@ -10,6 +10,13 @@ const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
 const { createPackagedExecutableEvidence } = require(path.join(root, "tools", "packaged-executable-evidence.cjs"));
+const {
+  EXPECTED_PAPI_DISPATCH_SMOKE_BACKEND,
+  EXPECTED_PAPI_DISPATCH_SMOKE_LOG_LINE,
+  EXPECTED_PAPI_DISPATCH_SMOKE_OP,
+  EXPECTED_PAPI_DISPATCH_SMOKE_RESULT,
+  EXPECTED_PAPI_DISPATCH_SMOKE_TARGET,
+} = require(path.join(root, "tools", "commercial-final-acceptance-report", "papi-dispatch-smoke-contract.cjs"));
 const packageJson = readJson("package.json");
 const generator = path.join(root, "tools", "commercial-final-acceptance-report", "generate-commercial-final-acceptance-report.cjs");
 const reportJsonPath = ".generated-checks/commercial-final-acceptance/commercial-final-acceptance-report.json";
@@ -340,7 +347,7 @@ const macosArtifactSha256 = sha256File(macosArtifactPath);
 const startupLogPath = path.join(tmpEvidenceRoot, "jsbradge-startup.log");
 const startupSummaryLine = "[jsbradge-startup-summary] runtimeBackend=quickjs-ng runtimeKind=embedded-js dispatcherBackend=native-cpp";
 const tsSmokeLine = "[jsbradge-ts-dispatch-smoke] ok=true event=basketball-shoot handler=BasketballController.onPointerPressed";
-fs.writeFileSync(startupLogPath, `target launch\n${startupSummaryLine}\n${tsSmokeLine}\n`, "utf8");
+fs.writeFileSync(startupLogPath, `target launch\n${startupSummaryLine}\n${tsSmokeLine}\n${EXPECTED_PAPI_DISPATCH_SMOKE_LOG_LINE}\n`, "utf8");
 const evidenceDir = path.join(tmpEvidenceRoot, "evidence");
 fs.mkdirSync(evidenceDir);
 writeJson(path.join(evidenceDir, "ios.json"), nativeTargetEvidence({
@@ -381,8 +388,12 @@ assert.equal(realEvidenceReport.nativeTargetPlatformEvidenceReport.templateCheck
 assert.equal(realEvidenceReport.nativeTargetPlatformEvidenceReport.finalNativeTargetEvidenceClosed, true);
 assert.equal(realEvidenceReport.nativeTargetPlatformEvidenceReport.platforms.ios.closed, true);
 assert.equal(realEvidenceReport.nativeTargetPlatformEvidenceReport.platforms.ios.targetArchitecture, "arm64");
+assert.equal(realEvidenceReport.nativeTargetPlatformEvidenceReport.platforms.ios.papiDispatchSmoke.dispatcherBackend, "native-cpp");
+assert.equal(realEvidenceReport.nativeTargetPlatformEvidenceReport.platforms.ios.papiDispatchSmoke.op, "papi.node.get");
 assert.equal(realEvidenceReport.nativeTargetPlatformEvidenceReport.platforms.macos.closed, true);
 assert.equal(realEvidenceReport.nativeTargetPlatformEvidenceReport.platforms.macos.targetArchitecture, "universal");
+assert.equal(realEvidenceReport.nativeTargetPlatformEvidenceReport.platforms.macos.papiDispatchSmoke.dispatcherBackend, "native-cpp");
+assert.equal(realEvidenceReport.nativeTargetPlatformEvidenceReport.platforms.macos.papiDispatchSmoke.op, "papi.node.get");
 assert.equal(
   realEvidenceReport.conclusion.finalFullPlatformCommercialClosed,
   false,
@@ -625,6 +636,13 @@ function nativeTargetEvidence(options) {
       ok: true,
       event: "basketball-shoot",
       observedTsHandler: "BasketballController.onPointerPressed",
+    },
+    papiDispatchSmoke: {
+      ok: true,
+      dispatcherBackend: EXPECTED_PAPI_DISPATCH_SMOKE_BACKEND,
+      op: EXPECTED_PAPI_DISPATCH_SMOKE_OP,
+      target: EXPECTED_PAPI_DISPATCH_SMOKE_TARGET,
+      result: EXPECTED_PAPI_DISPATCH_SMOKE_RESULT,
     },
     logEvidence: {
       startupLogPath: options.startupLogPath,

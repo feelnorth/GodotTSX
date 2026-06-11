@@ -23,6 +23,11 @@
     "tsDispatchSmoke.ok",
     "tsDispatchSmoke.event",
     "tsDispatchSmoke.observedTsHandler",
+    "papiDispatchSmoke.ok",
+    "papiDispatchSmoke.dispatcherBackend",
+    "papiDispatchSmoke.op",
+    "papiDispatchSmoke.target",
+    "papiDispatchSmoke.result",
     "logEvidence.startupLogPath",
     "logEvidence.summaryLine",
     "manualDevice.deviceKind",
@@ -67,6 +72,13 @@
       "ok": true,
       "event": "basketball-shoot",
       "observedTsHandler": "BasketballController.onPointerPressed"
+    },
+    "papiDispatchSmoke": {
+      "ok": true,
+      "dispatcherBackend": "native-cpp",
+      "op": "papi.node.get",
+      "target": "BasketballController",
+      "result": "ok"
     },
     "logEvidence": {
       "startupLogPath": "logs/jsbradge-startup.log",
@@ -120,6 +132,13 @@
       "ok": true,
       "event": "basketball-shoot",
       "observedTsHandler": "BasketballController.onPointerPressed"
+    },
+    "papiDispatchSmoke": {
+      "ok": true,
+      "dispatcherBackend": "native-cpp",
+      "op": "papi.node.get",
+      "target": "BasketballController",
+      "result": "ok"
     },
     "logEvidence": {
       "startupLogPath": "logs/jsbradge-startup.log",

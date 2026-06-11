@@ -10,7 +10,7 @@ JsBradge 的最终目标是做成对标 Puerts/GodotJS 的商业架构，而不�
 - Godot 负责渲染、物理、输入、场景和资源生命周期，平台侧只做宿主适配、资源装载、生命周期转发、日志诊断和包发布。
 - 小游戏平台使用宿主 JS 引擎：微信使用微信 JSVM，抖音使用抖音 JSVM，不把原生 QuickJS/V8/JSC 打入小游戏包。
 - 编辑器、Windows、Android、iOS、macOS 使用内嵌 JS 引擎；当前默认后端为 QuickJS-ng，V8 和 JavaScriptCore 作为可选商业后端必须分别用目标运行证据闭合。
-- 原生与编辑器主路径是 `TS -> Native JS Runtime -> C++ Godot PAPI Dispatcher -> Godot`；`BridgeRuntime.gd` 只允许作为 `gd-reference` 对照和诊断入口。
+- 原生与编辑器主路径是 `TS -> Native JS Runtime -> C++ Godot PAPI Dispatcher -> Godot`；`BridgeRuntime.gd` 只允许作为 `gd-reference` 对照和诊断入口；目标证据必须包含 PAPI dispatch smoke，证明 `papi.node.get` 经由 `native-cpp` 访问 `BasketballController`。
 - 小游戏主路径是 `TS -> 宿主 JSVM -> Web/WASM C++ Dispatcher -> Godot WebGL direct`；小游戏侧不得承接游戏业务绘制或业务输入绕过。
 
 ## 完成口径
@@ -39,8 +39,8 @@ JsBradge 的最终目标是做成对标 Puerts/GodotJS 的商业架构，而不�
 
 | 阻断项 | 当前要求 | 严格闭合命令 |
 | --- | --- | --- |
-| `native-jsc-target-evidence` | iOS/macOS 必须提供 JavaScriptCore 目标构建、启动日志、`dispatcherBackend=native-cpp` 和 TS dispatch smoke 证据 | `npm.cmd run validate:native-jsc-target-evidence-closed` |
-| `native-target-platform-evidence` | iOS/macOS 必须提供默认 QuickJS-ng 原生目标设备或目标机运行证据，并证明 `dispatcherBackend=native-cpp` | `npm.cmd run validate:native-target-platform-evidence-closed` |
+| `native-jsc-target-evidence` | iOS/macOS 必须提供 JavaScriptCore 目标构建、启动日志、`dispatcherBackend=native-cpp`、TS dispatch smoke 和 PAPI dispatch smoke 证据 | `npm.cmd run validate:native-jsc-target-evidence-closed` |
+| `native-target-platform-evidence` | iOS/macOS 必须提供默认 QuickJS-ng 原生目标设备或目标机运行证据，并证明 `dispatcherBackend=native-cpp`、TS dispatch smoke 和 PAPI dispatch smoke | `npm.cmd run validate:native-target-platform-evidence-closed` |
 | `ios-device-validation-required` | iOS 真实设备或受控 runner 必须完成导出、启动、日志诊断、输入和 TS 业务链路复核 | `npm.cmd run validate:commercial-final-closure` |
 | `macos-runner-validation-required` | macOS 目标机或 runner 必须完成导出、启动、日志诊断和 TS 业务链路复核 | `npm.cmd run validate:commercial-final-closure` |
 

@@ -47,6 +47,7 @@ assert.match(aggregateOutput, /Native JSC iOS target collection diagnostics/);
 assert.match(aggregateOutput, /Native JSC macOS target collection diagnostics/);
 assert.match(aggregateOutput, /runtimeBackend=javascriptcore/);
 assert.match(aggregateOutput, /runtimeKind=embedded-js/);
+assert.match(aggregateOutput, /PAPI dispatch smoke/);
 assert.match(aggregateOutput, /targetArchitecture=arm64/);
 assert.match(aggregateOutput, /targetArchitecture=universal/);
 assert.match(aggregateOutput, /JSBRADGE_IOS_JSC_TARGET_RUNNER/);
@@ -90,6 +91,7 @@ assert.match(missingIosArtifactOutput, /build[\\/]ios-jsc[\\/]JsBradge\.ipa/);
 assert.match(missingIosArtifactOutput, /runtimeBackend=javascriptcore/);
 assert.match(missingIosArtifactOutput, /targetArchitecture=arm64/);
 assert.match(missingIosArtifactOutput, /JSBRADGE_IOS_JSC_TARGET_RUNNER/);
+assert.match(missingIosArtifactOutput, /PAPI dispatch smoke/);
 assert.match(missingIosArtifactOutput, /BasketballController\.onPointerPressed/);
 assert.match(missingIosArtifactOutput, /npm run collect:native-jsc-ios-target-evidence/);
 const missingIosDiagnostics = readJsonFrom(path.join(tmpRoot, "missing-ios-evidence", "_diagnostics", "ios-jsc-target-diagnostics.json"));
@@ -117,6 +119,7 @@ assert.match(missingMacosArtifactOutput, /build[\\/]macos-jsc[\\/]JsBradge\.zip/
 assert.match(missingMacosArtifactOutput, /runtimeBackend=javascriptcore/);
 assert.match(missingMacosArtifactOutput, /targetArchitecture=universal/);
 assert.match(missingMacosArtifactOutput, /macos-inspect[\\/]JsBradge\.app[\\/]Contents[\\/]MacOS[\\/]JsBradge/);
+assert.match(missingMacosArtifactOutput, /PAPI dispatch smoke/);
 assert.match(missingMacosArtifactOutput, /BasketballController\.onPointerPressed/);
 assert.match(missingMacosArtifactOutput, /npm run collect:native-jsc-macos-target-evidence/);
 const missingMacosDiagnostics = readJsonFrom(path.join(tmpRoot, "missing-macos-evidence", "_diagnostics", "macos-jsc-target-diagnostics.json"));
@@ -167,6 +170,8 @@ assert.equal(iosEvidence.startupDiagnostics.runtimeBackend.engine, "javascriptco
 assert.equal(macosEvidence.startupDiagnostics.runtimeBackend.engine, "javascriptcore");
 assert.equal(iosEvidence.artifact.sha256, sha256File(iosArtifact));
 assert.equal(macosEvidence.artifact.sha256, sha256File(macosArtifact));
+assert.equal(iosEvidence.papiDispatchSmoke.dispatcherBackend, "native-cpp");
+assert.equal(macosEvidence.papiDispatchSmoke.dispatcherBackend, "native-cpp");
 
 const validationResult = childProcess.spawnSync(process.execPath, [validator, outputDir], {
   cwd: root,
@@ -202,6 +207,7 @@ function fakeJscRunnerSource() {
 "use strict";
 console.log("[jsbradge-startup-summary] runtimeBackend=javascriptcore runtimeKind=embedded-js dispatcherBackend=native-cpp");
 console.log("[jsbradge-ts-dispatch-smoke] ok=true event=basketball-shoot handler=BasketballController.onPointerPressed");
+console.log("[jsbradge-papi-dispatch-smoke] ok=true dispatcherBackend=native-cpp op=papi.node.get target=BasketballController result=ok");
 `;
 }
 

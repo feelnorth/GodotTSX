@@ -4,6 +4,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { FINAL_COMMERCIAL_BLOCKERS } = require("../../mini-game-host/shared-sdk/commercial-manifest.js");
+const { renderPapiDispatchSmokeRequirement } = require("../commercial-final-acceptance-report/papi-dispatch-smoke-contract.cjs");
 
 const root = path.resolve(__dirname, "..", "..");
 const jsonPath = path.join(root, "docs", "project", "commercial-acceptance-boundary.json");
@@ -12,6 +13,7 @@ const packageJson = JSON.parse(fs.readFileSync(path.join(root, "package.json"), 
 const NATIVE_V8_TARGET_EVIDENCE_REPORT = ".generated-checks/native-v8-target-evidence/native-v8-target-evidence-report.json";
 const nativeV8TargetEvidenceReport = readJsonIfExists(NATIVE_V8_TARGET_EVIDENCE_REPORT);
 const nativeV8TargetEvidenceClosed = nativeV8TargetEvidenceReport?.finalV8TargetEvidenceClosed === true;
+const papiDispatchSmokeRequirement = renderPapiDispatchSmokeRequirement();
 const FINAL_COMMERCIAL_EVIDENCE_BLOCKERS = Object.freeze([
   ...(nativeV8TargetEvidenceClosed ? [] : ["native-v8-target-evidence"]),
   "native-jsc-target-evidence",
@@ -175,7 +177,7 @@ const boundary = {
     {
       script: "test:native-jsc-target-evidence",
       scope: "JavaScriptCore 目标运行证据包门禁",
-      evidence: "JavaScriptCore 适配类和 Apple framework 构建接入存在不等于商业可选；必须提供 iOS/macOS artifact、runtimeBackend=javascriptcore、runtimeKind=embedded-js、dispatcherBackend=native-cpp 启动日志和 TS dispatch smoke。",
+      evidence: `JavaScriptCore 适配类和 Apple framework 构建接入存在不等于商业可选；必须提供 iOS/macOS artifact、runtimeBackend=javascriptcore、runtimeKind=embedded-js、dispatcherBackend=native-cpp 启动日志、TS dispatch smoke 和 PAPI dispatch smoke；${papiDispatchSmokeRequirement}。`,
     },
     {
       script: "test:native-runtime-backend-implementation",
@@ -195,7 +197,7 @@ const boundary = {
     {
       script: "test:native-target-platform-evidence",
       scope: "iOS/macOS 目标机证据包门禁",
-      evidence: "证据包 schema、模板检查、artifact SHA256、启动日志、QuickJS-ng embedded runtime、TS dispatch smoke 和设备/runner 信息",
+      evidence: `证据包 schema、模板检查、artifact SHA256、启动日志、QuickJS-ng embedded runtime、TS dispatch smoke、PAPI dispatch smoke 和设备/runner 信息；${papiDispatchSmokeRequirement}。`,
     },
     {
       script: "test:godot-native-runtime-stability",
@@ -254,7 +256,7 @@ const boundary = {
     {
       id: "jsc-target-validation",
       status: "implemented-awaiting-target-validation",
-      reason: "JavaScriptCore 原生 JS runtime 后端已有真实适配类、Apple framework 构建接入和静态运行门禁；最终闭合仍需 iOS/macOS runner 构建、启动和 TS dispatch smoke 证据。",
+      reason: "JavaScriptCore 原生 JS runtime 后端已有真实适配类、Apple framework 构建接入和静态运行门禁；最终闭合仍需 iOS/macOS runner 构建、启动、TS dispatch smoke 和 PAPI dispatch smoke 证据。",
     },
   ],
   claimPolicy: {
@@ -262,8 +264,8 @@ const boundary = {
     canClaimFinalFullPlatformCommercialClosure: false,
     requiredFinalClosureEvidence: [
       ...(nativeV8TargetEvidenceClosed ? [] : ["native-v8-target-evidence：Windows/Android V8 目标运行证据闭合"]),
-      "native-jsc-target-evidence：iOS/macOS JavaScriptCore 目标运行证据闭合，必须证明 dispatcherBackend=native-cpp",
-      "native-target-platform-evidence：iOS/macOS quickjs-ng 原生目标平台证据闭合，必须证明 dispatcherBackend=native-cpp",
+      "native-jsc-target-evidence：iOS/macOS JavaScriptCore 目标运行证据闭合，必须证明 dispatcherBackend=native-cpp、TS dispatch smoke 和 PAPI dispatch smoke",
+      "native-target-platform-evidence：iOS/macOS quickjs-ng 原生目标平台证据闭合，必须证明 dispatcherBackend=native-cpp、TS dispatch smoke 和 PAPI dispatch smoke",
       "ios-device-validation-required：iOS 真实设备验收闭合",
       "macos-runner-validation-required：macOS runner 或目标机验收闭合",
     ],

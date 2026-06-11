@@ -50,6 +50,7 @@ assert.match(missingArtifactOutput, /runtimeBackend=quickjs-ng/);
 assert.match(missingArtifactOutput, /runtimeKind=embedded-js/);
 assert.match(missingArtifactOutput, /targetArchitecture=universal/);
 assert.match(missingArtifactOutput, /macos-inspect[\\/]JsBradge\.app[\\/]Contents[\\/]MacOS[\\/]JsBradge/);
+assert.match(missingArtifactOutput, /PAPI dispatch smoke/);
 assert.match(missingArtifactOutput, /basketball-shoot/);
 assert.match(missingArtifactOutput, /BasketballController\.onPointerPressed/);
 assert.match(missingArtifactOutput, /npm run collect:native-target-macos-evidence/);
@@ -92,6 +93,11 @@ assert.equal(evidence.startupDiagnostics.runtimeBackend.runtimeKind, "embedded-j
 assert.equal(evidence.tsDispatchSmoke.ok, true);
 assert.equal(evidence.tsDispatchSmoke.event, "basketball-shoot");
 assert.equal(evidence.tsDispatchSmoke.observedTsHandler, "BasketballController.onPointerPressed");
+assert.equal(evidence.papiDispatchSmoke.ok, true);
+assert.equal(evidence.papiDispatchSmoke.dispatcherBackend, "native-cpp");
+assert.equal(evidence.papiDispatchSmoke.op, "papi.node.get");
+assert.equal(evidence.papiDispatchSmoke.target, "BasketballController");
+assert.equal(evidence.papiDispatchSmoke.result, "ok");
 assert.equal(evidence.manualDevice.deviceKind, "target-machine");
 assert.equal(evidence.manualDevice.model, "Mac target fixture");
 assert.equal(evidence.manualDevice.osVersion, "macOS 15.0");
@@ -130,6 +136,7 @@ function fakeMacosTargetSource() {
 "use strict";
 console.log("[jsbradge-startup-summary] runtimeBackend=quickjs-ng runtimeKind=embedded-js dispatcherBackend=native-cpp");
 console.log("[jsbradge-ts-dispatch-smoke] ok=true event=basketball-shoot handler=BasketballController.onPointerPressed");
+console.log("[jsbradge-papi-dispatch-smoke] ok=true dispatcherBackend=native-cpp op=papi.node.get target=BasketballController result=ok");
 `;
 }
 

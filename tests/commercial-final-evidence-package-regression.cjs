@@ -9,6 +9,13 @@ const os = require("node:os");
 const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
+const {
+  EXPECTED_PAPI_DISPATCH_SMOKE_BACKEND,
+  EXPECTED_PAPI_DISPATCH_SMOKE_LOG_LINE,
+  EXPECTED_PAPI_DISPATCH_SMOKE_OP,
+  EXPECTED_PAPI_DISPATCH_SMOKE_RESULT,
+  EXPECTED_PAPI_DISPATCH_SMOKE_TARGET,
+} = require(path.join(root, "tools", "commercial-final-acceptance-report", "papi-dispatch-smoke-contract.cjs"));
 const packageJson = readJson("package.json");
 const gate = path.join(root, "tools", "commercial-final-acceptance-report", "assert-final-evidence-package.cjs");
 
@@ -170,7 +177,7 @@ writeCoffArchiveFixture(path.join(windowsV8LibDir, "v8.dll.lib"), 0x8664);
   writeZipFixture(macosJscArtifactPath, [
     ["JsBradge.app/Contents/MacOS/JsBradge", machoFat([0x01000007, 0x0100000c])],
   ]);
-  fs.writeFileSync(jscLogPath, `${jscSummary}\n${tsSmokeLine()}\n`, "utf8");
+  fs.writeFileSync(jscLogPath, `${jscSummary}\n${tsSmokeLine()}\n${EXPECTED_PAPI_DISPATCH_SMOKE_LOG_LINE}\n`, "utf8");
   writeJson(path.join(jscEvidenceDir, "ios.json"), jscEvidence({
     platform: "ios",
     artifactKind: "ipa",
@@ -208,7 +215,7 @@ writeCoffArchiveFixture(path.join(windowsV8LibDir, "v8.dll.lib"), 0x8664);
   writeZipFixture(macosTargetArtifactPath, [
     ["JsBradge.app/Contents/MacOS/JsBradge", machoFat([0x01000007, 0x0100000c])],
   ]);
-  fs.writeFileSync(targetLogPath, `${targetSummary}\n${tsSmokeLine()}\n`, "utf8");
+  fs.writeFileSync(targetLogPath, `${targetSummary}\n${tsSmokeLine()}\n${EXPECTED_PAPI_DISPATCH_SMOKE_LOG_LINE}\n`, "utf8");
   writeJson(path.join(targetEvidenceDir, "ios.json"), targetEvidence({
     platform: "ios",
     artifactKind: "ipa",
@@ -445,6 +452,7 @@ function targetEvidence(options) {
       event: "basketball-shoot",
       observedTsHandler: "BasketballController.onPointerPressed",
     },
+    papiDispatchSmoke: papiDispatchSmokeEvidence(),
     logEvidence: {
       startupLogPath: options.startupLogPath,
       summaryLine: options.startupSummaryLine,
@@ -461,6 +469,16 @@ function targetEvidence(options) {
 
 function tsSmokeLine() {
   return "[jsbradge-ts-dispatch-smoke] ok=true event=basketball-shoot handler=BasketballController.onPointerPressed";
+}
+
+function papiDispatchSmokeEvidence() {
+  return {
+    ok: true,
+    dispatcherBackend: EXPECTED_PAPI_DISPATCH_SMOKE_BACKEND,
+    op: EXPECTED_PAPI_DISPATCH_SMOKE_OP,
+    target: EXPECTED_PAPI_DISPATCH_SMOKE_TARGET,
+    result: EXPECTED_PAPI_DISPATCH_SMOKE_RESULT,
+  };
 }
 
 function jscEvidence(options) {
@@ -488,6 +506,7 @@ function jscEvidence(options) {
       event: "basketball-shoot",
       observedTsHandler: "BasketballController.onPointerPressed",
     },
+    papiDispatchSmoke: papiDispatchSmokeEvidence(),
     logEvidence: {
       startupLogPath: options.startupLogPath,
       summaryLine: options.startupSummaryLine,

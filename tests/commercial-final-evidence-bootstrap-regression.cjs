@@ -204,6 +204,9 @@ assert.ok(!dependencyNextAction.steps.some(step => step.kind === "manual-evidenc
 assert.ok(!dependencyNextAction.steps.some(step => /V8 Windows x64 SDK/.test(step.description)));
 assert.ok(!dependencyNextAction.steps.some(step => step.kind === "manual-evidence" && /JavaScriptCore SDK/.test(step.description)));
 const jscNextAction = nextActions.groups.find(group => group.id === "native-jsc-target-evidence");
+assert.ok(jscNextAction.requiredSignals.includes("PAPI dispatch smoke"));
+assert.ok(jscNextAction.requiredSignals.includes("papi.node.get"));
+assert.ok(jscNextAction.requiredSignals.includes("papiDispatchSmoke.dispatcherBackend=native-cpp"));
 assert.equal(jscNextAction.targetDiagnostics.length, 2);
 assert.ok(jscNextAction.targetDiagnostics.some(item =>
   path.resolve(item.path) === path.join(jscDiagnosticsInputDir, "_diagnostics", "ios-jsc-target-diagnostics.json") &&
@@ -216,6 +219,9 @@ assert.ok(jscNextAction.targetDiagnostics.some(item =>
   item.nextCommand === "npm run collect:native-jsc-macos-target-evidence"
 ));
 const nativeTargetNextAction = nextActions.groups.find(group => group.id === "native-target-platform-evidence");
+assert.ok(nativeTargetNextAction.requiredSignals.includes("PAPI dispatch smoke"));
+assert.ok(nativeTargetNextAction.requiredSignals.includes("papi.node.get"));
+assert.ok(nativeTargetNextAction.requiredSignals.includes("papiDispatchSmoke.dispatcherBackend=native-cpp"));
 assert.equal(nativeTargetNextAction.targetDiagnostics.length, 2);
 assert.ok(nativeTargetNextAction.targetDiagnostics.some(item =>
   path.resolve(item.path) === path.join(nativeTargetDiagnosticsInputDir, "_diagnostics", "ios-target-diagnostics.json") &&
@@ -233,6 +239,8 @@ assert.match(nextActionsMarkdown, /ios-jsc-target-diagnostics\.json/);
 assert.match(nextActionsMarkdown, /macos-jsc-target-diagnostics\.json/);
 assert.match(nextActionsMarkdown, /ios-target-diagnostics\.json/);
 assert.match(nextActionsMarkdown, /macos-target-diagnostics\.json/);
+assert.match(nextActionsMarkdown, /PAPI dispatch smoke/);
+assert.match(nextActionsMarkdown, /papi\.node\.get/);
 assert.match(nextActionsMarkdown, /native-v8-target-evidence-report\.json 闭合/);
 assert.match(nextActionsMarkdown, /npm run validate:native-v8-target-evidence-closed/);
 assert.match(nextActionsPowerShell, /Invoke-CommercialFinalEvidenceNextAction/);
@@ -300,6 +308,15 @@ for (const id of [
   assert.ok(scaffold.requiredSignals.includes("sourceAudit.artifactSha256"), `${id} must require artifact source audit.`);
   assert.ok(scaffold.requiredSignals.includes("sourceAudit.startupLogSha256"), `${id} must require startup log source audit.`);
 }
+for (const id of [
+  "native-jsc-target-evidence",
+  "native-target-platform-evidence",
+]) {
+  const scaffold = report.evidenceIntakeScaffold.groups.find(group => group.id === id);
+  assert.ok(scaffold.requiredSignals.includes("PAPI dispatch smoke"), `${id} must require PAPI dispatch smoke.`);
+  assert.ok(scaffold.requiredSignals.includes("papi.node.get"), `${id} must require native PAPI node lookup smoke.`);
+  assert.ok(scaffold.requiredSignals.includes("papiDispatchSmoke.dispatcherBackend=native-cpp"), `${id} must require native-cpp PAPI smoke evidence.`);
+}
 const v8InputDir = path.join(intakeRoot, "native-v8-target-evidence", "input");
 const v8ReadmePath = path.join(v8InputDir, "README.md");
 const v8ManifestPath = path.join(v8InputDir, "_intake", "evidence-intake-manifest.json");
@@ -347,6 +364,8 @@ assert.doesNotMatch(markdown, /V8 Android target evidence/);
 assert.match(markdown, /JavaScriptCore target evidence/);
 assert.match(markdown, /iOS\/macOS native target evidence/);
 assert.match(markdown, /JavaScriptCore/);
+assert.match(markdown, /PAPI dispatch smoke/);
+assert.match(markdown, /papi\.node\.get/);
 assert.match(doc, /最终商业证据准备/);
 assert.match(doc, /doctor:commercial-final-evidence/);
 assert.match(doc, /final-evidence-env\.ps1/);

@@ -35,6 +35,8 @@ assert.match(goal, /TypeScript 是游戏业务主语言/);
 assert.match(goal, /小游戏平台使用宿主 JS 引擎/);
 assert.match(goal, /编辑器、Windows、Android、iOS、macOS 使用内嵌 JS 引擎/);
 assert.match(goal, /Godot 负责渲染、物理、输入、场景和资源生命周期/);
+assert.match(goal, /PAPI dispatch smoke/);
+assert.match(goal, /papi\.node\.get/);
 assert.match(goal, /`?finalFullPlatformCommercialClosed=false`? 时不得通知最终验收/);
 assert.match(goal, /当前真实状态以 `\.generated-checks\/commercial-final-acceptance\/commercial-final-acceptance-report\.json` 为准/);
 for (const blocker of [
@@ -65,6 +67,8 @@ assert.match(plan, /npm\.cmd run test:commercial-final-current-state/);
 assert.match(plan, /npm\.cmd run validate:native-jsc-target-evidence-closed/);
 assert.match(plan, /npm\.cmd run validate:native-target-platform-evidence-closed/);
 assert.match(plan, /npm\.cmd run validate:commercial-final-closure/);
+assert.match(plan, /PAPI dispatch smoke/);
+assert.match(plan, /papi\.node\.get/);
 
 console.log("Final commercial goal regression passed.");
 

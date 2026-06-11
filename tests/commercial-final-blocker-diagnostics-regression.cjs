@@ -58,6 +58,8 @@ assertBlocker(report, "native-jsc-target-evidence", [
   "macOS JavaScriptCore target launch log",
   "runtimeBackend=javascriptcore",
   "dispatcherBackend=native-cpp",
+  "PAPI dispatch smoke",
+  "papi.node.get",
   "sourceAudit.collectedBy",
   "sourceAudit.artifactSha256",
   "sourceAudit.startupLogSha256",
@@ -71,6 +73,8 @@ assertBlocker(report, "native-target-platform-evidence", [
   "runtimeBackend=quickjs-ng",
   "runtimeKind=embedded-js",
   "dispatcherBackend=native-cpp",
+  "PAPI dispatch smoke",
+  "papi.node.get",
   "sourceAudit.collectedBy",
   "sourceAudit.artifactSha256",
   "sourceAudit.startupLogSha256",
@@ -89,6 +93,8 @@ assert.match(markdown, /runtimeBackend=javascriptcore/);
 assert.match(markdown, /runtimeBackend=quickjs-ng/);
 assert.match(markdown, /runtimeKind=embedded-js/);
 assert.match(markdown, /dispatcherBackend=native-cpp/);
+assert.match(markdown, /PAPI dispatch smoke/);
+assert.match(markdown, /papi\.node\.get/);
 assert.match(markdown, /sourceAudit\.collectedBy/);
 assert.match(markdown, /sourceAudit\.artifactSha256/);
 assert.match(markdown, /sourceAudit\.startupLogSha256/);

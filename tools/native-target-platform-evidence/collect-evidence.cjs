@@ -11,6 +11,12 @@ const {
   renderTsDispatchSmokeRequirement,
   validateTsDispatchSmoke,
 } = require("../commercial-final-acceptance-report/ts-dispatch-smoke-contract.cjs");
+const {
+  EXPECTED_PAPI_DISPATCH_SMOKE_LOG_PREFIX,
+  parsePapiDispatchSmokeLine,
+  renderPapiDispatchSmokeRequirement,
+  validatePapiDispatchSmoke,
+} = require("../commercial-final-acceptance-report/papi-dispatch-smoke-contract.cjs");
 const { createEvidenceSourceAudit } = require("../evidence-source-audit/source-audit.cjs");
 const { createPackagedExecutableEvidence } = require("../packaged-executable-evidence.cjs");
 
@@ -39,6 +45,7 @@ function main() {
     const logText = fs.readFileSync(startupLogPath, "utf8");
     const summaryLine = findStartupSummaryLine(logText);
     const tsDispatchSmoke = findTsDispatchSmoke(logText);
+    const papiDispatchSmoke = findPapiDispatchSmoke(logText);
 
     const evidence = {
       schemaVersion: 1,
@@ -63,6 +70,7 @@ function main() {
         dispatcherBackend: "native-cpp",
       },
       tsDispatchSmoke,
+      papiDispatchSmoke,
       logEvidence: {
         startupLogPath,
         summaryLine,
@@ -226,6 +234,20 @@ function findTsDispatchSmoke(logText) {
     return validateTsDispatchSmoke(parseTsDispatchSmokeLine(line), "evidence");
   } catch {
     throw new Error(renderTsDispatchSmokeRequirement());
+  }
+}
+
+function findPapiDispatchSmoke(logText) {
+  const line = logText
+    .split(/\r?\n/)
+    .find(candidate => candidate.includes(EXPECTED_PAPI_DISPATCH_SMOKE_LOG_PREFIX));
+  if (!line) {
+    throw new Error("启动日志缺少 PAPI dispatch smoke。");
+  }
+  try {
+    return validatePapiDispatchSmoke(parsePapiDispatchSmokeLine(line), "evidence");
+  } catch {
+    throw new Error(renderPapiDispatchSmokeRequirement());
   }
 }
 

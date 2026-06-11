@@ -4,6 +4,8 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const childProcess = require("node:child_process");
+const { renderTsDispatchSmokeRequirement } = require("./ts-dispatch-smoke-contract.cjs");
+const { renderPapiDispatchSmokeRequirement } = require("./papi-dispatch-smoke-contract.cjs");
 
 const root = path.resolve(__dirname, "..", "..");
 const outputDir = process.env.JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_PREFLIGHT_REPORT_DIR
@@ -16,6 +18,8 @@ const bootstrapReport = readBootstrapReport();
 const bootstrapSuggestedEnvironment = bootstrapReport && typeof bootstrapReport.suggestedEnvironment === "object" && bootstrapReport.suggestedEnvironment
   ? bootstrapReport.suggestedEnvironment
   : {};
+const tsDispatchSmokeRequirement = renderTsDispatchSmokeRequirement();
+const papiDispatchSmokeRequirement = renderPapiDispatchSmokeRequirement();
 const currentBaselineManualRecheck = {
   id: "current-baseline-manual-recheck",
   script: path.join(root, "tools", "commercial-final-acceptance-report", "assert-current-baseline-manual-recheck.cjs"),
@@ -61,7 +65,7 @@ const requirements = [
       "npm run validate:native-v8-target-evidence",
       "npm run validate:native-v8-target-evidence-closed",
     ],
-    acceptanceCriterion: "Windows/Android 均有 V8 构建产物、artifact SHA256、runtimeBackend=v8 启动日志和 TS dispatch smoke；Windows 证据必须为 targetArchitecture=x64，Android 证据必须为 targetArchitecture=arm64-v8a。",
+    acceptanceCriterion: `Windows/Android 均有 V8 构建产物、artifact SHA256、runtimeBackend=v8 启动日志和 TS dispatch smoke；${tsDispatchSmokeRequirement}；Windows 证据必须为 targetArchitecture=x64，Android 证据必须为 targetArchitecture=arm64-v8a。`,
   },
   {
     id: "native-jsc-target-evidence",
@@ -75,7 +79,7 @@ const requirements = [
       "npm run validate:native-jsc-target-evidence",
       "npm run validate:native-jsc-target-evidence-closed",
     ],
-    acceptanceCriterion: "iOS/macOS 均有 JavaScriptCore 目标启动记录、artifact SHA256、runtimeBackend=javascriptcore、runtimeKind=embedded-js、dispatcherBackend=native-cpp 启动日志和 TS dispatch smoke；iOS 证据必须为 targetArchitecture=arm64，macOS 证据必须为 targetArchitecture=universal。",
+    acceptanceCriterion: `iOS/macOS 均有 JavaScriptCore 目标启动记录、artifact SHA256、runtimeBackend=javascriptcore、runtimeKind=embedded-js、dispatcherBackend=native-cpp 启动日志、TS dispatch smoke 和 PAPI dispatch smoke；${tsDispatchSmokeRequirement}；${papiDispatchSmokeRequirement}；iOS 证据必须为 targetArchitecture=arm64，macOS 证据必须为 targetArchitecture=universal。`,
   },
   {
     id: "native-target-platform-evidence",
@@ -89,7 +93,7 @@ const requirements = [
       "npm run validate:native-target-platform-evidence",
       "npm run validate:native-target-platform-evidence-closed",
     ],
-    acceptanceCriterion: "iOS/macOS 均有真实目标设备或目标机启动记录、artifact SHA256、runtimeBackend=quickjs-ng、runtimeKind=embedded-js、dispatcherBackend=native-cpp 启动日志和 TS dispatch smoke；iOS 证据必须为 targetArchitecture=arm64，macOS 证据必须为 targetArchitecture=universal。",
+    acceptanceCriterion: `iOS/macOS 均有真实目标设备或目标机启动记录、artifact SHA256、runtimeBackend=quickjs-ng、runtimeKind=embedded-js、dispatcherBackend=native-cpp 启动日志、TS dispatch smoke 和 PAPI dispatch smoke；${tsDispatchSmokeRequirement}；${papiDispatchSmokeRequirement}；iOS 证据必须为 targetArchitecture=arm64，macOS 证据必须为 targetArchitecture=universal。`,
   },
 ];
 

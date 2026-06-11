@@ -10,6 +10,11 @@ const {
   renderTsDispatchSmokeRequirement,
   validateTsDispatchSmoke,
 } = require("../commercial-final-acceptance-report/ts-dispatch-smoke-contract.cjs");
+const {
+  findExpectedPapiDispatchSmokeLine,
+  renderPapiDispatchSmokeRequirement,
+  validatePapiDispatchSmoke,
+} = require("../commercial-final-acceptance-report/papi-dispatch-smoke-contract.cjs");
 const { validateEvidenceSourceAudit } = require("../evidence-source-audit/source-audit.cjs");
 const { validatePackagedExecutableEvidence } = require("../packaged-executable-evidence.cjs");
 
@@ -132,6 +137,10 @@ function validateTemplate(template) {
   }
   for (const field of [
     "startupDiagnostics.dispatcherBackend",
+    "papiDispatchSmoke.dispatcherBackend",
+    "papiDispatchSmoke.op",
+    "papiDispatchSmoke.target",
+    "papiDispatchSmoke.result",
     "packagedExecutable.path",
     "packagedExecutable.sha256",
     "packagedExecutable.sizeBytes",
@@ -196,6 +205,7 @@ function validateEvidence(evidence, evidencePath) {
   );
 
   validateTsDispatchSmoke(evidence.tsDispatchSmoke, evidence.platform);
+  const papiDispatchSmoke = validatePapiDispatchSmoke(evidence.papiDispatchSmoke, evidence.platform);
 
   assertRequiredString(evidence.logEvidence && evidence.logEvidence.startupLogPath, `${evidence.platform}.logEvidence.startupLogPath`);
   assertRequiredString(evidence.logEvidence && evidence.logEvidence.summaryLine, `${evidence.platform}.logEvidence.summaryLine`);
@@ -227,6 +237,7 @@ function validateEvidence(evidence, evidencePath) {
     targetArchitecture: evidence.targetArchitecture,
     startupDiagnostics: evidence.startupDiagnostics,
     tsDispatchSmoke: evidence.tsDispatchSmoke,
+    papiDispatchSmoke,
     logEvidence: evidence.logEvidence,
     manualDevice: evidence.manualDevice,
     sourceAudit,
@@ -398,6 +409,9 @@ function validateStartupLog(logEvidence, evidencePath, platform) {
   if (!findExpectedTsDispatchSmokeLine(logText)) {
     throw new Error(`${platform}.logEvidence.startupLogPath 必须包含符合合同的 TS dispatch smoke：${renderTsDispatchSmokeRequirement()}`);
   }
+  if (!findExpectedPapiDispatchSmokeLine(logText)) {
+    throw new Error(`${platform}.logEvidence.startupLogPath 必须包含符合合同的 PAPI dispatch smoke：${renderPapiDispatchSmokeRequirement()}`);
+  }
 }
 
 function validateManualDevice(platform, manualDevice) {
@@ -444,8 +458,8 @@ function renderMarkdown(report) {
     `- 模板检查模式：${report.templateCheckOnly ? "是" : "否"}`,
     report.error ? `- 错误：${report.error}` : "",
     "",
-    "| 平台 | 闭合 | artifact | targetArchitecture | runtime | TS dispatch | 设备/runner |",
-    "| --- | --- | --- | --- | --- | --- | --- |",
+    "| 平台 | 闭合 | artifact | targetArchitecture | runtime | TS dispatch | PAPI dispatch | 设备/runner |",
+    "| --- | --- | --- | --- | --- | --- | --- | --- |",
     renderPlatformRow("iOS", report.platforms.ios),
     renderPlatformRow("macOS", report.platforms.macos),
     "",
@@ -454,7 +468,7 @@ function renderMarkdown(report) {
 
 function renderPlatformRow(label, platform) {
   if (!platform || !platform.closed) {
-    return `| ${label} | 否 | - | - | - | - | ${platform ? platform.reason : "缺少报告"} |`;
+    return `| ${label} | 否 | - | - | - | - | - | ${platform ? platform.reason : "缺少报告"} |`;
   }
   return [
     `| ${label}`,
@@ -463,6 +477,7 @@ function renderPlatformRow(label, platform) {
     `targetArchitecture=${platform.targetArchitecture}`,
     `${platform.startupDiagnostics.runtimeBackend.engine}/${platform.startupDiagnostics.runtimeBackend.runtimeKind}/${platform.startupDiagnostics.dispatcherBackend}`,
     platform.tsDispatchSmoke.ok ? platform.tsDispatchSmoke.observedTsHandler : "失败",
+    platform.papiDispatchSmoke && platform.papiDispatchSmoke.ok ? `${platform.papiDispatchSmoke.op}/${platform.papiDispatchSmoke.dispatcherBackend}` : "失败",
     `${platform.manualDevice.model} ${platform.manualDevice.osVersion}`,
     "|",
   ].join(" | ");

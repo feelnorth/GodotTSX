@@ -5,6 +5,7 @@ const childProcess = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
 const { renderTsDispatchSmokeRequirement } = require("./ts-dispatch-smoke-contract.cjs");
+const { renderPapiDispatchSmokeRequirement } = require("./papi-dispatch-smoke-contract.cjs");
 
 const root = path.resolve(__dirname, "..", "..");
 const finalReportGenerator = path.join(root, "tools", "commercial-final-acceptance-report", "generate-commercial-final-acceptance-report.cjs");
@@ -13,6 +14,7 @@ const outputDir = path.join(root, ".generated-checks", "commercial-final-accepta
 const outputJsonPath = path.join(outputDir, "commercial-final-blocker-diagnostics.json");
 const outputMarkdownPath = path.join(outputDir, "commercial-final-blocker-diagnostics.md");
 const targetEvidenceSourceAuditRequirement = "sourceAudit：evidence JSON 必须包含 sourceAudit.collectedBy、sourceAudit.artifactSha256、sourceAudit.startupLogSha256 和 sourceAudit.startupLogBytes，验证器会重新计算 artifact 与启动日志 hash。";
+const papiDispatchSmokeRequirement = renderPapiDispatchSmokeRequirement();
 
 main();
 
@@ -210,12 +212,13 @@ function createJscTargetBlocker(finalReport) {
   const report = finalReport.nativeJscTargetEvidenceReport;
   const missing = [];
   if (report?.platforms?.ios?.closed !== true) {
-    missing.push("iOS JavaScriptCore target launch log：需要真机启动记录、runtimeBackend=javascriptcore、runtimeKind=embedded-js、dispatcherBackend=native-cpp 和 TS dispatch smoke。");
+    missing.push("iOS JavaScriptCore target launch log：需要真机启动记录、runtimeBackend=javascriptcore、runtimeKind=embedded-js、dispatcherBackend=native-cpp、TS dispatch smoke 和 PAPI dispatch smoke。");
   }
   if (report?.platforms?.macos?.closed !== true) {
-    missing.push("macOS JavaScriptCore target launch log：需要目标机器启动记录、runtimeBackend=javascriptcore、runtimeKind=embedded-js、dispatcherBackend=native-cpp 和 TS dispatch smoke。");
+    missing.push("macOS JavaScriptCore target launch log：需要目标机器启动记录、runtimeBackend=javascriptcore、runtimeKind=embedded-js、dispatcherBackend=native-cpp、TS dispatch smoke 和 PAPI dispatch smoke。");
   }
   missing.push("runtimeBackend=javascriptcore 与 dispatcherBackend=native-cpp：日志必须证明没有静默回退到 quickjs-ng、gd-reference 或其他后端。");
+  missing.push(papiDispatchSmokeRequirement);
   missing.push(targetEvidenceSourceAuditRequirement);
   return {
     id: "native-jsc-target-evidence",
@@ -233,13 +236,14 @@ function createJscTargetBlocker(finalReport) {
 function createNativeTargetPlatformBlocker(finalReport) {
   const report = finalReport.nativeTargetPlatformEvidenceReport;
   const missing = [];
-  missing.push("runtimeBackend=quickjs-ng：启动日志必须包含 runtimeBackend=quickjs-ng、runtimeKind=embedded-js、dispatcherBackend=native-cpp 和 TS dispatch smoke。");
+  missing.push("runtimeBackend=quickjs-ng：启动日志必须包含 runtimeBackend=quickjs-ng、runtimeKind=embedded-js、dispatcherBackend=native-cpp、TS dispatch smoke 和 PAPI dispatch smoke。");
   if (report?.platforms?.ios?.closed !== true) {
-    missing.push("iOS physical-device target evidence：需要 .ipa、arm64 Mach-O、真机启动日志和 TS dispatch smoke。");
+    missing.push("iOS physical-device target evidence：需要 .ipa、arm64 Mach-O、真机启动日志、TS dispatch smoke 和 PAPI dispatch smoke。");
   }
   if (report?.platforms?.macos?.closed !== true) {
-    missing.push("macOS target-machine evidence：需要 .zip、x64+arm64 universal Mach-O、目标机器启动日志和 TS dispatch smoke。");
+    missing.push("macOS target-machine evidence：需要 .zip、x64+arm64 universal Mach-O、目标机器启动日志、TS dispatch smoke 和 PAPI dispatch smoke。");
   }
+  missing.push(papiDispatchSmokeRequirement);
   missing.push(targetEvidenceSourceAuditRequirement);
   return {
     id: "native-target-platform-evidence",

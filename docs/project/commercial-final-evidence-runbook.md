@@ -166,7 +166,7 @@ npm run validate:native-v8-target-evidence-closed
 
 证据组：`native-jsc-target-evidence`
 
-目的：证明 iOS/macOS 目标平台实际以 `runtimeBackend=javascriptcore` 启动，Godot API 主路径为 `dispatcherBackend=native-cpp`，并且 TypeScript 业务链路真实进入 `basketball-shoot` 和 `BasketballController.onPointerPressed`。
+目的：证明 iOS/macOS 目标平台实际以 `runtimeBackend=javascriptcore` 启动，Godot API 主路径为 `dispatcherBackend=native-cpp`，TypeScript 业务链路真实进入 `basketball-shoot` 和 `BasketballController.onPointerPressed`，并且 PAPI dispatch smoke 真实执行 `papi.node.get -> BasketballController`。
 
 通用输入：
 
@@ -208,13 +208,14 @@ npm run validate:native-jsc-target-evidence-closed
 
 - iOS 证据必须为 `targetArchitecture=arm64`。
 - macOS 证据必须为 `targetArchitecture=universal`。
-- 启动日志必须包含 `runtimeBackend=javascriptcore`、`runtimeKind=embedded-js` 和 `dispatcherBackend=native-cpp`，且不能出现静默回退到 `quickjs-ng`、`gd-reference` 或其他后端的证据。
+- 启动日志必须包含 `runtimeBackend=javascriptcore`、`runtimeKind=embedded-js`、`dispatcherBackend=native-cpp`、TS dispatch smoke 和 PAPI dispatch smoke，且不能出现静默回退到 `quickjs-ng`、`gd-reference` 或其他后端的证据。
+- PAPI dispatch smoke 必须为 `[jsbradge-papi-dispatch-smoke] ok=true dispatcherBackend=native-cpp op=papi.node.get target=BasketballController result=ok`。
 
 ## iOS/macOS 目标平台证据
 
 证据组：`native-target-platform-evidence`
 
-目的：证明 iOS/macOS 目标设备或目标机可以运行当前默认原生 runtime，启动日志中为 `runtimeBackend=quickjs-ng`，Godot API 主路径为 `dispatcherBackend=native-cpp`，并且 TypeScript 业务链路真实进入 `basketball-shoot` 和 `BasketballController.onPointerPressed`。
+目的：证明 iOS/macOS 目标设备或目标机可以运行当前默认原生 runtime，启动日志中为 `runtimeBackend=quickjs-ng`，Godot API 主路径为 `dispatcherBackend=native-cpp`，TypeScript 业务链路真实进入 `basketball-shoot` 和 `BasketballController.onPointerPressed`，并且 PAPI dispatch smoke 真实执行 `papi.node.get -> BasketballController`。
 
 通用输入：
 
@@ -256,7 +257,8 @@ npm run validate:native-target-platform-evidence-closed
 
 - iOS 证据必须来自真实 iOS 目标设备，且 `targetArchitecture=arm64`。
 - macOS 证据必须来自 macOS 目标机，且 `targetArchitecture=universal`。
-- 启动日志必须包含 `runtimeBackend=quickjs-ng`、`runtimeKind=embedded-js`、`dispatcherBackend=native-cpp` 和 TS dispatch smoke。
+- 启动日志必须包含 `runtimeBackend=quickjs-ng`、`runtimeKind=embedded-js`、`dispatcherBackend=native-cpp`、TS dispatch smoke 和 PAPI dispatch smoke。
+- PAPI dispatch smoke 必须为 `[jsbradge-papi-dispatch-smoke] ok=true dispatcherBackend=native-cpp op=papi.node.get target=BasketballController result=ok`。
 
 ## 最终闭合判断
 
@@ -273,6 +275,6 @@ npm run validate:commercial-final-closure
 
 - 如果 `preflight:commercial-final-evidence-package` 报缺少输入，先补环境变量或证据目录。
 - 如果 `validate:native-runtime-backend-dependencies-closed` 失败，先检查 SDK 目录是否包含正确架构的库和 framework。
-- 如果 V8/JSC target evidence 失败，先检查启动日志是否包含期望的 `runtimeBackend`、`runtimeKind=embedded-js`、目标要求的 `dispatcherBackend` 和 TS dispatch smoke。
+- 如果 V8/JSC target evidence 失败，先检查启动日志是否包含期望的 `runtimeBackend`、`runtimeKind=embedded-js`、目标要求的 `dispatcherBackend`、TS dispatch smoke 和 PAPI dispatch smoke。
 - 如果 iOS/macOS 目标平台证据失败，先确认目标产物架构、启动 runner、设备型号、系统版本和日志采集路径。
 - 自动门禁只能证明本地规则和报告一致，不能替代真实 SDK、真机或目标机器运行证据。

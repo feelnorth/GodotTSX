@@ -46,6 +46,12 @@ function createDiagnosticsReport(diagnostics) {
       event: "basketball-shoot",
       handler: "BasketballController.onPointerPressed",
     },
+    papiDispatchSmoke: {
+      dispatcherBackend: diagnostics.dispatcherBackend || "native-cpp",
+      op: "papi.node.get",
+      target: "BasketballController",
+      result: "ok",
+    },
     nextCommand: diagnostics.nextCommand,
     nextAction: diagnostics.nextAction || "Provide the missing artifact, runner, target machine, and startup log evidence, then rerun the collection command.",
   };
@@ -64,6 +70,7 @@ function renderTargetEvidenceDiagnosticsText(diagnostics) {
     ...(report.dispatcherBackend ? [`dispatcherBackend=${report.dispatcherBackend}`] : []),
     `targetArchitecture=${report.targetArchitecture}`,
     `TS smoke=basketball-shoot handler=BasketballController.onPointerPressed`,
+    `PAPI dispatch smoke=dispatcherBackend=${report.papiDispatchSmoke.dispatcherBackend} op=${report.papiDispatchSmoke.op} target=${report.papiDispatchSmoke.target} result=${report.papiDispatchSmoke.result}`,
     `next=${report.nextCommand}`,
   ].join("\n");
 }
@@ -83,6 +90,7 @@ function renderTargetEvidenceDiagnosticsMarkdown(report) {
     ...(report.dispatcherBackend ? [`- dispatcherBackend: ${report.dispatcherBackend}`] : []),
     `- targetArchitecture: ${report.targetArchitecture}`,
     `- TS smoke: basketball-shoot -> BasketballController.onPointerPressed`,
+    `- PAPI dispatch smoke: ${report.papiDispatchSmoke.op} -> ${report.papiDispatchSmoke.target} via ${report.papiDispatchSmoke.dispatcherBackend}, result=${report.papiDispatchSmoke.result}`,
     `- next command: \`${report.nextCommand}\``,
     `- next action: ${report.nextAction}`,
     "",

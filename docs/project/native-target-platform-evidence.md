@@ -21,8 +21,9 @@
 4. 在目标设备或目标机器启动导出产物。
 5. 保留启动日志，日志摘要必须包含 `quickjs-ng`、`embedded-js` 和 `dispatcherBackend=native-cpp`。
 6. 执行 TS dispatch smoke，必须确认篮球点击事件 `basketball-shoot` 进入 `BasketballController.onPointerPressed`。
-7. 按 `docs/project/native-target-platform-evidence-template.json` 创建 iOS/macOS 证据 JSON。
-8. 执行 `npm run validate:native-target-platform-evidence -- <evidence-file-or-dir>`。
+7. 执行 PAPI dispatch smoke，必须确认 `papi.node.get` 经由 `native-cpp` 访问 `BasketballController` 且 `result=ok`。
+8. 按 `docs/project/native-target-platform-evidence-template.json` 创建 iOS/macOS 证据 JSON。
+9. 执行 `npm run validate:native-target-platform-evidence -- <evidence-file-or-dir>`。
 
 ## 证据采集命令
 
@@ -38,8 +39,9 @@ npm run validate:native-target-platform-evidence -- path\to\native-target-eviden
 
 - `[jsbradge-startup-summary] runtimeBackend=quickjs-ng runtimeKind=embedded-js dispatcherBackend=native-cpp ...`
 - `[jsbradge-ts-dispatch-smoke] ok=true event=basketball-shoot handler=BasketballController.onPointerPressed`
+- `[jsbradge-papi-dispatch-smoke] ok=true dispatcherBackend=native-cpp op=papi.node.get target=BasketballController result=ok`
 
-采集器会自动计算 artifact SHA256，提取包内 `.app` 可执行文件的 `packagedExecutable` 指纹，并提取 runtime backend 和 TS dispatch smoke。它不替代真实 iOS 设备或 macOS 目标机运行；`simulator-only`、`headless`、`static-only` 仍不能作为最终商业闭合证据。
+采集器会自动计算 artifact SHA256，提取包内 `.app` 可执行文件的 `packagedExecutable` 指纹，并提取 runtime backend、TS dispatch smoke 和 PAPI dispatch smoke。它不替代真实 iOS 设备或 macOS 目标机运行；`simulator-only`、`headless`、`static-only` 仍不能作为最终商业闭合证据。
 不传 `--target-architecture` 时，采集器会按平台默认写入 iOS `arm64`、macOS `universal`；校验器仍会拒绝错误或空的 `targetArchitecture`。
 
 ## 不接受的证据
@@ -55,6 +57,7 @@ npm run validate:native-target-platform-evidence -- path\to\native-target-eviden
 - runtime kind 不是 `embedded-js`。
 - dispatcher backend 不是 `native-cpp`。
 - 没有 TS dispatch smoke，或 smoke 没有证明 `basketball-shoot -> BasketballController.onPointerPressed`。
+- 没有 PAPI dispatch smoke，或 smoke 没有证明 `papi.node.get -> BasketballController` 经由 `native-cpp`。
 
 ## 当前边界
 

@@ -35,6 +35,7 @@ assert.match(aggregateOutput, /Native macOS target collection diagnostics/);
 assert.match(aggregateOutput, /runtimeBackend=quickjs-ng/);
 assert.match(aggregateOutput, /runtimeKind=embedded-js/);
 assert.match(aggregateOutput, /dispatcherBackend=native-cpp/);
+assert.match(aggregateOutput, /PAPI dispatch smoke/);
 assert.match(aggregateOutput, /targetArchitecture=arm64/);
 assert.match(aggregateOutput, /targetArchitecture=universal/);
 assert.match(aggregateOutput, /JSBRADGE_IOS_TARGET_RUNNER/);
@@ -50,13 +51,14 @@ fs.mkdirSync(logDir, { recursive: true });
 
 const startupSummaryLine = "[jsbradge-startup-summary] runtimeBackend=quickjs-ng runtimeKind=embedded-js dispatcherBackend=native-cpp";
 const tsSmokeLine = "[jsbradge-ts-dispatch-smoke] ok=true event=basketball-shoot handler=BasketballController.onPointerPressed";
+const papiDispatchSmokeLine = "[jsbradge-papi-dispatch-smoke] ok=true dispatcherBackend=native-cpp op=papi.node.get target=BasketballController result=ok";
 
 const iosArtifact = path.join(tmpRoot, "JsBradge.ipa");
 const iosLog = path.join(logDir, "ios-startup.log");
 writeZipFixture(iosArtifact, [
   ["Payload/JsBradge.app/JsBradge", machoThin(0x0100000c)],
 ]);
-fs.writeFileSync(iosLog, `${startupSummaryLine}\n${tsSmokeLine}\n`, "utf8");
+fs.writeFileSync(iosLog, `${startupSummaryLine}\n${tsSmokeLine}\n${papiDispatchSmokeLine}\n`, "utf8");
 
 const iosResult = runCollector([
   "--platform", "ios",
@@ -81,6 +83,11 @@ assert.equal(iosEvidence.startupDiagnostics.dispatcherBackend, "native-cpp");
 assert.equal(iosEvidence.tsDispatchSmoke.ok, true);
 assert.equal(iosEvidence.tsDispatchSmoke.event, "basketball-shoot");
 assert.equal(iosEvidence.tsDispatchSmoke.observedTsHandler, "BasketballController.onPointerPressed");
+assert.equal(iosEvidence.papiDispatchSmoke.ok, true);
+assert.equal(iosEvidence.papiDispatchSmoke.dispatcherBackend, "native-cpp");
+assert.equal(iosEvidence.papiDispatchSmoke.op, "papi.node.get");
+assert.equal(iosEvidence.papiDispatchSmoke.target, "BasketballController");
+assert.equal(iosEvidence.papiDispatchSmoke.result, "ok");
 assert.equal(iosEvidence.manualDevice.deviceKind, "physical-device");
 assert.equal(iosEvidence.sourceAudit.schemaVersion, 1);
 assert.equal(iosEvidence.sourceAudit.collectedBy, "tools/native-target-platform-evidence/collect-evidence.cjs");
@@ -95,7 +102,7 @@ const macosLog = path.join(logDir, "macos-startup.log");
 writeZipFixture(macosArtifact, [
   ["JsBradge.app/Contents/MacOS/JsBradge", machoFat([0x01000007, 0x0100000c])],
 ]);
-fs.writeFileSync(macosLog, `${startupSummaryLine}\n${tsSmokeLine}\n`, "utf8");
+fs.writeFileSync(macosLog, `${startupSummaryLine}\n${tsSmokeLine}\n${papiDispatchSmokeLine}\n`, "utf8");
 
 const macosResult = runCollector([
   "--platform", "macos",
@@ -119,6 +126,7 @@ assert.equal(macosEvidence.startupDiagnostics.dispatcherBackend, "native-cpp");
 assert.equal(macosEvidence.tsDispatchSmoke.ok, true);
 assert.equal(macosEvidence.tsDispatchSmoke.event, "basketball-shoot");
 assert.equal(macosEvidence.tsDispatchSmoke.observedTsHandler, "BasketballController.onPointerPressed");
+assert.equal(macosEvidence.papiDispatchSmoke.dispatcherBackend, "native-cpp");
 assert.equal(macosEvidence.manualDevice.deviceKind, "target-machine");
 assert.equal(macosEvidence.sourceAudit.collectedBy, "tools/native-target-platform-evidence/collect-evidence.cjs");
 assert.equal(macosEvidence.sourceAudit.artifactSha256, sha256File(macosArtifact));
@@ -137,7 +145,7 @@ const validationResult = childProcess.spawnSync(process.execPath, [validator, ou
 assert.equal(validationResult.status, 0, validationResult.stderr || validationResult.stdout);
 
 const missingSmokeLog = path.join(logDir, "missing-smoke.log");
-fs.writeFileSync(missingSmokeLog, `${startupSummaryLine}\n`, "utf8");
+fs.writeFileSync(missingSmokeLog, `${startupSummaryLine}\n${papiDispatchSmokeLine}\n`, "utf8");
 const missingSmokeResult = runCollector([
   "--platform", "ios",
   "--artifact", iosArtifact,
@@ -165,6 +173,36 @@ const wrongSmokeResult = runCollector([
 ]);
 assert.notEqual(wrongSmokeResult.status, 0, "collector must reject non-basketball TS dispatch smoke.");
 assert.match(`${wrongSmokeResult.stdout}\n${wrongSmokeResult.stderr}`, /BasketballController\.onPointerPressed|basketball-shoot/i);
+
+const missingPapiSmokeLog = path.join(logDir, "missing-papi-smoke.log");
+fs.writeFileSync(missingPapiSmokeLog, `${startupSummaryLine}\n${tsSmokeLine}\n`, "utf8");
+const missingPapiSmokeResult = runCollector([
+  "--platform", "ios",
+  "--artifact", iosArtifact,
+  "--startup-log", missingPapiSmokeLog,
+  "--device-kind", "physical-device",
+  "--device-model", "iPhone acceptance fixture",
+  "--os-version", "iOS 18.0",
+  "--runner", "macOS runner fixture",
+  "--output-dir", path.join(tmpRoot, "missing-papi-evidence"),
+]);
+assert.notEqual(missingPapiSmokeResult.status, 0, "collector must reject startup logs without native PAPI dispatch smoke.");
+assert.match(`${missingPapiSmokeResult.stdout}\n${missingPapiSmokeResult.stderr}`, /PAPI dispatch smoke|papiDispatchSmoke/i);
+
+const wrongPapiSmokeLog = path.join(logDir, "wrong-papi-smoke.log");
+fs.writeFileSync(wrongPapiSmokeLog, `${startupSummaryLine}\n${tsSmokeLine}\n[jsbradge-papi-dispatch-smoke] ok=true dispatcherBackend=gd-reference op=papi.node.get target=BasketballController result=ok\n`, "utf8");
+const wrongPapiSmokeResult = runCollector([
+  "--platform", "ios",
+  "--artifact", iosArtifact,
+  "--startup-log", wrongPapiSmokeLog,
+  "--device-kind", "physical-device",
+  "--device-model", "iPhone acceptance fixture",
+  "--os-version", "iOS 18.0",
+  "--runner", "macOS runner fixture",
+  "--output-dir", path.join(tmpRoot, "wrong-papi-evidence"),
+]);
+assert.notEqual(wrongPapiSmokeResult.status, 0, "collector must reject PAPI dispatch smoke that is not native-cpp.");
+assert.match(`${wrongPapiSmokeResult.stdout}\n${wrongPapiSmokeResult.stderr}`, /native-cpp|papi\.node\.get/i);
 
 console.log("Native target platform evidence collector regression passed.");
 

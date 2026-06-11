@@ -171,7 +171,7 @@ assertBoundary("native-jsc-target-evidence", {
   inputs: ["JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR"],
   platforms: ["ios", "macos"],
   commands: ["npm run collect:native-jsc-ios-target-evidence", "npm run collect:native-jsc-macos-target-evidence"],
-  text: /sourceAudit|runtimeBackend=javascriptcore|JavaScriptCore/,
+  text: /sourceAudit|runtimeBackend=javascriptcore|JavaScriptCore|PAPI dispatch smoke|papi\.node\.get/,
 });
 const jscBoundary = handoff.manualEvidenceBoundaries.find(item => item.id === "native-jsc-target-evidence");
 assert.equal(jscBoundary.bootstrap.targetEvidence.targetDiagnostics.length, 2);
@@ -190,7 +190,7 @@ assertBoundary("native-target-platform-evidence", {
   inputs: ["JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR"],
   platforms: ["ios", "macos"],
   commands: ["npm run collect:native-target-ios-evidence", "npm run collect:native-target-macos-evidence"],
-  text: /iOS physical-device|macOS target-machine|真实目标/,
+  text: /iOS physical-device|macOS target-machine|真实目标|PAPI dispatch smoke|papi\.node\.get/,
 });
 const nativeTargetBoundary = handoff.manualEvidenceBoundaries.find(item => item.id === "native-target-platform-evidence");
 assert.equal(nativeTargetBoundary.bootstrap.targetEvidence.targetDiagnostics.length, 2);
@@ -230,6 +230,8 @@ assert.match(markdown, /sourceAudit\.collectorCommand/);
 assert.match(markdown, /node tools\/native-jsc-target-evidence\/collect-evidence\.cjs/);
 assert.match(markdown, /node tools\/native-target-platform-evidence\/collect-evidence\.cjs/);
 assert.match(markdown, /sourceAudit\.startupLogSha256/);
+assert.match(markdown, /PAPI dispatch smoke/);
+assert.match(markdown, /papi\.node\.get/);
 assert.match(markdown, /native-v8-target-evidence -> closed/);
 assert.doesNotMatch(markdown, /\| \|$/m, "handoff markdown tables must not render trailing empty columns.");
 

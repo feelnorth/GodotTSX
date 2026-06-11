@@ -19,8 +19,8 @@
 
 当前微信、抖音、Godot 编辑器、Windows、Android 只属于当前商业基线。最终商业级闭合还需要 Apple 目标平台证据：
 
-- JavaScriptCore iOS/macOS 目标构建、启动日志、`dispatcherBackend=native-cpp` 和 TS dispatch smoke。
-- QuickJS-ng iOS/macOS 默认原生目标构建、启动日志、`dispatcherBackend=native-cpp` 和 TS dispatch smoke。
+- JavaScriptCore iOS/macOS 目标构建、启动日志、`dispatcherBackend=native-cpp`、TS dispatch smoke 和 PAPI dispatch smoke。
+- QuickJS-ng iOS/macOS 默认原生目标构建、启动日志、`dispatcherBackend=native-cpp`、TS dispatch smoke 和 PAPI dispatch smoke。
 - iOS 真实设备或受控 runner 的人工复核记录。
 - macOS 目标机或 runner 的人工复核记录。
 
@@ -50,10 +50,24 @@ npm.cmd run test:commercial-final-evidence-runbook
 
   - 2026-06-12 已在 Windows 工作区执行以上三组门禁；结果均通过。该结论只说明采集器、严格校验器和中文执行手册可复验，不代表 iOS/macOS 目标证据已经存在。
 
+- [x] 任务 2.1：补齐 Apple 目标证据的 PAPI dispatch smoke 门禁
+  - 新增共享合同 `tools/commercial-final-acceptance-report/papi-dispatch-smoke-contract.cjs`，固定日志行 `[jsbradge-papi-dispatch-smoke] ok=true dispatcherBackend=native-cpp op=papi.node.get target=BasketballController result=ok`。
+  - `native-jsc-target-evidence` 与 `native-target-platform-evidence` 的采集器、校验器、模板和报告必须同时写入并验证 `papiDispatchSmoke`。
+  - 中文目标文档、最终证据包清单和 runner 诊断必须明确 PAPI dispatch smoke 是最终商业证据，不得只用 `dispatcherBackend=native-cpp` 字段替代真实调用证明。
+  - 本任务完成后必须运行：
+
+```powershell
+npm.cmd run test:native-jsc-target-evidence
+npm.cmd run test:native-target-platform-evidence
+npm.cmd run test:final-commercial-goal
+npm.cmd run test:commercial-final-evidence-package-checklist
+```
+
 - [ ] 任务 3：闭合 JavaScriptCore iOS/macOS 目标证据
   - 在 Apple 目标环境构建 JavaScriptCore 后端产物。
-  - 采集 iOS 与 macOS 启动日志，日志必须包含 `runtimeBackend=javascriptcore`、`runtimeKind=embedded-js` 和 `dispatcherBackend=native-cpp`。
+  - 采集 iOS 与 macOS 启动日志，日志必须包含 `runtimeBackend=javascriptcore`、`runtimeKind=embedded-js`、`dispatcherBackend=native-cpp` 和 PAPI dispatch smoke。
   - 采集 TS dispatch smoke，必须证明 `basketball-shoot` 进入 `BasketballController.onPointerPressed`。
+  - 采集 PAPI dispatch smoke，必须证明 `papi.node.get` 经由 `native-cpp` 访问 `BasketballController` 且 `result=ok`。
   - 本任务完成后必须运行：
 
 ```powershell
@@ -65,8 +79,9 @@ npm.cmd run validate:native-jsc-target-evidence-closed
 
 - [ ] 任务 4：闭合 iOS/macOS 默认原生目标证据
   - 在 Apple 目标环境构建默认 QuickJS-ng 原生 runtime 产物。
-  - 采集 iOS 与 macOS 启动日志，日志必须包含 `runtimeBackend=quickjs-ng`、`runtimeKind=embedded-js` 和 `dispatcherBackend=native-cpp`。
+  - 采集 iOS 与 macOS 启动日志，日志必须包含 `runtimeBackend=quickjs-ng`、`runtimeKind=embedded-js`、`dispatcherBackend=native-cpp` 和 PAPI dispatch smoke。
   - 采集 TS dispatch smoke，必须证明 `basketball-shoot` 进入 `BasketballController.onPointerPressed`。
+  - 采集 PAPI dispatch smoke，必须证明 `papi.node.get` 经由 `native-cpp` 访问 `BasketballController` 且 `result=ok`。
   - 本任务完成后必须运行：
 
 ```powershell
