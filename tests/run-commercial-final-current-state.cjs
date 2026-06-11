@@ -33,16 +33,22 @@ assert.equal(report.git.workingTreeClean, true, "commercial_final_current_state_
 assert.equal(report.conclusion.currentBaselineReadyForManualAcceptance, true);
 assert.equal(report.conclusion.finalFullPlatformCommercialClosed === false, true);
 assert.deepEqual(report.conclusion.finalBlockers, [
+  "native-jsc-target-evidence",
+  "native-target-platform-evidence",
   "ios-device-validation-required",
   "macos-runner-validation-required",
 ]);
-assert.equal(report.computedFinalClosureReadiness.finalCommercialEvidenceReady, false);
-assert.deepEqual(report.computedFinalClosureReadiness.blockingEvidence, [
-  "native-runtime-backend-dependencies",
-  "native-v8-target-evidence",
+assert.deepEqual(report.conclusion.finalEvidenceBlockers, [
   "native-jsc-target-evidence",
   "native-target-platform-evidence",
 ]);
+assert.equal(report.computedFinalClosureReadiness.finalCommercialEvidenceReady, false);
+assert.deepEqual(report.computedFinalClosureReadiness.blockingEvidence, [
+  "native-jsc-target-evidence",
+  "native-target-platform-evidence",
+]);
+assert.equal(report.computedFinalClosureReadiness.gates.nativeRuntimeBackendDependencies.closed, true);
+assert.equal(report.computedFinalClosureReadiness.gates.nativeV8TargetEvidence.closed, true);
 assert.deepEqual(report.computedFinalClosureReadiness.claimConsistency, {
   finalClaimAllowed: false,
   evidenceReady: false,
