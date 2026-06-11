@@ -90,9 +90,11 @@ function createReport(
   nativeTargetPlatformEvidenceReport,
 ) {
   validateBoundary();
-  const mergedNativeRuntimeBackendCapabilities = mergeNativeRuntimeBackendDependencyStatus(
+  const mergedNativeRuntimeBackendCapabilities = mergeNativeRuntimeBackendEvidenceStatus(
     nativeRuntimeBackendCapabilities,
     nativeRuntimeBackendDependencyReport,
+    nativeV8TargetEvidenceReport,
+    nativeJscTargetEvidenceReport,
   );
 
   const sourceEvidenceChecks = [
@@ -260,16 +262,32 @@ function buildRemainingWork(items, computedFinalClosureReadiness) {
   });
 }
 
-function mergeNativeRuntimeBackendDependencyStatus(capabilities, dependencyReport) {
+function mergeNativeRuntimeBackendEvidenceStatus(capabilities, dependencyReport, nativeV8TargetEvidenceReport, nativeJscTargetEvidenceReport) {
   return capabilities.map(capability => {
     const dependency = dependencyReport.engines && dependencyReport.engines[capability.engine];
-    if (!dependency || !dependency.dependencyStatus) {
-      return capability;
-    }
-    return {
+    const dependencyStatus = dependency?.dependencyStatus ?? capability.dependencyStatus;
+    const baseCapability = {
       ...capability,
-      dependencyStatus: dependency.dependencyStatus,
+      dependencyStatus,
     };
+    if (!dependency || !dependency.dependencyStatus) {
+      return baseCapability;
+    }
+    if (capability.engine === "v8" && nativeV8TargetEvidenceReport.finalV8TargetEvidenceClosed === true) {
+      return {
+        ...baseCapability,
+        commercialSelectable: true,
+        reason: "V8 native runtime backend implementation, Puerts backend-v8 dependency evidence, and Windows/Android V8 target evidence is closed; selectable with no-fallback policy.",
+      };
+    }
+    if (capability.engine === "javascriptcore" && nativeJscTargetEvidenceReport.finalJscTargetEvidenceClosed === true) {
+      return {
+        ...baseCapability,
+        commercialSelectable: true,
+        reason: "JavaScriptCore native runtime backend implementation, Apple framework dependency evidence, and iOS/macOS target evidence is closed; selectable with no-fallback policy.",
+      };
+    }
+    return baseCapability;
   });
 }
 

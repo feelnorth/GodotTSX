@@ -183,10 +183,13 @@ assert.deepEqual(
   ]),
   [
     ["quickjs-ng", true, true, "default-native-commercial", false, "present"],
-    ["v8", true, false, "no-fallback", false, "present"],
+    ["v8", true, true, "no-fallback", false, "present"],
     ["javascriptcore", true, false, "no-fallback", false, "present"],
   ],
 );
+const v8Capability = report.nativeRuntimeBackendCapabilities.find(item => item.engine === "v8");
+assert.ok(v8Capability, "final report must include V8 capability.");
+assert.match(v8Capability.reason, /Windows\/Android V8 target evidence is closed/);
 
 assert.equal(report.nativeRuntimeBackendDependencyReport.finalCommercialDependencyClosed, true);
 assert.deepEqual(report.nativeRuntimeBackendDependencyReport.blockingMissingEngines, []);
@@ -389,7 +392,7 @@ assert.equal(dependencyEvidenceReport.nativeRuntimeBackendDependencyReport.engin
 assertBackendCapability(dependencyEvidenceReport.nativeRuntimeBackendCapabilities, "v8", {
   dependencyStatus: "present",
   implemented: true,
-  commercialSelectable: false,
+  commercialSelectable: true,
 });
 assertBackendCapability(dependencyEvidenceReport.nativeRuntimeBackendCapabilities, "javascriptcore", {
   dependencyStatus: "present",
