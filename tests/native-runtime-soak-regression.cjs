@@ -57,6 +57,9 @@ assert.match(headlessSource, /dispatchDurationMs/);
 assert.match(headlessSource, /runtime_soak_memory_trend_missing/);
 assert.match(headlessSource, /runtime_soak_memory_peak_regressed/);
 assert.match(headlessSource, /runtime_soak_validation_passed/);
+assert.match(headlessSource, /dispatcherBackend/);
+assert.match(headlessSource, /dispatcherBackend=%s/);
+assert.match(headlessSource, /dispatcher_backend\s*!=\s*"native-cpp"/);
 assert.match(headlessSource, /stressItems/);
 assert.match(headlessSource, /get_runtime_stability_report/);
 

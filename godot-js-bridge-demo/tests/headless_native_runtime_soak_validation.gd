@@ -133,7 +133,14 @@ func _init() -> void:
 		quit(1)
 		return
 
-	print("runtime_soak_validation_passed samples=%d dispatch=%d avgDispatchMs=%.3f peakMemory=%d" % [samples.size(), soak_dispatch_count, avg_dispatch_ms, int(final_report.get("peakMemoryUsedSize", 0))])
+	var snapshot: Dictionary = runtime.call("get_runtime_snapshot")
+	var dispatcher_backend := String(snapshot.get("dispatcherBackend", ""))
+	if dispatcher_backend != "native-cpp":
+		printerr("dispatcherBackend must be native-cpp")
+		quit(1)
+		return
+
+	print("runtime_soak_validation_passed samples=%d dispatch=%d avgDispatchMs=%.3f peakMemory=%d dispatcherBackend=%s" % [samples.size(), soak_dispatch_count, avg_dispatch_ms, int(final_report.get("peakMemoryUsedSize", 0)), dispatcher_backend])
 	quit(0)
 
 

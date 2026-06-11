@@ -40,6 +40,8 @@ assert.match(headlessValidation, /runtime_stability_exception_isolated/);
 assert.match(headlessValidation, /runtime_stability_reload_preserved_contract/);
 assert.match(headlessValidation, /runtime_stability_memory_sample_missing/);
 assert.match(headlessValidation, /peakMemoryUsedSize/);
+assert.match(headlessValidation, /dispatcherBackend/);
+assert.match(headlessValidation, /dispatcherBackend=native-cpp/);
 assert.match(headlessValidation, /runtime_stability_validation_passed/);
 
 assert.equal(
