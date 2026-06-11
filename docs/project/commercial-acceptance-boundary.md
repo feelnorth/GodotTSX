@@ -63,6 +63,10 @@
 | `npm run test:commercial-startup-diagnostics` | 商业启动诊断 | jsbradge-startup-summary、runtime backend、平台标识、错误模型和人工采样边界 |
 | `npm run test:native-runtime-backend-dependencies` | 原生 JS Runtime 后端依赖探测 | QuickJS-ng 源码依赖存在；V8 按 Puerts backend-v8 或显式 SDK 扫描；JavaScriptCore 按 Apple system framework 链接规则扫描；依赖闭合不替代目标运行证据。 |
 | `npm run test:godot-export-lock` | Godot 工程导出串行化 | Windows、Android、Web、iOS、macOS 导出脚本必须通过共享工程锁执行，避免 GDExtension 临时库和 project.godot 并发冲突。 |
+| `npm run test:native-godot-papi-dispatcher` | 原生 C++ Godot PAPI dispatcher 主路径基线 | TS -> Native JS Runtime -> C++ Godot PAPI Dispatcher -> Godot；BridgeRuntime.gd 只能作为 gd-reference 对照与诊断入口。 |
+| `npm run test:native-godot-papi-conformance` | 原生 C++ dispatcher 与 GDScript 对照 dispatcher 一致性门禁 | native-cpp 与 gd-reference 的 PAPI 语义一致性；防止 native-cpp 主路径与 gd-reference 对照语义分叉。 |
+| `npm run test:web-wasm-cpp-dispatcher` | 微信/抖音 Web/WASM C++ dispatcher 热路径基线 | TS -> 宿主 JSVM -> Web/WASM C++ Dispatcher -> Godot WebGL direct；WebPapiDispatcher 只作薄胶水，不承载业务语义。 |
+| `npm run test:web-minigame-native-runtime-isolation` | 小游戏 Web runtime 隔离 | 小游戏 Web 包不把业务 TS 切回内嵌原生 JS runtime；微信/抖音业务 TS 继续走宿主 JSVM。 |
 | `npm run test:native-v8-target-evidence` | V8 目标构建、启动日志和 TS dispatch smoke 证据包门禁 | V8 适配类和 Puerts backend-v8 依赖存在不等于商业可选；必须提供 Windows/Android artifact、runtimeBackend=v8 启动日志和 TS dispatch smoke。 |
 | `npm run test:native-jsc-target-evidence` | JavaScriptCore 目标运行证据包门禁 | JavaScriptCore 适配类和 Apple framework 构建接入存在不等于商业可选；必须提供 iOS/macOS artifact、runtimeBackend=javascriptcore 启动日志和 TS dispatch smoke。 |
 | `npm run test:native-runtime-backend-implementation` | 原生 JS Runtime 后端真实实现证据 | QuickJS-ng、V8 和 JavaScriptCore 均具备真实 NativeJsRuntimeBackend 适配类、selector 接入和 no-fallback 实现门禁；V8/JSC 的商业可选闭合仍需依赖扫描、目标构建、启动日志和 TS dispatch smoke 证据。 |

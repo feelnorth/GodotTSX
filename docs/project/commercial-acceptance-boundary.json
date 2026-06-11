@@ -136,6 +136,26 @@
       "evidence": "Windows、Android、Web、iOS、macOS 导出脚本必须通过共享工程锁执行，避免 GDExtension 临时库和 project.godot 并发冲突。"
     },
     {
+      "script": "test:native-godot-papi-dispatcher",
+      "scope": "原生 C++ Godot PAPI dispatcher 主路径基线",
+      "evidence": "TS -> Native JS Runtime -> C++ Godot PAPI Dispatcher -> Godot；BridgeRuntime.gd 只能作为 gd-reference 对照与诊断入口。"
+    },
+    {
+      "script": "test:native-godot-papi-conformance",
+      "scope": "原生 C++ dispatcher 与 GDScript 对照 dispatcher 一致性门禁",
+      "evidence": "native-cpp 与 gd-reference 的 PAPI 语义一致性；防止 native-cpp 主路径与 gd-reference 对照语义分叉。"
+    },
+    {
+      "script": "test:web-wasm-cpp-dispatcher",
+      "scope": "微信/抖音 Web/WASM C++ dispatcher 热路径基线",
+      "evidence": "TS -> 宿主 JSVM -> Web/WASM C++ Dispatcher -> Godot WebGL direct；WebPapiDispatcher 只作薄胶水，不承载业务语义。"
+    },
+    {
+      "script": "test:web-minigame-native-runtime-isolation",
+      "scope": "小游戏 Web runtime 隔离",
+      "evidence": "小游戏 Web 包不把业务 TS 切回内嵌原生 JS runtime；微信/抖音业务 TS 继续走宿主 JSVM。"
+    },
+    {
       "script": "test:native-v8-target-evidence",
       "scope": "V8 目标构建、启动日志和 TS dispatch smoke 证据包门禁",
       "evidence": "V8 适配类和 Puerts backend-v8 依赖存在不等于商业可选；必须提供 Windows/Android artifact、runtimeBackend=v8 启动日志和 TS dispatch smoke。"
