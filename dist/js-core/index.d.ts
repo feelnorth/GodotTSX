@@ -7,7 +7,6 @@ export * from "./platform.js";
 export * from "./godot-papi-runtime.js";
 export * from "./runtime.js";
 export { assertNativeRuntimeEngineImplemented, createJsBundleManifest, createRuntimeSnapshot, getNativeRuntimeBackendCapabilities, validateJsBundleManifest, validateRuntimeBackendDescriptor, } from "./js-runtime-backend.js";
-export * from "./node-dev-backend.js";
 export type { CreateJsBundleManifestInput, JsBundleManifest, JsBundleModuleFormat, JsRuntimeBackendCapabilityDescriptor, JsRuntimeBackendDescriptor, JsRuntimeBackendKind, JsRuntimeEngine, JsRuntimeSnapshot, } from "./js-runtime-backend.js";
 export * from "./generated/godot.generated.js";
 export * from "./editor-ts-host-protocol.js";

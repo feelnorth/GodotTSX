@@ -49,7 +49,6 @@ const EXPECTED_RUNTIME_EXPORTS = [
   "MaterialApi",
   "MemoryMiniGamePlatform",
   "MeshInstance3DApi",
-  "NodeDevBackend",
   "Node3DApi",
   "NodeApi",
   "NodeRef",
@@ -105,7 +104,6 @@ const EXPECTED_RUNTIME_EXPORTS = [
   "createJsBradgeRuntime",
   "createJsBundleManifest",
   "createMiniGamePlatform",
-  "createNodeDevBackend",
   "createRuntimeSnapshot",
   "color",
   "getNativeRuntimeBackendCapabilities",
@@ -128,6 +126,8 @@ const EXPECTED_RUNTIME_EXPORTS = [
 assert.deepEqual(Object.keys(sdk).sort(), EXPECTED_RUNTIME_EXPORTS);
 assert.equal("DemoRuntime" in sdk, false);
 assert.equal("createDemoRuntime" in sdk, false);
+assert.equal("NodeDevBackend" in sdk, false);
+assert.equal("createNodeDevBackend" in sdk, false);
 
 function createPapiTransport() {
   const calls = [];

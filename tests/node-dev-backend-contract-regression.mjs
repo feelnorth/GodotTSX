@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import {
   createDefaultGodotBehaviourContext,
-  createNodeDevBackend,
   vector3,
 } from "../dist/js-core/index.js";
+import { createNodeDevBackend } from "../dist/js-core/editor-dev.js";
 
 const apiCalls = [];
 const bridge = {

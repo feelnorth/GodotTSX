@@ -14,6 +14,7 @@ tags: ["project", "modules", "map"]
 - `js-core/godot-papi-runtime.ts`：Godot PAPI Scope、ValueRef、ObjectMapper、ClassRegister、对象代理和信号连接层。
 - `js-core/platform.ts`：微信小游戏 / 内存平台适配抽象。
 - `js-core/runtime.ts`：商业运行时入口，统一 host、api、generated API 和 platform。
+- `js-core/editor-dev.ts`：编辑器开发诊断入口，只导出 Node.js 外部开发后端；正式业务 SDK 主入口不暴露该后端。
 - `js-core/generated/godot.generated.ts`：由生成器产出的 Godot API 类、注册表和工厂入口。
 - `js-core/generated/godot.generated.coverage.json`：生成 API 覆盖率摘要。
 - Godot 工程目录下的 `scripts/bridge/bridge_runtime.gd`：Godot 侧命令和 API dispatcher。

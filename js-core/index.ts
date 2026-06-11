@@ -14,7 +14,6 @@ export {
   validateJsBundleManifest,
   validateRuntimeBackendDescriptor,
 } from "./js-runtime-backend.js";
-export * from "./node-dev-backend.js";
 export type {
   CreateJsBundleManifestInput,
   JsBundleManifest,

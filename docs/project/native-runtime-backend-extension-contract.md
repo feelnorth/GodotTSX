@@ -23,6 +23,8 @@
 | macOS | JavaScriptCore | false | `system-framework` | `test:native-javascriptcore-runtime` | 适配类和 Apple framework 构建接入已存在，仍需 macOS runner 证据 |
 | Editor | Node.js | false | `external-dev-process` | `test:node-dev-backend-contract` | 仅开发诊断边界，不作为内嵌商业后端 |
 
+Node.js 开发后端只允许通过 `dist/js-core/editor-dev.js` 或源码侧 `js-core/editor-dev.ts` 显式导入。正式业务 SDK 主入口 `dist/js-core/index.js` 不导出 `NodeDevBackend` / `createNodeDevBackend`，避免商业项目误把外部 Node 进程当成编辑器、Windows 或 Android 的内嵌运行时。
+
 ## ABI 边界
 
 每个原生后端必须实现 `NativeJsRuntimeBackend`，并提供 `get_backend_descriptor()`。描述符至少包含：

@@ -24,8 +24,14 @@ export interface NodeDevBackendInitializeOptions {
   readonly manifest: JsBundleManifest;
 }
 
+export interface NodeDevBackendDescriptor extends JsRuntimeBackendDescriptor {
+  readonly id: "node-dev";
+  readonly kind: "node-dev";
+  readonly engine: "nodejs";
+}
+
 export class NodeDevBackend {
-  readonly descriptor: JsRuntimeBackendDescriptor = {
+  readonly descriptor: NodeDevBackendDescriptor = {
     id: "node-dev",
     kind: "node-dev",
     engine: "nodejs",

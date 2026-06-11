@@ -73,6 +73,10 @@ import {
   type SingletonRef,
   type TimerApi,
 } from "../dist/js-core/index.js";
+import {
+  createNodeDevBackend,
+  type NodeDevBackendOptions,
+} from "../dist/js-core/editor-dev.js";
 
 function expectType<TValue>(_value: TValue): void {}
 
@@ -84,12 +88,15 @@ const result: BridgeResult = { ok: true, commandId: "cmd" };
 const event: BridgeEvent = { type: "event", payload: {}, timestamp: 1 };
 const transport: BridgeTransport = { send: () => result };
 const hostOptions: GodotBridgeHostOptions = { timeoutMs: 100, onEvent: item => expectType<BridgeEvent>(item) };
+const nodeDevBackendOptions = null as unknown as NodeDevBackendOptions;
+const nodeDevBackend = createNodeDevBackend(nodeDevBackendOptions);
 
 expectType<BridgeCommandPayload>(payload);
 expectType<BridgeBatchPayload>(batch);
 expectType<BridgeEvent>(event);
 expectType<BridgeTransport>(transport);
 expectType<GodotBridgeHostOptions>(hostOptions);
+expectType<"node-dev">(nodeDevBackend.descriptor.kind);
 
 const vector2: GodotVector2 = { __godotType: "Vector2", x: 1, y: 2 };
 const vector2i: GodotVector2i = { __godotType: "Vector2i", x: 1, y: 2 };

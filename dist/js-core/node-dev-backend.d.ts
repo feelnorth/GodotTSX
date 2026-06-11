@@ -9,9 +9,14 @@ export interface NodeDevBackendOptions {
 export interface NodeDevBackendInitializeOptions {
     readonly manifest: JsBundleManifest;
 }
+export interface NodeDevBackendDescriptor extends JsRuntimeBackendDescriptor {
+    readonly id: "node-dev";
+    readonly kind: "node-dev";
+    readonly engine: "nodejs";
+}
 export declare class NodeDevBackend {
     private readonly options;
-    readonly descriptor: JsRuntimeBackendDescriptor;
+    readonly descriptor: NodeDevBackendDescriptor;
     private host;
     private manifest;
     private initialized;
