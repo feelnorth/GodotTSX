@@ -1,8 +1,8 @@
-# 当前商业化全平台验收手册（不含 iOS/macOS）
+# 当前商业基线证据复核手册（不含 iOS/macOS）
 
-> 本文档用于人工逐项验收当前 JsBradge 商业化基线。验收范围明确排除 iOS/macOS。  
-> 当前允许验收结论：Godot 编辑器、微信、抖音、Windows、Android 已达到 Puerts-like 当前商业化全平台验收状态。  
-> 当前不允许验收结论：完整最终商业级全平台闭合、iOS/macOS 已完成、JSC 已作为商业可选后端完成。
+> 本文档用于人工逐项复核当前 JsBradge 商业基线证据。复核范围明确排除 iOS/macOS。
+> 当前商业基线证据复核结论：Godot 编辑器、微信、抖音、Windows、Android 以及 Windows/Android V8 target evidence 可复核。
+> 该结论不是最终商业级验收通知；完整最终商业级全平台闭合仍必须等待 iOS/macOS 与 JavaScriptCore 目标证据闭合。
 
 ## 1. 验收范围
 
@@ -863,10 +863,10 @@ v8 = true
 
 ## 14. 通过结论模板
 
-当第 3 到第 13 节全部通过后，使用下面结论：
+当第 3 到第 13 节全部通过后，使用下面证据复核结论：
 
 ```text
-当前人工验收结论：
+当前商业基线证据复核结论：
 
 1. Godot 编辑器 TS 开发链路：通过
 2. 微信小游戏：通过
@@ -877,7 +877,7 @@ v8 = true
 7. 商业报告和验收边界：通过
 
 结论：
-在排除 iOS/macOS 的范围内，JsBradge 当前已达到 Puerts-like 商业化全平台验收状态。
+在排除 iOS/macOS 的范围内，JsBradge 当前商业基线证据可复核；这不是最终商业级验收通知。
 
 限制：
 仍不能声明完整最终商业级全平台闭合。剩余项是 iOS/macOS 目标平台证据与 JavaScriptCore 目标运行证据。
@@ -909,4 +909,3 @@ v8 = true
 | V8 evidence 失败 | 目标证据采集、ABI、V8 backend 或 TS smoke 问题 |
 | final closure 失败但只剩 iOS/macOS | 本次验收允许 |
 | final closure 失败且包含 V8/微信/抖音/Windows/Android | 本次验收拒收 |
-

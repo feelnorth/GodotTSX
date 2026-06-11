@@ -6,11 +6,11 @@
 
 ## 当前结论
 
-当前可以通知人工验收的范围：Godot 编辑器、微信、抖音、Windows、Android 当前商业基线。
+当前只能通知人工复核的范围：Godot 编辑器、微信、抖音、Windows、Android 当前商业基线证据。
 
 当前不得声明完整最终商业级全平台闭合。V8 Windows/Android 目标运行证据已闭合；iOS/macOS 仍需要目标设备或 macOS runner 完成导出、启动、日志诊断和 smoke 验收，JavaScriptCore/目标平台证据闭合前不能声明完整最终商业级全平台闭合。
 
-## 已可验收范围
+## 当前基线证据复核范围
 
 | 范围 | 当前状态 | 关键边界 |
 | --- | --- | --- |
@@ -24,7 +24,7 @@
 
 ## 自动门禁
 
-验收前建议顺序执行以下命令，避免多个 Godot 导出并行造成 APK 或工程文件锁。
+复核前建议顺序执行以下命令，避免多个 Godot 导出并行造成 APK 或工程文件锁。
 
 ```powershell
 npm run test:commercial
@@ -138,9 +138,9 @@ npm run test:godot-android-embedded-export
 
 ## 声明规则
 
-- 可以说：微信、抖音、Godot 编辑器、Windows、Android 当前商业基线可以人工验收。
+- 可以说：微信、抖音、Godot 编辑器、Windows、Android 当前商业基线证据可以人工复核。
 - 可以说：小游戏平台走宿主 JS VM，原生平台当前走 QuickJS-ng。
-- 可以说：V8/JSC 已有真实后端适配类、selector、能力矩阵、no-fallback 和实现门禁；依赖与目标平台证据仍按独立门禁闭合。
+- 可以说：V8 Windows/Android 目标证据已闭合；JavaScriptCore 已有真实后端适配类、selector、能力矩阵、no-fallback 和实现门禁，仍需 iOS/macOS 目标运行证据。
 - 不可以说：完整最终商业级全平台闭合。
-- 不可以说：V8/JSC 已经作为商业可选后端完成。
+- 不可以说：JavaScriptCore 已经作为商业可选后端完成。
 - 不可以说：iOS/macOS 已经完成目标机验收。

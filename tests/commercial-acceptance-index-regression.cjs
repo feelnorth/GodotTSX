@@ -32,7 +32,7 @@ assert.match(index, /# 最终商业验收索引/);
 assert.match(index, /由 `tools\/commercial-acceptance-index\/generate-commercial-acceptance-index\.cjs` 生成/);
 assert.match(index, /权威数据源：`docs\/project\/commercial-acceptance-boundary\.json`/);
 assert.match(index, /如需更新，请执行 `npm run generate:commercial-acceptance-index`/);
-assert.match(index, /当前可以通知人工验收的范围/);
+assert.match(index, /当前只能通知人工复核的范围/);
 assert.match(index, /不得声明完整最终商业级全平台闭合/);
 assert.match(index, /小游戏侧不承载游戏业务逻辑/);
 assert.match(index, /Godot\/TS 业务逻辑/);
@@ -45,6 +45,12 @@ assert.doesNotMatch(index, /V8\/JSC 当前不是可选商业完成后端/);
 assert.match(index, /iOS\/macOS 仍需要目标设备或 macOS runner/);
 assert.match(index, /当前 iOS\/macOS JavaScriptCore 和目标平台证据未闭合/);
 assert.doesNotMatch(index, /当前缺少 V8\/JSC 依赖和 iOS\/macOS 目标证据/);
+assert.match(index, /当前基线证据复核范围/);
+assert.match(index, /当前商业基线证据可以人工复核/);
+assert.match(index, /JavaScriptCore.*仍需 iOS\/macOS 目标运行证据/);
+assert.doesNotMatch(index, /已可验收范围/);
+assert.doesNotMatch(index, /当前商业基线可以人工验收/);
+assert.doesNotMatch(index, /V8\/JSC 已经作为商业可选后端完成/);
 
 for (const platform of boundary.currentCommercialBaselineClosedPlatforms) {
   assert.match(index, new RegExp(`\\| ${escapeRegExp(renderPlatformName(platform))} \\|`), `验收索引必须列出已闭合平台：${platform}`);

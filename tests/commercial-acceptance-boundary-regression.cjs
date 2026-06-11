@@ -204,6 +204,9 @@ assert.match(markdown, /native-target-platform-evidence/);
 assert.doesNotMatch(markdown, /v8-backend-implementation-required/);
 if (v8TargetEvidenceReport.finalV8TargetEvidenceClosed) {
   assert.doesNotMatch(markdown, /v8-target-validation/);
+  assert.doesNotMatch(markdown, /V8\/JSC 的商业可选闭合仍需/);
+  assert.match(markdown, /V8 Windows\/Android 目标证据已闭合/);
+  assert.match(markdown, /JavaScriptCore.*仍需 iOS\/macOS 目标运行证据/);
 } else {
   assert.match(markdown, /native-v8-target-evidence/);
   assert.match(markdown, /v8-target-validation/);

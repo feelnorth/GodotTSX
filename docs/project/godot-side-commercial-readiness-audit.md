@@ -4,7 +4,7 @@
 
 ## 1. 当前结论
 
-不考虑 iOS/macOS 目标机验收时，Godot 编辑器、Windows、Android、微信、抖音当前已经达到“商业基线可验收”状态。
+不考虑 iOS/macOS 目标机验收时，Godot 编辑器、Windows、Android、微信、抖音当前已有可复核的商业基线证据；这不是完整最终商业级验收通知。
 
 当前可以声明：
 
@@ -15,13 +15,13 @@
 - `@jsbradge exports` 已映射到 Godot Inspector property list，并支持实例 get/set。
 - runtime snapshot 已包含 backend selector、diagnostics、console、debug protocol、health 和 dispatch 统计。
 - 微信/抖音小游戏包 manifest 已有统一 `commercialManifest` 机器证据。
-- V8 和 JavaScriptCore 已具备真实 NativeJsRuntimeBackend 适配类、selector 接入、no-fallback 选择契约和实现门禁；当前缺口是 SDK 依赖、目标构建、启动日志和 TS dispatch smoke 证据。
+- V8 和 JavaScriptCore 已具备真实 NativeJsRuntimeBackend 适配类、selector 接入、no-fallback 选择契约和实现门禁；V8 Windows/Android 目标证据已闭合；JavaScriptCore 仍需 iOS/macOS 目标运行证据。
 
 当前不能声明：
 
 - 完整最终商业级全平台闭合。
 - iOS/macOS 目标平台已经验收完成。
-- V8/JSC 已经作为商业可选后端完成；依赖和目标运行证据未闭合前不能把它们声明为可商用选择。
+- JavaScriptCore 已经作为商业可选后端完成；iOS/macOS 目标运行证据未闭合前不能把它声明为可商用选择。
 - 完整 QuickJS inspector 级调试器、V8 inspector 级协议能力和全后端调试一致性的闭合状态。
 
 ## 2. 已闭合能力
@@ -130,7 +130,7 @@
 - selector 记录 `requestedEngine`、`availableEngines`、`selectionStatus`、`fallbackApplied`。
 - 请求缺少依赖或目标证据的后端不会静默 fallback 到 QuickJS-ng。
 
-状态：QuickJS-ng 是当前 Windows/Android/编辑器已验收的默认原生商业后端；V8/JSC 的适配实现已接入，但商业可选闭合仍必须补齐 V8/JSC 依赖与目标运行证据。
+状态：QuickJS-ng 是当前 Windows/Android/编辑器已验收的默认原生商业后端；V8 Windows/Android 目标证据已闭合；JavaScriptCore 的适配实现已接入，但商业可选闭合仍必须补齐 JavaScriptCore iOS/macOS 目标运行证据。
 
 ## 3. 原生导出状态
 
@@ -192,12 +192,12 @@ npm run test:godot-macos-embedded-export
 
 1. iOS 目标设备验收。
 2. macOS 目标机导出和启动验收。
-3. V8/JSC 原生后端依赖、目标构建与真实运行证据。
+3. JavaScriptCore iOS/macOS 目标构建、启动日志与 TS dispatch smoke 证据。
 4. V8 inspector 级协议能力和全后端调试一致性。
 5. 更大规模真实商业项目的长时间 soak、设备侧内存曲线采样和线上性能阈值校准。
 
 ## 6. 声明边界
 
-当前可以通知用户验收的范围是：微信、抖音、Godot 编辑器、Windows、Android 当前商业基线。
+当前只能通知用户复核的范围是：微信、抖音、Godot 编辑器、Windows、Android 当前商业基线证据。
 
-当前不能通知用户“完整最终商业级全平台闭合”。最终闭合仍需要 iOS/macOS 真实平台证据，以及按目标要求补齐 V8/JSC 依赖与目标运行证据或明确缩小多后端承诺范围。
+当前不能通知用户“完整最终商业级全平台闭合”。最终闭合仍需要 iOS/macOS 真实平台证据，并按目标要求补齐 JavaScriptCore iOS/macOS 目标运行证据。

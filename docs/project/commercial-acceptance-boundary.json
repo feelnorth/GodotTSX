@@ -156,7 +156,7 @@
     {
       "script": "test:native-v8-target-evidence",
       "scope": "V8 目标构建、启动日志和 TS dispatch smoke 证据包门禁",
-      "evidence": "V8 适配类和 Puerts backend-v8 依赖存在不等于商业可选；必须提供 Windows/Android artifact、runtimeBackend=v8 启动日志和 TS dispatch smoke。"
+      "evidence": "V8 Windows/Android 目标证据已闭合；该门禁用于复验 artifact、runtimeBackend=v8 启动日志和 TS dispatch smoke。"
     },
     {
       "script": "test:native-jsc-target-evidence",
@@ -166,7 +166,7 @@
     {
       "script": "test:native-runtime-backend-implementation",
       "scope": "原生 JS Runtime 后端真实实现证据",
-      "evidence": "QuickJS-ng、V8 和 JavaScriptCore 均具备真实 NativeJsRuntimeBackend 适配类、selector 接入和 no-fallback 实现门禁；V8/JSC 的商业可选闭合仍需依赖扫描、目标构建、启动日志和 TS dispatch smoke 证据。"
+      "evidence": "QuickJS-ng、V8 和 JavaScriptCore 均具备真实 NativeJsRuntimeBackend 适配类、selector 接入和 no-fallback 实现门禁；V8 Windows/Android 目标证据已闭合；JavaScriptCore 商业可选仍需 iOS/macOS 目标运行证据。"
     },
     {
       "script": "test:native-runtime-build-toolchain",
