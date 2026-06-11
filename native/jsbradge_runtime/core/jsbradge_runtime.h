@@ -1,6 +1,7 @@
 #pragma once
 
 #include "javascriptcore_runtime.h"
+#include "native_godot_papi_dispatcher.h"
 #include "quickjs_runtime.h"
 #include "unsupported_native_runtime_backend.h"
 #include "v8_runtime.h"
@@ -74,11 +75,13 @@ private:
   Dictionary debug_pause_reason;
   String requested_runtime_engine = "quickjs-ng";
   String native_runtime_platform = "editor";
+  String dispatcher_backend = "native-cpp";
   String backend_selection_error;
   QuickJsRuntime quickjs;
   V8Runtime v8_backend;
   JavaScriptCoreRuntime javascriptcore_backend;
   UnsupportedNativeRuntimeBackend nodejs_backend;
+  NativeGodotPapiDispatcher native_papi_dispatcher;
   NativeJsRuntimeBackend *active_runtime_backend = &quickjs;
   bool debugger_paused = false;
   bool debug_step_mode = false;

@@ -219,6 +219,11 @@ void JsBradgeRuntime::initialize_runtime(const Dictionary &options) {
   jsbradge_native_trace("initialize_runtime:begin");
   requested_runtime_engine = normalize_requested_runtime_engine(options);
   native_runtime_platform = normalize_native_runtime_platform(options);
+  dispatcher_backend = String(options.get("dispatcherBackend", "native-cpp"));
+  if (dispatcher_backend != "native-cpp" && dispatcher_backend != "gd-reference") {
+    dispatcher_backend = "native-cpp";
+  }
+  native_papi_dispatcher.set_owner(this);
   active_runtime_backend = select_runtime_backend_instance(requested_runtime_engine);
   runtime_backend().set_bridge_dispatcher(this);
   if (!backend_selection_error.is_empty()) {
@@ -244,6 +249,11 @@ Dictionary JsBradgeRuntime::load_bundle_manifest(const Dictionary &manifest) {
   loaded_bundle_manifest = manifest.duplicate(true);
   requested_runtime_engine = normalize_requested_runtime_engine(manifest);
   native_runtime_platform = normalize_native_runtime_platform(manifest);
+  dispatcher_backend = String(manifest.get("dispatcherBackend", "native-cpp"));
+  if (dispatcher_backend != "native-cpp" && dispatcher_backend != "gd-reference") {
+    dispatcher_backend = "native-cpp";
+  }
+  native_papi_dispatcher.set_owner(this);
   active_runtime_backend = select_runtime_backend_instance(requested_runtime_engine);
   runtime_backend().set_bridge_dispatcher(this);
   if (!backend_selection_error.is_empty()) {
@@ -842,6 +852,9 @@ Dictionary JsBradgeRuntime::get_runtime_snapshot() const {
   snapshot["debuggerPaused"] = debugger_paused;
   snapshot["stepMode"] = debug_step_mode;
   snapshot["pauseReason"] = debug_pause_reason.duplicate(true);
+  snapshot["dispatcherBackend"] = dispatcher_backend;
+  snapshot["dispatcherStats"] = native_papi_dispatcher.get_dispatcher_stats();
+  snapshot["gdReferenceAvailable"] = resolve_bridge_runtime() != nullptr;
   Dictionary quickjs_stats = runtime_backend().get_runtime_stats();
   snapshot["quickjsVmDebugHook"] = quickjs_stats.get("quickjsVmDebugHook", Dictionary());
   return snapshot;
@@ -1118,6 +1131,9 @@ Dictionary JsBradgeRuntime::get_runtime_health() const {
   health["gcRunCount"] = int64_t(gc_run_count);
   health["lastGcUnixMs"] = int64_t(last_gc_unix_ms);
   health["quickjs"] = runtime_backend().get_runtime_stats();
+  health["dispatcherBackend"] = dispatcher_backend;
+  health["dispatcherStats"] = native_papi_dispatcher.get_dispatcher_stats();
+  health["gdReferenceAvailable"] = resolve_bridge_runtime() != nullptr;
   return health;
 }
 
@@ -1230,7 +1246,9 @@ void JsBradgeRuntime::dispose_runtime() {
   debug_pause_reason.clear();
   requested_runtime_engine = "quickjs-ng";
   native_runtime_platform = "editor";
+  dispatcher_backend = "native-cpp";
   backend_selection_error = "";
+  native_papi_dispatcher.clear();
   debugger_paused = false;
   debug_step_mode = false;
   dispatch_count = 0;
@@ -1314,35 +1332,39 @@ Node *JsBradgeRuntime::resolve_bridge_runtime() const {
 }
 
 Dictionary JsBradgeRuntime::dispatch_api_call(const String &op, const Dictionary &params) {
-  Dictionary payload;
-  payload["op"] = op;
-  payload["params"] = params.duplicate(true);
+  if (dispatcher_backend == "gd-reference") {
+    Dictionary payload;
+    payload["op"] = op;
+    payload["params"] = params.duplicate(true);
 
-  Dictionary command;
-  command["type"] = "api_call";
-  command["payload"] = payload;
+    Dictionary command;
+    command["type"] = "api_call";
+    command["payload"] = payload;
 
-  Node *bridge = resolve_bridge_runtime();
-  if (bridge == nullptr || !bridge->has_method("dispatch")) {
+    Node *bridge = resolve_bridge_runtime();
+    if (bridge == nullptr || !bridge->has_method("dispatch")) {
+      Dictionary error;
+      error["ok"] = false;
+      error["errorCode"] = "bridge_runtime_missing";
+      error["message"] = "BridgeRuntime.dispatch is unavailable for gd-reference dispatcher mode.";
+      error["op"] = op;
+      return error;
+    }
+
+    Variant result = bridge->call("dispatch", command);
+    if (result.get_type() == Variant::DICTIONARY) {
+      return Dictionary(result);
+    }
+
     Dictionary error;
     error["ok"] = false;
-    error["errorCode"] = "bridge_runtime_missing";
-    error["message"] = "BridgeRuntime.dispatch is required for native JS PAPI calls.";
+    error["errorCode"] = "bridge_runtime_invalid_response";
+    error["message"] = "BridgeRuntime.dispatch must return a Dictionary.";
     error["op"] = op;
     return error;
   }
 
-  Variant result = bridge->call("dispatch", command);
-  if (result.get_type() == Variant::DICTIONARY) {
-    return Dictionary(result);
-  }
-
-  Dictionary error;
-  error["ok"] = false;
-  error["errorCode"] = "bridge_runtime_invalid_response";
-  error["message"] = "BridgeRuntime.dispatch must return a Dictionary.";
-  error["op"] = op;
-  return error;
+  return native_papi_dispatcher.dispatch_api_call(op, params);
 }
 
 Dictionary JsBradgeRuntime::make_debug_probe_state(const String &event_type, const Dictionary &payload) const {

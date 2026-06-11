@@ -21,8 +21,12 @@ const smoke = read("godot-js-bridge-demo/scripts/bridge/native_target_smoke.gd")
 assert.match(backendHeader, /class NativeJsBridgeDispatcher/);
 assert.match(backendHeader, /set_bridge_dispatcher\(NativeJsBridgeDispatcher \*dispatcher\)/);
 assert.match(runtimeHeader, /NativeJsBridgeDispatcher/);
+assert.match(runtimeHeader, /NativeGodotPapiDispatcher/);
 assert.match(runtimeSource, /dispatch_api_call/);
 assert.match(runtimeSource, /get_node_or_null\(NodePath\("BridgeRuntime"\)\)/);
+assert.match(runtimeSource, /dispatcher_backend\s*=\s*"native-cpp"/);
+assert.match(runtimeSource, /native_papi_dispatcher\.dispatch_api_call\(op, params\)/);
+assert.match(runtimeSource, /BridgeRuntime\.dispatch is unavailable for gd-reference dispatcher mode/);
 assert.match(runtimeSource, /__jsbradgeNativeInstallCommonJsBundle/);
 assert.match(runtimeSource, /createGodotJsBehaviourHost/);
 assert.match(runtimeSource, /__jsbradgeNativeBridgeCallJson/);
