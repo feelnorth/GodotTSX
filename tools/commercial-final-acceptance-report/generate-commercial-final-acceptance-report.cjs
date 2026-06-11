@@ -106,6 +106,8 @@ function createReport(
     inspectNativeArtifact("windows-runtime", boundary.sourceEvidence.nativeArtifacts.windowsRuntime),
     inspectNativeArtifact("android-apk", boundary.sourceEvidence.nativeArtifacts.androidApk),
     inspectNativeRuntimeBackendImplementationReport(nativeRuntimeBackendImplementationReport),
+    inspectNativeGodotPapiDispatcher(),
+    inspectWebWasmCppDispatcher(),
     inspectExportGate("macos-static-export-gate", boundary.sourceEvidence.nativeExportGates.macosStaticGate, {
       runner: "current-host",
       status: "static-gate-available",
@@ -126,6 +128,7 @@ function createReport(
     nativeV8TargetEvidenceReport,
     nativeJscTargetEvidenceReport,
     nativeTargetPlatformEvidenceReport,
+    sourceEvidenceChecks,
   );
   const finalEvidenceBlockers = computedFinalClosureReadiness.blockingEvidence;
   const finalBlocker = finalEvidenceBlockers.length > 0
@@ -179,7 +182,10 @@ function computeFinalClosureReadiness(
   nativeV8TargetEvidenceReport,
   nativeJscTargetEvidenceReport,
   nativeTargetPlatformEvidenceReport,
+  sourceEvidenceChecks,
 ) {
+  const nativeGodotPapiDispatcher = findSourceEvidence(sourceEvidenceChecks, "native-godot-papi-dispatcher");
+  const webWasmCppDispatcher = findSourceEvidence(sourceEvidenceChecks, "web-wasm-cpp-dispatcher");
   const gates = {
     nativeRuntimeBackendDependencies: {
       id: "native-runtime-backend-dependencies",
@@ -190,6 +196,16 @@ function computeFinalClosureReadiness(
       id: "native-runtime-backend-implementation",
       closed: nativeRuntimeBackendImplementationReport.finalCommercialImplementationClosed === true,
       blocking: nativeRuntimeBackendImplementationReport.blockingMissingEngines ?? [],
+    },
+    nativeGodotPapiDispatcher: {
+      id: "native-godot-papi-dispatcher",
+      closed: nativeGodotPapiDispatcher.details.commercialMainPathClosed === true,
+      blocking: nativeGodotPapiDispatcher.details.commercialMainPathClosed === true ? [] : ["native-cpp"],
+    },
+    webWasmCppDispatcher: {
+      id: "web-wasm-cpp-dispatcher",
+      closed: webWasmCppDispatcher.details.commercialMainPathClosed === true,
+      blocking: webWasmCppDispatcher.details.commercialMainPathClosed === true ? [] : ["web-wasm-cpp"],
     },
     nativeV8TargetEvidence: {
       id: "native-v8-target-evidence",
@@ -313,6 +329,10 @@ function buildAutomaticGatePlan() {
     "test:godot-ts-commercial-dev-workflow",
     "test:godot-ts-editor-debugger-commercial",
     "test:godot-ts-debugger-editor-panel",
+    "test:native-godot-papi-dispatcher",
+    "test:godot-native-papi-dispatcher",
+    "test:native-godot-papi-conformance",
+    "test:web-wasm-cpp-dispatcher",
     "test:native-runtime-backend-dependencies",
     "test:native-runtime-backend-implementation",
     "test:native-runtime-build-toolchain",
@@ -382,6 +402,8 @@ function buildRequirementAudit(sourceEvidenceChecks) {
   const windowsRuntime = findSourceEvidence(sourceEvidenceChecks, "windows-runtime");
   const androidApk = findSourceEvidence(sourceEvidenceChecks, "android-apk");
   const macosTargetGate = findSourceEvidence(sourceEvidenceChecks, "macos-target-export-gate");
+  const nativeGodotPapiDispatcher = findSourceEvidence(sourceEvidenceChecks, "native-godot-papi-dispatcher");
+  const webWasmCppDispatcher = findSourceEvidence(sourceEvidenceChecks, "web-wasm-cpp-dispatcher");
   const v8TargetEvidence = findSourceEvidence(sourceEvidenceChecks, "native-v8-target-evidence");
   const v8TargetEvidenceClosed = v8TargetEvidence.details.finalV8TargetEvidenceClosed === true;
   const iosPending = findRemainingWork("ios-device");
@@ -447,6 +469,31 @@ function buildRequirementAudit(sourceEvidenceChecks) {
       ].join("；"),
       manualEvidence: joinManualEvidence(["windows-basketball", "android-device-apk"]),
       remainingAction: "无，当前 Windows/Android QuickJS-ng 商业基线已闭合。",
+    },
+    {
+      id: "native-cpp-papi-dispatcher-main-path",
+      status: "closed-current-platform-baseline",
+      gate: "test:native-godot-papi-dispatcher",
+      evidence: [
+        "TS -> Native JS Runtime -> C++ Godot PAPI Dispatcher -> Godot",
+        `dispatcherBackend=${nativeGodotPapiDispatcher.details.dispatcherBackend}`,
+        "gd-reference=reference-only",
+        `gdReferenceOnly=${nativeGodotPapiDispatcher.details.gdReferenceOnly}`,
+      ].join("；"),
+      manualEvidence: "原生/编辑器主路径由自动门禁和 Godot headless runtime snapshot 验证。",
+      remainingAction: "无，当前原生/编辑器 PAPI 主路径已切到 native-cpp；gd-reference 仅用于一致性对照和诊断。",
+    },
+    {
+      id: "web-wasm-cpp-dispatcher-main-path",
+      status: "closed-current-platform-baseline",
+      gate: "test:web-wasm-cpp-dispatcher",
+      evidence: [
+        "TS -> 宿主 JSVM -> Web/WASM C++ Dispatcher -> Godot WebGL direct",
+        `dispatcherBackend=${webWasmCppDispatcher.details.dispatcherBackend}`,
+        `WebPapiDispatcher=${webWasmCppDispatcher.details.glueRole}`,
+      ].join("；"),
+      manualEvidence: joinManualEvidence(["wechat-basketball", "douyin-basketball"]),
+      remainingAction: "无，当前小游戏 Web PAPI 热路径进入 Web/WASM C++ dispatcher；WebPapiDispatcher 只作为 JSVM 回调薄胶水。",
     },
     {
       id: "ios-target-validation",
@@ -723,6 +770,76 @@ function inspectNativeRuntimeBackendImplementationReport(report) {
       quickjsReady: report.engines["quickjs-ng"].commercialImplementationReady,
       v8Ready: report.engines.v8.commercialImplementationReady,
       javascriptcoreReady: report.engines.javascriptcore.commercialImplementationReady,
+    },
+  };
+}
+
+function inspectNativeGodotPapiDispatcher() {
+  const runtimePath = "native/jsbradge_runtime/core/jsbradge_runtime.cpp";
+  const dispatcherPath = "native/jsbradge_runtime/core/native_godot_papi_dispatcher.cpp";
+  const runtimeSource = fs.readFileSync(path.join(root, runtimePath), "utf8");
+  const dispatcherSource = fs.readFileSync(path.join(root, dispatcherPath), "utf8");
+  const nativeDefault = /dispatcher_backend\s*=\s*String\(options\.get\("dispatcherBackend",\s*"native-cpp"\)\)/.test(runtimeSource);
+  const gdReferenceOnly = /dispatcher_backend\s*==\s*"gd-reference"/.test(runtimeSource) &&
+    /BridgeRuntime\.dispatch is unavailable for gd-reference dispatcher mode/.test(runtimeSource);
+  const nativeDispatchPath = /return\s+native_papi_dispatcher\.dispatch_api_call\(op,\s*params\)/.test(runtimeSource);
+  const nativeStats = /stats\["dispatcherBackend"\]\s*=\s*"native-cpp"/.test(dispatcherSource);
+  const commercialMainPathClosed = nativeDefault && gdReferenceOnly && nativeDispatchPath && nativeStats;
+
+  return {
+    id: "native-godot-papi-dispatcher",
+    path: `${runtimePath}; ${dispatcherPath}`,
+    exists: true,
+    details: {
+      kind: "native-godot-papi-dispatcher",
+      gate: "test:native-godot-papi-dispatcher",
+      dispatcherBackend: "native-cpp",
+      nativeDefault,
+      gdReferenceOnly,
+      nativeDispatchPath,
+      nativeStats,
+      commercialMainPathClosed,
+    },
+  };
+}
+
+function inspectWebWasmCppDispatcher() {
+  const webGluePath = "godot-js-bridge-demo/scripts/bridge/web_papi_dispatcher.gd";
+  const webScenePath = "godot-js-bridge-demo/scenes/basketball/basketball_demo_web.tscn";
+  const webGlue = fs.readFileSync(path.join(root, webGluePath), "utf8");
+  const webScene = fs.readFileSync(path.join(root, webScenePath), "utf8");
+  const dispatcherBackend = /dispatcher_backend\s*:=\s*"web-wasm-cpp"/.test(webGlue);
+  const preparesCppDispatcher = /prepare_papi_dispatcher/.test(webGlue);
+  const exposesHostCallback = /__jsbradgeDispatchJson/.test(webGlue);
+  const forwardsToCppRuntime = /dispatch_api_call/.test(webGlue);
+  const embeddedJsEngineStarted = /initialize_runtime|load_bundle_manifest/.test(webGlue);
+  const noGdBridgeRuntime = !/name="BridgeRuntime"|bridge_runtime\.gd/.test(webScene);
+  const webSceneUsesGlue = /web_papi_dispatcher\.gd/.test(webScene) &&
+    /bridge_runtime_path = NodePath\("\.\.\/WebPapiDispatcher"\)/.test(webScene);
+  const commercialMainPathClosed = dispatcherBackend &&
+    preparesCppDispatcher &&
+    exposesHostCallback &&
+    forwardsToCppRuntime &&
+    !embeddedJsEngineStarted &&
+    noGdBridgeRuntime &&
+    webSceneUsesGlue;
+
+  return {
+    id: "web-wasm-cpp-dispatcher",
+    path: `${webGluePath}; ${webScenePath}`,
+    exists: true,
+    details: {
+      kind: "web-wasm-cpp-dispatcher",
+      gate: "test:web-wasm-cpp-dispatcher",
+      dispatcherBackend: "web-wasm-cpp",
+      glueRole: "WebPapiDispatcher",
+      preparesCppDispatcher,
+      exposesHostCallback,
+      forwardsToCppRuntime,
+      embeddedJsEngineStarted,
+      noGdBridgeRuntime,
+      webSceneUsesGlue,
+      commercialMainPathClosed,
     },
   };
 }

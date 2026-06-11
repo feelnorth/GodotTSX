@@ -63,6 +63,8 @@ assert.equal(report.computedFinalClosureReadiness.gates.nativeRuntimeBackendDepe
 assert.equal(report.computedFinalClosureReadiness.gates.nativeV8TargetEvidence.closed, true);
 assert.equal(report.computedFinalClosureReadiness.gates.nativeJscTargetEvidence.closed, false);
 assert.equal(report.computedFinalClosureReadiness.gates.nativeRuntimeBackendImplementation.closed, true);
+assert.equal(report.computedFinalClosureReadiness.gates.nativeGodotPapiDispatcher.closed, true);
+assert.equal(report.computedFinalClosureReadiness.gates.webWasmCppDispatcher.closed, true);
 assert.equal(report.computedFinalClosureReadiness.gates.nativeTargetPlatformEvidence.closed, false);
 assert.deepEqual(report.computedFinalClosureReadiness.claimConsistency, {
   finalClaimAllowed: false,
@@ -88,6 +90,10 @@ for (const gate of [
   "test:godot-ts-commercial-dev-workflow",
   "test:godot-ts-editor-debugger-commercial",
   "test:godot-ts-debugger-editor-panel",
+  "test:native-godot-papi-dispatcher",
+  "test:godot-native-papi-dispatcher",
+  "test:native-godot-papi-conformance",
+  "test:web-wasm-cpp-dispatcher",
   "test:native-runtime-backend-dependencies",
   "test:native-runtime-variant-staging-report",
   "test:native-v8-target-evidence",
@@ -287,6 +293,23 @@ assert.ok(report.sourceEvidenceChecks.some(item =>
   item.details.finalCommercialImplementationClosed === true,
 ));
 
+assert.ok(report.sourceEvidenceChecks.some(item =>
+  item.id === "native-godot-papi-dispatcher" &&
+  item.details.kind === "native-godot-papi-dispatcher" &&
+  item.details.gate === "test:native-godot-papi-dispatcher" &&
+  item.details.dispatcherBackend === "native-cpp" &&
+  item.details.gdReferenceOnly === true &&
+  item.details.commercialMainPathClosed === true,
+));
+assert.ok(report.sourceEvidenceChecks.some(item =>
+  item.id === "web-wasm-cpp-dispatcher" &&
+  item.details.kind === "web-wasm-cpp-dispatcher" &&
+  item.details.gate === "test:web-wasm-cpp-dispatcher" &&
+  item.details.dispatcherBackend === "web-wasm-cpp" &&
+  item.details.embeddedJsEngineStarted === false &&
+  item.details.commercialMainPathClosed === true,
+));
+
 assert.ok(report.nativeRuntimeBuildToolchainReport, "final report must include nativeRuntimeBuildToolchainReport.");
 assert.equal(report.nativeRuntimeBuildToolchainReport.schemaVersion, 1);
 assert.equal(
@@ -440,6 +463,18 @@ assertRequirementAudit(report.requirementAudit, {
   evidenceIncludes: ["Windows", "Android", "quickjs-ng"],
 });
 assertRequirementAudit(report.requirementAudit, {
+  id: "native-cpp-papi-dispatcher-main-path",
+  status: "closed-current-platform-baseline",
+  gate: "test:native-godot-papi-dispatcher",
+  evidenceIncludes: ["TS -> Native JS Runtime -> C++ Godot PAPI Dispatcher -> Godot", "gd-reference"],
+});
+assertRequirementAudit(report.requirementAudit, {
+  id: "web-wasm-cpp-dispatcher-main-path",
+  status: "closed-current-platform-baseline",
+  gate: "test:web-wasm-cpp-dispatcher",
+  evidenceIncludes: ["TS -> 宿主 JSVM -> Web/WASM C++ Dispatcher -> Godot WebGL direct", "WebPapiDispatcher"],
+});
+assertRequirementAudit(report.requirementAudit, {
   id: "ios-target-validation",
   status: "not-closed",
   gate: "manual:ios-device",
@@ -510,6 +545,10 @@ assert.match(markdown, /最终证据阻断项列表：native-jsc-target-evidence
 assert.doesNotMatch(markdown, /最终证据阻断项列表：native-v8-target-evidence/);
 assert.match(markdown, /native-runtime-backend-dependencies/);
 assert.match(markdown, /native-runtime-backend-implementation/);
+assert.match(markdown, /native-godot-papi-dispatcher/);
+assert.match(markdown, /web-wasm-cpp-dispatcher/);
+assert.match(markdown, /TS -> Native JS Runtime -> C\+\+ Godot PAPI Dispatcher -> Godot/);
+assert.match(markdown, /TS -> 宿主 JSVM -> Web\/WASM C\+\+ Dispatcher -> Godot WebGL direct/);
 assert.match(markdown, /native-jsc-target-evidence/);
 assert.match(markdown, /native-target-platform-evidence/);
 assert.match(markdown, /Android V8 staging/);
