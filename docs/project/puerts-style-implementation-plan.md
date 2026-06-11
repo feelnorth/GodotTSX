@@ -138,11 +138,16 @@ tags: ["project", "plan", "puerts", "godot", "wechat-minigame", "commercial"]
 - [x] QuickJS-ng 作为默认商业 native runtime。
 - [x] V8 Windows x64 与 Android arm64 目标证据闭合。
 - [x] 原生 runtime 稳定性、soak、dispatch smoke、backend selector、构建工具链和目标证据进入门禁。
+- [x] 原生/编辑器 Godot API 主路径切到 `native-cpp` dispatcher。
+- [x] `BridgeRuntime.gd` 降级为 `gd-reference` 对照路径。
 
 门禁：
 
 - `npm run test:godot-native-runtime-soak`
 - `npm run test:godot-native-runtime-stability`
+- `npm run test:native-godot-papi-dispatcher`
+- `npm run test:godot-native-papi-dispatcher`
+- `npm run test:native-godot-papi-conformance`
 - `npm run test:native-v8-target-evidence`
 - `npm run test:commercial-final-current-state`
 
@@ -157,6 +162,20 @@ tags: ["project", "plan", "puerts", "godot", "wechat-minigame", "commercial"]
 - `npm run test:commercial-boundary`
 - `npm run test:current-commercial-puerts-audit`
 - `npm run test:commercial-final-current-state`
+
+### P8：原生 Godot PAPI 分发器阶段 A
+
+- [x] 原生/编辑器主路径切到 `native-cpp` dispatcher。
+- [x] GD dispatcher 降级为 `gd-reference`。
+- [ ] 微信/抖音 Web/WASM dispatcher 仍属于阶段 B。
+
+门禁：
+
+- `npm run test:native-godot-papi-dispatcher`
+- `npm run test:godot-native-papi-dispatcher`
+- `npm run test:native-godot-papi-conformance`
+- `npm run test:godot-native-runtime-soak`
+- `npm run test:godot-native-runtime-stability`
 
 ## 5. 当前验收口径
 

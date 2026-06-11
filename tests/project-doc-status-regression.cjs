@@ -14,6 +14,7 @@ const documents = {
   puertsParityReport: read("docs/project/puerts-commercial-parity-verification-report.md"),
   wechatBridgePlan: read("docs/project/wechat-js-bridge-plan.md"),
   nativeRuntimeBackendContract: read("docs/project/native-runtime-backend-extension-contract.md"),
+  nativeGodotPapiDispatcher: read("docs/project/native-godot-papi-dispatcher.md"),
   nativeRuntimeDependencyReport: read(".generated-checks/native-runtime-backend-dependencies/native-runtime-backend-dependencies.md"),
   superpowersOpenPlanStatus: read("docs/project/superpowers-open-plan-status.md"),
   commercialTsAuthoringExperiencePlan: read("docs/superpowers/plans/2026-06-01-commercial-ts-authoring-experience.md"),
@@ -101,6 +102,13 @@ assert.doesNotMatch(documents.wechatBridgePlan, /V8\/JSC 后端实装/);
 assert.match(documents.wechatBridgePlan, /V8\/JSC 依赖与目标运行证据/);
 
 assert.match(documents.nativeRuntimeBackendContract, /# 原生 JS Runtime 后端扩展契约/);
+assert.match(documents.nativeGodotPapiDispatcher, /# 原生 Godot PAPI 分发器/);
+assert.match(documents.nativeGodotPapiDispatcher, /native-cpp/);
+assert.match(documents.nativeGodotPapiDispatcher, /gd-reference/);
+assert.match(documents.nativeGodotPapiDispatcher, /阶段 B/);
+assert.match(documents.nativeGodotPapiDispatcher, /npm run test:native-godot-papi-dispatcher/);
+assert.match(documents.nativeGodotPapiDispatcher, /npm run test:godot-native-papi-dispatcher/);
+assert.match(documents.nativeGodotPapiDispatcher, /npm run test:native-godot-papi-conformance/);
 assert.match(documents.nativeRuntimeDependencyReport, /# 原生 JS Runtime 后端依赖探测报告/);
 assertClosedPlan("commercialTsAuthoringExperiencePlan", documents.commercialTsAuthoringExperiencePlan, [
   /npm run test:commercial-ts-authoring-acceptance/,
