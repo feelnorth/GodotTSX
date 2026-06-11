@@ -149,7 +149,7 @@ function createReport(
       finalEvidenceBlockers,
       closedBaselinePlatforms: boundary.currentCommercialBaselineClosedPlatforms,
       allowedClaim:
-        "微信、抖音、Godot 编辑器、Windows、Android 当前商业基线可通知人工验收；不得声明完整最终商业级全平台闭合。",
+        "微信、抖音、Godot 编辑器、Windows、Android 当前商业基线仅作为证据状态可复核；不得通知最终验收或声明完整最终商业级全平台闭合。",
     },
     automaticGatePlan: buildAutomaticGatePlan(),
     closedEvidence: boundary.closedEvidence,
@@ -365,9 +365,10 @@ function buildRequirementAudit(sourceEvidenceChecks) {
   const androidApk = findSourceEvidence(sourceEvidenceChecks, "android-apk");
   const macosTargetGate = findSourceEvidence(sourceEvidenceChecks, "macos-target-export-gate");
   const v8TargetEvidence = findSourceEvidence(sourceEvidenceChecks, "native-v8-target-evidence");
+  const v8TargetEvidenceClosed = v8TargetEvidence.details.finalV8TargetEvidenceClosed === true;
   const iosPending = findRemainingWork("ios-device");
   const macosPending = findRemainingWork("macos-runner");
-  const v8Pending = findRemainingWork("v8-target-validation");
+  const v8Pending = v8TargetEvidenceClosed ? null : findRemainingWork("v8-target-validation");
   const jscPending = findRemainingWork("jsc-target-validation");
 
   return [
@@ -383,7 +384,7 @@ function buildRequirementAudit(sourceEvidenceChecks) {
         `主场景=${wechatManifest.details.mainScene}`,
       ].join("；"),
       manualEvidence: joinManualEvidence(["wechat-basketball", "douyin-basketball"]),
-      remainingAction: "无，当前微信/抖音商业基线已闭合；完整最终闭合仍受 iOS/macOS 目标证据与 V8 后端限制。",
+      remainingAction: "无，当前微信/抖音商业基线已闭合；完整最终闭合仍受 iOS/macOS 目标证据和 Apple JavaScriptCore 目标证据限制。",
     },
     {
       id: "typescript-business-logic-owner",
@@ -445,14 +446,14 @@ function buildRequirementAudit(sourceEvidenceChecks) {
       manualEvidence: "尚无 macOS 目标机启动验收记录。",
       remainingAction: "需要 macOS runner 或目标机执行导出、启动、日志诊断和 smoke 验收。",
     },
-    {
+    ...(v8TargetEvidenceClosed ? [] : [{
       id: "v8-target-validation",
       status: "not-closed",
       gate: "test:native-v8-runtime",
       evidence: `${v8Pending.status}：${v8Pending.reason}`,
       manualEvidence: "V8 后端适配类、selector 和 Puerts backend-v8 依赖已有门禁；尚无 Android V8 目标运行和 TS dispatch smoke 验收记录。",
       remainingAction: "需要补齐 Windows/Android V8 目标构建、启动日志、TS dispatch smoke 和调试一致性证据；当前重点是 Android V8 target evidence。",
-    },
+    }]),
     {
       id: "jsc-target-validation",
       status: "not-closed",
@@ -461,7 +462,7 @@ function buildRequirementAudit(sourceEvidenceChecks) {
       manualEvidence: "尚无 Apple 目标 runner 上的 JavaScriptCore 后端构建、启动和 TS dispatch smoke 验收记录。",
       remainingAction: "需要在 iOS/macOS runner 上执行 JavaScriptCore 目标构建、启动日志诊断和 TS dispatch smoke。",
     },
-  ].filter(item => item.id !== "v8-target-validation" || v8TargetEvidence.details.finalV8TargetEvidenceClosed !== true);
+  ];
 }
 
 function inspectWechatManifest(relativePath) {
@@ -741,13 +742,13 @@ function renderMarkdown(model) {
     "",
     "## 结论",
     "",
-    `- 当前可通知人工验收范围：${formatPlatformList(model.conclusion.closedBaselinePlatforms)}`,
-    `- 当前基线可验收：${model.conclusion.currentBaselineReadyForManualAcceptance ? "是" : "否"}`,
+    `- 当前商业基线证据范围：${formatPlatformList(model.conclusion.closedBaselinePlatforms)}`,
+    `- 当前基线仅作为证据状态：${model.conclusion.currentBaselineReadyForManualAcceptance ? "可复核" : "不可复核"}`,
     `- 完整最终商业级全平台闭合：${model.conclusion.finalFullPlatformCommercialClosed ? "是" : "否"}`,
     `- 最终阻断项：${model.conclusion.finalBlocker}`,
     `- 最终阻断项列表：${model.conclusion.finalBlockers.join("、")}`,
     `- 最终证据阻断项列表：${model.conclusion.finalEvidenceBlockers.join("、") || "无"}`,
-    "- 不得声明完整最终商业级全平台闭合，直到未闭合项全部完成并有真实平台证据。",
+    "- 不得通知最终验收或声明完整最终商业级全平台闭合，直到未闭合项全部完成并有真实平台证据。",
     "",
     "## 最终证据闭合计算",
     "",

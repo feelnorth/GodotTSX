@@ -31,8 +31,9 @@ assert.equal(result.status, 0, "商业验收边界清单必须是最新生成结
 const boundary = readJson(jsonPath);
 const boundaryJsonText = fs.readFileSync(path.join(root, jsonPath), "utf8");
 const markdown = fs.readFileSync(path.join(root, markdownPath), "utf8");
+const v8TargetEvidenceReport = readJson(".generated-checks/native-v8-target-evidence/native-v8-target-evidence-report.json");
 const expectedEvidenceBlockers = [
-  "native-v8-target-evidence",
+  ...(v8TargetEvidenceReport.finalV8TargetEvidenceClosed ? [] : ["native-v8-target-evidence"]),
   "native-jsc-target-evidence",
   "native-target-platform-evidence",
 ];
@@ -161,10 +162,23 @@ for (const manualId of ["wechat-basketball", "douyin-basketball", "windows-baske
   assert.equal(item.status, "passed");
 }
 
-for (const pendingId of ["ios-device", "macos-runner", "v8-target-validation", "jsc-target-validation"]) {
+const expectedPendingIds = [
+  "ios-device",
+  "macos-runner",
+  ...(v8TargetEvidenceReport.finalV8TargetEvidenceClosed ? [] : ["v8-target-validation"]),
+  "jsc-target-validation",
+];
+
+for (const pendingId of expectedPendingIds) {
   const item = boundary.notClosed.find(entry => entry.id === pendingId);
   assert.ok(item, `notClosed should include ${pendingId}`);
   assert.notEqual(item.status, "closed");
+}
+if (v8TargetEvidenceReport.finalV8TargetEvidenceClosed) {
+  assert.ok(
+    !boundary.notClosed.some(entry => entry.id === "v8-target-validation"),
+    "V8 目标证据已闭合时，商业边界不能继续把 v8-target-validation 列为未闭合项。",
+  );
 }
 assert.ok(
   !boundary.notClosed.some(entry => entry.id === "quickjs-vm-step-debugger"),
@@ -185,12 +199,18 @@ assert.match(markdown, /# 商业验收边界清单/);
 assert.match(markdown, /最终阻断项列表/);
 assert.match(markdown, /ios-device-validation-required/);
 assert.match(markdown, /macos-runner-validation-required/);
-assert.match(markdown, /native-v8-target-evidence/);
 assert.match(markdown, /native-jsc-target-evidence/);
 assert.match(markdown, /native-target-platform-evidence/);
 assert.doesNotMatch(markdown, /v8-backend-implementation-required/);
-assert.match(markdown, /v8-target-validation/);
+if (v8TargetEvidenceReport.finalV8TargetEvidenceClosed) {
+  assert.doesNotMatch(markdown, /v8-target-validation/);
+} else {
+  assert.match(markdown, /native-v8-target-evidence/);
+  assert.match(markdown, /v8-target-validation/);
+}
 assert.match(markdown, /自动门禁/);
+assert.match(markdown, /当前商业基线证据范围/);
+assert.doesNotMatch(markdown, /当前可声明范围|当前商业基线可验收/);
 assert.match(markdown, /test:js-runtime-backend-contract/);
 assert.match(markdown, /test:native-runtime-build-toolchain/);
 assert.match(markdown, /test:native-v8-target-evidence/);
@@ -225,6 +245,12 @@ for (const blocker of expectedEvidenceBlockers) {
   assert.ok(
     boundary.claimPolicy.requiredFinalClosureEvidence.some(item => item.includes(blocker)),
     `required final closure evidence must name ${blocker}.`,
+  );
+}
+if (v8TargetEvidenceReport.finalV8TargetEvidenceClosed) {
+  assert.ok(
+    !boundary.claimPolicy.requiredFinalClosureEvidence.some(item => item.includes("native-v8-target-evidence")),
+    "V8 目标证据已闭合时，最终闭合必需证据不能继续要求 native-v8-target-evidence。",
   );
 }
 assert.doesNotMatch(markdown, /MVP|样板链路/);

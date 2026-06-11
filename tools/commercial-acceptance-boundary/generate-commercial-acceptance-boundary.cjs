@@ -9,8 +9,11 @@ const root = path.resolve(__dirname, "..", "..");
 const jsonPath = path.join(root, "docs", "project", "commercial-acceptance-boundary.json");
 const markdownPath = path.join(root, "docs", "project", "commercial-acceptance-boundary.md");
 const packageJson = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
+const NATIVE_V8_TARGET_EVIDENCE_REPORT = ".generated-checks/native-v8-target-evidence/native-v8-target-evidence-report.json";
+const nativeV8TargetEvidenceReport = readJsonIfExists(NATIVE_V8_TARGET_EVIDENCE_REPORT);
+const nativeV8TargetEvidenceClosed = nativeV8TargetEvidenceReport?.finalV8TargetEvidenceClosed === true;
 const FINAL_COMMERCIAL_EVIDENCE_BLOCKERS = Object.freeze([
-  "native-v8-target-evidence",
+  ...(nativeV8TargetEvidenceClosed ? [] : ["native-v8-target-evidence"]),
   "native-jsc-target-evidence",
   "native-target-platform-evidence",
 ]);
@@ -58,7 +61,7 @@ const boundary = {
     nativeV8TargetEvidence: {
       template: "docs/project/native-v8-target-evidence-template.json",
       documentation: "docs/project/native-v8-target-evidence.md",
-      report: ".generated-checks/native-v8-target-evidence/native-v8-target-evidence-report.json",
+      report: NATIVE_V8_TARGET_EVIDENCE_REPORT,
       gate: "test:native-v8-target-evidence",
     },
     nativeJscTargetEvidence: {
@@ -243,11 +246,11 @@ const boundary = {
       status: "pending-runner",
       reason: "需要 macOS runner 或目标机执行 macOS/iOS 相关导出验收。",
     },
-    {
+    ...(nativeV8TargetEvidenceClosed ? [] : [{
       id: "v8-target-validation",
       status: "implemented-awaiting-target-validation",
       reason: "V8 原生 JS runtime 后端已有真实适配类、selector 接入和 Puerts backend-v8 依赖扫描；最终闭合仍需 Windows/Android V8 目标构建、启动日志和 TS dispatch smoke 证据。",
-    },
+    }]),
     {
       id: "jsc-target-validation",
       status: "implemented-awaiting-target-validation",
@@ -258,7 +261,7 @@ const boundary = {
     canClaimCurrentCommercialBaseline: true,
     canClaimFinalFullPlatformCommercialClosure: false,
     requiredFinalClosureEvidence: [
-      "native-v8-target-evidence：Windows/Android V8 目标运行证据闭合",
+      ...(nativeV8TargetEvidenceClosed ? [] : ["native-v8-target-evidence：Windows/Android V8 目标运行证据闭合"]),
       "native-jsc-target-evidence：iOS/macOS JavaScriptCore 目标运行证据闭合",
       "native-target-platform-evidence：iOS/macOS quickjs-ng 原生目标平台证据闭合",
       "ios-device-validation-required：iOS 真实设备验收闭合",
@@ -285,9 +288,9 @@ function renderMarkdown(model) {
     `最终证据阻断项列表：${model.finalCommercialEvidenceBlockers.join("、")}`,
     `最终平台阻断项列表：${model.finalCommercialPlatformBlockers.join("、")}`,
     "",
-    "## 当前可声明范围",
+    "## 当前商业基线证据范围",
     "",
-    "- 微信、抖音、Godot 编辑器、Windows、Android 当前商业基线可验收。",
+    "- 微信、抖音、Godot 编辑器、Windows、Android 当前商业基线证据可复核，但不作为最终验收通知。",
     "- 不得声明完整最终商业级全平台闭合，直到 iOS/macOS 和全矩阵字段完成闭合。",
     "",
     "## 机器证据来源",
@@ -351,7 +354,7 @@ function renderMarkdown(model) {
     "",
     "## 声明策略",
     "",
-    `- 当前商业基线：${model.claimPolicy.canClaimCurrentCommercialBaseline ? "可声明" : "不可声明"}`,
+    `- 当前商业基线证据：${model.claimPolicy.canClaimCurrentCommercialBaseline ? "可复核（不作为最终验收通知）" : "不可复核"}`,
     `- 完整最终商业级全平台闭合：${model.claimPolicy.canClaimFinalFullPlatformCommercialClosure ? "可声明" : "不可声明"}`,
     "- 最终闭合仍需：",
     ...model.claimPolicy.requiredFinalClosureEvidence.map(item => `  - ${item}`),
@@ -382,4 +385,12 @@ function assertFresh(filePath, expected) {
   if (actual !== expected) {
     throw new Error(`Commercial acceptance boundary is stale: ${filePath}`);
   }
+}
+
+function readJsonIfExists(relativePath) {
+  const absolutePath = path.join(root, relativePath);
+  if (!fs.existsSync(absolutePath)) {
+    return null;
+  }
+  return JSON.parse(fs.readFileSync(absolutePath, "utf8"));
 }

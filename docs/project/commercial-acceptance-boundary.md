@@ -4,13 +4,13 @@
 
 最终商业闭合：未闭合
 最终阻断项：final-evidence-validation-required
-最终阻断项列表：native-v8-target-evidence、native-jsc-target-evidence、native-target-platform-evidence、ios-device-validation-required、macos-runner-validation-required
-最终证据阻断项列表：native-v8-target-evidence、native-jsc-target-evidence、native-target-platform-evidence
+最终阻断项列表：native-jsc-target-evidence、native-target-platform-evidence、ios-device-validation-required、macos-runner-validation-required
+最终证据阻断项列表：native-jsc-target-evidence、native-target-platform-evidence
 最终平台阻断项列表：ios-device-validation-required、macos-runner-validation-required
 
-## 当前可声明范围
+## 当前商业基线证据范围
 
-- 微信、抖音、Godot 编辑器、Windows、Android 当前商业基线可验收。
+- 微信、抖音、Godot 编辑器、Windows、Android 当前商业基线证据可复核，但不作为最终验收通知。
 - 不得声明完整最终商业级全平台闭合，直到 iOS/macOS 和全矩阵字段完成闭合。
 
 ## 机器证据来源
@@ -91,15 +91,13 @@
 | --- | --- | --- |
 | `ios-device` | pending-target-device | 需要 iOS 目标设备完成导出、启动、日志诊断和 smoke 验收。 |
 | `macos-runner` | pending-runner | 需要 macOS runner 或目标机执行 macOS/iOS 相关导出验收。 |
-| `v8-target-validation` | implemented-awaiting-target-validation | V8 原生 JS runtime 后端已有真实适配类、selector 接入和 Puerts backend-v8 依赖扫描；最终闭合仍需 Windows/Android V8 目标构建、启动日志和 TS dispatch smoke 证据。 |
 | `jsc-target-validation` | implemented-awaiting-target-validation | JavaScriptCore 原生 JS runtime 后端已有真实适配类、Apple framework 构建接入和静态运行门禁；最终闭合仍需 iOS/macOS runner 构建、启动和 TS dispatch smoke 证据。 |
 
 ## 声明策略
 
-- 当前商业基线：可声明
+- 当前商业基线证据：可复核（不作为最终验收通知）
 - 完整最终商业级全平台闭合：不可声明
 - 最终闭合仍需：
-  - native-v8-target-evidence：Windows/Android V8 目标运行证据闭合
   - native-jsc-target-evidence：iOS/macOS JavaScriptCore 目标运行证据闭合
   - native-target-platform-evidence：iOS/macOS quickjs-ng 原生目标平台证据闭合
   - ios-device-validation-required：iOS 真实设备验收闭合
