@@ -23,9 +23,44 @@ npm run preflight:commercial-final-evidence-package
 . .generated-checks/commercial-final-acceptance/final-evidence-next-actions.ps1 -RunChecks
 ```
 
-4. 按下文依次补齐证据组，再运行严格闭合命令。
+4. 生成 Apple 目标证据执行器。该执行器只负责把 iOS/macOS 的 JSC 与默认 QuickJS-ng 证据采集串成可复跑脚本；在真实 Apple 目标证据闭合前，仍不能通知最终验收。
 
-5. 所有证据组闭合后，运行最终证据包和最终声明门禁。
+```powershell
+npm run generate:commercial-final-apple-target-runner
+```
+
+生成文件：
+
+- `.generated-checks/commercial-final-acceptance/apple-target-evidence-runner.json`
+- `.generated-checks/commercial-final-acceptance/apple-target-evidence-runner.md`
+- `.generated-checks/commercial-final-acceptance/apple-target-evidence-runner.sh`
+
+Apple 目标环境执行前必须设置：
+
+- `JSBRADGE_APPLE_IOS_DEVICE_MODEL`
+- `JSBRADGE_APPLE_IOS_OS_VERSION`
+- `JSBRADGE_APPLE_MACOS_DEVICE_MODEL`
+- `JSBRADGE_APPLE_MACOS_OS_VERSION`
+- `JSBRADGE_APPLE_RUNNER`
+- `JSBRADGE_IOS_JSC_TARGET_RUNNER`
+- `JSBRADGE_IOS_TARGET_RUNNER`
+
+同时必须提供四个真实构建产物路径：
+
+- `JSBRADGE_IOS_JSC_ARTIFACT`
+- `JSBRADGE_MACOS_JSC_ARTIFACT`
+- `JSBRADGE_IOS_ARTIFACT`
+- `JSBRADGE_MACOS_ARTIFACT`
+
+在 Apple 目标环境执行：
+
+```bash
+bash .generated-checks/commercial-final-acceptance/apple-target-evidence-runner.sh
+```
+
+5. 按下文依次补齐证据组，再运行严格闭合命令。
+
+6. 所有证据组闭合后，运行最终证据包和最终声明门禁。
 
 ```powershell
 npm run validate:commercial-final-evidence-package

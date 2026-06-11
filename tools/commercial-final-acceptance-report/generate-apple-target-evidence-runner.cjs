@@ -1,0 +1,261 @@
+#!/usr/bin/env node
+"use strict";
+
+const fs = require("node:fs");
+const path = require("node:path");
+
+const root = path.resolve(__dirname, "..", "..");
+const generatedBy = "tools/commercial-final-acceptance-report/generate-apple-target-evidence-runner.cjs";
+const defaultOutputDir = path.join(root, ".generated-checks", "commercial-final-acceptance");
+const outputDir = path.resolve(process.env.JSBRADGE_COMMERCIAL_FINAL_APPLE_TARGET_RUNNER_DIR || defaultOutputDir);
+
+main();
+
+function main() {
+  try {
+    const model = createModel();
+    const files = {
+      json: path.join(outputDir, "apple-target-evidence-runner.json"),
+      markdown: path.join(outputDir, "apple-target-evidence-runner.md"),
+      shell: path.join(outputDir, "apple-target-evidence-runner.sh"),
+    };
+    model.generatedFiles = files;
+
+    const outputs = {
+      [files.json]: `${JSON.stringify(model, null, 2)}\n`,
+      [files.markdown]: renderMarkdown(model),
+      [files.shell]: renderShell(model),
+    };
+
+    if (process.argv.includes("--check")) {
+      for (const [filePath, expected] of Object.entries(outputs)) {
+        assertFresh(filePath, expected);
+      }
+      console.log("Commercial final Apple target evidence runner is up to date.");
+      return;
+    }
+
+    fs.mkdirSync(outputDir, { recursive: true });
+    for (const [filePath, content] of Object.entries(outputs)) {
+      fs.writeFileSync(filePath, content, "utf8");
+    }
+    fs.chmodSync(files.shell, 0o755);
+    console.log(`Commercial final Apple target evidence runner generated: ${relative(files.json)}`);
+    console.log(`Commercial final Apple target evidence runner generated: ${relative(files.markdown)}`);
+    console.log(`Commercial final Apple target evidence runner generated: ${relative(files.shell)}`);
+  } catch (error) {
+    console.error(error && error.message ? error.message : String(error));
+    process.exit(1);
+  }
+}
+
+function createModel() {
+  return {
+    schemaVersion: 1,
+    generatedBy,
+    canNotifyFinalAcceptance: false,
+    claimBoundary: "当前仍不能通知最终验收。该执行器只负责采集 Apple 目标证据；只有 validate:commercial-final-closure 通过且 finalFullPlatformCommercialClosed=true 后，才允许进入最终验收通知。",
+    requiredEnvironment: [
+      "JSBRADGE_APPLE_IOS_DEVICE_MODEL",
+      "JSBRADGE_APPLE_IOS_OS_VERSION",
+      "JSBRADGE_APPLE_MACOS_DEVICE_MODEL",
+      "JSBRADGE_APPLE_MACOS_OS_VERSION",
+      "JSBRADGE_APPLE_RUNNER",
+      "JSBRADGE_IOS_JSC_TARGET_RUNNER",
+      "JSBRADGE_IOS_TARGET_RUNNER",
+    ],
+    artifactEnvironment: [
+      "JSBRADGE_IOS_JSC_ARTIFACT",
+      "JSBRADGE_MACOS_JSC_ARTIFACT",
+      "JSBRADGE_IOS_ARTIFACT",
+      "JSBRADGE_MACOS_ARTIFACT",
+    ],
+    optionalEnvironment: [
+      "JSBRADGE_MACOS_JSC_TARGET_RUNNER",
+      "JSBRADGE_MACOS_TARGET_RUNNER",
+      "JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR",
+      "JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR",
+    ],
+    requiredSmokeSignals: [
+      "runtimeBackend=javascriptcore",
+      "runtimeBackend=quickjs-ng",
+      "runtimeKind=embedded-js",
+      "basketball-shoot",
+      "BasketballController.onPointerPressed",
+    ],
+    evidenceGroups: [
+      {
+        id: "native-jsc-target-evidence",
+        title: "JavaScriptCore iOS/macOS 目标运行证据",
+        commands: [
+          "npm run collect:native-jsc-ios-target-evidence",
+          "npm run collect:native-jsc-macos-target-evidence",
+          "npm run collect:native-jsc-target-evidence",
+          "npm run validate:native-jsc-target-evidence-closed",
+        ],
+      },
+      {
+        id: "native-target-platform-evidence",
+        title: "QuickJS-ng iOS/macOS 默认原生目标证据",
+        commands: [
+          "npm run collect:native-target-ios-evidence",
+          "npm run collect:native-target-macos-evidence",
+          "npm run collect:native-target-platform-evidence",
+          "npm run validate:native-target-platform-evidence-closed",
+        ],
+      },
+    ],
+    finalCommands: [
+      "npm run validate:commercial-final-evidence-package",
+      "npm run validate:commercial-final-closure",
+    ],
+  };
+}
+
+function renderMarkdown(model) {
+  return [
+    "# Apple 目标证据执行器",
+    "",
+    "> 本文件由 `tools/commercial-final-acceptance-report/generate-apple-target-evidence-runner.cjs` 生成，用于在 Apple 目标环境统一采集 iOS/macOS 的 JSC 与默认 QuickJS-ng 证据。",
+    "",
+    "## 声明边界",
+    "",
+    `- ${model.claimBoundary}`,
+    "- 本执行器不替代真实设备、真实目标机、真实构建产物和真实启动日志。",
+    "- 每组证据必须包含启动摘要、构建产物 SHA256、目标架构、runner 信息和 TS dispatch smoke。",
+    "",
+    "## 必填环境变量",
+    "",
+    ...model.requiredEnvironment.map(name => `- \`${name}\``),
+    "",
+    "## 构建产物环境变量",
+    "",
+    ...model.artifactEnvironment.map(name => `- \`${name}\``),
+    "",
+    "## 可选环境变量",
+    "",
+    ...model.optionalEnvironment.map(name => `- \`${name}\``),
+    "",
+    "## 必须出现的运行信号",
+    "",
+    ...model.requiredSmokeSignals.map(signal => `- \`${signal}\``),
+    "",
+    "## 执行命令",
+    "",
+    ...model.evidenceGroups.flatMap(group => [
+      `### ${group.title}`,
+      "",
+      ...group.commands.map(command => `- \`${command}\``),
+      "",
+    ]),
+    "### 最终门禁",
+    "",
+    ...model.finalCommands.map(command => `- \`${command}\``),
+    "",
+    "## 执行方式",
+    "",
+    "```bash",
+    "bash .generated-checks/commercial-final-acceptance/apple-target-evidence-runner.sh",
+    "```",
+    "",
+  ].join("\n");
+}
+
+function renderShell(model) {
+  const requiredArtifactEnv = model.artifactEnvironment.map(name => `require_env ${name}`);
+  const requiredArtifactFiles = model.artifactEnvironment.map(name => `require_file "$${name}"`);
+  return [
+    "#!/usr/bin/env bash",
+    "set -euo pipefail",
+    "",
+    "require_env() {",
+    "  local name=\"$1\"",
+    "  if [[ -z \"${!name:-}\" ]]; then",
+    "    echo \"缺少必填环境变量: ${name}\" >&2",
+    "    exit 1",
+    "  fi",
+    "}",
+    "",
+    "require_file() {",
+    "  local file_path=\"$1\"",
+    "  if [[ ! -f \"$file_path\" ]]; then",
+    "    echo \"缺少构建产物文件: ${file_path}\" >&2",
+    "    exit 1",
+    "  fi",
+    "}",
+    "",
+    "JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR=\"${JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR:-.generated-checks/native-jsc-target-evidence/input}\"",
+    "JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR=\"${JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR:-.generated-checks/native-target-platform-evidence/input}\"",
+    "",
+    ...model.requiredEnvironment.map(name => `require_env ${name}`),
+    ...requiredArtifactEnv,
+    ...requiredArtifactFiles,
+    "",
+    "echo \"开始采集 Apple JavaScriptCore 目标证据: runtimeBackend=javascriptcore\"",
+    "npm run collect:native-jsc-ios-target-evidence -- \\",
+    "  --artifact \"$JSBRADGE_IOS_JSC_ARTIFACT\" \\",
+    "  --launch-command \"$JSBRADGE_IOS_JSC_TARGET_RUNNER\" \\",
+    "  --device-model \"$JSBRADGE_APPLE_IOS_DEVICE_MODEL\" \\",
+    "  --os-version \"$JSBRADGE_APPLE_IOS_OS_VERSION\" \\",
+    "  --runner \"$JSBRADGE_APPLE_RUNNER\" \\",
+    "  --output-dir \"$JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR\"",
+    "",
+    "MACOS_JSC_LAUNCH_ARGS=()",
+    "if [[ -n \"${JSBRADGE_MACOS_JSC_TARGET_RUNNER:-}\" ]]; then",
+    "  MACOS_JSC_LAUNCH_ARGS=(--launch-command \"$JSBRADGE_MACOS_JSC_TARGET_RUNNER\")",
+    "fi",
+    "npm run collect:native-jsc-macos-target-evidence -- \\",
+    "  --artifact \"$JSBRADGE_MACOS_JSC_ARTIFACT\" \\",
+    "  \"${MACOS_JSC_LAUNCH_ARGS[@]}\" \\",
+    "  --device-model \"$JSBRADGE_APPLE_MACOS_DEVICE_MODEL\" \\",
+    "  --os-version \"$JSBRADGE_APPLE_MACOS_OS_VERSION\" \\",
+    "  --runner \"$JSBRADGE_APPLE_RUNNER\" \\",
+    "  --output-dir \"$JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR\"",
+    "",
+    "npm run collect:native-jsc-target-evidence",
+    "npm run validate:native-jsc-target-evidence-closed",
+    "",
+    "echo \"开始采集 Apple 默认原生目标证据: runtimeBackend=quickjs-ng\"",
+    "npm run collect:native-target-ios-evidence -- \\",
+    "  --artifact \"$JSBRADGE_IOS_ARTIFACT\" \\",
+    "  --launch-command \"$JSBRADGE_IOS_TARGET_RUNNER\" \\",
+    "  --device-model \"$JSBRADGE_APPLE_IOS_DEVICE_MODEL\" \\",
+    "  --os-version \"$JSBRADGE_APPLE_IOS_OS_VERSION\" \\",
+    "  --runner \"$JSBRADGE_APPLE_RUNNER\" \\",
+    "  --output-dir \"$JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR\"",
+    "",
+    "MACOS_TARGET_LAUNCH_ARGS=()",
+    "if [[ -n \"${JSBRADGE_MACOS_TARGET_RUNNER:-}\" ]]; then",
+    "  MACOS_TARGET_LAUNCH_ARGS=(--launch-command \"$JSBRADGE_MACOS_TARGET_RUNNER\")",
+    "fi",
+    "npm run collect:native-target-macos-evidence -- \\",
+    "  --artifact \"$JSBRADGE_MACOS_ARTIFACT\" \\",
+    "  \"${MACOS_TARGET_LAUNCH_ARGS[@]}\" \\",
+    "  --device-model \"$JSBRADGE_APPLE_MACOS_DEVICE_MODEL\" \\",
+    "  --os-version \"$JSBRADGE_APPLE_MACOS_OS_VERSION\" \\",
+    "  --runner \"$JSBRADGE_APPLE_RUNNER\" \\",
+    "  --output-dir \"$JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR\"",
+    "",
+    "npm run collect:native-target-platform-evidence",
+    "npm run validate:native-target-platform-evidence-closed",
+    "",
+    "echo \"校验最终证据包与最终闭合门禁，要求 BasketballController.onPointerPressed 的 TS dispatch smoke 已被真实启动日志证明\"",
+    "npm run validate:commercial-final-evidence-package",
+    "npm run validate:commercial-final-closure",
+    "",
+  ].join("\n");
+}
+
+function assertFresh(filePath, expected) {
+  if (!fs.existsSync(filePath)) {
+    throw new Error(`Apple target evidence runner is missing: ${relative(filePath)}`);
+  }
+  const actual = fs.readFileSync(filePath, "utf8");
+  if (actual !== expected) {
+    throw new Error(`Apple target evidence runner is stale: ${relative(filePath)}`);
+  }
+}
+
+function relative(filePath) {
+  return path.relative(root, path.resolve(filePath)).replace(/\\/g, "/");
+}
