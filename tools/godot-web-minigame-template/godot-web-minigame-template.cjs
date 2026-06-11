@@ -64,8 +64,7 @@ function patchGodotPreloaderStreamErrors(source) {
   if (source.includes("__jsbradgeReportGodotPreloaderStreamError")) {
     return source;
   }
-  const pattern =
-    /onloadprogress\(reader, controller\)\.then\(function \(\) \{\s*controller\.close\(\);\s*\}\);/m;
+  const pattern = createLegacyGodotPreloaderStreamPattern();
   const replacement = `onloadprogress(reader, controller).then(function () {
 \t\t\t\t\tcontroller.close();
 \t\t\t\t}).catch(function (error) {
@@ -78,9 +77,17 @@ function patchGodotPreloaderStreamErrors(source) {
 \t\t\t\t});`;
   const patched = source.replace(pattern, replacement);
   if (patched === source) {
-    throw new Error("Unable to patch Godot preloader stream error handling in index.js.");
+    return source;
   }
   return `${createGodotPreloaderStreamErrorPatch()}\n${patched}`;
+}
+
+function createLegacyGodotPreloaderStreamPattern() {
+  return /onloadprogress\(reader, controller\)\.then\(function \(\) \{\s*controller\.close\(\);\s*\}\);/m;
+}
+
+function hasLegacyGodotPreloaderStream(source) {
+  return createLegacyGodotPreloaderStreamPattern().test(String(source || ""));
 }
 
 function createGodotPreloaderStreamErrorPatch() {
@@ -1015,6 +1022,15 @@ function patchGodotInstantiateWasm(source) {
   if (source.includes("__jsbradgeInstantiateWasm")) {
     return source;
   }
+  const emscriptenDlinkPattern =
+    /async function instantiateAsync\(binary,binaryFile,imports\)\{if\(!binary\)\{try\{var response=fetch\(binaryFile,\{credentials:"same-origin"\}\);var instantiationResult=await WebAssembly\.instantiateStreaming\(response,imports\);return instantiationResult\}catch\(reason\)\{err\(`wasm streaming compile failed: \$\{reason\}`\);err\("falling back to ArrayBuffer instantiation"\)\}\}return instantiateArrayBuffer\(binaryFile,imports\)\}/;
+  const emscriptenDlinkReplacement =
+    'async function instantiateAsync(binary,binaryFile,imports){if(!binary){var jsbradgeRoot=typeof globalThis!=="undefined"?globalThis:null;if(jsbradgeRoot&&typeof jsbradgeRoot.__jsbradgeInstantiateWasm==="function"){var jsbradgeResponse={url:binaryFile,arrayBuffer:async function(){var bytes=await getWasmBinary(binaryFile);var offset=bytes.byteOffset||0;var length=bytes.byteLength||0;return bytes.buffer.slice?bytes.buffer.slice(offset,offset+length):bytes.buffer}};return jsbradgeRoot.__jsbradgeInstantiateWasm(jsbradgeResponse,imports,null,binaryFile)}if(__jsbradgeCanUseEmscriptenInstantiateStreaming()){try{var response=fetch(binaryFile,{credentials:"same-origin"});var instantiationResult=await WebAssembly.instantiateStreaming(response,imports);return instantiationResult}catch(reason){err(`wasm streaming compile failed: ${reason}`);err("falling back to ArrayBuffer instantiation")}}}return instantiateArrayBuffer(binaryFile,imports)}';
+  const emscriptenDlinkPatched = source.replace(emscriptenDlinkPattern, emscriptenDlinkReplacement);
+  if (emscriptenDlinkPatched !== source) {
+    return `${createGodotEmscriptenStreamingProbePatch()}\n${emscriptenDlinkPatched}`;
+  }
+
   const pattern =
     /if \(typeof \(WebAssembly\.instantiateStreaming\) !== 'undefined'\) \{\s*WebAssembly\.instantiateStreaming\(Promise\.resolve\(r\), imports\)\.then\(done\);\s*\} else \{\s*r\.arrayBuffer\(\)\.then\(function \(buffer\) \{\s*WebAssembly\.instantiate\(buffer, imports\)\.then\(done\);\s*\}\);\s*\}/m;
   const replacement = `var jsbradgeRoot = typeof globalThis !== 'undefined' ? globalThis : null;
@@ -1229,6 +1245,8 @@ function createGodotNavigatorPatch() {
 
 function inspectPatchedGodotRuntime(source) {
   const text = String(source || "");
+  const hasPreloaderStreamErrorPatch = text.includes("__jsbradgeReportGodotPreloaderStreamError");
+  const hasLegacyPreloaderStream = hasLegacyGodotPreloaderStream(text);
   return {
     hasWasmInstantiationPatch: text.includes("__jsbradgeInstantiateWasm"),
     hasAudioWorkletDisablePatch: text.includes("__jsbradgeGodotAudioWorkletDisabled"),
@@ -1246,6 +1264,9 @@ function inspectPatchedGodotRuntime(source) {
     hasWebGLContextCreationPatch: text.includes("__jsbradgeCreateGodotWebGLContext"),
     hasCanvasTargetResolverPatch: text.includes("__jsbradgeResolveGodotCanvasTarget"),
     hasWechatUserAgentPatch: text.includes("Chrome/120.0.0.0"),
+    hasPreloaderStreamErrorPatch,
+    hasLegacyPreloaderStream,
+    preloaderStreamErrorPatchRequired: hasLegacyPreloaderStream,
   };
 }
 
@@ -1286,6 +1307,10 @@ function validateGodotWebMiniGameTemplate(options) {
       instantiatePatch: inspection.hasWasmInstantiationPatch,
       userAgentPatch: inspection.hasWechatUserAgentPatch,
     },
+    preloader: {
+      streamErrorPatchRequired: inspection.preloaderStreamErrorPatchRequired,
+      streamErrorPatch: inspection.hasPreloaderStreamErrorPatch,
+    },
     missing,
   };
   if (missing.length > 0) {
@@ -1312,6 +1337,7 @@ function createMissingTemplatePatches(inspection) {
     ["displayAlertPatch", inspection.hasDisplayAlertPatch],
     ["pwaDisablePatch", inspection.hasPwaDisablePatch],
     ["wechatUserAgentPatch", inspection.hasWechatUserAgentPatch],
+    ["preloaderStreamErrorPatch", !inspection.preloaderStreamErrorPatchRequired || inspection.hasPreloaderStreamErrorPatch],
   ];
   return expected.filter(([, present]) => !present).map(([name]) => name);
 }

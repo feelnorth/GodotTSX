@@ -104,11 +104,16 @@ assert.match(documents.wechatBridgePlan, /V8\/JSC 依赖与目标运行证据/);
 assert.match(documents.nativeRuntimeBackendContract, /# 原生 JS Runtime 后端扩展契约/);
 assert.match(documents.nativeGodotPapiDispatcher, /# 原生 Godot PAPI 分发器/);
 assert.match(documents.nativeGodotPapiDispatcher, /native-cpp/);
+assert.match(documents.nativeGodotPapiDispatcher, /web-wasm-cpp/);
 assert.match(documents.nativeGodotPapiDispatcher, /gd-reference/);
-assert.match(documents.nativeGodotPapiDispatcher, /阶段 B/);
+assert.match(documents.nativeGodotPapiDispatcher, /WebPapiDispatcher/);
+assert.match(documents.nativeGodotPapiDispatcher, /gdscriptSemanticFallbackAllowed=false|禁止隐藏 GDScript 语义 fallback/);
 assert.match(documents.nativeGodotPapiDispatcher, /npm run test:native-godot-papi-dispatcher/);
 assert.match(documents.nativeGodotPapiDispatcher, /npm run test:godot-native-papi-dispatcher/);
 assert.match(documents.nativeGodotPapiDispatcher, /npm run test:native-godot-papi-conformance/);
+assert.match(documents.nativeGodotPapiDispatcher, /npm run test:web-wasm-cpp-dispatcher/);
+assert.match(documents.nativeGodotPapiDispatcher, /npm run test:minigame-commercial-manifest-contract/);
+assert.doesNotMatch(documents.nativeGodotPapiDispatcher, /仍属于阶段 B/);
 assert.match(documents.nativeRuntimeDependencyReport, /# 原生 JS Runtime 后端依赖探测报告/);
 assertClosedPlan("commercialTsAuthoringExperiencePlan", documents.commercialTsAuthoringExperiencePlan, [
   /npm run test:commercial-ts-authoring-acceptance/,

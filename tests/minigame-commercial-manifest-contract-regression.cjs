@@ -33,6 +33,10 @@ for (const [id, manifestPath, expectedEngine] of [
   assert.equal(manifest.commercialManifest.typescript.businessOwner, "typescript");
   assert.match(manifest.commercialManifest.typescript.tsBundleDigest, /^[a-f0-9]{64}$/);
   assert.equal(manifest.commercialManifest.typescript.scriptSlotsIncluded, true);
+  assert.equal(manifest.commercialManifest.godot.dispatcher.backend, "web-wasm-cpp");
+  assert.equal(manifest.commercialManifest.godot.dispatcher.contract, "jsbradge-papi-dispatch-v1");
+  assert.equal(manifest.commercialManifest.godot.dispatcher.owner, "godot-web-wasm");
+  assert.equal(manifest.commercialManifest.godot.dispatcher.gdscriptSemanticFallbackAllowed, false);
   assert.equal(manifest.commercialManifest.renderStrategy.mode, "godot-webgl-direct");
   assert.equal(manifest.commercialManifest.renderStrategy.godotRendererExpected, true);
   assert.equal(manifest.commercialManifest.renderStrategy.hostVisualBusinessLogicForbidden, true);
@@ -48,7 +52,16 @@ const sample = createCommercialManifest({
   runtimeBackend: { kind: "minigame-host", engine: "wechat-jsvm", embeddedJsEngineIncluded: false },
   scriptBusinessOwner: "typescript",
   tsBundle: { digest: "a".repeat(64) },
-  godot: { mainScene: "res://scenes/main.tscn", mainPack: "godot/index.pck" },
+  godot: {
+    mainScene: "res://scenes/main.tscn",
+    mainPack: "godot/index.pck",
+    dispatcher: {
+      backend: "web-wasm-cpp",
+      contract: "jsbradge-papi-dispatch-v1",
+      owner: "godot-web-wasm",
+      gdscriptSemanticFallbackAllowed: false,
+    },
+  },
   renderStrategy: { mode: "godot-webgl-direct" },
 });
 assert.doesNotThrow(() => validateCommercialManifest(sample));

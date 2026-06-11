@@ -7,6 +7,7 @@
 #include "v8_runtime.h"
 
 #include <godot_cpp/classes/node.hpp>
+#include <godot_cpp/classes/input_event.hpp>
 #include <godot_cpp/variant/array.hpp>
 #include <godot_cpp/variant/dictionary.hpp>
 #include <godot_cpp/variant/string.hpp>
@@ -53,6 +54,9 @@ public:
   void register_script_instance();
   void unregister_script_instance();
   void dispose_runtime();
+  void prepare_papi_dispatcher(const Dictionary &options);
+  Dictionary register_external_object(const String &handle, Object *object, const String &type_hint = String());
+  void _input(const Ref<InputEvent> &event) override;
   Dictionary dispatch_api_call(const String &op, const Dictionary &params) override;
 
 protected:

@@ -12,7 +12,7 @@
 
 本次清理已移除正式微信商业打包器与小游戏 JS 资源构建器中的旧可视验证默认路径：商业打包器只接受 `basketball` profile 与 `godot-webgl-direct`，资源构建默认指向 `sample-game/puerts-basketball`，缺目录或无 JS 输出会硬失败。
 
-原生/编辑器 Godot API 分发当前主路径为 `native-cpp` dispatcher（native-cpp dispatcher）；`BridgeRuntime.gd` 保留为一致性对照 `gd-reference`，不再作为原生商业主路径。微信/抖音 Web dispatcher 迁移属于阶段 B，不能因阶段 A 完成而声明 Web/WASM 高性能路径闭合。
+原生/编辑器 Godot API 分发当前主路径为 `native-cpp` dispatcher（native-cpp dispatcher）；`BridgeRuntime.gd` 保留为一致性对照 `gd-reference`，不再作为原生商业主路径。微信/抖音 Web Godot API 热路径已切到 `web-wasm-cpp` dispatcher：业务 TS 仍运行在微信/抖音宿主 JSVM，Godot Web/WASM 侧通过 `JsBradgeRuntime.prepare_papi_dispatcher()` 与 `WebPapiDispatcher` 薄胶水进入 C++ dispatcher，禁止 GDScript 语义 fallback。
 
 ## Puerts 对比
 
@@ -22,7 +22,7 @@
 | 小游戏渲染所有权 | Unity WebGL 直出游戏画面，Puerts 不重写篮球业务画面 | Godot WebGL direct 直出；微信/抖音包 manifest 为 `godot-webgl-direct` | 对齐当前商业目标 |
 | 业务脚本 | Puerts 示例业务 TS/JS 进入 `puerts_minigame_js_resources` | 篮球业务 TS 由 `sample-game/puerts-basketball` 编译进入同名目录；entry 暴露 `createGodotJsBehaviourHost`、`JSGameManager`、`JSBallBehaviour` | 对齐 |
 | API 面 | Puerts `unity-sdk` 负责 Unity/小游戏桥接 | JsBradge 拆为 `wechat-host/godot-sdk`、`douyin-host/godot-sdk`、`mini-game-host/shared-sdk` | 结构不同，职责对等 |
-| 原生 Godot API 分发 | Puerts 原生侧直接进入 Unity/C# 宿主能力，不依赖小游戏重写业务 | JsBradge 原生/编辑器主路径为 `native-cpp` dispatcher，`gd-reference` 只作对照 | 阶段 A 对齐；Web/WASM 属于阶段 B |
+| Godot API 分发 | Puerts 直接进入 Unity/C# 宿主能力，不依赖小游戏重写业务 | JsBradge 原生/编辑器主路径为 `native-cpp` dispatcher；微信/抖音 Web 主路径为 `web-wasm-cpp` dispatcher；`gd-reference` 只作对照 | 对齐当前商业主路径 |
 | 原生 runtime | Unity/Puerts 原生侧可选 JS 引擎，V8 后端来自 Puerts backend-v8 | Windows/Android 默认 QuickJS-ng；V8 Windows/Android 目标证据已闭合；Apple JavaScriptCore 实现存在但目标证据未闭合 | 除 Apple 目标外可验收 |
 | 调试与编辑器开发 | Puerts 在 Unity 编辑器侧有脚本/runtime/调试链路 | Godot 编辑器侧具备 TS 脚本挂载、导出资源收集、调试面板、source map、QuickJS VM debug hook 门禁 | 当前基线可验收 |
 
@@ -32,10 +32,10 @@
 
 | 指标 | Puerts | JsBradge |
 | --- | --- | --- |
-| 微信参考包 | Puerts 微信参考包：82 个文件，25,244,275 bytes | JsBradge 微信包：88 个文件，44,098,089 bytes |
-| 抖音包 | Puerts 参考未提供抖音包 | JsBradge 抖音包：81 个文件，50,015,430 bytes |
+| 微信参考包 | Puerts 微信参考包：82 个文件，25,244,275 bytes | JsBradge 微信包：90 个文件，11,008,811 bytes |
+| 抖音包 | Puerts 参考未提供抖音包 | JsBradge 抖音包：82 个文件，22,444,271 bytes |
 | 小游戏业务资源 | `puerts_minigame_js_resources`：14 个文件，44,337 bytes | 微信/抖音 `puerts_minigame_js_resources`：17 个文件，34,637 bytes |
-| SDK 体积 | Puerts `unity-sdk`：49 个文件，427,458 bytes | JsBradge `wechat-host/godot-sdk`：44 个文件，171,355 bytes；`douyin-host/godot-sdk`：38 个文件，94,562 bytes；`mini-game-host/shared-sdk`：11 个文件，32,813 bytes |
+| SDK 体积 | Puerts `unity-sdk`：49 个文件，427,458 bytes | JsBradge `wechat-host/godot-sdk`：44 个文件，171,355 bytes；`douyin-host/godot-sdk`：38 个文件，94,562 bytes；`mini-game-host/shared-sdk`：11 个文件，33,854 bytes |
 | 原生 runtime soak | 未在当前仓库保存 Puerts 同机同场景 soak 输出 | `runtime_soak_validation_passed samples=20 dispatch=2000 avgDispatchMs=0.592 peakMemory=146962 dispatcherBackend=native-cpp` |
 | 原生稳定性 | 未在当前仓库保存 Puerts 同机同场景稳定性输出 | `runtime_stability_validation_passed dispatcherBackend=native-cpp` |
 
@@ -62,6 +62,8 @@
 - `runtimeBackend.engine = wechat-jsvm`
 - `scriptBusinessOwner = typescript`
 - `godot.renderStrategy.mode = godot-webgl-direct`
+- `godot.dispatcher.backend = web-wasm-cpp`
+- `godot.dispatcher.gdscriptSemanticFallbackAllowed = false`
 - `godot.mainScene = res://scenes/basketball/basketball_demo_web.tscn`
 
 商业判断：通过。正式打包器不再接受旧 default profile，不再携带旧可视验证默认资源，不再把非 direct 策略转换成商业策略。
@@ -74,6 +76,8 @@
 - `runtimeBackend.engine = douyin-jsvm`
 - `scriptBusinessOwner = typescript`
 - `godot.renderStrategy.mode = godot-webgl-direct`
+- `godot.dispatcher.backend = web-wasm-cpp`
+- `godot.dispatcher.gdscriptSemanticFallbackAllowed = false`
 - `godot.mainScene = res://scenes/basketball/basketball_demo_web.tscn`
 
 商业判断：通过。抖音使用同一套 TS 业务资源和共享 SDK 边界，不引入平台侧业务重写。
@@ -124,6 +128,6 @@ Android 当前具备 QuickJS-ng 默认 runtime 与 V8 目标证据：
 
 ## 最终边界
 
-可声明：除 iOS/macOS 外，微信、抖音、Godot 编辑器、Windows、Android 当前已达到可商业验收基线，并已按 Puerts 思路完成小游戏 JSVM、TS 业务资源、Godot 渲染所有权、原生 runtime 可选后端与调试开发链路的当前闭合。
+可声明：除 iOS/macOS 外，微信、抖音、Godot 编辑器、Windows、Android 当前已达到可商业验收基线，并已按 Puerts 思路完成小游戏 JSVM、TS 业务资源、Godot 渲染所有权、`web-wasm-cpp` / `native-cpp` Godot API 主路径、原生 runtime 可选后端与调试开发链路的当前闭合。
 
 不可声明：完整最终商业级全平台闭合。原因是 iOS/macOS 真实目标设备/目标机证据与 JavaScriptCore 目标运行证据尚未闭合。

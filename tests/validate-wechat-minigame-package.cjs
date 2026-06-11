@@ -236,6 +236,10 @@ async function main() {
   assert.strictEqual(manifest.commercialManifest.typescript.scriptSlotsIncluded, true);
   assert.strictEqual(manifest.commercialManifest.godot.mainScene, expectedProfile.godotMainScene);
   assert.strictEqual(manifest.commercialManifest.godot.mainPack, remoteMode ? "godot/index.pck" : "godot/index.pck.bin.txt");
+  assert.strictEqual(manifest.commercialManifest.godot.dispatcher.backend, "web-wasm-cpp");
+  assert.strictEqual(manifest.commercialManifest.godot.dispatcher.contract, "jsbradge-papi-dispatch-v1");
+  assert.strictEqual(manifest.commercialManifest.godot.dispatcher.owner, "godot-web-wasm");
+  assert.strictEqual(manifest.commercialManifest.godot.dispatcher.gdscriptSemanticFallbackAllowed, false);
   assert.strictEqual(manifest.commercialManifest.renderStrategy.mode, "godot-webgl-direct");
   assert.strictEqual(manifest.commercialManifest.renderStrategy.godotRendererExpected, true);
   assert.strictEqual(manifest.commercialManifest.renderStrategy.hostVisualBusinessLogicForbidden, true);
@@ -664,7 +668,8 @@ async function main() {
   assert.doesNotMatch(godotRuntimeJs, /document\.title\s*=\s*title/);
   assert.match(godotRuntimeJs, /__jsbradgeAbortGodotFetchResponse/);
   assert.match(godotRuntimeJs, /__jsbradgeCanUseEmscriptenInstantiateStreaming/);
-  assert.match(godotRuntimeJs, /__jsbradgeReportGodotPreloaderStreamError/);
+  assert.strictEqual(templateReport.preloader.streamErrorPatchRequired, false);
+  assert.strictEqual(templateReport.preloader.streamErrorPatch, false);
   assert.match(godotRuntimeJs, /godot-window-icon-skipped/);
   assert.match(godotRuntimeJs, /__jsbradgeGodotAudioWorkletDisabled/);
   assert.match(godotRuntimeJs, /__jsbradgeGodotAudioPositionWorkletDisabled/);

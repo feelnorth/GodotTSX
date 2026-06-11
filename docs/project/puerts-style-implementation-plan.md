@@ -21,6 +21,7 @@ tags: ["project", "plan", "puerts", "godot", "wechat-minigame", "commercial"]
 - Web 渲染：Godot WebGL direct 持有真实游戏画面，小游戏侧不重绘篮球业务画面。
 - 业务脚本：篮球示例业务 TS 位于 `sample-game/puerts-basketball`，构建后进入 `puerts_minigame_js_resources`。
 - Godot API：业务层通过 `GodotPapiRuntime`、生成 API、对象代理、Class registry 和 `papi.*` ABI 调用 Godot。
+- 小游戏 Web/WASM：微信/抖音使用 `web-wasm-cpp` dispatcher，`WebPapiDispatcher` 只做宿主 JSVM 到 Godot Web/WASM C++ dispatcher 的薄胶水，禁止隐藏 GDScript 语义 fallback。
 - 编辑器与原生平台：Godot 编辑器、Windows、Android 使用内嵌 JS runtime；QuickJS-ng 是默认商业后端，V8 已有 Windows/Android 目标证据。
 
 ## 2. 禁止项
@@ -49,7 +50,8 @@ tags: ["project", "plan", "puerts", "godot", "wechat-minigame", "commercial"]
 
 - `js-core/godot-papi-runtime.ts`：对象代理、作用域、引用生命周期、类注册和异常传播。
 - `js-core/behaviour-runtime.ts`：对齐 `JsMonoBehaviour` 职责，承接 Godot ready/process/physics/signal 回调。
-- `godot-js-bridge-demo/scripts/bridge/bridge_runtime.gd`：Godot 侧 PAPI dispatcher 与 Variant 编解码。
+- `godot-js-bridge-demo/scripts/bridge/bridge_runtime.gd`：`gd-reference` 对照 dispatcher，只用于一致性验证、诊断和兼容。
+- `godot-js-bridge-demo/scripts/bridge/web_papi_dispatcher.gd`：小游戏 Web 场景薄胶水，连接宿主 JSVM 与 Godot Web/WASM C++ dispatcher，不承载业务语义。
 - `wechat-host/`、`douyin-host/`：小游戏宿主适配、资源加载、输入/生命周期转发、启动日志。
 - `native/jsbradge_runtime/`：编辑器、Windows、Android 等原生平台内嵌 JS runtime。
 - `tools/package-wechat-minigame/`、`tools/package-douyin-minigame/`：平台包结构、manifest、商业边界和资源整理。
@@ -163,11 +165,13 @@ tags: ["project", "plan", "puerts", "godot", "wechat-minigame", "commercial"]
 - `npm run test:current-commercial-puerts-audit`
 - `npm run test:commercial-final-current-state`
 
-### P8：原生 Godot PAPI 分发器阶段 A
+### P8：原生与 Web/WASM Godot PAPI 分发器
 
 - [x] 原生/编辑器主路径切到 `native-cpp` dispatcher。
 - [x] GD dispatcher 降级为 `gd-reference`。
-- [ ] 微信/抖音 Web/WASM dispatcher 仍属于阶段 B。
+- [x] 微信/抖音 Web 主路径切到 `web-wasm-cpp` dispatcher。
+- [x] 小游戏 manifest 固化 `jsbradge-papi-dispatch-v1` 合同与 `gdscriptSemanticFallbackAllowed=false`。
+- [x] 篮球 Web 场景使用 `JsBradgeRuntime + WebPapiDispatcher + JSGameManagerHost`，不再把 `BridgeRuntime.gd` 作为 PAPI dispatcher。
 
 门禁：
 
@@ -176,13 +180,17 @@ tags: ["project", "plan", "puerts", "godot", "wechat-minigame", "commercial"]
 - `npm run test:native-godot-papi-conformance`
 - `npm run test:godot-native-runtime-soak`
 - `npm run test:godot-native-runtime-stability`
+- `npm run test:web-wasm-cpp-dispatcher`
+- `npm run test:minigame-commercial-manifest-contract`
+- `npm run test:wechat-minigame-package`
+- `npm run test:douyin-minigame-package`
 
 ## 5. 当前验收口径
 
 可声明：
 
 - 除 iOS/macOS 外，微信、抖音、Godot 编辑器、Windows、Android 已达到当前商业验收基线。
-- 小游戏平台与 Puerts 的核心方向一致：平台 JSVM、业务 TS 资源、引擎 WebGL 直出、小游戏宿主适配分层。
+- 小游戏平台与 Puerts 的核心方向一致：平台 JSVM、业务 TS 资源、引擎 WebGL 直出、`web-wasm-cpp` Godot API 主路径、小游戏宿主适配分层。
 - Windows/Android 具备 QuickJS-ng 默认后端和 V8 目标证据。
 
 不可声明：

@@ -105,6 +105,7 @@
     "test:godot-web-export": "node tests/run-godot-web-export.cjs",
     "test:godot-export-lock": "node tests/godot-export-lock-regression.cjs",
     "test:web-minigame-native-runtime-isolation": "node tests/web-minigame-native-runtime-isolation-regression.cjs",
+    "test:web-wasm-cpp-dispatcher": "node tests/web-wasm-cpp-dispatcher-regression.cjs",
     "test:real-godot-api": "node tests/real-godot-api-generation.cjs",
     "package:wechat-minigame": "node tools/package-wechat-minigame/package-wechat-minigame.cjs",
     "package:douyin-minigame": "node tools/package-douyin-minigame/package-douyin-minigame.cjs",

@@ -31,13 +31,14 @@ for (const required of [
   "runtime_soak_validation_passed samples=20 dispatch=2000 avgDispatchMs=0.592 peakMemory=146962 dispatcherBackend=native-cpp",
   "runtime_stability_validation_passed dispatcherBackend=native-cpp",
   "native-cpp dispatcher",
+  "web-wasm-cpp",
   "gd-reference",
-  "阶段 B",
   "Puerts 微信参考包：82 个文件，25,244,275 bytes",
-  "JsBradge 微信包：88 个文件，44,098,089 bytes",
-  "JsBradge 抖音包：81 个文件，50,015,430 bytes",
+  "JsBradge 微信包：90 个文件，11,008,811 bytes",
+  "JsBradge 抖音包：82 个文件，22,444,271 bytes",
   "Puerts `unity-sdk`：49 个文件，427,458 bytes",
   "JsBradge `wechat-host/godot-sdk`：44 个文件，171,355 bytes",
+  "mini-game-host/shared-sdk`：11 个文件，33,854 bytes",
   "Puerts WX 方法面：303",
   "JsBradge WX 方法面：303",
 ]) {
@@ -45,6 +46,7 @@ for (const required of [
 }
 
 assert.doesNotMatch(report, /已经完整最终商业级全平台闭合/);
+assert.doesNotMatch(report, /微信\/抖音 Web dispatcher 迁移属于阶段 B/);
 assert.doesNotMatch(report, /小游戏侧重绘篮球|visual demo|默认 visual/);
 
 console.log("Current commercial Puerts audit regression passed.");

@@ -10,6 +10,7 @@ function createCommercialManifest(options) {
   const tsBundle = options.tsBundle || {};
   const godot = options.godot || {};
   const renderStrategy = normalizeRenderStrategy(options.renderStrategy);
+  const dispatcher = normalizeGodotDispatcher(options.dispatcher || godot.dispatcher);
   return {
     schemaVersion: 1,
     platform: String(options.platform || ""),
@@ -26,6 +27,7 @@ function createCommercialManifest(options) {
     godot: {
       mainScene: godot.mainScene || "",
       mainPack: godot.mainPack || "",
+      dispatcher,
     },
     renderStrategy: {
       mode: renderStrategy.mode,
@@ -61,6 +63,19 @@ function validateCommercialManifest(manifest) {
   assert(manifest.typescript.scriptSlotsIncluded === true, "commercialManifest script slots must be included.");
   assert(/^res:\/\/.+\.tscn$/.test(manifest.godot?.mainScene || ""), "commercialManifest Godot mainScene is invalid.");
   assert(/^godot\/.+/.test(manifest.godot?.mainPack || ""), "commercialManifest Godot mainPack is invalid.");
+  assert(manifest.godot.dispatcher?.backend === "web-wasm-cpp", "commercialManifest Godot dispatcher must be web-wasm-cpp.");
+  assert(
+    manifest.godot.dispatcher.contract === "jsbradge-papi-dispatch-v1",
+    "commercialManifest Godot dispatcher contract is invalid.",
+  );
+  assert(
+    manifest.godot.dispatcher.owner === "godot-web-wasm",
+    "commercialManifest Godot dispatcher owner must be godot-web-wasm.",
+  );
+  assert(
+    manifest.godot.dispatcher.gdscriptSemanticFallbackAllowed === false,
+    "commercialManifest Godot dispatcher must forbid GDScript semantic fallback.",
+  );
   assert(manifest.renderStrategy?.mode === "godot-webgl-direct", "commercialManifest render strategy must be godot-webgl-direct.");
   assert(manifest.renderStrategy.godotRendererExpected === true, "commercialManifest must expect Godot renderer.");
   assert(
@@ -94,6 +109,16 @@ function normalizeRenderStrategy(renderStrategy) {
     return { mode: renderStrategy };
   }
   return renderStrategy || {};
+}
+
+function normalizeGodotDispatcher(dispatcher) {
+  const source = dispatcher || {};
+  return {
+    backend: source.backend || "web-wasm-cpp",
+    contract: source.contract || "jsbradge-papi-dispatch-v1",
+    owner: source.owner || "godot-web-wasm",
+    gdscriptSemanticFallbackAllowed: source.gdscriptSemanticFallbackAllowed === true,
+  };
 }
 
 function assert(condition, message) {

@@ -2,6 +2,10 @@
 
 #include <godot_cpp/classes/engine.hpp>
 #include <godot_cpp/classes/input.hpp>
+#include <godot_cpp/classes/input_event_key.hpp>
+#include <godot_cpp/classes/input_event_mouse_button.hpp>
+#include <godot_cpp/classes/input_event_mouse_motion.hpp>
+#include <godot_cpp/classes/input_event_screen_touch.hpp>
 #include <godot_cpp/classes/object.hpp>
 #include <godot_cpp/classes/packed_scene.hpp>
 #include <godot_cpp/classes/resource.hpp>
@@ -33,6 +37,63 @@ NativeGodotPapiDispatcher::NativeGodotPapiDispatcher() :
 
 void NativeGodotPapiDispatcher::set_owner(Node *owner_node) {
   owner = owner_node;
+}
+
+Dictionary NativeGodotPapiDispatcher::register_external_object(const String &handle, Object *object, const String &type_hint) {
+  if (handle.is_empty()) {
+    return fail("papi.object.register_external", "missing_external_object_handle", "External object handle is required.");
+  }
+  if (object == nullptr) {
+    return fail("papi.object.register_external", "missing_external_object", "External Godot object is required.");
+  }
+  const String resolved_type_hint = !type_hint.is_empty() ? type_hint : object->get_class();
+  return ok("papi.object.register_external", object_store.register_object(handle, object, resolved_type_hint));
+}
+
+void NativeGodotPapiDispatcher::record_input_event(const Ref<InputEvent> &event) {
+  if (event.is_null()) {
+    return;
+  }
+
+  InputEventMouseButton *mouse_event = Object::cast_to<InputEventMouseButton>(event.ptr());
+  if (mouse_event != nullptr) {
+    const int64_t button = int64_t(mouse_event->get_button_index());
+    input_mouse_position = mouse_event->get_position();
+    Dictionary &edges = mouse_event->is_pressed() ? input_mouse_down_buttons : input_mouse_up_buttons;
+    edges[button] = int64_t(edges.get(button, int64_t(0))) + 1;
+    return;
+  }
+
+  InputEventMouseMotion *motion_event = Object::cast_to<InputEventMouseMotion>(event.ptr());
+  if (motion_event != nullptr) {
+    input_mouse_position = motion_event->get_position();
+    return;
+  }
+
+  InputEventKey *key_event = Object::cast_to<InputEventKey>(event.ptr());
+  if (key_event != nullptr && !key_event->is_echo()) {
+    Dictionary &edges = key_event->is_pressed() ? input_key_down_events : input_key_up_events;
+    const int64_t keycode = int64_t(key_event->get_keycode());
+    const int64_t physical_keycode = int64_t(key_event->get_physical_keycode());
+    edges[keycode] = int64_t(edges.get(keycode, int64_t(0))) + 1;
+    if (physical_keycode != keycode) {
+      edges[physical_keycode] = int64_t(edges.get(physical_keycode, int64_t(0))) + 1;
+    }
+    return;
+  }
+
+  InputEventScreenTouch *touch_event = Object::cast_to<InputEventScreenTouch>(event.ptr());
+  if (touch_event != nullptr) {
+    const int64_t touch_index = int64_t(touch_event->get_index());
+    if (touch_event->is_pressed()) {
+      input_touch_start_edges += 1;
+      input_touches[touch_index] = true;
+      input_touch_positions[touch_index] = touch_event->get_position();
+    } else {
+      input_touches.erase(touch_index);
+      input_touch_positions.erase(touch_index);
+    }
+  }
 }
 
 Dictionary NativeGodotPapiDispatcher::dispatch_api_call(const String &op, const Dictionary &params) {
@@ -109,6 +170,14 @@ void NativeGodotPapiDispatcher::reset_dispatcher_stats() {
 void NativeGodotPapiDispatcher::clear() {
   object_store.clear();
   reset_dispatcher_stats();
+  input_mouse_down_buttons.clear();
+  input_mouse_up_buttons.clear();
+  input_key_down_events.clear();
+  input_key_up_events.clear();
+  input_touches.clear();
+  input_touch_positions.clear();
+  input_mouse_position = Vector2();
+  input_touch_start_edges = 0;
 }
 
 Dictionary NativeGodotPapiDispatcher::ok(const String &op, const Variant &value) {
@@ -201,6 +270,109 @@ Object *NativeGodotPapiDispatcher::resolve_object_param(const Dictionary &params
 
   Object *object = decoded;
   return object;
+}
+
+bool NativeGodotPapiDispatcher::consume_input_edge(Dictionary &edges, int64_t key) {
+  const int64_t count = int64_t(edges.get(key, int64_t(0)));
+  if (count <= 0) {
+    return false;
+  }
+  if (count == 1) {
+    edges.erase(key);
+  } else {
+    edges[key] = count - 1;
+  }
+  return true;
+}
+
+int64_t NativeGodotPapiDispatcher::consume_touch_count() {
+  if (input_touches.size() > 0) {
+    input_touch_start_edges = 0;
+    return input_touches.size();
+  }
+  if (input_touch_start_edges > 0) {
+    input_touch_start_edges -= 1;
+    return 1;
+  }
+  return 0;
+}
+
+Array NativeGodotPapiDispatcher::get_touch_positions() const {
+  Array positions;
+  Array touch_indices = input_touches.keys();
+  touch_indices.sort();
+  for (int64_t index = 0; index < touch_indices.size(); index += 1) {
+    const Variant touch_index = touch_indices[index];
+    positions.push_back(input_touch_positions.get(touch_index, Vector2()));
+  }
+  return positions;
+}
+
+Dictionary NativeGodotPapiDispatcher::dispatch_input_call(const String &method_name, const Array &args) {
+  if (method_name == "get_mouse_button_down") {
+    if (args.size() < 1) {
+      return fail("papi.object.call", "missing_input_button", "Input button argument is required.");
+    }
+    return ok("papi.object.call", variant_codec.encode_variant(consume_input_edge(input_mouse_down_buttons, int64_t(args[0]))));
+  }
+  if (method_name == "get_mouse_button_up") {
+    if (args.size() < 1) {
+      return fail("papi.object.call", "missing_input_button", "Input button argument is required.");
+    }
+    return ok("papi.object.call", variant_codec.encode_variant(consume_input_edge(input_mouse_up_buttons, int64_t(args[0]))));
+  }
+  if (method_name == "get_mouse_button") {
+    if (args.size() < 1) {
+      return fail("papi.object.call", "missing_input_button", "Input button argument is required.");
+    }
+    Input *input = Input::get_singleton();
+    return ok("papi.object.call", variant_codec.encode_variant(input != nullptr && input->is_mouse_button_pressed(MouseButton(int64_t(args[0])))));
+  }
+  if (method_name == "get_touch_count") {
+    return ok("papi.object.call", variant_codec.encode_variant(consume_touch_count()));
+  }
+  if (method_name == "get_touch_position") {
+    if (args.size() < 1) {
+      return fail("papi.object.call", "missing_input_touch_index", "Input touch index argument is required.");
+    }
+    return ok("papi.object.call", variant_codec.encode_variant(input_touch_positions.get(int64_t(args[0]), Vector2())));
+  }
+  if (method_name == "get_touch_positions") {
+    return ok("papi.object.call", variant_codec.encode_variant(get_touch_positions()));
+  }
+  if (method_name == "get_mouse_position") {
+    return ok("papi.object.call", variant_codec.encode_variant(input_mouse_position));
+  }
+  if (method_name == "get_key_down") {
+    if (args.size() < 1) {
+      return fail("papi.object.call", "missing_input_keycode", "Input keycode argument is required.");
+    }
+    return ok("papi.object.call", variant_codec.encode_variant(consume_input_edge(input_key_down_events, int64_t(args[0]))));
+  }
+  if (method_name == "get_key_up") {
+    if (args.size() < 1) {
+      return fail("papi.object.call", "missing_input_keycode", "Input keycode argument is required.");
+    }
+    return ok("papi.object.call", variant_codec.encode_variant(consume_input_edge(input_key_up_events, int64_t(args[0]))));
+  }
+  if (method_name == "is_key_pressed") {
+    if (args.size() < 1) {
+      return fail("papi.object.call", "missing_input_keycode", "Input keycode argument is required.");
+    }
+    Input *input = Input::get_singleton();
+    return ok("papi.object.call", variant_codec.encode_variant(input != nullptr && input->is_key_pressed(Key(int64_t(args[0])))));
+  }
+  if (method_name == "is_physical_key_pressed") {
+    if (args.size() < 1) {
+      return fail("papi.object.call", "missing_input_keycode", "Input keycode argument is required.");
+    }
+    Input *input = Input::get_singleton();
+    return ok("papi.object.call", variant_codec.encode_variant(input != nullptr && input->is_physical_key_pressed(Key(int64_t(args[0])))));
+  }
+
+  Dictionary result;
+  result["handled"] = false;
+  return result;
 }
 
 Dictionary NativeGodotPapiDispatcher::dispatch_node_get(const Dictionary &params) {
@@ -332,9 +504,6 @@ Dictionary NativeGodotPapiDispatcher::dispatch_object_call(const Dictionary &par
   if (method_name.is_empty()) {
     return fail("papi.object.call", "missing_method", "Method name is required.", make_error_context("papi.object.call", params, object));
   }
-  if (!object->has_method(StringName(method_name))) {
-    return fail("papi.object.call", "method_not_found", "Method was not found on the target object.", make_error_context("papi.object.call", params, object));
-  }
 
   Array decoded_args;
   const Variant raw_args = params.get("args", Array());
@@ -343,6 +512,17 @@ Dictionary NativeGodotPapiDispatcher::dispatch_object_call(const Dictionary &par
     for (int64_t index = 0; index < args.size(); index += 1) {
       decoded_args.append(variant_codec.decode_variant(args[index]));
     }
+  }
+
+  if (object == Input::get_singleton()) {
+    Dictionary input_result = dispatch_input_call(method_name, decoded_args);
+    if (!input_result.has("handled") || bool(Variant(input_result.get("handled", true)))) {
+      return input_result;
+    }
+  }
+
+  if (!object->has_method(StringName(method_name))) {
+    return fail("papi.object.call", "method_not_found", "Method was not found on the target object.", make_error_context("papi.object.call", params, object));
   }
 
   const Variant call_result = object->callv(StringName(method_name), decoded_args);

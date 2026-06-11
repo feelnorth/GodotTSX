@@ -14,8 +14,13 @@ const webScene = read(webScenePath);
 
 assert.match(
   exportPresets,
+  /variant\/extensions_support=true/,
+  "Web export preset must enable GDExtension support for the commercial Web/WASM dispatcher.",
+);
+assert.doesNotMatch(
+  exportPresets,
   /exclude_filter="[^"]*addons\/jsbradge_runtime\/jsbradge_runtime\.gdextension/,
-  "Web export preset must exclude the native GDExtension config so Web/WASM does not try to load web.wasm32 native libraries.",
+  "Web export preset must not exclude the JsBradge runtime GDExtension manifest.",
 );
 
 assert.match(
@@ -62,13 +67,18 @@ assert.match(
 
 assert.doesNotMatch(
   webScene,
-  /type="JsBradgeRuntime"|js_script_component\.gd|name="JsScriptComponent"/,
-  "Web/minigame basketball scene must not reference native JsBradgeRuntime or JsScriptComponent.",
+  /js_script_component\.gd|name="JsScriptComponent"/,
+  "Web/minigame basketball scene must not run business TS through the embedded native JS runtime.",
 );
 assert.match(
   webScene,
-  /name="BridgeRuntime"|name="JSGameManagerHost"|js_class_name = "JSGameManager"/,
-  "Web/minigame basketball scene must keep the platform-JS BridgeRuntime and JSGameManagerHost route.",
+  /type="JsBradgeRuntime"|name="WebPapiDispatcher"|web_papi_dispatcher\.gd/,
+  "Web/minigame basketball scene must route PAPI through the Web/WASM C++ dispatcher.",
+);
+assert.match(
+  webScene,
+  /name="JSGameManagerHost"|js_class_name = "JSGameManager"/,
+  "Web/minigame basketball scene must keep the platform-JS JSGameManagerHost route.",
 );
 assert.match(
   webScene,

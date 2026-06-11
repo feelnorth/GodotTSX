@@ -1284,6 +1284,12 @@ function createPackageManifest(
     mainPack: godotMainPack,
     mainScene: runtimeProfile.godotMainScene,
     renderStrategy,
+    dispatcher: {
+      backend: "web-wasm-cpp",
+      contract: "jsbradge-papi-dispatch-v1",
+      owner: "godot-web-wasm",
+      gdscriptSemanticFallbackAllowed: false,
+    },
   };
   const commercialManifest = createCommercialManifest({
     platform: "wechat",

@@ -102,6 +102,10 @@ assert.equal(manifest.commercialManifest.typescript.tsBundleDigest, manifest.tsB
 assert.equal(manifest.commercialManifest.typescript.scriptSlotsIncluded, true);
 assert.equal(manifest.commercialManifest.godot.mainScene, "res://scenes/basketball/basketball_demo_web.tscn");
 assert.equal(manifest.commercialManifest.godot.mainPack, "godot/index.pck");
+assert.equal(manifest.commercialManifest.godot.dispatcher.backend, "web-wasm-cpp");
+assert.equal(manifest.commercialManifest.godot.dispatcher.contract, "jsbradge-papi-dispatch-v1");
+assert.equal(manifest.commercialManifest.godot.dispatcher.owner, "godot-web-wasm");
+assert.equal(manifest.commercialManifest.godot.dispatcher.gdscriptSemanticFallbackAllowed, false);
 assert.equal(manifest.commercialManifest.renderStrategy.mode, "godot-webgl-direct");
 assert.equal(manifest.commercialManifest.renderStrategy.godotRendererExpected, true);
 assert.equal(manifest.commercialManifest.renderStrategy.hostVisualBusinessLogicForbidden, true);

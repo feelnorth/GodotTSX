@@ -2,7 +2,9 @@
 
 #include "jsbradge_script_language.h"
 
+#include <godot_cpp/classes/engine.hpp>
 #include <godot_cpp/classes/file_access.hpp>
+#include <godot_cpp/classes/input.hpp>
 #include <godot_cpp/classes/json.hpp>
 #include <godot_cpp/classes/time.hpp>
 #include <godot_cpp/core/class_db.hpp>
@@ -59,7 +61,7 @@ String JsBradgeRuntime::normalize_native_runtime_platform(const Dictionary &opti
   if (platform.is_empty()) {
     platform = "editor";
   }
-  if (platform != "editor" && platform != "windows" && platform != "android" && platform != "ios" && platform != "macos") {
+  if (platform != "editor" && platform != "windows" && platform != "android" && platform != "ios" && platform != "macos" && platform != "web") {
     return "editor";
   }
   return platform;
@@ -208,6 +210,8 @@ void JsBradgeRuntime::_bind_methods() {
   ClassDB::bind_method(D_METHOD("get_recent_diagnostics"), &JsBradgeRuntime::get_recent_diagnostics);
   ClassDB::bind_method(D_METHOD("get_recent_console_entries"), &JsBradgeRuntime::get_recent_console_entries);
   ClassDB::bind_method(D_METHOD("dispatch_api_call", "op", "params"), &JsBradgeRuntime::dispatch_api_call);
+  ClassDB::bind_method(D_METHOD("prepare_papi_dispatcher", "options"), &JsBradgeRuntime::prepare_papi_dispatcher);
+  ClassDB::bind_method(D_METHOD("register_external_object", "handle", "object", "type_hint"), &JsBradgeRuntime::register_external_object, DEFVAL(String()));
   ClassDB::bind_method(
       D_METHOD("record_commercial_script_diagnostic", "diagnostic"),
       &JsBradgeRuntime::record_commercial_script_diagnostic);
@@ -221,10 +225,13 @@ void JsBradgeRuntime::initialize_runtime(const Dictionary &options) {
   requested_runtime_engine = normalize_requested_runtime_engine(options);
   native_runtime_platform = normalize_native_runtime_platform(options);
   dispatcher_backend = String(options.get("dispatcherBackend", "native-cpp"));
-  if (dispatcher_backend != "native-cpp" && dispatcher_backend != "gd-reference") {
+  if (dispatcher_backend != "native-cpp" && dispatcher_backend != "gd-reference" && dispatcher_backend != "web-wasm-cpp") {
     dispatcher_backend = "native-cpp";
   }
   native_papi_dispatcher.set_owner(this);
+  native_papi_dispatcher.register_external_object("Input", Input::get_singleton(), "Input");
+  native_papi_dispatcher.register_external_object("Engine", Engine::get_singleton(), "Engine");
+  set_process_input(true);
   active_runtime_backend = select_runtime_backend_instance(requested_runtime_engine);
   runtime_backend().set_bridge_dispatcher(this);
   if (!backend_selection_error.is_empty()) {
@@ -245,16 +252,46 @@ void JsBradgeRuntime::initialize_runtime(const Dictionary &options) {
   jsbradge_native_trace("initialize_runtime:end");
 }
 
+void JsBradgeRuntime::prepare_papi_dispatcher(const Dictionary &options) {
+  jsbradge_native_trace("prepare_papi_dispatcher:begin");
+  native_runtime_platform = normalize_native_runtime_platform(options);
+  dispatcher_backend = String(options.get("dispatcherBackend", "web-wasm-cpp"));
+  if (dispatcher_backend != "native-cpp" && dispatcher_backend != "web-wasm-cpp") {
+    dispatcher_backend = "web-wasm-cpp";
+  }
+  requested_runtime_engine = String(options.get("requestedEngine", "minigame-host-jsvm"));
+  bundle_name = String(options.get("bundleName", "minigame-host"));
+  backend_selection_error = "";
+  native_papi_dispatcher.set_owner(this);
+  native_papi_dispatcher.register_external_object("Input", Input::get_singleton(), "Input");
+  native_papi_dispatcher.register_external_object("Engine", Engine::get_singleton(), "Engine");
+  set_process_input(true);
+  initialized = true;
+  bundle_loaded = false;
+  jsbradge_native_trace("prepare_papi_dispatcher:end");
+}
+
+Dictionary JsBradgeRuntime::register_external_object(const String &handle, Object *object, const String &type_hint) {
+  return native_papi_dispatcher.register_external_object(handle, object, type_hint);
+}
+
+void JsBradgeRuntime::_input(const Ref<InputEvent> &event) {
+  native_papi_dispatcher.record_input_event(event);
+}
+
 Dictionary JsBradgeRuntime::load_bundle_manifest(const Dictionary &manifest) {
   jsbradge_native_trace("load_bundle_manifest:begin");
   loaded_bundle_manifest = manifest.duplicate(true);
   requested_runtime_engine = normalize_requested_runtime_engine(manifest);
   native_runtime_platform = normalize_native_runtime_platform(manifest);
   dispatcher_backend = String(manifest.get("dispatcherBackend", "native-cpp"));
-  if (dispatcher_backend != "native-cpp" && dispatcher_backend != "gd-reference") {
+  if (dispatcher_backend != "native-cpp" && dispatcher_backend != "gd-reference" && dispatcher_backend != "web-wasm-cpp") {
     dispatcher_backend = "native-cpp";
   }
   native_papi_dispatcher.set_owner(this);
+  native_papi_dispatcher.register_external_object("Input", Input::get_singleton(), "Input");
+  native_papi_dispatcher.register_external_object("Engine", Engine::get_singleton(), "Engine");
+  set_process_input(true);
   active_runtime_backend = select_runtime_backend_instance(requested_runtime_engine);
   runtime_backend().set_bridge_dispatcher(this);
   if (!backend_selection_error.is_empty()) {
@@ -1292,6 +1329,32 @@ Dictionary JsBradgeRuntime::make_dispatch_ok(const String &event_type, const Dic
 }
 
 Dictionary JsBradgeRuntime::select_runtime_backend() const {
+  if (dispatcher_backend == "web-wasm-cpp") {
+    Dictionary backend;
+    backend["id"] = "web-minigame-host-jsvm";
+    backend["kind"] = "minigame-host";
+    backend["platform"] = native_runtime_platform;
+    backend["engine"] = "minigame-host-jsvm";
+    backend["requestedEngine"] = requested_runtime_engine;
+    Array available_engines;
+    available_engines.push_back("wechat-jsvm");
+    available_engines.push_back("douyin-jsvm");
+    backend["availableEngines"] = available_engines;
+    backend["implemented"] = true;
+    backend["active"] = true;
+    backend["selectionStatus"] = "dispatcher-only";
+    backend["selectionPolicy"] = "host-jsvm-no-embedded-engine";
+    backend["commercialSelectable"] = true;
+    backend["artifactKind"] = "web-gdextension-side-module";
+    backend["buildGate"] = "test:web-wasm-cpp-dispatcher";
+    backend["fallbackAllowed"] = false;
+    backend["fallbackApplied"] = false;
+    backend["embeddedJsEngineIncluded"] = false;
+    backend["runtimeContract"] = "jsbradge-papi-dispatch-v1";
+    backend["dispatcherBackend"] = dispatcher_backend;
+    return backend;
+  }
+
   Array available_engines = available_engines_for_runtime_platform(native_runtime_platform);
   const String selected_engine = backend_selection_error.is_empty() ? requested_runtime_engine : requested_runtime_engine;
 

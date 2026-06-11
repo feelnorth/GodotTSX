@@ -447,7 +447,7 @@ func _attach_ball_behaviour_host(ball: RigidBody3D) -> void:
 	var host := Node.new()
 	host.name = "JSBallBehaviourHost"
 	host.set_script(JS_BEHAVIOUR_HOST_SCRIPT)
-	host.set("bridge_runtime_path", NodePath("../../BridgeRuntime"))
+	host.set("bridge_runtime_path", _child_behaviour_bridge_path())
 	host.set("target_node_path", NodePath(".."))
 	host.set("js_class_name", "JSBallBehaviour")
 	host.set("object_handle", "basketball_ball_%d" % ball.get_instance_id())
@@ -456,6 +456,15 @@ func _attach_ball_behaviour_host(ball: RigidBody3D) -> void:
 	var trigger_sources: Array[NodePath] = [NodePath("../../PrescoreTrigger"), NodePath("../../ScoredTrigger")]
 	host.set("trigger_sources", trigger_sources)
 	ball.add_child(host)
+
+
+func _child_behaviour_bridge_path() -> NodePath:
+	var configured := String(bridge_runtime_path)
+	if configured == "":
+		return NodePath("")
+	if configured.begins_with("/") or configured.begins_with("../"):
+		return bridge_runtime_path
+	return NodePath("../../" + configured)
 
 
 func _install_static_scene() -> void:

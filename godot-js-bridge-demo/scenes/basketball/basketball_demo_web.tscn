@@ -1,7 +1,7 @@
 [gd_scene load_steps=25 format=3 uid="uid://jsbradge_basketball_demo_web"]
 
 [ext_resource type="Script" path="res://scripts/basketball/basketball_game_manager.gd" id="1_game"]
-[ext_resource type="Script" path="res://scripts/bridge/bridge_runtime.gd" id="2_bridge"]
+[ext_resource type="Script" path="res://scripts/bridge/web_papi_dispatcher.gd" id="2_web_dispatcher"]
 [ext_resource type="Script" path="res://scripts/bridge/js_behaviour_host.gd" id="3_js_host"]
 [ext_resource type="PackedScene" path="res://assets/basketball/models/Basketball_Court.fbx" id="4_court"]
 [ext_resource type="PackedScene" path="res://assets/basketball/models/basketball_stand.fbx" id="5_stand"]
@@ -88,18 +88,22 @@ size = Vector3(0.5, 0.1, 0.5)
 
 [node name="BasketballDemo" type="Node3D"]
 script = ExtResource("1_game")
+bridge_runtime_path = NodePath("WebPapiDispatcher")
 
-[node name="BridgeRuntime" type="Node" parent="."]
-script = ExtResource("2_bridge")
+[node name="JsBradgeRuntime" type="JsBradgeRuntime" parent="."]
+
+[node name="WebPapiDispatcher" type="Node" parent="."]
+script = ExtResource("2_web_dispatcher")
+runtime_path = NodePath("../JsBradgeRuntime")
 
 [node name="EditorTsHostClient" type="Node" parent="."]
 script = ExtResource("7_editor_ts_host")
 auto_connect = false
-bridge_runtime_path = NodePath("../BridgeRuntime")
+bridge_runtime_path = NodePath("../WebPapiDispatcher")
 
 [node name="JSGameManagerHost" type="Node" parent="."]
 script = ExtResource("3_js_host")
-bridge_runtime_path = NodePath("../BridgeRuntime")
+bridge_runtime_path = NodePath("../WebPapiDispatcher")
 runtime_backend_path = NodePath("")
 target_node_path = NodePath("..")
 js_class_name = "JSGameManager"

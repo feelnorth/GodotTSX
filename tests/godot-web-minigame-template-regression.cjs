@@ -133,6 +133,28 @@ assert.strictEqual(report.renderer.shaderSourceProfilePatch, true);
 assert.strictEqual(report.renderer.shaderCompileDiagnosticsPatch, true);
 assert.strictEqual(report.renderer.programLinkDiagnosticsPatch, true);
 assert.strictEqual(report.renderer.directScreenCanvasPatch, true);
+assert.strictEqual(report.preloader.streamErrorPatchRequired, false);
+assert.strictEqual(report.preloader.streamErrorPatch, false);
+
+const legacyPreloaderWithoutHookRuntimePath = path.join(tmpDir, "legacy-preloader-without-hook.js");
+fs.writeFileSync(
+  legacyPreloaderWithoutHookRuntimePath,
+  [
+    runtimeSource,
+    "function onloadprogress(reader, controller) {}",
+    "onloadprogress(reader, controller).then(function () {",
+    "  controller.close();",
+    "});",
+  ].join("\n"),
+  "utf8",
+);
+assert.throws(
+  () => validateGodotWebMiniGameTemplate({
+    runtimeJsPath: legacyPreloaderWithoutHookRuntimePath,
+    expectedGodotVersion: "4.6.2",
+  }),
+  /preloaderStreamErrorPatch/,
+);
 
 assert.throws(
   () => validateGodotWebMiniGameTemplate({
