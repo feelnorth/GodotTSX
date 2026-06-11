@@ -207,6 +207,7 @@ void JsBradgeRuntime::_bind_methods() {
   ClassDB::bind_method(D_METHOD("record_runtime_diagnostic", "diagnostic"), &JsBradgeRuntime::record_runtime_diagnostic);
   ClassDB::bind_method(D_METHOD("get_recent_diagnostics"), &JsBradgeRuntime::get_recent_diagnostics);
   ClassDB::bind_method(D_METHOD("get_recent_console_entries"), &JsBradgeRuntime::get_recent_console_entries);
+  ClassDB::bind_method(D_METHOD("dispatch_api_call", "op", "params"), &JsBradgeRuntime::dispatch_api_call);
   ClassDB::bind_method(
       D_METHOD("record_commercial_script_diagnostic", "diagnostic"),
       &JsBradgeRuntime::record_commercial_script_diagnostic);
