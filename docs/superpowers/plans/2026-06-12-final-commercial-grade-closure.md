@@ -19,8 +19,8 @@
 
 当前微信、抖音、Godot 编辑器、Windows、Android 只属于当前商业基线。最终商业级闭合还需要 Apple 目标平台证据：
 
-- JavaScriptCore iOS/macOS 目标构建、启动日志和 TS dispatch smoke。
-- QuickJS-ng iOS/macOS 默认原生目标构建、启动日志和 TS dispatch smoke。
+- JavaScriptCore iOS/macOS 目标构建、启动日志、`dispatcherBackend=native-cpp` 和 TS dispatch smoke。
+- QuickJS-ng iOS/macOS 默认原生目标构建、启动日志、`dispatcherBackend=native-cpp` 和 TS dispatch smoke。
 - iOS 真实设备或受控 runner 的人工复核记录。
 - macOS 目标机或 runner 的人工复核记录。
 
@@ -52,7 +52,7 @@ npm.cmd run test:commercial-final-evidence-runbook
 
 - [ ] 任务 3：闭合 JavaScriptCore iOS/macOS 目标证据
   - 在 Apple 目标环境构建 JavaScriptCore 后端产物。
-  - 采集 iOS 与 macOS 启动日志，日志必须包含 `runtimeBackend=javascriptcore` 和 `runtimeKind=embedded-js`。
+  - 采集 iOS 与 macOS 启动日志，日志必须包含 `runtimeBackend=javascriptcore`、`runtimeKind=embedded-js` 和 `dispatcherBackend=native-cpp`。
   - 采集 TS dispatch smoke，必须证明 `basketball-shoot` 进入 `BasketballController.onPointerPressed`。
   - 本任务完成后必须运行：
 
@@ -65,7 +65,7 @@ npm.cmd run validate:native-jsc-target-evidence-closed
 
 - [ ] 任务 4：闭合 iOS/macOS 默认原生目标证据
   - 在 Apple 目标环境构建默认 QuickJS-ng 原生 runtime 产物。
-  - 采集 iOS 与 macOS 启动日志，日志必须包含 `runtimeBackend=quickjs-ng` 和 `runtimeKind=embedded-js`。
+  - 采集 iOS 与 macOS 启动日志，日志必须包含 `runtimeBackend=quickjs-ng`、`runtimeKind=embedded-js` 和 `dispatcherBackend=native-cpp`。
   - 采集 TS dispatch smoke，必须证明 `basketball-shoot` 进入 `BasketballController.onPointerPressed`。
   - 本任务完成后必须运行：
 

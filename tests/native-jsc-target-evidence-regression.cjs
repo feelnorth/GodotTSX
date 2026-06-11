@@ -37,6 +37,7 @@ assert.equal(template.templateOnly, true);
 assert.deepEqual(template.platformsRequiredForJscClosure, ["ios", "macos"]);
 assert.ok(template.requiredFields.includes("startupDiagnostics.runtimeBackend.engine"));
 assert.ok(template.requiredFields.includes("tsDispatchSmoke.observedTsHandler"));
+assert.ok(template.requiredFields.includes("startupDiagnostics.dispatcherBackend"));
 assert.ok(template.requiredFields.includes("packagedExecutable.path"));
 assert.ok(template.requiredFields.includes("packagedExecutable.sha256"));
 assert.ok(template.requiredFields.includes("packagedExecutable.sizeBytes"));
@@ -78,7 +79,7 @@ const iosArtifact = path.join(tmpRoot, "JsBradge.ipa");
 const macosArtifact = path.join(tmpRoot, "JsBradge.zip");
 writeZipFixture(iosArtifact, [["Payload/JsBradge.app/JsBradge", machoThin(0x0100000c)]]);
 writeZipFixture(macosArtifact, [["JsBradge.app/Contents/MacOS/JsBradge", machoFat([0x01000007, 0x0100000c])]]);
-const startupSummaryLine = "[jsbradge-startup-summary] runtimeBackend=javascriptcore runtimeKind=embedded-js";
+const startupSummaryLine = "[jsbradge-startup-summary] runtimeBackend=javascriptcore runtimeKind=embedded-js dispatcherBackend=native-cpp";
 const tsSmokeLine = "[jsbradge-ts-dispatch-smoke] ok=true event=basketball-shoot handler=BasketballController.onPointerPressed";
 const iosLog = path.join(logsDir, "ios-jsc-startup.log");
 const macosLog = path.join(logsDir, "macos-jsc-startup.log");
@@ -153,12 +154,14 @@ const report = readJsonFrom(testReportJsonPath);
 assert.equal(report.finalJscTargetEvidenceClosed, true);
 assert.equal(report.platforms.ios.closed, true);
 assert.equal(report.platforms.ios.startupDiagnostics.runtimeBackend.engine, "javascriptcore");
+assert.equal(report.platforms.ios.startupDiagnostics.dispatcherBackend, "native-cpp");
 assert.equal(report.platforms.ios.targetArchitecture, "arm64");
 assert.equal(report.platforms.ios.sourceAudit.collectedBy, "tools/native-jsc-target-evidence/collect-evidence.cjs");
 assert.equal(report.platforms.ios.packagedExecutable.path, "Payload/JsBradge.app/JsBradge");
 assert.deepEqual(report.platforms.ios.packagedExecutable.architectures, ["arm64"]);
 assert.equal(report.platforms.macos.closed, true);
 assert.equal(report.platforms.macos.startupDiagnostics.runtimeBackend.engine, "javascriptcore");
+assert.equal(report.platforms.macos.startupDiagnostics.dispatcherBackend, "native-cpp");
 assert.equal(report.platforms.macos.targetArchitecture, "universal");
 assert.equal(report.platforms.macos.sourceAudit.startupLogSha256, sha256File(macosLog));
 assert.equal(report.platforms.macos.packagedExecutable.path, "JsBradge.app/Contents/MacOS/JsBradge");
@@ -231,6 +234,43 @@ const mismatchedExecutableResult = childProcess.spawnSync(process.execPath, [val
   },
 });
 assert.notEqual(mismatchedExecutableResult.status, 0, "JSC validator must reject mismatched packagedExecutable sha256.");
+
+const missingDispatcherEvidence = {
+  ...iosEvidence,
+  startupDiagnostics: {
+    ...iosEvidence.startupDiagnostics,
+  },
+};
+delete missingDispatcherEvidence.startupDiagnostics.dispatcherBackend;
+const missingDispatcherPath = path.join(tmpRoot, "missing-jsc-dispatcher-backend.json");
+fs.writeFileSync(missingDispatcherPath, `${JSON.stringify(missingDispatcherEvidence, null, 2)}\n`, "utf8");
+const missingDispatcherResult = childProcess.spawnSync(process.execPath, [validator, missingDispatcherPath], {
+  cwd: root,
+  encoding: "utf8",
+  env: {
+    ...process.env,
+    JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_REPORT_DIR: testReportDir,
+  },
+});
+assert.notEqual(missingDispatcherResult.status, 0, "JSC validator must reject evidence without startupDiagnostics.dispatcherBackend=native-cpp.");
+
+const looseDispatcherLog = path.join(logsDir, "jsc-startup-without-dispatcher.log");
+fs.writeFileSync(looseDispatcherLog, "[jsbradge-startup-summary] runtimeBackend=javascriptcore runtimeKind=embedded-js\n", "utf8");
+const looseDispatcherResult = childProcess.spawnSync(process.execPath, [
+  collector,
+  "--platform", "ios",
+  "--artifact", iosArtifact,
+  "--startup-log", looseDispatcherLog,
+  "--device-model", "iPhone JSC fixture",
+  "--os-version", "iOS 18.0",
+  "--runner", "macOS runner fixture",
+  "--output-dir", path.join(tmpRoot, "loose-dispatcher-evidence"),
+], {
+  cwd: root,
+  encoding: "utf8",
+});
+assert.notEqual(looseDispatcherResult.status, 0, "JSC collector must reject startup logs without dispatcherBackend=native-cpp.");
+assert.match(`${looseDispatcherResult.stdout}\n${looseDispatcherResult.stderr}`, /dispatcherBackend=native-cpp/);
 
 const badLog = path.join(logsDir, "quickjs-startup.log");
 fs.writeFileSync(badLog, "[jsbradge-startup-summary] runtimeBackend=quickjs-ng runtimeKind=embedded-js\n", "utf8");

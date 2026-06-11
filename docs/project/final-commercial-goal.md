@@ -39,8 +39,8 @@ JsBradge 的最终目标是做成对标 Puerts/GodotJS 的商业架构，而不�
 
 | 阻断项 | 当前要求 | 严格闭合命令 |
 | --- | --- | --- |
-| `native-jsc-target-evidence` | iOS/macOS 必须提供 JavaScriptCore 目标构建、启动日志和 TS dispatch smoke 证据 | `npm.cmd run validate:native-jsc-target-evidence-closed` |
-| `native-target-platform-evidence` | iOS/macOS 必须提供默认 QuickJS-ng 原生目标设备或目标机运行证据 | `npm.cmd run validate:native-target-platform-evidence-closed` |
+| `native-jsc-target-evidence` | iOS/macOS 必须提供 JavaScriptCore 目标构建、启动日志、`dispatcherBackend=native-cpp` 和 TS dispatch smoke 证据 | `npm.cmd run validate:native-jsc-target-evidence-closed` |
+| `native-target-platform-evidence` | iOS/macOS 必须提供默认 QuickJS-ng 原生目标设备或目标机运行证据，并证明 `dispatcherBackend=native-cpp` | `npm.cmd run validate:native-target-platform-evidence-closed` |
 | `ios-device-validation-required` | iOS 真实设备或受控 runner 必须完成导出、启动、日志诊断、输入和 TS 业务链路复核 | `npm.cmd run validate:commercial-final-closure` |
 | `macos-runner-validation-required` | macOS 目标机或 runner 必须完成导出、启动、日志诊断和 TS 业务链路复核 | `npm.cmd run validate:commercial-final-closure` |
 

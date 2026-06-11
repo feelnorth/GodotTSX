@@ -338,7 +338,7 @@ writeZipFixture(macosArtifactPath, [
 const iosArtifactSha256 = sha256File(iosArtifactPath);
 const macosArtifactSha256 = sha256File(macosArtifactPath);
 const startupLogPath = path.join(tmpEvidenceRoot, "jsbradge-startup.log");
-const startupSummaryLine = "[jsbradge-startup-summary] runtimeBackend=quickjs-ng runtimeKind=embedded-js";
+const startupSummaryLine = "[jsbradge-startup-summary] runtimeBackend=quickjs-ng runtimeKind=embedded-js dispatcherBackend=native-cpp";
 const tsSmokeLine = "[jsbradge-ts-dispatch-smoke] ok=true event=basketball-shoot handler=BasketballController.onPointerPressed";
 fs.writeFileSync(startupLogPath, `target launch\n${startupSummaryLine}\n${tsSmokeLine}\n`, "utf8");
 const evidenceDir = path.join(tmpEvidenceRoot, "evidence");
@@ -619,6 +619,7 @@ function nativeTargetEvidence(options) {
         engine: "quickjs-ng",
         runtimeKind: "embedded-js",
       },
+      dispatcherBackend: "native-cpp",
     },
     tsDispatchSmoke: {
       ok: true,

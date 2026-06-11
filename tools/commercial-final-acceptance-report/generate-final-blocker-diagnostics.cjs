@@ -210,12 +210,12 @@ function createJscTargetBlocker(finalReport) {
   const report = finalReport.nativeJscTargetEvidenceReport;
   const missing = [];
   if (report?.platforms?.ios?.closed !== true) {
-    missing.push("iOS JavaScriptCore target launch log：需要真机启动记录、runtimeBackend=javascriptcore、runtimeKind=embedded-js 和 TS dispatch smoke。");
+    missing.push("iOS JavaScriptCore target launch log：需要真机启动记录、runtimeBackend=javascriptcore、runtimeKind=embedded-js、dispatcherBackend=native-cpp 和 TS dispatch smoke。");
   }
   if (report?.platforms?.macos?.closed !== true) {
-    missing.push("macOS JavaScriptCore target launch log：需要目标机器启动记录、runtimeBackend=javascriptcore、runtimeKind=embedded-js 和 TS dispatch smoke。");
+    missing.push("macOS JavaScriptCore target launch log：需要目标机器启动记录、runtimeBackend=javascriptcore、runtimeKind=embedded-js、dispatcherBackend=native-cpp 和 TS dispatch smoke。");
   }
-  missing.push("runtimeBackend=javascriptcore：日志必须证明没有静默回退到 quickjs-ng 或其他后端。");
+  missing.push("runtimeBackend=javascriptcore 与 dispatcherBackend=native-cpp：日志必须证明没有静默回退到 quickjs-ng、gd-reference 或其他后端。");
   missing.push(targetEvidenceSourceAuditRequirement);
   return {
     id: "native-jsc-target-evidence",
@@ -233,7 +233,7 @@ function createJscTargetBlocker(finalReport) {
 function createNativeTargetPlatformBlocker(finalReport) {
   const report = finalReport.nativeTargetPlatformEvidenceReport;
   const missing = [];
-  missing.push("runtimeBackend=quickjs-ng：启动日志必须包含 runtimeBackend=quickjs-ng、runtimeKind=embedded-js 和 TS dispatch smoke。");
+  missing.push("runtimeBackend=quickjs-ng：启动日志必须包含 runtimeBackend=quickjs-ng、runtimeKind=embedded-js、dispatcherBackend=native-cpp 和 TS dispatch smoke。");
   if (report?.platforms?.ios?.closed !== true) {
     missing.push("iOS physical-device target evidence：需要 .ipa、arm64 Mach-O、真机启动日志和 TS dispatch smoke。");
   }

@@ -113,7 +113,7 @@ function createChecklist() {
           "npm run validate:native-jsc-target-evidence-closed",
         ],
         strictClosureCommand: "npm run validate:native-jsc-target-evidence-closed",
-        acceptanceCriterion: `iOS/macOS 均有 JavaScriptCore 目标启动记录、artifact SHA256、runtimeBackend=javascriptcore 启动日志和 TS dispatch smoke；${tsSmokeRequirement}；iOS 证据必须为 targetArchitecture=arm64 且 .ipa 内 .app 可执行文件为 arm64 Mach-O，macOS 证据必须为 targetArchitecture=universal 且 .app/Contents/MacOS 可执行文件为 x64+arm64 Mach-O；evidence JSON 必须包含 packagedExecutable.path、packagedExecutable.sha256、packagedExecutable.sizeBytes 和 packagedExecutable.architectures，验证器会重新扫描 .ipa/.zip 内可执行文件并比对 hash 与架构。`,
+        acceptanceCriterion: `iOS/macOS 均有 JavaScriptCore 目标启动记录、artifact SHA256、runtimeBackend=javascriptcore、runtimeKind=embedded-js、dispatcherBackend=native-cpp 启动日志和 TS dispatch smoke；${tsSmokeRequirement}；iOS 证据必须为 targetArchitecture=arm64 且 .ipa 内 .app 可执行文件为 arm64 Mach-O，macOS 证据必须为 targetArchitecture=universal 且 .app/Contents/MacOS 可执行文件为 x64+arm64 Mach-O；evidence JSON 必须包含 packagedExecutable.path、packagedExecutable.sha256、packagedExecutable.sizeBytes 和 packagedExecutable.architectures，验证器会重新扫描 .ipa/.zip 内可执行文件并比对 hash 与架构。`,
       },
       {
         id: "native-target-platform-evidence",
@@ -130,7 +130,7 @@ function createChecklist() {
           "npm run validate:native-target-platform-evidence-closed",
         ],
         strictClosureCommand: "npm run validate:native-target-platform-evidence-closed",
-        acceptanceCriterion: `iOS/macOS 均有真实目标设备或目标机启动记录、artifact SHA256、runtimeBackend=quickjs-ng 启动日志和 TS dispatch smoke；${tsSmokeRequirement}；iOS 证据必须为 targetArchitecture=arm64 且 .ipa 内 .app 可执行文件为 arm64 Mach-O，macOS 证据必须为 targetArchitecture=universal 且 .app/Contents/MacOS 可执行文件为 x64+arm64 Mach-O；evidence JSON 必须包含 packagedExecutable.path、packagedExecutable.sha256、packagedExecutable.sizeBytes 和 packagedExecutable.architectures，验证器会重新扫描 .ipa/.zip 内可执行文件并比对 hash 与架构。`,
+        acceptanceCriterion: `iOS/macOS 均有真实目标设备或目标机启动记录、artifact SHA256、runtimeBackend=quickjs-ng、runtimeKind=embedded-js、dispatcherBackend=native-cpp 启动日志和 TS dispatch smoke；${tsSmokeRequirement}；iOS 证据必须为 targetArchitecture=arm64 且 .ipa 内 .app 可执行文件为 arm64 Mach-O，macOS 证据必须为 targetArchitecture=universal 且 .app/Contents/MacOS 可执行文件为 x64+arm64 Mach-O；evidence JSON 必须包含 packagedExecutable.path、packagedExecutable.sha256、packagedExecutable.sizeBytes 和 packagedExecutable.architectures，验证器会重新扫描 .ipa/.zip 内可执行文件并比对 hash 与架构。`,
       },
     ],
   };

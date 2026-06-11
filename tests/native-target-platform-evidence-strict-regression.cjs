@@ -34,7 +34,7 @@ assert.match(`${currentResult.stdout}\n${currentResult.stderr}`, /macos/);
 
 const evidenceDir = path.join(tmpRoot, "evidence");
 fs.mkdirSync(evidenceDir, { recursive: true });
-const startupSummaryLine = "[jsbradge-startup-summary] runtimeBackend=quickjs-ng runtimeKind=embedded-js";
+const startupSummaryLine = "[jsbradge-startup-summary] runtimeBackend=quickjs-ng runtimeKind=embedded-js dispatcherBackend=native-cpp";
 const tsSmokeLine = "[jsbradge-ts-dispatch-smoke] ok=true event=basketball-shoot handler=BasketballController.onPointerPressed";
 const startupLogPath = path.join(tmpRoot, "target-startup.log");
 fs.writeFileSync(startupLogPath, `${startupSummaryLine}\n${tsSmokeLine}\n`, "utf8");
@@ -106,6 +106,7 @@ function evidence(options) {
         engine: "quickjs-ng",
         runtimeKind: "embedded-js",
       },
+      dispatcherBackend: "native-cpp",
     },
     tsDispatchSmoke: {
       ok: true,

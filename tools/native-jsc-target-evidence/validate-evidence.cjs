@@ -130,6 +130,7 @@ function validateTemplate(template) {
   }
   for (const field of [
     "startupDiagnostics.runtimeBackend.engine",
+    "startupDiagnostics.dispatcherBackend",
     "packagedExecutable.path",
     "packagedExecutable.sha256",
     "packagedExecutable.sizeBytes",
@@ -183,13 +184,22 @@ function validateEvidence(evidence, evidencePath) {
     "embedded-js",
     `${evidence.platform}.startupDiagnostics.runtimeBackend.runtimeKind`,
   );
+  assertEqual(
+    evidence.startupDiagnostics && evidence.startupDiagnostics.dispatcherBackend,
+    "native-cpp",
+    `${evidence.platform}.startupDiagnostics.dispatcherBackend`,
+  );
 
   validateTsDispatchSmoke(evidence.tsDispatchSmoke, evidence.platform);
 
   assertRequiredString(evidence.logEvidence && evidence.logEvidence.startupLogPath, `${evidence.platform}.logEvidence.startupLogPath`);
   assertRequiredString(evidence.logEvidence && evidence.logEvidence.summaryLine, `${evidence.platform}.logEvidence.summaryLine`);
-  if (!/runtimeBackend=javascriptcore/.test(evidence.logEvidence.summaryLine) || !/runtimeKind=embedded-js/.test(evidence.logEvidence.summaryLine)) {
-    throw new Error(`${evidence.platform}.logEvidence.summaryLine 必须包含 runtimeBackend=javascriptcore 和 runtimeKind=embedded-js。`);
+  if (
+    !/runtimeBackend=javascriptcore/.test(evidence.logEvidence.summaryLine) ||
+    !/runtimeKind=embedded-js/.test(evidence.logEvidence.summaryLine) ||
+    !/dispatcherBackend=native-cpp/.test(evidence.logEvidence.summaryLine)
+  ) {
+    throw new Error(`${evidence.platform}.logEvidence.summaryLine 必须包含 runtimeBackend=javascriptcore、runtimeKind=embedded-js 和 dispatcherBackend=native-cpp。`);
   }
   validateStartupLog(evidence.logEvidence, evidencePath, evidence.platform);
   validateManualDevice(evidence.platform, evidence.manualDevice);
@@ -409,7 +419,7 @@ function renderPlatformRow(label, platform) {
     "是",
     `${platform.artifact.kind} ${platform.artifact.sha256}`,
     `targetArchitecture=${platform.targetArchitecture}`,
-    `${platform.startupDiagnostics.runtimeBackend.engine}/${platform.startupDiagnostics.runtimeBackend.runtimeKind}`,
+    `${platform.startupDiagnostics.runtimeBackend.engine}/${platform.startupDiagnostics.runtimeBackend.runtimeKind}/${platform.startupDiagnostics.dispatcherBackend}`,
     platform.tsDispatchSmoke.ok ? platform.tsDispatchSmoke.observedTsHandler : "失败",
     `${platform.manualDevice.model} ${platform.manualDevice.osVersion}`,
     "|",

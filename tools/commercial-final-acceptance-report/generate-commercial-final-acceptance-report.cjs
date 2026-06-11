@@ -525,7 +525,7 @@ function buildRequirementAudit(sourceEvidenceChecks) {
       gate: "test:native-javascriptcore-runtime",
       evidence: `${jscPending.status}：${jscPending.reason}`,
       manualEvidence: "尚无 Apple 目标 runner 上的 JavaScriptCore 后端构建、启动和 TS dispatch smoke 验收记录。",
-      remainingAction: "需要在 iOS/macOS runner 上执行 JavaScriptCore 目标构建、启动日志诊断和 TS dispatch smoke。",
+      remainingAction: "需要在 iOS/macOS runner 上执行 JavaScriptCore 目标构建、启动日志诊断、dispatcherBackend=native-cpp 证明和 TS dispatch smoke。",
     },
   ];
 }
@@ -1003,7 +1003,7 @@ function renderMarkdown(model) {
     `- iOS JSC 证据闭合：${model.nativeJscTargetEvidenceReport.platforms.ios.closed ? "是" : "否"}`,
     `- macOS JSC 证据闭合：${model.nativeJscTargetEvidenceReport.platforms.macos.closed ? "是" : "否"}`,
     `- JavaScriptCore 目标证据最终闭合：${model.nativeJscTargetEvidenceReport.finalJscTargetEvidenceClosed ? "是" : "否"}`,
-    "- 必须包含 runtimeBackend=javascriptcore、runtimeKind=embedded-js 和 TS dispatch smoke。",
+    "- 必须包含 runtimeBackend=javascriptcore、runtimeKind=embedded-js、dispatcherBackend=native-cpp 和 TS dispatch smoke。",
     "",
     "## 原生目标平台证据包",
     "",
@@ -1011,6 +1011,7 @@ function renderMarkdown(model) {
     `- iOS 证据闭合：${model.nativeTargetPlatformEvidenceReport.platforms.ios.closed ? "是" : "否"}`,
     `- macOS 证据闭合：${model.nativeTargetPlatformEvidenceReport.platforms.macos.closed ? "是" : "否"}`,
     `- 原生目标平台最终证据闭合：${model.nativeTargetPlatformEvidenceReport.finalNativeTargetEvidenceClosed ? "是" : "否"}`,
+    "- 必须包含 runtimeBackend=quickjs-ng、runtimeKind=embedded-js、dispatcherBackend=native-cpp 和 TS dispatch smoke。",
     "- 模板、headless、static-only、iOS simulator-only 不能替代真实目标机验收。",
     "",
     ...model.requiredFinalClosureEvidence.map(item => `- ${item}`),

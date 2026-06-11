@@ -119,6 +119,7 @@ for (const token of [
   "require_file \"$JSBRADGE_MACOS_ARTIFACT\"",
   "runtimeBackend=javascriptcore",
   "runtimeBackend=quickjs-ng",
+  "dispatcherBackend=native-cpp",
   "BasketballController.onPointerPressed",
 ]) {
   assert.match(shell, new RegExp(escapeRegExp(token)), `shell runner must include ${token}`);

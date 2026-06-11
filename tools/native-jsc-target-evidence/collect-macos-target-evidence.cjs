@@ -156,6 +156,7 @@ function createMacosJscTargetCollectionDiagnostics(input) {
     outputDir: input.outputDir,
     runtimeBackend: "javascriptcore",
     runtimeKind: "embedded-js",
+    dispatcherBackend: "native-cpp",
     targetArchitecture: "universal",
     nextCommand: "npm run collect:native-jsc-macos-target-evidence",
   };

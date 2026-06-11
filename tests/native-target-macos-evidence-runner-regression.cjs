@@ -128,7 +128,7 @@ console.log("Native target macOS evidence runner regression passed.");
 function fakeMacosTargetSource() {
   return `#!/usr/bin/env node
 "use strict";
-console.log("[jsbradge-startup-summary] runtimeBackend=quickjs-ng runtimeKind=embedded-js");
+console.log("[jsbradge-startup-summary] runtimeBackend=quickjs-ng runtimeKind=embedded-js dispatcherBackend=native-cpp");
 console.log("[jsbradge-ts-dispatch-smoke] ok=true event=basketball-shoot handler=BasketballController.onPointerPressed");
 `;
 }
@@ -136,7 +136,7 @@ console.log("[jsbradge-ts-dispatch-smoke] ok=true event=basketball-shoot handler
 function fakeMacosTargetMissingSmokeSource() {
   return `#!/usr/bin/env node
 "use strict";
-console.log("[jsbradge-startup-summary] runtimeBackend=quickjs-ng runtimeKind=embedded-js");
+console.log("[jsbradge-startup-summary] runtimeBackend=quickjs-ng runtimeKind=embedded-js dispatcherBackend=native-cpp");
 `;
 }
 

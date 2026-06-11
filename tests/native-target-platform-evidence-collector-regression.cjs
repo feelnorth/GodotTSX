@@ -34,6 +34,7 @@ assert.match(aggregateOutput, /Native iOS target collection diagnostics/);
 assert.match(aggregateOutput, /Native macOS target collection diagnostics/);
 assert.match(aggregateOutput, /runtimeBackend=quickjs-ng/);
 assert.match(aggregateOutput, /runtimeKind=embedded-js/);
+assert.match(aggregateOutput, /dispatcherBackend=native-cpp/);
 assert.match(aggregateOutput, /targetArchitecture=arm64/);
 assert.match(aggregateOutput, /targetArchitecture=universal/);
 assert.match(aggregateOutput, /JSBRADGE_IOS_TARGET_RUNNER/);
@@ -47,7 +48,7 @@ const logDir = path.join(tmpRoot, "logs");
 fs.mkdirSync(outputDir, { recursive: true });
 fs.mkdirSync(logDir, { recursive: true });
 
-const startupSummaryLine = "[jsbradge-startup-summary] runtimeBackend=quickjs-ng runtimeKind=embedded-js";
+const startupSummaryLine = "[jsbradge-startup-summary] runtimeBackend=quickjs-ng runtimeKind=embedded-js dispatcherBackend=native-cpp";
 const tsSmokeLine = "[jsbradge-ts-dispatch-smoke] ok=true event=basketball-shoot handler=BasketballController.onPointerPressed";
 
 const iosArtifact = path.join(tmpRoot, "JsBradge.ipa");
@@ -76,6 +77,7 @@ assert.equal(iosEvidence.exportCommand, "npm run test:godot-ios-embedded-export"
 assert.equal(iosEvidence.targetArchitecture, "arm64");
 assert.equal(iosEvidence.artifact.sha256, sha256File(iosArtifact));
 assert.equal(iosEvidence.startupDiagnostics.runtimeBackend.engine, "quickjs-ng");
+assert.equal(iosEvidence.startupDiagnostics.dispatcherBackend, "native-cpp");
 assert.equal(iosEvidence.tsDispatchSmoke.ok, true);
 assert.equal(iosEvidence.tsDispatchSmoke.event, "basketball-shoot");
 assert.equal(iosEvidence.tsDispatchSmoke.observedTsHandler, "BasketballController.onPointerPressed");
@@ -113,6 +115,7 @@ assert.equal(macosEvidence.exportCommand, "npm run test:godot-macos-embedded-exp
 assert.equal(macosEvidence.targetArchitecture, "universal");
 assert.equal(macosEvidence.artifact.sha256, sha256File(macosArtifact));
 assert.equal(macosEvidence.startupDiagnostics.runtimeBackend.engine, "quickjs-ng");
+assert.equal(macosEvidence.startupDiagnostics.dispatcherBackend, "native-cpp");
 assert.equal(macosEvidence.tsDispatchSmoke.ok, true);
 assert.equal(macosEvidence.tsDispatchSmoke.event, "basketball-shoot");
 assert.equal(macosEvidence.tsDispatchSmoke.observedTsHandler, "BasketballController.onPointerPressed");

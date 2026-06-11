@@ -19,6 +19,7 @@
     "startupDiagnostics.launchMode",
     "startupDiagnostics.runtimeBackend.engine",
     "startupDiagnostics.runtimeBackend.runtimeKind",
+    "startupDiagnostics.dispatcherBackend",
     "tsDispatchSmoke.ok",
     "tsDispatchSmoke.event",
     "tsDispatchSmoke.observedTsHandler",
@@ -59,7 +60,8 @@
       "runtimeBackend": {
         "engine": "quickjs-ng",
         "runtimeKind": "embedded-js"
-      }
+      },
+      "dispatcherBackend": "native-cpp"
     },
     "tsDispatchSmoke": {
       "ok": true,
@@ -68,7 +70,7 @@
     },
     "logEvidence": {
       "startupLogPath": "logs/jsbradge-startup.log",
-      "summaryLine": "[jsbradge-startup-summary] runtimeBackend=quickjs-ng runtimeKind=embedded-js"
+      "summaryLine": "[jsbradge-startup-summary] runtimeBackend=quickjs-ng runtimeKind=embedded-js dispatcherBackend=native-cpp"
     },
     "manualDevice": {
       "deviceKind": "physical-device",
@@ -111,7 +113,8 @@
       "runtimeBackend": {
         "engine": "quickjs-ng",
         "runtimeKind": "embedded-js"
-      }
+      },
+      "dispatcherBackend": "native-cpp"
     },
     "tsDispatchSmoke": {
       "ok": true,
@@ -120,7 +123,7 @@
     },
     "logEvidence": {
       "startupLogPath": "logs/jsbradge-startup.log",
-      "summaryLine": "[jsbradge-startup-summary] runtimeBackend=quickjs-ng runtimeKind=embedded-js"
+      "summaryLine": "[jsbradge-startup-summary] runtimeBackend=quickjs-ng runtimeKind=embedded-js dispatcherBackend=native-cpp"
     },
     "manualDevice": {
       "deviceKind": "target-machine",

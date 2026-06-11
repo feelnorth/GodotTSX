@@ -218,6 +218,7 @@ assert.match(markdown, /test:js-runtime-backend-contract/);
 assert.match(markdown, /test:native-runtime-build-toolchain/);
 assert.match(markdown, /test:native-v8-target-evidence/);
 assert.match(markdown, /test:native-jsc-target-evidence/);
+assert.match(markdown, /dispatcherBackend=native-cpp/);
 assert.match(markdown, /原生 runtime 构建工具链/);
 assert.match(markdown, /原生 JS 后端能力矩阵/);
 assert.match(markdown, /JavaScriptCore 目标运行证据/);

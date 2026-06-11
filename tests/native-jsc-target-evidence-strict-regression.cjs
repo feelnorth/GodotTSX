@@ -37,7 +37,7 @@ const logsDir = path.join(tmpRoot, "logs");
 fs.mkdirSync(evidenceDir, { recursive: true });
 fs.mkdirSync(logsDir, { recursive: true });
 
-const startupSummaryLine = "[jsbradge-startup-summary] runtimeBackend=javascriptcore runtimeKind=embedded-js";
+const startupSummaryLine = "[jsbradge-startup-summary] runtimeBackend=javascriptcore runtimeKind=embedded-js dispatcherBackend=native-cpp";
 const tsSmokeLine = "[jsbradge-ts-dispatch-smoke] ok=true event=basketball-shoot handler=BasketballController.onPointerPressed";
 const startupLogPath = path.join(logsDir, "jsc-startup.log");
 fs.writeFileSync(startupLogPath, `${startupSummaryLine}\n${tsSmokeLine}\n`, "utf8");
@@ -101,6 +101,7 @@ function evidence(options) {
         engine: "javascriptcore",
         runtimeKind: "embedded-js",
       },
+      dispatcherBackend: "native-cpp",
     },
     tsDispatchSmoke: {
       ok: true,

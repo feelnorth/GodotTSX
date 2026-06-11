@@ -56,6 +56,7 @@ function main() {
           engine: "javascriptcore",
           runtimeKind: "embedded-js",
         },
+        dispatcherBackend: "native-cpp",
       },
       tsDispatchSmoke,
       logEvidence: {
@@ -194,9 +195,14 @@ function requireExistingFile(value, label) {
 function findStartupSummaryLine(logText) {
   const line = logText
     .split(/\r?\n/)
-    .find(candidate => candidate.includes("[jsbradge-startup-summary]") && candidate.includes("runtimeBackend=javascriptcore") && candidate.includes("runtimeKind=embedded-js"));
+    .find(candidate =>
+      candidate.includes("[jsbradge-startup-summary]") &&
+      candidate.includes("runtimeBackend=javascriptcore") &&
+      candidate.includes("runtimeKind=embedded-js") &&
+      candidate.includes("dispatcherBackend=native-cpp")
+    );
   if (!line) {
-    throw new Error("启动日志缺少 runtimeBackend=javascriptcore 与 runtimeKind=embedded-js 的启动摘要。");
+    throw new Error("启动日志缺少 runtimeBackend=javascriptcore、runtimeKind=embedded-js 与 dispatcherBackend=native-cpp 的启动摘要。");
   }
   return line;
 }

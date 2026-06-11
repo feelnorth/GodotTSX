@@ -68,7 +68,7 @@
 | `npm run test:web-wasm-cpp-dispatcher` | 微信/抖音 Web/WASM C++ dispatcher 热路径基线 | TS -> 宿主 JSVM -> Web/WASM C++ Dispatcher -> Godot WebGL direct；WebPapiDispatcher 只作薄胶水，不承载业务语义。 |
 | `npm run test:web-minigame-native-runtime-isolation` | 小游戏 Web runtime 隔离 | 小游戏 Web 包不把业务 TS 切回内嵌原生 JS runtime；微信/抖音业务 TS 继续走宿主 JSVM。 |
 | `npm run test:native-v8-target-evidence` | V8 目标构建、启动日志和 TS dispatch smoke 证据包门禁 | V8 Windows/Android 目标证据已闭合；该门禁用于复验 artifact、runtimeBackend=v8 启动日志和 TS dispatch smoke。 |
-| `npm run test:native-jsc-target-evidence` | JavaScriptCore 目标运行证据包门禁 | JavaScriptCore 适配类和 Apple framework 构建接入存在不等于商业可选；必须提供 iOS/macOS artifact、runtimeBackend=javascriptcore 启动日志和 TS dispatch smoke。 |
+| `npm run test:native-jsc-target-evidence` | JavaScriptCore 目标运行证据包门禁 | JavaScriptCore 适配类和 Apple framework 构建接入存在不等于商业可选；必须提供 iOS/macOS artifact、runtimeBackend=javascriptcore、runtimeKind=embedded-js、dispatcherBackend=native-cpp 启动日志和 TS dispatch smoke。 |
 | `npm run test:native-runtime-backend-implementation` | 原生 JS Runtime 后端真实实现证据 | QuickJS-ng、V8 和 JavaScriptCore 均具备真实 NativeJsRuntimeBackend 适配类、selector 接入和 no-fallback 实现门禁；V8 Windows/Android 目标证据已闭合；JavaScriptCore 商业可选仍需 iOS/macOS 目标运行证据。 |
 | `npm run test:native-runtime-build-toolchain` | 原生 runtime 可复现构建工具链与 artifact 新鲜度 | Python/SCons/godot-cpp、native 源码清单、Windows/Android artifact SHA256 与源码 mtime 新鲜度报告。 |
 | `npm run test:macos-embedded-runtime` | macOS 导出静态门禁 | macOS export preset、GDExtension dylib 映射、SCons macOS 分支和目标机导出 runner 规则 |
@@ -98,7 +98,7 @@
 - 当前商业基线证据：可复核（不作为最终验收通知）
 - 完整最终商业级全平台闭合：不可声明
 - 最终闭合仍需：
-  - native-jsc-target-evidence：iOS/macOS JavaScriptCore 目标运行证据闭合
-  - native-target-platform-evidence：iOS/macOS quickjs-ng 原生目标平台证据闭合
+  - native-jsc-target-evidence：iOS/macOS JavaScriptCore 目标运行证据闭合，必须证明 dispatcherBackend=native-cpp
+  - native-target-platform-evidence：iOS/macOS quickjs-ng 原生目标平台证据闭合，必须证明 dispatcherBackend=native-cpp
   - ios-device-validation-required：iOS 真实设备验收闭合
   - macos-runner-validation-required：macOS runner 或目标机验收闭合

@@ -634,6 +634,7 @@ function createEvidenceIntakeScaffold(suggestedEnvironment) {
       requiredSignals: [
         "runtimeBackend=javascriptcore",
         "runtimeKind=embedded-js",
+        "dispatcherBackend=native-cpp",
         "basketball-shoot",
         "BasketballController.onPointerPressed",
         "iOS targetArchitecture=arm64",
@@ -667,6 +668,7 @@ function createEvidenceIntakeScaffold(suggestedEnvironment) {
       requiredSignals: [
         "runtimeBackend=quickjs-ng",
         "runtimeKind=embedded-js",
+        "dispatcherBackend=native-cpp",
         "basketball-shoot",
         "BasketballController.onPointerPressed",
         "iOS targetArchitecture=arm64",
@@ -718,7 +720,7 @@ function createMissingEvidence(dependencyScan, targetEvidence) {
     missing.push("V8 Android target evidence：需要 Android V8 APK、runtime artifact、授权设备和 TS dispatch smoke 日志。");
   }
   if (targetEvidence.javascriptcore.evidenceReport.finalClosed !== true && (!targetEvidence.javascriptcore.iosArtifact.exists || !targetEvidence.javascriptcore.macosArtifact.exists)) {
-    missing.push("JavaScriptCore target evidence：需要 iOS/macOS JSC 构建产物和 runtimeBackend=javascriptcore 启动日志。");
+    missing.push("JavaScriptCore target evidence：需要 iOS/macOS JSC 构建产物、runtimeBackend=javascriptcore 和 dispatcherBackend=native-cpp 启动日志。");
   }
   if (targetEvidence.nativeTarget.evidenceReport.finalClosed !== true && (!targetEvidence.nativeTarget.iosArtifact.exists || !targetEvidence.nativeTarget.macosArtifact.exists)) {
     missing.push("iOS/macOS native target evidence：需要默认 quickjs-ng 的 iOS/macOS 产物、目标运行日志和 TS dispatch smoke。");
@@ -825,8 +827,8 @@ function createJscNextActionGroup(report) {
     steps: [
       createSetEnvStep("JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR", report.suggestedEnvironment.JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR || "", "指向 JavaScriptCore target evidence 投递目录。"),
       createPrepareDirectoryStep(report.suggestedEnvironment.JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR || "", "准备 JavaScriptCore target evidence 投递目录。"),
-      createManualEvidenceStep("投递 ios.json：必须来自 iOS 真机 JavaScriptCore target 启动，包含 runtimeBackend=javascriptcore、runtimeKind=embedded-js、basketball-shoot、BasketballController.onPointerPressed、iOS targetArchitecture=arm64。"),
-      createManualEvidenceStep("投递 macos.json：必须来自 macOS 目标机器 JavaScriptCore target 启动，包含 runtimeBackend=javascriptcore、runtimeKind=embedded-js、basketball-shoot、BasketballController.onPointerPressed、macOS targetArchitecture=universal。"),
+      createManualEvidenceStep("投递 ios.json：必须来自 iOS 真机 JavaScriptCore target 启动，包含 runtimeBackend=javascriptcore、runtimeKind=embedded-js、dispatcherBackend=native-cpp、basketball-shoot、BasketballController.onPointerPressed、iOS targetArchitecture=arm64。"),
+      createManualEvidenceStep("投递 macos.json：必须来自 macOS 目标机器 JavaScriptCore target 启动，包含 runtimeBackend=javascriptcore、runtimeKind=embedded-js、dispatcherBackend=native-cpp、basketball-shoot、BasketballController.onPointerPressed、macOS targetArchitecture=universal。"),
       createRunCommandStep("npm run collect:native-jsc-ios-target-evidence", "采集或整理 iOS JavaScriptCore target evidence。"),
       createRunCommandStep("npm run collect:native-jsc-macos-target-evidence", "采集或整理 macOS JavaScriptCore target evidence。"),
       createRunCommandStep("npm run collect:native-jsc-target-evidence", "合并 JavaScriptCore target evidence。"),
@@ -847,8 +849,8 @@ function createNativeTargetNextActionGroup(report) {
     steps: [
       createSetEnvStep("JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR", report.suggestedEnvironment.JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR || "", "指向 iOS/macOS 原生目标平台 evidence 投递目录。"),
       createPrepareDirectoryStep(report.suggestedEnvironment.JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR || "", "准备 iOS/macOS 原生目标平台 evidence 投递目录。"),
-      createManualEvidenceStep("投递 ios.json：必须来自 iOS 真机 quickjs-ng target 启动，包含 runtimeBackend=quickjs-ng、runtimeKind=embedded-js、basketball-shoot、BasketballController.onPointerPressed、iOS targetArchitecture=arm64。"),
-      createManualEvidenceStep("投递 macos.json：必须来自 macOS 目标机器 quickjs-ng target 启动，包含 runtimeBackend=quickjs-ng、runtimeKind=embedded-js、basketball-shoot、BasketballController.onPointerPressed、macOS targetArchitecture=universal。"),
+      createManualEvidenceStep("投递 ios.json：必须来自 iOS 真机 quickjs-ng target 启动，包含 runtimeBackend=quickjs-ng、runtimeKind=embedded-js、dispatcherBackend=native-cpp、basketball-shoot、BasketballController.onPointerPressed、iOS targetArchitecture=arm64。"),
+      createManualEvidenceStep("投递 macos.json：必须来自 macOS 目标机器 quickjs-ng target 启动，包含 runtimeBackend=quickjs-ng、runtimeKind=embedded-js、dispatcherBackend=native-cpp、basketball-shoot、BasketballController.onPointerPressed、macOS targetArchitecture=universal。"),
       createRunCommandStep("npm run collect:native-target-ios-evidence", "采集或整理 iOS 原生目标平台 evidence。"),
       createRunCommandStep("npm run collect:native-target-macos-evidence", "采集或整理 macOS 原生目标平台 evidence。"),
       createRunCommandStep("npm run collect:native-target-platform-evidence", "合并 iOS/macOS 原生目标平台 evidence。"),

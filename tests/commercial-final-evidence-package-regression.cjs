@@ -163,7 +163,7 @@ writeCoffArchiveFixture(path.join(windowsV8LibDir, "v8.dll.lib"), 0x8664);
   const iosJscArtifactPath = path.join(tmpRoot, "JsBradgeJsc.ipa");
   const macosJscArtifactPath = path.join(tmpRoot, "JsBradgeJsc.zip");
   const jscLogPath = path.join(tmpRoot, "jsc-startup.log");
-  const jscSummary = "[jsbradge-startup-summary] runtimeBackend=javascriptcore runtimeKind=embedded-js";
+  const jscSummary = "[jsbradge-startup-summary] runtimeBackend=javascriptcore runtimeKind=embedded-js dispatcherBackend=native-cpp";
   writeZipFixture(iosJscArtifactPath, [
     ["Payload/JsBradge.app/JsBradge", machoThin(0x0100000c)],
   ]);
@@ -201,7 +201,7 @@ writeCoffArchiveFixture(path.join(windowsV8LibDir, "v8.dll.lib"), 0x8664);
   const iosTargetArtifactPath = path.join(tmpRoot, "JsBradge.ipa");
   const macosTargetArtifactPath = path.join(tmpRoot, "JsBradge.zip");
   const targetLogPath = path.join(tmpRoot, "target-startup.log");
-  const targetSummary = "[jsbradge-startup-summary] runtimeBackend=quickjs-ng runtimeKind=embedded-js";
+  const targetSummary = "[jsbradge-startup-summary] runtimeBackend=quickjs-ng runtimeKind=embedded-js dispatcherBackend=native-cpp";
   writeZipFixture(iosTargetArtifactPath, [
     ["Payload/JsBradge.app/JsBradge", machoThin(0x0100000c)],
   ]);
@@ -438,6 +438,7 @@ function targetEvidence(options) {
         engine: "quickjs-ng",
         runtimeKind: "embedded-js",
       },
+      dispatcherBackend: "native-cpp",
     },
     tsDispatchSmoke: {
       ok: true,
@@ -480,6 +481,7 @@ function jscEvidence(options) {
         engine: "javascriptcore",
         runtimeKind: "embedded-js",
       },
+      dispatcherBackend: "native-cpp",
     },
     tsDispatchSmoke: {
       ok: true,

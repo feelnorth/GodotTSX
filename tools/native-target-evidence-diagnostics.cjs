@@ -40,6 +40,7 @@ function createDiagnosticsReport(diagnostics) {
     } : null,
     runtimeBackend: diagnostics.runtimeBackend,
     runtimeKind: diagnostics.runtimeKind,
+    dispatcherBackend: diagnostics.dispatcherBackend || "",
     targetArchitecture: diagnostics.targetArchitecture,
     tsDispatchSmoke: {
       event: "basketball-shoot",
@@ -60,6 +61,7 @@ function renderTargetEvidenceDiagnosticsText(diagnostics) {
     ...(report.runnerEnv ? [`${report.runnerEnv.name}=${report.runnerEnv.value || "(empty)"}`] : []),
     `runtimeBackend=${report.runtimeBackend}`,
     `runtimeKind=${report.runtimeKind}`,
+    ...(report.dispatcherBackend ? [`dispatcherBackend=${report.dispatcherBackend}`] : []),
     `targetArchitecture=${report.targetArchitecture}`,
     `TS smoke=basketball-shoot handler=BasketballController.onPointerPressed`,
     `next=${report.nextCommand}`,
@@ -78,6 +80,7 @@ function renderTargetEvidenceDiagnosticsMarkdown(report) {
     ...(report.runnerEnv ? [`- ${report.runnerEnv.name}: ${report.runnerEnv.value || "(empty)"}`] : []),
     `- runtimeBackend: ${report.runtimeBackend}`,
     `- runtimeKind: ${report.runtimeKind}`,
+    ...(report.dispatcherBackend ? [`- dispatcherBackend: ${report.dispatcherBackend}`] : []),
     `- targetArchitecture: ${report.targetArchitecture}`,
     `- TS smoke: basketball-shoot -> BasketballController.onPointerPressed`,
     `- next command: \`${report.nextCommand}\``,

@@ -145,6 +145,7 @@ function createMacosTargetCollectionDiagnostics(input) {
     outputDir: input.outputDir,
     runtimeBackend: "quickjs-ng",
     runtimeKind: "embedded-js",
+    dispatcherBackend: "native-cpp",
     targetArchitecture: "universal",
     nextCommand: "npm run collect:native-target-macos-evidence",
   };

@@ -60,6 +60,7 @@ function main() {
           engine: "quickjs-ng",
           runtimeKind: "embedded-js",
         },
+        dispatcherBackend: "native-cpp",
       },
       tsDispatchSmoke,
       logEvidence: {
@@ -202,9 +203,14 @@ function requireExistingFile(value, label) {
 function findStartupSummaryLine(logText) {
   const line = logText
     .split(/\r?\n/)
-    .find(candidate => candidate.includes("[jsbradge-startup-summary]") && candidate.includes("runtimeBackend=quickjs-ng") && candidate.includes("runtimeKind=embedded-js"));
+    .find(candidate =>
+      candidate.includes("[jsbradge-startup-summary]") &&
+      candidate.includes("runtimeBackend=quickjs-ng") &&
+      candidate.includes("runtimeKind=embedded-js") &&
+      candidate.includes("dispatcherBackend=native-cpp")
+    );
   if (!line) {
-    throw new Error("启动日志缺少 runtimeBackend=quickjs-ng 且 runtimeKind=embedded-js 的启动摘要。");
+    throw new Error("启动日志缺少 runtimeBackend=quickjs-ng、runtimeKind=embedded-js 与 dispatcherBackend=native-cpp 的启动摘要。");
   }
   return line;
 }

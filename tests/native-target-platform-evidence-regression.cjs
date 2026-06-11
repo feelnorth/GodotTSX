@@ -35,6 +35,7 @@ assert.equal(template.schemaVersion, 1);
 assert.equal(template.templateOnly, true, "template evidence must be explicitly marked templateOnly.");
 assert.deepEqual(template.platformsRequiredForFinalClosure, ["ios", "macos"]);
 assert.ok(template.requiredFields.includes("targetArchitecture"));
+assert.ok(template.requiredFields.includes("startupDiagnostics.dispatcherBackend"));
 assert.ok(template.requiredFields.includes("packagedExecutable.path"));
 assert.ok(template.requiredFields.includes("packagedExecutable.sha256"));
 assert.ok(template.requiredFields.includes("packagedExecutable.sizeBytes"));
@@ -85,7 +86,7 @@ const macosSha256 = sha256File(macosArtifactPath);
 const logDir = path.join(tmpRoot, "logs");
 fs.mkdirSync(logDir, { recursive: true });
 const startupLogPath = path.join(logDir, "jsbradge-startup.log");
-const startupSummaryLine = "[jsbradge-startup-summary] runtimeBackend=quickjs-ng runtimeKind=embedded-js";
+const startupSummaryLine = "[jsbradge-startup-summary] runtimeBackend=quickjs-ng runtimeKind=embedded-js dispatcherBackend=native-cpp";
 const tsSmokeLine = "[jsbradge-ts-dispatch-smoke] ok=true event=basketball-shoot handler=BasketballController.onPointerPressed";
 fs.writeFileSync(startupLogPath, `native target launch\n${startupSummaryLine}\n${tsSmokeLine}\n`, "utf8");
 
@@ -159,6 +160,7 @@ assert.equal(report.platforms.ios.artifact.kind, "ipa");
 assert.equal(report.platforms.ios.targetArchitecture, "arm64");
 assert.equal(report.platforms.ios.startupDiagnostics.runtimeBackend.engine, "quickjs-ng");
 assert.equal(report.platforms.ios.startupDiagnostics.runtimeBackend.runtimeKind, "embedded-js");
+assert.equal(report.platforms.ios.startupDiagnostics.dispatcherBackend, "native-cpp");
 assert.equal(report.platforms.ios.tsDispatchSmoke.ok, true);
 assert.equal(report.platforms.ios.sourceAudit.collectedBy, "tools/native-target-platform-evidence/collect-evidence.cjs");
 assert.equal(report.platforms.ios.sourceAudit.artifactSha256, iosSha256);
@@ -169,6 +171,7 @@ assert.equal(report.platforms.macos.closed, true);
 assert.equal(report.platforms.macos.artifact.kind, "zip");
 assert.equal(report.platforms.macos.targetArchitecture, "universal");
 assert.equal(report.platforms.macos.startupDiagnostics.runtimeBackend.engine, "quickjs-ng");
+assert.equal(report.platforms.macos.startupDiagnostics.dispatcherBackend, "native-cpp");
 assert.equal(report.platforms.macos.tsDispatchSmoke.ok, true);
 assert.equal(report.platforms.macos.packagedExecutable.path, "JsBradge.app/Contents/MacOS/JsBradge");
 assert.deepEqual(report.platforms.macos.packagedExecutable.architectures, ["x64", "arm64"]);
@@ -325,6 +328,13 @@ assertRejected("native target evidence must use quickjs-ng embedded runtime", {
     },
   },
 });
+assertRejected("native target evidence must declare native-cpp dispatcher", {
+  ...validIos,
+  startupDiagnostics: {
+    ...validIos.startupDiagnostics,
+    dispatcherBackend: "gd-reference",
+  },
+});
 const looseSummaryLine = "[jsbradge-startup-summary] backend=quickjs-ng kind=embedded-js";
 const looseSummaryLogPath = path.join(logDir, "jsbradge-startup-loose-summary.log");
 fs.writeFileSync(looseSummaryLogPath, `${looseSummaryLine}\n${tsSmokeLine}\n`, "utf8");
@@ -434,6 +444,7 @@ function evidence(options) {
         engine: "quickjs-ng",
         runtimeKind: "embedded-js",
       },
+      dispatcherBackend: "native-cpp",
     },
     tsDispatchSmoke: {
       ok: true,
