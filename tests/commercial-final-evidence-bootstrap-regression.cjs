@@ -10,6 +10,7 @@ const path = require("node:path");
 const root = path.resolve(__dirname, "..");
 const packageJson = readJson(path.join(root, "package.json"));
 const tool = path.join(root, "tools", "commercial-final-acceptance-report", "bootstrap-final-evidence-env.cjs");
+const v8StrictGate = path.join(root, "tools", "native-v8-target-evidence", "assert-evidence-closed.cjs");
 const docPath = path.join(root, "docs", "project", "commercial-final-evidence-bootstrap.md");
 
 assert.equal(
@@ -25,8 +26,15 @@ assert.match(
   /npm run test:commercial-final-evidence-bootstrap/,
   "commercial gate must cover final evidence bootstrap.",
 );
+assert.match(
+  packageJson.scripts["test:commercial"],
+  /npm run test:native-v8-target-evidence && npm run validate:native-v8-target-evidence-closed[\s\S]+npm run test:commercial-final-evidence-bootstrap/,
+  "commercial gate must refresh closed V8 target evidence before final evidence bootstrap.",
+);
 assert.ok(fs.existsSync(tool), "final evidence bootstrap tool must exist.");
+assert.ok(fs.existsSync(v8StrictGate), "native V8 strict evidence gate must exist.");
 assert.ok(fs.existsSync(docPath), "final evidence bootstrap Chinese doc must exist.");
+ensureV8TargetEvidenceClosed();
 
 const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-final-evidence-bootstrap-"));
 const searchRoot = path.join(tmpRoot, "vendor");
@@ -179,16 +187,11 @@ assert.deepEqual(
   ],
 );
 const v8NextAction = nextActions.groups.find(group => group.id === "native-v8-target-evidence");
-assert.equal(
-  v8NextAction.androidDeviceDiagnostics.path,
-  ".generated-checks/native-v8-target-evidence/input/_diagnostics/android-device-diagnostics.json",
-);
-assert.equal(v8NextAction.androidDeviceDiagnostics.exists, true);
-assert.equal(v8NextAction.androidDeviceDiagnostics.reason, "no_authorized_android_device");
-assert.equal(v8NextAction.androidDeviceDiagnostics.nextCommand, "npm run collect:native-v8-android-device-evidence");
-assert.ok(v8NextAction.steps.some(step => step.kind === "manual-evidence" && /windows\.json/.test(step.description)));
-assert.ok(v8NextAction.steps.some(step => step.kind === "manual-evidence" && /android\.json/.test(step.description)));
-assert.ok(v8NextAction.steps.some(step => step.kind === "manual-evidence" && /Android adb 状态/.test(step.description)));
+assert.equal(v8NextAction.status, "closed");
+assert.deepEqual(v8NextAction.missingEvidence, []);
+assert.equal(v8NextAction.androidDeviceDiagnostics, null);
+assert.ok(v8NextAction.steps.some(step => step.kind === "closed" && /已由 native-v8-target-evidence-report\.json 闭合/.test(step.description)));
+assert.ok(!v8NextAction.steps.some(step => step.kind === "manual-evidence"));
 assert.ok(v8NextAction.steps.some(step => step.kind === "run-command" && step.command === "npm run validate:native-v8-target-evidence-closed"));
 const dependencyNextAction = nextActions.groups.find(group => group.id === "native-runtime-backend-dependencies");
 assert.equal(dependencyNextAction.status, "closed");
@@ -226,26 +229,24 @@ assert.ok(nativeTargetNextAction.targetDiagnostics.some(item =>
 ));
 assert.match(nextActionsMarkdown, /最终商业证据下一步执行计划/);
 assert.match(nextActionsMarkdown, /不能通知最终验收/);
-assert.match(nextActionsMarkdown, /授权 Android 设备/);
-assert.match(nextActionsMarkdown, /android-device-diagnostics\.json/);
 assert.match(nextActionsMarkdown, /ios-jsc-target-diagnostics\.json/);
 assert.match(nextActionsMarkdown, /macos-jsc-target-diagnostics\.json/);
 assert.match(nextActionsMarkdown, /ios-target-diagnostics\.json/);
 assert.match(nextActionsMarkdown, /macos-target-diagnostics\.json/);
-assert.match(nextActionsMarkdown, /no_authorized_android_device/);
-assert.match(nextActionsMarkdown, /npm run collect:native-v8-android-device-evidence/);
+assert.match(nextActionsMarkdown, /native-v8-target-evidence-report\.json 闭合/);
+assert.match(nextActionsMarkdown, /npm run validate:native-v8-target-evidence-closed/);
 assert.match(nextActionsPowerShell, /Invoke-CommercialFinalEvidenceNextAction/);
 assert.match(nextActionsPowerShell, /param\(\[switch\]\$RunChecks\)/);
 assert.match(nextActionsPowerShell, /if \(\$RunChecks\)/);
 assert.match(nextActionsPowerShell, /\[command\]/);
+assert.match(nextActionsPowerShell, /\[closed\]/);
 assert.match(nextActionsPowerShell, /\[manual\]/);
 assert.match(nextActionsPowerShell, /\$env:JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS/);
-assert.match(nextActionsPowerShell, /android-device-diagnostics\.json/);
 assert.match(nextActionsPowerShell, /ios-jsc-target-diagnostics\.json/);
 assert.match(nextActionsPowerShell, /macos-jsc-target-diagnostics\.json/);
 assert.match(nextActionsPowerShell, /ios-target-diagnostics\.json/);
 assert.match(nextActionsPowerShell, /macos-target-diagnostics\.json/);
-assert.match(nextActionsPowerShell, /no_authorized_android_device/);
+assert.doesNotMatch(nextActionsPowerShell, /no_authorized_android_device/);
 assert.match(nextActionsPowerShell, /npm run doctor:commercial-final-evidence/);
 assert.match(nextActionsPowerShell, /npm run preflight:commercial-final-evidence-package/);
 const nextActionsPowerShellRun = childProcess.spawnSync("powershell", [
@@ -342,7 +343,9 @@ assert.match(powershell, /New-Item -ItemType Directory -Force/);
 assert.match(markdown, /最终商业证据准备报告/);
 assert.match(markdown, /不能通知最终验收/);
 assert.doesNotMatch(markdown, /V8 Windows x64 SDK/);
-assert.match(markdown, /V8 Android target evidence/);
+assert.doesNotMatch(markdown, /V8 Android target evidence/);
+assert.match(markdown, /JavaScriptCore target evidence/);
+assert.match(markdown, /iOS\/macOS native target evidence/);
 assert.match(markdown, /JavaScriptCore/);
 assert.match(doc, /最终商业证据准备/);
 assert.match(doc, /doctor:commercial-final-evidence/);
@@ -544,6 +547,17 @@ function writeTargetDiagnosticsFixture(options) {
     nextAction: "Provide target evidence and rerun the collection command.",
   }, null, 2)}\n`, "utf8");
   fs.writeFileSync(absolute.replace(/\.json$/, ".md"), `# ${path.basename(options.filePath)}\n\n- reason: missing_artifact\n- next command: \`${options.nextCommand}\`\n`, "utf8");
+}
+
+function ensureV8TargetEvidenceClosed() {
+  const result = childProcess.spawnSync(process.execPath, [v8StrictGate], {
+    cwd: root,
+    encoding: "utf8",
+  });
+  if (result.stdout) process.stdout.write(result.stdout);
+  if (result.stderr) process.stderr.write(result.stderr);
+  if (result.error) throw result.error;
+  assert.equal(result.status, 0, result.stderr || result.stdout);
 }
 
 function writeArElfFixture(file, machine) {

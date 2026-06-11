@@ -472,6 +472,10 @@ function inspectTargetEvidence() {
       windowsRuntimeArtifact: inspectFile(".generated-checks/native-runtime-variant/windows-v8-project/build/windows-embedded-js/jsbradge_runtime.dll"),
       androidRuntimeArtifact: inspectFile(".generated-checks/native-runtime-variant/android-v8-project/addons/jsbradge_runtime/bin/android/release/arm64/libjsbradge_runtime.so"),
       androidApk: inspectFile(".generated-checks/native-runtime-variant/android-v8-project/build/android-embedded-js/JsBradge.apk"),
+      evidenceReport: inspectEvidenceReport(
+        ".generated-checks/native-v8-target-evidence/native-v8-target-evidence-report.json",
+        "finalV8TargetEvidenceClosed",
+      ),
       androidV8Staging: inspectAndroidV8StagingReport(),
       androidDeviceDiagnostics: inspectAndroidDeviceDiagnostics(),
       authorizedAndroidDevices: adbDeviceState.authorizedDevices,
@@ -480,6 +484,10 @@ function inspectTargetEvidence() {
     javascriptcore: {
       iosArtifact: inspectFile("godot-js-bridge-demo/build/ios-jsc/JsBradge.ipa"),
       macosArtifact: inspectFile("godot-js-bridge-demo/build/macos-jsc/JsBradge.zip"),
+      evidenceReport: inspectEvidenceReport(
+        ".generated-checks/native-jsc-target-evidence/native-jsc-target-evidence-report.json",
+        "finalJscTargetEvidenceClosed",
+      ),
       targetDiagnostics: inspectTargetDiagnostics(createTargetDiagnosticPaths(
         "JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR",
         ".generated-checks/native-jsc-target-evidence/input",
@@ -489,6 +497,10 @@ function inspectTargetEvidence() {
     nativeTarget: {
       iosArtifact: inspectFile("godot-js-bridge-demo/build/ios-embedded-js/JsBradge.ipa"),
       macosArtifact: inspectFile("godot-js-bridge-demo/build/macos-embedded-js/JsBradge.zip"),
+      evidenceReport: inspectEvidenceReport(
+        ".generated-checks/native-target-platform-evidence/native-target-platform-evidence-report.json",
+        "finalNativeTargetEvidenceClosed",
+      ),
       targetDiagnostics: inspectTargetDiagnostics(createTargetDiagnosticPaths(
         "JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR",
         ".generated-checks/native-target-platform-evidence/input",
@@ -696,16 +708,19 @@ function createMissingEvidence(dependencyScan, targetEvidence) {
   if (dependencyScan.engines?.javascriptcore?.commercialDependencyReady !== true) {
     missing.push("JavaScriptCore dependency：需要 Apple system framework 链接规则，或显式 JavaScriptCore.framework、JavaScriptCore.h、JSContextRef.h 和 x64+arm64 Mach-O framework binary。");
   }
-  if (!targetEvidence.v8.windowsRuntimeArtifact.exists) {
+  if (targetEvidence.v8.evidenceReport.finalClosed !== true && !targetEvidence.v8.windowsRuntimeArtifact.exists) {
     missing.push("V8 Windows target evidence：缺少 Windows V8 runtime artifact 和 runtimeBackend=v8 启动日志。");
   }
-  if (!targetEvidence.v8.androidRuntimeArtifact.exists || !targetEvidence.v8.androidApk.exists || targetEvidence.v8.authorizedAndroidDevices.length === 0) {
+  if (
+    targetEvidence.v8.evidenceReport.finalClosed !== true
+    && (!targetEvidence.v8.androidRuntimeArtifact.exists || !targetEvidence.v8.androidApk.exists || targetEvidence.v8.authorizedAndroidDevices.length === 0)
+  ) {
     missing.push("V8 Android target evidence：需要 Android V8 APK、runtime artifact、授权设备和 TS dispatch smoke 日志。");
   }
-  if (!targetEvidence.javascriptcore.iosArtifact.exists || !targetEvidence.javascriptcore.macosArtifact.exists) {
+  if (targetEvidence.javascriptcore.evidenceReport.finalClosed !== true && (!targetEvidence.javascriptcore.iosArtifact.exists || !targetEvidence.javascriptcore.macosArtifact.exists)) {
     missing.push("JavaScriptCore target evidence：需要 iOS/macOS JSC 构建产物和 runtimeBackend=javascriptcore 启动日志。");
   }
-  if (!targetEvidence.nativeTarget.iosArtifact.exists || !targetEvidence.nativeTarget.macosArtifact.exists) {
+  if (targetEvidence.nativeTarget.evidenceReport.finalClosed !== true && (!targetEvidence.nativeTarget.iosArtifact.exists || !targetEvidence.nativeTarget.macosArtifact.exists)) {
     missing.push("iOS/macOS native target evidence：需要默认 quickjs-ng 的 iOS/macOS 产物、目标运行日志和 TS dispatch smoke。");
   }
   return unique(missing);
@@ -773,14 +788,18 @@ function createDependencyManualEvidenceSteps(report) {
 
 function createV8NextActionGroup(report) {
   const group = findScaffoldGroup(report, "native-v8-target-evidence");
+  const closed = report.targetEvidence.v8.evidenceReport.finalClosed === true;
   return {
     id: "native-v8-target-evidence",
     title: "V8 目标运行证据",
-    status: "external-evidence-required",
-    missingEvidence: report.missingExternalEvidence.filter(item => /V8/.test(item)),
+    status: closed ? "closed" : "external-evidence-required",
+    missingEvidence: closed ? [] : report.missingExternalEvidence.filter(item => /V8/.test(item)),
     requiredSignals: group?.requiredSignals || [],
-    androidDeviceDiagnostics: report.targetEvidence.v8.androidDeviceDiagnostics || {},
-    steps: [
+    androidDeviceDiagnostics: closed ? null : report.targetEvidence.v8.androidDeviceDiagnostics || {},
+    steps: closed ? [
+      createClosedStep("V8 Windows/Android 目标运行证据已由 native-v8-target-evidence-report.json 闭合；后续只需在最终验收前复验严格闭合命令。"),
+      createRunCommandStep("npm run validate:native-v8-target-evidence-closed", "复验 Windows/Android V8 target evidence。"),
+    ] : [
       createSetEnvStep("JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR", report.suggestedEnvironment.JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR || "", "指向 V8 target evidence 投递目录。"),
       createPrepareDirectoryStep(report.suggestedEnvironment.JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR || "", "准备 V8 target evidence 投递目录。"),
       createManualEvidenceStep("投递 windows.json：必须来自 Windows x64 V8 target 启动，包含 runtimeBackend=v8、runtimeKind=embedded-js、basketball-shoot、BasketballController.onPointerPressed、Windows targetArchitecture=x64。"),
@@ -879,6 +898,13 @@ function createPrepareDirectoryStep(directory, description) {
 function createManualEvidenceStep(description) {
   return {
     kind: "manual-evidence",
+    description,
+  };
+}
+
+function createClosedStep(description) {
+  return {
+    kind: "closed",
     description,
   };
 }
@@ -1049,6 +1075,9 @@ function renderNextActionStepMarkdown(step) {
   if (step.kind === "run-command") {
     return `- 执行命令 \`${step.command}\`：${step.description}`;
   }
+  if (step.kind === "closed") {
+    return `- 已闭合：${step.description}`;
+  }
   return `- ${step.description || step.kind}`;
 }
 
@@ -1140,6 +1169,9 @@ function renderNextActionStepPowerShell(step) {
       `if ($RunChecks) { Invoke-CommercialFinalEvidenceNextAction '${escapePowerShell(step.command)}' } else { Write-Host '${escapePowerShell(`[command] ${step.command}`)}' }`,
     ];
   }
+  if (step.kind === "closed") {
+    return [`Write-Host '${escapePowerShell(`[closed] ${step.description}`)}'`];
+  }
   return [`Write-Host '${escapePowerShell(step.description || step.kind)}'`];
 }
 
@@ -1224,6 +1256,32 @@ function inspectFile(filePath) {
     exists: fs.existsSync(absolute) && fs.statSync(absolute).isFile(),
     sizeBytes: fs.existsSync(absolute) && fs.statSync(absolute).isFile() ? fs.statSync(absolute).size : 0,
   };
+}
+
+function inspectEvidenceReport(filePath, finalClosedField) {
+  const file = inspectFile(filePath);
+  if (!file.exists) {
+    return {
+      ...file,
+      finalClosed: false,
+      reason: "missing-report",
+    };
+  }
+  try {
+    const report = readJson(resolveInputPath(filePath));
+    return {
+      ...file,
+      finalClosed: report[finalClosedField] === true,
+      templateCheckOnly: report.templateCheckOnly === true,
+      platforms: report.platforms || {},
+    };
+  } catch (error) {
+    return {
+      ...file,
+      finalClosed: false,
+      reason: `invalid-report:${error && error.message ? error.message : String(error)}`,
+    };
+  }
 }
 
 function resolveInputPath(filePath) {

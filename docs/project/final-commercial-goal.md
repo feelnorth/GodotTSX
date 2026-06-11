@@ -1,0 +1,53 @@
+# JsBradge 最终商业级目标
+
+本文档重置当前项目的最终商业目标。后续所有阶段说明、自动门禁、人工验收通知和提交说明都以本文档、`docs/project/final-commercial-acceptance-index.md`、`docs/project/commercial-acceptance-boundary.json` 以及 `.generated-checks/commercial-final-acceptance/commercial-final-acceptance-report.json` 为准。
+
+## 最终目标
+
+JsBradge 的最终目标是做成对标 Puerts/GodotJS 的商业架构，而不是为了某一次临时验收写一次性链路。
+
+- TypeScript 是游戏业务主语言，业务脚本可以挂载到 Godot 节点并接收生命周期、输入、触发器和调试事件。
+- Godot 负责渲染、物理、输入、场景和资源生命周期，平台侧只做宿主适配、资源装载、生命周期转发、日志诊断和包发布。
+- 小游戏平台使用宿主 JS 引擎：微信使用微信 JSVM，抖音使用抖音 JSVM，不把原生 QuickJS/V8/JSC 打入小游戏包。
+- 编辑器、Windows、Android、iOS、macOS 使用内嵌 JS 引擎；当前默认后端为 QuickJS-ng，V8 和 JavaScriptCore 作为可选商业后端必须分别用目标运行证据闭合。
+- 原生与编辑器主路径是 `TS -> Native JS Runtime -> C++ Godot PAPI Dispatcher -> Godot`；`BridgeRuntime.gd` 只允许作为 `gd-reference` 对照和诊断入口。
+- 小游戏主路径是 `TS -> 宿主 JSVM -> Web/WASM C++ Dispatcher -> Godot WebGL direct`；小游戏侧不得承接游戏业务绘制或业务输入绕过。
+
+## 完成口径
+
+最终商业级闭合只接受证据闭合，不接受阶段性描述替代。
+
+- `finalFullPlatformCommercialClosed=false` 时不得通知最终验收。
+- 当前真实状态以 `.generated-checks/commercial-final-acceptance/commercial-final-acceptance-report.json` 为准。
+- 当前可人工复核范围与最终闭合范围必须分开表述：微信、抖音、Godot 编辑器、Windows、Android 可以作为当前商业基线复核；iOS/macOS 和 Apple JavaScriptCore 目标证据未闭合前，不能声明完整最终商业级全平台闭合。
+- 自动门禁、人工记录、目标设备日志和构建产物 SHA256 必须能互相指向同一提交。
+- 任何新增能力都必须进入自动门禁或目标证据包，不能只写在说明文档中。
+
+## 当前已闭合基线
+
+以下范围可以作为当前商业基线继续复核，但不能扩大解释成完整最终商业级全平台闭合。
+
+- Godot 编辑器：TS 脚本槽位、Inspector exports、调试面板、Profile/Session、QuickJS VM 源码行暂停与变量快照已纳入门禁。
+- 微信：Godot WebGL direct、微信 JSVM、TS 业务归属、启动诊断、篮球场景人工复核已闭合。
+- 抖音：Godot WebGL direct、抖音 JSVM、TS 业务归属、启动诊断、篮球场景人工复核已闭合。
+- Windows：内嵌 QuickJS-ng、原生 runtime 产物、篮球场景人工复核已闭合；V8 目标证据已闭合但不改变默认后端。
+- Android：内嵌 QuickJS-ng、APK 真机复核已闭合；V8 目标证据已闭合但不改变默认后端。
+
+## 最终阻断项
+
+以下阻断项全部闭合后，才允许通知最终验收。
+
+| 阻断项 | 当前要求 | 严格闭合命令 |
+| --- | --- | --- |
+| `native-jsc-target-evidence` | iOS/macOS 必须提供 JavaScriptCore 目标构建、启动日志和 TS dispatch smoke 证据 | `npm.cmd run validate:native-jsc-target-evidence-closed` |
+| `native-target-platform-evidence` | iOS/macOS 必须提供默认 QuickJS-ng 原生目标设备或目标机运行证据 | `npm.cmd run validate:native-target-platform-evidence-closed` |
+| `ios-device-validation-required` | iOS 真实设备或受控 runner 必须完成导出、启动、日志诊断、输入和 TS 业务链路复核 | `npm.cmd run validate:commercial-final-closure` |
+| `macos-runner-validation-required` | macOS 目标机或 runner 必须完成导出、启动、日志诊断和 TS 业务链路复核 | `npm.cmd run validate:commercial-final-closure` |
+
+## 后续执行原则
+
+- 先补证据采集和自动门禁，再补人工验收文档。
+- 先在真实目标环境生成证据，再更新最终状态报告。
+- 只要最终报告仍有阻断项，就只报告阻断和下一步，不通知最终验收。
+- 所有新增文档使用中文；英文术语只保留 API、命令、后端名称和平台名称。
+- 不能为了短期展示绕过 Godot 引擎事件链、绕过 TS 业务归属、绕过 C++ dispatcher 或静默降级 runtime backend。

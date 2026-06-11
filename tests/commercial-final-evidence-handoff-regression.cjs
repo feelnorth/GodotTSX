@@ -84,7 +84,6 @@ assert.equal(handoff.finalFullPlatformCommercialClosed, false);
 assert.equal(handoff.claimBoundary.finalClaimAllowed, false);
 assert.match(handoff.claimBoundary.reason, /阻断项/);
 assert.deepEqual(handoff.blockerIds, [
-  "native-v8-target-evidence",
   "native-jsc-target-evidence",
   "native-target-platform-evidence",
 ]);
@@ -110,15 +109,24 @@ assert.deepEqual(
     "final-commercial-closure",
   ],
 );
+const v8NextActionGroup = handoff.nextActionPlan.groups.find(group => group.id === "native-v8-target-evidence");
+assert.equal(v8NextActionGroup.status, "closed");
+assert.deepEqual(v8NextActionGroup.missingEvidence, []);
 assert.ok(
-  handoff.nextActionPlan.groups
-    .find(group => group.id === "native-v8-target-evidence")
-    .steps.some(step => step.kind === "manual-evidence" && /授权 Android 设备/.test(step.description)),
-  "handoff nextActionPlan must expose Android authorization as a manual evidence requirement.",
+  v8NextActionGroup.steps.some(step => step.kind === "run-command" && step.command === "npm run validate:native-v8-target-evidence-closed"),
+  "closed V8 target group must keep the strict validation command.",
+);
+assert.ok(
+  !v8NextActionGroup.steps.some(step => step.kind === "manual-evidence"),
+  "closed V8 target group must not ask for manual Android or Windows evidence.",
 );
 assert.ok(
   !handoff.manualEvidenceBoundaries.some(item => item.id === "native-runtime-backend-dependencies"),
   "handoff must not keep native runtime dependencies as manual evidence when Puerts backend-v8 and JSC dependency gates are closed.",
+);
+assert.ok(
+  !handoff.manualEvidenceBoundaries.some(item => item.id === "native-v8-target-evidence"),
+  "handoff must not keep native V8 target evidence as manual evidence after V8 target evidence is closed.",
 );
 const dependencyNextActionGroup = handoff.nextActionPlan.groups.find(group => group.id === "native-runtime-backend-dependencies");
 assert.equal(dependencyNextActionGroup.status, "closed");
@@ -157,34 +165,8 @@ for (const command of commercialLocalGate.coveredCommands) {
   assert.match(markdown, new RegExp(escapeRegExp(command)), `handoff markdown must disclose covered command ${command}`);
 }
 
-assertBoundary("native-v8-target-evidence", {
-  inputs: ["JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR"],
-  platforms: ["windows", "android"],
-  commands: ["npm run collect:native-v8-windows-target-evidence", "npm run collect:native-v8-android-device-evidence"],
-  text: /sourceAudit|TS dispatch smoke|basketball-shoot|BasketballController\.onPointerPressed/,
-});
-const v8Boundary = handoff.manualEvidenceBoundaries.find(item => item.id === "native-v8-target-evidence");
-assert.equal(
-  v8Boundary.bootstrap.targetEvidence.androidDeviceDiagnostics.path,
-  ".generated-checks/native-v8-target-evidence/input/_diagnostics/android-device-diagnostics.json",
-);
-assert.equal(v8Boundary.bootstrap.targetEvidence.androidDeviceDiagnostics.exists, true);
-assert.equal(v8Boundary.bootstrap.targetEvidence.androidDeviceDiagnostics.reason, "no_authorized_android_device");
-assert.equal(v8Boundary.bootstrap.targetEvidence.puertsBackend.ready, true);
-assert.equal(v8Boundary.bootstrap.targetEvidence.puertsBackend.provider, "puerts-backend-v8");
-assert.equal(v8Boundary.bootstrap.targetEvidence.puertsBackend.version, "13.6.233.17");
-assert.equal(v8Boundary.bootstrap.targetEvidence.puertsBackend.noManualIncludeLibRequired, true);
-assert.match(v8Boundary.bootstrap.targetEvidence.puertsBackend.backendRoot, /\.third_party_cache[\\/]puerts-backend-v8[\\/]v8_13\.6\.233\.17/);
-assert.match(markdown, /android-device-diagnostics\.json/);
-assert.match(markdown, /Puerts backend-v8/);
-assert.match(markdown, /noManualIncludeLibRequired=true/);
-assertV8TargetBootstrapSummary();
-assertAndroidV8StagingSummary();
-assertPreflightSuggestion("native-v8-target-evidence", {
-  input: "JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR",
-  expectedEvidenceFiles: ["windows.json", "android.json"],
-  missingEvidenceFiles: ["android.json"],
-});
+assert.match(markdown, /bootstrap:puerts-v8-backend/);
+assert.match(markdown, /validate:native-v8-target-evidence-closed/);
 assertBoundary("native-jsc-target-evidence", {
   inputs: ["JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR"],
   platforms: ["ios", "macos"],
@@ -239,21 +221,16 @@ assert.match(markdown, /native-v8-target-evidence/);
 assert.match(markdown, /native-jsc-target-evidence/);
 assert.match(markdown, /native-target-platform-evidence/);
 assert.match(markdown, /doctor 摘要/);
-assert.match(markdown, /Android runtime/);
-assert.match(markdown, /targetArchitecture=arm64-v8a/);
-assert.match(markdown, /授权 Android 设备/);
 assert.match(markdown, /投递目录状态/);
-assert.match(markdown, /windows\.json, android\.json/);
 assert.match(markdown, /inputs-configured/);
 assert.match(markdown, /下一步执行计划/);
 assert.match(markdown, /final-evidence-next-actions\.ps1/);
 assert.match(markdown, /sourceAudit\.collectedBy/);
 assert.match(markdown, /sourceAudit\.collectorCommand/);
-assert.match(markdown, /node tools\/native-v8-target-evidence\/collect-evidence\.cjs/);
 assert.match(markdown, /node tools\/native-jsc-target-evidence\/collect-evidence\.cjs/);
 assert.match(markdown, /node tools\/native-target-platform-evidence\/collect-evidence\.cjs/);
 assert.match(markdown, /sourceAudit\.startupLogSha256/);
-assert.match(markdown, /native-v8-target-evidence -> manual-evidence/);
+assert.match(markdown, /native-v8-target-evidence -> closed/);
 assert.doesNotMatch(markdown, /\| \|$/m, "handoff markdown tables must not render trailing empty columns.");
 
 console.log("Commercial final evidence handoff regression passed.");
@@ -318,34 +295,6 @@ function assertDependencyBootstrapSummary() {
     "dependency bootstrap summary must expose Android arm64 V8 status.",
   );
   assert.ok(Array.isArray(boundary.bootstrap.missingExternalEvidence));
-}
-
-function assertV8TargetBootstrapSummary() {
-  const boundary = handoff.manualEvidenceBoundaries.find(item => item.id === "native-v8-target-evidence");
-  assert.ok(boundary.bootstrap, "V8 target boundary must include bootstrap summary.");
-  assert.ok(boundary.bootstrap.targetEvidence, "V8 target bootstrap summary must include target evidence.");
-  assert.equal(typeof boundary.bootstrap.targetEvidence.androidApk.exists, "boolean");
-  assert.equal(typeof boundary.bootstrap.targetEvidence.androidRuntimeArtifact.exists, "boolean");
-  assert.equal(typeof boundary.bootstrap.targetEvidence.windowsRuntimeArtifact.exists, "boolean");
-  assert.ok(Array.isArray(boundary.bootstrap.targetEvidence.authorizedAndroidDevices));
-  assert.ok(boundary.bootstrap.targetEvidence.adbDeviceState, "V8 target bootstrap summary must include adb device state.");
-  assert.match(boundary.bootstrap.targetEvidence.adbDeviceState.status, /^(authorized|unauthorized|offline|other-state|no-devices|adb-unavailable)$/);
-  assert.ok(boundary.bootstrap.targetEvidence.adbDeviceState.recommendation.includes("Android"));
-}
-
-function assertAndroidV8StagingSummary() {
-  const boundary = handoff.manualEvidenceBoundaries.find(item => item.id === "native-v8-target-evidence");
-  const staging = boundary.bootstrap.targetEvidence.androidV8Staging;
-  assert.ok(staging, "V8 target handoff must expose Android V8 staging summary.");
-  assert.equal(staging.stagingProjectReady, true);
-  assert.equal(staging.apkRuntimeEntry.path, "lib/arm64-v8a/libjsbradge_runtime.so");
-  assert.equal(staging.apkRuntimeEntry.exists, true);
-  assert.equal(staging.apkRuntimeEntry.matchesRuntimeArtifact, true);
-  assert.deepEqual(staging.remainingEvidence, ["target-launch-log", "ts-dispatch-smoke"]);
-  assert.match(markdown, /Android V8 staging ready/);
-  assert.match(markdown, /APK runtime entry/);
-  assert.match(markdown, /matchesRuntimeArtifact=true/);
-  assert.match(markdown, /target-launch-log/);
 }
 
 function writeTargetDiagnosticsFixtures(options) {

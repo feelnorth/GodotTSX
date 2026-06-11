@@ -1,6 +1,6 @@
 # Superpowers 剩余开放计划状态台账
 
-更新时间：2026-06-09
+更新时间：2026-06-12
 
 ## 口径
 
@@ -11,15 +11,16 @@
 
 当前无可继续收敛计划。剩余开放计划全部属于外部证据阻断。
 
-最终商业级闭合仍以 `npm run validate:commercial-final-closure` 为准。当前严格闭合阻断为 V8/JSC 依赖、V8 Windows/Android 目标证据、JSC iOS/macOS 目标证据、iOS/macOS 平台目标证据。
+最终商业级闭合仍以 `npm run validate:commercial-final-closure` 为准。当前 V8 Windows/Android 目标证据已闭合；严格闭合阻断为 JavaScriptCore iOS/macOS 目标证据、iOS/macOS 默认原生目标平台证据、iOS 真实设备验收和 macOS 目标机或 runner 验收。
 
 ## 剩余开放计划
 
 | 计划文件 | 当前分类 | 处理口径 |
 | --- | --- | --- |
-| `2026-06-01-godot-embedded-js-runtime.md` | 外部证据阻断 | 涉及编辑器/Windows/Android/iOS、V8、JavaScriptCore、小游戏宿主 VM 的总方案。QuickJS-ng 与小游戏宿主 VM 已有门禁，但 iOS/macOS、V8/JSC 目标证据未闭合前不能整份完成。 |
+| `2026-06-01-godot-embedded-js-runtime.md` | 外部证据阻断 | 涉及编辑器/Windows/Android/iOS、V8、JavaScriptCore、小游戏宿主 VM 的总方案。QuickJS-ng、V8 Windows/Android 目标证据与小游戏宿主 VM 已有门禁，但 JavaScriptCore iOS/macOS 目标证据和 iOS/macOS 默认原生目标证据未闭合前不能整份完成。 |
 | `2026-06-01-godot-ts-script-language.md` | 外部证据阻断 | Level 2 原生脚本挂载链路已有门禁，但计划包含 iOS/macOS runner 和更广平台验收。先保持开放，避免把平台证据缺口写成完成。 |
 | `2026-06-02-douyin-renderer-runtime-evidence.md` | 外部证据阻断 | 该计划明确要求真实抖音 IDE/真机 runtime 证据。没有 `DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE` 时只能生成 blocked 报告，不能用静态包校验冒充 runtime 通过。 |
+| `2026-06-12-final-commercial-grade-closure.md` | 外部证据阻断 | 中文最终商业目标和 Apple 证据采集器门禁已补齐；最终闭合仍等待 JavaScriptCore iOS/macOS 目标证据、iOS 默认原生目标证据和 macOS 默认原生目标证据。 |
 
 ## 当前已闭合计划状态
 
@@ -50,7 +51,7 @@
 
 当前不能声明最终全平台商业闭合的边界：
 
-- V8/JSC 依赖和目标运行证据。
+- JavaScriptCore iOS/macOS 目标运行证据。
 - iOS 目标运行证据。
 - macOS 目标运行证据。
 

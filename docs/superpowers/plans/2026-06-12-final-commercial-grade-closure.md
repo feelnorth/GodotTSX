@@ -1,0 +1,93 @@
+# 最终商业级闭合实施计划
+
+> 给执行者：必须按 Superpowers 流程执行；每个任务都要有当前命令输出、目标证据或报告文件支撑，不能用阶段性通过替代最终闭合。
+
+## 商业目标
+
+本计划把 JsBradge 重新收束到一个目标：做成对标 Puerts/GodotJS 的最终商业级方案。
+
+目标边界如下：
+
+- TypeScript 是游戏业务主语言，可以挂载到 Godot 节点并驱动生命周期、输入、触发器、资源、场景和调试事件。
+- Godot 持有渲染、物理、输入、场景和资源生命周期；平台层只做宿主适配、资源装载、生命周期转发、日志诊断和发布包契约。
+- 微信、抖音走宿主 JS 引擎与 Godot WebGL direct，不允许小游戏侧接管游戏业务绘制或输入业务状态。
+- 编辑器、Windows、Android、iOS、macOS 走内嵌 JS 引擎；QuickJS-ng 是当前默认原生后端，V8 与 JavaScriptCore 只有在目标运行证据闭合后才能作为商业可选后端声明。
+- 原生与编辑器商业主路径为 `TS -> Native JS Runtime -> C++ Godot PAPI Dispatcher -> Godot`。
+- 最终验收通知只允许在 `validate:commercial-final-closure` 通过且最终报告显示 `finalFullPlatformCommercialClosed=true` 后发出。
+
+## 架构口径
+
+当前微信、抖音、Godot 编辑器、Windows、Android 只属于当前商业基线。最终商业级闭合还需要 Apple 目标平台证据：
+
+- JavaScriptCore iOS/macOS 目标构建、启动日志和 TS dispatch smoke。
+- QuickJS-ng iOS/macOS 默认原生目标构建、启动日志和 TS dispatch smoke。
+- iOS 真实设备或受控 runner 的人工复核记录。
+- macOS 目标机或 runner 的人工复核记录。
+
+## 执行任务
+
+- [x] 任务 1：重置中文商业目标与门禁
+  - 新增 `docs/project/final-commercial-goal.md`，明确最终商业目标、当前基线和阻断项。
+  - 新增 `tests/final-commercial-goal-regression.cjs`，禁止最终目标文档出现英文模板、临时完成口径或过早最终验收声明。
+  - 将 `npm.cmd run test:final-commercial-goal` 接入 `npm.cmd run test:commercial`。
+  - 本任务完成后必须运行：
+
+```powershell
+npm.cmd run test:final-commercial-goal
+npm.cmd run test:commercial-final-current-state
+```
+
+- [x] 任务 2：补齐 Apple 目标证据采集准备
+  - 检查 `tools/native-jsc-target-evidence/collect-ios-target-evidence.cjs`、`tools/native-jsc-target-evidence/collect-macos-target-evidence.cjs`、`tools/native-target-platform-evidence/collect-ios-target-evidence.cjs`、`tools/native-target-platform-evidence/collect-macos-target-evidence.cjs` 是否能拒绝错误 artifact、错误后端、错误架构和缺失 TS dispatch smoke。
+  - 检查 `docs/project/commercial-final-evidence-runbook.md` 是否能让 macOS/iOS 执行者按命令采集证据。
+  - 本任务完成后必须运行：
+
+```powershell
+npm.cmd run test:native-jsc-target-evidence
+npm.cmd run test:native-target-platform-evidence
+npm.cmd run test:commercial-final-evidence-runbook
+```
+
+  - 2026-06-12 已在 Windows 工作区执行以上三组门禁；结果均通过。该结论只说明采集器、严格校验器和中文执行手册可复验，不代表 iOS/macOS 目标证据已经存在。
+
+- [ ] 任务 3：闭合 JavaScriptCore iOS/macOS 目标证据
+  - 在 Apple 目标环境构建 JavaScriptCore 后端产物。
+  - 采集 iOS 与 macOS 启动日志，日志必须包含 `runtimeBackend=javascriptcore` 和 `runtimeKind=embedded-js`。
+  - 采集 TS dispatch smoke，必须证明 `basketball-shoot` 进入 `BasketballController.onPointerPressed`。
+  - 本任务完成后必须运行：
+
+```powershell
+npm.cmd run collect:native-jsc-ios-target-evidence
+npm.cmd run collect:native-jsc-macos-target-evidence
+npm.cmd run collect:native-jsc-target-evidence
+npm.cmd run validate:native-jsc-target-evidence-closed
+```
+
+- [ ] 任务 4：闭合 iOS/macOS 默认原生目标证据
+  - 在 Apple 目标环境构建默认 QuickJS-ng 原生 runtime 产物。
+  - 采集 iOS 与 macOS 启动日志，日志必须包含 `runtimeBackend=quickjs-ng` 和 `runtimeKind=embedded-js`。
+  - 采集 TS dispatch smoke，必须证明 `basketball-shoot` 进入 `BasketballController.onPointerPressed`。
+  - 本任务完成后必须运行：
+
+```powershell
+npm.cmd run collect:native-target-ios-evidence
+npm.cmd run collect:native-target-macos-evidence
+npm.cmd run collect:native-target-platform-evidence
+npm.cmd run validate:native-target-platform-evidence-closed
+```
+
+- [ ] 任务 5：最终闭合门禁、提交与验收通知
+  - 重新生成最终商业报告、阻断诊断和证据交接包。
+  - 确认最终报告中的 `git.commit` 等于当前 `HEAD`。
+  - 确认 `finalFullPlatformCommercialClosed=true` 且 `finalBlockers=[]`。
+  - 本任务完成后必须运行：
+
+```powershell
+npm.cmd run test:commercial
+npm.cmd run test:commercial-final-current-state
+npm.cmd run validate:commercial-final-evidence-package
+npm.cmd run validate:commercial-final-closure
+git status --short --branch
+```
+
+只有任务 5 的全部命令通过后，才允许通知最终验收。
