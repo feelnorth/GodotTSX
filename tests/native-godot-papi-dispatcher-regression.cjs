@@ -110,11 +110,14 @@ function read(relativePath) {
 
 function operationRoutePattern(operation) {
   const escaped = escapeRegExp(operation);
+  const routeExpression = String.raw`[A-Za-z_]\w*(?:\s*(?:\.|->)\s*[A-Za-z_]\w*)*`;
 
   return new RegExp([
-    `\\bop\\s*==\\s*"${escaped}"`,
-    `"${escaped}"\\s*==\\s*\\bop`,
+    `${routeExpression}\\s*==\\s*"${escaped}"`,
+    `"${escaped}"\\s*==\\s*${routeExpression}`,
     `\\[\\s*"${escaped}"\\s*\\]`,
+    `\\.insert\\s*\\(\\s*"${escaped}"`,
+    `\\.set\\s*\\(\\s*"${escaped}"`,
     `\\{\\s*"${escaped}"\\s*,`,
   ].join("|"));
 }
