@@ -6,7 +6,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
-const languageSource = fs.readFileSync(path.join(root, "native/jsbradge_runtime/src/jsbradge_script_language.cpp"), "utf8");
+const languageSource = fs.readFileSync(path.join(root, "native/jsbradge_runtime/godot/jsbradge_script_language.cpp"), "utf8");
 
 assert.match(languageSource, /make_completion_option/);
 assert.match(languageSource, /@jsbradge class/);

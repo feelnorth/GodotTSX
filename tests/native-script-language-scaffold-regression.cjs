@@ -38,25 +38,25 @@ for (const [className, requiredMethods] of Object.entries({
 }
 
 const expectedFiles = [
-  "native/jsbradge_runtime/src/jsbradge_script_metadata.h",
-  "native/jsbradge_runtime/src/jsbradge_script_metadata.cpp",
-  "native/jsbradge_runtime/src/jsbradge_script_language.h",
-  "native/jsbradge_runtime/src/jsbradge_script_language.cpp",
-  "native/jsbradge_runtime/src/jsbradge_script.h",
-  "native/jsbradge_runtime/src/jsbradge_script.cpp",
-  "native/jsbradge_runtime/src/jsbradge_script_instance.h",
-  "native/jsbradge_runtime/src/jsbradge_script_instance.cpp",
-  "native/jsbradge_runtime/src/jsbradge_script_resource_loader.h",
-  "native/jsbradge_runtime/src/jsbradge_script_resource_loader.cpp",
-  "native/jsbradge_runtime/src/jsbradge_script_resource_saver.h",
-  "native/jsbradge_runtime/src/jsbradge_script_resource_saver.cpp",
+  "native/jsbradge_runtime/godot/jsbradge_script_metadata.h",
+  "native/jsbradge_runtime/godot/jsbradge_script_metadata.cpp",
+  "native/jsbradge_runtime/godot/jsbradge_script_language.h",
+  "native/jsbradge_runtime/godot/jsbradge_script_language.cpp",
+  "native/jsbradge_runtime/godot/jsbradge_script.h",
+  "native/jsbradge_runtime/godot/jsbradge_script.cpp",
+  "native/jsbradge_runtime/godot/jsbradge_script_instance.h",
+  "native/jsbradge_runtime/godot/jsbradge_script_instance.cpp",
+  "native/jsbradge_runtime/godot/jsbradge_script_resource_loader.h",
+  "native/jsbradge_runtime/godot/jsbradge_script_resource_loader.cpp",
+  "native/jsbradge_runtime/godot/jsbradge_script_resource_saver.h",
+  "native/jsbradge_runtime/godot/jsbradge_script_resource_saver.cpp",
 ];
 
 for (const relativePath of expectedFiles) {
   assert.ok(fs.existsSync(path.join(root, relativePath)), `${relativePath} is required.`);
 }
 
-const registerTypes = fs.readFileSync(path.join(root, "native/jsbradge_runtime/src/register_types.cpp"), "utf8");
+const registerTypes = fs.readFileSync(path.join(root, "native/jsbradge_runtime/godot/register_types.cpp"), "utf8");
 assert.match(registerTypes, /JsBradgeScriptLanguage::get_or_create_singleton/);
 assert.match(registerTypes, /JsBradgeScriptLanguage::delete_singleton/);
 assert.match(registerTypes, /ResourceLoader::get_singleton\(\)->add_resource_format_loader/);
@@ -69,8 +69,8 @@ assert.match(registerTypes, /ClassDB::register_class<JsBradgeScriptResourceLoade
 assert.match(registerTypes, /ClassDB::register_class<JsBradgeScriptResourceSaver>/);
 assert.doesNotMatch(registerTypes, /JsScriptComponent/);
 
-const scriptLanguage = fs.readFileSync(path.join(root, "native/jsbradge_runtime/src/jsbradge_script_language.cpp"), "utf8");
-const scriptLanguageHeader = fs.readFileSync(path.join(root, "native/jsbradge_runtime/src/jsbradge_script_language.h"), "utf8");
+const scriptLanguage = fs.readFileSync(path.join(root, "native/jsbradge_runtime/godot/jsbradge_script_language.cpp"), "utf8");
+const scriptLanguageHeader = fs.readFileSync(path.join(root, "native/jsbradge_runtime/godot/jsbradge_script_language.h"), "utf8");
 for (const method of requiredMethodNames("ScriptLanguageExtension")) {
   assert.match(`${scriptLanguageHeader}\n${scriptLanguage}`, new RegExp(`JsBradgeScriptLanguage::${method}\\b|\\b${method}\\([^;]*override;`), `JsBradgeScriptLanguage must override ${method}.`);
 }
@@ -112,8 +112,8 @@ assert.match(scriptLanguage, /PackedStringArray JsBradgeScriptLanguage::_get_res
 assert.match(scriptLanguage, /words\.push_back\("class"\)/);
 assert.match(scriptLanguage, /words\.push_back\("function"\)/);
 
-const scriptResource = fs.readFileSync(path.join(root, "native/jsbradge_runtime/src/jsbradge_script.cpp"), "utf8");
-const scriptResourceHeader = fs.readFileSync(path.join(root, "native/jsbradge_runtime/src/jsbradge_script.h"), "utf8");
+const scriptResource = fs.readFileSync(path.join(root, "native/jsbradge_runtime/godot/jsbradge_script.cpp"), "utf8");
+const scriptResourceHeader = fs.readFileSync(path.join(root, "native/jsbradge_runtime/godot/jsbradge_script.h"), "utf8");
 for (const method of requiredMethodNames("ScriptExtension")) {
   assert.match(`${scriptResourceHeader}\n${scriptResource}`, new RegExp(`JsBradgeScript::${method}\\b|\\b${method}\\([^;]*override;`), `JsBradgeScript must override ${method}.`);
 }
@@ -125,7 +125,7 @@ assert.match(scriptResource, /_instance_create/);
 assert.match(scriptResource, /JsBradgeScriptInstance::create/);
 assert.doesNotMatch(scriptResource, /JsScriptComponent/);
 
-const scriptInstance = fs.readFileSync(path.join(root, "native/jsbradge_runtime/src/jsbradge_script_instance.cpp"), "utf8");
+const scriptInstance = fs.readFileSync(path.join(root, "native/jsbradge_runtime/godot/jsbradge_script_instance.cpp"), "utf8");
 assert.match(scriptInstance, /GDExtensionScriptInstanceInfo3/);
 assert.match(scriptInstance, /script_instance_create3/);
 assert.match(scriptInstance, /object_set_script_instance/);
@@ -157,13 +157,13 @@ const runtimeHeaderCommercial = fs.readFileSync(path.join(root, "native/jsbradge
 assert.match(runtimeHeaderCommercial, /commercial_script_diagnostics/);
 assert.match(runtimeSource, /commercialScriptDiagnostics/);
 
-const loader = fs.readFileSync(path.join(root, "native/jsbradge_runtime/src/jsbradge_script_resource_loader.cpp"), "utf8");
+const loader = fs.readFileSync(path.join(root, "native/jsbradge_runtime/godot/jsbradge_script_resource_loader.cpp"), "utf8");
 assert.match(loader, /_get_recognized_extensions/);
 assert.match(loader, /FileAccess::open/);
 assert.match(loader, /Ref<JsBradgeScript>/);
 assert.match(loader, /set_source_path/);
 
-const saver = fs.readFileSync(path.join(root, "native/jsbradge_runtime/src/jsbradge_script_resource_saver.cpp"), "utf8");
+const saver = fs.readFileSync(path.join(root, "native/jsbradge_runtime/godot/jsbradge_script_resource_saver.cpp"), "utf8");
 assert.match(saver, /_get_recognized_extensions/);
 assert.match(saver, /_recognize_path/);
 assert.match(saver, /FileAccess::open/);

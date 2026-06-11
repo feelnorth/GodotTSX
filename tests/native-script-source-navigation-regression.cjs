@@ -6,8 +6,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
-const scriptHeader = fs.readFileSync(path.join(root, "native/jsbradge_runtime/src/jsbradge_script.h"), "utf8");
-const scriptSource = fs.readFileSync(path.join(root, "native/jsbradge_runtime/src/jsbradge_script.cpp"), "utf8");
+const scriptHeader = fs.readFileSync(path.join(root, "native/jsbradge_runtime/godot/jsbradge_script.h"), "utf8");
+const scriptSource = fs.readFileSync(path.join(root, "native/jsbradge_runtime/godot/jsbradge_script.cpp"), "utf8");
 
 assert.match(scriptHeader, /get_source_member_lines/);
 assert.match(scriptSource, /collect_source_member_lines/);

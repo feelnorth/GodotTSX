@@ -9,8 +9,8 @@ const gdextensionPath = path.join(root, "godot-js-bridge-demo", "addons", "jsbra
 for (const relativePath of [
   "README.md",
   "SConstruct",
-  "src/register_types.cpp",
-  "src/register_types.h",
+  "godot/register_types.cpp",
+  "godot/register_types.h",
   "src/jsbradge_runtime.cpp",
   "src/jsbradge_runtime.h",
   "backends/quickjs/quickjs_runtime.cpp",

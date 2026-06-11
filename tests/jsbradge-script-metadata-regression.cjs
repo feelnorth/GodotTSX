@@ -90,8 +90,8 @@ assert.throws(
   /jsbradge_exports_invalid/,
 );
 
-const nativeHeader = fs.readFileSync(path.join(root, "native/jsbradge_runtime/src/jsbradge_script_metadata.h"), "utf8");
-const nativeSource = fs.readFileSync(path.join(root, "native/jsbradge_runtime/src/jsbradge_script_metadata.cpp"), "utf8");
+const nativeHeader = fs.readFileSync(path.join(root, "native/jsbradge_runtime/godot/jsbradge_script_metadata.h"), "utf8");
+const nativeSource = fs.readFileSync(path.join(root, "native/jsbradge_runtime/godot/jsbradge_script_metadata.cpp"), "utf8");
 assert.match(nativeHeader, /struct JsBradgeScriptMetadata/);
 assert.match(nativeHeader, /class_name/);
 assert.match(nativeHeader, /bundle_manifest_path/);

@@ -6,13 +6,13 @@ CORE_SOURCES = [
 ]
 
 GODOT_SOURCES = [
-    "src/register_types.cpp",
-    "src/jsbradge_script.cpp",
-    "src/jsbradge_script_instance.cpp",
-    "src/jsbradge_script_language.cpp",
-    "src/jsbradge_script_metadata.cpp",
-    "src/jsbradge_script_resource_loader.cpp",
-    "src/jsbradge_script_resource_saver.cpp",
+    "godot/register_types.cpp",
+    "godot/jsbradge_script.cpp",
+    "godot/jsbradge_script_instance.cpp",
+    "godot/jsbradge_script_language.cpp",
+    "godot/jsbradge_script_metadata.cpp",
+    "godot/jsbradge_script_resource_loader.cpp",
+    "godot/jsbradge_script_resource_saver.cpp",
 ]
 
 BACKEND_SOURCES = [
@@ -36,6 +36,7 @@ def get_runtime_sources():
 def get_include_dirs():
     return [
         "src",
+        "godot",
         "backends/quickjs",
         "backends/v8",
         "backends/javascriptcore",

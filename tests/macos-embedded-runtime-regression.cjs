@@ -10,6 +10,7 @@ const gdextension = fs.readFileSync(
   "utf8",
 );
 const sconstruct = fs.readFileSync(path.join(root, "native", "jsbradge_runtime", "SConstruct"), "utf8");
+const outputPaths = fs.readFileSync(path.join(root, "native", "jsbradge_runtime", "build", "scons", "output_paths.py"), "utf8");
 const macosRunner = fs.readFileSync(path.join(root, "tests", "run-godot-macos-embedded-export.cjs"), "utf8");
 const packageJson = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
 
@@ -26,8 +27,10 @@ assert.equal(macosPreset.export_path, "\"build/macos-embedded-js/JsBradge.zip\""
 assert.match(gdextension, /macos\.debug\s*=\s*"res:\/\/addons\/jsbradge_runtime\/bin\/macos\/debug\/libjsbradge_runtime\.dylib"/);
 assert.match(gdextension, /macos\.release\s*=\s*"res:\/\/addons\/jsbradge_runtime\/bin\/macos\/release\/libjsbradge_runtime\.dylib"/);
 assert.match(sconstruct, /str\(platform_name\) == "macos"/);
-assert.match(sconstruct, /libjsbradge_runtime/);
-assert.match(sconstruct, /env\.SharedLibrary\(target=target_path, source=sources\)/);
+assert.match(outputPaths, /str\(platform_name\) == "macos"/);
+assert.match(outputPaths, /libjsbradge_runtime/);
+assert.match(sconstruct, /env\.SharedLibrary\(/);
+assert.match(sconstruct, /runtime_output_path\(platform_name, arch_name, target_name, runtime_variant, env\)/);
 
 assert.equal(packageJson.scripts["test:godot-macos-embedded-export"], "node tests/run-godot-macos-embedded-export.cjs");
 assert.equal(packageJson.scripts["test:macos-embedded-runtime"], "node tests/macos-embedded-runtime-regression.cjs");
