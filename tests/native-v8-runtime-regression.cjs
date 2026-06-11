@@ -7,11 +7,13 @@ const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
 const runtimeDir = path.join(root, "native", "jsbradge_runtime");
-const header = read("src/v8_runtime.h");
-const source = read("src/v8_runtime.cpp");
+const header = read("backends/v8/v8_runtime.h");
+const source = read("backends/v8/v8_runtime.cpp");
 const runtimeHeader = read("src/jsbradge_runtime.h");
 const runtimeSource = read("src/jsbradge_runtime.cpp");
 const sconstruct = fs.readFileSync(path.join(runtimeDir, "SConstruct"), "utf8");
+const v8Backend = fs.readFileSync(path.join(runtimeDir, "build", "scons", "v8_backend.py"), "utf8");
+const outputPaths = fs.readFileSync(path.join(runtimeDir, "build", "scons", "output_paths.py"), "utf8");
 const packageJson = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
 
 assert.equal(packageJson.scripts["test:native-v8-runtime"], "node tests/native-v8-runtime-regression.cjs");
@@ -58,27 +60,29 @@ assert.match(runtimeSource, /backend_selection_error = "";\s*return &v8_backend/
 assert.doesNotMatch(runtimeSource, /v8_backend\.get_error_code\(\)/);
 assert.match(runtimeSource, /test:native-v8-runtime/);
 
-assert.match(sconstruct, /v8_include_dir/);
-assert.match(sconstruct, /v8_lib_dir/);
-assert.match(sconstruct, /v8_libs/);
-assert.match(sconstruct, /v8_backend_root/);
-assert.match(sconstruct, /JSBRADGE_V8_BACKEND_ROOT/);
-assert.match(sconstruct, /Inc/);
-assert.match(sconstruct, /Lib/);
-assert.match(sconstruct, /Win64/);
-assert.match(sconstruct, /arm64-v8a/);
-assert.match(sconstruct, /wee8/);
-assert.match(sconstruct, /V8_136_OR_NEWER/);
-assert.match(sconstruct, /JSBRADGE_WITH_V8/);
-assert.match(sconstruct, /CPPDEFINES/);
-assert.match(sconstruct, /LIBPATH/);
-assert.match(sconstruct, /LIBS/);
+assert.match(sconstruct, /configure_v8\(env, ARGUMENTS, platform_name, arch_name\)/);
+assert.match(v8Backend, /v8_include_dir/);
+assert.match(v8Backend, /v8_lib_dir/);
+assert.match(v8Backend, /v8_libs/);
+assert.match(v8Backend, /v8_backend_root/);
+assert.match(v8Backend, /JSBRADGE_V8_BACKEND_ROOT/);
+assert.match(v8Backend, /Inc/);
+assert.match(v8Backend, /Lib/);
+assert.match(v8Backend, /Win64/);
+assert.match(v8Backend, /arm64-v8a/);
+assert.match(v8Backend, /wee8/);
+assert.match(v8Backend, /V8_136_OR_NEWER/);
+assert.match(v8Backend, /JSBRADGE_WITH_V8/);
+assert.match(v8Backend, /CPPDEFINES/);
+assert.match(v8Backend, /LIBPATH/);
+assert.match(v8Backend, /LIBS/);
 assert.match(sconstruct, /runtime_variant/);
-assert.match(sconstruct, /configuration_dir/);
+assert.match(outputPaths, /configuration_dir/);
+assert.match(outputPaths, /variant = str\(runtime_variant or ""\)\.strip\(\)/);
 assert.match(
-  sconstruct,
-  /configuration_dir\s*=\s*configuration\s*\+\s*\("-"\s*\+\s*runtime_variant\s+if\s+runtime_variant\s+else\s+""\)/,
-  "SConstruct must support isolated runtime variant output directories for V8 builds.",
+  outputPaths,
+  /return configuration \+ \("-" \+ variant if variant else ""\)/,
+  "output_paths.py must support isolated runtime variant output directories for V8 builds.",
 );
 
 console.log("Native V8 runtime regression passed.");

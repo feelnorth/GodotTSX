@@ -16,9 +16,9 @@ GODOT_SOURCES = [
 ]
 
 BACKEND_SOURCES = [
-    "src/quickjs_runtime.cpp",
-    "src/v8_runtime.cpp",
-    "src/javascriptcore_runtime.cpp",
+    "backends/quickjs/quickjs_runtime.cpp",
+    "backends/v8/v8_runtime.cpp",
+    "backends/javascriptcore/javascriptcore_runtime.cpp",
 ]
 
 QUICKJS_THIRD_PARTY_SOURCES = [
@@ -36,5 +36,8 @@ def get_runtime_sources():
 def get_include_dirs():
     return [
         "src",
+        "backends/quickjs",
+        "backends/v8",
+        "backends/javascriptcore",
         QUICKJS_DIR,
     ]

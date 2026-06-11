@@ -8,8 +8,8 @@ const path = require("node:path");
 const root = path.resolve(__dirname, "..");
 const runtimeHeader = fs.readFileSync(path.join(root, "native/jsbradge_runtime/src/jsbradge_runtime.h"), "utf8");
 const runtimeSource = fs.readFileSync(path.join(root, "native/jsbradge_runtime/src/jsbradge_runtime.cpp"), "utf8");
-const quickjsHeader = fs.readFileSync(path.join(root, "native/jsbradge_runtime/src/quickjs_runtime.h"), "utf8");
-const quickjsSource = fs.readFileSync(path.join(root, "native/jsbradge_runtime/src/quickjs_runtime.cpp"), "utf8");
+const quickjsHeader = fs.readFileSync(path.join(root, "native/jsbradge_runtime/backends/quickjs/quickjs_runtime.h"), "utf8");
+const quickjsSource = fs.readFileSync(path.join(root, "native/jsbradge_runtime/backends/quickjs/quickjs_runtime.cpp"), "utf8");
 const packageJson = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
 const headlessValidation = fs.readFileSync(
   path.join(root, "godot-js-bridge-demo/tests/headless_native_runtime_stability_validation.gd"),

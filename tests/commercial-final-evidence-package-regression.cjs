@@ -104,7 +104,7 @@ function createFixtureEvidence() {
   fs.mkdirSync(path.join(dependencyRoot, "JavaScriptCore.framework", "Headers"), { recursive: true });
   createImplementationFixture(implementationRoot);
   createImplementationFixture(incompleteImplementationRoot);
-  fs.rmSync(path.join(incompleteImplementationRoot, "native", "jsbradge_runtime", "src", "javascriptcore_runtime.cpp"));
+  fs.rmSync(path.join(incompleteImplementationRoot, "native", "jsbradge_runtime", "backends", "javascriptcore", "javascriptcore_runtime.cpp"));
   fs.mkdirSync(v8EvidenceDir, { recursive: true });
   fs.mkdirSync(jscEvidenceDir, { recursive: true });
   fs.mkdirSync(targetEvidenceDir, { recursive: true });
@@ -257,6 +257,7 @@ writeCoffArchiveFixture(path.join(windowsV8LibDir, "v8.dll.lib"), 0x8664);
 function createImplementationFixture(implementationRoot) {
   const runtimeDir = path.join(implementationRoot, "native", "jsbradge_runtime");
   fs.mkdirSync(path.join(runtimeDir, "src"), { recursive: true });
+  fs.mkdirSync(path.join(runtimeDir, "build", "scons"), { recursive: true });
   writeJson(path.join(implementationRoot, "package.json"), {
     scripts: {
       "test:native-quickjs-runtime": "node fixture-quickjs-runtime-test.cjs",
@@ -308,12 +309,33 @@ function createImplementationFixture(implementationRoot) {
     ].join("\n"),
     "utf8",
   );
-  fs.writeFileSync(path.join(runtimeDir, "SConstruct"), "sources = Glob(\"src/*.cpp\")\n", "utf8");
+  fs.writeFileSync(
+    path.join(runtimeDir, "SConstruct"),
+    "from runtime_sources import get_runtime_sources\nsources = get_runtime_sources()\n",
+    "utf8",
+  );
+  fs.writeFileSync(
+    path.join(runtimeDir, "build", "scons", "runtime_sources.py"),
+    [
+      "BACKEND_SOURCES = [",
+      "    \"backends/quickjs/quickjs_runtime.cpp\",",
+      "    \"backends/v8/v8_runtime.cpp\",",
+      "    \"backends/javascriptcore/javascriptcore_runtime.cpp\",",
+      "]",
+      "",
+      "def get_runtime_sources():",
+      "    return BACKEND_SOURCES",
+      "",
+    ].join("\n"),
+    "utf8",
+  );
 }
 
 function writeBackendFixture(runtimeDir, options) {
+  const backendDir = backendDirForFileBase(options.fileBase);
+  fs.mkdirSync(path.join(runtimeDir, backendDir), { recursive: true });
   fs.writeFileSync(
-    path.join(runtimeDir, "src", `${options.fileBase}.h`),
+    path.join(runtimeDir, backendDir, `${options.fileBase}.h`),
     [
       "#pragma once",
       "class NativeJsRuntimeBackend {};",
@@ -327,7 +349,7 @@ function writeBackendFixture(runtimeDir, options) {
     "utf8",
   );
   fs.writeFileSync(
-    path.join(runtimeDir, "src", `${options.fileBase}.cpp`),
+    path.join(runtimeDir, backendDir, `${options.fileBase}.cpp`),
     [
       `#include "${options.fileBase}.h"`,
       `void ${options.adapterClass}::get_backend_descriptor() {}`,
@@ -337,6 +359,13 @@ function writeBackendFixture(runtimeDir, options) {
     ].join("\n"),
     "utf8",
   );
+}
+
+function backendDirForFileBase(fileBase) {
+  if (fileBase === "quickjs_runtime") return path.join("backends", "quickjs");
+  if (fileBase === "v8_runtime") return path.join("backends", "v8");
+  if (fileBase === "javascriptcore_runtime") return path.join("backends", "javascriptcore");
+  throw new Error(`Unsupported backend fixture: ${fileBase}`);
 }
 
 function v8Evidence(options) {

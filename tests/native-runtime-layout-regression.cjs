@@ -21,9 +21,9 @@ for (const relativePath of [
     "build/scons/output_paths.py",
     "build/scons/v8_backend.py",
     "src/jsbradge_runtime.cpp",
-    "src/quickjs_runtime.cpp",
-    "src/v8_runtime.cpp",
-    "src/javascriptcore_runtime.cpp",
+    "backends/quickjs/quickjs_runtime.cpp",
+    "backends/v8/v8_runtime.cpp",
+    "backends/javascriptcore/javascriptcore_runtime.cpp",
     "third_party/quickjs-ng/quickjs.c",
 ]) {
     assert.ok(fs.existsSync(path.join(runtimeRoot, relativePath)), `missing native runtime layout file: ${relativePath}`);

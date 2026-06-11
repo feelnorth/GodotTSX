@@ -13,8 +13,8 @@ for (const relativePath of [
   "src/register_types.h",
   "src/jsbradge_runtime.cpp",
   "src/jsbradge_runtime.h",
-  "src/quickjs_runtime.cpp",
-  "src/quickjs_runtime.h",
+  "backends/quickjs/quickjs_runtime.cpp",
+  "backends/quickjs/quickjs_runtime.h",
 ]) {
   assert.ok(fs.existsSync(path.join(nativeDir, relativePath)), `${relativePath} must exist`);
 }
@@ -30,7 +30,7 @@ assert.match(sconstruct, /default_godot_cpp_dir/);
 assert.match(sconstruct, /\.tools", "godot-cpp"/);
 assert.match(sconstruct, /SConscript\(os\.path\.join\(godot_cpp_dir, "SConstruct"\)\)/);
 
-const quickjsHeader = fs.readFileSync(path.join(nativeDir, "src", "quickjs_runtime.h"), "utf8");
+const quickjsHeader = fs.readFileSync(path.join(nativeDir, "backends", "quickjs", "quickjs_runtime.h"), "utf8");
 assert.match(quickjsHeader, /class QuickJsRuntime/);
 assert.match(quickjsHeader, /initialize/);
 assert.match(quickjsHeader, /evaluate/);

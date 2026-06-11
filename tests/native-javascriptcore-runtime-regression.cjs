@@ -7,8 +7,8 @@ const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
 const runtimeDir = path.join(root, "native", "jsbradge_runtime");
-const header = read("src/javascriptcore_runtime.h");
-const source = read("src/javascriptcore_runtime.cpp");
+const header = read("backends/javascriptcore/javascriptcore_runtime.h");
+const source = read("backends/javascriptcore/javascriptcore_runtime.cpp");
 const runtimeHeader = read("src/jsbradge_runtime.h");
 const runtimeSource = read("src/jsbradge_runtime.cpp");
 const sconstruct = fs.readFileSync(path.join(runtimeDir, "SConstruct"), "utf8");

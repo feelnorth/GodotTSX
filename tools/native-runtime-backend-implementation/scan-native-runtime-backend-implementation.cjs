@@ -37,8 +37,8 @@ function createReport() {
       engine: "quickjs-ng",
       displayName: "QuickJS-ng",
       adapterClass: "QuickJsRuntime",
-      header: "src/quickjs_runtime.h",
-      source: "src/quickjs_runtime.cpp",
+      header: "backends/quickjs/quickjs_runtime.h",
+      source: "backends/quickjs/quickjs_runtime.cpp",
       buildGate: "test:native-quickjs-runtime",
       expectedGateScript: "test:native-quickjs-runtime",
     }),
@@ -46,8 +46,8 @@ function createReport() {
       engine: "v8",
       displayName: "V8",
       adapterClass: "V8Runtime",
-      header: "src/v8_runtime.h",
-      source: "src/v8_runtime.cpp",
+      header: "backends/v8/v8_runtime.h",
+      source: "backends/v8/v8_runtime.cpp",
       buildGate: "test:native-v8-runtime",
       expectedGateScript: "test:native-v8-runtime",
     }),
@@ -55,8 +55,8 @@ function createReport() {
       engine: "javascriptcore",
       displayName: "JavaScriptCore",
       adapterClass: "JavaScriptCoreRuntime",
-      header: "src/javascriptcore_runtime.h",
-      source: "src/javascriptcore_runtime.cpp",
+      header: "backends/javascriptcore/javascriptcore_runtime.h",
+      source: "backends/javascriptcore/javascriptcore_runtime.cpp",
       buildGate: "manual:jsc-backend-implementation",
       expectedGateScript: "test:native-javascriptcore-runtime",
     }),
@@ -78,11 +78,13 @@ function inspectBackend(options) {
   const runtimeHeaderPath = path.join(implementationRoot, "native", "jsbradge_runtime", "src", "jsbradge_runtime.h");
   const runtimeSourcePath = path.join(implementationRoot, "native", "jsbradge_runtime", "src", "jsbradge_runtime.cpp");
   const sconstructPath = path.join(implementationRoot, "native", "jsbradge_runtime", "SConstruct");
+  const runtimeSourcesPath = path.join(implementationRoot, "native", "jsbradge_runtime", "build", "scons", "runtime_sources.py");
   const headerText = readIfExists(headerPath);
   const sourceText = readIfExists(sourcePath);
   const runtimeHeaderText = readIfExists(runtimeHeaderPath);
   const runtimeSourceText = readIfExists(runtimeSourcePath);
   const sconstructText = readIfExists(sconstructPath);
+  const runtimeSourcesText = readIfExists(runtimeSourcesPath);
   const combined = `${headerText}\n${sourceText}`;
   const runtimeCombined = `${runtimeHeaderText}\n${runtimeSourceText}`;
   const nativeInterface = /NativeJsRuntimeBackend/.test(combined) ? ["NativeJsRuntimeBackend"] : [];
@@ -106,7 +108,7 @@ function inspectBackend(options) {
   );
   const hasGate = Boolean(packageJson.scripts[options.expectedGateScript]);
   const selectorIntegration = inspectSelectorIntegration(options, runtimeHeaderText, runtimeSourceText, runtimeCombined);
-  const buildIntegration = inspectBuildIntegration(options, sconstructText);
+  const buildIntegration = inspectBuildIntegration(options, sconstructText, runtimeSourcesText);
   const unsupportedCapabilities = inspectUnsupportedCapabilities(sourceText);
   const hasSelectorIntegration = selectorIntegration.length >= 2;
   const hasBuildIntegration = buildIntegration.length > 0;
@@ -212,12 +214,17 @@ function inspectSelectorIntegration(options, runtimeHeaderText, runtimeSourceTex
   return evidence;
 }
 
-function inspectBuildIntegration(options, sconstructText) {
+function inspectBuildIntegration(options, sconstructText, runtimeSourcesText) {
   if (!sconstructText) return [];
+  const evidence = [];
   if (/Glob\(["']src\/\*\.cpp["']\)/.test(sconstructText) || sconstructText.includes(options.source)) {
-    return ["SConstruct"];
+    evidence.push("SConstruct");
   }
-  return [];
+  if (sconstructText.includes("runtime_sources") && runtimeSourcesText.includes(options.source)) {
+    evidence.push("SConstruct");
+    evidence.push("build/scons/runtime_sources.py");
+  }
+  return Array.from(new Set(evidence));
 }
 
 function renderMarkdown(model) {
