@@ -37,6 +37,12 @@ for (const [id, manifestPath, expectedEngine] of [
   assert.equal(manifest.commercialManifest.godot.dispatcher.contract, "jsbradge-papi-dispatch-v1");
   assert.equal(manifest.commercialManifest.godot.dispatcher.owner, "godot-web-wasm");
   assert.equal(manifest.commercialManifest.godot.dispatcher.gdscriptSemanticFallbackAllowed, false);
+  assert.deepEqual(manifest.commercialManifest.godot.dispatcher.requiredSmoke, {
+    op: "papi.node.get",
+    target: "BasketballController",
+    dispatcherBackend: "web-wasm-cpp",
+    result: "ok",
+  });
   assert.equal(manifest.commercialManifest.renderStrategy.mode, "godot-webgl-direct");
   assert.equal(manifest.commercialManifest.renderStrategy.godotRendererExpected, true);
   assert.equal(manifest.commercialManifest.renderStrategy.hostVisualBusinessLogicForbidden, true);
@@ -65,6 +71,20 @@ const sample = createCommercialManifest({
   renderStrategy: { mode: "godot-webgl-direct" },
 });
 assert.doesNotThrow(() => validateCommercialManifest(sample));
+
+const missingSmoke = JSON.parse(JSON.stringify(sample));
+delete missingSmoke.godot.dispatcher.requiredSmoke;
+assert.throws(
+  () => validateCommercialManifest(missingSmoke),
+  /dispatcher smoke/,
+);
+
+const wrongSmokeBackend = JSON.parse(JSON.stringify(sample));
+wrongSmokeBackend.godot.dispatcher.requiredSmoke.dispatcherBackend = "gd-reference";
+assert.throws(
+  () => validateCommercialManifest(wrongSmokeBackend),
+  /web-wasm-cpp/,
+);
 
 console.log("Mini-game commercial manifest contract regression passed.");
 

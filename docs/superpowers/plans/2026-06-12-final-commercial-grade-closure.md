@@ -63,6 +63,20 @@ npm.cmd run test:final-commercial-goal
 npm.cmd run test:commercial-final-evidence-package-checklist
 ```
 
+- [x] 任务 2.2：补齐微信/抖音 Web/WASM PAPI smoke 后端证据
+  - `commercialManifest.godot.dispatcher.requiredSmoke` 必须固定为 `op=papi.node.get`、`target=BasketballController`、`dispatcherBackend=web-wasm-cpp`、`result=ok`。
+  - 微信包的 PAPI smoke 必须在启动时断言返回结果来自 `web-wasm-cpp`，并把后端写入 `root.__jsbradgePapiSmoke`。
+  - 抖音包的 PAPI 调用必须在返回后断言 `dispatcherBackend=web-wasm-cpp`，防止回退到 GDScript 对照实现或小游戏侧业务实现。
+  - 本任务完成后必须运行：
+
+```powershell
+npm.cmd run test:minigame-commercial-manifest-contract
+npm.cmd run test:web-wasm-cpp-dispatcher
+npm.cmd run test:commercial-high-performance-path-gates
+npm.cmd run test:wechat-minigame-package
+npm.cmd run test:douyin-minigame-package
+```
+
 - [ ] 任务 3：闭合 JavaScriptCore iOS/macOS 目标证据
   - 在 Apple 目标环境构建 JavaScriptCore 后端产物。
   - 采集 iOS 与 macOS 启动日志，日志必须包含 `runtimeBackend=javascriptcore`、`runtimeKind=embedded-js`、`dispatcherBackend=native-cpp` 和 PAPI dispatch smoke。

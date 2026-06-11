@@ -337,7 +337,17 @@ function createDouyinGameJsSource(fileSizes, webExportMetadata) {
     if (!result || result.ok !== true) {
       throw new Error("PAPI op failed: " + op + " " + JSON.stringify(result || null));
     }
+    assertPapiDispatcherBackend(result, op);
     return result.value;
+  }
+
+  function assertPapiDispatcherBackend(result, op) {
+    if (!result || result.dispatcherBackend !== "web-wasm-cpp") {
+      throw new Error("PAPI dispatcher backend mismatch: " + op + " " + JSON.stringify({
+        dispatcherBackend: "web-wasm-cpp",
+        actual: result && result.dispatcherBackend
+      }));
+    }
   }
 
   function recordRuntimeLog(level, source, detail) {

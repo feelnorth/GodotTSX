@@ -447,6 +447,9 @@ async function main() {
   assert.match(gameJs, /papi-dispatcher-ready/);
   assert.match(gameJs, /godot-start-dispatcher-fallback-skipped/);
   assert.match(gameJs, /papi-smoke-passed/);
+  assert.match(gameJs, /assertPapiSmokeDispatcherBackend/);
+  assert.match(gameJs, /dispatcherBackend:\s*"web-wasm-cpp"/);
+  assert.match(gameJs, /PAPI smoke dispatcher backend mismatch/);
   assert.match(gameJs, /classifyGodotRendererBlocker/);
   assert.match(gameJs, /godot-render-blocked/);
   assert.match(gameJs, /webgl_fragment_uniform_vectors_exceeded/);

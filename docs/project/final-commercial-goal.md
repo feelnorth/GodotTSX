@@ -11,7 +11,7 @@ JsBradge 的最终目标是做成对标 Puerts/GodotJS 的商业架构，而不�
 - 小游戏平台使用宿主 JS 引擎：微信使用微信 JSVM，抖音使用抖音 JSVM，不把原生 QuickJS/V8/JSC 打入小游戏包。
 - 编辑器、Windows、Android、iOS、macOS 使用内嵌 JS 引擎；当前默认后端为 QuickJS-ng，V8 和 JavaScriptCore 作为可选商业后端必须分别用目标运行证据闭合。
 - 原生与编辑器主路径是 `TS -> Native JS Runtime -> C++ Godot PAPI Dispatcher -> Godot`；`BridgeRuntime.gd` 只允许作为 `gd-reference` 对照和诊断入口；目标证据必须包含 PAPI dispatch smoke，证明 `papi.node.get` 经由 `native-cpp` 访问 `BasketballController`。
-- 小游戏主路径是 `TS -> 宿主 JSVM -> Web/WASM C++ Dispatcher -> Godot WebGL direct`；小游戏侧不得承接游戏业务绘制或业务输入绕过。
+- 小游戏主路径是 `TS -> 宿主 JSVM -> Web/WASM C++ Dispatcher -> Godot WebGL direct`；小游戏侧不得承接游戏业务绘制或业务输入绕过。微信和抖音包的 manifest 与启动 smoke 必须证明 PAPI 调用经由 `dispatcherBackend=web-wasm-cpp`，不能退回 GDScript 对照实现或小游戏侧业务实现。
 
 ## 完成口径
 
@@ -28,8 +28,8 @@ JsBradge 的最终目标是做成对标 Puerts/GodotJS 的商业架构，而不�
 以下范围可以作为当前商业基线继续复核，但不能扩大解释成完整最终商业级全平台闭合。
 
 - Godot 编辑器：TS 脚本槽位、Inspector exports、调试面板、Profile/Session、QuickJS VM 源码行暂停与变量快照已纳入门禁。
-- 微信：Godot WebGL direct、微信 JSVM、TS 业务归属、启动诊断、篮球场景人工复核已闭合。
-- 抖音：Godot WebGL direct、抖音 JSVM、TS 业务归属、启动诊断、篮球场景人工复核已闭合。
+- 微信：Godot WebGL direct、微信 JSVM、TS 业务归属、启动诊断、`dispatcherBackend=web-wasm-cpp` PAPI smoke、篮球场景人工复核已闭合。
+- 抖音：Godot WebGL direct、抖音 JSVM、TS 业务归属、启动诊断、`dispatcherBackend=web-wasm-cpp` PAPI smoke、篮球场景人工复核已闭合。
 - Windows：内嵌 QuickJS-ng、原生 runtime 产物、篮球场景人工复核已闭合；V8 目标证据已闭合但不改变默认后端。
 - Android：内嵌 QuickJS-ng、APK 真机复核已闭合；V8 目标证据已闭合但不改变默认后端。
 

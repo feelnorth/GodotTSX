@@ -4,6 +4,12 @@ const FINAL_COMMERCIAL_BLOCKERS = Object.freeze([
   "ios-device-validation-required",
   "macos-runner-validation-required",
 ]);
+const REQUIRED_WEB_PAPI_DISPATCH_SMOKE = Object.freeze({
+  op: "papi.node.get",
+  target: "BasketballController",
+  dispatcherBackend: "web-wasm-cpp",
+  result: "ok",
+});
 
 function createCommercialManifest(options) {
   const runtimeBackend = options.runtimeBackend || {};
@@ -76,6 +82,14 @@ function validateCommercialManifest(manifest) {
     manifest.godot.dispatcher.gdscriptSemanticFallbackAllowed === false,
     "commercialManifest Godot dispatcher must forbid GDScript semantic fallback.",
   );
+  assert(
+    manifest.godot.dispatcher.requiredSmoke &&
+      manifest.godot.dispatcher.requiredSmoke.op === REQUIRED_WEB_PAPI_DISPATCH_SMOKE.op &&
+      manifest.godot.dispatcher.requiredSmoke.target === REQUIRED_WEB_PAPI_DISPATCH_SMOKE.target &&
+      manifest.godot.dispatcher.requiredSmoke.dispatcherBackend === REQUIRED_WEB_PAPI_DISPATCH_SMOKE.dispatcherBackend &&
+      manifest.godot.dispatcher.requiredSmoke.result === REQUIRED_WEB_PAPI_DISPATCH_SMOKE.result,
+    "commercialManifest Godot dispatcher smoke must prove papi.node.get through web-wasm-cpp.",
+  );
   assert(manifest.renderStrategy?.mode === "godot-webgl-direct", "commercialManifest render strategy must be godot-webgl-direct.");
   assert(manifest.renderStrategy.godotRendererExpected === true, "commercialManifest must expect Godot renderer.");
   assert(
@@ -118,6 +132,17 @@ function normalizeGodotDispatcher(dispatcher) {
     contract: source.contract || "jsbradge-papi-dispatch-v1",
     owner: source.owner || "godot-web-wasm",
     gdscriptSemanticFallbackAllowed: source.gdscriptSemanticFallbackAllowed === true,
+    requiredSmoke: normalizeRequiredSmoke(source.requiredSmoke),
+  };
+}
+
+function normalizeRequiredSmoke(requiredSmoke) {
+  const source = requiredSmoke || {};
+  return {
+    op: source.op || REQUIRED_WEB_PAPI_DISPATCH_SMOKE.op,
+    target: source.target || REQUIRED_WEB_PAPI_DISPATCH_SMOKE.target,
+    dispatcherBackend: source.dispatcherBackend || REQUIRED_WEB_PAPI_DISPATCH_SMOKE.dispatcherBackend,
+    result: source.result || REQUIRED_WEB_PAPI_DISPATCH_SMOKE.result,
   };
 }
 
@@ -129,6 +154,7 @@ function assert(condition, message) {
 
 module.exports = {
   FINAL_COMMERCIAL_BLOCKERS,
+  REQUIRED_WEB_PAPI_DISPATCH_SMOKE,
   createCommercialManifest,
   validateCommercialManifest,
 };

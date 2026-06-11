@@ -35,6 +35,7 @@ assert.match(goal, /TypeScript 是游戏业务主语言/);
 assert.match(goal, /小游戏平台使用宿主 JS 引擎/);
 assert.match(goal, /编辑器、Windows、Android、iOS、macOS 使用内嵌 JS 引擎/);
 assert.match(goal, /Godot 负责渲染、物理、输入、场景和资源生命周期/);
+assert.match(goal, /web-wasm-cpp/);
 assert.match(goal, /PAPI dispatch smoke/);
 assert.match(goal, /papi\.node\.get/);
 assert.match(goal, /`?finalFullPlatformCommercialClosed=false`? 时不得通知最终验收/);
@@ -55,6 +56,7 @@ assert.match(plan, /## 执行任务/);
 for (const taskTitle of [
     "任务 1：重置中文商业目标与门禁",
     "任务 2：补齐 Apple 目标证据采集准备",
+    "任务 2.2：补齐微信/抖音 Web/WASM PAPI smoke 后端证据",
     "任务 3：闭合 JavaScriptCore iOS\/macOS 目标证据",
     "任务 4：闭合 iOS\/macOS 默认原生目标证据",
     "任务 5：最终闭合门禁、提交与验收通知",

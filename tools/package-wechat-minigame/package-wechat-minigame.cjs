@@ -751,7 +751,17 @@ ${createGodotRendererBlockerClassifierSource()}
     if (!result || result.ok !== true) {
       throw new Error("PAPI smoke op failed: " + op + " " + JSON.stringify(result || null));
     }
+    assertPapiSmokeDispatcherBackend(result, op);
     return result.value;
+  }
+
+  function assertPapiSmokeDispatcherBackend(result, op) {
+    if (!result || result.dispatcherBackend !== "web-wasm-cpp") {
+      throw new Error("PAPI smoke dispatcher backend mismatch: " + op + " " + JSON.stringify({
+        expected: "web-wasm-cpp",
+        actual: result && result.dispatcherBackend
+      }));
+    }
   }
 
   function assertPapiObjectRef(value, expectedHandle, expectedClassName) {
@@ -1007,6 +1017,7 @@ function createBasketballPapiSmokeSource() {
             status: "passed",
             profile: "basketball",
             completedAt: Date.now(),
+            dispatcherBackend: "web-wasm-cpp",
             operations: 5,
             managerHandle: handles.manager,
             tsFirst: true
