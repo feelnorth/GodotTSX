@@ -1,7 +1,7 @@
 import { GodotBridgeHost, type BridgeTransport, type GodotBridgeHostOptions } from "./bridge-host.js";
 import { GodotApiClient } from "./godot-api.js";
 import { type MiniGamePlatform } from "./platform.js";
-import { GodotPapiRuntime } from "./puerts-style-runtime.js";
+import { GodotPapiRuntime } from "./godot-papi-runtime.js";
 import { GeneratedGodotApi } from "./generated/godot.generated.js";
 export interface JsBradgeRuntimeOptions {
     readonly transport: BridgeTransport;
@@ -16,8 +16,8 @@ export declare class JsBradgeRuntime {
     readonly generated: GeneratedGodotApi;
     readonly platform: MiniGamePlatform;
     constructor(options: JsBradgeRuntimeOptions);
-    preloadResource(path: string, typeHint?: string): Promise<import("./puerts-style-runtime.js").GodotPapiObjectProxy>;
-    instantiateScene(path: string): Promise<import("./puerts-style-runtime.js").GodotPapiObjectProxy>;
+    preloadResource(path: string, typeHint?: string): Promise<import("./godot-papi-runtime.js").GodotPapiObjectProxy>;
+    instantiateScene(path: string): Promise<import("./godot-papi-runtime.js").GodotPapiObjectProxy>;
     changeScene(path: string): Promise<void>;
     onShow(handler: (payload: object) => void): () => void;
     onHide(handler: (payload: object) => void): () => void;

@@ -26,7 +26,6 @@ import {
   type Camera3DApi,
   type CharacterBody3DApi,
   type CompressedTexture2DApi,
-  type CommercialRuntimeState,
   type GodotApiOperation,
   type GodotApiClientOptions,
   type GodotApiRequest,
@@ -163,11 +162,6 @@ class TypedPanelBehaviour extends GodotBehaviour<GodotObjectRef> {
 const behaviourRegistry = new GodotBehaviourRegistry().register("TypedPanelBehaviour", TypedPanelBehaviour);
 expectType<GodotBehaviourContext>(behaviourContext);
 expectType<GodotBehaviourRegistry>(behaviourRegistry);
-
-const state: CommercialRuntimeState = {
-  commandLog: [],
-};
-expectType<CommercialRuntimeState>(state);
 
 const systemInfo: MiniGameSystemInfo = { platform: "wechat", screenWidth: 1 };
 const touch: MiniGameTouchPoint = { identifier: 1, x: 10, y: 20 };

@@ -1,5 +1,5 @@
 import { GodotApiClient, GodotColor, GodotObjectHandle, GodotSignalCallback, GodotVariant, GodotVector2, GodotVector3, ObjectRef, SignalConnection } from "../godot-api.js";
-import { GodotPapiObjectProxy, GodotPapiRuntime, type GodotPapiClassDefinition } from "../puerts-style-runtime.js";
+import { GodotPapiObjectProxy, GodotPapiRuntime, type GodotPapiClassDefinition } from "../godot-papi-runtime.js";
 export declare class ObjectApi extends ObjectRef {
     constructor(client: GodotApiClient, handle: string, className: string);
     callGetClass(): Promise<string>;

@@ -270,7 +270,7 @@ assert.ok(transportOps.includes("papi.signal.disconnect"));
 assert.ok(transportOps.includes("papi.object.release"));
 assert.equal(transportOps.every(op => op.startsWith("papi.")), true);
 
-const apiSource = fs.readFileSync(path.join(root, "js-core/puerts-style-runtime.ts"), "utf8");
+const apiSource = fs.readFileSync(path.join(root, "js-core/godot-papi-runtime.ts"), "utf8");
 for (const token of ["GodotPapiRuntime", "GodotPapiObjectProxy", "GodotPapiClassRegistry", "papi.object.call"]) {
   assert.ok(apiSource.includes(token), `Missing PAPI runtime token: ${token}`);
 }

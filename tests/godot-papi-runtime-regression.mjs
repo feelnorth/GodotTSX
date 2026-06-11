@@ -164,4 +164,4 @@ assert.ok(transport.calls.some(call => call.op === "papi.class.create"));
 assert.ok(transport.calls.some(call => call.op === "papi.object.set"));
 assert.ok(transport.calls.some(call => call.op === "papi.object.call"));
 
-console.log("Puerts-style runtime regression passed.");
+console.log("Godot PAPI runtime regression passed.");

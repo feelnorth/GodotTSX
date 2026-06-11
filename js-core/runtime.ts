@@ -1,7 +1,7 @@
 import { GodotBridgeHost, type BridgeTransport, type GodotBridgeHostOptions } from "./bridge-host.js";
 import { GodotApiClient, createGodotApiClient } from "./godot-api.js";
 import { createMiniGamePlatform, type MiniGamePlatform } from "./platform.js";
-import { GodotPapiRuntime, createGodotPapiRuntime } from "./puerts-style-runtime.js";
+import { GodotPapiRuntime, createGodotPapiRuntime } from "./godot-papi-runtime.js";
 import { GeneratedGodotApi } from "./generated/godot.generated.js";
 
 export interface JsBradgeRuntimeOptions {

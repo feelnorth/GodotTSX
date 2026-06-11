@@ -11,7 +11,7 @@ tags: ["project", "modules", "map"]
 - `js-core/bridge-protocol.ts`：基础桥接命令协议。
 - `js-core/bridge-host.ts`：JS host transport 队列与发送接口。
 - `js-core/godot-api.ts`：商业化 PAPI transport 和 Godot Variant 基础层。
-- `js-core/puerts-style-runtime.ts`：Puerts-style Scope、ValueRef、ObjectMapper、ClassRegister、对象代理和信号连接层。
+- `js-core/godot-papi-runtime.ts`：Godot PAPI Scope、ValueRef、ObjectMapper、ClassRegister、对象代理和信号连接层。
 - `js-core/platform.ts`：微信小游戏 / 内存平台适配抽象。
 - `js-core/runtime.ts`：商业运行时入口，统一 host、api、generated API 和 platform。
 - `js-core/generated/godot.generated.ts`：由生成器产出的 Godot API 类、注册表和工厂入口。

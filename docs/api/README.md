@@ -13,7 +13,7 @@ tags: ["docs", "api", "reference", "migration"]
 | 层级 | 责任 | 主要文件 |
 | --- | --- | --- |
 | TypeScript facade | 给业务代码提供 `GeneratedGodotApi`、对象代理、单例 accessor、Variant helper | `js-core/generated/godot.generated.ts`、`js-core/godot-api.ts` |
-| Puerts-style runtime | 管理 Scope、ValueRef、ObjectMapper、ClassRegister、异常与快照 | `js-core/puerts-style-runtime.ts` |
+| Godot PAPI runtime | 管理 Scope、ValueRef、ObjectMapper、ClassRegister、异常与快照 | `js-core/godot-papi-runtime.ts` |
 | Godot dispatcher | 执行 node/object/resource/scene/singleton/signal 等 PAPI op | `godot-js-bridge-demo/scripts/bridge/bridge_runtime.gd` |
 | 原生/编辑器 runtime | 在编辑器、Windows、Android 等原生平台运行 TS class instance | `native/jsbradge_runtime/`、`godot-js-bridge-demo/addons/jsbradge_runtime/` |
 | 小游戏平台 runtime | 微信/抖音使用平台自带 JS VM，平台侧只负责宿主适配和资源加载 | `wechat-host/`、`douyin-host/` |

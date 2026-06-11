@@ -55,7 +55,7 @@ tags: ["project", "puerts", "wechat-minigame", "audit", "godot"]
 | --- | --- | --- |
 | Puerts-aligned | `wechat-host/puerts-minigame-compat.js` 的 `global`、`wxRequire`、`__tgjsSetPromiseRejectCallback`、`puerts_minigame_js_resources` 路径加载 | 保留，并作为微信小游戏公开宿主边界。 |
 | Puerts-aligned | `tools/package-wechat-minigame/package-wechat-minigame.cjs` 生成 `adapter/puerts-minigame-compat.js` 和 `puerts_minigame_js_resources/` | 保留，后续接业务 TS/JS 编译产物。 |
-| Unity -> Godot replacement | `js-core/puerts-style-runtime.ts`、`GodotPapiRuntime`、generated API、GDScript dispatcher | 继续对齐 Puerts `pesapiImpl.ts` 的职责，但不复制 Unity memory/IL2CPP 假设。 |
+| Unity -> Godot replacement | `js-core/godot-papi-runtime.ts`、`GodotPapiRuntime`、generated API、GDScript dispatcher | 继续对齐 Puerts `pesapiImpl.ts` 的职责，但不复制 Unity memory/IL2CPP 假设。 |
 | Godot Web carrier only | `wechat-host/wechat-godot-adapter.js` 的 `window/self/document/canvas/fetch/Response/requestAnimationFrame/WXWebAssembly` 补齐 | 保留为 Godot Web runtime 承载层；文档和命名不得把它描述成 Puerts 微信层。 |
 | Godot Web carrier only | `.wasm.br` 本地生成、`WXWebAssembly.instantiate` 包内路径映射、Godot `index.js` patch | 保留为 Godot 4.6.2 Web/WASM 与微信模拟器的承载差异。 |
 | Godot Web carrier only | Godot Web 音频初始化中的 `ctx.audioWorklet.addModule("godot.audio.position.worklet.js")` | 微信小游戏中该 worklet 模块加载会触发宿主 abort 红错；打包器跳过该 position worklet，并记录 `godot-audio-position-worklet-disabled`。这不是 Puerts 微信层逻辑。 |

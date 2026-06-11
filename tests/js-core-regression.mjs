@@ -19,10 +19,28 @@ const distRoot = path.join(root, "dist", "js-core");
 const demoRuntimePath = path.join(sourceRoot, "demo-runtime.ts");
 const distDemoRuntimeJsPath = path.join(distRoot, "demo-runtime.js");
 const distDemoRuntimeTypesPath = path.join(distRoot, "demo-runtime.d.ts");
+const commercialRuntimePath = path.join(sourceRoot, "commercial-runtime.ts");
+const distCommercialRuntimeJsPath = path.join(distRoot, "commercial-runtime.js");
+const distCommercialRuntimeTypesPath = path.join(distRoot, "commercial-runtime.d.ts");
+const legacyPapiRuntimePath = path.join(sourceRoot, "puerts-style-runtime.ts");
+const distLegacyPapiRuntimeJsPath = path.join(distRoot, "puerts-style-runtime.js");
+const distLegacyPapiRuntimeTypesPath = path.join(distRoot, "puerts-style-runtime.d.ts");
+const godotPapiRuntimePath = path.join(sourceRoot, "godot-papi-runtime.ts");
+const distGodotPapiRuntimeJsPath = path.join(distRoot, "godot-papi-runtime.js");
+const distGodotPapiRuntimeTypesPath = path.join(distRoot, "godot-papi-runtime.d.ts");
 
 assert.equal(fs.existsSync(demoRuntimePath), false, "js-core must not expose a demo-runtime entry in the commercial SDK surface.");
 assert.equal(fs.existsSync(distDemoRuntimeJsPath), false, "dist/js-core must not publish demo-runtime.js.");
 assert.equal(fs.existsSync(distDemoRuntimeTypesPath), false, "dist/js-core must not publish demo-runtime.d.ts.");
+assert.equal(fs.existsSync(commercialRuntimePath), false, "js-core must not keep the retired commercial-runtime placeholder.");
+assert.equal(fs.existsSync(distCommercialRuntimeJsPath), false, "dist/js-core must not publish commercial-runtime.js.");
+assert.equal(fs.existsSync(distCommercialRuntimeTypesPath), false, "dist/js-core must not publish commercial-runtime.d.ts.");
+assert.equal(fs.existsSync(legacyPapiRuntimePath), false, "js-core must publish the PAPI runtime under a product-owned name.");
+assert.equal(fs.existsSync(distLegacyPapiRuntimeJsPath), false, "dist/js-core must not publish puerts-style-runtime.js.");
+assert.equal(fs.existsSync(distLegacyPapiRuntimeTypesPath), false, "dist/js-core must not publish puerts-style-runtime.d.ts.");
+assert.equal(fs.existsSync(godotPapiRuntimePath), true, "js-core must publish godot-papi-runtime.ts.");
+assert.equal(fs.existsSync(distGodotPapiRuntimeJsPath), true, "dist/js-core must publish godot-papi-runtime.js.");
+assert.equal(fs.existsSync(distGodotPapiRuntimeTypesPath), true, "dist/js-core must publish godot-papi-runtime.d.ts.");
 
 function walkFiles(dir) {
   const entries = fs.readdirSync(dir, { withFileTypes: true });
@@ -83,6 +101,7 @@ const bannedSourcePatterns = [
   /from\s+["']godot["']/,
   /import\s+["']godot["']/,
   /GodotJS/i,
+  /puerts-style-runtime/,
   /\bDemoRuntime\b/,
   /createDemoRuntime/,
 ];

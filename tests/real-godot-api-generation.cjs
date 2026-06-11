@@ -77,8 +77,8 @@ function prepareTempTree() {
     'export * from "../../../js-core/godot-api.js";\n',
   );
   fs.writeFileSync(
-    path.join(tempJsCore, "puerts-style-runtime.ts"),
-    'export * from "../../../js-core/puerts-style-runtime.js";\n',
+    path.join(tempJsCore, "godot-papi-runtime.ts"),
+    'export * from "../../../js-core/godot-papi-runtime.js";\n',
   );
 }
 
