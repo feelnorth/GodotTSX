@@ -1,0 +1,40 @@
+QUICKJS_DIR = "third_party/quickjs-ng"
+
+CORE_SOURCES = [
+    "src/jsbradge_runtime.cpp",
+    "src/unsupported_native_runtime_backend.cpp",
+]
+
+GODOT_SOURCES = [
+    "src/register_types.cpp",
+    "src/jsbradge_script.cpp",
+    "src/jsbradge_script_instance.cpp",
+    "src/jsbradge_script_language.cpp",
+    "src/jsbradge_script_metadata.cpp",
+    "src/jsbradge_script_resource_loader.cpp",
+    "src/jsbradge_script_resource_saver.cpp",
+]
+
+BACKEND_SOURCES = [
+    "src/quickjs_runtime.cpp",
+    "src/v8_runtime.cpp",
+    "src/javascriptcore_runtime.cpp",
+]
+
+QUICKJS_THIRD_PARTY_SOURCES = [
+    f"{QUICKJS_DIR}/quickjs.c",
+    f"{QUICKJS_DIR}/libregexp.c",
+    f"{QUICKJS_DIR}/libunicode.c",
+    f"{QUICKJS_DIR}/dtoa.c",
+]
+
+
+def get_runtime_sources():
+    return CORE_SOURCES + GODOT_SOURCES + BACKEND_SOURCES + QUICKJS_THIRD_PARTY_SOURCES
+
+
+def get_include_dirs():
+    return [
+        "src",
+        QUICKJS_DIR,
+    ]

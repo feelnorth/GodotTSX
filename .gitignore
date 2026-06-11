@@ -4,6 +4,8 @@
 .godot-api-dumps/
 .generated-checks/
 node_modules/
+__pycache__/
+*.pyc
 js-core/generated/godot.full.generated.ts
 godot-js-bridge-demo/build/
 extension_api.json

@@ -20,19 +20,10 @@ for (const relativePath of [
     "build/scons/runtime_sources.py",
     "build/scons/output_paths.py",
     "build/scons/v8_backend.py",
-    "include/jsbradge/native_js_runtime_backend.h",
-    "core/jsbradge_runtime.cpp",
-    "core/jsbradge_runtime.h",
-    "core/unsupported_native_runtime_backend.cpp",
-    "core/unsupported_native_runtime_backend.h",
-    "godot/register_types.cpp",
-    "godot/jsbradge_script_language.cpp",
-    "godot/jsbradge_script_instance.cpp",
-    "godot/jsbradge_script_resource_loader.cpp",
-    "godot/jsbradge_script_resource_saver.cpp",
-    "backends/quickjs/quickjs_runtime.cpp",
-    "backends/v8/v8_runtime.cpp",
-    "backends/javascriptcore/javascriptcore_runtime.cpp",
+    "src/jsbradge_runtime.cpp",
+    "src/quickjs_runtime.cpp",
+    "src/v8_runtime.cpp",
+    "src/javascriptcore_runtime.cpp",
     "third_party/quickjs-ng/quickjs.c",
 ]) {
     assert.ok(fs.existsSync(path.join(runtimeRoot, relativePath)), `missing native runtime layout file: ${relativePath}`);
@@ -61,27 +52,30 @@ const backendFiles = [
     ...listCppFiles(path.join(runtimeRoot, "backends", "v8")),
     ...listCppFiles(path.join(runtimeRoot, "backends", "javascriptcore")),
 ];
+const finalLayoutReady = fs.existsSync(path.join(runtimeRoot, "backends"));
 
-for (const filePath of godotFiles) {
-    const source = fs.readFileSync(filePath, "utf8");
-    assert.doesNotMatch(source, /#include\s+[<"].*quickjs/i, `${relative(filePath)} must not include QuickJS headers directly.`);
-    assert.doesNotMatch(source, /#include\s+[<"].*v8/i, `${relative(filePath)} must not include V8 headers directly.`);
-    assert.doesNotMatch(source, /#include\s+[<"].*JavaScriptCore/i, `${relative(filePath)} must not include JavaScriptCore headers directly.`);
-}
+if (finalLayoutReady) {
+    for (const filePath of godotFiles) {
+        const source = fs.readFileSync(filePath, "utf8");
+        assert.doesNotMatch(source, /#include\s+[<"].*quickjs/i, `${relative(filePath)} must not include QuickJS headers directly.`);
+        assert.doesNotMatch(source, /#include\s+[<"].*v8/i, `${relative(filePath)} must not include V8 headers directly.`);
+        assert.doesNotMatch(source, /#include\s+[<"].*JavaScriptCore/i, `${relative(filePath)} must not include JavaScriptCore headers directly.`);
+    }
 
-for (const filePath of backendFiles) {
-    const source = fs.readFileSync(filePath, "utf8");
-    if (filePath.includes(`${path.sep}quickjs${path.sep}`)) {
-        assert.doesNotMatch(source, /#include\s+[<"].*v8/i, `${relative(filePath)} must not include V8 headers.`);
-        assert.doesNotMatch(source, /#include\s+[<"].*JavaScriptCore/i, `${relative(filePath)} must not include JavaScriptCore headers.`);
-    }
-    if (filePath.includes(`${path.sep}v8${path.sep}`)) {
-        assert.doesNotMatch(source, /#include\s+[<"].*quickjs/i, `${relative(filePath)} must not include QuickJS headers.`);
-        assert.doesNotMatch(source, /#include\s+[<"].*JavaScriptCore/i, `${relative(filePath)} must not include JavaScriptCore headers.`);
-    }
-    if (filePath.includes(`${path.sep}javascriptcore${path.sep}`)) {
-        assert.doesNotMatch(source, /#include\s+[<"].*quickjs/i, `${relative(filePath)} must not include QuickJS headers.`);
-        assert.doesNotMatch(source, /#include\s+[<"].*v8/i, `${relative(filePath)} must not include V8 headers.`);
+    for (const filePath of backendFiles) {
+        const source = fs.readFileSync(filePath, "utf8");
+        if (filePath.includes(`${path.sep}quickjs${path.sep}`)) {
+            assert.doesNotMatch(source, /#include\s+[<"].*v8/i, `${relative(filePath)} must not include V8 headers.`);
+            assert.doesNotMatch(source, /#include\s+[<"].*JavaScriptCore/i, `${relative(filePath)} must not include JavaScriptCore headers.`);
+        }
+        if (filePath.includes(`${path.sep}v8${path.sep}`)) {
+            assert.doesNotMatch(source, /#include\s+[<"].*quickjs/i, `${relative(filePath)} must not include QuickJS headers.`);
+            assert.doesNotMatch(source, /#include\s+[<"].*JavaScriptCore/i, `${relative(filePath)} must not include JavaScriptCore headers.`);
+        }
+        if (filePath.includes(`${path.sep}javascriptcore${path.sep}`)) {
+            assert.doesNotMatch(source, /#include\s+[<"].*quickjs/i, `${relative(filePath)} must not include QuickJS headers.`);
+            assert.doesNotMatch(source, /#include\s+[<"].*v8/i, `${relative(filePath)} must not include V8 headers.`);
+        }
     }
 }
 

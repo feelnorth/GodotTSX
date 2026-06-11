@@ -1,164 +1,54 @@
 #!/usr/bin/env python
 import os
+import sys
 
+build_scons_dir = os.path.join("build", "scons")
+for required_helper in ("runtime_sources.py", "output_paths.py", "v8_backend.py"):
+    required_helper_path = os.path.join(build_scons_dir, required_helper)
+    if not os.path.exists(required_helper_path):
+        raise FileNotFoundError(required_helper_path)
 
-def split_arg_list(value):
-    return [item for item in str(value).replace(";", ",").split(",") if item]
+if build_scons_dir not in sys.path:
+    sys.path.insert(0, build_scons_dir)
 
-
-def normalize_path(value):
-    return os.path.normpath(str(value)) if value else ""
-
-
-def platform_v8_lib_env_name(platform_name):
-    if str(platform_name) == "windows":
-        return "JSBRADGE_V8_WINDOWS_LIB_DIR"
-    if str(platform_name) == "android":
-        return "JSBRADGE_V8_ANDROID_LIB_DIR"
-    return "JSBRADGE_V8_LIB_DIR"
-
-
-def resolve_puerts_v8_backend(backend_root, platform_name, arch_name):
-    if not backend_root:
-        return {}
-    root = normalize_path(backend_root)
-    include_dir = os.path.join(root, "Inc")
-    if str(platform_name) == "android":
-        abi = "arm64-v8a" if str(arch_name) in ("arm64", "arm64-v8a", "aarch64") else str(arch_name)
-        return {
-            "include_dir": include_dir,
-            "lib_dir": os.path.join(root, "Lib", "Android", abi),
-            "libs": "wee8",
-        }
-    if str(platform_name) == "windows":
-        return {
-            "include_dir": include_dir,
-            "lib_dir": os.path.join(root, "Lib", "Win64"),
-            "libs": "wee8",
-        }
-    return {
-        "include_dir": include_dir,
-        "lib_dir": "",
-        "libs": "wee8",
-    }
+from output_paths import runtime_output_path
+from runtime_sources import get_include_dirs, get_runtime_sources
+from v8_backend import configure_v8
 
 default_godot_cpp_dir = os.path.normpath(os.path.join("..", "..", ".tools", "godot-cpp"))
 godot_cpp_dir = ARGUMENTS.get("godot_cpp_dir", os.environ.get("GODOT_CPP_DIR", default_godot_cpp_dir))
 env = SConscript(os.path.join(godot_cpp_dir, "SConstruct"))
-env.Append(CPPPATH=["src"])
-quickjs_dir = "third_party/quickjs-ng"
-env.Append(CPPPATH=[quickjs_dir])
+env.Append(CPPPATH=get_include_dirs())
+
 platform_name = ARGUMENTS.get("platform", env.get("platform", "windows"))
 arch_name = ARGUMENTS.get("arch", env.get("arch", "arm64"))
 target_name = ARGUMENTS.get("target", env.get("target", "template_debug"))
+env["ios_simulator"] = ARGUMENTS.get("ios_simulator", env.get("ios_simulator", "no"))
+
 if platform_name == "windows":
     env.Append(CFLAGS=["/std:c11"])
 
-v8_backend_root = ARGUMENTS.get("v8_backend_root", os.environ.get("JSBRADGE_V8_BACKEND_ROOT", ""))
-puerts_v8_backend = resolve_puerts_v8_backend(v8_backend_root, platform_name, arch_name)
-v8_include_dir = ARGUMENTS.get("v8_include_dir", os.environ.get("JSBRADGE_V8_INCLUDE_DIR", puerts_v8_backend.get("include_dir", "")))
-v8_lib_dir = ARGUMENTS.get(
-    "v8_lib_dir",
-    os.environ.get(platform_v8_lib_env_name(platform_name), os.environ.get("JSBRADGE_V8_LIB_DIR", puerts_v8_backend.get("lib_dir", ""))),
-)
-v8_libs = ARGUMENTS.get("v8_libs", os.environ.get("JSBRADGE_V8_LIBS", puerts_v8_backend.get("libs", "")))
-if v8_include_dir:
-    env.Append(CPPPATH=[v8_include_dir])
-if v8_lib_dir:
-    env.Append(LIBPATH=[v8_lib_dir])
-if v8_libs:
-    env.Append(LIBS=split_arg_list(v8_libs))
-if v8_include_dir and (v8_lib_dir or v8_libs):
-    v8_defines = ["JSBRADGE_WITH_V8"]
-    if v8_backend_root:
-        v8_defines += [
-            "JSBRADGE_V8_BACKEND_PUERTS_WEE8",
-            "V8_94_OR_NEWER",
-            "V8_118_OR_NEWER",
-            "V8_129_OR_NEWER",
-            "V8_136_OR_NEWER",
-        ]
-        if str(platform_name) == "windows":
-            v8_defines += ["BUILDING_V8_SHARED", "PLATFORM_WINDOWS"]
-            env.Append(LIBS=["winmm", "dbghelp", "shlwapi"])
-            env.Append(CXXFLAGS=["/std:c++20", "/Zc:__cplusplus"])
-        elif str(platform_name) == "android":
-            v8_defines += ["PLATFORM_ANDROID_ARM64"]
-            env.Append(LIBS=["log"])
-            env.Append(CXXFLAGS=["-std=c++20"])
-    env.Append(CPPDEFINES=v8_defines)
+configure_v8(env, ARGUMENTS, platform_name, arch_name)
 
-quickjs_sources = [
-    f"{quickjs_dir}/quickjs.c",
-    f"{quickjs_dir}/libregexp.c",
-    f"{quickjs_dir}/libunicode.c",
-    f"{quickjs_dir}/dtoa.c",
-]
-backend_registry_sources = [
-    "src/unsupported_native_runtime_backend.cpp",
-]
-sources = Glob("src/*.cpp") + quickjs_sources
-configuration = "debug" if "debug" in str(target_name) else "release"
+sources = get_runtime_sources()
 runtime_variant = str(ARGUMENTS.get("runtime_variant", os.environ.get("JSBRADGE_RUNTIME_VARIANT", ""))).strip()
-if runtime_variant and not runtime_variant.replace("-", "").replace("_", "").isalnum():
-    raise ValueError("runtime_variant may only contain letters, numbers, '-' and '_'.")
-configuration_dir = configuration + ("-" + runtime_variant if runtime_variant else "")
-if str(platform_name) == "android":
-    target_path = os.path.join(
-        "..",
-        "..",
-        "godot-js-bridge-demo",
-        "addons",
-        "jsbradge_runtime",
-        "bin",
-        "android",
-        configuration_dir,
-        str(arch_name),
-        "libjsbradge_runtime",
-    )
-    library = env.SharedLibrary(target=target_path, source=sources)
-elif str(platform_name) == "ios":
+
+if str(platform_name) == "ios":
     env.Append(FRAMEWORKS=["JavaScriptCore"])
-    ios_simulator = str(ARGUMENTS.get("ios_simulator", env.get("ios_simulator", "no"))) == "yes"
-    ios_suffix = ".simulator" if ios_simulator else ""
-    target_path = os.path.join(
-        "..",
-        "..",
-        "godot-js-bridge-demo",
-        "addons",
-        "jsbradge_runtime",
-        "bin",
-        "ios",
-        configuration_dir,
-        "libjsbradge_runtime.ios." + str(target_name) + ios_suffix,
+    library = env.StaticLibrary(
+        target=runtime_output_path(platform_name, arch_name, target_name, runtime_variant, env),
+        source=sources,
     )
-    library = env.StaticLibrary(target=target_path, source=sources)
 elif str(platform_name) == "macos":
     env.Append(FRAMEWORKS=["JavaScriptCore"])
-    target_path = os.path.join(
-        "..",
-        "..",
-        "godot-js-bridge-demo",
-        "addons",
-        "jsbradge_runtime",
-        "bin",
-        "macos",
-        configuration_dir,
-        "libjsbradge_runtime",
+    library = env.SharedLibrary(
+        target=runtime_output_path(platform_name, arch_name, target_name, runtime_variant, env),
+        source=sources,
     )
-    library = env.SharedLibrary(target=target_path, source=sources)
 else:
-    target_path = os.path.join(
-        "..",
-        "..",
-        "godot-js-bridge-demo",
-        "addons",
-        "jsbradge_runtime",
-        "bin",
-        str(platform_name),
-        configuration_dir,
-        "jsbradge_runtime",
+    library = env.SharedLibrary(
+        target=runtime_output_path(platform_name, arch_name, target_name, runtime_variant, env),
+        source=sources,
     )
-    library = env.SharedLibrary(target=target_path, source=sources)
 
 Default(library)

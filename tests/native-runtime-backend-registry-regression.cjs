@@ -18,6 +18,7 @@ const v8Header = read("src/v8_runtime.h");
 const v8Source = read("src/v8_runtime.cpp");
 const unsupportedHeader = read("src/unsupported_native_runtime_backend.h");
 const unsupportedSource = read("src/unsupported_native_runtime_backend.cpp");
+const runtimeSources = read("build/scons/runtime_sources.py");
 const sconstruct = fs.readFileSync(path.join(nativeDir, "SConstruct"), "utf8");
 const packageJson = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
 
@@ -77,7 +78,10 @@ assert.doesNotMatch(runtimeSource, /v8_backend\.get_error_code\(\)/);
 assert.doesNotMatch(runtimeSource, /backend_selection_error = "native_engine_not_implemented";\s*return active_runtime_backend;/);
 assert.match(runtimeSource, /runtime_backend\(\)\.get_backend_descriptor\(\)/);
 
-assert.match(sconstruct, /unsupported_native_runtime_backend\.cpp/);
+assert.match(runtimeSources, /unsupported_native_runtime_backend\.cpp/);
+assert.match(runtimeSources, /quickjs_runtime\.cpp/);
+assert.match(runtimeSources, /v8_runtime\.cpp/);
+assert.match(runtimeSources, /javascriptcore_runtime\.cpp/);
 assert.match(sconstruct, /JavaScriptCore/);
 
 console.log("Native runtime backend registry regression passed.");
