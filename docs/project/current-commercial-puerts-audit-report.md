@@ -1,0 +1,126 @@
+# 当前商业化 Puerts 对比审计报告
+
+生成日期：2026-06-11  
+审计范围：微信小游戏、抖音小游戏、Godot 编辑器、Windows、Android。除 iOS/macOS。  
+参考对象：`puerts/puerts_unity_webgl_demo/build-minigame/2_Basketball/minigame` 与当前 JsBradge 生成包、SDK、runtime 证据。
+
+## 审计结论
+
+除 iOS/macOS 外，当前 JsBradge 已达到“可商业验收”的基线：微信、抖音、Godot 编辑器、Windows、Android 均有自动门禁和人工验收边界支撑，小游戏侧使用平台自带 JSVM，原生平台具备嵌入式 JS runtime 与 TS 业务链路。
+
+但仍不得声明完整最终商业级全平台闭合。当前生成报告仍保留 iOS/macOS 目标证据阻塞：`native-jsc-target-evidence` 与 `native-target-platform-evidence` 未闭合；这两个阻塞只影响本次范围外的 Apple 目标。
+
+本次清理已移除正式微信商业打包器与小游戏 JS 资源构建器中的旧可视验证默认路径：商业打包器只接受 `basketball` profile 与 `godot-webgl-direct`，资源构建默认指向 `sample-game/puerts-basketball`，缺目录或无 JS 输出会硬失败。
+
+## Puerts 对比
+
+| 维度 | Puerts 参考实现 | JsBradge 当前实现 | 审计判断 |
+| --- | --- | --- | --- |
+| 小游戏 JS runtime | 微信包使用小游戏 JSVM 加载 `puerts_minigame_js_resources` | 微信 `wechat-jsvm`，抖音 `douyin-jsvm`，均为 `minigame-host`，`embeddedJsEngineIncluded=false` | 对齐 |
+| 小游戏渲染所有权 | Unity WebGL 直出游戏画面，Puerts 不重写篮球业务画面 | Godot WebGL direct 直出；微信/抖音包 manifest 为 `godot-webgl-direct` | 对齐当前商业目标 |
+| 业务脚本 | Puerts 示例业务 TS/JS 进入 `puerts_minigame_js_resources` | 篮球业务 TS 由 `sample-game/puerts-basketball` 编译进入同名目录；entry 暴露 `createGodotJsBehaviourHost`、`JSGameManager`、`JSBallBehaviour` | 对齐 |
+| API 面 | Puerts `unity-sdk` 负责 Unity/小游戏桥接 | JsBradge 拆为 `wechat-host/godot-sdk`、`douyin-host/godot-sdk`、`mini-game-host/shared-sdk` | 结构不同，职责对等 |
+| 原生 runtime | Unity/Puerts 原生侧可选 JS 引擎，V8 后端来自 Puerts backend-v8 | Windows/Android 默认 QuickJS-ng；V8 Windows/Android 目标证据已闭合；Apple JavaScriptCore 实现存在但目标证据未闭合 | 除 Apple 目标外可验收 |
+| 调试与编辑器开发 | Puerts 在 Unity 编辑器侧有脚本/runtime/调试链路 | Godot 编辑器侧具备 TS 脚本挂载、导出资源收集、调试面板、source map、QuickJS VM debug hook 门禁 | 当前基线可验收 |
+
+## 性能与体积指标
+
+包体积与文件数基于当前工作区重新生成后的文件统计。
+
+| 指标 | Puerts | JsBradge |
+| --- | --- | --- |
+| 微信参考包 | Puerts 微信参考包：82 个文件，25,244,275 bytes | JsBradge 微信包：88 个文件，44,098,089 bytes |
+| 抖音包 | Puerts 参考未提供抖音包 | JsBradge 抖音包：81 个文件，50,015,430 bytes |
+| 小游戏业务资源 | `puerts_minigame_js_resources`：14 个文件，44,337 bytes | 微信/抖音 `puerts_minigame_js_resources`：17 个文件，34,637 bytes |
+| SDK 体积 | Puerts `unity-sdk`：49 个文件，427,458 bytes | JsBradge `wechat-host/godot-sdk`：44 个文件，171,355 bytes；`douyin-host/godot-sdk`：38 个文件，94,562 bytes；`mini-game-host/shared-sdk`：11 个文件，32,813 bytes |
+| 原生 runtime soak | 未在当前仓库保存 Puerts 同机同场景 soak 输出 | `runtime_soak_validation_passed samples=20 dispatch=2000 avgDispatchMs=0.649 peakMemory=146962` |
+| 原生稳定性 | 未在当前仓库保存 Puerts 同机同场景稳定性输出 | `runtime_stability_validation_passed` |
+
+性能结论：当前只能声明 JsBradge 自身有新鲜的原生 runtime soak 与稳定性证据，不能声明与 Puerts 在同机同包同帧率维度性能等价。若要做严格性能对标，需要在同一设备、同一渲染场景、同一采样窗口下补采 Puerts 与 JsBradge 的 FPS、启动耗时、内存峰值、JS dispatch 延迟。
+
+## WX API 覆盖
+
+统计口径：`WX[A-Za-z0-9_]+` 方法面计数。`WX_` 口径会把 Puerts 的 `WXFeedbackButtonSetProperty` 漏掉，因此商业对比采用完整 `WX` 口径。
+
+- Puerts WX 方法面：303。
+- JsBradge WX 方法面：303。
+- Puerts `unity-sdk/sdk.js`：182,433 bytes。
+- JsBradge `wechat-host/godot-sdk/wx-api-methods.js`：9,151 bytes。
+
+判断：微信方法面数量对齐；JsBradge 将方法表与实现拆分到 Godot SDK、adapter、共享 SDK 中，文件体积不应直接按单文件大小判断能力缺失。
+
+## 平台结论
+
+### 微信小游戏包
+
+当前通过 `npm.cmd run test:wechat-minigame-package` 重新构建并验证。包 manifest 关键边界：
+
+- `runtimeBackend.kind = minigame-host`
+- `runtimeBackend.engine = wechat-jsvm`
+- `scriptBusinessOwner = typescript`
+- `godot.renderStrategy.mode = godot-webgl-direct`
+- `godot.mainScene = res://scenes/basketball/basketball_demo_web.tscn`
+
+商业判断：通过。正式打包器不再接受旧 default profile，不再携带旧可视验证默认资源，不再把非 direct 策略转换成商业策略。
+
+### 抖音小游戏包
+
+当前通过 `npm.cmd run test:douyin-minigame-package` 重新构建并验证。包 manifest 关键边界：
+
+- `runtimeBackend.kind = minigame-host`
+- `runtimeBackend.engine = douyin-jsvm`
+- `scriptBusinessOwner = typescript`
+- `godot.renderStrategy.mode = godot-webgl-direct`
+- `godot.mainScene = res://scenes/basketball/basketball_demo_web.tscn`
+
+商业判断：通过。抖音使用同一套 TS 业务资源和共享 SDK 边界，不引入平台侧业务重写。
+
+### Godot 编辑器
+
+Godot 编辑器商业开发链路包含 TS 脚本资源、节点挂载、Inspector 元数据、调试面板、source map、diagnostics、QuickJS VM debug hook 与导出资源收集。当前自动门禁中 `test:godot-ts-commercial-dev-workflow` 属于主验收门禁；报告引用的当前最终状态把 `godot-editor` 列入已闭合基线平台。
+
+商业判断：通过当前基线。后续可继续补商业文档易用性和团队化调试体验，但不是本次范围内阻塞项。
+
+### Windows
+
+Windows 当前具备 QuickJS-ng 默认 runtime 与 V8 目标证据：
+
+- QuickJS-ng：默认原生商业 backend。
+- V8：`finalV8TargetEvidenceClosed=true`，Windows x64 artifact、启动日志、TS dispatch smoke 已闭合。
+- 当前 Windows 可执行与 runtime artifact 已在最终报告 source evidence 中登记。
+
+商业判断：通过当前基线。
+
+### Android
+
+Android 当前具备 QuickJS-ng 默认 runtime 与 V8 目标证据：
+
+- QuickJS-ng：默认原生商业 backend。
+- V8：`finalV8TargetEvidenceClosed=true`，Android arm64 artifact、APK runtime entry、启动日志、TS dispatch smoke 已闭合。
+- 用户已完成 Android 真机人工验收。
+
+商业判断：通过当前基线。
+
+### V8 / QuickJS-ng / JavaScriptCore
+
+- QuickJS-ng：依赖、实现、稳定性与 soak 门禁已通过，是 Windows/Android 当前默认商业 runtime。
+- V8：依赖来自 Puerts backend-v8 `13.6.233.17`，Windows/Android 目标证据已闭合；当前报告把它列为可选商业后端证据闭合。
+- JavaScriptCore：实现与 Apple system framework 链接规则已存在，但 iOS/macOS 目标运行证据未闭合；本次“除 iOS/macOS”结论不依赖它。
+
+## 清理结果
+
+本次审计清理了以下正式路径残留：
+
+- `tools/package-wechat-minigame/package-wechat-minigame.cjs`：删除旧 default profile、删除旧可视验证 runtime 注入代码、商业策略只接受 `godot-webgl-direct`。
+- `tools/wechat-render-strategies/wechat-render-strategies.cjs`：只保留 `godot-webgl-direct` 作为当前商业策略解析结果。
+- `tools/build-minigame-js-resources/build-minigame-js-resources.cjs`：默认资源改为 `sample-game/puerts-basketball`，缺资源或无 JS 输出直接失败。
+- `sample-game/minigame/`：删除旧示例资源目录。
+- `tests/validate-wechat-minigame-package.cjs` 与相关回归：只认可篮球 TS behaviour host，不再认可旧可视规格 entry。
+
+历史文档中仍可能记录早期探索路线，这是项目过程记录，不作为当前商业能力声明。本报告、当前门禁和生成包 manifest 才是当前状态准绳。
+
+## 最终边界
+
+可声明：除 iOS/macOS 外，微信、抖音、Godot 编辑器、Windows、Android 当前已达到可商业验收基线，并已按 Puerts 思路完成小游戏 JSVM、TS 业务资源、Godot 渲染所有权、原生 runtime 可选后端与调试开发链路的当前闭合。
+
+不可声明：完整最终商业级全平台闭合。原因是 iOS/macOS 真实目标设备/目标机证据与 JavaScriptCore 目标运行证据尚未闭合。

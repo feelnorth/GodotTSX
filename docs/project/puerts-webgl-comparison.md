@@ -25,7 +25,7 @@ Godot 不能直接复用 Unity/IL2CPP 层，但必须复刻同等职责：
 ```text
 业务 TS/JS
   -> JsBradge Godot API / module loader
-  -> 宿主 JS VM 中的 GodotPuerts runtime
+  -> 宿主 JS VM 中的 JsBradge PAPI runtime
   -> Godot ABI Scope / ValueRef / ObjectMapper / ClassRegister
   -> Godot Web/WASM 导出 dispatcher 或 GDExtension/engine module
   -> Godot ClassDB / Object / Variant / Signal
@@ -73,6 +73,6 @@ Godot 不能直接复用 Unity/IL2CPP 层，但必须复刻同等职责：
 
 - 不再把微信 adapter 兼容补丁当作桥接本体。
 - JSON RPC 只作为 debug/兼容 transport，商业路径要逐步迁移到稳定 ABI。
-- 第一阶段在 JS 层建立 Puerts-style runtime，让 wrapper 不再散落调用细节。
+- 第一阶段在 JS 层建立 `GodotPapiRuntime`，让 wrapper 不再散落调用细节。
 - 第二阶段在 Godot 侧建立可生成的 ClassDB/Variant/Signal dispatcher。
 - 第三阶段再追求低开销 WASM memory ABI 和批量调用。

@@ -6,16 +6,16 @@ tags: ["project", "architecture", "layers"]
 
 # 架构说明
 
-## Puerts-style 重构定位
+## 对照 Puerts 的商业重构定位
 
-当前架构正在从“Godot Web 导出适配 + JSON RPC API”升级为 Puerts-style 商业桥接。微信小游戏 adapter 只负责宿主兼容、资源加载、canvas/fetch/wasm 等平台差异；真正的桥接核心必须是独立的 ABI/runtime 层，覆盖 Scope、ValueRef、ObjectMapper、ClassRegister、Variant、异常、信号回调和类型生成。
+当前架构正在从“Godot Web 导出适配 + JSON RPC API”升级为商业桥接。微信小游戏 adapter 只负责宿主兼容、资源加载、canvas/fetch/wasm 等平台差异；真正的桥接核心必须是独立的 ABI/runtime 层，覆盖 Scope、ValueRef、ObjectMapper、ClassRegister、Variant、异常、信号回调和类型生成。
 
 对照 Puerts WebGL 后，JsBradge 的目标链路调整为：
 
 ```text
 业务 TypeScript/JavaScript
   -> Godot 强类型 API wrapper
-  -> GodotPuerts runtime
+  -> JsBradge PAPI runtime
      - Scope / ValueRef
      - ObjectMapper / ObjectRef 生命周期
      - ClassRegister / generated metadata
@@ -34,7 +34,7 @@ tags: ["project", "architecture", "layers"]
 ```text
 微信小游戏 / 浏览器 JS VM
   -> 游戏 TypeScript/JavaScript
-  -> JsBradge Puerts-style PAPI SDK
+  -> JsBradge PAPI SDK
      - ObjectRef / NodeRef / ResourceRef
      - Vector2 / Color / Variant 编码
      - Recursive Array / Dictionary / builtin Variant codec
@@ -46,7 +46,7 @@ tags: ["project", "architecture", "layers"]
      - Godot event and signal callback ingress
   -> WeChat Mini Game Package
      - game.js / game.json / project.config.json
-     - Puerts-style public minigame boundary
+     - 对齐 Puerts 的公开小游戏宿主边界
        - wxRequire = require
        - __tgjsSetPromiseRejectCallback -> wx.onUnhandledRejection
        - puerts_minigame_js_resources module path

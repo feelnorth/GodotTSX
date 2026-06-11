@@ -6,7 +6,7 @@ tags: ["project", "api", "overview"]
 
 # API 概览
 
-## Puerts-style JS API
+## Godot PAPI 商业 JS API
 
 - `createGodotPapiRuntime(createGodotApiClient(host))`：创建商业桥接运行时，业务层只走 `papi.*` ABI。
 - `GodotPapiRuntime.getNode(path)`：按 NodePath 获取对象代理。
@@ -24,7 +24,7 @@ tags: ["project", "api", "overview"]
 - `GODOT_GENERATED_CLASS_REGISTRY`：Godot 类名到生成 API 类的注册表。
 - `GODOT_GENERATED_PAPI_CLASS_DEFINITIONS`：生成器输出的 ClassRegister 数据，启动时注册到 `GodotPapiRuntime`。
 - `GODOT_GENERATED_SINGLETONS`：单例名到 Godot 类型的注册表。
-- `registerGeneratedGodotClasses(runtime)`：把生成类定义注册到 Puerts-style runtime。
+- `registerGeneratedGodotClasses(runtime)`：把生成类定义注册到 `GodotPapiRuntime`。
 - `wrapGeneratedPapiObject()`：把 PAPI 对象代理包装为对应生成 API 类。
 - 生成类会展开 Godot 继承链，例如 `ColorRectApi` 同时拥有 `ColorRect.color`、`Control.size`、`Control.gui_input` 和 `Node.ready`。
 - 属性统一生成 `setXProperty(value)`；当不与手写便捷 API 冲突时，也生成 `setX(value)` 这种更适合业务代码的 setter。

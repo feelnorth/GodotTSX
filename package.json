@@ -44,6 +44,7 @@
     "test:commercial-ts-script-scaffold": "node tests/jsbradge-commercial-script-scaffold-regression.cjs",
     "test:api-docs-commercial-migration": "node tests/api-docs-commercial-migration-regression.cjs",
     "test:adapter-puerts-parity-audit": "node tests/adapter-puerts-parity-audit-regression.cjs",
+    "test:current-commercial-puerts-audit": "node tests/current-commercial-puerts-audit-regression.cjs",
     "test:commercial-ts-bundle-manifest": "node tests/jsbradge-commercial-bundle-manifest-regression.cjs",
     "test:gdscript-bridge": "node tests/validate-gdscript-bridge-runtime.cjs && npm run test:godot-editor-ts-host-client",
     "test:wechat-host": "npm run build && node tests/wechat-host-regression.mjs && node tests/wechat-adapter-input-regression.cjs",

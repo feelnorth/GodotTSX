@@ -417,11 +417,7 @@ async function main() {
   assert.match(gameJs, new RegExp(escapeRegExp(expectedProfile.name)));
   assert.match(gameJs, new RegExp(escapeRegExp(expectedProfile.godotMainScene)));
   assert.match(gameJs, new RegExp(escapeRegExp(expectedRenderStrategy.mode)));
-  if (expectedRenderStrategy.mode === "headless-canvas-validation") {
-    assert.match(gameJs, /"--headless"/);
-  } else {
-    assert.doesNotMatch(gameJs, /engineArgs":\s*\[\s*"--headless"\s*\]/);
-  }
+  assert.doesNotMatch(gameJs, /engineArgs":\s*\[\s*"--headless"\s*\]/);
   assert.match(gameJs, /__jsbradgeEmbeddedGodotAssets/);
   assert.match(gameJs, /__jsbradgeCompressedGodotWasmAssets/);
   assert.match(gameJs, /jsbradge-runtime-log-/);
@@ -548,19 +544,6 @@ async function main() {
     assert.doesNotMatch(gameJs, /startWechatCanvasVisualRenderer/);
     assert.doesNotMatch(gameJs, /drawWechatCanvasVisual2d/);
     assert.doesNotMatch(gameJs, /drawWechatCanvasVisualWebGL/);
-  } else {
-    assert.match(gameJs, /__jsbradgeVisualBridgeDemo/);
-    assert.match(gameJs, /papi-visual-demo-ready/);
-    assert.match(gameJs, /papi-visual-demo-tick/);
-    assert.match(gameJs, /startWechatCanvasVisualRenderer/);
-    assert.match(gameJs, /wechat-canvas-visual-ready/);
-    assert.match(gameJs, /wechat-canvas-visual-disabled/);
-    assert.match(gameJs, /drawWechatCanvasVisual2d/);
-    assert.match(gameJs, /drawWechatCanvasVisualWebGL/);
-    assert.match(gameJs, /papi\.class\.create/);
-    assert.match(gameJs, /ColorRect/);
-    assert.match(gameJs, /Puerts-style Godot WX visual bridge/);
-    assert.match(gameJs, /basketball-canvas-validation-ready/);
   }
   if (remoteMode) {
     assert.match(gameJs, /__jsbradgeRemoteGodotAssets/);
@@ -628,22 +611,14 @@ async function main() {
       script.source === "res://scripts/ts/CommercialAuthoringDemo.ts"
     ),
   );
-  const hasVisualSpecEntry = /createGodotBasketballVisualSpec/.test(entryJs);
   const hasBehaviourHostEntry = /createGodotJsBehaviourHost/.test(entryJs);
-  assert.ok(hasVisualSpecEntry || hasBehaviourHostEntry, "entry.mjs.js should expose either the visual marker spec or the Puerts-style behaviour host.");
-  if (expectedProfile.name === "basketball") {
-    assert.ok(hasBehaviourHostEntry, "basketball profile should expose createGodotJsBehaviourHost.");
-    assert.match(entryJs, /JSGameManager/);
-    assert.match(entryJs, /JSBallBehaviour/);
-    assert.ok(resourcesManifest.resources.includes("JSGameManager.js"));
-    assert.ok(resourcesManifest.resources.includes("JSBallBehaviour.js"));
-    assert.ok(resourcesManifest.resources.includes("Base/godot.js"));
-    assert.ok(resourcesManifest.resources.includes("Base/base.js"));
-  } else {
-    assert.ok(hasVisualSpecEntry, "default profile should expose createGodotBasketballVisualSpec.");
-    assert.match(entryJs, /godot-basketball-visual-demo/);
-    assert.match(entryJs, /puerts-basketball-style-godot-visual/);
-  }
+  assert.ok(hasBehaviourHostEntry, "entry.mjs.js should expose the Puerts-style behaviour host.");
+  assert.match(entryJs, /JSGameManager/);
+  assert.match(entryJs, /JSBallBehaviour/);
+  assert.ok(resourcesManifest.resources.includes("JSGameManager.js"));
+  assert.ok(resourcesManifest.resources.includes("JSBallBehaviour.js"));
+  assert.ok(resourcesManifest.resources.includes("Base/godot.js"));
+  assert.ok(resourcesManifest.resources.includes("Base/base.js"));
   assert.doesNotMatch(compatJs, /Reporter|thirdErrorReport|errorReport/);
   assert.match(adapterJs, /HTMLCanvasElement/);
   assert.match(adapterJs, /fetchMiniGameFile/);
@@ -715,7 +690,8 @@ async function main() {
   }
   if (expectedProfile.name === "basketball") {
     assert.doesNotMatch(readme, /微信屏幕 canvas 绘制/);
-    assert.match(readme, /WeChat canvas visual fallback is disabled/);
+    assert.match(readme, /godot-webgl-direct/);
+    assert.match(readme, /Godot WebGL owns the screen canvas directly/);
   }
   assert.match(readme, /真机运行、上传审核、WebGL、音频、输入和文件系统兼容仍需要后续验证/);
 
@@ -777,18 +753,13 @@ function expectedRenderStrategyForProfile(renderStrategy, profile) {
 
 function expectedMiniGameProfile(manifest) {
   const profiles = {
-    default: {
-      name: "default",
-      resourceSourceDir: "sample-game/minigame",
-      godotMainScene: "res://scenes/main.tscn",
-    },
     basketball: {
       name: "basketball",
       resourceSourceDir: "sample-game/puerts-basketball",
       godotMainScene: "res://scenes/basketball/basketball_demo_web.tscn",
     },
   };
-  const requested = (process.env.JSBRADGE_WECHAT_PROFILE || (manifest.profile && manifest.profile.name) || "default")
+  const requested = (process.env.JSBRADGE_WECHAT_PROFILE || (manifest.profile && manifest.profile.name) || "basketball")
     .trim()
     .toLowerCase();
   const normalized = requested === "puerts-basketball" ? "basketball" : requested;

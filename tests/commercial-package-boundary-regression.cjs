@@ -14,6 +14,51 @@ const minigameResourceBuilderSource = fs.readFileSync(
   path.join(root, "tools/build-minigame-js-resources/build-minigame-js-resources.cjs"),
   "utf8",
 );
+const wechatPackageSource = fs.readFileSync(
+  path.join(root, "tools/package-wechat-minigame/package-wechat-minigame.cjs"),
+  "utf8",
+);
+
+const forbiddenWechatCommercialPackagerTokens = [
+  "JsBradge bridge visual demo",
+  "startPapiVisualDemo",
+  "startBasketballCanvasValidationDemo",
+  "drawWechatCanvasVisualDemo",
+  "papi-visual-demo-ready",
+  "papi-visual-demo-tick",
+  "papi-visual-demo-failed",
+  "wechat-canvas-visual-ready",
+  "basketball-canvas-validation-ready",
+  "godot-basketball-visual-demo",
+  "visualSpec",
+  "fallbackSpec",
+  "headless-canvas-validation",
+  "--headless",
+];
+
+for (const token of forbiddenWechatCommercialPackagerTokens) {
+  assert.ok(
+    !wechatPackageSource.includes(token),
+    `Commercial WeChat packager source must not retain legacy visual validation token: ${token}`,
+  );
+}
+
+const forbiddenMiniGameResourceBuilderTokens = [
+  "sample-game/minigame",
+  "createGodotBasketballVisualSpec",
+  "godot-basketball-visual-demo",
+  "puerts-basketball-style-godot-visual",
+  "Puerts-style Godot WX visual bridge",
+  "writeDefaultResource",
+  "defaultResourceGenerated: true",
+];
+
+for (const token of forbiddenMiniGameResourceBuilderTokens) {
+  assert.ok(
+    !minigameResourceBuilderSource.includes(token),
+    `Mini-game JS resource builder must not retain default visual resource token: ${token}`,
+  );
+}
 
 assert.match(minigameResourceBuilderSource, /npm\.cmd"[\s\S]*"exec"[\s\S]*"--"[\s\S]*"tsc"/);
 assert.match(minigameResourceBuilderSource, /command: "npm"[\s\S]*"exec"[\s\S]*"--"[\s\S]*"tsc"/);

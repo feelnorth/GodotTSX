@@ -6,21 +6,16 @@ const {
   resolveRenderStrategy,
 } = require("../tools/wechat-render-strategies/wechat-render-strategies.cjs");
 
-assert.deepStrictEqual(listRenderStrategyModes(), [
-  "headless-canvas-validation",
-  "godot-webgl-direct",
-  "custom-renderer",
-]);
+assert.deepStrictEqual(listRenderStrategyModes(), ["godot-webgl-direct"]);
 
 assert.deepStrictEqual(resolveRenderStrategy({ WECHAT_MINIGAME_RENDER_STRATEGY: "" }), {
-  mode: "headless-canvas-validation",
-  engineArgs: ["--headless"],
-  screenCanvasVisualFallback: true,
-  godotRendererExpected: false,
-  expectedRuntimeLogs: ["render-strategy-selected", "wechat-canvas-visual-ready"],
-  commercialReadiness: "validation-only",
-  purpose:
-    "Bridge diagnostics only: Godot runs headless for papi.* semantics while the WeChat canvas may draw validation markers.",
+  mode: "godot-webgl-direct",
+  engineArgs: [],
+  screenCanvasVisualFallback: false,
+  godotRendererExpected: true,
+  expectedRuntimeLogs: ["render-strategy-selected", "godot-render-diagnostic", "godot-webgl-direct-screen-canvas"],
+  commercialReadiness: "current-platform-commercial-mainline",
+  purpose: "Commercial renderer target: Godot WebGL owns the screen canvas directly.",
 });
 
 assert.deepStrictEqual(resolveRenderStrategy({ WECHAT_MINIGAME_RENDER_STRATEGY: "godot-webgl-direct" }), {
@@ -29,19 +24,19 @@ assert.deepStrictEqual(resolveRenderStrategy({ WECHAT_MINIGAME_RENDER_STRATEGY: 
   screenCanvasVisualFallback: false,
   godotRendererExpected: true,
   expectedRuntimeLogs: ["render-strategy-selected", "godot-render-diagnostic", "godot-webgl-direct-screen-canvas"],
-  commercialReadiness: "a-stage-mainline",
+  commercialReadiness: "current-platform-commercial-mainline",
   purpose: "Commercial renderer target: Godot WebGL owns the screen canvas directly.",
 });
 
-assert.deepStrictEqual(resolveRenderStrategy({ WECHAT_MINIGAME_RENDER_STRATEGY: "custom-renderer" }), {
-  mode: "custom-renderer",
-  engineArgs: ["--headless"],
-  screenCanvasVisualFallback: false,
-  godotRendererExpected: false,
-  expectedRuntimeLogs: ["render-strategy-selected", "wechat-canvas-visual-disabled"],
-  commercialReadiness: "diagnostic-only",
-  purpose: "Research renderer target only; it does not count as Puerts Basketball final acceptance.",
-});
+assert.throws(
+  () => resolveRenderStrategy({ WECHAT_MINIGAME_RENDER_STRATEGY: "headless-canvas-validation" }),
+  /Invalid WECHAT_MINIGAME_RENDER_STRATEGY: headless-canvas-validation/,
+);
+
+assert.throws(
+  () => resolveRenderStrategy({ WECHAT_MINIGAME_RENDER_STRATEGY: "custom-renderer" }),
+  /Invalid WECHAT_MINIGAME_RENDER_STRATEGY: custom-renderer/,
+);
 
 assert.throws(
   () => resolveRenderStrategy({ WECHAT_MINIGAME_RENDER_STRATEGY: "canvas-redraw" }),

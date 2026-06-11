@@ -42,10 +42,9 @@ assert.match(
 );
 
 const wechatPackageModule = loadWechatPackageModuleForTest(wechatPackageScript);
-const defaultProfile = wechatPackageModule.resolveMiniGameProfile(null, { JSBRADGE_WECHAT_PROFILE: "default" });
 assert.throws(
-  () => wechatPackageModule.assertCommercialMiniGameProfile(defaultProfile),
-  /Commercial WeChat package profile is not allowed/,
+  () => wechatPackageModule.resolveMiniGameProfile(null, { JSBRADGE_WECHAT_PROFILE: "default" }),
+  /Invalid JSBRADGE_WECHAT_PROFILE: default/,
 );
 const basketballProfile = wechatPackageModule.resolveMiniGameProfile(null, { JSBRADGE_WECHAT_PROFILE: "basketball" });
 assert.doesNotThrow(() => wechatPackageModule.assertCommercialMiniGameProfile(basketballProfile));

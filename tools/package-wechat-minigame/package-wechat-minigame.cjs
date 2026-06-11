@@ -36,13 +36,6 @@ const remoteAssetExtensions = new Set([".pck"]);
 const defaultInlineRemoteAssetMaxBytes = 64 * 1024;
 const webExportMetadataFile = "jsbradge.web-export.json";
 const miniGameProfiles = {
-  default: {
-    name: "default",
-    displayName: "JsBradge bridge visual demo",
-    resourceSourceDir: "sample-game/minigame",
-    godotMainScene: "res://scenes/main.tscn",
-    acceptanceRole: "bridge-validation",
-  },
   basketball: {
     name: "basketball",
     displayName: "Puerts 2_Basketball Godot commercial WeChat",
@@ -929,45 +922,32 @@ ${createGodotRendererBlockerClassifierSource()}
 }
 
 function createRuntimeRenderStrategy(renderStrategy, runtimeProfile) {
-  if (
-    !runtimeProfile ||
-    runtimeProfile.name !== "basketball" ||
-    !runtimeProfile.commercialPolicy ||
-    runtimeProfile.commercialPolicy.canvasFallbackAllowed !== false
-  ) {
-    return renderStrategy;
-  }
   const runtimeRenderStrategy = { ...(renderStrategy || {}) };
-  if (runtimeRenderStrategy.mode === "headless-canvas-validation") {
-    runtimeRenderStrategy.mode = "godot-webgl-direct";
-    runtimeRenderStrategy.engineArgs = [];
-    runtimeRenderStrategy.godotRendererExpected = true;
-    runtimeRenderStrategy.expectedRuntimeLogs = [
-      "render-strategy-selected",
-      "godot-render-diagnostic",
-      "godot-webgl-direct-screen-canvas",
-    ];
-    runtimeRenderStrategy.commercialReadiness = "a-stage-mainline";
-    runtimeRenderStrategy.purpose = "Commercial renderer target: Godot WebGL owns the screen canvas directly.";
+  if (!runtimeProfile || runtimeProfile.name !== "basketball") {
+    throw new Error("Commercial WeChat package requires the basketball profile.");
   }
+  if (runtimeRenderStrategy.mode !== "godot-webgl-direct") {
+    throw new Error(
+      `Commercial WeChat package render strategy is not allowed: ${runtimeRenderStrategy.mode || "unknown"}. ` +
+        "Use WECHAT_MINIGAME_RENDER_STRATEGY=godot-webgl-direct.",
+    );
+  }
+  runtimeRenderStrategy.engineArgs = [];
+  runtimeRenderStrategy.godotRendererExpected = true;
   runtimeRenderStrategy.screenCanvasVisualFallback = false;
   runtimeRenderStrategy.expectedRuntimeLogs = Array.isArray(runtimeRenderStrategy.expectedRuntimeLogs)
     ? runtimeRenderStrategy.expectedRuntimeLogs.filter(source => !/^wechat-canvas-visual-/.test(String(source || "")))
     : [];
-  if (typeof runtimeRenderStrategy.purpose === "string") {
-    runtimeRenderStrategy.purpose = runtimeRenderStrategy.purpose.replace(
-      / while the WeChat canvas may draw validation markers\./,
-      ".",
-    );
-  }
+  runtimeRenderStrategy.commercialReadiness = "current-platform-commercial-mainline";
+  runtimeRenderStrategy.purpose = "Commercial renderer target: Godot WebGL owns the screen canvas directly.";
   return runtimeRenderStrategy;
 }
 
 function createProfileRuntimeSource(runtimeProfile) {
-  if (runtimeProfile && runtimeProfile.name === "basketball") {
-    return createBasketballPapiRuntimeSource();
+  if (!runtimeProfile || runtimeProfile.name !== "basketball") {
+    throw new Error("Commercial WeChat runtime source requires the basketball profile.");
   }
-  return createVisualBridgePapiRuntimeSource();
+  return createBasketballPapiRuntimeSource();
 }
 
 function createBasketballPapiRuntimeSource() {
@@ -1176,553 +1156,6 @@ function createBasketballPapiSmokeSource() {
   }
 
 `;
-}
-
-function createVisualBridgePapiRuntimeSource() {
-  return `  function runPapiRuntimeSmoke() {
-    const profileName = root.__jsbradgeMiniGameProfile && root.__jsbradgeMiniGameProfile.name;
-    if (profileName === "basketball") {
-      return runBasketballPapiRuntimeSmoke();
-    }
-    return runVisualBridgePapiRuntimeSmoke();
-  }
-
-${createBasketballPapiSmokeSource()}
-  function runVisualBridgePapiRuntimeSmoke() {
-    const handles = {
-      root: "wechat_smoke_root",
-      statusLabel: "wechat_visual_status_label",
-      logLabel: "wechat_visual_log_label",
-      court: "wechat_visual_court_" + Date.now(),
-      hoop: "wechat_visual_hoop_" + Date.now(),
-      ball: "wechat_visual_ball_" + Date.now(),
-      title: "wechat_visual_title_" + Date.now(),
-      score: "wechat_visual_score_" + Date.now(),
-      power: "wechat_visual_power_" + Date.now()
-    };
-    const visualSpec = loadPuertsMiniGameVisualSpec();
-    const smokeText = visualSpec.title || "Puerts-style Godot WX visual bridge";
-    root.__jsbradgePapiSmoke = {
-      status: "running",
-      startedAt: Date.now()
-    };
-    return waitForGodotPapiDispatcher().then(function runSmokeCalls() {
-      const rootRef = callPapiSmoke("papi.node.get", {
-        path: "/root/Main",
-        handle: handles.root,
-        typeHint: "Node"
-      });
-      assertPapiObjectRef(rootRef, handles.root, "Control");
-
-      const statusLabelRef = callPapiSmoke("papi.node.get", {
-        path: "/root/Main/StatusLabel",
-        handle: handles.statusLabel,
-        typeHint: "Label"
-      });
-      assertPapiObjectRef(statusLabelRef, handles.statusLabel, "Label");
-
-      const logLabelRef = callPapiSmoke("papi.node.get", {
-        path: "/root/Main/LogLabel",
-        handle: handles.logLabel,
-        typeHint: "Label"
-      });
-      assertPapiObjectRef(logLabelRef, handles.logLabel, "Label");
-
-      callPapiSmoke("papi.object.set", {
-        target: handles.statusLabel,
-        property: "text",
-        value: "Bridge ready: JS owns the visible Godot scene"
-      });
-      callPapiSmoke("papi.object.set", {
-        target: handles.logLabel,
-        property: "text",
-        value: "PAPI created ColorRect/Label nodes and will animate the ball from WeChat JS."
-      });
-
-      const titleRef = createPapiVisualNode("Label", handles.title, handles.root);
-      callPapiSmoke("papi.object.set", {
-        target: handles.title,
-        property: "text",
-        value: smokeText
-      });
-      callPapiSmoke("papi.object.set", {
-        target: handles.title,
-        property: "position",
-        value: vector2(44, 112)
-      });
-      callPapiSmoke("papi.object.set", {
-        target: handles.title,
-        property: "size",
-        value: vector2(620, 34)
-      });
-      callPapiSmoke("papi.object.set", {
-        target: handles.title,
-        property: "modulate",
-        value: color(0.94, 0.98, 1.0, 1.0)
-      });
-
-      const courtRef = createPapiVisualNode("ColorRect", handles.court, handles.root);
-      callPapiSmoke("papi.object.set", {
-        target: handles.court,
-        property: "position",
-        value: vector2(44, 154)
-      });
-      callPapiSmoke("papi.object.set", {
-        target: handles.court,
-        property: "size",
-        value: vector2(600, 330)
-      });
-      callPapiSmoke("papi.object.set", {
-        target: handles.court,
-        property: "color",
-        value: colorFromSpec(visualSpec.courtColor, 0.06, 0.37, 0.32, 1.0)
-      });
-
-      const hoopRef = createPapiVisualNode("ColorRect", handles.hoop, handles.root);
-      callPapiSmoke("papi.object.set", {
-        target: handles.hoop,
-        property: "position",
-        value: vector2(532, 214)
-      });
-      callPapiSmoke("papi.object.set", {
-        target: handles.hoop,
-        property: "size",
-        value: vector2(76, 14)
-      });
-      callPapiSmoke("papi.object.set", {
-        target: handles.hoop,
-        property: "color",
-        value: colorFromSpec(visualSpec.hoopColor, 0.18, 0.77, 0.71, 1.0)
-      });
-
-      const ballRef = createPapiVisualNode("ColorRect", handles.ball, handles.root);
-      callPapiSmoke("papi.object.set", {
-        target: handles.ball,
-        property: "position",
-        value: vector2(92, 368)
-      });
-      callPapiSmoke("papi.object.set", {
-        target: handles.ball,
-        property: "size",
-        value: vector2(46, 46)
-      });
-      callPapiSmoke("papi.object.set", {
-        target: handles.ball,
-        property: "color",
-        value: colorFromSpec(visualSpec.ballColor, 1.0, 0.55, 0.08, 1.0)
-      });
-
-      const powerRef = createPapiVisualNode("ColorRect", handles.power, handles.root);
-      callPapiSmoke("papi.object.set", {
-        target: handles.power,
-        property: "position",
-        value: vector2(92, 430)
-      });
-      callPapiSmoke("papi.object.set", {
-        target: handles.power,
-        property: "size",
-        value: vector2(140, 12)
-      });
-      callPapiSmoke("papi.object.set", {
-        target: handles.power,
-        property: "color",
-        value: colorFromSpec(visualSpec.powerColor, 0.98, 0.86, 0.24, 1.0)
-      });
-
-      const scoreRef = createPapiVisualNode("Label", handles.score, handles.root);
-      callPapiSmoke("papi.object.set", {
-        target: handles.score,
-        property: "text",
-        value: "Score 0 | JS frame 0"
-      });
-      callPapiSmoke("papi.object.set", {
-        target: handles.score,
-        property: "position",
-        value: vector2(360, 424)
-      });
-      callPapiSmoke("papi.object.set", {
-        target: handles.score,
-        property: "size",
-        value: vector2(250, 32)
-      });
-      callPapiSmoke("papi.object.set", {
-        target: handles.score,
-        property: "modulate",
-        value: color(0.97, 0.94, 0.78, 1.0)
-      });
-
-      assertPapiObjectRef(titleRef, handles.title, "Label");
-      assertPapiObjectRef(courtRef, handles.court, "ColorRect");
-      assertPapiObjectRef(hoopRef, handles.hoop, "ColorRect");
-      assertPapiObjectRef(ballRef, handles.ball, "ColorRect");
-      assertPapiObjectRef(powerRef, handles.power, "ColorRect");
-      assertPapiObjectRef(scoreRef, handles.score, "Label");
-
-      const text = callPapiSmoke("papi.object.get", {
-        target: handles.title,
-        property: "text"
-      });
-      if (text !== smokeText) {
-        throw new Error("PAPI visual text roundtrip mismatch: " + String(text));
-      }
-      const className = callPapiSmoke("papi.object.call", {
-        target: handles.ball,
-        method: "get_class",
-        args: []
-      });
-      if (className !== "ColorRect") {
-        throw new Error("PAPI visual get_class mismatch: " + String(className));
-      }
-
-      startPapiVisualDemo(handles, visualSpec);
-
-      root.__jsbradgePapiSmoke = {
-        status: "passed",
-        completedAt: Date.now(),
-        operations: 37,
-        visualHandles: handles
-      };
-      recordRuntimeLog("info", "papi-visual-demo-ready", root.__jsbradgeVisualBridgeDemo);
-      recordRuntimeLog("info", "papi-smoke-passed", root.__jsbradgePapiSmoke);
-    }).catch(function onPapiSmokeError(error) {
-      root.__jsbradgePapiSmoke = {
-        status: "failed",
-        completedAt: Date.now(),
-        error: normalizeRuntimeLogValue(error)
-      };
-      recordRuntimeLog("error", "papi-smoke-failed", root.__jsbradgePapiSmoke);
-      throw error;
-    });
-  }
-
-  function startBasketballCanvasValidationDemo(state) {
-    const visualSpec = loadPuertsMiniGameVisualSpec();
-    root.__jsbradgeVisualBridgeDemo = {
-      status: "running",
-      profile: "basketball",
-      startedAt: Date.now(),
-      frame: 0,
-      score: state && Number.isFinite(Number(state.score)) ? Number(state.score) : 0,
-      source: "puerts-basketball-godot-profile",
-      resourceModule: "JSGameManager/JSBallBehaviour"
-    };
-    root.__jsbradgeVisualBridgeRenderer = startWechatCanvasVisualRenderer(root.__jsbradgeRenderStrategy);
-    drawWechatCanvasVisualDemo(root.__jsbradgeVisualBridgeDemo);
-    recordRuntimeLog("info", "basketball-canvas-validation-ready", {
-      renderer: root.__jsbradgeVisualBridgeRenderer && root.__jsbradgeVisualBridgeRenderer.mode,
-      profile: "basketball",
-      visualSpec: visualSpec && visualSpec.name ? visualSpec.name : "fallback"
-    });
-  }
-
-  function createPapiVisualNode(className, handle, parentHandle) {
-    const ref = callPapiSmoke("papi.class.create", {
-      className,
-      handle,
-      args: []
-    });
-    callPapiSmoke("papi.object.call", {
-      target: parentHandle,
-      method: "add_child",
-      args: [ref]
-    });
-    callPapiSmoke("papi.object.set", {
-      target: handle,
-      property: "name",
-      value: handle
-    });
-    return ref;
-  }
-
-  function startPapiVisualDemo(handles, visualSpec) {
-    if (root.__jsbradgeVisualBridgeTimer) {
-      clearInterval(root.__jsbradgeVisualBridgeTimer);
-      root.__jsbradgeVisualBridgeTimer = null;
-    }
-    root.__jsbradgeVisualBridgeDemo = {
-      status: "running",
-      startedAt: Date.now(),
-      frame: 0,
-      score: 0,
-      handles: handles,
-      source: visualSpec && visualSpec.source ? String(visualSpec.source) : "puerts-basketball-style-godot-visual",
-      resourceModule: visualSpec && visualSpec.name ? String(visualSpec.name) : "godot-basketball-visual-demo"
-    };
-    root.__jsbradgeVisualBridgeRenderer = startWechatCanvasVisualRenderer(root.__jsbradgeRenderStrategy);
-    drawWechatCanvasVisualDemo(root.__jsbradgeVisualBridgeDemo);
-    root.__jsbradgeVisualBridgeTimer = setInterval(function tickVisualBridgeDemo() {
-      const visual = root.__jsbradgeVisualBridgeDemo || {};
-      try {
-        const frame = Number(visual.frame || 0) + 1;
-        const phase = frame % 24;
-        const arc = Math.sin((phase / 24) * Math.PI);
-        const x = 92 + phase * 18;
-        const y = 368 - arc * 136;
-        const powerWidth = 72 + ((frame * 17) % 154);
-        const scored = phase === 23;
-        visual.frame = frame;
-        visual.score = Number(visual.score || 0) + (scored ? 1 : 0);
-        visual.lastUpdateAt = Date.now();
-        visual.status = "running";
-        drawWechatCanvasVisualDemo(visual);
-        callPapiSmoke("papi.object.set", {
-          target: handles.ball,
-          property: "position",
-          value: vector2(x, y)
-        });
-        callPapiSmoke("papi.object.set", {
-          target: handles.power,
-          property: "size",
-          value: vector2(powerWidth, 12)
-        });
-        callPapiSmoke("papi.object.set", {
-          target: handles.score,
-          property: "text",
-          value: "Score " + visual.score + " | JS frame " + frame
-        });
-        if (frame === 1 || frame % 12 === 0) {
-          recordRuntimeLog("info", "papi-visual-demo-tick", {
-            frame: frame,
-            score: visual.score,
-            ball: { x: x, y: y }
-          });
-        }
-      } catch (error) {
-        clearInterval(root.__jsbradgeVisualBridgeTimer);
-        root.__jsbradgeVisualBridgeTimer = null;
-        root.__jsbradgeVisualBridgeDemo = {
-          status: "failed",
-          completedAt: Date.now(),
-          error: normalizeRuntimeLogValue(error),
-          handles: handles
-        };
-        recordRuntimeLog("error", "papi-visual-demo-failed", root.__jsbradgeVisualBridgeDemo);
-      }
-    }, 250);
-  }
-
-  function startWechatCanvasVisualRenderer(renderStrategy) {
-    const strategy = renderStrategy || {};
-    if (strategy.screenCanvasVisualFallback === false) {
-      recordRuntimeLog("info", "wechat-canvas-visual-disabled", { mode: strategy.mode || "unknown" });
-      return null;
-    }
-    const canvas = root.canvas || (root.GameGlobal && root.GameGlobal.canvas);
-    if (!canvas || typeof canvas.getContext !== "function") {
-      recordRuntimeLog("warn", "wechat-canvas-visual-unavailable", { reason: "missing-canvas" });
-      return null;
-    }
-    const width = Math.max(1, Number(canvas.width || canvas.clientWidth || 320));
-    const height = Math.max(1, Number(canvas.height || canvas.clientHeight || 568));
-    try {
-      const context2d = canvas.getContext("2d");
-      if (context2d && typeof context2d.fillRect === "function") {
-        const renderer2d = {
-          mode: "2d",
-          width: width,
-          height: height,
-          draw: function draw2dVisual(visual) {
-            drawWechatCanvasVisual2d(context2d, width, height, visual || {});
-          }
-        };
-        recordRuntimeLog("info", "wechat-canvas-visual-ready", { mode: renderer2d.mode, width: width, height: height });
-        return renderer2d;
-      }
-    } catch (error) {
-      recordRuntimeLog("warn", "wechat-canvas-visual-2d-failed", normalizeRuntimeLogValue(error));
-    }
-    try {
-      const gl = canvas.getContext("webgl", { alpha: false, antialias: false, preserveDrawingBuffer: true }) ||
-        canvas.getContext("webgl2", { alpha: false, antialias: false, preserveDrawingBuffer: true });
-      if (!gl) {
-        recordRuntimeLog("warn", "wechat-canvas-visual-unavailable", { reason: "missing-webgl" });
-        return null;
-      }
-      const rendererWebgl = createWechatCanvasWebGLRenderer(gl, width, height);
-      recordRuntimeLog("info", "wechat-canvas-visual-ready", { mode: rendererWebgl.mode, width: width, height: height });
-      return rendererWebgl;
-    } catch (error) {
-      recordRuntimeLog("warn", "wechat-canvas-visual-webgl-failed", normalizeRuntimeLogValue(error));
-      return null;
-    }
-  }
-
-  function drawWechatCanvasVisualDemo(visual) {
-    const renderer = root.__jsbradgeVisualBridgeRenderer;
-    if (!renderer || typeof renderer.draw !== "function") {
-      return;
-    }
-    try {
-      renderer.draw(visual || {});
-    } catch (error) {
-      recordRuntimeLog("warn", "wechat-canvas-visual-draw-failed", normalizeRuntimeLogValue(error));
-    }
-  }
-
-  function drawWechatCanvasVisual2d(ctx, width, height, visual) {
-    const sx = width / 320;
-    const sy = height / 568;
-    const frame = Number(visual.frame || 0);
-    const score = Number(visual.score || 0);
-    const phase = frame % 24;
-    const arc = Math.sin((phase / 24) * Math.PI);
-    const ballX = 44 + phase * 8.5;
-    const ballY = 396 - arc * 148;
-    const powerWidth = 80 + ((frame * 13) % 132);
-    ctx.fillStyle = "#111820";
-    ctx.fillRect(0, 0, width, height);
-    fillRect2d(ctx, sx, sy, 26, 98, 268, 322, "#0e5f55");
-    fillRect2d(ctx, sx, sy, 34, 106, 252, 306, "#123f3d");
-    fillRect2d(ctx, sx, sy, 226, 154, 54, 14, "#26c6bc");
-    fillRect2d(ctx, sx, sy, 234, 166, 38, 5, "#f0f7ff");
-    fillRect2d(ctx, sx, sy, 44, 438, powerWidth, 13, "#f4d13d");
-    fillRect2d(ctx, sx, sy, ballX, ballY, 34, 34, "#f28c18");
-    fillRect2d(ctx, sx, sy, ballX + 11, ballY + 4, 4, 26, "#8b3f12");
-    fillRect2d(ctx, sx, sy, 42, 42, 236, 28, "#eef7ff");
-    fillRect2d(ctx, sx, sy, 42, 76, 154, 12, "#57d6c9");
-    fillRect2d(ctx, sx, sy, 204, 76, 62 + (score % 4) * 10, 12, "#f4d13d");
-  }
-
-  function fillRect2d(ctx, sx, sy, x, y, width, height, colorValue) {
-    ctx.fillStyle = colorValue;
-    ctx.fillRect(Math.round(x * sx), Math.round(y * sy), Math.max(1, Math.round(width * sx)), Math.max(1, Math.round(height * sy)));
-  }
-
-  function createWechatCanvasWebGLRenderer(gl, width, height) {
-    const vertexShader = compileWechatVisualShader(gl, gl.VERTEX_SHADER, "attribute vec2 a_position;uniform vec2 u_resolution;void main(){vec2 zeroToOne=a_position/u_resolution;vec2 clip=zeroToOne*2.0-1.0;gl_Position=vec4(clip*vec2(1.0,-1.0),0.0,1.0);}");
-    const fragmentShader = compileWechatVisualShader(gl, gl.FRAGMENT_SHADER, "precision mediump float;uniform vec4 u_color;void main(){gl_FragColor=u_color;}");
-    const program = gl.createProgram();
-    gl.attachShader(program, vertexShader);
-    gl.attachShader(program, fragmentShader);
-    gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-      throw new Error("wechat visual shader link failed: " + gl.getProgramInfoLog(program));
-    }
-    const positionLocation = gl.getAttribLocation(program, "a_position");
-    const resolutionLocation = gl.getUniformLocation(program, "u_resolution");
-    const colorLocation = gl.getUniformLocation(program, "u_color");
-    const buffer = gl.createBuffer();
-    return {
-      mode: "webgl",
-      width: width,
-      height: height,
-      draw: function drawWebGLVisual(visual) {
-        drawWechatCanvasVisualWebGL(gl, program, buffer, positionLocation, resolutionLocation, colorLocation, width, height, visual || {});
-      }
-    };
-  }
-
-  function compileWechatVisualShader(gl, type, source) {
-    const shader = gl.createShader(type);
-    gl.shaderSource(shader, source);
-    gl.compileShader(shader);
-    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-      throw new Error("wechat visual shader compile failed: " + gl.getShaderInfoLog(shader));
-    }
-    return shader;
-  }
-
-  function drawWechatCanvasVisualWebGL(gl, program, buffer, positionLocation, resolutionLocation, colorLocation, width, height, visual) {
-    const sx = width / 320;
-    const sy = height / 568;
-    const frame = Number(visual.frame || 0);
-    const score = Number(visual.score || 0);
-    const phase = frame % 24;
-    const arc = Math.sin((phase / 24) * Math.PI);
-    const ballX = 44 + phase * 8.5;
-    const ballY = 396 - arc * 148;
-    const powerWidth = 80 + ((frame * 13) % 132);
-    gl.viewport(0, 0, width, height);
-    gl.clearColor(0.067, 0.094, 0.125, 1);
-    gl.clear(gl.COLOR_BUFFER_BIT);
-    gl.useProgram(program);
-    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-    gl.enableVertexAttribArray(positionLocation);
-    gl.vertexAttribPointer(positionLocation, 2, gl.FLOAT, false, 0, 0);
-    gl.uniform2f(resolutionLocation, width, height);
-    drawWebGLRect(gl, buffer, colorLocation, sx, sy, 26, 98, 268, 322, [0.055, 0.373, 0.333, 1]);
-    drawWebGLRect(gl, buffer, colorLocation, sx, sy, 34, 106, 252, 306, [0.071, 0.247, 0.239, 1]);
-    drawWebGLRect(gl, buffer, colorLocation, sx, sy, 226, 154, 54, 14, [0.149, 0.776, 0.737, 1]);
-    drawWebGLRect(gl, buffer, colorLocation, sx, sy, 234, 166, 38, 5, [0.941, 0.969, 1, 1]);
-    drawWebGLRect(gl, buffer, colorLocation, sx, sy, 44, 438, powerWidth, 13, [0.957, 0.82, 0.239, 1]);
-    drawWebGLRect(gl, buffer, colorLocation, sx, sy, ballX, ballY, 34, 34, [0.949, 0.549, 0.094, 1]);
-    drawWebGLRect(gl, buffer, colorLocation, sx, sy, ballX + 11, ballY + 4, 4, 26, [0.545, 0.247, 0.071, 1]);
-    drawWebGLRect(gl, buffer, colorLocation, sx, sy, 42, 42, 236, 28, [0.933, 0.969, 1, 1]);
-    drawWebGLRect(gl, buffer, colorLocation, sx, sy, 42, 76, 154, 12, [0.341, 0.839, 0.788, 1]);
-    drawWebGLRect(gl, buffer, colorLocation, sx, sy, 204, 76, 62 + (score % 4) * 10, 12, [0.957, 0.82, 0.239, 1]);
-  }
-
-  function drawWebGLRect(gl, buffer, colorLocation, sx, sy, x, y, width, height, rgba) {
-    const x1 = x * sx;
-    const y1 = y * sy;
-    const x2 = (x + width) * sx;
-    const y2 = (y + height) * sy;
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([x1, y1, x2, y1, x1, y2, x1, y2, x2, y1, x2, y2]), gl.STREAM_DRAW);
-    gl.uniform4f(colorLocation, rgba[0], rgba[1], rgba[2], rgba[3]);
-    gl.drawArrays(gl.TRIANGLES, 0, 6);
-  }
-
-  function loadPuertsMiniGameVisualSpec() {
-    const fallbackSpec = {
-      name: "godot-basketball-visual-demo",
-      source: "puerts-basketball-style-godot-visual",
-      title: "Puerts-style Godot WX visual bridge"
-    };
-    try {
-      const entryModule = loadPuertsMiniGameEntryModule("visual-spec");
-      const factory = entryModule && typeof entryModule.createGodotBasketballVisualSpec === "function"
-        ? entryModule.createGodotBasketballVisualSpec
-        : null;
-      if (!factory) {
-        recordRuntimeLog(root.__jsbradgeMiniGameProfile && root.__jsbradgeMiniGameProfile.name === "basketball" ? "info" : "warn", "puerts-minigame-entry-unavailable", {
-          reason: "missing-factory",
-          profile: root.__jsbradgeMiniGameProfile && root.__jsbradgeMiniGameProfile.name
-        });
-        return fallbackSpec;
-      }
-      const spec = factory() || {};
-      return Object.assign({}, fallbackSpec, spec);
-    } catch (error) {
-      recordRuntimeLog("warn", "puerts-minigame-entry-load-failed", normalizeRuntimeLogValue(error));
-      return fallbackSpec;
-    }
-  }
-
-  function vector2(x, y) {
-    return {
-      __godotType: "Vector2",
-      x,
-      y
-    };
-  }
-
-  function color(r, g, b, a) {
-    return {
-      __godotType: "Color",
-      r,
-      g,
-      b,
-      a
-    };
-  }
-
-  function colorFromSpec(value, fallbackR, fallbackG, fallbackB, fallbackA) {
-    if (!value || typeof value !== "object") {
-      return color(fallbackR, fallbackG, fallbackB, fallbackA);
-    }
-    return color(
-      numberOrFallback(value.r, fallbackR),
-      numberOrFallback(value.g, fallbackG),
-      numberOrFallback(value.b, fallbackB),
-      numberOrFallback(value.a, fallbackA)
-    );
-  }
-
-  function numberOrFallback(value, fallback) {
-    const parsed = Number(value);
-    return Number.isFinite(parsed) ? parsed : fallback;
-  }
-`;
 }
 
 function createGameJson() {
@@ -2174,12 +1607,9 @@ function createGeneratedReadme(miniGameAppId, remoteAssetBaseUrl, runtimeLogEndp
   const runtimeLogLine = runtimeLogEndpoint
     ? `当前包启用了测试期运行时日志回传：\`${runtimeLogEndpoint}\`。${runtimeLogSession ? `本次自动化日志会同时写入微信模拟器用户目录，session 为 \`${runtimeLogSession}\`。` : ""}`
     : "当前包未启用测试期运行时日志回传；设置 `WECHAT_MINIGAME_RUNTIME_LOG_ENDPOINT` 后会把模拟器内错误回传给本机自动化脚本。";
-  const renderStrategyLine =
-    renderStrategy && renderStrategy.mode === "headless-canvas-validation"
-      ? renderStrategy.screenCanvasVisualFallback === false
-        ? "当前渲染策略是 `headless-canvas-validation`：Godot 以 `--headless` 验证 `papi.*` 语义。WeChat canvas visual fallback is disabled by the commercial basketball profile."
-        : "当前渲染策略是 `headless-canvas-validation`：Godot 以 `--headless` 验证 `papi.*` 语义，微信屏幕 canvas 绘制 Puerts Basketball-style 标记。这是阶段性验证画面，不代表 Puerts Basketball 最终渲染已还原。"
-      : `当前渲染策略是 \`${renderStrategy && renderStrategy.mode ? renderStrategy.mode : "unknown"}\`：${renderStrategy && renderStrategy.purpose ? renderStrategy.purpose : "未声明用途"}`;
+  const renderStrategyLine = `当前渲染策略是 \`${renderStrategy && renderStrategy.mode ? renderStrategy.mode : "unknown"}\`：${
+    renderStrategy && renderStrategy.purpose ? renderStrategy.purpose : "商业 Godot WebGL direct 渲染"
+  }`;
   const profileLine = `当前 profile 是 \`${runtimeProfile.name}\`：${runtimeProfile.displayName}；Godot 主场景 \`${runtimeProfile.godotMainScene}\`，业务资源目录 \`${runtimeProfile.resourceSourceDir}\`。`;
   const projectConfigLine =
     miniGameAppId === defaultMiniGameAppId
@@ -2214,7 +1644,7 @@ ${runtimeLogLine}
 
 ## 渲染策略
 
-${renderStrategyLine}${runtimeProfile && runtimeProfile.name === "basketball" && renderStrategy && renderStrategy.screenCanvasVisualFallback === false && !/WeChat canvas visual fallback is disabled/.test(renderStrategyLine) ? "\n\nWeChat canvas visual fallback is disabled by the commercial basketball profile." : ""}
+${renderStrategyLine}
 
 ## 运行 Profile
 
@@ -2271,7 +1701,13 @@ function resolveRuntimeLogSession(env = process.env) {
 
 function resolveMiniGameResourceSourceDir(profile, env = process.env) {
   const value = (env.JSBRADGE_MINIGAME_RESOURCE_SOURCE_DIR || "").trim();
-  return value || (profile && profile.resourceSourceDir) || "sample-game/minigame";
+  if (value) {
+    return value;
+  }
+  if (!profile || !profile.resourceSourceDir) {
+    throw new Error("Commercial mini-game resource source directory is missing.");
+  }
+  return profile.resourceSourceDir;
 }
 
 function shouldUseRemoteAsset(relativePath, remoteAssetBaseUrl) {

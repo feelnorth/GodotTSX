@@ -1,16 +1,6 @@
 "use strict";
 
 const STRATEGIES = Object.freeze({
-  "headless-canvas-validation": Object.freeze({
-    mode: "headless-canvas-validation",
-    engineArgs: Object.freeze(["--headless"]),
-    screenCanvasVisualFallback: true,
-    godotRendererExpected: false,
-    expectedRuntimeLogs: Object.freeze(["render-strategy-selected", "wechat-canvas-visual-ready"]),
-    commercialReadiness: "validation-only",
-    purpose:
-      "Bridge diagnostics only: Godot runs headless for papi.* semantics while the WeChat canvas may draw validation markers.",
-  }),
   "godot-webgl-direct": Object.freeze({
     mode: "godot-webgl-direct",
     engineArgs: Object.freeze([]),
@@ -21,17 +11,8 @@ const STRATEGIES = Object.freeze({
       "godot-render-diagnostic",
       "godot-webgl-direct-screen-canvas",
     ]),
-    commercialReadiness: "a-stage-mainline",
+    commercialReadiness: "current-platform-commercial-mainline",
     purpose: "Commercial renderer target: Godot WebGL owns the screen canvas directly.",
-  }),
-  "custom-renderer": Object.freeze({
-    mode: "custom-renderer",
-    engineArgs: Object.freeze(["--headless"]),
-    screenCanvasVisualFallback: false,
-    godotRendererExpected: false,
-    expectedRuntimeLogs: Object.freeze(["render-strategy-selected", "wechat-canvas-visual-disabled"]),
-    commercialReadiness: "diagnostic-only",
-    purpose: "Research renderer target only; it does not count as Puerts Basketball final acceptance.",
   }),
 });
 

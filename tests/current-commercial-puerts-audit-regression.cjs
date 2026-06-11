@@ -1,0 +1,50 @@
+#!/usr/bin/env node
+"use strict";
+
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const root = path.resolve(__dirname, "..");
+const reportPath = path.join(root, "docs/project/current-commercial-puerts-audit-report.md");
+
+assert.ok(fs.existsSync(reportPath), "current commercial Puerts audit report is missing.");
+
+const report = fs.readFileSync(reportPath, "utf8");
+
+for (const required of [
+  "# 当前商业化 Puerts 对比审计报告",
+  "审计结论",
+  "除 iOS/macOS",
+  "不得声明完整最终商业级全平台闭合",
+  "Puerts 对比",
+  "性能与体积指标",
+  "WX API 覆盖",
+  "微信小游戏包",
+  "抖音小游戏包",
+  "Godot 编辑器",
+  "Windows",
+  "Android",
+  "V8",
+  "QuickJS-ng",
+  "JavaScriptCore",
+  "runtime_soak_validation_passed samples=20 dispatch=2000 avgDispatchMs=0.649 peakMemory=146962",
+  "Puerts 微信参考包：82 个文件，25,244,275 bytes",
+  "JsBradge 微信包：88 个文件，44,098,089 bytes",
+  "JsBradge 抖音包：81 个文件，50,015,430 bytes",
+  "Puerts `unity-sdk`：49 个文件，427,458 bytes",
+  "JsBradge `wechat-host/godot-sdk`：44 个文件，171,355 bytes",
+  "Puerts WX 方法面：303",
+  "JsBradge WX 方法面：303",
+]) {
+  assert.match(report, new RegExp(escapeRegExp(required)), `report missing required evidence: ${required}`);
+}
+
+assert.doesNotMatch(report, /已经完整最终商业级全平台闭合/);
+assert.doesNotMatch(report, /小游戏侧重绘篮球|visual demo|默认 visual/);
+
+console.log("Current commercial Puerts audit regression passed.");
+
+function escapeRegExp(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
