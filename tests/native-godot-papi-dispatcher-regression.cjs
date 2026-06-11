@@ -40,6 +40,7 @@ assert.match(objectStoreHeader, /class NativeGodotObjectStore/);
 assert.match(objectStoreHeader, /register_object/);
 assert.match(objectStoreHeader, /resolve_object/);
 assert.match(objectStoreHeader, /release_handle/);
+assert.match(objectStoreHeader, /find_object_handle/);
 assert.match(objectStoreHeader, /get_store_stats/);
 assert.match(
   objectStoreHeader,
@@ -50,6 +51,8 @@ assert.match(
   /Dictionary\s+make_variant_ref\s*\(\s*const\s+String\s*&\s*\w+\s*,\s*const\s+Variant\s*&\s*\w+\s*,\s*const\s+String\s*&\s*\w+\s*=\s*String\(\)\s*\)\s*const\s*;/,
 );
 assert.match(objectStoreSource, /ref\["className"\]\s*=/);
+assert.match(objectStoreSource, /ref\["objectId"\]\s*=/);
+assert.match(objectStoreSource, /find_object_handle\s*\(\s*object\s*\)/);
 assert.match(objectStoreSource, /Object::cast_to<RefCounted>/);
 assert.match(objectStoreSource, /->reference\s*\(\s*\)/);
 assert.match(objectStoreSource, /->unreference\s*\(\s*\)/);
@@ -103,6 +106,9 @@ assert.match(variantCodecSource, /resolve_variant\s*\(/, "RID/Callable/Signal de
 assert.match(variantCodecSource, /resolve_object\s*\(/, "ObjectRef decoding must resolve handles through the object store");
 assert.match(variantCodecSource, /Callable\s*\(\s*target\s*,\s*StringName\s*\(/, "Callable fallback must rebuild from target and method");
 assert.match(variantCodecSource, /Signal\s*\(\s*target\s*,\s*StringName\s*\(/, "Signal fallback must rebuild from target and signalName");
+assert.match(variantCodecSource, /object_from_variant\s*\(/, "Object conversions must use a guarded helper");
+assert.match(variantCodecSource, /value\.get_type\(\)\s*!=\s*Variant::VECTOR2/, "Vector2 decode helper must guard malformed nested fields");
+assert.match(variantCodecSource, /value\.get_type\(\)\s*!=\s*Variant::VECTOR3/, "Vector3 decode helper must guard malformed nested fields");
 assert.match(variantCodecSource, /encode_array\s*\(/);
 assert.match(variantCodecSource, /decode_array\s*\(/);
 assert.match(variantCodecSource, /encode_dictionary\s*\(/);

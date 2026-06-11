@@ -33,6 +33,7 @@ public:
   bool has_handle(const String &handle) const;
   bool is_valid(const String &handle) const;
   bool release_handle(const String &handle);
+  String find_object_handle(Object *object) const;
 
   Dictionary make_object_ref(
       const String &handle,

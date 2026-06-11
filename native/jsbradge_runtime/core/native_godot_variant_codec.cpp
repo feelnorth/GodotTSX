@@ -76,20 +76,40 @@ Dictionary encoded_vector4(real_t x, real_t y, real_t z, real_t w) {
   return encoded;
 }
 
-Vector2 decode_vector2_value(const Variant &value) {
+Vector2 decode_vector2_value(const Variant &value, const Vector2 &fallback = Vector2()) {
+  if (value.get_type() != Variant::VECTOR2) {
+    return fallback;
+  }
   return Vector2(value);
 }
 
-Vector2i decode_vector2i_value(const Variant &value) {
+Vector2i decode_vector2i_value(const Variant &value, const Vector2i &fallback = Vector2i()) {
+  if (value.get_type() != Variant::VECTOR2I) {
+    return fallback;
+  }
   return Vector2i(value);
 }
 
-Vector3 decode_vector3_value(const Variant &value) {
+Vector3 decode_vector3_value(const Variant &value, const Vector3 &fallback = Vector3()) {
+  if (value.get_type() != Variant::VECTOR3) {
+    return fallback;
+  }
   return Vector3(value);
 }
 
-Vector4 decode_vector4_value(const Variant &value) {
+Vector4 decode_vector4_value(const Variant &value, const Vector4 &fallback = Vector4()) {
+  if (value.get_type() != Variant::VECTOR4) {
+    return fallback;
+  }
   return Vector4(value);
+}
+
+Object *object_from_variant(const Variant &value) {
+  if (value.get_type() != Variant::OBJECT) {
+    return nullptr;
+  }
+  Object *object = value;
+  return object;
 }
 
 } // namespace
@@ -280,7 +300,7 @@ Variant NativeGodotVariantCodec::encode_variant(const Variant &value) {
       return encoded;
     }
     case Variant::OBJECT: {
-      Object *object = value;
+      Object *object = object_from_variant(value);
       if (object == nullptr) {
         return Variant();
       }
@@ -350,33 +370,44 @@ Variant NativeGodotVariantCodec::decode_variant(const Variant &value) {
   }
   if (godot_type == "Plane") {
     const Variant normal = decode_variant(dict.get("normal", encoded_vector3(0.0, 1.0, 0.0)));
-    return Plane(decode_vector3_value(normal), get_real(dict, "d"));
+    return Plane(decode_vector3_value(normal, Vector3(0.0, 1.0, 0.0)), get_real(dict, "d"));
   }
   if (godot_type == "Basis") {
     const Variant x = decode_variant(dict.get("x", encoded_vector3(1.0, 0.0, 0.0)));
     const Variant y = decode_variant(dict.get("y", encoded_vector3(0.0, 1.0, 0.0)));
     const Variant z = decode_variant(dict.get("z", encoded_vector3(0.0, 0.0, 1.0)));
-    return Basis(decode_vector3_value(x), decode_vector3_value(y), decode_vector3_value(z));
+    return Basis(
+        decode_vector3_value(x, Vector3(1.0, 0.0, 0.0)),
+        decode_vector3_value(y, Vector3(0.0, 1.0, 0.0)),
+        decode_vector3_value(z, Vector3(0.0, 0.0, 1.0)));
   }
   if (godot_type == "Transform2D") {
     const Variant x = decode_variant(dict.get("x", encoded_vector2(1.0, 0.0)));
     const Variant y = decode_variant(dict.get("y", encoded_vector2(0.0, 1.0)));
     const Variant origin = decode_variant(dict.get("origin", encoded_vector2(0.0, 0.0)));
-    return Transform2D(decode_vector2_value(x), decode_vector2_value(y), decode_vector2_value(origin));
+    return Transform2D(
+        decode_vector2_value(x, Vector2(1.0, 0.0)),
+        decode_vector2_value(y, Vector2(0.0, 1.0)),
+        decode_vector2_value(origin, Vector2(0.0, 0.0)));
   }
   if (godot_type == "Transform3D") {
     Dictionary default_basis;
     default_basis["__godotType"] = "Basis";
     const Variant basis = decode_variant(dict.get("basis", default_basis));
     const Variant origin = decode_variant(dict.get("origin", encoded_vector3(0.0, 0.0, 0.0)));
-    return Transform3D(Basis(basis), decode_vector3_value(origin));
+    const Basis decoded_basis = basis.get_type() == Variant::BASIS ? Basis(basis) : Basis();
+    return Transform3D(decoded_basis, decode_vector3_value(origin, Vector3(0.0, 0.0, 0.0)));
   }
   if (godot_type == "Projection") {
     const Variant x = decode_variant(dict.get("x", encoded_vector4(1.0, 0.0, 0.0, 0.0)));
     const Variant y = decode_variant(dict.get("y", encoded_vector4(0.0, 1.0, 0.0, 0.0)));
     const Variant z = decode_variant(dict.get("z", encoded_vector4(0.0, 0.0, 1.0, 0.0)));
     const Variant w = decode_variant(dict.get("w", encoded_vector4(0.0, 0.0, 0.0, 1.0)));
-    return Projection(decode_vector4_value(x), decode_vector4_value(y), decode_vector4_value(z), decode_vector4_value(w));
+    return Projection(
+        decode_vector4_value(x, Vector4(1.0, 0.0, 0.0, 0.0)),
+        decode_vector4_value(y, Vector4(0.0, 1.0, 0.0, 0.0)),
+        decode_vector4_value(z, Vector4(0.0, 0.0, 1.0, 0.0)),
+        decode_vector4_value(w, Vector4(0.0, 0.0, 0.0, 1.0)));
   }
   if (godot_type == "RID") {
     const String handle = get_string(dict, "handle");
@@ -398,7 +429,7 @@ Variant NativeGodotVariantCodec::decode_variant(const Variant &value) {
     }
 
     const Variant target_variant = decode_variant(dict.get("target", Variant()));
-    Object *target = target_variant;
+    Object *target = object_from_variant(target_variant);
     const String method = get_string(dict, "method");
     if (target != nullptr && !method.is_empty()) {
       return Callable(target, StringName(method));
@@ -415,7 +446,7 @@ Variant NativeGodotVariantCodec::decode_variant(const Variant &value) {
     }
 
     const Variant target_variant = decode_variant(dict.get("target", Variant()));
-    Object *target = target_variant;
+    Object *target = object_from_variant(target_variant);
     const String signal_name = get_string(dict, "signalName");
     if (target != nullptr && !signal_name.is_empty()) {
       return Signal(target, StringName(signal_name));

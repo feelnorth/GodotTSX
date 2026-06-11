@@ -24,6 +24,11 @@ Dictionary NativeGodotObjectStore::register_object(
     return make_object_ref(preferred_handle, nullptr, type_hint);
   }
 
+  const String existing_handle = find_object_handle(object);
+  if (!existing_handle.is_empty()) {
+    return make_object_ref(existing_handle, object, type_hint);
+  }
+
   Entry entry;
   entry.object_id = ObjectID(object->get_instance_id());
   entry.kind = OBJECT_REF_KIND;
@@ -100,13 +105,32 @@ bool NativeGodotObjectStore::release_handle(const String &handle) {
   return true;
 }
 
+String NativeGodotObjectStore::find_object_handle(Object *object) const {
+  if (object == nullptr) {
+    return String();
+  }
+
+  const ObjectID object_id = ObjectID(object->get_instance_id());
+  for (const KeyValue<String, Entry> &item : entries) {
+    const Entry &entry = item.value;
+    if (entry.kind == OBJECT_REF_KIND && entry.object_id == object_id && is_object_entry_valid(entry)) {
+      return item.key;
+    }
+  }
+  return String();
+}
+
 Dictionary NativeGodotObjectStore::make_object_ref(
     const String &handle,
     Object *object,
     const String &type_hint) const {
   const bool valid = object != nullptr;
   const String resolved_type = type_hint.is_empty() && object != nullptr ? object->get_class() : type_hint;
-  return make_ref(OBJECT_REF_KIND, handle, resolved_type, valid, valid);
+  Dictionary ref = make_ref(OBJECT_REF_KIND, handle, resolved_type, valid, valid);
+  if (object != nullptr) {
+    ref["objectId"] = static_cast<int64_t>(static_cast<uint64_t>(ObjectID(object->get_instance_id())));
+  }
+  return ref;
 }
 
 Dictionary NativeGodotObjectStore::make_variant_ref(
