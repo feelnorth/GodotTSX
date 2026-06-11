@@ -25,6 +25,7 @@ const dispatcherSource = read("native/jsbradge_runtime/core/native_godot_papi_di
 const objectStoreHeader = read("native/jsbradge_runtime/core/native_godot_object_store.h");
 const objectStoreSource = read("native/jsbradge_runtime/core/native_godot_object_store.cpp");
 const variantCodecHeader = read("native/jsbradge_runtime/core/native_godot_variant_codec.h");
+const variantCodecSource = read("native/jsbradge_runtime/core/native_godot_variant_codec.cpp");
 const runtimeHeader = read("native/jsbradge_runtime/core/jsbradge_runtime.h");
 const runtimeSource = read("native/jsbradge_runtime/core/jsbradge_runtime.cpp");
 const runtimeSources = read("native/jsbradge_runtime/build/scons/runtime_sources.py");
@@ -56,6 +57,57 @@ assert.match(objectStoreSource, /->unreference\s*\(\s*\)/);
 assert.match(variantCodecHeader, /class NativeGodotVariantCodec/);
 assert.match(variantCodecHeader, /encode_variant/);
 assert.match(variantCodecHeader, /decode_variant/);
+assert.match(variantCodecHeader, /make_error/);
+assert.match(variantCodecHeader, /NativeGodotObjectStore\s*\*\s*store\s*=/);
+assert.match(variantCodecHeader, /encode_dictionary/);
+assert.match(variantCodecHeader, /decode_dictionary/);
+assert.match(variantCodecHeader, /encode_array/);
+assert.match(variantCodecHeader, /decode_array/);
+
+for (const godotType of [
+  "Vector2",
+  "Vector2i",
+  "Vector3",
+  "Vector3i",
+  "Vector4",
+  "Vector4i",
+  "Rect2",
+  "Rect2i",
+  "Color",
+  "Quaternion",
+  "Plane",
+  "Basis",
+  "Transform2D",
+  "Transform3D",
+  "Projection",
+  "RID",
+  "Callable",
+  "Signal",
+  "ObjectRef",
+]) {
+  assert.match(
+    variantCodecSource,
+    new RegExp(`"__godotType"\\]\\s*=\\s*"${escapeRegExp(godotType)}"`),
+    `native variant codec must encode ${godotType}`,
+  );
+  assert.match(
+    variantCodecSource,
+    new RegExp(`godot_type\\s*==\\s*"${escapeRegExp(godotType)}"|type\\s*==\\s*"${escapeRegExp(godotType)}"`),
+    `native variant codec must decode ${godotType}`,
+  );
+}
+
+assert.match(variantCodecSource, /register_object\s*\(/, "Object encoding must register ObjectRef handles");
+assert.match(variantCodecSource, /register_variant\s*\(/, "RID/Callable/Signal encoding must retain VariantRef handles");
+assert.match(variantCodecSource, /resolve_variant\s*\(/, "RID/Callable/Signal decoding must prefer retained handles");
+assert.match(variantCodecSource, /resolve_object\s*\(/, "ObjectRef decoding must resolve handles through the object store");
+assert.match(variantCodecSource, /Callable\s*\(\s*target\s*,\s*StringName\s*\(/, "Callable fallback must rebuild from target and method");
+assert.match(variantCodecSource, /Signal\s*\(\s*target\s*,\s*StringName\s*\(/, "Signal fallback must rebuild from target and signalName");
+assert.match(variantCodecSource, /encode_array\s*\(/);
+assert.match(variantCodecSource, /decode_array\s*\(/);
+assert.match(variantCodecSource, /encode_dictionary\s*\(/);
+assert.match(variantCodecSource, /decode_dictionary\s*\(/);
+assert.doesNotMatch(variantCodecSource, /\bTODO\b|not\s+implemented|implement\s+later/i);
 
 assert.doesNotMatch(dispatcherSource, /\bTODO\b|not\s+implemented|implement\s+later/i);
 
