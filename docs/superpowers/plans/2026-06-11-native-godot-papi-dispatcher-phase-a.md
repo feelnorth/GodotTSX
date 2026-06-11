@@ -1,41 +1,67 @@
-# 鍘熺敓 Godot PAPI 鍒嗗彂鍣ㄩ樁娈?A 瀹炴柦璁″垝
+# 原生 Godot PAPI 分发器阶段 A 实施计划
 
-> **缁欐墽琛屼唬鐞嗙殑瑕佹眰锛?* 蹇呴』浣跨敤 `superpowers:subagent-driven-development`锛堟帹鑽愶級鎴?`superpowers:executing-plans` 鎸変换鍔℃墽琛屾湰璁″垝銆傛楠や娇鐢ㄥ閫夋锛坄- [ ]`锛夎窡韪繘搴︺€?
-**鐩爣锛?* 瀹屾垚闃舵 A 鍟嗕笟绾у師鐢?C++ Godot PAPI 鍒嗗彂鍣紝浣跨紪杈戝櫒銆乄indows銆丄ndroid 鍘熺敓杩愯璺緞涓嶅啀鎶?`BridgeRuntime.gd` 浣滀负 Godot API 涓诲垎鍙戣矾寰勩€?
-**鏋舵瀯锛?* 淇濇寔鐜版湁 TS API 涓?`papi.*` ABI 绋冲畾銆傚湪 `native/jsbradge_runtime/core/` 涓嬫柊澧?C++ `NativeGodotPapiDispatcher`銆乣NativeGodotObjectStore`銆乣NativeGodotVariantCodec`锛涢粯璁ゅ皢 `JsBradgeRuntime::dispatch_api_call()` 鎺ュ埌鍘熺敓 C++锛孏D 鍒嗗彂鍣ㄥ彧淇濈暀涓烘樉寮忓鐓?璇婃柇妯″紡锛岀敤浜庝竴鑷存€ч獙璇併€?
-**鎶€鏈爤锛?* Godot 4 GDExtension C++銆乬odot-cpp `Object`銆乣ClassDB`銆乣Variant`銆乣Dictionary`銆乣Array`銆乣Ref<Resource>`銆佺幇鏈?QuickJS-ng/V8/JSC 鍚庣銆丯ode.js 鍥炲綊娴嬭瘯銆丟odot 鏃犵晫闈㈤獙璇併€?
+> **给执行代理的要求：** 必须使用 `superpowers:subagent-driven-development`（推荐）或 `superpowers:executing-plans` 按任务执行本计划。步骤使用复选框（`- [ ]`）跟踪进度。
+
+**目标：** 完成阶段 A 商业级原生 C++ Godot PAPI 分发器，使编辑器、Windows、Android 原生运行路径不再把 `BridgeRuntime.gd` 作为 Godot API 主分发路径。
+
+**架构：** 保持现有 TS API 与 `papi.*` ABI 稳定。在 `native/jsbradge_runtime/core/` 下新增 C++ `NativeGodotPapiDispatcher`、`NativeGodotObjectStore`、`NativeGodotVariantCodec`；默认将 `JsBradgeRuntime::dispatch_api_call()` 接到原生 C++，GD 分发器只保留为显式对照/诊断模式，用于一致性验证。
+
+**技术栈：** Godot 4 GDExtension C++、godot-cpp `Object`、`ClassDB`、`Variant`、`Dictionary`、`Array`、`Ref<Resource>`、现有 QuickJS-ng/V8/JSC 后端、Node.js 回归测试、Godot 无界面验证。
+
 ---
 
-## 鏂囦欢缁撴瀯
+## 文件结构
 
-- 鏂板缓 `native/jsbradge_runtime/core/native_godot_object_store.h`
-  - 璐熻矗 PAPI 瀵?`Object/Node/Resource/Variant` 寮曠敤鐨勫彞鏌勬槧灏勩€?  - 鏆撮湶 register/resolve/release/is_valid/stat API銆?- 鏂板缓 `native/jsbradge_runtime/core/native_godot_object_store.cpp`
-  - 浣跨敤 Godot `ObjectID`銆乣ObjectDB` 涓庢寔鏈夌殑 `Ref<Resource>` 瀹炵幇鍙ユ焺鐢熷懡鍛ㄦ湡銆?- 鏂板缓 `native/jsbradge_runtime/core/native_godot_variant_codec.h`
-  - 澹版槑鐜版湁 PAPI Variant 瀛楀吀褰㈡€佺殑 encode/decode 鍑芥暟銆?- 鏂板缓 `native/jsbradge_runtime/core/native_godot_variant_codec.cpp`
-  - 瀹炵幇 Vector/Rect/Color/Quaternion/Basis/Transform/Projection/RID/Callable/Signal/Array/Dictionary/ObjectRef 缂栬В鐮併€?- 鏂板缓 `native/jsbradge_runtime/core/native_godot_papi_dispatcher.h`
-  - 澹版槑 C++ 鍒嗗彂鍣ㄧ被涓庣粺璁℃暟鎹粨鏋勩€?- 鏂板缓 `native/jsbradge_runtime/core/native_godot_papi_dispatcher.cpp`
-  - 瀹炵幇 `papi.node.*`銆乣papi.class.create`銆乣papi.object.*`銆乣papi.resource.load`銆乣papi.scene.*`銆乣papi.singleton.get`銆?- 淇敼 `native/jsbradge_runtime/core/jsbradge_runtime.h`
-  - 鎸佹湁涓€涓?`NativeGodotPapiDispatcher`銆?  - 澧炲姞鍒嗗彂鍣ㄥ悗绔€夋嫨瀛楁涓庡揩鐓?缁熻鏂规硶銆?- 淇敼 `native/jsbradge_runtime/core/jsbradge_runtime.cpp`
-  - 榛樿鎶?`dispatch_api_call()` 璺敱鍒板師鐢?C++銆?  - 浠呴€氳繃鏄惧紡閫夐」 `dispatcherBackend="gd-reference"` 淇濈暀 GD 鍒嗗彂鍣ㄣ€?  - 澧炲姞杩愯鏃跺揩鐓у瓧娈碉細`dispatcherBackend`銆乣dispatcherStats`銆乣gdReferenceAvailable`銆?- 淇敼 `native/jsbradge_runtime/build/scons/runtime_sources.py`
-  - 灏嗕笁涓柊鐨?`.cpp` 鏂囦欢鍔犲叆 `CORE_SOURCES`銆?- 淇敼 `tests/native-puerts-style-host-regression.cjs`
-  - 涓嶅啀瑕佹眰 `BridgeRuntime` 鏄師鐢熶富璺緞銆?  - 瑕佹眰瀛樺湪鍘熺敓鍒嗗彂鍣ㄧ被锛屽苟楠岃瘉榛樿鍚庣涓?`native-cpp`銆?- 鏂板缓 `tests/native-godot-papi-dispatcher-regression.cjs`
-  - 闈欐€佸洖褰掓鏌ョ被缁撴瀯銆佹敮鎸佺殑 op 鍒楄〃锛屼互鍙婁笉瀛樺湪闅愯棌鑷姩 GD 鍒嗗彂璺緞銆?- 鏂板缓 `godot-js-bridge-demo/tests/headless_native_godot_papi_dispatcher_validation.gd`
-  - 鍒濆鍖?`JsBradgeRuntime`锛屽垎鍙?PAPI 璋冪敤锛屽苟鏂█ `dispatcherBackend=native-cpp`銆?- 鏂板缓 `tests/run-godot-native-papi-dispatcher-validation.cjs`
-  - 杩愯 Godot 鏃犵晫闈㈤獙璇佽剼鏈€?- 鏂板缓 `tests/native-godot-papi-conformance-regression.cjs`
-  - 楠岃瘉鍏变韩涓€鑷存€уす鍏峰瓨鍦紝骞跺悓鏃跺０鏄?`native-cpp` 涓?`gd-reference`銆?- 鏂板缓 `docs/project/native-godot-papi-dispatcher.md`
-  - 璁板綍闃舵 A 鏋舵瀯銆佽寖鍥翠笌闈炵洰鏍囥€?- 淇敼 `package.json`
-  - 澧炲姞鑴氭湰锛歚test:native-godot-papi-dispatcher`銆乣test:godot-native-papi-dispatcher`銆乣test:native-godot-papi-conformance`銆?
+- 新建 `native/jsbradge_runtime/core/native_godot_object_store.h`
+  - 负责 PAPI 对 `Object/Node/Resource/Variant` 引用的句柄映射。
+  - 暴露 register/resolve/release/is_valid/stat API。
+- 新建 `native/jsbradge_runtime/core/native_godot_object_store.cpp`
+  - 使用 Godot `ObjectID`、`ObjectDB` 与持有的 `Ref<Resource>` 实现句柄生命周期。
+- 新建 `native/jsbradge_runtime/core/native_godot_variant_codec.h`
+  - 声明现有 PAPI Variant 字典形态的 encode/decode 函数。
+- 新建 `native/jsbradge_runtime/core/native_godot_variant_codec.cpp`
+  - 实现 Vector/Rect/Color/Quaternion/Basis/Transform/Projection/RID/Callable/Signal/Array/Dictionary/ObjectRef 编解码。
+- 新建 `native/jsbradge_runtime/core/native_godot_papi_dispatcher.h`
+  - 声明 C++ 分发器类与统计数据结构。
+- 新建 `native/jsbradge_runtime/core/native_godot_papi_dispatcher.cpp`
+  - 实现 `papi.node.*`、`papi.class.create`、`papi.object.*`、`papi.resource.load`、`papi.scene.*`、`papi.singleton.get`。
+- 修改 `native/jsbradge_runtime/core/jsbradge_runtime.h`
+  - 持有一个 `NativeGodotPapiDispatcher`。
+  - 增加分发器后端选择字段与快照/统计方法。
+- 修改 `native/jsbradge_runtime/core/jsbradge_runtime.cpp`
+  - 默认把 `dispatch_api_call()` 路由到原生 C++。
+  - 仅通过显式选项 `dispatcherBackend="gd-reference"` 保留 GD 分发器。
+  - 增加运行时快照字段：`dispatcherBackend`、`dispatcherStats`、`gdReferenceAvailable`。
+- 修改 `native/jsbradge_runtime/build/scons/runtime_sources.py`
+  - 将三个新的 `.cpp` 文件加入 `CORE_SOURCES`。
+- 修改 `tests/native-puerts-style-host-regression.cjs`
+  - 不再要求 `BridgeRuntime` 是原生主路径。
+  - 要求存在原生分发器类，并验证默认后端为 `native-cpp`。
+- 新建 `tests/native-godot-papi-dispatcher-regression.cjs`
+  - 静态回归检查类结构、支持的 op 列表，以及不存在隐藏自动 GD 分发路径。
+- 新建 `godot-js-bridge-demo/tests/headless_native_godot_papi_dispatcher_validation.gd`
+  - 初始化 `JsBradgeRuntime`，分发 PAPI 调用，并断言 `dispatcherBackend=native-cpp`。
+- 新建 `tests/run-godot-native-papi-dispatcher-validation.cjs`
+  - 运行 Godot 无界面验证脚本。
+- 新建 `tests/native-godot-papi-conformance-regression.cjs`
+  - 验证共享一致性夹具存在，并同时声明 `native-cpp` 与 `gd-reference`。
+- 新建 `docs/project/native-godot-papi-dispatcher.md`
+  - 记录阶段 A 架构、范围与非目标。
+- 修改 `package.json`
+  - 增加脚本：`test:native-godot-papi-dispatcher`、`test:godot-native-papi-dispatcher`、`test:native-godot-papi-conformance`。
+
 ---
 
-### 浠诲姟 1锛氶潤鎬佸師鐢熷垎鍙戝櫒鍚堝悓
+### 任务 1：静态原生分发器合同
 
-**鏂囦欢锛?*
-- 鏂板缓锛歚tests/native-godot-papi-dispatcher-regression.cjs`
-- 淇敼锛歚package.json`
+**文件：**
+- 新建：`tests/native-godot-papi-dispatcher-regression.cjs`
+- 修改：`package.json`
 
-- [ ] **姝ラ 1锛氱紪鍐欏厛澶辫触鐨勯潤鎬佸洖褰掓祴璇?*
+- [ ] **步骤 1：编写先失败的静态回归测试**
 
-鏂板缓 `tests/native-godot-papi-dispatcher-regression.cjs`锛?
+新建 `tests/native-godot-papi-dispatcher-regression.cjs`：
+
 ```js
 #!/usr/bin/env node
 "use strict";
@@ -130,14 +156,15 @@ function read(relativePath) {
 }
 ```
 
-- [ ] **姝ラ 2锛氬鍔?package 鑴氭湰**
+- [ ] **步骤 2：增加 package 脚本**
 
-淇敼 `package.json` scripts锛?
+修改 `package.json` scripts：
+
 ```json
 "test:native-godot-papi-dispatcher": "node tests/native-godot-papi-dispatcher-regression.cjs"
 ```
 
-- [ ] **姝ラ 3锛氳繍琛屾祴璇曞苟纭瀹冩寜棰勬湡澶辫触**
+- [ ] **步骤 3：运行测试并确认它按预期失败**
 
 运行：
 
@@ -145,8 +172,9 @@ function read(relativePath) {
 npm.cmd run test:native-godot-papi-dispatcher
 ```
 
-棰勬湡缁撴灉锛欶AIL锛岄敊璇寘鍚?`missing native dispatcher file`銆?
-- [ ] **姝ラ 4锛氭彁浜よ繖涓厛澶辫触鐨勬祴璇?*
+预期结果：FAIL，错误包含 `missing native dispatcher file`。
+
+- [ ] **步骤 4：提交这个先失败的测试**
 
 ```powershell
 git add package.json tests/native-godot-papi-dispatcher-regression.cjs
@@ -155,15 +183,17 @@ git commit -m "test: require native godot papi dispatcher"
 
 ---
 
-### 浠诲姟 2锛氬師鐢熷璞″瓨鍌?
-**鏂囦欢锛?*
-- 鏂板缓锛歚native/jsbradge_runtime/core/native_godot_object_store.h`
-- 鏂板缓锛歚native/jsbradge_runtime/core/native_godot_object_store.cpp`
-- 淇敼锛歚native/jsbradge_runtime/build/scons/runtime_sources.py`
+### 任务 2：原生对象存储
 
-- [ ] **姝ラ 1锛氬疄鐜板璞″瓨鍌ㄥご鏂囦欢**
+**文件：**
+- 新建：`native/jsbradge_runtime/core/native_godot_object_store.h`
+- 新建：`native/jsbradge_runtime/core/native_godot_object_store.cpp`
+- 修改：`native/jsbradge_runtime/build/scons/runtime_sources.py`
 
-鏂板缓 `native/jsbradge_runtime/core/native_godot_object_store.h`锛?
+- [ ] **步骤 1：实现对象存储头文件**
+
+新建 `native/jsbradge_runtime/core/native_godot_object_store.h`：
+
 ```cpp
 #pragma once
 
@@ -210,9 +240,10 @@ private:
 } // namespace godot
 ```
 
-- [ ] **姝ラ 2锛氬疄鐜板璞″瓨鍌ㄦ簮鏂囦欢**
+- [ ] **步骤 2：实现对象存储源文件**
 
-鏂板缓 `native/jsbradge_runtime/core/native_godot_object_store.cpp`锛?
+新建 `native/jsbradge_runtime/core/native_godot_object_store.cpp`：
+
 ```cpp
 #include "native_godot_object_store.h"
 
@@ -369,9 +400,10 @@ String NativeGodotObjectStore::infer_variant_type(const Variant &value, const St
 } // namespace godot
 ```
 
-- [ ] **姝ラ 3锛氭妸瀵硅薄瀛樺偍婧愭枃浠跺姞鍏?SCons 婧愭枃浠跺垪琛?*
+- [ ] **步骤 3：把对象存储源文件加入 SCons 源文件列表**
 
-淇敼 `native/jsbradge_runtime/build/scons/runtime_sources.py`锛?
+修改 `native/jsbradge_runtime/build/scons/runtime_sources.py`：
+
 ```python
 CORE_SOURCES = [
     "core/jsbradge_runtime.cpp",
@@ -380,7 +412,7 @@ CORE_SOURCES = [
 ]
 ```
 
-- [ ] **姝ラ 4锛氳繍琛岄潤鎬佹祴璇曞苟纭鍓╀綑澶辫触绗﹀悎棰勬湡**
+- [ ] **步骤 4：运行静态测试并确认剩余失败符合预期**
 
 运行：
 
@@ -388,8 +420,9 @@ CORE_SOURCES = [
 npm.cmd run test:native-godot-papi-dispatcher
 ```
 
-棰勬湡缁撴灉锛欶AIL锛屽師鍥犳槸 Variant 缂栬В鐮佸櫒鍜屽垎鍙戝櫒鏂囦欢灏氭湭鍒涘缓銆?
-- [ ] **姝ラ 5锛氭彁浜ゅ璞″瓨鍌?*
+预期结果：FAIL，原因是 Variant 编解码器和分发器文件尚未创建。
+
+- [ ] **步骤 5：提交对象存储**
 
 ```powershell
 git add native/jsbradge_runtime/core/native_godot_object_store.* native/jsbradge_runtime/build/scons/runtime_sources.py
@@ -398,16 +431,17 @@ git commit -m "feat: add native godot object store"
 
 ---
 
-### 浠诲姟 3锛氬師鐢?Variant 缂栬В鐮佸櫒
+### 任务 3：原生 Variant 编解码器
 
-**鏂囦欢锛?*
-- 鏂板缓锛歚native/jsbradge_runtime/core/native_godot_variant_codec.h`
-- 鏂板缓锛歚native/jsbradge_runtime/core/native_godot_variant_codec.cpp`
-- 淇敼锛歚native/jsbradge_runtime/build/scons/runtime_sources.py`
+**文件：**
+- 新建：`native/jsbradge_runtime/core/native_godot_variant_codec.h`
+- 新建：`native/jsbradge_runtime/core/native_godot_variant_codec.cpp`
+- 修改：`native/jsbradge_runtime/build/scons/runtime_sources.py`
 
-- [ ] **姝ラ 1锛氬疄鐜扮紪瑙ｇ爜鍣ㄥご鏂囦欢**
+- [ ] **步骤 1：实现编解码器头文件**
 
-鏂板缓 `native/jsbradge_runtime/core/native_godot_variant_codec.h`锛?
+新建 `native/jsbradge_runtime/core/native_godot_variant_codec.h`：
+
 ```cpp
 #pragma once
 
@@ -440,9 +474,10 @@ private:
 } // namespace godot
 ```
 
-- [ ] **姝ラ 2锛氬疄鐜扮紪瑙ｇ爜鍣ㄦ簮鏂囦欢**
+- [ ] **步骤 2：实现编解码器源文件**
 
-鏂板缓 `native/jsbradge_runtime/core/native_godot_variant_codec.cpp`锛?
+新建 `native/jsbradge_runtime/core/native_godot_variant_codec.cpp`：
+
 ```cpp
 #include "native_godot_variant_codec.h"
 
@@ -589,9 +624,10 @@ Array NativeGodotVariantCodec::decode_array_variant(const Array &input) {
 } // namespace godot
 ```
 
-- [ ] **姝ラ 3锛氭妸缂栬В鐮佸櫒婧愭枃浠跺姞鍏?SCons**
+- [ ] **步骤 3：把编解码器源文件加入 SCons**
 
-淇敼 `native/jsbradge_runtime/build/scons/runtime_sources.py`锛?
+修改 `native/jsbradge_runtime/build/scons/runtime_sources.py`：
+
 ```python
 CORE_SOURCES = [
     "core/jsbradge_runtime.cpp",
@@ -601,7 +637,7 @@ CORE_SOURCES = [
 ]
 ```
 
-- [ ] **姝ラ 4锛氳繍琛岄潤鎬佹祴璇曞苟纭鍓╀綑澶辫触绗﹀悎棰勬湡**
+- [ ] **步骤 4：运行静态测试并确认剩余失败符合预期**
 
 运行：
 
@@ -609,8 +645,9 @@ CORE_SOURCES = [
 npm.cmd run test:native-godot-papi-dispatcher
 ```
 
-棰勬湡缁撴灉锛欶AIL锛屽師鍥犳槸缂哄皯 `NativeGodotPapiDispatcher`銆?
-- [ ] **姝ラ 5锛氭彁浜ょ紪瑙ｇ爜鍣?*
+预期结果：FAIL，原因是缺少 `NativeGodotPapiDispatcher`。
+
+- [ ] **步骤 5：提交编解码器**
 
 ```powershell
 git add native/jsbradge_runtime/core/native_godot_variant_codec.* native/jsbradge_runtime/build/scons/runtime_sources.py
@@ -619,15 +656,17 @@ git commit -m "feat: add native godot variant codec"
 
 ---
 
-### 浠诲姟 4锛氬師鐢?PAPI 鍒嗗彂鍣ㄦ牳蹇冩搷浣?
-**鏂囦欢锛?*
-- 鏂板缓锛歚native/jsbradge_runtime/core/native_godot_papi_dispatcher.h`
-- 鏂板缓锛歚native/jsbradge_runtime/core/native_godot_papi_dispatcher.cpp`
-- 淇敼锛歚native/jsbradge_runtime/build/scons/runtime_sources.py`
+### 任务 4：原生 PAPI 分发器核心操作
 
-- [ ] **姝ラ 1锛氬疄鐜板垎鍙戝櫒澶存枃浠?*
+**文件：**
+- 新建：`native/jsbradge_runtime/core/native_godot_papi_dispatcher.h`
+- 新建：`native/jsbradge_runtime/core/native_godot_papi_dispatcher.cpp`
+- 修改：`native/jsbradge_runtime/build/scons/runtime_sources.py`
 
-鏂板缓 `native/jsbradge_runtime/core/native_godot_papi_dispatcher.h`锛?
+- [ ] **步骤 1：实现分发器头文件**
+
+新建 `native/jsbradge_runtime/core/native_godot_papi_dispatcher.h`：
+
 ```cpp
 #pragma once
 
@@ -683,9 +722,9 @@ private:
 } // namespace godot
 ```
 
-- [ ] **姝ラ 2锛氬疄鐜板垎鍙戝櫒婧愭枃浠?*
+- [ ] **步骤 2：实现分发器源文件**
 
-鏂板缓 `native/jsbradge_runtime/core/native_godot_papi_dispatcher.cpp`锛屽唴瀹瑰繀椤诲寘鍚互涓嬮儴鍒嗭細
+新建 `native/jsbradge_runtime/core/native_godot_papi_dispatcher.cpp`，内容必须包含以下部分：
 
 ```cpp
 #include "native_godot_papi_dispatcher.h"
@@ -980,9 +1019,10 @@ Dictionary NativeGodotPapiDispatcher::dispatch_singleton_get(const Dictionary &p
 } // namespace godot
 ```
 
-- [ ] **姝ラ 3锛氭妸鍒嗗彂鍣ㄦ簮鏂囦欢鍔犲叆 SCons**
+- [ ] **步骤 3：把分发器源文件加入 SCons**
 
-淇敼 `native/jsbradge_runtime/build/scons/runtime_sources.py`锛?
+修改 `native/jsbradge_runtime/build/scons/runtime_sources.py`：
+
 ```python
 CORE_SOURCES = [
     "core/jsbradge_runtime.cpp",
@@ -993,7 +1033,7 @@ CORE_SOURCES = [
 ]
 ```
 
-- [ ] **姝ラ 4锛氳繍琛岄潤鎬佹祴璇曞苟淇婧愭枃鏈眰闈㈢殑缂栬瘧閬楁紡**
+- [ ] **步骤 4：运行静态测试并修正源文本层面的编译遗漏**
 
 运行：
 
@@ -1001,8 +1041,9 @@ CORE_SOURCES = [
 npm.cmd run test:native-godot-papi-dispatcher
 ```
 
-棰勬湡缁撴灉锛氫粛鐒?FAIL锛屽洜涓?`JsBradgeRuntime` 杩樻病鏈夋帴绾匡紱浣嗘墍鏈夋柊鏂囦欢宸茬粡瀛樺湪锛屽苟涓?op token 宸茶兘琚娴嬪埌銆?
-- [ ] **姝ラ 5锛氭彁浜ゅ垎鍙戝櫒鏂囦欢**
+预期结果：仍然 FAIL，因为 `JsBradgeRuntime` 还没有接线；但所有新文件已经存在，并且 op token 已能被检测到。
+
+- [ ] **步骤 5：提交分发器文件**
 
 ```powershell
 git add native/jsbradge_runtime/core/native_godot_papi_dispatcher.* native/jsbradge_runtime/build/scons/runtime_sources.py
@@ -1011,29 +1052,33 @@ git commit -m "feat: add native godot papi dispatcher"
 
 ---
 
-### 浠诲姟 5锛氬皢 JsBradgeRuntime 鎺ュ埌鍘熺敓鍒嗗彂鍣?
-**鏂囦欢锛?*
-- 淇敼锛歚native/jsbradge_runtime/core/jsbradge_runtime.h`
-- 淇敼锛歚native/jsbradge_runtime/core/jsbradge_runtime.cpp`
-- 淇敼锛歚tests/native-puerts-style-host-regression.cjs`
+### 任务 5：将 JsBradgeRuntime 接到原生分发器
 
-- [ ] **姝ラ 1锛氭洿鏂?runtime 澶存枃浠?*
+**文件：**
+- 修改：`native/jsbradge_runtime/core/jsbradge_runtime.h`
+- 修改：`native/jsbradge_runtime/core/jsbradge_runtime.cpp`
+- 修改：`tests/native-puerts-style-host-regression.cjs`
 
-淇敼 `native/jsbradge_runtime/core/jsbradge_runtime.h`锛?
+- [ ] **步骤 1：更新 runtime 头文件**
+
+修改 `native/jsbradge_runtime/core/jsbradge_runtime.h`：
+
 ```cpp
 #include "native_godot_papi_dispatcher.h"
 ```
 
-澧炲姞 private 瀛楁锛?
+增加 private 字段：
+
 ```cpp
 String dispatcher_backend = "native-cpp";
 NativeGodotPapiDispatcher native_papi_dispatcher;
 ```
 
-淇濈暀 `Node *resolve_bridge_runtime() const;`锛屼絾瀹冨彧鑳界敤浜庢樉寮?`gd-reference` 妯″紡銆?
-- [ ] **姝ラ 2锛氬垵濮嬪寲 dispatcher owner 涓?backend 閫夐」**
+保留 `Node *resolve_bridge_runtime() const;`，但它只能用于显式 `gd-reference` 模式。
 
-鍦?`JsBradgeRuntime::initialize_runtime(const Dictionary &options)` 涓缃細
+- [ ] **步骤 2：初始化分发器 owner 与后端选项**
+
+在 `JsBradgeRuntime::initialize_runtime(const Dictionary &options)` 中设置：
 
 ```cpp
 dispatcher_backend = String(options.get("dispatcherBackend", "native-cpp"));
@@ -1043,9 +1088,10 @@ if (dispatcher_backend != "native-cpp" && dispatcher_backend != "gd-reference") 
 native_papi_dispatcher.set_owner(this);
 ```
 
-- [ ] **姝ラ 3锛氶粯璁ゅ皢 dispatch_api_call 璺敱鍒?native-cpp**
+- [ ] **步骤 3：默认将 dispatch_api_call 路由到 native-cpp**
 
-灏嗗綋鍓?`dispatch_api_call()` 鍑芥暟浣撴浛鎹负锛?
+将当前 `dispatch_api_call()` 函数体替换为：
+
 ```cpp
 Dictionary JsBradgeRuntime::dispatch_api_call(const String &op, const Dictionary &params) {
   if (dispatcher_backend == "gd-reference") {
@@ -1084,9 +1130,9 @@ Dictionary JsBradgeRuntime::dispatch_api_call(const String &op, const Dictionary
 }
 ```
 
-- [ ] **姝ラ 4锛氬鍔?snapshot 瀛楁**
+- [ ] **步骤 4：增加 snapshot 字段**
 
-鍦?`get_runtime_snapshot()`銆乣debug_snapshot()`銆乣get_runtime_health()` 涓鍔狅細
+在 `get_runtime_snapshot()`、`debug_snapshot()`、`get_runtime_health()` 中增加：
 
 ```cpp
 snapshot["dispatcherBackend"] = dispatcher_backend;
@@ -1094,16 +1140,19 @@ snapshot["dispatcherStats"] = native_papi_dispatcher.get_dispatcher_stats();
 snapshot["gdReferenceAvailable"] = resolve_bridge_runtime() != nullptr;
 ```
 
-浣跨敤姣忎釜鏂规硶鐜版湁鐨勫眬閮ㄥ彉閲忓悕锛坄snapshot`銆乣debug` 鎴?`health`锛夛紝涓嶈寮曞叆涓嶄竴鑷寸殑鏂板彉閲忓悕銆?
-- [ ] **姝ラ 5锛氭洿鏂?native host 鍥炲綊娴嬭瘯**
+使用每个方法现有的局部变量名（`snapshot`、`debug` 或 `health`），不要引入不一致的新变量名。
 
-淇敼 `tests/native-puerts-style-host-regression.cjs`锛?
-鏇挎崲锛?
+- [ ] **步骤 5：更新 native host 回归测试**
+
+修改 `tests/native-puerts-style-host-regression.cjs`：
+
+替换：
+
 ```js
 assert.match(runtimeSource, /get_node_or_null\(NodePath\("BridgeRuntime"\)\)/);
 ```
 
-涓猴細
+为：
 
 ```js
 assert.match(runtimeSource, /dispatcher_backend\s*=\s*"native-cpp"/);
@@ -1111,7 +1160,7 @@ assert.match(runtimeSource, /native_papi_dispatcher\.dispatch_api_call\(op, para
 assert.match(runtimeSource, /BridgeRuntime\.dispatch is unavailable for gd-reference dispatcher mode/);
 ```
 
-- [ ] **姝ラ 6锛氳繍琛岄潤鎬佹祴璇?*
+- [ ] **步骤 6：运行静态测试**
 
 运行：
 
@@ -1120,8 +1169,9 @@ npm.cmd run test:native-godot-papi-dispatcher
 node tests/native-puerts-style-host-regression.cjs
 ```
 
-棰勬湡缁撴灉锛氫袱涓祴璇曢兘 PASS銆?
-- [ ] **姝ラ 7锛氭彁浜?runtime 鎺ョ嚎**
+预期结果：两个测试都 PASS。
+
+- [ ] **步骤 7：提交 runtime 接线**
 
 ```powershell
 git add native/jsbradge_runtime/core/jsbradge_runtime.* tests/native-puerts-style-host-regression.cjs
@@ -1130,16 +1180,17 @@ git commit -m "feat: route native papi through cxx dispatcher"
 
 ---
 
-### 浠诲姟 6锛氭棤鐣岄潰鍘熺敓 Runtime 楠岃瘉
+### 任务 6：无界面原生 Runtime 验证
 
-**鏂囦欢锛?*
-- 鏂板缓锛歚godot-js-bridge-demo/tests/headless_native_godot_papi_dispatcher_validation.gd`
-- 鏂板缓锛歚tests/run-godot-native-papi-dispatcher-validation.cjs`
-- 淇敼锛歚package.json`
+**文件：**
+- 新建：`godot-js-bridge-demo/tests/headless_native_godot_papi_dispatcher_validation.gd`
+- 新建：`tests/run-godot-native-papi-dispatcher-validation.cjs`
+- 修改：`package.json`
 
-- [ ] **姝ラ 1锛氱紪鍐?Godot 鏃犵晫闈㈤獙璇佽剼鏈?*
+- [ ] **步骤 1：编写 Godot 无界面验证脚本**
 
-鏂板缓 `godot-js-bridge-demo/tests/headless_native_godot_papi_dispatcher_validation.gd`锛?
+新建 `godot-js-bridge-demo/tests/headless_native_godot_papi_dispatcher_validation.gd`：
+
 ```gdscript
 extends SceneTree
 
@@ -1208,9 +1259,10 @@ func _fail(message: String) -> void:
 	quit(1)
 ```
 
-- [ ] **姝ラ 2锛氱紪鍐?Node runner**
+- [ ] **步骤 2：编写 Node runner**
 
-鏂板缓 `tests/run-godot-native-papi-dispatcher-validation.cjs`锛?
+新建 `tests/run-godot-native-papi-dispatcher-validation.cjs`：
+
 ```js
 #!/usr/bin/env node
 "use strict";
@@ -1249,14 +1301,15 @@ assert.match(output, /native_godot_papi_dispatcher_validation_passed/);
 assert.match(output, /dispatcherBackend=native-cpp/);
 ```
 
-- [ ] **姝ラ 3锛氬鍔?package 鑴氭湰**
+- [ ] **步骤 3：增加 package 脚本**
 
-淇敼 `package.json`锛?
+修改 `package.json`：
+
 ```json
 "test:godot-native-papi-dispatcher": "node tests/run-godot-native-papi-dispatcher-validation.cjs"
 ```
 
-- [ ] **姝ラ 4锛氳繍琛岄獙璇?*
+- [ ] **步骤 4：运行验证**
 
 运行：
 
@@ -1264,8 +1317,9 @@ assert.match(output, /dispatcherBackend=native-cpp/);
 npm.cmd run test:godot-native-papi-dispatcher
 ```
 
-棰勬湡缁撴灉锛歅ASS锛岃緭鍑哄寘鍚?`native_godot_papi_dispatcher_validation_passed dispatcherBackend=native-cpp`銆?
-- [ ] **姝ラ 5锛氭彁浜ら獙璇佽剼鏈?*
+预期结果：PASS，输出包含 `native_godot_papi_dispatcher_validation_passed dispatcherBackend=native-cpp`。
+
+- [ ] **步骤 5：提交验证脚本**
 
 ```powershell
 git add package.json godot-js-bridge-demo/tests/headless_native_godot_papi_dispatcher_validation.gd tests/run-godot-native-papi-dispatcher-validation.cjs
@@ -1274,23 +1328,27 @@ git commit -m "test: validate native godot papi dispatcher"
 
 ---
 
-### 浠诲姟 7锛氫竴鑷存€уす鍏蜂笌 GD 瀵圭収妯″紡
+### 任务 7：一致性夹具与 GD 对照模式
 
-**鏂囦欢锛?*
-- 鏂板缓锛歚tests/native-godot-papi-conformance-regression.cjs`
-- 鏂板缓锛歚docs/project/native-godot-papi-conformance.md`
-- 淇敼锛歚package.json`
+**文件：**
+- 新建：`tests/native-godot-papi-conformance-regression.cjs`
+- 新建：`docs/project/native-godot-papi-conformance.md`
+- 修改：`package.json`
 
-- [ ] **姝ラ 1锛氱紪鍐欎竴鑷存€ф枃妗?*
+- [ ] **步骤 1：编写一致性文档**
 
-鏂板缓 `docs/project/native-godot-papi-conformance.md`锛?
+新建 `docs/project/native-godot-papi-conformance.md`：
+
 ```markdown
 # Native Godot PAPI Conformance
 
-鏈棬绂佺敤浜庣‘淇?`native-cpp` dispatcher 涓?`gd-reference` dispatcher 瀵瑰悓涓€鎵?`papi.*` 璇箟淇濇寔涓€鑷淬€?
+本门禁用于确保 `native-cpp` dispatcher 与 `gd-reference` dispatcher 对同一批 `papi.*` 语义保持一致。
+
 ## Dispatcher
 
-- `native-cpp`锛氬師鐢?缂栬緫鍣ㄥ晢涓氫富璺緞銆?- `gd-reference`锛欸DScript 瀵圭収璺緞锛屽彧鐢ㄤ簬鍏煎銆佽瘖鏂拰 conformance銆?
+- `native-cpp`：原生/编辑器商业主路径。
+- `gd-reference`：GDScript 对照路径，只用于兼容、诊断和 conformance。
+
 ## Case Set
 
 - `papi.node.get`
@@ -1309,13 +1367,15 @@ git commit -m "test: validate native godot papi dispatcher"
 - `papi.scene.reload_current`
 - `papi.singleton.get`
 
-## 鍟嗕笟杈圭晫
+## 商业边界
 
-`gd-reference` 涓嶈兘浣滀负鍘熺敓骞冲彴榛樿 dispatcher銆備换浣曟柊澧?PAPI 鑳藉姏蹇呴』鍏堣繘鍏?`native-cpp`锛屽啀鎸夐渶瑕佽ˉ鍒?`gd-reference`銆?```
+`gd-reference` 不能作为原生平台默认 dispatcher。任何新增 PAPI 能力必须先进入 `native-cpp`，再按需要补到 `gd-reference`。
+```
 
-- [ ] **姝ラ 2锛氱紪鍐欎竴鑷存€у洖褰掓祴璇?*
+- [ ] **步骤 2：编写一致性回归测试**
 
-鏂板缓 `tests/native-godot-papi-conformance-regression.cjs`锛?
+新建 `tests/native-godot-papi-conformance-regression.cjs`：
+
 ```js
 #!/usr/bin/env node
 "use strict";
@@ -1370,14 +1430,15 @@ function read(relativePath) {
 }
 ```
 
-- [ ] **姝ラ 3锛氬鍔?package 鑴氭湰**
+- [ ] **步骤 3：增加 package 脚本**
 
-淇敼 `package.json`锛?
+修改 `package.json`：
+
 ```json
 "test:native-godot-papi-conformance": "node tests/native-godot-papi-conformance-regression.cjs"
 ```
 
-- [ ] **姝ラ 4锛氳繍琛屼竴鑷存€у洖褰掓祴璇?*
+- [ ] **步骤 4：运行一致性回归测试**
 
 运行：
 
@@ -1385,8 +1446,9 @@ function read(relativePath) {
 npm.cmd run test:native-godot-papi-conformance
 ```
 
-棰勬湡缁撴灉锛歅ASS銆?
-- [ ] **姝ラ 5锛氭彁浜や竴鑷存€ф枃妗ｄ笌娴嬭瘯**
+预期结果：PASS。
+
+- [ ] **步骤 5：提交一致性文档与测试**
 
 ```powershell
 git add package.json docs/project/native-godot-papi-conformance.md tests/native-godot-papi-conformance-regression.cjs
@@ -1395,16 +1457,17 @@ git commit -m "test: document native papi conformance boundary"
 
 ---
 
-### 浠诲姟 8锛歊untime 闀跨ǔ鍘嬫祴涓庣ǔ瀹氭€ц瘉鎹?
-**鏂囦欢锛?*
-- 淇敼锛歚godot-js-bridge-demo/tests/headless_native_runtime_soak_validation.gd`
-- 淇敼锛歚godot-js-bridge-demo/tests/headless_native_runtime_stability_validation.gd`
-- 淇敼锛歚tests/native-runtime-soak-regression.cjs`
-- 淇敼锛歚tests/native-runtime-stability-regression.cjs`
+### 任务 8：Runtime 长稳压测与稳定性证据
 
-- [ ] **姝ラ 1锛氬湪闀跨ǔ鍘嬫祴楠岃瘉涓己鍒舵鏌ュ垎鍙戝櫒鍚庣**
+**文件：**
+- 修改：`godot-js-bridge-demo/tests/headless_native_runtime_soak_validation.gd`
+- 修改：`godot-js-bridge-demo/tests/headless_native_runtime_stability_validation.gd`
+- 修改：`tests/native-runtime-soak-regression.cjs`
+- 修改：`tests/native-runtime-stability-regression.cjs`
 
-淇敼 `godot-js-bridge-demo/tests/headless_native_runtime_soak_validation.gd`锛屼娇鏈€缁堟垚鍔熻緭鍑哄寘鍚細
+- [ ] **步骤 1：在长稳压测验证中强制检查分发器后端**
+
+修改 `godot-js-bridge-demo/tests/headless_native_runtime_soak_validation.gd`，使最终成功输出包含：
 
 ```gdscript
 var snapshot: Dictionary = runtime.get_runtime_snapshot()
@@ -1420,10 +1483,12 @@ print("runtime_soak_validation_passed samples=%d dispatch=%d avgDispatchMs=%.3f 
 ])
 ```
 
-浣跨敤璇ユ枃浠堕噷宸叉湁鐨勫眬閮ㄥ彉閲忓悕锛屼笉瑕佸鍒舵暣涓剼鏈€?
-- [ ] **姝ラ 2锛氬湪绋冲畾鎬ч獙璇佷腑寮哄埗妫€鏌ュ垎鍙戝櫒鍚庣**
+使用该文件里已有的局部变量名，不要复制整个脚本。
 
-淇敼 `godot-js-bridge-demo/tests/headless_native_runtime_stability_validation.gd`锛?
+- [ ] **步骤 2：在稳定性验证中强制检查分发器后端**
+
+修改 `godot-js-bridge-demo/tests/headless_native_runtime_stability_validation.gd`：
+
 ```gdscript
 var snapshot: Dictionary = runtime.get_runtime_snapshot()
 if String(snapshot.get("dispatcherBackend", "")) != "native-cpp":
@@ -1431,11 +1496,13 @@ if String(snapshot.get("dispatcherBackend", "")) != "native-cpp":
 print("runtime_stability_validation_passed dispatcherBackend=native-cpp")
 ```
 
-- [ ] **姝ラ 3锛氭洿鏂?Node 鍥炲綊娴嬭瘯**
+- [ ] **步骤 3：更新 Node 回归测试**
 
-鍦?`tests/native-runtime-soak-regression.cjs` 涓柇瑷€ runner 鎴栨枃妗ｅ寘鍚?`dispatcherBackend=native-cpp`銆?
-鍦?`tests/native-runtime-stability-regression.cjs` 涓柇瑷€楠岃瘉鑴氭湰鍖呭惈 `dispatcherBackend`銆?
-- [ ] **姝ラ 4锛氳繍琛岄暱绋冲帇娴?绋冲畾鎬ч棬绂?*
+在 `tests/native-runtime-soak-regression.cjs` 中断言 runner 或文档包含 `dispatcherBackend=native-cpp`。
+
+在 `tests/native-runtime-stability-regression.cjs` 中断言验证脚本包含 `dispatcherBackend`。
+
+- [ ] **步骤 4：运行长稳压测/稳定性门禁**
 
 运行：
 
@@ -1446,8 +1513,9 @@ npm.cmd run test:native-runtime-stability
 npm.cmd run test:godot-native-runtime-stability
 ```
 
-棰勬湡缁撴灉锛氬叏閮?PASS锛宺untime 杈撳嚭鍖呭惈 `dispatcherBackend=native-cpp`銆?
-- [ ] **姝ラ 5锛氭彁浜よ瘉鎹彉鏇?*
+预期结果：全部 PASS，runtime 输出包含 `dispatcherBackend=native-cpp`。
+
+- [ ] **步骤 5：提交证据变更**
 
 ```powershell
 git add godot-js-bridge-demo/tests/headless_native_runtime_soak_validation.gd godot-js-bridge-demo/tests/headless_native_runtime_stability_validation.gd tests/native-runtime-soak-regression.cjs tests/native-runtime-stability-regression.cjs
@@ -1456,23 +1524,26 @@ git commit -m "test: require native cpp dispatcher evidence"
 
 ---
 
-### 浠诲姟 9锛氶樁娈?A 鏂囨。涓庡晢涓氶棬绂?
-**鏂囦欢锛?*
-- 鏂板缓锛歚docs/project/native-godot-papi-dispatcher.md`
-- 淇敼锛歚docs/project/current-commercial-puerts-audit-report.md`
-- 淇敼锛歚docs/project/puerts-style-implementation-plan.md`
-- 淇敼锛歚tests/current-commercial-puerts-audit-regression.cjs`
-- 淇敼锛歚tests/project-doc-status-regression.cjs`
+### 任务 9：阶段 A 文档与商业门禁
 
-- [ ] **姝ラ 1锛氱紪鍐欓樁娈?A 鏋舵瀯鏂囨。**
+**文件：**
+- 新建：`docs/project/native-godot-papi-dispatcher.md`
+- 修改：`docs/project/current-commercial-puerts-audit-report.md`
+- 修改：`docs/project/puerts-style-implementation-plan.md`
+- 修改：`tests/current-commercial-puerts-audit-regression.cjs`
+- 修改：`tests/project-doc-status-regression.cjs`
 
-鏂板缓 `docs/project/native-godot-papi-dispatcher.md`锛?
-```markdown
+- [ ] **步骤 1：编写阶段 A 架构文档**
+
+新建 `docs/project/native-godot-papi-dispatcher.md`：
+
+````markdown
 # Native Godot PAPI Dispatcher
 
-## 褰撳墠闃舵
+## 当前阶段
 
-Phase A 宸插皢鍘熺敓/缂栬緫鍣?Godot API 涓昏矾寰勫垏鍒?`native-cpp` dispatcher銆?
+阶段 A 已将原生/编辑器 Godot API 主路径切到 `native-cpp` dispatcher。
+
 ```text
 TS / JS
   -> Native JS backend
@@ -1481,52 +1552,60 @@ TS / JS
   -> Godot Object / ClassDB / Variant / Signal
 ```
 
-## 杈圭晫
+## 边界
 
-- `native-cpp` 鏄?Windows銆丄ndroid銆丟odot 缂栬緫鍣ㄥ綋鍓嶅晢涓氫富璺緞銆?- `gd-reference` 鍙敤浜?conformance銆佽瘖鏂拰鍏煎銆?- 寰俊/鎶栭煶 Web 浠嶅睘浜?Phase B锛屼笉鑳藉洜 Phase A 瀹屾垚鑰屽０鏄?Web/WASM dispatcher 闂悎銆?
-## 璇佹嵁
+- `native-cpp` 是 Windows、Android、Godot 编辑器当前商业主路径。
+- `gd-reference` 只用于一致性验证、诊断和兼容。
+- 微信/抖音 Web 仍属于阶段 B，不能因阶段 A 完成而声明 Web/WASM dispatcher 闭合。
+
+## 证据
 
 - `npm run test:native-godot-papi-dispatcher`
 - `npm run test:godot-native-papi-dispatcher`
 - `npm run test:native-godot-papi-conformance`
 - `npm run test:godot-native-runtime-soak`
 - `npm run test:godot-native-runtime-stability`
+````
+
+- [ ] **步骤 2：更新审计报告**
+
+在 `docs/project/current-commercial-puerts-audit-report.md` 中增加：
+
+```markdown
+原生/编辑器 Godot API 分发当前主路径为 `native-cpp` dispatcher；`BridgeRuntime.gd` 保留为一致性对照 reference，不再作为原生商业主路径。微信/抖音 Web dispatcher 迁移属于阶段 B，不能因阶段 A 完成而声明 Web/WASM 高性能路径闭合。
 ```
 
-- [ ] **姝ラ 2锛氭洿鏂板璁℃姤鍛?*
+- [ ] **步骤 3：更新实施计划状态**
 
-鍦?`docs/project/current-commercial-puerts-audit-report.md` 涓鍔狅細
+在 `docs/project/puerts-style-implementation-plan.md` 的已完成/当前任务下增加阶段 A 条目：
 
 ```markdown
-鍘熺敓/缂栬緫鍣?Godot API 鍒嗗彂褰撳墠涓昏矾寰勪负 `native-cpp` dispatcher锛沗BridgeRuntime.gd` 淇濈暀涓?conformance reference锛屼笉鍐嶄綔涓哄師鐢熷晢涓氫富璺緞銆傚井淇?鎶栭煶 Web dispatcher 杩佺Щ灞炰簬 Phase B锛屼笉鑳藉洜 Phase A 瀹屾垚鑰屽０鏄?Web/WASM 楂樻€ц兘璺緞闂悎銆?```
+### P8：Native Godot PAPI Dispatcher 阶段 A
 
-- [ ] **姝ラ 3锛氭洿鏂板疄鏂借鍒掔姸鎬?*
+- [x] 原生/编辑器主路径切到 `native-cpp` dispatcher。
+- [x] GD dispatcher 降级为 `gd-reference`。
+- [ ] 微信/抖音 Web/WASM dispatcher 仍属于阶段 B。
+```
 
-鍦?`docs/project/puerts-style-implementation-plan.md` 鐨勫凡瀹屾垚/褰撳墠浠诲姟涓嬪鍔犻樁娈?A 鏉＄洰锛?
-```markdown
-### P8锛歂ative Godot PAPI Dispatcher Phase A
+- [ ] **步骤 4：更新文档回归测试**
 
-- [x] 鍘熺敓/缂栬緫鍣ㄤ富璺緞鍒囧埌 `native-cpp` dispatcher銆?- [x] GD dispatcher 闄嶇骇涓?`gd-reference`銆?- [ ] 寰俊/鎶栭煶 Web/WASM dispatcher 浠嶅睘浜?Phase B銆?```
-
-- [ ] **姝ラ 4锛氭洿鏂版枃妗ｅ洖褰掓祴璇?*
-
-鏇存柊 `tests/current-commercial-puerts-audit-regression.cjs`锛岃姹傚寘鍚細
+更新 `tests/current-commercial-puerts-audit-regression.cjs`，要求包含：
 
 ```js
 "native-cpp dispatcher",
 "gd-reference",
-"Phase B",
+"阶段 B",
 ```
 
-鏇存柊 `tests/project-doc-status-regression.cjs`锛岃鍙?`docs/project/native-godot-papi-dispatcher.md` 骞惰姹傚寘鍚細
+更新 `tests/project-doc-status-regression.cjs`，读取 `docs/project/native-godot-papi-dispatcher.md` 并要求包含：
 
 ```js
 /native-cpp/
 /gd-reference/
-/Phase B/
+/阶段 B/
 ```
 
-- [ ] **姝ラ 5锛氳繍琛屾枃妗ｉ棬绂?*
+- [ ] **步骤 5：运行文档门禁**
 
 运行：
 
@@ -1535,8 +1614,9 @@ npm.cmd run test:current-commercial-puerts-audit
 npm.cmd run test:project-doc-status
 ```
 
-棰勬湡缁撴灉锛氫袱涓祴璇曢兘 PASS銆?
-- [ ] **姝ラ 6锛氭彁浜ゆ枃妗?*
+预期结果：两个测试都 PASS。
+
+- [ ] **步骤 6：提交文档**
 
 ```powershell
 git add docs/project/native-godot-papi-dispatcher.md docs/project/current-commercial-puerts-audit-report.md docs/project/puerts-style-implementation-plan.md tests/current-commercial-puerts-audit-regression.cjs tests/project-doc-status-regression.cjs
@@ -1545,10 +1625,12 @@ git commit -m "docs: record native cpp papi dispatcher phase a"
 
 ---
 
-### 浠诲姟 10锛氶樁娈?A 鍏ㄩ噺楠岃瘉涓庢帹閫?
-**鏂囦欢锛?*
-- 涓嶉鏈熸柊澧炴枃浠躲€?
-- [ ] **姝ラ 1锛氳繍琛岄樁娈?A 鑱氱劍闂ㄧ**
+### 任务 10：阶段 A 全量验证与推送
+
+**文件：**
+- 不预期新增文件。
+
+- [ ] **步骤 1：运行阶段 A 聚焦门禁**
 
 运行：
 
@@ -1563,8 +1645,9 @@ npm.cmd run test:godot-native-runtime-soak
 npm.cmd run test:godot-native-runtime-stability
 ```
 
-棰勬湡缁撴灉锛氬叏閮?PASS銆?
-- [ ] **姝ラ 2锛氳繍琛屽钩鍙板寘 smoke 闂ㄧ**
+预期结果：全部 PASS。
+
+- [ ] **步骤 2：运行平台包冒烟门禁**
 
 运行：
 
@@ -1573,17 +1656,19 @@ npm.cmd run test:wechat-minigame-package
 npm.cmd run test:douyin-minigame-package
 ```
 
-棰勬湡缁撴灉锛氫袱涓祴璇曢兘 PASS銆傝繖浜涗粛浣跨敤鐜版湁 Web 璺緞锛涗笉鑳藉洜涓鸿繖涓や釜缁撴灉澹版槑闃舵 B 宸插畬鎴愩€?
-- [ ] **姝ラ 3锛氬湪骞插噣宸ヤ綔鍖鸿繍琛屽綋鍓嶇姸鎬侀棬绂?*
+预期结果：两个测试都 PASS。这些仍使用现有 Web 路径；不能因为这两个结果声明阶段 B 已完成。
 
-濡傛灉杩樻湁鏈彁浜ゅ彉鏇达紝鍏堟彁浜ゃ€傜劧鍚庤繍琛岋細
+- [ ] **步骤 3：在干净工作区运行当前状态门禁**
+
+如果还有未提交变更，先提交。然后运行：
 
 ```powershell
 npm.cmd run test:commercial-final-current-state
 ```
 
-棰勬湡缁撴灉锛歅ASS锛涢櫎闈炴姤鍛婃槑纭棴鍚堬紝鍚﹀垯浠嶄笉鑳藉０鏄?iOS/macOS 鎴栭樁娈?B Web/WASM 宸插畬鎴愩€?
-- [ ] **姝ラ 4锛氭鏌ユ牸寮忎笌鐘舵€?*
+预期结果：PASS；除非报告明确闭合，否则仍不能声明 iOS/macOS 或阶段 B Web/WASM 已完成。
+
+- [ ] **步骤 4：检查格式与状态**
 
 运行：
 
@@ -1592,18 +1677,26 @@ git diff --check
 git status --short --branch
 ```
 
-棰勬湡缁撴灉锛歚git diff --check` 鏃犺緭鍑猴紱宸ヤ綔鍖哄共鍑€锛屾垨浠呴鍏堣繙绔€?
-- [ ] **姝ラ 5锛氭帹閫?*
+预期结果：`git diff --check` 无输出；工作区干净，或仅领先远端。
+
+- [ ] **步骤 5：推送**
 
 ```powershell
 git push origin HEAD:master
 ```
 
-棰勬湡缁撴灉锛氭帹閫佹垚鍔熴€?
+预期结果：推送成功。
+
 ---
 
-## 闃舵 B 璁″垝杈圭晫
+## 阶段 B 计划边界
 
-闃舵 A 楠岃瘉骞舵帹閫佸悗锛屽崟鐙紪鍐欓樁娈?B 瀹炴柦璁″垝锛?
-- Web/GDExtension 鑳藉姏鎺㈡祴銆?- Godot Web template 鎴?engine module 璺嚎銆?- WASM 瀵煎嚭鐨?`jsbradge_papi_dispatch`銆?- 寰俊/鎶栭煶 manifest `dispatcherBackend=wasm-cpp`銆?- Web conformance 涓庢€ц兘闂ㄧ銆?
-闃舵 A 娌℃湁骞插噣楠岃瘉璇佹嵁涔嬪墠锛屼笉寮€濮嬮樁娈?B 瀹炵幇銆?
+阶段 A 验证并推送后，单独编写阶段 B 实施计划：
+
+- Web/GDExtension 能力探测。
+- Godot Web template 或 engine module 路线。
+- WASM 导出的 `jsbradge_papi_dispatch`。
+- 微信/抖音 manifest `dispatcherBackend=wasm-cpp`。
+- Web 一致性与性能门禁。
+
+阶段 A 没有干净验证证据之前，不开始阶段 B 实现。
