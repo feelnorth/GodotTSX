@@ -35,6 +35,7 @@
     "test:native-runtime-scaffold": "node tests/native-runtime-scaffold-regression.cjs",
     "test:native-godot-papi-dispatcher": "node tests/native-godot-papi-dispatcher-regression.cjs",
     "test:godot-native-papi-dispatcher": "node tests/run-godot-native-papi-dispatcher-validation.cjs",
+    "test:native-godot-papi-conformance": "node tests/native-godot-papi-conformance-regression.cjs",
     "test:native-quickjs-runtime": "node tests/native-quickjs-runtime-regression.cjs",
     "test:native-javascriptcore-runtime": "node tests/native-javascriptcore-runtime-regression.cjs",
     "test:native-v8-runtime": "node tests/native-v8-runtime-regression.cjs",
