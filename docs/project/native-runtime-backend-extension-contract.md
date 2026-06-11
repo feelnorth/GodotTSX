@@ -44,6 +44,21 @@
 
 当前仓库内的真实后端适配类为 `QuickJsRuntime`、`V8Runtime` 和 `JavaScriptCoreRuntime`。未嵌入的开发诊断后端使用 `UnsupportedNativeRuntimeBackend` 表达结构化错误，不作为商业可选运行时。
 
+## 源码结构
+
+原生运行时代码按 Puerts-like 结构分层：
+
+- `native/jsbradge_runtime/include/jsbradge/`：公共 `NativeJsRuntimeBackend` contract。
+- `native/jsbradge_runtime/core/`：`JsBradgeRuntime`、后端选择、运行时聚合和 unsupported backend。
+- `native/jsbradge_runtime/godot/`：Godot GDExtension 注册、脚本语言、脚本实例和资源加载保存。
+- `native/jsbradge_runtime/backends/quickjs/`：QuickJS-ng 后端。
+- `native/jsbradge_runtime/backends/v8/`：V8/wee8 后端。
+- `native/jsbradge_runtime/backends/javascriptcore/`：JavaScriptCore 后端。
+- `native/jsbradge_runtime/build/scons/`：显式源文件清单、V8 SDK 解析和输出路径规则。
+- `native/jsbradge_runtime/third_party/quickjs-ng/`：随仓库提交的 QuickJS-ng 第三方源码。
+
+`native/jsbradge_runtime/SConstruct` 保留为兼容入口，但不得重新使用 `Glob("src/*.cpp")` 聚合源码；新增后端必须通过 `build/scons/runtime_sources.py` 接入构建清单。
+
 ## V8 SDK 构建参数
 
 `native/jsbradge_runtime/SConstruct` 支持三种 V8 SDK 配置方式。
