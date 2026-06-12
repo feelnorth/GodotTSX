@@ -33,6 +33,7 @@ for (const script of [
   "test:commercial-ts-script-scaffold",
   "test:commercial-ts-bundle-manifest",
   "test:godot-commercial-ts-authoring",
+  "test:adapter-puerts-parity-audit",
   "test:wechat-minigame-package",
   "test:wechat-commercial-release",
   "test:wechat-commercial-final-acceptance",

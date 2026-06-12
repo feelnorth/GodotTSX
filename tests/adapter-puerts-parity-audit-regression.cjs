@@ -4,7 +4,14 @@ const path = require("node:path");
 
 const repoRoot = path.resolve(__dirname, "..");
 const auditPath = path.join(repoRoot, "docs/project/adapter-puerts-parity-audit.md");
+const packageJson = JSON.parse(fs.readFileSync(path.join(repoRoot, "package.json"), "utf8"));
 const audit = fs.readFileSync(auditPath, "utf8");
+
+assert.match(
+  packageJson.scripts["test:adapter-puerts-parity-audit"],
+  /adapter-puerts-parity-source-guard-regression\.cjs/,
+  "adapter Puerts parity gate must include source-level guards against host-side business input bypass.",
+);
 
 function mustInclude(text) {
   assert.ok(

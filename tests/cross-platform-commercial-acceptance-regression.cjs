@@ -63,6 +63,7 @@ for (const requiredLeafGate of [
   "test:commercial-ts-script-scaffold",
   "test:commercial-ts-bundle-manifest",
   "test:godot-commercial-ts-authoring",
+  "test:adapter-puerts-parity-audit",
   "test:wechat-minigame-package",
   "test:douyin-minigame-package",
   "test:commercial-acceptance-boundary",
