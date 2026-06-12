@@ -1,6 +1,8 @@
 "use strict";
 
 const FINAL_COMMERCIAL_BLOCKERS = Object.freeze([
+  "native-jsc-target-evidence",
+  "native-target-platform-evidence",
   "ios-device-validation-required",
   "macos-runner-validation-required",
 ]);

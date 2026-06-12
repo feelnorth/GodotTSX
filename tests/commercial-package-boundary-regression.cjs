@@ -158,6 +158,15 @@ try {
   assertViolation(nativeArtifact, "NATIVE_JS_ENGINE_IN_MINIGAME", "runtime/quickjs.wasm");
   assertViolation(nativeArtifact, "NATIVE_JS_ENGINE_IN_MINIGAME", "runtime/jsbradge_runtime.dll");
 
+  const webWasmDispatcherDir = path.join(tempRoot, "web-wasm-dispatcher");
+  fs.mkdirSync(path.join(webWasmDispatcherDir, "godot"), { recursive: true });
+  fs.writeFileSync(path.join(webWasmDispatcherDir, "godot", "jsbradge_runtime.wasm"), Buffer.from([0x00, 0x61, 0x73, 0x6d]));
+  fs.writeFileSync(path.join(webWasmDispatcherDir, "godot", "jsbradge_runtime.wasm.br"), Buffer.from([0x1b, 0x00]));
+
+  const webWasmDispatcher = scanCommercialBoundary({ rootDir: webWasmDispatcherDir, commercial: true });
+  assert.equal(webWasmDispatcher.ok, true);
+  assert.deepEqual(webWasmDispatcher.violations, []);
+
   const docsOnlyDir = path.join(tempRoot, "docs-only");
   fs.mkdirSync(docsOnlyDir, { recursive: true });
   fs.writeFileSync(path.join(docsOnlyDir, "README.md"), "Documenting quickjs as a forbidden commercial boundary keyword.", "utf8");

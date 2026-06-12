@@ -13,6 +13,13 @@ const {
   validateCommercialManifest,
 } = require("../mini-game-host/shared-sdk/commercial-manifest.js");
 
+assert.deepEqual(FINAL_COMMERCIAL_BLOCKERS, [
+  "native-jsc-target-evidence",
+  "native-target-platform-evidence",
+  "ios-device-validation-required",
+  "macos-runner-validation-required",
+]);
+
 assert.equal(
   packageJson.scripts["test:minigame-commercial-manifest-contract"],
   "node tests/minigame-commercial-manifest-contract-regression.cjs",

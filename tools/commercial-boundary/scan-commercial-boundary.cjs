@@ -39,7 +39,11 @@ const BUSINESS_REDRAW_POLICY_FILES = new Set([
   "mini-game-host/shared-sdk/canvas-context.js",
 ]);
 const NATIVE_ARTIFACT_EXTENSIONS = new Set([".dll", ".so", ".dylib", ".framework", ".wasm"]);
-const NATIVE_JS_ENGINE_ARTIFACT_BASENAME_PATTERN = /^jsbradge_runtime\.(?:dll|so|dylib|framework|wasm)$/i;
+const WEB_WASM_CPP_DISPATCHER_ARTIFACTS = new Set([
+  "godot/jsbradge_runtime.wasm",
+  "godot/jsbradge_runtime.wasm.br",
+]);
+const NATIVE_JS_ENGINE_ARTIFACT_BASENAME_PATTERN = /^jsbradge_runtime\.(?:dll|so|dylib|framework)$/i;
 const NATIVE_JS_ENGINE_ARTIFACT_KEYWORD_PATTERN = /quickjs|quickjs-ng|v8_context|javascriptcore|jsbradge_runtime|native-runtime/i;
 
 function walkFiles(rootDir) {
@@ -73,6 +77,10 @@ function addViolation(violations, seenViolations, code, file, message) {
 }
 
 function isNativeJsEnginePath(relativeFile, basename) {
+  if (WEB_WASM_CPP_DISPATCHER_ARTIFACTS.has(relativeFile)) {
+    return false;
+  }
+
   if (NATIVE_JS_ENGINE_ARTIFACT_BASENAME_PATTERN.test(basename)) {
     return true;
   }
