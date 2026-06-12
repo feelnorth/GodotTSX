@@ -93,6 +93,17 @@ npm.cmd run test:wechat-minigame-package
 npm.cmd run test:douyin-minigame-package
 ```
 
+- [x] 任务 2.3：闭合微信/抖音商业边界包证据新鲜度
+  - `test:commercial-acceptance-boundary` 必须先执行 `test:wechat-minigame-package` 和 `test:douyin-minigame-package`，再读取 `jsbradge.package.json`。
+  - 边界门禁读取的微信/抖音 `tsBundle` 必须来自当前 TypeScript 源重新生成的包，不能读取旧 `build` 目录残留。
+  - 微信包默认远程资源发布目录必须位于仓库内的 `.generated-checks` 证据目录，避免自动门禁写入工作区外路径。
+  - 本任务只修商业门禁证据链，不新增演示链路、不放宽微信/抖音 TS 业务一致性断言。
+  - 本任务完成后必须运行：
+```powershell
+npm.cmd run test:commercial-acceptance-boundary
+npm.cmd run test:commercial-source-chinese-readability
+```
+
 - [ ] 任务 3：闭合 JavaScriptCore iOS/macOS 目标证据
   - 在 Apple 目标环境构建 JavaScriptCore 后端产物。
   - 采集 iOS 与 macOS 启动日志，日志必须包含 `runtimeBackend=javascriptcore`、`runtimeKind=embedded-js`、`dispatcherBackend=native-cpp` 和 PAPI dispatch smoke。

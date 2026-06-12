@@ -139,7 +139,7 @@
     "test:commercial-renderer-acceptance-calibration": "node tests/commercial-renderer-acceptance-calibration-regression.cjs",
     "test:cross-platform-commercial-acceptance-regression": "node tests/cross-platform-commercial-acceptance-regression.cjs",
     "test:cross-platform-commercial-acceptance": "node tests/cross-platform-commercial-acceptance.cjs",
-    "test:commercial-acceptance-boundary": "node tests/commercial-acceptance-boundary-regression.cjs",
+    "test:commercial-acceptance-boundary": "npm run test:wechat-minigame-package && npm run test:douyin-minigame-package && node tests/commercial-acceptance-boundary-regression.cjs",
     "test:commercial-source-chinese-readability": "node tests/commercial-source-chinese-readability-regression.cjs",
     "test:node-toolchain-dependencies": "node tests/node-toolchain-dependencies-regression.cjs",
     "test:final-commercial-goal": "node tests/final-commercial-goal-regression.cjs",

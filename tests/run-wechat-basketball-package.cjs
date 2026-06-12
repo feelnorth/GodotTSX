@@ -6,7 +6,7 @@ const path = require("path");
 const root = path.resolve(__dirname, "..");
 const remoteAssetOutputDir =
   process.env.WECHAT_MINIGAME_REMOTE_ASSET_OUTPUT_DIR ||
-  "E:\\work\\hotupdate\\jsbradge\\godot-js-bridge-demo";
+  path.join(root, ".generated-checks", "wechat-remote-assets", "godot-js-bridge-demo");
 const env = {
   ...process.env,
   JSBRADGE_WECHAT_PROFILE: "basketball",

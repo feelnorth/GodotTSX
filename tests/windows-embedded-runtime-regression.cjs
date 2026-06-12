@@ -11,11 +11,15 @@ const gdextension = fs.readFileSync(
 );
 const nativeRuntimeReadme = fs.readFileSync(path.join(root, "native", "jsbradge_runtime", "README.md"), "utf8");
 const nativeRuntimeBuild = fs.readFileSync(path.join(root, "native", "jsbradge_runtime", "SConstruct"), "utf8");
+const nativeRuntimeSources = fs.readFileSync(
+  path.join(root, "native", "jsbradge_runtime", "build", "scons", "runtime_sources.py"),
+  "utf8",
+);
 const nativeRuntimeSource = fs.readFileSync(
   path.join(root, "native", "jsbradge_runtime", "core", "jsbradge_runtime.cpp"),
   "utf8",
 );
-const nativeRuntimeSourceBundle = [nativeRuntimeReadme, nativeRuntimeBuild, nativeRuntimeSource].join("\n");
+const nativeRuntimeSourceBundle = [nativeRuntimeReadme, nativeRuntimeBuild, nativeRuntimeSources, nativeRuntimeSource].join("\n");
 
 const windowsPreset = findPresetByName(exportPresets, "Windows Embedded JS");
 assert.ok(windowsPreset, "Windows Embedded JS preset not found.");
@@ -39,7 +43,9 @@ assert.ok(
   "Expected Windows release native runtime DLL.",
 );
 assert.match(nativeRuntimeSourceBundle, /quickjs-ng/i);
-assert.match(nativeRuntimeBuild, /third_party\/quickjs-ng/);
+assert.match(nativeRuntimeBuild, /get_include_dirs/);
+assert.match(nativeRuntimeBuild, /get_runtime_sources/);
+assert.match(nativeRuntimeSources, /third_party\/quickjs-ng/);
 assert.match(nativeRuntimeSource, /backend\["kind"\]\s*=\s*"native-embedded"/);
 assert.match(nativeRuntimeSource, /requested_runtime_engine\s*=\s*"quickjs-ng"/);
 assert.match(nativeRuntimeSource, /backend\["engine"\]\s*=\s*backend_selection_error\.is_empty\(\)/);

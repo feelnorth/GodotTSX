@@ -17,7 +17,7 @@ const mojibakePattern = createVisibleMojibakePattern();
 
 assert.equal(
   packageJson.scripts["test:commercial-acceptance-boundary"],
-  "node tests/commercial-acceptance-boundary-regression.cjs",
+  "npm run test:wechat-minigame-package && npm run test:douyin-minigame-package && node tests/commercial-acceptance-boundary-regression.cjs",
 );
 
 const result = childProcess.spawnSync(process.execPath, [generator, "--check"], {
