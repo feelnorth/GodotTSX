@@ -73,7 +73,7 @@ function main() {
       },
     };
     writeReport(report);
-    console.error(`Native JSC target evidence validation failed: ${report.error}`);
+    console.error(`原生 JSC 目标证据校验失败：${report.error}`);
     process.exit(1);
   }
 }
@@ -266,7 +266,7 @@ function validateArtifactHash(artifact, evidencePath, artifactExtension, platfor
   }
   const actualSha256 = crypto.createHash("sha256").update(fs.readFileSync(artifactPath)).digest("hex");
   if (actualSha256 !== artifact.sha256) {
-    throw new Error(`artifact.sha256 不匹配：expected ${artifact.sha256}, actual ${actualSha256}`);
+    throw new Error(`artifact.sha256 不匹配：期望 ${artifact.sha256}，实际 ${actualSha256}`);
   }
 }
 
@@ -275,10 +275,10 @@ function validatePackagedMachOArchitecture(platform, artifact, evidencePath) {
   const architectures = scanZipAppExecutableMachOArchitectures(artifactPath, platform);
 
   if (platform === "ios" && !architectures.has("arm64")) {
-    throw new Error("ios.artifact must contain an arm64 Mach-O executable.");
+    throw new Error("ios.artifact 必须包含 arm64 Mach-O 可执行文件。");
   }
   if (platform === "macos" && (!architectures.has("x64") || !architectures.has("arm64"))) {
-    throw new Error("macos.artifact must contain a universal x64 + arm64 Mach-O executable.");
+    throw new Error("macos.artifact 必须包含 universal x64 + arm64 Mach-O 可执行文件。");
   }
 }
 
@@ -455,13 +455,13 @@ function readJson(filePath) {
 
 function assertEqual(actual, expected, label) {
   if (actual !== expected) {
-    throw new Error(`${label} expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
+    throw new Error(`${label} 应为 ${JSON.stringify(expected)}，实际为 ${JSON.stringify(actual)}`);
   }
 }
 
 function assertArrayEqual(actual, expected, label) {
   if (!Array.isArray(actual) || actual.length !== expected.length || actual.some((item, index) => item !== expected[index])) {
-    throw new Error(`${label} expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
+    throw new Error(`${label} 应为 ${JSON.stringify(expected)}，实际为 ${JSON.stringify(actual)}`);
   }
 }
 

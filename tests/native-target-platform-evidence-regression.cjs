@@ -31,6 +31,13 @@ assert.ok(fs.existsSync(validator), "native target platform evidence validator m
 assert.ok(fs.existsSync(path.join(root, templateJsonPath)), "native target platform evidence JSON template must exist.");
 assert.ok(fs.existsSync(path.join(root, templateMarkdownPath)), "native target platform evidence documentation must exist.");
 
+const validatorSource = fs.readFileSync(validator, "utf8");
+assert.doesNotMatch(
+  validatorSource,
+  /Native target platform evidence validation failed|must contain an arm64|must contain a universal| expected .* got /i,
+  "原生目标平台证据验证器的用户可见失败诊断必须使用中文。",
+);
+
 const template = readJson(templateJsonPath);
 assert.equal(template.schemaVersion, 1);
 assert.equal(template.templateOnly, true, "template evidence must be explicitly marked templateOnly.");
@@ -564,7 +571,7 @@ function assertRejected(label, candidate) {
   writeJson(invalidPath, candidate);
   const result = runValidator([invalidPath]);
   assert.notEqual(result.status, 0, label);
-  assert.match(`${result.stdout}\n${result.stderr}`, /Native target platform evidence validation failed|证据包校验失败/, label);
+  assert.match(`${result.stdout}\n${result.stderr}`, /原生目标平台证据校验失败|证据包校验失败/, label);
 }
 
 function runValidator(args) {

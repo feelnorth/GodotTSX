@@ -36,6 +36,13 @@ assert.ok(fs.existsSync(strictGate), "native JSC target strict gate must exist."
 assert.ok(fs.existsSync(path.join(root, templateJsonPath)), "native JSC target evidence JSON template must exist.");
 assert.ok(fs.existsSync(path.join(root, templateMarkdownPath)), "native JSC target evidence documentation must exist.");
 
+const validatorSource = fs.readFileSync(validator, "utf8");
+assert.doesNotMatch(
+  validatorSource,
+  /Native JSC target evidence validation failed|must contain an arm64|must contain a universal| expected .* got /i,
+  "JSC 目标证据验证器的用户可见失败诊断必须使用中文。",
+);
+
 const template = readJson(templateJsonPath);
 assert.equal(template.schemaVersion, 1);
 assert.equal(template.templateOnly, true);
