@@ -8,14 +8,14 @@ const zlib = require("node:zlib");
 function createPackagedExecutableEvidence({ platform, artifactPath }) {
   const executable = scanPackagedExecutable(artifactPath, platform);
   if (!executable) {
-    throw new Error(`${platform}.artifact must contain an app executable Mach-O entry.`);
+    throw new Error(`${platform}.artifact 必须包含 .app 内的 Mach-O 可执行文件条目。`);
   }
   const architectures = readMachOArchitectures(executable.content);
   if (platform === "ios" && !architectures.includes("arm64")) {
-    throw new Error("ios.artifact must contain an arm64 Mach-O executable.");
+    throw new Error("ios.artifact 必须包含 arm64 Mach-O 可执行文件。");
   }
   if (platform === "macos" && (!architectures.includes("x64") || !architectures.includes("arm64"))) {
-    throw new Error("macos.artifact must contain a universal x64 + arm64 Mach-O executable.");
+    throw new Error("macos.artifact 必须包含 universal x64 + arm64 Mach-O 可执行文件。");
   }
   return {
     path: executable.path,
@@ -27,16 +27,16 @@ function createPackagedExecutableEvidence({ platform, artifactPath }) {
 
 function validatePackagedExecutableEvidence({ platform, artifactPath, packagedExecutable }) {
   if (!packagedExecutable || typeof packagedExecutable !== "object") {
-    throw new Error(`${platform}.packagedExecutable must be provided.`);
+    throw new Error(`${platform}.packagedExecutable 必须提供。`);
   }
   assertRequiredString(packagedExecutable.path, `${platform}.packagedExecutable.path`);
   assertRequiredString(packagedExecutable.sha256, `${platform}.packagedExecutable.sha256`);
   assertSha256(packagedExecutable.sha256, `${platform}.packagedExecutable.sha256`);
   if (!Number.isFinite(Number(packagedExecutable.sizeBytes)) || Number(packagedExecutable.sizeBytes) <= 0) {
-    throw new Error(`${platform}.packagedExecutable.sizeBytes must be a positive number.`);
+    throw new Error(`${platform}.packagedExecutable.sizeBytes 必须是正数。`);
   }
   if (!Array.isArray(packagedExecutable.architectures) || packagedExecutable.architectures.length === 0) {
-    throw new Error(`${platform}.packagedExecutable.architectures must be a non-empty array.`);
+    throw new Error(`${platform}.packagedExecutable.architectures 必须是非空数组。`);
   }
 
   const actual = createPackagedExecutableEvidence({ platform, artifactPath });
@@ -100,7 +100,7 @@ function readZipEntryData(data, compressionMethod) {
   if (compressionMethod === 8) {
     return zlib.inflateRawSync(data);
   }
-  throw new Error(`unsupported_zip_compression:${compressionMethod}`);
+  throw new Error(`不支持的 zip 压缩方式：${compressionMethod}`);
 }
 
 function readMachOArchitectures(buffer) {
@@ -147,25 +147,25 @@ function sha256Buffer(buffer) {
 
 function assertRequiredString(value, label) {
   if (typeof value !== "string" || value.trim() === "") {
-    throw new Error(`${label} must be provided.`);
+    throw new Error(`${label} 必须提供。`);
   }
 }
 
 function assertSha256(value, label) {
   if (!/^[0-9a-f]{64}$/i.test(value)) {
-    throw new Error(`${label} must be a 64 character SHA256.`);
+    throw new Error(`${label} 必须是 64 位 SHA256。`);
   }
 }
 
 function assertEqual(actual, expected, label) {
   if (actual !== expected) {
-    throw new Error(`${label} expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
+    throw new Error(`${label} 应为 ${JSON.stringify(expected)}，实际为 ${JSON.stringify(actual)}`);
   }
 }
 
 function assertArrayEqual(actual, expected, label) {
   if (!Array.isArray(actual) || actual.length !== expected.length || actual.some((item, index) => item !== expected[index])) {
-    throw new Error(`${label} expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
+    throw new Error(`${label} 应为 ${JSON.stringify(expected)}，实际为 ${JSON.stringify(actual)}`);
   }
 }
 

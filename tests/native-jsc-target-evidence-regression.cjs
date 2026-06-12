@@ -14,6 +14,8 @@ const packageJson = readJson("package.json");
 const validator = path.join(root, "tools", "native-jsc-target-evidence", "validate-evidence.cjs");
 const collector = path.join(root, "tools", "native-jsc-target-evidence", "collect-evidence.cjs");
 const strictGate = path.join(root, "tools", "native-jsc-target-evidence", "assert-evidence-closed.cjs");
+const packagedExecutableHelper = path.join(root, "tools", "packaged-executable-evidence.cjs");
+const sourceAuditHelper = path.join(root, "tools", "evidence-source-audit", "source-audit.cjs");
 const templateJsonPath = "docs/project/native-jsc-target-evidence-template.json";
 const templateMarkdownPath = "docs/project/native-jsc-target-evidence.md";
 const reportJsonPath = ".generated-checks/native-jsc-target-evidence/native-jsc-target-evidence-report.json";
@@ -42,6 +44,16 @@ assert.doesNotMatch(
   /Native JSC target evidence validation failed|must contain an arm64|must contain a universal| expected .* got /i,
   "JSC 目标证据验证器的用户可见失败诊断必须使用中文。",
 );
+for (const [helperPath, label] of [
+  [packagedExecutableHelper, "packagedExecutable 证据 helper"],
+  [sourceAuditHelper, "sourceAudit 证据 helper"],
+]) {
+  assert.doesNotMatch(
+    fs.readFileSync(helperPath, "utf8"),
+    /must be|must contain|expected .* got|does not match|is required|unsupported_zip_compression/i,
+    `${label} 的用户可见失败诊断必须使用中文。`,
+  );
+}
 
 const template = readJson(templateJsonPath);
 assert.equal(template.schemaVersion, 1);

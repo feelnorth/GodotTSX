@@ -26,18 +26,18 @@ function validateEvidenceSourceAudit(evidence, evidencePath, options) {
   const platform = evidence && evidence.platform ? evidence.platform : "unknown";
   const audit = evidence && evidence.sourceAudit;
   if (!audit || typeof audit !== "object") {
-    throw new Error(`${platform}.sourceAudit is required.`);
+    throw new Error(`${platform}.sourceAudit 必须提供。`);
   }
   if (audit.schemaVersion !== 1) {
-    throw new Error(`${platform}.sourceAudit.schemaVersion expected 1.`);
+    throw new Error(`${platform}.sourceAudit.schemaVersion 应为 1。`);
   }
   const expectedCollector = normalizeCollector(options.expectedCollector, options.rootDir || process.cwd());
   if (audit.collectedBy !== expectedCollector) {
-    throw new Error(`${platform}.sourceAudit.collectedBy expected ${expectedCollector}.`);
+    throw new Error(`${platform}.sourceAudit.collectedBy 应为 ${expectedCollector}。`);
   }
   assertRequiredString(audit.collectorCommand, `${platform}.sourceAudit.collectorCommand`);
   if (!collectorCommandStartsWith(audit.collectorCommand, expectedCollector)) {
-    throw new Error(`${platform}.sourceAudit.collectorCommand must start with node ${expectedCollector}.`);
+    throw new Error(`${platform}.sourceAudit.collectorCommand 必须以 node ${expectedCollector} 开头。`);
   }
   assertIsoTimestamp(audit.collectedAt, `${platform}.sourceAudit.collectedAt`);
   assertSha256(audit.artifactSha256, `${platform}.sourceAudit.artifactSha256`);
@@ -45,10 +45,10 @@ function validateEvidenceSourceAudit(evidence, evidencePath, options) {
   assertGitCommit(audit.sourceCommit, `${platform}.sourceAudit.sourceCommit`);
   const expectedSourceCommit = resolveExpectedSourceCommit(options.rootDir || process.cwd(), options.expectedSourceCommit);
   if (audit.sourceCommit !== expectedSourceCommit) {
-    throw new Error(`${platform}.sourceAudit.sourceCommit expected ${expectedSourceCommit}.`);
+    throw new Error(`${platform}.sourceAudit.sourceCommit 应为 ${expectedSourceCommit}。`);
   }
   if (!Number.isInteger(audit.startupLogBytes) || audit.startupLogBytes <= 0) {
-    throw new Error(`${platform}.sourceAudit.startupLogBytes must be a positive integer.`);
+    throw new Error(`${platform}.sourceAudit.startupLogBytes 必须是正整数。`);
   }
 
   const artifactPath = resolveEvidencePath(evidence.artifact && evidence.artifact.path, evidencePath);
@@ -58,13 +58,13 @@ function validateEvidenceSourceAudit(evidence, evidencePath, options) {
   const startupLogBytes = fs.statSync(startupLogPath).size;
 
   if (audit.artifactSha256 !== artifactSha256 || audit.artifactSha256 !== evidence.artifact.sha256) {
-    throw new Error(`${platform}.sourceAudit.artifactSha256 does not match artifact.sha256 and artifact file.`);
+    throw new Error(`${platform}.sourceAudit.artifactSha256 与 artifact.sha256 或 artifact 文件不一致。`);
   }
   if (audit.startupLogSha256 !== startupLogSha256) {
-    throw new Error(`${platform}.sourceAudit.startupLogSha256 does not match startup log file.`);
+    throw new Error(`${platform}.sourceAudit.startupLogSha256 与启动日志文件不一致。`);
   }
   if (audit.startupLogBytes !== startupLogBytes) {
-    throw new Error(`${platform}.sourceAudit.startupLogBytes does not match startup log file.`);
+    throw new Error(`${platform}.sourceAudit.startupLogBytes 与启动日志文件不一致。`);
   }
 
   return audit;
@@ -103,31 +103,31 @@ function sha256File(filePath) {
 function assertIsoTimestamp(value, label) {
   assertRequiredString(value, label);
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(value) || Number.isNaN(Date.parse(value))) {
-    throw new Error(`${label} must be an ISO-8601 UTC timestamp.`);
+    throw new Error(`${label} 必须是 ISO-8601 UTC 时间戳。`);
   }
 }
 
 function assertSha256(value, label) {
   if (!/^[0-9a-f]{64}$/i.test(value || "")) {
-    throw new Error(`${label} must be a 64-character SHA256 hex digest.`);
+    throw new Error(`${label} 必须是 64 位 SHA256 十六进制摘要。`);
   }
 }
 
 function assertGitCommit(value, label) {
   if (!/^[0-9a-f]{7,40}$/i.test(value || "")) {
-    throw new Error(`${label} must be a 7-40 character git commit hash.`);
+    throw new Error(`${label} 必须是 7 到 40 位 git commit 哈希。`);
   }
 }
 
 function assertRequiredString(value, label) {
   if (typeof value !== "string" || value.trim() === "") {
-    throw new Error(`${label} must be a non-empty string.`);
+    throw new Error(`${label} 必须是非空字符串。`);
   }
 }
 
 function requireString(value, label) {
   if (typeof value !== "string" || value.trim() === "") {
-    throw new Error(`${label} must be provided.`);
+    throw new Error(`${label} 必须提供。`);
   }
   return value;
 }
