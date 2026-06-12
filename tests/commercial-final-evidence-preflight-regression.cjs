@@ -299,7 +299,70 @@ assert.match(configuredV8Markdown, /投递目录状态/);
 assert.match(configuredV8Markdown, /已有 windows\.json/);
 assert.match(configuredV8Markdown, /缺少 android\.json/);
 
-console.log("Commercial final evidence preflight regression passed.");
+const closedSuggestedReportDir = path.join(tmpRoot, "closed-suggested-report");
+const closedSuggestedV8TargetEvidenceDir = path.join(tmpRoot, "closed-suggested-v8-target-evidence");
+fs.mkdirSync(path.join(closedSuggestedV8TargetEvidenceDir, "_intake"), { recursive: true });
+fs.writeFileSync(path.join(closedSuggestedV8TargetEvidenceDir, "windows.json"), "{\"templateOnly\":false}\n", "utf8");
+fs.writeFileSync(path.join(closedSuggestedV8TargetEvidenceDir, "android.json"), "{\"templateOnly\":false}\n", "utf8");
+fs.writeFileSync(path.join(closedSuggestedV8TargetEvidenceDir, "_intake", "evidence-intake-manifest.json"), `${JSON.stringify({
+  schemaVersion: 1,
+  templateOnly: true,
+  evidenceGroupId: "native-v8-target-evidence",
+  inputEnv: "JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR",
+  expectedEvidenceFiles: ["windows.json", "android.json"],
+  strictClosureCommand: "npm run validate:native-v8-target-evidence-closed",
+  requiredSignals: ["runtimeBackend=v8", "BasketballController.onPointerPressed"],
+}, null, 2)}\n`, "utf8");
+fs.mkdirSync(closedSuggestedReportDir, { recursive: true });
+fs.writeFileSync(path.join(closedSuggestedReportDir, "final-evidence-bootstrap.json"), `${JSON.stringify({
+  schemaVersion: 1,
+  generatedBy: "tools/commercial-final-acceptance-report/bootstrap-final-evidence-env.cjs",
+  suggestedEnvironment: {
+    JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR: closedSuggestedV8TargetEvidenceDir,
+  },
+  targetEvidence: {
+    v8: {
+      evidenceReport: {
+        path: "fixture/native-v8-target-evidence-report.json",
+        exists: true,
+        finalClosed: true,
+        templateCheckOnly: false,
+      },
+      windowsRuntimeArtifact: { path: "fixture/windows/jsbradge_runtime.dll", exists: true, sizeBytes: 1234 },
+      androidRuntimeArtifact: { path: "fixture/android/libjsbradge_runtime.so", exists: true, sizeBytes: 1234 },
+      androidApk: { path: "fixture/android/JsBradge.apk", exists: true, sizeBytes: 5678 },
+    },
+  },
+  missingExternalEvidence: [
+    "JavaScriptCore 目标证据：需要 iOS/macOS 启动日志。",
+  ],
+}, null, 2)}\n`, "utf8");
+
+const closedSuggestedResult = childProcess.spawnSync(process.execPath, [preflight], {
+  cwd: root,
+  encoding: "utf8",
+  env: {
+    ...process.env,
+    JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS: "",
+    JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR: "",
+    JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR: "",
+    JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR: "",
+    JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_PREFLIGHT_REPORT_DIR: closedSuggestedReportDir,
+  },
+});
+assert.notEqual(closedSuggestedResult.status, 0, "preflight must still fail while Apple evidence inputs are missing.");
+const closedSuggestedOutput = `${closedSuggestedResult.stdout}\n${closedSuggestedResult.stderr}`;
+assert.match(closedSuggestedOutput, /native-v8-target-evidence=closed/);
+assert.doesNotMatch(closedSuggestedOutput, /缺少或路径不可用：JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR/);
+assert.match(closedSuggestedOutput, /严格闭合命令：npm run validate:native-v8-target-evidence-closed/);
+const closedSuggestedReport = JSON.parse(fs.readFileSync(path.join(closedSuggestedReportDir, "final-evidence-preflight.json"), "utf8"));
+const closedSuggestedV8Group = closedSuggestedReport.groups.find(group => group.id === "native-v8-target-evidence");
+assert.equal(closedSuggestedV8Group.status, "closed");
+assert.equal(closedSuggestedV8Group.ok, true);
+assert.deepEqual(closedSuggestedV8Group.missingInputs, []);
+assert.equal(closedSuggestedV8Group.inputs[0].resolution, "closed-suggested-evidence");
+
+console.log("最终商业证据预检回归门禁通过。");
 
 function createMojibakePattern() {
   return new RegExp([

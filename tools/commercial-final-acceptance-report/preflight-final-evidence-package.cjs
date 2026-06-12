@@ -127,11 +127,15 @@ console.error("最终商业证据预检未通过。");
 for (const group of result.groups) {
   console.error(`- ${group.id}=${group.status}`);
   for (const input of group.inputs || []) {
-    if (input.ok && input.inputIntake) {
+    const resolvedIntake = getResolvedInputIntake(input);
+    if (input.ok && resolvedIntake) {
       console.error(`  - 输入投递目录：${input.name}`);
-      console.error(`    投递目录状态：期望 ${formatList(input.inputIntake.expectedEvidenceFiles)}；已有 ${formatList(input.inputIntake.presentEvidenceFiles)}；缺少 ${formatList(input.inputIntake.missingEvidenceFiles)}`);
-      if (input.inputIntake.strictClosureCommand) {
-        console.error(`    严格闭合命令：${input.inputIntake.strictClosureCommand}`);
+      if (input.resolution === "closed-suggested-evidence") {
+        console.error(`    使用建议值：${input.suggestedValue}`);
+      }
+      console.error(`    投递目录状态：期望 ${formatList(resolvedIntake.expectedEvidenceFiles)}；已有 ${formatList(resolvedIntake.presentEvidenceFiles)}；缺少 ${formatList(resolvedIntake.missingEvidenceFiles)}`);
+      if (resolvedIntake.strictClosureCommand) {
+        console.error(`    严格闭合命令：${resolvedIntake.strictClosureCommand}`);
       }
     }
   }
@@ -177,10 +181,14 @@ function inspectRequirement(requirement) {
   const inputStates = requirement.inputs.map(name => inspectInput(name, true));
   const optionalInputStates = (requirement.optionalInputs || []).map(name => inspectInput(name, false));
   const missingInputs = inputStates.filter(input => !input.ok);
+  const closedFromSuggestedEvidence = missingInputs.length === 0
+    && inputStates.some(input => input.resolution === "closed-suggested-evidence");
   return {
     id: requirement.id,
     ok: missingInputs.length === 0,
-    status: missingInputs.length === 0 ? "inputs-configured" : "missing-inputs",
+    status: missingInputs.length === 0
+      ? (closedFromSuggestedEvidence ? "closed" : "inputs-configured")
+      : "missing-inputs",
     inputs: inputStates,
     optionalInputs: optionalInputStates,
     missingInputs,
@@ -219,11 +227,14 @@ function inspectInput(name, required) {
   const inputIntake = inspectSuggestedIntake(parts);
   const suggestedIntake = inspectSuggestedIntake(suggestedPaths);
   const suggestedDoctor = inspectSuggestedDoctor(name);
+  const configured = parts.length > 0 && existingParts.length === parts.length;
+  const closedSuggestedEvidence = !configured && required && isClosedSuggestedEvidenceInput(name, suggestedIntake, suggestedDoctor);
   return {
     name,
     value,
     required,
-    ok: parts.length > 0 && existingParts.length === parts.length,
+    ok: configured || closedSuggestedEvidence,
+    resolution: configured ? "configured" : (closedSuggestedEvidence ? "closed-suggested-evidence" : "missing"),
     paths: parts,
     existingPaths: existingParts,
     suggestedValue,
@@ -235,6 +246,26 @@ function inspectInput(name, required) {
     suggestedIntake,
     suggestedDoctor,
   };
+}
+
+function isClosedSuggestedEvidenceInput(name, suggestedIntake, suggestedDoctor) {
+  if (!suggestedIntake || !Array.isArray(suggestedIntake.missingEvidenceFiles) || suggestedIntake.missingEvidenceFiles.length !== 0) {
+    return false;
+  }
+  const report = suggestedDoctor?.targetEvidence?.evidenceReport;
+  if (!report || report.finalClosed !== true || report.templateCheckOnly === true) {
+    return false;
+  }
+  switch (name) {
+    case "JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR":
+      return suggestedDoctor.kind === "v8-target-evidence";
+    case "JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR":
+      return suggestedDoctor.kind === "jsc-target-evidence";
+    case "JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR":
+      return suggestedDoctor.kind === "native-target-evidence";
+    default:
+      return false;
+  }
 }
 
 function inspectSuggestedDoctor(name) {
@@ -430,17 +461,32 @@ function renderMarkdown(report) {
 }
 
 function renderInputIntakeMarkdown(input) {
-  if (!input || !input.inputIntake) {
+  const resolvedIntake = getResolvedInputIntake(input);
+  if (!input || !resolvedIntake) {
     return "";
   }
   const lines = [
     `${input.name}`,
-    `投递目录状态：期望 ${formatList(input.inputIntake.expectedEvidenceFiles)}；已有 ${formatList(input.inputIntake.presentEvidenceFiles)}；缺少 ${formatList(input.inputIntake.missingEvidenceFiles)}`,
+    ...(input.resolution === "closed-suggested-evidence" ? [`使用建议值：\`${input.suggestedValue}\``] : []),
+    `投递目录状态：期望 ${formatList(resolvedIntake.expectedEvidenceFiles)}；已有 ${formatList(resolvedIntake.presentEvidenceFiles)}；缺少 ${formatList(resolvedIntake.missingEvidenceFiles)}`,
   ];
-  if (input.inputIntake.strictClosureCommand) {
-    lines.push(`严格闭合命令：\`${input.inputIntake.strictClosureCommand}\``);
+  if (resolvedIntake.strictClosureCommand) {
+    lines.push(`严格闭合命令：\`${resolvedIntake.strictClosureCommand}\``);
   }
   return lines.join("<br>");
+}
+
+function getResolvedInputIntake(input) {
+  if (!input) {
+    return null;
+  }
+  if (input.inputIntake) {
+    return input.inputIntake;
+  }
+  if (input.resolution === "closed-suggested-evidence") {
+    return input.suggestedIntake;
+  }
+  return null;
 }
 
 function renderSuggestionMarkdown(input) {
