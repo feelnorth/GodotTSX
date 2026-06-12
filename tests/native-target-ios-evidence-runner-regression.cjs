@@ -83,6 +83,31 @@ const result = childProcess.spawnSync(process.execPath, [
 });
 assert.equal(result.status, 0, result.stderr || result.stdout);
 
+const envOutputDir = path.join(tmpRoot, "env-evidence");
+const envResult = childProcess.spawnSync(process.execPath, [
+  runner,
+  "--project", project,
+  "--launch-command", process.execPath,
+  "--launch-arg", fakeDeviceRunner,
+], {
+  cwd: root,
+  encoding: "utf8",
+  env: {
+    ...process.env,
+    JSBRADGE_IOS_ARTIFACT: artifact,
+    JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR: envOutputDir,
+    JSBRADGE_APPLE_IOS_DEVICE_MODEL: "iPhone env target fixture",
+    JSBRADGE_APPLE_IOS_OS_VERSION: "iOS 18.1",
+    JSBRADGE_APPLE_RUNNER: "Apple env runner fixture",
+  },
+});
+assert.equal(envResult.status, 0, envResult.stderr || envResult.stdout);
+const envEvidence = readJsonFrom(path.join(envOutputDir, "ios.json"));
+assert.equal(envEvidence.artifact.path, artifact);
+assert.equal(envEvidence.manualDevice.model, "iPhone env target fixture");
+assert.equal(envEvidence.manualDevice.osVersion, "iOS 18.1");
+assert.equal(envEvidence.manualDevice.runner, "Apple env runner fixture");
+
 const evidencePath = path.join(outputDir, "ios.json");
 const logPath = path.join(outputDir, "logs", "ios-startup.log");
 assert.ok(fs.existsSync(evidencePath), "runner must write iOS evidence.");

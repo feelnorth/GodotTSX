@@ -79,6 +79,31 @@ const result = childProcess.spawnSync(process.execPath, [
 });
 assert.equal(result.status, 0, result.stderr || result.stdout);
 
+const envOutputDir = path.join(tmpRoot, "env-evidence");
+const envResult = childProcess.spawnSync(process.execPath, [
+  runner,
+  "--project", project,
+  "--launch-command", process.execPath,
+  "--launch-arg", fakeApp,
+], {
+  cwd: root,
+  encoding: "utf8",
+  env: {
+    ...process.env,
+    JSBRADGE_MACOS_ARTIFACT: artifact,
+    JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR: envOutputDir,
+    JSBRADGE_APPLE_MACOS_DEVICE_MODEL: "Mac env target fixture",
+    JSBRADGE_APPLE_MACOS_OS_VERSION: "macOS 15.1",
+    JSBRADGE_APPLE_RUNNER: "Apple env runner fixture",
+  },
+});
+assert.equal(envResult.status, 0, envResult.stderr || envResult.stdout);
+const envEvidence = readJsonFrom(path.join(envOutputDir, "macos.json"));
+assert.equal(envEvidence.artifact.path, artifact);
+assert.equal(envEvidence.manualDevice.model, "Mac env target fixture");
+assert.equal(envEvidence.manualDevice.osVersion, "macOS 15.1");
+assert.equal(envEvidence.manualDevice.runner, "Apple env runner fixture");
+
 const evidencePath = path.join(outputDir, "macos.json");
 const logPath = path.join(outputDir, "logs", "macos-startup.log");
 assert.ok(fs.existsSync(evidencePath), "runner must write macOS evidence.");

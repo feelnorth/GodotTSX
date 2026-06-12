@@ -19,8 +19,8 @@ function main() {
   try {
     const options = parseArgs(process.argv.slice(2));
     const project = path.resolve(options.project || defaultProject);
-    const outputDir = path.resolve(options.outputDir || defaultOutputDir);
-    const artifactInput = options.artifact || path.join(project, "build", "macos-jsc", "JsBradge.zip");
+    const outputDir = path.resolve(options.outputDir || process.env.JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR || defaultOutputDir);
+    const artifactInput = options.artifact || process.env.JSBRADGE_MACOS_JSC_ARTIFACT || path.join(project, "build", "macos-jsc", "JsBradge.zip");
     const defaultAppExecutable = path.join(project, "build", "macos-jsc", "macos-inspect", "JsBradge.app", "Contents", "MacOS", "JsBradge");
     const launchCommandInput = options.launchCommand || defaultAppExecutable;
     const diagnostics = createMacosJscTargetCollectionDiagnostics({
@@ -31,9 +31,9 @@ function main() {
     const artifact = requireExistingFile(artifactInput, "--artifact", diagnostics);
     const launchCommand = requireString(launchCommandInput, "--launch-command", diagnostics);
     const launchArgs = options.launchArgs || [];
-    const deviceModel = requireString(options.deviceModel, "--device-model");
-    const osVersion = requireString(options.osVersion, "--os-version");
-    const runner = requireString(options.runner, "--runner");
+    const deviceModel = requireString(options.deviceModel || process.env.JSBRADGE_APPLE_MACOS_DEVICE_MODEL, "--device-model");
+    const osVersion = requireString(options.osVersion || process.env.JSBRADGE_APPLE_MACOS_OS_VERSION, "--os-version");
+    const runner = requireString(options.runner || process.env.JSBRADGE_APPLE_RUNNER, "--runner");
     const logPath = path.join(outputDir, "logs", "macos-jsc-startup.log");
 
     if (!isCommandName(launchCommand)) {
@@ -63,7 +63,7 @@ function main() {
       targetArchitecture: "universal",
       outputDir,
     });
-    console.log(`Native JSC macOS target evidence collected: ${relative(path.join(outputDir, "macos.json"))}`);
+    console.log(`原生 JSC macOS 目标证据已采集：${relative(path.join(outputDir, "macos.json"))}`);
   } catch (error) {
     console.error(error && error.message ? error.message : String(error));
     process.exit(1);

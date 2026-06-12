@@ -19,8 +19,8 @@ function main() {
   try {
     const options = parseArgs(process.argv.slice(2));
     const project = path.resolve(options.project || defaultProject);
-    const outputDir = path.resolve(options.outputDir || defaultOutputDir);
-    const artifactInput = options.artifact || path.join(project, "build", "ios-embedded-js", "JsBradge.ipa");
+    const outputDir = path.resolve(options.outputDir || process.env.JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR || defaultOutputDir);
+    const artifactInput = options.artifact || process.env.JSBRADGE_IOS_ARTIFACT || path.join(project, "build", "ios-embedded-js", "JsBradge.ipa");
     const launchCommandInput = options.launchCommand || process.env.JSBRADGE_IOS_TARGET_RUNNER || "";
     const diagnostics = createIosTargetCollectionDiagnostics({
       artifactPath: path.resolve(root, artifactInput),
@@ -30,9 +30,9 @@ function main() {
     const artifact = requireExistingFile(artifactInput, "--artifact", diagnostics);
     const launchCommand = requireString(launchCommandInput, "--launch-command", diagnostics);
     const launchArgs = options.launchArgs || [];
-    const deviceModel = requireString(options.deviceModel, "--device-model");
-    const osVersion = requireString(options.osVersion, "--os-version");
-    const runner = requireString(options.runner, "--runner");
+    const deviceModel = requireString(options.deviceModel || process.env.JSBRADGE_APPLE_IOS_DEVICE_MODEL, "--device-model");
+    const osVersion = requireString(options.osVersion || process.env.JSBRADGE_APPLE_IOS_OS_VERSION, "--os-version");
+    const runner = requireString(options.runner || process.env.JSBRADGE_APPLE_RUNNER, "--runner");
     const logPath = path.join(outputDir, "logs", "ios-startup.log");
 
     if (!isCommandName(launchCommand)) {
@@ -76,7 +76,7 @@ function main() {
       throw new Error(`ios_target_evidence_collection_failed:${collectResult.status}`);
     }
 
-    console.log(`Native iOS target evidence collected: ${relative(path.join(outputDir, "ios.json"))}`);
+    console.log(`原生 iOS 目标证据已采集：${relative(path.join(outputDir, "ios.json"))}`);
   } catch (error) {
     console.error(error && error.message ? error.message : String(error));
     process.exit(1);

@@ -164,6 +164,46 @@ const macosResult = childProcess.spawnSync(process.execPath, [
 });
 assert.equal(macosResult.status, 0, macosResult.stderr || macosResult.stdout);
 
+const envOutputDir = path.join(tmpRoot, "env-evidence");
+const envIosResult = childProcess.spawnSync(process.execPath, [
+  iosRunner,
+  "--project", project,
+  "--launch-command", process.execPath,
+  "--launch-arg", fakeRunner,
+], {
+  cwd: root,
+  encoding: "utf8",
+  env: {
+    ...process.env,
+    JSBRADGE_IOS_JSC_ARTIFACT: iosArtifact,
+    JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR: envOutputDir,
+    JSBRADGE_APPLE_IOS_DEVICE_MODEL: "iPhone JSC env fixture",
+    JSBRADGE_APPLE_IOS_OS_VERSION: "iOS 18.1",
+    JSBRADGE_APPLE_RUNNER: "Apple env runner fixture",
+  },
+});
+assert.equal(envIosResult.status, 0, envIosResult.stderr || envIosResult.stdout);
+const envMacosResult = childProcess.spawnSync(process.execPath, [
+  macosRunner,
+  "--project", project,
+  "--launch-command", process.execPath,
+  "--launch-arg", fakeRunner,
+], {
+  cwd: root,
+  encoding: "utf8",
+  env: {
+    ...process.env,
+    JSBRADGE_MACOS_JSC_ARTIFACT: macosArtifact,
+    JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR: envOutputDir,
+    JSBRADGE_APPLE_MACOS_DEVICE_MODEL: "Mac JSC env fixture",
+    JSBRADGE_APPLE_MACOS_OS_VERSION: "macOS 15.1",
+    JSBRADGE_APPLE_RUNNER: "Apple env runner fixture",
+  },
+});
+assert.equal(envMacosResult.status, 0, envMacosResult.stderr || envMacosResult.stdout);
+assert.equal(readJsonFrom(path.join(envOutputDir, "ios.json")).manualDevice.model, "iPhone JSC env fixture");
+assert.equal(readJsonFrom(path.join(envOutputDir, "macos.json")).manualDevice.model, "Mac JSC env fixture");
+
 const iosEvidence = readJsonFrom(path.join(outputDir, "ios.json"));
 const macosEvidence = readJsonFrom(path.join(outputDir, "macos.json"));
 assert.equal(iosEvidence.startupDiagnostics.runtimeBackend.engine, "javascriptcore");
