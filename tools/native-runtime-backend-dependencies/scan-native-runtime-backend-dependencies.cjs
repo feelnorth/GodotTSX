@@ -23,8 +23,8 @@ if (process.argv.includes("--check")) {
   console.log("Native runtime backend dependency report is up to date.");
 } else {
   fs.mkdirSync(outputDir, { recursive: true });
-  fs.writeFileSync(jsonPath, json, "utf8");
-  fs.writeFileSync(markdownPath, markdown, "utf8");
+  writeFileAtomic(jsonPath, json);
+  writeFileAtomic(markdownPath, markdown);
   console.log(`已生成原生运行时后端依赖报告：${path.relative(root, jsonPath)}`);
   console.log(`已生成原生运行时后端依赖报告：${path.relative(root, markdownPath)}`);
 }
@@ -779,6 +779,24 @@ function relative(filePath) {
     return relativePath.replace(/\\/g, "/");
   }
   return normalized.replace(/\\/g, "/");
+}
+
+function writeFileAtomic(filePath, content) {
+  const tempPath = path.join(
+    path.dirname(filePath),
+    `.${path.basename(filePath)}.${process.pid}.${Date.now()}.tmp`,
+  );
+  try {
+    fs.writeFileSync(tempPath, content, "utf8");
+    fs.renameSync(tempPath, filePath);
+  } catch (error) {
+    try {
+      if (fs.existsSync(tempPath)) fs.unlinkSync(tempPath);
+    } catch {
+      // Best-effort cleanup only; preserve the original write error.
+    }
+    throw error;
+  }
 }
 
 function assertFresh(filePath, expected) {

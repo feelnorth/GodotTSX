@@ -61,6 +61,11 @@ for (const token of [
   "godot-js-bridge-demo/build/ios-embedded-js/JsBradge.ipa",
   "godot-js-bridge-demo/build/macos-embedded-js/JsBradge.zip",
   "macos-inspect",
+  "可以从任意工作目录执行",
+  "xcodebuild",
+  "unzip",
+  "strings",
+  "plutil",
 ]) {
   assert.match(runbook, new RegExp(escapeRegExp(token)), `runbook must include ${token}`);
 }

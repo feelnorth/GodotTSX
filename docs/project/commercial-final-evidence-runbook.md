@@ -35,6 +35,8 @@ npm run generate:commercial-final-apple-target-runner
 - `.generated-checks/commercial-final-acceptance/apple-target-evidence-runner.md`
 - `.generated-checks/commercial-final-acceptance/apple-target-evidence-runner.sh`
 
+执行器可以从任意工作目录执行；它会根据自身路径切回仓库根目录后再运行 `git`、`npm` 和证据采集命令。执行前会预检 `git`、`npm`、`xcodebuild`、`unzip`、`strings` 和 `plutil`，缺失任一命令都不能进入最终证据采集。
+
 Apple 目标环境执行前必须设置：
 
 - `JSBRADGE_APPLE_IOS_DEVICE_MODEL`

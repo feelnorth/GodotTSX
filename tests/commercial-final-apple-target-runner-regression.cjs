@@ -133,6 +133,16 @@ for (const command of [
 for (const token of [
   "#!/usr/bin/env bash",
   "set -euo pipefail",
+  "SCRIPT_DIR=\"$(cd \"$(dirname \"${BASH_SOURCE[0]}\")\" && pwd)\"",
+  "REPO_ROOT=\"$(cd \"$SCRIPT_DIR/../..\" && pwd)\"",
+  "cd \"$REPO_ROOT\"",
+  "require_command",
+  "require_command git",
+  "require_command npm",
+  "require_command xcodebuild",
+  "require_command unzip",
+  "require_command strings",
+  "require_command plutil",
   "require_clean_git_worktree",
   "git status --short",
   "git rev-parse HEAD",
@@ -177,6 +187,8 @@ for (const token of [
 assert.match(markdown, /干净工作区/);
 assert.match(markdown, /JSBRADGE_SOURCE_COMMIT/);
 assert.match(markdown, /自定义 macOS .*artifact.*必须.*runner/);
+assert.match(markdown, /可以从任意工作目录执行/);
+assert.match(markdown, /xcodebuild/);
 
 for (const forbidden of [
   /MVP/i,

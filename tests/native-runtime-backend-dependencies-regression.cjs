@@ -26,6 +26,11 @@ assert.equal(
 assert.ok(fs.existsSync(scannerPath), "native runtime backend dependency scanner must exist");
 assert.ok(fs.existsSync(reportPath), "native runtime backend dependency JSON report must exist");
 assert.ok(fs.existsSync(markdownPath), "native runtime backend dependency Markdown report must exist");
+const scannerSource = fs.readFileSync(scannerPath, "utf8");
+assert.match(scannerSource, /function writeFileAtomic/, "dependency scanner must use atomic report writes.");
+assert.match(scannerSource, /fs\.renameSync\(tempPath, filePath\)/, "dependency scanner must publish reports with atomic rename.");
+assert.doesNotMatch(scannerSource, /fs\.writeFileSync\(jsonPath,\s*json,\s*"utf8"\)/, "dependency scanner must not write JSON report directly.");
+assert.doesNotMatch(scannerSource, /fs\.writeFileSync\(markdownPath,\s*markdown,\s*"utf8"\)/, "dependency scanner must not write Markdown report directly.");
 
 const report = JSON.parse(fs.readFileSync(reportPath, "utf8"));
 assert.equal(report.schemaVersion, 1);
