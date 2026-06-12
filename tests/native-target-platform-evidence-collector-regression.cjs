@@ -27,11 +27,12 @@ const aggregateResult = runCollector([], {
 });
 assert.notEqual(aggregateResult.status, 0, "aggregate native target collector should fail on this machine without external Apple target evidence.");
 const aggregateOutput = `${aggregateResult.stdout}\n${aggregateResult.stderr}`;
+assertNoEnglishUserDiagnostics(aggregateOutput);
 assert.doesNotMatch(aggregateOutput, /--platform 必须提供|--platform must be provided/);
 assert.match(aggregateOutput, /collect-ios-target-evidence\.cjs/);
 assert.match(aggregateOutput, /collect-macos-target-evidence\.cjs/);
-assert.match(aggregateOutput, /Native iOS target collection diagnostics/);
-assert.match(aggregateOutput, /Native macOS target collection diagnostics/);
+assert.match(aggregateOutput, /原生 iOS 目标采集诊断/);
+assert.match(aggregateOutput, /原生 macOS 目标采集诊断/);
 assert.match(aggregateOutput, /runtimeBackend=quickjs-ng/);
 assert.match(aggregateOutput, /runtimeKind=embedded-js/);
 assert.match(aggregateOutput, /dispatcherBackend=native-cpp/);
@@ -224,6 +225,14 @@ function readJsonFrom(filePath) {
 
 function sha256File(filePath) {
   return crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
+}
+
+function assertNoEnglishUserDiagnostics(output) {
+  assert.doesNotMatch(output, /Native (?:iOS|macOS|target platform)/i);
+  assert.doesNotMatch(output, /collection diagnostics/i);
+  assert.doesNotMatch(output, /collection failed/i);
+  assert.doesNotMatch(output, /collection passed/i);
+  assert.doesNotMatch(output, /must be provided/i);
 }
 
 function writeZipFixture(filePath, entries) {

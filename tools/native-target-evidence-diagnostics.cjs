@@ -53,7 +53,7 @@ function createDiagnosticsReport(diagnostics) {
       result: "ok",
     },
     nextCommand: diagnostics.nextCommand,
-    nextAction: diagnostics.nextAction || "Provide the missing artifact, runner, target machine, and startup log evidence, then rerun the collection command.",
+    nextAction: diagnostics.nextAction || "提供缺失的构建产物、runner、目标设备或目标机、启动日志证据后，重新执行采集命令。",
   };
 }
 
@@ -62,9 +62,9 @@ function renderTargetEvidenceDiagnosticsText(diagnostics) {
   return [
     report.title,
     `reason=${report.reason}`,
-    `artifact=${report.artifact.exists ? "exists" : "missing"} ${report.artifact.path}`,
-    `launch command=${report.launchCommand.status} ${report.launchCommand.value || "(empty)"}`,
-    ...(report.runnerEnv ? [`${report.runnerEnv.name}=${report.runnerEnv.value || "(empty)"}`] : []),
+    `artifact=${formatPresence(report.artifact.exists)} ${report.artifact.path}`,
+    `启动命令=${report.launchCommand.status} ${report.launchCommand.value || "(空)"}`,
+    ...(report.runnerEnv ? [`${report.runnerEnv.name}=${report.runnerEnv.value || "(空)"}`] : []),
     `runtimeBackend=${report.runtimeBackend}`,
     `runtimeKind=${report.runtimeKind}`,
     ...(report.dispatcherBackend ? [`dispatcherBackend=${report.dispatcherBackend}`] : []),
@@ -82,17 +82,17 @@ function renderTargetEvidenceDiagnosticsMarkdown(report) {
     `- ok: ${report.ok}`,
     `- reason: ${report.reason}`,
     `- platform: ${report.platform}`,
-    `- artifact: ${report.artifact.exists ? "exists" : "missing"} ${report.artifact.path}`,
-    `- launch command: ${report.launchCommand.status} ${report.launchCommand.value || "(empty)"}`,
-    ...(report.runnerEnv ? [`- ${report.runnerEnv.name}: ${report.runnerEnv.value || "(empty)"}`] : []),
+    `- artifact: ${formatPresence(report.artifact.exists)} ${report.artifact.path}`,
+    `- 启动命令: ${report.launchCommand.status} ${report.launchCommand.value || "(空)"}`,
+    ...(report.runnerEnv ? [`- ${report.runnerEnv.name}: ${report.runnerEnv.value || "(空)"}`] : []),
     `- runtimeBackend: ${report.runtimeBackend}`,
     `- runtimeKind: ${report.runtimeKind}`,
     ...(report.dispatcherBackend ? [`- dispatcherBackend: ${report.dispatcherBackend}`] : []),
     `- targetArchitecture: ${report.targetArchitecture}`,
     `- TS smoke: basketball-shoot -> BasketballController.onPointerPressed`,
     `- PAPI dispatch smoke: ${report.papiDispatchSmoke.op} -> ${report.papiDispatchSmoke.target} via ${report.papiDispatchSmoke.dispatcherBackend}, result=${report.papiDispatchSmoke.result}`,
-    `- next command: \`${report.nextCommand}\``,
-    `- next action: ${report.nextAction}`,
+    `- 下一条命令: \`${report.nextCommand}\``,
+    `- 下一步: ${report.nextAction}`,
     "",
   ].join("\n");
 }
@@ -102,13 +102,17 @@ function fileExists(filePath) {
 }
 
 function describeLaunchCommand(command) {
-  if (typeof command !== "string" || command.trim() === "") return "missing";
-  if (!/[\\/]/.test(command) && !/^[a-zA-Z]:/.test(command)) return "command-name";
-  return fileExists(path.resolve(command)) ? "exists" : "missing";
+  if (typeof command !== "string" || command.trim() === "") return "缺失";
+  if (!/[\\/]/.test(command) && !/^[a-zA-Z]:/.test(command)) return "命令名";
+  return fileExists(path.resolve(command)) ? "存在" : "缺失";
 }
 
 function normalizePath(filePath) {
   return String(filePath || "").replace(/\\/g, "/");
+}
+
+function formatPresence(exists) {
+  return exists ? "存在" : "缺失";
 }
 
 module.exports = {

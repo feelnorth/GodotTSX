@@ -93,9 +93,9 @@ function main() {
     fs.mkdirSync(outputDir, { recursive: true });
     const outputPath = path.join(outputDir, `${platform}.json`);
     fs.writeFileSync(outputPath, `${JSON.stringify(evidence, null, 2)}\n`, "utf8");
-    console.log(`Native target platform evidence collected: ${path.relative(root, outputPath)}`);
+    console.log(`原生目标平台证据已采集：${path.relative(root, outputPath)}`);
   } catch (error) {
-    console.error(`Native target platform evidence collection failed: ${error && error.message ? error.message : error}`);
+    console.error(`原生目标平台证据采集失败：${error && error.message ? error.message : error}`);
     process.exit(1);
   }
 }
@@ -176,9 +176,9 @@ function collectAllTargetEvidence() {
     }
   }
   if (failures.length > 0) {
-    throw new Error(`Native target platform aggregate evidence collection failed.\n${failures.join("\n")}`);
+    throw new Error(`原生目标平台证据汇总采集失败。\n${failures.join("\n")}`);
   }
-  console.log("Native target platform aggregate evidence collection passed.");
+  console.log("原生目标平台证据汇总采集通过。");
 }
 
 function expectedTargetArchitecture(platform) {

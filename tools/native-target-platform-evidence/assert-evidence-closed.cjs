@@ -28,7 +28,7 @@ function main() {
   if (result.stderr) process.stderr.write(result.stderr);
   if (result.error) throw result.error;
   if (result.status !== 0) {
-    console.error("Native target platform evidence is not closed: evidence validation failed.");
+    console.error("原生目标平台证据未闭合：证据校验失败。");
     process.exit(result.status || 1);
   }
 
@@ -42,8 +42,8 @@ function main() {
     process.exit(0);
   }
 
-  console.error("Native target platform evidence is not closed.");
-  console.error(`- blockingPlatforms=${blocking.join(",") || "none"}`);
+  console.error("原生目标平台证据未闭合。");
+  console.error(`- 阻塞平台=${blocking.join(",") || "无"}`);
   process.exit(1);
 }
 

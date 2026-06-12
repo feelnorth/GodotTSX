@@ -79,7 +79,7 @@ npm.cmd run validate:native-v8-target-evidence-closed
 
 - `Commercial acceptance index regression passed.`
 - `Commercial final acceptance report regression passed.`
-- `Native V8 target evidence is closed.`
+- `原生 V8 目标证据已闭合。`
 
 拒收条件：
 
@@ -100,11 +100,11 @@ npm.cmd run validate:commercial-final-closure
 允许出现：
 
 ```text
-Native V8 target evidence is closed.
-Native JSC target evidence is not closed.
-- blockingPlatforms=ios,macos
-Native target platform evidence is not closed.
-- blockingPlatforms=ios,macos
+原生 V8 目标证据已闭合。
+原生 JSC 目标证据未闭合。
+- 阻塞平台=ios,macos
+原生目标平台证据未闭合。
+- 阻塞平台=ios,macos
 blockingEvidence=native-jsc-target-evidence,native-target-platform-evidence
 finalBlockers=native-jsc-target-evidence,native-target-platform-evidence,ios-device-validation-required,macos-runner-validation-required
 ```
@@ -673,13 +673,13 @@ npm.cmd run validate:native-v8-target-evidence-closed
 通过标准：
 
 ```text
-Native V8 target evidence is closed.
+原生 V8 目标证据已闭合。
 ```
 
 拒收条件：
 
 - 命令失败。
-- `blockingPlatforms=android` 或 `blockingPlatforms=windows`。
+- `阻塞平台=android` 或 `阻塞平台=windows`。
 
 ### 9.2 重新采集 Android V8 证据
 

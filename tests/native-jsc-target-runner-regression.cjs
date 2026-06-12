@@ -40,11 +40,12 @@ const aggregateResult = childProcess.spawnSync(process.execPath, [aggregateColle
 });
 assert.notEqual(aggregateResult.status, 0, "aggregate JSC collector should fail on this machine without external Apple target evidence.");
 const aggregateOutput = `${aggregateResult.stdout}\n${aggregateResult.stderr}`;
+assertNoEnglishUserDiagnostics(aggregateOutput);
 assert.doesNotMatch(aggregateOutput, /--platform 必须提供|--platform must be provided/);
 assert.match(aggregateOutput, /collect-ios-target-evidence\.cjs/);
 assert.match(aggregateOutput, /collect-macos-target-evidence\.cjs/);
-assert.match(aggregateOutput, /Native JSC iOS target collection diagnostics/);
-assert.match(aggregateOutput, /Native JSC macOS target collection diagnostics/);
+assert.match(aggregateOutput, /原生 JSC iOS 目标采集诊断/);
+assert.match(aggregateOutput, /原生 JSC macOS 目标采集诊断/);
 assert.match(aggregateOutput, /runtimeBackend=javascriptcore/);
 assert.match(aggregateOutput, /runtimeKind=embedded-js/);
 assert.match(aggregateOutput, /PAPI dispatch smoke/);
@@ -86,7 +87,8 @@ const missingIosArtifactResult = childProcess.spawnSync(process.execPath, [
 });
 assert.notEqual(missingIosArtifactResult.status, 0, "JSC iOS runner must fail when the IPA artifact is missing.");
 const missingIosArtifactOutput = `${missingIosArtifactResult.stdout}\n${missingIosArtifactResult.stderr}`;
-assert.match(missingIosArtifactOutput, /Native JSC iOS target collection diagnostics/);
+assertNoEnglishUserDiagnostics(missingIosArtifactOutput);
+assert.match(missingIosArtifactOutput, /原生 JSC iOS 目标采集诊断/);
 assert.match(missingIosArtifactOutput, /build[\\/]ios-jsc[\\/]JsBradge\.ipa/);
 assert.match(missingIosArtifactOutput, /runtimeBackend=javascriptcore/);
 assert.match(missingIosArtifactOutput, /targetArchitecture=arm64/);
@@ -114,7 +116,8 @@ const missingMacosArtifactResult = childProcess.spawnSync(process.execPath, [
 });
 assert.notEqual(missingMacosArtifactResult.status, 0, "JSC macOS runner must fail when the ZIP artifact is missing.");
 const missingMacosArtifactOutput = `${missingMacosArtifactResult.stdout}\n${missingMacosArtifactResult.stderr}`;
-assert.match(missingMacosArtifactOutput, /Native JSC macOS target collection diagnostics/);
+assertNoEnglishUserDiagnostics(missingMacosArtifactOutput);
+assert.match(missingMacosArtifactOutput, /原生 JSC macOS 目标采集诊断/);
 assert.match(missingMacosArtifactOutput, /build[\\/]macos-jsc[\\/]JsBradge\.zip/);
 assert.match(missingMacosArtifactOutput, /runtimeBackend=javascriptcore/);
 assert.match(missingMacosArtifactOutput, /targetArchitecture=universal/);
@@ -269,6 +272,14 @@ function readJsonFrom(filePath) {
 
 function sha256File(filePath) {
   return crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
+}
+
+function assertNoEnglishUserDiagnostics(output) {
+  assert.doesNotMatch(output, /Native JSC/i);
+  assert.doesNotMatch(output, /collection diagnostics/i);
+  assert.doesNotMatch(output, /collection failed/i);
+  assert.doesNotMatch(output, /collection passed/i);
+  assert.doesNotMatch(output, /must be provided/i);
 }
 
 function writeZipFixture(filePath, entries) {

@@ -128,7 +128,7 @@ function parseArgs(args) {
         index += 1;
         break;
       default:
-        throw new Error(`unknown_argument:${arg}`);
+        throw new Error(`未知参数：${arg}`);
     }
   }
   return options;
@@ -138,7 +138,7 @@ function createMacosTargetCollectionDiagnostics(input) {
   return {
     generatedBy: "tools/native-target-platform-evidence/collect-macos-target-evidence.cjs",
     fileBaseName: "macos-target-diagnostics",
-    title: "Native macOS target collection diagnostics",
+    title: "原生 macOS 目标采集诊断",
     platform: "macos",
     artifactPath: input.artifactPath,
     launchCommand: input.launchCommand,
@@ -154,7 +154,7 @@ function createMacosTargetCollectionDiagnostics(input) {
 function requireString(value, label, diagnostics) {
   if (typeof value !== "string" || value.trim() === "") {
     if (diagnostics) failWithDiagnostics(diagnostics, "missing_required_option");
-    throw new Error(`${label} must be provided.`);
+    throw new Error(`${label} 必须提供。`);
   }
   return value;
 }
@@ -163,7 +163,7 @@ function requireExistingFile(filePath, label, diagnostics) {
   const resolved = path.resolve(root, filePath);
   if (!fileExists(resolved)) {
     if (diagnostics) failWithDiagnostics(diagnostics, label === "--launch-command" ? "missing_launch_command" : "missing_artifact");
-    throw new Error(`${label} not found: ${filePath}`);
+    throw new Error(`${label} 指向的文件不存在：${filePath}`);
   }
   return resolved;
 }

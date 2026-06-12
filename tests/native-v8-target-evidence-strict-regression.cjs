@@ -29,9 +29,11 @@ const currentResult = runStrictGate({
   JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_REPORT_DIR: strictReportDir,
 });
 assert.notEqual(currentResult.status, 0, "strict V8 target evidence gate must fail without Windows/Android evidence.");
-assert.match(`${currentResult.stdout}\n${currentResult.stderr}`, /Native V8 target evidence is not closed/);
-assert.match(`${currentResult.stdout}\n${currentResult.stderr}`, /windows/);
-assert.match(`${currentResult.stdout}\n${currentResult.stderr}`, /android/);
+const currentOutput = `${currentResult.stdout}\n${currentResult.stderr}`;
+assert.doesNotMatch(currentOutput, /Native V8 target evidence is not closed/i);
+assert.match(currentOutput, /原生 V8 目标证据未闭合/);
+assert.match(currentOutput, /windows/);
+assert.match(currentOutput, /android/);
 
 const evidenceDir = path.join(tmpRoot, "evidence");
 const includeDir = path.join(tmpRoot, "v8", "include");

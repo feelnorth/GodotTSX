@@ -48,7 +48,8 @@ const missingArtifactResult = childProcess.spawnSync(process.execPath, [
 });
 assert.notEqual(missingArtifactResult.status, 0, "iOS runner must fail when the IPA artifact is missing.");
 const missingArtifactOutput = `${missingArtifactResult.stdout}\n${missingArtifactResult.stderr}`;
-assert.match(missingArtifactOutput, /Native iOS target collection diagnostics/);
+assertNoEnglishUserDiagnostics(missingArtifactOutput);
+assert.match(missingArtifactOutput, /原生 iOS 目标采集诊断/);
 assert.match(missingArtifactOutput, /build[\\/]ios-embedded-js[\\/]JsBradge\.ipa/);
 assert.match(missingArtifactOutput, /runtimeBackend=quickjs-ng/);
 assert.match(missingArtifactOutput, /runtimeKind=embedded-js/);
@@ -186,6 +187,14 @@ function readJsonFrom(filePath) {
 
 function sha256File(filePath) {
   return crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
+}
+
+function assertNoEnglishUserDiagnostics(output) {
+  assert.doesNotMatch(output, /Native iOS/i);
+  assert.doesNotMatch(output, /collection diagnostics/i);
+  assert.doesNotMatch(output, /collection failed/i);
+  assert.doesNotMatch(output, /collection passed/i);
+  assert.doesNotMatch(output, /must be provided/i);
 }
 
 function writeZipFixture(filePath, entries) {

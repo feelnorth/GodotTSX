@@ -29,9 +29,11 @@ const currentResult = runStrictGate({
   JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_REPORT_DIR: strictReportDir,
 });
 assert.notEqual(currentResult.status, 0, "strict JSC target evidence gate must fail without iOS/macOS evidence.");
-assert.match(`${currentResult.stdout}\n${currentResult.stderr}`, /Native JSC target evidence is not closed/);
-assert.match(`${currentResult.stdout}\n${currentResult.stderr}`, /ios/);
-assert.match(`${currentResult.stdout}\n${currentResult.stderr}`, /macos/);
+const currentOutput = `${currentResult.stdout}\n${currentResult.stderr}`;
+assert.doesNotMatch(currentOutput, /Native JSC target evidence is not closed/i);
+assert.match(currentOutput, /原生 JSC 目标证据未闭合/);
+assert.match(currentOutput, /ios/);
+assert.match(currentOutput, /macos/);
 
 const evidenceDir = path.join(tmpRoot, "evidence");
 const logsDir = path.join(tmpRoot, "logs");
