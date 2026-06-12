@@ -6,13 +6,14 @@ const childProcess = require("node:child_process");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
+const { createVisibleMojibakePattern } = require("./helpers/chinese-readability.cjs");
 
 const root = path.resolve(__dirname, "..");
 const packageJson = readJson("package.json");
 const generator = path.join(root, "tools", "commercial-final-acceptance-report", "generate-final-evidence-handoff.cjs");
 const handoffJsonPath = ".generated-checks/commercial-final-acceptance/final-evidence-handoff.json";
 const handoffMarkdownPath = ".generated-checks/commercial-final-acceptance/final-evidence-handoff.md";
-const mojibakePattern = createMojibakePattern();
+const mojibakePattern = createVisibleMojibakePattern();
 const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-final-evidence-handoff-"));
 const jscDiagnosticsInputDir = path.join(tmpRoot, "jsc-diagnostics-input");
 const nativeTargetDiagnosticsInputDir = path.join(tmpRoot, "native-target-diagnostics-input");
@@ -363,30 +364,4 @@ function readJson(relativePath) {
 
 function escapeRegExp(value) {
   return String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
-function createMojibakePattern() {
-  return new RegExp([
-    "\\u951b",
-    "\\u9286",
-    "\\u9429",
-    "\\u935f",
-    "\\u95c2",
-    "\\u7039",
-    "\\u6d93",
-    "\\u4e40",
-    "\\u4e7a",
-    "\\u4e64",
-    "\\u20ac\\?",
-    "\\u93c8",
-    "\\u7f01",
-    "\\u59ab",
-    "\\u6960",
-    "\\u93b9",
-    "\\u95ab",
-    "\\u935a",
-    "\\u6e1a",
-    "\\u9367",
-    "\\u6ad2",
-  ].join("|"), "u");
 }

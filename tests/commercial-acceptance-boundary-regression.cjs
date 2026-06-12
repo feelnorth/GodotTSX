@@ -6,13 +6,14 @@ const childProcess = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
 const { FINAL_COMMERCIAL_BLOCKERS } = require("../mini-game-host/shared-sdk/commercial-manifest.js");
+const { createVisibleMojibakePattern } = require("./helpers/chinese-readability.cjs");
 
 const root = path.resolve(__dirname, "..");
 const packageJson = readJson("package.json");
 const generator = path.join(root, "tools", "commercial-acceptance-boundary", "generate-commercial-acceptance-boundary.cjs");
 const jsonPath = "docs/project/commercial-acceptance-boundary.json";
 const markdownPath = "docs/project/commercial-acceptance-boundary.md";
-const mojibakePattern = /锟|鍟|鍘|鍚|绔|涓|闈|瀹|瑕|鏍|戠|乄|丄|乵|€|璇|楠|闂|鎶|鏈|寰/;
+const mojibakePattern = createVisibleMojibakePattern();
 
 assert.equal(
   packageJson.scripts["test:commercial-acceptance-boundary"],

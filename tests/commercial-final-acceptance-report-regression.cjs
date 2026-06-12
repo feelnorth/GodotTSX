@@ -7,6 +7,7 @@ const crypto = require("node:crypto");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
+const { createVisibleMojibakePattern } = require("./helpers/chinese-readability.cjs");
 
 const root = path.resolve(__dirname, "..");
 const { createPackagedExecutableEvidence } = require(path.join(root, "tools", "packaged-executable-evidence.cjs"));
@@ -34,8 +35,8 @@ assert.equal(result.status, 0, "最终商业验收报告必须能重新生成。
 const report = readJson(reportJsonPath);
 const markdown = fs.readFileSync(path.join(root, reportMarkdownPath), "utf8");
 const finalReportText = `${JSON.stringify(report)}\n${markdown}`;
-const mojibakePattern = /�|锟|鍟|鍘|鍚|绔|涓|闈|瀹|瑕|鏍|戠|乄|丄|乵|銆|€|寰|鎶|鏈|楠|闂|鐪|鍙|鏄|鍚|缂|璇|鐢|妫|浣|瑙|杩|绡|鐩|鏃|灏|宸|鍩|绾|绋|澶/u;
-assert.doesNotMatch(finalReportText, mojibakePattern, "final commercial report must be readable Chinese without mojibake.");
+const mojibakePattern = createVisibleMojibakePattern();
+assert.doesNotMatch(finalReportText, mojibakePattern, "最终商业验收报告必须是可读中文，不能包含乱码。");
 
 assert.equal(report.schemaVersion, 1);
 assert.equal(report.generatedBy, "tools/commercial-final-acceptance-report/generate-commercial-final-acceptance-report.cjs");
@@ -577,7 +578,8 @@ assert.match(markdown, /jsc-target-validation/);
 assert.match(markdown, /javascriptcore/);
 assert.match(markdown, /no-fallback/);
 assert.doesNotMatch(markdown, /QuickJS VM 源码行级暂停\/单步和完整局部变量树仍是调试器增强项/);
-assert.doesNotMatch(markdown, /MVP|业务.*fallback|渲染.*fallback|validation fallback|�|锟|鍟|妗|璁|楠|闂|乣|乄|涓|寰|鎶|鏈|€/);
+assert.doesNotMatch(markdown, /MVP|业务.*fallback|渲染.*fallback|validation fallback/);
+assert.doesNotMatch(markdown, mojibakePattern, "最终商业验收 Markdown 不能包含可见乱码。");
 
 const restoreDefaultResult = runGenerator();
 assert.equal(restoreDefaultResult.status, 0, restoreDefaultResult.stderr || restoreDefaultResult.stdout);
