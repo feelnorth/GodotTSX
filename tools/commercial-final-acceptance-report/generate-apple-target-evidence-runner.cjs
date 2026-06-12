@@ -87,6 +87,12 @@ function createModel() {
       "papiDispatchSmoke.dispatcherBackend=native-cpp",
       "papiDispatchSmoke.result=ok",
     ],
+    forbiddenFallbackSignals: [
+      "dispatcherBackend=gd-reference",
+      "fallbackApplied=true",
+      "selectionPolicy=fallback",
+      "headless/static-only evidence",
+    ],
     evidenceGroups: [
       {
         id: "native-jsc-target-evidence",
@@ -148,6 +154,10 @@ function renderMarkdown(model) {
     "## 必须出现的运行信号",
     "",
     ...model.requiredSmokeSignals.map(signal => `- \`${signal}\``),
+    "",
+    "## 禁止作为闭合证据的回退信号",
+    "",
+    ...model.forbiddenFallbackSignals.map(signal => `- \`${signal}\``),
     "",
     "## 执行命令",
     "",
@@ -232,6 +242,9 @@ function renderShell(model) {
     "",
     "echo \"Apple 目标证据必须包含下列 PAPI 与 TS smoke 信号：\"",
     ...model.requiredSmokeSignals.map(signal => `echo \"- ${signal}\"`),
+    "",
+    "echo \"Apple 目标证据禁止出现下列回退或替代证据信号：\"",
+    ...model.forbiddenFallbackSignals.map(signal => `echo \"- ${signal}\"`),
     "",
     "echo \"开始采集 Apple JavaScriptCore 目标证据: runtimeBackend=javascriptcore dispatcherBackend=native-cpp\"",
     "npm run collect:native-jsc-ios-target-evidence -- \\",

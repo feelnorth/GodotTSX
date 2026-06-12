@@ -77,6 +77,19 @@ for (const signal of [
   assert.match(shell, new RegExp(escapeRegExp(signal)), `Apple 目标证据脚本必须包含 PAPI smoke 信号：${signal}`);
 }
 assert.deepEqual(
+  model.forbiddenFallbackSignals,
+  [
+    "dispatcherBackend=gd-reference",
+    "fallbackApplied=true",
+    "selectionPolicy=fallback",
+    "headless/static-only evidence",
+  ],
+);
+for (const signal of model.forbiddenFallbackSignals) {
+  assert.match(markdown, new RegExp(escapeRegExp(signal)), `Apple 目标证据说明必须声明禁止回退信号：${signal}`);
+  assert.match(shell, new RegExp(escapeRegExp(signal)), `Apple 目标证据脚本必须声明禁止回退信号：${signal}`);
+}
+assert.deepEqual(
   model.requiredEnvironment,
   [
     "JSBRADGE_APPLE_IOS_DEVICE_MODEL",
@@ -149,6 +162,9 @@ for (const token of [
   "papi.node.get",
   "papiDispatchSmoke.dispatcherBackend=native-cpp",
   "papiDispatchSmoke.result=ok",
+  "dispatcherBackend=gd-reference",
+  "fallbackApplied=true",
+  "headless/static-only evidence",
 ]) {
   assert.match(shell, new RegExp(escapeRegExp(token)), `shell runner must include ${token}`);
 }
