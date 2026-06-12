@@ -179,8 +179,17 @@ function createDouyinGameJsSource(fileSizes, webExportMetadata) {
 
     root.__jsbradgeGodotEngine = engine;
     recordRuntimeLog("info", "engine-created", { hasCanvas: Boolean(canvas) });
-    root.__jsbradgeGodotStartPromise = engine.startGame().then(function onStarted() {
-      recordRuntimeLog("info", "godot-started", { reason: "engine-start-promise" });
+    let startupDiagnosticsRecorded = false;
+    let papiSmokeStarted = false;
+    function shouldRunPapiSmoke() {
+      return Boolean(root.__jsbradgeRuntimeLogEndpoint || root.__jsbradgeRuntimeLogSession);
+    }
+    function recordStartupDiagnosticsOnce(reason) {
+      if (startupDiagnosticsRecorded) {
+        return;
+      }
+      startupDiagnosticsRecorded = true;
+      recordRuntimeLog("info", "godot-started", { reason: reason || "engine-start" });
       recordRuntimeLog("info", "jsbradge-startup-summary", {
         event: "jsbradge-startup-summary",
         schemaVersion: 1,
@@ -199,12 +208,38 @@ function createDouyinGameJsSource(fileSizes, webExportMetadata) {
         },
         diagnostics: { errorCount: countRuntimeLogsByLevel("error"), warningCount: countRuntimeLogsByLevel("warn") }
       });
-      return true;
+    }
+    function startPapiSmokeOnce(reason) {
+      if (papiSmokeStarted) {
+        return root.__jsbradgeGodotPapiSmokePromise;
+      }
+      if (!shouldRunPapiSmoke()) {
+        root.__jsbradgePapiSmoke = { status: "skipped", reason: "manual-commercial-runtime" };
+        recordRuntimeLog("info", "papi-smoke-skipped", root.__jsbradgePapiSmoke);
+        return Promise.resolve(root.__jsbradgePapiSmoke);
+      }
+      papiSmokeStarted = true;
+      recordRuntimeLog("info", "douyin-papi-smoke-started", { reason: reason || "engine-start" });
+      root.__jsbradgeGodotPapiSmokePromise = runPapiRuntimeSmoke();
+      return root.__jsbradgeGodotPapiSmokePromise;
+    }
+    root.__jsbradgeGodotStartPromise = engine.startGame().then(function onStarted() {
+      recordStartupDiagnosticsOnce("engine-start-promise");
+      return startPapiSmokeOnce("engine-start-promise");
     }).catch(function onStartError(error) {
       recordRuntimeLog("error", "godot-start-failed", error);
       console.error("[JsBradge] Godot start failed", error);
       throw error;
     });
+    setTimeout(function startSmokeAfterDispatcherReady() {
+      waitForGodotPapiDispatcher()
+        .then(function onDispatcherReady() {
+          return startPapiSmokeOnce("papi-dispatcher-ready");
+        })
+        .catch(function onDispatcherMissing(error) {
+          recordRuntimeLog("warn", "godot-start-dispatcher-smoke-skipped", error);
+        });
+    }, 1000);
   } catch (error) {
     recordRuntimeLog("error", "game-boot-error", error);
     throw error;
@@ -320,12 +355,101 @@ function createDouyinGameJsSource(fileSizes, webExportMetadata) {
       });
   }
 
+  function runPapiRuntimeSmoke() {
+    return runBasketballPapiRuntimeSmoke();
+  }
+
+  function runBasketballPapiRuntimeSmoke() {
+    const handles = {
+      manager: "basketball_manager"
+    };
+    root.__jsbradgePapiSmoke = {
+      status: "running",
+      profile: "basketball",
+      startedAt: Date.now()
+    };
+    return waitForGodotPapiDispatcher().then(function runBasketballSmokeCalls() {
+      const managerRef = callPapiSmoke("papi.node.get", {
+        path: "/root/BasketballDemo",
+        handle: handles.manager,
+        typeHint: "BasketballGameManager"
+      });
+      assertPapiObjectRef(managerRef, handles.manager);
+
+      const initialState = callPapiSmoke("papi.object.call", {
+        target: handles.manager,
+        method: "get_game_state",
+        args: []
+      });
+      if (!initialState || initialState.hasBall !== true) {
+        throw new Error("Basketball profile smoke expected an initial frozen ball.");
+      }
+
+      const renderProfile = callPapiSmoke("papi.object.call", {
+        target: handles.manager,
+        method: "get_render_profile_snapshot",
+        args: []
+      });
+
+      root.__jsbradgePapiSmoke = {
+        status: "passed",
+        profile: "basketball",
+        completedAt: Date.now(),
+        dispatcherBackend: "web-wasm-cpp",
+        operations: 3,
+        managerHandle: handles.manager,
+        initialState: initialState,
+        renderProfile: renderProfile,
+        tsFirst: true
+      };
+      recordRuntimeLog("info", "papi-basketball-smoke-passed", root.__jsbradgePapiSmoke);
+      recordRuntimeLog("info", "papi-smoke-passed", root.__jsbradgePapiSmoke);
+      return root.__jsbradgePapiSmoke;
+    }).catch(function onBasketballPapiSmokeError(error) {
+      root.__jsbradgePapiSmoke = {
+        status: "failed",
+        profile: "basketball",
+        completedAt: Date.now(),
+        error: normalizeLogDetail(error)
+      };
+      recordRuntimeLog("error", "papi-smoke-failed", root.__jsbradgePapiSmoke);
+      throw error;
+    });
+  }
+
+  function waitForGodotPapiDispatcher() {
+    const timeoutMs = Number(root.__jsbradgePapiSmokeTimeoutMs || 15000);
+    const startedAt = Date.now();
+    return new Promise(function waitForDispatcher(resolve, reject) {
+      function pollDispatcher() {
+        if (typeof root.__jsbradgeDispatchJson === "function") {
+          resolve();
+          return;
+        }
+        if (Date.now() - startedAt > timeoutMs) {
+          reject(new Error("Timed out waiting for Godot __jsbradgeDispatchJson."));
+          return;
+        }
+        setTimeout(pollDispatcher, 100);
+      }
+      pollDispatcher();
+    });
+  }
+
   function callPapi(op, params) {
+    return dispatchPapiCommand("douyin_papi_", "PAPI op failed", op, params || {});
+  }
+
+  function callPapiSmoke(op, params) {
+    return dispatchPapiCommand("douyin_papi_smoke_", "PAPI smoke op failed", op, params || {});
+  }
+
+  function dispatchPapiCommand(idPrefix, failurePrefix, op, params) {
     if (typeof root.__jsbradgeDispatchJson !== "function") {
       throw new Error("Godot PAPI dispatcher is not available.");
     }
     const command = {
-      id: "douyin_papi_" + String(op || "unknown").replace(/[^a-zA-Z0-9_]+/g, "_") + "_" + Date.now(),
+      id: String(idPrefix || "douyin_papi_") + String(op || "unknown").replace(/[^a-zA-Z0-9_]+/g, "_") + "_" + Date.now(),
       type: "api_call",
       payload: {
         op,
@@ -335,18 +459,34 @@ function createDouyinGameJsSource(fileSizes, webExportMetadata) {
     const rawResult = root.__jsbradgeDispatchJson(JSON.stringify(command));
     const result = typeof rawResult === "string" ? JSON.parse(rawResult) : rawResult;
     if (!result || result.ok !== true) {
-      throw new Error("PAPI op failed: " + op + " " + JSON.stringify(result || null));
+      throw new Error(String(failurePrefix || "PAPI op failed") + ": " + op + " " + JSON.stringify(result || null));
     }
     assertPapiDispatcherBackend(result, op);
     return result.value;
   }
 
   function assertPapiDispatcherBackend(result, op) {
+    assertPapiSmokeDispatcherBackend(result, op);
+  }
+
+  function assertPapiSmokeDispatcherBackend(result, op) {
     if (!result || result.dispatcherBackend !== "web-wasm-cpp") {
       throw new Error("PAPI dispatcher backend mismatch: " + op + " " + JSON.stringify({
         dispatcherBackend: "web-wasm-cpp",
         actual: result && result.dispatcherBackend
       }));
+    }
+  }
+
+  function assertPapiObjectRef(value, expectedHandle, expectedClassName) {
+    if (!value || value.__godotType !== "ObjectRef") {
+      throw new Error("Expected Godot ObjectRef, got: " + JSON.stringify(value || null));
+    }
+    if (value.handle !== expectedHandle) {
+      throw new Error("Unexpected Godot ObjectRef handle: " + String(value.handle));
+    }
+    if (expectedClassName && value.className !== expectedClassName) {
+      throw new Error("Unexpected Godot ObjectRef class: " + String(value.className));
     }
   }
 
