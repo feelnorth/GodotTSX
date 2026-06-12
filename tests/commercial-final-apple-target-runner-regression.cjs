@@ -117,6 +117,8 @@ for (const token of [
   "require_file \"$JSBRADGE_MACOS_JSC_ARTIFACT\"",
   "require_file \"$JSBRADGE_IOS_ARTIFACT\"",
   "require_file \"$JSBRADGE_MACOS_ARTIFACT\"",
+  "export JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR",
+  "export JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR",
   "runtimeBackend=javascriptcore",
   "runtimeBackend=quickjs-ng",
   "dispatcherBackend=native-cpp",

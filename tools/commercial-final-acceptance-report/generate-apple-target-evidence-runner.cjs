@@ -187,6 +187,8 @@ function renderShell(model) {
     "",
     "JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR=\"${JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR:-.generated-checks/native-jsc-target-evidence/input}\"",
     "JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR=\"${JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR:-.generated-checks/native-target-platform-evidence/input}\"",
+    "export JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR",
+    "export JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR",
     "",
     ...model.requiredEnvironment.map(name => `require_env ${name}`),
     ...requiredArtifactEnv,
