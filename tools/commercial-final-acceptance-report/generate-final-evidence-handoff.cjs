@@ -37,7 +37,7 @@ function main() {
     if (process.argv.includes("--check")) {
       assertFresh(outputJsonPath, json);
       assertFresh(outputMarkdownPath, markdown);
-      console.log("Commercial final evidence handoff is up to date.");
+      console.log("最终商业证据交接包已是最新。");
       return;
     }
 

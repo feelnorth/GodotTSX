@@ -236,8 +236,10 @@ assert.match(markdown, /PAPI dispatch smoke/);
 assert.match(markdown, /papi\.node\.get/);
 assert.match(markdown, /native-v8-target-evidence -> closed/);
 assert.doesNotMatch(markdown, /\| \|$/m, "handoff markdown tables must not render trailing empty columns.");
+restoreCanonicalGeneratedReports();
+assertCanonicalGeneratedReportsDoNotLeakTempDiagnostics();
 
-console.log("Commercial final evidence handoff regression passed.");
+console.log("最终商业证据交接包回归门禁通过。");
 
 function assertBoundary(id, expected) {
   const boundary = handoff.manualEvidenceBoundaries.find(item => item.id === id);
@@ -299,6 +301,41 @@ function assertDependencyBootstrapSummary() {
     "dependency bootstrap summary must expose Android arm64 V8 status.",
   );
   assert.ok(Array.isArray(boundary.bootstrap.missingExternalEvidence));
+}
+
+function assertCanonicalGeneratedReportsDoNotLeakTempDiagnostics() {
+  const generatedTexts = [
+    ".generated-checks/commercial-final-acceptance/final-evidence-next-actions.json",
+    ".generated-checks/commercial-final-acceptance/final-evidence-next-actions.md",
+    ".generated-checks/commercial-final-acceptance/final-evidence-next-actions.ps1",
+    ".generated-checks/commercial-final-acceptance/final-evidence-handoff.json",
+    ".generated-checks/commercial-final-acceptance/final-evidence-handoff.md",
+  ].map(relativePath => fs.readFileSync(path.join(root, relativePath), "utf8"));
+  const generatedText = generatedTexts.join("\n");
+  assert.doesNotMatch(
+    generatedText.replace(/\\/g, "/"),
+    new RegExp(escapeRegExp(tmpRoot.replace(/\\/g, "/"))),
+    "商业证据生成物不能在回归测试后残留临时诊断目录。",
+  );
+  assert.doesNotMatch(
+    generatedText,
+    /AppData[\\/]+Local[\\/]+Temp|\/Temp\/jsbradge-final-evidence-handoff-/i,
+    "商业证据生成物不能引用本机临时目录。",
+  );
+}
+
+function restoreCanonicalGeneratedReports() {
+  const cleanEnv = { ...process.env };
+  delete cleanEnv.JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR;
+  delete cleanEnv.JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR;
+  const restoreResult = childProcess.spawnSync(process.execPath, [generator], {
+    cwd: root,
+    encoding: "utf8",
+    env: cleanEnv,
+  });
+  if (restoreResult.stdout) process.stdout.write(restoreResult.stdout);
+  if (restoreResult.stderr) process.stderr.write(restoreResult.stderr);
+  assert.equal(restoreResult.status, 0, restoreResult.stderr || restoreResult.stdout);
 }
 
 function writeTargetDiagnosticsFixtures(options) {
