@@ -82,7 +82,7 @@ function main() {
   });
   const packageFiles = collectRelativeFiles(outputDir);
   assertNoEmbeddedJsEngineArtifacts(packageFiles);
-  writeJson(path.join(outputDir, "jsbradge.package.json"), createManifest(minigameResources, scriptSlotResources, webExportMetadata));
+  writeJson(path.join(outputDir, "jsbradge.package.json"), createManifest(minigameResources, scriptSlotResources, webExportMetadata, packageFiles));
   console.log(`Douyin mini-game package generated: ${outputDir}`);
 }
 
@@ -626,8 +626,9 @@ function patchGeneratedGodotRuntime() {
   writeText(runtimeJsPath, patchGodotRuntimeJs(fs.readFileSync(runtimeJsPath, "utf8")));
 }
 
-function createManifest(minigameResources, scriptSlotResources, webExportMetadata) {
+function createManifest(minigameResources, scriptSlotResources, webExportMetadata, packageFiles) {
   const sdkModule = readSdkMetadata();
+  const assets = createAssetManifest(packageFiles);
   const profile = {
     name: webExportMetadata.profile,
     godotMainScene: webExportMetadata.mainScene,
@@ -647,7 +648,7 @@ function createManifest(minigameResources, scriptSlotResources, webExportMetadat
     bundleName: profile.resourceSourceDir || "sample-game/puerts-basketball",
   });
   const tsBundle = createTsBundleManifest(outputDir);
-  const dispatcherArtifact = createDispatcherArtifactManifest();
+  const dispatcherArtifact = createDispatcherArtifactManifest(assets);
   const godot = {
     executable: "godot/index",
     mainPack: "godot/index.pck",
@@ -693,6 +694,11 @@ function createManifest(minigameResources, scriptSlotResources, webExportMetadat
     },
     godot,
     profile,
+    assetSummary: {
+      total: assets.length,
+      webWasmCppDispatcherIncluded: assets.some(asset => asset.target === "godot/jsbradge_runtime.wasm"),
+    },
+    assets,
     commercialBoundary: {
       noGameBusinessLogic: true,
       noCanvasBusinessRedraw: true,
@@ -701,18 +707,50 @@ function createManifest(minigameResources, scriptSlotResources, webExportMetadat
   };
 }
 
-function createDispatcherArtifactManifest() {
+function createDispatcherArtifactManifest(assets) {
   const target = "godot/jsbradge_runtime.wasm";
-  const filePath = path.join(outputDir, target);
-  assertFile(filePath);
+  const asset = assets.find(item => item.target === target);
+  if (!asset) {
+    throw new Error(`抖音商业包缺少 Web/WASM C++ dispatcher 资产记录：${target}`);
+  }
   return {
     target,
-    sha256: sha256File(filePath),
-    size: fs.statSync(filePath).size,
+    sha256: asset.sha256,
+    size: asset.size,
     compressedTarget: null,
     compressedSha256: null,
     compressedSize: null,
   };
+}
+
+function createAssetManifest(packageFiles) {
+  const auditedTargets = new Set([
+    "godot/index.js",
+    "godot/index.wasm",
+    `godot/${douyinGodotPackFileName}`,
+    "godot/jsbradge_runtime.wasm",
+  ]);
+  return packageFiles
+    .filter(relativePath => auditedTargets.has(relativePath))
+    .map(relativePath => {
+      const filePath = path.join(outputDir, relativePath);
+      return {
+        source: relativePath.replace(/^godot\//, ""),
+        target: relativePath,
+        size: fs.statSync(filePath).size,
+        packaging: "local",
+        sha256: sha256File(filePath),
+        contentType: contentTypeForAsset(relativePath),
+        cacheKey: `${path.basename(relativePath)}:${sha256File(filePath).slice(0, 16)}`,
+      };
+    })
+    .sort((a, b) => a.target.localeCompare(b.target));
+}
+
+function contentTypeForAsset(relativePath) {
+  if (/\.wasm$/i.test(relativePath)) return "application/wasm";
+  if (/\.js$/i.test(relativePath)) return "application/javascript";
+  return "application/octet-stream";
 }
 
 function createTsBundleManifest(packageRoot) {

@@ -115,6 +115,30 @@ assert.deepEqual(manifest.commercialManifest.godot.dispatcher.artifact, {
   compressedSha256: null,
   compressedSize: null,
 });
+assert.ok(manifest.assetSummary, "Douyin package manifest must include assetSummary for audited Web/WASM assets.");
+assert.ok(Array.isArray(manifest.assets), "Douyin package manifest must include assets for audited Web/WASM assets.");
+assert.equal(manifest.assetSummary.total, manifest.assets.length);
+assert.equal(manifest.assetSummary.webWasmCppDispatcherIncluded, true);
+for (const target of ["godot/index.wasm", "godot/index.bin", "godot/jsbradge_runtime.wasm"]) {
+  const asset = manifest.assets.find(item => item.target === target);
+  assert.ok(asset, `Douyin package manifest assets must include ${target}.`);
+  assert.equal(asset.sha256, sha256File(path.join(packageDir, target)));
+  assert.equal(asset.size, fs.statSync(path.join(packageDir, target)).size);
+  assert.equal(asset.packaging, "local");
+}
+const dispatcherAsset = manifest.assets.find(item => item.target === "godot/jsbradge_runtime.wasm");
+assert.deepEqual(
+  manifest.commercialManifest.godot.dispatcher.artifact,
+  {
+    target: dispatcherAsset.target,
+    sha256: dispatcherAsset.sha256,
+    size: dispatcherAsset.size,
+    compressedTarget: null,
+    compressedSha256: null,
+    compressedSize: null,
+  },
+  "Douyin dispatcher artifact must point to the same audited asset record as assets[].",
+);
 assert.equal(manifest.commercialManifest.renderStrategy.mode, "godot-webgl-direct");
 assert.equal(manifest.commercialManifest.renderStrategy.godotRendererExpected, true);
 assert.equal(manifest.commercialManifest.renderStrategy.hostVisualBusinessLogicForbidden, true);
