@@ -24,7 +24,7 @@ function main() {
   if (scan.stderr) process.stderr.write(scan.stderr);
   if (scan.error) throw scan.error;
   if (scan.status !== 0) {
-    console.error("Native runtime backend dependencies are not closed: dependency scan failed.");
+    console.error("原生运行时后端依赖未闭合：依赖扫描失败。");
     process.exit(scan.status || 1);
   }
 
@@ -32,12 +32,12 @@ function main() {
   const closed = report.finalCommercialDependencyClosed === true;
   const missing = report.blockingMissingEngines || [];
   if (closed) {
-    console.log("Native runtime backend dependencies are closed.");
+    console.log("原生运行时后端依赖已闭合。");
     process.exit(0);
   }
 
-  console.error("Native runtime backend dependencies are not closed.");
-  console.error(`- blockingMissingEngines=${missing.join(",") || "none"}`);
+  console.error("原生运行时后端依赖未闭合。");
+  console.error(`- 阻塞缺失引擎=${missing.join(",") || "无"}`);
   for (const engine of missing) {
     const item = report.engines && report.engines[engine];
     if (!item) continue;

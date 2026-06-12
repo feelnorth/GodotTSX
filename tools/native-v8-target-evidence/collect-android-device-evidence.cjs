@@ -98,7 +98,7 @@ function main() {
       throw new Error(`android_v8_evidence_collection_failed:${collectResult.status}`);
     }
 
-    console.log(`Native V8 Android device evidence collected from ${device.serial}: ${relative(path.join(outputDir, "android.json"))}`);
+    console.log(`已从 Android 设备 ${device.serial} 采集原生 V8 目标证据：${relative(path.join(outputDir, "android.json"))}`);
   } catch (error) {
     console.error(error && error.message ? error.message : String(error));
     process.exit(1);
@@ -348,14 +348,14 @@ function defaultBuildCommand(v8IncludeDir, v8LibDir, v8Libs, v8BackendRoot) {
 
 function requireString(value, label) {
   if (typeof value !== "string" || value.trim() === "") {
-    throw new Error(`${label} must be provided.`);
+    throw new Error(`${label} 必须提供。`);
   }
   return value;
 }
 
 function requireExistingFile(filePath, label) {
   if (!fs.existsSync(filePath) || !fs.statSync(filePath).isFile()) {
-    throw new Error(`${label} not found: ${filePath}`);
+    throw new Error(`${label} 指向的文件不存在：${filePath}`);
   }
   return path.resolve(filePath);
 }
@@ -455,7 +455,7 @@ function findEndOfCentralDirectory(buffer) {
 function requireExistingDirectory(value, label) {
   const resolved = path.resolve(root, requireString(value, label));
   if (!fs.existsSync(resolved) || !fs.statSync(resolved).isDirectory()) {
-    throw new Error(`${label} not found: ${value}`);
+    throw new Error(`${label} 指向的目录不存在：${value}`);
   }
   return resolved;
 }

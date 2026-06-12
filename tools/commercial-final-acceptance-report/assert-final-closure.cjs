@@ -22,7 +22,7 @@ function main() {
   if (generate.stderr) process.stderr.write(generate.stderr);
   if (generate.error) throw generate.error;
   if (generate.status !== 0) {
-    console.error("Final commercial closure is not ready: final acceptance report generation failed.");
+    console.error("最终商业闭合尚未就绪：最终验收报告生成失败。");
     process.exit(generate.status || 1);
   }
 
@@ -46,16 +46,16 @@ function main() {
   const claimConsistent = readiness.claimConsistency && readiness.claimConsistency.consistent === true;
 
   if (finalClosed && evidenceReady && claimConsistent && evidencePackageClosed) {
-    console.log("Final commercial closure is ready.");
+    console.log("最终商业闭合已就绪。");
     process.exit(0);
   }
 
-  console.error("Final commercial closure is not ready.");
-  console.error(`- finalFullPlatformCommercialClosed=${finalClosed}`);
-  console.error(`- finalCommercialEvidenceReady=${evidenceReady}`);
-  console.error(`- finalEvidencePackageClosed=${evidencePackageClosed}`);
-  console.error(`- claimConsistency=${claimConsistent}`);
-  console.error(`- blockingEvidence=${blockingEvidence.join(",") || "none"}`);
-  console.error(`- finalBlockers=${finalBlockers.join(",") || "none"}`);
+  console.error("最终商业闭合尚未就绪。");
+  console.error(`- 完整最终商业级全平台闭合=${finalClosed}`);
+  console.error(`- 最终商业证据就绪=${evidenceReady}`);
+  console.error(`- 最终证据包闭合=${evidencePackageClosed}`);
+  console.error(`- 声明一致性=${claimConsistent}`);
+  console.error(`- 阻塞证据=${blockingEvidence.join(",") || "无"}`);
+  console.error(`- 最终阻塞项=${finalBlockers.join(",") || "无"}`);
   process.exit(1);
 }

@@ -293,14 +293,14 @@ function mergeNativeRuntimeBackendEvidenceStatus(capabilities, dependencyReport,
       return {
         ...baseCapability,
         commercialSelectable: true,
-        reason: "V8 native runtime backend implementation, Puerts backend-v8 dependency evidence, and Windows/Android V8 target evidence is closed; selectable with no-fallback policy.",
+        reason: "V8 原生运行时后端实现、Puerts backend-v8 依赖证据、Windows/Android V8 目标证据均已闭合；可在 no-fallback 策略下选择。",
       };
     }
     if (capability.engine === "javascriptcore" && nativeJscTargetEvidenceReport.finalJscTargetEvidenceClosed === true) {
       return {
         ...baseCapability,
         commercialSelectable: true,
-        reason: "JavaScriptCore native runtime backend implementation, Apple framework dependency evidence, and iOS/macOS target evidence is closed; selectable with no-fallback policy.",
+        reason: "JavaScriptCore 原生运行时后端实现、Apple framework 依赖证据、iOS/macOS 目标证据均已闭合；可在 no-fallback 策略下选择。",
       };
     }
     return baseCapability;

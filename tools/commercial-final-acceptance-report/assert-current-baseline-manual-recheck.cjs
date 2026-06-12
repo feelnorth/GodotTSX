@@ -19,7 +19,7 @@ if (result.stdout) process.stdout.write(result.stdout);
 if (result.stderr) process.stderr.write(result.stderr);
 if (result.error) throw result.error;
 if (result.status !== 0) {
-  console.error("Current baseline manual recheck gate failed: final report generation failed.");
+  console.error("当前基线人工复核门禁失败：最终验收报告生成失败。");
   process.exit(result.status ?? 1);
 }
 
@@ -34,39 +34,39 @@ const expected = [
 const failures = [];
 
 if (!Array.isArray(checklist)) {
-  failures.push("manualAcceptanceChecklist is missing.");
+  failures.push("manualAcceptanceChecklist 缺失。");
 } else {
   for (const [id, platform] of expected) {
     const item = checklist.find(candidate => candidate && candidate.id === id);
     if (!item) {
-      failures.push(`${id} is missing.`);
+      failures.push(`${id} 缺失。`);
       continue;
     }
-    if (item.platform !== platform) failures.push(`${id}.platform must be ${platform}.`);
-    if (item.status !== "ready-for-recheck") failures.push(`${id}.status must be ready-for-recheck.`);
-    if (!item.packageOrArtifact) failures.push(`${id}.packageOrArtifact is missing.`);
-    if (!Array.isArray(item.steps) || item.steps.length < 3) failures.push(`${id}.steps must include at least 3 steps.`);
-    if (!Array.isArray(item.expectedSignals) || item.expectedSignals.length < 2) failures.push(`${id}.expectedSignals must include at least 2 signals.`);
-    if (!Array.isArray(item.rejectIf) || item.rejectIf.length < 1) failures.push(`${id}.rejectIf must include rejection criteria.`);
+    if (item.platform !== platform) failures.push(`${id}.platform 必须是 ${platform}。`);
+    if (item.status !== "ready-for-recheck") failures.push(`${id}.status 必须是 ready-for-recheck。`);
+    if (!item.packageOrArtifact) failures.push(`${id}.packageOrArtifact 缺失。`);
+    if (!Array.isArray(item.steps) || item.steps.length < 3) failures.push(`${id}.steps 必须至少包含 3 个步骤。`);
+    if (!Array.isArray(item.expectedSignals) || item.expectedSignals.length < 2) failures.push(`${id}.expectedSignals 必须至少包含 2 个信号。`);
+    if (!Array.isArray(item.rejectIf) || item.rejectIf.length < 1) failures.push(`${id}.rejectIf 必须包含拒收标准。`);
   }
 }
 
 if (failures.length > 0) {
-  console.error("Current baseline manual recheck evidence is not closed.");
+  console.error("当前基线人工复核证据未闭合。");
   for (const failure of failures) {
     console.error(`- ${failure}`);
   }
   process.exit(1);
 }
 
-console.log("Current baseline manual recheck evidence is closed.");
+console.log("当前基线人工复核证据已闭合。");
 for (const [id] of expected) {
-  console.log(`- ${id}=ready-for-recheck`);
+  console.log(`- ${id}=可复核`);
 }
 
 function readJson(filePath) {
   if (!fs.existsSync(filePath)) {
-    throw new Error(`Missing final acceptance report: ${path.relative(root, filePath)}`);
+    throw new Error(`缺少最终验收报告：${path.relative(root, filePath)}`);
   }
   return JSON.parse(fs.readFileSync(filePath, "utf8"));
 }

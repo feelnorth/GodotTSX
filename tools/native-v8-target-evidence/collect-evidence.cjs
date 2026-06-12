@@ -105,7 +105,7 @@ function main() {
     fs.writeFileSync(outputPath, `${JSON.stringify(evidence, null, 2)}\n`, "utf8");
     console.log(`已采集原生 V8 目标证据：${path.relative(root, outputPath)}`);
   } catch (error) {
-    console.error(`Native V8 target evidence collection failed: ${error && error.message ? error.message : error}`);
+    console.error(`原生 V8 目标证据采集失败：${error && error.message ? error.message : error}`);
     process.exit(1);
   }
 }
@@ -302,9 +302,9 @@ function collectAllTargetEvidence() {
     }
   }
   if (failures.length > 0) {
-    throw new Error(`Native V8 aggregate target evidence collection failed.\n${failures.join("\n")}`);
+    throw new Error(`原生 V8 目标证据汇总采集失败。\n${failures.join("\n")}`);
   }
-  console.log("Native V8 aggregate target evidence collection passed.");
+  console.log("原生 V8 目标证据汇总采集通过。");
 }
 
 function expectedTargetArchitecture(platform) {

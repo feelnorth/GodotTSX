@@ -7,11 +7,13 @@ const crypto = require("node:crypto");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
+const { createVisibleMojibakePattern } = require("./helpers/chinese-readability.cjs");
 
 const root = path.resolve(__dirname, "..");
 const packageJson = readJson("package.json");
 const collector = path.join(root, "tools", "native-v8-target-evidence", "collect-evidence.cjs");
 const validator = path.join(root, "tools", "native-v8-target-evidence", "validate-evidence.cjs");
+const mojibakePattern = createVisibleMojibakePattern();
 
 assert.equal(
   packageJson.scripts["collect:native-v8-target-evidence"],
@@ -30,6 +32,9 @@ const aggregateResult = runCollector([], {
 });
 assert.notEqual(aggregateResult.status, 0, "aggregate V8 collector should fail on this machine without external target evidence.");
 const aggregateOutput = `${aggregateResult.stdout}\n${aggregateResult.stderr}`;
+assertNoEnglishUserDiagnostics(aggregateOutput);
+assert.doesNotMatch(aggregateOutput, mojibakePattern);
+assert.match(aggregateOutput, /原生 V8 目标证据汇总采集失败/);
 assert.doesNotMatch(aggregateOutput, /--platform 必须提供|--platform must be provided/);
 assert.match(aggregateOutput, /collect-android-device-evidence\.cjs/);
 
@@ -71,6 +76,10 @@ const windowsResult = runCollector([
   "--output-dir", outputDir,
 ]);
 assert.equal(windowsResult.status, 0, windowsResult.stderr || windowsResult.stdout);
+const windowsOutput = `${windowsResult.stdout}\n${windowsResult.stderr}`;
+assertNoEnglishUserDiagnostics(windowsOutput);
+assert.doesNotMatch(windowsOutput, mojibakePattern);
+assert.match(windowsOutput, /已采集原生 V8 目标证据/);
 
 const windowsEvidence = readJsonFrom(path.join(outputDir, "windows.json"));
 assert.equal(windowsEvidence.platform, "windows");
@@ -112,6 +121,10 @@ const androidResult = runCollector([
   "--output-dir", outputDir,
 ]);
 assert.equal(androidResult.status, 0, androidResult.stderr || androidResult.stdout);
+const androidOutput = `${androidResult.stdout}\n${androidResult.stderr}`;
+assertNoEnglishUserDiagnostics(androidOutput);
+assert.doesNotMatch(androidOutput, mojibakePattern);
+assert.match(androidOutput, /已采集原生 V8 目标证据/);
 const androidEvidence = readJsonFrom(path.join(outputDir, "android.json"));
 assert.equal(androidEvidence.v8Sdk.targetArchitecture, "arm64-v8a");
 assert.equal(androidEvidence.apkRuntimeEntry.apkPath, androidApk);
@@ -303,6 +316,14 @@ function readJsonFrom(filePath) {
 
 function sha256File(filePath) {
   return crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
+}
+
+function assertNoEnglishUserDiagnostics(output) {
+  assert.doesNotMatch(output, /Native V8/i);
+  assert.doesNotMatch(output, /collection failed/i);
+  assert.doesNotMatch(output, /collection passed/i);
+  assert.doesNotMatch(output, /must be provided/i);
+  assert.doesNotMatch(output, /not found:/i);
 }
 
 function writePeFixture(file, machine) {

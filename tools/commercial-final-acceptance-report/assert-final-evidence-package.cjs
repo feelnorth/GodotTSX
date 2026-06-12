@@ -36,16 +36,16 @@ const results = gates.map(runGate);
 const failed = results.filter(result => result.status !== 0);
 
 if (failed.length === 0) {
-  console.log("Final commercial evidence package is closed.");
+  console.log("最终商业证据包已闭合。");
   for (const result of results) {
-    console.log(`- ${result.id}=closed`);
+    console.log(`- ${result.id}=已闭合`);
   }
   process.exit(0);
 }
 
-console.error("Final commercial evidence package is not closed.");
+console.error("最终商业证据包未闭合。");
 for (const result of results) {
-  console.error(`- ${result.id}=${result.status === 0 ? "closed" : "not-closed"}`);
+  console.error(`- ${result.id}=${result.status === 0 ? "已闭合" : "未闭合"}`);
 }
 process.exit(1);
 

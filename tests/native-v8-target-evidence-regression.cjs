@@ -7,11 +7,15 @@ const crypto = require("node:crypto");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
+const { createVisibleMojibakePattern } = require("./helpers/chinese-readability.cjs");
 
 const root = path.resolve(__dirname, "..");
 const currentHead = gitHead();
 const packageJson = readJson("package.json");
 const validator = path.join(root, "tools", "native-v8-target-evidence", "validate-evidence.cjs");
+const collector = path.join(root, "tools", "native-v8-target-evidence", "collect-evidence.cjs");
+const windowsRunner = path.join(root, "tools", "native-v8-target-evidence", "collect-windows-target-evidence.cjs");
+const androidRunner = path.join(root, "tools", "native-v8-target-evidence", "collect-android-device-evidence.cjs");
 const templateJsonPath = "docs/project/native-v8-target-evidence-template.json";
 const templateMarkdownPath = "docs/project/native-v8-target-evidence.md";
 const reportJsonPath = ".generated-checks/native-v8-target-evidence/native-v8-target-evidence-report.json";
@@ -29,6 +33,15 @@ assert.equal(
 assert.ok(fs.existsSync(validator), "native V8 target evidence validator must exist.");
 assert.ok(fs.existsSync(path.join(root, templateJsonPath)), "native V8 target evidence JSON template must exist.");
 assert.ok(fs.existsSync(path.join(root, templateMarkdownPath)), "native V8 target evidence documentation must exist.");
+const mojibakePattern = createVisibleMojibakePattern();
+const v8ToolSources = [validator, collector, windowsRunner, androidRunner]
+  .map(filePath => fs.readFileSync(filePath, "utf8"))
+  .join("\n");
+assert.doesNotMatch(v8ToolSources, mojibakePattern, "V8 目标证据工具源码不能包含可见乱码。");
+assert.doesNotMatch(v8ToolSources, /Native V8 target evidence (?:validation|collection) failed/i);
+assert.doesNotMatch(v8ToolSources, /Native V8 aggregate target evidence collection (?:failed|passed)/i);
+assert.doesNotMatch(v8ToolSources, /must be provided/i);
+assert.doesNotMatch(v8ToolSources, /not found:/i);
 const templateMarkdown = fs.readFileSync(path.join(root, templateMarkdownPath), "utf8");
 assert.match(templateMarkdown, /v8Sdk\.targetArchitecture/);
 assert.match(templateMarkdown, /--target-architecture/);
@@ -229,6 +242,7 @@ assert.equal(puertsReport.platforms.android.v8Sdk.provider, "puerts-backend-v8")
 assert.equal(puertsReport.platforms.android.v8Sdk.temporaryThirdPartyBackend, true);
 assert.deepEqual(puertsReport.platforms.android.v8Sdk.libs, ["wee8"]);
 const markdown = fs.readFileSync(testReportMarkdownPath, "utf8");
+assert.doesNotMatch(markdown, mojibakePattern, "V8 目标证据报告必须保持可读中文。");
 assert.match(markdown, /# V8 目标运行证据包校验报告/);
 assert.match(markdown, /Windows/);
 assert.match(markdown, /Android/);
@@ -527,7 +541,10 @@ function assertRejected(label, candidate) {
   writeJson(invalidPath, candidate);
   const result = runValidator([invalidPath]);
   assert.notEqual(result.status, 0, label);
-  assert.match(`${result.stdout}\n${result.stderr}`, /Native V8 target evidence validation failed/, label);
+  const output = `${result.stdout}\n${result.stderr}`;
+  assert.doesNotMatch(output, mojibakePattern, label);
+  assert.doesNotMatch(output, /Native V8 target evidence validation failed/i, label);
+  assert.match(output, /原生 V8 目标证据校验失败/, label);
 }
 
 function runValidator(args) {

@@ -24,19 +24,19 @@ function main() {
   if (scan.stderr) process.stderr.write(scan.stderr);
   if (scan.error) throw scan.error;
   if (scan.status !== 0) {
-    console.error("Native runtime backend implementation is not closed: implementation scan failed.");
+    console.error("原生运行时后端实现未闭合：实现扫描失败。");
     process.exit(scan.status || 1);
   }
 
   const report = JSON.parse(fs.readFileSync(reportPath, "utf8"));
   if (report.finalCommercialImplementationClosed === true) {
-    console.log("Native runtime backend implementation is closed.");
+    console.log("原生运行时后端实现已闭合。");
     process.exit(0);
   }
 
   const missing = report.blockingMissingEngines || [];
-  console.error("Native runtime backend implementation is not closed.");
-  console.error(`- blockingMissingEngines=${missing.join(",") || "none"}`);
+  console.error("原生运行时后端实现未闭合。");
+  console.error(`- 阻塞缺失引擎=${missing.join(",") || "无"}`);
   for (const engine of missing) {
     const item = report.engines && report.engines[engine];
     if (!item) continue;

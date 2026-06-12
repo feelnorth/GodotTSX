@@ -229,7 +229,7 @@ function withExplicitGodotLogFile(launchArgs, logPath) {
 
 function requireString(value, label) {
   if (typeof value !== "string" || value.trim() === "") {
-    throw new Error(`${label} must be provided.`);
+    throw new Error(`${label} 必须提供。`);
   }
   return value;
 }
@@ -237,7 +237,7 @@ function requireString(value, label) {
 function requireExistingFile(filePath, label) {
   const resolved = path.resolve(root, filePath);
   if (!fileExists(resolved)) {
-    throw new Error(`${label} not found: ${filePath}`);
+    throw new Error(`${label} 指向的文件不存在：${filePath}`);
   }
   return resolved;
 }
@@ -249,7 +249,7 @@ function fileExists(filePath) {
 function requireExistingDirectory(value, label) {
   const resolved = path.resolve(root, requireString(value, label));
   if (!fs.existsSync(resolved) || !fs.statSync(resolved).isDirectory()) {
-    throw new Error(`${label} not found: ${value}`);
+    throw new Error(`${label} 指向的目录不存在：${value}`);
   }
   return resolved;
 }

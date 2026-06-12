@@ -19,7 +19,7 @@ assert.ok(fs.existsSync(strictGate), "native runtime backend strict dependency g
 
 const currentResult = runStrictGate({});
 assert.equal(currentResult.status, 0, currentResult.stderr || currentResult.stdout);
-assert.match(currentResult.stdout, /Native runtime backend dependencies are closed/);
+assert.match(currentResult.stdout, /原生运行时后端依赖已闭合/);
 
 const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-native-deps-strict-"));
 const externalRoot = path.join(tmpRoot, "external");
@@ -42,7 +42,7 @@ const closedResult = runStrictGate({
   JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_REPORT_DIR: reportDir,
 });
 assert.equal(closedResult.status, 0, closedResult.stderr || closedResult.stdout);
-assert.match(closedResult.stdout, /Native runtime backend dependencies are closed/);
+assert.match(closedResult.stdout, /原生运行时后端依赖已闭合/);
 
 const report = JSON.parse(fs.readFileSync(path.join(reportDir, "native-runtime-backend-dependencies.json"), "utf8"));
 assert.equal(report.finalCommercialDependencyClosed, true);
@@ -50,7 +50,7 @@ assert.deepEqual(report.blockingMissingEngines, []);
 assert.equal(report.engines.v8.commercialDependencyReady, true);
 assert.equal(report.engines.javascriptcore.commercialDependencyReady, true);
 
-console.log("Native runtime backend strict dependency regression passed.");
+console.log("原生运行时后端依赖严格闭合回归门禁通过。");
 
 function runStrictGate(env) {
   return childProcess.spawnSync(process.execPath, [strictGate], {

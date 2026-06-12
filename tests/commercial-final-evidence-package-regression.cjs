@@ -24,12 +24,12 @@ assert.equal(
   packageJson.scripts["validate:commercial-final-evidence-package"],
   "node tools/commercial-final-acceptance-report/assert-final-evidence-package.cjs",
 );
-assert.ok(fs.existsSync(gate), "commercial final evidence package gate must exist.");
+assert.ok(fs.existsSync(gate), "最终商业证据包门禁必须存在。");
 
 const defaultResult = runGate({});
-assert.notEqual(defaultResult.status, 0, "final evidence package gate must fail without dependency and target evidence.");
+assert.notEqual(defaultResult.status, 0, "缺少依赖和目标证据时，最终商业证据包门禁必须失败。");
 const defaultOutput = `${defaultResult.stdout}\n${defaultResult.stderr}`;
-assert.match(defaultOutput, /Final commercial evidence package is not closed/);
+assert.match(defaultOutput, /最终商业证据包未闭合/);
 assert.match(defaultOutput, /current-baseline-manual-recheck/);
 assert.match(defaultOutput, /native-runtime-backend-dependencies/);
 assert.match(defaultOutput, /native-runtime-backend-implementation/);
@@ -49,9 +49,9 @@ const missingJscResult = runGate({
   JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR: fixture.targetEvidenceDir,
   JSBRADGE_NATIVE_TARGET_EVIDENCE_REPORT_DIR: fixture.targetReportDir,
 });
-assert.notEqual(missingJscResult.status, 0, "final evidence package gate must fail when only JSC target evidence is missing.");
+assert.notEqual(missingJscResult.status, 0, "仅缺少 JSC 目标证据时，最终商业证据包门禁必须失败。");
 const missingJscOutput = `${missingJscResult.stdout}\n${missingJscResult.stderr}`;
-assert.match(missingJscOutput, /native-jsc-target-evidence=not-closed/);
+assert.match(missingJscOutput, /native-jsc-target-evidence=未闭合/);
 
 const missingImplementationResult = runGate({
   JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS: fixture.dependencyRoot,
@@ -65,9 +65,9 @@ const missingImplementationResult = runGate({
   JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR: fixture.targetEvidenceDir,
   JSBRADGE_NATIVE_TARGET_EVIDENCE_REPORT_DIR: fixture.targetReportDir,
 });
-assert.notEqual(missingImplementationResult.status, 0, "final evidence package gate must fail when only native runtime backend implementation is missing.");
+assert.notEqual(missingImplementationResult.status, 0, "仅缺少原生运行时后端实现时，最终商业证据包门禁必须失败。");
 const missingImplementationOutput = `${missingImplementationResult.stdout}\n${missingImplementationResult.stderr}`;
-assert.match(missingImplementationOutput, /native-runtime-backend-implementation=not-closed/);
+assert.match(missingImplementationOutput, /native-runtime-backend-implementation=未闭合/);
 
 const closedResult = runGate({
   JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS: fixture.dependencyRoot,
@@ -82,7 +82,7 @@ const closedResult = runGate({
   JSBRADGE_NATIVE_TARGET_EVIDENCE_REPORT_DIR: fixture.targetReportDir,
 });
 assert.equal(closedResult.status, 0, closedResult.stderr || closedResult.stdout);
-assert.match(closedResult.stdout, /Final commercial evidence package is closed/);
+assert.match(closedResult.stdout, /最终商业证据包已闭合/);
 assert.match(closedResult.stdout, /current-baseline-manual-recheck/);
 assert.match(closedResult.stdout, /native-runtime-backend-dependencies/);
 assert.match(closedResult.stdout, /native-runtime-backend-implementation/);
@@ -90,7 +90,7 @@ assert.match(closedResult.stdout, /native-v8-target-evidence/);
 assert.match(closedResult.stdout, /native-jsc-target-evidence/);
 assert.match(closedResult.stdout, /native-target-platform-evidence/);
 
-console.log("Commercial final evidence package regression passed.");
+console.log("最终商业证据包回归门禁通过。");
 
 function createFixtureEvidence() {
   const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-final-evidence-package-"));

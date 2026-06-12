@@ -68,7 +68,7 @@ function main() {
       },
     };
     writeReport(report);
-    console.error(`Native V8 target evidence validation failed: ${report.error}`);
+    console.error(`原生 V8 目标证据校验失败：${report.error}`);
     process.exit(1);
   }
 }
@@ -127,7 +127,7 @@ function validateTemplate(template) {
     throw new Error("模板必须声明 V8 requiredFields。");
   }
   if (!template.requiredFields.includes("v8Sdk.targetArchitecture")) {
-    throw new Error("template must declare v8Sdk.targetArchitecture.");
+    throw new Error("模板必须声明 v8Sdk.targetArchitecture。");
   }
   for (const field of [
     "sourceAudit.collectedBy",
@@ -139,7 +139,7 @@ function validateTemplate(template) {
     "sourceAudit.sourceCommit",
   ]) {
     if (!template.requiredFields.includes(field)) {
-      throw new Error(`template.requiredFields must include ${field}.`);
+      throw new Error(`template.requiredFields 必须包含 ${field}。`);
     }
   }
   const androidFields = template.conditionalRequiredFields && template.conditionalRequiredFields.whenPlatformAndroid;
@@ -153,7 +153,7 @@ function validateTemplate(template) {
     "apkRuntimeEntry.matchesRuntimeArtifact",
   ]) {
     if (!Array.isArray(androidFields) || !androidFields.includes(field)) {
-      throw new Error(`template.conditionalRequiredFields.whenPlatformAndroid must include ${field}.`);
+      throw new Error(`template.conditionalRequiredFields.whenPlatformAndroid 必须包含 ${field}。`);
     }
   }
 }
@@ -325,16 +325,16 @@ function validateV8SdkTargetArchitecture(platform, libDir) {
   const normalized = normalizePathForMatch(libDir);
   if (platform === "windows") {
     if (/(^|\/)(win32|x86)(\/|$)/i.test(normalized)) {
-      throw new Error("windows.v8Sdk.libDir must not point to win32/x86 V8 SDK.");
+      throw new Error("windows.v8Sdk.libDir 不能指向 win32/x86 V8 SDK。");
     }
     if (!/(^|\/)(win64|x64)(\/|$)|(^|\/)windows\/x64(\/|$)/i.test(normalized)) {
-      throw new Error("windows.v8Sdk.libDir must point to Windows x64 V8 SDK.");
+      throw new Error("windows.v8Sdk.libDir 必须指向 Windows x64 V8 SDK。");
     }
     return;
   }
 
   if (!/(^|\/)android(\/|$)/i.test(normalized) || !/(^|\/)(arm64-v8a|arm64|aarch64)(\/|$)/i.test(normalized)) {
-    throw new Error("android.v8Sdk.libDir must point to Android arm64-v8a V8 SDK.");
+    throw new Error("android.v8Sdk.libDir 必须指向 Android arm64-v8a V8 SDK。");
   }
 }
 
@@ -343,7 +343,7 @@ function validateV8LibraryNames(platform, libEntries) {
     ? libEntries.some(entry => /^((lib)?v8(_monolith)?|v8\.dll|wee8)\.lib$/i.test(entry))
     : libEntries.some(entry => /^(libv8(_monolith)?|libwee8)\.a$/i.test(entry));
   if (!hasPlatformLibrary) {
-    throw new Error(`${platform}.v8Sdk.libDir is missing a target-platform V8 library.`);
+    throw new Error(`${platform}.v8Sdk.libDir 缺少目标平台 V8 库。`);
   }
 }
 
@@ -355,7 +355,7 @@ function validateV8SdkLibraryArchitecture(platform, libDir) {
       ? readWindowsV8LibraryArchitecture(path.join(libDir, library))
       : { architecture: "unknown", machine: "unknown" };
     if (architecture.architecture !== "x64") {
-      throw new Error(`windows.v8Sdk.libDir library architecture expected x64, got ${architecture.architecture} (${architecture.machine}).`);
+      throw new Error(`windows.v8Sdk.libDir 库架构应为 x64，实际为 ${architecture.architecture}（${architecture.machine}）。`);
     }
     return;
   }
@@ -366,7 +366,7 @@ function validateV8SdkLibraryArchitecture(platform, libDir) {
     ? readArElfArchitecture(path.join(libDir, library))
     : { architecture: "unknown", machine: "unknown" };
   if (architecture.architecture !== "arm64") {
-    throw new Error(`android.v8Sdk.libDir library architecture expected arm64, got ${architecture.architecture} (${architecture.machine}).`);
+    throw new Error(`android.v8Sdk.libDir 库架构应为 arm64，实际为 ${architecture.architecture}（${architecture.machine}）。`);
   }
 }
 
@@ -381,7 +381,7 @@ function validateArtifactHash(artifact, evidencePath) {
   }
   const actualSha256 = crypto.createHash("sha256").update(fs.readFileSync(artifactPath)).digest("hex");
   if (actualSha256 !== artifact.sha256) {
-    throw new Error(`artifact.sha256 不匹配：expected ${artifact.sha256}, actual ${actualSha256}`);
+    throw new Error(`artifact.sha256 不匹配：期望 ${artifact.sha256}，实际 ${actualSha256}`);
   }
 }
 
@@ -390,20 +390,20 @@ function validateArtifactArchitecture(platform, artifact, evidencePath) {
   const actual = platform === "windows" ? readPeArchitecture(artifactPath) : readElfArchitecture(artifactPath);
   const expected = platform === "windows" ? "x64" : "arm64";
   if (actual.architecture !== expected) {
-    throw new Error(`${platform}.artifact.path architecture expected ${expected}, got ${actual.architecture} (${actual.machine}).`);
+    throw new Error(`${platform}.artifact.path 架构应为 ${expected}，实际为 ${actual.architecture}（${actual.machine}）。`);
   }
 }
 
 function validateAndroidApkRuntimeEntry(apkRuntimeEntry, artifact, evidencePath) {
   const label = "android.apkRuntimeEntry";
   if (!apkRuntimeEntry || typeof apkRuntimeEntry !== "object") {
-    throw new Error(`${label} must be provided.`);
+    throw new Error(`${label} 必须提供。`);
   }
   assertRequiredString(apkRuntimeEntry.apkPath, `${label}.apkPath`);
   assertRequiredString(apkRuntimeEntry.apkSha256, `${label}.apkSha256`);
   assertSha256(apkRuntimeEntry.apkSha256, `${label}.apkSha256`);
   if (!Number.isFinite(Number(apkRuntimeEntry.apkBytes)) || Number(apkRuntimeEntry.apkBytes) <= 0) {
-    throw new Error(`${label}.apkBytes must be a positive number.`);
+    throw new Error(`${label}.apkBytes 必须是正数。`);
   }
   assertRequiredString(apkRuntimeEntry.path, `${label}.path`);
   assertEqual(apkRuntimeEntry.path, "lib/arm64-v8a/libjsbradge_runtime.so", `${label}.path`);
@@ -416,15 +416,15 @@ function validateAndroidApkRuntimeEntry(apkRuntimeEntry, artifact, evidencePath)
 
   const apkPath = resolveEvidencePath(apkRuntimeEntry.apkPath, evidencePath);
   if (!fs.existsSync(apkPath) || !fs.statSync(apkPath).isFile()) {
-    throw new Error(`${label}.apkPath not found: ${apkRuntimeEntry.apkPath}`);
+    throw new Error(`${label}.apkPath 指向的文件不存在：${apkRuntimeEntry.apkPath}`);
   }
   const apkStat = fs.statSync(apkPath);
   const actualApkSha256 = crypto.createHash("sha256").update(fs.readFileSync(apkPath)).digest("hex");
   if (actualApkSha256 !== apkRuntimeEntry.apkSha256) {
-    throw new Error(`${label}.apkSha256 mismatch: expected ${apkRuntimeEntry.apkSha256}, actual ${actualApkSha256}`);
+    throw new Error(`${label}.apkSha256 不匹配：期望 ${apkRuntimeEntry.apkSha256}，实际 ${actualApkSha256}`);
   }
   if (Number(apkRuntimeEntry.apkBytes) !== apkStat.size) {
-    throw new Error(`${label}.apkBytes mismatch: expected ${apkRuntimeEntry.apkBytes}, actual ${apkStat.size}`);
+    throw new Error(`${label}.apkBytes 不匹配：期望 ${apkRuntimeEntry.apkBytes}，实际 ${apkStat.size}`);
   }
   const entry = readZipEntry(apkPath, apkRuntimeEntry.path);
   if (!entry) {
@@ -432,13 +432,13 @@ function validateAndroidApkRuntimeEntry(apkRuntimeEntry, artifact, evidencePath)
   }
   const actualEntrySha256 = sha256Buffer(entry.content);
   if (actualEntrySha256 !== apkRuntimeEntry.sha256) {
-    throw new Error(`${label}.sha256 mismatch: expected ${apkRuntimeEntry.sha256}, actual ${actualEntrySha256}`);
+    throw new Error(`${label}.sha256 不匹配：期望 ${apkRuntimeEntry.sha256}，实际 ${actualEntrySha256}`);
   }
   if (actualEntrySha256 !== artifact.sha256) {
     throw new Error(`android_v8_apk_runtime_mismatch:${apkRuntimeEntry.path}:apk=${actualEntrySha256}:artifact=${artifact.sha256}`);
   }
   if (Object.prototype.hasOwnProperty.call(apkRuntimeEntry, "sizeBytes") && Number(apkRuntimeEntry.sizeBytes) !== entry.content.length) {
-    throw new Error(`${label}.sizeBytes mismatch: expected ${apkRuntimeEntry.sizeBytes}, actual ${entry.content.length}`);
+    throw new Error(`${label}.sizeBytes 不匹配：期望 ${apkRuntimeEntry.sizeBytes}，实际 ${entry.content.length}`);
   }
 
   return {
@@ -725,13 +725,13 @@ function readJson(filePath) {
 
 function assertEqual(actual, expected, label) {
   if (actual !== expected) {
-    throw new Error(`${label} expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
+    throw new Error(`${label} 应为 ${JSON.stringify(expected)}，实际为 ${JSON.stringify(actual)}`);
   }
 }
 
 function assertArrayEqual(actual, expected, label) {
   if (!Array.isArray(actual) || actual.length !== expected.length || actual.some((item, index) => item !== expected[index])) {
-    throw new Error(`${label} expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
+    throw new Error(`${label} 应为 ${JSON.stringify(expected)}，实际为 ${JSON.stringify(actual)}`);
   }
 }
 
