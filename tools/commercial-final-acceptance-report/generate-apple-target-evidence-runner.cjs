@@ -83,6 +83,9 @@ function createModel() {
       "dispatcherBackend=native-cpp",
       "basketball-shoot",
       "BasketballController.onPointerPressed",
+      "papi.node.get",
+      "papiDispatchSmoke.dispatcherBackend=native-cpp",
+      "papiDispatchSmoke.result=ok",
     ],
     evidenceGroups: [
       {
@@ -226,6 +229,9 @@ function renderShell(model) {
     "npm run test:godot-macos-embedded-export",
     "",
     ...requiredArtifactFiles,
+    "",
+    "echo \"Apple 目标证据必须包含下列 PAPI 与 TS smoke 信号：\"",
+    ...model.requiredSmokeSignals.map(signal => `echo \"- ${signal}\"`),
     "",
     "echo \"开始采集 Apple JavaScriptCore 目标证据: runtimeBackend=javascriptcore dispatcherBackend=native-cpp\"",
     "npm run collect:native-jsc-ios-target-evidence -- \\",

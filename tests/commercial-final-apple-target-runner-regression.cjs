@@ -67,6 +67,15 @@ assert.deepEqual(
     "native-target-platform-evidence",
   ],
 );
+for (const signal of [
+  "papi.node.get",
+  "papiDispatchSmoke.dispatcherBackend=native-cpp",
+  "papiDispatchSmoke.result=ok",
+]) {
+  assert.ok(model.requiredSmokeSignals.includes(signal), `Apple 目标证据执行器必须声明 PAPI smoke 信号：${signal}`);
+  assert.match(markdown, new RegExp(escapeRegExp(signal)), `Apple 目标证据说明必须包含 PAPI smoke 信号：${signal}`);
+  assert.match(shell, new RegExp(escapeRegExp(signal)), `Apple 目标证据脚本必须包含 PAPI smoke 信号：${signal}`);
+}
 assert.deepEqual(
   model.requiredEnvironment,
   [
@@ -137,6 +146,9 @@ for (const token of [
   "runtimeBackend=quickjs-ng",
   "dispatcherBackend=native-cpp",
   "BasketballController.onPointerPressed",
+  "papi.node.get",
+  "papiDispatchSmoke.dispatcherBackend=native-cpp",
+  "papiDispatchSmoke.result=ok",
 ]) {
   assert.match(shell, new RegExp(escapeRegExp(token)), `shell runner must include ${token}`);
 }
