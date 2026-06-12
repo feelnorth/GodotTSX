@@ -9,6 +9,7 @@ const os = require("node:os");
 const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
+const currentHead = gitHead();
 const packageJson = readJson("package.json");
 const validator = path.join(root, "tools", "native-v8-target-evidence", "validate-evidence.cjs");
 const templateJsonPath = "docs/project/native-v8-target-evidence-template.json";
@@ -161,6 +162,7 @@ assert.equal(report.platforms.windows.v8Sdk.targetArchitecture, "x64");
 assert.equal(report.platforms.windows.sourceAudit.collectedBy, "tools/native-v8-target-evidence/collect-evidence.cjs");
 assert.equal(report.platforms.windows.sourceAudit.artifactSha256, windowsArtifactSha256);
 assert.equal(report.platforms.windows.sourceAudit.startupLogSha256, sha256File(startupLogPath));
+assert.equal(report.platforms.windows.sourceAudit.sourceCommit, currentHead);
 assert.equal(report.platforms.android.tsDispatchSmoke.ok, true);
 assert.equal(report.platforms.android.v8Sdk.targetArchitecture, "arm64-v8a");
 assert.equal(report.platforms.android.apkRuntimeEntry.apkPath, androidApkPath);
@@ -497,6 +499,7 @@ function sourceAudit(options) {
     artifactSha256: sha256File(options.artifactPath),
     startupLogSha256: options.startupLogSha256 || sha256File(options.startupLogPath),
     startupLogBytes: fs.statSync(options.startupLogPath).size,
+    sourceCommit: options.sourceCommit || currentHead,
   };
 }
 
@@ -564,6 +567,13 @@ function writeJson(filePath, value) {
 
 function sha256File(filePath) {
   return crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
+}
+
+function gitHead() {
+  return childProcess.execFileSync("git", ["rev-parse", "HEAD"], {
+    cwd: root,
+    encoding: "utf8",
+  }).trim();
 }
 
 function writePeFixture(file, machine) {

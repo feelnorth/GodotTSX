@@ -230,6 +230,7 @@ assert.match(markdown, /sourceAudit\.collectorCommand/);
 assert.match(markdown, /node tools\/native-jsc-target-evidence\/collect-evidence\.cjs/);
 assert.match(markdown, /node tools\/native-target-platform-evidence\/collect-evidence\.cjs/);
 assert.match(markdown, /sourceAudit\.startupLogSha256/);
+assert.match(markdown, /sourceAudit\.sourceCommit/);
 assert.match(markdown, /PAPI dispatch smoke/);
 assert.match(markdown, /papi\.node\.get/);
 assert.match(markdown, /native-v8-target-evidence -> closed/);

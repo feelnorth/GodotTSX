@@ -13,7 +13,7 @@ const finalReportJsonPath = path.join(root, ".generated-checks", "commercial-fin
 const outputDir = path.join(root, ".generated-checks", "commercial-final-acceptance");
 const outputJsonPath = path.join(outputDir, "commercial-final-blocker-diagnostics.json");
 const outputMarkdownPath = path.join(outputDir, "commercial-final-blocker-diagnostics.md");
-const targetEvidenceSourceAuditRequirement = "sourceAudit：evidence JSON 必须包含 sourceAudit.collectedBy、sourceAudit.artifactSha256、sourceAudit.startupLogSha256 和 sourceAudit.startupLogBytes，验证器会重新计算 artifact 与启动日志 hash。";
+const targetEvidenceSourceAuditRequirement = "sourceAudit：evidence JSON 必须包含 sourceAudit.collectedBy、sourceAudit.artifactSha256、sourceAudit.startupLogSha256、sourceAudit.startupLogBytes 和 sourceAudit.sourceCommit，验证器会重新计算 artifact、启动日志 hash 并校验当前提交。";
 const papiDispatchSmokeRequirement = renderPapiDispatchSmokeRequirement();
 
 main();

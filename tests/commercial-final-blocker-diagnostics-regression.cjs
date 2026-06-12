@@ -63,6 +63,7 @@ assertBlocker(report, "native-jsc-target-evidence", [
   "sourceAudit.collectedBy",
   "sourceAudit.artifactSha256",
   "sourceAudit.startupLogSha256",
+  "sourceAudit.sourceCommit",
 ], [
   "npm run collect:native-jsc-ios-target-evidence",
   "npm run collect:native-jsc-macos-target-evidence",
@@ -78,6 +79,7 @@ assertBlocker(report, "native-target-platform-evidence", [
   "sourceAudit.collectedBy",
   "sourceAudit.artifactSha256",
   "sourceAudit.startupLogSha256",
+  "sourceAudit.sourceCommit",
 ], [
   "npm run collect:native-target-ios-evidence",
   "npm run collect:native-target-macos-evidence",
@@ -98,6 +100,7 @@ assert.match(markdown, /papi\.node\.get/);
 assert.match(markdown, /sourceAudit\.collectedBy/);
 assert.match(markdown, /sourceAudit\.artifactSha256/);
 assert.match(markdown, /sourceAudit\.startupLogSha256/);
+assert.match(markdown, /sourceAudit\.sourceCommit/);
 assert.match(markdown, /npm run collect:native-jsc-ios-target-evidence/);
 assert.doesNotMatch(markdown, /\| \|$/m, "blocker diagnostics markdown tables must not render trailing empty columns.");
 assert.doesNotMatch(markdown, /可以最终验收|完整商业级已闭合|demo|MVP/i);

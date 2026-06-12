@@ -9,6 +9,7 @@ const os = require("node:os");
 const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
+const currentHead = gitHead();
 const packageJson = readJson("package.json");
 const validator = path.join(root, "tools", "native-jsc-target-evidence", "validate-evidence.cjs");
 const collector = path.join(root, "tools", "native-jsc-target-evidence", "collect-evidence.cjs");
@@ -46,6 +47,7 @@ assert.ok(template.requiredFields.includes("packagedExecutable.path"));
 assert.ok(template.requiredFields.includes("packagedExecutable.sha256"));
 assert.ok(template.requiredFields.includes("packagedExecutable.sizeBytes"));
 assert.ok(template.requiredFields.includes("packagedExecutable.architectures"));
+assert.ok(template.requiredFields.includes("sourceAudit.sourceCommit"));
 
 const templateCheckSentinel = {
   schemaVersion: 1,
@@ -137,6 +139,7 @@ assert.equal(iosEvidence.sourceAudit.schemaVersion, 1);
 assert.equal(iosEvidence.sourceAudit.collectedBy, "tools/native-jsc-target-evidence/collect-evidence.cjs");
 assert.equal(iosEvidence.sourceAudit.artifactSha256, sha256File(iosArtifact));
 assert.equal(iosEvidence.sourceAudit.startupLogSha256, sha256File(iosLog));
+assert.equal(iosEvidence.sourceAudit.sourceCommit, currentHead);
 assert.match(iosEvidence.sourceAudit.collectorCommand, /collect-evidence\.cjs/);
 assert.equal(iosEvidence.packagedExecutable.path, "Payload/JsBradge.app/JsBradge");
 assert.deepEqual(iosEvidence.packagedExecutable.architectures, ["arm64"]);
@@ -148,6 +151,7 @@ assert.equal(iosEvidence.papiDispatchSmoke.result, "ok");
 assert.equal(macosEvidence.sourceAudit.collectedBy, "tools/native-jsc-target-evidence/collect-evidence.cjs");
 assert.equal(macosEvidence.sourceAudit.artifactSha256, sha256File(macosArtifact));
 assert.equal(macosEvidence.sourceAudit.startupLogSha256, sha256File(macosLog));
+assert.equal(macosEvidence.sourceAudit.sourceCommit, currentHead);
 assert.equal(macosEvidence.packagedExecutable.path, "JsBradge.app/Contents/MacOS/JsBradge");
 assert.deepEqual(macosEvidence.packagedExecutable.architectures, ["x64", "arm64"]);
 assert.equal(macosEvidence.papiDispatchSmoke.dispatcherBackend, "native-cpp");
@@ -168,6 +172,7 @@ assert.equal(report.platforms.ios.startupDiagnostics.runtimeBackend.engine, "jav
 assert.equal(report.platforms.ios.startupDiagnostics.dispatcherBackend, "native-cpp");
 assert.equal(report.platforms.ios.targetArchitecture, "arm64");
 assert.equal(report.platforms.ios.sourceAudit.collectedBy, "tools/native-jsc-target-evidence/collect-evidence.cjs");
+assert.equal(report.platforms.ios.sourceAudit.sourceCommit, currentHead);
 assert.equal(report.platforms.ios.packagedExecutable.path, "Payload/JsBradge.app/JsBradge");
 assert.deepEqual(report.platforms.ios.packagedExecutable.architectures, ["arm64"]);
 assert.equal(report.platforms.ios.papiDispatchSmoke.dispatcherBackend, "native-cpp");
@@ -179,6 +184,7 @@ assert.equal(report.platforms.macos.startupDiagnostics.runtimeBackend.engine, "j
 assert.equal(report.platforms.macos.startupDiagnostics.dispatcherBackend, "native-cpp");
 assert.equal(report.platforms.macos.targetArchitecture, "universal");
 assert.equal(report.platforms.macos.sourceAudit.startupLogSha256, sha256File(macosLog));
+assert.equal(report.platforms.macos.sourceAudit.sourceCommit, currentHead);
 assert.equal(report.platforms.macos.packagedExecutable.path, "JsBradge.app/Contents/MacOS/JsBradge");
 assert.deepEqual(report.platforms.macos.packagedExecutable.architectures, ["x64", "arm64"]);
 assert.equal(report.platforms.macos.papiDispatchSmoke.dispatcherBackend, "native-cpp");
@@ -218,6 +224,24 @@ const mismatchedAuditResult = childProcess.spawnSync(process.execPath, [validato
   },
 });
 assert.notEqual(mismatchedAuditResult.status, 0, "JSC validator must reject mismatched sourceAudit startupLogSha256.");
+
+const mismatchedCommitPath = path.join(tmpRoot, "mismatched-jsc-source-commit.json");
+fs.writeFileSync(mismatchedCommitPath, `${JSON.stringify({
+  ...iosEvidence,
+  sourceAudit: {
+    ...iosEvidence.sourceAudit,
+    sourceCommit: "0".repeat(40),
+  },
+}, null, 2)}\n`, "utf8");
+const mismatchedCommitResult = childProcess.spawnSync(process.execPath, [validator, mismatchedCommitPath], {
+  cwd: root,
+  encoding: "utf8",
+  env: {
+    ...process.env,
+    JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_REPORT_DIR: testReportDir,
+  },
+});
+assert.notEqual(mismatchedCommitResult.status, 0, "JSC validator must reject sourceAudit from a different commit.");
 
 const missingExecutableEvidence = { ...iosEvidence };
 delete missingExecutableEvidence.packagedExecutable;
@@ -424,6 +448,13 @@ function restoreOptionalFile(filePath, content) {
 
 function sha256File(filePath) {
   return crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
+}
+
+function gitHead() {
+  return childProcess.execFileSync("git", ["rev-parse", "HEAD"], {
+    cwd: root,
+    encoding: "utf8",
+  }).trim();
 }
 
 function writeZipFixture(filePath, entries) {

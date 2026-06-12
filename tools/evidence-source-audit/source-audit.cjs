@@ -2,6 +2,7 @@
 "use strict";
 
 const crypto = require("node:crypto");
+const childProcess = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
 
@@ -17,6 +18,7 @@ function createEvidenceSourceAudit(options) {
     artifactSha256: sha256File(artifactPath),
     startupLogSha256: sha256File(startupLogPath),
     startupLogBytes: fs.statSync(startupLogPath).size,
+    sourceCommit: resolveSourceCommit(rootDir, options.sourceCommit),
   };
 }
 
@@ -40,6 +42,11 @@ function validateEvidenceSourceAudit(evidence, evidencePath, options) {
   assertIsoTimestamp(audit.collectedAt, `${platform}.sourceAudit.collectedAt`);
   assertSha256(audit.artifactSha256, `${platform}.sourceAudit.artifactSha256`);
   assertSha256(audit.startupLogSha256, `${platform}.sourceAudit.startupLogSha256`);
+  assertGitCommit(audit.sourceCommit, `${platform}.sourceAudit.sourceCommit`);
+  const expectedSourceCommit = resolveExpectedSourceCommit(options.rootDir || process.cwd(), options.expectedSourceCommit);
+  if (audit.sourceCommit !== expectedSourceCommit) {
+    throw new Error(`${platform}.sourceAudit.sourceCommit expected ${expectedSourceCommit}.`);
+  }
   if (!Number.isInteger(audit.startupLogBytes) || audit.startupLogBytes <= 0) {
     throw new Error(`${platform}.sourceAudit.startupLogBytes must be a positive integer.`);
   }
@@ -106,6 +113,12 @@ function assertSha256(value, label) {
   }
 }
 
+function assertGitCommit(value, label) {
+  if (!/^[0-9a-f]{7,40}$/i.test(value || "")) {
+    throw new Error(`${label} must be a 7-40 character git commit hash.`);
+  }
+}
+
 function assertRequiredString(value, label) {
   if (typeof value !== "string" || value.trim() === "") {
     throw new Error(`${label} must be a non-empty string.`);
@@ -117,6 +130,21 @@ function requireString(value, label) {
     throw new Error(`${label} must be provided.`);
   }
   return value;
+}
+
+function resolveSourceCommit(rootDir, explicitSourceCommit) {
+  return String(explicitSourceCommit || process.env.JSBRADGE_SOURCE_COMMIT || currentGitCommit(rootDir)).trim();
+}
+
+function resolveExpectedSourceCommit(rootDir, explicitExpectedSourceCommit) {
+  return String(explicitExpectedSourceCommit || process.env.JSBRADGE_SOURCE_COMMIT || currentGitCommit(rootDir)).trim();
+}
+
+function currentGitCommit(rootDir) {
+  return childProcess.execFileSync("git", ["rev-parse", "HEAD"], {
+    cwd: rootDir,
+    encoding: "utf8",
+  }).trim();
 }
 
 module.exports = {

@@ -18,6 +18,7 @@ const {
 } = require(path.join(root, "tools", "commercial-final-acceptance-report", "papi-dispatch-smoke-contract.cjs"));
 const packageJson = readJson("package.json");
 const gate = path.join(root, "tools", "commercial-final-acceptance-report", "assert-final-evidence-package.cjs");
+const currentHead = gitHead();
 
 assert.equal(
   packageJson.scripts["validate:commercial-final-evidence-package"],
@@ -530,6 +531,7 @@ function sourceAudit(collector, options) {
     artifactSha256: sha256File(options.artifactPath),
     startupLogSha256: sha256File(options.startupLogPath),
     startupLogBytes: fs.statSync(options.startupLogPath).size,
+    sourceCommit: options.sourceCommit || currentHead,
   };
 }
 
@@ -570,6 +572,13 @@ function sha256File(filePath) {
 
 function sha256Buffer(buffer) {
   return crypto.createHash("sha256").update(buffer).digest("hex");
+}
+
+function gitHead() {
+  return childProcess.execFileSync("git", ["rev-parse", "HEAD"], {
+    cwd: root,
+    encoding: "utf8",
+  }).trim();
 }
 
 function writePeFixture(file, machine) {

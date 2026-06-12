@@ -21,6 +21,7 @@ const packageJson = readJson("package.json");
 const generator = path.join(root, "tools", "commercial-final-acceptance-report", "generate-commercial-final-acceptance-report.cjs");
 const reportJsonPath = ".generated-checks/commercial-final-acceptance/commercial-final-acceptance-report.json";
 const reportMarkdownPath = ".generated-checks/commercial-final-acceptance/commercial-final-acceptance-report.md";
+const currentHead = gitHead();
 
 assert.equal(
   packageJson.scripts["test:commercial-final-acceptance-report"],
@@ -662,6 +663,7 @@ function nativeTargetEvidence(options) {
       artifactSha256: sha256File(options.artifactPath),
       startupLogSha256: sha256File(options.startupLogPath),
       startupLogBytes: fs.statSync(options.startupLogPath).size,
+      sourceCommit: currentHead,
     },
   };
 }
@@ -672,6 +674,13 @@ function writeJson(filePath, value) {
 
 function sha256File(filePath) {
   return crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
+}
+
+function gitHead() {
+  return childProcess.execFileSync("git", ["rev-parse", "HEAD"], {
+    cwd: root,
+    encoding: "utf8",
+  }).trim();
 }
 
 function writeZipFixture(filePath, entries) {

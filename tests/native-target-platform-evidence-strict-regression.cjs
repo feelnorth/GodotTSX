@@ -9,6 +9,7 @@ const os = require("node:os");
 const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
+const currentHead = gitHead();
 const packageJson = readJson("package.json");
 const strictGate = path.join(root, "tools", "native-target-platform-evidence", "assert-evidence-closed.cjs");
 
@@ -139,6 +140,7 @@ function evidence(options) {
       artifactSha256: sha256File(options.artifactPath),
       startupLogSha256: sha256File(options.startupLogPath),
       startupLogBytes: fs.statSync(options.startupLogPath).size,
+      sourceCommit: currentHead,
     },
   };
 }
@@ -176,6 +178,13 @@ function writeJson(filePath, value) {
 
 function sha256File(filePath) {
   return crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
+}
+
+function gitHead() {
+  return childProcess.execFileSync("git", ["rev-parse", "HEAD"], {
+    cwd: root,
+    encoding: "utf8",
+  }).trim();
 }
 
 function writeZipFixture(filePath, entries) {

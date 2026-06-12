@@ -613,6 +613,7 @@ function createEvidenceIntakeScaffold(suggestedEnvironment) {
         "sourceAudit.artifactSha256",
         "sourceAudit.startupLogSha256",
         "sourceAudit.startupLogBytes",
+        "sourceAudit.sourceCommit",
       ],
       notes: [
         "input 顶层只放真实 evidence JSON，例如 windows.json 和 android.json。",
@@ -650,6 +651,7 @@ function createEvidenceIntakeScaffold(suggestedEnvironment) {
         "sourceAudit.artifactSha256",
         "sourceAudit.startupLogSha256",
         "sourceAudit.startupLogBytes",
+        "sourceAudit.sourceCommit",
       ],
       notes: [
         "必须来自真实 iOS 设备和 macOS 目标机启动记录。",
@@ -687,6 +689,7 @@ function createEvidenceIntakeScaffold(suggestedEnvironment) {
         "sourceAudit.artifactSha256",
         "sourceAudit.startupLogSha256",
         "sourceAudit.startupLogBytes",
+        "sourceAudit.sourceCommit",
       ],
       notes: [
         "必须来自真实 iOS 目标设备或 macOS 目标机启动记录。",

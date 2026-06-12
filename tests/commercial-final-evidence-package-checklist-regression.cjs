@@ -105,6 +105,7 @@ assert.match(v8Group.acceptanceCriterion, /ar\/ELF/);
 assert.match(v8Group.acceptanceCriterion, /lib\/arm64-v8a\/libjsbradge_runtime\.so/);
 assert.match(v8Group.acceptanceCriterion, /sourceAudit/);
 assert.match(v8Group.acceptanceCriterion, /sourceAudit\.collectorCommand/);
+assert.match(v8Group.acceptanceCriterion, /sourceAudit\.sourceCommit/);
 assert.match(v8Group.acceptanceCriterion, /node tools\/native-v8-target-evidence\/collect-evidence\.cjs/);
 
 const targetGroup = checklist.requiredEvidenceGroups.find(group => group.id === "native-target-platform-evidence");
@@ -126,6 +127,7 @@ assert.match(targetGroup.acceptanceCriterion, /\.app/);
 assert.match(targetGroup.acceptanceCriterion, /Mach-O/);
 assert.match(targetGroup.acceptanceCriterion, /sourceAudit/);
 assert.match(targetGroup.acceptanceCriterion, /sourceAudit\.collectorCommand/);
+assert.match(targetGroup.acceptanceCriterion, /sourceAudit\.sourceCommit/);
 assert.match(targetGroup.acceptanceCriterion, /node tools\/native-target-platform-evidence\/collect-evidence\.cjs/);
 
 const jscGroup = checklist.requiredEvidenceGroups.find(group => group.id === "native-jsc-target-evidence");
@@ -146,6 +148,7 @@ assert.match(jscGroup.acceptanceCriterion, /basketball-shoot/);
 assert.match(jscGroup.acceptanceCriterion, /BasketballController\.onPointerPressed/);
 assert.match(jscGroup.acceptanceCriterion, /sourceAudit/);
 assert.match(jscGroup.acceptanceCriterion, /sourceAudit\.collectorCommand/);
+assert.match(jscGroup.acceptanceCriterion, /sourceAudit\.sourceCommit/);
 assert.match(jscGroup.acceptanceCriterion, /node tools\/native-jsc-target-evidence\/collect-evidence\.cjs/);
 
 const markdown = fs.readFileSync(path.join(root, checklistMarkdownPath), "utf8");
@@ -197,6 +200,7 @@ assert.match(markdown, /node tools\/native-v8-target-evidence\/collect-evidence\
 assert.match(markdown, /node tools\/native-jsc-target-evidence\/collect-evidence\.cjs/);
 assert.match(markdown, /node tools\/native-target-platform-evidence\/collect-evidence\.cjs/);
 assert.match(markdown, /sourceAudit\.startupLogSha256/);
+assert.match(markdown, /sourceAudit\.sourceCommit/);
 assert.match(markdown, /不得声明完整最终商业级已闭合/);
 assert.match(markdown, /不表示当前已经闭合/);
 assert.doesNotMatch(markdown, /可以最终验收|demo|MVP|当前已闭合。|完整最终商业级已完成/);

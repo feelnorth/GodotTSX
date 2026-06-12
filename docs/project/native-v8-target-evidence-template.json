@@ -28,7 +28,8 @@
     "sourceAudit.collectorCommand",
     "sourceAudit.artifactSha256",
     "sourceAudit.startupLogSha256",
-    "sourceAudit.startupLogBytes"
+    "sourceAudit.startupLogBytes",
+    "sourceAudit.sourceCommit"
   ],
   "conditionalRequiredFields": {
     "whenPlatformAndroid": [
@@ -89,7 +90,8 @@
       "collectorCommand": "node tools/native-v8-target-evidence/collect-evidence.cjs --platform windows ...",
       "artifactSha256": "same-as-artifact.sha256",
       "startupLogSha256": "replace-with-real-startup-log-sha256",
-      "startupLogBytes": 1234
+      "startupLogBytes": 1234,
+      "sourceCommit": "replace-with-current-git-commit"
     }
   },
   "androidExample": {
@@ -143,7 +145,8 @@
       "collectorCommand": "node tools/native-v8-target-evidence/collect-evidence.cjs --platform android ...",
       "artifactSha256": "same-as-artifact.sha256",
       "startupLogSha256": "replace-with-real-startup-log-sha256",
-      "startupLogBytes": 1234
+      "startupLogBytes": 1234,
+      "sourceCommit": "replace-with-current-git-commit"
     }
   },
   "puertsBackendV8Example": {

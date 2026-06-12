@@ -39,7 +39,8 @@
     "sourceAudit.collectorCommand",
     "sourceAudit.artifactSha256",
     "sourceAudit.startupLogSha256",
-    "sourceAudit.startupLogBytes"
+    "sourceAudit.startupLogBytes",
+    "sourceAudit.sourceCommit"
   ],
   "iosExample": {
     "schemaVersion": 1,
@@ -97,7 +98,8 @@
       "collectorCommand": "node tools/native-target-platform-evidence/collect-evidence.cjs --platform ios ...",
       "artifactSha256": "same-as-artifact.sha256",
       "startupLogSha256": "replace-with-real-startup-log-sha256",
-      "startupLogBytes": 1234
+      "startupLogBytes": 1234,
+      "sourceCommit": "replace-with-current-git-commit"
     }
   },
   "macosExample": {
@@ -157,7 +159,8 @@
       "collectorCommand": "node tools/native-target-platform-evidence/collect-evidence.cjs --platform macos ...",
       "artifactSha256": "same-as-artifact.sha256",
       "startupLogSha256": "replace-with-real-startup-log-sha256",
-      "startupLogBytes": 1234
+      "startupLogBytes": 1234,
+      "sourceCommit": "replace-with-current-git-commit"
     }
   }
 }

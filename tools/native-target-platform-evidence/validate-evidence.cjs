@@ -151,6 +151,7 @@ function validateTemplate(template) {
     "sourceAudit.artifactSha256",
     "sourceAudit.startupLogSha256",
     "sourceAudit.startupLogBytes",
+    "sourceAudit.sourceCommit",
   ]) {
     if (!template.requiredFields.includes(field)) {
       throw new Error(`template.requiredFields 必须包含 ${field}。`);

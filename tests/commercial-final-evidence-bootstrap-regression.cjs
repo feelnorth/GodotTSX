@@ -297,6 +297,7 @@ assert.ok(
   "V8 scaffold must show the exact collector command prefix.",
 );
 assert.ok(v8Scaffold.requiredSignals.includes("sourceAudit.startupLogSha256"));
+assert.ok(v8Scaffold.requiredSignals.includes("sourceAudit.sourceCommit"));
 for (const id of [
   "native-v8-target-evidence",
   "native-jsc-target-evidence",
@@ -307,6 +308,7 @@ for (const id of [
   assert.ok(scaffold.requiredSignals.includes("sourceAudit.collectorCommand"), `${id} must require exact collector command source audit.`);
   assert.ok(scaffold.requiredSignals.includes("sourceAudit.artifactSha256"), `${id} must require artifact source audit.`);
   assert.ok(scaffold.requiredSignals.includes("sourceAudit.startupLogSha256"), `${id} must require startup log source audit.`);
+  assert.ok(scaffold.requiredSignals.includes("sourceAudit.sourceCommit"), `${id} must require source commit audit.`);
 }
 for (const id of [
   "native-jsc-target-evidence",
@@ -338,6 +340,7 @@ assert.match(v8Readme, /sourceAudit\.collectedBy/);
 assert.match(v8Readme, /sourceAudit\.collectorCommand/);
 assert.match(v8Readme, /node tools\/native-v8-target-evidence\/collect-evidence\.cjs/);
 assert.match(v8Readme, /sourceAudit\.startupLogSha256/);
+assert.match(v8Readme, /sourceAudit\.sourceCommit/);
 assert.equal(v8Manifest.schemaVersion, 1);
 assert.equal(v8Manifest.templateOnly, true);
 assert.equal(v8Manifest.inputEnv, "JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR");
@@ -349,6 +352,7 @@ assert.ok(
   "V8 intake manifest must show the exact collector command prefix.",
 );
 assert.ok(v8Manifest.requiredSignals.includes("sourceAudit.startupLogSha256"));
+assert.ok(v8Manifest.requiredSignals.includes("sourceAudit.sourceCommit"));
 for (const group of report.evidenceIntakeScaffold.groups) {
   assert.ok(fs.existsSync(group.readmePath), `${group.id} README must exist.`);
   assert.ok(fs.existsSync(group.manifestPath), `${group.id} intake manifest must exist.`);

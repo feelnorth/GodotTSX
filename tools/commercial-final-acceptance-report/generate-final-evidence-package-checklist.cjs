@@ -139,7 +139,7 @@ function createChecklist() {
 }
 
 function addSourceAuditRequirements(model) {
-  const sourceAuditRequirement = "evidence JSON 必须包含 sourceAudit.collectedBy、sourceAudit.artifactSha256、sourceAudit.startupLogSha256 和 sourceAudit.startupLogBytes，且验证器会用 artifact 与启动日志重新计算 hash。";
+  const sourceAuditRequirement = "evidence JSON 必须包含 sourceAudit.collectedBy、sourceAudit.artifactSha256、sourceAudit.startupLogSha256、sourceAudit.startupLogBytes 和 sourceAudit.sourceCommit，且验证器会用 artifact、启动日志和当前提交重新校验证据。";
   const collectorCommands = {
     "native-v8-target-evidence": "tools/native-v8-target-evidence/collect-evidence.cjs",
     "native-jsc-target-evidence": "tools/native-jsc-target-evidence/collect-evidence.cjs",
