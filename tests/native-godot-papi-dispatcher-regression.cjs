@@ -29,6 +29,7 @@ const variantCodecSource = read("native/jsbradge_runtime/core/native_godot_varia
 const runtimeHeader = read("native/jsbradge_runtime/core/jsbradge_runtime.h");
 const runtimeSource = read("native/jsbradge_runtime/core/jsbradge_runtime.cpp");
 const runtimeSources = read("native/jsbradge_runtime/build/scons/runtime_sources.py");
+const nativeHeadlessValidation = read("godot-js-bridge-demo/tests/headless_native_godot_papi_dispatcher_validation.gd");
 const packageJson = JSON.parse(read("package.json"));
 
 assert.match(dispatcherHeader, /class NativeGodotPapiDispatcher/);
@@ -139,10 +140,21 @@ for (const operation of [
   "papi.scene.change_to_file",
   "papi.scene.reload_current",
   "papi.singleton.get",
+  "papi.signal.connect",
+  "papi.signal.disconnect",
 ]) {
   assert.match(dispatcherSource, new RegExp(operation.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")), `missing native op ${operation}`);
   assert.match(dispatcherSource, operationRoutePattern(operation), `native op must be routed by dispatcher: ${operation}`);
 }
+
+assert.match(dispatcherHeader, /dispatch_signal_connect/, "native dispatcher must expose signal connect handler");
+assert.match(dispatcherHeader, /dispatch_signal_disconnect/, "native dispatcher must expose signal disconnect handler");
+assert.match(dispatcherSource, /NativeGodotPapiDispatcher::dispatch_signal_connect/, "native dispatcher must implement signal connect");
+assert.match(dispatcherSource, /NativeGodotPapiDispatcher::dispatch_signal_disconnect/, "native dispatcher must implement signal disconnect");
+assert.match(dispatcherSource, /has_signal\s*\(\s*StringName\s*\(\s*signal_name\s*\)\s*\)/, "native signal connect must validate target signal existence");
+assert.match(dispatcherSource, /is_connected\s*\(\s*StringName\s*\(\s*signal_name\s*\)\s*,\s*callable\s*\)/, "native signal connect must avoid duplicate connections");
+assert.match(dispatcherSource, /connect\s*\(\s*StringName\s*\(\s*signal_name\s*\)\s*,\s*callable\s*\)/, "native signal connect must call Godot Object.connect");
+assert.match(dispatcherSource, /disconnect\s*\(\s*StringName\s*\(\s*signal_name\s*\)\s*,\s*callable\s*\)/, "native signal disconnect must call Godot Object.disconnect");
 
 assert.match(runtimeHeader, /NativeGodotPapiDispatcher/);
 assert.match(runtimeSource, /dispatcher_backend/);
@@ -150,6 +162,15 @@ assert.match(runtimeSource, /native-cpp/);
 assert.match(runtimeSource, /native_papi_dispatcher\.dispatch_api_call\(op, params\)/);
 assert.match(runtimeSource, /dispatcherBackend/);
 assert.match(runtimeSource, /dispatcherStats/);
+assert.match(runtimeHeader, /record_api_signal/, "runtime must record native signal events for TS callbacks");
+assert.match(runtimeSource, /__jsbradgeNativeReceiveGodotEvent/, "runtime bootstrap must expose native signal event receiver");
+assert.match(runtimeSource, /JsBradgeRuntime::record_api_signal/, "runtime must implement native signal event recording");
+assert.match(runtimeSource, /JsBradgeRuntime::_on_api_signal_0/, "runtime must expose zero-argument native signal callback");
+assert.match(runtimeSource, /JsBradgeRuntime::_on_api_signal_4/, "runtime must expose four-argument native signal callback");
+assert.match(nativeHeadlessValidation, /"papi\.signal\.connect"/, "native headless validation must exercise signal connect");
+assert.match(nativeHeadlessValidation, /"papi\.signal\.disconnect"/, "native headless validation must exercise signal disconnect");
+assert.match(nativeHeadlessValidation, /"godot\.signal"/, "native headless validation must assert Godot signal event delivery");
+assert.match(nativeHeadlessValidation, /callback_native_pressed/, "native headless validation must assert signal callback identity");
 
 for (const legacyBridgePattern of [
   /resolve_bridge_runtime\s*\(/,

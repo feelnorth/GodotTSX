@@ -24,6 +24,8 @@
 - `papi.scene.change_to_file`
 - `papi.scene.reload_current`
 - `papi.singleton.get`
+- `papi.signal.connect`
+- `papi.signal.disconnect`
 
 ## 商业边界
 

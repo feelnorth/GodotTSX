@@ -5,6 +5,7 @@
 
 #include <godot_cpp/classes/node.hpp>
 #include <godot_cpp/classes/input_event.hpp>
+#include <godot_cpp/variant/callable.hpp>
 #include <godot_cpp/classes/scene_tree.hpp>
 #include <godot_cpp/variant/dictionary.hpp>
 #include <godot_cpp/variant/string.hpp>
@@ -41,6 +42,7 @@ private:
   Dictionary input_key_up_events;
   Dictionary input_touches;
   Dictionary input_touch_positions;
+  Dictionary signal_callbacks;
   Vector2 input_mouse_position;
   int64_t input_touch_start_edges = 0;
 
@@ -54,6 +56,8 @@ private:
   bool consume_input_edge(Dictionary &edges, int64_t key);
   int64_t consume_touch_count();
   Array get_touch_positions() const;
+  int64_t get_signal_argument_count(Object *target, const String &signal_name) const;
+  Callable make_signal_callable(int64_t arg_count, const String &callback_id, const String &signal_name) const;
   Dictionary dispatch_input_call(const String &method_name, const Array &args);
   Dictionary dispatch_node_get(const Dictionary &params);
   Dictionary dispatch_node_get_child(const Dictionary &params);
@@ -70,6 +74,8 @@ private:
   Dictionary dispatch_scene_change_to_file(const Dictionary &params);
   Dictionary dispatch_scene_reload_current(const Dictionary &params);
   Dictionary dispatch_singleton_get(const Dictionary &params);
+  Dictionary dispatch_signal_connect(const Dictionary &params);
+  Dictionary dispatch_signal_disconnect(const Dictionary &params);
 };
 
 } // namespace godot

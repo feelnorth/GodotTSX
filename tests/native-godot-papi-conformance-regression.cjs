@@ -32,6 +32,8 @@ for (const operation of [
   "papi.scene.change_to_file",
   "papi.scene.reload_current",
   "papi.singleton.get",
+  "papi.signal.connect",
+  "papi.signal.disconnect",
 ]) {
   assert.match(doc, literalPattern(operation), `conformance doc missing ${operation}`);
 }

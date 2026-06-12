@@ -131,6 +131,10 @@ Dictionary NativeGodotPapiDispatcher::dispatch_api_call(const String &op, const 
     result = dispatch_scene_reload_current(params);
   } else if (op == "papi.singleton.get") {
     result = dispatch_singleton_get(params);
+  } else if (op == "papi.signal.connect") {
+    result = dispatch_signal_connect(params);
+  } else if (op == "papi.signal.disconnect") {
+    result = dispatch_signal_disconnect(params);
   } else {
     result = fail(op, "native_papi_unknown_op", "Unsupported native PAPI operation.");
   }
@@ -176,6 +180,7 @@ void NativeGodotPapiDispatcher::clear() {
   input_key_up_events.clear();
   input_touches.clear();
   input_touch_positions.clear();
+  signal_callbacks.clear();
   input_mouse_position = Vector2();
   input_touch_start_edges = 0;
 }
@@ -308,6 +313,33 @@ Array NativeGodotPapiDispatcher::get_touch_positions() const {
   return positions;
 }
 
+int64_t NativeGodotPapiDispatcher::get_signal_argument_count(Object *target, const String &signal_name) const {
+  if (target == nullptr || signal_name.is_empty()) {
+    return 0;
+  }
+
+  const TypedArray<Dictionary> signal_list = target->get_signal_list();
+  for (int64_t index = 0; index < signal_list.size(); index += 1) {
+    const Dictionary signal_info = signal_list[index];
+    if (String(signal_info.get("name", "")) != signal_name) {
+      continue;
+    }
+    const Variant args = signal_info.get("args", Array());
+    return args.get_type() == Variant::ARRAY ? int64_t(Array(args).size()) : 0;
+  }
+  return 0;
+}
+
+Callable NativeGodotPapiDispatcher::make_signal_callable(int64_t arg_count, const String &callback_id, const String &signal_name) const {
+  if (owner == nullptr) {
+    return Callable();
+  }
+
+  const int64_t clamped_arg_count = arg_count < 0 ? 0 : (arg_count > 4 ? 4 : arg_count);
+  const StringName method_name = StringName(String("_on_api_signal_") + String::num_int64(clamped_arg_count));
+  return Callable(owner, method_name).bind(callback_id, signal_name);
+}
+
 Dictionary NativeGodotPapiDispatcher::dispatch_input_call(const String &method_name, const Array &args) {
   if (method_name == "get_mouse_button_down") {
     if (args.size() < 1) {
@@ -373,6 +405,114 @@ Dictionary NativeGodotPapiDispatcher::dispatch_input_call(const String &method_n
   Dictionary result;
   result["handled"] = false;
   return result;
+}
+
+Dictionary NativeGodotPapiDispatcher::dispatch_signal_connect(const Dictionary &params) {
+  Object *target = resolve_object_param(params, "target", "handle");
+  if (target == nullptr) {
+    return fail("papi.signal.connect", "object_handle_not_found", "Target object is not valid.", make_error_context("papi.signal.connect", params));
+  }
+
+  const String signal_name = string_param(params, "signalName", string_param(params, "signal"));
+  if (signal_name.is_empty()) {
+    return fail("papi.signal.connect", "missing_signal_name", "Signal name is required.", make_error_context("papi.signal.connect", params, target));
+  }
+  if (!target->has_signal(StringName(signal_name))) {
+    return fail("papi.signal.connect", "signal_not_found", "Signal was not found on the target object.", make_error_context("papi.signal.connect", params, target));
+  }
+
+  const String callback_id = string_param(params, "callbackId");
+  Callable callable;
+  const Variant callable_value = params.get("callable", Variant());
+  if (callable_value.get_type() != Variant::NIL) {
+    const Variant decoded_callable = variant_codec.decode_variant(callable_value);
+    if (decoded_callable.get_type() == Variant::CALLABLE) {
+      callable = Callable(decoded_callable);
+    }
+  }
+
+  const int64_t arg_count = get_signal_argument_count(target, signal_name);
+  if (callable.is_null()) {
+    if (callback_id.is_empty()) {
+      return fail("papi.signal.connect", "missing_signal_callback", "Signal connection requires callbackId or callable.", make_error_context("papi.signal.connect", params, target));
+    }
+    callable = make_signal_callable(arg_count, callback_id, signal_name);
+  }
+  if (callable.is_null()) {
+    return fail("papi.signal.connect", "signal_callable_unavailable", "Native signal callable is not available.", make_error_context("papi.signal.connect", params, target));
+  }
+
+  if (!target->is_connected(StringName(signal_name), callable)) {
+    const Error error = target->connect(StringName(signal_name), callable);
+    if (error != OK) {
+      Dictionary context = make_error_context("papi.signal.connect", params, target);
+      context["godotError"] = static_cast<int64_t>(error);
+      return fail("papi.signal.connect", "signal_connect_failed", "Object.connect failed.", context);
+    }
+  }
+
+  if (!callback_id.is_empty()) {
+    Dictionary registration;
+    registration["target"] = get_handle_param(params, "target", "handle");
+    registration["signalName"] = signal_name;
+    registration["callbackId"] = callback_id;
+    registration["callable"] = callable;
+    registration["argCount"] = arg_count;
+    signal_callbacks[callback_id] = registration;
+  }
+
+  Dictionary value;
+  value["callbackId"] = callback_id;
+  value["signalName"] = signal_name;
+  value["connected"] = true;
+  return ok("papi.signal.connect", value);
+}
+
+Dictionary NativeGodotPapiDispatcher::dispatch_signal_disconnect(const Dictionary &params) {
+  Object *target = resolve_object_param(params, "target", "handle");
+  if (target == nullptr) {
+    return fail("papi.signal.disconnect", "object_handle_not_found", "Target object is not valid.", make_error_context("papi.signal.disconnect", params));
+  }
+
+  const String signal_name = string_param(params, "signalName", string_param(params, "signal"));
+  if (signal_name.is_empty()) {
+    return fail("papi.signal.disconnect", "missing_signal_name", "Signal name is required.", make_error_context("papi.signal.disconnect", params, target));
+  }
+
+  const String callback_id = string_param(params, "callbackId");
+  Callable callable;
+  if (!callback_id.is_empty() && signal_callbacks.has(callback_id)) {
+    const Dictionary registration = signal_callbacks[callback_id];
+    const Variant registered_callable = registration.get("callable", Variant());
+    if (registered_callable.get_type() == Variant::CALLABLE) {
+      callable = Callable(registered_callable);
+    }
+  }
+
+  const Variant callable_value = params.get("callable", Variant());
+  if (callable.is_null() && callable_value.get_type() != Variant::NIL) {
+    const Variant decoded_callable = variant_codec.decode_variant(callable_value);
+    if (decoded_callable.get_type() == Variant::CALLABLE) {
+      callable = Callable(decoded_callable);
+    }
+  }
+
+  if (callable.is_null()) {
+    const int64_t arg_count = get_signal_argument_count(target, signal_name);
+    callable = make_signal_callable(arg_count, callback_id, signal_name);
+  }
+  if (!callable.is_null() && target->has_signal(StringName(signal_name)) && target->is_connected(StringName(signal_name), callable)) {
+    target->disconnect(StringName(signal_name), callable);
+  }
+  if (!callback_id.is_empty()) {
+    signal_callbacks.erase(callback_id);
+  }
+
+  Dictionary value;
+  value["callbackId"] = callback_id;
+  value["signalName"] = signal_name;
+  value["connected"] = false;
+  return ok("papi.signal.disconnect", value);
 }
 
 Dictionary NativeGodotPapiDispatcher::dispatch_node_get(const Dictionary &params) {

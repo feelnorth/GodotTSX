@@ -212,6 +212,11 @@ void JsBradgeRuntime::_bind_methods() {
   ClassDB::bind_method(D_METHOD("dispatch_api_call", "op", "params"), &JsBradgeRuntime::dispatch_api_call);
   ClassDB::bind_method(D_METHOD("prepare_papi_dispatcher", "options"), &JsBradgeRuntime::prepare_papi_dispatcher);
   ClassDB::bind_method(D_METHOD("register_external_object", "handle", "object", "type_hint"), &JsBradgeRuntime::register_external_object, DEFVAL(String()));
+  ClassDB::bind_method(D_METHOD("_on_api_signal_0", "callback_id", "signal_name"), &JsBradgeRuntime::_on_api_signal_0);
+  ClassDB::bind_method(D_METHOD("_on_api_signal_1", "arg0", "callback_id", "signal_name"), &JsBradgeRuntime::_on_api_signal_1);
+  ClassDB::bind_method(D_METHOD("_on_api_signal_2", "arg0", "arg1", "callback_id", "signal_name"), &JsBradgeRuntime::_on_api_signal_2);
+  ClassDB::bind_method(D_METHOD("_on_api_signal_3", "arg0", "arg1", "arg2", "callback_id", "signal_name"), &JsBradgeRuntime::_on_api_signal_3);
+  ClassDB::bind_method(D_METHOD("_on_api_signal_4", "arg0", "arg1", "arg2", "arg3", "callback_id", "signal_name"), &JsBradgeRuntime::_on_api_signal_4);
   ClassDB::bind_method(
       D_METHOD("record_commercial_script_diagnostic", "diagnostic"),
       &JsBradgeRuntime::record_commercial_script_diagnostic);
@@ -273,6 +278,61 @@ void JsBradgeRuntime::prepare_papi_dispatcher(const Dictionary &options) {
 
 Dictionary JsBradgeRuntime::register_external_object(const String &handle, Object *object, const String &type_hint) {
   return native_papi_dispatcher.register_external_object(handle, object, type_hint);
+}
+
+void JsBradgeRuntime::record_api_signal(const String &callback_id, const String &signal_name, const Array &args) {
+  Dictionary payload;
+  payload["callbackId"] = callback_id;
+  payload["signalName"] = signal_name;
+  payload["args"] = args.duplicate(true);
+
+  Dictionary event;
+  event["type"] = "godot.signal";
+  event["payload"] = payload;
+  event["timestampUnixMs"] = int64_t(Time::get_singleton() != nullptr ? Time::get_singleton()->get_ticks_msec() : 0);
+  recent_events.push_back(event.duplicate(true));
+  while (recent_events.size() > 200) {
+    recent_events.remove_at(0);
+  }
+
+  if (initialized && bundle_loaded) {
+    runtime_backend().call_function("__jsbradgeNativeReceiveGodotEvent", event);
+    collect_console_entries();
+  }
+}
+
+void JsBradgeRuntime::_on_api_signal_0(const String &callback_id, const String &signal_name) {
+  record_api_signal(callback_id, signal_name, Array());
+}
+
+void JsBradgeRuntime::_on_api_signal_1(const Variant &arg0, const String &callback_id, const String &signal_name) {
+  Array args;
+  args.push_back(arg0);
+  record_api_signal(callback_id, signal_name, args);
+}
+
+void JsBradgeRuntime::_on_api_signal_2(const Variant &arg0, const Variant &arg1, const String &callback_id, const String &signal_name) {
+  Array args;
+  args.push_back(arg0);
+  args.push_back(arg1);
+  record_api_signal(callback_id, signal_name, args);
+}
+
+void JsBradgeRuntime::_on_api_signal_3(const Variant &arg0, const Variant &arg1, const Variant &arg2, const String &callback_id, const String &signal_name) {
+  Array args;
+  args.push_back(arg0);
+  args.push_back(arg1);
+  args.push_back(arg2);
+  record_api_signal(callback_id, signal_name, args);
+}
+
+void JsBradgeRuntime::_on_api_signal_4(const Variant &arg0, const Variant &arg1, const Variant &arg2, const Variant &arg3, const String &callback_id, const String &signal_name) {
+  Array args;
+  args.push_back(arg0);
+  args.push_back(arg1);
+  args.push_back(arg2);
+  args.push_back(arg3);
+  record_api_signal(callback_id, signal_name, args);
 }
 
 void JsBradgeRuntime::_input(const Ref<InputEvent> &event) {
@@ -445,6 +505,15 @@ Dictionary JsBradgeRuntime::load_bundle_manifest(const Dictionary &manifest) {
   jsbradge_native_trace("load_bundle_manifest:evaluate-bootstrap-after");
   const String puerts_host_bootstrap =
       "globalThis.__jsbradgeNativeRecordedEvents = globalThis.__jsbradgeNativeRecordedEvents || [];"
+      "globalThis.__jsbradgeNativeReceiveGodotEvent = globalThis.__jsbradgeNativeReceiveGodotEvent || function(event) {"
+      "  globalThis.__jsbradgeNativeRecordedEvents.push(event);"
+      "  const host = globalThis.__jsbradgeNativeBehaviourHost;"
+      "  if (host && typeof host.receiveEvent === 'function') return host.receiveEvent(event);"
+      "  if (host && host.apiClient && typeof host.apiClient.handleSignalEvent === 'function' && event && event.type === 'godot.signal') {"
+      "    return host.apiClient.handleSignalEvent(event.payload || {});"
+      "  }"
+      "  return { ok:true, stored:true };"
+      "};"
       "globalThis.__jsbradgeNativeTimers = globalThis.__jsbradgeNativeTimers || { nextId: 1, callbacks: {} };"
       "globalThis.__jsbradgeNativeBridgeCallJson = globalThis.__jsbradgeNativeBridgeCallJson || function() {"
       "  return { ok:false, errorCode:'native_bridge_callback_missing', message:'Native bridge callback is not installed.' };"

@@ -11,6 +11,7 @@
 #include <godot_cpp/variant/array.hpp>
 #include <godot_cpp/variant/dictionary.hpp>
 #include <godot_cpp/variant/string.hpp>
+#include <godot_cpp/variant/variant.hpp>
 
 namespace godot {
 
@@ -56,6 +57,12 @@ public:
   void dispose_runtime();
   void prepare_papi_dispatcher(const Dictionary &options);
   Dictionary register_external_object(const String &handle, Object *object, const String &type_hint = String());
+  void record_api_signal(const String &callback_id, const String &signal_name, const Array &args);
+  void _on_api_signal_0(const String &callback_id, const String &signal_name);
+  void _on_api_signal_1(const Variant &arg0, const String &callback_id, const String &signal_name);
+  void _on_api_signal_2(const Variant &arg0, const Variant &arg1, const String &callback_id, const String &signal_name);
+  void _on_api_signal_3(const Variant &arg0, const Variant &arg1, const Variant &arg2, const String &callback_id, const String &signal_name);
+  void _on_api_signal_4(const Variant &arg0, const Variant &arg1, const Variant &arg2, const Variant &arg3, const String &callback_id, const String &signal_name);
   void _input(const Ref<InputEvent> &event) override;
   Dictionary dispatch_api_call(const String &op, const Dictionary &params) override;
 
