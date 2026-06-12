@@ -34,6 +34,14 @@ const checkResult = childProcess.spawnSync(process.execPath, [generator, "--chec
   encoding: "utf8",
 });
 assert.equal(checkResult.status, 0, checkResult.stderr || checkResult.stdout);
+assert.match(checkResult.stdout, /最终商业证据包清单已是最新。/);
+assert.doesNotMatch(checkResult.stdout, /Commercial final evidence package checklist/i);
+
+const generatorSource = fs.readFileSync(generator, "utf8");
+assert.match(generatorSource, /已生成最终商业证据包清单/);
+assert.match(generatorSource, /缺少最终商业证据包清单/);
+assert.match(generatorSource, /最终商业证据包清单不是最新/);
+assert.doesNotMatch(generatorSource, /Commercial final evidence package checklist/i);
 
 const checklist = readJson(checklistJsonPath);
 assert.equal(checklist.schemaVersion, 1);
@@ -161,6 +169,11 @@ assert.match(markdown, /current-baseline-manual-recheck/);
 assert.match(markdown, /native-runtime-backend-dependencies/);
 assert.match(markdown, /可选输入/);
 assert.match(markdown, /JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_REPORT_DIR/);
+assert.match(
+  markdown,
+  /\| `native-runtime-backend-dependencies` \| windows, android, ios, macos \| - \|/,
+  "无必填输入的最终证据组必须用 - 明确展示，不能留空。",
+);
 assert.match(markdown, /native-runtime-backend-implementation/);
 assert.match(markdown, /npm run validate:native-runtime-backend-implementation-closed/);
 assert.match(markdown, /native-v8-target-evidence/);
@@ -205,9 +218,10 @@ assert.match(markdown, /sourceAudit\.sourceCommit/);
 assert.match(markdown, /不得声明完整最终商业级已闭合/);
 assert.match(markdown, /不表示当前已经闭合/);
 assert.doesNotMatch(markdown, /可以最终验收|demo|MVP|当前已闭合。|完整最终商业级已完成/);
+assert.doesNotMatch(markdown, /\|[^|\r\n]*\|  \|/m, "final evidence package checklist tables must not render blank required-input cells.");
 assert.doesNotMatch(markdown, /\| \|$/m, "final evidence package checklist tables must not render trailing empty columns.");
 
-console.log("Commercial final evidence package checklist regression passed.");
+console.log("最终商业证据包清单回归门禁通过。");
 
 function readJson(relativePath) {
   return JSON.parse(fs.readFileSync(path.join(root, relativePath), "utf8"));

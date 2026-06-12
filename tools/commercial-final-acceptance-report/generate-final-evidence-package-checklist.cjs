@@ -17,12 +17,12 @@ const markdown = renderMarkdown(checklist);
 if (process.argv.includes("--check")) {
   assertFresh(outputJsonPath, json);
   assertFresh(outputMarkdownPath, markdown);
-  console.log("Commercial final evidence package checklist is up to date.");
+  console.log("最终商业证据包清单已是最新。");
 } else {
   fs.writeFileSync(outputJsonPath, json, "utf8");
   fs.writeFileSync(outputMarkdownPath, markdown, "utf8");
-  console.log(`Commercial final evidence package checklist generated: ${path.relative(root, outputJsonPath)}`);
-  console.log(`Commercial final evidence package checklist generated: ${path.relative(root, outputMarkdownPath)}`);
+  console.log(`已生成最终商业证据包清单：${path.relative(root, outputJsonPath)}`);
+  console.log(`已生成最终商业证据包清单：${path.relative(root, outputMarkdownPath)}`);
 }
 
 function createChecklist() {
@@ -187,7 +187,7 @@ function renderMarkdown(model) {
     ...model.requiredEvidenceGroups.map(group => [
       `| \`${group.id}\``,
       group.requiredPlatforms.join(", "),
-      group.requiredInputs.map(input => `\`${input}\``).join("<br>"),
+      group.requiredInputs.map(input => `\`${input}\``).join("<br>") || "-",
       (group.optionalInputs || []).map(input => `\`${input}\``).join("<br>") || "-",
       group.requiredCommands.map(command => `\`${command}\``).join("<br>"),
       `\`${group.strictClosureCommand}\``,
@@ -205,10 +205,10 @@ function renderMarkdown(model) {
 
 function assertFresh(filePath, expected) {
   if (!fs.existsSync(filePath)) {
-    throw new Error(`Commercial final evidence package checklist is missing: ${path.relative(root, filePath)}`);
+    throw new Error(`缺少最终商业证据包清单：${path.relative(root, filePath)}`);
   }
   const actual = fs.readFileSync(filePath, "utf8");
   if (actual !== expected) {
-    throw new Error(`Commercial final evidence package checklist is stale: ${path.relative(root, filePath)}`);
+    throw new Error(`最终商业证据包清单不是最新：${path.relative(root, filePath)}`);
   }
 }
