@@ -22,6 +22,14 @@ assert.equal(
   "node tools/commercial-final-acceptance-report/generate-final-blocker-diagnostics.cjs && node tools/commercial-final-acceptance-report/generate-final-blocker-diagnostics.cjs --check && node tests/commercial-final-blocker-diagnostics-regression.cjs",
 );
 assert.ok(fs.existsSync(reporter), "commercial final blocker diagnostics reporter must exist.");
+const reporterSource = fs.readFileSync(reporter, "utf8");
+assert.match(reporterSource, /最终商业阻断诊断已是最新/);
+assert.match(reporterSource, /已生成最终商业阻断诊断/);
+assert.match(reporterSource, /缺少最终商业阻断诊断/);
+assert.match(reporterSource, /最终商业阻断诊断不是最新/);
+assert.match(reporterSource, /最终商业验收报告生成失败/);
+assert.doesNotMatch(reporterSource, /Commercial final blocker diagnostics/i);
+assert.doesNotMatch(reporterSource, /Commercial final acceptance report generation failed/i);
 
 const result = childProcess.spawnSync(process.execPath, [reporter], {
   cwd: root,
@@ -55,8 +63,8 @@ for (const blocker of report.blockers) {
 }
 
 assertBlocker(report, "native-jsc-target-evidence", [
-  "iOS JavaScriptCore target launch log",
-  "macOS JavaScriptCore target launch log",
+  "iOS JavaScriptCore 目标启动日志",
+  "macOS JavaScriptCore 目标启动日志",
   "runtimeBackend=javascriptcore",
   "dispatcherBackend=native-cpp",
   "PAPI dispatch smoke",
@@ -70,8 +78,8 @@ assertBlocker(report, "native-jsc-target-evidence", [
   "npm run collect:native-jsc-macos-target-evidence",
 ]);
 assertBlocker(report, "native-target-platform-evidence", [
-  "iOS physical-device target evidence",
-  "macOS target-machine evidence",
+  "iOS 真机目标证据",
+  "macOS 目标机器证据",
   "runtimeBackend=quickjs-ng",
   "runtimeKind=embedded-js",
   "dispatcherBackend=native-cpp",
@@ -111,8 +119,10 @@ const checkResult = childProcess.spawnSync(process.execPath, [reporter, "--check
   encoding: "utf8",
 });
 assert.equal(checkResult.status, 0, checkResult.stderr || checkResult.stdout);
+assert.match(checkResult.stdout, /最终商业阻断诊断已是最新。/);
+assert.doesNotMatch(checkResult.stdout, /Commercial final blocker diagnostics/i);
 
-console.log("Commercial final blocker diagnostics regression passed.");
+console.log("最终商业阻断诊断回归门禁通过。");
 
 function assertBlocker(report, id, missingFragments, commandFragments) {
   const blocker = report.blockers.find(item => item.id === id);

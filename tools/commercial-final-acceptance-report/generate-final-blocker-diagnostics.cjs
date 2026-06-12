@@ -29,7 +29,7 @@ function main() {
     if (process.argv.includes("--check")) {
       assertFresh(outputJsonPath, json);
       assertFresh(outputMarkdownPath, markdown);
-      console.log("Commercial final blocker diagnostics is up to date.");
+      console.log("最终商业阻断诊断已是最新。");
       return;
     }
 
@@ -54,7 +54,7 @@ function refreshFinalAcceptanceReport() {
   if (result.stderr) process.stderr.write(result.stderr);
   if (result.error) throw result.error;
   if (result.status !== 0) {
-    throw new Error("Commercial final acceptance report generation failed.");
+    throw new Error("最终商业验收报告生成失败。");
   }
 }
 
@@ -105,11 +105,11 @@ function createImplementationBlocker(finalReport) {
   const v8 = report?.engines?.v8;
   const jsc = report?.engines?.javascriptcore;
   if (v8?.commercialImplementationReady !== true) {
-    missing.push(`V8 debug hook wiring：需要真实接通 enable_debug_hook、breakpoint 和 step 调试链路；当前缺失 ${formatMissingEvidence(v8)}。`);
+    missing.push(`V8 调试钩子接线：需要真实接通 enable_debug_hook、breakpoint 和 step 调试链路；当前缺失 ${formatMissingEvidence(v8)}。`);
     nextCommands.push("npm run test:native-v8-runtime");
   }
   if (jsc?.commercialImplementationReady !== true) {
-    missing.push(`JavaScriptCore debug hook wiring：需要真实接通 enable_debug_hook、breakpoint 和 step 调试链路；当前缺失 ${formatMissingEvidence(jsc)}。`);
+    missing.push(`JavaScriptCore 调试钩子接线：需要真实接通 enable_debug_hook、breakpoint 和 step 调试链路；当前缺失 ${formatMissingEvidence(jsc)}。`);
     nextCommands.push("npm run test:native-javascriptcore-runtime");
   }
   return {
@@ -160,10 +160,10 @@ function createV8TargetBlocker(finalReport) {
   const androidV8Staging = createAndroidV8StagingDiagnostics(finalReport.nativeRuntimeVariantStagingReport?.platforms?.android);
   const missing = [];
   if (report?.platforms?.windows?.closed !== true) {
-    missing.push("Windows V8 target launch log：需要 runtimeBackend=v8、runtimeKind=embedded-js、TS dispatch smoke 和 x64 runtime artifact。");
+    missing.push("Windows V8 目标启动日志：需要 runtimeBackend=v8、runtimeKind=embedded-js、TS dispatch smoke 和 x64 runtime artifact。");
   }
   if (report?.platforms?.android?.closed !== true) {
-    missing.push("Android V8 target launch log：需要 runtimeBackend=v8、runtimeKind=embedded-js、TS dispatch smoke、arm64-v8a runtime artifact，且 APK 内包含 lib/arm64-v8a/libjsbradge_runtime.so。");
+    missing.push("Android V8 目标启动日志：需要 runtimeBackend=v8、runtimeKind=embedded-js、TS dispatch smoke、arm64-v8a runtime artifact，且 APK 内包含 lib/arm64-v8a/libjsbradge_runtime.so。");
   }
   missing.push(renderTsDispatchSmokeRequirement());
   missing.push(targetEvidenceSourceAuditRequirement);
@@ -202,9 +202,9 @@ function createAndroidV8StagingDiagnostics(android) {
 
 function createAndroidV8ResolvedEvidence(staging) {
   return [
-    `Android V8 staging ready=${staging.stagingProjectReady === true}`,
-    `APK runtime entry: ${staging.apkRuntimeEntry.path}, exists=${staging.apkRuntimeEntry.exists === true}, sha256=${staging.apkRuntimeEntry.sha256 || "-"}, matchesRuntimeArtifact=${staging.apkRuntimeEntry.matchesRuntimeArtifact === true}`,
-    `Android V8 staging remainingEvidence=${staging.remainingEvidence.join(", ")}`,
+    `Android V8 装配项目就绪=${staging.stagingProjectReady === true}`,
+    `APK runtime entry：${staging.apkRuntimeEntry.path}，exists=${staging.apkRuntimeEntry.exists === true}，sha256=${staging.apkRuntimeEntry.sha256 || "-"}，matchesRuntimeArtifact=${staging.apkRuntimeEntry.matchesRuntimeArtifact === true}`,
+    `Android V8 装配剩余证据=${staging.remainingEvidence.join(", ")}`,
   ];
 }
 
@@ -212,10 +212,10 @@ function createJscTargetBlocker(finalReport) {
   const report = finalReport.nativeJscTargetEvidenceReport;
   const missing = [];
   if (report?.platforms?.ios?.closed !== true) {
-    missing.push("iOS JavaScriptCore target launch log：需要真机启动记录、runtimeBackend=javascriptcore、runtimeKind=embedded-js、dispatcherBackend=native-cpp、TS dispatch smoke 和 PAPI dispatch smoke。");
+    missing.push("iOS JavaScriptCore 目标启动日志：需要真机启动记录、runtimeBackend=javascriptcore、runtimeKind=embedded-js、dispatcherBackend=native-cpp、TS dispatch smoke 和 PAPI dispatch smoke。");
   }
   if (report?.platforms?.macos?.closed !== true) {
-    missing.push("macOS JavaScriptCore target launch log：需要目标机器启动记录、runtimeBackend=javascriptcore、runtimeKind=embedded-js、dispatcherBackend=native-cpp、TS dispatch smoke 和 PAPI dispatch smoke。");
+    missing.push("macOS JavaScriptCore 目标启动日志：需要目标机器启动记录、runtimeBackend=javascriptcore、runtimeKind=embedded-js、dispatcherBackend=native-cpp、TS dispatch smoke 和 PAPI dispatch smoke。");
   }
   missing.push("runtimeBackend=javascriptcore 与 dispatcherBackend=native-cpp：日志必须证明没有静默回退到 quickjs-ng、gd-reference 或其他后端。");
   missing.push(papiDispatchSmokeRequirement);
@@ -238,10 +238,10 @@ function createNativeTargetPlatformBlocker(finalReport) {
   const missing = [];
   missing.push("runtimeBackend=quickjs-ng：启动日志必须包含 runtimeBackend=quickjs-ng、runtimeKind=embedded-js、dispatcherBackend=native-cpp、TS dispatch smoke 和 PAPI dispatch smoke。");
   if (report?.platforms?.ios?.closed !== true) {
-    missing.push("iOS physical-device target evidence：需要 .ipa、arm64 Mach-O、真机启动日志、TS dispatch smoke 和 PAPI dispatch smoke。");
+    missing.push("iOS 真机目标证据：需要 .ipa、arm64 Mach-O、真机启动日志、TS dispatch smoke 和 PAPI dispatch smoke。");
   }
   if (report?.platforms?.macos?.closed !== true) {
-    missing.push("macOS target-machine evidence：需要 .zip、x64+arm64 universal Mach-O、目标机器启动日志、TS dispatch smoke 和 PAPI dispatch smoke。");
+    missing.push("macOS 目标机器证据：需要 .zip、x64+arm64 universal Mach-O、目标机器启动日志、TS dispatch smoke 和 PAPI dispatch smoke。");
   }
   missing.push(papiDispatchSmokeRequirement);
   missing.push(targetEvidenceSourceAuditRequirement);
@@ -299,11 +299,11 @@ function readJson(filePath) {
 
 function assertFresh(filePath, expected) {
   if (!fs.existsSync(filePath)) {
-    throw new Error(`Commercial final blocker diagnostics is missing: ${relative(filePath)}`);
+    throw new Error(`缺少最终商业阻断诊断：${relative(filePath)}`);
   }
   const actual = fs.readFileSync(filePath, "utf8");
   if (actual !== expected) {
-    throw new Error(`Commercial final blocker diagnostics is stale: ${relative(filePath)}`);
+    throw new Error(`最终商业阻断诊断不是最新：${relative(filePath)}`);
   }
 }
 
