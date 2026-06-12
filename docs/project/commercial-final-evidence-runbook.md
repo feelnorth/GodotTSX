@@ -40,6 +40,12 @@ npm run generate:commercial-final-apple-target-runner
 
 `apple-target-evidence-runner.env.example` 是 Apple runner 环境变量模板。执行前按真实 iOS 设备、真实 macOS 目标机、真实启动 runner 和真实构建产物路径填写当前 shell 环境；模板本身不替代真实目标启动证据。
 
+在 Apple 目标环境可以先执行预检模式。预检模式只检查命令、工作区、环境变量和构建产物路径，不执行导出或证据采集命令：
+
+```bash
+bash .generated-checks/commercial-final-acceptance/apple-target-evidence-runner.sh --preflight-only
+```
+
 Apple 目标环境执行前必须设置：
 
 - `JSBRADGE_APPLE_IOS_DEVICE_MODEL`

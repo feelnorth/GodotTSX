@@ -61,6 +61,10 @@ assert.equal(model.schemaVersion, 1);
 assert.equal(model.generatedBy, "tools/commercial-final-acceptance-report/generate-apple-target-evidence-runner.cjs");
 assert.equal(model.canNotifyFinalAcceptance, false);
 assert.match(model.claimBoundary, /不能通知最终验收/);
+assert.equal(
+  model.preflightCommand,
+  "bash .generated-checks/commercial-final-acceptance/apple-target-evidence-runner.sh --preflight-only",
+);
 assert.deepEqual(
   model.evidenceGroups.map(group => group.id),
   [
@@ -154,6 +158,10 @@ for (const token of [
   "require_command unzip",
   "require_command strings",
   "require_command plutil",
+  "PREFLIGHT_ONLY=0",
+  "--preflight-only",
+  "PREFLIGHT_ONLY=1",
+  "Apple 目标证据预检通过，未执行导出或证据采集。",
   "require_clean_git_worktree",
   "git status --short",
   "git rev-parse HEAD",
@@ -200,6 +208,18 @@ assert.match(markdown, /macOS .*artifact.*必须始终显式提供对应 runner/
 assert.match(markdown, /可以从任意工作目录执行/);
 assert.match(markdown, /xcodebuild/);
 assert.match(markdown, /apple-target-evidence-runner\.env\.example/);
+assert.match(markdown, /--preflight-only/);
+assert.match(markdown, /预检模式只检查命令、工作区、环境变量和构建产物路径/);
+assert.match(runbook, /--preflight-only/);
+assert.match(runbook, /预检模式只检查命令、工作区、环境变量和构建产物路径/);
+
+const preflightExitIndex = shell.indexOf("Apple 目标证据预检通过，未执行导出或证据采集。");
+const firstExportCommandIndex = shell.indexOf("npm run test:godot-ios-jsc-export");
+assert.ok(preflightExitIndex > 0, "shell runner must contain a preflight-only success exit.");
+assert.ok(
+  preflightExitIndex < firstExportCommandIndex,
+  "preflight-only exit must appear before export and evidence collection commands.",
+);
 
 for (const name of [
   ...model.requiredEnvironment,
