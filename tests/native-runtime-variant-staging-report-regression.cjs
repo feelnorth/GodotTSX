@@ -13,6 +13,7 @@ const tool = path.join(root, "tools", "native-runtime-variant", "generate-stagin
 const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-runtime-variant-report-"));
 const stagingProject = path.join(tmpRoot, "android-v8-project");
 const outputDir = path.join(tmpRoot, "report");
+const v8TargetEvidenceReportPath = path.join(tmpRoot, "native-v8-target-evidence-report.json");
 const runtimeArtifact = path.join(stagingProject, "addons", "jsbradge_runtime", "bin", "android", "release", "arm64", "libjsbradge_runtime.so");
 const apk = path.join(stagingProject, "build", "android-embedded-js", "JsBradge.apk");
 const selectionManifest = path.join(stagingProject, "addons", "jsbradge_runtime", "native-runtime-selection.json");
@@ -36,11 +37,48 @@ fs.writeFileSync(selectionManifest, JSON.stringify({
   gdextension: "addons/jsbradge_runtime/jsbradge_runtime.gdextension",
   sha256: sha256File(runtimeArtifact),
 }, null, 2));
+fs.writeFileSync(v8TargetEvidenceReportPath, JSON.stringify({
+  schemaVersion: 1,
+  generatedBy: "tests/native-runtime-variant-staging-report-regression.cjs",
+  finalV8TargetEvidenceClosed: true,
+  platforms: {
+    android: {
+      platform: "android",
+      closed: true,
+      artifact: {
+        kind: "gdextension-shared-object",
+        path: runtimeArtifact,
+        sha256: sha256File(runtimeArtifact),
+      },
+      apkRuntimeEntry: {
+        apkPath: apk,
+        apkSha256: sha256File(apk),
+        path: "lib/arm64-v8a/libjsbradge_runtime.so",
+        sha256: sha256File(runtimeArtifact),
+        artifactSha256: sha256File(runtimeArtifact),
+        matchesRuntimeArtifact: true,
+      },
+      startupDiagnostics: {
+        launchMode: "target-launch",
+        runtimeBackend: {
+          engine: "v8",
+          runtimeKind: "embedded-js",
+        },
+      },
+      tsDispatchSmoke: {
+        ok: true,
+        event: "basketball-shoot",
+        observedTsHandler: "BasketballController.onPointerPressed",
+      },
+    },
+  },
+}, null, 2));
 
 const result = childProcess.spawnSync(process.execPath, [
   tool,
   "--project", stagingProject,
   "--output-dir", outputDir,
+  "--v8-target-evidence-report", v8TargetEvidenceReportPath,
 ], { cwd: root, encoding: "utf8" });
 
 assert.equal(result.status, 0, result.stderr || result.stdout);
@@ -51,8 +89,8 @@ const markdown = fs.readFileSync(markdownPath, "utf8");
 
 assert.equal(report.schemaVersion, 1);
 assert.equal(report.generatedBy, "tools/native-runtime-variant/generate-staging-report.cjs");
-assert.equal(report.finalTargetLaunchClosed, false);
-assert.deepEqual(report.blockingEvidence, ["target-launch-log", "ts-dispatch-smoke"]);
+assert.equal(report.finalTargetLaunchClosed, true);
+assert.deepEqual(report.blockingEvidence, []);
 assert.equal(report.platforms.android.engine, "v8");
 assert.equal(report.platforms.android.stagingProjectReady, true);
 assert.equal(report.platforms.android.apk.exists, true);
@@ -67,10 +105,16 @@ assert.equal(report.platforms.android.runtimeArtifact.sha256, sha256File(runtime
 assert.equal(report.platforms.android.selectionManifest.selectionPolicy, "no-fallback");
 assert.equal(report.platforms.android.selectionManifest.fallbackAllowed, false);
 assert.equal(report.platforms.android.selectionManifest.fallbackApplied, false);
-assert.equal(report.platforms.android.targetLaunchClosed, false);
+assert.equal(report.platforms.android.targetLaunchClosed, true);
+assert.deepEqual(report.platforms.android.remainingEvidence, []);
+assert.equal(report.platforms.android.targetEvidence.closed, true);
+assert.equal(report.platforms.android.targetEvidence.reportPath, path.relative(root, v8TargetEvidenceReportPath).replace(/\\/g, "/"));
+assert.equal(report.platforms.android.targetEvidence.tsDispatchSmoke.ok, true);
 assert.match(markdown, /Android V8 staging/);
-assert.match(markdown, /target-launch-log/);
-assert.match(markdown, /ts-dispatch-smoke/);
+assert.match(markdown, /# Native Runtime Variant Staging 证据报告/);
+assert.match(markdown, /最终目标启动闭合：是/);
+assert.match(markdown, /仍缺：无/);
+assert.doesNotMatch(markdown, /�|锟|鍟|鍘|鍚|绔|涓|闈|瀹|瑕|鏍|戠|乄|丄|乵|銆|€|寰|鎶|鏈|楠|闂|鐪|鍙|鏄|缂|璇|鐢|妫|浣|瑙|杩|绡|鐩|鏃|灏|宸|鍩|绾|绋|澶/u);
 
 console.log("Native runtime variant staging report regression passed.");
 

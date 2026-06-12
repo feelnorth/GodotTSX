@@ -261,20 +261,20 @@ assert.equal(
   report.nativeRuntimeVariantStagingReport.generatedBy,
   "tools/native-runtime-variant/generate-staging-report.cjs",
 );
-assert.equal(report.nativeRuntimeVariantStagingReport.finalTargetLaunchClosed, false);
-assert.deepEqual(report.nativeRuntimeVariantStagingReport.blockingEvidence, [
-  "target-launch-log",
-  "ts-dispatch-smoke",
-]);
+assert.equal(report.nativeRuntimeVariantStagingReport.finalTargetLaunchClosed, true);
+assert.deepEqual(report.nativeRuntimeVariantStagingReport.blockingEvidence, []);
 assert.equal(report.nativeRuntimeVariantStagingReport.platforms.android.engine, "v8");
 assert.equal(report.nativeRuntimeVariantStagingReport.platforms.android.stagingProjectReady, true);
+assert.equal(report.nativeRuntimeVariantStagingReport.platforms.android.targetLaunchClosed, true);
+assert.equal(report.nativeRuntimeVariantStagingReport.platforms.android.targetEvidence.closed, true);
 assert.ok(report.sourceEvidenceChecks.some(item =>
   item.id === "native-runtime-variant-staging" &&
   item.details.kind === "native-runtime-variant-staging" &&
   item.details.gate === "test:native-runtime-variant-staging-report" &&
-  item.details.finalTargetLaunchClosed === false &&
+  item.details.finalTargetLaunchClosed === true &&
   item.details.androidEngine === "v8" &&
-  item.details.androidStagingProjectReady === true,
+  item.details.androidStagingProjectReady === true &&
+  item.details.androidTargetLaunchClosed === true,
 ));
 assert.ok(report.automaticGatePlan.some(item => item.script === "test:native-runtime-variant-staging-report"));
 
@@ -564,8 +564,9 @@ assert.match(markdown, /TS -> 宿主 JSVM -> Web\/WASM C\+\+ Dispatcher -> Godot
 assert.match(markdown, /native-jsc-target-evidence/);
 assert.match(markdown, /native-target-platform-evidence/);
 assert.match(markdown, /Android V8 staging/);
-assert.match(markdown, /target-launch-log/);
-assert.match(markdown, /ts-dispatch-smoke/);
+assert.match(markdown, /finalTargetLaunchClosed=true/);
+assert.match(markdown, /native-v8-target-evidence report/);
+assert.doesNotMatch(markdown, /target-launch-log and ts-dispatch-smoke remain required/);
 assert.match(markdown, /## 原生 runtime 可复现构建工具链/);
 assert.match(markdown, /test:native-runtime-build-toolchain/);
 assert.match(markdown, /reproducibleNativeBuildReady/);

@@ -17,7 +17,11 @@ function main() {
     const options = parseArgs(process.argv.slice(2));
     const project = path.resolve(options.project || defaultProject);
     const outputDir = path.resolve(options.outputDir || defaultOutputDir);
-    const report = createReport(project);
+    const v8TargetEvidenceReportPath = path.resolve(
+      root,
+      options.v8TargetEvidenceReport || ".generated-checks/native-v8-target-evidence/native-v8-target-evidence-report.json",
+    );
+    const report = createReport(project, v8TargetEvidenceReportPath);
     const json = `${JSON.stringify(report, null, 2)}\n`;
     const markdown = renderMarkdown(report);
     const jsonPath = path.join(outputDir, "native-runtime-variant-staging-report.json");
@@ -41,20 +45,22 @@ function main() {
   }
 }
 
-function createReport(project) {
-  const android = inspectAndroidV8Staging(project);
+function createReport(project, v8TargetEvidenceReportPath) {
+  const v8TargetEvidenceReport = readJsonIfExists(v8TargetEvidenceReportPath);
+  const android = inspectAndroidV8Staging(project, v8TargetEvidenceReport, v8TargetEvidenceReportPath);
+  const finalTargetLaunchClosed = Boolean(android.targetLaunchClosed);
   return {
     schemaVersion: 1,
     generatedBy: "tools/native-runtime-variant/generate-staging-report.cjs",
-    finalTargetLaunchClosed: false,
-    blockingEvidence: ["target-launch-log", "ts-dispatch-smoke"],
+    finalTargetLaunchClosed,
+    blockingEvidence: finalTargetLaunchClosed ? [] : unique(android.remainingEvidence),
     platforms: {
       android,
     },
   };
 }
 
-function inspectAndroidV8Staging(project) {
+function inspectAndroidV8Staging(project, v8TargetEvidenceReport, v8TargetEvidenceReportPath) {
   const manifestPath = path.join(project, "addons", "jsbradge_runtime", "native-runtime-selection.json");
   const runtimeArtifactPath = path.join(project, "addons", "jsbradge_runtime", "bin", "android", "release", "arm64", "libjsbradge_runtime.so");
   const apkPath = path.join(project, "build", "android-embedded-js", "JsBradge.apk");
@@ -69,6 +75,20 @@ function inspectAndroidV8Staging(project) {
     selectionManifest.fallbackAllowed === false &&
     selectionManifest.fallbackApplied === false &&
     selectionManifest.sha256 === runtimeArtifact.sha256;
+  const targetEvidence = inspectAndroidV8TargetEvidence({
+    report: v8TargetEvidenceReport,
+    reportPath: v8TargetEvidenceReportPath,
+    runtimeArtifact,
+    apk,
+    apkRuntimeEntry,
+  });
+  const targetLaunchClosed = Boolean(
+    manifestMatchesRuntime &&
+    runtimeArtifact.exists &&
+    apk.exists &&
+    apkRuntimeEntry.matchesRuntimeArtifact &&
+    targetEvidence.closed
+  );
 
   return {
     label: "Android V8 staging",
@@ -76,8 +96,9 @@ function inspectAndroidV8Staging(project) {
     engine: "v8",
     project: relative(project),
     stagingProjectReady: Boolean(selectionManifest && manifestMatchesRuntime && runtimeArtifact.exists && apk.exists && apkRuntimeEntry.matchesRuntimeArtifact),
-    targetLaunchClosed: false,
-    remainingEvidence: ["target-launch-log", "ts-dispatch-smoke"],
+    targetLaunchClosed,
+    remainingEvidence: targetLaunchClosed ? [] : targetEvidence.remainingEvidence,
+    targetEvidence,
     selectionManifest: selectionManifest ? {
       path: relative(manifestPath),
       selectionPolicy: selectionManifest.selectionPolicy,
@@ -93,6 +114,59 @@ function inspectAndroidV8Staging(project) {
     runtimeArtifact,
     apk,
     apkRuntimeEntry,
+  };
+}
+
+function inspectAndroidV8TargetEvidence(input) {
+  const base = {
+    reportPath: relative(input.reportPath),
+    exists: Boolean(input.report),
+    closed: false,
+    remainingEvidence: ["target-launch-log", "ts-dispatch-smoke"],
+  };
+  if (!input.report) {
+    return base;
+  }
+  const android = input.report.platforms && input.report.platforms.android;
+  if (!input.report.finalV8TargetEvidenceClosed || !android || android.closed !== true) {
+    return {
+      ...base,
+      remainingEvidence: ["v8-target-evidence-closed"],
+    };
+  }
+  const artifactMatches = Boolean(
+    android.artifact &&
+    input.runtimeArtifact.exists &&
+    android.artifact.sha256 === input.runtimeArtifact.sha256
+  );
+  const apkMatches = Boolean(
+    android.apkRuntimeEntry &&
+    input.apk.exists &&
+    android.apkRuntimeEntry.apkSha256 === input.apk.sha256 &&
+    android.apkRuntimeEntry.matchesRuntimeArtifact === true &&
+    android.apkRuntimeEntry.sha256 === input.runtimeArtifact.sha256
+  );
+  const launchModeMatches = android.startupDiagnostics &&
+    android.startupDiagnostics.launchMode === "target-launch" &&
+    android.startupDiagnostics.runtimeBackend &&
+    android.startupDiagnostics.runtimeBackend.engine === "v8" &&
+    android.startupDiagnostics.runtimeBackend.runtimeKind === "embedded-js";
+  const tsDispatchSmokeOk = android.tsDispatchSmoke &&
+    android.tsDispatchSmoke.ok === true &&
+    android.tsDispatchSmoke.event === "basketball-shoot" &&
+    android.tsDispatchSmoke.observedTsHandler === "BasketballController.onPointerPressed";
+  const missing = [];
+  if (!artifactMatches) missing.push("v8-target-runtime-artifact-match");
+  if (!apkMatches) missing.push("v8-target-apk-runtime-entry-match");
+  if (!launchModeMatches) missing.push("target-launch-log");
+  if (!tsDispatchSmokeOk) missing.push("ts-dispatch-smoke");
+  return {
+    ...base,
+    closed: missing.length === 0,
+    remainingEvidence: missing,
+    artifactSha256: android.artifact && android.artifact.sha256 || "",
+    apkSha256: android.apkRuntimeEntry && android.apkRuntimeEntry.apkSha256 || "",
+    tsDispatchSmoke: android.tsDispatchSmoke || null,
   };
 }
 
@@ -232,19 +306,21 @@ function renderMarkdown(report) {
   return [
     "# Native Runtime Variant Staging 证据报告",
     "",
-    "> 该报告只证明 runtime variant staging 项目与导出 artifact 是否存在，不替代目标设备启动日志和 TS dispatch smoke。",
+    "> 该报告证明 runtime variant staging 项目、导出 artifact 与目标启动证据是否一致。目标启动闭合必须来自 native-v8-target-evidence 报告，不能用静态 staging 结果替代。",
     "",
     `- 最终目标启动闭合：${report.finalTargetLaunchClosed ? "是" : "否"}`,
-    `- 阻断证据：${report.blockingEvidence.join("、")}`,
+    `- 阻断证据：${report.blockingEvidence.length > 0 ? report.blockingEvidence.join("、") : "无"}`,
     "",
     "## Android V8 staging",
     "",
     `- staging 项目：\`${android.project}\``,
     `- staging 项目就绪：${android.stagingProjectReady ? "是" : "否"}`,
+    `- 目标启动闭合：${android.targetLaunchClosed ? "是" : "否"}`,
+    `- V8 目标证据报告：\`${android.targetEvidence.reportPath}\`，closed=${android.targetEvidence.closed}`,
     `- runtime artifact：\`${android.runtimeArtifact.path}\`，exists=${android.runtimeArtifact.exists}，sha256=${android.runtimeArtifact.sha256 || "-"}`,
     `- APK：\`${android.apk.path}\`，exists=${android.apk.exists}，sha256=${android.apk.sha256 || "-"}`,
     `- no-fallback：selectionPolicy=${android.selectionManifest.selectionPolicy || "-"}，fallbackAllowed=${android.selectionManifest.fallbackAllowed === false ? "false" : "-"}，fallbackApplied=${android.selectionManifest.fallbackApplied === false ? "false" : "-"}`,
-    `- 仍缺：${android.remainingEvidence.join("、")}`,
+    `- 仍缺：${android.remainingEvidence.length > 0 ? android.remainingEvidence.join("、") : "无"}`,
     "",
   ].join("\n");
 }
@@ -263,6 +339,10 @@ function parseArgs(args) {
         options.outputDir = next;
         index += 1;
         break;
+      case "--v8-target-evidence-report":
+        options.v8TargetEvidenceReport = next;
+        index += 1;
+        break;
       case "--check":
         options.check = true;
         break;
@@ -278,6 +358,10 @@ function readJsonIfExists(filePath) {
     return null;
   }
   return JSON.parse(fs.readFileSync(filePath, "utf8"));
+}
+
+function unique(values) {
+  return Array.from(new Set(values.filter(Boolean)));
 }
 
 function sha256File(filePath) {

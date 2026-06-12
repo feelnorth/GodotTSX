@@ -917,7 +917,7 @@ function renderMarkdown(model) {
     `- Android V8 staging runtime=${model.nativeRuntimeVariantStagingReport.platforms.android.runtimeArtifact.path}`,
     `- finalTargetLaunchClosed=${model.nativeRuntimeVariantStagingReport.finalTargetLaunchClosed}`,
     `- blockingEvidence=${model.nativeRuntimeVariantStagingReport.blockingEvidence.join(",")}`,
-    "- Android V8 staging only proves staged project/export artifacts; target-launch-log and ts-dispatch-smoke remain required before target closure.",
+    "- Android V8 staging closes target launch only when the staged artifact/APK match a closed native-v8-target-evidence report; static staging alone is not accepted.",
     "",
     "## 商业要求逐项审计",
     "",
