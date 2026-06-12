@@ -4,97 +4,47 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const childProcess = require("node:child_process");
-const { renderTsDispatchSmokeRequirement } = require("./ts-dispatch-smoke-contract.cjs");
-const { renderPapiDispatchSmokeRequirement } = require("./papi-dispatch-smoke-contract.cjs");
 
 const root = path.resolve(__dirname, "..", "..");
+const evidenceChecklistPath = path.join(root, "docs", "project", "commercial-final-evidence-package-checklist.json");
 const outputDir = process.env.JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_PREFLIGHT_REPORT_DIR
   ? path.resolve(process.env.JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_PREFLIGHT_REPORT_DIR)
   : path.join(root, ".generated-checks", "commercial-final-acceptance");
 const outputJsonPath = path.join(outputDir, "final-evidence-preflight.json");
 const outputMarkdownPath = path.join(outputDir, "final-evidence-preflight.md");
 const bootstrapJsonPath = path.join(outputDir, "final-evidence-bootstrap.json");
+const evidenceChecklist = readEvidenceChecklist();
 const bootstrapReport = readBootstrapReport();
 const bootstrapSuggestedEnvironment = bootstrapReport && typeof bootstrapReport.suggestedEnvironment === "object" && bootstrapReport.suggestedEnvironment
   ? bootstrapReport.suggestedEnvironment
   : {};
-const tsDispatchSmokeRequirement = renderTsDispatchSmokeRequirement();
-const papiDispatchSmokeRequirement = renderPapiDispatchSmokeRequirement();
-const currentBaselineManualRecheck = {
+const currentBaselineManualRecheck = withChecklistContract({
   id: "current-baseline-manual-recheck",
   script: path.join(root, "tools", "commercial-final-acceptance-report", "assert-current-baseline-manual-recheck.cjs"),
-  commands: [
-    "npm run test:commercial-final-acceptance-report",
-    "npm run test:commercial-final-current-state",
-  ],
-  acceptanceCriterion: "微信、抖音、Windows、Android 人工复核清单已生成且当前基线可复核。",
-};
-const nativeRuntimeBackendImplementation = {
+  inputs: [],
+  optionalInputs: [],
+});
+const nativeRuntimeBackendImplementation = withChecklistContract({
   id: "native-runtime-backend-implementation",
   script: path.join(root, "tools", "native-runtime-backend-implementation", "assert-implementation-closed.cjs"),
-  commands: [
-    "npm run test:native-runtime-backend-implementation",
-    "npm run validate:native-runtime-backend-implementation-closed",
-  ],
-  acceptanceCriterion: "QuickJS-ng、V8、JavaScriptCore 均具备真实 NativeJsRuntimeBackend 适配类、selector 接入、构建链路、运行门禁和 no-fallback 选择证据。",
-};
+  inputs: [],
+  optionalInputs: [],
+});
 
 const requirements = [
-  {
+  withChecklistContract({
     id: "native-runtime-backend-dependencies",
     inputs: [],
-    optionalInputs: [
-      "JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS",
-      "JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_REPORT_DIR",
-    ],
-    commands: [
-      "npm run generate:native-runtime-backend-dependencies",
-      "npm run validate:native-runtime-backend-dependencies-closed",
-    ],
-    acceptanceCriterion: "V8/JSC 依赖可被扫描器发现；V8 可由 Puerts backend-v8 固定包或显式 SDK 提供 v8.h、v8-inspector.h、libplatform.h、Windows x64 可链接库和 Android arm64-v8a 可链接库；JSC 可由 Apple 系统 JavaScriptCore framework 链接规则或显式 framework/header 证据提供。",
-  },
-  {
+  }),
+  withChecklistContract({
     id: "native-v8-target-evidence",
-    inputs: [
-      "JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR",
-    ],
-    commands: [
-      "npm run collect:native-v8-target-evidence",
-      "npm run collect:native-v8-windows-target-evidence",
-      "npm run collect:native-v8-android-device-evidence",
-      "npm run validate:native-v8-target-evidence",
-      "npm run validate:native-v8-target-evidence-closed",
-    ],
-    acceptanceCriterion: `Windows/Android 均有 V8 构建产物、artifact SHA256、runtimeBackend=v8 启动日志和 TS dispatch smoke；${tsDispatchSmokeRequirement}；Windows 证据必须为 targetArchitecture=x64，Android 证据必须为 targetArchitecture=arm64-v8a。`,
-  },
-  {
+  }),
+  withChecklistContract({
     id: "native-jsc-target-evidence",
-    inputs: [
-      "JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR",
-    ],
-    commands: [
-      "npm run collect:native-jsc-target-evidence",
-      "npm run collect:native-jsc-ios-target-evidence",
-      "npm run collect:native-jsc-macos-target-evidence",
-      "npm run validate:native-jsc-target-evidence",
-      "npm run validate:native-jsc-target-evidence-closed",
-    ],
-    acceptanceCriterion: `iOS/macOS 均有 JavaScriptCore 目标启动记录、artifact SHA256、runtimeBackend=javascriptcore、runtimeKind=embedded-js、dispatcherBackend=native-cpp 启动日志、TS dispatch smoke 和 PAPI dispatch smoke；${tsDispatchSmokeRequirement}；${papiDispatchSmokeRequirement}；iOS 证据必须为 targetArchitecture=arm64，macOS 证据必须为 targetArchitecture=universal。`,
-  },
-  {
+  }),
+  withChecklistContract({
     id: "native-target-platform-evidence",
-    inputs: [
-      "JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR",
-    ],
-    commands: [
-      "npm run collect:native-target-platform-evidence",
-      "npm run collect:native-target-ios-evidence",
-      "npm run collect:native-target-macos-evidence",
-      "npm run validate:native-target-platform-evidence",
-      "npm run validate:native-target-platform-evidence-closed",
-    ],
-    acceptanceCriterion: `iOS/macOS 均有真实目标设备或目标机启动记录、artifact SHA256、runtimeBackend=quickjs-ng、runtimeKind=embedded-js、dispatcherBackend=native-cpp 启动日志、TS dispatch smoke 和 PAPI dispatch smoke；${tsDispatchSmokeRequirement}；${papiDispatchSmokeRequirement}；iOS 证据必须为 targetArchitecture=arm64，macOS 证据必须为 targetArchitecture=universal。`,
-  },
+  }),
 ];
 
 const result = {
@@ -175,6 +125,29 @@ function createNextActionPlanSummary() {
       powershell: generatedFiles.nextActionsPowerShell || normalizeOutputPath(path.join(outputDir, "final-evidence-next-actions.ps1")),
     },
   };
+}
+
+function withChecklistContract(requirement) {
+  const checklistGroup = getChecklistGroup(requirement.id);
+  return {
+    ...requirement,
+    inputs: Array.isArray(requirement.inputs)
+      ? requirement.inputs
+      : normalizeList(checklistGroup.requiredInputs),
+    optionalInputs: Array.isArray(requirement.optionalInputs)
+      ? requirement.optionalInputs
+      : normalizeList(checklistGroup.optionalInputs),
+    commands: normalizeList(checklistGroup.requiredCommands),
+    acceptanceCriterion: checklistGroup.acceptanceCriterion || "",
+  };
+}
+
+function getChecklistGroup(id) {
+  const group = (evidenceChecklist.requiredEvidenceGroups || []).find(item => item.id === id);
+  if (!group) {
+    throw new Error(`最终商业证据包清单缺少证据组：${id}`);
+  }
+  return group;
 }
 
 function inspectRequirement(requirement) {
@@ -394,6 +367,13 @@ function readBootstrapReport() {
   } catch {
     return {};
   }
+}
+
+function readEvidenceChecklist() {
+  if (!fs.existsSync(evidenceChecklistPath)) {
+    throw new Error(`缺少最终商业证据包清单：${normalizeOutputPath(evidenceChecklistPath)}`);
+  }
+  return JSON.parse(fs.readFileSync(evidenceChecklistPath, "utf8"));
 }
 
 function splitInputPaths(value) {

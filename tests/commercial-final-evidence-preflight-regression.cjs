@@ -70,6 +70,9 @@ assert.match(output, /targetArchitecture=x64/);
 assert.match(output, /targetArchitecture=arm64-v8a/);
 assert.match(output, /targetArchitecture=arm64/);
 assert.match(output, /targetArchitecture=universal/);
+assert.match(output, /JSBRADGE_MACOS_JSC_TARGET_RUNNER/);
+assert.match(output, /JSBRADGE_MACOS_TARGET_RUNNER/);
+assert.match(output, /不能依赖默认 `macos-inspect` 路径冒充目标启动证据/);
 assert.match(output, /npm run validate:commercial-final-evidence-package/);
 assert.match(output, /下一步执行计划/);
 assert.match(output, /final-evidence-next-actions\.ps1/);
@@ -91,6 +94,20 @@ assert.deepEqual(
   checklist.requiredEvidenceGroups.map(group => group.id),
   "preflight group order must match final evidence package checklist order.",
 );
+for (const group of report.groups) {
+  const checklistGroup = checklist.requiredEvidenceGroups.find(item => item.id === group.id);
+  assert.ok(checklistGroup, `preflight group must exist in checklist: ${group.id}`);
+  assert.deepEqual(
+    group.commands,
+    checklistGroup.requiredCommands,
+    `preflight commands must come from final evidence checklist for ${group.id}.`,
+  );
+  assert.equal(
+    group.acceptanceCriterion,
+    checklistGroup.acceptanceCriterion,
+    `preflight acceptance criterion must come from final evidence checklist for ${group.id}.`,
+  );
+}
 assert.ok(report.groups.some(group => group.id === "current-baseline-manual-recheck" && group.status === "closed"));
 assert.ok(report.groups.some(group =>
   group.id === "native-runtime-backend-implementation" &&
@@ -122,6 +139,9 @@ assert.match(markdown, /native-v8-target-evidence/);
 assert.match(markdown, /JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR/);
 assert.match(markdown, /PAPI dispatch smoke/);
 assert.match(markdown, /papi\.node\.get/);
+assert.match(markdown, /JSBRADGE_MACOS_JSC_TARGET_RUNNER/);
+assert.match(markdown, /JSBRADGE_MACOS_TARGET_RUNNER/);
+assert.match(markdown, /不能依赖默认 `macos-inspect` 路径冒充目标启动证据/);
 assert.match(markdown, /npm run validate:commercial-final-evidence-package/);
 assert.match(markdown, /下一步执行计划/);
 assert.match(markdown, /final-evidence-next-actions\.ps1/);

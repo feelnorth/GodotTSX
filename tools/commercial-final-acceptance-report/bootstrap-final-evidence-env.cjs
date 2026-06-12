@@ -5,6 +5,10 @@ const childProcess = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
 const { summarizeAdbDeviceState } = require("./adb-device-state.cjs");
+const {
+  renderMacosJscTargetRunnerRequirement,
+  renderMacosNativeTargetRunnerRequirement,
+} = require("./macos-target-runner-contract.cjs");
 const { renderPapiDispatchSmokeRequirement } = require("./papi-dispatch-smoke-contract.cjs");
 
 const root = path.resolve(__dirname, "..", "..");
@@ -20,6 +24,8 @@ const outputNextActionsPowerShellPath = path.join(outputDir, "final-evidence-nex
 const defaultDiscoveryMaxDepth = readPositiveInteger(process.env.JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_MAX_DEPTH, 6);
 const defaultDiscoveryMaxEntries = readPositiveInteger(process.env.JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_MAX_ENTRIES, 5000);
 const papiDispatchSmokeRequirement = renderPapiDispatchSmokeRequirement();
+const macosJscTargetRunnerRequirement = renderMacosJscTargetRunnerRequirement();
+const macosNativeTargetRunnerRequirement = renderMacosNativeTargetRunnerRequirement();
 
 const skippedDiscoveryDirectories = new Set([
   ".git",
@@ -528,6 +534,8 @@ function createSuggestedEnvironment(dependencyRoots, dependencyScan) {
     JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR: path.join(intakeRoot, "native-v8-target-evidence", "input"),
     JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR: path.join(intakeRoot, "native-jsc-target-evidence", "input"),
     JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR: path.join(intakeRoot, "native-target-platform-evidence", "input"),
+    JSBRADGE_MACOS_JSC_TARGET_RUNNER: String(process.env.JSBRADGE_MACOS_JSC_TARGET_RUNNER || ""),
+    JSBRADGE_MACOS_TARGET_RUNNER: String(process.env.JSBRADGE_MACOS_TARGET_RUNNER || ""),
   };
 
   if (androidInclude || windowsInclude) {
@@ -638,6 +646,7 @@ function createEvidenceIntakeScaffold(suggestedEnvironment) {
         "runtimeBackend=javascriptcore",
         "runtimeKind=embedded-js",
         "dispatcherBackend=native-cpp",
+        "JSBRADGE_MACOS_JSC_TARGET_RUNNER",
         "basketball-shoot",
         "BasketballController.onPointerPressed",
         "PAPI dispatch smoke",
@@ -676,6 +685,7 @@ function createEvidenceIntakeScaffold(suggestedEnvironment) {
         "runtimeBackend=quickjs-ng",
         "runtimeKind=embedded-js",
         "dispatcherBackend=native-cpp",
+        "JSBRADGE_MACOS_TARGET_RUNNER",
         "basketball-shoot",
         "BasketballController.onPointerPressed",
         "PAPI dispatch smoke",
@@ -754,6 +764,7 @@ function createNextActions(report) {
     groups: [
       createDependencyNextActionGroup(report),
       createV8NextActionGroup(report),
+      createAppleTargetEvidenceRunnerNextActionGroup(),
       createJscNextActionGroup(report),
       createNativeTargetNextActionGroup(report),
       createFinalClosureNextActionGroup(),
@@ -826,6 +837,40 @@ function createV8NextActionGroup(report) {
   };
 }
 
+function createAppleTargetEvidenceRunnerNextActionGroup() {
+  return {
+    id: "apple-target-evidence-runner",
+    title: "Apple 目标证据执行器",
+    status: "external-evidence-required",
+    missingEvidence: [
+      "iOS/macOS JavaScriptCore 与默认 QuickJS-ng 真实目标启动证据",
+      "Apple 目标环境执行 apple-target-evidence-runner.sh 后生成的 evidence JSON",
+    ],
+    requiredSignals: [
+      "JSBRADGE_APPLE_IOS_DEVICE_MODEL",
+      "JSBRADGE_APPLE_IOS_OS_VERSION",
+      "JSBRADGE_APPLE_MACOS_DEVICE_MODEL",
+      "JSBRADGE_APPLE_MACOS_OS_VERSION",
+      "JSBRADGE_APPLE_RUNNER",
+      "JSBRADGE_IOS_JSC_TARGET_RUNNER",
+      "JSBRADGE_MACOS_JSC_TARGET_RUNNER",
+      "JSBRADGE_IOS_TARGET_RUNNER",
+      "JSBRADGE_MACOS_TARGET_RUNNER",
+      "干净工作区",
+      "JSBRADGE_SOURCE_COMMIT",
+      "dispatcherBackend=native-cpp",
+      "papi.node.get",
+      "papiDispatchSmoke.result=ok",
+    ],
+    targetDiagnostics: [],
+    steps: [
+      createRunCommandStep("npm run generate:commercial-final-apple-target-runner", "生成 Apple 目标证据执行器，产物为 apple-target-evidence-runner.json、apple-target-evidence-runner.md 和 apple-target-evidence-runner.sh。"),
+      createRunCommandStep("npm run test:commercial-final-apple-target-runner", "校验 Apple 目标证据执行器结构、中文说明、禁止回退信号和命令顺序。"),
+      createManualEvidenceStep("在真实 Apple 目标环境设置 JSBRADGE_APPLE_*、JSBRADGE_IOS_*_TARGET_RUNNER、JSBRADGE_MACOS_*_TARGET_RUNNER 后执行 `bash .generated-checks/commercial-final-acceptance/apple-target-evidence-runner.sh`；该步骤必须生成 iOS/macOS JSC 与默认 QuickJS-ng evidence JSON，不能由 Windows 静态扫描或默认 macos-inspect 路径替代。"),
+    ],
+  };
+}
+
 function createJscNextActionGroup(report) {
   const group = findScaffoldGroup(report, "native-jsc-target-evidence");
   return {
@@ -837,9 +882,10 @@ function createJscNextActionGroup(report) {
     targetDiagnostics: report.targetEvidence.javascriptcore.targetDiagnostics || [],
     steps: [
       createSetEnvStep("JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR", report.suggestedEnvironment.JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR || "", "指向 JavaScriptCore target evidence 投递目录。"),
+      createSetEnvStep("JSBRADGE_MACOS_JSC_TARGET_RUNNER", report.suggestedEnvironment.JSBRADGE_MACOS_JSC_TARGET_RUNNER || "", macosJscTargetRunnerRequirement),
       createPrepareDirectoryStep(report.suggestedEnvironment.JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR || "", "准备 JavaScriptCore target evidence 投递目录。"),
       createManualEvidenceStep("投递 ios.json：必须来自 iOS 真机 JavaScriptCore target 启动，包含 runtimeBackend=javascriptcore、runtimeKind=embedded-js、dispatcherBackend=native-cpp、basketball-shoot、BasketballController.onPointerPressed、papiDispatchSmoke.dispatcherBackend=native-cpp、papi.node.get、iOS targetArchitecture=arm64。"),
-      createManualEvidenceStep("投递 macos.json：必须来自 macOS 目标机器 JavaScriptCore target 启动，包含 runtimeBackend=javascriptcore、runtimeKind=embedded-js、dispatcherBackend=native-cpp、basketball-shoot、BasketballController.onPointerPressed、papiDispatchSmoke.dispatcherBackend=native-cpp、papi.node.get、macOS targetArchitecture=universal。"),
+      createManualEvidenceStep(`投递 macos.json：必须来自 macOS 目标机器 JavaScriptCore target 启动，包含 runtimeBackend=javascriptcore、runtimeKind=embedded-js、dispatcherBackend=native-cpp、basketball-shoot、BasketballController.onPointerPressed、papiDispatchSmoke.dispatcherBackend=native-cpp、papi.node.get、macOS targetArchitecture=universal；${macosJscTargetRunnerRequirement}。`),
       createRunCommandStep("npm run collect:native-jsc-ios-target-evidence", "采集或整理 iOS JavaScriptCore target evidence。"),
       createRunCommandStep("npm run collect:native-jsc-macos-target-evidence", "采集或整理 macOS JavaScriptCore target evidence。"),
       createRunCommandStep("npm run collect:native-jsc-target-evidence", "合并 JavaScriptCore target evidence。"),
@@ -859,9 +905,10 @@ function createNativeTargetNextActionGroup(report) {
     targetDiagnostics: report.targetEvidence.nativeTarget.targetDiagnostics || [],
     steps: [
       createSetEnvStep("JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR", report.suggestedEnvironment.JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR || "", "指向 iOS/macOS 原生目标平台 evidence 投递目录。"),
+      createSetEnvStep("JSBRADGE_MACOS_TARGET_RUNNER", report.suggestedEnvironment.JSBRADGE_MACOS_TARGET_RUNNER || "", macosNativeTargetRunnerRequirement),
       createPrepareDirectoryStep(report.suggestedEnvironment.JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR || "", "准备 iOS/macOS 原生目标平台 evidence 投递目录。"),
       createManualEvidenceStep("投递 ios.json：必须来自 iOS 真机 quickjs-ng target 启动，包含 runtimeBackend=quickjs-ng、runtimeKind=embedded-js、dispatcherBackend=native-cpp、basketball-shoot、BasketballController.onPointerPressed、papiDispatchSmoke.dispatcherBackend=native-cpp、papi.node.get、iOS targetArchitecture=arm64。"),
-      createManualEvidenceStep("投递 macos.json：必须来自 macOS 目标机器 quickjs-ng target 启动，包含 runtimeBackend=quickjs-ng、runtimeKind=embedded-js、dispatcherBackend=native-cpp、basketball-shoot、BasketballController.onPointerPressed、papiDispatchSmoke.dispatcherBackend=native-cpp、papi.node.get、macOS targetArchitecture=universal。"),
+      createManualEvidenceStep(`投递 macos.json：必须来自 macOS 目标机器 quickjs-ng target 启动，包含 runtimeBackend=quickjs-ng、runtimeKind=embedded-js、dispatcherBackend=native-cpp、basketball-shoot、BasketballController.onPointerPressed、papiDispatchSmoke.dispatcherBackend=native-cpp、papi.node.get、macOS targetArchitecture=universal；${macosNativeTargetRunnerRequirement}。`),
       createRunCommandStep("npm run collect:native-target-ios-evidence", "采集或整理 iOS 原生目标平台 evidence。"),
       createRunCommandStep("npm run collect:native-target-macos-evidence", "采集或整理 macOS 原生目标平台 evidence。"),
       createRunCommandStep("npm run collect:native-target-platform-evidence", "合并 iOS/macOS 原生目标平台 evidence。"),

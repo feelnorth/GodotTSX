@@ -125,6 +125,7 @@ assert.deepEqual(
   [
     "native-runtime-backend-dependencies",
     "native-v8-target-evidence",
+    "apple-target-evidence-runner",
     "native-jsc-target-evidence",
     "native-target-platform-evidence",
     "final-commercial-closure",
@@ -140,6 +141,26 @@ assert.ok(
 assert.ok(
   !v8NextActionGroup.steps.some(step => step.kind === "manual-evidence"),
   "closed V8 target group must not ask for manual Android or Windows evidence.",
+);
+const appleRunnerNextActionGroup = handoff.nextActionPlan.groups.find(group => group.id === "apple-target-evidence-runner");
+assert.equal(appleRunnerNextActionGroup.status, "external-evidence-required");
+assert.ok(appleRunnerNextActionGroup.requiredSignals.includes("JSBRADGE_APPLE_RUNNER"));
+assert.ok(appleRunnerNextActionGroup.requiredSignals.includes("JSBRADGE_MACOS_JSC_TARGET_RUNNER"));
+assert.ok(appleRunnerNextActionGroup.requiredSignals.includes("JSBRADGE_MACOS_TARGET_RUNNER"));
+assert.ok(
+  appleRunnerNextActionGroup.steps.some(step =>
+    step.kind === "run-command" &&
+    step.command === "npm run generate:commercial-final-apple-target-runner"
+  ),
+  "handoff next actions must generate the Apple target evidence runner.",
+);
+assert.ok(
+  appleRunnerNextActionGroup.steps.some(step =>
+    step.kind === "manual-evidence" &&
+    /apple-target-evidence-runner\.sh/.test(step.description) &&
+    /真实 Apple 目标环境/.test(step.description)
+  ),
+  "handoff next actions must require running the Apple target evidence runner in a real Apple target environment.",
 );
 assert.ok(
   !handoff.manualEvidenceBoundaries.some(item => item.id === "native-runtime-backend-dependencies"),
@@ -192,7 +213,7 @@ assertBoundary("native-jsc-target-evidence", {
   inputs: ["JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR"],
   platforms: ["ios", "macos"],
   commands: ["npm run collect:native-jsc-ios-target-evidence", "npm run collect:native-jsc-macos-target-evidence"],
-  text: /sourceAudit|runtimeBackend=javascriptcore|JavaScriptCore|PAPI dispatch smoke|papi\.node\.get/,
+  text: /sourceAudit|runtimeBackend=javascriptcore|JavaScriptCore|PAPI dispatch smoke|papi\.node\.get|JSBRADGE_MACOS_JSC_TARGET_RUNNER|不能依赖默认 `macos-inspect` 路径冒充目标启动证据/,
 });
 const jscBoundary = handoff.manualEvidenceBoundaries.find(item => item.id === "native-jsc-target-evidence");
 assert.equal(jscBoundary.bootstrap.targetEvidence.targetDiagnostics.length, 2);
@@ -211,7 +232,7 @@ assertBoundary("native-target-platform-evidence", {
   inputs: ["JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR"],
   platforms: ["ios", "macos"],
   commands: ["npm run collect:native-target-ios-evidence", "npm run collect:native-target-macos-evidence"],
-  text: /iOS physical-device|macOS target-machine|真实目标|PAPI dispatch smoke|papi\.node\.get/,
+  text: /iOS physical-device|macOS target-machine|真实目标|PAPI dispatch smoke|papi\.node\.get|JSBRADGE_MACOS_TARGET_RUNNER|不能依赖默认 `macos-inspect` 路径冒充目标启动证据/,
 });
 const nativeTargetBoundary = handoff.manualEvidenceBoundaries.find(item => item.id === "native-target-platform-evidence");
 assert.equal(nativeTargetBoundary.bootstrap.targetEvidence.targetDiagnostics.length, 2);
@@ -252,6 +273,9 @@ assert.match(markdown, /node tools\/native-jsc-target-evidence\/collect-evidence
 assert.match(markdown, /node tools\/native-target-platform-evidence\/collect-evidence\.cjs/);
 assert.match(markdown, /sourceAudit\.startupLogSha256/);
 assert.match(markdown, /sourceAudit\.sourceCommit/);
+assert.match(markdown, /JSBRADGE_MACOS_JSC_TARGET_RUNNER/);
+assert.match(markdown, /JSBRADGE_MACOS_TARGET_RUNNER/);
+assert.match(markdown, /不能依赖默认 `macos-inspect` 路径冒充目标启动证据/);
 assert.match(markdown, /PAPI dispatch smoke/);
 assert.match(markdown, /papi\.node\.get/);
 assert.match(markdown, /native-v8-target-evidence -> closed/);

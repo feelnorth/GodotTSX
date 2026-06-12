@@ -37,6 +37,7 @@ const markdown = fs.readFileSync(path.join(root, reportMarkdownPath), "utf8");
 const finalReportText = `${JSON.stringify(report)}\n${markdown}`;
 const mojibakePattern = createVisibleMojibakePattern();
 assert.doesNotMatch(finalReportText, mojibakePattern, "最终商业验收报告必须是可读中文，不能包含乱码。");
+assert.doesNotMatch(finalReportText, /。；/, "最终商业验收报告不能出现中文句号后再接分号的拼接问题。");
 
 assert.equal(report.schemaVersion, 1);
 assert.equal(report.generatedBy, "tools/commercial-final-acceptance-report/generate-commercial-final-acceptance-report.cjs");
@@ -109,6 +110,8 @@ for (const gate of [
   "test:native-jsc-target-evidence",
   "test:commercial-final-evidence-package",
   "test:commercial-final-closure-strict",
+  "test:commercial-final-current-state",
+  "validate:commercial-final-closure",
   "test:native-runtime-build-toolchain",
   "test:godot-native-runtime-stability",
   "test:godot-native-runtime-soak",

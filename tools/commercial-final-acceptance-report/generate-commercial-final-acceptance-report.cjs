@@ -341,6 +341,8 @@ function buildAutomaticGatePlan() {
     "test:native-jsc-target-evidence",
     "test:commercial-final-evidence-package",
     "test:commercial-final-closure-strict",
+    "test:commercial-final-current-state",
+    "validate:commercial-final-closure",
     "test:macos-embedded-runtime",
     "test:godot-native-runtime-stability",
     "test:godot-native-runtime-soak",
@@ -371,6 +373,10 @@ function describeSupplementalGate(script) {
       return "商业包边界、Godot API 边界、项目文档状态和 TypeScript 构建";
     case "test:cross-platform-commercial-acceptance-regression":
       return "跨平台商业总门禁的脚本结构回归";
+    case "test:commercial-final-current-state":
+      return "干净工作区下的最终商业当前状态门禁，确认最终报告、阻断诊断和证据交接包绑定当前提交";
+    case "validate:commercial-final-closure":
+      return "最终商业级闭合声明门禁，只允许在 finalFullPlatformCommercialClosed=true 且 finalBlockers=[] 时通过";
     default:
       return "商业验收补充门禁";
   }
@@ -451,7 +457,7 @@ function buildRequirementAudit(sourceEvidenceChecks) {
       status: "closed-current-platform-baseline",
       gate: "test:godot-ts-debugger-editor-panel",
       evidence: [
-        boundary.closedEvidence.editorPanelWatchSnapshot.evidence,
+        trimTerminalChinesePunctuation(boundary.closedEvidence.editorPanelWatchSnapshot.evidence),
         `Profile schema=${boundary.closedEvidence.editorPanelWatchSnapshot.profileFileSchema}`,
         `Session schema=${boundary.closedEvidence.editorPanelWatchSnapshot.sessionFileSchema}`,
       ].join("；"),
@@ -1291,6 +1297,10 @@ function joinManualEvidence(ids) {
 
 function formatDetails(details, keys) {
   return keys.map(key => `${key}=${details[key]}`).join("；");
+}
+
+function trimTerminalChinesePunctuation(value) {
+  return String(value || "").replace(/[。；;]+$/u, "");
 }
 
 function uniqueList(items) {

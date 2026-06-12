@@ -138,6 +138,8 @@ assert.match(targetGroup.acceptanceCriterion, /sourceAudit/);
 assert.match(targetGroup.acceptanceCriterion, /sourceAudit\.collectorCommand/);
 assert.match(targetGroup.acceptanceCriterion, /sourceAudit\.sourceCommit/);
 assert.match(targetGroup.acceptanceCriterion, /node tools\/native-target-platform-evidence\/collect-evidence\.cjs/);
+assert.match(targetGroup.acceptanceCriterion, /JSBRADGE_MACOS_TARGET_RUNNER/);
+assert.match(targetGroup.acceptanceCriterion, /不能依赖默认 `macos-inspect` 路径冒充目标启动证据/);
 
 const jscGroup = checklist.requiredEvidenceGroups.find(group => group.id === "native-jsc-target-evidence");
 assert.ok(jscGroup.requiredInputs.includes("JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR"));
@@ -159,6 +161,8 @@ assert.match(jscGroup.acceptanceCriterion, /sourceAudit/);
 assert.match(jscGroup.acceptanceCriterion, /sourceAudit\.collectorCommand/);
 assert.match(jscGroup.acceptanceCriterion, /sourceAudit\.sourceCommit/);
 assert.match(jscGroup.acceptanceCriterion, /node tools\/native-jsc-target-evidence\/collect-evidence\.cjs/);
+assert.match(jscGroup.acceptanceCriterion, /JSBRADGE_MACOS_JSC_TARGET_RUNNER/);
+assert.match(jscGroup.acceptanceCriterion, /不能依赖默认 `macos-inspect` 路径冒充目标启动证据/);
 
 const markdown = fs.readFileSync(path.join(root, checklistMarkdownPath), "utf8");
 const checklistText = `${JSON.stringify(checklist)}\n${markdown}`;
@@ -215,6 +219,9 @@ assert.match(markdown, /node tools\/native-jsc-target-evidence\/collect-evidence
 assert.match(markdown, /node tools\/native-target-platform-evidence\/collect-evidence\.cjs/);
 assert.match(markdown, /sourceAudit\.startupLogSha256/);
 assert.match(markdown, /sourceAudit\.sourceCommit/);
+assert.match(markdown, /JSBRADGE_MACOS_JSC_TARGET_RUNNER/);
+assert.match(markdown, /JSBRADGE_MACOS_TARGET_RUNNER/);
+assert.match(markdown, /不能依赖默认 `macos-inspect` 路径冒充目标启动证据/);
 assert.match(markdown, /不得声明完整最终商业级已闭合/);
 assert.match(markdown, /不表示当前已经闭合/);
 assert.doesNotMatch(markdown, /可以最终验收|demo|MVP|当前已闭合。|完整最终商业级已完成/);

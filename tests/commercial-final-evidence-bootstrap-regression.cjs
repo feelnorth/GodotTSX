@@ -182,6 +182,7 @@ assert.deepEqual(
   [
     "native-runtime-backend-dependencies",
     "native-v8-target-evidence",
+    "apple-target-evidence-runner",
     "native-jsc-target-evidence",
     "native-target-platform-evidence",
     "final-commercial-closure",
@@ -194,6 +195,33 @@ assert.equal(v8NextAction.androidDeviceDiagnostics, null);
 assert.ok(v8NextAction.steps.some(step => step.kind === "closed" && /已由 native-v8-target-evidence-report\.json 闭合/.test(step.description)));
 assert.ok(!v8NextAction.steps.some(step => step.kind === "manual-evidence"));
 assert.ok(v8NextAction.steps.some(step => step.kind === "run-command" && step.command === "npm run validate:native-v8-target-evidence-closed"));
+const appleTargetRunnerNextAction = nextActions.groups.find(group => group.id === "apple-target-evidence-runner");
+assert.equal(appleTargetRunnerNextAction.status, "external-evidence-required");
+assert.ok(appleTargetRunnerNextAction.requiredSignals.includes("JSBRADGE_APPLE_RUNNER"));
+assert.ok(appleTargetRunnerNextAction.requiredSignals.includes("JSBRADGE_MACOS_JSC_TARGET_RUNNER"));
+assert.ok(appleTargetRunnerNextAction.requiredSignals.includes("JSBRADGE_MACOS_TARGET_RUNNER"));
+assert.ok(
+  appleTargetRunnerNextAction.steps.some(step =>
+    step.kind === "run-command" &&
+    step.command === "npm run generate:commercial-final-apple-target-runner"
+  ),
+  "next actions must generate the Apple target evidence runner before asking for Apple target evidence.",
+);
+assert.ok(
+  appleTargetRunnerNextAction.steps.some(step =>
+    step.kind === "run-command" &&
+    step.command === "npm run test:commercial-final-apple-target-runner"
+  ),
+  "next actions must verify the Apple target evidence runner generator.",
+);
+assert.ok(
+  appleTargetRunnerNextAction.steps.some(step =>
+    step.kind === "manual-evidence" &&
+    /bash \.generated-checks\/commercial-final-acceptance\/apple-target-evidence-runner\.sh/.test(step.description) &&
+    /真实 Apple 目标环境/.test(step.description)
+  ),
+  "next actions must explicitly route Apple target evidence collection through the generated shell runner.",
+);
 const dependencyNextAction = nextActions.groups.find(group => group.id === "native-runtime-backend-dependencies");
 assert.equal(dependencyNextAction.status, "closed");
 assert.deepEqual(dependencyNextAction.missingEvidence, []);
@@ -208,6 +236,14 @@ const jscNextAction = nextActions.groups.find(group => group.id === "native-jsc-
 assert.ok(jscNextAction.requiredSignals.includes("PAPI dispatch smoke"));
 assert.ok(jscNextAction.requiredSignals.includes("papi.node.get"));
 assert.ok(jscNextAction.requiredSignals.includes("papiDispatchSmoke.dispatcherBackend=native-cpp"));
+assert.ok(
+  jscNextAction.steps.some(step =>
+    step.kind === "set-env" &&
+    step.name === "JSBRADGE_MACOS_JSC_TARGET_RUNNER" &&
+    /不能依赖默认 `macos-inspect` 路径冒充目标启动证据/.test(step.description)
+  ),
+  "JSC next actions must require an explicit macOS target runner.",
+);
 assert.equal(jscNextAction.targetDiagnostics.length, 2);
 assert.ok(jscNextAction.targetDiagnostics.some(item =>
   path.resolve(item.path) === path.join(jscDiagnosticsInputDir, "_diagnostics", "ios-jsc-target-diagnostics.json") &&
@@ -223,6 +259,14 @@ const nativeTargetNextAction = nextActions.groups.find(group => group.id === "na
 assert.ok(nativeTargetNextAction.requiredSignals.includes("PAPI dispatch smoke"));
 assert.ok(nativeTargetNextAction.requiredSignals.includes("papi.node.get"));
 assert.ok(nativeTargetNextAction.requiredSignals.includes("papiDispatchSmoke.dispatcherBackend=native-cpp"));
+assert.ok(
+  nativeTargetNextAction.steps.some(step =>
+    step.kind === "set-env" &&
+    step.name === "JSBRADGE_MACOS_TARGET_RUNNER" &&
+    /不能依赖默认 `macos-inspect` 路径冒充目标启动证据/.test(step.description)
+  ),
+  "native target next actions must require an explicit macOS target runner.",
+);
 assert.equal(nativeTargetNextAction.targetDiagnostics.length, 2);
 assert.ok(nativeTargetNextAction.targetDiagnostics.some(item =>
   path.resolve(item.path) === path.join(nativeTargetDiagnosticsInputDir, "_diagnostics", "ios-target-diagnostics.json") &&
@@ -242,6 +286,12 @@ assert.match(nextActionsMarkdown, /ios-target-diagnostics\.json/);
 assert.match(nextActionsMarkdown, /macos-target-diagnostics\.json/);
 assert.match(nextActionsMarkdown, /PAPI dispatch smoke/);
 assert.match(nextActionsMarkdown, /papi\.node\.get/);
+assert.match(nextActionsMarkdown, /Apple 目标证据执行器/);
+assert.match(nextActionsMarkdown, /npm run generate:commercial-final-apple-target-runner/);
+assert.match(nextActionsMarkdown, /bash \.generated-checks\/commercial-final-acceptance\/apple-target-evidence-runner\.sh/);
+assert.match(nextActionsMarkdown, /JSBRADGE_MACOS_JSC_TARGET_RUNNER/);
+assert.match(nextActionsMarkdown, /JSBRADGE_MACOS_TARGET_RUNNER/);
+assert.match(nextActionsMarkdown, /不能依赖默认 `macos-inspect` 路径冒充目标启动证据/);
 assert.match(nextActionsMarkdown, /native-v8-target-evidence-report\.json 闭合/);
 assert.match(nextActionsMarkdown, /npm run validate:native-v8-target-evidence-closed/);
 assert.match(nextActionsPowerShell, /Invoke-CommercialFinalEvidenceNextAction/);
@@ -255,6 +305,12 @@ assert.match(nextActionsPowerShell, /ios-jsc-target-diagnostics\.json/);
 assert.match(nextActionsPowerShell, /macos-jsc-target-diagnostics\.json/);
 assert.match(nextActionsPowerShell, /ios-target-diagnostics\.json/);
 assert.match(nextActionsPowerShell, /macos-target-diagnostics\.json/);
+assert.match(nextActionsPowerShell, /\$env:JSBRADGE_MACOS_JSC_TARGET_RUNNER/);
+assert.match(nextActionsPowerShell, /\$env:JSBRADGE_MACOS_TARGET_RUNNER/);
+assert.match(nextActionsPowerShell, /npm run generate:commercial-final-apple-target-runner/);
+assert.match(nextActionsPowerShell, /npm run test:commercial-final-apple-target-runner/);
+assert.match(nextActionsPowerShell, /apple-target-evidence-runner\.sh/);
+assert.match(nextActionsPowerShell, /不能依赖默认 `macos-inspect` 路径冒充目标启动证据/);
 assert.doesNotMatch(nextActionsPowerShell, /no_authorized_android_device/);
 assert.match(nextActionsPowerShell, /npm run doctor:commercial-final-evidence/);
 assert.match(nextActionsPowerShell, /npm run preflight:commercial-final-evidence-package/);
