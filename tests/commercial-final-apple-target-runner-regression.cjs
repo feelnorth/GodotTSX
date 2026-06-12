@@ -106,6 +106,11 @@ for (const command of [
 for (const token of [
   "#!/usr/bin/env bash",
   "set -euo pipefail",
+  "require_clean_git_worktree",
+  "git status --short",
+  "git rev-parse HEAD",
+  "JSBRADGE_SOURCE_COMMIT=\"$(git rev-parse HEAD)\"",
+  "export JSBRADGE_SOURCE_COMMIT",
   "require_env JSBRADGE_APPLE_IOS_DEVICE_MODEL",
   "require_env JSBRADGE_APPLE_IOS_OS_VERSION",
   "require_env JSBRADGE_APPLE_MACOS_DEVICE_MODEL",
@@ -126,6 +131,9 @@ for (const token of [
 ]) {
   assert.match(shell, new RegExp(escapeRegExp(token)), `shell runner must include ${token}`);
 }
+
+assert.match(markdown, /干净工作区/);
+assert.match(markdown, /JSBRADGE_SOURCE_COMMIT/);
 
 for (const forbidden of [
   /MVP/i,
