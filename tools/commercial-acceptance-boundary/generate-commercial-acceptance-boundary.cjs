@@ -27,10 +27,10 @@ const boundary = {
   finalCommercialBlocker: "final-evidence-validation-required",
   finalCommercialEvidenceBlockers: [...FINAL_COMMERCIAL_EVIDENCE_BLOCKERS],
   finalCommercialPlatformBlockers: [...FINAL_COMMERCIAL_BLOCKERS],
-  finalCommercialBlockers: [
+  finalCommercialBlockers: uniqueList([
     ...FINAL_COMMERCIAL_EVIDENCE_BLOCKERS,
     ...FINAL_COMMERCIAL_BLOCKERS,
-  ],
+  ]),
   currentCommercialBaselineClosedPlatforms: [
     "godot-editor",
     "wechat",
@@ -400,4 +400,8 @@ function readJsonIfExists(relativePath) {
     return null;
   }
   return JSON.parse(fs.readFileSync(absolutePath, "utf8"));
+}
+
+function uniqueList(items) {
+  return Array.from(new Set(items.filter(Boolean)));
 }

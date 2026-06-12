@@ -4,7 +4,7 @@
 
 最终商业闭合：未闭合
 最终阻断项：final-evidence-validation-required
-最终阻断项列表：native-jsc-target-evidence、native-target-platform-evidence、native-jsc-target-evidence、native-target-platform-evidence、ios-device-validation-required、macos-runner-validation-required
+最终阻断项列表：native-jsc-target-evidence、native-target-platform-evidence、ios-device-validation-required、macos-runner-validation-required
 最终证据阻断项列表：native-jsc-target-evidence、native-target-platform-evidence
 最终平台阻断项列表：native-jsc-target-evidence、native-target-platform-evidence、ios-device-validation-required、macos-runner-validation-required
 

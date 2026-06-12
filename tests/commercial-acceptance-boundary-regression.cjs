@@ -47,10 +47,16 @@ assert.equal(boundary.finalCommercialClosed, false);
 assert.equal(boundary.finalCommercialBlocker, "final-evidence-validation-required");
 assert.deepEqual(boundary.finalCommercialEvidenceBlockers, expectedEvidenceBlockers);
 assert.deepEqual(boundary.finalCommercialPlatformBlockers, FINAL_COMMERCIAL_BLOCKERS);
-assert.deepEqual(boundary.finalCommercialBlockers, [
+const expectedFinalCommercialBlockers = uniqueList([
   ...expectedEvidenceBlockers,
   ...FINAL_COMMERCIAL_BLOCKERS,
 ]);
+assert.deepEqual(boundary.finalCommercialBlockers, expectedFinalCommercialBlockers);
+assert.equal(
+  boundary.finalCommercialBlockers.length,
+  new Set(boundary.finalCommercialBlockers).size,
+  "最终商业阻断项必须去重，不能把证据阻断和平台阻断重复展示。",
+);
 assert.deepEqual(boundary.currentCommercialBaselineClosedPlatforms, [
   "godot-editor",
   "wechat",
@@ -198,6 +204,15 @@ assert.equal(boundary.closedEvidence.editorPanelWatchSnapshot.sessionFileImportR
 
 assert.match(markdown, /# 商业验收边界清单/);
 assert.match(markdown, /最终阻断项列表/);
+const finalBlockerListLine = markdown
+  .split(/\r?\n/)
+  .find(line => line.startsWith("最终阻断项列表："));
+assert.ok(finalBlockerListLine, "Markdown 必须包含最终阻断项列表。");
+assert.deepEqual(
+  finalBlockerListLine.replace("最终阻断项列表：", "").split("、"),
+  expectedFinalCommercialBlockers,
+  "Markdown 最终阻断项列表必须与 JSON 去重后的阻断项一致。",
+);
 assert.match(markdown, /ios-device-validation-required/);
 assert.match(markdown, /macos-runner-validation-required/);
 assert.match(markdown, /native-jsc-target-evidence/);
@@ -264,4 +279,8 @@ console.log("商业验收边界清单回归门禁通过。");
 
 function readJson(relativePath) {
   return JSON.parse(fs.readFileSync(path.join(root, relativePath), "utf8"));
+}
+
+function uniqueList(items) {
+  return Array.from(new Set(items.filter(Boolean)));
 }
