@@ -197,6 +197,28 @@ assert.deepEqual(report.evidenceInputs, [
   path.join(evidenceDir, "macos.json").replace(/\\/g, "/"),
 ].map(filePath => path.relative(root, filePath).replace(/\\/g, "/")));
 
+assertJscCommercialDeviceRejected("iOS simulator-only evidence cannot close JSC target validation", {
+  ...iosEvidence,
+  manualDevice: {
+    ...iosEvidence.manualDevice,
+    deviceKind: "simulator-only",
+  },
+});
+assertJscCommercialDeviceRejected("headless evidence cannot close JSC target validation", {
+  ...macosEvidence,
+  manualDevice: {
+    ...macosEvidence.manualDevice,
+    deviceKind: "headless",
+  },
+});
+assertJscCommercialDeviceRejected("static-only evidence cannot close JSC target validation", {
+  ...macosEvidence,
+  manualDevice: {
+    ...macosEvidence.manualDevice,
+    deviceKind: "static-only",
+  },
+});
+
 const missingAudit = { ...iosEvidence };
 delete missingAudit.sourceAudit;
 const missingAuditPath = path.join(tmpRoot, "missing-jsc-source-audit.json");
@@ -448,6 +470,25 @@ function restoreOptionalFile(filePath, content) {
     return;
   }
   fs.writeFileSync(filePath, content, "utf8");
+}
+
+function assertJscCommercialDeviceRejected(label, candidate) {
+  const candidatePath = path.join(tmpRoot, `${label.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}.json`);
+  writeJson(candidatePath, candidate);
+  const result = childProcess.spawnSync(process.execPath, [validator, candidatePath], {
+    cwd: root,
+    encoding: "utf8",
+    env: {
+      ...process.env,
+      JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_REPORT_DIR: testReportDir,
+    },
+  });
+  assert.notEqual(result.status, 0, label);
+  assert.match(
+    `${result.stdout}\n${result.stderr}`,
+    /不能作为 JSC 商业目标机验收/,
+    `${label} 必须输出明确的 JSC 商业目标机拒绝原因。`,
+  );
 }
 
 function sha256File(filePath) {

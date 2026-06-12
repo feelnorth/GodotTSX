@@ -390,6 +390,13 @@ function validateManualDevice(platform, manualDevice) {
   assertRequiredString(manualDevice.model, `${platform}.manualDevice.model`);
   assertRequiredString(manualDevice.osVersion, `${platform}.manualDevice.osVersion`);
   assertRequiredString(manualDevice.runner, `${platform}.manualDevice.runner`);
+  const rejectedKinds = ["headless", "static-only"];
+  if (platform === "ios") {
+    rejectedKinds.push("simulator-only");
+  }
+  if (rejectedKinds.includes(manualDevice.deviceKind)) {
+    throw new Error(`${platform}.manualDevice.deviceKind=${manualDevice.deviceKind} 不能作为 JSC 商业目标机验收。`);
+  }
   assertEqual(manualDevice.deviceKind, expectedPlatformContract(platform).manualDeviceKind, `${platform}.manualDevice.deviceKind`);
 }
 
