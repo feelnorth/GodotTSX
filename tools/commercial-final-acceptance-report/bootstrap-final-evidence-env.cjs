@@ -866,7 +866,7 @@ function createAppleTargetEvidenceRunnerNextActionGroup() {
     steps: [
       createRunCommandStep("npm run generate:commercial-final-apple-target-runner", "生成 Apple 目标证据执行器，产物为 apple-target-evidence-runner.json、apple-target-evidence-runner.md 和 apple-target-evidence-runner.sh。"),
       createRunCommandStep("npm run test:commercial-final-apple-target-runner", "校验 Apple 目标证据执行器结构、中文说明、禁止回退信号和命令顺序。"),
-      createManualEvidenceStep("在真实 Apple 目标环境设置 JSBRADGE_APPLE_*、JSBRADGE_IOS_*_TARGET_RUNNER、JSBRADGE_MACOS_*_TARGET_RUNNER 后执行 `bash .generated-checks/commercial-final-acceptance/apple-target-evidence-runner.sh`；该步骤必须生成 iOS/macOS JSC 与默认 QuickJS-ng evidence JSON，不能由 Windows 静态扫描或默认 macos-inspect 路径替代。"),
+      createManualEvidenceStep("在真实 Apple 目标环境按 `apple-target-evidence-runner.env.example` 设置 JSBRADGE_APPLE_*、JSBRADGE_IOS_*_TARGET_RUNNER、JSBRADGE_MACOS_*_TARGET_RUNNER 后执行 `bash .generated-checks/commercial-final-acceptance/apple-target-evidence-runner.sh`；该步骤必须生成 iOS/macOS JSC 与默认 QuickJS-ng evidence JSON，不能由 Windows 静态扫描或默认 macos-inspect 路径替代。"),
     ],
   };
 }

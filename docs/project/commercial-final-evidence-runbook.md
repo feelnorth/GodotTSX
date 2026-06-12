@@ -34,8 +34,11 @@ npm run generate:commercial-final-apple-target-runner
 - `.generated-checks/commercial-final-acceptance/apple-target-evidence-runner.json`
 - `.generated-checks/commercial-final-acceptance/apple-target-evidence-runner.md`
 - `.generated-checks/commercial-final-acceptance/apple-target-evidence-runner.sh`
+- `.generated-checks/commercial-final-acceptance/apple-target-evidence-runner.env.example`
 
 执行器可以从任意工作目录执行；它会根据自身路径切回仓库根目录后再运行 `git`、`npm` 和证据采集命令。执行前会预检 `git`、`npm`、`xcodebuild`、`unzip`、`strings` 和 `plutil`，缺失任一命令都不能进入最终证据采集。
+
+`apple-target-evidence-runner.env.example` 是 Apple runner 环境变量模板。执行前按真实 iOS 设备、真实 macOS 目标机、真实启动 runner 和真实构建产物路径填写当前 shell 环境；模板本身不替代真实目标启动证据。
 
 Apple 目标环境执行前必须设置：
 

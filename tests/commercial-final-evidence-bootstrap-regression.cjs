@@ -217,6 +217,7 @@ assert.ok(
 assert.ok(
   appleTargetRunnerNextAction.steps.some(step =>
     step.kind === "manual-evidence" &&
+    /apple-target-evidence-runner\.env\.example/.test(step.description) &&
     /bash \.generated-checks\/commercial-final-acceptance\/apple-target-evidence-runner\.sh/.test(step.description) &&
     /真实 Apple 目标环境/.test(step.description)
   ),
@@ -287,6 +288,7 @@ assert.match(nextActionsMarkdown, /macos-target-diagnostics\.json/);
 assert.match(nextActionsMarkdown, /PAPI dispatch smoke/);
 assert.match(nextActionsMarkdown, /papi\.node\.get/);
 assert.match(nextActionsMarkdown, /Apple 目标证据执行器/);
+assert.match(nextActionsMarkdown, /apple-target-evidence-runner\.env\.example/);
 assert.match(nextActionsMarkdown, /npm run generate:commercial-final-apple-target-runner/);
 assert.match(nextActionsMarkdown, /bash \.generated-checks\/commercial-final-acceptance\/apple-target-evidence-runner\.sh/);
 assert.match(nextActionsMarkdown, /JSBRADGE_MACOS_JSC_TARGET_RUNNER/);
@@ -310,6 +312,7 @@ assert.match(nextActionsPowerShell, /\$env:JSBRADGE_MACOS_TARGET_RUNNER/);
 assert.match(nextActionsPowerShell, /npm run generate:commercial-final-apple-target-runner/);
 assert.match(nextActionsPowerShell, /npm run test:commercial-final-apple-target-runner/);
 assert.match(nextActionsPowerShell, /apple-target-evidence-runner\.sh/);
+assert.match(nextActionsPowerShell, /apple-target-evidence-runner\.env\.example/);
 assert.match(nextActionsPowerShell, /不能依赖默认 `macos-inspect` 路径冒充目标启动证据/);
 assert.doesNotMatch(nextActionsPowerShell, /no_authorized_android_device/);
 assert.match(nextActionsPowerShell, /npm run doctor:commercial-final-evidence/);

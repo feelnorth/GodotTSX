@@ -54,6 +54,7 @@ assert.equal(checkResult.status, 0, checkResult.stderr || checkResult.stdout);
 const model = readJson(path.join(outputDir, "apple-target-evidence-runner.json"));
 const markdown = fs.readFileSync(path.join(outputDir, "apple-target-evidence-runner.md"), "utf8");
 const shell = fs.readFileSync(path.join(outputDir, "apple-target-evidence-runner.sh"), "utf8");
+const envExample = fs.readFileSync(path.join(outputDir, "apple-target-evidence-runner.env.example"), "utf8");
 const runbook = fs.readFileSync(runbookPath, "utf8");
 
 assert.equal(model.schemaVersion, 1);
@@ -116,6 +117,7 @@ assert.deepEqual(
     json: path.join(outputDir, "apple-target-evidence-runner.json"),
     markdown: path.join(outputDir, "apple-target-evidence-runner.md"),
     shell: path.join(outputDir, "apple-target-evidence-runner.sh"),
+    envExample: path.join(outputDir, "apple-target-evidence-runner.env.example"),
   },
 );
 
@@ -197,6 +199,22 @@ assert.match(markdown, /JSBRADGE_SOURCE_COMMIT/);
 assert.match(markdown, /macOS .*artifact.*必须始终显式提供对应 runner/);
 assert.match(markdown, /可以从任意工作目录执行/);
 assert.match(markdown, /xcodebuild/);
+assert.match(markdown, /apple-target-evidence-runner\.env\.example/);
+
+for (const name of [
+  ...model.requiredEnvironment,
+  ...model.artifactEnvironment,
+  ...model.optionalEnvironment,
+]) {
+  assert.match(envExample, new RegExp(`^export ${escapeRegExp(name)}=`, "m"), `env example must expose ${name}`);
+}
+assert.match(envExample, /# 必填：Apple 目标设备、runner 与启动命令/);
+assert.match(envExample, /# 可选：覆盖构建产物路径/);
+assert.match(envExample, /# 可选：覆盖证据投递目录/);
+assert.match(envExample, /JSBRADGE_MACOS_JSC_TARGET_RUNNER/);
+assert.match(envExample, /JSBRADGE_MACOS_TARGET_RUNNER/);
+assert.match(envExample, /不能依赖默认 macos-inspect 路径/);
+assert.doesNotMatch(envExample, /finalFullPlatformCommercialClosed=true|可以最终验收|MVP|demo 性质/i);
 
 for (const forbidden of [
   /MVP/i,
@@ -211,6 +229,7 @@ for (const forbidden of [
 
 assert.match(runbook, /generate:commercial-final-apple-target-runner/);
 assert.match(runbook, /apple-target-evidence-runner\.sh/);
+assert.match(runbook, /apple-target-evidence-runner\.env\.example/);
 assert.match(runbook, /JSBRADGE_APPLE_IOS_DEVICE_MODEL/);
 assert.match(runbook, /JSBRADGE_APPLE_MACOS_DEVICE_MODEL/);
 assert.match(generatorSource, /缺少 Apple 目标证据执行器/, "Apple 目标证据执行器缺失提示必须使用中文。");

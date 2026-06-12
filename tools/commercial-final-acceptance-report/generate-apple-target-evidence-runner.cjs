@@ -18,6 +18,7 @@ function main() {
       json: path.join(outputDir, "apple-target-evidence-runner.json"),
       markdown: path.join(outputDir, "apple-target-evidence-runner.md"),
       shell: path.join(outputDir, "apple-target-evidence-runner.sh"),
+      envExample: path.join(outputDir, "apple-target-evidence-runner.env.example"),
     };
     model.generatedFiles = files;
 
@@ -25,6 +26,7 @@ function main() {
       [files.json]: `${JSON.stringify(model, null, 2)}\n`,
       [files.markdown]: renderMarkdown(model),
       [files.shell]: renderShell(model),
+      [files.envExample]: renderEnvExample(model),
     };
 
     if (process.argv.includes("--check")) {
@@ -43,6 +45,7 @@ function main() {
     console.log(`已生成最终商业 Apple 目标证据执行器：${relative(files.json)}`);
     console.log(`已生成最终商业 Apple 目标证据执行器：${relative(files.markdown)}`);
     console.log(`已生成最终商业 Apple 目标证据执行器：${relative(files.shell)}`);
+    console.log(`已生成最终商业 Apple 目标证据执行器：${relative(files.envExample)}`);
   } catch (error) {
     console.error(error && error.message ? error.message : String(error));
     process.exit(1);
@@ -141,6 +144,7 @@ function renderMarkdown(model) {
     "- 执行前会预检 `git`、`npm`、`xcodebuild`、`unzip`、`strings` 和 `plutil`，缺失任一命令都不能进入最终证据采集。",
     "- 每组证据必须包含启动摘要、`dispatcherBackend=native-cpp`、构建产物 SHA256、目标架构、runner 信息和 TS dispatch smoke。",
     "- macOS `artifact` 必须始终显式提供对应 runner，避免 zip 产物与默认 `macos-inspect` 启动路径不一致或被误判为真实目标机启动证据。",
+    "- `apple-target-evidence-runner.env.example` 是 Apple runner 环境变量模板；按真实设备、真实目标机和真实产物路径填写后，再执行 shell runner。",
     "",
     "## 必填环境变量",
     "",
@@ -177,8 +181,37 @@ function renderMarkdown(model) {
     "## 执行方式",
     "",
     "```bash",
+    "# 按 apple-target-evidence-runner.env.example 设置当前 shell 环境后执行",
     "bash .generated-checks/commercial-final-acceptance/apple-target-evidence-runner.sh",
     "```",
+    "",
+  ].join("\n");
+}
+
+function renderEnvExample(model) {
+  const artifactDefaults = {
+    JSBRADGE_IOS_JSC_ARTIFACT: "godot-js-bridge-demo/build/ios-jsc/JsBradge.ipa",
+    JSBRADGE_MACOS_JSC_ARTIFACT: "godot-js-bridge-demo/build/macos-jsc/JsBradge.zip",
+    JSBRADGE_IOS_ARTIFACT: "godot-js-bridge-demo/build/ios-embedded-js/JsBradge.ipa",
+    JSBRADGE_MACOS_ARTIFACT: "godot-js-bridge-demo/build/macos-embedded-js/JsBradge.zip",
+  };
+  const optionalDefaults = {
+    JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR: ".generated-checks/native-jsc-target-evidence/input",
+    JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR: ".generated-checks/native-target-platform-evidence/input",
+  };
+  return [
+    "# JsBradge Apple 目标证据执行器环境变量模板",
+    "# 该模板只用于准备真实 Apple 目标证据，不代表最终商业闭合。",
+    "# macOS runner 必须绑定对应 zip 解包后的实际可执行程序或等价目标 runner，不能依赖默认 macos-inspect 路径。",
+    "",
+    "# 必填：Apple 目标设备、runner 与启动命令",
+    ...model.requiredEnvironment.map(name => `export ${name}=""`),
+    "",
+    "# 可选：覆盖构建产物路径",
+    ...model.artifactEnvironment.map(name => `export ${name}="${artifactDefaults[name] || ""}"`),
+    "",
+    "# 可选：覆盖证据投递目录",
+    ...model.optionalEnvironment.map(name => `export ${name}="${optionalDefaults[name] || ""}"`),
     "",
   ].join("\n");
 }

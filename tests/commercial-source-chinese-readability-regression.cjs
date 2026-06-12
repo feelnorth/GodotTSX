@@ -30,6 +30,7 @@ const checkedFiles = [
     ".generated-checks/commercial-final-acceptance/apple-target-evidence-runner.json",
     ".generated-checks/commercial-final-acceptance/apple-target-evidence-runner.md",
     ".generated-checks/commercial-final-acceptance/apple-target-evidence-runner.sh",
+    ".generated-checks/commercial-final-acceptance/apple-target-evidence-runner.env.example",
     "tools/commercial-acceptance-boundary/generate-commercial-acceptance-boundary.cjs",
     "tools/commercial-final-acceptance-report/generate-commercial-final-acceptance-report.cjs",
     "tools/commercial-final-acceptance-report/generate-final-evidence-handoff.cjs",
@@ -86,6 +87,11 @@ assertFileContains(".generated-checks/commercial-final-acceptance/apple-target-e
 assertFileContains(".generated-checks/commercial-final-acceptance/apple-target-evidence-runner.sh", [
     "缺少必填环境变量",
     "缺少构建产物文件",
+]);
+assertFileContains(".generated-checks/commercial-final-acceptance/apple-target-evidence-runner.env.example", [
+    "Apple 目标证据执行器环境变量模板",
+    "不能依赖默认 macos-inspect 路径",
+    "必填：Apple 目标设备、runner 与启动命令",
 ]);
 assertFileContains("tests/web-wasm-cpp-dispatcher-regression.cjs", [
     "Web/WASM C++ dispatcher 回归通过。",
