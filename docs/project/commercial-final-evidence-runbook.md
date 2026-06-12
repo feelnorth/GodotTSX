@@ -56,10 +56,10 @@ Apple 目标环境执行前必须设置：
 - `JSBRADGE_IOS_ARTIFACT`：默认 `godot-js-bridge-demo/build/ios-embedded-js/JsBradge.ipa`
 - `JSBRADGE_MACOS_ARTIFACT`：默认 `godot-js-bridge-demo/build/macos-embedded-js/JsBradge.zip`
 
-自定义 macOS 产物时，证据执行器必须同时绑定对应启动 runner，避免采集到的 zip 产物与默认 `macos-inspect` 启动路径不一致：
+macOS 产物必须始终显式绑定对应启动 runner，避免采集到的 zip 产物与默认 `macos-inspect` 启动路径不一致，也避免把默认本地检查路径误判为真实目标机启动证据：
 
-- 覆盖 `JSBRADGE_MACOS_JSC_ARTIFACT` 时，必须设置 `JSBRADGE_MACOS_JSC_TARGET_RUNNER`，并指向该 JSC zip 产物解包后的实际可执行程序或等价目标 runner。
-- 覆盖 `JSBRADGE_MACOS_ARTIFACT` 时，必须设置 `JSBRADGE_MACOS_TARGET_RUNNER`，并指向该默认原生 runtime zip 产物解包后的实际可执行程序或等价目标 runner。
+- 必须设置 `JSBRADGE_MACOS_JSC_TARGET_RUNNER`，并指向该 JSC zip 产物解包后的实际可执行程序或等价目标 runner。
+- 必须设置 `JSBRADGE_MACOS_TARGET_RUNNER`，并指向该默认原生 runtime zip 产物解包后的实际可执行程序或等价目标 runner。
 - 这只保证证据一致性，不替代真实 macOS 目标机启动、日志诊断、TS dispatch smoke 和 PAPI dispatch smoke。
 
 在 Apple 目标环境执行：
@@ -192,9 +192,9 @@ iOS 可选环境变量：
 
 - `JSBRADGE_IOS_JSC_TARGET_RUNNER`：iOS JavaScriptCore 目标启动命令。
 
-macOS 可选环境变量：
+macOS 必填环境变量：
 
-- `JSBRADGE_MACOS_JSC_TARGET_RUNNER`：macOS JavaScriptCore 目标启动命令。覆盖 `JSBRADGE_MACOS_JSC_ARTIFACT` 时必须设置，避免 JSC zip 产物和默认 `macos-inspect` 启动路径不一致。
+- `JSBRADGE_MACOS_JSC_TARGET_RUNNER`：macOS JavaScriptCore 目标启动命令，必须指向 JSC zip 产物解包后的实际可执行程序或等价目标 runner，不能依赖默认 `macos-inspect` 路径冒充目标启动证据。
 
 iOS 采集：
 
@@ -247,9 +247,9 @@ iOS 可选环境变量：
 
 - `JSBRADGE_IOS_TARGET_RUNNER`：iOS 默认原生 runtime 目标启动命令。
 
-macOS 可选环境变量：
+macOS 必填环境变量：
 
-- `JSBRADGE_MACOS_TARGET_RUNNER`：macOS 默认原生 runtime 目标启动命令。覆盖 `JSBRADGE_MACOS_ARTIFACT` 时必须设置，避免默认原生 runtime zip 产物和默认 `macos-inspect` 启动路径不一致。
+- `JSBRADGE_MACOS_TARGET_RUNNER`：macOS 默认原生 runtime 目标启动命令，必须指向默认原生 runtime zip 产物解包后的实际可执行程序或等价目标 runner，不能依赖默认 `macos-inspect` 路径冒充目标启动证据。
 
 iOS 采集：
 

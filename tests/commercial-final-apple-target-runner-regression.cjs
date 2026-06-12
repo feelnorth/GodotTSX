@@ -98,7 +98,16 @@ assert.deepEqual(
     "JSBRADGE_APPLE_MACOS_OS_VERSION",
     "JSBRADGE_APPLE_RUNNER",
     "JSBRADGE_IOS_JSC_TARGET_RUNNER",
+    "JSBRADGE_MACOS_JSC_TARGET_RUNNER",
     "JSBRADGE_IOS_TARGET_RUNNER",
+    "JSBRADGE_MACOS_TARGET_RUNNER",
+  ],
+);
+assert.deepEqual(
+  model.optionalEnvironment,
+  [
+    "JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR",
+    "JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR",
   ],
 );
 assert.deepEqual(
@@ -152,22 +161,21 @@ for (const token of [
   "JSBRADGE_MACOS_JSC_ARTIFACT=\"${JSBRADGE_MACOS_JSC_ARTIFACT:-godot-js-bridge-demo/build/macos-jsc/JsBradge.zip}\"",
   "JSBRADGE_IOS_ARTIFACT=\"${JSBRADGE_IOS_ARTIFACT:-godot-js-bridge-demo/build/ios-embedded-js/JsBradge.ipa}\"",
   "JSBRADGE_MACOS_ARTIFACT=\"${JSBRADGE_MACOS_ARTIFACT:-godot-js-bridge-demo/build/macos-embedded-js/JsBradge.zip}\"",
-  "JSBRADGE_MACOS_JSC_DEFAULT_ARTIFACT=\"godot-js-bridge-demo/build/macos-jsc/JsBradge.zip\"",
-  "JSBRADGE_MACOS_DEFAULT_ARTIFACT=\"godot-js-bridge-demo/build/macos-embedded-js/JsBradge.zip\"",
-  "require_macos_runner_for_custom_artifact",
-  "require_macos_runner_for_custom_artifact JSBRADGE_MACOS_JSC_ARTIFACT JSBRADGE_MACOS_JSC_DEFAULT_ARTIFACT JSBRADGE_MACOS_JSC_TARGET_RUNNER",
-  "require_macos_runner_for_custom_artifact JSBRADGE_MACOS_ARTIFACT JSBRADGE_MACOS_DEFAULT_ARTIFACT JSBRADGE_MACOS_TARGET_RUNNER",
   "require_env JSBRADGE_APPLE_IOS_DEVICE_MODEL",
   "require_env JSBRADGE_APPLE_IOS_OS_VERSION",
   "require_env JSBRADGE_APPLE_MACOS_DEVICE_MODEL",
   "require_env JSBRADGE_APPLE_MACOS_OS_VERSION",
   "require_env JSBRADGE_APPLE_RUNNER",
   "require_env JSBRADGE_IOS_JSC_TARGET_RUNNER",
+  "require_env JSBRADGE_MACOS_JSC_TARGET_RUNNER",
   "require_env JSBRADGE_IOS_TARGET_RUNNER",
+  "require_env JSBRADGE_MACOS_TARGET_RUNNER",
   "require_file \"$JSBRADGE_IOS_JSC_ARTIFACT\"",
   "require_file \"$JSBRADGE_MACOS_JSC_ARTIFACT\"",
   "require_file \"$JSBRADGE_IOS_ARTIFACT\"",
   "require_file \"$JSBRADGE_MACOS_ARTIFACT\"",
+  "--launch-command \"$JSBRADGE_MACOS_JSC_TARGET_RUNNER\"",
+  "--launch-command \"$JSBRADGE_MACOS_TARGET_RUNNER\"",
   "export JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR",
   "export JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR",
   "runtimeBackend=javascriptcore",
@@ -186,7 +194,7 @@ for (const token of [
 
 assert.match(markdown, /干净工作区/);
 assert.match(markdown, /JSBRADGE_SOURCE_COMMIT/);
-assert.match(markdown, /自定义 macOS .*artifact.*必须.*runner/);
+assert.match(markdown, /macOS .*artifact.*必须始终显式提供对应 runner/);
 assert.match(markdown, /可以从任意工作目录执行/);
 assert.match(markdown, /xcodebuild/);
 
