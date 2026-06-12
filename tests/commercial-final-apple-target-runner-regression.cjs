@@ -142,6 +142,11 @@ for (const token of [
   "JSBRADGE_MACOS_JSC_ARTIFACT=\"${JSBRADGE_MACOS_JSC_ARTIFACT:-godot-js-bridge-demo/build/macos-jsc/JsBradge.zip}\"",
   "JSBRADGE_IOS_ARTIFACT=\"${JSBRADGE_IOS_ARTIFACT:-godot-js-bridge-demo/build/ios-embedded-js/JsBradge.ipa}\"",
   "JSBRADGE_MACOS_ARTIFACT=\"${JSBRADGE_MACOS_ARTIFACT:-godot-js-bridge-demo/build/macos-embedded-js/JsBradge.zip}\"",
+  "JSBRADGE_MACOS_JSC_DEFAULT_ARTIFACT=\"godot-js-bridge-demo/build/macos-jsc/JsBradge.zip\"",
+  "JSBRADGE_MACOS_DEFAULT_ARTIFACT=\"godot-js-bridge-demo/build/macos-embedded-js/JsBradge.zip\"",
+  "require_macos_runner_for_custom_artifact",
+  "require_macos_runner_for_custom_artifact JSBRADGE_MACOS_JSC_ARTIFACT JSBRADGE_MACOS_JSC_DEFAULT_ARTIFACT JSBRADGE_MACOS_JSC_TARGET_RUNNER",
+  "require_macos_runner_for_custom_artifact JSBRADGE_MACOS_ARTIFACT JSBRADGE_MACOS_DEFAULT_ARTIFACT JSBRADGE_MACOS_TARGET_RUNNER",
   "require_env JSBRADGE_APPLE_IOS_DEVICE_MODEL",
   "require_env JSBRADGE_APPLE_IOS_OS_VERSION",
   "require_env JSBRADGE_APPLE_MACOS_DEVICE_MODEL",
@@ -171,6 +176,7 @@ for (const token of [
 
 assert.match(markdown, /干净工作区/);
 assert.match(markdown, /JSBRADGE_SOURCE_COMMIT/);
+assert.match(markdown, /自定义 macOS .*artifact.*必须.*runner/);
 
 for (const forbidden of [
   /MVP/i,
