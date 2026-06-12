@@ -31,6 +31,9 @@ for (const relativePath of [goalPath, planPath]) {
 
 const goal = read(goalPath);
 assert.match(goal, /# JsBradge 最终商业级目标/);
+assert.match(goal, /## 唯一完成定义/);
+assert.match(goal, /最终商业目标只有一个/);
+assert.match(goal, /`?finalFullPlatformCommercialClosed=true`? 且 `?finalBlockers=\[\]`?/);
 assert.match(goal, /对标 Puerts\/GodotJS 的商业架构/);
 assert.match(goal, /TypeScript 是游戏业务主语言/);
 assert.match(goal, /小游戏平台使用宿主 JS 引擎/);
@@ -40,6 +43,9 @@ assert.match(goal, /web-wasm-cpp/);
 assert.match(goal, /PAPI dispatch smoke/);
 assert.match(goal, /papi\.node\.get/);
 assert.match(goal, /`?finalFullPlatformCommercialClosed=false`? 时不得通知最终验收/);
+assert.match(goal, /阶段证据，不能作为最终商业级验收通知/);
+assert.match(goal, /不允许为了短期验收新增一次性演示链路/);
+assert.match(goal, /未闭合前不再发起最终验收/);
 assert.match(goal, /当前真实状态以 `\.generated-checks\/commercial-final-acceptance\/commercial-final-acceptance-report\.json` 为准/);
 for (const blocker of [
     "native-jsc-target-evidence",
@@ -53,6 +59,11 @@ for (const blocker of [
 const plan = read(planPath);
 assert.match(plan, /# 最终商业级闭合实施计划/);
 assert.match(plan, /## 商业目标/);
+assert.match(plan, /唯一完成定义/);
+assert.match(plan, /最终报告必须显示 `?finalFullPlatformCommercialClosed=true`? 且 `?finalBlockers=\[\]`?/);
+assert.match(plan, /都只能作为阶段证据，不能触发最终验收通知/);
+assert.match(plan, /不允许新增一次性演示链路/);
+assert.match(plan, /## 执行顺序/);
 assert.match(plan, /## 执行任务/);
 for (const taskTitle of [
     "任务 1：重置中文商业目标与门禁",

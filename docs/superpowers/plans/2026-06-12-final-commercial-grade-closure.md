@@ -6,6 +6,13 @@
 
 本计划把 JsBradge 重新收束到一个目标：做成对标 Puerts/GodotJS 的最终商业级方案。
 
+唯一完成定义：
+
+- 最终报告必须显示 `finalFullPlatformCommercialClosed=true` 且 `finalBlockers=[]`。
+- `validate:commercial-final-closure` 必须真实通过。
+- 当前平台通过、篮球场景通过、目标采集器通过、静态扫描通过、`headless` 验证通过、临时包能启动，都只能作为阶段证据，不能触发最终验收通知。
+- 不允许新增一次性演示链路、业务绕过链路、静默降级链路或只服务单个场景的特判链路。
+
 目标边界如下：
 
 - TypeScript 是游戏业务主语言，可以挂载到 Godot 节点并驱动生命周期、输入、触发器、资源、场景和调试事件。
@@ -14,6 +21,15 @@
 - 编辑器、Windows、Android、iOS、macOS 走内嵌 JS 引擎；QuickJS-ng 是当前默认原生后端，V8 与 JavaScriptCore 只有在目标运行证据闭合后才能作为商业可选后端声明。
 - 原生与编辑器商业主路径为 `TS -> Native JS Runtime -> C++ Godot PAPI Dispatcher -> Godot`。
 - 最终验收通知只允许在 `validate:commercial-final-closure` 通过且最终报告显示 `finalFullPlatformCommercialClosed=true` 后发出。
+
+## 执行顺序
+
+当前按以下顺序继续执行，过程中只提交阶段增量，不通知最终验收：
+
+1. 闭合 JavaScriptCore iOS/macOS 目标证据。
+2. 闭合 iOS/macOS 默认 QuickJS-ng 原生目标证据。
+3. 刷新最终商业报告、阻断诊断和证据交接包。
+4. 执行最终闭合门禁并确认没有阻断项。
 
 ## 架构口径
 

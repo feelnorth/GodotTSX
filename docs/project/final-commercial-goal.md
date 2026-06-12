@@ -2,6 +2,14 @@
 
 本文档重置当前项目的最终商业目标。后续所有阶段说明、自动门禁、人工验收通知和提交说明都以本文档、`docs/project/final-commercial-acceptance-index.md`、`docs/project/commercial-acceptance-boundary.json` 以及 `.generated-checks/commercial-final-acceptance/commercial-final-acceptance-report.json` 为准。
 
+## 唯一完成定义
+
+JsBradge 的最终商业目标只有一个：做成可持续开发、可构建发布、可调试定位、可跨目标平台验证的 Godot TypeScript 商业运行时方案。
+
+在最终报告显示 `finalFullPlatformCommercialClosed=true` 且 `finalBlockers=[]` 之前，任何当前平台通过、篮球场景通过、目标采集器通过、静态扫描通过、`headless` 验证通过、临时包能启动，均只能作为阶段证据，不能作为最终商业级验收通知。
+
+本项目允许阶段性提交和阶段性门禁，但不允许为了短期验收新增一次性演示链路、业务绕过链路、静默降级链路或只服务单个场景的特判链路。
+
 ## 最终目标
 
 JsBradge 的最终目标是做成对标 Puerts/GodotJS 的商业架构，而不是为了某一次临时验收写一次性链路。
@@ -51,3 +59,4 @@ JsBradge 的最终目标是做成对标 Puerts/GodotJS 的商业架构，而不�
 - 只要最终报告仍有阻断项，就只报告阻断和下一步，不通知最终验收。
 - 所有新增文档使用中文；英文术语只保留 API、命令、后端名称和平台名称。
 - 不能为了短期展示绕过 Godot 引擎事件链、绕过 TS 业务归属、绕过 C++ dispatcher 或静默降级 runtime backend。
+- 后续执行顺序固定为先闭合 Apple JavaScriptCore 目标证据，再闭合 iOS/macOS 默认原生目标证据，最后执行最终闭合门禁；未闭合前不再发起最终验收。
