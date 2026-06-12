@@ -4,6 +4,7 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const { createVisibleMojibakePattern } = require("./helpers/chinese-readability.cjs");
 
 const root = path.resolve(__dirname, "..");
 const packageJson = JSON.parse(read("package.json"));
@@ -13,16 +14,16 @@ const planPath = "docs/superpowers/plans/2026-06-12-final-commercial-grade-closu
 assert.equal(
     packageJson.scripts["test:final-commercial-goal"],
     "node tests/final-commercial-goal-regression.cjs",
-    "package.json must expose the final commercial goal regression gate.",
+    "package.json 必须暴露最终商业目标回归门禁。",
 );
 assert.match(
     packageJson.scripts["test:commercial"],
     /npm run test:final-commercial-goal/,
-    "commercial gate must cover the final commercial goal boundary.",
+    "商业总门禁必须覆盖最终商业目标边界。",
 );
 
 for (const relativePath of [goalPath, planPath]) {
-    assert.ok(fs.existsSync(path.join(root, relativePath)), `${relativePath} must exist.`);
+    assert.ok(fs.existsSync(path.join(root, relativePath)), `${relativePath} 必须存在。`);
     const content = read(relativePath);
     assertReadableChinese(relativePath, content);
     assertNoTemporaryAcceptanceLanguage(relativePath, content);
@@ -46,7 +47,7 @@ for (const blocker of [
     "ios-device-validation-required",
     "macos-runner-validation-required",
 ]) {
-    assert.match(goal, new RegExp(escapeRegExp(blocker)), `goal must include ${blocker}.`);
+    assert.match(goal, new RegExp(escapeRegExp(blocker)), `最终商业目标必须包含 ${blocker}。`);
 }
 
 const plan = read(planPath);
@@ -61,7 +62,7 @@ for (const taskTitle of [
     "任务 4：闭合 iOS\/macOS 默认原生目标证据",
     "任务 5：最终闭合门禁、提交与验收通知",
 ]) {
-    assert.match(plan, new RegExp(escapeRegExp(taskTitle)), `plan must include ${taskTitle}.`);
+    assert.match(plan, new RegExp(escapeRegExp(taskTitle)), `最终商业计划必须包含 ${taskTitle}。`);
 }
 assert.match(plan, /- \[x\] 任务 1/);
 assert.match(plan, /npm\.cmd run test:final-commercial-goal/);
@@ -72,7 +73,7 @@ assert.match(plan, /npm\.cmd run validate:commercial-final-closure/);
 assert.match(plan, /PAPI dispatch smoke/);
 assert.match(plan, /papi\.node\.get/);
 
-console.log("Final commercial goal regression passed.");
+console.log("最终商业目标回归门禁通过。");
 
 function read(relativePath) {
     return fs.readFileSync(path.join(root, relativePath), "utf8");
@@ -81,8 +82,8 @@ function read(relativePath) {
 function assertReadableChinese(name, content) {
     assert.doesNotMatch(
         content,
-        /锟|�|鍘|鍚|绔|涓|闈|瀹|瑕|戠|銆|乄|丄|乵|€\?/u,
-        `${name} must be readable Chinese, not mojibake.`,
+        createVisibleMojibakePattern(),
+        `${name} 必须是可读中文，不能包含乱码。`,
     );
 }
 
@@ -90,7 +91,7 @@ function assertNoTemporaryAcceptanceLanguage(name, content) {
     assert.doesNotMatch(
         content,
         /Implementation Plan|For agentic workers|Puerts-style|Puerts-like|MVP|demo|TODO|TBD|可以最终验收完整商业级|完整最终商业级已完成/i,
-        `${name} must not use temporary, English-template, or premature final-closure wording.`,
+        `${name} 不能使用临时验收、英文模板或提前声明最终闭合的表述。`,
     );
 }
 

@@ -39,6 +39,7 @@ const checkedFiles = [
     "tests/commercial-final-acceptance-report-regression.cjs",
     "tests/commercial-final-evidence-handoff-regression.cjs",
     "tests/commercial-final-apple-target-runner-regression.cjs",
+    "tests/final-commercial-goal-regression.cjs",
 ];
 
 const mojibakePattern = createVisibleMojibakePattern();
