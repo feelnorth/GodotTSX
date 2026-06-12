@@ -52,15 +52,34 @@ for (const token of [
   "JSBRADGE_IOS_JSC_TARGET_RUNNER",
   "JSBRADGE_IOS_JSC_ARTIFACT",
   "JSBRADGE_MACOS_JSC_ARTIFACT",
+  "JSBRADGE_MACOS_JSC_TARGET_RUNNER",
   "godot-js-bridge-demo/build/ios-jsc/JsBradge.ipa",
   "godot-js-bridge-demo/build/macos-jsc/JsBradge.zip",
   "JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR",
   "JSBRADGE_IOS_TARGET_RUNNER",
+  "JSBRADGE_MACOS_TARGET_RUNNER",
   "godot-js-bridge-demo/build/ios-embedded-js/JsBradge.ipa",
   "godot-js-bridge-demo/build/macos-embedded-js/JsBradge.zip",
+  "macos-inspect",
 ]) {
   assert.match(runbook, new RegExp(escapeRegExp(token)), `runbook must include ${token}`);
 }
+
+assert.match(
+  runbook,
+  /自定义 macOS[\s\S]*JSBRADGE_MACOS_JSC_ARTIFACT[\s\S]*必须[\s\S]*JSBRADGE_MACOS_JSC_TARGET_RUNNER/,
+  "自定义 macOS JSC 产物必须绑定匹配的 JSC 目标 runner。",
+);
+assert.match(
+  runbook,
+  /自定义 macOS[\s\S]*JSBRADGE_MACOS_ARTIFACT[\s\S]*必须[\s\S]*JSBRADGE_MACOS_TARGET_RUNNER/,
+  "自定义 macOS 默认原生 runtime 产物必须绑定匹配的目标 runner。",
+);
+assert.match(
+  runbook,
+  /zip 产物[\s\S]*默认[\s\S]*macos-inspect[\s\S]*不一致/,
+  "runbook 必须说明 zip 产物与默认 macos-inspect 启动路径不一致的风险。",
+);
 
 for (const command of [
   "npm run preflight:commercial-final-evidence-package",
