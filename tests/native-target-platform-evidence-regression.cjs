@@ -58,6 +58,8 @@ const templateMarkdown = fs.readFileSync(path.join(root, templateMarkdownPath), 
 assert.match(templateMarkdown, /targetArchitecture/);
 assert.match(templateMarkdown, /arm64/);
 assert.match(templateMarkdown, /universal|x64/);
+assert.match(templateMarkdown, /JSBRADGE_MACOS_TARGET_RUNNER/);
+assert.match(templateMarkdown, /不能依赖默认 `macos-inspect` 路径冒充目标机启动证据/);
 
 const templateCheckSentinel = {
   schemaVersion: 1,

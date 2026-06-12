@@ -21,8 +21,7 @@ function main() {
     const project = path.resolve(options.project || defaultProject);
     const outputDir = path.resolve(options.outputDir || process.env.JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR || defaultOutputDir);
     const artifactInput = options.artifact || process.env.JSBRADGE_MACOS_JSC_ARTIFACT || path.join(project, "build", "macos-jsc", "JsBradge.zip");
-    const defaultAppExecutable = path.join(project, "build", "macos-jsc", "macos-inspect", "JsBradge.app", "Contents", "MacOS", "JsBradge");
-    const launchCommandInput = options.launchCommand || defaultAppExecutable;
+    const launchCommandInput = options.launchCommand || process.env.JSBRADGE_MACOS_JSC_TARGET_RUNNER || "";
     const diagnostics = createMacosJscTargetCollectionDiagnostics({
       artifactPath: path.resolve(root, artifactInput),
       launchCommand: launchCommandInput,
@@ -154,6 +153,7 @@ function createMacosJscTargetCollectionDiagnostics(input) {
     artifactPath: input.artifactPath,
     launchCommand: input.launchCommand,
     outputDir: input.outputDir,
+    runnerEnvName: "JSBRADGE_MACOS_JSC_TARGET_RUNNER",
     runtimeBackend: "javascriptcore",
     runtimeKind: "embedded-js",
     dispatcherBackend: "native-cpp",

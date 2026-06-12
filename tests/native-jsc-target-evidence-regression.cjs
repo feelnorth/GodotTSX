@@ -37,6 +37,9 @@ assert.ok(fs.existsSync(collector), "native JSC target evidence collector must e
 assert.ok(fs.existsSync(strictGate), "native JSC target strict gate must exist.");
 assert.ok(fs.existsSync(path.join(root, templateJsonPath)), "native JSC target evidence JSON template must exist.");
 assert.ok(fs.existsSync(path.join(root, templateMarkdownPath)), "native JSC target evidence documentation must exist.");
+const templateMarkdown = fs.readFileSync(path.join(root, templateMarkdownPath), "utf8");
+assert.match(templateMarkdown, /JSBRADGE_MACOS_JSC_TARGET_RUNNER/);
+assert.match(templateMarkdown, /不能依赖默认 `macos-inspect` 路径冒充目标机启动证据/);
 
 const validatorSource = fs.readFileSync(validator, "utf8");
 assert.doesNotMatch(

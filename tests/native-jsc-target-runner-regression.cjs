@@ -52,6 +52,7 @@ assert.match(aggregateOutput, /PAPI dispatch smoke/);
 assert.match(aggregateOutput, /targetArchitecture=arm64/);
 assert.match(aggregateOutput, /targetArchitecture=universal/);
 assert.match(aggregateOutput, /JSBRADGE_IOS_JSC_TARGET_RUNNER/);
+assert.match(aggregateOutput, /JSBRADGE_MACOS_JSC_TARGET_RUNNER/);
 assert.match(aggregateOutput, /BasketballController\.onPointerPressed/);
 assert.match(aggregateOutput, /npm run collect:native-jsc-ios-target-evidence/);
 assert.match(aggregateOutput, /npm run collect:native-jsc-macos-target-evidence/);
@@ -121,7 +122,8 @@ assert.match(missingMacosArtifactOutput, /原生 JSC macOS 目标采集诊断/);
 assert.match(missingMacosArtifactOutput, /build[\\/]macos-jsc[\\/]JsBradge\.zip/);
 assert.match(missingMacosArtifactOutput, /runtimeBackend=javascriptcore/);
 assert.match(missingMacosArtifactOutput, /targetArchitecture=universal/);
-assert.match(missingMacosArtifactOutput, /macos-inspect[\\/]JsBradge\.app[\\/]Contents[\\/]MacOS[\\/]JsBradge/);
+assert.match(missingMacosArtifactOutput, /JSBRADGE_MACOS_JSC_TARGET_RUNNER/);
+assert.doesNotMatch(missingMacosArtifactOutput, /macos-inspect[\\/]JsBradge\.app[\\/]Contents[\\/]MacOS[\\/]JsBradge/);
 assert.match(missingMacosArtifactOutput, /PAPI dispatch smoke/);
 assert.match(missingMacosArtifactOutput, /BasketballController\.onPointerPressed/);
 assert.match(missingMacosArtifactOutput, /npm run collect:native-jsc-macos-target-evidence/);
@@ -132,8 +134,38 @@ assert.equal(missingMacosDiagnostics.platform, "macos");
 assert.equal(missingMacosDiagnostics.runtimeBackend, "javascriptcore");
 assert.equal(missingMacosDiagnostics.runtimeKind, "embedded-js");
 assert.equal(missingMacosDiagnostics.targetArchitecture, "universal");
+assert.equal(missingMacosDiagnostics.runnerEnv.name, "JSBRADGE_MACOS_JSC_TARGET_RUNNER");
 assert.equal(missingMacosDiagnostics.nextCommand, "npm run collect:native-jsc-macos-target-evidence");
 assert.ok(fs.existsSync(path.join(tmpRoot, "missing-macos-evidence", "_diagnostics", "macos-jsc-target-diagnostics.md")));
+
+const missingMacosRunnerResult = childProcess.spawnSync(process.execPath, [
+  macosRunner,
+  "--project", project,
+  "--artifact", macosArtifact,
+  "--device-model", "Mac JSC target fixture",
+  "--os-version", "macOS 15.0",
+  "--runner", "macOS runner fixture",
+  "--output-dir", path.join(tmpRoot, "missing-macos-runner-evidence"),
+], {
+  cwd: root,
+  encoding: "utf8",
+  env: {
+    ...process.env,
+    JSBRADGE_MACOS_JSC_TARGET_RUNNER: "",
+  },
+});
+assert.notEqual(missingMacosRunnerResult.status, 0, "JSC macOS runner must fail without an explicit target runner.");
+const missingMacosRunnerOutput = `${missingMacosRunnerResult.stdout}\n${missingMacosRunnerResult.stderr}`;
+assertNoEnglishUserDiagnostics(missingMacosRunnerOutput);
+assert.match(missingMacosRunnerOutput, /原生 JSC macOS 目标采集诊断/);
+assert.match(missingMacosRunnerOutput, /启动命令=缺失/);
+assert.match(missingMacosRunnerOutput, /JSBRADGE_MACOS_JSC_TARGET_RUNNER=\(空\)/);
+assert.doesNotMatch(missingMacosRunnerOutput, /macos-inspect[\\/]JsBradge\.app[\\/]Contents[\\/]MacOS[\\/]JsBradge/);
+const missingMacosRunnerDiagnostics = readJsonFrom(path.join(tmpRoot, "missing-macos-runner-evidence", "_diagnostics", "macos-jsc-target-diagnostics.json"));
+assert.equal(missingMacosRunnerDiagnostics.ok, false);
+assert.equal(missingMacosRunnerDiagnostics.reason, "missing_required_option");
+assert.equal(missingMacosRunnerDiagnostics.runnerEnv.name, "JSBRADGE_MACOS_JSC_TARGET_RUNNER");
+assert.equal(missingMacosRunnerDiagnostics.launchCommand.value, "");
 
 const iosResult = childProcess.spawnSync(process.execPath, [
   iosRunner,
@@ -189,7 +221,6 @@ assert.equal(envIosResult.status, 0, envIosResult.stderr || envIosResult.stdout)
 const envMacosResult = childProcess.spawnSync(process.execPath, [
   macosRunner,
   "--project", project,
-  "--launch-command", process.execPath,
   "--launch-arg", fakeRunner,
 ], {
   cwd: root,
@@ -197,6 +228,7 @@ const envMacosResult = childProcess.spawnSync(process.execPath, [
   env: {
     ...process.env,
     JSBRADGE_MACOS_JSC_ARTIFACT: macosArtifact,
+    JSBRADGE_MACOS_JSC_TARGET_RUNNER: process.execPath,
     JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR: envOutputDir,
     JSBRADGE_APPLE_MACOS_DEVICE_MODEL: "Mac JSC env fixture",
     JSBRADGE_APPLE_MACOS_OS_VERSION: "macOS 15.1",

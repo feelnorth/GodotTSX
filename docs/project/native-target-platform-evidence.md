@@ -10,6 +10,7 @@
 - 两个平台都必须证明 `dispatcherBackend=native-cpp`，目标平台启动日志和证据 JSON 不能回退到 `gd-reference`。
 - iOS 证据必须声明 `targetArchitecture=arm64`，导出产物必须是 `.ipa`，证据 JSON 必须包含 `packagedExecutable.path`、`packagedExecutable.sha256`、`packagedExecutable.sizeBytes` 和 `packagedExecutable.architectures`。
 - macOS 证据必须声明 `targetArchitecture=universal`，导出产物必须是 `.zip`，证据 JSON 必须包含 `packagedExecutable.path`、`packagedExecutable.sha256`、`packagedExecutable.sizeBytes` 和 `packagedExecutable.architectures`。
+- macOS 证据必须显式提供 `--launch-command` 或 `JSBRADGE_MACOS_TARGET_RUNNER`，并绑定到该默认原生 runtime `.zip` 解包后的实际可执行程序或等价目标 runner；不能依赖默认 `macos-inspect` 路径冒充目标机启动证据。
 
 ## 采集步骤
 
