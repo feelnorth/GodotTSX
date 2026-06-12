@@ -5,6 +5,7 @@ const assert = require("node:assert/strict");
 const childProcess = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
+const { createVisibleMojibakePattern } = require("./helpers/chinese-readability.cjs");
 
 const root = path.resolve(__dirname, "..");
 const packageJson = readJson("package.json");
@@ -153,7 +154,7 @@ assert.match(jscGroup.acceptanceCriterion, /node tools\/native-jsc-target-eviden
 
 const markdown = fs.readFileSync(path.join(root, checklistMarkdownPath), "utf8");
 const checklistText = `${JSON.stringify(checklist)}\n${markdown}`;
-const mojibakePattern = /�|锟|鍟|鍘|鍚|绔|涓|闈|瀹|瑕|鏍|戠|乄|丄|乵|銆|€|寰|鎶|鏈|楠|闂|鐪|鍙|鏄|鍚|缂|璇|鐢|妫|浣|瑙|杩|绡|鐩|鏃|灏|宸|鍩|绾|绋|澶/u;
+const mojibakePattern = createVisibleMojibakePattern();
 assert.doesNotMatch(checklistText, mojibakePattern, "final evidence package checklist must be readable Chinese without mojibake.");
 assert.match(markdown, /# 最终商业证据包清单/);
 assert.match(markdown, /current-baseline-manual-recheck/);

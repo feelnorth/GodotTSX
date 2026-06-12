@@ -5,6 +5,7 @@ const assert = require("node:assert/strict");
 const childProcess = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
+const { createVisibleMojibakePattern } = require("./helpers/chinese-readability.cjs");
 
 const root = path.resolve(__dirname, "..");
 const script = path.join(root, "tools", "mini-game-platform-matrix", "generate-mini-game-platform-matrix.cjs");
@@ -75,6 +76,5 @@ assertNoMojibake("matrix", matrix);
 console.log("Mini-game platform commercial matrix regression passed.");
 
 function assertNoMojibake(label, source) {
-  const mojibakePattern = /[�]|閿|闁|鐭|鍟|寰|鎶|绂|楠|宸|鏈|鍐|璧|鏂|鐪|瀹|渚|涓|丏|乄|乣|乀|乥|乵|乺|乻|乂|€|\?/u;
-  assert.doesNotMatch(source, mojibakePattern, `${label} should not contain replacement characters or mojibake tokens.`);
+  assert.doesNotMatch(source, createVisibleMojibakePattern(), `${label} 不能包含可见乱码字符。`);
 }

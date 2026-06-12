@@ -4,6 +4,7 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const { createVisibleMojibakePattern } = require("./helpers/chinese-readability.cjs");
 
 const root = path.resolve(__dirname, "..");
 const projectDocDir = path.join(root, "docs", "project");
@@ -36,7 +37,7 @@ const documents = {
   readme: read("README.md"),
 };
 
-const mojibakePattern = /锟|�|鍘|鍚|绔|涓|闈|瀹|瑕|戠|銆|乄|丄|乵|€\?/;
+const mojibakePattern = createVisibleMojibakePattern();
 
 for (const entry of fs.readdirSync(projectDocDir, { withFileTypes: true })) {
   if (!entry.isFile() || !entry.name.endsWith(".md")) continue;

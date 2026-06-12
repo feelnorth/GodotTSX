@@ -5,6 +5,7 @@ const assert = require("node:assert/strict");
 const runtimeBackend = require("../mini-game-host/shared-sdk/runtime-backend.js");
 const fs = require("node:fs");
 const path = require("node:path");
+const { createVisibleMojibakePattern } = require("./helpers/chinese-readability.cjs");
 
 const root = path.resolve(__dirname, "..");
 const docsPath = path.join(root, "docs/project/native-runtime-backend-extension-contract.md");
@@ -85,7 +86,10 @@ assert.match(docs, /get_backend_descriptor\(\)/);
 assert.match(docs, /selectionStatus/);
 assert.match(docs, /embeddedJsEngineIncluded/);
 assert.match(docs, /runtimeContract/);
-assert.doesNotMatch(docs, /MVP|demo|样板|锟|鍘|鍚|绔|涓|闈|瀹|瑕|鏍|戠|€|乄|丄|乵/);
+for (const forbiddenWord of ["MVP", "demo", "样板"]) {
+  assert.equal(docs.includes(forbiddenWord), false, `原生运行时后端扩展契约不能包含临时性质表述：${forbiddenWord}`);
+}
+assert.doesNotMatch(docs, createVisibleMojibakePattern(), "原生运行时后端扩展契约必须保持可读中文。");
 
 function assertNativeEngineNotImplemented(platform, engine, buildGate) {
   assert.throws(

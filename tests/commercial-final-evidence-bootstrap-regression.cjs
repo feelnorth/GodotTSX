@@ -6,6 +6,7 @@ const childProcess = require("node:child_process");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
+const { createVisibleMojibakePattern } = require("./helpers/chinese-readability.cjs");
 
 const root = path.resolve(__dirname, "..");
 const packageJson = readJson(path.join(root, "package.json"));
@@ -376,7 +377,7 @@ assert.match(doc, /final-evidence-env\.ps1/);
 assert.match(doc, /final-evidence-next-actions\.ps1/);
 assert.match(doc, /证据投递脚手架/);
 assert.match(doc, /JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_INTAKE_ROOT/);
-assert.doesNotMatch(`${markdown}\n${nextActionsMarkdown}\n${doc}`, /鏈|閿|涓嶅緱|鍟嗕笟/);
+assert.doesNotMatch(`${markdown}\n${nextActionsMarkdown}\n${doc}`, createVisibleMojibakePattern(), "最终商业证据准备文档必须保持可读中文。");
 assert.doesNotMatch(`${markdown}\n${doc}`, /MVP|demo|可以通知最终验收/);
 
 const crowdedTmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-final-evidence-crowded-"));

@@ -4,6 +4,7 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const { createVisibleMojibakePattern } = require("./helpers/chinese-readability.cjs");
 
 const root = path.resolve(__dirname, "..");
 
@@ -67,7 +68,5 @@ function assertIncludes(source, expected) {
 }
 
 function assertNoMojibake(label, source) {
-  const mojibakePattern =
-    /锟絴閿焲鏉﹟闂亅閺墊閻瓅閸焲瀵皘閹秥瀹竱妤爘鐠簗缁媩濡瘄鐎箌缁緗鎼磡闂倈妫磡閸殀娑搢涓剕涔剕涔€|涔涔祙閵唡鈧?/u;
-  assert.doesNotMatch(source, mojibakePattern, `${label} should not contain replacement characters or mojibake tokens.`);
+  assert.doesNotMatch(source, createVisibleMojibakePattern(), `${label} 不能包含可见乱码字符。`);
 }

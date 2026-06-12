@@ -4,6 +4,7 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const { createVisibleMojibakePattern } = require("./helpers/chinese-readability.cjs");
 
 const root = path.resolve(__dirname, "..");
 const packageJson = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
@@ -21,7 +22,7 @@ assert.match(
 
 assert.ok(fs.existsSync(runbookPath), "最终外部证据 runbook 必须存在。");
 const runbook = fs.readFileSync(runbookPath, "utf8");
-assert.doesNotMatch(runbook, /锟|�|鍘|鍚|绔|涓|闈|瀹|瑕|戠|銆|乄|丄|乵|€\?/u);
+assert.doesNotMatch(runbook, createVisibleMojibakePattern(), "最终外部证据 runbook 必须保持可读中文。");
 assert.match(runbook, /# 最终商业外部证据执行手册/);
 assert.match(runbook, /不得通知最终验收/);
 assert.match(runbook, /所有阻断项闭合后/);

@@ -6,6 +6,7 @@ const childProcess = require("child_process");
 const fs = require("fs");
 const path = require("path");
 const { FINAL_COMMERCIAL_BLOCKERS } = require("../mini-game-host/shared-sdk/commercial-manifest.js");
+const { createVisibleMojibakePattern } = require("./helpers/chinese-readability.cjs");
 const {
   renderGodotSdkSection,
   writeWechatCommercialReleaseReport,
@@ -187,11 +188,7 @@ assert.doesNotMatch(nonBooleanCapabilitySection, /\| stringFalse \| 已接入 \|
 console.log("WeChat commercial release regression passed.");
 
 function assertNoMojibake(label, text) {
-  assert.doesNotMatch(
-    text,
-    /锟|鍟|鍘|鍚|绔|涓|闈|瀹|瑕|鏍|戠|乄|乣|丄|乵|€|璇|楠|闂|鎶|鏈|寰|鐗|鍏|妯|鑳|闃|绂|杩|銆/u,
-    `${label} must not contain mojibake text.`,
-  );
+  assert.doesNotMatch(text, createVisibleMojibakePattern(), `${label} 不能包含可见乱码字符。`);
 }
 
 function ensureCommercialPackage() {

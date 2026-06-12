@@ -4,6 +4,7 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const { createVisibleMojibakePattern } = require("./helpers/chinese-readability.cjs");
 
 const root = path.resolve(__dirname, "..");
 const packageJson = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
@@ -24,7 +25,7 @@ const {
   parseAdbDevicesOutput,
   summarizeAdbDeviceState,
 } = require(modulePath);
-const mojibakePattern = /[鐎鐠閹閸闁瀹閿閵鈧閻鏉绻閺娑婢濮]|杩炴帴|璁惧|鎺堟潈|閲囬泦/u;
+const mojibakePattern = createVisibleMojibakePattern();
 
 assert.deepEqual(parseAdbDevicesOutput([
   "List of devices attached",

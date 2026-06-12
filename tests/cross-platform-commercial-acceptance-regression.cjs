@@ -4,6 +4,7 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const { createVisibleMojibakePattern } = require("./helpers/chinese-readability.cjs");
 
 const root = path.resolve(__dirname, "..");
 const acceptanceSource = fs.readFileSync(
@@ -18,13 +19,11 @@ const matrix = fs.readFileSync(
   "utf8",
 );
 
-for (const mojibakeToken of ["寰", "楠", "鍐", "缂", "鏈", "褰"]) {
-  assert.equal(
-    acceptanceSource.includes(mojibakeToken),
-    false,
-    `cross-platform acceptance assertions must not contain mojibake token: ${mojibakeToken}`,
-  );
-}
+assert.doesNotMatch(
+  acceptanceSource,
+  createVisibleMojibakePattern(),
+  "跨平台商业验收断言源码必须保持可读中文。",
+);
 
 const invokedScripts = Array.from(
   acceptanceSource.matchAll(/"((?:test|package):[^"]+)"/g),

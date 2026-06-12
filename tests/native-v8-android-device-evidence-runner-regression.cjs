@@ -6,12 +6,13 @@ const childProcess = require("node:child_process");
 const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
+const { createVisibleMojibakePattern } = require("./helpers/chinese-readability.cjs");
 
 const root = path.resolve(__dirname, "..");
 const packageJson = readJson("package.json");
 const runner = path.join(root, "tools", "native-v8-target-evidence", "collect-android-device-evidence.cjs");
 const validator = path.join(root, "tools", "native-v8-target-evidence", "validate-evidence.cjs");
-const mojibakePattern = /�|锟|鐘舶|鎺堟潈|寤鸿|涓嬩竴姝|杩炴帴|璁惧|閲囬泦|鏃|锛|銆|鐩|鍚|瀹|闂|楠|€/u;
+const mojibakePattern = createVisibleMojibakePattern();
 
 assert.equal(
   packageJson.scripts["collect:native-v8-android-device-evidence"],

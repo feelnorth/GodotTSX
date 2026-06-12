@@ -5,6 +5,7 @@ const assert = require("assert");
 const childProcess = require("child_process");
 const fs = require("fs");
 const path = require("path");
+const { createVisibleMojibakePattern } = require("./helpers/chinese-readability.cjs");
 
 const root = path.resolve(__dirname, "..");
 const scriptPath = path.join(root, "tools", "puerts-commercial-gap", "generate-puerts-commercial-gap.cjs");
@@ -104,6 +105,5 @@ function escapeRegExp(value) {
 }
 
 function assertNoMojibake(label, source) {
-  const mojibakePattern = /�|锟|杩|闁|鏉|鐭|鍟|寰|鎶|宸|楠|璺|绋|妯|瀹|绾|搴|闂|棴|鍚|涓|丄|乄|乀|乥|乵|銆|€/u;
-  assert.doesNotMatch(source, mojibakePattern, `${label} should not contain replacement characters or mojibake tokens.`);
+  assert.doesNotMatch(source, createVisibleMojibakePattern(), `${label} 不能包含可见乱码字符。`);
 }

@@ -40,15 +40,22 @@ const checkedFiles = [
     "tests/commercial-final-evidence-handoff-regression.cjs",
     "tests/commercial-final-apple-target-runner-regression.cjs",
     "tests/final-commercial-goal-regression.cjs",
+    ...listTestSources(),
 ];
 
 const mojibakePattern = createVisibleMojibakePattern();
+const replacementQuestionMarkPattern = /\?{3,}/;
 for (const relativePath of checkedFiles) {
     const content = readText(relativePath);
     assert.doesNotMatch(
         content,
         mojibakePattern,
         `${relativePath} 不能包含可见乱码字符；请保持中文文档和测试源码可读。`,
+    );
+    assert.doesNotMatch(
+        content,
+        replacementQuestionMarkPattern,
+        `${relativePath} 不能包含连续问号占位；请保持中文文档和测试源码可读。`,
     );
 }
 
@@ -100,6 +107,12 @@ function readJson(relativePath) {
 
 function readText(relativePath) {
     return fs.readFileSync(path.join(root, relativePath), "utf8");
+}
+
+function listTestSources() {
+    return fs.readdirSync(path.join(root, "tests"))
+        .filter(name => name.endsWith(".cjs"))
+        .map(name => `tests/${name}`);
 }
 
 function escapeRegExp(value) {

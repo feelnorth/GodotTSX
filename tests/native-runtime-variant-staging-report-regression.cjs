@@ -7,6 +7,7 @@ const crypto = require("node:crypto");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
+const { createVisibleMojibakePattern } = require("./helpers/chinese-readability.cjs");
 
 const root = path.resolve(__dirname, "..");
 const tool = path.join(root, "tools", "native-runtime-variant", "generate-staging-report.cjs");
@@ -114,7 +115,7 @@ assert.match(markdown, /Android V8 staging/);
 assert.match(markdown, /# Native Runtime Variant Staging 证据报告/);
 assert.match(markdown, /最终目标启动闭合：是/);
 assert.match(markdown, /仍缺：无/);
-assert.doesNotMatch(markdown, /�|锟|鍟|鍘|鍚|绔|涓|闈|瀹|瑕|鏍|戠|乄|丄|乵|銆|€|寰|鎶|鏈|楠|闂|鐪|鍙|鏄|缂|璇|鐢|妫|浣|瑙|杩|绡|鐩|鏃|灏|宸|鍩|绾|绋|澶/u);
+assert.doesNotMatch(markdown, createVisibleMojibakePattern(), "原生运行时变体暂存报告必须保持可读中文。");
 
 console.log("Native runtime variant staging report regression passed.");
 

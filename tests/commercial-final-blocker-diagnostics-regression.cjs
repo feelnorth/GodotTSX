@@ -5,6 +5,7 @@ const assert = require("node:assert/strict");
 const childProcess = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
+const { createVisibleMojibakePattern } = require("./helpers/chinese-readability.cjs");
 
 const root = path.resolve(__dirname, "..");
 const packageJson = readJson("package.json");
@@ -35,7 +36,7 @@ assert.ok(fs.existsSync(reportMarkdownPath), "blocker diagnostics Markdown must 
 const report = readJsonFrom(reportJsonPath);
 const markdown = fs.readFileSync(reportMarkdownPath, "utf8");
 const reportText = `${JSON.stringify(report)}\n${markdown}`;
-assert.doesNotMatch(reportText, /锛|銆|鐩|鍟|闂|瀹|涓|乀|乺|乤|€\?/u, "blocker diagnostics must be readable Chinese without mojibake.");
+assert.doesNotMatch(reportText, createVisibleMojibakePattern(), "阻断诊断必须保持可读中文，不能包含可见乱码。");
 assert.equal(report.schemaVersion, 1);
 assert.equal(report.generatedBy, "tools/commercial-final-acceptance-report/generate-final-blocker-diagnostics.cjs");
 assert.equal(report.finalFullPlatformCommercialClosed, false);
