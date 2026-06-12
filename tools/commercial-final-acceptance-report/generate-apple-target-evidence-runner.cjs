@@ -325,7 +325,7 @@ function assertFresh(filePath, expected) {
   }
   const actual = fs.readFileSync(filePath, "utf8");
   if (actual !== expected) {
-    throw new Error(`Apple target evidence runner is stale: ${relative(filePath)}`);
+    throw new Error(`Apple 目标证据执行器不是最新：${relative(filePath)}`);
   }
 }
 

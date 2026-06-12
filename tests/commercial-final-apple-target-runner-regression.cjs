@@ -199,6 +199,8 @@ assert.match(generatorSource, /已生成最终商业 Apple 目标证据执行器
 assert.doesNotMatch(generatorSource, /Commercial final Apple target evidence runner generated/i, "Apple 目标证据执行器不能保留英文生成提示。");
 assert.match(generatorSource, /最终商业 Apple 目标证据执行器已是最新/, "Apple 目标证据执行器检查提示必须使用中文。");
 assert.doesNotMatch(generatorSource, /Commercial final Apple target evidence runner is up to date/i, "Apple 目标证据执行器不能保留英文检查提示。");
+assert.match(generatorSource, /Apple 目标证据执行器不是最新/, "Apple 目标证据执行器过期提示必须使用中文。");
+assert.doesNotMatch(generatorSource, /Apple target evidence runner is stale/i, "Apple 目标证据执行器不能保留英文过期提示。");
 
 console.log("最终商业 Apple 目标执行器回归门禁通过。");
 
