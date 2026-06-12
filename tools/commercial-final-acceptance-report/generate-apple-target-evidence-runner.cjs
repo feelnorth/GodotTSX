@@ -31,7 +31,7 @@ function main() {
       for (const [filePath, expected] of Object.entries(outputs)) {
         assertFresh(filePath, expected);
       }
-      console.log("Commercial final Apple target evidence runner is up to date.");
+      console.log("最终商业 Apple 目标证据执行器已是最新。");
       return;
     }
 
@@ -40,9 +40,9 @@ function main() {
       fs.writeFileSync(filePath, content, "utf8");
     }
     fs.chmodSync(files.shell, 0o755);
-    console.log(`Commercial final Apple target evidence runner generated: ${relative(files.json)}`);
-    console.log(`Commercial final Apple target evidence runner generated: ${relative(files.markdown)}`);
-    console.log(`Commercial final Apple target evidence runner generated: ${relative(files.shell)}`);
+    console.log(`已生成最终商业 Apple 目标证据执行器：${relative(files.json)}`);
+    console.log(`已生成最终商业 Apple 目标证据执行器：${relative(files.markdown)}`);
+    console.log(`已生成最终商业 Apple 目标证据执行器：${relative(files.shell)}`);
   } catch (error) {
     console.error(error && error.message ? error.message : String(error));
     process.exit(1);
@@ -89,6 +89,8 @@ function createModel() {
         id: "native-jsc-target-evidence",
         title: "JavaScriptCore iOS/macOS 目标运行证据",
         commands: [
+          "npm run test:godot-ios-jsc-export",
+          "npm run test:godot-macos-jsc-export",
           "npm run collect:native-jsc-ios-target-evidence",
           "npm run collect:native-jsc-macos-target-evidence",
           "npm run collect:native-jsc-target-evidence",
@@ -99,6 +101,8 @@ function createModel() {
         id: "native-target-platform-evidence",
         title: "QuickJS-ng iOS/macOS 默认原生目标证据",
         commands: [
+          "npm run test:godot-ios-embedded-export",
+          "npm run test:godot-macos-embedded-export",
           "npm run collect:native-target-ios-evidence",
           "npm run collect:native-target-macos-evidence",
           "npm run collect:native-target-platform-evidence",
@@ -164,7 +168,6 @@ function renderMarkdown(model) {
 }
 
 function renderShell(model) {
-  const requiredArtifactEnv = model.artifactEnvironment.map(name => `require_env ${name}`);
   const requiredArtifactFiles = model.artifactEnvironment.map(name => `require_file "$${name}"`);
   return [
     "#!/usr/bin/env bash",
@@ -198,14 +201,30 @@ function renderShell(model) {
     "",
     "JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR=\"${JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR:-.generated-checks/native-jsc-target-evidence/input}\"",
     "JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR=\"${JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR:-.generated-checks/native-target-platform-evidence/input}\"",
+    "JSBRADGE_IOS_JSC_ARTIFACT=\"${JSBRADGE_IOS_JSC_ARTIFACT:-godot-js-bridge-demo/build/ios-jsc/JsBradge.ipa}\"",
+    "JSBRADGE_MACOS_JSC_ARTIFACT=\"${JSBRADGE_MACOS_JSC_ARTIFACT:-godot-js-bridge-demo/build/macos-jsc/JsBradge.zip}\"",
+    "JSBRADGE_IOS_ARTIFACT=\"${JSBRADGE_IOS_ARTIFACT:-godot-js-bridge-demo/build/ios-embedded-js/JsBradge.ipa}\"",
+    "JSBRADGE_MACOS_ARTIFACT=\"${JSBRADGE_MACOS_ARTIFACT:-godot-js-bridge-demo/build/macos-embedded-js/JsBradge.zip}\"",
     "JSBRADGE_SOURCE_COMMIT=\"$(git rev-parse HEAD)\"",
     "export JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR",
     "export JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR",
+    "export JSBRADGE_IOS_JSC_ARTIFACT",
+    "export JSBRADGE_MACOS_JSC_ARTIFACT",
+    "export JSBRADGE_IOS_ARTIFACT",
+    "export JSBRADGE_MACOS_ARTIFACT",
     "export JSBRADGE_SOURCE_COMMIT",
     "",
     "require_clean_git_worktree",
     ...model.requiredEnvironment.map(name => `require_env ${name}`),
-    ...requiredArtifactEnv,
+    "",
+    "echo \"开始导出 Apple JavaScriptCore 目标产物: ios-jsc / macos-jsc\"",
+    "npm run test:godot-ios-jsc-export",
+    "npm run test:godot-macos-jsc-export",
+    "",
+    "echo \"开始导出 Apple 默认原生目标产物: ios-embedded-js / macos-embedded-js\"",
+    "npm run test:godot-ios-embedded-export",
+    "npm run test:godot-macos-embedded-export",
+    "",
     ...requiredArtifactFiles,
     "",
     "echo \"开始采集 Apple JavaScriptCore 目标证据: runtimeBackend=javascriptcore dispatcherBackend=native-cpp\"",
@@ -265,7 +284,7 @@ function renderShell(model) {
 
 function assertFresh(filePath, expected) {
   if (!fs.existsSync(filePath)) {
-    throw new Error(`Apple target evidence runner is missing: ${relative(filePath)}`);
+    throw new Error(`缺少 Apple 目标证据执行器：${relative(filePath)}`);
   }
   const actual = fs.readFileSync(filePath, "utf8");
   if (actual !== expected) {

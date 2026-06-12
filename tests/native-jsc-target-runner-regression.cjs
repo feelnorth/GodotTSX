@@ -200,7 +200,7 @@ const badResult = childProcess.spawnSync(process.execPath, [
 assert.notEqual(badResult.status, 0, "JSC target runner must reject non-JavaScriptCore startup logs.");
 assert.match(`${badResult.stdout}\n${badResult.stderr}`, /javascriptcore|jsc_target_evidence_collection_failed/i);
 
-console.log("Native JSC target runner regression passed.");
+console.log("原生 JSC 目标 runner 回归门禁通过。");
 
 function fakeJscRunnerSource() {
   return `#!/usr/bin/env node

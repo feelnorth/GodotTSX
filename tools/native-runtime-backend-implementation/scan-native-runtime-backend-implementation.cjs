@@ -27,8 +27,8 @@ if (process.argv.includes("--check")) {
   fs.mkdirSync(outputDir, { recursive: true });
   fs.writeFileSync(jsonPath, json, "utf8");
   fs.writeFileSync(markdownPath, markdown, "utf8");
-  console.log(`Native runtime backend implementation report generated: ${relative(jsonPath)}`);
-  console.log(`Native runtime backend implementation report generated: ${relative(markdownPath)}`);
+  console.log(`已生成原生运行时后端实现报告：${relative(jsonPath)}`);
+  console.log(`已生成原生运行时后端实现报告：${relative(markdownPath)}`);
 }
 
 function createReport() {

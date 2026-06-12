@@ -125,7 +125,7 @@ assert.equal(
   "v8 android artifact\n",
 );
 
-console.log("Native runtime variant staging regression passed.");
+console.log("原生运行时变体装配回归门禁通过。");
 
 function sha256File(filePath) {
   return crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");

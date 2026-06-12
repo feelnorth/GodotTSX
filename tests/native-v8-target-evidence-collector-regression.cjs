@@ -258,7 +258,7 @@ const wrongSmokeResult = runCollector([
 assert.notEqual(wrongSmokeResult.status, 0, "collector must reject non-basketball TS dispatch smoke.");
 assert.match(`${wrongSmokeResult.stdout}\n${wrongSmokeResult.stderr}`, /BasketballController\.onPointerPressed|basketball-shoot/i);
 
-console.log("Native V8 target evidence collector regression passed.");
+console.log("原生 V8 目标证据收集器回归门禁通过。");
 
 function runCollector(args, options = {}) {
   return childProcess.spawnSync(process.execPath, [collector, ...args], {

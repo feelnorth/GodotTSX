@@ -74,8 +74,8 @@ async function main() {
     fs.mkdirSync(path.join(root, outputDir), { recursive: true });
     fs.writeFileSync(path.join(root, outputJsonPath), json, "utf8");
     fs.writeFileSync(path.join(root, outputMarkdownPath), markdown, "utf8");
-    console.log(`Commercial final acceptance report generated: ${outputJsonPath}`);
-    console.log(`Commercial final acceptance report generated: ${outputMarkdownPath}`);
+    console.log(`已生成最终商业验收报告：${outputJsonPath}`);
+    console.log(`已生成最终商业验收报告：${outputMarkdownPath}`);
   }
 }
 

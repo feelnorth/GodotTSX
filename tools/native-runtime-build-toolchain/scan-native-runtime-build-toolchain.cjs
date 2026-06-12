@@ -27,8 +27,8 @@ if (process.argv.includes("--check")) {
   fs.mkdirSync(outputDir, { recursive: true });
   fs.writeFileSync(jsonPath, json, "utf8");
   fs.writeFileSync(markdownPath, markdown, "utf8");
-  console.log(`Native runtime build toolchain report generated: ${relative(jsonPath)}`);
-  console.log(`Native runtime build toolchain report generated: ${relative(markdownPath)}`);
+  console.log(`已生成原生运行时构建工具链报告：${relative(jsonPath)}`);
+  console.log(`已生成原生运行时构建工具链报告：${relative(markdownPath)}`);
 }
 
 function createReport() {

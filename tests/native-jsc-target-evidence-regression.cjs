@@ -24,7 +24,11 @@ assert.equal(packageJson.scripts["validate:native-jsc-target-evidence"], "node t
 assert.equal(packageJson.scripts["validate:native-jsc-target-evidence-closed"], "node tools/native-jsc-target-evidence/assert-evidence-closed.cjs");
 assert.equal(
   packageJson.scripts["test:native-jsc-target-evidence"],
-  "node tools/native-jsc-target-evidence/validate-evidence.cjs --template-check && node tests/native-jsc-target-evidence-regression.cjs && node tests/native-jsc-target-evidence-strict-regression.cjs && node tests/native-jsc-target-runner-regression.cjs",
+  "node tools/native-jsc-target-evidence/validate-evidence.cjs --template-check && npm run test:native-jsc-apple-export-toolchain && node tests/native-jsc-target-evidence-regression.cjs && node tests/native-jsc-target-evidence-strict-regression.cjs && node tests/native-jsc-target-runner-regression.cjs",
+);
+assert.equal(
+  packageJson.scripts["test:native-jsc-apple-export-toolchain"],
+  "node tests/native-jsc-apple-export-toolchain-regression.cjs",
 );
 assert.ok(fs.existsSync(validator), "native JSC target evidence validator must exist.");
 assert.ok(fs.existsSync(collector), "native JSC target evidence collector must exist.");
@@ -419,7 +423,7 @@ const wrongPapiSmokeResult = childProcess.spawnSync(process.execPath, [
 assert.notEqual(wrongPapiSmokeResult.status, 0, "collector must reject PAPI dispatch smoke that is not native-cpp.");
 assert.match(`${wrongPapiSmokeResult.stdout}\n${wrongPapiSmokeResult.stderr}`, /native-cpp|papi\.node\.get/i);
 
-console.log("Native JSC target evidence regression passed.");
+console.log("原生 JSC 目标证据回归门禁通过。");
 
 function readJson(relativePath) {
   return JSON.parse(fs.readFileSync(path.join(root, relativePath), "utf8"));

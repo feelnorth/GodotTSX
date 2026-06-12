@@ -25,8 +25,8 @@ if (process.argv.includes("--check")) {
   fs.mkdirSync(outputDir, { recursive: true });
   fs.writeFileSync(jsonPath, json, "utf8");
   fs.writeFileSync(markdownPath, markdown, "utf8");
-  console.log(`Native runtime backend dependency report generated: ${path.relative(root, jsonPath)}`);
-  console.log(`Native runtime backend dependency report generated: ${path.relative(root, markdownPath)}`);
+  console.log(`已生成原生运行时后端依赖报告：${path.relative(root, jsonPath)}`);
+  console.log(`已生成原生运行时后端依赖报告：${path.relative(root, markdownPath)}`);
 }
 
 function createReport() {

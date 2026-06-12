@@ -476,7 +476,7 @@ assert.equal(templateReport.finalNativeTargetEvidenceClosed, false, "template ch
 assert.equal(templateReport.platforms.ios.closed, false);
 assert.equal(templateReport.platforms.macos.closed, false);
 
-console.log("Native target platform evidence regression passed.");
+console.log("原生目标平台证据回归门禁通过。");
 
 function evidence(options) {
   return {

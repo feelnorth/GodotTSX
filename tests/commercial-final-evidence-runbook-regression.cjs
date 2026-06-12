@@ -50,8 +50,14 @@ for (const token of [
   "ADB_BIN",
   "JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR",
   "JSBRADGE_IOS_JSC_TARGET_RUNNER",
+  "JSBRADGE_IOS_JSC_ARTIFACT",
+  "JSBRADGE_MACOS_JSC_ARTIFACT",
+  "godot-js-bridge-demo/build/ios-jsc/JsBradge.ipa",
+  "godot-js-bridge-demo/build/macos-jsc/JsBradge.zip",
   "JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR",
   "JSBRADGE_IOS_TARGET_RUNNER",
+  "godot-js-bridge-demo/build/ios-embedded-js/JsBradge.ipa",
+  "godot-js-bridge-demo/build/macos-embedded-js/JsBradge.zip",
 ]) {
   assert.match(runbook, new RegExp(escapeRegExp(token)), `runbook must include ${token}`);
 }
@@ -63,6 +69,8 @@ for (const command of [
   "npm run collect:native-v8-windows-target-evidence",
   "npm run collect:native-v8-android-device-evidence",
   "npm run validate:native-v8-target-evidence-closed",
+  "npm run test:godot-ios-jsc-export",
+  "npm run test:godot-macos-jsc-export",
   "npm run collect:native-jsc-ios-target-evidence",
   "npm run collect:native-jsc-macos-target-evidence",
   "npm run validate:native-jsc-target-evidence-closed",
@@ -99,7 +107,7 @@ assert.match(runbook, /targetArchitecture=arm64/);
 assert.match(runbook, /targetArchitecture=universal/);
 assert.doesNotMatch(runbook, /MVP|demo 性质|完整最终商业级已完成|可以最终验收完整商业级|跳过真机|伪造证据/i);
 
-console.log("Commercial final evidence runbook regression passed.");
+console.log("最终商业证据执行手册回归门禁通过。");
 
 function escapeRegExp(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

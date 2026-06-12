@@ -95,9 +95,9 @@ const closedResult = runStrictGate({
   JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_REPORT_DIR: strictReportDir,
 });
 assert.equal(closedResult.status, 0, closedResult.stderr || closedResult.stdout);
-assert.match(closedResult.stdout, /Native V8 target evidence is closed/);
+assert.match(closedResult.stdout, /原生 V8 目标证据已闭合/);
 
-console.log("Native V8 target strict evidence regression passed.");
+console.log("原生 V8 目标严格证据回归门禁通过。");
 
 function evidence(options) {
   return {

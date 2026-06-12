@@ -59,8 +59,8 @@ function main() {
     };
 
     writeReport(report);
-    console.log(`Native JSC target evidence report generated: ${path.relative(root, outputJsonPath)}`);
-    console.log(`Native JSC target evidence report generated: ${path.relative(root, outputMarkdownPath)}`);
+    console.log(`已生成原生 JSC 目标证据报告：${path.relative(root, outputJsonPath)}`);
+    console.log(`已生成原生 JSC 目标证据报告：${path.relative(root, outputMarkdownPath)}`);
   } catch (error) {
     const report = {
       schemaVersion: 1,

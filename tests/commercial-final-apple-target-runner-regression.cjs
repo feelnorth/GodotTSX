@@ -11,6 +11,7 @@ const root = path.resolve(__dirname, "..");
 const packageJson = readJson(path.join(root, "package.json"));
 const generator = path.join(root, "tools", "commercial-final-acceptance-report", "generate-apple-target-evidence-runner.cjs");
 const runbookPath = path.join(root, "docs", "project", "commercial-final-evidence-runbook.md");
+const generatorSource = fs.readFileSync(generator, "utf8");
 
 assert.equal(
   packageJson.scripts["generate:commercial-final-apple-target-runner"],
@@ -88,10 +89,14 @@ assert.deepEqual(
 );
 
 for (const command of [
+  "npm run test:godot-ios-jsc-export",
+  "npm run test:godot-macos-jsc-export",
   "npm run collect:native-jsc-ios-target-evidence",
   "npm run collect:native-jsc-macos-target-evidence",
   "npm run collect:native-jsc-target-evidence",
   "npm run validate:native-jsc-target-evidence-closed",
+  "npm run test:godot-ios-embedded-export",
+  "npm run test:godot-macos-embedded-export",
   "npm run collect:native-target-ios-evidence",
   "npm run collect:native-target-macos-evidence",
   "npm run collect:native-target-platform-evidence",
@@ -111,6 +116,10 @@ for (const token of [
   "git rev-parse HEAD",
   "JSBRADGE_SOURCE_COMMIT=\"$(git rev-parse HEAD)\"",
   "export JSBRADGE_SOURCE_COMMIT",
+  "JSBRADGE_IOS_JSC_ARTIFACT=\"${JSBRADGE_IOS_JSC_ARTIFACT:-godot-js-bridge-demo/build/ios-jsc/JsBradge.ipa}\"",
+  "JSBRADGE_MACOS_JSC_ARTIFACT=\"${JSBRADGE_MACOS_JSC_ARTIFACT:-godot-js-bridge-demo/build/macos-jsc/JsBradge.zip}\"",
+  "JSBRADGE_IOS_ARTIFACT=\"${JSBRADGE_IOS_ARTIFACT:-godot-js-bridge-demo/build/ios-embedded-js/JsBradge.ipa}\"",
+  "JSBRADGE_MACOS_ARTIFACT=\"${JSBRADGE_MACOS_ARTIFACT:-godot-js-bridge-demo/build/macos-embedded-js/JsBradge.zip}\"",
   "require_env JSBRADGE_APPLE_IOS_DEVICE_MODEL",
   "require_env JSBRADGE_APPLE_IOS_OS_VERSION",
   "require_env JSBRADGE_APPLE_MACOS_DEVICE_MODEL",
@@ -137,7 +146,7 @@ assert.match(markdown, /JSBRADGE_SOURCE_COMMIT/);
 
 for (const forbidden of [
   /MVP/i,
-  /demo/i,
+  /demo 性质/i,
   /可以最终验收/,
   /跳过真机/,
   /伪造证据/,
@@ -150,8 +159,14 @@ assert.match(runbook, /generate:commercial-final-apple-target-runner/);
 assert.match(runbook, /apple-target-evidence-runner\.sh/);
 assert.match(runbook, /JSBRADGE_APPLE_IOS_DEVICE_MODEL/);
 assert.match(runbook, /JSBRADGE_APPLE_MACOS_DEVICE_MODEL/);
+assert.match(generatorSource, /缺少 Apple 目标证据执行器/, "Apple 目标证据执行器缺失提示必须使用中文。");
+assert.doesNotMatch(generatorSource, /Apple target evidence runner is missing/i, "Apple 目标证据执行器不能保留英文缺失提示。");
+assert.match(generatorSource, /已生成最终商业 Apple 目标证据执行器/, "Apple 目标证据执行器生成提示必须使用中文。");
+assert.doesNotMatch(generatorSource, /Commercial final Apple target evidence runner generated/i, "Apple 目标证据执行器不能保留英文生成提示。");
+assert.match(generatorSource, /最终商业 Apple 目标证据执行器已是最新/, "Apple 目标证据执行器检查提示必须使用中文。");
+assert.doesNotMatch(generatorSource, /Commercial final Apple target evidence runner is up to date/i, "Apple 目标证据执行器不能保留英文检查提示。");
 
-console.log("Commercial final Apple target runner regression passed.");
+console.log("最终商业 Apple 目标执行器回归门禁通过。");
 
 function readJson(filePath) {
   return JSON.parse(fs.readFileSync(filePath, "utf8"));

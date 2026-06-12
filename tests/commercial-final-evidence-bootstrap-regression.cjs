@@ -273,7 +273,7 @@ assert.match(nextActionsPowerShellRun.stdout, /\[manual\]/);
 assert.match(nextActionsPowerShellRun.stdout, /\[command\] npm run preflight:commercial-final-evidence-package/);
 assert.doesNotMatch(
   `${nextActionsPowerShellRun.stdout}\n${nextActionsPowerShellRun.stderr}`,
-  /Native runtime backend dependency report generated/,
+  /已生成原生运行时后端依赖报告/,
   "next-actions PowerShell default mode must not execute collection or validation commands.",
 );
 assert.equal(report.evidenceIntakeScaffold.root, intakeRoot);
@@ -474,7 +474,7 @@ assert.ok(
   "closed dependency next actions must not treat truncated SDK discovery as external evidence.",
 );
 
-console.log("Commercial final evidence bootstrap regression passed.");
+console.log("最终商业证据初始化回归门禁通过。");
 
 function createPartialV8Sdk(base) {
   const androidInclude = path.join(base, "android", "arm64-v8a", "include", "v8");

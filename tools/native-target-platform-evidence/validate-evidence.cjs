@@ -58,8 +58,8 @@ function main() {
     };
 
     writeReport(report);
-    console.log(`Native target platform evidence report generated: ${path.relative(root, outputJsonPath)}`);
-    console.log(`Native target platform evidence report generated: ${path.relative(root, outputMarkdownPath)}`);
+    console.log(`已生成原生目标平台证据报告：${path.relative(root, outputJsonPath)}`);
+    console.log(`已生成原生目标平台证据报告：${path.relative(root, outputMarkdownPath)}`);
   } catch (error) {
     const report = {
       schemaVersion: 1,

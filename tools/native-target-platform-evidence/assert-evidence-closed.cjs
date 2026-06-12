@@ -38,7 +38,7 @@ function main() {
     .filter(([, platform]) => !platform.closed)
     .map(([platform]) => platform);
   if (closed) {
-    console.log("Native target platform evidence is closed.");
+    console.log("原生目标平台证据已闭合。");
     process.exit(0);
   }
 

@@ -228,7 +228,7 @@ const mismatchedApkResult = childProcess.spawnSync(process.execPath, [
 assert.notEqual(mismatchedApkResult.status, 0, "runner must reject APKs whose packaged runtime differs from the staged runtime artifact.");
 assert.match(`${mismatchedApkResult.stdout}\n${mismatchedApkResult.stderr}`, /android_v8_apk_runtime_mismatch|lib\/arm64-v8a\/libjsbradge_runtime\.so/);
 
-console.log("Native V8 Android device evidence runner regression passed.");
+console.log("原生 V8 Android 设备证据 runner 回归门禁通过。");
 
 function fakeAdbSource() {
   return `#!/usr/bin/env node

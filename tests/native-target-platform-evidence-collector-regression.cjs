@@ -204,7 +204,7 @@ const wrongPapiSmokeResult = runCollector([
 assert.notEqual(wrongPapiSmokeResult.status, 0, "collector must reject PAPI dispatch smoke that is not native-cpp.");
 assert.match(`${wrongPapiSmokeResult.stdout}\n${wrongPapiSmokeResult.stderr}`, /native-cpp|papi\.node\.get/i);
 
-console.log("Native target platform evidence collector regression passed.");
+console.log("原生目标平台证据收集器回归门禁通过。");
 
 function runCollector(args, options = {}) {
   return childProcess.spawnSync(process.execPath, [collector, ...args], {

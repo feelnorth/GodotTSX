@@ -38,7 +38,7 @@ function main() {
     .filter(([, platform]) => !platform.closed)
     .map(([platform]) => platform);
   if (closed) {
-    console.log("Native V8 target evidence is closed.");
+    console.log("原生 V8 目标证据已闭合。");
     process.exit(0);
   }
 

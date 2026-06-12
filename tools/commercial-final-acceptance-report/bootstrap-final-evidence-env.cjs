@@ -69,12 +69,12 @@ function main() {
     fs.writeFileSync(outputNextActionsMarkdownPath, nextActionsMarkdown, "utf8");
     fs.writeFileSync(outputNextActionsPowerShellPath, nextActionsPowerShellFile, "utf8");
     writeEvidenceIntakeScaffold(scaffoldFiles);
-    console.log(`Commercial final evidence bootstrap generated: ${relative(outputJsonPath)}`);
-    console.log(`Commercial final evidence bootstrap generated: ${relative(outputMarkdownPath)}`);
-    console.log(`Commercial final evidence bootstrap generated: ${relative(outputPowerShellPath)}`);
-    console.log(`Commercial final evidence bootstrap generated: ${relative(outputNextActionsJsonPath)}`);
-    console.log(`Commercial final evidence bootstrap generated: ${relative(outputNextActionsMarkdownPath)}`);
-    console.log(`Commercial final evidence bootstrap generated: ${relative(outputNextActionsPowerShellPath)}`);
+    console.log(`已生成最终商业证据初始化文件：${relative(outputJsonPath)}`);
+    console.log(`已生成最终商业证据初始化文件：${relative(outputMarkdownPath)}`);
+    console.log(`已生成最终商业证据初始化文件：${relative(outputPowerShellPath)}`);
+    console.log(`已生成最终商业证据初始化文件：${relative(outputNextActionsJsonPath)}`);
+    console.log(`已生成最终商业证据初始化文件：${relative(outputNextActionsMarkdownPath)}`);
+    console.log(`已生成最终商业证据初始化文件：${relative(outputNextActionsPowerShellPath)}`);
   } catch (error) {
     console.error(error && error.message ? error.message : String(error));
     process.exit(1);

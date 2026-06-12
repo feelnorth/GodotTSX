@@ -85,9 +85,9 @@ const closedResult = runStrictGate({
   JSBRADGE_NATIVE_TARGET_EVIDENCE_REPORT_DIR: strictReportDir,
 });
 assert.equal(closedResult.status, 0, closedResult.stderr || closedResult.stdout);
-assert.match(closedResult.stdout, /Native target platform evidence is closed/);
+assert.match(closedResult.stdout, /原生目标平台证据已闭合/);
 
-console.log("Native target platform strict evidence regression passed.");
+console.log("原生目标平台严格证据回归门禁通过。");
 
 function evidence(options) {
   return {

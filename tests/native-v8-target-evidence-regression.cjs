@@ -429,7 +429,7 @@ assert.equal(templateReport.finalV8TargetEvidenceClosed, false);
 assert.equal(templateReport.platforms.windows.closed, false);
 assert.equal(templateReport.platforms.android.closed, false);
 
-console.log("Native V8 target evidence regression passed.");
+console.log("原生 V8 目标证据回归门禁通过。");
 
 function v8Evidence(options) {
   return {

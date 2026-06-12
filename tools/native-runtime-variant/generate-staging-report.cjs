@@ -37,8 +37,8 @@ function main() {
     fs.mkdirSync(outputDir, { recursive: true });
     fs.writeFileSync(jsonPath, json, "utf8");
     fs.writeFileSync(markdownPath, markdown, "utf8");
-    console.log(`Native runtime variant staging report generated: ${relative(jsonPath)}`);
-    console.log(`Native runtime variant staging report generated: ${relative(markdownPath)}`);
+    console.log(`已生成原生运行时变体装配报告：${relative(jsonPath)}`);
+    console.log(`已生成原生运行时变体装配报告：${relative(markdownPath)}`);
   } catch (error) {
     console.error(error && error.message ? error.message : String(error));
     process.exit(1);

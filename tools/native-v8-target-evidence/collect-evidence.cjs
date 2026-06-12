@@ -103,7 +103,7 @@ function main() {
     fs.mkdirSync(outputDir, { recursive: true });
     const outputPath = path.join(outputDir, `${platform}.json`);
     fs.writeFileSync(outputPath, `${JSON.stringify(evidence, null, 2)}\n`, "utf8");
-    console.log(`Native V8 target evidence collected: ${path.relative(root, outputPath)}`);
+    console.log(`已采集原生 V8 目标证据：${path.relative(root, outputPath)}`);
   } catch (error) {
     console.error(`Native V8 target evidence collection failed: ${error && error.message ? error.message : error}`);
     process.exit(1);

@@ -170,7 +170,7 @@ assert.match(missingArtifactOutput, /JSBRADGE_V8_INCLUDE_DIR/);
 assert.match(missingArtifactOutput, /JSBRADGE_V8_WINDOWS_LIB_DIR/);
 assert.match(missingArtifactOutput, /collect:native-v8-windows-target-evidence/);
 
-console.log("Native V8 Windows target evidence runner regression passed.");
+console.log("原生 V8 Windows 目标证据 runner 回归门禁通过。");
 
 function fakeWindowsTargetSource() {
   return `#!/usr/bin/env node

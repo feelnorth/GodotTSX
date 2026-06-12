@@ -23,7 +23,7 @@ npm run preflight:commercial-final-evidence-package
 . .generated-checks/commercial-final-acceptance/final-evidence-next-actions.ps1 -RunChecks
 ```
 
-4. 生成 Apple 目标证据执行器。该执行器只负责把 iOS/macOS 的 JSC 与默认 QuickJS-ng 证据采集串成可复跑脚本；在真实 Apple 目标证据闭合前，仍不能通知最终验收。
+4. 生成 Apple 目标证据执行器。该执行器会先导出 iOS/macOS 的 JSC 与默认 QuickJS-ng 真实构建产物，再把目标启动和证据采集串成可复跑脚本；在真实 Apple 目标证据闭合前，仍不能通知最终验收。
 
 ```powershell
 npm run generate:commercial-final-apple-target-runner
@@ -45,12 +45,12 @@ Apple 目标环境执行前必须设置：
 - `JSBRADGE_IOS_JSC_TARGET_RUNNER`
 - `JSBRADGE_IOS_TARGET_RUNNER`
 
-同时必须提供四个真实构建产物路径：
+执行器默认使用下列真实构建产物路径；如果 Apple runner 有独立产物目录，可以用环境变量覆盖：
 
-- `JSBRADGE_IOS_JSC_ARTIFACT`
-- `JSBRADGE_MACOS_JSC_ARTIFACT`
-- `JSBRADGE_IOS_ARTIFACT`
-- `JSBRADGE_MACOS_ARTIFACT`
+- `JSBRADGE_IOS_JSC_ARTIFACT`：默认 `godot-js-bridge-demo/build/ios-jsc/JsBradge.ipa`
+- `JSBRADGE_MACOS_JSC_ARTIFACT`：默认 `godot-js-bridge-demo/build/macos-jsc/JsBradge.zip`
+- `JSBRADGE_IOS_ARTIFACT`：默认 `godot-js-bridge-demo/build/ios-embedded-js/JsBradge.ipa`
+- `JSBRADGE_MACOS_ARTIFACT`：默认 `godot-js-bridge-demo/build/macos-embedded-js/JsBradge.zip`
 
 在 Apple 目标环境执行：
 
@@ -185,6 +185,7 @@ iOS 可选环境变量：
 iOS 采集：
 
 ```powershell
+npm run test:godot-ios-jsc-export
 npm run collect:native-jsc-ios-target-evidence
 npm run validate:native-jsc-target-evidence-closed
 ```
@@ -192,6 +193,7 @@ npm run validate:native-jsc-target-evidence-closed
 macOS 采集：
 
 ```powershell
+npm run test:godot-macos-jsc-export
 npm run collect:native-jsc-macos-target-evidence
 npm run validate:native-jsc-target-evidence-closed
 ```

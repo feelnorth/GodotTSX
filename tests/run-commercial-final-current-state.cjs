@@ -87,7 +87,7 @@ assert.deepEqual(handoff.blockerIds, report.computedFinalClosureReadiness.blocki
 const postStatus = git(["status", "--short"]);
 assert.equal(postStatus, "", `commercial_final_current_state_must_not_modify_tracked_files:\n${postStatus}`);
 
-console.log("Commercial final current state gate passed.");
+console.log("最终商业当前状态门禁通过。");
 
 function git(args) {
   const result = childProcess.spawnSync("git", args, {

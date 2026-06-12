@@ -38,7 +38,7 @@ function main() {
     .filter(([, platform]) => !platform.closed)
     .map(([platform]) => platform);
   if (closed) {
-    console.log("Native JSC target evidence is closed.");
+    console.log("原生 JSC 目标证据已闭合。");
     process.exit(0);
   }
 

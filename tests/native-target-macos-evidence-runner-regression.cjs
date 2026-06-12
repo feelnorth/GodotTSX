@@ -129,7 +129,7 @@ const badResult = childProcess.spawnSync(process.execPath, [
 assert.notEqual(badResult.status, 0, "runner must fail when target log has no TS dispatch smoke.");
 assert.match(`${badResult.stdout}\n${badResult.stderr}`, /TS dispatch smoke|macos_target_evidence_collection_failed/i);
 
-console.log("Native target macOS evidence runner regression passed.");
+console.log("原生目标 macOS 证据 runner 回归门禁通过。");
 
 function fakeMacosTargetSource() {
   return `#!/usr/bin/env node

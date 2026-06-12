@@ -13,22 +13,21 @@ function main() {
     const options = parseArgs(process.argv.slice(2));
     const project = requireDirectory(options.project, "--project");
     const outputDir = requireString(options.outputDir, "--output-dir");
-    const platform = requireChoice(options.platform, ["windows", "android"], "--platform");
-    const engine = requireChoice(options.engine || "quickjs-ng", ["quickjs-ng", "v8"], "--engine");
+    const platform = requireChoice(options.platform, ["windows", "android", "ios", "macos"], "--platform");
+    const engine = requireChoice(options.engine || "quickjs-ng", ["quickjs-ng", "v8", "javascriptcore"], "--engine");
     const configuration = requireChoice(options.configuration || "release", ["debug", "release"], "--configuration");
     const arch = options.arch || defaultArch(platform);
     const nativeTargetSmoke = options.nativeTargetSmoke === true;
 
     const resolvedOutputDir = path.resolve(outputDir);
     const contract = createArtifactContract({ project, outputDir: resolvedOutputDir, platform, engine, configuration, arch });
-    if (!fs.existsSync(contract.sourceArtifact) || !fs.statSync(contract.sourceArtifact).isFile()) {
+    if (!fs.existsSync(contract.sourceArtifact)) {
       throw new Error(`native_runtime_variant_artifact_missing:${relative(project, contract.sourceArtifact)}`);
     }
 
     fs.rmSync(resolvedOutputDir, { recursive: true, force: true });
     fs.cpSync(project, resolvedOutputDir, { recursive: true });
-    fs.mkdirSync(path.dirname(contract.activeArtifact), { recursive: true });
-    fs.copyFileSync(contract.sourceArtifact, contract.activeArtifact);
+    copyArtifact(contract.sourceArtifact, contract.activeArtifact);
     fs.copyFileSync(contract.sourceGdextension, contract.stagedGdextension);
     if (projectNeedsPuertsBasketballBundle(resolvedOutputDir)) {
       stagePuertsBasketballBundle({ root: path.resolve(__dirname, "..", ".."), outputDir: resolvedOutputDir });
@@ -51,10 +50,10 @@ function main() {
       sourceArtifact: normalize(relative(project, contract.sourceArtifact)),
       activeArtifact: normalize(relative(outputDir, contract.activeArtifact)),
       gdextension: normalize(relative(outputDir, contract.stagedGdextension)),
-      sha256: sha256File(contract.sourceArtifact),
+      sha256: sha256Path(contract.sourceArtifact),
     };
     fs.writeFileSync(contract.manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, "utf8");
-    console.log(`Native runtime variant staged: ${manifest.platform}/${manifest.engine} -> ${manifest.activeArtifact}`);
+    console.log(`原生运行时变体已装配：${manifest.platform}/${manifest.engine} -> ${manifest.activeArtifact}`);
   } catch (error) {
     console.error(error && error.message ? error.message : String(error));
     process.exit(1);
@@ -130,13 +129,9 @@ function createArtifactContract({ project, outputDir, platform, engine, configur
     throw new Error("native_runtime_gdextension_missing:addons/jsbradge_runtime/jsbradge_runtime.gdextension");
   }
 
-  const variantConfiguration = engine === "quickjs-ng" ? configuration : `${configuration}-v8`;
-  const activeRelative = platform === "windows"
-    ? path.join("addons", "jsbradge_runtime", "bin", "windows", configuration, "jsbradge_runtime.dll")
-    : path.join("addons", "jsbradge_runtime", "bin", "android", configuration, arch, "libjsbradge_runtime.so");
-  const sourceRelative = platform === "windows"
-    ? path.join("addons", "jsbradge_runtime", "bin", "windows", variantConfiguration, "jsbradge_runtime.dll")
-    : path.join("addons", "jsbradge_runtime", "bin", "android", variantConfiguration, arch, "libjsbradge_runtime.so");
+  const variantConfiguration = engine === "quickjs-ng" ? configuration : `${configuration}-${engine}`;
+  const activeRelative = runtimeArtifactRelativePath({ platform, configuration, arch });
+  const sourceRelative = runtimeArtifactRelativePath({ platform, configuration: variantConfiguration, arch });
 
   return {
     sourceGdextension,
@@ -145,6 +140,22 @@ function createArtifactContract({ project, outputDir, platform, engine, configur
     sourceArtifact: path.join(project, sourceRelative),
     activeArtifact: path.join(outputDir, activeRelative),
   };
+}
+
+function runtimeArtifactRelativePath({ platform, configuration, arch }) {
+  if (platform === "windows") {
+    return path.join("addons", "jsbradge_runtime", "bin", "windows", configuration, "jsbradge_runtime.dll");
+  }
+  if (platform === "android") {
+    return path.join("addons", "jsbradge_runtime", "bin", "android", configuration, arch, "libjsbradge_runtime.so");
+  }
+  if (platform === "ios") {
+    return path.join("addons", "jsbradge_runtime", "bin", "ios", configuration, "libjsbradge_runtime.ios.template_release.xcframework");
+  }
+  if (platform === "macos") {
+    return path.join("addons", "jsbradge_runtime", "bin", "macos", configuration, "libjsbradge_runtime.dylib");
+  }
+  throw new Error(`unsupported_native_runtime_variant_platform:${platform}`);
 }
 
 function stagePuertsBasketballBundle({ root, outputDir }) {
@@ -166,7 +177,7 @@ function stagePuertsBasketballBundle({ root, outputDir }) {
   const manifest = {
     ...sourceManifest,
     runtimeContract: sourceManifest.runtimeContract || "jsbradge-jsenv-v1",
-    supportedBackends: Array.from(new Set([...(sourceManifest.supportedBackends || []), "quickjs-ng", "v8"])),
+    supportedBackends: Array.from(new Set([...(sourceManifest.supportedBackends || []), "quickjs-ng", "v8", "javascriptcore"])),
     businessLogicOwner: "typescript",
   };
   fs.writeFileSync(path.join(bundleDir, "jsbradge.bundle.json"), `${JSON.stringify(manifest, null, 2)}\n`, "utf8");
@@ -214,7 +225,9 @@ function enableNativeTargetSmoke(outputDir) {
 }
 
 function defaultArch(platform) {
-  return platform === "android" ? "arm64" : "x64";
+  if (platform === "android" || platform === "ios") return "arm64";
+  if (platform === "macos") return "universal";
+  return "x64";
 }
 
 function requireString(value, label) {
@@ -240,8 +253,46 @@ function requireChoice(value, choices, label) {
   return text;
 }
 
-function sha256File(filePath) {
-  return crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
+function copyArtifact(sourcePath, targetPath) {
+  fs.rmSync(targetPath, { recursive: true, force: true });
+  fs.mkdirSync(path.dirname(targetPath), { recursive: true });
+  if (fs.statSync(sourcePath).isDirectory()) {
+    fs.cpSync(sourcePath, targetPath, { recursive: true });
+    return;
+  }
+  fs.copyFileSync(sourcePath, targetPath);
+}
+
+function sha256Path(filePath) {
+  const stat = fs.statSync(filePath);
+  if (stat.isFile()) {
+    return crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
+  }
+  const hash = crypto.createHash("sha256");
+  for (const child of listFiles(filePath)) {
+    hash.update(path.relative(filePath, child).replace(/\\/g, "/"));
+    hash.update("\0");
+    hash.update(fs.readFileSync(child));
+    hash.update("\0");
+  }
+  return hash.digest("hex");
+}
+
+function listFiles(startDir) {
+  const result = [];
+  const stack = [startDir];
+  while (stack.length > 0) {
+    const current = stack.pop();
+    const stat = fs.statSync(current);
+    if (stat.isFile()) {
+      result.push(current);
+      continue;
+    }
+    for (const entry of fs.readdirSync(current)) {
+      stack.push(path.join(current, entry));
+    }
+  }
+  return result.sort();
 }
 
 function relative(from, to) {

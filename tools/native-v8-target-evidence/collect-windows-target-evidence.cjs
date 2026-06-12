@@ -115,7 +115,7 @@ function main() {
       throw new Error(`windows_v8_evidence_collection_failed:${collectResult.status}`);
     }
 
-    console.log(`Native V8 Windows target evidence collected: ${relative(path.join(outputDir, "windows.json"))}`);
+    console.log(`已采集原生 V8 Windows 目标证据：${relative(path.join(outputDir, "windows.json"))}`);
   } catch (error) {
     console.error(error && error.message ? error.message : String(error));
     process.exit(1);

@@ -81,9 +81,9 @@ const closedResult = runStrictGate({
   JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_REPORT_DIR: strictReportDir,
 });
 assert.equal(closedResult.status, 0, closedResult.stderr || closedResult.stdout);
-assert.match(closedResult.stdout, /Native JSC target evidence is closed/);
+assert.match(closedResult.stdout, /原生 JSC 目标证据已闭合/);
 
-console.log("Native JSC target strict evidence regression passed.");
+console.log("原生 JSC 目标严格证据回归门禁通过。");
 
 function evidence(options) {
   return {

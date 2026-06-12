@@ -44,8 +44,8 @@ function main() {
     fs.mkdirSync(outputDir, { recursive: true });
     fs.writeFileSync(outputJsonPath, json, "utf8");
     fs.writeFileSync(outputMarkdownPath, markdown, "utf8");
-    console.log(`Commercial final evidence handoff generated: ${relative(outputJsonPath)}`);
-    console.log(`Commercial final evidence handoff generated: ${relative(outputMarkdownPath)}`);
+    console.log(`已生成最终商业证据交接包：${relative(outputJsonPath)}`);
+    console.log(`已生成最终商业证据交接包：${relative(outputMarkdownPath)}`);
   } catch (error) {
     console.error(error && error.message ? error.message : String(error));
     process.exit(1);

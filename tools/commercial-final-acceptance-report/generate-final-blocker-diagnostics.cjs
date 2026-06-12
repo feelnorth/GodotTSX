@@ -36,8 +36,8 @@ function main() {
     fs.mkdirSync(outputDir, { recursive: true });
     fs.writeFileSync(outputJsonPath, json, "utf8");
     fs.writeFileSync(outputMarkdownPath, markdown, "utf8");
-    console.log(`Commercial final blocker diagnostics generated: ${relative(outputJsonPath)}`);
-    console.log(`Commercial final blocker diagnostics generated: ${relative(outputMarkdownPath)}`);
+    console.log(`已生成最终商业阻断诊断：${relative(outputJsonPath)}`);
+    console.log(`已生成最终商业阻断诊断：${relative(outputMarkdownPath)}`);
   } catch (error) {
     console.error(error && error.message ? error.message : String(error));
     process.exit(1);
