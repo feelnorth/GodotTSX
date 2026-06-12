@@ -409,7 +409,7 @@ function inspectJavaScriptCore() {
   const frameworks = dependencyRoots().flatMap(scanRoot => findByPattern(scanRoot, /JavaScriptCore\.framework[\\/]JavaScriptCore$/i));
   const systemFrameworkLinkRules = inspectJavaScriptCoreSystemFrameworkLinkRules();
   const systemFrameworkEvidence = systemFrameworkLinkRules.map(rule =>
-    `JavaScriptCore system framework Apple system framework link rule (${rule.platform}) via ${rule.path}`
+    `JavaScriptCore 系统 framework 链接规则 (${rule.platform}) via ${rule.path}`
   );
   const validFrameworks = frameworks.filter(file => {
     const architectures = readMachOArchitectures(resolveEvidencePath(file));

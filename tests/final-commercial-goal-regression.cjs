@@ -10,6 +10,7 @@ const root = path.resolve(__dirname, "..");
 const packageJson = JSON.parse(read("package.json"));
 const goalPath = "docs/project/final-commercial-goal.md";
 const planPath = "docs/superpowers/plans/2026-06-12-final-commercial-grade-closure.md";
+const nativePapiDesignPath = "docs/superpowers/specs/2026-06-11-native-godot-papi-dispatcher-commercial-design.md";
 
 assert.equal(
     packageJson.scripts["test:final-commercial-goal"],
@@ -22,7 +23,7 @@ assert.match(
     "商业总门禁必须覆盖最终商业目标边界。",
 );
 
-for (const relativePath of [goalPath, planPath]) {
+for (const relativePath of [goalPath, planPath, nativePapiDesignPath]) {
     assert.ok(fs.existsSync(path.join(root, relativePath)), `${relativePath} 必须存在。`);
     const content = read(relativePath);
     assertReadableChinese(relativePath, content);
@@ -83,6 +84,18 @@ assert.match(plan, /npm\.cmd run validate:native-target-platform-evidence-closed
 assert.match(plan, /npm\.cmd run validate:commercial-final-closure/);
 assert.match(plan, /PAPI dispatch smoke/);
 assert.match(plan, /papi\.node\.get/);
+
+const nativePapiDesign = read(nativePapiDesignPath);
+assert.match(nativePapiDesign, /状态：已批准，按 A 后 B 执行/);
+assert.match(nativePapiDesign, /A：原生\/编辑器 C\+\+ PAPI Dispatcher/);
+assert.match(nativePapiDesign, /B：Web\/小游戏 C\+\+\/WASM Dispatcher/);
+assert.match(nativePapiDesign, /BridgeRuntime\.gd` 只保留为 `gd-reference`/);
+assert.match(nativePapiDesign, /不得作为运行时自动降级路径/);
+assert.doesNotMatch(
+    nativePapiDesign,
+    /待 review|请 review|调试和故障定位 fallback|自动 fallback|隐藏 fallback/i,
+    "Native Godot PAPI Dispatcher 设计文档必须是已批准执行口径，且不得保留运行时 fallback 表述。",
+);
 
 console.log("最终商业目标回归门禁通过。");
 

@@ -285,11 +285,20 @@ function inspectAndroidBuild() {
     available: Boolean(selected),
     selectedVersion: selected ? selected.version : "",
     selectedPath: selected ? relativeOrAbsolute(selected.path) : "",
+    selectedSdkRoot: selected?.sdkRoot ? relativeOrAbsolute(selected.sdkRoot) : "",
+    toolchainPrebuiltDir: selected ? relativeOrAbsolute(selected.toolchainPrebuiltDir) : "",
+    androidHomeArgument: selected?.sdkRoot ? `ANDROID_HOME=${relativeOrAbsolute(selected.sdkRoot)}` : "",
     sconsArgument: selected ? `ndk_version=${selected.version}` : "",
+    sconsArguments: selected ? [
+      ...(selected.sdkRoot ? [`ANDROID_HOME=${relativeOrAbsolute(selected.sdkRoot)}`] : []),
+      `ndk_version=${selected.version}`,
+    ] : [],
     preferredVersion,
     candidates: uniqueCandidates.map(candidate => ({
       version: candidate.version,
       path: relativeOrAbsolute(candidate.path),
+      sdkRoot: candidate.sdkRoot ? relativeOrAbsolute(candidate.sdkRoot) : "",
+      toolchainPrebuiltDir: relativeOrAbsolute(candidate.toolchainPrebuiltDir),
       source: candidate.source,
     })),
     error: selected ? "" : "android_ndk_not_found",
@@ -297,26 +306,33 @@ function inspectAndroidBuild() {
 }
 
 function addNdkCandidate(candidates, candidatePath, version, source) {
-  if (!fs.existsSync(candidatePath) || !fs.statSync(candidatePath).isDirectory()) return;
+  if (!isDirectory(candidatePath)) return;
   const resolvedVersion = /^\d+\.\d+\.\d+$/.test(String(version || "")) ? version : readNdkRevision(candidatePath);
   if (!resolvedVersion || !/^\d+\.\d+\.\d+$/.test(resolvedVersion)) return;
-  candidates.push({ path: candidatePath, version: resolvedVersion, source });
+  if (!isBuildableNdkRoot(candidatePath)) return;
+  candidates.push({
+    path: candidatePath,
+    version: resolvedVersion,
+    source,
+    sdkRoot: inferAndroidSdkRoot(candidatePath),
+    toolchainPrebuiltDir: getNdkToolchainPrebuiltDir(candidatePath),
+  });
 }
 
 function addStandaloneNdkCandidates(candidates, searchRoot, source) {
-  if (!fs.existsSync(searchRoot) || !fs.statSync(searchRoot).isDirectory()) return;
+  if (!isDirectory(searchRoot)) return;
   for (const candidate of findNdkRoots(searchRoot, 0, 3)) {
     addNdkCandidate(candidates, candidate, readNdkRevision(candidate), source);
   }
 }
 
 function findNdkRoots(current, depth, maxDepth) {
-  if (fs.existsSync(path.join(current, "source.properties")) && fs.existsSync(path.join(current, "ndk-build.cmd"))) {
+  if (isBuildableNdkRoot(current)) {
     return [current];
   }
   if (depth >= maxDepth) return [];
   const results = [];
-  for (const entry of fs.readdirSync(current, { withFileTypes: true })) {
+  for (const entry of readDirectoryEntries(current)) {
     if (entry.isDirectory()) {
       results.push(...findNdkRoots(path.join(current, entry.name), depth + 1, maxDepth));
     }
@@ -326,9 +342,32 @@ function findNdkRoots(current, depth, maxDepth) {
 
 function readNdkRevision(candidatePath) {
   const sourceProperties = path.join(candidatePath, "source.properties");
-  if (!fs.existsSync(sourceProperties)) return "";
+  if (!isFile(sourceProperties)) return "";
   const match = /Pkg\.Revision\s*=\s*(\d+\.\d+\.\d+)/.exec(fs.readFileSync(sourceProperties, "utf8"));
   return match ? match[1] : "";
+}
+
+function isBuildableNdkRoot(candidatePath) {
+  return isFile(path.join(candidatePath, "source.properties")) &&
+    (isFile(path.join(candidatePath, "ndk-build.cmd")) || isFile(path.join(candidatePath, "ndk-build"))) &&
+    isDirectory(getNdkToolchainPrebuiltDir(candidatePath));
+}
+
+function getNdkToolchainPrebuiltDir(candidatePath) {
+  const hostDir = process.platform === "win32"
+    ? "windows-x86_64"
+    : process.platform === "darwin"
+      ? "darwin-x86_64"
+      : "linux-x86_64";
+  return path.join(candidatePath, "toolchains", "llvm", "prebuilt", hostDir);
+}
+
+function inferAndroidSdkRoot(candidatePath) {
+  const ndkParent = path.dirname(candidatePath);
+  if (path.basename(ndkParent).toLowerCase() !== "ndk") {
+    return "";
+  }
+  return path.dirname(ndkParent);
 }
 
 function dedupeNdkCandidates(candidates) {
@@ -347,7 +386,9 @@ function selectNdkCandidate(candidates, preferredVersion) {
 }
 
 function compareNdkCandidates(left, right) {
-  return compareVersions(right.version, left.version) || left.path.localeCompare(right.path);
+  return Number(Boolean(right.sdkRoot)) - Number(Boolean(left.sdkRoot)) ||
+    compareVersions(right.version, left.version) ||
+    left.path.localeCompare(right.path);
 }
 
 function compareVersions(left, right) {
@@ -430,7 +471,7 @@ function renderMarkdown(model) {
     "| --- | --- | --- | --- |",
     `| Python | ${model.tools.python.available ? "是" : "否"} | \`${model.tools.python.command || "-"}\` | ${model.tools.python.version || model.tools.python.error || "-"} |`,
     `| SCons | ${model.tools.scons.available ? "是" : "否"} | \`${model.tools.scons.command || "-"}\` | ${model.tools.scons.version || model.tools.scons.error || "-"} |`,
-    `| Android NDK | ${model.androidBuild.available ? "是" : "否"} | \`${model.androidBuild.sconsArgument || "-"}\` | ${model.androidBuild.selectedVersion || model.androidBuild.error || "-"} |`,
+    `| Android NDK | ${model.androidBuild.available ? "是" : "否"} | \`${model.androidBuild.sconsArguments?.join(" ") || model.androidBuild.sconsArgument || "-"}\` | ${model.androidBuild.selectedVersion || model.androidBuild.error || "-"} |`,
     `| godot-cpp | ${model.godotCpp.exists ? "是" : "否"} | \`${model.godotCpp.path}\` | mtimeMs=${model.godotCpp.mtimeMs} |`,
     "",
     "## 源码清单",
@@ -472,9 +513,9 @@ function spawn(command, args, env = {}) {
 }
 
 function listFiles(dir) {
-  if (!fs.existsSync(dir)) return [];
+  if (!isDirectory(dir)) return [];
   const results = [];
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+  for (const entry of readDirectoryEntries(dir)) {
     const absolute = path.join(dir, entry.name);
     if (entry.isDirectory()) {
       results.push(...listFiles(absolute));
@@ -491,6 +532,30 @@ function sha256File(filePath) {
 
 function statMtimeMs(filePath) {
   return fs.existsSync(filePath) ? fs.statSync(filePath).mtimeMs : 0;
+}
+
+function isFile(filePath) {
+  try {
+    return fs.statSync(filePath).isFile();
+  } catch {
+    return false;
+  }
+}
+
+function isDirectory(filePath) {
+  try {
+    return fs.statSync(filePath).isDirectory();
+  } catch {
+    return false;
+  }
+}
+
+function readDirectoryEntries(dir) {
+  try {
+    return fs.readdirSync(dir, { withFileTypes: true });
+  } catch {
+    return [];
+  }
 }
 
 function firstLine(value) {

@@ -83,10 +83,10 @@ assert.deepEqual(
 assert.equal(nativeCapabilities[0].defaultEngine, true);
 assert.match(nativeCapabilities[1].reason, /JSBRADGE_WITH_V8/i);
 assert.match(nativeCapabilities[1].reason, /Puerts backend-v8/i);
-assert.match(nativeCapabilities[1].reason, /target evidence/i);
-assert.match(nativeCapabilities[2].reason, /Apple target platforms/i);
-assert.match(nativeCapabilities[2].reason, /system JavaScriptCore framework/i);
-assert.match(nativeCapabilities[2].reason, /target evidence/i);
+assert.match(nativeCapabilities[1].reason, /Windows\/Android 目标证据/);
+assert.match(nativeCapabilities[2].reason, /Apple 目标平台/);
+assert.match(nativeCapabilities[2].reason, /系统 JavaScriptCore framework/);
+assert.match(nativeCapabilities[2].reason, /iOS\/macOS 目标证据/);
 assert.deepEqual(assertNativeRuntimeEngineImplemented("quickjs-ng"), {
   ok: true,
   engine: "quickjs-ng",

@@ -149,7 +149,7 @@ assert.ok(
 );
 assert.ok(
   !report.missingExternalEvidence.some(item => /JavaScriptCore.*SDK/.test(item)),
-  "bootstrap must not ask for a separate JavaScriptCore SDK when the Apple system framework link rule is present.",
+  "存在 Apple 系统 framework 链接规则时，bootstrap 不能要求单独的 JavaScriptCore SDK。",
 );
 assert.ok(
   report.nextCommands.includes("npm run preflight:commercial-final-evidence-package"),

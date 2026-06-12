@@ -126,7 +126,7 @@ export function getNativeRuntimeBackendCapabilities() {
             dependencyProbe: "native-runtime-backend-dependencies",
             dependencyGate: "test:native-runtime-backend-dependencies",
             dependencyStatus: "missing",
-            reason: "V8 native runtime backend implementation exists behind JSBRADGE_WITH_V8; Puerts backend-v8 can satisfy dependency evidence, while commercial selection still requires Windows/Android target evidence.",
+            reason: "V8 原生运行时后端实现由 JSBRADGE_WITH_V8 启用；Puerts backend-v8 可作为依赖证据来源；商业可选仍需要 Windows/Android 目标证据。",
         },
         {
             engine: "javascriptcore",
@@ -137,7 +137,7 @@ export function getNativeRuntimeBackendCapabilities() {
             dependencyProbe: "native-runtime-backend-dependencies",
             dependencyGate: "test:native-runtime-backend-dependencies",
             dependencyStatus: "missing",
-            reason: "JavaScriptCore native runtime backend is implemented for Apple target platforms with the system JavaScriptCore framework link rule; commercial selection still requires iOS/macOS target evidence.",
+            reason: "JavaScriptCore 原生运行时后端已面向 Apple 目标平台实现，并使用系统 JavaScriptCore framework 链接规则；商业可选仍需要 iOS/macOS 目标证据。",
         },
     ];
 }

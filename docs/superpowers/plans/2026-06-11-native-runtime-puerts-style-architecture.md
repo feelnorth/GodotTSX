@@ -612,7 +612,7 @@ Native runtime backend registry regression passed.
 Native V8 runtime regression passed.
 ```
 
-`test:native-jsc-target-evidence` must pass as a template/static runner gate; it must not claim iOS/macOS target evidence closed.
+`test:native-jsc-target-evidence` 必须作为模板/静态 runner 门禁通过，但不得声明 iOS/macOS 目标证据已闭合。
 
 - [ ] **步骤 6：提交 backend 移动**
 
@@ -946,7 +946,7 @@ npm.cmd run test:native-v8-runtime
 npm.cmd run test:native-jsc-target-evidence
 ```
 
-Expected: all commands exit 0. `test:native-jsc-target-evidence` remains a template/static runner gate and does not close iOS/macOS target evidence.
+预期结果：所有命令 exit 0。`test:native-jsc-target-evidence` 仍然只是模板/静态 runner 门禁，不能闭合 iOS/macOS 目标证据。
 
 - [ ] **步骤 2：运行 Godot 和平台基线门禁**
 
@@ -962,7 +962,7 @@ npm.cmd run test:web-minigame-native-runtime-isolation
 Expected:
 
 ```text
-Native V8 target evidence is closed.
+原生 V8 目标证据已闭合。
 Web mini-game native runtime isolation regression passed.
 ```
 
@@ -1033,8 +1033,8 @@ Spec 覆盖：
 - 目标目录结构：Tasks 2-5 implement source, backend, Godot, core, include, and build/scons boundaries.
 - 分层职责：Tasks 3-5 enforce backend isolation and Godot binding separation.
 - 迁移策略 A-E：Tasks 2-6 map directly to A-E.
-- 必跑门禁：Task 7 includes current-state, V8, mini-game isolation, Godot workflow, Windows export, final closure boundary check.
-- 验收口径：Task 7 preserves the accepted non-Apple commercial baseline and keeps full closure blocked by iOS/macOS/JSC evidence.
+- 必跑门禁：任务 7 包含当前状态、V8、小游戏隔离、Godot 工作流、Windows 导出和最终闭合边界检查。
+- 验收口径：任务 7 保留已接受的非 Apple 当前商业基线，并继续让完整最终闭合受 iOS/macOS/JSC 证据阻断。
 
 占位扫描：
 

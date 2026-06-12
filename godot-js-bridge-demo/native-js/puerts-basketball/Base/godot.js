@@ -1,6 +1,12 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.toGodotVariant = exports.vector3 = exports.wrapGodotObject = exports.createGodotCSNamespace = exports.createGodotBehaviourContext = exports.createDefaultBasketballContext = exports.GodotJsBehaviourHost = exports.GodotBehaviourRegistry = exports.GodotBehaviour = exports.GodotObjectRef = exports.GodotInputFacade = void 0;
+exports.GodotJsBehaviourHost = exports.GodotBehaviourRegistry = exports.GodotBehaviour = exports.GodotObjectRef = exports.GodotInputFacade = void 0;
+exports.createDefaultBasketballContext = createDefaultBasketballContext;
+exports.createGodotBehaviourContext = createGodotBehaviourContext;
+exports.createGodotCSNamespace = createGodotCSNamespace;
+exports.wrapGodotObject = wrapGodotObject;
+exports.vector3 = vector3;
+exports.toGodotVariant = toGodotVariant;
 class GodotInputFacade {
     constructor(bridge) {
         this.bridge = bridge;
@@ -190,7 +196,6 @@ function createDefaultBasketballContext(bridge) {
         setTimeout: (callback, ms) => setTimeout(callback, ms),
     };
 }
-exports.createDefaultBasketballContext = createDefaultBasketballContext;
 function createGodotBehaviourContext(bridge, options = {}) {
     const defaults = createDefaultBasketballContext(bridge);
     return {
@@ -201,24 +206,20 @@ function createGodotBehaviourContext(bridge, options = {}) {
         recordEvent: options.recordEvent,
     };
 }
-exports.createGodotBehaviourContext = createGodotBehaviourContext;
 function createGodotCSNamespace(bridge) {
     return {
         Input: new GodotInputFacade(bridge),
     };
 }
-exports.createGodotCSNamespace = createGodotCSNamespace;
 function wrapGodotObject(bridge, value) {
     if (value instanceof GodotObjectRef) {
         return value;
     }
     return new GodotObjectRef(bridge, value.handle, value.className ?? "Object");
 }
-exports.wrapGodotObject = wrapGodotObject;
 function vector3(x, y, z) {
     return { __godotType: "Vector3", x, y, z };
 }
-exports.vector3 = vector3;
 function toGodotVariant(value) {
     if (value === undefined) {
         return null;
@@ -241,7 +242,6 @@ function toGodotVariant(value) {
     }
     return value;
 }
-exports.toGodotVariant = toGodotVariant;
 function normalizeObjectHandle(value, fallbackHandle, fallbackClassName) {
     if (value &&
         typeof value === "object" &&

@@ -77,6 +77,7 @@ npm run test:godot-android-embedded-export
 | `npm run test:cross-platform-commercial-acceptance` | `docs/project/commercial-acceptance-boundary.json#/automaticGates` |
 | `npm run test:js-runtime-backend-contract` | `docs/project/commercial-acceptance-boundary.json#/automaticGates` |
 | `npm run test:godot-ts-commercial-dev-workflow` | `docs/project/commercial-acceptance-boundary.json#/automaticGates` |
+| `npm run test:node-toolchain-dependencies` | `docs/project/commercial-acceptance-boundary.json#/automaticGates` |
 | `npm run test:godot-ts-editor-debugger-commercial` | `docs/project/commercial-acceptance-boundary.json#/automaticGates` |
 | `npm run test:godot-ts-debugger-editor-panel` | `docs/project/commercial-acceptance-boundary.json#/automaticGates` |
 | `npm run test:commercial-startup-diagnostics` | `docs/project/commercial-acceptance-boundary.json#/automaticGates` |

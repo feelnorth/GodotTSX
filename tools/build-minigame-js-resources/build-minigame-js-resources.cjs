@@ -88,6 +88,10 @@ function runFirstAvailableTsc(root, args) {
 function createTscCandidates(root) {
   const candidates = [];
   const localBin = path.join(root, "node_modules", ".bin");
+  const localTypeScriptBin = path.join(root, "node_modules", "typescript", "bin", "tsc");
+  if (fs.existsSync(localTypeScriptBin)) {
+    candidates.push({ command: process.execPath, args: [localTypeScriptBin] });
+  }
   if (process.platform === "win32") {
     pushExistingCommand(candidates, path.join(localBin, "tsc.cmd"));
     candidates.push({ command: "npm.cmd", args: ["exec", "--", "tsc"] });

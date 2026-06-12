@@ -84,7 +84,7 @@ assert.match(dependencyGroup.acceptanceCriterion, /temporaryThirdPartyBackend/);
 assert.match(dependencyGroup.acceptanceCriterion, /Windows x64/);
 assert.match(dependencyGroup.acceptanceCriterion, /Android arm64-v8a/);
 assert.match(dependencyGroup.acceptanceCriterion, /COFF\/PE/);
-assert.match(dependencyGroup.acceptanceCriterion, /Apple system JavaScriptCore framework/);
+assert.match(dependencyGroup.acceptanceCriterion, /Apple 系统 JavaScriptCore framework/);
 
 const implementationGroup = checklist.requiredEvidenceGroups.find(group => group.id === "native-runtime-backend-implementation");
 assert.ok(implementationGroup.requiredInputs.includes(".generated-checks/native-runtime-backend-implementation/native-runtime-backend-implementation.json#/finalCommercialImplementationClosed"));

@@ -125,6 +125,11 @@ const boundary = {
       evidence: "真实 Godot API dump、TS 脚本槽位、Inspector exports、原生导出和工具链门禁",
     },
     {
+      script: "test:node-toolchain-dependencies",
+      scope: "Node/TypeScript 工具链可复现依赖",
+      evidence: "package.json 与 package-lock.json 必须精确锁定 TypeScript 编译器，build/check/类型导出不能依赖全局 tsc。",
+    },
+    {
       script: "test:godot-ts-editor-debugger-commercial",
       scope: "编辑器 TS 诊断与调试协议商业基线",
       evidence: "source map、console、diagnostics、debug protocol 和 ScriptLanguage 调试快照",
@@ -142,7 +147,7 @@ const boundary = {
     {
       script: "test:native-runtime-backend-dependencies",
       scope: "原生 JS Runtime 后端依赖探测",
-      evidence: "QuickJS-ng 源码依赖存在；V8 按 Puerts backend-v8 或显式 SDK 扫描；JavaScriptCore 按 Apple system framework 链接规则扫描；依赖闭合不替代目标运行证据。",
+      evidence: "QuickJS-ng 源码依赖存在；V8 按 Puerts backend-v8 或显式 SDK 扫描；JavaScriptCore 按 Apple 系统 framework 链接规则扫描；依赖闭合不替代目标运行证据。",
     },
     {
       script: "test:godot-export-lock",
@@ -370,22 +375,22 @@ const markdown = renderMarkdown(boundary);
 if (process.argv.includes("--check")) {
   assertFresh(jsonPath, json);
   assertFresh(markdownPath, markdown);
-  console.log("Commercial acceptance boundary is up to date.");
+  console.log("商业验收边界清单已是最新。");
 } else {
   fs.mkdirSync(path.dirname(jsonPath), { recursive: true });
   fs.writeFileSync(jsonPath, json, "utf8");
   fs.writeFileSync(markdownPath, markdown, "utf8");
-  console.log(`Commercial acceptance boundary generated: ${jsonPath}`);
-  console.log(`Commercial acceptance boundary generated: ${markdownPath}`);
+  console.log(`已生成商业验收边界清单：${jsonPath}`);
+  console.log(`已生成商业验收边界清单：${markdownPath}`);
 }
 
 function assertFresh(filePath, expected) {
   if (!fs.existsSync(filePath)) {
-    throw new Error(`Commercial acceptance boundary is missing: ${filePath}`);
+    throw new Error(`商业验收边界清单缺失：${filePath}`);
   }
   const actual = fs.readFileSync(filePath, "utf8");
   if (actual !== expected) {
-    throw new Error(`Commercial acceptance boundary is stale: ${filePath}`);
+    throw new Error(`商业验收边界清单不是最新：${filePath}`);
   }
 }
 

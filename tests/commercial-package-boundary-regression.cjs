@@ -62,6 +62,16 @@ for (const token of forbiddenMiniGameResourceBuilderTokens) {
 
 assert.match(minigameResourceBuilderSource, /npm\.cmd"[\s\S]*"exec"[\s\S]*"--"[\s\S]*"tsc"/);
 assert.match(minigameResourceBuilderSource, /command: "npm"[\s\S]*"exec"[\s\S]*"--"[\s\S]*"tsc"/);
+assert.match(
+  minigameResourceBuilderSource,
+  /localTypeScriptBin\s*=\s*path\.join\(root,\s*"node_modules",\s*"typescript",\s*"bin",\s*"tsc"\)/,
+  "Mini-game JS resource builder must resolve the project-local TypeScript compiler package.",
+);
+assert.match(
+  minigameResourceBuilderSource,
+  /command:\s*process\.execPath,\s*args:\s*\[localTypeScriptBin\]/,
+  "Mini-game JS resource builder must prefer the project-local TypeScript compiler via node, not global tsc.",
+);
 
 const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), "commercial-boundary-"));
 

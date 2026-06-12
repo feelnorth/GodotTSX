@@ -51,14 +51,27 @@ for (const symbol of [
 }
 
 const godotFiles = listCppFiles(path.join(runtimeRoot, "godot"));
+const coreFiles = [
+    ...listCppFiles(path.join(runtimeRoot, "core")),
+    ...listHeaderFiles(path.join(runtimeRoot, "core")),
+];
 const backendFiles = [
     ...listCppFiles(path.join(runtimeRoot, "backends", "quickjs")),
+    ...listHeaderFiles(path.join(runtimeRoot, "backends", "quickjs")),
     ...listCppFiles(path.join(runtimeRoot, "backends", "v8")),
+    ...listHeaderFiles(path.join(runtimeRoot, "backends", "v8")),
     ...listCppFiles(path.join(runtimeRoot, "backends", "javascriptcore")),
+    ...listHeaderFiles(path.join(runtimeRoot, "backends", "javascriptcore")),
 ];
 const finalLayoutReady = fs.existsSync(path.join(runtimeRoot, "backends"));
 
 if (finalLayoutReady) {
+    for (const filePath of coreFiles) {
+        const source = fs.readFileSync(filePath, "utf8");
+        assert.doesNotMatch(source, /#include\s+[<"]jsbradge_script/i, `${relative(filePath)} must not include Godot script binding headers.`);
+        assert.doesNotMatch(source, /#include\s+[<"]register_types/i, `${relative(filePath)} must not include Godot registration headers.`);
+    }
+
     for (const filePath of godotFiles) {
         const source = fs.readFileSync(filePath, "utf8");
         assert.doesNotMatch(source, /#include\s+[<"].*quickjs/i, `${relative(filePath)} must not include QuickJS headers directly.`);
@@ -91,6 +104,15 @@ function listCppFiles(dir) {
     }
     return fs.readdirSync(dir)
         .filter(entry => entry.endsWith(".cpp"))
+        .map(entry => path.join(dir, entry));
+}
+
+function listHeaderFiles(dir) {
+    if (!fs.existsSync(dir)) {
+        return [];
+    }
+    return fs.readdirSync(dir)
+        .filter(entry => entry.endsWith(".h"))
         .map(entry => path.join(dir, entry));
 }
 

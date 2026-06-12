@@ -1,10 +1,10 @@
-export declare type BridgeCommandType = "api_call" | "api_batch" | "engine_event";
+export type BridgeCommandType = "api_call" | "api_batch" | "engine_event";
 export interface BridgeCommand<TPayload extends object = object> {
     readonly id: string;
     readonly type: BridgeCommandType;
     readonly payload: TPayload;
 }
-export declare type BridgeCommandPayload = Record<string, unknown>;
+export type BridgeCommandPayload = Record<string, unknown>;
 export interface BridgeResult {
     readonly ok: boolean;
     readonly commandId: string;

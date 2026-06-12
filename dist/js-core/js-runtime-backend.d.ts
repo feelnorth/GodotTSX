@@ -1,6 +1,6 @@
-export declare type JsRuntimeBackendKind = "native-embedded" | "minigame-host" | "node-dev";
-export declare type JsRuntimeEngine = "quickjs" | "quickjs-ng" | "v8" | "javascriptcore" | "wechat-jsvm" | "douyin-jsvm" | "nodejs";
-export declare type JsBundleModuleFormat = "commonjs" | "esm";
+export type JsRuntimeBackendKind = "native-embedded" | "minigame-host" | "node-dev";
+export type JsRuntimeEngine = "quickjs" | "quickjs-ng" | "v8" | "javascriptcore" | "wechat-jsvm" | "douyin-jsvm" | "nodejs";
+export type JsBundleModuleFormat = "commonjs" | "esm";
 export interface JsRuntimeBackendDescriptor {
     readonly id: string;
     readonly kind: JsRuntimeBackendKind;

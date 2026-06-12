@@ -76,14 +76,14 @@ assert.ok(
     item.platform === "ios" &&
     item.framework === "JavaScriptCore" &&
     item.path === "native/jsbradge_runtime/SConstruct"),
-  "JSC dependency report must prove the iOS Apple system framework link rule.",
+  "JSC 依赖报告必须证明 iOS Apple 系统 framework 链接规则。",
 );
 assert.ok(
   report.engines.javascriptcore.systemFrameworkLinkRules.some(item =>
     item.platform === "macos" &&
     item.framework === "JavaScriptCore" &&
     item.path === "native/jsbradge_runtime/SConstruct"),
-  "JSC dependency report must prove the macOS Apple system framework link rule.",
+  "JSC 依赖报告必须证明 macOS Apple 系统 framework 链接规则。",
 );
 
 const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-native-deps-"));
@@ -399,7 +399,7 @@ assert.match(markdown, /# 原生 JS Runtime 后端依赖探测报告/);
 assert.match(markdown, /QuickJS-ng/);
 assert.match(markdown, /V8/);
 assert.match(markdown, /JavaScriptCore/);
-assert.match(markdown, /Apple system framework link rule/);
+assert.match(markdown, /Apple 系统 framework|系统 framework 链接规则/);
 assert.match(markdown, /JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS/);
 assert.match(markdown, /JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_REPORT_DIR/);
 assert.match(markdown, /扫描根目录/);

@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.JSGameManager = exports.JSBallBehaviour = exports.factories = exports.createGodotJsBehaviourHost = void 0;
+exports.JSGameManager = exports.JSBallBehaviour = exports.factories = void 0;
+exports.createGodotJsBehaviourHost = createGodotJsBehaviourHost;
 const JSBallBehaviour_1 = require("./JSBallBehaviour");
 const JSGameManager_1 = require("./JSGameManager");
 const godot_1 = require("./Base/godot");
@@ -16,4 +17,3 @@ exports.JSGameManager = JSGameManager;
 function createGodotJsBehaviourHost(bridge, context) {
     return new godot_1.GodotJsBehaviourHost(factories, bridge, context);
 }
-exports.createGodotJsBehaviourHost = createGodotJsBehaviourHost;

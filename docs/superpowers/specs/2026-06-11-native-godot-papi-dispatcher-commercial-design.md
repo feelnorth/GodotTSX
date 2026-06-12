@@ -1,7 +1,7 @@
 # Native Godot PAPI Dispatcher 商业级设计
 
 > 日期：2026-06-11  
-> 状态：待 review  
+> 状态：已批准，按 A 后 B 执行
 > 目标：按 Puerts/GodotJS 的方向，把 JsBradge 从“TS -> GD dispatcher -> Godot”的过渡实现推进到“TS -> C++/WASM dispatcher -> Godot”的高性能商业主路径。
 
 ## 1. 背景
@@ -149,11 +149,11 @@ B 阶段完成标准：
 
 ### `BridgeRuntime.gd`
 
-保留但降级，职责：
+`BridgeRuntime.gd` 只保留为 `gd-reference` 对照层，职责：
 
 - conformance reference。
-- Web/小游戏 B 阶段完成前的兼容层。
-- 调试和故障定位 fallback。
+- Web/小游戏 B 阶段完成前的历史行为对照。
+- 故障定位时提供差异分析入口，但不得作为运行时自动降级路径。
 
 不得继续把新商业能力只加到 GD dispatcher 而不加到 C++ dispatcher。
 
@@ -235,12 +235,12 @@ release/is_valid
 - 只跑篮球示例，不跑 PAPI conformance。
 - 只在 Windows 通过，却声称 Android/微信/抖音闭合。
 - 性能报告没有真实命令输出或目标平台证据。
-- 为了通过测试保留隐藏 fallback，导致实际运行仍走 GD dispatcher。
+- 为了通过测试保留隐藏降级链路，导致实际运行仍走 GD dispatcher。
 
-## 9. Review 问题
+## 9. 执行决定
 
-请 review 以下边界：
+已按用户确认进入执行，边界固定如下：
 
-1. A 阶段是否先覆盖对象/属性/方法/资源/场景/singleton，signal 放第二批。
-2. B 阶段是否接受先做 Web 能力探针，再决定 GDExtension Web、custom template 或 engine module。
-3. 是否要求 A 阶段完成后立即把 Windows/Android 默认 dispatcher 切到 `native-cpp`，不保留自动 fallback。
+1. A 阶段先覆盖对象、属性、方法、资源、场景和 singleton；signal 放第二批。
+2. B 阶段先做 Web 能力探针，再根据真实证据选择 GDExtension Web、custom template 或 engine module。
+3. A 阶段完成后，Windows、Android 和 Godot 编辑器默认 dispatcher 必须切到 `native-cpp`；`gd-reference` 只用于对照、诊断和一致性验证，不允许作为自动运行路径。

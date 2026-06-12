@@ -1,5 +1,5 @@
 import type { GodotVariantInput } from "./behaviour-runtime.js";
-export declare type EditorTsHostMessageType = "behaviour_event" | "api_call" | "api_batch" | "api_result" | "godot.signal" | "runtime_log" | "fatal";
+export type EditorTsHostMessageType = "behaviour_event" | "api_call" | "api_batch" | "api_result" | "godot.signal" | "runtime_log" | "fatal";
 export interface EditorTsHostMessage<TPayload extends Record<string, unknown> = Record<string, unknown>> {
     readonly id: string;
     readonly type: EditorTsHostMessageType;

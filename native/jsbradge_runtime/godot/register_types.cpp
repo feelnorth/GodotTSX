@@ -13,6 +13,10 @@
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/core/defs.hpp>
 #include <godot_cpp/godot.hpp>
+#include <godot_cpp/variant/array.hpp>
+#include <godot_cpp/variant/dictionary.hpp>
+#include <godot_cpp/variant/typed_array.hpp>
+#include <godot_cpp/variant/variant.hpp>
 
 #include <cstdio>
 #include <cstdlib>
@@ -40,6 +44,44 @@ void jsbradge_register_trace_level(const char *message, ModuleInitializationLeve
   std::fprintf(stderr, "[jsbradge-register-trace] %s level=%d scene=%d\n", message, int(level), int(MODULE_INITIALIZATION_LEVEL_SCENE));
   std::fflush(stderr);
 }
+
+Dictionary get_script_language_debug_snapshot_bridge() {
+  Dictionary snapshot;
+  JsBradgeScriptLanguage *language = JsBradgeScriptLanguage::get_singleton();
+  if (language == nullptr) {
+    return snapshot;
+  }
+
+  snapshot["error"] = language->_debug_get_error();
+  snapshot["stackLevelCount"] = int64_t(language->_debug_get_stack_level_count());
+  snapshot["selectedFrameIndex"] = int64_t(0);
+  TypedArray<Dictionary> stack_info = language->_debug_get_current_stack_info();
+  snapshot["currentStackInfo"] = stack_info;
+  if (!stack_info.is_empty() && Variant(stack_info[0]).get_type() == Variant::DICTIONARY) {
+    Dictionary selected_frame = stack_info[0];
+    snapshot["selectedFrameIndex"] = selected_frame.get("selectedFrameIndex", int64_t(0));
+    snapshot["callStack"] = selected_frame.get("callStack", Array());
+    snapshot["scopeTree"] = selected_frame.get("scopeTree", Array());
+  } else {
+    snapshot["callStack"] = Array();
+    snapshot["scopeTree"] = Array();
+  }
+  return snapshot;
+}
+
+void update_script_language_debug_snapshot_bridge(const Dictionary &snapshot) {
+  JsBradgeScriptLanguage *language = JsBradgeScriptLanguage::get_singleton();
+  if (language != nullptr) {
+    language->update_debug_snapshot(snapshot);
+  }
+}
+
+void clear_script_language_debug_snapshot_bridge() {
+  JsBradgeScriptLanguage *language = JsBradgeScriptLanguage::get_singleton();
+  if (language != nullptr) {
+    language->clear_debug_snapshot();
+  }
+}
 } // namespace
 
 void initialize_jsbradge_runtime_module(ModuleInitializationLevel level) {
@@ -59,6 +101,10 @@ void initialize_jsbradge_runtime_module(ModuleInitializationLevel level) {
 
   jsbradge_register_trace("initialize_module:script-language-before");
   JsBradgeScriptLanguage::get_or_create_singleton();
+  JsBradgeRuntime::set_script_language_debug_bridge(
+      get_script_language_debug_snapshot_bridge,
+      update_script_language_debug_snapshot_bridge,
+      clear_script_language_debug_snapshot_bridge);
   jsbradge_register_trace("initialize_module:resource-loader-before");
   jsbradge_script_resource_loader.instantiate();
   ResourceLoader::get_singleton()->add_resource_format_loader(jsbradge_script_resource_loader);
@@ -86,6 +132,7 @@ void uninitialize_jsbradge_runtime_module(ModuleInitializationLevel level) {
     jsbradge_script_resource_saver.unref();
   }
   jsbradge_register_trace("uninitialize_module:script-language-delete-before");
+  JsBradgeRuntime::set_script_language_debug_bridge(nullptr, nullptr, nullptr);
   JsBradgeScriptLanguage::delete_singleton();
   jsbradge_register_trace("uninitialize_module:done");
 }

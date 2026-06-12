@@ -51,7 +51,7 @@ const requirements = [
       "npm run generate:native-runtime-backend-dependencies",
       "npm run validate:native-runtime-backend-dependencies-closed",
     ],
-    acceptanceCriterion: "V8/JSC 依赖可被扫描器发现；V8 可由 Puerts backend-v8 固定包或显式 SDK 提供 v8.h、v8-inspector.h、libplatform.h、Windows x64 可链接库和 Android arm64-v8a 可链接库；JSC 可由 Apple system JavaScriptCore framework 链接规则或显式 framework/header 证据提供。",
+    acceptanceCriterion: "V8/JSC 依赖可被扫描器发现；V8 可由 Puerts backend-v8 固定包或显式 SDK 提供 v8.h、v8-inspector.h、libplatform.h、Windows x64 可链接库和 Android arm64-v8a 可链接库；JSC 可由 Apple 系统 JavaScriptCore framework 链接规则或显式 framework/header 证据提供。",
   },
   {
     id: "native-v8-target-evidence",

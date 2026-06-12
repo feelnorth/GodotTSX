@@ -112,7 +112,7 @@ Android 当前具备 QuickJS-ng 默认 runtime 与 V8 目标证据：
 
 - QuickJS-ng：依赖、实现、稳定性与 soak 门禁已通过，是 Windows/Android 当前默认商业 runtime。
 - V8：依赖来自 Puerts backend-v8 `13.6.233.17`，Windows/Android 目标证据已闭合；当前报告把它列为可选商业后端证据闭合。
-- JavaScriptCore：实现与 Apple system framework 链接规则已存在，但 iOS/macOS 目标运行证据未闭合；本次“除 iOS/macOS”结论不依赖它。
+- JavaScriptCore：实现与 Apple 系统 framework 链接规则已存在，但 iOS/macOS 目标运行证据未闭合；本次“除 iOS/macOS”结论不依赖它。
 
 ## 清理结果
 

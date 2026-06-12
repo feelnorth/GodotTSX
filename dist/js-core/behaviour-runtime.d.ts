@@ -1,7 +1,7 @@
-export declare type GodotVariant = null | boolean | number | string | GodotVector3 | GodotObjectHandle | readonly GodotVariant[] | {
+export type GodotVariant = null | boolean | number | string | GodotVector3 | GodotObjectHandle | readonly GodotVariant[] | {
     readonly [key: string]: GodotVariant;
 };
-export declare type GodotVariantInput = undefined | GodotVariant | GodotObjectRef | readonly GodotVariantInput[] | {
+export type GodotVariantInput = undefined | GodotVariant | GodotObjectRef | readonly GodotVariantInput[] | {
     readonly [key: string]: GodotVariantInput;
 };
 export interface GodotVector3 {
@@ -31,8 +31,8 @@ export interface GodotJsBehaviourInstance {
     OnDestroy?(): void | Promise<void>;
     OnTriggerEnter?(other: GodotObjectRef): void | Promise<void>;
 }
-export declare type GodotJsBehaviourFactory = (mb: GodotObjectRef, context: GodotBehaviourContext) => GodotJsBehaviourInstance;
-export declare type GodotJsBehaviourFactoryMap = Record<string, GodotJsBehaviourFactory>;
+export type GodotJsBehaviourFactory = (mb: GodotObjectRef, context: GodotBehaviourContext) => GodotJsBehaviourInstance;
+export type GodotJsBehaviourFactoryMap = Record<string, GodotJsBehaviourFactory>;
 export interface GodotBehaviourContext {
     readonly bridge: GodotBridge;
     readonly now: () => number;
@@ -64,7 +64,7 @@ export declare class GodotBehaviour<TNode extends GodotObjectRef = GodotObjectRe
     OnDestroy?(): void | Promise<void>;
     OnTriggerEnter?(other: GodotObjectRef): void | Promise<void>;
 }
-export declare type GodotBehaviourClass<TNode extends GodotObjectRef = GodotObjectRef> = new (node: TNode, context: GodotBehaviourContext) => GodotJsBehaviourInstance;
+export type GodotBehaviourClass<TNode extends GodotObjectRef = GodotObjectRef> = new (node: TNode, context: GodotBehaviourContext) => GodotJsBehaviourInstance;
 export declare class GodotBehaviourRegistry {
     private readonly registeredFactories;
     register<TNode extends GodotObjectRef = GodotObjectRef>(name: string, BehaviourClass: GodotBehaviourClass<TNode>): this;

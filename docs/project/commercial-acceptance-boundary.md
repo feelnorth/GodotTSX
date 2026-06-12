@@ -4,9 +4,9 @@
 
 最终商业闭合：未闭合
 最终阻断项：final-evidence-validation-required
-最终阻断项列表：native-jsc-target-evidence、native-target-platform-evidence、ios-device-validation-required、macos-runner-validation-required
+最终阻断项列表：native-jsc-target-evidence、native-target-platform-evidence、native-jsc-target-evidence、native-target-platform-evidence、ios-device-validation-required、macos-runner-validation-required
 最终证据阻断项列表：native-jsc-target-evidence、native-target-platform-evidence
-最终平台阻断项列表：ios-device-validation-required、macos-runner-validation-required
+最终平台阻断项列表：native-jsc-target-evidence、native-target-platform-evidence、ios-device-validation-required、macos-runner-validation-required
 
 ## 当前商业基线证据范围
 
@@ -58,10 +58,11 @@
 | `npm run test:cross-platform-commercial-acceptance` | 微信、抖音、编辑器、Windows、Android 当前商业基线总门禁 | 包结构、runtime backend、TS 业务归属、Renderer 边界、启动诊断和平台矩阵断言 |
 | `npm run test:js-runtime-backend-contract` | 原生 JS 后端能力矩阵 | QuickJS-ng 当前原生商业默认后端；V8 Windows/Android 目标后端实现门禁；JavaScriptCore Apple 目标后端实现门禁；三者均保持 no-fallback 选择契约。 |
 | `npm run test:godot-ts-commercial-dev-workflow` | Godot 编辑器商业开发链路 | 真实 Godot API dump、TS 脚本槽位、Inspector exports、原生导出和工具链门禁 |
+| `npm run test:node-toolchain-dependencies` | Node/TypeScript 工具链可复现依赖 | package.json 与 package-lock.json 必须精确锁定 TypeScript 编译器，build/check/类型导出不能依赖全局 tsc。 |
 | `npm run test:godot-ts-editor-debugger-commercial` | 编辑器 TS 诊断与调试协议商业基线 | source map、console、diagnostics、debug protocol 和 ScriptLanguage 调试快照 |
 | `npm run test:godot-ts-debugger-editor-panel` | 编辑器调试工作台 UI 基线 | bottom panel、断点列表、console、diagnostics、debug hits 和变量快照视图 |
 | `npm run test:commercial-startup-diagnostics` | 商业启动诊断 | jsbradge-startup-summary、runtime backend、平台标识、错误模型和人工采样边界 |
-| `npm run test:native-runtime-backend-dependencies` | 原生 JS Runtime 后端依赖探测 | QuickJS-ng 源码依赖存在；V8 按 Puerts backend-v8 或显式 SDK 扫描；JavaScriptCore 按 Apple system framework 链接规则扫描；依赖闭合不替代目标运行证据。 |
+| `npm run test:native-runtime-backend-dependencies` | 原生 JS Runtime 后端依赖探测 | QuickJS-ng 源码依赖存在；V8 按 Puerts backend-v8 或显式 SDK 扫描；JavaScriptCore 按 Apple 系统 framework 链接规则扫描；依赖闭合不替代目标运行证据。 |
 | `npm run test:godot-export-lock` | Godot 工程导出串行化 | Windows、Android、Web、iOS、macOS 导出脚本必须通过共享工程锁执行，避免 GDExtension 临时库和 project.godot 并发冲突。 |
 | `npm run test:native-godot-papi-dispatcher` | 原生 C++ Godot PAPI dispatcher 主路径基线 | TS -> Native JS Runtime -> C++ Godot PAPI Dispatcher -> Godot；BridgeRuntime.gd 只能作为 gd-reference 对照与诊断入口。 |
 | `npm run test:native-godot-papi-conformance` | 原生 C++ dispatcher 与 GDScript 对照 dispatcher 一致性门禁 | native-cpp 与 gd-reference 的 PAPI 语义一致性；防止 native-cpp 主路径与 gd-reference 对照语义分叉。 |

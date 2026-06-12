@@ -578,10 +578,10 @@ function createEvidenceIntakeScaffold(suggestedEnvironment) {
         "V8 Windows x64 dependency: COFF/PE x64 link library",
         "Puerts backend-v8 temporary dependency: wee8 with provider/sourceUrl/temporaryThirdPartyBackend",
         "V8 Android arm64-v8a dependency: libv8_monolith.a or Puerts libwee8.a ar/ELF arm64",
-        "JavaScriptCore dependency: Apple system framework link rule or explicit JavaScriptCore.framework/header evidence",
+        "JavaScriptCore 依赖：Apple 系统 framework 链接规则或显式 JavaScriptCore.framework/header 证据",
       ],
       notes: [
-        "该组不投递证据 JSON；默认可消费 Puerts backend-v8 引导报告和 Apple system framework 链接规则。",
+        "该组不投递证据 JSON；默认可消费 Puerts backend-v8 引导报告和 Apple 系统 framework 链接规则。",
         "JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS 仅用于显式覆盖或补充 SDK 根目录，不是默认必填项。",
         "当前 doctor 发现的依赖根只用于提示，最终闭合仍以 strictClosureCommand 为准。",
       ],
@@ -719,7 +719,7 @@ function createMissingEvidence(dependencyScan, targetEvidence) {
     missing.push("V8 Android arm64-v8a SDK：需要 arm64-v8a 的 libv8_monolith.a。");
   }
   if (dependencyScan.engines?.javascriptcore?.commercialDependencyReady !== true) {
-    missing.push("JavaScriptCore dependency：需要 Apple system framework 链接规则，或显式 JavaScriptCore.framework、JavaScriptCore.h、JSContextRef.h 和 x64+arm64 Mach-O framework binary。");
+    missing.push("JavaScriptCore 依赖：需要 Apple 系统 framework 链接规则，或显式 JavaScriptCore.framework、JavaScriptCore.h、JSContextRef.h 和 x64+arm64 Mach-O framework binary。");
   }
   if (targetEvidence.v8.evidenceReport.finalClosed !== true && !targetEvidence.v8.windowsRuntimeArtifact.exists) {
     missing.push("V8 Windows target evidence：缺少 Windows V8 runtime artifact 和 runtimeBackend=v8 启动日志。");
@@ -772,7 +772,7 @@ function createDependencyNextActionGroup(report) {
     steps: [
       ...createDependencyManualEvidenceSteps(report),
       createRunCommandStep("npm run bootstrap:puerts-v8-backend", "按 Puerts backend-v8 固定包路线准备 V8 依赖；业务项目不需要手工传 v8_include_dir/v8_lib_dir。"),
-      createSetEnvStep("JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS", report.suggestedEnvironment.JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS || "", "可选：指向额外 V8/JSC SDK 根目录；默认优先使用 Puerts backend-v8 引导和 Apple system framework 链接规则。"),
+      createSetEnvStep("JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS", report.suggestedEnvironment.JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS || "", "可选：指向额外 V8/JSC SDK 根目录；默认优先使用 Puerts backend-v8 引导和 Apple 系统 framework 链接规则。"),
       createRunCommandStep("npm run generate:native-runtime-backend-dependencies", "重新扫描 V8/JSC 依赖。"),
       createRunCommandStep("npm run validate:native-runtime-backend-dependencies-closed", "严格验证 V8 Windows x64、V8 Android arm64-v8a 和 JavaScriptCore system framework 依赖均已闭合。"),
     ],
@@ -794,7 +794,7 @@ function createDependencyManualEvidenceSteps(report) {
     steps.push(createManualEvidenceStep("提供 V8 Android arm64-v8a SDK：必须包含 arm64-v8a ar/ELF libv8_monolith.a。"));
   }
   if (!dependencyClosed && report.dependencyScan.engines?.javascriptcore?.commercialDependencyReady !== true) {
-    steps.push(createManualEvidenceStep("提供 JavaScriptCore 依赖证据：优先使用 Apple system framework 链接规则；若使用显式 SDK，则必须包含 JavaScriptCore.framework、JavaScriptCore.h、JSContextRef.h 和 x64+arm64 Mach-O framework binary。"));
+    steps.push(createManualEvidenceStep("提供 JavaScriptCore 依赖证据：优先使用 Apple 系统 framework 链接规则；若使用显式 SDK，则必须包含 JavaScriptCore.framework、JavaScriptCore.h、JSContextRef.h 和 x64+arm64 Mach-O framework binary。"));
   }
   return steps;
 }

@@ -25,6 +25,8 @@ assert.match(scannerSource, /validatePythonExecutable/);
 assert.match(scannerSource, /jsbradge_python_smoke_ok/);
 assert.match(scannerSource, /py-scons/);
 assert.match(scannerSource, /site-packages/);
+assert.match(scannerSource, /isBuildableNdkRoot/, "Android NDK discovery must reject SDK entries without a buildable LLVM prebuilt toolchain.");
+assert.match(scannerSource, /androidHomeArgument/, "Android build report must expose the ANDROID_HOME argument required by godot-cpp SCons.");
 assert.match(scannerSource, /D:\\\\soft\\\\androidSDK/);
 assert.match(scannerSource, /D:\\\\soft\\\\androidNDK/);
 assert.ok(fs.existsSync(path.join(root, reportPath)), "native runtime build toolchain JSON report must exist.");
@@ -85,6 +87,14 @@ assert.ok(
 );
 assert.ok(report.androidBuild.selectedVersion === "" || /^\d+\.\d+\.\d+$/.test(report.androidBuild.selectedVersion));
 assert.ok(report.androidBuild.sconsArgument === "" || /^ndk_version=\d+\.\d+\.\d+$/.test(report.androidBuild.sconsArgument));
+assert.equal(report.androidBuild.available, report.androidBuild.selectedVersion !== "");
+if (report.androidBuild.available) {
+  assert.ok(fs.existsSync(report.androidBuild.selectedPath), "selected Android NDK path must exist.");
+  assert.ok(fs.existsSync(report.androidBuild.toolchainPrebuiltDir), "selected Android NDK must include an accessible LLVM prebuilt toolchain.");
+  assert.match(report.androidBuild.androidHomeArgument, /^ANDROID_HOME=.+/, "Android build report must expose an ANDROID_HOME SCons argument.");
+  assert.ok(report.androidBuild.sconsArguments.includes(report.androidBuild.sconsArgument));
+  assert.ok(report.androidBuild.sconsArguments.includes(report.androidBuild.androidHomeArgument));
+}
 
 for (const artifactId of ["windowsReleaseDll", "windowsDebugDll", "androidReleaseSo"]) {
   const artifact = report.artifacts[artifactId];

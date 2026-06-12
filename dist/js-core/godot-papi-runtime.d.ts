@@ -1,5 +1,5 @@
 import { GodotApiClient, type GodotObjectHandle, type GodotSignalCallback, type GodotVariant, type GodotVariantInput, ObjectRef, SignalConnection } from "./godot-api.js";
-export declare type GodotPapiClassKind = "object" | "node" | "resource" | "singleton";
+export type GodotPapiClassKind = "object" | "node" | "resource" | "singleton";
 export interface GodotPapiPropertyDefinition {
     readonly name: string;
     readonly godotName?: string;

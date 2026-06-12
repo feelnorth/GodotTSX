@@ -141,7 +141,9 @@ function patchProjectMainScene(source, mainScene) {
 }
 
 function runExportedExecutableSmoke() {
-  const result = spawnSync(output, ["--verbose", "--debug", "--quit-after", "5"], {
+  const smokeLogPath = path.join(outputDir, "windows-embedded-js-smoke.log");
+  fs.rmSync(smokeLogPath, { force: true });
+  const result = spawnSync(output, ["--verbose", "--debug", "--log-file", smokeLogPath, "--quit-after", "5"], {
     cwd: outputDir,
     encoding: "utf8",
     timeout: 30000,
@@ -156,7 +158,8 @@ function runExportedExecutableSmoke() {
   if (result.error) {
     throw result.error;
   }
-  const combinedOutput = result.stdout + result.stderr;
+  const smokeLog = fs.existsSync(smokeLogPath) ? fs.readFileSync(smokeLogPath, "utf8") : "";
+  const combinedOutput = result.stdout + result.stderr + smokeLog;
   assert.doesNotMatch(
     combinedOutput,
     /GDExtension dynamic library not found|Error loading extension|Cannot get class 'JsBradgeRuntime'/,

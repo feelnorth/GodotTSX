@@ -1,7 +1,5 @@
 #include "jsbradge_runtime.h"
 
-#include "jsbradge_script_language.h"
-
 #include <godot_cpp/classes/engine.hpp>
 #include <godot_cpp/classes/file_access.hpp>
 #include <godot_cpp/classes/input.hpp>
@@ -29,6 +27,19 @@ void jsbradge_native_trace(const char *message) {
 JsBradgeRuntime::JsBradgeRuntime() :
     nodejs_backend("nodejs", "node_dev_backend_not_embedded") {}
 JsBradgeRuntime::~JsBradgeRuntime() = default;
+
+JsBradgeRuntime::ScriptLanguageDebugSnapshotProvider JsBradgeRuntime::script_language_debug_snapshot_provider = nullptr;
+JsBradgeRuntime::ScriptLanguageDebugSnapshotUpdater JsBradgeRuntime::script_language_debug_snapshot_updater = nullptr;
+JsBradgeRuntime::ScriptLanguageDebugSnapshotClearer JsBradgeRuntime::script_language_debug_snapshot_clearer = nullptr;
+
+void JsBradgeRuntime::set_script_language_debug_bridge(
+    ScriptLanguageDebugSnapshotProvider provider,
+    ScriptLanguageDebugSnapshotUpdater updater,
+    ScriptLanguageDebugSnapshotClearer clearer) {
+  script_language_debug_snapshot_provider = provider;
+  script_language_debug_snapshot_updater = updater;
+  script_language_debug_snapshot_clearer = clearer;
+}
 
 NativeJsRuntimeBackend &JsBradgeRuntime::runtime_backend() {
   return *active_runtime_backend;
@@ -1054,9 +1065,8 @@ Dictionary JsBradgeRuntime::resume_debugger() {
   runtime_backend().clear_debug_hook_pause_state();
   Dictionary previous_reason = debug_pause_reason.duplicate(true);
   debug_pause_reason.clear();
-  JsBradgeScriptLanguage *language = JsBradgeScriptLanguage::get_singleton();
-  if (language != nullptr) {
-    language->clear_debug_snapshot();
+  if (script_language_debug_snapshot_clearer != nullptr) {
+    script_language_debug_snapshot_clearer();
   }
   Dictionary result;
   result["ok"] = true;
@@ -1203,27 +1213,10 @@ Array JsBradgeRuntime::drain_quickjs_vm_debug_hook_events() {
 }
 
 Dictionary JsBradgeRuntime::get_script_language_debug_snapshot() const {
-  Dictionary snapshot;
-  JsBradgeScriptLanguage *language = JsBradgeScriptLanguage::get_singleton();
-  if (language == nullptr) {
-    return snapshot;
+  if (script_language_debug_snapshot_provider == nullptr) {
+    return Dictionary();
   }
-
-  snapshot["error"] = language->_debug_get_error();
-  snapshot["stackLevelCount"] = int64_t(language->_debug_get_stack_level_count());
-  snapshot["selectedFrameIndex"] = int64_t(0);
-  TypedArray<Dictionary> stack_info = language->_debug_get_current_stack_info();
-  snapshot["currentStackInfo"] = stack_info;
-  if (!stack_info.is_empty() && Variant(stack_info[0]).get_type() == Variant::DICTIONARY) {
-    Dictionary selected_frame = stack_info[0];
-    snapshot["selectedFrameIndex"] = selected_frame.get("selectedFrameIndex", int64_t(0));
-    snapshot["callStack"] = selected_frame.get("callStack", Array());
-    snapshot["scopeTree"] = selected_frame.get("scopeTree", Array());
-  } else {
-    snapshot["callStack"] = Array();
-    snapshot["scopeTree"] = Array();
-  }
-  return snapshot;
+  return script_language_debug_snapshot_provider();
 }
 
 Dictionary JsBradgeRuntime::get_runtime_health() const {
@@ -1368,9 +1361,8 @@ void JsBradgeRuntime::dispose_runtime() {
   peak_memory_used_size = 0;
   peak_malloc_size = 0;
   last_memory_sample.clear();
-  JsBradgeScriptLanguage *language = JsBradgeScriptLanguage::get_singleton();
-  if (language != nullptr) {
-    language->clear_debug_snapshot();
+  if (script_language_debug_snapshot_clearer != nullptr) {
+    script_language_debug_snapshot_clearer();
   }
 }
 
@@ -1772,9 +1764,8 @@ void JsBradgeRuntime::load_source_maps_from_manifest(const Dictionary &manifest,
 }
 
 void JsBradgeRuntime::publish_debug_snapshot(const Dictionary &snapshot) const {
-  JsBradgeScriptLanguage *language = JsBradgeScriptLanguage::get_singleton();
-  if (language != nullptr) {
-    language->update_debug_snapshot(snapshot);
+  if (script_language_debug_snapshot_updater != nullptr) {
+    script_language_debug_snapshot_updater(snapshot);
   }
 }
 

@@ -1,10 +1,10 @@
 import { GodotBridgeHost } from "./bridge-host.js";
 import type { BridgeCommand, BridgeResult } from "./bridge-protocol.js";
 import type { CommercialDiagnostics } from "./diagnostics.js";
-export declare type GodotVariant = null | boolean | number | string | GodotVector2 | GodotVector2i | GodotVector3 | GodotVector3i | GodotVector4 | GodotVector4i | GodotRect2 | GodotRect2i | GodotColor | GodotQuaternion | GodotPlane | GodotBasis | GodotTransform2D | GodotTransform3D | GodotProjection | GodotRID | GodotCallable | GodotSignal | GodotObjectHandle | readonly GodotVariant[] | {
+export type GodotVariant = null | boolean | number | string | GodotVector2 | GodotVector2i | GodotVector3 | GodotVector3i | GodotVector4 | GodotVector4i | GodotRect2 | GodotRect2i | GodotColor | GodotQuaternion | GodotPlane | GodotBasis | GodotTransform2D | GodotTransform3D | GodotProjection | GodotRID | GodotCallable | GodotSignal | GodotObjectHandle | readonly GodotVariant[] | {
     readonly [key: string]: GodotVariant;
 };
-export declare type GodotVariantInput = null | undefined | boolean | number | string | GodotVector2 | GodotVector2i | GodotVector3 | GodotVector3i | GodotVector4 | GodotVector4i | GodotRect2 | GodotRect2i | GodotColor | GodotQuaternion | GodotPlane | GodotBasis | GodotTransform2D | GodotTransform3D | GodotProjection | GodotRID | GodotCallable | GodotSignal | GodotObjectHandle | ObjectRef | readonly GodotVariantInput[] | {
+export type GodotVariantInput = null | undefined | boolean | number | string | GodotVector2 | GodotVector2i | GodotVector3 | GodotVector3i | GodotVector4 | GodotVector4i | GodotRect2 | GodotRect2i | GodotColor | GodotQuaternion | GodotPlane | GodotBasis | GodotTransform2D | GodotTransform3D | GodotProjection | GodotRID | GodotCallable | GodotSignal | GodotObjectHandle | ObjectRef | readonly GodotVariantInput[] | {
     readonly [key: string]: GodotVariantInput;
 };
 export interface GodotVector2 {
@@ -128,15 +128,15 @@ export interface GodotApiRequest {
     readonly op: GodotApiOperation;
     readonly params: Record<string, GodotVariant>;
 }
-export declare type GodotApiOperation = "api_batch" | "papi.node.get" | "papi.node.get_child" | "papi.node.get_parent" | "papi.node.get_tree" | "papi.class.create" | "papi.object.set" | "papi.object.get" | "papi.object.call" | "papi.object.release" | "papi.object.is_valid" | "papi.resource.load" | "papi.scene.instantiate" | "papi.scene.change_to_file" | "papi.scene.reload_current" | "papi.singleton.get" | "papi.signal.connect" | "papi.signal.disconnect";
+export type GodotApiOperation = "api_batch" | "papi.node.get" | "papi.node.get_child" | "papi.node.get_parent" | "papi.node.get_tree" | "papi.class.create" | "papi.object.set" | "papi.object.get" | "papi.object.call" | "papi.object.release" | "papi.object.is_valid" | "papi.resource.load" | "papi.scene.instantiate" | "papi.scene.change_to_file" | "papi.scene.reload_current" | "papi.singleton.get" | "papi.signal.connect" | "papi.signal.disconnect";
 export interface GodotSignalEvent {
     readonly callbackId: string;
     readonly signalName: string;
     readonly args: readonly GodotVariant[];
 }
-export declare type GodotSignalCallback = (event: GodotSignalEvent) => void;
-export declare type GodotSignalConnectOperation = "papi.signal.connect";
-export declare type GodotSignalDisconnectOperation = "papi.signal.disconnect";
+export type GodotSignalCallback = (event: GodotSignalEvent) => void;
+export type GodotSignalConnectOperation = "papi.signal.connect";
+export type GodotSignalDisconnectOperation = "papi.signal.disconnect";
 export interface GodotApiClientOptions {
     readonly diagnostics?: CommercialDiagnostics;
 }

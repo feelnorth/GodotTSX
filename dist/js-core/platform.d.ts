@@ -33,11 +33,11 @@ export interface MiniGamePlatform {
     resolveAssetPath(path: string): string;
     capability(name: string): boolean;
 }
-declare type GodotWechatSdkResult<TValue> = {
+type GodotWechatSdkResult<TValue> = {
     readonly ok?: boolean;
     readonly value?: TValue;
 };
-declare type GodotWechatSdkLike = {
+type GodotWechatSdkLike = {
     readonly storage?: {
         setJson?: (key: string, value: unknown) => GodotWechatSdkResult<unknown>;
         getJson?: (key: string) => GodotWechatSdkResult<unknown>;
@@ -47,7 +47,7 @@ declare type GodotWechatSdkLike = {
         createAudio?: (src: string) => GodotWechatSdkResult<unknown>;
     };
 };
-declare type WxLike = {
+type WxLike = {
     __jsbradgeGodotSDK?: GodotWechatSdkLike;
     getSystemInfoSync?: () => MiniGameSystemInfo;
     setStorageSync?: (key: string, value: unknown) => void;

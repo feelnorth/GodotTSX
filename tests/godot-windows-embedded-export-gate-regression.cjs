@@ -15,6 +15,7 @@ assert.match(runnerSource, /patchProjectMainScene/);
 assert.match(runnerSource, /res:\/\/scenes\/basketball\/basketball_demo\.tscn/);
 assert.match(runnerSource, /Restored godot-js-bridge-demo\/project\.godot after temporary Windows export main_scene override/);
 assert.match(runnerSource, /spawnSync\(output/);
+assert.match(runnerSource, /--log-file/, "Windows exported executable smoke must write logs inside the build directory.");
 assert.match(runnerSource, /No loader found for resource[\s\S]*expected type: Script/);
 assert.match(runnerSource, /outputNestedNativeDll/);
 assert.match(runnerSource, /addons[\s\S]*jsbradge_runtime[\s\S]*bin[\s\S]*windows[\s\S]*release[\s\S]*jsbradge_runtime\.dll/);

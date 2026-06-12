@@ -19,8 +19,17 @@ class JsBradgeRuntime : public Node, public NativeJsBridgeDispatcher {
   GDCLASS(JsBradgeRuntime, Node)
 
 public:
+  using ScriptLanguageDebugSnapshotProvider = Dictionary (*)();
+  using ScriptLanguageDebugSnapshotUpdater = void (*)(const Dictionary &snapshot);
+  using ScriptLanguageDebugSnapshotClearer = void (*)();
+
   JsBradgeRuntime();
   ~JsBradgeRuntime() override;
+
+  static void set_script_language_debug_bridge(
+      ScriptLanguageDebugSnapshotProvider provider,
+      ScriptLanguageDebugSnapshotUpdater updater,
+      ScriptLanguageDebugSnapshotClearer clearer);
 
   void initialize_runtime(const Dictionary &options);
   Dictionary load_bundle_manifest(const Dictionary &manifest);
@@ -106,6 +115,10 @@ private:
   uint64_t peak_memory_used_size = 0;
   uint64_t peak_malloc_size = 0;
   Dictionary last_memory_sample;
+
+  static ScriptLanguageDebugSnapshotProvider script_language_debug_snapshot_provider;
+  static ScriptLanguageDebugSnapshotUpdater script_language_debug_snapshot_updater;
+  static ScriptLanguageDebugSnapshotClearer script_language_debug_snapshot_clearer;
 
   Dictionary make_dispatch_error(const String &code, const String &message, const Dictionary &payload) const;
   Dictionary make_dispatch_ok(const String &event_type, const Dictionary &payload, const Dictionary &js_result, uint64_t duration_usec) const;

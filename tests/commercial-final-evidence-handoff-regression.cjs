@@ -147,7 +147,7 @@ assert.ok(
 );
 assert.ok(
   !handoff.manualEvidenceBoundaries.some(item => item.id === "native-v8-target-evidence"),
-  "handoff must not keep native V8 target evidence as manual evidence after V8 target evidence is closed.",
+  "V8 目标证据闭合后，交接包不能继续把原生 V8 目标证据作为人工补充证据保留。",
 );
 const dependencyNextActionGroup = handoff.nextActionPlan.groups.find(group => group.id === "native-runtime-backend-dependencies");
 assert.equal(dependencyNextActionGroup.status, "closed");

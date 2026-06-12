@@ -1,6 +1,6 @@
 import type { GodotApiOperation } from "./godot-api.js";
-export declare type CommercialDiagnosticsLogLevel = "debug" | "info" | "warn" | "error" | "fatal";
-export declare type DiagnosticLevel = CommercialDiagnosticsLogLevel;
+export type CommercialDiagnosticsLogLevel = "debug" | "info" | "warn" | "error" | "fatal";
+export type DiagnosticLevel = CommercialDiagnosticsLogLevel;
 export interface CommercialDiagnosticsOptions {
     readonly sessionId?: string;
     readonly now?: () => number;
@@ -14,7 +14,7 @@ export interface CommercialDiagnosticsLogEntry {
     readonly timestamp: number;
     readonly sessionId: string;
 }
-export declare type RuntimeLogEntry = CommercialDiagnosticsLogEntry;
+export type RuntimeLogEntry = CommercialDiagnosticsLogEntry;
 export interface CommercialDiagnosticsPapiTrace {
     readonly op: GodotApiOperation;
     readonly target?: string;
@@ -25,7 +25,7 @@ export interface CommercialDiagnosticsPapiTrace {
     readonly errorCode?: string;
     readonly timestamp: number;
 }
-export declare type PapiTraceEntry = CommercialDiagnosticsPapiTrace;
+export type PapiTraceEntry = CommercialDiagnosticsPapiTrace;
 export interface CommercialDiagnosticsErrorEntry {
     readonly name: string;
     readonly message: string;
@@ -36,7 +36,7 @@ export interface CommercialDiagnosticsErrorEntry {
     readonly sessionId: string;
     readonly [key: string]: unknown;
 }
-export declare type DiagnosticErrorEntry = CommercialDiagnosticsErrorEntry;
+export type DiagnosticErrorEntry = CommercialDiagnosticsErrorEntry;
 export interface CommercialDiagnosticsReport {
     readonly name: string;
     readonly sessionId: string;

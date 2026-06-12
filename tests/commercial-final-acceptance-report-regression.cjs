@@ -177,13 +177,13 @@ for (const pendingId of ["ios-device", "macos-runner", "jsc-target-validation"])
 }
 assert.ok(
   !report.remainingWork.some(item => item.id === "v8-target-validation"),
-  "v8-target-validation must not remain in final report remainingWork after Windows/Android V8 target evidence is closed.",
+  "Windows/Android V8 目标证据闭合后，最终报告 remainingWork 不能继续保留 v8-target-validation。",
 );
 assert.ok(
   !report.remainingWork.some(item => item.id === "quickjs-vm-step-debugger"),
-  "quickjs-vm-step-debugger must not remain in final report remainingWork after native locals snapshots are available.",
+  "原生 locals 快照可用后，最终报告 remainingWork 不能继续保留 quickjs-vm-step-debugger。",
 );
-assert.ok(report.closedEvidence.quickjsVmStepDebugger, "final report must include quickjsVmStepDebugger closed evidence.");
+assert.ok(report.closedEvidence.quickjsVmStepDebugger, "最终报告必须包含 quickjsVmStepDebugger 已闭合证据。");
 assert.equal(report.closedEvidence.quickjsVmStepDebugger.nativeLocalsAvailable, true);
 assert.equal(report.closedEvidence.quickjsVmStepDebugger.nativeLocalsCompleteness, "args-and-locals-readonly-snapshot");
 
@@ -203,8 +203,8 @@ assert.deepEqual(
   ],
 );
 const v8Capability = report.nativeRuntimeBackendCapabilities.find(item => item.engine === "v8");
-assert.ok(v8Capability, "final report must include V8 capability.");
-assert.match(v8Capability.reason, /Windows\/Android V8 target evidence is closed/);
+assert.ok(v8Capability, "最终报告必须包含 V8 能力项。");
+assert.match(v8Capability.reason, /Windows\/Android V8 目标证据均已闭合/);
 
 assert.equal(report.nativeRuntimeBackendDependencyReport.finalCommercialDependencyClosed, true);
 assert.deepEqual(report.nativeRuntimeBackendDependencyReport.blockingMissingEngines, []);
@@ -437,7 +437,7 @@ assertBackendCapability(dependencyEvidenceReport.nativeRuntimeBackendCapabilitie
 });
 assert.ok(
   !dependencyEvidenceReport.remainingWork.some(item => item.id === "v8-target-validation"),
-  "V8 target validation must not remain in remainingWork after Windows/Android V8 target evidence is closed.",
+  "Windows/Android V8 目标证据闭合后，remainingWork 不能继续保留 V8 目标验证项。",
 );
 assert.ok(
   dependencyEvidenceReport.remainingWork.some(item => item.id === "jsc-target-validation"),
@@ -503,7 +503,7 @@ assertRequirementAudit(report.requirementAudit, {
 });
 assert.ok(
   !report.requirementAudit.some(item => item.id === "v8-target-validation"),
-  "v8-target-validation must not remain in requirementAudit after Windows/Android V8 target evidence is closed.",
+  "Windows/Android V8 目标证据闭合后，requirementAudit 不能继续保留 v8-target-validation。",
 );
 assertRequirementAudit(report.requirementAudit, {
   id: "jsc-target-validation",

@@ -260,7 +260,7 @@ if (v8TargetEvidenceReport.finalV8TargetEvidenceClosed) {
 }
 assert.doesNotMatch(markdown, /MVP|样板链路/);
 
-console.log("Commercial acceptance boundary regression passed.");
+console.log("商业验收边界清单回归门禁通过。");
 
 function readJson(relativePath) {
   return JSON.parse(fs.readFileSync(path.join(root, relativePath), "utf8"));
