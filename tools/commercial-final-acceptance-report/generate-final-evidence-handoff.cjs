@@ -61,7 +61,7 @@ function refreshDiagnostics() {
   if (result.stderr) process.stderr.write(result.stderr);
   if (result.error) throw result.error;
   if (result.status !== 0) {
-    throw new Error("Commercial final blocker diagnostics generation failed.");
+    throw new Error("最终商业阻断诊断生成失败。");
   }
 }
 
@@ -74,7 +74,7 @@ function refreshBootstrapEnvironment() {
   if (result.stderr) process.stderr.write(result.stderr);
   if (result.error) throw result.error;
   if (result.status !== 0) {
-    throw new Error("Commercial final evidence bootstrap generation failed.");
+    throw new Error("最终商业证据启动环境生成失败。");
   }
 }
 
@@ -87,10 +87,10 @@ function refreshPreflightReport() {
   if (result.status !== 0 && result.status !== 1) {
     if (result.stdout) process.stdout.write(result.stdout);
     if (result.stderr) process.stderr.write(result.stderr);
-    throw new Error("Commercial final evidence preflight generation failed.");
+    throw new Error("最终商业证据预检生成失败。");
   }
   if (!fs.existsSync(preflightPath)) {
-    throw new Error(`Commercial final evidence preflight report is missing: ${relative(preflightPath)}`);
+    throw new Error(`缺少最终商业证据预检报告：${relative(preflightPath)}`);
   }
 }
 
@@ -315,7 +315,7 @@ function createPuertsBackendSummary(bootstrap) {
     return {
       ready: false,
       provider: "puerts-backend-v8",
-      reason: "Puerts backend-v8 dependency package was not found in dependency scan.",
+      reason: "依赖扫描中未找到 Puerts backend-v8 依赖包。",
     };
   }
   const libraries = normalizeList(backend.libraries);
@@ -514,25 +514,25 @@ function renderBootstrapSummary(boundary) {
 function formatAndroidV8Staging(staging) {
   if (!staging) {
     return [
-      "Android V8 staging ready=false",
-      "APK runtime entry: unavailable",
-      "Android V8 staging remainingEvidence=target-launch-log, ts-dispatch-smoke",
+      "Android V8 装配项目就绪=false",
+      "APK 运行时入口：不可用",
+      "Android V8 装配剩余证据=target-launch-log, ts-dispatch-smoke",
     ];
   }
   const entry = staging.apkRuntimeEntry || {};
   return [
-    `Android V8 staging ready=${staging.stagingProjectReady === true}`,
-    `APK runtime entry: ${entry.path || "lib/arm64-v8a/libjsbradge_runtime.so"}, exists=${entry.exists === true}, sha256=${entry.sha256 || "-"}, matchesRuntimeArtifact=${entry.matchesRuntimeArtifact === true}`,
-    `Android V8 staging remainingEvidence=${formatList(staging.remainingEvidence)}`,
+    `Android V8 装配项目就绪=${staging.stagingProjectReady === true}`,
+    `APK 运行时入口：${entry.path || "lib/arm64-v8a/libjsbradge_runtime.so"}，exists=${entry.exists === true}，sha256=${entry.sha256 || "-"}，matchesRuntimeArtifact=${entry.matchesRuntimeArtifact === true}`,
+    `Android V8 装配剩余证据=${formatList(staging.remainingEvidence)}`,
   ];
 }
 
 function formatPuertsBackendSummary(backend) {
   if (!backend) {
-    return "Puerts backend-v8：ready=false";
+    return "Puerts backend-v8：就绪=false";
   }
   return [
-    `Puerts backend-v8：ready=${backend.ready === true}`,
+    `Puerts backend-v8：就绪=${backend.ready === true}`,
     `provider=${backend.provider || "-"}`,
     `version=${backend.version || "-"}`,
     `backendRoot=${backend.backendRoot || "-"}`,
@@ -605,11 +605,11 @@ function readJson(filePath) {
 
 function assertFresh(filePath, expected) {
   if (!fs.existsSync(filePath)) {
-    throw new Error(`Commercial final evidence handoff is missing: ${relative(filePath)}`);
+    throw new Error(`缺少最终商业证据交接包：${relative(filePath)}`);
   }
   const actual = fs.readFileSync(filePath, "utf8");
   if (actual !== expected) {
-    throw new Error(`Commercial final evidence handoff is stale: ${relative(filePath)}`);
+    throw new Error(`最终商业证据交接包不是最新：${relative(filePath)}`);
   }
 }
 

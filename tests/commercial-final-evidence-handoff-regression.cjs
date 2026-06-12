@@ -32,6 +32,25 @@ assert.match(
   "commercial gate must include final evidence handoff.",
 );
 assert.ok(fs.existsSync(generator), "final evidence handoff generator must exist.");
+const generatorSource = fs.readFileSync(generator, "utf8");
+for (const requiredText of [
+  "最终商业阻断诊断生成失败。",
+  "最终商业证据启动环境生成失败。",
+  "最终商业证据预检生成失败。",
+  "缺少最终商业证据预检报告：",
+  "缺少最终商业证据交接包：",
+  "最终商业证据交接包不是最新：",
+  "Android V8 装配项目就绪=",
+  "APK 运行时入口：",
+  "Puerts backend-v8：就绪=",
+]) {
+  assert.match(generatorSource, new RegExp(escapeRegExp(requiredText)), `generator source must contain readable Chinese text: ${requiredText}`);
+}
+assert.doesNotMatch(
+  generatorSource,
+  /Commercial final (blocker diagnostics|evidence bootstrap|evidence preflight|evidence handoff)|Android V8 staging ready|APK runtime entry|Puerts backend-v8：ready/,
+  "generator source must not expose English commercial-final error text to users.",
+);
 writeTargetDiagnosticsFixtures({
   jscInputDir: jscDiagnosticsInputDir,
   nativeTargetInputDir: nativeTargetDiagnosticsInputDir,
@@ -61,6 +80,7 @@ const checkResult = childProcess.spawnSync(process.execPath, [generator, "--chec
   },
 });
 assert.equal(checkResult.status, 0, checkResult.stderr || checkResult.stdout);
+assert.match(checkResult.stdout, /最终商业证据交接包已是最新。/);
 
 assert.ok(fs.existsSync(path.join(root, handoffJsonPath)), "handoff JSON must be generated.");
 assert.ok(fs.existsSync(path.join(root, handoffMarkdownPath)), "handoff Markdown must be generated.");
