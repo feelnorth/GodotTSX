@@ -15,35 +15,35 @@ const webScene = read(webScenePath);
 assert.match(
   exportPresets,
   /variant\/extensions_support=true/,
-  "Web export preset must enable GDExtension support for the commercial Web/WASM dispatcher.",
+  "Web export preset 必须为商业 Web/WASM dispatcher 启用 GDExtension support。",
 );
 assert.doesNotMatch(
   exportPresets,
   /exclude_filter="[^"]*addons\/jsbradge_runtime\/jsbradge_runtime\.gdextension/,
-  "Web export preset must not exclude the JsBradge runtime GDExtension manifest.",
+  "Web export preset 不能排除 JsBradge runtime GDExtension manifest。",
 );
 
 assert.match(
   exportScript,
   /mainScene:\s*"res:\/\/scenes\/basketball\/basketball_demo_web\.tscn"/,
-  "Basketball Web export must use the Web-safe scene variant.",
+  "篮球 Web 导出必须使用 Web 安全场景变体。",
 );
 assert.match(
   exportScript,
   /JSBRADGE_WECHAT_PROFILE\s*\|\|\s*"basketball"/,
-  "Web mini-game export must default to the basketball commercial profile.",
+  "Web 小游戏导出必须默认使用篮球商业 profile。",
 );
 
 const wechatPackageScript = read("tools/package-wechat-minigame/package-wechat-minigame.cjs");
 assert.match(
   wechatPackageScript,
   /JSBRADGE_MINIGAME_PROFILE\s*\|\|\s*"basketball"/,
-  "WeChat package generation must default to the basketball commercial profile.",
+  "微信包生成必须默认使用篮球商业 profile。",
 );
 assert.match(
   wechatPackageScript,
   /assertCommercialMiniGameProfile\(miniGameProfile\)/,
-  "WeChat commercial package generation must reject legacy visual/default profiles before writing package output.",
+  "微信商业包生成必须在写入输出前拒绝旧 visual/default profile。",
 );
 
 const wechatPackageModule = loadWechatPackageModuleForTest(wechatPackageScript);
@@ -57,36 +57,36 @@ assert.doesNotThrow(() => wechatPackageModule.assertCommercialMiniGameProfile(ba
 assert.match(
   editorScene,
   /\[node name="JsBradgeRuntime" type="JsBradgeRuntime" parent="\."\]/,
-  "Editor/native basketball scene must keep the native JsBradgeRuntime node.",
+  "编辑器/原生篮球场景必须保留原生 JsBradgeRuntime 节点。",
 );
 assert.match(
   editorScene,
   /res:\/\/addons\/jsbradge_runtime\/js_script_component\.gd/,
-  "Editor/native basketball scene must keep the native script component.",
+  "编辑器/原生篮球场景必须保留原生脚本组件。",
 );
 
 assert.doesNotMatch(
   webScene,
   /js_script_component\.gd|name="JsScriptComponent"/,
-  "Web/minigame basketball scene must not run business TS through the embedded native JS runtime.",
+  "Web/小游戏篮球场景不能通过内嵌原生 JS runtime 运行业务 TS。",
 );
 assert.match(
   webScene,
   /type="JsBradgeRuntime"|name="WebPapiDispatcher"|web_papi_dispatcher\.gd/,
-  "Web/minigame basketball scene must route PAPI through the Web/WASM C++ dispatcher.",
+  "Web/小游戏篮球场景必须通过 Web/WASM C++ dispatcher 路由 PAPI。",
 );
 assert.match(
   webScene,
   /name="JSGameManagerHost"|js_class_name = "JSGameManager"/,
-  "Web/minigame basketball scene must keep the platform-JS JSGameManagerHost route.",
+  "Web/小游戏篮球场景必须保留平台 JS 的 JSGameManagerHost 路径。",
 );
 assert.match(
   webScene,
   /runtime_backend_path = NodePath\(""\)/,
-  "Web/minigame basketball scene must leave runtime_backend_path empty so events go to the mini-game platform JS engine.",
+  "Web/小游戏篮球场景必须保持 runtime_backend_path 为空，让事件进入小游戏平台 JS 引擎。",
 );
 
-console.log("Web mini-game native runtime isolation regression passed.");
+console.log("Web 小游戏原生 runtime 隔离回归通过。");
 
 function read(relativePath) {
   return fs.readFileSync(path.join(root, relativePath), "utf8");

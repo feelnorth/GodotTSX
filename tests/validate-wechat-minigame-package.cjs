@@ -240,6 +240,14 @@ async function main() {
   assert.strictEqual(manifest.commercialManifest.godot.dispatcher.contract, "jsbradge-papi-dispatch-v1");
   assert.strictEqual(manifest.commercialManifest.godot.dispatcher.owner, "godot-web-wasm");
   assert.strictEqual(manifest.commercialManifest.godot.dispatcher.gdscriptSemanticFallbackAllowed, false);
+  assert.deepStrictEqual(manifest.commercialManifest.godot.dispatcher.artifact, {
+    target: "godot/jsbradge_runtime.wasm",
+    sha256: fileSha256(path.join(packageDir, "godot", "jsbradge_runtime.wasm")),
+    size: fs.statSync(path.join(packageDir, "godot", "jsbradge_runtime.wasm")).size,
+    compressedTarget: "godot/jsbradge_runtime.wasm.br",
+    compressedSha256: fileSha256(path.join(packageDir, "godot", "jsbradge_runtime.wasm.br")),
+    compressedSize: fs.statSync(path.join(packageDir, "godot", "jsbradge_runtime.wasm.br")).size,
+  });
   assert.strictEqual(manifest.commercialManifest.renderStrategy.mode, "godot-webgl-direct");
   assert.strictEqual(manifest.commercialManifest.renderStrategy.godotRendererExpected, true);
   assert.strictEqual(manifest.commercialManifest.renderStrategy.hostVisualBusinessLogicForbidden, true);
@@ -310,6 +318,11 @@ async function main() {
   assert.deepStrictEqual(manifest.godot.renderStrategy.expectedRuntimeLogs, expectedRenderStrategy.expectedRuntimeLogs);
   assert.match(manifest.boundary, /DevTools preview/);
   assert.ok(manifest.assets.some(asset => asset.target === "godot/index.wasm"));
+  const dispatcherWasmAsset = manifest.assets.find(asset => asset.target === "godot/jsbradge_runtime.wasm");
+  assert.ok(dispatcherWasmAsset, "微信包 manifest 必须包含 C++ dispatcher side module：godot/jsbradge_runtime.wasm。");
+  assert.strictEqual(dispatcherWasmAsset.sha256, manifest.commercialManifest.godot.dispatcher.artifact.sha256);
+  assert.strictEqual(dispatcherWasmAsset.size, manifest.commercialManifest.godot.dispatcher.artifact.size);
+  assert.strictEqual(dispatcherWasmAsset.packaging, "local");
   assert.ok(manifest.assets.every(asset => asset.sha256 && /^[a-f0-9]{64}$/.test(asset.sha256)));
   assert.ok(manifest.assets.every(asset => Number.isFinite(asset.size) && asset.size >= 0));
   assert.ok(manifest.assets.every(asset => asset.contentType && asset.cacheKey));
@@ -319,6 +332,12 @@ async function main() {
     assert.strictEqual(compressedWasmAsset.packaging, "local");
     assert.strictEqual(compressedWasmAsset.generatedFrom, "godot/index.wasm");
     assert.strictEqual(compressedWasmAsset.contentEncoding, "br");
+    const compressedDispatcherWasmAsset = manifest.assets.find(asset => asset.target === "godot/jsbradge_runtime.wasm.br");
+    assert.ok(compressedDispatcherWasmAsset, "微信包 manifest 必须包含 C++ dispatcher side module 的 Brotli 压缩产物。");
+    assert.strictEqual(compressedDispatcherWasmAsset.sha256, manifest.commercialManifest.godot.dispatcher.artifact.compressedSha256);
+    assert.strictEqual(compressedDispatcherWasmAsset.size, manifest.commercialManifest.godot.dispatcher.artifact.compressedSize);
+    assert.strictEqual(compressedDispatcherWasmAsset.generatedFrom, "godot/jsbradge_runtime.wasm");
+    assert.strictEqual(compressedDispatcherWasmAsset.contentEncoding, "br");
   }
   assert.ok(manifest.assets.some(asset => asset.source === "index.pck"));
   if (remoteMode) {
@@ -706,7 +725,7 @@ async function main() {
   await validatePuertsCompatSandbox();
   await validateAdapterSandbox();
 
-  console.log("WeChat mini-game package validation passed.");
+  console.log("微信小游戏包验证通过。");
 }
 
 function expectedMiniGameAppId() {

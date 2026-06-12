@@ -87,6 +87,24 @@ assertFileContains(".generated-checks/commercial-final-acceptance/apple-target-e
     "缺少必填环境变量",
     "缺少构建产物文件",
 ]);
+assertFileContains("tests/web-wasm-cpp-dispatcher-regression.cjs", [
+    "Web/WASM C++ dispatcher 回归通过。",
+]);
+assertFileContains("tests/web-minigame-native-runtime-isolation-regression.cjs", [
+    "Web 小游戏原生 runtime 隔离回归通过。",
+]);
+assertFileContains("tests/commercial-high-performance-path-gates-regression.cjs", [
+    "商业高性能路径门禁回归通过。",
+]);
+assertFileContains("tests/minigame-commercial-manifest-contract-regression.cjs", [
+    "小游戏商业 manifest 合同回归通过。",
+]);
+assertFileContains("tests/validate-wechat-minigame-package.cjs", [
+    "微信小游戏包验证通过。",
+]);
+assertFileContains("tests/validate-douyin-minigame-package.cjs", [
+    "抖音小游戏包验证通过。",
+]);
 
 console.log("商业中文可读性门禁通过。");
 

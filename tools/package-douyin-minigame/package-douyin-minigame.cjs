@@ -647,6 +647,7 @@ function createManifest(minigameResources, scriptSlotResources, webExportMetadat
     bundleName: profile.resourceSourceDir || "sample-game/puerts-basketball",
   });
   const tsBundle = createTsBundleManifest(outputDir);
+  const dispatcherArtifact = createDispatcherArtifactManifest();
   const godot = {
     executable: "godot/index",
     mainPack: "godot/index.pck",
@@ -660,6 +661,7 @@ function createManifest(minigameResources, scriptSlotResources, webExportMetadat
       contract: "jsbradge-papi-dispatch-v1",
       owner: "godot-web-wasm",
       gdscriptSemanticFallbackAllowed: false,
+      artifact: dispatcherArtifact,
     },
   };
   const commercialManifest = createCommercialManifest({
@@ -696,6 +698,20 @@ function createManifest(minigameResources, scriptSlotResources, webExportMetadat
       noCanvasBusinessRedraw: true,
       noFallbackAsCommercialResult: true,
     },
+  };
+}
+
+function createDispatcherArtifactManifest() {
+  const target = "godot/jsbradge_runtime.wasm";
+  const filePath = path.join(outputDir, target);
+  assertFile(filePath);
+  return {
+    target,
+    sha256: sha256File(filePath),
+    size: fs.statSync(filePath).size,
+    compressedTarget: null,
+    compressedSha256: null,
+    compressedSize: null,
   };
 }
 

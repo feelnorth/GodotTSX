@@ -43,6 +43,7 @@ for (const fileName of [
   "godot-sdk/UDPSocket/index.js",
   "godot/index.js",
   "godot/index.wasm",
+  "godot/jsbradge_runtime.wasm",
   "godot/index.bin",
   "puerts_minigame_js_resources/entry.js",
   "puerts_minigame_js_resources/entry.mjs.js",
@@ -106,6 +107,14 @@ assert.equal(manifest.commercialManifest.godot.dispatcher.backend, "web-wasm-cpp
 assert.equal(manifest.commercialManifest.godot.dispatcher.contract, "jsbradge-papi-dispatch-v1");
 assert.equal(manifest.commercialManifest.godot.dispatcher.owner, "godot-web-wasm");
 assert.equal(manifest.commercialManifest.godot.dispatcher.gdscriptSemanticFallbackAllowed, false);
+assert.deepEqual(manifest.commercialManifest.godot.dispatcher.artifact, {
+  target: "godot/jsbradge_runtime.wasm",
+  sha256: sha256File(path.join(packageDir, "godot", "jsbradge_runtime.wasm")),
+  size: fs.statSync(path.join(packageDir, "godot", "jsbradge_runtime.wasm")).size,
+  compressedTarget: null,
+  compressedSha256: null,
+  compressedSize: null,
+});
 assert.equal(manifest.commercialManifest.renderStrategy.mode, "godot-webgl-direct");
 assert.equal(manifest.commercialManifest.renderStrategy.godotRendererExpected, true);
 assert.equal(manifest.commercialManifest.renderStrategy.hostVisualBusinessLogicForbidden, true);
@@ -267,7 +276,7 @@ assert.ok(resourcesManifest.resources.includes("entry.mjs.js"));
 assert.match(entryJs, /createGodotJsBehaviourHost/);
 assert.match(entryJs, /JSGameManager/);
 
-console.log("Douyin mini-game package validation passed.");
+console.log("抖音小游戏包验证通过。");
 
 function sha256File(filePath) {
   return crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");

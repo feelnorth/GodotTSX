@@ -1285,6 +1285,7 @@ function createPackageManifest(
   const remoteWasmEnabled = isRemoteWasmEnabled();
   const releaseProfile = resolveReleaseProfile();
   const scriptBusinessOwner = runtimeProfile.scriptBusinessOwner;
+  const dispatcherArtifact = createDispatcherArtifactManifest(assets);
   const runtimeBackend = createMiniGameRuntimeBackendManifest({
     platform: "wechat",
     bundleName: profile.resourceSourceDir || "sample-game/puerts-basketball",
@@ -1300,6 +1301,7 @@ function createPackageManifest(
       contract: "jsbradge-papi-dispatch-v1",
       owner: "godot-web-wasm",
       gdscriptSemanticFallbackAllowed: false,
+      artifact: dispatcherArtifact,
     },
   };
   const commercialManifest = createCommercialManifest({
@@ -1342,6 +1344,30 @@ function createPackageManifest(
     },
     assets: assets.map(createManifestAsset),
   };
+}
+
+function createDispatcherArtifactManifest(assets) {
+  const wasmAsset = requireManifestAsset(assets, "godot/jsbradge_runtime.wasm");
+  const compressedAsset = assets.find(asset => asset.target === "godot/jsbradge_runtime.wasm.br") || null;
+  return {
+    target: wasmAsset.target,
+    sha256: wasmAsset.sha256,
+    size: wasmAsset.size,
+    compressedTarget: compressedAsset ? compressedAsset.target : null,
+    compressedSha256: compressedAsset ? compressedAsset.sha256 : null,
+    compressedSize: compressedAsset ? compressedAsset.size : null,
+  };
+}
+
+function requireManifestAsset(assets, target) {
+  const asset = assets.find(item => item.target === target);
+  if (!asset) {
+    throw new Error(`商业包缺少必需 Godot 资源：${target}`);
+  }
+  if (!/^[a-f0-9]{64}$/.test(asset.sha256 || "") || !Number.isFinite(asset.size) || asset.size <= 0) {
+    throw new Error(`商业包 Godot 资源证据无效：${target}`);
+  }
+  return asset;
 }
 
 function createTsBundleManifest(packageRoot, profile) {

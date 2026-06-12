@@ -37,6 +37,18 @@ for (const [id, manifestPath, expectedEngine] of [
   assert.equal(manifest.commercialManifest.godot.dispatcher.contract, "jsbradge-papi-dispatch-v1");
   assert.equal(manifest.commercialManifest.godot.dispatcher.owner, "godot-web-wasm");
   assert.equal(manifest.commercialManifest.godot.dispatcher.gdscriptSemanticFallbackAllowed, false);
+  assert.deepEqual(manifest.commercialManifest.godot.dispatcher.artifact, {
+    target: "godot/jsbradge_runtime.wasm",
+    sha256: fileSha256(path.join(root, "godot-js-bridge-demo", "build", `${id === "wechat" ? "wechatgame" : "douyingame"}`, "godot", "jsbradge_runtime.wasm")),
+    size: fs.statSync(path.join(root, "godot-js-bridge-demo", "build", `${id === "wechat" ? "wechatgame" : "douyingame"}`, "godot", "jsbradge_runtime.wasm")).size,
+    compressedTarget: id === "wechat" ? "godot/jsbradge_runtime.wasm.br" : null,
+    compressedSha256: id === "wechat"
+      ? fileSha256(path.join(root, "godot-js-bridge-demo", "build", "wechatgame", "godot", "jsbradge_runtime.wasm.br"))
+      : null,
+    compressedSize: id === "wechat"
+      ? fs.statSync(path.join(root, "godot-js-bridge-demo", "build", "wechatgame", "godot", "jsbradge_runtime.wasm.br")).size
+      : null,
+  });
   assert.deepEqual(manifest.commercialManifest.godot.dispatcher.requiredSmoke, {
     op: "papi.node.get",
     target: "BasketballController",
@@ -66,6 +78,14 @@ const sample = createCommercialManifest({
       contract: "jsbradge-papi-dispatch-v1",
       owner: "godot-web-wasm",
       gdscriptSemanticFallbackAllowed: false,
+      artifact: {
+        target: "godot/jsbradge_runtime.wasm",
+        sha256: "b".repeat(64),
+        size: 2557726,
+        compressedTarget: "godot/jsbradge_runtime.wasm.br",
+        compressedSha256: "c".repeat(64),
+        compressedSize: 454261,
+      },
     },
   },
   renderStrategy: { mode: "godot-webgl-direct" },
@@ -86,8 +106,26 @@ assert.throws(
   /web-wasm-cpp/,
 );
 
-console.log("Mini-game commercial manifest contract regression passed.");
+const missingDispatcherArtifact = JSON.parse(JSON.stringify(sample));
+delete missingDispatcherArtifact.godot.dispatcher.artifact;
+assert.throws(
+  () => validateCommercialManifest(missingDispatcherArtifact),
+  /dispatcher artifact/,
+);
+
+const wrongDispatcherArtifactHash = JSON.parse(JSON.stringify(sample));
+wrongDispatcherArtifactHash.godot.dispatcher.artifact.sha256 = "not-a-sha";
+assert.throws(
+  () => validateCommercialManifest(wrongDispatcherArtifactHash),
+  /dispatcher artifact/,
+);
+
+console.log("小游戏商业 manifest 合同回归通过。");
 
 function readJson(relativePath) {
   return JSON.parse(fs.readFileSync(path.join(root, relativePath), "utf8"));
+}
+
+function fileSha256(filePath) {
+  return require("node:crypto").createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
 }

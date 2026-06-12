@@ -82,6 +82,7 @@ function validateCommercialManifest(manifest) {
     manifest.godot.dispatcher.gdscriptSemanticFallbackAllowed === false,
     "commercialManifest Godot dispatcher must forbid GDScript semantic fallback.",
   );
+  assertValidDispatcherArtifact(manifest.godot.dispatcher.artifact);
   assert(
     manifest.godot.dispatcher.requiredSmoke &&
       manifest.godot.dispatcher.requiredSmoke.op === REQUIRED_WEB_PAPI_DISPATCH_SMOKE.op &&
@@ -132,7 +133,22 @@ function normalizeGodotDispatcher(dispatcher) {
     contract: source.contract || "jsbradge-papi-dispatch-v1",
     owner: source.owner || "godot-web-wasm",
     gdscriptSemanticFallbackAllowed: source.gdscriptSemanticFallbackAllowed === true,
+    artifact: normalizeDispatcherArtifact(source.artifact),
     requiredSmoke: normalizeRequiredSmoke(source.requiredSmoke),
+  };
+}
+
+function normalizeDispatcherArtifact(artifact) {
+  if (!artifact || typeof artifact !== "object") {
+    return undefined;
+  }
+  return {
+    target: artifact.target || "",
+    sha256: artifact.sha256 || "",
+    size: Number(artifact.size || 0),
+    compressedTarget: artifact.compressedTarget || null,
+    compressedSha256: artifact.compressedSha256 || null,
+    compressedSize: artifact.compressedSize == null ? null : Number(artifact.compressedSize || 0),
   };
 }
 
@@ -144,6 +160,33 @@ function normalizeRequiredSmoke(requiredSmoke) {
     dispatcherBackend: source.dispatcherBackend || REQUIRED_WEB_PAPI_DISPATCH_SMOKE.dispatcherBackend,
     result: source.result || REQUIRED_WEB_PAPI_DISPATCH_SMOKE.result,
   };
+}
+
+function assertValidDispatcherArtifact(artifact) {
+  assert(artifact && typeof artifact === "object", "commercialManifest Godot dispatcher artifact 是必需证据。");
+  assert(
+    artifact.target === "godot/jsbradge_runtime.wasm",
+    "commercialManifest Godot dispatcher artifact target 必须是 godot/jsbradge_runtime.wasm。",
+  );
+  assert(/^[a-f0-9]{64}$/.test(artifact.sha256 || ""), "commercialManifest Godot dispatcher artifact sha256 无效。");
+  assert(Number.isFinite(artifact.size) && artifact.size > 0, "commercialManifest Godot dispatcher artifact size 无效。");
+  if (artifact.compressedTarget == null) {
+    assert(artifact.compressedSha256 == null, "commercialManifest Godot dispatcher artifact compressedSha256 必须为 null。");
+    assert(artifact.compressedSize == null, "commercialManifest Godot dispatcher artifact compressedSize 必须为 null。");
+    return;
+  }
+  assert(
+    artifact.compressedTarget === "godot/jsbradge_runtime.wasm.br",
+    "commercialManifest Godot dispatcher artifact compressedTarget 必须是 godot/jsbradge_runtime.wasm.br。",
+  );
+  assert(
+    /^[a-f0-9]{64}$/.test(artifact.compressedSha256 || ""),
+    "commercialManifest Godot dispatcher artifact compressedSha256 无效。",
+  );
+  assert(
+    Number.isFinite(artifact.compressedSize) && artifact.compressedSize > 0,
+    "commercialManifest Godot dispatcher artifact compressedSize 无效。",
+  );
 }
 
 function assert(condition, message) {

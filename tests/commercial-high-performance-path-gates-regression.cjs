@@ -39,15 +39,15 @@ assert.match(finalGoal, /TS -> Native JS Runtime -> C\+\+ Godot PAPI Dispatcher 
 assert.match(finalGoal, /TS -> 宿主 JSVM -> Web\/WASM C\+\+ Dispatcher -> Godot WebGL direct/);
 
 for (const gate of requiredHighPerformanceGates) {
-  assert.ok(packageJson.scripts[gate.script], `${gate.script} must exist.`);
+  assert.ok(packageJson.scripts[gate.script], `${gate.script} 必须存在。`);
   assert.match(
     packageJson.scripts["test:commercial"],
     new RegExp(escapeRegExp(`npm run ${gate.script}`)),
-    `test:commercial must include ${gate.script}.`,
+    `test:commercial 必须包含 ${gate.script}。`,
   );
   assert.ok(
     boundary.automaticGates.some(item => item.script === gate.script && String(item.evidence || "").includes(gate.evidence)),
-    `commercial boundary automatic gates must include ${gate.script} with high-performance-path evidence.`,
+    `商业验收边界 automaticGates 必须包含 ${gate.script} 以及高性能路径证据。`,
   );
   assert.match(boundaryMarkdown, new RegExp(escapeRegExp(`npm run ${gate.script}`)));
   assert.match(boundaryMarkdown, new RegExp(escapeRegExp(gate.evidence)));
@@ -56,10 +56,10 @@ for (const gate of requiredHighPerformanceGates) {
 assert.match(
   packageJson.scripts["test:commercial"],
   /npm run test:commercial-high-performance-path-gates/,
-  "test:commercial must cover the high-performance path gate regression.",
+  "test:commercial 必须覆盖高性能路径门禁回归。",
 );
 
-console.log("Commercial high-performance path gates regression passed.");
+console.log("商业高性能路径门禁回归通过。");
 
 function read(relativePath) {
   return fs.readFileSync(path.join(root, relativePath), "utf8");
