@@ -157,6 +157,14 @@ assert.ok(
 assert.ok(
   appleRunnerNextActionGroup.steps.some(step =>
     step.kind === "manual-evidence" &&
+    /--preflight-only/.test(step.description) &&
+    /只检查命令、工作区、环境变量和构建产物路径/.test(step.description)
+  ),
+  "handoff next actions must expose Apple target runner preflight before target evidence collection.",
+);
+assert.ok(
+  appleRunnerNextActionGroup.steps.some(step =>
+    step.kind === "manual-evidence" &&
     /apple-target-evidence-runner\.sh/.test(step.description) &&
     /真实 Apple 目标环境/.test(step.description)
   ),
@@ -267,6 +275,8 @@ assert.match(markdown, /投递目录状态/);
 assert.match(markdown, /inputs-configured/);
 assert.match(markdown, /下一步执行计划/);
 assert.match(markdown, /final-evidence-next-actions\.ps1/);
+assert.match(markdown, /--preflight-only/);
+assert.match(markdown, /只检查命令、工作区、环境变量和构建产物路径/);
 assert.match(markdown, /sourceAudit\.collectedBy/);
 assert.match(markdown, /sourceAudit\.collectorCommand/);
 assert.match(markdown, /node tools\/native-jsc-target-evidence\/collect-evidence\.cjs/);
