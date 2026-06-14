@@ -22,7 +22,7 @@ tags: ["project", "plan", "puerts", "godot", "wechat-minigame", "commercial"]
 - 业务脚本：篮球示例业务 TS 位于 `sample-game/puerts-basketball`，构建后进入 `puerts_minigame_js_resources`。
 - Godot API：业务层通过 `GodotPapiRuntime`、生成 API、对象代理、Class registry 和 `papi.*` ABI 调用 Godot。
 - 小游戏 Web/WASM：微信/抖音使用 `web-wasm-cpp` dispatcher，`WebPapiDispatcher` 只做宿主 JSVM 到 Godot Web/WASM C++ dispatcher 的薄胶水，禁止隐藏 GDScript 语义 fallback。
-- 编辑器与原生平台：Godot 编辑器、Windows、Android 使用内嵌 JS runtime；QuickJS-ng 是默认商业后端，V8 已有 Windows/Android 目标证据。
+- 编辑器与原生平台：Godot 编辑器、Windows、Android 使用内嵌 JS runtime；QuickJS-ng 是默认商业后端，V8 实现、依赖和目标证据门禁已接入，但 Windows/Android V8 目标证据当前未闭合。
 
 ## 2. 禁止项
 
@@ -138,7 +138,7 @@ tags: ["project", "plan", "puerts", "godot", "wechat-minigame", "commercial"]
 ### P6：Windows/Android 原生 runtime
 
 - [x] QuickJS-ng 作为默认商业 native runtime。
-- [x] V8 Windows x64 与 Android arm64 目标证据闭合。
+- [ ] V8 Windows x64 与 Android arm64 目标证据闭合：当前仍是最终闭合 blocker，不能声明 V8 商业可选后端闭合。
 - [x] 原生 runtime 稳定性、soak、dispatch smoke、backend selector、构建工具链和目标证据进入门禁。
 - [x] 原生/编辑器 Godot API 主路径切到 `native-cpp` dispatcher。
 - [x] `BridgeRuntime.gd` 降级为 `gd-reference` 对照路径。
@@ -191,11 +191,12 @@ tags: ["project", "plan", "puerts", "godot", "wechat-minigame", "commercial"]
 
 - 除 iOS/macOS 外，微信、抖音、Godot 编辑器、Windows、Android 已达到当前商业验收基线。
 - 小游戏平台与 Puerts 的核心方向一致：平台 JSVM、业务 TS 资源、引擎 WebGL 直出、`web-wasm-cpp` Godot API 主路径、小游戏宿主适配分层。
-- Windows/Android 具备 QuickJS-ng 默认后端和 V8 目标证据。
+- Windows/Android 具备 QuickJS-ng 默认商业后端；V8 实现、依赖和目标证据门禁已接入，但 Windows/Android V8 目标证据当前未闭合。
 
 不可声明：
 
 - 完整最终商业级全平台闭合。
+- V8 Windows/Android 目标证据闭合或 V8 商业可选后端闭合。
 - iOS/macOS 或 JavaScriptCore 目标运行证据闭合。
 - 与 Puerts 在同机同场景同采样窗口下性能完全等价；当前只保留 JsBradge 自身的新鲜 runtime soak 与稳定性证据。
 
