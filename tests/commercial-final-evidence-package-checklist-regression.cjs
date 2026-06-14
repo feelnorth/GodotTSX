@@ -57,6 +57,7 @@ assert.deepEqual(checklist.requiredEvidenceGroups.map(group => group.id), [
   "current-baseline-manual-recheck",
   "native-runtime-backend-dependencies",
   "native-runtime-backend-implementation",
+  "web-wasm-papi-runtime-evidence",
   "native-v8-target-evidence",
   "native-jsc-target-evidence",
   "native-target-platform-evidence",
@@ -97,6 +98,22 @@ assert.match(implementationGroup.acceptanceCriterion, /V8/);
 assert.match(implementationGroup.acceptanceCriterion, /JavaScriptCore/);
 assert.match(implementationGroup.acceptanceCriterion, /NativeJsRuntimeBackend/);
 assert.match(implementationGroup.acceptanceCriterion, /no-fallback/);
+
+const webWasmRuntimeEvidenceGroup = checklist.requiredEvidenceGroups.find(group => group.id === "web-wasm-papi-runtime-evidence");
+assert.ok(webWasmRuntimeEvidenceGroup.requiredInputs.includes("DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE"));
+assert.equal(webWasmRuntimeEvidenceGroup.strictClosureCommand, "npm run test:douyin-renderer-runtime-evidence-final");
+assert.deepEqual(webWasmRuntimeEvidenceGroup.requiredPlatforms, ["wechat", "douyin"]);
+assert.ok(webWasmRuntimeEvidenceGroup.requiredCommands.includes("npm run test:wechat-devtools-runtime-log"));
+assert.ok(webWasmRuntimeEvidenceGroup.requiredCommands.includes("npm run import:douyin-renderer-runtime-evidence"));
+assert.ok(webWasmRuntimeEvidenceGroup.requiredCommands.includes("npm run test:douyin-renderer-runtime-evidence-final"));
+assert.ok(webWasmRuntimeEvidenceGroup.requiredCommands.includes("npm run test:web-wasm-papi-performance-report"));
+assert.match(webWasmRuntimeEvidenceGroup.acceptanceCriterion, /runtime-observed/);
+assert.match(webWasmRuntimeEvidenceGroup.acceptanceCriterion, /papi-smoke-passed/);
+assert.match(webWasmRuntimeEvidenceGroup.acceptanceCriterion, /dispatcherBackend=web-wasm-cpp/);
+assert.match(webWasmRuntimeEvidenceGroup.acceptanceCriterion, /papi\.node\.get/);
+assert.match(webWasmRuntimeEvidenceGroup.acceptanceCriterion, /BasketballController/);
+assert.match(webWasmRuntimeEvidenceGroup.acceptanceCriterion, /elapsedMs/);
+assert.match(webWasmRuntimeEvidenceGroup.acceptanceCriterion, /DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE/);
 
 const v8Group = checklist.requiredEvidenceGroups.find(group => group.id === "native-v8-target-evidence");
 assert.ok(v8Group.requiredInputs.includes("JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR"));
@@ -188,6 +205,9 @@ assert.match(
 );
 assert.match(markdown, /native-runtime-backend-implementation/);
 assert.match(markdown, /npm run validate:native-runtime-backend-implementation-closed/);
+assert.match(markdown, /web-wasm-papi-runtime-evidence/);
+assert.match(markdown, /DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE/);
+assert.match(markdown, /npm run test:douyin-renderer-runtime-evidence-final/);
 assert.match(markdown, /native-v8-target-evidence/);
 assert.match(markdown, /npm run collect:native-v8-windows-target-evidence/);
 assert.match(markdown, /npm run collect:native-v8-android-device-evidence/);

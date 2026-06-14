@@ -19,6 +19,10 @@ const gates = [
     script: path.join(root, "tools", "native-runtime-backend-implementation", "assert-implementation-closed.cjs"),
   },
   {
+    id: "web-wasm-papi-runtime-evidence",
+    script: path.join(root, "tools", "commercial-final-acceptance-report", "assert-web-wasm-papi-runtime-evidence.cjs"),
+  },
+  {
     id: "native-v8-target-evidence",
     script: path.join(root, "tools", "native-v8-target-evidence", "assert-evidence-closed.cjs"),
   },

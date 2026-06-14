@@ -33,6 +33,7 @@ assert.match(defaultOutput, /最终商业证据包未闭合/);
 assert.match(defaultOutput, /current-baseline-manual-recheck/);
 assert.match(defaultOutput, /native-runtime-backend-dependencies/);
 assert.match(defaultOutput, /native-runtime-backend-implementation/);
+assert.match(defaultOutput, /web-wasm-papi-runtime-evidence/);
 assert.match(defaultOutput, /native-v8-target-evidence/);
 assert.match(defaultOutput, /native-jsc-target-evidence/);
 assert.match(defaultOutput, /native-target-platform-evidence/);
@@ -43,6 +44,8 @@ const missingJscResult = runGate({
   JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_REPORT_DIR: fixture.dependencyReportDir,
   JSBRADGE_NATIVE_RUNTIME_IMPLEMENTATION_ROOT: fixture.implementationRoot,
   JSBRADGE_NATIVE_RUNTIME_IMPLEMENTATION_REPORT_DIR: fixture.implementationReportDir,
+  JSBRADGE_WECHAT_RUNTIME_EVIDENCE_FILE: fixture.wechatRuntimeEvidenceFile,
+  DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE: fixture.douyinRuntimeEvidenceFile,
   JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR: fixture.v8EvidenceDir,
   JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_REPORT_DIR: fixture.v8ReportDir,
   JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_REPORT_DIR: fixture.jscReportDir,
@@ -53,11 +56,30 @@ assert.notEqual(missingJscResult.status, 0, "仅缺少 JSC 目标证据时，最
 const missingJscOutput = `${missingJscResult.stdout}\n${missingJscResult.stderr}`;
 assert.match(missingJscOutput, /native-jsc-target-evidence=未闭合/);
 
+const missingWebWasmRuntimeResult = runGate({
+  JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS: fixture.dependencyRoot,
+  JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_REPORT_DIR: fixture.dependencyReportDir,
+  JSBRADGE_NATIVE_RUNTIME_IMPLEMENTATION_ROOT: fixture.implementationRoot,
+  JSBRADGE_NATIVE_RUNTIME_IMPLEMENTATION_REPORT_DIR: fixture.implementationReportDir,
+  JSBRADGE_WECHAT_RUNTIME_EVIDENCE_FILE: fixture.wechatRuntimeEvidenceFile,
+  JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR: fixture.v8EvidenceDir,
+  JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_REPORT_DIR: fixture.v8ReportDir,
+  JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR: fixture.jscEvidenceDir,
+  JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_REPORT_DIR: fixture.jscReportDir,
+  JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR: fixture.targetEvidenceDir,
+  JSBRADGE_NATIVE_TARGET_EVIDENCE_REPORT_DIR: fixture.targetReportDir,
+});
+assert.notEqual(missingWebWasmRuntimeResult.status, 0, "仅缺少抖音 Web/WASM runtime 证据时，最终商业证据包门禁必须失败。");
+const missingWebWasmRuntimeOutput = `${missingWebWasmRuntimeResult.stdout}\n${missingWebWasmRuntimeResult.stderr}`;
+assert.match(missingWebWasmRuntimeOutput, /web-wasm-papi-runtime-evidence=/);
+
 const missingImplementationResult = runGate({
   JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS: fixture.dependencyRoot,
   JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_REPORT_DIR: fixture.dependencyReportDir,
   JSBRADGE_NATIVE_RUNTIME_IMPLEMENTATION_ROOT: fixture.incompleteImplementationRoot,
   JSBRADGE_NATIVE_RUNTIME_IMPLEMENTATION_REPORT_DIR: fixture.incompleteImplementationReportDir,
+  JSBRADGE_WECHAT_RUNTIME_EVIDENCE_FILE: fixture.wechatRuntimeEvidenceFile,
+  DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE: fixture.douyinRuntimeEvidenceFile,
   JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR: fixture.v8EvidenceDir,
   JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_REPORT_DIR: fixture.v8ReportDir,
   JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR: fixture.jscEvidenceDir,
@@ -74,6 +96,8 @@ const closedResult = runGate({
   JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_REPORT_DIR: fixture.dependencyReportDir,
   JSBRADGE_NATIVE_RUNTIME_IMPLEMENTATION_ROOT: fixture.implementationRoot,
   JSBRADGE_NATIVE_RUNTIME_IMPLEMENTATION_REPORT_DIR: fixture.implementationReportDir,
+  JSBRADGE_WECHAT_RUNTIME_EVIDENCE_FILE: fixture.wechatRuntimeEvidenceFile,
+  DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE: fixture.douyinRuntimeEvidenceFile,
   JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR: fixture.v8EvidenceDir,
   JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_REPORT_DIR: fixture.v8ReportDir,
   JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR: fixture.jscEvidenceDir,
@@ -86,6 +110,7 @@ assert.match(closedResult.stdout, /最终商业证据包已闭合/);
 assert.match(closedResult.stdout, /current-baseline-manual-recheck/);
 assert.match(closedResult.stdout, /native-runtime-backend-dependencies/);
 assert.match(closedResult.stdout, /native-runtime-backend-implementation/);
+assert.match(closedResult.stdout, /web-wasm-papi-runtime-evidence/);
 assert.match(closedResult.stdout, /native-v8-target-evidence/);
 assert.match(closedResult.stdout, /native-jsc-target-evidence/);
 assert.match(closedResult.stdout, /native-target-platform-evidence/);
@@ -106,6 +131,8 @@ function createFixtureEvidence() {
   const v8ReportDir = path.join(tmpRoot, "v8-report");
   const jscReportDir = path.join(tmpRoot, "jsc-report");
   const targetReportDir = path.join(tmpRoot, "target-report");
+  const wechatRuntimeEvidenceFile = path.join(tmpRoot, "wechat-runtime-evidence.json");
+  const douyinRuntimeEvidenceFile = path.join(tmpRoot, "douyin-runtime-evidence.json");
   fs.mkdirSync(path.join(dependencyRoot, "v8", "include"), { recursive: true });
   fs.mkdirSync(path.join(dependencyRoot, "v8", "win64", "lib"), { recursive: true });
   fs.mkdirSync(path.join(dependencyRoot, "v8", "android", "arm64-v8a"), { recursive: true });
@@ -245,6 +272,8 @@ writeCoffArchiveFixture(path.join(windowsV8LibDir, "v8.dll.lib"), 0x8664);
     osVersion: "macOS 15.0",
     runner: "macOS runner fixture",
   }));
+  writeJson(wechatRuntimeEvidenceFile, webWasmRuntimeEvidence("wechat"));
+  writeJson(douyinRuntimeEvidenceFile, webWasmRuntimeEvidence("douyin"));
 
   return {
     dependencyRoot,
@@ -259,6 +288,8 @@ writeCoffArchiveFixture(path.join(windowsV8LibDir, "v8.dll.lib"), 0x8664);
     jscReportDir,
     targetEvidenceDir,
     targetReportDir,
+    wechatRuntimeEvidenceFile,
+    douyinRuntimeEvidenceFile,
   };
 }
 
@@ -530,6 +561,97 @@ function targetLaunch(platform) {
     args: [`--jsbradge-${platform}-target-fixture`],
     cwd: root,
     timeoutMs: platform === "ios" ? 120000 : 60000,
+  };
+}
+
+function webWasmRuntimeEvidence(platform) {
+  const startSource = platform === "wechat" ? "wechat-papi-smoke-started" : "douyin-papi-smoke-started";
+  const logs = [
+    {
+      level: "info",
+      source: "godot-started",
+      detail: { reason: "fixture" },
+      timestamp: 1000,
+      transport: `${platform}-fixture`,
+    },
+    {
+      level: "info",
+      source: "godot-render-diagnostic",
+      detail: {
+        source: "webgl.create_context.result",
+        detail: {
+          canvasId: "godot-canvas",
+          width: 960,
+          height: 540,
+          contextType: "webgl1",
+          maxFragmentUniformVectors: 512,
+          maxVertexUniformVectors: 1024,
+          maxTextureImageUnits: 8,
+          maxCombinedTextureImageUnits: 16,
+        },
+      },
+      timestamp: 1010,
+      transport: `${platform}-fixture`,
+    },
+    {
+      level: "info",
+      source: "godot-render-diagnostic",
+      detail: { source: "webgl.commit_frame", detail: {} },
+      timestamp: 1020,
+      transport: `${platform}-fixture`,
+    },
+    {
+      level: "info",
+      source: startSource,
+      detail: { reason: "fixture", startedAt: 1100 },
+      timestamp: 1100,
+      transport: `${platform}-fixture`,
+    },
+    {
+      level: "info",
+      source: "papi-smoke-passed",
+      detail: {
+        status: "passed",
+        startedAt: 1100,
+        completedAt: 1142,
+        elapsedMs: 42,
+        operations: 3,
+        requiredSmoke: {
+          op: "papi.node.get",
+          target: "BasketballController",
+          dispatcherBackend: "web-wasm-cpp",
+          result: "ok",
+        },
+      },
+      timestamp: 1142,
+      transport: `${platform}-fixture`,
+    },
+  ];
+  return {
+    schemaVersion: 1,
+    evidenceSource: `${platform}-fixture-runtime-evidence`,
+    packageSnapshot: {
+      manifest: {
+        platform,
+        profile: { name: "basketball" },
+        godot: { renderStrategy: { mode: "godot-webgl-direct" } },
+        commercialBoundary: {
+          noGameBusinessLogic: true,
+          noCanvasBusinessRedraw: true,
+          noFallbackAsCommercialResult: true,
+        },
+      },
+    },
+    consoleScreenshot: {
+      status: "passed",
+      report: {
+        directVisualPresent: true,
+        godotBasketballScenePresent: true,
+        markerFallbackAccepted: false,
+        visualFrameChanged: true,
+      },
+    },
+    logs,
   };
 }
 

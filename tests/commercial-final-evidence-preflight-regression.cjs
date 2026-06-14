@@ -31,6 +31,7 @@ const result = childProcess.spawnSync(process.execPath, [preflight], {
     ...process.env,
     JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS: dependencyRoot,
     JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_REPORT_DIR: "",
+    DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE: "",
     JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR: "",
     JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR: "",
     JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR: "",
@@ -51,6 +52,9 @@ assert.match(output, /JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR/);
 assert.match(output, /current-baseline-manual-recheck=closed/);
 assert.match(output, /native-runtime-backend-implementation=closed/);
 assert.match(output, /npm run validate:native-runtime-backend-implementation-closed/);
+assert.match(output, /web-wasm-papi-runtime-evidence=missing-inputs/);
+assert.match(output, /DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE/);
+assert.match(output, /npm run test:douyin-renderer-runtime-evidence-final/);
 assert.match(output, /npm run collect:native-v8-target-evidence/);
 assert.match(output, /npm run collect:native-v8-windows-target-evidence/);
 assert.match(output, /npm run collect:native-v8-android-device-evidence/);
@@ -115,6 +119,12 @@ assert.ok(report.groups.some(group =>
   group.commands.includes("npm run validate:native-runtime-backend-implementation-closed")
 ));
 assert.ok(report.groups.some(group =>
+  group.id === "web-wasm-papi-runtime-evidence" &&
+  group.status === "missing-inputs" &&
+  group.missingInputs.some(input => input.name === "DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE") &&
+  group.commands.includes("npm run test:douyin-renderer-runtime-evidence-final")
+));
+assert.ok(report.groups.some(group =>
   group.id === "native-runtime-backend-dependencies" &&
   group.status === "inputs-configured" &&
   group.inputs.length === 0 &&
@@ -135,6 +145,9 @@ assert.match(markdown, /只表示必填输入路径已配置/);
 assert.match(markdown, /不表示证据内容已经闭合/);
 assert.match(markdown, /native-runtime-backend-implementation/);
 assert.match(markdown, /npm run validate:native-runtime-backend-implementation-closed/);
+assert.match(markdown, /web-wasm-papi-runtime-evidence/);
+assert.match(markdown, /DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE/);
+assert.match(markdown, /npm run test:douyin-renderer-runtime-evidence-final/);
 assert.match(markdown, /native-v8-target-evidence/);
 assert.match(markdown, /JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR/);
 assert.match(markdown, /PAPI dispatch smoke/);
@@ -235,6 +248,7 @@ const suggestedResult = childProcess.spawnSync(process.execPath, [preflight], {
   env: {
     ...process.env,
     JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS: "",
+    DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE: "",
     JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR: "",
     JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR: "",
     JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR: "",
@@ -301,6 +315,7 @@ const configuredV8Result = childProcess.spawnSync(process.execPath, [preflight],
   env: {
     ...process.env,
     JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS: "",
+    DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE: "",
     JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR: suggestedV8TargetEvidenceDir,
     JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR: "",
     JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR: "",
@@ -364,6 +379,7 @@ const closedSuggestedResult = childProcess.spawnSync(process.execPath, [prefligh
   env: {
     ...process.env,
     JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS: "",
+    DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE: "",
     JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR: "",
     JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR: "",
     JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR: "",

@@ -66,6 +66,26 @@
       "acceptanceCriterion": "QuickJS-ng、V8、JavaScriptCore 必须均具备真实 NativeJsRuntimeBackend 适配类、selector 接入、构建链路、运行门禁和 no-fallback 选择证据；该项只证明仓库内实现闭合，V8/JSC 的 SDK 依赖和目标运行证据仍由独立证据组闭合。"
     },
     {
+      "id": "web-wasm-papi-runtime-evidence",
+      "title": "小游戏 Web/WASM PAPI runtime 证据",
+      "requiredInputs": [
+        "DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE"
+      ],
+      "optionalInputs": [],
+      "requiredPlatforms": [
+        "wechat",
+        "douyin"
+      ],
+      "requiredCommands": [
+        "npm run test:wechat-devtools-runtime-log",
+        "npm run import:douyin-renderer-runtime-evidence",
+        "npm run test:douyin-renderer-runtime-evidence-final",
+        "npm run test:web-wasm-papi-performance-report"
+      ],
+      "strictClosureCommand": "npm run test:douyin-renderer-runtime-evidence-final",
+      "acceptanceCriterion": "微信/抖音必须都有 runtime-observed `papi-smoke-passed` 真实运行样本；样本必须证明 `papi.node.get` 访问 `BasketballController`，`dispatcherBackend=web-wasm-cpp`，`elapsedMs` 为非负数。抖音证据必须由 `DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE` 指向真实导入证据，不能用静态包检查、截图、fixture 或小游戏侧业务重写替代。"
+    },
+    {
       "id": "native-v8-target-evidence",
       "title": "V8 目标运行证据",
       "requiredInputs": [

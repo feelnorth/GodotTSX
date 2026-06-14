@@ -38,6 +38,9 @@ const requirements = [
     inputs: [],
   }),
   withChecklistContract({
+    id: "web-wasm-papi-runtime-evidence",
+  }),
+  withChecklistContract({
     id: "native-v8-target-evidence",
   }),
   withChecklistContract({
