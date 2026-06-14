@@ -67,9 +67,9 @@ function parseSoakOutput(output) {
   const match = output.match(
     /runtime_soak_validation_passed\s+samples=(\d+)\s+dispatch=(\d+)\s+avgDispatchMs=([0-9]+(?:\.[0-9]+)?)\s+peakMemory=(\d+)\s+dispatcherBackend=([A-Za-z0-9_-]+)/,
   );
-  assert.ok(match, "Godot soak output must include runtime_soak_validation_passed metrics.");
+  assert.ok(match, "Godot soak 输出必须包含 runtime_soak_validation_passed 指标。");
   const dispatcherBackend = match[5];
-  assert.equal(dispatcherBackend, "native-cpp", "native PAPI performance report must use dispatcherBackend=native-cpp.");
+  assert.equal(dispatcherBackend, "native-cpp", "原生 PAPI 性能报告必须使用 dispatcherBackend=native-cpp。");
   return {
     sampleCount: Number(match[1]),
     dispatchCount: Number(match[2]),
@@ -81,8 +81,8 @@ function parseSoakOutput(output) {
 }
 
 function assertNativePapiPerformanceReportFresh() {
-  assert.ok(fs.existsSync(REPORT_JSON_PATH), `缺少 native PAPI 性能报告：${REPORT_JSON_RELATIVE}`);
-  assert.ok(fs.existsSync(REPORT_MARKDOWN_PATH), `缺少 native PAPI 性能报告：${REPORT_MARKDOWN_RELATIVE}`);
+  assert.ok(fs.existsSync(REPORT_JSON_PATH), `缺少原生 PAPI 性能报告：${REPORT_JSON_RELATIVE}`);
+  assert.ok(fs.existsSync(REPORT_MARKDOWN_PATH), `缺少原生 PAPI 性能报告：${REPORT_MARKDOWN_RELATIVE}`);
   const report = JSON.parse(fs.readFileSync(REPORT_JSON_PATH, "utf8"));
   assert.equal(report.schemaVersion, 1);
   assert.equal(report.kind, "native-papi-performance-report");
@@ -90,23 +90,23 @@ function assertNativePapiPerformanceReportFresh() {
   assert.equal(report.runtimeBackend, "quickjs-ng");
   assert.equal(report.dispatcherBackend, "native-cpp");
   assert.equal(report.finalCommercialClaimAllowed, false);
-  assert.equal(report.sourceAudit.sourceCommit, gitHead(), "native PAPI 性能报告必须绑定当前 HEAD。");
-  assert.ok(report.metrics.dispatchCount >= 2000, "native PAPI 性能报告 dispatchCount 不足。");
-  assert.ok(report.metrics.sampleCount >= 20, "native PAPI 性能报告 sampleCount 不足。");
-  assert.ok(Number.isFinite(report.metrics.avgDispatchMs), "native PAPI 性能报告缺少 avgDispatchMs。");
-  assert.ok(report.metrics.avgDispatchMs >= 0, "native PAPI 性能报告 avgDispatchMs 无效。");
-  assert.ok(report.metrics.peakMemory > 0, "native PAPI 性能报告缺少 peakMemory。");
+  assert.equal(report.sourceAudit.sourceCommit, gitHead(), "原生 PAPI 性能报告必须绑定当前 HEAD。");
+  assert.ok(report.metrics.dispatchCount >= 2000, "原生 PAPI 性能报告 dispatchCount 不足。");
+  assert.ok(report.metrics.sampleCount >= 20, "原生 PAPI 性能报告 sampleCount 不足。");
+  assert.ok(Number.isFinite(report.metrics.avgDispatchMs), "原生 PAPI 性能报告缺少 avgDispatchMs。");
+  assert.ok(report.metrics.avgDispatchMs >= 0, "原生 PAPI 性能报告 avgDispatchMs 无效。");
+  assert.ok(report.metrics.peakMemory > 0, "原生 PAPI 性能报告缺少 peakMemory。");
   const markdown = fs.readFileSync(REPORT_MARKDOWN_PATH, "utf8");
-  assert.match(markdown, /# Native PAPI 性能报告/);
+  assert.match(markdown, /# 原生 PAPI 性能报告/);
   assert.match(markdown, /avgDispatchMs/);
   assert.match(markdown, /peakMemory/);
   assert.match(markdown, /dispatcherBackend=native-cpp/);
-  console.log("native PAPI 性能报告已是最新。");
+  console.log("原生 PAPI 性能报告已是最新。");
 }
 
 function renderMarkdown(report) {
   return [
-    "# Native PAPI 性能报告",
+    "# 原生 PAPI 性能报告",
     "",
     `生成时间：${report.generatedAt}`,
     `提交：${report.sourceAudit.sourceCommit}`,

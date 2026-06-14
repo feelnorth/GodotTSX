@@ -44,10 +44,15 @@ assert.match(reportTool, /sourceCommit/, "报告工具必须绑定当前提交�
 assert.match(reportTool, /finalCommercialClaimAllowed:\s*false/, "性能报告不能被误用为最终商业闭合声明。");
 assert.match(reportTool, /withUtf8Bom/, "中文 Markdown 报告必须带 UTF-8 BOM。");
 assert.match(reportTool, /--check/, "报告工具必须支持新鲜度检查。");
+assert.doesNotMatch(reportTool, /# Native PAPI 性能报告/);
+assert.doesNotMatch(reportTool, /Godot soak output must|native PAPI performance report must/i);
+assert.doesNotMatch(reportTool, /缺少 native PAPI 性能报告|native PAPI 性能报告已是最新/);
+assert.match(reportTool, /# 原生 PAPI 性能报告/);
 
 assert.match(runnerSource, /writeNativePapiPerformanceReport/);
 assert.match(runnerSource, /native-papi-performance\/report-writer\.cjs/);
 assert.match(runnerSource, /runtime_soak_validation_passed/);
+assert.doesNotMatch(runnerSource, /Native PAPI performance report generated|Godot native runtime soak validation passed|Godot executable not found/i);
 
 assert.equal(boundary.sourceEvidence.nativePapiPerformance.report, reportJsonPath);
 assert.equal(boundary.sourceEvidence.nativePapiPerformance.markdown, reportMarkdownPath);
@@ -88,7 +93,7 @@ if (fs.existsSync(reportJsonAbsolute)) {
   assert.ok(report.metrics.peakMemory > 0);
 }
 
-console.log("Native PAPI performance report regression passed.");
+console.log("原生 PAPI 性能报告回归门禁通过。");
 
 function read(relativePath) {
   return fs.readFileSync(path.join(root, relativePath), "utf8");

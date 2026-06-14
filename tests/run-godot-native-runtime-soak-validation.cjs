@@ -21,7 +21,7 @@ const candidates = [
 ].filter(Boolean);
 
 const godot = candidates.find(candidate => candidate === "godot" || candidate === "godot4" || fs.existsSync(candidate));
-assert.ok(godot, "Godot executable not found. Set GODOT_BIN or GODOT4_BIN.");
+assert.ok(godot, "未找到 Godot 可执行文件。请设置 GODOT_BIN 或 GODOT4_BIN。");
 
 const args = [
   "--headless",
@@ -66,6 +66,6 @@ const performanceReport = writeNativePapiPerformanceReport({
   env,
 });
 console.log(
-  `Native PAPI performance report generated avgDispatchMs=${performanceReport.metrics.avgDispatchMs} peakMemory=${performanceReport.metrics.peakMemory} dispatcherBackend=${performanceReport.dispatcherBackend}`,
+  `原生 PAPI 性能报告已生成：avgDispatchMs=${performanceReport.metrics.avgDispatchMs} peakMemory=${performanceReport.metrics.peakMemory} dispatcherBackend=${performanceReport.dispatcherBackend}`,
 );
-console.log("Godot native runtime soak validation passed.");
+console.log("Godot 原生 runtime soak 验证通过。");
