@@ -1020,6 +1020,12 @@ function createBasketballPapiSmokeSource() {
             completedAt: smokeCompletedAt,
             elapsedMs: smokeCompletedAt - smokeStartedAt,
             dispatcherBackend: "web-wasm-cpp",
+            requiredSmoke: {
+              op: "papi.node.get",
+              target: "BasketballController",
+              dispatcherBackend: "web-wasm-cpp",
+              result: "ok"
+            },
             operations: 5,
             managerHandle: handles.manager,
             tsFirst: true

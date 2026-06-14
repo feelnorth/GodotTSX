@@ -491,6 +491,9 @@ async function main() {
   assert.match(gameJs, /godot-start-dispatcher-fallback-skipped/);
   assert.match(gameJs, /papi-smoke-passed/);
   assert.match(gameJs, /elapsedMs:\s*smokeCompletedAt - smokeStartedAt/);
+  assert.match(gameJs, /requiredSmoke:\s*\{/);
+  assert.match(gameJs, /op:\s*"papi\.node\.get"/);
+  assert.match(gameJs, /target:\s*"BasketballController"/);
   assert.match(gameJs, /assertPapiSmokeDispatcherBackend/);
   assert.match(gameJs, /dispatcherBackend:\s*"web-wasm-cpp"/);
   assert.match(gameJs, /PAPI smoke dispatcher backend mismatch/);

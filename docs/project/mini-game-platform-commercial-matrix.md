@@ -26,7 +26,7 @@
 | 抖音 | 商业发布报告 | 已通过门禁 | `npm run test:douyin-commercial-release` |
 | 抖音 | 开发者工具解析 | 已通过门禁 | `npm run test:douyin-devtools-resolver` |
 | 抖音 | Renderer runtime 证据入口 | 已接入门禁并归档抖音开发者工具人工验收 evidence | `npm run test:douyin-renderer-runtime-evidence` |
-| 抖音 | Renderer runtime 最终证据 | 已由抖音开发者工具 evidence 闭合 | `npm run test:douyin-renderer-runtime-evidence-final` |
+| 抖音 | Renderer runtime 最终证据 | 未闭合：需要真实抖音运行日志包含 runtime-observed `papi-smoke-passed` | `npm run test:douyin-renderer-runtime-evidence-final` |
 | 抖音 | 开放能力失败路径 | 平台不支持明确失败 | `npm run test:godot-douyin-sdk` |
 
 ## 商业状态模型
@@ -50,7 +50,7 @@
 | 平台 | 能力组 | 状态 | 说明 |
 | --- | --- | --- | --- |
 | 微信 | Renderer | renderer-closed | `godot-webgl-direct` 已在篮球 profile 的微信开发者工具 final acceptance 中通过：Godot Web/WASM 启动、产生 WebGL draw calls、拒绝 fallback、消除 Web 误加载原生 GDExtension 红错，并完成 Puerts reference parity 对比。 |
-| 抖音 | Renderer | renderer-closed | `test:douyin-renderer-runtime-evidence-final` 已读取抖音开发者工具人工验收 evidence 并通过，证明篮球 profile 使用 Godot WebGL direct 呈现、触摸输入进入 Godot/TS 玩法链路，且没有小程序侧业务重绘 fallback。 |
+| 抖音 | Renderer | renderer-closed | 抖音 Renderer 当前保留 Godot WebGL direct 基线证据，但 `test:douyin-renderer-runtime-evidence-final` 现在必须读取真实 evidence 文件并包含 `papi-smoke-passed`，否则只能输出 blocked，不能声明最终 runtime evidence 闭合。 |
 
 ## Renderer 路线矩阵
 

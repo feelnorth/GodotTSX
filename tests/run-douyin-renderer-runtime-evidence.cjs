@@ -15,7 +15,6 @@ const root = path.resolve(__dirname, "..");
 const packageDir = path.join(root, "godot-js-bridge-demo", "build", "douyingame");
 const outputDir = path.join(root, ".generated-checks");
 const outputPath = path.join(outputDir, "douyin-renderer-runtime-evidence.json");
-const defaultEvidencePath = path.join(root, "tests", "fixtures", "douyin-renderer-runtime-evidence.json");
 
 main();
 
@@ -25,7 +24,7 @@ function main() {
   run("npm", ["run", "package:douyin-minigame"]);
   run("node", ["tests/validate-douyin-minigame-package.cjs"]);
 
-  const evidenceFile = (process.env.DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE || defaultEvidencePath).trim();
+  const evidenceFile = String(process.env.DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE || "").trim();
   const manifest = readPackageManifest();
   const devtools = resolveOptionalDevTools();
   const openResult = openDevTools && devtools.status === "resolved"
@@ -41,10 +40,11 @@ function main() {
       packageDir,
       outputPath,
       requiredEnv: "DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE",
+      requiredFinalLog: "papi-smoke-passed",
       devtools,
       openResult,
       boundary:
-        "抖音 SDK/API 与包结构已通过静态门禁，但 Renderer runtime 必须由抖音开发者工具或真机证据文件闭合；当前不能把静态包验收当作最终商业 Renderer 通过。",
+        "抖音 SDK/API 与包结构已通过静态门禁，但 Renderer runtime 与最终 PAPI runtime observation 必须由抖音开发者工具或真机证据文件闭合；当前不能把静态包验收或旧 fixture 当作最终商业通过。",
       packageSnapshot: { manifest },
     };
     writeJson(outputPath, blocked);
@@ -62,6 +62,7 @@ function main() {
     logs: evidence.logs,
     packageSnapshot: evidence.packageSnapshot || { manifest },
     consoleScreenshot: evidence.consoleScreenshot,
+    requirePapiRuntimeObservation: !allowBlocked,
   });
   writeJson(outputPath, {
     status: gate.status,
@@ -69,6 +70,8 @@ function main() {
     packageDir,
     devtools,
     openResult,
+    logs: evidence.logs,
+    papiRuntimeObservation: gate.papiRuntimeObservation,
     gate,
   });
   if (gate.status !== "passed") {
