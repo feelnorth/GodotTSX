@@ -509,14 +509,24 @@ function formatSuggestedDoctor(doctor) {
   }
   if (doctor.kind === "v8-target-evidence") {
     const evidence = doctor.targetEvidence || {};
-    return [
+    const androidDeviceDiagnostics = evidence.androidDeviceDiagnostics || null;
+    const androidDeviceAbi = androidDeviceDiagnostics?.deviceAbi || {};
+    const parts = [
       `Windows runtime=${formatExists(evidence.windowsRuntimeArtifact)}`,
       `Android runtime=${formatExists(evidence.androidRuntimeArtifact)}`,
       `Android APK=${formatExists(evidence.androidApk)}`,
       `授权 Android 设备=${formatList(evidence.authorizedAndroidDevices)}`,
       `ADB 状态=${evidence.adbDeviceState?.status || "-"}`,
       `ADB 建议=${evidence.adbDeviceState?.recommendation || "-"}`,
-    ].join("；");
+    ];
+    if (androidDeviceDiagnostics) {
+      parts.push(`Android V8 ABI=${androidDeviceDiagnostics.reason || (androidDeviceDiagnostics.ok === false ? "blocked" : "ok")}`);
+      parts.push(`requiredPrimaryAbi=${androidDeviceDiagnostics.requiredPrimaryAbi || "arm64-v8a"}`);
+      parts.push(`primaryAbi=${androidDeviceAbi.primaryAbi || "-"}`);
+      parts.push(`nativeBridge=${androidDeviceAbi.nativeBridge || "-"}`);
+      parts.push(`ABI 建议=${androidDeviceDiagnostics.nextAction || "x86_64 native bridge 不能替代真实 Android V8 商业目标证据。"}`);
+    }
+    return parts.join("；");
   }
   if (doctor.kind === "jsc-target-evidence" || doctor.kind === "native-target-evidence") {
     const evidence = doctor.targetEvidence || {};

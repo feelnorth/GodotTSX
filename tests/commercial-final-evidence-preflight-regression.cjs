@@ -233,6 +233,20 @@ fs.writeFileSync(path.join(suggestedReportDir, "final-evidence-bootstrap.json"),
         error: "",
         recommendation: "连接 Android 设备，开启 USB 调试并完成授权后重新运行 V8 Android target evidence 采集。",
       },
+      androidDeviceDiagnostics: {
+        diagnosticKind: "android-v8-device-abi",
+        ok: false,
+        reason: "android_v8_target_requires_real_arm64_device",
+        serial: "emulator-5554",
+        requiredPrimaryAbi: "arm64-v8a",
+        deviceAbi: {
+          primaryAbi: "x86_64",
+          abiList: "x86_64,arm64-v8a,x86,armeabi-v7a,armeabi",
+          nativeBridge: "libnb.so",
+        },
+        nextCommand: "npm run collect:native-v8-android-device-evidence",
+        nextAction: "请使用真实 arm64-v8a Android 设备或主 ABI 为 arm64-v8a 的目标环境重新采集；x86_64 native bridge 不能替代真实 Android V8 商业目标证据。",
+      },
     },
   },
   missingExternalEvidence: [
@@ -296,17 +310,27 @@ assert.equal(missingV8Input.suggestedDoctor.targetEvidence.androidApk.exists, tr
 assert.equal(missingV8Input.suggestedDoctor.targetEvidence.windowsRuntimeArtifact.exists, false);
 assert.deepEqual(missingV8Input.suggestedDoctor.targetEvidence.authorizedAndroidDevices, []);
 assert.equal(missingV8Input.suggestedDoctor.targetEvidence.adbDeviceState.status, "no-devices");
+assert.equal(missingV8Input.suggestedDoctor.targetEvidence.androidDeviceDiagnostics.reason, "android_v8_target_requires_real_arm64_device");
+assert.equal(missingV8Input.suggestedDoctor.targetEvidence.androidDeviceDiagnostics.deviceAbi.primaryAbi, "x86_64");
+assert.equal(missingV8Input.suggestedDoctor.targetEvidence.androidDeviceDiagnostics.deviceAbi.nativeBridge, "libnb.so");
 assert.match(suggestedOutput, /android\.json/);
 assert.match(suggestedOutput, /投递目录状态/);
 assert.match(suggestedOutput, /ADB 状态=no-devices/);
 assert.match(suggestedOutput, /ADB 建议=连接 Android 设备/);
 assert.match(suggestedOutput, /授权 Android 设备/);
+assert.match(suggestedOutput, /Android V8 ABI=android_v8_target_requires_real_arm64_device/);
+assert.match(suggestedOutput, /primaryAbi=x86_64/);
+assert.match(suggestedOutput, /nativeBridge=libnb\.so/);
+assert.match(suggestedOutput, /x86_64 native bridge/);
 assert.match(suggestedMarkdown, /建议值/);
 assert.match(suggestedMarkdown, /doctor:commercial-final-evidence/);
 assert.match(suggestedMarkdown, /android\.json/);
 assert.match(suggestedMarkdown, /投递目录状态/);
 assert.match(suggestedMarkdown, /ADB 状态=no-devices/);
 assert.match(suggestedMarkdown, /授权 Android 设备/);
+assert.match(suggestedMarkdown, /Android V8 ABI=android_v8_target_requires_real_arm64_device/);
+assert.match(suggestedMarkdown, /primaryAbi=x86_64/);
+assert.match(suggestedMarkdown, /nativeBridge=libnb\.so/);
 assert.match(suggestedMarkdown, /missing-inputs/);
 
 const configuredV8Result = childProcess.spawnSync(process.execPath, [preflight], {
