@@ -37,6 +37,17 @@ const mojibakePattern = createVisibleMojibakePattern();
 const v8ToolSources = [validator, collector, windowsRunner, androidRunner]
   .map(filePath => fs.readFileSync(filePath, "utf8"))
   .join("\n");
+const validatorSource = fs.readFileSync(validator, "utf8");
+assert.match(
+  validatorSource,
+  /defaultEvidenceDir\s*=\s*path\.join\(root,\s*"\.generated-checks",\s*"native-v8-target-evidence",\s*"input"\)/,
+  "无参数 V8 evidence 验证器必须默认读取当前真实 input 目录，不能生成空输入报告。",
+);
+assert.match(
+  validatorSource,
+  /process\.env\.JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR[\s\S]*defaultEvidenceDir/,
+  "显式 evidence 目录优先；未显式提供时才回退到当前真实 input 目录。",
+);
 assert.doesNotMatch(v8ToolSources, mojibakePattern, "V8 目标证据工具源码不能包含可见乱码。");
 assert.doesNotMatch(v8ToolSources, /Native V8 target evidence (?:validation|collection) failed/i);
 assert.doesNotMatch(v8ToolSources, /Native V8 aggregate target evidence collection (?:failed|passed)/i);

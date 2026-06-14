@@ -17,6 +17,7 @@ const collectorPath = "tools/native-v8-target-evidence/collect-evidence.cjs";
 const PUERTS_BACKEND_V8_PROVIDER = "puerts-backend-v8";
 const PUERTS_BACKEND_V8_SOURCE_URL = "https://github.com/puerts/backend-v8/releases/download/V8_13.6.233.17__260113/v8_bin_13.6.233.17.tar.gz";
 const templatePath = path.join(root, "docs", "project", "native-v8-target-evidence-template.json");
+const defaultEvidenceDir = path.join(root, ".generated-checks", "native-v8-target-evidence", "input");
 const args = process.argv.slice(2);
 const templateCheck = args.includes("--template-check");
 const evidenceInputs = args.filter(arg => arg !== "--template-check");
@@ -105,7 +106,7 @@ function resolveOutputDir() {
 function resolveEvidenceFiles(inputs) {
   const explicitInputs = inputs.length > 0
     ? inputs
-    : (process.env.JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR ? [process.env.JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR] : []);
+    : (process.env.JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR ? [process.env.JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR] : [defaultEvidenceDir]);
   const files = [];
 
   for (const input of explicitInputs) {
