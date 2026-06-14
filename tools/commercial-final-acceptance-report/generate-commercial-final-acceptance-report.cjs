@@ -375,6 +375,7 @@ function buildAutomaticGatePlan() {
     "test:commercial-final-evidence-package",
     "test:commercial-final-closure-strict",
     "test:commercial-final-current-state",
+    "test:commercial-final-apple-evidence-transfer",
     "validate:commercial-final-closure",
     "test:macos-embedded-runtime",
     "test:godot-native-runtime-stability",
@@ -408,6 +409,8 @@ function describeSupplementalGate(script) {
       return "跨平台商业总门禁的脚本结构回归";
     case "test:commercial-final-current-state":
       return "干净工作区下的最终商业当前状态门禁，确认最终报告、阻断诊断和证据交接包绑定当前提交";
+    case "test:commercial-final-apple-evidence-transfer":
+      return "Apple 目标证据交接包门禁，确认 runner、环境模板、执行手册、最终报告和 hash 清单可搬运到真实 Apple 目标环境";
     case "validate:commercial-final-closure":
       return "最终商业级闭合声明门禁，只允许在 finalFullPlatformCommercialClosed=true 且 finalBlockers=[] 时通过";
     default:

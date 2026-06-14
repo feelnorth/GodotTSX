@@ -36,6 +36,20 @@ npm run generate:commercial-final-apple-target-runner
 - `.generated-checks/commercial-final-acceptance/apple-target-evidence-runner.sh`
 - `.generated-checks/commercial-final-acceptance/apple-target-evidence-runner.env.example`
 
+推荐同时生成 Apple 目标证据交接包。该交接包把当前提交绑定的 Apple runner、环境变量模板、执行手册、最终报告和证据交接包复制到一个可搬运目录，并用 manifest 记录 SHA256，便于在真实 Apple 目标环境复核输入是否来自同一提交：
+
+```powershell
+npm run generate:commercial-final-apple-evidence-transfer
+```
+
+生成目录：
+
+- `.generated-checks/commercial-final-acceptance/apple-target-evidence-transfer/`
+- `.generated-checks/commercial-final-acceptance/apple-target-evidence-transfer/apple-target-evidence-transfer-manifest.json`
+- `.generated-checks/commercial-final-acceptance/apple-target-evidence-transfer/README.md`
+
+该目录仍不能替代真实 iOS/macOS 目标证据；它只负责把执行材料、报告和 hash 清单交给 Apple 目标机器。
+
 执行器可以从任意工作目录执行；它会根据自身路径切回仓库根目录后再运行 `git`、`npm` 和证据采集命令。执行前会预检 `git`、`npm`、`xcodebuild`、`unzip`、`strings` 和 `plutil`，缺失任一命令都不能进入最终证据采集。
 
 `apple-target-evidence-runner.env.example` 是 Apple runner 环境变量模板。执行前按真实 iOS 设备、真实 macOS 目标机、真实启动 runner 和必要的产物路径覆盖填写当前 shell 环境；模板本身不替代真实目标启动证据。

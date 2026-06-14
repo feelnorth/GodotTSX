@@ -111,6 +111,7 @@ for (const gate of [
   "test:commercial-final-evidence-package",
   "test:commercial-final-closure-strict",
   "test:commercial-final-current-state",
+  "test:commercial-final-apple-evidence-transfer",
   "validate:commercial-final-closure",
   "test:native-runtime-build-toolchain",
   "test:godot-native-runtime-stability",
