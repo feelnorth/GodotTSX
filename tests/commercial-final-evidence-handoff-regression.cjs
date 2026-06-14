@@ -105,6 +105,7 @@ assert.equal(handoff.finalFullPlatformCommercialClosed, false);
 assert.equal(handoff.claimBoundary.finalClaimAllowed, false);
 assert.match(handoff.claimBoundary.reason, /阻断项/);
 assert.deepEqual(handoff.blockerIds, [
+  "web-wasm-papi-runtime-evidence",
   "native-v8-target-evidence",
   "native-jsc-target-evidence",
   "native-target-platform-evidence",
@@ -208,6 +209,14 @@ assert.ok(
   handoff.manualEvidenceBoundaries.some(item => item.id === "native-v8-target-evidence"),
   "V8 target evidence is still open, so handoff must keep it as a manual/external evidence boundary.",
 );
+const webWasmRuntimeBoundary = handoff.manualEvidenceBoundaries.find(item => item.id === "web-wasm-papi-runtime-evidence");
+assert.ok(webWasmRuntimeBoundary, "handoff must include web-wasm-cpp runtime observation evidence boundary.");
+assert.equal(webWasmRuntimeBoundary.requiresExternalEvidence, true);
+assert.ok(webWasmRuntimeBoundary.missingEvidence.some(item => /papi-smoke-passed/.test(item)));
+assert.ok(webWasmRuntimeBoundary.missingEvidence.some(item => /dispatcherBackend=web-wasm-cpp/.test(item)));
+assert.ok(webWasmRuntimeBoundary.commands.includes("npm run test:wechat-devtools-runtime-log"));
+assert.ok(webWasmRuntimeBoundary.commands.includes("npm run test:douyin-renderer-runtime-evidence-final"));
+assert.ok(webWasmRuntimeBoundary.commands.includes("npm run test:web-wasm-papi-performance-report"));
 const dependencyNextActionGroup = handoff.nextActionPlan.groups.find(group => group.id === "native-runtime-backend-dependencies");
 assert.equal(dependencyNextActionGroup.status, "closed");
 assert.deepEqual(dependencyNextActionGroup.missingEvidence, []);
@@ -246,6 +255,9 @@ for (const command of commercialLocalGate.coveredCommands) {
 }
 
 assert.match(markdown, /bootstrap:puerts-v8-backend/);
+assert.match(markdown, /web-wasm-papi-runtime-evidence/);
+assert.match(markdown, /papi-smoke-passed/);
+assert.match(markdown, /dispatcherBackend=web-wasm-cpp/);
 assert.match(markdown, /validate:native-v8-target-evidence-closed/);
 assertBoundary("native-v8-target-evidence", {
   inputs: ["JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR"],
@@ -334,6 +346,7 @@ assert.match(markdown, /JSBRADGE_MACOS_TARGET_RUNNER/);
 assert.match(markdown, /不能依赖默认 `macos-inspect` 路径冒充目标启动证据/);
 assert.match(markdown, /PAPI dispatch smoke/);
 assert.match(markdown, /papi\.node\.get/);
+assert.match(markdown, /test:douyin-renderer-runtime-evidence-final/);
 assert.match(markdown, /native-v8-target-evidence -> run-command/);
 assert.match(markdown, /android-v8-target-evidence-runner -> run-command/);
 assert.doesNotMatch(markdown, /\| \|$/m, "handoff markdown tables must not render trailing empty columns.");

@@ -50,6 +50,7 @@ assert.equal(report.generatedBy, "tools/commercial-final-acceptance-report/gener
 assert.equal(report.finalFullPlatformCommercialClosed, false);
 assert.equal(report.canNotifyFinalAcceptance, false);
 assert.deepEqual(report.blockerIds, [
+  "web-wasm-papi-runtime-evidence",
   "native-v8-target-evidence",
   "native-jsc-target-evidence",
   "native-target-platform-evidence",
@@ -113,9 +114,26 @@ if (v8Blocker.androidDeviceDiagnostics.reason === "android_v8_target_requires_re
   assert.equal(v8Blocker.androidDeviceDiagnostics.deviceAbi.nativeBridge, "libnb.so");
 }
 
+assertBlocker(report, "web-wasm-papi-runtime-evidence", [
+  "小游戏 runtime 热路径样本",
+  "papi-smoke-passed",
+  "elapsedMs",
+  "papi.node.get",
+  "BasketballController",
+  "dispatcherBackend=web-wasm-cpp",
+  "静态包检查",
+], [
+  "npm run test:wechat-devtools-runtime-log",
+  "npm run test:douyin-renderer-runtime-evidence-final",
+  "npm run test:web-wasm-papi-performance-report",
+]);
+
 assert.match(markdown, /# 最终商业级阻断诊断/);
 assert.match(markdown, /不能通知最终验收/);
 assert.doesNotMatch(markdown, /native-runtime-backend-dependencies/);
+assert.match(markdown, /web-wasm-papi-runtime-evidence/);
+assert.match(markdown, /papi-smoke-passed/);
+assert.match(markdown, /dispatcherBackend=web-wasm-cpp/);
 assert.match(markdown, /native-v8-target-evidence/);
 assert.match(markdown, /ro\.product\.cpu\.abi/);
 assert.match(markdown, /ro\.dalvik\.vm\.native\.bridge/);

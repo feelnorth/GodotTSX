@@ -101,22 +101,23 @@ npm.cmd run validate:native-v8-target-evidence-closed
 npm.cmd run validate:commercial-final-closure
 ```
 
-本次验收中该命令应当失败。通过标准不是 exit code 为 0，而是失败原因必须包含当前真实阻断：V8 目标证据、iOS/macOS 目标证据和 JavaScriptCore 目标证据。
+本次验收中该命令应当失败。通过标准不是 exit code 为 0，而是失败原因必须包含当前真实阻断：微信/抖音小游戏 runtime 热路径样本、V8 目标证据、iOS/macOS 目标证据和 JavaScriptCore 目标证据。
 
 允许出现：
 
 ```text
 原生 V8 目标证据未闭合。
-blockingEvidence=native-v8-target-evidence,native-jsc-target-evidence,native-target-platform-evidence
+blockingEvidence=web-wasm-papi-runtime-evidence,native-v8-target-evidence,native-jsc-target-evidence,native-target-platform-evidence
 原生 JSC 目标证据未闭合。
 - 阻塞平台=ios,macos
 原生目标平台证据未闭合。
 - 阻塞平台=ios,macos
-finalBlockers=native-v8-target-evidence,native-jsc-target-evidence,native-target-platform-evidence,ios-device-validation-required,macos-runner-validation-required
+finalBlockers=web-wasm-papi-runtime-evidence,native-v8-target-evidence,native-jsc-target-evidence,native-target-platform-evidence,ios-device-validation-required,macos-runner-validation-required
 ```
 
 拒收条件：
 
+- `web-wasm-papi-runtime-evidence` 在微信/抖音双平台 runtime observation 未闭合前没有出现在 `blockingEvidence`。
 - `native-v8-target-evidence` 在未重采闭合前没有出现在 `blockingEvidence`。
 - `native-runtime-backend-dependencies` 未闭合。
 - `native-runtime-backend-implementation` 未闭合。
@@ -849,14 +850,14 @@ npm.cmd run test:commercial-acceptance-index
 - `docs/project/final-commercial-acceptance-index.md` 中显示：
   - Godot 编辑器、微信、抖音、Windows、Android 当前商业基线已通过。
   - `native-v8-target-evidence` 当前未闭合。
-  - 剩余最终阻断项包含 V8、iOS/macOS/JSC 相关。
+  - 剩余最终阻断项包含小游戏 runtime 热路径样本、V8、iOS/macOS/JSC 相关。
 
 ### 13.2 检查当前最终报告 JSON
 
 执行：
 
 ```powershell
-node -e "const fs=require('fs'); const r=JSON.parse(fs.readFileSync('.generated-checks/commercial-final-acceptance/commercial-final-acceptance-report.json','utf8')); console.log({baseline:r.conclusion.currentBaselineReadyForManualAcceptance, platforms:r.conclusion.closedBaselinePlatforms, evidenceBlockers:r.conclusion.finalEvidenceBlockers, finalBlockers:r.conclusion.finalBlockers, remainingWork:r.remainingWork.map(x=>x.id), v8:r.computedFinalClosureReadiness.gates.nativeV8TargetEvidence.closed});"
+node -e "const fs=require('fs'); const r=JSON.parse(fs.readFileSync('.generated-checks/commercial-final-acceptance/commercial-final-acceptance-report.json','utf8')); console.log({baseline:r.conclusion.currentBaselineReadyForManualAcceptance, platforms:r.conclusion.closedBaselinePlatforms, evidenceBlockers:r.conclusion.finalEvidenceBlockers, finalBlockers:r.conclusion.finalBlockers, remainingWork:r.remainingWork.map(x=>x.id), webWasmRuntime:r.computedFinalClosureReadiness.gates.webWasmPapiRuntimeEvidence.closed, v8:r.computedFinalClosureReadiness.gates.nativeV8TargetEvidence.closed});"
 ```
 
 通过标准：
@@ -864,9 +865,10 @@ node -e "const fs=require('fs'); const r=JSON.parse(fs.readFileSync('.generated-
 ```text
 baseline = true
 platforms includes godot-editor, wechat, douyin, windows, android
-evidenceBlockers = native-v8-target-evidence,native-jsc-target-evidence,native-target-platform-evidence
-finalBlockers = native-v8-target-evidence,native-jsc-target-evidence,native-target-platform-evidence,ios-device-validation-required,macos-runner-validation-required
+evidenceBlockers = web-wasm-papi-runtime-evidence,native-v8-target-evidence,native-jsc-target-evidence,native-target-platform-evidence
+finalBlockers = web-wasm-papi-runtime-evidence,native-v8-target-evidence,native-jsc-target-evidence,native-target-platform-evidence,ios-device-validation-required,macos-runner-validation-required
 remainingWork = ios-device,macos-runner,v8-target-validation,jsc-target-validation
+webWasmRuntime = false
 v8 = false
 ```
 
@@ -889,14 +891,15 @@ v8 = false
 3. 抖音小游戏：通过
 4. Windows：通过
 5. Android：通过
-6. V8 target evidence：Windows 已单独闭合；Android 当前未闭合，聚合项已列入最终证据阻断
-7. 商业报告和验收边界：通过
+6. 小游戏 Web/WASM runtime observation：微信已有样本，抖音 runtime-observed `papi-smoke-passed` 样本当前未闭合，已列入最终证据阻断
+7. V8 target evidence：Windows 已单独闭合；Android 当前未闭合，聚合项已列入最终证据阻断
+8. 商业报告和验收边界：通过
 
 结论：
 在排除 iOS/macOS 的范围内，JsBradge 当前商业基线证据可复核；这不是最终商业级验收通知。
 
 限制：
-仍不能声明完整最终商业级全平台闭合。剩余项是 Android V8 目标证据、iOS/macOS 目标平台证据与 JavaScriptCore 目标运行证据。
+仍不能声明完整最终商业级全平台闭合。剩余项是抖音 Web/WASM runtime observation、Android V8 目标证据、iOS/macOS 目标平台证据与 JavaScriptCore 目标运行证据。
 ```
 
 ## 15. 问题回填模板

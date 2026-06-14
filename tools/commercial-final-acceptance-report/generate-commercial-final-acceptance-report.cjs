@@ -203,6 +203,7 @@ function computeFinalClosureReadiness(
   const webWasmCppDispatcher = findSourceEvidence(sourceEvidenceChecks, "web-wasm-cpp-dispatcher");
   const nativePapiPerformance = findSourceEvidence(sourceEvidenceChecks, "native-papi-performance-report");
   const webWasmPapiPerformance = findSourceEvidence(sourceEvidenceChecks, "web-wasm-papi-performance-report");
+  const missingWebWasmRuntimeObservations = webWasmPapiPerformance.details.missingRuntimeObservationPlatforms || [];
   const gates = {
     nativeRuntimeBackendDependencies: {
       id: "native-runtime-backend-dependencies",
@@ -237,6 +238,13 @@ function computeFinalClosureReadiness(
         webWasmPapiPerformance.details.finalCommercialClaimAllowed === false,
       blocking: webWasmPapiPerformance.details.dispatcherBackend === "web-wasm-cpp" &&
         webWasmPapiPerformance.details.finalCommercialClaimAllowed === false ? [] : ["web-wasm-papi-performance-report"],
+    },
+    webWasmPapiRuntimeEvidence: {
+      id: "web-wasm-papi-runtime-evidence",
+      closed: webWasmPapiPerformance.details.runtimeObservationClosed === true,
+      blocking: webWasmPapiPerformance.details.runtimeObservationClosed === true
+        ? []
+        : missingWebWasmRuntimeObservations,
     },
     nativeV8TargetEvidence: {
       id: "native-v8-target-evidence",
@@ -962,6 +970,10 @@ function inspectWebWasmPapiPerformanceReport(report) {
     wechat: normalizeWebWasmPapiPerformancePlatform(report.platforms?.wechat, "wechat-jsvm"),
     douyin: normalizeWebWasmPapiPerformancePlatform(report.platforms?.douyin, "douyin-jsvm"),
   };
+  const missingRuntimeObservationPlatforms = Object.entries(platforms)
+    .filter(([, platform]) => platform.metrics.elapsedMsObserved !== true)
+    .map(([platform]) => platform);
+  const runtimeObservationClosed = missingRuntimeObservationPlatforms.length === 0;
 
   return {
     id: "web-wasm-papi-performance-report",
@@ -979,6 +991,8 @@ function inspectWebWasmPapiPerformanceReport(report) {
       douyinElapsedMs: platforms.douyin.metrics.elapsedMs,
       elapsedMsFieldInstrumented: platforms.wechat.metrics.elapsedMsFieldInstrumented &&
         platforms.douyin.metrics.elapsedMsFieldInstrumented,
+      runtimeObservationClosed,
+      missingRuntimeObservationPlatforms,
       commercialBoundary: report.commercialBoundary,
       limitation: "不替代真机 FPS、内存、审核发布或 Puerts 同机性能对比",
     },

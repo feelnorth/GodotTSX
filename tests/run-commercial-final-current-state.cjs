@@ -31,7 +31,10 @@ assert.equal(generate.status, 0, generate.stderr || generate.stdout);
 const head = git(["rev-parse", "HEAD"]);
 const report = JSON.parse(fs.readFileSync(reportJsonPath, "utf8"));
 const nativeV8TargetEvidenceClosed = report.nativeV8TargetEvidenceReport?.finalV8TargetEvidenceClosed === true;
+const webWasmPapiRuntimeEvidenceClosed =
+  report.computedFinalClosureReadiness?.gates?.webWasmPapiRuntimeEvidence?.closed === true;
 const expectedFinalEvidenceBlockers = [
+  ...(webWasmPapiRuntimeEvidenceClosed ? [] : ["web-wasm-papi-runtime-evidence"]),
   ...(nativeV8TargetEvidenceClosed ? [] : ["native-v8-target-evidence"]),
   "native-jsc-target-evidence",
   "native-target-platform-evidence",

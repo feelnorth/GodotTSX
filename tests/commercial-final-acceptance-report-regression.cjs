@@ -61,7 +61,10 @@ const markdown = fs.readFileSync(path.join(root, reportMarkdownPath), "utf8");
 const finalReportText = `${JSON.stringify(report)}\n${markdown}`;
 const mojibakePattern = createVisibleMojibakePattern();
 const nativeV8TargetEvidenceClosed = report.nativeV8TargetEvidenceReport?.finalV8TargetEvidenceClosed === true;
+const webWasmPapiRuntimeEvidenceClosed =
+  report.computedFinalClosureReadiness?.gates?.webWasmPapiRuntimeEvidence?.closed === true;
 const expectedFinalEvidenceBlockers = [
+  ...(webWasmPapiRuntimeEvidenceClosed ? [] : ["web-wasm-papi-runtime-evidence"]),
   ...(nativeV8TargetEvidenceClosed ? [] : ["native-v8-target-evidence"]),
   "native-jsc-target-evidence",
   "native-target-platform-evidence",
@@ -399,10 +402,29 @@ assert.equal(webWasmPapiPerformanceEvidence.details.platforms.wechat.runtimeBack
 assert.equal(webWasmPapiPerformanceEvidence.details.platforms.wechat.requiredSmoke.op, "papi.node.get");
 assert.equal(webWasmPapiPerformanceEvidence.details.platforms.wechat.requiredSmoke.target, "BasketballController");
 assert.equal(webWasmPapiPerformanceEvidence.details.platforms.wechat.metrics.elapsedMsFieldInstrumented, true);
+assert.equal(webWasmPapiPerformanceEvidence.details.platforms.wechat.metrics.elapsedMsObserved, true);
 assert.equal(webWasmPapiPerformanceEvidence.details.platforms.douyin.runtimeBackend, "douyin-jsvm");
 assert.equal(webWasmPapiPerformanceEvidence.details.platforms.douyin.requiredSmoke.op, "papi.node.get");
 assert.equal(webWasmPapiPerformanceEvidence.details.platforms.douyin.requiredSmoke.target, "BasketballController");
 assert.equal(webWasmPapiPerformanceEvidence.details.platforms.douyin.metrics.elapsedMsFieldInstrumented, true);
+assert.equal(
+  typeof webWasmPapiPerformanceEvidence.details.runtimeObservationClosed,
+  "boolean",
+  "final report must expose whether both mini-game web-wasm-cpp runtime samples were observed.",
+);
+assert.ok(
+  report.computedFinalClosureReadiness.gates.webWasmPapiRuntimeEvidence,
+  "final closure readiness must contain a dedicated web-wasm-cpp runtime evidence gate.",
+);
+assert.equal(
+  report.computedFinalClosureReadiness.gates.webWasmPapiRuntimeEvidence.id,
+  "web-wasm-papi-runtime-evidence",
+);
+assert.equal(report.computedFinalClosureReadiness.gates.webWasmPapiRuntimeEvidence.closed, false);
+assert.deepEqual(report.computedFinalClosureReadiness.gates.webWasmPapiRuntimeEvidence.blocking, ["douyin"]);
+assert.ok(report.computedFinalClosureReadiness.blockingEvidence.includes("web-wasm-papi-runtime-evidence"));
+assert.ok(report.conclusion.finalEvidenceBlockers.includes("web-wasm-papi-runtime-evidence"));
+assert.ok(report.conclusion.finalBlockers.includes("web-wasm-papi-runtime-evidence"));
 
 assert.ok(report.nativeRuntimeBuildToolchainReport, "final report must include nativeRuntimeBuildToolchainReport.");
 assert.equal(report.nativeRuntimeBuildToolchainReport.schemaVersion, 1);

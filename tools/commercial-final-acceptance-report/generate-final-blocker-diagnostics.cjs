@@ -84,6 +84,8 @@ function createBlocker(finalReport, id) {
       return createImplementationBlocker(finalReport);
     case "native-v8-target-evidence":
       return createV8TargetBlocker(finalReport);
+    case "web-wasm-papi-runtime-evidence":
+      return createWebWasmPapiRuntimeEvidenceBlocker(finalReport);
     case "native-jsc-target-evidence":
       return createJscTargetBlocker(finalReport);
     case "native-target-platform-evidence":
@@ -97,6 +99,37 @@ function createBlocker(finalReport, id) {
         nextCommands: ["npm run test:commercial-final-acceptance-report"],
       };
   }
+}
+
+function createWebWasmPapiRuntimeEvidenceBlocker(finalReport) {
+  const evidence = (finalReport.sourceEvidenceChecks || [])
+    .find(item => item.id === "web-wasm-papi-performance-report");
+  const details = evidence?.details || {};
+  const missingPlatforms = Array.isArray(details.missingRuntimeObservationPlatforms)
+    ? details.missingRuntimeObservationPlatforms
+    : [];
+  const missingText = missingPlatforms.length > 0 ? missingPlatforms.join("、") : "未知平台";
+  return {
+    id: "web-wasm-papi-runtime-evidence",
+    closed: details.runtimeObservationClosed === true,
+    reason: "微信/抖音小游戏 web-wasm-cpp PAPI 热路径缺少完整 runtime observation，不能只用静态 instrumentation 作为最终商业运行证据。",
+    resolvedEvidence: [
+      `dispatcherBackend=${details.dispatcherBackend || "-"}`,
+      `微信 elapsedMsObserved=${details.platforms?.wechat?.metrics?.elapsedMsObserved === true}`,
+      `抖音 elapsedMsObserved=${details.platforms?.douyin?.metrics?.elapsedMsObserved === true}`,
+    ],
+    missingEvidence: [
+      `缺少小游戏 runtime 热路径样本：${missingText}`,
+      "每个平台必须从真实小游戏运行日志采集 `papi-smoke-passed`，且 detail.status=passed、detail.elapsedMs 为非负数、requiredSmoke.op=papi.node.get、target=BasketballController、dispatcherBackend=web-wasm-cpp。",
+      "该证据用于证明 TS -> 宿主 JSVM -> Web/WASM C++ Dispatcher -> Godot WebGL direct 的热路径在微信和抖音运行时都真实执行过；静态包检查和 elapsedMs instrumentation 不能替代 runtime observation。",
+    ],
+    nextCommands: [
+      "npm run test:wechat-devtools-runtime-log",
+      "npm run test:douyin-renderer-runtime-evidence-final",
+      "npm run test:web-wasm-papi-performance-report",
+      "npm run test:commercial-final-acceptance-report",
+    ],
+  };
 }
 
 function createImplementationBlocker(finalReport) {

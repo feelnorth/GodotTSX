@@ -41,6 +41,10 @@ const requiredHighPerformanceGates = [
     script: "test:web-wasm-papi-performance-report",
     evidence: "web-wasm-cpp PAPI 性能报告：微信/抖音、wechat-jsvm、douyin-jsvm、elapsedMs",
   },
+  {
+    script: "test:web-wasm-papi-performance-report",
+    evidence: "runtime-observed papi-smoke-passed",
+  },
 ];
 
 assert.match(finalGoal, /TS -> Native JS Runtime -> C\+\+ Godot PAPI Dispatcher -> Godot/);

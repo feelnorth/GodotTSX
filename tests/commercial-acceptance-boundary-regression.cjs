@@ -34,6 +34,7 @@ const boundaryJsonText = fs.readFileSync(path.join(root, jsonPath), "utf8");
 const markdown = fs.readFileSync(path.join(root, markdownPath), "utf8");
 const v8TargetEvidenceReport = readJson(".generated-checks/native-v8-target-evidence/native-v8-target-evidence-report.json");
 const expectedEvidenceBlockers = [
+  "web-wasm-papi-runtime-evidence",
   ...(v8TargetEvidenceReport.finalV8TargetEvidenceClosed ? [] : ["native-v8-target-evidence"]),
   "native-jsc-target-evidence",
   "native-target-platform-evidence",
@@ -227,6 +228,9 @@ assert.deepEqual(
 );
 assert.match(markdown, /ios-device-validation-required/);
 assert.match(markdown, /macos-runner-validation-required/);
+assert.match(markdown, /web-wasm-papi-runtime-evidence/);
+assert.match(markdown, /papi-smoke-passed/);
+assert.match(markdown, /dispatcherBackend=web-wasm-cpp/);
 assert.match(markdown, /native-jsc-target-evidence/);
 assert.match(markdown, /native-target-platform-evidence/);
 assert.doesNotMatch(markdown, /v8-backend-implementation-required/);
@@ -279,6 +283,13 @@ for (const blocker of expectedEvidenceBlockers) {
     `required final closure evidence must name ${blocker}.`,
   );
 }
+const webWasmPapiRuntimeEvidenceRequirement = boundary.claimPolicy.requiredFinalClosureEvidence.find(
+  item => item.includes("web-wasm-papi-runtime-evidence"),
+);
+assert.ok(webWasmPapiRuntimeEvidenceRequirement, "required final closure evidence must include web-wasm-cpp runtime observation.");
+assert.match(webWasmPapiRuntimeEvidenceRequirement, /runtime-observed/);
+assert.match(webWasmPapiRuntimeEvidenceRequirement, /papi-smoke-passed/);
+assert.match(webWasmPapiRuntimeEvidenceRequirement, /dispatcherBackend=web-wasm-cpp/);
 if (v8TargetEvidenceReport.finalV8TargetEvidenceClosed) {
   assert.ok(
     !boundary.claimPolicy.requiredFinalClosureEvidence.some(item => item.includes("native-v8-target-evidence")),

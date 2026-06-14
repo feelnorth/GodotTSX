@@ -26,6 +26,7 @@ const nativeRuntimeBackendImplementationEvidenceText = nativeV8TargetEvidenceClo
   ? "QuickJS-ng、V8 和 JavaScriptCore 均具备真实 NativeJsRuntimeBackend 适配类、selector 接入和 no-fallback 实现门禁；V8 Windows/Android 目标证据已闭合；JavaScriptCore 商业可选仍需 iOS/macOS 目标运行证据。"
   : "QuickJS-ng、V8 和 JavaScriptCore 均具备真实 NativeJsRuntimeBackend 适配类、selector 接入和 no-fallback 实现门禁；V8 实现存在，Windows V8 目标证据已单独闭合，但 Android V8 目标证据当前未闭合；JavaScriptCore 商业可选仍需 iOS/macOS 目标运行证据。";
 const FINAL_COMMERCIAL_EVIDENCE_BLOCKERS = Object.freeze([
+  "web-wasm-papi-runtime-evidence",
   ...(nativeV8TargetEvidenceClosed ? [] : ["native-v8-target-evidence"]),
   "native-jsc-target-evidence",
   "native-target-platform-evidence",
@@ -203,7 +204,7 @@ const boundary = {
     {
       script: "test:web-wasm-papi-performance-report",
       scope: "web-wasm-cpp PAPI 性能报告",
-      evidence: "web-wasm-cpp PAPI 性能报告：微信/抖音、wechat-jsvm、douyin-jsvm、elapsedMs；该报告证明小游戏包热路径与耗时 instrumentation，不替代真机 FPS、内存或 Puerts 同机对比。",
+      evidence: "web-wasm-cpp PAPI 性能报告：微信/抖音、wechat-jsvm、douyin-jsvm、elapsedMs；该报告证明小游戏包热路径与耗时 instrumentation，并要求最终闭合时微信/抖音都具备 runtime-observed papi-smoke-passed 样本；不替代真机 FPS、内存或 Puerts 同机对比。",
     },
     {
       script: "test:native-v8-target-evidence",
@@ -299,6 +300,7 @@ const boundary = {
     canClaimCurrentCommercialBaseline: true,
     canClaimFinalFullPlatformCommercialClosure: false,
     requiredFinalClosureEvidence: [
+      "web-wasm-papi-runtime-evidence：微信/抖音都必须提供 runtime-observed `papi-smoke-passed` web-wasm-cpp PAPI smoke 样本，证明 papi.node.get 经由 dispatcherBackend=web-wasm-cpp 访问 BasketballController 且 elapsedMs 为非负数",
       ...(nativeV8TargetEvidenceClosed ? [] : ["native-v8-target-evidence：Android V8 目标运行证据闭合，并复验 Windows/Android V8 聚合报告"]),
       "native-jsc-target-evidence：iOS/macOS JavaScriptCore 目标运行证据闭合，必须证明 dispatcherBackend=native-cpp、TS dispatch smoke 和 PAPI dispatch smoke",
       "native-target-platform-evidence：iOS/macOS quickjs-ng 原生目标平台证据闭合，必须证明 dispatcherBackend=native-cpp、TS dispatch smoke 和 PAPI dispatch smoke",
