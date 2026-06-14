@@ -4,6 +4,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const childProcess = require("node:child_process");
+const { withUtf8Bom } = require("./utf8-bom.cjs");
 
 const root = path.resolve(__dirname, "..", "..");
 const evidenceChecklistPath = path.join(root, "docs", "project", "commercial-final-evidence-package-checklist.json");
@@ -391,7 +392,7 @@ function resolveMaybeRelative(inputPath) {
 function writeReport(report) {
   fs.mkdirSync(outputDir, { recursive: true });
   fs.writeFileSync(outputJsonPath, `${JSON.stringify(report, null, 2)}\n`, "utf8");
-  fs.writeFileSync(outputMarkdownPath, renderMarkdown(report), "utf8");
+  fs.writeFileSync(outputMarkdownPath, withUtf8Bom(renderMarkdown(report)), "utf8");
 }
 
 function renderMarkdown(report) {

@@ -64,7 +64,15 @@ func _init() -> void:
 		quit(1)
 		return
 
-	var output_path := "user://jsbradge_template_validation.ts"
+	var output_path := OS.get_environment("JSBRADGE_SCRIPT_TEMPLATE_OUTPUT_PATH")
+	if output_path == "":
+		output_path = ProjectSettings.globalize_path("res://../.generated-checks/godot-script-template-validation/jsbradge_template_validation.ts")
+	var output_dir := output_path.get_base_dir()
+	var dir_error := DirAccess.make_dir_recursive_absolute(output_dir)
+	if dir_error != OK:
+		printerr("jsbradge_template_output_dir_failed:%s" % dir_error)
+		quit(1)
+		return
 	var save_error := ResourceSaver.save(script, output_path)
 	if save_error != OK:
 		printerr("jsbradge_template_save_failed:%s" % save_error)

@@ -26,8 +26,17 @@ function existsOrCommand(candidate) {
 const godot = candidates.find(existsOrCommand);
 assert.ok(godot, "Godot executable not found. Set GODOT_BIN or GODOT4_BIN.");
 
+const logDir = path.join(root, ".generated-checks", "godot-headless-logs");
+fs.mkdirSync(logDir, { recursive: true });
+const logPath = path.join(logDir, "jsbradge-script-template.log");
+const outputDir = path.join(root, ".generated-checks", "godot-script-template-validation");
+fs.mkdirSync(outputDir, { recursive: true });
+const templateOutputPath = path.join(outputDir, `jsbradge_template_validation_${process.pid}.ts`);
+
 const result = spawnSync(godot, [
   "--headless",
+  "--log-file",
+  logPath,
   "--path",
   projectPath,
   "--script",
@@ -39,6 +48,10 @@ const result = spawnSync(godot, [
   encoding: "utf8",
   timeout: 120000,
   windowsHide: true,
+  env: {
+    ...process.env,
+    JSBRADGE_SCRIPT_TEMPLATE_OUTPUT_PATH: templateOutputPath,
+  },
 });
 
 if (result.stdout) process.stdout.write(result.stdout);

@@ -1,4 +1,4 @@
-# JsBradge 最终商业级目标
+﻿# JsBradge 最终商业级目标
 
 本文档重置当前项目的最终商业目标。后续所有阶段说明、自动门禁、人工验收通知和提交说明都以本文档、`docs/project/final-commercial-acceptance-index.md`、`docs/project/commercial-acceptance-boundary.json` 以及 `.generated-checks/commercial-final-acceptance/commercial-final-acceptance-report.json` 为准。
 

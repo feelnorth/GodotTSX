@@ -3,6 +3,7 @@
 
 const fs = require("node:fs");
 const path = require("node:path");
+const { withUtf8Bom } = require("./utf8-bom.cjs");
 
 const root = path.resolve(__dirname, "..", "..");
 const generatedBy = "tools/commercial-final-acceptance-report/generate-apple-target-evidence-runner.cjs";
@@ -24,7 +25,7 @@ function main() {
 
     const outputs = {
       [files.json]: `${JSON.stringify(model, null, 2)}\n`,
-      [files.markdown]: renderMarkdown(model),
+      [files.markdown]: withUtf8Bom(renderMarkdown(model)),
       [files.shell]: renderShell(model),
       [files.envExample]: renderEnvExample(model),
     };

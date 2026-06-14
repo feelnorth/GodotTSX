@@ -6,6 +6,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { renderTsDispatchSmokeRequirement } = require("./ts-dispatch-smoke-contract.cjs");
 const { renderPapiDispatchSmokeRequirement } = require("./papi-dispatch-smoke-contract.cjs");
+const { withUtf8Bom } = require("./utf8-bom.cjs");
 
 const root = path.resolve(__dirname, "..", "..");
 const finalReportGenerator = path.join(root, "tools", "commercial-final-acceptance-report", "generate-commercial-final-acceptance-report.cjs");
@@ -24,7 +25,7 @@ function main() {
     const finalReport = readJson(finalReportJsonPath);
     const diagnostics = createDiagnostics(finalReport);
     const json = `${JSON.stringify(diagnostics, null, 2)}\n`;
-    const markdown = renderMarkdown(diagnostics);
+    const markdown = withUtf8Bom(renderMarkdown(diagnostics));
 
     if (process.argv.includes("--check")) {
       assertFresh(outputJsonPath, json);

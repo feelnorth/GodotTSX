@@ -63,6 +63,22 @@ assert.deepEqual(summarizeAdbDeviceState({
   recommendation: "连接 Android 设备，开启 USB 调试并完成授权后重新运行 V8 Android target evidence 采集。",
 });
 
+assert.deepEqual(
+  summarizeAdbDeviceState({
+    ok: true,
+    stdout: "List of devices attached\n\n",
+    stderr: "* daemon not running; starting now at tcp:5037\n* daemon started successfully\n",
+    command: "adb",
+  }),
+  summarizeAdbDeviceState({
+    ok: true,
+    stdout: "List of devices attached\n\n",
+    stderr: "",
+    command: "adb",
+  }),
+  "adb daemon 启动日志不能污染成功状态的证据 JSON，否则 --check 会不稳定。",
+);
+
 assert.deepEqual(summarizeAdbDeviceState({
   ok: true,
   stdout: "List of devices attached\nR58M1234567\tunauthorized\n",

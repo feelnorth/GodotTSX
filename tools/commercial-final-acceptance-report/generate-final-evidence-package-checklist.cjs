@@ -9,6 +9,7 @@ const {
   renderMacosJscTargetRunnerRequirement,
   renderMacosNativeTargetRunnerRequirement,
 } = require("./macos-target-runner-contract.cjs");
+const { withUtf8Bom } = require("./utf8-bom.cjs");
 
 const root = path.resolve(__dirname, "..", "..");
 const outputJsonPath = path.join(root, "docs", "project", "commercial-final-evidence-package-checklist.json");
@@ -16,7 +17,7 @@ const outputMarkdownPath = path.join(root, "docs", "project", "commercial-final-
 
 const checklist = addSourceAuditRequirements(createChecklist());
 const json = `${JSON.stringify(checklist, null, 2)}\n`;
-const markdown = renderMarkdown(checklist);
+const markdown = withUtf8Bom(renderMarkdown(checklist));
 
 if (process.argv.includes("--check")) {
   assertFresh(outputJsonPath, json);

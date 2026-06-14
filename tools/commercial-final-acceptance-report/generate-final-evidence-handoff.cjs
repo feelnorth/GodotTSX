@@ -4,6 +4,7 @@
 const childProcess = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
+const { withUtf8Bom } = require("./utf8-bom.cjs");
 
 const root = path.resolve(__dirname, "..", "..");
 const bootstrapGenerator = path.join(root, "tools", "commercial-final-acceptance-report", "bootstrap-final-evidence-env.cjs");
@@ -32,7 +33,7 @@ function main() {
     const nextActions = readJson(nextActionsPath);
     const handoff = createHandoff(diagnostics, checklist, bootstrap, preflight, nextActions);
     const json = `${JSON.stringify(handoff, null, 2)}\n`;
-    const markdown = renderMarkdown(handoff);
+    const markdown = withUtf8Bom(renderMarkdown(handoff));
 
     if (process.argv.includes("--check")) {
       assertFresh(outputJsonPath, json);

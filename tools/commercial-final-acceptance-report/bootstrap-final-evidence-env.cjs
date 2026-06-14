@@ -46,10 +46,10 @@ function main() {
     const report = createReport();
     const nextActions = createNextActions(report);
     const json = `${JSON.stringify(report, null, 2)}\n`;
-    const markdown = renderMarkdown(report);
+    const markdown = withUtf8Bom(renderMarkdown(report));
     const powershell = renderPowerShell(report);
     const nextActionsJson = `${JSON.stringify(nextActions, null, 2)}\n`;
-    const nextActionsMarkdown = renderNextActionsMarkdown(nextActions);
+    const nextActionsMarkdown = withUtf8Bom(renderNextActionsMarkdown(nextActions));
     const nextActionsPowerShell = renderNextActionsPowerShell(nextActions, report);
     const powershellFile = withUtf8Bom(powershell);
     const nextActionsPowerShellFile = withUtf8Bom(nextActionsPowerShell);
@@ -1240,7 +1240,7 @@ function renderEvidenceIntakeScaffoldFiles(scaffold) {
   return scaffold.groups.flatMap(group => [
     {
       path: group.readmePath,
-      content: renderEvidenceIntakeReadme(group),
+      content: withUtf8Bom(renderEvidenceIntakeReadme(group)),
     },
     {
       path: group.manifestPath,

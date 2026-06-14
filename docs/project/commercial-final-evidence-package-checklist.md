@@ -1,4 +1,4 @@
-# 最终商业证据包清单
+﻿# 最终商业证据包清单
 
 > 本文档由 `tools/commercial-final-acceptance-report/generate-final-evidence-package-checklist.cjs` 生成。
 > 它只定义完整最终商业级闭合需要提交和验证的证据包，不表示当前已经闭合。

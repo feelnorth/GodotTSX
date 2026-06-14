@@ -5,6 +5,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { FINAL_COMMERCIAL_BLOCKERS } = require("../../mini-game-host/shared-sdk/commercial-manifest.js");
 const { renderPapiDispatchSmokeRequirement } = require("../commercial-final-acceptance-report/papi-dispatch-smoke-contract.cjs");
+const { withUtf8Bom } = require("../commercial-final-acceptance-report/utf8-bom.cjs");
 
 const root = path.resolve(__dirname, "..", "..");
 const jsonPath = path.join(root, "docs", "project", "commercial-acceptance-boundary.json");
@@ -370,7 +371,7 @@ function renderMarkdown(model) {
 }
 
 const json = `${JSON.stringify(boundary, null, 2)}\n`;
-const markdown = renderMarkdown(boundary);
+const markdown = withUtf8Bom(renderMarkdown(boundary));
 
 if (process.argv.includes("--check")) {
   assertFresh(jsonPath, json);

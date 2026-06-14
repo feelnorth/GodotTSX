@@ -51,7 +51,7 @@ function summarizeAdbDeviceState(result) {
     offlineDevices,
     otherDevices,
     rawOutput,
-    error: result.stderr || "",
+    error: "",
     recommendation: createRecommendation({ authorizedDevices, unauthorizedDevices, offlineDevices, otherDevices }),
   };
 }

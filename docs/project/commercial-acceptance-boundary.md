@@ -1,4 +1,4 @@
-# 商业验收边界清单
+﻿# 商业验收边界清单
 
 > 本文档由 `tools/commercial-acceptance-boundary/generate-commercial-acceptance-boundary.cjs` 生成。
 

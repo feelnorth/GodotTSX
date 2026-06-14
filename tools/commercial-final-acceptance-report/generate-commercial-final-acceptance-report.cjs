@@ -10,6 +10,7 @@ const {
   FINAL_COMMERCIAL_BLOCKERS,
   validateCommercialManifest,
 } = require("../../mini-game-host/shared-sdk/commercial-manifest.js");
+const { withUtf8Bom } = require("./utf8-bom.cjs");
 
 const root = path.resolve(__dirname, "..", "..");
 const boundaryPath = "docs/project/commercial-acceptance-boundary.json";
@@ -64,7 +65,7 @@ async function main() {
     nativeTargetPlatformEvidenceReport,
   );
   const json = `${JSON.stringify(report, null, 2)}\n`;
-  const markdown = renderMarkdown(report);
+  const markdown = withUtf8Bom(renderMarkdown(report));
 
   if (process.argv.includes("--check")) {
     assertFresh(outputJsonPath, json);

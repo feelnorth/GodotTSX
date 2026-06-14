@@ -23,6 +23,30 @@ for (const relativePath of [
   assert.match(source, /godot-js-bridge-demo/, `${relativePath} must lock the shared Godot project workspace.`);
 }
 
+for (const relativePath of [
+  "tests/run-godot-jsbradge-script-template-validation.cjs",
+]) {
+  const source = fs.readFileSync(path.join(root, relativePath), "utf8");
+  assert.match(source, /--log-file/, `${relativePath} must use an explicit Godot log file instead of shared user://logs.`);
+  assert.match(source, /\.generated-checks/, `${relativePath} must keep Godot logs inside repo-local generated checks.`);
+  assert.match(source, /JSBRADGE_SCRIPT_TEMPLATE_OUTPUT_PATH/, `${relativePath} must pass a repo-local script template output path.`);
+}
+
+const scriptTemplateValidation = fs.readFileSync(
+  path.join(root, "godot-js-bridge-demo", "tests", "headless_jsbradge_script_template_validation.gd"),
+  "utf8",
+);
+assert.doesNotMatch(
+  scriptTemplateValidation,
+  /user:\/\/jsbradge_template_validation\.ts/,
+  "script template validation must not write a fixed shared user:// file.",
+);
+assert.match(
+  scriptTemplateValidation,
+  /JSBRADGE_SCRIPT_TEMPLATE_OUTPUT_PATH/,
+  "script template validation must read its output path from the runner environment.",
+);
+
 const helper = fs.readFileSync(helperPath, "utf8");
 assert.match(helper, /fs\.mkdirSync\(lockPath/);
 assert.match(helper, /fs\.rmSync\(lockPath/);

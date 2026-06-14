@@ -25,8 +25,18 @@ const checkedFiles = [
     "docs/project/commercial-acceptance-boundary.md",
     ".generated-checks/commercial-final-acceptance/commercial-final-acceptance-report.json",
     ".generated-checks/commercial-final-acceptance/commercial-final-acceptance-report.md",
+    ".generated-checks/commercial-final-acceptance/commercial-final-blocker-diagnostics.json",
+    ".generated-checks/commercial-final-acceptance/commercial-final-blocker-diagnostics.md",
+    ".generated-checks/commercial-final-acceptance/final-evidence-bootstrap.json",
+    ".generated-checks/commercial-final-acceptance/final-evidence-bootstrap.md",
+    ".generated-checks/commercial-final-acceptance/final-evidence-env.ps1",
     ".generated-checks/commercial-final-acceptance/final-evidence-handoff.json",
     ".generated-checks/commercial-final-acceptance/final-evidence-handoff.md",
+    ".generated-checks/commercial-final-acceptance/final-evidence-next-actions.json",
+    ".generated-checks/commercial-final-acceptance/final-evidence-next-actions.md",
+    ".generated-checks/commercial-final-acceptance/final-evidence-next-actions.ps1",
+    ".generated-checks/commercial-final-acceptance/final-evidence-preflight.json",
+    ".generated-checks/commercial-final-acceptance/final-evidence-preflight.md",
     ".generated-checks/commercial-final-acceptance/apple-target-evidence-runner.json",
     ".generated-checks/commercial-final-acceptance/apple-target-evidence-runner.md",
     ".generated-checks/commercial-final-acceptance/apple-target-evidence-runner.sh",
@@ -44,6 +54,51 @@ const checkedFiles = [
     ...listTestSources(),
 ];
 
+const requiredGeneratedCommercialAcceptanceFiles = [
+    ".generated-checks/commercial-final-acceptance/commercial-final-acceptance-report.json",
+    ".generated-checks/commercial-final-acceptance/commercial-final-acceptance-report.md",
+    ".generated-checks/commercial-final-acceptance/commercial-final-blocker-diagnostics.json",
+    ".generated-checks/commercial-final-acceptance/commercial-final-blocker-diagnostics.md",
+    ".generated-checks/commercial-final-acceptance/final-evidence-bootstrap.json",
+    ".generated-checks/commercial-final-acceptance/final-evidence-bootstrap.md",
+    ".generated-checks/commercial-final-acceptance/final-evidence-env.ps1",
+    ".generated-checks/commercial-final-acceptance/final-evidence-handoff.json",
+    ".generated-checks/commercial-final-acceptance/final-evidence-handoff.md",
+    ".generated-checks/commercial-final-acceptance/final-evidence-next-actions.json",
+    ".generated-checks/commercial-final-acceptance/final-evidence-next-actions.md",
+    ".generated-checks/commercial-final-acceptance/final-evidence-next-actions.ps1",
+    ".generated-checks/commercial-final-acceptance/final-evidence-preflight.json",
+    ".generated-checks/commercial-final-acceptance/final-evidence-preflight.md",
+    ".generated-checks/commercial-final-acceptance/apple-target-evidence-runner.json",
+    ".generated-checks/commercial-final-acceptance/apple-target-evidence-runner.md",
+    ".generated-checks/commercial-final-acceptance/apple-target-evidence-runner.sh",
+    ".generated-checks/commercial-final-acceptance/apple-target-evidence-runner.env.example",
+];
+
+for (const relativePath of requiredGeneratedCommercialAcceptanceFiles) {
+    assert.ok(
+        checkedFiles.includes(relativePath),
+        `${relativePath} 必须纳入中文可读性门禁，不能留下未覆盖的最终商业生成物。`,
+    );
+}
+
+const windowsDefaultReadableFiles = [
+    "docs/project/final-commercial-goal.md",
+    "docs/project/commercial-acceptance-boundary.md",
+    "docs/project/commercial-final-evidence-package-checklist.md",
+    "docs/project/commercial-final-evidence-runbook.md",
+    "docs/superpowers/plans/2026-06-12-final-commercial-grade-closure.md",
+    ".generated-checks/commercial-final-acceptance/commercial-final-acceptance-report.md",
+    ".generated-checks/commercial-final-acceptance/commercial-final-blocker-diagnostics.md",
+    ".generated-checks/commercial-final-acceptance/final-evidence-bootstrap.md",
+    ".generated-checks/commercial-final-acceptance/final-evidence-env.ps1",
+    ".generated-checks/commercial-final-acceptance/final-evidence-next-actions.md",
+    ".generated-checks/commercial-final-acceptance/final-evidence-next-actions.ps1",
+    ".generated-checks/commercial-final-acceptance/final-evidence-preflight.md",
+    ".generated-checks/commercial-final-acceptance/final-evidence-handoff.md",
+    ".generated-checks/commercial-final-acceptance/apple-target-evidence-runner.md",
+];
+
 const mojibakePattern = createVisibleMojibakePattern();
 const replacementQuestionMarkPattern = /\?{3,}/;
 for (const relativePath of checkedFiles) {
@@ -57,6 +112,12 @@ for (const relativePath of checkedFiles) {
         content,
         replacementQuestionMarkPattern,
         `${relativePath} 不能包含连续问号占位；请保持中文文档和测试源码可读。`,
+    );
+}
+for (const relativePath of windowsDefaultReadableFiles) {
+    assertUtf8Bom(
+        relativePath,
+        `${relativePath} 必须带 UTF-8 BOM，保证 Windows PowerShell 5.1 默认读取时中文不乱码。`,
     );
 }
 
@@ -131,6 +192,13 @@ function readJson(relativePath) {
 
 function readText(relativePath) {
     return fs.readFileSync(path.join(root, relativePath), "utf8");
+}
+
+function assertUtf8Bom(relativePath, message) {
+    const buffer = fs.readFileSync(path.join(root, relativePath));
+    assert.equal(buffer[0], 0xef, message);
+    assert.equal(buffer[1], 0xbb, message);
+    assert.equal(buffer[2], 0xbf, message);
 }
 
 function listTestSources() {
