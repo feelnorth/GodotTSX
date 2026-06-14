@@ -286,6 +286,12 @@ assert.doesNotMatch(noDeviceDiagnosticMarkdown, mojibakePattern);
 const x86NativeBridgeAdb = path.join(tmpRoot, "fake-adb-x86-native-bridge.cjs");
 const x86NativeBridgeOutputDir = path.join(tmpRoot, "x86-native-bridge-evidence");
 fs.writeFileSync(x86NativeBridgeAdb, fakeAdbX86NativeBridgeSource(), "utf8");
+fs.mkdirSync(x86NativeBridgeOutputDir, { recursive: true });
+writeJsonFile(path.join(x86NativeBridgeOutputDir, "android.json"), {
+  schemaVersion: 1,
+  platform: "android",
+  stale: true,
+});
 const x86NativeBridgeResult = childProcess.spawnSync(process.execPath, [
   runner,
   "--project", project,
@@ -305,6 +311,11 @@ assert.notEqual(x86NativeBridgeResult.status, 0, "runner must reject x86_64 nati
 assert.match(x86NativeBridgeOutput, /android_v8_target_requires_real_arm64_device/);
 assert.match(x86NativeBridgeOutput, /primaryAbi=x86_64/);
 assert.match(x86NativeBridgeOutput, /nativeBridge=libnb\.so/);
+assert.equal(
+  fs.existsSync(path.join(x86NativeBridgeOutputDir, "android.json")),
+  false,
+  "runner must remove stale android.json when the selected device cannot produce Android V8 target evidence.",
+);
 const x86NativeBridgeDiagnostic = readJsonFrom(path.join(x86NativeBridgeOutputDir, "_diagnostics", "android-v8-device-abi-diagnostics.json"));
 assert.equal(x86NativeBridgeDiagnostic.reason, "android_v8_target_requires_real_arm64_device");
 assert.equal(x86NativeBridgeDiagnostic.deviceAbi.primaryAbi, "x86_64");
@@ -730,6 +741,10 @@ function readJson(relativePath) {
 
 function readJsonFrom(filePath) {
   return JSON.parse(fs.readFileSync(filePath, "utf8"));
+}
+
+function writeJsonFile(filePath, value) {
+  fs.writeFileSync(filePath, `${JSON.stringify(value, null, 2)}\n`, "utf8");
 }
 
 function sha256File(filePath) {

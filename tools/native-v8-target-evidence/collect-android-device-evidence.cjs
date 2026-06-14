@@ -205,6 +205,7 @@ function createAdbDeviceStateException(code, state) {
 
 function writeAndroidDeviceDiagnostics({ outputDir, reason, adbCommand, adbPrefixArgs, serial, adbDeviceState }) {
   const diagnosticsDir = path.join(outputDir, "_diagnostics");
+  discardStaleAndroidEvidence(outputDir);
   const report = {
     schemaVersion: 1,
     generatedBy: "tools/native-v8-target-evidence/collect-android-device-evidence.cjs",
@@ -283,6 +284,7 @@ function runAdbGetprop(adbCommand, adbPrefixArgs, serial, property) {
 function writeAndroidDeviceAbiDiagnostics({ outputDir, serial, deviceAbi }) {
   const diagnosticsDir = path.join(outputDir, "_diagnostics");
   const nativeBridge = String(deviceAbi.nativeBridge || "").trim();
+  discardStaleAndroidEvidence(outputDir);
   const report = {
     schemaVersion: 1,
     generatedBy: "tools/native-v8-target-evidence/collect-android-device-evidence.cjs",
@@ -446,6 +448,7 @@ function hasMountedPrimaryStorage(text) {
 
 function writeAndroidStorageDiagnostics({ outputDir, serial, attempts, delayMs, timeoutMs, lastState }) {
   const diagnosticsDir = path.join(outputDir, "_diagnostics");
+  discardStaleAndroidEvidence(outputDir);
   const report = {
     schemaVersion: 1,
     generatedBy: "tools/native-v8-target-evidence/collect-android-device-evidence.cjs",
@@ -757,6 +760,10 @@ function sha256File(filePath) {
 
 function sha256Buffer(buffer) {
   return crypto.createHash("sha256").update(buffer).digest("hex");
+}
+
+function discardStaleAndroidEvidence(outputDir) {
+  fs.rmSync(path.join(outputDir, "android.json"), { force: true });
 }
 
 function parsePositiveInteger(value, defaultValue) {
