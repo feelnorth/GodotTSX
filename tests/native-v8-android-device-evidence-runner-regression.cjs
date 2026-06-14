@@ -283,6 +283,33 @@ assert.match(noDeviceDiagnosticMarkdown, /建议: 连接 Android 设备/);
 assert.match(noDeviceDiagnosticMarkdown, /npm run collect:native-v8-android-device-evidence/);
 assert.doesNotMatch(noDeviceDiagnosticMarkdown, mojibakePattern);
 
+const x86NativeBridgeAdb = path.join(tmpRoot, "fake-adb-x86-native-bridge.cjs");
+const x86NativeBridgeOutputDir = path.join(tmpRoot, "x86-native-bridge-evidence");
+fs.writeFileSync(x86NativeBridgeAdb, fakeAdbX86NativeBridgeSource(), "utf8");
+const x86NativeBridgeResult = childProcess.spawnSync(process.execPath, [
+  runner,
+  "--project", project,
+  "--adb", process.execPath,
+  "--adb-arg", x86NativeBridgeAdb,
+  "--v8-include-dir", includeDir,
+  "--v8-lib-dir", androidLibDir,
+  "--v8-libs", "v8_monolith",
+  "--output-dir", x86NativeBridgeOutputDir,
+  "--package", "org.godotengine.jsbradge",
+], {
+  cwd: root,
+  encoding: "utf8",
+});
+const x86NativeBridgeOutput = `${x86NativeBridgeResult.stdout}\n${x86NativeBridgeResult.stderr}`;
+assert.notEqual(x86NativeBridgeResult.status, 0, "runner must reject x86_64 native-bridge devices for Android arm64 V8 target evidence.");
+assert.match(x86NativeBridgeOutput, /android_v8_target_requires_real_arm64_device/);
+assert.match(x86NativeBridgeOutput, /primaryAbi=x86_64/);
+assert.match(x86NativeBridgeOutput, /nativeBridge=libnb\.so/);
+const x86NativeBridgeDiagnostic = readJsonFrom(path.join(x86NativeBridgeOutputDir, "_diagnostics", "android-v8-device-abi-diagnostics.json"));
+assert.equal(x86NativeBridgeDiagnostic.reason, "android_v8_target_requires_real_arm64_device");
+assert.equal(x86NativeBridgeDiagnostic.deviceAbi.primaryAbi, "x86_64");
+assert.equal(x86NativeBridgeDiagnostic.deviceAbi.nativeBridge, "libnb.so");
+
 const invalidApkProject = path.join(tmpRoot, "invalid-apk-project");
 const invalidApk = path.join(invalidApkProject, "build", "android-embedded-js", "JsBradge.apk");
 const invalidRuntimeArtifact = path.join(invalidApkProject, "addons", "jsbradge_runtime", "bin", "android", "release", "arm64", "libjsbradge_runtime.so");
@@ -346,6 +373,13 @@ if (args[0] === "devices") {
 if (args[0] === "-s") {
   args.splice(0, 2);
 }
+if (args[0] === "shell" && args[1] === "getprop") {
+  if (args[2] === "ro.product.cpu.abi") console.log("arm64-v8a");
+  else if (args[2] === "ro.product.cpu.abilist") console.log("arm64-v8a,armeabi-v7a,armeabi");
+  else if (args[2] === "ro.dalvik.vm.native.bridge") console.log("");
+  else console.log("");
+  process.exit(0);
+}
 if (args[0] === "shell" && args[1] === "dumpsys" && args[2] === "mount") {
   console.log("VolumeInfo{emulated;0}: type=EMULATED diskId=null partGuid=null mountFlags=PRIMARY|VISIBLE mountUserId=0 state=MOUNTED");
   console.log("Primary storage UUID: null");
@@ -358,8 +392,17 @@ if (args[0] === "install" && args[1] === "-r") {
 if (args[0] === "logcat" && args[1] === "-c") {
   process.exit(0);
 }
-if (args[0] === "shell" && args[1] === "monkey") {
-  console.log("Events injected: 1");
+if (args[0] === "shell" && args[1] === "cmd" && args[2] === "package" && args[3] === "resolve-activity") {
+  console.log("priority=0 preferredOrder=0 match=0x108000 specificIndex=-1 isDefault=true");
+  console.log("org.godotengine.jsbradge/com.godot.game.GodotAppLauncher");
+  process.exit(0);
+}
+if (args[0] === "shell" && args[1] === "am" && args[2] === "start") {
+  if (!args.includes("org.godotengine.jsbradge/com.godot.game.GodotAppLauncher")) {
+    console.error("missing_launcher_component:" + args.join(" "));
+    process.exit(3);
+  }
+  console.log("Starting: Intent { cmp=org.godotengine.jsbradge/com.godot.game.GodotAppLauncher }");
   process.exit(0);
 }
 if (args[0] === "logcat" && args[1] === "-d") {
@@ -383,6 +426,29 @@ process.exit(2);
 `;
 }
 
+function fakeAdbX86NativeBridgeSource() {
+  return `#!/usr/bin/env node
+"use strict";
+const args = process.argv.slice(2);
+if (args[0] === "devices") {
+  console.log("List of devices attached\\nfixture-device\\tdevice\\n");
+  process.exit(0);
+}
+if (args[0] === "-s") {
+  args.splice(0, 2);
+}
+if (args[0] === "shell" && args[1] === "getprop") {
+  if (args[2] === "ro.product.cpu.abi") console.log("x86_64");
+  else if (args[2] === "ro.product.cpu.abilist") console.log("x86_64,arm64-v8a,x86,armeabi-v7a,armeabi");
+  else if (args[2] === "ro.dalvik.vm.native.bridge") console.log("libnb.so");
+  else console.log("");
+  process.exit(0);
+}
+console.error("unexpected adb args: " + args.join(" "));
+process.exit(2);
+`;
+}
+
 function fakeAdbDelayedLogcatSource(counterFile) {
   return `#!/usr/bin/env node
 "use strict";
@@ -394,6 +460,13 @@ if (args[0] === "devices") {
 }
 if (args[0] === "-s") {
   args.splice(0, 2);
+}
+if (args[0] === "shell" && args[1] === "getprop") {
+  if (args[2] === "ro.product.cpu.abi") console.log("arm64-v8a");
+  else if (args[2] === "ro.product.cpu.abilist") console.log("arm64-v8a,armeabi-v7a,armeabi");
+  else if (args[2] === "ro.dalvik.vm.native.bridge") console.log("");
+  else console.log("");
+  process.exit(0);
 }
 if (args[0] === "shell" && args[1] === "dumpsys" && args[2] === "mount") {
   console.log("VolumeInfo{emulated;0}: type=EMULATED diskId=null partGuid=null mountFlags=PRIMARY|VISIBLE mountUserId=0 state=MOUNTED");
@@ -408,8 +481,17 @@ if (args[0] === "logcat" && args[1] === "-c") {
   fs.writeFileSync(${JSON.stringify(counterFile)}, "0", "utf8");
   process.exit(0);
 }
-if (args[0] === "shell" && args[1] === "monkey") {
-  console.log("Events injected: 1");
+if (args[0] === "shell" && args[1] === "cmd" && args[2] === "package" && args[3] === "resolve-activity") {
+  console.log("priority=0 preferredOrder=0 match=0x108000 specificIndex=-1 isDefault=true");
+  console.log("org.godotengine.jsbradge/com.godot.game.GodotAppLauncher");
+  process.exit(0);
+}
+if (args[0] === "shell" && args[1] === "am" && args[2] === "start") {
+  if (!args.includes("org.godotengine.jsbradge/com.godot.game.GodotAppLauncher")) {
+    console.error("missing_launcher_component:" + args.join(" "));
+    process.exit(3);
+  }
+  console.log("Starting: Intent { cmp=org.godotengine.jsbradge/com.godot.game.GodotAppLauncher }");
   process.exit(0);
 }
 if (args[0] === "logcat" && args[1] === "-d") {
@@ -441,6 +523,13 @@ if (args[0] === "devices") {
 if (args[0] === "-s") {
   args.splice(0, 2);
 }
+if (args[0] === "shell" && args[1] === "getprop") {
+  if (args[2] === "ro.product.cpu.abi") console.log("arm64-v8a");
+  else if (args[2] === "ro.product.cpu.abilist") console.log("arm64-v8a,armeabi-v7a,armeabi");
+  else if (args[2] === "ro.dalvik.vm.native.bridge") console.log("");
+  else console.log("");
+  process.exit(0);
+}
 if (args[0] === "shell" && args[1] === "dumpsys" && args[2] === "mount") {
   console.log("VolumeInfo{emulated;0}: type=EMULATED diskId=null partGuid=null mountFlags=PRIMARY|VISIBLE mountUserId=0 state=MOUNTED");
   console.log("Primary storage UUID: null");
@@ -453,8 +542,17 @@ if (args[0] === "install" && args[1] === "-r") {
 if (args[0] === "logcat" && args[1] === "-c") {
   process.exit(0);
 }
-if (args[0] === "shell" && args[1] === "monkey") {
-  console.log("Events injected: 1");
+if (args[0] === "shell" && args[1] === "cmd" && args[2] === "package" && args[3] === "resolve-activity") {
+  console.log("priority=0 preferredOrder=0 match=0x108000 specificIndex=-1 isDefault=true");
+  console.log("org.godotengine.jsbradge/com.godot.game.GodotAppLauncher");
+  process.exit(0);
+}
+if (args[0] === "shell" && args[1] === "am" && args[2] === "start") {
+  if (!args.includes("org.godotengine.jsbradge/com.godot.game.GodotAppLauncher")) {
+    console.error("missing_launcher_component:" + args.join(" "));
+    process.exit(3);
+  }
+  console.log("Starting: Intent { cmp=org.godotengine.jsbradge/com.godot.game.GodotAppLauncher }");
   process.exit(0);
 }
 if (args[0] === "logcat" && args[1] === "-d") {
@@ -482,6 +580,13 @@ if (args[0] === "devices") {
 }
 if (args[0] === "-s") {
   args.splice(0, 2);
+}
+if (args[0] === "shell" && args[1] === "getprop") {
+  if (args[2] === "ro.product.cpu.abi") console.log("arm64-v8a");
+  else if (args[2] === "ro.product.cpu.abilist") console.log("arm64-v8a,armeabi-v7a,armeabi");
+  else if (args[2] === "ro.dalvik.vm.native.bridge") console.log("");
+  else console.log("");
+  process.exit(0);
 }
 if (args[0] === "shell" && args[1] === "dumpsys" && args[2] === "mount") {
   const count = fs.existsSync(${JSON.stringify(counterFile)})
@@ -512,9 +617,18 @@ if (args[0] === "logcat" && args[1] === "-c") {
   appendEvent("logcat-clear");
   process.exit(0);
 }
-if (args[0] === "shell" && args[1] === "monkey") {
+if (args[0] === "shell" && args[1] === "cmd" && args[2] === "package" && args[3] === "resolve-activity") {
+  console.log("priority=0 preferredOrder=0 match=0x108000 specificIndex=-1 isDefault=true");
+  console.log("org.godotengine.jsbradge/com.godot.game.GodotAppLauncher");
+  process.exit(0);
+}
+if (args[0] === "shell" && args[1] === "am" && args[2] === "start") {
+  if (!args.includes("org.godotengine.jsbradge/com.godot.game.GodotAppLauncher")) {
+    console.error("missing_launcher_component:" + args.join(" "));
+    process.exit(3);
+  }
   appendEvent("launch");
-  console.log("Events injected: 1");
+  console.log("Starting: Intent { cmp=org.godotengine.jsbradge/com.godot.game.GodotAppLauncher }");
   process.exit(0);
 }
 if (args[0] === "logcat" && args[1] === "-d") {
@@ -542,6 +656,13 @@ if (args[0] === "devices") {
 }
 if (args[0] === "-s") {
   args.splice(0, 2);
+}
+if (args[0] === "shell" && args[1] === "getprop") {
+  if (args[2] === "ro.product.cpu.abi") console.log("arm64-v8a");
+  else if (args[2] === "ro.product.cpu.abilist") console.log("arm64-v8a,armeabi-v7a,armeabi");
+  else if (args[2] === "ro.dalvik.vm.native.bridge") console.log("");
+  else console.log("");
+  process.exit(0);
 }
 if (args[0] === "shell" && args[1] === "cmd" && args[2] === "activity" && args[3] === "unlock-user") {
   fs.writeFileSync(${JSON.stringify(stateFile)}, "unlocked", "utf8");
@@ -578,9 +699,18 @@ if (args[0] === "logcat" && args[1] === "-c") {
   appendEvent("logcat-clear");
   process.exit(0);
 }
-if (args[0] === "shell" && args[1] === "monkey") {
+if (args[0] === "shell" && args[1] === "cmd" && args[2] === "package" && args[3] === "resolve-activity") {
+  console.log("priority=0 preferredOrder=0 match=0x108000 specificIndex=-1 isDefault=true");
+  console.log("org.godotengine.jsbradge/com.godot.game.GodotAppLauncher");
+  process.exit(0);
+}
+if (args[0] === "shell" && args[1] === "am" && args[2] === "start") {
+  if (!args.includes("org.godotengine.jsbradge/com.godot.game.GodotAppLauncher")) {
+    console.error("missing_launcher_component:" + args.join(" "));
+    process.exit(3);
+  }
   appendEvent("launch");
-  console.log("Events injected: 1");
+  console.log("Starting: Intent { cmp=org.godotengine.jsbradge/com.godot.game.GodotAppLauncher }");
   process.exit(0);
 }
 if (args[0] === "logcat" && args[1] === "-d") {

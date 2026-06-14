@@ -182,6 +182,8 @@ Android 输入：
 - `ADB_BIN`：可选，指定 adb 路径。
 - 可选参数：`--project`、`--output-dir`、`--adb`、`--adb-arg`、`--serial`、`--package`、`--logcat-attempts`、`--logcat-delay-ms`。
 
+Android V8 目标证据必须来自真实 `ro.product.cpu.abi=arm64-v8a` 的设备或目标环境。`x86_64` 模拟器即使通过 native bridge 支持 `arm64-v8a`，也不能闭合 Android V8 商业目标证据；采集器会生成 `android-v8-device-abi-diagnostics.json` 并拒绝继续采集。
+
 Android 采集：
 
 ```powershell

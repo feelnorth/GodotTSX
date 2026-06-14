@@ -50,6 +50,12 @@ function main() {
       serial: options.serial,
       outputDir,
     });
+    assertAndroidV8TargetDeviceAbi({
+      adbCommand,
+      adbPrefixArgs,
+      serial: device.serial,
+      outputDir,
+    });
     const apk = requireExistingFile(path.join(project, "build", "android-embedded-js", "JsBradge.apk"), "Android V8 staging APK");
     const runtimeArtifact = requireExistingFile(
       path.join(project, "addons", "jsbradge_runtime", "bin", "android", "release", "arm64", "libjsbradge_runtime.so"),
@@ -79,7 +85,7 @@ function main() {
     });
     runAdb(adbCommand, adbPrefixArgs, device.serial, ["install", "-r", apk], { timeout: 180000, label: "adb_install" });
     runAdb(adbCommand, adbPrefixArgs, device.serial, ["logcat", "-c"], { timeout: 30000, label: "adb_logcat_clear" });
-    runAdb(adbCommand, adbPrefixArgs, device.serial, ["shell", "monkey", "-p", packageName, "1"], { timeout: 60000, label: "adb_launch" });
+    launchAndroidApp(adbCommand, adbPrefixArgs, device.serial, packageName);
 
     const logText = captureLogcat(adbCommand, adbPrefixArgs, device.serial, options.logcatAttempts, options.logcatDelayMs);
     fs.mkdirSync(path.dirname(logPath), { recursive: true });
@@ -238,6 +244,77 @@ function renderAndroidDeviceDiagnosticsMarkdown(report) {
   ].join("\n");
 }
 
+function assertAndroidV8TargetDeviceAbi({ adbCommand, adbPrefixArgs, serial, outputDir }) {
+  const deviceAbi = inspectAndroidDeviceAbi(adbCommand, adbPrefixArgs, serial);
+  const nativeBridge = String(deviceAbi.nativeBridge || "").trim();
+  if (deviceAbi.primaryAbi === "arm64-v8a" && nativeBridge === "") {
+    return deviceAbi;
+  }
+  writeAndroidDeviceAbiDiagnostics({
+    outputDir,
+    serial,
+    deviceAbi,
+  });
+  throw new Error([
+    "android_v8_target_requires_real_arm64_device",
+    `serial=${serial}`,
+    `primaryAbi=${deviceAbi.primaryAbi || "unknown"}`,
+    `abiList=${deviceAbi.abiList || "unknown"}`,
+    `nativeBridge=${nativeBridge || "none"}`,
+  ].join("; "));
+}
+
+function inspectAndroidDeviceAbi(adbCommand, adbPrefixArgs, serial) {
+  return {
+    primaryAbi: runAdbGetprop(adbCommand, adbPrefixArgs, serial, "ro.product.cpu.abi"),
+    abiList: runAdbGetprop(adbCommand, adbPrefixArgs, serial, "ro.product.cpu.abilist"),
+    nativeBridge: runAdbGetprop(adbCommand, adbPrefixArgs, serial, "ro.dalvik.vm.native.bridge"),
+  };
+}
+
+function runAdbGetprop(adbCommand, adbPrefixArgs, serial, property) {
+  const result = runAdb(adbCommand, adbPrefixArgs, serial, ["shell", "getprop", property], {
+    timeout: 30000,
+    label: `adb_getprop_${property.replace(/[^a-z0-9]+/gi, "_")}`,
+  });
+  return String(result.stdout || "").trim();
+}
+
+function writeAndroidDeviceAbiDiagnostics({ outputDir, serial, deviceAbi }) {
+  const diagnosticsDir = path.join(outputDir, "_diagnostics");
+  const nativeBridge = String(deviceAbi.nativeBridge || "").trim();
+  const report = {
+    schemaVersion: 1,
+    generatedBy: "tools/native-v8-target-evidence/collect-android-device-evidence.cjs",
+    ok: false,
+    reason: "android_v8_target_requires_real_arm64_device",
+    generatedAt: new Date().toISOString(),
+    serial,
+    requiredPrimaryAbi: "arm64-v8a",
+    deviceAbi,
+    nextCommand: "npm run collect:native-v8-android-device-evidence",
+    nextAction: "请使用真实 arm64-v8a Android 设备或主 ABI 为 arm64-v8a 的目标环境重新采集；x86_64 模拟器的 native bridge 不能作为 Android V8 商业目标证据。",
+  };
+  fs.mkdirSync(diagnosticsDir, { recursive: true });
+  fs.writeFileSync(path.join(diagnosticsDir, "android-v8-device-abi-diagnostics.json"), `${JSON.stringify(report, null, 2)}\n`, "utf8");
+  fs.writeFileSync(path.join(diagnosticsDir, "android-v8-device-abi-diagnostics.md"), [
+    "# Android V8 target evidence ABI 诊断",
+    "",
+    "> 该文件由 Android V8 target evidence 采集器生成。它不是闭合证据，只说明当前设备为什么不能用于 Android V8 商业目标证据采集。",
+    "",
+    `- ok: ${report.ok}`,
+    `- reason: ${report.reason}`,
+    `- serial: ${serial}`,
+    `- requiredPrimaryAbi: ${report.requiredPrimaryAbi}`,
+    `- primaryAbi: ${deviceAbi.primaryAbi || "unknown"}`,
+    `- abiList: ${deviceAbi.abiList || "unknown"}`,
+    `- nativeBridge: ${nativeBridge || "none"}`,
+    `- 下一步: ${report.nextAction}`,
+    `- 命令: \`${report.nextCommand}\``,
+    "",
+  ].join("\n"), "utf8");
+}
+
 function captureLogcat(adbCommand, adbPrefixArgs, serial, attempts = 30, delayMs = 1000) {
   const maxAttempts = Number(attempts || 5);
   const waitMs = Number(delayMs || 1000);
@@ -254,6 +331,31 @@ function captureLogcat(adbCommand, adbPrefixArgs, serial, attempts = 30, delayMs
     sleep(waitMs);
   }
   return lastLog;
+}
+
+function launchAndroidApp(adbCommand, adbPrefixArgs, serial, packageName) {
+  const component = resolveAndroidLauncherComponent(adbCommand, adbPrefixArgs, serial, packageName);
+  runAdb(adbCommand, adbPrefixArgs, serial, ["shell", "am", "start", "-n", component], { timeout: 30000, label: "adb_launch" });
+}
+
+function resolveAndroidLauncherComponent(adbCommand, adbPrefixArgs, serial, packageName) {
+  const result = runAdb(adbCommand, adbPrefixArgs, serial, [
+    "shell",
+    "cmd",
+    "package",
+    "resolve-activity",
+    "--brief",
+    packageName,
+  ], { timeout: 30000, label: "adb_resolve_launcher" });
+  const component = `${result.stdout || ""}\n${result.stderr || ""}`
+    .split(/\r?\n/)
+    .map(line => line.trim())
+    .reverse()
+    .find(line => /^[^\s/]+\/[^\s/]+$/.test(line));
+  if (!component) {
+    throw new Error(`adb_resolve_launcher_failed:${packageName}`);
+  }
+  return component;
 }
 
 function ensureAndroidUserUnlocked({ adbCommand, adbPrefixArgs, serial, timeoutMs }) {

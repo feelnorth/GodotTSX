@@ -668,6 +668,16 @@ APK：godot-js-bridge-demo/build/android-embedded-js/JsBradge.apk
 
 V8 验收不是普通玩法包验收，而是证明 Windows/Android 的 V8 target evidence 可闭合，且 TS dispatch 真正进入业务处理函数。当前 V8 target evidence 未闭合，原因以 `.generated-checks/native-v8-target-evidence/native-v8-target-evidence-report.json` 为准。
 
+Android V8 target evidence 不能使用 `x86_64` 模拟器 native bridge 冒充 `arm64-v8a` 真目标。采集前先确认：
+
+```powershell
+adb -s <serial> shell getprop ro.product.cpu.abi
+adb -s <serial> shell getprop ro.product.cpu.abilist
+adb -s <serial> shell getprop ro.dalvik.vm.native.bridge
+```
+
+通过标准：`ro.product.cpu.abi` 必须为 `arm64-v8a`，且 `ro.dalvik.vm.native.bridge` 为空。若是 MuMu 这类 `primaryAbi=x86_64` 且 `nativeBridge=libnb.so` 的环境，采集器会生成 `android-v8-device-abi-diagnostics.json` 并拒绝闭合 Android V8 目标证据。
+
 ### 9.1 验证已有 V8 证据
 
 执行：
