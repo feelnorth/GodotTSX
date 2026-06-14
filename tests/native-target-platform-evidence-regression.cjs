@@ -52,6 +52,10 @@ assert.ok(template.requiredFields.includes("packagedExecutable.path"));
 assert.ok(template.requiredFields.includes("packagedExecutable.sha256"));
 assert.ok(template.requiredFields.includes("packagedExecutable.sizeBytes"));
 assert.ok(template.requiredFields.includes("packagedExecutable.architectures"));
+assert.ok(template.requiredFields.includes("targetLaunch.command"));
+assert.ok(template.requiredFields.includes("targetLaunch.args"));
+assert.ok(template.requiredFields.includes("targetLaunch.cwd"));
+assert.ok(template.requiredFields.includes("targetLaunch.timeoutMs"));
 assert.ok(template.requiredFields.includes("sourceAudit.sourceCommit"));
 
 const templateMarkdown = fs.readFileSync(path.join(root, templateMarkdownPath), "utf8");
@@ -189,6 +193,12 @@ assert.equal(report.platforms.ios.sourceAudit.startupLogSha256, sha256File(start
 assert.equal(report.platforms.ios.sourceAudit.sourceCommit, currentHead);
 assert.equal(report.platforms.ios.packagedExecutable.path, "Payload/JsBradge.app/JsBradge");
 assert.deepEqual(report.platforms.ios.packagedExecutable.architectures, ["arm64"]);
+assert.deepEqual(report.platforms.ios.targetLaunch, {
+  command: process.execPath,
+  args: ["--jsbradge-ios-target-fixture"],
+  cwd: tmpRoot,
+  timeoutMs: 120000,
+});
 assert.equal(report.platforms.macos.closed, true);
 assert.equal(report.platforms.macos.artifact.kind, "zip");
 assert.equal(report.platforms.macos.targetArchitecture, "universal");
@@ -199,6 +209,12 @@ assert.equal(report.platforms.macos.papiDispatchSmoke.dispatcherBackend, "native
 assert.equal(report.platforms.macos.sourceAudit.sourceCommit, currentHead);
 assert.equal(report.platforms.macos.packagedExecutable.path, "JsBradge.app/Contents/MacOS/JsBradge");
 assert.deepEqual(report.platforms.macos.packagedExecutable.architectures, ["x64", "arm64"]);
+assert.deepEqual(report.platforms.macos.targetLaunch, {
+  command: process.execPath,
+  args: ["--jsbradge-macos-target-fixture"],
+  cwd: tmpRoot,
+  timeoutMs: 60000,
+});
 assert.deepEqual(report.evidenceInputs, [
   path.join(evidenceDir, "ios.json").replace(/\\/g, "/"),
   path.join(evidenceDir, "macos.json").replace(/\\/g, "/"),
@@ -250,6 +266,13 @@ assertRejected("static-only evidence cannot replace target launch validation", {
   startupDiagnostics: {
     ...validMacos.startupDiagnostics,
     launchMode: "static-only",
+  },
+});
+assertRejected("macOS targetLaunch cannot use default macos-inspect path", {
+  ...validMacos,
+  targetLaunch: {
+    ...validMacos.targetLaunch,
+    command: path.join(tmpRoot, "macos-inspect", "JsBradge.app", "Contents", "MacOS", "JsBradge"),
   },
 });
 assertRejected("iOS artifact must be ipa file", {
@@ -528,11 +551,21 @@ function evidence(options) {
       deviceKind: options.deviceKind,
       ...options.device,
     },
+    targetLaunch: targetLaunch(options.platform),
     sourceAudit: sourceAudit({
       collector: "tools/native-target-platform-evidence/collect-evidence.cjs",
       artifactPath: options.artifactPath,
       startupLogPath: options.startupLogPath,
     }),
+  };
+}
+
+function targetLaunch(platform) {
+  return {
+    command: process.execPath,
+    args: [`--jsbradge-${platform}-target-fixture`],
+    cwd: tmpRoot,
+    timeoutMs: platform === "ios" ? 120000 : 60000,
   };
 }
 

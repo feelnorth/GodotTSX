@@ -159,6 +159,12 @@ assert.equal(evidence.manualDevice.deviceKind, "target-machine");
 assert.equal(evidence.manualDevice.model, "Mac target fixture");
 assert.equal(evidence.manualDevice.osVersion, "macOS 15.0");
 assert.equal(evidence.manualDevice.runner, "macOS runner fixture");
+assert.deepEqual(evidence.targetLaunch, {
+  command: process.execPath,
+  args: [fakeApp],
+  cwd: project,
+  timeoutMs: 60000,
+});
 
 const validationResult = childProcess.spawnSync(process.execPath, [validator, outputDir], {
   cwd: root,

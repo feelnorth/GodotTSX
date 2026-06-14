@@ -40,6 +40,7 @@ function main() {
     const osVersion = requireString(options.osVersion, "--os-version");
     const runner = requireString(options.runner, "--runner");
     const targetArchitecture = options.targetArchitecture || expectedTargetArchitecture(platform);
+    const targetLaunch = createTargetLaunchEvidence(options, platform);
     const outputDir = path.resolve(root, options.outputDir || ".generated-checks/native-target-platform-evidence/input");
 
     const logText = fs.readFileSync(startupLogPath, "utf8");
@@ -81,6 +82,7 @@ function main() {
         osVersion,
         runner,
       },
+      targetLaunch,
       sourceAudit: createEvidenceSourceAudit({
         rootDir: root,
         collector: collectorPath,
@@ -138,6 +140,23 @@ function parseArgs(args) {
         options.targetArchitecture = next;
         index += 1;
         break;
+      case "--target-launch-command":
+        options.targetLaunchCommand = next;
+        index += 1;
+        break;
+      case "--target-launch-arg":
+        options.targetLaunchArgs = options.targetLaunchArgs || [];
+        options.targetLaunchArgs.push(next);
+        index += 1;
+        break;
+      case "--target-launch-cwd":
+        options.targetLaunchCwd = next;
+        index += 1;
+        break;
+      case "--target-launch-timeout-ms":
+        options.targetLaunchTimeoutMs = next;
+        index += 1;
+        break;
       case "--output-dir":
         options.outputDir = next;
         index += 1;
@@ -183,6 +202,19 @@ function collectAllTargetEvidence() {
 
 function expectedTargetArchitecture(platform) {
   return platform === "ios" ? "arm64" : "universal";
+}
+
+function createTargetLaunchEvidence(options, platform) {
+  const timeoutMs = Number(options.targetLaunchTimeoutMs || (platform === "ios" ? 120000 : 60000));
+  if (!Number.isInteger(timeoutMs) || timeoutMs <= 0) {
+    throw new Error("--target-launch-timeout-ms 必须是正整数。");
+  }
+  return {
+    command: requireString(options.targetLaunchCommand, "--target-launch-command"),
+    args: Array.isArray(options.targetLaunchArgs) ? options.targetLaunchArgs.map(String) : [],
+    cwd: path.resolve(root, requireString(options.targetLaunchCwd, "--target-launch-cwd")),
+    timeoutMs,
+  };
 }
 
 function requireChoice(value, choices, label) {

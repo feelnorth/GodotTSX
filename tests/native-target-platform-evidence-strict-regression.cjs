@@ -134,6 +134,12 @@ function evidence(options) {
       osVersion: options.osVersion,
       runner: options.runner,
     },
+    targetLaunch: {
+      command: process.execPath,
+      args: [`--jsbradge-${options.platform}-target-fixture`],
+      cwd: tmpRoot,
+      timeoutMs: options.platform === "ios" ? 120000 : 60000,
+    },
     sourceAudit: {
       schemaVersion: 1,
       collectedBy: "tools/native-target-platform-evidence/collect-evidence.cjs",

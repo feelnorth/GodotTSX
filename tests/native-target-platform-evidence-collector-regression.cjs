@@ -69,6 +69,7 @@ const iosResult = runCollector([
   "--device-model", "iPhone acceptance fixture",
   "--os-version", "iOS 18.0",
   "--runner", "macOS runner fixture",
+  ...targetLaunchArgs("ios"),
   "--output-dir", outputDir,
 ]);
 assert.equal(iosResult.status, 0, iosResult.stderr || iosResult.stdout);
@@ -90,6 +91,12 @@ assert.equal(iosEvidence.papiDispatchSmoke.op, "papi.node.get");
 assert.equal(iosEvidence.papiDispatchSmoke.target, "BasketballController");
 assert.equal(iosEvidence.papiDispatchSmoke.result, "ok");
 assert.equal(iosEvidence.manualDevice.deviceKind, "physical-device");
+assert.deepEqual(iosEvidence.targetLaunch, {
+  command: process.execPath,
+  args: ["--jsbradge-ios-target-fixture"],
+  cwd: tmpRoot,
+  timeoutMs: 120000,
+});
 assert.equal(iosEvidence.sourceAudit.schemaVersion, 1);
 assert.equal(iosEvidence.sourceAudit.collectedBy, "tools/native-target-platform-evidence/collect-evidence.cjs");
 assert.equal(iosEvidence.sourceAudit.artifactSha256, sha256File(iosArtifact));
@@ -113,6 +120,7 @@ const macosResult = runCollector([
   "--device-model", "Mac acceptance fixture",
   "--os-version", "macOS 15.0",
   "--runner", "macOS runner fixture",
+  ...targetLaunchArgs("macos"),
   "--output-dir", outputDir,
 ]);
 assert.equal(macosResult.status, 0, macosResult.stderr || macosResult.stdout);
@@ -129,6 +137,12 @@ assert.equal(macosEvidence.tsDispatchSmoke.event, "basketball-shoot");
 assert.equal(macosEvidence.tsDispatchSmoke.observedTsHandler, "BasketballController.onPointerPressed");
 assert.equal(macosEvidence.papiDispatchSmoke.dispatcherBackend, "native-cpp");
 assert.equal(macosEvidence.manualDevice.deviceKind, "target-machine");
+assert.deepEqual(macosEvidence.targetLaunch, {
+  command: process.execPath,
+  args: ["--jsbradge-macos-target-fixture"],
+  cwd: tmpRoot,
+  timeoutMs: 60000,
+});
 assert.equal(macosEvidence.sourceAudit.collectedBy, "tools/native-target-platform-evidence/collect-evidence.cjs");
 assert.equal(macosEvidence.sourceAudit.artifactSha256, sha256File(macosArtifact));
 assert.equal(macosEvidence.sourceAudit.startupLogSha256, sha256File(macosLog));
@@ -155,6 +169,7 @@ const missingSmokeResult = runCollector([
   "--device-model", "iPhone acceptance fixture",
   "--os-version", "iOS 18.0",
   "--runner", "macOS runner fixture",
+  ...targetLaunchArgs("ios"),
   "--output-dir", path.join(tmpRoot, "bad-evidence"),
 ]);
 assert.notEqual(missingSmokeResult.status, 0, "collector must reject startup logs without TS dispatch smoke.");
@@ -170,6 +185,7 @@ const wrongSmokeResult = runCollector([
   "--device-model", "iPhone acceptance fixture",
   "--os-version", "iOS 18.0",
   "--runner", "macOS runner fixture",
+  ...targetLaunchArgs("ios"),
   "--output-dir", path.join(tmpRoot, "wrong-evidence"),
 ]);
 assert.notEqual(wrongSmokeResult.status, 0, "collector must reject non-basketball TS dispatch smoke.");
@@ -185,6 +201,7 @@ const missingPapiSmokeResult = runCollector([
   "--device-model", "iPhone acceptance fixture",
   "--os-version", "iOS 18.0",
   "--runner", "macOS runner fixture",
+  ...targetLaunchArgs("ios"),
   "--output-dir", path.join(tmpRoot, "missing-papi-evidence"),
 ]);
 assert.notEqual(missingPapiSmokeResult.status, 0, "collector must reject startup logs without native PAPI dispatch smoke.");
@@ -200,6 +217,7 @@ const wrongPapiSmokeResult = runCollector([
   "--device-model", "iPhone acceptance fixture",
   "--os-version", "iOS 18.0",
   "--runner", "macOS runner fixture",
+  ...targetLaunchArgs("ios"),
   "--output-dir", path.join(tmpRoot, "wrong-papi-evidence"),
 ]);
 assert.notEqual(wrongPapiSmokeResult.status, 0, "collector must reject PAPI dispatch smoke that is not native-cpp.");
@@ -233,6 +251,15 @@ function assertNoEnglishUserDiagnostics(output) {
   assert.doesNotMatch(output, /collection failed/i);
   assert.doesNotMatch(output, /collection passed/i);
   assert.doesNotMatch(output, /must be provided/i);
+}
+
+function targetLaunchArgs(platform) {
+  return [
+    "--target-launch-command", process.execPath,
+    "--target-launch-arg", `--jsbradge-${platform}-target-fixture`,
+    "--target-launch-cwd", tmpRoot,
+    "--target-launch-timeout-ms", platform === "ios" ? "120000" : "60000",
+  ];
 }
 
 function writeZipFixture(filePath, entries) {

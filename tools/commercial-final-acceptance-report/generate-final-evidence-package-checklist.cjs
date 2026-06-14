@@ -146,7 +146,8 @@ function createChecklist() {
 }
 
 function addSourceAuditRequirements(model) {
-  const sourceAuditRequirement = "evidence JSON 必须包含 sourceAudit.collectedBy、sourceAudit.artifactSha256、sourceAudit.startupLogSha256、sourceAudit.startupLogBytes 和 sourceAudit.sourceCommit，且验证器会用 artifact、启动日志和当前提交重新校验证据。";
+  const sourceAuditRequirement = "evidence JSON \u5fc5\u987b\u5305\u542b sourceAudit.collectedBy\u3001sourceAudit.artifactSha256\u3001sourceAudit.startupLogSha256\u3001sourceAudit.startupLogBytes \u548c sourceAudit.sourceCommit\uff0c\u4e14\u9a8c\u8bc1\u5668\u4f1a\u7528 artifact\u3001\u542f\u52a8\u65e5\u5fd7\u548c\u5f53\u524d\u63d0\u4ea4\u91cd\u65b0\u6821\u9a8c\u8bc1\u636e\u3002";
+  const targetLaunchRequirement = "evidence JSON \u5fc5\u987b\u5305\u542b targetLaunch.command\u3001targetLaunch.args\u3001targetLaunch.cwd \u548c targetLaunch.timeoutMs\uff0c\u9a8c\u8bc1\u5668\u4f1a\u5c06\u5b9e\u9645\u76ee\u6807\u542f\u52a8\u547d\u4ee4\u3001\u53c2\u6570\u3001\u5de5\u4f5c\u76ee\u5f55\u548c\u8d85\u65f6\u5199\u5165\u62a5\u544a\u3002";
   const collectorCommands = {
     "native-v8-target-evidence": "tools/native-v8-target-evidence/collect-evidence.cjs",
     "native-jsc-target-evidence": "tools/native-jsc-target-evidence/collect-evidence.cjs",
@@ -157,12 +158,21 @@ function addSourceAuditRequirements(model) {
     "native-jsc-target-evidence",
     "native-target-platform-evidence",
   ]);
+  const targetLaunchEvidenceGroups = new Set([
+    "native-jsc-target-evidence",
+    "native-target-platform-evidence",
+  ]);
   return {
     ...model,
     requiredEvidenceGroups: model.requiredEvidenceGroups.map(group => targetEvidenceGroups.has(group.id)
       ? {
           ...group,
-          acceptanceCriterion: `${group.acceptanceCriterion} ${sourceAuditRequirement} ${sourceAuditCollectorCommandRequirement(group.id, collectorCommands)}`,
+          acceptanceCriterion: [
+            group.acceptanceCriterion,
+            targetLaunchEvidenceGroups.has(group.id) ? targetLaunchRequirement : "",
+            sourceAuditRequirement,
+            sourceAuditCollectorCommandRequirement(group.id, collectorCommands),
+          ].filter(Boolean).join(" "),
         }
       : group),
   };

@@ -247,6 +247,18 @@ assert.equal(iosEvidence.artifact.sha256, sha256File(iosArtifact));
 assert.equal(macosEvidence.artifact.sha256, sha256File(macosArtifact));
 assert.equal(iosEvidence.papiDispatchSmoke.dispatcherBackend, "native-cpp");
 assert.equal(macosEvidence.papiDispatchSmoke.dispatcherBackend, "native-cpp");
+assert.deepEqual(iosEvidence.targetLaunch, {
+  command: process.execPath,
+  args: [fakeRunner],
+  cwd: project,
+  timeoutMs: 120000,
+});
+assert.deepEqual(macosEvidence.targetLaunch, {
+  command: process.execPath,
+  args: [fakeRunner],
+  cwd: project,
+  timeoutMs: 60000,
+});
 
 const validationResult = childProcess.spawnSync(process.execPath, [validator, outputDir], {
   cwd: root,

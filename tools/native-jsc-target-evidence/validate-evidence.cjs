@@ -152,6 +152,10 @@ function validateTemplate(template) {
     "sourceAudit.startupLogSha256",
     "sourceAudit.startupLogBytes",
     "sourceAudit.sourceCommit",
+    "targetLaunch.command",
+    "targetLaunch.args",
+    "targetLaunch.cwd",
+    "targetLaunch.timeoutMs",
   ]) {
     if (!template.requiredFields.includes(field)) {
       throw new Error(`template.requiredFields 必须包含 ${field}。`);
@@ -202,6 +206,7 @@ function validateEvidence(evidence, evidencePath) {
 
   validateTsDispatchSmoke(evidence.tsDispatchSmoke, evidence.platform);
   const papiDispatchSmoke = validatePapiDispatchSmoke(evidence.papiDispatchSmoke, evidence.platform);
+  const targetLaunch = validateTargetLaunch(evidence.platform, evidence.targetLaunch);
 
   assertRequiredString(evidence.logEvidence && evidence.logEvidence.startupLogPath, `${evidence.platform}.logEvidence.startupLogPath`);
   assertRequiredString(evidence.logEvidence && evidence.logEvidence.summaryLine, `${evidence.platform}.logEvidence.summaryLine`);
@@ -235,6 +240,7 @@ function validateEvidence(evidence, evidencePath) {
     papiDispatchSmoke,
     logEvidence: evidence.logEvidence,
     manualDevice: evidence.manualDevice,
+    targetLaunch,
     sourceAudit,
   };
 }
@@ -398,6 +404,35 @@ function validateManualDevice(platform, manualDevice) {
     throw new Error(`${platform}.manualDevice.deviceKind=${manualDevice.deviceKind} 不能作为 JSC 商业目标机验收。`);
   }
   assertEqual(manualDevice.deviceKind, expectedPlatformContract(platform).manualDeviceKind, `${platform}.manualDevice.deviceKind`);
+}
+
+function validateTargetLaunch(platform, targetLaunch) {
+  if (!targetLaunch || typeof targetLaunch !== "object") {
+    throw new Error(`${platform}.targetLaunch 必须存在。`);
+  }
+  assertRequiredString(targetLaunch.command, `${platform}.targetLaunch.command`);
+  if (!Array.isArray(targetLaunch.args)) {
+    throw new Error(`${platform}.targetLaunch.args 必须是数组。`);
+  }
+  for (const [index, arg] of targetLaunch.args.entries()) {
+    assertRequiredString(arg, `${platform}.targetLaunch.args[${index}]`);
+  }
+  assertRequiredString(targetLaunch.cwd, `${platform}.targetLaunch.cwd`);
+  if (!Number.isInteger(targetLaunch.timeoutMs) || targetLaunch.timeoutMs <= 0) {
+    throw new Error(`${platform}.targetLaunch.timeoutMs 必须是正整数。`);
+  }
+  if (platform === "macos") {
+    const launchText = [targetLaunch.command, targetLaunch.cwd, ...targetLaunch.args].join(" ");
+    if (/macos-inspect/i.test(launchText)) {
+      throw new Error("macos.targetLaunch 不能依赖默认 macos-inspect 路径冒充目标启动证据。");
+    }
+  }
+  return {
+    command: targetLaunch.command,
+    args: targetLaunch.args,
+    cwd: targetLaunch.cwd,
+    timeoutMs: targetLaunch.timeoutMs,
+  };
 }
 
 function resolveEvidencePath(value, evidencePath) {

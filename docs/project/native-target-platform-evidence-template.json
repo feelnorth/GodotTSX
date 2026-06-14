@@ -34,6 +34,10 @@
     "manualDevice.model",
     "manualDevice.osVersion",
     "manualDevice.runner",
+    "targetLaunch.command",
+    "targetLaunch.args",
+    "targetLaunch.cwd",
+    "targetLaunch.timeoutMs",
     "sourceAudit.collectedBy",
     "sourceAudit.collectedAt",
     "sourceAudit.collectorCommand",
@@ -90,6 +94,12 @@
       "model": "iPhone model",
       "osVersion": "iOS version",
       "runner": "macOS runner identity"
+    },
+    "targetLaunch": {
+      "command": "real iOS device launch command",
+      "args": [],
+      "cwd": "absolute runner working directory",
+      "timeoutMs": 120000
     },
     "sourceAudit": {
       "schemaVersion": 1,
@@ -151,6 +161,12 @@
       "model": "Mac model",
       "osVersion": "macOS version",
       "runner": "macOS runner identity"
+    },
+    "targetLaunch": {
+      "command": "real macOS target app launch command",
+      "args": [],
+      "cwd": "absolute runner working directory",
+      "timeoutMs": 60000
     },
     "sourceAudit": {
       "schemaVersion": 1,

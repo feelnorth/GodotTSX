@@ -464,6 +464,7 @@ function targetEvidence(options) {
       osVersion: options.osVersion,
       runner: options.runner,
     },
+    targetLaunch: targetLaunch(options.platform),
     sourceAudit: sourceAudit("tools/native-target-platform-evidence/collect-evidence.cjs", options),
   };
 }
@@ -518,7 +519,17 @@ function jscEvidence(options) {
       osVersion: options.osVersion,
       runner: options.runner,
     },
+    targetLaunch: targetLaunch(options.platform),
     sourceAudit: sourceAudit("tools/native-jsc-target-evidence/collect-evidence.cjs", options),
+  };
+}
+
+function targetLaunch(platform) {
+  return {
+    command: process.execPath,
+    args: [`--jsbradge-${platform}-target-fixture`],
+    cwd: root,
+    timeoutMs: platform === "ios" ? 120000 : 60000,
   };
 }
 

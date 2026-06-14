@@ -34,6 +34,7 @@ function main() {
     const osVersion = requireString(options.osVersion || process.env.JSBRADGE_APPLE_MACOS_OS_VERSION, "--os-version");
     const runner = requireString(options.runner || process.env.JSBRADGE_APPLE_RUNNER, "--runner");
     const logPath = path.join(outputDir, "logs", "macos-jsc-startup.log");
+    const timeoutMs = Number(options.timeoutMs || 60000);
 
     if (!isCommandName(launchCommand)) {
       requireExistingFile(launchCommand, "--launch-command", diagnostics);
@@ -41,7 +42,7 @@ function main() {
     const launch = childProcess.spawnSync(launchCommand, launchArgs, {
       cwd: project,
       encoding: "utf8",
-      timeout: Number(options.timeoutMs || 60000),
+      timeout: timeoutMs,
       windowsHide: true,
     });
     if (launch.error) throw launch.error;
@@ -60,6 +61,12 @@ function main() {
       osVersion,
       runner,
       targetArchitecture: "universal",
+      targetLaunch: {
+        command: launchCommand,
+        args: launchArgs,
+        cwd: project,
+        timeoutMs,
+      },
       outputDir,
     });
     console.log(`原生 JSC macOS 目标证据已采集：${relative(path.join(outputDir, "macos.json"))}`);
@@ -80,6 +87,10 @@ function collectJscEvidence(options) {
     "--os-version", options.osVersion,
     "--runner", options.runner,
     "--target-architecture", options.targetArchitecture,
+    "--target-launch-command", options.targetLaunch.command,
+    ...options.targetLaunch.args.flatMap(arg => ["--target-launch-arg", arg]),
+    "--target-launch-cwd", options.targetLaunch.cwd,
+    "--target-launch-timeout-ms", String(options.targetLaunch.timeoutMs),
     "--output-dir", options.outputDir,
   ], {
     cwd: root,

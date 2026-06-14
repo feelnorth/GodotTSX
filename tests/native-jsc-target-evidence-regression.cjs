@@ -131,6 +131,7 @@ for (const [platform, artifact, logPath, model, osVersion, runnerName] of [
     "--device-model", model,
     "--os-version", osVersion,
     "--runner", runnerName,
+    ...targetLaunchArgs(platform),
     "--output-dir", evidenceDir,
   ], {
     cwd: root,
@@ -167,6 +168,12 @@ assert.equal(iosEvidence.sourceAudit.artifactSha256, sha256File(iosArtifact));
 assert.equal(iosEvidence.sourceAudit.startupLogSha256, sha256File(iosLog));
 assert.equal(iosEvidence.sourceAudit.sourceCommit, currentHead);
 assert.match(iosEvidence.sourceAudit.collectorCommand, /collect-evidence\.cjs/);
+assert.deepEqual(iosEvidence.targetLaunch, {
+  command: process.execPath,
+  args: ["--jsbradge-ios-jsc-target-fixture"],
+  cwd: tmpRoot,
+  timeoutMs: 120000,
+});
 assert.equal(iosEvidence.packagedExecutable.path, "Payload/JsBradge.app/JsBradge");
 assert.deepEqual(iosEvidence.packagedExecutable.architectures, ["arm64"]);
 assert.equal(iosEvidence.papiDispatchSmoke.ok, true);
@@ -178,6 +185,12 @@ assert.equal(macosEvidence.sourceAudit.collectedBy, "tools/native-jsc-target-evi
 assert.equal(macosEvidence.sourceAudit.artifactSha256, sha256File(macosArtifact));
 assert.equal(macosEvidence.sourceAudit.startupLogSha256, sha256File(macosLog));
 assert.equal(macosEvidence.sourceAudit.sourceCommit, currentHead);
+assert.deepEqual(macosEvidence.targetLaunch, {
+  command: process.execPath,
+  args: ["--jsbradge-macos-jsc-target-fixture"],
+  cwd: tmpRoot,
+  timeoutMs: 60000,
+});
 assert.equal(macosEvidence.packagedExecutable.path, "JsBradge.app/Contents/MacOS/JsBradge");
 assert.deepEqual(macosEvidence.packagedExecutable.architectures, ["x64", "arm64"]);
 assert.equal(macosEvidence.papiDispatchSmoke.dispatcherBackend, "native-cpp");
@@ -240,6 +253,26 @@ assertJscCommercialDeviceRejected("static-only evidence cannot close JSC target 
     deviceKind: "static-only",
   },
 });
+
+const macosInspectLaunchEvidence = {
+  ...macosEvidence,
+  targetLaunch: {
+    ...macosEvidence.targetLaunch,
+    command: path.join(tmpRoot, "macos-inspect", "JsBradge.app", "Contents", "MacOS", "JsBradge"),
+  },
+};
+const macosInspectLaunchPath = path.join(tmpRoot, "macos-inspect-jsc-target-launch.json");
+writeJson(macosInspectLaunchPath, macosInspectLaunchEvidence);
+const macosInspectLaunchResult = childProcess.spawnSync(process.execPath, [validator, macosInspectLaunchPath], {
+  cwd: root,
+  encoding: "utf8",
+  env: {
+    ...process.env,
+    JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_REPORT_DIR: testReportDir,
+  },
+});
+assert.notEqual(macosInspectLaunchResult.status, 0, "JSC validator must reject macOS macos-inspect targetLaunch evidence.");
+assert.match(`${macosInspectLaunchResult.stdout}\n${macosInspectLaunchResult.stderr}`, /macos-inspect/);
 
 const missingAudit = { ...iosEvidence };
 delete missingAudit.sourceAudit;
@@ -387,6 +420,7 @@ const looseDispatcherResult = childProcess.spawnSync(process.execPath, [
   "--device-model", "iPhone JSC fixture",
   "--os-version", "iOS 18.0",
   "--runner", "macOS runner fixture",
+  ...targetLaunchArgs("ios"),
   "--output-dir", path.join(tmpRoot, "loose-dispatcher-evidence"),
 ], {
   cwd: root,
@@ -405,6 +439,7 @@ const badResult = childProcess.spawnSync(process.execPath, [
   "--device-model", "iPhone JSC fixture",
   "--os-version", "iOS 18.0",
   "--runner", "macOS runner fixture",
+  ...targetLaunchArgs("ios"),
   "--output-dir", path.join(tmpRoot, "bad-evidence"),
 ], {
   cwd: root,
@@ -423,6 +458,7 @@ const wrongSmokeResult = childProcess.spawnSync(process.execPath, [
   "--device-model", "iPhone JSC fixture",
   "--os-version", "iOS 18.0",
   "--runner", "macOS runner fixture",
+  ...targetLaunchArgs("ios"),
   "--output-dir", path.join(tmpRoot, "wrong-evidence"),
 ], {
   cwd: root,
@@ -441,6 +477,7 @@ const missingPapiSmokeResult = childProcess.spawnSync(process.execPath, [
   "--device-model", "iPhone JSC fixture",
   "--os-version", "iOS 18.0",
   "--runner", "macOS runner fixture",
+  ...targetLaunchArgs("ios"),
   "--output-dir", path.join(tmpRoot, "missing-papi-evidence"),
 ], {
   cwd: root,
@@ -459,6 +496,7 @@ const wrongPapiSmokeResult = childProcess.spawnSync(process.execPath, [
   "--device-model", "iPhone JSC fixture",
   "--os-version", "iOS 18.0",
   "--runner", "macOS runner fixture",
+  ...targetLaunchArgs("ios"),
   "--output-dir", path.join(tmpRoot, "wrong-papi-evidence"),
 ], {
   cwd: root,
@@ -511,6 +549,15 @@ function assertJscCommercialDeviceRejected(label, candidate) {
     /不能作为 JSC 商业目标机验收/,
     `${label} 必须输出明确的 JSC 商业目标机拒绝原因。`,
   );
+}
+
+function targetLaunchArgs(platform) {
+  return [
+    "--target-launch-command", process.execPath,
+    "--target-launch-arg", `--jsbradge-${platform}-jsc-target-fixture`,
+    "--target-launch-cwd", tmpRoot,
+    "--target-launch-timeout-ms", platform === "ios" ? "120000" : "60000",
+  ];
 }
 
 function sha256File(filePath) {

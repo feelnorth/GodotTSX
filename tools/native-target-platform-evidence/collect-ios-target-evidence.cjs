@@ -34,6 +34,7 @@ function main() {
     const osVersion = requireString(options.osVersion || process.env.JSBRADGE_APPLE_IOS_OS_VERSION, "--os-version");
     const runner = requireString(options.runner || process.env.JSBRADGE_APPLE_RUNNER, "--runner");
     const logPath = path.join(outputDir, "logs", "ios-startup.log");
+    const timeoutMs = Number(options.timeoutMs || 120000);
 
     if (!isCommandName(launchCommand)) {
       requireExistingFile(launchCommand, "--launch-command", diagnostics);
@@ -41,7 +42,7 @@ function main() {
     const launch = childProcess.spawnSync(launchCommand, launchArgs, {
       cwd: project,
       encoding: "utf8",
-      timeout: Number(options.timeoutMs || 120000),
+      timeout: timeoutMs,
       windowsHide: true,
     });
     if (launch.error) throw launch.error;
@@ -63,6 +64,10 @@ function main() {
       "--os-version", osVersion,
       "--runner", runner,
       "--target-architecture", "arm64",
+      "--target-launch-command", launchCommand,
+      ...launchArgs.flatMap(arg => ["--target-launch-arg", arg]),
+      "--target-launch-cwd", project,
+      "--target-launch-timeout-ms", String(timeoutMs),
       "--output-dir", outputDir,
     ], {
       cwd: root,

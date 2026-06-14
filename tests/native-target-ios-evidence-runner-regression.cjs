@@ -132,6 +132,12 @@ assert.equal(evidence.manualDevice.deviceKind, "physical-device");
 assert.equal(evidence.manualDevice.model, "iPhone target fixture");
 assert.equal(evidence.manualDevice.osVersion, "iOS 18.0");
 assert.equal(evidence.manualDevice.runner, "macOS runner fixture");
+assert.deepEqual(evidence.targetLaunch, {
+  command: process.execPath,
+  args: [fakeDeviceRunner],
+  cwd: project,
+  timeoutMs: 120000,
+});
 
 const validationResult = childProcess.spawnSync(process.execPath, [validator, outputDir], {
   cwd: root,
