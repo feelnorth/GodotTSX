@@ -3,6 +3,7 @@
 
 const fs = require("node:fs");
 const path = require("node:path");
+const childProcess = require("node:child_process");
 const { withUtf8Bom } = require("./utf8-bom.cjs");
 
 const root = path.resolve(__dirname, "..", "..");
@@ -14,13 +15,16 @@ main();
 
 function main() {
   try {
-    const model = createModel();
     const files = {
       json: path.join(outputDir, "apple-target-evidence-runner.json"),
       markdown: path.join(outputDir, "apple-target-evidence-runner.md"),
       shell: path.join(outputDir, "apple-target-evidence-runner.sh"),
       envExample: path.join(outputDir, "apple-target-evidence-runner.env.example"),
     };
+    const checkMode = process.argv.includes("--check");
+    const model = createModel({
+      generatedAt: checkMode ? readExistingGeneratedAt(files.json) : "",
+    });
     model.generatedFiles = files;
 
     const outputs = {
@@ -30,7 +34,7 @@ function main() {
       [files.envExample]: renderEnvExample(model),
     };
 
-    if (process.argv.includes("--check")) {
+    if (checkMode) {
       for (const [filePath, expected] of Object.entries(outputs)) {
         assertFresh(filePath, expected);
       }
@@ -53,10 +57,15 @@ function main() {
   }
 }
 
-function createModel() {
+function createModel(options = {}) {
   return {
     schemaVersion: 1,
     generatedBy,
+    sourceAudit: {
+      sourceCommit: gitHead(),
+      reportMustMatchHead: true,
+      generatedAt: options.generatedAt || new Date().toISOString(),
+    },
     canNotifyFinalAcceptance: false,
     claimBoundary: "当前仍不能通知最终验收。该执行器只负责采集 Apple 目标证据；只有 validate:commercial-final-closure 通过且 finalFullPlatformCommercialClosed=true 后，才允许进入最终验收通知。",
     preflightCommand: "bash .generated-checks/commercial-final-acceptance/apple-target-evidence-runner.sh --preflight-only",
@@ -290,6 +299,14 @@ function renderShell(model) {
     "JSBRADGE_MACOS_JSC_ARTIFACT=\"${JSBRADGE_MACOS_JSC_ARTIFACT:-godot-js-bridge-demo/build/macos-jsc/JsBradge.zip}\"",
     "JSBRADGE_IOS_ARTIFACT=\"${JSBRADGE_IOS_ARTIFACT:-godot-js-bridge-demo/build/ios-embedded-js/JsBradge.ipa}\"",
     "JSBRADGE_MACOS_ARTIFACT=\"${JSBRADGE_MACOS_ARTIFACT:-godot-js-bridge-demo/build/macos-embedded-js/JsBradge.zip}\"",
+    `JSBRADGE_RUNNER_SOURCE_COMMIT="${model.sourceAudit.sourceCommit}"`,
+    "CURRENT_SOURCE_COMMIT=\"$(git rev-parse HEAD)\"",
+    "if [[ \"$CURRENT_SOURCE_COMMIT\" != \"$JSBRADGE_RUNNER_SOURCE_COMMIT\" ]]; then",
+    "  echo \"Apple 目标证据执行器绑定的提交与当前工作区 HEAD 不一致\" >&2",
+    "  echo \"runner sourceCommit=$JSBRADGE_RUNNER_SOURCE_COMMIT\" >&2",
+    "  echo \"current HEAD=$CURRENT_SOURCE_COMMIT\" >&2",
+    "  exit 1",
+    "fi",
     "JSBRADGE_SOURCE_COMMIT=\"$(git rev-parse HEAD)\"",
     "export JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR",
     "export JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR",
@@ -379,6 +396,31 @@ function assertFresh(filePath, expected) {
   if (actual !== expected) {
     throw new Error(`Apple 目标证据执行器不是最新：${relative(filePath)}`);
   }
+}
+
+function readExistingGeneratedAt(filePath) {
+  if (!fs.existsSync(filePath)) {
+    return "";
+  }
+  try {
+    const existing = JSON.parse(fs.readFileSync(filePath, "utf8"));
+    return existing.sourceAudit && typeof existing.sourceAudit.generatedAt === "string"
+      ? existing.sourceAudit.generatedAt
+      : "";
+  } catch {
+    return "";
+  }
+}
+
+function gitHead() {
+  const result = childProcess.spawnSync("git", ["rev-parse", "HEAD"], {
+    cwd: root,
+    encoding: "utf8",
+  });
+  if (result.status !== 0) {
+    throw new Error(result.stderr || result.stdout || "git rev-parse HEAD failed.");
+  }
+  return result.stdout.trim();
 }
 
 function relative(filePath) {

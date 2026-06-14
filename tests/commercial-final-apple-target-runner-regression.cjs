@@ -12,6 +12,7 @@ const packageJson = readJson(path.join(root, "package.json"));
 const generator = path.join(root, "tools", "commercial-final-acceptance-report", "generate-apple-target-evidence-runner.cjs");
 const runbookPath = path.join(root, "docs", "project", "commercial-final-evidence-runbook.md");
 const generatorSource = fs.readFileSync(generator, "utf8");
+const currentHead = gitHead();
 
 assert.equal(
   packageJson.scripts["generate:commercial-final-apple-target-runner"],
@@ -59,6 +60,9 @@ const runbook = fs.readFileSync(runbookPath, "utf8");
 
 assert.equal(model.schemaVersion, 1);
 assert.equal(model.generatedBy, "tools/commercial-final-acceptance-report/generate-apple-target-evidence-runner.cjs");
+assert.equal(model.sourceAudit.sourceCommit, currentHead);
+assert.equal(model.sourceAudit.reportMustMatchHead, true);
+assert.match(model.sourceAudit.generatedAt, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
 assert.equal(model.canNotifyFinalAcceptance, false);
 assert.match(model.claimBoundary, /不能通知最终验收/);
 assert.equal(
@@ -165,6 +169,10 @@ for (const token of [
   "require_clean_git_worktree",
   "git status --short",
   "git rev-parse HEAD",
+  `JSBRADGE_RUNNER_SOURCE_COMMIT="${currentHead}"`,
+  "CURRENT_SOURCE_COMMIT=\"$(git rev-parse HEAD)\"",
+  "if [[ \"$CURRENT_SOURCE_COMMIT\" != \"$JSBRADGE_RUNNER_SOURCE_COMMIT\" ]]; then",
+  "Apple 目标证据执行器绑定的提交与当前工作区 HEAD 不一致",
   "JSBRADGE_SOURCE_COMMIT=\"$(git rev-parse HEAD)\"",
   "export JSBRADGE_SOURCE_COMMIT",
   "JSBRADGE_IOS_JSC_ARTIFACT=\"${JSBRADGE_IOS_JSC_ARTIFACT:-godot-js-bridge-demo/build/ios-jsc/JsBradge.ipa}\"",
@@ -277,6 +285,15 @@ console.log("最终商业 Apple 目标执行器回归门禁通过。");
 
 function readJson(filePath) {
   return JSON.parse(fs.readFileSync(filePath, "utf8"));
+}
+
+function gitHead() {
+  const result = childProcess.spawnSync("git", ["rev-parse", "HEAD"], {
+    cwd: root,
+    encoding: "utf8",
+  });
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  return result.stdout.trim();
 }
 
 function escapeRegExp(value) {

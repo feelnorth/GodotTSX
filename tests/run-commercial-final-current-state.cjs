@@ -10,9 +10,11 @@ const root = path.resolve(__dirname, "..");
 const generator = path.join(root, "tools", "commercial-final-acceptance-report", "generate-commercial-final-acceptance-report.cjs");
 const blockerDiagnosticsGenerator = path.join(root, "tools", "commercial-final-acceptance-report", "generate-final-blocker-diagnostics.cjs");
 const handoffGenerator = path.join(root, "tools", "commercial-final-acceptance-report", "generate-final-evidence-handoff.cjs");
+const appleTargetRunnerGenerator = path.join(root, "tools", "commercial-final-acceptance-report", "generate-apple-target-evidence-runner.cjs");
 const reportJsonPath = path.join(root, ".generated-checks", "commercial-final-acceptance", "commercial-final-acceptance-report.json");
 const blockerDiagnosticsJsonPath = path.join(root, ".generated-checks", "commercial-final-acceptance", "commercial-final-blocker-diagnostics.json");
 const handoffJsonPath = path.join(root, ".generated-checks", "commercial-final-acceptance", "final-evidence-handoff.json");
+const appleTargetRunnerJsonPath = path.join(root, ".generated-checks", "commercial-final-acceptance", "apple-target-evidence-runner.json");
 
 const preStatus = git(["status", "--short"]);
 assert.equal(preStatus, "", `commercial_final_current_state_requires_clean_worktree:\n${preStatus}`);
@@ -83,6 +85,18 @@ assert.equal(handoff.git.commit, head, "commercial_final_evidence_handoff_commit
 assert.equal(handoff.git.workingTreeClean, true, "commercial_final_evidence_handoff_must_be_clean");
 assert.equal(handoff.canNotifyFinalAcceptance, false);
 assert.deepEqual(handoff.blockerIds, report.computedFinalClosureReadiness.blockingEvidence);
+
+const generateAppleTargetRunner = childProcess.spawnSync(process.execPath, [appleTargetRunnerGenerator], {
+  cwd: root,
+  encoding: "utf8",
+});
+if (generateAppleTargetRunner.stdout) process.stdout.write(generateAppleTargetRunner.stdout);
+if (generateAppleTargetRunner.stderr) process.stderr.write(generateAppleTargetRunner.stderr);
+if (generateAppleTargetRunner.error) throw generateAppleTargetRunner.error;
+assert.equal(generateAppleTargetRunner.status, 0, generateAppleTargetRunner.stderr || generateAppleTargetRunner.stdout);
+const appleTargetRunner = JSON.parse(fs.readFileSync(appleTargetRunnerJsonPath, "utf8"));
+assert.equal(appleTargetRunner.sourceAudit.sourceCommit, head, "commercial_final_apple_target_runner_commit_stale");
+assert.equal(appleTargetRunner.sourceAudit.reportMustMatchHead, true, "commercial_final_apple_target_runner_must_match_head");
 
 const postStatus = git(["status", "--short"]);
 assert.equal(postStatus, "", `commercial_final_current_state_must_not_modify_tracked_files:\n${postStatus}`);
