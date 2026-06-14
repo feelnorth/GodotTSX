@@ -240,9 +240,24 @@ if (nativeV8TargetEvidenceClosed) {
     "BasketballController.onPointerPressed",
   );
 } else {
-  assert.equal(typeof report.nativeV8TargetEvidenceReport.error, "string");
-  assert.equal(report.nativeV8TargetEvidenceReport.platforms.windows.closed, false);
+  assert.ok(
+    typeof report.nativeV8TargetEvidenceReport.error === "string" ||
+      Array.isArray(report.nativeV8TargetEvidenceReport.validationErrors),
+    "V8 未闭合报告必须保留可定位的失败原因。",
+  );
+  if (report.nativeV8TargetEvidenceReport.platforms.windows.closed === true) {
+    assert.equal(report.nativeV8TargetEvidenceReport.platforms.windows.startupDiagnostics.runtimeBackend.engine, "v8");
+    assert.equal(report.nativeV8TargetEvidenceReport.platforms.windows.tsDispatchSmoke.ok, true);
+  } else {
+    assert.equal(typeof report.nativeV8TargetEvidenceReport.platforms.windows.reason, "string");
+  }
   assert.equal(report.nativeV8TargetEvidenceReport.platforms.android.closed, false);
+  if (Array.isArray(report.nativeV8TargetEvidenceReport.validationErrors)) {
+    assert.ok(report.nativeV8TargetEvidenceReport.validationErrors.some(item =>
+      item.platform === "android" &&
+      /apkRuntimeEntry\.apkSha256/.test(item.error),
+    ));
+  }
 }
 assert.ok(report.sourceEvidenceChecks.some(item =>
   item.id === "native-v8-target-evidence" &&

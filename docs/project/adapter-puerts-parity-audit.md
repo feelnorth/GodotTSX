@@ -9,7 +9,7 @@
 但这不是“全平台最终完整闭环”的结论。以下边界仍然必须保留：
 
 - iOS/macOS 因设备与平台验收条件不足，尚未完成真机/本机闭环。
-- V8 和 JavaScriptCore 已具备真实 `NativeJsRuntimeBackend` 适配类、selector 接入和 no-fallback 门禁；V8 Windows/Android 目标证据当前未闭合，闭合前不能声明 V8 为商业可选后端；JavaScriptCore 仍需 iOS/macOS 目标证据后才能声明为商业可选后端。
+- V8 和 JavaScriptCore 已具备真实 `NativeJsRuntimeBackend` 适配类、selector 接入和 no-fallback 门禁；Windows V8 目标证据已单独闭合，但 Android V8 目标证据当前未闭合，聚合闭合前不能声明 V8 为商业可选后端；JavaScriptCore 仍需 iOS/macOS 目标证据后才能声明为商业可选后端。
 - Godot PAPI 分发主路径已经从早期 GDScript/JSON reference 收敛为 C++ dispatcher：原生/编辑器使用 `NativeGodotPapiDispatcher` 与 `native-cpp`，小游戏 Web/WASM 使用 `web-wasm-cpp`；`gd-reference` 只保留作语义对照，不作为商业 runtime fallback。
 - 调试能力已具备编辑器面板、断点控制、快照、变量与诊断视图，但尚不是 Puerts 成熟度的源码行级调用栈/局部变量调试器。
 - 平台 SDK facade 已按微信/抖音商业包边界收紧，但单个高阶 API 的真实平台语义仍需要随商业项目逐项实机验收。
@@ -69,7 +69,7 @@ wx/tt.onTouch*
 | 音频/媒体/字体 | Unity/Puerts SDK 处理 Unity 环境兼容 | Godot 语义替代，平台 SDK facade 补宿主能力 | 合理差异 | 不复制 Unity 内部实现，按 Godot 资源生命周期闭合 |
 | 日志/诊断 | Puerts/Unity 启动日志较完整 | 已有商业启动诊断、runtime report、编辑器诊断面板 | 当前基线可用 | 日志可继续产品化为统一诊断功能 |
 | 自动化验收 | 以 Unity 引擎结果为事实 | 以 Godot direct + TS + Input facade + 包边界扫描为门禁 | 微信、抖音、Windows、Android 当前商业基线 | iOS/macOS 与更多平台 API 仍需补实机证据 |
-| 原生 JS runtime | Puerts 可选嵌入 JS 引擎 | QuickJS-ng 为当前默认商业后端；V8 实现与依赖已接入但 Windows/Android 目标证据当前未闭合；JavaScriptCore 适配已接入但仍需 iOS/macOS 目标证据 | 当前默认 QuickJS-ng 主路径已对齐；V8/JSC 可选后端仍受目标证据限制 | 不能在目标证据闭合前宣称 V8 或 JavaScriptCore 商业可选 |
+| 原生 JS runtime | Puerts 可选嵌入 JS 引擎 | QuickJS-ng 为当前默认商业后端；V8 实现与依赖已接入，Windows 目标证据已单独闭合，但 Android 目标证据当前未闭合；JavaScriptCore 适配已接入但仍需 iOS/macOS 目标证据 | 当前默认 QuickJS-ng 主路径已对齐；V8/JSC 可选后端仍受目标证据限制 | 不能在目标证据闭合前宣称 V8 或 JavaScriptCore 商业可选 |
 
 ## 微信 SDK 判定
 
@@ -100,7 +100,7 @@ wx/tt.onTouch*
 边界：
 
 - `JsBradgeScriptLanguage` 已通过 GDExtension 注册 `JsBradgeTS`，`.ts/.js` 可以作为 Godot 原生 Script 资源挂载节点；当前仍需继续增强 IDE 级源码调试体验，但不是小游戏侧重写业务，也不是临时子节点 component 方案。
-- V8 和 JavaScriptCore 后端已经接入 `NativeJsRuntimeBackend` selector 与 no-fallback 门禁；V8 Windows/Android 目标证据当前未闭合，JavaScriptCore 仍需 iOS/macOS 目标运行证据。
+- V8 和 JavaScriptCore 后端已经接入 `NativeJsRuntimeBackend` selector 与 no-fallback 门禁；Windows V8 目标证据已单独闭合，但 Android V8 目标证据当前未闭合，JavaScriptCore 仍需 iOS/macOS 目标运行证据。
 - 源码行级断点映射、调用栈局部变量、IDE 级调试体验还需继续做产品化增强。
 
 ## 当前不能再使用的验收口径

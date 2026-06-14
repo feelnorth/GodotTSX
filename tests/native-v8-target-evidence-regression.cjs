@@ -186,6 +186,45 @@ assert.equal(report.platforms.android.apkRuntimeEntry.sha256, androidArtifactSha
 assert.equal(report.platforms.android.apkRuntimeEntry.artifactSha256, androidArtifactSha256);
 assert.equal(report.platforms.android.apkRuntimeEntry.matchesRuntimeArtifact, true);
 
+const partialFailureEvidenceDir = path.join(tmpRoot, "partial-failure");
+fs.mkdirSync(partialFailureEvidenceDir);
+writeJson(path.join(partialFailureEvidenceDir, "windows.json"), v8Evidence({
+  platform: "windows",
+  artifactKind: "gdextension-dynamic-library",
+  buildCommand: "python -m SCons -C native/jsbradge_runtime platform=windows target=template_release v8_include_dir=C:\\v8\\include v8_lib_dir=C:\\v8\\lib v8_libs=v8_monolith",
+  artifactPath: windowsArtifactPath,
+  artifactSha256: windowsArtifactSha256,
+  startupLogPath,
+  startupSummaryLine,
+  v8IncludeDir,
+  v8LibDir: windowsV8LibDir,
+  v8Libs: ["v8.dll.lib"],
+  targetArchitecture: "x64",
+}));
+const staleAndroidEvidence = v8Evidence({
+  platform: "android",
+  artifactKind: "gdextension-shared-object",
+  buildCommand: "python -m SCons -C native/jsbradge_runtime platform=android arch=arm64 target=template_release v8_include_dir=/v8/include v8_lib_dir=/v8/lib v8_libs=v8_monolith",
+  artifactPath: androidArtifactPath,
+  artifactSha256: androidArtifactSha256,
+  startupLogPath,
+  startupSummaryLine,
+  v8IncludeDir,
+  v8LibDir: androidV8LibDir,
+  v8Libs: ["v8_monolith"],
+  targetArchitecture: "arm64-v8a",
+  apkPath: androidApkPath,
+});
+staleAndroidEvidence.apkRuntimeEntry.apkSha256 = "0".repeat(64);
+writeJson(path.join(partialFailureEvidenceDir, "android.json"), staleAndroidEvidence);
+const partialFailureResult = runValidator([partialFailureEvidenceDir]);
+assert.notEqual(partialFailureResult.status, 0, "validator must fail aggregate V8 closure when Android evidence is stale.");
+const partialFailureReport = readJsonFrom(testReportJsonPath);
+assert.equal(partialFailureReport.finalV8TargetEvidenceClosed, false);
+assert.equal(partialFailureReport.platforms.windows.closed, true, "valid Windows V8 evidence must remain closed when Android evidence fails.");
+assert.equal(partialFailureReport.platforms.android.closed, false);
+assert.match(partialFailureReport.platforms.android.reason, /apkRuntimeEntry\.apkSha256/);
+
 const puertsBackendRoot = path.join(tmpRoot, "puerts-backend-v8", "v8_13.6.233.17");
 const puertsIncludeDir = path.join(puertsBackendRoot, "Inc");
 const puertsWindowsLibDir = path.join(puertsBackendRoot, "Lib", "Win64");

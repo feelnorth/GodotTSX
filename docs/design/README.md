@@ -14,7 +14,7 @@ tags: ["docs", "design", "planning"]
 
 - 小游戏平台：微信/抖音使用宿主 JS 引擎，平台侧只做适配、资源分发、输入/生命周期转发和日志诊断。
 - 游戏主体：Godot 场景、资源、物理和渲染仍由 Godot 导出产物负责，业务逻辑由 TypeScript 通过 Godot API/PAPI 驱动。
-- 原生平台：编辑器、Windows、Android 当前使用内嵌 QuickJS-ng；V8 已有真实适配、依赖接入和 no-fallback 选择契约，但 Windows/Android 目标证据当前未闭合；JavaScriptCore 已有真实适配和 no-fallback 选择契约，但仍需要 iOS/macOS 目标运行证据。
+- 原生平台：编辑器、Windows、Android 当前使用内嵌 QuickJS-ng；V8 已有真实适配、依赖接入和 no-fallback 选择契约，Windows 目标证据已单独闭合，但 Android 目标证据当前未闭合；JavaScriptCore 已有真实适配和 no-fallback 选择契约，但仍需要 iOS/macOS 目标运行证据。
 - 最终闭合：iOS/macOS 目标平台证据与 JavaScriptCore iOS/macOS 目标运行证据未闭合前，不声明完整最终商业级完成。
 
 ## 关键设计入口

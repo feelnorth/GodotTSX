@@ -37,10 +37,26 @@ function main() {
       android: createPendingPlatform("android", "尚无 Android V8 目标运行证据包。"),
     };
 
+    const validationErrors = [];
     for (const filePath of evidenceFiles) {
-      const evidence = readJson(filePath);
-      const platformReport = validateEvidence(evidence, filePath);
-      platformReports[platformReport.platform] = platformReport;
+      let evidence = null;
+      try {
+        evidence = readJson(filePath);
+        const platformReport = validateEvidence(evidence, filePath);
+        platformReports[platformReport.platform] = platformReport;
+      } catch (error) {
+        const platform = inferEvidencePlatform(evidence, filePath);
+        const message = String(error && error.message ? error.message : error);
+        const evidencePath = path.relative(root, filePath).replace(/\\/g, "/");
+        validationErrors.push({
+          platform: platform || "unknown",
+          evidencePath,
+          error: message,
+        });
+        if (platform) {
+          platformReports[platform] = createFailedPlatform(platform, message, evidencePath);
+        }
+      }
     }
 
     const report = {
@@ -51,9 +67,14 @@ function main() {
       templateCheckOnly: templateCheck,
       finalV8TargetEvidenceClosed: platformReports.windows.closed && platformReports.android.closed,
       platforms: platformReports,
+      ...(validationErrors.length > 0 ? { validationErrors } : {}),
     };
 
     writeReport(report);
+    if (validationErrors.length > 0) {
+      console.error(`原生 V8 目标证据校验失败：${validationErrors.map(item => `${item.platform}:${item.error}`).join("；")}`);
+      process.exit(1);
+    }
     console.log(`已生成原生 V8 目标证据报告：${path.relative(root, outputJsonPath)}`);
     console.log(`已生成原生 V8 目标证据报告：${path.relative(root, outputMarkdownPath)}`);
   } catch (error) {
@@ -105,6 +126,20 @@ function resolveEvidenceFiles(inputs) {
   }
 
   return files;
+}
+
+function inferEvidencePlatform(evidence, filePath) {
+  if (evidence && ["windows", "android"].includes(evidence.platform)) {
+    return evidence.platform;
+  }
+  const basename = path.basename(filePath).toLowerCase();
+  if (basename === "windows.json") {
+    return "windows";
+  }
+  if (basename === "android.json") {
+    return "android";
+  }
+  return "";
 }
 
 function isEvidenceJsonFile(entry) {
@@ -677,6 +712,15 @@ function createPendingPlatform(platform, reason) {
     platform,
     closed: false,
     reason,
+  };
+}
+
+function createFailedPlatform(platform, reason, evidencePath) {
+  return {
+    platform,
+    closed: false,
+    reason,
+    evidencePath,
   };
 }
 

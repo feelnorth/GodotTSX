@@ -8,7 +8,7 @@
 
 除 iOS/macOS 外，当前 JsBradge 的默认商业链路已达到“可商业验收”的基线：微信、抖音、Godot 编辑器、Windows、Android 均有自动门禁和人工验收边界支撑，小游戏侧使用平台自带 JSVM，原生平台默认使用 QuickJS-ng 嵌入式 JS runtime 与 TS 业务链路。
 
-但仍不得声明完整最终商业级全平台闭合。当前生成报告仍保留 iOS/macOS 目标证据阻塞：`native-jsc-target-evidence` 与 `native-target-platform-evidence` 未闭合；此外，V8 目标证据当前未闭合，原因是 `.generated-checks/native-v8-target-evidence/native-v8-target-evidence-report.json` 记录的 Android APK 证据已过期：android.apkRuntimeEntry.apkSha256 不匹配：期望 b02eaf85958b13d31cc9631c8d81b46672a0a0ea9afb201d555896d048cf8de2，实际 a41690855f31b65660da417137515ebf8cc3a5a223f204a62752e4cce4307aac。该问题不影响 Windows/Android 默认 QuickJS-ng 商业链路，但会阻止把 V8 可选后端声明为当前闭合。
+但仍不得声明完整最终商业级全平台闭合。当前生成报告仍保留 iOS/macOS 目标证据阻塞：`native-jsc-target-evidence` 与 `native-target-platform-evidence` 未闭合；此外，V8 聚合目标证据当前未闭合。Windows V8 目标证据已单独闭合，Android V8 目标证据仍未闭合，原因是 `.generated-checks/native-v8-target-evidence/native-v8-target-evidence-report.json` 记录的 Android APK 证据已过期：android.apkRuntimeEntry.apkSha256 不匹配：期望 b02eaf85958b13d31cc9631c8d81b46672a0a0ea9afb201d555896d048cf8de2，实际 a41690855f31b65660da417137515ebf8cc3a5a223f204a62752e4cce4307aac。该问题不影响 Windows/Android 默认 QuickJS-ng 商业链路，但会阻止把 V8 可选后端声明为当前闭合。
 
 本次清理已移除正式微信商业打包器与小游戏 JS 资源构建器中的旧可视验证默认路径：商业打包器只接受 `basketball` profile 与 `godot-webgl-direct`，资源构建默认指向 `sample-game/puerts-basketball`，缺目录或无 JS 输出会硬失败。
 
@@ -23,7 +23,7 @@
 | 业务脚本 | Puerts 示例业务 TS/JS 进入 `puerts_minigame_js_resources` | 篮球业务 TS 由 `sample-game/puerts-basketball` 编译进入同名目录；entry 暴露 `createGodotJsBehaviourHost`、`JSGameManager`、`JSBallBehaviour` | 对齐 |
 | API 面 | Puerts `unity-sdk` 负责 Unity/小游戏桥接 | JsBradge 拆为 `wechat-host/godot-sdk`、`douyin-host/godot-sdk`、`mini-game-host/shared-sdk` | 结构不同，职责对等 |
 | Godot API 分发 | Puerts 直接进入 Unity/C# 宿主能力，不依赖小游戏重写业务 | JsBradge 原生/编辑器主路径为 `native-cpp` dispatcher；微信/抖音 Web 主路径为 `web-wasm-cpp` dispatcher；`gd-reference` 只作对照 | 对齐当前商业主路径 |
-| 原生 runtime | Unity/Puerts 原生侧可选 JS 引擎，V8 后端来自 Puerts backend-v8 | Windows/Android 默认 QuickJS-ng；V8 目标证据当前未闭合，需重采 Android APK 对应证据；Apple JavaScriptCore 实现存在但目标证据未闭合 | 默认 QuickJS-ng 链路可验收，V8/JSC 可选后端仍需目标证据闭合 |
+| 原生 runtime | Unity/Puerts 原生侧可选 JS 引擎，V8 后端来自 Puerts backend-v8 | Windows/Android 默认 QuickJS-ng；Windows V8 目标证据已单独闭合，Android V8 目标证据仍需重采；Apple JavaScriptCore 实现存在但目标证据未闭合 | 默认 QuickJS-ng 链路可验收，V8/JSC 可选后端仍需聚合目标证据闭合 |
 | 调试与编辑器开发 | Puerts 在 Unity 编辑器侧有脚本/runtime/调试链路 | Godot 编辑器侧具备 TS 脚本挂载、导出资源收集、调试面板、source map、QuickJS VM debug hook 门禁 | 当前基线可验收 |
 
 ## 性能与体积指标
@@ -40,7 +40,7 @@
 | 小游戏 web-wasm-cpp PAPI | Puerts 微信包通过小游戏 JSVM 调用 Unity WebGL/puerts runtime，当前仓库未保存同机延迟报告 | web-wasm-cpp PAPI 性能报告：`.generated-checks/web-wasm-papi-performance/web-wasm-papi-performance-report.json`，字段包含微信/抖音 `wechat-jsvm`、`douyin-jsvm`、`papi.node.get`、`BasketballController`、`elapsedMs` instrumentation 与 dispatcher wasm 体积 |
 | 原生稳定性 | 未在当前仓库保存 Puerts 同机同场景稳定性输出 | `runtime_stability_validation_passed dispatcherBackend=native-cpp` |
 
-性能结论：当前只能声明 JsBradge 自身有新鲜的原生 runtime soak、native-cpp PAPI 性能报告、web-wasm-cpp PAPI 性能报告与稳定性证据，不能声明与 Puerts 在同机同包同帧率维度性能等价。web-wasm-cpp 报告证明微信/抖音包热路径和 `elapsedMs` instrumentation，不替代真机 FPS、内存、审核发布或 Puerts 同机性能对比。V8 性能和目标运行结论必须等 Android V8 证据重新采集并通过 `validate:native-v8-target-evidence-closed` 后再恢复声明。若要做严格性能对标，需要在同一设备、同一渲染场景、同一采样窗口下补采 Puerts 与 JsBradge 的 FPS、启动耗时、内存峰值、JS dispatch 延迟。
+性能结论：当前只能声明 JsBradge 自身有新鲜的原生 runtime soak、native-cpp PAPI 性能报告、web-wasm-cpp PAPI 性能报告与稳定性证据，不能声明与 Puerts 在同机同包同帧率维度性能等价。web-wasm-cpp 报告证明微信/抖音包热路径和 `elapsedMs` instrumentation，不替代真机 FPS、内存、审核发布或 Puerts 同机性能对比。Windows V8 目标运行证据已单独闭合，但 V8 聚合目标运行结论必须等 Android V8 证据重新采集并通过 `validate:native-v8-target-evidence-closed` 后再恢复声明。若要做严格性能对标，需要在同一设备、同一渲染场景、同一采样窗口下补采 Puerts 与 JsBradge 的 FPS、启动耗时、内存峰值、JS dispatch 延迟。
 
 ## WX API 覆盖
 
@@ -91,10 +91,10 @@ Godot 编辑器商业开发链路包含 TS 脚本资源、节点挂载、Inspect
 
 ### Windows
 
-Windows 当前具备 QuickJS-ng 默认 runtime。V8 证据属于 Windows/Android 聚合闭合项，当前聚合报告未闭合，因此本报告不单独声明 Windows V8 当前已闭合：
+Windows 当前具备 QuickJS-ng 默认 runtime。V8 Windows 目标证据已单独闭合，但 V8 商业可选后端仍必须等待 Windows/Android 聚合闭合：
 
 - QuickJS-ng：默认原生商业 backend。
-- V8：当前不能声明目标证据闭合；需等待 Android V8 APK 证据重采后再复验聚合报告。
+- V8：Windows 目标证据已闭合；聚合闭合仍需等待 Android V8 APK 证据重采后再复验。
 - 当前 Windows 可执行与 runtime artifact 已在最终报告 source evidence 中登记。
 
 商业判断：通过当前基线。
@@ -112,7 +112,7 @@ Android 当前具备 QuickJS-ng 默认 runtime；V8 目标证据当前未闭合�
 ### V8 / QuickJS-ng / JavaScriptCore
 
 - QuickJS-ng：依赖、实现、稳定性与 soak 门禁已通过，是 Windows/Android 当前默认商业 runtime。
-- V8：依赖来自 Puerts backend-v8 `13.6.233.17`，但目标证据当前未闭合；当前阻断是 Android APK runtime entry 的 hash stale，不能把它列为可选商业后端证据闭合。
+- V8：依赖来自 Puerts backend-v8 `13.6.233.17`，Windows 目标证据已单独闭合；当前阻断是 Android APK runtime entry 的 hash stale，不能把 V8 列为聚合可选商业后端证据闭合。
 - JavaScriptCore：实现与 Apple 系统 framework 链接规则已存在，但 iOS/macOS 目标运行证据未闭合；本次“除 iOS/macOS”结论不依赖它。
 
 ## 清理结果
@@ -131,4 +131,4 @@ Android 当前具备 QuickJS-ng 默认 runtime；V8 目标证据当前未闭合�
 
 可声明：除 iOS/macOS 外，微信、抖音、Godot 编辑器、Windows、Android 的默认 QuickJS-ng / 小游戏 JSVM 商业链路当前已达到可商业验收基线，并已按 Puerts 思路完成小游戏 JSVM、TS 业务资源、Godot 渲染所有权、`web-wasm-cpp` / `native-cpp` Godot API 主路径与调试开发链路的当前闭合。
 
-不可声明：完整最终商业级全平台闭合，也不可声明 V8 Windows/Android 目标证据当前闭合。原因是 iOS/macOS 真实目标设备/目标机证据、JavaScriptCore 目标运行证据尚未闭合，且 Android V8 APK 证据需要重采。
+不可声明：完整最终商业级全平台闭合，也不可声明 V8 Windows/Android 聚合目标证据当前闭合。原因是 iOS/macOS 真实目标设备/目标机证据、JavaScriptCore 目标运行证据尚未闭合，且 Android V8 APK 证据需要重采。

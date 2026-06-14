@@ -92,7 +92,7 @@ Godot 编辑器 / Windows / Android
 - JS 业务不直接依赖 GodotJS/V8。
 - 业务代码只依赖标准 TS/JS 和 JsBradge SDK，不直接引用 Node.js 或 DOM。
 - 商业化目标需要完整类型、生命周期、WASM 通信和平台能力，不能停留在业务命令桥。
-- 当前实现已经形成商业化可用 SDK 工程面，可生成微信/抖音小游戏包结构，并已通过本机开发者工具、远程资源模式、DevTools `papi.*` runtime smoke，以及 Windows/Android 默认 QuickJS-ng 商业基线；V8 实现、依赖和门禁已接入，但 Windows/Android V8 target evidence 当前未闭合，不能声明 V8 商业可选后端闭合；iOS/macOS 与 JavaScriptCore 仍需补目标运行证据后才能声明 Apple 链路闭合。
+- 当前实现已经形成商业化可用 SDK 工程面，可生成微信/抖音小游戏包结构，并已通过本机开发者工具、远程资源模式、DevTools `papi.*` runtime smoke，以及 Windows/Android 默认 QuickJS-ng 商业基线；V8 实现、依赖和门禁已接入，Windows V8 target evidence 已单独闭合，但 Android V8 target evidence 当前未闭合，不能声明 V8 商业可选后端聚合闭合；iOS/macOS 与 JavaScriptCore 仍需补目标运行证据后才能声明 Apple 链路闭合。
 
 ## 跨平台小游戏层
 

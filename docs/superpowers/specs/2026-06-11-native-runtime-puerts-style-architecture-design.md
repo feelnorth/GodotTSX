@@ -2,7 +2,7 @@
 
 ## 背景
 
-当前 JsBradge 已经完成除 iOS/macOS 之外的当前商业化验收：Godot 编辑器、微信、抖音、Windows、Android、Windows/Android V8 target evidence 均已闭合。现有 native 实现能够跑通商业基线，但目录和构建结构仍是验证期形态：
+当前 JsBradge 已经完成 Godot 编辑器、微信、抖音、Windows、Android 当前商业化基线验收；Windows V8 target evidence 已单独闭合，但 Android V8 target evidence 当前未闭合，不能声明 Windows/Android V8 聚合证据或完整最终商业级闭合。现有 native 实现能够跑通商业基线，但目录和构建结构仍是验证期形态：
 
 ```text
 native/jsbradge_runtime/
@@ -41,7 +41,7 @@ puerts/unity/native/
 
 1. 将 native 代码整理为接近 Puerts 的分层结构，明确 Godot 绑定层、公共 core 层、JS 后端层、第三方依赖层、构建层。
 2. 第一阶段只做结构拆分和构建脚本适配，不改变现有运行语义。
-3. 保持当前商业基线不回退：Godot 编辑器、微信、抖音、Windows、Android、Windows/Android V8 evidence 继续通过。
+3. 保持当前商业基线不回退：Godot 编辑器、微信、抖音、Windows、Android 与 Windows V8 evidence 继续通过；Android V8 evidence 仍按最终 blocker 跟踪。
 4. 为后续 iOS/macOS/JSC target evidence 闭合提供清晰边界，避免继续把 Apple/JSC 逻辑堆入单一大文件。
 5. 让新 backend 或平台接入时只需要进入明确目录和 contract，不需要阅读整个 `src`。
 
@@ -187,7 +187,7 @@ native/
 
 同步更新 include path、SCons source list、回归测试中的路径断言。
 
-验收目标：Windows/Android QuickJS 默认包、Windows/Android V8 evidence 继续通过。
+验收目标：Windows/Android QuickJS 默认包与 Windows V8 evidence 继续通过；Android V8 evidence 仍按最终 blocker 跟踪。
 
 ### 阶段 C：移动 Godot 绑定层
 
@@ -244,7 +244,7 @@ npm.cmd run test:commercial-final-current-state
 npm.cmd run validate:commercial-final-closure
 ```
 
-`validate:commercial-final-closure` 仍应失败，但失败原因必须只剩 iOS/macOS/JSC target evidence 相关；不得重新出现微信、抖音、Windows、Android、V8、native runtime backend 阻断。
+`validate:commercial-final-closure` 仍应失败，但失败原因必须只剩 Android V8、iOS/macOS/JSC target evidence 相关；不得重新出现微信、抖音、Windows、Android 默认商业基线或 native runtime backend 阻断。
 
 ## 风险和控制
 
@@ -263,7 +263,7 @@ npm.cmd run validate:commercial-final-closure
 ```text
 JsBradge native runtime 已从验证期单模块结构整理为 Puerts-like 分层结构。
 Godot 绑定层、公共 core、QuickJS/V8/JSC 后端、第三方依赖、构建逻辑具有明确边界。
-除 iOS/macOS/JSC target evidence 外，既有商业验收基线不回退。
+除 Android V8、iOS/macOS/JSC target evidence 外，既有商业验收基线不回退。
 ```
 
 不能声明：
@@ -273,4 +273,3 @@ iOS/macOS 已最终闭合。
 JSC target evidence 已闭合。
 完整最终商业级全平台闭合。
 ```
-

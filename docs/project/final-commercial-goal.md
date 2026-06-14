@@ -38,8 +38,8 @@ JsBradge 的最终目标是做成对标 Puerts/GodotJS 的商业架构，而不�
 - Godot 编辑器：TS 脚本槽位、Inspector exports、调试面板、Profile/Session、QuickJS VM 源码行暂停与变量快照已纳入门禁。
 - 微信：Godot WebGL direct、微信 JSVM、TS 业务归属、启动诊断、`dispatcherBackend=web-wasm-cpp` PAPI smoke、篮球场景人工复核已闭合。
 - 抖音：Godot WebGL direct、抖音 JSVM、TS 业务归属、启动诊断、`dispatcherBackend=web-wasm-cpp` PAPI smoke、篮球场景人工复核已闭合。
-- Windows：内嵌 QuickJS-ng、原生 runtime 产物、篮球场景人工复核已闭合；V8 实现与依赖已接入，但 Windows/Android 聚合目标证据当前未闭合。
-- Android：内嵌 QuickJS-ng、APK 真机复核已闭合；V8 实现与依赖已接入，但当前 Android V8 APK 证据需要重采后才能闭合。
+- Windows：内嵌 QuickJS-ng、原生 runtime 产物、篮球场景人工复核已闭合；V8 实现与依赖已接入，Windows V8 目标证据已单独闭合。
+- Android：内嵌 QuickJS-ng、APK 真机复核已闭合；V8 实现与依赖已接入，但当前 Android V8 APK 证据需要在真实 `arm64-v8a` 目标环境重采后才能闭合。
 
 ## 最终阻断项
 

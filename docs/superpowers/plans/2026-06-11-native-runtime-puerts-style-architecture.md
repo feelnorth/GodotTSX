@@ -875,7 +875,7 @@ Replace the structure section in `native/jsbradge_runtime/README.md` with:
 
 小游戏包不得包含本目录内的原生 JS 引擎 artifact；微信和抖音继续使用宿主 JS VM。
 
-普通 Windows/Android 商业包默认 runtime backend 为 `quickjs-ng`。V8 是可选 target evidence 后端，当前 Windows/Android V8 evidence 已闭合。JavaScriptCore 仍依赖 iOS/macOS 目标运行证据。
+普通 Windows/Android 商业包默认 runtime backend 为 `quickjs-ng`。V8 是可选 target evidence 后端，当前 Windows V8 evidence 已单独闭合，Android V8 evidence 仍需重采并复验聚合报告。JavaScriptCore 仍依赖 iOS/macOS 目标运行证据。
 ```
 
 - [ ] **步骤 2：更新 extension contract 文档路径**
@@ -962,7 +962,7 @@ npm.cmd run test:web-minigame-native-runtime-isolation
 Expected:
 
 ```text
-原生 V8 目标证据未闭合。
+Android V8 目标证据未闭合，Windows V8 目标证据已单独闭合。
 Web mini-game native runtime isolation regression passed.
 ```
 

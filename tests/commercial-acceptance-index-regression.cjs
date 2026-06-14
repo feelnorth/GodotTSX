@@ -46,9 +46,10 @@ if (nativeV8TargetEvidenceClosed) {
   assert.doesNotMatch(index, /V8 Windows\/Android 目标运行证据当前未闭合/);
   assert.doesNotMatch(index, /V8 已经作为商业可选后端完成/);
 } else {
-  assert.match(index, /V8 Windows\/Android 目标运行证据当前未闭合/);
-  assert.match(index, /闭合前不能声明 V8 为商业可选后端/);
-  assert.match(index, /当前 V8\/JSC 目标证据和 iOS\/macOS 目标平台证据未闭合/);
+  assert.match(index, /Windows V8 目标运行证据已单独闭合/);
+  assert.match(index, /Android V8 目标运行证据当前未闭合/);
+  assert.match(index, /聚合闭合前不能声明 V8 为商业可选后端/);
+  assert.match(index, /当前 Android V8、JSC 目标证据和 iOS\/macOS 目标平台证据未闭合/);
   assert.doesNotMatch(index, /V8 Windows\/Android 目标运行证据已闭合/);
   assert.doesNotMatch(index, /当前缺少 V8\/JSC 依赖和 iOS\/macOS 目标证据/);
 }
@@ -116,7 +117,7 @@ assert.doesNotMatch(index, /`native-runtime-backend-dependencies` \| 未闭合/)
 if (nativeV8TargetEvidenceClosed) {
   assert.match(index, /`native-v8-target-evidence` \| 已闭合 \| `npm run validate:native-v8-target-evidence-closed`/);
 } else {
-  assert.match(index, /`native-v8-target-evidence` \| 未闭合：windows, android \| `npm run validate:native-v8-target-evidence-closed`/);
+  assert.match(index, /`native-v8-target-evidence` \| 未闭合：android \| `npm run validate:native-v8-target-evidence-closed`/);
 }
 assert.match(index, /`native-jsc-target-evidence` \| 未闭合：ios, macos/);
 assert.match(index, /`native-target-platform-evidence` \| 未闭合：ios, macos/);

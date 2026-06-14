@@ -2,7 +2,7 @@
 
 > 本文档用于人工逐项复核当前 JsBradge 商业基线证据。复核范围明确排除 iOS/macOS。
 > 当前商业基线证据复核结论：Godot 编辑器、微信、抖音、Windows、Android 当前默认 QuickJS-ng / 小游戏 JSVM 链路可复核。
-> 该结论不是最终商业级验收通知；完整最终商业级全平台闭合仍必须等待 V8 Windows/Android 目标证据、iOS/macOS 与 JavaScriptCore 目标证据闭合。
+> 该结论不是最终商业级验收通知；完整最终商业级全平台闭合仍必须等待 Android V8 目标证据、iOS/macOS 与 JavaScriptCore 目标证据闭合。
 
 ## 1. 验收范围
 
@@ -16,7 +16,7 @@
 | 抖音小游戏 | 宿主 JS VM，Godot WebGL direct 渲染，输入进入 Godot/TS 链路 |
 | Windows | 原生内嵌 QuickJS-ng 当前商业默认后端，导出可运行 |
 | Android | 原生内嵌 QuickJS-ng 当前商业默认后端，APK 可运行 |
-| V8 目标证据 | V8 实现与依赖已接入，但 Windows/Android V8 target evidence 当前未闭合，不能静默 fallback |
+| V8 目标证据 | V8 实现与依赖已接入，Windows V8 target evidence 已单独闭合；Android V8 target evidence 当前未闭合，不能静默 fallback |
 | 商业报告 | 自动门禁、人工验收边界、剩余 V8/iOS/macOS 阻断清晰 |
 
 本次不验收：
@@ -666,7 +666,7 @@ APK：godot-js-bridge-demo/build/android-embedded-js/JsBradge.apk
 
 ## 9. V8 目标证据验收
 
-V8 验收不是普通玩法包验收，而是证明 Windows/Android 的 V8 target evidence 可闭合，且 TS dispatch 真正进入业务处理函数。当前 V8 target evidence 未闭合，原因以 `.generated-checks/native-v8-target-evidence/native-v8-target-evidence-report.json` 为准。
+V8 验收不是普通玩法包验收，而是证明 Windows/Android 的 V8 target evidence 可闭合，且 TS dispatch 真正进入业务处理函数。当前 Windows V8 target evidence 已单独闭合；Android V8 target evidence 未闭合，原因以 `.generated-checks/native-v8-target-evidence/native-v8-target-evidence-report.json` 为准。
 
 Android V8 target evidence 不能使用 `x86_64` 模拟器 native bridge 冒充 `arm64-v8a` 真目标。采集前先确认：
 
@@ -694,7 +694,7 @@ npm.cmd run validate:native-v8-target-evidence-closed
 
 拒收条件：
 
-- 命令成功但没有重新采集并闭合 Windows/Android V8 目标证据。
+- 命令成功但没有重新采集并闭合 Android V8 目标证据。
 - 失败原因不是当前 V8 证据包或 APK/runtime artifact 不匹配。
 
 ### 9.2 重新采集 Android V8 证据
@@ -889,14 +889,14 @@ v8 = false
 3. 抖音小游戏：通过
 4. Windows：通过
 5. Android：通过
-6. Windows/Android V8 target evidence：当前未闭合，已列入最终证据阻断
+6. V8 target evidence：Windows 已单独闭合；Android 当前未闭合，聚合项已列入最终证据阻断
 7. 商业报告和验收边界：通过
 
 结论：
 在排除 iOS/macOS 的范围内，JsBradge 当前商业基线证据可复核；这不是最终商业级验收通知。
 
 限制：
-仍不能声明完整最终商业级全平台闭合。剩余项是 V8 Windows/Android 目标证据、iOS/macOS 目标平台证据与 JavaScriptCore 目标运行证据。
+仍不能声明完整最终商业级全平台闭合。剩余项是 Android V8 目标证据、iOS/macOS 目标平台证据与 JavaScriptCore 目标运行证据。
 ```
 
 ## 15. 问题回填模板
@@ -924,4 +924,5 @@ v8 = false
 | Windows/Android 崩溃 | 原生 runtime、GDExtension 或导出包问题 |
 | V8 evidence 失败 | 目标证据采集、ABI、V8 backend 或 TS smoke 问题 |
 | final closure 失败但只剩 iOS/macOS | 本次验收允许 |
-| final closure 失败且包含 V8/微信/抖音/Windows/Android | 本次验收拒收 |
+| final closure 失败且只包含 Android V8 聚合项和 iOS/macOS/JSC | 本次验收允许 |
+| final closure 失败且包含微信/抖音/Windows/Android 当前基线 | 本次验收拒收 |

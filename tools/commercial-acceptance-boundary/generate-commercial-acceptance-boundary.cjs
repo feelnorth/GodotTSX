@@ -21,10 +21,10 @@ const nativeV8TargetEvidenceClosed = nativeV8TargetEvidenceReport?.finalV8Target
 const papiDispatchSmokeRequirement = renderPapiDispatchSmokeRequirement();
 const nativeV8TargetEvidenceStatusText = nativeV8TargetEvidenceClosed
   ? "V8 Windows/Android 目标证据已闭合；该门禁用于复验 artifact、runtimeBackend=v8 启动日志和 TS dispatch smoke。"
-  : "V8 Windows/Android 目标证据当前未闭合；该门禁用于采集并复验 artifact、runtimeBackend=v8 启动日志和 TS dispatch smoke，未通过前不能声明 V8 可选商业后端闭合。";
+  : "Windows V8 目标证据已单独闭合，Android V8 目标证据当前未闭合；该门禁用于采集并复验 artifact、runtimeBackend=v8 启动日志和 TS dispatch smoke，未通过前不能声明 V8 可选商业后端聚合闭合。";
 const nativeRuntimeBackendImplementationEvidenceText = nativeV8TargetEvidenceClosed
   ? "QuickJS-ng、V8 和 JavaScriptCore 均具备真实 NativeJsRuntimeBackend 适配类、selector 接入和 no-fallback 实现门禁；V8 Windows/Android 目标证据已闭合；JavaScriptCore 商业可选仍需 iOS/macOS 目标运行证据。"
-  : "QuickJS-ng、V8 和 JavaScriptCore 均具备真实 NativeJsRuntimeBackend 适配类、selector 接入和 no-fallback 实现门禁；V8 实现存在但 Windows/Android 目标证据当前未闭合；JavaScriptCore 商业可选仍需 iOS/macOS 目标运行证据。";
+  : "QuickJS-ng、V8 和 JavaScriptCore 均具备真实 NativeJsRuntimeBackend 适配类、selector 接入和 no-fallback 实现门禁；V8 实现存在，Windows V8 目标证据已单独闭合，但 Android V8 目标证据当前未闭合；JavaScriptCore 商业可选仍需 iOS/macOS 目标运行证据。";
 const FINAL_COMMERCIAL_EVIDENCE_BLOCKERS = Object.freeze([
   ...(nativeV8TargetEvidenceClosed ? [] : ["native-v8-target-evidence"]),
   "native-jsc-target-evidence",
@@ -287,7 +287,7 @@ const boundary = {
     ...(nativeV8TargetEvidenceClosed ? [] : [{
       id: "v8-target-validation",
       status: "implemented-awaiting-target-validation",
-      reason: "V8 原生 JS runtime 后端已有真实适配类、selector 接入和 Puerts backend-v8 依赖扫描；最终闭合仍需 Windows/Android V8 目标构建、启动日志、TS dispatch smoke 和当前 APK/runtime artifact 匹配证据。",
+      reason: "V8 原生 JS runtime 后端已有真实适配类、selector 接入和 Puerts backend-v8 依赖扫描；Windows V8 目标证据已单独闭合，最终聚合闭合仍需 Android V8 目标构建、启动日志、TS dispatch smoke 和当前 APK/runtime artifact 匹配证据。",
     }]),
     {
       id: "jsc-target-validation",
@@ -299,7 +299,7 @@ const boundary = {
     canClaimCurrentCommercialBaseline: true,
     canClaimFinalFullPlatformCommercialClosure: false,
     requiredFinalClosureEvidence: [
-      ...(nativeV8TargetEvidenceClosed ? [] : ["native-v8-target-evidence：Windows/Android V8 目标运行证据闭合"]),
+      ...(nativeV8TargetEvidenceClosed ? [] : ["native-v8-target-evidence：Android V8 目标运行证据闭合，并复验 Windows/Android V8 聚合报告"]),
       "native-jsc-target-evidence：iOS/macOS JavaScriptCore 目标运行证据闭合，必须证明 dispatcherBackend=native-cpp、TS dispatch smoke 和 PAPI dispatch smoke",
       "native-target-platform-evidence：iOS/macOS quickjs-ng 原生目标平台证据闭合，必须证明 dispatcherBackend=native-cpp、TS dispatch smoke 和 PAPI dispatch smoke",
       "ios-device-validation-required：iOS 真实设备验收闭合",
