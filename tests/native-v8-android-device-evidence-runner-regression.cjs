@@ -151,6 +151,71 @@ const largeLogcatResult = childProcess.spawnSync(process.execPath, [
 assert.equal(largeLogcatResult.status, 0, largeLogcatResult.stderr || largeLogcatResult.stdout);
 assert.match(fs.readFileSync(path.join(largeLogcatOutputDir, "logs", "android-v8-startup.log"), "utf8"), /runtimeBackend=v8/);
 
+const delayedStorageAdb = path.join(tmpRoot, "fake-adb-delayed-storage.cjs");
+const delayedStorageOutputDir = path.join(tmpRoot, "delayed-storage-evidence");
+const delayedStorageCounterFile = path.join(tmpRoot, "delayed-storage-count.txt");
+const delayedStorageEventsFile = path.join(tmpRoot, "delayed-storage-events.txt");
+fs.writeFileSync(delayedStorageAdb, fakeAdbDelayedStorageMountSource(delayedStorageCounterFile, delayedStorageEventsFile), "utf8");
+const delayedStorageResult = childProcess.spawnSync(process.execPath, [
+  runner,
+  "--project", project,
+  "--adb", process.execPath,
+  "--adb-arg", delayedStorageAdb,
+  "--v8-include-dir", includeDir,
+  "--v8-lib-dir", androidLibDir,
+  "--v8-libs", "v8_monolith",
+  "--output-dir", delayedStorageOutputDir,
+  "--package", "org.godotengine.jsbradge",
+  "--storage-mount-attempts", "4",
+  "--storage-mount-delay-ms", "1",
+], {
+  cwd: root,
+  encoding: "utf8",
+});
+assert.equal(delayedStorageResult.status, 0, delayedStorageResult.stderr || delayedStorageResult.stdout);
+assert.match(fs.readFileSync(path.join(delayedStorageOutputDir, "logs", "android-v8-startup.log"), "utf8"), /runtimeBackend=v8/);
+assert.deepEqual(fs.readFileSync(delayedStorageEventsFile, "utf8").trim().split(/\r?\n/), [
+  "dumpsys-mount-1",
+  "dumpsys-mount-2",
+  "dumpsys-mount-3",
+  "install",
+  "logcat-clear",
+  "launch",
+  "logcat-dump",
+]);
+
+const lockedUserAdb = path.join(tmpRoot, "fake-adb-locked-user-storage.cjs");
+const lockedUserOutputDir = path.join(tmpRoot, "locked-user-evidence");
+const lockedUserStateFile = path.join(tmpRoot, "locked-user-state.txt");
+const lockedUserEventsFile = path.join(tmpRoot, "locked-user-events.txt");
+fs.writeFileSync(lockedUserAdb, fakeAdbLockedUserStorageSource(lockedUserStateFile, lockedUserEventsFile), "utf8");
+const lockedUserResult = childProcess.spawnSync(process.execPath, [
+  runner,
+  "--project", project,
+  "--adb", process.execPath,
+  "--adb-arg", lockedUserAdb,
+  "--v8-include-dir", includeDir,
+  "--v8-lib-dir", androidLibDir,
+  "--v8-libs", "v8_monolith",
+  "--output-dir", lockedUserOutputDir,
+  "--package", "org.godotengine.jsbradge",
+  "--storage-mount-attempts", "4",
+  "--storage-mount-delay-ms", "1",
+], {
+  cwd: root,
+  encoding: "utf8",
+});
+assert.equal(lockedUserResult.status, 0, lockedUserResult.stderr || lockedUserResult.stdout);
+assert.match(fs.readFileSync(path.join(lockedUserOutputDir, "logs", "android-v8-startup.log"), "utf8"), /runtimeBackend=v8/);
+assert.deepEqual(fs.readFileSync(lockedUserEventsFile, "utf8").trim().split(/\r?\n/), [
+  "unlock-user",
+  "dumpsys-mount",
+  "install",
+  "logcat-clear",
+  "launch",
+  "logcat-dump",
+]);
+
 const defaultPuertsOutputDir = path.join(tmpRoot, "default-puerts-evidence");
 const defaultPuertsResult = childProcess.spawnSync(process.execPath, [
   runner,
@@ -281,6 +346,11 @@ if (args[0] === "devices") {
 if (args[0] === "-s") {
   args.splice(0, 2);
 }
+if (args[0] === "shell" && args[1] === "dumpsys" && args[2] === "mount") {
+  console.log("VolumeInfo{emulated;0}: type=EMULATED diskId=null partGuid=null mountFlags=PRIMARY|VISIBLE mountUserId=0 state=MOUNTED");
+  console.log("Primary storage UUID: null");
+  process.exit(0);
+}
 if (args[0] === "install" && args[1] === "-r") {
   console.log("Success");
   process.exit(0);
@@ -325,6 +395,11 @@ if (args[0] === "devices") {
 if (args[0] === "-s") {
   args.splice(0, 2);
 }
+if (args[0] === "shell" && args[1] === "dumpsys" && args[2] === "mount") {
+  console.log("VolumeInfo{emulated;0}: type=EMULATED diskId=null partGuid=null mountFlags=PRIMARY|VISIBLE mountUserId=0 state=MOUNTED");
+  console.log("Primary storage UUID: null");
+  process.exit(0);
+}
 if (args[0] === "install" && args[1] === "-r") {
   console.log("Success");
   process.exit(0);
@@ -366,6 +441,11 @@ if (args[0] === "devices") {
 if (args[0] === "-s") {
   args.splice(0, 2);
 }
+if (args[0] === "shell" && args[1] === "dumpsys" && args[2] === "mount") {
+  console.log("VolumeInfo{emulated;0}: type=EMULATED diskId=null partGuid=null mountFlags=PRIMARY|VISIBLE mountUserId=0 state=MOUNTED");
+  console.log("Primary storage UUID: null");
+  process.exit(0);
+}
 if (args[0] === "install" && args[1] === "-r") {
   console.log("Success");
   process.exit(0);
@@ -379,6 +459,132 @@ if (args[0] === "shell" && args[1] === "monkey") {
 }
 if (args[0] === "logcat" && args[1] === "-d") {
   process.stdout.write("GodotActivity: noisy startup log\\n".repeat(70000));
+  console.log("[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js v8=enabled");
+  console.log("[jsbradge-ts-dispatch-smoke] ok=true event=basketball-shoot handler=BasketballController.onPointerPressed");
+  process.exit(0);
+}
+console.error("unexpected adb args: " + args.join(" "));
+process.exit(2);
+`;
+}
+
+function fakeAdbDelayedStorageMountSource(counterFile, eventsFile) {
+  return `#!/usr/bin/env node
+"use strict";
+const fs = require("node:fs");
+const args = process.argv.slice(2);
+function appendEvent(event) {
+  fs.appendFileSync(${JSON.stringify(eventsFile)}, event + "\\n", "utf8");
+}
+if (args[0] === "devices") {
+  console.log("List of devices attached\\nfixture-device\\tdevice\\n");
+  process.exit(0);
+}
+if (args[0] === "-s") {
+  args.splice(0, 2);
+}
+if (args[0] === "shell" && args[1] === "dumpsys" && args[2] === "mount") {
+  const count = fs.existsSync(${JSON.stringify(counterFile)})
+    ? Number(fs.readFileSync(${JSON.stringify(counterFile)}, "utf8") || "0") + 1
+    : 1;
+  fs.writeFileSync(${JSON.stringify(counterFile)}, String(count), "utf8");
+  appendEvent("dumpsys-mount-" + count);
+  const state = count >= 3 ? "MOUNTED" : "UNMOUNTED";
+  console.log("VolumeInfo{emulated;0}:");
+  console.log("  type=EMULATED diskId=null partGuid=null mountFlags=PRIMARY|VISIBLE mountUserId=0 state=" + state + " ");
+  console.log("  path=/storage/emulated internalPath=/data/media ");
+  console.log("Primary storage UUID: null");
+  process.exit(0);
+}
+if (args[0] === "install" && args[1] === "-r") {
+  const count = fs.existsSync(${JSON.stringify(counterFile)})
+    ? Number(fs.readFileSync(${JSON.stringify(counterFile)}, "utf8") || "0")
+    : 0;
+  if (count < 3) {
+    console.error("install_before_storage_mounted:" + count);
+    process.exit(3);
+  }
+  appendEvent("install");
+  console.log("Success");
+  process.exit(0);
+}
+if (args[0] === "logcat" && args[1] === "-c") {
+  appendEvent("logcat-clear");
+  process.exit(0);
+}
+if (args[0] === "shell" && args[1] === "monkey") {
+  appendEvent("launch");
+  console.log("Events injected: 1");
+  process.exit(0);
+}
+if (args[0] === "logcat" && args[1] === "-d") {
+  appendEvent("logcat-dump");
+  console.log("[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js v8=enabled");
+  console.log("[jsbradge-ts-dispatch-smoke] ok=true event=basketball-shoot handler=BasketballController.onPointerPressed");
+  process.exit(0);
+}
+console.error("unexpected adb args: " + args.join(" "));
+process.exit(2);
+`;
+}
+
+function fakeAdbLockedUserStorageSource(stateFile, eventsFile) {
+  return `#!/usr/bin/env node
+"use strict";
+const fs = require("node:fs");
+const args = process.argv.slice(2);
+function appendEvent(event) {
+  fs.appendFileSync(${JSON.stringify(eventsFile)}, event + "\\n", "utf8");
+}
+if (args[0] === "devices") {
+  console.log("List of devices attached\\nfixture-device\\tdevice\\n");
+  process.exit(0);
+}
+if (args[0] === "-s") {
+  args.splice(0, 2);
+}
+if (args[0] === "shell" && args[1] === "cmd" && args[2] === "activity" && args[3] === "unlock-user") {
+  fs.writeFileSync(${JSON.stringify(stateFile)}, "unlocked", "utf8");
+  appendEvent("unlock-user");
+  console.log("Success: user unlocked");
+  process.exit(0);
+}
+if (args[0] === "shell" && args[1] === "dumpsys" && args[2] === "mount") {
+  appendEvent("dumpsys-mount");
+  const unlocked = fs.existsSync(${JSON.stringify(stateFile)}) && fs.readFileSync(${JSON.stringify(stateFile)}, "utf8") === "unlocked";
+  if (!unlocked) {
+    console.log("Disks:\\n\\nVolumes:\\n\\nRecords:\\n\\nPrimary storage UUID: null\\n\\nLocal unlocked users: [0]\\nSystem unlocked users: []");
+    process.exit(0);
+  }
+  console.log("VolumeInfo{emulated;0}:");
+  console.log("  type=EMULATED diskId=null partGuid=null mountFlags=PRIMARY|VISIBLE mountUserId=0 state=MOUNTED ");
+  console.log("  path=/storage/emulated internalPath=/data/media ");
+  console.log("Primary storage UUID: null");
+  console.log("Local unlocked users: [0]");
+  console.log("System unlocked users: [0]");
+  process.exit(0);
+}
+if (args[0] === "install" && args[1] === "-r") {
+  const unlocked = fs.existsSync(${JSON.stringify(stateFile)}) && fs.readFileSync(${JSON.stringify(stateFile)}, "utf8") === "unlocked";
+  if (!unlocked) {
+    console.error("install_before_user_unlocked");
+    process.exit(4);
+  }
+  appendEvent("install");
+  console.log("Success");
+  process.exit(0);
+}
+if (args[0] === "logcat" && args[1] === "-c") {
+  appendEvent("logcat-clear");
+  process.exit(0);
+}
+if (args[0] === "shell" && args[1] === "monkey") {
+  appendEvent("launch");
+  console.log("Events injected: 1");
+  process.exit(0);
+}
+if (args[0] === "logcat" && args[1] === "-d") {
+  appendEvent("logcat-dump");
   console.log("[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js v8=enabled");
   console.log("[jsbradge-ts-dispatch-smoke] ok=true event=basketball-shoot handler=BasketballController.onPointerPressed");
   process.exit(0);

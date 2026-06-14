@@ -62,6 +62,21 @@ function main() {
     const buildCommand = options.buildCommand || defaultBuildCommand(v8IncludeDir, v8LibDir, v8Libs, v8BackendRoot);
     const logPath = path.join(outputDir, "logs", "android-v8-startup.log");
 
+    ensureAndroidUserUnlocked({
+      adbCommand,
+      adbPrefixArgs,
+      serial: device.serial,
+      timeoutMs: options.userUnlockTimeoutMs,
+    });
+    waitForAndroidPrimaryStorageMounted({
+      adbCommand,
+      adbPrefixArgs,
+      serial: device.serial,
+      outputDir,
+      attempts: options.storageMountAttempts,
+      delayMs: options.storageMountDelayMs,
+      timeoutMs: options.storageMountTimeoutMs,
+    });
     runAdb(adbCommand, adbPrefixArgs, device.serial, ["install", "-r", apk], { timeout: 180000, label: "adb_install" });
     runAdb(adbCommand, adbPrefixArgs, device.serial, ["logcat", "-c"], { timeout: 30000, label: "adb_logcat_clear" });
     runAdb(adbCommand, adbPrefixArgs, device.serial, ["shell", "monkey", "-p", packageName, "1"], { timeout: 60000, label: "adb_launch" });
@@ -241,6 +256,159 @@ function captureLogcat(adbCommand, adbPrefixArgs, serial, attempts = 30, delayMs
   return lastLog;
 }
 
+function ensureAndroidUserUnlocked({ adbCommand, adbPrefixArgs, serial, timeoutMs }) {
+  const commandTimeoutMs = parsePositiveInteger(timeoutMs, 10000);
+  return childProcess.spawnSync(adbCommand, [...adbPrefixArgs, "-s", serial, "shell", "cmd", "activity", "unlock-user", "0", "00", "00"], {
+    cwd: root,
+    encoding: "utf8",
+    timeout: commandTimeoutMs,
+    maxBuffer: adbOutputMaxBuffer,
+    windowsHide: true,
+  });
+}
+
+function waitForAndroidPrimaryStorageMounted({ adbCommand, adbPrefixArgs, serial, outputDir, attempts, delayMs, timeoutMs }) {
+  const maxAttempts = parsePositiveInteger(attempts, 30);
+  const waitMs = parseNonNegativeInteger(delayMs, 1000);
+  const commandTimeoutMs = parsePositiveInteger(timeoutMs, 5000);
+  let lastState = null;
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    const state = inspectAndroidPrimaryStorageMount(adbCommand, adbPrefixArgs, serial, commandTimeoutMs);
+    lastState = state;
+    if (state.mounted) {
+      return state;
+    }
+    if (attempt < maxAttempts) {
+      sleep(waitMs);
+    }
+  }
+
+  writeAndroidStorageDiagnostics({
+    outputDir,
+    serial,
+    attempts: maxAttempts,
+    delayMs: waitMs,
+    timeoutMs: commandTimeoutMs,
+    lastState,
+  });
+  throw new Error(renderAndroidStorageMountError({ serial, attempts: maxAttempts, lastState }));
+}
+
+function inspectAndroidPrimaryStorageMount(adbCommand, adbPrefixArgs, serial, timeoutMs) {
+  const result = childProcess.spawnSync(adbCommand, [...adbPrefixArgs, "-s", serial, "shell", "dumpsys", "mount"], {
+    cwd: root,
+    encoding: "utf8",
+    timeout: timeoutMs,
+    maxBuffer: adbOutputMaxBuffer,
+    windowsHide: true,
+  });
+  const stdout = result.stdout || "";
+  const stderr = result.stderr || "";
+  const text = `${stdout}\n${stderr}`;
+  const primaryStorageBlock = extractPrimaryStorageBlock(text);
+  return {
+    ok: !result.error && result.status === 0,
+    mounted: !result.error && result.status === 0 && hasMountedPrimaryStorage(text),
+    stdout,
+    stderr,
+    error: result.error ? result.error.message || String(result.error) : "",
+    status: result.status,
+    primaryStorageLine: primaryStorageBlock.join(" | "),
+  };
+}
+
+function extractPrimaryStorageBlock(text) {
+  const lines = text.split(/\r?\n/);
+  const start = lines.findIndex(line => line.includes("VolumeInfo{emulated;0}"));
+  if (start < 0) {
+    const primaryStorageLine = lines.find(line => line.includes("Primary storage UUID"));
+    return primaryStorageLine ? [primaryStorageLine] : [];
+  }
+  const block = [];
+  for (let index = start; index < Math.min(lines.length, start + 8); index += 1) {
+    const line = lines[index].trim();
+    if (line) {
+      block.push(line);
+    }
+    if (index > start && /^VolumeInfo\{/.test(line)) {
+      break;
+    }
+  }
+  return block;
+}
+
+function hasMountedPrimaryStorage(text) {
+  return extractPrimaryStorageBlock(text).some(line => /\bstate=MOUNTED\b/.test(line));
+}
+
+function writeAndroidStorageDiagnostics({ outputDir, serial, attempts, delayMs, timeoutMs, lastState }) {
+  const diagnosticsDir = path.join(outputDir, "_diagnostics");
+  const report = {
+    schemaVersion: 1,
+    generatedBy: "tools/native-v8-target-evidence/collect-android-device-evidence.cjs",
+    ok: false,
+    reason: "android_primary_storage_not_mounted",
+    generatedAt: new Date().toISOString(),
+    serial,
+    attempts,
+    delayMs,
+    timeoutMs,
+    lastState: sanitizeStorageStateForDiagnostics(lastState),
+    nextCommand: "npm run collect:native-v8-android-device-evidence",
+    nextAction: "等待模拟器或真机完成主存储挂载后重新采集 Android V8 target evidence。",
+  };
+  fs.mkdirSync(diagnosticsDir, { recursive: true });
+  fs.writeFileSync(path.join(diagnosticsDir, "android-storage-diagnostics.json"), `${JSON.stringify(report, null, 2)}\n`, "utf8");
+  fs.writeFileSync(path.join(diagnosticsDir, "android-storage-diagnostics.md"), renderAndroidStorageDiagnosticsMarkdown(report), "utf8");
+}
+
+function sanitizeStorageStateForDiagnostics(state) {
+  if (!state) {
+    return null;
+  }
+  return {
+    ok: state.ok,
+    mounted: state.mounted,
+    status: state.status,
+    error: state.error,
+    primaryStorageLine: state.primaryStorageLine,
+    stdoutTail: tailText(state.stdout),
+    stderrTail: tailText(state.stderr),
+  };
+}
+
+function tailText(value) {
+  return String(value || "").slice(-4000);
+}
+
+function renderAndroidStorageDiagnosticsMarkdown(report) {
+  return [
+    "# Android V8 target evidence 主存储诊断",
+    "",
+    "> 该文件由 Android V8 target evidence 采集器在主存储未挂载时生成。它不是闭合证据，只用于说明为什么不能启动目标 App 采集真实日志。",
+    "",
+    `- ok: ${report.ok}`,
+    `- reason: ${report.reason}`,
+    `- serial: ${report.serial}`,
+    `- attempts: ${report.attempts}`,
+    `- delayMs: ${report.delayMs}`,
+    `- timeoutMs: ${report.timeoutMs}`,
+    `- lastMounted: ${report.lastState ? report.lastState.mounted : false}`,
+    `- lastPrimaryStorageLine: ${report.lastState ? report.lastState.primaryStorageLine || "无" : "无"}`,
+    `- 下一步: ${report.nextAction}`,
+    `- 命令: \`${report.nextCommand}\``,
+    "",
+  ].join("\n");
+}
+
+function renderAndroidStorageMountError({ serial, attempts, lastState }) {
+  const details = lastState
+    ? `lastMounted=${lastState.mounted}; lastStatus=${lastState.status}; lastError=${lastState.error || "none"}; lastLine=${lastState.primaryStorageLine || "none"}`
+    : "lastState=none";
+  return `android_primary_storage_not_mounted:${serial}; attempts=${attempts}; ${details}`;
+}
+
 function runAdb(adbCommand, adbPrefixArgs, serial, args, options) {
   return runAdbRaw(adbCommand, [...adbPrefixArgs, "-s", serial], args, options);
 }
@@ -319,6 +487,22 @@ function parseArgs(args) {
         break;
       case "--logcat-delay-ms":
         options.logcatDelayMs = next;
+        index += 1;
+        break;
+      case "--storage-mount-attempts":
+        options.storageMountAttempts = next;
+        index += 1;
+        break;
+      case "--storage-mount-delay-ms":
+        options.storageMountDelayMs = next;
+        index += 1;
+        break;
+      case "--storage-mount-timeout-ms":
+        options.storageMountTimeoutMs = next;
+        index += 1;
+        break;
+      case "--user-unlock-timeout-ms":
+        options.userUnlockTimeoutMs = next;
         index += 1;
         break;
       default:
@@ -471,6 +655,22 @@ function sha256File(filePath) {
 
 function sha256Buffer(buffer) {
   return crypto.createHash("sha256").update(buffer).digest("hex");
+}
+
+function parsePositiveInteger(value, defaultValue) {
+  const parsed = Number(value || defaultValue);
+  if (!Number.isInteger(parsed) || parsed <= 0) {
+    throw new Error(`invalid_positive_integer:${value}`);
+  }
+  return parsed;
+}
+
+function parseNonNegativeInteger(value, defaultValue) {
+  const parsed = Number(value ?? defaultValue);
+  if (!Number.isInteger(parsed) || parsed < 0) {
+    throw new Error(`invalid_non_negative_integer:${value}`);
+  }
+  return parsed;
 }
 
 function formatList(items) {
