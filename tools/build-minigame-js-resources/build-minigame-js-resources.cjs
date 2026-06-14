@@ -40,7 +40,7 @@ function buildMiniGameJsResources(options = {}) {
       defaultResourceGenerated: mode.includes("default"),
       resources: resources.slice().sort(),
     });
-    logger(`Mini-game JS resources generated: ${resources.length} file(s) -> ${outputDir}`);
+    logger(`小游戏 JS 资源已生成：${resources.length} 个文件 -> ${outputDir}`);
     return { sourceDir, outputDir, mode, commercial, defaultResourceGenerated: mode.includes("default"), resources: resources.slice().sort() };
   } finally {
     fs.rmSync(buildDir, { recursive: true, force: true });
@@ -196,7 +196,7 @@ function parseArgs(args) {
     } else if (arg === "--out") {
       parsed.outputDir = args[++index];
     } else if (arg === "--help") {
-      console.log("Usage: node tools/build-minigame-js-resources/build-minigame-js-resources.cjs [--src DIR] [--out DIR]");
+      console.log("用法：node tools/build-minigame-js-resources/build-minigame-js-resources.cjs [--src DIR] [--out DIR]");
       process.exit(0);
     } else {
       throw new Error(`Unknown argument: ${arg}`);

@@ -21,7 +21,7 @@ const candidates = [
 ].filter(Boolean);
 
 const godot = candidates.find(candidate => candidate === "godot" || candidate === "godot4" || fs.existsSync(candidate));
-assert.ok(godot, "Godot executable not found. Set GODOT_BIN or GODOT4_BIN.");
+assert.ok(godot, "未找到 Godot 可执行文件。请设置 GODOT_BIN 或 GODOT4_BIN。");
 const result = childProcess.spawnSync(godot, ["--headless", "--path", projectDir, "--script", script], {
   cwd: root,
   encoding: "utf8",

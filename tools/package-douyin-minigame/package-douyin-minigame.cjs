@@ -84,7 +84,7 @@ function main() {
   const packageFiles = collectRelativeFiles(outputDir);
   assertNoEmbeddedJsEngineArtifacts(packageFiles);
   writeJson(path.join(outputDir, "jsbradge.package.json"), createManifest(minigameResources, scriptSlotResources, webExportMetadata, packageFiles));
-  console.log(`Douyin mini-game package generated: ${outputDir}`);
+  console.log(`抖音小游戏包已生成：${outputDir}`);
 }
 
 function ensureGodotIgnoresGeneratedBuilds() {

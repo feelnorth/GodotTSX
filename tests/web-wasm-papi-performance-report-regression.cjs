@@ -51,6 +51,19 @@ for (const requiredToken of [
 ]) {
   assert.match(reportTool, new RegExp(escapeRegExp(requiredToken)), `Report tool must contain ${requiredToken}.`);
 }
+assert.doesNotMatch(
+  reportTool,
+  /sourceAudit must match HEAD|PAPI smoke operation count must be positive/i,
+  "web-wasm-cpp PAPI 性能报告工具的用户可见诊断必须使用中文。",
+);
+
+const selfSource = read("tests/web-wasm-papi-performance-report-regression.cjs");
+const englishCompletionPattern = new RegExp(["Web/WASM PAPI", "performance report regression passed"].join("\\s+"), "i");
+assert.doesNotMatch(
+  selfSource,
+  englishCompletionPattern,
+  "web-wasm-cpp PAPI 性能报告回归门禁的完成输出必须使用中文。",
+);
 
 assert.equal(boundary.sourceEvidence.webWasmPapiPerformance.report, reportJsonPath);
 assert.equal(boundary.sourceEvidence.webWasmPapiPerformance.markdown, reportMarkdownPath);
@@ -101,7 +114,7 @@ if (fs.existsSync(reportJsonAbsolute)) {
   }
 }
 
-console.log("Web/WASM PAPI performance report regression passed.");
+console.log("web-wasm-cpp PAPI 性能报告回归门禁通过。");
 
 function read(relativePath) {
   return fs.readFileSync(path.join(root, relativePath), "utf8");

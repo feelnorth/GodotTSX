@@ -13,13 +13,13 @@ assert.match(runnerSource, /~jsbradge_runtime\\.dll/);
 assert.match(runnerSource, /assert\.doesNotMatch\(\s*combinedOutput/);
 assert.match(runnerSource, /patchProjectMainScene/);
 assert.match(runnerSource, /res:\/\/scenes\/basketball\/basketball_demo\.tscn/);
-assert.match(runnerSource, /Restored godot-js-bridge-demo\/project\.godot after temporary Windows export main_scene override/);
+assert.match(runnerSource, /已恢复 godot-js-bridge-demo\/project\.godot 的临时 Windows 导出 main_scene 覆盖/);
 assert.match(runnerSource, /spawnSync\(output/);
 assert.match(runnerSource, /--log-file/, "Windows exported executable smoke must write logs inside the build directory.");
 assert.match(runnerSource, /No loader found for resource[\s\S]*expected type: Script/);
 assert.match(runnerSource, /outputNestedNativeDll/);
 assert.match(runnerSource, /addons[\s\S]*jsbradge_runtime[\s\S]*bin[\s\S]*windows[\s\S]*release[\s\S]*jsbradge_runtime\.dll/);
 assert.match(runnerSource, /Error loading extension|Cannot get class 'JsBradgeRuntime'|GDExtension dynamic library not found/);
-assert.match(runnerSource, /Godot Windows embedded JS executable smoke passed/);
+assert.match(runnerSource, /Godot Windows embedded JS 可执行文件 smoke 通过/);
 
-console.log("Godot Windows embedded export gate regression passed.");
+console.log("Godot Windows embedded 导出静态门禁通过。");

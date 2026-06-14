@@ -156,7 +156,7 @@ function main() {
     ),
   );
 
-  console.log(`WeChat mini-game package generated: ${outputDir}`);
+  console.log(`微信小游戏包已生成：${outputDir}`);
 }
 
 function prepareOutputDir() {
@@ -168,7 +168,7 @@ function prepareOutputDir() {
     if (!error || !["EBUSY", "EPERM", "ENOTEMPTY"].includes(error.code)) {
       throw error;
     }
-    console.warn(`WeChat package directory is locked; updating generated files in place: ${outputDir}`);
+    console.warn(`微信包目录被占用，将在原目录内更新生成文件：${outputDir}`);
   }
 
   fs.mkdirSync(outputDir, { recursive: true });
@@ -1943,7 +1943,7 @@ function assertInside(child, parent) {
   const resolvedChild = path.resolve(child);
   const resolvedParent = path.resolve(parent);
   if (resolvedChild !== resolvedParent && !resolvedChild.startsWith(resolvedParent + path.sep)) {
-    throw new Error(`Refusing to access path outside expected directory: ${resolvedChild}`);
+    throw new Error(`拒绝访问期望目录外路径：${resolvedChild}`);
   }
 }
 

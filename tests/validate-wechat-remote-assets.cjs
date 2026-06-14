@@ -33,12 +33,12 @@ async function main() {
   const verifiedAssets = [];
   for (const asset of publishManifest.assets) {
     assertPublishedFile(asset, remoteAssetOutputDir);
-    assert.ok(asset.contentType, `Missing contentType for ${asset.target}`);
-    assert.ok(asset.cacheKey, `Missing cacheKey for ${asset.target}`);
+    assert.ok(asset.contentType, `缺少 contentType：${asset.target}`);
+    assert.ok(asset.cacheKey, `缺少 cacheKey：${asset.target}`);
     const download = await downloadAsset(asset.remoteUrl);
-    assert.strictEqual(download.statusCode, 200, `Unexpected HTTP status for ${asset.remoteUrl}`);
-    assert.strictEqual(download.body.length, asset.size, `Downloaded size mismatch for ${asset.target}`);
-    assert.strictEqual(sha256Buffer(download.body), asset.sha256, `Downloaded sha256 mismatch for ${asset.target}`);
+    assert.strictEqual(download.statusCode, 200, `HTTP 状态不符合预期：${asset.remoteUrl}`);
+    assert.strictEqual(download.body.length, asset.size, `下载大小不一致：${asset.target}`);
+    assert.strictEqual(sha256Buffer(download.body), asset.sha256, `下载 sha256 不一致：${asset.target}`);
     verifiedAssets.push({
       target: asset.target,
       remoteUrl: asset.remoteUrl,
@@ -56,11 +56,11 @@ async function main() {
     publishManifestPath,
     assets: verifiedAssets,
     boundary:
-      "Local nginx download validation for generated remote Godot assets. This proves URL reachability, size, and hash from this machine; it does not prove HTTPS domain allowlisting, upload approval, real-device runtime, or production CDN behavior.",
+      "本地 nginx 下载验证用于生成的远程 Godot 资源。该结果只证明当前机器可访问 URL、大小和哈希一致；不证明 HTTPS 域名白名单、上传审核、真机运行或生产 CDN 行为。",
   };
   fs.mkdirSync(outputDir, { recursive: true });
   writeJson(resultOutputPath, result);
-  console.log(`WeChat remote asset download validation passed: ${verifiedAssets.length} asset(s).`);
+  console.log(`微信远程资源下载验证通过：${verifiedAssets.length} 个资源。`);
 }
 
 function resolveRemoteAssetBaseUrl(env = process.env) {
@@ -82,9 +82,9 @@ function resolveRemoteAssetOutputDir(env = process.env) {
 function assertPublishedFile(asset, remoteAssetOutputDir) {
   const filePath = path.resolve(remoteAssetOutputDir, asset.target);
   assertInside(filePath, remoteAssetOutputDir);
-  assert.ok(fs.existsSync(filePath), `Missing published remote asset: ${filePath}`);
-  assert.strictEqual(fs.statSync(filePath).size, asset.size, `Published size mismatch: ${asset.target}`);
-  assert.strictEqual(sha256File(filePath), asset.sha256, `Published sha256 mismatch: ${asset.target}`);
+  assert.ok(fs.existsSync(filePath), `缺少已发布远程资源：${filePath}`);
+  assert.strictEqual(fs.statSync(filePath).size, asset.size, `已发布资源大小不一致：${asset.target}`);
+  assert.strictEqual(sha256File(filePath), asset.sha256, `已发布资源 sha256 不一致：${asset.target}`);
 }
 
 function downloadAsset(url) {
@@ -107,7 +107,7 @@ function downloadAsset(url) {
       );
     });
     request.setTimeout(Number(process.env.WECHAT_REMOTE_ASSET_DOWNLOAD_TIMEOUT_MS || 30000), () => {
-      request.destroy(new Error(`Timed out downloading remote asset: ${url}`));
+      request.destroy(new Error(`下载远程资源超时：${url}`));
     });
     request.on("error", reject);
   });
@@ -132,7 +132,7 @@ function runNodeScript(relativePath, env) {
     throw result.error;
   }
   if (result.status !== 0) {
-    throw new Error(`Node script failed (${result.status}): ${relativePath}`);
+    throw new Error(`Node 脚本执行失败（${result.status}）：${relativePath}`);
   }
 }
 
@@ -158,7 +158,7 @@ function assertInside(child, parent) {
   const resolvedChild = path.resolve(child);
   const resolvedParent = path.resolve(parent);
   if (resolvedChild !== resolvedParent && !resolvedChild.startsWith(resolvedParent + path.sep)) {
-    throw new Error(`Refusing to access path outside expected directory: ${resolvedChild}`);
+    throw new Error(`拒绝访问期望目录外路径：${resolvedChild}`);
   }
 }
 

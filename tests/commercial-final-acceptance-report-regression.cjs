@@ -38,10 +38,22 @@ assert.doesNotMatch(
   "最终商业验收报告生成器的未闭合提示必须使用中文。",
 );
 const generatorSource = fs.readFileSync(generator, "utf8");
+const selfSource = fs.readFileSync(__filename, "utf8");
 assert.doesNotMatch(
   generatorSource,
   /Unsupported commercial boundary schema version|Final full-platform commercial closure must remain false|Commercial boundary must include sourceEvidence|Missing native export gate script|Native .* must|Web\/WASM .* must|Missing JSON evidence|report generation failed|check failed|target evidence report is not closed|Android V8 staging closes target launch only when/i,
   "最终商业验收报告生成器的用户可见诊断必须使用中文。",
+);
+assert.doesNotMatch(
+  generatorSource,
+  /Commercial final acceptance report is up to date|dist\/js-core\/js-runtime-backend\.js must export getNativeRuntimeBackendCapabilities/i,
+  "最终商业验收报告生成器的检查输出和模块导出诊断必须使用中文。",
+);
+const englishCompletionPattern = new RegExp(["Commercial final acceptance report", "regression passed"].join("\\s+"), "i");
+assert.doesNotMatch(
+  selfSource,
+  englishCompletionPattern,
+  "最终商业验收报告回归门禁的完成输出必须使用中文。",
 );
 
 const report = readJson(reportJsonPath);
@@ -674,7 +686,7 @@ assert.deepEqual(restoredDefaultReport.computedFinalClosureReadiness.blockingEvi
 assert.equal(restoredDefaultReport.nativeRuntimeBackendDependencyReport.finalCommercialDependencyClosed, true);
 assert.deepEqual(restoredDefaultReport.nativeRuntimeBackendDependencyReport.blockingMissingEngines, []);
 
-console.log("Commercial final acceptance report regression passed.");
+console.log("最终商业验收报告回归门禁通过。");
 
 function runGenerator(env = {}) {
   const result = childProcess.spawnSync(process.execPath, [generator], {

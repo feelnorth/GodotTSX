@@ -23,7 +23,7 @@ function existsOrCommand(candidate) {
 
 const godot = candidates.find(existsOrCommand);
 if (!godot) {
-  console.error("Godot executable not found. Set GODOT_BIN or install Godot under D:\\soft\\Godot_v4.6.2.");
+  console.error("未找到 Godot 可执行文件。请设置 GODOT_BIN，或安装到 D:\\soft\\Godot_v4.6.2。");
   process.exit(1);
 }
 

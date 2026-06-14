@@ -78,7 +78,7 @@ async function main() {
   if (process.argv.includes("--check")) {
     assertFresh(outputJsonPath, json);
     assertFresh(outputMarkdownPath, markdown);
-    console.log("Commercial final acceptance report is up to date.");
+    console.log("最终商业验收报告已是最新。");
   } else {
     fs.mkdirSync(path.join(root, outputDir), { recursive: true });
     fs.writeFileSync(path.join(root, outputJsonPath), json, "utf8");
@@ -386,7 +386,7 @@ function buildAutomaticGatePlan() {
 
   return requiredScripts.map(script => {
     if (!packageJson.scripts[script]) {
-      throw new Error(`Missing package.json script required by final acceptance report: ${script}`);
+      throw new Error(`最终商业验收报告缺少 package.json 脚本：${script}`);
     }
     const gate = fromBoundary.get(script);
     return {
@@ -422,7 +422,7 @@ async function loadNativeRuntimeBackendCapabilities() {
   const moduleUrl = pathToFileURL(path.join(root, "dist", "js-core", "js-runtime-backend.js")).href;
   const runtimeBackendModule = await import(moduleUrl);
   if (typeof runtimeBackendModule.getNativeRuntimeBackendCapabilities !== "function") {
-    throw new Error("dist/js-core/js-runtime-backend.js must export getNativeRuntimeBackendCapabilities.");
+    throw new Error("dist/js-core/js-runtime-backend.js 必须导出 getNativeRuntimeBackendCapabilities。");
   }
   return runtimeBackendModule.getNativeRuntimeBackendCapabilities().map(capability => ({
     engine: capability.engine,
@@ -646,11 +646,11 @@ function inspectReleaseSummary(id, relativePath) {
 function inspectNativeArtifact(id, relativePath) {
   const absolutePath = path.join(root, relativePath);
   if (!fs.existsSync(absolutePath)) {
-    throw new Error(`Missing native artifact: ${relativePath}`);
+    throw new Error(`缺少原生产物：${relativePath}`);
   }
   const stat = fs.statSync(absolutePath);
   if (!stat.isFile() || stat.size <= 0) {
-    throw new Error(`Invalid native artifact: ${relativePath}`);
+    throw new Error(`原生产物无效：${relativePath}`);
   }
 
   return {
@@ -1403,7 +1403,7 @@ function formatPlatformList(platforms) {
 function findSourceEvidence(sourceEvidenceChecks, id) {
   const evidence = sourceEvidenceChecks.find(item => item.id === id);
   if (!evidence) {
-    throw new Error(`Missing source evidence for requirement audit: ${id}`);
+    throw new Error(`商业要求审计缺少源证据：${id}`);
   }
   return evidence;
 }
@@ -1411,7 +1411,7 @@ function findSourceEvidence(sourceEvidenceChecks, id) {
 function findRemainingWork(id) {
   const item = boundary.notClosed.find(candidate => candidate.id === id);
   if (!item) {
-    throw new Error(`Missing remaining work for requirement audit: ${id}`);
+    throw new Error(`商业要求审计缺少未闭合项：${id}`);
   }
   return item;
 }
@@ -1504,7 +1504,7 @@ function joinManualEvidence(ids) {
     .map(id => {
       const item = boundary.manualAcceptance.find(candidate => candidate.id === id);
       if (!item) {
-        throw new Error(`Missing manual acceptance evidence for requirement audit: ${id}`);
+        throw new Error(`商业要求审计缺少人工验收记录：${id}`);
       }
       return `${item.platform}:${item.status}`;
     })
@@ -1526,17 +1526,17 @@ function uniqueList(items) {
 function assertFresh(relativePath, expected) {
   const absolutePath = path.join(root, relativePath);
   if (!fs.existsSync(absolutePath)) {
-    throw new Error(`Commercial final acceptance report is missing: ${relativePath}`);
+    throw new Error(`缺少最终商业验收报告：${relativePath}`);
   }
   const actual = fs.readFileSync(absolutePath, "utf8");
   if (actual !== expected) {
-    throw new Error(`Commercial final acceptance report is stale: ${relativePath}`);
+    throw new Error(`最终商业验收报告不是最新：${relativePath}`);
   }
 }
 
 function assertEqual(actual, expected, label) {
   if (actual !== expected) {
-    throw new Error(`${label} expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
+    throw new Error(`${label} 期望 ${JSON.stringify(expected)}，实际 ${JSON.stringify(actual)}`);
   }
 }
 

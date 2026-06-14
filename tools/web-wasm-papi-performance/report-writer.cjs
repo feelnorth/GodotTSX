@@ -89,7 +89,7 @@ function collectPlatformEvidence(config, sourceCommit) {
   assert.equal(dispatcher.gdscriptSemanticFallbackAllowed, false);
 
   const sourceAudit = dispatcher.sourceAudit || {};
-  assert.equal(sourceAudit.sourceCommit, sourceCommit, `${config.platform} web-wasm-cpp sourceAudit must match HEAD.`);
+  assert.equal(sourceAudit.sourceCommit, sourceCommit, `${config.platform} web-wasm-cpp sourceAudit 必须匹配当前 HEAD。`);
   assert.equal(sourceAudit.dispatcherBackend, "web-wasm-cpp");
   assert.equal(sourceAudit.requiredSmoke?.op, "papi.node.get");
   assert.equal(sourceAudit.requiredSmoke?.target, "BasketballController");
@@ -152,9 +152,9 @@ function collectPlatformEvidence(config, sourceCommit) {
 
 function extractSmokeOperationCount(gameJs) {
   const match = gameJs.match(/operations:\s*(\d+)/);
-  assert.ok(match, "web-wasm-cpp PAPI smoke must record operation count.");
+  assert.ok(match, "web-wasm-cpp PAPI smoke 必须记录操作次数。");
   const operations = Number(match[1]);
-  assert.ok(operations > 0, "web-wasm-cpp PAPI smoke operation count must be positive.");
+  assert.ok(operations > 0, "web-wasm-cpp PAPI smoke 操作次数必须大于 0。");
   return operations;
 }
 

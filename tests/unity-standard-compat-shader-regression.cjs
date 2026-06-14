@@ -155,7 +155,7 @@ function findGodot() {
   ].filter(Boolean);
   const found = candidates.find((candidate) => candidate === "godot" || candidate === "godot4" || fs.existsSync(candidate));
   if (!found) {
-    throw new Error("Godot executable not found. Set GODOT_BIN or install Godot under D:\\soft\\Godot_v4.6.2.");
+    throw new Error("未找到 Godot 可执行文件。请设置 GODOT_BIN，或安装到 D:\\soft\\Godot_v4.6.2。");
   }
   return found;
 }

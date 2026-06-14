@@ -91,10 +91,10 @@ withGodotProjectLock(projectPath, () => {
   assert.equal(startupDiagnostics.runtimeBackend, expectedRuntimeBackend);
   assert.equal(startupDiagnostics.runtimeKind, "embedded-js");
   assert.equal(startupDiagnostics.deviceAcceptance, "manual-device-passed");
-  console.log(`Android startup diagnostics backend: ${startupDiagnostics.runtimeBackend}`);
-  console.log(`Android startup diagnostics runtime kind: ${startupDiagnostics.runtimeKind}`);
-  console.log(`Android startup diagnostics device acceptance: ${startupDiagnostics.deviceAcceptance}`);
-  console.log("Godot Android embedded JS export passed.");
+  console.log(`Android 启动诊断 backend：${startupDiagnostics.runtimeBackend}`);
+  console.log(`Android 启动诊断 runtime kind：${startupDiagnostics.runtimeKind}`);
+  console.log(`Android 启动诊断设备验收：${startupDiagnostics.deviceAcceptance}`);
+  console.log("Godot Android embedded JS 导出通过。");
 });
 
 if (process.env.JSBRADGE_ANDROID_DEVICE_SMOKE === "1") {
@@ -115,7 +115,7 @@ if (process.env.JSBRADGE_ANDROID_DEVICE_SMOKE === "1") {
   if (monkey.stdout) process.stdout.write(monkey.stdout);
   if (monkey.stderr) process.stderr.write(monkey.stderr);
   assert.equal(monkey.status, 0, monkey.stderr || monkey.stdout);
-  console.log("Godot Android embedded JS device smoke launched.");
+  console.log("Godot Android embedded JS 真机 smoke 已启动。");
 }
 
 function resolveGodotExecutable() {
@@ -130,7 +130,7 @@ function resolveGodotExecutable() {
     "godot4",
   ].filter(Boolean);
   const found = candidates.find(candidate => candidate === "godot" || candidate === "godot4" || fs.existsSync(candidate));
-  assert.ok(found, "Godot executable not found. Set GODOT_BIN or GODOT4_BIN.");
+  assert.ok(found, "未找到 Godot 可执行文件。请设置 GODOT_BIN 或 GODOT4_BIN。");
   return found;
 }
 
@@ -145,7 +145,7 @@ function resolveAndroidTestKeystore() {
   const found = candidates.find(candidate => fs.existsSync(candidate));
   assert.ok(
     found,
-    `Android test keystore not found. Set GODOT_ANDROID_KEYSTORE_RELEASE_PATH. Tried: ${candidates.join(", ")}`,
+    `未找到 Android 测试签名 keystore。请设置 GODOT_ANDROID_KEYSTORE_RELEASE_PATH。已尝试：${candidates.join(", ")}`,
   );
   return found;
 }

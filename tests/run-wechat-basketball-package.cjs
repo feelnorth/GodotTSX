@@ -24,7 +24,7 @@ runNode("tools/publish-wechat-remote-assets/publish-wechat-remote-assets.cjs", e
 runNode("tests/validate-wechat-minigame-package.cjs", env);
 assertPublishedRemoteAssetsMatchPackage();
 
-console.log("Puerts Basketball WeChat package profile validation passed.");
+console.log("Puerts Basketball 参考微信篮球包 profile 验证通过。");
 
 function runNode(script, env) {
   const result = childProcess.spawnSync(process.execPath, [script], {
@@ -54,31 +54,31 @@ function assertPublishedRemoteAssetsMatchPackage() {
   const publishManifest = readJson(publishManifestPath);
   const remoteAssets = (packageManifest.assets || []).filter(asset => asset && asset.packaging === "remote");
   if (remoteAssets.length === 0) {
-    throw new Error("Basketball WeChat package must contain at least one remote Godot asset.");
+    throw new Error("篮球微信包必须包含至少一个远程 Godot 资源。");
   }
   if (!Array.isArray(publishManifest.assets) || publishManifest.assets.length !== remoteAssets.length) {
-    throw new Error("Published remote asset manifest does not match package remote asset count.");
+    throw new Error("已发布远程资源 manifest 与包内远程资源数量不一致。");
   }
   for (const asset of remoteAssets) {
     const published = publishManifest.assets.find(entry => entry.target === asset.target);
     if (!published) {
-      throw new Error(`Missing published remote asset manifest entry: ${asset.target}`);
+      throw new Error(`缺少已发布远程资源 manifest 条目：${asset.target}`);
     }
     const outputPath = path.resolve(remoteAssetOutputDir, asset.target);
     assertInside(outputPath, remoteAssetOutputDir);
     if (!fs.existsSync(outputPath)) {
-      throw new Error(`Missing published remote asset file: ${outputPath}`);
+      throw new Error(`缺少已发布远程资源文件：${outputPath}`);
     }
     const size = fs.statSync(outputPath).size;
     const sha256 = sha256File(outputPath);
     if (Number(asset.size) !== size || Number(published.size) !== size) {
-      throw new Error(`Published remote asset size mismatch: ${asset.target}`);
+      throw new Error(`已发布远程资源大小不一致：${asset.target}`);
     }
     if (asset.sha256 !== sha256 || published.sha256 !== sha256) {
-      throw new Error(`Published remote asset sha256 mismatch: ${asset.target}`);
+      throw new Error(`已发布远程资源 sha256 不一致：${asset.target}`);
     }
     if (asset.remoteUrl !== published.remoteUrl) {
-      throw new Error(`Published remote asset URL mismatch: ${asset.target}`);
+      throw new Error(`已发布远程资源 URL 不一致：${asset.target}`);
     }
   }
 }
@@ -97,6 +97,6 @@ function assertInside(child, parent) {
   const resolvedChild = path.resolve(child);
   const resolvedParent = path.resolve(parent);
   if (resolvedChild !== resolvedParent && !resolvedChild.startsWith(resolvedParent + path.sep)) {
-    throw new Error(`Refusing to access path outside expected directory: ${resolvedChild}`);
+    throw new Error(`拒绝访问期望目录外路径：${resolvedChild}`);
   }
 }

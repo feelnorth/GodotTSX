@@ -48,7 +48,7 @@ function existsOrCommand(candidate) {
 
 withGodotProjectLock(projectPath, () => {
   const godot = candidates.find(existsOrCommand);
-  assert.ok(godot, "Godot executable not found. Set GODOT_BIN or GODOT4_BIN.");
+  assert.ok(godot, "未找到 Godot 可执行文件。请设置 GODOT_BIN 或 GODOT4_BIN。");
 
   fs.rmSync(outputDir, { recursive: true, force: true });
   fs.mkdirSync(outputDir, { recursive: true });
@@ -96,10 +96,10 @@ withGodotProjectLock(projectPath, () => {
     assert.equal(result.status, 0, result.stderr || result.stdout);
     assert.ok(fs.existsSync(output), `Expected ${output}`);
     assert.ok(fs.existsSync(outputPck), `Expected ${outputPck}`);
-    assert.ok(fs.existsSync(outputNativeDll), "Expected exported native runtime DLL.");
+    assert.ok(fs.existsSync(outputNativeDll), "必须导出原生 runtime DLL。");
     assert.equal(fs.statSync(outputNativeDll).size, fs.statSync(sourceReleaseDll).size);
     installWindowsGDExtensionRuntimePath();
-    assert.ok(fs.existsSync(outputNestedNativeDll), "Expected native runtime DLL at the .gdextension runtime path.");
+    assert.ok(fs.existsSync(outputNestedNativeDll), "必须在 .gdextension runtime 路径写入原生 runtime DLL。");
     assert.equal(fs.statSync(outputNestedNativeDll).size, fs.statSync(sourceReleaseDll).size);
 
     const pckEntries = listPckEntries(outputPck);
@@ -126,16 +126,16 @@ withGodotProjectLock(projectPath, () => {
       restoredProjectConfig = true;
     }
     if (restoredProjectConfig) {
-      console.log("Restored godot-js-bridge-demo/project.godot after temporary Windows export main_scene override.");
+      console.log("已恢复 godot-js-bridge-demo/project.godot 的临时 Windows 导出 main_scene 覆盖。");
     }
   }
 
-  console.log("Godot Windows embedded JS export passed.");
+  console.log("Godot Windows embedded JS 导出通过。");
 });
 
 function patchProjectMainScene(source, mainScene) {
   if (!/run\/main_scene="[^"]+"/.test(source)) {
-    throw new Error("Unable to find run/main_scene in godot-js-bridge-demo/project.godot.");
+    throw new Error("无法在 godot-js-bridge-demo/project.godot 中找到 run/main_scene。");
   }
   return source.replace(/run\/main_scene="[^"]+"/, `run/main_scene="${mainScene}"`);
 }
@@ -176,7 +176,7 @@ function runExportedExecutableSmoke() {
     "Exported Windows executable failed to load its startup scene.",
   );
   assert.equal(result.status, 0, combinedOutput);
-  console.log("Godot Windows embedded JS executable smoke passed.");
+  console.log("Godot Windows embedded JS 可执行文件 smoke 通过。");
 }
 
 function installWindowsGDExtensionRuntimePath() {

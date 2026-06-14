@@ -99,6 +99,40 @@ const windowsDefaultReadableFiles = [
     ".generated-checks/commercial-final-acceptance/apple-target-evidence-runner.md",
 ];
 
+const commercialRunnerOutputFiles = [
+    "tests/run-godot-android-embedded-export.cjs",
+    "tests/godot-windows-embedded-export-gate-regression.cjs",
+    "tests/run-godot-basketball-validation.cjs",
+    "tests/run-godot-commercial-ts-authoring-validation.cjs",
+    "tests/run-godot-demo-validation.cjs",
+    "tests/run-godot-editor-commercial-runtime-validation.cjs",
+    "tests/run-godot-editor-debug-boundary-controls-validation.cjs",
+    "tests/run-godot-editor-debug-diagnostics-validation.cjs",
+    "tests/run-godot-editor-debugger-commercial-validation.cjs",
+    "tests/run-godot-editor-debugger-panel-validation.cjs",
+    "tests/run-godot-editor-tooling-validation.cjs",
+    "tests/run-godot-embedded-js-runtime-validation.cjs",
+    "tests/run-godot-ios-embedded-export.cjs",
+    "tests/run-godot-jsbradge-script-template-validation.cjs",
+    "tests/run-godot-macos-embedded-export.cjs",
+    "tests/run-godot-native-papi-dispatcher-validation.cjs",
+    "tests/run-godot-native-runtime-hardening-validation.cjs",
+    "tests/run-godot-native-runtime-stability-validation.cjs",
+    "tests/run-godot-native-ts-script-slot-validation.cjs",
+    "tests/run-godot-quickjs-vm-debugger-validation.cjs",
+    "tests/run-godot-source-line-debugger-validation.cjs",
+    "tests/run-godot-web-export.cjs",
+    "tests/run-godot-windows-embedded-export.cjs",
+    "tests/unity-standard-compat-shader-regression.cjs",
+    "tests/validate-wechat-remote-assets.cjs",
+    "tools/build-minigame-js-resources/build-minigame-js-resources.cjs",
+    "tools/package-douyin-minigame/package-douyin-minigame.cjs",
+    "tools/package-wechat-minigame/package-wechat-minigame.cjs",
+    "tools/publish-wechat-remote-assets/publish-wechat-remote-assets.cjs",
+];
+const userVisibleEnglishOutputPattern =
+    /Godot executable not found|Restored godot-js-bridge-demo\/project\.godot|WeChat remote asset download validation passed|Missing published remote asset|Refusing to access path outside expected directory|Godot Windows embedded export gate regression passed|Mini-game JS resources generated|WeChat mini-game package generated|WeChat remote assets published|Remote asset manifest|Douyin mini-game package generated/i;
+
 const mojibakePattern = createVisibleMojibakePattern();
 const replacementQuestionMarkPattern = /\?{3,}/;
 for (const relativePath of checkedFiles) {
@@ -118,6 +152,13 @@ for (const relativePath of windowsDefaultReadableFiles) {
     assertUtf8Bom(
         relativePath,
         `${relativePath} 必须带 UTF-8 BOM，保证 Windows PowerShell 5.1 默认读取时中文不乱码。`,
+    );
+}
+for (const relativePath of commercialRunnerOutputFiles) {
+    assert.doesNotMatch(
+        readText(relativePath),
+        userVisibleEnglishOutputPattern,
+        `${relativePath} 的商业验收 runner 用户可见输出必须使用中文。`,
     );
 }
 

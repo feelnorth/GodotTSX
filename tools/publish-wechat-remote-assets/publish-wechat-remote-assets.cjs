@@ -44,9 +44,9 @@ function main() {
   writeJson(publishManifestPath, publishManifest);
 
   console.log(
-    `WeChat remote assets published: ${publishedAssets.length} file(s) -> ${outputDir}`,
+    `微信远程资源已发布：${publishedAssets.length} 个文件 -> ${outputDir}`,
   );
-  console.log(`Remote asset manifest: ${publishManifestPath}`);
+  console.log(`远程资源 manifest：${publishManifestPath}`);
 }
 
 function resolvePackageManifestPath(env = process.env) {
@@ -167,7 +167,7 @@ function assertInside(child, parent) {
   const resolvedChild = path.resolve(child);
   const resolvedParent = path.resolve(parent);
   if (resolvedChild !== resolvedParent && !resolvedChild.startsWith(resolvedParent + path.sep)) {
-    throw new Error(`Refusing to access path outside expected directory: ${resolvedChild}`);
+    throw new Error(`拒绝访问期望目录外路径：${resolvedChild}`);
   }
 }
 

@@ -41,23 +41,23 @@ function assertInside(child, parent) {
   const resolvedChild = path.resolve(child);
   const resolvedParent = path.resolve(parent);
   if (!resolvedChild.startsWith(resolvedParent)) {
-    throw new Error(`Refusing to write outside project: ${resolvedChild}`);
+    throw new Error(`拒绝写入项目目录外路径：${resolvedChild}`);
   }
 }
 
 if (!fs.existsSync(path.join(projectPath, "export_presets.cfg"))) {
-  console.error("Missing godot-js-bridge-demo/export_presets.cfg.");
+  console.error("缺少 godot-js-bridge-demo/export_presets.cfg。");
   process.exit(1);
 }
 
 if (!fs.existsSync(templatesDir)) {
-  console.error(`Missing Godot 4.6.2 export templates: ${templatesDir}`);
+  console.error(`缺少 Godot 4.6.2 导出模板：${templatesDir}`);
   process.exit(1);
 }
 
 const godot = candidates.find(existsOrCommand);
 if (!godot) {
-  console.error("Godot executable not found. Set GODOT_BIN or install Godot under D:\\soft\\Godot_v4.6.2.");
+  console.error("未找到 Godot 可执行文件。请设置 GODOT_BIN，或安装到 D:\\soft\\Godot_v4.6.2。");
   process.exit(1);
 }
 
@@ -104,26 +104,26 @@ withGodotProjectLock(projectPath, () => {
     for (const filename of ["index.html", "index.js", "index.wasm", "index.pck"]) {
       const filePath = path.join(buildDir, filename);
       if (!fs.existsSync(filePath)) {
-        console.error(`Missing exported file: ${filePath}`);
+        console.error(`缺少导出文件：${filePath}`);
         process.exitCode = 1;
         return;
       }
       if (fs.statSync(filePath).size <= 0) {
-        console.error(`Exported file is empty: ${filePath}`);
+        console.error(`导出文件为空：${filePath}`);
         process.exitCode = 1;
         return;
       }
     }
 
     writeWebExportMetadata(exportProfile, godot);
-    console.log(`Godot Web/WASM export smoke validation passed for profile ${exportProfile.name}.`);
+    console.log(`Godot Web/WASM 导出 smoke 验证通过，profile=${exportProfile.name}。`);
   } finally {
     if (patchedProjectConfig !== originalProjectConfig) {
       fs.writeFileSync(projectConfigPath, originalProjectConfig, "utf8");
       restoredProjectConfig = true;
     }
     if (restoredProjectConfig) {
-      console.log("Restored godot-js-bridge-demo/project.godot after temporary export main_scene override.");
+      console.log("已恢复 godot-js-bridge-demo/project.godot 的临时 main_scene 覆盖。");
     }
   }
 });
@@ -133,7 +133,7 @@ function resolveExportProfile(env = process.env) {
   const normalized = requested === "puerts-basketball" ? "basketball" : requested;
   const baseProfile = exportProfiles[normalized];
   if (!baseProfile) {
-    console.error(`Invalid JSBRADGE_WECHAT_PROFILE: ${requested}. Expected one of: ${Object.keys(exportProfiles).join(", ")}`);
+    console.error(`无效的 JSBRADGE_WECHAT_PROFILE：${requested}。可选值：${Object.keys(exportProfiles).join(", ")}`);
     process.exit(1);
   }
   const explicitMainScene = (env.JSBRADGE_GODOT_MAIN_SCENE || "").trim();
@@ -161,19 +161,19 @@ function readCliOption(name) {
 
 function assertValidResourceScene(mainScene) {
   if (!/^res:\/\/[A-Za-z0-9_./-]+\.tscn$/.test(mainScene)) {
-    throw new Error(`Invalid Godot main scene resource path: ${mainScene}`);
+    throw new Error(`无效的 Godot 主场景资源路径：${mainScene}`);
   }
   const projectRelativePath = mainScene.replace(/^res:\/\//, "");
   const filePath = path.join(projectPath, projectRelativePath);
   assertInside(filePath, projectPath);
   if (!fs.existsSync(filePath)) {
-    throw new Error(`Godot main scene does not exist: ${filePath}`);
+    throw new Error(`Godot 主场景不存在：${filePath}`);
   }
 }
 
 function patchProjectMainScene(source, mainScene) {
   if (!/run\/main_scene="[^"]+"/.test(source)) {
-    throw new Error("Unable to find run/main_scene in godot-js-bridge-demo/project.godot.");
+    throw new Error("无法在 godot-js-bridge-demo/project.godot 中找到 run/main_scene。");
   }
   return source.replace(/run\/main_scene="[^"]+"/, `run/main_scene="${mainScene}"`);
 }

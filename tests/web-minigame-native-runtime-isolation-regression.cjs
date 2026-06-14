@@ -33,6 +33,11 @@ assert.match(
   /JSBRADGE_WECHAT_PROFILE\s*\|\|\s*"basketball"/,
   "Web 小游戏导出必须默认使用篮球商业 profile。",
 );
+assert.doesNotMatch(
+  exportScript,
+  /Missing godot-js-bridge-demo\/export_presets\.cfg|Missing Godot 4\.6\.2 export templates|Godot executable not found|Missing exported file|Exported file is empty|Godot Web\/WASM export smoke validation passed|Restored godot-js-bridge-demo\/project\.godot|Invalid JSBRADGE_WECHAT_PROFILE|Invalid Godot main scene resource path|Godot main scene does not exist|Unable to find run\/main_scene/i,
+  "Godot Web/WASM 导出门禁的用户可见诊断和完成输出必须使用中文。",
+);
 
 const wechatPackageScript = read("tools/package-wechat-minigame/package-wechat-minigame.cjs");
 assert.match(
@@ -44,6 +49,12 @@ assert.match(
   wechatPackageScript,
   /assertCommercialMiniGameProfile\(miniGameProfile\)/,
   "微信商业包生成必须在写入输出前拒绝旧 visual/default profile。",
+);
+const wechatBasketballPackageScript = read("tests/run-wechat-basketball-package.cjs");
+assert.doesNotMatch(
+  wechatBasketballPackageScript,
+  /Puerts Basketball WeChat package profile validation passed|Basketball WeChat package must contain|Published remote asset|Missing published remote asset|Refusing to access path outside expected directory/i,
+  "微信篮球商业包检查脚本的用户可见诊断和完成输出必须使用中文。",
 );
 
 const wechatPackageModule = loadWechatPackageModuleForTest(wechatPackageScript);
