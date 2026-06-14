@@ -534,6 +534,7 @@ function createSuggestedEnvironment(dependencyRoots, dependencyScan) {
     JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR: path.join(intakeRoot, "native-v8-target-evidence", "input"),
     JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR: path.join(intakeRoot, "native-jsc-target-evidence", "input"),
     JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR: path.join(intakeRoot, "native-target-platform-evidence", "input"),
+    DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE: path.join(intakeRoot, "manual", "douyin-renderer-runtime-evidence.json"),
     JSBRADGE_MACOS_JSC_TARGET_RUNNER: String(process.env.JSBRADGE_MACOS_JSC_TARGET_RUNNER || ""),
     JSBRADGE_MACOS_TARGET_RUNNER: String(process.env.JSBRADGE_MACOS_TARGET_RUNNER || ""),
   };
@@ -594,6 +595,36 @@ function createEvidenceIntakeScaffold(suggestedEnvironment) {
         "当前 doctor 发现的依赖根只用于提示，最终闭合仍以 strictClosureCommand 为准。",
       ],
       suggestedValue: suggestedEnvironment.JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS || "",
+    },
+    {
+      id: "web-wasm-papi-runtime-evidence",
+      title: "小游戏 Web/WASM PAPI 运行时证据",
+      inputEnv: "DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE",
+      directory: path.dirname(suggestedEnvironment.DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE),
+      expectedEvidenceFiles: [
+        "douyin-console.txt",
+        "douyin-console-screenshot.json",
+        "douyin-renderer-runtime-evidence.json",
+      ],
+      commands: [
+        "npm run test:wechat-devtools-runtime-log",
+        `npm run import:douyin-renderer-runtime-evidence -- --input ${quoteCommandArg(path.join(path.dirname(suggestedEnvironment.DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE), "douyin-console.txt"))} --manifest godot-js-bridge-demo/build/douyingame/jsbradge.package.json --console-screenshot ${quoteCommandArg(path.join(path.dirname(suggestedEnvironment.DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE), "douyin-console-screenshot.json"))} --output ${quoteCommandArg(suggestedEnvironment.DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE)} --check-final`,
+        "npm run test:douyin-renderer-runtime-evidence-final",
+        "npm run test:web-wasm-papi-performance-report",
+      ],
+      strictClosureCommand: "npm run test:douyin-renderer-runtime-evidence-final",
+      requiredSignals: [
+        "runtime-observed papi-smoke-passed",
+        "dispatcherBackend=web-wasm-cpp",
+        "papi.node.get",
+        "BasketballController",
+        "elapsedMs>=0",
+      ],
+      notes: [
+        "抖音证据必须来自抖音开发者工具或真机真实运行日志，不能用静态包检查、截图、fixture 或旧日志替代。",
+        "导入后的 douyin-renderer-runtime-evidence.json 仍必须通过 test:douyin-renderer-runtime-evidence-final 严格闭合。",
+      ],
+      suggestedValue: suggestedEnvironment.DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE || "",
     },
     {
       id: "native-v8-target-evidence",
@@ -763,6 +794,7 @@ function createNextActions(report) {
     },
     groups: [
       createDependencyNextActionGroup(report),
+      createWebWasmRuntimeEvidenceNextActionGroup(report),
       createV8NextActionGroup(report),
       createAndroidV8TargetEvidenceRunnerNextActionGroup(report),
       createAppleTargetEvidenceRunnerNextActionGroup(),
@@ -809,6 +841,48 @@ function createDependencyManualEvidenceSteps(report) {
     steps.push(createManualEvidenceStep("提供 JavaScriptCore 依赖证据：优先使用 Apple 系统 framework 链接规则；若使用显式 SDK，则必须包含 JavaScriptCore.framework、JavaScriptCore.h、JSContextRef.h 和 x64+arm64 Mach-O framework binary。"));
   }
   return steps;
+}
+
+function createWebWasmRuntimeEvidenceNextActionGroup(report) {
+  const group = findScaffoldGroup(report, "web-wasm-papi-runtime-evidence");
+  const evidence = inspectWebWasmPapiRuntimeEvidence();
+  const closed = evidence.runtimeObservationClosed === true;
+  const evidenceFile = report.suggestedEnvironment.DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE || "";
+  const evidenceDir = evidenceFile ? path.dirname(evidenceFile) : path.join(evidenceIntakeRoot(), "manual");
+  const douyinConsolePath = path.join(evidenceDir, "douyin-console.txt");
+  const douyinScreenshotPath = path.join(evidenceDir, "douyin-console-screenshot.json");
+  const importCommand = `npm run import:douyin-renderer-runtime-evidence -- --input ${quoteCommandArg(douyinConsolePath)} --manifest godot-js-bridge-demo/build/douyingame/jsbradge.package.json --console-screenshot ${quoteCommandArg(douyinScreenshotPath)} --output ${quoteCommandArg(evidenceFile)} --check-final`;
+  return {
+    id: "web-wasm-papi-runtime-evidence",
+    title: "小游戏 Web/WASM PAPI 运行时证据",
+    status: closed ? "closed" : "external-evidence-required",
+    missingEvidence: closed ? [] : createWebWasmRuntimeMissingEvidence(evidence),
+    requiredSignals: group?.requiredSignals || [],
+    steps: closed ? [
+      createClosedStep("微信/抖音 Web/WASM PAPI runtime-observed 样本已闭合；后续只需在最终验收前复验严格闭合命令。"),
+      createRunCommandStep("npm run test:douyin-renderer-runtime-evidence-final", "复验抖音 renderer runtime evidence。"),
+      createRunCommandStep("npm run test:web-wasm-papi-performance-report", "复验微信/抖音 web-wasm-cpp PAPI runtime observation。"),
+    ] : [
+      createSetEnvStep("DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE", evidenceFile, "指向导入后的抖音 renderer runtime evidence JSON。"),
+      createPrepareDirectoryStep(evidenceDir, "准备抖音 runtime evidence 手工投递目录。"),
+      createManualEvidenceStep("从抖音开发者工具或真机 console 导出 douyin-console.txt；必须包含 runtime-observed papi-smoke-passed、dispatcherBackend=web-wasm-cpp、papi.node.get、BasketballController 和 elapsedMs>=0。"),
+      createManualEvidenceStep("保存 douyin-console-screenshot.json；视觉截图只能作为辅助证据，不能替代包含 papi-smoke-passed 的真实 runtime 日志。"),
+      createRunCommandStep(importCommand, "导入抖音真实 runtime 日志并启用 --check-final，拒绝静态包检查、截图、fixture 或旧日志冒充。"),
+      createRunCommandStep("npm run test:douyin-renderer-runtime-evidence-final", "严格验证抖音 renderer runtime evidence。"),
+      createRunCommandStep("npm run test:web-wasm-papi-performance-report", "重新生成并验证微信/抖音 web-wasm-cpp PAPI 性能报告。"),
+    ],
+  };
+}
+
+function createWebWasmRuntimeMissingEvidence(evidence) {
+  if (Array.isArray(evidence.missingRuntimeObservationPlatforms) && evidence.missingRuntimeObservationPlatforms.length > 0) {
+    return evidence.missingRuntimeObservationPlatforms.map(platform =>
+      `${platform} runtime-observed papi-smoke-passed：必须证明 dispatcherBackend=web-wasm-cpp、papi.node.get、BasketballController、elapsedMs>=0。`
+    );
+  }
+  return [
+    "抖音 runtime-observed papi-smoke-passed：必须证明 dispatcherBackend=web-wasm-cpp、papi.node.get、BasketballController、elapsedMs>=0。",
+  ];
 }
 
 function createV8NextActionGroup(report) {
@@ -1015,6 +1089,44 @@ function createRunCommandStep(command, description) {
 
 function findScaffoldGroup(report, id) {
   return report.evidenceIntakeScaffold.groups.find(group => group.id === id);
+}
+
+function inspectWebWasmPapiRuntimeEvidence() {
+  const relativePath = ".generated-checks/web-wasm-papi-performance/web-wasm-papi-performance-report.json";
+  const file = inspectFile(relativePath);
+  if (!file.exists) {
+    return {
+      ...file,
+      runtimeObservationClosed: false,
+      missingRuntimeObservationPlatforms: ["wechat", "douyin"],
+      reason: "missing-report",
+    };
+  }
+  try {
+    const report = readJson(resolveInputPath(relativePath));
+    const platforms = {
+      wechat: report.platforms?.wechat || {},
+      douyin: report.platforms?.douyin || {},
+    };
+    const missingRuntimeObservationPlatforms = Object.entries(platforms)
+      .filter(([, platform]) => platform.metrics?.elapsedMsObserved !== true)
+      .map(([platform]) => platform);
+    return {
+      ...file,
+      runtimeObservationClosed: missingRuntimeObservationPlatforms.length === 0,
+      missingRuntimeObservationPlatforms,
+      dispatcherBackend: String(report.dispatcherBackend || ""),
+      wechatElapsedMsObserved: platforms.wechat.metrics?.elapsedMsObserved === true,
+      douyinElapsedMsObserved: platforms.douyin.metrics?.elapsedMsObserved === true,
+    };
+  } catch (error) {
+    return {
+      ...file,
+      runtimeObservationClosed: false,
+      missingRuntimeObservationPlatforms: ["wechat", "douyin"],
+      reason: `invalid-report:${error && error.message ? error.message : String(error)}`,
+    };
+  }
 }
 
 function inspectAdbDeviceState() {
@@ -1604,4 +1716,8 @@ function escapePowerShell(value) {
 
 function relative(filePath) {
   return path.relative(root, path.resolve(filePath)).replace(/\\/g, "/");
+}
+
+function quoteCommandArg(value) {
+  return `"${String(value || "").replace(/"/g, '\\"')}"`;
 }

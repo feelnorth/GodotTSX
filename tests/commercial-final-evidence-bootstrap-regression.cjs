@@ -138,6 +138,7 @@ assert.equal(report.suggestedEnvironment.JSBRADGE_V8_LIBS, "wee8");
 assert.match(report.suggestedEnvironment.JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR, /native-v8-target-evidence[\\/]input/);
 assert.match(report.suggestedEnvironment.JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR, /native-jsc-target-evidence[\\/]input/);
 assert.match(report.suggestedEnvironment.JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR, /native-target-platform-evidence[\\/]input/);
+assert.match(report.suggestedEnvironment.DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE, /manual[\\/]douyin-renderer-runtime-evidence\.json/);
 assert.equal(report.dependencyScan.finalCommercialDependencyClosed, true);
 assert.equal(report.dependencyScan.engines.v8.requiredTargets.androidArm64.dependencyStatus, "present");
 assert.equal(report.dependencyScan.engines.v8.requiredTargets.windowsX64.dependencyStatus, "present");
@@ -194,6 +195,7 @@ assert.deepEqual(
   nextActions.groups.map(group => group.id),
   [
     "native-runtime-backend-dependencies",
+    "web-wasm-papi-runtime-evidence",
     "native-v8-target-evidence",
     "android-v8-target-evidence-runner",
     "apple-target-evidence-runner",
@@ -202,6 +204,37 @@ assert.deepEqual(
     "final-commercial-closure",
   ],
 );
+const webWasmRuntimeNextAction = nextActions.groups.find(group => group.id === "web-wasm-papi-runtime-evidence");
+assert.equal(webWasmRuntimeNextAction.status, "external-evidence-required");
+assert.ok(webWasmRuntimeNextAction.missingEvidence.some(item => /douyin|抖音/.test(item)));
+assert.ok(webWasmRuntimeNextAction.requiredSignals.includes("runtime-observed papi-smoke-passed"));
+assert.ok(webWasmRuntimeNextAction.requiredSignals.includes("dispatcherBackend=web-wasm-cpp"));
+assert.ok(webWasmRuntimeNextAction.requiredSignals.includes("papi.node.get"));
+assert.ok(webWasmRuntimeNextAction.requiredSignals.includes("BasketballController"));
+assert.ok(webWasmRuntimeNextAction.requiredSignals.includes("elapsedMs>=0"));
+assert.ok(webWasmRuntimeNextAction.steps.some(step =>
+  step.kind === "set-env" &&
+  step.name === "DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE" &&
+  /douyin-renderer-runtime-evidence\.json/.test(step.value)
+));
+assert.ok(webWasmRuntimeNextAction.steps.some(step =>
+  step.kind === "manual-evidence" &&
+  /douyin-console\.txt/.test(step.description) &&
+  /papi-smoke-passed/.test(step.description)
+));
+assert.ok(webWasmRuntimeNextAction.steps.some(step =>
+  step.kind === "run-command" &&
+  /import:douyin-renderer-runtime-evidence/.test(step.command) &&
+  /--check-final/.test(step.command)
+));
+assert.ok(webWasmRuntimeNextAction.steps.some(step =>
+  step.kind === "run-command" &&
+  step.command === "npm run test:douyin-renderer-runtime-evidence-final"
+));
+assert.ok(webWasmRuntimeNextAction.steps.some(step =>
+  step.kind === "run-command" &&
+  step.command === "npm run test:web-wasm-papi-performance-report"
+));
 const v8NextAction = nextActions.groups.find(group => group.id === "native-v8-target-evidence");
 assert.equal(v8NextAction.status, "external-evidence-required");
 assert.ok(Array.isArray(v8NextAction.missingEvidence));
@@ -336,6 +369,10 @@ assert.match(nextActionsMarkdown, /ios-target-diagnostics\.json/);
 assert.match(nextActionsMarkdown, /macos-target-diagnostics\.json/);
 assert.match(nextActionsMarkdown, /PAPI dispatch smoke/);
 assert.match(nextActionsMarkdown, /papi\.node\.get/);
+assert.match(nextActionsMarkdown, /web-wasm-papi-runtime-evidence/);
+assert.match(nextActionsMarkdown, /DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE/);
+assert.match(nextActionsMarkdown, /douyin-console\.txt/);
+assert.match(nextActionsMarkdown, /papi-smoke-passed/);
 assert.match(nextActionsMarkdown, /Android V8 目标证据执行器/);
 assert.match(nextActionsMarkdown, /android-v8-target-evidence-runner\.ps1/);
 assert.match(nextActionsMarkdown, /npm run generate:commercial-final-android-v8-target-runner/);
@@ -363,6 +400,11 @@ assert.match(nextActionsPowerShell, /if \(\$RunChecks\)/);
 assert.match(nextActionsPowerShell, /\[command\]/);
 assert.match(nextActionsPowerShell, /\[manual\]/);
 assert.match(nextActionsPowerShell, /\$env:JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS/);
+assert.match(nextActionsPowerShell, /\$env:DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE/);
+assert.match(nextActionsPowerShell, /douyin-console\.txt/);
+assert.match(nextActionsPowerShell, /import:douyin-renderer-runtime-evidence/);
+assert.match(nextActionsPowerShell, /test:douyin-renderer-runtime-evidence-final/);
+assert.match(nextActionsPowerShell, /papi-smoke-passed/);
 assert.match(nextActionsPowerShell, /ios-jsc-target-diagnostics\.json/);
 assert.match(nextActionsPowerShell, /macos-jsc-target-diagnostics\.json/);
 assert.match(nextActionsPowerShell, /ios-target-diagnostics\.json/);
@@ -412,11 +454,24 @@ assert.deepEqual(
   report.evidenceIntakeScaffold.groups.map(group => group.id),
   [
     "native-runtime-backend-dependencies",
+    "web-wasm-papi-runtime-evidence",
     "native-v8-target-evidence",
     "native-jsc-target-evidence",
     "native-target-platform-evidence",
   ],
 );
+const webWasmScaffold = report.evidenceIntakeScaffold.groups.find(group => group.id === "web-wasm-papi-runtime-evidence");
+assert.equal(webWasmScaffold.inputEnv, "DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE");
+assert.deepEqual(webWasmScaffold.expectedEvidenceFiles, [
+  "douyin-console.txt",
+  "douyin-console-screenshot.json",
+  "douyin-renderer-runtime-evidence.json",
+]);
+assert.ok(webWasmScaffold.requiredSignals.includes("runtime-observed papi-smoke-passed"));
+assert.ok(webWasmScaffold.requiredSignals.includes("dispatcherBackend=web-wasm-cpp"));
+assert.ok(webWasmScaffold.requiredSignals.includes("papi.node.get"));
+assert.ok(webWasmScaffold.requiredSignals.includes("BasketballController"));
+assert.ok(webWasmScaffold.requiredSignals.includes("elapsedMs>=0"));
 const v8Scaffold = report.evidenceIntakeScaffold.groups.find(group => group.id === "native-v8-target-evidence");
 assert.equal(v8Scaffold.inputEnv, "JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR");
 assert.deepEqual(v8Scaffold.expectedEvidenceFiles, ["windows.json", "android.json"]);
