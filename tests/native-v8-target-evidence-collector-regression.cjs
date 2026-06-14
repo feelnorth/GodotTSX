@@ -21,16 +21,19 @@ assert.equal(
 );
 assert.ok(fs.existsSync(collector), "native V8 target evidence collector must exist.");
 
+const aggregateMissingBackendRoot = path.join(os.tmpdir(), "jsbradge-v8-missing-backend-for-collector-regression");
+fs.rmSync(aggregateMissingBackendRoot, { recursive: true, force: true });
 const aggregateResult = runCollector([], {
   env: {
     ...process.env,
+    JSBRADGE_V8_BACKEND_ROOT: aggregateMissingBackendRoot,
     JSBRADGE_V8_INCLUDE_DIR: "",
     JSBRADGE_V8_WINDOWS_LIB_DIR: "",
     JSBRADGE_V8_ANDROID_LIB_DIR: "",
     JSBRADGE_V8_LIBS: "",
   },
 });
-assert.notEqual(aggregateResult.status, 0, "aggregate V8 collector should fail on this machine without external target evidence.");
+assert.notEqual(aggregateResult.status, 0, "aggregate V8 collector must fail when an explicit V8 backend root is missing.");
 const aggregateOutput = `${aggregateResult.stdout}\n${aggregateResult.stderr}`;
 assertNoEnglishUserDiagnostics(aggregateOutput);
 assert.doesNotMatch(aggregateOutput, mojibakePattern);

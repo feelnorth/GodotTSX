@@ -221,7 +221,7 @@ function renderAndroidDeviceDiagnosticsMarkdown(report) {
   ].join("\n");
 }
 
-function captureLogcat(adbCommand, adbPrefixArgs, serial, attempts = 5, delayMs = 1000) {
+function captureLogcat(adbCommand, adbPrefixArgs, serial, attempts = 30, delayMs = 1000) {
   const maxAttempts = Number(attempts || 5);
   const waitMs = Number(delayMs || 1000);
   let lastLog = "";

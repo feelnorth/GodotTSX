@@ -111,6 +111,26 @@ const validationResult = childProcess.spawnSync(process.execPath, [validator, ou
 });
 assert.equal(validationResult.status, 0, validationResult.stderr || validationResult.stdout);
 
+const delayedAdb = path.join(tmpRoot, "fake-adb-delayed-logcat.cjs");
+const delayedOutputDir = path.join(tmpRoot, "delayed-evidence");
+fs.writeFileSync(delayedAdb, fakeAdbDelayedLogcatSource(path.join(tmpRoot, "delayed-logcat-count.txt")), "utf8");
+const delayedResult = childProcess.spawnSync(process.execPath, [
+  runner,
+  "--project", project,
+  "--adb", process.execPath,
+  "--adb-arg", delayedAdb,
+  "--v8-include-dir", includeDir,
+  "--v8-lib-dir", androidLibDir,
+  "--v8-libs", "v8_monolith",
+  "--output-dir", delayedOutputDir,
+  "--package", "org.godotengine.jsbradge",
+], {
+  cwd: root,
+  encoding: "utf8",
+});
+assert.equal(delayedResult.status, 0, delayedResult.stderr || delayedResult.stdout);
+assert.match(fs.readFileSync(path.join(delayedOutputDir, "logs", "android-v8-startup.log"), "utf8"), /runtimeBackend=v8/);
+
 const defaultPuertsOutputDir = path.join(tmpRoot, "default-puerts-evidence");
 const defaultPuertsResult = childProcess.spawnSync(process.execPath, [
   runner,
@@ -269,6 +289,48 @@ if (process.argv.slice(2)[0] === "devices") {
   console.log("List of devices attached\\n\\n");
   process.exit(0);
 }
+process.exit(2);
+`;
+}
+
+function fakeAdbDelayedLogcatSource(counterFile) {
+  return `#!/usr/bin/env node
+"use strict";
+const fs = require("node:fs");
+const args = process.argv.slice(2);
+if (args[0] === "devices") {
+  console.log("List of devices attached\\nfixture-device\\tdevice\\n");
+  process.exit(0);
+}
+if (args[0] === "-s") {
+  args.splice(0, 2);
+}
+if (args[0] === "install" && args[1] === "-r") {
+  console.log("Success");
+  process.exit(0);
+}
+if (args[0] === "logcat" && args[1] === "-c") {
+  fs.writeFileSync(${JSON.stringify(counterFile)}, "0", "utf8");
+  process.exit(0);
+}
+if (args[0] === "shell" && args[1] === "monkey") {
+  console.log("Events injected: 1");
+  process.exit(0);
+}
+if (args[0] === "logcat" && args[1] === "-d") {
+  const count = fs.existsSync(${JSON.stringify(counterFile)})
+    ? Number(fs.readFileSync(${JSON.stringify(counterFile)}, "utf8") || "0") + 1
+    : 1;
+  fs.writeFileSync(${JSON.stringify(counterFile)}, String(count), "utf8");
+  if (count >= 10) {
+    console.log("[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js v8=enabled");
+    console.log("[jsbradge-ts-dispatch-smoke] ok=true event=basketball-shoot handler=BasketballController.onPointerPressed");
+  } else {
+    console.log("GodotActivity: starting");
+  }
+  process.exit(0);
+}
+console.error("unexpected adb args: " + args.join(" "));
 process.exit(2);
 `;
 }
