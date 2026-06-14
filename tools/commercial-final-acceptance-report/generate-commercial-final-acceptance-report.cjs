@@ -21,6 +21,8 @@ const nativeDependencyReportPath = ".generated-checks/native-runtime-backend-dep
 const nativeImplementationReportPath = ".generated-checks/native-runtime-backend-implementation/native-runtime-backend-implementation.json";
 const nativeBuildToolchainReportPath = ".generated-checks/native-runtime-build-toolchain/native-runtime-build-toolchain.json";
 const nativeRuntimeVariantStagingReportPath = ".generated-checks/native-runtime-variant/native-runtime-variant-staging-report.json";
+const nativePapiPerformanceReportPath = ".generated-checks/native-papi-performance/native-papi-performance-report.json";
+const webWasmPapiPerformanceReportPath = ".generated-checks/web-wasm-papi-performance/web-wasm-papi-performance-report.json";
 const nativeV8TargetEvidenceDefaultReportPath = ".generated-checks/native-v8-target-evidence/native-v8-target-evidence-report.json";
 const nativeV8TargetEvidenceTemplateCheckReportPath = ".generated-checks/native-v8-target-evidence/template-check/native-v8-target-evidence-report.json";
 let nativeV8TargetEvidenceReportPath = nativeV8TargetEvidenceDefaultReportPath;
@@ -43,6 +45,8 @@ async function main() {
   refreshNativeRuntimeBackendImplementationReport();
   refreshNativeRuntimeBuildToolchainReport();
   refreshNativeRuntimeVariantStagingReport();
+  refreshNativePapiPerformanceReport();
+  refreshWebWasmPapiPerformanceReport();
   refreshNativeV8TargetEvidenceReport();
   refreshNativeJscTargetEvidenceReport();
   refreshNativeTargetPlatformEvidenceReport();
@@ -51,6 +55,8 @@ async function main() {
   const nativeRuntimeBackendImplementationReport = readJson(nativeImplementationReportPath);
   const nativeRuntimeBuildToolchainReport = readJson(nativeBuildToolchainReportPath);
   const nativeRuntimeVariantStagingReport = readJson(nativeRuntimeVariantStagingReportPath);
+  const nativePapiPerformanceReport = readJson(nativePapiPerformanceReportPath);
+  const webWasmPapiPerformanceReport = readJson(webWasmPapiPerformanceReportPath);
   const nativeV8TargetEvidenceReport = readJson(nativeV8TargetEvidenceReportPath);
   const nativeJscTargetEvidenceReport = readJson(nativeJscTargetEvidenceReportPath);
   const nativeTargetPlatformEvidenceReport = readJson(nativeTargetEvidenceReportPath);
@@ -60,6 +66,8 @@ async function main() {
     nativeRuntimeBackendImplementationReport,
     nativeRuntimeBuildToolchainReport,
     nativeRuntimeVariantStagingReport,
+    nativePapiPerformanceReport,
+    webWasmPapiPerformanceReport,
     nativeV8TargetEvidenceReport,
     nativeJscTargetEvidenceReport,
     nativeTargetPlatformEvidenceReport,
@@ -86,6 +94,8 @@ function createReport(
   nativeRuntimeBackendImplementationReport,
   nativeRuntimeBuildToolchainReport,
   nativeRuntimeVariantStagingReport,
+  nativePapiPerformanceReport,
+  webWasmPapiPerformanceReport,
   nativeV8TargetEvidenceReport,
   nativeJscTargetEvidenceReport,
   nativeTargetPlatformEvidenceReport,
@@ -109,6 +119,8 @@ function createReport(
     inspectNativeRuntimeBackendImplementationReport(nativeRuntimeBackendImplementationReport),
     inspectNativeGodotPapiDispatcher(),
     inspectWebWasmCppDispatcher(),
+    inspectNativePapiPerformanceReport(nativePapiPerformanceReport),
+    inspectWebWasmPapiPerformanceReport(webWasmPapiPerformanceReport),
     inspectExportGate("macos-static-export-gate", boundary.sourceEvidence.nativeExportGates.macosStaticGate, {
       runner: "current-host",
       status: "static-gate-available",
@@ -165,6 +177,8 @@ function createReport(
     nativeRuntimeBackendImplementationReport,
     nativeRuntimeBuildToolchainReport,
     nativeRuntimeVariantStagingReport,
+    nativePapiPerformanceReport,
+    webWasmPapiPerformanceReport,
     nativeV8TargetEvidenceReport,
     nativeJscTargetEvidenceReport,
     nativeTargetPlatformEvidenceReport,
@@ -187,6 +201,8 @@ function computeFinalClosureReadiness(
 ) {
   const nativeGodotPapiDispatcher = findSourceEvidence(sourceEvidenceChecks, "native-godot-papi-dispatcher");
   const webWasmCppDispatcher = findSourceEvidence(sourceEvidenceChecks, "web-wasm-cpp-dispatcher");
+  const nativePapiPerformance = findSourceEvidence(sourceEvidenceChecks, "native-papi-performance-report");
+  const webWasmPapiPerformance = findSourceEvidence(sourceEvidenceChecks, "web-wasm-papi-performance-report");
   const gates = {
     nativeRuntimeBackendDependencies: {
       id: "native-runtime-backend-dependencies",
@@ -207,6 +223,20 @@ function computeFinalClosureReadiness(
       id: "web-wasm-cpp-dispatcher",
       closed: webWasmCppDispatcher.details.commercialMainPathClosed === true,
       blocking: webWasmCppDispatcher.details.commercialMainPathClosed === true ? [] : ["web-wasm-cpp"],
+    },
+    nativePapiPerformanceReport: {
+      id: "native-papi-performance-report",
+      closed: nativePapiPerformance.details.dispatcherBackend === "native-cpp" &&
+        nativePapiPerformance.details.finalCommercialClaimAllowed === false,
+      blocking: nativePapiPerformance.details.dispatcherBackend === "native-cpp" &&
+        nativePapiPerformance.details.finalCommercialClaimAllowed === false ? [] : ["native-papi-performance-report"],
+    },
+    webWasmPapiPerformanceReport: {
+      id: "web-wasm-papi-performance-report",
+      closed: webWasmPapiPerformance.details.dispatcherBackend === "web-wasm-cpp" &&
+        webWasmPapiPerformance.details.finalCommercialClaimAllowed === false,
+      blocking: webWasmPapiPerformance.details.dispatcherBackend === "web-wasm-cpp" &&
+        webWasmPapiPerformance.details.finalCommercialClaimAllowed === false ? [] : ["web-wasm-papi-performance-report"],
     },
     nativeV8TargetEvidence: {
       id: "native-v8-target-evidence",
@@ -334,6 +364,8 @@ function buildAutomaticGatePlan() {
     "test:godot-native-papi-dispatcher",
     "test:native-godot-papi-conformance",
     "test:web-wasm-cpp-dispatcher",
+    "test:native-papi-performance-report",
+    "test:web-wasm-papi-performance-report",
     "test:native-runtime-backend-dependencies",
     "test:native-runtime-backend-implementation",
     "test:native-runtime-build-toolchain",
@@ -851,6 +883,150 @@ function inspectWebWasmCppDispatcher() {
   };
 }
 
+function inspectNativePapiPerformanceReport(report) {
+  const currentCommit = git(["rev-parse", "HEAD"]);
+  if (report.schemaVersion !== 1) {
+    throw new Error("Native PAPI performance report schemaVersion must be 1.");
+  }
+  if (report.kind !== "native-papi-performance-report") {
+    throw new Error("Native PAPI performance report kind must be native-papi-performance-report.");
+  }
+  if (report.generatedBy !== "tools/native-papi-performance/report-writer.cjs") {
+    throw new Error("Native PAPI performance report must be generated by report-writer.cjs.");
+  }
+  if (report.sourceAudit?.sourceCommit !== currentCommit) {
+    throw new Error("Native PAPI performance report must match current HEAD.");
+  }
+  if (report.runtimeKind !== "embedded-js" || report.runtimeBackend !== "quickjs-ng") {
+    throw new Error("Native PAPI performance report must describe embedded QuickJS-ng runtime.");
+  }
+  if (report.dispatcherBackend !== "native-cpp") {
+    throw new Error("Native PAPI performance report must use dispatcherBackend=native-cpp.");
+  }
+  if (report.finalCommercialClaimAllowed !== false) {
+    throw new Error("Native PAPI performance report must not allow final commercial claim.");
+  }
+  const metrics = report.metrics || {};
+  if (!Number.isFinite(metrics.avgDispatchMs) || !Number.isFinite(metrics.peakMemory)) {
+    throw new Error("Native PAPI performance report must include avgDispatchMs and peakMemory.");
+  }
+
+  return {
+    id: "native-papi-performance-report",
+    path: nativePapiPerformanceReportPath,
+    exists: true,
+    details: {
+      kind: "native-papi-performance-report",
+      gate: "test:native-papi-performance-report",
+      runtimeKind: report.runtimeKind,
+      runtimeBackend: report.runtimeBackend,
+      dispatcherBackend: report.dispatcherBackend,
+      sourceCommit: report.sourceAudit.sourceCommit,
+      finalCommercialClaimAllowed: report.finalCommercialClaimAllowed,
+      dispatchCount: metrics.dispatchCount,
+      sampleCount: metrics.sampleCount,
+      avgDispatchMs: metrics.avgDispatchMs,
+      peakMemory: metrics.peakMemory,
+      commercialBoundary: report.commercialBoundary,
+    },
+  };
+}
+
+function inspectWebWasmPapiPerformanceReport(report) {
+  const currentCommit = git(["rev-parse", "HEAD"]);
+  if (report.schemaVersion !== 1) {
+    throw new Error("Web/WASM PAPI performance report schemaVersion must be 1.");
+  }
+  if (report.kind !== "web-wasm-papi-performance-report") {
+    throw new Error("Web/WASM PAPI performance report kind must be web-wasm-papi-performance-report.");
+  }
+  if (report.generatedBy !== "tools/web-wasm-papi-performance/report-writer.cjs") {
+    throw new Error("Web/WASM PAPI performance report must be generated by report-writer.cjs.");
+  }
+  if (report.sourceAudit?.sourceCommit !== currentCommit) {
+    throw new Error("Web/WASM PAPI performance report must match current HEAD.");
+  }
+  if (report.runtimeKind !== "minigame-host") {
+    throw new Error("Web/WASM PAPI performance report must describe minigame-host runtime.");
+  }
+  if (report.dispatcherBackend !== "web-wasm-cpp") {
+    throw new Error("Web/WASM PAPI performance report must use dispatcherBackend=web-wasm-cpp.");
+  }
+  if (report.finalCommercialClaimAllowed !== false) {
+    throw new Error("Web/WASM PAPI performance report must not allow final commercial claim.");
+  }
+  const platforms = {
+    wechat: normalizeWebWasmPapiPerformancePlatform(report.platforms?.wechat, "wechat-jsvm"),
+    douyin: normalizeWebWasmPapiPerformancePlatform(report.platforms?.douyin, "douyin-jsvm"),
+  };
+
+  return {
+    id: "web-wasm-papi-performance-report",
+    path: webWasmPapiPerformanceReportPath,
+    exists: true,
+    details: {
+      kind: "web-wasm-papi-performance-report",
+      gate: "test:web-wasm-papi-performance-report",
+      runtimeKind: report.runtimeKind,
+      dispatcherBackend: report.dispatcherBackend,
+      sourceCommit: report.sourceAudit.sourceCommit,
+      finalCommercialClaimAllowed: report.finalCommercialClaimAllowed,
+      platforms,
+      wechatElapsedMs: platforms.wechat.metrics.elapsedMs,
+      douyinElapsedMs: platforms.douyin.metrics.elapsedMs,
+      elapsedMsFieldInstrumented: platforms.wechat.metrics.elapsedMsFieldInstrumented &&
+        platforms.douyin.metrics.elapsedMsFieldInstrumented,
+      commercialBoundary: report.commercialBoundary,
+      limitation: "不替代真机 FPS、内存、审核发布或 Puerts 同机性能对比",
+    },
+  };
+}
+
+function normalizeWebWasmPapiPerformancePlatform(platform, expectedRuntimeBackend) {
+  if (!platform) {
+    throw new Error(`Web/WASM PAPI performance report missing platform ${expectedRuntimeBackend}.`);
+  }
+  if (platform.runtimeKind !== "minigame-host") {
+    throw new Error(`${platform.platform} PAPI performance evidence must use runtimeKind=minigame-host.`);
+  }
+  if (platform.runtimeBackend !== expectedRuntimeBackend) {
+    throw new Error(`${platform.platform} PAPI performance evidence has wrong runtimeBackend.`);
+  }
+  if (platform.dispatcherBackend !== "web-wasm-cpp") {
+    throw new Error(`${platform.platform} PAPI performance evidence must use web-wasm-cpp dispatcher.`);
+  }
+  if (platform.sourceAudit?.sourceCommit !== git(["rev-parse", "HEAD"])) {
+    throw new Error(`${platform.platform} PAPI performance evidence must match current HEAD.`);
+  }
+  const metrics = platform.metrics || {};
+  if (metrics.elapsedMsFieldInstrumented !== true) {
+    throw new Error(`${platform.platform} PAPI performance evidence must instrument elapsedMs.`);
+  }
+  if (!platform.requiredSmoke || platform.requiredSmoke.op !== "papi.node.get" ||
+    platform.requiredSmoke.target !== "BasketballController" ||
+    platform.requiredSmoke.dispatcherBackend !== "web-wasm-cpp" ||
+    platform.requiredSmoke.result !== "ok") {
+    throw new Error(`${platform.platform} PAPI performance evidence must include BasketballController papi.node.get smoke.`);
+  }
+
+  return {
+    runtimeBackend: platform.runtimeBackend,
+    dispatcherBackend: platform.dispatcherBackend,
+    renderStrategy: platform.renderStrategy,
+    mainScene: platform.mainScene,
+    requiredSmoke: platform.requiredSmoke,
+    metrics: {
+      smokeOperationCount: metrics.smokeOperationCount,
+      elapsedMsFieldInstrumented: metrics.elapsedMsFieldInstrumented,
+      elapsedMs: metrics.elapsedMs,
+      elapsedMsObserved: metrics.elapsedMsObserved,
+      elapsedMsSource: metrics.elapsedMsSource,
+      dispatcherWasmBytes: metrics.dispatcherWasmBytes,
+      mainPackBytes: metrics.mainPackBytes,
+    },
+  };
+}
+
 function inspectNativeRuntimeBuildToolchainReport(report) {
   if (report.schemaVersion !== 1) {
     throw new Error("Native runtime build toolchain report schemaVersion must be 1.");
@@ -1088,6 +1264,34 @@ function refreshNativeRuntimeVariantStagingReport() {
   if (result.error) throw result.error;
   if (result.status !== 0) {
     throw new Error("Native runtime variant staging report generation failed.");
+  }
+}
+
+function refreshNativePapiPerformanceReport() {
+  const checker = path.join(root, "tools", "native-papi-performance", "report-writer.cjs");
+  const result = childProcess.spawnSync(process.execPath, [checker, "--check"], {
+    cwd: root,
+    encoding: "utf8",
+  });
+  if (result.stdout) process.stdout.write(result.stdout);
+  if (result.stderr) process.stderr.write(result.stderr);
+  if (result.error) throw result.error;
+  if (result.status !== 0) {
+    throw new Error("Native PAPI performance report check failed.");
+  }
+}
+
+function refreshWebWasmPapiPerformanceReport() {
+  const checker = path.join(root, "tools", "web-wasm-papi-performance", "report-writer.cjs");
+  const result = childProcess.spawnSync(process.execPath, [checker, "--check"], {
+    cwd: root,
+    encoding: "utf8",
+  });
+  if (result.stdout) process.stdout.write(result.stdout);
+  if (result.stderr) process.stderr.write(result.stderr);
+  if (result.error) throw result.error;
+  if (result.status !== 0) {
+    throw new Error("Web/WASM PAPI performance report check failed.");
   }
 }
 
