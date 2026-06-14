@@ -242,6 +242,7 @@ assert.match(gameJs, /function waitForGodotPapiDispatcher\(\)/);
 assert.match(gameJs, /function runPapiRuntimeSmoke\(\)/);
 assert.match(gameJs, /douyin-papi-smoke-started/);
 assert.match(gameJs, /papi-smoke-passed/);
+assert.match(gameJs, /elapsedMs:\s*smokeCompletedAt - smokeStartedAt/);
 assert.match(gameJs, /callPapiSmoke\("papi\.node\.get"/);
 assert.match(gameJs, /callPapiSmoke\("papi\.object\.call"/);
 assert.match(gameJs, /schemaVersion:\s*1|schemaVersion":\s*1/);

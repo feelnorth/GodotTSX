@@ -33,6 +33,9 @@
 | native-cpp PAPI 性能报告 | `.generated-checks/native-papi-performance/native-papi-performance-report.json` |
 | native-cpp PAPI 性能报告 Markdown | `.generated-checks/native-papi-performance/native-papi-performance-report.md` |
 | native-cpp PAPI 性能报告门禁 | `npm run test:native-papi-performance-report` |
+| web-wasm-cpp PAPI 性能报告 | `.generated-checks/web-wasm-papi-performance/web-wasm-papi-performance-report.json` |
+| web-wasm-cpp PAPI 性能报告 Markdown | `.generated-checks/web-wasm-papi-performance/web-wasm-papi-performance-report.md` |
+| web-wasm-cpp PAPI 性能报告门禁 | `npm run test:web-wasm-papi-performance-report` |
 | V8 目标证据包模板 | `docs/project/native-v8-target-evidence-template.json` |
 | V8 目标证据包说明 | `docs/project/native-v8-target-evidence.md` |
 | V8 目标证据包报告 | `.generated-checks/native-v8-target-evidence/native-v8-target-evidence-report.json` |
@@ -72,6 +75,7 @@
 | `npm run test:web-wasm-cpp-dispatcher` | 微信/抖音 Web/WASM C++ dispatcher 热路径基线 | TS -> 宿主 JSVM -> Web/WASM C++ Dispatcher -> Godot WebGL direct；WebPapiDispatcher 只作薄胶水，不承载业务语义。 |
 | `npm run test:web-minigame-native-runtime-isolation` | 小游戏 Web runtime 隔离 | 小游戏 Web 包不把业务 TS 切回内嵌原生 JS runtime；微信/抖音业务 TS 继续走宿主 JSVM。 |
 | `npm run test:native-papi-performance-report` | native-cpp PAPI 性能报告 | native-cpp PAPI 性能报告：avgDispatchMs、peakMemory、dispatcherBackend=native-cpp；该报告只证明当前平台性能基线，不替代 Puerts 同机对比或 Apple 目标证据。 |
+| `npm run test:web-wasm-papi-performance-report` | web-wasm-cpp PAPI 性能报告 | web-wasm-cpp PAPI 性能报告：微信/抖音、wechat-jsvm、douyin-jsvm、elapsedMs；该报告证明小游戏包热路径与耗时 instrumentation，不替代真机 FPS、内存或 Puerts 同机对比。 |
 | `npm run test:native-v8-target-evidence` | V8 目标构建、启动日志和 TS dispatch smoke 证据包门禁 | V8 Windows/Android 目标证据已闭合；该门禁用于复验 artifact、runtimeBackend=v8 启动日志和 TS dispatch smoke。 |
 | `npm run test:native-jsc-target-evidence` | JavaScriptCore 目标运行证据包门禁 | JavaScriptCore 适配类和 Apple framework 构建接入存在不等于商业可选；必须提供 iOS/macOS artifact、runtimeBackend=javascriptcore、runtimeKind=embedded-js、dispatcherBackend=native-cpp 启动日志、TS dispatch smoke 和 PAPI dispatch smoke；PAPI dispatch smoke 必须证明 papi.node.get 经由 native-cpp 访问 BasketballController 且 result=ok。 |
 | `npm run test:native-runtime-backend-implementation` | 原生 JS Runtime 后端真实实现证据 | QuickJS-ng、V8 和 JavaScriptCore 均具备真实 NativeJsRuntimeBackend 适配类、selector 接入和 no-fallback 实现门禁；V8 Windows/Android 目标证据已闭合；JavaScriptCore 商业可选仍需 iOS/macOS 目标运行证据。 |

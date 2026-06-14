@@ -14,6 +14,8 @@ const packageJson = JSON.parse(fs.readFileSync(path.join(root, "package.json"), 
 const NATIVE_V8_TARGET_EVIDENCE_REPORT = ".generated-checks/native-v8-target-evidence/native-v8-target-evidence-report.json";
 const NATIVE_PAPI_PERFORMANCE_REPORT = ".generated-checks/native-papi-performance/native-papi-performance-report.json";
 const NATIVE_PAPI_PERFORMANCE_MARKDOWN = ".generated-checks/native-papi-performance/native-papi-performance-report.md";
+const WEB_WASM_PAPI_PERFORMANCE_REPORT = ".generated-checks/web-wasm-papi-performance/web-wasm-papi-performance-report.json";
+const WEB_WASM_PAPI_PERFORMANCE_MARKDOWN = ".generated-checks/web-wasm-papi-performance/web-wasm-papi-performance-report.md";
 const nativeV8TargetEvidenceReport = readJsonIfExists(NATIVE_V8_TARGET_EVIDENCE_REPORT);
 const nativeV8TargetEvidenceClosed = nativeV8TargetEvidenceReport?.finalV8TargetEvidenceClosed === true;
 const papiDispatchSmokeRequirement = renderPapiDispatchSmokeRequirement();
@@ -67,6 +69,11 @@ const boundary = {
       report: NATIVE_PAPI_PERFORMANCE_REPORT,
       markdown: NATIVE_PAPI_PERFORMANCE_MARKDOWN,
       gate: "test:native-papi-performance-report",
+    },
+    webWasmPapiPerformance: {
+      report: WEB_WASM_PAPI_PERFORMANCE_REPORT,
+      markdown: WEB_WASM_PAPI_PERFORMANCE_MARKDOWN,
+      gate: "test:web-wasm-papi-performance-report",
     },
     nativeV8TargetEvidence: {
       template: "docs/project/native-v8-target-evidence-template.json",
@@ -186,6 +193,11 @@ const boundary = {
       script: "test:native-papi-performance-report",
       scope: "native-cpp PAPI 性能报告",
       evidence: "native-cpp PAPI 性能报告：avgDispatchMs、peakMemory、dispatcherBackend=native-cpp；该报告只证明当前平台性能基线，不替代 Puerts 同机对比或 Apple 目标证据。",
+    },
+    {
+      script: "test:web-wasm-papi-performance-report",
+      scope: "web-wasm-cpp PAPI 性能报告",
+      evidence: "web-wasm-cpp PAPI 性能报告：微信/抖音、wechat-jsvm、douyin-jsvm、elapsedMs；该报告证明小游戏包热路径与耗时 instrumentation，不替代真机 FPS、内存或 Puerts 同机对比。",
     },
     {
       script: "test:native-v8-target-evidence",
@@ -333,6 +345,9 @@ function renderMarkdown(model) {
     `| native-cpp PAPI 性能报告 | \`${model.sourceEvidence.nativePapiPerformance.report}\` |`,
     `| native-cpp PAPI 性能报告 Markdown | \`${model.sourceEvidence.nativePapiPerformance.markdown}\` |`,
     `| native-cpp PAPI 性能报告门禁 | \`npm run ${model.sourceEvidence.nativePapiPerformance.gate}\` |`,
+    `| web-wasm-cpp PAPI 性能报告 | \`${model.sourceEvidence.webWasmPapiPerformance.report}\` |`,
+    `| web-wasm-cpp PAPI 性能报告 Markdown | \`${model.sourceEvidence.webWasmPapiPerformance.markdown}\` |`,
+    `| web-wasm-cpp PAPI 性能报告门禁 | \`npm run ${model.sourceEvidence.webWasmPapiPerformance.gate}\` |`,
     `| V8 目标证据包模板 | \`${model.sourceEvidence.nativeV8TargetEvidence.template}\` |`,
     `| V8 目标证据包说明 | \`${model.sourceEvidence.nativeV8TargetEvidence.documentation}\` |`,
     `| V8 目标证据包报告 | \`${model.sourceEvidence.nativeV8TargetEvidence.report}\` |`,

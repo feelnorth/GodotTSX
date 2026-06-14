@@ -364,10 +364,11 @@ function createDouyinGameJsSource(fileSizes, webExportMetadata) {
     const handles = {
       manager: "basketball_manager"
     };
+    const smokeStartedAt = Date.now();
     root.__jsbradgePapiSmoke = {
       status: "running",
       profile: "basketball",
-      startedAt: Date.now()
+      startedAt: smokeStartedAt
     };
     return waitForGodotPapiDispatcher().then(function runBasketballSmokeCalls() {
       const managerRef = callPapiSmoke("papi.node.get", {
@@ -392,10 +393,13 @@ function createDouyinGameJsSource(fileSizes, webExportMetadata) {
         args: []
       });
 
+      const smokeCompletedAt = Date.now();
       root.__jsbradgePapiSmoke = {
         status: "passed",
         profile: "basketball",
-        completedAt: Date.now(),
+        startedAt: smokeStartedAt,
+        completedAt: smokeCompletedAt,
+        elapsedMs: smokeCompletedAt - smokeStartedAt,
         dispatcherBackend: "web-wasm-cpp",
         operations: 3,
         managerHandle: handles.manager,
@@ -410,6 +414,7 @@ function createDouyinGameJsSource(fileSizes, webExportMetadata) {
       root.__jsbradgePapiSmoke = {
         status: "failed",
         profile: "basketball",
+        startedAt: smokeStartedAt,
         completedAt: Date.now(),
         error: normalizeLogDetail(error)
       };

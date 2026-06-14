@@ -490,6 +490,7 @@ async function main() {
   assert.match(gameJs, /papi-dispatcher-ready/);
   assert.match(gameJs, /godot-start-dispatcher-fallback-skipped/);
   assert.match(gameJs, /papi-smoke-passed/);
+  assert.match(gameJs, /elapsedMs:\s*smokeCompletedAt - smokeStartedAt/);
   assert.match(gameJs, /assertPapiSmokeDispatcherBackend/);
   assert.match(gameJs, /dispatcherBackend:\s*"web-wasm-cpp"/);
   assert.match(gameJs, /PAPI smoke dispatcher backend mismatch/);

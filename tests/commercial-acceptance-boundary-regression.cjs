@@ -86,6 +86,16 @@ assert.deepEqual(boundary.sourceEvidence.nativeRuntimeBackendImplementation, {
   report: ".generated-checks/native-runtime-backend-implementation/native-runtime-backend-implementation.json",
   gate: "test:native-runtime-backend-implementation",
 });
+assert.deepEqual(boundary.sourceEvidence.nativePapiPerformance, {
+  report: ".generated-checks/native-papi-performance/native-papi-performance-report.json",
+  markdown: ".generated-checks/native-papi-performance/native-papi-performance-report.md",
+  gate: "test:native-papi-performance-report",
+});
+assert.deepEqual(boundary.sourceEvidence.webWasmPapiPerformance, {
+  report: ".generated-checks/web-wasm-papi-performance/web-wasm-papi-performance-report.json",
+  markdown: ".generated-checks/web-wasm-papi-performance/web-wasm-papi-performance-report.md",
+  gate: "test:web-wasm-papi-performance-report",
+});
 assert.deepEqual(boundary.sourceEvidence.nativeV8TargetEvidence, {
   template: "docs/project/native-v8-target-evidence-template.json",
   documentation: "docs/project/native-v8-target-evidence.md",
@@ -154,6 +164,8 @@ for (const requiredGate of [
   "test:native-jsc-target-evidence",
   "test:native-runtime-build-toolchain",
   "test:commercial-startup-diagnostics",
+  "test:native-papi-performance-report",
+  "test:web-wasm-papi-performance-report",
   "test:macos-embedded-runtime",
   "test:godot-native-runtime-stability",
   "test:godot-native-runtime-soak",

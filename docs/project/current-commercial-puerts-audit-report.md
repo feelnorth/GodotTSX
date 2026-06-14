@@ -37,9 +37,10 @@
 | 小游戏业务资源 | `puerts_minigame_js_resources`：14 个文件，44,337 bytes | 微信/抖音 `puerts_minigame_js_resources`：17 个文件，34,637 bytes |
 | SDK 体积 | Puerts `unity-sdk`：49 个文件，427,458 bytes | JsBradge `wechat-host/godot-sdk`：44 个文件，171,355 bytes；`douyin-host/godot-sdk`：38 个文件，94,562 bytes；`mini-game-host/shared-sdk`：11 个文件，33,854 bytes |
 | 原生 runtime soak | 未在当前仓库保存 Puerts 同机同场景 soak 输出 | native-cpp PAPI 性能报告：`.generated-checks/native-papi-performance/native-papi-performance-report.json`，字段包含 `dispatchCount`、`sampleCount`、`avgDispatchMs`、`peakMemory`、`dispatcherBackend=native-cpp` |
+| 小游戏 web-wasm-cpp PAPI | Puerts 微信包通过小游戏 JSVM 调用 Unity WebGL/puerts runtime，当前仓库未保存同机延迟报告 | web-wasm-cpp PAPI 性能报告：`.generated-checks/web-wasm-papi-performance/web-wasm-papi-performance-report.json`，字段包含微信/抖音 `wechat-jsvm`、`douyin-jsvm`、`papi.node.get`、`BasketballController`、`elapsedMs` instrumentation 与 dispatcher wasm 体积 |
 | 原生稳定性 | 未在当前仓库保存 Puerts 同机同场景稳定性输出 | `runtime_stability_validation_passed dispatcherBackend=native-cpp` |
 
-性能结论：当前只能声明 JsBradge 自身有新鲜的原生 runtime soak、native-cpp PAPI 性能报告与稳定性证据，不能声明与 Puerts 在同机同包同帧率维度性能等价。若要做严格性能对标，需要在同一设备、同一渲染场景、同一采样窗口下补采 Puerts 与 JsBradge 的 FPS、启动耗时、内存峰值、JS dispatch 延迟。
+性能结论：当前只能声明 JsBradge 自身有新鲜的原生 runtime soak、native-cpp PAPI 性能报告、web-wasm-cpp PAPI 性能报告与稳定性证据，不能声明与 Puerts 在同机同包同帧率维度性能等价。web-wasm-cpp 报告证明微信/抖音包热路径和 `elapsedMs` instrumentation，不替代真机 FPS、内存、审核发布或 Puerts 同机性能对比。若要做严格性能对标，需要在同一设备、同一渲染场景、同一采样窗口下补采 Puerts 与 JsBradge 的 FPS、启动耗时、内存峰值、JS dispatch 延迟。
 
 ## WX API 覆盖
 

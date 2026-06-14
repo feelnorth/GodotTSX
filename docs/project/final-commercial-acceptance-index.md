@@ -88,6 +88,7 @@ npm run test:godot-android-embedded-export
 | `npm run test:web-wasm-cpp-dispatcher` | `docs/project/commercial-acceptance-boundary.json#/automaticGates` |
 | `npm run test:web-minigame-native-runtime-isolation` | `docs/project/commercial-acceptance-boundary.json#/automaticGates` |
 | `npm run test:native-papi-performance-report` | `docs/project/commercial-acceptance-boundary.json#/automaticGates` |
+| `npm run test:web-wasm-papi-performance-report` | `docs/project/commercial-acceptance-boundary.json#/automaticGates` |
 | `npm run test:native-v8-target-evidence` | `docs/project/commercial-acceptance-boundary.json#/automaticGates` |
 | `npm run test:native-jsc-target-evidence` | `docs/project/commercial-acceptance-boundary.json#/automaticGates` |
 | `npm run test:native-runtime-backend-implementation` | `docs/project/commercial-acceptance-boundary.json#/automaticGates` |
