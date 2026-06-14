@@ -85,6 +85,7 @@ function validateCommercialManifest(manifest) {
     "commercialManifest Godot dispatcher must forbid GDScript semantic fallback.",
   );
   assertValidDispatcherArtifact(manifest.godot.dispatcher.artifact);
+  assertValidDispatcherSourceAudit(manifest);
   assert(
     manifest.godot.dispatcher.requiredSmoke &&
       manifest.godot.dispatcher.requiredSmoke.op === REQUIRED_WEB_PAPI_DISPATCH_SMOKE.op &&
@@ -136,6 +137,7 @@ function normalizeGodotDispatcher(dispatcher) {
     owner: source.owner || "godot-web-wasm",
     gdscriptSemanticFallbackAllowed: source.gdscriptSemanticFallbackAllowed === true,
     artifact: normalizeDispatcherArtifact(source.artifact),
+    sourceAudit: normalizeDispatcherSourceAudit(source.sourceAudit),
     requiredSmoke: normalizeRequiredSmoke(source.requiredSmoke),
   };
 }
@@ -164,6 +166,30 @@ function normalizeRequiredSmoke(requiredSmoke) {
   };
 }
 
+function normalizeDispatcherSourceAudit(sourceAudit) {
+  if (!sourceAudit || typeof sourceAudit !== "object") {
+    return undefined;
+  }
+  return {
+    schemaVersion: Number(sourceAudit.schemaVersion || 0),
+    generatedBy: sourceAudit.generatedBy || "",
+    sourceCommit: sourceAudit.sourceCommit || "",
+    artifactTarget: sourceAudit.artifactTarget || "",
+    artifactSha256: sourceAudit.artifactSha256 || "",
+    artifactBytes: Number(sourceAudit.artifactBytes || 0),
+    webExportMetadataSource: sourceAudit.webExportMetadataSource || "",
+    webExportMetadataTarget: sourceAudit.webExportMetadataTarget || "",
+    webExportMetadataSha256: sourceAudit.webExportMetadataSha256 || "",
+    mainPackTarget: sourceAudit.mainPackTarget || "",
+    mainPackSha256: sourceAudit.mainPackSha256 || "",
+    mainPackBytes: Number(sourceAudit.mainPackBytes || 0),
+    mainPackPackaging: sourceAudit.mainPackPackaging || "",
+    tsBundleDigest: sourceAudit.tsBundleDigest || "",
+    dispatcherBackend: sourceAudit.dispatcherBackend || "",
+    requiredSmoke: normalizeRequiredSmoke(sourceAudit.requiredSmoke),
+  };
+}
+
 function assertValidDispatcherArtifact(artifact) {
   assert(artifact && typeof artifact === "object", "commercialManifest Godot dispatcher artifact 是必需证据。");
   assert(
@@ -188,6 +214,69 @@ function assertValidDispatcherArtifact(artifact) {
   assert(
     Number.isFinite(artifact.compressedSize) && artifact.compressedSize > 0,
     "commercialManifest Godot dispatcher artifact compressedSize 无效。",
+  );
+}
+
+function assertValidDispatcherSourceAudit(manifest) {
+  const dispatcher = manifest.godot.dispatcher || {};
+  const audit = dispatcher.sourceAudit;
+  assert(audit && typeof audit === "object", "commercialManifest Godot dispatcher sourceAudit must be provided.");
+  assert(audit.schemaVersion === 1, "commercialManifest Godot dispatcher sourceAudit.schemaVersion must be 1.");
+  const expectedGeneratedBy = `tools/package-${manifest.platform}-minigame/package-${manifest.platform}-minigame.cjs`;
+  assert(
+    audit.generatedBy === expectedGeneratedBy,
+    `commercialManifest Godot dispatcher sourceAudit.generatedBy must be ${expectedGeneratedBy}.`,
+  );
+  assert(/^[a-f0-9]{40}$/.test(audit.sourceCommit || ""), "commercialManifest Godot dispatcher sourceAudit.sourceCommit is invalid.");
+  assert(
+    audit.artifactTarget === dispatcher.artifact.target,
+    "commercialManifest Godot dispatcher sourceAudit artifact target must match dispatcher artifact.",
+  );
+  assert(
+    audit.artifactSha256 === dispatcher.artifact.sha256,
+    "commercialManifest Godot dispatcher sourceAudit artifactSha256 must match dispatcher artifact.",
+  );
+  assert(
+    audit.artifactBytes === dispatcher.artifact.size,
+    "commercialManifest Godot dispatcher sourceAudit artifactBytes must match dispatcher artifact.",
+  );
+  assert(
+    audit.webExportMetadataSource === "godot-js-bridge-demo/build/web/jsbradge.web-export.json",
+    "commercialManifest Godot dispatcher sourceAudit web export metadata source is invalid.",
+  );
+  assert(
+    audit.webExportMetadataTarget === "godot/jsbradge.web-export.json",
+    "commercialManifest Godot dispatcher sourceAudit web export metadata target is invalid.",
+  );
+  assert(
+    /^[a-f0-9]{64}$/.test(audit.webExportMetadataSha256 || ""),
+    "commercialManifest Godot dispatcher sourceAudit web export metadata sha256 is invalid.",
+  );
+  assert(/^godot\/.+/.test(audit.mainPackTarget || ""), "commercialManifest Godot dispatcher sourceAudit main pack target is invalid.");
+  assert(/^[a-f0-9]{64}$/.test(audit.mainPackSha256 || ""), "commercialManifest Godot dispatcher sourceAudit main pack sha256 is invalid.");
+  assert(
+    Number.isFinite(audit.mainPackBytes) && audit.mainPackBytes > 0,
+    "commercialManifest Godot dispatcher sourceAudit main pack bytes is invalid.",
+  );
+  assert(
+    ["local", "remote"].includes(audit.mainPackPackaging),
+    "commercialManifest Godot dispatcher sourceAudit main pack packaging is invalid.",
+  );
+  assert(
+    audit.tsBundleDigest === manifest.typescript.tsBundleDigest,
+    "commercialManifest Godot dispatcher sourceAudit TS bundle digest must match manifest TypeScript digest.",
+  );
+  assert(
+    audit.dispatcherBackend === "web-wasm-cpp",
+    "commercialManifest Godot dispatcher sourceAudit dispatcherBackend must be web-wasm-cpp.",
+  );
+  assert(
+    audit.requiredSmoke &&
+      audit.requiredSmoke.op === REQUIRED_WEB_PAPI_DISPATCH_SMOKE.op &&
+      audit.requiredSmoke.target === REQUIRED_WEB_PAPI_DISPATCH_SMOKE.target &&
+      audit.requiredSmoke.dispatcherBackend === REQUIRED_WEB_PAPI_DISPATCH_SMOKE.dispatcherBackend &&
+      audit.requiredSmoke.result === REQUIRED_WEB_PAPI_DISPATCH_SMOKE.result,
+    "commercialManifest Godot dispatcher sourceAudit requiredSmoke must prove papi.node.get through web-wasm-cpp.",
   );
 }
 

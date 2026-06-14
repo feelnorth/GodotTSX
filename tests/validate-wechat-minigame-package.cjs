@@ -103,6 +103,7 @@ async function main() {
     ...requiredGodotSdkFiles,
     ...requiredSharedSdkFiles,
     "godot/index.js",
+    "godot/jsbradge.web-export.json",
     "puerts_minigame_js_resources/entry.js",
     "puerts_minigame_js_resources/entry.mjs.js",
     "puerts_minigame_js_resources/jsbradge.minigame-resources.json",
@@ -131,8 +132,6 @@ async function main() {
   } else {
     assertMissing("godot/index.pck");
   }
-  assertMissing("godot/jsbradge.web-export.json");
-
   for (const file of walkFiles(packageDir)) {
     const relative = path.relative(packageDir, file).replace(/\\/g, "/");
     assert.notStrictEqual(path.basename(relative).toLowerCase(), "index.html", `Browser HTML leaked into package: ${relative}`);
@@ -247,6 +246,31 @@ async function main() {
     compressedTarget: "godot/jsbradge_runtime.wasm.br",
     compressedSha256: fileSha256(path.join(packageDir, "godot", "jsbradge_runtime.wasm.br")),
     compressedSize: fs.statSync(path.join(packageDir, "godot", "jsbradge_runtime.wasm.br")).size,
+  });
+  const commercialMainPackAsset = manifest.assets.find(asset => asset.target === manifest.commercialManifest.godot.mainPack);
+  assert.ok(commercialMainPackAsset, "WeChat package manifest must include the commercial main pack asset evidence.");
+  assert.deepStrictEqual(manifest.commercialManifest.godot.dispatcher.sourceAudit, {
+    schemaVersion: 1,
+    generatedBy: "tools/package-wechat-minigame/package-wechat-minigame.cjs",
+    sourceCommit: currentHead(),
+    artifactTarget: "godot/jsbradge_runtime.wasm",
+    artifactSha256: fileSha256(path.join(packageDir, "godot", "jsbradge_runtime.wasm")),
+    artifactBytes: fs.statSync(path.join(packageDir, "godot", "jsbradge_runtime.wasm")).size,
+    webExportMetadataSource: "godot-js-bridge-demo/build/web/jsbradge.web-export.json",
+    webExportMetadataTarget: "godot/jsbradge.web-export.json",
+    webExportMetadataSha256: fileSha256(path.join(packageDir, "godot", "jsbradge.web-export.json")),
+    mainPackTarget: commercialMainPackAsset.target,
+    mainPackSha256: commercialMainPackAsset.sha256,
+    mainPackBytes: commercialMainPackAsset.size,
+    mainPackPackaging: commercialMainPackAsset.packaging,
+    tsBundleDigest: manifest.tsBundle.digest,
+    dispatcherBackend: "web-wasm-cpp",
+    requiredSmoke: {
+      op: "papi.node.get",
+      target: "BasketballController",
+      dispatcherBackend: "web-wasm-cpp",
+      result: "ok",
+    },
   });
   assert.strictEqual(manifest.commercialManifest.renderStrategy.mode, "godot-webgl-direct");
   assert.strictEqual(manifest.commercialManifest.renderStrategy.godotRendererExpected, true);
@@ -854,6 +878,10 @@ function assertSharedSdkPackageMatchesSource() {
 
 function fileSha256(filePath) {
   return crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
+}
+
+function currentHead() {
+  return childProcess.execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim();
 }
 
 function createExpectedTsBundleManifest(profile) {

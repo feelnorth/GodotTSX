@@ -1,4 +1,5 @@
 const fs = require("fs");
+const { execFileSync } = require("child_process");
 const crypto = require("crypto");
 const path = require("path");
 const vm = require("vm");
@@ -321,9 +322,6 @@ function createGodotWebAssets(remoteAssetBaseUrl) {
     const relative = path.relative(webBuildDir, filePath);
     const normalized = relative.replace(/\\/g, "/");
     if (path.basename(normalized).toLowerCase() === "index.html") {
-      continue;
-    }
-    if (normalized === webExportMetadataFile) {
       continue;
     }
     const packaging = shouldUseRemoteAsset(normalized, remoteAssetBaseUrl) ? "remote" : "local";
@@ -1291,6 +1289,13 @@ function createPackageManifest(
     bundleName: profile.resourceSourceDir || "sample-game/puerts-basketball",
   });
   const tsBundle = createTsBundleManifest(outputDir, profile);
+  const dispatcherSourceAudit = createDispatcherSourceAuditManifest({
+    generatedBy: "tools/package-wechat-minigame/package-wechat-minigame.cjs",
+    assets,
+    dispatcherArtifact,
+    mainPackTarget: godotMainPack,
+    tsBundle,
+  });
   const godot = {
     executable: "godot/index",
     mainPack: godotMainPack,
@@ -1302,6 +1307,7 @@ function createPackageManifest(
       owner: "godot-web-wasm",
       gdscriptSemanticFallbackAllowed: false,
       artifact: dispatcherArtifact,
+      sourceAudit: dispatcherSourceAudit,
     },
   };
   const commercialManifest = createCommercialManifest({
@@ -1357,6 +1363,37 @@ function createDispatcherArtifactManifest(assets) {
     compressedSha256: compressedAsset ? compressedAsset.sha256 : null,
     compressedSize: compressedAsset ? compressedAsset.size : null,
   };
+}
+
+function createDispatcherSourceAuditManifest(options) {
+  const mainPackAsset = requireManifestAsset(options.assets, options.mainPackTarget);
+  return {
+    schemaVersion: 1,
+    generatedBy: options.generatedBy,
+    sourceCommit: resolveCurrentGitCommit(),
+    artifactTarget: options.dispatcherArtifact.target,
+    artifactSha256: options.dispatcherArtifact.sha256,
+    artifactBytes: options.dispatcherArtifact.size,
+    webExportMetadataSource: "godot-js-bridge-demo/build/web/jsbradge.web-export.json",
+    webExportMetadataTarget: `godot/${webExportMetadataFile}`,
+    webExportMetadataSha256: sha256File(path.join(outputDir, "godot", webExportMetadataFile)),
+    mainPackTarget: mainPackAsset.target,
+    mainPackSha256: mainPackAsset.sha256,
+    mainPackBytes: mainPackAsset.size,
+    mainPackPackaging: mainPackAsset.packaging,
+    tsBundleDigest: options.tsBundle.digest,
+    dispatcherBackend: "web-wasm-cpp",
+    requiredSmoke: {
+      op: "papi.node.get",
+      target: "BasketballController",
+      dispatcherBackend: "web-wasm-cpp",
+      result: "ok",
+    },
+  };
+}
+
+function resolveCurrentGitCommit() {
+  return execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim();
 }
 
 function requireManifestAsset(assets, target) {

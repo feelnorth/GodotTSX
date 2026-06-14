@@ -5,6 +5,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 const crypto = require("node:crypto");
+const { execFileSync } = require("node:child_process");
 const { buildMiniGameJsResources } = require("../build-minigame-js-resources/build-minigame-js-resources.cjs");
 const { installGodotScriptSlotResources } = require("../collect-godot-script-slot-resources/collect-godot-script-slot-resources.cjs");
 const { patchGodotRuntimeJs } = require("../godot-web-minigame-template/godot-web-minigame-template.cjs");
@@ -649,6 +650,13 @@ function createManifest(minigameResources, scriptSlotResources, webExportMetadat
   });
   const tsBundle = createTsBundleManifest(outputDir);
   const dispatcherArtifact = createDispatcherArtifactManifest(assets);
+  const dispatcherSourceAudit = createDispatcherSourceAuditManifest({
+    generatedBy: "tools/package-douyin-minigame/package-douyin-minigame.cjs",
+    assets,
+    dispatcherArtifact,
+    mainPackTarget: `godot/${douyinGodotPackFileName}`,
+    tsBundle,
+  });
   const godot = {
     executable: "godot/index",
     mainPack: "godot/index.pck",
@@ -663,6 +671,7 @@ function createManifest(minigameResources, scriptSlotResources, webExportMetadat
       owner: "godot-web-wasm",
       gdscriptSemanticFallbackAllowed: false,
       artifact: dispatcherArtifact,
+      sourceAudit: dispatcherSourceAudit,
     },
   };
   const commercialManifest = createCommercialManifest({
@@ -709,10 +718,7 @@ function createManifest(minigameResources, scriptSlotResources, webExportMetadat
 
 function createDispatcherArtifactManifest(assets) {
   const target = "godot/jsbradge_runtime.wasm";
-  const asset = assets.find(item => item.target === target);
-  if (!asset) {
-    throw new Error(`抖音商业包缺少 Web/WASM C++ dispatcher 资产记录：${target}`);
-  }
+  const asset = requireManifestAsset(assets, target);
   return {
     target,
     sha256: asset.sha256,
@@ -723,12 +729,55 @@ function createDispatcherArtifactManifest(assets) {
   };
 }
 
+function createDispatcherSourceAuditManifest(options) {
+  const mainPackAsset = requireManifestAsset(options.assets, options.mainPackTarget);
+  return {
+    schemaVersion: 1,
+    generatedBy: options.generatedBy,
+    sourceCommit: resolveCurrentGitCommit(),
+    artifactTarget: options.dispatcherArtifact.target,
+    artifactSha256: options.dispatcherArtifact.sha256,
+    artifactBytes: options.dispatcherArtifact.size,
+    webExportMetadataSource: "godot-js-bridge-demo/build/web/jsbradge.web-export.json",
+    webExportMetadataTarget: "godot/jsbradge.web-export.json",
+    webExportMetadataSha256: sha256File(path.join(outputDir, "godot", "jsbradge.web-export.json")),
+    mainPackTarget: mainPackAsset.target,
+    mainPackSha256: mainPackAsset.sha256,
+    mainPackBytes: mainPackAsset.size,
+    mainPackPackaging: mainPackAsset.packaging,
+    tsBundleDigest: options.tsBundle.digest,
+    dispatcherBackend: "web-wasm-cpp",
+    requiredSmoke: {
+      op: "papi.node.get",
+      target: "BasketballController",
+      dispatcherBackend: "web-wasm-cpp",
+      result: "ok",
+    },
+  };
+}
+
+function requireManifestAsset(assets, target) {
+  const asset = assets.find(item => item.target === target);
+  if (!asset) {
+    throw new Error(`Douyin commercial package is missing required Godot asset: ${target}`);
+  }
+  if (!/^[a-f0-9]{64}$/.test(asset.sha256 || "") || !Number.isFinite(asset.size) || asset.size <= 0) {
+    throw new Error(`Douyin commercial package Godot asset evidence is invalid: ${target}`);
+  }
+  return asset;
+}
+
+function resolveCurrentGitCommit() {
+  return execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim();
+}
+
 function createAssetManifest(packageFiles) {
   const auditedTargets = new Set([
     "godot/index.js",
     "godot/index.wasm",
     `godot/${douyinGodotPackFileName}`,
     "godot/jsbradge_runtime.wasm",
+    "godot/jsbradge.web-export.json",
   ]);
   return packageFiles
     .filter(relativePath => auditedTargets.has(relativePath))

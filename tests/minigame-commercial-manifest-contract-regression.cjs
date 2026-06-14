@@ -7,6 +7,9 @@ const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
 const packageJson = readJson("package.json");
+const currentHead = require("node:child_process")
+  .execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" })
+  .trim();
 const {
   createCommercialManifest,
   FINAL_COMMERCIAL_BLOCKERS,
@@ -56,6 +59,26 @@ for (const [id, manifestPath, expectedEngine] of [
       ? fs.statSync(path.join(root, "godot-js-bridge-demo", "build", "wechatgame", "godot", "jsbradge_runtime.wasm.br")).size
       : null,
   });
+  assert.deepEqual(manifest.commercialManifest.godot.dispatcher.sourceAudit, {
+    schemaVersion: 1,
+    generatedBy: `tools/package-${id}-minigame/package-${id}-minigame.cjs`,
+    sourceCommit: currentHead,
+    artifactTarget: "godot/jsbradge_runtime.wasm",
+    artifactSha256: fileSha256(path.join(root, "godot-js-bridge-demo", "build", `${id === "wechat" ? "wechatgame" : "douyingame"}`, "godot", "jsbradge_runtime.wasm")),
+    artifactBytes: fs.statSync(path.join(root, "godot-js-bridge-demo", "build", `${id === "wechat" ? "wechatgame" : "douyingame"}`, "godot", "jsbradge_runtime.wasm")).size,
+    webExportMetadataSource: "godot-js-bridge-demo/build/web/jsbradge.web-export.json",
+    webExportMetadataTarget: "godot/jsbradge.web-export.json",
+    webExportMetadataSha256: fileSha256(path.join(root, "godot-js-bridge-demo", "build", `${id === "wechat" ? "wechatgame" : "douyingame"}`, "godot", "jsbradge.web-export.json")),
+    ...expectedMainPackAudit(manifest, id),
+    tsBundleDigest: manifest.commercialManifest.typescript.tsBundleDigest,
+    dispatcherBackend: "web-wasm-cpp",
+    requiredSmoke: {
+      op: "papi.node.get",
+      target: "BasketballController",
+      dispatcherBackend: "web-wasm-cpp",
+      result: "ok",
+    },
+  });
   assert.deepEqual(manifest.commercialManifest.godot.dispatcher.requiredSmoke, {
     op: "papi.node.get",
     target: "BasketballController",
@@ -93,6 +116,29 @@ const sample = createCommercialManifest({
         compressedSha256: "c".repeat(64),
         compressedSize: 454261,
       },
+      sourceAudit: {
+        schemaVersion: 1,
+        generatedBy: "tools/package-wechat-minigame/package-wechat-minigame.cjs",
+        sourceCommit: "1".repeat(40),
+        artifactTarget: "godot/jsbradge_runtime.wasm",
+        artifactSha256: "b".repeat(64),
+        artifactBytes: 2557726,
+        webExportMetadataSource: "godot-js-bridge-demo/build/web/jsbradge.web-export.json",
+        webExportMetadataTarget: "godot/jsbradge.web-export.json",
+        webExportMetadataSha256: "d".repeat(64),
+        mainPackTarget: "godot/index.pck",
+        mainPackSha256: "e".repeat(64),
+        mainPackBytes: 12572500,
+        mainPackPackaging: "remote",
+        tsBundleDigest: "a".repeat(64),
+        dispatcherBackend: "web-wasm-cpp",
+        requiredSmoke: {
+          op: "papi.node.get",
+          target: "BasketballController",
+          dispatcherBackend: "web-wasm-cpp",
+          result: "ok",
+        },
+      },
     },
   },
   renderStrategy: { mode: "godot-webgl-direct" },
@@ -127,6 +173,27 @@ assert.throws(
   /dispatcher artifact/,
 );
 
+const missingDispatcherSourceAudit = JSON.parse(JSON.stringify(sample));
+delete missingDispatcherSourceAudit.godot.dispatcher.sourceAudit;
+assert.throws(
+  () => validateCommercialManifest(missingDispatcherSourceAudit),
+  /dispatcher sourceAudit/,
+);
+
+const mismatchedDispatcherSourceAuditBackend = JSON.parse(JSON.stringify(sample));
+mismatchedDispatcherSourceAuditBackend.godot.dispatcher.sourceAudit.dispatcherBackend = "gd-reference";
+assert.throws(
+  () => validateCommercialManifest(mismatchedDispatcherSourceAuditBackend),
+  /web-wasm-cpp/,
+);
+
+const mismatchedDispatcherSourceAuditTsDigest = JSON.parse(JSON.stringify(sample));
+mismatchedDispatcherSourceAuditTsDigest.godot.dispatcher.sourceAudit.tsBundleDigest = "f".repeat(64);
+assert.throws(
+  () => validateCommercialManifest(mismatchedDispatcherSourceAuditTsDigest),
+  /TS bundle digest/,
+);
+
 console.log("小游戏商业 manifest 合同回归通过。");
 
 function readJson(relativePath) {
@@ -135,4 +202,16 @@ function readJson(relativePath) {
 
 function fileSha256(filePath) {
   return require("node:crypto").createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
+}
+
+function expectedMainPackAudit(manifest, id) {
+  const target = id === "wechat" ? manifest.commercialManifest.godot.mainPack : "godot/index.bin";
+  const asset = manifest.assets.find(item => item.target === target);
+  assert.ok(asset, `${id} package must include main pack asset manifest: ${target}`);
+  return {
+    mainPackTarget: target,
+    mainPackSha256: asset.sha256,
+    mainPackBytes: asset.size,
+    mainPackPackaging: asset.packaging,
+  };
 }
