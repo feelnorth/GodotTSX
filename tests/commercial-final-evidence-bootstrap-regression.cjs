@@ -29,13 +29,17 @@ assert.match(
 );
 assert.match(
   packageJson.scripts["test:commercial"],
-  /npm run test:native-v8-target-evidence && npm run validate:native-v8-target-evidence-closed[\s\S]+npm run test:commercial-final-evidence-bootstrap/,
-  "commercial gate must refresh closed V8 target evidence before final evidence bootstrap.",
+  /npm run test:commercial-final-android-v8-target-runner[\s\S]+npm run test:commercial-final-evidence-bootstrap/,
+  "commercial gate must expose the Android V8 target runner before final evidence bootstrap.",
+);
+assert.doesNotMatch(
+  packageJson.scripts["test:commercial"],
+  /npm run test:native-v8-target-evidence && npm run validate:native-v8-target-evidence-closed/,
+  "local commercial gate must not require external Android V8 target evidence closure; strict closure stays in the runner and final evidence gates.",
 );
 assert.ok(fs.existsSync(tool), "final evidence bootstrap tool must exist.");
 assert.ok(fs.existsSync(v8StrictGate), "native V8 strict evidence gate must exist.");
 assert.ok(fs.existsSync(docPath), "final evidence bootstrap Chinese doc must exist.");
-ensureV8TargetEvidenceClosed();
 
 const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-final-evidence-bootstrap-"));
 const searchRoot = path.join(tmpRoot, "vendor");
@@ -182,6 +186,7 @@ assert.deepEqual(
   [
     "native-runtime-backend-dependencies",
     "native-v8-target-evidence",
+    "android-v8-target-evidence-runner",
     "apple-target-evidence-runner",
     "native-jsc-target-evidence",
     "native-target-platform-evidence",
@@ -189,12 +194,39 @@ assert.deepEqual(
   ],
 );
 const v8NextAction = nextActions.groups.find(group => group.id === "native-v8-target-evidence");
-assert.equal(v8NextAction.status, "closed");
-assert.deepEqual(v8NextAction.missingEvidence, []);
-assert.equal(v8NextAction.androidDeviceDiagnostics, null);
-assert.ok(v8NextAction.steps.some(step => step.kind === "closed" && /已由 native-v8-target-evidence-report\.json 闭合/.test(step.description)));
-assert.ok(!v8NextAction.steps.some(step => step.kind === "manual-evidence"));
+assert.equal(v8NextAction.status, "external-evidence-required");
+assert.ok(Array.isArray(v8NextAction.missingEvidence));
+assert.notEqual(v8NextAction.androidDeviceDiagnostics, null);
+assert.ok(v8NextAction.steps.some(step => step.kind === "manual-evidence" && /arm64-v8a/.test(step.description)));
+assert.ok(v8NextAction.steps.some(step => step.kind === "run-command" && step.command === "npm run collect:native-v8-android-device-evidence"));
 assert.ok(v8NextAction.steps.some(step => step.kind === "run-command" && step.command === "npm run validate:native-v8-target-evidence-closed"));
+const androidV8TargetRunnerNextAction = nextActions.groups.find(group => group.id === "android-v8-target-evidence-runner");
+assert.equal(androidV8TargetRunnerNextAction.status, "external-evidence-required");
+assert.ok(androidV8TargetRunnerNextAction.requiredSignals.includes("JSBRADGE_ANDROID_V8_SERIAL"));
+assert.ok(androidV8TargetRunnerNextAction.requiredSignals.includes("ro.product.cpu.abi=arm64-v8a"));
+assert.ok(androidV8TargetRunnerNextAction.requiredSignals.includes("ro.dalvik.vm.native.bridge="));
+assert.ok(
+  androidV8TargetRunnerNextAction.steps.some(step =>
+    step.kind === "run-command" &&
+    step.command === "npm run generate:commercial-final-android-v8-target-runner"
+  ),
+  "next actions must generate the Android V8 target evidence runner before asking for Android V8 target evidence.",
+);
+assert.ok(
+  androidV8TargetRunnerNextAction.steps.some(step =>
+    step.kind === "run-command" &&
+    step.command === "npm run test:commercial-final-android-v8-target-runner"
+  ),
+  "next actions must verify the Android V8 target evidence runner generator.",
+);
+assert.ok(
+  androidV8TargetRunnerNextAction.steps.some(step =>
+    step.kind === "manual-evidence" &&
+    /PreflightOnly/.test(step.description) &&
+    /native bridge/.test(step.description)
+  ),
+  "next actions must expose Android V8 target runner preflight and native bridge boundary.",
+);
 const appleTargetRunnerNextAction = nextActions.groups.find(group => group.id === "apple-target-evidence-runner");
 assert.equal(appleTargetRunnerNextAction.status, "external-evidence-required");
 assert.ok(appleTargetRunnerNextAction.requiredSignals.includes("JSBRADGE_APPLE_RUNNER"));
@@ -295,6 +327,12 @@ assert.match(nextActionsMarkdown, /ios-target-diagnostics\.json/);
 assert.match(nextActionsMarkdown, /macos-target-diagnostics\.json/);
 assert.match(nextActionsMarkdown, /PAPI dispatch smoke/);
 assert.match(nextActionsMarkdown, /papi\.node\.get/);
+assert.match(nextActionsMarkdown, /Android V8 目标证据执行器/);
+assert.match(nextActionsMarkdown, /android-v8-target-evidence-runner\.ps1/);
+assert.match(nextActionsMarkdown, /npm run generate:commercial-final-android-v8-target-runner/);
+assert.match(nextActionsMarkdown, /JSBRADGE_ANDROID_V8_SERIAL/);
+assert.match(nextActionsMarkdown, /ro\.product\.cpu\.abi=arm64-v8a/);
+assert.match(nextActionsMarkdown, /ro\.dalvik\.vm\.native\.bridge=/);
 assert.match(nextActionsMarkdown, /Apple 目标证据执行器/);
 assert.match(nextActionsMarkdown, /apple-target-evidence-runner\.env\.example/);
 assert.match(nextActionsMarkdown, /npm run generate:commercial-final-apple-target-runner/);
@@ -304,13 +342,12 @@ assert.match(nextActionsMarkdown, /bash \.generated-checks\/commercial-final-acc
 assert.match(nextActionsMarkdown, /JSBRADGE_MACOS_JSC_TARGET_RUNNER/);
 assert.match(nextActionsMarkdown, /JSBRADGE_MACOS_TARGET_RUNNER/);
 assert.match(nextActionsMarkdown, /不能依赖默认 `macos-inspect` 路径冒充目标启动证据/);
-assert.match(nextActionsMarkdown, /native-v8-target-evidence-report\.json 闭合/);
+assert.match(nextActionsMarkdown, /collect:native-v8-android-device-evidence/);
 assert.match(nextActionsMarkdown, /npm run validate:native-v8-target-evidence-closed/);
 assert.match(nextActionsPowerShell, /Invoke-CommercialFinalEvidenceNextAction/);
 assert.match(nextActionsPowerShell, /param\(\[switch\]\$RunChecks\)/);
 assert.match(nextActionsPowerShell, /if \(\$RunChecks\)/);
 assert.match(nextActionsPowerShell, /\[command\]/);
-assert.match(nextActionsPowerShell, /\[closed\]/);
 assert.match(nextActionsPowerShell, /\[manual\]/);
 assert.match(nextActionsPowerShell, /\$env:JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS/);
 assert.match(nextActionsPowerShell, /ios-jsc-target-diagnostics\.json/);
@@ -321,12 +358,18 @@ assert.match(nextActionsPowerShell, /\$env:JSBRADGE_MACOS_JSC_TARGET_RUNNER/);
 assert.match(nextActionsPowerShell, /\$env:JSBRADGE_MACOS_TARGET_RUNNER/);
 assert.match(nextActionsPowerShell, /npm run generate:commercial-final-apple-target-runner/);
 assert.match(nextActionsPowerShell, /npm run test:commercial-final-apple-target-runner/);
+assert.match(nextActionsPowerShell, /npm run generate:commercial-final-android-v8-target-runner/);
+assert.match(nextActionsPowerShell, /npm run test:commercial-final-android-v8-target-runner/);
+assert.match(nextActionsPowerShell, /android-v8-target-evidence-runner\.ps1/);
+assert.match(nextActionsPowerShell, /JSBRADGE_ANDROID_V8_SERIAL/);
+assert.match(nextActionsPowerShell, /ro\.product\.cpu\.abi=arm64-v8a/);
+assert.match(nextActionsPowerShell, /ro\.dalvik\.vm\.native\.bridge/);
 assert.match(nextActionsPowerShell, /apple-target-evidence-runner\.sh/);
 assert.match(nextActionsPowerShell, /apple-target-evidence-runner\.env\.example/);
 assert.match(nextActionsPowerShell, /--preflight-only/);
 assert.match(nextActionsPowerShell, /只检查命令、工作区和环境变量，不要求构建产物已存在/);
 assert.match(nextActionsPowerShell, /不能依赖默认 `macos-inspect` 路径冒充目标启动证据/);
-assert.doesNotMatch(nextActionsPowerShell, /no_authorized_android_device/);
+assert.match(nextActionsPowerShell, /no_authorized_android_device|arm64-v8a/);
 assert.match(nextActionsPowerShell, /npm run doctor:commercial-final-evidence/);
 assert.match(nextActionsPowerShell, /npm run preflight:commercial-final-evidence-package/);
 const nextActionsPowerShellRun = childProcess.spawnSync("powershell", [

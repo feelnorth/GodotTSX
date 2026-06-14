@@ -41,15 +41,21 @@ const checkedFiles = [
     ".generated-checks/commercial-final-acceptance/apple-target-evidence-runner.md",
     ".generated-checks/commercial-final-acceptance/apple-target-evidence-runner.sh",
     ".generated-checks/commercial-final-acceptance/apple-target-evidence-runner.env.example",
+    ".generated-checks/commercial-final-acceptance/android-v8-target-evidence-runner.json",
+    ".generated-checks/commercial-final-acceptance/android-v8-target-evidence-runner.md",
+    ".generated-checks/commercial-final-acceptance/android-v8-target-evidence-runner.ps1",
+    ".generated-checks/commercial-final-acceptance/android-v8-target-evidence-runner.env.example.ps1",
     "tools/commercial-acceptance-boundary/generate-commercial-acceptance-boundary.cjs",
     "tools/commercial-final-acceptance-report/generate-commercial-final-acceptance-report.cjs",
     "tools/commercial-final-acceptance-report/generate-final-evidence-handoff.cjs",
     "tools/commercial-final-acceptance-report/generate-apple-target-evidence-runner.cjs",
+    "tools/commercial-final-acceptance-report/generate-android-v8-target-evidence-runner.cjs",
     "tests/helpers/chinese-readability.cjs",
     "tests/commercial-acceptance-boundary-regression.cjs",
     "tests/commercial-final-acceptance-report-regression.cjs",
     "tests/commercial-final-evidence-handoff-regression.cjs",
     "tests/commercial-final-apple-target-runner-regression.cjs",
+    "tests/commercial-final-android-v8-target-runner-regression.cjs",
     "tests/final-commercial-goal-regression.cjs",
     ...listTestSources(),
 ];
@@ -73,6 +79,10 @@ const requiredGeneratedCommercialAcceptanceFiles = [
     ".generated-checks/commercial-final-acceptance/apple-target-evidence-runner.md",
     ".generated-checks/commercial-final-acceptance/apple-target-evidence-runner.sh",
     ".generated-checks/commercial-final-acceptance/apple-target-evidence-runner.env.example",
+    ".generated-checks/commercial-final-acceptance/android-v8-target-evidence-runner.json",
+    ".generated-checks/commercial-final-acceptance/android-v8-target-evidence-runner.md",
+    ".generated-checks/commercial-final-acceptance/android-v8-target-evidence-runner.ps1",
+    ".generated-checks/commercial-final-acceptance/android-v8-target-evidence-runner.env.example.ps1",
 ];
 
 for (const relativePath of requiredGeneratedCommercialAcceptanceFiles) {
@@ -97,6 +107,9 @@ const windowsDefaultReadableFiles = [
     ".generated-checks/commercial-final-acceptance/final-evidence-preflight.md",
     ".generated-checks/commercial-final-acceptance/final-evidence-handoff.md",
     ".generated-checks/commercial-final-acceptance/apple-target-evidence-runner.md",
+    ".generated-checks/commercial-final-acceptance/android-v8-target-evidence-runner.md",
+    ".generated-checks/commercial-final-acceptance/android-v8-target-evidence-runner.ps1",
+    ".generated-checks/commercial-final-acceptance/android-v8-target-evidence-runner.env.example.ps1",
 ];
 
 const commercialRunnerOutputFiles = [
@@ -194,6 +207,21 @@ assertFileContains(".generated-checks/commercial-final-acceptance/apple-target-e
     "Apple 目标证据执行器环境变量模板",
     "不能依赖默认 macos-inspect 路径",
     "必填：Apple 目标设备、runner 与启动命令",
+]);
+assertFileContains(".generated-checks/commercial-final-acceptance/android-v8-target-evidence-runner.md", [
+    "Android V8 目标证据执行器",
+    "ro.product.cpu.abi=arm64-v8a",
+    "ro.dalvik.vm.native.bridge 为空",
+]);
+assertFileContains(".generated-checks/commercial-final-acceptance/android-v8-target-evidence-runner.ps1", [
+    "缺少必填环境变量",
+    "Android V8 目标设备预检通过",
+    "x86_64 或 libnb.so 不能作为闭合证据",
+]);
+assertFileContains(".generated-checks/commercial-final-acceptance/android-v8-target-evidence-runner.env.example.ps1", [
+    "Android V8 目标证据执行器环境变量模板",
+    "不代表最终商业闭合",
+    "JSBRADGE_ANDROID_V8_SERIAL",
 ]);
 assertFileContains("tests/web-wasm-cpp-dispatcher-regression.cjs", [
     "Web/WASM C++ dispatcher 回归通过。",

@@ -1,0 +1,158 @@
+#!/usr/bin/env node
+"use strict";
+
+const assert = require("node:assert/strict");
+const childProcess = require("node:child_process");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { createVisibleMojibakePattern } = require("./helpers/chinese-readability.cjs");
+
+const root = path.resolve(__dirname, "..");
+const packageJson = readJson("package.json");
+const generator = path.join(root, "tools", "commercial-final-acceptance-report", "generate-android-v8-target-evidence-runner.cjs");
+const runbookPath = path.join(root, "docs", "project", "commercial-final-evidence-runbook.md");
+const currentHead = gitHead();
+const outputDir = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-android-v8-target-runner-"));
+const mojibakePattern = createVisibleMojibakePattern();
+
+assert.equal(
+  packageJson.scripts["generate:commercial-final-android-v8-target-runner"],
+  "node tools/commercial-final-acceptance-report/generate-android-v8-target-evidence-runner.cjs",
+);
+assert.equal(
+  packageJson.scripts["test:commercial-final-android-v8-target-runner"],
+  "node tests/commercial-final-android-v8-target-runner-regression.cjs",
+);
+assert.match(
+  packageJson.scripts["test:commercial"],
+  /npm run test:commercial-final-android-v8-target-runner/,
+  "商业总门禁必须覆盖 Android V8 目标证据执行器。",
+);
+assert.ok(fs.existsSync(generator), "必须提供 Android V8 目标证据执行器生成器。");
+
+const result = childProcess.spawnSync(process.execPath, [generator], {
+  cwd: root,
+  encoding: "utf8",
+  env: {
+    ...process.env,
+    JSBRADGE_COMMERCIAL_FINAL_ANDROID_V8_TARGET_RUNNER_DIR: outputDir,
+  },
+});
+if (result.stdout) process.stdout.write(result.stdout);
+if (result.stderr) process.stderr.write(result.stderr);
+assert.equal(result.status, 0, result.stderr || result.stdout);
+
+const checkResult = childProcess.spawnSync(process.execPath, [generator, "--check"], {
+  cwd: root,
+  encoding: "utf8",
+  env: {
+    ...process.env,
+    JSBRADGE_COMMERCIAL_FINAL_ANDROID_V8_TARGET_RUNNER_DIR: outputDir,
+  },
+});
+assert.equal(checkResult.status, 0, checkResult.stderr || checkResult.stdout);
+
+const model = readJson(path.join(outputDir, "android-v8-target-evidence-runner.json"));
+const markdown = fs.readFileSync(path.join(outputDir, "android-v8-target-evidence-runner.md"), "utf8");
+const powershell = fs.readFileSync(path.join(outputDir, "android-v8-target-evidence-runner.ps1"), "utf8");
+const envExample = fs.readFileSync(path.join(outputDir, "android-v8-target-evidence-runner.env.example.ps1"), "utf8");
+const runbook = fs.readFileSync(runbookPath, "utf8");
+const combined = `${JSON.stringify(model)}\n${markdown}\n${powershell}\n${envExample}`;
+
+assert.equal(model.schemaVersion, 1);
+assert.equal(model.generatedBy, "tools/commercial-final-acceptance-report/generate-android-v8-target-evidence-runner.cjs");
+assert.equal(model.sourceAudit.sourceCommit, currentHead);
+assert.equal(model.sourceAudit.reportMustMatchHead, true);
+assert.equal(model.canNotifyFinalAcceptance, false);
+assert.match(model.claimBoundary, /不能通知最终验收/);
+assert.deepEqual(model.requiredEnvironment, [
+  "JSBRADGE_ANDROID_V8_SERIAL",
+]);
+assert.deepEqual(model.optionalEnvironment, [
+  "ADB_BIN",
+  "JSBRADGE_ANDROID_V8_PACKAGE",
+  "JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR",
+  "JSBRADGE_ANDROID_V8_LOGCAT_ATTEMPTS",
+  "JSBRADGE_ANDROID_V8_LOGCAT_DELAY_MS",
+]);
+assert.deepEqual(model.requiredDeviceSignals, [
+  "ro.product.cpu.abi=arm64-v8a",
+  "ro.dalvik.vm.native.bridge=",
+  "runtimeBackend=v8",
+  "runtimeKind=embedded-js",
+  "basketball-shoot",
+  "BasketballController.onPointerPressed",
+  "apkRuntimeEntry.matchesRuntimeArtifact=true",
+]);
+assert.deepEqual(model.forbiddenDeviceSignals, [
+  "primaryAbi=x86_64",
+  "nativeBridge=libnb.so",
+  "dispatcherBackend=gd-reference",
+  "fallbackApplied=true",
+  "selectionPolicy=fallback",
+]);
+assert.deepEqual(model.generatedFiles, {
+  json: path.join(outputDir, "android-v8-target-evidence-runner.json"),
+  markdown: path.join(outputDir, "android-v8-target-evidence-runner.md"),
+  powershell: path.join(outputDir, "android-v8-target-evidence-runner.ps1"),
+  envExample: path.join(outputDir, "android-v8-target-evidence-runner.env.example.ps1"),
+});
+
+for (const token of [
+  "param([switch]$PreflightOnly)",
+  "git rev-parse HEAD",
+  `JSBRADGE_RUNNER_SOURCE_COMMIT='${currentHead}'`,
+  "git status --short",
+  "require_env 'JSBRADGE_ANDROID_V8_SERIAL'",
+  "require_command 'git'",
+  "require_command 'npm'",
+  "require_command $AdbCommand",
+  "ro.product.cpu.abi",
+  "ro.dalvik.vm.native.bridge",
+  "arm64-v8a",
+  "libnb.so",
+  "npm run collect:native-v8-windows-target-evidence",
+  "npm run collect:native-v8-android-device-evidence",
+  "npm run collect:native-v8-target-evidence",
+  "npm run validate:native-v8-target-evidence-closed",
+  "npm run validate:commercial-final-evidence-package",
+  "npm run validate:commercial-final-closure",
+]) {
+  assert.match(powershell, new RegExp(escapeRegExp(token)), `PowerShell runner 必须包含 ${token}`);
+  assert.match(markdown, new RegExp(escapeRegExp(token)), `Markdown 说明必须包含 ${token}`);
+}
+
+for (const name of [...model.requiredEnvironment, ...model.optionalEnvironment]) {
+  assert.match(envExample, new RegExp(`^\\$env:${escapeRegExp(name)}=`, "m"), `环境模板必须暴露 ${name}`);
+}
+
+assert.match(runbook, /generate:commercial-final-android-v8-target-runner/);
+assert.match(runbook, /android-v8-target-evidence-runner\.ps1/);
+assert.match(runbook, /android-v8-target-evidence-runner\.env\.example\.ps1/);
+assert.match(runbook, /JSBRADGE_ANDROID_V8_SERIAL/);
+assert.match(runbook, /ro\.product\.cpu\.abi=arm64-v8a/);
+assert.match(runbook, /ro\.dalvik\.vm\.native\.bridge 为空/);
+assert.match(runbook, /x86_64.*native bridge.*不能作为 Android V8 商业目标证据/);
+
+assert.doesNotMatch(combined, mojibakePattern, "Android V8 目标证据执行器必须保持中文可读，不能包含乱码。");
+assert.doesNotMatch(combined, /MVP|demo 性质|可以最终验收|finalFullPlatformCommercialClosed=true/i);
+
+console.log("最终商业 Android V8 目标证据执行器回归门禁通过。");
+
+function readJson(filePath) {
+  return JSON.parse(fs.readFileSync(path.isAbsolute(filePath) ? filePath : path.join(root, filePath), "utf8"));
+}
+
+function gitHead() {
+  const result = childProcess.spawnSync("git", ["rev-parse", "HEAD"], {
+    cwd: root,
+    encoding: "utf8",
+  });
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  return result.stdout.trim();
+}
+
+function escapeRegExp(value) {
+  return String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}

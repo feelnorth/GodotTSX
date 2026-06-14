@@ -93,9 +93,39 @@ macOS 产物必须始终显式绑定对应启动 runner，避免采集到的 zip
 bash .generated-checks/commercial-final-acceptance/apple-target-evidence-runner.sh
 ```
 
-5. 按下文依次补齐证据组，再运行严格闭合命令。
+5. 生成 Android V8 目标证据执行器。该执行器会在 Windows 环境中串联 Windows V8 复验、真实 Android arm64-v8a 设备采集、V8 聚合证据验证和最终证据包门禁；在真实 Android V8 目标证据闭合前，仍不能通知最终验收。
 
-6. 所有证据组闭合后，运行最终证据包和最终声明门禁。
+```powershell
+npm run generate:commercial-final-android-v8-target-runner
+```
+
+生成文件：
+
+- `.generated-checks/commercial-final-acceptance/android-v8-target-evidence-runner.json`
+- `.generated-checks/commercial-final-acceptance/android-v8-target-evidence-runner.md`
+- `.generated-checks/commercial-final-acceptance/android-v8-target-evidence-runner.ps1`
+- `.generated-checks/commercial-final-acceptance/android-v8-target-evidence-runner.env.example.ps1`
+
+`android-v8-target-evidence-runner.env.example.ps1` 是 Android V8 runner 环境变量模板。执行前必须设置 `JSBRADGE_ANDROID_V8_SERIAL` 指向真实 Android 目标设备；可选设置 `ADB_BIN`、`JSBRADGE_ANDROID_V8_PACKAGE`、`JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR`、`JSBRADGE_ANDROID_V8_LOGCAT_ATTEMPTS` 和 `JSBRADGE_ANDROID_V8_LOGCAT_DELAY_MS`。
+
+在 Android V8 目标环境可以先执行预检模式。预检模式会检查 `git`、`npm`、`adb`、干净工作区、当前提交绑定、`ro.product.cpu.abi=arm64-v8a`，并确认 `ro.dalvik.vm.native.bridge 为空`；不执行证据采集命令：
+
+```powershell
+. .generated-checks/commercial-final-acceptance/android-v8-target-evidence-runner.env.example.ps1
+powershell -ExecutionPolicy Bypass -File .generated-checks/commercial-final-acceptance/android-v8-target-evidence-runner.ps1 -PreflightOnly
+```
+
+完整执行模式会依次运行：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .generated-checks/commercial-final-acceptance/android-v8-target-evidence-runner.ps1
+```
+
+Android V8 目标证据必须来自真实 `ro.product.cpu.abi=arm64-v8a` 且 `ro.dalvik.vm.native.bridge 为空` 的设备或目标环境。`x86_64` 模拟器的 native bridge 不能作为 Android V8 商业目标证据，即使 ABI 列表中包含 `arm64-v8a`，也只能用于默认 QuickJS-ng Android 人工验收或非最终 V8 目标诊断。
+
+6. 按下文依次补齐证据组，再运行严格闭合命令。
+
+7. 所有证据组闭合后，运行最终证据包和最终声明门禁。
 
 ```powershell
 npm run validate:commercial-final-evidence-package

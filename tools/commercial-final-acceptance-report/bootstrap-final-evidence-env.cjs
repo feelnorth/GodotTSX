@@ -764,6 +764,7 @@ function createNextActions(report) {
     groups: [
       createDependencyNextActionGroup(report),
       createV8NextActionGroup(report),
+      createAndroidV8TargetEvidenceRunnerNextActionGroup(report),
       createAppleTargetEvidenceRunnerNextActionGroup(),
       createJscNextActionGroup(report),
       createNativeTargetNextActionGroup(report),
@@ -833,6 +834,40 @@ function createV8NextActionGroup(report) {
       createRunCommandStep("npm run collect:native-v8-android-device-evidence", "采集授权 Android 设备上的 V8 target evidence。"),
       createRunCommandStep("npm run collect:native-v8-target-evidence", "合并 V8 target evidence。"),
       createRunCommandStep("npm run validate:native-v8-target-evidence-closed", "严格验证 Windows/Android V8 target evidence。"),
+    ],
+  };
+}
+
+function createAndroidV8TargetEvidenceRunnerNextActionGroup(report) {
+  const closed = report.targetEvidence.v8.evidenceReport.finalClosed === true;
+  return {
+    id: "android-v8-target-evidence-runner",
+    title: "Android V8 目标证据执行器",
+    status: closed ? "closed" : "external-evidence-required",
+    missingEvidence: closed ? [] : [
+      "真实 Android arm64-v8a 设备上的 V8 target 启动证据",
+      "Android V8 目标环境执行 android-v8-target-evidence-runner.ps1 后生成或更新的 android.json",
+    ],
+    requiredSignals: [
+      "JSBRADGE_ANDROID_V8_SERIAL",
+      "ro.product.cpu.abi=arm64-v8a",
+      "ro.dalvik.vm.native.bridge=",
+      "runtimeBackend=v8",
+      "runtimeKind=embedded-js",
+      "basketball-shoot",
+      "BasketballController.onPointerPressed",
+      "apkRuntimeEntry.matchesRuntimeArtifact=true",
+    ],
+    androidDeviceDiagnostics: closed ? null : report.targetEvidence.v8.androidDeviceDiagnostics || {},
+    steps: closed ? [
+      createClosedStep("Android V8 目标证据已由 native-v8-target-evidence-report.json 闭合；后续只需在最终验收前复验严格闭合命令。"),
+      createRunCommandStep("npm run validate:native-v8-target-evidence-closed", "复验 Android V8 target evidence。"),
+    ] : [
+      createRunCommandStep("npm run generate:commercial-final-android-v8-target-runner", "生成 Android V8 目标证据执行器，产物为 android-v8-target-evidence-runner.json、android-v8-target-evidence-runner.md、android-v8-target-evidence-runner.ps1 和 android-v8-target-evidence-runner.env.example.ps1。"),
+      createRunCommandStep("npm run test:commercial-final-android-v8-target-runner", "校验 Android V8 目标证据执行器结构、中文说明、ABI 预检、禁止回退信号和命令顺序。"),
+      createManualEvidenceStep("按 android-v8-target-evidence-runner.env.example.ps1 设置 JSBRADGE_ANDROID_V8_SERIAL；该设备必须满足 ro.product.cpu.abi=arm64-v8a 且 ro.dalvik.vm.native.bridge 为空。"),
+      createManualEvidenceStep("先执行 `powershell -ExecutionPolicy Bypass -File .generated-checks/commercial-final-acceptance/android-v8-target-evidence-runner.ps1 -PreflightOnly`；预检模式只检查命令、工作区、环境变量、ADB 设备 ABI 和 native bridge，不执行证据采集。"),
+      createManualEvidenceStep("在真实 Android arm64-v8a 目标环境执行 `powershell -ExecutionPolicy Bypass -File .generated-checks/commercial-final-acceptance/android-v8-target-evidence-runner.ps1`；该步骤必须生成或更新 Android V8 evidence JSON，x86_64 native bridge 不能替代真实 Android V8 商业目标证据。"),
     ],
   };
 }
