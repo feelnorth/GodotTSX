@@ -1,8 +1,8 @@
 # 当前商业基线证据复核手册（不含 iOS/macOS）
 
 > 本文档用于人工逐项复核当前 JsBradge 商业基线证据。复核范围明确排除 iOS/macOS。
-> 当前商业基线证据复核结论：Godot 编辑器、微信、抖音、Windows、Android 以及 Windows/Android V8 target evidence 可复核。
-> 该结论不是最终商业级验收通知；完整最终商业级全平台闭合仍必须等待 iOS/macOS 与 JavaScriptCore 目标证据闭合。
+> 当前商业基线证据复核结论：Godot 编辑器、微信、抖音、Windows、Android 当前默认 QuickJS-ng / 小游戏 JSVM 链路可复核。
+> 该结论不是最终商业级验收通知；完整最终商业级全平台闭合仍必须等待 V8 Windows/Android 目标证据、iOS/macOS 与 JavaScriptCore 目标证据闭合。
 
 ## 1. 验收范围
 
@@ -16,8 +16,8 @@
 | 抖音小游戏 | 宿主 JS VM，Godot WebGL direct 渲染，输入进入 Godot/TS 链路 |
 | Windows | 原生内嵌 QuickJS-ng 当前商业默认后端，导出可运行 |
 | Android | 原生内嵌 QuickJS-ng 当前商业默认后端，APK 可运行 |
-| V8 目标证据 | Windows/Android V8 target evidence 已闭合，不能静默 fallback |
-| 商业报告 | 自动门禁、人工验收边界、剩余 iOS/macOS 阻断清晰 |
+| V8 目标证据 | V8 实现与依赖已接入，但 Windows/Android V8 target evidence 当前未闭合，不能静默 fallback |
+| 商业报告 | 自动门禁、人工验收边界、剩余 V8/iOS/macOS 阻断清晰 |
 
 本次不验收：
 
@@ -72,6 +72,11 @@ adb version
 ```powershell
 npm.cmd run test:commercial-acceptance-index
 npm.cmd run test:commercial-final-acceptance-report
+```
+
+单独执行 V8 严格闭合命令：
+
+```powershell
 npm.cmd run validate:native-v8-target-evidence-closed
 ```
 
@@ -79,13 +84,14 @@ npm.cmd run validate:native-v8-target-evidence-closed
 
 - `Commercial acceptance index regression passed.`
 - `Commercial final acceptance report regression passed.`
-- `原生 V8 目标证据已闭合。`
+- V8 严格闭合命令当前应失败，并打印 `原生 V8 目标证据未闭合。`
+- 最终报告必须把 `native-v8-target-evidence` 列为最终证据阻断项。
 
 拒收条件：
 
-- 任一命令失败。
-- V8 evidence 未闭合。
-- 最终报告仍把 `native-v8-target-evidence` 列为最终阻断项。
+- 前两个自动门禁任一失败。
+- V8 严格闭合命令成功但没有真实重采证据。
+- 最终报告没有把 `native-v8-target-evidence` 列为最终阻断项。
 
 ### 2.5 最终闭合口径检查
 
@@ -95,23 +101,23 @@ npm.cmd run validate:native-v8-target-evidence-closed
 npm.cmd run validate:commercial-final-closure
 ```
 
-本次验收中该命令应当失败。通过标准不是 exit code 为 0，而是失败原因必须只剩 iOS/macOS 相关阻断。
+本次验收中该命令应当失败。通过标准不是 exit code 为 0，而是失败原因必须包含当前真实阻断：V8 目标证据、iOS/macOS 目标证据和 JavaScriptCore 目标证据。
 
 允许出现：
 
 ```text
-原生 V8 目标证据已闭合。
+原生 V8 目标证据未闭合。
+blockingEvidence=native-v8-target-evidence,native-jsc-target-evidence,native-target-platform-evidence
 原生 JSC 目标证据未闭合。
 - 阻塞平台=ios,macos
 原生目标平台证据未闭合。
 - 阻塞平台=ios,macos
-blockingEvidence=native-jsc-target-evidence,native-target-platform-evidence
-finalBlockers=native-jsc-target-evidence,native-target-platform-evidence,ios-device-validation-required,macos-runner-validation-required
+finalBlockers=native-v8-target-evidence,native-jsc-target-evidence,native-target-platform-evidence,ios-device-validation-required,macos-runner-validation-required
 ```
 
 拒收条件：
 
-- `native-v8-target-evidence` 又出现在 `blockingEvidence`。
+- `native-v8-target-evidence` 在未重采闭合前没有出现在 `blockingEvidence`。
 - `native-runtime-backend-dependencies` 未闭合。
 - `native-runtime-backend-implementation` 未闭合。
 - 微信、抖音、Windows、Android 当前基线未闭合。
@@ -660,7 +666,7 @@ APK：godot-js-bridge-demo/build/android-embedded-js/JsBradge.apk
 
 ## 9. V8 目标证据验收
 
-V8 验收不是普通玩法包验收，而是证明 Windows/Android 的 V8 target evidence 可闭合，且 TS dispatch 真正进入业务处理函数。
+V8 验收不是普通玩法包验收，而是证明 Windows/Android 的 V8 target evidence 可闭合，且 TS dispatch 真正进入业务处理函数。当前 V8 target evidence 未闭合，原因以 `.generated-checks/native-v8-target-evidence/native-v8-target-evidence-report.json` 为准。
 
 ### 9.1 验证已有 V8 证据
 
@@ -670,16 +676,16 @@ V8 验收不是普通玩法包验收，而是证明 Windows/Android 的 V8 targe
 npm.cmd run validate:native-v8-target-evidence-closed
 ```
 
-通过标准：
+当前通过标准：
 
 ```text
-原生 V8 目标证据已闭合。
+原生 V8 目标证据未闭合。
 ```
 
 拒收条件：
 
-- 命令失败。
-- `阻塞平台=android` 或 `阻塞平台=windows`。
+- 命令成功但没有重新采集并闭合 Windows/Android V8 目标证据。
+- 失败原因不是当前 V8 证据包或 APK/runtime artifact 不匹配。
 
 ### 9.2 重新采集 Android V8 证据
 
@@ -832,8 +838,8 @@ npm.cmd run test:commercial-acceptance-index
 - 两个命令通过。
 - `docs/project/final-commercial-acceptance-index.md` 中显示：
   - Godot 编辑器、微信、抖音、Windows、Android 当前商业基线已通过。
-  - `native-v8-target-evidence` 已闭合。
-  - 剩余最终阻断项只有 iOS/macOS/JSC 相关。
+  - `native-v8-target-evidence` 当前未闭合。
+  - 剩余最终阻断项包含 V8、iOS/macOS/JSC 相关。
 
 ### 13.2 检查当前最终报告 JSON
 
@@ -848,18 +854,18 @@ node -e "const fs=require('fs'); const r=JSON.parse(fs.readFileSync('.generated-
 ```text
 baseline = true
 platforms includes godot-editor, wechat, douyin, windows, android
-evidenceBlockers = native-jsc-target-evidence,native-target-platform-evidence
-finalBlockers = native-jsc-target-evidence,native-target-platform-evidence,ios-device-validation-required,macos-runner-validation-required
-remainingWork = ios-device,macos-runner,jsc-target-validation
-v8 = true
+evidenceBlockers = native-v8-target-evidence,native-jsc-target-evidence,native-target-platform-evidence
+finalBlockers = native-v8-target-evidence,native-jsc-target-evidence,native-target-platform-evidence,ios-device-validation-required,macos-runner-validation-required
+remainingWork = ios-device,macos-runner,v8-target-validation,jsc-target-validation
+v8 = false
 ```
 
 拒收条件：
 
 - `baseline` 不是 `true`。
 - `platforms` 缺少微信、抖音、Windows、Android、Godot 编辑器任一项。
-- `native-v8-target-evidence` 出现在 `evidenceBlockers`。
-- `v8` 不是 `true`。
+- `native-v8-target-evidence` 没有出现在 `evidenceBlockers`。
+- `v8` 在未重采闭合前不是 `false`。
 
 ## 14. 通过结论模板
 
@@ -873,14 +879,14 @@ v8 = true
 3. 抖音小游戏：通过
 4. Windows：通过
 5. Android：通过
-6. Windows/Android V8 target evidence：通过
+6. Windows/Android V8 target evidence：当前未闭合，已列入最终证据阻断
 7. 商业报告和验收边界：通过
 
 结论：
 在排除 iOS/macOS 的范围内，JsBradge 当前商业基线证据可复核；这不是最终商业级验收通知。
 
 限制：
-仍不能声明完整最终商业级全平台闭合。剩余项是 iOS/macOS 目标平台证据与 JavaScriptCore 目标运行证据。
+仍不能声明完整最终商业级全平台闭合。剩余项是 V8 Windows/Android 目标证据、iOS/macOS 目标平台证据与 JavaScriptCore 目标运行证据。
 ```
 
 ## 15. 问题回填模板

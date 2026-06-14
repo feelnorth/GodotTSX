@@ -49,6 +49,7 @@ assert.match(goal, /不允许为了短期验收新增一次性演示链路/);
 assert.match(goal, /未闭合前不再发起最终验收/);
 assert.match(goal, /当前真实状态以 `\.generated-checks\/commercial-final-acceptance\/commercial-final-acceptance-report\.json` 为准/);
 for (const blocker of [
+    "native-v8-target-evidence",
     "native-jsc-target-evidence",
     "native-target-platform-evidence",
     "ios-device-validation-required",

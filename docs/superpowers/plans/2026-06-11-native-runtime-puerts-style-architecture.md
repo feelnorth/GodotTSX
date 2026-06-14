@@ -962,7 +962,7 @@ npm.cmd run test:web-minigame-native-runtime-isolation
 Expected:
 
 ```text
-原生 V8 目标证据已闭合。
+原生 V8 目标证据未闭合。
 Web mini-game native runtime isolation regression passed.
 ```
 

@@ -4,6 +4,7 @@
   "finalCommercialClosed": false,
   "finalCommercialBlocker": "final-evidence-validation-required",
   "finalCommercialEvidenceBlockers": [
+    "native-v8-target-evidence",
     "native-jsc-target-evidence",
     "native-target-platform-evidence"
   ],
@@ -14,6 +15,7 @@
     "macos-runner-validation-required"
   ],
   "finalCommercialBlockers": [
+    "native-v8-target-evidence",
     "native-jsc-target-evidence",
     "native-target-platform-evidence",
     "ios-device-validation-required",
@@ -183,7 +185,7 @@
     {
       "script": "test:native-v8-target-evidence",
       "scope": "V8 目标构建、启动日志和 TS dispatch smoke 证据包门禁",
-      "evidence": "V8 Windows/Android 目标证据已闭合；该门禁用于复验 artifact、runtimeBackend=v8 启动日志和 TS dispatch smoke。"
+      "evidence": "V8 Windows/Android 目标证据当前未闭合；该门禁用于采集并复验 artifact、runtimeBackend=v8 启动日志和 TS dispatch smoke，未通过前不能声明 V8 可选商业后端闭合。"
     },
     {
       "script": "test:native-jsc-target-evidence",
@@ -193,7 +195,7 @@
     {
       "script": "test:native-runtime-backend-implementation",
       "scope": "原生 JS Runtime 后端真实实现证据",
-      "evidence": "QuickJS-ng、V8 和 JavaScriptCore 均具备真实 NativeJsRuntimeBackend 适配类、selector 接入和 no-fallback 实现门禁；V8 Windows/Android 目标证据已闭合；JavaScriptCore 商业可选仍需 iOS/macOS 目标运行证据。"
+      "evidence": "QuickJS-ng、V8 和 JavaScriptCore 均具备真实 NativeJsRuntimeBackend 适配类、selector 接入和 no-fallback 实现门禁；V8 实现存在但 Windows/Android 目标证据当前未闭合；JavaScriptCore 商业可选仍需 iOS/macOS 目标运行证据。"
     },
     {
       "script": "test:native-runtime-build-toolchain",
@@ -260,6 +262,11 @@
       "reason": "需要 macOS runner 或目标机执行 macOS/iOS 相关导出验收。"
     },
     {
+      "id": "v8-target-validation",
+      "status": "implemented-awaiting-target-validation",
+      "reason": "V8 原生 JS runtime 后端已有真实适配类、selector 接入和 Puerts backend-v8 依赖扫描；最终闭合仍需 Windows/Android V8 目标构建、启动日志、TS dispatch smoke 和当前 APK/runtime artifact 匹配证据。"
+    },
+    {
       "id": "jsc-target-validation",
       "status": "implemented-awaiting-target-validation",
       "reason": "JavaScriptCore 原生 JS runtime 后端已有真实适配类、Apple framework 构建接入和静态运行门禁；最终闭合仍需 iOS/macOS runner 构建、启动、TS dispatch smoke 和 PAPI dispatch smoke 证据。"
@@ -269,6 +276,7 @@
     "canClaimCurrentCommercialBaseline": true,
     "canClaimFinalFullPlatformCommercialClosure": false,
     "requiredFinalClosureEvidence": [
+      "native-v8-target-evidence：Windows/Android V8 目标运行证据闭合",
       "native-jsc-target-evidence：iOS/macOS JavaScriptCore 目标运行证据闭合，必须证明 dispatcherBackend=native-cpp、TS dispatch smoke 和 PAPI dispatch smoke",
       "native-target-platform-evidence：iOS/macOS quickjs-ng 原生目标平台证据闭合，必须证明 dispatcherBackend=native-cpp、TS dispatch smoke 和 PAPI dispatch smoke",
       "ios-device-validation-required：iOS 真实设备验收闭合",

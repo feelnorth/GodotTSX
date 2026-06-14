@@ -36,6 +36,17 @@ const report = readJson(reportJsonPath);
 const markdown = fs.readFileSync(path.join(root, reportMarkdownPath), "utf8");
 const finalReportText = `${JSON.stringify(report)}\n${markdown}`;
 const mojibakePattern = createVisibleMojibakePattern();
+const nativeV8TargetEvidenceClosed = report.nativeV8TargetEvidenceReport?.finalV8TargetEvidenceClosed === true;
+const expectedFinalEvidenceBlockers = [
+  ...(nativeV8TargetEvidenceClosed ? [] : ["native-v8-target-evidence"]),
+  "native-jsc-target-evidence",
+  "native-target-platform-evidence",
+];
+const expectedFinalBlockers = [
+  ...expectedFinalEvidenceBlockers,
+  "ios-device-validation-required",
+  "macos-runner-validation-required",
+];
 assert.doesNotMatch(finalReportText, mojibakePattern, "最终商业验收报告必须是可读中文，不能包含乱码。");
 assert.doesNotMatch(finalReportText, /。；/, "最终商业验收报告不能出现中文句号后再接分号的拼接问题。");
 
@@ -46,16 +57,8 @@ assert.match(report.git.commit, /^[0-9a-f]{7,40}$/);
 assert.equal(report.conclusion.currentBaselineReadyForManualAcceptance, true);
 assert.equal(report.conclusion.finalFullPlatformCommercialClosed, false);
 assert.equal(report.conclusion.finalBlocker, "final-evidence-validation-required");
-assert.deepEqual(report.conclusion.finalBlockers, [
-  "native-jsc-target-evidence",
-  "native-target-platform-evidence",
-  "ios-device-validation-required",
-  "macos-runner-validation-required",
-]);
-assert.deepEqual(report.conclusion.finalEvidenceBlockers, [
-  "native-jsc-target-evidence",
-  "native-target-platform-evidence",
-]);
+assert.deepEqual(report.conclusion.finalBlockers, expectedFinalBlockers);
+assert.deepEqual(report.conclusion.finalEvidenceBlockers, expectedFinalEvidenceBlockers);
 assert.deepEqual(report.conclusion.closedBaselinePlatforms, [
   "godot-editor",
   "wechat",
@@ -65,12 +68,9 @@ assert.deepEqual(report.conclusion.closedBaselinePlatforms, [
 ]);
 assert.ok(report.computedFinalClosureReadiness, "final report must include computedFinalClosureReadiness.");
 assert.equal(report.computedFinalClosureReadiness.finalCommercialEvidenceReady, false);
-assert.deepEqual(report.computedFinalClosureReadiness.blockingEvidence, [
-  "native-jsc-target-evidence",
-  "native-target-platform-evidence",
-]);
+assert.deepEqual(report.computedFinalClosureReadiness.blockingEvidence, expectedFinalEvidenceBlockers);
 assert.equal(report.computedFinalClosureReadiness.gates.nativeRuntimeBackendDependencies.closed, true);
-assert.equal(report.computedFinalClosureReadiness.gates.nativeV8TargetEvidence.closed, true);
+assert.equal(report.computedFinalClosureReadiness.gates.nativeV8TargetEvidence.closed, nativeV8TargetEvidenceClosed);
 assert.equal(report.computedFinalClosureReadiness.gates.nativeJscTargetEvidence.closed, false);
 assert.equal(report.computedFinalClosureReadiness.gates.nativeRuntimeBackendImplementation.closed, true);
 assert.equal(report.computedFinalClosureReadiness.gates.nativeGodotPapiDispatcher.closed, true);
@@ -180,7 +180,7 @@ for (const pendingId of ["ios-device", "macos-runner", "jsc-target-validation"])
   assert.ok(report.remainingWork.some(item => item.id === pendingId), `最终报告必须保留未闭合项：${pendingId}`);
 }
 assert.ok(
-  !report.remainingWork.some(item => item.id === "v8-target-validation"),
+  report.remainingWork.some(item => item.id === "v8-target-validation") !== nativeV8TargetEvidenceClosed,
   "Windows/Android V8 目标证据闭合后，最终报告 remainingWork 不能继续保留 v8-target-validation。",
 );
 assert.ok(
@@ -202,13 +202,14 @@ assert.deepEqual(
   ]),
   [
     ["quickjs-ng", true, true, "default-native-commercial", false, "present"],
-    ["v8", true, true, "no-fallback", false, "present"],
+    ["v8", true, nativeV8TargetEvidenceClosed, "no-fallback", false, "present"],
     ["javascriptcore", true, false, "no-fallback", false, "present"],
   ],
 );
 const v8Capability = report.nativeRuntimeBackendCapabilities.find(item => item.engine === "v8");
 assert.ok(v8Capability, "最终报告必须包含 V8 能力项。");
-assert.match(v8Capability.reason, /Windows\/Android V8 目标证据均已闭合/);
+assert.match(v8Capability.reason, /Windows\/Android/);
+assert.equal(v8Capability.commercialSelectable, nativeV8TargetEvidenceClosed);
 
 assert.equal(report.nativeRuntimeBackendDependencyReport.finalCommercialDependencyClosed, true);
 assert.deepEqual(report.nativeRuntimeBackendDependencyReport.blockingMissingEngines, []);
@@ -222,26 +223,32 @@ assert.equal(
   report.nativeV8TargetEvidenceReport.generatedBy,
   "tools/native-v8-target-evidence/validate-evidence.cjs",
 );
-assert.equal(report.nativeV8TargetEvidenceReport.finalV8TargetEvidenceClosed, true);
-assert.equal(report.nativeV8TargetEvidenceReport.templateCheckOnly, false);
-assert.deepEqual(report.nativeV8TargetEvidenceReport.evidenceInputs, [
-  ".generated-checks/native-v8-target-evidence/input/android.json",
-  ".generated-checks/native-v8-target-evidence/input/windows.json",
-]);
-assert.equal(report.nativeV8TargetEvidenceReport.platforms.windows.closed, true);
-assert.equal(report.nativeV8TargetEvidenceReport.platforms.windows.v8Sdk.provider, "puerts-backend-v8");
-assert.equal(report.nativeV8TargetEvidenceReport.platforms.android.closed, true);
-assert.equal(report.nativeV8TargetEvidenceReport.platforms.android.startupDiagnostics.runtimeBackend.engine, "v8");
-assert.equal(report.nativeV8TargetEvidenceReport.platforms.android.tsDispatchSmoke.ok, true);
-assert.equal(
-  report.nativeV8TargetEvidenceReport.platforms.android.tsDispatchSmoke.observedTsHandler,
-  "BasketballController.onPointerPressed",
-);
+assert.equal(report.nativeV8TargetEvidenceReport.finalV8TargetEvidenceClosed, nativeV8TargetEvidenceClosed);
+if (nativeV8TargetEvidenceClosed) {
+  assert.equal(report.nativeV8TargetEvidenceReport.templateCheckOnly, false);
+  assert.deepEqual(report.nativeV8TargetEvidenceReport.evidenceInputs, [
+    ".generated-checks/native-v8-target-evidence/input/android.json",
+    ".generated-checks/native-v8-target-evidence/input/windows.json",
+  ]);
+  assert.equal(report.nativeV8TargetEvidenceReport.platforms.windows.closed, true);
+  assert.equal(report.nativeV8TargetEvidenceReport.platforms.windows.v8Sdk.provider, "puerts-backend-v8");
+  assert.equal(report.nativeV8TargetEvidenceReport.platforms.android.closed, true);
+  assert.equal(report.nativeV8TargetEvidenceReport.platforms.android.startupDiagnostics.runtimeBackend.engine, "v8");
+  assert.equal(report.nativeV8TargetEvidenceReport.platforms.android.tsDispatchSmoke.ok, true);
+  assert.equal(
+    report.nativeV8TargetEvidenceReport.platforms.android.tsDispatchSmoke.observedTsHandler,
+    "BasketballController.onPointerPressed",
+  );
+} else {
+  assert.equal(typeof report.nativeV8TargetEvidenceReport.error, "string");
+  assert.equal(report.nativeV8TargetEvidenceReport.platforms.windows.closed, false);
+  assert.equal(report.nativeV8TargetEvidenceReport.platforms.android.closed, false);
+}
 assert.ok(report.sourceEvidenceChecks.some(item =>
   item.id === "native-v8-target-evidence" &&
   item.details.kind === "native-v8-target-evidence" &&
   item.details.gate === "test:native-v8-target-evidence" &&
-  item.details.finalV8TargetEvidenceClosed === true,
+  item.details.finalV8TargetEvidenceClosed === nativeV8TargetEvidenceClosed,
 ));
 
 assert.ok(report.nativeJscTargetEvidenceReport, "final report must include nativeJscTargetEvidenceReport.");
@@ -266,20 +273,23 @@ assert.equal(
   report.nativeRuntimeVariantStagingReport.generatedBy,
   "tools/native-runtime-variant/generate-staging-report.cjs",
 );
-assert.equal(report.nativeRuntimeVariantStagingReport.finalTargetLaunchClosed, true);
-assert.deepEqual(report.nativeRuntimeVariantStagingReport.blockingEvidence, []);
+assert.equal(report.nativeRuntimeVariantStagingReport.finalTargetLaunchClosed, nativeV8TargetEvidenceClosed);
+assert.deepEqual(
+  report.nativeRuntimeVariantStagingReport.blockingEvidence,
+  nativeV8TargetEvidenceClosed ? [] : ["v8-target-evidence-closed"],
+);
 assert.equal(report.nativeRuntimeVariantStagingReport.platforms.android.engine, "v8");
 assert.equal(report.nativeRuntimeVariantStagingReport.platforms.android.stagingProjectReady, true);
-assert.equal(report.nativeRuntimeVariantStagingReport.platforms.android.targetLaunchClosed, true);
-assert.equal(report.nativeRuntimeVariantStagingReport.platforms.android.targetEvidence.closed, true);
+assert.equal(report.nativeRuntimeVariantStagingReport.platforms.android.targetLaunchClosed, nativeV8TargetEvidenceClosed);
+assert.equal(report.nativeRuntimeVariantStagingReport.platforms.android.targetEvidence.closed, nativeV8TargetEvidenceClosed);
 assert.ok(report.sourceEvidenceChecks.some(item =>
   item.id === "native-runtime-variant-staging" &&
   item.details.kind === "native-runtime-variant-staging" &&
   item.details.gate === "test:native-runtime-variant-staging-report" &&
-  item.details.finalTargetLaunchClosed === true &&
+  item.details.finalTargetLaunchClosed === nativeV8TargetEvidenceClosed &&
   item.details.androidEngine === "v8" &&
   item.details.androidStagingProjectReady === true &&
-  item.details.androidTargetLaunchClosed === true,
+  item.details.androidTargetLaunchClosed === nativeV8TargetEvidenceClosed,
 ));
 assert.ok(report.automaticGatePlan.some(item => item.script === "test:native-runtime-variant-staging-report"));
 
@@ -464,7 +474,7 @@ assert.equal(dependencyEvidenceReport.nativeRuntimeBackendDependencyReport.engin
 assertBackendCapability(dependencyEvidenceReport.nativeRuntimeBackendCapabilities, "v8", {
   dependencyStatus: "present",
   implemented: true,
-  commercialSelectable: true,
+  commercialSelectable: nativeV8TargetEvidenceClosed,
 });
 assertBackendCapability(dependencyEvidenceReport.nativeRuntimeBackendCapabilities, "javascriptcore", {
   dependencyStatus: "present",
@@ -472,7 +482,7 @@ assertBackendCapability(dependencyEvidenceReport.nativeRuntimeBackendCapabilitie
   commercialSelectable: false,
 });
 assert.ok(
-  !dependencyEvidenceReport.remainingWork.some(item => item.id === "v8-target-validation"),
+  dependencyEvidenceReport.remainingWork.some(item => item.id === "v8-target-validation") !== nativeV8TargetEvidenceClosed,
   "Windows/Android V8 目标证据闭合后，remainingWork 不能继续保留 V8 目标验证项。",
 );
 assert.ok(
@@ -538,7 +548,7 @@ assertRequirementAudit(report.requirementAudit, {
   remainingActionIncludes: ["macOS runner"],
 });
 assert.ok(
-  !report.requirementAudit.some(item => item.id === "v8-target-validation"),
+  report.requirementAudit.some(item => item.id === "v8-target-validation") !== nativeV8TargetEvidenceClosed,
   "Windows/Android V8 目标证据闭合后，requirementAudit 不能继续保留 v8-target-validation。",
 );
 assertRequirementAudit(report.requirementAudit, {
@@ -561,7 +571,11 @@ assert.match(markdown, /editor-debugger-profile-session/);
 assert.match(markdown, /native-quickjs-runtime-windows-android/);
 assert.match(markdown, /ios-target-validation/);
 assert.match(markdown, /macos-target-validation/);
-assert.doesNotMatch(markdown, /v8-target-validation/);
+if (nativeV8TargetEvidenceClosed) {
+  assert.doesNotMatch(markdown, /v8-target-validation/);
+} else {
+  assert.match(markdown, /v8-target-validation/);
+}
 assert.match(markdown, /jsc-target-validation/);
 assert.match(markdown, /当前商业基线证据范围/);
 assert.match(markdown, /当前基线仅作为证据状态/);
@@ -590,8 +604,9 @@ assert.match(markdown, /## 原生 JS Runtime 后端依赖探测/);
 assert.match(markdown, /test:native-runtime-backend-dependencies/);
 assert.match(markdown, /最终证据闭合计算/);
 assert.match(markdown, /finalCommercialEvidenceReady=false/);
-assert.match(markdown, /最终证据阻断项列表：native-jsc-target-evidence、native-target-platform-evidence/);
-assert.doesNotMatch(markdown, /最终证据阻断项列表：native-v8-target-evidence/);
+for (const blocker of expectedFinalEvidenceBlockers) {
+  assert.match(markdown, new RegExp(escapeRegExp(blocker)));
+}
 assert.match(markdown, /native-runtime-backend-dependencies/);
 assert.match(markdown, /native-runtime-backend-implementation/);
 assert.match(markdown, /native-godot-papi-dispatcher/);
@@ -607,7 +622,7 @@ assert.match(markdown, /TS -> 宿主 JSVM -> Web\/WASM C\+\+ Dispatcher -> Godot
 assert.match(markdown, /native-jsc-target-evidence/);
 assert.match(markdown, /native-target-platform-evidence/);
 assert.match(markdown, /Android V8 staging/);
-assert.match(markdown, /finalTargetLaunchClosed=true/);
+assert.match(markdown, new RegExp(`finalTargetLaunchClosed=${nativeV8TargetEvidenceClosed}`));
 assert.match(markdown, /native-v8-target-evidence report/);
 assert.doesNotMatch(markdown, /target-launch-log and ts-dispatch-smoke remain required/);
 assert.match(markdown, /## 原生 runtime 可复现构建工具链/);
@@ -626,10 +641,7 @@ assert.doesNotMatch(markdown, mojibakePattern, "最终商业验收 Markdown 不�
 const restoreDefaultResult = runGenerator();
 assert.equal(restoreDefaultResult.status, 0, restoreDefaultResult.stderr || restoreDefaultResult.stdout);
 const restoredDefaultReport = readJson(reportJsonPath);
-assert.deepEqual(restoredDefaultReport.computedFinalClosureReadiness.blockingEvidence, [
-  "native-jsc-target-evidence",
-  "native-target-platform-evidence",
-]);
+assert.deepEqual(restoredDefaultReport.computedFinalClosureReadiness.blockingEvidence, expectedFinalEvidenceBlockers);
 assert.equal(restoredDefaultReport.nativeRuntimeBackendDependencyReport.finalCommercialDependencyClosed, true);
 assert.deepEqual(restoredDefaultReport.nativeRuntimeBackendDependencyReport.blockingMissingEngines, []);
 

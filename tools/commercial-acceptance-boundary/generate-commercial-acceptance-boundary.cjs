@@ -19,6 +19,12 @@ const WEB_WASM_PAPI_PERFORMANCE_MARKDOWN = ".generated-checks/web-wasm-papi-perf
 const nativeV8TargetEvidenceReport = readJsonIfExists(NATIVE_V8_TARGET_EVIDENCE_REPORT);
 const nativeV8TargetEvidenceClosed = nativeV8TargetEvidenceReport?.finalV8TargetEvidenceClosed === true;
 const papiDispatchSmokeRequirement = renderPapiDispatchSmokeRequirement();
+const nativeV8TargetEvidenceStatusText = nativeV8TargetEvidenceClosed
+  ? "V8 Windows/Android 目标证据已闭合；该门禁用于复验 artifact、runtimeBackend=v8 启动日志和 TS dispatch smoke。"
+  : "V8 Windows/Android 目标证据当前未闭合；该门禁用于采集并复验 artifact、runtimeBackend=v8 启动日志和 TS dispatch smoke，未通过前不能声明 V8 可选商业后端闭合。";
+const nativeRuntimeBackendImplementationEvidenceText = nativeV8TargetEvidenceClosed
+  ? "QuickJS-ng、V8 和 JavaScriptCore 均具备真实 NativeJsRuntimeBackend 适配类、selector 接入和 no-fallback 实现门禁；V8 Windows/Android 目标证据已闭合；JavaScriptCore 商业可选仍需 iOS/macOS 目标运行证据。"
+  : "QuickJS-ng、V8 和 JavaScriptCore 均具备真实 NativeJsRuntimeBackend 适配类、selector 接入和 no-fallback 实现门禁；V8 实现存在但 Windows/Android 目标证据当前未闭合；JavaScriptCore 商业可选仍需 iOS/macOS 目标运行证据。";
 const FINAL_COMMERCIAL_EVIDENCE_BLOCKERS = Object.freeze([
   ...(nativeV8TargetEvidenceClosed ? [] : ["native-v8-target-evidence"]),
   "native-jsc-target-evidence",
@@ -202,7 +208,7 @@ const boundary = {
     {
       script: "test:native-v8-target-evidence",
       scope: "V8 目标构建、启动日志和 TS dispatch smoke 证据包门禁",
-      evidence: "V8 Windows/Android 目标证据已闭合；该门禁用于复验 artifact、runtimeBackend=v8 启动日志和 TS dispatch smoke。",
+      evidence: nativeV8TargetEvidenceStatusText,
     },
     {
       script: "test:native-jsc-target-evidence",
@@ -212,7 +218,7 @@ const boundary = {
     {
       script: "test:native-runtime-backend-implementation",
       scope: "原生 JS Runtime 后端真实实现证据",
-      evidence: "QuickJS-ng、V8 和 JavaScriptCore 均具备真实 NativeJsRuntimeBackend 适配类、selector 接入和 no-fallback 实现门禁；V8 Windows/Android 目标证据已闭合；JavaScriptCore 商业可选仍需 iOS/macOS 目标运行证据。",
+      evidence: nativeRuntimeBackendImplementationEvidenceText,
     },
     {
       script: "test:native-runtime-build-toolchain",
@@ -281,7 +287,7 @@ const boundary = {
     ...(nativeV8TargetEvidenceClosed ? [] : [{
       id: "v8-target-validation",
       status: "implemented-awaiting-target-validation",
-      reason: "V8 原生 JS runtime 后端已有真实适配类、selector 接入和 Puerts backend-v8 依赖扫描；最终闭合仍需 Windows/Android V8 目标构建、启动日志和 TS dispatch smoke 证据。",
+      reason: "V8 原生 JS runtime 后端已有真实适配类、selector 接入和 Puerts backend-v8 依赖扫描；最终闭合仍需 Windows/Android V8 目标构建、启动日志、TS dispatch smoke 和当前 APK/runtime artifact 匹配证据。",
     }]),
     {
       id: "jsc-target-validation",

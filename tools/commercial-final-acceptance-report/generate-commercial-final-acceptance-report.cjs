@@ -1312,6 +1312,14 @@ function refreshNativeV8TargetEvidenceReport() {
   if (result.stderr) process.stderr.write(result.stderr);
   if (result.error) throw result.error;
   if (result.status !== 0) {
+    const generatedReportPath = path.join(root, nativeV8TargetEvidenceReportPath);
+    if (fs.existsSync(generatedReportPath)) {
+      const report = JSON.parse(fs.readFileSync(generatedReportPath, "utf8"));
+      if (report && report.generatedBy === "tools/native-v8-target-evidence/validate-evidence.cjs" && report.finalV8TargetEvidenceClosed === false) {
+        console.error("Native V8 target evidence report is not closed; final report will include native-v8-target-evidence as a blocker.");
+        return;
+      }
+    }
     throw new Error("Native V8 target evidence report generation failed.");
   }
 }

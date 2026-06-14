@@ -38,8 +38,8 @@ JsBradge 的最终目标是做成对标 Puerts/GodotJS 的商业架构，而不�
 - Godot 编辑器：TS 脚本槽位、Inspector exports、调试面板、Profile/Session、QuickJS VM 源码行暂停与变量快照已纳入门禁。
 - 微信：Godot WebGL direct、微信 JSVM、TS 业务归属、启动诊断、`dispatcherBackend=web-wasm-cpp` PAPI smoke、篮球场景人工复核已闭合。
 - 抖音：Godot WebGL direct、抖音 JSVM、TS 业务归属、启动诊断、`dispatcherBackend=web-wasm-cpp` PAPI smoke、篮球场景人工复核已闭合。
-- Windows：内嵌 QuickJS-ng、原生 runtime 产物、篮球场景人工复核已闭合；V8 目标证据已闭合但不改变默认后端。
-- Android：内嵌 QuickJS-ng、APK 真机复核已闭合；V8 目标证据已闭合但不改变默认后端。
+- Windows：内嵌 QuickJS-ng、原生 runtime 产物、篮球场景人工复核已闭合；V8 实现与依赖已接入，但 Windows/Android 聚合目标证据当前未闭合。
+- Android：内嵌 QuickJS-ng、APK 真机复核已闭合；V8 实现与依赖已接入，但当前 Android V8 APK 证据需要重采后才能闭合。
 
 ## 最终阻断项
 
@@ -47,6 +47,7 @@ JsBradge 的最终目标是做成对标 Puerts/GodotJS 的商业架构，而不�
 
 | 阻断项 | 当前要求 | 严格闭合命令 |
 | --- | --- | --- |
+| `native-v8-target-evidence` | Windows/Android 必须提供 V8 目标构建、启动日志、`runtimeBackend=v8`、TS dispatch smoke、APK/runtime artifact 匹配证据 | `npm.cmd run validate:native-v8-target-evidence-closed` |
 | `native-jsc-target-evidence` | iOS/macOS 必须提供 JavaScriptCore 目标构建、启动日志、`dispatcherBackend=native-cpp`、TS dispatch smoke 和 PAPI dispatch smoke 证据 | `npm.cmd run validate:native-jsc-target-evidence-closed` |
 | `native-target-platform-evidence` | iOS/macOS 必须提供默认 QuickJS-ng 原生目标设备或目标机运行证据，并证明 `dispatcherBackend=native-cpp`、TS dispatch smoke 和 PAPI dispatch smoke | `npm.cmd run validate:native-target-platform-evidence-closed` |
 | `ios-device-validation-required` | iOS 真实设备或受控 runner 必须完成导出、启动、日志诊断、输入和 TS 业务链路复核 | `npm.cmd run validate:commercial-final-closure` |

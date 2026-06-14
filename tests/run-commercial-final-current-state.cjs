@@ -30,27 +30,27 @@ assert.equal(generate.status, 0, generate.stderr || generate.stdout);
 
 const head = git(["rev-parse", "HEAD"]);
 const report = JSON.parse(fs.readFileSync(reportJsonPath, "utf8"));
+const nativeV8TargetEvidenceClosed = report.nativeV8TargetEvidenceReport?.finalV8TargetEvidenceClosed === true;
+const expectedFinalEvidenceBlockers = [
+  ...(nativeV8TargetEvidenceClosed ? [] : ["native-v8-target-evidence"]),
+  "native-jsc-target-evidence",
+  "native-target-platform-evidence",
+];
+const expectedFinalBlockers = [
+  ...expectedFinalEvidenceBlockers,
+  "ios-device-validation-required",
+  "macos-runner-validation-required",
+];
 assert.equal(report.git.commit, head, "commercial_final_current_state_report_commit_stale");
 assert.equal(report.git.workingTreeClean, true, "commercial_final_current_state_report_must_be_clean");
 assert.equal(report.conclusion.currentBaselineReadyForManualAcceptance, true);
 assert.equal(report.conclusion.finalFullPlatformCommercialClosed === false, true);
-assert.deepEqual(report.conclusion.finalBlockers, [
-  "native-jsc-target-evidence",
-  "native-target-platform-evidence",
-  "ios-device-validation-required",
-  "macos-runner-validation-required",
-]);
-assert.deepEqual(report.conclusion.finalEvidenceBlockers, [
-  "native-jsc-target-evidence",
-  "native-target-platform-evidence",
-]);
+assert.deepEqual(report.conclusion.finalBlockers, expectedFinalBlockers);
+assert.deepEqual(report.conclusion.finalEvidenceBlockers, expectedFinalEvidenceBlockers);
 assert.equal(report.computedFinalClosureReadiness.finalCommercialEvidenceReady, false);
-assert.deepEqual(report.computedFinalClosureReadiness.blockingEvidence, [
-  "native-jsc-target-evidence",
-  "native-target-platform-evidence",
-]);
+assert.deepEqual(report.computedFinalClosureReadiness.blockingEvidence, expectedFinalEvidenceBlockers);
 assert.equal(report.computedFinalClosureReadiness.gates.nativeRuntimeBackendDependencies.closed, true);
-assert.equal(report.computedFinalClosureReadiness.gates.nativeV8TargetEvidence.closed, true);
+assert.equal(report.computedFinalClosureReadiness.gates.nativeV8TargetEvidence.closed, nativeV8TargetEvidenceClosed);
 assert.deepEqual(report.computedFinalClosureReadiness.claimConsistency, {
   finalClaimAllowed: false,
   evidenceReady: false,

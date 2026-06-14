@@ -45,7 +45,7 @@ function mustNotInclude(text) {
   "iOS/macOS",
   "V8/JSC",
   "QuickJS-ng",
-  "V8 Windows/Android 目标证据已闭合",
+  "V8 Windows/Android 目标证据当前未闭合",
   "JavaScriptCore 仍需 iOS/macOS 目标证据",
   "NativeJsRuntimeBackend",
   "JsBradgeScriptLanguage",
@@ -64,6 +64,7 @@ function mustNotInclude(text) {
   "未重新编译 Godot 编辑器源码实现完整 ScriptLanguage",
   "插件 + GDExtension/runtime scaffold + 资源挂载链路",
   "直接调用 `GodotJsBehaviourHost.dispatchEvent({ type: \"wechat.touch_start\" })`",
+  "V8 Windows/Android 目标证据已闭合",
 ].forEach(mustNotInclude);
 
 console.log("Adapter Puerts parity audit regression passed.");

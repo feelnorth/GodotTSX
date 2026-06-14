@@ -139,9 +139,10 @@ function renderIndex(model, finalReport) {
     "",
     "- 可以说：微信、抖音、Godot 编辑器、Windows、Android 当前商业基线证据可以人工复核。",
     "- 可以说：小游戏平台走宿主 JS VM，原生平台当前走 QuickJS-ng。",
-    "- 可以说：V8 Windows/Android 目标证据已闭合；JavaScriptCore 已有真实后端适配类、selector、能力矩阵、no-fallback 和实现门禁，仍需 iOS/macOS 目标运行证据。",
+    renderV8ClaimRule(v8TargetEvidenceClosed),
     "- 不可以说：完整最终商业级全平台闭合。",
     "- 不可以说：JavaScriptCore 已经作为商业可选后端完成。",
+    ...(v8TargetEvidenceClosed ? [] : ["- 不可以说：V8 已经作为商业可选后端完成。"]),
     "- 不可以说：iOS/macOS 已经完成目标机验收。",
     "",
   ].join("\n");
@@ -162,7 +163,7 @@ function renderCurrentConclusion(v8TargetEvidenceClosed) {
     return "当前不得声明完整最终商业级全平台闭合。V8 Windows/Android 目标运行证据已闭合；iOS/macOS 仍需要目标设备或 macOS runner 完成导出、启动、日志诊断和 smoke 验收，JavaScriptCore/目标平台证据闭合前不能声明完整最终商业级全平台闭合。";
   }
 
-  return "当前不得声明完整最终商业级全平台闭合。iOS/macOS 需要目标设备或 macOS runner 完成导出、启动、日志诊断和 smoke 验收；V8 依赖已按 Puerts backend-v8 闭合，但 V8 Android 目标运行证据和 iOS/macOS JavaScriptCore/目标平台证据闭合前不能声明为商业可选后端。";
+  return "当前不得声明完整最终商业级全平台闭合。iOS/macOS 需要目标设备或 macOS runner 完成导出、启动、日志诊断和 smoke 验收；V8 后端实现与依赖已接入，但 V8 Windows/Android 目标运行证据当前未闭合，闭合前不能声明 V8 为商业可选后端。";
 }
 
 function renderStrictClosureIntro(v8TargetEvidenceClosed) {
@@ -170,7 +171,15 @@ function renderStrictClosureIntro(v8TargetEvidenceClosed) {
     return "严格判断是否可以声明完整最终商业级闭合时，必须执行以下命令。当前 iOS/macOS JavaScriptCore 和目标平台证据未闭合时，这些命令应当失败并打印阻断项：";
   }
 
-  return "严格判断是否可以声明完整最终商业级闭合时，必须执行以下命令。当前缺少 V8/JSC 依赖和 iOS/macOS 目标证据时，这些命令应当失败并打印阻断项：";
+  return "严格判断是否可以声明完整最终商业级闭合时，必须执行以下命令。当前 V8/JSC 目标证据和 iOS/macOS 目标平台证据未闭合时，这些命令应当失败并打印阻断项：";
+}
+
+function renderV8ClaimRule(v8TargetEvidenceClosed) {
+  if (v8TargetEvidenceClosed) {
+    return "- 可以说：V8 Windows/Android 目标证据已闭合；JavaScriptCore 已有真实后端适配类、selector、能力矩阵、no-fallback 和实现门禁，仍需 iOS/macOS 目标运行证据。";
+  }
+
+  return "- 可以说：V8 已有真实后端适配类、selector、能力矩阵、no-fallback 和实现门禁，但 Windows/Android 目标证据当前未闭合；JavaScriptCore 已有真实后端适配类、selector、能力矩阵、no-fallback 和实现门禁，仍需 iOS/macOS 目标运行证据。";
 }
 
 function renderEvidenceGateRow(gate, fallbackId, command) {

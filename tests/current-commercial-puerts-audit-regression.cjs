@@ -7,10 +7,13 @@ const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
 const reportPath = path.join(root, "docs/project/current-commercial-puerts-audit-report.md");
+const v8EvidenceReportPath = path.join(root, ".generated-checks/native-v8-target-evidence/native-v8-target-evidence-report.json");
 
 assert.ok(fs.existsSync(reportPath), "current commercial Puerts audit report is missing.");
+assert.ok(fs.existsSync(v8EvidenceReportPath), "native V8 target evidence report is missing.");
 
 const report = fs.readFileSync(reportPath, "utf8");
+const v8EvidenceReport = JSON.parse(fs.readFileSync(v8EvidenceReportPath, "utf8"));
 
 for (const required of [
   "# 当前商业化 Puerts 对比审计报告",
@@ -55,6 +58,13 @@ assert.doesNotMatch(report, /已经完整最终商业级全平台闭合/);
 assert.doesNotMatch(report, /runtime_soak_validation_passed samples=20 dispatch=2000 avgDispatchMs=0\.592 peakMemory=146962 dispatcherBackend=native-cpp/);
 assert.doesNotMatch(report, /微信\/抖音 Web dispatcher 迁移属于阶段 B/);
 assert.doesNotMatch(report, /小游戏侧重绘篮球|visual demo|默认 visual/);
+
+if (v8EvidenceReport.finalV8TargetEvidenceClosed !== true) {
+  assert.doesNotMatch(report, /V8 Windows\/Android 目标证据已闭合/);
+  assert.doesNotMatch(report, /finalV8TargetEvidenceClosed=true/);
+  assert.match(report, /V8 目标证据当前未闭合/);
+  assert.match(report, new RegExp(escapeRegExp(String(v8EvidenceReport.error || ""))));
+}
 
 console.log("Current commercial Puerts audit regression passed.");
 

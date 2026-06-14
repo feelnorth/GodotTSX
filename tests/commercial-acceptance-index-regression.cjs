@@ -13,6 +13,7 @@ const generatorPath = path.join(root, "tools", "commercial-acceptance-index", "g
 const packageJson = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
 const boundary = JSON.parse(fs.readFileSync(boundaryPath, "utf8"));
 const finalReport = JSON.parse(fs.readFileSync(finalReportPath, "utf8"));
+const nativeV8TargetEvidenceClosed = finalReport.computedFinalClosureReadiness.gates.nativeV8TargetEvidence.closed === true;
 
 assert.equal(
   packageJson.scripts["generate:commercial-acceptance-index"],
@@ -38,13 +39,19 @@ assert.match(index, /小游戏侧不承载游戏业务逻辑/);
 assert.match(index, /Godot\/TS 业务逻辑/);
 assert.match(index, /微信、抖音小游戏使用宿主 JS VM/);
 assert.match(index, /编辑器、Windows、Android 使用内嵌 QuickJS-ng/);
-assert.match(index, /V8 Windows\/Android 目标运行证据已闭合/);
-assert.match(index, /JavaScriptCore\/目标平台证据闭合前不能声明完整最终商业级全平台闭合/);
-assert.doesNotMatch(index, /V8 Android 目标运行证据和 iOS\/macOS JavaScriptCore\/目标平台证据闭合前不能声明为商业可选后端/);
-assert.doesNotMatch(index, /V8\/JSC 当前不是可选商业完成后端/);
-assert.match(index, /iOS\/macOS 仍需要目标设备或 macOS runner/);
-assert.match(index, /当前 iOS\/macOS JavaScriptCore 和目标平台证据未闭合/);
-assert.doesNotMatch(index, /当前缺少 V8\/JSC 依赖和 iOS\/macOS 目标证据/);
+if (nativeV8TargetEvidenceClosed) {
+  assert.match(index, /V8 Windows\/Android 目标运行证据已闭合/);
+  assert.match(index, /JavaScriptCore\/目标平台证据闭合前不能声明完整最终商业级全平台闭合/);
+  assert.match(index, /当前 iOS\/macOS JavaScriptCore 和目标平台证据未闭合/);
+  assert.doesNotMatch(index, /V8 Windows\/Android 目标运行证据当前未闭合/);
+  assert.doesNotMatch(index, /V8 已经作为商业可选后端完成/);
+} else {
+  assert.match(index, /V8 Windows\/Android 目标运行证据当前未闭合/);
+  assert.match(index, /闭合前不能声明 V8 为商业可选后端/);
+  assert.match(index, /当前 V8\/JSC 目标证据和 iOS\/macOS 目标平台证据未闭合/);
+  assert.doesNotMatch(index, /V8 Windows\/Android 目标运行证据已闭合/);
+  assert.doesNotMatch(index, /当前缺少 V8\/JSC 依赖和 iOS\/macOS 目标证据/);
+}
 assert.match(index, /当前基线证据复核范围/);
 assert.match(index, /当前商业基线证据可以人工复核/);
 assert.match(index, /JavaScriptCore.*仍需 iOS\/macOS 目标运行证据/);
@@ -106,7 +113,11 @@ for (const evidenceBlocker of finalReport.conclusion.finalEvidenceBlockers) {
 }
 assert.match(index, /`native-runtime-backend-dependencies` \| 已闭合 \| `npm run validate:native-runtime-backend-dependencies-closed`/);
 assert.doesNotMatch(index, /`native-runtime-backend-dependencies` \| 未闭合/);
-assert.match(index, /`native-v8-target-evidence` \| 已闭合 \| `npm run validate:native-v8-target-evidence-closed`/);
+if (nativeV8TargetEvidenceClosed) {
+  assert.match(index, /`native-v8-target-evidence` \| 已闭合 \| `npm run validate:native-v8-target-evidence-closed`/);
+} else {
+  assert.match(index, /`native-v8-target-evidence` \| 未闭合：windows, android \| `npm run validate:native-v8-target-evidence-closed`/);
+}
 assert.match(index, /`native-jsc-target-evidence` \| 未闭合：ios, macos/);
 assert.match(index, /`native-target-platform-evidence` \| 未闭合：ios, macos/);
 
