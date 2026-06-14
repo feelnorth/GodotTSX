@@ -38,9 +38,9 @@ npm run generate:commercial-final-apple-target-runner
 
 执行器可以从任意工作目录执行；它会根据自身路径切回仓库根目录后再运行 `git`、`npm` 和证据采集命令。执行前会预检 `git`、`npm`、`xcodebuild`、`unzip`、`strings` 和 `plutil`，缺失任一命令都不能进入最终证据采集。
 
-`apple-target-evidence-runner.env.example` 是 Apple runner 环境变量模板。执行前按真实 iOS 设备、真实 macOS 目标机、真实启动 runner 和真实构建产物路径填写当前 shell 环境；模板本身不替代真实目标启动证据。
+`apple-target-evidence-runner.env.example` 是 Apple runner 环境变量模板。执行前按真实 iOS 设备、真实 macOS 目标机、真实启动 runner 和必要的产物路径覆盖填写当前 shell 环境；模板本身不替代真实目标启动证据。
 
-在 Apple 目标环境可以先执行预检模式。预检模式只检查命令、工作区、环境变量和构建产物路径，不执行导出或证据采集命令：
+在 Apple 目标环境可以先执行预检模式。预检模式只检查命令、工作区和环境变量，不要求构建产物已存在，不执行导出或证据采集命令：
 
 ```bash
 bash .generated-checks/commercial-final-acceptance/apple-target-evidence-runner.sh --preflight-only
@@ -64,6 +64,8 @@ Apple 目标环境执行前必须设置：
 - `JSBRADGE_MACOS_JSC_ARTIFACT`：默认 `godot-js-bridge-demo/build/macos-jsc/JsBradge.zip`
 - `JSBRADGE_IOS_ARTIFACT`：默认 `godot-js-bridge-demo/build/ios-embedded-js/JsBradge.ipa`
 - `JSBRADGE_MACOS_ARTIFACT`：默认 `godot-js-bridge-demo/build/macos-embedded-js/JsBradge.zip`
+
+完整执行模式会先导出四组 Apple 目标产物，再检查上述 `JSBRADGE_*_ARTIFACT` 指向的文件是否真实存在，避免旧产物或缺失产物提前混入证据链。
 
 macOS 产物必须始终显式绑定对应启动 runner，避免采集到的 zip 产物与默认 `macos-inspect` 启动路径不一致，也避免把默认本地检查路径误判为真实目标机启动证据：
 

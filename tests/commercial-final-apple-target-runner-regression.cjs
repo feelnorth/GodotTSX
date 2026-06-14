@@ -209,9 +209,9 @@ assert.match(markdown, /可以从任意工作目录执行/);
 assert.match(markdown, /xcodebuild/);
 assert.match(markdown, /apple-target-evidence-runner\.env\.example/);
 assert.match(markdown, /--preflight-only/);
-assert.match(markdown, /预检模式只检查命令、工作区、环境变量和构建产物路径/);
+assert.match(markdown, /预检模式只检查命令、工作区和环境变量，不要求构建产物已存在/);
 assert.match(runbook, /--preflight-only/);
-assert.match(runbook, /预检模式只检查命令、工作区、环境变量和构建产物路径/);
+assert.match(runbook, /预检模式只检查命令、工作区和环境变量，不要求构建产物已存在/);
 
 const preflightExitIndex = shell.indexOf("Apple 目标证据预检通过，未执行导出或证据采集。");
 const firstExportCommandIndex = shell.indexOf("npm run test:godot-ios-jsc-export");
@@ -220,6 +220,18 @@ assert.ok(
   preflightExitIndex < firstExportCommandIndex,
   "preflight-only exit must appear before export and evidence collection commands.",
 );
+
+const finalExportCommandIndex = shell.indexOf("npm run test:godot-macos-embedded-export");
+assert.ok(finalExportCommandIndex > firstExportCommandIndex, "shell runner must export all Apple artifacts before evidence collection.");
+for (const artifactCheck of [
+  "require_file \"$JSBRADGE_IOS_JSC_ARTIFACT\"",
+  "require_file \"$JSBRADGE_MACOS_JSC_ARTIFACT\"",
+  "require_file \"$JSBRADGE_IOS_ARTIFACT\"",
+  "require_file \"$JSBRADGE_MACOS_ARTIFACT\"",
+]) {
+  const artifactCheckIndex = shell.indexOf(artifactCheck);
+  assert.ok(artifactCheckIndex > finalExportCommandIndex, `${artifactCheck} must run after Apple artifact export commands.`);
+}
 
 for (const name of [
   ...model.requiredEnvironment,
