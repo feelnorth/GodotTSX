@@ -18,6 +18,7 @@ const root = path.resolve(__dirname, "..", "..");
 const defaultProject = path.join(root, ".generated-checks", "native-runtime-variant", "android-v8-project");
 const defaultOutputDir = path.join(root, ".generated-checks", "native-v8-target-evidence", "input");
 const defaultPackageName = "org.godotengine.jsbradge";
+const adbOutputMaxBuffer = 32 * 1024 * 1024;
 
 main();
 
@@ -150,6 +151,7 @@ function inspectAdbDeviceState(adbCommand, adbPrefixArgs) {
     cwd: root,
     encoding: "utf8",
     timeout: 30000,
+    maxBuffer: adbOutputMaxBuffer,
     windowsHide: true,
   });
 
@@ -248,9 +250,12 @@ function runAdbRaw(adbCommand, prefixArgs, args, options) {
     cwd: root,
     encoding: "utf8",
     timeout: options.timeout,
+    maxBuffer: adbOutputMaxBuffer,
     windowsHide: true,
   });
-  if (result.error) throw result.error;
+  if (result.error) {
+    throw new Error(`${options.label}_failed:${result.error.message || String(result.error)}`);
+  }
   if (result.status !== 0) {
     throw new Error(`${options.label}_failed:${result.stderr || result.stdout}`);
   }

@@ -131,6 +131,26 @@ const delayedResult = childProcess.spawnSync(process.execPath, [
 assert.equal(delayedResult.status, 0, delayedResult.stderr || delayedResult.stdout);
 assert.match(fs.readFileSync(path.join(delayedOutputDir, "logs", "android-v8-startup.log"), "utf8"), /runtimeBackend=v8/);
 
+const largeLogcatAdb = path.join(tmpRoot, "fake-adb-large-logcat.cjs");
+const largeLogcatOutputDir = path.join(tmpRoot, "large-logcat-evidence");
+fs.writeFileSync(largeLogcatAdb, fakeAdbLargeLogcatSource(), "utf8");
+const largeLogcatResult = childProcess.spawnSync(process.execPath, [
+  runner,
+  "--project", project,
+  "--adb", process.execPath,
+  "--adb-arg", largeLogcatAdb,
+  "--v8-include-dir", includeDir,
+  "--v8-lib-dir", androidLibDir,
+  "--v8-libs", "v8_monolith",
+  "--output-dir", largeLogcatOutputDir,
+  "--package", "org.godotengine.jsbradge",
+], {
+  cwd: root,
+  encoding: "utf8",
+});
+assert.equal(largeLogcatResult.status, 0, largeLogcatResult.stderr || largeLogcatResult.stdout);
+assert.match(fs.readFileSync(path.join(largeLogcatOutputDir, "logs", "android-v8-startup.log"), "utf8"), /runtimeBackend=v8/);
+
 const defaultPuertsOutputDir = path.join(tmpRoot, "default-puerts-evidence");
 const defaultPuertsResult = childProcess.spawnSync(process.execPath, [
   runner,
@@ -328,6 +348,39 @@ if (args[0] === "logcat" && args[1] === "-d") {
   } else {
     console.log("GodotActivity: starting");
   }
+  process.exit(0);
+}
+console.error("unexpected adb args: " + args.join(" "));
+process.exit(2);
+`;
+}
+
+function fakeAdbLargeLogcatSource() {
+  return `#!/usr/bin/env node
+"use strict";
+const args = process.argv.slice(2);
+if (args[0] === "devices") {
+  console.log("List of devices attached\\nfixture-device\\tdevice\\n");
+  process.exit(0);
+}
+if (args[0] === "-s") {
+  args.splice(0, 2);
+}
+if (args[0] === "install" && args[1] === "-r") {
+  console.log("Success");
+  process.exit(0);
+}
+if (args[0] === "logcat" && args[1] === "-c") {
+  process.exit(0);
+}
+if (args[0] === "shell" && args[1] === "monkey") {
+  console.log("Events injected: 1");
+  process.exit(0);
+}
+if (args[0] === "logcat" && args[1] === "-d") {
+  process.stdout.write("GodotActivity: noisy startup log\\n".repeat(70000));
+  console.log("[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js v8=enabled");
+  console.log("[jsbradge-ts-dispatch-smoke] ok=true event=basketball-shoot handler=BasketballController.onPointerPressed");
   process.exit(0);
 }
 console.error("unexpected adb args: " + args.join(" "));
