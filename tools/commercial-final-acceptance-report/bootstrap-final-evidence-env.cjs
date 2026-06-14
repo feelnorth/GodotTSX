@@ -1143,9 +1143,21 @@ function renderNextActionGroupDiagnosticsMarkdown(group) {
   return [
     `- Android 设备诊断：${diagnostics.path ? `\`${diagnostics.path}\`` : "未生成"}`,
     `- Android 诊断状态：${diagnostics.exists ? "已生成" : "未生成"}；reason=${diagnostics.reason || "-"}`,
+    ...renderAndroidDeviceAbiDiagnosticsMarkdown(diagnostics),
     `- Android 下一步命令：${diagnostics.nextCommand ? `\`${diagnostics.nextCommand}\`` : "-"}`,
     ...renderTargetDiagnosticsMarkdown(group.targetDiagnostics || []),
   ];
+}
+
+function renderAndroidDeviceAbiDiagnosticsMarkdown(diagnostics) {
+  const deviceAbi = diagnostics.deviceAbi || {};
+  const lines = [];
+  if (diagnostics.requiredPrimaryAbi || deviceAbi.primaryAbi || deviceAbi.abiList || deviceAbi.nativeBridge) {
+    lines.push(`- Android V8 ABI 要求：ro.product.cpu.abi=${diagnostics.requiredPrimaryAbi || "arm64-v8a"}`);
+    lines.push(`- Android 当前 ABI：primaryAbi=${deviceAbi.primaryAbi || "-"}；abiList=${deviceAbi.abiList || "-"}；nativeBridge=${deviceAbi.nativeBridge || ""}`);
+    lines.push("- Android native bridge 要求：ro.dalvik.vm.native.bridge=；x86_64 native bridge 不能替代真实 Android V8 商业目标证据。");
+  }
+  return lines;
 }
 
 function renderTargetDiagnosticsMarkdown(items) {
@@ -1226,8 +1238,21 @@ function renderNextActionGroupDiagnosticsPowerShell(group) {
   return [
     `Write-Host '${escapePowerShell(`[diagnostic] Android device diagnostics: ${diagnostics.path || "not-generated"}`)}'`,
     `Write-Host '${escapePowerShell(`[diagnostic] Android reason: ${diagnostics.reason || "-"}`)}'`,
+    ...renderAndroidDeviceAbiDiagnosticsPowerShell(diagnostics),
     `Write-Host '${escapePowerShell(`[diagnostic] Android next command: ${diagnostics.nextCommand || "-"}`)}'`,
     ...renderTargetDiagnosticsPowerShell(group.targetDiagnostics || []),
+  ];
+}
+
+function renderAndroidDeviceAbiDiagnosticsPowerShell(diagnostics) {
+  const deviceAbi = diagnostics.deviceAbi || {};
+  if (!diagnostics.requiredPrimaryAbi && !deviceAbi.primaryAbi && !deviceAbi.abiList && !deviceAbi.nativeBridge) {
+    return [];
+  }
+  return [
+    `Write-Host '${escapePowerShell(`[diagnostic] Android required ro.product.cpu.abi=${diagnostics.requiredPrimaryAbi || "arm64-v8a"}`)}'`,
+    `Write-Host '${escapePowerShell(`[diagnostic] Android device ABI: primaryAbi=${deviceAbi.primaryAbi || "-"}; abiList=${deviceAbi.abiList || "-"}; nativeBridge=${deviceAbi.nativeBridge || ""}`)}'`,
+    `Write-Host '${escapePowerShell("[diagnostic] Android required ro.dalvik.vm.native.bridge=; x86_64 native bridge cannot close Android V8 commercial target evidence.")}'`,
   ];
 }
 
@@ -1385,18 +1410,41 @@ function resolveInputPath(filePath) {
 }
 
 function inspectAndroidDeviceDiagnostics() {
-  const relativePath = ".generated-checks/native-v8-target-evidence/input/_diagnostics/android-device-diagnostics.json";
-  const file = inspectFile(relativePath);
-  if (!file.exists) {
-    return file;
+  const candidates = [
+    {
+      relativePath: ".generated-checks/native-v8-target-evidence/input/_diagnostics/android-v8-device-abi-diagnostics.json",
+      diagnosticKind: "android-v8-device-abi",
+    },
+    {
+      relativePath: ".generated-checks/native-v8-target-evidence/input/_diagnostics/android-device-diagnostics.json",
+      diagnosticKind: "android-device-state",
+    },
+  ];
+  for (const candidate of candidates) {
+    const file = inspectFile(candidate.relativePath);
+    if (file.exists) {
+      return readAndroidDeviceDiagnosticsFile(candidate.relativePath, candidate.diagnosticKind, file);
+    }
   }
+  return {
+    ...inspectFile(candidates[0].relativePath),
+    diagnosticKind: candidates[0].diagnosticKind,
+    fallbackDiagnostics: candidates.slice(1).map(candidate => candidate.relativePath),
+  };
+}
+
+function readAndroidDeviceDiagnosticsFile(relativePath, diagnosticKind, file) {
   try {
     const report = readJson(resolveInputPath(relativePath));
     return {
       ...file,
+      diagnosticKind,
       ok: report.ok === true,
       reason: String(report.reason || ""),
       generatedAt: String(report.generatedAt || ""),
+      serial: String(report.serial || ""),
+      requiredPrimaryAbi: report.requiredPrimaryAbi ? String(report.requiredPrimaryAbi) : undefined,
+      deviceAbi: report.deviceAbi || undefined,
       adbDeviceState: report.adbDeviceState || {},
       nextCommand: String(report.nextCommand || ""),
       nextAction: String(report.nextAction || ""),
@@ -1404,6 +1452,7 @@ function inspectAndroidDeviceDiagnostics() {
   } catch (error) {
     return {
       ...file,
+      diagnosticKind,
       ok: false,
       reason: `invalid_diagnostics:${error && error.message ? error.message : String(error)}`,
     };

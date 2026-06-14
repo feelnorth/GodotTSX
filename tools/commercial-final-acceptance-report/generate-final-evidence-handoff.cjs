@@ -561,9 +561,15 @@ function formatAndroidDeviceDiagnostics(diagnostics) {
   if (!diagnostics || diagnostics.exists !== true) {
     return "无";
   }
+  const deviceAbi = diagnostics.deviceAbi || {};
   const parts = [
     diagnostics.path || "",
+    diagnostics.diagnosticKind ? `kind=${diagnostics.diagnosticKind}` : "",
     diagnostics.reason ? `reason=${diagnostics.reason}` : "",
+    diagnostics.requiredPrimaryAbi ? `requiredPrimaryAbi=${diagnostics.requiredPrimaryAbi}` : "",
+    deviceAbi.primaryAbi ? `primaryAbi=${deviceAbi.primaryAbi}` : "",
+    deviceAbi.abiList ? `abiList=${deviceAbi.abiList}` : "",
+    deviceAbi.nativeBridge !== undefined ? `nativeBridge=${deviceAbi.nativeBridge}` : "",
     diagnostics.adbDeviceState?.status ? `ADB=${diagnostics.adbDeviceState.status}` : "",
   ].filter(Boolean);
   return parts.join("；");

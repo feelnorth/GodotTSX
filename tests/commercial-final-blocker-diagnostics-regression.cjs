@@ -50,6 +50,7 @@ assert.equal(report.generatedBy, "tools/commercial-final-acceptance-report/gener
 assert.equal(report.finalFullPlatformCommercialClosed, false);
 assert.equal(report.canNotifyFinalAcceptance, false);
 assert.deepEqual(report.blockerIds, [
+  "native-v8-target-evidence",
   "native-jsc-target-evidence",
   "native-target-platform-evidence",
 ]);
@@ -94,10 +95,31 @@ assertBlocker(report, "native-target-platform-evidence", [
   "npm run collect:native-target-macos-evidence",
 ]);
 
+assertBlocker(report, "native-v8-target-evidence", [
+  "Android V8 目标启动日志",
+  "arm64-v8a",
+  "ro.product.cpu.abi",
+  "ro.dalvik.vm.native.bridge",
+  "native bridge",
+], [
+  "npm run collect:native-v8-android-device-evidence",
+  "npm run validate:native-v8-target-evidence-closed",
+]);
+const v8Blocker = report.blockers.find(item => item.id === "native-v8-target-evidence");
+assert.ok(v8Blocker.androidDeviceDiagnostics, "V8 blocker must expose Android device diagnostics.");
+if (v8Blocker.androidDeviceDiagnostics.reason === "android_v8_target_requires_real_arm64_device") {
+  assert.equal(v8Blocker.androidDeviceDiagnostics.requiredPrimaryAbi, "arm64-v8a");
+  assert.equal(v8Blocker.androidDeviceDiagnostics.deviceAbi.primaryAbi, "x86_64");
+  assert.equal(v8Blocker.androidDeviceDiagnostics.deviceAbi.nativeBridge, "libnb.so");
+}
+
 assert.match(markdown, /# 最终商业级阻断诊断/);
 assert.match(markdown, /不能通知最终验收/);
 assert.doesNotMatch(markdown, /native-runtime-backend-dependencies/);
-assert.doesNotMatch(markdown, /native-v8-target-evidence/);
+assert.match(markdown, /native-v8-target-evidence/);
+assert.match(markdown, /ro\.product\.cpu\.abi/);
+assert.match(markdown, /ro\.dalvik\.vm\.native\.bridge/);
+assert.match(markdown, /native bridge/);
 assert.match(markdown, /native-jsc-target-evidence/);
 assert.match(markdown, /native-target-platform-evidence/);
 assert.match(markdown, /runtimeBackend=javascriptcore/);

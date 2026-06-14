@@ -148,6 +148,15 @@ assert.match(report.targetEvidence.v8.adbDeviceState.status, /^(authorized|unaut
 assert.ok(Array.isArray(report.targetEvidence.v8.adbDeviceState.authorizedDevices));
 assert.ok(report.targetEvidence.v8.adbDeviceState.recommendation.includes("Android"));
 assert.ok(
+  ["android-device-state", "android-v8-device-abi"].includes(report.targetEvidence.v8.androidDeviceDiagnostics.diagnosticKind),
+  "bootstrap must identify the Android V8 diagnostic kind.",
+);
+if (report.targetEvidence.v8.androidDeviceDiagnostics.reason === "android_v8_target_requires_real_arm64_device") {
+  assert.equal(report.targetEvidence.v8.androidDeviceDiagnostics.requiredPrimaryAbi, "arm64-v8a");
+  assert.equal(report.targetEvidence.v8.androidDeviceDiagnostics.deviceAbi.primaryAbi, "x86_64");
+  assert.equal(report.targetEvidence.v8.androidDeviceDiagnostics.deviceAbi.nativeBridge, "libnb.so");
+}
+assert.ok(
   !report.missingExternalEvidence.some(item => item.includes("V8 Windows x64")),
   "bootstrap must not ask for manual Windows x64 V8 SDK evidence when Puerts backend-v8 is ready.",
 );
@@ -333,6 +342,10 @@ assert.match(nextActionsMarkdown, /npm run generate:commercial-final-android-v8-
 assert.match(nextActionsMarkdown, /JSBRADGE_ANDROID_V8_SERIAL/);
 assert.match(nextActionsMarkdown, /ro\.product\.cpu\.abi=arm64-v8a/);
 assert.match(nextActionsMarkdown, /ro\.dalvik\.vm\.native\.bridge=/);
+if (report.targetEvidence.v8.androidDeviceDiagnostics.reason === "android_v8_target_requires_real_arm64_device") {
+  assert.match(nextActionsMarkdown, /primaryAbi=x86_64/);
+  assert.match(nextActionsMarkdown, /nativeBridge=libnb\.so/);
+}
 assert.match(nextActionsMarkdown, /Apple 目标证据执行器/);
 assert.match(nextActionsMarkdown, /apple-target-evidence-runner\.env\.example/);
 assert.match(nextActionsMarkdown, /npm run generate:commercial-final-apple-target-runner/);
@@ -364,6 +377,10 @@ assert.match(nextActionsPowerShell, /android-v8-target-evidence-runner\.ps1/);
 assert.match(nextActionsPowerShell, /JSBRADGE_ANDROID_V8_SERIAL/);
 assert.match(nextActionsPowerShell, /ro\.product\.cpu\.abi=arm64-v8a/);
 assert.match(nextActionsPowerShell, /ro\.dalvik\.vm\.native\.bridge/);
+if (report.targetEvidence.v8.androidDeviceDiagnostics.reason === "android_v8_target_requires_real_arm64_device") {
+  assert.match(nextActionsPowerShell, /primaryAbi=x86_64/);
+  assert.match(nextActionsPowerShell, /nativeBridge=libnb\.so/);
+}
 assert.match(nextActionsPowerShell, /apple-target-evidence-runner\.sh/);
 assert.match(nextActionsPowerShell, /apple-target-evidence-runner\.env\.example/);
 assert.match(nextActionsPowerShell, /--preflight-only/);

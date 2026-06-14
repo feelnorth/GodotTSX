@@ -159,12 +159,18 @@ function createDependencyBlocker(finalReport) {
 function createV8TargetBlocker(finalReport) {
   const report = finalReport.nativeV8TargetEvidenceReport;
   const androidV8Staging = createAndroidV8StagingDiagnostics(finalReport.nativeRuntimeVariantStagingReport?.platforms?.android);
+  const androidDeviceDiagnostics = inspectAndroidV8DeviceDiagnostics();
   const missing = [];
   if (report?.platforms?.windows?.closed !== true) {
     missing.push("Windows V8 目标启动日志：需要 runtimeBackend=v8、runtimeKind=embedded-js、TS dispatch smoke 和 x64 runtime artifact。");
   }
   if (report?.platforms?.android?.closed !== true) {
     missing.push("Android V8 目标启动日志：需要 runtimeBackend=v8、runtimeKind=embedded-js、TS dispatch smoke、arm64-v8a runtime artifact，且 APK 内包含 lib/arm64-v8a/libjsbradge_runtime.so。");
+    missing.push("Android V8 目标设备要求：ro.product.cpu.abi=arm64-v8a，ro.dalvik.vm.native.bridge 必须为空；x86_64 native bridge 不能替代真实 Android V8 商业目标证据。");
+    const abiSummary = formatAndroidDeviceAbiDiagnostics(androidDeviceDiagnostics);
+    if (abiSummary) {
+      missing.push(abiSummary);
+    }
   }
   missing.push(renderTsDispatchSmokeRequirement());
   missing.push(targetEvidenceSourceAuditRequirement);
@@ -173,6 +179,7 @@ function createV8TargetBlocker(finalReport) {
     closed: report?.finalV8TargetEvidenceClosed === true,
     reason: "V8 目标运行证据尚未同时覆盖 Windows 和 Android。",
     androidV8Staging,
+    androidDeviceDiagnostics,
     resolvedEvidence: createAndroidV8ResolvedEvidence(androidV8Staging),
     missingEvidence: [...new Set(missing)],
     nextCommands: [
@@ -181,6 +188,73 @@ function createV8TargetBlocker(finalReport) {
       "npm run validate:native-v8-target-evidence-closed",
     ],
   };
+}
+
+function inspectAndroidV8DeviceDiagnostics() {
+  const candidates = [
+    {
+      relativePath: ".generated-checks/native-v8-target-evidence/input/_diagnostics/android-v8-device-abi-diagnostics.json",
+      diagnosticKind: "android-v8-device-abi",
+    },
+    {
+      relativePath: ".generated-checks/native-v8-target-evidence/input/_diagnostics/android-device-diagnostics.json",
+      diagnosticKind: "android-device-state",
+    },
+  ];
+  for (const candidate of candidates) {
+    const file = inspectFile(candidate.relativePath);
+    if (file.exists) {
+      return readAndroidV8DeviceDiagnosticsFile(candidate.relativePath, candidate.diagnosticKind, file);
+    }
+  }
+  return {
+    ...inspectFile(candidates[0].relativePath),
+    diagnosticKind: candidates[0].diagnosticKind,
+    fallbackDiagnostics: candidates.slice(1).map(candidate => candidate.relativePath),
+  };
+}
+
+function readAndroidV8DeviceDiagnosticsFile(relativePath, diagnosticKind, file) {
+  try {
+    const report = readJson(path.join(root, relativePath));
+    return {
+      ...file,
+      diagnosticKind,
+      ok: report.ok === true,
+      reason: String(report.reason || ""),
+      generatedAt: String(report.generatedAt || ""),
+      serial: String(report.serial || ""),
+      requiredPrimaryAbi: report.requiredPrimaryAbi ? String(report.requiredPrimaryAbi) : undefined,
+      deviceAbi: report.deviceAbi || undefined,
+      adbDeviceState: report.adbDeviceState || {},
+      nextCommand: String(report.nextCommand || ""),
+      nextAction: String(report.nextAction || ""),
+    };
+  } catch (error) {
+    return {
+      ...file,
+      diagnosticKind,
+      ok: false,
+      reason: `invalid_diagnostics:${error && error.message ? error.message : String(error)}`,
+    };
+  }
+}
+
+function formatAndroidDeviceAbiDiagnostics(diagnostics) {
+  if (!diagnostics || diagnostics.exists !== true) {
+    return "";
+  }
+  const deviceAbi = diagnostics.deviceAbi || {};
+  const parts = [
+    diagnostics.reason ? `reason=${diagnostics.reason}` : "",
+    diagnostics.requiredPrimaryAbi ? `requiredPrimaryAbi=${diagnostics.requiredPrimaryAbi}` : "",
+    deviceAbi.primaryAbi ? `primaryAbi=${deviceAbi.primaryAbi}` : "",
+    deviceAbi.abiList ? `abiList=${deviceAbi.abiList}` : "",
+    deviceAbi.nativeBridge !== undefined ? `nativeBridge=${deviceAbi.nativeBridge}` : "",
+  ].filter(Boolean);
+  return parts.length > 0
+    ? `Android V8 设备 ABI 诊断：${parts.join("；")}。`
+    : "";
 }
 
 function createAndroidV8StagingDiagnostics(android) {
@@ -296,6 +370,22 @@ function formatResolvedEvidence(items) {
 
 function readJson(filePath) {
   return JSON.parse(fs.readFileSync(filePath, "utf8"));
+}
+
+function inspectFile(relativePath) {
+  const absolutePath = path.join(root, relativePath);
+  if (!fs.existsSync(absolutePath)) {
+    return {
+      path: relativePath.replace(/\\/g, "/"),
+      exists: false,
+    };
+  }
+  const stat = fs.statSync(absolutePath);
+  return {
+    path: relativePath.replace(/\\/g, "/"),
+    exists: true,
+    sizeBytes: stat.size,
+  };
 }
 
 function assertFresh(filePath, expected) {
