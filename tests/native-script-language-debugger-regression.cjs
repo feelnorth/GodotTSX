@@ -10,6 +10,7 @@ const languageHeader = fs.readFileSync(path.join(root, "native/jsbradge_runtime/
 const languageSource = fs.readFileSync(path.join(root, "native/jsbradge_runtime/godot/jsbradge_script_language.cpp"), "utf8");
 const runtimeHeader = fs.readFileSync(path.join(root, "native/jsbradge_runtime/core/jsbradge_runtime.h"), "utf8");
 const runtimeSource = fs.readFileSync(path.join(root, "native/jsbradge_runtime/core/jsbradge_runtime.cpp"), "utf8");
+const registerTypesSource = fs.readFileSync(path.join(root, "native/jsbradge_runtime/godot/register_types.cpp"), "utf8");
 
 assert.match(languageHeader, /update_debug_snapshot/);
 assert.match(languageHeader, /clear_debug_snapshot/);
@@ -39,11 +40,22 @@ assert.doesNotMatch(languageSource, /TypedArray<Dictionary> JsBradgeScriptLangua
 assert.match(runtimeHeader, /publish_debug_snapshot/);
 assert.match(runtimeHeader, /make_debug_snapshot_from_pause/);
 assert.match(runtimeHeader, /make_debug_snapshot_from_diagnostic/);
-assert.match(runtimeSource, /#include "jsbradge_script_language\.h"/);
+assert.match(runtimeHeader, /ScriptLanguageDebugSnapshotProvider/);
+assert.match(runtimeHeader, /ScriptLanguageDebugSnapshotUpdater/);
+assert.match(runtimeHeader, /ScriptLanguageDebugSnapshotClearer/);
+assert.match(runtimeHeader, /set_script_language_debug_bridge/);
 assert.match(runtimeSource, /publish_debug_snapshot\(make_debug_snapshot_from_pause/);
 assert.match(runtimeSource, /publish_debug_snapshot\(make_debug_snapshot_from_diagnostic/);
-assert.match(runtimeSource, /language->update_debug_snapshot/);
-assert.match(runtimeSource, /language->clear_debug_snapshot/);
+assert.match(runtimeSource, /script_language_debug_snapshot_updater\(snapshot\)/);
+assert.match(runtimeSource, /script_language_debug_snapshot_clearer\(\)/);
+assert.match(registerTypesSource, /#include "jsbradge_script_language\.h"/);
+assert.match(registerTypesSource, /get_script_language_debug_snapshot_bridge/);
+assert.match(registerTypesSource, /update_script_language_debug_snapshot_bridge/);
+assert.match(registerTypesSource, /clear_script_language_debug_snapshot_bridge/);
+assert.match(registerTypesSource, /JsBradgeScriptLanguage::get_singleton/);
+assert.match(registerTypesSource, /language->update_debug_snapshot/);
+assert.match(registerTypesSource, /language->clear_debug_snapshot/);
+assert.match(registerTypesSource, /JsBradgeRuntime::set_script_language_debug_bridge/);
 assert.match(runtimeSource, /snapshot\["protocolVersion"\]\s*=\s*"jsbradge-debug-v1"/);
 assert.match(runtimeSource, /snapshot\["stackFrames"\]/);
 assert.match(runtimeSource, /snapshot\["variables"\]/);

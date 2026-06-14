@@ -41,6 +41,14 @@ Dictionary make_annotation(const String &name, const String &description) {
   return annotation;
 }
 
+Dictionary make_public_function(const String &name, const String &return_type) {
+  Dictionary function;
+  function["name"] = name;
+  function["return_type"] = return_type;
+  function["arguments"] = Array();
+  return function;
+}
+
 Dictionary normalize_godot_stack_frame(const Dictionary &input) {
   Dictionary frame = input.duplicate(true);
   const String file = String(frame.get("file", frame.get("sourcePath", frame.get("sourceMapIdentity", ""))));
@@ -70,6 +78,12 @@ void JsBradgeScriptLanguage::_bind_methods() {
   ClassDB::bind_method(
       D_METHOD("make_editor_template", "class_name", "base_class_name"),
       &JsBradgeScriptLanguage::make_editor_template);
+  ClassDB::bind_method(
+      D_METHOD("get_reload_generation"),
+      &JsBradgeScriptLanguage::get_reload_generation);
+  ClassDB::bind_method(
+      D_METHOD("get_script_language_status"),
+      &JsBradgeScriptLanguage::get_script_language_status);
 }
 
 void JsBradgeScriptLanguage::_init() {}
@@ -158,6 +172,25 @@ Object *JsBradgeScriptLanguage::_create_script() const {
 
 Ref<Script> JsBradgeScriptLanguage::make_editor_template(const String &class_name, const String &base_class_name) const {
   return _make_template("", class_name, base_class_name);
+}
+
+int64_t JsBradgeScriptLanguage::get_reload_generation() const {
+  return reload_generation;
+}
+
+Dictionary JsBradgeScriptLanguage::get_script_language_status() const {
+  Dictionary status;
+  status["name"] = "JsBradgeTS";
+  status["extension"] = "ts";
+  status["reloadGeneration"] = reload_generation;
+  status["reloadAllCount"] = reload_all_count;
+  status["reloadScriptCount"] = reload_script_count;
+  status["reloadToolScriptCount"] = reload_tool_script_count;
+  status["profilingEnabled"] = profiling_enabled;
+  status["profilingSaveNativeCalls"] = profiling_save_native_calls;
+  status["profilingFrameCount"] = profiling_frame_count;
+  status["publicConstants"] = _get_public_constants();
+  return status;
 }
 
 Dictionary JsBradgeScriptLanguage::_validate(const String &script, const String &path, bool, bool, bool, bool) const {
@@ -254,11 +287,17 @@ Dictionary JsBradgeScriptLanguage::_lookup_code(const String &, const String &sy
 
 String JsBradgeScriptLanguage::_auto_indent_code(const String &code, int32_t, int32_t) const { return code; }
 
-void JsBradgeScriptLanguage::_add_global_constant(const StringName &, const Variant &) {}
+void JsBradgeScriptLanguage::_add_global_constant(const StringName &name, const Variant &value) {
+  global_constants[name] = value;
+}
 
-void JsBradgeScriptLanguage::_add_named_global_constant(const StringName &, const Variant &) {}
+void JsBradgeScriptLanguage::_add_named_global_constant(const StringName &name, const Variant &value) {
+  named_global_constants[name] = value;
+}
 
-void JsBradgeScriptLanguage::_remove_named_global_constant(const StringName &) {}
+void JsBradgeScriptLanguage::_remove_named_global_constant(const StringName &name) {
+  named_global_constants.erase(name);
+}
 
 String JsBradgeScriptLanguage::_debug_get_error() const {
   Dictionary error = current_debug_snapshot.get("error", Dictionary());
@@ -325,15 +364,61 @@ TypedArray<Dictionary> JsBradgeScriptLanguage::_debug_get_current_stack_info() {
   return stack_info;
 }
 
-void JsBradgeScriptLanguage::_reload_all_scripts() {}
+void JsBradgeScriptLanguage::_reload_all_scripts() {
+  reload_generation += 1;
+  reload_all_count += 1;
+}
 
-void JsBradgeScriptLanguage::_reload_scripts(const Array &, bool) {}
+void JsBradgeScriptLanguage::_reload_scripts(const Array &scripts, bool soft_reload) {
+  reload_generation += 1;
+  reload_script_count += int64_t(scripts.size());
+  for (int64_t index = 0; index < scripts.size(); index += 1) {
+    Variant value = scripts[index];
+    if (value.get_type() != Variant::OBJECT) {
+      continue;
+    }
+    Ref<Script> script = value;
+    if (script.is_valid()) {
+      script->reload(soft_reload);
+    }
+  }
+}
 
-void JsBradgeScriptLanguage::_reload_tool_script(const Ref<Script> &, bool) {}
+void JsBradgeScriptLanguage::_reload_tool_script(const Ref<Script> &script, bool soft_reload) {
+  reload_generation += 1;
+  reload_tool_script_count += 1;
+  if (script.is_valid()) {
+    script->reload(soft_reload);
+  }
+}
 
-TypedArray<Dictionary> JsBradgeScriptLanguage::_get_public_functions() const { return {}; }
+TypedArray<Dictionary> JsBradgeScriptLanguage::_get_public_functions() const {
+  TypedArray<Dictionary> functions;
+  functions.push_back(make_public_function("make_editor_template", "Script"));
+  functions.push_back(make_public_function("update_debug_snapshot", "void"));
+  functions.push_back(make_public_function("clear_debug_snapshot", "void"));
+  functions.push_back(make_public_function("get_reload_generation", "int"));
+  functions.push_back(make_public_function("get_script_language_status", "Dictionary"));
+  return functions;
+}
 
-Dictionary JsBradgeScriptLanguage::_get_public_constants() const { return {}; }
+Dictionary JsBradgeScriptLanguage::_get_public_constants() const {
+  Dictionary constants;
+  constants["JSBRADGE_SCRIPT_LANGUAGE_VERSION"] = "1";
+  constants["JSBRADGE_SCRIPT_LANGUAGE_NAME"] = "JsBradgeTS";
+  constants["JSBRADGE_SCRIPT_LANGUAGE_EXTENSION"] = "ts";
+  constants["JSBRADGE_SCRIPT_LANGUAGE_SUPPORTS_TS"] = true;
+  constants["JSBRADGE_SCRIPT_LANGUAGE_SUPPORTS_JS"] = true;
+  Array global_keys = global_constants.keys();
+  for (int64_t index = 0; index < global_keys.size(); index += 1) {
+    constants[global_keys[index]] = global_constants[global_keys[index]];
+  }
+  Array named_keys = named_global_constants.keys();
+  for (int64_t index = 0; index < named_keys.size(); index += 1) {
+    constants[named_keys[index]] = named_global_constants[named_keys[index]];
+  }
+  return constants;
+}
 
 TypedArray<Dictionary> JsBradgeScriptLanguage::_get_public_annotations() const {
   TypedArray<Dictionary> annotations;
@@ -430,25 +515,62 @@ void JsBradgeScriptLanguage::_thread_enter() {}
 
 void JsBradgeScriptLanguage::_thread_exit() {}
 
-void JsBradgeScriptLanguage::_profiling_start() {}
-
-void JsBradgeScriptLanguage::_profiling_stop() {}
-
-void JsBradgeScriptLanguage::_profiling_set_save_native_calls(bool) {}
-
-int32_t JsBradgeScriptLanguage::_profiling_get_accumulated_data(ScriptLanguageExtensionProfilingInfo *, int32_t) {
-  return 0;
+void JsBradgeScriptLanguage::_profiling_start() {
+  profiling_enabled = true;
+  profiling_frame_count = 0;
 }
 
-int32_t JsBradgeScriptLanguage::_profiling_get_frame_data(ScriptLanguageExtensionProfilingInfo *, int32_t) {
-  return 0;
+void JsBradgeScriptLanguage::_profiling_stop() {
+  profiling_enabled = false;
 }
 
-void JsBradgeScriptLanguage::_frame() {}
+void JsBradgeScriptLanguage::_profiling_set_save_native_calls(bool enable) {
+  profiling_save_native_calls = enable;
+}
 
-bool JsBradgeScriptLanguage::_handles_global_class_type(const String &) const { return false; }
+int32_t JsBradgeScriptLanguage::_profiling_get_accumulated_data(ScriptLanguageExtensionProfilingInfo *info_array, int32_t info_max) {
+  if (info_array == nullptr || info_max <= 0) {
+    return 0;
+  }
+  info_array[0].signature = StringName("JsBradgeTS::_frame");
+  info_array[0].call_count = uint64_t(profiling_frame_count);
+  info_array[0].total_time = uint64_t(profiling_frame_count);
+  info_array[0].self_time = uint64_t(profiling_frame_count);
+  return 1;
+}
 
-Dictionary JsBradgeScriptLanguage::_get_global_class_name(const String &) const { return {}; }
+int32_t JsBradgeScriptLanguage::_profiling_get_frame_data(ScriptLanguageExtensionProfilingInfo *info_array, int32_t info_max) {
+  if (info_array == nullptr || info_max <= 0) {
+    return 0;
+  }
+  info_array[0].signature = StringName(profiling_save_native_calls ? "JsBradgeTS::_frame:native" : "JsBradgeTS::_frame");
+  info_array[0].call_count = uint64_t(profiling_frame_count);
+  info_array[0].total_time = uint64_t(profiling_frame_count);
+  info_array[0].self_time = uint64_t(profiling_frame_count);
+  return 1;
+}
+
+void JsBradgeScriptLanguage::_frame() {
+  if (profiling_enabled) {
+    profiling_frame_count += 1;
+  }
+}
+
+bool JsBradgeScriptLanguage::_handles_global_class_type(const String &type) const {
+  return type == "JsBradgeScript" || type == "JsBradgeTS";
+}
+
+Dictionary JsBradgeScriptLanguage::_get_global_class_name(const String &path) const {
+  Dictionary result;
+  if (!path.ends_with(".ts") && !path.ends_with(".js")) {
+    return result;
+  }
+  result["name"] = "JsBradgeScript";
+  result["base_type"] = "Node";
+  result["language"] = "JsBradgeTS";
+  result["path"] = path;
+  return result;
+}
 
 JsBradgeScriptLanguage *JsBradgeScriptLanguage::get_singleton() {
   return singleton;

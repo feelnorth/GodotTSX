@@ -80,6 +80,8 @@ public:
   static JsBradgeScriptLanguage *get_or_create_singleton();
   static void delete_singleton();
   Ref<Script> make_editor_template(const String &class_name, const String &base_class_name) const;
+  int64_t get_reload_generation() const;
+  Dictionary get_script_language_status() const;
   void update_debug_snapshot(const Dictionary &snapshot);
   void clear_debug_snapshot();
 
@@ -89,6 +91,15 @@ protected:
 private:
   static JsBradgeScriptLanguage *singleton;
   Dictionary current_debug_snapshot;
+  int64_t reload_generation = 0;
+  int64_t reload_all_count = 0;
+  int64_t reload_script_count = 0;
+  int64_t reload_tool_script_count = 0;
+  bool profiling_enabled = false;
+  bool profiling_save_native_calls = false;
+  int64_t profiling_frame_count = 0;
+  Dictionary global_constants;
+  Dictionary named_global_constants;
 
   Dictionary get_debug_frame(int32_t level) const;
   Dictionary get_debug_variables() const;
