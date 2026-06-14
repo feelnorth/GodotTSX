@@ -478,7 +478,74 @@ E:\project\cocos\workspace\godot\JsBradge\godot-js-bridge-demo\build\douyingame
 - 球稳定朝右侧或错误方向发射。
 - 只能依赖小游戏侧业务 JS 控制篮球。
 
-### 6.5 抖音通过记录
+### 6.5 抖音 runtime observation 导入
+
+本步骤用于闭合最终报告中的 `web-wasm-papi-runtime-evidence` 抖音阻断项。只有从抖音开发者工具或真机运行环境复制到真实 `[JsBradge]` runtime 日志后才能执行通过；不能用静态包校验、截图或旧 fixture 代替。
+
+1. 在抖音开发者工具 Console 中复制包含以下日志的文本，保存为本地文件，例如：
+
+```text
+.generated-checks/manual/douyin-console.txt
+```
+
+必须包含：
+
+```text
+[JsBradge][info][godot-started] ...
+[JsBradge][info][godot-render-diagnostic] ...
+[JsBradge][info][papi-smoke-passed] ...
+```
+
+2. 保存一份画面/截图诊断 JSON，例如：
+
+```text
+.generated-checks/manual/douyin-console-screenshot.json
+```
+
+内容至少需要证明没有接受 fallback：
+
+```json
+{
+  "status": "passed",
+  "report": {
+    "directVisualPresent": true,
+    "godotBasketballScenePresent": true,
+    "markerFallbackAccepted": false,
+    "visualFrameChanged": true
+  }
+}
+```
+
+3. 执行导入命令：
+
+```powershell
+npm.cmd run import:douyin-renderer-runtime-evidence -- --input .generated-checks/manual/douyin-console.txt --manifest godot-js-bridge-demo/build/douyingame/jsbradge.package.json --console-screenshot .generated-checks/manual/douyin-console-screenshot.json --output .generated-checks/manual/douyin-renderer-runtime-evidence.json --check-final
+```
+
+4. 用最终 gate 复核：
+
+```powershell
+$env:DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE = ".generated-checks/manual/douyin-renderer-runtime-evidence.json"
+npm.cmd run test:douyin-renderer-runtime-evidence-final
+Remove-Item Env:\DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE
+```
+
+通过标准：
+
+- 导入命令通过。
+- 最终 gate 通过。
+- 生成的 evidence 中 `papiRuntimeObservation.requiredSmoke.dispatcherBackend` 为 `web-wasm-cpp`。
+- `elapsedMs` 是非负数。
+- `requiredSmoke.op` 为 `papi.node.get`，`target` 为 `BasketballController`，`result` 为 `ok`。
+
+拒收条件：
+
+- 缺少 `papi-smoke-passed`。
+- `markerFallbackAccepted` 不是 `false`。
+- `dispatcherBackend` 不是 `web-wasm-cpp`。
+- 只看到篮球场景但没有 runtime 日志。
+
+### 6.6 抖音通过记录
 
 ```text
 抖音小游戏：通过
@@ -487,6 +554,7 @@ AppID：ttd955afe847317fb202
 是否看到篮球场景：是
 触摸投篮是否正常：是
 Console 是否有阻断错误：否
+runtime observation 是否已导入：否
 备注：
 ```
 
