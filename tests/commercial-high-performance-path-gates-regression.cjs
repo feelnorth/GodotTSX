@@ -33,6 +33,10 @@ const requiredHighPerformanceGates = [
     script: "test:web-minigame-native-runtime-isolation",
     evidence: "小游戏 Web 包不把业务 TS 切回内嵌原生 JS runtime",
   },
+  {
+    script: "test:native-papi-performance-report",
+    evidence: "native-cpp PAPI 性能报告：avgDispatchMs、peakMemory、dispatcherBackend=native-cpp",
+  },
 ];
 
 assert.match(finalGoal, /TS -> Native JS Runtime -> C\+\+ Godot PAPI Dispatcher -> Godot/);

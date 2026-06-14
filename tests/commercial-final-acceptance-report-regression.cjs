@@ -661,6 +661,14 @@ function nativeTargetEvidence(options) {
       osVersion: options.osVersion,
       runner: options.runner,
     },
+    targetLaunch: {
+      command: options.platform === "ios" ? "xcrun" : "/usr/bin/open",
+      args: options.platform === "ios"
+        ? ["devicectl", "device", "process", "launch", "--device", "fixture-ios-device", "com.jsbradge.fixture"]
+        : ["-W", "/tmp/JsBradge.app"],
+      cwd: tmpEvidenceRoot,
+      timeoutMs: options.platform === "ios" ? 120000 : 60000,
+    },
     sourceAudit: {
       schemaVersion: 1,
       collectedBy: "tools/native-target-platform-evidence/collect-evidence.cjs",

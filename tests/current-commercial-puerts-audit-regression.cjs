@@ -28,7 +28,10 @@ for (const required of [
   "V8",
   "QuickJS-ng",
   "JavaScriptCore",
-  "runtime_soak_validation_passed samples=20 dispatch=2000 avgDispatchMs=0.592 peakMemory=146962 dispatcherBackend=native-cpp",
+  "native-cpp PAPI 性能报告：`.generated-checks/native-papi-performance/native-papi-performance-report.json`",
+  "`avgDispatchMs`",
+  "`peakMemory`",
+  "`dispatcherBackend=native-cpp`",
   "runtime_stability_validation_passed dispatcherBackend=native-cpp",
   "native-cpp dispatcher",
   "web-wasm-cpp",
@@ -46,6 +49,7 @@ for (const required of [
 }
 
 assert.doesNotMatch(report, /已经完整最终商业级全平台闭合/);
+assert.doesNotMatch(report, /runtime_soak_validation_passed samples=20 dispatch=2000 avgDispatchMs=0\.592 peakMemory=146962 dispatcherBackend=native-cpp/);
 assert.doesNotMatch(report, /微信\/抖音 Web dispatcher 迁移属于阶段 B/);
 assert.doesNotMatch(report, /小游戏侧重绘篮球|visual demo|默认 visual/);
 

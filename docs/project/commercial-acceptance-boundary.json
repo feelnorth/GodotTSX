@@ -48,6 +48,11 @@
       "report": ".generated-checks/native-runtime-backend-implementation/native-runtime-backend-implementation.json",
       "gate": "test:native-runtime-backend-implementation"
     },
+    "nativePapiPerformance": {
+      "report": ".generated-checks/native-papi-performance/native-papi-performance-report.json",
+      "markdown": ".generated-checks/native-papi-performance/native-papi-performance-report.md",
+      "gate": "test:native-papi-performance-report"
+    },
     "nativeV8TargetEvidence": {
       "template": "docs/project/native-v8-target-evidence-template.json",
       "documentation": "docs/project/native-v8-target-evidence.md",
@@ -159,6 +164,11 @@
       "script": "test:web-minigame-native-runtime-isolation",
       "scope": "小游戏 Web runtime 隔离",
       "evidence": "小游戏 Web 包不把业务 TS 切回内嵌原生 JS runtime；微信/抖音业务 TS 继续走宿主 JSVM。"
+    },
+    {
+      "script": "test:native-papi-performance-report",
+      "scope": "native-cpp PAPI 性能报告",
+      "evidence": "native-cpp PAPI 性能报告：avgDispatchMs、peakMemory、dispatcherBackend=native-cpp；该报告只证明当前平台性能基线，不替代 Puerts 同机对比或 Apple 目标证据。"
     },
     {
       "script": "test:native-v8-target-evidence",
