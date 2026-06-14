@@ -218,9 +218,9 @@ assert.ok(
   appleTargetRunnerNextAction.steps.some(step =>
     step.kind === "manual-evidence" &&
     /--preflight-only/.test(step.description) &&
-    /只检查命令、工作区、环境变量和构建产物路径/.test(step.description)
+    /只检查命令、工作区和环境变量，不要求构建产物已存在/.test(step.description)
   ),
-  "next actions must tell Apple runner operators to run preflight-only before target evidence collection.",
+  "next actions must tell Apple runner operators that preflight does not require generated artifacts to exist.",
 );
 assert.ok(
   appleTargetRunnerNextAction.steps.some(step =>
@@ -299,7 +299,7 @@ assert.match(nextActionsMarkdown, /Apple 目标证据执行器/);
 assert.match(nextActionsMarkdown, /apple-target-evidence-runner\.env\.example/);
 assert.match(nextActionsMarkdown, /npm run generate:commercial-final-apple-target-runner/);
 assert.match(nextActionsMarkdown, /--preflight-only/);
-assert.match(nextActionsMarkdown, /只检查命令、工作区、环境变量和构建产物路径/);
+assert.match(nextActionsMarkdown, /只检查命令、工作区和环境变量，不要求构建产物已存在/);
 assert.match(nextActionsMarkdown, /bash \.generated-checks\/commercial-final-acceptance\/apple-target-evidence-runner\.sh/);
 assert.match(nextActionsMarkdown, /JSBRADGE_MACOS_JSC_TARGET_RUNNER/);
 assert.match(nextActionsMarkdown, /JSBRADGE_MACOS_TARGET_RUNNER/);
@@ -324,7 +324,7 @@ assert.match(nextActionsPowerShell, /npm run test:commercial-final-apple-target-
 assert.match(nextActionsPowerShell, /apple-target-evidence-runner\.sh/);
 assert.match(nextActionsPowerShell, /apple-target-evidence-runner\.env\.example/);
 assert.match(nextActionsPowerShell, /--preflight-only/);
-assert.match(nextActionsPowerShell, /只检查命令、工作区、环境变量和构建产物路径/);
+assert.match(nextActionsPowerShell, /只检查命令、工作区和环境变量，不要求构建产物已存在/);
 assert.match(nextActionsPowerShell, /不能依赖默认 `macos-inspect` 路径冒充目标启动证据/);
 assert.doesNotMatch(nextActionsPowerShell, /no_authorized_android_device/);
 assert.match(nextActionsPowerShell, /npm run doctor:commercial-final-evidence/);
