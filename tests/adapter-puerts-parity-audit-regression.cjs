@@ -45,6 +45,12 @@ function mustNotInclude(text) {
   "iOS/macOS",
   "V8/JSC",
   "QuickJS-ng",
+  "V8 Windows/Android 目标证据已闭合",
+  "JavaScriptCore 仍需 iOS/macOS 目标证据",
+  "NativeJsRuntimeBackend",
+  "JsBradgeScriptLanguage",
+  "web-wasm-cpp",
+  "native-cpp",
 ].forEach(mustInclude);
 
 [
@@ -53,6 +59,10 @@ function mustNotInclude(text) {
   "未对齐，不可接受",
   "wx/tt.onTouch* -> GodotJsBehaviourHost -> context.input",
   "dispatchGodotJsBehaviourEvent(\"wechat.touch_*\")",
+  "V8/JSC 是扩展设计",
+  "不能宣称 V8/JSC 已完成",
+  "未重新编译 Godot 编辑器源码实现完整 ScriptLanguage",
+  "插件 + GDExtension/runtime scaffold + 资源挂载链路",
   "直接调用 `GodotJsBehaviourHost.dispatchEvent({ type: \"wechat.touch_start\" })`",
 ].forEach(mustNotInclude);
 

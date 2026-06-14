@@ -35,6 +35,7 @@ const documents = {
   planningReadme: read("docs/planning/README.md"),
   designReadme: read("docs/design/README.md"),
   readme: read("README.md"),
+  architecture: read("docs/project/architecture.md"),
 };
 
 const mojibakePattern = createVisibleMojibakePattern();
@@ -213,6 +214,11 @@ assert.match(documents.finalCommercialAcceptanceIndex, /JavaScriptCore.*仍需 i
 assert.doesNotMatch(documents.finalCommercialAcceptanceIndex, /已可验收范围/);
 assert.doesNotMatch(documents.finalCommercialAcceptanceIndex, /当前商业基线可以人工验收/);
 assert.doesNotMatch(documents.finalCommercialAcceptanceIndex, /V8\/JSC 已经作为商业可选后端完成/);
+
+assert.match(documents.architecture, /web-wasm-cpp/);
+assert.match(documents.architecture, /native-cpp/);
+assert.match(documents.architecture, /NativeGodotPapiDispatcher/);
+assert.doesNotMatch(documents.architecture, /Godot Web \/ GDScript Dispatcher/);
 
 console.log("Project doc status regression passed.");
 
