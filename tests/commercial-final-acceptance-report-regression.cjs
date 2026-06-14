@@ -31,6 +31,18 @@ assert.equal(
 
 const result = runGenerator();
 assert.equal(result.status, 0, "最终商业验收报告必须能重新生成。");
+const generatorOutput = `${result.stdout}\n${result.stderr}`;
+assert.doesNotMatch(
+  generatorOutput,
+  /Native V8 target evidence report is not closed|final report will include native-v8-target-evidence as a blocker/i,
+  "最终商业验收报告生成器的未闭合提示必须使用中文。",
+);
+const generatorSource = fs.readFileSync(generator, "utf8");
+assert.doesNotMatch(
+  generatorSource,
+  /Unsupported commercial boundary schema version|Final full-platform commercial closure must remain false|Commercial boundary must include sourceEvidence|Missing native export gate script|Native .* must|Web\/WASM .* must|Missing JSON evidence|report generation failed|check failed|target evidence report is not closed|Android V8 staging closes target launch only when/i,
+  "最终商业验收报告生成器的用户可见诊断必须使用中文。",
+);
 
 const report = readJson(reportJsonPath);
 const markdown = fs.readFileSync(path.join(root, reportMarkdownPath), "utf8");
@@ -636,9 +648,11 @@ assert.match(markdown, /TS -> Native JS Runtime -> C\+\+ Godot PAPI Dispatcher -
 assert.match(markdown, /TS -> 宿主 JSVM -> Web\/WASM C\+\+ Dispatcher -> Godot WebGL direct/);
 assert.match(markdown, /native-jsc-target-evidence/);
 assert.match(markdown, /native-target-platform-evidence/);
-assert.match(markdown, /Android V8 staging/);
+assert.match(markdown, /Android V8 装配/);
 assert.match(markdown, new RegExp(`finalTargetLaunchClosed=${nativeV8TargetEvidenceClosed}`));
-assert.match(markdown, /native-v8-target-evidence report/);
+assert.match(markdown, /native-v8-target-evidence 报告/);
+assert.doesNotMatch(markdown, /## Native Runtime Variant Staging/);
+assert.doesNotMatch(markdown, /Android V8 staging closes target launch only when/);
 assert.doesNotMatch(markdown, /target-launch-log and ts-dispatch-smoke remain required/);
 assert.match(markdown, /## 原生 runtime 可复现构建工具链/);
 assert.match(markdown, /test:native-runtime-build-toolchain/);
