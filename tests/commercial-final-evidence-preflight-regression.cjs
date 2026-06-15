@@ -163,10 +163,21 @@ const suggestedReportDir = path.join(tmpRoot, "suggested-report");
 const suggestedDependencyRoot = path.join(tmpRoot, "suggested-dependency-root");
 const suggestedDouyinRuntimeEvidenceFile = path.join(tmpRoot, "suggested-manual", "douyin-renderer-runtime-evidence.json");
 const suggestedV8TargetEvidenceDir = path.join(tmpRoot, "suggested-v8-target-evidence");
+const fakeAdbScript = path.join(tmpRoot, "fake-adb.cjs");
+const fakeAdbCommand = path.join(tmpRoot, "fake-adb.cmd");
 fs.mkdirSync(suggestedReportDir, { recursive: true });
 fs.mkdirSync(suggestedDependencyRoot, { recursive: true });
 fs.mkdirSync(suggestedV8TargetEvidenceDir, { recursive: true });
 fs.mkdirSync(path.join(suggestedV8TargetEvidenceDir, "_intake"), { recursive: true });
+fs.writeFileSync(fakeAdbScript, `
+if (process.argv[2] === "devices") {
+  console.log("List of devices attached\\nemulator-5554\\tdevice\\n");
+  process.exit(0);
+}
+console.error("unsupported fake adb command", process.argv.slice(2).join(" "));
+process.exit(1);
+`, "utf8");
+fs.writeFileSync(fakeAdbCommand, `@echo off\r\n"${process.execPath}" "${fakeAdbScript}" %*\r\n`, "utf8");
 fs.writeFileSync(path.join(suggestedV8TargetEvidenceDir, "windows.json"), "{\"templateOnly\":false}\n", "utf8");
 fs.writeFileSync(path.join(suggestedV8TargetEvidenceDir, "_intake", "evidence-intake-manifest.json"), `${JSON.stringify({
   schemaVersion: 1,
@@ -268,6 +279,7 @@ const suggestedResult = childProcess.spawnSync(process.execPath, [preflight], {
     JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR: "",
     JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR: "",
     JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR: "",
+    ADB_BIN: fakeAdbCommand,
     JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_PREFLIGHT_REPORT_DIR: suggestedReportDir,
   },
 });
@@ -331,12 +343,16 @@ assert.equal(missingV8Input.suggestedDoctor.targetEvidence.androidApk.exists, tr
 assert.equal(missingV8Input.suggestedDoctor.targetEvidence.windowsRuntimeArtifact.exists, false);
 assert.deepEqual(missingV8Input.suggestedDoctor.targetEvidence.authorizedAndroidDevices, []);
 assert.equal(missingV8Input.suggestedDoctor.targetEvidence.adbDeviceState.status, "no-devices");
+assert.equal(missingV8Input.suggestedDoctor.targetEvidence.liveAdbDeviceState.status, "authorized");
+assert.deepEqual(missingV8Input.suggestedDoctor.targetEvidence.liveAdbDeviceState.authorizedDevices, ["emulator-5554"]);
 assert.equal(missingV8Input.suggestedDoctor.targetEvidence.androidDeviceDiagnostics.reason, "android_v8_target_requires_real_arm64_device");
 assert.equal(missingV8Input.suggestedDoctor.targetEvidence.androidDeviceDiagnostics.deviceAbi.primaryAbi, "x86_64");
 assert.equal(missingV8Input.suggestedDoctor.targetEvidence.androidDeviceDiagnostics.deviceAbi.nativeBridge, "libnb.so");
 assert.match(suggestedOutput, /android\.json/);
 assert.match(suggestedOutput, /投递目录状态/);
-assert.match(suggestedOutput, /ADB 状态=no-devices/);
+assert.match(suggestedOutput, /ADB 缓存状态=no-devices/);
+assert.match(suggestedOutput, /当前 ADB 状态=authorized/);
+assert.match(suggestedOutput, /当前授权 Android 设备=emulator-5554/);
 assert.match(suggestedOutput, /ADB 建议=连接 Android 设备/);
 assert.match(suggestedOutput, /授权 Android 设备/);
 assert.match(suggestedOutput, /Android V8 ABI=android_v8_target_requires_real_arm64_device/);
@@ -347,7 +363,9 @@ assert.match(suggestedMarkdown, /建议值/);
 assert.match(suggestedMarkdown, /doctor:commercial-final-evidence/);
 assert.match(suggestedMarkdown, /android\.json/);
 assert.match(suggestedMarkdown, /投递目录状态/);
-assert.match(suggestedMarkdown, /ADB 状态=no-devices/);
+assert.match(suggestedMarkdown, /ADB 缓存状态=no-devices/);
+assert.match(suggestedMarkdown, /当前 ADB 状态=authorized/);
+assert.match(suggestedMarkdown, /当前授权 Android 设备=emulator-5554/);
 assert.match(suggestedMarkdown, /授权 Android 设备/);
 assert.match(suggestedMarkdown, /Android V8 ABI=android_v8_target_requires_real_arm64_device/);
 assert.match(suggestedMarkdown, /primaryAbi=x86_64/);

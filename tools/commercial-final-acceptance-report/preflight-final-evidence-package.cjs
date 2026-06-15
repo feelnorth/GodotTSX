@@ -338,9 +338,15 @@ function createTargetDoctorSummary(kind, targetEvidence, missingPattern) {
   if (!targetEvidence) {
     return null;
   }
+  const summarizedTargetEvidence = kind === "v8-target-evidence"
+    ? {
+      ...targetEvidence,
+      liveAdbDeviceState: inspectLiveAdbDeviceState(),
+    }
+    : targetEvidence;
   return {
     kind,
-    targetEvidence,
+    targetEvidence: summarizedTargetEvidence,
     missingExternalEvidence: filterMissingExternalEvidence(missingPattern),
   };
 }
@@ -367,6 +373,98 @@ function readTextFileIfSmall(filePath, maxBytes) {
     return null;
   }
   return fs.readFileSync(filePath, "utf8");
+}
+
+function inspectLiveAdbDeviceState() {
+  const adb = process.env.ADB_BIN || "adb";
+  const result = childProcess.spawnSync(adb, ["devices"], {
+    cwd: root,
+    encoding: "utf8",
+    timeout: 10000,
+    shell: process.platform === "win32" && /\.(cmd|bat)$/i.test(adb),
+    windowsHide: true,
+  });
+  return summarizeAdbDeviceState({
+    ok: !result.error && result.status === 0,
+    stdout: result.stdout || "",
+    stderr: result.stderr || "",
+    error: result.error ? result.error.message || String(result.error) : "",
+    command: adb,
+  });
+}
+
+function summarizeAdbDeviceState({ ok, stdout, stderr, error, command }) {
+  if (!ok) {
+    return {
+      adbAvailable: false,
+      command,
+      status: "adb-unavailable",
+      authorizedDevices: [],
+      unauthorizedDevices: [],
+      offlineDevices: [],
+      otherDevices: [],
+      rawOutput: stdout,
+      error: error || stderr,
+      recommendation: "未能执行 adb devices；请确认 ADB 已安装并可通过 ADB_BIN 指定。",
+    };
+  }
+  const devices = parseAdbDevices(stdout);
+  const authorizedDevices = devices.filter(device => device.state === "device").map(device => device.serial);
+  const unauthorizedDevices = devices.filter(device => device.state === "unauthorized").map(device => device.serial);
+  const offlineDevices = devices.filter(device => device.state === "offline").map(device => device.serial);
+  const otherDevices = devices.filter(device => !["device", "unauthorized", "offline"].includes(device.state)).map(device => `${device.serial}:${device.state}`);
+  let status = "no-devices";
+  if (authorizedDevices.length > 0) {
+    status = "authorized";
+  } else if (unauthorizedDevices.length > 0) {
+    status = "unauthorized";
+  } else if (offlineDevices.length > 0) {
+    status = "offline";
+  } else if (otherDevices.length > 0) {
+    status = "other-state";
+  }
+  return {
+    adbAvailable: true,
+    command,
+    status,
+    authorizedDevices,
+    unauthorizedDevices,
+    offlineDevices,
+    otherDevices,
+    rawOutput: stdout,
+    error: stderr,
+    recommendation: createAdbRecommendation(status),
+  };
+}
+
+function parseAdbDevices(stdout) {
+  return String(stdout || "")
+    .split(/\r?\n/)
+    .map(line => line.trim())
+    .filter(line => line && !/^List of devices attached/i.test(line))
+    .map(line => {
+      const parts = line.split(/\s+/);
+      return {
+        serial: parts[0] || "",
+        state: parts[1] || "",
+      };
+    })
+    .filter(device => device.serial && device.state);
+}
+
+function createAdbRecommendation(status) {
+  switch (status) {
+    case "authorized":
+      return "已检测到授权 Android 设备；仍需满足 ro.product.cpu.abi=arm64-v8a 且 ro.dalvik.vm.native.bridge 为空。";
+    case "unauthorized":
+      return "Android 设备未授权；请在设备上允许 USB 调试后重新采集。";
+    case "offline":
+      return "Android 设备处于 offline；请重新插拔设备、重启 adb server 或确认设备调试状态后重新采集。";
+    case "other-state":
+      return "Android 设备处于非标准状态；请确认 ADB 状态后重新采集。";
+    default:
+      return "连接真实 Android arm64-v8a 设备，开启 USB 调试并授权后重新采集。";
+  }
 }
 
 function quoteCommandArg(value) {
@@ -584,14 +682,20 @@ function formatSuggestedDoctor(doctor) {
     const evidence = doctor.targetEvidence || {};
     const androidDeviceDiagnostics = evidence.androidDeviceDiagnostics || null;
     const androidDeviceAbi = androidDeviceDiagnostics?.deviceAbi || {};
+    const liveAdbDeviceState = evidence.liveAdbDeviceState || null;
     const parts = [
       `Windows runtime=${formatExists(evidence.windowsRuntimeArtifact)}`,
       `Android runtime=${formatExists(evidence.androidRuntimeArtifact)}`,
       `Android APK=${formatExists(evidence.androidApk)}`,
       `授权 Android 设备=${formatList(evidence.authorizedAndroidDevices)}`,
-      `ADB 状态=${evidence.adbDeviceState?.status || "-"}`,
+      `ADB 缓存状态=${evidence.adbDeviceState?.status || "-"}`,
       `ADB 建议=${evidence.adbDeviceState?.recommendation || "-"}`,
     ];
+    if (liveAdbDeviceState) {
+      parts.push(`当前 ADB 状态=${liveAdbDeviceState.status || "-"}`);
+      parts.push(`当前授权 Android 设备=${formatList(liveAdbDeviceState.authorizedDevices)}`);
+      parts.push(`当前 ADB 建议=${liveAdbDeviceState.recommendation || "-"}`);
+    }
     if (androidDeviceDiagnostics) {
       parts.push(`Android V8 ABI=${androidDeviceDiagnostics.reason || (androidDeviceDiagnostics.ok === false ? "blocked" : "ok")}`);
       parts.push(`requiredPrimaryAbi=${androidDeviceDiagnostics.requiredPrimaryAbi || "arm64-v8a"}`);
