@@ -95,6 +95,14 @@ function createManifest(finalReport, currentHead, generatedAt) {
       "papiDispatchSmoke.result=ok",
       "apkRuntimeEntry.matchesRuntimeArtifact=true",
     ],
+    targetExecutionCommands: [
+      "npm run collect:native-v8-windows-target-evidence",
+      "npm run collect:native-v8-android-device-evidence",
+      "npm run collect:native-v8-target-evidence",
+      "npm run validate:native-v8-target-evidence-closed",
+      "npm run validate:commercial-final-evidence-package",
+      "npm run validate:commercial-final-closure",
+    ],
     runOrder: [
       {
         step: 1,
@@ -121,6 +129,18 @@ function createManifest(finalReport, currentHead, generatedAt) {
       purpose: "android-v8-target-evidence-return-and-windows-revalidation",
       requiredReturnedDirectories: [
         ".generated-checks/native-v8-target-evidence/input",
+      ],
+      requiredReturnedFiles: [
+        ".generated-checks/native-v8-target-evidence/input/windows.json",
+        ".generated-checks/native-v8-target-evidence/input/android.json",
+        ".generated-checks/native-v8-target-evidence/input/logs/windows-v8-startup.log",
+        ".generated-checks/native-v8-target-evidence/input/logs/windows-v8-godot.log",
+        ".generated-checks/native-v8-target-evidence/input/logs/android-v8-startup.log",
+      ],
+      optionalDiagnosticFiles: [
+        ".generated-checks/native-v8-target-evidence/input/_diagnostics/android-device-diagnostics.json",
+        ".generated-checks/native-v8-target-evidence/input/_diagnostics/android-v8-device-abi-diagnostics.json",
+        ".generated-checks/native-v8-target-evidence/input/_diagnostics/android-storage-diagnostics.json",
       ],
       requiredWindowsRevalidationCommands: [
         "npm run validate:native-v8-target-evidence",
@@ -261,11 +281,19 @@ function renderReadme(manifest) {
     "",
     ...manifest.runOrder.map(item => `${item.step}. \`${item.command}\`：${item.purpose}`),
     "",
+    "## 目标环境内部命令",
+    "",
+    ...manifest.targetExecutionCommands.map(command => `- \`${command}\``),
+    "",
     "## 证据回传与 Windows 复验",
     "",
     `- 回传证据必须绑定 sourceCommit：\`${manifest.returnInstructions.sourceCommitMustMatch}\``,
     "- Android V8 目标环境执行完成后，必须把下列目录原样带回 Windows 工作区对应路径：",
     ...manifest.returnInstructions.requiredReturnedDirectories.map(directory => `  - \`${directory}\``),
+    "- 必须带回的闭合证据文件：",
+    ...manifest.returnInstructions.requiredReturnedFiles.map(file => `  - \`${file}\``),
+    "- 可选诊断文件用于解释失败原因，不能替代闭合证据：",
+    ...manifest.returnInstructions.optionalDiagnosticFiles.map(file => `  - \`${file}\``),
     "- 回填后必须在 Windows 工作区按顺序执行：",
     ...manifest.returnInstructions.requiredWindowsRevalidationCommands.map(command => `  - \`${command}\``),
     "- 只有最终闭合门禁通过且最终报告显示 `finalFullPlatformCommercialClosed=true`、`finalBlockers=[]` 后，才允许通知最终验收。",

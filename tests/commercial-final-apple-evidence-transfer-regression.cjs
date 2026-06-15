@@ -111,6 +111,22 @@ assert.deepEqual(
       ".generated-checks/native-jsc-target-evidence/input",
       ".generated-checks/native-target-platform-evidence/input",
     ],
+    requiredReturnedFiles: [
+      ".generated-checks/native-jsc-target-evidence/input/ios.json",
+      ".generated-checks/native-jsc-target-evidence/input/macos.json",
+      ".generated-checks/native-jsc-target-evidence/input/logs/ios-jsc-startup.log",
+      ".generated-checks/native-jsc-target-evidence/input/logs/macos-jsc-startup.log",
+      ".generated-checks/native-target-platform-evidence/input/ios.json",
+      ".generated-checks/native-target-platform-evidence/input/macos.json",
+      ".generated-checks/native-target-platform-evidence/input/logs/ios-startup.log",
+      ".generated-checks/native-target-platform-evidence/input/logs/macos-startup.log",
+    ],
+    optionalDiagnosticFiles: [
+      ".generated-checks/native-jsc-target-evidence/input/_diagnostics/ios-jsc-target-diagnostics.json",
+      ".generated-checks/native-jsc-target-evidence/input/_diagnostics/macos-jsc-target-diagnostics.json",
+      ".generated-checks/native-target-platform-evidence/input/_diagnostics/ios-target-diagnostics.json",
+      ".generated-checks/native-target-platform-evidence/input/_diagnostics/macos-target-diagnostics.json",
+    ],
     requiredWindowsRevalidationCommands: [
       "npm run validate:native-jsc-target-evidence",
       "npm run validate:native-target-platform-evidence",
@@ -122,6 +138,26 @@ assert.deepEqual(
     finalClaimAllowedOnlyAfterClosureGate: true,
   },
   "Apple 交接包必须结构化声明 Apple 侧证据回传目录和 Windows 侧复验命令。",
+);
+assert.deepEqual(
+  manifest.targetExecutionCommands,
+  [
+    "npm run test:godot-ios-jsc-export",
+    "npm run test:godot-macos-jsc-export",
+    "npm run collect:native-jsc-ios-target-evidence",
+    "npm run collect:native-jsc-macos-target-evidence",
+    "npm run collect:native-jsc-target-evidence",
+    "npm run validate:native-jsc-target-evidence-closed",
+    "npm run test:godot-ios-embedded-export",
+    "npm run test:godot-macos-embedded-export",
+    "npm run collect:native-target-ios-evidence",
+    "npm run collect:native-target-macos-evidence",
+    "npm run collect:native-target-platform-evidence",
+    "npm run validate:native-target-platform-evidence-closed",
+    "npm run validate:commercial-final-evidence-package",
+    "npm run validate:commercial-final-closure",
+  ],
+  "Apple 交接包必须结构化声明目标环境内部命令顺序。",
 );
 
 const requiredFiles = [
@@ -161,6 +197,12 @@ assert.match(readme, /native-jsc-target-evidence/);
 assert.match(readme, /native-target-platform-evidence/);
 assert.match(readme, /\.generated-checks\/native-jsc-target-evidence\/input/);
 assert.match(readme, /\.generated-checks\/native-target-platform-evidence\/input/);
+assert.match(readme, /\.generated-checks\/native-jsc-target-evidence\/input\/ios\.json/);
+assert.match(readme, /\.generated-checks\/native-jsc-target-evidence\/input\/macos\.json/);
+assert.match(readme, /\.generated-checks\/native-target-platform-evidence\/input\/ios\.json/);
+assert.match(readme, /\.generated-checks\/native-target-platform-evidence\/input\/macos\.json/);
+assert.match(readme, /collect:native-jsc-ios-target-evidence/);
+assert.match(readme, /collect:native-target-macos-evidence/);
 assert.match(readme, /validate:native-jsc-target-evidence/);
 assert.match(readme, /validate:native-target-platform-evidence/);
 assert.match(readme, /validate:commercial-final-closure/);

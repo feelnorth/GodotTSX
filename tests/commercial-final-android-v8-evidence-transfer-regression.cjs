@@ -109,6 +109,18 @@ assert.deepEqual(
     requiredReturnedDirectories: [
       ".generated-checks/native-v8-target-evidence/input",
     ],
+    requiredReturnedFiles: [
+      ".generated-checks/native-v8-target-evidence/input/windows.json",
+      ".generated-checks/native-v8-target-evidence/input/android.json",
+      ".generated-checks/native-v8-target-evidence/input/logs/windows-v8-startup.log",
+      ".generated-checks/native-v8-target-evidence/input/logs/windows-v8-godot.log",
+      ".generated-checks/native-v8-target-evidence/input/logs/android-v8-startup.log",
+    ],
+    optionalDiagnosticFiles: [
+      ".generated-checks/native-v8-target-evidence/input/_diagnostics/android-device-diagnostics.json",
+      ".generated-checks/native-v8-target-evidence/input/_diagnostics/android-v8-device-abi-diagnostics.json",
+      ".generated-checks/native-v8-target-evidence/input/_diagnostics/android-storage-diagnostics.json",
+    ],
     requiredWindowsRevalidationCommands: [
       "npm run validate:native-v8-target-evidence",
       "npm run validate:commercial-final-evidence-package",
@@ -119,6 +131,18 @@ assert.deepEqual(
     finalClaimAllowedOnlyAfterClosureGate: true,
   },
   "Android V8 交接包必须结构化声明证据回传目录和 Windows 侧复验命令。",
+);
+assert.deepEqual(
+  manifest.targetExecutionCommands,
+  [
+    "npm run collect:native-v8-windows-target-evidence",
+    "npm run collect:native-v8-android-device-evidence",
+    "npm run collect:native-v8-target-evidence",
+    "npm run validate:native-v8-target-evidence-closed",
+    "npm run validate:commercial-final-evidence-package",
+    "npm run validate:commercial-final-closure",
+  ],
+  "Android V8 交接包必须结构化声明目标环境内部命令顺序。",
 );
 assert.ok(
   manifest.runOrder.some(item => item.command === ". .\\android-v8-target-evidence-runner.env.example.ps1"),
@@ -170,6 +194,10 @@ assert.match(readme, /libnb\.so/);
 assert.match(readme, /android-v8-target-evidence-runner\.ps1 -PreflightOnly/);
 assert.match(readme, /android-v8-target-evidence-runner\.ps1/);
 assert.match(readme, /\.generated-checks\/native-v8-target-evidence\/input/);
+assert.match(readme, /\.generated-checks\/native-v8-target-evidence\/input\/windows\.json/);
+assert.match(readme, /\.generated-checks\/native-v8-target-evidence\/input\/android\.json/);
+assert.match(readme, /\.generated-checks\/native-v8-target-evidence\/input\/logs\/android-v8-startup\.log/);
+assert.match(readme, /collect:native-v8-android-device-evidence/);
 assert.match(readme, /validate:native-v8-target-evidence/);
 assert.match(readme, /validate:commercial-final-closure/);
 assert.match(readme, /test:commercial-final-current-state/);
