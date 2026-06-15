@@ -608,6 +608,7 @@ function createEvidenceIntakeScaffold(suggestedEnvironment) {
       ],
       commands: [
         "npm run test:wechat-devtools-runtime-log",
+        `npm run collect:douyin-renderer-runtime-evidence -- --project godot-js-bridge-demo/build/douyingame --manifest godot-js-bridge-demo/build/douyingame/jsbradge.package.json --console-output ${quoteCommandArg(path.join(path.dirname(suggestedEnvironment.DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE), "douyin-console.txt"))} --console-screenshot ${quoteCommandArg(path.join(path.dirname(suggestedEnvironment.DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE), "douyin-console-screenshot.json"))} --output ${quoteCommandArg(suggestedEnvironment.DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE)} --check-final`,
         `npm run import:douyin-renderer-runtime-evidence -- --input ${quoteCommandArg(path.join(path.dirname(suggestedEnvironment.DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE), "douyin-console.txt"))} --manifest godot-js-bridge-demo/build/douyingame/jsbradge.package.json --console-screenshot ${quoteCommandArg(path.join(path.dirname(suggestedEnvironment.DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE), "douyin-console-screenshot.json"))} --output ${quoteCommandArg(suggestedEnvironment.DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE)} --check-final`,
         "npm run test:douyin-renderer-runtime-evidence-final",
         "npm run test:web-wasm-papi-performance-report",
@@ -851,6 +852,7 @@ function createWebWasmRuntimeEvidenceNextActionGroup(report) {
   const evidenceDir = evidenceFile ? path.dirname(evidenceFile) : path.join(evidenceIntakeRoot(), "manual");
   const douyinConsolePath = path.join(evidenceDir, "douyin-console.txt");
   const douyinScreenshotPath = path.join(evidenceDir, "douyin-console-screenshot.json");
+  const collectCommand = `npm run collect:douyin-renderer-runtime-evidence -- --project godot-js-bridge-demo/build/douyingame --manifest godot-js-bridge-demo/build/douyingame/jsbradge.package.json --console-output ${quoteCommandArg(douyinConsolePath)} --console-screenshot ${quoteCommandArg(douyinScreenshotPath)} --output ${quoteCommandArg(evidenceFile)} --check-final`;
   const importCommand = `npm run import:douyin-renderer-runtime-evidence -- --input ${quoteCommandArg(douyinConsolePath)} --manifest godot-js-bridge-demo/build/douyingame/jsbradge.package.json --console-screenshot ${quoteCommandArg(douyinScreenshotPath)} --output ${quoteCommandArg(evidenceFile)} --check-final`;
   return {
     id: "web-wasm-papi-runtime-evidence",
@@ -865,6 +867,7 @@ function createWebWasmRuntimeEvidenceNextActionGroup(report) {
     ] : [
       createSetEnvStep("DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE", evidenceFile, "指向导入后的抖音 renderer runtime evidence JSON。"),
       createPrepareDirectoryStep(evidenceDir, "准备抖音 runtime evidence 手工投递目录。"),
+      createRunCommandStep(collectCommand, "优先通过官方 tt-minigame-ide-cli 打开抖音小游戏包，并通过 DevTools Protocol 采集真实 [JsBradge] console 后导入 evidence。"),
       createManualEvidenceStep("从抖音开发者工具或真机 console 导出 douyin-console.txt；必须包含 runtime-observed papi-smoke-passed、dispatcherBackend=web-wasm-cpp、papi.node.get、BasketballController 和 elapsedMs>=0。"),
       createManualEvidenceStep("保存 douyin-console-screenshot.json；视觉截图只能作为辅助证据，不能替代包含 papi-smoke-passed 的真实 runtime 日志。"),
       createRunCommandStep(importCommand, "导入抖音真实 runtime 日志并启用 --check-final，拒绝静态包检查、截图、fixture 或旧日志冒充。"),

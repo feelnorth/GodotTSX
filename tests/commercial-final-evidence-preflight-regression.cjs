@@ -322,9 +322,11 @@ assert.equal(missingDouyinInput.suggestedDoctor.consoleLog.path, path.join(path.
 assert.equal(missingDouyinInput.suggestedDoctor.consoleLog.exists, false);
 assert.match(suggestedOutput, /抖音 runtime 证据=missing-douyin-runtime-evidence/);
 assert.match(suggestedOutput, /真实 console=douyin-console\.txt 缺失/);
+assert.match(suggestedOutput, /collect:douyin-renderer-runtime-evidence/);
 assert.match(suggestedOutput, /静态包 instrumentation 不能替代 runtime observation/);
 assert.match(suggestedMarkdown, /抖音 runtime 证据=missing-douyin-runtime-evidence/);
 assert.match(suggestedMarkdown, /真实 console=douyin-console\.txt 缺失/);
+assert.match(suggestedMarkdown, /collect:douyin-renderer-runtime-evidence/);
 assert.match(suggestedMarkdown, /静态包 instrumentation 不能替代 runtime observation/);
 const missingV8Input = suggestedReport.groups
   .find(group => group.id === "native-v8-target-evidence")

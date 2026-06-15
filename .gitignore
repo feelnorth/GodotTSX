@@ -5,6 +5,7 @@
 .generated-checks/
 node_modules/
 .npm-cache/
+log/
 __pycache__/
 *.pyc
 js-core/generated/godot.full.generated.ts

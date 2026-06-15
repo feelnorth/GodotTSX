@@ -57,9 +57,14 @@ function createDouyinDevToolsOpenCommand({ executablePath, projectPath }) {
   if (!projectPath) {
     throw new Error("Douyin DevTools projectPath is required.");
   }
+  const projectOpenUrl = `bytedanceide:?path=${encodeURIComponent(path.resolve(projectPath))}&project-type=microgame`;
   return {
     file: executablePath,
-    args: [projectPath],
+    args: [
+      "--open-url",
+      "--",
+      projectOpenUrl,
+    ],
   };
 }
 

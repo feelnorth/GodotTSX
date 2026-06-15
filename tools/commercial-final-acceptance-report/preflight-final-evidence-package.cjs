@@ -293,8 +293,9 @@ function createDouyinRuntimeDoctorSummary() {
       containsPapiSmokeCode: typeof gameJsText === "string" && gameJsText.includes("papi-smoke-passed"),
       note: "静态包 instrumentation 不能替代 runtime observation",
     },
+    collectCommand: `npm run collect:douyin-renderer-runtime-evidence -- --project godot-js-bridge-demo/build/douyingame --manifest godot-js-bridge-demo/build/douyingame/jsbradge.package.json --console-output ${quoteCommandArg(consoleLogPath)} --console-screenshot ${quoteCommandArg(consoleScreenshotPath)} --output ${quoteCommandArg(resolvedEvidencePath)} --check-final`,
     importCommand: `npm run import:douyin-renderer-runtime-evidence -- --input ${quoteCommandArg(consoleLogPath)} --manifest godot-js-bridge-demo/build/douyingame/jsbradge.package.json --console-screenshot ${quoteCommandArg(consoleScreenshotPath)} --output ${quoteCommandArg(resolvedEvidencePath)} --check-final`,
-    nextAction: "从抖音开发者工具或真机 console 导出真实运行日志 douyin-console.txt；日志必须包含 runtime-observed papi-smoke-passed 后再导入。",
+    nextAction: "优先使用 collect:douyin-renderer-runtime-evidence 通过官方 tt-minigame-ide-cli + CDP 采集真实运行日志；若 IDE 环境无法自动采集，再从抖音开发者工具或真机 console 导出 douyin-console.txt 后导入。",
   };
 }
 
@@ -675,6 +676,7 @@ function formatSuggestedDoctor(doctor) {
       `requiredFinalLog=${doctor.requiredFinalLog || "papi-smoke-passed"}`,
       `静态包 instrumentation=${doctor.staticInstrumentation?.containsPapiSmokeCode ? "存在" : "未确认"}`,
       doctor.staticInstrumentation?.note || "静态包 instrumentation 不能替代 runtime observation",
+      `采集命令=${doctor.collectCommand || "-"}`,
       `导入命令=${doctor.importCommand || "-"}`,
     ].join("；");
   }

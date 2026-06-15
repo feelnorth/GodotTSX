@@ -30,7 +30,11 @@ const command = createDouyinDevToolsOpenCommand({
   projectPath: "E:\\project\\demo\\build\\douyingame",
 });
 assert.equal(command.file, exePath);
-assert.deepEqual(command.args, ["E:\\project\\demo\\build\\douyingame"]);
+assert.equal(command.args[0], "--open-url");
+assert.equal(command.args[1], "--");
+assert.match(command.args[2], /^bytedanceide:\?/);
+assert.match(command.args[2], /project-type=microgame/);
+assert.match(decodeURIComponent(command.args[2]), /E:\\project\\demo\\build\\douyingame/);
 
 assert.throws(
   () => resolveDouyinDevTools({ DOUYIN_DEVTOOLS_ROOT: path.join(tempRoot, "missing") }),
