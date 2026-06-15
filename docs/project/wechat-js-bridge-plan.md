@@ -1,4 +1,4 @@
-# Godot 微信小游戏 JS Binding 商业化计划
+﻿# Godot 微信小游戏 JS Binding 商业化计划
 
 ## 最终目标
 

@@ -1,4 +1,4 @@
-# 原生 JS Runtime 后端扩展契约
+﻿# 原生 JS Runtime 后端扩展契约
 
 本文定义 Godot 编辑器、Windows、Android、iOS、macOS 原生 JS Runtime 后端的商业接入规则。小游戏平台不内嵌 JS 引擎：微信使用 `wechat-jsvm`，抖音使用 `douyin-jsvm`。
 

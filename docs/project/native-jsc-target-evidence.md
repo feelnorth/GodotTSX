@@ -1,4 +1,4 @@
-# JavaScriptCore 目标运行证据
+﻿# JavaScriptCore 目标运行证据
 
 该证据包用于闭合 iOS/macOS 使用内嵌 JavaScriptCore 运行 TS 游戏逻辑的商业验收边界。它不是静态导出检查，必须来自目标设备或目标机器启动日志。
 

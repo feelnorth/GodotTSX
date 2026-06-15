@@ -1,4 +1,4 @@
-# 商业 TS Authoring 指南
+﻿# 商业 TS Authoring 指南
 
 本文说明如何在 Godot 工程中用 `.ts/.js` 作为原生 `Script` 资源开发商业游戏逻辑。小游戏平台侧只承载宿主能力、资源加载、输入转发和平台适配；游戏业务逻辑必须保留在 TypeScript 侧，避免把商业规则散落到微信、抖音或 GDScript 宿主代码里。
 

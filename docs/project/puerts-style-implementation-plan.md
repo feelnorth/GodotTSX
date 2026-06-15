@@ -1,4 +1,4 @@
----
+﻿---
 name: godot-commercial-bridge-implementation-plan
 title: "Godot 商业桥接实施计划"
 tags: ["project", "plan", "puerts", "godot", "wechat-minigame", "commercial"]

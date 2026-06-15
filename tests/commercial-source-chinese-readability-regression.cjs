@@ -20,6 +20,7 @@ assert.match(
 );
 
 const checkedFiles = [
+    ...listProjectMarkdownDocs(),
     "docs/project/tech-stack.md",
     "docs/project/architecture.md",
     "docs/project/current-commercial-puerts-audit-report.md",
@@ -96,6 +97,7 @@ for (const relativePath of requiredGeneratedCommercialAcceptanceFiles) {
 }
 
 const windowsDefaultReadableFiles = [
+    ...listProjectMarkdownDocs(),
     "docs/project/tech-stack.md",
     "docs/project/architecture.md",
     "docs/project/current-commercial-puerts-audit-report.md",
@@ -317,6 +319,12 @@ function listTestSources() {
     return fs.readdirSync(path.join(root, "tests"))
         .filter(name => name.endsWith(".cjs"))
         .map(name => `tests/${name}`);
+}
+
+function listProjectMarkdownDocs() {
+    return fs.readdirSync(path.join(root, "docs", "project"))
+        .filter(name => name.endsWith(".md"))
+        .map(name => `docs/project/${name}`);
 }
 
 function escapeRegExp(value) {

@@ -1,4 +1,4 @@
-# Godot 编辑器 TS Host API 矩阵
+﻿# Godot 编辑器 TS Host API 矩阵
 
 ## 第一阶段商业 API 面
 

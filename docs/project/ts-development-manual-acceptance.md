@@ -1,4 +1,4 @@
-# TS 开发链路人工验收文档
+﻿# TS 开发链路人工验收文档
 
 本文档用于人工验收 JsBradge 的 TS 开发链路。验收目标是确认同一套 TS 源码与 bundle manifest 可以进入 Godot 编辑器、Windows、Android、微信小游戏和抖音小游戏链路；iOS/macOS 因目标设备或 runner 条件限制，暂不纳入当前闭合结论。
 

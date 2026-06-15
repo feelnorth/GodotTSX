@@ -1,4 +1,4 @@
-# 当前商业基线证据复核手册（不含 iOS/macOS）
+﻿# 当前商业基线证据复核手册（不含 iOS/macOS）
 
 > 本文档用于人工逐项复核当前 JsBradge 商业基线证据。复核范围明确排除 iOS/macOS。
 > 当前商业基线证据复核结论：Godot 编辑器、微信、抖音、Windows、Android 当前默认 QuickJS-ng / 小游戏 JSVM 链路可复核。

@@ -1,4 +1,4 @@
-# 小游戏跨平台商业矩阵
+﻿# 小游戏跨平台商业矩阵
 
 > 本文档由 `tools/mini-game-platform-matrix/generate-mini-game-platform-matrix.cjs` 生成。
 

@@ -1,4 +1,4 @@
-# 最终商业验收索引
+﻿# 最终商业验收索引
 
 > 本文档由 `tools/commercial-acceptance-index/generate-commercial-acceptance-index.cjs` 生成。
 > 权威数据源：`docs/project/commercial-acceptance-boundary.json`。

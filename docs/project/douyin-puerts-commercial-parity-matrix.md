@@ -1,4 +1,4 @@
-# 抖音 Puerts-like 商业级能力矩阵
+﻿# 抖音 Puerts-like 商业级能力矩阵
 
 > 本文档由 `tools/douyin-puerts-parity/generate-douyin-puerts-parity.cjs` 生成。不要手工改矩阵内容；如需调整分类，修改生成器中的显式能力组。
 

@@ -1,4 +1,4 @@
-# Puerts 商业级差距矩阵
+﻿# Puerts 商业级差距矩阵
 
 > 本文档由 `tools/puerts-commercial-gap/generate-puerts-commercial-gap.cjs` 生成。不要手工改矩阵内容；如需调整分类，修改脚本中的显式分类表。
 

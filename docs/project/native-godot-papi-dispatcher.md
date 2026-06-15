@@ -1,4 +1,4 @@
-# 原生 Godot PAPI 分发器
+﻿# 原生 Godot PAPI 分发器
 
 ## 当前阶段
 

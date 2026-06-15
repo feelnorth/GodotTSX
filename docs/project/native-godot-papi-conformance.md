@@ -1,4 +1,4 @@
-# 原生 Godot PAPI 一致性门禁
+﻿# 原生 Godot PAPI 一致性门禁
 
 本门禁用于确保 `native-cpp` dispatcher 与 `gd-reference` dispatcher 对同一批 `papi.*` 语义保持一致。
 
