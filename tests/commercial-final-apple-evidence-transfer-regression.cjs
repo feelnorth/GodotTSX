@@ -13,6 +13,13 @@ const root = path.resolve(__dirname, "..");
 const packageJson = readJson("package.json");
 const generator = path.join(root, "tools", "commercial-final-acceptance-report", "generate-apple-target-evidence-transfer.cjs");
 const runbookPath = path.join(root, "docs", "project", "commercial-final-evidence-runbook.md");
+const defaultTransferManifestPath = path.join(
+  root,
+  ".generated-checks",
+  "commercial-final-acceptance",
+  "apple-target-evidence-transfer",
+  "apple-target-evidence-transfer-manifest.json",
+);
 const currentHead = gitHead();
 const outputDir = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-apple-evidence-transfer-"));
 const mojibakePattern = createVisibleMojibakePattern();
@@ -171,6 +178,12 @@ assert.match(runbook, /\.generated-checks\/native-jsc-target-evidence\/input/);
 assert.match(runbook, /\.generated-checks\/native-target-platform-evidence\/input/);
 assert.match(runbook, /validate:native-jsc-target-evidence/);
 assert.match(runbook, /validate:native-target-platform-evidence/);
+
+assert.ok(fs.existsSync(defaultTransferManifestPath), "默认 Apple 目标证据交接包必须存在，供真实 iOS/macOS 环境直接执行。");
+const defaultTransferManifest = readJson(defaultTransferManifestPath);
+assert.equal(defaultTransferManifest.sourceAudit.sourceCommit, currentHead, "默认 Apple 目标证据交接包必须绑定当前 HEAD。");
+assert.equal(defaultTransferManifest.sourceAudit.reportCommit, currentHead, "默认 Apple 目标证据交接包必须引用当前最终报告。");
+assert.equal(defaultTransferManifest.returnInstructions.sourceCommitMustMatch, currentHead, "默认 Apple 目标证据回传要求必须绑定当前 HEAD。");
 
 console.log("最终商业 Apple 目标证据交接包回归门禁通过。");
 

@@ -12,11 +12,15 @@ const blockerDiagnosticsGenerator = path.join(root, "tools", "commercial-final-a
 const handoffGenerator = path.join(root, "tools", "commercial-final-acceptance-report", "generate-final-evidence-handoff.cjs");
 const androidV8TargetRunnerGenerator = path.join(root, "tools", "commercial-final-acceptance-report", "generate-android-v8-target-evidence-runner.cjs");
 const appleTargetRunnerGenerator = path.join(root, "tools", "commercial-final-acceptance-report", "generate-apple-target-evidence-runner.cjs");
+const androidV8TransferGenerator = path.join(root, "tools", "commercial-final-acceptance-report", "generate-android-v8-target-evidence-transfer.cjs");
+const appleTransferGenerator = path.join(root, "tools", "commercial-final-acceptance-report", "generate-apple-target-evidence-transfer.cjs");
 const reportJsonPath = path.join(root, ".generated-checks", "commercial-final-acceptance", "commercial-final-acceptance-report.json");
 const blockerDiagnosticsJsonPath = path.join(root, ".generated-checks", "commercial-final-acceptance", "commercial-final-blocker-diagnostics.json");
 const handoffJsonPath = path.join(root, ".generated-checks", "commercial-final-acceptance", "final-evidence-handoff.json");
 const androidV8TargetRunnerJsonPath = path.join(root, ".generated-checks", "commercial-final-acceptance", "android-v8-target-evidence-runner.json");
 const appleTargetRunnerJsonPath = path.join(root, ".generated-checks", "commercial-final-acceptance", "apple-target-evidence-runner.json");
+const androidV8TransferManifestPath = path.join(root, ".generated-checks", "commercial-final-acceptance", "android-v8-target-evidence-transfer", "android-v8-target-evidence-transfer-manifest.json");
+const appleTransferManifestPath = path.join(root, ".generated-checks", "commercial-final-acceptance", "apple-target-evidence-transfer", "apple-target-evidence-transfer-manifest.json");
 
 const preStatus = git(["status", "--short"]);
 assert.equal(preStatus, "", `commercial_final_current_state_requires_clean_worktree:\n${preStatus}`);
@@ -114,6 +118,32 @@ assert.equal(generateAppleTargetRunner.status, 0, generateAppleTargetRunner.stde
 const appleTargetRunner = JSON.parse(fs.readFileSync(appleTargetRunnerJsonPath, "utf8"));
 assert.equal(appleTargetRunner.sourceAudit.sourceCommit, head, "commercial_final_apple_target_runner_commit_stale");
 assert.equal(appleTargetRunner.sourceAudit.reportMustMatchHead, true, "commercial_final_apple_target_runner_must_match_head");
+
+const generateAndroidV8Transfer = childProcess.spawnSync(process.execPath, [androidV8TransferGenerator], {
+  cwd: root,
+  encoding: "utf8",
+});
+if (generateAndroidV8Transfer.stdout) process.stdout.write(generateAndroidV8Transfer.stdout);
+if (generateAndroidV8Transfer.stderr) process.stderr.write(generateAndroidV8Transfer.stderr);
+if (generateAndroidV8Transfer.error) throw generateAndroidV8Transfer.error;
+assert.equal(generateAndroidV8Transfer.status, 0, generateAndroidV8Transfer.stderr || generateAndroidV8Transfer.stdout);
+const androidV8Transfer = JSON.parse(fs.readFileSync(androidV8TransferManifestPath, "utf8"));
+assert.equal(androidV8Transfer.sourceAudit.sourceCommit, head, "commercial_final_android_v8_transfer_commit_stale");
+assert.equal(androidV8Transfer.sourceAudit.reportCommit, head, "commercial_final_android_v8_transfer_report_commit_stale");
+assert.equal(androidV8Transfer.returnInstructions.sourceCommitMustMatch, head, "commercial_final_android_v8_transfer_return_commit_stale");
+
+const generateAppleTransfer = childProcess.spawnSync(process.execPath, [appleTransferGenerator], {
+  cwd: root,
+  encoding: "utf8",
+});
+if (generateAppleTransfer.stdout) process.stdout.write(generateAppleTransfer.stdout);
+if (generateAppleTransfer.stderr) process.stderr.write(generateAppleTransfer.stderr);
+if (generateAppleTransfer.error) throw generateAppleTransfer.error;
+assert.equal(generateAppleTransfer.status, 0, generateAppleTransfer.stderr || generateAppleTransfer.stdout);
+const appleTransfer = JSON.parse(fs.readFileSync(appleTransferManifestPath, "utf8"));
+assert.equal(appleTransfer.sourceAudit.sourceCommit, head, "commercial_final_apple_transfer_commit_stale");
+assert.equal(appleTransfer.sourceAudit.reportCommit, head, "commercial_final_apple_transfer_report_commit_stale");
+assert.equal(appleTransfer.returnInstructions.sourceCommitMustMatch, head, "commercial_final_apple_transfer_return_commit_stale");
 
 const postStatus = git(["status", "--short"]);
 assert.equal(postStatus, "", `commercial_final_current_state_must_not_modify_tracked_files:\n${postStatus}`);

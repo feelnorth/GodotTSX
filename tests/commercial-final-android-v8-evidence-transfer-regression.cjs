@@ -13,6 +13,13 @@ const root = path.resolve(__dirname, "..");
 const packageJson = readJson("package.json");
 const generator = path.join(root, "tools", "commercial-final-acceptance-report", "generate-android-v8-target-evidence-transfer.cjs");
 const runbookPath = path.join(root, "docs", "project", "commercial-final-evidence-runbook.md");
+const defaultTransferManifestPath = path.join(
+  root,
+  ".generated-checks",
+  "commercial-final-acceptance",
+  "android-v8-target-evidence-transfer",
+  "android-v8-target-evidence-transfer-manifest.json",
+);
 const currentHead = gitHead();
 const outputDir = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-android-v8-evidence-transfer-"));
 const mojibakePattern = createVisibleMojibakePattern();
@@ -177,6 +184,12 @@ assert.match(runbook, /android-v8-target-evidence-transfer/);
 assert.match(runbook, /android-v8-target-evidence-transfer-manifest\.json/);
 assert.match(runbook, /\.generated-checks\/native-v8-target-evidence\/input/);
 assert.match(runbook, /validate:native-v8-target-evidence/);
+
+assert.ok(fs.existsSync(defaultTransferManifestPath), "默认 Android V8 目标证据交接包必须存在，供真实 Android arm64-v8a 环境直接执行。");
+const defaultTransferManifest = readJson(defaultTransferManifestPath);
+assert.equal(defaultTransferManifest.sourceAudit.sourceCommit, currentHead, "默认 Android V8 目标证据交接包必须绑定当前 HEAD。");
+assert.equal(defaultTransferManifest.sourceAudit.reportCommit, currentHead, "默认 Android V8 目标证据交接包必须引用当前最终报告。");
+assert.equal(defaultTransferManifest.returnInstructions.sourceCommitMustMatch, currentHead, "默认 Android V8 目标证据回传要求必须绑定当前 HEAD。");
 
 console.log("最终商业 Android V8 目标证据交接包回归门禁通过。");
 
