@@ -240,6 +240,20 @@ assert.match(defaultPuertsEvidence.buildCommand, /v8_backend_root=/);
 const noDeviceAdb = path.join(tmpRoot, "fake-adb-no-device.cjs");
 const noDeviceOutputDir = path.join(tmpRoot, "no-device-evidence");
 fs.writeFileSync(noDeviceAdb, fakeAdbNoDeviceSource(), "utf8");
+fs.mkdirSync(path.join(noDeviceOutputDir, "_diagnostics"), { recursive: true });
+writeJsonFile(path.join(noDeviceOutputDir, "_diagnostics", "android-v8-device-abi-diagnostics.json"), {
+  schemaVersion: 1,
+  ok: false,
+  reason: "android_v8_target_requires_real_arm64_device",
+  generatedAt: "2000-01-01T00:00:00.000Z",
+  serial: "stale-emulator-5554",
+  requiredPrimaryAbi: "arm64-v8a",
+  deviceAbi: {
+    primaryAbi: "x86_64",
+    abiList: "x86_64,arm64-v8a,x86,armeabi-v7a,armeabi",
+    nativeBridge: "libnb.so",
+  },
+});
 const noDeviceResult = childProcess.spawnSync(process.execPath, [
   runner,
   "--project", project,
@@ -282,6 +296,11 @@ assert.match(noDeviceDiagnosticMarkdown, /授权设备: 无/);
 assert.match(noDeviceDiagnosticMarkdown, /建议: 连接 Android 设备/);
 assert.match(noDeviceDiagnosticMarkdown, /npm run collect:native-v8-android-device-evidence/);
 assert.doesNotMatch(noDeviceDiagnosticMarkdown, mojibakePattern);
+assert.equal(
+  fs.existsSync(path.join(noDeviceOutputDir, "_diagnostics", "android-v8-device-abi-diagnostics.json")),
+  false,
+  "runner must remove stale ABI diagnostics when adb currently has no authorized Android device.",
+);
 
 const x86NativeBridgeAdb = path.join(tmpRoot, "fake-adb-x86-native-bridge.cjs");
 const x86NativeBridgeOutputDir = path.join(tmpRoot, "x86-native-bridge-evidence");

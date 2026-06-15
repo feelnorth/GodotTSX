@@ -764,6 +764,17 @@ function sha256Buffer(buffer) {
 
 function discardStaleAndroidEvidence(outputDir) {
   fs.rmSync(path.join(outputDir, "android.json"), { force: true });
+  const diagnosticsDir = path.join(outputDir, "_diagnostics");
+  for (const fileName of [
+    "android-device-diagnostics.json",
+    "android-device-diagnostics.md",
+    "android-v8-device-abi-diagnostics.json",
+    "android-v8-device-abi-diagnostics.md",
+    "android-storage-diagnostics.json",
+    "android-storage-diagnostics.md",
+  ]) {
+    fs.rmSync(path.join(diagnosticsDir, fileName), { force: true });
+  }
 }
 
 function parsePositiveInteger(value, defaultValue) {
