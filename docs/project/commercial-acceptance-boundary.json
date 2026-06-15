@@ -50,6 +50,11 @@
       "report": ".generated-checks/native-runtime-backend-implementation/native-runtime-backend-implementation.json",
       "gate": "test:native-runtime-backend-implementation"
     },
+    "nativeScriptLanguageCommercialReport": {
+      "report": ".generated-checks/native-script-language-commercial/native-script-language-commercial-report.json",
+      "markdown": ".generated-checks/native-script-language-commercial/native-script-language-commercial-report.md",
+      "gate": "test:native-script-language-commercial-report"
+    },
     "nativePapiPerformance": {
       "report": ".generated-checks/native-papi-performance/native-papi-performance-report.json",
       "markdown": ".generated-checks/native-papi-performance/native-papi-performance-report.md",
@@ -127,6 +132,11 @@
       "script": "test:godot-ts-commercial-dev-workflow",
       "scope": "Godot 编辑器商业开发链路",
       "evidence": "真实 Godot API dump、TS 脚本槽位、Inspector exports、原生导出和工具链门禁"
+    },
+    {
+      "script": "test:native-script-language-commercial-report",
+      "scope": "Godot ScriptLanguage 商业证据报告",
+      "evidence": "ScriptLanguage 商业证据报告证明 JsBradgeScriptLanguage、原生脚本槽位和 ScriptInstance 生命周期走 TS -> C++ ScriptLanguage/ScriptInstance -> Native JS Runtime -> Native Godot PAPI Dispatcher -> Godot；componentFallbackAllowed=false；dispatcherBackend=native-cpp；GodotJS 对标剩余 REPL、runtime-observed 热重载、V8 inspector 和目标平台证据。"
     },
     {
       "script": "test:node-toolchain-dependencies",

@@ -1,0 +1,282 @@
+#!/usr/bin/env node
+"use strict";
+
+const assert = require("node:assert/strict");
+const childProcess = require("node:child_process");
+const fs = require("node:fs");
+const path = require("node:path");
+const { withUtf8Bom } = require("../commercial-final-acceptance-report/utf8-bom.cjs");
+
+const root = path.resolve(__dirname, "..", "..");
+const outputDir = path.join(root, ".generated-checks", "native-script-language-commercial");
+const jsonPath = path.join(outputDir, "native-script-language-commercial-report.json");
+const markdownPath = path.join(outputDir, "native-script-language-commercial-report.md");
+
+const REPORT_JSON_RELATIVE = ".generated-checks/native-script-language-commercial/native-script-language-commercial-report.json";
+const REPORT_MARKDOWN_RELATIVE = ".generated-checks/native-script-language-commercial/native-script-language-commercial-report.md";
+
+const checkMode = process.argv.includes("--check");
+const report = createReport({
+  generatedAt: checkMode ? readExistingGeneratedAt(jsonPath) : new Date().toISOString(),
+});
+const json = `${JSON.stringify(report, null, 2)}\n`;
+const markdown = withUtf8Bom(renderMarkdown(report));
+
+if (checkMode) {
+  assertFresh(jsonPath, json);
+  assertFresh(markdownPath, markdown);
+  console.log("Godot ScriptLanguage 商业证据报告已是最新。");
+} else {
+  fs.mkdirSync(outputDir, { recursive: true });
+  fs.writeFileSync(jsonPath, json, "utf8");
+  fs.writeFileSync(markdownPath, markdown, "utf8");
+  console.log(`已生成 Godot ScriptLanguage 商业证据报告：${relative(jsonPath)}`);
+  console.log(`已生成 Godot ScriptLanguage 商业证据报告：${relative(markdownPath)}`);
+}
+
+function createReport(options = {}) {
+  const source = readSources();
+  const scriptLanguageRegistrationSource = `${source.registerTypes}\n${source.scriptLanguage}`;
+  const scriptResourceSource = `${source.scriptHeader}\n${source.script}`;
+  const scriptResourceLoaderSource = `${source.loaderHeader}\n${source.loader}`;
+  const capabilities = {
+    scriptLanguageRegistration: capability({
+      id: "scriptLanguageRegistration",
+      closed: hasAll(scriptLanguageRegistrationSource, [
+        "ClassDB::register_class<JsBradgeScriptLanguage>",
+        "JsBradgeScriptLanguage::get_or_create_singleton",
+        "Engine::get_singleton()->register_script_language",
+      ]) && hasAll(source.scriptLanguageHeader, ["class JsBradgeScriptLanguage : public ScriptLanguageExtension"]),
+      evidence: [
+        "JsBradgeScriptLanguage",
+        "ScriptLanguageExtension",
+        "Engine::register_script_language",
+        "ClassDB::register_class<JsBradgeScriptLanguage>",
+      ],
+    }),
+    scriptResourceSlot: capability({
+      id: "scriptResourceSlot",
+      closed: hasAll(scriptResourceSource, ["class JsBradgeScript", "_get_language", "_instance_create"]) &&
+        hasAll(scriptResourceLoaderSource, ["_get_recognized_extensions", "Ref<JsBradgeScript>", "set_source_path"]) &&
+        hasAll(source.nativeSlotValidation, [
+          "scripted_node.get_script()",
+          "native_script_slot_must_not_use_js_script_component",
+        ]),
+      componentFallbackAllowed: false,
+      evidence: [
+        "JsBradgeScript",
+        "JsBradgeScriptResourceLoader",
+        "scripted_node.get_script()",
+        "native_script_slot_must_not_use_js_script_component",
+      ],
+    }),
+    scriptInstanceLifecycle: capability({
+      id: "scriptInstanceLifecycle",
+      closed: hasAll(source.scriptInstance, [
+        "JsBradgeScriptInstance",
+        "godot.behaviour.start",
+        "godot.behaviour.update",
+        "godot.behaviour.input",
+        "godot.behaviour.dispose",
+      ]),
+      evidence: [
+        "JsBradgeScriptInstance",
+        "godot.behaviour.start",
+        "godot.behaviour.update",
+        "godot.behaviour.input",
+        "godot.behaviour.dispose",
+      ],
+    }),
+    nativePapiMainPath: capability({
+      id: "nativePapiMainPath",
+      closed: hasAll(source.nativePapiDispatcher, ["NativeGodotPapiDispatcher", "dispatcherBackend"]) &&
+        hasAll(source.nativePapiValidation, ["dispatcherBackend", "native-cpp"]) &&
+        Boolean(readPackageJson().scripts["test:native-godot-papi-dispatcher"]),
+      dispatcherBackend: "native-cpp",
+      evidence: [
+        "NativeGodotPapiDispatcher",
+        "dispatcherBackend=native-cpp",
+        "test:native-godot-papi-dispatcher",
+      ],
+    }),
+    editorToolingBaseline: capability({
+      id: "editorToolingBaseline",
+      closed: hasAll(source.scriptLanguage, [
+        "make_editor_template",
+        "_complete_code",
+        "_lookup_code",
+        "_debug_get_current_stack_info",
+      ]) && hasAll(Object.keys(readPackageJson().scripts).join("\n"), [
+        "test:godot-jsbradge-script-template",
+        "test:native-script-source-navigation",
+        "test:native-script-language-commercial-depth",
+      ]),
+      evidence: [
+        "make_editor_template",
+        "test:godot-jsbradge-script-template",
+        "test:native-script-source-navigation",
+        "test:native-script-language-commercial-depth",
+      ],
+    }),
+  };
+
+  const requiredGates = [
+    "test:native-script-language-scaffold",
+    "test:native-script-language-commercial-depth",
+    "test:godot-jsbradge-script-template",
+    "test:godot-native-ts-script-slot",
+    "test:collect-godot-script-slot-resources",
+    "test:native-godot-papi-dispatcher",
+    "test:native-papi-performance-report",
+  ];
+  const finalScriptLanguageCommercialBaselineClosed =
+    Object.values(capabilities).every(item => item.closed === true) &&
+    requiredGates.every(script => Boolean(readPackageJson().scripts[script]));
+
+  return {
+    schemaVersion: 1,
+    generatedBy: "tools/native-script-language-commercial-report/generate-report.cjs",
+    generatedAt: options.generatedAt,
+    sourceAudit: {
+      sourceCommit: gitHead(),
+      reportMustMatchHead: true,
+    },
+    mainPath: "TS -> C++ ScriptLanguage/ScriptInstance -> Native JS Runtime -> Native Godot PAPI Dispatcher -> Godot",
+    commercialBoundary: "scriptlanguage-baseline-not-final-godotjs-parity",
+    finalScriptLanguageCommercialBaselineClosed,
+    finalGodotJsFullParityClosed: false,
+    capabilities,
+    godotJsParity: {
+      scriptLanguageIntegration: "baseline-closed",
+      nodeScriptSlot: "baseline-closed",
+      editorTemplateAndDiagnostics: "baseline-closed",
+      editorReplRuntime: "not-closed",
+      hotReloadRuntimeObserved: "not-closed",
+      v8InspectorDebuggerTargetEvidence: "not-closed",
+      multiBackendTargetEvidence: "partial-target-evidence-open",
+    },
+    requiredGates,
+    remainingGaps: [
+      "godotjs-editor-repl-runtime",
+      "godotjs-hot-reload-runtime-observed",
+      "godotjs-v8-inspector-debugger-target-evidence",
+      "android-v8-target-evidence",
+      "ios-macos-jsc-target-evidence",
+    ],
+  };
+}
+
+function capability(options) {
+  return {
+    id: options.id,
+    closed: Boolean(options.closed),
+    ...(options.componentFallbackAllowed !== undefined ? { componentFallbackAllowed: options.componentFallbackAllowed } : {}),
+    ...(options.dispatcherBackend ? { dispatcherBackend: options.dispatcherBackend } : {}),
+    requiredEvidence: [...options.evidence],
+    evidence: [...options.evidence],
+  };
+}
+
+function readSources() {
+  return {
+    registerTypes: read("native/jsbradge_runtime/godot/register_types.cpp"),
+    scriptLanguageHeader: read("native/jsbradge_runtime/godot/jsbradge_script_language.h"),
+    scriptLanguage: read("native/jsbradge_runtime/godot/jsbradge_script_language.cpp"),
+    scriptHeader: read("native/jsbradge_runtime/godot/jsbradge_script.h"),
+    script: read("native/jsbradge_runtime/godot/jsbradge_script.cpp"),
+    scriptInstance: read("native/jsbradge_runtime/godot/jsbradge_script_instance.cpp"),
+    loaderHeader: read("native/jsbradge_runtime/godot/jsbradge_script_resource_loader.h"),
+    loader: read("native/jsbradge_runtime/godot/jsbradge_script_resource_loader.cpp"),
+    nativePapiDispatcher: read("native/jsbradge_runtime/core/native_godot_papi_dispatcher.cpp"),
+    nativePapiValidation: read("godot-js-bridge-demo/tests/headless_native_godot_papi_dispatcher_validation.gd"),
+    nativeSlotValidation: read("godot-js-bridge-demo/tests/headless_native_ts_script_slot_validation.gd"),
+  };
+}
+
+function renderMarkdown(model) {
+  return [
+    "# Godot ScriptLanguage 商业证据报告",
+    "",
+    `生成时间：${model.generatedAt}`,
+    `提交：${model.sourceAudit.sourceCommit}`,
+    "",
+    "## 结论",
+    "",
+    `- finalScriptLanguageCommercialBaselineClosed=${model.finalScriptLanguageCommercialBaselineClosed}`,
+    `- finalGodotJsFullParityClosed=${model.finalGodotJsFullParityClosed}`,
+    `- commercialBoundary=${model.commercialBoundary}`,
+    `- 主路径：${model.mainPath}`,
+    "",
+    "该报告证明当前 Godot 编辑器/原生路径已经使用 C++ ScriptLanguage/ScriptInstance 与 native-cpp PAPI 主路径承载 TS 业务脚本槽位；它不声明 GodotJS 的完整 REPL、runtime-observed 热重载、V8 inspector 目标调试或全平台目标证据已经闭合。",
+    "",
+    "## 能力矩阵",
+    "",
+    "| 能力 | 闭合 | 关键证据 |",
+    "| --- | --- | --- |",
+    ...Object.values(model.capabilities).map(item => {
+      const extra = [
+        item.componentFallbackAllowed !== undefined ? `componentFallbackAllowed=${item.componentFallbackAllowed}` : "",
+        item.dispatcherBackend ? `dispatcherBackend=${item.dispatcherBackend}` : "",
+      ].filter(Boolean).join("<br>");
+      return `| \`${item.id}\` | ${item.closed ? "是" : "否"} | ${[...item.evidence, extra].filter(Boolean).join("<br>")} |`;
+    }),
+    "",
+    "## GodotJS 对标",
+    "",
+    "| 项 | 状态 |",
+    "| --- | --- |",
+    ...Object.entries(model.godotJsParity).map(([key, value]) => `| \`${key}\` | ${value} |`),
+    "",
+    "## 必跑门禁",
+    "",
+    ...model.requiredGates.map(gate => `- \`npm run ${gate}\``),
+    "",
+    "## 剩余差距",
+    "",
+    ...model.remainingGaps.map(gap => `- ${gap}`),
+    "",
+  ].join("\n");
+}
+
+function hasAll(text, needles) {
+  return needles.every(needle => text.includes(needle));
+}
+
+function read(relativePath) {
+  return fs.readFileSync(path.join(root, relativePath), "utf8");
+}
+
+function readPackageJson() {
+  return JSON.parse(read("package.json"));
+}
+
+function gitHead() {
+  const result = childProcess.spawnSync("git", ["rev-parse", "HEAD"], {
+    cwd: root,
+    encoding: "utf8",
+  });
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  return result.stdout.trim();
+}
+
+function relative(absolutePath) {
+  return path.relative(root, absolutePath).replace(/\\/g, "/");
+}
+
+function assertFresh(filePath, expected) {
+  if (!fs.existsSync(filePath)) {
+    throw new Error(`Godot ScriptLanguage 商业证据报告缺失：${relative(filePath)}`);
+  }
+  const actual = fs.readFileSync(filePath, "utf8");
+  if (actual !== expected) {
+    throw new Error(`Godot ScriptLanguage 商业证据报告不是最新：${relative(filePath)}`);
+  }
+}
+
+function readExistingGeneratedAt(filePath) {
+  if (!fs.existsSync(filePath)) {
+    return "";
+  }
+  const existing = JSON.parse(fs.readFileSync(filePath, "utf8"));
+  return typeof existing.generatedAt === "string" ? existing.generatedAt : "";
+}

@@ -30,6 +30,9 @@
 | 原生 runtime 构建工具链门禁 | `npm run test:native-runtime-build-toolchain` |
 | 原生 JS Runtime 后端实现报告 | `.generated-checks/native-runtime-backend-implementation/native-runtime-backend-implementation.json` |
 | 原生 JS Runtime 后端实现门禁 | `npm run test:native-runtime-backend-implementation` |
+| Godot ScriptLanguage 商业证据报告 | `.generated-checks/native-script-language-commercial/native-script-language-commercial-report.json` |
+| Godot ScriptLanguage 商业证据报告 Markdown | `.generated-checks/native-script-language-commercial/native-script-language-commercial-report.md` |
+| Godot ScriptLanguage 商业证据报告门禁 | `npm run test:native-script-language-commercial-report` |
 | native-cpp PAPI 性能报告 | `.generated-checks/native-papi-performance/native-papi-performance-report.json` |
 | native-cpp PAPI 性能报告 Markdown | `.generated-checks/native-papi-performance/native-papi-performance-report.md` |
 | native-cpp PAPI 性能报告门禁 | `npm run test:native-papi-performance-report` |
@@ -65,6 +68,7 @@
 | `npm run test:cross-platform-commercial-acceptance` | 微信、抖音、编辑器、Windows、Android 当前商业基线总门禁 | 包结构、runtime backend、TS 业务归属、Renderer 边界、启动诊断和平台矩阵断言 |
 | `npm run test:js-runtime-backend-contract` | 原生 JS 后端能力矩阵 | QuickJS-ng 当前原生商业默认后端；V8 Windows/Android 目标后端实现门禁；JavaScriptCore Apple 目标后端实现门禁；三者均保持 no-fallback 选择契约。 |
 | `npm run test:godot-ts-commercial-dev-workflow` | Godot 编辑器商业开发链路 | 真实 Godot API dump、TS 脚本槽位、Inspector exports、原生导出和工具链门禁 |
+| `npm run test:native-script-language-commercial-report` | Godot ScriptLanguage 商业证据报告 | ScriptLanguage 商业证据报告证明 JsBradgeScriptLanguage、原生脚本槽位和 ScriptInstance 生命周期走 TS -> C++ ScriptLanguage/ScriptInstance -> Native JS Runtime -> Native Godot PAPI Dispatcher -> Godot；componentFallbackAllowed=false；dispatcherBackend=native-cpp；GodotJS 对标剩余 REPL、runtime-observed 热重载、V8 inspector 和目标平台证据。 |
 | `npm run test:node-toolchain-dependencies` | Node/TypeScript 工具链可复现依赖 | package.json 与 package-lock.json 必须精确锁定 TypeScript 编译器，build/check/类型导出不能依赖全局 tsc。 |
 | `npm run test:godot-ts-editor-debugger-commercial` | 编辑器 TS 诊断与调试协议商业基线 | source map、console、diagnostics、debug protocol 和 ScriptLanguage 调试快照 |
 | `npm run test:godot-ts-debugger-editor-panel` | 编辑器调试工作台 UI 基线 | bottom panel、断点列表、console、diagnostics、debug hits 和变量快照视图 |

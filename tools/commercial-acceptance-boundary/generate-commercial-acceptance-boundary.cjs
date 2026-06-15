@@ -16,6 +16,8 @@ const NATIVE_PAPI_PERFORMANCE_REPORT = ".generated-checks/native-papi-performanc
 const NATIVE_PAPI_PERFORMANCE_MARKDOWN = ".generated-checks/native-papi-performance/native-papi-performance-report.md";
 const WEB_WASM_PAPI_PERFORMANCE_REPORT = ".generated-checks/web-wasm-papi-performance/web-wasm-papi-performance-report.json";
 const WEB_WASM_PAPI_PERFORMANCE_MARKDOWN = ".generated-checks/web-wasm-papi-performance/web-wasm-papi-performance-report.md";
+const NATIVE_SCRIPT_LANGUAGE_COMMERCIAL_REPORT = ".generated-checks/native-script-language-commercial/native-script-language-commercial-report.json";
+const NATIVE_SCRIPT_LANGUAGE_COMMERCIAL_MARKDOWN = ".generated-checks/native-script-language-commercial/native-script-language-commercial-report.md";
 const nativeV8TargetEvidenceReport = readJsonIfExists(NATIVE_V8_TARGET_EVIDENCE_REPORT);
 const nativeV8TargetEvidenceClosed = nativeV8TargetEvidenceReport?.finalV8TargetEvidenceClosed === true;
 const webWasmPapiPerformanceReport = readJsonIfExists(WEB_WASM_PAPI_PERFORMANCE_REPORT);
@@ -73,6 +75,11 @@ const boundary = {
     nativeRuntimeBackendImplementation: {
       report: ".generated-checks/native-runtime-backend-implementation/native-runtime-backend-implementation.json",
       gate: "test:native-runtime-backend-implementation",
+    },
+    nativeScriptLanguageCommercialReport: {
+      report: NATIVE_SCRIPT_LANGUAGE_COMMERCIAL_REPORT,
+      markdown: NATIVE_SCRIPT_LANGUAGE_COMMERCIAL_MARKDOWN,
+      gate: "test:native-script-language-commercial-report",
     },
     nativePapiPerformance: {
       report: NATIVE_PAPI_PERFORMANCE_REPORT,
@@ -156,6 +163,11 @@ const boundary = {
       script: "test:godot-ts-commercial-dev-workflow",
       scope: "Godot 编辑器商业开发链路",
       evidence: "真实 Godot API dump、TS 脚本槽位、Inspector exports、原生导出和工具链门禁",
+    },
+    {
+      script: "test:native-script-language-commercial-report",
+      scope: "Godot ScriptLanguage 商业证据报告",
+      evidence: "ScriptLanguage 商业证据报告证明 JsBradgeScriptLanguage、原生脚本槽位和 ScriptInstance 生命周期走 TS -> C++ ScriptLanguage/ScriptInstance -> Native JS Runtime -> Native Godot PAPI Dispatcher -> Godot；componentFallbackAllowed=false；dispatcherBackend=native-cpp；GodotJS 对标剩余 REPL、runtime-observed 热重载、V8 inspector 和目标平台证据。",
     },
     {
       script: "test:node-toolchain-dependencies",
@@ -363,6 +375,9 @@ function renderMarkdown(model) {
     `| 原生 runtime 构建工具链门禁 | \`npm run ${model.sourceEvidence.nativeRuntimeBuildToolchain.gate}\` |`,
     `| 原生 JS Runtime 后端实现报告 | \`${model.sourceEvidence.nativeRuntimeBackendImplementation.report}\` |`,
     `| 原生 JS Runtime 后端实现门禁 | \`npm run ${model.sourceEvidence.nativeRuntimeBackendImplementation.gate}\` |`,
+    `| Godot ScriptLanguage 商业证据报告 | \`${model.sourceEvidence.nativeScriptLanguageCommercialReport.report}\` |`,
+    `| Godot ScriptLanguage 商业证据报告 Markdown | \`${model.sourceEvidence.nativeScriptLanguageCommercialReport.markdown}\` |`,
+    `| Godot ScriptLanguage 商业证据报告门禁 | \`npm run ${model.sourceEvidence.nativeScriptLanguageCommercialReport.gate}\` |`,
     `| native-cpp PAPI 性能报告 | \`${model.sourceEvidence.nativePapiPerformance.report}\` |`,
     `| native-cpp PAPI 性能报告 Markdown | \`${model.sourceEvidence.nativePapiPerformance.markdown}\` |`,
     `| native-cpp PAPI 性能报告门禁 | \`npm run ${model.sourceEvidence.nativePapiPerformance.gate}\` |`,

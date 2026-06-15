@@ -43,7 +43,7 @@ const v8ToolSources = [validator, collector, windowsRunner, androidRunner]
 const validatorSource = fs.readFileSync(validator, "utf8");
 assert.doesNotMatch(
   validatorSource,
-  /灏氭棤|鐩爣|鍘熺敓|璇佹嵁|闂悎/,
+  mojibakePattern,
   "V8 target evidence validator source must not contain UTF-8/GBK mojibake fragments.",
 );
 assert.match(
