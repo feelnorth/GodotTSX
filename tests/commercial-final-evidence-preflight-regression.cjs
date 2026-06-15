@@ -265,7 +265,7 @@ fs.writeFileSync(path.join(suggestedReportDir, "final-evidence-bootstrap.json"),
   missingExternalEvidence: [
     "V8 Windows x64 SDK：需要 v8.h、libplatform.h 和 Windows x64 COFF/PE 可链接库。",
     "JavaScriptCore 依赖：需要 Apple 系统 framework 链接规则，或显式 JavaScriptCore.framework、JavaScriptCore.h、JSContextRef.h 和 x64+arm64 Mach-O framework binary。",
-    "V8 Android target evidence：需要 Android V8 APK、runtime artifact、授权设备和 TS dispatch smoke 日志。",
+    "V8 Android target evidence：需要 Android V8 APK、runtime artifact、授权设备、dispatcherBackend=native-cpp、TS dispatch smoke 和 PAPI dispatch smoke 日志。",
   ],
 }, null, 2)}\n`, "utf8");
 

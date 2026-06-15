@@ -49,10 +49,11 @@ fs.writeFileSync(path.join(includeDir, "v8-inspector.h"), "/* v8 inspector */\n"
 writeCoffArchiveFixture(path.join(windowsLibDir, "v8.dll.lib"), 0x8664);
 writeArElfFixture(path.join(androidLibDir, "libv8_monolith.a"), 0xb7);
 
-const startupSummaryLine = "[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js v8=enabled";
 const tsSmokeLine = "[jsbradge-ts-dispatch-smoke] ok=true event=basketball-shoot handler=BasketballController.onPointerPressed";
+const papiDispatchSmokeLine = "[jsbradge-papi-dispatch-smoke] ok=true dispatcherBackend=native-cpp op=papi.node.get target=BasketballController result=ok";
 const startupLogPath = path.join(tmpRoot, "v8-startup.log");
-fs.writeFileSync(startupLogPath, `${startupSummaryLine}\n${tsSmokeLine}\n`, "utf8");
+const startupSummaryLineWithDispatcher = "[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js dispatcherBackend=native-cpp v8=enabled";
+fs.writeFileSync(startupLogPath, `${startupSummaryLineWithDispatcher}\n${tsSmokeLine}\n${papiDispatchSmokeLine}\n`, "utf8");
 const windowsArtifactPath = path.join(tmpRoot, "jsbradge_runtime.dll");
 writePeFixture(windowsArtifactPath, 0x8664);
 const windowsArtifactSha256 = sha256File(windowsArtifactPath);
@@ -75,7 +76,7 @@ writeJson(path.join(evidenceDir, "windows.json"), evidence({
   libs: ["v8.dll.lib"],
   targetArchitecture: "x64",
   startupLogPath,
-  startupSummaryLine,
+  startupSummaryLine: startupSummaryLineWithDispatcher,
 }));
 writeJson(path.join(evidenceDir, "android.json"), evidence({
   platform: "android",
@@ -88,7 +89,7 @@ writeJson(path.join(evidenceDir, "android.json"), evidence({
   libs: ["v8_monolith"],
   targetArchitecture: "arm64-v8a",
   startupLogPath,
-  startupSummaryLine,
+  startupSummaryLine: startupSummaryLineWithDispatcher,
   apkPath: androidApkPath,
 }));
 
@@ -136,11 +137,19 @@ function evidence(options) {
         engine: "v8",
         runtimeKind: "embedded-js",
       },
+      dispatcherBackend: "native-cpp",
     },
     tsDispatchSmoke: {
       ok: true,
       event: "basketball-shoot",
       observedTsHandler: "BasketballController.onPointerPressed",
+    },
+    papiDispatchSmoke: {
+      ok: true,
+      dispatcherBackend: "native-cpp",
+      op: "papi.node.get",
+      target: "BasketballController",
+      result: "ok",
     },
     logEvidence: {
       startupLogPath: options.startupLogPath,

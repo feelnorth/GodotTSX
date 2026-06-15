@@ -65,7 +65,7 @@ npm run doctor:commercial-final-evidence
 
 脚手架只负责把外部证据边界落到目录和文件上，不代表任何证据组已经闭合。每组仍必须运行对应的严格闭合命令。
 
-发现到 Android V8 或部分 JSC 文件不代表最终商业级闭合。Windows x64 V8、Android V8 目标启动日志、iOS/macOS JavaScriptCore 目标日志、iOS/macOS 原生目标日志仍必须分别通过严格闭合命令验证。
+发现到 Android V8 或部分 JSC 文件不代表最终商业级闭合。Windows x64 V8、Android V8 目标启动日志、iOS/macOS JavaScriptCore 目标日志、iOS/macOS 原生目标日志仍必须分别通过严格闭合命令验证，并证明 `dispatcherBackend=native-cpp`、TS dispatch smoke 和 PAPI dispatch smoke。
 
 后续仍必须运行严格门禁：
 

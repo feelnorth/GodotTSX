@@ -192,8 +192,8 @@ npm run test:godot-macos-embedded-export
 
 1. iOS 目标设备验收。
 2. macOS 目标机导出和启动验收。
-3. Android V8 目标构建、启动日志、TS dispatch smoke 与当前 APK/runtime artifact 匹配证据。
-4. JavaScriptCore iOS/macOS 目标构建、启动日志与 TS dispatch smoke 证据。
+3. Android V8 目标构建、启动日志、`dispatcherBackend=native-cpp`、TS dispatch smoke、PAPI dispatch smoke 与当前 APK/runtime artifact 匹配证据。
+4. JavaScriptCore iOS/macOS 目标构建、启动日志、`dispatcherBackend=native-cpp`、TS dispatch smoke 和 PAPI dispatch smoke 证据。
 5. V8 inspector 级协议能力和全后端调试一致性。
 6. 更大规模真实商业项目的长时间 soak、设备侧内存曲线采样和线上性能阈值校准。
 
@@ -201,4 +201,4 @@ npm run test:godot-macos-embedded-export
 
 当前只能通知用户复核的范围是：微信、抖音、Godot 编辑器、Windows、Android 当前商业基线证据。
 
-当前不能通知用户“完整最终商业级全平台闭合”。最终闭合仍需要 Android V8 目标证据、iOS/macOS 真实平台证据，并按目标要求补齐 JavaScriptCore iOS/macOS 目标运行证据。
+当前不能通知用户“完整最终商业级全平台闭合”。最终闭合仍需要 Android V8 目标证据、iOS/macOS 真实平台证据，并按目标要求补齐 `dispatcherBackend=native-cpp`、TS dispatch smoke 和 PAPI dispatch smoke 目标运行证据。

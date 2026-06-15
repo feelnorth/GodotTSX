@@ -160,13 +160,13 @@ writeCoffArchiveFixture(path.join(windowsV8LibDir, "v8.dll.lib"), 0x8664);
   const androidV8ArtifactPath = path.join(tmpRoot, "libjsbradge_runtime.so");
   const androidV8ApkPath = path.join(tmpRoot, "JsBradgeV8.apk");
   const v8LogPath = path.join(tmpRoot, "v8-startup.log");
-  const v8Summary = "[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js v8=enabled";
+  const v8Summary = "[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js dispatcherBackend=native-cpp v8=enabled";
   writePeFixture(windowsV8ArtifactPath, 0x8664);
   writeElfFixture(androidV8ArtifactPath, 0xb7);
   writeZipWithStoredEntries(androidV8ApkPath, [
     ["lib/arm64-v8a/libjsbradge_runtime.so", fs.readFileSync(androidV8ArtifactPath)],
   ]);
-  fs.writeFileSync(v8LogPath, `${v8Summary}\n${tsSmokeLine()}\n`, "utf8");
+  fs.writeFileSync(v8LogPath, `${v8Summary}\n${tsSmokeLine()}\n${EXPECTED_PAPI_DISPATCH_SMOKE_LOG_LINE}\n`, "utf8");
   writeJson(path.join(v8EvidenceDir, "windows.json"), v8Evidence({
     platform: "windows",
     artifactKind: "gdextension-dynamic-library",
@@ -444,12 +444,14 @@ function v8Evidence(options) {
         engine: "v8",
         runtimeKind: "embedded-js",
       },
+      dispatcherBackend: "native-cpp",
     },
     tsDispatchSmoke: {
       ok: true,
       event: "basketball-shoot",
       observedTsHandler: "BasketballController.onPointerPressed",
     },
+    papiDispatchSmoke: papiDispatchSmokeEvidence(),
     logEvidence: {
       startupLogPath: options.startupLogPath,
       summaryLine: options.startupSummaryLine,

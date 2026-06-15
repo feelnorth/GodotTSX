@@ -195,10 +195,10 @@ function createV8TargetBlocker(finalReport) {
   const androidDeviceDiagnostics = inspectAndroidV8DeviceDiagnostics();
   const missing = [];
   if (report?.platforms?.windows?.closed !== true) {
-    missing.push("Windows V8 目标启动日志：需要 runtimeBackend=v8、runtimeKind=embedded-js、TS dispatch smoke 和 x64 runtime artifact。");
+    missing.push("Windows V8 目标启动日志：需要 runtimeBackend=v8、runtimeKind=embedded-js、dispatcherBackend=native-cpp、TS dispatch smoke、PAPI dispatch smoke 和 x64 runtime artifact。");
   }
   if (report?.platforms?.android?.closed !== true) {
-    missing.push("Android V8 目标启动日志：需要 runtimeBackend=v8、runtimeKind=embedded-js、TS dispatch smoke、arm64-v8a runtime artifact，且 APK 内包含 lib/arm64-v8a/libjsbradge_runtime.so。");
+    missing.push("Android V8 目标启动日志：需要 runtimeBackend=v8、runtimeKind=embedded-js、dispatcherBackend=native-cpp、TS dispatch smoke、PAPI dispatch smoke、arm64-v8a runtime artifact，且 APK 内包含 lib/arm64-v8a/libjsbradge_runtime.so。");
     missing.push("Android V8 目标设备要求：ro.product.cpu.abi=arm64-v8a，ro.dalvik.vm.native.bridge 必须为空；x86_64 native bridge 不能替代真实 Android V8 商业目标证据。");
     const abiSummary = formatAndroidDeviceAbiDiagnostics(androidDeviceDiagnostics);
     if (abiSummary) {
@@ -206,6 +206,7 @@ function createV8TargetBlocker(finalReport) {
     }
   }
   missing.push(renderTsDispatchSmokeRequirement());
+  missing.push(papiDispatchSmokeRequirement);
   missing.push(targetEvidenceSourceAuditRequirement);
   return {
     id: "native-v8-target-evidence",

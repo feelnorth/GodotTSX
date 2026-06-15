@@ -18,9 +18,15 @@
     "startupDiagnostics.launchMode",
     "startupDiagnostics.runtimeBackend.engine",
     "startupDiagnostics.runtimeBackend.runtimeKind",
+    "startupDiagnostics.dispatcherBackend",
     "tsDispatchSmoke.ok",
     "tsDispatchSmoke.event",
     "tsDispatchSmoke.observedTsHandler",
+    "papiDispatchSmoke.ok",
+    "papiDispatchSmoke.dispatcherBackend",
+    "papiDispatchSmoke.op",
+    "papiDispatchSmoke.target",
+    "papiDispatchSmoke.result",
     "logEvidence.startupLogPath",
     "logEvidence.summaryLine",
     "sourceAudit.collectedBy",
@@ -72,16 +78,24 @@
       "runtimeBackend": {
         "engine": "v8",
         "runtimeKind": "embedded-js"
-      }
+      },
+      "dispatcherBackend": "native-cpp"
     },
     "tsDispatchSmoke": {
       "ok": true,
       "event": "basketball-shoot",
       "observedTsHandler": "BasketballController.onPointerPressed"
     },
+    "papiDispatchSmoke": {
+      "ok": true,
+      "dispatcherBackend": "native-cpp",
+      "op": "papi.node.get",
+      "target": "BasketballController",
+      "result": "ok"
+    },
     "logEvidence": {
       "startupLogPath": "logs/jsbradge-v8-startup.log",
-      "summaryLine": "[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js v8=enabled"
+      "summaryLine": "[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js dispatcherBackend=native-cpp v8=enabled"
     },
     "sourceAudit": {
       "schemaVersion": 1,
@@ -127,16 +141,24 @@
       "runtimeBackend": {
         "engine": "v8",
         "runtimeKind": "embedded-js"
-      }
+      },
+      "dispatcherBackend": "native-cpp"
     },
     "tsDispatchSmoke": {
       "ok": true,
       "event": "basketball-shoot",
       "observedTsHandler": "BasketballController.onPointerPressed"
     },
+    "papiDispatchSmoke": {
+      "ok": true,
+      "dispatcherBackend": "native-cpp",
+      "op": "papi.node.get",
+      "target": "BasketballController",
+      "result": "ok"
+    },
     "logEvidence": {
       "startupLogPath": "logs/jsbradge-v8-startup.log",
-      "summaryLine": "[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js v8=enabled"
+      "summaryLine": "[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js dispatcherBackend=native-cpp v8=enabled"
     },
     "sourceAudit": {
       "schemaVersion": 1,
@@ -177,16 +199,24 @@
       "runtimeBackend": {
         "engine": "v8",
         "runtimeKind": "embedded-js"
-      }
+      },
+      "dispatcherBackend": "native-cpp"
     },
     "tsDispatchSmoke": {
       "ok": true,
       "event": "basketball-shoot",
       "observedTsHandler": "BasketballController.onPointerPressed"
     },
+    "papiDispatchSmoke": {
+      "ok": true,
+      "dispatcherBackend": "native-cpp",
+      "op": "papi.node.get",
+      "target": "BasketballController",
+      "result": "ok"
+    },
     "logEvidence": {
       "startupLogPath": "logs/jsbradge-v8-startup.log",
-      "summaryLine": "[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js v8=enabled"
+      "summaryLine": "[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js dispatcherBackend=native-cpp v8=enabled"
     },
     "sourceAudit": {
       "schemaVersion": 1,

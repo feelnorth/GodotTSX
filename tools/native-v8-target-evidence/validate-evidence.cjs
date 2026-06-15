@@ -10,6 +10,11 @@ const {
   renderTsDispatchSmokeRequirement,
   validateTsDispatchSmoke,
 } = require("../commercial-final-acceptance-report/ts-dispatch-smoke-contract.cjs");
+const {
+  findExpectedPapiDispatchSmokeLine,
+  renderPapiDispatchSmokeRequirement,
+  validatePapiDispatchSmoke,
+} = require("../commercial-final-acceptance-report/papi-dispatch-smoke-contract.cjs");
 const { validateEvidenceSourceAudit } = require("../evidence-source-audit/source-audit.cjs");
 
 const root = path.resolve(__dirname, "..", "..");
@@ -166,6 +171,11 @@ function validateTemplate(template) {
     throw new Error("模板必须声明 v8Sdk.targetArchitecture。");
   }
   for (const field of [
+    "startupDiagnostics.dispatcherBackend",
+    "papiDispatchSmoke.dispatcherBackend",
+    "papiDispatchSmoke.op",
+    "papiDispatchSmoke.target",
+    "papiDispatchSmoke.result",
     "sourceAudit.collectedBy",
     "sourceAudit.collectedAt",
     "sourceAudit.collectorCommand",
@@ -236,12 +246,23 @@ function validateEvidence(evidence, evidencePath) {
     `${evidence.platform}.startupDiagnostics.runtimeBackend.runtimeKind`,
   );
 
+  assertEqual(
+    evidence.startupDiagnostics && evidence.startupDiagnostics.dispatcherBackend,
+    "native-cpp",
+    `${evidence.platform}.startupDiagnostics.dispatcherBackend`,
+  );
+
   validateTsDispatchSmoke(evidence.tsDispatchSmoke, evidence.platform);
+  const papiDispatchSmoke = validatePapiDispatchSmoke(evidence.papiDispatchSmoke, evidence.platform);
 
   assertRequiredString(evidence.logEvidence && evidence.logEvidence.startupLogPath, `${evidence.platform}.logEvidence.startupLogPath`);
   assertRequiredString(evidence.logEvidence && evidence.logEvidence.summaryLine, `${evidence.platform}.logEvidence.summaryLine`);
-  if (!/runtimeBackend=v8/.test(evidence.logEvidence.summaryLine) || !/runtimeKind=embedded-js/.test(evidence.logEvidence.summaryLine)) {
-    throw new Error(`${evidence.platform}.logEvidence.summaryLine 必须包含 runtimeBackend=v8 和 runtimeKind=embedded-js。`);
+  if (
+    !/runtimeBackend=v8/.test(evidence.logEvidence.summaryLine) ||
+    !/runtimeKind=embedded-js/.test(evidence.logEvidence.summaryLine) ||
+    !/dispatcherBackend=native-cpp/.test(evidence.logEvidence.summaryLine)
+  ) {
+    throw new Error(`${evidence.platform}.logEvidence.summaryLine 必须包含 runtimeBackend=v8、runtimeKind=embedded-js 和 dispatcherBackend=native-cpp。`);
   }
   validateStartupLog(evidence.logEvidence, evidencePath, evidence.platform);
   const sourceAudit = validateEvidenceSourceAudit(evidence, evidencePath, {
@@ -269,6 +290,7 @@ function validateEvidence(evidence, evidencePath) {
     },
     startupDiagnostics: evidence.startupDiagnostics,
     tsDispatchSmoke: evidence.tsDispatchSmoke,
+    papiDispatchSmoke,
     logEvidence: evidence.logEvidence,
     sourceAudit,
   };
@@ -702,6 +724,9 @@ function validateStartupLog(logEvidence, evidencePath, platform) {
   if (!findExpectedTsDispatchSmokeLine(logText)) {
     throw new Error(`${platform}.logEvidence.startupLogPath 必须包含符合合同的 TS dispatch smoke：${renderTsDispatchSmokeRequirement()}`);
   }
+  if (!findExpectedPapiDispatchSmokeLine(logText)) {
+    throw new Error(`${platform}.logEvidence.startupLogPath 必须包含符合合同的 PAPI dispatch smoke：${renderPapiDispatchSmokeRequirement()}`);
+  }
 }
 
 function resolveEvidencePath(value, evidencePath) {
@@ -735,14 +760,14 @@ function renderMarkdown(report) {
   return [
     "# V8 目标运行证据包校验报告",
     "",
-    "> 该报告由 `tools/native-v8-target-evidence/validate-evidence.cjs` 生成，用于证明 V8 SDK、目标构建、启动日志和 TS dispatch smoke 是否具备商业闭合证据。",
+    "> 该报告由 `tools/native-v8-target-evidence/validate-evidence.cjs` 生成，用于证明 V8 SDK、目标构建、启动日志、dispatcherBackend=native-cpp、TS dispatch smoke 和 PAPI dispatch smoke 是否具备商业闭合证据。",
     "",
     `- V8 目标运行证据闭合：${report.finalV8TargetEvidenceClosed ? "是" : "否"}`,
     `- 模板检查模式：${report.templateCheckOnly ? "是" : "否"}`,
     report.error ? `- 错误：${report.error}` : "",
     "",
-    "| 平台 | 闭合 | artifact | runtime | TS dispatch | V8 SDK |",
-    "| --- | --- | --- | --- | --- | --- |",
+    "| 平台 | 闭合 | artifact | runtime | TS dispatch | PAPI dispatch | V8 SDK |",
+    "| --- | --- | --- | --- | --- | --- | --- |",
     renderPlatformRow("Windows", report.platforms.windows),
     renderPlatformRow("Android", report.platforms.android),
     "",
@@ -751,14 +776,15 @@ function renderMarkdown(report) {
 
 function renderPlatformRow(label, platform) {
   if (!platform || !platform.closed) {
-    return `| ${label} | 否 | - | - | - | ${platform ? platform.reason : "缺少报告"} |`;
+    return `| ${label} | 否 | - | - | - | - | ${platform ? platform.reason : "缺少报告"} |`;
   }
   return [
     `| ${label}`,
     "是",
     `${platform.artifact.kind} ${platform.artifact.sha256}`,
-    `runtimeBackend=${platform.startupDiagnostics.runtimeBackend.engine}; runtimeKind=${platform.startupDiagnostics.runtimeBackend.runtimeKind}`,
+    `runtimeBackend=${platform.startupDiagnostics.runtimeBackend.engine}; runtimeKind=${platform.startupDiagnostics.runtimeBackend.runtimeKind}; dispatcherBackend=${platform.startupDiagnostics.dispatcherBackend}`,
     platform.tsDispatchSmoke.ok ? platform.tsDispatchSmoke.observedTsHandler : "失败",
+    platform.papiDispatchSmoke && platform.papiDispatchSmoke.ok ? `${platform.papiDispatchSmoke.op}/${platform.papiDispatchSmoke.dispatcherBackend}` : "失败",
     `${platform.v8Sdk.includeDir}; targetArchitecture=${platform.v8Sdk.targetArchitecture}; libs=${platform.v8Sdk.libs.join(",")}`,
     "|",
   ].join(" | ");

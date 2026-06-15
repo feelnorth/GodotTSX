@@ -139,7 +139,7 @@ function createWindowsV8CollectionDiagnostics(input) {
     `JSBRADGE_V8_INCLUDE_DIR=${input.v8IncludeValue || "(empty)"}`,
     `JSBRADGE_V8_WINDOWS_LIB_DIR=${input.v8LibValue || "(empty)"}`,
     `JSBRADGE_V8_LIBS=${input.v8LibsValue || "(empty)"}`,
-    "要求=Windows targetArchitecture=x64，runtimeBackend=v8，runtimeKind=embedded-js，且启动日志包含 basketball-shoot TS dispatch smoke。",
+    "要求=Windows targetArchitecture=x64，runtimeBackend=v8，runtimeKind=embedded-js，dispatcherBackend=native-cpp，且启动日志包含 basketball-shoot TS dispatch smoke 和 PAPI dispatch smoke。",
     "下一步=先生成 Windows x64 V8 runtime artifact 和可启动 Windows target，再运行 npm run collect:native-v8-windows-target-evidence。",
   ].join("；");
 }

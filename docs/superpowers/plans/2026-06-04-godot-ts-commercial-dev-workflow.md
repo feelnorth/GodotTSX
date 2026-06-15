@@ -4,7 +4,7 @@
 
 **Goal:** 按“TS 调试诊断产品化、Godot 编辑器开发工具链、原生平台运行时硬化、后端扩展设计”四个顺序，把 Godot 侧 TS 商业开发体验补齐到可长期开发商业项目的状态。
 
-**Architecture:** 继续沿用 `JsBradgeScriptLanguage`、`JsBradgeScript`、`JsBradgeScriptInstance`、`JsBradgeRuntime`、QuickJS-ng GDExtension、`mini-game-host/shared-sdk/runtime-backend.js` 的边界。小游戏平台继续使用微信/抖音宿主 JS VM；编辑器、Windows、Android 继续使用内嵌 QuickJS-ng；V8/JSC 后续已接入真实 NativeJsRuntimeBackend 适配类、selector、能力矩阵和 no-fallback 门禁，但缺少 SDK 依赖、目标构建、启动日志和 TS dispatch smoke 前不能声明为商业可选后端。执行方式为顺序连续执行：每个 Task 通过其门禁后进入下一个 Task，不在每个任务后请求人工确认；仅在门禁失败、外部设备缺失、或必须由用户做设备验收时暂停。
+**Architecture:** 继续沿用 `JsBradgeScriptLanguage`、`JsBradgeScript`、`JsBradgeScriptInstance`、`JsBradgeRuntime`、QuickJS-ng GDExtension、`mini-game-host/shared-sdk/runtime-backend.js` 的边界。小游戏平台继续使用微信/抖音宿主 JS VM；编辑器、Windows、Android 继续使用内嵌 QuickJS-ng；V8/JSC 后续已接入真实 NativeJsRuntimeBackend 适配类、selector、能力矩阵和 no-fallback 门禁，但缺少 SDK 依赖、目标构建、启动日志、`dispatcherBackend=native-cpp`、TS dispatch smoke 和 PAPI dispatch smoke 前不能声明为商业可选后端。执行方式为顺序连续执行：每个 Task 通过其门禁后进入下一个 Task，不在每个任务后请求人工确认；仅在门禁失败、外部设备缺失、或必须由用户做设备验收时暂停。
 
 **Tech Stack:** Godot 4.6.2、GDExtension C++、QuickJS-ng、TypeScript bundle manifest、Node.js 回归脚本、Godot headless 验收、Windows/Android export validation、中文 Superpowers 文档流程。
 
@@ -1264,7 +1264,7 @@ Type consistency:
 - 原生 runtime kind 固定为 `native-embedded`。
 - 当前已验收默认原生 engine 固定为 `quickjs-ng`。
 - 小游戏 engine 固定为 `wechat-jsvm`、`douyin-jsvm`。
-- V8/JSC 已进入 capability matrix 和真实适配实现门禁；缺少依赖、目标构建、启动日志和 TS dispatch smoke 前不能作为商业可选后端通过验收。
+- V8/JSC 已进入 capability matrix 和真实适配实现门禁；缺少依赖、目标构建、启动日志、`dispatcherBackend=native-cpp`、TS dispatch smoke 和 PAPI dispatch smoke 前不能作为商业可选后端通过验收。
 
 Execution policy:
 

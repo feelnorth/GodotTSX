@@ -263,6 +263,12 @@ assert.match(markdown, /test:native-runtime-build-toolchain/);
 assert.match(markdown, /test:native-v8-target-evidence/);
 assert.match(markdown, /test:native-jsc-target-evidence/);
 assert.match(markdown, /dispatcherBackend=native-cpp/);
+const nativeV8Gate = boundary.automaticGates.find(gate => gate.script === "test:native-v8-target-evidence");
+assert.ok(nativeV8Gate, "automatic boundary must include native V8 target evidence gate.");
+assert.match(nativeV8Gate.scope, /PAPI dispatch smoke/);
+assert.match(nativeV8Gate.evidence, /dispatcherBackend=native-cpp/);
+assert.match(nativeV8Gate.evidence, /PAPI dispatch smoke/);
+assert.match(nativeV8Gate.evidence, /papi\.node\.get/);
 assert.match(markdown, /原生 runtime 构建工具链/);
 assert.match(markdown, /原生 JS 后端能力矩阵/);
 assert.match(markdown, /JavaScriptCore 目标运行证据/);
@@ -309,6 +315,16 @@ if (webWasmPapiRuntimeEvidenceClosed) {
   assert.match(webWasmPapiRuntimeEvidenceRequirement, /runtime-observed/);
   assert.match(webWasmPapiRuntimeEvidenceRequirement, /papi-smoke-passed/);
   assert.match(webWasmPapiRuntimeEvidenceRequirement, /dispatcherBackend=web-wasm-cpp/);
+}
+const nativeV8TargetEvidenceRequirement = boundary.claimPolicy.requiredFinalClosureEvidence.find(
+  item => item.includes("native-v8-target-evidence"),
+);
+if (v8TargetEvidenceReport.finalV8TargetEvidenceClosed) {
+  assert.equal(nativeV8TargetEvidenceRequirement, undefined);
+} else {
+  assert.ok(nativeV8TargetEvidenceRequirement, "required final closure evidence must include native V8 target evidence.");
+  assert.match(nativeV8TargetEvidenceRequirement, /dispatcherBackend=native-cpp/);
+  assert.match(nativeV8TargetEvidenceRequirement, /PAPI dispatch smoke/);
 }
 if (v8TargetEvidenceReport.finalV8TargetEvidenceClosed) {
   assert.ok(

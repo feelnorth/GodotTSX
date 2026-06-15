@@ -643,8 +643,12 @@ function createEvidenceIntakeScaffold(suggestedEnvironment) {
       requiredSignals: [
         "runtimeBackend=v8",
         "runtimeKind=embedded-js",
+        "dispatcherBackend=native-cpp",
         "basketball-shoot",
         "BasketballController.onPointerPressed",
+        "papiDispatchSmoke.dispatcherBackend=native-cpp",
+        "papi.node.get",
+        "papiDispatchSmoke.result=ok",
         "Windows targetArchitecture=x64",
         "Android targetArchitecture=arm64-v8a",
         "sourceAudit.collectedBy",
@@ -764,13 +768,13 @@ function createMissingEvidence(dependencyScan, targetEvidence) {
     missing.push("JavaScriptCore 依赖：需要 Apple 系统 framework 链接规则，或显式 JavaScriptCore.framework、JavaScriptCore.h、JSContextRef.h 和 x64+arm64 Mach-O framework binary。");
   }
   if (targetEvidence.v8.evidenceReport.finalClosed !== true && !targetEvidence.v8.windowsRuntimeArtifact.exists) {
-    missing.push("V8 Windows target evidence：缺少 Windows V8 runtime artifact 和 runtimeBackend=v8 启动日志。");
+    missing.push(`V8 Windows target evidence：缺少 Windows V8 runtime artifact、runtimeBackend=v8、dispatcherBackend=native-cpp、TS dispatch smoke 和 PAPI dispatch smoke；${papiDispatchSmokeRequirement}。`);
   }
   if (
     targetEvidence.v8.evidenceReport.finalClosed !== true
     && (!targetEvidence.v8.androidRuntimeArtifact.exists || !targetEvidence.v8.androidApk.exists || targetEvidence.v8.authorizedAndroidDevices.length === 0)
   ) {
-    missing.push("Android V8 target evidence：需要 Android V8 APK、runtime artifact、授权设备和 TS dispatch smoke 日志。");
+    missing.push(`Android V8 target evidence：需要 Android V8 APK、runtime artifact、授权设备、dispatcherBackend=native-cpp、TS dispatch smoke 和 PAPI dispatch smoke 日志；${papiDispatchSmokeRequirement}。`);
   }
   if (targetEvidence.javascriptcore.evidenceReport.finalClosed !== true && (!targetEvidence.javascriptcore.iosArtifact.exists || !targetEvidence.javascriptcore.macosArtifact.exists)) {
     missing.push(`JavaScriptCore target evidence：需要 iOS/macOS JSC 构建产物、runtimeBackend=javascriptcore、dispatcherBackend=native-cpp、TS dispatch smoke 和 PAPI dispatch smoke；${papiDispatchSmokeRequirement}。`);
@@ -904,8 +908,8 @@ function createV8NextActionGroup(report) {
     ] : [
       createSetEnvStep("JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR", report.suggestedEnvironment.JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR || "", "指向 V8 target evidence 投递目录。"),
       createPrepareDirectoryStep(report.suggestedEnvironment.JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR || "", "准备 V8 target evidence 投递目录。"),
-      createManualEvidenceStep("投递 windows.json：必须来自 Windows x64 V8 target 启动，包含 runtimeBackend=v8、runtimeKind=embedded-js、basketball-shoot、BasketballController.onPointerPressed、Windows targetArchitecture=x64。"),
-      createManualEvidenceStep("投递 android.json：必须来自授权 Android 设备上的 V8 target 启动，包含 runtimeBackend=v8、runtimeKind=embedded-js、basketball-shoot、BasketballController.onPointerPressed、Android targetArchitecture=arm64-v8a。"),
+      createManualEvidenceStep("投递 windows.json：必须来自 Windows x64 V8 target 启动，包含 runtimeBackend=v8、runtimeKind=embedded-js、dispatcherBackend=native-cpp、basketball-shoot、BasketballController.onPointerPressed、papiDispatchSmoke.dispatcherBackend=native-cpp、papi.node.get、Windows targetArchitecture=x64。"),
+      createManualEvidenceStep("投递 android.json：必须来自授权 Android 设备上的 V8 target 启动，包含 runtimeBackend=v8、runtimeKind=embedded-js、dispatcherBackend=native-cpp、basketball-shoot、BasketballController.onPointerPressed、papiDispatchSmoke.dispatcherBackend=native-cpp、papi.node.get、Android targetArchitecture=arm64-v8a。"),
       createManualEvidenceStep(`Android adb 状态：${report.targetEvidence.v8.adbDeviceState.status}；${report.targetEvidence.v8.adbDeviceState.recommendation}`),
       createRunCommandStep("npm run collect:native-v8-windows-target-evidence", "采集或整理 Windows V8 target evidence。"),
       createRunCommandStep("npm run collect:native-v8-android-device-evidence", "采集授权 Android 设备上的 V8 target evidence。"),
@@ -931,8 +935,12 @@ function createAndroidV8TargetEvidenceRunnerNextActionGroup(report) {
       "ro.dalvik.vm.native.bridge=",
       "runtimeBackend=v8",
       "runtimeKind=embedded-js",
+      "dispatcherBackend=native-cpp",
       "basketball-shoot",
       "BasketballController.onPointerPressed",
+      "papiDispatchSmoke.dispatcherBackend=native-cpp",
+      "papi.node.get",
+      "papiDispatchSmoke.result=ok",
       "apkRuntimeEntry.matchesRuntimeArtifact=true",
     ],
     androidDeviceDiagnostics: closed ? null : report.targetEvidence.v8.androidDeviceDiagnostics || {},

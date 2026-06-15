@@ -569,8 +569,8 @@ function buildRequirementAudit(sourceEvidenceChecks) {
       status: "not-closed",
       gate: "test:native-v8-runtime",
       evidence: `${v8Pending.status}：${v8Pending.reason}`,
-      manualEvidence: "V8 后端适配类、selector 和 Puerts backend-v8 依赖已有门禁；尚无 Android V8 目标运行和 TS dispatch smoke 验收记录。",
-      remainingAction: "需要补齐 Windows/Android V8 目标构建、启动日志、TS dispatch smoke 和调试一致性证据；当前重点是 Android V8 target evidence。",
+      manualEvidence: "V8 后端适配类、selector 和 Puerts backend-v8 依赖已有门禁；尚无 Android V8 目标运行、dispatcherBackend=native-cpp、TS dispatch smoke 和 PAPI dispatch smoke 验收记录。",
+      remainingAction: "需要补齐 Windows/Android V8 目标构建、启动日志、dispatcherBackend=native-cpp、TS dispatch smoke、PAPI dispatch smoke、papi.node.get 和调试一致性证据；当前重点是 Android V8 target evidence。",
     }]),
     {
       id: "jsc-target-validation",
@@ -1206,7 +1206,7 @@ function renderMarkdown(model) {
     `- iOS JSC 证据闭合：${model.nativeJscTargetEvidenceReport.platforms.ios.closed ? "是" : "否"}`,
     `- macOS JSC 证据闭合：${model.nativeJscTargetEvidenceReport.platforms.macos.closed ? "是" : "否"}`,
     `- JavaScriptCore 目标证据最终闭合：${model.nativeJscTargetEvidenceReport.finalJscTargetEvidenceClosed ? "是" : "否"}`,
-    "- 必须包含 runtimeBackend=javascriptcore、runtimeKind=embedded-js、dispatcherBackend=native-cpp 和 TS dispatch smoke。",
+    "- 必须包含 runtimeBackend=javascriptcore、runtimeKind=embedded-js、dispatcherBackend=native-cpp、TS dispatch smoke 和 PAPI dispatch smoke。",
     "",
     "## 原生目标平台证据包",
     "",
@@ -1214,11 +1214,11 @@ function renderMarkdown(model) {
     `- iOS 证据闭合：${model.nativeTargetPlatformEvidenceReport.platforms.ios.closed ? "是" : "否"}`,
     `- macOS 证据闭合：${model.nativeTargetPlatformEvidenceReport.platforms.macos.closed ? "是" : "否"}`,
     `- 原生目标平台最终证据闭合：${model.nativeTargetPlatformEvidenceReport.finalNativeTargetEvidenceClosed ? "是" : "否"}`,
-    "- 必须包含 runtimeBackend=quickjs-ng、runtimeKind=embedded-js、dispatcherBackend=native-cpp 和 TS dispatch smoke。",
+    "- 必须包含 runtimeBackend=quickjs-ng、runtimeKind=embedded-js、dispatcherBackend=native-cpp、TS dispatch smoke 和 PAPI dispatch smoke。",
     "- 模板、headless、static-only、iOS simulator-only 不能替代真实目标机验收。",
     "",
     ...model.requiredFinalClosureEvidence.map(item => `- ${item}`),
-    "- QuickJS VM 调试当前已具备 VM pause 调用栈、源码行 step、TS 源码行 VM breakpoint、变量树来源标注、hitCondition 断点策略矩阵和 QuickJS 原生 locals 只读快照；V8 已接入 inspector 级 enable/breakpoint/step 协议；JavaScriptCore 已接入 Apple Web Inspector inspectable context 并明确 externalInspectorRequired=true；最终仍需 V8/JSC 真实目标启动与 TS dispatch smoke 证据。",
+    "- QuickJS VM 调试当前已具备 VM pause 调用栈、源码行 step、TS 源码行 VM breakpoint、变量树来源标注、hitCondition 断点策略矩阵和 QuickJS 原生 locals 只读快照；V8 已接入 inspector 级 enable/breakpoint/step 协议；JavaScriptCore 已接入 Apple Web Inspector inspectable context 并明确 externalInspectorRequired=true；最终仍需 V8/JSC 真实目标启动、dispatcherBackend=native-cpp、TS dispatch smoke 和 PAPI dispatch smoke 证据。",
     "",
   ].join("\n");
 }

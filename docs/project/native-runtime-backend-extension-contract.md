@@ -99,6 +99,6 @@ Puerts 模式会自动推导：
 
 ## 仍需闭合
 
-- V8：需要真实 V8 SDK 依赖、目标构建、启动日志、TS dispatch smoke 和调试一致性证据。
-- JavaScriptCore：需要 iOS/macOS runner 或目标设备完成构建、启动日志、TS dispatch smoke 和人工验收。
+- V8：需要真实 V8 SDK 依赖、目标构建、启动日志、`dispatcherBackend=native-cpp`、TS dispatch smoke、PAPI dispatch smoke 和调试一致性证据。
+- JavaScriptCore：需要 iOS/macOS runner 或目标设备完成构建、启动日志、`dispatcherBackend=native-cpp`、TS dispatch smoke、PAPI dispatch smoke 和人工验收。
 - iOS/macOS：没有目标设备或 runner 证据前，不得声明完整最终商业级全平台闭合。

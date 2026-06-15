@@ -12,6 +12,12 @@ const {
   renderTsDispatchSmokeRequirement,
   validateTsDispatchSmoke,
 } = require("../commercial-final-acceptance-report/ts-dispatch-smoke-contract.cjs");
+const {
+  EXPECTED_PAPI_DISPATCH_SMOKE_LOG_PREFIX,
+  parsePapiDispatchSmokeLine,
+  renderPapiDispatchSmokeRequirement,
+  validatePapiDispatchSmoke,
+} = require("../commercial-final-acceptance-report/papi-dispatch-smoke-contract.cjs");
 const { createEvidenceSourceAudit } = require("../evidence-source-audit/source-audit.cjs");
 const {
   hasExplicitV8SdkInput,
@@ -60,6 +66,7 @@ function main() {
     const logText = fs.readFileSync(startupLogPath, "utf8");
     const summaryLine = findStartupSummaryLine(logText);
     const tsDispatchSmoke = findTsDispatchSmoke(logText);
+    const papiDispatchSmoke = findPapiDispatchSmoke(logText);
 
     const evidence = {
       schemaVersion: 1,
@@ -85,8 +92,10 @@ function main() {
           engine: "v8",
           runtimeKind: "embedded-js",
         },
+        dispatcherBackend: "native-cpp",
       },
       tsDispatchSmoke,
+      papiDispatchSmoke,
       logEvidence: {
         startupLogPath,
         summaryLine,
@@ -353,9 +362,14 @@ function parseList(value) {
 function findStartupSummaryLine(logText) {
   const line = logText
     .split(/\r?\n/)
-    .find(candidate => candidate.includes("[jsbradge-startup-summary]") && candidate.includes("runtimeBackend=v8") && candidate.includes("runtimeKind=embedded-js"));
+    .find(candidate =>
+      candidate.includes("[jsbradge-startup-summary]") &&
+      candidate.includes("runtimeBackend=v8") &&
+      candidate.includes("runtimeKind=embedded-js") &&
+      candidate.includes("dispatcherBackend=native-cpp")
+    );
   if (!line) {
-    throw new Error("启动日志缺少 runtimeBackend=v8 且 runtimeKind=embedded-js 的启动摘要。");
+    throw new Error("启动日志缺少 runtimeBackend=v8、runtimeKind=embedded-js 与 dispatcherBackend=native-cpp 的启动摘要。");
   }
   return line;
 }
@@ -371,6 +385,20 @@ function findTsDispatchSmoke(logText) {
     return validateTsDispatchSmoke(parseTsDispatchSmokeLine(line), "evidence");
   } catch {
     throw new Error(renderTsDispatchSmokeRequirement());
+  }
+}
+
+function findPapiDispatchSmoke(logText) {
+  const line = logText
+    .split(/\r?\n/)
+    .find(candidate => candidate.includes(EXPECTED_PAPI_DISPATCH_SMOKE_LOG_PREFIX));
+  if (!line) {
+    throw new Error("启动日志缺少 PAPI dispatch smoke。");
+  }
+  try {
+    return validatePapiDispatchSmoke(parsePapiDispatchSmokeLine(line), "evidence");
+  } catch {
+    throw new Error(renderPapiDispatchSmokeRequirement());
   }
 }
 

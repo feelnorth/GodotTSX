@@ -95,9 +95,14 @@ assert.equal(evidence.apkRuntimeEntry.artifactSha256, sha256File(runtimeArtifact
 assert.equal(evidence.apkRuntimeEntry.matchesRuntimeArtifact, true);
 assert.equal(evidence.startupDiagnostics.runtimeBackend.engine, "v8");
 assert.equal(evidence.startupDiagnostics.runtimeBackend.runtimeKind, "embedded-js");
+assert.equal(evidence.startupDiagnostics.dispatcherBackend, "native-cpp");
 assert.equal(evidence.tsDispatchSmoke.ok, true);
 assert.equal(evidence.tsDispatchSmoke.event, "basketball-shoot");
 assert.equal(evidence.tsDispatchSmoke.observedTsHandler, "BasketballController.onPointerPressed");
+assert.equal(evidence.papiDispatchSmoke.dispatcherBackend, "native-cpp");
+assert.equal(evidence.papiDispatchSmoke.op, "papi.node.get");
+assert.equal(evidence.papiDispatchSmoke.target, "BasketballController");
+assert.equal(evidence.papiDispatchSmoke.result, "ok");
 assert.equal(evidence.v8Sdk.targetArchitecture, "arm64-v8a");
 assert.match(fs.readFileSync(logPath, "utf8"), /runtimeBackend=v8/);
 
@@ -436,8 +441,9 @@ if (args[0] === "shell" && args[1] === "am" && args[2] === "start") {
   process.exit(0);
 }
 if (args[0] === "logcat" && args[1] === "-d") {
-  console.log("[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js v8=enabled");
+  console.log("[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js dispatcherBackend=native-cpp v8=enabled");
   console.log("[jsbradge-ts-dispatch-smoke] ok=true event=basketball-shoot handler=BasketballController.onPointerPressed");
+  console.log("[jsbradge-papi-dispatch-smoke] ok=true dispatcherBackend=native-cpp op=papi.node.get target=BasketballController result=ok");
   process.exit(0);
 }
 console.error("unexpected adb args: " + args.join(" "));
@@ -530,8 +536,9 @@ if (args[0] === "logcat" && args[1] === "-d") {
     : 1;
   fs.writeFileSync(${JSON.stringify(counterFile)}, String(count), "utf8");
   if (count >= 10) {
-    console.log("[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js v8=enabled");
+    console.log("[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js dispatcherBackend=native-cpp v8=enabled");
     console.log("[jsbradge-ts-dispatch-smoke] ok=true event=basketball-shoot handler=BasketballController.onPointerPressed");
+    console.log("[jsbradge-papi-dispatch-smoke] ok=true dispatcherBackend=native-cpp op=papi.node.get target=BasketballController result=ok");
   } else {
     console.log("GodotActivity: starting");
   }
@@ -587,8 +594,9 @@ if (args[0] === "shell" && args[1] === "am" && args[2] === "start") {
 }
 if (args[0] === "logcat" && args[1] === "-d") {
   process.stdout.write("GodotActivity: noisy startup log\\n".repeat(70000));
-  console.log("[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js v8=enabled");
+  console.log("[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js dispatcherBackend=native-cpp v8=enabled");
   console.log("[jsbradge-ts-dispatch-smoke] ok=true event=basketball-shoot handler=BasketballController.onPointerPressed");
+  console.log("[jsbradge-papi-dispatch-smoke] ok=true dispatcherBackend=native-cpp op=papi.node.get target=BasketballController result=ok");
   process.exit(0);
 }
 console.error("unexpected adb args: " + args.join(" "));
@@ -663,8 +671,9 @@ if (args[0] === "shell" && args[1] === "am" && args[2] === "start") {
 }
 if (args[0] === "logcat" && args[1] === "-d") {
   appendEvent("logcat-dump");
-  console.log("[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js v8=enabled");
+  console.log("[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js dispatcherBackend=native-cpp v8=enabled");
   console.log("[jsbradge-ts-dispatch-smoke] ok=true event=basketball-shoot handler=BasketballController.onPointerPressed");
+  console.log("[jsbradge-papi-dispatch-smoke] ok=true dispatcherBackend=native-cpp op=papi.node.get target=BasketballController result=ok");
   process.exit(0);
 }
 console.error("unexpected adb args: " + args.join(" "));
@@ -745,8 +754,9 @@ if (args[0] === "shell" && args[1] === "am" && args[2] === "start") {
 }
 if (args[0] === "logcat" && args[1] === "-d") {
   appendEvent("logcat-dump");
-  console.log("[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js v8=enabled");
+  console.log("[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js dispatcherBackend=native-cpp v8=enabled");
   console.log("[jsbradge-ts-dispatch-smoke] ok=true event=basketball-shoot handler=BasketballController.onPointerPressed");
+  console.log("[jsbradge-papi-dispatch-smoke] ok=true dispatcherBackend=native-cpp op=papi.node.get target=BasketballController result=ok");
   process.exit(0);
 }
 console.error("unexpected adb args: " + args.join(" "));

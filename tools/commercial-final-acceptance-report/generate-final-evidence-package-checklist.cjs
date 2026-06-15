@@ -122,7 +122,7 @@ function createChecklist() {
           "npm run validate:native-v8-target-evidence-closed",
         ],
         strictClosureCommand: "npm run validate:native-v8-target-evidence-closed",
-        acceptanceCriterion: `Windows/Android 均有 V8 构建产物、artifact SHA256、runtimeBackend=v8 启动日志和 TS dispatch smoke；${tsSmokeRequirement}；Windows 证据必须为 targetArchitecture=x64 且 SDK 库为 COFF/PE x64，Android 证据必须为 targetArchitecture=arm64-v8a 且 SDK 库为 ar/ELF arm64，并且 evidence JSON 必须包含 apkRuntimeEntry.apkPath、apkRuntimeEntry.apkSha256、apkRuntimeEntry.apkBytes、apkRuntimeEntry.path、apkRuntimeEntry.sha256、apkRuntimeEntry.artifactSha256 和 apkRuntimeEntry.matchesRuntimeArtifact；验证器会重新读取 APK 内 lib/arm64-v8a/libjsbradge_runtime.so 并比对 APK 本体 hash、entry hash 与 artifact hash。`,
+        acceptanceCriterion: `Windows/Android 均有 V8 构建产物、artifact SHA256、runtimeBackend=v8、runtimeKind=embedded-js、dispatcherBackend=native-cpp 启动日志、TS dispatch smoke 和 PAPI dispatch smoke；${tsSmokeRequirement}；${papiDispatchSmokeRequirement}；Windows 证据必须为 targetArchitecture=x64 且 SDK 库为 COFF/PE x64，Android 证据必须为 targetArchitecture=arm64-v8a 且 SDK 库为 ar/ELF arm64，并且 evidence JSON 必须包含 apkRuntimeEntry.apkPath、apkRuntimeEntry.apkSha256、apkRuntimeEntry.apkBytes、apkRuntimeEntry.path、apkRuntimeEntry.sha256、apkRuntimeEntry.artifactSha256 和 apkRuntimeEntry.matchesRuntimeArtifact；验证器会重新读取 APK 内 lib/arm64-v8a/libjsbradge_runtime.so 并比对 APK 本体 hash、entry hash 与 artifact hash。`,
       },
       {
         id: "native-jsc-target-evidence",

@@ -1,6 +1,7 @@
 extends Node
 
 const EXPECTED_SMOKE_LINE := "[jsbradge-ts-dispatch-smoke] ok=true event=basketball-shoot handler=BasketballController.onPointerPressed"
+const EXPECTED_PAPI_SMOKE_LINE := "[jsbradge-papi-dispatch-smoke] ok=true dispatcherBackend=native-cpp op=papi.node.get target=BasketballController result=ok"
 
 @export var runtime_path: NodePath = NodePath("../JsBradgeRuntime")
 @export var bridge_path: NodePath = NodePath("../BridgeRuntime")
@@ -40,7 +41,8 @@ func _run_smoke() -> void:
 	var snapshot: Dictionary = runtime.get_runtime_snapshot() if runtime.has_method("get_runtime_snapshot") else {}
 	var backend: Dictionary = snapshot.get("backend", {})
 	var engine := String(backend.get("engine", "unknown"))
-	var summary := "[jsbradge-startup-summary] runtimeBackend=%s runtimeKind=embedded-js" % engine
+	var dispatcher_backend := String(snapshot.get("dispatcherBackend", ""))
+	var summary := "[jsbradge-startup-summary] runtimeBackend=%s runtimeKind=embedded-js dispatcherBackend=%s" % [engine, dispatcher_backend]
 	if engine == "v8":
 		summary += " v8=enabled"
 	print(summary)
@@ -51,6 +53,9 @@ func _run_smoke() -> void:
 	if String(snapshot.get("bundleName", "")) == "":
 		_fail("native_target_smoke_bundle_not_loaded")
 		return
+	if dispatcher_backend != "native-cpp":
+		_fail("native_target_smoke_native_cpp_dispatcher_missing")
+		return
 
 	bridge.call("_record_mouse_button_state", MOUSE_BUTTON_LEFT, true)
 	_dispatch_update(runtime)
@@ -60,7 +65,11 @@ func _run_smoke() -> void:
 
 	if _has_ts_shot_log(runtime) or _manager_has_shot_state(manager):
 		print(EXPECTED_SMOKE_LINE)
-		get_tree().quit(0)
+		if _run_papi_smoke(runtime):
+			print(EXPECTED_PAPI_SMOKE_LINE)
+			get_tree().quit(0)
+			return
+		_fail("native_target_smoke_papi_dispatch_missing")
 		return
 	_fail("native_target_smoke_ts_shot_missing")
 
@@ -79,6 +88,16 @@ func _dispatch_update(runtime: Object) -> Dictionary:
 	}
 	var result = runtime.dispatch_behaviour_event(event)
 	return result if result is Dictionary else {}
+
+
+func _run_papi_smoke(runtime: Object) -> bool:
+	if runtime == null or not runtime.has_method("dispatch_api_call"):
+		return false
+	var result = runtime.dispatch_api_call("papi.node.get", {
+		"path": "..",
+		"handle": "BasketballController"
+	})
+	return result is Dictionary and bool(result.get("ok", false)) and String(result.get("op", "")) == "papi.node.get"
 
 
 func _has_ts_shot_log(runtime: Object) -> bool:

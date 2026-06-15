@@ -101,6 +101,9 @@ assertBlocker(report, "native-target-platform-evidence", [
 
 assertBlocker(report, "native-v8-target-evidence", [
   "Android V8 目标启动日志",
+  "dispatcherBackend=native-cpp",
+  "PAPI dispatch smoke",
+  "papi.node.get",
   "arm64-v8a",
   "ro.product.cpu.abi",
   "ro.dalvik.vm.native.bridge",

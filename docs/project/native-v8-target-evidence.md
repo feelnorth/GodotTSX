@@ -14,8 +14,9 @@
 - Android 目标 APK 必须包含 `lib/arm64-v8a/libjsbradge_runtime.so`；证据 JSON 必须写入 `apkRuntimeEntry.apkPath`、`apkRuntimeEntry.apkSha256`、`apkRuntimeEntry.apkBytes`、`apkRuntimeEntry.path`、`apkRuntimeEntry.sha256`、`apkRuntimeEntry.artifactSha256` 和 `apkRuntimeEntry.matchesRuntimeArtifact`，验证器会重新读取 APK 并比对 APK 本体 hash、entry hash 与 artifact hash；只存在项目目录里的 `.so` 不能作为 Android 目标运行证据。
 - 使用 V8 参数构建出的 native runtime artifact。
 - artifact SHA256。
-- 目标启动日志，且日志中明确 `runtimeBackend=v8`、`runtimeKind=embedded-js`。
+- 目标启动日志，且日志中明确 `runtimeBackend=v8`、`runtimeKind=embedded-js`、`dispatcherBackend=native-cpp`。
 - TS dispatch smoke，必须证明篮球点击事件 `basketball-shoot` 进入 `BasketballController.onPointerPressed`。
+- PAPI dispatch smoke，必须证明 `papi.node.get` 经由 `dispatcherBackend=native-cpp` 访问 `BasketballController`，且 `result=ok`。
 
 ## 校验命令
 
@@ -79,17 +80,18 @@ npm run collect:native-v8-target-evidence -- --platform android --artifact path\
 
 ## 启动日志要求
 
-启动日志必须包含两类商业证据行：
+启动日志必须包含三类商业证据行：
 
-- `[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js ...`
+- `[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js dispatcherBackend=native-cpp ...`
 - `[jsbradge-ts-dispatch-smoke] ok=true event=basketball-shoot handler=BasketballController.onPointerPressed`
+- `[jsbradge-papi-dispatch-smoke] ok=true dispatcherBackend=native-cpp op=papi.node.get target=BasketballController result=ok`
 
-采集器会自动计算 artifact SHA256，并从日志中提取 runtime backend 和 TS dispatch smoke；它不替代目标设备运行，也不会把模板、QuickJS 日志或 headless 静态检查当作 V8 闭合证据。
+采集器会自动计算 artifact SHA256，并从日志中提取 runtime backend、TS dispatch smoke 和 PAPI dispatch smoke；它不替代目标设备运行，也不会把模板、QuickJS 日志或 headless 静态检查当作 V8 闭合证据。
 
 ## 不可作为闭合证据
 
 - 只有 `V8Runtime` 源码或 selector 接入。
 - 只有 V8 SDK 文件但没有目标 artifact。
 - 只有构建产物但启动日志仍显示 `quickjs-ng`。
-- 只有 headless 静态检查，没有目标启动和 TS dispatch smoke。
+- 只有 headless 静态检查，没有目标启动、TS dispatch smoke 和 PAPI dispatch smoke。
 - 模板文件或示例 JSON。

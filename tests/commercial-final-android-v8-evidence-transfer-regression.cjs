@@ -84,6 +84,17 @@ assert.deepEqual(manifest.deviceRequirements, {
     "nativeBridge=libnb.so",
   ],
 });
+assert.deepEqual(manifest.requiredRuntimeSignals, [
+  "runtimeBackend=v8",
+  "runtimeKind=embedded-js",
+  "dispatcherBackend=native-cpp",
+  "basketball-shoot",
+  "BasketballController.onPointerPressed",
+  "PAPI dispatch smoke",
+  "papi.node.get",
+  "papiDispatchSmoke.result=ok",
+  "apkRuntimeEntry.matchesRuntimeArtifact=true",
+]);
 assert.deepEqual(
   manifest.returnInstructions,
   {
@@ -144,6 +155,9 @@ assert.match(readme, /当前不能通知最终验收/);
 assert.match(readme, /sourceCommit/);
 assert.match(readme, /ro\.product\.cpu\.abi=arm64-v8a/);
 assert.match(readme, /ro\.dalvik\.vm\.native\.bridge 为空/);
+assert.match(readme, /dispatcherBackend=native-cpp/);
+assert.match(readme, /PAPI dispatch smoke/);
+assert.match(readme, /papi\.node\.get/);
 assert.match(readme, /x86_64/);
 assert.match(readme, /libnb\.so/);
 assert.match(readme, /android-v8-target-evidence-runner\.ps1 -PreflightOnly/);

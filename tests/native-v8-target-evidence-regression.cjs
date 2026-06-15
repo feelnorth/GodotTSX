@@ -8,6 +8,9 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { createVisibleMojibakePattern } = require("./helpers/chinese-readability.cjs");
+const {
+  EXPECTED_PAPI_DISPATCH_SMOKE_LOG_LINE,
+} = require("../tools/commercial-final-acceptance-report/papi-dispatch-smoke-contract.cjs");
 
 const root = path.resolve(__dirname, "..");
 const currentHead = gitHead();
@@ -68,6 +71,11 @@ assert.deepEqual(template.platformsRequiredForV8Closure, ["windows", "android"])
 assert.ok(template.requiredFields.includes("v8Sdk.includeDir"));
 assert.ok(template.requiredFields.includes("v8Sdk.targetArchitecture"));
 assert.ok(template.requiredFields.includes("startupDiagnostics.runtimeBackend.engine"));
+assert.ok(template.requiredFields.includes("startupDiagnostics.dispatcherBackend"));
+assert.ok(template.requiredFields.includes("papiDispatchSmoke.dispatcherBackend"));
+assert.ok(template.requiredFields.includes("papiDispatchSmoke.op"));
+assert.ok(template.requiredFields.includes("papiDispatchSmoke.target"));
+assert.ok(template.requiredFields.includes("papiDispatchSmoke.result"));
 assert.ok(template.conditionalRequiredFields.whenPlatformAndroid.includes("apkRuntimeEntry.apkPath"));
 assert.ok(template.conditionalRequiredFields.whenPlatformAndroid.includes("apkRuntimeEntry.apkSha256"));
 assert.ok(template.conditionalRequiredFields.whenPlatformAndroid.includes("apkRuntimeEntry.apkBytes"));
@@ -126,9 +134,9 @@ writeZipFixture(androidApkPath, {
   "lib/arm64-v8a/libjsbradge_runtime.so": fs.readFileSync(androidArtifactPath),
 });
 const startupLogPath = path.join(tmpRoot, "jsbradge-v8-startup.log");
-const startupSummaryLine = "[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js v8=enabled";
+const startupSummaryLine = "[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js dispatcherBackend=native-cpp v8=enabled";
 const tsSmokeLine = "[jsbradge-ts-dispatch-smoke] ok=true event=basketball-shoot handler=BasketballController.onPointerPressed";
-fs.writeFileSync(startupLogPath, `target launch\n${startupSummaryLine}\n${tsSmokeLine}\n`, "utf8");
+fs.writeFileSync(startupLogPath, `target launch\n${startupSummaryLine}\n${tsSmokeLine}\n${EXPECTED_PAPI_DISPATCH_SMOKE_LOG_LINE}\n`, "utf8");
 
 const evidenceDir = path.join(tmpRoot, "valid");
 fs.mkdirSync(evidenceDir);
@@ -182,12 +190,19 @@ assert.ok(
 assert.equal(report.platforms.windows.closed, true);
 assert.equal(report.platforms.android.closed, true);
 assert.equal(report.platforms.windows.startupDiagnostics.runtimeBackend.engine, "v8");
+assert.equal(report.platforms.windows.startupDiagnostics.dispatcherBackend, "native-cpp");
+assert.equal(report.platforms.windows.papiDispatchSmoke.dispatcherBackend, "native-cpp");
+assert.equal(report.platforms.windows.papiDispatchSmoke.op, "papi.node.get");
+assert.equal(report.platforms.windows.papiDispatchSmoke.target, "BasketballController");
+assert.equal(report.platforms.windows.papiDispatchSmoke.result, "ok");
 assert.equal(report.platforms.windows.v8Sdk.targetArchitecture, "x64");
 assert.equal(report.platforms.windows.sourceAudit.collectedBy, "tools/native-v8-target-evidence/collect-evidence.cjs");
 assert.equal(report.platforms.windows.sourceAudit.artifactSha256, windowsArtifactSha256);
 assert.equal(report.platforms.windows.sourceAudit.startupLogSha256, sha256File(startupLogPath));
 assert.equal(report.platforms.windows.sourceAudit.sourceCommit, currentHead);
 assert.equal(report.platforms.android.tsDispatchSmoke.ok, true);
+assert.equal(report.platforms.android.startupDiagnostics.dispatcherBackend, "native-cpp");
+assert.equal(report.platforms.android.papiDispatchSmoke.dispatcherBackend, "native-cpp");
 assert.equal(report.platforms.android.v8Sdk.targetArchitecture, "arm64-v8a");
 assert.equal(report.platforms.android.apkRuntimeEntry.apkPath, androidApkPath);
 assert.equal(report.platforms.android.apkRuntimeEntry.apkSha256, sha256File(androidApkPath));
@@ -456,11 +471,31 @@ assertRejected("Android V8 evidence must reject APK hash mismatch", (() => {
 assertRejected("V8 artifact hash is required", mutateValid({ artifact: { path: windowsArtifactPath, sha256: "" } }));
 assertRejected("V8 TS dispatch smoke is required", mutateValid({ tsDispatchSmoke: { ok: false, event: "", observedTsHandler: "" } }));
 assertRejected("V8 TS dispatch smoke must be basketball handler", mutateValid({ tsDispatchSmoke: { ok: true, event: "ui-click", observedTsHandler: "OtherController.onClick" } }));
+assertRejected("V8 target evidence must declare native-cpp dispatcher", mutateValid({ startupDiagnostics: { launchMode: "target-launch", runtimeBackend: { engine: "v8", runtimeKind: "embedded-js" }, dispatcherBackend: "gd-reference" } }));
+assertRejected("V8 PAPI dispatch smoke is required", (() => {
+  const candidate = mutateValid({});
+  delete candidate.papiDispatchSmoke;
+  return candidate;
+})());
+assertRejected("V8 PAPI dispatch smoke must use native-cpp", mutateValid({
+  papiDispatchSmoke: {
+    ok: true,
+    dispatcherBackend: "gd-reference",
+    op: "papi.node.get",
+    target: "BasketballController",
+    result: "ok",
+  },
+}));
 assertRejected("V8 startup log must include summary line", mutateValid({ logEvidence: { startupLogPath, summaryLine: "[jsbradge-startup-summary] runtimeBackend=v8 missing" } }));
 assertRejected("V8 startup log must include basketball TS smoke", (() => {
   const missingSmokeLogPath = path.join(tmpRoot, "jsbradge-v8-missing-smoke.log");
   fs.writeFileSync(missingSmokeLogPath, `${startupSummaryLine}\n`, "utf8");
   return mutateValid({ logEvidence: { startupLogPath: missingSmokeLogPath, summaryLine: startupSummaryLine } });
+})());
+assertRejected("V8 startup log must include native PAPI dispatch smoke", (() => {
+  const missingPapiLogPath = path.join(tmpRoot, "jsbradge-v8-missing-papi-smoke.log");
+  fs.writeFileSync(missingPapiLogPath, `${startupSummaryLine}\n${tsSmokeLine}\n`, "utf8");
+  return mutateValid({ logEvidence: { startupLogPath: missingPapiLogPath, summaryLine: startupSummaryLine } });
 })());
 assertRejected("V8 source audit is required", (() => {
   const candidate = mutateValid({});
@@ -536,11 +571,19 @@ function v8Evidence(options) {
         engine: "v8",
         runtimeKind: "embedded-js",
       },
+      dispatcherBackend: "native-cpp",
     },
     tsDispatchSmoke: {
       ok: true,
       event: "basketball-shoot",
       observedTsHandler: "BasketballController.onPointerPressed",
+    },
+    papiDispatchSmoke: {
+      ok: true,
+      dispatcherBackend: "native-cpp",
+      op: "papi.node.get",
+      target: "BasketballController",
+      result: "ok",
     },
     logEvidence: {
       startupLogPath: options.startupLogPath,

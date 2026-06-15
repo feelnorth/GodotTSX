@@ -641,6 +641,14 @@ assert.ok(
   report.requirementAudit.some(item => item.id === "v8-target-validation") !== nativeV8TargetEvidenceClosed,
   "Windows/Android V8 目标证据闭合后，requirementAudit 不能继续保留 v8-target-validation。",
 );
+if (!nativeV8TargetEvidenceClosed) {
+  assertRequirementAudit(report.requirementAudit, {
+    id: "v8-target-validation",
+    status: "not-closed",
+    gate: "test:native-v8-runtime",
+    remainingActionIncludes: ["dispatcherBackend=native-cpp", "PAPI dispatch smoke", "papi.node.get"],
+  });
+}
 assertRequirementAudit(report.requirementAudit, {
   id: "jsc-target-validation",
   status: "not-closed",
@@ -665,6 +673,9 @@ if (nativeV8TargetEvidenceClosed) {
   assert.doesNotMatch(markdown, /v8-target-validation/);
 } else {
   assert.match(markdown, /v8-target-validation/);
+  assert.match(markdown, /dispatcherBackend=native-cpp/);
+  assert.match(markdown, /PAPI dispatch smoke/);
+  assert.match(markdown, /papi\.node\.get/);
 }
 assert.match(markdown, /jsc-target-validation/);
 assert.match(markdown, /当前商业基线证据范围/);

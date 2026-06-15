@@ -8,6 +8,9 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { createVisibleMojibakePattern } = require("./helpers/chinese-readability.cjs");
+const {
+  EXPECTED_PAPI_DISPATCH_SMOKE_LOG_LINE,
+} = require("../tools/commercial-final-acceptance-report/papi-dispatch-smoke-contract.cjs");
 
 const root = path.resolve(__dirname, "..");
 const packageJson = readJson("package.json");
@@ -60,13 +63,13 @@ fs.writeFileSync(path.join(includeDir, "v8-inspector.h"), "/* fixture v8-inspect
 writeCoffArchiveFixture(path.join(windowsLibDir, "v8.dll.lib"), 0x8664);
 writeArElfFixture(path.join(androidLibDir, "libv8_monolith.a"), 0xb7);
 
-const startupSummaryLine = "[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js v8=enabled";
+const startupSummaryLine = "[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js dispatcherBackend=native-cpp v8=enabled";
 const tsSmokeLine = "[jsbradge-ts-dispatch-smoke] ok=true event=basketball-shoot handler=BasketballController.onPointerPressed";
 
 const windowsArtifact = path.join(tmpRoot, "jsbradge_runtime.dll");
 const windowsLog = path.join(logsDir, "windows-v8-startup.log");
 writePeFixture(windowsArtifact, 0x8664);
-fs.writeFileSync(windowsLog, `${startupSummaryLine}\n${tsSmokeLine}\n`, "utf8");
+fs.writeFileSync(windowsLog, `${startupSummaryLine}\n${tsSmokeLine}\n${EXPECTED_PAPI_DISPATCH_SMOKE_LOG_LINE}\n`, "utf8");
 
 const windowsResult = runCollector([
   "--platform", "windows",
@@ -90,11 +93,16 @@ assert.equal(windowsEvidence.artifactKind, "gdextension-dynamic-library");
 assert.equal(windowsEvidence.artifact.sha256, sha256File(windowsArtifact));
 assert.equal(windowsEvidence.startupDiagnostics.runtimeBackend.engine, "v8");
 assert.equal(windowsEvidence.startupDiagnostics.runtimeBackend.runtimeKind, "embedded-js");
+assert.equal(windowsEvidence.startupDiagnostics.dispatcherBackend, "native-cpp");
 assert.equal(windowsEvidence.logEvidence.summaryLine, startupSummaryLine);
 assert.equal(windowsEvidence.v8Sdk.targetArchitecture, "x64");
 assert.equal(windowsEvidence.tsDispatchSmoke.ok, true);
 assert.equal(windowsEvidence.tsDispatchSmoke.event, "basketball-shoot");
 assert.equal(windowsEvidence.tsDispatchSmoke.observedTsHandler, "BasketballController.onPointerPressed");
+assert.equal(windowsEvidence.papiDispatchSmoke.dispatcherBackend, "native-cpp");
+assert.equal(windowsEvidence.papiDispatchSmoke.op, "papi.node.get");
+assert.equal(windowsEvidence.papiDispatchSmoke.target, "BasketballController");
+assert.equal(windowsEvidence.papiDispatchSmoke.result, "ok");
 assert.equal(windowsEvidence.sourceAudit.schemaVersion, 1);
 assert.equal(windowsEvidence.sourceAudit.collectedBy, "tools/native-v8-target-evidence/collect-evidence.cjs");
 assert.match(windowsEvidence.sourceAudit.collectedAt, /^\d{4}-\d{2}-\d{2}T/);
@@ -110,7 +118,7 @@ writeElfFixture(androidArtifact, 0xb7);
 writeZipFixture(androidApk, {
   "lib/arm64-v8a/libjsbradge_runtime.so": fs.readFileSync(androidArtifact),
 });
-fs.writeFileSync(androidLog, `${startupSummaryLine}\n${tsSmokeLine}\n`, "utf8");
+fs.writeFileSync(androidLog, `${startupSummaryLine}\n${tsSmokeLine}\n${EXPECTED_PAPI_DISPATCH_SMOKE_LOG_LINE}\n`, "utf8");
 
 const androidResult = runCollector([
   "--platform", "android",
@@ -130,6 +138,8 @@ assert.doesNotMatch(androidOutput, mojibakePattern);
 assert.match(androidOutput, /已采集原生 V8 目标证据/);
 const androidEvidence = readJsonFrom(path.join(outputDir, "android.json"));
 assert.equal(androidEvidence.v8Sdk.targetArchitecture, "arm64-v8a");
+assert.equal(androidEvidence.startupDiagnostics.dispatcherBackend, "native-cpp");
+assert.equal(androidEvidence.papiDispatchSmoke.dispatcherBackend, "native-cpp");
 assert.equal(androidEvidence.apkRuntimeEntry.apkPath, androidApk);
 assert.equal(androidEvidence.apkRuntimeEntry.apkSha256, sha256File(androidApk));
 assert.equal(androidEvidence.apkRuntimeEntry.apkBytes, fs.statSync(androidApk).size);
@@ -273,6 +283,21 @@ const wrongSmokeResult = runCollector([
 ]);
 assert.notEqual(wrongSmokeResult.status, 0, "collector must reject non-basketball TS dispatch smoke.");
 assert.match(`${wrongSmokeResult.stdout}\n${wrongSmokeResult.stderr}`, /BasketballController\.onPointerPressed|basketball-shoot/i);
+
+const missingPapiSmokeLog = path.join(logsDir, "missing-papi-smoke.log");
+fs.writeFileSync(missingPapiSmokeLog, `${startupSummaryLine}\n${tsSmokeLine}\n`, "utf8");
+const missingPapiSmokeResult = runCollector([
+  "--platform", "windows",
+  "--artifact", windowsArtifact,
+  "--startup-log", missingPapiSmokeLog,
+  "--v8-include-dir", includeDir,
+  "--v8-lib-dir", windowsLibDir,
+  "--v8-libs", "v8.dll.lib",
+  "--build-command", "python -m SCons -C native/jsbradge_runtime platform=windows target=template_release runtime_variant=v8 v8_include_dir=C:\\v8\\include v8_lib_dir=C:\\v8\\win64\\lib v8_libs=v8.dll.lib",
+  "--output-dir", path.join(tmpRoot, "missing-papi-evidence"),
+]);
+assert.notEqual(missingPapiSmokeResult.status, 0, "collector must reject startup logs without native PAPI dispatch smoke.");
+assert.match(`${missingPapiSmokeResult.stdout}\n${missingPapiSmokeResult.stderr}`, /PAPI dispatch smoke|papi\.node\.get/i);
 
 console.log("原生 V8 目标证据收集器回归门禁通过。");
 

@@ -84,6 +84,17 @@ function createManifest(finalReport, currentHead, generatedAt) {
         "nativeBridge=libnb.so",
       ],
     },
+    requiredRuntimeSignals: [
+      "runtimeBackend=v8",
+      "runtimeKind=embedded-js",
+      "dispatcherBackend=native-cpp",
+      "basketball-shoot",
+      "BasketballController.onPointerPressed",
+      "PAPI dispatch smoke",
+      "papi.node.get",
+      "papiDispatchSmoke.result=ok",
+      "apkRuntimeEntry.matchesRuntimeArtifact=true",
+    ],
     runOrder: [
       {
         step: 1,
@@ -242,6 +253,10 @@ function renderReadme(manifest) {
     "",
     ...manifest.requiredAndroidEvidenceGroups.map(id => `- \`${id}\``),
     "",
+    "## 必须回传的运行信号",
+    "",
+    ...manifest.requiredRuntimeSignals.map(signal => `- \`${signal}\``),
+    "",
     "## 执行顺序",
     "",
     ...manifest.runOrder.map(item => `${item.step}. \`${item.command}\`：${item.purpose}`),
@@ -265,7 +280,7 @@ function renderReadme(manifest) {
     "",
     "- 必须在能访问真实 Android arm64-v8a 设备的 Windows/Android 构建环境执行 runner。",
     "- `android-v8-target-evidence-runner.env.example.ps1` 只提供环境变量模板，不能替代真实设备、真实 APK、真实 V8 runtime artifact 或真实启动日志。",
-    "- `native-v8-target-evidence` 必须证明 `runtimeBackend=v8`、`runtimeKind=embedded-js`、TS dispatch smoke 和 APK/runtime artifact 匹配。",
+    "- `native-v8-target-evidence` 必须证明 `runtimeBackend=v8`、`runtimeKind=embedded-js`、`dispatcherBackend=native-cpp`、TS dispatch smoke、PAPI dispatch smoke、`papi.node.get` 和 APK/runtime artifact 匹配。",
     "- 只有 `npm run validate:commercial-final-closure` 在 Android V8 证据回填后通过，才允许通知最终验收。",
     "",
   ].join("\n");

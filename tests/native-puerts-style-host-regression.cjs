@@ -53,6 +53,8 @@ assert.match(scene, /NativeTargetSmoke/);
 assert.match(smoke, /JSBRADGE_NATIVE_TARGET_SMOKE/);
 assert.match(smoke, /jsbradge-startup-summary/);
 assert.match(smoke, /jsbradge-ts-dispatch-smoke/);
+assert.match(smoke, /jsbradge-papi-dispatch-smoke/);
+assert.match(smoke, /dispatcherBackend=native-cpp/);
 assert.match(smoke, /BasketballController\.onPointerPressed/);
 
 console.log("Native Puerts-style host regression passed.");

@@ -81,8 +81,12 @@ assert.deepEqual(model.requiredDeviceSignals, [
   "ro.dalvik.vm.native.bridge=",
   "runtimeBackend=v8",
   "runtimeKind=embedded-js",
+  "dispatcherBackend=native-cpp",
   "basketball-shoot",
   "BasketballController.onPointerPressed",
+  "papiDispatchSmoke.dispatcherBackend=native-cpp",
+  "papi.node.get",
+  "papiDispatchSmoke.result=ok",
   "apkRuntimeEntry.matchesRuntimeArtifact=true",
 ]);
 assert.deepEqual(model.forbiddenDeviceSignals, [
@@ -134,6 +138,10 @@ assert.match(runbook, /JSBRADGE_ANDROID_V8_SERIAL/);
 assert.match(runbook, /ro\.product\.cpu\.abi=arm64-v8a/);
 assert.match(runbook, /ro\.dalvik\.vm\.native\.bridge 为空/);
 assert.match(runbook, /x86_64.*native bridge.*不能作为 Android V8 商业目标证据/);
+assert.match(combined, /dispatcherBackend=native-cpp/);
+assert.match(combined, /PAPI dispatch smoke/);
+assert.match(combined, /papi\.node\.get/);
+assert.match(combined, /papiDispatchSmoke\.result=ok/);
 
 assert.doesNotMatch(combined, mojibakePattern, "Android V8 目标证据执行器必须保持中文可读，不能包含乱码。");
 assert.doesNotMatch(combined, /MVP|demo 性质|可以最终验收|finalFullPlatformCommercialClosed=true/i);
