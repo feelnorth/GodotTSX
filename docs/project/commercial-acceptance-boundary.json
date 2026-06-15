@@ -4,7 +4,6 @@
   "finalCommercialClosed": false,
   "finalCommercialBlocker": "final-evidence-validation-required",
   "finalCommercialEvidenceBlockers": [
-    "web-wasm-papi-runtime-evidence",
     "native-v8-target-evidence",
     "native-jsc-target-evidence",
     "native-target-platform-evidence"
@@ -16,7 +15,6 @@
     "macos-runner-validation-required"
   ],
   "finalCommercialBlockers": [
-    "web-wasm-papi-runtime-evidence",
     "native-v8-target-evidence",
     "native-jsc-target-evidence",
     "native-target-platform-evidence",
@@ -106,6 +104,12 @@
       "sessionFileSchema": "jsbradge-debug-session-file-v1",
       "sessionFileImportRestores": "debugConfig-and-watchResults",
       "scopeBoundary": "面板协议快照证据，不声明为 V8 inspector 或 runtime 原生 watch store。"
+    },
+    "webWasmPapiRuntimeEvidence": {
+      "id": "web-wasm-papi-runtime-evidence",
+      "status": "closed-final-evidence",
+      "gate": "test:web-wasm-papi-performance-report",
+      "evidence": "微信/抖音 runtime-observed `papi-smoke-passed` 已闭合，证明 papi.node.get 经由 dispatcherBackend=web-wasm-cpp 访问 BasketballController 且 elapsedMs 为非负数。"
     }
   },
   "automaticGates": [
@@ -278,7 +282,6 @@
     "canClaimCurrentCommercialBaseline": true,
     "canClaimFinalFullPlatformCommercialClosure": false,
     "requiredFinalClosureEvidence": [
-      "web-wasm-papi-runtime-evidence：微信/抖音都必须提供 runtime-observed `papi-smoke-passed` web-wasm-cpp PAPI smoke 样本，证明 papi.node.get 经由 dispatcherBackend=web-wasm-cpp 访问 BasketballController 且 elapsedMs 为非负数",
       "native-v8-target-evidence：Android V8 目标运行证据闭合，并复验 Windows/Android V8 聚合报告",
       "native-jsc-target-evidence：iOS/macOS JavaScriptCore 目标运行证据闭合，必须证明 dispatcherBackend=native-cpp、TS dispatch smoke 和 PAPI dispatch smoke",
       "native-target-platform-evidence：iOS/macOS quickjs-ng 原生目标平台证据闭合，必须证明 dispatcherBackend=native-cpp、TS dispatch smoke 和 PAPI dispatch smoke",

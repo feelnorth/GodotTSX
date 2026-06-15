@@ -4,8 +4,8 @@
 
 最终商业闭合：未闭合
 最终阻断项：final-evidence-validation-required
-最终阻断项列表：web-wasm-papi-runtime-evidence、native-v8-target-evidence、native-jsc-target-evidence、native-target-platform-evidence、ios-device-validation-required、macos-runner-validation-required
-最终证据阻断项列表：web-wasm-papi-runtime-evidence、native-v8-target-evidence、native-jsc-target-evidence、native-target-platform-evidence
+最终阻断项列表：native-v8-target-evidence、native-jsc-target-evidence、native-target-platform-evidence、ios-device-validation-required、macos-runner-validation-required
+最终证据阻断项列表：native-v8-target-evidence、native-jsc-target-evidence、native-target-platform-evidence
 最终平台阻断项列表：native-jsc-target-evidence、native-target-platform-evidence、ios-device-validation-required、macos-runner-validation-required
 
 ## 当前商业基线证据范围
@@ -56,6 +56,7 @@
 | `manifestFullMatrix` | closed-current-platform-baseline | `npm run test:minigame-commercial-manifest-contract` | 微信 `godot-js-bridge-demo/build/wechatgame/jsbradge.package.json#/commercialManifest`；抖音 `godot-js-bridge-demo/build/douyingame/jsbradge.package.json#/commercialManifest` |
 | `quickjsVmStepDebugger` | closed-current-platform-baseline | `npm run test:godot-ts-debugger-boundary-controls` | VM pause 调用栈、源码行 step、TS 源码行 VM breakpoint、hitCondition 断点策略矩阵和 QuickJS 原生 args/locals 只读快照已通过自动门禁。 quickjsVmDebugHook.localVariables nativeLocalsAvailable=true nativeLocalsCompleteness=args-and-locals-readonly-snapshot |
 | `editorPanelWatchSnapshot` | closed-current-platform-baseline | `npm run test:godot-ts-debugger-editor-panel` | 编辑器调试面板可导出包含 watchExpressions 和最近一次只读 watchResults 的 jsbradge-debug-v1 面板协议快照，支持 jsbradge-debug-profile-file-v1 Profile 文件导入/导出和损坏文件结构化拒绝，并支持 jsbradge-debug-session-file-v1 调试会话文件导入/导出以恢复 debugConfig 与 watchResults，供 headless/团队复现消费。 protocolFeature=editor-panel-watch-expression-snapshot watchResultFeature=watch-expression-batch-readonly-evaluate profileFileSchema=jsbradge-debug-profile-file-v1 sessionFileSchema=jsbradge-debug-session-file-v1 sessionFileImportRestores=debugConfig-and-watchResults；面板协议快照证据，不声明为 V8 inspector 或 runtime 原生 watch store。 |
+| `web-wasm-papi-runtime-evidence` | closed-final-evidence | `npm run test:web-wasm-papi-performance-report` | 微信/抖音 runtime-observed `papi-smoke-passed` 已闭合，证明 papi.node.get 经由 dispatcherBackend=web-wasm-cpp 访问 BasketballController 且 elapsedMs 为非负数。 |
 
 ## 自动门禁
 
@@ -108,7 +109,6 @@
 - 当前商业基线证据：可复核（不作为最终验收通知）
 - 完整最终商业级全平台闭合：不可声明
 - 最终闭合仍需：
-  - web-wasm-papi-runtime-evidence：微信/抖音都必须提供 runtime-observed `papi-smoke-passed` web-wasm-cpp PAPI smoke 样本，证明 papi.node.get 经由 dispatcherBackend=web-wasm-cpp 访问 BasketballController 且 elapsedMs 为非负数
   - native-v8-target-evidence：Android V8 目标运行证据闭合，并复验 Windows/Android V8 聚合报告
   - native-jsc-target-evidence：iOS/macOS JavaScriptCore 目标运行证据闭合，必须证明 dispatcherBackend=native-cpp、TS dispatch smoke 和 PAPI dispatch smoke
   - native-target-platform-evidence：iOS/macOS quickjs-ng 原生目标平台证据闭合，必须证明 dispatcherBackend=native-cpp、TS dispatch smoke 和 PAPI dispatch smoke

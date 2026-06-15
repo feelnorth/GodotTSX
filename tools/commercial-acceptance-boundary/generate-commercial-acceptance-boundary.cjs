@@ -18,6 +18,8 @@ const WEB_WASM_PAPI_PERFORMANCE_REPORT = ".generated-checks/web-wasm-papi-perfor
 const WEB_WASM_PAPI_PERFORMANCE_MARKDOWN = ".generated-checks/web-wasm-papi-performance/web-wasm-papi-performance-report.md";
 const nativeV8TargetEvidenceReport = readJsonIfExists(NATIVE_V8_TARGET_EVIDENCE_REPORT);
 const nativeV8TargetEvidenceClosed = nativeV8TargetEvidenceReport?.finalV8TargetEvidenceClosed === true;
+const webWasmPapiPerformanceReport = readJsonIfExists(WEB_WASM_PAPI_PERFORMANCE_REPORT);
+const webWasmPapiRuntimeEvidenceClosed = isWebWasmPapiRuntimeEvidenceClosed(webWasmPapiPerformanceReport);
 const papiDispatchSmokeRequirement = renderPapiDispatchSmokeRequirement();
 const nativeV8TargetEvidenceStatusText = nativeV8TargetEvidenceClosed
   ? "V8 Windows/Android 目标证据已闭合；该门禁用于复验 artifact、runtimeBackend=v8 启动日志和 TS dispatch smoke。"
@@ -26,7 +28,7 @@ const nativeRuntimeBackendImplementationEvidenceText = nativeV8TargetEvidenceClo
   ? "QuickJS-ng、V8 和 JavaScriptCore 均具备真实 NativeJsRuntimeBackend 适配类、selector 接入和 no-fallback 实现门禁；V8 Windows/Android 目标证据已闭合；JavaScriptCore 商业可选仍需 iOS/macOS 目标运行证据。"
   : "QuickJS-ng、V8 和 JavaScriptCore 均具备真实 NativeJsRuntimeBackend 适配类、selector 接入和 no-fallback 实现门禁；V8 实现存在，Windows V8 目标证据已单独闭合，但 Android V8 目标证据当前未闭合；JavaScriptCore 商业可选仍需 iOS/macOS 目标运行证据。";
 const FINAL_COMMERCIAL_EVIDENCE_BLOCKERS = Object.freeze([
-  "web-wasm-papi-runtime-evidence",
+  ...(webWasmPapiRuntimeEvidenceClosed ? [] : ["web-wasm-papi-runtime-evidence"]),
   ...(nativeV8TargetEvidenceClosed ? [] : ["native-v8-target-evidence"]),
   "native-jsc-target-evidence",
   "native-target-platform-evidence",
@@ -129,6 +131,15 @@ const boundary = {
       sessionFileImportRestores: "debugConfig-and-watchResults",
       scopeBoundary: "面板协议快照证据，不声明为 V8 inspector 或 runtime 原生 watch store。",
     },
+    ...(webWasmPapiRuntimeEvidenceClosed ? {
+      webWasmPapiRuntimeEvidence: {
+        id: "web-wasm-papi-runtime-evidence",
+        status: "closed-final-evidence",
+        gate: "test:web-wasm-papi-performance-report",
+        evidence:
+          "微信/抖音 runtime-observed `papi-smoke-passed` 已闭合，证明 papi.node.get 经由 dispatcherBackend=web-wasm-cpp 访问 BasketballController 且 elapsedMs 为非负数。",
+      },
+    } : {}),
   },
   automaticGates: [
     {
@@ -300,7 +311,9 @@ const boundary = {
     canClaimCurrentCommercialBaseline: true,
     canClaimFinalFullPlatformCommercialClosure: false,
     requiredFinalClosureEvidence: [
-      "web-wasm-papi-runtime-evidence：微信/抖音都必须提供 runtime-observed `papi-smoke-passed` web-wasm-cpp PAPI smoke 样本，证明 papi.node.get 经由 dispatcherBackend=web-wasm-cpp 访问 BasketballController 且 elapsedMs 为非负数",
+      ...(webWasmPapiRuntimeEvidenceClosed ? [] : [
+        "web-wasm-papi-runtime-evidence：微信/抖音都必须提供 runtime-observed `papi-smoke-passed` web-wasm-cpp PAPI smoke 样本，证明 papi.node.get 经由 dispatcherBackend=web-wasm-cpp 访问 BasketballController 且 elapsedMs 为非负数",
+      ]),
       ...(nativeV8TargetEvidenceClosed ? [] : ["native-v8-target-evidence：Android V8 目标运行证据闭合，并复验 Windows/Android V8 聚合报告"]),
       "native-jsc-target-evidence：iOS/macOS JavaScriptCore 目标运行证据闭合，必须证明 dispatcherBackend=native-cpp、TS dispatch smoke 和 PAPI dispatch smoke",
       "native-target-platform-evidence：iOS/macOS quickjs-ng 原生目标平台证据闭合，必须证明 dispatcherBackend=native-cpp、TS dispatch smoke 和 PAPI dispatch smoke",
@@ -376,6 +389,9 @@ function renderMarkdown(model) {
     `| \`manifestFullMatrix\` | ${model.closedEvidence.manifestFullMatrix.status} | \`npm run ${model.closedEvidence.manifestFullMatrix.gate}\` | 微信 \`${model.closedEvidence.manifestFullMatrix.wechat}\`；抖音 \`${model.closedEvidence.manifestFullMatrix.douyin}\` |`,
     `| \`quickjsVmStepDebugger\` | ${model.closedEvidence.quickjsVmStepDebugger.status} | \`npm run ${model.closedEvidence.quickjsVmStepDebugger.gate}\` | ${model.closedEvidence.quickjsVmStepDebugger.evidence} ${model.closedEvidence.quickjsVmStepDebugger.localVariablesProtocol} nativeLocalsAvailable=${model.closedEvidence.quickjsVmStepDebugger.nativeLocalsAvailable} nativeLocalsCompleteness=${model.closedEvidence.quickjsVmStepDebugger.nativeLocalsCompleteness} |`,
     `| \`editorPanelWatchSnapshot\` | ${model.closedEvidence.editorPanelWatchSnapshot.status} | \`npm run ${model.closedEvidence.editorPanelWatchSnapshot.gate}\` | ${model.closedEvidence.editorPanelWatchSnapshot.evidence} protocolFeature=${model.closedEvidence.editorPanelWatchSnapshot.protocolFeature} watchResultFeature=${model.closedEvidence.editorPanelWatchSnapshot.watchResultFeature} profileFileSchema=${model.closedEvidence.editorPanelWatchSnapshot.profileFileSchema} sessionFileSchema=${model.closedEvidence.editorPanelWatchSnapshot.sessionFileSchema} sessionFileImportRestores=${model.closedEvidence.editorPanelWatchSnapshot.sessionFileImportRestores}；${model.closedEvidence.editorPanelWatchSnapshot.scopeBoundary} |`,
+    ...(model.closedEvidence.webWasmPapiRuntimeEvidence ? [
+      `| \`${model.closedEvidence.webWasmPapiRuntimeEvidence.id}\` | ${model.closedEvidence.webWasmPapiRuntimeEvidence.status} | \`npm run ${model.closedEvidence.webWasmPapiRuntimeEvidence.gate}\` | ${model.closedEvidence.webWasmPapiRuntimeEvidence.evidence} |`,
+    ] : []),
     "",
     "## 自动门禁",
     "",
@@ -439,6 +455,35 @@ function readJsonIfExists(relativePath) {
     return null;
   }
   return JSON.parse(fs.readFileSync(absolutePath, "utf8"));
+}
+
+function isWebWasmPapiRuntimeEvidenceClosed(report) {
+  if (!report) {
+    return false;
+  }
+  if (
+    report.schemaVersion !== 1 ||
+    report.kind !== "web-wasm-papi-performance-report" ||
+    report.runtimeKind !== "minigame-host" ||
+    report.dispatcherBackend !== "web-wasm-cpp" ||
+    report.finalCommercialClaimAllowed !== false
+  ) {
+    return false;
+  }
+  return ["wechat", "douyin"].every(platformId => {
+    const platform = report.platforms?.[platformId];
+    const metrics = platform?.metrics || {};
+    const requiredSmoke = platform?.requiredSmoke || {};
+    return platform?.runtimeKind === "minigame-host" &&
+      platform.dispatcherBackend === "web-wasm-cpp" &&
+      requiredSmoke.op === "papi.node.get" &&
+      requiredSmoke.target === "BasketballController" &&
+      requiredSmoke.dispatcherBackend === "web-wasm-cpp" &&
+      metrics.elapsedMsFieldInstrumented === true &&
+      metrics.elapsedMsObserved === true &&
+      Number.isFinite(metrics.elapsedMs) &&
+      metrics.elapsedMs >= 0;
+  });
 }
 
 function uniqueList(items) {

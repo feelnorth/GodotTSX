@@ -33,8 +33,11 @@ const boundary = readJson(jsonPath);
 const boundaryJsonText = fs.readFileSync(path.join(root, jsonPath), "utf8");
 const markdown = fs.readFileSync(path.join(root, markdownPath), "utf8");
 const v8TargetEvidenceReport = readJson(".generated-checks/native-v8-target-evidence/native-v8-target-evidence-report.json");
+const finalAcceptanceReport = readJson(".generated-checks/commercial-final-acceptance/commercial-final-acceptance-report.json");
+const webWasmPapiRuntimeEvidenceClosed =
+  finalAcceptanceReport.computedFinalClosureReadiness?.gates?.webWasmPapiRuntimeEvidence?.closed === true;
 const expectedEvidenceBlockers = [
-  "web-wasm-papi-runtime-evidence",
+  ...(webWasmPapiRuntimeEvidenceClosed ? [] : ["web-wasm-papi-runtime-evidence"]),
   ...(v8TargetEvidenceReport.finalV8TargetEvidenceClosed ? [] : ["native-v8-target-evidence"]),
   "native-jsc-target-evidence",
   "native-target-platform-evidence",
@@ -47,12 +50,14 @@ assert.equal(boundary.schemaVersion, 1);
 assert.equal(boundary.finalCommercialClosed, false);
 assert.equal(boundary.finalCommercialBlocker, "final-evidence-validation-required");
 assert.deepEqual(boundary.finalCommercialEvidenceBlockers, expectedEvidenceBlockers);
+assert.deepEqual(boundary.finalCommercialEvidenceBlockers, finalAcceptanceReport.conclusion.finalEvidenceBlockers);
 assert.deepEqual(boundary.finalCommercialPlatformBlockers, FINAL_COMMERCIAL_BLOCKERS);
 const expectedFinalCommercialBlockers = uniqueList([
   ...expectedEvidenceBlockers,
   ...FINAL_COMMERCIAL_BLOCKERS,
 ]);
 assert.deepEqual(boundary.finalCommercialBlockers, expectedFinalCommercialBlockers);
+assert.deepEqual(boundary.finalCommercialBlockers, finalAcceptanceReport.conclusion.finalBlockers);
 assert.equal(
   boundary.finalCommercialBlockers.length,
   new Set(boundary.finalCommercialBlockers).size,
@@ -214,6 +219,13 @@ assert.equal(boundary.closedEvidence.editorPanelWatchSnapshot.watchResultFeature
 assert.equal(boundary.closedEvidence.editorPanelWatchSnapshot.profileFileSchema, "jsbradge-debug-profile-file-v1");
 assert.equal(boundary.closedEvidence.editorPanelWatchSnapshot.sessionFileSchema, "jsbradge-debug-session-file-v1");
 assert.equal(boundary.closedEvidence.editorPanelWatchSnapshot.sessionFileImportRestores, "debugConfig-and-watchResults");
+if (webWasmPapiRuntimeEvidenceClosed) {
+  assert.equal(boundary.closedEvidence.webWasmPapiRuntimeEvidence.id, "web-wasm-papi-runtime-evidence");
+  assert.equal(boundary.closedEvidence.webWasmPapiRuntimeEvidence.status, "closed-final-evidence");
+  assert.equal(boundary.closedEvidence.webWasmPapiRuntimeEvidence.gate, "test:web-wasm-papi-performance-report");
+} else {
+  assert.equal(boundary.closedEvidence.webWasmPapiRuntimeEvidence, undefined);
+}
 
 assert.match(markdown, /# 商业验收边界清单/);
 assert.match(markdown, /最终阻断项列表/);
@@ -286,10 +298,18 @@ for (const blocker of expectedEvidenceBlockers) {
 const webWasmPapiRuntimeEvidenceRequirement = boundary.claimPolicy.requiredFinalClosureEvidence.find(
   item => item.includes("web-wasm-papi-runtime-evidence"),
 );
-assert.ok(webWasmPapiRuntimeEvidenceRequirement, "required final closure evidence must include web-wasm-cpp runtime observation.");
-assert.match(webWasmPapiRuntimeEvidenceRequirement, /runtime-observed/);
-assert.match(webWasmPapiRuntimeEvidenceRequirement, /papi-smoke-passed/);
-assert.match(webWasmPapiRuntimeEvidenceRequirement, /dispatcherBackend=web-wasm-cpp/);
+if (webWasmPapiRuntimeEvidenceClosed) {
+  assert.equal(
+    webWasmPapiRuntimeEvidenceRequirement,
+    undefined,
+    "web-wasm-cpp runtime evidence is closed and must not remain in requiredFinalClosureEvidence.",
+  );
+} else {
+  assert.ok(webWasmPapiRuntimeEvidenceRequirement, "required final closure evidence must include web-wasm-cpp runtime observation.");
+  assert.match(webWasmPapiRuntimeEvidenceRequirement, /runtime-observed/);
+  assert.match(webWasmPapiRuntimeEvidenceRequirement, /papi-smoke-passed/);
+  assert.match(webWasmPapiRuntimeEvidenceRequirement, /dispatcherBackend=web-wasm-cpp/);
+}
 if (v8TargetEvidenceReport.finalV8TargetEvidenceClosed) {
   assert.ok(
     !boundary.claimPolicy.requiredFinalClosureEvidence.some(item => item.includes("native-v8-target-evidence")),
