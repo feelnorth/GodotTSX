@@ -9,12 +9,30 @@ const path = require("node:path");
 const root = path.resolve(__dirname, "..");
 const script = path.join(root, "tools", "douyin-puerts-parity", "generate-douyin-puerts-parity.cjs");
 const matrixPath = path.join(root, "docs", "project", "douyin-puerts-commercial-parity-matrix.md");
+const generatorSource = fs.readFileSync(script, "utf8");
+
+assert.match(
+  generatorSource,
+  /require\("\.\.\/commercial-final-acceptance-report\/utf8-bom\.cjs"\)/,
+  "Douyin Puerts-like matrix generator must use the shared UTF-8 BOM helper",
+);
+assert.match(
+  generatorSource,
+  /withUtf8Bom\(render\(\)\)/,
+  "Douyin Puerts-like matrix generator must compare and write BOM-prefixed Markdown",
+);
 
 run(process.execPath, [script]);
 run(process.execPath, [script, "--check"]);
 
 const matrix = fs.readFileSync(matrixPath, "utf8");
-assert.match(matrix, /^# 抖音 Puerts-like 商业级能力矩阵/m);
+const rawMatrix = fs.readFileSync(matrixPath);
+assert.deepEqual(
+  Array.from(rawMatrix.slice(0, 3)),
+  [0xef, 0xbb, 0xbf],
+  "Douyin Puerts-like matrix Markdown must keep UTF-8 BOM for Windows default readability",
+);
+assert.match(matrix, /^\uFEFF?# 抖音 Puerts-like 商业级能力矩阵/m);
 assert.match(matrix, /本文档由 `tools\/douyin-puerts-parity\/generate-douyin-puerts-parity.cjs` 生成/);
 for (const group of [
   "system/lifecycle",

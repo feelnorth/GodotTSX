@@ -10,8 +10,19 @@ const { createVisibleMojibakePattern } = require("./helpers/chinese-readability.
 const root = path.resolve(__dirname, "..");
 const scriptPath = path.join(root, "tools", "puerts-commercial-gap", "generate-puerts-commercial-gap.cjs");
 const matrixPath = path.join(root, "docs", "project", "puerts-commercial-gap-matrix.md");
+const generatorSource = fs.readFileSync(scriptPath, "utf8");
 
 assert.ok(fs.existsSync(scriptPath), "Missing Puerts commercial gap generator.");
+assert.match(
+  generatorSource,
+  /require\("\.\.\/commercial-final-acceptance-report\/utf8-bom\.cjs"\)/,
+  "Puerts commercial gap generator must use the shared UTF-8 BOM helper",
+);
+assert.match(
+  generatorSource,
+  /withUtf8Bom\(render\(\)\)/,
+  "Puerts commercial gap generator must compare and write BOM-prefixed Markdown",
+);
 
 const result = childProcess.spawnSync(process.execPath, [scriptPath, "--check"], {
   cwd: root,
@@ -27,8 +38,14 @@ assert.strictEqual(result.status, 0, "Puerts commercial gap generator check must
 
 assert.ok(fs.existsSync(matrixPath), "Missing generated Puerts commercial gap matrix.");
 const matrix = fs.readFileSync(matrixPath, "utf8");
+const rawMatrix = fs.readFileSync(matrixPath);
+assert.deepEqual(
+  Array.from(rawMatrix.slice(0, 3)),
+  [0xef, 0xbb, 0xbf],
+  "Puerts commercial gap matrix Markdown must keep UTF-8 BOM for Windows default readability",
+);
 
-assert.match(matrix, /^# Puerts 商业级差距矩阵/m);
+assert.match(matrix, /^\uFEFF?# Puerts 商业级差距矩阵/m);
 assert.match(matrix, /## 商业级结论/);
 assert.match(matrix, /微信平台 SDK\/API 能力矩阵门禁已闭合/);
 assert.match(matrix, /不代表整个跨平台最终商业闭合/);

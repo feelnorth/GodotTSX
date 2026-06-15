@@ -4,6 +4,7 @@
 const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
+const { withUtf8Bom } = require("../commercial-final-acceptance-report/utf8-bom.cjs");
 
 const root = path.resolve(__dirname, "..", "..");
 const unitySdkDir = path.join(
@@ -249,7 +250,7 @@ function render() {
   ].join("\n") + "\n";
 }
 
-const markdown = render();
+const markdown = withUtf8Bom(render());
 if (process.argv.includes("--check")) {
   if (!fs.existsSync(outputPath) || fs.readFileSync(outputPath, "utf8") !== markdown) {
     throw new Error("Puerts commercial gap matrix is stale.");

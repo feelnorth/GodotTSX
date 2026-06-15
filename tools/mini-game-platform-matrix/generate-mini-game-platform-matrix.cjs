@@ -3,6 +3,7 @@
 
 const fs = require("node:fs");
 const path = require("node:path");
+const { withUtf8Bom } = require("../commercial-final-acceptance-report/utf8-bom.cjs");
 
 const root = path.resolve(__dirname, "..", "..");
 const outputPath = path.join(root, "docs", "project", "mini-game-platform-commercial-matrix.md");
@@ -96,7 +97,7 @@ function render() {
   ].join("\n") + "\n";
 }
 
-const markdown = render();
+const markdown = withUtf8Bom(render());
 if (process.argv.includes("--check")) {
   if (!fs.existsSync(outputPath) || fs.readFileSync(outputPath, "utf8") !== markdown) {
     throw new Error("Mini-game platform commercial matrix is stale.");

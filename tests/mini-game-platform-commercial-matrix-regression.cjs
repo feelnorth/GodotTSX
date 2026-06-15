@@ -10,6 +10,18 @@ const { createVisibleMojibakePattern } = require("./helpers/chinese-readability.
 const root = path.resolve(__dirname, "..");
 const script = path.join(root, "tools", "mini-game-platform-matrix", "generate-mini-game-platform-matrix.cjs");
 const matrixPath = path.join(root, "docs", "project", "mini-game-platform-commercial-matrix.md");
+const generatorSource = fs.readFileSync(script, "utf8");
+
+assert.match(
+  generatorSource,
+  /require\("\.\.\/commercial-final-acceptance-report\/utf8-bom\.cjs"\)/,
+  "mini-game platform matrix generator must use the shared UTF-8 BOM helper",
+);
+assert.match(
+  generatorSource,
+  /withUtf8Bom\(render\(\)\)/,
+  "mini-game platform matrix generator must compare and write BOM-prefixed Markdown",
+);
 
 const result = childProcess.spawnSync(process.execPath, [script, "--check"], {
   cwd: root,
@@ -23,6 +35,12 @@ if (result.error) {
 assert.equal(result.status, 0, "跨平台商业矩阵必须是最新生成结果。");
 
 const matrix = fs.readFileSync(matrixPath, "utf8");
+const rawMatrix = fs.readFileSync(matrixPath);
+assert.deepEqual(
+  Array.from(rawMatrix.slice(0, 3)),
+  [0xef, 0xbb, 0xbf],
+  "mini-game platform matrix Markdown must keep UTF-8 BOM for Windows default readability",
+);
 
 for (const expected of [
   "# 小游戏跨平台商业矩阵",
