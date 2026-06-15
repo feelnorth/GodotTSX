@@ -549,7 +549,7 @@ function renderBootstrapSummary(boundary) {
       `Android APK：${formatExists(evidence.androidApk)}`,
       `授权 Android 设备：${formatList(evidence.authorizedAndroidDevices)}`,
       `ADB 状态：${evidence.adbDeviceState?.status || "-"}`,
-      `ADB 建议：${evidence.adbDeviceState?.recommendation || "-"}`,
+      `ADB 建议：${formatAndroidV8AdbRecommendation(evidence.adbDeviceState?.recommendation, evidence.androidDeviceDiagnostics)}`,
       `Android 设备诊断：${formatAndroidDeviceDiagnostics(evidence.androidDeviceDiagnostics)}`,
     ].join("<br>");
   }
@@ -615,6 +615,13 @@ function formatExists(fileInfo) {
     return "未知";
   }
   return fileInfo.exists ? `存在 ${fileInfo.path || ""}`.trim() : `缺失 ${fileInfo.path || ""}`.trim();
+}
+
+function formatAndroidV8AdbRecommendation(recommendation, androidDeviceDiagnostics) {
+  if (androidDeviceDiagnostics?.reason === "android_v8_target_requires_real_arm64_device") {
+    return "当前授权设备不能作为 Android V8 商业目标证据；请换真实 arm64-v8a 且 ro.dalvik.vm.native.bridge 为空的设备后重新采集";
+  }
+  return recommendation || "-";
 }
 
 function formatAndroidDeviceDiagnostics(diagnostics) {

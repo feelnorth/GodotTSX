@@ -352,6 +352,16 @@ if (v8Boundary.bootstrap.targetEvidence.androidDeviceDiagnostics?.reason === "an
   assert.equal(v8Boundary.bootstrap.targetEvidence.androidDeviceDiagnostics.requiredPrimaryAbi, "arm64-v8a");
   assert.equal(v8Boundary.bootstrap.targetEvidence.androidDeviceDiagnostics.deviceAbi.primaryAbi, "x86_64");
   assert.equal(v8Boundary.bootstrap.targetEvidence.androidDeviceDiagnostics.deviceAbi.nativeBridge, "libnb.so");
+  assert.match(
+    markdown,
+    /ADB \u5efa\u8bae\uff1a\u5f53\u524d\u6388\u6743\u8bbe\u5907\u4e0d\u80fd\u4f5c\u4e3a Android V8 \u5546\u4e1a\u76ee\u6807\u8bc1\u636e/,
+    "handoff must not recommend Android V8 collection when the authorized device is an x86_64 native-bridge emulator.",
+  );
+  assert.doesNotMatch(
+    markdown,
+    /ADB \u5efa\u8bae\uff1a\u5df2\u53d1\u73b0\u6388\u6743 Android \u8bbe\u5907\uff1b\u53ef\u8fd0\u884c collect:native-v8-android-device-evidence \u91c7\u96c6 V8 Android target evidence\u3002/,
+    "handoff must not expose generic authorized-device ADB advice for invalid Android V8 commercial devices.",
+  );
   assert.match(markdown, /Android V8 采集状态/);
   assert.match(markdown, /当前授权设备不能作为 Android V8 商业目标证据/);
   assert.match(markdown, /primaryAbi=x86_64/);
