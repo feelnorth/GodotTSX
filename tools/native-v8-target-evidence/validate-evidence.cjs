@@ -197,6 +197,10 @@ function validateTemplate(template) {
     "apkRuntimeEntry.sha256",
     "apkRuntimeEntry.artifactSha256",
     "apkRuntimeEntry.matchesRuntimeArtifact",
+    "targetDevice.serial",
+    "targetDevice.primaryAbi",
+    "targetDevice.abiList",
+    "targetDevice.nativeBridge",
   ]) {
     if (!Array.isArray(androidFields) || !androidFields.includes(field)) {
       throw new Error(`template.conditionalRequiredFields.whenPlatformAndroid 必须包含 ${field}。`);
@@ -232,6 +236,9 @@ function validateEvidence(evidence, evidencePath) {
   validateArtifactArchitecture(evidence.platform, evidence.artifact, evidencePath);
   const apkRuntimeEntry = evidence.platform === "android"
     ? validateAndroidApkRuntimeEntry(evidence.apkRuntimeEntry, evidence.artifact, evidencePath)
+    : null;
+  const targetDevice = evidence.platform === "android"
+    ? validateAndroidTargetDevice(evidence.targetDevice)
     : null;
 
   assertEqual(evidence.startupDiagnostics && evidence.startupDiagnostics.launchMode, "target-launch", `${evidence.platform}.startupDiagnostics.launchMode`);
@@ -280,6 +287,7 @@ function validateEvidence(evidence, evidencePath) {
       sha256: evidence.artifact.sha256,
     },
     ...(apkRuntimeEntry ? { apkRuntimeEntry } : {}),
+    ...(targetDevice ? { targetDevice } : {}),
     buildCommand: evidence.buildCommand,
     v8Sdk: {
       includeDir: evidence.v8Sdk.includeDir,
@@ -509,6 +517,33 @@ function validateAndroidApkRuntimeEntry(apkRuntimeEntry, artifact, evidencePath)
     artifactSha256: artifact.sha256,
     compressionMethod: entry.compressionMethod,
     matchesRuntimeArtifact: true,
+  };
+}
+
+function validateAndroidTargetDevice(targetDevice) {
+  const label = "android.targetDevice";
+  if (!targetDevice || typeof targetDevice !== "object") {
+    throw new Error(`${label} 必须提供。`);
+  }
+  assertRequiredString(targetDevice.serial, `${label}.serial`);
+  assertRequiredString(targetDevice.primaryAbi, `${label}.primaryAbi`);
+  assertRequiredString(targetDevice.abiList, `${label}.abiList`);
+  if (!Object.prototype.hasOwnProperty.call(targetDevice, "nativeBridge")) {
+    throw new Error(`${label}.nativeBridge 必须提供。`);
+  }
+  assertEqual(targetDevice.primaryAbi, "arm64-v8a", `${label}.primaryAbi`);
+  if (!String(targetDevice.abiList).split(",").map(item => item.trim()).includes("arm64-v8a")) {
+    throw new Error(`${label}.abiList 必须包含 arm64-v8a。`);
+  }
+  const nativeBridge = String(targetDevice.nativeBridge || "").trim();
+  if (nativeBridge !== "") {
+    throw new Error(`${label}.nativeBridge 必须为空，不能使用 native bridge 翻译层作为 Android V8 目标证据。`);
+  }
+  return {
+    serial: targetDevice.serial,
+    primaryAbi: targetDevice.primaryAbi,
+    abiList: targetDevice.abiList,
+    nativeBridge: "",
   };
 }
 

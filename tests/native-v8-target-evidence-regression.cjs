@@ -61,6 +61,7 @@ assert.match(templateMarkdown, /v8Sdk\.targetArchitecture/);
 assert.match(templateMarkdown, /--target-architecture/);
 assert.match(templateMarkdown, /--apk/);
 assert.match(templateMarkdown, /apkRuntimeEntry/);
+assert.match(templateMarkdown, /targetDevice/);
 assert.match(templateMarkdown, /x64/);
 assert.match(templateMarkdown, /arm64-v8a/);
 
@@ -83,6 +84,10 @@ assert.ok(template.conditionalRequiredFields.whenPlatformAndroid.includes("apkRu
 assert.ok(template.conditionalRequiredFields.whenPlatformAndroid.includes("apkRuntimeEntry.sha256"));
 assert.ok(template.conditionalRequiredFields.whenPlatformAndroid.includes("apkRuntimeEntry.artifactSha256"));
 assert.ok(template.conditionalRequiredFields.whenPlatformAndroid.includes("apkRuntimeEntry.matchesRuntimeArtifact"));
+assert.ok(template.conditionalRequiredFields.whenPlatformAndroid.includes("targetDevice.serial"));
+assert.ok(template.conditionalRequiredFields.whenPlatformAndroid.includes("targetDevice.primaryAbi"));
+assert.ok(template.conditionalRequiredFields.whenPlatformAndroid.includes("targetDevice.abiList"));
+assert.ok(template.conditionalRequiredFields.whenPlatformAndroid.includes("targetDevice.nativeBridge"));
 
 const templateCheckSentinel = {
   schemaVersion: 1,
@@ -211,6 +216,10 @@ assert.equal(report.platforms.android.apkRuntimeEntry.path, "lib/arm64-v8a/libjs
 assert.equal(report.platforms.android.apkRuntimeEntry.sha256, androidArtifactSha256);
 assert.equal(report.platforms.android.apkRuntimeEntry.artifactSha256, androidArtifactSha256);
 assert.equal(report.platforms.android.apkRuntimeEntry.matchesRuntimeArtifact, true);
+assert.equal(report.platforms.android.targetDevice.serial, "fixture-device");
+assert.equal(report.platforms.android.targetDevice.primaryAbi, "arm64-v8a");
+assert.equal(report.platforms.android.targetDevice.abiList, "arm64-v8a,armeabi-v7a,armeabi");
+assert.equal(report.platforms.android.targetDevice.nativeBridge, "");
 
 const partialFailureEvidenceDir = path.join(tmpRoot, "partial-failure");
 fs.mkdirSync(partialFailureEvidenceDir);
@@ -430,6 +439,43 @@ assertRejected("Android V8 evidence must include APK runtime entry", (() => {
   delete candidate.apkRuntimeEntry;
   return candidate;
 })());
+assertRejected("Android V8 evidence must include target device audit", (() => {
+  const candidate = v8Evidence({
+    platform: "android",
+    artifactKind: "gdextension-shared-object",
+    buildCommand: "python -m SCons -C native/jsbradge_runtime platform=android arch=arm64 target=template_release v8_include_dir=/v8/include v8_lib_dir=/v8/lib v8_libs=v8_monolith",
+    artifactPath: androidArtifactPath,
+    artifactSha256: androidArtifactSha256,
+    startupLogPath,
+    startupSummaryLine,
+    v8IncludeDir,
+    v8LibDir: androidV8LibDir,
+    v8Libs: ["v8_monolith"],
+    targetArchitecture: "arm64-v8a",
+    apkPath: androidApkPath,
+  });
+  delete candidate.targetDevice;
+  return candidate;
+})());
+assertRejected("Android V8 evidence must reject native bridge target device", (() => {
+  const candidate = v8Evidence({
+    platform: "android",
+    artifactKind: "gdextension-shared-object",
+    buildCommand: "python -m SCons -C native/jsbradge_runtime platform=android arch=arm64 target=template_release v8_include_dir=/v8/include v8_lib_dir=/v8/lib v8_libs=v8_monolith",
+    artifactPath: androidArtifactPath,
+    artifactSha256: androidArtifactSha256,
+    startupLogPath,
+    startupSummaryLine,
+    v8IncludeDir,
+    v8LibDir: androidV8LibDir,
+    v8Libs: ["v8_monolith"],
+    targetArchitecture: "arm64-v8a",
+    apkPath: androidApkPath,
+  });
+  candidate.targetDevice.primaryAbi = "x86_64";
+  candidate.targetDevice.nativeBridge = "libnb.so";
+  return candidate;
+})());
 assertRejected("Android V8 evidence must reject APK runtime entry mismatch", (() => {
   const mismatchedApkPath = path.join(tmpRoot, "mismatched-JsBradge.apk");
   writeZipFixture(mismatchedApkPath, {
@@ -563,6 +609,12 @@ function v8Evidence(options) {
         sha256: sha256File(options.artifactPath),
         artifactSha256: options.artifactSha256,
         matchesRuntimeArtifact: true,
+      },
+      targetDevice: {
+        serial: "fixture-device",
+        primaryAbi: "arm64-v8a",
+        abiList: "arm64-v8a,armeabi-v7a,armeabi",
+        nativeBridge: "",
       },
     } : {}),
     startupDiagnostics: {

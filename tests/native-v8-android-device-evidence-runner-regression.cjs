@@ -93,6 +93,10 @@ assert.equal(evidence.apkRuntimeEntry.path, "lib/arm64-v8a/libjsbradge_runtime.s
 assert.equal(evidence.apkRuntimeEntry.sha256, sha256File(runtimeArtifact));
 assert.equal(evidence.apkRuntimeEntry.artifactSha256, sha256File(runtimeArtifact));
 assert.equal(evidence.apkRuntimeEntry.matchesRuntimeArtifact, true);
+assert.equal(evidence.targetDevice.serial, "fixture-device");
+assert.equal(evidence.targetDevice.primaryAbi, "arm64-v8a");
+assert.equal(evidence.targetDevice.abiList, "arm64-v8a,armeabi-v7a,armeabi");
+assert.equal(evidence.targetDevice.nativeBridge, "");
 assert.equal(evidence.startupDiagnostics.runtimeBackend.engine, "v8");
 assert.equal(evidence.startupDiagnostics.runtimeBackend.runtimeKind, "embedded-js");
 assert.equal(evidence.startupDiagnostics.dispatcherBackend, "native-cpp");

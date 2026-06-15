@@ -130,6 +130,12 @@ function evidence(options) {
         artifactSha256: options.artifactSha256,
         matchesRuntimeArtifact: true,
       },
+      targetDevice: {
+        serial: "fixture-device",
+        primaryAbi: "arm64-v8a",
+        abiList: "arm64-v8a,armeabi-v7a,armeabi",
+        nativeBridge: "",
+      },
     } : {}),
     startupDiagnostics: {
       launchMode: "target-launch",

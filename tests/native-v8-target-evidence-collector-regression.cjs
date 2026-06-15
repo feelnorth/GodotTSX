@@ -128,6 +128,7 @@ const androidResult = runCollector([
   "--v8-include-dir", includeDir,
   "--v8-lib-dir", androidLibDir,
   "--v8-libs", "v8_monolith",
+  ...androidTargetDeviceArgs(),
   "--build-command", "python -m SCons -C native/jsbradge_runtime platform=android arch=arm64 target=template_release runtime_variant=v8 v8_include_dir=/v8/include v8_lib_dir=/v8/android/arm64-v8a v8_libs=v8_monolith",
   "--output-dir", outputDir,
 ]);
@@ -147,6 +148,10 @@ assert.equal(androidEvidence.apkRuntimeEntry.path, "lib/arm64-v8a/libjsbradge_ru
 assert.equal(androidEvidence.apkRuntimeEntry.sha256, sha256File(androidArtifact));
 assert.equal(androidEvidence.apkRuntimeEntry.artifactSha256, sha256File(androidArtifact));
 assert.equal(androidEvidence.apkRuntimeEntry.matchesRuntimeArtifact, true);
+assert.equal(androidEvidence.targetDevice.serial, "fixture-device");
+assert.equal(androidEvidence.targetDevice.primaryAbi, "arm64-v8a");
+assert.equal(androidEvidence.targetDevice.abiList, "arm64-v8a,armeabi-v7a,armeabi");
+assert.equal(androidEvidence.targetDevice.nativeBridge, "");
 assert.equal(androidEvidence.sourceAudit.collectedBy, "tools/native-v8-target-evidence/collect-evidence.cjs");
 assert.equal(androidEvidence.sourceAudit.artifactSha256, sha256File(androidArtifact));
 assert.equal(androidEvidence.sourceAudit.startupLogSha256, sha256File(androidLog));
@@ -197,6 +202,7 @@ const puertsAndroidResult = runCollector([
   "--apk", androidApk,
   "--startup-log", androidLog,
   "--v8-backend-root", puertsBackendRoot,
+  ...androidTargetDeviceArgs(),
   "--build-command", `python -m SCons -C native/jsbradge_runtime platform=android arch=arm64 target=template_release runtime_variant=v8 v8_backend_root=${puertsBackendRoot}`,
   "--output-dir", puertsOutputDir,
 ]);
@@ -242,6 +248,7 @@ const defaultPuertsAndroidResult = runCollector([
   "--artifact", androidArtifact,
   "--apk", androidApk,
   "--startup-log", androidLog,
+  ...androidTargetDeviceArgs(),
   "--build-command", `python -m SCons -C native/jsbradge_runtime platform=android arch=arm64 target=template_release runtime_variant=v8 v8_backend_root=${puertsBackendRoot}`,
   "--output-dir", defaultPuertsOutputDir,
 ], {
@@ -332,6 +339,15 @@ function createDefaultPuertsBackendEnv(reportDir) {
     JSBRADGE_V8_ANDROID_LIB_DIR: "",
     JSBRADGE_V8_LIBS: "",
   };
+}
+
+function androidTargetDeviceArgs() {
+  return [
+    "--target-device-serial", "fixture-device",
+    "--target-device-primary-abi", "arm64-v8a",
+    "--target-device-abi-list", "arm64-v8a,armeabi-v7a,armeabi",
+    "--target-device-native-bridge", "",
+  ];
 }
 
 function readJson(relativePath) {

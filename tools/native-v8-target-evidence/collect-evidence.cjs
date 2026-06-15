@@ -86,6 +86,7 @@ function main() {
         sha256: sha256File(artifactPath),
       },
       ...(apkRuntimeEntry ? { apkRuntimeEntry } : {}),
+      ...(platform === "android" ? { targetDevice: createAndroidTargetDevice(options) } : {}),
       startupDiagnostics: {
         launchMode: "target-launch",
         runtimeBackend: {
@@ -165,6 +166,22 @@ function parseArgs(args) {
         options.targetArchitecture = next;
         index += 1;
         break;
+      case "--target-device-serial":
+        options.targetDeviceSerial = next;
+        index += 1;
+        break;
+      case "--target-device-primary-abi":
+        options.targetDevicePrimaryAbi = next;
+        index += 1;
+        break;
+      case "--target-device-abi-list":
+        options.targetDeviceAbiList = next;
+        index += 1;
+        break;
+      case "--target-device-native-bridge":
+        options.targetDeviceNativeBridge = next || "";
+        index += 1;
+        break;
       case "--build-command":
         options.buildCommand = next;
         index += 1;
@@ -184,6 +201,15 @@ function parseArgs(args) {
     options.aggregate = true;
   }
   return options;
+}
+
+function createAndroidTargetDevice(options) {
+  return {
+    serial: requireString(options.targetDeviceSerial, "--target-device-serial"),
+    primaryAbi: requireString(options.targetDevicePrimaryAbi, "--target-device-primary-abi"),
+    abiList: requireString(options.targetDeviceAbiList, "--target-device-abi-list"),
+    nativeBridge: options.targetDeviceNativeBridge || "",
+  };
 }
 
 function createAndroidApkRuntimeEntry({ apkPath, entryName, artifactPath }) {

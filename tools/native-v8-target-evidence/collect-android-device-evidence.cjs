@@ -51,7 +51,7 @@ function main() {
       serial: options.serial,
       outputDir,
     });
-    assertAndroidV8TargetDeviceAbi({
+    const deviceAbi = assertAndroidV8TargetDeviceAbi({
       adbCommand,
       adbPrefixArgs,
       serial: device.serial,
@@ -103,6 +103,10 @@ function main() {
       "--v8-lib-dir", v8LibDir,
       "--v8-libs", v8Libs,
       "--target-architecture", "arm64-v8a",
+      "--target-device-serial", device.serial,
+      "--target-device-primary-abi", deviceAbi.primaryAbi,
+      "--target-device-abi-list", deviceAbi.abiList,
+      "--target-device-native-bridge", deviceAbi.nativeBridge,
       "--build-command", buildCommand,
       "--output-dir", outputDir,
     ];

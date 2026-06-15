@@ -45,7 +45,11 @@
       "apkRuntimeEntry.path",
       "apkRuntimeEntry.sha256",
       "apkRuntimeEntry.artifactSha256",
-      "apkRuntimeEntry.matchesRuntimeArtifact"
+      "apkRuntimeEntry.matchesRuntimeArtifact",
+      "targetDevice.serial",
+      "targetDevice.primaryAbi",
+      "targetDevice.abiList",
+      "targetDevice.nativeBridge"
     ],
     "whenUsingPuertsWee8": [
       "v8Sdk.provider",
@@ -135,6 +139,12 @@
       "sha256": "same-as-artifact.sha256",
       "artifactSha256": "same-as-artifact.sha256",
       "matchesRuntimeArtifact": true
+    },
+    "targetDevice": {
+      "serial": "replace-with-adb-device-serial",
+      "primaryAbi": "arm64-v8a",
+      "abiList": "arm64-v8a,armeabi-v7a,armeabi",
+      "nativeBridge": ""
     },
     "startupDiagnostics": {
       "launchMode": "target-launch",
