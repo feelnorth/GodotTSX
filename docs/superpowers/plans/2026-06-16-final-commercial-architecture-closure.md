@@ -75,7 +75,7 @@ npm.cmd run validate:native-v8-target-evidence
 
 Expected: `.generated-checks/native-v8-target-evidence/native-v8-target-evidence-report.json` 中 `platforms.windows.closed=true`，`platforms.android.closed=false`，`platforms.android.reason=尚无 Android V8 目标运行证据包。`
 
-- [ ] **Step 4: 刷新最终商业当前状态报告**
+- [x] **Step 4: 刷新最终商业当前状态报告**
 
 Run:
 
@@ -85,6 +85,8 @@ npm.cmd run test:commercial-final-current-state
 
 Expected: 命令退出码为 0；最终报告继续显示 `finalFullPlatformCommercialClosed=false`，但 V8 阻塞详情只剩 Android，不再因为 Windows `sourceCommit` 过期失败。
 
+Observed: `npm.cmd run test:commercial-final-current-state` 已在提交 `eaac7525d3367e4a5bf26f722a133b9e2dc5cd61` 后通过；最终报告显示 `nativeV8TargetEvidence.blocking=["android"]`。
+
 ### Task 2: Android V8 真实目标证据闭合
 
 **Files:**
@@ -92,7 +94,7 @@ Expected: 命令退出码为 0；最终报告继续显示 `finalFullPlatformComm
 - Generated: `.generated-checks/native-v8-target-evidence/input/logs/android-v8-startup.log`
 - Generated: `.generated-checks/native-v8-target-evidence/input/_diagnostics/*.json`
 
-- [ ] **Step 1: 预检 Android 设备 ABI**
+- [x] **Step 1: 预检 Android 设备 ABI**
 
 Run:
 
@@ -104,6 +106,8 @@ adb -s <serial> shell getprop ro.dalvik.vm.native.bridge
 
 Expected for closure: `ro.product.cpu.abi=arm64-v8a` and `ro.dalvik.vm.native.bridge` is empty.  
 Reject: `ro.product.cpu.abi=x86_64` or `ro.dalvik.vm.native.bridge=libnb.so`。
+
+Observed: 当前本机设备为 `emulator-5554`，`ro.product.cpu.abi=x86_64`，`ro.dalvik.vm.native.bridge=libnb.so`；该设备已被判定为不可用于 Android V8 商业目标证据闭合。
 
 - [ ] **Step 2: 在真实 arm64-v8a 设备上采集 Android V8 证据**
 
@@ -192,7 +196,7 @@ Expected: `finalNativeTargetEvidenceClosed=true`，iOS 和 macOS 均 `closed=tru
 - Generated: `godot-js-bridge-demo/build/wechatgame/jsbradge.package.json`
 - Generated: `godot-js-bridge-demo/build/douyingame/jsbradge.package.json`
 
-- [ ] **Step 1: 重新生成并验证微信/抖音包**
+- [x] **Step 1: 重新生成并验证微信/抖音包**
 
 Run:
 
@@ -203,7 +207,9 @@ npm.cmd run test:douyin-minigame-package
 
 Expected: 两个平台包均通过，manifest 中 `runtimeBackend.kind=minigame-host`，`renderStrategy.mode=godot-webgl-direct`，`typescript.businessOwner=typescript`。
 
-- [ ] **Step 2: 验证 Web/WASM C++ dispatcher 热路径**
+Observed: `npm.cmd run test:wechat-minigame-package` 与 `npm.cmd run test:douyin-minigame-package` 已通过；微信包同时通过 Web 小游戏原生 runtime 隔离、Godot Web/WASM 导出、小游戏 JS 资源生成和 Puerts 篮球参考 profile 验证。
+
+- [x] **Step 2: 验证 Web/WASM C++ dispatcher 热路径**
 
 Run:
 
@@ -213,6 +219,8 @@ npm.cmd run test:web-wasm-papi-performance-report
 ```
 
 Expected: 报告包含微信/抖音 runtime-observed `papi-smoke-passed`，并证明 `papi.node.get` 经由 `dispatcherBackend=web-wasm-cpp` 访问 `BasketballController`。
+
+Observed: `npm.cmd run test:web-wasm-cpp-dispatcher` 与 `npm.cmd run test:web-wasm-papi-performance-report` 已通过；web-wasm PAPI 报告已按当前 HEAD 重新生成。
 
 ### Task 6: 最终商业闭合门禁、提交与验收通知
 
