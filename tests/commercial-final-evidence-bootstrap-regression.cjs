@@ -160,6 +160,16 @@ if (report.targetEvidence.v8.androidDeviceDiagnostics.reason === "android_v8_tar
   assert.equal(report.targetEvidence.v8.androidDeviceDiagnostics.requiredPrimaryAbi, "arm64-v8a");
   assert.equal(report.targetEvidence.v8.androidDeviceDiagnostics.deviceAbi.primaryAbi, "x86_64");
   assert.equal(report.targetEvidence.v8.androidDeviceDiagnostics.deviceAbi.nativeBridge, "libnb.so");
+  assert.match(
+    report.targetEvidence.v8.adbDeviceState.recommendation,
+    /当前授权设备不能作为 Android V8 商业目标证据/,
+    "bootstrap JSON must not recommend collection from an authorized but invalid x86_64/native-bridge device.",
+  );
+  assert.doesNotMatch(
+    report.targetEvidence.v8.adbDeviceState.recommendation,
+    /可运行 collect:native-v8-android-device-evidence/,
+    "bootstrap JSON must not expose generic authorized-device advice when the Android V8 ABI gate rejects the device.",
+  );
 }
 assert.ok(
   !report.missingExternalEvidence.some(item => item.includes("V8 Windows x64")),

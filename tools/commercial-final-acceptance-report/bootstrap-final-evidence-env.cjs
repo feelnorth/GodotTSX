@@ -476,6 +476,7 @@ function runDependencyScan(dependencyRoots) {
 
 function inspectTargetEvidence() {
   const adbDeviceState = inspectAdbDeviceState();
+  const androidDeviceDiagnostics = inspectAndroidDeviceDiagnostics(adbDeviceState);
   return {
     v8: {
       windowsRuntimeArtifact: inspectFile(".generated-checks/native-runtime-variant/windows-v8-project/build/windows-embedded-js/jsbradge_runtime.dll"),
@@ -486,9 +487,9 @@ function inspectTargetEvidence() {
         "finalV8TargetEvidenceClosed",
       ),
       androidV8Staging: inspectAndroidV8StagingReport(),
-      androidDeviceDiagnostics: inspectAndroidDeviceDiagnostics(adbDeviceState),
+      androidDeviceDiagnostics,
       authorizedAndroidDevices: adbDeviceState.authorizedDevices,
-      adbDeviceState,
+      adbDeviceState: createAndroidV8AdbDeviceState(adbDeviceState, androidDeviceDiagnostics),
     },
     javascriptcore: {
       iosArtifact: inspectFile("godot-js-bridge-demo/build/ios-jsc/JsBradge.ipa"),
@@ -947,6 +948,23 @@ function createAndroidV8AdbManualEvidence(v8Evidence) {
     ].join("；");
   }
   return `Android adb 状态：${adbState.status || "-"}；${adbState.recommendation || "请连接真实 Android arm64-v8a 设备后重新采集。"}`;
+}
+
+function createAndroidV8AdbDeviceState(adbDeviceState, diagnostics) {
+  if (diagnostics?.reason !== "android_v8_target_requires_real_arm64_device") {
+    return adbDeviceState;
+  }
+  const deviceAbi = diagnostics.deviceAbi || {};
+  return {
+    ...adbDeviceState,
+    recommendation: [
+      "当前授权设备不能作为 Android V8 商业目标证据",
+      `requiredPrimaryAbi=${diagnostics.requiredPrimaryAbi || "arm64-v8a"}`,
+      `primaryAbi=${deviceAbi.primaryAbi || "-"}`,
+      `nativeBridge=${deviceAbi.nativeBridge || ""}`,
+      "请换真实 arm64-v8a 且 ro.dalvik.vm.native.bridge 为空的设备后重新采集",
+    ].join("；"),
+  };
 }
 
 function createAndroidV8TargetEvidenceRunnerNextActionGroup(report) {
