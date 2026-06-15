@@ -13,6 +13,7 @@ const packageJson = readJson(path.join(root, "package.json"));
 const tool = path.join(root, "tools", "commercial-final-acceptance-report", "bootstrap-final-evidence-env.cjs");
 const v8StrictGate = path.join(root, "tools", "native-v8-target-evidence", "assert-evidence-closed.cjs");
 const docPath = path.join(root, "docs", "project", "commercial-final-evidence-bootstrap.md");
+const currentHead = gitHead();
 
 assert.equal(
   packageJson.scripts["doctor:commercial-final-evidence"],
@@ -627,6 +628,8 @@ assert.ok(
 );
 assert.ok(v8Manifest.requiredSignals.includes("sourceAudit.startupLogSha256"));
 assert.ok(v8Manifest.requiredSignals.includes("sourceAudit.sourceCommit"));
+assert.equal(v8Manifest.sourceCommitMustMatch, currentHead);
+assert.deepEqual(v8Manifest.sourceCommitEvidenceFiles, ["windows.json", "android.json"]);
 for (const group of report.evidenceIntakeScaffold.groups) {
   assert.ok(fs.existsSync(group.readmePath), `${group.id} README must exist.`);
   assert.ok(fs.existsSync(group.manifestPath), `${group.id} intake manifest must exist.`);
@@ -888,4 +891,14 @@ function writeArchive(file, name, data) {
 
 function readJson(filePath) {
   return JSON.parse(fs.readFileSync(filePath, "utf8"));
+}
+
+function gitHead() {
+  const result = childProcess.spawnSync("git", ["rev-parse", "HEAD"], {
+    cwd: root,
+    encoding: "utf8",
+    windowsHide: true,
+  });
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  return result.stdout.trim();
 }

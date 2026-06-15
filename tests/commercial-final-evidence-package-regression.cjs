@@ -426,6 +426,12 @@ function v8Evidence(options) {
       sha256: options.artifactSha256,
     },
     ...(options.platform === "android" ? {
+      targetDevice: {
+        serial: "android-arm64-fixture",
+        primaryAbi: "arm64-v8a",
+        abiList: "arm64-v8a,armeabi-v7a,armeabi",
+        nativeBridge: "",
+      },
       apkRuntimeEntry: {
         apkPath: options.apkPath,
         apkSha256: sha256File(options.apkPath),

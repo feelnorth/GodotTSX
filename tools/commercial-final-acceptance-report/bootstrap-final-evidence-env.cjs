@@ -94,7 +94,7 @@ function createReport() {
   const targetEvidence = inspectTargetEvidence();
   const suggestedEnvironment = createSuggestedEnvironment(dependencyRoots, dependencyScan);
   const missingExternalEvidence = createMissingEvidence(dependencyScan, targetEvidence);
-  const evidenceIntakeScaffold = createEvidenceIntakeScaffold(suggestedEnvironment);
+  const evidenceIntakeScaffold = createEvidenceIntakeScaffold(suggestedEnvironment, gitHead());
   const discoveryGuidance = createDiscoveryGuidance(dependencyDiscovery);
 
   return {
@@ -569,7 +569,7 @@ function evidenceIntakeRoot() {
     : path.join(root, ".generated-checks");
 }
 
-function createEvidenceIntakeScaffold(suggestedEnvironment) {
+function createEvidenceIntakeScaffold(suggestedEnvironment, sourceCommit) {
   const intakeRoot = evidenceIntakeRoot();
   const groups = [
     {
@@ -634,6 +634,8 @@ function createEvidenceIntakeScaffold(suggestedEnvironment) {
       inputEnv: "JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR",
       directory: suggestedEnvironment.JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR,
       expectedEvidenceFiles: ["windows.json", "android.json"],
+      sourceCommitMustMatch: sourceCommit,
+      sourceCommitEvidenceFiles: ["windows.json", "android.json"],
       commands: [
         "npm run collect:native-v8-windows-target-evidence",
         "npm run collect:native-v8-android-device-evidence",
@@ -672,6 +674,8 @@ function createEvidenceIntakeScaffold(suggestedEnvironment) {
       inputEnv: "JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR",
       directory: suggestedEnvironment.JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR,
       expectedEvidenceFiles: ["ios.json", "macos.json"],
+      sourceCommitMustMatch: sourceCommit,
+      sourceCommitEvidenceFiles: ["ios.json", "macos.json"],
       commands: [
         "npm run collect:native-jsc-ios-target-evidence",
         "npm run collect:native-jsc-macos-target-evidence",
@@ -711,6 +715,8 @@ function createEvidenceIntakeScaffold(suggestedEnvironment) {
       inputEnv: "JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR",
       directory: suggestedEnvironment.JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR,
       expectedEvidenceFiles: ["ios.json", "macos.json"],
+      sourceCommitMustMatch: sourceCommit,
+      sourceCommitEvidenceFiles: ["ios.json", "macos.json"],
       commands: [
         "npm run collect:native-target-ios-evidence",
         "npm run collect:native-target-macos-evidence",
@@ -1468,6 +1474,9 @@ function renderEvidenceIntakeReadme(group) {
     `输入环境变量：\`${group.inputEnv}\``,
     `建议值：\`${group.suggestedValue || "(empty)"}\``,
     `严格闭合命令：\`${group.strictClosureCommand}\``,
+    ...(group.sourceCommitMustMatch
+      ? [`回填证据必须绑定 sourceAudit.sourceCommit：\`${group.sourceCommitMustMatch}\``]
+      : []),
     "",
     "## 期望投递文件",
     "",
@@ -1501,6 +1510,12 @@ function renderEvidenceIntakeManifest(group) {
     inputEnv: group.inputEnv,
     directory: group.directory,
     expectedEvidenceFiles: group.expectedEvidenceFiles,
+    ...(group.sourceCommitMustMatch
+      ? {
+        sourceCommitMustMatch: group.sourceCommitMustMatch,
+        sourceCommitEvidenceFiles: group.sourceCommitEvidenceFiles || group.expectedEvidenceFiles.filter(file => /\.json$/i.test(file)),
+      }
+      : {}),
     commands: group.commands,
     strictClosureCommand: group.strictClosureCommand,
     requiredSignals: group.requiredSignals,
@@ -1699,6 +1714,18 @@ function findExistingSubdir(roots, parts) {
 
 function splitPaths(value) {
   return String(value || "").split(path.delimiter).map(item => item.trim()).filter(Boolean);
+}
+
+function gitHead() {
+  const result = childProcess.spawnSync("git", ["rev-parse", "HEAD"], {
+    cwd: root,
+    encoding: "utf8",
+    windowsHide: true,
+  });
+  if (result.status !== 0) {
+    throw new Error(result.stderr || result.stdout || "git rev-parse HEAD failed.");
+  }
+  return result.stdout.trim();
 }
 
 function resolveEvidencePath(filePath) {

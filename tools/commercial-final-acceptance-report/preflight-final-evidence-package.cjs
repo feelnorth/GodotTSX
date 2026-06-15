@@ -88,6 +88,9 @@ for (const group of result.groups) {
         console.error(`    使用建议值：${input.suggestedValue}`);
       }
       console.error(`    投递目录状态：期望 ${formatList(resolvedIntake.expectedEvidenceFiles)}；已有 ${formatList(resolvedIntake.presentEvidenceFiles)}；缺少 ${formatList(resolvedIntake.missingEvidenceFiles)}`);
+      for (const line of formatSourceCommitMismatchLines(resolvedIntake)) {
+        console.error(`    ${line}`);
+      }
       if (resolvedIntake.strictClosureCommand) {
         console.error(`    严格闭合命令：${resolvedIntake.strictClosureCommand}`);
       }
@@ -102,6 +105,9 @@ for (const group of result.groups) {
       console.error(`    建议路径可用：${missing.suggestedValueExists ? "是" : "否"}`);
       if (missing.suggestedIntake) {
         console.error(`    投递目录状态：期望 ${formatList(missing.suggestedIntake.expectedEvidenceFiles)}；已有 ${formatList(missing.suggestedIntake.presentEvidenceFiles)}；缺少 ${formatList(missing.suggestedIntake.missingEvidenceFiles)}`);
+        for (const line of formatSourceCommitMismatchLines(missing.suggestedIntake)) {
+          console.error(`    ${line}`);
+        }
         if (missing.suggestedIntake.strictClosureCommand) {
           console.error(`    严格闭合命令：${missing.suggestedIntake.strictClosureCommand}`);
         }
@@ -226,7 +232,7 @@ function inspectInput(name, required) {
 }
 
 function isClosedSuggestedEvidenceInput(name, suggestedIntake, suggestedDoctor) {
-  if (!suggestedIntake || !Array.isArray(suggestedIntake.missingEvidenceFiles) || suggestedIntake.missingEvidenceFiles.length !== 0) {
+  if (!isIntakeEvidenceComplete(suggestedIntake)) {
     return false;
   }
   if (name === "DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE") {
@@ -516,6 +522,15 @@ function inspectSuggestedIntake(suggestedPaths) {
         return fs.existsSync(filePath) && fs.statSync(filePath).isFile();
       });
       const missingEvidenceFiles = expectedEvidenceFiles.filter(file => !presentEvidenceFiles.includes(file));
+      const sourceCommitMustMatch = typeof manifest.sourceCommitMustMatch === "string"
+        ? manifest.sourceCommitMustMatch
+        : "";
+      const sourceCommitEvidenceFiles = Array.isArray(manifest.sourceCommitEvidenceFiles)
+        ? manifest.sourceCommitEvidenceFiles.map(item => String(item)).filter(Boolean)
+        : expectedEvidenceFiles.filter(file => /\.json$/i.test(file));
+      const sourceCommitMismatches = sourceCommitMustMatch
+        ? inspectSourceCommitMismatches(directory, sourceCommitEvidenceFiles, sourceCommitMustMatch)
+        : [];
       const topLevelJsonFiles = fs.existsSync(directory) && fs.statSync(directory).isDirectory()
         ? fs.readdirSync(directory).filter(entry => entry.endsWith(".json")).sort()
         : [];
@@ -527,6 +542,9 @@ function inspectSuggestedIntake(suggestedPaths) {
         expectedEvidenceFiles,
         presentEvidenceFiles,
         missingEvidenceFiles,
+        sourceCommitMustMatch,
+        sourceCommitEvidenceFiles,
+        sourceCommitMismatches,
         topLevelJsonFiles,
         strictClosureCommand: manifest.strictClosureCommand || "",
         requiredSignals: Array.isArray(manifest.requiredSignals) ? manifest.requiredSignals : [],
@@ -540,6 +558,9 @@ function inspectSuggestedIntake(suggestedPaths) {
         expectedEvidenceFiles: [],
         presentEvidenceFiles: [],
         missingEvidenceFiles: [],
+        sourceCommitMustMatch: "",
+        sourceCommitEvidenceFiles: [],
+        sourceCommitMismatches: [],
         topLevelJsonFiles: [],
         strictClosureCommand: "",
         requiredSignals: [],
@@ -641,6 +662,7 @@ function renderInputIntakeMarkdown(input) {
     `${input.name}`,
     ...(input.resolution === "closed-suggested-evidence" ? [`使用建议值：\`${input.suggestedValue}\``] : []),
     `投递目录状态：期望 ${formatList(resolvedIntake.expectedEvidenceFiles)}；已有 ${formatList(resolvedIntake.presentEvidenceFiles)}；缺少 ${formatList(resolvedIntake.missingEvidenceFiles)}`,
+    ...formatSourceCommitMismatchLines(resolvedIntake),
   ];
   if (resolvedIntake.strictClosureCommand) {
     lines.push(`严格闭合命令：\`${resolvedIntake.strictClosureCommand}\``);
@@ -670,6 +692,7 @@ function renderSuggestionMarkdown(input) {
   ];
   if (input.suggestedIntake) {
     lines.push(`投递目录状态：期望 ${formatList(input.suggestedIntake.expectedEvidenceFiles)}；已有 ${formatList(input.suggestedIntake.presentEvidenceFiles)}；缺少 ${formatList(input.suggestedIntake.missingEvidenceFiles)}`);
+    lines.push(...formatSourceCommitMismatchLines(input.suggestedIntake));
     if (input.suggestedIntake.strictClosureCommand) {
       lines.push(`严格闭合命令：\`${input.suggestedIntake.strictClosureCommand}\``);
     }
@@ -753,6 +776,61 @@ function formatAndroidV8Collectability(androidDeviceDiagnostics) {
     return "当前授权设备不能作为 Android V8 商业目标证据";
   }
   return "";
+}
+
+function isIntakeEvidenceComplete(intake) {
+  return intake &&
+    Array.isArray(intake.missingEvidenceFiles) &&
+    intake.missingEvidenceFiles.length === 0 &&
+    Array.isArray(intake.sourceCommitMismatches) &&
+    intake.sourceCommitMismatches.length === 0;
+}
+
+function inspectSourceCommitMismatches(directory, files, expectedCommit) {
+  return files
+    .map(file => inspectEvidenceSourceCommit(directory, file, expectedCommit))
+    .filter(item => item && item.actual !== item.expected)
+    .map(item => ({
+      file: item.file,
+      actual: item.actual,
+      expected: item.expected,
+    }));
+}
+
+function inspectEvidenceSourceCommit(directory, file, expectedCommit) {
+  const filePath = path.join(directory, file);
+  if (!fs.existsSync(filePath) || !fs.statSync(filePath).isFile()) {
+    return null;
+  }
+  try {
+    const json = JSON.parse(stripBom(fs.readFileSync(filePath, "utf8")));
+    return {
+      file,
+      actual: String(json.sourceAudit?.sourceCommit || ""),
+      expected: expectedCommit,
+    };
+  } catch {
+    return {
+      file,
+      actual: "invalid-json",
+      expected: expectedCommit,
+    };
+  }
+}
+
+function stripBom(value) {
+  return String(value || "").replace(/^\uFEFF/, "");
+}
+
+function formatSourceCommitMismatchLines(intake) {
+  if (!intake || !Array.isArray(intake.sourceCommitMismatches) || intake.sourceCommitMismatches.length === 0) {
+    return [];
+  }
+  return [
+    `sourceAudit.sourceCommit 不匹配：${intake.sourceCommitMismatches
+      .map(item => `${item.file} actual=${item.actual || "(empty)"} expected=${item.expected}`)
+      .join("；")}`,
+  ];
 }
 
 function formatExists(fileInfo) {

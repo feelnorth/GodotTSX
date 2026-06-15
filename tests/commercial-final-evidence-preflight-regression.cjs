@@ -11,6 +11,7 @@ const root = path.resolve(__dirname, "..");
 const packageJson = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
 const checklist = JSON.parse(fs.readFileSync(path.join(root, "docs/project/commercial-final-evidence-package-checklist.json"), "utf8"));
 const preflight = path.join(root, "tools", "commercial-final-acceptance-report", "preflight-final-evidence-package.cjs");
+const currentHead = gitHead();
 const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-final-evidence-preflight-"));
 const reportDir = path.join(tmpRoot, "report");
 const dependencyRoot = path.join(tmpRoot, "dependency-root");
@@ -404,14 +405,15 @@ assert.match(configuredV8Markdown, /缺少 android\.json/);
 const closedSuggestedReportDir = path.join(tmpRoot, "closed-suggested-report");
 const closedSuggestedV8TargetEvidenceDir = path.join(tmpRoot, "closed-suggested-v8-target-evidence");
 fs.mkdirSync(path.join(closedSuggestedV8TargetEvidenceDir, "_intake"), { recursive: true });
-fs.writeFileSync(path.join(closedSuggestedV8TargetEvidenceDir, "windows.json"), "{\"templateOnly\":false}\n", "utf8");
-fs.writeFileSync(path.join(closedSuggestedV8TargetEvidenceDir, "android.json"), "{\"templateOnly\":false}\n", "utf8");
+writeEvidenceJson(path.join(closedSuggestedV8TargetEvidenceDir, "windows.json"), { sourceCommit: currentHead });
+writeEvidenceJson(path.join(closedSuggestedV8TargetEvidenceDir, "android.json"), { sourceCommit: currentHead });
 fs.writeFileSync(path.join(closedSuggestedV8TargetEvidenceDir, "_intake", "evidence-intake-manifest.json"), `${JSON.stringify({
   schemaVersion: 1,
   templateOnly: true,
   evidenceGroupId: "native-v8-target-evidence",
   inputEnv: "JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR",
   expectedEvidenceFiles: ["windows.json", "android.json"],
+  sourceCommitMustMatch: currentHead,
   strictClosureCommand: "npm run validate:native-v8-target-evidence-closed",
   requiredSignals: ["runtimeBackend=v8", "BasketballController.onPointerPressed"],
 }, null, 2)}\n`, "utf8");
@@ -464,6 +466,77 @@ assert.equal(closedSuggestedV8Group.status, "closed");
 assert.equal(closedSuggestedV8Group.ok, true);
 assert.deepEqual(closedSuggestedV8Group.missingInputs, []);
 assert.equal(closedSuggestedV8Group.inputs[0].resolution, "closed-suggested-evidence");
+assert.equal(closedSuggestedV8Group.inputs[0].suggestedIntake.sourceCommitMustMatch, currentHead);
+assert.deepEqual(closedSuggestedV8Group.inputs[0].suggestedIntake.sourceCommitMismatches, []);
+
+const staleSuggestedReportDir = path.join(tmpRoot, "stale-suggested-report");
+const staleSuggestedV8TargetEvidenceDir = path.join(tmpRoot, "stale-suggested-v8-target-evidence");
+fs.mkdirSync(path.join(staleSuggestedV8TargetEvidenceDir, "_intake"), { recursive: true });
+writeEvidenceJson(path.join(staleSuggestedV8TargetEvidenceDir, "windows.json"), { sourceCommit: currentHead });
+writeEvidenceJson(path.join(staleSuggestedV8TargetEvidenceDir, "android.json"), { sourceCommit: "0".repeat(40) });
+fs.writeFileSync(path.join(staleSuggestedV8TargetEvidenceDir, "_intake", "evidence-intake-manifest.json"), `${JSON.stringify({
+  schemaVersion: 1,
+  templateOnly: true,
+  evidenceGroupId: "native-v8-target-evidence",
+  inputEnv: "JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR",
+  expectedEvidenceFiles: ["windows.json", "android.json"],
+  sourceCommitMustMatch: currentHead,
+  strictClosureCommand: "npm run validate:native-v8-target-evidence-closed",
+  requiredSignals: ["runtimeBackend=v8", "BasketballController.onPointerPressed", "sourceAudit.sourceCommit"],
+}, null, 2)}\n`, "utf8");
+fs.mkdirSync(staleSuggestedReportDir, { recursive: true });
+fs.writeFileSync(path.join(staleSuggestedReportDir, "final-evidence-bootstrap.json"), `${JSON.stringify({
+  schemaVersion: 1,
+  generatedBy: "tools/commercial-final-acceptance-report/bootstrap-final-evidence-env.cjs",
+  suggestedEnvironment: {
+    JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR: staleSuggestedV8TargetEvidenceDir,
+  },
+  targetEvidence: {
+    v8: {
+      evidenceReport: {
+        path: "fixture/native-v8-target-evidence-report.json",
+        exists: true,
+        finalClosed: true,
+        templateCheckOnly: false,
+      },
+      windowsRuntimeArtifact: { path: "fixture/windows/jsbradge_runtime.dll", exists: true, sizeBytes: 1234 },
+      androidRuntimeArtifact: { path: "fixture/android/libjsbradge_runtime.so", exists: true, sizeBytes: 1234 },
+      androidApk: { path: "fixture/android/JsBradge.apk", exists: true, sizeBytes: 5678 },
+    },
+  },
+}, null, 2)}\n`, "utf8");
+
+const staleSuggestedResult = childProcess.spawnSync(process.execPath, [preflight], {
+  cwd: root,
+  encoding: "utf8",
+  env: {
+    ...process.env,
+    JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS: "",
+    DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE: "",
+    JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR: "",
+    JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR: "",
+    JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR: "",
+    JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_PREFLIGHT_REPORT_DIR: staleSuggestedReportDir,
+  },
+});
+assert.notEqual(staleSuggestedResult.status, 0, "preflight must not close suggested evidence when returned JSON is bound to an old source commit.");
+const staleSuggestedOutput = `${staleSuggestedResult.stdout}\n${staleSuggestedResult.stderr}`;
+assert.match(staleSuggestedOutput, /sourceAudit\.sourceCommit/);
+assert.match(staleSuggestedOutput, new RegExp(currentHead));
+assert.match(staleSuggestedOutput, /android\.json/);
+assert.doesNotMatch(staleSuggestedOutput, /native-v8-target-evidence=closed/);
+const staleSuggestedReport = JSON.parse(fs.readFileSync(path.join(staleSuggestedReportDir, "final-evidence-preflight.json"), "utf8"));
+const staleSuggestedV8Group = staleSuggestedReport.groups.find(group => group.id === "native-v8-target-evidence");
+assert.equal(staleSuggestedV8Group.status, "missing-inputs");
+assert.equal(staleSuggestedV8Group.inputs[0].resolution, "missing");
+assert.equal(staleSuggestedV8Group.inputs[0].suggestedIntake.sourceCommitMustMatch, currentHead);
+assert.deepEqual(staleSuggestedV8Group.inputs[0].suggestedIntake.sourceCommitMismatches, [
+  {
+    file: "android.json",
+    actual: "0".repeat(40),
+    expected: currentHead,
+  },
+]);
 
 const closedDouyinReportDir = path.join(tmpRoot, "closed-douyin-runtime-report");
 const closedDouyinEvidenceDir = path.join(tmpRoot, "closed-douyin-runtime-evidence");
@@ -564,4 +637,23 @@ function createMojibakePattern() {
 
 function escapeRegExp(value) {
   return String(value).replace(/[\\^$.*+?()[\]{}|]/g, "\\$&");
+}
+
+function gitHead() {
+  const result = childProcess.spawnSync("git", ["rev-parse", "HEAD"], {
+    cwd: root,
+    encoding: "utf8",
+    windowsHide: true,
+  });
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  return result.stdout.trim();
+}
+
+function writeEvidenceJson(filePath, options) {
+  fs.writeFileSync(filePath, `${JSON.stringify({
+    templateOnly: false,
+    sourceAudit: {
+      sourceCommit: options.sourceCommit,
+    },
+  }, null, 2)}\n`, "utf8");
 }
