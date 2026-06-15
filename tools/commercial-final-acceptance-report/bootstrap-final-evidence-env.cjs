@@ -1268,6 +1268,9 @@ function renderAndroidDeviceAbiDiagnosticsMarkdown(diagnostics) {
   const deviceAbi = diagnostics.deviceAbi || {};
   const lines = [];
   if (diagnostics.requiredPrimaryAbi || deviceAbi.primaryAbi || deviceAbi.abiList || deviceAbi.nativeBridge) {
+    if (diagnostics.reason === "android_v8_target_requires_real_arm64_device") {
+      lines.push("- Android V8 采集状态：当前授权设备不能作为 Android V8 商业目标证据");
+    }
     lines.push(`- Android V8 ABI 要求：ro.product.cpu.abi=${diagnostics.requiredPrimaryAbi || "arm64-v8a"}`);
     lines.push(`- Android 当前 ABI：primaryAbi=${deviceAbi.primaryAbi || "-"}；abiList=${deviceAbi.abiList || "-"}；nativeBridge=${deviceAbi.nativeBridge || ""}`);
     lines.push("- Android native bridge 要求：ro.dalvik.vm.native.bridge=；x86_64 native bridge 不能替代真实 Android V8 商业目标证据。");
@@ -1364,11 +1367,16 @@ function renderAndroidDeviceAbiDiagnosticsPowerShell(diagnostics) {
   if (!diagnostics.requiredPrimaryAbi && !deviceAbi.primaryAbi && !deviceAbi.abiList && !deviceAbi.nativeBridge) {
     return [];
   }
-  return [
+  const lines = [];
+  if (diagnostics.reason === "android_v8_target_requires_real_arm64_device") {
+    lines.push(`Write-Host '${escapePowerShell("[diagnostic] Android V8 collectability: authorized device cannot close Android V8 commercial target evidence.")}'`);
+  }
+  lines.push(
     `Write-Host '${escapePowerShell(`[diagnostic] Android required ro.product.cpu.abi=${diagnostics.requiredPrimaryAbi || "arm64-v8a"}`)}'`,
     `Write-Host '${escapePowerShell(`[diagnostic] Android device ABI: primaryAbi=${deviceAbi.primaryAbi || "-"}; abiList=${deviceAbi.abiList || "-"}; nativeBridge=${deviceAbi.nativeBridge || ""}`)}'`,
     `Write-Host '${escapePowerShell("[diagnostic] Android required ro.dalvik.vm.native.bridge=; x86_64 native bridge cannot close Android V8 commercial target evidence.")}'`,
-  ];
+  );
+  return lines;
 }
 
 function renderTargetDiagnosticsPowerShell(items) {

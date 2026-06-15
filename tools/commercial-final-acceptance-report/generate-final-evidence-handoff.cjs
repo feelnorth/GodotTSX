@@ -566,6 +566,9 @@ function formatAndroidDeviceDiagnostics(diagnostics) {
     diagnostics.path || "",
     diagnostics.diagnosticKind ? `kind=${diagnostics.diagnosticKind}` : "",
     diagnostics.reason ? `reason=${diagnostics.reason}` : "",
+    diagnostics.reason === "android_v8_target_requires_real_arm64_device"
+      ? "Android V8 采集状态=当前授权设备不能作为 Android V8 商业目标证据"
+      : "",
     diagnostics.requiredPrimaryAbi ? `requiredPrimaryAbi=${diagnostics.requiredPrimaryAbi}` : "",
     deviceAbi.primaryAbi ? `primaryAbi=${deviceAbi.primaryAbi}` : "",
     deviceAbi.abiList ? `abiList=${deviceAbi.abiList}` : "",

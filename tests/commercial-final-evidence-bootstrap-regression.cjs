@@ -394,6 +394,8 @@ assert.match(nextActionsMarkdown, /ro\.dalvik\.vm\.native\.bridge=/);
 if (report.targetEvidence.v8.androidDeviceDiagnostics.reason === "android_v8_target_requires_real_arm64_device") {
   assert.match(nextActionsMarkdown, /primaryAbi=x86_64/);
   assert.match(nextActionsMarkdown, /nativeBridge=libnb\.so/);
+  assert.match(nextActionsMarkdown, /Android V8 采集状态/);
+  assert.match(nextActionsMarkdown, /当前授权设备不能作为 Android V8 商业目标证据/);
 }
 assert.match(nextActionsMarkdown, /Apple 目标证据执行器/);
 assert.match(nextActionsMarkdown, /apple-target-evidence-runner\.env\.example/);
@@ -441,6 +443,8 @@ assert.match(nextActionsPowerShell, /ro\.dalvik\.vm\.native\.bridge/);
 if (report.targetEvidence.v8.androidDeviceDiagnostics.reason === "android_v8_target_requires_real_arm64_device") {
   assert.match(nextActionsPowerShell, /primaryAbi=x86_64/);
   assert.match(nextActionsPowerShell, /nativeBridge=libnb\.so/);
+  assert.match(nextActionsPowerShell, /Android V8 collectability/);
+  assert.match(nextActionsPowerShell, /authorized device cannot close Android V8 commercial target evidence/);
 }
 assert.match(nextActionsPowerShell, /apple-target-evidence-runner\.sh/);
 assert.match(nextActionsPowerShell, /apple-target-evidence-runner\.env\.example/);

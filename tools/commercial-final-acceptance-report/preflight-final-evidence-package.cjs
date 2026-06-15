@@ -699,6 +699,10 @@ function formatSuggestedDoctor(doctor) {
       parts.push(`当前 ADB 建议=${liveAdbDeviceState.recommendation || "-"}`);
     }
     if (androidDeviceDiagnostics) {
+      const collectability = formatAndroidV8Collectability(androidDeviceDiagnostics);
+      if (collectability) {
+        parts.push(`Android V8 采集状态=${collectability}`);
+      }
       parts.push(`Android V8 ABI=${androidDeviceDiagnostics.reason || (androidDeviceDiagnostics.ok === false ? "blocked" : "ok")}`);
       parts.push(`requiredPrimaryAbi=${androidDeviceDiagnostics.requiredPrimaryAbi || "arm64-v8a"}`);
       parts.push(`primaryAbi=${androidDeviceAbi.primaryAbi || "-"}`);
@@ -715,6 +719,13 @@ function formatSuggestedDoctor(doctor) {
     ].join("；");
   }
   return doctor.kind || "无";
+}
+
+function formatAndroidV8Collectability(androidDeviceDiagnostics) {
+  if (androidDeviceDiagnostics?.reason === "android_v8_target_requires_real_arm64_device") {
+    return "当前授权设备不能作为 Android V8 商业目标证据";
+  }
+  return "";
 }
 
 function formatExists(fileInfo) {

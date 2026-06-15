@@ -305,6 +305,8 @@ if (v8Boundary.bootstrap.targetEvidence.androidDeviceDiagnostics?.reason === "an
   assert.equal(v8Boundary.bootstrap.targetEvidence.androidDeviceDiagnostics.requiredPrimaryAbi, "arm64-v8a");
   assert.equal(v8Boundary.bootstrap.targetEvidence.androidDeviceDiagnostics.deviceAbi.primaryAbi, "x86_64");
   assert.equal(v8Boundary.bootstrap.targetEvidence.androidDeviceDiagnostics.deviceAbi.nativeBridge, "libnb.so");
+  assert.match(markdown, /Android V8 采集状态/);
+  assert.match(markdown, /当前授权设备不能作为 Android V8 商业目标证据/);
   assert.match(markdown, /primaryAbi=x86_64/);
   assert.match(markdown, /nativeBridge=libnb\.so/);
 }
