@@ -231,6 +231,20 @@ assert.ok(
 );
 assert.ok(
   appleRunnerNextActionGroup.steps.some(step =>
+    step.kind === "run-command" &&
+    step.command === "npm run generate:commercial-final-apple-evidence-transfer"
+  ),
+  "handoff next actions must generate the Apple target evidence transfer package.",
+);
+assert.ok(
+  appleRunnerNextActionGroup.steps.some(step =>
+    step.kind === "run-command" &&
+    step.command === "npm run test:commercial-final-apple-evidence-transfer"
+  ),
+  "handoff next actions must verify the Apple target evidence transfer package.",
+);
+assert.ok(
+  appleRunnerNextActionGroup.steps.some(step =>
     step.kind === "manual-evidence" &&
     /--preflight-only/.test(step.description) &&
     /只检查命令、工作区和环境变量，不要求构建产物已存在/.test(step.description)
@@ -244,6 +258,15 @@ assert.ok(
     /真实 Apple 目标环境/.test(step.description)
   ),
   "handoff next actions must require running the Apple target evidence runner in a real Apple target environment.",
+);
+assert.ok(
+  appleRunnerNextActionGroup.steps.some(step =>
+    step.kind === "manual-evidence" &&
+    /apple-target-evidence-transfer/.test(step.description) &&
+    /\.generated-checks\/native-jsc-target-evidence\/input/.test(step.description) &&
+    /\.generated-checks\/native-target-platform-evidence\/input/.test(step.description)
+  ),
+  "handoff next actions must explain Apple transfer package return and revalidation paths.",
 );
 assert.ok(
   !handoff.manualEvidenceBoundaries.some(item => item.id === "native-runtime-backend-dependencies"),

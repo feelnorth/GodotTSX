@@ -981,8 +981,11 @@ function createAppleTargetEvidenceRunnerNextActionGroup() {
     steps: [
       createRunCommandStep("npm run generate:commercial-final-apple-target-runner", "生成 Apple 目标证据执行器，产物为 apple-target-evidence-runner.json、apple-target-evidence-runner.md 和 apple-target-evidence-runner.sh。"),
       createRunCommandStep("npm run test:commercial-final-apple-target-runner", "校验 Apple 目标证据执行器结构、中文说明、禁止回退信号和命令顺序。"),
+      createRunCommandStep("npm run generate:commercial-final-apple-evidence-transfer", "生成 Apple 目标证据交接包，产物为 apple-target-evidence-transfer 目录、manifest、README 和 hash 清单。"),
+      createRunCommandStep("npm run test:commercial-final-apple-evidence-transfer", "校验 Apple 目标证据交接包结构、中文说明、真实 Apple 目标环境边界、证据回传目录和 Windows 复验命令。"),
       createManualEvidenceStep("在真实 Apple 目标环境先执行 `bash .generated-checks/commercial-final-acceptance/apple-target-evidence-runner.sh --preflight-only`；预检模式只检查命令、工作区和环境变量，不要求构建产物已存在，不执行导出或证据采集。"),
       createManualEvidenceStep("在真实 Apple 目标环境按 `apple-target-evidence-runner.env.example` 设置 JSBRADGE_APPLE_*、JSBRADGE_IOS_*_TARGET_RUNNER、JSBRADGE_MACOS_*_TARGET_RUNNER 后执行 `bash .generated-checks/commercial-final-acceptance/apple-target-evidence-runner.sh`；该步骤必须生成 iOS/macOS JSC 与默认 QuickJS-ng evidence JSON，不能由 Windows 静态扫描或默认 macos-inspect 路径替代。"),
+      createManualEvidenceStep("如通过 apple-target-evidence-transfer 目录在外部 Apple 目标机器采集证据，执行完成后必须把 `.generated-checks/native-jsc-target-evidence/input` 和 `.generated-checks/native-target-platform-evidence/input` 原样带回 Windows 工作区，并依次运行 `npm run validate:native-jsc-target-evidence`、`npm run validate:native-target-platform-evidence`、`npm run validate:commercial-final-evidence-package`、`npm run validate:commercial-final-closure` 和 `npm run test:commercial-final-current-state`。"),
     ],
   };
 }

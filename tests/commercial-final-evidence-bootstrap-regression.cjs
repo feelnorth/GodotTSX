@@ -319,6 +319,20 @@ assert.ok(
 );
 assert.ok(
   appleTargetRunnerNextAction.steps.some(step =>
+    step.kind === "run-command" &&
+    step.command === "npm run generate:commercial-final-apple-evidence-transfer"
+  ),
+  "next actions must generate the Apple target evidence transfer package.",
+);
+assert.ok(
+  appleTargetRunnerNextAction.steps.some(step =>
+    step.kind === "run-command" &&
+    step.command === "npm run test:commercial-final-apple-evidence-transfer"
+  ),
+  "next actions must verify the Apple target evidence transfer package.",
+);
+assert.ok(
+  appleTargetRunnerNextAction.steps.some(step =>
     step.kind === "manual-evidence" &&
     /--preflight-only/.test(step.description) &&
     /只检查命令、工作区和环境变量，不要求构建产物已存在/.test(step.description)
@@ -333,6 +347,15 @@ assert.ok(
     /真实 Apple 目标环境/.test(step.description)
   ),
   "next actions must explicitly route Apple target evidence collection through the generated shell runner.",
+);
+assert.ok(
+  appleTargetRunnerNextAction.steps.some(step =>
+    step.kind === "manual-evidence" &&
+    /apple-target-evidence-transfer/.test(step.description) &&
+    /\.generated-checks\/native-jsc-target-evidence\/input/.test(step.description) &&
+    /\.generated-checks\/native-target-platform-evidence\/input/.test(step.description)
+  ),
+  "next actions must explain Apple transfer package return and revalidation paths.",
 );
 const dependencyNextAction = nextActions.groups.find(group => group.id === "native-runtime-backend-dependencies");
 assert.equal(dependencyNextAction.status, "closed");
@@ -425,6 +448,10 @@ if (report.targetEvidence.v8.androidDeviceDiagnostics.reason === "android_v8_tar
 assert.match(nextActionsMarkdown, /Apple 目标证据执行器/);
 assert.match(nextActionsMarkdown, /apple-target-evidence-runner\.env\.example/);
 assert.match(nextActionsMarkdown, /npm run generate:commercial-final-apple-target-runner/);
+assert.match(nextActionsMarkdown, /npm run generate:commercial-final-apple-evidence-transfer/);
+assert.match(nextActionsMarkdown, /apple-target-evidence-transfer/);
+assert.match(nextActionsMarkdown, /\.generated-checks\/native-jsc-target-evidence\/input/);
+assert.match(nextActionsMarkdown, /\.generated-checks\/native-target-platform-evidence\/input/);
 assert.match(nextActionsMarkdown, /--preflight-only/);
 assert.match(nextActionsMarkdown, /只检查命令、工作区和环境变量，不要求构建产物已存在/);
 assert.match(nextActionsMarkdown, /bash \.generated-checks\/commercial-final-acceptance\/apple-target-evidence-runner\.sh/);
@@ -477,6 +504,11 @@ if (report.targetEvidence.v8.androidDeviceDiagnostics.reason === "android_v8_tar
 }
 assert.match(nextActionsPowerShell, /apple-target-evidence-runner\.sh/);
 assert.match(nextActionsPowerShell, /apple-target-evidence-runner\.env\.example/);
+assert.match(nextActionsPowerShell, /npm run generate:commercial-final-apple-evidence-transfer/);
+assert.match(nextActionsPowerShell, /npm run test:commercial-final-apple-evidence-transfer/);
+assert.match(nextActionsPowerShell, /apple-target-evidence-transfer/);
+assert.match(nextActionsPowerShell, /\.generated-checks\/native-jsc-target-evidence\/input/);
+assert.match(nextActionsPowerShell, /\.generated-checks\/native-target-platform-evidence\/input/);
 assert.match(nextActionsPowerShell, /--preflight-only/);
 assert.match(nextActionsPowerShell, /只检查命令、工作区和环境变量，不要求构建产物已存在/);
 assert.match(nextActionsPowerShell, /不能依赖默认 `macos-inspect` 路径冒充目标启动证据/);
