@@ -1,4 +1,4 @@
-# 当前商业化 Puerts 对比审计报告
+﻿# 当前商业化 Puerts 对比审计报告
 
 生成日期：2026-06-16
 审计范围：微信小游戏、抖音小游戏、Godot 编辑器、Windows、Android。除 iOS/macOS。  

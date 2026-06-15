@@ -21,6 +21,8 @@ assert.match(
 
 const checkedFiles = [
     "docs/project/tech-stack.md",
+    "docs/project/architecture.md",
+    "docs/project/current-commercial-puerts-audit-report.md",
     "docs/project/final-commercial-goal.md",
     "docs/project/commercial-acceptance-boundary.json",
     "docs/project/commercial-acceptance-boundary.md",
@@ -95,6 +97,8 @@ for (const relativePath of requiredGeneratedCommercialAcceptanceFiles) {
 
 const windowsDefaultReadableFiles = [
     "docs/project/tech-stack.md",
+    "docs/project/architecture.md",
+    "docs/project/current-commercial-puerts-audit-report.md",
     "docs/project/final-commercial-goal.md",
     "docs/project/commercial-acceptance-boundary.md",
     "docs/project/commercial-final-evidence-package-checklist.md",
@@ -198,6 +202,19 @@ assertFileContains("docs/project/tech-stack.md", [
 assertFileDoesNotContain("docs/project/tech-stack.md", [
     "GDScript 或后续原生扩展 dispatcher",
     "GDScript：Godot 侧 `api_call` dispatcher",
+]);
+assertFileContains("docs/project/architecture.md", [
+    "NativeGodotPapiDispatcher",
+    "dispatcherBackend=native-cpp",
+    "dispatcherBackend=web-wasm-cpp",
+    "`gd-reference`",
+]);
+assertFileContains("docs/project/current-commercial-puerts-audit-report.md", [
+    "当前商业化 Puerts 对比审计报告",
+    "web-wasm-papi-runtime-evidence",
+    "dispatcherBackend=web-wasm-cpp",
+    "dispatcherBackend=native-cpp",
+    "不得声明完整最终商业级全平台闭合",
 ]);
 assertFileContains(".generated-checks/commercial-final-acceptance/commercial-final-acceptance-report.md", [
     "最终商业验收报告",

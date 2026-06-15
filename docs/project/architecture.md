@@ -1,4 +1,4 @@
----
+﻿---
 name: architecture
 title: "JsBradge 架构说明"
 tags: ["project", "architecture", "layers"]
