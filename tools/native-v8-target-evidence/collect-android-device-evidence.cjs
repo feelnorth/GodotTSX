@@ -19,6 +19,7 @@ const defaultProject = path.join(root, ".generated-checks", "native-runtime-vari
 const defaultOutputDir = path.join(root, ".generated-checks", "native-v8-target-evidence", "input");
 const defaultPackageName = "org.godotengine.jsbradge";
 const adbOutputMaxBuffer = 32 * 1024 * 1024;
+const utf8Bom = "\ufeff";
 
 main();
 
@@ -224,7 +225,7 @@ function writeAndroidDeviceDiagnostics({ outputDir, reason, adbCommand, adbPrefi
   fs.rmSync(path.join(outputDir, "android-device-diagnostics.json"), { force: true });
   fs.rmSync(path.join(outputDir, "android-device-diagnostics.md"), { force: true });
   fs.writeFileSync(path.join(diagnosticsDir, "android-device-diagnostics.json"), `${JSON.stringify(report, null, 2)}\n`, "utf8");
-  fs.writeFileSync(path.join(diagnosticsDir, "android-device-diagnostics.md"), renderAndroidDeviceDiagnosticsMarkdown(report), "utf8");
+  writeUtf8BomTextFile(path.join(diagnosticsDir, "android-device-diagnostics.md"), renderAndroidDeviceDiagnosticsMarkdown(report));
 }
 
 function renderAndroidDeviceDiagnosticsMarkdown(report) {
@@ -299,7 +300,7 @@ function writeAndroidDeviceAbiDiagnostics({ outputDir, serial, deviceAbi }) {
   };
   fs.mkdirSync(diagnosticsDir, { recursive: true });
   fs.writeFileSync(path.join(diagnosticsDir, "android-v8-device-abi-diagnostics.json"), `${JSON.stringify(report, null, 2)}\n`, "utf8");
-  fs.writeFileSync(path.join(diagnosticsDir, "android-v8-device-abi-diagnostics.md"), [
+  writeUtf8BomTextFile(path.join(diagnosticsDir, "android-v8-device-abi-diagnostics.md"), [
     "# Android V8 target evidence ABI 诊断",
     "",
     "> 该文件由 Android V8 target evidence 采集器生成。它不是闭合证据，只说明当前设备为什么不能用于 Android V8 商业目标证据采集。",
@@ -314,7 +315,7 @@ function writeAndroidDeviceAbiDiagnostics({ outputDir, serial, deviceAbi }) {
     `- 下一步: ${report.nextAction}`,
     `- 命令: \`${report.nextCommand}\``,
     "",
-  ].join("\n"), "utf8");
+  ].join("\n"));
 }
 
 function captureLogcat(adbCommand, adbPrefixArgs, serial, attempts = 30, delayMs = 1000) {
@@ -465,7 +466,7 @@ function writeAndroidStorageDiagnostics({ outputDir, serial, attempts, delayMs, 
   };
   fs.mkdirSync(diagnosticsDir, { recursive: true });
   fs.writeFileSync(path.join(diagnosticsDir, "android-storage-diagnostics.json"), `${JSON.stringify(report, null, 2)}\n`, "utf8");
-  fs.writeFileSync(path.join(diagnosticsDir, "android-storage-diagnostics.md"), renderAndroidStorageDiagnosticsMarkdown(report), "utf8");
+  writeUtf8BomTextFile(path.join(diagnosticsDir, "android-storage-diagnostics.md"), renderAndroidStorageDiagnosticsMarkdown(report));
 }
 
 function sanitizeStorageStateForDiagnostics(state) {
@@ -775,6 +776,10 @@ function discardStaleAndroidEvidence(outputDir) {
   ]) {
     fs.rmSync(path.join(diagnosticsDir, fileName), { force: true });
   }
+}
+
+function writeUtf8BomTextFile(filePath, content) {
+  fs.writeFileSync(filePath, `${utf8Bom}${content}`, "utf8");
 }
 
 function parsePositiveInteger(value, defaultValue) {

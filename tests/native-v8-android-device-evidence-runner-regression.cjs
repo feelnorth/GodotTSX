@@ -283,6 +283,7 @@ const noDeviceDiagnosticJsonPath = path.join(noDeviceOutputDir, "_diagnostics", 
 const noDeviceDiagnosticMarkdownPath = path.join(noDeviceOutputDir, "_diagnostics", "android-device-diagnostics.md");
 assert.ok(fs.existsSync(noDeviceDiagnosticJsonPath), "runner must persist no-device diagnostics as JSON.");
 assert.ok(fs.existsSync(noDeviceDiagnosticMarkdownPath), "runner must persist no-device diagnostics as Markdown.");
+assertUtf8Bom(noDeviceDiagnosticMarkdownPath, "no-device diagnostics Markdown must keep Chinese readable under Windows PowerShell 5.1 default Get-Content.");
 const noDeviceDiagnostic = readJsonFrom(noDeviceDiagnosticJsonPath);
 const noDeviceDiagnosticMarkdown = fs.readFileSync(noDeviceDiagnosticMarkdownPath, "utf8");
 assert.equal(noDeviceDiagnostic.schemaVersion, 1);
@@ -341,6 +342,10 @@ assert.equal(
   "runner must remove stale android.json when the selected device cannot produce Android V8 target evidence.",
 );
 const x86NativeBridgeDiagnostic = readJsonFrom(path.join(x86NativeBridgeOutputDir, "_diagnostics", "android-v8-device-abi-diagnostics.json"));
+assertUtf8Bom(
+  path.join(x86NativeBridgeOutputDir, "_diagnostics", "android-v8-device-abi-diagnostics.md"),
+  "ABI diagnostics Markdown must keep Chinese readable under Windows PowerShell 5.1 default Get-Content.",
+);
 assert.equal(x86NativeBridgeDiagnostic.reason, "android_v8_target_requires_real_arm64_device");
 assert.equal(x86NativeBridgeDiagnostic.deviceAbi.primaryAbi, "x86_64");
 assert.equal(x86NativeBridgeDiagnostic.deviceAbi.nativeBridge, "libnb.so");
@@ -770,6 +775,13 @@ function readJson(relativePath) {
 
 function readJsonFrom(filePath) {
   return JSON.parse(fs.readFileSync(filePath, "utf8"));
+}
+
+function assertUtf8Bom(filePath, message) {
+  const buffer = fs.readFileSync(filePath);
+  assert.equal(buffer[0], 0xef, message);
+  assert.equal(buffer[1], 0xbb, message);
+  assert.equal(buffer[2], 0xbf, message);
 }
 
 function writeJsonFile(filePath, value) {
