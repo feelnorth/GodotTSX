@@ -247,6 +247,8 @@ function isClosedSuggestedEvidenceInput(name, suggestedIntake, suggestedDoctor) 
 
 function inspectSuggestedDoctor(name) {
   switch (name) {
+    case "DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE":
+      return createDouyinRuntimeDoctorSummary();
     case "JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS":
       return createDependencyDoctorSummary();
     case "JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR":
@@ -258,6 +260,42 @@ function inspectSuggestedDoctor(name) {
     default:
       return null;
   }
+}
+
+function createDouyinRuntimeDoctorSummary() {
+  const evidencePath = process.env.DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE || bootstrapSuggestedEnvironment.DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE || "";
+  if (!evidencePath) {
+    return null;
+  }
+  const resolvedEvidencePath = resolveMaybeRelative(evidencePath);
+  const evidenceDirectory = path.dirname(resolvedEvidencePath);
+  const consoleLogPath = path.join(evidenceDirectory, "douyin-console.txt");
+  const consoleScreenshotPath = path.join(evidenceDirectory, "douyin-console-screenshot.json");
+  const packageManifestPath = path.join(root, "godot-js-bridge-demo", "build", "douyingame", "jsbradge.package.json");
+  const gameJsPath = path.join(root, "godot-js-bridge-demo", "build", "douyingame", "game.js");
+  const gameJsText = readTextFileIfSmall(gameJsPath, 10 * 1024 * 1024);
+  return {
+    kind: "douyin-runtime-evidence",
+    status: fs.existsSync(resolvedEvidencePath) ? "evidence-file-present" : "missing-douyin-runtime-evidence",
+    requiredFinalLog: "papi-smoke-passed",
+    requiredRuntimeSignals: [
+      "dispatcherBackend=web-wasm-cpp",
+      "papi.node.get",
+      "BasketballController",
+      "elapsedMs>=0",
+    ],
+    evidenceFile: createFileInfo(resolvedEvidencePath),
+    consoleLog: createFileInfo(consoleLogPath),
+    consoleScreenshot: createFileInfo(consoleScreenshotPath),
+    packageManifest: createFileInfo(packageManifestPath),
+    staticInstrumentation: {
+      gameJs: createFileInfo(gameJsPath),
+      containsPapiSmokeCode: typeof gameJsText === "string" && gameJsText.includes("papi-smoke-passed"),
+      note: "静态包 instrumentation 不能替代 runtime observation",
+    },
+    importCommand: `npm run import:douyin-renderer-runtime-evidence -- --input ${quoteCommandArg(consoleLogPath)} --manifest godot-js-bridge-demo/build/douyingame/jsbradge.package.json --console-screenshot ${quoteCommandArg(consoleScreenshotPath)} --output ${quoteCommandArg(resolvedEvidencePath)} --check-final`,
+    nextAction: "从抖音开发者工具或真机 console 导出真实运行日志 douyin-console.txt；日志必须包含 runtime-observed papi-smoke-passed 后再导入。",
+  };
 }
 
 function createDependencyDoctorSummary() {
@@ -309,6 +347,30 @@ function createTargetDoctorSummary(kind, targetEvidence, missingPattern) {
 
 function filterMissingExternalEvidence(pattern) {
   return normalizeList(bootstrapReport.missingExternalEvidence).filter(item => pattern.test(item));
+}
+
+function createFileInfo(filePath) {
+  const exists = fs.existsSync(filePath) && fs.statSync(filePath).isFile();
+  return {
+    path: normalizeOutputPath(filePath),
+    exists,
+    sizeBytes: exists ? fs.statSync(filePath).size : 0,
+  };
+}
+
+function readTextFileIfSmall(filePath, maxBytes) {
+  if (!fs.existsSync(filePath) || !fs.statSync(filePath).isFile()) {
+    return null;
+  }
+  const stat = fs.statSync(filePath);
+  if (stat.size > maxBytes) {
+    return null;
+  }
+  return fs.readFileSync(filePath, "utf8");
+}
+
+function quoteCommandArg(value) {
+  return `"${String(value).replace(/"/g, '\\"')}"`;
 }
 
 function inspectSuggestedIntake(suggestedPaths) {
@@ -506,6 +568,17 @@ function formatSuggestedDoctor(doctor) {
       parts.push(`已拒绝 Windows 库=${doctor.rejectedWindowsLibraries.map(item => `${item.architecture || "unknown"}:${item.reason || "unknown"}`).join(", ")}`);
     }
     return parts.join("；");
+  }
+  if (doctor.kind === "douyin-runtime-evidence") {
+    return [
+      `抖音 runtime 证据=${doctor.status || "unknown"}`,
+      `证据文件=${formatExists(doctor.evidenceFile)}`,
+      `真实 console=douyin-console.txt ${doctor.consoleLog?.exists ? "存在" : "缺失"}`,
+      `requiredFinalLog=${doctor.requiredFinalLog || "papi-smoke-passed"}`,
+      `静态包 instrumentation=${doctor.staticInstrumentation?.containsPapiSmokeCode ? "存在" : "未确认"}`,
+      doctor.staticInstrumentation?.note || "静态包 instrumentation 不能替代 runtime observation",
+      `导入命令=${doctor.importCommand || "-"}`,
+    ].join("；");
   }
   if (doctor.kind === "v8-target-evidence") {
     const evidence = doctor.targetEvidence || {};

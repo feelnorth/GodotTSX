@@ -161,6 +161,7 @@ assert.match(markdown, /final-evidence-next-actions\.ps1/);
 
 const suggestedReportDir = path.join(tmpRoot, "suggested-report");
 const suggestedDependencyRoot = path.join(tmpRoot, "suggested-dependency-root");
+const suggestedDouyinRuntimeEvidenceFile = path.join(tmpRoot, "suggested-manual", "douyin-renderer-runtime-evidence.json");
 const suggestedV8TargetEvidenceDir = path.join(tmpRoot, "suggested-v8-target-evidence");
 fs.mkdirSync(suggestedReportDir, { recursive: true });
 fs.mkdirSync(suggestedDependencyRoot, { recursive: true });
@@ -180,6 +181,7 @@ fs.writeFileSync(path.join(suggestedReportDir, "final-evidence-bootstrap.json"),
   schemaVersion: 1,
   generatedBy: "tools/commercial-final-acceptance-report/bootstrap-final-evidence-env.cjs",
   suggestedEnvironment: {
+    DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE: suggestedDouyinRuntimeEvidenceFile,
     JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS: suggestedDependencyRoot,
     JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR: suggestedV8TargetEvidenceDir,
   },
@@ -293,6 +295,25 @@ assert.equal(dependencyOptionalInput.suggestedDoctor.javascriptcore.dependencySt
 assert.equal(dependencyOptionalInput.suggestedDoctor.rejectedWindowsLibraries[0].architecture, "x86");
 assert.match(dependencyOptionalInput.suggestedDoctor.missingExternalEvidence.join("\n"), /V8 Windows x64/);
 assert.match(dependencyOptionalInput.suggestedDoctor.missingExternalEvidence.join("\n"), /JavaScriptCore 依赖/);
+const missingDouyinInput = suggestedReport.groups
+  .find(group => group.id === "web-wasm-papi-runtime-evidence")
+  .missingInputs
+  .find(input => input.name === "DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE");
+assert.equal(missingDouyinInput.suggestedValue, suggestedDouyinRuntimeEvidenceFile);
+assert.equal(missingDouyinInput.suggestionSource, "doctor:commercial-final-evidence");
+assert.equal(missingDouyinInput.suggestedValueExists, false);
+assert.equal(missingDouyinInput.suggestedDoctor.kind, "douyin-runtime-evidence");
+assert.equal(missingDouyinInput.suggestedDoctor.requiredFinalLog, "papi-smoke-passed");
+assert.equal(missingDouyinInput.suggestedDoctor.evidenceFile.path, suggestedDouyinRuntimeEvidenceFile.replace(/\\/g, "/"));
+assert.equal(missingDouyinInput.suggestedDoctor.evidenceFile.exists, false);
+assert.equal(missingDouyinInput.suggestedDoctor.consoleLog.path, path.join(path.dirname(suggestedDouyinRuntimeEvidenceFile), "douyin-console.txt").replace(/\\/g, "/"));
+assert.equal(missingDouyinInput.suggestedDoctor.consoleLog.exists, false);
+assert.match(suggestedOutput, /抖音 runtime 证据=missing-douyin-runtime-evidence/);
+assert.match(suggestedOutput, /真实 console=douyin-console\.txt 缺失/);
+assert.match(suggestedOutput, /静态包 instrumentation 不能替代 runtime observation/);
+assert.match(suggestedMarkdown, /抖音 runtime 证据=missing-douyin-runtime-evidence/);
+assert.match(suggestedMarkdown, /真实 console=douyin-console\.txt 缺失/);
+assert.match(suggestedMarkdown, /静态包 instrumentation 不能替代 runtime observation/);
 const missingV8Input = suggestedReport.groups
   .find(group => group.id === "native-v8-target-evidence")
   .missingInputs
