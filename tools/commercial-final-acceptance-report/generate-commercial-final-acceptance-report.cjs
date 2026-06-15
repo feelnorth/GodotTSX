@@ -207,9 +207,13 @@ function computeFinalClosureReadiness(
 ) {
   const nativeGodotPapiDispatcher = findSourceEvidence(sourceEvidenceChecks, "native-godot-papi-dispatcher");
   const webWasmCppDispatcher = findSourceEvidence(sourceEvidenceChecks, "web-wasm-cpp-dispatcher");
+  const nativeScriptLanguageCommercial = findSourceEvidence(sourceEvidenceChecks, "native-script-language-commercial-report");
   const nativePapiPerformance = findSourceEvidence(sourceEvidenceChecks, "native-papi-performance-report");
   const webWasmPapiPerformance = findSourceEvidence(sourceEvidenceChecks, "web-wasm-papi-performance-report");
   const missingWebWasmRuntimeObservations = webWasmPapiPerformance.details.missingRuntimeObservationPlatforms || [];
+  const nativeScriptLanguageCommercialClosed = nativeScriptLanguageCommercial.details.finalScriptLanguageCommercialBaselineClosed === true &&
+    nativeScriptLanguageCommercial.details.scriptResourceSlot?.componentFallbackAllowed === false &&
+    nativeScriptLanguageCommercial.details.nativePapiMainPath?.dispatcherBackend === "native-cpp";
   const gates = {
     nativeRuntimeBackendDependencies: {
       id: "native-runtime-backend-dependencies",
@@ -230,6 +234,11 @@ function computeFinalClosureReadiness(
       id: "web-wasm-cpp-dispatcher",
       closed: webWasmCppDispatcher.details.commercialMainPathClosed === true,
       blocking: webWasmCppDispatcher.details.commercialMainPathClosed === true ? [] : ["web-wasm-cpp"],
+    },
+    nativeScriptLanguageCommercialReport: {
+      id: "native-script-language-commercial-report",
+      closed: nativeScriptLanguageCommercialClosed,
+      blocking: nativeScriptLanguageCommercialClosed ? [] : ["scriptlanguage-commercial-baseline"],
     },
     nativePapiPerformanceReport: {
       id: "native-papi-performance-report",

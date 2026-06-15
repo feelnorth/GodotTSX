@@ -101,6 +101,11 @@ assert.equal(report.computedFinalClosureReadiness.gates.nativeV8TargetEvidence.c
 assert.equal(report.computedFinalClosureReadiness.gates.nativeJscTargetEvidence.closed, false);
 assert.equal(report.computedFinalClosureReadiness.gates.nativeRuntimeBackendImplementation.closed, true);
 assert.equal(report.computedFinalClosureReadiness.gates.nativeGodotPapiDispatcher.closed, true);
+const scriptLanguageReadinessGate = report.computedFinalClosureReadiness.gates.nativeScriptLanguageCommercialReport;
+assert.ok(scriptLanguageReadinessGate, "final closure readiness must include native ScriptLanguage commercial report gate.");
+assert.equal(scriptLanguageReadinessGate.id, "native-script-language-commercial-report");
+assert.equal(scriptLanguageReadinessGate.closed, true);
+assert.deepEqual(scriptLanguageReadinessGate.blocking, []);
 assert.equal(report.computedFinalClosureReadiness.gates.webWasmCppDispatcher.closed, true);
 assert.equal(report.computedFinalClosureReadiness.gates.nativeTargetPlatformEvidence.closed, false);
 assert.deepEqual(report.computedFinalClosureReadiness.claimConsistency, {
