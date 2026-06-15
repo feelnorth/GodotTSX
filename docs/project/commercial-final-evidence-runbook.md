@@ -50,6 +50,23 @@ npm run generate:commercial-final-apple-evidence-transfer
 
 该目录仍不能替代真实 iOS/macOS 目标证据；它只负责把执行材料、报告和 hash 清单交给 Apple 目标机器。
 
+Apple 目标环境完整执行完成后，必须把下列证据输入目录原样带回 Windows 工作区对应路径：
+
+- `.generated-checks/native-jsc-target-evidence/input`
+- `.generated-checks/native-target-platform-evidence/input`
+
+回填后必须在 Windows 工作区按顺序执行：
+
+```powershell
+npm run validate:native-jsc-target-evidence
+npm run validate:native-target-platform-evidence
+npm run validate:commercial-final-evidence-package
+npm run validate:commercial-final-closure
+npm run test:commercial-final-current-state
+```
+
+只有上述复验通过，并且最终报告显示 `finalFullPlatformCommercialClosed=true` 与 `finalBlockers=[]`，才允许通知最终验收。
+
 执行器可以从任意工作目录执行；它会根据自身路径切回仓库根目录后再运行 `git`、`npm` 和证据采集命令。执行前会预检 `git`、`npm`、`xcodebuild`、`unzip`、`strings` 和 `plutil`，缺失任一命令都不能进入最终证据采集。
 
 `apple-target-evidence-runner.env.example` 是 Apple runner 环境变量模板。执行前按真实 iOS 设备、真实 macOS 目标机、真实启动 runner 和必要的产物路径覆盖填写当前 shell 环境；模板本身不替代真实目标启动证据。

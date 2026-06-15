@@ -96,6 +96,26 @@ assert.ok(
   manifest.runOrder.some(item => item.command === "npm run validate:commercial-final-closure"),
   "交接包必须保留最终闭合门禁命令。",
 );
+assert.deepEqual(
+  manifest.returnInstructions,
+  {
+    purpose: "apple-target-evidence-return-and-windows-revalidation",
+    requiredReturnedDirectories: [
+      ".generated-checks/native-jsc-target-evidence/input",
+      ".generated-checks/native-target-platform-evidence/input",
+    ],
+    requiredWindowsRevalidationCommands: [
+      "npm run validate:native-jsc-target-evidence",
+      "npm run validate:native-target-platform-evidence",
+      "npm run validate:commercial-final-evidence-package",
+      "npm run validate:commercial-final-closure",
+      "npm run test:commercial-final-current-state",
+    ],
+    sourceCommitMustMatch: currentHead,
+    finalClaimAllowedOnlyAfterClosureGate: true,
+  },
+  "Apple 交接包必须结构化声明 Apple 侧证据回传目录和 Windows 侧复验命令。",
+);
 
 const requiredFiles = [
   "apple-target-evidence-runner.json",
@@ -132,7 +152,12 @@ assert.match(readme, /bash apple-target-evidence-runner\.sh --preflight-only/);
 assert.match(readme, /bash apple-target-evidence-runner\.sh/);
 assert.match(readme, /native-jsc-target-evidence/);
 assert.match(readme, /native-target-platform-evidence/);
+assert.match(readme, /\.generated-checks\/native-jsc-target-evidence\/input/);
+assert.match(readme, /\.generated-checks\/native-target-platform-evidence\/input/);
+assert.match(readme, /validate:native-jsc-target-evidence/);
+assert.match(readme, /validate:native-target-platform-evidence/);
 assert.match(readme, /validate:commercial-final-closure/);
+assert.match(readme, /test:commercial-final-current-state/);
 assert.doesNotMatch(combinedText, mojibakePattern, "Apple 目标证据交接包必须保持中文可读。");
 assert.doesNotMatch(
   combinedText,
@@ -142,6 +167,10 @@ assert.match(runbook, /generate:commercial-final-apple-evidence-transfer/);
 assert.match(runbook, /apple-target-evidence-transfer/);
 assert.match(runbook, /apple-target-evidence-transfer-manifest\.json/);
 assert.match(runbook, /README\.md/);
+assert.match(runbook, /\.generated-checks\/native-jsc-target-evidence\/input/);
+assert.match(runbook, /\.generated-checks\/native-target-platform-evidence\/input/);
+assert.match(runbook, /validate:native-jsc-target-evidence/);
+assert.match(runbook, /validate:native-target-platform-evidence/);
 
 console.log("最终商业 Apple 目标证据交接包回归门禁通过。");
 

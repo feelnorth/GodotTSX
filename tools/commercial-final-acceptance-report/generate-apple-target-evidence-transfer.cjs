@@ -100,6 +100,22 @@ function createManifest(finalReport, currentHead, generatedAt) {
         purpose: "验证 finalFullPlatformCommercialClosed=true 且 finalBlockers=[] 后才能进入最终验收通知。",
       },
     ],
+    returnInstructions: {
+      purpose: "apple-target-evidence-return-and-windows-revalidation",
+      requiredReturnedDirectories: [
+        ".generated-checks/native-jsc-target-evidence/input",
+        ".generated-checks/native-target-platform-evidence/input",
+      ],
+      requiredWindowsRevalidationCommands: [
+        "npm run validate:native-jsc-target-evidence",
+        "npm run validate:native-target-platform-evidence",
+        "npm run validate:commercial-final-evidence-package",
+        "npm run validate:commercial-final-closure",
+        "npm run test:commercial-final-current-state",
+      ],
+      sourceCommitMustMatch: currentHead,
+      finalClaimAllowedOnlyAfterClosureGate: true,
+    },
     files: [],
   };
 }
@@ -224,6 +240,15 @@ function renderReadme(manifest) {
     "## 执行顺序",
     "",
     ...manifest.runOrder.map(item => `${item.step}. \`${item.command}\`：${item.purpose}`),
+    "",
+    "## 证据回传与 Windows 复验",
+    "",
+    `- 回传证据必须绑定 sourceCommit：\`${manifest.returnInstructions.sourceCommitMustMatch}\``,
+    "- Apple 目标环境执行完成后，必须把下列目录原样带回 Windows 工作区对应路径：",
+    ...manifest.returnInstructions.requiredReturnedDirectories.map(directory => `  - \`${directory}\``),
+    "- 回填后必须在 Windows 工作区按顺序执行：",
+    ...manifest.returnInstructions.requiredWindowsRevalidationCommands.map(command => `  - \`${command}\``),
+    "- 只有最终闭合门禁通过且最终报告显示 `finalFullPlatformCommercialClosed=true`、`finalBlockers=[]` 后，才允许通知最终验收。",
     "",
     "## 文件清单",
     "",
