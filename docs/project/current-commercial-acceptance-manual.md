@@ -101,23 +101,23 @@ npm.cmd run validate:native-v8-target-evidence-closed
 npm.cmd run validate:commercial-final-closure
 ```
 
-本次验收中该命令应当失败。通过标准不是 exit code 为 0，而是失败原因必须包含当前真实阻断：微信/抖音小游戏 runtime 热路径样本、V8 目标证据、iOS/macOS 目标证据和 JavaScriptCore 目标证据。
+本次验收中该命令应当失败。通过标准不是 exit code 为 0，而是失败原因必须包含当前真实阻断：V8 目标证据、iOS/macOS 目标证据和 JavaScriptCore 目标证据。`web-wasm-papi-runtime-evidence` 已闭合，微信/抖音双端 runtime-observed `papi-smoke-passed` 样本均已闭合。
 
 允许出现：
 
 ```text
 原生 V8 目标证据未闭合。
-blockingEvidence=web-wasm-papi-runtime-evidence,native-v8-target-evidence,native-jsc-target-evidence,native-target-platform-evidence
+blockingEvidence=native-v8-target-evidence,native-jsc-target-evidence,native-target-platform-evidence
 原生 JSC 目标证据未闭合。
 - 阻塞平台=ios,macos
 原生目标平台证据未闭合。
 - 阻塞平台=ios,macos
-finalBlockers=web-wasm-papi-runtime-evidence,native-v8-target-evidence,native-jsc-target-evidence,native-target-platform-evidence,ios-device-validation-required,macos-runner-validation-required
+finalBlockers=native-v8-target-evidence,native-jsc-target-evidence,native-target-platform-evidence,ios-device-validation-required,macos-runner-validation-required
 ```
 
 拒收条件：
 
-- `web-wasm-papi-runtime-evidence` 在微信/抖音双平台 runtime observation 未闭合前没有出现在 `blockingEvidence`。
+- `web-wasm-papi-runtime-evidence` 重新出现在 `blockingEvidence`，说明微信/抖音 Web/WASM runtime observation 证据链发生回退。
 - `native-v8-target-evidence` 在未重采闭合前没有出现在 `blockingEvidence`。
 - `native-runtime-backend-dependencies` 未闭合。
 - `native-runtime-backend-implementation` 未闭合。
@@ -478,11 +478,11 @@ E:\project\cocos\workspace\godot\JsBradge\godot-js-bridge-demo\build\douyingame
 - 球稳定朝右侧或错误方向发射。
 - 只能依赖小游戏侧业务 JS 控制篮球。
 
-### 6.5 抖音 runtime observation 导入
+### 6.5 抖音 runtime observation 复核
 
-本步骤用于闭合最终报告中的 `web-wasm-papi-runtime-evidence` 抖音阻断项。只有从抖音开发者工具或真机运行环境复制到真实 `[JsBradge]` runtime 日志后才能执行通过；不能用静态包校验、截图或旧 fixture 代替。
+`web-wasm-papi-runtime-evidence` 已闭合。当前复核目标是确认抖音 runtime observation 仍来自真实 `[JsBradge]` runtime 日志，并证明 `papi.node.get` 经由 `dispatcherBackend=web-wasm-cpp` 访问 `BasketballController`。若后续重新采集，仍必须使用抖音开发者工具或真机运行日志，不能用静态包校验、截图或旧 fixture 代替。
 
-1. 在抖音开发者工具 Console 中复制包含以下日志的文本，保存为本地文件，例如：
+1. 如需重新采集，在抖音开发者工具 Console 中复制包含以下日志的文本，保存为本地文件，例如：
 
 ```text
 .generated-checks/manual/douyin-console.txt
@@ -530,10 +530,9 @@ npm.cmd run test:douyin-renderer-runtime-evidence-final
 Remove-Item Env:\DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE
 ```
 
-通过标准：
+复核通过标准：
 
-- 导入命令通过。
-- 最终 gate 通过。
+- 已有或重新导入的 evidence 通过最终 gate。
 - 生成的 evidence 中 `papiRuntimeObservation.requiredSmoke.dispatcherBackend` 为 `web-wasm-cpp`。
 - `elapsedMs` 是非负数。
 - `requiredSmoke.op` 为 `papi.node.get`，`target` 为 `BasketballController`，`result` 为 `ok`。
@@ -554,7 +553,7 @@ AppID：ttd955afe847317fb202
 是否看到篮球场景：是
 触摸投篮是否正常：是
 Console 是否有阻断错误：否
-runtime observation 是否已导入：否
+runtime observation 是否已导入：是
 备注：
 ```
 
@@ -933,10 +932,10 @@ node -e "const fs=require('fs'); const r=JSON.parse(fs.readFileSync('.generated-
 ```text
 baseline = true
 platforms includes godot-editor, wechat, douyin, windows, android
-evidenceBlockers = web-wasm-papi-runtime-evidence,native-v8-target-evidence,native-jsc-target-evidence,native-target-platform-evidence
-finalBlockers = web-wasm-papi-runtime-evidence,native-v8-target-evidence,native-jsc-target-evidence,native-target-platform-evidence,ios-device-validation-required,macos-runner-validation-required
+evidenceBlockers = native-v8-target-evidence,native-jsc-target-evidence,native-target-platform-evidence
+finalBlockers = native-v8-target-evidence,native-jsc-target-evidence,native-target-platform-evidence,ios-device-validation-required,macos-runner-validation-required
 remainingWork = ios-device,macos-runner,v8-target-validation,jsc-target-validation
-webWasmRuntime = false
+webWasmRuntime = true
 v8 = false
 ```
 
@@ -959,7 +958,7 @@ v8 = false
 3. 抖音小游戏：通过
 4. Windows：通过
 5. Android：通过
-6. 小游戏 Web/WASM runtime observation：微信已有样本，抖音 runtime-observed `papi-smoke-passed` 样本当前未闭合，已列入最终证据阻断
+6. 小游戏 Web/WASM runtime observation：微信/抖音双端 runtime-observed `papi-smoke-passed` 样本均已闭合
 7. V8 target evidence：Windows 已单独闭合；Android 当前未闭合，聚合项已列入最终证据阻断
 8. 商业报告和验收边界：通过
 
@@ -967,7 +966,7 @@ v8 = false
 在排除 iOS/macOS 的范围内，JsBradge 当前商业基线证据可复核；这不是最终商业级验收通知。
 
 限制：
-仍不能声明完整最终商业级全平台闭合。剩余项是抖音 Web/WASM runtime observation、Android V8 目标证据、iOS/macOS 目标平台证据与 JavaScriptCore 目标运行证据。
+仍不能声明完整最终商业级全平台闭合。剩余项是 Android V8 目标证据、iOS/macOS 目标平台证据与 JavaScriptCore 目标运行证据。
 ```
 
 ## 15. 问题回填模板

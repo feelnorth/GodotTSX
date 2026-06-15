@@ -212,6 +212,11 @@ assert.match(documents.currentCommercialAcceptanceManual, /不是最终商业级
 assert.match(documents.currentCommercialAcceptanceManual, /Windows V8 target evidence 已单独闭合/);
 assert.match(documents.currentCommercialAcceptanceManual, /Android V8 target evidence 当前未闭合/);
 assert.match(documents.currentCommercialAcceptanceManual, /native-v8-target-evidence/);
+assert.match(documents.currentCommercialAcceptanceManual, /`web-wasm-papi-runtime-evidence` 已闭合/);
+assert.match(documents.currentCommercialAcceptanceManual, /微信\/抖音双端 runtime-observed `papi-smoke-passed` 样本均已闭合/);
+assert.doesNotMatch(documents.currentCommercialAcceptanceManual, /web-wasm-papi-runtime-evidence[^。；\n]*(阻断|未闭合|缺少)/);
+assert.doesNotMatch(documents.currentCommercialAcceptanceManual, /抖音 runtime-observed `papi-smoke-passed` 样本当前未闭合/);
+assert.doesNotMatch(documents.currentCommercialAcceptanceManual, /剩余项是抖音 Web\/WASM runtime observation/);
 assert.doesNotMatch(documents.currentCommercialAcceptanceManual, /当前允许验收结论/);
 assert.doesNotMatch(documents.currentCommercialAcceptanceManual, /已达到 Puerts-like 当前商业化全平台验收状态/);
 
