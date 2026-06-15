@@ -20,6 +20,7 @@ assert.match(
 );
 
 const checkedFiles = [
+    "docs/project/tech-stack.md",
     "docs/project/final-commercial-goal.md",
     "docs/project/commercial-acceptance-boundary.json",
     "docs/project/commercial-acceptance-boundary.md",
@@ -93,6 +94,7 @@ for (const relativePath of requiredGeneratedCommercialAcceptanceFiles) {
 }
 
 const windowsDefaultReadableFiles = [
+    "docs/project/tech-stack.md",
     "docs/project/final-commercial-goal.md",
     "docs/project/commercial-acceptance-boundary.md",
     "docs/project/commercial-final-evidence-package-checklist.md",
@@ -184,6 +186,19 @@ assertFileContains("docs/project/commercial-acceptance-boundary.md", [
     "当前商业基线证据范围",
     "不得声明完整最终商业级全平台闭合",
 ]);
+assertFileContains("docs/project/tech-stack.md", [
+    "JsBradge 技术栈",
+    "TS -> Native JS Runtime -> NativeGodotPapiDispatcher -> Godot",
+    "dispatcherBackend=native-cpp",
+    "dispatcherBackend=web-wasm-cpp",
+    "`gd-reference` 只用于语义对照、诊断和一致性回归",
+    "Android V8 真实 arm64-v8a 目标证据",
+    "iOS/macOS JavaScriptCore 目标证据",
+]);
+assertFileDoesNotContain("docs/project/tech-stack.md", [
+    "GDScript 或后续原生扩展 dispatcher",
+    "GDScript：Godot 侧 `api_call` dispatcher",
+]);
 assertFileContains(".generated-checks/commercial-final-acceptance/commercial-final-acceptance-report.md", [
     "最终商业验收报告",
     "微信、抖音、Godot 编辑器、Windows、Android",
@@ -251,6 +266,17 @@ function assertFileContains(relativePath, expectedFragments) {
             content,
             new RegExp(escapeRegExp(fragment)),
             `${relativePath} 必须包含中文关键句：${fragment}`,
+        );
+    }
+}
+
+function assertFileDoesNotContain(relativePath, forbiddenFragments) {
+    const content = readText(relativePath);
+    for (const fragment of forbiddenFragments) {
+        assert.doesNotMatch(
+            content,
+            new RegExp(escapeRegExp(fragment)),
+            `${relativePath} 不得继续包含过期技术栈描述：${fragment}`,
         );
     }
 }
