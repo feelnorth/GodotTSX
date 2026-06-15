@@ -181,6 +181,20 @@ assert.ok(
 );
 assert.ok(
   androidV8RunnerNextActionGroup.steps.some(step =>
+    step.kind === "run-command" &&
+    step.command === "npm run generate:commercial-final-android-v8-evidence-transfer"
+  ),
+  "handoff next actions must generate the Android V8 target evidence transfer package.",
+);
+assert.ok(
+  androidV8RunnerNextActionGroup.steps.some(step =>
+    step.kind === "run-command" &&
+    step.command === "npm run test:commercial-final-android-v8-evidence-transfer"
+  ),
+  "handoff next actions must verify the Android V8 target evidence transfer package.",
+);
+assert.ok(
+  androidV8RunnerNextActionGroup.steps.some(step =>
     step.kind === "manual-evidence" &&
     /android-v8-target-evidence-runner\.ps1/.test(step.description) &&
     /PreflightOnly/.test(step.description)
@@ -194,6 +208,14 @@ assert.ok(
     /不能替代真实 Android V8 商业目标证据/.test(step.description)
   ),
   "handoff next actions must reject x86_64 native bridge as Android V8 commercial target evidence.",
+);
+assert.ok(
+  androidV8RunnerNextActionGroup.steps.some(step =>
+    step.kind === "manual-evidence" &&
+    /android-v8-target-evidence-transfer/.test(step.description) &&
+    /\.generated-checks\/native-v8-target-evidence\/input/.test(step.description)
+  ),
+  "handoff next actions must explain Android V8 transfer package return and revalidation paths.",
 );
 const appleRunnerNextActionGroup = handoff.nextActionPlan.groups.find(group => group.id === "apple-target-evidence-runner");
 assert.equal(appleRunnerNextActionGroup.status, "external-evidence-required");

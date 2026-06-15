@@ -383,6 +383,7 @@ function buildAutomaticGatePlan() {
     "test:commercial-final-evidence-package",
     "test:commercial-final-closure-strict",
     "test:commercial-final-current-state",
+    "test:commercial-final-android-v8-evidence-transfer",
     "test:commercial-final-apple-evidence-transfer",
     "validate:commercial-final-closure",
     "test:macos-embedded-runtime",
@@ -417,6 +418,8 @@ function describeSupplementalGate(script) {
       return "跨平台商业总门禁的脚本结构回归";
     case "test:commercial-final-current-state":
       return "干净工作区下的最终商业当前状态门禁，确认最终报告、阻断诊断和证据交接包绑定当前提交";
+    case "test:commercial-final-android-v8-evidence-transfer":
+      return "Android V8 目标证据交接包门禁，确认 runner、环境模板、执行手册、最终报告和 hash 清单可搬运到真实 Android arm64-v8a 目标环境";
     case "test:commercial-final-apple-evidence-transfer":
       return "Apple 目标证据交接包门禁，确认 runner、环境模板、执行手册、最终报告和 hash 清单可搬运到真实 Apple 目标环境";
     case "validate:commercial-final-closure":

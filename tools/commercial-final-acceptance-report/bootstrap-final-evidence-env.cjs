@@ -770,7 +770,7 @@ function createMissingEvidence(dependencyScan, targetEvidence) {
     targetEvidence.v8.evidenceReport.finalClosed !== true
     && (!targetEvidence.v8.androidRuntimeArtifact.exists || !targetEvidence.v8.androidApk.exists || targetEvidence.v8.authorizedAndroidDevices.length === 0)
   ) {
-    missing.push("V8 Android target evidence：需要 Android V8 APK、runtime artifact、授权设备和 TS dispatch smoke 日志。");
+    missing.push("Android V8 target evidence：需要 Android V8 APK、runtime artifact、授权设备和 TS dispatch smoke 日志。");
   }
   if (targetEvidence.javascriptcore.evidenceReport.finalClosed !== true && (!targetEvidence.javascriptcore.iosArtifact.exists || !targetEvidence.javascriptcore.macosArtifact.exists)) {
     missing.push(`JavaScriptCore target evidence：需要 iOS/macOS JSC 构建产物、runtimeBackend=javascriptcore、dispatcherBackend=native-cpp、TS dispatch smoke 和 PAPI dispatch smoke；${papiDispatchSmokeRequirement}。`);
@@ -942,9 +942,12 @@ function createAndroidV8TargetEvidenceRunnerNextActionGroup(report) {
     ] : [
       createRunCommandStep("npm run generate:commercial-final-android-v8-target-runner", "生成 Android V8 目标证据执行器，产物为 android-v8-target-evidence-runner.json、android-v8-target-evidence-runner.md、android-v8-target-evidence-runner.ps1 和 android-v8-target-evidence-runner.env.example.ps1。"),
       createRunCommandStep("npm run test:commercial-final-android-v8-target-runner", "校验 Android V8 目标证据执行器结构、中文说明、ABI 预检、禁止回退信号和命令顺序。"),
+      createRunCommandStep("npm run generate:commercial-final-android-v8-evidence-transfer", "生成 Android V8 目标证据交接包，产物为 android-v8-target-evidence-transfer 目录、manifest、README 和 hash 清单。"),
+      createRunCommandStep("npm run test:commercial-final-android-v8-evidence-transfer", "校验 Android V8 目标证据交接包结构、中文说明、真实 arm64-v8a 设备边界、证据回传目录和 Windows 复验命令。"),
       createManualEvidenceStep("按 android-v8-target-evidence-runner.env.example.ps1 设置 JSBRADGE_ANDROID_V8_SERIAL；该设备必须满足 ro.product.cpu.abi=arm64-v8a 且 ro.dalvik.vm.native.bridge 为空。"),
       createManualEvidenceStep("先执行 `powershell -ExecutionPolicy Bypass -File .generated-checks/commercial-final-acceptance/android-v8-target-evidence-runner.ps1 -PreflightOnly`；预检模式只检查命令、工作区、环境变量、ADB 设备 ABI 和 native bridge，不执行证据采集。"),
       createManualEvidenceStep("在真实 Android arm64-v8a 目标环境执行 `powershell -ExecutionPolicy Bypass -File .generated-checks/commercial-final-acceptance/android-v8-target-evidence-runner.ps1`；该步骤必须生成或更新 Android V8 evidence JSON，x86_64 native bridge 不能替代真实 Android V8 商业目标证据。"),
+      createManualEvidenceStep("如通过 android-v8-target-evidence-transfer 目录在外部机器采集证据，执行完成后必须把 `.generated-checks/native-v8-target-evidence/input` 原样带回 Windows 工作区，并依次运行 `npm run validate:native-v8-target-evidence`、`npm run validate:commercial-final-evidence-package`、`npm run validate:commercial-final-closure` 和 `npm run test:commercial-final-current-state`。"),
     ],
   };
 }

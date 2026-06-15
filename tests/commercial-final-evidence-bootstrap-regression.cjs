@@ -270,11 +270,33 @@ assert.ok(
 );
 assert.ok(
   androidV8TargetRunnerNextAction.steps.some(step =>
+    step.kind === "run-command" &&
+    step.command === "npm run generate:commercial-final-android-v8-evidence-transfer"
+  ),
+  "next actions must generate the Android V8 target evidence transfer package.",
+);
+assert.ok(
+  androidV8TargetRunnerNextAction.steps.some(step =>
+    step.kind === "run-command" &&
+    step.command === "npm run test:commercial-final-android-v8-evidence-transfer"
+  ),
+  "next actions must verify the Android V8 target evidence transfer package.",
+);
+assert.ok(
+  androidV8TargetRunnerNextAction.steps.some(step =>
     step.kind === "manual-evidence" &&
     /PreflightOnly/.test(step.description) &&
     /native bridge/.test(step.description)
   ),
   "next actions must expose Android V8 target runner preflight and native bridge boundary.",
+);
+assert.ok(
+  androidV8TargetRunnerNextAction.steps.some(step =>
+    step.kind === "manual-evidence" &&
+    /android-v8-target-evidence-transfer/.test(step.description) &&
+    /\.generated-checks\/native-v8-target-evidence\/input/.test(step.description)
+  ),
+  "next actions must explain Android V8 transfer package return and revalidation paths.",
 );
 const appleTargetRunnerNextAction = nextActions.groups.find(group => group.id === "apple-target-evidence-runner");
 assert.equal(appleTargetRunnerNextAction.status, "external-evidence-required");
@@ -388,6 +410,9 @@ if (webWasmRuntimeNextAction.status === "closed") {
 assert.match(nextActionsMarkdown, /Android V8 目标证据执行器/);
 assert.match(nextActionsMarkdown, /android-v8-target-evidence-runner\.ps1/);
 assert.match(nextActionsMarkdown, /npm run generate:commercial-final-android-v8-target-runner/);
+assert.match(nextActionsMarkdown, /npm run generate:commercial-final-android-v8-evidence-transfer/);
+assert.match(nextActionsMarkdown, /android-v8-target-evidence-transfer/);
+assert.match(nextActionsMarkdown, /\.generated-checks\/native-v8-target-evidence\/input/);
 assert.match(nextActionsMarkdown, /JSBRADGE_ANDROID_V8_SERIAL/);
 assert.match(nextActionsMarkdown, /ro\.product\.cpu\.abi=arm64-v8a/);
 assert.match(nextActionsMarkdown, /ro\.dalvik\.vm\.native\.bridge=/);
@@ -436,6 +461,10 @@ assert.match(nextActionsPowerShell, /npm run generate:commercial-final-apple-tar
 assert.match(nextActionsPowerShell, /npm run test:commercial-final-apple-target-runner/);
 assert.match(nextActionsPowerShell, /npm run generate:commercial-final-android-v8-target-runner/);
 assert.match(nextActionsPowerShell, /npm run test:commercial-final-android-v8-target-runner/);
+assert.match(nextActionsPowerShell, /npm run generate:commercial-final-android-v8-evidence-transfer/);
+assert.match(nextActionsPowerShell, /npm run test:commercial-final-android-v8-evidence-transfer/);
+assert.match(nextActionsPowerShell, /android-v8-target-evidence-transfer/);
+assert.match(nextActionsPowerShell, /\.generated-checks\/native-v8-target-evidence\/input/);
 assert.match(nextActionsPowerShell, /android-v8-target-evidence-runner\.ps1/);
 assert.match(nextActionsPowerShell, /JSBRADGE_ANDROID_V8_SERIAL/);
 assert.match(nextActionsPowerShell, /ro\.product\.cpu\.abi=arm64-v8a/);

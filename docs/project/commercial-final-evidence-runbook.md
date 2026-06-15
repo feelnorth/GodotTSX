@@ -123,6 +123,33 @@ npm run generate:commercial-final-android-v8-target-runner
 - `.generated-checks/commercial-final-acceptance/android-v8-target-evidence-runner.ps1`
 - `.generated-checks/commercial-final-acceptance/android-v8-target-evidence-runner.env.example.ps1`
 
+推荐同时生成 Android V8 目标证据交接包。该交接包把当前提交绑定的 Android V8 runner、环境变量模板、执行手册、最终报告和证据交接包复制到一个可搬运目录，并用 manifest 记录 SHA256，便于在真实 Android arm64-v8a 目标环境复核输入是否来自同一提交：
+
+```powershell
+npm run generate:commercial-final-android-v8-evidence-transfer
+```
+
+生成目录：
+
+- `.generated-checks/commercial-final-acceptance/android-v8-target-evidence-transfer/`
+- `.generated-checks/commercial-final-acceptance/android-v8-target-evidence-transfer/android-v8-target-evidence-transfer-manifest.json`
+- `.generated-checks/commercial-final-acceptance/android-v8-target-evidence-transfer/README.md`
+
+Android V8 目标环境完整执行完成后，必须把下列证据输入目录原样带回 Windows 工作区对应路径：
+
+- `.generated-checks/native-v8-target-evidence/input`
+
+回填后必须在 Windows 工作区按顺序执行：
+
+```powershell
+npm run validate:native-v8-target-evidence
+npm run validate:commercial-final-evidence-package
+npm run validate:commercial-final-closure
+npm run test:commercial-final-current-state
+```
+
+只有上述复验通过，并且最终报告显示 `finalFullPlatformCommercialClosed=true` 与 `finalBlockers=[]`，才允许通知最终验收。
+
 `android-v8-target-evidence-runner.env.example.ps1` 是 Android V8 runner 环境变量模板。执行前必须设置 `JSBRADGE_ANDROID_V8_SERIAL` 指向真实 Android 目标设备；可选设置 `ADB_BIN`、`JSBRADGE_ANDROID_V8_PACKAGE`、`JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR`、`JSBRADGE_ANDROID_V8_LOGCAT_ATTEMPTS` 和 `JSBRADGE_ANDROID_V8_LOGCAT_DELAY_MS`。
 
 在 Android V8 目标环境可以先执行预检模式。预检模式会检查 `git`、`npm`、`adb`、干净工作区、当前提交绑定、`ro.product.cpu.abi=arm64-v8a`，并确认 `ro.dalvik.vm.native.bridge 为空`；不执行证据采集命令：
