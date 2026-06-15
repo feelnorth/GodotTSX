@@ -209,6 +209,7 @@ function computeFinalClosureReadiness(
   const webWasmCppDispatcher = findSourceEvidence(sourceEvidenceChecks, "web-wasm-cpp-dispatcher");
   const nativeScriptLanguageCommercial = findSourceEvidence(sourceEvidenceChecks, "native-script-language-commercial-report");
   const nativeRuntimeBuildToolchain = findSourceEvidence(sourceEvidenceChecks, "native-runtime-build-toolchain");
+  const nativeRuntimeVariantStaging = findSourceEvidence(sourceEvidenceChecks, "native-runtime-variant-staging");
   const nativePapiPerformance = findSourceEvidence(sourceEvidenceChecks, "native-papi-performance-report");
   const webWasmPapiPerformance = findSourceEvidence(sourceEvidenceChecks, "web-wasm-papi-performance-report");
   const missingWebWasmRuntimeObservations = webWasmPapiPerformance.details.missingRuntimeObservationPlatforms || [];
@@ -218,6 +219,14 @@ function computeFinalClosureReadiness(
   const nativeRuntimeBuildToolchainClosed = nativeRuntimeBuildToolchain.details.reproducibleNativeBuildReady === true &&
     nativeRuntimeBuildToolchain.details.toolchainReady === true &&
     nativeRuntimeBuildToolchain.details.artifactsFreshAgainstSources === true;
+  const nativeRuntimeVariantStagingClosed = nativeRuntimeVariantStaging.details.androidEngine === "v8" &&
+    nativeRuntimeVariantStaging.details.androidStagingProjectReady === true &&
+    nativeRuntimeVariantStaging.details.androidSelectionPolicy === "no-fallback" &&
+    nativeRuntimeVariantStaging.details.androidFallbackAllowed === false &&
+    nativeRuntimeVariantStaging.details.androidFallbackApplied === false &&
+    nativeRuntimeVariantStaging.details.androidRuntimeArtifactExists === true &&
+    nativeRuntimeVariantStaging.details.androidApkExists === true &&
+    nativeRuntimeVariantStaging.details.androidApkRuntimeEntryMatchesRuntimeArtifact === true;
   const gates = {
     nativeRuntimeBackendDependencies: {
       id: "native-runtime-backend-dependencies",
@@ -250,6 +259,11 @@ function computeFinalClosureReadiness(
       blocking: nativeRuntimeBuildToolchainClosed
         ? []
         : nativeRuntimeBuildToolchain.details.blockingReasons ?? ["native-runtime-build-toolchain"],
+    },
+    nativeRuntimeVariantStaging: {
+      id: "native-runtime-variant-staging",
+      closed: nativeRuntimeVariantStagingClosed,
+      blocking: nativeRuntimeVariantStagingClosed ? [] : ["android-v8-no-fallback-staging"],
     },
     nativePapiPerformanceReport: {
       id: "native-papi-performance-report",
@@ -824,6 +838,13 @@ function inspectNativeRuntimeVariantStagingReport(report) {
       androidEngine: report.platforms.android.engine,
       androidStagingProjectReady: report.platforms.android.stagingProjectReady === true,
       androidTargetLaunchClosed: report.platforms.android.targetLaunchClosed === true,
+      androidSelectionPolicy: report.platforms.android.selectionManifest?.selectionPolicy,
+      androidFallbackAllowed: report.platforms.android.selectionManifest?.fallbackAllowed,
+      androidFallbackApplied: report.platforms.android.selectionManifest?.fallbackApplied,
+      androidRuntimeArtifactExists: report.platforms.android.runtimeArtifact?.exists === true,
+      androidApkExists: report.platforms.android.apk?.exists === true,
+      androidApkRuntimeEntryMatchesRuntimeArtifact:
+        report.platforms.android.apkRuntimeEntry?.matchesRuntimeArtifact === true,
     },
   };
 }

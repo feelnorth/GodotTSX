@@ -111,6 +111,11 @@ assert.ok(nativeRuntimeBuildToolchainGate, "final closure readiness must include
 assert.equal(nativeRuntimeBuildToolchainGate.id, "native-runtime-build-toolchain");
 assert.equal(nativeRuntimeBuildToolchainGate.closed, true);
 assert.deepEqual(nativeRuntimeBuildToolchainGate.blocking, []);
+const nativeRuntimeVariantStagingGate = report.computedFinalClosureReadiness.gates.nativeRuntimeVariantStaging;
+assert.ok(nativeRuntimeVariantStagingGate, "final closure readiness must include native runtime variant staging gate.");
+assert.equal(nativeRuntimeVariantStagingGate.id, "native-runtime-variant-staging");
+assert.equal(nativeRuntimeVariantStagingGate.closed, true);
+assert.deepEqual(nativeRuntimeVariantStagingGate.blocking, []);
 assert.equal(report.computedFinalClosureReadiness.gates.webWasmCppDispatcher.closed, true);
 assert.equal(report.computedFinalClosureReadiness.gates.nativeTargetPlatformEvidence.closed, false);
 assert.deepEqual(report.computedFinalClosureReadiness.claimConsistency, {
@@ -354,15 +359,18 @@ assert.equal(report.nativeRuntimeVariantStagingReport.platforms.android.engine, 
 assert.equal(report.nativeRuntimeVariantStagingReport.platforms.android.stagingProjectReady, true);
 assert.equal(report.nativeRuntimeVariantStagingReport.platforms.android.targetLaunchClosed, nativeV8TargetEvidenceClosed);
 assert.equal(report.nativeRuntimeVariantStagingReport.platforms.android.targetEvidence.closed, nativeV8TargetEvidenceClosed);
-assert.ok(report.sourceEvidenceChecks.some(item =>
-  item.id === "native-runtime-variant-staging" &&
-  item.details.kind === "native-runtime-variant-staging" &&
-  item.details.gate === "test:native-runtime-variant-staging-report" &&
-  item.details.finalTargetLaunchClosed === nativeV8TargetEvidenceClosed &&
-  item.details.androidEngine === "v8" &&
-  item.details.androidStagingProjectReady === true &&
-  item.details.androidTargetLaunchClosed === nativeV8TargetEvidenceClosed,
-));
+const nativeRuntimeVariantStagingEvidence = report.sourceEvidenceChecks.find(item => item.id === "native-runtime-variant-staging");
+assert.ok(nativeRuntimeVariantStagingEvidence, "final report must include native-runtime-variant-staging source evidence.");
+assert.equal(nativeRuntimeVariantStagingEvidence.details.kind, "native-runtime-variant-staging");
+assert.equal(nativeRuntimeVariantStagingEvidence.details.gate, "test:native-runtime-variant-staging-report");
+assert.equal(nativeRuntimeVariantStagingEvidence.details.finalTargetLaunchClosed, nativeV8TargetEvidenceClosed);
+assert.equal(nativeRuntimeVariantStagingEvidence.details.androidEngine, "v8");
+assert.equal(nativeRuntimeVariantStagingEvidence.details.androidStagingProjectReady, true);
+assert.equal(nativeRuntimeVariantStagingEvidence.details.androidSelectionPolicy, "no-fallback");
+assert.equal(nativeRuntimeVariantStagingEvidence.details.androidFallbackAllowed, false);
+assert.equal(nativeRuntimeVariantStagingEvidence.details.androidFallbackApplied, false);
+assert.equal(nativeRuntimeVariantStagingEvidence.details.androidApkRuntimeEntryMatchesRuntimeArtifact, true);
+assert.equal(nativeRuntimeVariantStagingEvidence.details.androidTargetLaunchClosed, nativeV8TargetEvidenceClosed);
 assert.ok(report.automaticGatePlan.some(item => item.script === "test:native-runtime-variant-staging-report"));
 
 assert.ok(report.nativeRuntimeBackendImplementationReport, "final report must include nativeRuntimeBackendImplementationReport.");
