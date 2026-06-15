@@ -45,7 +45,17 @@ assert.match(v8Source, /PerformMicrotaskCheckpoint/);
 assert.match(component, /native-runtime-selection\.json/);
 assert.match(component, /requestedEngine/);
 assert.match(component, /runtimePlatform/);
-assert.match(component, /"object": _make_object_ref/);
+assert.match(
+  component,
+  /register_external_object\(object_handle,\s*_target,\s*_target\.get_class\(\)\)/,
+  "JsScriptComponent 必须把挂载目标注册到 JsBradgeRuntime 的 native object store。"
+);
+assert.match(
+  component,
+  /if\s+not\s+bool\(.*\.get\("ok",\s*false\)\):/,
+  "JsScriptComponent 必须在 native object 注册失败时停止启动，不能继续用无效 handle 调 TS。"
+);
+assert.match(component, /"object": object_ref/);
 assert.match(component, /manifest\["manifestPath"\]/);
 
 assert.match(scene, /native_target_smoke\.gd/);
@@ -55,6 +65,13 @@ assert.match(smoke, /jsbradge-startup-summary/);
 assert.match(smoke, /jsbradge-ts-dispatch-smoke/);
 assert.match(smoke, /jsbradge-papi-dispatch-smoke/);
 assert.match(smoke, /dispatcherBackend=native-cpp/);
+assert.doesNotMatch(
+  smoke,
+  /_record_mouse_button_state/,
+  "native target smoke 必须走 Godot 输入事件管线，不能写 BridgeRuntime 的旧输入缓存。"
+);
+assert.match(smoke, /InputEventMouseButton\.new\(\)/);
+assert.match(smoke, /Input\.parse_input_event\(event\)/);
 assert.match(smoke, /BasketballController\.onPointerPressed/);
 
 console.log("Native Puerts-style host regression passed.");

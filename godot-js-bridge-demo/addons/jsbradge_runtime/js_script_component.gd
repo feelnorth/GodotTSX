@@ -59,11 +59,14 @@ func _start_js_component() -> void:
 		_runtime.initialize_runtime(runtime_options)
 	if not manifest.is_empty() and _runtime.has_method("load_bundle_manifest"):
 		_runtime.load_bundle_manifest(manifest)
+	var object_ref = _register_target_object()
+	if object_ref == null:
+		return
 	_started = true
 	_dispatch("godot.behaviour.start", {
 		"className": js_class_name,
 		"handle": object_handle,
-		"object": _make_object_ref(),
+		"object": object_ref,
 		"nodePath": String(_target.get_path())
 	})
 
@@ -113,9 +116,20 @@ func _load_native_runtime_selection_options() -> Dictionary:
 	return options
 
 
-func _make_object_ref() -> Dictionary:
-	return {
-		"__godotType": "ObjectRef",
-		"handle": object_handle,
-		"className": _target.get_class()
-	}
+func _register_target_object() -> Variant:
+	if not _runtime.has_method("register_external_object"):
+		push_error("js_runtime_register_external_object_missing")
+		return null
+	var registration = _runtime.register_external_object(object_handle, _target, _target.get_class())
+	if typeof(registration) != TYPE_DICTIONARY:
+		push_error("js_runtime_register_external_object_invalid_response")
+		return null
+	if not bool(registration.get("ok", false)):
+		var error_code := String(registration.get("errorCode", registration.get("error", "unknown")))
+		push_error("js_runtime_register_external_object_failed: %s" % error_code)
+		return null
+	var object_ref = registration.get("value", null)
+	if typeof(object_ref) != TYPE_DICTIONARY:
+		push_error("js_runtime_register_external_object_value_missing")
+		return null
+	return object_ref

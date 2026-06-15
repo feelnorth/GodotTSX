@@ -4,7 +4,6 @@ const EXPECTED_SMOKE_LINE := "[jsbradge-ts-dispatch-smoke] ok=true event=basketb
 const EXPECTED_PAPI_SMOKE_LINE := "[jsbradge-papi-dispatch-smoke] ok=true dispatcherBackend=native-cpp op=papi.node.get target=BasketballController result=ok"
 
 @export var runtime_path: NodePath = NodePath("../JsBradgeRuntime")
-@export var bridge_path: NodePath = NodePath("../BridgeRuntime")
 @export var manager_path: NodePath = NodePath("..")
 @export var smoke_timeout_frames := 180
 
@@ -26,9 +25,8 @@ func _smoke_enabled() -> bool:
 
 func _run_smoke() -> void:
 	var runtime := get_node_or_null(runtime_path)
-	var bridge := get_node_or_null(bridge_path)
 	var manager := get_node_or_null(manager_path)
-	if runtime == null or bridge == null or manager == null:
+	if runtime == null or manager == null:
 		_fail("native_target_smoke_nodes_missing")
 		return
 
@@ -57,10 +55,12 @@ func _run_smoke() -> void:
 		_fail("native_target_smoke_native_cpp_dispatcher_missing")
 		return
 
-	bridge.call("_record_mouse_button_state", MOUSE_BUTTON_LEFT, true)
-	_dispatch_update(runtime)
-	bridge.call("_record_mouse_button_state", MOUSE_BUTTON_LEFT, false)
-	_dispatch_update(runtime)
+	_emit_native_mouse_button(true)
+	await get_tree().process_frame
+	var press_result := _dispatch_update(runtime)
+	_emit_native_mouse_button(false)
+	await get_tree().process_frame
+	var release_result := _dispatch_update(runtime)
 	await get_tree().process_frame
 
 	if _has_ts_shot_log(runtime) or _manager_has_shot_state(manager):
@@ -71,6 +71,7 @@ func _run_smoke() -> void:
 			return
 		_fail("native_target_smoke_papi_dispatch_missing")
 		return
+	_print_dispatch_diagnostics(runtime, manager, press_result, release_result)
 	_fail("native_target_smoke_ts_shot_missing")
 
 
@@ -88,6 +89,14 @@ func _dispatch_update(runtime: Object) -> Dictionary:
 	}
 	var result = runtime.dispatch_behaviour_event(event)
 	return result if result is Dictionary else {}
+
+
+func _emit_native_mouse_button(pressed: bool) -> void:
+	var event := InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.pressed = pressed
+	event.position = Vector2(320.0, 240.0)
+	Input.parse_input_event(event)
 
 
 func _run_papi_smoke(runtime: Object) -> bool:
@@ -120,6 +129,18 @@ func _manager_has_shot_state(manager: Object) -> bool:
 		return false
 	var velocity = state.get("ballVelocity", Vector3.ZERO)
 	return velocity is Vector3 and (velocity as Vector3).length() > 0.01
+
+
+func _print_dispatch_diagnostics(runtime: Object, manager: Object, press_result: Dictionary, release_result: Dictionary) -> void:
+	var snapshot: Dictionary = runtime.get_runtime_snapshot() if runtime != null and runtime.has_method("get_runtime_snapshot") else {}
+	var recent_dispatch = snapshot.get("recentDispatchResults", [])
+	var recent_console = runtime.get_recent_console_entries() if runtime != null and runtime.has_method("get_recent_console_entries") else []
+	var state: Dictionary = manager.get_game_state() if manager != null and manager.has_method("get_game_state") else {}
+	print("[jsbradge-native-target-smoke-diagnostic] phase=press result=%s" % JSON.stringify(press_result))
+	print("[jsbradge-native-target-smoke-diagnostic] phase=release result=%s" % JSON.stringify(release_result))
+	print("[jsbradge-native-target-smoke-diagnostic] recentDispatchResults=%s" % JSON.stringify(recent_dispatch))
+	print("[jsbradge-native-target-smoke-diagnostic] recentConsoleEntries=%s" % JSON.stringify(recent_console))
+	print("[jsbradge-native-target-smoke-diagnostic] managerState=%s" % JSON.stringify(state))
 
 
 func _fail(code: String) -> void:
