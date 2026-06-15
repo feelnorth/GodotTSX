@@ -208,12 +208,16 @@ function computeFinalClosureReadiness(
   const nativeGodotPapiDispatcher = findSourceEvidence(sourceEvidenceChecks, "native-godot-papi-dispatcher");
   const webWasmCppDispatcher = findSourceEvidence(sourceEvidenceChecks, "web-wasm-cpp-dispatcher");
   const nativeScriptLanguageCommercial = findSourceEvidence(sourceEvidenceChecks, "native-script-language-commercial-report");
+  const nativeRuntimeBuildToolchain = findSourceEvidence(sourceEvidenceChecks, "native-runtime-build-toolchain");
   const nativePapiPerformance = findSourceEvidence(sourceEvidenceChecks, "native-papi-performance-report");
   const webWasmPapiPerformance = findSourceEvidence(sourceEvidenceChecks, "web-wasm-papi-performance-report");
   const missingWebWasmRuntimeObservations = webWasmPapiPerformance.details.missingRuntimeObservationPlatforms || [];
   const nativeScriptLanguageCommercialClosed = nativeScriptLanguageCommercial.details.finalScriptLanguageCommercialBaselineClosed === true &&
     nativeScriptLanguageCommercial.details.scriptResourceSlot?.componentFallbackAllowed === false &&
     nativeScriptLanguageCommercial.details.nativePapiMainPath?.dispatcherBackend === "native-cpp";
+  const nativeRuntimeBuildToolchainClosed = nativeRuntimeBuildToolchain.details.reproducibleNativeBuildReady === true &&
+    nativeRuntimeBuildToolchain.details.toolchainReady === true &&
+    nativeRuntimeBuildToolchain.details.artifactsFreshAgainstSources === true;
   const gates = {
     nativeRuntimeBackendDependencies: {
       id: "native-runtime-backend-dependencies",
@@ -239,6 +243,13 @@ function computeFinalClosureReadiness(
       id: "native-script-language-commercial-report",
       closed: nativeScriptLanguageCommercialClosed,
       blocking: nativeScriptLanguageCommercialClosed ? [] : ["scriptlanguage-commercial-baseline"],
+    },
+    nativeRuntimeBuildToolchain: {
+      id: "native-runtime-build-toolchain",
+      closed: nativeRuntimeBuildToolchainClosed,
+      blocking: nativeRuntimeBuildToolchainClosed
+        ? []
+        : nativeRuntimeBuildToolchain.details.blockingReasons ?? ["native-runtime-build-toolchain"],
     },
     nativePapiPerformanceReport: {
       id: "native-papi-performance-report",

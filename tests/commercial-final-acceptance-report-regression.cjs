@@ -106,6 +106,11 @@ assert.ok(scriptLanguageReadinessGate, "final closure readiness must include nat
 assert.equal(scriptLanguageReadinessGate.id, "native-script-language-commercial-report");
 assert.equal(scriptLanguageReadinessGate.closed, true);
 assert.deepEqual(scriptLanguageReadinessGate.blocking, []);
+const nativeRuntimeBuildToolchainGate = report.computedFinalClosureReadiness.gates.nativeRuntimeBuildToolchain;
+assert.ok(nativeRuntimeBuildToolchainGate, "final closure readiness must include native runtime build toolchain gate.");
+assert.equal(nativeRuntimeBuildToolchainGate.id, "native-runtime-build-toolchain");
+assert.equal(nativeRuntimeBuildToolchainGate.closed, true);
+assert.deepEqual(nativeRuntimeBuildToolchainGate.blocking, []);
 assert.equal(report.computedFinalClosureReadiness.gates.webWasmCppDispatcher.closed, true);
 assert.equal(report.computedFinalClosureReadiness.gates.nativeTargetPlatformEvidence.closed, false);
 assert.deepEqual(report.computedFinalClosureReadiness.claimConsistency, {
