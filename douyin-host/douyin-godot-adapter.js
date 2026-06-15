@@ -1,12 +1,14 @@
 (function (root) {
   'use strict';
 
-  var tt = root.tt || null;
-  var gameGlobal = root.GameGlobal || {};
+  var platformGlobal = typeof GameGlobal !== 'undefined' && GameGlobal && typeof GameGlobal === 'object' ? GameGlobal : null;
+  var gameGlobal = platformGlobal || root.GameGlobal || {};
+  var tt = root.tt || gameGlobal.tt || null;
   var listeners = Object.create(null);
   var canvases = [];
 
   root.GameGlobal = gameGlobal;
+  gameGlobal.tt = gameGlobal.tt || tt;
   gameGlobal.GameGlobal = gameGlobal;
   root.window = root.window || root;
   root.self = root.self || root.window;
@@ -26,6 +28,7 @@
   root.document = root.document || createDocument();
   installDocumentCompat(root.document);
   root.__jsbradgeCreateCanvas = root.__jsbradgeCreateCanvas || createCanvas;
+  gameGlobal.__jsbradgeCreateCanvas = root.__jsbradgeCreateCanvas;
   installFetch();
   installTouchLifecycle();
   root.__jsbradgeDouyinAdapterSnapshot = {
@@ -38,6 +41,7 @@
     hasFetch: typeof root.fetch === 'function',
     hasTouchLifecycle: !!(tt && tt.onTouchStart && tt.onTouchEnd),
   };
+  gameGlobal.__jsbradgeDouyinAdapterSnapshot = root.__jsbradgeDouyinAdapterSnapshot;
 
   function resolvePixelRatio() {
     if (tt && typeof tt.getSystemInfoSync === 'function') {
@@ -241,7 +245,10 @@
     root.Headers = root.Headers || MiniHeaders;
     root.ReadableStream = root.ReadableStream || MiniReadableStream;
     root.Response = root.Response || MiniResponse;
-    root.fetch = root.fetch || fetchMiniGameFile;
+    if (!root.__jsbradgeNativeFetch && typeof root.fetch === 'function') {
+      root.__jsbradgeNativeFetch = root.fetch;
+    }
+    root.fetch = fetchMiniGameFile;
   }
 
   function installTouchLifecycle() {
@@ -312,9 +319,12 @@
     });
   }
 
-  function fetchMiniGameFile(input) {
+  function fetchMiniGameFile(input, init) {
     var url = normalizeFetchUrl(input);
     if (/^https?:\/\//i.test(url)) {
+      if (typeof root.__jsbradgeNativeFetch === 'function') {
+        return root.__jsbradgeNativeFetch.call(root, input, init);
+      }
       return requestRemote(url);
     }
     return readLocalFile(url);

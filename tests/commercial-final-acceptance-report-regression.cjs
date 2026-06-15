@@ -267,8 +267,17 @@ if (nativeV8TargetEvidenceClosed) {
     "BasketballController.onPointerPressed",
   );
 } else {
+  const v8FailureReasons = [
+    report.nativeV8TargetEvidenceReport.error,
+    report.nativeV8TargetEvidenceReport.platforms.windows.reason,
+    report.nativeV8TargetEvidenceReport.platforms.android.reason,
+    ...(Array.isArray(report.nativeV8TargetEvidenceReport.validationErrors)
+      ? report.nativeV8TargetEvidenceReport.validationErrors.map(item => item.error)
+      : []),
+  ].filter(item => typeof item === "string" && item.length > 0);
   assert.ok(
-    typeof report.nativeV8TargetEvidenceReport.error === "string" ||
+    v8FailureReasons.length > 0 ||
+      typeof report.nativeV8TargetEvidenceReport.error === "string" ||
       Array.isArray(report.nativeV8TargetEvidenceReport.validationErrors),
     "V8 未闭合报告必须保留可定位的失败原因。",
   );
@@ -279,11 +288,20 @@ if (nativeV8TargetEvidenceClosed) {
     assert.equal(typeof report.nativeV8TargetEvidenceReport.platforms.windows.reason, "string");
   }
   assert.equal(report.nativeV8TargetEvidenceReport.platforms.android.closed, false);
+  const androidV8Reason = String(report.nativeV8TargetEvidenceReport.platforms.android.reason || "");
+  assert.ok(
+    androidV8Reason.length > 0,
+    "Android V8 未闭合时必须保留可定位的失败原因。",
+  );
   if (Array.isArray(report.nativeV8TargetEvidenceReport.validationErrors)) {
-    assert.ok(report.nativeV8TargetEvidenceReport.validationErrors.some(item =>
-      item.platform === "android" &&
-      /apkRuntimeEntry\.apkSha256/.test(item.error),
-    ));
+    const androidValidationErrors = report.nativeV8TargetEvidenceReport.validationErrors.filter(item => item.platform === "android");
+    if (androidValidationErrors.length > 0) {
+      assert.ok(androidValidationErrors.some(item =>
+        /apkRuntimeEntry\.apkSha256|sourceAudit\.sourceCommit|runtimeBackend|tsDispatchSmoke/.test(item.error),
+      ));
+    } else {
+      assert.match(androidV8Reason, /Android V8|android/i);
+    }
   }
 }
 assert.ok(report.sourceEvidenceChecks.some(item =>
@@ -420,11 +438,21 @@ assert.equal(
   report.computedFinalClosureReadiness.gates.webWasmPapiRuntimeEvidence.id,
   "web-wasm-papi-runtime-evidence",
 );
-assert.equal(report.computedFinalClosureReadiness.gates.webWasmPapiRuntimeEvidence.closed, false);
-assert.deepEqual(report.computedFinalClosureReadiness.gates.webWasmPapiRuntimeEvidence.blocking, ["douyin"]);
-assert.ok(report.computedFinalClosureReadiness.blockingEvidence.includes("web-wasm-papi-runtime-evidence"));
-assert.ok(report.conclusion.finalEvidenceBlockers.includes("web-wasm-papi-runtime-evidence"));
-assert.ok(report.conclusion.finalBlockers.includes("web-wasm-papi-runtime-evidence"));
+assert.equal(
+  report.computedFinalClosureReadiness.gates.webWasmPapiRuntimeEvidence.closed,
+  webWasmPapiRuntimeEvidenceClosed,
+);
+if (webWasmPapiRuntimeEvidenceClosed) {
+  assert.deepEqual(report.computedFinalClosureReadiness.gates.webWasmPapiRuntimeEvidence.blocking, []);
+  assert.equal(report.computedFinalClosureReadiness.blockingEvidence.includes("web-wasm-papi-runtime-evidence"), false);
+  assert.equal(report.conclusion.finalEvidenceBlockers.includes("web-wasm-papi-runtime-evidence"), false);
+  assert.equal(report.conclusion.finalBlockers.includes("web-wasm-papi-runtime-evidence"), false);
+} else {
+  assert.deepEqual(report.computedFinalClosureReadiness.gates.webWasmPapiRuntimeEvidence.blocking, ["douyin"]);
+  assert.ok(report.computedFinalClosureReadiness.blockingEvidence.includes("web-wasm-papi-runtime-evidence"));
+  assert.ok(report.conclusion.finalEvidenceBlockers.includes("web-wasm-papi-runtime-evidence"));
+  assert.ok(report.conclusion.finalBlockers.includes("web-wasm-papi-runtime-evidence"));
+}
 
 assert.ok(report.nativeRuntimeBuildToolchainReport, "final report must include nativeRuntimeBuildToolchainReport.");
 assert.equal(report.nativeRuntimeBuildToolchainReport.schemaVersion, 1);

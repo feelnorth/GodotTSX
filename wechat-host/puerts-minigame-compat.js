@@ -30,8 +30,29 @@
       throw new Error("wxRequire is unavailable for Puerts-style minigame module loading.");
     }
     const normalizedFileName = String(fileName || "");
-    const modulePath = resourceRoot + "/" + (normalizedFileName.endsWith(".js") ? normalizedFileName : normalizedFileName + ".js");
-    return root.wxRequire(modulePath);
+    const resourcePath = resourceRoot + "/" + (normalizedFileName.endsWith(".js") ? normalizedFileName : normalizedFileName + ".js");
+    const candidates = resourcePath.startsWith("./") ? [resourcePath] : [resourcePath, "./" + resourcePath];
+    let lastError = null;
+    for (const modulePath of candidates) {
+      try {
+        const loaded = root.wxRequire(modulePath);
+        if (modulePath !== candidates[0]) {
+          emitRuntimeLog("info", "puerts-minigame-module-load-fallback", {
+            requested: normalizedFileName,
+            modulePath,
+          });
+        }
+        return loaded;
+      } catch (error) {
+        lastError = error;
+        emitRuntimeLog("warn", "puerts-minigame-module-load-failed", {
+          requested: normalizedFileName,
+          modulePath,
+          message: error && error.message ? String(error.message) : String(error || ""),
+        });
+      }
+    }
+    throw lastError || new Error("Unable to load Puerts-style minigame module: " + normalizedFileName);
   });
 
   safeSetDefault(root, "__jsbradgePuertsMiniGameCompat", {

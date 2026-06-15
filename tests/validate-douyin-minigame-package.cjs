@@ -7,6 +7,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 const { FINAL_COMMERCIAL_BLOCKERS } = require("../mini-game-host/shared-sdk/commercial-manifest.js");
+const { readWasmMemoryImports } = require("../tools/web-wasm-side-module-abi/normalize-side-module-memory.cjs");
 
 const root = path.resolve(__dirname, "..");
 const packageDir = path.join(root, "godot-js-bridge-demo", "build", "douyingame");
@@ -43,6 +44,7 @@ for (const fileName of [
   "godot-sdk/UDPSocket/index.js",
   "godot/index.js",
   "godot/index.wasm",
+  "godot/index.side.wasm",
   "godot/jsbradge_runtime.wasm",
   "godot/index.bin",
   "puerts_minigame_js_resources/entry.js",
@@ -119,13 +121,17 @@ assert.ok(manifest.assetSummary, "Douyin package manifest must include assetSumm
 assert.ok(Array.isArray(manifest.assets), "Douyin package manifest must include assets for audited Web/WASM assets.");
 assert.equal(manifest.assetSummary.total, manifest.assets.length);
 assert.equal(manifest.assetSummary.webWasmCppDispatcherIncluded, true);
-for (const target of ["godot/index.wasm", "godot/index.bin", "godot/jsbradge_runtime.wasm"]) {
+for (const target of ["godot/index.wasm", "godot/index.side.wasm", "godot/index.bin", "godot/jsbradge_runtime.wasm"]) {
   const asset = manifest.assets.find(item => item.target === target);
   assert.ok(asset, `Douyin package manifest assets must include ${target}.`);
   assert.equal(asset.sha256, sha256File(path.join(packageDir, target)));
   assert.equal(asset.size, fs.statSync(path.join(packageDir, target)).size);
   assert.equal(asset.packaging, "local");
 }
+assertNoSharedImportedMemory(
+  path.join(packageDir, "godot/jsbradge_runtime.wasm"),
+  "Douyin Web/WASM C++ dispatcher side module must match Godot no-threads main module.",
+);
 const dispatcherAsset = manifest.assets.find(item => item.target === "godot/jsbradge_runtime.wasm");
 assert.deepEqual(
   manifest.commercialManifest.godot.dispatcher.artifact,
@@ -217,6 +223,11 @@ assert.match(gameJs, /__jsbradgeRuntimeLogs/);
 assert.match(gameJs, /__jsbradgeRecordRuntimeLog/);
 assert.match(gameJs, /exposeRuntimeDiagnostics/);
 assert.match(gameJs, /root\.GameGlobal/);
+assert.match(gameJs, /typeof GameGlobal !== "undefined"/);
+assert.match(gameJs, /gameGlobal\.__jsbradgeCreateCanvas/);
+assert.match(gameJs, /gameGlobal\.__jsbradgeGodotCanvas = canvas/);
+assert.match(gameJs, /typeof tt !== "undefined" && tt && typeof tt\.createCanvas === "function"/);
+assert.match(gameJs, /function createDouyinPlatformCanvas\(id\)/);
 assert.match(gameJs, /__jsbradgeGetRuntimeLogs/);
 assert.match(gameJs, /__jsbradgeLatestRuntimeLog/);
 assert.match(gameJs, /__jsbradgeReceiveGodotEvent/);
@@ -229,11 +240,20 @@ assert.match(gameJs, /require\("\.\/adapter\/douyin-godot-adapter\.js"\)/);
 assert.match(gameJs, /require\("\.\/godot\/index\.js"\)/);
 assert.match(gameJs, /root\.Engine/);
 assert.match(gameJs, /new Engine/);
+assert.match(
+  gameJs,
+  /gdextensionLibs:\s*\[\s*"godot\/jsbradge_runtime\.wasm"\s*\]/,
+  "Douyin package must pass the audited GDExtension side module path to Godot Engine.",
+);
 assert.match(gameJs, /engine\.startGame\(\)/);
 assert.match(gameJs, /engine-created/);
 assert.match(gameJs, /godot-started/);
 assert.match(gameJs, /jsbradge-startup-summary/);
 assert.match(gameJs, /function shouldRunPapiSmoke\(\)/);
+assert.match(gameJs, /function isDouyinDevtoolsRuntime\(\)/);
+assert.match(gameJs, /root\.__jsbradgeForcePapiSmoke === true/);
+assert.match(gameJs, /tt\.getSystemInfoSync\(\)/);
+assert.match(gameJs, /platform === "devtools"/);
 assert.match(gameJs, /__jsbradgeRuntimeLogEndpoint\s*\|\|\s*root\.__jsbradgeRuntimeLogSession/);
 assert.match(gameJs, /function startPapiSmokeOnce\(reason\)/);
 assert.match(gameJs, /root\.__jsbradgePapiSmoke\s*=\s*\{\s*status:\s*"skipped",\s*reason:\s*"manual-commercial-runtime"\s*\}/);
@@ -257,6 +277,12 @@ assert.match(gameJs, /assertPapiDispatcherBackend/);
 assert.match(gameJs, /dispatcherBackend:\s*"web-wasm-cpp"/);
 assert.match(gameJs, /PAPI dispatcher backend mismatch/);
 assert.match(gameJs, /shouldPrintRuntimeLog/);
+assert.match(gameJs, /function isCommercialEvidenceRuntimeLog\(entry\)/);
+assert.match(
+  gameJs,
+  /isCommercialEvidenceRuntimeLog\(entry\)[\s\S]*entry\.source === "godot-render-diagnostic"[\s\S]*entry\.source === "douyin-papi-smoke-started"[\s\S]*entry\.source === "papi-smoke-passed"[\s\S]*entry\.source === "papi-smoke-failed"/,
+  "Douyin final evidence logs must be printed without relying on CDP debug injection.",
+);
 assert.match(gameJs, /__jsbradgeDebugRuntimeLogs/);
 assert.doesNotMatch(gameJs, /scheduleRuntimeDiagnostics\(canvas\)/);
 assert.doesNotMatch(gameJs, /douyin-runtime-snapshot/);
@@ -273,6 +299,12 @@ assert.doesNotMatch(
 assert.doesNotMatch(gameJs, /shoot_ball|record_prescore|drawBasketball|wechat-canvas-visual-ready|marker fallback|direct visual overlay/);
 
 const godotRuntimeJs = fs.readFileSync(path.join(packageDir, "godot/index.js"), "utf8");
+assert.match(godotRuntimeJs, /__jsbradgeInstallGodotEngineCompat/);
+assert.match(godotRuntimeJs, /__jsbradgeInitGodotModule\(module, moduleArg, config, startOptions\)/);
+assert.match(godotRuntimeJs, /module\.initConfig\(runtimeConfig\)/);
+assert.match(godotRuntimeJs, /module\.initFS\(persistentPaths\)/);
+assert.match(godotRuntimeJs, /resolveGodotCanvas\(config, startOptions\)/);
+assert.match(godotRuntimeJs, /__jsbradgePreloadGodotMainPack/);
 assert.match(godotRuntimeJs, /__jsbradgeInstantiateWasm/);
 assert.match(godotRuntimeJs, /__jsbradgeGodotHasWebGL/);
 assert.match(godotRuntimeJs, /__jsbradgeGodotRenderDiag/);
@@ -285,14 +317,22 @@ assert.doesNotMatch(godotRuntimeJs, /window\.alert\(GodotRuntime\.parseString\(p
 assert.doesNotMatch(godotRuntimeJs, /navigator\.serviceWorker\.getRegistration\(\)/);
 
 const adapterJs = fs.readFileSync(path.join(packageDir, "adapter/douyin-godot-adapter.js"), "utf8");
+assert.match(adapterJs, /typeof GameGlobal !== 'undefined'/);
+assert.match(adapterJs, /gameGlobal\.__jsbradgeCreateCanvas = root\.__jsbradgeCreateCanvas/);
+assert.match(adapterJs, /gameGlobal\.__jsbradgeDouyinAdapterSnapshot = root\.__jsbradgeDouyinAdapterSnapshot/);
 assert.match(adapterJs, /root\.fetch/);
 assert.match(adapterJs, /installTouchLifecycle/);
 assert.match(adapterJs, /douyin-input-lifecycle-event/);
 assert.match(adapterJs, /fetchMiniGameFile/);
+assert.match(adapterJs, /__jsbradgeNativeFetch/);
+assert.match(adapterJs, /root\.fetch = fetchMiniGameFile/);
 assert.match(adapterJs, /MiniResponse/);
 assert.match(adapterJs, /douyin-fetch-local-success/);
 assert.match(adapterJs, /douyin-fetch-local-failed/);
 assert.match(adapterJs, /\.bin/);
+
+const compatJs = fs.readFileSync(path.join(packageDir, "adapter/puerts-minigame-compat.js"), "utf8");
+validatePuertsCompatSandbox(compatJs);
 
 const entryJs = fs.readFileSync(path.join(packageDir, "puerts_minigame_js_resources/entry.mjs.js"), "utf8");
 const resourcesManifest = JSON.parse(fs.readFileSync(path.join(packageDir, "puerts_minigame_js_resources/jsbradge.minigame-resources.json"), "utf8"));
@@ -308,6 +348,16 @@ console.log("抖音小游戏包验证通过。");
 
 function sha256File(filePath) {
   return crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
+}
+
+function assertNoSharedImportedMemory(filePath, message) {
+  const imports = readWasmMemoryImports(fs.readFileSync(filePath), filePath);
+  const shared = imports.filter(item => item.shared);
+  assert.deepEqual(
+    shared,
+    [],
+    `${message} Shared imported memories: ${shared.map(item => `${item.module}.${item.name}`).join(", ")}`,
+  );
 }
 
 function createExpectedTsBundleManifest() {
@@ -356,4 +406,42 @@ function assertNoMiniGameNodeProtocolImports(relativePath, source) {
       `${relativePath} must not include Node.js node: protocol imports in the Douyin mini-game package.`,
     );
   }
+}
+
+function validatePuertsCompatSandbox(source) {
+  const requiredModules = [];
+  const runtimeLogs = [];
+  const sandbox = {
+    console: {
+      debug() {},
+      error() {},
+      info() {},
+      log() {},
+      warn() {},
+    },
+    require(modulePath) {
+      requiredModules.push(modulePath);
+      if (!modulePath.startsWith("./")) {
+        throw new Error(`Douyin host requires relative module paths: ${modulePath}`);
+      }
+      return { modulePath };
+    },
+    __jsbradgeRecordRuntimeLog(level, sourceName, detail) {
+      runtimeLogs.push({ level, source: sourceName, detail });
+    },
+  };
+  sandbox.globalThis = sandbox;
+
+  vm.runInNewContext(source, sandbox, { filename: "adapter/puerts-minigame-compat.js" });
+
+  assert.equal(typeof sandbox.__jsbradgeLoadPuertsMiniGameModule, "function");
+  assert.deepEqual(
+    sandbox.__jsbradgeLoadPuertsMiniGameModule("entry.mjs"),
+    { modulePath: "./puerts_minigame_js_resources/entry.mjs.js" },
+  );
+  assert.deepEqual(requiredModules, [
+    "puerts_minigame_js_resources/entry.mjs.js",
+    "./puerts_minigame_js_resources/entry.mjs.js",
+  ]);
+  assert.ok(runtimeLogs.some(entry => entry.source === "puerts-minigame-compat-installed"));
 }

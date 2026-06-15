@@ -49,6 +49,7 @@ const consoleScreenshot = {
   status: "passed",
   report: {
     directVisualPresent: true,
+    godotBasketballScenePresent: true,
     visualFrameChanged: true,
     markerFallbackAccepted: false,
   },
@@ -144,6 +145,21 @@ const fallbackGate = buildDouyinRendererRuntimeGate({
 });
 assert.equal(fallbackGate.status, "failed");
 assert.match(fallbackGate.failures.join("\n"), /fallback/);
+
+const failedScreenshotGate = buildDouyinRendererRuntimeGate({
+  logs: baseLogs,
+  packageSnapshot,
+  consoleScreenshot: {
+    status: "failed",
+    report: {
+      godotBasketballScenePresent: false,
+      markerFallbackAccepted: false,
+    },
+  },
+});
+assert.equal(failedScreenshotGate.status, "failed");
+assert.match(failedScreenshotGate.failures.join("\n"), /screenshot diagnostic/);
+assert.match(failedScreenshotGate.failures.join("\n"), /commercial basketball scene/);
 
 const wrongPlatformGate = buildDouyinRendererRuntimeGate({
   logs: [

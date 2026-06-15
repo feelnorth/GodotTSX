@@ -7,6 +7,9 @@ function buildDouyinRendererRuntimeGate(input = {}) {
   const manifest = packageSnapshot.manifest || {};
   const report = buildRendererRuntimeReport(input);
   const papiRuntimeObservation = readPapiRuntimeObservation(input.logs || []);
+  const screenshotStatus = input.consoleScreenshot && input.consoleScreenshot.status
+    ? String(input.consoleScreenshot.status)
+    : "";
   const failures = [];
 
   if (manifest.platform !== "douyin") {
@@ -29,6 +32,12 @@ function buildDouyinRendererRuntimeGate(input = {}) {
   }
   if (report.fallbackRejected !== true) {
     failures.push("Renderer fallback was not explicitly rejected.");
+  }
+  if (screenshotStatus !== "passed") {
+    failures.push(`Douyin screenshot diagnostic must pass, got ${screenshotStatus || "missing"}.`);
+  }
+  if (report.basketballCommercialScenePresent !== true) {
+    failures.push("Douyin renderer screenshot must show the commercial basketball scene.");
   }
   if (hasRejectedBoundary(manifest)) {
     failures.push("Commercial boundary is missing no-game-logic/no-redraw/no-fallback guarantees.");

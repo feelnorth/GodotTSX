@@ -522,6 +522,7 @@ function createGameJs(
       canvas,
       executable: "godot/index",
       mainPack: ${godotMainPackJson},
+      gdextensionLibs: ["godot/jsbradge_runtime.wasm"],
       args: Array.isArray(root.__jsbradgeRenderStrategy.engineArgs) ? root.__jsbradgeRenderStrategy.engineArgs : [],
       canvasResizePolicy: 2,
       focusCanvas: true,
@@ -1261,7 +1262,13 @@ function createProjectConfig(miniGameAppId, assets) {
 }
 
 function createLocalGodotRuntimeIncludes(assets) {
-  const requiredTargets = new Set(["godot/index.pck.bin.txt", "godot/index.wasm", "godot/index.wasm.br"]);
+  const requiredTargets = new Set([
+    "godot/index.pck.bin.txt",
+    "godot/index.wasm",
+    "godot/index.wasm.br",
+    "godot/index.side.wasm",
+    "godot/index.side.wasm.br",
+  ]);
   return assets
     .filter(asset => asset.packaging === "local" && requiredTargets.has(asset.target))
     .map(asset => ({ type: "file", value: asset.target }));

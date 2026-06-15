@@ -100,12 +100,19 @@ function createDouyinGameJsSource(fileSizes, webExportMetadata) {
   "use strict";
 
   const root = typeof globalThis !== "undefined" ? globalThis : this;
+  const platformGlobal =
+    typeof GameGlobal !== "undefined" && GameGlobal && typeof GameGlobal === "object"
+      ? GameGlobal
+      : null;
+  const gameGlobal =
+    platformGlobal ||
+    (root.GameGlobal && typeof root.GameGlobal === "object" ? root.GameGlobal : {});
   root.__jsbradgeDebugRuntimeLogs = root.__jsbradgeDebugRuntimeLogs === true;
   const runtimeLogs = Array.isArray(root.__jsbradgeRuntimeLogs) ? root.__jsbradgeRuntimeLogs : [];
   root.__jsbradgeRuntimeLogs = runtimeLogs;
   root.__jsbradgeRecordRuntimeLog = recordRuntimeLog;
   root.__jsbradgeEmitRuntimeLog = recordRuntimeLog;
-  root.GameGlobal = root.GameGlobal && typeof root.GameGlobal === "object" ? root.GameGlobal : {};
+  root.GameGlobal = gameGlobal;
   exposeRuntimeDiagnostics(runtimeLogs);
   root.__jsbradgeMiniGameProfile = {
     name: ${profileName},
@@ -151,15 +158,32 @@ function createDouyinGameJsSource(fileSizes, webExportMetadata) {
       throw new Error("Godot Engine constructor was not exposed by godot/index.js.");
     }
 
-    const canvas =
+    const canvasFactory =
       typeof root.__jsbradgeCreateCanvas === "function"
-        ? root.__jsbradgeCreateCanvas("godot-canvas")
-        : null;
+        ? root.__jsbradgeCreateCanvas
+        : gameGlobal && typeof gameGlobal.__jsbradgeCreateCanvas === "function"
+          ? gameGlobal.__jsbradgeCreateCanvas
+          : typeof tt !== "undefined" && tt && typeof tt.createCanvas === "function"
+            ? createDouyinPlatformCanvas
+          : null;
+    const canvas = canvasFactory ? canvasFactory("godot-canvas") : null;
     root.__jsbradgeGodotCanvas = canvas;
+    if (gameGlobal && typeof gameGlobal === "object") {
+      gameGlobal.__jsbradgeGodotCanvas = canvas;
+    }
+    if (!canvas) {
+      recordRuntimeLog("warn", "godot-canvas-unavailable", {
+        rootCanvasFactory: typeof root.__jsbradgeCreateCanvas,
+        gameGlobalCanvasFactory: gameGlobal ? typeof gameGlobal.__jsbradgeCreateCanvas : "missing",
+        ttType: typeof tt,
+        ttCreateCanvas: typeof tt !== "undefined" && tt ? typeof tt.createCanvas : "missing"
+      });
+    }
     const engine = new Engine({
       canvas,
       executable: "godot/index",
       mainPack: "godot/index.pck",
+      gdextensionLibs: ["godot/jsbradge_runtime.wasm"],
       args: [],
       canvasResizePolicy: 2,
       focusCanvas: true,
@@ -183,7 +207,12 @@ function createDouyinGameJsSource(fileSizes, webExportMetadata) {
     let startupDiagnosticsRecorded = false;
     let papiSmokeStarted = false;
     function shouldRunPapiSmoke() {
-      return Boolean(root.__jsbradgeRuntimeLogEndpoint || root.__jsbradgeRuntimeLogSession);
+      return Boolean(
+        root.__jsbradgeRuntimeLogEndpoint ||
+        root.__jsbradgeRuntimeLogSession ||
+        root.__jsbradgeForcePapiSmoke === true ||
+        isDouyinDevtoolsRuntime()
+      );
     }
     function recordStartupDiagnosticsOnce(reason) {
       if (startupDiagnosticsRecorded) {
@@ -244,6 +273,28 @@ function createDouyinGameJsSource(fileSizes, webExportMetadata) {
   } catch (error) {
     recordRuntimeLog("error", "game-boot-error", error);
     throw error;
+  }
+
+  function createDouyinPlatformCanvas(id) {
+    const canvas = tt.createCanvas();
+    if (!canvas) {
+      return null;
+    }
+    canvas.id = id || canvas.id || "godot-canvas";
+    canvas.style = canvas.style || {};
+    return canvas;
+  }
+
+  function isDouyinDevtoolsRuntime() {
+    try {
+      if (typeof tt === "undefined" || !tt || typeof tt.getSystemInfoSync !== "function") {
+        return false;
+      }
+      const systemInfo = tt.getSystemInfoSync();
+      return Boolean(systemInfo && systemInfo.platform === "devtools");
+    } catch (error) {
+      return false;
+    }
   }
 
   function normalizeGodotEvent(event) {
@@ -558,7 +609,20 @@ function createDouyinGameJsSource(fileSizes, webExportMetadata) {
     if (root.__jsbradgeDebugRuntimeLogs) {
       return true;
     }
-    return entry && entry.source === "jsbradge-startup-summary";
+    return isCommercialEvidenceRuntimeLog(entry);
+  }
+
+  function isCommercialEvidenceRuntimeLog(entry) {
+    return Boolean(entry && (
+      entry.source === "jsbradge-startup-summary" ||
+      entry.source === "godot-started" ||
+      entry.source === "godot-render-diagnostic" ||
+      entry.source === "douyin-papi-smoke-started" ||
+      entry.source === "papi-smoke-skipped" ||
+      entry.source === "papi-basketball-smoke-passed" ||
+      entry.source === "papi-smoke-passed" ||
+      entry.source === "papi-smoke-failed"
+    ));
   }
 
   function countRuntimeLogsByLevel(level) {
@@ -629,6 +693,7 @@ function createDouyinGameJsSource(fileSizes, webExportMetadata) {
 function collectGodotFileSizes() {
   return {
     "godot/index.wasm": fs.statSync(path.join(webBuildDir, "index.wasm")).size,
+    "godot/index.side.wasm": fs.statSync(path.join(webBuildDir, "index.side.wasm")).size,
     "godot/index.pck": fs.statSync(path.join(webBuildDir, "index.pck")).size,
   };
 }
@@ -786,6 +851,7 @@ function createAssetManifest(packageFiles) {
   const auditedTargets = new Set([
     "godot/index.js",
     "godot/index.wasm",
+    "godot/index.side.wasm",
     `godot/${douyinGodotPackFileName}`,
     "godot/jsbradge_runtime.wasm",
     "godot/jsbradge.web-export.json",

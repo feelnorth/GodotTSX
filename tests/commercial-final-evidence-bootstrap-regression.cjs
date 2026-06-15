@@ -205,28 +205,35 @@ assert.deepEqual(
   ],
 );
 const webWasmRuntimeNextAction = nextActions.groups.find(group => group.id === "web-wasm-papi-runtime-evidence");
-assert.equal(webWasmRuntimeNextAction.status, "external-evidence-required");
-assert.ok(webWasmRuntimeNextAction.missingEvidence.some(item => /douyin|抖音/.test(item)));
+assert.ok(["closed", "external-evidence-required"].includes(webWasmRuntimeNextAction.status));
+if (webWasmRuntimeNextAction.status === "closed") {
+  assert.deepEqual(webWasmRuntimeNextAction.missingEvidence, []);
+  assert.ok(webWasmRuntimeNextAction.steps.some(step => step.kind === "closed"));
+} else {
+  assert.ok(webWasmRuntimeNextAction.missingEvidence.some(item => /douyin|抖音/.test(item)));
+}
 assert.ok(webWasmRuntimeNextAction.requiredSignals.includes("runtime-observed papi-smoke-passed"));
 assert.ok(webWasmRuntimeNextAction.requiredSignals.includes("dispatcherBackend=web-wasm-cpp"));
 assert.ok(webWasmRuntimeNextAction.requiredSignals.includes("papi.node.get"));
 assert.ok(webWasmRuntimeNextAction.requiredSignals.includes("BasketballController"));
 assert.ok(webWasmRuntimeNextAction.requiredSignals.includes("elapsedMs>=0"));
-assert.ok(webWasmRuntimeNextAction.steps.some(step =>
-  step.kind === "set-env" &&
-  step.name === "DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE" &&
-  /douyin-renderer-runtime-evidence\.json/.test(step.value)
-));
-assert.ok(webWasmRuntimeNextAction.steps.some(step =>
-  step.kind === "manual-evidence" &&
-  /douyin-console\.txt/.test(step.description) &&
-  /papi-smoke-passed/.test(step.description)
-));
-assert.ok(webWasmRuntimeNextAction.steps.some(step =>
-  step.kind === "run-command" &&
-  /import:douyin-renderer-runtime-evidence/.test(step.command) &&
-  /--check-final/.test(step.command)
-));
+if (webWasmRuntimeNextAction.status !== "closed") {
+  assert.ok(webWasmRuntimeNextAction.steps.some(step =>
+    step.kind === "set-env" &&
+    step.name === "DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE" &&
+    /douyin-renderer-runtime-evidence\.json/.test(step.value)
+  ));
+  assert.ok(webWasmRuntimeNextAction.steps.some(step =>
+    step.kind === "manual-evidence" &&
+    /douyin-console\.txt/.test(step.description) &&
+    /papi-smoke-passed/.test(step.description)
+  ));
+  assert.ok(webWasmRuntimeNextAction.steps.some(step =>
+    step.kind === "run-command" &&
+    /import:douyin-renderer-runtime-evidence/.test(step.command) &&
+    /--check-final/.test(step.command)
+  ));
+}
 assert.ok(webWasmRuntimeNextAction.steps.some(step =>
   step.kind === "run-command" &&
   step.command === "npm run test:douyin-renderer-runtime-evidence-final"
@@ -370,9 +377,14 @@ assert.match(nextActionsMarkdown, /macos-target-diagnostics\.json/);
 assert.match(nextActionsMarkdown, /PAPI dispatch smoke/);
 assert.match(nextActionsMarkdown, /papi\.node\.get/);
 assert.match(nextActionsMarkdown, /web-wasm-papi-runtime-evidence/);
-assert.match(nextActionsMarkdown, /DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE/);
-assert.match(nextActionsMarkdown, /douyin-console\.txt/);
 assert.match(nextActionsMarkdown, /papi-smoke-passed/);
+if (webWasmRuntimeNextAction.status === "closed") {
+  assert.doesNotMatch(nextActionsMarkdown, /DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE/);
+  assert.doesNotMatch(nextActionsMarkdown, /douyin-console\.txt/);
+} else {
+  assert.match(nextActionsMarkdown, /DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE/);
+  assert.match(nextActionsMarkdown, /douyin-console\.txt/);
+}
 assert.match(nextActionsMarkdown, /Android V8 目标证据执行器/);
 assert.match(nextActionsMarkdown, /android-v8-target-evidence-runner\.ps1/);
 assert.match(nextActionsMarkdown, /npm run generate:commercial-final-android-v8-target-runner/);
@@ -401,10 +413,17 @@ assert.match(nextActionsPowerShell, /\[command\]/);
 assert.match(nextActionsPowerShell, /\[manual\]/);
 assert.match(nextActionsPowerShell, /\$env:JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS/);
 assert.match(nextActionsPowerShell, /\$env:DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE/);
-assert.match(nextActionsPowerShell, /douyin-console\.txt/);
-assert.match(nextActionsPowerShell, /import:douyin-renderer-runtime-evidence/);
+if (webWasmRuntimeNextAction.status === "closed") {
+  assert.doesNotMatch(nextActionsPowerShell, /douyin-console\.txt/);
+  assert.doesNotMatch(nextActionsPowerShell, /import:douyin-renderer-runtime-evidence/);
+} else {
+  assert.match(nextActionsPowerShell, /douyin-console\.txt/);
+  assert.match(nextActionsPowerShell, /import:douyin-renderer-runtime-evidence/);
+}
 assert.match(nextActionsPowerShell, /test:douyin-renderer-runtime-evidence-final/);
-assert.match(nextActionsPowerShell, /papi-smoke-passed/);
+if (webWasmRuntimeNextAction.status !== "closed") {
+  assert.match(nextActionsPowerShell, /papi-smoke-passed/);
+}
 assert.match(nextActionsPowerShell, /ios-jsc-target-diagnostics\.json/);
 assert.match(nextActionsPowerShell, /macos-jsc-target-diagnostics\.json/);
 assert.match(nextActionsPowerShell, /ios-target-diagnostics\.json/);

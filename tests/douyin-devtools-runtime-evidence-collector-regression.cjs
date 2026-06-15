@@ -8,6 +8,7 @@ const http = require("node:http");
 const os = require("node:os");
 const path = require("node:path");
 const WebSocket = require("ws");
+const { PNG } = require("pngjs");
 
 const root = path.resolve(__dirname, "..");
 const packageJson = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
@@ -52,20 +53,6 @@ async function main() {
     }, null, 2)}\n`,
     "utf8",
   );
-  fs.writeFileSync(
-    screenshotPath,
-    `${JSON.stringify({
-      status: "passed",
-      report: {
-        directVisualPresent: true,
-        godotBasketballScenePresent: true,
-        markerFallbackAccepted: false,
-        visualFrameChanged: true,
-      },
-    }, null, 2)}\n`,
-    "utf8",
-  );
-
   const cdp = await createFakeCdpServer(projectDir);
   try {
     assert.ok(await canReadFakeCdpList(cdp.httpPort), "fake CDP /json/list must be reachable before running collector.");
@@ -87,6 +74,7 @@ async function main() {
       "--timeout-ms",
       "4000",
       "--check-final",
+      "--reload",
     ]);
 
     if (result.stdout) process.stdout.write(result.stdout);
@@ -95,12 +83,31 @@ async function main() {
 
     const consoleText = fs.readFileSync(consoleOutputPath, "utf8");
     assert.match(consoleText, /\[JsBradge]\[info]\[papi-smoke-passed]/);
+    assert.ok(fs.existsSync(screenshotPath), "collector must write Douyin screenshot diagnostic JSON when --console-screenshot is requested.");
+    const screenshotReport = JSON.parse(fs.readFileSync(screenshotPath, "utf8"));
+    assert.equal(screenshotReport.status, "passed");
+    assert.equal(screenshotReport.report.godotBasketballScenePresent, true);
+    assert.equal(screenshotReport.report.markerFallbackAccepted, false);
+    assert.ok(fs.existsSync(screenshotReport.report.screenshotPath), "collector must persist the captured Douyin screenshot PNG beside the JSON report.");
 
     const imported = JSON.parse(fs.readFileSync(outputPath, "utf8"));
     assert.equal(imported.evidenceSource, "douyin-devtools-console-import");
     assert.equal(imported.importGate.status, "passed");
     assert.equal(imported.importGate.papiRuntimeObservation.requiredSmoke.dispatcherBackend, "web-wasm-cpp");
     assert.equal(imported.importGate.papiRuntimeObservation.elapsedMs, 42);
+    assert.ok(cdp.methods.includes("Page.addScriptToEvaluateOnNewDocument"), "collector must inject runtime evidence flags before reload.");
+    assert.ok(cdp.methods.includes("Page.reload"), "collector must reload the MiniApp runtime target when --reload is requested.");
+    assert.ok(cdp.methods.includes("Page.captureScreenshot"), "collector must capture a real Douyin runtime screenshot before final import.");
+    assert.equal(cdp.screenshotAttempts, 3, "collector must retry when the Douyin screenshot socket closes or captures a non-commercial frame.");
+    assert.ok(
+      cdp.scriptSources.some(source =>
+        source.includes("__jsbradgeRuntimeLogSession") &&
+        source.includes("douyin-cdp-evidence") &&
+        source.includes("__jsbradgeDebugRuntimeLogs") &&
+        source.includes("__jsbradgeForcePapiSmoke")
+      ),
+      "collector must inject runtime log session, debug flags, and PAPI smoke force flag before the MiniApp runtime starts.",
+    );
   } finally {
     await cdp.close();
   }
@@ -112,12 +119,35 @@ async function createFakeCdpServer(projectDir) {
   const wsServer = new WebSocket.Server({ port: 0 });
   await onceListening(wsServer);
   const wsPort = wsServer.address().port;
+  const methods = [];
+  const scriptSources = [];
+  let screenshotAttempts = 0;
 
-  wsServer.on("connection", socket => {
+  wsServer.on("connection", (socket, request) => {
     socket.on("message", raw => {
       const message = JSON.parse(String(raw));
+      methods.push(message.method);
+      if (message.method === "Page.addScriptToEvaluateOnNewDocument") {
+        scriptSources.push(String(message.params && message.params.source || ""));
+      }
+      if (message.method === "Page.captureScreenshot") {
+        screenshotAttempts += 1;
+        if (screenshotAttempts === 1) {
+          socket.close();
+          return;
+        }
+        socket.send(JSON.stringify({
+          id: message.id,
+          result: {
+            data: screenshotAttempts === 2
+              ? createDarkScreenshotBase64()
+              : createCommercialBasketballScreenshotBase64(),
+          },
+        }));
+        return;
+      }
       socket.send(JSON.stringify({ id: message.id, result: {} }));
-      if (message.method === "Runtime.enable") {
+      if (message.method === "Runtime.enable" && request.url.includes("miniapp-runtime")) {
         setTimeout(() => emitRuntimeLogs(socket), 20);
       }
     });
@@ -140,6 +170,14 @@ async function createFakeCdpServer(projectDir) {
           url: `file:///workbench/index.html?projectPath=${encodeURIComponent(projectDir)}`,
           webSocketDebuggerUrl: `ws://127.0.0.1:${wsPort}/devtools/page/microgame-workbench`,
         },
+        {
+          id: "miniapp-runtime",
+          type: "webview",
+          title: "MiniApp Webview",
+          description: JSON.stringify({ openApplicationType: "microgame" }),
+          url: `https://developer.open-douyin.com/simulator/microgame?projectPath=${encodeURIComponent(projectDir)}`,
+          webSocketDebuggerUrl: `ws://127.0.0.1:${wsPort}/devtools/page/miniapp-runtime`,
+        },
       ]);
       response.writeHead(200, { "content-type": "application/json" });
       response.end(body);
@@ -152,11 +190,66 @@ async function createFakeCdpServer(projectDir) {
 
   return {
     httpPort: httpServer.address().port,
+    methods,
+    scriptSources,
+    get screenshotAttempts() {
+      return screenshotAttempts;
+    },
     close: async () => {
       await new Promise(resolve => wsServer.close(resolve));
       await new Promise(resolve => httpServer.close(resolve));
     },
   };
+}
+
+function createDarkScreenshotBase64() {
+  const width = 390;
+  const height = 844;
+  const png = new PNG({ width, height });
+  fillRect(png, 0, 0, width, height, [28, 28, 28, 255]);
+  return PNG.sync.write(png).toString("base64");
+}
+
+function createCommercialBasketballScreenshotBase64() {
+  const width = 390;
+  const height = 844;
+  const png = new PNG({ width, height });
+  fillRect(png, 0, 0, width, height, [12, 18, 24, 255]);
+  fillRect(png, 38, 180, 315, 445, [28, 102, 82, 255]);
+  fillRect(png, 72, 118, 54, 58, [218, 228, 232, 255]);
+  fillRect(png, 76, 174, 48, 16, [224, 82, 34, 255]);
+  fillCircle(png, 95, 447, 27, [222, 90, 32, 255]);
+  fillRect(png, 92, 420, 6, 54, [112, 58, 28, 255]);
+  fillRect(png, 68, 444, 54, 6, [112, 58, 28, 255]);
+  return PNG.sync.write(png).toString("base64");
+}
+
+function fillRect(png, x, y, width, height, rgba) {
+  for (let yy = y; yy < y + height; yy += 1) {
+    for (let xx = x; xx < x + width; xx += 1) {
+      const offset = (yy * png.width + xx) * 4;
+      png.data[offset] = rgba[0];
+      png.data[offset + 1] = rgba[1];
+      png.data[offset + 2] = rgba[2];
+      png.data[offset + 3] = rgba[3];
+    }
+  }
+}
+
+function fillCircle(png, centerX, centerY, radius, rgba) {
+  const radiusSquared = radius * radius;
+  for (let yy = centerY - radius; yy <= centerY + radius; yy += 1) {
+    for (let xx = centerX - radius; xx <= centerX + radius; xx += 1) {
+      if ((xx - centerX) ** 2 + (yy - centerY) ** 2 > radiusSquared) {
+        continue;
+      }
+      const offset = (yy * png.width + xx) * 4;
+      png.data[offset] = rgba[0];
+      png.data[offset + 1] = rgba[1];
+      png.data[offset + 2] = rgba[2];
+      png.data[offset + 3] = rgba[3];
+    }
+  }
 }
 
 function emitRuntimeLogs(socket) {

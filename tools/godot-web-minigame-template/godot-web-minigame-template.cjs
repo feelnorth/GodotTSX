@@ -7,6 +7,8 @@ const EXPECTED_GODOT_VERSION = "4.6.2";
 
 function patchGodotRuntimeJs(source) {
   let runtimeSource = patchGodotInstantiateWasm(source);
+  runtimeSource = patchGodotDylibLoadDiagnostics(runtimeSource);
+  runtimeSource = patchGodotWasmEhTags(runtimeSource);
   runtimeSource = patchGodotDocumentTitleWrite(runtimeSource);
   runtimeSource = patchGodotWindowIconSet(runtimeSource);
   runtimeSource = patchGodotAudioWorklet(runtimeSource);
@@ -22,6 +24,7 @@ function patchGodotRuntimeJs(source) {
   runtimeSource = patchGodotPwa(runtimeSource);
   runtimeSource = patchGodotEmscriptenStreamingProbe(runtimeSource);
   runtimeSource = patchGodotPreloaderStreamErrors(runtimeSource);
+  runtimeSource = patchGodotEngineCompat(runtimeSource);
   const patches = [];
   if (!runtimeSource.includes("__jsbradgeGodotWebAssembly")) {
     patches.push(createGodotWebAssemblyPatch());
@@ -33,6 +36,507 @@ function patchGodotRuntimeJs(source) {
     return runtimeSource;
   }
   return `${patches.join("\n")}\n${runtimeSource}`;
+}
+
+function patchGodotEngineCompat(source) {
+  if (source.includes("__jsbradgeInstallGodotEngineCompat")) {
+    return source;
+  }
+  return `${source}\n${createGodotEngineCompatPatch()}`;
+}
+
+function patchGodotDylibLoadDiagnostics(source) {
+  if (source.includes("godot-dylib-load-started")) {
+    return source;
+  }
+  const pattern =
+    'var loadDylibs=async()=>{if(!dynamicLibraries.length){reportUndefinedSymbols();return}addRunDependency("loadDylibs");for(var lib of dynamicLibraries){await loadDynamicLibrary(lib,{loadAsync:true,global:true,nodelete:true,allowUndefined:true})}reportUndefinedSymbols();removeRunDependency("loadDylibs")};';
+  const replacement =
+    'var loadDylibs=async()=>{if(!dynamicLibraries.length){__jsbradgeEmitGodotDylibLoadEvent("info","godot-dylib-load-empty",{});reportUndefinedSymbols();return}addRunDependency("loadDylibs");var lib="";try{__jsbradgeEmitGodotDylibLoadEvent("info","godot-dylib-load-list",{libraries:dynamicLibraries.slice?dynamicLibraries.slice():dynamicLibraries});for(lib of dynamicLibraries){__jsbradgeEmitGodotDylibLoadEvent("info","godot-dylib-load-started",{library:lib});await loadDynamicLibrary(lib,{loadAsync:true,global:true,nodelete:true,allowUndefined:true});__jsbradgeAliasGodotLoadedDylib(LDSO,lib);__jsbradgeEmitGodotDylibLoadEvent("info","godot-dylib-load-passed",{library:lib})}reportUndefinedSymbols();__jsbradgeEmitGodotDylibLoadEvent("info","godot-dylib-load-all-passed",{count:dynamicLibraries.length})}catch(error){__jsbradgeEmitGodotDylibLoadEvent("error","godot-dylib-load-failed",{library:String(lib||""),name:error&&error.name?String(error.name):"",message:error&&error.message?String(error.message):String(error||""),stack:error&&error.stack?String(error.stack):""});throw error}finally{removeRunDependency("loadDylibs")}};';
+  const patched = source.replace(pattern, replacement);
+  if (patched === source) {
+    throw new Error("Unable to patch Godot dlink dynamic library diagnostics in index.js.");
+  }
+  return `${createGodotDylibLoadDiagnosticsPatch()}\n${patched}`;
+}
+
+function createGodotDylibLoadDiagnosticsPatch() {
+  return `function __jsbradgeEmitGodotDylibLoadEvent(level, source, detail) {
+  try {
+    if (typeof globalThis !== "undefined" && typeof globalThis.__jsbradgeEmitRuntimeLog === "function") {
+      globalThis.__jsbradgeEmitRuntimeLog(level, source, detail || {});
+    }
+  } catch (error) {
+    // Startup diagnostics must stay best-effort.
+  }
+}
+
+function __jsbradgeAliasGodotLoadedDylib(ldso, library) {
+  try {
+    if (!ldso || !ldso.loadedLibsByName || !library) {
+      return;
+    }
+    var sourceName = String(library).replace(/\\\\/g, "/");
+    var dso = ldso.loadedLibsByName[sourceName] || ldso.loadedLibsByName[String(library)];
+    if (!dso || dso.exports === "loading") {
+      return;
+    }
+    var aliases = [];
+    var slash = sourceName.lastIndexOf("/");
+    if (slash >= 0 && slash + 1 < sourceName.length) {
+      aliases.push(sourceName.slice(slash + 1));
+    }
+    if (sourceName.indexOf("godot/") === 0) {
+      aliases.push(sourceName.slice("godot/".length));
+    }
+    for (var index = 0; index < aliases.length; index += 1) {
+      var alias = aliases[index];
+      if (alias && !ldso.loadedLibsByName[alias]) {
+        ldso.loadedLibsByName[alias] = dso;
+        __jsbradgeEmitGodotDylibLoadEvent("info", "godot-dylib-name-alias-installed", {
+          library: sourceName,
+          alias: alias
+        });
+      }
+    }
+  } catch (error) {
+    __jsbradgeEmitGodotDylibLoadEvent("error", "godot-dylib-name-alias-install-failed", {
+      library: String(library || ""),
+      name: error && error.name ? String(error.name) : "",
+      message: error && error.message ? String(error.message) : String(error || "")
+    });
+  }
+}`;
+}
+
+function patchGodotWasmEhTags(source) {
+  if (source.includes("__jsbradgeInstallGodotWasmEhTags")) {
+    return source;
+  }
+  const pattern = "assignWasmExports(wasmExports);updateGOT(origExports);LDSO.init();loadDylibs();updateMemoryViews();";
+  const replacement =
+    "assignWasmExports(wasmExports);__jsbradgeInstallGodotDlinkAbiAliases(wasmImports,origExports);updateGOT(origExports);__jsbradgeInstallGodotWasmEhTags(wasmImports);LDSO.init();loadDylibs();updateMemoryViews();";
+  const patched = source.replace(pattern, replacement);
+  if (patched === source) {
+    throw new Error("Unable to patch Godot WebAssembly EH tag imports in index.js.");
+  }
+  return `${createGodotDlinkAbiAliasesPatch()}\n${createGodotWasmEhTagsPatch()}\n${patched}`;
+}
+
+function createGodotDlinkAbiAliasesPatch() {
+  return `function __jsbradgeInstallGodotDlinkAbiAliases(wasmImports, mainExports) {
+  try {
+    if (!wasmImports || !mainExports) {
+      return;
+    }
+    if (!wasmImports.__wasm_longjmp && typeof mainExports.emscripten_longjmp === "function") {
+      wasmImports.__wasm_longjmp = mainExports.emscripten_longjmp;
+      __jsbradgeEmitGodotDylibLoadEvent("info", "godot-dlink-abi-alias-installed", {
+        symbol: "__wasm_longjmp",
+        target: "emscripten_longjmp"
+      });
+    }
+  } catch (error) {
+    __jsbradgeEmitGodotDylibLoadEvent("error", "godot-dlink-abi-alias-install-failed", {
+      symbol: "__wasm_longjmp",
+      name: error && error.name ? String(error.name) : "",
+      message: error && error.message ? String(error.message) : String(error || "")
+    });
+  }
+}`;
+}
+
+function createGodotWasmEhTagsPatch() {
+  return `function __jsbradgeInstallGodotWasmEhTags(wasmImports) {
+  try {
+    if (!wasmImports || wasmImports.__c_longjmp) {
+      return;
+    }
+    if (typeof WebAssembly === "undefined" || typeof WebAssembly.Tag !== "function") {
+      __jsbradgeEmitGodotDylibLoadEvent("warn", "godot-wasm-eh-tag-unavailable", {
+        symbol: "__c_longjmp",
+        reason: "missing-WebAssembly.Tag"
+      });
+      return;
+    }
+    wasmImports.__c_longjmp = new WebAssembly.Tag({ parameters: ["i32"], results: [] });
+    __jsbradgeEmitGodotDylibLoadEvent("info", "godot-wasm-eh-tag-installed", {
+      symbol: "__c_longjmp",
+      parameters: ["i32"]
+    });
+  } catch (error) {
+    __jsbradgeEmitGodotDylibLoadEvent("error", "godot-wasm-eh-tag-install-failed", {
+      symbol: "__c_longjmp",
+      name: error && error.name ? String(error.name) : "",
+      message: error && error.message ? String(error.message) : String(error || "")
+    });
+  }
+}`;
+}
+
+function createGodotEngineCompatPatch() {
+  return `function __jsbradgeInstallGodotEngineCompat(root, GodotFactory) {
+  "use strict";
+  if (!root || typeof root.Engine === "function") {
+    return;
+  }
+  if (typeof GodotFactory !== "function") {
+    emit("error", "godot-engine-compat-install-failed", { reason: "missing-godot-factory" });
+    return;
+  }
+
+  function GodotEngineCompat(config) {
+    this.config = config && typeof config === "object" ? config : {};
+    this.module = null;
+    this.startPromise = null;
+  }
+
+  GodotEngineCompat.getMissingFeatures = function getMissingFeatures() {
+    return [];
+  };
+
+  GodotEngineCompat.prototype.installServiceWorker = function installServiceWorker() {
+    return Promise.resolve();
+  };
+
+  GodotEngineCompat.prototype.startGame = function startGame(options) {
+    if (this.startPromise) {
+      return this.startPromise;
+    }
+    var config = this.config || {};
+    var startOptions = options && typeof options === "object" ? options : {};
+    var moduleArg = createModuleArg(config, startOptions);
+    var mainArgs = createMainArgs(config);
+    var self = this;
+    emit("info", "godot-engine-compat-start", {
+      executable: String(config.executable || ""),
+      mainPack: String(config.mainPack || ""),
+      hasCanvas: Boolean(moduleArg.canvas),
+      canvasId: moduleArg.canvas && moduleArg.canvas.id ? String(moduleArg.canvas.id) : "",
+      dynamicLibraries: moduleArg.dynamicLibraries || []
+    });
+    this.startPromise = Promise.resolve()
+      .then(function instantiateGodotModule() {
+        return GodotFactory(moduleArg);
+      })
+      .then(function preloadMainPack(module) {
+        self.module = module;
+        root.__jsbradgeGodotModule = module;
+        return __jsbradgeInitGodotModule(module, moduleArg, config, startOptions)
+          .then(function preloadGodotMainPack() {
+            return __jsbradgePreloadGodotMainPack(module, config, startOptions);
+          })
+          .then(function runMain() {
+          if (!module || typeof module.callMain !== "function") {
+            throw new Error("Godot module does not expose callMain().");
+          }
+          module.callMain(mainArgs);
+          emit("info", "godot-engine-compat-main-called", {
+            args: mainArgs,
+            mainPack: String(config.mainPack || "")
+          });
+          return module;
+        });
+      });
+    return this.startPromise;
+  };
+
+  root.Engine = GodotEngineCompat;
+  emit("info", "godot-engine-compat-installed", {
+    factory: "Godot",
+    engine: "Engine",
+    api: "startGame"
+  });
+
+  function createModuleArg(config, startOptions) {
+    var executable = normalizePackagePath(config.executable || "godot/index").replace(/\\.js$/i, "");
+    var canvas = resolveGodotCanvas(config, startOptions);
+    var dynamicLibraries = normalizeDynamicLibraries(config, executable);
+    return {
+      canvas: canvas,
+      thisProgram: executable,
+      arguments: createMainArgs(config),
+      noInitialRun: true,
+      dynamicLibraries: dynamicLibraries,
+      locateFile: function locateGodotFile(fileName, prefix) {
+        return resolveGodotAssetPath(fileName, executable, config, prefix);
+      },
+      print: typeof config.onPrint === "function"
+        ? config.onPrint
+        : function print(message) {
+            emit("info", "godot-print", { message: String(message || "") });
+          },
+      printErr: typeof config.onPrintError === "function"
+        ? config.onPrintError
+        : function printErr(message) {
+            emit("error", "godot-print-error", { message: String(message || "") });
+          },
+      setStatus: typeof startOptions.onProgress === "function"
+        ? function setStatus(status) {
+            emit("info", "godot-engine-status", { status: String(status || "") });
+          }
+        : undefined
+    };
+  }
+
+  function __jsbradgeInitGodotModule(module, moduleArg, config, startOptions) {
+    if (!module) {
+      throw new Error("Godot module is unavailable after factory initialization.");
+    }
+    var runtimeConfig = createRuntimeConfig(moduleArg, config, startOptions);
+    if (typeof module.initConfig !== "function") {
+      throw new Error("Godot module does not expose initConfig().");
+    }
+    module.initConfig(runtimeConfig);
+    emit("info", "godot-engine-compat-config-initialized", {
+      canvasId: runtimeConfig.canvas && runtimeConfig.canvas.id ? String(runtimeConfig.canvas.id) : "",
+      canvasResizePolicy: runtimeConfig.canvasResizePolicy,
+      focusCanvas: !!runtimeConfig.focusCanvas
+    });
+    var persistentPaths = Array.isArray(config.persistentPaths) ? config.persistentPaths.slice() : [];
+    if (typeof module.initFS !== "function") {
+      emit("warn", "godot-engine-compat-fs-init-skipped", {
+        reason: "missing-initFS",
+        persistentPaths: persistentPaths
+      });
+      return Promise.resolve(module);
+    }
+    return Promise.resolve(module.initFS(persistentPaths)).then(function onGodotFsInitialized() {
+      emit("info", "godot-engine-compat-fs-initialized", {
+        persistentPaths: persistentPaths
+      });
+      return module;
+    });
+  }
+
+  function createRuntimeConfig(moduleArg, config, startOptions) {
+    return {
+      canvas: moduleArg.canvas,
+      canvasResizePolicy: typeof config.canvasResizePolicy === "number" ? config.canvasResizePolicy : 2,
+      locale: config.locale || startOptions.locale || "en",
+      virtualKeyboard: !!config.virtualKeyboard,
+      persistentDrops: !!config.persistentDrops,
+      godotPoolSize: typeof config.godotPoolSize === "number" ? config.godotPoolSize : 4,
+      onExecute: typeof config.onExecute === "function" ? config.onExecute : null,
+      onExit: typeof config.onExit === "function" ? config.onExit : null,
+      focusCanvas: !!config.focusCanvas
+    };
+  }
+
+  function resolveGodotCanvas(config, startOptions) {
+    var gameGlobal = getGameGlobal();
+    var canvas =
+      config.canvas ||
+      startOptions.canvas ||
+      root.__jsbradgeGodotCanvas ||
+      (gameGlobal && gameGlobal.__jsbradgeGodotCanvas) ||
+      root.canvas ||
+      null;
+    if (!canvas && typeof root.__jsbradgeCreateCanvas === "function") {
+      canvas = root.__jsbradgeCreateCanvas("godot-canvas");
+    }
+    if (!canvas && gameGlobal && typeof gameGlobal.__jsbradgeCreateCanvas === "function") {
+      canvas = gameGlobal.__jsbradgeCreateCanvas("godot-canvas");
+    }
+    if (!canvas) {
+      emit("error", "godot-engine-compat-canvas-missing", {
+        rootCanvasFactory: typeof root.__jsbradgeCreateCanvas,
+        gameGlobalCanvasFactory: gameGlobal ? typeof gameGlobal.__jsbradgeCreateCanvas : "missing"
+      });
+      throw new Error("Godot canvas is unavailable for mini-game startup.");
+    }
+    if (!canvas.id) {
+      canvas.id = "godot-canvas";
+    }
+    if (!canvas.style) {
+      canvas.style = {};
+    }
+    if (typeof canvas.focus !== "function") {
+      canvas.focus = function focus() {};
+    }
+    if (typeof canvas.blur !== "function") {
+      canvas.blur = function blur() {};
+    }
+    root.__jsbradgeGodotCanvas = canvas;
+    if (gameGlobal) {
+      gameGlobal.__jsbradgeGodotCanvas = canvas;
+    }
+    return canvas;
+  }
+
+  function getGameGlobal() {
+    var platformGlobal = typeof GameGlobal !== "undefined" && GameGlobal && typeof GameGlobal === "object" ? GameGlobal : null;
+    if (platformGlobal) {
+      return platformGlobal;
+    }
+    return root.GameGlobal && typeof root.GameGlobal === "object" ? root.GameGlobal : null;
+  }
+
+  function createMainArgs(config) {
+    var args = Array.isArray(config.args) ? config.args.slice() : [];
+    var mainPack = normalizePackagePath(config.mainPack || "godot/index.pck");
+    if (mainPack && !args.some(function hasMainPackArg(value) { return String(value) === "--main-pack"; })) {
+      args.unshift(mainPack);
+      args.unshift("--main-pack");
+    }
+    return args;
+  }
+
+  function normalizeDynamicLibraries(config, executable) {
+    var libs = [executable + ".side.wasm"];
+    if (Array.isArray(config.dynamicLibraries)) {
+      libs = libs.concat(config.dynamicLibraries);
+    } else if (Array.isArray(config.gdextensionLibs)) {
+      libs = libs.concat(config.gdextensionLibs);
+    } else {
+      libs.push("jsbradge_runtime.wasm");
+    }
+    var baseDir = dirname(executable);
+    var seen = {};
+    return libs
+      .map(function normalizeLib(lib) {
+        var value = normalizePackagePath(lib);
+        if (!value) {
+          return "";
+        }
+        return value.indexOf("/") >= 0 ? value : joinPath(baseDir, value);
+      })
+      .filter(function keepUnique(value) {
+        if (!value || seen[value]) {
+          return false;
+        }
+        seen[value] = true;
+        return true;
+      });
+  }
+
+  function resolveGodotAssetPath(fileName, executable, config, prefix) {
+    var normalizedFile = normalizePackagePath(fileName);
+    var baseDir = dirname(executable);
+    if (/\\.wasm$/i.test(normalizedFile)) {
+      if (normalizedFile === "godot.web.template_release.wasm32.nothreads.dlink.wasm") {
+        return executable + ".wasm";
+      }
+      if (normalizedFile.indexOf("/") < 0) {
+        return joinPath(baseDir, normalizedFile);
+      }
+    }
+    if (/\\.pck$/i.test(normalizedFile)) {
+      return normalizePackagePath(config.mainPack || joinPath(baseDir, normalizedFile));
+    }
+    if (normalizedFile.indexOf("/") >= 0) {
+      return normalizedFile;
+    }
+    return normalizePackagePath(String(prefix || "")) + normalizedFile;
+  }
+
+  function emit(level, source, detail) {
+    try {
+      if (typeof root.__jsbradgeEmitRuntimeLog === "function") {
+        root.__jsbradgeEmitRuntimeLog(level, source, detail || {});
+      }
+    } catch (error) {
+      // Runtime diagnostics must stay best-effort.
+    }
+  }
+}
+__jsbradgeInstallGodotEngineCompat(typeof globalThis !== "undefined" ? globalThis : this, typeof Godot === "function" ? Godot : null);
+
+function __jsbradgePreloadGodotMainPack(module, config, options) {
+  var root = typeof globalThis !== "undefined" ? globalThis : this;
+  var mainPack = normalizePackagePath(config && config.mainPack ? config.mainPack : "godot/index.pck");
+  if (!mainPack) {
+    return Promise.resolve(module);
+  }
+  return fetch(mainPack)
+    .then(function readMainPack(response) {
+      if (!response || response.ok === false) {
+        throw new Error("Failed to fetch Godot main pack: " + mainPack);
+      }
+      return response.arrayBuffer();
+    })
+    .then(function createMainPackFile(buffer) {
+      var bytes = new Uint8Array(buffer);
+      var fsPath = "/" + mainPack.replace(/^\\/+/, "");
+      createFsDataFile(module, fsPath, bytes);
+      if (options && typeof options.onProgress === "function") {
+        options.onProgress(bytes.byteLength, bytes.byteLength);
+      }
+      emit(root, "info", "godot-main-pack-preloaded", {
+        path: mainPack,
+        fsPath: fsPath,
+        bytes: bytes.byteLength
+      });
+      return module;
+    });
+
+  function emit(root, level, source, detail) {
+    try {
+      if (root && typeof root.__jsbradgeEmitRuntimeLog === "function") {
+        root.__jsbradgeEmitRuntimeLog(level, source, detail || {});
+      }
+    } catch (error) {
+      // Runtime diagnostics must stay best-effort.
+    }
+  }
+}
+
+function createFsDataFile(module, fsPath, bytes) {
+  if (!module || !module.FS || typeof module.FS_createDataFile !== "function") {
+    throw new Error("Godot module filesystem API is unavailable.");
+  }
+  var parent = dirname(fsPath);
+  var name = basename(fsPath);
+  ensureFsDirectory(module.FS, parent);
+  try {
+    module.FS.unlink(fsPath);
+  } catch (error) {
+    // The file may not exist on first startup.
+  }
+  module.FS_createDataFile(parent, name, bytes, true, true, true);
+}
+
+function ensureFsDirectory(FS, dir) {
+  var normalized = normalizePackagePath(dir);
+  if (!normalized || normalized === "/") {
+    return;
+  }
+  var parts = normalized.replace(/^\\/+/, "").split("/").filter(Boolean);
+  var current = "";
+  for (var index = 0; index < parts.length; index += 1) {
+    current += "/" + parts[index];
+    try {
+      FS.mkdir(current);
+    } catch (error) {
+      // Directory already exists or the runtime created it.
+    }
+  }
+}
+
+function normalizePackagePath(value) {
+  return String(value || "").replace(/\\\\/g, "/").replace(/^\\.\\//, "").replace(/\\/+/g, "/");
+}
+
+function dirname(value) {
+  var normalized = normalizePackagePath(value);
+  var index = normalized.lastIndexOf("/");
+  if (index <= 0) {
+    return index === 0 ? "/" : "";
+  }
+  return normalized.slice(0, index);
+}
+
+function basename(value) {
+  var normalized = normalizePackagePath(value);
+  var index = normalized.lastIndexOf("/");
+  return index >= 0 ? normalized.slice(index + 1) : normalized;
+}
+
+function joinPath(left, right) {
+  var normalizedLeft = normalizePackagePath(left).replace(/\\/+$/, "");
+  var normalizedRight = normalizePackagePath(right).replace(/^\\/+/, "");
+  return normalizedLeft ? normalizedLeft + "/" + normalizedRight : normalizedRight;
+}`;
 }
 
 function patchGodotEmscriptenStreamingProbe(source) {
@@ -1082,6 +1586,10 @@ function createGodotWebAssemblyPatch() {
     copyProperty(source, bridge, "Memory");
     copyProperty(source, bridge, "Table");
     copyProperty(source, bridge, "Global");
+    copyProperty(source, bridge, "Tag");
+    copyProperty(source, bridge, "Exception");
+    copyProperty(source, bridge, "Suspending");
+    copyProperty(source, bridge, "Function");
     copyProperty(source, bridge, "CompileError");
     copyProperty(source, bridge, "LinkError");
     copyProperty(source, bridge, "RuntimeError");
@@ -1263,6 +1771,8 @@ function inspectPatchedGodotRuntime(source) {
     hasPwaDisablePatch: text.includes("__jsbradgeGodotPwaDisabled"),
     hasWebGLContextCreationPatch: text.includes("__jsbradgeCreateGodotWebGLContext"),
     hasCanvasTargetResolverPatch: text.includes("__jsbradgeResolveGodotCanvasTarget"),
+    hasEngineCompatPatch: text.includes("__jsbradgeInstallGodotEngineCompat"),
+    hasMainPackPreloadPatch: text.includes("__jsbradgePreloadGodotMainPack"),
     hasWechatUserAgentPatch: text.includes("Chrome/120.0.0.0"),
     hasPreloaderStreamErrorPatch,
     hasLegacyPreloaderStream,
@@ -1307,6 +1817,10 @@ function validateGodotWebMiniGameTemplate(options) {
       instantiatePatch: inspection.hasWasmInstantiationPatch,
       userAgentPatch: inspection.hasWechatUserAgentPatch,
     },
+    runtimeApi: {
+      engineCompatPatch: inspection.hasEngineCompatPatch,
+      mainPackPreloadPatch: inspection.hasMainPackPreloadPatch,
+    },
     preloader: {
       streamErrorPatchRequired: inspection.preloaderStreamErrorPatchRequired,
       streamErrorPatch: inspection.hasPreloaderStreamErrorPatch,
@@ -1333,6 +1847,8 @@ function createMissingTemplatePatches(inspection) {
     ["directScreenCanvasPatch", inspection.hasDirectScreenCanvasPatch],
     ["webglContextCreationPatch", inspection.hasWebGLContextCreationPatch],
     ["canvasTargetResolverPatch", inspection.hasCanvasTargetResolverPatch],
+    ["engineCompatPatch", inspection.hasEngineCompatPatch],
+    ["mainPackPreloadPatch", inspection.hasMainPackPreloadPatch],
     ["fetchAbortPatch", inspection.hasFetchAbortPatch],
     ["displayAlertPatch", inspection.hasDisplayAlertPatch],
     ["pwaDisablePatch", inspection.hasPwaDisablePatch],

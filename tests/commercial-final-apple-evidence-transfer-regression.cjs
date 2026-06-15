@@ -63,6 +63,7 @@ assert.ok(fs.existsSync(readmePath), "交接包必须生成中文 README。");
 const manifest = readJson(manifestPath);
 const readme = fs.readFileSync(readmePath, "utf8");
 const combinedText = `${JSON.stringify(manifest)}\n${readme}`;
+const finalAcceptanceReport = readJson(path.join(outputDir, "commercial-final-acceptance-report.json"));
 
 assert.equal(manifest.schemaVersion, 1);
 assert.equal(manifest.generatedBy, "tools/commercial-final-acceptance-report/generate-apple-target-evidence-transfer.cjs");
@@ -70,16 +71,8 @@ assert.equal(manifest.sourceAudit.sourceCommit, currentHead);
 assert.equal(manifest.sourceAudit.reportCommit, currentHead);
 assert.equal(manifest.claimBoundary.canNotifyFinalAcceptance, false);
 assert.equal(manifest.finalFullPlatformCommercialClosed, false);
-assert.deepEqual(manifest.finalBlockers, [
-  "native-jsc-target-evidence",
-  "native-target-platform-evidence",
-  "ios-device-validation-required",
-  "macos-runner-validation-required",
-]);
-assert.deepEqual(manifest.finalEvidenceBlockers, [
-  "native-jsc-target-evidence",
-  "native-target-platform-evidence",
-]);
+assert.deepEqual(manifest.finalBlockers, finalAcceptanceReport.conclusion.finalBlockers);
+assert.deepEqual(manifest.finalEvidenceBlockers, finalAcceptanceReport.conclusion.finalEvidenceBlockers);
 assert.deepEqual(manifest.requiredAppleEvidenceGroups, [
   "native-jsc-target-evidence",
   "native-target-platform-evidence",

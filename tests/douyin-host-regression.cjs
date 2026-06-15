@@ -53,6 +53,8 @@ assert.equal(typeof sandbox.ReadableStream, "function");
 assert.equal(typeof sandbox.__jsbradgeDouyinAdapterSnapshot, "object");
 assert.equal(sandbox.__jsbradgeDouyinAdapterSnapshot.platform, "douyin");
 assert.equal(sandbox.__jsbradgeDouyinAdapterSnapshot.hasFetch, true);
+assert.equal(typeof sandbox.GameGlobal.__jsbradgeCreateCanvas, "function");
+assert.deepEqual(sandbox.GameGlobal.__jsbradgeDouyinAdapterSnapshot, sandbox.__jsbradgeDouyinAdapterSnapshot);
 assert.equal(sandbox.document.querySelector("#"), null);
 assert.deepEqual(Array.from(sandbox.document.querySelectorAll("#")), []);
 assert.equal(sandbox.document.getElementById(""), null);
@@ -77,6 +79,34 @@ const response = await sandbox.fetch("godot/index.pck");
 assert.equal(response.__jsbradgeMiniResponse, true);
 assert.equal(response.status, 200);
 assert.deepEqual(Array.from(new Uint8Array(await response.arrayBuffer())), Array.from(packageBytes));
+
+const nativeFetchCalls = [];
+const devtoolsSandbox = {
+  console,
+  setTimeout,
+  clearTimeout,
+  tt: ttMock.createTtMock(),
+  GameGlobal: {},
+  fetch(url) {
+    nativeFetchCalls.push(String(url));
+    return Promise.resolve({
+      ok: false,
+      status: 404,
+      url: String(url),
+      arrayBuffer: () => Promise.resolve(new Uint8Array([9, 9, 9]).buffer),
+    });
+  },
+};
+devtoolsSandbox.globalThis = devtoolsSandbox;
+vm.runInNewContext(fs.readFileSync(path.join(hostDir, "douyin-godot-adapter.js"), "utf8"), devtoolsSandbox);
+const devtoolsFsManager = devtoolsSandbox.tt.getFileSystemManager();
+const sideModuleBytes = new Uint8Array([5, 6, 7, 8]);
+devtoolsFsManager.writeFileSync("godot/index.side.wasm", sideModuleBytes.buffer);
+const sideModuleResponse = await devtoolsSandbox.fetch("godot/index.side.wasm");
+assert.equal(sideModuleResponse.__jsbradgeMiniResponse, true);
+assert.equal(sideModuleResponse.status, 200);
+assert.deepEqual(Array.from(new Uint8Array(await sideModuleResponse.arrayBuffer())), Array.from(sideModuleBytes));
+assert.deepEqual(nativeFetchCalls, []);
 
 const fallbackSandbox = { console, setTimeout, clearTimeout, GameGlobal: {} };
 fallbackSandbox.globalThis = fallbackSandbox;

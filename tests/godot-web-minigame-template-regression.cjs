@@ -26,6 +26,8 @@ const runtimeSource = [
   "function __jsbradgeSanitizeGodotWebGLContextAttributes(){}",
   "function __jsbradgeCreateGodotWebGLContext(){}",
   "function __jsbradgeResolveGodotCanvasTarget(){}",
+  "function __jsbradgeInstallGodotEngineCompat(){}",
+  "function __jsbradgePreloadGodotMainPack(){}",
   "Chrome/120.0.0.0",
   "godot-webgl-direct-screen-canvas",
 ].join("\n");
@@ -46,6 +48,8 @@ assert.strictEqual(inspection.hasDisplayAlertPatch, true);
 assert.strictEqual(inspection.hasPwaDisablePatch, true);
 assert.strictEqual(inspection.hasWebGLContextCreationPatch, true);
 assert.strictEqual(inspection.hasCanvasTargetResolverPatch, true);
+assert.strictEqual(inspection.hasEngineCompatPatch, true);
+assert.strictEqual(inspection.hasMainPackPreloadPatch, true);
 assert.strictEqual(inspection.hasWechatUserAgentPatch, true);
 assert.match(runtimeSource, /__jsbradgeGodotRenderDiag/);
 const diagnosticPatchSource = fs.readFileSync(
@@ -53,6 +57,18 @@ const diagnosticPatchSource = fs.readFileSync(
   "utf8",
 );
 assert.match(diagnosticPatchSource, /__jsbradgeCollectWebGLCapabilities/);
+assert.match(diagnosticPatchSource, /copyProperty\(source, bridge, "Tag"\)/);
+assert.match(diagnosticPatchSource, /copyProperty\(source, bridge, "Exception"\)/);
+assert.match(diagnosticPatchSource, /__jsbradgeInstallGodotWasmEhTags/);
+assert.match(diagnosticPatchSource, /__jsbradgeInstallGodotDlinkAbiAliases/);
+assert.match(diagnosticPatchSource, /__jsbradgeAliasGodotLoadedDylib/);
+assert.match(diagnosticPatchSource, /__jsbradgeInitGodotModule\(module, moduleArg, config, startOptions\)/);
+assert.match(diagnosticPatchSource, /module\.initConfig\(runtimeConfig\)/);
+assert.match(diagnosticPatchSource, /module\.initFS\(persistentPaths\)/);
+assert.match(diagnosticPatchSource, /resolveGodotCanvas\(config, startOptions\)/);
+assert.match(diagnosticPatchSource, /gameGlobal\.__jsbradgeGodotCanvas/);
+assert.match(diagnosticPatchSource, /new WebAssembly\.Tag\(\{ parameters: \["i32"\], results: \[\] \}\)/);
+assert.match(diagnosticPatchSource, /wasmImports\.__wasm_longjmp = mainExports\.emscripten_longjmp/);
 assert.match(diagnosticPatchSource, /MAX_FRAGMENT_UNIFORM_VECTORS/);
 assert.match(diagnosticPatchSource, /MAX_VERTEX_UNIFORM_VECTORS/);
 assert.match(diagnosticPatchSource, /MAX_TEXTURE_IMAGE_UNITS/);
@@ -62,6 +78,11 @@ assert.match(diagnosticPatchSource, /godot-webgl-shader-compile-failed/);
 assert.match(diagnosticPatchSource, /godot-webgl-program-link-failed/);
 assert.match(diagnosticPatchSource, /__jsbradgeExtractShaderSourceSnippets/);
 assert.match(diagnosticPatchSource, /__jsbradgePatchGodotMiniGameShaderSource/);
+assert.match(
+  diagnosticPatchSource,
+  /executable \+ "\.side\.wasm"/,
+  "EngineCompat must load Godot's official dlink side module before JsBradge GDExtension side modules.",
+);
 
 const webRuntimePath = path.join(process.cwd(), "godot-js-bridge-demo/build/web/index.js");
 if (fs.existsSync(webRuntimePath)) {
@@ -79,6 +100,36 @@ if (fs.existsSync(webRuntimePath)) {
   assert.match(patchedWebRuntime, /__jsbradgeSanitizeGodotWebGLContextAttributes\(contextAttributes\)/);
   assert.match(patchedWebRuntime, /__jsbradgeCreateGodotWebGLContext\(GL,canvas,contextAttributes\)/);
   assert.match(patchedWebRuntime, /__jsbradgeResolveGodotCanvasTarget\(target,maybeCStringToJsString,specialHTMLTargets\)/);
+  assert.match(patchedWebRuntime, /__jsbradgeInstallGodotEngineCompat/);
+  assert.match(patchedWebRuntime, /__jsbradgePreloadGodotMainPack/);
+  assert.match(patchedWebRuntime, /copyProperty\(source, bridge, "Tag"\)/);
+  assert.match(patchedWebRuntime, /copyProperty\(source, bridge, "Exception"\)/);
+  assert.match(patchedWebRuntime, /__jsbradgeInstallGodotWasmEhTags\(wasmImports\);LDSO\.init\(\);loadDylibs\(\)/);
+  assert.match(patchedWebRuntime, /__jsbradgeInstallGodotDlinkAbiAliases\(wasmImports,origExports\);updateGOT\(origExports\)/);
+  assert.match(patchedWebRuntime, /__jsbradgeInitGodotModule\(module, moduleArg, config, startOptions\)/);
+  assert.match(patchedWebRuntime, /module\.initConfig\(runtimeConfig\)/);
+  assert.match(patchedWebRuntime, /module\.initFS\(persistentPaths\)/);
+  assert.match(patchedWebRuntime, /resolveGodotCanvas\(config, startOptions\)/);
+  assert.match(patchedWebRuntime, /gameGlobal\.__jsbradgeGodotCanvas/);
+  assert.match(patchedWebRuntime, /new WebAssembly\.Tag\(\{ parameters: \["i32"\], results: \[\] \}\)/);
+  assert.match(patchedWebRuntime, /wasmImports\.__wasm_longjmp = mainExports\.emscripten_longjmp/);
+  assert.match(patchedWebRuntime, /godot-dlink-abi-alias-installed/);
+  assert.match(patchedWebRuntime, /__jsbradgeAliasGodotLoadedDylib\(LDSO,lib\)/);
+  assert.match(patchedWebRuntime, /godot-dylib-name-alias-installed/);
+  assert.match(patchedWebRuntime, /godot-dylib-load-started/);
+  assert.match(patchedWebRuntime, /godot-dylib-load-passed/);
+  assert.match(patchedWebRuntime, /godot-dylib-load-failed/);
+  assert.match(patchedWebRuntime, /finally\{removeRunDependency\("loadDylibs"\)\}/);
+  assert.match(patchedWebRuntime, /executable \+ "\.side\.wasm"/);
+  assert.match(patchedWebRuntime, /root\.Engine = GodotEngineCompat/);
+  const patchedWebInspection = inspectPatchedGodotRuntime(patchedWebRuntime);
+  assert.strictEqual(patchedWebInspection.preloaderStreamErrorPatchRequired, false);
+  assert.strictEqual(patchedWebInspection.hasPreloaderStreamErrorPatch, true);
+  assert.match(patchedWebRuntime, /__jsbradgeReportGodotPreloaderStreamError\(error\)/);
+  assert.doesNotMatch(
+    patchedWebRuntime,
+    /onloadprogress\(reader, controller\)\.then\(function \(\) \{\s*controller\.close\(\);\s*\}\);/m,
+  );
 }
 
 const sceneShaderSource = [
@@ -133,6 +184,8 @@ assert.strictEqual(report.renderer.shaderSourceProfilePatch, true);
 assert.strictEqual(report.renderer.shaderCompileDiagnosticsPatch, true);
 assert.strictEqual(report.renderer.programLinkDiagnosticsPatch, true);
 assert.strictEqual(report.renderer.directScreenCanvasPatch, true);
+assert.strictEqual(report.runtimeApi.engineCompatPatch, true);
+assert.strictEqual(report.runtimeApi.mainPackPreloadPatch, true);
 assert.strictEqual(report.preloader.streamErrorPatchRequired, false);
 assert.strictEqual(report.preloader.streamErrorPatch, false);
 

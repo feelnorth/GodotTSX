@@ -14,6 +14,7 @@ extension_api.json
 godot-js-bridge-demo/extension_api.json
 native/jsbradge_runtime/godot-cpp/
 native/jsbradge_runtime/.sconsign.dblite
+native/jsbradge_runtime/**/*.o
 native/jsbradge_runtime/**/*.os
 native/jsbradge_runtime/**/*.obj
 godot-js-bridge-demo/addons/jsbradge_runtime/bin/ios/

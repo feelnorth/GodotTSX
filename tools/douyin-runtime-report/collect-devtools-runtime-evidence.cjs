@@ -7,6 +7,7 @@ const fs = require("node:fs");
 const http = require("node:http");
 const https = require("node:https");
 const path = require("node:path");
+const { analyzeScreenshot } = require("../../tests/check-wechat-devtools-console-screenshot.cjs");
 
 const root = path.resolve(__dirname, "..", "..");
 const defaultProjectDir = path.join(root, "godot-js-bridge-demo", "build", "douyingame");
@@ -31,6 +32,7 @@ async function main() {
     : "";
   const timeoutMs = positiveNumber(args["timeout-ms"], 30000);
   const requireFinal = Boolean(args["check-final"]);
+  const reloadRuntime = Boolean(args.reload);
 
   assertProjectReady(projectDir, manifestPath);
   if (!args["skip-open"]) {
@@ -51,10 +53,19 @@ async function main() {
     target,
     timeoutMs,
     requirePapiSmoke: requireFinal,
+    reloadRuntime,
   });
 
   fs.mkdirSync(path.dirname(consoleOutputPath), { recursive: true });
   fs.writeFileSync(consoleOutputPath, `${consoleLines.join("\n")}\n`, "utf8");
+  if (consoleScreenshotPath) {
+    await captureRuntimeScreenshotReportWithRetry({
+      port,
+      projectDir,
+      reportPath: consoleScreenshotPath,
+      timeoutMs,
+    });
+  }
 
   importRuntimeEvidence({
     consoleOutputPath,
@@ -210,13 +221,16 @@ function scoreTarget(target, normalizedProject) {
     target.description,
   ].filter(Boolean).join(" "));
   let score = 0;
+  if (/openapplicationtype["':=\s]+microgame/i.test(haystack)) score += 120;
+  if (/miniapp\s+webview/i.test(haystack)) score += 100;
   if (/microgame|miniapp-page|simulator-page|workbench/i.test(haystack)) score += 10;
   if (normalizedProject && haystack.includes(normalizedProject)) score += 20;
+  if (/workbench/i.test(haystack)) score -= 60;
   if (/front-page|#\/projects/i.test(haystack)) score -= 30;
   return score;
 }
 
-async function collectJsBradgeConsoleLines({ target, timeoutMs, requirePapiSmoke }) {
+async function collectJsBradgeConsoleLines({ target, timeoutMs, requirePapiSmoke, reloadRuntime }) {
   const webSocket = await openWebSocket(target.webSocketDebuggerUrl);
   const pending = new Map();
   const lines = [];
@@ -246,6 +260,12 @@ async function collectJsBradgeConsoleLines({ target, timeoutMs, requirePapiSmoke
     await sendCdpCommand("Runtime.enable");
     await sendCdpCommand("Log.enable");
     await sendCdpCommand("Page.enable").catch(() => null);
+    if (reloadRuntime) {
+      await sendCdpCommand("Page.addScriptToEvaluateOnNewDocument", {
+        source: createRuntimeEvidenceInjectionScript(),
+      });
+      await sendCdpCommand("Page.reload", { ignoreCache: true });
+    }
 
     const startedAt = Date.now();
     while (Date.now() - startedAt < timeoutMs) {
@@ -284,6 +304,133 @@ async function collectJsBradgeConsoleLines({ target, timeoutMs, requirePapiSmoke
   }
 }
 
+async function captureRuntimeScreenshotReportWithRetry({ port, projectDir, reportPath, timeoutMs }) {
+  const deadline = Date.now() + Math.min(Math.max(Number(timeoutMs || 0), 10000), 30000);
+  let attempt = 0;
+  let lastError = null;
+  while (Date.now() < deadline) {
+    attempt += 1;
+    try {
+      const target = await waitForRuntimeTarget({
+        port,
+        projectDir,
+        timeoutMs,
+      });
+      await delay(Math.min(400 * attempt, 1500));
+      await captureRuntimeScreenshotReport({
+        target,
+        reportPath,
+        timeoutMs,
+      });
+      return;
+    } catch (error) {
+      lastError = error;
+      await delay(Math.min(700 * attempt, 2500));
+    }
+  }
+  throw lastError || new Error("Failed to capture Douyin runtime screenshot.");
+}
+
+async function captureRuntimeScreenshotReport({ target, reportPath, timeoutMs }) {
+  const webSocket = await openWebSocket(target.webSocketDebuggerUrl);
+  const pending = new Map();
+  let nextId = 1;
+  let closed = false;
+  try {
+    webSocket.addEventListener("message", event => {
+      const message = JSON.parse(String(event.data));
+      if (message.id && pending.has(message.id)) {
+        pending.get(message.id).resolve(message);
+        pending.delete(message.id);
+      }
+    });
+    webSocket.addEventListener("close", () => {
+      rejectPendingCdpCommands(new Error("CDP websocket closed while capturing Douyin screenshot."));
+    });
+    webSocket.addEventListener("error", event => {
+      rejectPendingCdpCommands(new Error(`CDP websocket error while capturing Douyin screenshot: ${event.message || "unknown error"}`));
+    });
+    await sendCdpCommand("Page.enable").catch(() => null);
+    const response = await sendCdpCommand("Page.captureScreenshot", {
+      format: "png",
+      fromSurface: true,
+      captureBeyondViewport: false,
+    });
+    const data = response && response.result && typeof response.result.data === "string"
+      ? response.result.data
+      : "";
+    assert.ok(data, "Douyin CDP Page.captureScreenshot did not return PNG data.");
+    const pngPath = resolveScreenshotPngPath(reportPath);
+    fs.mkdirSync(path.dirname(pngPath), { recursive: true });
+    fs.writeFileSync(pngPath, Buffer.from(data, "base64"));
+    const report = analyzeScreenshot(pngPath, {
+      visualMode: "godot-basketball-commercial",
+      requireDevToolsWindow: false,
+    });
+    fs.mkdirSync(path.dirname(reportPath), { recursive: true });
+    fs.writeFileSync(
+      reportPath,
+      `${JSON.stringify({
+        status: report.status,
+        source: "douyin-cdp-page-capture-screenshot",
+        report,
+      }, null, 2)}\n`,
+      "utf8",
+    );
+    if (report.status !== "passed" || report.godotBasketballScenePresent !== true) {
+      throw new Error(
+        `Douyin screenshot diagnostic did not capture the commercial basketball scene: status=${report.status}, basketball=${report.godotBasketballScenePresent}.`,
+      );
+    }
+  } finally {
+    closed = true;
+    try {
+      webSocket.close();
+    } catch {
+      // ignore close errors
+    }
+  }
+
+  function sendCdpCommand(method, params = {}) {
+    if (closed) {
+      return Promise.reject(new Error("CDP websocket is already closed."));
+    }
+    const id = nextId++;
+    webSocket.send(JSON.stringify({ id, method, params }));
+    const commandTimeoutMs = Math.min(Math.max(Number(timeoutMs || 0), 5000), 15000);
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        pending.delete(id);
+        reject(new Error(`Timed out waiting for CDP ${method} response after ${commandTimeoutMs} ms.`));
+      }, commandTimeoutMs);
+      pending.set(id, {
+        resolve: message => {
+          clearTimeout(timer);
+          resolve(message);
+        },
+        reject: error => {
+          clearTimeout(timer);
+          reject(error);
+        },
+      });
+    });
+  }
+
+  function rejectPendingCdpCommands(error) {
+    for (const [id, command] of pending.entries()) {
+      pending.delete(id);
+      command.reject(error);
+    }
+  }
+}
+
+function resolveScreenshotPngPath(reportPath) {
+  if (/\.json$/i.test(reportPath)) {
+    return reportPath.replace(/\.json$/i, ".png");
+  }
+  return `${reportPath}.png`;
+}
+
 function extractConsoleLines(message) {
   if (message.method === "Runtime.consoleAPICalled") {
     const args = Array.isArray(message.params && message.params.args) ? message.params.args : [];
@@ -299,6 +446,15 @@ function extractConsoleLines(message) {
     return typeof text === "string" ? [text] : [];
   }
   return [];
+}
+
+function createRuntimeEvidenceInjectionScript() {
+  return `(() => {
+  const root = typeof globalThis !== "undefined" ? globalThis : this;
+  root.__jsbradgeRuntimeLogSession = root.__jsbradgeRuntimeLogSession || "douyin-cdp-evidence";
+  root.__jsbradgeDebugRuntimeLogs = true;
+  root.__jsbradgeForcePapiSmoke = true;
+})();`;
 }
 
 function openWebSocket(url) {

@@ -100,15 +100,30 @@ func get_state_snapshot() -> Dictionary:
 
 
 func _register_web_dispatcher() -> void:
-	var window = _get_web_global()
-	if window == null:
+	var window = JavaScriptBridge.get_interface("window")
+	var global_this = JavaScriptBridge.get_interface("globalThis")
+	var game_global = JavaScriptBridge.get_interface("GameGlobal")
+	if window == null and global_this == null and game_global == null:
 		print("[JsBradge] WebPapiDispatcher.web_dispatcher_skipped_non_web")
 		return
 	_web_dispatch_callback = JavaScriptBridge.create_callback(Callable(self, "_on_web_dispatch_json"))
-	window["__jsbradgeDispatchJson"] = _web_dispatch_callback
-	window["__jsbradgeGodotPapiDispatchReady"] = true
-	window["__jsbradgeGodotPapiDispatcherBackend"] = dispatcher_backend
-	print("[JsBradge] WebPapiDispatcher.web_wasm_cpp_dispatcher_registered")
+	var registered_roots: Array[String] = []
+	if window != null:
+		window["__jsbradgeDispatchJson"] = _web_dispatch_callback
+		window["__jsbradgeGodotPapiDispatchReady"] = true
+		window["__jsbradgeGodotPapiDispatcherBackend"] = dispatcher_backend
+		registered_roots.append("window")
+	if global_this != null:
+		global_this["__jsbradgeDispatchJson"] = _web_dispatch_callback
+		global_this["__jsbradgeGodotPapiDispatchReady"] = true
+		global_this["__jsbradgeGodotPapiDispatcherBackend"] = dispatcher_backend
+		registered_roots.append("globalThis")
+	if game_global != null:
+		game_global["__jsbradgeDispatchJson"] = _web_dispatch_callback
+		game_global["__jsbradgeGodotPapiDispatchReady"] = true
+		game_global["__jsbradgeGodotPapiDispatcherBackend"] = dispatcher_backend
+		registered_roots.append("GameGlobal")
+	print("[JsBradge] WebPapiDispatcher.web_wasm_cpp_dispatcher_registered roots=%s" % ",".join(registered_roots))
 
 
 func _on_web_dispatch_json(args: Array) -> String:

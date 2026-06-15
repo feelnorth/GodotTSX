@@ -44,13 +44,16 @@ assert.ok(fs.existsSync(reportMarkdownPath), "blocker diagnostics Markdown must 
 const report = readJsonFrom(reportJsonPath);
 const markdown = fs.readFileSync(reportMarkdownPath, "utf8");
 const reportText = `${JSON.stringify(report)}\n${markdown}`;
+const finalAcceptanceReport = readJson(".generated-checks/commercial-final-acceptance/commercial-final-acceptance-report.json");
+const webWasmPapiRuntimeEvidenceClosed =
+  finalAcceptanceReport.computedFinalClosureReadiness?.gates?.webWasmPapiRuntimeEvidence?.closed === true;
 assert.doesNotMatch(reportText, createVisibleMojibakePattern(), "阻断诊断必须保持可读中文，不能包含可见乱码。");
 assert.equal(report.schemaVersion, 1);
 assert.equal(report.generatedBy, "tools/commercial-final-acceptance-report/generate-final-blocker-diagnostics.cjs");
 assert.equal(report.finalFullPlatformCommercialClosed, false);
 assert.equal(report.canNotifyFinalAcceptance, false);
 assert.deepEqual(report.blockerIds, [
-  "web-wasm-papi-runtime-evidence",
+  ...(webWasmPapiRuntimeEvidenceClosed ? [] : ["web-wasm-papi-runtime-evidence"]),
   "native-v8-target-evidence",
   "native-jsc-target-evidence",
   "native-target-platform-evidence",
@@ -114,6 +117,7 @@ if (v8Blocker.androidDeviceDiagnostics.reason === "android_v8_target_requires_re
   assert.equal(v8Blocker.androidDeviceDiagnostics.deviceAbi.nativeBridge, "libnb.so");
 }
 
+if (!webWasmPapiRuntimeEvidenceClosed) {
 assertBlocker(report, "web-wasm-papi-runtime-evidence", [
   "小游戏 runtime 热路径样本",
   "papi-smoke-passed",
@@ -127,13 +131,18 @@ assertBlocker(report, "web-wasm-papi-runtime-evidence", [
   "npm run test:douyin-renderer-runtime-evidence-final",
   "npm run test:web-wasm-papi-performance-report",
 ]);
+}
 
 assert.match(markdown, /# 最终商业级阻断诊断/);
 assert.match(markdown, /不能通知最终验收/);
 assert.doesNotMatch(markdown, /native-runtime-backend-dependencies/);
+if (!webWasmPapiRuntimeEvidenceClosed) {
 assert.match(markdown, /web-wasm-papi-runtime-evidence/);
 assert.match(markdown, /papi-smoke-passed/);
 assert.match(markdown, /dispatcherBackend=web-wasm-cpp/);
+} else {
+  assert.doesNotMatch(markdown, /web-wasm-papi-runtime-evidence/);
+}
 assert.match(markdown, /native-v8-target-evidence/);
 assert.match(markdown, /ro\.product\.cpu\.abi/);
 assert.match(markdown, /ro\.dalvik\.vm\.native\.bridge/);

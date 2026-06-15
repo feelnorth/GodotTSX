@@ -101,7 +101,7 @@ withGodotProjectLock(projectPath, () => {
       return;
     }
 
-    for (const filename of ["index.html", "index.js", "index.wasm", "index.pck"]) {
+    for (const filename of ["index.html", "index.js", "index.wasm", "index.side.wasm", "index.pck"]) {
       const filePath = path.join(buildDir, filename);
       if (!fs.existsSync(filePath)) {
         console.error(`缺少导出文件：${filePath}`);
