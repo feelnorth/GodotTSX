@@ -12,6 +12,9 @@ const root = path.resolve(__dirname, "..");
 const packageJson = readJson("package.json");
 const generator = path.join(root, "tools", "commercial-final-acceptance-report", "generate-android-v8-target-evidence-runner.cjs");
 const runbookPath = path.join(root, "docs", "project", "commercial-final-evidence-runbook.md");
+const defaultRunnerJsonPath = path.join(root, ".generated-checks", "commercial-final-acceptance", "android-v8-target-evidence-runner.json");
+const defaultRunnerMarkdownPath = path.join(root, ".generated-checks", "commercial-final-acceptance", "android-v8-target-evidence-runner.md");
+const defaultRunnerPowerShellPath = path.join(root, ".generated-checks", "commercial-final-acceptance", "android-v8-target-evidence-runner.ps1");
 const currentHead = gitHead();
 const outputDir = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-android-v8-target-runner-"));
 const mojibakePattern = createVisibleMojibakePattern();
@@ -142,6 +145,13 @@ assert.match(combined, /dispatcherBackend=native-cpp/);
 assert.match(combined, /PAPI dispatch smoke/);
 assert.match(combined, /papi\.node\.get/);
 assert.match(combined, /papiDispatchSmoke\.result=ok/);
+
+const defaultModel = readJson(defaultRunnerJsonPath);
+const defaultMarkdown = fs.readFileSync(defaultRunnerMarkdownPath, "utf8");
+const defaultPowerShell = fs.readFileSync(defaultRunnerPowerShellPath, "utf8");
+assert.equal(defaultModel.sourceAudit.sourceCommit, currentHead, "默认 Android V8 目标证据执行器必须绑定当前 HEAD。");
+assert.match(defaultMarkdown, new RegExp(escapeRegExp(`JSBRADGE_RUNNER_SOURCE_COMMIT='${currentHead}'`)));
+assert.match(defaultPowerShell, new RegExp(escapeRegExp(`$env:JSBRADGE_RUNNER_SOURCE_COMMIT='${currentHead}'`)));
 
 assert.doesNotMatch(combined, mojibakePattern, "Android V8 目标证据执行器必须保持中文可读，不能包含乱码。");
 assert.doesNotMatch(combined, /MVP|demo 性质|可以最终验收|finalFullPlatformCommercialClosed=true/i);

@@ -10,10 +10,12 @@ const root = path.resolve(__dirname, "..");
 const generator = path.join(root, "tools", "commercial-final-acceptance-report", "generate-commercial-final-acceptance-report.cjs");
 const blockerDiagnosticsGenerator = path.join(root, "tools", "commercial-final-acceptance-report", "generate-final-blocker-diagnostics.cjs");
 const handoffGenerator = path.join(root, "tools", "commercial-final-acceptance-report", "generate-final-evidence-handoff.cjs");
+const androidV8TargetRunnerGenerator = path.join(root, "tools", "commercial-final-acceptance-report", "generate-android-v8-target-evidence-runner.cjs");
 const appleTargetRunnerGenerator = path.join(root, "tools", "commercial-final-acceptance-report", "generate-apple-target-evidence-runner.cjs");
 const reportJsonPath = path.join(root, ".generated-checks", "commercial-final-acceptance", "commercial-final-acceptance-report.json");
 const blockerDiagnosticsJsonPath = path.join(root, ".generated-checks", "commercial-final-acceptance", "commercial-final-blocker-diagnostics.json");
 const handoffJsonPath = path.join(root, ".generated-checks", "commercial-final-acceptance", "final-evidence-handoff.json");
+const androidV8TargetRunnerJsonPath = path.join(root, ".generated-checks", "commercial-final-acceptance", "android-v8-target-evidence-runner.json");
 const appleTargetRunnerJsonPath = path.join(root, ".generated-checks", "commercial-final-acceptance", "apple-target-evidence-runner.json");
 
 const preStatus = git(["status", "--short"]);
@@ -88,6 +90,18 @@ assert.equal(handoff.git.commit, head, "commercial_final_evidence_handoff_commit
 assert.equal(handoff.git.workingTreeClean, true, "commercial_final_evidence_handoff_must_be_clean");
 assert.equal(handoff.canNotifyFinalAcceptance, false);
 assert.deepEqual(handoff.blockerIds, report.computedFinalClosureReadiness.blockingEvidence);
+
+const generateAndroidV8TargetRunner = childProcess.spawnSync(process.execPath, [androidV8TargetRunnerGenerator], {
+  cwd: root,
+  encoding: "utf8",
+});
+if (generateAndroidV8TargetRunner.stdout) process.stdout.write(generateAndroidV8TargetRunner.stdout);
+if (generateAndroidV8TargetRunner.stderr) process.stderr.write(generateAndroidV8TargetRunner.stderr);
+if (generateAndroidV8TargetRunner.error) throw generateAndroidV8TargetRunner.error;
+assert.equal(generateAndroidV8TargetRunner.status, 0, generateAndroidV8TargetRunner.stderr || generateAndroidV8TargetRunner.stdout);
+const androidV8TargetRunner = JSON.parse(fs.readFileSync(androidV8TargetRunnerJsonPath, "utf8"));
+assert.equal(androidV8TargetRunner.sourceAudit.sourceCommit, head, "commercial_final_android_v8_target_runner_commit_stale");
+assert.equal(androidV8TargetRunner.sourceAudit.reportMustMatchHead, true, "commercial_final_android_v8_target_runner_must_match_head");
 
 const generateAppleTargetRunner = childProcess.spawnSync(process.execPath, [appleTargetRunnerGenerator], {
   cwd: root,
