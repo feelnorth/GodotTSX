@@ -133,6 +133,7 @@ for (const gate of [
   "test:web-wasm-cpp-dispatcher",
   "test:native-runtime-backend-dependencies",
   "test:native-runtime-variant-staging-report",
+  "test:native-script-language-commercial-report",
   "test:native-v8-target-evidence",
   "test:native-jsc-target-evidence",
   "test:commercial-final-evidence-package",
@@ -455,6 +456,31 @@ if (webWasmPapiRuntimeEvidenceClosed) {
   assert.ok(report.conclusion.finalBlockers.includes("web-wasm-papi-runtime-evidence"));
 }
 
+const nativeScriptLanguageCommercialEvidence = report.sourceEvidenceChecks.find(item => item.id === "native-script-language-commercial-report");
+assert.ok(nativeScriptLanguageCommercialEvidence, "final report must include native ScriptLanguage commercial evidence.");
+assert.equal(
+  nativeScriptLanguageCommercialEvidence.path,
+  ".generated-checks/native-script-language-commercial/native-script-language-commercial-report.json",
+);
+assert.equal(nativeScriptLanguageCommercialEvidence.details.kind, "native-script-language-commercial-report");
+assert.equal(nativeScriptLanguageCommercialEvidence.details.gate, "test:native-script-language-commercial-report");
+assert.equal(nativeScriptLanguageCommercialEvidence.details.sourceCommit, currentHead);
+assert.equal(nativeScriptLanguageCommercialEvidence.details.finalScriptLanguageCommercialBaselineClosed, true);
+assert.equal(nativeScriptLanguageCommercialEvidence.details.finalGodotJsFullParityClosed, false);
+assert.equal(
+  nativeScriptLanguageCommercialEvidence.details.mainPath,
+  "TS -> C++ ScriptLanguage/ScriptInstance -> Native JS Runtime -> Native Godot PAPI Dispatcher -> Godot",
+);
+assert.equal(
+  nativeScriptLanguageCommercialEvidence.details.scriptResourceSlot.componentFallbackAllowed,
+  false,
+);
+assert.equal(nativeScriptLanguageCommercialEvidence.details.nativePapiMainPath.dispatcherBackend, "native-cpp");
+assert.ok(
+  nativeScriptLanguageCommercialEvidence.details.remainingGaps.includes("godotjs-editor-repl-runtime"),
+  "ScriptLanguage 商业报告必须保留 GodotJS 对标剩余差距。",
+);
+
 assert.ok(report.nativeRuntimeBuildToolchainReport, "final report must include nativeRuntimeBuildToolchainReport.");
 assert.equal(report.nativeRuntimeBuildToolchainReport.schemaVersion, 1);
 assert.equal(
@@ -714,6 +740,10 @@ assert.match(markdown, /native-godot-papi-dispatcher/);
 assert.match(markdown, /web-wasm-cpp-dispatcher/);
 assert.match(markdown, /native-papi-performance-report/);
 assert.match(markdown, /web-wasm-papi-performance-report/);
+assert.match(markdown, /native-script-language-commercial-report/);
+assert.match(markdown, /Godot ScriptLanguage 商业证据报告/);
+assert.match(markdown, /TS -> C\+\+ ScriptLanguage\/ScriptInstance -> Native JS Runtime -> Native Godot PAPI Dispatcher -> Godot/);
+assert.match(markdown, /componentFallbackAllowed=false/);
 assert.match(markdown, /avgDispatchMs/);
 assert.match(markdown, /peakMemory/);
 assert.match(markdown, /elapsedMs/);

@@ -21,6 +21,7 @@ const nativeDependencyReportPath = ".generated-checks/native-runtime-backend-dep
 const nativeImplementationReportPath = ".generated-checks/native-runtime-backend-implementation/native-runtime-backend-implementation.json";
 const nativeBuildToolchainReportPath = ".generated-checks/native-runtime-build-toolchain/native-runtime-build-toolchain.json";
 const nativeRuntimeVariantStagingReportPath = ".generated-checks/native-runtime-variant/native-runtime-variant-staging-report.json";
+const nativeScriptLanguageCommercialReportPath = ".generated-checks/native-script-language-commercial/native-script-language-commercial-report.json";
 const nativePapiPerformanceReportPath = ".generated-checks/native-papi-performance/native-papi-performance-report.json";
 const webWasmPapiPerformanceReportPath = ".generated-checks/web-wasm-papi-performance/web-wasm-papi-performance-report.json";
 const nativeV8TargetEvidenceDefaultReportPath = ".generated-checks/native-v8-target-evidence/native-v8-target-evidence-report.json";
@@ -45,6 +46,7 @@ async function main() {
   refreshNativeRuntimeBackendImplementationReport();
   refreshNativeRuntimeBuildToolchainReport();
   refreshNativeRuntimeVariantStagingReport();
+  refreshNativeScriptLanguageCommercialReport();
   refreshNativePapiPerformanceReport();
   refreshWebWasmPapiPerformanceReport();
   refreshNativeV8TargetEvidenceReport();
@@ -55,6 +57,7 @@ async function main() {
   const nativeRuntimeBackendImplementationReport = readJson(nativeImplementationReportPath);
   const nativeRuntimeBuildToolchainReport = readJson(nativeBuildToolchainReportPath);
   const nativeRuntimeVariantStagingReport = readJson(nativeRuntimeVariantStagingReportPath);
+  const nativeScriptLanguageCommercialReport = readJson(nativeScriptLanguageCommercialReportPath);
   const nativePapiPerformanceReport = readJson(nativePapiPerformanceReportPath);
   const webWasmPapiPerformanceReport = readJson(webWasmPapiPerformanceReportPath);
   const nativeV8TargetEvidenceReport = readJson(nativeV8TargetEvidenceReportPath);
@@ -66,6 +69,7 @@ async function main() {
     nativeRuntimeBackendImplementationReport,
     nativeRuntimeBuildToolchainReport,
     nativeRuntimeVariantStagingReport,
+    nativeScriptLanguageCommercialReport,
     nativePapiPerformanceReport,
     webWasmPapiPerformanceReport,
     nativeV8TargetEvidenceReport,
@@ -94,6 +98,7 @@ function createReport(
   nativeRuntimeBackendImplementationReport,
   nativeRuntimeBuildToolchainReport,
   nativeRuntimeVariantStagingReport,
+  nativeScriptLanguageCommercialReport,
   nativePapiPerformanceReport,
   webWasmPapiPerformanceReport,
   nativeV8TargetEvidenceReport,
@@ -119,6 +124,7 @@ function createReport(
     inspectNativeRuntimeBackendImplementationReport(nativeRuntimeBackendImplementationReport),
     inspectNativeGodotPapiDispatcher(),
     inspectWebWasmCppDispatcher(),
+    inspectNativeScriptLanguageCommercialReport(nativeScriptLanguageCommercialReport),
     inspectNativePapiPerformanceReport(nativePapiPerformanceReport),
     inspectWebWasmPapiPerformanceReport(webWasmPapiPerformanceReport),
     inspectExportGate("macos-static-export-gate", boundary.sourceEvidence.nativeExportGates.macosStaticGate, {
@@ -368,6 +374,7 @@ function buildAutomaticGatePlan() {
     "test:godot-ts-commercial-dev-workflow",
     "test:godot-ts-editor-debugger-commercial",
     "test:godot-ts-debugger-editor-panel",
+    "test:native-script-language-commercial-report",
     "test:native-godot-papi-dispatcher",
     "test:godot-native-papi-dispatcher",
     "test:native-godot-papi-conformance",
@@ -897,6 +904,89 @@ function inspectWebWasmCppDispatcher() {
   };
 }
 
+function inspectNativeScriptLanguageCommercialReport(report) {
+  const source = boundary.sourceEvidence.nativeScriptLanguageCommercialReport;
+  const currentCommit = git(["rev-parse", "HEAD"]);
+  if (!source || source.report !== nativeScriptLanguageCommercialReportPath) {
+    throw new Error("商业边界必须登记 Godot ScriptLanguage 商业证据报告。");
+  }
+  if (source.gate !== "test:native-script-language-commercial-report") {
+    throw new Error("Godot ScriptLanguage 商业证据报告门禁必须绑定 test:native-script-language-commercial-report。");
+  }
+  if (report.schemaVersion !== 1) {
+    throw new Error("Godot ScriptLanguage 商业证据报告 schemaVersion 必须为 1。");
+  }
+  if (report.generatedBy !== "tools/native-script-language-commercial-report/generate-report.cjs") {
+    throw new Error("Godot ScriptLanguage 商业证据报告必须由 generate-report.cjs 生成。");
+  }
+  if (report.sourceAudit?.sourceCommit !== currentCommit) {
+    throw new Error("Godot ScriptLanguage 商业证据报告必须匹配当前 HEAD。");
+  }
+  if (report.finalScriptLanguageCommercialBaselineClosed !== true) {
+    throw new Error("Godot ScriptLanguage 商业基线证据必须闭合。");
+  }
+  if (report.finalGodotJsFullParityClosed !== false) {
+    throw new Error("Godot ScriptLanguage 商业证据报告不能声明 GodotJS 完整对标已闭合。");
+  }
+
+  const scriptResourceSlot = requireClosedScriptLanguageCapability(report, "scriptResourceSlot");
+  const nativePapiMainPath = requireClosedScriptLanguageCapability(report, "nativePapiMainPath");
+  if (scriptResourceSlot.componentFallbackAllowed !== false) {
+    throw new Error("Godot ScriptLanguage 脚本槽位禁止组件 fallback。");
+  }
+  if (nativePapiMainPath.dispatcherBackend !== "native-cpp") {
+    throw new Error("Godot ScriptLanguage PAPI 主路径必须使用 dispatcherBackend=native-cpp。");
+  }
+
+  return {
+    id: "native-script-language-commercial-report",
+    path: nativeScriptLanguageCommercialReportPath,
+    exists: true,
+    details: {
+      kind: "native-script-language-commercial-report",
+      gate: source.gate,
+      sourceCommit: report.sourceAudit.sourceCommit,
+      commercialBoundary: report.commercialBoundary,
+      mainPath: report.mainPath,
+      finalScriptLanguageCommercialBaselineClosed: report.finalScriptLanguageCommercialBaselineClosed,
+      finalGodotJsFullParityClosed: report.finalGodotJsFullParityClosed,
+      scriptLanguageRegistration: summarizeScriptLanguageCapability(report, "scriptLanguageRegistration"),
+      scriptResourceSlot,
+      scriptInstanceLifecycle: summarizeScriptLanguageCapability(report, "scriptInstanceLifecycle"),
+      nativePapiMainPath,
+      editorToolingBaseline: summarizeScriptLanguageCapability(report, "editorToolingBaseline"),
+      godotJsParity: report.godotJsParity,
+      remainingGaps: report.remainingGaps ?? [],
+    },
+  };
+}
+
+function requireClosedScriptLanguageCapability(report, id) {
+  const capability = summarizeScriptLanguageCapability(report, id);
+  if (capability.closed !== true) {
+    throw new Error(`Godot ScriptLanguage 商业证据缺少已闭合能力：${id}`);
+  }
+  return capability;
+}
+
+function summarizeScriptLanguageCapability(report, id) {
+  const capability = report.capabilities?.[id];
+  if (!capability) {
+    throw new Error(`Godot ScriptLanguage 商业证据缺少能力项：${id}`);
+  }
+  return {
+    id: capability.id,
+    closed: capability.closed === true,
+    ...(capability.componentFallbackAllowed !== undefined ? {
+      componentFallbackAllowed: capability.componentFallbackAllowed,
+    } : {}),
+    ...(capability.dispatcherBackend ? {
+      dispatcherBackend: capability.dispatcherBackend,
+    } : {}),
+    evidence: capability.evidence ?? [],
+  };
+}
+
 function inspectNativePapiPerformanceReport(report) {
   const currentCommit = git(["rev-parse", "HEAD"]);
   if (report.schemaVersion !== 1) {
@@ -1284,6 +1374,20 @@ function refreshNativeRuntimeVariantStagingReport() {
   if (result.error) throw result.error;
   if (result.status !== 0) {
     throw new Error("原生运行时变体装配报告生成失败。");
+  }
+}
+
+function refreshNativeScriptLanguageCommercialReport() {
+  const reporter = path.join(root, "tools", "native-script-language-commercial-report", "generate-report.cjs");
+  const result = childProcess.spawnSync(process.execPath, [reporter], {
+    cwd: root,
+    encoding: "utf8",
+  });
+  if (result.stdout) process.stdout.write(result.stdout);
+  if (result.stderr) process.stderr.write(result.stderr);
+  if (result.error) throw result.error;
+  if (result.status !== 0) {
+    throw new Error("Godot ScriptLanguage 商业证据报告生成失败。");
   }
 }
 
