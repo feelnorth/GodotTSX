@@ -9,6 +9,7 @@
 - `commercialSelectable=true` 表示该后端在当前仓库、依赖 SDK、目标构建、目标运行证据和设备验收边界内均可作为商业选择。
 - `targetEvidenceGate` 表示该后端是否需要独立目标运行证据门禁；V8 使用 `test:native-v8-target-evidence`，JavaScriptCore 使用 `test:native-jsc-target-evidence`，iOS/macOS QuickJS-ng 使用 `test:native-target-platform-evidence`。
 - `targetEvidenceStatus` 必须为 `closed` 后才能把需要目标运行证据的后端标记为 `commercialSelectable=true`；`pending-target-evidence` 不能被依赖扫描或 adapter class 存在所替代。
+- C++ `JsBradgeRuntime::select_runtime_backend()` 与 JS manifest 必须使用同一目标证据口径：runtime snapshot、debug snapshot 和 stability report 都要输出 `targetEvidenceRequired`、`targetEvidenceClosed`、`targetEvidenceGate`、`targetEvidenceStatus`，并且 `commercialSelectable` 必须同时满足后端自身可选、目标证据闭合和无选择错误。
 - 只有适配类或 selector 接入时必须保持 `commercialSelectable=false`。
 - 小游戏包不得混入 QuickJS/V8/JSC/native runtime artifact。
 
@@ -41,6 +42,8 @@ Node.js 开发后端只允许通过 `dist/js-core/editor-dev.js` 或源码侧 `j
 - `commercialSelectable`
 - `artifactKind`
 - `buildGate`
+- `targetEvidenceRequired`
+- `targetEvidenceClosed`
 - `targetEvidenceGate`
 - `targetEvidenceStatus`
 - `fallbackAllowed`
@@ -48,7 +51,7 @@ Node.js 开发后端只允许通过 `dist/js-core/editor-dev.js` 或源码侧 `j
 - `embeddedJsEngineIncluded`
 - `runtimeContract`
 
-`JsBradgeRuntime::select_runtime_backend()` 可以补充平台字段，例如 `platform`、`runtimePlatform`、`availableEngines`、`artifactKind` 和 `buildGate`，但不能替代后端自身的描述符。
+`JsBradgeRuntime::select_runtime_backend()` 可以补充平台字段，例如 `platform`、`runtimePlatform`、`availableEngines`、`artifactKind`、`buildGate` 和目标证据字段，但不能替代后端自身的描述符。需要目标证据的后端即使已实现 adapter class，也必须在目标证据未闭合时保持 `commercialSelectable=false`。
 
 当前仓库内的真实后端适配类为 `QuickJsRuntime`、`V8Runtime` 和 `JavaScriptCoreRuntime`。未嵌入的开发诊断后端使用 `UnsupportedNativeRuntimeBackend` 表达结构化错误，不作为商业可选运行时。
 

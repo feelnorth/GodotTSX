@@ -170,8 +170,80 @@ String JsBradgeRuntime::artifact_kind_for_runtime_backend(const String &platform
   return "gdextension-dynamic-library";
 }
 
+String JsBradgeRuntime::target_evidence_gate_for_runtime_backend(const String &platform, const String &engine) const {
+  if ((platform == "windows" || platform == "android") && engine == "v8") {
+    return "test:native-v8-target-evidence";
+  }
+  if ((platform == "ios" || platform == "macos") && engine == "javascriptcore") {
+    return "test:native-jsc-target-evidence";
+  }
+  if ((platform == "ios" || platform == "macos") && engine == "quickjs-ng") {
+    return "test:native-target-platform-evidence";
+  }
+  return "";
+}
+
+bool JsBradgeRuntime::target_evidence_required_for_runtime_backend(const String &platform, const String &engine) const {
+  return !target_evidence_gate_for_runtime_backend(platform, engine).is_empty();
+}
+
+bool JsBradgeRuntime::target_evidence_matches_runtime_backend(const Dictionary &manifest, const String &platform, const String &engine) const {
+  const String manifest_platform = String(manifest.get("runtimePlatform", manifest.get("platform", "")));
+  const String manifest_engine = String(manifest.get("requestedEngine", manifest.get("engine", "")));
+  if (!manifest_platform.is_empty() && manifest_platform != platform) {
+    return false;
+  }
+  if (!manifest_engine.is_empty() && manifest_engine != engine) {
+    return false;
+  }
+  return true;
+}
+
+bool JsBradgeRuntime::target_evidence_closed_for_runtime_backend(const String &platform, const String &engine, const Dictionary &backend) const {
+  if (!target_evidence_required_for_runtime_backend(platform, engine)) {
+    return true;
+  }
+  if (backend.has("targetEvidenceClosed") && bool(Variant(backend["targetEvidenceClosed"]))) {
+    return true;
+  }
+  if (target_evidence_matches_runtime_backend(runtime_selection_options, platform, engine) &&
+      runtime_selection_options.has("targetEvidenceClosed") && bool(Variant(runtime_selection_options["targetEvidenceClosed"]))) {
+    return true;
+  }
+  if (runtime_selection_options.has("runtimeBackend") &&
+      Variant(runtime_selection_options["runtimeBackend"]).get_type() == Variant::DICTIONARY) {
+    Dictionary runtime_backend_options = runtime_selection_options["runtimeBackend"];
+    if (target_evidence_matches_runtime_backend(runtime_backend_options, platform, engine) &&
+        runtime_backend_options.has("targetEvidenceClosed") && bool(Variant(runtime_backend_options["targetEvidenceClosed"]))) {
+      return true;
+    }
+  }
+  if (target_evidence_matches_runtime_backend(loaded_bundle_manifest, platform, engine) &&
+      loaded_bundle_manifest.has("targetEvidenceClosed") && bool(Variant(loaded_bundle_manifest["targetEvidenceClosed"]))) {
+    return true;
+  }
+  if (loaded_bundle_manifest.has("runtimeBackend") &&
+      Variant(loaded_bundle_manifest["runtimeBackend"]).get_type() == Variant::DICTIONARY) {
+    Dictionary runtime_backend_manifest = loaded_bundle_manifest["runtimeBackend"];
+    if (target_evidence_matches_runtime_backend(runtime_backend_manifest, platform, engine) &&
+        runtime_backend_manifest.has("targetEvidenceClosed") && bool(Variant(runtime_backend_manifest["targetEvidenceClosed"]))) {
+      return true;
+    }
+  }
+  return false;
+}
+
+String JsBradgeRuntime::target_evidence_status_for_runtime_backend(const String &platform, const String &engine, bool target_evidence_closed) const {
+  if (!target_evidence_required_for_runtime_backend(platform, engine)) {
+    return "not-required";
+  }
+  return target_evidence_closed ? String("closed") : String("pending-target-evidence");
+}
+
 Dictionary JsBradgeRuntime::make_backend_selection_diagnostic() const {
   Dictionary diagnostic;
+  Dictionary backend_for_evidence;
+  const bool target_evidence_closed = target_evidence_closed_for_runtime_backend(native_runtime_platform, requested_runtime_engine, backend_for_evidence);
   diagnostic["code"] = backend_selection_error;
   diagnostic["severity"] = "error";
   diagnostic["phase"] = "runtime.backend.select";
@@ -186,6 +258,10 @@ Dictionary JsBradgeRuntime::make_backend_selection_diagnostic() const {
   diagnostic["commercialSelectable"] = false;
   diagnostic["artifactKind"] = artifact_kind_for_runtime_backend(native_runtime_platform, requested_runtime_engine);
   diagnostic["buildGate"] = build_gate_for_runtime_backend(native_runtime_platform, requested_runtime_engine);
+  diagnostic["targetEvidenceRequired"] = target_evidence_required_for_runtime_backend(native_runtime_platform, requested_runtime_engine);
+  diagnostic["targetEvidenceClosed"] = target_evidence_closed;
+  diagnostic["targetEvidenceGate"] = target_evidence_gate_for_runtime_backend(native_runtime_platform, requested_runtime_engine);
+  diagnostic["targetEvidenceStatus"] = target_evidence_status_for_runtime_backend(native_runtime_platform, requested_runtime_engine, target_evidence_closed);
   diagnostic["availableEngines"] = available_engines_for_runtime_platform(native_runtime_platform);
   return diagnostic;
 }
@@ -238,6 +314,7 @@ void JsBradgeRuntime::_bind_methods() {
 
 void JsBradgeRuntime::initialize_runtime(const Dictionary &options) {
   jsbradge_native_trace("initialize_runtime:begin");
+  runtime_selection_options = options.duplicate(true);
   requested_runtime_engine = normalize_requested_runtime_engine(options);
   native_runtime_platform = normalize_native_runtime_platform(options);
   dispatcher_backend = String(options.get("dispatcherBackend", "native-cpp"));
@@ -270,6 +347,7 @@ void JsBradgeRuntime::initialize_runtime(const Dictionary &options) {
 
 void JsBradgeRuntime::prepare_papi_dispatcher(const Dictionary &options) {
   jsbradge_native_trace("prepare_papi_dispatcher:begin");
+  runtime_selection_options = options.duplicate(true);
   native_runtime_platform = normalize_native_runtime_platform(options);
   dispatcher_backend = String(options.get("dispatcherBackend", "web-wasm-cpp"));
   if (dispatcher_backend != "native-cpp" && dispatcher_backend != "web-wasm-cpp") {
@@ -1408,6 +1486,10 @@ Dictionary JsBradgeRuntime::select_runtime_backend() const {
     backend["commercialSelectable"] = true;
     backend["artifactKind"] = "web-gdextension-side-module";
     backend["buildGate"] = "test:web-wasm-cpp-dispatcher";
+    backend["targetEvidenceRequired"] = false;
+    backend["targetEvidenceClosed"] = true;
+    backend["targetEvidenceGate"] = "";
+    backend["targetEvidenceStatus"] = "not-required";
     backend["fallbackAllowed"] = false;
     backend["fallbackApplied"] = false;
     backend["embeddedJsEngineIncluded"] = false;
@@ -1420,6 +1502,9 @@ Dictionary JsBradgeRuntime::select_runtime_backend() const {
   const String selected_engine = backend_selection_error.is_empty() ? requested_runtime_engine : requested_runtime_engine;
 
   Dictionary backend = runtime_backend().get_backend_descriptor();
+  const bool backend_implemented = bool(Variant(backend.get("implemented", backend_selection_error.is_empty())));
+  const bool backend_commercial_selectable = bool(Variant(backend.get("commercialSelectable", backend_selection_error.is_empty())));
+  const bool target_evidence_closed = target_evidence_closed_for_runtime_backend(native_runtime_platform, requested_runtime_engine, backend);
   backend["id"] = String(native_runtime_platform) + String("-") + selected_engine;
   backend["kind"] = "native-embedded";
   backend["platform"] = native_runtime_platform;
@@ -1427,13 +1512,17 @@ Dictionary JsBradgeRuntime::select_runtime_backend() const {
   backend["requestedEngine"] = requested_runtime_engine;
   backend["runtimePlatform"] = native_runtime_platform;
   backend["availableEngines"] = available_engines;
-  backend["implemented"] = bool(Variant(backend.get("implemented", backend_selection_error.is_empty())));
+  backend["implemented"] = backend_implemented;
   backend["active"] = bool(Variant(backend.get("active", backend_selection_error.is_empty())));
   backend["selectionStatus"] = String(backend.get("selectionStatus", backend_selection_error.is_empty() ? String("selected") : backend_selection_error));
   backend["selectionPolicy"] = String(backend.get("selectionPolicy", "no-fallback"));
-  backend["commercialSelectable"] = bool(Variant(backend.get("commercialSelectable", backend_selection_error.is_empty())));
+  backend["commercialSelectable"] = backend_commercial_selectable && target_evidence_closed && backend_selection_error.is_empty();
   backend["artifactKind"] = artifact_kind_for_runtime_backend(native_runtime_platform, requested_runtime_engine);
   backend["buildGate"] = build_gate_for_runtime_backend(native_runtime_platform, requested_runtime_engine);
+  backend["targetEvidenceRequired"] = target_evidence_required_for_runtime_backend(native_runtime_platform, requested_runtime_engine);
+  backend["targetEvidenceClosed"] = target_evidence_closed;
+  backend["targetEvidenceGate"] = target_evidence_gate_for_runtime_backend(native_runtime_platform, requested_runtime_engine);
+  backend["targetEvidenceStatus"] = target_evidence_status_for_runtime_backend(native_runtime_platform, requested_runtime_engine, target_evidence_closed);
   backend["fallbackAllowed"] = false;
   backend["fallbackApplied"] = false;
   backend["embeddedJsEngineIncluded"] = bool(Variant(backend.get("embeddedJsEngineIncluded", backend_selection_error.is_empty())));

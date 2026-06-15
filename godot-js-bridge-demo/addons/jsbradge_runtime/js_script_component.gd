@@ -2,6 +2,15 @@ extends Node
 class_name JsScriptComponent
 
 const NATIVE_RUNTIME_SELECTION_PATH := "res://addons/jsbradge_runtime/native-runtime-selection.json"
+const NATIVE_RUNTIME_SELECTION_FORWARD_KEYS := [
+	"commercialSelectable",
+	"dependencyStatus",
+	"targetEvidenceRequired",
+	"targetEvidenceClosed",
+	"targetEvidenceGate",
+	"targetEvidenceStatus",
+	"runtimeBackend",
+]
 
 @export var runtime_path: NodePath = NodePath("/root/Main/JsBradgeRuntime")
 @export var target_node_path: NodePath = NodePath("..")
@@ -55,6 +64,9 @@ func _start_js_component() -> void:
 		manifest["requestedEngine"] = runtime_options["requestedEngine"]
 	if runtime_options.has("runtimePlatform"):
 		manifest["runtimePlatform"] = runtime_options["runtimePlatform"]
+	if not manifest.is_empty():
+		for key in NATIVE_RUNTIME_SELECTION_FORWARD_KEYS:
+			_copy_native_runtime_selection_field(runtime_options, manifest, key)
 	if _runtime.has_method("initialize_runtime"):
 		_runtime.initialize_runtime(runtime_options)
 	if not manifest.is_empty() and _runtime.has_method("load_bundle_manifest"):
@@ -113,7 +125,14 @@ func _load_native_runtime_selection_options() -> Dictionary:
 		options["requestedEngine"] = String(selection.get("engine", ""))
 	if selection.has("platform"):
 		options["runtimePlatform"] = String(selection.get("platform", ""))
+	for key in NATIVE_RUNTIME_SELECTION_FORWARD_KEYS:
+		_copy_native_runtime_selection_field(selection, options, key)
 	return options
+
+
+func _copy_native_runtime_selection_field(source: Dictionary, target: Dictionary, key: String) -> void:
+	if source.has(key):
+		target[key] = source[key]
 
 
 func _register_target_object() -> Variant:

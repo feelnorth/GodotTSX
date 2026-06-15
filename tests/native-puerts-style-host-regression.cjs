@@ -45,6 +45,13 @@ assert.match(v8Source, /PerformMicrotaskCheckpoint/);
 assert.match(component, /native-runtime-selection\.json/);
 assert.match(component, /requestedEngine/);
 assert.match(component, /runtimePlatform/);
+assert.match(component, /_copy_native_runtime_selection_field/);
+assert.match(component, /targetEvidenceRequired/);
+assert.match(component, /targetEvidenceClosed/);
+assert.match(component, /targetEvidenceGate/);
+assert.match(component, /targetEvidenceStatus/);
+assert.match(component, /commercialSelectable/);
+assert.match(component, /runtimeBackend/);
 assert.match(
   component,
   /register_external_object\(object_handle,\s*_target,\s*_target\.get_class\(\)\)/,

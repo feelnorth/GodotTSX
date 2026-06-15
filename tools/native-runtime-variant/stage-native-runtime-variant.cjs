@@ -5,6 +5,7 @@ const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
 const { buildMiniGameJsResources } = require("../build-minigame-js-resources/build-minigame-js-resources.cjs");
+const { createNativeRuntimeBackendManifest } = require("../../mini-game-host/shared-sdk/runtime-backend.js");
 
 main();
 
@@ -20,6 +21,7 @@ function main() {
     const nativeTargetSmoke = options.nativeTargetSmoke === true;
 
     const resolvedOutputDir = path.resolve(outputDir);
+    const runtimeBackend = createNativeRuntimeBackendManifest({ platform, engine });
     const contract = createArtifactContract({ project, outputDir: resolvedOutputDir, platform, engine, configuration, arch });
     if (!fs.existsSync(contract.sourceArtifact)) {
       throw new Error(`native_runtime_variant_artifact_missing:${relative(project, contract.sourceArtifact)}`);
@@ -46,6 +48,13 @@ function main() {
       selectionPolicy: "no-fallback",
       fallbackAllowed: false,
       fallbackApplied: false,
+      commercialSelectable: runtimeBackend.commercialSelectable,
+      dependencyStatus: runtimeBackend.dependencyStatus,
+      targetEvidenceRequired: runtimeBackend.targetEvidenceRequired,
+      targetEvidenceClosed: runtimeBackend.targetEvidenceClosed,
+      targetEvidenceGate: runtimeBackend.targetEvidenceGate,
+      targetEvidenceStatus: runtimeBackend.targetEvidenceStatus,
+      runtimeBackend,
       nativeTargetSmoke,
       sourceArtifact: normalize(relative(project, contract.sourceArtifact)),
       activeArtifact: normalize(relative(outputDir, contract.activeArtifact)),

@@ -7,6 +7,7 @@ const crypto = require("node:crypto");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
+const runtimeBackend = require("../mini-game-host/shared-sdk/runtime-backend.js");
 
 const root = path.resolve(__dirname, "..");
 const tool = path.join(root, "tools", "native-runtime-variant", "stage-native-runtime-variant.cjs");
@@ -88,12 +89,23 @@ assert.equal(fs.readFileSync(path.join(outputDir, "scenes", "basketball", "baske
 assert.equal(fs.readFileSync(path.join(outputDir, "addons", "jsbradge_runtime", "jsbradge_runtime.gdextension"), "utf8"), fs.readFileSync(gdextension, "utf8"));
 
 const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+const expectedRuntimeBackend = runtimeBackend.createNativeRuntimeBackendManifest({ platform: "android", engine: "v8" });
 assert.equal(manifest.schemaVersion, 1);
 assert.equal(manifest.platform, "android");
 assert.equal(manifest.engine, "v8");
 assert.equal(manifest.selectionPolicy, "no-fallback");
 assert.equal(manifest.fallbackAllowed, false);
 assert.equal(manifest.fallbackApplied, false);
+assert.equal(manifest.commercialSelectable, expectedRuntimeBackend.commercialSelectable);
+assert.equal(manifest.targetEvidenceRequired, expectedRuntimeBackend.targetEvidenceRequired);
+assert.equal(manifest.targetEvidenceClosed, expectedRuntimeBackend.targetEvidenceClosed);
+assert.equal(manifest.targetEvidenceGate, expectedRuntimeBackend.targetEvidenceGate);
+assert.equal(manifest.targetEvidenceStatus, expectedRuntimeBackend.targetEvidenceStatus);
+assert.equal(manifest.runtimeBackend.engine, "v8");
+assert.equal(manifest.runtimeBackend.platform, "android");
+assert.equal(manifest.runtimeBackend.commercialSelectable, expectedRuntimeBackend.commercialSelectable);
+assert.equal(manifest.runtimeBackend.targetEvidenceGate, expectedRuntimeBackend.targetEvidenceGate);
+assert.equal(manifest.runtimeBackend.targetEvidenceStatus, expectedRuntimeBackend.targetEvidenceStatus);
 assert.equal(manifest.sourceArtifact.endsWith("release-v8/arm64/libjsbradge_runtime.so"), true);
 assert.equal(manifest.activeArtifact.endsWith("release/arm64/libjsbradge_runtime.so"), true);
 assert.equal(manifest.sha256, sha256File(v8Artifact));

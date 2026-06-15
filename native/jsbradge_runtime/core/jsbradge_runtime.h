@@ -88,6 +88,7 @@ private:
   Array recent_diagnostics;
   Array recent_console_entries;
   Array commercial_script_diagnostics;
+  Dictionary runtime_selection_options;
   Dictionary loaded_bundle_manifest;
   Dictionary script_records;
   Dictionary debug_breakpoints;
@@ -131,6 +132,11 @@ private:
   bool runtime_engine_supported_for_platform(const String &platform, const String &engine) const;
   String build_gate_for_runtime_backend(const String &platform, const String &engine) const;
   String artifact_kind_for_runtime_backend(const String &platform, const String &engine) const;
+  String target_evidence_gate_for_runtime_backend(const String &platform, const String &engine) const;
+  bool target_evidence_required_for_runtime_backend(const String &platform, const String &engine) const;
+  bool target_evidence_matches_runtime_backend(const Dictionary &manifest, const String &platform, const String &engine) const;
+  bool target_evidence_closed_for_runtime_backend(const String &platform, const String &engine, const Dictionary &backend) const;
+  String target_evidence_status_for_runtime_backend(const String &platform, const String &engine, bool target_evidence_closed) const;
   Dictionary make_backend_selection_diagnostic() const;
   Dictionary select_runtime_backend() const;
   Node *resolve_bridge_runtime() const;

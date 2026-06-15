@@ -57,6 +57,24 @@ assert.match(runtimeSource, /available_engines\.push_back\("nodejs"\)/);
 assert.match(runtimeSource, /selectionStatus/);
 assert.match(runtimeSource, /selectionPolicy/);
 assert.match(runtimeSource, /commercialSelectable/);
+assert.match(runtimeSource, /target_evidence_gate_for_runtime_backend/);
+assert.match(runtimeSource, /target_evidence_required_for_runtime_backend/);
+assert.match(runtimeSource, /target_evidence_matches_runtime_backend/);
+assert.match(runtimeSource, /target_evidence_status_for_runtime_backend/);
+assert.match(runtimeSource, /targetEvidenceRequired/);
+assert.match(runtimeSource, /targetEvidenceClosed/);
+assert.match(runtimeSource, /targetEvidenceGate/);
+assert.match(runtimeSource, /targetEvidenceStatus/);
+assert.match(runtimeSource, /target_evidence_closed/);
+assert.match(runtimeSource, /backend_commercial_selectable/);
+assert.match(
+  runtimeSource,
+  /backend\["commercialSelectable"\]\s*=\s*backend_commercial_selectable\s*&&\s*target_evidence_closed\s*&&\s*backend_selection_error\.is_empty\(\)/,
+);
+assert.doesNotMatch(
+  runtimeSource,
+  /backend\["commercialSelectable"\]\s*=\s*bool\(Variant\(backend\.get\("commercialSelectable",\s*backend_selection_error\.is_empty\(\)\)\)\)/,
+);
 assert.doesNotMatch(runtimeSource, /backend\["id"\]\s*=\s*backend_selection_error\.is_empty\(\)\s*\?\s*String\("editor-quickjs-ng"\)/);
 assert.match(runtimeSource, /artifactKind/);
 assert.match(runtimeSource, /buildGate/);
