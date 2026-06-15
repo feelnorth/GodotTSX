@@ -343,7 +343,7 @@ assertBoundary("native-v8-target-evidence", {
   inputs: ["JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR"],
   platforms: ["windows", "android"],
   commands: ["npm run collect:native-v8-windows-target-evidence", "npm run collect:native-v8-android-device-evidence"],
-  text: /sourceAudit|runtimeBackend=v8|BasketballController\.onPointerPressed|targetArchitecture=arm64-v8a|apkRuntimeEntry\.matchesRuntimeArtifact|android-v8-target-evidence-runner\.ps1|ro\.product\.cpu\.abi|ro\.dalvik\.vm\.native\.bridge/,
+  text: /sourceAudit|runtimeBackend=v8|BasketballController\.onPointerPressed|targetArchitecture=arm64-v8a|apkRuntimeEntry\.matchesRuntimeArtifact|targetDevice\.serial|targetDevice\.primaryAbi|targetDevice\.abiList|targetDevice\.nativeBridge|android-v8-target-evidence-runner\.ps1|ro\.product\.cpu\.abi|ro\.dalvik\.vm\.native\.bridge/,
 });
 const v8Boundary = handoff.manualEvidenceBoundaries.find(item => item.id === "native-v8-target-evidence");
 if (v8Boundary.bootstrap.targetEvidence.androidDeviceDiagnostics?.reason === "android_v8_target_requires_real_arm64_device") {

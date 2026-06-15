@@ -108,6 +108,10 @@ assertBlocker(report, "native-v8-target-evidence", [
   "ro.product.cpu.abi",
   "ro.dalvik.vm.native.bridge",
   "native bridge",
+  "targetDevice.serial",
+  "targetDevice.primaryAbi",
+  "targetDevice.abiList",
+  "targetDevice.nativeBridge",
 ], [
   "npm run collect:native-v8-android-device-evidence",
   "npm run validate:native-v8-target-evidence-closed",
@@ -150,6 +154,10 @@ assert.match(markdown, /native-v8-target-evidence/);
 assert.match(markdown, /ro\.product\.cpu\.abi/);
 assert.match(markdown, /ro\.dalvik\.vm\.native\.bridge/);
 assert.match(markdown, /native bridge/);
+assert.match(markdown, /targetDevice\.serial/);
+assert.match(markdown, /targetDevice\.primaryAbi/);
+assert.match(markdown, /targetDevice\.abiList/);
+assert.match(markdown, /targetDevice\.nativeBridge/);
 assert.match(markdown, /native-jsc-target-evidence/);
 assert.match(markdown, /native-target-platform-evidence/);
 assert.match(markdown, /runtimeBackend=javascriptcore/);
