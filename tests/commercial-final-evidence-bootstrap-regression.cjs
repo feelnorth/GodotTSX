@@ -153,7 +153,7 @@ assert.match(report.targetEvidence.v8.adbDeviceState.status, /^(authorized|unaut
 assert.ok(Array.isArray(report.targetEvidence.v8.adbDeviceState.authorizedDevices));
 assert.ok(report.targetEvidence.v8.adbDeviceState.recommendation.includes("Android"));
 assert.ok(
-  ["android-device-state", "android-v8-device-abi"].includes(report.targetEvidence.v8.androidDeviceDiagnostics.diagnosticKind),
+  ["android-device-state", "android-v8-device-abi", "android-v8-device-abi-live"].includes(report.targetEvidence.v8.androidDeviceDiagnostics.diagnosticKind),
   "bootstrap must identify the Android V8 diagnostic kind.",
 );
 if (report.targetEvidence.v8.androidDeviceDiagnostics.reason === "android_v8_target_requires_real_arm64_device") {
@@ -764,6 +764,79 @@ assert.ok(
   "closed dependency next actions must not treat truncated SDK discovery as external evidence.",
 );
 
+const staleAndroidDiagnosticTmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-final-evidence-stale-android-diagnostic-"));
+const staleAndroidSearchRoot = path.join(staleAndroidDiagnosticTmpRoot, "vendor");
+const staleAndroidSdkRoot = path.join(staleAndroidSearchRoot, "cocos-enhance-kit", "cocos2d-x", "external");
+const staleAndroidReportDir = path.join(staleAndroidDiagnosticTmpRoot, "reports");
+const staleAndroidIntakeRoot = path.join(staleAndroidDiagnosticTmpRoot, "intake");
+const staleAndroidV8InputDir = path.join(staleAndroidIntakeRoot, "native-v8-target-evidence", "input");
+const staleAndroidPuertsBackendRoot = path.join(staleAndroidDiagnosticTmpRoot, "puerts-backend-v8", "v8_13.6.233.17");
+const staleAndroidPuertsBootstrapReportPath = path.join(staleAndroidDiagnosticTmpRoot, "puerts-bootstrap", "puerts-v8-backend-bootstrap.json");
+createPartialV8Sdk(staleAndroidSdkRoot);
+createPuertsBackendV8Fixture(staleAndroidPuertsBackendRoot, staleAndroidPuertsBootstrapReportPath);
+fs.mkdirSync(path.join(staleAndroidV8InputDir, "_diagnostics"), { recursive: true });
+writeJsonFile(path.join(staleAndroidV8InputDir, "_diagnostics", "android-device-diagnostics.json"), {
+  schemaVersion: 1,
+  generatedBy: "tests/commercial-final-evidence-bootstrap-regression.cjs",
+  ok: false,
+  reason: "no_authorized_android_device",
+  generatedAt: "2000-01-01T00:00:00.000Z",
+  adbDeviceState: {
+    status: "no-devices",
+    authorizedDevices: [],
+  },
+  nextCommand: "npm run collect:native-v8-android-device-evidence",
+});
+const staleAndroidAdb = createFakeAdbCommand(staleAndroidDiagnosticTmpRoot, fakeAdbX86NativeBridgeSource());
+const staleAndroidResult = childProcess.spawnSync(process.execPath, [tool], {
+  cwd: root,
+  encoding: "utf8",
+  env: {
+    ...process.env,
+    ADB_BIN: staleAndroidAdb,
+    JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_SEARCH_ROOTS: staleAndroidSearchRoot,
+    JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_REPORT_DIR: staleAndroidReportDir,
+    JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_INTAKE_ROOT: staleAndroidIntakeRoot,
+    JSBRADGE_PUERTS_V8_BACKEND_BOOTSTRAP_REPORT: staleAndroidPuertsBootstrapReportPath,
+  },
+});
+if (staleAndroidResult.stdout) process.stdout.write(staleAndroidResult.stdout);
+if (staleAndroidResult.stderr) process.stderr.write(staleAndroidResult.stderr);
+assert.equal(staleAndroidResult.status, 0, staleAndroidResult.stderr || staleAndroidResult.stdout);
+const staleAndroidReport = readJson(path.join(staleAndroidReportDir, "final-evidence-bootstrap.json"));
+const staleAndroidNextActions = readJson(path.join(staleAndroidReportDir, "final-evidence-next-actions.json"));
+const staleAndroidNextActionsMarkdown = fs.readFileSync(path.join(staleAndroidReportDir, "final-evidence-next-actions.md"), "utf8");
+const staleAndroidDiagnostics = staleAndroidReport.targetEvidence.v8.androidDeviceDiagnostics;
+assert.equal(staleAndroidDiagnostics.diagnosticKind, "android-v8-device-abi-live");
+assert.equal(staleAndroidDiagnostics.reason, "android_v8_target_requires_real_arm64_device");
+assert.equal(staleAndroidDiagnostics.serial, "fixture-x86");
+assert.equal(staleAndroidDiagnostics.requiredPrimaryAbi, "arm64-v8a");
+assert.equal(staleAndroidDiagnostics.deviceAbi.primaryAbi, "x86_64");
+assert.equal(staleAndroidDiagnostics.deviceAbi.nativeBridge, "libnb.so");
+assert.ok(
+  staleAndroidReport.missingExternalEvidence.some(item =>
+    /Android V8 target evidence/.test(item) &&
+    /primaryAbi=x86_64/.test(item) &&
+    /nativeBridge=libnb\.so/.test(item)
+  ),
+  "bootstrap must report Android V8 evidence as missing when the only authorized device is x86_64/native-bridge.",
+);
+const staleAndroidV8NextAction = staleAndroidNextActions.groups.find(group => group.id === "native-v8-target-evidence");
+assert.ok(staleAndroidV8NextAction.missingEvidence.some(item => /Android V8 target evidence/.test(item)));
+assert.ok(staleAndroidV8NextAction.steps.some(step =>
+  step.kind === "manual-evidence" &&
+  /fixture-x86/.test(step.description) &&
+  /当前授权设备不能作为 Android V8 商业目标证据/.test(step.description)
+));
+assert.match(staleAndroidNextActionsMarkdown, /fixture-x86/);
+assert.match(staleAndroidNextActionsMarkdown, /primaryAbi=x86_64/);
+assert.match(staleAndroidNextActionsMarkdown, /nativeBridge=libnb\.so/);
+assert.doesNotMatch(
+  staleAndroidNextActionsMarkdown,
+  /Android adb 状态：authorized；已发现授权 Android 设备；可运行 collect:native-v8-android-device-evidence/,
+  "bootstrap must not let a stale no-device diagnostic hide a live x86_64/native-bridge rejection.",
+);
+
 console.log("最终商业证据初始化回归门禁通过。");
 
 function createPartialV8Sdk(base) {
@@ -804,6 +877,43 @@ function createPuertsBackendV8Fixture(backendRoot, reportPath) {
     requiredFilesMissing: [],
     noManualIncludeLibRequired: true,
   }, null, 2)}\n`, "utf8");
+}
+
+function createFakeAdbCommand(tmpRoot, source) {
+  const scriptPath = path.join(tmpRoot, "fake-adb.cjs");
+  fs.writeFileSync(scriptPath, source, "utf8");
+  if (process.platform === "win32") {
+    const commandPath = path.join(tmpRoot, "fake-adb.cmd");
+    fs.writeFileSync(commandPath, `@echo off\r\n"${process.execPath}" "${scriptPath}" %*\r\n`, "utf8");
+    return commandPath;
+  }
+  const commandPath = path.join(tmpRoot, "fake-adb.sh");
+  fs.writeFileSync(commandPath, `#!/usr/bin/env sh\nexec "${process.execPath}" "${scriptPath}" "$@"\n`, "utf8");
+  fs.chmodSync(commandPath, 0o755);
+  return commandPath;
+}
+
+function fakeAdbX86NativeBridgeSource() {
+  return `#!/usr/bin/env node
+"use strict";
+const args = process.argv.slice(2);
+if (args[0] === "devices") {
+  console.log("List of devices attached\\nfixture-x86\\tdevice\\n");
+  process.exit(0);
+}
+if (args[0] === "-s") {
+  args.splice(0, 2);
+}
+if (args[0] === "shell" && args[1] === "getprop") {
+  if (args[2] === "ro.product.cpu.abi") console.log("x86_64");
+  else if (args[2] === "ro.product.cpu.abilist") console.log("x86_64,arm64-v8a,x86,armeabi-v7a,armeabi");
+  else if (args[2] === "ro.dalvik.vm.native.bridge") console.log("libnb.so");
+  else console.log("");
+  process.exit(0);
+}
+console.error("unexpected adb args: " + args.join(" "));
+process.exit(2);
+`;
 }
 
 function writeTargetDiagnosticsFixtures(options) {
@@ -905,6 +1015,11 @@ function writeArchive(file, name, data) {
 
 function readJson(filePath) {
   return JSON.parse(fs.readFileSync(filePath, "utf8"));
+}
+
+function writeJsonFile(filePath, value) {
+  fs.mkdirSync(path.dirname(filePath), { recursive: true });
+  fs.writeFileSync(filePath, `${JSON.stringify(value, null, 2)}\n`, "utf8");
 }
 
 function gitHead() {

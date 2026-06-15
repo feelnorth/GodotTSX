@@ -486,7 +486,7 @@ function inspectTargetEvidence() {
         "finalV8TargetEvidenceClosed",
       ),
       androidV8Staging: inspectAndroidV8StagingReport(),
-      androidDeviceDiagnostics: inspectAndroidDeviceDiagnostics(),
+      androidDeviceDiagnostics: inspectAndroidDeviceDiagnostics(adbDeviceState),
       authorizedAndroidDevices: adbDeviceState.authorizedDevices,
       adbDeviceState,
     },
@@ -777,11 +777,15 @@ function createMissingEvidence(dependencyScan, targetEvidence) {
   if (targetEvidence.v8.evidenceReport.finalClosed !== true && !targetEvidence.v8.windowsRuntimeArtifact.exists) {
     missing.push(`V8 Windows target evidence：缺少 Windows V8 runtime artifact、runtimeBackend=v8、dispatcherBackend=native-cpp、TS dispatch smoke 和 PAPI dispatch smoke；${papiDispatchSmokeRequirement}。`);
   }
+  const androidV8DeviceBlocker = describeAndroidV8DeviceBlocker(targetEvidence.v8.androidDeviceDiagnostics);
   if (
     targetEvidence.v8.evidenceReport.finalClosed !== true
-    && (!targetEvidence.v8.androidRuntimeArtifact.exists || !targetEvidence.v8.androidApk.exists || targetEvidence.v8.authorizedAndroidDevices.length === 0)
+    && (!targetEvidence.v8.androidRuntimeArtifact.exists || !targetEvidence.v8.androidApk.exists || targetEvidence.v8.authorizedAndroidDevices.length === 0 || androidV8DeviceBlocker)
   ) {
     missing.push(`Android V8 target evidence：需要 Android V8 APK、runtime artifact、授权设备、dispatcherBackend=native-cpp、TS dispatch smoke 和 PAPI dispatch smoke 日志；${papiDispatchSmokeRequirement}。`);
+  }
+  if (targetEvidence.v8.evidenceReport.finalClosed !== true && androidV8DeviceBlocker) {
+    missing.push(`Android V8 target evidence：当前授权设备不合格：${androidV8DeviceBlocker}。`);
   }
   if (targetEvidence.javascriptcore.evidenceReport.finalClosed !== true && (!targetEvidence.javascriptcore.iosArtifact.exists || !targetEvidence.javascriptcore.macosArtifact.exists)) {
     missing.push(`JavaScriptCore target evidence：需要 iOS/macOS JSC 构建产物、runtimeBackend=javascriptcore、dispatcherBackend=native-cpp、TS dispatch smoke 和 PAPI dispatch smoke；${papiDispatchSmokeRequirement}。`);
@@ -934,6 +938,7 @@ function createAndroidV8AdbManualEvidence(v8Evidence) {
     return [
       `Android adb 状态：${adbState.status || "-"}`,
       "当前授权设备不能作为 Android V8 商业目标证据",
+      `serial=${diagnostics.serial || "-"}`,
       `required ro.product.cpu.abi=${diagnostics.requiredPrimaryAbi || "arm64-v8a"}`,
       `primaryAbi=${deviceAbi.primaryAbi || "-"}`,
       `abiList=${deviceAbi.abiList || "-"}`,
@@ -1177,6 +1182,7 @@ function inspectAdbDeviceState() {
     cwd: root,
     encoding: "utf8",
     timeout: 10000,
+    shell: process.platform === "win32" && /\.(cmd|bat)$/i.test(adb),
     windowsHide: true,
   });
 
@@ -1310,6 +1316,9 @@ function renderAndroidDeviceAbiDiagnosticsMarkdown(diagnostics) {
     if (diagnostics.reason === "android_v8_target_requires_real_arm64_device") {
       lines.push("- Android V8 采集状态：当前授权设备不能作为 Android V8 商业目标证据");
     }
+    if (diagnostics.serial) {
+      lines.push(`- Android 当前设备：serial=${diagnostics.serial}`);
+    }
     lines.push(`- Android V8 ABI 要求：ro.product.cpu.abi=${diagnostics.requiredPrimaryAbi || "arm64-v8a"}`);
     lines.push(`- Android 当前 ABI：primaryAbi=${deviceAbi.primaryAbi || "-"}；abiList=${deviceAbi.abiList || "-"}；nativeBridge=${deviceAbi.nativeBridge || ""}`);
     lines.push("- Android native bridge 要求：ro.dalvik.vm.native.bridge=；x86_64 native bridge 不能替代真实 Android V8 商业目标证据。");
@@ -1409,6 +1418,9 @@ function renderAndroidDeviceAbiDiagnosticsPowerShell(diagnostics) {
   const lines = [];
   if (diagnostics.reason === "android_v8_target_requires_real_arm64_device") {
     lines.push(`Write-Host '${escapePowerShell("[diagnostic] Android V8 collectability: authorized device cannot close Android V8 commercial target evidence.")}'`);
+  }
+  if (diagnostics.serial) {
+    lines.push(`Write-Host '${escapePowerShell(`[diagnostic] Android serial=${diagnostics.serial}`)}'`);
   }
   lines.push(
     `Write-Host '${escapePowerShell(`[diagnostic] Android required ro.product.cpu.abi=${diagnostics.requiredPrimaryAbi || "arm64-v8a"}`)}'`,
@@ -1580,7 +1592,12 @@ function resolveInputPath(filePath) {
   return path.isAbsolute(filePath) ? filePath : path.join(root, filePath);
 }
 
-function inspectAndroidDeviceDiagnostics() {
+function inspectAndroidDeviceDiagnostics(adbDeviceState) {
+  const liveDiagnostics = inspectLiveAndroidV8DeviceDiagnostics(adbDeviceState);
+  if (liveDiagnostics) {
+    return liveDiagnostics;
+  }
+
   const candidates = [
     {
       relativePath: ".generated-checks/native-v8-target-evidence/input/_diagnostics/android-v8-device-abi-diagnostics.json",
@@ -1602,6 +1619,72 @@ function inspectAndroidDeviceDiagnostics() {
     diagnosticKind: candidates[0].diagnosticKind,
     fallbackDiagnostics: candidates.slice(1).map(candidate => candidate.relativePath),
   };
+}
+
+function inspectLiveAndroidV8DeviceDiagnostics(adbDeviceState) {
+  const authorizedDevices = Array.isArray(adbDeviceState?.authorizedDevices) ? adbDeviceState.authorizedDevices : [];
+  if (authorizedDevices.length !== 1) {
+    return null;
+  }
+
+  const serial = authorizedDevices[0];
+  const primaryAbi = runAdbGetpropForBootstrap(serial, "ro.product.cpu.abi");
+  const abiList = runAdbGetpropForBootstrap(serial, "ro.product.cpu.abilist");
+  const nativeBridge = runAdbGetpropForBootstrap(serial, "ro.dalvik.vm.native.bridge");
+  const deviceAbi = {
+    primaryAbi: primaryAbi.value,
+    abiList: abiList.value,
+    nativeBridge: nativeBridge.value,
+  };
+  const probeOk = primaryAbi.ok && abiList.ok && nativeBridge.ok;
+  const deviceReady = probeOk && deviceAbi.primaryAbi === "arm64-v8a" && deviceAbi.nativeBridge === "";
+
+  return {
+    path: "live-adb",
+    exists: true,
+    diagnosticKind: "android-v8-device-abi-live",
+    ok: deviceReady,
+    reason: deviceReady ? "android_v8_target_device_ready" : (probeOk ? "android_v8_target_requires_real_arm64_device" : "android_v8_device_abi_probe_failed"),
+    serial,
+    requiredPrimaryAbi: "arm64-v8a",
+    deviceAbi,
+    adbDeviceState,
+    nextCommand: "npm run collect:native-v8-android-device-evidence",
+    nextAction: deviceReady
+      ? "当前授权 Android 设备满足 Android V8 ABI 前置条件；仍需运行采集命令生成 android.json。"
+      : "请换真实 arm64-v8a 且 ro.dalvik.vm.native.bridge 为空的设备后再运行 collect:native-v8-android-device-evidence。",
+    probeErrors: [primaryAbi, abiList, nativeBridge].filter(item => !item.ok).map(item => item.error || `${item.property}:failed`),
+  };
+}
+
+function runAdbGetpropForBootstrap(serial, property) {
+  const adb = process.env.ADB_BIN || "adb";
+  const result = childProcess.spawnSync(adb, ["-s", serial, "shell", "getprop", property], {
+    cwd: root,
+    encoding: "utf8",
+    timeout: 10000,
+    shell: process.platform === "win32" && /\.(cmd|bat)$/i.test(adb),
+    windowsHide: true,
+  });
+  return {
+    property,
+    ok: !result.error && result.status === 0,
+    value: String(result.stdout || "").trim(),
+    error: result.error ? result.error.message || String(result.error) : String(result.stderr || "").trim(),
+  };
+}
+
+function describeAndroidV8DeviceBlocker(diagnostics) {
+  if (!diagnostics || diagnostics.reason !== "android_v8_target_requires_real_arm64_device") {
+    return "";
+  }
+  const deviceAbi = diagnostics.deviceAbi || {};
+  return [
+    `serial=${diagnostics.serial || "-"}`,
+    `requiredPrimaryAbi=${diagnostics.requiredPrimaryAbi || "arm64-v8a"}`,
+    `primaryAbi=${deviceAbi.primaryAbi || "-"}`,
+    `nativeBridge=${deviceAbi.nativeBridge || ""}`,
+  ].join("；");
 }
 
 function readAndroidDeviceDiagnosticsFile(relativePath, diagnosticKind, file) {
