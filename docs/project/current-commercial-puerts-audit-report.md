@@ -1,14 +1,14 @@
 # 当前商业化 Puerts 对比审计报告
 
-生成日期：2026-06-15
+生成日期：2026-06-16
 审计范围：微信小游戏、抖音小游戏、Godot 编辑器、Windows、Android。除 iOS/macOS。  
 参考对象：`puerts/puerts_unity_webgl_demo/build-minigame/2_Basketball/minigame` 与当前 JsBradge 生成包、SDK、runtime 证据。
 
 ## 审计结论
 
-除 iOS/macOS 外，当前 JsBradge 的默认商业链路已达到“可商业复核”的阶段基线：微信、抖音、Godot 编辑器、Windows、Android 均有自动门禁和人工验收边界支撑，小游戏侧使用平台自带 JSVM，原生平台默认使用 QuickJS-ng 嵌入式 JS runtime 与 TS 业务链路。但最终商业闭合新增要求微信/抖音都必须提供 runtime-observed `web-wasm-cpp` PAPI smoke 样本；当前微信已有 runtime observation，抖音仍缺少 runtime-observed `papi-smoke-passed` 样本，因此 `web-wasm-papi-runtime-evidence` 仍是最终证据阻断项。
+除 iOS/macOS 外，当前 JsBradge 的默认商业链路已达到“可商业复核”的阶段基线：微信、抖音、Godot 编辑器、Windows、Android 均有自动门禁和人工验收边界支撑，小游戏侧使用平台自带 JSVM，原生平台默认使用 QuickJS-ng 嵌入式 JS runtime 与 TS 业务链路。微信/抖音 `web-wasm-papi-runtime-evidence` 已闭合，双端 runtime-observed `web-wasm-cpp` PAPI smoke 样本均证明 `papi.node.get` 经由 `dispatcherBackend=web-wasm-cpp` 访问 `BasketballController`。
 
-但仍不得声明完整最终商业级全平台闭合。当前生成报告仍保留 `web-wasm-papi-runtime-evidence`、`native-v8-target-evidence`、`native-jsc-target-evidence` 与 `native-target-platform-evidence` 阻断。Windows V8 目标证据已单独闭合，Android V8 目标证据仍未闭合，原因是 `.generated-checks/native-v8-target-evidence/native-v8-target-evidence-report.json` 记录的 Android APK 证据已过期：android.apkRuntimeEntry.apkSha256 不匹配：期望 b02eaf85958b13d31cc9631c8d81b46672a0a0ea9afb201d555896d048cf8de2，实际 a41690855f31b65660da417137515ebf8cc3a5a223f204a62752e4cce4307aac。该问题不影响 Windows/Android 默认 QuickJS-ng 商业链路，但会阻止把 V8 可选后端声明为当前闭合。
+但仍不得声明完整最终商业级全平台闭合。当前生成报告仍保留 `native-v8-target-evidence`、`native-jsc-target-evidence` 与 `native-target-platform-evidence` 阻断。Windows V8 目标证据已单独闭合，Android V8 目标证据仍未闭合，原因是 `.generated-checks/native-v8-target-evidence/native-v8-target-evidence-report.json` 记录为“尚无 Android V8 目标运行证据包。”该问题不影响 Windows/Android 默认 QuickJS-ng 商业链路，但会阻止把 V8 可选后端声明为当前聚合闭合。
 
 本次清理已移除正式微信商业打包器与小游戏 JS 资源构建器中的旧可视验证默认路径：商业打包器只接受 `basketball` profile 与 `godot-webgl-direct`，资源构建默认指向 `sample-game/puerts-basketball`，缺目录或无 JS 输出会硬失败。
 
@@ -37,10 +37,10 @@
 | 小游戏业务资源 | `puerts_minigame_js_resources`：14 个文件，44,337 bytes | 微信/抖音 `puerts_minigame_js_resources`：17 个文件，34,637 bytes |
 | SDK 体积 | Puerts `unity-sdk`：49 个文件，427,458 bytes | JsBradge `wechat-host/godot-sdk`：44 个文件，171,355 bytes；`douyin-host/godot-sdk`：38 个文件，94,562 bytes；`mini-game-host/shared-sdk`：11 个文件，33,854 bytes |
 | 原生 runtime soak | 未在当前仓库保存 Puerts 同机同场景 soak 输出 | native-cpp PAPI 性能报告：`.generated-checks/native-papi-performance/native-papi-performance-report.json`，字段包含 `dispatchCount`、`sampleCount`、`avgDispatchMs`、`peakMemory`、`dispatcherBackend=native-cpp` |
-| 小游戏 web-wasm-cpp PAPI | Puerts 微信包通过小游戏 JSVM 调用 Unity WebGL/puerts runtime，当前仓库未保存同机延迟报告 | web-wasm-cpp PAPI 性能报告：`.generated-checks/web-wasm-papi-performance/web-wasm-papi-performance-report.json`，字段包含微信/抖音 `wechat-jsvm`、`douyin-jsvm`、`papi.node.get`、`BasketballController`、`elapsedMs` instrumentation 与 dispatcher wasm 体积；最终闭合还要求微信/抖音都具备 runtime-observed `papi-smoke-passed` 样本，当前抖音样本缺失 |
+| 小游戏 web-wasm-cpp PAPI | Puerts 微信包通过小游戏 JSVM 调用 Unity WebGL/puerts runtime，当前仓库未保存同机延迟报告 | web-wasm-cpp PAPI 性能报告：`.generated-checks/web-wasm-papi-performance/web-wasm-papi-performance-report.json`，字段包含微信/抖音 `wechat-jsvm`、`douyin-jsvm`、`papi.node.get`、`BasketballController`、`elapsedMs` instrumentation 与 dispatcher wasm 体积；微信/抖音 runtime-observed `papi-smoke-passed` 样本均已闭合 |
 | 原生稳定性 | 未在当前仓库保存 Puerts 同机同场景稳定性输出 | `runtime_stability_validation_passed dispatcherBackend=native-cpp` |
 
-性能结论：当前只能声明 JsBradge 自身有新鲜的原生 runtime soak、native-cpp PAPI 性能报告、web-wasm-cpp PAPI 性能报告与稳定性证据，不能声明与 Puerts 在同机同包同帧率维度性能等价。web-wasm-cpp 报告证明微信/抖音包热路径和 `elapsedMs` instrumentation，但不替代真机 FPS、内存或 Puerts 同机性能对比；最终闭合还要求两端都有 runtime observation，目前抖音 `elapsedMsObserved=false`，因此不能把静态 instrumentation 当成真实运行样本。Windows V8 目标运行证据已单独闭合，但 V8 聚合目标运行结论必须等 Android V8 证据重新采集并通过 `validate:native-v8-target-evidence-closed` 后再恢复声明。若要做严格性能对标，需要在同一设备、同一渲染场景、同一采样窗口下补采 Puerts 与 JsBradge 的 FPS、启动耗时、内存峰值、JS dispatch 延迟。
+性能结论：当前只能声明 JsBradge 自身有新鲜的原生 runtime soak、native-cpp PAPI 性能报告、web-wasm-cpp PAPI 性能报告与稳定性证据，不能声明与 Puerts 在同机同包同帧率维度性能等价。web-wasm-cpp 报告证明微信/抖音包热路径、`elapsedMs` instrumentation 与双端 runtime-observed `papi-smoke-passed` 样本已经闭合，但不替代真机 FPS、内存或 Puerts 同机性能对比。Windows V8 目标运行证据已单独闭合，但 V8 聚合目标运行结论必须等 Android V8 证据在真实 `arm64-v8a` 且无 native bridge 的目标设备上采集并通过 `validate:native-v8-target-evidence-closed` 后再恢复声明。若要做严格性能对标，需要在同一设备、同一渲染场景、同一采样窗口下补采 Puerts 与 JsBradge 的 FPS、启动耗时、内存峰值、JS dispatch 延迟。
 
 ## WX API 覆盖
 
@@ -104,7 +104,7 @@ Windows 当前具备 QuickJS-ng 默认 runtime。V8 Windows 目标证据已单�
 Android 当前具备 QuickJS-ng 默认 runtime；V8 目标证据当前未闭合：
 
 - QuickJS-ng：默认原生商业 backend。
-- V8：`.generated-checks/native-v8-target-evidence/native-v8-target-evidence-report.json` 显示 Android APK hash 已过期，需要在可用 Android 设备/模拟器上重新采集。
+- V8：`.generated-checks/native-v8-target-evidence/native-v8-target-evidence-report.json` 显示“尚无 Android V8 目标运行证据包。”需要在真实 `arm64-v8a` 且 `ro.dalvik.vm.native.bridge` 为空的 Android 目标设备上采集；`x86_64` 模拟器 native bridge 不能作为商业 V8 目标证据。
 - 用户已完成 Android 真机人工验收。
 
 商业判断：通过当前基线。
@@ -112,7 +112,7 @@ Android 当前具备 QuickJS-ng 默认 runtime；V8 目标证据当前未闭合�
 ### V8 / QuickJS-ng / JavaScriptCore
 
 - QuickJS-ng：依赖、实现、稳定性与 soak 门禁已通过，是 Windows/Android 当前默认商业 runtime。
-- V8：依赖来自 Puerts backend-v8 `13.6.233.17`，Windows 目标证据已单独闭合；当前阻断是 Android APK runtime entry 的 hash stale，不能把 V8 列为聚合可选商业后端证据闭合。
+- V8：依赖来自 Puerts backend-v8 `13.6.233.17`，Windows 目标证据已单独闭合；当前阻断是尚无 Android V8 目标运行证据包，不能把 V8 列为聚合可选商业后端证据闭合。
 - JavaScriptCore：实现与 Apple 系统 framework 链接规则已存在，但 iOS/macOS 目标运行证据未闭合；本次“除 iOS/macOS”结论不依赖它。
 
 ## 清理结果
@@ -129,6 +129,6 @@ Android 当前具备 QuickJS-ng 默认 runtime；V8 目标证据当前未闭合�
 
 ## 最终边界
 
-可声明：除 iOS/macOS 外，微信、抖音、Godot 编辑器、Windows、Android 的默认 QuickJS-ng / 小游戏 JSVM 商业链路当前已达到可商业复核的阶段基线，并已按 Puerts 思路完成小游戏 JSVM、TS 业务资源、Godot 渲染所有权、`web-wasm-cpp` / `native-cpp` Godot API 主路径与调试开发链路的当前闭合。
+可声明：除 iOS/macOS 外，微信、抖音、Godot 编辑器、Windows、Android 的默认 QuickJS-ng / 小游戏 JSVM 商业链路当前已达到可商业复核的阶段基线，并已按 Puerts 思路完成小游戏 JSVM、TS 业务资源、Godot 渲染所有权、`web-wasm-cpp` / `native-cpp` Godot API 主路径与调试开发链路的当前闭合。微信/抖音 `web-wasm-papi-runtime-evidence` 已闭合。
 
-不可声明：完整最终商业级全平台闭合，也不可声明微信/抖音双端 runtime observation、V8 Windows/Android 聚合目标证据当前闭合。原因是抖音 runtime-observed `web-wasm-cpp` PAPI smoke 样本、iOS/macOS 真实目标设备/目标机证据、JavaScriptCore 目标运行证据尚未闭合，且 Android V8 APK 证据需要重采。
+不可声明：完整最终商业级全平台闭合，也不可声明 V8 Windows/Android 聚合目标证据、JavaScriptCore iOS/macOS 目标证据、iOS/macOS 默认原生目标证据当前闭合。原因是 Android V8 目标运行证据、iOS/macOS 真实目标设备/目标机证据、JavaScriptCore 目标运行证据尚未闭合。
