@@ -11,6 +11,8 @@ const packageJson = JSON.parse(read("package.json"));
 const goalPath = "docs/project/final-commercial-goal.md";
 const planPath = "docs/superpowers/plans/2026-06-12-final-commercial-grade-closure.md";
 const nativePapiDesignPath = "docs/superpowers/specs/2026-06-11-native-godot-papi-dispatcher-commercial-design.md";
+const finalReportPath = ".generated-checks/commercial-final-acceptance/commercial-final-acceptance-report.json";
+const webWasmPapiReportPath = ".generated-checks/web-wasm-papi-performance/web-wasm-papi-performance-report.json";
 
 assert.equal(
     packageJson.scripts["test:final-commercial-goal"],
@@ -31,6 +33,8 @@ for (const relativePath of [goalPath, planPath, nativePapiDesignPath]) {
 }
 
 const goal = read(goalPath);
+const finalReport = JSON.parse(read(finalReportPath));
+const webWasmPapiReport = JSON.parse(read(webWasmPapiReportPath));
 assert.match(goal, /# JsBradge 最终商业级目标/);
 assert.match(goal, /## 唯一完成定义/);
 assert.match(goal, /最终商业目标只有一个/);
@@ -48,14 +52,30 @@ assert.match(goal, /阶段证据，不能作为最终商业级验收通知/);
 assert.match(goal, /不允许为了短期验收新增一次性演示链路/);
 assert.match(goal, /未闭合前不再发起最终验收/);
 assert.match(goal, /当前真实状态以 `\.generated-checks\/commercial-final-acceptance\/commercial-final-acceptance-report\.json` 为准/);
-for (const blocker of [
-    "web-wasm-papi-runtime-evidence",
+assert.deepEqual(finalReport.conclusion.finalEvidenceBlockers, [
     "native-v8-target-evidence",
     "native-jsc-target-evidence",
     "native-target-platform-evidence",
-    "ios-device-validation-required",
-    "macos-runner-validation-required",
-]) {
+]);
+assert.equal(
+    finalReport.conclusion.finalEvidenceBlockers.includes("web-wasm-papi-runtime-evidence"),
+    false,
+    "web-wasm PAPI runtime evidence closed 后不得继续列为最终证据阻断项。",
+);
+for (const platform of ["wechat", "douyin"]) {
+    assert.equal(webWasmPapiReport.platforms[platform].dispatcherBackend, "web-wasm-cpp");
+    assert.equal(webWasmPapiReport.platforms[platform].metrics.elapsedMsObserved, true);
+    assert.ok(webWasmPapiReport.platforms[platform].runtimeObservation, `${platform} 必须有 runtime observation。`);
+}
+assert.match(goal, /`web-wasm-papi-runtime-evidence` 已闭合/);
+assert.match(goal, /微信：[\s\S]*runtime-observed `papi-smoke-passed` 样本已闭合/);
+assert.match(goal, /抖音：[\s\S]*runtime-observed `papi-smoke-passed` 样本已闭合/);
+assert.doesNotMatch(
+    extractSection(goal, "## 最终阻断项"),
+    /web-wasm-papi-runtime-evidence/,
+    "最终阻断项章节不得继续列出已闭合的 web-wasm PAPI runtime evidence。",
+);
+for (const blocker of finalReport.conclusion.finalBlockers) {
     assert.match(goal, new RegExp(escapeRegExp(blocker)), `最终商业目标必须包含 ${blocker}。`);
 }
 
@@ -123,4 +143,11 @@ function assertNoTemporaryAcceptanceLanguage(name, content) {
 
 function escapeRegExp(value) {
     return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function extractSection(content, heading) {
+    const start = content.indexOf(heading);
+    assert.notEqual(start, -1, `缺少章节：${heading}`);
+    const next = content.indexOf("\n## ", start + heading.length);
+    return next === -1 ? content.slice(start) : content.slice(start, next);
 }

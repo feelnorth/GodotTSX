@@ -28,6 +28,7 @@ JsBradge 的最终目标是做成对标 Puerts/GodotJS 的商业架构，而不�
 - `finalFullPlatformCommercialClosed=false` 时不得通知最终验收。
 - 当前真实状态以 `.generated-checks/commercial-final-acceptance/commercial-final-acceptance-report.json` 为准。
 - 当前可人工复核范围与最终闭合范围必须分开表述：微信、抖音、Godot 编辑器、Windows、Android 可以作为当前商业基线复核；iOS/macOS 和 Apple JavaScriptCore 目标证据未闭合前，不能声明完整最终商业级全平台闭合。
+- `web-wasm-papi-runtime-evidence` 已闭合：微信和抖音都已有 runtime-observed `papi-smoke-passed` 样本，证明 `papi.node.get` 经由 `dispatcherBackend=web-wasm-cpp` 访问 `BasketballController` 且 `elapsedMs` 为非负数。
 - 自动门禁、人工记录、目标设备日志和构建产物 SHA256 必须能互相指向同一提交。
 - 任何新增能力都必须进入自动门禁或目标证据包，不能只写在说明文档中。
 
@@ -36,8 +37,8 @@ JsBradge 的最终目标是做成对标 Puerts/GodotJS 的商业架构，而不�
 以下范围可以作为当前商业基线继续复核，但不能扩大解释成完整最终商业级全平台闭合。
 
 - Godot 编辑器：TS 脚本槽位、Inspector exports、调试面板、Profile/Session、QuickJS VM 源码行暂停与变量快照已纳入门禁。
-- 微信：Godot WebGL direct、微信 JSVM、TS 业务归属、启动诊断、`dispatcherBackend=web-wasm-cpp` PAPI smoke、篮球场景人工复核已闭合，并已有 runtime observation 样本。
-- 抖音：Godot WebGL direct、抖音 JSVM、TS 业务归属、启动诊断、`dispatcherBackend=web-wasm-cpp` PAPI smoke、篮球场景人工复核已闭合；最终闭合仍需 runtime-observed `papi-smoke-passed` 样本。
+- 微信：Godot WebGL direct、微信 JSVM、TS 业务归属、启动诊断、`dispatcherBackend=web-wasm-cpp` PAPI smoke、篮球场景人工复核已闭合，runtime-observed `papi-smoke-passed` 样本已闭合。
+- 抖音：Godot WebGL direct、抖音 JSVM、TS 业务归属、启动诊断、`dispatcherBackend=web-wasm-cpp` PAPI smoke、篮球场景人工复核已闭合，runtime-observed `papi-smoke-passed` 样本已闭合。
 - Windows：内嵌 QuickJS-ng、原生 runtime 产物、篮球场景人工复核已闭合；V8 实现与依赖已接入，Windows V8 目标证据已单独闭合。
 - Android：内嵌 QuickJS-ng、APK 真机复核已闭合；V8 实现与依赖已接入，但当前 Android V8 APK 证据需要在真实 `arm64-v8a` 目标环境重采后才能闭合。
 
@@ -47,7 +48,6 @@ JsBradge 的最终目标是做成对标 Puerts/GodotJS 的商业架构，而不�
 
 | 阻断项 | 当前要求 | 严格闭合命令 |
 | --- | --- | --- |
-| `web-wasm-papi-runtime-evidence` | 微信/抖音都必须从真实小游戏运行日志采集 runtime-observed `papi-smoke-passed`，并证明 `papi.node.get` 通过 `dispatcherBackend=web-wasm-cpp` 访问 `BasketballController` 且 `elapsedMs` 为非负数 | `npm.cmd run test:web-wasm-papi-performance-report` |
 | `native-v8-target-evidence` | Windows/Android 必须提供 V8 目标构建、启动日志、`runtimeBackend=v8`、TS dispatch smoke、APK/runtime artifact 匹配证据 | `npm.cmd run validate:native-v8-target-evidence-closed` |
 | `native-jsc-target-evidence` | iOS/macOS 必须提供 JavaScriptCore 目标构建、启动日志、`dispatcherBackend=native-cpp`、TS dispatch smoke 和 PAPI dispatch smoke 证据 | `npm.cmd run validate:native-jsc-target-evidence-closed` |
 | `native-target-platform-evidence` | iOS/macOS 必须提供默认 QuickJS-ng 原生目标设备或目标机运行证据，并证明 `dispatcherBackend=native-cpp`、TS dispatch smoke 和 PAPI dispatch smoke | `npm.cmd run validate:native-target-platform-evidence-closed` |
