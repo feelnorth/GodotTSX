@@ -68,6 +68,11 @@ function createNativeRuntimeBackendManifest(options) {
     commercialSelectable: capability.commercialSelectable,
     artifactKind: capability.artifactKind,
     buildGate: capability.buildGate,
+    dependencyStatus: capability.dependencyStatus,
+    targetEvidenceRequired: capability.targetEvidenceRequired,
+    targetEvidenceClosed: capability.targetEvidenceClosed,
+    targetEvidenceGate: capability.targetEvidenceGate,
+    targetEvidenceStatus: capability.targetEvidenceStatus,
     selectionPolicy: capability.selectionPolicy,
     fallbackAllowed: capability.fallbackAllowed,
     fallbackApplied: false,
@@ -76,44 +81,78 @@ function createNativeRuntimeBackendManifest(options) {
 
 function createNativeRuntimeCapabilityMatrix() {
   const dependencyStatuses = readNativeRuntimeDependencyStatuses();
+  const targetEvidenceStatuses = readNativeRuntimeTargetEvidenceStatuses();
   return {
     editor: {
-      quickjsNg: nativeCapability("quickjs-ng", true, "gdextension-dynamic-library", "test:godot-editor-commercial-runtime", "", dependencyStatuses),
-      nodejs: nativeCapability("nodejs", false, "external-dev-process", "test:node-dev-backend-contract", "planned-dev-only", dependencyStatuses),
+      quickjsNg: nativeCapability("editor", "quickjs-ng", true, "gdextension-dynamic-library", "test:godot-editor-commercial-runtime", "", dependencyStatuses, targetEvidenceStatuses),
+      nodejs: nativeCapability("editor", "nodejs", false, "external-dev-process", "test:node-dev-backend-contract", "planned-dev-only", dependencyStatuses, targetEvidenceStatuses),
     },
     windows: {
-      quickjsNg: nativeCapability("quickjs-ng", true, "gdextension-dynamic-library", "test:godot-windows-embedded-export", "", dependencyStatuses),
-      v8: nativeCapability("v8", true, "gdextension-dynamic-library", "test:native-v8-runtime", "", dependencyStatuses),
+      quickjsNg: nativeCapability("windows", "quickjs-ng", true, "gdextension-dynamic-library", "test:godot-windows-embedded-export", "", dependencyStatuses, targetEvidenceStatuses),
+      v8: nativeCapability("windows", "v8", true, "gdextension-dynamic-library", "test:native-v8-runtime", "", dependencyStatuses, targetEvidenceStatuses),
     },
     android: {
-      quickjsNg: nativeCapability("quickjs-ng", true, "gdextension-shared-object", "test:godot-android-embedded-export", "", dependencyStatuses),
-      v8: nativeCapability("v8", true, "gdextension-shared-object", "test:native-v8-runtime", "", dependencyStatuses),
+      quickjsNg: nativeCapability("android", "quickjs-ng", true, "gdextension-shared-object", "test:godot-android-embedded-export", "", dependencyStatuses, targetEvidenceStatuses),
+      v8: nativeCapability("android", "v8", true, "gdextension-shared-object", "test:native-v8-runtime", "", dependencyStatuses, targetEvidenceStatuses),
     },
     ios: {
-      quickjsNg: nativeCapability("quickjs-ng", true, "gdextension-static-or-framework-library", "test:godot-ios-embedded-export", "", dependencyStatuses),
-      javascriptCore: nativeCapability("javascriptcore", true, "system-framework", "test:native-javascriptcore-runtime", "", dependencyStatuses),
+      quickjsNg: nativeCapability("ios", "quickjs-ng", true, "gdextension-static-or-framework-library", "test:godot-ios-embedded-export", "", dependencyStatuses, targetEvidenceStatuses),
+      javascriptCore: nativeCapability("ios", "javascriptcore", true, "system-framework", "test:native-javascriptcore-runtime", "", dependencyStatuses, targetEvidenceStatuses),
     },
     macos: {
-      quickjsNg: nativeCapability("quickjs-ng", true, "gdextension-dynamic-library", "test:godot-macos-embedded-export", "", dependencyStatuses),
-      javascriptCore: nativeCapability("javascriptcore", true, "system-framework", "test:native-javascriptcore-runtime", "", dependencyStatuses),
+      quickjsNg: nativeCapability("macos", "quickjs-ng", true, "gdextension-dynamic-library", "test:godot-macos-embedded-export", "", dependencyStatuses, targetEvidenceStatuses),
+      javascriptCore: nativeCapability("macos", "javascriptcore", true, "system-framework", "test:native-javascriptcore-runtime", "", dependencyStatuses, targetEvidenceStatuses),
     },
   };
 }
 
-function nativeCapability(engine, implemented, artifactKind, buildGate, status, dependencyStatuses) {
+function nativeCapability(platform, engine, implemented, artifactKind, buildGate, status, dependencyStatuses, targetEvidenceStatuses) {
   const dependencyStatus = dependencyStatuses[engine] || "missing";
+  const targetEvidence = targetEvidenceFor(platform, engine, targetEvidenceStatuses);
+  const targetEvidenceReady = targetEvidence.required !== true || targetEvidence.closed === true;
   return {
     engine,
     implemented,
     status: status || (implemented ? "implemented" : "not-implemented"),
-    commercialSelectable: implemented === true && dependencyStatus === "present",
+    commercialSelectable: implemented === true && dependencyStatus === "present" && targetEvidenceReady,
     artifactKind,
     buildGate,
     dependencyProbe: "native-runtime-backend-dependencies",
     dependencyGate: "test:native-runtime-backend-dependencies",
     dependencyStatus,
+    targetEvidenceRequired: targetEvidence.required,
+    targetEvidenceClosed: targetEvidence.closed,
+    targetEvidenceGate: targetEvidence.gate,
+    targetEvidenceStatus: targetEvidence.status,
     selectionPolicy: "no-fallback",
     fallbackAllowed: false,
+  };
+}
+
+function targetEvidenceFor(platform, engine, targetEvidenceStatuses) {
+  if ((platform === "windows" || platform === "android") && engine === "v8") {
+    return targetEvidenceStatus("test:native-v8-target-evidence", targetEvidenceStatuses.v8 && targetEvidenceStatuses.v8[platform]);
+  }
+  if ((platform === "ios" || platform === "macos") && engine === "javascriptcore") {
+    return targetEvidenceStatus("test:native-jsc-target-evidence", targetEvidenceStatuses.javascriptcore && targetEvidenceStatuses.javascriptcore[platform]);
+  }
+  if ((platform === "ios" || platform === "macos") && engine === "quickjs-ng") {
+    return targetEvidenceStatus("test:native-target-platform-evidence", targetEvidenceStatuses.nativeTarget && targetEvidenceStatuses.nativeTarget[platform]);
+  }
+  return {
+    required: false,
+    closed: true,
+    gate: "",
+    status: "not-required",
+  };
+}
+
+function targetEvidenceStatus(gate, closed) {
+  return {
+    required: true,
+    closed: closed === true,
+    gate,
+    status: closed === true ? "closed" : "pending-target-evidence",
   };
 }
 
@@ -151,6 +190,61 @@ function readNativeRuntimeDependencyStatuses() {
   } catch {
     return fallback;
   }
+}
+
+function readNativeRuntimeTargetEvidenceStatuses() {
+  const fallback = {
+    v8: {
+      windows: false,
+      android: false,
+    },
+    javascriptcore: {
+      ios: false,
+      macos: false,
+    },
+    nativeTarget: {
+      ios: false,
+      macos: false,
+    },
+  };
+  if (!isNodeCommonJsRuntime()) {
+    return fallback;
+  }
+  try {
+    const fs = requireNodeBuiltin("fs");
+    const path = requireNodeBuiltin("path");
+    const checksRoot = path.resolve(__dirname, "..", "..", ".generated-checks");
+    const v8Report = readJsonIfExists(fs, path.join(checksRoot, "native-v8-target-evidence", "native-v8-target-evidence-report.json"));
+    const jscReport = readJsonIfExists(fs, path.join(checksRoot, "native-jsc-target-evidence", "native-jsc-target-evidence-report.json"));
+    const nativeTargetReport = readJsonIfExists(fs, path.join(checksRoot, "native-target-platform-evidence", "native-target-platform-evidence-report.json"));
+    return {
+      v8: {
+        windows: platformEvidenceClosed(v8Report, "windows"),
+        android: platformEvidenceClosed(v8Report, "android"),
+      },
+      javascriptcore: {
+        ios: platformEvidenceClosed(jscReport, "ios"),
+        macos: platformEvidenceClosed(jscReport, "macos"),
+      },
+      nativeTarget: {
+        ios: platformEvidenceClosed(nativeTargetReport, "ios"),
+        macos: platformEvidenceClosed(nativeTargetReport, "macos"),
+      },
+    };
+  } catch {
+    return fallback;
+  }
+}
+
+function readJsonIfExists(fs, filePath) {
+  if (!fs.existsSync(filePath)) {
+    return null;
+  }
+  return JSON.parse(fs.readFileSync(filePath, "utf8"));
+}
+
+function platformEvidenceClosed(report, platform) {
+  return report && report.platforms && report.platforms[platform] && report.platforms[platform].closed === true;
 }
 
 function isNodeCommonJsRuntime() {

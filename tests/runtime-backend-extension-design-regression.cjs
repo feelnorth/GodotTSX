@@ -10,6 +10,9 @@ const { createVisibleMojibakePattern } = require("./helpers/chinese-readability.
 const root = path.resolve(__dirname, "..");
 const docsPath = path.join(root, "docs/project/native-runtime-backend-extension-contract.md");
 const packageJson = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
+const v8TargetEvidence = readJsonIfExists(".generated-checks/native-v8-target-evidence/native-v8-target-evidence-report.json");
+const jscTargetEvidence = readJsonIfExists(".generated-checks/native-jsc-target-evidence/native-jsc-target-evidence-report.json");
+const nativeTargetEvidence = readJsonIfExists(".generated-checks/native-target-platform-evidence/native-target-platform-evidence-report.json");
 
 const matrix = runtimeBackend.createNativeRuntimeCapabilityMatrix();
 assert.equal(matrix.editor.quickjsNg.implemented, true);
@@ -30,10 +33,11 @@ for (const [platform, capabilities] of Object.entries(matrix)) {
     }
     if (capability.implemented) {
       assert.equal(capability.status, "implemented");
-      if (capability.dependencyStatus === "present") {
+      const targetEvidenceReady = capability.targetEvidenceRequired !== true || capability.targetEvidenceClosed === true;
+      if (capability.dependencyStatus === "present" && targetEvidenceReady) {
         assert.equal(capability.commercialSelectable, true, `${platform}:${capability.engine} should be selectable when implemented dependencies are present.`);
       } else {
-        assert.equal(capability.commercialSelectable, false, `${platform}:${capability.engine} must not be selectable before dependencies are present.`);
+        assert.equal(capability.commercialSelectable, false, `${platform}:${capability.engine} must not be selectable before dependencies and target evidence are present.`);
       }
     } else {
       assert.equal(capability.commercialSelectable, false, `${platform}:${capability.engine} must not be selectable before implementation.`);
@@ -52,23 +56,39 @@ assert.equal(windowsQuickjsManifest.buildGate, "test:godot-windows-embedded-expo
 const windowsV8Manifest = runtimeBackend.createNativeRuntimeBackendManifest({ platform: "windows", engine: "v8" });
 assert.equal(windowsV8Manifest.selectionPolicy, "no-fallback");
 assert.equal(windowsV8Manifest.fallbackApplied, false);
-assert.equal(windowsV8Manifest.commercialSelectable, true);
+assert.equal(windowsV8Manifest.commercialSelectable, v8TargetEvidence?.platforms?.windows?.closed === true);
 assert.equal(windowsV8Manifest.artifactKind, "gdextension-dynamic-library");
 assert.equal(windowsV8Manifest.buildGate, "test:native-v8-runtime");
+assert.equal(windowsV8Manifest.targetEvidenceGate, "test:native-v8-target-evidence");
+assert.equal(windowsV8Manifest.targetEvidenceStatus, v8TargetEvidence?.platforms?.windows?.closed === true ? "closed" : "pending-target-evidence");
 
 const androidV8Manifest = runtimeBackend.createNativeRuntimeBackendManifest({ platform: "android", engine: "v8" });
 assert.equal(androidV8Manifest.selectionPolicy, "no-fallback");
 assert.equal(androidV8Manifest.fallbackApplied, false);
-assert.equal(androidV8Manifest.commercialSelectable, true);
+assert.equal(androidV8Manifest.commercialSelectable, v8TargetEvidence?.platforms?.android?.closed === true);
 assert.equal(androidV8Manifest.artifactKind, "gdextension-shared-object");
 assert.equal(androidV8Manifest.buildGate, "test:native-v8-runtime");
+assert.equal(androidV8Manifest.targetEvidenceGate, "test:native-v8-target-evidence");
+assert.equal(androidV8Manifest.targetEvidenceStatus, v8TargetEvidence?.platforms?.android?.closed === true ? "closed" : "pending-target-evidence");
 
 const iosJscManifest = runtimeBackend.createNativeRuntimeBackendManifest({ platform: "ios", engine: "javascriptcore" });
 assert.equal(iosJscManifest.selectionPolicy, "no-fallback");
 assert.equal(iosJscManifest.fallbackApplied, false);
-assert.equal(iosJscManifest.commercialSelectable, true);
+assert.equal(iosJscManifest.commercialSelectable, jscTargetEvidence?.platforms?.ios?.closed === true);
 assert.equal(iosJscManifest.artifactKind, "system-framework");
 assert.equal(iosJscManifest.buildGate, "test:native-javascriptcore-runtime");
+assert.equal(iosJscManifest.targetEvidenceGate, "test:native-jsc-target-evidence");
+assert.equal(iosJscManifest.targetEvidenceStatus, jscTargetEvidence?.platforms?.ios?.closed === true ? "closed" : "pending-target-evidence");
+
+const iosQuickjsManifest = runtimeBackend.createNativeRuntimeBackendManifest({ platform: "ios", engine: "quickjs-ng" });
+assert.equal(iosQuickjsManifest.commercialSelectable, nativeTargetEvidence?.platforms?.ios?.closed === true);
+assert.equal(iosQuickjsManifest.targetEvidenceGate, "test:native-target-platform-evidence");
+assert.equal(iosQuickjsManifest.targetEvidenceStatus, nativeTargetEvidence?.platforms?.ios?.closed === true ? "closed" : "pending-target-evidence");
+
+const macosQuickjsManifest = runtimeBackend.createNativeRuntimeBackendManifest({ platform: "macos", engine: "quickjs-ng" });
+assert.equal(macosQuickjsManifest.commercialSelectable, nativeTargetEvidence?.platforms?.macos?.closed === true);
+assert.equal(macosQuickjsManifest.targetEvidenceGate, "test:native-target-platform-evidence");
+assert.equal(macosQuickjsManifest.targetEvidenceStatus, nativeTargetEvidence?.platforms?.macos?.closed === true ? "closed" : "pending-target-evidence");
 
 assert.ok(fs.existsSync(docsPath), "原生 runtime 后端扩展契约文档必须存在。");
 const docs = fs.readFileSync(docsPath, "utf8");
@@ -86,6 +106,9 @@ assert.match(docs, /get_backend_descriptor\(\)/);
 assert.match(docs, /selectionStatus/);
 assert.match(docs, /embeddedJsEngineIncluded/);
 assert.match(docs, /runtimeContract/);
+assert.match(docs, /targetEvidenceGate/);
+assert.match(docs, /targetEvidenceStatus/);
+assert.match(docs, /目标运行证据/);
 for (const forbiddenWord of ["MVP", "demo", "样板"]) {
   assert.equal(docs.includes(forbiddenWord), false, `原生运行时后端扩展契约不能包含临时性质表述：${forbiddenWord}`);
 }
@@ -110,3 +133,11 @@ function assertNativeEngineNotImplemented(platform, engine, buildGate) {
 }
 
 console.log("Runtime backend extension design regression passed.");
+
+function readJsonIfExists(relativePath) {
+  const absolutePath = path.join(root, relativePath);
+  if (!fs.existsSync(absolutePath)) {
+    return null;
+  }
+  return JSON.parse(fs.readFileSync(absolutePath, "utf8"));
+}

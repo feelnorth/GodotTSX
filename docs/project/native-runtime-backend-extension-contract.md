@@ -6,22 +6,26 @@
 
 - 不允许静默 fallback：请求某个原生后端时，必须选择该后端或返回结构化错误，不能自动切回 QuickJS-ng。
 - `selectionPolicy` 固定为 `no-fallback`，`fallbackAllowed=false`，`fallbackApplied=false`。
-- `commercialSelectable=true` 表示该后端在当前仓库、依赖 SDK、目标构建和设备验收边界内均可作为商业选择。
+- `commercialSelectable=true` 表示该后端在当前仓库、依赖 SDK、目标构建、目标运行证据和设备验收边界内均可作为商业选择。
+- `targetEvidenceGate` 表示该后端是否需要独立目标运行证据门禁；V8 使用 `test:native-v8-target-evidence`，JavaScriptCore 使用 `test:native-jsc-target-evidence`，iOS/macOS QuickJS-ng 使用 `test:native-target-platform-evidence`。
+- `targetEvidenceStatus` 必须为 `closed` 后才能把需要目标运行证据的后端标记为 `commercialSelectable=true`；`pending-target-evidence` 不能被依赖扫描或 adapter class 存在所替代。
 - 只有适配类或 selector 接入时必须保持 `commercialSelectable=false`。
 - 小游戏包不得混入 QuickJS/V8/JSC/native runtime artifact。
 
 ## 后端矩阵
 
-| 平台 | 后端 | commercialSelectable | artifactKind | buildGate | 状态 |
-| --- | --- | --- | --- | --- | --- |
-| Editor | QuickJS-ng | true | `gdextension-dynamic-library` | `test:godot-editor-commercial-runtime` | 当前默认原生商业后端 |
-| Windows | QuickJS-ng | true | `gdextension-dynamic-library` | `test:godot-windows-embedded-export` | 已有当前平台验收 |
-| Android | QuickJS-ng | true | `gdextension-shared-object` | `test:godot-android-embedded-export` | 已有真机验收 |
-| Windows | V8 | false | `gdextension-dynamic-library` | `test:native-v8-runtime` | 适配类和 selector 已接入，仍需 V8 SDK/目标运行证据 |
-| Android | V8 | false | `gdextension-shared-object` | `test:native-v8-runtime` | 适配类和 selector 已接入，仍需 V8 SDK/目标运行证据 |
-| iOS | JavaScriptCore | false | `system-framework` | `test:native-javascriptcore-runtime` | 适配类和 Apple framework 构建接入已存在，仍需目标设备证据 |
-| macOS | JavaScriptCore | false | `system-framework` | `test:native-javascriptcore-runtime` | 适配类和 Apple framework 构建接入已存在，仍需 macOS runner 证据 |
-| Editor | Node.js | false | `external-dev-process` | `test:node-dev-backend-contract` | 仅开发诊断边界，不作为内嵌商业后端 |
+| 平台 | 后端 | commercialSelectable | targetEvidenceGate | targetEvidenceStatus | artifactKind | buildGate | 状态 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Editor | QuickJS-ng | true | - | not-required | `gdextension-dynamic-library` | `test:godot-editor-commercial-runtime` | 当前默认原生商业后端 |
+| Windows | QuickJS-ng | true | - | not-required | `gdextension-dynamic-library` | `test:godot-windows-embedded-export` | 已有当前平台验收 |
+| Android | QuickJS-ng | true | - | not-required | `gdextension-shared-object` | `test:godot-android-embedded-export` | 已有真机验收 |
+| Windows | V8 | 由目标证据决定 | `test:native-v8-target-evidence` | closed 或 pending-target-evidence | `gdextension-dynamic-library` | `test:native-v8-runtime` | 适配类和 selector 已接入，仍需对应目标运行证据闭合 |
+| Android | V8 | 由目标证据决定 | `test:native-v8-target-evidence` | closed 或 pending-target-evidence | `gdextension-shared-object` | `test:native-v8-runtime` | 适配类和 selector 已接入，仍需对应目标运行证据闭合 |
+| iOS | QuickJS-ng | 由目标证据决定 | `test:native-target-platform-evidence` | closed 或 pending-target-evidence | `gdextension-static-or-framework-library` | `test:godot-ios-embedded-export` | 仍需 iOS 目标设备证据 |
+| macOS | QuickJS-ng | 由目标证据决定 | `test:native-target-platform-evidence` | closed 或 pending-target-evidence | `gdextension-dynamic-library` | `test:godot-macos-embedded-export` | 仍需 macOS runner 证据 |
+| iOS | JavaScriptCore | 由目标证据决定 | `test:native-jsc-target-evidence` | closed 或 pending-target-evidence | `system-framework` | `test:native-javascriptcore-runtime` | 适配类和 Apple framework 构建接入已存在，仍需目标设备证据 |
+| macOS | JavaScriptCore | 由目标证据决定 | `test:native-jsc-target-evidence` | closed 或 pending-target-evidence | `system-framework` | `test:native-javascriptcore-runtime` | 适配类和 Apple framework 构建接入已存在，仍需 macOS runner 证据 |
+| Editor | Node.js | false | - | not-required | `external-dev-process` | `test:node-dev-backend-contract` | 仅开发诊断边界，不作为内嵌商业后端 |
 
 Node.js 开发后端只允许通过 `dist/js-core/editor-dev.js` 或源码侧 `js-core/editor-dev.ts` 显式导入。正式业务 SDK 主入口 `dist/js-core/index.js` 不导出 `NodeDevBackend` / `createNodeDevBackend`，避免商业项目误把外部 Node 进程当成编辑器、Windows 或 Android 的内嵌运行时。
 
@@ -37,6 +41,8 @@ Node.js 开发后端只允许通过 `dist/js-core/editor-dev.js` 或源码侧 `j
 - `commercialSelectable`
 - `artifactKind`
 - `buildGate`
+- `targetEvidenceGate`
+- `targetEvidenceStatus`
 - `fallbackAllowed`
 - `fallbackApplied`
 - `embeddedJsEngineIncluded`
