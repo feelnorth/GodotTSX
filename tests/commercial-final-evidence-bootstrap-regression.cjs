@@ -446,6 +446,18 @@ assert.match(nextActionsMarkdown, /ro\.dalvik\.vm\.native\.bridge=/);
 if (report.targetEvidence.v8.androidDeviceDiagnostics.reason === "android_v8_target_requires_real_arm64_device") {
   assert.match(nextActionsMarkdown, /primaryAbi=x86_64/);
   assert.match(nextActionsMarkdown, /nativeBridge=libnb\.so/);
+  assert.ok(
+    v8NextAction.steps.some(step =>
+      step.kind === "manual-evidence" &&
+      /当前授权设备不能作为 Android V8 商业目标证据/.test(step.description)
+    ),
+    "V8 next actions must explicitly reject the current authorized x86_64/native-bridge device.",
+  );
+  assert.doesNotMatch(
+    nextActionsMarkdown,
+    /Android adb 状态：authorized；已发现授权 Android 设备；可运行 collect:native-v8-android-device-evidence/,
+    "V8 next actions must not imply the current authorized x86_64/native-bridge device can collect closing evidence.",
+  );
   assert.match(nextActionsMarkdown, /Android V8 采集状态/);
   assert.match(nextActionsMarkdown, /当前授权设备不能作为 Android V8 商业目标证据/);
 }

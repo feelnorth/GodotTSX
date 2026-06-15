@@ -234,18 +234,18 @@ fs.writeFileSync(path.join(suggestedReportDir, "final-evidence-bootstrap.json"),
       windowsRuntimeArtifact: { path: "fixture/windows/jsbradge_runtime.dll", exists: false, sizeBytes: 0 },
       androidRuntimeArtifact: { path: "fixture/android/libjsbradge_runtime.so", exists: true, sizeBytes: 1234 },
       androidApk: { path: "fixture/android/JsBradge.apk", exists: true, sizeBytes: 5678 },
-      authorizedAndroidDevices: [],
+      authorizedAndroidDevices: ["emulator-5554"],
       adbDeviceState: {
         adbAvailable: true,
         command: "adb",
-        status: "no-devices",
-        authorizedDevices: [],
+        status: "authorized",
+        authorizedDevices: ["emulator-5554"],
         unauthorizedDevices: [],
         offlineDevices: [],
         otherDevices: [],
-        rawOutput: "List of devices attached\n\n",
+        rawOutput: "List of devices attached\nemulator-5554\tdevice\n",
         error: "",
-        recommendation: "连接 Android 设备，开启 USB 调试并完成授权后重新运行 V8 Android target evidence 采集。",
+        recommendation: "已发现授权 Android 设备；可运行 collect:native-v8-android-device-evidence 采集 V8 Android target evidence。",
       },
       androidDeviceDiagnostics: {
         diagnosticKind: "android-v8-device-abi",
@@ -344,8 +344,9 @@ assert.equal(missingV8Input.suggestedDoctor.kind, "v8-target-evidence");
 assert.equal(missingV8Input.suggestedDoctor.targetEvidence.androidRuntimeArtifact.exists, true);
 assert.equal(missingV8Input.suggestedDoctor.targetEvidence.androidApk.exists, true);
 assert.equal(missingV8Input.suggestedDoctor.targetEvidence.windowsRuntimeArtifact.exists, false);
-assert.deepEqual(missingV8Input.suggestedDoctor.targetEvidence.authorizedAndroidDevices, []);
-assert.equal(missingV8Input.suggestedDoctor.targetEvidence.adbDeviceState.status, "no-devices");
+assert.deepEqual(missingV8Input.suggestedDoctor.targetEvidence.authorizedAndroidDevices, ["emulator-5554"]);
+assert.equal(missingV8Input.suggestedDoctor.targetEvidence.adbDeviceState.status, "authorized");
+assert.deepEqual(missingV8Input.suggestedDoctor.targetEvidence.adbDeviceState.authorizedDevices, ["emulator-5554"]);
 assert.equal(missingV8Input.suggestedDoctor.targetEvidence.liveAdbDeviceState.status, "authorized");
 assert.deepEqual(missingV8Input.suggestedDoctor.targetEvidence.liveAdbDeviceState.authorizedDevices, ["emulator-5554"]);
 assert.equal(missingV8Input.suggestedDoctor.targetEvidence.androidDeviceDiagnostics.reason, "android_v8_target_requires_real_arm64_device");
@@ -353,13 +354,14 @@ assert.equal(missingV8Input.suggestedDoctor.targetEvidence.androidDeviceDiagnost
 assert.equal(missingV8Input.suggestedDoctor.targetEvidence.androidDeviceDiagnostics.deviceAbi.nativeBridge, "libnb.so");
 assert.match(suggestedOutput, /android\.json/);
 assert.match(suggestedOutput, /投递目录状态/);
-assert.match(suggestedOutput, /ADB 缓存状态=no-devices/);
+assert.match(suggestedOutput, /ADB 缓存状态=authorized/);
 assert.match(suggestedOutput, /当前 ADB 状态=authorized/);
 assert.match(suggestedOutput, /当前授权 Android 设备=emulator-5554/);
-assert.match(suggestedOutput, /ADB 建议=连接 Android 设备/);
+assert.match(suggestedOutput, /ADB 建议=当前授权设备不能作为 Android V8 商业目标证据/);
 assert.match(suggestedOutput, /授权 Android 设备/);
 assert.match(suggestedOutput, /Android V8 ABI=android_v8_target_requires_real_arm64_device/);
 assert.match(suggestedOutput, /Android V8 采集状态=当前授权设备不能作为 Android V8 商业目标证据/);
+assert.doesNotMatch(suggestedOutput, /可运行 collect:native-v8-android-device-evidence/);
 assert.match(suggestedOutput, /primaryAbi=x86_64/);
 assert.match(suggestedOutput, /nativeBridge=libnb\.so/);
 assert.match(suggestedOutput, /x86_64 native bridge/);
@@ -367,12 +369,14 @@ assert.match(suggestedMarkdown, /建议值/);
 assert.match(suggestedMarkdown, /doctor:commercial-final-evidence/);
 assert.match(suggestedMarkdown, /android\.json/);
 assert.match(suggestedMarkdown, /投递目录状态/);
-assert.match(suggestedMarkdown, /ADB 缓存状态=no-devices/);
+assert.match(suggestedMarkdown, /ADB 缓存状态=authorized/);
 assert.match(suggestedMarkdown, /当前 ADB 状态=authorized/);
 assert.match(suggestedMarkdown, /当前授权 Android 设备=emulator-5554/);
+assert.match(suggestedMarkdown, /ADB 建议=当前授权设备不能作为 Android V8 商业目标证据/);
 assert.match(suggestedMarkdown, /授权 Android 设备/);
 assert.match(suggestedMarkdown, /Android V8 ABI=android_v8_target_requires_real_arm64_device/);
 assert.match(suggestedMarkdown, /Android V8 采集状态=当前授权设备不能作为 Android V8 商业目标证据/);
+assert.doesNotMatch(suggestedMarkdown, /可运行 collect:native-v8-android-device-evidence/);
 assert.match(suggestedMarkdown, /primaryAbi=x86_64/);
 assert.match(suggestedMarkdown, /nativeBridge=libnb\.so/);
 assert.match(suggestedMarkdown, /missing-inputs/);

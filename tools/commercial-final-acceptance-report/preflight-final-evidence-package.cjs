@@ -741,12 +741,12 @@ function formatSuggestedDoctor(doctor) {
       `Android APK=${formatExists(evidence.androidApk)}`,
       `授权 Android 设备=${formatList(evidence.authorizedAndroidDevices)}`,
       `ADB 缓存状态=${evidence.adbDeviceState?.status || "-"}`,
-      `ADB 建议=${evidence.adbDeviceState?.recommendation || "-"}`,
+      `ADB 建议=${formatAndroidV8AdbRecommendation(evidence.adbDeviceState?.recommendation, androidDeviceDiagnostics)}`,
     ];
     if (liveAdbDeviceState) {
       parts.push(`当前 ADB 状态=${liveAdbDeviceState.status || "-"}`);
       parts.push(`当前授权 Android 设备=${formatList(liveAdbDeviceState.authorizedDevices)}`);
-      parts.push(`当前 ADB 建议=${liveAdbDeviceState.recommendation || "-"}`);
+      parts.push(`当前 ADB 建议=${formatAndroidV8AdbRecommendation(liveAdbDeviceState.recommendation, androidDeviceDiagnostics)}`);
     }
     if (androidDeviceDiagnostics) {
       const collectability = formatAndroidV8Collectability(androidDeviceDiagnostics);
@@ -776,6 +776,13 @@ function formatAndroidV8Collectability(androidDeviceDiagnostics) {
     return "当前授权设备不能作为 Android V8 商业目标证据";
   }
   return "";
+}
+
+function formatAndroidV8AdbRecommendation(recommendation, androidDeviceDiagnostics) {
+  if (androidDeviceDiagnostics?.reason === "android_v8_target_requires_real_arm64_device") {
+    return "当前授权设备不能作为 Android V8 商业目标证据；请换真实 arm64-v8a 且 ro.dalvik.vm.native.bridge 为空的设备后重新采集";
+  }
+  return recommendation || "-";
 }
 
 function isIntakeEvidenceComplete(intake) {

@@ -917,13 +917,31 @@ function createV8NextActionGroup(report) {
       createPrepareDirectoryStep(report.suggestedEnvironment.JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR || "", "准备 V8 target evidence 投递目录。"),
       createManualEvidenceStep("投递 windows.json：必须来自 Windows x64 V8 target 启动，包含 runtimeBackend=v8、runtimeKind=embedded-js、dispatcherBackend=native-cpp、basketball-shoot、BasketballController.onPointerPressed、papiDispatchSmoke.dispatcherBackend=native-cpp、papi.node.get、Windows targetArchitecture=x64。"),
       createManualEvidenceStep("投递 android.json：必须来自授权 Android 设备上的 V8 target 启动，包含 runtimeBackend=v8、runtimeKind=embedded-js、dispatcherBackend=native-cpp、basketball-shoot、BasketballController.onPointerPressed、papiDispatchSmoke.dispatcherBackend=native-cpp、papi.node.get、Android targetArchitecture=arm64-v8a。"),
-      createManualEvidenceStep(`Android adb 状态：${report.targetEvidence.v8.adbDeviceState.status}；${report.targetEvidence.v8.adbDeviceState.recommendation}`),
+      createManualEvidenceStep(createAndroidV8AdbManualEvidence(report.targetEvidence.v8)),
       createRunCommandStep("npm run collect:native-v8-windows-target-evidence", "采集或整理 Windows V8 target evidence。"),
       createRunCommandStep("npm run collect:native-v8-android-device-evidence", "采集授权 Android 设备上的 V8 target evidence。"),
       createRunCommandStep("npm run collect:native-v8-target-evidence", "合并 V8 target evidence。"),
       createRunCommandStep("npm run validate:native-v8-target-evidence-closed", "严格验证 Windows/Android V8 target evidence。"),
     ],
   };
+}
+
+function createAndroidV8AdbManualEvidence(v8Evidence) {
+  const adbState = v8Evidence.adbDeviceState || {};
+  const diagnostics = v8Evidence.androidDeviceDiagnostics || {};
+  if (diagnostics.reason === "android_v8_target_requires_real_arm64_device") {
+    const deviceAbi = diagnostics.deviceAbi || {};
+    return [
+      `Android adb 状态：${adbState.status || "-"}`,
+      "当前授权设备不能作为 Android V8 商业目标证据",
+      `required ro.product.cpu.abi=${diagnostics.requiredPrimaryAbi || "arm64-v8a"}`,
+      `primaryAbi=${deviceAbi.primaryAbi || "-"}`,
+      `abiList=${deviceAbi.abiList || "-"}`,
+      `nativeBridge=${deviceAbi.nativeBridge || ""}`,
+      "请换真实 arm64-v8a 且 ro.dalvik.vm.native.bridge 为空的设备后再运行 collect:native-v8-android-device-evidence",
+    ].join("；");
+  }
+  return `Android adb 状态：${adbState.status || "-"}；${adbState.recommendation || "请连接真实 Android arm64-v8a 设备后重新采集。"}`;
 }
 
 function createAndroidV8TargetEvidenceRunnerNextActionGroup(report) {
