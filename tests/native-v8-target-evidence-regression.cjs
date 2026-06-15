@@ -41,6 +41,11 @@ const v8ToolSources = [validator, collector, windowsRunner, androidRunner]
   .map(filePath => fs.readFileSync(filePath, "utf8"))
   .join("\n");
 const validatorSource = fs.readFileSync(validator, "utf8");
+assert.doesNotMatch(
+  validatorSource,
+  /灏氭棤|鐩爣|鍘熺敓|璇佹嵁|闂悎/,
+  "V8 target evidence validator source must not contain UTF-8/GBK mojibake fragments.",
+);
 assert.match(
   validatorSource,
   /defaultEvidenceDir\s*=\s*path\.join\(root,\s*"\.generated-checks",\s*"native-v8-target-evidence",\s*"input"\)/,
@@ -573,6 +578,7 @@ const templateReport = readJsonFrom(testReportJsonPath);
 assert.equal(templateReport.finalV8TargetEvidenceClosed, false);
 assert.equal(templateReport.platforms.windows.closed, false);
 assert.equal(templateReport.platforms.android.closed, false);
+assert.equal(templateReport.platforms.android.reason, "尚无 Android V8 目标运行证据包。");
 
 console.log("原生 V8 目标证据回归门禁通过。");
 

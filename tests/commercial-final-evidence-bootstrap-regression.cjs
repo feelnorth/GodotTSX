@@ -619,6 +619,8 @@ assert.deepEqual(
 const v8Readme = fs.readFileSync(v8ReadmePath, "utf8");
 const v8Manifest = readJson(v8ManifestPath);
 assert.match(v8Readme, /native-v8-target-evidence/);
+assert.match(v8Readme, /^# V8 目标运行证据投递说明/m);
+assert.doesNotMatch(v8Readme, /证据证据投递说明/);
 assert.match(v8Readme, /windows\.json/);
 assert.match(v8Readme, /android\.json/);
 assert.match(v8Readme, /runtimeBackend=v8/);

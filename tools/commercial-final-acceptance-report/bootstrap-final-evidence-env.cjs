@@ -1462,7 +1462,7 @@ function renderEvidenceIntakeScaffoldFiles(scaffold) {
   return scaffold.groups.flatMap(group => [
     {
       path: group.readmePath,
-      content: withUtf8Bom(renderEvidenceIntakeReadme(group)),
+      content: renderEvidenceIntakeReadme(group),
     },
     {
       path: group.manifestPath,
@@ -1486,7 +1486,7 @@ function assertEvidenceIntakeScaffoldFresh(files) {
 
 function renderEvidenceIntakeReadme(group) {
   return [
-    `# ${group.title}证据投递说明`,
+    `# ${group.title}投递说明`,
     "",
     `证据组：\`${group.id}\``,
     `输入环境变量：\`${group.inputEnv}\``,
