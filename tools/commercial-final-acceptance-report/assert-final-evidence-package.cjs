@@ -2,9 +2,11 @@
 "use strict";
 
 const childProcess = require("node:child_process");
+const fs = require("node:fs");
 const path = require("node:path");
 
 const root = path.resolve(__dirname, "..", "..");
+const gateEnv = createGateEnv();
 const gates = [
   {
     id: "current-baseline-manual-recheck",
@@ -57,7 +59,7 @@ function runGate(gate) {
   const result = childProcess.spawnSync(process.execPath, [gate.script], {
     cwd: root,
     encoding: "utf8",
-    env: process.env,
+    env: gateEnv,
   });
   if (result.stdout) process.stdout.write(result.stdout);
   if (result.stderr) process.stderr.write(result.stderr);
@@ -66,4 +68,35 @@ function runGate(gate) {
     id: gate.id,
     status: result.status ?? 1,
   };
+}
+
+function createGateEnv() {
+  const env = { ...process.env };
+  const suggestedEnvironment = readBootstrapSuggestedEnvironment();
+  for (const [name, value] of Object.entries(suggestedEnvironment)) {
+    const currentValue = String(env[name] || "").trim();
+    const suggestedValue = String(value || "").trim();
+    if (!currentValue && suggestedValue) {
+      env[name] = suggestedValue;
+    }
+  }
+  return env;
+}
+
+function readBootstrapSuggestedEnvironment() {
+  const reportDir = process.env.JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_REPORT_DIR
+    ? path.resolve(process.env.JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_REPORT_DIR)
+    : path.join(root, ".generated-checks", "commercial-final-acceptance");
+  const bootstrapPath = path.join(reportDir, "final-evidence-bootstrap.json");
+  if (!fs.existsSync(bootstrapPath) || !fs.statSync(bootstrapPath).isFile()) {
+    return {};
+  }
+  try {
+    const report = JSON.parse(fs.readFileSync(bootstrapPath, "utf8"));
+    return report && typeof report.suggestedEnvironment === "object" && report.suggestedEnvironment
+      ? report.suggestedEnvironment
+      : {};
+  } catch {
+    return {};
+  }
 }

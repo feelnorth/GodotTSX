@@ -57,6 +57,7 @@ const missingJscOutput = `${missingJscResult.stdout}\n${missingJscResult.stderr}
 assert.match(missingJscOutput, /native-jsc-target-evidence=未闭合/);
 
 const missingWebWasmRuntimeResult = runGate({
+  JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_REPORT_DIR: path.join(fixture.bootstrapReportDir, "missing"),
   JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS: fixture.dependencyRoot,
   JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_REPORT_DIR: fixture.dependencyReportDir,
   JSBRADGE_NATIVE_RUNTIME_IMPLEMENTATION_ROOT: fixture.implementationRoot,
@@ -115,6 +116,27 @@ assert.match(closedResult.stdout, /native-v8-target-evidence/);
 assert.match(closedResult.stdout, /native-jsc-target-evidence/);
 assert.match(closedResult.stdout, /native-target-platform-evidence/);
 
+const closedWithBootstrapSuggestedDouyinResult = runGate({
+  JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_REPORT_DIR: fixture.bootstrapReportDir,
+  JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS: fixture.dependencyRoot,
+  JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_REPORT_DIR: fixture.dependencyReportDir,
+  JSBRADGE_NATIVE_RUNTIME_IMPLEMENTATION_ROOT: fixture.implementationRoot,
+  JSBRADGE_NATIVE_RUNTIME_IMPLEMENTATION_REPORT_DIR: fixture.implementationReportDir,
+  JSBRADGE_WECHAT_RUNTIME_EVIDENCE_FILE: fixture.wechatRuntimeEvidenceFile,
+  JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR: fixture.v8EvidenceDir,
+  JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_REPORT_DIR: fixture.v8ReportDir,
+  JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR: fixture.jscEvidenceDir,
+  JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_REPORT_DIR: fixture.jscReportDir,
+  JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR: fixture.targetEvidenceDir,
+  JSBRADGE_NATIVE_TARGET_EVIDENCE_REPORT_DIR: fixture.targetReportDir,
+});
+assert.equal(
+  closedWithBootstrapSuggestedDouyinResult.status,
+  0,
+  closedWithBootstrapSuggestedDouyinResult.stderr || closedWithBootstrapSuggestedDouyinResult.stdout,
+);
+assert.match(closedWithBootstrapSuggestedDouyinResult.stdout, /web-wasm-papi-runtime-evidence/);
+
 console.log("最终商业证据包回归门禁通过。");
 
 function createFixtureEvidence() {
@@ -133,6 +155,7 @@ function createFixtureEvidence() {
   const targetReportDir = path.join(tmpRoot, "target-report");
   const wechatRuntimeEvidenceFile = path.join(tmpRoot, "wechat-runtime-evidence.json");
   const douyinRuntimeEvidenceFile = path.join(tmpRoot, "douyin-runtime-evidence.json");
+  const bootstrapReportDir = path.join(tmpRoot, "bootstrap-report");
   fs.mkdirSync(path.join(dependencyRoot, "v8", "include"), { recursive: true });
   fs.mkdirSync(path.join(dependencyRoot, "v8", "win64", "lib"), { recursive: true });
   fs.mkdirSync(path.join(dependencyRoot, "v8", "android", "arm64-v8a"), { recursive: true });
@@ -274,6 +297,13 @@ writeCoffArchiveFixture(path.join(windowsV8LibDir, "v8.dll.lib"), 0x8664);
   }));
   writeJson(wechatRuntimeEvidenceFile, webWasmRuntimeEvidence("wechat"));
   writeJson(douyinRuntimeEvidenceFile, webWasmRuntimeEvidence("douyin"));
+  fs.mkdirSync(bootstrapReportDir, { recursive: true });
+  writeJson(path.join(bootstrapReportDir, "final-evidence-bootstrap.json"), {
+    schemaVersion: 1,
+    suggestedEnvironment: {
+      DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE: douyinRuntimeEvidenceFile,
+    },
+  });
 
   return {
     dependencyRoot,
@@ -290,6 +320,7 @@ writeCoffArchiveFixture(path.join(windowsV8LibDir, "v8.dll.lib"), 0x8664);
     targetReportDir,
     wechatRuntimeEvidenceFile,
     douyinRuntimeEvidenceFile,
+    bootstrapReportDir,
   };
 }
 
