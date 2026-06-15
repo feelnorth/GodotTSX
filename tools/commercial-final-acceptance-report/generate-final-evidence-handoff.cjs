@@ -210,12 +210,14 @@ function createPreflightBoundary(group) {
     return {
       ok: false,
       status: "not-run",
+      inputs: [],
       missingInputs: [],
     };
   }
   return {
     ok: group.ok === true,
     status: group.status || "",
+    inputs: (group.inputs || []).map(createPreflightInputSummary),
     missingInputs: (group.missingInputs || []).map(createPreflightInputSummary),
   };
 }
@@ -227,6 +229,7 @@ function createPreflightInputSummary(input) {
     suggestedValue: input.suggestedValue || "",
     suggestionSource: input.suggestionSource || "",
     suggestedValueExists: input.suggestedValueExists === true,
+    inputIntake: createSuggestedIntakeSummary(input.inputIntake),
     suggestedIntake: createSuggestedIntakeSummary(input.suggestedIntake),
   };
 }
@@ -239,6 +242,15 @@ function createSuggestedIntakeSummary(intake) {
     expectedEvidenceFiles: normalizeList(intake.expectedEvidenceFiles),
     presentEvidenceFiles: normalizeList(intake.presentEvidenceFiles),
     missingEvidenceFiles: normalizeList(intake.missingEvidenceFiles),
+    sourceCommitMustMatch: intake.sourceCommitMustMatch || "",
+    sourceCommitEvidenceFiles: normalizeList(intake.sourceCommitEvidenceFiles),
+    sourceCommitMismatches: Array.isArray(intake.sourceCommitMismatches)
+      ? intake.sourceCommitMismatches.map(item => ({
+        file: item.file || "",
+        actual: item.actual || "",
+        expected: item.expected || "",
+      }))
+      : [],
     strictClosureCommand: intake.strictClosureCommand || "",
     requiredSignals: normalizeList(intake.requiredSignals),
   };
@@ -398,7 +410,7 @@ function renderMarkdown(handoff) {
       boundary.optionalInputs.map(item => `\`${item}\``).join("<br>") || "-",
       boundary.missingEvidence.join("<br>") || "-",
       boundary.preflight?.status || "-",
-      renderPreflightSuggestion(boundary.preflight),
+      renderPreflightIntakeSummary(boundary.preflight),
       renderBootstrapSummary(boundary),
       boundary.commands.map(command => `\`${command}\``).join("<br>") || "-",
       boundary.strictClosureCommand ? `\`${boundary.strictClosureCommand}\`` : "-",
@@ -462,6 +474,54 @@ function renderPreflightSuggestion(preflight) {
     }
     return lines.join("<br>");
   }).join("<br><br>");
+}
+
+function renderPreflightIntakeSummary(preflight) {
+  if (!preflight) {
+    return "-";
+  }
+  const inputs = Array.isArray(preflight.missingInputs) && preflight.missingInputs.length > 0
+    ? preflight.missingInputs
+    : (Array.isArray(preflight.inputs) ? preflight.inputs : []);
+  if (inputs.length === 0) {
+    return "-";
+  }
+  return inputs.map(input => {
+    const lines = [
+      preflight.status === "missing-inputs"
+        ? `缺少输入：\`${input.name}\``
+        : `输入：\`${input.name}\``,
+    ];
+    if (input.suggestedValue) {
+      lines.push(`建议值：\`${input.suggestedValue}\``);
+      lines.push(`建议来源：${input.suggestionSource || "-"}`);
+      lines.push(`建议路径可用：${input.suggestedValueExists ? "是" : "否"}`);
+    }
+    const intake = input.suggestedIntake || input.inputIntake;
+    if (intake) {
+      lines.push(...renderIntakeSummaryLines(intake));
+    }
+    return lines.join("<br>");
+  }).join("<br><br>");
+}
+
+function renderIntakeSummaryLines(intake) {
+  const lines = [
+    `投递目录状态：期望 ${formatList(intake.expectedEvidenceFiles)}；已有 ${formatList(intake.presentEvidenceFiles)}；缺少 ${formatList(intake.missingEvidenceFiles)}`,
+  ];
+  if (intake.sourceCommitMustMatch) {
+    lines.push(`sourceCommitMustMatch：\`${intake.sourceCommitMustMatch}\``);
+    lines.push(`sourceCommitEvidenceFiles：${formatList(intake.sourceCommitEvidenceFiles)}`);
+  }
+  if (Array.isArray(intake.sourceCommitMismatches) && intake.sourceCommitMismatches.length > 0) {
+    lines.push(`sourceAudit.sourceCommit 不匹配：${intake.sourceCommitMismatches
+      .map(item => `${item.file} actual=${item.actual || "(empty)"} expected=${item.expected}`)
+      .join("；")}`);
+  }
+  if (intake.strictClosureCommand) {
+    lines.push(`严格闭合命令：\`${intake.strictClosureCommand}\``);
+  }
+  return lines;
 }
 
 function renderBootstrapSummary(boundary) {

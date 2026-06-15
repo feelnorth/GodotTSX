@@ -15,6 +15,7 @@ const finalAcceptanceReportPath = ".generated-checks/commercial-final-acceptance
 const handoffJsonPath = ".generated-checks/commercial-final-acceptance/final-evidence-handoff.json";
 const handoffMarkdownPath = ".generated-checks/commercial-final-acceptance/final-evidence-handoff.md";
 const mojibakePattern = createVisibleMojibakePattern();
+const currentHead = gitHead();
 const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-final-evidence-handoff-"));
 const jscDiagnosticsInputDir = path.join(tmpRoot, "jsc-diagnostics-input");
 const nativeTargetDiagnosticsInputDir = path.join(tmpRoot, "native-target-diagnostics-input");
@@ -346,6 +347,7 @@ assertBoundary("native-v8-target-evidence", {
   text: /sourceAudit|runtimeBackend=v8|BasketballController\.onPointerPressed|targetArchitecture=arm64-v8a|apkRuntimeEntry\.matchesRuntimeArtifact|targetDevice\.serial|targetDevice\.primaryAbi|targetDevice\.abiList|targetDevice\.nativeBridge|android-v8-target-evidence-runner\.ps1|ro\.product\.cpu\.abi|ro\.dalvik\.vm\.native\.bridge/,
 });
 const v8Boundary = handoff.manualEvidenceBoundaries.find(item => item.id === "native-v8-target-evidence");
+assertSuggestedIntakeSourceCommit(v8Boundary, currentHead, ["windows.json", "android.json"]);
 if (v8Boundary.bootstrap.targetEvidence.androidDeviceDiagnostics?.reason === "android_v8_target_requires_real_arm64_device") {
   assert.equal(v8Boundary.bootstrap.targetEvidence.androidDeviceDiagnostics.requiredPrimaryAbi, "arm64-v8a");
   assert.equal(v8Boundary.bootstrap.targetEvidence.androidDeviceDiagnostics.deviceAbi.primaryAbi, "x86_64");
@@ -362,6 +364,7 @@ assertBoundary("native-jsc-target-evidence", {
   text: /sourceAudit|runtimeBackend=javascriptcore|JavaScriptCore|PAPI dispatch smoke|papi\.node\.get|JSBRADGE_MACOS_JSC_TARGET_RUNNER|不能依赖默认 `macos-inspect` 路径冒充目标启动证据/,
 });
 const jscBoundary = handoff.manualEvidenceBoundaries.find(item => item.id === "native-jsc-target-evidence");
+assertSuggestedIntakeSourceCommit(jscBoundary, currentHead, ["ios.json", "macos.json"]);
 assert.equal(jscBoundary.bootstrap.targetEvidence.targetDiagnostics.length, 2);
 assert.ok(jscBoundary.bootstrap.targetEvidence.targetDiagnostics.some(item =>
   path.resolve(item.path) === path.join(jscDiagnosticsInputDir, "_diagnostics", "ios-jsc-target-diagnostics.json") &&
@@ -381,6 +384,7 @@ assertBoundary("native-target-platform-evidence", {
   text: /iOS physical-device|macOS target-machine|真实目标|PAPI dispatch smoke|papi\.node\.get|JSBRADGE_MACOS_TARGET_RUNNER|不能依赖默认 `macos-inspect` 路径冒充目标启动证据/,
 });
 const nativeTargetBoundary = handoff.manualEvidenceBoundaries.find(item => item.id === "native-target-platform-evidence");
+assertSuggestedIntakeSourceCommit(nativeTargetBoundary, currentHead, ["ios.json", "macos.json"]);
 assert.equal(nativeTargetBoundary.bootstrap.targetEvidence.targetDiagnostics.length, 2);
 assert.ok(nativeTargetBoundary.bootstrap.targetEvidence.targetDiagnostics.some(item =>
   path.resolve(item.path) === path.join(nativeTargetDiagnosticsInputDir, "_diagnostics", "ios-target-diagnostics.json") &&
@@ -423,6 +427,9 @@ assert.match(markdown, /node tools\/native-jsc-target-evidence\/collect-evidence
 assert.match(markdown, /node tools\/native-target-platform-evidence\/collect-evidence\.cjs/);
 assert.match(markdown, /sourceAudit\.startupLogSha256/);
 assert.match(markdown, /sourceAudit\.sourceCommit/);
+assert.match(markdown, new RegExp(escapeRegExp(currentHead)));
+assert.match(markdown, /sourceCommitMustMatch/);
+assert.match(markdown, /sourceCommitEvidenceFiles/);
 assert.match(markdown, /JSBRADGE_MACOS_JSC_TARGET_RUNNER/);
 assert.match(markdown, /JSBRADGE_MACOS_TARGET_RUNNER/);
 assert.match(markdown, /不能依赖默认 `macos-inspect` 路径冒充目标启动证据/);
@@ -476,6 +483,17 @@ function assertPreflightConfigured(id) {
   assert.ok(boundary, `handoff must include manual evidence boundary ${id}`);
   assert.equal(boundary.preflight.status, "inputs-configured", `${id} must expose configured input status.`);
   assert.deepEqual(boundary.preflight.missingInputs, []);
+}
+
+function assertSuggestedIntakeSourceCommit(boundary, expectedCommit, expectedFiles) {
+  assert.ok(boundary, "boundary must exist before checking source commit intake.");
+  assert.ok(Array.isArray(boundary.preflight.inputs), `${boundary.id} preflight must expose all input summaries.`);
+  const input = boundary.preflight.missingInputs[0] || boundary.preflight.inputs[0];
+  const intake = input?.suggestedIntake || input?.inputIntake;
+  assert.ok(intake, `${boundary.id} must expose suggested intake details.`);
+  assert.equal(intake.sourceCommitMustMatch, expectedCommit, `${boundary.id} intake must bind returned evidence to current HEAD.`);
+  assert.deepEqual(intake.sourceCommitEvidenceFiles, expectedFiles, `${boundary.id} intake must list sourceCommit checked evidence files.`);
+  assert.deepEqual(intake.sourceCommitMismatches, [], `${boundary.id} intake must expose sourceCommit mismatch diagnostics.`);
 }
 
 function assertDependencyBootstrapSummary() {
@@ -597,4 +615,11 @@ function readJson(relativePath) {
 
 function escapeRegExp(value) {
   return String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function gitHead() {
+  return childProcess.execFileSync("git", ["rev-parse", "HEAD"], {
+    cwd: root,
+    encoding: "utf8",
+  }).trim();
 }
