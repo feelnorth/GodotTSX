@@ -108,6 +108,7 @@ function createReport() {
     discoveryGuidance,
     suggestedEnvironment,
     dependencyScan,
+    webWasmPapiRuntimeEvidence: inspectWebWasmPapiRuntimeEvidence(),
     targetEvidence,
     missingExternalEvidence,
     evidenceIntakeScaffold,

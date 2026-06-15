@@ -465,6 +465,75 @@ assert.equal(closedSuggestedV8Group.ok, true);
 assert.deepEqual(closedSuggestedV8Group.missingInputs, []);
 assert.equal(closedSuggestedV8Group.inputs[0].resolution, "closed-suggested-evidence");
 
+const closedDouyinReportDir = path.join(tmpRoot, "closed-douyin-runtime-report");
+const closedDouyinEvidenceDir = path.join(tmpRoot, "closed-douyin-runtime-evidence");
+const closedDouyinEvidenceFile = path.join(closedDouyinEvidenceDir, "douyin-renderer-runtime-evidence.json");
+fs.mkdirSync(path.join(closedDouyinEvidenceDir, "_intake"), { recursive: true });
+fs.writeFileSync(path.join(closedDouyinEvidenceDir, "douyin-console.txt"), [
+  "[jsbradge-papi-smoke] papi-smoke-passed dispatcherBackend=web-wasm-cpp op=papi.node.get target=BasketballController elapsedMs=1",
+  "",
+].join("\n"), "utf8");
+fs.writeFileSync(path.join(closedDouyinEvidenceDir, "douyin-console-screenshot.json"), "{\"ok\":true}\n", "utf8");
+fs.writeFileSync(closedDouyinEvidenceFile, "{\"ok\":true}\n", "utf8");
+fs.writeFileSync(path.join(closedDouyinEvidenceDir, "_intake", "evidence-intake-manifest.json"), `${JSON.stringify({
+  schemaVersion: 1,
+  templateOnly: true,
+  evidenceGroupId: "web-wasm-papi-runtime-evidence",
+  inputEnv: "DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE",
+  expectedEvidenceFiles: [
+    "douyin-console.txt",
+    "douyin-console-screenshot.json",
+    "douyin-renderer-runtime-evidence.json",
+  ],
+  strictClosureCommand: "npm run test:douyin-renderer-runtime-evidence-final",
+  requiredSignals: [
+    "papi-smoke-passed",
+    "dispatcherBackend=web-wasm-cpp",
+    "papi.node.get",
+    "BasketballController",
+  ],
+}, null, 2)}\n`, "utf8");
+fs.mkdirSync(closedDouyinReportDir, { recursive: true });
+fs.writeFileSync(path.join(closedDouyinReportDir, "final-evidence-bootstrap.json"), `${JSON.stringify({
+  schemaVersion: 1,
+  generatedBy: "tools/commercial-final-acceptance-report/bootstrap-final-evidence-env.cjs",
+  suggestedEnvironment: {
+    DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE: closedDouyinEvidenceFile,
+  },
+  webWasmPapiRuntimeEvidence: {
+    runtimeObservationClosed: true,
+    dispatcherBackend: "web-wasm-cpp",
+    wechatElapsedMsObserved: true,
+    douyinElapsedMsObserved: true,
+    missingRuntimeObservationPlatforms: [],
+  },
+}, null, 2)}\n`, "utf8");
+
+const closedDouyinResult = childProcess.spawnSync(process.execPath, [preflight], {
+  cwd: root,
+  encoding: "utf8",
+  env: {
+    ...process.env,
+    JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS: "",
+    DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE: "",
+    JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR: "",
+    JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR: "",
+    JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR: "",
+    JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_PREFLIGHT_REPORT_DIR: closedDouyinReportDir,
+  },
+});
+assert.notEqual(closedDouyinResult.status, 0, "preflight must still fail while native target evidence inputs are missing.");
+const closedDouyinOutput = `${closedDouyinResult.stdout}\n${closedDouyinResult.stderr}`;
+assert.match(closedDouyinOutput, /web-wasm-papi-runtime-evidence=closed/);
+assert.doesNotMatch(closedDouyinOutput, /缺少或路径不可用：DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE/);
+assert.match(closedDouyinOutput, /test:douyin-renderer-runtime-evidence-final/);
+const closedDouyinReport = JSON.parse(fs.readFileSync(path.join(closedDouyinReportDir, "final-evidence-preflight.json"), "utf8"));
+const closedDouyinGroup = closedDouyinReport.groups.find(group => group.id === "web-wasm-papi-runtime-evidence");
+assert.equal(closedDouyinGroup.status, "closed");
+assert.equal(closedDouyinGroup.ok, true);
+assert.deepEqual(closedDouyinGroup.missingInputs, []);
+assert.equal(closedDouyinGroup.inputs[0].resolution, "closed-suggested-evidence");
+
 console.log("最终商业证据预检回归门禁通过。");
 
 function createMojibakePattern() {

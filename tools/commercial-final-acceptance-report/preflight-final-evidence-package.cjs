@@ -229,6 +229,11 @@ function isClosedSuggestedEvidenceInput(name, suggestedIntake, suggestedDoctor) 
   if (!suggestedIntake || !Array.isArray(suggestedIntake.missingEvidenceFiles) || suggestedIntake.missingEvidenceFiles.length !== 0) {
     return false;
   }
+  if (name === "DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE") {
+    return suggestedDoctor?.kind === "douyin-runtime-evidence"
+      && suggestedDoctor.status === "evidence-file-present"
+      && suggestedDoctor.webWasmPapiRuntimeEvidence?.runtimeObservationClosed === true;
+  }
   const report = suggestedDoctor?.targetEvidence?.evidenceReport;
   if (!report || report.finalClosed !== true || report.templateCheckOnly === true) {
     return false;
@@ -277,6 +282,7 @@ function createDouyinRuntimeDoctorSummary() {
   return {
     kind: "douyin-runtime-evidence",
     status: fs.existsSync(resolvedEvidencePath) ? "evidence-file-present" : "missing-douyin-runtime-evidence",
+    webWasmPapiRuntimeEvidence: createWebWasmPapiRuntimeEvidenceSummary(),
     requiredFinalLog: "papi-smoke-passed",
     requiredRuntimeSignals: [
       "dispatcherBackend=web-wasm-cpp",
@@ -296,6 +302,24 @@ function createDouyinRuntimeDoctorSummary() {
     collectCommand: `npm run collect:douyin-renderer-runtime-evidence -- --project godot-js-bridge-demo/build/douyingame --manifest godot-js-bridge-demo/build/douyingame/jsbradge.package.json --console-output ${quoteCommandArg(consoleLogPath)} --console-screenshot ${quoteCommandArg(consoleScreenshotPath)} --output ${quoteCommandArg(resolvedEvidencePath)} --check-final`,
     importCommand: `npm run import:douyin-renderer-runtime-evidence -- --input ${quoteCommandArg(consoleLogPath)} --manifest godot-js-bridge-demo/build/douyingame/jsbradge.package.json --console-screenshot ${quoteCommandArg(consoleScreenshotPath)} --output ${quoteCommandArg(resolvedEvidencePath)} --check-final`,
     nextAction: "优先使用 collect:douyin-renderer-runtime-evidence 通过官方 tt-minigame-ide-cli + CDP 采集真实运行日志；若 IDE 环境无法自动采集，再从抖音开发者工具或真机 console 导出 douyin-console.txt 后导入。",
+  };
+}
+
+function createWebWasmPapiRuntimeEvidenceSummary() {
+  const evidence = bootstrapReport.webWasmPapiRuntimeEvidence;
+  if (!evidence || typeof evidence !== "object") {
+    return {
+      runtimeObservationClosed: false,
+      reason: "missing-bootstrap-web-wasm-papi-runtime-evidence",
+    };
+  }
+  return {
+    runtimeObservationClosed: evidence.runtimeObservationClosed === true,
+    dispatcherBackend: evidence.dispatcherBackend || "",
+    wechatElapsedMsObserved: evidence.wechatElapsedMsObserved === true,
+    douyinElapsedMsObserved: evidence.douyinElapsedMsObserved === true,
+    missingRuntimeObservationPlatforms: normalizeList(evidence.missingRuntimeObservationPlatforms),
+    reason: evidence.reason || "",
   };
 }
 
@@ -474,7 +498,10 @@ function quoteCommandArg(value) {
 
 function inspectSuggestedIntake(suggestedPaths) {
   for (const suggestedPath of suggestedPaths) {
-    const directory = resolveMaybeRelative(suggestedPath);
+    const resolvedPath = resolveMaybeRelative(suggestedPath);
+    const directory = fs.existsSync(resolvedPath) && fs.statSync(resolvedPath).isFile()
+      ? path.dirname(resolvedPath)
+      : resolvedPath;
     const manifestPath = path.join(directory, "_intake", "evidence-intake-manifest.json");
     if (!fs.existsSync(manifestPath) || !fs.statSync(manifestPath).isFile()) {
       continue;

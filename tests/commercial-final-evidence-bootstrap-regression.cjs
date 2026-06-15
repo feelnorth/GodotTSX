@@ -144,6 +144,9 @@ assert.equal(report.dependencyScan.engines.v8.requiredTargets.androidArm64.depen
 assert.equal(report.dependencyScan.engines.v8.requiredTargets.windowsX64.dependencyStatus, "present");
 assert.equal(report.dependencyScan.engines.v8.backendPackages[0].provider, "puerts-backend-v8");
 assert.equal(report.dependencyScan.engines.javascriptcore.commercialDependencyReady, true);
+assert.equal(typeof report.webWasmPapiRuntimeEvidence.runtimeObservationClosed, "boolean");
+assert.ok(Array.isArray(report.webWasmPapiRuntimeEvidence.missingRuntimeObservationPlatforms));
+assert.match(report.webWasmPapiRuntimeEvidence.dispatcherBackend || "", /^$|web-wasm-cpp$/);
 assert.equal(typeof report.targetEvidence.v8.adbDeviceState.adbAvailable, "boolean");
 assert.match(report.targetEvidence.v8.adbDeviceState.status, /^(authorized|unauthorized|offline|other-state|no-devices|adb-unavailable)$/);
 assert.ok(Array.isArray(report.targetEvidence.v8.adbDeviceState.authorizedDevices));
