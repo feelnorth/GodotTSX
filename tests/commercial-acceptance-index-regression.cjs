@@ -14,6 +14,7 @@ const packageJson = JSON.parse(fs.readFileSync(path.join(root, "package.json"), 
 const boundary = JSON.parse(fs.readFileSync(boundaryPath, "utf8"));
 const finalReport = JSON.parse(fs.readFileSync(finalReportPath, "utf8"));
 const nativeV8TargetEvidenceClosed = finalReport.computedFinalClosureReadiness.gates.nativeV8TargetEvidence.closed === true;
+const generatorSource = fs.readFileSync(generatorPath, "utf8");
 
 assert.equal(
   packageJson.scripts["generate:commercial-acceptance-index"],
@@ -26,6 +27,24 @@ assert.equal(
 );
 
 assert.ok(fs.existsSync(generatorPath), "commercial acceptance index generator must exist");
+
+assert.match(
+  generatorSource,
+  /require\("\.\.\/commercial-final-acceptance-report\/utf8-bom\.cjs"\)/,
+  "commercial acceptance index generator must use the shared UTF-8 BOM helper",
+);
+assert.match(
+  generatorSource,
+  /withUtf8Bom\(renderIndex\(boundary, finalReport\)\)/,
+  "commercial acceptance index generator must compare and write BOM-prefixed Markdown",
+);
+
+const rawIndex = fs.readFileSync(indexPath);
+assert.deepEqual(
+  Array.from(rawIndex.slice(0, 3)),
+  [0xef, 0xbb, 0xbf],
+  "commercial acceptance index Markdown must keep UTF-8 BOM for Windows default readability",
+);
 
 const index = fs.readFileSync(indexPath, "utf8");
 

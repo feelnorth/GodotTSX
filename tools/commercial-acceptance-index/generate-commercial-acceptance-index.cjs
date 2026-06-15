@@ -3,6 +3,7 @@
 
 const fs = require("node:fs");
 const path = require("node:path");
+const { withUtf8Bom } = require("../commercial-final-acceptance-report/utf8-bom.cjs");
 
 const root = path.resolve(__dirname, "..", "..");
 const boundaryPath = path.join(root, "docs", "project", "commercial-acceptance-boundary.json");
@@ -11,7 +12,7 @@ const finalReportPath = path.join(root, ".generated-checks", "commercial-final-a
 
 const boundary = JSON.parse(fs.readFileSync(boundaryPath, "utf8"));
 const finalReport = readJsonIfExists(finalReportPath);
-const markdown = renderIndex(boundary, finalReport);
+const markdown = withUtf8Bom(renderIndex(boundary, finalReport));
 
 if (process.argv.includes("--check")) {
   assertFresh(indexPath, markdown);
