@@ -145,6 +145,10 @@ assert.match(combined, /dispatcherBackend=native-cpp/);
 assert.match(combined, /PAPI dispatch smoke/);
 assert.match(combined, /papi\.node\.get/);
 assert.match(combined, /papiDispatchSmoke\.result=ok/);
+assert.match(powershell, /function quote_cmd_arg/, "PowerShell runner 必须提供命令行参数转义函数，支持 ADB_BIN 和证据目录带空格。");
+assert.match(powershell, /--adb \$\(quote_cmd_arg \$AdbCommand\)/, "Android V8 采集命令必须转义 ADB_BIN，避免 Android SDK 安装路径带空格时失败。");
+assert.match(powershell, /--output-dir \$\(quote_cmd_arg \$env:JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR\)/, "Android V8 采集命令必须转义 evidence output dir，避免交接包目录带空格时失败。");
+assert.match(powershell, /--serial \$\(quote_cmd_arg \$env:JSBRADGE_ANDROID_V8_SERIAL\)/, "Android V8 采集命令必须统一转义 serial 参数。");
 
 const defaultModel = readJson(defaultRunnerJsonPath);
 const defaultMarkdown = fs.readFileSync(defaultRunnerMarkdownPath, "utf8");
