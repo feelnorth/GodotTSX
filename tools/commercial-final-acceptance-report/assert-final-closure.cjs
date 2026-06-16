@@ -44,8 +44,18 @@ function main() {
   const finalClosed = conclusion.finalFullPlatformCommercialClosed === true;
   const evidenceReady = readiness.finalCommercialEvidenceReady === true;
   const claimConsistent = readiness.claimConsistency && readiness.claimConsistency.consistent === true;
+  const puertsGodotJsComparison = report.puertsGodotJsComparison || {};
+  const puertsGodotJsComparisonClosed = puertsGodotJsComparison.closed === true;
+  const puertsGodotJsFinalClaimAllowed = puertsGodotJsComparison.finalClaimAllowed === true;
 
-  if (finalClosed && evidenceReady && claimConsistent && evidencePackageClosed) {
+  if (
+    finalClosed &&
+    evidenceReady &&
+    claimConsistent &&
+    evidencePackageClosed &&
+    puertsGodotJsComparisonClosed &&
+    puertsGodotJsFinalClaimAllowed
+  ) {
     console.log("最终商业闭合已就绪。");
     process.exit(0);
   }
@@ -55,6 +65,10 @@ function main() {
   console.error(`- 最终商业证据就绪=${evidenceReady}`);
   console.error(`- 最终证据包闭合=${evidencePackageClosed}`);
   console.error(`- 声明一致性=${claimConsistent}`);
+  console.error(`- Puerts/GodotJS 对比闭合=${puertsGodotJsComparisonClosed}`);
+  console.error(`- Puerts/GodotJS 最终声明许可=${puertsGodotJsFinalClaimAllowed}`);
+  console.error("- Puerts/GodotJS 对比门禁=puerts-godotjs-final-comparison");
+  console.error(`- Puerts/GodotJS 对比报告=${puertsGodotJsComparison.path || "缺失"}`);
   console.error(`- 阻塞证据=${blockingEvidence.join(",") || "无"}`);
   console.error(`- 最终阻塞项=${finalBlockers.join(",") || "无"}`);
   process.exit(1);

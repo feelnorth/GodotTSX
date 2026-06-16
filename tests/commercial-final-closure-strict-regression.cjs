@@ -34,10 +34,13 @@ assert.match(output, /native-jsc-target-evidence/);
 assert.match(output, /native-target-platform-evidence/);
 assert.match(output, /ios-device-validation-required/);
 assert.match(output, /macos-runner-validation-required/);
+assert.match(output, /Puerts\/GodotJS 对比闭合=false/);
+assert.match(output, /puerts-godotjs-final-comparison/);
 
 const report = readJson(".generated-checks/commercial-final-acceptance/commercial-final-acceptance-report.json");
 assert.equal(report.conclusion.finalFullPlatformCommercialClosed, false);
 assert.equal(report.computedFinalClosureReadiness.finalCommercialEvidenceReady, false);
+assert.equal(report.puertsGodotJsComparison.closed, false);
 
 console.log("最终商业严格闭合回归门禁通过。");
 

@@ -270,18 +270,25 @@ npm.cmd run test:godot-editor-commercial-authoring-flow
 ```powershell
 npm.cmd run test:godot-ts-editor-debugger-commercial
 npm.cmd run test:godot-ts-debugger-editor-panel
+npm.cmd run test:editor-repl-runtime
+npm.cmd run test:hot-reload-runtime-observed
+npm.cmd run test:v8-inspector-target-evidence
 ```
 
 通过标准：
 
 - source map、console、diagnostics、debug protocol、ScriptLanguage 调试快照门禁通过。
 - 调试面板 Profile/Session/watch expression 工作流通过。
+- 编辑器 REPL runtime 证据闭合。
+- 热重载 runtime observed 证据闭合。
+- V8 Inspector 目标调试能力证据闭合。
 
 拒收条件：
 
 - 调试面板无法生成快照。
 - Profile/Session 导入导出失败。
 - TS 错误无法回源到可读诊断。
+- REPL、热重载或 V8 Inspector 只停留在静态声明，没有 runtime observed 证据。
 
 ## 5. 微信小游戏验收
 
@@ -819,6 +826,49 @@ smoke.observedTsHandler = BasketballController.onPointerPressed
 apkRuntimeEntry = true
 ```
 
+### 9.4 Android V8 离线证据导入
+
+如果真机能运行 V8 APK，但当前开发机没有 adb 连接线，可以走离线导入。准备：
+
+```text
+.generated-checks/native-v8-target-evidence/manual/device.json
+.generated-checks/native-v8-target-evidence/manual/android-v8-startup.log
+```
+
+`device.json` 必须证明真实目标是 arm64，且没有 native bridge：
+
+```json
+{
+  "serial": "manual-arm64-device",
+  "primaryAbi": "arm64-v8a",
+  "abiList": "arm64-v8a,armeabi-v7a",
+  "nativeBridge": "",
+  "model": "device-model",
+  "androidVersion": "android-version"
+}
+```
+
+导入：
+
+```powershell
+npm.cmd run import:native-v8-android-device-evidence -- --device-info .generated-checks/native-v8-target-evidence/manual/device.json --startup-log .generated-checks/native-v8-target-evidence/manual/android-v8-startup.log
+npm.cmd run validate:native-v8-target-evidence-closed
+```
+
+通过标准：
+
+- `primaryAbi` 为 `arm64-v8a`。
+- `nativeBridge` 为空。
+- 启动日志包含 `runtimeBackend=v8`。
+- 启动日志包含 TS dispatch smoke 和 PAPI dispatch smoke。
+- APK 内 `lib/arm64-v8a/libjsbradge_runtime.so` 与本地 V8 runtime artifact hash 匹配。
+
+拒收条件：
+
+- 使用 MuMu 这类 `x86_64 + nativeBridge` 环境冒充真实 arm64 目标。
+- 只提供截图，没有启动日志和 device 信息。
+- APK 和本地 runtime artifact 不匹配。
+
 ## 10. 平台包结构和资源验收
 
 ### 10.1 微信/抖音资源目录
@@ -909,15 +959,20 @@ npm.cmd run test:godot-native-runtime-soak
 ```powershell
 npm.cmd run test:commercial-final-acceptance-report
 npm.cmd run test:commercial-acceptance-index
+npm.cmd run test:puerts-godotjs-final-comparison
+npm.cmd run test:commercial-release-package
+npm.cmd run test:commercial-package-size-report
 ```
 
 通过标准：
 
-- 两个命令通过。
+- 上述命令通过。
 - `docs/project/final-commercial-acceptance-index.md` 中显示：
   - Godot 编辑器、微信、抖音、Windows、Android 当前商业基线已通过。
   - `native-v8-target-evidence` 当前未闭合。
-  - 剩余最终阻断项包含小游戏 runtime 热路径样本、V8、iOS/macOS/JSC 相关。
+  - 剩余最终阻断项包含 Android V8 目标证据、iOS/macOS 目标平台证据和 JavaScriptCore 目标运行证据。
+- Puerts/GodotJS 对比报告已生成，并且在最终证据未闭合时明确拒绝最终声明。
+- 商业发布包 manifest、产品文档、性能报告和包体积报告可复核。
 
 ### 13.2 检查当前最终报告 JSON
 
@@ -945,6 +1000,95 @@ v8 = false
 - `platforms` 缺少微信、抖音、Windows、Android、Godot 编辑器任一项。
 - `native-v8-target-evidence` 没有出现在 `evidenceBlockers`。
 - `v8` 在未重采闭合前不是 `false`。
+
+### 13.3 发布包、性能和 Puerts/GodotJS 对比
+
+执行：
+
+```powershell
+npm.cmd run test:commercial-release-package
+npm.cmd run test:commercial-package-size-report
+npm.cmd run test:native-papi-performance-report
+npm.cmd run test:web-wasm-papi-performance-report
+npm.cmd run test:puerts-godotjs-final-comparison
+```
+
+通过标准：
+
+- `.generated-checks/commercial-release-package/jsbradge-commercial-release-manifest.json` 存在。
+- `docs/product/README.md`、`runtime-backends.md`、`godot-editor-workflow.md`、`minigame-export.md`、`native-platforms.md`、`debugging.md`、`release-checklist.md` 存在。
+- `.generated-checks/commercial-package-size/commercial-package-size-report.json` 同时记录 Android QuickJS-ng 和 V8 APK/runtime 大小。
+- 性能报告明确标记当前数据不能冒充 Puerts 同机性能对比。
+- `.generated-checks/commercial-final-acceptance/puerts-godotjs-comparison.json` 存在。
+- Puerts/GodotJS 对比中 REPL、热重载、V8 Inspector、ScriptLanguage 节点脚本槽位已闭合。
+- 只要 Android V8、iOS/macOS/JSC 目标证据未闭合，`finalClaimAllowed` 必须为 `false`。
+
+拒收条件：
+
+- 发布包 manifest 指向不存在的路径。
+- 包体积报告缺少 QuickJS-ng 与 V8 差异。
+- 性能报告把当前数据描述成已经优于或等同 Puerts 的同机 benchmark。
+- Puerts/GodotJS 对比报告缺失，或在最终证据未闭合时允许最终声明。
+
+### 13.4 iOS/macOS 与 JavaScriptCore 目标证据
+
+本机没有 iOS/macOS 目标环境时，本节允许保持未闭合，但最终发布前必须完成。
+
+JSC 目标证据导入：
+
+```powershell
+npm.cmd run import:native-jsc-apple-target-evidence -- --platform ios --artifact <JsBradge.ipa> --startup-log <ios-jsc-startup.log> --target-architecture arm64
+npm.cmd run import:native-jsc-apple-target-evidence -- --platform macos --artifact <JsBradge.zip> --startup-log <macos-jsc-startup.log> --target-architecture universal
+npm.cmd run test:native-jsc-target-evidence
+```
+
+QuickJS-ng Apple 目标平台证据导入：
+
+```powershell
+npm.cmd run import:native-target-apple-evidence -- --platform ios --artifact <JsBradge.ipa> --startup-log <ios-quickjs-startup.log> --target-architecture arm64
+npm.cmd run import:native-target-apple-evidence -- --platform macos --artifact <JsBradge.zip> --startup-log <macos-quickjs-startup.log> --target-architecture universal
+npm.cmd run test:native-target-platform-evidence
+```
+
+通过标准：
+
+- iOS 和 macOS 都有真实目标运行日志。
+- JSC 日志证明 `runtimeBackend=javascriptcore`。
+- QuickJS-ng 日志证明 `runtimeBackend=quickjs-ng`。
+- 两类日志都包含 TS dispatch smoke 和 PAPI dispatch smoke。
+- 目标 artifact 与当前提交匹配。
+
+拒收条件：
+
+- 只提供构建成功，没有目标运行日志。
+- iOS/macOS 只闭合其中一个平台。
+- JSC 或 QuickJS-ng 任一路径缺少 TS dispatch/PAPI dispatch smoke。
+- 证据 source commit 与当前提交不一致。
+
+### 13.5 最终闭合命令
+
+最终发布前执行：
+
+```powershell
+npm.cmd run test:commercial
+npm.cmd run test:commercial-final-current-state
+npm.cmd run validate:commercial-final-closure
+```
+
+最终通过标准：
+
+- 三个命令全部 exit code 为 0。
+- `.generated-checks/commercial-final-acceptance/commercial-final-acceptance-report.json` 中 `finalFullPlatformCommercialClosed=true`。
+- `finalBlockers=[]`。
+- `puertsGodotJsComparison.closed=true`。
+- `puertsGodotJsComparison.finalClaimAllowed=true`。
+
+拒收条件：
+
+- `validate:commercial-final-closure` 失败。
+- `finalBlockers` 非空。
+- Puerts/GodotJS 对比报告未闭合。
+- 任何目标证据由截图、静态包结构或旧提交证据替代。
 
 ## 14. 通过结论模板
 
