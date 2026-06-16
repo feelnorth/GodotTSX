@@ -11,5 +11,9 @@ assert.match(runnerSource, /GDExtension dynamic library not found/);
 assert.match(runnerSource, /Failed to open[\s\S]*jsbradge_runtime\\.dll/);
 assert.match(runnerSource, /~jsbradge_runtime\\.dll/);
 assert.match(runnerSource, /assert\.doesNotMatch\(\s*combinedOutput/);
+assert.match(runnerSource, /waitForAndroidDeviceReady\(adb\)/);
+assert.match(runnerSource, /android_device_not_ready/);
+assert.match(runnerSource, /\\boffline\\b/);
+assert.match(runnerSource, /adb devices -l/);
 
 console.log("Godot Android embedded export gate regression passed.");

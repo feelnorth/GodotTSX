@@ -99,6 +99,7 @@ withGodotProjectLock(projectPath, () => {
 
 if (process.env.JSBRADGE_ANDROID_DEVICE_SMOKE === "1") {
   const adb = process.env.ADB_BIN || "adb";
+  waitForAndroidDeviceReady(adb);
   const install = spawnSync(adb, ["install", "-r", output], {
     encoding: "utf8",
     timeout: 120000,
@@ -107,6 +108,7 @@ if (process.env.JSBRADGE_ANDROID_DEVICE_SMOKE === "1") {
   if (install.stdout) process.stdout.write(install.stdout);
   if (install.stderr) process.stderr.write(install.stderr);
   assert.equal(install.status, 0, install.stderr || install.stdout);
+  waitForAndroidDeviceReady(adb);
   const monkey = spawnSync(adb, ["shell", "monkey", "-p", "org.godotengine.jsbradge", "1"], {
     encoding: "utf8",
     timeout: 30000,
@@ -116,6 +118,38 @@ if (process.env.JSBRADGE_ANDROID_DEVICE_SMOKE === "1") {
   if (monkey.stderr) process.stderr.write(monkey.stderr);
   assert.equal(monkey.status, 0, monkey.stderr || monkey.stdout);
   console.log("Godot Android embedded JS 真机 smoke 已启动。");
+}
+
+function waitForAndroidDeviceReady(adb) {
+  const timeoutMs = Number(process.env.JSBRADGE_ANDROID_DEVICE_WAIT_TIMEOUT_MS || 60000);
+  const intervalMs = Number(process.env.JSBRADGE_ANDROID_DEVICE_WAIT_INTERVAL_MS || 1000);
+  const startedAt = Date.now();
+  let lastOutput = "";
+
+  while (Date.now() - startedAt <= timeoutMs) {
+    const result = spawnSync(adb, ["devices", "-l"], {
+      encoding: "utf8",
+      timeout: 10000,
+      windowsHide: true,
+    });
+    lastOutput = `${result.stdout || ""}${result.stderr || ""}`.trim();
+    if (result.status === 0 && hasOnlineAndroidDevice(lastOutput)) {
+      return;
+    }
+    sleep(intervalMs);
+  }
+
+  throw new Error(`android_device_not_ready: adb devices -l\n${lastOutput}`);
+}
+
+function hasOnlineAndroidDevice(adbDevicesOutput) {
+  return String(adbDevicesOutput)
+    .split(/\r?\n/)
+    .some(line => !/^List of devices attached/.test(line) && /\bdevice\b/.test(line) && !/\boffline\b/.test(line));
+}
+
+function sleep(ms) {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 }
 
 function resolveGodotExecutable() {
