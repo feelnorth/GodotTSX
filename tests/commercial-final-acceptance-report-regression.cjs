@@ -491,9 +491,10 @@ assert.equal(
   false,
 );
 assert.equal(nativeScriptLanguageCommercialEvidence.details.nativePapiMainPath.dispatcherBackend, "native-cpp");
-assert.ok(
+assert.equal(
   nativeScriptLanguageCommercialEvidence.details.remainingGaps.includes("android-v8-target-evidence"),
-  "ScriptLanguage commercial report must keep Android V8 target evidence as a remaining GodotJS/Puerts parity gap.",
+  !nativeV8TargetEvidenceClosed,
+  "Windows/Android V8 target evidence closed 后，ScriptLanguage 商业报告不能继续把 Android V8 列为 GodotJS/Puerts 剩余差距。",
 );
 assert.ok(
   nativeScriptLanguageCommercialEvidence.details.remainingGaps.includes("ios-macos-jsc-target-evidence"),

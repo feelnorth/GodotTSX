@@ -39,6 +39,7 @@ function createReport(options = {}) {
   const editorReplRuntimeClosed = isEditorReplRuntimeClosed(source);
   const hotReloadRuntimeObservedClosed = isHotReloadRuntimeObservedClosed(source);
   const v8InspectorDebuggerTargetEvidenceClosed = isV8InspectorDebuggerTargetEvidenceClosed(source);
+  const nativeV8TargetEvidenceClosed = isNativeV8TargetEvidenceClosed();
   const scriptLanguageRegistrationSource = `${source.registerTypes}\n${source.scriptLanguage}`;
   const scriptResourceSource = `${source.scriptHeader}\n${source.script}`;
   const scriptResourceLoaderSource = `${source.loaderHeader}\n${source.loader}`;
@@ -156,7 +157,7 @@ function createReport(options = {}) {
       editorReplRuntime: editorReplRuntimeClosed ? "closed" : "not-closed",
       hotReloadRuntimeObserved: hotReloadRuntimeObservedClosed ? "closed" : "not-closed",
       v8InspectorDebuggerTargetEvidence: v8InspectorDebuggerTargetEvidenceClosed ? "closed" : "not-closed",
-      multiBackendTargetEvidence: "partial-target-evidence-open",
+      multiBackendTargetEvidence: nativeV8TargetEvidenceClosed ? "closed-current-scope" : "partial-target-evidence-open",
     },
     requiredGates,
     remainingGaps: [
@@ -168,7 +169,8 @@ function createReport(options = {}) {
     ].filter(gap =>
       !(gap === "godotjs-editor-repl-runtime" && editorReplRuntimeClosed) &&
       !(gap === "godotjs-hot-reload-runtime-observed" && hotReloadRuntimeObservedClosed) &&
-      !(gap === "godotjs-v8-inspector-debugger-target-evidence" && v8InspectorDebuggerTargetEvidenceClosed)
+      !(gap === "godotjs-v8-inspector-debugger-target-evidence" && v8InspectorDebuggerTargetEvidenceClosed) &&
+      !(gap === "android-v8-target-evidence" && nativeV8TargetEvidenceClosed)
     ),
   };
 }
@@ -269,7 +271,24 @@ function isV8InspectorDebuggerTargetEvidenceClosed(source) {
     Boolean(scripts["test:v8-inspector-target-evidence"]);
 }
 
+function isNativeV8TargetEvidenceClosed() {
+  const reportPath = path.join(root, ".generated-checks", "native-v8-target-evidence", "native-v8-target-evidence-report.json");
+  if (!fs.existsSync(reportPath)) return false;
+  try {
+    const report = JSON.parse(fs.readFileSync(reportPath, "utf8"));
+    return report.finalV8TargetEvidenceClosed === true &&
+      report.platforms?.windows?.closed === true &&
+      report.platforms?.android?.closed === true;
+  } catch {
+    return false;
+  }
+}
+
 function renderMarkdown(model) {
+  const currentScopeGodotJsClosed = model.godotJsParity.multiBackendTargetEvidence === "closed-current-scope";
+  const boundaryDescription = currentScopeGodotJsClosed
+    ? "该报告证明当前 Godot 编辑器/原生路径已经使用 C++ ScriptLanguage/ScriptInstance 与 native-cpp PAPI 主路径承载 TS 业务脚本槽位；GodotJS 对标项中的 REPL、runtime-observed 热重载、V8 inspector 目标调试和 Windows/Android V8 目标证据已在当前范围闭合；它仍不声明 iOS/macOS 与 JavaScriptCore 目标证据已经闭合。"
+    : "该报告证明当前 Godot 编辑器/原生路径已经使用 C++ ScriptLanguage/ScriptInstance 与 native-cpp PAPI 主路径承载 TS 业务脚本槽位；它不声明 Android V8、iOS/macOS 或 JavaScriptCore 目标证据已经闭合。";
   return [
     "# Godot ScriptLanguage 商业证据报告",
     "",
@@ -311,7 +330,13 @@ function renderMarkdown(model) {
     "",
     ...model.remainingGaps.map(gap => `- ${gap}`),
     "",
-  ].join("\n");
+  ].map(line =>
+    typeof line === "string" &&
+    line.includes("runtime-observed") &&
+    line.includes("V8 inspector")
+      ? boundaryDescription
+      : line
+  ).join("\n");
 }
 
 function hasAll(text, needles) {

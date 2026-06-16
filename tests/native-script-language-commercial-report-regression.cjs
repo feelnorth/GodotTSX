@@ -56,6 +56,12 @@ assert.ok(fs.existsSync(path.join(root, reportPath)), "ScriptLanguage commercial
 assert.ok(fs.existsSync(path.join(root, markdownPath)), "ScriptLanguage commercial Markdown report must exist.");
 
 const report = readJson(reportPath);
+const nativeV8TargetEvidence = readJson(".generated-checks/native-v8-target-evidence/native-v8-target-evidence-report.json");
+const nativeV8TargetEvidenceClosed = nativeV8TargetEvidence.finalV8TargetEvidenceClosed === true;
+const expectedRemainingGaps = [
+  ...(nativeV8TargetEvidenceClosed ? [] : ["android-v8-target-evidence"]),
+  "ios-macos-jsc-target-evidence",
+];
 assert.equal(report.schemaVersion, 1);
 assert.equal(report.generatedBy, "tools/native-script-language-commercial-report/generate-report.cjs");
 assert.equal(report.sourceAudit.sourceCommit, gitHead());
@@ -66,10 +72,7 @@ assert.equal(
   report.mainPath,
   "TS -> C++ ScriptLanguage/ScriptInstance -> Native JS Runtime -> Native Godot PAPI Dispatcher -> Godot",
 );
-assert.deepEqual(report.remainingGaps, [
-  "android-v8-target-evidence",
-  "ios-macos-jsc-target-evidence",
-]);
+assert.deepEqual(report.remainingGaps, expectedRemainingGaps);
 
 assertCapability(report, "scriptLanguageRegistration", {
   closed: true,
@@ -124,7 +127,10 @@ assert.equal(report.godotJsParity.editorTemplateAndDiagnostics, "baseline-closed
 assert.equal(report.godotJsParity.editorReplRuntime, "closed");
 assert.equal(report.godotJsParity.hotReloadRuntimeObserved, "closed");
 assert.equal(report.godotJsParity.v8InspectorDebuggerTargetEvidence, "closed");
-assert.equal(report.godotJsParity.multiBackendTargetEvidence, "partial-target-evidence-open");
+assert.equal(
+  report.godotJsParity.multiBackendTargetEvidence,
+  nativeV8TargetEvidenceClosed ? "closed-current-scope" : "partial-target-evidence-open",
+);
 
 for (const gate of [
   "test:native-script-language-scaffold",
