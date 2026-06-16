@@ -436,6 +436,10 @@ function inspectArtifacts(sourceNewestMtimeMs) {
       "godot-js-bridge-demo/addons/jsbradge_runtime/bin/android/release/arm64/libjsbradge_runtime.so",
       sourceNewestMtimeMs,
     ),
+    androidReleaseV8So: inspectArtifact(
+      "godot-js-bridge-demo/addons/jsbradge_runtime/bin/android/release-v8/arm64/libjsbradge_runtime.so",
+      sourceNewestMtimeMs,
+    ),
   };
 }
 

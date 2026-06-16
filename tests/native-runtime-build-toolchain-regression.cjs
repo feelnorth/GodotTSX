@@ -96,7 +96,7 @@ if (report.androidBuild.available) {
   assert.ok(report.androidBuild.sconsArguments.includes(report.androidBuild.androidHomeArgument));
 }
 
-for (const artifactId of ["windowsReleaseDll", "windowsDebugDll", "androidReleaseSo"]) {
+for (const artifactId of ["windowsReleaseDll", "windowsDebugDll", "androidReleaseSo", "androidReleaseV8So"]) {
   const artifact = report.artifacts[artifactId];
   assert.ok(artifact, `missing artifact report: ${artifactId}`);
   assert.equal(typeof artifact.exists, "boolean");
@@ -107,6 +107,12 @@ for (const artifactId of ["windowsReleaseDll", "windowsDebugDll", "androidReleas
     assert.ok(artifact.mtimeMs > 0);
   }
 }
+
+assert.match(
+  report.artifacts.androidReleaseV8So.path,
+  /godot-js-bridge-demo\/addons\/jsbradge_runtime\/bin\/android\/release-v8\/arm64\/libjsbradge_runtime\.so/,
+  "Android V8 runtime artifact must be tracked so stale V8 GDExtension builds cannot pass the native build gate.",
+);
 
 if (!report.tools.python.available || !report.tools.scons.available) {
   assert.equal(report.toolchainReady, false);
