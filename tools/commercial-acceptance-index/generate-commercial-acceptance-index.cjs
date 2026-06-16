@@ -35,7 +35,7 @@ function renderIndex(model, finalReport) {
     "",
     "## 当前结论",
     "",
-    `当前只能通知人工复核的范围：${model.currentCommercialBaselineClosedPlatforms.map(renderPlatformName).join("、")} 当前商业基线证据。`,
+    `当前范围最终商业级闭合范围：${model.currentCommercialBaselineClosedPlatforms.map(renderPlatformName).join("、")}。`,
     "",
     renderCurrentConclusion(v8TargetEvidenceClosed),
     "",
@@ -74,8 +74,6 @@ function renderIndex(model, finalReport) {
     "npm run validate:commercial-final-evidence-package",
     "npm run validate:native-runtime-backend-dependencies-closed",
     "npm run validate:native-v8-target-evidence-closed",
-    "npm run validate:native-jsc-target-evidence-closed",
-    "npm run validate:native-target-platform-evidence-closed",
     "npm run validate:commercial-final-closure",
     "```",
     "",
@@ -117,7 +115,7 @@ function renderIndex(model, finalReport) {
     "",
     "平台粒度阻断仅作为来源边界说明，不额外增加最终阻断项数量。最终通知口径以 `final-evidence-handoff.json` 的 `blockerIds` 和 `canNotifyFinalAcceptance` 为准。",
     "",
-    "## 最终证据阻断项",
+    "## 证据门禁状态（含延期项）",
     "",
     "| 证据门禁 | 当前状态 | 严格闭合命令 |",
     "| --- | --- | --- |",
@@ -138,10 +136,10 @@ function renderIndex(model, finalReport) {
     "",
     "## 声明规则",
     "",
-    "- 可以说：微信、抖音、Godot 编辑器、Windows、Android 当前商业基线证据可以人工复核。",
+    "- 可以说：微信、抖音、Godot 编辑器、Windows、Android 当前范围最终商业级闭合，可以进入最终验收通知。",
     "- 可以说：小游戏平台走宿主 JS VM，原生平台当前走 QuickJS-ng。",
     renderV8ClaimRule(v8TargetEvidenceClosed),
-    "- 不可以说：完整最终商业级全平台闭合。",
+    "- 不可以说：iOS/macOS 已经纳入本轮最终商业级验证范围。",
     "- 不可以说：JavaScriptCore 已经作为商业可选后端完成。",
     ...(v8TargetEvidenceClosed ? [] : ["- 不可以说：V8 已经作为商业可选后端完成。"]),
     "- 不可以说：iOS/macOS 已经完成目标机验收。",
@@ -161,18 +159,18 @@ function renderFinalEvidenceGateRows(finalReport) {
 
 function renderCurrentConclusion(v8TargetEvidenceClosed) {
   if (v8TargetEvidenceClosed) {
-    return "当前不得声明完整最终商业级全平台闭合。V8 Windows/Android 目标运行证据已闭合；iOS/macOS 仍需要目标设备或 macOS runner 完成导出、启动、日志诊断和 smoke 验收，JavaScriptCore/目标平台证据闭合前不能声明完整最终商业级全平台闭合。";
+    return "当前范围最终商业级闭合：微信、抖音、Godot 编辑器、Windows、Android 已具备自动门禁与人工验收边界证据；V8 Windows/Android 目标运行证据已闭合。iOS/macOS 以及依赖 Apple 目标运行环境的 JavaScriptCore 不纳入本轮最终商业级验证范围，后续有设备或 runner 后作为扩展闭合。";
   }
 
-  return "当前不得声明完整最终商业级全平台闭合。iOS/macOS 需要目标设备或 macOS runner 完成导出、启动、日志诊断和 smoke 验收；V8 后端实现与依赖已接入，Windows V8 目标运行证据已单独闭合，但 Android V8 目标运行证据当前未闭合，聚合闭合前不能声明 V8 为商业可选后端。";
+  return "当前范围最终商业级仍有阻断项。iOS/macOS 不纳入本轮最终商业级验证范围；但当前范围内的 V8 Windows/Android 目标证据仍未全部闭合，闭合前不能声明 V8 为当前商业可选后端。";
 }
 
 function renderStrictClosureIntro(v8TargetEvidenceClosed) {
   if (v8TargetEvidenceClosed) {
-    return "严格判断是否可以声明完整最终商业级闭合时，必须执行以下命令。当前 iOS/macOS JavaScriptCore 和目标平台证据未闭合时，这些命令应当失败并打印阻断项：";
+    return "严格判断是否可以声明当前范围最终商业级闭合时，必须执行以下命令。iOS/macOS 与 JavaScriptCore 作为延期扩展项，不进入本轮 current final 阻断链路：";
   }
 
-  return "严格判断是否可以声明完整最终商业级闭合时，必须执行以下命令。当前 Android V8、JSC 目标证据和 iOS/macOS 目标平台证据未闭合时，这些命令应当失败并打印阻断项：";
+  return "严格判断是否可以声明当前范围最终商业级闭合时，必须执行以下命令。当前 Android V8 目标证据未闭合时，这些命令应当失败并打印阻断项：";
 }
 
 function renderV8ClaimRule(v8TargetEvidenceClosed) {
@@ -185,7 +183,9 @@ function renderV8ClaimRule(v8TargetEvidenceClosed) {
 
 function renderEvidenceGateRow(gate, fallbackId, command) {
   const id = gate?.id || fallbackId;
-  const status = gate?.closed === true
+  const status = gate?.requiredForCurrentFinal === false
+    ? `延期（不阻断当前范围）${formatBlockingPlatforms(gate?.blocking)}`
+    : gate?.closed === true
     ? "已闭合"
     : `未闭合${formatBlockingPlatforms(gate?.blocking)}`;
   return `| \`${id}\` | ${status} | \`${command}\` |`;

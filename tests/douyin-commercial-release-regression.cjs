@@ -34,7 +34,7 @@ console.log("Douyin commercial release regression passed.");
 
 function assertStrictCommercialReleaseSummary(summary, targetPlatform) {
   assert.equal(summary.targetPlatform, targetPlatform);
-  assert.equal(summary.finalCommercialClosed, false);
+  assert.equal(summary.finalCommercialClosed, FINAL_COMMERCIAL_BLOCKERS.length === 0);
   assert.deepStrictEqual(summary.closedStages, ["A", "B"]);
   assert.ok(Array.isArray(summary.blockers));
   assert.ok(!summary.blockers.includes("startup-diagnostics-manual-sampling-required"));
@@ -57,7 +57,7 @@ function assertStrictCommercialReleaseSummary(summary, targetPlatform) {
     noBusinessRedraw: true,
   });
   assert.deepStrictEqual(summary.sdk, {
-    matrixCommercialClosed: false,
+    matrixCommercialClosed: FINAL_COMMERCIAL_BLOCKERS.length === 0,
   });
 }
 

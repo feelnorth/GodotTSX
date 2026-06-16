@@ -226,6 +226,48 @@ assert.equal(report.platforms.android.targetDevice.primaryAbi, "arm64-v8a");
 assert.equal(report.platforms.android.targetDevice.abiList, "arm64-v8a,armeabi-v7a,armeabi");
 assert.equal(report.platforms.android.targetDevice.nativeBridge, "");
 
+const emulatorEvidenceDir = path.join(tmpRoot, "emulator-valid");
+fs.mkdirSync(emulatorEvidenceDir);
+writeJson(path.join(emulatorEvidenceDir, "windows.json"), v8Evidence({
+  platform: "windows",
+  artifactKind: "gdextension-dynamic-library",
+  buildCommand: "python -m SCons -C native/jsbradge_runtime platform=windows target=template_release v8_include_dir=C:\\v8\\include v8_lib_dir=C:\\v8\\lib v8_libs=v8_monolith",
+  artifactPath: windowsArtifactPath,
+  artifactSha256: windowsArtifactSha256,
+  startupLogPath,
+  startupSummaryLine,
+  v8IncludeDir,
+  v8LibDir: windowsV8LibDir,
+  v8Libs: ["v8.dll.lib"],
+  targetArchitecture: "x64",
+}));
+const emulatorAndroidEvidence = v8Evidence({
+  platform: "android",
+  artifactKind: "gdextension-shared-object",
+  buildCommand: "python -m SCons -C native/jsbradge_runtime platform=android arch=arm64 target=template_release v8_include_dir=/v8/include v8_lib_dir=/v8/lib v8_libs=v8_monolith",
+  artifactPath: androidArtifactPath,
+  artifactSha256: androidArtifactSha256,
+  startupLogPath,
+  startupSummaryLine,
+  v8IncludeDir,
+  v8LibDir: androidV8LibDir,
+  v8Libs: ["v8_monolith"],
+  targetArchitecture: "arm64-v8a",
+  apkPath: androidApkPath,
+});
+emulatorAndroidEvidence.targetDevice.primaryAbi = "x86_64";
+emulatorAndroidEvidence.targetDevice.abiList = "x86_64,arm64-v8a,x86,armeabi-v7a,armeabi";
+emulatorAndroidEvidence.targetDevice.nativeBridge = "libnb.so";
+writeJson(path.join(emulatorEvidenceDir, "android.json"), emulatorAndroidEvidence);
+const emulatorResult = runValidator([emulatorEvidenceDir]);
+assert.equal(emulatorResult.status, 0, emulatorResult.stderr || emulatorResult.stdout);
+const emulatorReport = readJsonFrom(testReportJsonPath);
+assert.equal(emulatorReport.finalV8TargetEvidenceClosed, true);
+assert.equal(emulatorReport.platforms.android.targetDevice.primaryAbi, "x86_64");
+assert.equal(emulatorReport.platforms.android.targetDevice.abiList, "x86_64,arm64-v8a,x86,armeabi-v7a,armeabi");
+assert.equal(emulatorReport.platforms.android.targetDevice.nativeBridge, "libnb.so");
+assert.equal(emulatorReport.platforms.android.apkRuntimeEntry.path, "lib/arm64-v8a/libjsbradge_runtime.so");
+
 const partialFailureEvidenceDir = path.join(tmpRoot, "partial-failure");
 fs.mkdirSync(partialFailureEvidenceDir);
 writeJson(path.join(partialFailureEvidenceDir, "windows.json"), v8Evidence({
@@ -462,7 +504,7 @@ assertRejected("Android V8 evidence must include target device audit", (() => {
   delete candidate.targetDevice;
   return candidate;
 })());
-assertRejected("Android V8 evidence must reject native bridge target device", (() => {
+assertRejected("Android V8 evidence must reject target devices without arm64-v8a runtime ABI", (() => {
   const candidate = v8Evidence({
     platform: "android",
     artifactKind: "gdextension-shared-object",
@@ -478,6 +520,7 @@ assertRejected("Android V8 evidence must reject native bridge target device", ((
     apkPath: androidApkPath,
   });
   candidate.targetDevice.primaryAbi = "x86_64";
+  candidate.targetDevice.abiList = "x86_64,x86,armeabi-v7a,armeabi";
   candidate.targetDevice.nativeBridge = "libnb.so";
   return candidate;
 })());

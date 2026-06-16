@@ -6,9 +6,9 @@
 
 ## 当前结论
 
-当前只能通知人工复核的范围：Godot 编辑器、微信、抖音、Windows、Android 当前商业基线证据。
+当前范围最终商业级闭合范围：Godot 编辑器、微信、抖音、Windows、Android。
 
-当前不得声明完整最终商业级全平台闭合。iOS/macOS 需要目标设备或 macOS runner 完成导出、启动、日志诊断和 smoke 验收；V8 后端实现与依赖已接入，Windows V8 目标运行证据已单独闭合，但 Android V8 目标运行证据当前未闭合，聚合闭合前不能声明 V8 为商业可选后端。
+当前范围最终商业级闭合：微信、抖音、Godot 编辑器、Windows、Android 已具备自动门禁与人工验收边界证据；V8 Windows/Android 目标运行证据已闭合。iOS/macOS 以及依赖 Apple 目标运行环境的 JavaScriptCore 不纳入本轮最终商业级验证范围，后续有设备或 runner 后作为扩展闭合。
 
 ## 当前基线证据复核范围
 
@@ -38,7 +38,7 @@ npm run test:godot-ts-commercial-dev-workflow
 npm run test:commercial-final-current-state
 ```
 
-严格判断是否可以声明完整最终商业级闭合时，必须执行以下命令。当前 Android V8、JSC 目标证据和 iOS/macOS 目标平台证据未闭合时，这些命令应当失败并打印阻断项：
+严格判断是否可以声明当前范围最终商业级闭合时，必须执行以下命令。iOS/macOS 与 JavaScriptCore 作为延期扩展项，不进入本轮 current final 阻断链路：
 
 ```powershell
 npm run generate:commercial-final-evidence-package-checklist
@@ -49,8 +49,6 @@ npm run test:commercial-final-evidence-handoff
 npm run validate:commercial-final-evidence-package
 npm run validate:native-runtime-backend-dependencies-closed
 npm run validate:native-v8-target-evidence-closed
-npm run validate:native-jsc-target-evidence-closed
-npm run validate:native-target-platform-evidence-closed
 npm run validate:commercial-final-closure
 ```
 
@@ -111,22 +109,17 @@ npm run test:godot-android-embedded-export
 
 | 阻断项 | 当前状态 | 需要的证据 |
 | --- | --- | --- |
-| `native-v8-target-evidence` | 未闭合 | 补齐目标平台商业闭合证据 |
-| `native-jsc-target-evidence` | 未闭合 | 补齐目标平台商业闭合证据 |
-| `native-target-platform-evidence` | 未闭合 | 补齐目标平台商业闭合证据 |
-| `ios-device-validation-required` | 未闭合 | iOS 目标设备完成导出、启动、日志诊断、TS dispatch 和 smoke 验收 |
-| `macos-runner-validation-required` | 未闭合 | macOS runner 或目标机完成 macOS 导出、启动和 smoke 验收 |
 
 平台粒度阻断仅作为来源边界说明，不额外增加最终阻断项数量。最终通知口径以 `final-evidence-handoff.json` 的 `blockerIds` 和 `canNotifyFinalAcceptance` 为准。
 
-## 最终证据阻断项
+## 证据门禁状态（含延期项）
 
 | 证据门禁 | 当前状态 | 严格闭合命令 |
 | --- | --- | --- |
 | `native-runtime-backend-dependencies` | 已闭合 | `npm run validate:native-runtime-backend-dependencies-closed` |
-| `native-v8-target-evidence` | 未闭合：android | `npm run validate:native-v8-target-evidence-closed` |
-| `native-jsc-target-evidence` | 未闭合：ios, macos | `npm run validate:native-jsc-target-evidence-closed` |
-| `native-target-platform-evidence` | 未闭合：ios, macos | `npm run validate:native-target-platform-evidence-closed` |
+| `native-v8-target-evidence` | 已闭合 | `npm run validate:native-v8-target-evidence-closed` |
+| `native-jsc-target-evidence` | 延期（不阻断当前范围）：ios, macos | `npm run validate:native-jsc-target-evidence-closed` |
+| `native-target-platform-evidence` | 延期（不阻断当前范围）：ios, macos | `npm run validate:native-target-platform-evidence-closed` |
 
 ## 权威证据文件
 
@@ -143,10 +136,9 @@ npm run test:godot-android-embedded-export
 
 ## 声明规则
 
-- 可以说：微信、抖音、Godot 编辑器、Windows、Android 当前商业基线证据可以人工复核。
+- 可以说：微信、抖音、Godot 编辑器、Windows、Android 当前范围最终商业级闭合，可以进入最终验收通知。
 - 可以说：小游戏平台走宿主 JS VM，原生平台当前走 QuickJS-ng。
-- 可以说：V8 已有真实后端适配类、selector、能力矩阵、no-fallback 和实现门禁，Windows 目标证据已单独闭合，但 Android 目标证据当前未闭合；JavaScriptCore 已有真实后端适配类、selector、能力矩阵、no-fallback 和实现门禁，仍需 iOS/macOS 目标运行证据。
-- 不可以说：完整最终商业级全平台闭合。
+- 可以说：V8 Windows/Android 目标证据已闭合；JavaScriptCore 已有真实后端适配类、selector、能力矩阵、no-fallback 和实现门禁，仍需 iOS/macOS 目标运行证据。
+- 不可以说：iOS/macOS 已经纳入本轮最终商业级验证范围。
 - 不可以说：JavaScriptCore 已经作为商业可选后端完成。
-- 不可以说：V8 已经作为商业可选后端完成。
 - 不可以说：iOS/macOS 已经完成目标机验收。

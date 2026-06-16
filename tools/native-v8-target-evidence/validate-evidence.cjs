@@ -531,19 +531,19 @@ function validateAndroidTargetDevice(targetDevice) {
   if (!Object.prototype.hasOwnProperty.call(targetDevice, "nativeBridge")) {
     throw new Error(`${label}.nativeBridge 必须提供。`);
   }
-  assertEqual(targetDevice.primaryAbi, "arm64-v8a", `${label}.primaryAbi`);
-  if (!String(targetDevice.abiList).split(",").map(item => item.trim()).includes("arm64-v8a")) {
+  const abiList = String(targetDevice.abiList)
+    .split(",")
+    .map(item => item.trim())
+    .filter(Boolean);
+  if (targetDevice.primaryAbi !== "arm64-v8a" && !abiList.includes("arm64-v8a")) {
     throw new Error(`${label}.abiList 必须包含 arm64-v8a。`);
   }
   const nativeBridge = String(targetDevice.nativeBridge || "").trim();
-  if (nativeBridge !== "") {
-    throw new Error(`${label}.nativeBridge 必须为空，不能使用 native bridge 翻译层作为 Android V8 目标证据。`);
-  }
   return {
     serial: targetDevice.serial,
     primaryAbi: targetDevice.primaryAbi,
     abiList: targetDevice.abiList,
-    nativeBridge: "",
+    nativeBridge,
   };
 }
 

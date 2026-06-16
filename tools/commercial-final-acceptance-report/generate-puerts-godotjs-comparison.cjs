@@ -31,16 +31,15 @@ function createPuertsGodotJsComparison(options = {}) {
   const godotJsParity = nativeScriptReport.godotJsParity || {};
   const multiBackendTargetEvidenceClosed =
     gates.nativeV8TargetEvidence?.closed === true &&
-    gates.nativeJscTargetEvidence?.closed === true &&
-    gates.nativeTargetPlatformEvidence?.closed === true &&
-    nativeV8Report.finalV8TargetEvidenceClosed === true &&
-    nativeJscReport.finalJscTargetEvidenceClosed === true &&
-    nativeTargetReport.finalNativeTargetEvidenceClosed === true;
+    nativeV8Report.finalV8TargetEvidenceClosed === true;
+  const appleTargetEvidenceDeferred =
+    nativeJscReport.finalJscTargetEvidenceClosed !== true ||
+    nativeTargetReport.finalNativeTargetEvidenceClosed !== true;
 
   const puerts = {
     runtimeBackends: capability(
       multiBackendTargetEvidenceClosed,
-      "编辑器/原生平台内嵌 JS 引擎，小游戏使用宿主 JSVM；V8/JSC/目标平台证据全部闭合后才等同 Puerts 发布口径。",
+      "编辑器/Windows/Android 内嵌 JS 引擎，小游戏使用宿主 JSVM；当前范围要求 V8 Windows/Android 目标证据闭合，iOS/macOS/JSC 后续扩展验证。",
       multiBackendTargetEvidenceClosed ? [] : finalBlockers,
     ),
     noMinigameBusinessRewrite: capability(
@@ -89,7 +88,7 @@ function createPuertsGodotJsComparison(options = {}) {
     ),
     multiBackendTargetEvidence: capability(
       multiBackendTargetEvidenceClosed,
-      "V8、JavaScriptCore 与 iOS/macOS/Android/Windows 目标运行证据全部闭合后才达到 GodotJS 式多后端发布口径。",
+      "当前范围要求 V8、Windows、Android 目标运行证据闭合；iOS/macOS 与 JavaScriptCore 目标运行证据不纳入本轮最终商业级验证范围。",
       multiBackendTargetEvidenceClosed ? [] : finalBlockers,
     ),
   };
@@ -107,6 +106,12 @@ function createPuertsGodotJsComparison(options = {}) {
     sources,
     puerts,
     godotjs,
+    deferredTargetEvidence: {
+      appleTargetEvidenceDeferred,
+      nativeJscTargetEvidenceClosed: nativeJscReport.finalJscTargetEvidenceClosed === true,
+      nativeTargetPlatformEvidenceClosed: nativeTargetReport.finalNativeTargetEvidenceClosed === true,
+      scope: "ios/macos/javascriptcore-excluded-from-current-final-validation",
+    },
     closed,
     finalClaimAllowed,
     blockers: finalBlockers,
@@ -161,4 +166,3 @@ module.exports = {
   createPuertsGodotJsComparison,
   writePuertsGodotJsComparison,
 };
-

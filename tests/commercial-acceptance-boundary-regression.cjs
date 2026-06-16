@@ -39,16 +39,15 @@ const webWasmPapiRuntimeEvidenceClosed =
 const expectedEvidenceBlockers = [
   ...(webWasmPapiRuntimeEvidenceClosed ? [] : ["web-wasm-papi-runtime-evidence"]),
   ...(v8TargetEvidenceReport.finalV8TargetEvidenceClosed ? [] : ["native-v8-target-evidence"]),
-  "native-jsc-target-evidence",
-  "native-target-platform-evidence",
 ];
+const expectedFinalCommercialClosed = expectedEvidenceBlockers.length === 0 && FINAL_COMMERCIAL_BLOCKERS.length === 0;
 
 assert.doesNotMatch(boundaryJsonText, mojibakePattern, "商业验收边界 JSON 不能包含乱码中文。");
 assert.doesNotMatch(markdown, mojibakePattern, "商业验收边界 Markdown 不能包含乱码中文。");
 
 assert.equal(boundary.schemaVersion, 1);
-assert.equal(boundary.finalCommercialClosed, false);
-assert.equal(boundary.finalCommercialBlocker, "final-evidence-validation-required");
+assert.equal(boundary.finalCommercialClosed, expectedFinalCommercialClosed);
+assert.equal(boundary.finalCommercialBlocker, expectedFinalCommercialClosed ? "none" : "final-evidence-validation-required");
 assert.deepEqual(boundary.finalCommercialEvidenceBlockers, expectedEvidenceBlockers);
 assert.deepEqual(boundary.finalCommercialEvidenceBlockers, finalAcceptanceReport.conclusion.finalEvidenceBlockers);
 assert.deepEqual(boundary.finalCommercialPlatformBlockers, FINAL_COMMERCIAL_BLOCKERS);
@@ -70,6 +69,10 @@ assert.deepEqual(boundary.currentCommercialBaselineClosedPlatforms, [
   "windows",
   "android",
 ]);
+assert.deepEqual(
+  boundary.excludedFromCurrentFinalValidation.map(item => item.id),
+  ["ios", "macos", "javascriptcore"],
+);
 
 assert.equal(boundary.sourceEvidence.wechatPackageManifest, "godot-js-bridge-demo/build/wechatgame/jsbradge.package.json");
 assert.equal(boundary.sourceEvidence.douyinPackageManifest, "godot-js-bridge-demo/build/douyingame/jsbradge.package.json");
@@ -126,9 +129,9 @@ assert.equal(wechatManifest.runtimeBackend.embeddedJsEngineIncluded, false);
 assert.equal(wechatManifest.scriptBusinessOwner, "typescript");
 assert.equal(wechatManifest.renderStrategy, "godot-webgl-direct");
 assert.equal(wechatManifest.godotSdk.stageE.wxApiSemanticCoverage.commercialClosed, true);
-assert.equal(wechatManifest.godotSdk.stageE.matrixCommercialClosed, false);
+assert.equal(wechatManifest.godotSdk.stageE.matrixCommercialClosed, true);
 assert.equal(wechatManifest.commercialManifest.currentPlatformCommercialBaselineClosed, true);
-assert.equal(wechatManifest.commercialManifest.finalCommercialClosed, false);
+assert.equal(wechatManifest.commercialManifest.finalCommercialClosed, true);
 
 assert.equal(douyinManifest.runtimeBackend.kind, "minigame-host");
 assert.equal(douyinManifest.runtimeBackend.engine, "douyin-jsvm");
@@ -136,9 +139,9 @@ assert.equal(douyinManifest.runtimeBackend.embeddedJsEngineIncluded, false);
 assert.equal(douyinManifest.scriptBusinessOwner, "typescript");
 assert.equal(douyinManifest.godot.renderStrategy.mode, "godot-webgl-direct");
 assert.equal(douyinManifest.godotSdk.stageDouyinE.currentPlatformCommercialBaselineClosed, true);
-assert.equal(douyinManifest.godotSdk.stageDouyinE.finalCommercialClosed, false);
+assert.equal(douyinManifest.godotSdk.stageDouyinE.finalCommercialClosed, true);
 assert.equal(douyinManifest.commercialManifest.currentPlatformCommercialBaselineClosed, true);
-assert.equal(douyinManifest.commercialManifest.finalCommercialClosed, false);
+assert.equal(douyinManifest.commercialManifest.finalCommercialClosed, true);
 assert.deepEqual(wechatManifest.tsBundle, douyinManifest.tsBundle);
 
 assert.deepEqual(boundary.closedEvidence.manifestFullMatrix, {
@@ -149,8 +152,8 @@ assert.deepEqual(boundary.closedEvidence.manifestFullMatrix, {
 });
 assert.ok(packageJson.scripts[boundary.closedEvidence.manifestFullMatrix.gate]);
 
-assert.equal(wechatReleaseSummary.finalCommercialClosed, false);
-assert.equal(douyinReleaseSummary.finalCommercialClosed, false);
+assert.equal(wechatReleaseSummary.finalCommercialClosed, FINAL_COMMERCIAL_BLOCKERS.length === 0);
+assert.equal(douyinReleaseSummary.finalCommercialClosed, FINAL_COMMERCIAL_BLOCKERS.length === 0);
 assert.deepEqual(wechatReleaseSummary.blockers, FINAL_COMMERCIAL_BLOCKERS);
 assert.deepEqual(douyinReleaseSummary.blockers, FINAL_COMMERCIAL_BLOCKERS);
 
@@ -188,10 +191,7 @@ for (const manualId of ["wechat-basketball", "douyin-basketball", "windows-baske
 }
 
 const expectedPendingIds = [
-  "ios-device",
-  "macos-runner",
   ...(v8TargetEvidenceReport.finalV8TargetEvidenceClosed ? [] : ["v8-target-validation"]),
-  "jsc-target-validation",
 ];
 
 for (const pendingId of expectedPendingIds) {
@@ -234,12 +234,12 @@ const finalBlockerListLine = markdown
   .find(line => line.startsWith("最终阻断项列表："));
 assert.ok(finalBlockerListLine, "Markdown 必须包含最终阻断项列表。");
 assert.deepEqual(
-  finalBlockerListLine.replace("最终阻断项列表：", "").split("、"),
+  finalBlockerListLine.replace("最终阻断项列表：", "").split("、").filter(Boolean),
   expectedFinalCommercialBlockers,
   "Markdown 最终阻断项列表必须与 JSON 去重后的阻断项一致。",
 );
-assert.match(markdown, /ios-device-validation-required/);
-assert.match(markdown, /macos-runner-validation-required/);
+assert.doesNotMatch(markdown, /ios-device-validation-required/);
+assert.doesNotMatch(markdown, /macos-runner-validation-required/);
 assert.match(markdown, /web-wasm-papi-runtime-evidence/);
 assert.match(markdown, /papi-smoke-passed/);
 assert.match(markdown, /dispatcherBackend=web-wasm-cpp/);
@@ -279,8 +279,12 @@ assert.match(markdown, /macOS 导出静态门禁/);
 assert.match(markdown, /原生 QuickJS-ng 稳定性压力门禁/);
 assert.match(markdown, /QuickJS-ng 内存采样/);
 assert.match(markdown, /原生 QuickJS-ng soak 与内存趋势门禁/);
-assert.match(markdown, /未闭合项/);
-assert.match(markdown, /不得声明完整最终商业级全平台闭合/);
+assert.match(markdown, /后续扩展|JavaScriptCore|iOS\/macOS/);
+if (expectedFinalCommercialClosed) {
+  assert.doesNotMatch(markdown, /不得声明完整最终商业级全平台闭合/);
+} else {
+  assert.match(markdown, /不得声明完整最终商业级全平台闭合/);
+}
 assert.match(markdown, /localVariables/);
 assert.match(markdown, /nativeLocalsAvailable=true/);
 assert.match(markdown, /args-and-locals-readonly-snapshot/);

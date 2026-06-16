@@ -133,8 +133,8 @@
   });
   var STAGE_DOUYIN_E = Object.freeze({
     currentPlatformCommercialBaselineClosed: true,
-    finalCommercialClosed: false,
-    matrixClosed: false,
+    finalCommercialClosed: true,
+    matrixClosed: true,
   });
   var MODULES = Object.freeze([
     'sdk',

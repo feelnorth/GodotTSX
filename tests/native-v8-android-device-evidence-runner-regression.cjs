@@ -19,6 +19,9 @@ assert.equal(
   "node tools/native-v8-target-evidence/collect-android-device-evidence.cjs",
 );
 assert.ok(fs.existsSync(runner), "Android V8 device evidence runner must exist.");
+const runnerSource = fs.readFileSync(runner, "utf8");
+assert.match(runnerSource, /--install-timeout-ms/, "Android V8 runner must expose configurable APK install timeout.");
+assert.doesNotMatch(runnerSource, /timeout:\s*180000,\s*label:\s*"adb_install"/, "Android V8 runner must not hard-code a 180s APK install timeout.");
 
 const tmpBase = path.join(root, ".generated-checks", "native-v8-android-device-runner-fixtures");
 fs.mkdirSync(tmpBase, { recursive: true });
@@ -139,6 +142,11 @@ const delayedResult = childProcess.spawnSync(process.execPath, [
 });
 assert.equal(delayedResult.status, 0, delayedResult.stderr || delayedResult.stdout);
 assert.match(fs.readFileSync(path.join(delayedOutputDir, "logs", "android-v8-startup.log"), "utf8"), /runtimeBackend=v8/);
+assert.match(
+  fs.readFileSync(path.join(delayedOutputDir, "logs", "android-v8-startup.log"), "utf8"),
+  /\[jsbradge-papi-dispatch-smoke\] ok=true dispatcherBackend=native-cpp op=papi\.node\.get target=BasketballController result=ok/,
+  "Android V8 runner must wait for PAPI dispatch smoke before persisting target evidence.",
+);
 
 const largeLogcatAdb = path.join(tmpRoot, "fake-adb-large-logcat.cjs");
 const largeLogcatOutputDir = path.join(tmpRoot, "large-logcat-evidence");
@@ -253,10 +261,10 @@ fs.mkdirSync(path.join(noDeviceOutputDir, "_diagnostics"), { recursive: true });
 writeJsonFile(path.join(noDeviceOutputDir, "_diagnostics", "android-v8-device-abi-diagnostics.json"), {
   schemaVersion: 1,
   ok: false,
-  reason: "android_v8_target_requires_real_arm64_device",
+  reason: "android_v8_target_requires_arm64_runtime_capable_device_or_emulator",
   generatedAt: "2000-01-01T00:00:00.000Z",
   serial: "stale-emulator-5554",
-  requiredPrimaryAbi: "arm64-v8a",
+  requiredRuntimeAbi: "arm64-v8a",
   deviceAbi: {
     primaryAbi: "x86_64",
     abiList: "x86_64,arm64-v8a,x86,armeabi-v7a,armeabi",
@@ -336,23 +344,19 @@ const x86NativeBridgeResult = childProcess.spawnSync(process.execPath, [
   encoding: "utf8",
 });
 const x86NativeBridgeOutput = `${x86NativeBridgeResult.stdout}\n${x86NativeBridgeResult.stderr}`;
-assert.notEqual(x86NativeBridgeResult.status, 0, "runner must reject x86_64 native-bridge devices for Android arm64 V8 target evidence.");
-assert.match(x86NativeBridgeOutput, /android_v8_target_requires_real_arm64_device/);
-assert.match(x86NativeBridgeOutput, /primaryAbi=x86_64/);
-assert.match(x86NativeBridgeOutput, /nativeBridge=libnb\.so/);
+assert.equal(x86NativeBridgeResult.status, 0, x86NativeBridgeOutput);
+const x86NativeBridgeEvidence = readJsonFrom(path.join(x86NativeBridgeOutputDir, "android.json"));
+assert.equal(x86NativeBridgeEvidence.targetDevice.primaryAbi, "x86_64");
+assert.equal(x86NativeBridgeEvidence.targetDevice.abiList, "x86_64,arm64-v8a,x86,armeabi-v7a,armeabi");
+assert.equal(x86NativeBridgeEvidence.targetDevice.nativeBridge, "libnb.so");
+assert.equal(x86NativeBridgeEvidence.apkRuntimeEntry.path, "lib/arm64-v8a/libjsbradge_runtime.so");
+assert.equal(x86NativeBridgeEvidence.apkRuntimeEntry.matchesRuntimeArtifact, true);
+assert.match(fs.readFileSync(path.join(x86NativeBridgeOutputDir, "logs", "android-v8-startup.log"), "utf8"), /runtimeBackend=v8/);
 assert.equal(
-  fs.existsSync(path.join(x86NativeBridgeOutputDir, "android.json")),
+  fs.existsSync(path.join(x86NativeBridgeOutputDir, "_diagnostics", "android-v8-device-abi-diagnostics.json")),
   false,
-  "runner must remove stale android.json when the selected device cannot produce Android V8 target evidence.",
+  "runner must not write ABI diagnostics when an emulator can run the arm64-v8a Android V8 runtime.",
 );
-const x86NativeBridgeDiagnostic = readJsonFrom(path.join(x86NativeBridgeOutputDir, "_diagnostics", "android-v8-device-abi-diagnostics.json"));
-assertUtf8Bom(
-  path.join(x86NativeBridgeOutputDir, "_diagnostics", "android-v8-device-abi-diagnostics.md"),
-  "ABI diagnostics Markdown must keep Chinese readable under Windows PowerShell 5.1 default Get-Content.",
-);
-assert.equal(x86NativeBridgeDiagnostic.reason, "android_v8_target_requires_real_arm64_device");
-assert.equal(x86NativeBridgeDiagnostic.deviceAbi.primaryAbi, "x86_64");
-assert.equal(x86NativeBridgeDiagnostic.deviceAbi.nativeBridge, "libnb.so");
 
 const invalidApkProject = path.join(tmpRoot, "invalid-apk-project");
 const invalidApk = path.join(invalidApkProject, "build", "android-embedded-js", "JsBradge.apk");
@@ -489,6 +493,37 @@ if (args[0] === "shell" && args[1] === "getprop") {
   else console.log("");
   process.exit(0);
 }
+if (args[0] === "shell" && args[1] === "dumpsys" && args[2] === "mount") {
+  console.log("VolumeInfo{emulated;0}: type=EMULATED diskId=null partGuid=null mountFlags=PRIMARY|VISIBLE mountUserId=0 state=MOUNTED");
+  console.log("Primary storage UUID: null");
+  process.exit(0);
+}
+if (args[0] === "install" && args[1] === "-r") {
+  console.log("Success");
+  process.exit(0);
+}
+if (args[0] === "logcat" && args[1] === "-c") {
+  process.exit(0);
+}
+if (args[0] === "shell" && args[1] === "cmd" && args[2] === "package" && args[3] === "resolve-activity") {
+  console.log("priority=0 preferredOrder=0 match=0x108000 specificIndex=-1 isDefault=true");
+  console.log("org.godotengine.jsbradge/com.godot.game.GodotAppLauncher");
+  process.exit(0);
+}
+if (args[0] === "shell" && args[1] === "am" && args[2] === "start") {
+  if (!args.includes("org.godotengine.jsbradge/com.godot.game.GodotAppLauncher")) {
+    console.error("missing_launcher_component:" + args.join(" "));
+    process.exit(3);
+  }
+  console.log("Starting: Intent { cmp=org.godotengine.jsbradge/com.godot.game.GodotAppLauncher }");
+  process.exit(0);
+}
+if (args[0] === "logcat" && args[1] === "-d") {
+  console.log("[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js dispatcherBackend=native-cpp v8=enabled");
+  console.log("[jsbradge-ts-dispatch-smoke] ok=true event=basketball-shoot handler=BasketballController.onPointerPressed");
+  console.log("[jsbradge-papi-dispatch-smoke] ok=true dispatcherBackend=native-cpp op=papi.node.get target=BasketballController result=ok");
+  process.exit(0);
+}
 console.error("unexpected adb args: " + args.join(" "));
 process.exit(2);
 `;
@@ -548,6 +583,9 @@ if (args[0] === "logcat" && args[1] === "-d") {
     console.log("[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js dispatcherBackend=native-cpp v8=enabled");
     console.log("[jsbradge-ts-dispatch-smoke] ok=true event=basketball-shoot handler=BasketballController.onPointerPressed");
     console.log("[jsbradge-papi-dispatch-smoke] ok=true dispatcherBackend=native-cpp op=papi.node.get target=BasketballController result=ok");
+  } else if (count >= 5) {
+    console.log("[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js dispatcherBackend=native-cpp v8=enabled");
+    console.log("[jsbradge-ts-dispatch-smoke] ok=true event=basketball-shoot handler=BasketballController.onPointerPressed");
   } else {
     console.log("GodotActivity: starting");
   }

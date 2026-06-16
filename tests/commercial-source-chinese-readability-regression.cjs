@@ -190,7 +190,8 @@ assertFileContains("docs/project/final-commercial-goal.md", [
 assertFileContains("docs/project/commercial-acceptance-boundary.md", [
     "商业验收边界清单",
     "当前商业基线证据范围",
-    "不得声明完整最终商业级全平台闭合",
+    "微信、抖音、Godot 编辑器、Windows、Android 属于当前最终商业级验证范围",
+    "iOS/macOS 以及依赖 Apple 目标运行环境的 JavaScriptCore 证据不纳入本轮最终商业级验证范围",
 ]);
 assertFileContains("docs/project/tech-stack.md", [
     "JsBradge 技术栈",
@@ -216,16 +217,18 @@ assertFileContains("docs/project/current-commercial-puerts-audit-report.md", [
     "web-wasm-papi-runtime-evidence",
     "dispatcherBackend=web-wasm-cpp",
     "dispatcherBackend=native-cpp",
-    "不得声明完整最终商业级全平台闭合",
+    "当前范围最终商业级闭合",
+    "Windows/Android V8 目标证据已闭合",
 ]);
 assertFileContains(".generated-checks/commercial-final-acceptance/commercial-final-acceptance-report.md", [
     "最终商业验收报告",
     "微信、抖音、Godot 编辑器、Windows、Android",
-    "不得通知最终验收或声明完整最终商业级全平台闭合",
+    "当前范围最终商业级闭合：是",
+    "当前范围可通知最终验收",
 ]);
 assertFileContains(".generated-checks/commercial-final-acceptance/final-evidence-handoff.md", [
     "最终商业证据交接包",
-    "当前不能通知最终验收",
+    "当前可以通知最终验收",
     "人工/外部证据边界",
 ]);
 assertFileContains(".generated-checks/commercial-final-acceptance/apple-target-evidence-runner.md", [

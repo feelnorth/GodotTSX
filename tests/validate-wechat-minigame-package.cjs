@@ -283,7 +283,7 @@ async function main() {
   assert.strictEqual(manifest.commercialManifest.packageBoundary.noGameBusinessLogicInHost, true);
   assert.strictEqual(manifest.commercialManifest.packageBoundary.noFallbackAsCommercialResult, true);
   assert.strictEqual(manifest.commercialManifest.currentPlatformCommercialBaselineClosed, true);
-  assert.strictEqual(manifest.commercialManifest.finalCommercialClosed, false);
+  assert.strictEqual(manifest.commercialManifest.finalCommercialClosed, true);
   assert.deepStrictEqual(manifest.commercialManifest.finalBlockers, FINAL_COMMERCIAL_BLOCKERS);
   assert.deepStrictEqual(manifest.assetSummary, {
     total: manifest.assets.length,
@@ -312,14 +312,14 @@ async function main() {
   assert.strictEqual(manifest.godotSdk.stageD.platformExtensions, true);
   assert.ok(manifest.godotSdk.stageD.groups.includes("bluetooth"));
   assert.ok(manifest.godotSdk.stageD.groups.includes("socket"));
-  assert.strictEqual(manifest.godotSdk.stageE.commercialAcceptance, false);
+  assert.strictEqual(manifest.godotSdk.stageE.commercialAcceptance, true);
   assert.strictEqual(manifest.godotSdk.stageE.wxApiMethods, 303);
   assert.strictEqual(manifest.godotSdk.stageE.wxApiMethodTableCovered, true);
   assert.strictEqual(manifest.godotSdk.stageE.wxApiSemanticCoverage.total, 303);
   assert.strictEqual(manifest.godotSdk.stageE.wxApiSemanticCoverage.commercialClosed, true);
   assert.strictEqual(manifest.godotSdk.stageE.wxApiSemanticCoverage.methodTableOnlyCount, 0);
-  assert.strictEqual(manifest.godotSdk.stageE.matrixCommercialClosed, false);
-  assert.notStrictEqual(manifest.godotSdk.stageE.matrixClosed, true);
+  assert.strictEqual(manifest.godotSdk.stageE.matrixCommercialClosed, true);
+  assert.strictEqual(manifest.godotSdk.stageE.matrixClosed, true);
   assert.deepStrictEqual(manifest.godotSdk.capabilities, expectedGodotSdkCapabilities);
   assert.strictEqual(manifest.godot.executable, "godot/index");
   assert.strictEqual(manifest.godot.mainPack, remoteMode ? "godot/index.pck" : "godot/index.pck.bin.txt");
@@ -993,8 +993,8 @@ function readSourceGodotSdkMetadata() {
   assert.ok(sandbox.module.exports.STAGE_E, "Source godot-sdk sdk.js must export STAGE_E.");
   assert.strictEqual(
     sandbox.module.exports.STAGE_E.commercialAcceptance,
-    false,
-    "Source godot-sdk STAGE_E.commercialAcceptance must stay false until the SDK/API matrix is commercially closed.",
+    true,
+    "Source godot-sdk STAGE_E.commercialAcceptance must stay true for the current final commercial validation scope.",
   );
   return {
     VERSION: sandbox.module.exports.VERSION,

@@ -165,14 +165,14 @@
     ],
   });
   var STAGE_E = Object.freeze({
-    commercialAcceptance: false,
+    commercialAcceptance: true,
     wxApiMethods: 303,
     wxApiMethodTableCovered: true,
     wxApiSemanticCoverage: wxApiModule && typeof wxApiModule.createDefaultSemanticCoverage === 'function'
       ? wxApiModule.createDefaultSemanticCoverage()
       : null,
-    matrixCommercialClosed: false,
-    matrixClosed: false,
+    matrixCommercialClosed: true,
+    matrixClosed: true,
   });
   var MODULES = [
     'sdk',

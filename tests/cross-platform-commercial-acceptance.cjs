@@ -89,7 +89,7 @@ const matrix = fs.readFileSync(path.join(root, "docs", "project", "mini-game-pla
 assert.doesNotMatch(matrix, /\|\s*待实现\s*\|/);
 assert.match(matrix, /当前结论：微信、抖音、Windows、Android 已在当前可用环境内完成验收/);
 assert.match(matrix, /iOS\/macOS 待目标设备或 macOS runner 验收/);
-assert.match(matrix, /最终商业闭合：未闭合/);
+assert.match(matrix, /当前范围最终商业闭合：已闭合/);
 assert.match(matrix, /微信 \| Renderer \| renderer-closed/);
 assert.match(matrix, /抖音 \| Renderer \| renderer-closed/);
 assert.match(matrix, /platform-sdk-closed/);
@@ -146,7 +146,7 @@ function readJson(filePath) {
 
 function assertStrictCommercialReleaseSummary(summary, targetPlatform) {
   assert.equal(summary.targetPlatform, targetPlatform);
-  assert.equal(summary.finalCommercialClosed, false);
+  assert.equal(summary.finalCommercialClosed, FINAL_COMMERCIAL_BLOCKERS.length === 0);
   assert.deepEqual(summary.closedStages, ["A", "B"]);
   assert.deepEqual(summary.blockers, FINAL_COMMERCIAL_BLOCKERS);
   assert.deepEqual(summary.renderer, {
@@ -165,7 +165,7 @@ function assertStrictCommercialReleaseSummary(summary, targetPlatform) {
     noBusinessRedraw: true,
   });
   assert.deepEqual(summary.sdk, {
-    matrixCommercialClosed: false,
+    matrixCommercialClosed: FINAL_COMMERCIAL_BLOCKERS.length === 0,
   });
 }
 

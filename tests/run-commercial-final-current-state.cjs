@@ -42,29 +42,26 @@ const webWasmPapiRuntimeEvidenceClosed =
 const expectedFinalEvidenceBlockers = [
   ...(webWasmPapiRuntimeEvidenceClosed ? [] : ["web-wasm-papi-runtime-evidence"]),
   ...(nativeV8TargetEvidenceClosed ? [] : ["native-v8-target-evidence"]),
-  "native-jsc-target-evidence",
-  "native-target-platform-evidence",
 ];
-const expectedFinalBlockers = [
-  ...expectedFinalEvidenceBlockers,
-  "ios-device-validation-required",
-  "macos-runner-validation-required",
-];
+const expectedFinalBlockers = [...expectedFinalEvidenceBlockers];
+const expectedCurrentScopeFinalClosed = expectedFinalBlockers.length === 0;
 assert.equal(report.git.commit, head, "commercial_final_current_state_report_commit_stale");
 assert.equal(report.git.workingTreeClean, true, "commercial_final_current_state_report_must_be_clean");
 assert.equal(report.conclusion.currentBaselineReadyForManualAcceptance, true);
-assert.equal(report.conclusion.finalFullPlatformCommercialClosed === false, true);
+assert.equal(report.conclusion.finalFullPlatformCommercialClosed, expectedCurrentScopeFinalClosed);
 assert.deepEqual(report.conclusion.finalBlockers, expectedFinalBlockers);
 assert.deepEqual(report.conclusion.finalEvidenceBlockers, expectedFinalEvidenceBlockers);
-assert.equal(report.computedFinalClosureReadiness.finalCommercialEvidenceReady, false);
+assert.equal(report.computedFinalClosureReadiness.finalCommercialEvidenceReady, expectedFinalEvidenceBlockers.length === 0);
 assert.deepEqual(report.computedFinalClosureReadiness.blockingEvidence, expectedFinalEvidenceBlockers);
 assert.equal(report.computedFinalClosureReadiness.gates.nativeRuntimeBackendDependencies.closed, true);
 assert.equal(report.computedFinalClosureReadiness.gates.nativeV8TargetEvidence.closed, nativeV8TargetEvidenceClosed);
 assert.deepEqual(report.computedFinalClosureReadiness.claimConsistency, {
-  finalClaimAllowed: false,
-  evidenceReady: false,
+  finalClaimAllowed: expectedCurrentScopeFinalClosed,
+  evidenceReady: expectedFinalEvidenceBlockers.length === 0,
   consistent: true,
-  reason: "evidence-not-ready-final-claim-disabled",
+  reason: expectedCurrentScopeFinalClosed
+    ? "evidence-ready-final-claim-enabled"
+    : "evidence-not-ready-final-claim-disabled",
 });
 
 const generateBlockerDiagnostics = childProcess.spawnSync(process.execPath, [blockerDiagnosticsGenerator], {
@@ -78,7 +75,7 @@ assert.equal(generateBlockerDiagnostics.status, 0, generateBlockerDiagnostics.st
 const blockerDiagnostics = JSON.parse(fs.readFileSync(blockerDiagnosticsJsonPath, "utf8"));
 assert.equal(blockerDiagnostics.git.commit, head, "commercial_final_blocker_diagnostics_commit_stale");
 assert.equal(blockerDiagnostics.git.workingTreeClean, true, "commercial_final_blocker_diagnostics_must_be_clean");
-assert.equal(blockerDiagnostics.canNotifyFinalAcceptance, false);
+assert.equal(blockerDiagnostics.canNotifyFinalAcceptance, expectedCurrentScopeFinalClosed);
 assert.deepEqual(blockerDiagnostics.blockerIds, report.computedFinalClosureReadiness.blockingEvidence);
 
 const generateHandoff = childProcess.spawnSync(process.execPath, [handoffGenerator], {
@@ -92,7 +89,7 @@ assert.equal(generateHandoff.status, 0, generateHandoff.stderr || generateHandof
 const handoff = JSON.parse(fs.readFileSync(handoffJsonPath, "utf8"));
 assert.equal(handoff.git.commit, head, "commercial_final_evidence_handoff_commit_stale");
 assert.equal(handoff.git.workingTreeClean, true, "commercial_final_evidence_handoff_must_be_clean");
-assert.equal(handoff.canNotifyFinalAcceptance, false);
+assert.equal(handoff.canNotifyFinalAcceptance, expectedCurrentScopeFinalClosed);
 assert.deepEqual(handoff.blockerIds, report.computedFinalClosureReadiness.blockingEvidence);
 
 const generateAndroidV8TargetRunner = childProcess.spawnSync(process.execPath, [androidV8TargetRunnerGenerator], {

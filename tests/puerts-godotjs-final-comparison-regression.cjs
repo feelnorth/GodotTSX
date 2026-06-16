@@ -56,11 +56,13 @@ assert.equal(comparison.godotjs.hotReload.closed, true);
 assert.equal(comparison.godotjs.v8Inspector.closed, true);
 
 const multiBackendClosed =
-  finalReport.computedFinalClosureReadiness.gates.nativeV8TargetEvidence.closed === true &&
-  finalReport.computedFinalClosureReadiness.gates.nativeJscTargetEvidence.closed === true &&
-  finalReport.computedFinalClosureReadiness.gates.nativeTargetPlatformEvidence.closed === true;
+  finalReport.computedFinalClosureReadiness.gates.nativeV8TargetEvidence.closed === true;
 assert.equal(comparison.puerts.runtimeBackends.closed, multiBackendClosed);
 assert.equal(comparison.godotjs.multiBackendTargetEvidence.closed, multiBackendClosed);
+assert.equal(
+  comparison.deferredTargetEvidence.scope,
+  "ios/macos/javascriptcore-excluded-from-current-final-validation",
+);
 
 const allComparisonItemsClosed = [
   ...Object.values(comparison.puerts),
@@ -85,4 +87,3 @@ console.log("Puerts/GodotJS 最终对比报告回归门禁通过。");
 function readJson(relativePath) {
   return JSON.parse(fs.readFileSync(path.join(root, relativePath), "utf8"));
 }
-

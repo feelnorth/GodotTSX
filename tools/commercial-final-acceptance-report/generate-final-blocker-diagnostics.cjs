@@ -371,7 +371,7 @@ function renderMarkdown(model) {
   return [
     "# 最终商业级阻断诊断",
     "",
-    `- 最终全平台商业级闭合：${model.finalFullPlatformCommercialClosed ? "是" : "否"}`,
+    `- 当前范围最终商业级闭合：${model.finalFullPlatformCommercialClosed ? "是" : "否"}`,
     `- 最终证据已就绪：${model.finalCommercialEvidenceReady ? "是" : "否"}`,
     `- 可以通知最终验收：${model.canNotifyFinalAcceptance ? "是" : "否"}`,
     model.canNotifyFinalAcceptance ? "" : "- 当前结论：不能通知最终验收。",

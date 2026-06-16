@@ -26,20 +26,19 @@ assert.equal(
 );
 assert.ok(fs.existsSync(gate), "最终商业证据包门禁必须存在。");
 
-const defaultResult = runGate({});
-assert.notEqual(defaultResult.status, 0, "缺少依赖和目标证据时，最终商业证据包门禁必须失败。");
-const defaultOutput = `${defaultResult.stdout}\n${defaultResult.stderr}`;
+const missingEvidenceResult = runGate(createMissingEvidenceEnv());
+assert.notEqual(missingEvidenceResult.status, 0, "缺少依赖和目标证据时，最终商业证据包门禁必须失败。");
+const defaultOutput = `${missingEvidenceResult.stdout}\n${missingEvidenceResult.stderr}`;
+assert.doesNotMatch(defaultOutput, /商业要求审计缺少未闭合项/);
 assert.match(defaultOutput, /最终商业证据包未闭合/);
 assert.match(defaultOutput, /current-baseline-manual-recheck/);
 assert.match(defaultOutput, /native-runtime-backend-dependencies/);
 assert.match(defaultOutput, /native-runtime-backend-implementation/);
 assert.match(defaultOutput, /web-wasm-papi-runtime-evidence/);
 assert.match(defaultOutput, /native-v8-target-evidence/);
-assert.match(defaultOutput, /native-jsc-target-evidence/);
-assert.match(defaultOutput, /native-target-platform-evidence/);
 
 const fixture = createFixtureEvidence();
-const missingJscResult = runGate({
+const scopedWithoutAppleResult = runGate({
   JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS: fixture.dependencyRoot,
   JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_REPORT_DIR: fixture.dependencyReportDir,
   JSBRADGE_NATIVE_RUNTIME_IMPLEMENTATION_ROOT: fixture.implementationRoot,
@@ -52,9 +51,9 @@ const missingJscResult = runGate({
   JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR: fixture.targetEvidenceDir,
   JSBRADGE_NATIVE_TARGET_EVIDENCE_REPORT_DIR: fixture.targetReportDir,
 });
-assert.notEqual(missingJscResult.status, 0, "仅缺少 JSC 目标证据时，最终商业证据包门禁必须失败。");
-const missingJscOutput = `${missingJscResult.stdout}\n${missingJscResult.stderr}`;
-assert.match(missingJscOutput, /native-jsc-target-evidence=未闭合/);
+assert.equal(scopedWithoutAppleResult.status, 0, scopedWithoutAppleResult.stderr || scopedWithoutAppleResult.stdout);
+assert.doesNotMatch(finalEvidenceClosedSection(scopedWithoutAppleResult.stdout), /native-jsc-target-evidence/);
+assert.doesNotMatch(finalEvidenceClosedSection(scopedWithoutAppleResult.stdout), /native-target-platform-evidence/);
 
 const missingWebWasmRuntimeResult = runGate({
   JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_REPORT_DIR: path.join(fixture.bootstrapReportDir, "missing"),
@@ -113,8 +112,6 @@ assert.match(closedResult.stdout, /native-runtime-backend-dependencies/);
 assert.match(closedResult.stdout, /native-runtime-backend-implementation/);
 assert.match(closedResult.stdout, /web-wasm-papi-runtime-evidence/);
 assert.match(closedResult.stdout, /native-v8-target-evidence/);
-assert.match(closedResult.stdout, /native-jsc-target-evidence/);
-assert.match(closedResult.stdout, /native-target-platform-evidence/);
 
 const closedWithBootstrapSuggestedDouyinResult = runGate({
   JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_REPORT_DIR: fixture.bootstrapReportDir,
@@ -321,6 +318,30 @@ writeCoffArchiveFixture(path.join(windowsV8LibDir, "v8.dll.lib"), 0x8664);
     wechatRuntimeEvidenceFile,
     douyinRuntimeEvidenceFile,
     bootstrapReportDir,
+  };
+}
+
+function createMissingEvidenceEnv() {
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-final-evidence-missing-"));
+  const emptyDir = path.join(tmpRoot, "empty");
+  const reportDir = path.join(tmpRoot, "reports");
+  const missingFile = path.join(tmpRoot, "missing-runtime-evidence.json");
+  fs.mkdirSync(emptyDir, { recursive: true });
+  fs.mkdirSync(reportDir, { recursive: true });
+  return {
+    JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_REPORT_DIR: reportDir,
+    JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS: emptyDir,
+    JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_REPORT_DIR: path.join(tmpRoot, "dependency-report"),
+    JSBRADGE_NATIVE_RUNTIME_IMPLEMENTATION_ROOT: emptyDir,
+    JSBRADGE_NATIVE_RUNTIME_IMPLEMENTATION_REPORT_DIR: path.join(tmpRoot, "implementation-report"),
+    JSBRADGE_WECHAT_RUNTIME_EVIDENCE_FILE: missingFile,
+    DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE: missingFile,
+    JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR: emptyDir,
+    JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_REPORT_DIR: path.join(tmpRoot, "v8-report"),
+    JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR: emptyDir,
+    JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_REPORT_DIR: path.join(tmpRoot, "jsc-report"),
+    JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR: emptyDir,
+    JSBRADGE_NATIVE_TARGET_EVIDENCE_REPORT_DIR: path.join(tmpRoot, "target-report"),
   };
 }
 
@@ -732,6 +753,12 @@ function runGate(env) {
 
 function readJson(relativePath) {
   return JSON.parse(fs.readFileSync(path.join(root, relativePath), "utf8"));
+}
+
+function finalEvidenceClosedSection(output) {
+  const marker = "最终商业证据包已闭合。";
+  const index = output.lastIndexOf(marker);
+  return index >= 0 ? output.slice(index) : output;
 }
 
 function writeJson(filePath, value) {

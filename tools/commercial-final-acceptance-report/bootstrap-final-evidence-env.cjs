@@ -798,11 +798,14 @@ function createMissingEvidence(dependencyScan, targetEvidence) {
 }
 
 function createNextActions(report) {
+  const currentScopeClosed = isCurrentFinalScopeClosed(report);
   return {
     schemaVersion: 1,
     generatedBy: "tools/commercial-final-acceptance-report/bootstrap-final-evidence-env.cjs",
-    canNotifyFinalAcceptance: false,
-    claimBoundary: "所有阻断项闭合前不能通知最终验收；该计划只给出下一步执行路径，不替代真实 SDK、设备、目标机或启动日志证据。",
+    canNotifyFinalAcceptance: currentScopeClosed,
+    claimBoundary: currentScopeClosed
+      ? "当前范围最终商业级证据已闭合，可以通知最终验收；iOS/macOS 与 JavaScriptCore 作为后续扩展证据，不纳入本轮最终商业级验证范围。"
+      : "当前范围阻断项闭合前不能通知最终验收；该计划只给出下一步执行路径，不替代真实 SDK、设备、目标机或启动日志证据。",
     suggestedEnvironment: report.suggestedEnvironment,
     generatedFiles: {
       json: relative(outputNextActionsJsonPath),
@@ -817,9 +820,15 @@ function createNextActions(report) {
       createAppleTargetEvidenceRunnerNextActionGroup(),
       createJscNextActionGroup(report),
       createNativeTargetNextActionGroup(report),
-      createFinalClosureNextActionGroup(),
+      createFinalClosureNextActionGroup(currentScopeClosed),
     ],
   };
+}
+
+function isCurrentFinalScopeClosed(report) {
+  return report.dependencyScan.finalCommercialDependencyClosed === true &&
+    report.webWasmPapiRuntimeEvidence.runtimeObservationClosed === true &&
+    report.targetEvidence.v8.evidenceReport.finalClosed === true;
 }
 
 function createDependencyNextActionGroup(report) {
@@ -1092,11 +1101,11 @@ function createNativeTargetNextActionGroup(report) {
   };
 }
 
-function createFinalClosureNextActionGroup() {
+function createFinalClosureNextActionGroup(currentScopeClosed = false) {
   return {
     id: "final-commercial-closure",
     title: "最终商业闭合门禁",
-    status: "blocked-until-all-evidence-closed",
+    status: currentScopeClosed ? "closed-current-final-scope" : "blocked-until-current-scope-evidence-closed",
     missingEvidence: [],
     requiredSignals: [
       "npm run validate:commercial-final-evidence-package 通过",

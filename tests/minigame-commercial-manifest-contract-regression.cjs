@@ -16,12 +16,7 @@ const {
   validateCommercialManifest,
 } = require("../mini-game-host/shared-sdk/commercial-manifest.js");
 
-assert.deepEqual(FINAL_COMMERCIAL_BLOCKERS, [
-  "native-jsc-target-evidence",
-  "native-target-platform-evidence",
-  "ios-device-validation-required",
-  "macos-runner-validation-required",
-]);
+assert.deepEqual(FINAL_COMMERCIAL_BLOCKERS, []);
 
 assert.equal(
   packageJson.scripts["test:minigame-commercial-manifest-contract"],
@@ -91,7 +86,7 @@ for (const [id, manifestPath, expectedEngine] of [
   assert.equal(manifest.commercialManifest.packageBoundary.noGameBusinessLogicInHost, true);
   assert.equal(manifest.commercialManifest.packageBoundary.noFallbackAsCommercialResult, true);
   assert.equal(manifest.commercialManifest.currentPlatformCommercialBaselineClosed, true);
-  assert.equal(manifest.commercialManifest.finalCommercialClosed, false);
+  assert.equal(manifest.commercialManifest.finalCommercialClosed, true);
   assert.deepEqual(manifest.commercialManifest.finalBlockers, FINAL_COMMERCIAL_BLOCKERS);
 }
 

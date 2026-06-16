@@ -135,7 +135,7 @@ function getRendererStatus(packageManifest, remoteManifest) {
 function createStrictCommercialReleaseSummary(targetPlatform) {
   return {
     targetPlatform,
-    finalCommercialClosed: false,
+    finalCommercialClosed: FINAL_COMMERCIAL_BLOCKERS.length === 0,
     closedStages: ["A", "B"],
     blockers: [...FINAL_COMMERCIAL_BLOCKERS],
     renderer: {
@@ -154,7 +154,7 @@ function createStrictCommercialReleaseSummary(targetPlatform) {
       noBusinessRedraw: true,
     },
     sdk: {
-      matrixCommercialClosed: false,
+      matrixCommercialClosed: FINAL_COMMERCIAL_BLOCKERS.length === 0,
     },
   };
 }
@@ -291,8 +291,8 @@ function writeWechatCommercialReleaseReport({ root, packageManifest, remoteManif
     "",
     "## Renderer 状态",
     `rendererStatus: ${rendererStatus}`,
-    "最终商业闭合：未闭合",
-    "结论：微信平台 SDK/API 与 Renderer/最终商业闭合分离；本报告只记录 SDK/API 与资源证据，不替代真机或 DevTools Renderer 验收。",
+    `最终商业闭合：${report.finalCommercialClosed ? "已闭合" : "未闭合"}`,
+    "结论：微信平台 SDK/API、Renderer、资源、输入与 TS 业务归属已纳入当前范围商业闭合；iOS/macOS/JSC 目标证据作为后续扩展，不阻塞当前范围结论。",
     "",
     "## 最终商业闭合门禁",
     `finalCommercialClosed: ${report.finalCommercialClosed}`,

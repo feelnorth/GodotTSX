@@ -193,7 +193,9 @@ function createReport(
       finalEvidenceBlockers,
       closedBaselinePlatforms: boundary.currentCommercialBaselineClosedPlatforms,
       allowedClaim:
-        "微信、抖音、Godot 编辑器、Windows、Android 当前商业基线仅作为证据状态可复核；不得通知最终验收或声明完整最终商业级全平台闭合。",
+        boundary.claimPolicy.canClaimFinalFullPlatformCommercialClosure
+          ? "微信、抖音、Godot 编辑器、Windows、Android 当前范围最终商业级闭合可复核；iOS/macOS 与 JavaScriptCore 作为后续扩展，不纳入本轮最终商业级验证范围。"
+          : "微信、抖音、Godot 编辑器、Windows、Android 当前商业基线可复核；当前范围仍有阻断项时不得通知最终验收。",
     },
     automaticGatePlan: buildAutomaticGatePlan(),
     closedEvidence: boundary.closedEvidence,
@@ -316,6 +318,8 @@ function computeFinalClosureReadiness(
     nativeJscTargetEvidence: {
       id: "native-jsc-target-evidence",
       closed: nativeJscTargetEvidenceReport.finalJscTargetEvidenceClosed === true,
+      requiredForCurrentFinal: false,
+      scope: "excluded-ios-macos-currently-unavailable",
       blocking: Object.entries(nativeJscTargetEvidenceReport.platforms ?? {})
         .filter(([, platform]) => !platform.closed)
         .map(([platform]) => platform),
@@ -323,13 +327,15 @@ function computeFinalClosureReadiness(
     nativeTargetPlatformEvidence: {
       id: "native-target-platform-evidence",
       closed: nativeTargetPlatformEvidenceReport.finalNativeTargetEvidenceClosed === true,
+      requiredForCurrentFinal: false,
+      scope: "excluded-ios-macos-currently-unavailable",
       blocking: Object.entries(nativeTargetPlatformEvidenceReport.platforms ?? {})
         .filter(([, platform]) => !platform.closed)
         .map(([platform]) => platform),
     },
   };
   const blockingEvidence = Object.values(gates)
-    .filter(gate => !gate.closed)
+    .filter(gate => gate.requiredForCurrentFinal !== false && !gate.closed)
     .map(gate => gate.id);
   const evidenceReady = blockingEvidence.length === 0;
   const finalClaimAllowed = boundary.claimPolicy.canClaimFinalFullPlatformCommercialClosure === true;
@@ -356,9 +362,9 @@ function describeClaimConsistency(finalClaimAllowed, evidenceReady) {
 }
 
 function buildFinalBlockers(boundaryModel, finalEvidenceBlockers) {
-  const evidenceBlockers = new Set(boundaryModel.finalCommercialEvidenceBlockers || []);
-  const staticNonEvidenceBlockers = (boundaryModel.finalCommercialBlockers || [])
-    .filter(blocker => !evidenceBlockers.has(blocker));
+  const staticNonEvidenceBlockers = Array.isArray(boundaryModel.finalCommercialPlatformBlockers)
+    ? boundaryModel.finalCommercialPlatformBlockers
+    : FINAL_COMMERCIAL_BLOCKERS;
   return uniqueList([
     ...finalEvidenceBlockers,
     ...staticNonEvidenceBlockers,
@@ -410,8 +416,12 @@ function validateBoundary() {
   if (boundary.schemaVersion !== 1) {
     throw new Error("不支持的商业边界 schemaVersion。");
   }
-  if (boundary.finalCommercialClosed !== false) {
-    throw new Error("所有阻断项闭合前，最终全平台商业闭合必须保持 false。");
+  if (typeof boundary.finalCommercialClosed !== "boolean") {
+    throw new Error("商业边界 finalCommercialClosed 必须是布尔值。");
+  }
+  const blockersClosed = (boundary.finalCommercialBlockers || []).length === 0;
+  if (boundary.finalCommercialClosed !== blockersClosed) {
+    throw new Error("商业边界 finalCommercialClosed 必须与 finalCommercialBlockers 保持一致。");
   }
   if (!boundary.sourceEvidence) {
     throw new Error("商业边界必须包含 sourceEvidence。");
@@ -700,7 +710,7 @@ function inspectDouyinManifest(relativePath) {
 
 function inspectReleaseSummary(id, relativePath) {
   const summary = readJson(relativePath);
-  assertEqual(summary.finalCommercialClosed, false, `${id} finalCommercialClosed`);
+  assertEqual(summary.finalCommercialClosed, FINAL_COMMERCIAL_BLOCKERS.length === 0, `${id} finalCommercialClosed`);
   assertEqual(JSON.stringify(summary.blockers), JSON.stringify(FINAL_COMMERCIAL_BLOCKERS), `${id} blockers`);
 
   return {
@@ -1233,11 +1243,13 @@ function renderMarkdown(model) {
     "",
     `- 当前商业基线证据范围：${formatPlatformList(model.conclusion.closedBaselinePlatforms)}`,
     `- 当前基线仅作为证据状态：${model.conclusion.currentBaselineReadyForManualAcceptance ? "可复核" : "不可复核"}`,
-    `- 完整最终商业级全平台闭合：${model.conclusion.finalFullPlatformCommercialClosed ? "是" : "否"}`,
+    `- 当前范围最终商业级闭合：${model.conclusion.finalFullPlatformCommercialClosed ? "是" : "否"}`,
     `- 最终阻断项：${model.conclusion.finalBlocker}`,
     `- 最终阻断项列表：${model.conclusion.finalBlockers.join("、")}`,
     `- 最终证据阻断项列表：${model.conclusion.finalEvidenceBlockers.join("、") || "无"}`,
-    "- 不得通知最终验收或声明完整最终商业级全平台闭合，直到未闭合项全部完成并有真实平台证据。",
+    model.conclusion.finalFullPlatformCommercialClosed
+      ? "- 当前范围可通知最终验收；iOS/macOS 与 JavaScriptCore 作为后续扩展证据，不纳入本轮最终商业级验证范围。"
+      : "- 当前范围不得通知最终验收，直到阻断项全部完成并有真实目标证据。",
     "",
     "## 最终证据闭合计算",
     "",

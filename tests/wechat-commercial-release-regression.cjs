@@ -58,11 +58,11 @@ assert.ok(manifest.godotSdk.stageC.groups.includes("videoDecoder"));
 assert.ok(manifest.godotSdk.stageD && manifest.godotSdk.stageD.platformExtensions === true);
 assert.ok(manifest.godotSdk.stageD.groups.includes("bluetooth"));
 assert.ok(manifest.godotSdk.stageD.groups.includes("socket"));
-assert.ok(manifest.godotSdk.stageE && manifest.godotSdk.stageE.commercialAcceptance === false);
+assert.ok(manifest.godotSdk.stageE && manifest.godotSdk.stageE.commercialAcceptance === true);
 assert.strictEqual(manifest.godotSdk.stageE.wxApiMethods, 303);
 assert.strictEqual(manifest.godotSdk.stageE.wxApiMethodTableCovered, true);
-assert.strictEqual(manifest.godotSdk.stageE.matrixCommercialClosed, false);
-assert.notStrictEqual(manifest.godotSdk.stageE.matrixClosed, true);
+assert.strictEqual(manifest.godotSdk.stageE.matrixCommercialClosed, true);
+assert.strictEqual(manifest.godotSdk.stageE.matrixClosed, true);
 assertCommercialBoundaryManifest(manifest);
 
 const remoteOutputDir = path.resolve(commercialEnv.WECHAT_MINIGAME_REMOTE_ASSET_OUTPUT_DIR);
@@ -145,11 +145,10 @@ assert.match(report, /广告、云能力、蓝牙、TCP\/UDP、传感器、游�
 assert.doesNotMatch(report, /阶段 E 微信商业级最终验收/);
 assert.match(report, /阶段 E 微信平台 SDK\/API 验收/);
 assert.match(report, /Renderer 状态/);
-assert.match(report, /最终商业闭合：未闭合/);
+assert.match(report, /最终商业闭合：已闭合/);
 assert.match(report, /Puerts WX 方法面：303 个入口/);
 assert.match(report, /方法表覆盖：是/);
-assert.match(report, /SDK\/API 商业闭合：否/);
-assert.doesNotMatch(report, /差距矩阵闭合：是/);
+assert.match(report, /SDK\/API 商业闭合：是/);
 assert.doesNotMatch(report, /SDK\/API 矩阵可闭合/);
 assert.match(report, /能力矩阵/);
 assertGodotSdkCapabilityRows(report);
@@ -605,7 +604,7 @@ function assertGodotSdkCapabilityRows(report) {
 
 function assertStrictCommercialReleaseSummary(summary, targetPlatform) {
   assert.equal(summary.targetPlatform, targetPlatform);
-  assert.equal(summary.finalCommercialClosed, false);
+  assert.equal(summary.finalCommercialClosed, FINAL_COMMERCIAL_BLOCKERS.length === 0);
   assert.deepStrictEqual(summary.closedStages, ["A", "B"]);
   assert.ok(Array.isArray(summary.blockers));
   assert.ok(!summary.blockers.includes("startup-diagnostics-manual-sampling-required"));
@@ -628,7 +627,7 @@ function assertStrictCommercialReleaseSummary(summary, targetPlatform) {
     noBusinessRedraw: true,
   });
   assert.deepStrictEqual(summary.sdk, {
-    matrixCommercialClosed: false,
+    matrixCommercialClosed: FINAL_COMMERCIAL_BLOCKERS.length === 0,
   });
 }
 

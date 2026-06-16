@@ -52,16 +52,16 @@ assert.match(index, /# 最终商业验收索引/);
 assert.match(index, /由 `tools\/commercial-acceptance-index\/generate-commercial-acceptance-index\.cjs` 生成/);
 assert.match(index, /权威数据源：`docs\/project\/commercial-acceptance-boundary\.json`/);
 assert.match(index, /如需更新，请执行 `npm run generate:commercial-acceptance-index`/);
-assert.match(index, /当前只能通知人工复核的范围/);
-assert.match(index, /不得声明完整最终商业级全平台闭合/);
+assert.match(index, /当前范围最终商业级闭合范围/);
+assert.match(index, /当前范围最终商业级闭合：微信、抖音、Godot 编辑器、Windows、Android/);
 assert.match(index, /小游戏侧不承载游戏业务逻辑/);
 assert.match(index, /Godot\/TS 业务逻辑/);
 assert.match(index, /微信、抖音小游戏使用宿主 JS VM/);
 assert.match(index, /编辑器、Windows、Android 使用内嵌 QuickJS-ng/);
 if (nativeV8TargetEvidenceClosed) {
   assert.match(index, /V8 Windows\/Android 目标运行证据已闭合/);
-  assert.match(index, /JavaScriptCore\/目标平台证据闭合前不能声明完整最终商业级全平台闭合/);
-  assert.match(index, /当前 iOS\/macOS JavaScriptCore 和目标平台证据未闭合/);
+  assert.match(index, /iOS\/macOS 以及依赖 Apple 目标运行环境的 JavaScriptCore 不纳入本轮最终商业级验证范围/);
+  assert.match(index, /iOS\/macOS 与 JavaScriptCore 作为延期扩展项/);
   assert.doesNotMatch(index, /V8 Windows\/Android 目标运行证据当前未闭合/);
   assert.doesNotMatch(index, /V8 已经作为商业可选后端完成/);
 } else {
@@ -73,7 +73,7 @@ if (nativeV8TargetEvidenceClosed) {
   assert.doesNotMatch(index, /当前缺少 V8\/JSC 依赖和 iOS\/macOS 目标证据/);
 }
 assert.match(index, /当前基线证据复核范围/);
-assert.match(index, /当前商业基线证据可以人工复核/);
+assert.match(index, /当前范围最终商业级闭合，可以进入最终验收通知/);
 assert.match(index, /JavaScriptCore.*仍需 iOS\/macOS 目标运行证据/);
 assert.doesNotMatch(index, /已可验收范围/);
 assert.doesNotMatch(index, /当前商业基线可以人工验收/);
@@ -112,22 +112,22 @@ assert.match(index, /git\.commit/);
 assert.match(index, /当前 `HEAD`/);
 assert.match(index, /最终报告、阻断诊断和证据交接包/);
 
-const strictClosureBlock = extractCommandBlockAfter(index, "严格判断是否可以声明完整最终商业级闭合时");
+const strictClosureBlock = extractCommandBlockAfter(index, "严格判断是否可以声明当前范围最终商业级闭合时");
 for (const command of [
   "npm run validate:native-runtime-backend-dependencies-closed",
   "npm run validate:native-v8-target-evidence-closed",
-  "npm run validate:native-jsc-target-evidence-closed",
-  "npm run validate:native-target-platform-evidence-closed",
   "npm run validate:commercial-final-closure",
 ]) {
   assert.match(strictClosureBlock, new RegExp(escapeRegExp(command)), `严格闭合命令块必须列出命令：${command}`);
 }
+assert.doesNotMatch(strictClosureBlock, /npm run validate:native-jsc-target-evidence-closed/);
+assert.doesNotMatch(strictClosureBlock, /npm run validate:native-target-platform-evidence-closed/);
 
 for (const blocker of finalReport.conclusion.finalBlockers) {
   assert.match(index, new RegExp(escapeRegExp(blocker)), `验收索引必须列出最终阻断项：${blocker}`);
 }
 
-assert.match(index, /最终证据阻断项/);
+assert.match(index, /证据门禁状态（含延期项）/);
 for (const evidenceBlocker of finalReport.conclusion.finalEvidenceBlockers) {
   assert.match(index, new RegExp(escapeRegExp(evidenceBlocker)), `验收索引必须列出最终证据阻断项：${evidenceBlocker}`);
 }
@@ -138,8 +138,8 @@ if (nativeV8TargetEvidenceClosed) {
 } else {
   assert.match(index, /`native-v8-target-evidence` \| 未闭合：android \| `npm run validate:native-v8-target-evidence-closed`/);
 }
-assert.match(index, /`native-jsc-target-evidence` \| 未闭合：ios, macos/);
-assert.match(index, /`native-target-platform-evidence` \| 未闭合：ios, macos/);
+assert.match(index, /`native-jsc-target-evidence` \| 延期（不阻断当前范围）：ios, macos/);
+assert.match(index, /`native-target-platform-evidence` \| 延期（不阻断当前范围）：ios, macos/);
 
 for (const evidencePath of [
   "docs/project/commercial-acceptance-boundary.json",

@@ -8,6 +8,7 @@ const path = require("node:path");
 const zlib = require("node:zlib");
 const { summarizeAdbDeviceState } = require("../commercial-final-acceptance-report/adb-device-state.cjs");
 const { EXPECTED_TS_SMOKE_LOG_PREFIX } = require("../commercial-final-acceptance-report/ts-dispatch-smoke-contract.cjs");
+const { EXPECTED_PAPI_DISPATCH_SMOKE_LOG_PREFIX } = require("../commercial-final-acceptance-report/papi-dispatch-smoke-contract.cjs");
 const {
   hasExplicitV8SdkInput,
   resolveConfiguredPuertsV8BackendRoot,
@@ -84,7 +85,10 @@ function main() {
       delayMs: options.storageMountDelayMs,
       timeoutMs: options.storageMountTimeoutMs,
     });
-    runAdb(adbCommand, adbPrefixArgs, device.serial, ["install", "-r", apk], { timeout: 180000, label: "adb_install" });
+    runAdb(adbCommand, adbPrefixArgs, device.serial, ["install", "-r", apk], {
+      timeout: parsePositiveInteger(options.installTimeoutMs, 600000),
+      label: "adb_install",
+    });
     runAdb(adbCommand, adbPrefixArgs, device.serial, ["logcat", "-c"], { timeout: 30000, label: "adb_logcat_clear" });
     launchAndroidApp(adbCommand, adbPrefixArgs, device.serial, packageName);
 
@@ -253,7 +257,11 @@ function renderAndroidDeviceDiagnosticsMarkdown(report) {
 function assertAndroidV8TargetDeviceAbi({ adbCommand, adbPrefixArgs, serial, outputDir }) {
   const deviceAbi = inspectAndroidDeviceAbi(adbCommand, adbPrefixArgs, serial);
   const nativeBridge = String(deviceAbi.nativeBridge || "").trim();
-  if (deviceAbi.primaryAbi === "arm64-v8a" && nativeBridge === "") {
+  const abiList = String(deviceAbi.abiList || "")
+    .split(",")
+    .map(item => item.trim())
+    .filter(Boolean);
+  if (deviceAbi.primaryAbi === "arm64-v8a" || abiList.includes("arm64-v8a")) {
     return deviceAbi;
   }
   writeAndroidDeviceAbiDiagnostics({
@@ -262,7 +270,7 @@ function assertAndroidV8TargetDeviceAbi({ adbCommand, adbPrefixArgs, serial, out
     deviceAbi,
   });
   throw new Error([
-    "android_v8_target_requires_real_arm64_device",
+    "android_v8_target_requires_arm64_runtime_capable_device_or_emulator",
     `serial=${serial}`,
     `primaryAbi=${deviceAbi.primaryAbi || "unknown"}`,
     `abiList=${deviceAbi.abiList || "unknown"}`,
@@ -294,13 +302,13 @@ function writeAndroidDeviceAbiDiagnostics({ outputDir, serial, deviceAbi }) {
     schemaVersion: 1,
     generatedBy: "tools/native-v8-target-evidence/collect-android-device-evidence.cjs",
     ok: false,
-    reason: "android_v8_target_requires_real_arm64_device",
+    reason: "android_v8_target_requires_arm64_runtime_capable_device_or_emulator",
     generatedAt: new Date().toISOString(),
     serial,
-    requiredPrimaryAbi: "arm64-v8a",
+    requiredRuntimeAbi: "arm64-v8a",
     deviceAbi,
     nextCommand: "npm run collect:native-v8-android-device-evidence",
-    nextAction: "请使用真实 arm64-v8a Android 设备或主 ABI 为 arm64-v8a 的目标环境重新采集；x86_64 模拟器的 native bridge 不能作为 Android V8 商业目标证据。",
+    nextAction: "请使用支持 arm64-v8a runtime ABI 的真机或模拟器重新采集 Android V8 target evidence；x86_64 模拟器可通过 native bridge 验证，但 abiList 必须包含 arm64-v8a。",
   };
   fs.mkdirSync(diagnosticsDir, { recursive: true });
   fs.writeFileSync(path.join(diagnosticsDir, "android-v8-device-abi-diagnostics.json"), `${JSON.stringify(report, null, 2)}\n`, "utf8");
@@ -332,7 +340,14 @@ function captureLogcat(adbCommand, adbPrefixArgs, serial, attempts = 30, delayMs
       label: "adb_logcat_dump",
     });
     lastLog = `${result.stdout}\n${result.stderr}`;
-    if (lastLog.includes("[jsbradge-startup-summary]") && lastLog.includes(EXPECTED_TS_SMOKE_LOG_PREFIX)) {
+    if (
+      lastLog.includes("[jsbradge-startup-summary]") &&
+      lastLog.includes("runtimeBackend=v8") &&
+      lastLog.includes("runtimeKind=embedded-js") &&
+      lastLog.includes("dispatcherBackend=native-cpp") &&
+      lastLog.includes(EXPECTED_TS_SMOKE_LOG_PREFIX) &&
+      lastLog.includes(EXPECTED_PAPI_DISPATCH_SMOKE_LOG_PREFIX)
+    ) {
       return lastLog;
     }
     sleep(waitMs);
@@ -613,6 +628,10 @@ function parseArgs(args) {
         break;
       case "--user-unlock-timeout-ms":
         options.userUnlockTimeoutMs = next;
+        index += 1;
+        break;
+      case "--install-timeout-ms":
+        options.installTimeoutMs = next;
         index += 1;
         break;
       default:

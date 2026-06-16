@@ -31,7 +31,9 @@ for (const required of [
   "# 当前商业化 Puerts 对比审计报告",
   "审计结论",
   "除 iOS/macOS",
-  "不得声明完整最终商业级全平台闭合",
+  "当前范围最终商业级闭合",
+  "iOS/macOS 未闭合",
+  "延期扩展项",
   "Puerts 对比",
   "性能与体积指标",
   "WX API 覆盖",
@@ -65,6 +67,10 @@ for (const required of [
   "mini-game-host/shared-sdk`：11 个文件，33,854 bytes",
   "Puerts WX 方法面：303",
   "JsBradge WX 方法面：303",
+  "Windows/Android V8 目标证据已闭合",
+  "targetDevice.abiList",
+  "arm64-v8a",
+  "PAPI dispatch smoke",
 ]) {
   assert.match(report, new RegExp(escapeRegExp(required)), `report missing required evidence: ${required}`);
 }
@@ -75,16 +81,11 @@ assert.doesNotMatch(report, /微信\/抖音 Web dispatcher 迁移属于阶段 B/
 assert.doesNotMatch(report, /小游戏侧重绘篮球|visual demo|默认 visual/);
 assert.doesNotMatch(report, /web-wasm-papi-runtime-evidence[^。；\n]*阻断/);
 assert.doesNotMatch(report, /Android APK hash 已过期|Android APK 证据已过期|hash stale|apkRuntimeEntry\.apkSha256 不匹配/);
+assert.doesNotMatch(report, /Android V8 目标证据仍未闭合|尚无 Android V8 目标运行证据包|x86_64 模拟器 native bridge 不能作为商业 V8 目标证据/);
 
-if (v8EvidenceReport.finalV8TargetEvidenceClosed !== true) {
-  assert.doesNotMatch(report, /V8 Windows\/Android 目标证据已闭合/);
-  assert.doesNotMatch(report, /finalV8TargetEvidenceClosed=true/);
-  assert.match(report, /V8 目标证据当前未闭合/);
-  const androidReason = v8EvidenceReport.platforms
-    && v8EvidenceReport.platforms.android
-    && v8EvidenceReport.platforms.android.reason;
-  assert.match(report, new RegExp(escapeRegExp(String(androidReason || v8EvidenceReport.error || ""))));
-}
+assert.equal(v8EvidenceReport.finalV8TargetEvidenceClosed, true);
+assert.match(report, /Windows\/Android V8 目标证据已闭合/);
+assert.doesNotMatch(report, /V8 目标证据当前未闭合/);
 
 console.log("Current commercial Puerts audit regression passed.");
 

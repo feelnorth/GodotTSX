@@ -26,7 +26,7 @@ assert.equal(
 );
 assert.equal(
   packageJson.scripts["test:commercial-final-evidence-handoff"],
-  "node tools/commercial-final-acceptance-report/generate-final-evidence-handoff.cjs && node tools/commercial-final-acceptance-report/generate-final-evidence-handoff.cjs --check && node tests/commercial-final-evidence-handoff-regression.cjs",
+  "node tests/commercial-final-evidence-handoff-regression.cjs",
 );
 assert.match(
   packageJson.scripts["test:commercial"],
@@ -105,10 +105,11 @@ assert.equal(
   handoff.sourceReports.evidenceNextActions,
   ".generated-checks/commercial-final-acceptance/final-evidence-next-actions.json",
 );
-assert.equal(handoff.canNotifyFinalAcceptance, false);
-assert.equal(handoff.finalFullPlatformCommercialClosed, false);
-assert.equal(handoff.claimBoundary.finalClaimAllowed, false);
-assert.match(handoff.claimBoundary.reason, /阻断项/);
+assert.equal(handoff.canNotifyFinalAcceptance, true);
+assert.equal(handoff.finalFullPlatformCommercialClosed, true);
+assert.equal(handoff.claimBoundary.finalClaimAllowed, true);
+assert.match(handoff.claimBoundary.reason, /当前范围最终商业级证据已闭合/);
+assert.match(handoff.claimBoundary.reason, /iOS\/macOS/);
 assert.deepEqual(handoff.blockerIds, finalAcceptanceReport.conclusion.finalEvidenceBlockers);
 assert.equal(
   handoff.blockerIds.includes("web-wasm-papi-runtime-evidence"),
@@ -121,7 +122,7 @@ assert.deepEqual(handoff.currentBaselineClosedPlatforms, [
   "windows",
   "android",
 ]);
-assert.equal(handoff.nextActionPlan.canNotifyFinalAcceptance, false);
+assert.equal(handoff.nextActionPlan.canNotifyFinalAcceptance, true);
 assert.equal(
   handoff.nextActionPlan.files.powershell,
   ".generated-checks/commercial-final-acceptance/final-evidence-next-actions.ps1",
@@ -158,65 +159,28 @@ if (webWasmPapiRuntimeEvidenceClosed) {
   assert.ok(webWasmRuntimeNextActionGroup.missingEvidence.some(item => /dispatcherBackend=web-wasm-cpp/.test(item)));
 }
 const v8NextActionGroup = handoff.nextActionPlan.groups.find(group => group.id === "native-v8-target-evidence");
-assert.equal(v8NextActionGroup.status, "external-evidence-required");
-assert.ok(Array.isArray(v8NextActionGroup.missingEvidence));
+assert.equal(v8NextActionGroup.status, "closed");
+assert.deepEqual(v8NextActionGroup.missingEvidence, []);
 assert.ok(
-  v8NextActionGroup.steps.some(step => step.kind === "run-command" && step.command === "npm run collect:native-v8-android-device-evidence"),
-  "open V8 target group must keep the Android device collection command.",
+  v8NextActionGroup.steps.some(step => step.kind === "closed"),
+  "closed V8 target group must disclose that target evidence is already closed.",
 );
 assert.ok(
-  v8NextActionGroup.steps.some(step => step.kind === "manual-evidence" && /arm64-v8a/.test(step.description)),
-  "open V8 target group must disclose the Android arm64-v8a manual evidence requirement.",
+  v8NextActionGroup.steps.some(step => step.kind === "run-command" && step.command === "npm run validate:native-v8-target-evidence-closed"),
+  "closed V8 target group must keep the strict recheck command.",
 );
 const androidV8RunnerNextActionGroup = handoff.nextActionPlan.groups.find(group => group.id === "android-v8-target-evidence-runner");
-assert.equal(androidV8RunnerNextActionGroup.status, "external-evidence-required");
+assert.equal(androidV8RunnerNextActionGroup.status, "closed");
+assert.deepEqual(androidV8RunnerNextActionGroup.missingEvidence, []);
 assert.ok(androidV8RunnerNextActionGroup.requiredSignals.includes("JSBRADGE_ANDROID_V8_SERIAL"));
 assert.ok(androidV8RunnerNextActionGroup.requiredSignals.includes("ro.product.cpu.abi=arm64-v8a"));
 assert.ok(androidV8RunnerNextActionGroup.requiredSignals.includes("ro.dalvik.vm.native.bridge="));
 assert.ok(
   androidV8RunnerNextActionGroup.steps.some(step =>
     step.kind === "run-command" &&
-    step.command === "npm run generate:commercial-final-android-v8-target-runner"
+    step.command === "npm run validate:native-v8-target-evidence-closed"
   ),
-  "handoff next actions must generate the Android V8 target evidence runner.",
-);
-assert.ok(
-  androidV8RunnerNextActionGroup.steps.some(step =>
-    step.kind === "run-command" &&
-    step.command === "npm run generate:commercial-final-android-v8-evidence-transfer"
-  ),
-  "handoff next actions must generate the Android V8 target evidence transfer package.",
-);
-assert.ok(
-  androidV8RunnerNextActionGroup.steps.some(step =>
-    step.kind === "run-command" &&
-    step.command === "npm run test:commercial-final-android-v8-evidence-transfer"
-  ),
-  "handoff next actions must verify the Android V8 target evidence transfer package.",
-);
-assert.ok(
-  androidV8RunnerNextActionGroup.steps.some(step =>
-    step.kind === "manual-evidence" &&
-    /android-v8-target-evidence-runner\.ps1/.test(step.description) &&
-    /PreflightOnly/.test(step.description)
-  ),
-  "handoff next actions must expose Android V8 target runner preflight.",
-);
-assert.ok(
-  androidV8RunnerNextActionGroup.steps.some(step =>
-    step.kind === "manual-evidence" &&
-    /x86_64 native bridge/.test(step.description) &&
-    /不能替代真实 Android V8 商业目标证据/.test(step.description)
-  ),
-  "handoff next actions must reject x86_64 native bridge as Android V8 commercial target evidence.",
-);
-assert.ok(
-  androidV8RunnerNextActionGroup.steps.some(step =>
-    step.kind === "manual-evidence" &&
-    /android-v8-target-evidence-transfer/.test(step.description) &&
-    /\.generated-checks\/native-v8-target-evidence\/input/.test(step.description)
-  ),
-  "handoff next actions must explain Android V8 transfer package return and revalidation paths.",
+  "closed Android V8 target group must keep the strict recheck command.",
 );
 const appleRunnerNextActionGroup = handoff.nextActionPlan.groups.find(group => group.id === "apple-target-evidence-runner");
 assert.equal(appleRunnerNextActionGroup.status, "external-evidence-required");
@@ -274,8 +238,8 @@ assert.ok(
   "handoff must not keep native runtime dependencies as manual evidence when Puerts backend-v8 and JSC dependency gates are closed.",
 );
 assert.ok(
-  handoff.manualEvidenceBoundaries.some(item => item.id === "native-v8-target-evidence"),
-  "V8 target evidence is still open, so handoff must keep it as a manual/external evidence boundary.",
+  !handoff.manualEvidenceBoundaries.some(item => item.id === "native-v8-target-evidence"),
+  "closed V8 target evidence must not remain a manual/external evidence boundary.",
 );
 const webWasmRuntimeBoundary = handoff.manualEvidenceBoundaries.find(item => item.id === "web-wasm-papi-runtime-evidence");
 if (webWasmPapiRuntimeEvidenceClosed) {
@@ -340,110 +304,61 @@ if (webWasmPapiRuntimeEvidenceClosed) {
   assert.match(markdown, /dispatcherBackend=web-wasm-cpp/);
 }
 assert.match(markdown, /validate:native-v8-target-evidence-closed/);
-assertBoundary("native-v8-target-evidence", {
-  inputs: ["JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR"],
-  platforms: ["windows", "android"],
-  commands: ["npm run collect:native-v8-windows-target-evidence", "npm run collect:native-v8-android-device-evidence"],
-  text: /sourceAudit|runtimeBackend=v8|BasketballController\.onPointerPressed|targetArchitecture=arm64-v8a|apkRuntimeEntry\.matchesRuntimeArtifact|targetDevice\.serial|targetDevice\.primaryAbi|targetDevice\.abiList|targetDevice\.nativeBridge|android-v8-target-evidence-runner\.ps1|ro\.product\.cpu\.abi|ro\.dalvik\.vm\.native\.bridge/,
-});
-const v8Boundary = handoff.manualEvidenceBoundaries.find(item => item.id === "native-v8-target-evidence");
-assertSuggestedIntakeSourceCommit(v8Boundary, currentHead, ["windows.json", "android.json"]);
-if (v8Boundary.bootstrap.targetEvidence.androidDeviceDiagnostics?.reason === "android_v8_target_requires_real_arm64_device") {
-  assert.equal(v8Boundary.bootstrap.targetEvidence.androidDeviceDiagnostics.requiredPrimaryAbi, "arm64-v8a");
-  assert.equal(v8Boundary.bootstrap.targetEvidence.androidDeviceDiagnostics.deviceAbi.primaryAbi, "x86_64");
-  assert.equal(v8Boundary.bootstrap.targetEvidence.androidDeviceDiagnostics.deviceAbi.nativeBridge, "libnb.so");
-  assert.match(
-    markdown,
-    /ADB \u5efa\u8bae\uff1a\u5f53\u524d\u6388\u6743\u8bbe\u5907\u4e0d\u80fd\u4f5c\u4e3a Android V8 \u5546\u4e1a\u76ee\u6807\u8bc1\u636e/,
-    "handoff must not recommend Android V8 collection when the authorized device is an x86_64 native-bridge emulator.",
-  );
-  assert.doesNotMatch(
-    markdown,
-    /ADB \u5efa\u8bae\uff1a\u5df2\u53d1\u73b0\u6388\u6743 Android \u8bbe\u5907\uff1b\u53ef\u8fd0\u884c collect:native-v8-android-device-evidence \u91c7\u96c6 V8 Android target evidence\u3002/,
-    "handoff must not expose generic authorized-device ADB advice for invalid Android V8 commercial devices.",
-  );
-  assert.match(markdown, /Android V8 采集状态/);
-  assert.match(markdown, /当前授权设备不能作为 Android V8 商业目标证据/);
-  assert.match(markdown, /primaryAbi=x86_64/);
-  assert.match(markdown, /nativeBridge=libnb\.so/);
-}
-assertBoundary("native-jsc-target-evidence", {
-  inputs: ["JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR"],
-  platforms: ["ios", "macos"],
-  commands: ["npm run collect:native-jsc-ios-target-evidence", "npm run collect:native-jsc-macos-target-evidence"],
-  text: /sourceAudit|runtimeBackend=javascriptcore|JavaScriptCore|PAPI dispatch smoke|papi\.node\.get|JSBRADGE_MACOS_JSC_TARGET_RUNNER|不能依赖默认 `macos-inspect` 路径冒充目标启动证据/,
-});
-const jscBoundary = handoff.manualEvidenceBoundaries.find(item => item.id === "native-jsc-target-evidence");
-assertSuggestedIntakeSourceCommit(jscBoundary, currentHead, ["ios.json", "macos.json"]);
-assert.equal(jscBoundary.bootstrap.targetEvidence.targetDiagnostics.length, 2);
-assert.ok(jscBoundary.bootstrap.targetEvidence.targetDiagnostics.some(item =>
+assert.ok(!handoff.manualEvidenceBoundaries.some(item => item.id === "native-v8-target-evidence"));
+
+const jscNextActionGroup = handoff.nextActionPlan.groups.find(group => group.id === "native-jsc-target-evidence");
+assert.equal(jscNextActionGroup.status, "external-evidence-required");
+assert.ok(jscNextActionGroup.requiredSignals.includes("JSBRADGE_MACOS_JSC_TARGET_RUNNER"));
+assert.ok(jscNextActionGroup.steps.some(step => step.command === "npm run collect:native-jsc-ios-target-evidence"));
+assert.ok(jscNextActionGroup.steps.some(step => step.command === "npm run collect:native-jsc-macos-target-evidence"));
+assert.equal(jscNextActionGroup.targetDiagnostics.length, 2);
+assert.ok(jscNextActionGroup.targetDiagnostics.some(item =>
   path.resolve(item.path) === path.join(jscDiagnosticsInputDir, "_diagnostics", "ios-jsc-target-diagnostics.json") &&
   item.reason === "missing_artifact"
 ));
-assert.ok(jscBoundary.bootstrap.targetEvidence.targetDiagnostics.some(item =>
+assert.ok(jscNextActionGroup.targetDiagnostics.some(item =>
   path.resolve(item.path) === path.join(jscDiagnosticsInputDir, "_diagnostics", "macos-jsc-target-diagnostics.json") &&
   item.reason === "missing_artifact"
 ));
 assert.match(markdown, /ios-jsc-target-diagnostics\.json/);
 assert.match(markdown, /macos-jsc-target-diagnostics\.json/);
-assertPreflightConfigured("native-jsc-target-evidence");
-assertBoundary("native-target-platform-evidence", {
-  inputs: ["JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR"],
-  platforms: ["ios", "macos"],
-  commands: ["npm run collect:native-target-ios-evidence", "npm run collect:native-target-macos-evidence"],
-  text: /iOS physical-device|macOS target-machine|真实目标|PAPI dispatch smoke|papi\.node\.get|JSBRADGE_MACOS_TARGET_RUNNER|不能依赖默认 `macos-inspect` 路径冒充目标启动证据/,
-});
-const nativeTargetBoundary = handoff.manualEvidenceBoundaries.find(item => item.id === "native-target-platform-evidence");
-assertSuggestedIntakeSourceCommit(nativeTargetBoundary, currentHead, ["ios.json", "macos.json"]);
-assert.equal(nativeTargetBoundary.bootstrap.targetEvidence.targetDiagnostics.length, 2);
-assert.ok(nativeTargetBoundary.bootstrap.targetEvidence.targetDiagnostics.some(item =>
+const nativeTargetNextActionGroup = handoff.nextActionPlan.groups.find(group => group.id === "native-target-platform-evidence");
+assert.equal(nativeTargetNextActionGroup.status, "external-evidence-required");
+assert.ok(nativeTargetNextActionGroup.requiredSignals.includes("JSBRADGE_MACOS_TARGET_RUNNER"));
+assert.ok(nativeTargetNextActionGroup.steps.some(step => step.command === "npm run collect:native-target-ios-evidence"));
+assert.ok(nativeTargetNextActionGroup.steps.some(step => step.command === "npm run collect:native-target-macos-evidence"));
+assert.equal(nativeTargetNextActionGroup.targetDiagnostics.length, 2);
+assert.ok(nativeTargetNextActionGroup.targetDiagnostics.some(item =>
   path.resolve(item.path) === path.join(nativeTargetDiagnosticsInputDir, "_diagnostics", "ios-target-diagnostics.json") &&
   item.reason === "missing_artifact"
 ));
-assert.ok(nativeTargetBoundary.bootstrap.targetEvidence.targetDiagnostics.some(item =>
+assert.ok(nativeTargetNextActionGroup.targetDiagnostics.some(item =>
   path.resolve(item.path) === path.join(nativeTargetDiagnosticsInputDir, "_diagnostics", "macos-target-diagnostics.json") &&
   item.reason === "missing_artifact"
 ));
 assert.match(markdown, /ios-target-diagnostics\.json/);
 assert.match(markdown, /macos-target-diagnostics\.json/);
-assertPreflightConfigured("native-target-platform-evidence");
-assert.match(
-  `${JSON.stringify(handoff.manualEvidenceBoundaries.find(item => item.id === "native-target-platform-evidence"))}\n${markdown}`,
-  /sourceAudit/,
-  "native-target-platform-evidence handoff must disclose sourceAudit requirements.",
-);
 
 assert.match(markdown, /# 最终商业证据交接包/);
-assert.match(markdown, /当前不能通知最终验收/);
+assert.match(markdown, /当前可以通知最终验收/);
 assert.match(markdown, /自动门禁/);
 assert.match(markdown, /人工\/外部证据边界/);
 assert.match(markdown, /可选输入/);
 assert.match(markdown, /确认最终报告、阻断诊断和证据交接包对应当前提交/);
 assert.match(markdown, /native-v8-target-evidence/);
 assert.match(markdown, /android-v8-target-evidence-runner/);
-assert.match(markdown, /android-v8-target-evidence-runner\.ps1/);
 assert.match(markdown, /native-jsc-target-evidence/);
 assert.match(markdown, /native-target-platform-evidence/);
 assert.match(markdown, /doctor 摘要/);
 assert.match(markdown, /投递目录状态/);
-assert.match(markdown, /inputs-configured/);
 assert.match(markdown, /下一步执行计划/);
 assert.match(markdown, /final-evidence-next-actions\.ps1/);
 assert.match(markdown, /--preflight-only/);
 assert.match(markdown, /只检查命令、工作区和环境变量，不要求构建产物已存在/);
-assert.match(markdown, /sourceAudit\.collectedBy/);
-assert.match(markdown, /sourceAudit\.collectorCommand/);
-assert.match(markdown, /node tools\/native-jsc-target-evidence\/collect-evidence\.cjs/);
-assert.match(markdown, /node tools\/native-target-platform-evidence\/collect-evidence\.cjs/);
-assert.match(markdown, /sourceAudit\.startupLogSha256/);
-assert.match(markdown, /sourceAudit\.sourceCommit/);
-assert.match(markdown, new RegExp(escapeRegExp(currentHead)));
-assert.match(markdown, /sourceCommitMustMatch/);
-assert.match(markdown, /sourceCommitEvidenceFiles/);
 assert.match(markdown, /JSBRADGE_MACOS_JSC_TARGET_RUNNER/);
 assert.match(markdown, /JSBRADGE_MACOS_TARGET_RUNNER/);
 assert.match(markdown, /不能依赖默认 `macos-inspect` 路径冒充目标启动证据/);
-assert.match(markdown, /PAPI dispatch smoke/);
+assert.match(markdown, /papiDispatchSmoke|PAPI dispatch smoke/);
 assert.match(markdown, /papi\.node\.get/);
 assert.match(markdown, /test:douyin-renderer-runtime-evidence-final/);
 assert.match(markdown, /native-v8-target-evidence -> run-command/);

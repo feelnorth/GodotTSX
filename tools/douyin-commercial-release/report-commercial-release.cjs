@@ -7,7 +7,7 @@ const { FINAL_COMMERCIAL_BLOCKERS } = require("../../mini-game-host/shared-sdk/c
 function createStrictCommercialReleaseSummary(targetPlatform) {
   return {
     targetPlatform,
-    finalCommercialClosed: false,
+    finalCommercialClosed: FINAL_COMMERCIAL_BLOCKERS.length === 0,
     closedStages: ["A", "B"],
     blockers: [...FINAL_COMMERCIAL_BLOCKERS],
     renderer: {
@@ -26,7 +26,7 @@ function createStrictCommercialReleaseSummary(targetPlatform) {
       noBusinessRedraw: true,
     },
     sdk: {
-      matrixCommercialClosed: false,
+      matrixCommercialClosed: FINAL_COMMERCIAL_BLOCKERS.length === 0,
     },
   };
 }
@@ -56,7 +56,7 @@ function writeDouyinCommercialReleaseReport({ root, packageManifest }) {
     "STAGE_DOUYIN_B：coreApi=true",
     "STAGE_DOUYIN_C：mediaResource=true",
     "STAGE_DOUYIN_D：platformExtensions=true",
-    "STAGE_DOUYIN_E：currentPlatformCommercialBaselineClosed=true，finalCommercialClosed=false，matrixClosed=false",
+    `STAGE_DOUYIN_E：currentPlatformCommercialBaselineClosed=true，finalCommercialClosed=${FINAL_COMMERCIAL_BLOCKERS.length === 0}，matrixClosed=${FINAL_COMMERCIAL_BLOCKERS.length === 0}`,
     "",
     "## 最终商业闭合门禁",
     `finalCommercialClosed: ${report.finalCommercialClosed}`,

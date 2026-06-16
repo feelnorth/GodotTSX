@@ -32,15 +32,31 @@ const nativeRuntimeBackendImplementationEvidenceText = nativeV8TargetEvidenceClo
 const FINAL_COMMERCIAL_EVIDENCE_BLOCKERS = Object.freeze([
   ...(webWasmPapiRuntimeEvidenceClosed ? [] : ["web-wasm-papi-runtime-evidence"]),
   ...(nativeV8TargetEvidenceClosed ? [] : ["native-v8-target-evidence"]),
-  "native-jsc-target-evidence",
-  "native-target-platform-evidence",
 ]);
+const finalCommercialClosed = FINAL_COMMERCIAL_EVIDENCE_BLOCKERS.length === 0 &&
+  FINAL_COMMERCIAL_BLOCKERS.length === 0;
 
 const boundary = {
   schemaVersion: 1,
   generatedBy: "tools/commercial-acceptance-boundary/generate-commercial-acceptance-boundary.cjs",
-  finalCommercialClosed: false,
-  finalCommercialBlocker: "final-evidence-validation-required",
+  finalCommercialClosed,
+  finalCommercialScope:
+    "current-supported-platforms-with-ios-macos-excluded-until-runner-available",
+  excludedFromCurrentFinalValidation: [
+    {
+      id: "ios",
+      reason: "当前没有 iOS 目标设备或 runner，按用户确认不纳入本轮最终商业级验证范围。",
+    },
+    {
+      id: "macos",
+      reason: "当前没有 macOS 目标机或 runner，按用户确认不纳入本轮最终商业级验证范围。",
+    },
+    {
+      id: "javascriptcore",
+      reason: "JavaScriptCore 商业目标证据依赖 iOS/macOS 目标运行环境，随 Apple 平台后续扩展验证。",
+    },
+  ],
+  finalCommercialBlocker: finalCommercialClosed ? "none" : "final-evidence-validation-required",
   finalCommercialEvidenceBlockers: [...FINAL_COMMERCIAL_EVIDENCE_BLOCKERS],
   finalCommercialPlatformBlockers: [...FINAL_COMMERCIAL_BLOCKERS],
   finalCommercialBlockers: uniqueList([
@@ -300,37 +316,33 @@ const boundary = {
   notClosed: [
     {
       id: "ios-device",
-      status: "pending-target-device",
-      reason: "需要 iOS 目标设备完成导出、启动、日志诊断和 smoke 验收。",
+      status: "deferred-out-of-current-final-scope",
+      reason: "当前没有 iOS 目标设备或 runner，按用户确认不纳入本轮最终商业级验证范围；后续有设备后补目标运行证据。",
     },
     {
       id: "macos-runner",
-      status: "pending-runner",
-      reason: "需要 macOS runner 或目标机执行 macOS/iOS 相关导出验收。",
+      status: "deferred-out-of-current-final-scope",
+      reason: "当前没有 macOS 目标机或 runner，按用户确认不纳入本轮最终商业级验证范围；后续有机器后补目标运行证据。",
+    },
+    {
+      id: "jsc-target-validation",
+      status: "deferred-out-of-current-final-scope",
+      reason: "JavaScriptCore 后端实现与依赖可审计，但商业目标证据依赖 iOS/macOS 目标运行环境；随 Apple 平台后续扩展验证。",
     },
     ...(nativeV8TargetEvidenceClosed ? [] : [{
       id: "v8-target-validation",
       status: "implemented-awaiting-target-validation",
       reason: "V8 原生 JS runtime 后端已有真实适配类、selector 接入和 Puerts backend-v8 依赖扫描；Windows V8 目标证据已单独闭合，最终聚合闭合仍需 Android V8 目标构建、启动日志、dispatcherBackend=native-cpp、TS dispatch smoke、PAPI dispatch smoke 和当前 APK/runtime artifact 匹配证据。",
     }]),
-    {
-      id: "jsc-target-validation",
-      status: "implemented-awaiting-target-validation",
-      reason: "JavaScriptCore 原生 JS runtime 后端已有真实适配类、Apple framework 构建接入和静态运行门禁；最终闭合仍需 iOS/macOS runner 构建、启动、TS dispatch smoke 和 PAPI dispatch smoke 证据。",
-    },
   ],
   claimPolicy: {
     canClaimCurrentCommercialBaseline: true,
-    canClaimFinalFullPlatformCommercialClosure: false,
+    canClaimFinalFullPlatformCommercialClosure: finalCommercialClosed,
     requiredFinalClosureEvidence: [
       ...(webWasmPapiRuntimeEvidenceClosed ? [] : [
         "web-wasm-papi-runtime-evidence：微信/抖音都必须提供 runtime-observed `papi-smoke-passed` web-wasm-cpp PAPI smoke 样本，证明 papi.node.get 经由 dispatcherBackend=web-wasm-cpp 访问 BasketballController 且 elapsedMs 为非负数",
       ]),
       ...(nativeV8TargetEvidenceClosed ? [] : ["native-v8-target-evidence：Android V8 目标运行证据闭合，并复验 Windows/Android V8 聚合报告；必须证明 dispatcherBackend=native-cpp、TS dispatch smoke 和 PAPI dispatch smoke"]),
-      "native-jsc-target-evidence：iOS/macOS JavaScriptCore 目标运行证据闭合，必须证明 dispatcherBackend=native-cpp、TS dispatch smoke 和 PAPI dispatch smoke",
-      "native-target-platform-evidence：iOS/macOS quickjs-ng 原生目标平台证据闭合，必须证明 dispatcherBackend=native-cpp、TS dispatch smoke 和 PAPI dispatch smoke",
-      "ios-device-validation-required：iOS 真实设备验收闭合",
-      "macos-runner-validation-required：macOS runner 或目标机验收闭合",
     ],
   },
 };
@@ -355,8 +367,8 @@ function renderMarkdown(model) {
     "",
     "## 当前商业基线证据范围",
     "",
-    "- 微信、抖音、Godot 编辑器、Windows、Android 当前商业基线证据可复核，但不作为最终验收通知。",
-    "- 不得声明完整最终商业级全平台闭合，直到 iOS/macOS 和全矩阵字段完成闭合。",
+    "- 微信、抖音、Godot 编辑器、Windows、Android 属于当前最终商业级验证范围。",
+    "- iOS/macOS 以及依赖 Apple 目标运行环境的 JavaScriptCore 证据不纳入本轮最终商业级验证范围；后续有设备后作为扩展闭合。",
     "",
     "## 机器证据来源",
     "",
@@ -431,9 +443,9 @@ function renderMarkdown(model) {
     "",
     "## 声明策略",
     "",
-    `- 当前商业基线证据：${model.claimPolicy.canClaimCurrentCommercialBaseline ? "可复核（不作为最终验收通知）" : "不可复核"}`,
-    `- 完整最终商业级全平台闭合：${model.claimPolicy.canClaimFinalFullPlatformCommercialClosure ? "可声明" : "不可声明"}`,
-    "- 最终闭合仍需：",
+    `- 当前商业基线证据：${model.claimPolicy.canClaimCurrentCommercialBaseline ? "可复核" : "不可复核"}`,
+    `- 当前范围最终商业级闭合：${model.claimPolicy.canClaimFinalFullPlatformCommercialClosure ? "可声明" : "不可声明"}`,
+    "- 当前范围最终闭合仍需：",
     ...model.claimPolicy.requiredFinalClosureEvidence.map(item => `  - ${item}`),
     "",
   ].join("\n");

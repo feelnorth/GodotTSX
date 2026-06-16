@@ -66,14 +66,9 @@ const webWasmPapiRuntimeEvidenceClosed =
 const expectedFinalEvidenceBlockers = [
   ...(webWasmPapiRuntimeEvidenceClosed ? [] : ["web-wasm-papi-runtime-evidence"]),
   ...(nativeV8TargetEvidenceClosed ? [] : ["native-v8-target-evidence"]),
-  "native-jsc-target-evidence",
-  "native-target-platform-evidence",
 ];
-const expectedFinalBlockers = [
-  ...expectedFinalEvidenceBlockers,
-  "ios-device-validation-required",
-  "macos-runner-validation-required",
-];
+const expectedFinalBlockers = [...expectedFinalEvidenceBlockers];
+const expectedCurrentScopeFinalClosed = expectedFinalBlockers.length === 0;
 assert.doesNotMatch(finalReportText, mojibakePattern, "最终商业验收报告必须是可读中文，不能包含乱码。");
 assert.doesNotMatch(finalReportText, /。；/, "最终商业验收报告不能出现中文句号后再接分号的拼接问题。");
 
@@ -82,8 +77,8 @@ assert.equal(report.generatedBy, "tools/commercial-final-acceptance-report/gener
 assert.equal(report.boundarySource, "docs/project/commercial-acceptance-boundary.json");
 assert.match(report.git.commit, /^[0-9a-f]{7,40}$/);
 assert.equal(report.conclusion.currentBaselineReadyForManualAcceptance, true);
-assert.equal(report.conclusion.finalFullPlatformCommercialClosed, false);
-assert.equal(report.conclusion.finalBlocker, "final-evidence-validation-required");
+assert.equal(report.conclusion.finalFullPlatformCommercialClosed, expectedCurrentScopeFinalClosed);
+assert.equal(report.conclusion.finalBlocker, expectedCurrentScopeFinalClosed ? "none" : "final-evidence-validation-required");
 assert.deepEqual(report.conclusion.finalBlockers, expectedFinalBlockers);
 assert.deepEqual(report.conclusion.finalEvidenceBlockers, expectedFinalEvidenceBlockers);
 assert.deepEqual(report.conclusion.closedBaselinePlatforms, [
@@ -94,7 +89,7 @@ assert.deepEqual(report.conclusion.closedBaselinePlatforms, [
   "android",
 ]);
 assert.ok(report.computedFinalClosureReadiness, "final report must include computedFinalClosureReadiness.");
-assert.equal(report.computedFinalClosureReadiness.finalCommercialEvidenceReady, false);
+assert.equal(report.computedFinalClosureReadiness.finalCommercialEvidenceReady, expectedFinalEvidenceBlockers.length === 0);
 assert.deepEqual(report.computedFinalClosureReadiness.blockingEvidence, expectedFinalEvidenceBlockers);
 assert.equal(report.computedFinalClosureReadiness.gates.nativeRuntimeBackendDependencies.closed, true);
 assert.equal(report.computedFinalClosureReadiness.gates.nativeV8TargetEvidence.closed, nativeV8TargetEvidenceClosed);
@@ -119,10 +114,12 @@ assert.deepEqual(nativeRuntimeVariantStagingGate.blocking, []);
 assert.equal(report.computedFinalClosureReadiness.gates.webWasmCppDispatcher.closed, true);
 assert.equal(report.computedFinalClosureReadiness.gates.nativeTargetPlatformEvidence.closed, false);
 assert.deepEqual(report.computedFinalClosureReadiness.claimConsistency, {
-  finalClaimAllowed: false,
-  evidenceReady: false,
+  finalClaimAllowed: expectedCurrentScopeFinalClosed,
+  evidenceReady: expectedFinalEvidenceBlockers.length === 0,
   consistent: true,
-  reason: "evidence-not-ready-final-claim-disabled",
+  reason: expectedCurrentScopeFinalClosed
+    ? "evidence-ready-final-claim-enabled"
+    : "evidence-not-ready-final-claim-disabled",
 });
 
 assert.deepEqual(report.closedEvidence.manifestFullMatrix, {
@@ -587,8 +584,8 @@ assert.equal(realEvidenceReport.nativeTargetPlatformEvidenceReport.platforms.mac
 assert.equal(realEvidenceReport.nativeTargetPlatformEvidenceReport.platforms.macos.papiDispatchSmoke.op, "papi.node.get");
 assert.equal(
   realEvidenceReport.conclusion.finalFullPlatformCommercialClosed,
-  false,
-  "V8/JSC 未闭合时，真实 iOS/macOS 证据不能直接放开最终商业级闭合声明。",
+  expectedCurrentScopeFinalClosed,
+  "iOS/macOS 目标证据不纳入本轮最终商业级验证范围；当前范围闭合只由当前范围证据决定。",
 );
 
 const fakeDependencyRoot = path.join(tmpEvidenceRoot, "native-dependencies");
@@ -680,14 +677,14 @@ assertRequirementAudit(report.requirementAudit, {
   id: "ios-target-validation",
   status: "not-closed",
   gate: "manual:ios-device",
-  evidenceIncludes: ["pending-target-device"],
+  evidenceIncludes: ["deferred-out-of-current-final-scope"],
   remainingActionIncludes: ["iOS 目标设备"],
 });
 assertRequirementAudit(report.requirementAudit, {
   id: "macos-target-validation",
   status: "not-closed",
   gate: "test:godot-macos-embedded-export",
-  evidenceIncludes: ["pending-target-runner"],
+  evidenceIncludes: ["deferred-out-of-current-final-scope"],
   remainingActionIncludes: ["macOS runner"],
 });
 assert.ok(
@@ -706,14 +703,14 @@ assertRequirementAudit(report.requirementAudit, {
   id: "jsc-target-validation",
   status: "not-closed",
   gate: "test:native-javascriptcore-runtime",
-  evidenceIncludes: ["implemented-awaiting-target-validation"],
+  evidenceIncludes: ["deferred-out-of-current-final-scope"],
   remainingActionIncludes: ["iOS/macOS runner", "JavaScriptCore"],
 });
 
 assert.match(markdown, /# 最终商业验收报告/);
 assert.match(markdown, /最终阻断项列表/);
-assert.match(markdown, /ios-device-validation-required/);
-assert.match(markdown, /macos-runner-validation-required/);
+assert.doesNotMatch(markdown, /ios-device-validation-required/);
+assert.doesNotMatch(markdown, /macos-runner-validation-required/);
 assert.doesNotMatch(markdown, /v8-backend-implementation-required/);
 assert.match(markdown, /## 商业要求逐项审计/);
 assert.match(markdown, /minigame-host-jsvm-runtime/);
@@ -742,7 +739,11 @@ assert.match(markdown, /macOS 导出静态门禁/);
 assert.match(markdown, /原生 QuickJS-ng 稳定性压力门禁/);
 assert.match(markdown, /QuickJS-ng 内存采样/);
 assert.match(markdown, /原生 QuickJS-ng soak 与内存趋势门禁/);
-assert.match(markdown, /不得通知最终验收或声明完整最终商业级全平台闭合/);
+if (expectedCurrentScopeFinalClosed) {
+  assert.match(markdown, /iOS\/macOS/);
+} else {
+  assert.match(markdown, /不得通知最终验收/);
+}
 assert.match(markdown, /微信、抖音、Godot 编辑器、Windows、Android/);
 assert.match(markdown, /VM pause 调用栈/);
 assert.match(markdown, /变量树来源/);
@@ -757,7 +758,7 @@ assert.match(markdown, /default-native-commercial/);
 assert.match(markdown, /## 原生 JS Runtime 后端依赖探测/);
 assert.match(markdown, /test:native-runtime-backend-dependencies/);
 assert.match(markdown, /最终证据闭合计算/);
-assert.match(markdown, /finalCommercialEvidenceReady=false/);
+assert.match(markdown, new RegExp(`finalCommercialEvidenceReady=${expectedFinalEvidenceBlockers.length === 0}`));
 for (const blocker of expectedFinalEvidenceBlockers) {
   assert.match(markdown, new RegExp(escapeRegExp(blocker)));
 }

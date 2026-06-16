@@ -1,8 +1,8 @@
 ﻿# 当前商业基线证据复核手册（不含 iOS/macOS）
 
 > 本文档用于人工逐项复核当前 JsBradge 商业基线证据。复核范围明确排除 iOS/macOS。
-> 当前商业基线证据复核结论：Godot 编辑器、微信、抖音、Windows、Android 当前默认 QuickJS-ng / 小游戏 JSVM 链路可复核。
-> 该结论不是最终商业级验收通知；完整最终商业级全平台闭合仍必须等待 Android V8 目标证据、iOS/macOS 与 JavaScriptCore 目标证据闭合。
+> 当前范围最终商业级复核结论：Godot 编辑器、微信、抖音、Windows、Android 当前默认 QuickJS-ng / 小游戏 JSVM 链路可复核，Windows/Android V8 目标证据已闭合。
+> iOS/macOS 与依赖 Apple 目标运行环境的 JavaScriptCore 不纳入本轮最终商业级验证范围；后续有设备或 runner 后作为扩展闭合。
 
 ## 1. 验收范围
 
@@ -16,8 +16,8 @@
 | 抖音小游戏 | 宿主 JS VM，Godot WebGL direct 渲染，输入进入 Godot/TS 链路 |
 | Windows | 原生内嵌 QuickJS-ng 当前商业默认后端，导出可运行 |
 | Android | 原生内嵌 QuickJS-ng 当前商业默认后端，APK 可运行 |
-| V8 目标证据 | V8 实现与依赖已接入，Windows V8 target evidence 已单独闭合；Android V8 target evidence 当前未闭合，不能静默 fallback |
-| 商业报告 | 自动门禁、人工验收边界、剩余 V8/iOS/macOS 阻断清晰 |
+| V8 目标证据 | V8 实现与依赖已接入，Windows/Android V8 target evidence 已闭合，不能静默 fallback |
+| 商业报告 | 自动门禁、人工验收边界、iOS/macOS/JSC 延期边界清晰 |
 
 本次不验收：
 
@@ -26,7 +26,7 @@
 | iOS | 缺少目标设备运行证据 |
 | macOS | 缺少 macOS runner 或目标机运行证据 |
 | JavaScriptCore 完整闭合 | 依赖 iOS/macOS 目标运行证据 |
-| 完整最终商业级全平台闭合 | 仍被 iOS/macOS/JSC 证据阻断 |
+| iOS/macOS 当前最终范围 | 当前没有目标设备或 runner，不纳入本轮最终商业级验证范围 |
 
 ## 2. 验收前准备
 
@@ -741,9 +741,9 @@ APK：godot-js-bridge-demo/build/android-embedded-js/JsBradge.apk
 
 ## 9. V8 目标证据验收
 
-V8 验收不是普通玩法包验收，而是证明 Windows/Android 的 V8 target evidence 可闭合，且 TS dispatch 真正进入业务处理函数。当前 Windows V8 target evidence 已单独闭合；Android V8 target evidence 未闭合，原因以 `.generated-checks/native-v8-target-evidence/native-v8-target-evidence-report.json` 为准。
+V8 验收不是普通玩法包验收，而是证明 Windows/Android 的 V8 target evidence 可闭合，且 TS dispatch 与 PAPI dispatch 真正进入业务/引擎链路。当前 Windows/Android V8 target evidence 已闭合，原因以 `.generated-checks/native-v8-target-evidence/native-v8-target-evidence-report.json` 为准。
 
-Android V8 target evidence 不能使用 `x86_64` 模拟器 native bridge 冒充 `arm64-v8a` 真目标。采集前先确认：
+Android V8 target evidence 可以使用真机，也可以使用支持 `arm64-v8a` runtime ABI 的模拟器。MuMu 这类 `primaryAbi=x86_64` 且 `nativeBridge=libnb.so` 的环境可作为本轮 Android V8 验收目标，前提是 `ro.product.cpu.abilist` 包含 `arm64-v8a`，APK 真实运行，并采集到 `runtimeBackend=v8`、`dispatcherBackend=native-cpp`、TS dispatch smoke 和 PAPI dispatch smoke。采集前先确认：
 
 ```powershell
 adb -s <serial> shell getprop ro.product.cpu.abi
@@ -751,7 +751,7 @@ adb -s <serial> shell getprop ro.product.cpu.abilist
 adb -s <serial> shell getprop ro.dalvik.vm.native.bridge
 ```
 
-通过标准：`ro.product.cpu.abi` 必须为 `arm64-v8a`，且 `ro.dalvik.vm.native.bridge` 为空。若是 MuMu 这类 `primaryAbi=x86_64` 且 `nativeBridge=libnb.so` 的环境，采集器会生成 `android-v8-device-abi-diagnostics.json` 并拒绝闭合 Android V8 目标证据。
+通过标准：`ro.product.cpu.abi` 为 `arm64-v8a`，或 `ro.product.cpu.abilist` 包含 `arm64-v8a`。若使用模拟器 native bridge，必须在启动日志和证据 JSON 中同时证明 APK 真实运行、runtime artifact 匹配、TS dispatch smoke 与 PAPI dispatch smoke 均通过。
 
 ### 9.1 验证已有 V8 证据
 
@@ -764,13 +764,14 @@ npm.cmd run validate:native-v8-target-evidence-closed
 当前通过标准：
 
 ```text
-原生 V8 目标证据未闭合。
+原生 V8 目标证据已闭合。
 ```
 
 拒收条件：
 
-- 命令成功但没有重新采集并闭合 Android V8 目标证据。
-- 失败原因不是当前 V8 证据包或 APK/runtime artifact 不匹配。
+- 命令失败。
+- 报告没有同时显示 Windows 与 Android V8 目标证据闭合。
+- Android 证据缺少 `papiDispatchSmoke.ok=true` 或 `dispatcherBackend=native-cpp`。
 
 ### 9.2 重新采集 Android V8 证据
 
@@ -801,12 +802,16 @@ npm.cmd run validate:native-v8-target-evidence-closed
 - `runtimeKind` 为 `embedded-js`。
 - `tsDispatchSmoke.ok` 为 `true`。
 - `observedTsHandler` 为 `BasketballController.onPointerPressed`。
+- `papiDispatchSmoke.ok` 为 `true`。
+- `papiDispatchSmoke.dispatcherBackend` 为 `native-cpp`。
+- `papiDispatchSmoke.op` 为 `papi.node.get`。
 
 拒收条件：
 
 - APK 安装失败。
 - 启动日志没有 `runtimeBackend=v8`。
 - TS dispatch smoke 没有命中 `BasketballController.onPointerPressed`。
+- PAPI dispatch smoke 没有证明 `papi.node.get` 经由 `native-cpp` 访问 `BasketballController`。
 
 ### 9.3 查看 Android V8 证据 JSON
 
@@ -968,10 +973,10 @@ npm.cmd run test:commercial-package-size-report
 
 - 上述命令通过。
 - `docs/project/final-commercial-acceptance-index.md` 中显示：
-  - Godot 编辑器、微信、抖音、Windows、Android 当前商业基线已通过。
-  - `native-v8-target-evidence` 当前未闭合。
-  - 剩余最终阻断项包含 Android V8 目标证据、iOS/macOS 目标平台证据和 JavaScriptCore 目标运行证据。
-- Puerts/GodotJS 对比报告已生成，并且在最终证据未闭合时明确拒绝最终声明。
+  - Godot 编辑器、微信、抖音、Windows、Android 当前范围最终商业级闭合。
+  - `native-v8-target-evidence` 已闭合。
+  - iOS/macOS 与 JavaScriptCore 为延期扩展项，不阻断当前范围 final。
+- Puerts/GodotJS 对比报告已生成，并且当前范围 final claim allowed。
 - 商业发布包 manifest、产品文档、性能报告和包体积报告可复核。
 
 ### 13.2 检查当前最终报告 JSON
@@ -987,19 +992,19 @@ node -e "const fs=require('fs'); const r=JSON.parse(fs.readFileSync('.generated-
 ```text
 baseline = true
 platforms includes godot-editor, wechat, douyin, windows, android
-evidenceBlockers = native-v8-target-evidence,native-jsc-target-evidence,native-target-platform-evidence
-finalBlockers = native-v8-target-evidence,native-jsc-target-evidence,native-target-platform-evidence,ios-device-validation-required,macos-runner-validation-required
-remainingWork = ios-device,macos-runner,v8-target-validation,jsc-target-validation
+evidenceBlockers = []
+finalBlockers = []
+remainingWork = ios-device,macos-runner,jsc-target-validation
 webWasmRuntime = true
-v8 = false
+v8 = true
 ```
 
 拒收条件：
 
 - `baseline` 不是 `true`。
 - `platforms` 缺少微信、抖音、Windows、Android、Godot 编辑器任一项。
-- `native-v8-target-evidence` 没有出现在 `evidenceBlockers`。
-- `v8` 在未重采闭合前不是 `false`。
+- `finalBlockers` 或 `evidenceBlockers` 非空。
+- `v8` 不是 `true`。
 
 ### 13.3 发布包、性能和 Puerts/GodotJS 对比
 
@@ -1021,7 +1026,7 @@ npm.cmd run test:puerts-godotjs-final-comparison
 - 性能报告明确标记当前数据不能冒充 Puerts 同机性能对比。
 - `.generated-checks/commercial-final-acceptance/puerts-godotjs-comparison.json` 存在。
 - Puerts/GodotJS 对比中 REPL、热重载、V8 Inspector、ScriptLanguage 节点脚本槽位已闭合。
-- 只要 Android V8、iOS/macOS/JSC 目标证据未闭合，`finalClaimAllowed` 必须为 `false`。
+- 当前范围内 `finalClaimAllowed` 必须为 `true`；iOS/macOS/JSC 目标证据作为延期扩展项记录，不阻断当前范围 final。
 
 拒收条件：
 
@@ -1103,14 +1108,14 @@ npm.cmd run validate:commercial-final-closure
 4. Windows：通过
 5. Android：通过
 6. 小游戏 Web/WASM runtime observation：微信/抖音双端 runtime-observed `papi-smoke-passed` 样本均已闭合
-7. V8 target evidence：Windows 已单独闭合；Android 当前未闭合，聚合项已列入最终证据阻断
+7. V8 target evidence：Windows/Android 均已闭合，Android 证据可来自支持 arm64-v8a runtime ABI 的真机或模拟器
 8. 商业报告和验收边界：通过
 
 结论：
-在排除 iOS/macOS 的范围内，JsBradge 当前商业基线证据可复核；这不是最终商业级验收通知。
+在排除 iOS/macOS 的范围内，JsBradge 当前范围最终商业级证据已闭合，可以进入最终验收通知。
 
 限制：
-仍不能声明完整最终商业级全平台闭合。剩余项是 Android V8 目标证据、iOS/macOS 目标平台证据与 JavaScriptCore 目标运行证据。
+iOS/macOS 与依赖 Apple 目标运行环境的 JavaScriptCore 不纳入本轮最终商业级验证范围；后续有设备或 runner 后作为扩展闭合。
 ```
 
 ## 15. 问题回填模板

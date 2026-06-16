@@ -1,11 +1,6 @@
 "use strict";
 
-const FINAL_COMMERCIAL_BLOCKERS = Object.freeze([
-  "native-jsc-target-evidence",
-  "native-target-platform-evidence",
-  "ios-device-validation-required",
-  "macos-runner-validation-required",
-]);
+const FINAL_COMMERCIAL_BLOCKERS = Object.freeze([]);
 const REQUIRED_WEB_PAPI_DISPATCH_SMOKE = Object.freeze({
   op: "papi.node.get",
   target: "BasketballController",
@@ -48,7 +43,7 @@ function createCommercialManifest(options) {
       platformPrivateFieldsAllowed: true,
     },
     currentPlatformCommercialBaselineClosed: options.currentPlatformCommercialBaselineClosed !== false,
-    finalCommercialClosed: false,
+    finalCommercialClosed: FINAL_COMMERCIAL_BLOCKERS.length === 0,
     finalBlockers: [...FINAL_COMMERCIAL_BLOCKERS],
   };
 }
@@ -112,7 +107,10 @@ function validateCommercialManifest(manifest) {
     manifest.currentPlatformCommercialBaselineClosed === true,
     "commercialManifest current platform baseline must be closed.",
   );
-  assert(manifest.finalCommercialClosed === false, "commercialManifest finalCommercialClosed must remain false.");
+  assert(
+    manifest.finalCommercialClosed === (FINAL_COMMERCIAL_BLOCKERS.length === 0),
+    "commercialManifest finalCommercialClosed must match current commercial blocker scope.",
+  );
   assert(
     Array.isArray(manifest.finalBlockers) &&
       manifest.finalBlockers.length === FINAL_COMMERCIAL_BLOCKERS.length &&

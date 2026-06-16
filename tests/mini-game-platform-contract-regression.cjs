@@ -120,7 +120,7 @@ assert.equal(contract.validatePlatformSnapshot({ platformId: "douyin", apiNamesp
 assert.equal(contract.validatePlatformSnapshot({ platformId: "wechat", apiNamespace: "tt" }).code, "PLATFORM_NAMESPACE_MISMATCH");
 assert.equal(contract.validateStageSnapshot({
   platformId: "douyin",
-  stages: { STAGE_DOUYIN_B: true, STAGE_DOUYIN_C: true, STAGE_DOUYIN_D: true, STAGE_DOUYIN_E: false },
+  stages: { STAGE_DOUYIN_B: true, STAGE_DOUYIN_C: true, STAGE_DOUYIN_D: true, STAGE_DOUYIN_E: true },
 }).ok, true);
 assert.equal(contract.validateStageSnapshot({
   platformId: "douyin",

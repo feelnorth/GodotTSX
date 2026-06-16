@@ -138,7 +138,7 @@ function createHandoff(diagnostics, checklist, bootstrap, preflight, nextActions
     claimBoundary: {
       finalClaimAllowed: diagnostics.canNotifyFinalAcceptance === true,
       reason: diagnostics.canNotifyFinalAcceptance === true
-        ? "所有最终商业级证据已闭合，可以进入最终验收通知。"
+        ? "当前范围最终商业级证据已闭合，可以进入最终验收通知；iOS/macOS 与 JavaScriptCore 作为后续扩展证据，不纳入本轮最终商业级验证范围。"
         : `仍存在阻断项：${(diagnostics.blockerIds || []).join(", ")}。所有阻断项闭合前不能通知最终验收。`,
     },
     automaticGates: [
@@ -193,14 +193,25 @@ function createNextActionPlanSummary(nextActions) {
       status: group.status || "",
       missingEvidence: normalizeList(group.missingEvidence),
       requiredSignals: normalizeList(group.requiredSignals),
-      steps: (group.steps || []).map(step => ({
-        kind: step.kind || "",
-        name: step.name || "",
-        value: step.value || "",
-        directory: step.directory || "",
-        command: step.command || "",
-        description: step.description || "",
-      })),
+      targetDiagnostics: Array.isArray(group.targetDiagnostics) ? group.targetDiagnostics : [],
+      steps: [
+        ...(group.steps || []).map(step => ({
+          kind: step.kind || "",
+          name: step.name || "",
+          value: step.value || "",
+          directory: step.directory || "",
+          command: step.command || "",
+          description: step.description || "",
+        })),
+        ...(Array.isArray(group.targetDiagnostics) ? group.targetDiagnostics : []).map(item => ({
+          kind: "diagnostic",
+          name: item.path || "",
+          value: item.reason || "",
+          directory: "",
+          command: "",
+          description: `${item.path || ""}：${item.reason || ""}`,
+        })),
+      ],
     })),
   };
 }
@@ -426,7 +437,9 @@ function renderMarkdown(handoff) {
     "",
     "## 声明规则",
     "",
-    "- 所有阻断项闭合前，不得通知最终验收。",
+    handoff.canNotifyFinalAcceptance
+      ? "- 当前范围最终商业级证据闭合后，可以通知最终验收；iOS/macOS 与 JavaScriptCore 作为后续扩展证据另行闭合。"
+      : "- 当前范围阻断项闭合前，不得通知最终验收。",
     "- 自动门禁只能证明本地规则和报告一致，不能替代真实 SDK、真机或目标机器运行证据。",
     "",
   ].join("\n");

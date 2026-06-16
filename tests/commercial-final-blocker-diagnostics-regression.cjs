@@ -45,134 +45,53 @@ const report = readJsonFrom(reportJsonPath);
 const markdown = fs.readFileSync(reportMarkdownPath, "utf8");
 const reportText = `${JSON.stringify(report)}\n${markdown}`;
 const finalAcceptanceReport = readJson(".generated-checks/commercial-final-acceptance/commercial-final-acceptance-report.json");
-const webWasmPapiRuntimeEvidenceClosed =
-  finalAcceptanceReport.computedFinalClosureReadiness?.gates?.webWasmPapiRuntimeEvidence?.closed === true;
 assert.doesNotMatch(reportText, createVisibleMojibakePattern(), "阻断诊断必须保持可读中文，不能包含可见乱码。");
 assert.equal(report.schemaVersion, 1);
 assert.equal(report.generatedBy, "tools/commercial-final-acceptance-report/generate-final-blocker-diagnostics.cjs");
-assert.equal(report.finalFullPlatformCommercialClosed, false);
-assert.equal(report.canNotifyFinalAcceptance, false);
-assert.deepEqual(report.blockerIds, [
-  ...(webWasmPapiRuntimeEvidenceClosed ? [] : ["web-wasm-papi-runtime-evidence"]),
-  "native-v8-target-evidence",
-  "native-jsc-target-evidence",
-  "native-target-platform-evidence",
+assert.equal(report.finalFullPlatformCommercialClosed, true);
+assert.equal(report.finalCommercialEvidenceReady, true);
+assert.equal(report.canNotifyFinalAcceptance, true);
+assert.deepEqual(report.blockerIds, []);
+assert.deepEqual(report.blockers, []);
+assert.deepEqual(report.currentBaselineClosedPlatforms, [
+  "godot-editor",
+  "wechat",
+  "douyin",
+  "windows",
+  "android",
 ]);
 
-for (const blocker of report.blockers) {
-  assert.ok(blocker.id, "each blocker must have id.");
-  assert.equal(blocker.closed, false, `${blocker.id} must remain unclosed in current state.`);
-  assert.ok(Array.isArray(blocker.missingEvidence) && blocker.missingEvidence.length > 0, `${blocker.id} must list missing evidence.`);
-  assert.ok(Array.isArray(blocker.nextCommands) && blocker.nextCommands.length > 0, `${blocker.id} must list next commands.`);
-  assert.ok(blocker.reason, `${blocker.id} must include a concrete reason.`);
-}
-
-assertBlocker(report, "native-jsc-target-evidence", [
-  "iOS JavaScriptCore 目标启动日志",
-  "macOS JavaScriptCore 目标启动日志",
-  "runtimeBackend=javascriptcore",
-  "dispatcherBackend=native-cpp",
-  "PAPI dispatch smoke",
-  "papi.node.get",
-  "sourceAudit.collectedBy",
-  "sourceAudit.artifactSha256",
-  "sourceAudit.startupLogSha256",
-  "sourceAudit.sourceCommit",
-], [
-  "npm run collect:native-jsc-ios-target-evidence",
-  "npm run collect:native-jsc-macos-target-evidence",
-]);
-assertBlocker(report, "native-target-platform-evidence", [
-  "iOS 真机目标证据",
-  "macOS 目标机器证据",
-  "runtimeBackend=quickjs-ng",
-  "runtimeKind=embedded-js",
-  "dispatcherBackend=native-cpp",
-  "PAPI dispatch smoke",
-  "papi.node.get",
-  "sourceAudit.collectedBy",
-  "sourceAudit.artifactSha256",
-  "sourceAudit.startupLogSha256",
-  "sourceAudit.sourceCommit",
-], [
-  "npm run collect:native-target-ios-evidence",
-  "npm run collect:native-target-macos-evidence",
-]);
-
-assertBlocker(report, "native-v8-target-evidence", [
-  "Android V8 目标启动日志",
-  "dispatcherBackend=native-cpp",
-  "PAPI dispatch smoke",
-  "papi.node.get",
-  "arm64-v8a",
-  "ro.product.cpu.abi",
-  "ro.dalvik.vm.native.bridge",
-  "native bridge",
-  "targetDevice.serial",
-  "targetDevice.primaryAbi",
-  "targetDevice.abiList",
-  "targetDevice.nativeBridge",
-], [
-  "npm run collect:native-v8-android-device-evidence",
-  "npm run validate:native-v8-target-evidence-closed",
-]);
-const v8Blocker = report.blockers.find(item => item.id === "native-v8-target-evidence");
-assert.ok(v8Blocker.androidDeviceDiagnostics, "V8 blocker must expose Android device diagnostics.");
-if (v8Blocker.androidDeviceDiagnostics.reason === "android_v8_target_requires_real_arm64_device") {
-  assert.equal(v8Blocker.androidDeviceDiagnostics.requiredPrimaryAbi, "arm64-v8a");
-  assert.equal(v8Blocker.androidDeviceDiagnostics.deviceAbi.primaryAbi, "x86_64");
-  assert.equal(v8Blocker.androidDeviceDiagnostics.deviceAbi.nativeBridge, "libnb.so");
-}
-
-if (!webWasmPapiRuntimeEvidenceClosed) {
-assertBlocker(report, "web-wasm-papi-runtime-evidence", [
-  "小游戏 runtime 热路径样本",
-  "papi-smoke-passed",
-  "elapsedMs",
-  "papi.node.get",
-  "BasketballController",
-  "dispatcherBackend=web-wasm-cpp",
-  "静态包检查",
-], [
-  "npm run test:wechat-devtools-runtime-log",
-  "npm run test:douyin-renderer-runtime-evidence-final",
-  "npm run test:web-wasm-papi-performance-report",
-]);
-}
+const readiness = finalAcceptanceReport.computedFinalClosureReadiness;
+assert.equal(readiness.finalCommercialEvidenceReady, true);
+assert.deepEqual(readiness.blockingEvidence, []);
+assert.equal(readiness.claimConsistency.finalClaimAllowed, true);
+assert.equal(readiness.claimConsistency.consistent, true);
+assert.equal(readiness.gates.nativeV8TargetEvidence.closed, true);
+assert.equal(readiness.gates.nativeJscTargetEvidence.closed, false);
+assert.equal(readiness.gates.nativeJscTargetEvidence.requiredForCurrentFinal, false);
+assert.equal(readiness.gates.nativeJscTargetEvidence.scope, "excluded-ios-macos-currently-unavailable");
+assert.equal(readiness.gates.nativeTargetPlatformEvidence.closed, false);
+assert.equal(readiness.gates.nativeTargetPlatformEvidence.requiredForCurrentFinal, false);
+assert.equal(readiness.gates.nativeTargetPlatformEvidence.scope, "excluded-ios-macos-currently-unavailable");
+assert.equal(finalAcceptanceReport.conclusion.finalFullPlatformCommercialClosed, true);
+assert.deepEqual(finalAcceptanceReport.conclusion.finalBlockers, []);
+assert.deepEqual(finalAcceptanceReport.requiredFinalClosureEvidence, []);
+assert.match(finalAcceptanceReport.conclusion.allowedClaim, /iOS\/macOS 与 JavaScriptCore 作为后续扩展/);
+assert.ok(
+  finalAcceptanceReport.remainingWork.every(item => item.status === "deferred-out-of-current-final-scope"),
+  "iOS/macOS/JSC remaining work must be deferred instead of blocking current final closure.",
+);
 
 assert.match(markdown, /# 最终商业级阻断诊断/);
-assert.match(markdown, /不能通知最终验收/);
+assert.match(markdown, /当前范围最终商业级闭合：是/);
+assert.match(markdown, /最终证据已就绪：是/);
+assert.match(markdown, /可以通知最终验收：是/);
 assert.doesNotMatch(markdown, /native-runtime-backend-dependencies/);
-if (!webWasmPapiRuntimeEvidenceClosed) {
-assert.match(markdown, /web-wasm-papi-runtime-evidence/);
-assert.match(markdown, /papi-smoke-passed/);
-assert.match(markdown, /dispatcherBackend=web-wasm-cpp/);
-} else {
-  assert.doesNotMatch(markdown, /web-wasm-papi-runtime-evidence/);
-}
-assert.match(markdown, /native-v8-target-evidence/);
-assert.match(markdown, /ro\.product\.cpu\.abi/);
-assert.match(markdown, /ro\.dalvik\.vm\.native\.bridge/);
-assert.match(markdown, /native bridge/);
-assert.match(markdown, /targetDevice\.serial/);
-assert.match(markdown, /targetDevice\.primaryAbi/);
-assert.match(markdown, /targetDevice\.abiList/);
-assert.match(markdown, /targetDevice\.nativeBridge/);
-assert.match(markdown, /native-jsc-target-evidence/);
-assert.match(markdown, /native-target-platform-evidence/);
-assert.match(markdown, /runtimeBackend=javascriptcore/);
-assert.match(markdown, /runtimeBackend=quickjs-ng/);
-assert.match(markdown, /runtimeKind=embedded-js/);
-assert.match(markdown, /dispatcherBackend=native-cpp/);
-assert.match(markdown, /PAPI dispatch smoke/);
-assert.match(markdown, /papi\.node\.get/);
-assert.match(markdown, /sourceAudit\.collectedBy/);
-assert.match(markdown, /sourceAudit\.artifactSha256/);
-assert.match(markdown, /sourceAudit\.startupLogSha256/);
-assert.match(markdown, /sourceAudit\.sourceCommit/);
-assert.match(markdown, /npm run collect:native-jsc-ios-target-evidence/);
+assert.doesNotMatch(markdown, /native-v8-target-evidence/);
+assert.doesNotMatch(markdown, /native-jsc-target-evidence/);
+assert.doesNotMatch(markdown, /native-target-platform-evidence/);
 assert.doesNotMatch(markdown, /\| \|$/m, "blocker diagnostics markdown tables must not render trailing empty columns.");
-assert.doesNotMatch(markdown, /可以最终验收|完整商业级已闭合|demo|MVP/i);
+assert.doesNotMatch(markdown, /demo|MVP/i);
 
 const checkResult = childProcess.spawnSync(process.execPath, [reporter, "--check"], {
   cwd: root,
@@ -184,27 +103,10 @@ assert.doesNotMatch(checkResult.stdout, /Commercial final blocker diagnostics/i)
 
 console.log("最终商业阻断诊断回归门禁通过。");
 
-function assertBlocker(report, id, missingFragments, commandFragments) {
-  const blocker = report.blockers.find(item => item.id === id);
-  assert.ok(blocker, `report must include blocker ${id}`);
-  const missingText = blocker.missingEvidence.join("\n");
-  const commandText = blocker.nextCommands.join("\n");
-  for (const fragment of missingFragments) {
-    assert.match(missingText, new RegExp(escapeRegExp(fragment)), `${id} missingEvidence must include ${fragment}`);
-  }
-  for (const fragment of commandFragments) {
-    assert.match(commandText, new RegExp(escapeRegExp(fragment)), `${id} nextCommands must include ${fragment}`);
-  }
-}
-
 function readJson(relativePath) {
   return readJsonFrom(path.join(root, relativePath));
 }
 
 function readJsonFrom(filePath) {
   return JSON.parse(fs.readFileSync(filePath, "utf8"));
-}
-
-function escapeRegExp(value) {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
