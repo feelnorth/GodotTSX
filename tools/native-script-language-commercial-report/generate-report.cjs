@@ -37,6 +37,7 @@ if (checkMode) {
 function createReport(options = {}) {
   const source = readSources();
   const editorReplRuntimeClosed = isEditorReplRuntimeClosed(source);
+  const hotReloadRuntimeObservedClosed = isHotReloadRuntimeObservedClosed(source);
   const scriptLanguageRegistrationSource = `${source.registerTypes}\n${source.scriptLanguage}`;
   const scriptResourceSource = `${source.scriptHeader}\n${source.script}`;
   const scriptResourceLoaderSource = `${source.loaderHeader}\n${source.loader}`;
@@ -152,7 +153,7 @@ function createReport(options = {}) {
       nodeScriptSlot: "baseline-closed",
       editorTemplateAndDiagnostics: "baseline-closed",
       editorReplRuntime: editorReplRuntimeClosed ? "closed" : "not-closed",
-      hotReloadRuntimeObserved: "not-closed",
+      hotReloadRuntimeObserved: hotReloadRuntimeObservedClosed ? "closed" : "not-closed",
       v8InspectorDebuggerTargetEvidence: "not-closed",
       multiBackendTargetEvidence: "partial-target-evidence-open",
     },
@@ -163,7 +164,10 @@ function createReport(options = {}) {
       "godotjs-v8-inspector-debugger-target-evidence",
       "android-v8-target-evidence",
       "ios-macos-jsc-target-evidence",
-    ].filter(gap => !(gap === "godotjs-editor-repl-runtime" && editorReplRuntimeClosed)),
+    ].filter(gap =>
+      !(gap === "godotjs-editor-repl-runtime" && editorReplRuntimeClosed) &&
+      !(gap === "godotjs-hot-reload-runtime-observed" && hotReloadRuntimeObservedClosed)
+    ),
   };
 }
 
@@ -215,6 +219,31 @@ function isEditorReplRuntimeClosed(source) {
     hasAll(source.runtimeHeader, ["Dictionary evaluate_debug_expression"]) &&
     Boolean(scripts["test:editor-repl-runtime"]) &&
     Boolean(scripts["test:godot-ts-debugger-editor-panel"]);
+}
+
+function isHotReloadRuntimeObservedClosed(source) {
+  const scripts = readPackageJson().scripts;
+  return hasAll(source.scriptLanguage, [
+    "_reload_all_scripts",
+    "_reload_scripts",
+    "_reload_tool_script",
+    "reload_generation",
+    "reload_all_count",
+    "reload_script_count",
+    "reload_tool_script_count",
+  ]) &&
+    hasAll(source.runtime, [
+      "Dictionary JsBradgeRuntime::reload_bundle",
+      "reload_count",
+      "last_reload_unix_ms",
+      "get_runtime_health",
+      "get_runtime_stability_report",
+      "reloadCount",
+      "lastReloadUnixMs",
+    ]) &&
+    Boolean(scripts["test:hot-reload-runtime-observed"]) &&
+    Boolean(scripts["test:godot-native-runtime-stability"]) &&
+    Boolean(scripts["test:godot-native-runtime-soak"]);
 }
 
 function renderMarkdown(model) {
