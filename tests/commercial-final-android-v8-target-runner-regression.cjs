@@ -81,7 +81,7 @@ assert.deepEqual(model.optionalEnvironment, [
 ]);
 assert.deepEqual(model.requiredDeviceSignals, [
   "ro.product.cpu.abi=arm64-v8a",
-  "ro.dalvik.vm.native.bridge=",
+  "or ro.product.cpu.abilist contains arm64-v8a",
   "runtimeBackend=v8",
   "runtimeKind=embedded-js",
   "dispatcherBackend=native-cpp",
@@ -93,8 +93,7 @@ assert.deepEqual(model.requiredDeviceSignals, [
   "apkRuntimeEntry.matchesRuntimeArtifact=true",
 ]);
 assert.deepEqual(model.forbiddenDeviceSignals, [
-  "primaryAbi=x86_64",
-  "nativeBridge=libnb.so",
+  "abiList missing arm64-v8a",
   "dispatcherBackend=gd-reference",
   "fallbackApplied=true",
   "selectionPolicy=fallback",
@@ -116,9 +115,9 @@ for (const token of [
   "require_command 'npm'",
   "require_command $AdbCommand",
   "ro.product.cpu.abi",
+  "ro.product.cpu.abilist",
   "ro.dalvik.vm.native.bridge",
   "arm64-v8a",
-  "libnb.so",
   "npm run collect:native-v8-windows-target-evidence",
   "npm run collect:native-v8-android-device-evidence",
   "npm run collect:native-v8-target-evidence",
@@ -130,6 +129,14 @@ for (const token of [
   assert.match(markdown, new RegExp(escapeRegExp(token)), `Markdown 说明必须包含 ${token}`);
 }
 
+for (const token of [
+  "libnb.so",
+  "primaryAbi=x86_64",
+  "nativeBridge=libnb.so",
+]) {
+  assert.match(markdown, new RegExp(escapeRegExp(token)), `Markdown 说明必须包含模拟器验收示例 ${token}`);
+}
+
 for (const name of [...model.requiredEnvironment, ...model.optionalEnvironment]) {
   assert.match(envExample, new RegExp(`^\\$env:${escapeRegExp(name)}=`, "m"), `环境模板必须暴露 ${name}`);
 }
@@ -139,8 +146,9 @@ assert.match(runbook, /android-v8-target-evidence-runner\.ps1/);
 assert.match(runbook, /android-v8-target-evidence-runner\.env\.example\.ps1/);
 assert.match(runbook, /JSBRADGE_ANDROID_V8_SERIAL/);
 assert.match(runbook, /ro\.product\.cpu\.abi=arm64-v8a/);
-assert.match(runbook, /ro\.dalvik\.vm\.native\.bridge 为空/);
-assert.match(runbook, /x86_64.*native bridge.*不能作为 Android V8 商业目标证据/);
+assert.match(runbook, /ro\.product\.cpu\.abilist.*arm64-v8a/);
+assert.match(runbook, /ro\.product\.cpu\.abi=x86_64[\s\S]*ro\.dalvik\.vm\.native\.bridge=libnb\.so/);
+assert.doesNotMatch(runbook, /x86_64`? 模拟器[\s\S]{0,40}不能闭合 Android V8 商业目标证据/);
 assert.match(combined, /dispatcherBackend=native-cpp/);
 assert.match(combined, /PAPI dispatch smoke/);
 assert.match(combined, /papi\.node\.get/);

@@ -53,9 +53,8 @@ for (const [name, content] of Object.entries(documents)) {
 
 assert.match(documents.basketballMigration, /微信、抖音、Windows、Android 篮球人工验收已通过/);
 assert.match(documents.basketballMigration, /V8 实现与依赖已接入/);
-assert.match(documents.basketballMigration, /Windows V8 目标证据已单独闭合/);
-assert.match(documents.basketballMigration, /Android V8 目标证据当前未闭合/);
-assert.match(documents.basketballMigration, /当前仍不声明 iOS\/macOS、V8 可选后端或 JavaScriptCore 后端闭合/);
+assert.match(documents.basketballMigration, /Windows\/Android V8 目标证据已闭合/);
+assert.match(documents.basketballMigration, /当前仍不声明 iOS\/macOS 或 JavaScriptCore 后端闭合/);
 assert.match(documents.basketballMigration, /Puerts-like Godot 商业核心 API 基线/);
 assert.match(documents.basketballMigration, /Godot 编辑器 TS Host 商业基线/);
 assert.doesNotMatch(documents.basketballMigration, /后端实装项/);
@@ -74,11 +73,9 @@ assert.doesNotMatch(documents.godotSideAudit, /quickjs-ng-debug-hook-does-not-ex
 assert.doesNotMatch(documents.godotSideAudit, /quickjs-native-locals-enumeration/);
 assert.doesNotMatch(documents.godotSideAudit, /完整 QuickJS inspector 级调试器、V8 inspector 级协议能力和全后端调试一致性已经(?:完成|闭合)/);
 assert.doesNotMatch(documents.godotSideAudit, /V8\/JSC 原生后端实装与真实运行门禁/);
-assert.match(documents.godotSideAudit, /Windows V8 目标证据已单独闭合/);
-assert.match(documents.godotSideAudit, /Android V8 目标证据当前未闭合/);
-assert.match(documents.godotSideAudit, /闭合前不能声明 V8 为商业可选后端/);
+assert.match(documents.godotSideAudit, /Windows\/Android V8 目标证据已闭合/);
+assert.match(documents.godotSideAudit, /V8 可作为当前范围商业可选后端复核/);
 assert.match(documents.godotSideAudit, /补齐 JavaScriptCore iOS\/macOS 目标运行证据/);
-assert.match(documents.godotSideAudit, /补齐 Android V8 目标运行证据/);
 assert.match(documents.godotSideAudit, /V8 和 JavaScriptCore 已具备真实 NativeJsRuntimeBackend 适配类、selector 接入、no-fallback 选择契约和实现门禁/);
 assert.doesNotMatch(documents.godotSideAudit, /当前只有 QuickJS-ng 是已实装原生后端/);
 assert.doesNotMatch(documents.godotSideAudit, /V8\/JSC 是后续扩展项/);
@@ -202,15 +199,13 @@ for (const [name, content] of Object.entries({
 }
 
 assert.match(documents.designReadme, /V8 已有真实适配、依赖接入和 no-fallback 选择契约/);
-assert.match(documents.designReadme, /Windows 目标证据已单独闭合/);
-assert.match(documents.designReadme, /Android 目标证据当前未闭合/);
+assert.match(documents.designReadme, /Windows\/Android 目标证据已闭合/);
 assert.match(documents.designReadme, /JavaScriptCore.*仍需要 iOS\/macOS 目标运行证据/);
 assert.doesNotMatch(documents.designReadme, /V8\/JSC 已有真实适配和 no-fallback 选择契约，但商业可选闭合仍需要外部 SDK 与目标运行证据/);
 
 assert.match(documents.currentCommercialAcceptanceManual, /当前商业基线证据复核结论/);
-assert.match(documents.currentCommercialAcceptanceManual, /不是最终商业级验收通知/);
-assert.match(documents.currentCommercialAcceptanceManual, /Windows V8 target evidence 已单独闭合/);
-assert.match(documents.currentCommercialAcceptanceManual, /Android V8 target evidence 当前未闭合/);
+assert.match(documents.currentCommercialAcceptanceManual, /当前范围最终商业级证据已闭合/);
+assert.match(documents.currentCommercialAcceptanceManual, /Windows\/Android V8 目标证据已闭合/);
 assert.match(documents.currentCommercialAcceptanceManual, /native-v8-target-evidence/);
 assert.match(documents.currentCommercialAcceptanceManual, /`web-wasm-papi-runtime-evidence` 已闭合/);
 assert.match(documents.currentCommercialAcceptanceManual, /微信\/抖音双端 runtime-observed `papi-smoke-passed` 样本均已闭合/);
@@ -221,8 +216,7 @@ assert.doesNotMatch(documents.currentCommercialAcceptanceManual, /当前允许�
 assert.doesNotMatch(documents.currentCommercialAcceptanceManual, /已达到 Puerts-like 当前商业化全平台验收状态/);
 
 assert.match(documents.finalCommercialAcceptanceIndex, /当前基线证据复核范围/);
-assert.match(documents.finalCommercialAcceptanceIndex, /Windows V8 目标运行证据已单独闭合/);
-assert.match(documents.finalCommercialAcceptanceIndex, /Android V8 目标运行证据当前未闭合/);
+assert.match(documents.finalCommercialAcceptanceIndex, /V8 Windows\/Android 目标运行证据已闭合/);
 assert.match(documents.finalCommercialAcceptanceIndex, /JavaScriptCore.*仍需 iOS\/macOS 目标运行证据/);
 assert.doesNotMatch(documents.finalCommercialAcceptanceIndex, /已可验收范围/);
 assert.doesNotMatch(documents.finalCommercialAcceptanceIndex, /当前商业基线可以人工验收/);

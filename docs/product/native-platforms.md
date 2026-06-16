@@ -6,7 +6,7 @@ Windows 支持 QuickJS-ng 默认运行时和 V8 可选运行时。V8 目标证�
 
 ## Android
 
-Android 支持 QuickJS-ng 默认包和 V8 可选包。V8 目标闭环要求 `arm64-v8a` 真机或有效离线证据，`nativeBridge` 必须为空，x86 模拟器不能作为 V8 arm64 发布证据。
+Android 支持 QuickJS-ng 默认包和 V8 可选包。V8 目标闭环要求 APK 真实运行、`runtimeBackend=v8`、`dispatcherBackend=native-cpp`、TS dispatch smoke、PAPI dispatch smoke 与 APK/runtime artifact hash 匹配；目标可以是真机，也可以是 `abiList` 包含 `arm64-v8a` 的模拟器。
 
 ## iOS
 
@@ -15,4 +15,3 @@ iOS 方向使用 JavaScriptCore。最终商业闭环需要 iOS 设备导出、�
 ## macOS
 
 macOS 方向使用 JavaScriptCore 或 QuickJS-ng 目标包。最终商业闭环需要 macOS runner 或目标机器完成导出、启动和 smoke 验证。
-

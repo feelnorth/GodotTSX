@@ -22,7 +22,7 @@ tags: ["project", "tech-stack", "architecture"]
 ## Runtime 后端
 
 - QuickJS-ng：当前 Godot 编辑器、Windows、Android 原生商业基线默认后端。
-- V8：已有真实后端适配、selector 接入和 Puerts backend-v8 依赖扫描；Windows V8 目标证据已单独闭合，最终聚合闭合仍需要 Android V8 真实 arm64-v8a 目标证据。
+- V8：已有真实后端适配、selector 接入和 Puerts backend-v8 依赖扫描；Windows/Android V8 目标证据已闭合，Android 可用真机或 `abiList` 包含 `arm64-v8a` 的模拟器验收。
 - JavaScriptCore：已有 Apple framework 构建接入和后端适配；最终商业闭合仍需要 iOS/macOS JavaScriptCore 目标证据。
 - 后端选择必须遵守 no-fallback 契约：请求 V8 或 JavaScriptCore 时不能静默降级到 QuickJS-ng。
 
@@ -37,6 +37,6 @@ tags: ["project", "tech-stack", "architecture"]
 
 ## 尚未最终闭合的边界
 
-- Android V8 真实 arm64-v8a 目标证据：需要真实 arm64-v8a 设备或等价目标环境，且 `ro.dalvik.vm.native.bridge` 为空，启动日志和 smoke 证明 `runtimeBackend=v8`、`dispatcherBackend=native-cpp`、TS dispatch 和 PAPI dispatch 均通过。
+- Android V8 目标证据：需要真机或 `abiList` 包含 `arm64-v8a` 的模拟器，启动日志和 smoke 证明 APK 真实运行、`runtimeBackend=v8`、`dispatcherBackend=native-cpp`、TS dispatch 和 PAPI dispatch 均通过。
 - iOS/macOS JavaScriptCore 目标证据：需要 iOS/macOS 目标机或 runner 产出 artifact、启动日志、TS dispatch smoke 和 PAPI dispatch smoke。
 - iOS/macOS 原生目标平台证据：需要 QuickJS-ng 默认原生目标在 iOS/macOS 上完成导出、启动、日志诊断和 smoke 验收。

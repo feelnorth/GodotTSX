@@ -123,6 +123,9 @@ for (const option of [
 assert.match(runbook, /runtimeBackend=v8/);
 assert.match(runbook, /runtimeBackend=javascriptcore/);
 assert.match(runbook, /runtimeBackend=quickjs-ng/);
+assert.match(runbook, /ro\.product\.cpu\.abilist[\s\S]*arm64-v8a/);
+assert.match(runbook, /abiList` 不包含 `arm64-v8a` 的设备或模拟器不能作为 Android V8 商业目标证据/);
+assert.doesNotMatch(runbook, /x86_64`? 模拟器[\s\S]{0,40}不能闭合 Android V8 商业目标证据/);
 assert.match(runbook, /basketball-shoot/);
 assert.match(runbook, /BasketballController\.onPointerPressed/);
 assert.match(runbook, /targetArchitecture=x64/);

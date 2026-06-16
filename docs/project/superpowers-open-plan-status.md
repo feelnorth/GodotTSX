@@ -11,7 +11,7 @@
 
 当前无可继续收敛计划。剩余开放计划全部属于外部证据阻断。
 
-最终商业级闭合仍以 `npm run validate:commercial-final-closure` 为准。当前 V8 实现与依赖已接入，Windows V8 目标证据已单独闭合，但 Android V8 目标证据当前未闭合；严格闭合阻断为 Android V8 目标证据、JavaScriptCore iOS/macOS 目标证据、iOS/macOS 默认原生目标平台证据、iOS 真实设备验收和 macOS 目标机或 runner 验收。
+最终商业级闭合仍以 `npm run validate:commercial-final-closure` 为准。当前 V8 实现与依赖已接入，Windows/Android V8 目标证据已闭合；iOS/macOS 与依赖 Apple 目标运行环境的 JavaScriptCore 作为延期扩展项，不纳入本轮 current final 阻断链路。
 
 ## 剩余开放计划
 

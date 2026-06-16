@@ -486,7 +486,7 @@ function parseAdbDevices(stdout) {
 function createAdbRecommendation(status) {
   switch (status) {
     case "authorized":
-      return "已检测到授权 Android 设备；仍需满足 ro.product.cpu.abi=arm64-v8a 且 ro.dalvik.vm.native.bridge 为空。";
+      return "已检测到授权 Android 设备；仍需满足 ro.product.cpu.abi=arm64-v8a，或 ro.product.cpu.abilist 包含 arm64-v8a。";
     case "unauthorized":
       return "Android 设备未授权；请在设备上允许 USB 调试后重新采集。";
     case "offline":
@@ -494,7 +494,7 @@ function createAdbRecommendation(status) {
     case "other-state":
       return "Android 设备处于非标准状态；请确认 ADB 状态后重新采集。";
     default:
-      return "连接真实 Android arm64-v8a 设备，开启 USB 调试并授权后重新采集。";
+      return "连接 Android V8 目标设备或 abiList 包含 arm64-v8a 的模拟器，开启 USB 调试并授权后重新采集。";
   }
 }
 
@@ -757,7 +757,7 @@ function formatSuggestedDoctor(doctor) {
       parts.push(`requiredPrimaryAbi=${androidDeviceDiagnostics.requiredPrimaryAbi || "arm64-v8a"}`);
       parts.push(`primaryAbi=${androidDeviceAbi.primaryAbi || "-"}`);
       parts.push(`nativeBridge=${androidDeviceAbi.nativeBridge || "-"}`);
-      parts.push(`ABI 建议=${androidDeviceDiagnostics.nextAction || "x86_64 native bridge 不能替代真实 Android V8 商业目标证据。"}`);
+      parts.push(`ABI 建议=${androidDeviceDiagnostics.nextAction || "请使用 primaryAbi=arm64-v8a 或 abiList 包含 arm64-v8a 的设备/模拟器重新采集。"}`);
     }
     return parts.join("；");
   }
@@ -772,15 +772,15 @@ function formatSuggestedDoctor(doctor) {
 }
 
 function formatAndroidV8Collectability(androidDeviceDiagnostics) {
-  if (androidDeviceDiagnostics?.reason === "android_v8_target_requires_real_arm64_device") {
-    return "当前授权设备不能作为 Android V8 商业目标证据";
+  if (androidDeviceDiagnostics?.reason === "android_v8_target_requires_arm64_runtime_abi") {
+    return "当前授权目标环境缺少 arm64-v8a runtime ABI";
   }
   return "";
 }
 
 function formatAndroidV8AdbRecommendation(recommendation, androidDeviceDiagnostics) {
-  if (androidDeviceDiagnostics?.reason === "android_v8_target_requires_real_arm64_device") {
-    return "当前授权设备不能作为 Android V8 商业目标证据；请换真实 arm64-v8a 且 ro.dalvik.vm.native.bridge 为空的设备后重新采集";
+  if (androidDeviceDiagnostics?.reason === "android_v8_target_requires_arm64_runtime_abi") {
+    return "当前授权目标环境缺少 Android V8 所需的 arm64-v8a runtime ABI；请换 primaryAbi=arm64-v8a 或 abiList 包含 arm64-v8a 的设备/模拟器后重新采集";
   }
   return recommendation || "-";
 }

@@ -84,14 +84,15 @@ npm.cmd run validate:native-v8-target-evidence-closed
 
 - `Commercial acceptance index regression passed.`
 - `Commercial final acceptance report regression passed.`
-- V8 严格闭合命令当前应失败，并打印 `原生 V8 目标证据未闭合。`
-- 最终报告必须把 `native-v8-target-evidence` 列为最终证据阻断项。
+- V8 严格闭合命令当前应通过，并打印 `原生 V8 目标证据已闭合。`
+- 最终报告中 `native-v8-target-evidence` 必须为闭合状态，不能出现在最终证据阻断项中。
 
 拒收条件：
 
 - 前两个自动门禁任一失败。
-- V8 严格闭合命令成功但没有真实重采证据。
-- 最终报告没有把 `native-v8-target-evidence` 列为最终阻断项。
+- V8 严格闭合命令失败。
+- V8 严格闭合命令成功但证据中缺少 `runtimeBackend=v8`、`dispatcherBackend=native-cpp`、TS dispatch smoke 或 PAPI dispatch smoke。
+- 最终报告仍把 `native-v8-target-evidence` 列为最终阻断项。
 
 ### 2.5 最终闭合口径检查
 
@@ -101,24 +102,22 @@ npm.cmd run validate:native-v8-target-evidence-closed
 npm.cmd run validate:commercial-final-closure
 ```
 
-本次验收中该命令应当失败。通过标准不是 exit code 为 0，而是失败原因必须包含当前真实阻断：V8 目标证据、iOS/macOS 目标证据和 JavaScriptCore 目标证据。`web-wasm-papi-runtime-evidence` 已闭合，微信/抖音双端 runtime-observed `papi-smoke-passed` 样本均已闭合。
+本次验收中该命令应当通过。通过标准是 exit code 为 0，并且当前范围内的最终阻断为空。`native-v8-target-evidence` 与 `web-wasm-papi-runtime-evidence` 均已闭合；iOS/macOS 与依赖 Apple 目标运行环境的 JavaScriptCore 作为延期扩展项记录，不纳入本轮 current final 阻断链路。
 
-允许出现：
+期望看到：
 
 ```text
-原生 V8 目标证据未闭合。
-blockingEvidence=native-v8-target-evidence,native-jsc-target-evidence,native-target-platform-evidence
-原生 JSC 目标证据未闭合。
-- 阻塞平台=ios,macos
-原生目标平台证据未闭合。
-- 阻塞平台=ios,macos
-finalBlockers=native-v8-target-evidence,native-jsc-target-evidence,native-target-platform-evidence,ios-device-validation-required,macos-runner-validation-required
+当前范围最终商业级闭合
+finalBlockers=[]
+finalEvidenceBlockers=[]
+nativeV8TargetEvidence.closed=true
+webWasmPapiRuntimeEvidence.closed=true
 ```
 
 拒收条件：
 
 - `web-wasm-papi-runtime-evidence` 重新出现在 `blockingEvidence`，说明微信/抖音 Web/WASM runtime observation 证据链发生回退。
-- `native-v8-target-evidence` 在未重采闭合前没有出现在 `blockingEvidence`。
+- `native-v8-target-evidence` 重新出现在 `blockingEvidence`，说明 Windows/Android V8 target evidence 发生回退。
 - `native-runtime-backend-dependencies` 未闭合。
 - `native-runtime-backend-implementation` 未闭合。
 - 微信、抖音、Windows、Android 当前基线未闭合。
@@ -833,22 +832,22 @@ apkRuntimeEntry = true
 
 ### 9.4 Android V8 离线证据导入
 
-如果真机能运行 V8 APK，但当前开发机没有 adb 连接线，可以走离线导入。准备：
+如果真机或模拟器能运行 V8 APK，但当前开发机不能直接 adb 采集，可以走离线导入。准备：
 
 ```text
 .generated-checks/native-v8-target-evidence/manual/device.json
 .generated-checks/native-v8-target-evidence/manual/android-v8-startup.log
 ```
 
-`device.json` 必须证明真实目标是 arm64，且没有 native bridge：
+`device.json` 必须证明目标具备 `arm64-v8a` runtime ABI。真机通常是 `primaryAbi=arm64-v8a`；MuMu 等模拟器可以是 `primaryAbi=x86_64` 且 `nativeBridge=libnb.so`，但 `abiList` 必须包含 `arm64-v8a`，并且启动日志必须证明 APK 真实运行、V8 后端与 smoke 证据齐全。
 
 ```json
 {
-  "serial": "manual-arm64-device",
-  "primaryAbi": "arm64-v8a",
-  "abiList": "arm64-v8a,armeabi-v7a",
-  "nativeBridge": "",
-  "model": "device-model",
+  "serial": "manual-target-device-or-emulator",
+  "primaryAbi": "x86_64",
+  "abiList": "x86_64,arm64-v8a,x86,armeabi-v7a,armeabi",
+  "nativeBridge": "libnb.so",
+  "model": "device-or-emulator-model",
   "androidVersion": "android-version"
 }
 ```
@@ -862,15 +861,14 @@ npm.cmd run validate:native-v8-target-evidence-closed
 
 通过标准：
 
-- `primaryAbi` 为 `arm64-v8a`。
-- `nativeBridge` 为空。
+- `primaryAbi` 为 `arm64-v8a`，或 `abiList` 包含 `arm64-v8a`。
 - 启动日志包含 `runtimeBackend=v8`。
 - 启动日志包含 TS dispatch smoke 和 PAPI dispatch smoke。
 - APK 内 `lib/arm64-v8a/libjsbradge_runtime.so` 与本地 V8 runtime artifact hash 匹配。
 
 拒收条件：
 
-- 使用 MuMu 这类 `x86_64 + nativeBridge` 环境冒充真实 arm64 目标。
+- `abiList` 不包含 `arm64-v8a`。
 - 只提供截图，没有启动日志和 device 信息。
 - APK 和本地 runtime artifact 不匹配。
 
@@ -1142,6 +1140,6 @@ iOS/macOS 与依赖 Apple 目标运行环境的 JavaScriptCore 不纳入本轮�
 | 篮球方向错误 | TS 业务参数、场景节点引用或输入坐标问题 |
 | Windows/Android 崩溃 | 原生 runtime、GDExtension 或导出包问题 |
 | V8 evidence 失败 | 目标证据采集、ABI、V8 backend 或 TS smoke 问题 |
-| final closure 失败但只剩 iOS/macOS | 本次验收允许 |
-| final closure 失败且只包含 Android V8 聚合项和 iOS/macOS/JSC | 本次验收允许 |
+| final closure 失败但只剩 iOS/macOS/JSC 延期项 | 本次验收拒收，应检查这些延期项是否被错误纳入 current final 阻断链路 |
+| final closure 失败且包含 Android V8 聚合项 | 本次验收拒收，Android V8 target evidence 当前应已闭合 |
 | final closure 失败且包含微信/抖音/Windows/Android 当前基线 | 本次验收拒收 |

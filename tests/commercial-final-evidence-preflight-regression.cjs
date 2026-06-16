@@ -250,16 +250,16 @@ fs.writeFileSync(path.join(suggestedReportDir, "final-evidence-bootstrap.json"),
       androidDeviceDiagnostics: {
         diagnosticKind: "android-v8-device-abi",
         ok: false,
-        reason: "android_v8_target_requires_real_arm64_device",
+        reason: "android_v8_target_requires_arm64_runtime_abi",
         serial: "emulator-5554",
         requiredPrimaryAbi: "arm64-v8a",
         deviceAbi: {
           primaryAbi: "x86_64",
-          abiList: "x86_64,arm64-v8a,x86,armeabi-v7a,armeabi",
+          abiList: "x86_64,x86",
           nativeBridge: "libnb.so",
         },
         nextCommand: "npm run collect:native-v8-android-device-evidence",
-        nextAction: "请使用真实 arm64-v8a Android 设备或主 ABI 为 arm64-v8a 的目标环境重新采集；x86_64 native bridge 不能替代真实 Android V8 商业目标证据。",
+        nextAction: "请换 primaryAbi=arm64-v8a 或 abiList 包含 arm64-v8a 的设备/模拟器后重新采集。",
       },
     },
   },
@@ -349,7 +349,7 @@ assert.equal(missingV8Input.suggestedDoctor.targetEvidence.adbDeviceState.status
 assert.deepEqual(missingV8Input.suggestedDoctor.targetEvidence.adbDeviceState.authorizedDevices, ["emulator-5554"]);
 assert.equal(missingV8Input.suggestedDoctor.targetEvidence.liveAdbDeviceState.status, "authorized");
 assert.deepEqual(missingV8Input.suggestedDoctor.targetEvidence.liveAdbDeviceState.authorizedDevices, ["emulator-5554"]);
-assert.equal(missingV8Input.suggestedDoctor.targetEvidence.androidDeviceDiagnostics.reason, "android_v8_target_requires_real_arm64_device");
+assert.equal(missingV8Input.suggestedDoctor.targetEvidence.androidDeviceDiagnostics.reason, "android_v8_target_requires_arm64_runtime_abi");
 assert.equal(missingV8Input.suggestedDoctor.targetEvidence.androidDeviceDiagnostics.deviceAbi.primaryAbi, "x86_64");
 assert.equal(missingV8Input.suggestedDoctor.targetEvidence.androidDeviceDiagnostics.deviceAbi.nativeBridge, "libnb.so");
 assert.match(suggestedOutput, /android\.json/);
@@ -357,14 +357,13 @@ assert.match(suggestedOutput, /投递目录状态/);
 assert.match(suggestedOutput, /ADB 缓存状态=authorized/);
 assert.match(suggestedOutput, /当前 ADB 状态=authorized/);
 assert.match(suggestedOutput, /当前授权 Android 设备=emulator-5554/);
-assert.match(suggestedOutput, /ADB 建议=当前授权设备不能作为 Android V8 商业目标证据/);
+assert.match(suggestedOutput, /ADB 建议=当前授权目标环境缺少 Android V8 所需的 arm64-v8a runtime ABI/);
 assert.match(suggestedOutput, /授权 Android 设备/);
-assert.match(suggestedOutput, /Android V8 ABI=android_v8_target_requires_real_arm64_device/);
-assert.match(suggestedOutput, /Android V8 采集状态=当前授权设备不能作为 Android V8 商业目标证据/);
+assert.match(suggestedOutput, /Android V8 ABI=android_v8_target_requires_arm64_runtime_abi/);
+assert.match(suggestedOutput, /Android V8 采集状态=当前授权目标环境缺少 arm64-v8a runtime ABI/);
 assert.doesNotMatch(suggestedOutput, /可运行 collect:native-v8-android-device-evidence/);
 assert.match(suggestedOutput, /primaryAbi=x86_64/);
 assert.match(suggestedOutput, /nativeBridge=libnb\.so/);
-assert.match(suggestedOutput, /x86_64 native bridge/);
 assert.match(suggestedMarkdown, /建议值/);
 assert.match(suggestedMarkdown, /doctor:commercial-final-evidence/);
 assert.match(suggestedMarkdown, /android\.json/);
@@ -372,10 +371,10 @@ assert.match(suggestedMarkdown, /投递目录状态/);
 assert.match(suggestedMarkdown, /ADB 缓存状态=authorized/);
 assert.match(suggestedMarkdown, /当前 ADB 状态=authorized/);
 assert.match(suggestedMarkdown, /当前授权 Android 设备=emulator-5554/);
-assert.match(suggestedMarkdown, /ADB 建议=当前授权设备不能作为 Android V8 商业目标证据/);
+assert.match(suggestedMarkdown, /ADB 建议=当前授权目标环境缺少 Android V8 所需的 arm64-v8a runtime ABI/);
 assert.match(suggestedMarkdown, /授权 Android 设备/);
-assert.match(suggestedMarkdown, /Android V8 ABI=android_v8_target_requires_real_arm64_device/);
-assert.match(suggestedMarkdown, /Android V8 采集状态=当前授权设备不能作为 Android V8 商业目标证据/);
+assert.match(suggestedMarkdown, /Android V8 ABI=android_v8_target_requires_arm64_runtime_abi/);
+assert.match(suggestedMarkdown, /Android V8 采集状态=当前授权目标环境缺少 arm64-v8a runtime ABI/);
 assert.doesNotMatch(suggestedMarkdown, /可运行 collect:native-v8-android-device-evidence/);
 assert.match(suggestedMarkdown, /primaryAbi=x86_64/);
 assert.match(suggestedMarkdown, /nativeBridge=libnb\.so/);

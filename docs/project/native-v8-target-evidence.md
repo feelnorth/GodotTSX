@@ -10,7 +10,7 @@
 - V8 SDK lib 目录和参与链接的库名，并在证据中填写 `v8Sdk.targetArchitecture`。
 - Windows 证据必须使用 `v8Sdk.targetArchitecture=x64`，且 lib 目录应指向 `win64` / `x64` 目录，不能使用 `win32` / `x86` V8 SDK。
 - Android 证据必须使用 `v8Sdk.targetArchitecture=arm64-v8a`，且 lib 目录应指向 `android/arm64-v8a`、`android/arm64` 或 `android/aarch64` 目录。
-- Android V8 目标运行证据必须来自真实 `ro.product.cpu.abi=arm64-v8a` 的设备或目标环境；`x86_64` 模拟器即使 `ro.product.cpu.abilist` 包含 `arm64-v8a`，只要依赖 `ro.dalvik.vm.native.bridge` 翻译层，就不能作为 Android V8 商业目标证据。
+- Android V8 目标运行证据必须来自具备 `arm64-v8a` runtime ABI 的设备或目标环境；真机可以是 `ro.product.cpu.abi=arm64-v8a`，MuMu 等模拟器可以是 `ro.product.cpu.abi=x86_64` 且 `ro.dalvik.vm.native.bridge=libnb.so`，但 `ro.product.cpu.abilist` 必须包含 `arm64-v8a`，并且必须采集到 APK 真实运行、`runtimeBackend=v8`、`dispatcherBackend=native-cpp`、TS dispatch smoke 和 PAPI dispatch smoke。
 - Android 证据 JSON 必须写入 `targetDevice.serial`、`targetDevice.primaryAbi`、`targetDevice.abiList` 和 `targetDevice.nativeBridge`；其中 `primaryAbi` 必须为 `arm64-v8a`，`nativeBridge` 必须为空。
 - Android 目标 APK 必须包含 `lib/arm64-v8a/libjsbradge_runtime.so`；证据 JSON 必须写入 `apkRuntimeEntry.apkPath`、`apkRuntimeEntry.apkSha256`、`apkRuntimeEntry.apkBytes`、`apkRuntimeEntry.path`、`apkRuntimeEntry.sha256`、`apkRuntimeEntry.artifactSha256` 和 `apkRuntimeEntry.matchesRuntimeArtifact`，验证器会重新读取 APK 并比对 APK 本体 hash、entry hash 与 artifact hash；只存在项目目录里的 `.so` 不能作为 Android 目标运行证据。
 - 使用 V8 参数构建出的 native runtime artifact。

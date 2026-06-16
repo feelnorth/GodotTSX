@@ -631,8 +631,8 @@ function formatExists(fileInfo) {
 }
 
 function formatAndroidV8AdbRecommendation(recommendation, androidDeviceDiagnostics) {
-  if (androidDeviceDiagnostics?.reason === "android_v8_target_requires_real_arm64_device") {
-    return "当前授权设备不能作为 Android V8 商业目标证据；请换真实 arm64-v8a 且 ro.dalvik.vm.native.bridge 为空的设备后重新采集";
+  if (androidDeviceDiagnostics?.reason === "android_v8_target_requires_arm64_runtime_abi") {
+    return "当前授权目标环境缺少 Android V8 所需的 arm64-v8a runtime ABI；请换 primaryAbi=arm64-v8a 或 abiList 包含 arm64-v8a 的设备/模拟器后重新采集";
   }
   return recommendation || "-";
 }
@@ -646,8 +646,8 @@ function formatAndroidDeviceDiagnostics(diagnostics) {
     diagnostics.path || "",
     diagnostics.diagnosticKind ? `kind=${diagnostics.diagnosticKind}` : "",
     diagnostics.reason ? `reason=${diagnostics.reason}` : "",
-    diagnostics.reason === "android_v8_target_requires_real_arm64_device"
-      ? "Android V8 采集状态=当前授权设备不能作为 Android V8 商业目标证据"
+    diagnostics.reason === "android_v8_target_requires_arm64_runtime_abi"
+      ? "Android V8 采集状态=当前授权目标环境缺少 arm64-v8a runtime ABI"
       : "",
     diagnostics.requiredPrimaryAbi ? `requiredPrimaryAbi=${diagnostics.requiredPrimaryAbi}` : "",
     deviceAbi.primaryAbi ? `primaryAbi=${deviceAbi.primaryAbi}` : "",

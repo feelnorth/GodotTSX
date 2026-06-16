@@ -15,7 +15,7 @@
 - `@jsbradge exports` 已映射到 Godot Inspector property list，并支持实例 get/set。
 - runtime snapshot 已包含 backend selector、diagnostics、console、debug protocol、health 和 dispatch 统计。
 - 微信/抖音小游戏包 manifest 已有统一 `commercialManifest` 机器证据。
-- V8 和 JavaScriptCore 已具备真实 NativeJsRuntimeBackend 适配类、selector 接入、no-fallback 选择契约和实现门禁；Windows V8 目标证据已单独闭合，但 Android V8 目标证据当前未闭合，聚合闭合前不能声明 V8 为商业可选后端；JavaScriptCore 仍需 iOS/macOS 目标运行证据。
+- V8 和 JavaScriptCore 已具备真实 NativeJsRuntimeBackend 适配类、selector 接入、no-fallback 选择契约和实现门禁；Windows/Android V8 目标证据已闭合，V8 可作为当前范围商业可选后端复核；JavaScriptCore 仍需 iOS/macOS 目标运行证据。
 
 当前不能声明：
 
@@ -130,7 +130,7 @@
 - selector 记录 `requestedEngine`、`availableEngines`、`selectionStatus`、`fallbackApplied`。
 - 请求缺少依赖或目标证据的后端不会静默 fallback 到 QuickJS-ng。
 
-状态：QuickJS-ng 是当前 Windows/Android/编辑器已验收的默认原生商业后端；V8 实现与依赖已接入，Windows V8 目标证据已单独闭合，但 Android V8 目标证据当前未闭合，商业可选聚合闭合仍必须补齐 Android V8 目标运行证据；JavaScriptCore 的适配实现已接入，但商业可选闭合仍必须补齐 JavaScriptCore iOS/macOS 目标运行证据。
+状态：QuickJS-ng 是当前 Windows/Android/编辑器已验收的默认原生商业后端；V8 实现与依赖已接入，Windows/Android V8 目标证据已闭合，可作为当前范围商业可选后端复核；JavaScriptCore 的适配实现已接入，但商业可选闭合仍必须补齐 JavaScriptCore iOS/macOS 目标运行证据。
 
 ## 3. 原生导出状态
 

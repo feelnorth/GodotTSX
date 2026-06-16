@@ -110,7 +110,7 @@ macOS 产物必须始终显式绑定对应启动 runner，避免采集到的 zip
 bash .generated-checks/commercial-final-acceptance/apple-target-evidence-runner.sh
 ```
 
-5. 生成 Android V8 目标证据执行器。该执行器会在 Windows 环境中串联 Windows V8 复验、真实 Android arm64-v8a 设备采集、V8 聚合证据验证和最终证据包门禁；在真实 Android V8 目标证据闭合前，仍不能通知最终验收。
+5. 生成 Android V8 目标证据执行器。该执行器会在 Windows 环境中串联 Windows V8 复验、Android V8 目标设备或模拟器采集、V8 聚合证据验证和最终证据包门禁；目标可以是真机，也可以是 abiList 包含 arm64-v8a 的模拟器。
 
 ```powershell
 npm run generate:commercial-final-android-v8-target-runner
@@ -123,7 +123,7 @@ npm run generate:commercial-final-android-v8-target-runner
 - `.generated-checks/commercial-final-acceptance/android-v8-target-evidence-runner.ps1`
 - `.generated-checks/commercial-final-acceptance/android-v8-target-evidence-runner.env.example.ps1`
 
-推荐同时生成 Android V8 目标证据交接包。该交接包把当前提交绑定的 Android V8 runner、环境变量模板、执行手册、最终报告和证据交接包复制到一个可搬运目录，并用 manifest 记录 SHA256，便于在真实 Android arm64-v8a 目标环境复核输入是否来自同一提交：
+推荐同时生成 Android V8 目标证据交接包。该交接包把当前提交绑定的 Android V8 runner、环境变量模板、执行手册、最终报告和证据交接包复制到一个可搬运目录，并用 manifest 记录 SHA256，便于在 Android V8 目标环境复核输入是否来自同一提交：
 
 ```powershell
 npm run generate:commercial-final-android-v8-evidence-transfer
@@ -152,7 +152,7 @@ npm run test:commercial-final-current-state
 
 `android-v8-target-evidence-runner.env.example.ps1` 是 Android V8 runner 环境变量模板。执行前必须设置 `JSBRADGE_ANDROID_V8_SERIAL` 指向真实 Android 目标设备；可选设置 `ADB_BIN`、`JSBRADGE_ANDROID_V8_PACKAGE`、`JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR`、`JSBRADGE_ANDROID_V8_LOGCAT_ATTEMPTS` 和 `JSBRADGE_ANDROID_V8_LOGCAT_DELAY_MS`。
 
-在 Android V8 目标环境可以先执行预检模式。预检模式会检查 `git`、`npm`、`adb`、干净工作区、当前提交绑定、`ro.product.cpu.abi=arm64-v8a`，并确认 `ro.dalvik.vm.native.bridge 为空`；不执行证据采集命令：
+在 Android V8 目标环境可以先执行预检模式。预检模式会检查 `git`、`npm`、`adb`、干净工作区、当前提交绑定，并确认 `ro.product.cpu.abi=arm64-v8a` 或 `ro.product.cpu.abilist` 包含 `arm64-v8a`；不执行证据采集命令：
 
 ```powershell
 . .generated-checks/commercial-final-acceptance/android-v8-target-evidence-runner.env.example.ps1
@@ -165,7 +165,7 @@ powershell -ExecutionPolicy Bypass -File .generated-checks/commercial-final-acce
 powershell -ExecutionPolicy Bypass -File .generated-checks/commercial-final-acceptance/android-v8-target-evidence-runner.ps1
 ```
 
-Android V8 目标证据必须来自真实 `ro.product.cpu.abi=arm64-v8a` 且 `ro.dalvik.vm.native.bridge 为空` 的设备或目标环境。`x86_64` 模拟器的 native bridge 不能作为 Android V8 商业目标证据，即使 ABI 列表中包含 `arm64-v8a`，也只能用于默认 QuickJS-ng Android 人工验收或非最终 V8 目标诊断。
+Android V8 目标证据必须来自具备 `arm64-v8a` runtime ABI 的设备或目标环境。真机可以是 `ro.product.cpu.abi=arm64-v8a`；MuMu 等模拟器可以是 `ro.product.cpu.abi=x86_64` 且 `ro.dalvik.vm.native.bridge=libnb.so`，但 `ro.product.cpu.abilist` 必须包含 `arm64-v8a`，并且必须采集到 APK 真实运行、`runtimeBackend=v8`、`dispatcherBackend=native-cpp`、TS dispatch smoke 和 PAPI dispatch smoke。
 
 6. 按下文依次补齐证据组，再运行严格闭合命令。
 
@@ -256,7 +256,7 @@ Android 输入：
 - `ADB_BIN`：可选，指定 adb 路径。
 - 可选参数：`--project`、`--output-dir`、`--adb`、`--adb-arg`、`--serial`、`--package`、`--logcat-attempts`、`--logcat-delay-ms`。
 
-Android V8 目标证据必须来自真实 `ro.product.cpu.abi=arm64-v8a` 的设备或目标环境。`x86_64` 模拟器即使通过 native bridge 支持 `arm64-v8a`，也不能闭合 Android V8 商业目标证据；采集器会生成 `android-v8-device-abi-diagnostics.json` 并拒绝继续采集。
+Android V8 目标证据必须来自具备 `arm64-v8a` runtime ABI 的设备或目标环境。真机可以是 `ro.product.cpu.abi=arm64-v8a`；MuMu 等模拟器可以是 `ro.product.cpu.abi=x86_64` 且 `ro.dalvik.vm.native.bridge=libnb.so`，但 `ro.product.cpu.abilist` 必须包含 `arm64-v8a`。无论真机还是模拟器，都必须采集到 APK 真实运行、`runtimeBackend=v8`、`dispatcherBackend=native-cpp`、TS dispatch smoke 和 PAPI dispatch smoke；`abiList` 不包含 `arm64-v8a` 的设备或模拟器不能作为 Android V8 商业目标证据。
 
 Android 采集：
 

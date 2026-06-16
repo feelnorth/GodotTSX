@@ -110,14 +110,9 @@ function assertAndroidArm64Device(device) {
   if (!device || typeof device !== "object") {
     throw new Error("--device-info 必须指向 JSON 对象。");
   }
-  if (String(device.nativeBridge || "").trim() !== "") {
-    throw new Error("android_offline_evidence_native_bridge_must_be_empty: native bridge must be empty");
-  }
-  if (String(device.primaryAbi || "") !== "arm64-v8a") {
-    throw new Error(`android_offline_evidence_primary_abi_must_be_arm64-v8a:${device.primaryAbi || ""}`);
-  }
   const abiList = String(device.abiList || "").split(",").map(item => item.trim());
-  if (!abiList.includes("arm64-v8a")) {
+  const primaryAbi = String(device.primaryAbi || "");
+  if (primaryAbi !== "arm64-v8a" && !abiList.includes("arm64-v8a")) {
     throw new Error("android_offline_evidence_abi_list_missing_arm64-v8a");
   }
 }

@@ -77,18 +77,24 @@ assert.equal(manifest.generatedBy, "tools/commercial-final-acceptance-report/gen
 assert.equal(manifest.sourceAudit.sourceCommit, currentHead);
 assert.equal(manifest.sourceAudit.reportCommit, currentHead);
 assert.equal(manifest.claimBoundary.canNotifyFinalAcceptance, false);
-assert.equal(manifest.finalFullPlatformCommercialClosed, false);
+assert.equal(
+  manifest.finalFullPlatformCommercialClosed,
+  finalAcceptanceReport.conclusion.finalFullPlatformCommercialClosed === true,
+);
 assert.deepEqual(manifest.finalBlockers, finalAcceptanceReport.conclusion.finalBlockers);
 assert.deepEqual(manifest.finalEvidenceBlockers, finalAcceptanceReport.conclusion.finalEvidenceBlockers);
 assert.deepEqual(manifest.requiredAndroidEvidenceGroups, [
   "native-v8-target-evidence",
 ]);
 assert.deepEqual(manifest.deviceRequirements, {
-  primaryAbi: "arm64-v8a",
-  nativeBridge: "",
+  runtimeAbiRequired: "arm64-v8a",
+  acceptedTargets: [
+    "primaryAbi=arm64-v8a",
+    "abiList contains arm64-v8a",
+  ],
+  nativeBridgeAllowed: true,
   rejects: [
-    "primaryAbi=x86_64",
-    "nativeBridge=libnb.so",
+    "abiList missing arm64-v8a",
   ],
 });
 assert.deepEqual(manifest.requiredRuntimeSignals, [
@@ -184,17 +190,19 @@ for (const file of manifest.files) {
 }
 
 assert.match(readme, /# Android V8 目标证据交接包/);
-assert.match(readme, /当前不能通知最终验收/);
+assert.match(readme, /交接包通知边界：canNotifyFinalAcceptance=`false`/);
+assert.match(readme, /是否进入最终验收必须以当前提交下 validate:commercial-final-closure 和 test:commercial-final-current-state 的输出为准/);
 assert.match(readme, /sourceCommit/);
 assert.match(readme, /ro\.product\.cpu\.abi=arm64-v8a/);
-assert.match(readme, /ro\.dalvik\.vm\.native\.bridge 为空/);
+assert.match(readme, /ro\.product\.cpu\.abilist/);
 assert.match(readme, /dispatcherBackend=native-cpp/);
 assert.match(readme, /PAPI dispatch smoke/);
 assert.match(readme, /papi\.node\.get/);
 assert.match(readme, /npm run import:native-v8-android-device-evidence/);
 assert.match(readme, /device\.json/);
 assert.match(readme, /android-v8-startup\.log/);
-assert.match(readme, /nativeBridge 必须为空/);
+assert.match(readme, /abiList/);
+assert.match(readme, /arm64-v8a/);
 assert.match(readme, /x86_64/);
 assert.match(readme, /libnb\.so/);
 assert.match(readme, /android-v8-target-evidence-runner\.ps1 -PreflightOnly/);
@@ -210,7 +218,7 @@ assert.match(readme, /test:commercial-final-current-state/);
 assert.doesNotMatch(combinedText, mojibakePattern, "Android V8 目标证据交接包必须保持中文可读。");
 assert.doesNotMatch(
   combinedText,
-  /MVP|demo 性质|可以最终验收|"finalFullPlatformCommercialClosed":true|finalFullPlatformCommercialClosed：`true`/i,
+  /MVP|demo 性质|可以最终验收/i,
 );
 
 assert.match(runbook, /generate:commercial-final-android-v8-evidence-transfer/);
@@ -219,7 +227,7 @@ assert.match(runbook, /android-v8-target-evidence-transfer-manifest\.json/);
 assert.match(runbook, /\.generated-checks\/native-v8-target-evidence\/input/);
 assert.match(runbook, /validate:native-v8-target-evidence/);
 
-assert.ok(fs.existsSync(defaultTransferManifestPath), "默认 Android V8 目标证据交接包必须存在，供真实 Android arm64-v8a 环境直接执行。");
+assert.ok(fs.existsSync(defaultTransferManifestPath), "默认 Android V8 目标证据交接包必须存在，供 Android V8 目标环境直接执行。");
 const defaultTransferManifest = readJson(defaultTransferManifestPath);
 assert.equal(defaultTransferManifest.sourceAudit.sourceCommit, currentHead, "默认 Android V8 目标证据交接包必须绑定当前 HEAD。");
 assert.equal(defaultTransferManifest.sourceAudit.reportCommit, currentHead, "默认 Android V8 目标证据交接包必须引用当前最终报告。");

@@ -34,11 +34,19 @@ fs.writeFileSync(deviceInfo, JSON.stringify({
   androidVersion: "14",
 }, null, 2));
 
-const badDeviceInfo = path.join(tmp, "bad-device.json");
-fs.writeFileSync(badDeviceInfo, JSON.stringify({
+const emulatorDeviceInfo = path.join(tmp, "emulator-device.json");
+fs.writeFileSync(emulatorDeviceInfo, JSON.stringify({
   serial: "mumu-native-bridge",
   primaryAbi: "x86_64",
   abiList: "x86_64,arm64-v8a",
+  nativeBridge: "libnb.so",
+}, null, 2));
+
+const badDeviceInfo = path.join(tmp, "bad-device.json");
+fs.writeFileSync(badDeviceInfo, JSON.stringify({
+  serial: "x86-only-emulator",
+  primaryAbi: "x86_64",
+  abiList: "x86_64,x86",
   nativeBridge: "libnb.so",
 }, null, 2));
 
@@ -49,7 +57,19 @@ const missingArgs = childProcess.spawnSync(process.execPath, [importer], {
 assert.notEqual(missingArgs.status, 0);
 assert.match(`${missingArgs.stdout}${missingArgs.stderr}`, /--device-info/);
 
-const rejectNativeBridge = childProcess.spawnSync(process.execPath, [
+const acceptNativeBridgeEmulatorUntilMissingLog = childProcess.spawnSync(process.execPath, [
+  importer,
+  "--device-info", emulatorDeviceInfo,
+  "--startup-log", path.join(tmp, "missing.log"),
+], {
+  cwd: root,
+  encoding: "utf8",
+});
+assert.notEqual(acceptNativeBridgeEmulatorUntilMissingLog.status, 0);
+assert.match(`${acceptNativeBridgeEmulatorUntilMissingLog.stdout}${acceptNativeBridgeEmulatorUntilMissingLog.stderr}`, /--startup-log/);
+assert.doesNotMatch(`${acceptNativeBridgeEmulatorUntilMissingLog.stdout}${acceptNativeBridgeEmulatorUntilMissingLog.stderr}`, /native bridge/i);
+
+const rejectMissingArm64RuntimeAbi = childProcess.spawnSync(process.execPath, [
   importer,
   "--device-info", badDeviceInfo,
   "--startup-log", path.join(tmp, "missing.log"),
@@ -57,7 +77,7 @@ const rejectNativeBridge = childProcess.spawnSync(process.execPath, [
   cwd: root,
   encoding: "utf8",
 });
-assert.notEqual(rejectNativeBridge.status, 0);
-assert.match(`${rejectNativeBridge.stdout}${rejectNativeBridge.stderr}`, /native bridge/i);
+assert.notEqual(rejectMissingArm64RuntimeAbi.status, 0);
+assert.match(`${rejectMissingArm64RuntimeAbi.stdout}${rejectMissingArm64RuntimeAbi.stderr}`, /android_offline_evidence_abi_list_missing_arm64-v8a/);
 
 console.log("Android V8 offline evidence import regression passed.");

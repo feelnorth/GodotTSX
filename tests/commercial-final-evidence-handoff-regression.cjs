@@ -174,7 +174,7 @@ assert.equal(androidV8RunnerNextActionGroup.status, "closed");
 assert.deepEqual(androidV8RunnerNextActionGroup.missingEvidence, []);
 assert.ok(androidV8RunnerNextActionGroup.requiredSignals.includes("JSBRADGE_ANDROID_V8_SERIAL"));
 assert.ok(androidV8RunnerNextActionGroup.requiredSignals.includes("ro.product.cpu.abi=arm64-v8a"));
-assert.ok(androidV8RunnerNextActionGroup.requiredSignals.includes("ro.dalvik.vm.native.bridge="));
+assert.ok(androidV8RunnerNextActionGroup.requiredSignals.includes("or ro.product.cpu.abilist contains arm64-v8a"));
 assert.ok(
   androidV8RunnerNextActionGroup.steps.some(step =>
     step.kind === "run-command" &&

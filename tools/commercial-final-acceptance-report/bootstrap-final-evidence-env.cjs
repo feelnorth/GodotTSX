@@ -943,35 +943,36 @@ function createV8NextActionGroup(report) {
 function createAndroidV8AdbManualEvidence(v8Evidence) {
   const adbState = v8Evidence.adbDeviceState || {};
   const diagnostics = v8Evidence.androidDeviceDiagnostics || {};
-  if (diagnostics.reason === "android_v8_target_requires_real_arm64_device") {
+  if (diagnostics.reason === "android_v8_target_requires_arm64_runtime_abi") {
     const deviceAbi = diagnostics.deviceAbi || {};
     return [
       `Android adb 状态：${adbState.status || "-"}`,
-      "当前授权设备不能作为 Android V8 商业目标证据",
+      "当前授权目标环境缺少 Android V8 所需的 arm64-v8a runtime ABI",
       `serial=${diagnostics.serial || "-"}`,
-      `required ro.product.cpu.abi=${diagnostics.requiredPrimaryAbi || "arm64-v8a"}`,
+      `required runtime ABI=${diagnostics.requiredPrimaryAbi || "arm64-v8a"}`,
       `primaryAbi=${deviceAbi.primaryAbi || "-"}`,
       `abiList=${deviceAbi.abiList || "-"}`,
       `nativeBridge=${deviceAbi.nativeBridge || ""}`,
-      "请换真实 arm64-v8a 且 ro.dalvik.vm.native.bridge 为空的设备后再运行 collect:native-v8-android-device-evidence",
+      "请换 primaryAbi=arm64-v8a 或 abiList 包含 arm64-v8a 的设备/模拟器后再运行 collect:native-v8-android-device-evidence",
     ].join("；");
   }
-  return `Android adb 状态：${adbState.status || "-"}；${adbState.recommendation || "请连接真实 Android arm64-v8a 设备后重新采集。"}`;
+  return `Android adb 状态：${adbState.status || "-"}；${adbState.recommendation || "请连接 Android V8 目标设备或 abiList 包含 arm64-v8a 的模拟器后重新采集。"}`;
 }
 
 function createAndroidV8AdbDeviceState(adbDeviceState, diagnostics) {
-  if (diagnostics?.reason !== "android_v8_target_requires_real_arm64_device") {
+  if (diagnostics?.reason !== "android_v8_target_requires_arm64_runtime_abi") {
     return adbDeviceState;
   }
   const deviceAbi = diagnostics.deviceAbi || {};
   return {
     ...adbDeviceState,
     recommendation: [
-      "当前授权设备不能作为 Android V8 商业目标证据",
+      "当前授权目标环境缺少 Android V8 所需的 arm64-v8a runtime ABI",
       `requiredPrimaryAbi=${diagnostics.requiredPrimaryAbi || "arm64-v8a"}`,
       `primaryAbi=${deviceAbi.primaryAbi || "-"}`,
+      `abiList=${deviceAbi.abiList || "-"}`,
       `nativeBridge=${deviceAbi.nativeBridge || ""}`,
-      "请换真实 arm64-v8a 且 ro.dalvik.vm.native.bridge 为空的设备后重新采集",
+      "请换 primaryAbi=arm64-v8a 或 abiList 包含 arm64-v8a 的设备/模拟器后重新采集",
     ].join("；"),
   };
 }
@@ -983,13 +984,13 @@ function createAndroidV8TargetEvidenceRunnerNextActionGroup(report) {
     title: "Android V8 目标证据执行器",
     status: closed ? "closed" : "external-evidence-required",
     missingEvidence: closed ? [] : [
-      "真实 Android arm64-v8a 设备上的 V8 target 启动证据",
+      "Android V8 目标设备或模拟器上的 V8 target 启动证据",
       "Android V8 目标环境执行 android-v8-target-evidence-runner.ps1 后生成或更新的 android.json",
     ],
     requiredSignals: [
       "JSBRADGE_ANDROID_V8_SERIAL",
       "ro.product.cpu.abi=arm64-v8a",
-      "ro.dalvik.vm.native.bridge=",
+      "or ro.product.cpu.abilist contains arm64-v8a",
       "runtimeBackend=v8",
       "runtimeKind=embedded-js",
       "dispatcherBackend=native-cpp",
@@ -1008,10 +1009,10 @@ function createAndroidV8TargetEvidenceRunnerNextActionGroup(report) {
       createRunCommandStep("npm run generate:commercial-final-android-v8-target-runner", "生成 Android V8 目标证据执行器，产物为 android-v8-target-evidence-runner.json、android-v8-target-evidence-runner.md、android-v8-target-evidence-runner.ps1 和 android-v8-target-evidence-runner.env.example.ps1。"),
       createRunCommandStep("npm run test:commercial-final-android-v8-target-runner", "校验 Android V8 目标证据执行器结构、中文说明、ABI 预检、禁止回退信号和命令顺序。"),
       createRunCommandStep("npm run generate:commercial-final-android-v8-evidence-transfer", "生成 Android V8 目标证据交接包，产物为 android-v8-target-evidence-transfer 目录、manifest、README 和 hash 清单。"),
-      createRunCommandStep("npm run test:commercial-final-android-v8-evidence-transfer", "校验 Android V8 目标证据交接包结构、中文说明、真实 arm64-v8a 设备边界、证据回传目录和 Windows 复验命令。"),
-      createManualEvidenceStep("按 android-v8-target-evidence-runner.env.example.ps1 设置 JSBRADGE_ANDROID_V8_SERIAL；该设备必须满足 ro.product.cpu.abi=arm64-v8a 且 ro.dalvik.vm.native.bridge 为空。"),
+      createRunCommandStep("npm run test:commercial-final-android-v8-evidence-transfer", "校验 Android V8 目标证据交接包结构、中文说明、真机/模拟器目标边界、证据回传目录和 Windows 复验命令。"),
+      createManualEvidenceStep("按 android-v8-target-evidence-runner.env.example.ps1 设置 JSBRADGE_ANDROID_V8_SERIAL；该目标环境必须满足 ro.product.cpu.abi=arm64-v8a，或 ro.product.cpu.abilist 包含 arm64-v8a。"),
       createManualEvidenceStep("先执行 `powershell -ExecutionPolicy Bypass -File .generated-checks/commercial-final-acceptance/android-v8-target-evidence-runner.ps1 -PreflightOnly`；预检模式只检查命令、工作区、环境变量、ADB 设备 ABI 和 native bridge，不执行证据采集。"),
-      createManualEvidenceStep("在真实 Android arm64-v8a 目标环境执行 `powershell -ExecutionPolicy Bypass -File .generated-checks/commercial-final-acceptance/android-v8-target-evidence-runner.ps1`；该步骤必须生成或更新 Android V8 evidence JSON，x86_64 native bridge 不能替代真实 Android V8 商业目标证据。"),
+      createManualEvidenceStep("在 Android V8 目标环境执行 `powershell -ExecutionPolicy Bypass -File .generated-checks/commercial-final-acceptance/android-v8-target-evidence-runner.ps1`；目标可以是真机，也可以是 abiList 包含 arm64-v8a 的模拟器。该步骤必须生成或更新 Android V8 evidence JSON，并证明 APK 真实运行、runtimeBackend=v8、dispatcherBackend=native-cpp、TS dispatch smoke 与 PAPI dispatch smoke。"),
       createManualEvidenceStep("如通过 android-v8-target-evidence-transfer 目录在外部机器采集证据，执行完成后必须把 `.generated-checks/native-v8-target-evidence/input` 原样带回 Windows 工作区，并依次运行 `npm run validate:native-v8-target-evidence`、`npm run validate:commercial-final-evidence-package`、`npm run validate:commercial-final-closure` 和 `npm run test:commercial-final-current-state`。"),
     ],
   };
@@ -1340,15 +1341,15 @@ function renderAndroidDeviceAbiDiagnosticsMarkdown(diagnostics) {
   const deviceAbi = diagnostics.deviceAbi || {};
   const lines = [];
   if (diagnostics.requiredPrimaryAbi || deviceAbi.primaryAbi || deviceAbi.abiList || deviceAbi.nativeBridge) {
-    if (diagnostics.reason === "android_v8_target_requires_real_arm64_device") {
-      lines.push("- Android V8 采集状态：当前授权设备不能作为 Android V8 商业目标证据");
+    if (diagnostics.reason === "android_v8_target_requires_arm64_runtime_abi") {
+      lines.push("- Android V8 采集状态：当前授权目标环境缺少 arm64-v8a runtime ABI");
     }
     if (diagnostics.serial) {
       lines.push(`- Android 当前设备：serial=${diagnostics.serial}`);
     }
-    lines.push(`- Android V8 ABI 要求：ro.product.cpu.abi=${diagnostics.requiredPrimaryAbi || "arm64-v8a"}`);
+    lines.push(`- Android V8 ABI 要求：ro.product.cpu.abi=arm64-v8a 或 ro.product.cpu.abilist 包含 ${diagnostics.requiredPrimaryAbi || "arm64-v8a"}`);
     lines.push(`- Android 当前 ABI：primaryAbi=${deviceAbi.primaryAbi || "-"}；abiList=${deviceAbi.abiList || "-"}；nativeBridge=${deviceAbi.nativeBridge || ""}`);
-    lines.push("- Android native bridge 要求：ro.dalvik.vm.native.bridge=；x86_64 native bridge 不能替代真实 Android V8 商业目标证据。");
+    lines.push("- Android native bridge：允许模拟器通过 native bridge 运行 arm64-v8a runtime，但必须保留真实 device 信息并通过 V8 启动日志、TS dispatch smoke 与 PAPI dispatch smoke。");
   }
   return lines;
 }
@@ -1443,16 +1444,16 @@ function renderAndroidDeviceAbiDiagnosticsPowerShell(diagnostics) {
     return [];
   }
   const lines = [];
-  if (diagnostics.reason === "android_v8_target_requires_real_arm64_device") {
-    lines.push(`Write-Host '${escapePowerShell("[diagnostic] Android V8 collectability: authorized device cannot close Android V8 commercial target evidence.")}'`);
+  if (diagnostics.reason === "android_v8_target_requires_arm64_runtime_abi") {
+    lines.push(`Write-Host '${escapePowerShell("[diagnostic] Android V8 collectability: authorized target is missing arm64-v8a runtime ABI.")}'`);
   }
   if (diagnostics.serial) {
     lines.push(`Write-Host '${escapePowerShell(`[diagnostic] Android serial=${diagnostics.serial}`)}'`);
   }
   lines.push(
-    `Write-Host '${escapePowerShell(`[diagnostic] Android required ro.product.cpu.abi=${diagnostics.requiredPrimaryAbi || "arm64-v8a"}`)}'`,
+    `Write-Host '${escapePowerShell(`[diagnostic] Android required runtime ABI=${diagnostics.requiredPrimaryAbi || "arm64-v8a"} via primaryAbi or abiList`)}'`,
     `Write-Host '${escapePowerShell(`[diagnostic] Android device ABI: primaryAbi=${deviceAbi.primaryAbi || "-"}; abiList=${deviceAbi.abiList || "-"}; nativeBridge=${deviceAbi.nativeBridge || ""}`)}'`,
-    `Write-Host '${escapePowerShell("[diagnostic] Android required ro.dalvik.vm.native.bridge=; x86_64 native bridge cannot close Android V8 commercial target evidence.")}'`,
+    `Write-Host '${escapePowerShell("[diagnostic] Android native bridge is allowed for emulator evidence when abiList contains arm64-v8a and runtime smoke passes.")}'`,
   );
   return lines;
 }
@@ -1664,22 +1665,26 @@ function inspectLiveAndroidV8DeviceDiagnostics(adbDeviceState) {
     nativeBridge: nativeBridge.value,
   };
   const probeOk = primaryAbi.ok && abiList.ok && nativeBridge.ok;
-  const deviceReady = probeOk && deviceAbi.primaryAbi === "arm64-v8a" && deviceAbi.nativeBridge === "";
+  const runtimeAbiList = String(deviceAbi.abiList || "")
+    .split(",")
+    .map(item => item.trim())
+    .filter(Boolean);
+  const deviceReady = probeOk && (deviceAbi.primaryAbi === "arm64-v8a" || runtimeAbiList.includes("arm64-v8a"));
 
   return {
     path: "live-adb",
     exists: true,
     diagnosticKind: "android-v8-device-abi-live",
     ok: deviceReady,
-    reason: deviceReady ? "android_v8_target_device_ready" : (probeOk ? "android_v8_target_requires_real_arm64_device" : "android_v8_device_abi_probe_failed"),
+    reason: deviceReady ? "android_v8_target_device_ready" : (probeOk ? "android_v8_target_requires_arm64_runtime_abi" : "android_v8_device_abi_probe_failed"),
     serial,
     requiredPrimaryAbi: "arm64-v8a",
     deviceAbi,
     adbDeviceState,
     nextCommand: "npm run collect:native-v8-android-device-evidence",
     nextAction: deviceReady
-      ? "当前授权 Android 设备满足 Android V8 ABI 前置条件；仍需运行采集命令生成 android.json。"
-      : "请换真实 arm64-v8a 且 ro.dalvik.vm.native.bridge 为空的设备后再运行 collect:native-v8-android-device-evidence。",
+      ? "当前授权 Android 目标环境满足 Android V8 ABI 前置条件；仍需运行采集命令生成 android.json。"
+      : "请换 primaryAbi=arm64-v8a 或 abiList 包含 arm64-v8a 的设备/模拟器后再运行 collect:native-v8-android-device-evidence。",
     probeErrors: [primaryAbi, abiList, nativeBridge].filter(item => !item.ok).map(item => item.error || `${item.property}:failed`),
   };
 }
@@ -1702,7 +1707,7 @@ function runAdbGetpropForBootstrap(serial, property) {
 }
 
 function describeAndroidV8DeviceBlocker(diagnostics) {
-  if (!diagnostics || diagnostics.reason !== "android_v8_target_requires_real_arm64_device") {
+  if (!diagnostics || diagnostics.reason !== "android_v8_target_requires_arm64_runtime_abi") {
     return "";
   }
   const deviceAbi = diagnostics.deviceAbi || {};

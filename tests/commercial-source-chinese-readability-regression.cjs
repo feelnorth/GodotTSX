@@ -199,7 +199,7 @@ assertFileContains("docs/project/tech-stack.md", [
     "dispatcherBackend=native-cpp",
     "dispatcherBackend=web-wasm-cpp",
     "`gd-reference` 只用于语义对照、诊断和一致性回归",
-    "Android V8 真实 arm64-v8a 目标证据",
+    "Android 可用真机或 `abiList` 包含 `arm64-v8a` 的模拟器验收",
     "iOS/macOS JavaScriptCore 目标证据",
 ]);
 assertFileDoesNotContain("docs/project/tech-stack.md", [
@@ -248,12 +248,12 @@ assertFileContains(".generated-checks/commercial-final-acceptance/apple-target-e
 assertFileContains(".generated-checks/commercial-final-acceptance/android-v8-target-evidence-runner.md", [
     "Android V8 目标证据执行器",
     "ro.product.cpu.abi=arm64-v8a",
-    "ro.dalvik.vm.native.bridge 为空",
+    "ro.product.cpu.abilist",
 ]);
 assertFileContains(".generated-checks/commercial-final-acceptance/android-v8-target-evidence-runner.ps1", [
     "缺少必填环境变量",
-    "Android V8 目标设备预检通过",
-    "x86_64 或 libnb.so 不能作为闭合证据",
+    "Android V8 目标环境预检通过",
+    "具备 arm64-v8a runtime ABI",
 ]);
 assertFileContains(".generated-checks/commercial-final-acceptance/android-v8-target-evidence-runner.env.example.ps1", [
     "Android V8 目标证据执行器环境变量模板",

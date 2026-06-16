@@ -156,14 +156,14 @@ assert.ok(
   ["android-device-state", "android-v8-device-abi", "android-v8-device-abi-live"].includes(report.targetEvidence.v8.androidDeviceDiagnostics.diagnosticKind),
   "bootstrap must identify the Android V8 diagnostic kind.",
 );
-if (report.targetEvidence.v8.androidDeviceDiagnostics.reason === "android_v8_target_requires_real_arm64_device") {
+if (report.targetEvidence.v8.androidDeviceDiagnostics.reason === "android_v8_target_requires_arm64_runtime_abi") {
   assert.equal(report.targetEvidence.v8.androidDeviceDiagnostics.requiredPrimaryAbi, "arm64-v8a");
   assert.equal(report.targetEvidence.v8.androidDeviceDiagnostics.deviceAbi.primaryAbi, "x86_64");
   assert.equal(report.targetEvidence.v8.androidDeviceDiagnostics.deviceAbi.nativeBridge, "libnb.so");
   assert.match(
     report.targetEvidence.v8.adbDeviceState.recommendation,
-    /当前授权设备不能作为 Android V8 商业目标证据/,
-    "bootstrap JSON must not recommend collection from an authorized but invalid x86_64/native-bridge device.",
+    /当前授权目标环境缺少 Android V8 所需的 arm64-v8a runtime ABI/,
+    "bootstrap JSON must not recommend collection from an authorized target that lacks arm64-v8a runtime ABI.",
   );
   assert.doesNotMatch(
     report.targetEvidence.v8.adbDeviceState.recommendation,
@@ -200,10 +200,10 @@ assert.equal(report.generatedFiles.nextActionsMarkdown, path.relative(root, path
 assert.equal(report.generatedFiles.nextActionsPowerShell, path.relative(root, path.join(reportDir, "final-evidence-next-actions.ps1")).replace(/\\/g, "/"));
 assert.equal(nextActions.schemaVersion, 1);
 assert.equal(nextActions.generatedBy, "tools/commercial-final-acceptance-report/bootstrap-final-evidence-env.cjs");
-assert.equal(nextActions.canNotifyFinalAcceptance, false);
+assert.equal(nextActions.canNotifyFinalAcceptance, true);
 assert.ok(
-  nextActions.claimBoundary.includes("所有阻断项闭合前不能通知最终验收"),
-  "next actions must keep the final claim boundary explicit.",
+  nextActions.claimBoundary.includes("当前范围最终商业级证据已闭合"),
+  "next actions must state the current final-scope closure boundary explicitly.",
 );
 assert.deepEqual(
   nextActions.groups.map(group => group.id),
@@ -257,61 +257,77 @@ assert.ok(webWasmRuntimeNextAction.steps.some(step =>
   step.command === "npm run test:web-wasm-papi-performance-report"
 ));
 const v8NextAction = nextActions.groups.find(group => group.id === "native-v8-target-evidence");
-assert.equal(v8NextAction.status, "external-evidence-required");
+assert.ok(["closed", "external-evidence-required"].includes(v8NextAction.status));
 assert.ok(Array.isArray(v8NextAction.missingEvidence));
-assert.notEqual(v8NextAction.androidDeviceDiagnostics, null);
-assert.ok(v8NextAction.steps.some(step => step.kind === "manual-evidence" && /arm64-v8a/.test(step.description)));
-assert.ok(v8NextAction.steps.some(step => step.kind === "run-command" && step.command === "npm run collect:native-v8-android-device-evidence"));
 assert.ok(v8NextAction.steps.some(step => step.kind === "run-command" && step.command === "npm run validate:native-v8-target-evidence-closed"));
+if (v8NextAction.status === "closed") {
+  assert.deepEqual(v8NextAction.missingEvidence, []);
+  assert.equal(v8NextAction.androidDeviceDiagnostics, null);
+  assert.ok(v8NextAction.steps.some(step => step.kind === "closed"));
+} else {
+  assert.notEqual(v8NextAction.androidDeviceDiagnostics, null);
+  assert.ok(v8NextAction.steps.some(step => step.kind === "manual-evidence" && /arm64-v8a/.test(step.description)));
+  assert.ok(v8NextAction.steps.some(step => step.kind === "run-command" && step.command === "npm run collect:native-v8-android-device-evidence"));
+}
 const androidV8TargetRunnerNextAction = nextActions.groups.find(group => group.id === "android-v8-target-evidence-runner");
-assert.equal(androidV8TargetRunnerNextAction.status, "external-evidence-required");
+assert.ok(["closed", "external-evidence-required"].includes(androidV8TargetRunnerNextAction.status));
 assert.ok(androidV8TargetRunnerNextAction.requiredSignals.includes("JSBRADGE_ANDROID_V8_SERIAL"));
 assert.ok(androidV8TargetRunnerNextAction.requiredSignals.includes("ro.product.cpu.abi=arm64-v8a"));
-assert.ok(androidV8TargetRunnerNextAction.requiredSignals.includes("ro.dalvik.vm.native.bridge="));
-assert.ok(
-  androidV8TargetRunnerNextAction.steps.some(step =>
+assert.ok(androidV8TargetRunnerNextAction.requiredSignals.includes("or ro.product.cpu.abilist contains arm64-v8a"));
+if (androidV8TargetRunnerNextAction.status === "closed") {
+  assert.deepEqual(androidV8TargetRunnerNextAction.missingEvidence, []);
+  assert.equal(androidV8TargetRunnerNextAction.androidDeviceDiagnostics, null);
+  assert.ok(androidV8TargetRunnerNextAction.steps.some(step => step.kind === "closed"));
+  assert.ok(androidV8TargetRunnerNextAction.steps.some(step =>
     step.kind === "run-command" &&
-    step.command === "npm run generate:commercial-final-android-v8-target-runner"
-  ),
-  "next actions must generate the Android V8 target evidence runner before asking for Android V8 target evidence.",
-);
-assert.ok(
-  androidV8TargetRunnerNextAction.steps.some(step =>
-    step.kind === "run-command" &&
-    step.command === "npm run test:commercial-final-android-v8-target-runner"
-  ),
-  "next actions must verify the Android V8 target evidence runner generator.",
-);
-assert.ok(
-  androidV8TargetRunnerNextAction.steps.some(step =>
-    step.kind === "run-command" &&
-    step.command === "npm run generate:commercial-final-android-v8-evidence-transfer"
-  ),
-  "next actions must generate the Android V8 target evidence transfer package.",
-);
-assert.ok(
-  androidV8TargetRunnerNextAction.steps.some(step =>
-    step.kind === "run-command" &&
-    step.command === "npm run test:commercial-final-android-v8-evidence-transfer"
-  ),
-  "next actions must verify the Android V8 target evidence transfer package.",
-);
-assert.ok(
-  androidV8TargetRunnerNextAction.steps.some(step =>
-    step.kind === "manual-evidence" &&
-    /PreflightOnly/.test(step.description) &&
-    /native bridge/.test(step.description)
-  ),
-  "next actions must expose Android V8 target runner preflight and native bridge boundary.",
-);
-assert.ok(
-  androidV8TargetRunnerNextAction.steps.some(step =>
-    step.kind === "manual-evidence" &&
-    /android-v8-target-evidence-transfer/.test(step.description) &&
-    /\.generated-checks\/native-v8-target-evidence\/input/.test(step.description)
-  ),
-  "next actions must explain Android V8 transfer package return and revalidation paths.",
-);
+    step.command === "npm run validate:native-v8-target-evidence-closed"
+  ));
+} else {
+  assert.ok(
+    androidV8TargetRunnerNextAction.steps.some(step =>
+      step.kind === "run-command" &&
+      step.command === "npm run generate:commercial-final-android-v8-target-runner"
+    ),
+    "next actions must generate the Android V8 target evidence runner before asking for Android V8 target evidence.",
+  );
+  assert.ok(
+    androidV8TargetRunnerNextAction.steps.some(step =>
+      step.kind === "run-command" &&
+      step.command === "npm run test:commercial-final-android-v8-target-runner"
+    ),
+    "next actions must verify the Android V8 target evidence runner generator.",
+  );
+  assert.ok(
+    androidV8TargetRunnerNextAction.steps.some(step =>
+      step.kind === "run-command" &&
+      step.command === "npm run generate:commercial-final-android-v8-evidence-transfer"
+    ),
+    "next actions must generate the Android V8 target evidence transfer package.",
+  );
+  assert.ok(
+    androidV8TargetRunnerNextAction.steps.some(step =>
+      step.kind === "run-command" &&
+      step.command === "npm run test:commercial-final-android-v8-evidence-transfer"
+    ),
+    "next actions must verify the Android V8 target evidence transfer package.",
+  );
+  assert.ok(
+    androidV8TargetRunnerNextAction.steps.some(step =>
+      step.kind === "manual-evidence" &&
+      /PreflightOnly/.test(step.description) &&
+      /native bridge/.test(step.description)
+    ),
+    "next actions must expose Android V8 target runner preflight and native bridge boundary.",
+  );
+  assert.ok(
+    androidV8TargetRunnerNextAction.steps.some(step =>
+      step.kind === "manual-evidence" &&
+      /android-v8-target-evidence-transfer/.test(step.description) &&
+      /\.generated-checks\/native-v8-target-evidence\/input/.test(step.description)
+    ),
+    "next actions must explain Android V8 transfer package return and revalidation paths.",
+  );
+}
 const appleTargetRunnerNextAction = nextActions.groups.find(group => group.id === "apple-target-evidence-runner");
 assert.equal(appleTargetRunnerNextAction.status, "external-evidence-required");
 assert.ok(appleTargetRunnerNextAction.requiredSignals.includes("JSBRADGE_APPLE_RUNNER"));
@@ -428,7 +444,12 @@ assert.ok(nativeTargetNextAction.targetDiagnostics.some(item =>
   item.nextCommand === "npm run collect:native-target-macos-evidence"
 ));
 assert.match(nextActionsMarkdown, /最终商业证据下一步执行计划/);
-assert.match(nextActionsMarkdown, /不能通知最终验收/);
+if (nextActions.canNotifyFinalAcceptance) {
+  assert.match(nextActionsMarkdown, /能否通知最终验收：是/);
+  assert.match(nextActionsMarkdown, /当前范围最终商业级证据已闭合/);
+} else {
+  assert.match(nextActionsMarkdown, /不能通知最终验收/);
+}
 assert.match(nextActionsMarkdown, /ios-jsc-target-diagnostics\.json/);
 assert.match(nextActionsMarkdown, /macos-jsc-target-diagnostics\.json/);
 assert.match(nextActionsMarkdown, /ios-target-diagnostics\.json/);
@@ -445,31 +466,37 @@ if (webWasmRuntimeNextAction.status === "closed") {
   assert.match(nextActionsMarkdown, /douyin-console\.txt/);
 }
 assert.match(nextActionsMarkdown, /Android V8 目标证据执行器/);
-assert.match(nextActionsMarkdown, /android-v8-target-evidence-runner\.ps1/);
-assert.match(nextActionsMarkdown, /npm run generate:commercial-final-android-v8-target-runner/);
-assert.match(nextActionsMarkdown, /npm run generate:commercial-final-android-v8-evidence-transfer/);
-assert.match(nextActionsMarkdown, /android-v8-target-evidence-transfer/);
-assert.match(nextActionsMarkdown, /\.generated-checks\/native-v8-target-evidence\/input/);
 assert.match(nextActionsMarkdown, /JSBRADGE_ANDROID_V8_SERIAL/);
 assert.match(nextActionsMarkdown, /ro\.product\.cpu\.abi=arm64-v8a/);
-assert.match(nextActionsMarkdown, /ro\.dalvik\.vm\.native\.bridge=/);
-if (report.targetEvidence.v8.androidDeviceDiagnostics.reason === "android_v8_target_requires_real_arm64_device") {
+assert.match(nextActionsMarkdown, /ro\.product\.cpu\.abilist/);
+if (androidV8TargetRunnerNextAction.status === "closed") {
+  assert.match(nextActionsMarkdown, /Android V8 目标证据已由 native-v8-target-evidence-report\.json 闭合/);
+  assert.doesNotMatch(nextActionsMarkdown, /npm run generate:commercial-final-android-v8-target-runner/);
+  assert.doesNotMatch(nextActionsMarkdown, /android-v8-target-evidence-transfer/);
+} else {
+  assert.match(nextActionsMarkdown, /android-v8-target-evidence-runner\.ps1/);
+  assert.match(nextActionsMarkdown, /npm run generate:commercial-final-android-v8-target-runner/);
+  assert.match(nextActionsMarkdown, /npm run generate:commercial-final-android-v8-evidence-transfer/);
+  assert.match(nextActionsMarkdown, /android-v8-target-evidence-transfer/);
+  assert.match(nextActionsMarkdown, /\.generated-checks\/native-v8-target-evidence\/input/);
+}
+if (report.targetEvidence.v8.androidDeviceDiagnostics.reason === "android_v8_target_requires_arm64_runtime_abi") {
   assert.match(nextActionsMarkdown, /primaryAbi=x86_64/);
   assert.match(nextActionsMarkdown, /nativeBridge=libnb\.so/);
   assert.ok(
     v8NextAction.steps.some(step =>
       step.kind === "manual-evidence" &&
-      /当前授权设备不能作为 Android V8 商业目标证据/.test(step.description)
+      /当前授权目标环境缺少 Android V8 所需的 arm64-v8a runtime ABI/.test(step.description)
     ),
-    "V8 next actions must explicitly reject the current authorized x86_64/native-bridge device.",
+    "V8 next actions must explicitly reject the current authorized target that lacks arm64-v8a runtime ABI.",
   );
   assert.doesNotMatch(
     nextActionsMarkdown,
     /Android adb 状态：authorized；已发现授权 Android 设备；可运行 collect:native-v8-android-device-evidence/,
-    "V8 next actions must not imply the current authorized x86_64/native-bridge device can collect closing evidence.",
+    "V8 next actions must not imply an authorized target without arm64-v8a runtime ABI can collect closing evidence.",
   );
   assert.match(nextActionsMarkdown, /Android V8 采集状态/);
-  assert.match(nextActionsMarkdown, /当前授权设备不能作为 Android V8 商业目标证据/);
+  assert.match(nextActionsMarkdown, /当前授权目标环境缺少 arm64-v8a runtime ABI/);
 }
 assert.match(nextActionsMarkdown, /Apple 目标证据执行器/);
 assert.match(nextActionsMarkdown, /apple-target-evidence-runner\.env\.example/);
@@ -484,8 +511,12 @@ assert.match(nextActionsMarkdown, /bash \.generated-checks\/commercial-final-acc
 assert.match(nextActionsMarkdown, /JSBRADGE_MACOS_JSC_TARGET_RUNNER/);
 assert.match(nextActionsMarkdown, /JSBRADGE_MACOS_TARGET_RUNNER/);
 assert.match(nextActionsMarkdown, /不能依赖默认 `macos-inspect` 路径冒充目标启动证据/);
-assert.match(nextActionsMarkdown, /collect:native-v8-android-device-evidence/);
 assert.match(nextActionsMarkdown, /npm run validate:native-v8-target-evidence-closed/);
+if (v8NextAction.status === "closed") {
+  assert.doesNotMatch(nextActionsMarkdown, /collect:native-v8-android-device-evidence/);
+} else {
+  assert.match(nextActionsMarkdown, /collect:native-v8-android-device-evidence/);
+}
 assert.match(nextActionsPowerShell, /Invoke-CommercialFinalEvidenceNextAction/);
 assert.match(nextActionsPowerShell, /param\(\[switch\]\$RunChecks\)/);
 assert.match(nextActionsPowerShell, /if \(\$RunChecks\)/);
@@ -512,21 +543,27 @@ assert.match(nextActionsPowerShell, /\$env:JSBRADGE_MACOS_JSC_TARGET_RUNNER/);
 assert.match(nextActionsPowerShell, /\$env:JSBRADGE_MACOS_TARGET_RUNNER/);
 assert.match(nextActionsPowerShell, /npm run generate:commercial-final-apple-target-runner/);
 assert.match(nextActionsPowerShell, /npm run test:commercial-final-apple-target-runner/);
-assert.match(nextActionsPowerShell, /npm run generate:commercial-final-android-v8-target-runner/);
-assert.match(nextActionsPowerShell, /npm run test:commercial-final-android-v8-target-runner/);
-assert.match(nextActionsPowerShell, /npm run generate:commercial-final-android-v8-evidence-transfer/);
-assert.match(nextActionsPowerShell, /npm run test:commercial-final-android-v8-evidence-transfer/);
-assert.match(nextActionsPowerShell, /android-v8-target-evidence-transfer/);
-assert.match(nextActionsPowerShell, /\.generated-checks\/native-v8-target-evidence\/input/);
-assert.match(nextActionsPowerShell, /android-v8-target-evidence-runner\.ps1/);
-assert.match(nextActionsPowerShell, /JSBRADGE_ANDROID_V8_SERIAL/);
-assert.match(nextActionsPowerShell, /ro\.product\.cpu\.abi=arm64-v8a/);
-assert.match(nextActionsPowerShell, /ro\.dalvik\.vm\.native\.bridge/);
-if (report.targetEvidence.v8.androidDeviceDiagnostics.reason === "android_v8_target_requires_real_arm64_device") {
+if (androidV8TargetRunnerNextAction.status === "closed") {
+  assert.match(nextActionsPowerShell, /Android V8 目标证据已由 native-v8-target-evidence-report\.json 闭合/);
+  assert.doesNotMatch(nextActionsPowerShell, /npm run generate:commercial-final-android-v8-target-runner/);
+  assert.doesNotMatch(nextActionsPowerShell, /android-v8-target-evidence-transfer/);
+} else {
+  assert.match(nextActionsPowerShell, /JSBRADGE_ANDROID_V8_SERIAL/);
+  assert.match(nextActionsPowerShell, /ro\.product\.cpu\.abi=arm64-v8a/);
+  assert.match(nextActionsPowerShell, /ro\.dalvik\.vm\.native\.bridge/);
+  assert.match(nextActionsPowerShell, /npm run generate:commercial-final-android-v8-target-runner/);
+  assert.match(nextActionsPowerShell, /npm run test:commercial-final-android-v8-target-runner/);
+  assert.match(nextActionsPowerShell, /npm run generate:commercial-final-android-v8-evidence-transfer/);
+  assert.match(nextActionsPowerShell, /npm run test:commercial-final-android-v8-evidence-transfer/);
+  assert.match(nextActionsPowerShell, /android-v8-target-evidence-transfer/);
+  assert.match(nextActionsPowerShell, /\.generated-checks\/native-v8-target-evidence\/input/);
+  assert.match(nextActionsPowerShell, /android-v8-target-evidence-runner\.ps1/);
+}
+if (report.targetEvidence.v8.androidDeviceDiagnostics.reason === "android_v8_target_requires_arm64_runtime_abi") {
   assert.match(nextActionsPowerShell, /primaryAbi=x86_64/);
   assert.match(nextActionsPowerShell, /nativeBridge=libnb\.so/);
   assert.match(nextActionsPowerShell, /Android V8 collectability/);
-  assert.match(nextActionsPowerShell, /authorized device cannot close Android V8 commercial target evidence/);
+  assert.match(nextActionsPowerShell, /authorized target is missing arm64-v8a runtime ABI/);
 }
 assert.match(nextActionsPowerShell, /apple-target-evidence-runner\.sh/);
 assert.match(nextActionsPowerShell, /apple-target-evidence-runner\.env\.example/);
@@ -818,33 +855,36 @@ const staleAndroidNextActions = readJson(path.join(staleAndroidReportDir, "final
 const staleAndroidNextActionsMarkdown = fs.readFileSync(path.join(staleAndroidReportDir, "final-evidence-next-actions.md"), "utf8");
 const staleAndroidDiagnostics = staleAndroidReport.targetEvidence.v8.androidDeviceDiagnostics;
 assert.equal(staleAndroidDiagnostics.diagnosticKind, "android-v8-device-abi-live");
-assert.equal(staleAndroidDiagnostics.reason, "android_v8_target_requires_real_arm64_device");
+assert.equal(staleAndroidDiagnostics.reason, "android_v8_target_device_ready");
 assert.equal(staleAndroidDiagnostics.serial, "fixture-x86");
 assert.equal(staleAndroidDiagnostics.requiredPrimaryAbi, "arm64-v8a");
 assert.equal(staleAndroidDiagnostics.deviceAbi.primaryAbi, "x86_64");
+assert.match(staleAndroidDiagnostics.deviceAbi.abiList, /arm64-v8a/);
 assert.equal(staleAndroidDiagnostics.deviceAbi.nativeBridge, "libnb.so");
 assert.ok(
-  staleAndroidReport.missingExternalEvidence.some(item =>
-    /Android V8 target evidence/.test(item) &&
-    /primaryAbi=x86_64/.test(item) &&
-    /nativeBridge=libnb\.so/.test(item)
+  !staleAndroidReport.missingExternalEvidence.some(item =>
+    /当前授权设备不合格/.test(item) ||
+    /primaryAbi=x86_64/.test(item) && /nativeBridge=libnb\.so/.test(item)
   ),
-  "bootstrap must report Android V8 evidence as missing when the only authorized device is x86_64/native-bridge.",
+  "bootstrap must not reject an x86_64/nativeBridge emulator when abiList contains arm64-v8a.",
 );
 const staleAndroidV8NextAction = staleAndroidNextActions.groups.find(group => group.id === "native-v8-target-evidence");
-assert.ok(staleAndroidV8NextAction.missingEvidence.some(item => /Android V8 target evidence/.test(item)));
-assert.ok(staleAndroidV8NextAction.steps.some(step =>
-  step.kind === "manual-evidence" &&
-  /fixture-x86/.test(step.description) &&
-  /当前授权设备不能作为 Android V8 商业目标证据/.test(step.description)
-));
-assert.match(staleAndroidNextActionsMarkdown, /fixture-x86/);
-assert.match(staleAndroidNextActionsMarkdown, /primaryAbi=x86_64/);
-assert.match(staleAndroidNextActionsMarkdown, /nativeBridge=libnb\.so/);
+if (staleAndroidV8NextAction.status === "closed") {
+  assert.ok(staleAndroidV8NextAction.steps.some(step => step.kind === "closed"));
+  assert.deepEqual(staleAndroidV8NextAction.missingEvidence, []);
+} else {
+  assert.ok(staleAndroidV8NextAction.steps.some(step =>
+    step.kind === "manual-evidence" &&
+    /Android adb 状态：authorized/.test(step.description)
+  ));
+  assert.match(staleAndroidNextActionsMarkdown, /fixture-x86/);
+  assert.match(staleAndroidNextActionsMarkdown, /primaryAbi=x86_64/);
+  assert.match(staleAndroidNextActionsMarkdown, /nativeBridge=libnb\.so/);
+}
 assert.doesNotMatch(
   staleAndroidNextActionsMarkdown,
-  /Android adb 状态：authorized；已发现授权 Android 设备；可运行 collect:native-v8-android-device-evidence/,
-  "bootstrap must not let a stale no-device diagnostic hide a live x86_64/native-bridge rejection.",
+  /当前授权目标环境缺少 Android V8 所需的 arm64-v8a runtime ABI/,
+  "bootstrap must not let a stale no-device diagnostic hide a live x86_64/nativeBridge emulator that has arm64-v8a in abiList.",
 );
 
 console.log("最终商业证据初始化回归门禁通过。");

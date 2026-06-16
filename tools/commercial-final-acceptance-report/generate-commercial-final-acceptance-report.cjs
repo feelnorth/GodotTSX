@@ -490,7 +490,7 @@ function describeSupplementalGate(script) {
     case "test:commercial-final-current-state":
       return "干净工作区下的最终商业当前状态门禁，确认最终报告、阻断诊断和证据交接包绑定当前提交";
     case "test:commercial-final-android-v8-evidence-transfer":
-      return "Android V8 目标证据交接包门禁，确认 runner、环境模板、执行手册、最终报告和 hash 清单可搬运到真实 Android arm64-v8a 目标环境";
+      return "Android V8 目标证据交接包门禁，确认 runner、环境模板、执行手册、最终报告和 hash 清单可搬运到 Android V8 目标设备或 abiList 包含 arm64-v8a 的模拟器环境";
     case "test:commercial-final-apple-evidence-transfer":
       return "Apple 目标证据交接包门禁，确认 runner、环境模板、执行手册、最终报告和 hash 清单可搬运到真实 Apple 目标环境";
     case "validate:commercial-final-closure":

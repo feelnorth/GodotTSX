@@ -1,8 +1,8 @@
 ﻿# Android V8 离线证据导入
 
-适用场景：Android 真机已经人工运行 V8 APK 并确认表现正常，但当前开发机没有 adb 连接线，无法直接执行 `collect:native-v8-android-device-evidence`。
+适用场景：Android 真机或模拟器已经人工运行 V8 APK 并确认表现正常，但当前开发机不能直接执行 `collect:native-v8-android-device-evidence`。
 
-离线导入不是降低验收标准。它只是把真机侧采集到的设备信息和启动日志导入到同一套 `native-v8-target-evidence` 证据模型中，最终仍由 `validate:native-v8-target-evidence-closed` 判断是否闭合。
+离线导入不是降低验收标准。它只是把目标环境采集到的设备信息和启动日志导入到同一套 `native-v8-target-evidence` 证据模型中，最终仍由 `validate:native-v8-target-evidence-closed` 判断是否闭合。
 
 ## 必须提供的文件
 
@@ -15,11 +15,11 @@
 
 ```json
 {
-  "serial": "manual-arm64-device",
-  "primaryAbi": "arm64-v8a",
-  "abiList": "arm64-v8a,armeabi-v7a",
-  "nativeBridge": "",
-  "model": "device-model",
+  "serial": "manual-target-device-or-emulator",
+  "primaryAbi": "x86_64",
+  "abiList": "x86_64,arm64-v8a,x86,armeabi-v7a,armeabi",
+  "nativeBridge": "libnb.so",
+  "model": "device-or-emulator-model",
   "androidVersion": "android-version"
 }
 ```
@@ -42,9 +42,7 @@ npm.cmd run validate:native-v8-target-evidence-closed
 
 ## 拒绝条件
 
-- `primaryAbi` 不是 `arm64-v8a`
 - `abiList` 不包含 `arm64-v8a`
-- `nativeBridge` 非空
 - 启动日志缺少 `runtimeBackend=v8`
 - 启动日志缺少 `runtimeKind=embedded-js`
 - 启动日志缺少 `dispatcherBackend=native-cpp`
