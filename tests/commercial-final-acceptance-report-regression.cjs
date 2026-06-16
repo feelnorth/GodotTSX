@@ -495,8 +495,17 @@ assert.equal(
 );
 assert.equal(nativeScriptLanguageCommercialEvidence.details.nativePapiMainPath.dispatcherBackend, "native-cpp");
 assert.ok(
+  nativeScriptLanguageCommercialEvidence.details.remainingGaps.includes("android-v8-target-evidence"),
+  "ScriptLanguage commercial report must keep Android V8 target evidence as a remaining GodotJS/Puerts parity gap.",
+);
+assert.ok(
+  nativeScriptLanguageCommercialEvidence.details.remainingGaps.includes("ios-macos-jsc-target-evidence"),
+  "ScriptLanguage commercial report must keep iOS/macOS JSC target evidence as a remaining GodotJS/Puerts parity gap.",
+);
+assert.equal(
   nativeScriptLanguageCommercialEvidence.details.remainingGaps.includes("godotjs-editor-repl-runtime"),
-  "ScriptLanguage 商业报告必须保留 GodotJS 对标剩余差距。",
+  false,
+  "Editor REPL runtime has target evidence and must not remain listed as an open GodotJS parity gap.",
 );
 
 assert.ok(report.nativeRuntimeBuildToolchainReport, "final report must include nativeRuntimeBuildToolchainReport.");

@@ -11,6 +11,11 @@ const {
   validateCommercialManifest,
 } = require("../../mini-game-host/shared-sdk/commercial-manifest.js");
 const { withUtf8Bom } = require("./utf8-bom.cjs");
+const {
+  COMPARISON_JSON_RELATIVE,
+  createPuertsGodotJsComparison,
+  writePuertsGodotJsComparison,
+} = require("./generate-puerts-godotjs-comparison.cjs");
 
 const root = path.resolve(__dirname, "..", "..");
 const boundaryPath = "docs/project/commercial-acceptance-boundary.json";
@@ -49,6 +54,8 @@ async function main() {
   refreshNativeScriptLanguageCommercialReport();
   refreshNativePapiPerformanceReport();
   refreshWebWasmPapiPerformanceReport();
+  refreshCommercialReleasePackage();
+  refreshCommercialPackageSizeReport();
   refreshNativeV8TargetEvidenceReport();
   refreshNativeJscTargetEvidenceReport();
   refreshNativeTargetPlatformEvidenceReport();
@@ -76,17 +83,30 @@ async function main() {
     nativeJscTargetEvidenceReport,
     nativeTargetPlatformEvidenceReport,
   );
+  const comparison = createPuertsGodotJsComparison({
+    root,
+    finalReport: report,
+  });
+  report.puertsGodotJsComparison = {
+    path: COMPARISON_JSON_RELATIVE,
+    closed: comparison.closed,
+    finalClaimAllowed: comparison.finalClaimAllowed,
+    blockers: comparison.blockers,
+  };
   const json = `${JSON.stringify(report, null, 2)}\n`;
+  const comparisonJson = `${JSON.stringify(comparison, null, 2)}\n`;
   const markdown = withUtf8Bom(renderMarkdown(report));
 
   if (process.argv.includes("--check")) {
     assertFresh(outputJsonPath, json);
     assertFresh(outputMarkdownPath, markdown);
+    assertFresh(COMPARISON_JSON_RELATIVE, comparisonJson);
     console.log("最终商业验收报告已是最新。");
   } else {
     fs.mkdirSync(path.join(root, outputDir), { recursive: true });
     fs.writeFileSync(path.join(root, outputJsonPath), json, "utf8");
     fs.writeFileSync(path.join(root, outputMarkdownPath), markdown, "utf8");
+    writePuertsGodotJsComparison({ root, comparison });
     console.log(`已生成最终商业验收报告：${outputJsonPath}`);
     console.log(`已生成最终商业验收报告：${outputMarkdownPath}`);
   }
@@ -1434,21 +1454,53 @@ function refreshNativeScriptLanguageCommercialReport() {
 
 function refreshNativePapiPerformanceReport() {
   const checker = path.join(root, "tools", "native-papi-performance", "report-writer.cjs");
-  const result = childProcess.spawnSync(process.execPath, [checker, "--check"], {
-    cwd: root,
-    encoding: "utf8",
-  });
-  if (result.stdout) process.stdout.write(result.stdout);
-  if (result.stderr) process.stderr.write(result.stderr);
-  if (result.error) throw result.error;
-  if (result.status !== 0) {
+  const result = runNode(checker, ["--check"], { printOutput: false });
+  if (result.status === 0) {
+    if (result.stdout) process.stdout.write(result.stdout);
+    return;
+  }
+  console.log("原生 PAPI 性能报告不是最新，正在重新生成。");
+  runNpmScript("generate:native-papi-performance-report", "原生 PAPI 性能报告重新生成失败。");
+  const refreshed = runNode(checker, ["--check"], { printOutput: true });
+  if (refreshed.status !== 0) {
     throw new Error("原生 PAPI 性能报告检查失败。");
   }
 }
 
 function refreshWebWasmPapiPerformanceReport() {
   const checker = path.join(root, "tools", "web-wasm-papi-performance", "report-writer.cjs");
-  const result = childProcess.spawnSync(process.execPath, [checker, "--check"], {
+  const result = runNode(checker, ["--check"], { printOutput: false });
+  if (result.status === 0) {
+    if (result.stdout) process.stdout.write(result.stdout);
+    return;
+  }
+  console.log("Web/WASM PAPI 性能报告不是最新，正在重新生成。");
+  runNpmScript("generate:web-wasm-papi-performance-report", "Web/WASM PAPI 性能报告重新生成失败。");
+  const refreshed = runNode(checker, ["--check"], { printOutput: true });
+  if (refreshed.status !== 0) {
+    throw new Error("Web/WASM PAPI 性能报告检查失败。");
+  }
+}
+
+function runNode(scriptPath, args, options = {}) {
+  const result = childProcess.spawnSync(process.execPath, [scriptPath, ...args], {
+    cwd: root,
+    encoding: "utf8",
+  });
+  if (options.printOutput !== false) {
+    if (result.stdout) process.stdout.write(result.stdout);
+    if (result.stderr) process.stderr.write(result.stderr);
+  }
+  if (result.error) throw result.error;
+  return result;
+}
+
+function runNpmScript(scriptName, errorMessage) {
+  const command = process.platform === "win32" ? "cmd.exe" : "npm";
+  const args = process.platform === "win32"
+    ? ["/d", "/s", "/c", `npm.cmd run ${scriptName}`]
+    : ["run", scriptName];
+  const result = childProcess.spawnSync(command, args, {
     cwd: root,
     encoding: "utf8",
   });
@@ -1456,7 +1508,35 @@ function refreshWebWasmPapiPerformanceReport() {
   if (result.stderr) process.stderr.write(result.stderr);
   if (result.error) throw result.error;
   if (result.status !== 0) {
-    throw new Error("Web/WASM PAPI 性能报告检查失败。");
+    throw new Error(errorMessage);
+  }
+}
+
+function refreshCommercialReleasePackage() {
+  const builder = path.join(root, "tools", "commercial-release-package", "build-release-package.cjs");
+  const result = childProcess.spawnSync(process.execPath, [builder], {
+    cwd: root,
+    encoding: "utf8",
+  });
+  if (result.stdout) process.stdout.write(result.stdout);
+  if (result.stderr) process.stderr.write(result.stderr);
+  if (result.error) throw result.error;
+  if (result.status !== 0) {
+    throw new Error("商业发布包 manifest 生成失败。");
+  }
+}
+
+function refreshCommercialPackageSizeReport() {
+  const reporter = path.join(root, "tools", "commercial-package-size-report", "generate-report.cjs");
+  const result = childProcess.spawnSync(process.execPath, [reporter], {
+    cwd: root,
+    encoding: "utf8",
+  });
+  if (result.stdout) process.stdout.write(result.stdout);
+  if (result.stderr) process.stderr.write(result.stderr);
+  if (result.error) throw result.error;
+  if (result.status !== 0) {
+    throw new Error("商业包体积报告生成失败。");
   }
 }
 
