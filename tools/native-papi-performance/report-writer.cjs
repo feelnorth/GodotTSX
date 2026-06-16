@@ -41,6 +41,10 @@ function createNativePapiPerformanceReport(options = {}) {
     runtimeBackend: "quickjs-ng",
     dispatcherBackend: metrics.dispatcherBackend,
     finalCommercialClaimAllowed: false,
+    commercialUse: {
+      claimScope: "baseline-performance-evidence",
+      notComparableToPuertsUntilSameDeviceBenchmark: true,
+    },
     commercialBoundary:
       "该报告只证明当前平台 native-cpp PAPI 性能基线，不替代 iOS/macOS、JavaScriptCore 或完整最终商业闭合证据。",
     command: {
@@ -90,6 +94,8 @@ function assertNativePapiPerformanceReportFresh() {
   assert.equal(report.runtimeBackend, "quickjs-ng");
   assert.equal(report.dispatcherBackend, "native-cpp");
   assert.equal(report.finalCommercialClaimAllowed, false);
+  assert.equal(report.commercialUse?.claimScope, "baseline-performance-evidence");
+  assert.equal(report.commercialUse?.notComparableToPuertsUntilSameDeviceBenchmark, true);
   assert.equal(report.sourceAudit.sourceCommit, gitHead(), "原生 PAPI 性能报告必须绑定当前 HEAD。");
   assert.ok(report.metrics.dispatchCount >= 2000, "原生 PAPI 性能报告 dispatchCount 不足。");
   assert.ok(report.metrics.sampleCount >= 20, "原生 PAPI 性能报告 sampleCount 不足。");

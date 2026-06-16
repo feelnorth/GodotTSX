@@ -46,6 +46,8 @@ for (const requiredToken of [
   "elapsedMs",
   "sourceCommit",
   "finalCommercialClaimAllowed: false",
+  "commercialUse",
+  "notComparableToPuertsUntilSameDeviceBenchmark",
   "--check",
   "withUtf8Bom",
 ]) {
@@ -94,6 +96,8 @@ if (fs.existsSync(reportJsonAbsolute)) {
   assert.equal(report.dispatcherBackend, "web-wasm-cpp");
   assert.equal(report.runtimeKind, "minigame-host");
   assert.equal(report.finalCommercialClaimAllowed, false);
+  assert.equal(report.commercialUse.claimScope, "baseline-performance-evidence");
+  assert.equal(report.commercialUse.notComparableToPuertsUntilSameDeviceBenchmark, true);
   assert.equal(report.sourceAudit.sourceCommit, gitHead());
   assert.equal(report.platforms.wechat.runtimeBackend, "wechat-jsvm");
   assert.equal(report.platforms.douyin.runtimeBackend, "douyin-jsvm");

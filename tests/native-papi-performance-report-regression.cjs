@@ -42,6 +42,8 @@ assert.match(reportTool, /peakMemory/, "报告工具必须记录峰值内存。"
 assert.match(reportTool, /dispatcherBackend/, "报告工具必须记录 dispatcherBackend。");
 assert.match(reportTool, /sourceCommit/, "报告工具必须绑定当前提交。");
 assert.match(reportTool, /finalCommercialClaimAllowed:\s*false/, "性能报告不能被误用为最终商业闭合声明。");
+assert.match(reportTool, /commercialUse/, "原生性能报告必须声明商业使用边界。");
+assert.match(reportTool, /notComparableToPuertsUntilSameDeviceBenchmark/, "原生性能报告不能被误用为 Puerts 同机性能对比。");
 assert.match(reportTool, /withUtf8Bom/, "中文 Markdown 报告必须带 UTF-8 BOM。");
 assert.match(reportTool, /--check/, "报告工具必须支持新鲜度检查。");
 assert.doesNotMatch(reportTool, /# Native PAPI 性能报告/);
@@ -85,6 +87,8 @@ if (fs.existsSync(reportJsonAbsolute)) {
   assert.equal(report.dispatcherBackend, "native-cpp");
   assert.equal(report.runtimeBackend, "quickjs-ng");
   assert.equal(report.finalCommercialClaimAllowed, false);
+  assert.equal(report.commercialUse.claimScope, "baseline-performance-evidence");
+  assert.equal(report.commercialUse.notComparableToPuertsUntilSameDeviceBenchmark, true);
   assert.equal(report.sourceAudit.sourceCommit, gitHead());
   assert.ok(report.metrics.dispatchCount >= 2000);
   assert.ok(report.metrics.sampleCount >= 20);

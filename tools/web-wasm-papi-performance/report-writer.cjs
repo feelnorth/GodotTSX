@@ -59,6 +59,10 @@ function createWebWasmPapiPerformanceReport(options = {}) {
     runtimeKind: "minigame-host",
     dispatcherBackend: "web-wasm-cpp",
     finalCommercialClaimAllowed: false,
+    commercialUse: {
+      claimScope: "baseline-performance-evidence",
+      notComparableToPuertsUntilSameDeviceBenchmark: true,
+    },
     commercialBoundary:
       "该报告证明微信/抖音小游戏包的 web-wasm-cpp PAPI 热路径、artifact、smoke 合同与 elapsedMs instrumentation；不替代真机 FPS、内存、审核发布或 Puerts 同机性能对比。",
     platforms: {
@@ -202,6 +206,8 @@ function assertWebWasmPapiPerformanceReportFresh() {
   assert.equal(report.runtimeKind, "minigame-host");
   assert.equal(report.dispatcherBackend, "web-wasm-cpp");
   assert.equal(report.finalCommercialClaimAllowed, false);
+  assert.equal(report.commercialUse?.claimScope, "baseline-performance-evidence");
+  assert.equal(report.commercialUse?.notComparableToPuertsUntilSameDeviceBenchmark, true);
   assert.equal(report.sourceAudit.sourceCommit, gitHead(), "web-wasm-cpp PAPI 性能报告必须绑定当前 HEAD。");
   for (const [platform, expectedBackend] of Object.entries({ wechat: "wechat-jsvm", douyin: "douyin-jsvm" })) {
     const item = report.platforms?.[platform];

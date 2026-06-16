@@ -30,6 +30,7 @@ const manifest = {
     minigameExport: "docs/product/minigame-export.md",
     nativePlatforms: "docs/product/native-platforms.md",
     debugging: "docs/product/debugging.md",
+    performanceAndSize: "docs/product/performance-and-size.md",
     releaseChecklist: "docs/product/release-checklist.md",
   },
 };
@@ -38,4 +39,3 @@ fs.mkdirSync(outputDir, { recursive: true });
 fs.writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, "utf8");
 
 console.log(`商业发布包 manifest 已生成：${path.relative(root, manifestPath)}`);
-
