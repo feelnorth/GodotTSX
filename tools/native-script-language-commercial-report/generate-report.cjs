@@ -38,6 +38,7 @@ function createReport(options = {}) {
   const source = readSources();
   const editorReplRuntimeClosed = isEditorReplRuntimeClosed(source);
   const hotReloadRuntimeObservedClosed = isHotReloadRuntimeObservedClosed(source);
+  const v8InspectorDebuggerTargetEvidenceClosed = isV8InspectorDebuggerTargetEvidenceClosed(source);
   const scriptLanguageRegistrationSource = `${source.registerTypes}\n${source.scriptLanguage}`;
   const scriptResourceSource = `${source.scriptHeader}\n${source.script}`;
   const scriptResourceLoaderSource = `${source.loaderHeader}\n${source.loader}`;
@@ -154,7 +155,7 @@ function createReport(options = {}) {
       editorTemplateAndDiagnostics: "baseline-closed",
       editorReplRuntime: editorReplRuntimeClosed ? "closed" : "not-closed",
       hotReloadRuntimeObserved: hotReloadRuntimeObservedClosed ? "closed" : "not-closed",
-      v8InspectorDebuggerTargetEvidence: "not-closed",
+      v8InspectorDebuggerTargetEvidence: v8InspectorDebuggerTargetEvidenceClosed ? "closed" : "not-closed",
       multiBackendTargetEvidence: "partial-target-evidence-open",
     },
     requiredGates,
@@ -166,7 +167,8 @@ function createReport(options = {}) {
       "ios-macos-jsc-target-evidence",
     ].filter(gap =>
       !(gap === "godotjs-editor-repl-runtime" && editorReplRuntimeClosed) &&
-      !(gap === "godotjs-hot-reload-runtime-observed" && hotReloadRuntimeObservedClosed)
+      !(gap === "godotjs-hot-reload-runtime-observed" && hotReloadRuntimeObservedClosed) &&
+      !(gap === "godotjs-v8-inspector-debugger-target-evidence" && v8InspectorDebuggerTargetEvidenceClosed)
     ),
   };
 }
@@ -195,6 +197,8 @@ function readSources() {
     nativePapiDispatcher: read("native/jsbradge_runtime/core/native_godot_papi_dispatcher.cpp"),
     runtimeHeader: read("native/jsbradge_runtime/core/jsbradge_runtime.h"),
     runtime: read("native/jsbradge_runtime/core/jsbradge_runtime.cpp"),
+    v8RuntimeHeader: read("native/jsbradge_runtime/backends/v8/v8_runtime.h"),
+    v8Runtime: read("native/jsbradge_runtime/backends/v8/v8_runtime.cpp"),
     debuggerPanel: read("godot-js-bridge-demo/addons/jsbradge_editor/jsbradge_debugger_panel.gd"),
     nativePapiValidation: read("godot-js-bridge-demo/tests/headless_native_godot_papi_dispatcher_validation.gd"),
     nativeSlotValidation: read("godot-js-bridge-demo/tests/headless_native_ts_script_slot_validation.gd"),
@@ -244,6 +248,25 @@ function isHotReloadRuntimeObservedClosed(source) {
     Boolean(scripts["test:hot-reload-runtime-observed"]) &&
     Boolean(scripts["test:godot-native-runtime-stability"]) &&
     Boolean(scripts["test:godot-native-runtime-soak"]);
+}
+
+function isV8InspectorDebuggerTargetEvidenceClosed(source) {
+  const scripts = readPackageJson().scripts;
+  return hasAll(source.v8Runtime, [
+    "descriptor[\"inspector\"]",
+    "descriptor[\"sourceMap\"]",
+    "v8_inspector::V8Inspector::create",
+    "Debugger.enable",
+    "Debugger.setBreakpointByUrl",
+    "jsbradge-v8-inspector-debug-hook-v1",
+    "sourceMapResolved",
+  ]) &&
+    hasAll(source.v8RuntimeHeader, [
+      "V8InspectorChannelBridge",
+      "V8InspectorClientBridge",
+      "ensure_debug_hook_session",
+    ]) &&
+    Boolean(scripts["test:v8-inspector-target-evidence"]);
 }
 
 function renderMarkdown(model) {

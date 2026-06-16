@@ -221,6 +221,21 @@ Dictionary V8Runtime::get_backend_descriptor() const {
   descriptor["fallbackApplied"] = false;
   descriptor["embeddedJsEngineIncluded"] = true;
   descriptor["runtimeContract"] = "jsbradge-jsenv-v1";
+  Dictionary inspector;
+#if defined(JSBRADGE_WITH_V8)
+  inspector["enabled"] = true;
+#else
+  inspector["enabled"] = false;
+#endif
+  inspector["protocol"] = "v8-inspector";
+  inspector["debugHookSchema"] = "jsbradge-v8-inspector-debug-hook-v1";
+  inspector["targetEvidence"] = "native-v8-windows-target-evidence";
+  descriptor["inspector"] = inspector;
+  Dictionary source_map;
+  source_map["enabled"] = true;
+  source_map["locationMapping"] = "x_jsbradgeLineMappings";
+  source_map["runtimeResolution"] = "v8-inspector-generated-to-ts-source";
+  descriptor["sourceMap"] = source_map;
   return descriptor;
 }
 
