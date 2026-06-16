@@ -1,0 +1,167 @@
+﻿# JsBradge 最终商业化对标 Puerts/GodotJS 审计报告
+
+审计日期：2026-06-16
+
+审计对象：`JsBradge` 当前 `main` 分支。
+
+审计证据源代码提交：`3f449f1f8fae37efa9d46c77f342f657dbd6cd40`
+
+说明：本报告新增提交只增加审计文档，不改变产品代码、构建脚本、运行时或门禁逻辑。提交报告后，最终状态以重新执行 `npm.cmd run test:commercial-final-current-state`、`npm.cmd run validate:commercial-final-closure` 和 `npm.cmd run test:puerts-godotjs-final-comparison` 的结果为准。
+
+审计范围：Godot 编辑器、微信、抖音、Windows、Android。iOS/macOS 以及依赖 Apple 目标运行环境的 JavaScriptCore 目标运行证据不纳入本轮最终商业级验证范围。
+
+## 1. 审计结论
+
+在本轮明确排除 iOS/macOS 的范围内，JsBradge 已达到可审阅的商业级闭合状态：Godot 编辑器、微信、抖音、Windows、Android 具备自动门禁、人工验收边界、运行时证据、包体积证据、PAPI 性能基线和 Puerts/GodotJS 对标闭合报告。
+
+当前可以声明：
+
+- 微信、抖音、Godot 编辑器、Windows、Android 当前范围最终商业级闭合可复核。
+- TypeScript 是业务脚本主链路，篮球业务没有在微信或抖音侧重写。
+- 小游戏平台使用宿主 JS VM，渲染由 Godot WebGL direct 持有。
+- 原生平台具备 QuickJS-ng 默认小包路径和 V8 可选高性能路径；V8 Windows/Android 目标证据已闭合。
+- Godot 节点脚本槽位、ScriptLanguage、Inspector exports、编辑器 REPL、热重载、调试诊断和发布包证据已纳入商业门禁。
+- 当前性能报告只证明本项目 native-cpp 与 web-wasm-cpp PAPI 基线，不代表已经超过 Puerts 或 GodotJS。
+
+当前不能声明：
+
+- iOS/macOS 已完成本轮最终商业级验证。
+- JavaScriptCore 已完成 iOS/macOS 目标运行闭合。
+- JsBradge 已在同设备同场景性能 benchmark 中优于 Puerts 或 GodotJS。
+- JsBradge 是 GodotJS 的完整功能克隆；GodotJS 中实验性 Worker、异步模块等能力不属于当前最终商业验收范围。
+
+## 2. 本次复核门禁
+
+本次审计前已重新执行以下核心门禁，并读取生成报告：
+
+| 门禁 | 结果 | 证据 |
+| --- | --- | --- |
+| `npm.cmd run test:commercial-final-current-state` | 通过 | 输出包含“最终商业当前状态门禁通过。” |
+| `npm.cmd run validate:commercial-final-closure` | 通过 | 输出包含“最终商业闭合已就绪。” |
+| `npm.cmd run test:puerts-godotjs-final-comparison` | 通过 | 输出包含“Puerts/GodotJS 最终对比报告回归门禁通过。” |
+
+关键证据文件：
+
+| 证据文件 | 当前结论 |
+| --- | --- |
+| `.generated-checks/commercial-final-acceptance/commercial-final-acceptance-report.json` | `finalFullPlatformCommercialClosed=true`，`finalBlockers=[]`，`finalEvidenceBlockers=[]` |
+| `.generated-checks/commercial-final-acceptance/puerts-godotjs-comparison.json` | `closed=true`，`finalClaimAllowed=true`，`blockers=[]` |
+| `.generated-checks/native-script-language-commercial/native-script-language-commercial-report.json` | `finalScriptLanguageCommercialBaselineClosed=true`，剩余差距为 `ios-macos-jsc-target-evidence` |
+| `.generated-checks/native-v8-target-evidence/native-v8-target-evidence-report.json` | `finalV8TargetEvidenceClosed=true`，Windows/Android 均闭合 |
+| `.generated-checks/native-runtime-backend-implementation/native-runtime-backend-implementation.json` | QuickJS-ng、V8、JavaScriptCore 适配实现均存在 |
+| `.generated-checks/native-runtime-backend-dependencies/native-runtime-backend-dependencies.json` | QuickJS-ng、V8、JavaScriptCore 依赖扫描闭合 |
+| `.generated-checks/native-jsc-target-evidence/native-jsc-target-evidence-report.json` | `finalJscTargetEvidenceClosed=false`，iOS/macOS 延期 |
+| `.generated-checks/native-target-platform-evidence/native-target-platform-evidence-report.json` | `finalNativeTargetEvidenceClosed=false`，iOS/macOS 延期 |
+
+## 3. Puerts 对标结论
+
+Puerts 官方方案的核心是：业务脚本写在 TypeScript/JavaScript 中，通过宿主引擎 API 访问 Unity/Unreal/.NET；原生平台可选 V8/QuickJS/Node.js 等后端，WebGL/小游戏走 Web 环境 JS VM；性能关键路径通过 StaticWrapper 避免反射调用。
+
+JsBradge 当前 Godot 等价实现如下：
+
+| Puerts 商业能力 | Puerts 方案 | JsBradge 当前方案 | 审计结论 |
+| --- | --- | --- | --- |
+| TS 业务主链路 | TS/JS 通过 `ScriptEnv` 调宿主引擎 API | TS 通过 Godot API facade/PAPI 调 Godot 节点、资源、单例和信号 | 当前范围已闭合 |
+| 小游戏平台策略 | WebGL/小游戏脚本运行在 Web 环境 JS VM | 微信走 `wechat-jsvm`，抖音走 `douyin-jsvm`，不打入原生 JS 引擎 | 当前范围已闭合 |
+| 不重写游戏画面 | Unity WebGL 持有画面 | Godot WebGL direct 持有画面 | 当前范围已闭合 |
+| 原生后端选择 | V8、QuickJS、Node.js 等后端按平台选择 | QuickJS-ng 默认小包，V8 可选高性能，JavaScriptCore 作为 Apple 后续路径 | 当前范围已闭合；Node.js 不属于当前目标 |
+| 高性能桥接 | StaticWrapper 生成直接调用路径，减少反射成本 | `NativeGodotPapiDispatcher` 和 `web-wasm-cpp` 进入 C++/WASM PAPI，不以 GDScript 作为商业语义 fallback | 当前范围已闭合；性能只声明本项目基线 |
+| 类型声明/引擎 API 暴露 | Puerts 可生成 d.ts 声明 | Godot API 生成器输出 TypeScript facade，并通过真实 Godot API dump 验证 | 当前范围已闭合 |
+| 发布包 | Unity/Unreal 包、后端包、平台资源处理 | 商业 release package、微信/抖音包、Windows/Android 导出、包体积报告 | 当前范围已闭合 |
+| 调试诊断 | V8 调试、日志和平台诊断 | 编辑器 REPL、热重载、V8 Inspector 目标证据、QuickJS 调试工作台、启动摘要 | 当前范围已闭合 |
+
+与 Puerts 的明确差异：
+
+- Puerts 的 Unity 路径是 TS -> C#/C++ interop；JsBradge 的商业路径是 TS -> Native JS Runtime/宿主 JSVM -> Godot PAPI -> Godot C++/WASM。
+- Puerts 支持 Node.js 后端；JsBradge 当前没有 Node.js 后端。该能力没有纳入本项目当前商业目标，因为 Godot 游戏运行时和小游戏发布不需要 Node API。
+- Puerts 官方性能叙述包含 StaticWrapper/xIl2cpp/WebGL 优化；JsBradge 当前只建立自身 PAPI 性能基线，没有同机 benchmark，因此不能做“快于 Puerts”的声明。
+
+## 4. GodotJS 对标结论
+
+GodotJS 官方定位是给 Godot 4.x 提供 TypeScript/JavaScript 支持，核心能力包括 Godot ScriptLanguage 集成、V8/QuickJS/QuickJS-ng/JavaScriptCore/Browser JS 多后端、编辑器 REPL、热重载和调试支持。其 README 同时说明核心功能已经实现并基本可用，但仍处于测试中。
+
+JsBradge 当前 Godot 等价实现如下：
+
+| GodotJS 能力 | GodotJS 方案 | JsBradge 当前方案 | 审计结论 |
+| --- | --- | --- | --- |
+| ScriptLanguage | JS/TS 可作为 Godot 脚本语言 | `.ts/.js` 可作为 Godot Script 资源挂载到节点脚本槽位 | 当前范围已闭合 |
+| 多 JS 后端 | V8、QuickJS、QuickJS-ng、JavaScriptCore、Browser JS | QuickJS-ng、V8、JavaScriptCore、微信/抖音宿主 JSVM | 当前范围已闭合；JSC 目标证据延期 |
+| 编辑器 REPL | Editor REPL | `test:editor-repl-runtime` 与商业开发工作流覆盖 | 当前范围已闭合 |
+| 热重载 | Hot-reloading | `test:hot-reload-runtime-observed` 覆盖运行时观测 | 当前范围已闭合 |
+| 调试 | V8 Chrome/VSCode、JSC Safari | V8 Inspector 目标证据、QuickJS VM 调试工作台、源码行断点、watch expression 边界 | 当前范围已闭合；不声明全后端一致 |
+| Browser JS | Web/Browser JS 后端 | 微信/抖音小游戏宿主 JSVM | 当前范围已闭合 |
+| Worker/异步模块 | GodotJS README 标为有限或实验支持 | 当前无最终商业验收证据 | 不属于当前最终验收目标 |
+
+与 GodotJS 的明确差异：
+
+- JsBradge 没有把目标定义为 GodotJS 的完整复刻；当前目标是 Puerts-like 商业开发链路，重点是 Godot 编辑器/原生/小游戏统一 TS 业务和跨平台发布。
+- GodotJS 的 Worker threads 与异步模块属于可选扩展能力；本项目当前最终闭合不依赖这些能力。
+- JsBradge 已把微信/抖音小游戏作为一等发布目标纳入当前闭合，而 GodotJS 官方 README 未把微信/抖音小游戏作为它的核心闭合目标。
+
+## 5. 平台矩阵
+
+| 平台 | JS runtime | 渲染/引擎路径 | 业务脚本路径 | 当前状态 |
+| --- | --- | --- | --- | --- |
+| Godot 编辑器 | 内嵌 QuickJS-ng，V8 可选路径有目标证据 | Godot 原生编辑器 | `.ts/.js` ScriptLanguage 挂节点 | 当前范围闭合 |
+| 微信 | 微信宿主 JS VM | Godot WebGL direct | TS bundle + Godot PAPI/WASM | 当前范围闭合 |
+| 抖音 | 抖音宿主 JS VM | Godot WebGL direct | TS bundle + Godot PAPI/WASM | 当前范围闭合 |
+| Windows | QuickJS-ng 默认，V8 可选路径闭合 | Godot Windows 导出 + GDExtension | TS -> native-cpp PAPI | 当前范围闭合 |
+| Android | QuickJS-ng 默认，V8 可选路径闭合 | Godot Android 导出 + GDExtension | TS -> native-cpp PAPI | 当前范围闭合 |
+| iOS | JavaScriptCore 设计与依赖存在 | 目标设备证据缺失 | 待 iOS runner 验证 | 本轮不纳入 |
+| macOS | JavaScriptCore 设计与依赖存在 | 目标机证据缺失 | 待 macOS runner 验证 | 本轮不纳入 |
+
+## 6. Runtime 后端矩阵
+
+| 后端 | 定位 | 当前证据 | 商业判断 |
+| --- | --- | --- | --- |
+| QuickJS-ng | 原生默认小包后端 | 适配实现、依赖、Windows/Android/编辑器商业门禁、soak/stability | 当前范围可商用 |
+| V8 | 原生可选高性能后端 | Puerts backend-v8 `13.6.233.17` 依赖，Windows/Android 目标证据闭合，TS dispatch/PAPI dispatch smoke 通过 | 当前范围可作为可选后端复核 |
+| JavaScriptCore | Apple 平台后续后端 | 适配实现与依赖规则存在，iOS/macOS 目标证据缺失 | 本轮不声明可商用闭合 |
+| 微信宿主 JSVM | 微信小游戏后端 | manifest、包结构、运行时日志、PAPI smoke | 当前范围可商用 |
+| 抖音宿主 JSVM | 抖音小游戏后端 | manifest、包结构、运行时证据、PAPI smoke | 当前范围可商用 |
+
+## 7. 性能与包体积边界
+
+当前性能报告是本项目基线，不是与 Puerts/GodotJS 的同机同场景对比：
+
+| 报告 | 关键结果 | 边界 |
+| --- | --- | --- |
+| `.generated-checks/native-papi-performance/native-papi-performance-report.json` | Windows headless，QuickJS-ng，`dispatcherBackend=native-cpp`，`dispatchCount=2000`，`avgDispatchMs=0.697`，`peakMemory=148131` | 只证明本项目 native-cpp PAPI 基线 |
+| `.generated-checks/web-wasm-papi-performance/web-wasm-papi-performance-report.json` | 微信 `wechat-jsvm`，抖音 `douyin-jsvm`，`dispatcherBackend=web-wasm-cpp`，两端均有 elapsedMs instrumentation | 只证明小游戏包 PAPI 热路径与 instrumentation |
+| `.generated-checks/commercial-package-size/commercial-package-size-report.json` | Android QuickJS APK `33904552` bytes；Android V8 APK `55921970` bytes；QuickJS runtime so `2400496` bytes；V8 runtime so `24411728` bytes | 证明小包/高性能双路线，不证明性能优劣 |
+
+包体积策略：
+
+- QuickJS-ng 是默认小包路线。
+- V8 是可选高性能路线，包体积明显更大。
+- JavaScriptCore 计划利用 Apple 系统 framework，但目标运行证据延期。
+- 小游戏平台不打入 QuickJS/V8/JSC 原生 runtime。
+
+## 8. 商业风险与延期项
+
+| 风险/延期项 | 当前处理 | 是否阻断本轮 |
+| --- | --- | --- |
+| iOS/macOS 目标机证据缺失 | 已明确延期，后续有设备或 runner 后闭合 | 不阻断 |
+| JavaScriptCore 目标运行证据缺失 | 实现和依赖已存在，但不声明可商用闭合 | 不阻断 |
+| Puerts/GodotJS 同机性能 benchmark 未做 | 当前只声明 JsBradge 自身基线 | 不阻断，但不能做性能优越声明 |
+| Node.js 后端缺失 | 不属于当前 Godot 商业目标 | 不阻断 |
+| Worker/异步模块未纳入验收 | GodotJS 可选/实验能力，不属于当前目标 | 不阻断 |
+| Android V8 使用模拟器证据 | 当前用户接受 MuMu/x86_64 模拟器，只要 `abiList` 包含 `arm64-v8a` 且目标 APK/runtime artifact 匹配 | 不阻断 |
+
+## 9. 最终审阅建议
+
+建议用户按以下口径审阅：
+
+1. 以 `docs/project/current-commercial-acceptance-manual.md` 的 13 项人工验收记录作为人工侧依据。
+2. 以 `.generated-checks/commercial-final-acceptance/commercial-final-acceptance-report.json` 和 `.generated-checks/commercial-final-acceptance/puerts-godotjs-comparison.json` 作为最终闭合机器依据。
+3. 以 `.generated-checks/native-v8-target-evidence/native-v8-target-evidence-report.json` 作为 V8 Windows/Android 可选后端依据。
+4. 审阅报告时只接受“当前范围闭合”声明，不接受“iOS/macOS/JSC 全平台闭合”声明。
+5. 若后续要扩大目标到 GodotJS Worker/异步模块、Puerts Node.js 后端或同机性能对比，应新增独立商业需求和验收门禁，不混入本轮最终闭合。
+
+## 10. 外部参考
+
+- Puerts 官方仓库 README：`https://github.com/Tencent/puerts`
+- Puerts StaticWrapper 文档：`https://github.com/Tencent/puerts/blob/master/doc/unity/en/wrapper/wrapper.md`
+- Puerts Unity 性能文档：`https://puerts.github.io/docs/puerts/unity/performance/`
+- GodotJS 官方仓库 README：`https://github.com/godotjs/GodotJS`
+- GodotJS 文档入口：`https://godotjs.github.io/documentation/getting-started/`
