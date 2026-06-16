@@ -67,7 +67,6 @@ assert.equal(
   "TS -> C++ ScriptLanguage/ScriptInstance -> Native JS Runtime -> Native Godot PAPI Dispatcher -> Godot",
 );
 assert.deepEqual(report.remainingGaps, [
-  "godotjs-editor-repl-runtime",
   "godotjs-hot-reload-runtime-observed",
   "godotjs-v8-inspector-debugger-target-evidence",
   "android-v8-target-evidence",
@@ -124,7 +123,7 @@ assertCapability(report, "editorToolingBaseline", {
 assert.equal(report.godotJsParity.scriptLanguageIntegration, "baseline-closed");
 assert.equal(report.godotJsParity.nodeScriptSlot, "baseline-closed");
 assert.equal(report.godotJsParity.editorTemplateAndDiagnostics, "baseline-closed");
-assert.equal(report.godotJsParity.editorReplRuntime, "not-closed");
+assert.equal(report.godotJsParity.editorReplRuntime, "closed");
 assert.equal(report.godotJsParity.hotReloadRuntimeObserved, "not-closed");
 assert.equal(report.godotJsParity.v8InspectorDebuggerTargetEvidence, "not-closed");
 assert.equal(report.godotJsParity.multiBackendTargetEvidence, "partial-target-evidence-open");

@@ -28,6 +28,8 @@ var _raw_snapshot_output: TextEdit
 var _last_snapshot: Dictionary = {}
 var _last_open_source_request: Dictionary = {}
 var _last_watch_expression_result: Dictionary = {}
+var _last_repl_result: Dictionary = {}
+var _repl_history: Array[String] = []
 var _debug_profile_store_path := "user://jsbradge-debugger-profiles.json"
 var _editor_plugin: EditorPlugin
 
@@ -240,6 +242,11 @@ func _build_ui() -> void:
 	evaluate_button.pressed.connect(_on_evaluate_expression_pressed)
 	controls_row.add_child(evaluate_button)
 
+	var repl_button := Button.new()
+	repl_button.text = "执行 REPL"
+	repl_button.pressed.connect(_on_repl_execute_pressed)
+	controls_row.add_child(repl_button)
+
 	var lists_row := HBoxContainer.new()
 	lists_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	add_child(lists_row)
@@ -423,6 +430,10 @@ func _on_inspect_pressed() -> void:
 
 func _on_evaluate_expression_pressed() -> void:
 	_evaluate_selected_expression()
+
+
+func _on_repl_execute_pressed() -> void:
+	_execute_editor_repl()
 
 
 func _on_apply_source_line_pressed() -> void:
@@ -672,6 +683,47 @@ func _evaluate_selected_expression() -> void:
 	_write_status("evaluate_debug_expression: %s" % String(result.get("errorCode", "ok")))
 
 
+func _execute_editor_repl() -> Dictionary:
+	var runtime := _find_runtime()
+	if runtime == null:
+		var missing_runtime := {"ok": false, "error": "runtime_not_found", "debugProtocolFeature": "editor-repl-runtime-readonly-evaluate"}
+		_last_repl_result = missing_runtime.duplicate(true)
+		_write_json("editor_repl_runtime", missing_runtime)
+		return missing_runtime
+	var record := _selected_script_record()
+	if record.is_empty():
+		var missing_record := {"ok": false, "error": "ts_instance_not_selected", "debugProtocolFeature": "editor-repl-runtime-readonly-evaluate"}
+		_last_repl_result = missing_record.duplicate(true)
+		_write_json("editor_repl_runtime", missing_record)
+		return missing_record
+	var watch_expressions := _build_watch_expressions()
+	var results: Array = []
+	for expression in watch_expressions:
+		var expression_text := String(expression)
+		_repl_history.push_back(expression_text)
+		results.push_back(runtime.call("evaluate_debug_expression", {
+			"handle": String(record.get("handle", "")),
+			"className": String(record.get("className", "")),
+			"sourcePath": String(record.get("sourcePath", "")),
+			"nodePath": String(record.get("nodePath", "")),
+			"expression": expression_text
+		}))
+	var result := {
+		"ok": true,
+		"debugProtocolFeature": "editor-repl-runtime-readonly-evaluate",
+		"runtimeMethod": "evaluate_debug_expression",
+		"sideEffectsAllowed": false,
+		"watchExpressions": watch_expressions,
+		"results": results,
+		"historySize": _repl_history.size()
+	}
+	_last_repl_result = result.duplicate(true)
+	_last_watch_expression_result = result.duplicate(true)
+	_variables_output.text = _json(result)
+	_write_status("editor_repl_runtime: %s" % String(result.get("debugProtocolFeature", "")))
+	return result
+
+
 func _build_watch_expressions() -> Array:
 	var expressions: Array = []
 	for raw_expression in _expression_edit.text.split(";", false):
@@ -786,6 +838,14 @@ func _build_debug_protocol_snapshot() -> Dictionary:
 	snapshot["watchExpressions"] = _build_watch_expressions()
 	snapshot["watchResults"] = _last_watch_expression_result.duplicate(true)
 	snapshot["panelProtocolFeature"] = "editor-panel-watch-expression-snapshot"
+	snapshot["editorReplRuntime"] = {
+		"schemaVersion": "jsbradge-editor-repl-runtime-v1",
+		"debugProtocolFeature": "editor-repl-runtime-readonly-evaluate",
+		"runtimeMethod": "evaluate_debug_expression",
+		"sideEffectsAllowed": false,
+		"lastResult": _last_repl_result.duplicate(true),
+		"history": _repl_history.duplicate()
+	}
 	return snapshot
 
 

@@ -52,6 +52,9 @@ func _init() -> void:
 		"_on_resume_pressed",
 		"_on_step_pressed",
 		"_on_inspect_pressed"
+		,
+		"_on_repl_execute_pressed",
+		"_execute_editor_repl"
 	]
 	for method in required_methods:
 		if not panel.has_method(method):
@@ -170,6 +173,19 @@ func _init() -> void:
 	var protocol_watch_results: Dictionary = protocol_snapshot.get("watchResults", {})
 	if protocol_watch_results.get("debugProtocolFeature", "") != "watch-expression-batch-readonly-evaluate":
 		printerr("editor_debugger_panel_protocol_watch_results_feature_invalid:%s" % JSON.stringify(protocol_snapshot))
+		quit(1)
+		return
+	var editor_repl_runtime: Dictionary = protocol_snapshot.get("editorReplRuntime", {})
+	if editor_repl_runtime.get("debugProtocolFeature", "") != "editor-repl-runtime-readonly-evaluate":
+		printerr("editor_debugger_panel_repl_runtime_feature_invalid:%s" % JSON.stringify(protocol_snapshot))
+		quit(1)
+		return
+	if editor_repl_runtime.get("runtimeMethod", "") != "evaluate_debug_expression":
+		printerr("editor_debugger_panel_repl_runtime_method_invalid:%s" % JSON.stringify(protocol_snapshot))
+		quit(1)
+		return
+	if bool(editor_repl_runtime.get("sideEffectsAllowed", true)):
+		printerr("editor_debugger_panel_repl_runtime_side_effects_invalid:%s" % JSON.stringify(protocol_snapshot))
 		quit(1)
 		return
 	if Array(protocol_watch_results.get("results", [])).size() != 2:

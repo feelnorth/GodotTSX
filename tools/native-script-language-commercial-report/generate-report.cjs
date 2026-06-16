@@ -36,6 +36,7 @@ if (checkMode) {
 
 function createReport(options = {}) {
   const source = readSources();
+  const editorReplRuntimeClosed = isEditorReplRuntimeClosed(source);
   const scriptLanguageRegistrationSource = `${source.registerTypes}\n${source.scriptLanguage}`;
   const scriptResourceSource = `${source.scriptHeader}\n${source.script}`;
   const scriptResourceLoaderSource = `${source.loaderHeader}\n${source.loader}`;
@@ -150,7 +151,7 @@ function createReport(options = {}) {
       scriptLanguageIntegration: "baseline-closed",
       nodeScriptSlot: "baseline-closed",
       editorTemplateAndDiagnostics: "baseline-closed",
-      editorReplRuntime: "not-closed",
+      editorReplRuntime: editorReplRuntimeClosed ? "closed" : "not-closed",
       hotReloadRuntimeObserved: "not-closed",
       v8InspectorDebuggerTargetEvidence: "not-closed",
       multiBackendTargetEvidence: "partial-target-evidence-open",
@@ -162,7 +163,7 @@ function createReport(options = {}) {
       "godotjs-v8-inspector-debugger-target-evidence",
       "android-v8-target-evidence",
       "ios-macos-jsc-target-evidence",
-    ],
+    ].filter(gap => !(gap === "godotjs-editor-repl-runtime" && editorReplRuntimeClosed)),
   };
 }
 
@@ -188,9 +189,32 @@ function readSources() {
     loaderHeader: read("native/jsbradge_runtime/godot/jsbradge_script_resource_loader.h"),
     loader: read("native/jsbradge_runtime/godot/jsbradge_script_resource_loader.cpp"),
     nativePapiDispatcher: read("native/jsbradge_runtime/core/native_godot_papi_dispatcher.cpp"),
+    runtimeHeader: read("native/jsbradge_runtime/core/jsbradge_runtime.h"),
+    runtime: read("native/jsbradge_runtime/core/jsbradge_runtime.cpp"),
+    debuggerPanel: read("godot-js-bridge-demo/addons/jsbradge_editor/jsbradge_debugger_panel.gd"),
     nativePapiValidation: read("godot-js-bridge-demo/tests/headless_native_godot_papi_dispatcher_validation.gd"),
     nativeSlotValidation: read("godot-js-bridge-demo/tests/headless_native_ts_script_slot_validation.gd"),
   };
+}
+
+function isEditorReplRuntimeClosed(source) {
+  const scripts = readPackageJson().scripts;
+  return hasAll(source.debuggerPanel, [
+    "_on_repl_execute_pressed",
+    "_execute_editor_repl",
+    "editor-repl-runtime-readonly-evaluate",
+    "jsbradge-editor-repl-runtime-v1",
+    "evaluate_debug_expression",
+    "sideEffectsAllowed",
+  ]) &&
+    hasAll(source.runtime, [
+      "Dictionary JsBradgeRuntime::evaluate_debug_expression",
+      "readOnly",
+      "sideEffectsAllowed",
+    ]) &&
+    hasAll(source.runtimeHeader, ["Dictionary evaluate_debug_expression"]) &&
+    Boolean(scripts["test:editor-repl-runtime"]) &&
+    Boolean(scripts["test:godot-ts-debugger-editor-panel"]);
 }
 
 function renderMarkdown(model) {
