@@ -137,6 +137,7 @@ assert.deepEqual(
   [
     "npm run collect:native-v8-windows-target-evidence",
     "npm run collect:native-v8-android-device-evidence",
+    "npm run import:native-v8-android-device-evidence",
     "npm run collect:native-v8-target-evidence",
     "npm run validate:native-v8-target-evidence-closed",
     "npm run validate:commercial-final-evidence-package",
@@ -162,6 +163,7 @@ const requiredFiles = [
   "android-v8-target-evidence-runner.md",
   "android-v8-target-evidence-runner.ps1",
   "android-v8-target-evidence-runner.env.example.ps1",
+  "device.example.json",
   "commercial-final-evidence-runbook.md",
   "final-commercial-goal.md",
   "commercial-final-acceptance-report.json",
@@ -189,6 +191,10 @@ assert.match(readme, /ro\.dalvik\.vm\.native\.bridge 为空/);
 assert.match(readme, /dispatcherBackend=native-cpp/);
 assert.match(readme, /PAPI dispatch smoke/);
 assert.match(readme, /papi\.node\.get/);
+assert.match(readme, /npm run import:native-v8-android-device-evidence/);
+assert.match(readme, /device\.json/);
+assert.match(readme, /android-v8-startup\.log/);
+assert.match(readme, /nativeBridge 必须为空/);
 assert.match(readme, /x86_64/);
 assert.match(readme, /libnb\.so/);
 assert.match(readme, /android-v8-target-evidence-runner\.ps1 -PreflightOnly/);

@@ -98,6 +98,7 @@ function createManifest(finalReport, currentHead, generatedAt) {
     targetExecutionCommands: [
       "npm run collect:native-v8-windows-target-evidence",
       "npm run collect:native-v8-android-device-evidence",
+      "npm run import:native-v8-android-device-evidence",
       "npm run collect:native-v8-target-evidence",
       "npm run validate:native-v8-target-evidence-closed",
       "npm run validate:commercial-final-evidence-package",
@@ -203,13 +204,38 @@ function createOutputs(manifest) {
     assertSourceFile(file.source);
   }
 
-  const fileEntries = sourceFiles.map(file => ({
+  const generatedFiles = [
+    {
+      path: "device.example.json",
+      content: `${JSON.stringify({
+        serial: "manual-arm64-device",
+        primaryAbi: "arm64-v8a",
+        abiList: "arm64-v8a,armeabi-v7a",
+        nativeBridge: "",
+        model: "device-model",
+        androidVersion: "android-version",
+      }, null, 2)}\n`,
+    },
+  ];
+
+  const sourceFileEntries = sourceFiles.map(file => ({
     path: file.path,
     source: relative(file.source),
     sha256: sha256(file.source),
     sizeBytes: fs.statSync(file.source).size,
     mode: "644",
   }));
+  const generatedFileEntries = generatedFiles.map(file => ({
+    path: file.path,
+    sha256: sha256Text(file.content),
+    sizeBytes: Buffer.byteLength(file.content, "utf8"),
+    mode: "644",
+  }));
+  const fileEntries = [
+    ...sourceFileEntries.slice(0, 4),
+    ...generatedFileEntries,
+    ...sourceFileEntries.slice(4),
+  ];
   const completedManifest = {
     ...manifest,
     files: fileEntries.map(({ source, ...entry }) => entry),
@@ -219,6 +245,7 @@ function createOutputs(manifest) {
     manifest: completedManifest,
     readme,
     files: sourceFiles,
+    generatedFiles,
     manifestJson: `${JSON.stringify(completedManifest, null, 2)}\n`,
     readmeMarkdown: withUtf8Bom(readme),
   };
@@ -229,6 +256,11 @@ function writeTransfer(outputs) {
     const target = path.join(outputDir, file.path);
     fs.mkdirSync(path.dirname(target), { recursive: true });
     fs.copyFileSync(file.source, target);
+  }
+  for (const file of outputs.generatedFiles) {
+    const target = path.join(outputDir, file.path);
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.writeFileSync(target, file.content, "utf8");
   }
   fs.writeFileSync(manifestPath, outputs.manifestJson, "utf8");
   fs.writeFileSync(readmePath, outputs.readmeMarkdown, "utf8");
@@ -245,6 +277,10 @@ function assertTransferFresh(outputs) {
     if (sha256(target) !== sha256(file.source)) {
       throw new Error(`Android V8 目标证据交接包文件不是最新：${file.path}`);
     }
+  }
+  for (const file of outputs.generatedFiles) {
+    const target = path.join(outputDir, file.path);
+    assertFileContent(target, file.content, `Android V8 目标证据交接包文件不是最新：${file.path}`);
   }
 }
 
@@ -267,7 +303,18 @@ function renderReadme(manifest) {
     "",
     "- `ro.product.cpu.abi=arm64-v8a`",
     "- `ro.dalvik.vm.native.bridge 为空`",
+    "- 离线导入时 `device.json` 中 `nativeBridge 必须为空`。",
     "- `x86_64` 模拟器或 `nativeBridge=libnb.so` 不能作为 Android V8 商业目标证据。",
+    "",
+    "## 无 adb 离线导入路线",
+    "",
+    "- 适用场景：真实 Android arm64-v8a 设备已经人工运行 V8 APK，但当前 Windows 工作区没有 adb 连接。",
+    "- 必须带回 `device.json` 和 `android-v8-startup.log`，并确认 `device.json` 中 `primaryAbi=arm64-v8a`、`nativeBridge 必须为空`。",
+    "- `device.example.json` 是字段模板，不能替代真实设备信息。",
+    "- 导入命令：",
+    "  - `npm run import:native-v8-android-device-evidence -- --device-info .generated-checks/native-v8-target-evidence/manual/device.json --startup-log .generated-checks/native-v8-target-evidence/manual/android-v8-startup.log`",
+    "  - `npm run validate:native-v8-target-evidence`",
+    "  - `npm run validate:native-v8-target-evidence-closed`",
     "",
     "## 仍需闭合的 Android 证据组",
     "",
@@ -308,6 +355,7 @@ function renderReadme(manifest) {
     "",
     "- 必须在能访问真实 Android arm64-v8a 设备的 Windows/Android 构建环境执行 runner。",
     "- `android-v8-target-evidence-runner.env.example.ps1` 只提供环境变量模板，不能替代真实设备、真实 APK、真实 V8 runtime artifact 或真实启动日志。",
+    "- 无 adb 离线导入只能导入真实设备的 `device.json` 与 `android-v8-startup.log`，不能使用示例 JSON、模拟器属性或手写 smoke 日志替代。",
     "- `native-v8-target-evidence` 必须证明 `runtimeBackend=v8`、`runtimeKind=embedded-js`、`dispatcherBackend=native-cpp`、TS dispatch smoke、PAPI dispatch smoke、`papi.node.get` 和 APK/runtime artifact 匹配。",
     "- 只有 `npm run validate:commercial-final-closure` 在 Android V8 证据回填后通过，才允许通知最终验收。",
     "",
@@ -371,6 +419,10 @@ function readJson(filePath) {
 
 function sha256(filePath) {
   return crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
+}
+
+function sha256Text(content) {
+  return crypto.createHash("sha256").update(Buffer.from(content, "utf8")).digest("hex");
 }
 
 function gitHead() {
