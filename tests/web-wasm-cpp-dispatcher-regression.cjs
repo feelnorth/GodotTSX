@@ -4,6 +4,9 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const {
+  auditSideModuleAbi,
+} = require("../tools/web-wasm-side-module-abi/audit-side-module-abi.cjs");
 
 const root = path.resolve(__dirname, "..");
 
@@ -23,6 +26,34 @@ assert.match(
 const outputPaths = read("native/jsbradge_runtime/build/scons/output_paths.py");
 assert.match(outputPaths, /platform_name\) == "web"/, "SCons output paths 必须包含明确的 Web 目标。");
 assert.match(outputPaths, /bin", "web"/, "Web runtime 输出必须位于 addons/jsbradge_runtime/bin/web。");
+
+const sconstruct = read("native/jsbradge_runtime/SConstruct");
+assert.match(sconstruct, /requested_platform\s*=\s*str\(ARGUMENTS\.get\("platform", "windows"\)\)/);
+assert.match(sconstruct, /requested_platform\s*==\s*"web"[\s\S]*ARGUMENTS\["threads"\]\s*=\s*"no"/);
+assert.match(sconstruct, /replace_flags\(env, flag_key, \["-sSIDE_MODULE=1"\], \["-sSIDE_MODULE=2"\]\)/);
+assert.match(sconstruct, /jsbradge_runtime_library_init/, "Web side module 构建必须显式导出 GDExtension 入口。");
+assert.match(sconstruct, /-sSUPPORT_LONGJMP='emscripten'/);
+assert.match(sconstruct, /canonicalize-side-module-wasm\.cjs/);
+
+const webRuntimeWasmPath = "godot-js-bridge-demo/addons/jsbradge_runtime/bin/web/release/jsbradge_runtime.wasm";
+const webRuntimeWasm = fs.readFileSync(path.join(root, webRuntimeWasmPath));
+const webRuntimeAbi = auditSideModuleAbi(webRuntimeWasm, webRuntimeWasmPath);
+assert.ok(
+  webRuntimeAbi.exports.includes("jsbradge_runtime_library_init"),
+  "Web runtime wasm 必须导出 jsbradge_runtime_library_init，否则 Godot 无法加载 JsBradgeRuntime GDExtension。",
+);
+const webRuntimeStrings = webRuntimeWasm.toString("latin1");
+for (const token of ["JsBradgeRuntime", "prepare_papi_dispatcher", "dispatch_api_call"]) {
+  assert.ok(
+    webRuntimeStrings.includes(token),
+    `Web runtime wasm 必须包含 ${token} 注册/调度证据，避免入口空壳或类注册代码被裁剪。`,
+  );
+}
+
+const canonicalizeTool = read("tools/web-wasm-side-module-abi/canonicalize-side-module-wasm.cjs");
+assert.match(canonicalizeTool, /wasm-dis/);
+assert.match(canonicalizeTool, /wasm-as/);
+assert.match(canonicalizeTool, /--enable-bulk-memory/);
 
 const runtimeHeader = read("native/jsbradge_runtime/core/jsbradge_runtime.h");
 const runtimeSource = read("native/jsbradge_runtime/core/jsbradge_runtime.cpp");

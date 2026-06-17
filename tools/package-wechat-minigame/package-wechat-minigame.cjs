@@ -4,7 +4,12 @@ const crypto = require("crypto");
 const path = require("path");
 const vm = require("vm");
 const zlib = require("zlib");
-const { patchGodotRuntimeJs } = require("../godot-web-minigame-template/godot-web-minigame-template.cjs");
+const {
+  EXPECTED_GODOT_VERSION,
+  listGodotWebMiniGamePatchRegistry,
+  patchGodotRuntimeJs,
+} = require("../godot-web-minigame-template/godot-web-minigame-template.cjs");
+const { auditSideModuleAbi } = require("../web-wasm-side-module-abi/audit-side-module-abi.cjs");
 const { buildMiniGameJsResources } = require("../build-minigame-js-resources/build-minigame-js-resources.cjs");
 const { installGodotScriptSlotResources } = require("../collect-godot-script-slot-resources/collect-godot-script-slot-resources.cjs");
 const {
@@ -36,6 +41,7 @@ const miniGameProjectName = "jsbradge-commercial-game";
 const remoteAssetExtensions = new Set([".pck"]);
 const defaultInlineRemoteAssetMaxBytes = 64 * 1024;
 const webExportMetadataFile = "jsbradge.web-export.json";
+const baselineGodotWasmFunctionWrapperSignatures = Object.freeze(["ppp"]);
 const miniGameProfiles = {
   basketball: {
     name: "basketball",
@@ -110,6 +116,7 @@ function main() {
   const remoteAssetMap = createRemoteAssetMap(assets);
   const embeddedAssetMap = createEmbeddedAssetMap(assets);
   const compressedWasmMap = createCompressedWasmMap(assets);
+  const wasmFunctionWrapperMap = createWasmFunctionWrapperMap(assets);
   writeText(
     path.join(outputDir, "game.js"),
     createGameJs(
@@ -117,6 +124,7 @@ function main() {
       remoteAssetMap,
       embeddedAssetMap,
       compressedWasmMap,
+      wasmFunctionWrapperMap,
       runtimeLogEndpoint,
       runtimeLogSession,
       runtimeRenderStrategy,
@@ -318,6 +326,7 @@ function createWechatPackagedGodotTarget(normalized, packaging) {
 
 function createGodotWebAssets(remoteAssetBaseUrl) {
   const assets = [];
+  const wasmFunctionWrapperSignatures = new Set(baselineGodotWasmFunctionWrapperSignatures);
   for (const filePath of walkFiles(webBuildDir)) {
     const relative = path.relative(webBuildDir, filePath);
     const normalized = relative.replace(/\\/g, "/");
@@ -342,7 +351,11 @@ function createGodotWebAssets(remoteAssetBaseUrl) {
       assertInside(target, path.join(outputDir, "godot"));
       fs.mkdirSync(path.dirname(target), { recursive: true });
       if (normalized === "index.js") {
-        writeText(target, patchGodotRuntimeJs(fs.readFileSync(filePath, "utf8")));
+        const patchedRuntimeSource = patchGodotRuntimeJs(fs.readFileSync(filePath, "utf8"));
+        writeText(target, patchedRuntimeSource);
+        for (const signature of collectGodotRuntimeWasmFunctionSignatures(patchedRuntimeSource)) {
+          wasmFunctionWrapperSignatures.add(signature);
+        }
       } else if (/\.wasm$/i.test(normalized) && shouldCompressLocalWasm(normalized, remoteAssetBaseUrl)) {
         fs.copyFileSync(filePath, target);
         const compressedTarget = `${target}.br`;
@@ -369,7 +382,126 @@ function createGodotWebAssets(remoteAssetBaseUrl) {
     asset.cacheKey = createAssetCacheKey(asset.target, asset.sha256);
     assets.push(asset);
   }
+  assets.push(...createGodotWasmFunctionWrapperAssets(wasmFunctionWrapperSignatures));
   return assets.sort((a, b) => a.target.localeCompare(b.target));
+}
+
+function createGodotWasmFunctionWrapperAssets(signatures) {
+  const assets = [];
+  for (const signature of Array.from(signatures).sort()) {
+    const bytes = createWasmFunctionWrapperBytes(signature);
+    const target = `godot/jsbradge-wasm-function-wrappers/jsfunc-${sanitizeWasmFunctionSignature(signature)}.wasm`;
+    const targetPath = path.join(outputDir, target);
+    fs.mkdirSync(path.dirname(targetPath), { recursive: true });
+    fs.writeFileSync(targetPath, bytes);
+    const digest = sha256Buffer(bytes);
+    assets.push({
+      source: `generated:wasm-function-wrapper:${signature}`,
+      target,
+      size: bytes.length,
+      packaging: "local",
+      sha256: digest,
+      contentType: "application/wasm",
+      cacheKey: createAssetCacheKey(target, digest),
+      generatedFrom: "emscripten-convertJsFunctionToWasm",
+      signature,
+    });
+  }
+  return assets;
+}
+
+function createWasmFunctionWrapperMap(assets) {
+  const wrappers = {};
+  for (const asset of assets) {
+    if (asset.generatedFrom === "emscripten-convertJsFunctionToWasm" && asset.signature) {
+      wrappers[asset.signature] = asset.target;
+    }
+  }
+  return wrappers;
+}
+
+function collectGodotRuntimeWasmFunctionSignatures(source) {
+  const signatures = new Set();
+  for (const pattern of [
+    /\.sig\s*=\s*"([vifdjpe]+)"/g,
+    /\.sig\s*=\s*'([vifdjpe]+)'/g,
+    /addFunction\([^)\n]+,\s*"([vifdjpe]+)"\)/g,
+    /addFunction\([^)\n]+,\s*'([vifdjpe]+)'\)/g,
+  ]) {
+    let match;
+    while ((match = pattern.exec(source))) {
+      if (isValidWasmFunctionSignature(match[1])) {
+        signatures.add(match[1]);
+      }
+    }
+  }
+  return new Set(Array.from(signatures).sort());
+}
+
+function isValidWasmFunctionSignature(signature) {
+  const value = String(signature || "");
+  return /^[vifdjpe][ifdjpe]*$/.test(value);
+}
+
+function createWasmFunctionWrapperBytes(signature) {
+  const sig = String(signature || "");
+  if (!sig) {
+    throw new Error("Missing wasm function wrapper signature.");
+  }
+  return Uint8Array.from([
+    0, 97, 115, 109,
+    1, 0, 0, 0,
+    1,
+    ...uleb128EncodeWithLen([
+      1,
+      96,
+      ...generateWasmTypePack(sig.slice(1)),
+      ...generateWasmTypePack(sig[0] === "v" ? "" : sig[0]),
+    ]),
+    2, 7,
+    1,
+    1, 101,
+    1, 102,
+    0, 0,
+    7, 5,
+    1,
+    1, 102,
+    0, 0,
+  ]);
+}
+
+function uleb128EncodeWithLen(values) {
+  const length = values.length;
+  if (length >= 16384) {
+    throw new Error(`Wasm function wrapper type section is too large: ${length}`);
+  }
+  return [length % 128 | 128, length >> 7, ...values];
+}
+
+function generateWasmTypePack(types) {
+  return uleb128EncodeWithLen(Array.from(String(types || ""), type => {
+    const code = wasmTypeCode(type);
+    if (!code) {
+      throw new Error(`Invalid wasm function wrapper signature char: ${type}`);
+    }
+    return code;
+  }));
+}
+
+function wasmTypeCode(type) {
+  return {
+    i: 127,
+    p: 127,
+    j: 126,
+    f: 125,
+    d: 124,
+    e: 111,
+  }[type];
+}
+
+function sanitizeWasmFunctionSignature(signature) {
+  const value = String(signature || "unknown").replace(/[^A-Za-z0-9_.$-]/g, "_");
+  return value || "unknown";
 }
 
 function resolveGodotMainPack(assets) {
@@ -436,6 +568,7 @@ function createGameJs(
   remoteAssetMap,
   embeddedAssetMap,
   compressedWasmMap,
+  wasmFunctionWrapperMap,
   runtimeLogEndpoint,
   runtimeLogSession,
   renderStrategy,
@@ -446,6 +579,7 @@ function createGameJs(
   const remoteAssetMapJson = JSON.stringify(remoteAssetMap, null, 2).replace(/\n/g, "\n    ");
   const embeddedAssetMapJson = JSON.stringify(embeddedAssetMap, null, 2).replace(/\n/g, "\n    ");
   const compressedWasmMapJson = JSON.stringify(compressedWasmMap, null, 2).replace(/\n/g, "\n    ");
+  const wasmFunctionWrapperMapJson = JSON.stringify(wasmFunctionWrapperMap, null, 2).replace(/\n/g, "\n    ");
   const runtimeLogEndpointJson = JSON.stringify(runtimeLogEndpoint);
   const runtimeLogSessionJson = JSON.stringify(runtimeLogSession);
   const wasmInstantiateModeJson = JSON.stringify((process.env.WECHAT_MINIGAME_WASM_INSTANTIATE_MODE || "path").trim().toLowerCase());
@@ -460,6 +594,7 @@ function createGameJs(
   root.__jsbradgeRemoteGodotAssets = ${remoteAssetMapJson};
   root.__jsbradgeEmbeddedGodotAssets = ${embeddedAssetMapJson};
   root.__jsbradgeCompressedGodotWasmAssets = ${compressedWasmMapJson};
+  root.__jsbradgeGodotWasmFunctionWrappers = ${wasmFunctionWrapperMapJson};
   root.__jsbradgeRuntimeLogEndpoint = ${runtimeLogEndpointJson};
   root.__jsbradgeRuntimeLogSession = ${runtimeLogSessionJson};
   root.__jsbradgeWasmInstantiateMode = ${wasmInstantiateModeJson};
@@ -1066,6 +1201,11 @@ function createBasketballPapiSmokeSource() {
             other: { __godotType: "ObjectRef", handle: "prescore_trigger", className: "Area3D" }
           }
         }).then(function returnBallHandle() {
+          recordRuntimeLog("info", "basketball-ts-prescore", {
+            profile: "basketball",
+            source: "puerts-ts-behaviour",
+            ballHandle: ballHandle
+          });
           return ballHandle;
         });
       })
@@ -1077,6 +1217,11 @@ function createBasketballPapiSmokeSource() {
             other: { __godotType: "ObjectRef", handle: "scored_trigger", className: "Area3D" }
           }
         }).then(function returnBallHandle() {
+          recordRuntimeLog("info", "basketball-ts-score", {
+            profile: "basketball",
+            source: "puerts-ts-behaviour",
+            ballHandle: ballHandle
+          });
           return ballHandle;
         });
       })
@@ -1270,7 +1415,10 @@ function createLocalGodotRuntimeIncludes(assets) {
     "godot/index.side.wasm.br",
   ]);
   return assets
-    .filter(asset => asset.packaging === "local" && requiredTargets.has(asset.target))
+    .filter(asset =>
+      asset.packaging === "local" &&
+      (requiredTargets.has(asset.target) || asset.target.startsWith("godot/jsbradge-wasm-function-wrappers/"))
+    )
     .map(asset => ({ type: "file", value: asset.target }));
 }
 
@@ -1337,6 +1485,7 @@ function createPackageManifest(
     renderStrategy,
   });
   validateCommercialManifest(commercialManifest);
+  const godotWebRuntime = createGodotWebRuntimeManifest(assets);
   return {
     generatedBy: "JsBradge package-wechat-minigame",
     generatedAt: new Date().toISOString(),
@@ -1350,6 +1499,7 @@ function createPackageManifest(
     scriptBusinessOwner,
     tsBundle,
     commercialManifest,
+    godotWebRuntime,
     wechat: {
       appid: miniGameAppId,
       appidSource: miniGameAppId === defaultMiniGameAppId ? "default-placeholder" : "WECHAT_MINIGAME_APPID",
@@ -1367,6 +1517,49 @@ function createPackageManifest(
       local: assets.filter(asset => asset.packaging === "local").length,
     },
     assets: assets.map(createManifestAsset),
+  };
+}
+
+function createGodotWebRuntimeManifest(assets) {
+  const sideModuleTargets = ["godot/index.side.wasm", "godot/jsbradge_runtime.wasm"];
+  const modules = [];
+  for (const target of sideModuleTargets) {
+    const asset = assets.find(item => item.target === target);
+    if (!asset) {
+      continue;
+    }
+    const sourcePath = asset.packaging === "remote"
+      ? path.join(webBuildDir, asset.source)
+      : path.join(outputDir, target);
+    if (!fs.existsSync(sourcePath)) {
+      continue;
+    }
+    modules.push(auditSideModuleAbi(fs.readFileSync(sourcePath), target));
+  }
+  const wasmFunctionWrappers = assets
+    .filter(asset => asset.generatedFrom === "emscripten-convertJsFunctionToWasm" && asset.signature)
+    .sort((left, right) => left.signature.localeCompare(right.signature))
+    .map(asset => ({
+      signature: asset.signature,
+      target: asset.target,
+      sha256: asset.sha256,
+      size: asset.size,
+    }));
+  return {
+    expectedGodotVersion: EXPECTED_GODOT_VERSION,
+    patchRegistry: listGodotWebMiniGamePatchRegistry(),
+    wasmFunctionWrappers: {
+      schemaVersion: 1,
+      generatedBy: "tools/package-wechat-minigame/package-wechat-minigame.cjs",
+      count: wasmFunctionWrappers.length,
+      signatures: wasmFunctionWrappers.map(asset => asset.signature),
+      assets: wasmFunctionWrappers,
+    },
+    sideModuleAbi: {
+      schemaVersion: 1,
+      generatedBy: "tools/package-wechat-minigame/package-wechat-minigame.cjs",
+      modules,
+    },
   };
 }
 

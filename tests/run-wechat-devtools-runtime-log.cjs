@@ -85,7 +85,7 @@ async function main() {
 
     runNodeScript("tools/package-wechat-minigame/package-wechat-minigame.cjs", env);
     runNodeScript("tests/validate-wechat-minigame-package.cjs", env);
-    assertBasketballTouchSmokeAwaitsDispatch();
+    assertBasketballScoreSmokeAwaitsDispatch();
     if (externalRemoteAssetBaseUrl && (env.WECHAT_MINIGAME_REMOTE_ASSET_OUTPUT_DIR || "").trim()) {
       runNodeScript("tools/publish-wechat-remote-assets/publish-wechat-remote-assets.cjs", env);
       result.remoteAssetPublish = readRemoteAssetPublishSnapshot(env.WECHAT_MINIGAME_REMOTE_ASSET_OUTPUT_DIR);
@@ -260,10 +260,7 @@ async function main() {
     const profileSelectedLogs = logs.filter(entry => entry && entry.source === "profile-selected");
     const basketballCanvasValidationReadyLogs = logs.filter(entry => entry && entry.source === "basketball-canvas-validation-ready");
     const basketballCommercialSmokeLogs = logs.filter(entry => entry && entry.source === "basketball-commercial-smoke-passed");
-    const basketballInputObservedLogs = logs.filter(entry => entry && entry.source === "basketball-touch-input-observed");
-    const basketballShotStateLogs = logs.filter(entry => entry && entry.source === "basketball-shot-state-changed");
     const basketballScoreChainLogs = logs.filter(entry => entry && entry.source === "basketball-score-chain-observed");
-    const basketballTsShotLogs = logs.filter(entry => entry && entry.source === "basketball-ts-shot");
     const basketballTsPrescoreLogs = logs.filter(entry => entry && entry.source === "basketball-ts-prescore");
     const basketballTsScoreLogs = logs.filter(entry => entry && entry.source === "basketball-ts-score");
     const renderStrategyLogs = logs.filter(entry => entry && entry.source === "render-strategy-selected");
@@ -301,10 +298,7 @@ async function main() {
     result.profileSelectedCount = profileSelectedLogs.length;
     result.basketballCanvasValidationReadyCount = basketballCanvasValidationReadyLogs.length;
     result.basketballCommercialSmokePassedCount = basketballCommercialSmokeLogs.length;
-    result.basketballTouchInputObservedCount = basketballInputObservedLogs.length;
-    result.basketballShotStateChangedCount = basketballShotStateLogs.length;
     result.basketballScoreChainObservedCount = basketballScoreChainLogs.length;
-    result.basketballTsShotCount = basketballTsShotLogs.length;
     result.basketballTsPrescoreCount = basketballTsPrescoreLogs.length;
     result.basketballTsScoreCount = basketballTsScoreLogs.length;
     result.renderStrategySelectedCount = renderStrategyLogs.length;
@@ -377,17 +371,8 @@ async function main() {
     if (isBasketballProfile() && basketballCommercialSmokeLogs.length === 0) {
       throw new Error(`WeChat simulator did not report basketball-commercial-smoke-passed. See ${outputPath}`);
     }
-    if (isBasketballProfile() && basketballInputObservedLogs.length === 0) {
-      throw new Error(`WeChat simulator did not report basketball-touch-input-observed. See ${outputPath}`);
-    }
-    if (isBasketballProfile() && basketballShotStateLogs.length === 0) {
-      throw new Error(`WeChat simulator did not report basketball-shot-state-changed. See ${outputPath}`);
-    }
     if (isBasketballProfile() && basketballScoreChainLogs.length === 0) {
       throw new Error(`Basketball score chain must be observed. See ${outputPath}`);
-    }
-    if (isBasketballProfile() && basketballTsShotLogs.length === 0) {
-      throw new Error(`WeChat simulator did not report basketball-ts-shot. See ${outputPath}`);
     }
     if (isBasketballProfile() && basketballTsPrescoreLogs.length === 0) {
       throw new Error(`WeChat simulator did not report basketball-ts-prescore. See ${outputPath}`);
@@ -497,7 +482,7 @@ function createRuntimeLogSession() {
   return `runtime-${Date.now()}-${suffix}`;
 }
 
-function assertBasketballTouchSmokeAwaitsDispatch() {
+function assertBasketballScoreSmokeAwaitsDispatch() {
   if (!isBasketballProfile()) {
     return;
   }
@@ -505,39 +490,37 @@ function assertBasketballTouchSmokeAwaitsDispatch() {
   const gameJs = fs.readFileSync(gameJsPath, "utf8");
   assert.match(
     gameJs,
-    /Basketball behaviour host is missing for touch input smoke\./,
-    "basketball touch input smoke must fail when the behaviour host is missing.",
+    /Basketball behaviour host is missing for score smoke\./,
+    "basketball score smoke must fail when the behaviour host is missing.",
   );
   assert.match(
     gameJs,
-    /assertBehaviourUpdateResult/,
-    "basketball touch input smoke must validate async update dispatch results.",
+    /runBasketballTsScoreSmoke/,
+    "basketball runtime smoke must dispatch through the TS behaviour score chain.",
   );
   assert.match(
     gameJs,
-    /missing_instance/,
-    "basketball touch input smoke must reject missing manager instance updates.",
+    /basketball-ts-prescore/,
+    "basketball runtime smoke must log the TS prescore trigger.",
   );
   assert.match(
     gameJs,
-    /__jsbradgeGodotJsBehaviourContext[\s\S]*\.input/,
-    "basketball touch input smoke must inspect the Godot JS behaviour input context.",
+    /basketball-ts-score/,
+    "basketball runtime smoke must log the TS score trigger.",
   );
   assert.match(
     gameJs,
-    /mouseDown[\s\S]*touchCount/,
-    "basketball touch input smoke must validate touch start applies pressed input state.",
+    /basketball-score-chain-observed/,
+    "basketball runtime smoke must observe the TS score chain result.",
   );
-  assert.match(
+  assert.doesNotMatch(
     gameJs,
-    /mouseUp[\s\S]*touchCount/,
-    "basketball touch input smoke must validate touch end applies released input state.",
+    /context\.input|input:\s*\{\s*mouseDown|mouseDown|mouseUp|touchCount/,
+    "basketball runtime smoke must not rely on legacy host-owned input state.",
   );
-  assert.match(
-    gameJs,
-    /return Promise\.resolve\(\)[\s\S]*basketball-touch-input-observed/,
-    "basketball touch input smoke must await dispatch promise chain before recording success.",
-  );
+  assert.doesNotMatch(gameJs, /basketball-touch-input-observed/);
+  assert.doesNotMatch(gameJs, /basketball-shot-state-changed/);
+  assert.doesNotMatch(gameJs, /basketball-ts-shot/);
 }
 
 function createRuntimeSupportServer(logs, seenLogs) {

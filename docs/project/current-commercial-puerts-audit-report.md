@@ -6,9 +6,40 @@
 
 ## 审计结论
 
-除 iOS/macOS 外，当前 JsBradge 的商业链路已达到当前范围最终商业级闭合：微信、抖音、Godot 编辑器、Windows、Android 均有自动门禁和人工验收边界支撑，小游戏侧使用平台自带 JSVM，原生平台默认使用 QuickJS-ng 嵌入式 JS runtime 与 TS 业务链路。微信/抖音 `web-wasm-papi-runtime-evidence` 已闭合，双端 runtime-observed `web-wasm-cpp` PAPI smoke 样本均证明 `papi.node.get` 经由 `dispatcherBackend=web-wasm-cpp` 访问 `BasketballController`。
+截至 2026-06-17，本轮微信 Godot Web runtime 的 `WebAssembly.Table.set()` 根因已定位到两个层面并完成自动门禁修复：旧的 `_ZTH*` TLS weak import JS no-op patch 已移除；同时 Emscripten `addFunction()` 对 `wasmTable.set()` 的 TypeError fallback 已扩展为可识别微信 `WXWebAssembly` 跨 realm/native bridge 抛出的 TypeError 形态。微信包重新生成后不再包含 `patchGodotDlinkImportResolution`，并包含 `patchGodotWasmTableSetTypeErrorDetection`。`test:wechat-minigame-package`、`test:wechat-host`、`test:godot-web-minigame-template`、`test:web-wasm-side-module-abi` 与 `diagnose:wechat-wasm` 均已通过。
 
-当前生成报告中 `native-v8-target-evidence` 已闭合；`native-jsc-target-evidence` 与 `native-target-platform-evidence` 仍记录 iOS/macOS 未闭合，但它们按本轮边界属于延期扩展项，不阻断当前范围最终商业级闭合。Windows/Android V8 目标证据均已通过，Android 证据允许来自支持 `arm64-v8a` runtime ABI 的真机或模拟器，并且必须证明 `runtimeBackend=v8`、`dispatcherBackend=native-cpp`、TS dispatch smoke 与 PAPI dispatch smoke 均通过。
+当前仍不能直接声明“当前范围最终商业级闭合”，原因是微信开发者工具中的人工启动验收尚待用户复核。抖音、Godot 编辑器、Windows、Android 的历史自动门禁和人工验收结果继续保留为回归基线；微信需完成本次重建包的人工运行验收后，才能恢复最终商业闭合声明。
+
+当前生成报告中 `native-v8-target-evidence` 已闭合；`native-jsc-target-evidence` 与 `native-target-platform-evidence` 仍记录 iOS/macOS 未闭合，它们按本轮边界属于延期扩展项。Windows/Android V8 目标证据均已通过，Android 证据允许来自支持 `arm64-v8a` runtime ABI 的真机或模拟器，并且必须证明 `runtimeBackend=v8`、`dispatcherBackend=native-cpp`、TS dispatch smoke 与 PAPI dispatch smoke 均通过。
+
+当前最终验收报告中的 `web-wasm-papi-runtime-evidence` 已闭合，含义是微信/抖音小游戏包的 `dispatcherBackend=web-wasm-cpp` PAPI 热路径、TS 业务资源边界和 runtime-observed `papi-smoke-passed` 样本具备机器证据；它不替代本次微信 runtime 修复后的微信开发者工具人工启动验收。
+
+## 微信 Runtime 当前状态
+
+此前微信小游戏包出现 `WebAssembly.Table.set()` dlink 启动报错：
+
+```text
+TypeError: WebAssembly.Table.set(): Argument 1 must be null or a WebAssembly function
+at setWasmTableEntry
+at addFunction
+at reportUndefinedSymbols
+at loadDylibs
+```
+
+根因分为两项：
+
+1. 旧 `patchGodotDlinkImportResolution` 对 `_ZTH*` TLS weak import 注入 JS no-op，污染 `wasmImports`，导致 Emscripten `reportUndefinedSymbols()` 把 weak import 当作普通函数写入 wasm table。修复方式是移除该 patch，恢复 Emscripten weak import 原语义，让 unresolved weak GOT.func 走 0。
+2. 微信 `WXWebAssembly.Table.set()` 对普通 JS function 的拒绝会触发 Emscripten `addFunction()` 的既有 fallback，但原始判断只依赖 `err instanceof TypeError`。微信抛出的 TypeError 可能来自不同 realm/native bridge，导致 fallback 没执行。修复方式是扩展 TypeError 识别，让 Emscripten 已有的 `convertJsFunctionToWasm()` 包装逻辑继续执行；该修复不吞错、不生成业务 noop。
+
+当前自动证据：
+
+- `godot-js-bridge-demo/build/wechatgame/godot/index.js` 不包含 `__jsbradgeResolveGodotDlinkImport`、`__jsbradgeIsGodotDlinkTlsInitSymbol` 或 `godot-dlink-tls-init-noop-installed`。
+- `godot-js-bridge-demo/build/wechatgame/godot/index.js` 包含 `__jsbradgeIsGodotWasmTableSetTypeError(err)`，且不再只依赖 `err instanceof TypeError`。
+- `jsbradge.package.json` 的 `godotWebRuntime.patchRegistry` 不包含 `patchGodotDlinkImportResolution`。
+- `jsbradge.package.json` 的 `godotWebRuntime.patchRegistry` 包含 `patchGodotWasmTableSetTypeErrorDetection`。
+- `godotWebRuntime.sideModuleAbi` 记录 `godot/index.side.wasm` 与 `godot/jsbradge_runtime.wasm` 的 dlink/weak import/longjmp 证据。
+
+当前边界：自动门禁已恢复，微信开发者工具人工验收待确认；人工通过前仍不恢复“微信最终商业闭合”结论。
 
 本次清理已移除正式微信商业打包器与小游戏 JS 资源构建器中的旧可视验证默认路径：商业打包器只接受 `basketball` profile 与 `godot-webgl-direct`，资源构建默认指向 `sample-game/puerts-basketball`，缺目录或无 JS 输出会硬失败。
 
@@ -67,7 +98,7 @@
 - `godot.dispatcher.gdscriptSemanticFallbackAllowed = false`
 - `godot.mainScene = res://scenes/basketball/basketball_demo_web.tscn`
 
-商业判断：通过。正式打包器不再接受旧 default profile，不再携带旧可视验证默认资源，不再把非 direct 策略转换成商业策略。
+商业判断：自动门禁已恢复，人工验收待确认。正式打包器不再接受旧 default profile，不再携带旧可视验证默认资源，不再把非 direct 策略转换成商业策略；微信 runtime 已移除错误 TLS weak import no-op patch，并通过重新构建包自动验证。下一步需要在微信开发者工具中确认无 `WebAssembly.Table.set()`、`reportUndefinedSymbols`、`loadDylibs` 红色启动错误，且篮球场景显示和点击发球正常。
 
 ### 抖音小游戏包
 
@@ -129,6 +160,8 @@ Android 当前具备 QuickJS-ng 默认 runtime；V8 目标证据已闭合：
 
 ## 最终边界
 
-可声明：除 iOS/macOS 外，微信、抖音、Godot 编辑器、Windows、Android 当前范围最终商业级闭合，并已按 Puerts 思路完成小游戏 JSVM、TS 业务资源、Godot 渲染所有权、`web-wasm-cpp` / `native-cpp` Godot API 主路径、Windows/Android V8 目标证据与调试开发链路的当前闭合。微信/抖音 `web-wasm-papi-runtime-evidence` 已闭合。
+可声明：微信 runtime 自动门禁已恢复；抖音、Godot 编辑器、Windows、Android 保留当前基线验收证据；小游戏 JSVM、TS 业务资源、Godot 渲染所有权、`web-wasm-cpp` / `native-cpp` Godot API 主路径、Windows/Android V8 目标证据与调试开发链路已有历史闭合证据。
+
+不可声明：微信当前已人工最终商业闭合。原因是虽然自动门禁已恢复，但仍需用户在微信开发者工具中重新验收本次生成包。
 
 不可声明：iOS/macOS 已纳入本轮最终商业级验证范围，也不可声明 JavaScriptCore iOS/macOS 目标证据、iOS/macOS 默认原生目标证据当前闭合。原因是本轮没有 Apple 目标设备/目标机，JavaScriptCore 商业目标证据依赖 iOS/macOS 目标运行环境。

@@ -1,67 +1,9 @@
 import {
-  GodotBridgeHost,
   createBridgeEvent,
-  createDemoRuntime,
   createJsBradgeRuntime,
   createMiniGamePlatform,
 } from "../dist/js-core/index.js";
 import { WeChatGodotWasmBridgeTransport } from "./godot-wasm-transport.js";
-
-export function createMiniGameDemo(options = {}) {
-  const wx = options.wx;
-  const bridge = options.bridge;
-  const sentJson = [];
-
-  const host = new GodotBridgeHost({
-    send(command) {
-      const json = JSON.stringify(command);
-      sentJson.push(json);
-      if (bridge && typeof bridge.dispatchJson === "function") {
-        return bridge.dispatchJson(json);
-      }
-      if (wx && typeof wx.setStorageSync === "function") {
-        wx.setStorageSync("lastBridgeCommand", json);
-      }
-      return { ok: true, commandId: command.id };
-    },
-  });
-
-  const runtime = createDemoRuntime(host);
-
-  if (wx && typeof wx.onShow === "function") {
-    wx.onShow(() => {
-      host.enqueue({
-        id: "lifecycle_show",
-        type: "api_call",
-        payload: { op: "papi.object.call", params: { target: "root", method: "wechat_show", args: [] } },
-      });
-    });
-  }
-
-  if (wx && typeof wx.onHide === "function") {
-    wx.onHide(() => {
-      host.enqueue({
-        id: "lifecycle_hide",
-        type: "api_call",
-        payload: { op: "papi.object.call", params: { target: "root", method: "wechat_hide", args: [] } },
-      });
-    });
-  }
-
-  async function runDemo() {
-    runtime.boot();
-    runtime.enterMap();
-    runtime.movePlayer(16, -8);
-    return host.flush();
-  }
-
-  return {
-    host,
-    runtime,
-    runDemo,
-    sentJson,
-  };
-}
 
 export function createCommercialMiniGameRuntime(options = {}) {
   const wx = options.wx ?? null;

@@ -17,6 +17,9 @@ from v8_backend import configure_v8
 
 default_godot_cpp_dir = os.path.normpath(os.path.join("..", "..", ".tools", "godot-cpp"))
 godot_cpp_dir = ARGUMENTS.get("godot_cpp_dir", os.environ.get("GODOT_CPP_DIR", default_godot_cpp_dir))
+requested_platform = str(ARGUMENTS.get("platform", "windows"))
+if requested_platform == "web" and "threads" not in ARGUMENTS:
+    ARGUMENTS["threads"] = "no"
 env = SConscript(os.path.join(godot_cpp_dir, "SConstruct"))
 env.Append(CPPPATH=get_include_dirs())
 
@@ -24,6 +27,31 @@ platform_name = ARGUMENTS.get("platform", env.get("platform", "windows"))
 arch_name = ARGUMENTS.get("arch", env.get("arch", "arm64"))
 target_name = ARGUMENTS.get("target", env.get("target", "template_debug"))
 env["ios_simulator"] = ARGUMENTS.get("ios_simulator", env.get("ios_simulator", "no"))
+
+
+def replace_flags(env, key, old_flags, new_flags):
+    existing = list(env.get(key, []))
+    old_set = set(old_flags)
+    env[key] = [flag for flag in existing if str(flag) not in old_set]
+    if new_flags:
+        env.Append(**{key: new_flags})
+
+
+if str(platform_name) == "web":
+    for flag_key in ("CCFLAGS", "LINKFLAGS"):
+        replace_flags(env, flag_key, ["-sSIDE_MODULE=1"], ["-sSIDE_MODULE=2"])
+        replace_flags(
+            env,
+            flag_key,
+            ["-sSUPPORT_LONGJMP='wasm'", '-sSUPPORT_LONGJMP="wasm"', "-sSUPPORT_LONGJMP=wasm"],
+            ["-sSUPPORT_LONGJMP='emscripten'"],
+        )
+    env.Append(
+        LINKFLAGS=[
+            "-sEXPORTED_FUNCTIONS=['_jsbradge_runtime_library_init']",
+            "-Wl,--export=jsbradge_runtime_library_init",
+        ]
+    )
 
 if platform_name == "windows":
     env.Append(CFLAGS=["/std:c11"])
@@ -50,5 +78,11 @@ else:
         target=runtime_output_path(platform_name, arch_name, target_name, runtime_variant, env),
         source=sources,
     )
+
+if str(platform_name) == "web":
+    canonicalize_wasm_tool = os.path.normpath(
+        os.path.join("..", "..", "tools", "web-wasm-side-module-abi", "canonicalize-side-module-wasm.cjs")
+    )
+    env.AddPostAction(library, Action(f'node "{canonicalize_wasm_tool}" --file "$TARGET"'))
 
 Default(library)

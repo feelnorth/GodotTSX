@@ -4,6 +4,7 @@ const os = require("os");
 const path = require("path");
 const {
   inspectPatchedGodotRuntime,
+  listGodotWebMiniGamePatchRegistry,
   patchGodotRuntimeJs,
   patchGodotMiniGameShaderSource,
   validateGodotWebMiniGameTemplate,
@@ -33,6 +34,23 @@ const runtimeSource = [
 ].join("\n");
 
 const inspection = inspectPatchedGodotRuntime(runtimeSource);
+const registry = listGodotWebMiniGamePatchRegistry();
+assert.ok(registry.length >= 20, "Godot Web mini-game patch registry must cover every runtime patch.");
+assert.ok(registry.every(entry => entry.id && entry.fn && entry.category), "Every runtime patch must have id/fn/category.");
+assert.ok(
+  registry.some(entry => entry.fn === "patchGodotWasmEhTags" && entry.category === "side-module-abi-candidate"),
+);
+assert.equal(registry.some(entry => entry.fn === "patchGodotDlinkImportResolution"), false);
+assert.ok(
+  registry.some(entry => entry.fn === "patchGodotInstantiateWasm" && entry.category === "platform-required"),
+);
+assert.ok(
+  registry.some(entry => entry.fn === "patchGodotWasmTableSetTypeErrorDetection" && entry.category === "platform-required"),
+);
+assert.ok(
+  registry.some(entry => entry.fn === "patchGodotDylibLoadDiagnostics" && entry.category === "diagnostic-only"),
+);
+assert.equal(registry.some(entry => entry.category === "forbidden-temporary"), false);
 assert.strictEqual(inspection.hasWasmInstantiationPatch, true);
 assert.strictEqual(inspection.hasAudioWorkletDisablePatch, true);
 assert.strictEqual(inspection.hasImeDomPatch, true);
@@ -59,9 +77,65 @@ const diagnosticPatchSource = fs.readFileSync(
 assert.match(diagnosticPatchSource, /__jsbradgeCollectWebGLCapabilities/);
 assert.match(diagnosticPatchSource, /copyProperty\(source, bridge, "Tag"\)/);
 assert.match(diagnosticPatchSource, /copyProperty\(source, bridge, "Exception"\)/);
+assert.match(diagnosticPatchSource, /bindWebAssemblyInstantiate\(source, bridge\)/);
+assert.doesNotMatch(diagnosticPatchSource, /bindMethod\(source, bridge, "instantiate"\)/);
+assert.match(diagnosticPatchSource, /safeRead\(root, "__jsbradgeInstantiateWasm"\)/);
+assert.match(diagnosticPatchSource, /instantiateWasm\(jsbradgeResponse, imports, null, jsbradgeWasmUrl\)/);
 assert.match(diagnosticPatchSource, /__jsbradgeInstallGodotWasmEhTags/);
 assert.match(diagnosticPatchSource, /__jsbradgeInstallGodotDlinkAbiAliases/);
+assert.doesNotMatch(diagnosticPatchSource, /__jsbradgeResolveGodotDlinkImport/);
+assert.doesNotMatch(diagnosticPatchSource, /__jsbradgeIsGodotDlinkTlsInitSymbol/);
+assert.doesNotMatch(diagnosticPatchSource, /godot-dlink-tls-init-noop-installed/);
 assert.match(diagnosticPatchSource, /__jsbradgeAliasGodotLoadedDylib/);
+assert.match(diagnosticPatchSource, /__jsbradgeResolveGodotDylibName/);
+assert.match(diagnosticPatchSource, /godot-dylib-name-resolved/);
+assert.match(diagnosticPatchSource, /__jsbradgeGodotDylibPendingLoads/);
+assert.match(diagnosticPatchSource, /__jsbradgeRememberGodotDylibPendingLoad/);
+assert.match(diagnosticPatchSource, /__jsbradgeGetGodotDylibPendingLoad/);
+assert.match(diagnosticPatchSource, /__jsbradgeForgetGodotDylibPendingLoad/);
+assert.match(diagnosticPatchSource, /godot-dylib-load-coalesced/);
+assert.match(diagnosticPatchSource, /godot-dlink-undefined-symbol-failed/);
+assert.match(diagnosticPatchSource, /__jsbradgeEmitGodotDlinkUndefinedSymbolFailure/);
+assert.match(diagnosticPatchSource, /__jsbradgeIsGodotWasmTableSetTypeError/);
+assert.match(diagnosticPatchSource, /name === "TypeError"/);
+assert.match(diagnosticPatchSource, /__jsbradgeConvertJsFunctionToWasm/);
+assert.match(
+  diagnosticPatchSource,
+  /message\.indexOf\("only support file type \.wasm or \.wasm\.br"\) >= 0/,
+  "WeChat WXWebAssembly.Module bytes fallback must be driven by the platform error message.",
+);
+assert.doesNotMatch(
+  diagnosticPatchSource,
+  /name === "Error" \|\| name === "TypeError" \|\| !name/,
+  "WeChat DevTools can surface WXWebAssembly.Module failures with host-specific error names; wrapper fallback must not reject them by name.",
+);
+assert.match(diagnosticPatchSource, /__jsbradgeResolveGodotWasmFunctionWrapperPath/);
+assert.match(diagnosticPatchSource, /__jsbradgeGodotWasmFunctionWrappers/);
+assert.match(diagnosticPatchSource, /godot\/jsbradge-wasm-function-wrappers\/jsfunc-/);
+assert.doesNotMatch(diagnosticPatchSource, /fsManager\.writeFileSync\(filePath, buffer\)/);
+assert.doesNotMatch(diagnosticPatchSource, /unknown.*noop/i);
+assert.doesNotMatch(diagnosticPatchSource, /return function\s*\(\)\s*\{\s*\}/);
+assert.match(
+  diagnosticPatchSource,
+  /dso&&dso\.exports===\\"loading\\"\)/,
+  "Godot duplicate dlopen must detect a pending side-module load before Emscripten asserts.",
+);
+assert.doesNotMatch(
+  diagnosticPatchSource,
+  /dso&&dso\.exports===\\"loading\\"&&flags\.loadAsync/,
+  "Godot duplicate dlopen can be sync; pending-load coalescing must not be limited to async callers.",
+);
+assert.match(diagnosticPatchSource, /var jsbradgeLoadDylibsPromise=loadDylibs\(\)/);
+assert.match(
+  diagnosticPatchSource,
+  /return jsbradgeLoadDylibsPromise\.then\(\(\)=>wasmExports\)/,
+  "Godot runtime creation must wait for Emscripten side modules before game/native extension startup.",
+);
+assert.match(
+  diagnosticPatchSource,
+  /libName=__jsbradgeResolveGodotDylibName\(libName,dynamicLibraries,LDSO\)/,
+  "Godot dlopen() must resolve bare GDExtension wasm names before Emscripten tries external sync loading.",
+);
 assert.match(diagnosticPatchSource, /__jsbradgeInitGodotModule\(module, moduleArg, config, startOptions\)/);
 assert.match(diagnosticPatchSource, /module\.initConfig\(runtimeConfig\)/);
 assert.match(diagnosticPatchSource, /module\.initFS\(persistentPaths\)/);
@@ -102,10 +176,50 @@ if (fs.existsSync(webRuntimePath)) {
   assert.match(patchedWebRuntime, /__jsbradgeResolveGodotCanvasTarget\(target,maybeCStringToJsString,specialHTMLTargets\)/);
   assert.match(patchedWebRuntime, /__jsbradgeInstallGodotEngineCompat/);
   assert.match(patchedWebRuntime, /__jsbradgePreloadGodotMainPack/);
+  assert.match(
+    patchedWebRuntime,
+    /__jsbradgeInstantiateWasm\(r, imports, onSuccess, loadPath \+ '\.wasm'\)/,
+    "Godot main wasm must instantiate through the mini-game path-aware host hook.",
+  );
+  assert.doesNotMatch(
+    patchedWebRuntime,
+    /'instantiateWasm': function \(imports, onSuccess\) \{\s*function done\(result\) \{\s*onSuccess\(result\['instance'\], result\['module'\]\);\s*\}\s*if \(typeof \(WebAssembly\.instantiateStreaming\) !== 'undefined'\)/m,
+    "Godot main wasm must not enter Emscripten streaming/ArrayBuffer before the mini-game host hook.",
+  );
   assert.match(patchedWebRuntime, /copyProperty\(source, bridge, "Tag"\)/);
   assert.match(patchedWebRuntime, /copyProperty\(source, bridge, "Exception"\)/);
-  assert.match(patchedWebRuntime, /__jsbradgeInstallGodotWasmEhTags\(wasmImports\);LDSO\.init\(\);loadDylibs\(\)/);
+  assert.match(patchedWebRuntime, /bindWebAssemblyInstantiate\(source, bridge\)/);
+  assert.doesNotMatch(patchedWebRuntime, /bindMethod\(source, bridge, "instantiate"\)/);
+  assert.match(patchedWebRuntime, /safeRead\(root, "__jsbradgeInstantiateWasm"\)/);
+  assert.match(patchedWebRuntime, /instantiateWasm\(jsbradgeResponse, imports, null, jsbradgeWasmUrl\)/);
+  assert.doesNotMatch(patchedWebRuntime, /__jsbradgeInstallGodotWasmEhTags\(wasmImports\);LDSO\.init\(\);loadDylibs\(\);updateMemoryViews\(\)/);
   assert.match(patchedWebRuntime, /__jsbradgeInstallGodotDlinkAbiAliases\(wasmImports,origExports\);updateGOT\(origExports\)/);
+  assert.doesNotMatch(patchedWebRuntime, /__jsbradgeResolveGodotDlinkImport\(prop,wasmImports\)/);
+  assert.doesNotMatch(patchedWebRuntime, /__jsbradgeIsGodotDlinkTlsInitSymbol/);
+  assert.doesNotMatch(patchedWebRuntime, /godot-dlink-tls-init-noop-installed/);
+  assert.match(patchedWebRuntime, /__jsbradgeResolveGodotDylibName\(libName,dynamicLibraries,LDSO\)/);
+  assert.match(patchedWebRuntime, /godot-dylib-name-resolved/);
+  assert.match(patchedWebRuntime, /__jsbradgeGodotDylibPendingLoads/);
+  assert.match(patchedWebRuntime, /__jsbradgeRememberGodotDylibPendingLoad/);
+  assert.match(patchedWebRuntime, /__jsbradgeGetGodotDylibPendingLoad/);
+  assert.match(patchedWebRuntime, /__jsbradgeForgetGodotDylibPendingLoad/);
+  assert.match(patchedWebRuntime, /godot-dylib-load-coalesced/);
+  assert.match(
+    patchedWebRuntime,
+    /dso&&dso\.exports==="loading"\)/,
+    "Patched runtime must detect the first pending GDExtension side-module load before aborting.",
+  );
+  assert.doesNotMatch(
+    patchedWebRuntime,
+    /dso&&dso\.exports==="loading"&&flags\.loadAsync/,
+    "Patched runtime must also cover Godot's synchronous dlopen path.",
+  );
+  assert.match(patchedWebRuntime, /var jsbradgeLoadDylibsPromise=loadDylibs\(\)/);
+  assert.match(
+    patchedWebRuntime,
+    /return jsbradgeLoadDylibsPromise\.then\(\(\)=>wasmExports\)/,
+    "Patched runtime must await side-module loading before resolving Godot startup.",
+  );
   assert.match(patchedWebRuntime, /__jsbradgeInitGodotModule\(module, moduleArg, config, startOptions\)/);
   assert.match(patchedWebRuntime, /module\.initConfig\(runtimeConfig\)/);
   assert.match(patchedWebRuntime, /module\.initFS\(persistentPaths\)/);
@@ -119,6 +233,17 @@ if (fs.existsSync(webRuntimePath)) {
   assert.match(patchedWebRuntime, /godot-dylib-load-started/);
   assert.match(patchedWebRuntime, /godot-dylib-load-passed/);
   assert.match(patchedWebRuntime, /godot-dylib-load-failed/);
+  assert.match(patchedWebRuntime, /godot-dlink-undefined-symbol-failed/);
+  assert.match(patchedWebRuntime, /__jsbradgeIsGodotWasmTableSetTypeError\(err\)/);
+  assert.match(patchedWebRuntime, /__jsbradgeConvertJsFunctionToWasm\(func,sig,bytes\)/);
+  assert.match(patchedWebRuntime, /__jsbradgeResolveGodotWasmFunctionWrapperPath\(sig,bytes\)/);
+  assert.match(patchedWebRuntime, /__jsbradgeGodotWasmFunctionWrappers/);
+  assert.doesNotMatch(patchedWebRuntime, /if\(!\(err instanceof TypeError\)\)\{throw err\}/);
+  assert.doesNotMatch(patchedWebRuntime, /var module=new WebAssembly\.Module\(bytes\);var instance=new WebAssembly\.Instance\(module,\{e:\{f:func\}\}\)/);
+  assert.match(
+    patchedWebRuntime,
+    /__jsbradgeEmitGodotDlinkUndefinedSymbolFailure\(symName,value&&value\.sig,dynamicLibraries&&dynamicLibraries\.length\?dynamicLibraries\.join\(","\):"",jsbradgeError\)/,
+  );
   assert.match(patchedWebRuntime, /finally\{removeRunDependency\("loadDylibs"\)\}/);
   assert.match(patchedWebRuntime, /executable \+ "\.side\.wasm"/);
   assert.match(patchedWebRuntime, /root\.Engine = GodotEngineCompat/);

@@ -32,6 +32,7 @@
 
   root.__jsbradgeCreateCanvas = createCanvas;
   root.__jsbradgeInstantiateWasm = instantiateWasmResponse;
+  root.__jsbradgeResolveWasmBufferUrl = getWasmBufferUrl;
   root.__jsbradgeRecordHostActivity = recordHostActivity;
   root.__jsbradgeWechatGodotAdapter = {
     version: "0.1.0",
@@ -103,8 +104,11 @@
 
     const wasmInstantiateMode = String(safeGetValue(root, "__jsbradgeWasmInstantiateMode") || "").toLowerCase();
     const forceArrayBufferInstantiate = wasmInstantiateMode === "arraybuffer";
+    const forcePathBasedInstantiate = wasmInstantiateMode === "path";
     const bridgedWebAssembly = createWebAssemblyBridge(hostWebAssembly, {
-      pathBasedInstantiate: !forceArrayBufferInstantiate && hostWebAssembly === wxWebAssembly && nativeWebAssembly !== wxWebAssembly,
+      pathBasedInstantiate:
+        !forceArrayBufferInstantiate &&
+        (forcePathBasedInstantiate || (hostWebAssembly === wxWebAssembly && nativeWebAssembly !== wxWebAssembly)),
     });
     safeSetValue(root, "WebAssembly", bridgedWebAssembly);
     if (!wxWebAssembly) {
@@ -114,7 +118,7 @@
       source: nativeWebAssembly ? "WebAssembly" : "WXWebAssembly",
       hasInstantiate: typeof bridgedWebAssembly.instantiate === "function",
       hasInstantiateStreaming: typeof bridgedWebAssembly.instantiateStreaming === "function",
-      instantiateMode: forceArrayBufferInstantiate ? "arraybuffer" : "path",
+      instantiateMode: forceArrayBufferInstantiate ? "arraybuffer" : forcePathBasedInstantiate ? "path" : "auto",
     });
   }
 
@@ -185,17 +189,36 @@
       return;
     }
     safeSetValue(target, "instantiate", function bridgedWebAssemblyInstantiate(wasmSource, imports) {
-      if (!options || !options.pathBasedInstantiate || typeof wasmSource === "string") {
-        return method.apply(source, arguments);
+      if (!options || !options.pathBasedInstantiate) {
+        return callWebAssemblyInstantiateWithDiagnostics(method, source, wasmSource, imports, {
+          sourceKind: describeWasmSourceKind(wasmSource),
+          wasmUrl: getWasmBufferUrl(wasmSource),
+        });
+      }
+      if (typeof wasmSource === "string") {
+        return callWebAssemblyInstantiateWithDiagnostics(method, source, wasmSource, imports, {
+          sourceKind: "path",
+          wasmUrl: wasmSource,
+          pathSource: wasmSource,
+        });
       }
       const pathSource = resolvePathBasedWasmSource(wasmSource);
       if (pathSource !== wasmSource) {
-        return method.call(source, pathSource, imports);
+        return callWebAssemblyInstantiateWithDiagnostics(method, source, pathSource, imports, {
+          sourceKind: describeWasmSourceKind(wasmSource),
+          wasmUrl: getWasmBufferUrl(wasmSource),
+          pathSource,
+          byteLength: getWasmSourceByteLength(wasmSource),
+        });
       }
       emitRuntimeLog("warn", "webassembly-instantiate-buffer-without-package-path", {
         reason: "WXWebAssembly requires a package .wasm/.wasm.br path; no tagged path was available.",
       });
-      return method.call(source, wasmSource, imports);
+      return callWebAssemblyInstantiateWithDiagnostics(method, source, wasmSource, imports, {
+        sourceKind: describeWasmSourceKind(wasmSource),
+        wasmUrl: getWasmBufferUrl(wasmSource),
+        byteLength: getWasmSourceByteLength(wasmSource),
+      });
     });
   }
 
@@ -212,17 +235,22 @@
       }
       return Promise.resolve()
         .then(function instantiateWithPackagePath() {
-          recordHostActivity("webassembly.instantiate.path", { pathSource });
-          return webAssembly.instantiate(pathSource, imports);
+          return callWebAssemblyInstantiateWithDiagnostics(webAssembly.instantiate, webAssembly, pathSource, imports, {
+            sourceKind: "path",
+            wasmUrl,
+            pathSource,
+          });
         })
         .then(function completeWasmInstantiate(result) {
-          if (typeof onSuccess === "function") {
-            onSuccess(result.instance, result.module);
+          if (typeof onSuccess !== "function") {
+            return result;
           }
-          return result;
+          return readPackageWasmMetadataBytes(wasmUrl).then(function completeWithMetadataBytes(metadataBytes) {
+            onSuccess(result.instance, metadataBytes);
+            return result;
+          });
         })
         .catch(function reportWasmInstantiateError(error) {
-          emitRuntimeLog("error", "webassembly-instantiate-failed", error);
           throw error;
         });
     }
@@ -232,8 +260,11 @@
     return response
       .arrayBuffer()
       .then(function instantiateTaggedWasm(buffer) {
-        recordHostActivity("webassembly.instantiate.buffer", { byteLength: buffer && buffer.byteLength ? buffer.byteLength : 0 });
-        return webAssembly.instantiate(buffer, imports);
+        return callWebAssemblyInstantiateWithDiagnostics(webAssembly.instantiate, webAssembly, buffer, imports, {
+          sourceKind: describeWasmSourceKind(buffer),
+          wasmUrl,
+          byteLength: getWasmSourceByteLength(buffer),
+        });
       })
       .then(function completeWasmInstantiate(result) {
         if (typeof onSuccess === "function") {
@@ -242,9 +273,172 @@
         return result;
       })
       .catch(function reportWasmInstantiateError(error) {
-        emitRuntimeLog("error", "webassembly-instantiate-failed", error);
         throw error;
       });
+  }
+
+  function callWebAssemblyInstantiateWithDiagnostics(method, receiver, wasmSource, imports, detail) {
+    const baseDetail = createWasmInstantiateDetail(wasmSource, imports, detail);
+    emitWasmInstantiateLog("info", "webassembly-instantiate-started", baseDetail);
+    try {
+      const result = method.call(receiver, wasmSource, imports);
+      if (result && typeof result.then === "function") {
+        return result.then(
+          function reportWasmInstantiatePassed(value) {
+            emitWasmInstantiateLog("info", "webassembly-instantiate-passed", baseDetail);
+            return value;
+          },
+          function reportWasmInstantiateFailed(error) {
+            emitWasmInstantiateLog("error", "webassembly-instantiate-failed", Object.assign({}, baseDetail, {
+              error: normalizeRuntimeLogArg(error),
+            }));
+            throw error;
+          },
+        );
+      }
+      emitWasmInstantiateLog("info", "webassembly-instantiate-passed", baseDetail);
+      return result;
+    } catch (error) {
+      emitWasmInstantiateLog("error", "webassembly-instantiate-failed", Object.assign({}, baseDetail, {
+        error: normalizeRuntimeLogArg(error),
+      }));
+      throw error;
+    }
+  }
+
+  function createWasmInstantiateDetail(wasmSource, imports, detail) {
+    const sourceDetail = detail || {};
+    return {
+      sourceKind: sourceDetail.sourceKind || describeWasmSourceKind(wasmSource),
+      wasmUrl: String(sourceDetail.wasmUrl || getWasmBufferUrl(wasmSource) || ""),
+      pathSource: String(sourceDetail.pathSource || (typeof wasmSource === "string" ? wasmSource : "")),
+      byteLength: Number(sourceDetail.byteLength || getWasmSourceByteLength(wasmSource) || 0),
+      importModules: listWasmImportModules(imports),
+    };
+  }
+
+  function emitWasmInstantiateLog(level, source, detail) {
+    emitRuntimeLog(level, source, detail);
+    recordHostActivity(source.replace(/-/g, "."), detail);
+    mirrorWasmInstantiateLogToConsole(level, source, detail);
+  }
+
+  function mirrorWasmInstantiateLogToConsole(level, source, detail) {
+    const consoleObject = root.console || {};
+    const methodName = level === "error" ? "error" : level === "warn" ? "warn" : "info";
+    const method = typeof consoleObject[methodName] === "function" ? consoleObject[methodName] : null;
+    if (!method) {
+      return;
+    }
+    try {
+      method.call(consoleObject, "[JsBradge]", source, detail);
+    } catch (error) {
+      // Console mirroring must not affect startup.
+    }
+  }
+
+  function describeWasmSourceKind(wasmSource) {
+    if (typeof wasmSource === "string") {
+      return "path";
+    }
+    if (wasmSource instanceof ArrayBuffer) {
+      return "arraybuffer";
+    }
+    if (typeof ArrayBuffer !== "undefined" && ArrayBuffer.isView && ArrayBuffer.isView(wasmSource)) {
+      return "typedarray";
+    }
+    if (wasmSource && typeof wasmSource === "object") {
+      return "object";
+    }
+    return typeof wasmSource;
+  }
+
+  function getWasmSourceByteLength(wasmSource) {
+    if (!wasmSource) {
+      return 0;
+    }
+    if (typeof wasmSource.byteLength === "number") {
+      return wasmSource.byteLength;
+    }
+    if (wasmSource.buffer && typeof wasmSource.buffer.byteLength === "number") {
+      return wasmSource.buffer.byteLength;
+    }
+    return 0;
+  }
+
+  function listWasmImportModules(imports) {
+    if (!imports || typeof imports !== "object") {
+      return [];
+    }
+    try {
+      return Object.keys(imports).slice(0, 20);
+    } catch (error) {
+      return [];
+    }
+  }
+
+  function readPackageWasmMetadataBytes(wasmUrl) {
+    const metadataPath = resolveWasmMetadataPackagePath(wasmUrl);
+    if (!metadataPath) {
+      return Promise.reject(new Error("Unable to resolve package wasm metadata path for " + String(wasmUrl || "")));
+    }
+    const fsManager = wx && typeof wx.getFileSystemManager === "function" ? wx.getFileSystemManager() : null;
+    if (!fsManager || typeof fsManager.readFile !== "function") {
+      return Promise.reject(new Error("wx.getFileSystemManager().readFile is required for Godot wasm metadata."));
+    }
+    return new Promise(function readMetadata(resolve, reject) {
+      fsManager.readFile({
+        filePath: metadataPath,
+        success: function success(result) {
+          const bytes = toUint8Array(result && result.data);
+          if (!hasWasmMagic(bytes)) {
+            reject(new Error("Godot wasm metadata file is not a valid wasm module: " + metadataPath));
+            return;
+          }
+          emitRuntimeLog("info", "webassembly-metadata-bytes-loaded", {
+            source: String(wasmUrl || ""),
+            packagePath: metadataPath,
+            byteLength: bytes.byteLength,
+          });
+          resolve(bytes);
+        },
+        fail: function fail(error) {
+          reject(new Error("Failed to read Godot wasm metadata file " + metadataPath + ": " + normalizeErrorMessage(error)));
+        },
+      });
+    });
+  }
+
+  function resolveWasmMetadataPackagePath(wasmUrl) {
+    const packagePath = resolvePackageWasmPath(wasmUrl) || normalizePackageWasmPath(wasmUrl) || normalizePackageWasmPath(findRemoteAssetKeyForUrl(wasmUrl));
+    if (!packagePath) {
+      return "";
+    }
+    return String(packagePath).replace(/\.wasm\.br$/i, ".wasm");
+  }
+
+  function hasWasmMagic(bytes) {
+    return Boolean(
+      bytes &&
+      bytes.byteLength >= 4 &&
+      bytes[0] === 0x00 &&
+      bytes[1] === 0x61 &&
+      bytes[2] === 0x73 &&
+      bytes[3] === 0x6d
+    );
+  }
+
+  function normalizeErrorMessage(error) {
+    if (!error) {
+      return "";
+    }
+    if (error.message) {
+      return String(error.message);
+    }
+    if (error.errMsg) {
+      return String(error.errMsg);
+    }
+    return String(error);
   }
 
   function isPathBasedWebAssembly(webAssembly) {
@@ -422,10 +616,22 @@
       // Keep URL lookup best-effort.
     }
     try {
-      return String(buffer.__jsbradgeWasmUrl || "");
+      const taggedUrl = String(buffer.__jsbradgeWasmUrl || "");
+      if (taggedUrl) {
+        return taggedUrl;
+      }
     } catch (error) {
-      return "";
+      // Keep URL lookup best-effort.
     }
+    try {
+      const backingBuffer = buffer.buffer;
+      if (backingBuffer && backingBuffer !== buffer) {
+        return getWasmBufferUrl(backingBuffer);
+      }
+    } catch (error) {
+      // Keep URL lookup best-effort.
+    }
+    return "";
   }
 
   function readSystemInfo() {
@@ -1688,19 +1894,22 @@
     if (!shouldUsePathOnlyWasmResponse(filePath)) {
       return null;
     }
-    const packagePath = resolveCompressedPackageWasmPath(filePath);
+    const packagePath = resolvePackageWasmPath(filePath);
     emitRuntimeLog("info", "fetch-wasm-path-only", { url: filePath, packagePath });
     recordHostActivity("fetch.wasm-path-only", { filePath, packagePath });
     return new MiniResponse(new ArrayBuffer(0), {
       status: 200,
       url: filePath,
       headers: { "content-type": "application/wasm" },
+      arrayBufferFactory: function readPathOnlyWasmMetadataBytes() {
+        return readPackageWasmMetadataBytes(filePath);
+      },
     });
   }
 
   function shouldUsePathOnlyWasmResponse(filePath) {
     const normalizedPath = String(filePath || "");
-    if (!/\.wasm(?:[?#]|$)/i.test(normalizedPath)) {
+    if (!/\.wasm(?:\.br)?(?:[?#]|$)/i.test(normalizedPath)) {
       return false;
     }
     if (/^https?:\/\//i.test(normalizedPath) || resolveRemoteAssetUrl(normalizedPath)) {
@@ -1714,7 +1923,7 @@
     if (!isPathBasedWebAssembly(webAssembly)) {
       return false;
     }
-    return Boolean(resolveCompressedPackageWasmPath(filePath));
+    return Boolean(resolvePackageWasmPath(filePath));
   }
 
   function readEmbeddedAsset(filePath) {
@@ -2001,6 +2210,7 @@
     this.ok = this.status >= 200 && this.status < 300;
     this.url = options.url || "";
     this.headers = options.headers instanceof MiniHeaders ? options.headers : new MiniHeaders(options.headers || {});
+    this._arrayBufferFactory = typeof options.arrayBufferFactory === "function" ? options.arrayBufferFactory : null;
     this._body = body instanceof MiniReadableStream ? body : MiniReadableStream.from(body || new ArrayBuffer(0));
   }
 
@@ -2012,6 +2222,13 @@
 
   MiniResponse.prototype.arrayBuffer = function arrayBuffer() {
     const responseUrl = this.url;
+    if (this._arrayBufferFactory) {
+      return Promise.resolve()
+        .then(this._arrayBufferFactory)
+        .then(function tagGeneratedWasmBuffer(buffer) {
+          return rememberWasmBufferUrl(toArrayBuffer(buffer), responseUrl);
+        });
+    }
     return this._body.arrayBuffer().then(function tagWasmBuffer(buffer) {
       return rememberWasmBufferUrl(buffer, responseUrl);
     });
@@ -2022,6 +2239,7 @@
       status: this.status,
       url: this.url,
       headers: this.headers,
+      arrayBufferFactory: this._arrayBufferFactory,
     });
   };
 
@@ -2055,6 +2273,19 @@
       return bytes;
     }
     return new Uint8Array(0);
+  }
+
+  function toArrayBuffer(value) {
+    const bytes = toUint8Array(value);
+    if (bytes.byteOffset === 0 && bytes.byteLength === bytes.buffer.byteLength) {
+      return bytes.buffer;
+    }
+    if (typeof bytes.buffer.slice === "function") {
+      return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+    }
+    const copy = new Uint8Array(bytes.byteLength);
+    copy.set(bytes);
+    return copy.buffer;
   }
 
   function decodeBase64ToArrayBuffer(value) {

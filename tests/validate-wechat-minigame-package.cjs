@@ -122,6 +122,19 @@ async function main() {
   for (const file of requiredFiles) {
     assertFile(file);
   }
+  const godotRuntimeSource = fs.readFileSync(path.join(packageDir, "godot", "index.js"), "utf8");
+  const requiredWasmFunctionWrapperSignatures = collectGodotRuntimeWasmFunctionSignatures(godotRuntimeSource);
+  assert.ok(
+    requiredWasmFunctionWrapperSignatures.has("ip"),
+    "Godot runtime signature audit must include the ip syscall wrapper that WeChat WXWebAssembly needs.",
+  );
+  assert.ok(
+    requiredWasmFunctionWrapperSignatures.has("ppp"),
+    "Godot runtime signature audit must include the ppp wrapper.",
+  );
+  for (const signature of requiredWasmFunctionWrapperSignatures) {
+    assertFile(wasmFunctionWrapperTarget(signature));
+  }
   assertGodotSdkPackageMatchesSource();
   assertSharedSdkPackageMatchesSource();
   assertDirectory(path.join(packageDir, "puerts_minigame_js_resources"));
@@ -206,6 +219,13 @@ async function main() {
     assert.ok(includedAssetValues.includes("godot/index.wasm.br"), "Local package must include godot/index.wasm.br explicitly.");
     assert.ok(includedAssetValues.includes("godot/index.side.wasm.br"), "Local package must include godot/index.side.wasm.br explicitly.");
   }
+  for (const signature of requiredWasmFunctionWrapperSignatures) {
+    const target = wasmFunctionWrapperTarget(signature);
+    assert.ok(
+      includedAssetValues.includes(target),
+      `WeChat package must include prebuilt wasm function wrapper module: ${target}`,
+    );
+  }
 
   const manifest = readJson("jsbradge.package.json");
   assert.strictEqual(manifest.releaseProfile, process.env.WECHAT_MINIGAME_RELEASE_PROFILE || "development");
@@ -230,6 +250,53 @@ async function main() {
     expectedTsBundle,
     "WeChat package manifest must identify the packaged TS resources and every packaged module digest.",
   );
+  assert.strictEqual(manifest.godotWebRuntime.expectedGodotVersion, "4.6.2");
+  assert.ok(
+    manifest.godotWebRuntime.patchRegistry.some(entry => entry.category === "side-module-abi-candidate"),
+    "WeChat package manifest must include side-module ABI candidate patch evidence.",
+  );
+  assert.ok(
+    manifest.godotWebRuntime.patchRegistry.some(
+      entry => entry.fn === "patchGodotConvertJsFunctionToWasmPathFallback" && entry.category === "platform-required",
+    ),
+    "WeChat package manifest must include the WXWebAssembly file-path wrapper patch.",
+  );
+  assert.strictEqual(
+    manifest.godotWebRuntime.patchRegistry.some(entry => entry.fn === "patchGodotDlinkImportResolution"),
+    false,
+    "WeChat package manifest must not restore the TLS weak import no-op patch.",
+  );
+  assert.ok(
+    manifest.godotWebRuntime.sideModuleAbi.modules.some(module => module.path === "godot/index.side.wasm"),
+    "WeChat package manifest must include Godot side module ABI evidence.",
+  );
+  assert.ok(
+    manifest.godotWebRuntime.sideModuleAbi.modules.every(module => module.hasDylinkFirst === true),
+    "WeChat package manifest side modules must keep dylink.0 as the first section.",
+  );
+  assert.deepStrictEqual(
+    manifest.godotWebRuntime.wasmFunctionWrappers.signatures,
+    Array.from(requiredWasmFunctionWrapperSignatures),
+    "WeChat package manifest must list every generated wasm function wrapper signature.",
+  );
+  assert.strictEqual(
+    manifest.godotWebRuntime.wasmFunctionWrappers.count,
+    requiredWasmFunctionWrapperSignatures.size,
+    "WeChat package manifest wrapper count must match the Godot runtime signature audit.",
+  );
+  for (const signature of requiredWasmFunctionWrapperSignatures) {
+    const target = wasmFunctionWrapperTarget(signature);
+    assert.ok(
+      manifest.assets.some(
+        asset =>
+          asset.target === target &&
+          asset.packaging === "local" &&
+          asset.signature === signature &&
+          asset.generatedFrom === "emscripten-convertJsFunctionToWasm",
+      ),
+      `WeChat manifest must track the prebuilt wasm function wrapper: ${signature}`,
+    );
+  }
   assert.strictEqual(manifest.commercialManifest.schemaVersion, 1);
   assert.strictEqual(manifest.commercialManifest.platform, "wechat");
   assert.strictEqual(manifest.commercialManifest.runtimeBackend.kind, "minigame-host");
@@ -503,6 +570,8 @@ async function main() {
   assert.match(gameJs, /normalizeGodotEvent/);
   assert.match(gameJs, /godot-event-ignored/);
   assert.match(gameJs, /__jsbradgeLoadPuertsMiniGameModule/);
+  assert.match(gameJs, /__jsbradgeGodotWasmFunctionWrappers/);
+  assert.match(gameJs, /"ppp": "godot\/jsbradge-wasm-function-wrappers\/jsfunc-ppp\.wasm"/);
   assert.match(gameJs, /entry\.mjs/);
   assert.match(gameJs, /puerts-minigame-entry-loaded/);
   assert.match(gameJs, /runPapiRuntimeSmoke/);
@@ -543,7 +612,14 @@ async function main() {
   assert.doesNotMatch(gameJs, /__jsbradgeGodotJsBehaviourInputCounts/);
   assert.doesNotMatch(gameJs, /dispatchGodotJsBehaviourTouchEvent/);
   assert.doesNotMatch(gameJs, /wechat\.touch_start/);
+  assert.doesNotMatch(gameJs, /basketball-touch-input-observed/);
+  assert.doesNotMatch(gameJs, /basketball-shot-state-changed/);
+  assert.doesNotMatch(gameJs, /basketball-ts-shot/);
   assert.match(gameJs, /godot-js-behaviour-host-installed/);
+  assert.match(gameJs, /Basketball behaviour host is missing for score smoke\./);
+  assert.match(gameJs, /basketball-ts-prescore/);
+  assert.match(gameJs, /basketball-ts-score/);
+  assert.match(gameJs, /basketball-score-chain-observed/);
   assert.match(gameJs, /papi-basketball-smoke-passed/);
   assert.match(
     gameJs,
@@ -566,19 +642,29 @@ async function main() {
   );
   assertBasketballTsFirstRuntime(gameJs, manifest);
   if (expectedProfile.name === "basketball") {
-    const pckAsset = manifest.assets.find(asset => asset.target === "godot/index.pck");
-    assert.ok(pckAsset, "Basketball package manifest must include godot/index.pck.");
+    const expectedPckTarget = remoteMode ? "godot/index.pck" : "godot/index.pck.bin.txt";
+    const pckAsset = manifest.assets.find(asset => asset.target === expectedPckTarget);
+    assert.ok(pckAsset, `Basketball package manifest must include ${expectedPckTarget}.`);
     assert.strictEqual(
       pckAsset.packaging,
-      "remote",
-      "Basketball WeChat runtime must load godot/index.pck as a remote asset.",
+      remoteMode ? "remote" : "local",
+      "Basketball WeChat runtime must load the Godot pck through the active package asset mode.",
     );
-    assert.ok(pckAsset.remoteUrl, "Basketball remote godot/index.pck must include remoteUrl.");
-    assert.ok(
-      !fs.existsSync(path.join(packageDir, "godot", "index.pck")),
-      "Remote godot/index.pck must not be copied into the mini-game package.",
-    );
-    assert.ok(gameJs.includes(pckAsset.remoteUrl), "game.js must include the remote godot/index.pck URL.");
+    if (remoteMode) {
+      assert.ok(pckAsset.remoteUrl, "Basketball remote godot/index.pck must include remoteUrl.");
+      assert.ok(
+        !fs.existsSync(path.join(packageDir, "godot", "index.pck")),
+        "Remote godot/index.pck must not be copied into the mini-game package.",
+      );
+      assert.ok(gameJs.includes(pckAsset.remoteUrl), "game.js must include the remote godot/index.pck URL.");
+    } else {
+      assert.ok(
+        fs.existsSync(path.join(packageDir, "godot", "index.pck.bin.txt")),
+        "Local basketball package must include the WeChat-whitelisted pck payload.",
+      );
+      assert.strictEqual(pckAsset.remoteUrl, undefined);
+      assert.ok(gameJs.includes("godot/index.pck.bin.txt"), "game.js must reference the local pck package path.");
+    }
     assertWechatCompatibleBasketballTextureImport();
     assert.strictEqual(
       manifest.profile.acceptanceRole,
@@ -645,6 +731,11 @@ async function main() {
       compressedWasmMap["godot/index.side.wasm"],
       "godot/index.side.wasm.br",
       "game.js should prefer the generated package-local side-module .wasm.br for WXWebAssembly.",
+    );
+    assert.strictEqual(
+      compressedWasmMap["godot/jsbradge_runtime.wasm"],
+      "godot/jsbradge_runtime.wasm.br",
+      "game.js should prefer the generated package-local C++ dispatcher .wasm.br for WXWebAssembly.",
     );
   }
 
@@ -713,6 +804,7 @@ async function main() {
   assert.match(adapterJs, /MiniHeaders\.prototype\.forEach/);
   assert.match(adapterJs, /__jsbradgeCreateCanvas/);
   assert.match(adapterJs, /__jsbradgeInstantiateWasm/);
+  assert.match(adapterJs, /__jsbradgeResolveWasmBufferUrl/);
   assert.match(adapterJs, /__jsbradgeWechatInputLifecycle/);
   assert.match(adapterJs, /onTouchStart/);
   assert.match(adapterJs, /onTouchCancel/);
@@ -769,6 +861,64 @@ async function main() {
   assert.doesNotMatch(godotRuntimeJs, /response\.abort\(\)\}\)\.catch/);
   assert.match(godotRuntimeJs, /__jsbradgeInstantiateWasm/);
   assert.match(godotRuntimeJs, /__jsbradgePathBasedInstantiate/);
+  assert.match(godotRuntimeJs, /bindWebAssemblyInstantiate\(source, bridge\)/);
+  assert.match(godotRuntimeJs, /__jsbradgeResolveWasmBufferUrl/);
+  assert.doesNotMatch(godotRuntimeJs, /bindMethod\(source, bridge, "instantiate"\)/);
+  assert.match(godotRuntimeJs, /__jsbradgeIsGodotWasmTableSetTypeError\(err\)/);
+  assert.match(godotRuntimeJs, /__jsbradgeConvertJsFunctionToWasm\(func,sig,bytes\)/);
+  assert.match(godotRuntimeJs, /__jsbradgeResolveGodotWasmFunctionWrapperPath\(sig,bytes\)/);
+  assert.match(godotRuntimeJs, /__jsbradgeGodotWasmFunctionWrappers/);
+  assert.match(godotRuntimeJs, /godot\/jsbradge-wasm-function-wrappers\/jsfunc-/);
+  assert.doesNotMatch(godotRuntimeJs, /wx\.env\.USER_DATA_PATH/);
+  assert.doesNotMatch(godotRuntimeJs, /fsManager\.writeFileSync\(filePath, buffer\)/);
+  assert.doesNotMatch(
+    godotRuntimeJs,
+    /var module=new WebAssembly\.Module\(bytes\);var instance=new WebAssembly\.Instance\(module,\{e:\{f:func\}\}\)/,
+    "WeChat package must not use Emscripten's bytes-only wasm function wrapper path.",
+  );
+  assert.doesNotMatch(
+    godotRuntimeJs,
+    /if\(!\(err instanceof TypeError\)\)\{throw err\}/,
+    "微信包不能只依赖 err instanceof TypeError；WXWebAssembly 抛出的 TypeError 可能来自不同 realm。",
+  );
+  assert.doesNotMatch(
+    godotRuntimeJs,
+    /__jsbradgeResolveGodotDlinkImport\(prop,wasmImports\)/,
+    "微信包禁止恢复 TLS weak import JS no-op patch；该 patch 会污染 wasmImports 并触发 WebAssembly.Table.set()。",
+  );
+  assert.doesNotMatch(
+    godotRuntimeJs,
+    /__jsbradgeIsGodotDlinkTlsInitSymbol/,
+    "微信包禁止恢复 TLS weak import JS no-op patch；_ZTH* weak import 应保持 Emscripten 原语义。",
+  );
+  assert.doesNotMatch(
+    godotRuntimeJs,
+    /godot-dlink-tls-init-noop-installed/,
+    "微信包禁止恢复 TLS weak import JS no-op patch；不能用无业务语义 noop 掩盖 dlink ABI 问题。",
+  );
+  assert.match(godotRuntimeJs, /__jsbradgeResolveGodotDylibName\(libName,dynamicLibraries,LDSO\)/);
+  assert.match(godotRuntimeJs, /godot-dylib-name-resolved/);
+  assert.match(godotRuntimeJs, /__jsbradgeGodotDylibPendingLoads/);
+  assert.match(godotRuntimeJs, /__jsbradgeRememberGodotDylibPendingLoad/);
+  assert.match(godotRuntimeJs, /__jsbradgeGetGodotDylibPendingLoad/);
+  assert.match(godotRuntimeJs, /__jsbradgeForgetGodotDylibPendingLoad/);
+  assert.match(godotRuntimeJs, /godot-dylib-load-coalesced/);
+  assert.match(
+    godotRuntimeJs,
+    /dso&&dso\.exports==="loading"\)/,
+    "微信包 Godot runtime 必须先识别 pending GDExtension side module，不能直接触发 Emscripten abort。",
+  );
+  assert.doesNotMatch(
+    godotRuntimeJs,
+    /dso&&dso\.exports==="loading"&&flags\.loadAsync/,
+    "微信包 Godot runtime 必须覆盖同步 dlopen，不能只覆盖异步 loadAsync。",
+  );
+  assert.match(godotRuntimeJs, /var jsbradgeLoadDylibsPromise=loadDylibs\(\)/);
+  assert.match(
+    godotRuntimeJs,
+    /return jsbradgeLoadDylibsPromise\.then\(\(\)=>wasmExports\)/,
+    "微信包 Godot runtime 必须等待 side module 加载完成后再完成启动。",
+  );
   assert.match(godotRuntimeJs, /Chrome\/120\.0\.0\.0/);
 
   const readme = read("README.md");
@@ -1210,6 +1360,8 @@ async function validateAdapterSandbox() {
   const adapterPath = path.join(packageDir, "adapter", "wechat-godot-adapter.js");
   const source = fs.readFileSync(adapterPath, "utf8");
   const bytes = Uint8Array.from([1, 2, 3, 4]).buffer;
+  const wasmBytes = createMinimalDylinkWasmBytes().buffer;
+  const compressedWasmBytes = Uint8Array.from([0, 97, 115, 109, 1, 0, 0, 0, 1, 0]).buffer;
   const runtimeLogRequests = [];
   const wasmInstantiateSources = [];
   const writtenFiles = {};
@@ -1223,6 +1375,24 @@ async function validateAdapterSandbox() {
   let wxErrorHandler = null;
   const wxCallbacks = {};
   const minigameInputCommands = [];
+  const pathOnlyWebAssembly = {
+    instantiate(wasmSource) {
+      wasmInstantiateSources.push(wasmSource);
+      if (typeof wasmSource !== "string" || !/\.wasm(?:\.br)?(?:[?#]|$)/i.test(wasmSource)) {
+        return Promise.reject(new Error("WXWebAssembly.instantiate: only support file type .wasm or .wasm.br"));
+      }
+      if (String(wasmSource).includes("fail.wasm")) {
+        return Promise.reject(new Error("CompileError: WebAssembly.instantiate(): expected table index 0, found 0"));
+      }
+      return Promise.resolve({ instance: { ok: true }, module: new Uint8Array([1, 2, 3, 4]) });
+    },
+    compile() {
+      return Promise.resolve({});
+    },
+    validate() {
+      return true;
+    },
+  };
   const sandboxConsole = {
     debug() {},
     error() {
@@ -1293,24 +1463,13 @@ async function validateAdapterSandbox() {
       }
       return Promise.reject(new Error("Native fetch must be replaced by JsBradge adapter fetch."));
     },
-    WebAssembly: undefined,
+    WebAssembly: pathOnlyWebAssembly,
     __jsbradgeDispatchJson(json) {
       const command = JSON.parse(json);
       minigameInputCommands.push(command);
       return JSON.stringify({ ok: true, command: command.type });
     },
-    WXWebAssembly: {
-      instantiate(wasmSource) {
-        wasmInstantiateSources.push(wasmSource);
-        return Promise.resolve({});
-      },
-      compile() {
-        return Promise.resolve({});
-      },
-      validate() {
-        return true;
-      },
-    },
+    WXWebAssembly: pathOnlyWebAssembly,
     wx: {
       env: {
         USER_DATA_PATH: "wxfile://usr",
@@ -1352,7 +1511,14 @@ async function validateAdapterSandbox() {
         return {
           readFile(options) {
             wxReadFileCalled += 1;
-            options.success({ data: bytes });
+            const filePath = String(options.filePath || "");
+            options.success({
+              data: /\.wasm\.br(?:[?#]|$)/i.test(filePath)
+                ? compressedWasmBytes
+                : /\.wasm(?:[?#]|$)/i.test(filePath)
+                  ? wasmBytes
+                  : bytes,
+            });
           },
           mkdirSync() {},
           writeFileSync(filePath, data) {
@@ -1457,8 +1623,11 @@ async function validateAdapterSandbox() {
   sandbox.__jsbradgeCompressedGodotWasmAssets = {
     "godot/index.wasm": "godot/index.wasm.br",
     "godot/index.side.wasm": "godot/index.side.wasm.br",
+    "godot/jsbradge_runtime.wasm": "godot/jsbradge_runtime.wasm.br",
     "godot/remote.wasm": "godot/remote.wasm.br",
+    "godot/fail.wasm": "godot/fail.wasm.br",
   };
+  sandbox.__jsbradgeWasmInstantiateMode = "path";
 
   vm.runInNewContext(source, sandbox, { filename: adapterPath });
 
@@ -1479,6 +1648,7 @@ async function validateAdapterSandbox() {
   assert.strictEqual(typeof sandbox.__jsbradgeEmitRuntimeLog, "function");
   assert.strictEqual(typeof sandbox.__jsbradgeRecordHostActivity, "function");
   assert.strictEqual(typeof sandbox.__jsbradgeInstantiateWasm, "function");
+  assert.strictEqual(typeof sandbox.__jsbradgeResolveWasmBufferUrl, "function");
   assert.strictEqual(typeof sandbox.__jsbradgeWechatInputLifecycle, "object");
   assert.strictEqual("ontouchstart" in sandbox, true);
   assert.strictEqual("ontouchend" in sandbox, true);
@@ -1624,18 +1794,110 @@ async function validateAdapterSandbox() {
   assert.strictEqual(response.abort(), undefined);
   assert.strictEqual(nativeResponseAbortCalled, 0);
   const buffer = await response.arrayBuffer();
-  assert.strictEqual(buffer.byteLength, 0);
+  assert.deepStrictEqual(
+    Array.from(new Uint8Array(buffer).slice(0, 4)),
+    [0, 97, 115, 109],
+    "package-local wasm fetch must expose raw bytes for Godot/Emscripten dylink metadata parsing.",
+  );
+  assertDylinkSectionFirst(buffer, "package-local wasm fetch must expose dylink.0 as the first section.");
   await sandbox.WebAssembly.instantiate(buffer, {});
   assert.strictEqual(wasmInstantiateSources.at(-1), "godot/index.wasm.br");
   assert.ok(
+    sandbox.__jsbradgeRuntimeLogs.some(
+      entry =>
+        entry &&
+        entry.source === "webassembly-instantiate-started" &&
+        entry.detail &&
+        entry.detail.wasmUrl === "godot/index.wasm" &&
+        entry.detail.pathSource === "godot/index.wasm.br",
+    ),
+    "path-based WXWebAssembly instantiation should log the source wasm before compiling.",
+  );
+  assert.ok(
+    sandbox.__jsbradgeRuntimeLogs.some(
+      entry =>
+        entry &&
+        entry.source === "webassembly-instantiate-passed" &&
+        entry.detail &&
+        entry.detail.wasmUrl === "godot/index.wasm" &&
+        entry.detail.pathSource === "godot/index.wasm.br",
+    ),
+    "path-based WXWebAssembly instantiation should log the source wasm after compiling.",
+  );
+  assert.ok(
     sandbox.__jsbradgeRuntimeLogs.some(entry => entry && entry.source === "fetch-wasm-path-only"),
-    "package-local wasm should avoid a redundant wx.readFile preload when WXWebAssembly uses a package path.",
+    "package-local wasm should still use path-based WXWebAssembly instantiation.",
+  );
+
+  const sideModuleResponse = await sandbox.fetch("godot/index.side.wasm");
+  const sideModuleBuffer = await sideModuleResponse.arrayBuffer();
+  assert.deepStrictEqual(
+    Array.from(new Uint8Array(sideModuleBuffer).slice(0, 4)),
+    [0, 97, 115, 109],
+    "package-local side wasm fetch must expose raw bytes for loadDylibs().",
+  );
+  assertDylinkSectionFirst(sideModuleBuffer, "package-local side wasm fetch must expose dylink.0 first.");
+  await sandbox.WebAssembly.instantiate(sideModuleBuffer, {});
+  assert.strictEqual(wasmInstantiateSources.at(-1), "godot/index.side.wasm.br");
+  const sideModuleCompressedResponse = await sandbox.fetch("godot/index.side.wasm.br");
+  const sideModuleCompressedBuffer = await sideModuleCompressedResponse.arrayBuffer();
+  assertDylinkSectionFirst(
+    sideModuleCompressedBuffer,
+    "package-local .wasm.br fetch must expose the uncompressed wasm metadata bytes to Godot/Emscripten dylink parsing.",
+  );
+  await sandbox.WebAssembly.instantiate(new Uint8Array(sideModuleCompressedBuffer), {});
+  assert.strictEqual(
+    wasmInstantiateSources.at(-1),
+    "godot/index.side.wasm.br",
+    "package-local .wasm.br fetch must still instantiate through the compressed package path.",
+  );
+  await sandbox.WebAssembly.instantiate(new Uint8Array(sideModuleBuffer), {});
+  assert.strictEqual(
+    wasmInstantiateSources.at(-1),
+    "godot/index.side.wasm.br",
+    "Godot dlink side modules are instantiated as Uint8Array views and must keep their package wasm path.",
+  );
+
+  const dispatcherModuleResponse = await sandbox.fetch("godot/jsbradge_runtime.wasm");
+  const dispatcherModuleBuffer = await dispatcherModuleResponse.arrayBuffer();
+  assert.deepStrictEqual(
+    Array.from(new Uint8Array(dispatcherModuleBuffer).slice(0, 4)),
+    [0, 97, 115, 109],
+    "package-local C++ dispatcher wasm fetch must expose raw bytes for Godot/Emscripten dylink metadata parsing.",
+  );
+  assertDylinkSectionFirst(dispatcherModuleBuffer, "package-local dispatcher wasm fetch must expose dylink.0 first.");
+  await sandbox.WebAssembly.instantiate(new Uint8Array(dispatcherModuleBuffer), {});
+  assert.strictEqual(
+    wasmInstantiateSources.at(-1),
+    "godot/jsbradge_runtime.wasm.br",
+    "Godot C++ dispatcher side module must keep its package wasm path when instantiated as a Uint8Array view.",
+  );
+
+  const failingResponse = await sandbox.fetch("godot/fail.wasm");
+  const failingBuffer = await failingResponse.arrayBuffer();
+  await assert.rejects(
+    () => sandbox.WebAssembly.instantiate(failingBuffer, {}),
+    /expected table index 0/,
+    "WXWebAssembly compile failures should propagate to Godot.",
+  );
+  assert.ok(
+    sandbox.__jsbradgeRuntimeLogs.some(
+      entry =>
+        entry &&
+        entry.source === "webassembly-instantiate-failed" &&
+        entry.detail &&
+        entry.detail.wasmUrl === "godot/fail.wasm" &&
+        entry.detail.pathSource === "godot/fail.wasm.br" &&
+        entry.detail.error &&
+        /expected table index 0/.test(String(entry.detail.error.message || "")),
+    ),
+    "WXWebAssembly compile failures should log wasmUrl, pathSource, and error details.",
   );
 
   const localResponse = await sandbox.fetch("godot/local.data");
   assert.strictEqual(localResponse.ok, true);
   assert.deepStrictEqual(Array.from(new Uint8Array(await localResponse.arrayBuffer())), [1, 2, 3, 4]);
-  assert.strictEqual(wxReadFileCalled, 1);
+  assert.strictEqual(wxReadFileCalled, 6);
 
   const embeddedResponse = await sandbox.fetch("godot/embedded.pck");
   assert.strictEqual(nativeFetchCalled, 0);
@@ -1660,14 +1922,91 @@ async function validateAdapterSandbox() {
   await sandbox.__jsbradgeInstantiateWasm(
     { url: "https://cdn.example.com/godot/remote.wasm", arrayBuffer: () => Promise.reject(new Error("must not read remote wasm")) },
     {},
-    function onSuccess() {},
+    function onSuccess(instance, module) {
+      assert.deepStrictEqual(instance, { ok: true });
+      assert.deepStrictEqual(
+        Array.from(new Uint8Array(module).slice(0, 4)),
+        [0, 97, 115, 109],
+        "path-based WXWebAssembly instantiate should pass raw wasm bytes to Godot metadata parsing, not the opaque WX module.",
+      );
+    },
     "godot/index.wasm",
   );
   assert.strictEqual(wasmInstantiateSources.at(-1), "godot/index.wasm.br");
 
   const tracked = await sandbox.fetch("godot/index.wasm");
   const cloneBuffer = await tracked.clone().arrayBuffer();
-  assert.deepStrictEqual(Array.from(new Uint8Array(cloneBuffer)), []);
+  assert.deepStrictEqual(Array.from(new Uint8Array(cloneBuffer).slice(0, 4)), [0, 97, 115, 109]);
+}
+
+function createMinimalDylinkWasmBytes() {
+  return Uint8Array.from([
+    0x00,
+    0x61,
+    0x73,
+    0x6d,
+    0x01,
+    0x00,
+    0x00,
+    0x00,
+    0x00,
+    0x0f,
+    0x08,
+    0x64,
+    0x79,
+    0x6c,
+    0x69,
+    0x6e,
+    0x6b,
+    0x2e,
+    0x30,
+    0x01,
+    0x04,
+    0x00,
+    0x00,
+    0x00,
+    0x00,
+  ]);
+}
+
+function assertDylinkSectionFirst(buffer, message) {
+  const bytes = new Uint8Array(buffer);
+  assert.deepStrictEqual(Array.from(bytes.slice(0, 8)), [0, 97, 115, 109, 1, 0, 0, 0], message);
+  assert.strictEqual(bytes[8], 0, message);
+  assert.strictEqual(bytes[10], 8, message);
+  assert.strictEqual(Buffer.from(bytes.slice(11, 19)).toString("utf8"), "dylink.0", message);
+}
+
+function collectGodotRuntimeWasmFunctionSignatures(source) {
+  const signatures = new Set();
+  for (const pattern of [
+    /\.sig\s*=\s*"([vifdjp]+)"/g,
+    /\.sig\s*=\s*'([vifdjp]+)'/g,
+    /addFunction\([^)\n]+,\s*"([vifdjp]+)"\)/g,
+    /addFunction\([^)\n]+,\s*'([vifdjp]+)'\)/g,
+  ]) {
+    let match;
+    while ((match = pattern.exec(source))) {
+      if (isValidWasmFunctionSignature(match[1])) {
+        signatures.add(match[1]);
+      }
+    }
+  }
+  return new Set(Array.from(signatures).sort());
+}
+
+function isValidWasmFunctionSignature(signature) {
+  const value = String(signature || "");
+  return /^[vifdjp][ifdjp]*$/.test(value);
+}
+
+function wasmFunctionWrapperTarget(signature) {
+  return `godot/jsbradge-wasm-function-wrappers/jsfunc-${sanitizeWasmFunctionSignature(signature)}.wasm`;
+}
+
+function sanitizeWasmFunctionSignature(signature) {
+  const value = String(signature || "unknown").replace(/[^A-Za-z0-9_.$-]/g, "_");
+  return value || "unknown";
 }
 
 main().catch(error => {

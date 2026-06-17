@@ -4,10 +4,47 @@ const crypto = require("crypto");
 const fs = require("fs");
 
 const EXPECTED_GODOT_VERSION = "4.6.2";
+const GODOT_WEB_MINIGAME_PATCH_REGISTRY = Object.freeze([
+  { id: "wasm-instantiate-path", fn: "patchGodotInstantiateWasm", category: "platform-required" },
+  { id: "dylib-load-diagnostics", fn: "patchGodotDylibLoadDiagnostics", category: "diagnostic-only" },
+  { id: "wasm-table-set-typeerror", fn: "patchGodotWasmTableSetTypeErrorDetection", category: "platform-required" },
+  { id: "wasm-function-wrapper-path", fn: "patchGodotConvertJsFunctionToWasmPathFallback", category: "platform-required" },
+  { id: "dlink-undefined-symbol-diagnostics", fn: "patchGodotDlinkUndefinedSymbolDiagnostics", category: "diagnostic-only" },
+  { id: "dylib-name-resolution", fn: "patchGodotDylibNameResolution", category: "side-module-abi-candidate" },
+  { id: "dylib-pending-load-coalescing", fn: "patchGodotDylibPendingLoadCoalescing", category: "side-module-abi-candidate" },
+  { id: "wasm-eh-tags", fn: "patchGodotWasmEhTags", category: "side-module-abi-candidate" },
+  { id: "document-title-write", fn: "patchGodotDocumentTitleWrite", category: "platform-required" },
+  { id: "window-icon-set", fn: "patchGodotWindowIconSet", category: "platform-required" },
+  { id: "audio-worklet", fn: "patchGodotAudioWorklet", category: "platform-required" },
+  { id: "ime-dom", fn: "patchGodotImeDom", category: "platform-required" },
+  { id: "webgl-probe", fn: "patchGodotWebGLProbe", category: "godot-template-candidate" },
+  { id: "render-diagnostics", fn: "patchGodotRenderDiagnostics", category: "diagnostic-only" },
+  { id: "canvas-target-resolver", fn: "patchGodotCanvasTargetResolver", category: "platform-required" },
+  { id: "webgl-context-creation", fn: "patchGodotWebGLContextCreation", category: "godot-template-candidate" },
+  { id: "webgl-program-link-diagnostics", fn: "patchGodotWebGLProgramLinkDiagnostics", category: "diagnostic-only" },
+  { id: "webgl-direct-screen-canvas", fn: "patchGodotWebGLDirectScreenCanvas", category: "godot-template-candidate" },
+  { id: "fetch-abort", fn: "patchGodotFetchAbort", category: "platform-required" },
+  { id: "display-alert", fn: "patchGodotDisplayAlert", category: "platform-required" },
+  { id: "pwa", fn: "patchGodotPwa", category: "platform-required" },
+  { id: "emscripten-streaming-probe", fn: "patchGodotEmscriptenStreamingProbe", category: "platform-required" },
+  { id: "preloader-stream-errors", fn: "patchGodotPreloaderStreamErrors", category: "diagnostic-only" },
+  { id: "engine-compat", fn: "patchGodotEngineCompat", category: "godot-template-candidate" },
+  { id: "webassembly-bridge", fn: "createGodotWebAssemblyPatch", category: "platform-required" },
+  { id: "navigator-bridge", fn: "createGodotNavigatorPatch", category: "platform-required" },
+]);
+
+function listGodotWebMiniGamePatchRegistry() {
+  return GODOT_WEB_MINIGAME_PATCH_REGISTRY.map(entry => ({ ...entry }));
+}
 
 function patchGodotRuntimeJs(source) {
   let runtimeSource = patchGodotInstantiateWasm(source);
   runtimeSource = patchGodotDylibLoadDiagnostics(runtimeSource);
+  runtimeSource = patchGodotWasmTableSetTypeErrorDetection(runtimeSource);
+  runtimeSource = patchGodotConvertJsFunctionToWasmPathFallback(runtimeSource);
+  runtimeSource = patchGodotDlinkUndefinedSymbolDiagnostics(runtimeSource);
+  runtimeSource = patchGodotDylibNameResolution(runtimeSource);
+  runtimeSource = patchGodotDylibPendingLoadCoalescing(runtimeSource);
   runtimeSource = patchGodotWasmEhTags(runtimeSource);
   runtimeSource = patchGodotDocumentTitleWrite(runtimeSource);
   runtimeSource = patchGodotWindowIconSet(runtimeSource);
@@ -71,6 +108,116 @@ function createGodotDylibLoadDiagnosticsPatch() {
   }
 }
 
+function __jsbradgeEmitGodotDlinkUndefinedSymbolFailure(symbol, signature, library, error) {
+  __jsbradgeEmitGodotDylibLoadEvent("error", "godot-dlink-undefined-symbol-failed", {
+    symbol: String(symbol || ""),
+    signature: String(signature || ""),
+    library: String(library || ""),
+    name: error && error.name ? String(error.name) : "",
+    message: error && error.message ? String(error.message) : String(error || ""),
+    stack: error && error.stack ? String(error.stack) : ""
+  });
+}
+
+function __jsbradgeIsGodotWasmTableSetTypeError(error) {
+  if (error instanceof TypeError) {
+    return true;
+  }
+  var name = error && error.name ? String(error.name) : "";
+  var message = error && error.message ? String(error.message) : String(error || "");
+  var tag = "";
+  try {
+    tag = Object.prototype.toString.call(error);
+  } catch (tagError) {
+    tag = "";
+  }
+  if (tag === "[object TypeError]") {
+    return true;
+  }
+  return name === "TypeError" && (
+    message.indexOf("WebAssembly.Table.set") >= 0 ||
+    message.indexOf("Argument 1 must be null") >= 0 ||
+    message.indexOf("compatible to 'this'") >= 0
+  );
+}
+
+function __jsbradgeConvertJsFunctionToWasm(func, sig, bytes) {
+  try {
+    var module = new WebAssembly.Module(bytes);
+    var instance = new WebAssembly.Instance(module, { e: { f: func } });
+    return instance.exports["f"];
+  } catch (error) {
+    if (!__jsbradgeIsWechatWasmModuleBytesUnsupported(error)) {
+      throw error;
+    }
+    var filePath = __jsbradgeResolveGodotWasmFunctionWrapperPath(sig,bytes);
+    if (!filePath) {
+      __jsbradgeEmitGodotDylibLoadEvent("error", "godot-wasm-function-wrapper-package-path-unavailable", {
+        signature: String(sig || ""),
+        name: error && error.name ? String(error.name) : "",
+        message: error && error.message ? String(error.message) : String(error || "")
+      });
+      throw error;
+    }
+    var wasmApi = typeof WXWebAssembly !== "undefined" && WXWebAssembly
+      ? WXWebAssembly
+      : (typeof WebAssembly !== "undefined" ? WebAssembly : null);
+    if (!wasmApi || typeof wasmApi.Module !== "function" || typeof wasmApi.Instance !== "function") {
+      throw error;
+    }
+    try {
+      var fileModule = new wasmApi.Module(filePath);
+      var fileInstance = new wasmApi.Instance(fileModule, { e: { f: func } });
+      __jsbradgeEmitGodotDylibLoadEvent("info", "godot-wasm-function-wrapper-package-path-loaded", {
+        signature: String(sig || ""),
+        path: filePath
+      });
+      return fileInstance.exports["f"];
+    } catch (fileError) {
+      __jsbradgeEmitGodotDylibLoadEvent("error", "godot-wasm-function-wrapper-package-path-failed", {
+        signature: String(sig || ""),
+        path: filePath,
+        name: fileError && fileError.name ? String(fileError.name) : "",
+        message: fileError && fileError.message ? String(fileError.message) : String(fileError || ""),
+        stack: fileError && fileError.stack ? String(fileError.stack) : ""
+      });
+      throw fileError;
+    }
+  }
+}
+
+function __jsbradgeIsWechatWasmModuleBytesUnsupported(error) {
+  var message = error && error.message ? String(error.message) : String(error || "");
+  return (
+    message.indexOf("WXWebAssembly.Module") >= 0 &&
+    message.indexOf("only support file type .wasm or .wasm.br") >= 0
+  );
+}
+
+function __jsbradgeResolveGodotWasmFunctionWrapperPath(sig, bytes) {
+  var signature = __jsbradgeSanitizeWasmFunctionSignature(sig);
+  var root = typeof globalThis !== "undefined" ? globalThis : this;
+  try {
+    var registry = root && root.__jsbradgeGodotWasmFunctionWrappers ? root.__jsbradgeGodotWasmFunctionWrappers : null;
+    var registeredPath = registry && (registry[String(sig || "")] || registry[signature]);
+    if (registeredPath) {
+      return String(registeredPath);
+    }
+  } catch (registryError) {
+    __jsbradgeEmitGodotDylibLoadEvent("error", "godot-wasm-function-wrapper-registry-read-failed", {
+      signature: String(sig || ""),
+      name: registryError && registryError.name ? String(registryError.name) : "",
+      message: registryError && registryError.message ? String(registryError.message) : String(registryError || "")
+    });
+  }
+  return "godot/jsbradge-wasm-function-wrappers/jsfunc-" + signature + ".wasm";
+}
+
+function __jsbradgeSanitizeWasmFunctionSignature(sig) {
+  var value = String(sig || "unknown").replace(/[^A-Za-z0-9_.$-]/g, "_");
+  return value || "unknown";
+}
+
 function __jsbradgeAliasGodotLoadedDylib(ldso, library) {
   try {
     if (!ldso || !ldso.loadedLibsByName || !library) {
@@ -106,16 +253,236 @@ function __jsbradgeAliasGodotLoadedDylib(ldso, library) {
       message: error && error.message ? String(error.message) : String(error || "")
     });
   }
+}
+
+function __jsbradgeResolveGodotDylibName(library, dynamicLibraries, ldso) {
+  try {
+    var requested = String(library || "").replace(/\\\\/g, "/");
+    if (!requested || requested.indexOf("/") >= 0) {
+      return requested;
+    }
+    var loaded = ldso && ldso.loadedLibsByName ? ldso.loadedLibsByName[requested] : null;
+    if (loaded) {
+      return requested;
+    }
+    var libraries = Array.isArray(dynamicLibraries) ? dynamicLibraries : [];
+    for (var index = 0; index < libraries.length; index += 1) {
+      var candidate = String(libraries[index] || "").replace(/\\\\/g, "/");
+      if (!candidate) {
+        continue;
+      }
+      var slash = candidate.lastIndexOf("/");
+      var basename = slash >= 0 ? candidate.slice(slash + 1) : candidate;
+      if (basename !== requested) {
+        continue;
+      }
+      var candidateDso = ldso && ldso.loadedLibsByName ? ldso.loadedLibsByName[candidate] : null;
+      if (candidateDso && candidateDso.exports !== "loading" && !ldso.loadedLibsByName[requested]) {
+        ldso.loadedLibsByName[requested] = candidateDso;
+        __jsbradgeEmitGodotDylibLoadEvent("info", "godot-dylib-name-alias-installed", {
+          library: candidate,
+          alias: requested
+        });
+      }
+      __jsbradgeEmitGodotDylibLoadEvent("info", "godot-dylib-name-resolved", {
+        requested: requested,
+        resolved: candidate
+      });
+      return candidate;
+    }
+    return requested;
+  } catch (error) {
+    __jsbradgeEmitGodotDylibLoadEvent("error", "godot-dylib-name-resolution-failed", {
+      library: String(library || ""),
+      name: error && error.name ? String(error.name) : "",
+      message: error && error.message ? String(error.message) : String(error || "")
+    });
+    return String(library || "");
+  }
+}`;
+}
+
+function patchGodotWasmTableSetTypeErrorDetection(source) {
+  if (source.includes("__jsbradgeIsGodotWasmTableSetTypeError(err)")) {
+    return source;
+  }
+  const pattern =
+    'if(!(err instanceof TypeError)){throw err}assert(typeof sig!="undefined","Missing signature argument to addFunction: "+func);';
+  const replacement =
+    'if(!__jsbradgeIsGodotWasmTableSetTypeError(err)){throw err}assert(typeof sig!="undefined","Missing signature argument to addFunction: "+func);';
+  const patched = source.replace(pattern, replacement);
+  if (patched === source) {
+    throw new Error("Unable to patch Godot wasm table TypeError detection in index.js.");
+  }
+  return patched;
+}
+
+function patchGodotConvertJsFunctionToWasmPathFallback(source) {
+  if (source.includes("__jsbradgeConvertJsFunctionToWasm(func,sig,bytes)")) {
+    return source;
+  }
+  const pattern =
+    'var convertJsFunctionToWasm=(func,sig)=>{var bytes=Uint8Array.of(0,97,115,109,1,0,0,0,1,...uleb128EncodeWithLen([1,96,...generateTypePack(sig.slice(1)),...generateTypePack(sig[0]==="v"?"":sig[0])]),2,7,1,1,101,1,102,0,0,7,5,1,1,102,0,0);var module=new WebAssembly.Module(bytes);var instance=new WebAssembly.Instance(module,{e:{f:func}});var wrappedFunc=instance.exports["f"];return wrappedFunc};';
+  const replacement =
+    'var convertJsFunctionToWasm=(func,sig)=>{var bytes=Uint8Array.of(0,97,115,109,1,0,0,0,1,...uleb128EncodeWithLen([1,96,...generateTypePack(sig.slice(1)),...generateTypePack(sig[0]==="v"?"":sig[0])]),2,7,1,1,101,1,102,0,0,7,5,1,1,102,0,0);return __jsbradgeConvertJsFunctionToWasm(func,sig,bytes)};';
+  const patched = source.replace(pattern, replacement);
+  if (patched === source) {
+    throw new Error("Unable to patch Godot convertJsFunctionToWasm path fallback in index.js.");
+  }
+  return patched;
+}
+
+function patchGodotDlinkUndefinedSymbolDiagnostics(source) {
+  if (source.includes("__jsbradgeEmitGodotDlinkUndefinedSymbolFailure(symName,value&&value.sig")) {
+    return source;
+  }
+  const pattern =
+    'if(typeof value=="function"){entry.value=addFunction(value,value.sig)}else if(typeof value=="number"){entry.value=value}';
+  const replacement =
+    'if(typeof value=="function"){try{entry.value=addFunction(value,value.sig)}catch(jsbradgeError){__jsbradgeEmitGodotDlinkUndefinedSymbolFailure(symName,value&&value.sig,dynamicLibraries&&dynamicLibraries.length?dynamicLibraries.join(","):"",jsbradgeError);throw jsbradgeError}}else if(typeof value=="number"){entry.value=value}';
+  const patched = source.replace(pattern, replacement);
+  if (patched === source) {
+    throw new Error("Unable to patch Godot dlink undefined symbol diagnostics in index.js.");
+  }
+  return patched;
+}
+
+function patchGodotDylibNameResolution(source) {
+  if (source.includes("__jsbradgeResolveGodotDylibName(libName,dynamicLibraries,LDSO)")) {
+    return source;
+  }
+  const pattern =
+    "function loadDynamicLibrary(libName,flags={global:true,nodelete:true},localScope,handle){var dso=LDSO.loadedLibsByName[libName];";
+  const replacement =
+    "function loadDynamicLibrary(libName,flags={global:true,nodelete:true},localScope,handle){libName=__jsbradgeResolveGodotDylibName(libName,dynamicLibraries,LDSO);var dso=LDSO.loadedLibsByName[libName];";
+  const patched = source.replace(pattern, replacement);
+  if (patched === source) {
+    throw new Error("Unable to patch Godot dynamic library name resolution in index.js.");
+  }
+  return patched;
+}
+
+function patchGodotDylibPendingLoadCoalescing(source) {
+  if (source.includes("__jsbradgeGetGodotDylibPendingLoad(libName)")) {
+    return source;
+  }
+  const duplicateLoadPattern =
+    "var dso=LDSO.loadedLibsByName[libName];if(dso){assert(dso.exports!==\"loading\",`Attempt to load '${libName}' twice before the first load completed`);";
+  const duplicateLoadReplacement =
+    "var dso=LDSO.loadedLibsByName[libName];if(dso&&dso.exports===\"loading\"){var jsbradgePendingLoad=__jsbradgeGetGodotDylibPendingLoad(libName);if(jsbradgePendingLoad){__jsbradgeEmitGodotDylibLoadEvent(\"info\",\"godot-dylib-load-coalesced\",{library:String(libName||\"\"),async:!!flags.loadAsync});if(flags.loadAsync){return jsbradgePendingLoad.then(()=>{__jsbradgeAttachGodotPendingDylibHandle(LDSO,libName,handle);return true})}jsbradgePendingLoad.then(()=>{__jsbradgeAttachGodotPendingDylibHandle(LDSO,libName,handle)},()=>{});return true}}if(dso){assert(dso.exports!==\"loading\",`Attempt to load '${libName}' twice before the first load completed`);";
+  let patched = source.replace(duplicateLoadPattern, duplicateLoadReplacement);
+  if (patched === source) {
+    throw new Error("Unable to patch Godot dynamic library pending-load coalescing guard in index.js.");
+  }
+
+  const asyncLoadPattern =
+    "if(flags.loadAsync){return getExports().then(exports=>{moduleLoaded(exports);return true})}moduleLoaded(getExports());return true";
+  const asyncLoadReplacement =
+    "if(flags.loadAsync){var jsbradgePendingLoad=getExports().then(exports=>{moduleLoaded(exports);__jsbradgeAliasGodotLoadedDylib(LDSO,libName);return true});__jsbradgeRememberGodotDylibPendingLoad(libName,jsbradgePendingLoad);return jsbradgePendingLoad.then(value=>{__jsbradgeForgetGodotDylibPendingLoad(libName);return value},error=>{__jsbradgeForgetGodotDylibPendingLoad(libName);throw error})}moduleLoaded(getExports());__jsbradgeAliasGodotLoadedDylib(LDSO,libName);return true";
+  patched = patched.replace(asyncLoadPattern, asyncLoadReplacement);
+  if (patched === source || !patched.includes("__jsbradgeRememberGodotDylibPendingLoad(libName,jsbradgePendingLoad)")) {
+    throw new Error("Unable to patch Godot dynamic library async pending-load tracking in index.js.");
+  }
+
+  if (!patched.includes("var __jsbradgeGodotDylibPendingLoads")) {
+    patched = `${createGodotDylibPendingLoadPatch()}\n${patched}`;
+  }
+  return patched;
+}
+
+function createGodotDylibPendingLoadPatch() {
+  return `var __jsbradgeGodotDylibPendingLoads = Object.create ? Object.create(null) : {};
+
+function __jsbradgeNormalizeGodotDylibPendingLoadName(library) {
+  return String(library || "").replace(/\\\\/g, "/");
+}
+
+function __jsbradgeRememberGodotDylibPendingLoad(library, promise) {
+  try {
+    var name = __jsbradgeNormalizeGodotDylibPendingLoadName(library);
+    if (!name || !promise || typeof promise.then !== "function") {
+      return;
+    }
+    __jsbradgeGodotDylibPendingLoads[name] = promise;
+    __jsbradgeEmitGodotDylibLoadEvent("info", "godot-dylib-pending-load-registered", {
+      library: name
+    });
+  } catch (error) {
+    __jsbradgeEmitGodotDylibLoadEvent("error", "godot-dylib-pending-load-register-failed", {
+      library: String(library || ""),
+      name: error && error.name ? String(error.name) : "",
+      message: error && error.message ? String(error.message) : String(error || "")
+    });
+  }
+}
+
+function __jsbradgeGetGodotDylibPendingLoad(library) {
+  try {
+    var name = __jsbradgeNormalizeGodotDylibPendingLoadName(library);
+    return name ? __jsbradgeGodotDylibPendingLoads[name] || null : null;
+  } catch (error) {
+    __jsbradgeEmitGodotDylibLoadEvent("error", "godot-dylib-pending-load-lookup-failed", {
+      library: String(library || ""),
+      name: error && error.name ? String(error.name) : "",
+      message: error && error.message ? String(error.message) : String(error || "")
+    });
+    return null;
+  }
+}
+
+function __jsbradgeForgetGodotDylibPendingLoad(library) {
+  try {
+    var name = __jsbradgeNormalizeGodotDylibPendingLoadName(library);
+    if (name) {
+      delete __jsbradgeGodotDylibPendingLoads[name];
+    }
+  } catch (error) {
+    __jsbradgeEmitGodotDylibLoadEvent("error", "godot-dylib-pending-load-forget-failed", {
+      library: String(library || ""),
+      name: error && error.name ? String(error.name) : "",
+      message: error && error.message ? String(error.message) : String(error || "")
+    });
+  }
+}
+
+function __jsbradgeAttachGodotPendingDylibHandle(ldso, library, handle) {
+  try {
+    if (!ldso || !ldso.loadedLibsByName || handle === undefined) {
+      return;
+    }
+    var name = __jsbradgeNormalizeGodotDylibPendingLoadName(library);
+    var dso = ldso.loadedLibsByName[name];
+    if (dso && dso.exports !== "loading") {
+      ldso.loadedLibsByHandle[handle] = dso;
+    }
+  } catch (error) {
+    __jsbradgeEmitGodotDylibLoadEvent("error", "godot-dylib-pending-load-handle-attach-failed", {
+      library: String(library || ""),
+      name: error && error.name ? String(error.name) : "",
+      message: error && error.message ? String(error.message) : String(error || "")
+    });
+  }
 }`;
 }
 
 function patchGodotWasmEhTags(source) {
-  if (source.includes("__jsbradgeInstallGodotWasmEhTags")) {
+  if (source.includes("__jsbradgeInstallGodotWasmEhTags") && source.includes("jsbradgeLoadDylibsPromise")) {
     return source;
+  }
+  const oldPatchedPattern =
+    "assignWasmExports(wasmExports);__jsbradgeInstallGodotDlinkAbiAliases(wasmImports,origExports);updateGOT(origExports);__jsbradgeInstallGodotWasmEhTags(wasmImports);LDSO.init();loadDylibs();updateMemoryViews();";
+  const oldPatchedReplacement =
+    "assignWasmExports(wasmExports);__jsbradgeInstallGodotDlinkAbiAliases(wasmImports,origExports);updateGOT(origExports);__jsbradgeInstallGodotWasmEhTags(wasmImports);LDSO.init();var jsbradgeLoadDylibsPromise=loadDylibs();updateMemoryViews();if(jsbradgeLoadDylibsPromise&&typeof jsbradgeLoadDylibsPromise.then===\"function\"){return jsbradgeLoadDylibsPromise.then(()=>wasmExports)}";
+  if (source.includes("__jsbradgeInstallGodotWasmEhTags")) {
+    const upgraded = source.replace(oldPatchedPattern, oldPatchedReplacement);
+    if (upgraded === source) {
+      throw new Error("Unable to upgrade Godot WebAssembly side-module startup wait in index.js.");
+    }
+    return upgraded;
   }
   const pattern = "assignWasmExports(wasmExports);updateGOT(origExports);LDSO.init();loadDylibs();updateMemoryViews();";
   const replacement =
-    "assignWasmExports(wasmExports);__jsbradgeInstallGodotDlinkAbiAliases(wasmImports,origExports);updateGOT(origExports);__jsbradgeInstallGodotWasmEhTags(wasmImports);LDSO.init();loadDylibs();updateMemoryViews();";
+    "assignWasmExports(wasmExports);__jsbradgeInstallGodotDlinkAbiAliases(wasmImports,origExports);updateGOT(origExports);__jsbradgeInstallGodotWasmEhTags(wasmImports);LDSO.init();var jsbradgeLoadDylibsPromise=loadDylibs();updateMemoryViews();if(jsbradgeLoadDylibsPromise&&typeof jsbradgeLoadDylibsPromise.then===\"function\"){return jsbradgeLoadDylibsPromise.then(()=>wasmExports)}";
   const patched = source.replace(pattern, replacement);
   if (patched === source) {
     throw new Error("Unable to patch Godot WebAssembly EH tag imports in index.js.");
@@ -1523,16 +1890,18 @@ function createGodotDocumentTitlePatch() {
 }
 
 function patchGodotInstantiateWasm(source) {
-  if (source.includes("__jsbradgeInstantiateWasm")) {
-    return source;
-  }
+  let runtimeSource = source;
+  let needsStreamingProbePatch = false;
   const emscriptenDlinkPattern =
     /async function instantiateAsync\(binary,binaryFile,imports\)\{if\(!binary\)\{try\{var response=fetch\(binaryFile,\{credentials:"same-origin"\}\);var instantiationResult=await WebAssembly\.instantiateStreaming\(response,imports\);return instantiationResult\}catch\(reason\)\{err\(`wasm streaming compile failed: \$\{reason\}`\);err\("falling back to ArrayBuffer instantiation"\)\}\}return instantiateArrayBuffer\(binaryFile,imports\)\}/;
   const emscriptenDlinkReplacement =
     'async function instantiateAsync(binary,binaryFile,imports){if(!binary){var jsbradgeRoot=typeof globalThis!=="undefined"?globalThis:null;if(jsbradgeRoot&&typeof jsbradgeRoot.__jsbradgeInstantiateWasm==="function"){var jsbradgeResponse={url:binaryFile,arrayBuffer:async function(){var bytes=await getWasmBinary(binaryFile);var offset=bytes.byteOffset||0;var length=bytes.byteLength||0;return bytes.buffer.slice?bytes.buffer.slice(offset,offset+length):bytes.buffer}};return jsbradgeRoot.__jsbradgeInstantiateWasm(jsbradgeResponse,imports,null,binaryFile)}if(__jsbradgeCanUseEmscriptenInstantiateStreaming()){try{var response=fetch(binaryFile,{credentials:"same-origin"});var instantiationResult=await WebAssembly.instantiateStreaming(response,imports);return instantiationResult}catch(reason){err(`wasm streaming compile failed: ${reason}`);err("falling back to ArrayBuffer instantiation")}}}return instantiateArrayBuffer(binaryFile,imports)}';
-  const emscriptenDlinkPatched = source.replace(emscriptenDlinkPattern, emscriptenDlinkReplacement);
-  if (emscriptenDlinkPatched !== source) {
-    return `${createGodotEmscriptenStreamingProbePatch()}\n${emscriptenDlinkPatched}`;
+  if (!runtimeSource.includes("jsbradgeRoot.__jsbradgeInstantiateWasm(jsbradgeResponse,imports,null,binaryFile)")) {
+    const emscriptenDlinkPatched = runtimeSource.replace(emscriptenDlinkPattern, emscriptenDlinkReplacement);
+    if (emscriptenDlinkPatched !== runtimeSource) {
+      runtimeSource = emscriptenDlinkPatched;
+      needsStreamingProbePatch = true;
+    }
   }
 
   const pattern =
@@ -1547,11 +1916,17 @@ function patchGodotInstantiateWasm(source) {
 \t\t\t\t\t\tWebAssembly.instantiate(buffer, imports).then(done);
 \t\t\t\t\t});
 \t\t\t\t}`;
-  const patched = source.replace(pattern, replacement);
-  if (patched === source) {
-    throw new Error("Unable to patch Godot WebAssembly instantiation hook in index.js.");
+  if (!runtimeSource.includes("__jsbradgeInstantiateWasm(r, imports, onSuccess, loadPath + '.wasm')")) {
+    const patched = runtimeSource.replace(pattern, replacement);
+    if (patched === runtimeSource) {
+      throw new Error("Unable to patch Godot WebAssembly instantiation hook in index.js.");
+    }
+    runtimeSource = patched;
   }
-  return patched;
+  if (needsStreamingProbePatch && !runtimeSource.includes("__jsbradgeCanUseEmscriptenInstantiateStreaming")) {
+    runtimeSource = `${createGodotEmscriptenStreamingProbePatch()}\n${runtimeSource}`;
+  }
+  return runtimeSource;
 }
 
 function createGodotWebAssemblyPatch() {
@@ -1597,7 +1972,7 @@ function createGodotWebAssemblyPatch() {
     ensureErrorConstructor(bridge, "LinkError");
     ensureErrorConstructor(bridge, "RuntimeError");
     bindMethod(source, bridge, "compile");
-    bindMethod(source, bridge, "instantiate");
+    bindWebAssemblyInstantiate(source, bridge);
     bindMethod(source, bridge, "validate");
     copyProperty(source, bridge, "__jsbradgePathBasedInstantiate");
     bridge.instantiateStreaming = undefined;
@@ -1641,6 +2016,94 @@ function createGodotWebAssemblyPatch() {
     safeSet(target, name, function bridgedWebAssemblyMethod() {
       return method.apply(source, arguments);
     });
+  }
+
+  function bindWebAssemblyInstantiate(source, target) {
+    var method = safeRead(source, "instantiate");
+    if (typeof method !== "function") {
+      return;
+    }
+    safeSet(target, "instantiate", function bridgedWebAssemblyInstantiate(wasmSource, imports) {
+      if (typeof wasmSource === "string" || !safeRead(source, "__jsbradgePathBasedInstantiate")) {
+        return method.apply(source, arguments);
+      }
+      var jsbradgeWasmUrl = getWasmSourceUrl(wasmSource);
+      var instantiateWasm = safeRead(root, "__jsbradgeInstantiateWasm");
+      if (jsbradgeWasmUrl && typeof instantiateWasm === "function") {
+        var jsbradgeResponse = createWasmResponse(wasmSource, jsbradgeWasmUrl);
+        return instantiateWasm(jsbradgeResponse, imports, null, jsbradgeWasmUrl);
+      }
+      safeEmit("warn", "godot-webassembly-instantiate-buffer-without-package-path", {
+        reason: "WXWebAssembly requires a package .wasm/.wasm.br path; no tagged path was available."
+      });
+      return Promise.reject(new Error("WXWebAssembly.instantiate requires a tagged package .wasm/.wasm.br path."));
+    });
+  }
+
+  function createWasmResponse(wasmSource, url) {
+    return {
+      url: url,
+      arrayBuffer: function jsbradgeArrayBufferFromWasmSource() {
+        return Promise.resolve(toArrayBuffer(wasmSource));
+      }
+    };
+  }
+
+  function toArrayBuffer(wasmSource) {
+    if (!wasmSource) {
+      return wasmSource;
+    }
+    if (typeof ArrayBuffer !== "undefined" && wasmSource instanceof ArrayBuffer) {
+      return wasmSource;
+    }
+    if (typeof ArrayBuffer !== "undefined" && ArrayBuffer.isView && ArrayBuffer.isView(wasmSource)) {
+      var buffer = wasmSource.buffer;
+      var offset = wasmSource.byteOffset || 0;
+      var length = wasmSource.byteLength || 0;
+      if (buffer && typeof buffer.slice === "function") {
+        return buffer.slice(offset, offset + length);
+      }
+    }
+    return wasmSource;
+  }
+
+  function getWasmSourceUrl(wasmSource) {
+    var resolver = safeRead(root, "__jsbradgeResolveWasmBufferUrl");
+    if (typeof resolver === "function") {
+      var resolved = callWasmUrlResolver(resolver, wasmSource);
+      if (resolved) {
+        return resolved;
+      }
+      if (wasmSource && wasmSource.buffer) {
+        resolved = callWasmUrlResolver(resolver, wasmSource.buffer);
+        if (resolved) {
+          return resolved;
+        }
+      }
+    }
+    try {
+      if (wasmSource && wasmSource.__jsbradgeWasmUrl) {
+        return String(wasmSource.__jsbradgeWasmUrl);
+      }
+    } catch (error) {
+      // Keep URL lookup best-effort.
+    }
+    try {
+      if (wasmSource && wasmSource.buffer && wasmSource.buffer.__jsbradgeWasmUrl) {
+        return String(wasmSource.buffer.__jsbradgeWasmUrl);
+      }
+    } catch (error) {
+      // Keep URL lookup best-effort.
+    }
+    return "";
+  }
+
+  function callWasmUrlResolver(resolver, wasmSource) {
+    try {
+      return String(resolver(wasmSource) || "");
+    } catch (error) {
+      return "";
+    }
   }
 
   function safeRead(target, name) {
@@ -1860,6 +2323,7 @@ function createMissingTemplatePatches(inspection) {
 
 module.exports = {
   EXPECTED_GODOT_VERSION,
+  listGodotWebMiniGamePatchRegistry,
   patchGodotRuntimeJs,
   patchGodotMiniGameShaderSource,
   inspectPatchedGodotRuntime,
