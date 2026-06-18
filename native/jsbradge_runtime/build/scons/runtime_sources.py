@@ -2,6 +2,8 @@ QUICKJS_DIR = "third_party/quickjs-ng"
 
 CORE_SOURCES = [
     "core/jsbradge_runtime.cpp",
+    "core/jsbradge_typed_handles.cpp",
+    "core/jsbradge_typed_value_codec.cpp",
     "core/native_godot_object_store.cpp",
     "core/native_godot_variant_codec.cpp",
     "core/native_godot_papi_dispatcher.cpp",

@@ -40,6 +40,7 @@
     "test:minigame-host-backend-contract": "node tests/minigame-host-backend-contract-regression.cjs",
     "test:minigame-commercial-manifest-contract": "node tests/minigame-commercial-manifest-contract-regression.cjs",
     "test:native-runtime-layout": "node tests/native-runtime-layout-regression.cjs",
+    "test:native-typed-object-model": "node tests/native-typed-object-model-regression.cjs",
     "test:native-runtime-scaffold": "node tests/native-runtime-scaffold-regression.cjs",
     "test:native-godot-papi-dispatcher": "node tests/native-godot-papi-dispatcher-regression.cjs",
     "test:godot-native-papi-dispatcher": "node tests/run-godot-native-papi-dispatcher-validation.cjs",
