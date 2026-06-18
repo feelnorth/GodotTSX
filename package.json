@@ -8,6 +8,7 @@
     "generate:godot-api": "node tools/generate-godot-api/generate-godot-api.cjs api-fixtures/godot-extension-api.sample.json js-core/generated/godot.generated.ts",
     "generate:godot-typed-bindings": "node tools/generate-godot-typed-bindings/generate-godot-typed-bindings.cjs api-fixtures/godot-extension-api.sample.json .generated/godot-typed-bindings tools/generate-godot-typed-bindings/commercial-typed-api.exposure.json && node tools/generate-godot-typed-bindings/generate-godot-typed-bindings.cjs api-fixtures/godot-extension-api.sample.json . tools/generate-godot-typed-bindings/commercial-typed-api.exposure.json",
     "test:godot-typed-binding-source": "npm run generate:godot-typed-bindings && node tests/godot-typed-binding-source-regression.cjs",
+    "test:godot-typed-api": "npm run build && node tests/godot-typed-api-regression.mjs",
     "generate:wx-api-methods": "node tools/generate-wx-api-methods/generate-wx-api-methods.cjs",
     "build": "tsc -p tsconfig.json",
     "build:godot-native-js-resources": "node tools/godot-native-js-resources/build-godot-native-js-resources.cjs",

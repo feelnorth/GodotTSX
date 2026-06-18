@@ -1,10 +1,8 @@
 export * from "./bridge-protocol.js";
 export * from "./bridge-host.js";
-export * from "./godot-api.js";
 export * from "./diagnostics.js";
-export { Color as color, Vector2 as vector2 } from "./godot-api.js";
 export * from "./platform.js";
-export * from "./godot-papi-runtime.js";
+export * from "./godot-typed-api.js";
 export * from "./runtime.js";
 export {
   assertNativeRuntimeEngineImplemented,
@@ -24,7 +22,8 @@ export type {
   JsRuntimeEngine,
   JsRuntimeSnapshot,
 } from "./js-runtime-backend.js";
-export * from "./generated/godot.generated.js";
+export * from "./generated/godot.typed.ids.js";
+export * from "./generated/godot.typed.generated.js";
 export * from "./editor-ts-host-protocol.js";
 export {
   GodotBehaviour,

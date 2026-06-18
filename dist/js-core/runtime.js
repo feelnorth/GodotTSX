@@ -1,24 +1,28 @@
 import { GodotBridgeHost } from "./bridge-host.js";
 import { createGodotApiClient } from "./godot-api.js";
 import { createMiniGamePlatform } from "./platform.js";
-import { createGodotPapiRuntime } from "./godot-papi-runtime.js";
-import { GeneratedGodotApi } from "./generated/godot.generated.js";
+import { GodotTypedApi } from "./godot-typed-api.js";
 export class JsBradgeRuntime {
     constructor(options) {
-        this.host = new GodotBridgeHost(options.transport, options.hostOptions);
-        this.apiClient = createGodotApiClient(this.host);
-        this.papi = createGodotPapiRuntime(this.apiClient);
-        this.generated = new GeneratedGodotApi(this.papi);
+        if (options.transport) {
+            this.host = new GodotBridgeHost(options.transport, options.hostOptions);
+            this.apiClient = createGodotApiClient(this.host);
+        }
+        this.typed = new GodotTypedApi(options.typedBridge);
         this.platform = options.platform ?? createMiniGamePlatform(options.wx);
     }
     async preloadResource(path, typeHint = "Resource") {
-        return this.papi.loadResource(this.platform.resolveAssetPath(path), typeHint);
+        void path;
+        void typeHint;
+        throw new Error("JSB_METHOD_NOT_BOUND: typed ResourceLoader binding is required for preloadResource.");
     }
     async instantiateScene(path) {
-        return this.papi.instantiateScene(this.platform.resolveAssetPath(path));
+        void path;
+        throw new Error("JSB_METHOD_NOT_BOUND: typed PackedScene binding is required for instantiateScene.");
     }
     async changeScene(path) {
-        await this.papi.changeSceneToFile(this.platform.resolveAssetPath(path));
+        void path;
+        throw new Error("JSB_METHOD_NOT_BOUND: typed SceneTree binding is required for changeScene.");
     }
     onShow(handler) {
         return this.platform.onShow(handler);

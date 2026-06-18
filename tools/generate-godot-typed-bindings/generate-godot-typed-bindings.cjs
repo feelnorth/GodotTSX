@@ -227,22 +227,34 @@ function buildExposedClasses(api, exposure) {
   });
 }
 
-function emitTsIds(classes) {
+function emitTsIds(classes, exposure) {
   const lines = [
     "export const GODOT_TYPED_CLASS_IDS = {",
     ...classes.map((cls) => `  ${cls.name}: ${cls.classId},`),
     "} as const;",
     "",
+    `export const GODOT_TYPED_METHOD_IDS = ${JSON.stringify(exposure.methodIds, null, 2)} as const;`,
+    "",
+    `export const GODOT_TYPED_PROPERTY_IDS = ${JSON.stringify(exposure.propertyIds, null, 2)} as const;`,
+    "",
   ];
   return lines.join("\n");
 }
 
-function emitCppIds(classes) {
+function emitCppIds(classes, exposure) {
   const lines = [
     "#pragma once",
     "",
     "enum JsbTypedClassId {",
     ...classes.map((cls) => `  JSB_CLASS_${cppSymbol(cls.name)} = ${cls.classId},`),
+    "};",
+    "",
+    "enum JsbTypedMethodId {",
+    ...Object.entries(exposure.methodIds).map(([name, id]) => `  JSB_METHOD_${cppSymbol(name)} = ${id},`),
+    "};",
+    "",
+    "enum JsbTypedPropertyId {",
+    ...Object.entries(exposure.propertyIds).map(([name, id]) => `  JSB_PROPERTY_${cppSymbol(name)} = ${id},`),
     "};",
     "",
   ];
@@ -627,19 +639,26 @@ function emitCpp(classes, exposedClassNames, inheritsByClassName) {
 
 function emitTsFacade(classes, exposedClassNames) {
   const lines = [
-    "import { GODOT_TYPED_CLASS_IDS } from \"./godot.typed.ids\";",
-    "",
-    "export type GodotVariant = unknown;",
-    "export type Vector3 = { x: number; y: number; z: number };",
+    "import { TypedGodotObject, type NativeTypedBindingBridge, type NativeTypedGodotObject, type TypedObjectHandle, type GodotVariant, Vector3 } from \"../godot-typed-api.js\";",
+    "import { GODOT_TYPED_CLASS_IDS, GODOT_TYPED_METHOD_IDS } from \"./godot.typed.ids.js\";",
     "",
     "void GODOT_TYPED_CLASS_IDS;",
+    "void GODOT_TYPED_METHOD_IDS;",
     "",
   ];
 
   for (const cls of classes) {
     const parent = exposedClassNames.has(cls.inherits) ? ` extends ${cls.inherits}` : "";
-    lines.push(`export class ${cls.name}${parent} {`);
-    lines.push(`  static readonly typedClassId = GODOT_TYPED_CLASS_IDS.${cls.name};`);
+    const baseConstructor = parent ? "super(bridge, objectHandle, classId);" : "super(bridge, classId, objectHandle);";
+    lines.push(`export class ${cls.name}${parent || " extends TypedGodotObject"} {`);
+    lines.push(`  static readonly typedClassId: number = GODOT_TYPED_CLASS_IDS.${cls.name};`);
+    lines.push(
+      "  constructor(bridge: NativeTypedBindingBridge, objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_TYPED_CLASS_IDS." +
+        cls.name +
+        ") {"
+    );
+    lines.push(`    ${baseConstructor}`);
+    lines.push("  }");
     if (cls.methods.length === 0 && cls.properties.length === 0) {
       lines.push("  // No exposed typed members.");
     }
@@ -654,7 +673,18 @@ function emitTsFacade(classes, exposedClassNames) {
         })
         .join(", ");
       lines.push(`  ${camel(method.name)}(${args}): ${tsType(getReturnType(method), exposedClassNames)} {`);
-      lines.push(`    throw new Error("Typed Godot binding '${cls.name}.${method.name}' is provided by the runtime.");`);
+      const callArgs = getArguments(method).map((arg, index) => (arg.name ? camel(arg.name) : `arg${index}`));
+      const callExpression = `this.callTypedMethod(GODOT_TYPED_METHOD_IDS[${JSON.stringify(
+        `${cls.name}.${method.name}`
+      )}], [${callArgs.join(", ")}])`;
+      const returnType = getReturnType(method);
+      if (returnType === "void") {
+        lines.push(`    ${callExpression};`);
+      } else if (exposedClassNames.has(returnType)) {
+        lines.push(`    return this.wrapTypedObject(${returnType}, ${callExpression});`);
+      } else {
+        lines.push(`    return ${callExpression} as ${tsType(returnType, exposedClassNames)};`);
+      }
       lines.push("  }");
     }
     lines.push("}");
@@ -764,9 +794,9 @@ function main() {
   for (const dir of [tsOutDir, nativeOutDir, minigameOutDir, reportOutDir]) fs.mkdirSync(dir, { recursive: true });
 
   const outputs = {
-    [path.join(tsOutDir, "godot.typed.ids.ts")]: emitTsIds(classes),
+    [path.join(tsOutDir, "godot.typed.ids.ts")]: emitTsIds(classes, exposure),
     [path.join(tsOutDir, "godot.typed.generated.ts")]: emitTsFacade(classes, exposedClassNames),
-    [path.join(nativeOutDir, "godot_typed_binding_ids.h")]: emitCppIds(classes),
+    [path.join(nativeOutDir, "godot_typed_binding_ids.h")]: emitCppIds(classes, exposure),
     [path.join(nativeOutDir, "godot_typed_bindings.h")]: emitCppHeader(classes),
     [path.join(nativeOutDir, "godot_typed_bindings.cpp")]: emitCpp(classes, exposedClassNames, inheritsByClassName),
     [path.join(minigameOutDir, "godot-typed-abi.manifest.json")]: emitManifest(
