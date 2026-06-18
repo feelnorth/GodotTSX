@@ -22,6 +22,23 @@ void jsbradge_native_trace(const char *message) {
   std::fprintf(stderr, "[jsbradge-native-trace] %s\n", message);
   std::fflush(stderr);
 }
+
+String lifecycle_event_type_for_method_id(uint32_t method_id) {
+  switch (method_id) {
+    case 1:
+      return "godot.behaviour.start";
+    case 2:
+      return "godot.behaviour.update";
+    case 3:
+      return "godot.behaviour.physics_update";
+    case 4:
+      return "godot.behaviour.input";
+    case 5:
+      return "godot.behaviour.dispose";
+    default:
+      return "godot.behaviour.unknown";
+  }
+}
 } // namespace
 
 JsBradgeRuntime::JsBradgeRuntime() :
@@ -592,6 +609,37 @@ Dictionary JsBradgeRuntime::load_bundle_manifest(const Dictionary &manifest) {
       "  } finally {"
       "    globalThis.__jsbradgeNativeActiveEvent = null;"
       "  }"
+      "};"
+      "globalThis.__jsbradgeNativeDispatchTypedLifecycle = function(payload) {"
+      "  const instances = globalThis.__jsbradgeNativeInstances || {};"
+      "  const handle = payload && payload.handle;"
+      "  const instance = instances[handle];"
+      "  if (!instance) return { ok:false, errorCode:'ts_instance_missing', handle: handle || '' };"
+      "  const methodId = Number(payload && payload.methodId || 0);"
+      "  const args = Array.isArray(payload && payload.args) ? payload.args : [];"
+      "  const method = methodId === 1 ? '_ready' :"
+      "    methodId === 2 ? '_process' :"
+      "    methodId === 3 ? '_physics_process' :"
+      "    methodId === 4 ? '_input' : '';"
+      "  const legacyMethod = methodId === 1 ? 'start' :"
+      "    methodId === 2 ? 'update' :"
+      "    methodId === 3 ? 'physicsUpdate' :"
+      "    methodId === 4 ? 'input' :"
+      "    methodId === 5 ? 'dispose' : '';"
+      "  const selected = method && typeof instance[method] === 'function' ? method : legacyMethod;"
+      "  if (!selected || typeof instance[selected] !== 'function') return { ok:true, skipped:true, methodId: methodId };"
+      "  globalThis.__jsbradgeNativeActiveEvent = { type: payload && payload.eventType || '', payload: payload || {} };"
+      "  try {"
+      "    const value = instance[selected].apply(instance, args);"
+      "    return { ok:true, method:selected, value: value === undefined ? null : value };"
+      "  } catch (error) {"
+      "    if (error && error.__jsbradgeDebuggerPause) {"
+      "      return { ok:true, paused:true, errorCode:'debugger_source_line_probe_pause', method:selected, debugHit:error.debugHit || {} };"
+      "    }"
+      "    throw error;"
+      "  } finally {"
+      "    globalThis.__jsbradgeNativeActiveEvent = null;"
+      "  }"
       "};";
   jsbradge_native_trace("load_bundle_manifest:evaluate-bootstrap-before");
   runtime_backend().evaluate(bootstrap, "jsbradge-native-bootstrap.js");
@@ -708,6 +756,26 @@ Dictionary JsBradgeRuntime::load_bundle_manifest(const Dictionary &manifest) {
       "    return dispatchResult;"
       "  }"
       "  return globalThis.__jsbradgeNativeLegacyDispatch(event);"
+      "};"
+      "globalThis.__jsbradgeNativeLegacyDispatchTypedLifecycle = globalThis.__jsbradgeNativeDispatchTypedLifecycle;"
+      "globalThis.__jsbradgeNativeDispatchTypedLifecycle = function(payload) {"
+      "  const host = globalThis.__jsbradgeNativeBehaviourHost;"
+      "  if (typeof globalThis.__jsbradgeNativePumpTimers === 'function') globalThis.__jsbradgeNativePumpTimers();"
+      "  if (host && typeof host.dispatchTypedLifecycle === 'function') {"
+      "    const args = Array.isArray(payload && payload.args) ? payload.args : [];"
+      "    const dispatchResult = globalThis.__jsbradgeNativeAwaitSync(host.dispatchTypedLifecycle("
+      "      String(payload && payload.handle || ''),"
+      "      Number(payload && payload.methodId || 0),"
+      "      args,"
+      "      payload || {}"
+      "    ));"
+      "    if (typeof globalThis.__jsbradgeNativePumpTimers === 'function') globalThis.__jsbradgeNativePumpTimers();"
+      "    return dispatchResult;"
+      "  }"
+      "  if (typeof globalThis.__jsbradgeNativeLegacyDispatchTypedLifecycle === 'function') {"
+      "    return globalThis.__jsbradgeNativeLegacyDispatchTypedLifecycle(payload);"
+      "  }"
+      "  return { ok:false, errorCode:'typed_lifecycle_dispatcher_missing' };"
       "};";
   jsbradge_native_trace("load_bundle_manifest:evaluate-host-bootstrap-before");
   runtime_backend().evaluate(puerts_host_bootstrap, "jsbradge-native-puerts-host-bootstrap.js");
@@ -997,6 +1065,75 @@ Dictionary JsBradgeRuntime::call_ts_instance(const String &event_type, const Dic
   event["payload"] = payload.duplicate(true);
   runtime_backend().reset_debug_hook_turn_state();
   return runtime_backend().call_function("__jsbradgeNativeDispatch", event);
+}
+
+Dictionary JsBradgeRuntime::call_typed_lifecycle(const String &instance_handle, uint32_t method_id, const Variant **args, int arg_count) {
+  Array typed_args;
+  if (args != nullptr && arg_count > 0) {
+    for (int index = 0; index < arg_count; index += 1) {
+      typed_args.push_back(args[index] != nullptr ? *args[index] : Variant());
+    }
+  }
+  return call_typed_lifecycle(instance_handle, static_cast<int64_t>(method_id), typed_args);
+}
+
+Dictionary JsBradgeRuntime::call_typed_lifecycle(const String &instance_handle, int64_t method_id, const Array &args) {
+  const uint64_t started = Time::get_singleton()->get_ticks_usec();
+  const String event_type = lifecycle_event_type_for_method_id(static_cast<uint32_t>(method_id));
+  dispatch_count += 1;
+
+  Dictionary payload;
+  if (script_records.has(instance_handle) && Variant(script_records[instance_handle]).get_type() == Variant::DICTIONARY) {
+    Dictionary record = script_records[instance_handle];
+    payload = record.duplicate(true);
+  }
+  payload["handle"] = instance_handle;
+  payload["methodId"] = method_id;
+  payload["eventType"] = event_type;
+  payload["args"] = args.duplicate(true);
+
+  Dictionary event;
+  event["type"] = event_type;
+  event["typedLifecycleMethodId"] = method_id;
+  event["payload"] = payload.duplicate(true);
+  recent_events.push_back(event);
+  while (recent_events.size() > 200) {
+    recent_events.remove_at(0);
+  }
+
+  if (!bundle_loaded) {
+    failed_dispatch_count += 1;
+    return make_dispatch_error("bundle_not_loaded", "Bundle manifest has not been loaded.", payload);
+  }
+
+  runtime_backend().set_global_json("__jsbradgeNativeDebugState", make_debug_probe_state(event_type, payload));
+  runtime_backend().reset_debug_hook_turn_state();
+  Dictionary js_result = runtime_backend().call_function("__jsbradgeNativeDispatchTypedLifecycle", payload);
+  collect_console_entries();
+
+  const uint64_t duration = Time::get_singleton()->get_ticks_usec() - started;
+  Dictionary dispatch_result = make_dispatch_ok(event_type, payload, js_result, duration);
+  recent_dispatch_results.push_back(dispatch_result);
+  while (recent_dispatch_results.size() > 200) {
+    recent_dispatch_results.remove_at(0);
+  }
+
+  const bool js_ok = !js_result.has("ok") || bool(Variant(js_result["ok"]));
+  if (!js_ok) {
+    failed_dispatch_count += 1;
+    Dictionary diagnostic;
+    diagnostic["code"] = "runtime.typed_lifecycle.exception";
+    diagnostic["severity"] = "error";
+    diagnostic["phase"] = "dispatch";
+    diagnostic["message"] = String(js_result.get("message", js_result.get("errorCode", "typed_lifecycle_dispatch_failed")));
+    diagnostic["sourcePath"] = String(payload.get("sourcePath", ""));
+    diagnostic["className"] = String(payload.get("className", ""));
+    diagnostic["eventType"] = event_type;
+    diagnostic["methodId"] = method_id;
+    record_runtime_diagnostic(diagnostic);
+  }
+  sample_runtime_memory();
+  return dispatch_result;
 }
 
 Dictionary JsBradgeRuntime::reload_bundle() {

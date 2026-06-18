@@ -129,11 +129,13 @@ const scriptInstance = fs.readFileSync(path.join(root, "native/jsbradge_runtime/
 assert.match(scriptInstance, /GDExtensionScriptInstanceInfo3/);
 assert.match(scriptInstance, /script_instance_create3/);
 assert.match(scriptInstance, /object_set_script_instance/);
-assert.match(scriptInstance, /godot\.behaviour\.start/);
-assert.match(scriptInstance, /godot\.behaviour\.update/);
-assert.match(scriptInstance, /godot\.behaviour\.physics_update/);
-assert.match(scriptInstance, /godot\.behaviour\.input/);
-assert.match(scriptInstance, /godot\.behaviour\.dispose/);
+assert.match(scriptInstance, /dispatch_typed_lifecycle/);
+assert.match(scriptInstance, /JsBradgeLifecycleMethodId::READY/);
+assert.match(scriptInstance, /JsBradgeLifecycleMethodId::PROCESS/);
+assert.match(scriptInstance, /JsBradgeLifecycleMethodId::PHYSICS_PROCESS/);
+assert.match(scriptInstance, /JsBradgeLifecycleMethodId::INPUT/);
+assert.match(scriptInstance, /JsBradgeLifecycleMethodId::EXIT_TREE/);
+assert.doesNotMatch(scriptInstance, /dispatch_behaviour_event/);
 assert.match(scriptInstance, /className/);
 assert.match(scriptInstance, /manifestPath/);
 assert.match(scriptInstance, /owner/);
@@ -144,7 +146,7 @@ assert.match(scriptInstance, /!.*metadata\.bundle_manifest_path\.is_empty\(\)/);
 assert.match(scriptInstance, /Engine::get_singleton\(\)/);
 assert.match(scriptInstance, /is_editor_hint\(\)/);
 assert.match(scriptInstance, /should_dispatch_runtime/);
-assert.match(scriptInstance, /return;\s*\}\s*Dictionary payload = make_payload/s);
+assert.match(scriptInstance, /call_typed_lifecycle/);
 assert.match(scriptInstance, /"JsBradgeRuntime"/);
 assert.doesNotMatch(scriptInstance, /JsScriptComponent/);
 
@@ -152,6 +154,7 @@ const runtimeSource = fs.readFileSync(path.join(root, "native/jsbradge_runtime/c
 assert.match(runtimeSource, /recent_events/);
 assert.match(runtimeSource, /register_script_instance/);
 assert.match(runtimeSource, /unregister_script_instance/);
+assert.match(runtimeSource, /__jsbradgeNativeDispatchTypedLifecycle/);
 
 const runtimeHeaderCommercial = fs.readFileSync(path.join(root, "native/jsbradge_runtime/core/jsbradge_runtime.h"), "utf8");
 assert.match(runtimeHeaderCommercial, /commercial_script_diagnostics/);

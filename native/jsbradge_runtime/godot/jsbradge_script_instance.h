@@ -10,7 +10,17 @@
 #include <godot_cpp/variant/string.hpp>
 #include <godot_cpp/variant/variant.hpp>
 
+#include <cstdint>
+
 namespace godot {
+
+enum class JsBradgeLifecycleMethodId : uint32_t {
+  READY = 1,
+  PROCESS = 2,
+  PHYSICS_PROCESS = 3,
+  INPUT = 4,
+  EXIT_TREE = 5,
+};
 
 class JsBradgeScriptInstance {
 public:
@@ -20,7 +30,7 @@ public:
   static GDExtensionScriptInstanceInfo3 *get_script_instance_info();
   static void *create(Object *owner, JsBradgeScript *script);
 
-  void dispatch(const String &type, const Dictionary &payload);
+  void dispatch_typed_lifecycle(JsBradgeLifecycleMethodId method_id, const Variant **args, int arg_count);
   Node *resolve_runtime_node() const;
   bool set_exported_property(const String &name, const Variant &value);
   bool get_exported_property(const String &name, Variant *value) const;

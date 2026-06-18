@@ -30,6 +30,10 @@ export interface GodotJsBehaviourInstance {
     Update?(delta?: number): void | Promise<void>;
     OnDestroy?(): void | Promise<void>;
     OnTriggerEnter?(other: GodotObjectRef): void | Promise<void>;
+    _ready?(): void | Promise<void>;
+    _process?(delta?: number): void | Promise<void>;
+    _physics_process?(delta?: number): void | Promise<void>;
+    _input?(event: unknown): void | Promise<void>;
 }
 export type GodotJsBehaviourFactory = (mb: GodotObjectRef, context: GodotBehaviourContext) => GodotJsBehaviourInstance;
 export type GodotJsBehaviourFactoryMap = Record<string, GodotJsBehaviourFactory>;
@@ -63,6 +67,10 @@ export declare class GodotBehaviour<TNode extends GodotObjectRef = GodotObjectRe
     Update?(delta?: number): void | Promise<void>;
     OnDestroy?(): void | Promise<void>;
     OnTriggerEnter?(other: GodotObjectRef): void | Promise<void>;
+    _ready?(): void | Promise<void>;
+    _process?(delta?: number): void | Promise<void>;
+    _physics_process?(delta?: number): void | Promise<void>;
+    _input?(event: unknown): void | Promise<void>;
 }
 export type GodotBehaviourClass<TNode extends GodotObjectRef = GodotObjectRef> = new (node: TNode, context: GodotBehaviourContext) => GodotJsBehaviourInstance;
 export declare class GodotBehaviourRegistry {
@@ -81,6 +89,12 @@ export declare class GodotJsBehaviourHost {
         readonly status: string;
         readonly handle?: string;
     }>;
+    dispatchTypedLifecycle(handle: string, methodId: number, args?: readonly unknown[], metadata?: {
+        readonly [key: string]: unknown;
+    }): Promise<{
+        readonly status: string;
+        readonly handle?: string;
+    }>;
     getInstance(handle: string): GodotJsBehaviourInstance | undefined;
     get snapshot(): {
         readonly instanceCount: number;
@@ -91,6 +105,7 @@ export declare class GodotJsBehaviourHost {
     private destroyBehaviour;
     private triggerEnter;
 }
+export declare function dispatchTypedLifecycle(instance: GodotJsBehaviourInstance, methodId: number, args?: readonly unknown[]): unknown;
 export declare function createDefaultGodotBehaviourContext(bridge: GodotBridge): GodotBehaviourContext;
 export declare function createGodotBehaviourContext(bridge: GodotBridge, options?: GodotBehaviourContextOptions): GodotBehaviourContext;
 export declare function wrapGodotObject(bridge: GodotBridge, value: GodotObjectHandle | GodotObjectRef): GodotObjectRef;

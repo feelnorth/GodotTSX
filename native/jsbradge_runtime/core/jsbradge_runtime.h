@@ -37,6 +37,8 @@ public:
   Dictionary dispatch_behaviour_event(const Dictionary &event);
   Dictionary register_ts_instance(const Dictionary &payload);
   Dictionary call_ts_instance(const String &event_type, const Dictionary &payload);
+  Dictionary call_typed_lifecycle(const String &instance_handle, int64_t method_id, const Array &args);
+  Dictionary call_typed_lifecycle(const String &instance_handle, uint32_t method_id, const Variant **args, int arg_count);
   Dictionary reload_bundle();
   Dictionary get_runtime_snapshot() const;
   Dictionary get_runtime_health() const;

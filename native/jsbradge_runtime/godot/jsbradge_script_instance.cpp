@@ -191,19 +191,10 @@ Dictionary make_payload(JsBradgeScriptInstance *instance) {
   return payload;
 }
 
-Dictionary make_input_summary(const Variant *event) {
-  Dictionary input_summary;
-  input_summary["kind"] = "InputEvent";
-  input_summary["variantType"] = event != nullptr ? static_cast<int64_t>(event->get_type()) : 0;
-  return input_summary;
-}
-
 void call_func(JsBradgeScriptInstance *instance, const StringName *name, const Variant **args, GDExtensionInt argument_count, Variant *ret,
     GDExtensionCallError *error) {
   if (should_dispatch_runtime(instance) && name != nullptr && *name == StringName("_input") && has_lifecycle_event(instance, "input")) {
-    Dictionary payload = make_payload(instance);
-    payload["input"] = make_input_summary(argument_count > 0 && args != nullptr ? args[0] : nullptr);
-    instance->dispatch("godot.behaviour.input", payload);
+    instance->dispatch_typed_lifecycle(JsBradgeLifecycleMethodId::INPUT, args, static_cast<int>(argument_count));
   }
   if (ret != nullptr) {
     *ret = Variant();
@@ -221,16 +212,6 @@ void notification_func(JsBradgeScriptInstance *instance, int32_t what, GDExtensi
     return;
   }
 
-  Dictionary payload = make_payload(instance);
-  if (Node *node = Object::cast_to<Node>(instance->owner)) {
-    if (what == Node::NOTIFICATION_PROCESS) {
-      payload["delta"] = node->get_process_delta_time();
-    }
-    if (what == Node::NOTIFICATION_PHYSICS_PROCESS) {
-      payload["delta"] = node->get_physics_process_delta_time();
-    }
-  }
-
   if (what == Node::NOTIFICATION_READY) {
     if (Node *runtime = instance->resolve_runtime_node()) {
       Dictionary options;
@@ -239,7 +220,7 @@ void notification_func(JsBradgeScriptInstance *instance, int32_t what, GDExtensi
       runtime->call("load_bundle_manifest", make_manifest_dictionary(instance));
       runtime->call("register_ts_instance", make_payload(instance));
       if (!instance->registered) {
-        runtime->call("register_script_instance");
+          runtime->call("register_script_instance");
         instance->registered = true;
       }
       if (is_commercial_script(instance)) {
@@ -251,16 +232,22 @@ void notification_func(JsBradgeScriptInstance *instance, int32_t what, GDExtensi
         runtime->call("record_commercial_script_diagnostic", diagnostic);
       }
     }
-    instance->dispatch("godot.behaviour.start", payload);
+    instance->dispatch_typed_lifecycle(JsBradgeLifecycleMethodId::READY, nullptr, 0);
   }
   if (what == Node::NOTIFICATION_PROCESS) {
-    instance->dispatch("godot.behaviour.update", payload);
+    Node *node = Object::cast_to<Node>(instance->owner);
+    Variant delta = node != nullptr ? Variant(node->get_process_delta_time()) : Variant(0.0);
+    const Variant *typed_args[1] = { &delta };
+    instance->dispatch_typed_lifecycle(JsBradgeLifecycleMethodId::PROCESS, typed_args, 1);
   }
   if (what == Node::NOTIFICATION_PHYSICS_PROCESS) {
-    instance->dispatch("godot.behaviour.physics_update", payload);
+    Node *node = Object::cast_to<Node>(instance->owner);
+    Variant delta = node != nullptr ? Variant(node->get_physics_process_delta_time()) : Variant(0.0);
+    const Variant *typed_args[1] = { &delta };
+    instance->dispatch_typed_lifecycle(JsBradgeLifecycleMethodId::PHYSICS_PROCESS, typed_args, 1);
   }
   if (what == Node::NOTIFICATION_EXIT_TREE) {
-    instance->dispatch("godot.behaviour.dispose", payload);
+    instance->dispatch_typed_lifecycle(JsBradgeLifecycleMethodId::EXIT_TREE, nullptr, 0);
     if (instance->registered) {
       if (Node *runtime = instance->resolve_runtime_node()) {
         runtime->call("unregister_script_instance");
@@ -398,15 +385,12 @@ Node *JsBradgeScriptInstance::resolve_runtime_node() const {
   return nullptr;
 }
 
-void JsBradgeScriptInstance::dispatch(const String &type, const Dictionary &payload) {
-  Node *runtime = resolve_runtime_node();
+void JsBradgeScriptInstance::dispatch_typed_lifecycle(JsBradgeLifecycleMethodId method_id, const Variant **args, int arg_count) {
+  JsBradgeRuntime *runtime = Object::cast_to<JsBradgeRuntime>(resolve_runtime_node());
   if (runtime == nullptr) {
     return;
   }
-  Dictionary event;
-  event["type"] = type;
-  event["payload"] = payload;
-  runtime->call("dispatch_behaviour_event", event);
+  runtime->call_typed_lifecycle(handle, static_cast<uint32_t>(method_id), args, arg_count);
 }
 
 bool JsBradgeScriptInstance::set_exported_property(const String &name, const Variant &value) {
