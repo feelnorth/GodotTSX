@@ -90,19 +90,6 @@ function getArguments(method) {
   return Array.isArray(method.arguments) ? method.arguments : [];
 }
 
-const knownGodotMethodSignatures = {
-  "Object.get_instance_id": {
-    name: "get_instance_id",
-    return_value: { type: "int" },
-    arguments: [],
-  },
-  "RigidBody3D.apply_central_impulse": {
-    name: "apply_central_impulse",
-    return_value: { type: "void" },
-    arguments: [{ name: "impulse", type: "Vector3" }],
-  },
-};
-
 function assertExposure(exposure) {
   if (exposure.schemaVersion !== 1) {
     throw new Error("Exposure schemaVersion must be 1.");
@@ -174,14 +161,13 @@ function buildExposedClasses(api, exposure) {
       methods: exposedMethods.map((methodName) => {
         const overloads = methodsByName.get(methodName) || [];
         const methodKey = `${className}.${methodName}`;
-        const knownSignature = knownGodotMethodSignatures[methodKey];
-        if (overloads.length === 0 && !knownSignature) {
+        if (overloads.length === 0) {
           throw new Error(`Exposed method '${methodKey}' was not found in API dump.`);
         }
         if (overloads.length > 1) {
           throw new Error(`Exposed overloaded method '${methodKey}' is ambiguous in API dump.`);
         }
-        const method = overloads[0] || knownSignature;
+        const method = overloads[0];
         const methodId = exposure.methodIds[methodKey];
         if (methodId === undefined) {
           throw new Error(`Missing method id for '${methodKey}'.`);
@@ -251,6 +237,9 @@ function emitCpp(classes) {
   const lines = [
     '#include "godot_typed_bindings.h"',
     "",
+    "#include <godot_cpp/core/class_db.hpp>",
+    "#include <godot_cpp/core/method_bind.hpp>",
+    "",
     "namespace jsb::typed {",
     "",
     "struct JsbTypedCallContext {",
@@ -265,10 +254,14 @@ function emitCpp(classes) {
     for (const method of cls.methods) {
       lines.push(`void jsb_typed_call_${cls.name}_${method.name}(JsbTypedCallContext *context) {`);
       lines.push(`  // Typed ABI method id: ${method.methodId}`);
-      lines.push("  (void)context;");
-      lines.push("  // Generated dispatch uses Godot ptrcall-compatible argument storage.");
-      lines.push("  const char *dispatch_kind = \"ptrcall\";");
-      lines.push("  (void)dispatch_kind;");
+      lines.push("  if (!context || !context->instance) {");
+      lines.push("    return;");
+      lines.push("  }");
+      lines.push(`  godot::MethodBind *method = godot::ClassDB::get_method(${JSON.stringify(cls.name)}, ${JSON.stringify(method.name)});`);
+      lines.push("  if (!method) {");
+      lines.push("    return;");
+      lines.push("  }");
+      lines.push("  method->ptrcall(context->instance, context->args, context->ret);");
       lines.push("}");
       lines.push("");
     }
@@ -359,6 +352,24 @@ function emitManifest(classes, exposure, exposedClassNames) {
   ) + "\n";
 }
 
+function isJsBradgeRepoRoot(outputRoot) {
+  const packagePath = path.join(outputRoot, "package.json");
+  if (!fs.existsSync(packagePath)) {
+    return false;
+  }
+  try {
+    const packageJson = readJsonFile(packagePath, "output package");
+    return (
+      packageJson.name === "jsbradge" &&
+      fs.existsSync(path.join(outputRoot, "js-core")) &&
+      fs.existsSync(path.join(outputRoot, "native", "jsbradge_runtime")) &&
+      fs.existsSync(path.join(outputRoot, "mini-game-host", "shared-sdk"))
+    );
+  } catch {
+    return false;
+  }
+}
+
 function emitReport(classes, exposure) {
   const generatedMethods = classes.reduce((total, cls) => total + cls.methods.length, 0);
   const generatedProperties = classes.reduce((total, cls) => total + cls.properties.length, 0);
@@ -390,7 +401,7 @@ function main() {
   const exposedClassNames = new Set(classes.map((cls) => cls.name));
 
   const outputRoot = path.resolve(outDir);
-  const isRepoRoot = fs.existsSync(path.join(outputRoot, "package.json"));
+  const isRepoRoot = isJsBradgeRepoRoot(outputRoot);
   const tsOutDir = isRepoRoot ? path.join(outputRoot, "js-core", "generated") : outputRoot;
   const nativeOutDir = isRepoRoot ? path.join(outputRoot, "native", "jsbradge_runtime", "generated") : outputRoot;
   const minigameOutDir = isRepoRoot ? path.join(outputRoot, "mini-game-host", "shared-sdk", "generated") : outputRoot;

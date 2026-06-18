@@ -2,6 +2,7 @@
 .third_party_cache/
 .godot/
 .godot-api-dumps/
+.generated/
 .generated-checks/
 node_modules/
 .npm-cache/

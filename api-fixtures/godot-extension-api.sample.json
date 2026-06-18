@@ -43,6 +43,7 @@
       "is_refcounted": false,
       "properties": [],
       "methods": [
+        { "name": "get_instance_id", "return_value": { "type": "int" }, "arguments": [] },
         { "name": "get_class", "return_value": { "type": "String" }, "arguments": [] },
         { "name": "to_string", "return_value": { "type": "String" }, "arguments": [] }
       ],
@@ -108,7 +109,9 @@
     {
       "name": "RigidBody3D",
       "inherits": "PhysicsBody3D",
-      "methods": [],
+      "methods": [
+        { "name": "apply_central_impulse", "return_value": { "type": "void" }, "arguments": [{ "name": "impulse", "type": "Vector3" }] }
+      ],
       "properties": [
         { "name": "mass", "type": "float" }
       ],
