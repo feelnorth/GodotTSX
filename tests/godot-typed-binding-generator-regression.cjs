@@ -113,6 +113,13 @@ ${negativeResult.stderr}`
 }
 
 {
+  const exposure = JSON.parse(JSON.stringify(sampleExposure));
+  delete exposure.propertyIds;
+  const { message } = runGeneratorNegative("missing-property-ids", sampleApi, exposure);
+  assert.match(message, /propertyIds/);
+}
+
+{
   const api = JSON.parse(JSON.stringify(sampleApi));
   const rigidBody = api.classes.find((cls) => cls.name === "RigidBody3D");
   rigidBody.methods.push({
