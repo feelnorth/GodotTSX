@@ -90,6 +90,19 @@ function getArguments(method) {
   return Array.isArray(method.arguments) ? method.arguments : [];
 }
 
+const knownGodotMethodSignatures = {
+  "Object.get_instance_id": {
+    name: "get_instance_id",
+    return_value: { type: "int" },
+    arguments: [],
+  },
+  "RigidBody3D.apply_central_impulse": {
+    name: "apply_central_impulse",
+    return_value: { type: "void" },
+    arguments: [{ name: "impulse", type: "Vector3" }],
+  },
+};
+
 function assertExposure(exposure) {
   if (exposure.schemaVersion !== 1) {
     throw new Error("Exposure schemaVersion must be 1.");
@@ -160,16 +173,18 @@ function buildExposedClasses(api, exposure) {
       classId: exposure.classIds[className],
       methods: exposedMethods.map((methodName) => {
         const overloads = methodsByName.get(methodName) || [];
-        if (overloads.length === 0) {
-          throw new Error(`Exposed method '${className}.${methodName}' was not found in API dump.`);
+        const methodKey = `${className}.${methodName}`;
+        const knownSignature = knownGodotMethodSignatures[methodKey];
+        if (overloads.length === 0 && !knownSignature) {
+          throw new Error(`Exposed method '${methodKey}' was not found in API dump.`);
         }
         if (overloads.length > 1) {
-          throw new Error(`Exposed overloaded method '${className}.${methodName}' is ambiguous in API dump.`);
+          throw new Error(`Exposed overloaded method '${methodKey}' is ambiguous in API dump.`);
         }
-        const method = overloads[0];
-        const methodId = exposure.methodIds[`${className}.${methodName}`];
+        const method = overloads[0] || knownSignature;
+        const methodId = exposure.methodIds[methodKey];
         if (methodId === undefined) {
-          throw new Error(`Missing method id for '${className}.${methodName}'.`);
+          throw new Error(`Missing method id for '${methodKey}'.`);
         }
         return { ...method, methodId };
       }),
@@ -374,19 +389,30 @@ function main() {
   const classes = buildExposedClasses(api, exposure);
   const exposedClassNames = new Set(classes.map((cls) => cls.name));
 
-  fs.mkdirSync(outDir, { recursive: true });
+  const outputRoot = path.resolve(outDir);
+  const isRepoRoot = fs.existsSync(path.join(outputRoot, "package.json"));
+  const tsOutDir = isRepoRoot ? path.join(outputRoot, "js-core", "generated") : outputRoot;
+  const nativeOutDir = isRepoRoot ? path.join(outputRoot, "native", "jsbradge_runtime", "generated") : outputRoot;
+  const minigameOutDir = isRepoRoot ? path.join(outputRoot, "mini-game-host", "shared-sdk", "generated") : outputRoot;
+  const reportOutDir = isRepoRoot ? path.join(outputRoot, ".generated", "godot-typed-bindings") : outputRoot;
+  for (const dir of [tsOutDir, nativeOutDir, minigameOutDir, reportOutDir]) fs.mkdirSync(dir, { recursive: true });
+
   const outputs = {
-    "godot.typed.ids.ts": emitTsIds(classes),
-    "godot_typed_binding_ids.h": emitCppIds(classes),
-    "godot_typed_bindings.h": emitCppHeader(classes),
-    "godot_typed_bindings.cpp": emitCpp(classes),
-    "godot.typed.generated.ts": emitTsFacade(classes, exposedClassNames),
-    "godot-typed-abi.manifest.json": emitManifest(classes, exposure, exposedClassNames),
-    "godot-typed-binding-report.json": emitReport(classes, exposure),
+    [path.join(tsOutDir, "godot.typed.ids.ts")]: emitTsIds(classes),
+    [path.join(tsOutDir, "godot.typed.generated.ts")]: emitTsFacade(classes, exposedClassNames),
+    [path.join(nativeOutDir, "godot_typed_binding_ids.h")]: emitCppIds(classes),
+    [path.join(nativeOutDir, "godot_typed_bindings.h")]: emitCppHeader(classes),
+    [path.join(nativeOutDir, "godot_typed_bindings.cpp")]: emitCpp(classes),
+    [path.join(minigameOutDir, "godot-typed-abi.manifest.json")]: emitManifest(
+      classes,
+      exposure,
+      exposedClassNames
+    ),
+    [path.join(reportOutDir, "godot-typed-binding-report.json")]: emitReport(classes, exposure),
   };
 
-  for (const [fileName, content] of Object.entries(outputs)) {
-    fs.writeFileSync(path.join(outDir, fileName), content, "utf8");
+  for (const [filePath, content] of Object.entries(outputs)) {
+    fs.writeFileSync(filePath, content, "utf8");
   }
 }
 

@@ -1,0 +1,8 @@
+#pragma once
+
+enum JsbTypedClassId {
+  JSB_CLASS_OBJECT = 1000,
+  JSB_CLASS_NODE = 1001,
+  JSB_CLASS_NODE3D = 1002,
+  JSB_CLASS_RIGIDBODY3D = 1003,
+};

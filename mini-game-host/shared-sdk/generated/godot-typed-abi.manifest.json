@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 1,
+  "failClosed": true,
+  "classes": {
+    "Object": {
+      "classId": 1000,
+      "inherits": null,
+      "methods": {
+        "get_instance_id": {
+          "methodId": 3000,
+          "returnType": "number",
+          "returnTag": "int",
+          "arguments": []
+        }
+      },
+      "properties": {}
+    },
+    "Node": {
+      "classId": 1001,
+      "inherits": "Object",
+      "methods": {
+        "get_node": {
+          "methodId": 3002,
+          "returnType": "Node",
+          "returnTag": "class:Node",
+          "arguments": [
+            {
+              "name": "path",
+              "type": "string",
+              "tag": "string"
+            }
+          ]
+        }
+      },
+      "properties": {
+        "name": {
+          "propertyId": 4000,
+          "type": "string",
+          "tag": "string"
+        }
+      }
+    },
+    "Node3D": {
+      "classId": 1002,
+      "inherits": "Node",
+      "methods": {},
+      "properties": {
+        "position": {
+          "propertyId": 4001,
+          "type": "Vector3",
+          "tag": "vector3"
+        }
+      }
+    },
+    "RigidBody3D": {
+      "classId": 1003,
+      "inherits": "PhysicsBody3D",
+      "methods": {
+        "apply_central_impulse": {
+          "methodId": 3001,
+          "returnType": "void",
+          "returnTag": "void",
+          "arguments": [
+            {
+              "name": "impulse",
+              "type": "Vector3",
+              "tag": "vector3"
+            }
+          ]
+        }
+      },
+      "properties": {}
+    }
+  },
+  "singletons": [
+    "Input"
+  ]
+}
