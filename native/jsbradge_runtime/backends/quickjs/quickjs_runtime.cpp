@@ -1,5 +1,7 @@
 #include "quickjs_runtime.h"
 
+#include "quickjs_typed_bindings.h"
+
 #include <godot_cpp/classes/json.hpp>
 
 #include <cstring>
@@ -62,6 +64,17 @@ bool QuickJsRuntime::initialize() {
   JS_FreeValue(context, global);
   inject_console_capture();
   return true;
+}
+
+void QuickJsRuntime::install_typed_godot_bindings(JsBradgeTypedBindingRegistry *registry) {
+  if (context == nullptr || registry == nullptr) {
+    return;
+  }
+  register_typed_godot_bindings(context, registry);
+}
+
+void QuickJsRuntime::dispose_typed_godot_bindings(JsBradgeTypedBindingRegistry *registry) {
+  dispose_quickjs_typed_godot_bindings(runtime, registry);
 }
 
 Dictionary QuickJsRuntime::get_backend_descriptor() const {

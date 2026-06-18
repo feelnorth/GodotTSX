@@ -1,6 +1,7 @@
 #pragma once
 
 #include "javascriptcore_runtime.h"
+#include "jsbradge_typed_binding_registry.h"
 #include "native_godot_papi_dispatcher.h"
 #include "quickjs_runtime.h"
 #include "unsupported_native_runtime_backend.h"
@@ -103,7 +104,10 @@ private:
   JavaScriptCoreRuntime javascriptcore_backend;
   UnsupportedNativeRuntimeBackend nodejs_backend;
   NativeGodotPapiDispatcher native_papi_dispatcher;
+  JsBradgeTypedBindingRegistry typed_binding_registry;
   NativeJsRuntimeBackend *active_runtime_backend = &quickjs;
+  NativeJsRuntimeBackend *typed_bindings_backend = nullptr;
+  bool typed_bindings_installed = false;
   bool debugger_paused = false;
   bool debug_step_mode = false;
   uint64_t dispatch_count = 0;
@@ -139,6 +143,8 @@ private:
   String target_evidence_status_for_runtime_backend(const String &platform, const String &engine, bool target_evidence_closed) const;
   Dictionary make_backend_selection_diagnostic() const;
   Dictionary select_runtime_backend() const;
+  void install_typed_bindings_if_initialized();
+  void dispose_typed_bindings_if_installed();
   Node *resolve_bridge_runtime() const;
   Dictionary make_debug_probe_state(const String &event_type, const Dictionary &payload) const;
   String make_debug_breakpoint_key(const Dictionary &breakpoint) const;

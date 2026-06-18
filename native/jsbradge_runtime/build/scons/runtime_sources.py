@@ -24,8 +24,11 @@ GODOT_SOURCES = [
 
 BACKEND_SOURCES = [
     "backends/quickjs/quickjs_runtime.cpp",
+    "backends/quickjs/quickjs_typed_bindings.cpp",
     "backends/v8/v8_runtime.cpp",
+    "backends/v8/v8_typed_bindings.cpp",
     "backends/javascriptcore/javascriptcore_runtime.cpp",
+    "backends/javascriptcore/javascriptcore_typed_bindings.cpp",
 ]
 
 QUICKJS_THIRD_PARTY_SOURCES = [

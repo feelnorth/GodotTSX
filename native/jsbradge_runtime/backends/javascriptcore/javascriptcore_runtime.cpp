@@ -1,5 +1,7 @@
 #include "javascriptcore_runtime.h"
 
+#include "javascriptcore_typed_bindings.h"
+
 #include <godot_cpp/classes/json.hpp>
 
 #if defined(__APPLE__)
@@ -75,6 +77,21 @@ bool JavaScriptCoreRuntime::initialize() {
       "JavaScriptCore runtime is only available on Apple platforms.");
   return false;
 #endif
+}
+
+void JavaScriptCoreRuntime::install_typed_godot_bindings(JsBradgeTypedBindingRegistry *registry) {
+#if defined(__APPLE__)
+  if (context == nullptr || registry == nullptr) {
+    return;
+  }
+  register_typed_godot_bindings(static_cast<JSContextRef>(context), registry);
+#else
+  (void)registry;
+#endif
+}
+
+void JavaScriptCoreRuntime::dispose_typed_godot_bindings(JsBradgeTypedBindingRegistry *registry) {
+  dispose_javascriptcore_typed_godot_bindings(registry);
 }
 
 Dictionary JavaScriptCoreRuntime::get_backend_descriptor() const {

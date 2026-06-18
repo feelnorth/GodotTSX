@@ -26,7 +26,9 @@ void jsbradge_native_trace(const char *message) {
 
 JsBradgeRuntime::JsBradgeRuntime() :
     nodejs_backend("nodejs", "node_dev_backend_not_embedded") {}
-JsBradgeRuntime::~JsBradgeRuntime() = default;
+JsBradgeRuntime::~JsBradgeRuntime() {
+  dispose_runtime();
+}
 
 JsBradgeRuntime::ScriptLanguageDebugSnapshotProvider JsBradgeRuntime::script_language_debug_snapshot_provider = nullptr;
 JsBradgeRuntime::ScriptLanguageDebugSnapshotUpdater JsBradgeRuntime::script_language_debug_snapshot_updater = nullptr;
@@ -336,6 +338,7 @@ void JsBradgeRuntime::initialize_runtime(const Dictionary &options) {
   jsbradge_native_trace("initialize_runtime:backend-initialize-before");
   initialized = runtime_backend().initialize();
   jsbradge_native_trace("initialize_runtime:backend-initialize-after");
+  install_typed_bindings_if_initialized();
   if (initialized && bool(Variant(options.get("enableQuickJsVmDebugHook", false)))) {
     runtime_backend().enable_debug_hook();
   }
@@ -463,6 +466,7 @@ Dictionary JsBradgeRuntime::load_bundle_manifest(const Dictionary &manifest) {
   jsbradge_native_trace("load_bundle_manifest:backend-initialize-before");
   initialized = runtime_backend().initialize();
   jsbradge_native_trace("load_bundle_manifest:backend-initialize-after");
+  install_typed_bindings_if_initialized();
   if (initialized && bool(Variant(manifest.get("enableQuickJsVmDebugHook", false)))) {
     runtime_backend().enable_debug_hook();
   }
@@ -1016,6 +1020,7 @@ Dictionary JsBradgeRuntime::reload_bundle() {
   peak_malloc_size = previous_peak_malloc_size;
   last_memory_sample = previous_last_memory_sample.duplicate(true);
   initialized = runtime_backend().initialize();
+  install_typed_bindings_if_initialized();
   Dictionary load_result = load_bundle_manifest(manifest);
   const bool load_ok = !load_result.has("ok") || bool(Variant(load_result["ok"]));
   if (!load_ok) {
@@ -1263,6 +1268,7 @@ Dictionary JsBradgeRuntime::evaluate_debug_expression(const Dictionary &query) {
 Dictionary JsBradgeRuntime::enable_quickjs_vm_debug_hook() {
   if (!initialized) {
     initialized = runtime_backend().initialize();
+    install_typed_bindings_if_initialized();
   }
   return runtime_backend().enable_debug_hook();
 }
@@ -1407,6 +1413,7 @@ void JsBradgeRuntime::unregister_script_instance() {
 }
 
 void JsBradgeRuntime::dispose_runtime() {
+  dispose_typed_bindings_if_installed();
   runtime_backend().dispose();
   initialized = false;
   bundle_name = "";
@@ -1531,6 +1538,32 @@ Dictionary JsBradgeRuntime::select_runtime_backend() const {
     backend["errorCode"] = backend_selection_error;
   }
   return backend;
+}
+
+void JsBradgeRuntime::install_typed_bindings_if_initialized() {
+  if (!initialized) {
+    return;
+  }
+  if (typed_bindings_installed && typed_bindings_backend == active_runtime_backend) {
+    return;
+  }
+  dispose_typed_bindings_if_installed();
+  runtime_backend().install_typed_godot_bindings(&typed_binding_registry);
+  typed_bindings_installed = true;
+  typed_bindings_backend = active_runtime_backend;
+}
+
+void JsBradgeRuntime::dispose_typed_bindings_if_installed() {
+  if (!typed_bindings_installed) {
+    return;
+  }
+  if (typed_bindings_backend == nullptr || typed_bindings_backend == active_runtime_backend) {
+    runtime_backend().dispose_typed_godot_bindings(&typed_binding_registry);
+  } else {
+    typed_bindings_backend->dispose_typed_godot_bindings(&typed_binding_registry);
+  }
+  typed_bindings_installed = false;
+  typed_bindings_backend = nullptr;
 }
 
 Node *JsBradgeRuntime::resolve_bridge_runtime() const {

@@ -1,5 +1,7 @@
 #include "v8_runtime.h"
 
+#include "v8_typed_bindings.h"
+
 #include <godot_cpp/classes/json.hpp>
 
 #if defined(JSBRADGE_WITH_V8)
@@ -198,6 +200,26 @@ bool V8Runtime::initialize() {
   last_error = make_error("v8_runtime_dependency_missing", "V8 SDK is not linked. Define JSBRADGE_WITH_V8 and provide V8 headers/libraries.");
   return false;
 #endif
+}
+
+void V8Runtime::install_typed_godot_bindings(JsBradgeTypedBindingRegistry *registry) {
+#if defined(JSBRADGE_WITH_V8)
+  if (isolate == nullptr || context == nullptr || registry == nullptr) {
+    return;
+  }
+  v8::Isolate *v8_isolate = static_cast<v8::Isolate *>(isolate);
+  v8::Isolate::Scope isolate_scope(v8_isolate);
+  v8::HandleScope handle_scope(v8_isolate);
+  v8::Local<v8::Context> local_context = static_cast<v8::Global<v8::Context> *>(context)->Get(v8_isolate);
+  v8::Context::Scope context_scope(local_context);
+  register_typed_godot_bindings(isolate, &local_context, registry);
+#else
+  (void)registry;
+#endif
+}
+
+void V8Runtime::dispose_typed_godot_bindings(JsBradgeTypedBindingRegistry *registry) {
+  dispose_v8_typed_godot_bindings(registry);
 }
 
 Dictionary V8Runtime::get_backend_descriptor() const {

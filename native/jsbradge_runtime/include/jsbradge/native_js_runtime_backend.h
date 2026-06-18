@@ -6,6 +6,8 @@
 
 namespace godot {
 
+class JsBradgeTypedBindingRegistry;
+
 class NativeJsBridgeDispatcher {
 public:
   virtual ~NativeJsBridgeDispatcher() = default;
@@ -21,6 +23,12 @@ public:
     (void)dispatcher;
   }
   virtual bool initialize() = 0;
+  virtual void install_typed_godot_bindings(JsBradgeTypedBindingRegistry *registry) {
+    (void)registry;
+  }
+  virtual void dispose_typed_godot_bindings(JsBradgeTypedBindingRegistry *registry) {
+    (void)registry;
+  }
   virtual Dictionary get_backend_descriptor() const = 0;
   virtual String evaluate(const String &source, const String &filename) = 0;
   virtual Dictionary call_function(const String &function_name, const Dictionary &payload) = 0;
