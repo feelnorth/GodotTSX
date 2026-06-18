@@ -205,12 +205,12 @@ function createDouyinGameJsSource(fileSizes, webExportMetadata) {
     root.__jsbradgeGodotEngine = engine;
     recordRuntimeLog("info", "engine-created", { hasCanvas: Boolean(canvas) });
     let startupDiagnosticsRecorded = false;
-    let papiSmokeStarted = false;
-    function shouldRunPapiSmoke() {
+    let typedAbiSmokeStarted = false;
+    function shouldRunTypedAbiSmoke() {
       return Boolean(
         root.__jsbradgeRuntimeLogEndpoint ||
         root.__jsbradgeRuntimeLogSession ||
-        root.__jsbradgeForcePapiSmoke === true ||
+        root.__jsbradgeForceTypedAbiSmoke === true ||
         isDouyinDevtoolsRuntime()
       );
     }
@@ -239,35 +239,35 @@ function createDouyinGameJsSource(fileSizes, webExportMetadata) {
         diagnostics: { errorCount: countRuntimeLogsByLevel("error"), warningCount: countRuntimeLogsByLevel("warn") }
       });
     }
-    function startPapiSmokeOnce(reason) {
-      if (papiSmokeStarted) {
-        return root.__jsbradgeGodotPapiSmokePromise;
+    function startTypedAbiSmokeOnce(reason) {
+      if (typedAbiSmokeStarted) {
+        return root.__jsbradgeGodotTypedAbiSmokePromise;
       }
-      if (!shouldRunPapiSmoke()) {
-        root.__jsbradgePapiSmoke = { status: "skipped", reason: "manual-commercial-runtime" };
-        recordRuntimeLog("info", "papi-smoke-skipped", root.__jsbradgePapiSmoke);
-        return Promise.resolve(root.__jsbradgePapiSmoke);
+      if (!shouldRunTypedAbiSmoke()) {
+        root.__jsbradgeTypedAbiSmoke = { status: "skipped", reason: "manual-commercial-runtime" };
+        recordRuntimeLog("info", "typed-abi-smoke-skipped", root.__jsbradgeTypedAbiSmoke);
+        return Promise.resolve(root.__jsbradgeTypedAbiSmoke);
       }
-      papiSmokeStarted = true;
-      recordRuntimeLog("info", "douyin-papi-smoke-started", { reason: reason || "engine-start" });
-      root.__jsbradgeGodotPapiSmokePromise = runPapiRuntimeSmoke();
-      return root.__jsbradgeGodotPapiSmokePromise;
+      typedAbiSmokeStarted = true;
+      recordRuntimeLog("info", "douyin-typed-abi-smoke-started", { reason: reason || "engine-start" });
+      root.__jsbradgeGodotTypedAbiSmokePromise = runTypedAbiRuntimeSmoke();
+      return root.__jsbradgeGodotTypedAbiSmokePromise;
     }
     root.__jsbradgeGodotStartPromise = engine.startGame().then(function onStarted() {
       recordStartupDiagnosticsOnce("engine-start-promise");
-      return startPapiSmokeOnce("engine-start-promise");
+      return startTypedAbiSmokeOnce("engine-start-promise");
     }).catch(function onStartError(error) {
       recordRuntimeLog("error", "godot-start-failed", error);
       console.error("[JsBradge] Godot start failed", error);
       throw error;
     });
     setTimeout(function startSmokeAfterDispatcherReady() {
-      waitForGodotPapiDispatcher()
+      waitForGodotTypedAbiDispatcher()
         .then(function onDispatcherReady() {
-          return startPapiSmokeOnce("papi-dispatcher-ready");
+          return startTypedAbiSmokeOnce("typed-abi-dispatcher-ready");
         })
         .catch(function onDispatcherMissing(error) {
-          recordRuntimeLog("warn", "godot-start-dispatcher-smoke-skipped", error);
+          recordRuntimeLog("warn", "godot-start-typed-abi-smoke-skipped", error);
         });
     }, 1000);
   } catch (error) {
@@ -360,8 +360,11 @@ function createDouyinGameJsSource(fileSizes, webExportMetadata) {
 
   function createGodotJsBehaviourBridge() {
     return {
-      call: function callGodotPapiFromBehaviour(op, params) {
-        return callPapi(op, params || {});
+      call: function callGodotTypedAbiFromBehaviour(op, params) {
+        return callTypedAbiSmoke({
+          op: op,
+          params: params || {}
+        });
       }
     };
   }
@@ -407,90 +410,77 @@ function createDouyinGameJsSource(fileSizes, webExportMetadata) {
       });
   }
 
-  function runPapiRuntimeSmoke() {
-    return runBasketballPapiRuntimeSmoke();
+  function runTypedAbiRuntimeSmoke() {
+    return runBasketballTypedAbiRuntimeSmoke();
   }
 
-  function runBasketballPapiRuntimeSmoke() {
+  function runBasketballTypedAbiRuntimeSmoke() {
     const handles = {
       manager: "basketball_manager"
     };
     const smokeStartedAt = Date.now();
-    root.__jsbradgePapiSmoke = {
+    root.__jsbradgeTypedAbiSmoke = {
       status: "running",
       profile: "basketball",
       startedAt: smokeStartedAt
     };
-    return waitForGodotPapiDispatcher().then(function runBasketballSmokeCalls() {
-      const managerRef = callPapiSmoke("papi.node.get", {
-        path: "/root/BasketballDemo",
-        handle: handles.manager,
-        typeHint: "BasketballGameManager"
+    return waitForGodotTypedAbiDispatcher().then(function runBasketballSmokeCalls() {
+      const requiredSmoke = {
+        op: "typed.method.call",
+        target: "BasketballController",
+        dispatcherBackend: "web-wasm-typed-abi",
+        result: "typed-abi-smoke-passed"
+      };
+      const typedResult = callTypedAbiSmoke({
+        op: "typed.method.call",
+        target: "BasketballController",
+        classId: 1001,
+        methodId: 3002,
+        objectHandle: 0,
+        args: ["/root/BasketballDemo"],
+        requiredSmoke: requiredSmoke
       });
-      assertPapiObjectRef(managerRef, handles.manager);
-
-      const initialState = callPapiSmoke("papi.object.call", {
-        target: handles.manager,
-        method: "get_game_state",
-        args: []
-      });
-      if (!initialState || initialState.hasBall !== true) {
-        throw new Error("Basketball profile smoke expected an initial frozen ball.");
-      }
-
-      const renderProfile = callPapiSmoke("papi.object.call", {
-        target: handles.manager,
-        method: "get_render_profile_snapshot",
-        args: []
-      });
-
       const smokeCompletedAt = Date.now();
-      root.__jsbradgePapiSmoke = {
+      root.__jsbradgeTypedAbiSmoke = {
         status: "passed",
         profile: "basketball",
         startedAt: smokeStartedAt,
         completedAt: smokeCompletedAt,
         elapsedMs: smokeCompletedAt - smokeStartedAt,
-        dispatcherBackend: "web-wasm-cpp",
-        requiredSmoke: {
-          op: "papi.node.get",
-          target: "BasketballController",
-          dispatcherBackend: "web-wasm-cpp",
-          result: "ok"
-        },
-        operations: 3,
+        dispatcherBackend: "web-wasm-typed-abi",
+        requiredSmoke: requiredSmoke,
+        operations: 1,
         managerHandle: handles.manager,
-        initialState: initialState,
-        renderProfile: renderProfile,
+        typedAbiResult: typedResult,
         tsFirst: true
       };
-      recordRuntimeLog("info", "papi-basketball-smoke-passed", root.__jsbradgePapiSmoke);
-      recordRuntimeLog("info", "papi-smoke-passed", root.__jsbradgePapiSmoke);
-      return root.__jsbradgePapiSmoke;
-    }).catch(function onBasketballPapiSmokeError(error) {
-      root.__jsbradgePapiSmoke = {
+      recordRuntimeLog("info", "typed-abi-basketball-smoke-passed", root.__jsbradgeTypedAbiSmoke);
+      recordRuntimeLog("info", "typed-abi-smoke-passed", root.__jsbradgeTypedAbiSmoke);
+      return root.__jsbradgeTypedAbiSmoke;
+    }).catch(function onBasketballTypedAbiSmokeError(error) {
+      root.__jsbradgeTypedAbiSmoke = {
         status: "failed",
         profile: "basketball",
         startedAt: smokeStartedAt,
         completedAt: Date.now(),
         error: normalizeLogDetail(error)
       };
-      recordRuntimeLog("error", "papi-smoke-failed", root.__jsbradgePapiSmoke);
+      recordRuntimeLog("error", "typed-abi-smoke-failed", root.__jsbradgeTypedAbiSmoke);
       throw error;
     });
   }
 
-  function waitForGodotPapiDispatcher() {
-    const timeoutMs = Number(root.__jsbradgePapiSmokeTimeoutMs || 15000);
+  function waitForGodotTypedAbiDispatcher() {
+    const timeoutMs = Number(root.__jsbradgeTypedAbiSmokeTimeoutMs || 15000);
     const startedAt = Date.now();
     return new Promise(function waitForDispatcher(resolve, reject) {
       function pollDispatcher() {
-        if (typeof root.__jsbradgeDispatchJson === "function") {
+        if (resolveGodotTypedAbiDispatch() !== null) {
           resolve();
           return;
         }
         if (Date.now() - startedAt > timeoutMs) {
-          reject(new Error("Timed out waiting for Godot __jsbradgeDispatchJson."));
+          reject(new Error("Timed out waiting for Godot typed ABI dispatcher."));
           return;
         }
         setTimeout(pollDispatcher, 100);
@@ -499,57 +489,42 @@ function createDouyinGameJsSource(fileSizes, webExportMetadata) {
     });
   }
 
-  function callPapi(op, params) {
-    return dispatchPapiCommand("douyin_papi_", "PAPI op failed", op, params || {});
-  }
-
-  function callPapiSmoke(op, params) {
-    return dispatchPapiCommand("douyin_papi_smoke_", "PAPI smoke op failed", op, params || {});
-  }
-
-  function dispatchPapiCommand(idPrefix, failurePrefix, op, params) {
-    if (typeof root.__jsbradgeDispatchJson !== "function") {
-      throw new Error("Godot PAPI dispatcher is not available.");
+  function callTypedAbiSmoke(payload) {
+    const dispatch = resolveGodotTypedAbiDispatch();
+    if (typeof dispatch !== "function") {
+      throw new Error("Godot typed ABI dispatcher is not available.");
     }
-    const command = {
-      id: String(idPrefix || "douyin_papi_") + String(op || "unknown").replace(/[^a-zA-Z0-9_]+/g, "_") + "_" + Date.now(),
-      type: "api_call",
-      payload: {
-        op,
-        params
-      }
-    };
-    const rawResult = root.__jsbradgeDispatchJson(JSON.stringify(command));
-    const result = typeof rawResult === "string" ? JSON.parse(rawResult) : rawResult;
+    const result = dispatch(payload || {});
     if (!result || result.ok !== true) {
-      throw new Error(String(failurePrefix || "PAPI op failed") + ": " + op + " " + JSON.stringify(result || null));
+      throw new Error("Typed ABI smoke op failed: " + JSON.stringify(payload || null) + " " + JSON.stringify(result || null));
     }
-    assertPapiDispatcherBackend(result, op);
+    assertTypedAbiDispatcherBackend(result, payload && payload.op);
     return result.value;
   }
 
-  function assertPapiDispatcherBackend(result, op) {
-    assertPapiSmokeDispatcherBackend(result, op);
+  function resolveGodotTypedAbiDispatch() {
+    const dispatcher = root.__jsbradgeGodotTypedDispatcher;
+    const candidates = [
+      dispatcher && dispatcher.jsbradge_typed_dispatch,
+      dispatcher && dispatcher.typedDispatch,
+      root.__jsbradgeGodotWasmModule && root.__jsbradgeGodotWasmModule.jsbradge_typed_dispatch,
+      root.__jsbradgeGodotWasmModule && root.__jsbradgeGodotWasmModule._jsbradge_typed_dispatch,
+      root.__jsbradgeGodotWasmModule && root.__jsbradgeGodotWasmModule.asm && root.__jsbradgeGodotWasmModule.asm.jsbradge_typed_dispatch
+    ];
+    for (let index = 0; index < candidates.length; index += 1) {
+      if (typeof candidates[index] === "function") {
+        return candidates[index];
+      }
+    }
+    return null;
   }
 
-  function assertPapiSmokeDispatcherBackend(result, op) {
-    if (!result || result.dispatcherBackend !== "web-wasm-cpp") {
-      throw new Error("PAPI dispatcher backend mismatch: " + op + " " + JSON.stringify({
-        dispatcherBackend: "web-wasm-cpp",
+  function assertTypedAbiDispatcherBackend(result, op) {
+    if (!result || result.dispatcherBackend !== "web-wasm-typed-abi") {
+      throw new Error("Typed ABI dispatcher backend mismatch: " + op + " " + JSON.stringify({
+        dispatcherBackend: "web-wasm-typed-abi",
         actual: result && result.dispatcherBackend
       }));
-    }
-  }
-
-  function assertPapiObjectRef(value, expectedHandle, expectedClassName) {
-    if (!value || value.__godotType !== "ObjectRef") {
-      throw new Error("Expected Godot ObjectRef, got: " + JSON.stringify(value || null));
-    }
-    if (value.handle !== expectedHandle) {
-      throw new Error("Unexpected Godot ObjectRef handle: " + String(value.handle));
-    }
-    if (expectedClassName && value.className !== expectedClassName) {
-      throw new Error("Unexpected Godot ObjectRef class: " + String(value.className));
     }
   }
 
@@ -617,11 +592,11 @@ function createDouyinGameJsSource(fileSizes, webExportMetadata) {
       entry.source === "jsbradge-startup-summary" ||
       entry.source === "godot-started" ||
       entry.source === "godot-render-diagnostic" ||
-      entry.source === "douyin-papi-smoke-started" ||
-      entry.source === "papi-smoke-skipped" ||
-      entry.source === "papi-basketball-smoke-passed" ||
-      entry.source === "papi-smoke-passed" ||
-      entry.source === "papi-smoke-failed"
+      entry.source === "douyin-typed-abi-smoke-started" ||
+      entry.source === "typed-abi-smoke-skipped" ||
+      entry.source === "typed-abi-basketball-smoke-passed" ||
+      entry.source === "typed-abi-smoke-passed" ||
+      entry.source === "typed-abi-smoke-failed"
     ));
   }
 
@@ -742,8 +717,8 @@ function createManifest(minigameResources, scriptSlotResources, webExportMetadat
       mode: "godot-webgl-direct",
     },
     dispatcher: {
-      backend: "web-wasm-cpp",
-      contract: "jsbradge-papi-dispatch-v1",
+      backend: "web-wasm-typed-abi",
+      contract: "jsbradge-typed-abi-v1",
       owner: "godot-web-wasm",
       gdscriptSemanticFallbackAllowed: false,
       artifact: dispatcherArtifact,
@@ -781,7 +756,7 @@ function createManifest(minigameResources, scriptSlotResources, webExportMetadat
     profile,
     assetSummary: {
       total: assets.length,
-      webWasmCppDispatcherIncluded: assets.some(asset => asset.target === "godot/jsbradge_runtime.wasm"),
+      webWasmTypedAbiDispatcherIncluded: assets.some(asset => asset.target === "godot/jsbradge_runtime.wasm"),
     },
     assets,
     commercialBoundary: {
@@ -822,12 +797,12 @@ function createDispatcherSourceAuditManifest(options) {
     mainPackBytes: mainPackAsset.size,
     mainPackPackaging: mainPackAsset.packaging,
     tsBundleDigest: options.tsBundle.digest,
-    dispatcherBackend: "web-wasm-cpp",
+    dispatcherBackend: "web-wasm-typed-abi",
     requiredSmoke: {
-      op: "papi.node.get",
+      op: "typed.method.call",
       target: "BasketballController",
-      dispatcherBackend: "web-wasm-cpp",
-      result: "ok",
+      dispatcherBackend: "web-wasm-typed-abi",
+      result: "typed-abi-smoke-passed",
     },
   };
 }

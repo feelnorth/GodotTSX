@@ -1,0 +1,121 @@
+#!/usr/bin/env node
+"use strict";
+
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const root = path.resolve(__dirname, "..");
+const shared = fs.readFileSync(path.join(root, "mini-game-host/shared-sdk/godot-typed-abi.js"), "utf8");
+const wechat = fs.readFileSync(path.join(root, "wechat-host/godot-typed-abi-adapter.js"), "utf8");
+const douyin = fs.readFileSync(path.join(root, "douyin-host/godot-typed-abi-adapter.js"), "utf8");
+const manifestSource = fs.readFileSync(path.join(root, "mini-game-host/shared-sdk/commercial-manifest.js"), "utf8");
+const wechatGame = fs.readFileSync(path.join(root, "wechat-host/game.js"), "utf8");
+const douyinGame = fs.readFileSync(path.join(root, "douyin-host/game.js"), "utf8");
+
+assert.match(shared, /class TypedAbiBufferPool/);
+assert.match(shared, /encodeTypedMethodCall/);
+assert.match(shared, /Uint32Array/);
+assert.match(shared, /Float64Array/);
+assert.match(shared, /jsbradge_typed_dispatch/);
+assert.doesNotMatch(shared, /papi\.object\.call/);
+assert.match(wechat, /createWechatTypedAbiBridge/);
+assert.match(douyin, /createDouyinTypedAbiBridge/);
+assert.match(wechatGame, /typedBridge/);
+assert.match(douyinGame, /__jsbradgeDouyinTypedAbiBridge/);
+assert.match(manifestSource, /jsbradge-typed-abi-v1/);
+assert.match(manifestSource, /typed-abi-smoke-passed/);
+assert.doesNotMatch(manifestSource, /jsbradge-papi-dispatch-v1/);
+
+const {
+  TypedAbiBufferPool,
+  createTypedAbiBridge,
+  encodeTypedMethodCall,
+} = require("../mini-game-host/shared-sdk/godot-typed-abi.js");
+const {
+  REQUIRED_WEB_TYPED_ABI_SMOKE,
+  createCommercialManifest,
+  validateCommercialManifest,
+} = require("../mini-game-host/shared-sdk/commercial-manifest.js");
+
+const pool = new TypedAbiBufferPool();
+const encoded = encodeTypedMethodCall(pool, 1003, 3001, 42, [{ x: 0, y: 7.5, z: -12 }]);
+assert.equal(encoded.header[0], 1003);
+assert.equal(encoded.header[1], 3001);
+assert.equal(encoded.header[2], 42);
+assert.equal(encoded.header[3], 1);
+assert.equal(encoded.header[4], 20);
+assert.equal(encoded.numbers[1], 7.5);
+
+const dispatchCalls = [];
+const bridge = createTypedAbiBridge({
+  dispatcher: {
+    jsbradge_typed_dispatch(payload) {
+      dispatchCalls.push(payload);
+      return { ok: true, value: "typed-ok" };
+    },
+  },
+});
+assert.equal(bridge.callTypedMethod(1003, 42, 3001, [{ x: 1, y: 2, z: 3 }]), "typed-ok");
+assert.equal(dispatchCalls.length, 1);
+assert.equal(dispatchCalls[0].header[1], 3001);
+
+assert.deepEqual(REQUIRED_WEB_TYPED_ABI_SMOKE, {
+  op: "typed.method.call",
+  target: "BasketballController",
+  dispatcherBackend: "web-wasm-typed-abi",
+  result: "typed-abi-smoke-passed",
+});
+
+const manifest = createCommercialManifest({
+  platform: "wechat",
+  runtimeBackend: { kind: "minigame-host", engine: "wechat-jsvm", embeddedJsEngineIncluded: false },
+  scriptBusinessOwner: "typescript",
+  tsBundle: { digest: "a".repeat(64) },
+  godot: {
+    mainScene: "res://scenes/main.tscn",
+    mainPack: "godot/index.pck",
+    dispatcher: {
+      artifact: {
+        target: "godot/jsbradge_runtime.wasm",
+        sha256: "b".repeat(64),
+        size: 2557726,
+        compressedTarget: "godot/jsbradge_runtime.wasm.br",
+        compressedSha256: "c".repeat(64),
+        compressedSize: 454261,
+      },
+      sourceAudit: {
+        schemaVersion: 1,
+        generatedBy: "tools/package-wechat-minigame/package-wechat-minigame.cjs",
+        sourceCommit: "1".repeat(40),
+        artifactTarget: "godot/jsbradge_runtime.wasm",
+        artifactSha256: "b".repeat(64),
+        artifactBytes: 2557726,
+        webExportMetadataSource: "godot-js-bridge-demo/build/web/jsbradge.web-export.json",
+        webExportMetadataTarget: "godot/jsbradge.web-export.json",
+        webExportMetadataSha256: "d".repeat(64),
+        mainPackTarget: "godot/index.pck",
+        mainPackSha256: "e".repeat(64),
+        mainPackBytes: 12572500,
+        mainPackPackaging: "remote",
+        tsBundleDigest: "a".repeat(64),
+        dispatcherBackend: "web-wasm-typed-abi",
+      },
+    },
+  },
+  renderStrategy: { mode: "godot-webgl-direct" },
+});
+assert.equal(manifest.godot.dispatcher.backend, "web-wasm-typed-abi");
+assert.equal(manifest.godot.dispatcher.contract, "jsbradge-typed-abi-v1");
+assert.doesNotThrow(() => validateCommercialManifest(manifest));
+
+(async () => {
+  const { createWechatTypedAbiBridge } = await import("../wechat-host/godot-typed-abi-adapter.js");
+  const { createDouyinTypedAbiBridge } = await import("../douyin-host/godot-typed-abi-adapter.js");
+  assert.equal(typeof createWechatTypedAbiBridge({ dispatcher: { jsbradge_typed_dispatch() {} } }).callTypedMethod, "function");
+  assert.equal(typeof createDouyinTypedAbiBridge({ dispatcher: { jsbradge_typed_dispatch() {} } }).callTypedMethod, "function");
+  console.log("Mini-game typed ABI regression passed.");
+})().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});

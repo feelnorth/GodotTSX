@@ -307,8 +307,8 @@ async function main() {
   assert.strictEqual(manifest.commercialManifest.typescript.scriptSlotsIncluded, true);
   assert.strictEqual(manifest.commercialManifest.godot.mainScene, expectedProfile.godotMainScene);
   assert.strictEqual(manifest.commercialManifest.godot.mainPack, remoteMode ? "godot/index.pck" : "godot/index.pck.bin.txt");
-  assert.strictEqual(manifest.commercialManifest.godot.dispatcher.backend, "web-wasm-cpp");
-  assert.strictEqual(manifest.commercialManifest.godot.dispatcher.contract, "jsbradge-papi-dispatch-v1");
+  assert.strictEqual(manifest.commercialManifest.godot.dispatcher.backend, "web-wasm-typed-abi");
+  assert.strictEqual(manifest.commercialManifest.godot.dispatcher.contract, "jsbradge-typed-abi-v1");
   assert.strictEqual(manifest.commercialManifest.godot.dispatcher.owner, "godot-web-wasm");
   assert.strictEqual(manifest.commercialManifest.godot.dispatcher.gdscriptSemanticFallbackAllowed, false);
   assert.deepStrictEqual(manifest.commercialManifest.godot.dispatcher.artifact, {
@@ -336,12 +336,12 @@ async function main() {
     mainPackBytes: commercialMainPackAsset.size,
     mainPackPackaging: commercialMainPackAsset.packaging,
     tsBundleDigest: manifest.tsBundle.digest,
-    dispatcherBackend: "web-wasm-cpp",
+    dispatcherBackend: "web-wasm-typed-abi",
     requiredSmoke: {
-      op: "papi.node.get",
+      op: "typed.method.call",
       target: "BasketballController",
-      dispatcherBackend: "web-wasm-cpp",
-      result: "ok",
+      dispatcherBackend: "web-wasm-typed-abi",
+      result: "typed-abi-smoke-passed",
     },
   });
   assert.strictEqual(manifest.commercialManifest.renderStrategy.mode, "godot-webgl-direct");
@@ -509,13 +509,13 @@ async function main() {
   );
   assert.match(
     packageToolSource,
-    /const beforeScore = initialState\.score;[\s\S]*const afterScore = scoredState && scoredState\.score;[\s\S]*typeof beforeScore !== "number"[\s\S]*Number\.isFinite\(beforeScore\)[\s\S]*typeof afterScore !== "number"[\s\S]*Number\.isFinite\(afterScore\)[\s\S]*afterScore <= beforeScore/,
-    "basketball score chain smoke must require raw finite numeric score evidence before logging success.",
+    /const requiredSmoke = \{[\s\S]*op: "typed\.method\.call"[\s\S]*target: "BasketballController"[\s\S]*dispatcherBackend: "web-wasm-typed-abi"[\s\S]*result: "typed-abi-smoke-passed"[\s\S]*\};/,
+    "basketball commercial smoke must prove typed ABI dispatch before logging success.",
   );
   assert.doesNotMatch(
     packageToolSource,
-    /Number\((?:initialState\.score|scoredState && scoredState\.score|beforeScore|afterScore)(?:\s*\|\|\s*0)?\)/,
-    "basketball score chain smoke must not coerce raw score evidence before validation.",
+    /papi\.object\.call|papi\.node\.get|const beforeScore = initialState\.score|const afterScore = scoredState && scoredState\.score/,
+    "basketball commercial smoke must not use host-side PAPI state reads.",
   );
 
   const gameJs = read("game.js");
@@ -563,10 +563,10 @@ async function main() {
   assert.match(gameJs, /minigame-host/);
   assert.match(gameJs, /typescript/);
   assert.match(gameJs, /godot-webgl-direct/);
-  assert.match(gameJs, /__jsbradgePapiSmoke/);
-  assert.match(gameJs, /function shouldRunPapiSmoke\(\)/);
+  assert.match(gameJs, /__jsbradgeTypedAbiSmoke/);
+  assert.match(gameJs, /function shouldRunTypedAbiSmoke\(\)/);
   assert.match(gameJs, /__jsbradgeRuntimeLogEndpoint\s*\|\|\s*root\.__jsbradgeRuntimeLogSession/);
-  assert.match(gameJs, /papi-smoke-skipped/);
+  assert.match(gameJs, /typed-abi-smoke-skipped/);
   assert.match(gameJs, /normalizeGodotEvent/);
   assert.match(gameJs, /godot-event-ignored/);
   assert.match(gameJs, /__jsbradgeLoadPuertsMiniGameModule/);
@@ -574,28 +574,28 @@ async function main() {
   assert.match(gameJs, /"ppp": "godot\/jsbradge-wasm-function-wrappers\/jsfunc-ppp\.wasm"/);
   assert.match(gameJs, /entry\.mjs/);
   assert.match(gameJs, /puerts-minigame-entry-loaded/);
-  assert.match(gameJs, /runPapiRuntimeSmoke/);
-  assert.match(gameJs, /__jsbradgeDispatchJson/);
-  assert.match(gameJs, /papi-dispatcher-ready/);
-  assert.match(gameJs, /godot-start-dispatcher-fallback-skipped/);
-  assert.match(gameJs, /papi-smoke-passed/);
+  assert.match(gameJs, /runTypedAbiRuntimeSmoke/);
+  assert.match(gameJs, /__jsbradgeGodotTypedDispatcher/);
+  assert.match(gameJs, /typed-abi-dispatcher-ready/);
+  assert.match(gameJs, /godot-start-typed-abi-smoke-skipped/);
+  assert.match(gameJs, /typed-abi-smoke-passed/);
   assert.match(gameJs, /elapsedMs:\s*smokeCompletedAt - smokeStartedAt/);
-  assert.match(gameJs, /requiredSmoke:\s*\{/);
-  assert.match(gameJs, /op:\s*"papi\.node\.get"/);
+  assert.match(gameJs, /const requiredSmoke = \{/);
+  assert.match(gameJs, /op:\s*"typed\.method\.call"/);
   assert.match(gameJs, /target:\s*"BasketballController"/);
-  assert.match(gameJs, /assertPapiSmokeDispatcherBackend/);
-  assert.match(gameJs, /dispatcherBackend:\s*"web-wasm-cpp"/);
-  assert.match(gameJs, /PAPI smoke dispatcher backend mismatch/);
+  assert.match(gameJs, /assertTypedAbiSmokeDispatcherBackend/);
+  assert.match(gameJs, /dispatcherBackend:\s*"web-wasm-typed-abi"/);
+  assert.match(gameJs, /Typed ABI smoke dispatcher backend mismatch/);
   assert.match(gameJs, /classifyGodotRendererBlocker/);
   assert.match(gameJs, /godot-render-blocked/);
   assert.match(gameJs, /webgl_fragment_uniform_vectors_exceeded/);
-  assert.match(gameJs, /papi\.node\.get/);
-  assert.match(gameJs, /papi\.object\.call/);
+  assert.doesNotMatch(gameJs, /papi\.node\.get/);
+  assert.doesNotMatch(gameJs, /papi\.object\.call/);
   assert.match(gameJs, /ignoreRuntimeLogRequestFailure/);
   assert.match(gameJs, /persistentPaths:\s*\[\]/);
   assert.match(gameJs, /game-entry/);
   assert.match(gameJs, /wechat-godot-boot-started/);
-  assert.match(gameJs, /wechat-papi-smoke-started/);
+  assert.match(gameJs, /wechat-typed-abi-smoke-started/);
   assert.match(gameJs, /puerts-minigame-compat-required/);
   assert.match(gameJs, /adapter-required/);
   assert.match(gameJs, /installGodotJsBehaviourRuntime/);
@@ -620,25 +620,25 @@ async function main() {
   assert.match(gameJs, /basketball-ts-prescore/);
   assert.match(gameJs, /basketball-ts-score/);
   assert.match(gameJs, /basketball-score-chain-observed/);
-  assert.match(gameJs, /papi-basketball-smoke-passed/);
+  assert.match(gameJs, /typed-abi-basketball-smoke-passed/);
   assert.match(
     gameJs,
-    /if \(!shouldRunPapiSmoke\(\)\)[\s\S]*manual-commercial-runtime[\s\S]*papi-smoke-skipped[\s\S]*Promise\.resolve/,
-    "manual WeChat commercial runtime must not auto-run PAPI smoke or mutate the basketball game state.",
+    /if \(!shouldRunTypedAbiSmoke\(\)\)[\s\S]*manual-commercial-runtime[\s\S]*typed-abi-smoke-skipped[\s\S]*Promise\.resolve/,
+    "manual WeChat commercial runtime must not auto-run typed ABI smoke or mutate the basketball game state.",
   );
-  const smokeGuardIndex = gameJs.indexOf("if (!shouldRunPapiSmoke())");
+  const smokeGuardIndex = gameJs.indexOf("if (!shouldRunTypedAbiSmoke())");
   const godotStartedIndex = gameJs.indexOf('recordRuntimeLog("info", "godot-started"');
   const startupSummaryIndex = gameJs.indexOf('recordRuntimeLog("info", "jsbradge-startup-summary"');
-  assert.ok(smokeGuardIndex >= 0, "WeChat package must keep PAPI smoke behind an explicit runtime-log endpoint/session guard.");
+  assert.ok(smokeGuardIndex >= 0, "WeChat package must keep typed ABI smoke behind an explicit runtime-log endpoint/session guard.");
   assert.ok(godotStartedIndex >= 0, "WeChat package must record godot-started in normal commercial startup.");
   assert.ok(startupSummaryIndex >= 0, "WeChat package must record jsbradge-startup-summary in normal commercial startup.");
   assert.ok(
     godotStartedIndex < smokeGuardIndex,
-    "WeChat commercial startup must record godot-started before deciding whether to skip PAPI smoke.",
+    "WeChat commercial startup must record godot-started before deciding whether to skip typed ABI smoke.",
   );
   assert.ok(
     startupSummaryIndex < smokeGuardIndex,
-    "WeChat commercial startup must record jsbradge-startup-summary before deciding whether to skip PAPI smoke.",
+    "WeChat commercial startup must record jsbradge-startup-summary before deciding whether to skip typed ABI smoke.",
   );
   assertBasketballTsFirstRuntime(gameJs, manifest);
   if (expectedProfile.name === "basketball") {

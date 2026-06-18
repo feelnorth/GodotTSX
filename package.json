@@ -45,6 +45,7 @@
     "test:native-typed-object-model": "node tests/native-typed-object-model-regression.cjs",
     "test:native-js-engine-typed-callbacks": "node tests/native-js-engine-typed-callbacks-regression.cjs",
     "test:scriptlanguage-typed-lifecycle": "npm run build && node tests/scriptlanguage-typed-lifecycle-regression.cjs",
+    "test:minigame-typed-abi": "node tests/minigame-typed-abi-regression.cjs",
     "test:native-runtime-scaffold": "node tests/native-runtime-scaffold-regression.cjs",
     "test:native-godot-papi-dispatcher": "node tests/native-godot-papi-dispatcher-regression.cjs",
     "test:godot-native-papi-dispatcher": "node tests/run-godot-native-papi-dispatcher-validation.cjs",

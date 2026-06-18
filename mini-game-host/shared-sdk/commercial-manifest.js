@@ -1,11 +1,11 @@
 "use strict";
 
 const FINAL_COMMERCIAL_BLOCKERS = Object.freeze([]);
-const REQUIRED_WEB_PAPI_DISPATCH_SMOKE = Object.freeze({
-  op: "papi.node.get",
+const REQUIRED_WEB_TYPED_ABI_SMOKE = Object.freeze({
+  op: "typed.method.call",
   target: "BasketballController",
-  dispatcherBackend: "web-wasm-cpp",
-  result: "ok",
+  dispatcherBackend: "web-wasm-typed-abi",
+  result: "typed-abi-smoke-passed",
 });
 
 function createCommercialManifest(options) {
@@ -66,9 +66,9 @@ function validateCommercialManifest(manifest) {
   assert(manifest.typescript.scriptSlotsIncluded === true, "commercialManifest script slots must be included.");
   assert(/^res:\/\/.+\.tscn$/.test(manifest.godot?.mainScene || ""), "commercialManifest Godot mainScene is invalid.");
   assert(/^godot\/.+/.test(manifest.godot?.mainPack || ""), "commercialManifest Godot mainPack is invalid.");
-  assert(manifest.godot.dispatcher?.backend === "web-wasm-cpp", "commercialManifest Godot dispatcher must be web-wasm-cpp.");
+  assert(manifest.godot.dispatcher?.backend === "web-wasm-typed-abi", "commercialManifest Godot dispatcher must be web-wasm-typed-abi.");
   assert(
-    manifest.godot.dispatcher.contract === "jsbradge-papi-dispatch-v1",
+    manifest.godot.dispatcher.contract === "jsbradge-typed-abi-v1",
     "commercialManifest Godot dispatcher contract is invalid.",
   );
   assert(
@@ -83,11 +83,11 @@ function validateCommercialManifest(manifest) {
   assertValidDispatcherSourceAudit(manifest);
   assert(
     manifest.godot.dispatcher.requiredSmoke &&
-      manifest.godot.dispatcher.requiredSmoke.op === REQUIRED_WEB_PAPI_DISPATCH_SMOKE.op &&
-      manifest.godot.dispatcher.requiredSmoke.target === REQUIRED_WEB_PAPI_DISPATCH_SMOKE.target &&
-      manifest.godot.dispatcher.requiredSmoke.dispatcherBackend === REQUIRED_WEB_PAPI_DISPATCH_SMOKE.dispatcherBackend &&
-      manifest.godot.dispatcher.requiredSmoke.result === REQUIRED_WEB_PAPI_DISPATCH_SMOKE.result,
-    "commercialManifest Godot dispatcher smoke must prove papi.node.get through web-wasm-cpp.",
+      manifest.godot.dispatcher.requiredSmoke.op === REQUIRED_WEB_TYPED_ABI_SMOKE.op &&
+      manifest.godot.dispatcher.requiredSmoke.target === REQUIRED_WEB_TYPED_ABI_SMOKE.target &&
+      manifest.godot.dispatcher.requiredSmoke.dispatcherBackend === REQUIRED_WEB_TYPED_ABI_SMOKE.dispatcherBackend &&
+      manifest.godot.dispatcher.requiredSmoke.result === REQUIRED_WEB_TYPED_ABI_SMOKE.result,
+    "commercialManifest Godot dispatcher smoke must prove typed ABI through web-wasm-typed-abi.",
   );
   assert(manifest.renderStrategy?.mode === "godot-webgl-direct", "commercialManifest render strategy must be godot-webgl-direct.");
   assert(manifest.renderStrategy.godotRendererExpected === true, "commercialManifest must expect Godot renderer.");
@@ -130,8 +130,8 @@ function normalizeRenderStrategy(renderStrategy) {
 function normalizeGodotDispatcher(dispatcher) {
   const source = dispatcher || {};
   return {
-    backend: source.backend || "web-wasm-cpp",
-    contract: source.contract || "jsbradge-papi-dispatch-v1",
+    backend: source.backend || "web-wasm-typed-abi",
+    contract: source.contract || "jsbradge-typed-abi-v1",
     owner: source.owner || "godot-web-wasm",
     gdscriptSemanticFallbackAllowed: source.gdscriptSemanticFallbackAllowed === true,
     artifact: normalizeDispatcherArtifact(source.artifact),
@@ -157,10 +157,10 @@ function normalizeDispatcherArtifact(artifact) {
 function normalizeRequiredSmoke(requiredSmoke) {
   const source = requiredSmoke || {};
   return {
-    op: source.op || REQUIRED_WEB_PAPI_DISPATCH_SMOKE.op,
-    target: source.target || REQUIRED_WEB_PAPI_DISPATCH_SMOKE.target,
-    dispatcherBackend: source.dispatcherBackend || REQUIRED_WEB_PAPI_DISPATCH_SMOKE.dispatcherBackend,
-    result: source.result || REQUIRED_WEB_PAPI_DISPATCH_SMOKE.result,
+    op: source.op || REQUIRED_WEB_TYPED_ABI_SMOKE.op,
+    target: source.target || REQUIRED_WEB_TYPED_ABI_SMOKE.target,
+    dispatcherBackend: source.dispatcherBackend || REQUIRED_WEB_TYPED_ABI_SMOKE.dispatcherBackend,
+    result: source.result || REQUIRED_WEB_TYPED_ABI_SMOKE.result,
   };
 }
 
@@ -265,16 +265,16 @@ function assertValidDispatcherSourceAudit(manifest) {
     "commercialManifest Godot dispatcher sourceAudit TS bundle digest must match manifest TypeScript digest.",
   );
   assert(
-    audit.dispatcherBackend === "web-wasm-cpp",
-    "commercialManifest Godot dispatcher sourceAudit dispatcherBackend must be web-wasm-cpp.",
+    audit.dispatcherBackend === "web-wasm-typed-abi",
+    "commercialManifest Godot dispatcher sourceAudit dispatcherBackend must be web-wasm-typed-abi.",
   );
   assert(
     audit.requiredSmoke &&
-      audit.requiredSmoke.op === REQUIRED_WEB_PAPI_DISPATCH_SMOKE.op &&
-      audit.requiredSmoke.target === REQUIRED_WEB_PAPI_DISPATCH_SMOKE.target &&
-      audit.requiredSmoke.dispatcherBackend === REQUIRED_WEB_PAPI_DISPATCH_SMOKE.dispatcherBackend &&
-      audit.requiredSmoke.result === REQUIRED_WEB_PAPI_DISPATCH_SMOKE.result,
-    "commercialManifest Godot dispatcher sourceAudit requiredSmoke must prove papi.node.get through web-wasm-cpp.",
+      audit.requiredSmoke.op === REQUIRED_WEB_TYPED_ABI_SMOKE.op &&
+      audit.requiredSmoke.target === REQUIRED_WEB_TYPED_ABI_SMOKE.target &&
+      audit.requiredSmoke.dispatcherBackend === REQUIRED_WEB_TYPED_ABI_SMOKE.dispatcherBackend &&
+      audit.requiredSmoke.result === REQUIRED_WEB_TYPED_ABI_SMOKE.result,
+    "commercialManifest Godot dispatcher sourceAudit requiredSmoke must prove typed ABI through web-wasm-typed-abi.",
   );
 }
 
@@ -286,7 +286,7 @@ function assert(condition, message) {
 
 module.exports = {
   FINAL_COMMERCIAL_BLOCKERS,
-  REQUIRED_WEB_PAPI_DISPATCH_SMOKE,
+  REQUIRED_WEB_TYPED_ABI_SMOKE,
   createCommercialManifest,
   validateCommercialManifest,
 };

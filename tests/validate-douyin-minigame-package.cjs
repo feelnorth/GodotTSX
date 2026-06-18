@@ -105,8 +105,8 @@ assert.equal(manifest.commercialManifest.typescript.tsBundleDigest, manifest.tsB
 assert.equal(manifest.commercialManifest.typescript.scriptSlotsIncluded, true);
 assert.equal(manifest.commercialManifest.godot.mainScene, "res://scenes/basketball/basketball_demo_web.tscn");
 assert.equal(manifest.commercialManifest.godot.mainPack, "godot/index.pck");
-assert.equal(manifest.commercialManifest.godot.dispatcher.backend, "web-wasm-cpp");
-assert.equal(manifest.commercialManifest.godot.dispatcher.contract, "jsbradge-papi-dispatch-v1");
+assert.equal(manifest.commercialManifest.godot.dispatcher.backend, "web-wasm-typed-abi");
+assert.equal(manifest.commercialManifest.godot.dispatcher.contract, "jsbradge-typed-abi-v1");
 assert.equal(manifest.commercialManifest.godot.dispatcher.owner, "godot-web-wasm");
 assert.equal(manifest.commercialManifest.godot.dispatcher.gdscriptSemanticFallbackAllowed, false);
 assert.deepEqual(manifest.commercialManifest.godot.dispatcher.artifact, {
@@ -120,7 +120,7 @@ assert.deepEqual(manifest.commercialManifest.godot.dispatcher.artifact, {
 assert.ok(manifest.assetSummary, "Douyin package manifest must include assetSummary for audited Web/WASM assets.");
 assert.ok(Array.isArray(manifest.assets), "Douyin package manifest must include assets for audited Web/WASM assets.");
 assert.equal(manifest.assetSummary.total, manifest.assets.length);
-assert.equal(manifest.assetSummary.webWasmCppDispatcherIncluded, true);
+assert.equal(manifest.assetSummary.webWasmTypedAbiDispatcherIncluded, true);
 for (const target of ["godot/index.wasm", "godot/index.side.wasm", "godot/index.bin", "godot/jsbradge_runtime.wasm"]) {
   const asset = manifest.assets.find(item => item.target === target);
   assert.ok(asset, `Douyin package manifest assets must include ${target}.`);
@@ -249,38 +249,39 @@ assert.match(gameJs, /engine\.startGame\(\)/);
 assert.match(gameJs, /engine-created/);
 assert.match(gameJs, /godot-started/);
 assert.match(gameJs, /jsbradge-startup-summary/);
-assert.match(gameJs, /function shouldRunPapiSmoke\(\)/);
+assert.match(gameJs, /function shouldRunTypedAbiSmoke\(\)/);
 assert.match(gameJs, /function isDouyinDevtoolsRuntime\(\)/);
-assert.match(gameJs, /root\.__jsbradgeForcePapiSmoke === true/);
+assert.match(gameJs, /root\.__jsbradgeForceTypedAbiSmoke === true/);
 assert.match(gameJs, /tt\.getSystemInfoSync\(\)/);
 assert.match(gameJs, /platform === "devtools"/);
 assert.match(gameJs, /__jsbradgeRuntimeLogEndpoint\s*\|\|\s*root\.__jsbradgeRuntimeLogSession/);
-assert.match(gameJs, /function startPapiSmokeOnce\(reason\)/);
-assert.match(gameJs, /root\.__jsbradgePapiSmoke\s*=\s*\{\s*status:\s*"skipped",\s*reason:\s*"manual-commercial-runtime"\s*\}/);
-assert.match(gameJs, /papi-smoke-skipped/);
-assert.match(gameJs, /function waitForGodotPapiDispatcher\(\)/);
-assert.match(gameJs, /function runPapiRuntimeSmoke\(\)/);
-assert.match(gameJs, /douyin-papi-smoke-started/);
-assert.match(gameJs, /papi-smoke-passed/);
+assert.match(gameJs, /function startTypedAbiSmokeOnce\(reason\)/);
+assert.match(gameJs, /root\.__jsbradgeTypedAbiSmoke\s*=\s*\{\s*status:\s*"skipped",\s*reason:\s*"manual-commercial-runtime"\s*\}/);
+assert.match(gameJs, /typed-abi-smoke-skipped/);
+assert.match(gameJs, /function waitForGodotTypedAbiDispatcher\(\)/);
+assert.match(gameJs, /function runTypedAbiRuntimeSmoke\(\)/);
+assert.match(gameJs, /douyin-typed-abi-smoke-started/);
+assert.match(gameJs, /typed-abi-smoke-passed/);
 assert.match(gameJs, /elapsedMs:\s*smokeCompletedAt - smokeStartedAt/);
-assert.match(gameJs, /requiredSmoke:\s*\{/);
-assert.match(gameJs, /op:\s*"papi\.node\.get"/);
+assert.match(gameJs, /const requiredSmoke = \{/);
+assert.match(gameJs, /op:\s*"typed\.method\.call"/);
 assert.match(gameJs, /target:\s*"BasketballController"/);
-assert.match(gameJs, /callPapiSmoke\("papi\.node\.get"/);
-assert.match(gameJs, /callPapiSmoke\("papi\.object\.call"/);
+assert.match(gameJs, /callTypedAbiSmoke\(/);
+assert.doesNotMatch(gameJs, /callPapiSmoke\("papi\.node\.get"/);
+assert.doesNotMatch(gameJs, /callPapiSmoke\("papi\.object\.call"/);
 assert.match(gameJs, /schemaVersion:\s*1|schemaVersion":\s*1/);
 assert.match(gameJs, /douyin-jsvm/);
 assert.match(gameJs, /minigame-host/);
 assert.match(gameJs, /typescript/);
 assert.match(gameJs, /godot-webgl-direct/);
-assert.match(gameJs, /assertPapiDispatcherBackend/);
-assert.match(gameJs, /dispatcherBackend:\s*"web-wasm-cpp"/);
-assert.match(gameJs, /PAPI dispatcher backend mismatch/);
+assert.match(gameJs, /assertTypedAbiDispatcherBackend/);
+assert.match(gameJs, /dispatcherBackend:\s*"web-wasm-typed-abi"/);
+assert.match(gameJs, /Typed ABI dispatcher backend mismatch/);
 assert.match(gameJs, /shouldPrintRuntimeLog/);
 assert.match(gameJs, /function isCommercialEvidenceRuntimeLog\(entry\)/);
 assert.match(
   gameJs,
-  /isCommercialEvidenceRuntimeLog\(entry\)[\s\S]*entry\.source === "godot-render-diagnostic"[\s\S]*entry\.source === "douyin-papi-smoke-started"[\s\S]*entry\.source === "papi-smoke-passed"[\s\S]*entry\.source === "papi-smoke-failed"/,
+  /isCommercialEvidenceRuntimeLog\(entry\)[\s\S]*entry\.source === "godot-render-diagnostic"[\s\S]*entry\.source === "douyin-typed-abi-smoke-started"[\s\S]*entry\.source === "typed-abi-smoke-passed"[\s\S]*entry\.source === "typed-abi-smoke-failed"/,
   "Douyin final evidence logs must be printed without relying on CDP debug injection.",
 );
 assert.match(gameJs, /__jsbradgeDebugRuntimeLogs/);

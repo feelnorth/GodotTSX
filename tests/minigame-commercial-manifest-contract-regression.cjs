@@ -38,8 +38,8 @@ for (const [id, manifestPath, expectedEngine] of [
   assert.equal(manifest.commercialManifest.typescript.businessOwner, "typescript");
   assert.match(manifest.commercialManifest.typescript.tsBundleDigest, /^[a-f0-9]{64}$/);
   assert.equal(manifest.commercialManifest.typescript.scriptSlotsIncluded, true);
-  assert.equal(manifest.commercialManifest.godot.dispatcher.backend, "web-wasm-cpp");
-  assert.equal(manifest.commercialManifest.godot.dispatcher.contract, "jsbradge-papi-dispatch-v1");
+  assert.equal(manifest.commercialManifest.godot.dispatcher.backend, "web-wasm-typed-abi");
+  assert.equal(manifest.commercialManifest.godot.dispatcher.contract, "jsbradge-typed-abi-v1");
   assert.equal(manifest.commercialManifest.godot.dispatcher.owner, "godot-web-wasm");
   assert.equal(manifest.commercialManifest.godot.dispatcher.gdscriptSemanticFallbackAllowed, false);
   assert.deepEqual(manifest.commercialManifest.godot.dispatcher.artifact, {
@@ -66,19 +66,19 @@ for (const [id, manifestPath, expectedEngine] of [
     webExportMetadataSha256: fileSha256(path.join(root, "godot-js-bridge-demo", "build", `${id === "wechat" ? "wechatgame" : "douyingame"}`, "godot", "jsbradge.web-export.json")),
     ...expectedMainPackAudit(manifest, id),
     tsBundleDigest: manifest.commercialManifest.typescript.tsBundleDigest,
-    dispatcherBackend: "web-wasm-cpp",
+    dispatcherBackend: "web-wasm-typed-abi",
     requiredSmoke: {
-      op: "papi.node.get",
+      op: "typed.method.call",
       target: "BasketballController",
-      dispatcherBackend: "web-wasm-cpp",
-      result: "ok",
+      dispatcherBackend: "web-wasm-typed-abi",
+      result: "typed-abi-smoke-passed",
     },
   });
   assert.deepEqual(manifest.commercialManifest.godot.dispatcher.requiredSmoke, {
-    op: "papi.node.get",
+    op: "typed.method.call",
     target: "BasketballController",
-    dispatcherBackend: "web-wasm-cpp",
-    result: "ok",
+    dispatcherBackend: "web-wasm-typed-abi",
+    result: "typed-abi-smoke-passed",
   });
   assert.equal(manifest.commercialManifest.renderStrategy.mode, "godot-webgl-direct");
   assert.equal(manifest.commercialManifest.renderStrategy.godotRendererExpected, true);
@@ -99,8 +99,8 @@ const sample = createCommercialManifest({
     mainScene: "res://scenes/main.tscn",
     mainPack: "godot/index.pck",
     dispatcher: {
-      backend: "web-wasm-cpp",
-      contract: "jsbradge-papi-dispatch-v1",
+      backend: "web-wasm-typed-abi",
+      contract: "jsbradge-typed-abi-v1",
       owner: "godot-web-wasm",
       gdscriptSemanticFallbackAllowed: false,
       artifact: {
@@ -126,12 +126,12 @@ const sample = createCommercialManifest({
         mainPackBytes: 12572500,
         mainPackPackaging: "remote",
         tsBundleDigest: "a".repeat(64),
-        dispatcherBackend: "web-wasm-cpp",
+        dispatcherBackend: "web-wasm-typed-abi",
         requiredSmoke: {
-          op: "papi.node.get",
+          op: "typed.method.call",
           target: "BasketballController",
-          dispatcherBackend: "web-wasm-cpp",
-          result: "ok",
+          dispatcherBackend: "web-wasm-typed-abi",
+          result: "typed-abi-smoke-passed",
         },
       },
     },
@@ -151,7 +151,7 @@ const wrongSmokeBackend = JSON.parse(JSON.stringify(sample));
 wrongSmokeBackend.godot.dispatcher.requiredSmoke.dispatcherBackend = "gd-reference";
 assert.throws(
   () => validateCommercialManifest(wrongSmokeBackend),
-  /web-wasm-cpp/,
+  /web-wasm-typed-abi/,
 );
 
 const missingDispatcherArtifact = JSON.parse(JSON.stringify(sample));
@@ -179,7 +179,7 @@ const mismatchedDispatcherSourceAuditBackend = JSON.parse(JSON.stringify(sample)
 mismatchedDispatcherSourceAuditBackend.godot.dispatcher.sourceAudit.dispatcherBackend = "gd-reference";
 assert.throws(
   () => validateCommercialManifest(mismatchedDispatcherSourceAuditBackend),
-  /web-wasm-cpp/,
+  /web-wasm-typed-abi/,
 );
 
 const mismatchedDispatcherSourceAuditTsDigest = JSON.parse(JSON.stringify(sample));

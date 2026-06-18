@@ -4,6 +4,9 @@ import {
   createMiniGamePlatform,
 } from "../dist/js-core/index.js";
 import { WeChatGodotWasmBridgeTransport } from "./godot-wasm-transport.js";
+import typedAbiAdapter from "./godot-typed-abi-adapter.js";
+
+const { createWechatTypedAbiBridge } = typedAbiAdapter;
 
 export function createCommercialMiniGameRuntime(options = {}) {
   const wx = options.wx ?? null;
@@ -13,9 +16,15 @@ export function createCommercialMiniGameRuntime(options = {}) {
     dispatcher: options.bridge,
   });
   const platform = options.platform ?? createMiniGamePlatform(wx);
+  const typedBridge = options.typedBridge ?? createWechatTypedAbiBridge({
+    wx,
+    module: options.module,
+    dispatcher: options.typedDispatcher ?? options.bridge,
+  });
   const runtime = createJsBradgeRuntime({
     transport,
     platform,
+    typedBridge,
     wx,
     hostOptions: options.hostOptions,
   });
