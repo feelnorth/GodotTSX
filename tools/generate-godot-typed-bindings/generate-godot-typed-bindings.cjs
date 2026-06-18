@@ -49,6 +49,17 @@ function cppSymbol(value) {
     .toUpperCase();
 }
 
+function cppMethodSymbol(className, methodName) {
+  return `jsb_typed_call_${className}_${methodName}`;
+}
+
+function godotHeaderName(className) {
+  return String(className)
+    .replace(/([A-Z]+)([A-Z][a-z])/g, "$1_$2")
+    .replace(/([a-z])([A-Z])/g, "$1_$2")
+    .toLowerCase();
+}
+
 function normalizeType(value) {
   if (!value) {
     return "void";
@@ -132,6 +143,33 @@ function assertExposure(exposure) {
   }
 }
 
+function buildInheritanceIndex(api) {
+  const inheritsByClassName = new Map();
+  for (const cls of api.classes || []) {
+    inheritsByClassName.set(cls.name, cls.inherits || null);
+  }
+  return inheritsByClassName;
+}
+
+function isClassOrDescendant(className, ancestorName, inheritsByClassName) {
+  let current = className;
+  const visited = new Set();
+  while (current && !visited.has(current)) {
+    if (current === ancestorName) {
+      return true;
+    }
+    visited.add(current);
+    current = inheritsByClassName.get(current) || null;
+  }
+  return false;
+}
+
+function getMethodRegistrationClassNames(declaringClass, classes, inheritsByClassName) {
+  return classes
+    .filter((candidate) => isClassOrDescendant(candidate.name, declaringClass.name, inheritsByClassName))
+    .map((candidate) => candidate.name);
+}
+
 function buildExposedClasses(api, exposure) {
   const apiClasses = new Map();
   for (const cls of api.classes || []) {
@@ -211,63 +249,379 @@ function emitCppIds(classes) {
   return lines.join("\n");
 }
 
+function emitThunkSignature(cls, method) {
+  return [
+    `JsBradgeTypedCallResult ${cppMethodSymbol(cls.name, method.name)}(`,
+    "    JsBradgeTypedHandleStore &store,",
+    "    uint64_t object_handle,",
+    "    const Variant **args,",
+    "    int arg_count)",
+  ].join("\n");
+}
+
 function emitCppHeader(classes) {
   const lines = [
     "#pragma once",
     "",
     '#include "godot_typed_binding_ids.h"',
+    '#include "../core/jsbradge_typed_binding_registry.h"',
     "",
-    "namespace jsb::typed {",
+    "namespace godot {",
     "",
-    "struct JsbTypedCallContext;",
+    "void register_generated_godot_typed_bindings(JsBradgeTypedBindingRegistry &registry);",
     "",
   ];
 
   for (const cls of classes) {
     for (const method of cls.methods) {
-      lines.push(`void jsb_typed_call_${cls.name}_${method.name}(JsbTypedCallContext *context);`);
+      lines.push(`${emitThunkSignature(cls, method)};`);
+      lines.push("");
     }
   }
 
-  lines.push("", "} // namespace jsb::typed", "");
+  lines.push("} // namespace godot", "");
   return lines.join("\n");
 }
 
-function emitCpp(classes) {
+function isSupportedArgumentType(type, exposedClassNames) {
+  return (
+    type === "bool" ||
+    type === "int" ||
+    type === "float" ||
+    type === "String" ||
+    type === "StringName" ||
+    type === "NodePath" ||
+    type === "Vector3" ||
+    exposedClassNames.has(type)
+  );
+}
+
+function isSupportedReturnType(type, exposedClassNames) {
+  return (
+    type === "void" ||
+    type === "bool" ||
+    type === "int" ||
+    type === "float" ||
+    type === "String" ||
+    type === "StringName" ||
+    type === "NodePath" ||
+    type === "Vector3" ||
+    exposedClassNames.has(type)
+  );
+}
+
+function cppArgType(type) {
+  switch (type) {
+    case "bool":
+      return "bool";
+    case "int":
+      return "int64_t";
+    case "float":
+      return "double";
+    case "String":
+      return "String";
+    case "StringName":
+      return "StringName";
+    case "NodePath":
+      return "NodePath";
+    case "Vector3":
+      return "Vector3";
+    default:
+      return `${type} *`;
+  }
+}
+
+function cppReturnType(type) {
+  switch (type) {
+    case "void":
+      return "void";
+    case "bool":
+      return "bool";
+    case "int":
+      return "int64_t";
+    case "float":
+      return "double";
+    case "String":
+      return "String";
+    case "StringName":
+      return "StringName";
+    case "NodePath":
+      return "NodePath";
+    case "Vector3":
+      return "Vector3";
+    default:
+      return `${type} *`;
+  }
+}
+
+function cppVariableDeclaration(cppType, name) {
+  if (cppType.endsWith(" *")) {
+    return `${cppType}${name};`;
+  }
+  return `${cppType} ${name};`;
+}
+
+function emitDecodeArgument(arg, index, exposedClassNames) {
+  const type = normalizeType(arg.type);
+  const name = arg.name ? camel(arg.name) : `arg${index}`;
+  const cppType = cppArgType(type);
+  const lines = [`  ${cppVariableDeclaration(cppType, name)}`];
+
+  switch (type) {
+    case "bool":
+      lines.push(`  if (!decode_bool(*args[${index}], ${name})) {`);
+      break;
+    case "int":
+      lines.push(`  if (!decode_int(*args[${index}], ${name})) {`);
+      break;
+    case "float":
+      lines.push(`  if (!decode_float(*args[${index}], ${name})) {`);
+      break;
+    case "String":
+      lines.push(`  if (!decode_string(*args[${index}], ${name})) {`);
+      break;
+    case "StringName":
+      lines.push(`  if (!decode_string_name(*args[${index}], ${name})) {`);
+      break;
+    case "NodePath":
+      lines.push(`  if (!decode_node_path(*args[${index}], ${name})) {`);
+      break;
+    case "Vector3":
+      lines.push(`  if (!decode_vector3(*args[${index}], ${name})) {`);
+      break;
+    default:
+      if (!exposedClassNames.has(type)) {
+        throw new Error(`Unsupported argument type '${type}'.`);
+      }
+      lines.push(`  if (!decode_object_pointer<${type}>(*args[${index}], ${name})) {`);
+      break;
+  }
+
+  lines.push("    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);");
+  lines.push("  }");
+  return { name, lines };
+}
+
+function emitReturnStorage(returnType) {
+  if (returnType === "void") {
+    return { retPtr: "nullptr", lines: [] };
+  }
+
+  const cppType = cppReturnType(returnType);
+  return {
+    retPtr: "&ret",
+    lines: [`  ${cppVariableDeclaration(cppType, "ret{}")}`],
+  };
+}
+
+function emitReturnResult(returnType) {
+  if (returnType === "void") {
+    return ["  return JsBradgeTypedCallResult();"];
+  }
+
+  return [
+    "  JsBradgeTypedCallResult result;",
+    "  result.value = Variant(ret);",
+    "  return result;",
+  ];
+}
+
+function collectCppIncludes(classes, exposedClassNames) {
+  const includes = new Set([
+    "#include <godot_cpp/core/class_db.hpp>",
+    "#include <godot_cpp/core/method_bind.hpp>",
+    "#include <godot_cpp/variant/node_path.hpp>",
+    "#include <godot_cpp/variant/string.hpp>",
+    "#include <godot_cpp/variant/string_name.hpp>",
+    "#include <godot_cpp/variant/vector3.hpp>",
+  ]);
+
+  for (const cls of classes) {
+    includes.add(`#include <godot_cpp/classes/${godotHeaderName(cls.name)}.hpp>`);
+    for (const method of cls.methods) {
+      const returnType = getReturnType(method);
+      if (exposedClassNames.has(returnType)) {
+        includes.add(`#include <godot_cpp/classes/${godotHeaderName(returnType)}.hpp>`);
+      }
+      for (const arg of getArguments(method)) {
+        const argType = normalizeType(arg.type);
+        if (exposedClassNames.has(argType)) {
+          includes.add(`#include <godot_cpp/classes/${godotHeaderName(argType)}.hpp>`);
+        }
+      }
+    }
+  }
+
+  return Array.from(includes).sort();
+}
+
+function emitCpp(classes, exposedClassNames, inheritsByClassName) {
   const lines = [
     '#include "godot_typed_bindings.h"',
     "",
-    "#include <godot_cpp/core/class_db.hpp>",
-    "#include <godot_cpp/core/method_bind.hpp>",
+    '#include "../core/jsbradge_typed_value_codec.h"',
     "",
-    "namespace jsb::typed {",
+    ...collectCppIncludes(classes, exposedClassNames),
     "",
-    "struct JsbTypedCallContext {",
-    "  void *instance;",
-    "  const void **args;",
-    "  void *ret;",
-    "};",
+    "namespace godot {",
+    "",
+    "static JsBradgeTypedCallResult make_typed_error(JsBradgeTypedError error) {",
+    "  JsBradgeTypedCallResult result;",
+    "  result.error = error;",
+    "  result.message = JsBradgeTypedHandleStore::error_message(error);",
+    "  return result;",
+    "}",
+    "",
+    "static bool decode_bool(const Variant &value, bool &out_value) {",
+    "  if (value.get_type() != Variant::BOOL) {",
+    "    return false;",
+    "  }",
+    "  out_value = bool(value);",
+    "  return true;",
+    "}",
+    "",
+    "static bool decode_int(const Variant &value, int64_t &out_value) {",
+    "  if (value.get_type() != Variant::INT) {",
+    "    return false;",
+    "  }",
+    "  out_value = int64_t(value);",
+    "  return true;",
+    "}",
+    "",
+    "static bool decode_float(const Variant &value, double &out_value) {",
+    "  if (value.get_type() != Variant::FLOAT && value.get_type() != Variant::INT) {",
+    "    return false;",
+    "  }",
+    "  out_value = double(value);",
+    "  return true;",
+    "}",
+    "",
+    "static bool decode_string(const Variant &value, String &out_value) {",
+    "  if (value.get_type() != Variant::STRING && value.get_type() != Variant::STRING_NAME && value.get_type() != Variant::NODE_PATH) {",
+    "    return false;",
+    "  }",
+    "  out_value = String(value);",
+    "  return true;",
+    "}",
+    "",
+    "static bool decode_string_name(const Variant &value, StringName &out_value) {",
+    "  if (value.get_type() != Variant::STRING_NAME && value.get_type() != Variant::STRING) {",
+    "    return false;",
+    "  }",
+    "  out_value = StringName(String(value));",
+    "  return true;",
+    "}",
+    "",
+    "static bool decode_node_path(const Variant &value, NodePath &out_value) {",
+    "  if (value.get_type() == Variant::NODE_PATH) {",
+    "    out_value = NodePath(value);",
+    "    return true;",
+    "  }",
+    "  if (value.get_type() == Variant::STRING || value.get_type() == Variant::STRING_NAME) {",
+    "    out_value = NodePath(String(value));",
+    "    return true;",
+    "  }",
+    "  return false;",
+    "}",
+    "",
+    "static bool decode_vector3(const Variant &value, Vector3 &out_value) {",
+    "  JsBradgeTypedValue typed_value;",
+    "  if (!JsBradgeTypedValueCodec::from_variant(value, typed_value)) {",
+    "    return false;",
+    "  }",
+    "  return JsBradgeTypedValueCodec::decode_vector3(typed_value, out_value);",
+    "}",
+    "",
+    "template <typename T>",
+    "static bool decode_object_pointer(const Variant &value, T *&out_value) {",
+    "  if (value.get_type() != Variant::OBJECT) {",
+    "    return false;",
+    "  }",
+    "  Object *object = value;",
+    "  out_value = Object::cast_to<T>(object);",
+    "  return out_value != nullptr;",
+    "}",
     "",
   ];
 
   for (const cls of classes) {
     for (const method of cls.methods) {
-      lines.push(`void jsb_typed_call_${cls.name}_${method.name}(JsbTypedCallContext *context) {`);
+      const args = getArguments(method);
+      const returnType = getReturnType(method);
+      const supportsPtrcall =
+        args.every((arg) => isSupportedArgumentType(normalizeType(arg.type), exposedClassNames)) &&
+        isSupportedReturnType(returnType, exposedClassNames);
+
+      lines.push(`${emitThunkSignature(cls, method)} {`);
       lines.push(`  // Typed ABI method id: ${method.methodId}`);
-      lines.push("  if (!context || !context->instance) {");
-      lines.push("    return;");
+      if (!supportsPtrcall) {
+        lines.push("  (void)store;");
+        lines.push("  (void)object_handle;");
+        lines.push("  (void)args;");
+        lines.push("  (void)arg_count;");
+        lines.push("  return make_typed_error(JsBradgeTypedError::JSB_METHOD_NOT_BOUND);");
+        lines.push("}");
+        lines.push("");
+        continue;
+      }
+
+      lines.push(`  if (arg_count != ${args.length}${args.length > 0 ? " || args == nullptr" : ""}) {`);
+      lines.push("    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);");
       lines.push("  }");
-      lines.push(`  godot::MethodBind *method = godot::ClassDB::get_method(${JSON.stringify(cls.name)}, ${JSON.stringify(method.name)});`);
-      lines.push("  if (!method) {");
-      lines.push("    return;");
+      for (let index = 0; index < args.length; index += 1) {
+        lines.push(`  if (args[${index}] == nullptr) {`);
+        lines.push("    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);");
+        lines.push("  }");
+      }
+
+      lines.push("  JsBradgeTypedObjectHandle *handle = store.resolve(object_handle, 0);");
+      lines.push("  if (handle == nullptr) {");
+      lines.push("    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);");
       lines.push("  }");
-      lines.push("  method->ptrcall(context->instance, context->args, context->ret);");
+      lines.push(`  ${cls.name} *target = Object::cast_to<${cls.name}>(handle->native_ptr);`);
+      lines.push("  if (target == nullptr) {");
+      lines.push("    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);");
+      lines.push("  }");
+
+      const decodedArgs = [];
+      for (let index = 0; index < args.length; index += 1) {
+        const decoded = emitDecodeArgument(args[index], index, exposedClassNames);
+        decodedArgs.push(decoded.name);
+        lines.push(...decoded.lines);
+      }
+
+      lines.push(`  MethodBind *method = ClassDB::get_method(${JSON.stringify(cls.name)}, ${JSON.stringify(method.name)});`);
+      lines.push("  if (method == nullptr) {");
+      lines.push("    return make_typed_error(JsBradgeTypedError::JSB_METHOD_NOT_BOUND);");
+      lines.push("  }");
+
+      const returnStorage = emitReturnStorage(returnType);
+      lines.push(...returnStorage.lines);
+      if (decodedArgs.length > 0) {
+        lines.push(`  const void *ptr_args[${decodedArgs.length}] = { ${decodedArgs.map((name) => `&${name}`).join(", ")} };`);
+        lines.push(`  method->ptrcall(target, ptr_args, ${returnStorage.retPtr});`);
+      } else {
+        lines.push(`  method->ptrcall(target, nullptr, ${returnStorage.retPtr});`);
+      }
+      lines.push(...emitReturnResult(returnType));
       lines.push("}");
       lines.push("");
     }
   }
 
-  lines.push("} // namespace jsb::typed", "");
+  lines.push("void register_generated_godot_typed_bindings(JsBradgeTypedBindingRegistry &registry) {");
+  for (const cls of classes) {
+    for (const method of cls.methods) {
+      for (const registrationClassName of getMethodRegistrationClassNames(cls, classes, inheritsByClassName)) {
+        lines.push(
+          `  registry.register_typed_method(JSB_CLASS_${cppSymbol(registrationClassName)}, ${method.methodId}, ${cppMethodSymbol(cls.name, method.name)});`
+        );
+      }
+    }
+  }
+  lines.push("}");
+  lines.push("");
+  lines.push("} // namespace godot", "");
   return lines.join("\n");
 }
 
@@ -399,6 +753,7 @@ function main() {
 
   const classes = buildExposedClasses(api, exposure);
   const exposedClassNames = new Set(classes.map((cls) => cls.name));
+  const inheritsByClassName = buildInheritanceIndex(api);
 
   const outputRoot = path.resolve(outDir);
   const isRepoRoot = isJsBradgeRepoRoot(outputRoot);
@@ -413,7 +768,7 @@ function main() {
     [path.join(tsOutDir, "godot.typed.generated.ts")]: emitTsFacade(classes, exposedClassNames),
     [path.join(nativeOutDir, "godot_typed_binding_ids.h")]: emitCppIds(classes),
     [path.join(nativeOutDir, "godot_typed_bindings.h")]: emitCppHeader(classes),
-    [path.join(nativeOutDir, "godot_typed_bindings.cpp")]: emitCpp(classes),
+    [path.join(nativeOutDir, "godot_typed_bindings.cpp")]: emitCpp(classes, exposedClassNames, inheritsByClassName),
     [path.join(minigameOutDir, "godot-typed-abi.manifest.json")]: emitManifest(
       classes,
       exposure,
