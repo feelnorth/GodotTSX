@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "failClosed": true,
+  "classIds": {
+    "Object": 1000,
+    "Node": 1001,
+    "Node3D": 1002,
+    "RigidBody3D": 1003
+  },
+  "methodIds": {
+    "Object.get_instance_id": 3000,
+    "RigidBody3D.apply_central_impulse": 3001,
+    "Node.get_node": 3002
+  },
+  "propertyIds": {
+    "Node.name": 4000,
+    "Node3D.position": 4001
+  },
+  "classes": {
+    "Object": { "methods": ["get_instance_id"], "properties": [] },
+    "Node": { "methods": ["get_node"], "properties": ["name"] },
+    "Node3D": { "methods": [], "properties": ["position"] },
+    "RigidBody3D": { "methods": ["apply_central_impulse"], "properties": [] }
+  },
+  "singletons": ["Input"]
+}

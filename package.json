@@ -6,6 +6,7 @@
   "description": "Commercial Godot Web / WeChat mini-game JavaScript binding SDK.",
   "scripts": {
     "generate:godot-api": "node tools/generate-godot-api/generate-godot-api.cjs api-fixtures/godot-extension-api.sample.json js-core/generated/godot.generated.ts",
+    "generate:godot-typed-bindings": "node tools/generate-godot-typed-bindings/generate-godot-typed-bindings.cjs api-fixtures/godot-extension-api.sample.json .generated/godot-typed-bindings tools/generate-godot-typed-bindings/commercial-typed-api.exposure.json",
     "generate:wx-api-methods": "node tools/generate-wx-api-methods/generate-wx-api-methods.cjs",
     "build": "tsc -p tsconfig.json",
     "build:godot-native-js-resources": "node tools/godot-native-js-resources/build-godot-native-js-resources.cjs",
@@ -14,6 +15,7 @@
     "test:commercial-release-package": "npm run build:commercial-release-package && npm run validate:commercial-release-package && node tests/commercial-release-package-regression.cjs",
     "generate:commercial-package-size-report": "node tools/commercial-package-size-report/generate-report.cjs",
     "test:commercial-package-size-report": "node tools/commercial-package-size-report/generate-report.cjs && node tests/commercial-package-size-report-regression.cjs",
+    "test:godot-typed-binding-generator": "node tests/godot-typed-binding-generator-regression.cjs",
     "check": "tsc -p tsconfig.json --noEmit",
     "pretest": "npm run generate:godot-api",
     "test": "npm run test:scaffold && npm run test:js-core && npm run test:gdscript-bridge && npm run test:wechat-host && npm run test:wechat-wasm-transport && npm run test:godot-api && npm run test:godot-papi-runtime && npm run test:puerts-basketball-port && npm run test:puerts-basketball-reference && npm run test:editor-frame-capture && npm run test:editor-frame-parity && npm run test:godot-basketball-parity && npm run test:wechat-basketball-reference && npm run test:wechat-basketball-parity && npm run test:wechat-final-acceptance-regression && npm run test:generator && npm run test:commercial && npm run test:exports",

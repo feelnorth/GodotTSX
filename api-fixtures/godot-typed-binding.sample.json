@@ -1,0 +1,37 @@
+{
+  "classes": [
+    {
+      "name": "Object",
+      "methods": [
+        { "name": "get_instance_id", "return_value": { "type": "int" }, "arguments": [] }
+      ]
+    },
+    {
+      "name": "Node",
+      "inherits": "Object",
+      "methods": [
+        { "name": "get_node", "return_value": { "type": "Node" }, "arguments": [{ "name": "path", "type": "NodePath" }] }
+      ],
+      "properties": [
+        { "name": "name", "type": "String" }
+      ]
+    },
+    {
+      "name": "Node3D",
+      "inherits": "Node",
+      "properties": [
+        { "name": "position", "type": "Vector3" }
+      ]
+    },
+    {
+      "name": "RigidBody3D",
+      "inherits": "Node3D",
+      "methods": [
+        { "name": "apply_central_impulse", "return_value": { "type": "void" }, "arguments": [{ "name": "impulse", "type": "Vector3" }] }
+      ]
+    }
+  ],
+  "singletons": [
+    { "name": "Input", "type": "Input" }
+  ]
+}
