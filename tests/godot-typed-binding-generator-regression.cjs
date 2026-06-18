@@ -7,9 +7,12 @@ const repoRoot = path.resolve(__dirname, "..");
 const generatorPath = "tools/generate-godot-typed-bindings/generate-godot-typed-bindings.cjs";
 const apiFixturePath = "api-fixtures/godot-typed-binding.sample.json";
 const outputDir = path.join(repoRoot, ".generated-checks/godot-typed-bindings");
+const negativeDir = path.join(repoRoot, ".generated-checks/godot-typed-bindings-negative");
 const exposurePath = "tools/generate-godot-typed-bindings/commercial-typed-api.exposure.json";
 
 fs.rmSync(outputDir, { recursive: true, force: true });
+fs.rmSync(negativeDir, { recursive: true, force: true });
+fs.mkdirSync(negativeDir, { recursive: true });
 
 const result = spawnSync(
   process.execPath,
@@ -53,5 +56,82 @@ assert.equal(
 );
 assert.equal(report.generatedClasses, 4);
 assert.equal(report.failClosed, true);
+
+const sampleApi = JSON.parse(fs.readFileSync(path.join(repoRoot, apiFixturePath), "utf8"));
+const sampleExposure = JSON.parse(fs.readFileSync(path.join(repoRoot, exposurePath), "utf8"));
+
+function runGeneratorNegative(name, api, exposureContent) {
+  const caseDir = path.join(negativeDir, name);
+  const caseOutputDir = path.join(caseDir, "out");
+  const caseApiPath = path.join(caseDir, "api.json");
+  const caseExposurePath = path.join(caseDir, "exposure.json");
+  fs.mkdirSync(caseDir, { recursive: true });
+  fs.writeFileSync(caseApiPath, JSON.stringify(api, null, 2), "utf8");
+  fs.writeFileSync(
+    caseExposurePath,
+    typeof exposureContent === "string" ? exposureContent : JSON.stringify(exposureContent, null, 2),
+    "utf8"
+  );
+
+  const negativeResult = spawnSync(
+    process.execPath,
+    [generatorPath, caseApiPath, caseOutputDir, caseExposurePath],
+    {
+      cwd: repoRoot,
+      encoding: "utf8",
+    }
+  );
+
+  assert.notEqual(
+    negativeResult.status,
+    0,
+    `Expected ${name} to fail.
+stdout:
+${negativeResult.stdout}
+stderr:
+${negativeResult.stderr}`
+  );
+  return {
+    message: `${negativeResult.stdout}\n${negativeResult.stderr}`,
+    exposurePath: caseExposurePath,
+  };
+}
+
+{
+  const exposure = JSON.parse(JSON.stringify(sampleExposure));
+  delete exposure.classIds.RigidBody3D;
+  const { message } = runGeneratorNegative("missing-class-id", sampleApi, exposure);
+  assert.match(message, /classIds/);
+  assert.match(message, /RigidBody3D/);
+}
+
+{
+  const exposure = JSON.parse(JSON.stringify(sampleExposure));
+  delete exposure.methodIds;
+  const { message } = runGeneratorNegative("missing-method-ids", sampleApi, exposure);
+  assert.match(message, /methodIds/);
+}
+
+{
+  const api = JSON.parse(JSON.stringify(sampleApi));
+  const rigidBody = api.classes.find((cls) => cls.name === "RigidBody3D");
+  rigidBody.methods.push({
+    name: "apply_central_impulse",
+    return_value: { type: "void" },
+    arguments: [],
+  });
+  const { message } = runGeneratorNegative("overloaded-method", api, sampleExposure);
+  assert.match(message, /overloaded method/);
+}
+
+{
+  const { message, exposurePath: malformedExposurePath } = runGeneratorNegative(
+    "malformed-exposure-json",
+    sampleApi,
+    "{"
+  );
+  assert.match(message, /exposure/);
+  assert.match(message, new RegExp(malformedExposurePath.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+}
 
 console.log("Godot typed binding generator regression passed.");

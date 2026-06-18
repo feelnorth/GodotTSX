@@ -10,8 +10,23 @@ function usage() {
   );
 }
 
-function readJson(filePath) {
-  return JSON.parse(fs.readFileSync(filePath, "utf8"));
+function readJsonFile(filePath, label) {
+  try {
+    return JSON.parse(fs.readFileSync(filePath, "utf8"));
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    throw new Error(`Failed to read ${label} JSON file '${filePath}': ${reason}`);
+  }
+}
+
+function isObject(value) {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function assertFiniteNumber(value, description) {
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    throw new Error(`${description} must be a finite number.`);
+  }
 }
 
 function pascal(value) {
@@ -82,8 +97,38 @@ function assertExposure(exposure) {
   if (exposure.failClosed !== true) {
     throw new Error("Exposure failClosed must be true.");
   }
-  if (!exposure.classes || typeof exposure.classes !== "object") {
+  if (!isObject(exposure.classIds)) {
+    throw new Error("Exposure classIds must be an object.");
+  }
+  if (!isObject(exposure.methodIds)) {
+    throw new Error("Exposure methodIds must be an object.");
+  }
+  if (!isObject(exposure.propertyIds)) {
+    throw new Error("Exposure propertyIds must be an object.");
+  }
+  if (!isObject(exposure.classes)) {
     throw new Error("Exposure classes must be an object.");
+  }
+  if (exposure.singletons !== undefined && !Array.isArray(exposure.singletons)) {
+    throw new Error("Exposure singletons must be an array when provided.");
+  }
+
+  for (const [className, classExposure] of Object.entries(exposure.classes)) {
+    assertFiniteNumber(exposure.classIds[className], `Exposure classIds.${className}`);
+    const exposedMethods = Array.isArray(classExposure.methods) ? classExposure.methods : [];
+    const exposedProperties = Array.isArray(classExposure.properties) ? classExposure.properties : [];
+    for (const methodName of exposedMethods) {
+      assertFiniteNumber(
+        exposure.methodIds[`${className}.${methodName}`],
+        `Exposure methodIds.${className}.${methodName}`
+      );
+    }
+    for (const propertyName of exposedProperties) {
+      assertFiniteNumber(
+        exposure.propertyIds[`${className}.${propertyName}`],
+        `Exposure propertyIds.${className}.${propertyName}`
+      );
+    }
   }
 }
 
@@ -99,7 +144,12 @@ function buildExposedClasses(api, exposure) {
       throw new Error(`Exposed class '${className}' was not found in API dump.`);
     }
 
-    const methodsByName = new Map((apiClass.methods || []).map((method) => [method.name, method]));
+    const methodsByName = new Map();
+    for (const method of apiClass.methods || []) {
+      const overloads = methodsByName.get(method.name) || [];
+      overloads.push(method);
+      methodsByName.set(method.name, overloads);
+    }
     const propertiesByName = new Map((apiClass.properties || []).map((property) => [property.name, property]));
     const exposedMethods = classExposure.methods || [];
     const exposedProperties = classExposure.properties || [];
@@ -109,10 +159,14 @@ function buildExposedClasses(api, exposure) {
       inherits: apiClass.inherits,
       classId: exposure.classIds[className],
       methods: exposedMethods.map((methodName) => {
-        const method = methodsByName.get(methodName);
-        if (!method) {
+        const overloads = methodsByName.get(methodName) || [];
+        if (overloads.length === 0) {
           throw new Error(`Exposed method '${className}.${methodName}' was not found in API dump.`);
         }
+        if (overloads.length > 1) {
+          throw new Error(`Exposed overloaded method '${className}.${methodName}' is ambiguous in API dump.`);
+        }
+        const method = overloads[0];
         const methodId = exposure.methodIds[`${className}.${methodName}`];
         if (methodId === undefined) {
           throw new Error(`Missing method id for '${className}.${methodName}'.`);
@@ -313,8 +367,8 @@ function main() {
     process.exit(1);
   }
 
-  const api = readJson(apiPath);
-  const exposure = readJson(exposurePath);
+  const api = readJsonFile(apiPath, "api");
+  const exposure = readJsonFile(exposurePath, "exposure");
   assertExposure(exposure);
 
   const classes = buildExposedClasses(api, exposure);
