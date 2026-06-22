@@ -130,6 +130,7 @@ npm run test:godot-android-embedded-export
 - `docs/project/commercial-final-evidence-package-checklist.md`
 - `docs/project/godot-side-commercial-readiness-audit.md`
 - `docs/project/puerts-commercial-parity-verification-report.md`
+- `docs/project/final-puerts-godotjs-commercial-audit-report.md`
 - `docs/project/high-performance-runtime-commercial-acceptance.md`
 - `.generated-checks/commercial-final-acceptance/commercial-final-acceptance-report.json`
 - `.generated-checks/commercial-final-acceptance/commercial-final-acceptance-report.md`
