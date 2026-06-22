@@ -3,6 +3,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { withGodotProjectLock } = require("./helpers/godot-project-lock.cjs");
+const { assertNoRunningGodotEditor } = require("./helpers/godot-process-preflight.cjs");
 
 const root = path.resolve(__dirname, "..");
 const projectPath = path.resolve(process.env.JSBRADGE_GODOT_PROJECT_PATH || path.join(root, "godot-js-bridge-demo"));
@@ -26,6 +27,7 @@ const androidNativeLib = path.join(
 
 withGodotProjectLock(projectPath, () => {
   const godot = resolveGodotExecutable();
+  assertNoRunningGodotEditor({ projectPath, taskLabel: "Android Embedded JS 导出验收" });
   assert.ok(fs.existsSync(androidNativeLib), `android_native_runtime_missing: ${androidNativeLib}`);
   const testKeystore = resolveAndroidTestKeystore();
   assert.ok(fs.existsSync(testKeystore), `android_test_keystore_missing: ${testKeystore}`);

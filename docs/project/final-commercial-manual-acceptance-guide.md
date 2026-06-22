@@ -241,6 +241,8 @@ godot-js-bridge-demo/scenes/basketball/basketball_demo.tscn
 
 辅助自动门禁：
 
+执行下面命令前先关闭 Godot 编辑器窗口。该命令链会重新导出 Windows/Android 包；Windows 会锁住已加载的 GDExtension DLL，编辑器打开时可能触发 `jsbradge_runtime.dll` 热加载失败。命令会重新生成 Web/微信/抖音资源，预计耗时 3 到 5 分钟，不要和微信/抖音打包命令并行执行。
+
 ```powershell
 npm.cmd run test:native-ts-script-slot-commercial-acceptance
 npm.cmd run test:godot-editor-commercial-authoring-flow

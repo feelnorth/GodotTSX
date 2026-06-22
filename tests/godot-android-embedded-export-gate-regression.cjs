@@ -6,6 +6,8 @@ const root = path.resolve(__dirname, "..");
 const runnerPath = path.join(root, "tests", "run-godot-android-embedded-export.cjs");
 const runnerSource = fs.readFileSync(runnerPath, "utf8");
 
+assert.match(runnerSource, /godot-process-preflight\.cjs/);
+assert.match(runnerSource, /assertNoRunningGodotEditor\(\{ projectPath/);
 assert.match(runnerSource, /const combinedOutput = result\.stdout \+ result\.stderr/);
 assert.match(runnerSource, /GDExtension dynamic library not found/);
 assert.match(runnerSource, /Failed to open[\s\S]*jsbradge_runtime\\.dll/);
