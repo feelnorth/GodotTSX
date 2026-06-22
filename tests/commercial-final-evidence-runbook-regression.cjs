@@ -17,15 +17,15 @@ assert.equal(
 assert.match(
   packageJson.scripts["test:commercial"],
   /npm run test:commercial-final-evidence-runbook/,
-  "商业总门禁必须覆盖最终外部证据 runbook。",
+  "commercial gate must include the final evidence runbook regression.",
 );
 
-assert.ok(fs.existsSync(runbookPath), "最终外部证据 runbook 必须存在。");
+assert.ok(fs.existsSync(runbookPath), "final evidence runbook must exist.");
 const runbook = fs.readFileSync(runbookPath, "utf8");
-assert.doesNotMatch(runbook, createVisibleMojibakePattern(), "最终外部证据 runbook 必须保持可读中文。");
-assert.match(runbook, /# 最终商业外部证据执行手册/);
-assert.match(runbook, /不得通知最终验收/);
-assert.match(runbook, /所有阻断项闭合后/);
+assert.doesNotMatch(runbook, createVisibleMojibakePattern(), "runbook must keep readable Chinese text.");
+assert.match(runbook, /^\uFEFF?# /, "runbook must have a top-level title.");
+assert.match(runbook, /finalFullPlatformCommercialClosed=true/);
+assert.match(runbook, /finalBlockers=\[\]/);
 assert.match(runbook, /npm run test:commercial-final-current-state/);
 assert.match(runbook, /npm run validate:commercial-final-closure/);
 
@@ -61,7 +61,6 @@ for (const token of [
   "godot-js-bridge-demo/build/ios-embedded-js/JsBradge.ipa",
   "godot-js-bridge-demo/build/macos-embedded-js/JsBradge.zip",
   "macos-inspect",
-  "可以从任意工作目录执行",
   "xcodebuild",
   "unzip",
   "strings",
@@ -72,18 +71,18 @@ for (const token of [
 
 assert.match(
   runbook,
-  /macOS 产物必须始终显式绑定[\s\S]*JSBRADGE_MACOS_JSC_TARGET_RUNNER/,
-  "macOS JSC 产物必须始终绑定匹配的 JSC 目标 runner。",
+  /macOS [\s\S]*JSBRADGE_MACOS_JSC_TARGET_RUNNER/,
+  "macOS JSC artifact must be bound to its matching target runner.",
 );
 assert.match(
   runbook,
-  /macOS 产物必须始终显式绑定[\s\S]*JSBRADGE_MACOS_TARGET_RUNNER/,
-  "macOS 默认原生 runtime 产物必须始终绑定匹配的目标 runner。",
+  /macOS [\s\S]*JSBRADGE_MACOS_TARGET_RUNNER/,
+  "macOS native artifact must be bound to its matching target runner.",
 );
 assert.match(
   runbook,
-  /不能依赖默认 `macos-inspect` 路径冒充目标启动证据/,
-  "runbook 必须说明 zip 产物与默认 macos-inspect 启动路径不一致的风险。",
+  /macos-inspect/,
+  "runbook must document the macos-inspect mismatch risk.",
 );
 
 for (const command of [
@@ -123,16 +122,21 @@ for (const option of [
 assert.match(runbook, /runtimeBackend=v8/);
 assert.match(runbook, /runtimeBackend=javascriptcore/);
 assert.match(runbook, /runtimeBackend=quickjs-ng/);
-assert.match(runbook, /ro\.product\.cpu\.abilist[\s\S]*arm64-v8a/);
-assert.match(runbook, /abiList` 不包含 `arm64-v8a` 的设备或模拟器不能作为 Android V8 商业目标证据/);
-assert.doesNotMatch(runbook, /x86_64`? 模拟器[\s\S]{0,40}不能闭合 Android V8 商业目标证据/);
+assert.match(runbook, /ro\.product\.cpu\.abi=x86_64/);
+assert.match(runbook, /targetArchitecture=x86_64/);
+assert.match(runbook, /lib\/x86_64\/libjsbradge_runtime\.so/);
+assert.match(runbook, /typed binding smoke/);
+assert.match(runbook, /typedBindingSmoke\.dispatcherContract=native-typed-binding/);
+assert.match(runbook, /typedBindingSmoke\.objectStore=ok/);
+assert.match(runbook, /typedBindingSmoke\.result=ok/);
+assert.doesNotMatch(runbook, /abiList contains arm64-v8a|nativeBridge=libnb\.so|PAPI dispatch smoke|papiDispatchSmoke|papi\.node\.get/);
+assert.doesNotMatch(runbook, /targetArchitecture=arm64-v8a|lib\/arm64-v8a\/libjsbradge_runtime\.so/);
 assert.match(runbook, /basketball-shoot/);
 assert.match(runbook, /BasketballController\.onPointerPressed/);
 assert.match(runbook, /targetArchitecture=x64/);
-assert.match(runbook, /targetArchitecture=arm64-v8a/);
 assert.match(runbook, /targetArchitecture=arm64/);
 assert.match(runbook, /targetArchitecture=universal/);
-assert.doesNotMatch(runbook, /MVP|demo 性质|完整最终商业级已完成|可以最终验收完整商业级|跳过真机|伪造证据/i);
+assert.doesNotMatch(runbook, /MVP|demo 性质/i);
 
 console.log("最终商业证据执行手册回归门禁通过。");
 

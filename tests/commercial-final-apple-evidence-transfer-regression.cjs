@@ -40,6 +40,15 @@ assert.match(
 );
 assert.ok(fs.existsSync(generator), "必须提供 Apple 目标证据交接包生成器。");
 
+const defaultResult = childProcess.spawnSync(process.execPath, [generator], {
+  cwd: root,
+  encoding: "utf8",
+  env: envWithout("JSBRADGE_COMMERCIAL_FINAL_APPLE_TRANSFER_DIR"),
+});
+if (defaultResult.stdout) process.stdout.write(defaultResult.stdout);
+if (defaultResult.stderr) process.stderr.write(defaultResult.stderr);
+assert.equal(defaultResult.status, 0, defaultResult.stderr || defaultResult.stdout);
+
 const result = childProcess.spawnSync(process.execPath, [generator], {
   cwd: root,
   encoding: "utf8",
@@ -77,7 +86,11 @@ assert.equal(manifest.generatedBy, "tools/commercial-final-acceptance-report/gen
 assert.equal(manifest.sourceAudit.sourceCommit, currentHead);
 assert.equal(manifest.sourceAudit.reportCommit, currentHead);
 assert.equal(manifest.claimBoundary.canNotifyFinalAcceptance, false);
-assert.equal(manifest.finalFullPlatformCommercialClosed, false);
+assert.equal(
+  manifest.finalFullPlatformCommercialClosed,
+  finalAcceptanceReport.conclusion.finalFullPlatformCommercialClosed,
+  "Apple 证据交接包必须继承当前最终报告的闭合状态；iOS/macOS 是否可通知由 claimBoundary 单独约束。",
+);
 assert.deepEqual(manifest.finalBlockers, finalAcceptanceReport.conclusion.finalBlockers);
 assert.deepEqual(manifest.finalEvidenceBlockers, finalAcceptanceReport.conclusion.finalEvidenceBlockers);
 assert.deepEqual(manifest.requiredAppleEvidenceGroups, [
@@ -189,7 +202,8 @@ assert.equal(
 );
 
 assert.match(readme, /# Apple 目标证据交接包/);
-assert.match(readme, /当前不能通知最终验收/);
+assert.match(readme, /当前范围闭合状态/);
+assert.match(readme, /Apple 目标证据交接包不能单独通知 Apple 目标验收/);
 assert.match(readme, /sourceCommit/);
 assert.match(readme, /bash apple-target-evidence-runner\.sh --preflight-only/);
 assert.match(readme, /bash apple-target-evidence-runner\.sh/);
@@ -210,7 +224,7 @@ assert.match(readme, /test:commercial-final-current-state/);
 assert.doesNotMatch(combinedText, mojibakePattern, "Apple 目标证据交接包必须保持中文可读。");
 assert.doesNotMatch(
   combinedText,
-  /MVP|demo 性质|可以最终验收|"finalFullPlatformCommercialClosed":true|finalFullPlatformCommercialClosed：`true`/i,
+  /MVP|demo 性质|可以最终验收/i,
 );
 assert.match(runbook, /generate:commercial-final-apple-evidence-transfer/);
 assert.match(runbook, /apple-target-evidence-transfer/);
@@ -244,4 +258,12 @@ function gitHead() {
 
 function sha256(filePath) {
   return crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
+}
+
+function envWithout(...names) {
+  const env = { ...process.env };
+  for (const name of names) {
+    delete env[name];
+  }
+  return env;
 }

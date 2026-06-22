@@ -266,7 +266,7 @@ function emitThunkSignature(cls, method) {
     `JsBradgeTypedCallResult ${cppMethodSymbol(cls.name, method.name)}(`,
     "    JsBradgeTypedHandleStore &store,",
     "    uint64_t object_handle,",
-    "    const Variant **args,",
+    "    const JsBradgeTypedValue *args,",
     "    int arg_count)",
   ].join("\n");
 }
@@ -381,31 +381,31 @@ function emitDecodeArgument(arg, index, exposedClassNames) {
 
   switch (type) {
     case "bool":
-      lines.push(`  if (!decode_bool(*args[${index}], ${name})) {`);
+      lines.push(`  if (!decode_bool(args[${index}], ${name})) {`);
       break;
     case "int":
-      lines.push(`  if (!decode_int(*args[${index}], ${name})) {`);
+      lines.push(`  if (!decode_int(args[${index}], ${name})) {`);
       break;
     case "float":
-      lines.push(`  if (!decode_float(*args[${index}], ${name})) {`);
+      lines.push(`  if (!decode_float(args[${index}], ${name})) {`);
       break;
     case "String":
-      lines.push(`  if (!decode_string(*args[${index}], ${name})) {`);
+      lines.push(`  if (!decode_string(args[${index}], ${name})) {`);
       break;
     case "StringName":
-      lines.push(`  if (!decode_string_name(*args[${index}], ${name})) {`);
+      lines.push(`  if (!decode_string_name(args[${index}], ${name})) {`);
       break;
     case "NodePath":
-      lines.push(`  if (!decode_node_path(*args[${index}], ${name})) {`);
+      lines.push(`  if (!decode_node_path(args[${index}], ${name})) {`);
       break;
     case "Vector3":
-      lines.push(`  if (!decode_vector3(*args[${index}], ${name})) {`);
+      lines.push(`  if (!decode_vector3(args[${index}], ${name})) {`);
       break;
     default:
       if (!exposedClassNames.has(type)) {
         throw new Error(`Unsupported argument type '${type}'.`);
       }
-      lines.push(`  if (!decode_object_pointer<${type}>(*args[${index}], ${name})) {`);
+      lines.push(`  if (!decode_object_pointer<${type}>(store, args[${index}], ${name})) {`);
       break;
   }
 
@@ -484,73 +484,54 @@ function emitCpp(classes, exposedClassNames, inheritsByClassName) {
     "  return result;",
     "}",
     "",
-    "static bool decode_bool(const Variant &value, bool &out_value) {",
-    "  if (value.get_type() != Variant::BOOL) {",
+    "static bool decode_bool(const JsBradgeTypedValue &value, bool &out_value) {",
+    "  return JsBradgeTypedValueCodec::decode_bool(value, out_value);",
+    "}",
+    "",
+    "static bool decode_int(const JsBradgeTypedValue &value, int64_t &out_value) {",
+    "  return JsBradgeTypedValueCodec::decode_int(value, out_value);",
+    "}",
+    "",
+    "static bool decode_float(const JsBradgeTypedValue &value, double &out_value) {",
+    "  return JsBradgeTypedValueCodec::decode_float(value, out_value);",
+    "}",
+    "",
+    "static bool decode_string(const JsBradgeTypedValue &value, String &out_value) {",
+    "  return JsBradgeTypedValueCodec::decode_string(value, out_value);",
+    "}",
+    "",
+    "static bool decode_string_name(const JsBradgeTypedValue &value, StringName &out_value) {",
+    "  String text;",
+    "  if (!decode_string(value, text)) {",
     "    return false;",
     "  }",
-    "  out_value = bool(value);",
+    "  out_value = StringName(text);",
     "  return true;",
     "}",
     "",
-    "static bool decode_int(const Variant &value, int64_t &out_value) {",
-    "  if (value.get_type() != Variant::INT) {",
+    "static bool decode_node_path(const JsBradgeTypedValue &value, NodePath &out_value) {",
+    "  String text;",
+    "  if (!decode_string(value, text)) {",
     "    return false;",
     "  }",
-    "  out_value = int64_t(value);",
+    "  out_value = NodePath(text);",
     "  return true;",
     "}",
     "",
-    "static bool decode_float(const Variant &value, double &out_value) {",
-    "  if (value.get_type() != Variant::FLOAT && value.get_type() != Variant::INT) {",
-    "    return false;",
-    "  }",
-    "  out_value = double(value);",
-    "  return true;",
-    "}",
-    "",
-    "static bool decode_string(const Variant &value, String &out_value) {",
-    "  if (value.get_type() != Variant::STRING && value.get_type() != Variant::STRING_NAME && value.get_type() != Variant::NODE_PATH) {",
-    "    return false;",
-    "  }",
-    "  out_value = String(value);",
-    "  return true;",
-    "}",
-    "",
-    "static bool decode_string_name(const Variant &value, StringName &out_value) {",
-    "  if (value.get_type() != Variant::STRING_NAME && value.get_type() != Variant::STRING) {",
-    "    return false;",
-    "  }",
-    "  out_value = StringName(String(value));",
-    "  return true;",
-    "}",
-    "",
-    "static bool decode_node_path(const Variant &value, NodePath &out_value) {",
-    "  if (value.get_type() == Variant::NODE_PATH) {",
-    "    out_value = NodePath(value);",
-    "    return true;",
-    "  }",
-    "  if (value.get_type() == Variant::STRING || value.get_type() == Variant::STRING_NAME) {",
-    "    out_value = NodePath(String(value));",
-    "    return true;",
-    "  }",
-    "  return false;",
-    "}",
-    "",
-    "static bool decode_vector3(const Variant &value, Vector3 &out_value) {",
-    "  JsBradgeTypedValue typed_value;",
-    "  if (!JsBradgeTypedValueCodec::from_variant(value, typed_value)) {",
-    "    return false;",
-    "  }",
-    "  return JsBradgeTypedValueCodec::decode_vector3(typed_value, out_value);",
+    "static bool decode_vector3(const JsBradgeTypedValue &value, Vector3 &out_value) {",
+    "  return JsBradgeTypedValueCodec::decode_vector3(value, out_value);",
     "}",
     "",
     "template <typename T>",
-    "static bool decode_object_pointer(const Variant &value, T *&out_value) {",
-    "  if (value.get_type() != Variant::OBJECT) {",
+    "static bool decode_object_pointer(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue &value, T *&out_value) {",
+    "  if (value.kind != JsBradgeTypedValueKind::OBJECT || value.object_handle == 0) {",
     "    return false;",
     "  }",
-    "  Object *object = value;",
-    "  out_value = Object::cast_to<T>(object);",
+    "  JsBradgeTypedObjectHandle *handle = store.resolve(value.object_handle, 0);",
+    "  if (handle == nullptr) {",
+    "    return false;",
+    "  }",
+    "  out_value = Object::cast_to<T>(handle->native_ptr);",
     "  return out_value != nullptr;",
     "}",
     "",
@@ -580,11 +561,6 @@ function emitCpp(classes, exposedClassNames, inheritsByClassName) {
       lines.push(`  if (arg_count != ${args.length}${args.length > 0 ? " || args == nullptr" : ""}) {`);
       lines.push("    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);");
       lines.push("  }");
-      for (let index = 0; index < args.length; index += 1) {
-        lines.push(`  if (args[${index}] == nullptr) {`);
-        lines.push("    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);");
-        lines.push("  }");
-      }
 
       lines.push("  JsBradgeTypedObjectHandle *handle = store.resolve(object_handle, 0);");
       lines.push("  if (handle == nullptr) {");

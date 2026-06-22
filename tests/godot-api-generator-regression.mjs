@@ -7,7 +7,6 @@ import { fileURLToPath } from "node:url";
 import {
   ButtonApi,
   CharacterBody3DApi,
-  GodotBridgeHost,
   GODOT_GENERATED_CLASS_REGISTRY,
   GODOT_GENERATED_PAPI_CLASS_DEFINITIONS,
   GODOT_GENERATED_SINGLETONS,
@@ -15,12 +14,12 @@ import {
   GeneratedGodotClassRegistry,
   GeneratedGodotInheritanceRegistry,
   LabelApi,
-  Vector2,
-  createGodotApiClient,
-  createGodotPapiRuntime,
   registerGeneratedGodotClasses,
   wrapGeneratedPapiObject,
-} from "../dist/js-core/index.js";
+} from "../dist/js-core/generated/godot.generated.js";
+import { Vector2, createGodotApiClient } from "../dist/js-core/godot-api.js";
+import { GodotBridgeHost } from "../dist/js-core/bridge-host.js";
+import { createGodotPapiRuntime } from "../dist/js-core/godot-papi-runtime.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);

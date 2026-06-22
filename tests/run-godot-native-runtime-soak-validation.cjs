@@ -55,6 +55,7 @@ assert.equal(result.status, 0, result.stderr || result.stdout);
 const output = result.stdout + result.stderr;
 assert.match(output, /runtime_soak_validation_passed/);
 assert.doesNotMatch(output, /\b(?:ERROR|SCRIPT ERROR):/);
+
 const performanceReport = writeNativePapiPerformanceReport({
   output,
   command: {
@@ -65,7 +66,8 @@ const performanceReport = writeNativePapiPerformanceReport({
   },
   env,
 });
+
 console.log(
-  `原生 PAPI 性能报告已生成：avgDispatchMs=${performanceReport.metrics.avgDispatchMs} peakMemory=${performanceReport.metrics.peakMemory} dispatcherBackend=${performanceReport.dispatcherBackend}`,
+  `原生 typed binding soak 性能报告已生成：avgDispatchMs=${performanceReport.metrics.avgDispatchMs} peakMemory=${performanceReport.metrics.peakMemory} dispatcherBackend=${performanceReport.dispatcherBackend}`,
 );
 console.log("Godot 原生 runtime soak 验证通过。");

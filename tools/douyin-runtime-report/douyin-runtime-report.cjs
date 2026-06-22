@@ -1,12 +1,13 @@
 "use strict";
 
 const { buildRendererRuntimeReport } = require("../wechat-runtime-report/wechat-runtime-report.cjs");
+const { REQUIRED_WEB_TYPED_ABI_SMOKE } = require("../../mini-game-host/shared-sdk/commercial-manifest.js");
 
 function buildDouyinRendererRuntimeGate(input = {}) {
   const packageSnapshot = input.packageSnapshot || {};
   const manifest = packageSnapshot.manifest || {};
   const report = buildRendererRuntimeReport(input);
-  const papiRuntimeObservation = readPapiRuntimeObservation(input.logs || []);
+  const typedAbiRuntimeObservation = readTypedAbiRuntimeObservation(input.logs || []);
   const screenshotStatus = input.consoleScreenshot && input.consoleScreenshot.status
     ? String(input.consoleScreenshot.status)
     : "";
@@ -42,8 +43,10 @@ function buildDouyinRendererRuntimeGate(input = {}) {
   if (hasRejectedBoundary(manifest)) {
     failures.push("Commercial boundary is missing no-game-logic/no-redraw/no-fallback guarantees.");
   }
-  if (input.requirePapiRuntimeObservation === true && !papiRuntimeObservation) {
-    failures.push("缺少 runtime-observed papi-smoke-passed：detail.status=passed、elapsedMs 非负、dispatcherBackend=web-wasm-cpp、requiredSmoke.op=papi.node.get、target=BasketballController。");
+  if (input.requireTypedAbiRuntimeObservation === true && !typedAbiRuntimeObservation) {
+    failures.push(
+      "缺少 runtime-observed typed-abi-smoke-passed：detail.status=passed、elapsedMs 非负、dispatcherBackend=web-wasm-typed-abi、requiredSmoke.op=typed.method.call、target=BasketballController。",
+    );
   }
 
   return {
@@ -52,19 +55,19 @@ function buildDouyinRendererRuntimeGate(input = {}) {
     evidenceSource: input.evidenceSource || "unknown",
     rendererClosed: failures.length === 0,
     report,
-    papiRuntimeObservation,
+    typedAbiRuntimeObservation,
     failures,
     boundary:
-      "Douyin renderer runtime gate only accepts real target-platform evidence. Static package validation, marker output, DirectVisual fallback, and mini-game-side business redraw do not close Renderer.",
+      "Douyin renderer runtime gate only accepts real target-platform evidence. Static package validation, marker output, DirectVisual fallback, and mini-game-side business redraw do not close Renderer. Final runtime evidence must prove web-wasm-typed-abi, not PAPI.",
   };
 }
 
-function readPapiRuntimeObservation(logs) {
+function readTypedAbiRuntimeObservation(logs) {
   if (!Array.isArray(logs)) {
     return null;
   }
   const passed = logs
-    .filter(entry => entry && entry.source === "papi-smoke-passed" && entry.detail && entry.detail.status === "passed")
+    .filter(entry => entry && entry.source === "typed-abi-smoke-passed" && entry.detail && entry.detail.status === "passed")
     .at(-1);
   if (!passed) {
     return null;
@@ -84,15 +87,15 @@ function readPapiRuntimeObservation(logs) {
     return null;
   }
   if (
-    normalizedRequiredSmoke.op !== "papi.node.get" ||
-    normalizedRequiredSmoke.target !== "BasketballController" ||
-    normalizedRequiredSmoke.dispatcherBackend !== "web-wasm-cpp" ||
-    normalizedRequiredSmoke.result !== "ok"
+    normalizedRequiredSmoke.op !== REQUIRED_WEB_TYPED_ABI_SMOKE.op ||
+    normalizedRequiredSmoke.target !== REQUIRED_WEB_TYPED_ABI_SMOKE.target ||
+    normalizedRequiredSmoke.dispatcherBackend !== REQUIRED_WEB_TYPED_ABI_SMOKE.dispatcherBackend ||
+    normalizedRequiredSmoke.result !== REQUIRED_WEB_TYPED_ABI_SMOKE.result
   ) {
     return null;
   }
   return {
-    source: "papi-smoke-passed",
+    source: "typed-abi-smoke-passed",
     transport: passed.transport || "",
     startedAt,
     completedAt,
@@ -105,7 +108,7 @@ function readPapiRuntimeObservation(logs) {
 function findStartTimestamp(logs, completedTimestamp) {
   const completedAt = Number(completedTimestamp || 0);
   const start = logs
-    .filter(entry => entry && entry.source === "douyin-papi-smoke-started")
+    .filter(entry => entry && entry.source === "douyin-typed-abi-smoke-started")
     .filter(entry => completedAt <= 0 || Number(entry.timestamp || 0) <= completedAt)
     .at(-1);
   return start ? Number(start.timestamp || 0) : 0;
@@ -123,4 +126,5 @@ function hasRejectedBoundary(manifest) {
 
 module.exports = {
   buildDouyinRendererRuntimeGate,
+  readTypedAbiRuntimeObservation,
 };

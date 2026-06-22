@@ -7,6 +7,10 @@ const { withGodotProjectLock } = require("./helpers/godot-project-lock.cjs");
 const root = path.resolve(__dirname, "..");
 const projectPath = path.resolve(process.env.JSBRADGE_GODOT_PROJECT_PATH || path.join(root, "godot-js-bridge-demo"));
 const expectedRuntimeBackend = process.env.JSBRADGE_EXPECTED_NATIVE_RUNTIME_BACKEND || "quickjs-ng";
+const androidNativeRuntimeArch = process.env.JSBRADGE_ANDROID_RUNTIME_ARCH || "arm64";
+const androidApkRuntimeEntryName = androidNativeRuntimeArch === "x86_64"
+  ? "lib/x86_64/libjsbradge_runtime.so"
+  : "lib/arm64-v8a/libjsbradge_runtime.so";
 const output = path.join(projectPath, "build", "android-embedded-js", "JsBradge.apk");
 const outputDir = path.dirname(output);
 const androidNativeLib = path.join(
@@ -16,7 +20,7 @@ const androidNativeLib = path.join(
   "bin",
   "android",
   "release",
-  "arm64",
+  androidNativeRuntimeArch,
   "libjsbradge_runtime.so",
 );
 
@@ -25,6 +29,7 @@ withGodotProjectLock(projectPath, () => {
   assert.ok(fs.existsSync(androidNativeLib), `android_native_runtime_missing: ${androidNativeLib}`);
   const testKeystore = resolveAndroidTestKeystore();
   assert.ok(fs.existsSync(testKeystore), `android_test_keystore_missing: ${testKeystore}`);
+  const isolatedGodotEnv = prepareIsolatedGodotUserDir({ testKeystore });
 
   fs.rmSync(outputDir, { recursive: true, force: true });
   fs.mkdirSync(outputDir, { recursive: true });
@@ -40,6 +45,8 @@ withGodotProjectLock(projectPath, () => {
     cwd: root,
     env: {
       ...process.env,
+      APPDATA: isolatedGodotEnv.appDataRoot,
+      XDG_CONFIG_HOME: isolatedGodotEnv.xdgConfigHome,
       GODOT_ANDROID_KEYSTORE_RELEASE_PATH: testKeystore,
       GODOT_ANDROID_KEYSTORE_RELEASE_USER: process.env.GODOT_ANDROID_KEYSTORE_RELEASE_USER || "androiddebugkey",
       GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: process.env.GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD || "android",
@@ -69,11 +76,11 @@ withGodotProjectLock(projectPath, () => {
   assert.equal(result.status, 0, result.stderr || result.stdout);
   assert.ok(fs.existsSync(output), `Expected ${output}`);
   const apkEntries = listZipEntries(output);
-  const nativeEntry = apkEntries.find(entry => entry.name === "lib/arm64-v8a/libjsbradge_runtime.so");
+  const nativeEntry = apkEntries.find(entry => entry.name === androidApkRuntimeEntryName);
   assert.ok(nativeEntry, "android_native_runtime_not_packaged_in_apk_lib_dir");
   assert.equal(nativeEntry.uncompressedSize, fs.statSync(androidNativeLib).size);
   assert.equal(
-    apkEntries.some(entry => entry.name === "assets/addons/jsbradge_runtime/bin/android/release/arm64/libjsbradge_runtime.so"),
+    apkEntries.some(entry => entry.name === `assets/addons/jsbradge_runtime/bin/android/release/${androidNativeRuntimeArch}/libjsbradge_runtime.so`),
     false,
     "android_native_runtime_must_not_be_duplicated_as_asset",
   );
@@ -166,6 +173,110 @@ function resolveGodotExecutable() {
   const found = candidates.find(candidate => candidate === "godot" || candidate === "godot4" || fs.existsSync(candidate));
   assert.ok(found, "未找到 Godot 可执行文件。请设置 GODOT_BIN 或 GODOT4_BIN。");
   return found;
+}
+
+function prepareIsolatedGodotUserDir({ testKeystore }) {
+  const androidSdkPath = resolveAndroidSdkPath();
+  const javaSdkPath = resolveJavaSdkPath();
+  const sourceTemplatesDir = resolveGodotExportTemplatesDir();
+  const appDataRoot = path.join(root, ".generated-checks", "godot-user-home", `android-export-${androidNativeRuntimeArch}`);
+  const xdgConfigHome = path.join(appDataRoot, "xdg-config");
+  const godotUserDir = path.join(appDataRoot, "Godot");
+
+  fs.rmSync(appDataRoot, { recursive: true, force: true });
+  fs.mkdirSync(godotUserDir, { recursive: true });
+  fs.mkdirSync(xdgConfigHome, { recursive: true });
+  linkOrCopyDirectory(sourceTemplatesDir, path.join(godotUserDir, "export_templates"));
+  writeGodotEditorSettings(path.join(godotUserDir, "editor_settings-4.6.tres"), {
+    androidSdkPath,
+    javaSdkPath,
+    testKeystore,
+  });
+
+  return {
+    appDataRoot,
+    xdgConfigHome,
+    godotUserDir,
+    androidSdkPath,
+    javaSdkPath,
+  };
+}
+
+function writeGodotEditorSettings(filePath, { androidSdkPath, javaSdkPath, testKeystore }) {
+  const contents = [
+    '[gd_resource type="EditorSettings" format=3]',
+    "",
+    "[resource]",
+    `export/android/debug_keystore = ${godotString(testKeystore)}`,
+    'export/android/debug_keystore_pass = "android"',
+    `export/android/java_sdk_path = ${godotString(javaSdkPath)}`,
+    `export/android/android_sdk_path = ${godotString(androidSdkPath)}`,
+    `export/android/scrcpy/screen_size = "1920x1080/120"`,
+    `_export_template_download_directory = ${godotString(path.join(appDataRootFromEditorSettings(filePath), "Godot"))}`,
+    "",
+  ].join("\n");
+  fs.writeFileSync(filePath, contents, "utf8");
+}
+
+function appDataRootFromEditorSettings(editorSettingsPath) {
+  return path.dirname(path.dirname(editorSettingsPath));
+}
+
+function godotString(value) {
+  return JSON.stringify(path.resolve(value));
+}
+
+function resolveAndroidSdkPath() {
+  const candidates = [
+    process.env.ANDROID_SDK_ROOT,
+    process.env.ANDROID_HOME,
+    "D:\\soft\\androidSDK",
+    process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, "Android", "Sdk"),
+  ].filter(Boolean);
+  const found = candidates.find(candidate => fs.existsSync(path.join(candidate, "build-tools")));
+  assert.ok(
+    found,
+    `未找到可用于 Godot Android 导出的 SDK。请设置 ANDROID_SDK_ROOT 或 ANDROID_HOME。已尝试：${candidates.join(", ")}`,
+  );
+  return found;
+}
+
+function resolveJavaSdkPath() {
+  const candidates = [
+    process.env.JAVA_HOME,
+    "D:\\soft\\java17",
+  ].filter(Boolean);
+  const executable = process.platform === "win32" ? "bin\\java.exe" : "bin/java";
+  const found = candidates.find(candidate => fs.existsSync(path.join(candidate, executable)));
+  assert.ok(
+    found,
+    `未找到可用于 Godot Android 导出的 JDK。请设置 JAVA_HOME。已尝试：${candidates.join(", ")}`,
+  );
+  return found;
+}
+
+function resolveGodotExportTemplatesDir() {
+  const candidates = [
+    process.env.GODOT_EXPORT_TEMPLATES_DIR,
+    process.env.APPDATA && path.join(process.env.APPDATA, "Godot", "export_templates"),
+    path.join(root, ".tools", "godot", "export_templates"),
+  ].filter(Boolean);
+  const found = candidates.find(candidate => fs.existsSync(path.join(candidate, "4.6.2.stable", "android_release.apk")));
+  assert.ok(
+    found,
+    `未找到 Godot 4.6.2 Android 导出模板。请安装导出模板或设置 GODOT_EXPORT_TEMPLATES_DIR。已尝试：${candidates.join(", ")}`,
+  );
+  return found;
+}
+
+function linkOrCopyDirectory(source, target) {
+  fs.rmSync(target, { recursive: true, force: true });
+  fs.mkdirSync(path.dirname(target), { recursive: true });
+  try {
+    fs.symlinkSync(source, target, process.platform === "win32" ? "junction" : "dir");
+  } catch {
+    fs.cpSync(source, target, { recursive: true });
+  }
 }
 
 function resolveAndroidTestKeystore() {

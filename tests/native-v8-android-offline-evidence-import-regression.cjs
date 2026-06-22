@@ -26,9 +26,9 @@ fs.mkdirSync(tmp, { recursive: true });
 
 const deviceInfo = path.join(tmp, "device.json");
 fs.writeFileSync(deviceInfo, JSON.stringify({
-  serial: "manual-arm64-device",
-  primaryAbi: "arm64-v8a",
-  abiList: "arm64-v8a,armeabi-v7a",
+  serial: "manual-x86_64-device",
+  primaryAbi: "x86_64",
+  abiList: "x86_64,x86",
   nativeBridge: "",
   model: "manual-device",
   androidVersion: "14",
@@ -44,10 +44,10 @@ fs.writeFileSync(emulatorDeviceInfo, JSON.stringify({
 
 const badDeviceInfo = path.join(tmp, "bad-device.json");
 fs.writeFileSync(badDeviceInfo, JSON.stringify({
-  serial: "x86-only-emulator",
-  primaryAbi: "x86_64",
-  abiList: "x86_64,x86",
-  nativeBridge: "libnb.so",
+  serial: "arm64-device",
+  primaryAbi: "arm64-v8a",
+  abiList: "arm64-v8a,armeabi-v7a",
+  nativeBridge: "",
 }, null, 2));
 
 const missingArgs = childProcess.spawnSync(process.execPath, [importer], {
@@ -69,7 +69,19 @@ assert.notEqual(acceptNativeBridgeEmulatorUntilMissingLog.status, 0);
 assert.match(`${acceptNativeBridgeEmulatorUntilMissingLog.stdout}${acceptNativeBridgeEmulatorUntilMissingLog.stderr}`, /--startup-log/);
 assert.doesNotMatch(`${acceptNativeBridgeEmulatorUntilMissingLog.stdout}${acceptNativeBridgeEmulatorUntilMissingLog.stderr}`, /native bridge/i);
 
-const rejectMissingArm64RuntimeAbi = childProcess.spawnSync(process.execPath, [
+const acceptX86OnlyEmulatorUntilMissingLog = childProcess.spawnSync(process.execPath, [
+  importer,
+  "--device-info", deviceInfo,
+  "--startup-log", path.join(tmp, "missing.log"),
+], {
+  cwd: root,
+  encoding: "utf8",
+});
+assert.notEqual(acceptX86OnlyEmulatorUntilMissingLog.status, 0);
+assert.match(`${acceptX86OnlyEmulatorUntilMissingLog.stdout}${acceptX86OnlyEmulatorUntilMissingLog.stderr}`, /--startup-log/);
+assert.doesNotMatch(`${acceptX86OnlyEmulatorUntilMissingLog.stdout}${acceptX86OnlyEmulatorUntilMissingLog.stderr}`, /arm64-v8a/);
+
+const rejectNonX64PrimaryAbi = childProcess.spawnSync(process.execPath, [
   importer,
   "--device-info", badDeviceInfo,
   "--startup-log", path.join(tmp, "missing.log"),
@@ -77,7 +89,7 @@ const rejectMissingArm64RuntimeAbi = childProcess.spawnSync(process.execPath, [
   cwd: root,
   encoding: "utf8",
 });
-assert.notEqual(rejectMissingArm64RuntimeAbi.status, 0);
-assert.match(`${rejectMissingArm64RuntimeAbi.stdout}${rejectMissingArm64RuntimeAbi.stderr}`, /android_offline_evidence_abi_list_missing_arm64-v8a/);
+assert.notEqual(rejectNonX64PrimaryAbi.status, 0);
+assert.match(`${rejectNonX64PrimaryAbi.stdout}${rejectNonX64PrimaryAbi.stderr}`, /android_offline_evidence_requires_x86_64_primary_abi/);
 
 console.log("Android V8 offline evidence import regression passed.");

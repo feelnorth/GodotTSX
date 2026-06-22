@@ -7,7 +7,7 @@
 - iOS：必须使用真实 iOS 设备，不接受 `simulator-only`。
 - macOS：必须在目标 macOS 机器或 macOS runner 上启动应用，不接受 `headless` 或 `static-only`。
 - 两个平台都必须使用内嵌 `quickjs-ng`，`runtimeKind` 必须为 `embedded-js`。
-- 两个平台都必须证明 `dispatcherBackend=native-cpp`，目标平台启动日志和证据 JSON 不能回退到 `gd-reference`。
+- 两个平台都必须证明 `dispatcherBackend=native-typed-binding`，目标平台启动日志和证据 JSON 不能回退到 `gd-reference`。
 - iOS 证据必须声明 `targetArchitecture=arm64`，导出产物必须是 `.ipa`，证据 JSON 必须包含 `packagedExecutable.path`、`packagedExecutable.sha256`、`packagedExecutable.sizeBytes` 和 `packagedExecutable.architectures`。
 - macOS 证据必须声明 `targetArchitecture=universal`，导出产物必须是 `.zip`，证据 JSON 必须包含 `packagedExecutable.path`、`packagedExecutable.sha256`、`packagedExecutable.sizeBytes` 和 `packagedExecutable.architectures`。
 - macOS 证据必须显式提供 `--launch-command` 或 `JSBRADGE_MACOS_TARGET_RUNNER`，并绑定到该默认原生 runtime `.zip` 解包后的实际可执行程序或等价目标 runner；不能依赖默认 `macos-inspect` 路径冒充目标机启动证据。
@@ -20,9 +20,9 @@
 2. 确认导出产物类型和目标架构：iOS 使用 `JsBradge.ipa` 与 `targetArchitecture=arm64`，macOS 使用 `JsBradge.zip` 与 `targetArchitecture=universal`。
 3. 计算导出产物 SHA256，并记录到 `artifact.sha256`。
 4. 在目标设备或目标机器启动导出产物。
-5. 保留启动日志，日志摘要必须包含 `quickjs-ng`、`embedded-js` 和 `dispatcherBackend=native-cpp`。
+5. 保留启动日志，日志摘要必须包含 `quickjs-ng`、`embedded-js` 和 `dispatcherBackend=native-typed-binding`。
 6. 执行 TS dispatch smoke，必须确认篮球点击事件 `basketball-shoot` 进入 `BasketballController.onPointerPressed`。
-7. 执行 PAPI dispatch smoke，必须确认 `papi.node.get` 经由 `native-cpp` 访问 `BasketballController` 且 `result=ok`。
+7. 执行 typed binding smoke，必须确认 `BasketballController` 经由 `native-typed-binding` 访问 Godot 对象句柄，且 `objectStore=ok`、`result=ok`。
 8. 按 `docs/project/native-target-platform-evidence-template.json` 创建 iOS/macOS 证据 JSON。
 9. 执行 `npm run validate:native-target-platform-evidence -- <evidence-file-or-dir>`。
 
@@ -38,11 +38,11 @@ npm run validate:native-target-platform-evidence -- path\to\native-target-eviden
 
 启动日志必须包含两类商业证据行：
 
-- `[jsbradge-startup-summary] runtimeBackend=quickjs-ng runtimeKind=embedded-js dispatcherBackend=native-cpp ...`
+- `[jsbradge-startup-summary] runtimeBackend=quickjs-ng runtimeKind=embedded-js dispatcherBackend=native-typed-binding ...`
 - `[jsbradge-ts-dispatch-smoke] ok=true event=basketball-shoot handler=BasketballController.onPointerPressed`
-- `[jsbradge-papi-dispatch-smoke] ok=true dispatcherBackend=native-cpp op=papi.node.get target=BasketballController result=ok`
+- `[jsbradge-typed-binding-smoke] ok=true dispatcherContract=native-typed-binding objectStore=ok target=BasketballController result=ok`
 
-采集器会自动计算 artifact SHA256，提取包内 `.app` 可执行文件的 `packagedExecutable` 指纹，并提取 runtime backend、TS dispatch smoke 和 PAPI dispatch smoke。它不替代真实 iOS 设备或 macOS 目标机运行；`simulator-only`、`headless`、`static-only` 仍不能作为最终商业闭合证据。
+采集器会自动计算 artifact SHA256，提取包内 `.app` 可执行文件的 `packagedExecutable` 指纹，并提取 runtime backend、TS dispatch smoke 和 typed binding smoke。它不替代真实 iOS 设备或 macOS 目标机运行；`simulator-only`、`headless`、`static-only` 仍不能作为最终商业闭合证据。
 不传 `--target-architecture` 时，采集器会按平台默认写入 iOS `arm64`、macOS `universal`；校验器仍会拒绝错误或空的 `targetArchitecture`。
 
 ## 不接受的证据
@@ -56,9 +56,9 @@ npm run validate:native-target-platform-evidence -- path\to\native-target-eviden
 - 缺少启动日志摘要。
 - runtime backend 不是 `quickjs-ng`。
 - runtime kind 不是 `embedded-js`。
-- dispatcher backend 不是 `native-cpp`。
+- dispatcher backend 不是 `native-typed-binding`。
 - 没有 TS dispatch smoke，或 smoke 没有证明 `basketball-shoot -> BasketballController.onPointerPressed`。
-- 没有 PAPI dispatch smoke，或 smoke 没有证明 `papi.node.get -> BasketballController` 经由 `native-cpp`。
+- 没有 typed binding smoke，或 smoke 没有证明 `BasketballController` 经由 `native-typed-binding` 访问 Godot 对象句柄。
 
 ## 当前边界
 

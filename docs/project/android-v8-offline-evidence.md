@@ -9,7 +9,7 @@
 - `device.json`
 - `android-v8-startup.log`
 - 与当前提交匹配的 V8 APK
-- 与 APK 内 `lib/arm64-v8a/libjsbradge_runtime.so` 匹配的 runtime artifact
+- 与 APK 内 `lib/x86_64/libjsbradge_runtime.so` 匹配的 runtime artifact
 
 `device.json` 必须包含：
 
@@ -17,8 +17,8 @@
 {
   "serial": "manual-target-device-or-emulator",
   "primaryAbi": "x86_64",
-  "abiList": "x86_64,arm64-v8a,x86,armeabi-v7a,armeabi",
-  "nativeBridge": "libnb.so",
+  "abiList": "x86_64,x86",
+  "nativeBridge": "",
   "model": "device-or-emulator-model",
   "androidVersion": "android-version"
 }
@@ -36,18 +36,18 @@ npm.cmd run validate:native-v8-target-evidence-closed
 显式指定 APK、runtime artifact 和 V8 后端：
 
 ```powershell
-npm.cmd run import:native-v8-android-device-evidence -- --device-info .generated-checks/native-v8-target-evidence/manual/device.json --startup-log .generated-checks/native-v8-target-evidence/manual/android-v8-startup.log --apk .generated-checks/native-runtime-variant/android-v8-manual-project/build/android-v8-manual/JsBradge-v8-manual.apk --artifact godot-js-bridge-demo/addons/jsbradge_runtime/bin/android/release-v8/arm64/libjsbradge_runtime.so --v8-backend-root native/jsbradge_runtime/.third_party/puerts-v8/v8_13.6.233.17
+npm.cmd run import:native-v8-android-device-evidence -- --device-info .generated-checks/native-v8-target-evidence/manual/device.json --startup-log .generated-checks/native-v8-target-evidence/manual/android-v8-startup.log --apk .generated-checks/native-runtime-variant/android-v8-manual-project/build/android-v8-manual/JsBradge-v8-manual.apk --artifact godot-js-bridge-demo/addons/jsbradge_runtime/bin/android/release-v8/x86_64/libjsbradge_runtime.so --v8-backend-root native/jsbradge_runtime/.third_party/puerts-v8/v8_13.6.233.17
 npm.cmd run validate:native-v8-target-evidence-closed
 ```
 
 ## 拒绝条件
 
-- `abiList` 不包含 `arm64-v8a`
+- `primaryAbi` 不是 `x86_64`
 - 启动日志缺少 `runtimeBackend=v8`
 - 启动日志缺少 `runtimeKind=embedded-js`
-- 启动日志缺少 `dispatcherBackend=native-cpp`
+- 启动日志缺少 `dispatcherBackend=native-typed-binding`
 - 启动日志缺少 TS dispatch smoke
-- 启动日志缺少 PAPI dispatch smoke
+- 启动日志缺少 typed binding smoke
 - APK 内 runtime entry 与本地 runtime artifact hash 不一致
 
 ## 产物位置

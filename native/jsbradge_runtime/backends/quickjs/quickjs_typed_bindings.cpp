@@ -65,12 +65,12 @@ bool read_quickjs_number(JSContext *ctx, JSValueConst value, double &out_value) 
   return JS_ToFloat64(ctx, &out_value, value) == 0;
 }
 
-Variant quickjs_value_to_variant(JSContext *ctx, JSValueConst value) {
+JsBradgeTypedValue quickjs_value_to_typed_value(JSContext *ctx, JSValueConst value) {
   if (JS_IsUndefined(value) || JS_IsNull(value)) {
-    return Variant();
+    return JsBradgeTypedValue();
   }
   if (JS_IsBool(value)) {
-    return Variant(bool(JS_ToBool(ctx, value)));
+    return JsBradgeTypedValueCodec::encode_bool(bool(JS_ToBool(ctx, value)));
   }
   if (JS_IsNumber(value)) {
     double float_value = 0.0;
@@ -78,17 +78,23 @@ Variant quickjs_value_to_variant(JSContext *ctx, JSValueConst value) {
     if (JS_ToFloat64(ctx, &float_value, value) == 0 &&
         JS_ToInt64Ext(ctx, &int_value, value) == 0 &&
         double(int_value) == float_value) {
-      return Variant(int_value);
+      return JsBradgeTypedValueCodec::encode_int(int_value);
     }
-    return Variant(float_value);
+    return JsBradgeTypedValueCodec::encode_float(float_value);
   }
   if (JS_IsString(value)) {
     const char *text = JS_ToCString(ctx, value);
     String result = text == nullptr ? String() : String(text);
     JS_FreeCString(ctx, text);
-    return Variant(result);
+    return JsBradgeTypedValueCodec::encode_string(result);
   }
   if (JS_IsObject(value)) {
+    QuickJsTypedGodotObjectOpaque *typed_object =
+        static_cast<QuickJsTypedGodotObjectOpaque *>(JS_GetOpaque(value, g_quickjs_typed_godot_object_class_id));
+    if (typed_object != nullptr && typed_object->object_handle != 0) {
+      return JsBradgeTypedValueCodec::encode_object(typed_object->class_id, typed_object->object_handle);
+    }
+
     JSValue x_value = JS_GetPropertyStr(ctx, value, "x");
     JSValue y_value = JS_GetPropertyStr(ctx, value, "y");
     JSValue z_value = JS_GetPropertyStr(ctx, value, "z");
@@ -103,11 +109,11 @@ Variant quickjs_value_to_variant(JSContext *ctx, JSValueConst value) {
     JS_FreeValue(ctx, y_value);
     JS_FreeValue(ctx, z_value);
     if (is_vector3) {
-      return Variant(Vector3(real_t(x), real_t(y), real_t(z)));
+      return JsBradgeTypedValueCodec::encode_vector3(Vector3(real_t(x), real_t(y), real_t(z)));
     }
   }
 
-  return Variant();
+  return JsBradgeTypedValue();
 }
 
 uint32_t typed_class_id_for_object(Object *object) {
@@ -206,13 +212,10 @@ JSValue quickjs_typed_method_call(JSContext *ctx, JSValueConst this_value, int a
     return throw_typed_error(ctx, "JSB_METHOD_NOT_BOUND", "Typed Godot method id must be numeric.");
   }
 
-  std::vector<Variant> typed_values;
-  std::vector<const Variant *> typed_args;
-  typed_values.reserve(argc > 1 ? argc - 1 : 0);
+  std::vector<JsBradgeTypedValue> typed_args;
   typed_args.reserve(argc > 1 ? argc - 1 : 0);
   for (int index = 1; index < argc; index += 1) {
-    typed_values.push_back(quickjs_value_to_variant(ctx, argv[index]));
-    typed_args.push_back(&typed_values[typed_values.size() - 1]);
+    typed_args.push_back(quickjs_value_to_typed_value(ctx, argv[index]));
   }
 
   JsBradgeTypedCallResult result = opaque->registry->call_typed_method(

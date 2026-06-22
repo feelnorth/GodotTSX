@@ -52,7 +52,7 @@ const report = readJson(reportPath);
 assert.equal(report.schemaVersion, 1);
 assert.equal(report.closed, true);
 assert.equal(report.runtimeBackend, "v8");
-assert.equal(report.dispatcherBackend, "native-cpp");
+assert.equal(report.dispatcherBackend, "native-typed-binding");
 assert.equal(report.inspector.enabled, true);
 assert.equal(report.inspector.protocol, "v8-inspector");
 assert.equal(report.inspector.debugHookSchema, "jsbradge-v8-inspector-debug-hook-v1");

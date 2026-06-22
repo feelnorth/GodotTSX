@@ -53,7 +53,7 @@ withGodotProjectLock(projectPath, () => {
   assert.equal(result.status, 0, result.stderr || result.stdout);
   assert.ok(fs.existsSync(output), `缺少 iOS JavaScriptCore 导出产物：${output}`);
   validateIpa(output, result.stdout + result.stderr);
-  console.log("Godot iOS JavaScriptCore 导出通过。runtimeBackend=javascriptcore runtimeKind=embedded-js dispatcherBackend=native-cpp");
+  console.log("Godot iOS JavaScriptCore 导出通过。runtimeBackend=javascriptcore runtimeKind=embedded-js dispatcherBackend=native-typed-binding");
 });
 
 function resolveGodotExecutable() {

@@ -25,8 +25,14 @@ const registryHeader = readRequired("native/jsbradge_runtime/core/jsbradge_typed
 const registryCpp = readRequired("native/jsbradge_runtime/core/jsbradge_typed_binding_registry.cpp");
 const generatedHeader = readRequired("native/jsbradge_runtime/generated/godot_typed_bindings.h");
 const generatedCpp = readRequired("native/jsbradge_runtime/generated/godot_typed_bindings.cpp");
+const quickjsTypedBindings = readRequired("native/jsbradge_runtime/backends/quickjs/quickjs_typed_bindings.cpp");
+const v8TypedBindings = readRequired("native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp");
+const jscTypedBindings = readRequired("native/jsbradge_runtime/backends/javascriptcore/javascriptcore_typed_bindings.cpp");
 const runtimeSources = readRequired("native/jsbradge_runtime/build/scons/runtime_sources.py");
 const generator = readRequired("tools/generate-godot-typed-bindings/generate-godot-typed-bindings.cjs");
+const runtimeCpp = readRequired("native/jsbradge_runtime/core/jsbradge_runtime.cpp");
+const basketballBase = readRequired("sample-game/puerts-basketball/Base/godot.ts");
+const nativeVariantStaging = readRequired("tools/native-runtime-variant/stage-native-runtime-variant.cjs");
 const packageJson = JSON.parse(readRequired("package.json"));
 
 assertContains(registryHeader, "register_typed_method", "typed binding registry header");
@@ -34,6 +40,10 @@ assertContains(registryCpp, "register_typed_method", "typed binding registry imp
 assertContains(registryHeader, "call_typed_method", "typed binding registry header");
 assertContains(registryCpp, "call_typed_method", "typed binding registry implementation");
 assertContains(registryCpp, "JSB_METHOD_NOT_BOUND", "typed binding registry implementation");
+assertContains(registryHeader, "const JsBradgeTypedValue *args", "typed binding registry header");
+assertContains(registryCpp, "const JsBradgeTypedValue *args", "typed binding registry implementation");
+assertNotContains(registryHeader, "const Variant **args", "typed binding registry header");
+assertNotContains(registryCpp, "const Variant **args", "typed binding registry implementation");
 
 assertContains(generatedHeader, "register_generated_godot_typed_bindings", "generated typed binding header");
 assertContains(generatedCpp, "register_generated_godot_typed_bindings", "generated typed binding implementation");
@@ -50,6 +60,11 @@ assertContains(generatedHeader, "JsBradgeTypedCallResult", "generated typed bind
 assertContains(generatedCpp, "JsBradgeTypedHandleStore", "generated typed binding implementation");
 assertContains(generatedCpp, "JsBradgeTypedCallResult", "generated typed binding implementation");
 assertContains(generatedCpp, "decode_vector3", "generated typed binding implementation");
+assertContains(generatedHeader, "const JsBradgeTypedValue *args", "generated typed binding header");
+assertContains(generatedCpp, "const JsBradgeTypedValue *args", "generated typed binding implementation");
+assertNotContains(generatedHeader, "const Variant **args", "generated typed binding header");
+assertNotContains(generatedCpp, "const Variant **args", "generated typed binding implementation");
+assertNotContains(generatedCpp, "JsBradgeTypedValueCodec::from_variant", "generated typed binding implementation");
 assertContains(generatedCpp, "store.resolve(object_handle, 0)", "generated typed binding implementation");
 assertContains(generatedCpp, "Object::cast_to<Node>", "generated typed binding implementation");
 assertContains(generatedCpp, "Object::cast_to<RigidBody3D>", "generated typed binding implementation");
@@ -60,6 +75,8 @@ assertNotContains(generatedCpp, "store.resolve(object_handle, JSB_CLASS_RIGIDBOD
 assertContains(generatedCpp, "arg_count != 1", "generated typed binding implementation");
 
 assertNotContains(generator, "JsbTypedCallContext", "typed binding generator source");
+assertContains(generator, "const JsBradgeTypedValue *args", "typed binding generator source");
+assertNotContains(generator, "const Variant **args", "typed binding generator source");
 assertContains(generator, "buildInheritanceIndex", "typed binding generator source");
 assertContains(generator, "getMethodRegistrationClassNames", "typed binding generator source");
 
@@ -106,6 +123,30 @@ assertContains(
 
 assertContains(runtimeSources, "core/jsbradge_typed_binding_registry.cpp", "runtime source list");
 assertContains(runtimeSources, "generated/godot_typed_bindings.cpp", "runtime source list");
+
+assertContains(runtimeCpp, "typed.object.call", "native runtime typed object dispatch");
+assertContains(runtimeCpp, "typed.object.set", "native runtime typed object dispatch");
+assertContains(runtimeCpp, "typed.input.call", "native runtime typed input dispatch");
+assertContains(runtimeCpp, "consume_input_edge", "native runtime typed input dispatch");
+assertNotContains(runtimeCpp, "papi.object.call", "native runtime typed object dispatch");
+
+for (const [label, source] of [
+  ["QuickJS typed binding backend", quickjsTypedBindings],
+  ["V8 typed binding backend", v8TypedBindings],
+  ["JavaScriptCore typed binding backend", jscTypedBindings],
+]) {
+  assertContains(source, "JsBradgeTypedValue", label);
+  assertNotContains(source, "std::vector<Variant> typed_values", label);
+  assertNotContains(source, "std::vector<const Variant *> typed_args", label);
+}
+
+assertContains(basketballBase, "typed.object.call", "Puerts basketball typed facade");
+assertContains(basketballBase, "typed.object.set", "Puerts basketball typed facade");
+assertContains(basketballBase, "typed.input.call", "Puerts basketball typed facade");
+assertNotContains(basketballBase, "papi.object.", "Puerts basketball typed facade");
+
+assertContains(nativeVariantStaging, "isTypedPuertsBasketballResourceDir", "native runtime variant staging");
+assertContains(nativeVariantStaging, "papi.object.", "native runtime variant staging stale resource guard");
 
 assert.equal(
   packageJson.scripts["test:native-typed-binding-runtime"],

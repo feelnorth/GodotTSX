@@ -11,10 +11,10 @@ const {
   validateTsDispatchSmoke,
 } = require("../commercial-final-acceptance-report/ts-dispatch-smoke-contract.cjs");
 const {
-  findExpectedPapiDispatchSmokeLine,
-  renderPapiDispatchSmokeRequirement,
-  validatePapiDispatchSmoke,
-} = require("../commercial-final-acceptance-report/papi-dispatch-smoke-contract.cjs");
+  findExpectedTypedBindingSmokeLine,
+  renderTypedBindingSmokeRequirement,
+  validateTypedBindingSmoke,
+} = require("../commercial-final-acceptance-report/typed-binding-smoke-contract.cjs");
 const { validateEvidenceSourceAudit } = require("../evidence-source-audit/source-audit.cjs");
 
 const root = path.resolve(__dirname, "..", "..");
@@ -172,10 +172,10 @@ function validateTemplate(template) {
   }
   for (const field of [
     "startupDiagnostics.dispatcherBackend",
-    "papiDispatchSmoke.dispatcherBackend",
-    "papiDispatchSmoke.op",
-    "papiDispatchSmoke.target",
-    "papiDispatchSmoke.result",
+    "typedBindingSmoke.dispatcherContract",
+    "typedBindingSmoke.objectStore",
+    "typedBindingSmoke.target",
+    "typedBindingSmoke.result",
     "sourceAudit.collectedBy",
     "sourceAudit.collectedAt",
     "sourceAudit.collectorCommand",
@@ -233,12 +233,12 @@ function validateEvidence(evidence, evidencePath) {
   assertRequiredString(evidence.artifact && evidence.artifact.sha256, `${evidence.platform}.artifact.sha256`);
   assertSha256(evidence.artifact.sha256, `${evidence.platform}.artifact.sha256`);
   validateArtifactHash(evidence.artifact, evidencePath);
-  validateArtifactArchitecture(evidence.platform, evidence.artifact, evidencePath);
+  validateArtifactArchitecture(evidence.platform, evidence.artifact, evidencePath, evidence.v8Sdk.targetArchitecture);
   const apkRuntimeEntry = evidence.platform === "android"
-    ? validateAndroidApkRuntimeEntry(evidence.apkRuntimeEntry, evidence.artifact, evidencePath)
+    ? validateAndroidApkRuntimeEntry(evidence.apkRuntimeEntry, evidence.artifact, evidencePath, evidence.v8Sdk.targetArchitecture)
     : null;
   const targetDevice = evidence.platform === "android"
-    ? validateAndroidTargetDevice(evidence.targetDevice)
+    ? validateAndroidTargetDevice(evidence.targetDevice, evidence.v8Sdk.targetArchitecture)
     : null;
 
   assertEqual(evidence.startupDiagnostics && evidence.startupDiagnostics.launchMode, "target-launch", `${evidence.platform}.startupDiagnostics.launchMode`);
@@ -255,21 +255,21 @@ function validateEvidence(evidence, evidencePath) {
 
   assertEqual(
     evidence.startupDiagnostics && evidence.startupDiagnostics.dispatcherBackend,
-    "native-cpp",
+    "native-typed-binding",
     `${evidence.platform}.startupDiagnostics.dispatcherBackend`,
   );
 
   validateTsDispatchSmoke(evidence.tsDispatchSmoke, evidence.platform);
-  const papiDispatchSmoke = validatePapiDispatchSmoke(evidence.papiDispatchSmoke, evidence.platform);
+  const typedBindingSmoke = validateTypedBindingSmoke(evidence.typedBindingSmoke, evidence.platform);
 
   assertRequiredString(evidence.logEvidence && evidence.logEvidence.startupLogPath, `${evidence.platform}.logEvidence.startupLogPath`);
   assertRequiredString(evidence.logEvidence && evidence.logEvidence.summaryLine, `${evidence.platform}.logEvidence.summaryLine`);
   if (
     !/runtimeBackend=v8/.test(evidence.logEvidence.summaryLine) ||
     !/runtimeKind=embedded-js/.test(evidence.logEvidence.summaryLine) ||
-    !/dispatcherBackend=native-cpp/.test(evidence.logEvidence.summaryLine)
+    !/dispatcherBackend=native-typed-binding/.test(evidence.logEvidence.summaryLine)
   ) {
-    throw new Error(`${evidence.platform}.logEvidence.summaryLine 必须包含 runtimeBackend=v8、runtimeKind=embedded-js 和 dispatcherBackend=native-cpp。`);
+    throw new Error(`${evidence.platform}.logEvidence.summaryLine 必须包含 runtimeBackend=v8、runtimeKind=embedded-js 和 dispatcherBackend=native-typed-binding。`);
   }
   validateStartupLog(evidence.logEvidence, evidencePath, evidence.platform);
   const sourceAudit = validateEvidenceSourceAudit(evidence, evidencePath, {
@@ -298,7 +298,7 @@ function validateEvidence(evidence, evidencePath) {
     },
     startupDiagnostics: evidence.startupDiagnostics,
     tsDispatchSmoke: evidence.tsDispatchSmoke,
-    papiDispatchSmoke,
+    typedBindingSmoke,
     logEvidence: evidence.logEvidence,
     sourceAudit,
   };
@@ -306,8 +306,23 @@ function validateEvidence(evidence, evidencePath) {
 
 function expectedPlatformContract(platform) {
   return platform === "windows"
-    ? { artifactKind: "gdextension-dynamic-library", targetArchitecture: "x64" }
-    : { artifactKind: "gdextension-shared-object", targetArchitecture: "arm64-v8a" };
+    ? { artifactKind: "gdextension-dynamic-library" }
+    : { artifactKind: "gdextension-shared-object" };
+}
+
+function androidTargetContract(targetArchitecture) {
+  const target = String(targetArchitecture || "").trim();
+  if (target === "x86_64") {
+    return {
+      targetArchitecture: "x86_64",
+      devicePrimaryAbi: "x86_64",
+      apkRuntimeEntry: "lib/x86_64/libjsbradge_runtime.so",
+      artifactArchitecture: "x64",
+      v8LibraryArchitecture: "x64",
+      v8LibDirPattern: /(^|\/)android\/(?:.*\/)?(x64|x86_64)(\/|$)/i,
+    };
+  }
+  throw new Error(`android.v8Sdk.targetArchitecture 必须等于 x86_64，实际为 ${JSON.stringify(targetArchitecture)}；native bridge 或 arm64-v8a 不能替代 x86_64 runtime 证据。`);
 }
 
 function validateV8Sdk(v8Sdk, evidencePath, platform) {
@@ -317,13 +332,17 @@ function validateV8Sdk(v8Sdk, evidencePath, platform) {
   assertRequiredString(v8Sdk.includeDir, `${platform}.v8Sdk.includeDir`);
   assertRequiredString(v8Sdk.libDir, `${platform}.v8Sdk.libDir`);
   assertRequiredString(v8Sdk.targetArchitecture, `${platform}.v8Sdk.targetArchitecture`);
-  assertEqual(v8Sdk.targetArchitecture, expectedPlatformContract(platform).targetArchitecture, `${platform}.v8Sdk.targetArchitecture`);
+  if (platform === "windows") {
+    assertEqual(v8Sdk.targetArchitecture, "x64", `${platform}.v8Sdk.targetArchitecture`);
+  } else {
+    assertEqual(v8Sdk.targetArchitecture, androidTargetContract(v8Sdk.targetArchitecture).targetArchitecture, `${platform}.v8Sdk.targetArchitecture`);
+  }
   if (!Array.isArray(v8Sdk.libs) || v8Sdk.libs.length === 0) {
     throw new Error(`${platform}.v8Sdk.libs 必须是非空数组。`);
   }
   const includeDir = resolveEvidencePath(v8Sdk.includeDir, evidencePath);
   const libDir = resolveEvidencePath(v8Sdk.libDir, evidencePath);
-  validateV8SdkTargetArchitecture(platform, libDir);
+  validateV8SdkTargetArchitecture(platform, libDir, v8Sdk.targetArchitecture);
   if (!fs.existsSync(includeDir) || !fs.statSync(includeDir).isDirectory()) {
     throw new Error(`${platform}.v8Sdk.includeDir 指向的目录不存在：${v8Sdk.includeDir}`);
   }
@@ -340,7 +359,7 @@ function validateV8Sdk(v8Sdk, evidencePath, platform) {
   }
   const libEntries = fs.readdirSync(libDir).map(entry => entry.toLowerCase());
   validateV8LibraryNames(platform, libEntries);
-  validateV8SdkLibraryArchitecture(platform, libDir);
+  validateV8SdkLibraryArchitecture(platform, libDir, v8Sdk.targetArchitecture);
   validateV8SdkProvenance(platform, v8Sdk, libEntries);
   for (const lib of v8Sdk.libs) {
     const normalized = String(lib).toLowerCase();
@@ -387,7 +406,7 @@ function copyOptionalV8SdkProvenance(v8Sdk) {
   return result;
 }
 
-function validateV8SdkTargetArchitecture(platform, libDir) {
+function validateV8SdkTargetArchitecture(platform, libDir, targetArchitecture) {
   const normalized = normalizePathForMatch(libDir);
   if (platform === "windows") {
     if (/(^|\/)(win32|x86)(\/|$)/i.test(normalized)) {
@@ -399,8 +418,9 @@ function validateV8SdkTargetArchitecture(platform, libDir) {
     return;
   }
 
-  if (!/(^|\/)android(\/|$)/i.test(normalized) || !/(^|\/)(arm64-v8a|arm64|aarch64)(\/|$)/i.test(normalized)) {
-    throw new Error("android.v8Sdk.libDir 必须指向 Android arm64-v8a V8 SDK。");
+  const contract = androidTargetContract(targetArchitecture);
+  if (!contract.v8LibDirPattern.test(normalized)) {
+    throw new Error(`android.v8Sdk.libDir 必须指向 Android ${contract.targetArchitecture} V8 SDK。`);
   }
 }
 
@@ -413,7 +433,7 @@ function validateV8LibraryNames(platform, libEntries) {
   }
 }
 
-function validateV8SdkLibraryArchitecture(platform, libDir) {
+function validateV8SdkLibraryArchitecture(platform, libDir, targetArchitecture) {
   if (platform === "windows") {
     const library = fs.readdirSync(libDir)
       .find(entry => /^((lib)?v8(_monolith)?|v8\.dll|wee8)\.lib$/i.test(entry) || /^v8\.dll$/i.test(entry));
@@ -431,8 +451,9 @@ function validateV8SdkLibraryArchitecture(platform, libDir) {
   const architecture = library
     ? readArElfArchitecture(path.join(libDir, library))
     : { architecture: "unknown", machine: "unknown" };
-  if (architecture.architecture !== "arm64") {
-    throw new Error(`android.v8Sdk.libDir 库架构应为 arm64，实际为 ${architecture.architecture}（${architecture.machine}）。`);
+  const expected = androidTargetContract(targetArchitecture).v8LibraryArchitecture;
+  if (architecture.architecture !== expected) {
+    throw new Error(`android.v8Sdk.libDir 库架构应为 ${expected}，实际为 ${architecture.architecture}（${architecture.machine}）。`);
   }
 }
 
@@ -451,16 +472,17 @@ function validateArtifactHash(artifact, evidencePath) {
   }
 }
 
-function validateArtifactArchitecture(platform, artifact, evidencePath) {
+function validateArtifactArchitecture(platform, artifact, evidencePath, targetArchitecture) {
   const artifactPath = resolveEvidencePath(artifact.path, evidencePath);
   const actual = platform === "windows" ? readPeArchitecture(artifactPath) : readElfArchitecture(artifactPath);
-  const expected = platform === "windows" ? "x64" : "arm64";
+  const expected = platform === "windows" ? "x64" : androidTargetContract(targetArchitecture).artifactArchitecture;
   if (actual.architecture !== expected) {
     throw new Error(`${platform}.artifact.path 架构应为 ${expected}，实际为 ${actual.architecture}（${actual.machine}）。`);
   }
 }
 
-function validateAndroidApkRuntimeEntry(apkRuntimeEntry, artifact, evidencePath) {
+function validateAndroidApkRuntimeEntry(apkRuntimeEntry, artifact, evidencePath, targetArchitecture) {
+  const contract = androidTargetContract(targetArchitecture);
   const label = "android.apkRuntimeEntry";
   if (!apkRuntimeEntry || typeof apkRuntimeEntry !== "object") {
     throw new Error(`${label} 必须提供。`);
@@ -472,7 +494,7 @@ function validateAndroidApkRuntimeEntry(apkRuntimeEntry, artifact, evidencePath)
     throw new Error(`${label}.apkBytes 必须是正数。`);
   }
   assertRequiredString(apkRuntimeEntry.path, `${label}.path`);
-  assertEqual(apkRuntimeEntry.path, "lib/arm64-v8a/libjsbradge_runtime.so", `${label}.path`);
+  assertEqual(apkRuntimeEntry.path, contract.apkRuntimeEntry, `${label}.path`);
   assertRequiredString(apkRuntimeEntry.sha256, `${label}.sha256`);
   assertSha256(apkRuntimeEntry.sha256, `${label}.sha256`);
   assertRequiredString(apkRuntimeEntry.artifactSha256, `${label}.artifactSha256`);
@@ -520,7 +542,8 @@ function validateAndroidApkRuntimeEntry(apkRuntimeEntry, artifact, evidencePath)
   };
 }
 
-function validateAndroidTargetDevice(targetDevice) {
+function validateAndroidTargetDevice(targetDevice, targetArchitecture) {
+  const contract = androidTargetContract(targetArchitecture);
   const label = "android.targetDevice";
   if (!targetDevice || typeof targetDevice !== "object") {
     throw new Error(`${label} 必须提供。`);
@@ -531,12 +554,8 @@ function validateAndroidTargetDevice(targetDevice) {
   if (!Object.prototype.hasOwnProperty.call(targetDevice, "nativeBridge")) {
     throw new Error(`${label}.nativeBridge 必须提供。`);
   }
-  const abiList = String(targetDevice.abiList)
-    .split(",")
-    .map(item => item.trim())
-    .filter(Boolean);
-  if (targetDevice.primaryAbi !== "arm64-v8a" && !abiList.includes("arm64-v8a")) {
-    throw new Error(`${label}.abiList 必须包含 arm64-v8a。`);
+  if (targetDevice.primaryAbi !== contract.devicePrimaryAbi) {
+    throw new Error(`${label}.primaryAbi 必须等于 ${contract.devicePrimaryAbi}，实际为 ${targetDevice.primaryAbi}。`);
   }
   const nativeBridge = String(targetDevice.nativeBridge || "").trim();
   return {
@@ -759,8 +778,8 @@ function validateStartupLog(logEvidence, evidencePath, platform) {
   if (!findExpectedTsDispatchSmokeLine(logText)) {
     throw new Error(`${platform}.logEvidence.startupLogPath 必须包含符合合同的 TS dispatch smoke：${renderTsDispatchSmokeRequirement()}`);
   }
-  if (!findExpectedPapiDispatchSmokeLine(logText)) {
-    throw new Error(`${platform}.logEvidence.startupLogPath 必须包含符合合同的 PAPI dispatch smoke：${renderPapiDispatchSmokeRequirement()}`);
+  if (!findExpectedTypedBindingSmokeLine(logText)) {
+    throw new Error(`${platform}.logEvidence.startupLogPath 必须包含符合合同的 typed binding smoke：${renderTypedBindingSmokeRequirement()}`);
   }
 }
 
@@ -795,13 +814,13 @@ function renderMarkdown(report) {
   return [
     "# V8 目标运行证据包校验报告",
     "",
-    "> 该报告由 `tools/native-v8-target-evidence/validate-evidence.cjs` 生成，用于证明 V8 SDK、目标构建、启动日志、dispatcherBackend=native-cpp、TS dispatch smoke 和 PAPI dispatch smoke 是否具备商业闭合证据。",
+    "> 该报告由 `tools/native-v8-target-evidence/validate-evidence.cjs` 生成，用于证明 V8 SDK、目标构建、启动日志、dispatcherBackend=native-typed-binding、TS dispatch smoke 和 typed binding smoke 是否具备商业闭合证据。",
     "",
     `- V8 目标运行证据闭合：${report.finalV8TargetEvidenceClosed ? "是" : "否"}`,
     `- 模板检查模式：${report.templateCheckOnly ? "是" : "否"}`,
     report.error ? `- 错误：${report.error}` : "",
     "",
-    "| 平台 | 闭合 | artifact | runtime | TS dispatch | PAPI dispatch | V8 SDK |",
+    "| 平台 | 闭合 | artifact | runtime | TS dispatch | typed binding | V8 SDK |",
     "| --- | --- | --- | --- | --- | --- | --- |",
     renderPlatformRow("Windows", report.platforms.windows),
     renderPlatformRow("Android", report.platforms.android),
@@ -819,7 +838,7 @@ function renderPlatformRow(label, platform) {
     `${platform.artifact.kind} ${platform.artifact.sha256}`,
     `runtimeBackend=${platform.startupDiagnostics.runtimeBackend.engine}; runtimeKind=${platform.startupDiagnostics.runtimeBackend.runtimeKind}; dispatcherBackend=${platform.startupDiagnostics.dispatcherBackend}`,
     platform.tsDispatchSmoke.ok ? platform.tsDispatchSmoke.observedTsHandler : "失败",
-    platform.papiDispatchSmoke && platform.papiDispatchSmoke.ok ? `${platform.papiDispatchSmoke.op}/${platform.papiDispatchSmoke.dispatcherBackend}` : "失败",
+    platform.typedBindingSmoke && platform.typedBindingSmoke.ok ? `${platform.typedBindingSmoke.target}/${platform.typedBindingSmoke.dispatcherContract}` : "失败",
     `${platform.v8Sdk.includeDir}; targetArchitecture=${platform.v8Sdk.targetArchitecture}; libs=${platform.v8Sdk.libs.join(",")}`,
     "|",
   ].join(" | ");

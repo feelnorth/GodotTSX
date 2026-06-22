@@ -64,15 +64,16 @@ function resolveBootstrapReportDir(rootDir, env) {
   return configured || path.join(rootDir, ".generated-checks", "native-runtime-backend-dependencies");
 }
 
-function resolvePuertsV8Backend(backendRoot, platform) {
+function resolvePuertsV8Backend(backendRoot, platform, targetArchitecture) {
   const resolvedRoot = path.resolve(backendRoot);
   const packageName = path.basename(resolvedRoot);
   const versionMatch = /^v8_(\d+\.\d+\.\d+\.\d+)$/i.exec(packageName);
+  const androidLibArch = platform === "windows" ? "" : resolvePuertsAndroidLibArch(targetArchitecture);
   return {
     includeDir: path.join(resolvedRoot, "Inc"),
     libDir: platform === "windows"
       ? path.join(resolvedRoot, "Lib", "Win64")
-      : path.join(resolvedRoot, "Lib", "Android", "arm64-v8a"),
+      : path.join(resolvedRoot, "Lib", "Android", androidLibArch),
     libs: "wee8",
     provenance: {
       provider: PUERTS_BACKEND_V8_PROVIDER,
@@ -82,6 +83,12 @@ function resolvePuertsV8Backend(backendRoot, platform) {
       temporaryThirdPartyBackend: true,
     },
   };
+}
+
+function resolvePuertsAndroidLibArch(targetArchitecture) {
+  const target = String(targetArchitecture || "").trim();
+  if (target === "x86_64" || target === "x64") return "x64";
+  throw new Error(`Android V8 Puerts backend 只支持 x86_64/x64 目标证据，实际 targetArchitecture=${JSON.stringify(targetArchitecture)}`);
 }
 
 function isPuertsV8BackendRootReady(backendRoot) {
@@ -94,7 +101,7 @@ function isPuertsV8BackendRootReady(backendRoot) {
       path.join(includeDir, "libplatform.h"),
     ]),
     path.join(backendRoot, "Lib", "Win64", "wee8.lib"),
-    path.join(backendRoot, "Lib", "Android", "arm64-v8a", "libwee8.a"),
+    path.join(backendRoot, "Lib", "Android", "x64", "libwee8.a"),
   ].every(filePath => filePath && fs.existsSync(filePath) && fs.statSync(filePath).isFile());
 }
 

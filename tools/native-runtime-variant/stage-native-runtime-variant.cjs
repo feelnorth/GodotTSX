@@ -31,6 +31,17 @@ function main() {
     fs.cpSync(project, resolvedOutputDir, { recursive: true });
     copyArtifact(contract.sourceArtifact, contract.activeArtifact);
     fs.copyFileSync(contract.sourceGdextension, contract.stagedGdextension);
+    ensureGdextensionRuntimeLibrary({
+      gdextensionPath: contract.stagedGdextension,
+      platform,
+      configuration,
+      arch,
+      artifactPath: contract.activeArtifact,
+      projectRoot: resolvedOutputDir,
+    });
+    if (platform === "android") {
+      updateAndroidExportArchitectures(resolvedOutputDir, arch);
+    }
     if (projectNeedsPuertsBasketballBundle(resolvedOutputDir)) {
       stagePuertsBasketballBundle({ root: path.resolve(__dirname, "..", ".."), outputDir: resolvedOutputDir });
     }
@@ -207,8 +218,20 @@ function findReusablePuertsBasketballResources(root) {
       "JSGameManager.js",
       "JSBallBehaviour.js",
       path.join("Base", "godot.js"),
-    ].every(relativePath => fs.existsSync(path.join(candidate, relativePath)));
+    ].every(relativePath => fs.existsSync(path.join(candidate, relativePath))) && isTypedPuertsBasketballResourceDir(candidate);
   }) || "";
+}
+
+function isTypedPuertsBasketballResourceDir(candidate) {
+  const baseGodotPath = path.join(candidate, "Base", "godot.js");
+  if (!fs.existsSync(baseGodotPath) || !fs.statSync(baseGodotPath).isFile()) {
+    return false;
+  }
+  const baseGodot = fs.readFileSync(baseGodotPath, "utf8");
+  return baseGodot.includes("typed.object.call")
+    && baseGodot.includes("typed.object.set")
+    && baseGodot.includes("typed.input.call")
+    && !baseGodot.includes("papi.object.");
 }
 
 function projectNeedsPuertsBasketballBundle(outputDir) {
@@ -231,6 +254,74 @@ function enableNativeTargetSmoke(outputDir) {
     source = source.replace(/^native_target_smoke=.*$/m, "native_target_smoke=true");
   }
   fs.writeFileSync(projectFile, source, "utf8");
+}
+
+function updateAndroidExportArchitectures(outputDir, arch) {
+  const exportPresetsPath = path.join(outputDir, "export_presets.cfg");
+  if (!fs.existsSync(exportPresetsPath) || !fs.statSync(exportPresetsPath).isFile()) {
+    return;
+  }
+  const enabled = {
+    "armeabi-v7a": false,
+    "arm64-v8a": arch === "arm64" || arch === "arm64-v8a",
+    x86: false,
+    x86_64: arch === "x86_64" || arch === "x64",
+  };
+  let source = fs.readFileSync(exportPresetsPath, "utf8");
+  for (const [name, value] of Object.entries(enabled)) {
+    const line = `architectures/${name}=${value ? "true" : "false"}`;
+    const pattern = new RegExp(`^architectures/${escapeRegExp(name)}=.*$`, "m");
+    source = pattern.test(source)
+      ? source.replace(pattern, line)
+      : `${source.replace(/\s*$/, "")}\n${line}\n`;
+  }
+  fs.writeFileSync(exportPresetsPath, source, "utf8");
+}
+
+function ensureGdextensionRuntimeLibrary({ gdextensionPath, platform, configuration, arch, artifactPath, projectRoot }) {
+  if (!fs.existsSync(gdextensionPath) || !fs.statSync(gdextensionPath).isFile()) {
+    return;
+  }
+  const libraryKey = gdextensionLibraryKey({ platform, configuration, arch });
+  const relativeArtifact = normalize(path.relative(projectRoot, artifactPath));
+  const libraryLine = `${libraryKey} = "res://${relativeArtifact}"`;
+  let source = fs.readFileSync(gdextensionPath, "utf8");
+  const keyPattern = new RegExp(`^${escapeRegExp(libraryKey)}\\s*=.*$`, "m");
+  if (keyPattern.test(source)) {
+    source = source.replace(keyPattern, libraryLine);
+  } else if (/^\[libraries\]\s*$/m.test(source)) {
+    source = source.replace(/^(\[libraries\]\s*)$/m, `$1\n${libraryLine}`);
+  } else {
+    source = `${source.replace(/\s*$/, "")}\n\n[libraries]\n${libraryLine}\n`;
+  }
+  fs.writeFileSync(gdextensionPath, source, "utf8");
+}
+
+function gdextensionLibraryKey({ platform, configuration, arch }) {
+  if (platform === "android") {
+    return `android.${configuration}.${androidGdextensionArch(arch)}`;
+  }
+  if (platform === "windows") {
+    return `windows.${configuration}.x86_64`;
+  }
+  if (platform === "ios" || platform === "macos") {
+    return `${platform}.${configuration}`;
+  }
+  return `${platform}.${configuration}.${arch}`;
+}
+
+function androidGdextensionArch(arch) {
+  if (arch === "arm64-v8a" || arch === "arm64" || arch === "aarch64") {
+    return "arm64";
+  }
+  if (arch === "x86_64" || arch === "x64") {
+    return "x86_64";
+  }
+  return arch;
+}
+
+function escapeRegExp(value) {
+  return String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 function defaultArch(platform) {

@@ -19,7 +19,7 @@
 - Godot 持有渲染、物理、输入、场景和资源生命周期；平台层只做宿主适配、资源装载、生命周期转发、日志诊断和发布包契约。
 - 微信、抖音走宿主 JS 引擎与 Godot WebGL direct，不允许小游戏侧接管游戏业务绘制或输入业务状态。
 - 编辑器、Windows、Android、iOS、macOS 走内嵌 JS 引擎；QuickJS-ng 是当前默认原生后端，V8 与 JavaScriptCore 只有在目标运行证据闭合后才能作为商业可选后端声明。
-- 原生与编辑器商业主路径为 `TS -> Native JS Runtime -> C++ Godot PAPI Dispatcher -> Godot`。
+- 原生与编辑器商业主路径为 `TS -> Native JS Runtime -> native-typed-binding -> Godot MethodBind/ptrcall`。
 - 最终验收通知只允许在 `validate:commercial-final-closure` 通过且最终报告显示 `finalFullPlatformCommercialClosed=true` 后发出。
 
 ## 执行顺序
@@ -33,10 +33,10 @@
 
 ## 架构口径
 
-当前微信、抖音、Godot 编辑器、Windows、Android 只属于当前商业基线。最终商业级闭合还需要 Apple 目标平台证据：
+当前微信、抖音、Godot 编辑器、Windows、Android 已属于本轮除 iOS/macOS 范围内的最终商业闭合范围。Apple 目标平台证据作为后续扩展继续闭合：
 
-- JavaScriptCore iOS/macOS 目标构建、启动日志、`dispatcherBackend=native-cpp`、TS dispatch smoke 和 PAPI dispatch smoke。
-- QuickJS-ng iOS/macOS 默认原生目标构建、启动日志、`dispatcherBackend=native-cpp`、TS dispatch smoke 和 PAPI dispatch smoke。
+- JavaScriptCore iOS/macOS 目标构建、启动日志、`dispatcherBackend=native-typed-binding`、TS dispatch smoke 和 typed binding smoke。
+- QuickJS-ng iOS/macOS 默认原生目标构建、启动日志、`dispatcherBackend=native-typed-binding`、TS dispatch smoke 和 typed binding smoke。
 - iOS 真实设备或受控 runner 的人工复核记录。
 - macOS 目标机或 runner 的人工复核记录。
 
@@ -66,10 +66,10 @@ npm.cmd run test:commercial-final-evidence-runbook
 
   - 2026-06-12 已在 Windows 工作区执行以上三组门禁；结果均通过。该结论只说明采集器、严格校验器和中文执行手册可复验，不代表 iOS/macOS 目标证据已经存在。
 
-- [x] 任务 2.1：补齐 Apple 目标证据的 PAPI dispatch smoke 门禁
-  - 新增共享合同 `tools/commercial-final-acceptance-report/papi-dispatch-smoke-contract.cjs`，固定日志行 `[jsbradge-papi-dispatch-smoke] ok=true dispatcherBackend=native-cpp op=papi.node.get target=BasketballController result=ok`。
-  - `native-jsc-target-evidence` 与 `native-target-platform-evidence` 的采集器、校验器、模板和报告必须同时写入并验证 `papiDispatchSmoke`。
-  - 中文目标文档、最终证据包清单和 runner 诊断必须明确 PAPI dispatch smoke 是最终商业证据，不得只用 `dispatcherBackend=native-cpp` 字段替代真实调用证明。
+- [x] 任务 2.1：补齐 Apple 目标证据的 typed binding smoke 门禁
+  - 新增共享合同 `tools/commercial-final-acceptance-report/typed-binding-smoke-contract.cjs`，固定 typed binding smoke 的目标对象、dispatcher contract、object store 与结果字段。
+  - `native-jsc-target-evidence` 与 `native-target-platform-evidence` 的采集器、校验器、模板和报告必须同时写入并验证 `typedBindingSmoke`。
+  - 中文目标文档、最终证据包清单和 runner 诊断必须明确 typed binding smoke 是最终商业证据，不得只用 `dispatcherBackend=native-typed-binding` 字段替代真实调用证明。
   - 本任务完成后必须运行：
 
 ```powershell
@@ -79,15 +79,16 @@ npm.cmd run test:final-commercial-goal
 npm.cmd run test:commercial-final-evidence-package-checklist
 ```
 
-- [x] 任务 2.2：补齐微信/抖音 Web/WASM PAPI smoke 后端证据
-  - `commercialManifest.godot.dispatcher.requiredSmoke` 必须固定为 `op=papi.node.get`、`target=BasketballController`、`dispatcherBackend=web-wasm-cpp`、`result=ok`。
-  - 微信包的 PAPI smoke 必须在启动时断言返回结果来自 `web-wasm-cpp`，并把后端写入 `root.__jsbradgePapiSmoke`。
-  - 抖音包的 PAPI 调用必须在返回后断言 `dispatcherBackend=web-wasm-cpp`，防止回退到 GDScript 对照实现或小游戏侧业务实现。
+- [x] 任务 2.2：补齐微信/抖音 Web/WASM typed ABI 后端证据
+  - `commercialManifest.godot.dispatcher.requiredSmoke` 必须固定为 typed method call，目标为 `BasketballController`，`dispatcherBackend=web-wasm-typed-abi`，结果为 `typed-abi-smoke-passed`。
+  - 微信包的 typed ABI smoke 必须在启动时断言返回结果来自 `web-wasm-typed-abi`，并写入 runtime-observed 证据。
+  - 抖音包的 typed ABI 调用必须在返回后断言 `dispatcherBackend=web-wasm-typed-abi`，防止回退到 GDScript 对照实现或小游戏侧业务实现。
   - 本任务完成后必须运行：
 
 ```powershell
 npm.cmd run test:minigame-commercial-manifest-contract
-npm.cmd run test:web-wasm-cpp-dispatcher
+npm.cmd run test:minigame-typed-abi
+npm.cmd run test:minigame-typed-abi-performance-report
 npm.cmd run test:commercial-high-performance-path-gates
 npm.cmd run test:wechat-minigame-package
 npm.cmd run test:douyin-minigame-package
@@ -104,11 +105,11 @@ npm.cmd run test:commercial-acceptance-boundary
 npm.cmd run test:commercial-source-chinese-readability
 ```
 
-- [ ] 任务 3：闭合 JavaScriptCore iOS/macOS 目标证据
+- [ ] 后续扩展 3：闭合 JavaScriptCore iOS/macOS 目标证据
   - 在 Apple 目标环境构建 JavaScriptCore 后端产物。
-  - 采集 iOS 与 macOS 启动日志，日志必须包含 `runtimeBackend=javascriptcore`、`runtimeKind=embedded-js`、`dispatcherBackend=native-cpp` 和 PAPI dispatch smoke。
+  - 采集 iOS 与 macOS 启动日志，日志必须包含 `runtimeBackend=javascriptcore`、`runtimeKind=embedded-js`、`dispatcherBackend=native-typed-binding` 和 typed binding smoke。
   - 采集 TS dispatch smoke，必须证明 `basketball-shoot` 进入 `BasketballController.onPointerPressed`。
-  - 采集 PAPI dispatch smoke，必须证明 `papi.node.get` 经由 `native-cpp` 访问 `BasketballController` 且 `result=ok`。
+  - 采集 typed binding smoke，必须证明 typed binding 经由 `native-typed-binding` 访问 `BasketballController` 且结果为通过。
   - 本任务完成后必须运行：
 
 ```powershell
@@ -118,11 +119,11 @@ npm.cmd run collect:native-jsc-target-evidence
 npm.cmd run validate:native-jsc-target-evidence-closed
 ```
 
-- [ ] 任务 4：闭合 iOS/macOS 默认原生目标证据
+- [ ] 后续扩展 4：闭合 iOS/macOS 默认原生目标证据
   - 在 Apple 目标环境构建默认 QuickJS-ng 原生 runtime 产物。
-  - 采集 iOS 与 macOS 启动日志，日志必须包含 `runtimeBackend=quickjs-ng`、`runtimeKind=embedded-js`、`dispatcherBackend=native-cpp` 和 PAPI dispatch smoke。
+  - 采集 iOS 与 macOS 启动日志，日志必须包含 `runtimeBackend=quickjs-ng`、`runtimeKind=embedded-js`、`dispatcherBackend=native-typed-binding` 和 typed binding smoke。
   - 采集 TS dispatch smoke，必须证明 `basketball-shoot` 进入 `BasketballController.onPointerPressed`。
-  - 采集 PAPI dispatch smoke，必须证明 `papi.node.get` 经由 `native-cpp` 访问 `BasketballController` 且 `result=ok`。
+  - 采集 typed binding smoke，必须证明 typed binding 经由 `native-typed-binding` 访问 `BasketballController` 且结果为通过。
   - 本任务完成后必须运行：
 
 ```powershell

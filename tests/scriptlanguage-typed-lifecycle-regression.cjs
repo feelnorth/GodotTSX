@@ -21,6 +21,10 @@ assert.match(impl, /INPUT/);
 assert.doesNotMatch(impl, /dispatch_behaviour_event/);
 assert.match(runtimeHeader, /call_typed_lifecycle/);
 assert.match(runtimeImpl, /__jsbradgeNativeDispatchTypedLifecycle/);
+assert.match(runtimeImpl, /record\["nodePath"\]\s*=\s*String\(payload\.get\("nodePath"/);
+assert.match(runtimeImpl, /const legacyArgs =/);
+assert.match(runtimeImpl, /legacyMethod === 'start'/);
+assert.match(runtimeImpl, /instance\[selected\]\.apply\(instance,\s*selected === method \? args : legacyArgs\)/);
 assert.match(behaviour, /dispatchTypedLifecycle/);
 assert.doesNotMatch(behaviour, /papi\.object\.call/);
 

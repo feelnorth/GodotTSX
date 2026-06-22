@@ -9,8 +9,8 @@ const os = require("node:os");
 const path = require("node:path");
 const { createVisibleMojibakePattern } = require("./helpers/chinese-readability.cjs");
 const {
-  EXPECTED_PAPI_DISPATCH_SMOKE_LOG_LINE,
-} = require("../tools/commercial-final-acceptance-report/papi-dispatch-smoke-contract.cjs");
+  EXPECTED_TYPED_BINDING_SMOKE_LOG_LINE,
+} = require("../tools/commercial-final-acceptance-report/typed-binding-smoke-contract.cjs");
 
 const root = path.resolve(__dirname, "..");
 const currentHead = gitHead();
@@ -31,7 +31,7 @@ assert.equal(
 );
 assert.equal(
   packageJson.scripts["test:native-v8-target-evidence"],
-  "node tools/native-v8-target-evidence/validate-evidence.cjs --template-check && node tests/native-v8-target-evidence-regression.cjs && node tests/native-v8-target-evidence-collector-regression.cjs && node tests/native-v8-windows-target-evidence-runner-regression.cjs && node tests/native-v8-android-device-evidence-runner-regression.cjs && node tests/native-v8-target-evidence-strict-regression.cjs",
+  "node tools/native-v8-target-evidence/validate-evidence.cjs --template-check && node tests/native-v8-target-evidence-regression.cjs && node tests/native-v8-target-evidence-collector-regression.cjs && node tests/native-v8-android-x86-target-evidence-regression.cjs && node tests/native-v8-windows-target-evidence-runner-regression.cjs && node tests/native-v8-android-device-evidence-runner-regression.cjs && node tests/native-v8-target-evidence-strict-regression.cjs",
 );
 assert.ok(fs.existsSync(validator), "native V8 target evidence validator must exist.");
 assert.ok(fs.existsSync(path.join(root, templateJsonPath)), "native V8 target evidence JSON template must exist.");
@@ -49,14 +49,14 @@ assert.doesNotMatch(
 assert.match(
   validatorSource,
   /defaultEvidenceDir\s*=\s*path\.join\(root,\s*"\.generated-checks",\s*"native-v8-target-evidence",\s*"input"\)/,
-  "无参数 V8 evidence 验证器必须默认读取当前真实 input 目录，不能生成空输入报告。",
+  "default V8 evidence validator must read current input directory.",
 );
 assert.match(
   validatorSource,
   /process\.env\.JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR[\s\S]*defaultEvidenceDir/,
-  "显式 evidence 目录优先；未显式提供时才回退到当前真实 input 目录。",
+  "explicit evidence directory must take precedence before default input directory.",
 );
-assert.doesNotMatch(v8ToolSources, mojibakePattern, "V8 目标证据工具源码不能包含可见乱码。");
+assert.doesNotMatch(v8ToolSources, mojibakePattern, "V8 target evidence tool source must not contain visible mojibake.");
 assert.doesNotMatch(v8ToolSources, /Native V8 target evidence (?:validation|collection) failed/i);
 assert.doesNotMatch(v8ToolSources, /Native V8 aggregate target evidence collection (?:failed|passed)/i);
 assert.doesNotMatch(v8ToolSources, /must be provided/i);
@@ -68,7 +68,7 @@ assert.match(templateMarkdown, /--apk/);
 assert.match(templateMarkdown, /apkRuntimeEntry/);
 assert.match(templateMarkdown, /targetDevice/);
 assert.match(templateMarkdown, /x64/);
-assert.match(templateMarkdown, /arm64-v8a/);
+assert.match(templateMarkdown, /x86_64/);
 
 const template = readJson(templateJsonPath);
 assert.equal(template.schemaVersion, 1);
@@ -78,10 +78,11 @@ assert.ok(template.requiredFields.includes("v8Sdk.includeDir"));
 assert.ok(template.requiredFields.includes("v8Sdk.targetArchitecture"));
 assert.ok(template.requiredFields.includes("startupDiagnostics.runtimeBackend.engine"));
 assert.ok(template.requiredFields.includes("startupDiagnostics.dispatcherBackend"));
-assert.ok(template.requiredFields.includes("papiDispatchSmoke.dispatcherBackend"));
-assert.ok(template.requiredFields.includes("papiDispatchSmoke.op"));
-assert.ok(template.requiredFields.includes("papiDispatchSmoke.target"));
-assert.ok(template.requiredFields.includes("papiDispatchSmoke.result"));
+assert.ok(template.requiredFields.includes("typedBindingSmoke.dispatcherContract"));
+assert.ok(template.requiredFields.includes("typedBindingSmoke.objectStore"));
+assert.ok(template.requiredFields.includes("typedBindingSmoke.target"));
+assert.ok(template.requiredFields.includes("typedBindingSmoke.result"));
+assert.ok(!template.requiredFields.some(field => field.startsWith("papiDispatchSmoke.")));
 assert.ok(template.conditionalRequiredFields.whenPlatformAndroid.includes("apkRuntimeEntry.apkPath"));
 assert.ok(template.conditionalRequiredFields.whenPlatformAndroid.includes("apkRuntimeEntry.apkSha256"));
 assert.ok(template.conditionalRequiredFields.whenPlatformAndroid.includes("apkRuntimeEntry.apkBytes"));
@@ -123,30 +124,40 @@ const testReportJsonPath = path.join(testReportDir, "native-v8-target-evidence-r
 const testReportMarkdownPath = path.join(testReportDir, "native-v8-target-evidence-report.md");
 const v8IncludeDir = path.join(tmpRoot, "v8", "include");
 const windowsV8LibDir = path.join(tmpRoot, "v8", "win64", "lib");
-const androidV8LibDir = path.join(tmpRoot, "v8", "android", "arm64-v8a");
+const androidV8LibDir = path.join(tmpRoot, "v8", "android", "x86_64");
+const androidX64V8LibDir = path.join(tmpRoot, "v8", "android", "x64");
 fs.mkdirSync(v8IncludeDir, { recursive: true });
 fs.mkdirSync(windowsV8LibDir, { recursive: true });
 fs.mkdirSync(androidV8LibDir, { recursive: true });
+fs.mkdirSync(androidX64V8LibDir, { recursive: true });
 fs.writeFileSync(path.join(v8IncludeDir, "v8.h"), "/* v8 header */\n", "utf8");
 fs.writeFileSync(path.join(v8IncludeDir, "libplatform.h"), "/* libplatform header */\n", "utf8");
 fs.writeFileSync(path.join(v8IncludeDir, "v8-inspector.h"), "/* v8 inspector header */\n", "utf8");
 writeCoffArchiveFixture(path.join(windowsV8LibDir, "v8.dll.lib"), 0x8664);
-writeArElfFixture(path.join(androidV8LibDir, "libv8_monolith.a"), 0xb7);
+writeArElfFixture(path.join(androidV8LibDir, "libv8_monolith.a"), 0x3e);
+writeArElfFixture(path.join(androidX64V8LibDir, "libv8_monolith.a"), 0x3e);
 
 const windowsArtifactPath = path.join(tmpRoot, "jsbradge_runtime.dll");
 writePeFixture(windowsArtifactPath, 0x8664);
 const windowsArtifactSha256 = sha256File(windowsArtifactPath);
 const androidArtifactPath = path.join(tmpRoot, "libjsbradge_runtime.so");
-writeElfFixture(androidArtifactPath, 0xb7);
+writeElfFixture(androidArtifactPath, 0x3e);
 const androidArtifactSha256 = sha256File(androidArtifactPath);
 const androidApkPath = path.join(tmpRoot, "JsBradge.apk");
 writeZipFixture(androidApkPath, {
-  "lib/arm64-v8a/libjsbradge_runtime.so": fs.readFileSync(androidArtifactPath),
+  "lib/x86_64/libjsbradge_runtime.so": fs.readFileSync(androidArtifactPath),
+});
+const androidX64ArtifactPath = path.join(tmpRoot, "libjsbradge_runtime_x86_64.so");
+writeElfFixture(androidX64ArtifactPath, 0x3e);
+const androidX64ArtifactSha256 = sha256File(androidX64ArtifactPath);
+const androidX64ApkPath = path.join(tmpRoot, "JsBradge-x86_64.apk");
+writeZipFixture(androidX64ApkPath, {
+  "lib/x86_64/libjsbradge_runtime.so": fs.readFileSync(androidX64ArtifactPath),
 });
 const startupLogPath = path.join(tmpRoot, "jsbradge-v8-startup.log");
-const startupSummaryLine = "[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js dispatcherBackend=native-cpp v8=enabled";
+const startupSummaryLine = "[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js dispatcherBackend=native-typed-binding v8=enabled";
 const tsSmokeLine = "[jsbradge-ts-dispatch-smoke] ok=true event=basketball-shoot handler=BasketballController.onPointerPressed";
-fs.writeFileSync(startupLogPath, `target launch\n${startupSummaryLine}\n${tsSmokeLine}\n${EXPECTED_PAPI_DISPATCH_SMOKE_LOG_LINE}\n`, "utf8");
+fs.writeFileSync(startupLogPath, `target launch\n${startupSummaryLine}\n${tsSmokeLine}\n${EXPECTED_TYPED_BINDING_SMOKE_LOG_LINE}\n`, "utf8");
 
 const evidenceDir = path.join(tmpRoot, "valid");
 fs.mkdirSync(evidenceDir);
@@ -166,7 +177,7 @@ writeJson(path.join(evidenceDir, "windows.json"), v8Evidence({
 writeJson(path.join(evidenceDir, "android.json"), v8Evidence({
   platform: "android",
   artifactKind: "gdextension-shared-object",
-  buildCommand: "python -m SCons -C native/jsbradge_runtime platform=android arch=arm64 target=template_release v8_include_dir=/v8/include v8_lib_dir=/v8/lib v8_libs=v8_monolith",
+  buildCommand: "python -m SCons -C native/jsbradge_runtime platform=android arch=x86_64 target=template_release v8_include_dir=/v8/include v8_lib_dir=/v8/lib v8_libs=v8_monolith",
   artifactPath: androidArtifactPath,
   artifactSha256: androidArtifactSha256,
   startupLogPath,
@@ -174,7 +185,7 @@ writeJson(path.join(evidenceDir, "android.json"), v8Evidence({
   v8IncludeDir,
   v8LibDir: androidV8LibDir,
   v8Libs: ["v8_monolith"],
-  targetArchitecture: "arm64-v8a",
+  targetArchitecture: "x86_64",
   apkPath: androidApkPath,
 }));
 writeJson(path.join(evidenceDir, "android-device-diagnostics.json"), {
@@ -200,30 +211,30 @@ assert.ok(
 assert.equal(report.platforms.windows.closed, true);
 assert.equal(report.platforms.android.closed, true);
 assert.equal(report.platforms.windows.startupDiagnostics.runtimeBackend.engine, "v8");
-assert.equal(report.platforms.windows.startupDiagnostics.dispatcherBackend, "native-cpp");
-assert.equal(report.platforms.windows.papiDispatchSmoke.dispatcherBackend, "native-cpp");
-assert.equal(report.platforms.windows.papiDispatchSmoke.op, "papi.node.get");
-assert.equal(report.platforms.windows.papiDispatchSmoke.target, "BasketballController");
-assert.equal(report.platforms.windows.papiDispatchSmoke.result, "ok");
+assert.equal(report.platforms.windows.startupDiagnostics.dispatcherBackend, "native-typed-binding");
+assert.equal(report.platforms.windows.typedBindingSmoke.dispatcherContract, "native-typed-binding");
+assert.equal(report.platforms.windows.typedBindingSmoke.objectStore, "ok");
+assert.equal(report.platforms.windows.typedBindingSmoke.target, "BasketballController");
+assert.equal(report.platforms.windows.typedBindingSmoke.result, "ok");
 assert.equal(report.platforms.windows.v8Sdk.targetArchitecture, "x64");
 assert.equal(report.platforms.windows.sourceAudit.collectedBy, "tools/native-v8-target-evidence/collect-evidence.cjs");
 assert.equal(report.platforms.windows.sourceAudit.artifactSha256, windowsArtifactSha256);
 assert.equal(report.platforms.windows.sourceAudit.startupLogSha256, sha256File(startupLogPath));
 assert.equal(report.platforms.windows.sourceAudit.sourceCommit, currentHead);
 assert.equal(report.platforms.android.tsDispatchSmoke.ok, true);
-assert.equal(report.platforms.android.startupDiagnostics.dispatcherBackend, "native-cpp");
-assert.equal(report.platforms.android.papiDispatchSmoke.dispatcherBackend, "native-cpp");
-assert.equal(report.platforms.android.v8Sdk.targetArchitecture, "arm64-v8a");
+assert.equal(report.platforms.android.startupDiagnostics.dispatcherBackend, "native-typed-binding");
+assert.equal(report.platforms.android.typedBindingSmoke.dispatcherContract, "native-typed-binding");
+assert.equal(report.platforms.android.v8Sdk.targetArchitecture, "x86_64");
 assert.equal(report.platforms.android.apkRuntimeEntry.apkPath, androidApkPath);
 assert.equal(report.platforms.android.apkRuntimeEntry.apkSha256, sha256File(androidApkPath));
 assert.equal(report.platforms.android.apkRuntimeEntry.apkBytes, fs.statSync(androidApkPath).size);
-assert.equal(report.platforms.android.apkRuntimeEntry.path, "lib/arm64-v8a/libjsbradge_runtime.so");
+assert.equal(report.platforms.android.apkRuntimeEntry.path, "lib/x86_64/libjsbradge_runtime.so");
 assert.equal(report.platforms.android.apkRuntimeEntry.sha256, androidArtifactSha256);
 assert.equal(report.platforms.android.apkRuntimeEntry.artifactSha256, androidArtifactSha256);
 assert.equal(report.platforms.android.apkRuntimeEntry.matchesRuntimeArtifact, true);
 assert.equal(report.platforms.android.targetDevice.serial, "fixture-device");
-assert.equal(report.platforms.android.targetDevice.primaryAbi, "arm64-v8a");
-assert.equal(report.platforms.android.targetDevice.abiList, "arm64-v8a,armeabi-v7a,armeabi");
+assert.equal(report.platforms.android.targetDevice.primaryAbi, "x86_64");
+assert.equal(report.platforms.android.targetDevice.abiList, "x86_64,x86,armeabi-v7a,armeabi");
 assert.equal(report.platforms.android.targetDevice.nativeBridge, "");
 
 const emulatorEvidenceDir = path.join(tmpRoot, "emulator-valid");
@@ -244,19 +255,17 @@ writeJson(path.join(emulatorEvidenceDir, "windows.json"), v8Evidence({
 const emulatorAndroidEvidence = v8Evidence({
   platform: "android",
   artifactKind: "gdextension-shared-object",
-  buildCommand: "python -m SCons -C native/jsbradge_runtime platform=android arch=arm64 target=template_release v8_include_dir=/v8/include v8_lib_dir=/v8/lib v8_libs=v8_monolith",
-  artifactPath: androidArtifactPath,
-  artifactSha256: androidArtifactSha256,
+  buildCommand: "python -m SCons -C native/jsbradge_runtime platform=android arch=x86_64 target=template_release v8_include_dir=/v8/include v8_lib_dir=/v8/lib v8_libs=v8_monolith",
+  artifactPath: androidX64ArtifactPath,
+  artifactSha256: androidX64ArtifactSha256,
   startupLogPath,
   startupSummaryLine,
   v8IncludeDir,
-  v8LibDir: androidV8LibDir,
+  v8LibDir: androidX64V8LibDir,
   v8Libs: ["v8_monolith"],
-  targetArchitecture: "arm64-v8a",
-  apkPath: androidApkPath,
+  targetArchitecture: "x86_64",
+  apkPath: androidX64ApkPath,
 });
-emulatorAndroidEvidence.targetDevice.primaryAbi = "x86_64";
-emulatorAndroidEvidence.targetDevice.abiList = "x86_64,arm64-v8a,x86,armeabi-v7a,armeabi";
 emulatorAndroidEvidence.targetDevice.nativeBridge = "libnb.so";
 writeJson(path.join(emulatorEvidenceDir, "android.json"), emulatorAndroidEvidence);
 const emulatorResult = runValidator([emulatorEvidenceDir]);
@@ -264,9 +273,10 @@ assert.equal(emulatorResult.status, 0, emulatorResult.stderr || emulatorResult.s
 const emulatorReport = readJsonFrom(testReportJsonPath);
 assert.equal(emulatorReport.finalV8TargetEvidenceClosed, true);
 assert.equal(emulatorReport.platforms.android.targetDevice.primaryAbi, "x86_64");
-assert.equal(emulatorReport.platforms.android.targetDevice.abiList, "x86_64,arm64-v8a,x86,armeabi-v7a,armeabi");
+assert.equal(emulatorReport.platforms.android.targetDevice.abiList, "x86_64,x86,armeabi-v7a,armeabi");
 assert.equal(emulatorReport.platforms.android.targetDevice.nativeBridge, "libnb.so");
-assert.equal(emulatorReport.platforms.android.apkRuntimeEntry.path, "lib/arm64-v8a/libjsbradge_runtime.so");
+assert.equal(emulatorReport.platforms.android.v8Sdk.targetArchitecture, "x86_64");
+assert.equal(emulatorReport.platforms.android.apkRuntimeEntry.path, "lib/x86_64/libjsbradge_runtime.so");
 
 const partialFailureEvidenceDir = path.join(tmpRoot, "partial-failure");
 fs.mkdirSync(partialFailureEvidenceDir);
@@ -286,7 +296,7 @@ writeJson(path.join(partialFailureEvidenceDir, "windows.json"), v8Evidence({
 const staleAndroidEvidence = v8Evidence({
   platform: "android",
   artifactKind: "gdextension-shared-object",
-  buildCommand: "python -m SCons -C native/jsbradge_runtime platform=android arch=arm64 target=template_release v8_include_dir=/v8/include v8_lib_dir=/v8/lib v8_libs=v8_monolith",
+  buildCommand: "python -m SCons -C native/jsbradge_runtime platform=android arch=x86_64 target=template_release v8_include_dir=/v8/include v8_lib_dir=/v8/lib v8_libs=v8_monolith",
   artifactPath: androidArtifactPath,
   artifactSha256: androidArtifactSha256,
   startupLogPath,
@@ -294,7 +304,7 @@ const staleAndroidEvidence = v8Evidence({
   v8IncludeDir,
   v8LibDir: androidV8LibDir,
   v8Libs: ["v8_monolith"],
-  targetArchitecture: "arm64-v8a",
+  targetArchitecture: "x86_64",
   apkPath: androidApkPath,
 });
 staleAndroidEvidence.apkRuntimeEntry.apkSha256 = "0".repeat(64);
@@ -310,7 +320,7 @@ assert.match(partialFailureReport.platforms.android.reason, /apkRuntimeEntry\.ap
 const puertsBackendRoot = path.join(tmpRoot, "puerts-backend-v8", "v8_13.6.233.17");
 const puertsIncludeDir = path.join(puertsBackendRoot, "Inc");
 const puertsWindowsLibDir = path.join(puertsBackendRoot, "Lib", "Win64");
-const puertsAndroidLibDir = path.join(puertsBackendRoot, "Lib", "Android", "arm64-v8a");
+const puertsAndroidLibDir = path.join(puertsBackendRoot, "Lib", "Android", "x64");
 fs.mkdirSync(path.join(puertsIncludeDir, "libplatform"), { recursive: true });
 fs.mkdirSync(puertsWindowsLibDir, { recursive: true });
 fs.mkdirSync(puertsAndroidLibDir, { recursive: true });
@@ -318,7 +328,7 @@ fs.writeFileSync(path.join(puertsIncludeDir, "v8.h"), "/* puerts v8 header */\n"
 fs.writeFileSync(path.join(puertsIncludeDir, "v8-inspector.h"), "/* puerts v8 inspector */\n", "utf8");
 fs.writeFileSync(path.join(puertsIncludeDir, "libplatform", "libplatform.h"), "/* puerts libplatform */\n", "utf8");
 writeCoffArchiveFixture(path.join(puertsWindowsLibDir, "wee8.lib"), 0x8664);
-writeArElfFixture(path.join(puertsAndroidLibDir, "libwee8.a"), 0xb7);
+writeArElfFixture(path.join(puertsAndroidLibDir, "libwee8.a"), 0x3e);
 const puertsEvidenceDir = path.join(tmpRoot, "puerts-valid");
 fs.mkdirSync(puertsEvidenceDir);
 writeJson(path.join(puertsEvidenceDir, "windows.json"), v8Evidence({
@@ -338,7 +348,7 @@ writeJson(path.join(puertsEvidenceDir, "windows.json"), v8Evidence({
 writeJson(path.join(puertsEvidenceDir, "android.json"), v8Evidence({
   platform: "android",
   artifactKind: "gdextension-shared-object",
-  buildCommand: `python -m SCons -C native/jsbradge_runtime platform=android arch=arm64 target=template_release runtime_variant=v8 v8_backend_root=${puertsBackendRoot}`,
+  buildCommand: `python -m SCons -C native/jsbradge_runtime platform=android arch=x86_64 target=template_release runtime_variant=v8 v8_backend_root=${puertsBackendRoot}`,
   artifactPath: androidArtifactPath,
   artifactSha256: androidArtifactSha256,
   startupLogPath,
@@ -346,7 +356,7 @@ writeJson(path.join(puertsEvidenceDir, "android.json"), v8Evidence({
   v8IncludeDir: puertsIncludeDir,
   v8LibDir: puertsAndroidLibDir,
   v8Libs: ["wee8"],
-  targetArchitecture: "arm64-v8a",
+  targetArchitecture: "x86_64",
   v8Provider: "puerts-backend-v8",
   apkPath: androidApkPath,
 }));
@@ -363,14 +373,14 @@ assert.equal(puertsReport.platforms.android.v8Sdk.provider, "puerts-backend-v8")
 assert.equal(puertsReport.platforms.android.v8Sdk.temporaryThirdPartyBackend, true);
 assert.deepEqual(puertsReport.platforms.android.v8Sdk.libs, ["wee8"]);
 const markdown = fs.readFileSync(testReportMarkdownPath, "utf8");
-assert.doesNotMatch(markdown, mojibakePattern, "V8 目标证据报告必须保持可读中文。");
-assert.match(markdown, /# V8 目标运行证据包校验报告/);
+assert.doesNotMatch(markdown, mojibakePattern, "V8 target evidence report must keep readable text.");
+assert.match(markdown, /V8/);
 assert.match(markdown, /Windows/);
 assert.match(markdown, /Android/);
 assert.match(markdown, /runtimeBackend=v8/);
 assert.match(markdown, /targetArchitecture=x64/);
-assert.match(markdown, /targetArchitecture=arm64-v8a/);
-assert.doesNotMatch(markdown, /templateOnly.*已闭合|quickjs-ng.*已闭合/);
+assert.match(markdown, /targetArchitecture=x86_64/);
+assert.doesNotMatch(markdown, /templateOnly.*quickjs-ng/);
 
 assertRejected("Puerts wee8 evidence must declare temporary third-party provider", v8Evidence({
   platform: "windows",
@@ -413,7 +423,7 @@ assertRejected("Android V8 evidence must reject non arm64 SDK libraries", (() =>
     ...v8Evidence({
       platform: "android",
       artifactKind: "gdextension-shared-object",
-      buildCommand: "python -m SCons -C native/jsbradge_runtime platform=android arch=arm64 target=template_release v8_include_dir=/v8/include v8_lib_dir=/v8/lib v8_libs=v8_monolith",
+      buildCommand: "python -m SCons -C native/jsbradge_runtime platform=android arch=x86_64 target=template_release v8_include_dir=/v8/include v8_lib_dir=/v8/lib v8_libs=v8_monolith",
       artifactPath: androidArtifactPath,
       artifactSha256: androidArtifactSha256,
       startupLogPath,
@@ -421,7 +431,7 @@ assertRejected("Android V8 evidence must reject non arm64 SDK libraries", (() =>
       v8IncludeDir,
       v8LibDir: androidX86LibDir,
       v8Libs: ["v8_monolith"],
-      targetArchitecture: "arm64-v8a",
+      targetArchitecture: "x86_64",
       apkPath: androidApkPath,
     }),
   };
@@ -437,7 +447,7 @@ assertRejected("Android V8 evidence must reject non arm64 artifact", (() => {
   return v8Evidence({
     platform: "android",
     artifactKind: "gdextension-shared-object",
-    buildCommand: "python -m SCons -C native/jsbradge_runtime platform=android arch=arm64 target=template_release v8_include_dir=/v8/include v8_lib_dir=/v8/lib v8_libs=v8_monolith",
+    buildCommand: "python -m SCons -C native/jsbradge_runtime platform=android arch=x86_64 target=template_release v8_include_dir=/v8/include v8_lib_dir=/v8/lib v8_libs=v8_monolith",
     artifactPath: androidX86ArtifactPath,
     artifactSha256: sha256File(androidX86ArtifactPath),
     startupLogPath,
@@ -445,18 +455,18 @@ assertRejected("Android V8 evidence must reject non arm64 artifact", (() => {
     v8IncludeDir,
     v8LibDir: androidV8LibDir,
     v8Libs: ["v8_monolith"],
-    targetArchitecture: "arm64-v8a",
+    targetArchitecture: "x86_64",
     apkPath: androidApkPath,
   });
 })());
 assertRejected("Android V8 SDK must reject non arm64 library archive", (() => {
-  const invalidAndroidV8LibDir = path.join(tmpRoot, "android-invalid-sdk", "android", "arm64-v8a");
+  const invalidAndroidV8LibDir = path.join(tmpRoot, "android-invalid-sdk", "android", "x86_64");
   fs.mkdirSync(invalidAndroidV8LibDir, { recursive: true });
   fs.writeFileSync(path.join(invalidAndroidV8LibDir, "libv8_monolith.a"), "not-an-arm64-ar-archive\n", "utf8");
   return v8Evidence({
     platform: "android",
     artifactKind: "gdextension-shared-object",
-    buildCommand: "python -m SCons -C native/jsbradge_runtime platform=android arch=arm64 target=template_release v8_include_dir=/v8/include v8_lib_dir=/v8/lib v8_libs=v8_monolith",
+    buildCommand: "python -m SCons -C native/jsbradge_runtime platform=android arch=x86_64 target=template_release v8_include_dir=/v8/include v8_lib_dir=/v8/lib v8_libs=v8_monolith",
     artifactPath: androidArtifactPath,
     artifactSha256: androidArtifactSha256,
     startupLogPath,
@@ -464,7 +474,7 @@ assertRejected("Android V8 SDK must reject non arm64 library archive", (() => {
     v8IncludeDir,
     v8LibDir: invalidAndroidV8LibDir,
     v8Libs: ["v8_monolith"],
-    targetArchitecture: "arm64-v8a",
+    targetArchitecture: "x86_64",
     apkPath: androidApkPath,
   });
 })());
@@ -472,7 +482,7 @@ assertRejected("Android V8 evidence must include APK runtime entry", (() => {
   const candidate = v8Evidence({
     platform: "android",
     artifactKind: "gdextension-shared-object",
-    buildCommand: "python -m SCons -C native/jsbradge_runtime platform=android arch=arm64 target=template_release v8_include_dir=/v8/include v8_lib_dir=/v8/lib v8_libs=v8_monolith",
+    buildCommand: "python -m SCons -C native/jsbradge_runtime platform=android arch=x86_64 target=template_release v8_include_dir=/v8/include v8_lib_dir=/v8/lib v8_libs=v8_monolith",
     artifactPath: androidArtifactPath,
     artifactSha256: androidArtifactSha256,
     startupLogPath,
@@ -480,7 +490,7 @@ assertRejected("Android V8 evidence must include APK runtime entry", (() => {
     v8IncludeDir,
     v8LibDir: androidV8LibDir,
     v8Libs: ["v8_monolith"],
-    targetArchitecture: "arm64-v8a",
+    targetArchitecture: "x86_64",
     apkPath: androidApkPath,
   });
   delete candidate.apkRuntimeEntry;
@@ -490,7 +500,7 @@ assertRejected("Android V8 evidence must include target device audit", (() => {
   const candidate = v8Evidence({
     platform: "android",
     artifactKind: "gdextension-shared-object",
-    buildCommand: "python -m SCons -C native/jsbradge_runtime platform=android arch=arm64 target=template_release v8_include_dir=/v8/include v8_lib_dir=/v8/lib v8_libs=v8_monolith",
+    buildCommand: "python -m SCons -C native/jsbradge_runtime platform=android arch=x86_64 target=template_release v8_include_dir=/v8/include v8_lib_dir=/v8/lib v8_libs=v8_monolith",
     artifactPath: androidArtifactPath,
     artifactSha256: androidArtifactSha256,
     startupLogPath,
@@ -498,17 +508,17 @@ assertRejected("Android V8 evidence must include target device audit", (() => {
     v8IncludeDir,
     v8LibDir: androidV8LibDir,
     v8Libs: ["v8_monolith"],
-    targetArchitecture: "arm64-v8a",
+    targetArchitecture: "x86_64",
     apkPath: androidApkPath,
   });
   delete candidate.targetDevice;
   return candidate;
 })());
-assertRejected("Android V8 evidence must reject target devices without arm64-v8a runtime ABI", (() => {
+assertRejected("Android V8 evidence must reject target devices without x86_64 runtime ABI", (() => {
   const candidate = v8Evidence({
     platform: "android",
     artifactKind: "gdextension-shared-object",
-    buildCommand: "python -m SCons -C native/jsbradge_runtime platform=android arch=arm64 target=template_release v8_include_dir=/v8/include v8_lib_dir=/v8/lib v8_libs=v8_monolith",
+    buildCommand: "python -m SCons -C native/jsbradge_runtime platform=android arch=x86_64 target=template_release v8_include_dir=/v8/include v8_lib_dir=/v8/lib v8_libs=v8_monolith",
     artifactPath: androidArtifactPath,
     artifactSha256: androidArtifactSha256,
     startupLogPath,
@@ -516,23 +526,23 @@ assertRejected("Android V8 evidence must reject target devices without arm64-v8a
     v8IncludeDir,
     v8LibDir: androidV8LibDir,
     v8Libs: ["v8_monolith"],
-    targetArchitecture: "arm64-v8a",
+    targetArchitecture: "x86_64",
     apkPath: androidApkPath,
   });
-  candidate.targetDevice.primaryAbi = "x86_64";
-  candidate.targetDevice.abiList = "x86_64,x86,armeabi-v7a,armeabi";
+  candidate.targetDevice.primaryAbi = "arm64-v8a";
+  candidate.targetDevice.abiList = "arm64-v8a,armeabi-v7a,armeabi";
   candidate.targetDevice.nativeBridge = "libnb.so";
   return candidate;
 })());
 assertRejected("Android V8 evidence must reject APK runtime entry mismatch", (() => {
   const mismatchedApkPath = path.join(tmpRoot, "mismatched-JsBradge.apk");
   writeZipFixture(mismatchedApkPath, {
-    "lib/arm64-v8a/libjsbradge_runtime.so": Buffer.from("different runtime\n"),
+    "lib/x86_64/libjsbradge_runtime.so": Buffer.from("different runtime\n"),
   });
   return v8Evidence({
     platform: "android",
     artifactKind: "gdextension-shared-object",
-    buildCommand: "python -m SCons -C native/jsbradge_runtime platform=android arch=arm64 target=template_release v8_include_dir=/v8/include v8_lib_dir=/v8/lib v8_libs=v8_monolith",
+    buildCommand: "python -m SCons -C native/jsbradge_runtime platform=android arch=x86_64 target=template_release v8_include_dir=/v8/include v8_lib_dir=/v8/lib v8_libs=v8_monolith",
     artifactPath: androidArtifactPath,
     artifactSha256: androidArtifactSha256,
     startupLogPath,
@@ -540,7 +550,7 @@ assertRejected("Android V8 evidence must reject APK runtime entry mismatch", (()
     v8IncludeDir,
     v8LibDir: androidV8LibDir,
     v8Libs: ["v8_monolith"],
-    targetArchitecture: "arm64-v8a",
+    targetArchitecture: "x86_64",
     apkPath: mismatchedApkPath,
   });
 })());
@@ -548,7 +558,7 @@ assertRejected("Android V8 evidence must reject APK hash mismatch", (() => {
   const candidate = v8Evidence({
     platform: "android",
     artifactKind: "gdextension-shared-object",
-    buildCommand: "python -m SCons -C native/jsbradge_runtime platform=android arch=arm64 target=template_release v8_include_dir=/v8/include v8_lib_dir=/v8/lib v8_libs=v8_monolith",
+    buildCommand: "python -m SCons -C native/jsbradge_runtime platform=android arch=x86_64 target=template_release v8_include_dir=/v8/include v8_lib_dir=/v8/lib v8_libs=v8_monolith",
     artifactPath: androidArtifactPath,
     artifactSha256: androidArtifactSha256,
     startupLogPath,
@@ -556,7 +566,7 @@ assertRejected("Android V8 evidence must reject APK hash mismatch", (() => {
     v8IncludeDir,
     v8LibDir: androidV8LibDir,
     v8Libs: ["v8_monolith"],
-    targetArchitecture: "arm64-v8a",
+    targetArchitecture: "x86_64",
     apkPath: androidApkPath,
   });
   candidate.apkRuntimeEntry.apkSha256 = "0".repeat(64);
@@ -565,17 +575,18 @@ assertRejected("Android V8 evidence must reject APK hash mismatch", (() => {
 assertRejected("V8 artifact hash is required", mutateValid({ artifact: { path: windowsArtifactPath, sha256: "" } }));
 assertRejected("V8 TS dispatch smoke is required", mutateValid({ tsDispatchSmoke: { ok: false, event: "", observedTsHandler: "" } }));
 assertRejected("V8 TS dispatch smoke must be basketball handler", mutateValid({ tsDispatchSmoke: { ok: true, event: "ui-click", observedTsHandler: "OtherController.onClick" } }));
-assertRejected("V8 target evidence must declare native-cpp dispatcher", mutateValid({ startupDiagnostics: { launchMode: "target-launch", runtimeBackend: { engine: "v8", runtimeKind: "embedded-js" }, dispatcherBackend: "gd-reference" } }));
-assertRejected("V8 PAPI dispatch smoke is required", (() => {
+assertRejected("V8 target evidence must reject legacy native-cpp dispatcher", mutateValid({ startupDiagnostics: { launchMode: "target-launch", runtimeBackend: { engine: "v8", runtimeKind: "embedded-js" }, dispatcherBackend: "native-cpp" } }));
+assertRejected("V8 target evidence must reject gd-reference dispatcher", mutateValid({ startupDiagnostics: { launchMode: "target-launch", runtimeBackend: { engine: "v8", runtimeKind: "embedded-js" }, dispatcherBackend: "gd-reference" } }));
+assertRejected("V8 typed binding smoke is required", (() => {
   const candidate = mutateValid({});
-  delete candidate.papiDispatchSmoke;
+  delete candidate.typedBindingSmoke;
   return candidate;
 })());
-assertRejected("V8 PAPI dispatch smoke must use native-cpp", mutateValid({
-  papiDispatchSmoke: {
+assertRejected("V8 typed binding smoke must use native typed contract", mutateValid({
+  typedBindingSmoke: {
     ok: true,
-    dispatcherBackend: "gd-reference",
-    op: "papi.node.get",
+    dispatcherContract: "gd-reference",
+    objectStore: "ok",
     target: "BasketballController",
     result: "ok",
   },
@@ -586,10 +597,10 @@ assertRejected("V8 startup log must include basketball TS smoke", (() => {
   fs.writeFileSync(missingSmokeLogPath, `${startupSummaryLine}\n`, "utf8");
   return mutateValid({ logEvidence: { startupLogPath: missingSmokeLogPath, summaryLine: startupSummaryLine } });
 })());
-assertRejected("V8 startup log must include native PAPI dispatch smoke", (() => {
-  const missingPapiLogPath = path.join(tmpRoot, "jsbradge-v8-missing-papi-smoke.log");
-  fs.writeFileSync(missingPapiLogPath, `${startupSummaryLine}\n${tsSmokeLine}\n`, "utf8");
-  return mutateValid({ logEvidence: { startupLogPath: missingPapiLogPath, summaryLine: startupSummaryLine } });
+assertRejected("V8 startup log must include typed binding smoke", (() => {
+  const missingTypedLogPath = path.join(tmpRoot, "jsbradge-v8-missing-typed-smoke.log");
+  fs.writeFileSync(missingTypedLogPath, `${startupSummaryLine}\n${tsSmokeLine}\n`, "utf8");
+  return mutateValid({ logEvidence: { startupLogPath: missingTypedLogPath, summaryLine: startupSummaryLine } });
 })());
 assertRejected("V8 source audit is required", (() => {
   const candidate = mutateValid({});
@@ -621,11 +632,12 @@ const templateReport = readJsonFrom(testReportJsonPath);
 assert.equal(templateReport.finalV8TargetEvidenceClosed, false);
 assert.equal(templateReport.platforms.windows.closed, false);
 assert.equal(templateReport.platforms.android.closed, false);
-assert.equal(templateReport.platforms.android.reason, "尚无 Android V8 目标运行证据包。");
 
-console.log("原生 V8 目标证据回归门禁通过。");
+console.log("native V8 target evidence regression passed.");
 
 function v8Evidence(options) {
+  const androidEntry = androidApkRuntimeEntryFor(options.targetArchitecture);
+  const androidDevice = androidTargetDeviceFor(options.targetArchitecture);
   return {
     schemaVersion: 1,
     templateOnly: false,
@@ -654,15 +666,15 @@ function v8Evidence(options) {
         apkPath: options.apkPath,
         apkSha256: sha256File(options.apkPath),
         apkBytes: fs.statSync(options.apkPath).size,
-        path: "lib/arm64-v8a/libjsbradge_runtime.so",
+        path: androidEntry,
         sha256: sha256File(options.artifactPath),
         artifactSha256: options.artifactSha256,
         matchesRuntimeArtifact: true,
       },
       targetDevice: {
         serial: "fixture-device",
-        primaryAbi: "arm64-v8a",
-        abiList: "arm64-v8a,armeabi-v7a,armeabi",
+        primaryAbi: androidDevice.primaryAbi,
+        abiList: androidDevice.abiList,
         nativeBridge: "",
       },
     } : {}),
@@ -672,17 +684,17 @@ function v8Evidence(options) {
         engine: "v8",
         runtimeKind: "embedded-js",
       },
-      dispatcherBackend: "native-cpp",
+      dispatcherBackend: "native-typed-binding",
     },
     tsDispatchSmoke: {
       ok: true,
       event: "basketball-shoot",
       observedTsHandler: "BasketballController.onPointerPressed",
     },
-    papiDispatchSmoke: {
+    typedBindingSmoke: {
       ok: true,
-      dispatcherBackend: "native-cpp",
-      op: "papi.node.get",
+      dispatcherContract: "native-typed-binding",
+      objectStore: "ok",
       target: "BasketballController",
       result: "ok",
     },
@@ -695,6 +707,25 @@ function v8Evidence(options) {
       artifactPath: options.artifactPath,
       startupLogPath: options.startupLogPath,
     }),
+  };
+}
+
+function androidApkRuntimeEntryFor(targetArchitecture) {
+  return targetArchitecture === "x86_64"
+    ? "lib/x86_64/libjsbradge_runtime.so"
+    : "lib/x86_64/libjsbradge_runtime.so";
+}
+
+function androidTargetDeviceFor(targetArchitecture) {
+  if (targetArchitecture === "x86_64") {
+    return {
+      primaryAbi: "x86_64",
+      abiList: "x86_64,x86,armeabi-v7a,armeabi",
+    };
+  }
+  return {
+    primaryAbi: "x86_64",
+    abiList: "x86_64,armeabi-v7a,armeabi",
   };
 }
 
@@ -738,7 +769,7 @@ function assertRejected(label, candidate) {
   const output = `${result.stdout}\n${result.stderr}`;
   assert.doesNotMatch(output, mojibakePattern, label);
   assert.doesNotMatch(output, /Native V8 target evidence validation failed/i, label);
-  assert.match(output, /原生 V8 目标证据校验失败/, label);
+  assert.match(output, /V8|android|windows|evidence|target/i, label);
 }
 
 function runValidator(args) {

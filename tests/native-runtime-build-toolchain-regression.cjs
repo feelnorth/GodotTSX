@@ -21,6 +21,7 @@ assert.equal(
 );
 assert.ok(fs.existsSync(scannerPath), "native runtime build toolchain scanner must exist.");
 const scannerSource = fs.readFileSync(scannerPath, "utf8");
+const nativeSConstruct = fs.readFileSync(path.join(root, "native/jsbradge_runtime/SConstruct"), "utf8");
 assert.match(scannerSource, /validatePythonExecutable/);
 assert.match(scannerSource, /jsbradge_python_smoke_ok/);
 assert.match(scannerSource, /py-scons/);
@@ -29,6 +30,33 @@ assert.match(scannerSource, /isBuildableNdkRoot/, "Android NDK discovery must re
 assert.match(scannerSource, /androidHomeArgument/, "Android build report must expose the ANDROID_HOME argument required by godot-cpp SCons.");
 assert.match(scannerSource, /D:\\\\soft\\\\androidSDK/);
 assert.match(scannerSource, /D:\\\\soft\\\\androidNDK/);
+assert.match(
+  nativeSConstruct,
+  /configure_android_archive_response_file/,
+  "Android native builds must configure a response-file archive command for godot-cpp static libraries on Windows.",
+);
+assert.match(
+  nativeSConstruct,
+  /\$\{TEMPFILE\(ARCOM_POSIX\)\}/,
+  "Android native builds must use SCons TEMPFILE for long llvm-ar command lines.",
+);
+assert.match(
+  nativeSConstruct,
+  /\.posix/,
+  "Android archive response files must use POSIX-style paths accepted by llvm-ar.",
+);
+assert.match(
+  nativeSConstruct,
+  /filter_godot_cpp_scons_arguments/,
+  "native runtime SConstruct must filter JsBradge-only SCons arguments before invoking godot-cpp.",
+);
+for (const jsbradgeOnlyArgument of ["runtime_variant", "v8_backend_root", "v8_include_dir", "v8_lib_dir", "v8_libs", "v8_defines"]) {
+  assert.match(
+    nativeSConstruct,
+    new RegExp(`"${jsbradgeOnlyArgument}"`),
+    `native runtime SConstruct must keep ${jsbradgeOnlyArgument} out of godot-cpp unknown-variable warnings.`,
+  );
+}
 assert.ok(fs.existsSync(path.join(root, reportPath)), "native runtime build toolchain JSON report must exist.");
 assert.ok(fs.existsSync(path.join(root, markdownPath)), "native runtime build toolchain Markdown report must exist.");
 
@@ -39,6 +67,25 @@ assert.equal(typeof report.reproducibleNativeBuildReady, "boolean");
 assert.equal(typeof report.toolchainReady, "boolean");
 assert.equal(typeof report.artifactsFreshAgainstSources, "boolean");
 assert.ok(Array.isArray(report.blockingReasons), "report must include blockingReasons.");
+assert.equal(report.godotCpp.path, ".tools/godot-cpp/SConstruct");
+assert.equal(report.godotCpp.exists, true);
+assert.equal(report.nativeRuntime.sconstruct, "native/jsbradge_runtime/SConstruct");
+assert.ok(report.nativeRuntime.sources.includes("native/jsbradge_runtime/core/jsbradge_runtime.cpp"));
+assert.ok(
+  report.nativeRuntime.sources.includes("native/jsbradge_runtime/SConstruct"),
+  "native runtime artifact freshness must include SConstruct changes.",
+);
+assert.ok(
+  report.nativeRuntime.sources.includes("native/jsbradge_runtime/build/scons/runtime_sources.py"),
+  "native runtime artifact freshness must include build helper changes.",
+);
+assert.ok(
+  report.nativeRuntime.sources.includes("native/jsbradge_runtime/third_party/quickjs-ng/quickjs.c"),
+  "native runtime artifact freshness must include bundled C backend sources.",
+);
+assert.ok(report.nativeRuntime.sources.includes("native/jsbradge_runtime/core/unsupported_native_runtime_backend.cpp"));
+assert.ok(report.nativeRuntime.sources.includes("native/jsbradge_runtime/core/unsupported_native_runtime_backend.h"));
+assert.ok(report.nativeRuntime.sources.every(source => fs.existsSync(path.join(root, source))), "all reported native runtime sources must exist.");
 assert.equal(report.reproducibleNativeBuildReady, true, "native runtime build toolchain gate must fail before this regression when artifacts are stale.");
 assert.equal(report.toolchainReady, true, "native runtime toolchain must be ready for commercial native builds.");
 assert.equal(report.artifactsFreshAgainstSources, true, "native runtime artifacts must be fresh against native sources.");
@@ -65,14 +112,6 @@ assert.ok(
   report.tools.scons.candidates.some(candidate => /py-scons[\\/]Lib[\\/]site-packages/i.test(candidate)),
   "toolchain scanner must support NDK Python plus project-bundled SCons site-packages.",
 );
-
-assert.equal(report.godotCpp.path, ".tools/godot-cpp/SConstruct");
-assert.equal(report.godotCpp.exists, true);
-assert.equal(report.nativeRuntime.sconstruct, "native/jsbradge_runtime/SConstruct");
-assert.ok(report.nativeRuntime.sources.includes("native/jsbradge_runtime/core/jsbradge_runtime.cpp"));
-assert.ok(report.nativeRuntime.sources.includes("native/jsbradge_runtime/core/unsupported_native_runtime_backend.cpp"));
-assert.ok(report.nativeRuntime.sources.includes("native/jsbradge_runtime/core/unsupported_native_runtime_backend.h"));
-assert.ok(report.nativeRuntime.sources.every(source => fs.existsSync(path.join(root, source))), "all reported native runtime sources must exist.");
 
 assert.equal(report.androidBuild.kind, "android-ndk");
 assert.equal(typeof report.androidBuild.available, "boolean");

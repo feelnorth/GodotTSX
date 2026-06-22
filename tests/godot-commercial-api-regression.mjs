@@ -1,15 +1,15 @@
 import assert from "node:assert/strict";
 import {
   GodotApiError,
-  GodotBridgeHost,
   NodeRef,
   ResourceRef,
-  color,
+  Color as color,
+  Vector2 as vector2,
+  Vector3 as vector3,
   createGodotApiClient,
   createGodotCommercialApi,
-  vector2,
-  vector3,
-} from "../dist/js-core/index.js";
+} from "../dist/js-core/godot-api.js";
+import { GodotBridgeHost } from "../dist/js-core/bridge-host.js";
 
 const calls = [];
 const signalEvents = [];

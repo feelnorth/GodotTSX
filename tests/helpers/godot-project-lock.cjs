@@ -34,7 +34,7 @@ function withGodotProjectLock(projectPath, action) {
   try {
     return action();
   } finally {
-    fs.rmSync(lockPath, { recursive: true, force: true });
+    removeLockDir(lockPath, { throwOnFailure: false });
   }
 }
 
@@ -59,8 +59,38 @@ function removeStaleGodotProjectLock(lockPath) {
     return false;
   }
 
-  fs.rmSync(lockPath, { recursive: true, force: true });
-  return true;
+  return removeLockDir(lockPath, { throwOnFailure: false });
+}
+
+function removeLockDir(lockPath, { throwOnFailure }) {
+  let lastError = null;
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    try {
+      fs.rmSync(lockPath, { recursive: true, force: true });
+      return true;
+    } catch (error) {
+      lastError = error;
+      if (!isRetryableRemoveError(error)) {
+        if (throwOnFailure) {
+          throw error;
+        }
+        return false;
+      }
+      sleep(100 + attempt * 25);
+    }
+  }
+  if (throwOnFailure && lastError) {
+    throw lastError;
+  }
+  return false;
+}
+
+function isRetryableRemoveError(error) {
+  return error && ["EBUSY", "EPERM", "ENOTEMPTY"].includes(error.code);
+}
+
+function sleep(ms) {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 }
 
 function processExists(pid) {

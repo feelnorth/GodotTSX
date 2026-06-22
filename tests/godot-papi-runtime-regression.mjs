@@ -2,15 +2,17 @@ import assert from "node:assert/strict";
 
 import {
   GodotApiClient,
-  GodotBridgeHost,
+  Vector2,
+} from "../dist/js-core/godot-api.js";
+import { GodotBridgeHost } from "../dist/js-core/bridge-host.js";
+import {
   GodotPapiError,
   GodotPapiObjectProxy,
   GodotPapiRuntime,
   createGodotPapiRuntime,
   isGodotObjectHandle,
   toGodotPapiVariant,
-  Vector2,
-} from "../dist/js-core/index.js";
+} from "../dist/js-core/godot-papi-runtime.js";
 
 function createTransport() {
   const calls = [];

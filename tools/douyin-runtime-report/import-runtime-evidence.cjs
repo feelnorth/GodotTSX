@@ -35,7 +35,7 @@ function main() {
 
   const gate = buildDouyinRendererRuntimeGate({
     ...evidence,
-    requirePapiRuntimeObservation: Boolean(args["check-final"]),
+    requireTypedAbiRuntimeObservation: Boolean(args["check-final"]),
   });
   evidence.importGate = gate;
   writeJson(outputPath, evidence);

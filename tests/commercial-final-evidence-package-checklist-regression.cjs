@@ -57,7 +57,7 @@ assert.deepEqual(checklist.requiredEvidenceGroups.map(group => group.id), [
   "current-baseline-manual-recheck",
   "native-runtime-backend-dependencies",
   "native-runtime-backend-implementation",
-  "web-wasm-papi-runtime-evidence",
+  "minigame-typed-abi-performance-report",
   "native-v8-target-evidence",
   "native-jsc-target-evidence",
   "native-target-platform-evidence",
@@ -83,7 +83,7 @@ assert.match(dependencyGroup.acceptanceCriterion, /v8-inspector\.h/);
 assert.match(dependencyGroup.acceptanceCriterion, /wee8/);
 assert.match(dependencyGroup.acceptanceCriterion, /temporaryThirdPartyBackend/);
 assert.match(dependencyGroup.acceptanceCriterion, /Windows x64/);
-assert.match(dependencyGroup.acceptanceCriterion, /Android arm64-v8a/);
+assert.match(dependencyGroup.acceptanceCriterion, /Android x86_64/);
 assert.match(dependencyGroup.acceptanceCriterion, /COFF\/PE/);
 assert.match(dependencyGroup.acceptanceCriterion, /Apple 系统 JavaScriptCore framework/);
 
@@ -99,21 +99,18 @@ assert.match(implementationGroup.acceptanceCriterion, /JavaScriptCore/);
 assert.match(implementationGroup.acceptanceCriterion, /NativeJsRuntimeBackend/);
 assert.match(implementationGroup.acceptanceCriterion, /no-fallback/);
 
-const webWasmRuntimeEvidenceGroup = checklist.requiredEvidenceGroups.find(group => group.id === "web-wasm-papi-runtime-evidence");
-assert.ok(webWasmRuntimeEvidenceGroup.requiredInputs.includes("DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE"));
-assert.equal(webWasmRuntimeEvidenceGroup.strictClosureCommand, "npm run test:douyin-renderer-runtime-evidence-final");
-assert.deepEqual(webWasmRuntimeEvidenceGroup.requiredPlatforms, ["wechat", "douyin"]);
-assert.ok(webWasmRuntimeEvidenceGroup.requiredCommands.includes("npm run test:wechat-devtools-runtime-log"));
-assert.ok(webWasmRuntimeEvidenceGroup.requiredCommands.includes("npm run import:douyin-renderer-runtime-evidence"));
-assert.ok(webWasmRuntimeEvidenceGroup.requiredCommands.includes("npm run test:douyin-renderer-runtime-evidence-final"));
-assert.ok(webWasmRuntimeEvidenceGroup.requiredCommands.includes("npm run test:web-wasm-papi-performance-report"));
-assert.match(webWasmRuntimeEvidenceGroup.acceptanceCriterion, /runtime-observed/);
-assert.match(webWasmRuntimeEvidenceGroup.acceptanceCriterion, /papi-smoke-passed/);
-assert.match(webWasmRuntimeEvidenceGroup.acceptanceCriterion, /dispatcherBackend=web-wasm-cpp/);
-assert.match(webWasmRuntimeEvidenceGroup.acceptanceCriterion, /papi\.node\.get/);
-assert.match(webWasmRuntimeEvidenceGroup.acceptanceCriterion, /BasketballController/);
-assert.match(webWasmRuntimeEvidenceGroup.acceptanceCriterion, /elapsedMs/);
-assert.match(webWasmRuntimeEvidenceGroup.acceptanceCriterion, /DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE/);
+const minigameTypedAbiGroup = checklist.requiredEvidenceGroups.find(group => group.id === "minigame-typed-abi-performance-report");
+assert.deepEqual(minigameTypedAbiGroup.requiredInputs, []);
+assert.equal(minigameTypedAbiGroup.strictClosureCommand, "npm run test:minigame-typed-abi-performance-report");
+assert.deepEqual(minigameTypedAbiGroup.requiredPlatforms, ["wechat", "douyin"]);
+assert.ok(minigameTypedAbiGroup.requiredCommands.includes("npm run test:minigame-typed-abi-performance-report"));
+assert.match(minigameTypedAbiGroup.acceptanceCriterion, /runtime-observed/);
+assert.match(minigameTypedAbiGroup.acceptanceCriterion, /typed-abi-smoke-passed/);
+assert.match(minigameTypedAbiGroup.acceptanceCriterion, /dispatcherBackend=web-wasm-typed-abi/);
+assert.match(minigameTypedAbiGroup.acceptanceCriterion, /Godot Web\/WASM typed ABI/);
+assert.match(minigameTypedAbiGroup.acceptanceCriterion, /typed\.avgDispatchMs/);
+assert.match(minigameTypedAbiGroup.acceptanceCriterion, /baselinePapi\.avgDispatchMs/);
+assert.doesNotMatch(minigameTypedAbiGroup.acceptanceCriterion, /papi-smoke-passed|papi\.node\.get|dispatcherBackend=web-wasm-cpp/);
 
 const v8Group = checklist.requiredEvidenceGroups.find(group => group.id === "native-v8-target-evidence");
 assert.ok(v8Group.requiredInputs.includes("JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR"));
@@ -124,15 +121,19 @@ assert.ok(v8Group.requiredCommands.includes("npm run collect:native-v8-windows-t
 assert.ok(v8Group.requiredCommands.includes("npm run collect:native-v8-android-device-evidence"));
 assert.ok(v8Group.requiredCommands.includes("npm run import:native-v8-android-device-evidence"));
 assert.match(v8Group.acceptanceCriterion, /targetArchitecture=x64/);
-assert.match(v8Group.acceptanceCriterion, /targetArchitecture=arm64-v8a/);
+assert.match(v8Group.acceptanceCriterion, /targetArchitecture=x86_64/);
 assert.match(v8Group.acceptanceCriterion, /device\.json/);
 assert.match(v8Group.acceptanceCriterion, /android-v8-startup\.log/);
-assert.match(v8Group.acceptanceCriterion, /abiList 包含 arm64-v8a/);
+assert.match(v8Group.acceptanceCriterion, /primaryAbi=x86_64/);
 assert.match(v8Group.acceptanceCriterion, /basketball-shoot/);
 assert.match(v8Group.acceptanceCriterion, /BasketballController\.onPointerPressed/);
+assert.match(v8Group.acceptanceCriterion, /typed binding smoke/);
+assert.match(v8Group.acceptanceCriterion, /native-typed-binding/);
+assert.match(v8Group.acceptanceCriterion, /objectStore=ok/);
+assert.doesNotMatch(v8Group.acceptanceCriterion, /PAPI dispatch smoke|papi\.node\.get/);
 assert.match(v8Group.acceptanceCriterion, /COFF\/PE/);
 assert.match(v8Group.acceptanceCriterion, /ar\/ELF/);
-assert.match(v8Group.acceptanceCriterion, /lib\/arm64-v8a\/libjsbradge_runtime\.so/);
+assert.match(v8Group.acceptanceCriterion, /lib\/x86_64\/libjsbradge_runtime\.so/);
 assert.match(v8Group.acceptanceCriterion, /sourceAudit/);
 assert.match(v8Group.acceptanceCriterion, /sourceAudit\.collectorCommand/);
 assert.match(v8Group.acceptanceCriterion, /sourceAudit\.sourceCommit/);
@@ -146,9 +147,11 @@ assert.ok(targetGroup.requiredCommands.includes("npm run collect:native-target-p
 assert.ok(targetGroup.requiredCommands.includes("npm run collect:native-target-ios-evidence"));
 assert.ok(targetGroup.requiredCommands.includes("npm run collect:native-target-macos-evidence"));
 assert.match(targetGroup.acceptanceCriterion, /runtimeBackend=quickjs-ng/);
-assert.match(targetGroup.acceptanceCriterion, /dispatcherBackend=native-cpp/);
-assert.match(targetGroup.acceptanceCriterion, /PAPI dispatch smoke/);
-assert.match(targetGroup.acceptanceCriterion, /papi\.node\.get/);
+assert.match(targetGroup.acceptanceCriterion, /dispatcherBackend=native-typed-binding/);
+assert.match(targetGroup.acceptanceCriterion, /typed binding smoke/);
+assert.match(targetGroup.acceptanceCriterion, /native-typed-binding/);
+assert.match(targetGroup.acceptanceCriterion, /objectStore=ok/);
+assert.doesNotMatch(targetGroup.acceptanceCriterion, /PAPI dispatch smoke|papi\.node\.get/);
 assert.match(targetGroup.acceptanceCriterion, /targetArchitecture=arm64/);
 assert.match(targetGroup.acceptanceCriterion, /targetArchitecture=universal/);
 assert.match(targetGroup.acceptanceCriterion, /basketball-shoot/);
@@ -176,10 +179,12 @@ assert.ok(jscGroup.requiredCommands.includes("npm run collect:native-jsc-macos-t
 assert.ok(jscGroup.requiredCommands.includes("npm run validate:native-jsc-target-evidence"));
 assert.match(jscGroup.acceptanceCriterion, /JavaScriptCore/);
 assert.match(jscGroup.acceptanceCriterion, /runtimeBackend=javascriptcore/);
-assert.match(jscGroup.acceptanceCriterion, /dispatcherBackend=native-cpp/);
+assert.match(jscGroup.acceptanceCriterion, /dispatcherBackend=native-typed-binding/);
 assert.match(jscGroup.acceptanceCriterion, /TS dispatch smoke/);
-assert.match(jscGroup.acceptanceCriterion, /PAPI dispatch smoke/);
-assert.match(jscGroup.acceptanceCriterion, /papi\.node\.get/);
+assert.match(jscGroup.acceptanceCriterion, /typed binding smoke/);
+assert.match(jscGroup.acceptanceCriterion, /native-typed-binding/);
+assert.match(jscGroup.acceptanceCriterion, /objectStore=ok/);
+assert.doesNotMatch(jscGroup.acceptanceCriterion, /PAPI dispatch smoke|papi\.node\.get/);
 assert.match(jscGroup.acceptanceCriterion, /basketball-shoot/);
 assert.match(jscGroup.acceptanceCriterion, /BasketballController\.onPointerPressed/);
 assert.match(jscGroup.acceptanceCriterion, /sourceAudit/);
@@ -209,36 +214,39 @@ assert.match(
 );
 assert.match(markdown, /native-runtime-backend-implementation/);
 assert.match(markdown, /npm run validate:native-runtime-backend-implementation-closed/);
-assert.match(markdown, /web-wasm-papi-runtime-evidence/);
-assert.match(markdown, /DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE/);
-assert.match(markdown, /npm run test:douyin-renderer-runtime-evidence-final/);
+assert.match(markdown, /minigame-typed-abi-performance-report/);
+assert.match(markdown, /typed-abi-smoke-passed/);
+assert.match(markdown, /dispatcherBackend=web-wasm-typed-abi/);
+assert.match(markdown, /npm run test:minigame-typed-abi-performance-report/);
 assert.match(markdown, /native-v8-target-evidence/);
 assert.match(markdown, /npm run collect:native-v8-windows-target-evidence/);
 assert.match(markdown, /npm run collect:native-v8-android-device-evidence/);
 assert.match(markdown, /npm run import:native-v8-android-device-evidence/);
 assert.match(markdown, /device\.json/);
 assert.match(markdown, /android-v8-startup\.log/);
-assert.match(markdown, /abiList 包含 arm64-v8a/);
+assert.match(markdown, /primaryAbi=x86_64/);
 assert.match(markdown, /native-target-platform-evidence/);
 assert.match(markdown, /native-jsc-target-evidence/);
 assert.match(markdown, /npm run collect:native-jsc-target-evidence/);
 assert.match(markdown, /npm run collect:native-jsc-ios-target-evidence/);
 assert.match(markdown, /npm run collect:native-jsc-macos-target-evidence/);
 assert.match(markdown, /runtimeBackend=javascriptcore/);
-assert.match(markdown, /dispatcherBackend=native-cpp/);
-assert.match(markdown, /PAPI dispatch smoke/);
-assert.match(markdown, /papi\.node\.get/);
+assert.match(markdown, /dispatcherBackend=native-typed-binding/);
+assert.match(markdown, /typed binding smoke/);
+assert.match(markdown, /native-typed-binding/);
+assert.match(markdown, /objectStore=ok/);
+assert.doesNotMatch(markdown, /web-wasm-papi-runtime-evidence|papi-smoke-passed|PAPI dispatch smoke|papi\.node\.get|dispatcherBackend=web-wasm-cpp|test:web-wasm-papi-performance-report/);
 assert.match(markdown, /npm run collect:native-target-ios-evidence/);
 assert.match(markdown, /npm run collect:native-target-macos-evidence/);
 assert.match(markdown, /Windows x64/);
-assert.match(markdown, /Android arm64-v8a/);
+assert.match(markdown, /Android x86_64/);
 assert.match(markdown, /targetArchitecture=x64/);
-assert.match(markdown, /targetArchitecture=arm64-v8a/);
+assert.match(markdown, /targetArchitecture=x86_64/);
 assert.match(markdown, /targetArchitecture=arm64/);
 assert.match(markdown, /targetArchitecture=universal/);
 assert.match(markdown, /COFF\/PE/);
 assert.match(markdown, /ar\/ELF/);
-assert.match(markdown, /lib\/arm64-v8a\/libjsbradge_runtime\.so/);
+assert.match(markdown, /lib\/x86_64\/libjsbradge_runtime\.so/);
 assert.match(markdown, /\.app/);
 assert.match(markdown, /Mach-O/);
 assert.match(markdown, /npm run preflight:commercial-final-evidence-package/);
@@ -248,6 +256,9 @@ assert.match(markdown, /final-evidence-preflight\.md/);
 assert.match(markdown, /npm run validate:commercial-final-closure/);
 assert.match(markdown, /basketball-shoot/);
 assert.match(markdown, /BasketballController\.onPointerPressed/);
+assert.match(markdown, /typed binding smoke/);
+assert.match(markdown, /native-typed-binding/);
+assert.match(markdown, /objectStore=ok/);
 assert.match(markdown, /sourceAudit\.collectedBy/);
 assert.match(markdown, /sourceAudit\.collectorCommand/);
 assert.match(markdown, /targetLaunch\.command/);

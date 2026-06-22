@@ -43,6 +43,13 @@ function createReport(options = {}) {
   const scriptLanguageRegistrationSource = `${source.registerTypes}\n${source.scriptLanguage}`;
   const scriptResourceSource = `${source.scriptHeader}\n${source.script}`;
   const scriptResourceLoaderSource = `${source.loaderHeader}\n${source.loader}`;
+  const scriptInstanceLifecycleSource = [
+    source.scriptInstanceHeader,
+    source.scriptInstance,
+    source.runtimeHeader,
+    source.runtime,
+    source.behaviourRuntime,
+  ].join("\n");
   const capabilities = {
     scriptLanguageRegistration: capability({
       id: "scriptLanguageRegistration",
@@ -76,31 +83,36 @@ function createReport(options = {}) {
     }),
     scriptInstanceLifecycle: capability({
       id: "scriptInstanceLifecycle",
-      closed: hasAll(source.scriptInstance, [
+      closed: hasAll(scriptInstanceLifecycleSource, [
         "JsBradgeScriptInstance",
-        "godot.behaviour.start",
-        "godot.behaviour.update",
-        "godot.behaviour.input",
-        "godot.behaviour.dispose",
+        "JsBradgeLifecycleMethodId",
+        "dispatch_typed_lifecycle",
+        "call_typed_lifecycle",
+        "dispatchTypedLifecycle",
       ]),
       evidence: [
         "JsBradgeScriptInstance",
-        "godot.behaviour.start",
-        "godot.behaviour.update",
-        "godot.behaviour.input",
-        "godot.behaviour.dispose",
+        "JsBradgeLifecycleMethodId",
+        "dispatch_typed_lifecycle",
+        "call_typed_lifecycle",
+        "dispatchTypedLifecycle",
       ],
     }),
-    nativePapiMainPath: capability({
-      id: "nativePapiMainPath",
-      closed: hasAll(source.nativePapiDispatcher, ["NativeGodotPapiDispatcher", "dispatcherBackend"]) &&
-        hasAll(source.nativePapiValidation, ["dispatcherBackend", "native-cpp"]) &&
-        Boolean(readPackageJson().scripts["test:native-godot-papi-dispatcher"]),
-      dispatcherBackend: "native-cpp",
+    nativeTypedBindingMainPath: capability({
+      id: "nativeTypedBindingMainPath",
+      closed: hasAll(source.runtime, [
+        "typed.object.call",
+        "typed.object.set",
+        "typed.input.call",
+      ]) &&
+        Boolean(readPackageJson().scripts["test:native-typed-binding-runtime"]) &&
+        Boolean(readPackageJson().scripts["test:native-typed-binding-performance-report"]),
+      dispatcherBackend: "native-typed-binding",
       evidence: [
-        "NativeGodotPapiDispatcher",
-        "dispatcherBackend=native-cpp",
-        "test:native-godot-papi-dispatcher",
+        "typed.object.call",
+        "typed.object.set",
+        "typed.input.call",
+        "test:native-typed-binding-runtime",
       ],
     }),
     editorToolingBaseline: capability({
@@ -130,8 +142,9 @@ function createReport(options = {}) {
     "test:godot-jsbradge-script-template",
     "test:godot-native-ts-script-slot",
     "test:collect-godot-script-slot-resources",
-    "test:native-godot-papi-dispatcher",
-    "test:native-papi-performance-report",
+    "test:scriptlanguage-typed-lifecycle",
+    "test:native-typed-binding-runtime",
+    "test:native-typed-binding-performance-report",
   ];
   const finalScriptLanguageCommercialBaselineClosed =
     Object.values(capabilities).every(item => item.closed === true) &&
@@ -145,7 +158,7 @@ function createReport(options = {}) {
       sourceCommit: gitHead(),
       reportMustMatchHead: true,
     },
-    mainPath: "TS -> C++ ScriptLanguage/ScriptInstance -> Native JS Runtime -> Native Godot PAPI Dispatcher -> Godot",
+    mainPath: "TS -> C++ ScriptLanguage/ScriptInstance -> Native JS Runtime -> native-typed-binding -> Godot",
     commercialBoundary: "scriptlanguage-baseline-not-final-godotjs-parity",
     finalScriptLanguageCommercialBaselineClosed,
     finalGodotJsFullParityClosed: false,
@@ -193,6 +206,7 @@ function readSources() {
     scriptLanguage: read("native/jsbradge_runtime/godot/jsbradge_script_language.cpp"),
     scriptHeader: read("native/jsbradge_runtime/godot/jsbradge_script.h"),
     script: read("native/jsbradge_runtime/godot/jsbradge_script.cpp"),
+    scriptInstanceHeader: read("native/jsbradge_runtime/godot/jsbradge_script_instance.h"),
     scriptInstance: read("native/jsbradge_runtime/godot/jsbradge_script_instance.cpp"),
     loaderHeader: read("native/jsbradge_runtime/godot/jsbradge_script_resource_loader.h"),
     loader: read("native/jsbradge_runtime/godot/jsbradge_script_resource_loader.cpp"),
@@ -204,6 +218,7 @@ function readSources() {
     debuggerPanel: read("godot-js-bridge-demo/addons/jsbradge_editor/jsbradge_debugger_panel.gd"),
     nativePapiValidation: read("godot-js-bridge-demo/tests/headless_native_godot_papi_dispatcher_validation.gd"),
     nativeSlotValidation: read("godot-js-bridge-demo/tests/headless_native_ts_script_slot_validation.gd"),
+    behaviourRuntime: read("js-core/behaviour-runtime.ts"),
   };
 }
 
@@ -287,8 +302,8 @@ function isNativeV8TargetEvidenceClosed() {
 function renderMarkdown(model) {
   const currentScopeGodotJsClosed = model.godotJsParity.multiBackendTargetEvidence === "closed-current-scope";
   const boundaryDescription = currentScopeGodotJsClosed
-    ? "该报告证明当前 Godot 编辑器/原生路径已经使用 C++ ScriptLanguage/ScriptInstance 与 native-cpp PAPI 主路径承载 TS 业务脚本槽位；GodotJS 对标项中的 REPL、runtime-observed 热重载、V8 inspector 目标调试和 Windows/Android V8 目标证据已在当前范围闭合；它仍不声明 iOS/macOS 与 JavaScriptCore 目标证据已经闭合。"
-    : "该报告证明当前 Godot 编辑器/原生路径已经使用 C++ ScriptLanguage/ScriptInstance 与 native-cpp PAPI 主路径承载 TS 业务脚本槽位；它不声明 Android V8、iOS/macOS 或 JavaScriptCore 目标证据已经闭合。";
+    ? "该报告证明当前 Godot 编辑器/原生路径已经使用 C++ ScriptLanguage/ScriptInstance、typed lifecycle 与 native-typed-binding 主路径承载 TS 业务脚本槽位；GodotJS 对标项中的 REPL、runtime-observed 热重载、V8 inspector 目标调试和 Windows/Android V8 目标证据已在当前范围闭合；它仍不声明 iOS/macOS 与 JavaScriptCore 目标证据已经闭合。"
+    : "该报告证明当前 Godot 编辑器/原生路径已经使用 C++ ScriptLanguage/ScriptInstance、typed lifecycle 与 native-typed-binding 主路径承载 TS 业务脚本槽位；它不声明 Android V8、iOS/macOS 或 JavaScriptCore 目标证据已经闭合。";
   return [
     "# Godot ScriptLanguage 商业证据报告",
     "",
@@ -302,7 +317,7 @@ function renderMarkdown(model) {
     `- commercialBoundary=${model.commercialBoundary}`,
     `- 主路径：${model.mainPath}`,
     "",
-    "该报告证明当前 Godot 编辑器/原生路径已经使用 C++ ScriptLanguage/ScriptInstance 与 native-cpp PAPI 主路径承载 TS 业务脚本槽位；它不声明 GodotJS 的完整 REPL、runtime-observed 热重载、V8 inspector 目标调试或全平台目标证据已经闭合。",
+    "该报告证明当前 Godot 编辑器/原生路径已经使用 C++ ScriptLanguage/ScriptInstance、typed lifecycle 与 native-typed-binding 主路径承载 TS 业务脚本槽位；它不声明 GodotJS 的完整 REPL、runtime-observed 热重载、V8 inspector 目标调试或全平台目标证据已经闭合。",
     "",
     "## 能力矩阵",
     "",

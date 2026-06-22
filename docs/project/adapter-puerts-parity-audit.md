@@ -4,13 +4,13 @@
 
 ## 当前结论
 
-当前 JsBradge 在微信、抖音、Windows、Android 范围内已经形成可验证的 Puerts-style 商业基线：小游戏平台走宿主 JS VM，原生/编辑器链路走内嵌 JS runtime 基线；业务 TS 通过 Godot API facade 和 PAPI 操作引擎对象；篮球示例不在微信/抖音侧重写玩法，也不通过平台 touch 直连业务状态。
+当前 JsBradge 在微信、抖音、Windows、Android 范围内已经形成可验证的 Puerts-style 商业基线：小游戏平台走宿主 JS VM，原生/编辑器链路走内嵌 JS runtime 基线；业务 TS 通过 generated typed API、`native-typed-binding` 和 `web-wasm-typed-abi` 操作 Godot 引擎对象；篮球示例不在微信/抖音侧重写玩法，也不通过平台 touch 直连业务状态。
 
 但这不是“全平台最终完整闭环”的结论。以下边界仍然必须保留：
 
 - iOS/macOS 因设备与平台验收条件不足，尚未完成真机/本机闭环。
-- V8 和 JavaScriptCore 已具备真实 `NativeJsRuntimeBackend` 适配类、selector 接入和 no-fallback 门禁；Windows/Android V8 目标证据已闭合，V8 可作为当前范围商业可选后端复核；JavaScriptCore 仍需 iOS/macOS 目标证据后才能声明为商业可选后端。
-- Godot PAPI 分发主路径已经从早期 GDScript/JSON reference 收敛为 C++ dispatcher：原生/编辑器使用 `NativeGodotPapiDispatcher` 与 `native-cpp`，小游戏 Web/WASM 使用 `web-wasm-cpp`；`gd-reference` 只保留作语义对照，不作为商业 runtime fallback。
+- V8 和 JavaScriptCore 已具备真实 `NativeJsRuntimeBackend` 适配类、selector 接入和 no-fallback 门禁；Windows V8 与 Android V8 目标证据已闭合，可以声明 V8 为当前范围商业可选后端聚合闭合；JavaScriptCore 仍需 iOS/macOS 目标证据后才能声明为商业可选后端。
+- Godot 分发主路径已经从早期 GDScript/JSON reference 收敛为 typed binding / typed ABI：原生/编辑器使用 `native-typed-binding` 进入 Godot MethodBind/ptrcall，小游戏 Web/WASM 使用 `web-wasm-typed-abi`；`gd-reference` 只保留作语义对照，不作为商业 runtime fallback。
 - 调试能力已具备编辑器面板、断点控制、快照、变量与诊断视图，但尚不是 Puerts 成熟度的源码行级调用栈/局部变量调试器。
 - 平台 SDK facade 已按微信/抖音商业包边界收紧，但单个高阶 API 的真实平台语义仍需要随商业项目逐项实机验收。
 
@@ -60,16 +60,16 @@ wx/tt.onTouch*
 | 横屏与项目配置 | `deviceOrientation: landscape` 等小游戏配置 | 微信/抖音包写入 landscape，并带平台 manifest 校验 | 已纳入门禁 | 继续以平台真实开发工具为准 |
 | Canvas/DOM adapter | 宿主 touch/mouse 转 DOM/canvas 事件 | 微信/抖音 adapter 派发 DOM/canvas 事件供 Godot Web runtime 接收 | 方向对齐 | adapter 不得写玩法状态 |
 | WebGL/WASM | Unity WebGL direct | Godot WebGL direct，小游戏侧不做业务重绘 | 合理差异 | 商业包禁止 canvas fallback、visual demo、headless-as-result |
-| PAPI 分发 | Puerts 热路径通过原生 runtime/引擎绑定进入 Unity | 原生/编辑器走 `NativeGodotPapiDispatcher` + `native-cpp`；小游戏走 Godot Web/WASM C++ dispatcher + `web-wasm-cpp`；`gd-reference` 仅作对照 | 当前主路径已从 demo/reference 收敛到 C++ dispatcher | 继续补性能基准、WASM 热路径实机指标和更多 Godot API conformance |
+| typed binding / typed ABI 分发 | Puerts 热路径通过原生 runtime/引擎绑定进入 Unity | 原生/编辑器走 `native-typed-binding`；小游戏走 Godot Web/WASM typed ABI + `web-wasm-typed-abi`；`gd-reference` 仅作对照 | 当前主路径已从 demo/reference 收敛到高性能 typed 路径 | 继续补同机性能基准、WASM 热路径实机指标和更多 Godot API conformance |
 | 输入链路 | TS 读 `UnityEngine.Input` | TS 读 Godot Input facade：鼠标按钮、鼠标位置、触点数量/位置、键盘按键、action、vector | 微信、抖音、Windows、Android 当前商业基线已对齐 | 继续补更完整的 Godot 输入 API，如手柄、多指手势细节、输入映射管理 |
-| TS 业务挂载 | TS 类挂 Unity MonoBehaviour 风格对象 | `JsBradgeScriptLanguage` 让 `.ts/.js` 作为 Godot 原生 Script 资源挂到节点 `script` 槽位，BehaviourHost 负责生命周期与 PAPI | 当前商业开发链路可用 | 继续增强 IDE 级调试体验，但不再退回子节点 component 方案 |
+| TS 业务挂载 | TS 类挂 Unity MonoBehaviour 风格对象 | `JsBradgeScriptLanguage` 让 `.ts/.js` 作为 Godot 原生 Script 资源挂到节点 `script` 槽位，BehaviourHost 负责生命周期，Godot 调用通过 `native-typed-binding` / `web-wasm-typed-abi` 进入引擎 | 当前商业开发链路可用 | 继续增强 IDE 级调试体验，但不再退回子节点 component 方案 |
 | Godot API facade | Puerts 生成 CS 类型访问 Unity API | 生成 `GeneratedGodotApi`，覆盖节点、刚体、资源、输入等关键 API | 当前样例和门禁可用 | API 覆盖面要随项目逐步扩充，不能只靠手写 demo |
 | 平台 SDK API | `unity-sdk` 包装大量 `WX_*` | 微信/抖音 SDK facade + shared SDK + capability matrix | 微信/抖音基础商业包可用 | 高阶 API 仍需真实平台语义验收 |
 | 资源/缓存/文件 | Unity data package、wasmcode、文件系统封装 | Godot web 产物、pck/wasm、资源复制、cache/file-info facade | 基线可用 | 远程资源、热更新、失败恢复需项目级验收 |
 | 音频/媒体/字体 | Unity/Puerts SDK 处理 Unity 环境兼容 | Godot 语义替代，平台 SDK facade 补宿主能力 | 合理差异 | 不复制 Unity 内部实现，按 Godot 资源生命周期闭合 |
 | 日志/诊断 | Puerts/Unity 启动日志较完整 | 已有商业启动诊断、runtime report、编辑器诊断面板 | 当前基线可用 | 日志可继续产品化为统一诊断功能 |
 | 自动化验收 | 以 Unity 引擎结果为事实 | 以 Godot direct + TS + Input facade + 包边界扫描为门禁 | 微信、抖音、Windows、Android 当前商业基线 | iOS/macOS 与更多平台 API 仍需补实机证据 |
-| 原生 JS runtime | Puerts 可选嵌入 JS 引擎 | QuickJS-ng 为当前默认商业后端；V8 实现与依赖已接入，Windows/Android 目标证据已闭合；JavaScriptCore 适配已接入但仍需 iOS/macOS 目标证据 | 当前默认 QuickJS-ng 主路径已对齐；V8 当前范围可选后端已具备目标证据；JSC 仍受 Apple 目标证据限制 | 不能在 Apple 目标证据闭合前宣称 JavaScriptCore 商业可选 |
+| 原生 JS runtime | Puerts 可选嵌入 JS 引擎 | QuickJS-ng 为当前默认商业后端；V8 实现与依赖已接入，Windows 与 Android 目标证据已闭合；JavaScriptCore 适配已接入但仍需 iOS/macOS 目标证据 | 当前默认 QuickJS-ng 主路径已对齐；V8 已可声明当前范围聚合闭合；JSC 仍受 Apple 目标证据限制 | 不能在 Apple 目标证据闭合前宣称 JavaScriptCore 商业可选 |
 
 ## 微信 SDK 判定
 
@@ -100,7 +100,7 @@ wx/tt.onTouch*
 边界：
 
 - `JsBradgeScriptLanguage` 已通过 GDExtension 注册 `JsBradgeTS`，`.ts/.js` 可以作为 Godot 原生 Script 资源挂载节点；当前仍需继续增强 IDE 级源码调试体验，但不是小游戏侧重写业务，也不是临时子节点 component 方案。
-- V8 和 JavaScriptCore 后端已经接入 `NativeJsRuntimeBackend` selector 与 no-fallback 门禁；Windows/Android V8 目标证据已闭合，JavaScriptCore 仍需 iOS/macOS 目标运行证据。
+- V8 和 JavaScriptCore 后端已经接入 `NativeJsRuntimeBackend` selector 与 no-fallback 门禁；Windows V8 与 Android V8 目标证据已闭合，JavaScriptCore 仍需 iOS/macOS 目标运行证据。
 - 源码行级断点映射、调用栈局部变量、IDE 级调试体验还需继续做产品化增强。
 
 ## 当前不能再使用的验收口径
@@ -120,5 +120,5 @@ wx/tt.onTouch*
 2. 将启动日志抽象成正式诊断产品能力，覆盖编辑器、Windows、Android、微信、抖音。
 3. 继续补平台 SDK 的真实语义验收，不用方法名覆盖替代行为验证。
 4. 补 iOS/macOS 设备验收。
-5. 继续补齐 JavaScriptCore iOS/macOS 目标运行证据，并在后续将临时 Puerts backend-v8 依赖替换为 JsBradge 自托管 V8 SDK。
+5. 继续补齐 JavaScriptCore iOS/macOS 目标运行证据；后续将临时 Puerts backend-v8 依赖替换为 JsBradge 自托管 V8 SDK。
 6. 增强编辑器调试到源码行级、调用栈与局部变量级别。

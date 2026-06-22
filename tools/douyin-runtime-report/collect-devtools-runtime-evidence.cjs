@@ -52,7 +52,7 @@ async function main() {
   const consoleLines = await collectJsBradgeConsoleLines({
     target,
     timeoutMs,
-    requirePapiSmoke: requireFinal,
+    requireTypedAbiSmoke: requireFinal,
     reloadRuntime,
   });
 
@@ -230,12 +230,12 @@ function scoreTarget(target, normalizedProject) {
   return score;
 }
 
-async function collectJsBradgeConsoleLines({ target, timeoutMs, requirePapiSmoke, reloadRuntime }) {
+async function collectJsBradgeConsoleLines({ target, timeoutMs, requireTypedAbiSmoke, reloadRuntime }) {
   const webSocket = await openWebSocket(target.webSocketDebuggerUrl);
   const pending = new Map();
   const lines = [];
   let nextId = 1;
-  let sawPapiSmoke = false;
+  let sawTypedAbiSmoke = false;
   let closed = false;
 
   try {
@@ -251,8 +251,8 @@ async function collectJsBradgeConsoleLines({ target, timeoutMs, requirePapiSmoke
           continue;
         }
         lines.push(line);
-        if (line.includes("[papi-smoke-passed]")) {
-          sawPapiSmoke = true;
+        if (line.includes("[typed-abi-smoke-passed]")) {
+          sawTypedAbiSmoke = true;
         }
       }
     });
@@ -269,17 +269,17 @@ async function collectJsBradgeConsoleLines({ target, timeoutMs, requirePapiSmoke
 
     const startedAt = Date.now();
     while (Date.now() - startedAt < timeoutMs) {
-      if (!requirePapiSmoke && lines.length > 0) {
+      if (!requireTypedAbiSmoke && lines.length > 0) {
         return lines;
       }
-      if (requirePapiSmoke && sawPapiSmoke) {
+      if (requireTypedAbiSmoke && sawTypedAbiSmoke) {
         return lines;
       }
       await delay(100);
     }
 
-    if (requirePapiSmoke) {
-      throw new Error(`Douyin DevTools console did not emit [papi-smoke-passed] within ${timeoutMs} ms.`);
+    if (requireTypedAbiSmoke) {
+      throw new Error(`Douyin DevTools console did not emit [typed-abi-smoke-passed] within ${timeoutMs} ms.`);
     }
     if (lines.length === 0) {
       throw new Error(`Douyin DevTools console did not emit any [JsBradge] logs within ${timeoutMs} ms.`);
@@ -453,7 +453,7 @@ function createRuntimeEvidenceInjectionScript() {
   const root = typeof globalThis !== "undefined" ? globalThis : this;
   root.__jsbradgeRuntimeLogSession = root.__jsbradgeRuntimeLogSession || "douyin-cdp-evidence";
   root.__jsbradgeDebugRuntimeLogs = true;
-  root.__jsbradgeForcePapiSmoke = true;
+  root.__jsbradgeForceTypedAbiSmoke = true;
 })();`;
 }
 

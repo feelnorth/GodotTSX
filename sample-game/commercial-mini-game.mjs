@@ -1,14 +1,16 @@
 import {
-  ButtonApi,
   Color,
-  ColorRectApi,
-  GeneratedGodotApi,
-  GodotBridgeHost,
-  LabelApi,
   Vector2,
   createGodotApiClient,
-  createGodotPapiRuntime,
-} from "../dist/js-core/index.js";
+} from "../dist/js-core/godot-api.js";
+import { GodotBridgeHost } from "../dist/js-core/bridge-host.js";
+import { createGodotPapiRuntime } from "../dist/js-core/godot-papi-runtime.js";
+import {
+  ButtonApi,
+  ColorRectApi,
+  GeneratedGodotApi,
+  LabelApi,
+} from "../dist/js-core/generated/godot.generated.js";
 
 export async function runCommercialMiniGameSample(transport) {
   const host = new GodotBridgeHost(transport);

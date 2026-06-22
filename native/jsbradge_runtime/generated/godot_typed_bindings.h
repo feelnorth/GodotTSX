@@ -10,19 +10,19 @@ void register_generated_godot_typed_bindings(JsBradgeTypedBindingRegistry &regis
 JsBradgeTypedCallResult jsb_typed_call_Object_get_instance_id(
     JsBradgeTypedHandleStore &store,
     uint64_t object_handle,
-    const Variant **args,
+    const JsBradgeTypedValue *args,
     int arg_count);
 
 JsBradgeTypedCallResult jsb_typed_call_Node_get_node(
     JsBradgeTypedHandleStore &store,
     uint64_t object_handle,
-    const Variant **args,
+    const JsBradgeTypedValue *args,
     int arg_count);
 
 JsBradgeTypedCallResult jsb_typed_call_RigidBody3D_apply_central_impulse(
     JsBradgeTypedHandleStore &store,
     uint64_t object_handle,
-    const Variant **args,
+    const JsBradgeTypedValue *args,
     int arg_count);
 
 } // namespace godot

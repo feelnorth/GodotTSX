@@ -25,7 +25,7 @@ JsBradgeTypedCallResult JsBradgeTypedBindingRegistry::call_typed_method(
     uint32_t class_id,
     uint32_t method_id,
     uint64_t object_handle,
-    const Variant **args,
+    const JsBradgeTypedValue *args,
     int arg_count) {
   JsBradgeTypedMethodThunk *thunk = methods.getptr(key(class_id, method_id));
   if (thunk == nullptr || *thunk == nullptr) {

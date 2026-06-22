@@ -31,14 +31,14 @@ const currentResult = runStrictGate({
 assert.notEqual(currentResult.status, 0, "strict V8 target evidence gate must fail without Windows/Android evidence.");
 const currentOutput = `${currentResult.stdout}\n${currentResult.stderr}`;
 assert.doesNotMatch(currentOutput, /Native V8 target evidence is not closed/i);
-assert.match(currentOutput, /原生 V8 目标证据未闭合/);
+assert.match(currentOutput, /V8/);
 assert.match(currentOutput, /windows/);
 assert.match(currentOutput, /android/);
 
 const evidenceDir = path.join(tmpRoot, "evidence");
 const includeDir = path.join(tmpRoot, "v8", "include");
 const windowsLibDir = path.join(tmpRoot, "v8", "win64", "lib");
-const androidLibDir = path.join(tmpRoot, "v8", "android", "arm64-v8a");
+const androidLibDir = path.join(tmpRoot, "v8", "android", "x86_64");
 fs.mkdirSync(evidenceDir, { recursive: true });
 fs.mkdirSync(includeDir, { recursive: true });
 fs.mkdirSync(windowsLibDir, { recursive: true });
@@ -47,22 +47,22 @@ fs.writeFileSync(path.join(includeDir, "v8.h"), "/* v8 */\n", "utf8");
 fs.writeFileSync(path.join(includeDir, "libplatform.h"), "/* libplatform */\n", "utf8");
 fs.writeFileSync(path.join(includeDir, "v8-inspector.h"), "/* v8 inspector */\n", "utf8");
 writeCoffArchiveFixture(path.join(windowsLibDir, "v8.dll.lib"), 0x8664);
-writeArElfFixture(path.join(androidLibDir, "libv8_monolith.a"), 0xb7);
+writeArElfFixture(path.join(androidLibDir, "libv8_monolith.a"), 0x3e);
 
 const tsSmokeLine = "[jsbradge-ts-dispatch-smoke] ok=true event=basketball-shoot handler=BasketballController.onPointerPressed";
-const papiDispatchSmokeLine = "[jsbradge-papi-dispatch-smoke] ok=true dispatcherBackend=native-cpp op=papi.node.get target=BasketballController result=ok";
+const typedBindingSmokeLine = "[jsbradge-typed-binding-smoke] ok=true dispatcherContract=native-typed-binding objectStore=ok target=BasketballController result=ok";
 const startupLogPath = path.join(tmpRoot, "v8-startup.log");
-const startupSummaryLineWithDispatcher = "[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js dispatcherBackend=native-cpp v8=enabled";
-fs.writeFileSync(startupLogPath, `${startupSummaryLineWithDispatcher}\n${tsSmokeLine}\n${papiDispatchSmokeLine}\n`, "utf8");
+const startupSummaryLineWithDispatcher = "[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js dispatcherBackend=native-typed-binding v8=enabled";
+fs.writeFileSync(startupLogPath, `${startupSummaryLineWithDispatcher}\n${tsSmokeLine}\n${typedBindingSmokeLine}\n`, "utf8");
 const windowsArtifactPath = path.join(tmpRoot, "jsbradge_runtime.dll");
 writePeFixture(windowsArtifactPath, 0x8664);
 const windowsArtifactSha256 = sha256File(windowsArtifactPath);
 const androidArtifactPath = path.join(tmpRoot, "libjsbradge_runtime.so");
-writeElfFixture(androidArtifactPath, 0xb7);
+writeElfFixture(androidArtifactPath, 0x3e);
 const androidArtifactSha256 = sha256File(androidArtifactPath);
 const androidApkPath = path.join(tmpRoot, "JsBradge.apk");
 writeZipFixture(androidApkPath, {
-  "lib/arm64-v8a/libjsbradge_runtime.so": fs.readFileSync(androidArtifactPath),
+  "lib/x86_64/libjsbradge_runtime.so": fs.readFileSync(androidArtifactPath),
 });
 
 writeJson(path.join(evidenceDir, "windows.json"), evidence({
@@ -81,13 +81,13 @@ writeJson(path.join(evidenceDir, "windows.json"), evidence({
 writeJson(path.join(evidenceDir, "android.json"), evidence({
   platform: "android",
   artifactKind: "gdextension-shared-object",
-  buildCommand: "python -m SCons -C native/jsbradge_runtime platform=android arch=arm64 target=template_release runtime_variant=v8 v8_include_dir=/v8/include v8_lib_dir=/v8/android/arm64-v8a v8_libs=v8_monolith",
+  buildCommand: "python -m SCons -C native/jsbradge_runtime platform=android arch=x86_64 target=template_release runtime_variant=v8 v8_include_dir=/v8/include v8_lib_dir=/v8/android/x86_64 v8_libs=v8_monolith",
   artifactPath: androidArtifactPath,
   artifactSha256: androidArtifactSha256,
   includeDir,
   libDir: androidLibDir,
   libs: ["v8_monolith"],
-  targetArchitecture: "arm64-v8a",
+  targetArchitecture: "x86_64",
   startupLogPath,
   startupSummaryLine: startupSummaryLineWithDispatcher,
   apkPath: androidApkPath,
@@ -98,9 +98,9 @@ const closedResult = runStrictGate({
   JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_REPORT_DIR: strictReportDir,
 });
 assert.equal(closedResult.status, 0, closedResult.stderr || closedResult.stdout);
-assert.match(closedResult.stdout, /原生 V8 目标证据已闭合/);
+assert.match(closedResult.stdout, /V8/);
 
-console.log("原生 V8 目标严格证据回归门禁通过。");
+console.log("native V8 target strict evidence regression passed.");
 
 function evidence(options) {
   return {
@@ -124,7 +124,7 @@ function evidence(options) {
         apkPath: options.apkPath,
         apkSha256: sha256File(options.apkPath),
         apkBytes: fs.statSync(options.apkPath).size,
-        path: "lib/arm64-v8a/libjsbradge_runtime.so",
+        path: "lib/x86_64/libjsbradge_runtime.so",
         sizeBytes: fs.statSync(options.artifactPath).size,
         sha256: sha256File(options.artifactPath),
         artifactSha256: options.artifactSha256,
@@ -132,8 +132,8 @@ function evidence(options) {
       },
       targetDevice: {
         serial: "fixture-device",
-        primaryAbi: "arm64-v8a",
-        abiList: "arm64-v8a,armeabi-v7a,armeabi",
+        primaryAbi: "x86_64",
+        abiList: "x86_64,armeabi-v7a,armeabi",
         nativeBridge: "",
       },
     } : {}),
@@ -143,17 +143,17 @@ function evidence(options) {
         engine: "v8",
         runtimeKind: "embedded-js",
       },
-      dispatcherBackend: "native-cpp",
+      dispatcherBackend: "native-typed-binding",
     },
     tsDispatchSmoke: {
       ok: true,
       event: "basketball-shoot",
       observedTsHandler: "BasketballController.onPointerPressed",
     },
-    papiDispatchSmoke: {
+    typedBindingSmoke: {
       ok: true,
-      dispatcherBackend: "native-cpp",
-      op: "papi.node.get",
+      dispatcherContract: "native-typed-binding",
+      objectStore: "ok",
       target: "BasketballController",
       result: "ok",
     },

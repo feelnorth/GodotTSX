@@ -32,7 +32,7 @@ const result = childProcess.spawnSync(process.execPath, [preflight], {
     ...process.env,
     JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS: dependencyRoot,
     JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_REPORT_DIR: "",
-    DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE: "",
+    MINIGAME_TYPED_ABI_PERFORMANCE_REPORT: "",
     JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR: "",
     JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR: "",
     JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR: "",
@@ -53,9 +53,8 @@ assert.match(output, /JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR/);
 assert.match(output, /current-baseline-manual-recheck=closed/);
 assert.match(output, /native-runtime-backend-implementation=closed/);
 assert.match(output, /npm run validate:native-runtime-backend-implementation-closed/);
-assert.match(output, /web-wasm-papi-runtime-evidence=missing-inputs/);
-assert.match(output, /DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE/);
-assert.match(output, /npm run test:douyin-renderer-runtime-evidence-final/);
+assert.match(output, /minigame-typed-abi-performance-report=inputs-configured/);
+assert.match(output, /npm run test:minigame-typed-abi-performance-report/);
 assert.match(output, /npm run collect:native-v8-target-evidence/);
 assert.match(output, /npm run collect:native-v8-windows-target-evidence/);
 assert.match(output, /npm run collect:native-v8-android-device-evidence/);
@@ -66,13 +65,13 @@ assert.match(output, /npm run collect:native-jsc-target-evidence/);
 assert.match(output, /npm run collect:native-jsc-ios-target-evidence/);
 assert.match(output, /npm run collect:native-jsc-macos-target-evidence/);
 assert.match(output, /runtimeBackend=javascriptcore/);
-assert.match(output, /PAPI dispatch smoke/);
-assert.match(output, /papi\.node\.get/);
+assert.match(output, /typed binding smoke/);
+assert.match(output, /native-typed-binding/);
 assert.match(output, /BasketballController/);
 assert.match(output, /Windows x64/);
-assert.match(output, /Android arm64-v8a/);
+assert.match(output, /Android x86_64/);
 assert.match(output, /targetArchitecture=x64/);
-assert.match(output, /targetArchitecture=arm64-v8a/);
+assert.match(output, /targetArchitecture=x86_64/);
 assert.match(output, /targetArchitecture=arm64/);
 assert.match(output, /targetArchitecture=universal/);
 assert.match(output, /JSBRADGE_MACOS_JSC_TARGET_RUNNER/);
@@ -120,10 +119,10 @@ assert.ok(report.groups.some(group =>
   group.commands.includes("npm run validate:native-runtime-backend-implementation-closed")
 ));
 assert.ok(report.groups.some(group =>
-  group.id === "web-wasm-papi-runtime-evidence" &&
-  group.status === "missing-inputs" &&
-  group.missingInputs.some(input => input.name === "DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE") &&
-  group.commands.includes("npm run test:douyin-renderer-runtime-evidence-final")
+  group.id === "minigame-typed-abi-performance-report" &&
+  group.status === "inputs-configured" &&
+  group.missingInputs.length === 0 &&
+  group.commands.includes("npm run test:minigame-typed-abi-performance-report")
 ));
 assert.ok(report.groups.some(group =>
   group.id === "native-runtime-backend-dependencies" &&
@@ -146,13 +145,13 @@ assert.match(markdown, /只表示必填输入路径已配置/);
 assert.match(markdown, /不表示证据内容已经闭合/);
 assert.match(markdown, /native-runtime-backend-implementation/);
 assert.match(markdown, /npm run validate:native-runtime-backend-implementation-closed/);
-assert.match(markdown, /web-wasm-papi-runtime-evidence/);
-assert.match(markdown, /DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE/);
-assert.match(markdown, /npm run test:douyin-renderer-runtime-evidence-final/);
+assert.match(markdown, /minigame-typed-abi-performance-report/);
+assert.match(markdown, /typed-abi-smoke-passed/);
+assert.match(markdown, /npm run test:minigame-typed-abi-performance-report/);
 assert.match(markdown, /native-v8-target-evidence/);
 assert.match(markdown, /JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR/);
-assert.match(markdown, /PAPI dispatch smoke/);
-assert.match(markdown, /papi\.node\.get/);
+assert.match(markdown, /typed binding smoke/);
+assert.match(markdown, /native-typed-binding/);
 assert.match(markdown, /JSBRADGE_MACOS_JSC_TARGET_RUNNER/);
 assert.match(markdown, /JSBRADGE_MACOS_TARGET_RUNNER/);
 assert.match(markdown, /不能依赖默认 `macos-inspect` 路径冒充目标启动证据/);
@@ -162,10 +161,11 @@ assert.match(markdown, /final-evidence-next-actions\.ps1/);
 
 const suggestedReportDir = path.join(tmpRoot, "suggested-report");
 const suggestedDependencyRoot = path.join(tmpRoot, "suggested-dependency-root");
-const suggestedDouyinRuntimeEvidenceFile = path.join(tmpRoot, "suggested-manual", "douyin-renderer-runtime-evidence.json");
+const suggestedMinigameTypedAbiPerformanceReport = path.join(tmpRoot, "suggested-manual", "minigame-typed-abi-performance-report.json");
 const suggestedV8TargetEvidenceDir = path.join(tmpRoot, "suggested-v8-target-evidence");
-const fakeAdbScript = path.join(tmpRoot, "fake-adb.cjs");
-const fakeAdbCommand = path.join(tmpRoot, "fake-adb.cmd");
+const fakeAdbRoot = fs.mkdtempSync(path.join(root, ".generated-checks", "test-fake-adb-"));
+const fakeAdbScript = path.join(fakeAdbRoot, "fake-adb.cjs");
+const fakeAdbCommand = path.join(fakeAdbRoot, "fake-adb.cmd");
 fs.mkdirSync(suggestedReportDir, { recursive: true });
 fs.mkdirSync(suggestedDependencyRoot, { recursive: true });
 fs.mkdirSync(suggestedV8TargetEvidenceDir, { recursive: true });
@@ -178,7 +178,7 @@ if (process.argv[2] === "devices") {
 console.error("unsupported fake adb command", process.argv.slice(2).join(" "));
 process.exit(1);
 `, "utf8");
-fs.writeFileSync(fakeAdbCommand, `@echo off\r\n"${process.execPath}" "${fakeAdbScript}" %*\r\n`, "utf8");
+fs.writeFileSync(fakeAdbCommand, `@echo off\r\n"${process.execPath}" "${fs.realpathSync.native(fakeAdbScript)}" %*\r\n`, "utf8");
 fs.writeFileSync(path.join(suggestedV8TargetEvidenceDir, "windows.json"), "{\"templateOnly\":false}\n", "utf8");
 fs.writeFileSync(path.join(suggestedV8TargetEvidenceDir, "_intake", "evidence-intake-manifest.json"), `${JSON.stringify({
   schemaVersion: 1,
@@ -193,7 +193,7 @@ fs.writeFileSync(path.join(suggestedReportDir, "final-evidence-bootstrap.json"),
   schemaVersion: 1,
   generatedBy: "tools/commercial-final-acceptance-report/bootstrap-final-evidence-env.cjs",
   suggestedEnvironment: {
-    DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE: suggestedDouyinRuntimeEvidenceFile,
+    MINIGAME_TYPED_ABI_PERFORMANCE_REPORT: suggestedMinigameTypedAbiPerformanceReport,
     JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS: suggestedDependencyRoot,
     JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR: suggestedV8TargetEvidenceDir,
   },
@@ -216,9 +216,9 @@ fs.writeFileSync(path.join(suggestedReportDir, "final-evidence-bootstrap.json"),
               },
             ],
           },
-          androidArm64: {
+          androidX64: {
             dependencyStatus: "present",
-            libraries: ["fixture/android/arm64-v8a/v8/libv8_monolith.a"],
+            libraries: ["fixture/android/x64/v8/libv8_monolith.a"],
             rejectedLibraries: [],
           },
         },
@@ -250,23 +250,23 @@ fs.writeFileSync(path.join(suggestedReportDir, "final-evidence-bootstrap.json"),
       androidDeviceDiagnostics: {
         diagnosticKind: "android-v8-device-abi",
         ok: false,
-        reason: "android_v8_target_requires_arm64_runtime_abi",
+        reason: "android_v8_target_requires_x86_64_runtime_abi",
         serial: "emulator-5554",
-        requiredPrimaryAbi: "arm64-v8a",
+        requiredPrimaryAbi: "x86_64",
         deviceAbi: {
-          primaryAbi: "x86_64",
-          abiList: "x86_64,x86",
+          primaryAbi: "arm64-v8a",
+          abiList: "arm64-v8a,x86_64,x86",
           nativeBridge: "libnb.so",
         },
         nextCommand: "npm run collect:native-v8-android-device-evidence",
-        nextAction: "请换 primaryAbi=arm64-v8a 或 abiList 包含 arm64-v8a 的设备/模拟器后重新采集。",
+        nextAction: "请换 primaryAbi=x86_64 的设备/模拟器后重新采集；native bridge 不能替代 x86_64 runtime 证据。",
       },
     },
   },
   missingExternalEvidence: [
     "V8 Windows x64 SDK：需要 v8.h、libplatform.h 和 Windows x64 COFF/PE 可链接库。",
     "JavaScriptCore 依赖：需要 Apple 系统 framework 链接规则，或显式 JavaScriptCore.framework、JavaScriptCore.h、JSContextRef.h 和 x64+arm64 Mach-O framework binary。",
-    "V8 Android target evidence：需要 Android V8 APK、runtime artifact、授权设备、dispatcherBackend=native-cpp、TS dispatch smoke 和 PAPI dispatch smoke 日志。",
+    "V8 Android target evidence：需要 Android V8 APK、runtime artifact、授权设备、dispatcherBackend=native-typed-binding、TS dispatch smoke 和 typed binding smoke 日志。",
   ],
 }, null, 2)}\n`, "utf8");
 
@@ -276,7 +276,7 @@ const suggestedResult = childProcess.spawnSync(process.execPath, [preflight], {
   env: {
     ...process.env,
     JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS: "",
-    DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE: "",
+    MINIGAME_TYPED_ABI_PERFORMANCE_REPORT: "",
     JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR: "",
     JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR: "",
     JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR: "",
@@ -303,32 +303,21 @@ assert.equal(dependencyOptionalInput.suggestedValueExists, true);
 assert.equal(dependencyOptionalInput.suggestedDoctor.kind, "dependency-scan");
 assert.equal(dependencyOptionalInput.suggestedDoctor.finalCommercialDependencyClosed, false);
 assert.equal(dependencyOptionalInput.suggestedDoctor.v8WindowsX64.dependencyStatus, "missing");
-assert.equal(dependencyOptionalInput.suggestedDoctor.v8AndroidArm64.dependencyStatus, "present");
+assert.equal(dependencyOptionalInput.suggestedDoctor.v8AndroidX64.dependencyStatus, "present");
 assert.equal(dependencyOptionalInput.suggestedDoctor.javascriptcore.dependencyStatus, "missing");
 assert.equal(dependencyOptionalInput.suggestedDoctor.rejectedWindowsLibraries[0].architecture, "x86");
 assert.match(dependencyOptionalInput.suggestedDoctor.missingExternalEvidence.join("\n"), /V8 Windows x64/);
 assert.match(dependencyOptionalInput.suggestedDoctor.missingExternalEvidence.join("\n"), /JavaScriptCore 依赖/);
-const missingDouyinInput = suggestedReport.groups
-  .find(group => group.id === "web-wasm-papi-runtime-evidence")
-  .missingInputs
-  .find(input => input.name === "DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE");
-assert.equal(missingDouyinInput.suggestedValue, suggestedDouyinRuntimeEvidenceFile);
-assert.equal(missingDouyinInput.suggestionSource, "doctor:commercial-final-evidence");
-assert.equal(missingDouyinInput.suggestedValueExists, false);
-assert.equal(missingDouyinInput.suggestedDoctor.kind, "douyin-runtime-evidence");
-assert.equal(missingDouyinInput.suggestedDoctor.requiredFinalLog, "papi-smoke-passed");
-assert.equal(missingDouyinInput.suggestedDoctor.evidenceFile.path, suggestedDouyinRuntimeEvidenceFile.replace(/\\/g, "/"));
-assert.equal(missingDouyinInput.suggestedDoctor.evidenceFile.exists, false);
-assert.equal(missingDouyinInput.suggestedDoctor.consoleLog.path, path.join(path.dirname(suggestedDouyinRuntimeEvidenceFile), "douyin-console.txt").replace(/\\/g, "/"));
-assert.equal(missingDouyinInput.suggestedDoctor.consoleLog.exists, false);
-assert.match(suggestedOutput, /抖音 runtime 证据=missing-douyin-runtime-evidence/);
-assert.match(suggestedOutput, /真实 console=douyin-console\.txt 缺失/);
-assert.match(suggestedOutput, /collect:douyin-renderer-runtime-evidence/);
-assert.match(suggestedOutput, /静态包 instrumentation 不能替代 runtime observation/);
-assert.match(suggestedMarkdown, /抖音 runtime 证据=missing-douyin-runtime-evidence/);
-assert.match(suggestedMarkdown, /真实 console=douyin-console\.txt 缺失/);
-assert.match(suggestedMarkdown, /collect:douyin-renderer-runtime-evidence/);
-assert.match(suggestedMarkdown, /静态包 instrumentation 不能替代 runtime observation/);
+const suggestedMinigameTypedAbiGroup = suggestedReport.groups
+  .find(group => group.id === "minigame-typed-abi-performance-report");
+assert.equal(suggestedMinigameTypedAbiGroup.status, "inputs-configured");
+assert.deepEqual(suggestedMinigameTypedAbiGroup.missingInputs, []);
+assert.ok(suggestedMinigameTypedAbiGroup.commands.includes("npm run test:minigame-typed-abi-performance-report"));
+assert.match(suggestedOutput, /minigame-typed-abi-performance-report=inputs-configured/);
+assert.match(suggestedMarkdown, /minigame-typed-abi-performance-report/);
+assert.match(suggestedMarkdown, /typed-abi-smoke-passed/);
+assert.doesNotMatch(suggestedOutput, /DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE|web-wasm-papi-runtime-evidence|papi-smoke-passed|papi\.node\.get/);
+assert.doesNotMatch(suggestedMarkdown, /DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE|web-wasm-papi-runtime-evidence|papi-smoke-passed|papi\.node\.get/);
 const missingV8Input = suggestedReport.groups
   .find(group => group.id === "native-v8-target-evidence")
   .missingInputs
@@ -349,20 +338,20 @@ assert.equal(missingV8Input.suggestedDoctor.targetEvidence.adbDeviceState.status
 assert.deepEqual(missingV8Input.suggestedDoctor.targetEvidence.adbDeviceState.authorizedDevices, ["emulator-5554"]);
 assert.equal(missingV8Input.suggestedDoctor.targetEvidence.liveAdbDeviceState.status, "authorized");
 assert.deepEqual(missingV8Input.suggestedDoctor.targetEvidence.liveAdbDeviceState.authorizedDevices, ["emulator-5554"]);
-assert.equal(missingV8Input.suggestedDoctor.targetEvidence.androidDeviceDiagnostics.reason, "android_v8_target_requires_arm64_runtime_abi");
-assert.equal(missingV8Input.suggestedDoctor.targetEvidence.androidDeviceDiagnostics.deviceAbi.primaryAbi, "x86_64");
+assert.equal(missingV8Input.suggestedDoctor.targetEvidence.androidDeviceDiagnostics.reason, "android_v8_target_requires_x86_64_runtime_abi");
+assert.equal(missingV8Input.suggestedDoctor.targetEvidence.androidDeviceDiagnostics.deviceAbi.primaryAbi, "arm64-v8a");
 assert.equal(missingV8Input.suggestedDoctor.targetEvidence.androidDeviceDiagnostics.deviceAbi.nativeBridge, "libnb.so");
 assert.match(suggestedOutput, /android\.json/);
 assert.match(suggestedOutput, /投递目录状态/);
 assert.match(suggestedOutput, /ADB 缓存状态=authorized/);
 assert.match(suggestedOutput, /当前 ADB 状态=authorized/);
 assert.match(suggestedOutput, /当前授权 Android 设备=emulator-5554/);
-assert.match(suggestedOutput, /ADB 建议=当前授权目标环境缺少 Android V8 所需的 arm64-v8a runtime ABI/);
+assert.match(suggestedOutput, /ADB 建议=当前授权目标环境缺少 Android V8 所需的 x86_64 runtime ABI/);
 assert.match(suggestedOutput, /授权 Android 设备/);
-assert.match(suggestedOutput, /Android V8 ABI=android_v8_target_requires_arm64_runtime_abi/);
-assert.match(suggestedOutput, /Android V8 采集状态=当前授权目标环境缺少 arm64-v8a runtime ABI/);
+assert.match(suggestedOutput, /Android V8 ABI=android_v8_target_requires_x86_64_runtime_abi/);
+assert.match(suggestedOutput, /Android V8 采集状态=当前授权目标环境缺少 x86_64 runtime ABI/);
 assert.doesNotMatch(suggestedOutput, /可运行 collect:native-v8-android-device-evidence/);
-assert.match(suggestedOutput, /primaryAbi=x86_64/);
+assert.match(suggestedOutput, /primaryAbi=arm64-v8a/);
 assert.match(suggestedOutput, /nativeBridge=libnb\.so/);
 assert.match(suggestedMarkdown, /建议值/);
 assert.match(suggestedMarkdown, /doctor:commercial-final-evidence/);
@@ -371,12 +360,12 @@ assert.match(suggestedMarkdown, /投递目录状态/);
 assert.match(suggestedMarkdown, /ADB 缓存状态=authorized/);
 assert.match(suggestedMarkdown, /当前 ADB 状态=authorized/);
 assert.match(suggestedMarkdown, /当前授权 Android 设备=emulator-5554/);
-assert.match(suggestedMarkdown, /ADB 建议=当前授权目标环境缺少 Android V8 所需的 arm64-v8a runtime ABI/);
+assert.match(suggestedMarkdown, /ADB 建议=当前授权目标环境缺少 Android V8 所需的 x86_64 runtime ABI/);
 assert.match(suggestedMarkdown, /授权 Android 设备/);
-assert.match(suggestedMarkdown, /Android V8 ABI=android_v8_target_requires_arm64_runtime_abi/);
-assert.match(suggestedMarkdown, /Android V8 采集状态=当前授权目标环境缺少 arm64-v8a runtime ABI/);
+assert.match(suggestedMarkdown, /Android V8 ABI=android_v8_target_requires_x86_64_runtime_abi/);
+assert.match(suggestedMarkdown, /Android V8 采集状态=当前授权目标环境缺少 x86_64 runtime ABI/);
 assert.doesNotMatch(suggestedMarkdown, /可运行 collect:native-v8-android-device-evidence/);
-assert.match(suggestedMarkdown, /primaryAbi=x86_64/);
+assert.match(suggestedMarkdown, /primaryAbi=arm64-v8a/);
 assert.match(suggestedMarkdown, /nativeBridge=libnb\.so/);
 assert.match(suggestedMarkdown, /missing-inputs/);
 
@@ -386,7 +375,7 @@ const configuredV8Result = childProcess.spawnSync(process.execPath, [preflight],
   env: {
     ...process.env,
     JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS: "",
-    DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE: "",
+    MINIGAME_TYPED_ABI_PERFORMANCE_REPORT: "",
     JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR: suggestedV8TargetEvidenceDir,
     JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR: "",
     JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR: "",
@@ -451,7 +440,7 @@ const closedSuggestedResult = childProcess.spawnSync(process.execPath, [prefligh
   env: {
     ...process.env,
     JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS: "",
-    DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE: "",
+    MINIGAME_TYPED_ABI_PERFORMANCE_REPORT: "",
     JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR: "",
     JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR: "",
     JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR: "",
@@ -515,7 +504,7 @@ const staleSuggestedResult = childProcess.spawnSync(process.execPath, [preflight
   env: {
     ...process.env,
     JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS: "",
-    DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE: "",
+    MINIGAME_TYPED_ABI_PERFORMANCE_REPORT: "",
     JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR: "",
     JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR: "",
     JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR: "",
@@ -540,75 +529,6 @@ assert.deepEqual(staleSuggestedV8Group.inputs[0].suggestedIntake.sourceCommitMis
     expected: currentHead,
   },
 ]);
-
-const closedDouyinReportDir = path.join(tmpRoot, "closed-douyin-runtime-report");
-const closedDouyinEvidenceDir = path.join(tmpRoot, "closed-douyin-runtime-evidence");
-const closedDouyinEvidenceFile = path.join(closedDouyinEvidenceDir, "douyin-renderer-runtime-evidence.json");
-fs.mkdirSync(path.join(closedDouyinEvidenceDir, "_intake"), { recursive: true });
-fs.writeFileSync(path.join(closedDouyinEvidenceDir, "douyin-console.txt"), [
-  "[jsbradge-papi-smoke] papi-smoke-passed dispatcherBackend=web-wasm-cpp op=papi.node.get target=BasketballController elapsedMs=1",
-  "",
-].join("\n"), "utf8");
-fs.writeFileSync(path.join(closedDouyinEvidenceDir, "douyin-console-screenshot.json"), "{\"ok\":true}\n", "utf8");
-fs.writeFileSync(closedDouyinEvidenceFile, "{\"ok\":true}\n", "utf8");
-fs.writeFileSync(path.join(closedDouyinEvidenceDir, "_intake", "evidence-intake-manifest.json"), `${JSON.stringify({
-  schemaVersion: 1,
-  templateOnly: true,
-  evidenceGroupId: "web-wasm-papi-runtime-evidence",
-  inputEnv: "DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE",
-  expectedEvidenceFiles: [
-    "douyin-console.txt",
-    "douyin-console-screenshot.json",
-    "douyin-renderer-runtime-evidence.json",
-  ],
-  strictClosureCommand: "npm run test:douyin-renderer-runtime-evidence-final",
-  requiredSignals: [
-    "papi-smoke-passed",
-    "dispatcherBackend=web-wasm-cpp",
-    "papi.node.get",
-    "BasketballController",
-  ],
-}, null, 2)}\n`, "utf8");
-fs.mkdirSync(closedDouyinReportDir, { recursive: true });
-fs.writeFileSync(path.join(closedDouyinReportDir, "final-evidence-bootstrap.json"), `${JSON.stringify({
-  schemaVersion: 1,
-  generatedBy: "tools/commercial-final-acceptance-report/bootstrap-final-evidence-env.cjs",
-  suggestedEnvironment: {
-    DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE: closedDouyinEvidenceFile,
-  },
-  webWasmPapiRuntimeEvidence: {
-    runtimeObservationClosed: true,
-    dispatcherBackend: "web-wasm-cpp",
-    wechatElapsedMsObserved: true,
-    douyinElapsedMsObserved: true,
-    missingRuntimeObservationPlatforms: [],
-  },
-}, null, 2)}\n`, "utf8");
-
-const closedDouyinResult = childProcess.spawnSync(process.execPath, [preflight], {
-  cwd: root,
-  encoding: "utf8",
-  env: {
-    ...process.env,
-    JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS: "",
-    DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE: "",
-    JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR: "",
-    JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR: "",
-    JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR: "",
-    JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_PREFLIGHT_REPORT_DIR: closedDouyinReportDir,
-  },
-});
-assert.notEqual(closedDouyinResult.status, 0, "preflight must still fail while native target evidence inputs are missing.");
-const closedDouyinOutput = `${closedDouyinResult.stdout}\n${closedDouyinResult.stderr}`;
-assert.match(closedDouyinOutput, /web-wasm-papi-runtime-evidence=closed/);
-assert.doesNotMatch(closedDouyinOutput, /缺少或路径不可用：DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE/);
-assert.match(closedDouyinOutput, /test:douyin-renderer-runtime-evidence-final/);
-const closedDouyinReport = JSON.parse(fs.readFileSync(path.join(closedDouyinReportDir, "final-evidence-preflight.json"), "utf8"));
-const closedDouyinGroup = closedDouyinReport.groups.find(group => group.id === "web-wasm-papi-runtime-evidence");
-assert.equal(closedDouyinGroup.status, "closed");
-assert.equal(closedDouyinGroup.ok, true);
-assert.deepEqual(closedDouyinGroup.missingInputs, []);
-assert.equal(closedDouyinGroup.inputs[0].resolution, "closed-suggested-evidence");
 
 console.log("最终商业证据预检回归门禁通过。");
 

@@ -17,23 +17,22 @@ assert.ok(fs.existsSync(finalAcceptanceReportPath), "commercial final acceptance
 const report = fs.readFileSync(reportPath, "utf8");
 const v8EvidenceReport = JSON.parse(fs.readFileSync(v8EvidenceReportPath, "utf8"));
 const finalAcceptanceReport = JSON.parse(fs.readFileSync(finalAcceptanceReportPath, "utf8"));
-const webWasmRuntimeGate = finalAcceptanceReport.computedFinalClosureReadiness
+const minigameTypedAbiRuntimeGate = finalAcceptanceReport.computedFinalClosureReadiness
   && finalAcceptanceReport.computedFinalClosureReadiness.gates
-  && finalAcceptanceReport.computedFinalClosureReadiness.gates.webWasmPapiRuntimeEvidence;
+  && finalAcceptanceReport.computedFinalClosureReadiness.gates.minigameTypedAbiPerformanceReport;
 
 assert.equal(
-  webWasmRuntimeGate && webWasmRuntimeGate.closed,
+  minigameTypedAbiRuntimeGate && minigameTypedAbiRuntimeGate.closed,
   true,
-  "generated final acceptance report should show web-wasm PAPI runtime evidence closed before this audit can claim it.",
+  "generated final acceptance report should show minigame typed ABI runtime evidence closed before this audit can claim it.",
 );
 
 for (const required of [
   "# 当前商业化 Puerts 对比审计报告",
   "审计结论",
   "除 iOS/macOS",
-  "当前范围最终商业级闭合",
-  "iOS/macOS 未闭合",
-  "延期扩展项",
+  "Android V8 目标运行证据尚未闭合",
+  "微信、抖音、Godot 编辑器、Windows、Android 已列入当前商业基线可复核范围",
   "Puerts 对比",
   "性能与体积指标",
   "WX API 覆盖",
@@ -45,19 +44,19 @@ for (const required of [
   "V8",
   "QuickJS-ng",
   "JavaScriptCore",
-  "native-cpp PAPI 性能报告：`.generated-checks/native-papi-performance/native-papi-performance-report.json`",
-  "web-wasm-cpp PAPI 性能报告：`.generated-checks/web-wasm-papi-performance/web-wasm-papi-performance-report.json`",
-  "`web-wasm-papi-runtime-evidence` 已闭合",
-  "runtime-observed `papi-smoke-passed`",
-  "微信/抖音 runtime-observed `papi-smoke-passed` 样本均已闭合",
-  "`avgDispatchMs`",
+  "native-typed-binding 性能报告：`.generated-checks/native-typed-binding-performance/native-typed-binding-performance-report.json`",
+  "web-wasm-typed-abi 性能报告：`.generated-checks/minigame-typed-abi-performance/minigame-typed-abi-performance-report.json`",
+  "`minigame-typed-abi-performance-report`",
+  "runtime-observed `typed-abi-smoke-passed`",
+  "微信/抖音 runtime-observed typed ABI 样本均已闭合",
+  "`typedAvgDispatchMs`",
   "`peakMemory`",
-  "`dispatcherBackend=native-cpp`",
+  "`dispatcherBackend=native-typed-binding`",
+  "`dispatcherBackend=web-wasm-typed-abi`",
   "`elapsedMs`",
   "不替代真机 FPS",
-  "runtime_stability_validation_passed dispatcherBackend=native-cpp",
-  "native-cpp dispatcher",
-  "web-wasm-cpp",
+  "Godot MethodBind/ptrcall",
+  "web-wasm-typed-abi",
   "gd-reference",
   "Puerts 微信参考包：82 个文件，25,244,275 bytes",
   "JsBradge 微信包：90 个文件，11,008,811 bytes",
@@ -67,25 +66,27 @@ for (const required of [
   "mini-game-host/shared-sdk`：11 个文件，33,854 bytes",
   "Puerts WX 方法面：303",
   "JsBradge WX 方法面：303",
-  "Windows/Android V8 目标证据已闭合",
-  "targetDevice.abiList",
-  "arm64-v8a",
-  "PAPI dispatch smoke",
+  "Windows V8 目标证据已闭合",
+  "Android V8 当前缺少标准 `android.json`",
+  "typed binding smoke",
 ]) {
   assert.match(report, new RegExp(escapeRegExp(required)), `report missing required evidence: ${required}`);
 }
 
 assert.doesNotMatch(report, /已经完整最终商业级全平台闭合/);
 assert.doesNotMatch(report, /runtime_soak_validation_passed samples=20 dispatch=2000 avgDispatchMs=0\.592 peakMemory=146962 dispatcherBackend=native-cpp/);
+assert.doesNotMatch(report, /native-cpp dispatcher|`native-cpp` dispatcher|dispatcherBackend=native-cpp/);
 assert.doesNotMatch(report, /微信\/抖音 Web dispatcher 迁移属于阶段 B/);
 assert.doesNotMatch(report, /小游戏侧重绘篮球|visual demo|默认 visual/);
-assert.doesNotMatch(report, /web-wasm-papi-runtime-evidence[^。；\n]*阻断/);
+assert.doesNotMatch(report, /web-wasm-papi-runtime-evidence|papi-smoke-passed|PAPI dispatch smoke|papi\.node\.get|dispatcherBackend=web-wasm-cpp/);
+assert.doesNotMatch(report, /微信开发者工具人工验收待确认|人工验收待确认|尚待用户复核|不可声明：微信当前已人工最终商业闭合/);
 assert.doesNotMatch(report, /Android APK hash 已过期|Android APK 证据已过期|hash stale|apkRuntimeEntry\.apkSha256 不匹配/);
 assert.doesNotMatch(report, /Android V8 目标证据仍未闭合|尚无 Android V8 目标运行证据包|x86_64 模拟器 native bridge 不能作为商业 V8 目标证据/);
 
-assert.equal(v8EvidenceReport.finalV8TargetEvidenceClosed, true);
-assert.match(report, /Windows\/Android V8 目标证据已闭合/);
-assert.doesNotMatch(report, /V8 目标证据当前未闭合/);
+assert.equal(v8EvidenceReport.finalV8TargetEvidenceClosed, false);
+assert.match(report, /Windows V8 目标证据已闭合/);
+assert.match(report, /Android V8 当前缺少标准 `android\.json`|Android V8 目标证据未闭合/);
+assert.doesNotMatch(report, /Windows\/Android V8 目标证据已闭合/);
 
 console.log("Current commercial Puerts audit regression passed.");
 

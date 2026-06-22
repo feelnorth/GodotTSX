@@ -37,11 +37,11 @@ assert.match(currentOutput, /macos/);
 
 const evidenceDir = path.join(tmpRoot, "evidence");
 fs.mkdirSync(evidenceDir, { recursive: true });
-const startupSummaryLine = "[jsbradge-startup-summary] runtimeBackend=quickjs-ng runtimeKind=embedded-js dispatcherBackend=native-cpp";
+const startupSummaryLine = "[jsbradge-startup-summary] runtimeBackend=quickjs-ng runtimeKind=embedded-js dispatcherBackend=native-typed-binding";
 const tsSmokeLine = "[jsbradge-ts-dispatch-smoke] ok=true event=basketball-shoot handler=BasketballController.onPointerPressed";
-const papiDispatchSmokeLine = "[jsbradge-papi-dispatch-smoke] ok=true dispatcherBackend=native-cpp op=papi.node.get target=BasketballController result=ok";
+const typedBindingSmokeLine = "[jsbradge-typed-binding-smoke] ok=true dispatcherContract=native-typed-binding objectStore=ok target=BasketballController result=ok";
 const startupLogPath = path.join(tmpRoot, "target-startup.log");
-fs.writeFileSync(startupLogPath, `${startupSummaryLine}\n${tsSmokeLine}\n${papiDispatchSmokeLine}\n`, "utf8");
+fs.writeFileSync(startupLogPath, `${startupSummaryLine}\n${tsSmokeLine}\n${typedBindingSmokeLine}\n`, "utf8");
 const iosArtifactPath = path.join(tmpRoot, "JsBradge.ipa");
 const macosArtifactPath = path.join(tmpRoot, "JsBradge.zip");
 writeZipFixture(iosArtifactPath, [
@@ -110,17 +110,17 @@ function evidence(options) {
         engine: "quickjs-ng",
         runtimeKind: "embedded-js",
       },
-      dispatcherBackend: "native-cpp",
+      dispatcherBackend: "native-typed-binding",
     },
     tsDispatchSmoke: {
       ok: true,
       event: "basketball-shoot",
       observedTsHandler: "BasketballController.onPointerPressed",
     },
-    papiDispatchSmoke: {
+    typedBindingSmoke: {
       ok: true,
-      dispatcherBackend: "native-cpp",
-      op: "papi.node.get",
+      dispatcherContract: "native-typed-binding",
+      objectStore: "ok",
       target: "BasketballController",
       result: "ok",
     },

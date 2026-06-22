@@ -52,7 +52,7 @@ assert.match(missingArtifactOutput, /runtimeKind=embedded-js/);
 assert.match(missingArtifactOutput, /targetArchitecture=universal/);
 assert.match(missingArtifactOutput, /JSBRADGE_MACOS_TARGET_RUNNER/);
 assert.doesNotMatch(missingArtifactOutput, /macos-inspect[\\/]JsBradge\.app[\\/]Contents[\\/]MacOS[\\/]JsBradge/);
-assert.match(missingArtifactOutput, /PAPI dispatch smoke/);
+assert.match(missingArtifactOutput, /typed binding smoke/);
 assert.match(missingArtifactOutput, /basketball-shoot/);
 assert.match(missingArtifactOutput, /BasketballController\.onPointerPressed/);
 assert.match(missingArtifactOutput, /npm run collect:native-target-macos-evidence/);
@@ -150,11 +150,11 @@ assert.equal(evidence.startupDiagnostics.runtimeBackend.runtimeKind, "embedded-j
 assert.equal(evidence.tsDispatchSmoke.ok, true);
 assert.equal(evidence.tsDispatchSmoke.event, "basketball-shoot");
 assert.equal(evidence.tsDispatchSmoke.observedTsHandler, "BasketballController.onPointerPressed");
-assert.equal(evidence.papiDispatchSmoke.ok, true);
-assert.equal(evidence.papiDispatchSmoke.dispatcherBackend, "native-cpp");
-assert.equal(evidence.papiDispatchSmoke.op, "papi.node.get");
-assert.equal(evidence.papiDispatchSmoke.target, "BasketballController");
-assert.equal(evidence.papiDispatchSmoke.result, "ok");
+assert.equal(evidence.typedBindingSmoke.ok, true);
+assert.equal(evidence.typedBindingSmoke.dispatcherContract, "native-typed-binding");
+assert.equal(evidence.typedBindingSmoke.objectStore, "ok");
+assert.equal(evidence.typedBindingSmoke.target, "BasketballController");
+assert.equal(evidence.typedBindingSmoke.result, "ok");
 assert.equal(evidence.manualDevice.deviceKind, "target-machine");
 assert.equal(evidence.manualDevice.model, "Mac target fixture");
 assert.equal(evidence.manualDevice.osVersion, "macOS 15.0");
@@ -197,16 +197,16 @@ console.log("原生目标 macOS 证据 runner 回归门禁通过。");
 function fakeMacosTargetSource() {
   return `#!/usr/bin/env node
 "use strict";
-console.log("[jsbradge-startup-summary] runtimeBackend=quickjs-ng runtimeKind=embedded-js dispatcherBackend=native-cpp");
+console.log("[jsbradge-startup-summary] runtimeBackend=quickjs-ng runtimeKind=embedded-js dispatcherBackend=native-typed-binding");
 console.log("[jsbradge-ts-dispatch-smoke] ok=true event=basketball-shoot handler=BasketballController.onPointerPressed");
-console.log("[jsbradge-papi-dispatch-smoke] ok=true dispatcherBackend=native-cpp op=papi.node.get target=BasketballController result=ok");
+console.log("[jsbradge-typed-binding-smoke] ok=true dispatcherContract=native-typed-binding objectStore=ok target=BasketballController result=ok");
 `;
 }
 
 function fakeMacosTargetMissingSmokeSource() {
   return `#!/usr/bin/env node
 "use strict";
-console.log("[jsbradge-startup-summary] runtimeBackend=quickjs-ng runtimeKind=embedded-js dispatcherBackend=native-cpp");
+console.log("[jsbradge-startup-summary] runtimeBackend=quickjs-ng runtimeKind=embedded-js dispatcherBackend=native-typed-binding");
 `;
 }
 

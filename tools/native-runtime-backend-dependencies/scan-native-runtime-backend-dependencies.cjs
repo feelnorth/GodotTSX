@@ -97,7 +97,11 @@ function inspectV8() {
   const hasHeaders = headers.some(file => /v8\.h$/i.test(file)) &&
     headers.some(file => /libplatform\.h$/i.test(file)) &&
     headers.some(file => /v8-inspector\.h$/i.test(file));
-  const ready = hasHeaders && Object.values(requiredTargets).every(target => target.dependencyStatus === "present");
+  const finalCommercialRequiredTargets = [
+    requiredTargets.windowsX64,
+    requiredTargets.androidX64,
+  ];
+  const ready = hasHeaders && finalCommercialRequiredTargets.every(target => target.dependencyStatus === "present");
 
   return {
     displayName: "V8",
@@ -130,8 +134,12 @@ function inspectV8RequiredTargets(libraries) {
     .map(createRejectedWindowsV8Library)
     .filter(Boolean);
   const androidArm64Libraries = libraries.filter(isAndroidArm64V8Library);
-  const rejectedAndroidLibraries = libraries
-    .map(createRejectedAndroidV8Library)
+  const rejectedAndroidArm64Libraries = libraries
+    .map(createRejectedAndroidArm64V8Library)
+    .filter(Boolean);
+  const androidX64Libraries = libraries.filter(isAndroidX64V8Library);
+  const rejectedAndroidX64Libraries = libraries
+    .map(createRejectedAndroidX64V8Library)
     .filter(Boolean);
   return {
     windowsX64: {
@@ -145,8 +153,15 @@ function inspectV8RequiredTargets(libraries) {
       displayName: "Android arm64-v8a",
       dependencyStatus: androidArm64Libraries.length > 0 ? "present" : "missing",
       libraries: androidArm64Libraries,
-      rejectedLibraries: rejectedAndroidLibraries,
+      rejectedLibraries: rejectedAndroidArm64Libraries,
       requiredPathHints: ["android/arm64-v8a", "android/arm64", "android/aarch64"],
+    },
+    androidX64: {
+      displayName: "Android x86_64",
+      dependencyStatus: androidX64Libraries.length > 0 ? "present" : "missing",
+      libraries: androidX64Libraries,
+      rejectedLibraries: rejectedAndroidX64Libraries,
+      requiredPathHints: ["android/x64", "android/x86_64"],
     },
   };
 }
@@ -251,7 +266,7 @@ function isAndroidArm64V8Library(file) {
     readArElfArchitecture(resolveEvidencePath(file)).architecture === "arm64";
 }
 
-function createRejectedAndroidV8Library(file) {
+function createRejectedAndroidArm64V8Library(file) {
   const normalized = normalizePathForMatch(file);
   if (!/(^|\/)android(\/|$)/i.test(normalized) ||
     !/(^|\/)(arm64-v8a|arm64|aarch64)(\/|$)/i.test(normalized) ||
@@ -268,6 +283,34 @@ function createRejectedAndroidV8Library(file) {
     machine: architecture.machine,
     ...createRejectedLibraryDigest(file),
     reason: "requires-android-arm64-elf-archive",
+  };
+}
+
+function isAndroidX64V8Library(file) {
+  const normalized = normalizePathForMatch(file);
+  return /(^|\/)android(\/|$)/i.test(normalized) &&
+    /(^|\/)(x64|x86_64)(\/|$)/i.test(normalized) &&
+    /(^|\/)(libv8(_monolith)?|libwee8)\.a$/i.test(normalized) &&
+    readArElfArchitecture(resolveEvidencePath(file)).architecture === "x64";
+}
+
+function createRejectedAndroidX64V8Library(file) {
+  const normalized = normalizePathForMatch(file);
+  if (!/(^|\/)android(\/|$)/i.test(normalized) ||
+    !/(^|\/)(x64|x86_64)(\/|$)/i.test(normalized) ||
+    !/(^|\/)(libv8(_monolith)?|libwee8)\.a$/i.test(normalized)) {
+    return null;
+  }
+  const architecture = readArElfArchitecture(resolveEvidencePath(file));
+  if (architecture.architecture === "x64") {
+    return null;
+  }
+  return {
+    library: normalized,
+    architecture: architecture.architecture,
+    machine: architecture.machine,
+    ...createRejectedLibraryDigest(file),
+    reason: "requires-android-x64-elf-archive",
   };
 }
 
@@ -764,7 +807,7 @@ function isPuertsV8BackendRootReady(backendRoot) {
     path.join(backendRoot, "Inc", "v8-inspector.h"),
     path.join(backendRoot, "Inc", "libplatform", "libplatform.h"),
     path.join(backendRoot, "Lib", "Win64", "wee8.lib"),
-    path.join(backendRoot, "Lib", "Android", "arm64-v8a", "libwee8.a"),
+    path.join(backendRoot, "Lib", "Android", "x64", "libwee8.a"),
   ].every(filePath => fs.existsSync(filePath) && fs.statSync(filePath).isFile());
 }
 

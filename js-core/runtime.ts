@@ -1,27 +1,17 @@
-import { GodotBridgeHost, type BridgeTransport, type GodotBridgeHostOptions } from "./bridge-host.js";
-import { GodotApiClient, createGodotApiClient } from "./godot-api.js";
 import { createMiniGamePlatform, type MiniGamePlatform } from "./platform.js";
 import { GodotTypedApi, type NativeTypedBindingBridge } from "./godot-typed-api.js";
 
 export interface JsBradgeRuntimeOptions {
-  readonly transport?: BridgeTransport;
-  readonly hostOptions?: GodotBridgeHostOptions;
   readonly platform?: MiniGamePlatform;
   readonly typedBridge?: NativeTypedBindingBridge;
   readonly wx?: unknown;
 }
 
 export class JsBradgeRuntime {
-  readonly host?: GodotBridgeHost;
-  readonly apiClient?: GodotApiClient;
   readonly typed: GodotTypedApi;
   readonly platform: MiniGamePlatform;
 
   constructor(options: JsBradgeRuntimeOptions) {
-    if (options.transport) {
-      this.host = new GodotBridgeHost(options.transport, options.hostOptions);
-      this.apiClient = createGodotApiClient(this.host);
-    }
     this.typed = new GodotTypedApi(options.typedBridge);
     this.platform = options.platform ?? createMiniGamePlatform(options.wx as never);
   }

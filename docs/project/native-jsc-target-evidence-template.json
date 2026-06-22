@@ -22,11 +22,11 @@
     "tsDispatchSmoke.ok",
     "tsDispatchSmoke.event",
     "tsDispatchSmoke.observedTsHandler",
-    "papiDispatchSmoke.ok",
-    "papiDispatchSmoke.dispatcherBackend",
-    "papiDispatchSmoke.op",
-    "papiDispatchSmoke.target",
-    "papiDispatchSmoke.result",
+    "typedBindingSmoke.ok",
+    "typedBindingSmoke.dispatcherContract",
+    "typedBindingSmoke.objectStore",
+    "typedBindingSmoke.target",
+    "typedBindingSmoke.result",
     "logEvidence.startupLogPath",
     "logEvidence.summaryLine",
     "manualDevice.deviceKind",
@@ -69,23 +69,23 @@
         "engine": "javascriptcore",
         "runtimeKind": "embedded-js"
       },
-      "dispatcherBackend": "native-cpp"
+      "dispatcherBackend": "native-typed-binding"
     },
     "tsDispatchSmoke": {
       "ok": true,
       "event": "basketball-shoot",
       "observedTsHandler": "BasketballController.onPointerPressed"
     },
-    "papiDispatchSmoke": {
+    "typedBindingSmoke": {
       "ok": true,
-      "dispatcherBackend": "native-cpp",
-      "op": "papi.node.get",
+      "dispatcherContract": "native-typed-binding",
+      "objectStore": "ok",
       "target": "BasketballController",
       "result": "ok"
     },
     "logEvidence": {
       "startupLogPath": "logs/jsbradge-jsc-startup.log",
-      "summaryLine": "[jsbradge-startup-summary] runtimeBackend=javascriptcore runtimeKind=embedded-js dispatcherBackend=native-cpp"
+      "summaryLine": "[jsbradge-startup-summary] runtimeBackend=javascriptcore runtimeKind=embedded-js dispatcherBackend=native-typed-binding"
     },
     "manualDevice": {
       "deviceKind": "physical-device",
@@ -135,23 +135,23 @@
         "engine": "javascriptcore",
         "runtimeKind": "embedded-js"
       },
-      "dispatcherBackend": "native-cpp"
+      "dispatcherBackend": "native-typed-binding"
     },
     "tsDispatchSmoke": {
       "ok": true,
       "event": "basketball-shoot",
       "observedTsHandler": "BasketballController.onPointerPressed"
     },
-    "papiDispatchSmoke": {
+    "typedBindingSmoke": {
       "ok": true,
-      "dispatcherBackend": "native-cpp",
-      "op": "papi.node.get",
+      "dispatcherContract": "native-typed-binding",
+      "objectStore": "ok",
       "target": "BasketballController",
       "result": "ok"
     },
     "logEvidence": {
       "startupLogPath": "logs/jsbradge-jsc-startup.log",
-      "summaryLine": "[jsbradge-startup-summary] runtimeBackend=javascriptcore runtimeKind=embedded-js dispatcherBackend=native-cpp"
+      "summaryLine": "[jsbradge-startup-summary] runtimeBackend=javascriptcore runtimeKind=embedded-js dispatcherBackend=native-typed-binding"
     },
     "manualDevice": {
       "deviceKind": "target-machine",

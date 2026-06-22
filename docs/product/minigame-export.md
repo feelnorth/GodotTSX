@@ -10,5 +10,4 @@
 
 ## 验收证据
 
-每个平台都需要导出包校验、manifest 校验、runtime-observed 日志、PAPI smoke 证据和篮球场景人工验收记录。微信与抖音必须独立构建，互不删除对方构建目录。
-
+每个平台都需要导出包校验、manifest 校验、runtime-observed 日志、`web-wasm-typed-abi` smoke 证据和篮球场景人工验收记录。微信与抖音必须独立构建，互不删除对方构建目录。运行时证据必须包含 `dispatcherBackend=web-wasm-typed-abi` 与 `typed-abi-smoke-passed`，不能用旧 PAPI 证据或小游戏侧业务重写替代。

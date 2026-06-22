@@ -8,7 +8,7 @@ const path = require("node:path");
 const zlib = require("node:zlib");
 const { summarizeAdbDeviceState } = require("../commercial-final-acceptance-report/adb-device-state.cjs");
 const { EXPECTED_TS_SMOKE_LOG_PREFIX } = require("../commercial-final-acceptance-report/ts-dispatch-smoke-contract.cjs");
-const { EXPECTED_PAPI_DISPATCH_SMOKE_LOG_PREFIX } = require("../commercial-final-acceptance-report/papi-dispatch-smoke-contract.cjs");
+const { EXPECTED_TYPED_BINDING_SMOKE_LOG_PREFIX } = require("../commercial-final-acceptance-report/typed-binding-smoke-contract.cjs");
 const {
   hasExplicitV8SdkInput,
   resolveConfiguredPuertsV8BackendRoot,
@@ -21,6 +21,16 @@ const defaultOutputDir = path.join(root, ".generated-checks", "native-v8-target-
 const defaultPackageName = "org.godotengine.jsbradge";
 const adbOutputMaxBuffer = 32 * 1024 * 1024;
 const utf8Bom = "\ufeff";
+const defaultMumuAdbConnectEndpoint = "127.0.0.1:16384";
+const androidTargetContracts = {
+  x86_64: {
+    targetArchitecture: "x86_64",
+    runtimeArch: "x86_64",
+    apkAbi: "x86_64",
+    v8BackendArch: "x64",
+    sconsArch: "x86_64",
+  },
+};
 
 main();
 
@@ -30,8 +40,9 @@ function main() {
     const project = path.resolve(options.project || defaultProject);
     const outputDir = path.resolve(options.outputDir || defaultOutputDir);
     const packageName = options.packageName || defaultPackageName;
-    const adbCommand = options.adb || process.env.ADB_BIN || "adb";
-    const adbPrefixArgs = options.adbArgs || [];
+    const adbDefaults = resolveAndroidAdbDefaults(options);
+    const adbCommand = adbDefaults.command;
+    const adbPrefixArgs = options.adbArgs || adbDefaults.prefixArgs || [];
     const hasExplicitSdk = hasExplicitV8SdkInput([
       options.v8IncludeDir,
       process.env.JSBRADGE_V8_INCLUDE_DIR,
@@ -45,29 +56,46 @@ function main() {
       explicitBackendRoot: options.v8BackendRoot,
       allowDiscovery: !hasExplicitSdk,
     });
-    const v8Backend = v8BackendRoot ? resolvePuertsV8Backend(v8BackendRoot, "android") : null;
+    const adbConnectEndpoints = resolveAdbConnectEndpoints(options.adbConnectEndpoints, adbDefaults.connectEndpoints);
+    const mumuDiagnostics = inspectMumuDiagnostics({
+      adbCommand,
+      shellConfigPaths: resolveMumuShellConfigPaths(options.mumuShellConfigs),
+    });
     const device = resolveDeviceWithDiagnostics({
       adbCommand,
       adbPrefixArgs,
       serial: options.serial,
       outputDir,
+      adbConnectEndpoints,
+      mumuDiagnostics,
     });
-    const deviceAbi = assertAndroidV8TargetDeviceAbi({
+    const deviceAbi = inspectAndroidDeviceAbi(adbCommand, adbPrefixArgs, device.serial);
+    const targetContract = selectAndroidV8TargetContract({
+      requestedTargetArchitecture: options.targetArchitecture,
+      deviceAbi,
+      outputDir,
+      serial: device.serial,
+    });
+    const v8Backend = v8BackendRoot ? resolvePuertsV8Backend(v8BackendRoot, "android", targetContract.v8BackendArch) : null;
+    assertAndroidV8TargetDeviceAbi({
       adbCommand,
       adbPrefixArgs,
       serial: device.serial,
       outputDir,
+      deviceAbi,
+      targetContract,
     });
     const apk = requireExistingFile(path.join(project, "build", "android-embedded-js", "JsBradge.apk"), "Android V8 staging APK");
     const runtimeArtifact = requireExistingFile(
-      path.join(project, "addons", "jsbradge_runtime", "bin", "android", "release", "arm64", "libjsbradge_runtime.so"),
+      path.join(project, "addons", "jsbradge_runtime", "bin", "android", "release", targetContract.runtimeArch, "libjsbradge_runtime.so"),
       "Android V8 runtime artifact",
     );
-    requireApkRuntimeEntryMatchesArtifact(apk, "lib/arm64-v8a/libjsbradge_runtime.so", runtimeArtifact);
+    const apkRuntimeEntry = `lib/${targetContract.apkAbi}/libjsbradge_runtime.so`;
+    requireApkRuntimeEntryMatchesArtifact(apk, apkRuntimeEntry, runtimeArtifact);
     const v8IncludeDir = requireExistingDirectory(options.v8IncludeDir || process.env.JSBRADGE_V8_INCLUDE_DIR || (v8Backend && v8Backend.includeDir), "--v8-include-dir");
     const v8LibDir = requireExistingDirectory(options.v8LibDir || process.env.JSBRADGE_V8_ANDROID_LIB_DIR || (v8Backend && v8Backend.libDir), "--v8-lib-dir");
     const v8Libs = requireString(options.v8Libs || process.env.JSBRADGE_V8_LIBS || (v8Backend && v8Backend.libs), "--v8-libs");
-    const buildCommand = options.buildCommand || defaultBuildCommand(v8IncludeDir, v8LibDir, v8Libs, v8BackendRoot);
+    const buildCommand = options.buildCommand || defaultBuildCommand(v8IncludeDir, v8LibDir, v8Libs, v8BackendRoot, targetContract);
     const logPath = path.join(outputDir, "logs", "android-v8-startup.log");
 
     ensureAndroidUserUnlocked({
@@ -106,7 +134,8 @@ function main() {
       "--v8-include-dir", v8IncludeDir,
       "--v8-lib-dir", v8LibDir,
       "--v8-libs", v8Libs,
-      "--target-architecture", "arm64-v8a",
+      "--target-architecture", targetContract.targetArchitecture,
+      "--apk-runtime-entry", apkRuntimeEntry,
       "--target-device-serial", device.serial,
       "--target-device-primary-abi", deviceAbi.primaryAbi,
       "--target-device-abi-list", deviceAbi.abiList,
@@ -136,11 +165,35 @@ function main() {
   }
 }
 
-function resolveDeviceWithDiagnostics({ adbCommand, adbPrefixArgs, serial, outputDir }) {
+function resolveDeviceWithDiagnostics({ adbCommand, adbPrefixArgs, serial, outputDir, adbConnectEndpoints, mumuDiagnostics }) {
   try {
     return resolveDevice(adbCommand, adbPrefixArgs, serial);
   } catch (error) {
+    if (error && error.reasonCode === "no_authorized_android_device" && adbConnectEndpoints.length > 0) {
+      const adbConnectAttempts = connectAdbEndpoints(adbCommand, adbPrefixArgs, adbConnectEndpoints);
+      try {
+        return resolveDevice(adbCommand, adbPrefixArgs, serial);
+      } catch (connectError) {
+        if (connectError && connectError.adbDeviceState) {
+          connectError.adbDeviceState = enhanceAdbDeviceStateWithMumuDiagnostics(connectError.adbDeviceState, mumuDiagnostics);
+          connectError.message = createAdbDeviceStateError(connectError.reasonCode || "adb_device_unavailable", connectError.adbDeviceState);
+          writeAndroidDeviceDiagnostics({
+            outputDir,
+            reason: connectError.reasonCode || "adb_device_unavailable",
+            adbCommand,
+            adbPrefixArgs,
+            serial,
+            adbDeviceState: connectError.adbDeviceState,
+            adbConnectAttempts,
+            mumuDiagnostics,
+          });
+        }
+        throw connectError;
+      }
+    }
     if (error && error.adbDeviceState) {
+      error.adbDeviceState = enhanceAdbDeviceStateWithMumuDiagnostics(error.adbDeviceState, mumuDiagnostics);
+      error.message = createAdbDeviceStateError(error.reasonCode || "adb_device_unavailable", error.adbDeviceState);
       writeAndroidDeviceDiagnostics({
         outputDir,
         reason: error.reasonCode || "adb_device_unavailable",
@@ -148,10 +201,45 @@ function resolveDeviceWithDiagnostics({ adbCommand, adbPrefixArgs, serial, outpu
         adbPrefixArgs,
         serial,
         adbDeviceState: error.adbDeviceState,
+        adbConnectAttempts: [],
+        mumuDiagnostics,
       });
     }
     throw error;
   }
+}
+
+function connectAdbEndpoints(adbCommand, adbPrefixArgs, endpoints) {
+  return endpoints.map(endpoint => {
+    const result = spawnAdbCommand(adbCommand, [...adbPrefixArgs, "connect", endpoint], {
+      cwd: root,
+      encoding: "utf8",
+      timeout: 30000,
+      maxBuffer: adbOutputMaxBuffer,
+      windowsHide: true,
+    });
+    const stdout = result.stdout || "";
+    const stderr = result.stderr || "";
+    return {
+      endpoint,
+      ok: isSuccessfulAdbConnectResult(result, stdout, stderr),
+      status: result.status,
+      stdout,
+      stderr,
+      error: result.error ? result.error.message || String(result.error) : "",
+    };
+  });
+}
+
+function isSuccessfulAdbConnectResult(result, stdout, stderr) {
+  if (result.error || result.status !== 0) {
+    return false;
+  }
+  const text = `${stdout || ""}\n${stderr || ""}`.toLowerCase();
+  if (/(cannot connect|failed to connect|unable to connect|connection refused|actively refused|refused|timed out|拒绝)/i.test(text)) {
+    return false;
+  }
+  return /(connected to|already connected to)/i.test(text);
 }
 
 function resolveDevice(adbCommand, adbPrefixArgs, serial) {
@@ -177,7 +265,7 @@ function resolveDevice(adbCommand, adbPrefixArgs, serial) {
 }
 
 function inspectAdbDeviceState(adbCommand, adbPrefixArgs) {
-  const result = childProcess.spawnSync(adbCommand, [...adbPrefixArgs, "devices"], {
+  const result = spawnAdbCommand(adbCommand, [...adbPrefixArgs, "devices"], {
     cwd: root,
     encoding: "utf8",
     timeout: 30000,
@@ -212,7 +300,88 @@ function createAdbDeviceStateException(code, state) {
   return error;
 }
 
-function writeAndroidDeviceDiagnostics({ outputDir, reason, adbCommand, adbPrefixArgs, serial, adbDeviceState }) {
+function enhanceAdbDeviceStateWithMumuDiagnostics(state, mumuDiagnostics) {
+  if (!state || !mumuDiagnostics || !mumuDiagnostics.recommendation) {
+    return state;
+  }
+  return {
+    ...state,
+    recommendation: mumuDiagnostics.recommendation,
+  };
+}
+
+function inspectMumuDiagnostics({ adbCommand, shellConfigPaths }) {
+  const configPaths = Array.from(new Set([
+    ...shellConfigPaths,
+    ...inferMumuShellConfigPaths(adbCommand),
+  ]));
+  const configs = configPaths.map(inspectMumuShellConfig);
+  const existingConfigs = configs.filter(config => config.exists);
+  const disabledConfigs = existingConfigs.filter(config => config.adbDebugMode === "0" || config.adbDebugEnabled === false);
+  const recommendation = disabledConfigs.length > 0
+    ? "MuMu ADB 调试当前关闭（adb_debug.mode=0）；请在 MuMu 设置中开启 ADB 调试，完全重启模拟器后重新采集 Android V8 target evidence。"
+    : "";
+  return {
+    detected: existingConfigs.length > 0,
+    configs,
+    adbDebugDisabled: disabledConfigs.length > 0,
+    recommendation,
+  };
+}
+
+function inspectMumuShellConfig(filePath) {
+  const resolved = path.resolve(filePath);
+  if (!fs.existsSync(resolved)) {
+    return {
+      path: resolved,
+      exists: false,
+      adbDebugMode: null,
+      adbDebugEnabled: null,
+      error: "",
+    };
+  }
+  try {
+    const json = JSON.parse(fs.readFileSync(resolved, "utf8"));
+    const mode = json && json.player && json.player.advanced && json.player.advanced.adb_debug
+      ? String(json.player.advanced.adb_debug.mode ?? "")
+      : "";
+    return {
+      path: resolved,
+      exists: true,
+      adbDebugMode: mode || null,
+      adbDebugEnabled: mode ? mode !== "0" : null,
+      error: "",
+    };
+  } catch (error) {
+    return {
+      path: resolved,
+      exists: true,
+      adbDebugMode: null,
+      adbDebugEnabled: null,
+      error: error && error.message ? error.message : String(error),
+    };
+  }
+}
+
+function inferMumuShellConfigPaths(adbCommand) {
+  const resolved = path.resolve(adbCommand || "");
+  const normalized = resolved.replace(/\\/g, "/");
+  const marker = "/nx_device/";
+  const markerIndex = normalized.toLowerCase().indexOf(marker);
+  if (markerIndex < 0) {
+    return [];
+  }
+  const mumuRoot = normalized.slice(0, markerIndex);
+  const vmsDir = path.join(mumuRoot, "vms");
+  if (!fs.existsSync(vmsDir) || !fs.statSync(vmsDir).isDirectory()) {
+    return [];
+  }
+  return fs.readdirSync(vmsDir, { withFileTypes: true })
+    .filter(entry => entry.isDirectory())
+    .map(entry => path.join(vmsDir, entry.name, "configs", "shell_config.json"));
+}
+
+function writeAndroidDeviceDiagnostics({ outputDir, reason, adbCommand, adbPrefixArgs, serial, adbDeviceState, adbConnectAttempts, mumuDiagnostics }) {
   const diagnosticsDir = path.join(outputDir, "_diagnostics");
   discardStaleAndroidEvidence(outputDir);
   const report = {
@@ -226,8 +395,10 @@ function writeAndroidDeviceDiagnostics({ outputDir, reason, adbCommand, adbPrefi
     adbArgs: adbPrefixArgs,
     requestedSerial: serial || "",
     adbDeviceState,
+    adbConnectAttempts: adbConnectAttempts || [],
+    mumuDiagnostics: mumuDiagnostics && mumuDiagnostics.detected ? mumuDiagnostics : undefined,
     nextCommand: "npm run collect:native-v8-android-device-evidence",
-    nextAction: adbDeviceState.recommendation || "连接 Android 设备，开启 USB 调试并授权后重新采集 Android V8 target evidence。",
+    nextAction: (mumuDiagnostics && mumuDiagnostics.recommendation) || adbDeviceState.recommendation || "连接 Android 设备，开启 USB 调试并授权后重新采集 Android V8 target evidence。",
   };
   fs.mkdirSync(diagnosticsDir, { recursive: true });
   fs.rmSync(path.join(outputDir, "android-device-diagnostics.json"), { force: true });
@@ -248,30 +419,93 @@ function renderAndroidDeviceDiagnosticsMarkdown(report) {
     `- 授权设备: ${formatList(report.adbDeviceState.authorizedDevices)}`,
     `- 未授权设备: ${formatList(report.adbDeviceState.unauthorizedDevices)}`,
     `- offline 设备: ${formatList(report.adbDeviceState.offlineDevices)}`,
+    ...renderMumuDiagnosticsMarkdown(report.mumuDiagnostics),
+    ...renderAdbConnectAttemptsMarkdown(report.adbConnectAttempts),
     `- 建议: ${report.nextAction}`,
     `- 下一步命令: \`${report.nextCommand}\``,
     "",
   ].join("\n");
 }
 
-function assertAndroidV8TargetDeviceAbi({ adbCommand, adbPrefixArgs, serial, outputDir }) {
-  const deviceAbi = inspectAndroidDeviceAbi(adbCommand, adbPrefixArgs, serial);
+function renderMumuDiagnosticsMarkdown(mumuDiagnostics) {
+  if (!mumuDiagnostics || !mumuDiagnostics.detected) {
+    return [];
+  }
+  return [
+    "- MuMu 诊断:",
+    ...mumuDiagnostics.configs.map(config => {
+      const mode = config.adbDebugMode == null ? "unknown" : config.adbDebugMode;
+      const enabled = config.adbDebugEnabled == null ? "unknown" : String(config.adbDebugEnabled);
+      const error = config.error ? `; error=${singleLine(config.error)}` : "";
+      return `  - ${config.path}: exists=${config.exists}; adb_debug.mode=${mode}; adbDebugEnabled=${enabled}${error}`;
+    }),
+  ];
+}
+
+function renderAdbConnectAttemptsMarkdown(attempts) {
+  if (!Array.isArray(attempts) || attempts.length === 0) {
+    return ["- adb connect 尝试: 无"];
+  }
+  return [
+    "- adb connect 尝试:",
+    ...attempts.map(attempt => `  - ${attempt.endpoint}: ${attempt.ok ? "ok" : "failed"}; status=${attempt.status}; stdout=${singleLine(attempt.stdout)}; stderr=${singleLine(attempt.stderr)}; error=${singleLine(attempt.error)}`),
+  ];
+}
+
+function selectAndroidV8TargetContract({ requestedTargetArchitecture, deviceAbi, outputDir, serial }) {
+  if (requestedTargetArchitecture) {
+    const requested = normalizeAndroidTargetArchitecture(requestedTargetArchitecture);
+    const contract = androidTargetContracts[requested];
+    if (!contract) {
+      throw new Error(`android_v8_target_unsupported_architecture:${requestedTargetArchitecture}`);
+    }
+    if (deviceAbi.primaryAbi === contract.apkAbi) {
+      return contract;
+    }
+    writeAndroidDeviceAbiDiagnostics({
+      outputDir,
+      serial,
+      deviceAbi,
+      requiredRuntimeAbi: contract.apkAbi,
+    });
+    throw new Error(`android_v8_target_requires_x86_64_runtime_abi:required=${contract.apkAbi}; primaryAbi=${deviceAbi.primaryAbi || "unknown"}`);
+  }
+
+  const primary = normalizeAndroidTargetArchitecture(deviceAbi.primaryAbi);
+  if (primary && androidTargetContracts[primary]) {
+    return androidTargetContracts[primary];
+  }
+
+  writeAndroidDeviceAbiDiagnostics({
+    outputDir,
+    serial,
+    deviceAbi,
+    requiredRuntimeAbi: "x86_64",
+  });
+  throw new Error(`android_v8_target_requires_x86_64_runtime_abi:${deviceAbi.primaryAbi || "unknown"}`);
+}
+
+function normalizeAndroidTargetArchitecture(value) {
+  const normalized = String(value || "").trim();
+  if (normalized === "x64") return "x86_64";
+  return normalized;
+}
+
+function assertAndroidV8TargetDeviceAbi({ deviceAbi, serial, outputDir, targetContract }) {
   const nativeBridge = String(deviceAbi.nativeBridge || "").trim();
-  const abiList = String(deviceAbi.abiList || "")
-    .split(",")
-    .map(item => item.trim())
-    .filter(Boolean);
-  if (deviceAbi.primaryAbi === "arm64-v8a" || abiList.includes("arm64-v8a")) {
+  if (deviceAbi.primaryAbi === targetContract.apkAbi) {
     return deviceAbi;
   }
   writeAndroidDeviceAbiDiagnostics({
     outputDir,
     serial,
     deviceAbi,
+    requiredRuntimeAbi: targetContract.apkAbi,
   });
   throw new Error([
-    "android_v8_target_requires_arm64_runtime_capable_device_or_emulator",
+    "android_v8_target_requires_x86_64_runtime_abi",
     `serial=${serial}`,
+    `requiredPrimaryAbi=${targetContract.apkAbi}`,
     `primaryAbi=${deviceAbi.primaryAbi || "unknown"}`,
     `abiList=${deviceAbi.abiList || "unknown"}`,
     `nativeBridge=${nativeBridge || "none"}`,
@@ -294,21 +528,23 @@ function runAdbGetprop(adbCommand, adbPrefixArgs, serial, property) {
   return String(result.stdout || "").trim();
 }
 
-function writeAndroidDeviceAbiDiagnostics({ outputDir, serial, deviceAbi }) {
+function writeAndroidDeviceAbiDiagnostics({ outputDir, serial, deviceAbi, requiredRuntimeAbi }) {
   const diagnosticsDir = path.join(outputDir, "_diagnostics");
   const nativeBridge = String(deviceAbi.nativeBridge || "").trim();
+  const requiredAbi = requiredRuntimeAbi || "x86_64";
   discardStaleAndroidEvidence(outputDir);
   const report = {
     schemaVersion: 1,
     generatedBy: "tools/native-v8-target-evidence/collect-android-device-evidence.cjs",
     ok: false,
-    reason: "android_v8_target_requires_arm64_runtime_capable_device_or_emulator",
+    reason: "android_v8_target_requires_x86_64_runtime_abi",
     generatedAt: new Date().toISOString(),
     serial,
-    requiredRuntimeAbi: "arm64-v8a",
+    requiredRuntimeAbi: requiredAbi,
+    requiredPrimaryAbi: requiredAbi,
     deviceAbi,
     nextCommand: "npm run collect:native-v8-android-device-evidence",
-    nextAction: "请使用支持 arm64-v8a runtime ABI 的真机或模拟器重新采集 Android V8 target evidence；x86_64 模拟器可通过 native bridge 验证，但 abiList 必须包含 arm64-v8a。",
+    nextAction: `请使用 primaryAbi=${requiredAbi} 的 Android 目标重新采集 Android V8 target evidence；x86_64 模拟器必须使用 x86_64 runtime、APK entry 和 Android/x64 V8 SDK。`,
   };
   fs.mkdirSync(diagnosticsDir, { recursive: true });
   fs.writeFileSync(path.join(diagnosticsDir, "android-v8-device-abi-diagnostics.json"), `${JSON.stringify(report, null, 2)}\n`, "utf8");
@@ -344,9 +580,9 @@ function captureLogcat(adbCommand, adbPrefixArgs, serial, attempts = 30, delayMs
       lastLog.includes("[jsbradge-startup-summary]") &&
       lastLog.includes("runtimeBackend=v8") &&
       lastLog.includes("runtimeKind=embedded-js") &&
-      lastLog.includes("dispatcherBackend=native-cpp") &&
+      lastLog.includes("dispatcherBackend=native-typed-binding") &&
       lastLog.includes(EXPECTED_TS_SMOKE_LOG_PREFIX) &&
-      lastLog.includes(EXPECTED_PAPI_DISPATCH_SMOKE_LOG_PREFIX)
+      lastLog.includes(EXPECTED_TYPED_BINDING_SMOKE_LOG_PREFIX)
     ) {
       return lastLog;
     }
@@ -382,7 +618,7 @@ function resolveAndroidLauncherComponent(adbCommand, adbPrefixArgs, serial, pack
 
 function ensureAndroidUserUnlocked({ adbCommand, adbPrefixArgs, serial, timeoutMs }) {
   const commandTimeoutMs = parsePositiveInteger(timeoutMs, 10000);
-  return childProcess.spawnSync(adbCommand, [...adbPrefixArgs, "-s", serial, "shell", "cmd", "activity", "unlock-user", "0", "00", "00"], {
+  return spawnAdbCommand(adbCommand, [...adbPrefixArgs, "-s", serial, "shell", "cmd", "activity", "unlock-user", "0", "00", "00"], {
     cwd: root,
     encoding: "utf8",
     timeout: commandTimeoutMs,
@@ -420,7 +656,7 @@ function waitForAndroidPrimaryStorageMounted({ adbCommand, adbPrefixArgs, serial
 }
 
 function inspectAndroidPrimaryStorageMount(adbCommand, adbPrefixArgs, serial, timeoutMs) {
-  const result = childProcess.spawnSync(adbCommand, [...adbPrefixArgs, "-s", serial, "shell", "dumpsys", "mount"], {
+  const result = spawnAdbCommand(adbCommand, [...adbPrefixArgs, "-s", serial, "shell", "dumpsys", "mount"], {
     cwd: root,
     encoding: "utf8",
     timeout: timeoutMs,
@@ -539,7 +775,7 @@ function runAdb(adbCommand, adbPrefixArgs, serial, args, options) {
 }
 
 function runAdbRaw(adbCommand, prefixArgs, args, options) {
-  const result = childProcess.spawnSync(adbCommand, [...prefixArgs, ...args], {
+  const result = spawnAdbCommand(adbCommand, [...prefixArgs, ...args], {
     cwd: root,
     encoding: "utf8",
     timeout: options.timeout,
@@ -553,6 +789,17 @@ function runAdbRaw(adbCommand, prefixArgs, args, options) {
     throw new Error(`${options.label}_failed:${result.stderr || result.stdout}`);
   }
   return result;
+}
+
+function spawnAdbCommand(command, args, options) {
+  return childProcess.spawnSync(command, args, {
+    ...options,
+    shell: isWindowsCommandScript(command),
+  });
+}
+
+function isWindowsCommandScript(command) {
+  return /\.(cmd|bat)$/i.test(String(command || ""));
 }
 
 function parseArgs(args) {
@@ -576,6 +823,16 @@ function parseArgs(args) {
       case "--adb-arg":
         options.adbArgs = options.adbArgs || [];
         options.adbArgs.push(next);
+        index += 1;
+        break;
+      case "--adb-connect-endpoint":
+        options.adbConnectEndpoints = options.adbConnectEndpoints || [];
+        options.adbConnectEndpoints.push(next);
+        index += 1;
+        break;
+      case "--mumu-shell-config":
+        options.mumuShellConfigs = options.mumuShellConfigs || [];
+        options.mumuShellConfigs.push(next);
         index += 1;
         break;
       case "--serial":
@@ -604,6 +861,10 @@ function parseArgs(args) {
         break;
       case "--build-command":
         options.buildCommand = next;
+        index += 1;
+        break;
+      case "--target-architecture":
+        options.targetArchitecture = next;
         index += 1;
         break;
       case "--logcat-attempts":
@@ -641,12 +902,135 @@ function parseArgs(args) {
   return options;
 }
 
-function defaultBuildCommand(v8IncludeDir, v8LibDir, v8Libs, v8BackendRoot) {
+function resolveAndroidAdbDefaults(options) {
+  if (options.adb) {
+    return {
+      command: options.adb,
+      prefixArgs: [],
+      connectEndpoints: [],
+      provider: "explicit",
+    };
+  }
+  if (process.env.ADB_BIN) {
+    return {
+      command: process.env.ADB_BIN,
+      prefixArgs: [],
+      connectEndpoints: [],
+      provider: "env",
+    };
+  }
+  const mumuAdb = findMumuAdb();
+  if (mumuAdb) {
+    return {
+      command: mumuAdb,
+      prefixArgs: [],
+      connectEndpoints: [defaultMumuAdbConnectEndpoint],
+      provider: "mumu",
+    };
+  }
+  return {
+    command: "adb",
+    prefixArgs: [],
+    connectEndpoints: [],
+    provider: "default",
+  };
+}
+
+function findMumuAdb() {
+  for (const rootDir of resolveMumuRootCandidates()) {
+    const nxDeviceDir = path.join(rootDir, "nx_device");
+    const directCandidates = [
+      path.join(nxDeviceDir, "12.0", "shell", "adb.exe"),
+      path.join(nxDeviceDir, "12.0", "shell", "adb.cmd"),
+      path.join(nxDeviceDir, "12.0", "shell", "adb"),
+    ];
+    const direct = directCandidates.find(isFile);
+    if (direct) {
+      return direct;
+    }
+    if (!isDirectory(nxDeviceDir)) {
+      continue;
+    }
+    const versions = fs.readdirSync(nxDeviceDir, { withFileTypes: true })
+      .filter(entry => entry.isDirectory())
+      .map(entry => entry.name)
+      .sort()
+      .reverse();
+    for (const version of versions) {
+      const versionCandidates = [
+        path.join(nxDeviceDir, version, "shell", "adb.exe"),
+        path.join(nxDeviceDir, version, "shell", "adb.cmd"),
+        path.join(nxDeviceDir, version, "shell", "adb"),
+      ];
+      const candidate = versionCandidates.find(isFile);
+      if (candidate) {
+        return candidate;
+      }
+    }
+  }
+  return "";
+}
+
+function resolveMumuRootCandidates() {
+  const envRoots = String(process.env.JSBRADGE_MUMU_ROOTS || process.env.JSBRADGE_MUMU_ROOT || "")
+    .split(/[;,]/)
+    .map(item => item.trim())
+    .filter(Boolean);
+  const commonRoots = [
+    "D:\\soft\\MuMu\\MuMuPlayer",
+    "C:\\Program Files\\Netease\\MuMuPlayerGlobal-12.0",
+    "C:\\Program Files\\Netease\\MuMuPlayer-12.0",
+  ];
+  return Array.from(new Set([...envRoots, ...commonRoots]))
+    .map(item => path.resolve(item));
+}
+
+function isFile(filePath) {
+  try {
+    return fs.statSync(filePath).isFile();
+  } catch {
+    return false;
+  }
+}
+
+function isDirectory(filePath) {
+  try {
+    return fs.statSync(filePath).isDirectory();
+  } catch {
+    return false;
+  }
+}
+
+function resolveAdbConnectEndpoints(cliEndpoints, defaultEndpoints = []) {
+  const envEndpoints = String(process.env.JSBRADGE_ANDROID_ADB_CONNECT_ENDPOINTS || "")
+    .split(",")
+    .map(endpoint => endpoint.trim())
+    .filter(Boolean);
+  const configuredEndpoints = [...(cliEndpoints || []), ...envEndpoints]
+    .map(endpoint => String(endpoint || "").trim())
+    .filter(Boolean);
+  const endpoints = configuredEndpoints.length > 0 ? configuredEndpoints : defaultEndpoints;
+  return Array.from(new Set(endpoints));
+}
+
+function resolveMumuShellConfigPaths(cliPaths) {
+  const envPaths = String(process.env.JSBRADGE_MUMU_SHELL_CONFIGS || process.env.JSBRADGE_MUMU_SHELL_CONFIG || "")
+    .split(/[;,]/)
+    .map(item => item.trim())
+    .filter(Boolean);
+  const paths = [...(cliPaths || []), ...envPaths]
+    .map(item => String(item || "").trim())
+    .filter(Boolean);
+  return Array.from(new Set(paths));
+}
+
+function defaultBuildCommand(v8IncludeDir, v8LibDir, v8Libs, v8BackendRoot, targetContract) {
+  const arch = targetContract && targetContract.sconsArch || "arm64";
   if (v8BackendRoot) {
     return [
       "python -m SCons -C native/jsbradge_runtime",
       "platform=android",
-      "arch=arm64",
+      `arch=${arch}`,
       "target=template_release",
       "runtime_variant=v8",
       `v8_backend_root=${v8BackendRoot}`,
@@ -655,7 +1039,7 @@ function defaultBuildCommand(v8IncludeDir, v8LibDir, v8Libs, v8BackendRoot) {
   return [
     "python -m SCons -C native/jsbradge_runtime",
     "platform=android",
-    "arch=arm64",
+    `arch=${arch}`,
     "target=template_release",
     "runtime_variant=v8",
     `v8_include_dir=${v8IncludeDir}`,
@@ -823,6 +1207,11 @@ function parseNonNegativeInteger(value, defaultValue) {
 
 function formatList(items) {
   return Array.isArray(items) && items.length > 0 ? items.join(",") : "无";
+}
+
+function singleLine(value) {
+  const text = String(value || "").replace(/\s+/g, " ").trim();
+  return text || "-";
 }
 
 function sleep(ms) {

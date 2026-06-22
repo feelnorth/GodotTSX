@@ -55,15 +55,15 @@
       "markdown": ".generated-checks/native-script-language-commercial/native-script-language-commercial-report.md",
       "gate": "test:native-script-language-commercial-report"
     },
-    "nativePapiPerformance": {
-      "report": ".generated-checks/native-papi-performance/native-papi-performance-report.json",
-      "markdown": ".generated-checks/native-papi-performance/native-papi-performance-report.md",
-      "gate": "test:native-papi-performance-report"
+    "nativeTypedBindingPerformance": {
+      "report": ".generated-checks/native-typed-binding-performance/native-typed-binding-performance-report.json",
+      "markdown": ".generated-checks/native-typed-binding-performance/native-typed-binding-performance-report.md",
+      "gate": "test:native-typed-binding-performance-report"
     },
-    "webWasmPapiPerformance": {
-      "report": ".generated-checks/web-wasm-papi-performance/web-wasm-papi-performance-report.json",
-      "markdown": ".generated-checks/web-wasm-papi-performance/web-wasm-papi-performance-report.md",
-      "gate": "test:web-wasm-papi-performance-report"
+    "minigameTypedAbiPerformance": {
+      "report": ".generated-checks/minigame-typed-abi-performance/minigame-typed-abi-performance-report.json",
+      "markdown": ".generated-checks/minigame-typed-abi-performance/minigame-typed-abi-performance-report.md",
+      "gate": "test:minigame-typed-abi-performance-report"
     },
     "nativeV8TargetEvidence": {
       "template": "docs/project/native-v8-target-evidence-template.json",
@@ -110,11 +110,11 @@
       "sessionFileImportRestores": "debugConfig-and-watchResults",
       "scopeBoundary": "面板协议快照证据，不声明为 V8 inspector 或 runtime 原生 watch store。"
     },
-    "webWasmPapiRuntimeEvidence": {
-      "id": "web-wasm-papi-runtime-evidence",
+    "minigameTypedAbiRuntimeEvidence": {
+      "id": "minigame-typed-abi-performance-report",
       "status": "closed-final-evidence",
-      "gate": "test:web-wasm-papi-performance-report",
-      "evidence": "微信/抖音 runtime-observed `papi-smoke-passed` 已闭合，证明 papi.node.get 经由 dispatcherBackend=web-wasm-cpp 访问 BasketballController 且 elapsedMs 为非负数。"
+      "gate": "test:minigame-typed-abi-performance-report",
+      "evidence": "微信/抖音 runtime-observed `typed-abi-smoke-passed` 已闭合，证明宿主 JSVM 经由 dispatcherBackend=web-wasm-typed-abi 访问 Godot Web/WASM typed ABI。"
     }
   },
   "automaticGates": [
@@ -136,7 +136,7 @@
     {
       "script": "test:native-script-language-commercial-report",
       "scope": "Godot ScriptLanguage 商业证据报告",
-      "evidence": "ScriptLanguage 商业证据报告证明 JsBradgeScriptLanguage、原生脚本槽位和 ScriptInstance 生命周期走 TS -> C++ ScriptLanguage/ScriptInstance -> Native JS Runtime -> Native Godot PAPI Dispatcher -> Godot；componentFallbackAllowed=false；dispatcherBackend=native-cpp；GodotJS 对标剩余 REPL、runtime-observed 热重载、V8 inspector 和目标平台证据。"
+      "evidence": "ScriptLanguage 商业证据报告证明 JsBradgeScriptLanguage、原生脚本槽位、typed lifecycle 和 ScriptInstance 生命周期走 TS -> C++ ScriptLanguage/ScriptInstance -> Native JS Runtime -> native-typed-binding -> Godot；componentFallbackAllowed=false；dispatcherBackend=native-typed-binding；GodotJS 对标剩余 REPL、runtime-observed 热重载、V8 inspector 和目标平台证据。"
     },
     {
       "script": "test:node-toolchain-dependencies",
@@ -169,19 +169,19 @@
       "evidence": "Windows、Android、Web、iOS、macOS 导出脚本必须通过共享工程锁执行，避免 GDExtension 临时库和 project.godot 并发冲突。"
     },
     {
-      "script": "test:native-godot-papi-dispatcher",
-      "scope": "原生 C++ Godot PAPI dispatcher 主路径基线",
-      "evidence": "TS -> Native JS Runtime -> C++ Godot PAPI Dispatcher -> Godot；BridgeRuntime.gd 只能作为 gd-reference 对照与诊断入口。"
+      "script": "test:native-typed-binding-runtime",
+      "scope": "原生 native-typed-binding 主路径门禁",
+      "evidence": "TS -> Native JS Runtime -> native-typed-binding -> Godot MethodBind/ptrcall；PAPI 不属于商业热路径。"
     },
     {
-      "script": "test:native-godot-papi-conformance",
-      "scope": "原生 C++ dispatcher 与 GDScript 对照 dispatcher 一致性门禁",
-      "evidence": "native-cpp 与 gd-reference 的 PAPI 语义一致性；防止 native-cpp 主路径与 gd-reference 对照语义分叉。"
+      "script": "test:godot-typed-api",
+      "scope": "TypeScript typed facade 与 Godot API 绑定门禁",
+      "evidence": "TypeScript 侧通过 generated typed API 调用 Godot 对象、值类型和输入路径，不通过 papi.object.call/get/set。"
     },
     {
-      "script": "test:web-wasm-cpp-dispatcher",
-      "scope": "微信/抖音 Web/WASM C++ dispatcher 热路径基线",
-      "evidence": "TS -> 宿主 JSVM -> Web/WASM C++ Dispatcher -> Godot WebGL direct；WebPapiDispatcher 只作薄胶水，不承载业务语义。"
+      "script": "test:minigame-typed-abi",
+      "scope": "微信/抖音 web-wasm-typed-abi 主路径门禁",
+      "evidence": "TS -> 宿主 JSVM -> web-wasm-typed-abi -> Godot WebGL direct；小游戏侧不承载业务逻辑，不走 web-wasm-cpp PAPI。"
     },
     {
       "script": "test:web-minigame-native-runtime-isolation",
@@ -189,24 +189,29 @@
       "evidence": "小游戏 Web 包不把业务 TS 切回内嵌原生 JS runtime；微信/抖音业务 TS 继续走宿主 JSVM。"
     },
     {
-      "script": "test:native-papi-performance-report",
-      "scope": "native-cpp PAPI 性能报告",
-      "evidence": "native-cpp PAPI 性能报告：avgDispatchMs、peakMemory、dispatcherBackend=native-cpp；该报告只证明当前平台性能基线，不替代 Puerts 同机对比或 Apple 目标证据。"
+      "script": "test:native-typed-binding-performance-report",
+      "scope": "native-typed-binding 性能报告",
+      "evidence": "native-typed-binding 性能报告：avgDispatchMs、peakMemory、dispatcherBackend=native-typed-binding；PAPI 只作为 baselinePapi 指标，不属于商业热路径。"
     },
     {
-      "script": "test:web-wasm-papi-performance-report",
-      "scope": "web-wasm-cpp PAPI 性能报告",
-      "evidence": "web-wasm-cpp PAPI 性能报告：微信/抖音、wechat-jsvm、douyin-jsvm、elapsedMs；该报告证明小游戏包热路径与耗时 instrumentation，并要求最终闭合时微信/抖音都具备 runtime-observed papi-smoke-passed 样本；不替代真机 FPS、内存或 Puerts 同机对比。"
+      "script": "test:minigame-typed-abi-performance-report",
+      "scope": "web-wasm-typed-abi 性能报告",
+      "evidence": "web-wasm-typed-abi 性能报告：微信/抖音、wechat-jsvm、douyin-jsvm、typed-abi-smoke-passed；PAPI 只作为 baselinePapi 指标，不属于商业热路径。"
+    },
+    {
+      "script": "test:commercial-no-papi-hotpath",
+      "scope": "商业热路径 PAPI 禁入门禁",
+      "evidence": "PAPI 不属于商业热路径；商业 runtime、typed facade、小游戏 typed ABI 和原生 runtime 主路径不得依赖 papi.object.call/get/set 或 NativeGodotPapiDispatcher。"
     },
     {
       "script": "test:native-v8-target-evidence",
-      "scope": "V8 目标构建、启动日志、TS dispatch smoke 和 PAPI dispatch smoke 证据包门禁",
-      "evidence": "V8 Windows/Android 目标证据已闭合；该门禁用于复验 artifact、runtimeBackend=v8、dispatcherBackend=native-cpp 启动日志、TS dispatch smoke 和 PAPI dispatch smoke；PAPI dispatch smoke 必须证明 papi.node.get 经由 native-cpp 访问 BasketballController 且 result=ok。"
+      "scope": "V8 目标构建、启动日志、TS dispatch smoke 和 typed binding smoke 证据包门禁",
+      "evidence": "V8 Windows/Android 目标证据已闭合；该门禁用于复验 artifact、runtimeBackend=v8、dispatcherBackend=native-typed-binding 启动日志、TS dispatch smoke 和 typed binding smoke；typed binding smoke 必须证明 BasketballController 经由 native-typed-binding 访问 Godot 对象句柄，objectStore=ok 且 result=ok。"
     },
     {
       "script": "test:native-jsc-target-evidence",
       "scope": "JavaScriptCore 目标运行证据包门禁",
-      "evidence": "JavaScriptCore 适配类和 Apple framework 构建接入存在不等于商业可选；必须提供 iOS/macOS artifact、runtimeBackend=javascriptcore、runtimeKind=embedded-js、dispatcherBackend=native-cpp 启动日志、TS dispatch smoke 和 PAPI dispatch smoke；PAPI dispatch smoke 必须证明 papi.node.get 经由 native-cpp 访问 BasketballController 且 result=ok。"
+      "evidence": "JavaScriptCore 适配类和 Apple framework 构建接入存在不等于商业可选；必须提供 iOS/macOS artifact、runtimeBackend=javascriptcore、runtimeKind=embedded-js、dispatcherBackend=native-typed-binding 启动日志、TS dispatch smoke 和 typed binding smoke；typed binding smoke 必须证明 BasketballController 经由 native-typed-binding 访问 Godot 对象句柄，objectStore=ok 且 result=ok。"
     },
     {
       "script": "test:native-runtime-backend-implementation",
@@ -226,7 +231,7 @@
     {
       "script": "test:native-target-platform-evidence",
       "scope": "iOS/macOS 目标机证据包门禁",
-      "evidence": "证据包 schema、模板检查、artifact SHA256、启动日志、QuickJS-ng embedded runtime、TS dispatch smoke、PAPI dispatch smoke 和设备/runner 信息；PAPI dispatch smoke 必须证明 papi.node.get 经由 native-cpp 访问 BasketballController 且 result=ok。"
+      "evidence": "证据包 schema、模板检查、artifact SHA256、启动日志、QuickJS-ng embedded runtime、TS dispatch smoke、typed binding smoke 和设备/runner 信息；typed binding smoke 必须证明 BasketballController 经由 native-typed-binding 访问 Godot 对象句柄，objectStore=ok 且 result=ok。"
     },
     {
       "script": "test:godot-native-runtime-stability",

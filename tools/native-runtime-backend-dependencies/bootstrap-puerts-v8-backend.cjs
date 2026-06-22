@@ -197,7 +197,8 @@ function createReport(backendRoot) {
       path.join(backendRoot, "Inc", "libplatform.h"),
     ]) || path.join(backendRoot, "Inc", "libplatform", "libplatform.h") },
     { kind: "library", id: "wee8.lib", path: path.join(backendRoot, "Lib", "Win64", "wee8.lib") },
-    { kind: "library", id: "libwee8.a", path: path.join(backendRoot, "Lib", "Android", "arm64-v8a", "libwee8.a") },
+    { kind: "library", id: "libwee8.android-arm64.a", path: path.join(backendRoot, "Lib", "Android", "arm64-v8a", "libwee8.a") },
+    { kind: "library", id: "libwee8.android-x64.a", path: path.join(backendRoot, "Lib", "Android", "x64", "libwee8.a") },
   ];
   const requiredFilesMissing = requiredFiles
     .filter(item => !fs.existsSync(item.path) || !fs.statSync(item.path).isFile())
@@ -223,7 +224,8 @@ function createReport(backendRoot) {
     },
     sconsCommands: {
       windows: `python -m SCons -C native/jsbradge_runtime platform=windows target=template_release runtime_variant=v8 v8_backend_root="${normalizedBackendRoot}"`,
-      android: `python -m SCons -C native/jsbradge_runtime platform=android arch=arm64 target=template_release runtime_variant=v8 v8_backend_root="${normalizedBackendRoot}"`,
+      androidArm64: `python -m SCons -C native/jsbradge_runtime platform=android arch=arm64 target=template_release runtime_variant=v8 v8_backend_root="${normalizedBackendRoot}"`,
+      androidX64: `python -m SCons -C native/jsbradge_runtime platform=android arch=x86_64 target=template_release runtime_variant=v8 v8_backend_root="${normalizedBackendRoot}"`,
     },
     evidence: {
       headers,

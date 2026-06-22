@@ -46,9 +46,9 @@ function createDiagnosticsReport(diagnostics) {
       event: "basketball-shoot",
       handler: "BasketballController.onPointerPressed",
     },
-    papiDispatchSmoke: {
-      dispatcherBackend: diagnostics.dispatcherBackend || "native-cpp",
-      op: "papi.node.get",
+    typedBindingSmoke: {
+      dispatcherContract: "native-typed-binding",
+      objectStore: "ok",
       target: "BasketballController",
       result: "ok",
     },
@@ -70,7 +70,7 @@ function renderTargetEvidenceDiagnosticsText(diagnostics) {
     ...(report.dispatcherBackend ? [`dispatcherBackend=${report.dispatcherBackend}`] : []),
     `targetArchitecture=${report.targetArchitecture}`,
     `TS smoke=basketball-shoot handler=BasketballController.onPointerPressed`,
-    `PAPI dispatch smoke=dispatcherBackend=${report.papiDispatchSmoke.dispatcherBackend} op=${report.papiDispatchSmoke.op} target=${report.papiDispatchSmoke.target} result=${report.papiDispatchSmoke.result}`,
+    `typed binding smoke=dispatcherContract=${report.typedBindingSmoke.dispatcherContract} objectStore=${report.typedBindingSmoke.objectStore} target=${report.typedBindingSmoke.target} result=${report.typedBindingSmoke.result}`,
     `next=${report.nextCommand}`,
   ].join("\n");
 }
@@ -90,7 +90,7 @@ function renderTargetEvidenceDiagnosticsMarkdown(report) {
     ...(report.dispatcherBackend ? [`- dispatcherBackend: ${report.dispatcherBackend}`] : []),
     `- targetArchitecture: ${report.targetArchitecture}`,
     `- TS smoke: basketball-shoot -> BasketballController.onPointerPressed`,
-    `- PAPI dispatch smoke: ${report.papiDispatchSmoke.op} -> ${report.papiDispatchSmoke.target} via ${report.papiDispatchSmoke.dispatcherBackend}, result=${report.papiDispatchSmoke.result}`,
+    `- typed binding smoke: ${report.typedBindingSmoke.target} via ${report.typedBindingSmoke.dispatcherContract}, objectStore=${report.typedBindingSmoke.objectStore}, result=${report.typedBindingSmoke.result}`,
     `- 下一条命令: \`${report.nextCommand}\``,
     `- 下一步: ${report.nextAction}`,
     "",

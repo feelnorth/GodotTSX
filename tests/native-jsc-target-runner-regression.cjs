@@ -48,7 +48,7 @@ assert.match(aggregateOutput, /原生 JSC iOS 目标采集诊断/);
 assert.match(aggregateOutput, /原生 JSC macOS 目标采集诊断/);
 assert.match(aggregateOutput, /runtimeBackend=javascriptcore/);
 assert.match(aggregateOutput, /runtimeKind=embedded-js/);
-assert.match(aggregateOutput, /PAPI dispatch smoke/);
+assert.match(aggregateOutput, /typed binding smoke/);
 assert.match(aggregateOutput, /targetArchitecture=arm64/);
 assert.match(aggregateOutput, /targetArchitecture=universal/);
 assert.match(aggregateOutput, /JSBRADGE_IOS_JSC_TARGET_RUNNER/);
@@ -94,7 +94,7 @@ assert.match(missingIosArtifactOutput, /build[\\/]ios-jsc[\\/]JsBradge\.ipa/);
 assert.match(missingIosArtifactOutput, /runtimeBackend=javascriptcore/);
 assert.match(missingIosArtifactOutput, /targetArchitecture=arm64/);
 assert.match(missingIosArtifactOutput, /JSBRADGE_IOS_JSC_TARGET_RUNNER/);
-assert.match(missingIosArtifactOutput, /PAPI dispatch smoke/);
+assert.match(missingIosArtifactOutput, /typed binding smoke/);
 assert.match(missingIosArtifactOutput, /BasketballController\.onPointerPressed/);
 assert.match(missingIosArtifactOutput, /npm run collect:native-jsc-ios-target-evidence/);
 const missingIosDiagnostics = readJsonFrom(path.join(tmpRoot, "missing-ios-evidence", "_diagnostics", "ios-jsc-target-diagnostics.json"));
@@ -124,7 +124,7 @@ assert.match(missingMacosArtifactOutput, /runtimeBackend=javascriptcore/);
 assert.match(missingMacosArtifactOutput, /targetArchitecture=universal/);
 assert.match(missingMacosArtifactOutput, /JSBRADGE_MACOS_JSC_TARGET_RUNNER/);
 assert.doesNotMatch(missingMacosArtifactOutput, /macos-inspect[\\/]JsBradge\.app[\\/]Contents[\\/]MacOS[\\/]JsBradge/);
-assert.match(missingMacosArtifactOutput, /PAPI dispatch smoke/);
+assert.match(missingMacosArtifactOutput, /typed binding smoke/);
 assert.match(missingMacosArtifactOutput, /BasketballController\.onPointerPressed/);
 assert.match(missingMacosArtifactOutput, /npm run collect:native-jsc-macos-target-evidence/);
 const missingMacosDiagnostics = readJsonFrom(path.join(tmpRoot, "missing-macos-evidence", "_diagnostics", "macos-jsc-target-diagnostics.json"));
@@ -245,8 +245,8 @@ assert.equal(iosEvidence.startupDiagnostics.runtimeBackend.engine, "javascriptco
 assert.equal(macosEvidence.startupDiagnostics.runtimeBackend.engine, "javascriptcore");
 assert.equal(iosEvidence.artifact.sha256, sha256File(iosArtifact));
 assert.equal(macosEvidence.artifact.sha256, sha256File(macosArtifact));
-assert.equal(iosEvidence.papiDispatchSmoke.dispatcherBackend, "native-cpp");
-assert.equal(macosEvidence.papiDispatchSmoke.dispatcherBackend, "native-cpp");
+assert.equal(iosEvidence.typedBindingSmoke.dispatcherContract, "native-typed-binding");
+assert.equal(macosEvidence.typedBindingSmoke.dispatcherContract, "native-typed-binding");
 assert.deepEqual(iosEvidence.targetLaunch, {
   command: process.execPath,
   args: [fakeRunner],
@@ -292,16 +292,16 @@ console.log("原生 JSC 目标 runner 回归门禁通过。");
 function fakeJscRunnerSource() {
   return `#!/usr/bin/env node
 "use strict";
-console.log("[jsbradge-startup-summary] runtimeBackend=javascriptcore runtimeKind=embedded-js dispatcherBackend=native-cpp");
+console.log("[jsbradge-startup-summary] runtimeBackend=javascriptcore runtimeKind=embedded-js dispatcherBackend=native-typed-binding");
 console.log("[jsbradge-ts-dispatch-smoke] ok=true event=basketball-shoot handler=BasketballController.onPointerPressed");
-console.log("[jsbradge-papi-dispatch-smoke] ok=true dispatcherBackend=native-cpp op=papi.node.get target=BasketballController result=ok");
+console.log("[jsbradge-typed-binding-smoke] ok=true dispatcherContract=native-typed-binding objectStore=ok target=BasketballController result=ok");
 `;
 }
 
 function fakeQuickjsRunnerSource() {
   return `#!/usr/bin/env node
 "use strict";
-console.log("[jsbradge-startup-summary] runtimeBackend=quickjs-ng runtimeKind=embedded-js dispatcherBackend=native-cpp");
+console.log("[jsbradge-startup-summary] runtimeBackend=quickjs-ng runtimeKind=embedded-js dispatcherBackend=native-typed-binding");
 console.log("[jsbradge-ts-dispatch-smoke] ok=true event=basketball-shoot handler=BasketballController.onPointerPressed");
 `;
 }

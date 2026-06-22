@@ -58,7 +58,7 @@ function createReport() {
   ]);
   const windowsClosed = windowsTarget.closed === true &&
     windowsTarget.startupDiagnostics &&
-    windowsTarget.startupDiagnostics.dispatcherBackend === "native-cpp" &&
+    windowsTarget.startupDiagnostics.dispatcherBackend === "native-typed-binding" &&
     windowsTarget.startupDiagnostics.runtimeBackend &&
     windowsTarget.startupDiagnostics.runtimeBackend.engine === "v8" &&
     windowsTarget.sourceAudit &&
@@ -79,7 +79,7 @@ function createReport() {
     closed: blockers.length === 0,
     blockers,
     runtimeBackend: "v8",
-    dispatcherBackend: "native-cpp",
+    dispatcherBackend: "native-typed-binding",
     inspector: {
       enabled: inspectorImplemented,
       protocol: "v8-inspector",
@@ -134,7 +134,7 @@ function renderMarkdown(report) {
     `- targetEvidence.windowsClosed=${report.targetEvidence.windowsClosed}`,
     `- targetEvidence.androidRequiredForFinalRelease=${report.targetEvidence.androidRequiredForFinalRelease}`,
     "",
-    "该证据证明 V8 inspector 能力已在 Windows V8 target 上闭合；Android V8 仍必须由 `native-v8-target-evidence` 的 Android arm64 证据独立闭合，不能由 Windows 证据替代。",
+    "该证据证明 V8 inspector 能力已在 Windows V8 target 上闭合；Android V8 仍必须由 `native-v8-target-evidence` 的 Android x86_64 目标证据独立闭合，不能由 Windows 证据替代。",
     "",
   ].join("\n");
 }

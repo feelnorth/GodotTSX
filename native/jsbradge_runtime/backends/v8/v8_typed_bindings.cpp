@@ -73,24 +73,42 @@ bool read_v8_number(v8::Local<v8::Context> context, v8::Local<v8::Value> value, 
   return true;
 }
 
-Variant v8_value_to_variant(v8::Isolate *isolate, v8::Local<v8::Context> context, v8::Local<v8::Value> value) {
+JsBradgeTypedValue v8_value_to_typed_value(
+    v8::Isolate *isolate,
+    v8::Local<v8::Context> context,
+    JsBradgeTypedBindingRegistry *registry,
+    v8::Local<v8::Value> value) {
   if (value->IsUndefined() || value->IsNull()) {
-    return Variant();
+    return JsBradgeTypedValue();
   }
   if (value->IsBoolean()) {
-    return Variant(value->BooleanValue(isolate));
+    return JsBradgeTypedValueCodec::encode_bool(value->BooleanValue(isolate));
   }
   if (value->IsInt32()) {
-    return Variant(int64_t(value->Int32Value(context).FromMaybe(0)));
+    return JsBradgeTypedValueCodec::encode_int(int64_t(value->Int32Value(context).FromMaybe(0)));
   }
   if (value->IsNumber()) {
-    return Variant(value->NumberValue(context).FromMaybe(0.0));
+    const double number = value->NumberValue(context).FromMaybe(0.0);
+    const int64_t integer = int64_t(number);
+    if (double(integer) == number) {
+      return JsBradgeTypedValueCodec::encode_int(integer);
+    }
+    return JsBradgeTypedValueCodec::encode_float(number);
   }
   if (value->IsString()) {
-    return Variant(v8_value_to_godot(isolate, value));
+    return JsBradgeTypedValueCodec::encode_string(v8_value_to_godot(isolate, value));
   }
   if (value->IsObject()) {
     v8::Local<v8::Object> object = value.As<v8::Object>();
+    if (object->InternalFieldCount() >= 2 &&
+        object->GetAlignedPointerFromInternalField(1) == registry) {
+      V8TypedGodotObjectOpaque *typed_object =
+          static_cast<V8TypedGodotObjectOpaque *>(object->GetAlignedPointerFromInternalField(0));
+      if (typed_object != nullptr && typed_object->object_handle != 0) {
+        return JsBradgeTypedValueCodec::encode_object(typed_object->class_id, typed_object->object_handle);
+      }
+    }
+
     v8::Local<v8::Value> x_value;
     v8::Local<v8::Value> y_value;
     v8::Local<v8::Value> z_value;
@@ -101,12 +119,12 @@ Variant v8_value_to_variant(v8::Isolate *isolate, v8::Local<v8::Context> context
       double y = 0.0;
       double z = 0.0;
       if (read_v8_number(context, x_value, x) && read_v8_number(context, y_value, y) && read_v8_number(context, z_value, z)) {
-        return Variant(Vector3(real_t(x), real_t(y), real_t(z)));
+        return JsBradgeTypedValueCodec::encode_vector3(Vector3(real_t(x), real_t(y), real_t(z)));
       }
     }
   }
 
-  return Variant();
+  return JsBradgeTypedValue();
 }
 
 uint32_t typed_class_id_for_object(Object *object) {
@@ -209,14 +227,14 @@ void v8_typed_method_call(const v8::FunctionCallbackInfo<v8::Value> &args) {
   v8::Isolate *isolate = args.GetIsolate();
   v8::HandleScope handle_scope(isolate);
   v8::Local<v8::Context> context = isolate->GetCurrentContext();
-  v8::Local<v8::Object> holder = args.Holder();
-  if (holder->InternalFieldCount() < 1) {
+  v8::Local<v8::Object> receiver = args.This();
+  if (receiver->InternalFieldCount() < 1) {
     throw_typed_error(isolate, "JSB_METHOD_NOT_BOUND", "Typed Godot InternalField storage is missing.");
     return;
   }
 
   V8TypedGodotObjectOpaque *opaque =
-      static_cast<V8TypedGodotObjectOpaque *>(holder->GetAlignedPointerFromInternalField(0));
+      static_cast<V8TypedGodotObjectOpaque *>(receiver->GetAlignedPointerFromInternalField(0));
   if (opaque == nullptr || opaque->registry == nullptr) {
     throw_typed_error(isolate, "JSB_METHOD_NOT_BOUND", "Typed Godot registry is missing.");
     return;
@@ -231,13 +249,10 @@ void v8_typed_method_call(const v8::FunctionCallbackInfo<v8::Value> &args) {
   }
 
   const uint32_t method_id = args[0]->Uint32Value(context).FromMaybe(0);
-  std::vector<Variant> typed_values;
-  std::vector<const Variant *> typed_args;
-  typed_values.reserve(args.Length() > 1 ? args.Length() - 1 : 0);
+  std::vector<JsBradgeTypedValue> typed_args;
   typed_args.reserve(args.Length() > 1 ? args.Length() - 1 : 0);
   for (int index = 1; index < args.Length(); index += 1) {
-    typed_values.push_back(v8_value_to_variant(isolate, context, args[index]));
-    typed_args.push_back(&typed_values[typed_values.size() - 1]);
+    typed_args.push_back(v8_value_to_typed_value(isolate, context, opaque->registry, args[index]));
   }
 
   JsBradgeTypedCallResult result = opaque->registry->call_typed_method(
@@ -259,14 +274,14 @@ void v8_wrap_typed_godot_object(const v8::FunctionCallbackInfo<v8::Value> &args)
   v8::Isolate *isolate = args.GetIsolate();
   v8::HandleScope handle_scope(isolate);
   v8::Local<v8::Context> context = isolate->GetCurrentContext();
-  v8::Local<v8::Object> holder = args.Holder();
-  if (holder->InternalFieldCount() < 1) {
+  v8::Local<v8::Object> receiver = args.This();
+  if (receiver->InternalFieldCount() < 1) {
     throw_typed_error(isolate, "JSB_METHOD_NOT_BOUND", "Typed Godot InternalField namespace is missing.");
     return;
   }
 
   V8TypedGodotObjectOpaque *namespace_opaque =
-      static_cast<V8TypedGodotObjectOpaque *>(holder->GetAlignedPointerFromInternalField(0));
+      static_cast<V8TypedGodotObjectOpaque *>(receiver->GetAlignedPointerFromInternalField(0));
   if (namespace_opaque == nullptr || namespace_opaque->registry == nullptr) {
     throw_typed_error(isolate, "JSB_METHOD_NOT_BOUND", "Typed Godot registry is missing.");
     return;

@@ -129,6 +129,7 @@ function renderIndex(model, finalReport) {
     "- `docs/project/commercial-final-evidence-package-checklist.md`",
     "- `docs/project/godot-side-commercial-readiness-audit.md`",
     "- `docs/project/puerts-commercial-parity-verification-report.md`",
+    "- `docs/project/high-performance-runtime-commercial-acceptance.md`",
     "- `.generated-checks/commercial-final-acceptance/commercial-final-acceptance-report.json`",
     "- `.generated-checks/commercial-final-acceptance/commercial-final-acceptance-report.md`",
     "- `.generated-checks/commercial-final-acceptance/final-evidence-handoff.json`",
@@ -136,12 +137,13 @@ function renderIndex(model, finalReport) {
     "",
     "## 声明规则",
     "",
-    "- 可以说：微信、抖音、Godot 编辑器、Windows、Android 当前范围最终商业级闭合，可以进入最终验收通知。",
+    renderCurrentFinalClaimRule(v8TargetEvidenceClosed),
     "- 可以说：小游戏平台走宿主 JS VM，原生平台当前走 QuickJS-ng。",
     renderV8ClaimRule(v8TargetEvidenceClosed),
     "- 不可以说：iOS/macOS 已经纳入本轮最终商业级验证范围。",
     "- 不可以说：JavaScriptCore 已经作为商业可选后端完成。",
     ...(v8TargetEvidenceClosed ? [] : ["- 不可以说：V8 已经作为商业可选后端完成。"]),
+    ...(v8TargetEvidenceClosed ? [] : ["- 不可以说：微信、抖音、Godot 编辑器、Windows、Android 当前范围最终商业级已经闭合或可以进入最终验收通知。"]),
     "- 不可以说：iOS/macOS 已经完成目标机验收。",
     "",
   ].join("\n");
@@ -155,6 +157,14 @@ function renderFinalEvidenceGateRows(finalReport) {
     renderEvidenceGateRow(gates.nativeJscTargetEvidence, "native-jsc-target-evidence", "npm run validate:native-jsc-target-evidence-closed"),
     renderEvidenceGateRow(gates.nativeTargetPlatformEvidence, "native-target-platform-evidence", "npm run validate:native-target-platform-evidence-closed"),
   ];
+}
+
+function renderCurrentFinalClaimRule(v8TargetEvidenceClosed) {
+  if (v8TargetEvidenceClosed) {
+    return "- 可以说：微信、抖音、Godot 编辑器、Windows、Android 当前范围最终商业级闭合，可以进入最终验收通知。";
+  }
+
+  return "- 可以说：微信、抖音、Godot 编辑器、Windows、Android 当前商业基线可复核；native-v8-target-evidence 未闭合前不能通知当前范围最终验收。";
 }
 
 function renderCurrentConclusion(v8TargetEvidenceClosed) {

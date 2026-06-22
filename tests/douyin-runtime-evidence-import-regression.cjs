@@ -59,11 +59,11 @@ const runtimeLines = [
   `[JsBradge][info][godot-started] {"reason":"engine-start"}`,
   `[JsBradge][info][godot-render-diagnostic] {"source":"webgl.create_context.result","detail":{"canvasId":"godot-canvas","width":960,"height":540,"contextType":"webgl1","maxFragmentUniformVectors":512,"maxVertexUniformVectors":1024,"maxTextureImageUnits":8,"maxCombinedTextureImageUnits":16}}`,
   `[JsBradge][info][godot-render-diagnostic] {"source":"webgl.commit_frame","detail":{}}`,
-  `[JsBradge][info][douyin-papi-smoke-started] {"reason":"engine-start","startedAt":1000}`,
-  `[JsBradge][info][papi-smoke-passed] {"status":"passed","startedAt":1000,"completedAt":1042,"elapsedMs":42,"operations":3,"requiredSmoke":{"op":"papi.node.get","target":"BasketballController","dispatcherBackend":"web-wasm-cpp","result":"ok"}}`,
+  `[JsBradge][info][douyin-typed-abi-smoke-started] {"reason":"engine-start","startedAt":1000}`,
+  `[JsBradge][info][typed-abi-smoke-passed] {"status":"passed","startedAt":1000,"completedAt":1042,"elapsedMs":42,"operations":3,"requiredSmoke":{"op":"typed.method.call","target":"BasketballController","dispatcherBackend":"web-wasm-typed-abi","result":"typed-abi-smoke-passed"}}`,
 ];
 fs.writeFileSync(consoleTextPath, `${runtimeLines.join("\n")}\n`, "utf8");
-fs.writeFileSync(missingSmokeTextPath, `${runtimeLines.filter(line => !line.includes("[papi-smoke-passed]")).join("\n")}\n`, "utf8");
+fs.writeFileSync(missingSmokeTextPath, `${runtimeLines.filter(line => !line.includes("[typed-abi-smoke-passed]")).join("\n")}\n`, "utf8");
 
 runNode([
   "tools/douyin-runtime-report/import-runtime-evidence.cjs",
@@ -81,18 +81,18 @@ runNode([
 const imported = JSON.parse(fs.readFileSync(outputPath, "utf8"));
 assert.equal(imported.evidenceSource, "douyin-devtools-console-import");
 assert.equal(imported.logs.length, 5);
-assert.equal(imported.logs.at(-1).source, "papi-smoke-passed");
-assert.equal(imported.logs.at(-1).detail.requiredSmoke.dispatcherBackend, "web-wasm-cpp");
+assert.equal(imported.logs.at(-1).source, "typed-abi-smoke-passed");
+assert.equal(imported.logs.at(-1).detail.requiredSmoke.dispatcherBackend, "web-wasm-typed-abi");
 assert.equal(imported.packageSnapshot.manifest.platform, "douyin");
 assert.equal(imported.consoleScreenshot.report.markerFallbackAccepted, false);
 
 const importedGate = buildDouyinRendererRuntimeGate({
   ...imported,
-  requirePapiRuntimeObservation: true,
+  requireTypedAbiRuntimeObservation: true,
 });
 assert.equal(importedGate.status, "passed");
-assert.equal(importedGate.papiRuntimeObservation.elapsedMs, 42);
-assert.equal(importedGate.papiRuntimeObservation.requiredSmoke.target, "BasketballController");
+assert.equal(importedGate.typedAbiRuntimeObservation.elapsedMs, 42);
+assert.equal(importedGate.typedAbiRuntimeObservation.requiredSmoke.target, "BasketballController");
 
 const missingSmoke = runNode([
   "tools/douyin-runtime-report/import-runtime-evidence.cjs",
@@ -106,7 +106,7 @@ const missingSmoke = runNode([
   missingSmokeOutputPath,
   "--check-final",
 ], { expectFailure: true });
-assert.match(missingSmoke.stderr + missingSmoke.stdout, /papi-smoke-passed/);
+assert.match(missingSmoke.stderr + missingSmoke.stdout, /typed-abi-smoke-passed/);
 assert.ok(fs.existsSync(missingSmokeOutputPath), "失败时也必须写出诊断 evidence，方便定位日志缺口。");
 
 console.log("抖音 runtime evidence 导入回归通过。");

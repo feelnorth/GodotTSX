@@ -13,7 +13,7 @@ const outputDir = process.env.JSBRADGE_NATIVE_RUNTIME_IMPLEMENTATION_REPORT_DIR
   : path.join(root, ".generated-checks", "native-runtime-backend-implementation");
 const jsonPath = path.join(outputDir, "native-runtime-backend-implementation.json");
 const markdownPath = path.join(outputDir, "native-runtime-backend-implementation.md");
-const packageJson = readJsonFromRoot(implementationRoot, "package.json");
+const packageJson = readPackageJsonFromRoot(implementationRoot);
 
 const report = createReport();
 const json = `${JSON.stringify(report, null, 2)}\n`;
@@ -263,6 +263,17 @@ function renderMarkdown(model) {
 
 function readJsonFromRoot(baseDir, relativePath) {
   return JSON.parse(fs.readFileSync(path.join(baseDir, relativePath), "utf8"));
+}
+
+function readPackageJsonFromRoot(baseDir) {
+  try {
+    return readJsonFromRoot(baseDir, "package.json");
+  } catch (error) {
+    return {
+      scripts: {},
+      readError: error && error.message ? error.message : String(error),
+    };
+  }
 }
 
 function readIfExists(filePath) {

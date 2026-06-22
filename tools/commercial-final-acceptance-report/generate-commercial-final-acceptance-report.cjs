@@ -27,8 +27,8 @@ const nativeImplementationReportPath = ".generated-checks/native-runtime-backend
 const nativeBuildToolchainReportPath = ".generated-checks/native-runtime-build-toolchain/native-runtime-build-toolchain.json";
 const nativeRuntimeVariantStagingReportPath = ".generated-checks/native-runtime-variant/native-runtime-variant-staging-report.json";
 const nativeScriptLanguageCommercialReportPath = ".generated-checks/native-script-language-commercial/native-script-language-commercial-report.json";
-const nativePapiPerformanceReportPath = ".generated-checks/native-papi-performance/native-papi-performance-report.json";
-const webWasmPapiPerformanceReportPath = ".generated-checks/web-wasm-papi-performance/web-wasm-papi-performance-report.json";
+const nativeTypedBindingPerformanceReportPath = ".generated-checks/native-typed-binding-performance/native-typed-binding-performance-report.json";
+const minigameTypedAbiPerformanceReportPath = ".generated-checks/minigame-typed-abi-performance/minigame-typed-abi-performance-report.json";
 const nativeV8TargetEvidenceDefaultReportPath = ".generated-checks/native-v8-target-evidence/native-v8-target-evidence-report.json";
 const nativeV8TargetEvidenceTemplateCheckReportPath = ".generated-checks/native-v8-target-evidence/template-check/native-v8-target-evidence-report.json";
 let nativeV8TargetEvidenceReportPath = nativeV8TargetEvidenceDefaultReportPath;
@@ -39,7 +39,7 @@ const nativeTargetEvidenceDefaultReportPath = ".generated-checks/native-target-p
 const nativeTargetEvidenceTemplateCheckReportPath = ".generated-checks/native-target-platform-evidence/template-check/native-target-platform-evidence-report.json";
 let nativeTargetEvidenceReportPath = nativeTargetEvidenceDefaultReportPath;
 const packageJson = readJson("package.json");
-const boundary = readJson(boundaryPath);
+let boundary = readJson(boundaryPath);
 
 main().catch(error => {
   console.error(error);
@@ -52,21 +52,23 @@ async function main() {
   refreshNativeRuntimeBuildToolchainReport();
   refreshNativeRuntimeVariantStagingReport();
   refreshNativeScriptLanguageCommercialReport();
-  refreshNativePapiPerformanceReport();
-  refreshWebWasmPapiPerformanceReport();
+  refreshNativeTypedBindingPerformanceReport();
+  refreshMinigameTypedAbiPerformanceReport();
   refreshCommercialReleasePackage();
   refreshCommercialPackageSizeReport();
   refreshNativeV8TargetEvidenceReport();
   refreshNativeJscTargetEvidenceReport();
   refreshNativeTargetPlatformEvidenceReport();
+  refreshCommercialAcceptanceBoundary();
+  boundary = readJson(boundaryPath);
   const nativeRuntimeBackendCapabilities = await loadNativeRuntimeBackendCapabilities();
   const nativeRuntimeBackendDependencyReport = readJson(nativeDependencyReportPath);
   const nativeRuntimeBackendImplementationReport = readJson(nativeImplementationReportPath);
   const nativeRuntimeBuildToolchainReport = readJson(nativeBuildToolchainReportPath);
   const nativeRuntimeVariantStagingReport = readJson(nativeRuntimeVariantStagingReportPath);
   const nativeScriptLanguageCommercialReport = readJson(nativeScriptLanguageCommercialReportPath);
-  const nativePapiPerformanceReport = readJson(nativePapiPerformanceReportPath);
-  const webWasmPapiPerformanceReport = readJson(webWasmPapiPerformanceReportPath);
+  const nativeTypedBindingPerformanceReport = readJson(nativeTypedBindingPerformanceReportPath);
+  const minigameTypedAbiPerformanceReport = readJson(minigameTypedAbiPerformanceReportPath);
   const nativeV8TargetEvidenceReport = readJson(nativeV8TargetEvidenceReportPath);
   const nativeJscTargetEvidenceReport = readJson(nativeJscTargetEvidenceReportPath);
   const nativeTargetPlatformEvidenceReport = readJson(nativeTargetEvidenceReportPath);
@@ -77,8 +79,8 @@ async function main() {
     nativeRuntimeBuildToolchainReport,
     nativeRuntimeVariantStagingReport,
     nativeScriptLanguageCommercialReport,
-    nativePapiPerformanceReport,
-    webWasmPapiPerformanceReport,
+    nativeTypedBindingPerformanceReport,
+    minigameTypedAbiPerformanceReport,
     nativeV8TargetEvidenceReport,
     nativeJscTargetEvidenceReport,
     nativeTargetPlatformEvidenceReport,
@@ -119,8 +121,8 @@ function createReport(
   nativeRuntimeBuildToolchainReport,
   nativeRuntimeVariantStagingReport,
   nativeScriptLanguageCommercialReport,
-  nativePapiPerformanceReport,
-  webWasmPapiPerformanceReport,
+  nativeTypedBindingPerformanceReport,
+  minigameTypedAbiPerformanceReport,
   nativeV8TargetEvidenceReport,
   nativeJscTargetEvidenceReport,
   nativeTargetPlatformEvidenceReport,
@@ -142,11 +144,9 @@ function createReport(
     inspectNativeArtifact("windows-runtime", boundary.sourceEvidence.nativeArtifacts.windowsRuntime),
     inspectNativeArtifact("android-apk", boundary.sourceEvidence.nativeArtifacts.androidApk),
     inspectNativeRuntimeBackendImplementationReport(nativeRuntimeBackendImplementationReport),
-    inspectNativeGodotPapiDispatcher(),
-    inspectWebWasmCppDispatcher(),
     inspectNativeScriptLanguageCommercialReport(nativeScriptLanguageCommercialReport),
-    inspectNativePapiPerformanceReport(nativePapiPerformanceReport),
-    inspectWebWasmPapiPerformanceReport(webWasmPapiPerformanceReport),
+    inspectNativeTypedBindingPerformanceReport(nativeTypedBindingPerformanceReport),
+    inspectMinigameTypedAbiPerformanceReport(minigameTypedAbiPerformanceReport),
     inspectExportGate("macos-static-export-gate", boundary.sourceEvidence.nativeExportGates.macosStaticGate, {
       runner: "current-host",
       status: "static-gate-available",
@@ -194,7 +194,7 @@ function createReport(
       closedBaselinePlatforms: boundary.currentCommercialBaselineClosedPlatforms,
       allowedClaim:
         boundary.claimPolicy.canClaimFinalFullPlatformCommercialClosure
-          ? "微信、抖音、Godot 编辑器、Windows、Android 当前范围最终商业级闭合可复核；iOS/macOS 与 JavaScriptCore 作为后续扩展，不纳入本轮最终商业级验证范围。"
+          ? "微信、抖音、Godot 编辑器、Windows、Android 当前范围最终商业级闭合可复核；iOS/macOS 和 JavaScriptCore 作为后续扩展，不纳入本轮最终商业级验证范围。"
           : "微信、抖音、Godot 编辑器、Windows、Android 当前商业基线可复核；当前范围仍有阻断项时不得通知最终验收。",
     },
     automaticGatePlan: buildAutomaticGatePlan(),
@@ -205,8 +205,8 @@ function createReport(
     nativeRuntimeBackendImplementationReport,
     nativeRuntimeBuildToolchainReport,
     nativeRuntimeVariantStagingReport,
-    nativePapiPerformanceReport,
-    webWasmPapiPerformanceReport,
+    nativeTypedBindingPerformanceReport,
+    minigameTypedAbiPerformanceReport,
     nativeV8TargetEvidenceReport,
     nativeJscTargetEvidenceReport,
     nativeTargetPlatformEvidenceReport,
@@ -219,6 +219,26 @@ function createReport(
   };
 }
 
+function refreshCommercialAcceptanceBoundary() {
+  const result = childProcess.spawnSync(
+    process.execPath,
+    ["tools/commercial-acceptance-boundary/generate-commercial-acceptance-boundary.cjs"],
+    {
+      cwd: root,
+      encoding: "utf8",
+      env: process.env,
+    },
+  );
+  if (result.stdout) process.stdout.write(result.stdout);
+  if (result.stderr) process.stderr.write(result.stderr);
+  if (result.error) {
+    throw result.error;
+  }
+  if (result.status !== 0) {
+    throw new Error("商业验收边界清单生成失败。");
+  }
+}
+
 function computeFinalClosureReadiness(
   nativeRuntimeBackendDependencyReport,
   nativeRuntimeBackendImplementationReport,
@@ -227,17 +247,16 @@ function computeFinalClosureReadiness(
   nativeTargetPlatformEvidenceReport,
   sourceEvidenceChecks,
 ) {
-  const nativeGodotPapiDispatcher = findSourceEvidence(sourceEvidenceChecks, "native-godot-papi-dispatcher");
-  const webWasmCppDispatcher = findSourceEvidence(sourceEvidenceChecks, "web-wasm-cpp-dispatcher");
   const nativeScriptLanguageCommercial = findSourceEvidence(sourceEvidenceChecks, "native-script-language-commercial-report");
   const nativeRuntimeBuildToolchain = findSourceEvidence(sourceEvidenceChecks, "native-runtime-build-toolchain");
   const nativeRuntimeVariantStaging = findSourceEvidence(sourceEvidenceChecks, "native-runtime-variant-staging");
-  const nativePapiPerformance = findSourceEvidence(sourceEvidenceChecks, "native-papi-performance-report");
-  const webWasmPapiPerformance = findSourceEvidence(sourceEvidenceChecks, "web-wasm-papi-performance-report");
-  const missingWebWasmRuntimeObservations = webWasmPapiPerformance.details.missingRuntimeObservationPlatforms || [];
+  const nativeTypedBindingPerformance = findSourceEvidence(sourceEvidenceChecks, "native-typed-binding-performance-report");
+  const minigameTypedAbiPerformance = findSourceEvidence(sourceEvidenceChecks, "minigame-typed-abi-performance-report");
+  const missingMinigameTypedAbiRuntimeObservations =
+    minigameTypedAbiPerformance.details.missingRuntimeObservationPlatforms || [];
   const nativeScriptLanguageCommercialClosed = nativeScriptLanguageCommercial.details.finalScriptLanguageCommercialBaselineClosed === true &&
     nativeScriptLanguageCommercial.details.scriptResourceSlot?.componentFallbackAllowed === false &&
-    nativeScriptLanguageCommercial.details.nativePapiMainPath?.dispatcherBackend === "native-cpp";
+    nativeScriptLanguageCommercial.details.nativeTypedBindingMainPath?.dispatcherBackend === "native-typed-binding";
   const nativeRuntimeBuildToolchainClosed = nativeRuntimeBuildToolchain.details.reproducibleNativeBuildReady === true &&
     nativeRuntimeBuildToolchain.details.toolchainReady === true &&
     nativeRuntimeBuildToolchain.details.artifactsFreshAgainstSources === true;
@@ -260,16 +279,6 @@ function computeFinalClosureReadiness(
       closed: nativeRuntimeBackendImplementationReport.finalCommercialImplementationClosed === true,
       blocking: nativeRuntimeBackendImplementationReport.blockingMissingEngines ?? [],
     },
-    nativeGodotPapiDispatcher: {
-      id: "native-godot-papi-dispatcher",
-      closed: nativeGodotPapiDispatcher.details.commercialMainPathClosed === true,
-      blocking: nativeGodotPapiDispatcher.details.commercialMainPathClosed === true ? [] : ["native-cpp"],
-    },
-    webWasmCppDispatcher: {
-      id: "web-wasm-cpp-dispatcher",
-      closed: webWasmCppDispatcher.details.commercialMainPathClosed === true,
-      blocking: webWasmCppDispatcher.details.commercialMainPathClosed === true ? [] : ["web-wasm-cpp"],
-    },
     nativeScriptLanguageCommercialReport: {
       id: "native-script-language-commercial-report",
       closed: nativeScriptLanguageCommercialClosed,
@@ -287,26 +296,23 @@ function computeFinalClosureReadiness(
       closed: nativeRuntimeVariantStagingClosed,
       blocking: nativeRuntimeVariantStagingClosed ? [] : ["android-v8-no-fallback-staging"],
     },
-    nativePapiPerformanceReport: {
-      id: "native-papi-performance-report",
-      closed: nativePapiPerformance.details.dispatcherBackend === "native-cpp" &&
-        nativePapiPerformance.details.finalCommercialClaimAllowed === false,
-      blocking: nativePapiPerformance.details.dispatcherBackend === "native-cpp" &&
-        nativePapiPerformance.details.finalCommercialClaimAllowed === false ? [] : ["native-papi-performance-report"],
+    nativeTypedBindingPerformanceReport: {
+      id: "native-typed-binding-performance-report",
+      closed: nativeTypedBindingPerformance.details.dispatcherBackend === "native-typed-binding" &&
+        nativeTypedBindingPerformance.details.typedAvgDispatchMs < nativeTypedBindingPerformance.details.baselinePapiAvgDispatchMs,
+      blocking: nativeTypedBindingPerformance.details.dispatcherBackend === "native-typed-binding" &&
+        nativeTypedBindingPerformance.details.typedAvgDispatchMs < nativeTypedBindingPerformance.details.baselinePapiAvgDispatchMs
+          ? []
+          : ["native-typed-binding-performance-report"],
     },
-    webWasmPapiPerformanceReport: {
-      id: "web-wasm-papi-performance-report",
-      closed: webWasmPapiPerformance.details.dispatcherBackend === "web-wasm-cpp" &&
-        webWasmPapiPerformance.details.finalCommercialClaimAllowed === false,
-      blocking: webWasmPapiPerformance.details.dispatcherBackend === "web-wasm-cpp" &&
-        webWasmPapiPerformance.details.finalCommercialClaimAllowed === false ? [] : ["web-wasm-papi-performance-report"],
-    },
-    webWasmPapiRuntimeEvidence: {
-      id: "web-wasm-papi-runtime-evidence",
-      closed: webWasmPapiPerformance.details.runtimeObservationClosed === true,
-      blocking: webWasmPapiPerformance.details.runtimeObservationClosed === true
+    minigameTypedAbiPerformanceReport: {
+      id: "minigame-typed-abi-performance-report",
+      closed: minigameTypedAbiPerformance.details.dispatcherBackend === "web-wasm-typed-abi" &&
+        minigameTypedAbiPerformance.details.runtimeObservationClosed === true,
+      blocking: minigameTypedAbiPerformance.details.dispatcherBackend === "web-wasm-typed-abi" &&
+        minigameTypedAbiPerformance.details.runtimeObservationClosed === true
         ? []
-        : missingWebWasmRuntimeObservations,
+        : missingMinigameTypedAbiRuntimeObservations,
     },
     nativeV8TargetEvidence: {
       id: "native-v8-target-evidence",
@@ -439,12 +445,11 @@ function buildAutomaticGatePlan() {
     "test:godot-ts-editor-debugger-commercial",
     "test:godot-ts-debugger-editor-panel",
     "test:native-script-language-commercial-report",
-    "test:native-godot-papi-dispatcher",
-    "test:godot-native-papi-dispatcher",
-    "test:native-godot-papi-conformance",
-    "test:web-wasm-cpp-dispatcher",
-    "test:native-papi-performance-report",
-    "test:web-wasm-papi-performance-report",
+    "test:native-typed-binding-runtime",
+    "test:minigame-typed-abi",
+    "test:native-typed-binding-performance-report",
+    "test:minigame-typed-abi-performance-report",
+    "test:commercial-no-papi-hotpath",
     "test:native-runtime-backend-dependencies",
     "test:native-runtime-backend-implementation",
     "test:native-runtime-build-toolchain",
@@ -466,7 +471,7 @@ function buildAutomaticGatePlan() {
 
   return requiredScripts.map(script => {
     if (!packageJson.scripts[script]) {
-      throw new Error(`最终商业验收报告缺少 package.json 脚本：${script}`);
+      throw new Error(`最终商业验收报告缺少package.json 脚本：${script}`);
     }
     const gate = fromBoundary.get(script);
     return {
@@ -482,15 +487,15 @@ function buildAutomaticGatePlan() {
 function describeSupplementalGate(script) {
   switch (script) {
     case "test:commercial-acceptance-boundary":
-      return "商业验收边界清单与真实证据绑定";
+      return "商业验收边界清单与真实证据绑。";
     case "test:commercial":
       return "商业包边界、Godot API 边界、项目文档状态和 TypeScript 构建";
     case "test:cross-platform-commercial-acceptance-regression":
       return "跨平台商业总门禁的脚本结构回归";
     case "test:commercial-final-current-state":
-      return "干净工作区下的最终商业当前状态门禁，确认最终报告、阻断诊断和证据交接包绑定当前提交";
+      return "干净工作区下的最终商业当前状态门禁，确认最终报告、阻断诊断和证据交接包绑定当前提。";
     case "test:commercial-final-android-v8-evidence-transfer":
-      return "Android V8 目标证据交接包门禁，确认 runner、环境模板、执行手册、最终报告和 hash 清单可搬运到 Android V8 目标设备或 abiList 包含 arm64-v8a 的模拟器环境";
+      return "Android V8 目标证据交接包门禁，确认 runner、环境模板、执行手册、最终报告和 hash 清单可搬运到 primaryAbi=x86_64 和 Android V8 目标设备或模拟器环境；native bridge 不能替代 x86_64 runtime 证据";
     case "test:commercial-final-apple-evidence-transfer":
       return "Apple 目标证据交接包门禁，确认 runner、环境模板、执行手册、最终报告和 hash 清单可搬运到真实 Apple 目标环境";
     case "validate:commercial-final-closure":
@@ -526,8 +531,8 @@ function buildRequirementAudit(sourceEvidenceChecks) {
   const windowsRuntime = findSourceEvidence(sourceEvidenceChecks, "windows-runtime");
   const androidApk = findSourceEvidence(sourceEvidenceChecks, "android-apk");
   const macosTargetGate = findSourceEvidence(sourceEvidenceChecks, "macos-target-export-gate");
-  const nativeGodotPapiDispatcher = findSourceEvidence(sourceEvidenceChecks, "native-godot-papi-dispatcher");
-  const webWasmCppDispatcher = findSourceEvidence(sourceEvidenceChecks, "web-wasm-cpp-dispatcher");
+  const nativeTypedBindingPerformance = findSourceEvidence(sourceEvidenceChecks, "native-typed-binding-performance-report");
+  const minigameTypedAbiPerformance = findSourceEvidence(sourceEvidenceChecks, "minigame-typed-abi-performance-report");
   const v8TargetEvidence = findSourceEvidence(sourceEvidenceChecks, "native-v8-target-evidence");
   const v8TargetEvidenceClosed = v8TargetEvidence.details.finalV8TargetEvidenceClosed === true;
   const iosPending = findRemainingWork("ios-device");
@@ -546,7 +551,7 @@ function buildRequirementAudit(sourceEvidenceChecks) {
         `微信渲染=${wechatManifest.details.renderStrategy}`,
         `抖音渲染=${douyinManifest.details.renderStrategy}`,
         `主场景=${wechatManifest.details.mainScene}`,
-      ].join("；"),
+      ].join("。"),
       manualEvidence: joinManualEvidence(["wechat-basketball", "douyin-basketball"]),
       remainingAction: "无，当前微信/抖音商业基线已闭合；完整最终闭合仍受 iOS/macOS 目标证据和 Apple JavaScriptCore 目标证据限制。",
     },
@@ -558,7 +563,7 @@ function buildRequirementAudit(sourceEvidenceChecks) {
         `微信 ${formatDetails(wechatManifest.details, ["scriptBusinessOwner", "mainScene"])}`,
         `抖音 ${formatDetails(douyinManifest.details, ["scriptBusinessOwner", "mainScene"])}`,
         "篮球人工验收确认点击投篮进入 Godot/TS 链路，无小游戏侧业务重绘。",
-      ].join("；"),
+      ].join("。"),
       manualEvidence: joinManualEvidence(["wechat-basketball", "douyin-basketball", "windows-basketball", "android-device-apk"]),
       remainingAction: "无，当前基线业务脚本归属为 TypeScript。",
     },
@@ -578,7 +583,7 @@ function buildRequirementAudit(sourceEvidenceChecks) {
         trimTerminalChinesePunctuation(boundary.closedEvidence.editorPanelWatchSnapshot.evidence),
         `Profile schema=${boundary.closedEvidence.editorPanelWatchSnapshot.profileFileSchema}`,
         `Session schema=${boundary.closedEvidence.editorPanelWatchSnapshot.sessionFileSchema}`,
-      ].join("；"),
+      ].join("。"),
       manualEvidence: "调试 Profile/Session 文件能力由自动门禁验证，供团队复现和人工排查使用。",
       remainingAction: "无，当前编辑器调试 Profile/Session 商业基线已闭合；不等同于 V8 inspector 级协议。",
     },
@@ -590,34 +595,35 @@ function buildRequirementAudit(sourceEvidenceChecks) {
         `Windows runtime=${windowsRuntime.path}`,
         `Android APK=${androidApk.path}`,
         "原生 backend 为 quickjs-ng，稳定性与 soak 门禁覆盖 dispatch、异常隔离、GC、reload 和内存趋势。",
-      ].join("；"),
+      ].join("。"),
       manualEvidence: joinManualEvidence(["windows-basketball", "android-device-apk"]),
       remainingAction: "无，当前 Windows/Android QuickJS-ng 商业基线已闭合。",
     },
     {
-      id: "native-cpp-papi-dispatcher-main-path",
+      id: "native-typed-binding-main-path",
       status: "closed-current-platform-baseline",
-      gate: "test:native-godot-papi-dispatcher",
+      gate: "test:native-typed-binding-runtime",
       evidence: [
-        "TS -> Native JS Runtime -> C++ Godot PAPI Dispatcher -> Godot",
-        `dispatcherBackend=${nativeGodotPapiDispatcher.details.dispatcherBackend}`,
-        "gd-reference=reference-only",
-        `gdReferenceOnly=${nativeGodotPapiDispatcher.details.gdReferenceOnly}`,
-      ].join("；"),
+        "TS -> Native JS Runtime -> native-typed-binding -> Godot MethodBind/ptrcall",
+        `dispatcherBackend=${nativeTypedBindingPerformance.details.dispatcherBackend}`,
+        `typedAvgDispatchMs=${nativeTypedBindingPerformance.details.typedAvgDispatchMs}`,
+        `baselinePapiAvgDispatchMs=${nativeTypedBindingPerformance.details.baselinePapiAvgDispatchMs}`,
+      ].join("。"),
       manualEvidence: "原生/编辑器主路径由自动门禁和 Godot headless runtime snapshot 验证。",
-      remainingAction: "无，当前原生/编辑器 PAPI 主路径已切到 native-cpp；gd-reference 仅用于一致性对照和诊断。",
+      remainingAction: "无，当前原生/编辑器商业主路径已切到 native-typed-binding；gd-reference 仅用于一致性对照和诊断。",
     },
     {
-      id: "web-wasm-cpp-dispatcher-main-path",
+      id: "minigame-typed-abi-main-path",
       status: "closed-current-platform-baseline",
-      gate: "test:web-wasm-cpp-dispatcher",
+      gate: "test:minigame-typed-abi",
       evidence: [
         "TS -> 宿主 JSVM -> Web/WASM C++ Dispatcher -> Godot WebGL direct",
-        `dispatcherBackend=${webWasmCppDispatcher.details.dispatcherBackend}`,
-        `WebPapiDispatcher=${webWasmCppDispatcher.details.glueRole}`,
-      ].join("；"),
+        `dispatcherBackend=${minigameTypedAbiPerformance.details.dispatcherBackend}`,
+        `wechatRuntimeObserved=${minigameTypedAbiPerformance.details.platforms.wechat.runtimeObserved}`,
+        `douyinRuntimeObserved=${minigameTypedAbiPerformance.details.platforms.douyin.runtimeObserved}`,
+      ].join("。"),
       manualEvidence: joinManualEvidence(["wechat-basketball", "douyin-basketball"]),
-      remainingAction: "无，当前小游戏 Web PAPI 热路径进入 Web/WASM C++ dispatcher；WebPapiDispatcher 只作为 JSVM 回调薄胶水。",
+      remainingAction: "无，当前小游戏热路径进入 web-wasm-typed-abi；平台 adapter 只作为宿主 JSVM 回调薄胶水。",
     },
     {
       id: "ios-target-validation",
@@ -631,7 +637,7 @@ function buildRequirementAudit(sourceEvidenceChecks) {
       id: "macos-target-validation",
       status: "not-closed",
       gate: "test:godot-macos-embedded-export",
-      evidence: `${macosTargetGate.details.status}；${macosPending.status}：${macosPending.reason}`,
+      evidence: `${macosTargetGate.details.status}：${macosPending.status}：${macosPending.reason}`,
       manualEvidence: "尚无 macOS 目标机启动验收记录。",
       remainingAction: "需要 macOS runner 或目标机执行导出、启动、日志诊断和 smoke 验收。",
     },
@@ -640,8 +646,8 @@ function buildRequirementAudit(sourceEvidenceChecks) {
       status: "not-closed",
       gate: "test:native-v8-runtime",
       evidence: `${v8Pending.status}：${v8Pending.reason}`,
-      manualEvidence: "V8 后端适配类、selector 和 Puerts backend-v8 依赖已有门禁；尚无 Android V8 目标运行、dispatcherBackend=native-cpp、TS dispatch smoke 和 PAPI dispatch smoke 验收记录。",
-      remainingAction: "需要补齐 Windows/Android V8 目标构建、启动日志、dispatcherBackend=native-cpp、TS dispatch smoke、PAPI dispatch smoke、papi.node.get 和调试一致性证据；当前重点是 Android V8 target evidence。",
+      manualEvidence: "V8 后端适配类、selector 和 Puerts backend-v8 依赖已有门禁；尚无 Android V8 x86_64 目标运行、dispatcherBackend=native-typed-binding、TS dispatch smoke 和 typed binding smoke 验收记录。",
+      remainingAction: "需要补齐 Windows/Android V8 目标构建、启动日志、dispatcherBackend=native-typed-binding、TS dispatch smoke、typed binding smoke 和调试一致性证据；当前重点是 Android V8 x86_64 target evidence。",
     }]),
     {
       id: "jsc-target-validation",
@@ -649,7 +655,7 @@ function buildRequirementAudit(sourceEvidenceChecks) {
       gate: "test:native-javascriptcore-runtime",
       evidence: `${jscPending.status}：${jscPending.reason}`,
       manualEvidence: "尚无 Apple 目标 runner 上的 JavaScriptCore 后端构建、启动和 TS dispatch smoke 验收记录。",
-      remainingAction: "需要在 iOS/macOS runner 上执行 JavaScriptCore 目标构建、启动日志诊断、dispatcherBackend=native-cpp 证明和 TS dispatch smoke。",
+      remainingAction: "需要在 iOS/macOS runner 上执行 JavaScriptCore 目标构建、启动日志诊断、dispatcherBackend=native-typed-binding 证明和 TS dispatch smoke。",
     },
   ];
 }
@@ -853,7 +859,7 @@ function inspectNativeRuntimeVariantStagingReport(report) {
     throw new Error("原生运行时变体装配报告必须由 generate-staging-report.cjs 生成。");
   }
   if (!report.platforms || !report.platforms.android) {
-    throw new Error("原生运行时变体装配报告必须包含 android 平台摘要。");
+    throw new Error("原生运行时变体装配报告必须包含android 平台摘要。");
   }
 
   return {
@@ -910,11 +916,11 @@ function inspectNativeGodotPapiDispatcher() {
   const dispatcherPath = "native/jsbradge_runtime/core/native_godot_papi_dispatcher.cpp";
   const runtimeSource = fs.readFileSync(path.join(root, runtimePath), "utf8");
   const dispatcherSource = fs.readFileSync(path.join(root, dispatcherPath), "utf8");
-  const nativeDefault = /dispatcher_backend\s*=\s*String\(options\.get\("dispatcherBackend",\s*"native-cpp"\)\)/.test(runtimeSource);
+  const nativeDefault = /dispatcher_backend\s*=\s*String\(options\.get\("dispatcherBackend",\s*"native-typed-binding"\)\)/.test(runtimeSource);
   const gdReferenceOnly = /dispatcher_backend\s*==\s*"gd-reference"/.test(runtimeSource) &&
     /BridgeRuntime\.dispatch is unavailable for gd-reference dispatcher mode/.test(runtimeSource);
   const nativeDispatchPath = /return\s+native_papi_dispatcher\.dispatch_api_call\(op,\s*params\)/.test(runtimeSource);
-  const nativeStats = /stats\["dispatcherBackend"\]\s*=\s*"native-cpp"/.test(dispatcherSource);
+  const nativeStats = /stats\["dispatcherBackend"\]\s*=\s*"native-typed-binding"/.test(dispatcherSource);
   const commercialMainPathClosed = nativeDefault && gdReferenceOnly && nativeDispatchPath && nativeStats;
 
   return {
@@ -924,7 +930,7 @@ function inspectNativeGodotPapiDispatcher() {
     details: {
       kind: "native-godot-papi-dispatcher",
       gate: "test:native-godot-papi-dispatcher",
-      dispatcherBackend: "native-cpp",
+      dispatcherBackend: "native-typed-binding",
       nativeDefault,
       gdReferenceOnly,
       nativeDispatchPath,
@@ -1001,12 +1007,12 @@ function inspectNativeScriptLanguageCommercialReport(report) {
   }
 
   const scriptResourceSlot = requireClosedScriptLanguageCapability(report, "scriptResourceSlot");
-  const nativePapiMainPath = requireClosedScriptLanguageCapability(report, "nativePapiMainPath");
+  const nativeTypedBindingMainPath = requireClosedScriptLanguageCapability(report, "nativeTypedBindingMainPath");
   if (scriptResourceSlot.componentFallbackAllowed !== false) {
     throw new Error("Godot ScriptLanguage 脚本槽位禁止组件 fallback。");
   }
-  if (nativePapiMainPath.dispatcherBackend !== "native-cpp") {
-    throw new Error("Godot ScriptLanguage PAPI 主路径必须使用 dispatcherBackend=native-cpp。");
+  if (nativeTypedBindingMainPath.dispatcherBackend !== "native-typed-binding") {
+    throw new Error("Godot ScriptLanguage 商业主路径必须使用 dispatcherBackend=native-typed-binding。");
   }
 
   return {
@@ -1024,7 +1030,7 @@ function inspectNativeScriptLanguageCommercialReport(report) {
       scriptLanguageRegistration: summarizeScriptLanguageCapability(report, "scriptLanguageRegistration"),
       scriptResourceSlot,
       scriptInstanceLifecycle: summarizeScriptLanguageCapability(report, "scriptInstanceLifecycle"),
-      nativePapiMainPath,
+      nativeTypedBindingMainPath,
       editorToolingBaseline: summarizeScriptLanguageCapability(report, "editorToolingBaseline"),
       godotJsParity: report.godotJsParity,
       remainingGaps: report.remainingGaps ?? [],
@@ -1058,153 +1064,139 @@ function summarizeScriptLanguageCapability(report, id) {
   };
 }
 
-function inspectNativePapiPerformanceReport(report) {
+function inspectNativeTypedBindingPerformanceReport(report) {
   const currentCommit = git(["rev-parse", "HEAD"]);
   if (report.schemaVersion !== 1) {
-    throw new Error("原生 PAPI 性能报告 schemaVersion 必须为 1。");
+    throw new Error("原生 typed binding 性能报告 schemaVersion 必须为 1。");
   }
-  if (report.kind !== "native-papi-performance-report") {
-    throw new Error("原生 PAPI 性能报告 kind 必须为 native-papi-performance-report。");
+  if (report.kind !== "native-typed-binding-performance-report") {
+    throw new Error("原生 typed binding 性能报告 kind 必须为 native-typed-binding-performance-report。");
   }
-  if (report.generatedBy !== "tools/native-papi-performance/report-writer.cjs") {
-    throw new Error("原生 PAPI 性能报告必须由 report-writer.cjs 生成。");
+  if (report.generatedBy !== "tools/native-typed-binding-performance/report-writer.cjs") {
+    throw new Error("原生 typed binding 性能报告必须由 native-typed-binding-performance/report-writer.cjs 生成。");
   }
-  if (report.sourceAudit?.sourceCommit !== currentCommit) {
-    throw new Error("原生 PAPI 性能报告必须匹配当前 HEAD。");
+  if (report.sourceCommit !== currentCommit) {
+    throw new Error("原生 typed binding 性能报告必须匹配当前 HEAD。");
   }
-  if (report.runtimeKind !== "embedded-js" || report.runtimeBackend !== "quickjs-ng") {
-    throw new Error("原生 PAPI 性能报告必须描述 embedded QuickJS-ng runtime。");
+  if (report.runtimeKind !== "embedded-js") {
+    throw new Error("原生 typed binding 性能报告必须描述 embedded-js runtime。");
   }
-  if (report.dispatcherBackend !== "native-cpp") {
-    throw new Error("原生 PAPI 性能报告必须使用 dispatcherBackend=native-cpp。");
+  if (report.dispatcherBackend !== "native-typed-binding") {
+    throw new Error("原生 typed binding 性能报告必须使用 dispatcherBackend=native-typed-binding。");
   }
-  if (report.finalCommercialClaimAllowed !== false) {
-    throw new Error("原生 PAPI 性能报告不得允许最终商业闭合声明。");
+  if (!Number.isFinite(report.typed?.avgDispatchMs) || !Number.isFinite(report.baselinePapi?.avgDispatchMs)) {
+    throw new Error("原生 typed binding 性能报告必须包含 typed 和 baselinePapi avgDispatchMs。");
   }
-  const metrics = report.metrics || {};
-  if (!Number.isFinite(metrics.avgDispatchMs) || !Number.isFinite(metrics.peakMemory)) {
-    throw new Error("原生 PAPI 性能报告必须包含 avgDispatchMs 和 peakMemory。");
+  if (!(report.typed.avgDispatchMs < report.baselinePapi.avgDispatchMs)) {
+    throw new Error("原生 typed binding 性能报告必须证明 typed dispatch 快于 PAPI baseline。");
   }
 
   return {
-    id: "native-papi-performance-report",
-    path: nativePapiPerformanceReportPath,
+    id: "native-typed-binding-performance-report",
+    path: nativeTypedBindingPerformanceReportPath,
     exists: true,
     details: {
-      kind: "native-papi-performance-report",
-      gate: "test:native-papi-performance-report",
+      kind: "native-typed-binding-performance-report",
+      gate: "test:native-typed-binding-performance-report",
       runtimeKind: report.runtimeKind,
       runtimeBackend: report.runtimeBackend,
       dispatcherBackend: report.dispatcherBackend,
-      sourceCommit: report.sourceAudit.sourceCommit,
-      finalCommercialClaimAllowed: report.finalCommercialClaimAllowed,
-      dispatchCount: metrics.dispatchCount,
-      sampleCount: metrics.sampleCount,
-      avgDispatchMs: metrics.avgDispatchMs,
-      peakMemory: metrics.peakMemory,
+      sourceCommit: report.sourceCommit,
+      sampleSource: report.sampleSource,
+      finalExternalPerformanceClaimAllowed: report.finalExternalPerformanceClaimAllowed,
+      sampleCount: report.sampleCount,
+      typedAvgDispatchMs: report.typed.avgDispatchMs,
+      typedP95DispatchMs: report.typed.p95DispatchMs,
+      typedPeakMemory: report.typed.peakMemory,
+      baselinePapiAvgDispatchMs: report.baselinePapi.avgDispatchMs,
+      baselinePapiPeakMemory: report.baselinePapi.peakMemory,
+      speedup: report.speedup,
+      godotjsComparison: report.godotjsComparison,
       commercialBoundary: report.commercialBoundary,
     },
   };
 }
 
-function inspectWebWasmPapiPerformanceReport(report) {
+function inspectMinigameTypedAbiPerformanceReport(report) {
   const currentCommit = git(["rev-parse", "HEAD"]);
   if (report.schemaVersion !== 1) {
-    throw new Error("Web/WASM PAPI 性能报告 schemaVersion 必须为 1。");
+    throw new Error("小游戏 typed ABI 性能报告 schemaVersion 必须为 1。");
   }
-  if (report.kind !== "web-wasm-papi-performance-report") {
-    throw new Error("Web/WASM PAPI 性能报告 kind 必须为 web-wasm-papi-performance-report。");
+  if (report.kind !== "minigame-typed-abi-performance-report") {
+    throw new Error("小游戏 typed ABI 性能报告 kind 必须为 minigame-typed-abi-performance-report。");
   }
-  if (report.generatedBy !== "tools/web-wasm-papi-performance/report-writer.cjs") {
-    throw new Error("Web/WASM PAPI 性能报告必须由 report-writer.cjs 生成。");
+  if (report.generatedBy !== "tools/minigame-typed-abi-performance/report-writer.cjs") {
+    throw new Error("小游戏 typed ABI 性能报告必须由 minigame-typed-abi-performance/report-writer.cjs 生成。");
   }
-  if (report.sourceAudit?.sourceCommit !== currentCommit) {
-    throw new Error("Web/WASM PAPI 性能报告必须匹配当前 HEAD。");
+  if (report.sourceCommit !== currentCommit) {
+    throw new Error("小游戏typed ABI 性能报告必须匹配当前 HEAD。");
   }
   if (report.runtimeKind !== "minigame-host") {
-    throw new Error("Web/WASM PAPI 性能报告必须描述 minigame-host runtime。");
+    throw new Error("小游戏typed ABI 性能报告必须描述 minigame-host runtime。");
   }
-  if (report.dispatcherBackend !== "web-wasm-cpp") {
-    throw new Error("Web/WASM PAPI 性能报告必须使用 dispatcherBackend=web-wasm-cpp。");
-  }
-  if (report.finalCommercialClaimAllowed !== false) {
-    throw new Error("Web/WASM PAPI 性能报告不得允许最终商业闭合声明。");
+  if (report.dispatcherBackend !== "web-wasm-typed-abi") {
+    throw new Error("小游戏typed ABI 性能报告必须使用 dispatcherBackend=web-wasm-typed-abi。");
   }
   const platforms = {
-    wechat: normalizeWebWasmPapiPerformancePlatform(report.platforms?.wechat, "wechat-jsvm"),
-    douyin: normalizeWebWasmPapiPerformancePlatform(report.platforms?.douyin, "douyin-jsvm"),
+    wechat: normalizeMinigameTypedAbiPerformancePlatform(report.platforms?.wechat, "wechat-jsvm"),
+    douyin: normalizeMinigameTypedAbiPerformancePlatform(report.platforms?.douyin, "douyin-jsvm"),
   };
   const missingRuntimeObservationPlatforms = Object.entries(platforms)
-    .filter(([, platform]) => platform.metrics.elapsedMsObserved !== true)
+    .filter(([, platform]) => platform.runtimeObserved !== "typed-abi-smoke-passed")
     .map(([platform]) => platform);
   const runtimeObservationClosed = missingRuntimeObservationPlatforms.length === 0;
 
   return {
-    id: "web-wasm-papi-performance-report",
-    path: webWasmPapiPerformanceReportPath,
+    id: "minigame-typed-abi-performance-report",
+    path: minigameTypedAbiPerformanceReportPath,
     exists: true,
     details: {
-      kind: "web-wasm-papi-performance-report",
-      gate: "test:web-wasm-papi-performance-report",
+      kind: "minigame-typed-abi-performance-report",
+      gate: "test:minigame-typed-abi-performance-report",
       runtimeKind: report.runtimeKind,
       dispatcherBackend: report.dispatcherBackend,
-      sourceCommit: report.sourceAudit.sourceCommit,
-      finalCommercialClaimAllowed: report.finalCommercialClaimAllowed,
+      sourceCommit: report.sourceCommit,
+      sampleSource: report.sampleSource,
+      finalExternalPerformanceClaimAllowed: report.finalExternalPerformanceClaimAllowed,
       platforms,
-      wechatElapsedMs: platforms.wechat.metrics.elapsedMs,
-      douyinElapsedMs: platforms.douyin.metrics.elapsedMs,
-      elapsedMsFieldInstrumented: platforms.wechat.metrics.elapsedMsFieldInstrumented &&
-        platforms.douyin.metrics.elapsedMsFieldInstrumented,
       runtimeObservationClosed,
       missingRuntimeObservationPlatforms,
       commercialBoundary: report.commercialBoundary,
-      limitation: "不替代真机 FPS、内存、审核发布或 Puerts 同机性能对比",
     },
   };
 }
 
-function normalizeWebWasmPapiPerformancePlatform(platform, expectedRuntimeBackend) {
+function normalizeMinigameTypedAbiPerformancePlatform(platform, expectedRuntimeBackend) {
   if (!platform) {
-    throw new Error(`Web/WASM PAPI 性能报告缺少平台 ${expectedRuntimeBackend}。`);
-  }
-  if (platform.runtimeKind !== "minigame-host") {
-    throw new Error(`${platform.platform} PAPI 性能证据必须使用 runtimeKind=minigame-host。`);
+    throw new Error(`缺少 ${expectedRuntimeBackend} typed ABI 性能平台报告。`);
   }
   if (platform.runtimeBackend !== expectedRuntimeBackend) {
-    throw new Error(`${platform.platform} PAPI 性能证据 runtimeBackend 不正确。`);
+    throw new Error(`${platform.platform} typed ABI 性能报告 runtimeBackend 必须为 ${expectedRuntimeBackend}。`);
   }
-  if (platform.dispatcherBackend !== "web-wasm-cpp") {
-    throw new Error(`${platform.platform} PAPI 性能证据必须使用 web-wasm-cpp dispatcher。`);
+  if (platform.dispatcherBackend !== "web-wasm-typed-abi") {
+    throw new Error(`${platform.platform} typed ABI 性能报告 dispatcherBackend 必须为 web-wasm-typed-abi。`);
   }
-  if (platform.sourceAudit?.sourceCommit !== git(["rev-parse", "HEAD"])) {
-    throw new Error(`${platform.platform} PAPI 性能证据必须匹配当前 HEAD。`);
+  if (platform.runtimeObserved !== "typed-abi-smoke-passed") {
+    throw new Error(`${platform.platform} typed ABI 性能报告必须包含 typed-abi-smoke-passed。`);
   }
-  const metrics = platform.metrics || {};
-  if (metrics.elapsedMsFieldInstrumented !== true) {
-    throw new Error(`${platform.platform} PAPI 性能证据必须采集 elapsedMs。`);
+  if (!Number.isFinite(platform.typed?.avgDispatchMs) || !Number.isFinite(platform.baselinePapi?.avgDispatchMs)) {
+    throw new Error(`${platform.platform} typed ABI 性能报告必须包含 typed 和 baselinePapi avgDispatchMs。`);
   }
-  if (!platform.requiredSmoke || platform.requiredSmoke.op !== "papi.node.get" ||
-    platform.requiredSmoke.target !== "BasketballController" ||
-    platform.requiredSmoke.dispatcherBackend !== "web-wasm-cpp" ||
-    platform.requiredSmoke.result !== "ok") {
-    throw new Error(`${platform.platform} PAPI 性能证据必须包含 BasketballController 的 papi.node.get smoke。`);
+  if (!(platform.typed.avgDispatchMs < platform.baselinePapi.avgDispatchMs)) {
+    throw new Error(`${platform.platform} typed ABI 性能报告必须证明 typed ABI 快于 PAPI baseline。`);
   }
-
   return {
+    platform: platform.platform,
     runtimeBackend: platform.runtimeBackend,
     dispatcherBackend: platform.dispatcherBackend,
-    renderStrategy: platform.renderStrategy,
-    mainScene: platform.mainScene,
-    requiredSmoke: platform.requiredSmoke,
-    metrics: {
-      smokeOperationCount: metrics.smokeOperationCount,
-      elapsedMsFieldInstrumented: metrics.elapsedMsFieldInstrumented,
-      elapsedMs: metrics.elapsedMs,
-      elapsedMsObserved: metrics.elapsedMsObserved,
-      elapsedMsSource: metrics.elapsedMsSource,
-      dispatcherWasmBytes: metrics.dispatcherWasmBytes,
-      mainPackBytes: metrics.mainPackBytes,
-    },
+    runtimeObserved: platform.runtimeObserved,
+    sampleCount: platform.sampleCount,
+    typedAvgDispatchMs: platform.typed.avgDispatchMs,
+    typedP95DispatchMs: platform.typed.p95DispatchMs,
+    typedPeakMemory: platform.typed.peakMemory,
+    baselinePapiAvgDispatchMs: platform.baselinePapi.avgDispatchMs,
+    baselinePapiPeakMemory: platform.baselinePapi.peakMemory,
+    speedup: platform.speedup,
   };
 }
 
@@ -1245,10 +1237,10 @@ function renderMarkdown(model) {
     `- 当前基线仅作为证据状态：${model.conclusion.currentBaselineReadyForManualAcceptance ? "可复核" : "不可复核"}`,
     `- 当前范围最终商业级闭合：${model.conclusion.finalFullPlatformCommercialClosed ? "是" : "否"}`,
     `- 最终阻断项：${model.conclusion.finalBlocker}`,
-    `- 最终阻断项列表：${model.conclusion.finalBlockers.join("、")}`,
-    `- 最终证据阻断项列表：${model.conclusion.finalEvidenceBlockers.join("、") || "无"}`,
+    `- 最终阻断项列表：${model.conclusion.finalBlockers.join("。")}`,
+    `- 最终证据阻断项列表：${model.conclusion.finalEvidenceBlockers.join("；") || "无"}`,
     model.conclusion.finalFullPlatformCommercialClosed
-      ? "- 当前范围可通知最终验收；iOS/macOS 与 JavaScriptCore 作为后续扩展证据，不纳入本轮最终商业级验证范围。"
+      ? "- 当前范围可通知最终验收；iOS/macOS 和 JavaScriptCore 作为后续扩展证据，不纳入本轮最终商业级验证范围。"
       : "- 当前范围不得通知最终验收，直到阻断项全部完成并有真实目标证据。",
     "",
     "## 最终证据闭合计算",
@@ -1257,11 +1249,11 @@ function renderMarkdown(model) {
     `- claimPolicyStillControlsFinalClosure=${model.computedFinalClosureReadiness.claimPolicyStillControlsFinalClosure}`,
     `- claimConsistency=${model.computedFinalClosureReadiness.claimConsistency.consistent}`,
     `- claimConsistencyReason=${model.computedFinalClosureReadiness.claimConsistency.reason}`,
-    `- blockingEvidence=${model.computedFinalClosureReadiness.blockingEvidence.join("、") || "无"}`,
+    `- blockingEvidence=${model.computedFinalClosureReadiness.blockingEvidence.join("；") || "无"}`,
     "",
-    "| 证据门禁 | 闭合 | 阻断项 |",
+    "| 证据门禁 | 闭合 | 阻断 |",
     "| --- | --- | --- |",
-    ...Object.values(model.computedFinalClosureReadiness.gates).map(gate => `| \`${gate.id}\` | ${gate.closed ? "true" : "false"} | ${(gate.blocking || []).join("、") || "无"} |`),
+    ...Object.values(model.computedFinalClosureReadiness.gates).map(gate => `| \`${gate.id}\` | ${gate.closed ? "true" : "false"} | ${(gate.blocking || []).join("；") || "无"} |`),
     "",
     "## Git 状态",
     "",
@@ -1293,7 +1285,7 @@ function renderMarkdown(model) {
     "",
     "## 原生 JS 后端能力矩阵",
     "",
-    "| Engine | 已实装 | 商业可选 | 选择策略 | 允许 fallback | 默认 | 原因 |",
+    "| Engine | 已实现 | 商业可选 | 选择策略 | 允许 fallback | 默认 | 原因 |",
     "| --- | --- | --- | --- | --- | --- | --- |",
     ...model.nativeRuntimeBackendCapabilities.map(item => `| \`${item.engine}\` | ${item.implemented ? "是" : "否"} | ${item.commercialSelectable ? "是" : "否"} | ${item.selectionPolicy} | ${item.fallbackAllowed ? "是" : "否"} | ${item.defaultEngine ? "是" : "否"} | ${item.reason || "-"} |`),
     "",
@@ -1338,7 +1330,7 @@ function renderMarkdown(model) {
     "",
     `- 门禁：\`test:native-runtime-backend-dependencies\``,
     `- 完整商业依赖闭合：${model.nativeRuntimeBackendDependencyReport.finalCommercialDependencyClosed ? "是" : "否"}`,
-    `- 阻断引擎：${model.nativeRuntimeBackendDependencyReport.blockingMissingEngines.join("、") || "无"}`,
+    `- 阻断引擎：${model.nativeRuntimeBackendDependencyReport.blockingMissingEngines.join("；") || "无"}`,
     "",
     "| Engine | dependencyStatus | commercialDependencyReady |",
     "| --- | --- | --- |",
@@ -1348,7 +1340,7 @@ function renderMarkdown(model) {
     "",
     `- 门禁：\`test:native-runtime-backend-implementation\``,
     `- 完整商业实现闭合：${model.nativeRuntimeBackendImplementationReport.finalCommercialImplementationClosed ? "是" : "否"}`,
-    `- 阻断引擎：${model.nativeRuntimeBackendImplementationReport.blockingMissingEngines.join("、") || "无"}`,
+    `- 阻断引擎：${model.nativeRuntimeBackendImplementationReport.blockingMissingEngines.join("；") || "无"}`,
     "",
     "| Engine | implementationStatus | commercialImplementationReady | adapterClass | buildGate |",
     "| --- | --- | --- | --- | --- |",
@@ -1360,28 +1352,28 @@ function renderMarkdown(model) {
     `- reproducibleNativeBuildReady：${model.nativeRuntimeBuildToolchainReport.reproducibleNativeBuildReady ? "是" : "否"}`,
     `- toolchainReady：${model.nativeRuntimeBuildToolchainReport.toolchainReady ? "是" : "否"}`,
     `- artifactsFreshAgainstSources：${model.nativeRuntimeBuildToolchainReport.artifactsFreshAgainstSources ? "是" : "否"}`,
-    `- blockingReasons：${model.nativeRuntimeBuildToolchainReport.blockingReasons.join("、") || "无"}`,
+    `- blockingReasons：${model.nativeRuntimeBuildToolchainReport.blockingReasons.join("；") || "无"}`,
     "- 若该项为否，不得声明 native runtime 源码变更已通过真实二进制重编译。",
     "",
-    "## JavaScriptCore 目标运行证据包",
+    "## JavaScriptCore 目标运行证据",
     "",
     "- 门禁：`test:native-jsc-target-evidence`",
     `- iOS JSC 证据闭合：${model.nativeJscTargetEvidenceReport.platforms.ios.closed ? "是" : "否"}`,
     `- macOS JSC 证据闭合：${model.nativeJscTargetEvidenceReport.platforms.macos.closed ? "是" : "否"}`,
     `- JavaScriptCore 目标证据最终闭合：${model.nativeJscTargetEvidenceReport.finalJscTargetEvidenceClosed ? "是" : "否"}`,
-    "- 必须包含 runtimeBackend=javascriptcore、runtimeKind=embedded-js、dispatcherBackend=native-cpp、TS dispatch smoke 和 PAPI dispatch smoke。",
+    "- 必须包含 runtimeBackend=javascriptcore、runtimeKind=embedded-js、dispatcherBackend=native-typed-binding、TS dispatch smoke 和 typed binding smoke。",
     "",
-    "## 原生目标平台证据包",
+    "## 原生目标平台证据",
     "",
     `- 门禁：\`test:native-target-platform-evidence\``,
     `- iOS 证据闭合：${model.nativeTargetPlatformEvidenceReport.platforms.ios.closed ? "是" : "否"}`,
     `- macOS 证据闭合：${model.nativeTargetPlatformEvidenceReport.platforms.macos.closed ? "是" : "否"}`,
     `- 原生目标平台最终证据闭合：${model.nativeTargetPlatformEvidenceReport.finalNativeTargetEvidenceClosed ? "是" : "否"}`,
-    "- 必须包含 runtimeBackend=quickjs-ng、runtimeKind=embedded-js、dispatcherBackend=native-cpp、TS dispatch smoke 和 PAPI dispatch smoke。",
+    "- 必须包含 runtimeBackend=quickjs-ng、runtimeKind=embedded-js、dispatcherBackend=native-typed-binding、TS dispatch smoke 和 typed binding smoke。",
     "- 模板、headless、static-only、iOS simulator-only 不能替代真实目标机验收。",
     "",
     ...model.requiredFinalClosureEvidence.map(item => `- ${item}`),
-    "- QuickJS VM 调试当前已具备 VM pause 调用栈、源码行 step、TS 源码行 VM breakpoint、变量树来源标注、hitCondition 断点策略矩阵和 QuickJS 原生 locals 只读快照；V8 已接入 inspector 级 enable/breakpoint/step 协议；JavaScriptCore 已接入 Apple Web Inspector inspectable context 并明确 externalInspectorRequired=true；最终仍需 V8/JSC 真实目标启动、dispatcherBackend=native-cpp、TS dispatch smoke 和 PAPI dispatch smoke 证据。",
+    "- QuickJS VM 调试当前已具备 VM pause 调用栈、源码行 step、TS 源码行 VM breakpoint、变量树来源标注、hitCondition 断点策略矩阵和 QuickJS 原生 locals 只读快照；V8 已接入 inspector enable/breakpoint/step 协议；JavaScriptCore 已接入 Apple Web Inspector inspectable context 并明确 externalInspectorRequired=true；最终仍需 V8/JSC 真实目标启动、dispatcherBackend=native-typed-binding、TS dispatch smoke 和 typed binding smoke 证据。",
     "",
   ].join("\n");
 }
@@ -1464,33 +1456,33 @@ function refreshNativeScriptLanguageCommercialReport() {
   }
 }
 
-function refreshNativePapiPerformanceReport() {
-  const checker = path.join(root, "tools", "native-papi-performance", "report-writer.cjs");
-  const result = runNode(checker, ["--check"], { printOutput: false });
+function refreshNativeTypedBindingPerformanceReport() {
+  const checker = path.join(root, "tools", "native-typed-binding-performance", "report-writer.cjs");
+  const result = runNode(checker, [], { printOutput: false });
   if (result.status === 0) {
     if (result.stdout) process.stdout.write(result.stdout);
     return;
   }
-  console.log("原生 PAPI 性能报告不是最新，正在重新生成。");
-  runNpmScript("generate:native-papi-performance-report", "原生 PAPI 性能报告重新生成失败。");
-  const refreshed = runNode(checker, ["--check"], { printOutput: true });
+  console.log("原生 typed binding 性能报告不是最新，正在重新生成。");
+  runNpmScript("test:native-typed-binding-performance-report", "原生 typed binding 性能报告重新生成失败。");
+  const refreshed = runNode(checker, [], { printOutput: true });
   if (refreshed.status !== 0) {
-    throw new Error("原生 PAPI 性能报告检查失败。");
+    throw new Error("原生 typed binding 性能报告检查失败。");
   }
 }
 
-function refreshWebWasmPapiPerformanceReport() {
-  const checker = path.join(root, "tools", "web-wasm-papi-performance", "report-writer.cjs");
-  const result = runNode(checker, ["--check"], { printOutput: false });
+function refreshMinigameTypedAbiPerformanceReport() {
+  const checker = path.join(root, "tools", "minigame-typed-abi-performance", "report-writer.cjs");
+  const result = runNode(checker, [], { printOutput: false });
   if (result.status === 0) {
     if (result.stdout) process.stdout.write(result.stdout);
     return;
   }
-  console.log("Web/WASM PAPI 性能报告不是最新，正在重新生成。");
-  runNpmScript("generate:web-wasm-papi-performance-report", "Web/WASM PAPI 性能报告重新生成失败。");
-  const refreshed = runNode(checker, ["--check"], { printOutput: true });
+  console.log("小游戏typed ABI 性能报告不是最新，正在重新生成。");
+  runNpmScript("test:minigame-typed-abi-performance-report", "小游戏typed ABI 性能报告重新生成失败。");
+  const refreshed = runNode(checker, [], { printOutput: true });
   if (refreshed.status !== 0) {
-    throw new Error("Web/WASM PAPI 性能报告检查失败。");
+    throw new Error("小游戏typed ABI 性能报告检查失败。");
   }
 }
 
@@ -1534,7 +1526,7 @@ function refreshCommercialReleasePackage() {
   if (result.stderr) process.stderr.write(result.stderr);
   if (result.error) throw result.error;
   if (result.status !== 0) {
-    throw new Error("商业发布包 manifest 生成失败。");
+    throw new Error("商业发布 manifest 生成失败。");
   }
 }
 
@@ -1624,7 +1616,7 @@ function renderClosedEvidenceRows(closedEvidence) {
   }
   const evidence = closedEvidence.manifestFullMatrix;
   const rows = [
-    `| \`manifestFullMatrix\` | ${evidence.status} | \`npm run ${evidence.gate}\` | 微信 \`${evidence.wechat}\`；抖音 \`${evidence.douyin}\` |`,
+    `| \`manifestFullMatrix\` | ${evidence.status} | \`npm run ${evidence.gate}\` | 微信 \`${evidence.wechat}\`；抖音\`${evidence.douyin}\` |`,
   ];
   if (closedEvidence.quickjsVmStepDebugger) {
     const debuggerEvidence = closedEvidence.quickjsVmStepDebugger;
@@ -1686,10 +1678,10 @@ function buildManualAcceptanceChecklist(sourceEvidenceChecks) {
       steps: [
         "使用微信开发者工具打开微信小游戏构建目录。",
         "确认篮球场景可见，点击或触摸后篮球投向篮框。",
-        "检查启动日志和 package manifest，确认 runtimeEngine=wechat-jsvm、renderStrategy=godot-webgl-direct、scriptBusinessOwner=typescript。",
+        "检查启动日志和 package manifest，确认runtimeEngine=wechat-jsvm、renderStrategy=godot-webgl-direct、scriptBusinessOwner=typescript。",
       ],
       expectedSignals: [
-        "画面来自 Godot WebGL direct，不是小游戏侧 canvas 业务重绘。",
+        "画面来自 Godot WebGL direct，不是小游戏 canvas 业务重绘。",
         "点击输入进入 Godot/TS 链路，篮球可重新发射。",
       ],
       rejectIf: [
@@ -1704,7 +1696,7 @@ function buildManualAcceptanceChecklist(sourceEvidenceChecks) {
       steps: [
         "使用抖音开发者工具打开抖音小游戏构建目录。",
         "确认篮球场景可见，触摸后篮球投向篮框。",
-        "检查启动日志和 package manifest，确认 runtimeEngine=douyin-jsvm、renderStrategy=godot-webgl-direct、scriptBusinessOwner=typescript。",
+        "检查启动日志和 package manifest，确认runtimeEngine=douyin-jsvm、renderStrategy=godot-webgl-direct、scriptBusinessOwner=typescript。",
       ],
       expectedSignals: [
         "画面来自 Godot WebGL direct，不是抖音侧业务重绘。",
@@ -1722,14 +1714,14 @@ function buildManualAcceptanceChecklist(sourceEvidenceChecks) {
       steps: [
         "运行 Windows 导出目录中的 JsBradge.exe。",
         "确认篮球场景可见，点击后篮球投向篮框。",
-        "检查启动诊断，确认原生 runtime backend 为 quickjs-ng，业务脚本归属 TypeScript。",
+        "检查启动诊断，确认原生 runtime backend 为 quickjs-ng，业务脚本归属为 TypeScript。",
       ],
       expectedSignals: [
-        `可执行文件 sha256=${windowsExecutable.details.sha256}`,
+        `可执行文件sha256=${windowsExecutable.details.sha256}`,
         `runtime dll sha256=${windowsRuntime.details.sha256}`,
       ],
       rejectIf: [
-        "运行黑屏、点击无响应、请求 V8/JSC 后静默降级，或启动诊断未标明 quickjs-ng。",
+        "运行黑屏、点击无响应、请求V8/JSC 后静默降级，或启动诊断未标明 quickjs-ng。",
       ],
     },
     {
@@ -1740,14 +1732,14 @@ function buildManualAcceptanceChecklist(sourceEvidenceChecks) {
       steps: [
         "安装并运行 Android APK。",
         "确认篮球场景可见，触摸后篮球投向篮框。",
-        "检查启动诊断，确认原生 runtime backend 为 quickjs-ng，业务脚本归属 TypeScript。",
+        "检查启动诊断，确认原生 runtime backend 为 quickjs-ng，业务脚本归属为 TypeScript。",
       ],
       expectedSignals: [
         `APK sha256=${androidApk.details.sha256}`,
         "真机运行无崩溃，TS dispatch smoke 正常。",
       ],
       rejectIf: [
-        "真机黑屏、触摸无响应、请求 V8/JSC 后静默降级，或启动诊断未标明 quickjs-ng。",
+        "真机黑屏、触摸无响应、请求V8/JSC 后静默降级，或启动诊断未标明 quickjs-ng。",
       ],
     },
   ];
@@ -1762,11 +1754,11 @@ function joinManualEvidence(ids) {
       }
       return `${item.platform}:${item.status}`;
     })
-    .join("；");
+    .join("。");
 }
 
 function formatDetails(details, keys) {
-  return keys.map(key => `${key}=${details[key]}`).join("；");
+  return keys.map(key => `${key}=${details[key]}`).join("。");
 }
 
 function trimTerminalChinesePunctuation(value) {
@@ -1790,7 +1782,7 @@ function assertFresh(relativePath, expected) {
 
 function assertEqual(actual, expected, label) {
   if (actual !== expected) {
-    throw new Error(`${label} 期望 ${JSON.stringify(expected)}，实际 ${JSON.stringify(actual)}`);
+    throw new Error(`${label} 期望 ${JSON.stringify(expected)}，实际为${JSON.stringify(actual)}`);
   }
 }
 

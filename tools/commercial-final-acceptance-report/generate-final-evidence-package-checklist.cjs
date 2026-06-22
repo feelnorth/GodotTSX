@@ -4,7 +4,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { renderTsDispatchSmokeRequirement } = require("./ts-dispatch-smoke-contract.cjs");
-const { renderPapiDispatchSmokeRequirement } = require("./papi-dispatch-smoke-contract.cjs");
+const { renderTypedBindingSmokeRequirement } = require("./typed-binding-smoke-contract.cjs");
 const {
   renderMacosJscTargetRunnerRequirement,
   renderMacosNativeTargetRunnerRequirement,
@@ -32,7 +32,7 @@ if (process.argv.includes("--check")) {
 
 function createChecklist() {
   const tsSmokeRequirement = renderTsDispatchSmokeRequirement();
-  const papiDispatchSmokeRequirement = renderPapiDispatchSmokeRequirement();
+  const typedBindingSmokeRequirement = renderTypedBindingSmokeRequirement();
   const macosJscTargetRunnerRequirement = renderMacosJscTargetRunnerRequirement();
   const macosNativeTargetRunnerRequirement = renderMacosNativeTargetRunnerRequirement();
   return {
@@ -74,7 +74,7 @@ function createChecklist() {
           "npm run validate:native-runtime-backend-dependencies-closed",
         ],
         strictClosureCommand: "npm run validate:native-runtime-backend-dependencies-closed",
-        acceptanceCriterion: "V8/JSC 依赖可被扫描器发现；V8 可由 Puerts backend-v8 固定包或显式 SDK 提供 v8.h、v8-inspector.h、libplatform.h 或 libplatform/libplatform.h、Windows x64 COFF/PE 可链接库和 Android arm64-v8a ar/ELF 可链接库；Puerts backend-v8 的 wee8 必须保留 provider/sourceUrl/temporaryThirdPartyBackend；JSC 可由 Apple 系统 JavaScriptCore framework 链接规则或显式 JavaScriptCore.framework/header 证据提供。",
+        acceptanceCriterion: "V8/JSC 依赖可被扫描器发现；V8 可由 Puerts backend-v8 固定包或显式 SDK 提供 v8.h、v8-inspector.h、libplatform.h 或 libplatform/libplatform.h、Windows x64 COFF/PE 可链接库和 Android x86_64 ar/ELF 可链接库；Puerts backend-v8 的 wee8 必须保留 provider/sourceUrl/temporaryThirdPartyBackend；JSC 可由 Apple 系统 JavaScriptCore framework 链接规则或显式 JavaScriptCore.framework/header 证据提供。",
       },
       {
         id: "native-runtime-backend-implementation",
@@ -91,21 +91,16 @@ function createChecklist() {
         acceptanceCriterion: "QuickJS-ng、V8、JavaScriptCore 必须均具备真实 NativeJsRuntimeBackend 适配类、selector 接入、构建链路、运行门禁和 no-fallback 选择证据；该项只证明仓库内实现闭合，V8/JSC 的 SDK 依赖和目标运行证据仍由独立证据组闭合。",
       },
       {
-        id: "web-wasm-papi-runtime-evidence",
-        title: "小游戏 Web/WASM PAPI runtime 证据",
-        requiredInputs: [
-          "DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE",
-        ],
+        id: "minigame-typed-abi-performance-report",
+        title: "小游戏 web-wasm-typed-abi runtime 证据",
+        requiredInputs: [],
         optionalInputs: [],
         requiredPlatforms: ["wechat", "douyin"],
         requiredCommands: [
-          "npm run test:wechat-devtools-runtime-log",
-          "npm run import:douyin-renderer-runtime-evidence",
-          "npm run test:douyin-renderer-runtime-evidence-final",
-          "npm run test:web-wasm-papi-performance-report",
+          "npm run test:minigame-typed-abi-performance-report",
         ],
-        strictClosureCommand: "npm run test:douyin-renderer-runtime-evidence-final",
-        acceptanceCriterion: "微信/抖音必须都有 runtime-observed `papi-smoke-passed` 真实运行样本；样本必须证明 `papi.node.get` 访问 `BasketballController`，`dispatcherBackend=web-wasm-cpp`，`elapsedMs` 为非负数。抖音证据必须由 `DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE` 指向真实导入证据，不能用静态包检查、截图、fixture 或小游戏侧业务重写替代。",
+        strictClosureCommand: "npm run test:minigame-typed-abi-performance-report",
+        acceptanceCriterion: "微信/抖音必须都有 runtime-observed `typed-abi-smoke-passed` 真实运行样本；样本必须证明宿主 JSVM 经由 `dispatcherBackend=web-wasm-typed-abi` 访问 Godot Web/WASM typed ABI，且 typed.avgDispatchMs 小于 baselinePapi.avgDispatchMs。不能用静态包检查、截图、fixture、旧字符串分发 smoke 或小游戏侧业务重写替代。",
       },
       {
         id: "native-v8-target-evidence",
@@ -123,7 +118,7 @@ function createChecklist() {
           "npm run validate:native-v8-target-evidence-closed",
         ],
         strictClosureCommand: "npm run validate:native-v8-target-evidence-closed",
-        acceptanceCriterion: `Windows/Android 均有 V8 构建产物、artifact SHA256、runtimeBackend=v8、runtimeKind=embedded-js、dispatcherBackend=native-cpp 启动日志、TS dispatch smoke 和 PAPI dispatch smoke；${tsSmokeRequirement}；${papiDispatchSmokeRequirement}；Windows 证据必须为 targetArchitecture=x64 且 SDK 库为 COFF/PE x64；Android 证据允许 adb 采集路线或无 adb 离线导入路线，但两条路线都必须结束于 validate:native-v8-target-evidence-closed；Android 目标可以是真机，也可以是 abiList 包含 arm64-v8a 的模拟器；离线导入必须提供真实目标 device.json 与 android-v8-startup.log，device.json 中 primaryAbi=arm64-v8a 或 abiList 包含 arm64-v8a；Android 证据必须为 targetArchitecture=arm64-v8a 且 SDK 库为 ar/ELF arm64，并且 evidence JSON 必须包含 apkRuntimeEntry.apkPath、apkRuntimeEntry.apkSha256、apkRuntimeEntry.apkBytes、apkRuntimeEntry.path、apkRuntimeEntry.sha256、apkRuntimeEntry.artifactSha256 和 apkRuntimeEntry.matchesRuntimeArtifact；验证器会重新读取 APK 内 lib/arm64-v8a/libjsbradge_runtime.so 并比对 APK 本体 hash、entry hash 与 artifact hash。`,
+        acceptanceCriterion: `Windows/Android 均有 V8 构建产物、artifact SHA256、runtimeBackend=v8、runtimeKind=embedded-js、dispatcherBackend=native-typed-binding 启动日志、TS dispatch smoke 和 typed binding smoke；${tsSmokeRequirement}；${typedBindingSmokeRequirement}；Windows 证据必须为 targetArchitecture=x64 且 SDK 库为 COFF/PE x64；Android 证据允许 adb 采集路线或无 adb 离线导入路线，但两条路线都必须结束于 validate:native-v8-target-evidence-closed；Android 离线导入必须提供真实目标 device.json 与 android-v8-startup.log；Android 目标必须走 x86_64 同构 runtime，device.json 中必须包含 primaryAbi=x86_64，且不能用 native bridge 替代 x86_64 runtime 证据；Android 证据必须为 targetArchitecture=x86_64 且 SDK 库为 ar/ELF x64，并且 evidence JSON 必须包含 apkRuntimeEntry.apkPath、apkRuntimeEntry.apkSha256、apkRuntimeEntry.apkBytes、apkRuntimeEntry.path、apkRuntimeEntry.sha256、apkRuntimeEntry.artifactSha256 和 apkRuntimeEntry.matchesRuntimeArtifact；验证器会重新读取 APK 内 lib/x86_64/libjsbradge_runtime.so 并比对 APK 本体 hash、entry hash 与 artifact hash。`,
       },
       {
         id: "native-jsc-target-evidence",
@@ -140,7 +135,7 @@ function createChecklist() {
           "npm run validate:native-jsc-target-evidence-closed",
         ],
         strictClosureCommand: "npm run validate:native-jsc-target-evidence-closed",
-        acceptanceCriterion: `iOS/macOS 均有 JavaScriptCore 目标启动记录、artifact SHA256、runtimeBackend=javascriptcore、runtimeKind=embedded-js、dispatcherBackend=native-cpp 启动日志、TS dispatch smoke 和 PAPI dispatch smoke；${tsSmokeRequirement}；${papiDispatchSmokeRequirement}；iOS 证据必须为 targetArchitecture=arm64 且 .ipa 内 .app 可执行文件为 arm64 Mach-O，macOS 证据必须为 targetArchitecture=universal 且 .app/Contents/MacOS 可执行文件为 x64+arm64 Mach-O；${macosJscTargetRunnerRequirement}；evidence JSON 必须包含 packagedExecutable.path、packagedExecutable.sha256、packagedExecutable.sizeBytes 和 packagedExecutable.architectures，验证器会重新扫描 .ipa/.zip 内可执行文件并比对 hash 与架构。`,
+        acceptanceCriterion: `iOS/macOS 均有 JavaScriptCore 目标启动记录、artifact SHA256、runtimeBackend=javascriptcore、runtimeKind=embedded-js、dispatcherBackend=native-typed-binding 启动日志、TS dispatch smoke 和 typed binding smoke；${tsSmokeRequirement}；${typedBindingSmokeRequirement}；iOS 证据必须为 targetArchitecture=arm64 且 .ipa 内 .app 可执行文件为 arm64 Mach-O，macOS 证据必须为 targetArchitecture=universal 且 .app/Contents/MacOS 可执行文件为 x64+arm64 Mach-O；${macosJscTargetRunnerRequirement}；evidence JSON 必须包含 packagedExecutable.path、packagedExecutable.sha256、packagedExecutable.sizeBytes 和 packagedExecutable.architectures，验证器会重新扫描 .ipa/.zip 内可执行文件并比对 hash 与架构。`,
       },
       {
         id: "native-target-platform-evidence",
@@ -157,7 +152,7 @@ function createChecklist() {
           "npm run validate:native-target-platform-evidence-closed",
         ],
         strictClosureCommand: "npm run validate:native-target-platform-evidence-closed",
-        acceptanceCriterion: `iOS/macOS 均有真实目标设备或目标机启动记录、artifact SHA256、runtimeBackend=quickjs-ng、runtimeKind=embedded-js、dispatcherBackend=native-cpp 启动日志、TS dispatch smoke 和 PAPI dispatch smoke；${tsSmokeRequirement}；${papiDispatchSmokeRequirement}；iOS 证据必须为 targetArchitecture=arm64 且 .ipa 内 .app 可执行文件为 arm64 Mach-O，macOS 证据必须为 targetArchitecture=universal 且 .app/Contents/MacOS 可执行文件为 x64+arm64 Mach-O；${macosNativeTargetRunnerRequirement}；evidence JSON 必须包含 packagedExecutable.path、packagedExecutable.sha256、packagedExecutable.sizeBytes 和 packagedExecutable.architectures，验证器会重新扫描 .ipa/.zip 内可执行文件并比对 hash 与架构。`,
+        acceptanceCriterion: `iOS/macOS 均有真实目标设备或目标机启动记录、artifact SHA256、runtimeBackend=quickjs-ng、runtimeKind=embedded-js、dispatcherBackend=native-typed-binding 启动日志、TS dispatch smoke 和 typed binding smoke；${tsSmokeRequirement}；${typedBindingSmokeRequirement}；iOS 证据必须为 targetArchitecture=arm64 且 .ipa 内 .app 可执行文件为 arm64 Mach-O，macOS 证据必须为 targetArchitecture=universal 且 .app/Contents/MacOS 可执行文件为 x64+arm64 Mach-O；${macosNativeTargetRunnerRequirement}；evidence JSON 必须包含 packagedExecutable.path、packagedExecutable.sha256、packagedExecutable.sizeBytes 和 packagedExecutable.architectures，验证器会重新扫描 .ipa/.zip 内可执行文件并比对 hash 与架构。`,
       },
     ],
   };

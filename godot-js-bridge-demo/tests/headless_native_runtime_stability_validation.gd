@@ -125,12 +125,12 @@ func _init() -> void:
 		return
 
 	var snapshot: Dictionary = runtime.call("get_runtime_snapshot")
-	if String(snapshot.get("dispatcherBackend", "")) != "native-cpp":
-		printerr("dispatcherBackend must be native-cpp")
+	if String(snapshot.get("dispatcherBackend", "")) != "native-typed-binding":
+		printerr("dispatcherBackend must be native-typed-binding")
 		quit(1)
 		return
 
-	print("runtime_stability_validation_passed dispatcherBackend=native-cpp")
+	print("runtime_stability_validation_passed dispatcherBackend=native-typed-binding")
 	quit(0)
 
 

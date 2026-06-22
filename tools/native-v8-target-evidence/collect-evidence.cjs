@@ -13,11 +13,11 @@ const {
   validateTsDispatchSmoke,
 } = require("../commercial-final-acceptance-report/ts-dispatch-smoke-contract.cjs");
 const {
-  EXPECTED_PAPI_DISPATCH_SMOKE_LOG_PREFIX,
-  parsePapiDispatchSmokeLine,
-  renderPapiDispatchSmokeRequirement,
-  validatePapiDispatchSmoke,
-} = require("../commercial-final-acceptance-report/papi-dispatch-smoke-contract.cjs");
+  EXPECTED_TYPED_BINDING_SMOKE_LOG_PREFIX,
+  parseTypedBindingSmokeLine,
+  renderTypedBindingSmokeRequirement,
+  validateTypedBindingSmoke,
+} = require("../commercial-final-acceptance-report/typed-binding-smoke-contract.cjs");
 const { createEvidenceSourceAudit } = require("../evidence-source-audit/source-audit.cjs");
 const {
   hasExplicitV8SdkInput,
@@ -38,6 +38,7 @@ function main() {
       return;
     }
     const platform = requireChoice(options.platform, ["windows", "android"], "--platform");
+    const targetArchitecture = options.targetArchitecture || expectedTargetArchitecture(platform);
     const hasExplicitSdk = hasExplicitV8SdkInput([options.v8IncludeDir, options.v8LibDir, options.v8Libs]);
     const v8BackendRoot = resolveConfiguredPuertsV8BackendRoot({
       rootDir: root,
@@ -45,13 +46,13 @@ function main() {
       allowDiscovery: !hasExplicitSdk,
     });
     const v8Backend = v8BackendRoot
-      ? resolvePuertsV8Backend(requireExistingDirectory(v8BackendRoot, "--v8-backend-root"), platform)
+      ? resolvePuertsV8Backend(requireExistingDirectory(v8BackendRoot, "--v8-backend-root"), platform, targetArchitecture)
       : null;
     const artifactPath = requireExistingFile(options.artifact, "--artifact");
     const apkRuntimeEntry = platform === "android"
       ? createAndroidApkRuntimeEntry({
         apkPath: requireExistingFile(options.apk, "--apk"),
-        entryName: options.apkRuntimeEntry || "lib/arm64-v8a/libjsbradge_runtime.so",
+        entryName: options.apkRuntimeEntry || defaultAndroidApkRuntimeEntry(targetArchitecture),
         artifactPath,
       })
       : null;
@@ -59,14 +60,13 @@ function main() {
     const v8IncludeDir = requireExistingDirectory(options.v8IncludeDir || (v8Backend && v8Backend.includeDir), "--v8-include-dir");
     const v8LibDir = requireExistingDirectory(options.v8LibDir || (v8Backend && v8Backend.libDir), "--v8-lib-dir");
     const v8Libs = parseList(requireString(options.v8Libs || (v8Backend && v8Backend.libs), "--v8-libs"));
-    const targetArchitecture = options.targetArchitecture || expectedTargetArchitecture(platform);
     const buildCommand = requireString(options.buildCommand, "--build-command");
     const outputDir = path.resolve(root, options.outputDir || ".generated-checks/native-v8-target-evidence/input");
 
     const logText = fs.readFileSync(startupLogPath, "utf8");
     const summaryLine = findStartupSummaryLine(logText);
     const tsDispatchSmoke = findTsDispatchSmoke(logText);
-    const papiDispatchSmoke = findPapiDispatchSmoke(logText);
+    const typedBindingSmoke = findTypedBindingSmoke(logText);
 
     const evidence = {
       schemaVersion: 1,
@@ -93,10 +93,10 @@ function main() {
           engine: "v8",
           runtimeKind: "embedded-js",
         },
-        dispatcherBackend: "native-cpp",
+        dispatcherBackend: "native-typed-binding",
       },
       tsDispatchSmoke,
-      papiDispatchSmoke,
+      typedBindingSmoke,
       logEvidence: {
         startupLogPath,
         summaryLine,
@@ -343,13 +343,21 @@ function collectAllTargetEvidence() {
 }
 
 function expectedTargetArchitecture(platform) {
-  return platform === "windows" ? "x64" : "arm64-v8a";
+  return platform === "windows" ? "x64" : "x86_64";
+}
+
+function defaultAndroidApkRuntimeEntry(targetArchitecture) {
+  const target = String(targetArchitecture || "").trim();
+  if (target === "x86_64" || target === "x64") {
+    return "lib/x86_64/libjsbradge_runtime.so";
+  }
+  throw new Error(`Android V8 目标证据只支持 x86_64 APK runtime entry，实际为 targetArchitecture=${JSON.stringify(targetArchitecture)}`);
 }
 
 function requireChoice(value, choices, label) {
   const text = requireString(value, label);
   if (!choices.includes(text)) {
-    throw new Error(`${label} 必须是 ${choices.join(" 或 ")}。`);
+    throw new Error(`${label} 必须为 ${choices.join(" 或 ")}。`);
   }
   return text;
 }
@@ -392,10 +400,10 @@ function findStartupSummaryLine(logText) {
       candidate.includes("[jsbradge-startup-summary]") &&
       candidate.includes("runtimeBackend=v8") &&
       candidate.includes("runtimeKind=embedded-js") &&
-      candidate.includes("dispatcherBackend=native-cpp")
+      candidate.includes("dispatcherBackend=native-typed-binding")
     );
   if (!line) {
-    throw new Error("启动日志缺少 runtimeBackend=v8、runtimeKind=embedded-js 与 dispatcherBackend=native-cpp 的启动摘要。");
+    throw new Error("启动日志缺少 runtimeBackend=v8、runtimeKind=embedded-js、dispatcherBackend=native-typed-binding 的启动摘要。");
   }
   return line;
 }
@@ -414,17 +422,17 @@ function findTsDispatchSmoke(logText) {
   }
 }
 
-function findPapiDispatchSmoke(logText) {
+function findTypedBindingSmoke(logText) {
   const line = logText
     .split(/\r?\n/)
-    .find(candidate => candidate.includes(EXPECTED_PAPI_DISPATCH_SMOKE_LOG_PREFIX));
+    .find(candidate => candidate.includes(EXPECTED_TYPED_BINDING_SMOKE_LOG_PREFIX));
   if (!line) {
-    throw new Error("启动日志缺少 PAPI dispatch smoke。");
+    throw new Error("启动日志缺少 typed binding smoke。");
   }
   try {
-    return validatePapiDispatchSmoke(parsePapiDispatchSmokeLine(line), "evidence");
+    return validateTypedBindingSmoke(parseTypedBindingSmokeLine(line), "evidence");
   } catch {
-    throw new Error(renderPapiDispatchSmokeRequirement());
+    throw new Error(renderTypedBindingSmokeRequirement());
   }
 }
 

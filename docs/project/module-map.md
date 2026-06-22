@@ -8,16 +8,19 @@ tags: ["project", "modules", "map"]
 
 ## 当前模块
 
-- `js-core/bridge-protocol.ts`：基础桥接命令协议。
-- `js-core/bridge-host.ts`：JS host transport 队列与发送接口。
-- `js-core/godot-api.ts`：商业化 PAPI transport 和 Godot Variant 基础层。
-- `js-core/godot-papi-runtime.ts`：Godot PAPI Scope、ValueRef、ObjectMapper、ClassRegister、对象代理和信号连接层。
+- `js-core/godot-typed-api.ts`：商业 typed API、`TypedGodotObject`、`NativeTypedBindingBridge` 和 typed object handle 基础层。
+- `js-core/generated/godot.typed.ids.ts`：Godot class/method id 映射，避免商业热路径运行时字符串分发。
+- `js-core/generated/godot.typed.generated.ts`：由 typed generator 产出的 Godot API 类和 typed facade。
+- `js-core/bridge-protocol.ts`：历史桥接命令协议，只作为兼容和诊断 reference。
+- `js-core/bridge-host.ts`：历史 JS host transport 队列与发送接口，只作为兼容和诊断 reference。
+- `js-core/godot-api.ts`：历史 Godot Variant 与 reference transport 基础层，不属于商业热路径。
+- `js-core/godot-papi-runtime.ts`：历史 Scope、ValueRef、ObjectMapper、ClassRegister、对象代理和信号连接层，只用于 baseline/兼容回归。
 - `js-core/platform.ts`：微信小游戏 / 内存平台适配抽象。
-- `js-core/runtime.ts`：商业运行时入口，统一 host、api、generated API 和 platform。
+- `js-core/runtime.ts`：商业运行时入口，统一 typed API 和 platform。
 - `js-core/editor-dev.ts`：编辑器开发诊断入口，只导出 Node.js 外部开发后端；正式业务 SDK 主入口不暴露该后端。
-- `js-core/generated/godot.generated.ts`：由生成器产出的 Godot API 类、注册表和工厂入口。
-- `js-core/generated/godot.generated.coverage.json`：生成 API 覆盖率摘要。
-- Godot 工程目录下的 `scripts/bridge/bridge_runtime.gd`：Godot 侧命令和 API dispatcher。
+- `js-core/generated/godot.generated.ts`：历史 reference 生成器产物，用于兼容和迁移对照。
+- `js-core/generated/godot.generated.coverage.json`：历史生成 API 覆盖率摘要。
+- Godot 工程目录下的 `scripts/bridge/bridge_runtime.gd`：Godot 侧历史 reference dispatcher；商业热路径以 `native-typed-binding` 和 `web-wasm-typed-abi` 为准。
 - Godot 工程目录下的 `export_presets.cfg`：Godot 4.6.2 Web/WASM 导出预设。
 - `wechat-host/`：微信小游戏风格 host mock。
 - `wechat-host/godot-sdk/`：Godot 微信小游戏商业 SDK，对齐 Puerts `unity-sdk/` 的平台能力适配职责，包含能力矩阵、文件系统、资源缓存、storage、network、canvas/touch、audio、auth/user/share/media、logger 和 diagnostics；不承接篮球业务逻辑，不做微信侧业务重绘。
@@ -26,7 +29,8 @@ tags: ["project", "modules", "map"]
 - `wechat-host/wechat-godot-adapter.js`：微信小游戏承载 Godot Web runtime 的最小兼容层，补齐 `window/document/fetch/Response/requestAnimationFrame/canvas` 等启动入口，并安全兼容 `navigator` 等只读宿主 getter；同时桥接 `WXWebAssembly` 到 Godot/Emscripten 期望的 `WebAssembly` 入口。它是 Godot Web 承载层，不负责 Puerts 微信适配，也不再吞掉微信 abort/unhandled rejection 红错。
 - `docs/project/puerts-commercial-gap-matrix.md`：Puerts 商业级差距矩阵，由生成器生成；后续微信商业 SDK 补齐必须先对照该矩阵，不允许把首批 `godot-sdk/` 误称为完整商业级。
 - `tools/puerts-commercial-gap/generate-puerts-commercial-gap.cjs`：读取 Puerts `unity-sdk/` 与当前 `godot-sdk/`，生成中文差距矩阵和阶段门禁。
-- `tools/generate-godot-api/`：Godot `extension_api.json` 风格 API 类型生成器。
+- `tools/generate-godot-typed-bindings/`：Godot `extension_api.json` 风格 typed API 与 C++ binding 生成器。
+- `tools/generate-godot-api/`：历史 Godot API 类型生成器，仅作为迁移对照。
 - `tools/package-wechat-minigame/`：把 Godot Web 导出产物整理为微信小游戏工程包的生成器；支持本地资源模式和 `WECHAT_MINIGAME_REMOTE_ASSET_BASE_URL` 远程 Godot `.pck` 模式，`.wasm` 默认保留包内以满足微信 `WXWebAssembly.instantiate` 路径限制。
 - `tools/publish-wechat-remote-assets/`：读取生成包 `jsbradge.package.json`，把 manifest 中标记为 remote 的 Godot 资源发布到 `WECHAT_MINIGAME_REMOTE_ASSET_OUTPUT_DIR`，并生成 `jsbradge.remote-assets.json` 记录 URL、size 和 sha256。
 - `tools/wechat-wasm-template/`：微信 `WXWebAssembly` 与 Godot Web 模板的静态兼容诊断工具，包含 Wasm section 扫描脚本、自定义 Godot 4.6.2 Web 模板候选补丁和构建说明。

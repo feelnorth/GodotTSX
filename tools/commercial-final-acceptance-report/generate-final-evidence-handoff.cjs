@@ -275,7 +275,7 @@ function createBootstrapBoundary(id, bootstrap) {
         discoveryGuidance: createDiscoveryGuidanceSummary(bootstrap.discoveryGuidance),
         dependencyScan: createDependencyScanSummary(bootstrap.dependencyScan),
         missingExternalEvidence: normalizeList(bootstrap.missingExternalEvidence)
-          .filter(item => /SDK|V8 Windows x64|V8 Android arm64-v8a|JavaScriptCore/.test(item) && !/target evidence/.test(item)),
+          .filter(item => /SDK|V8 Windows x64|V8 Android x86_64|JavaScriptCore/.test(item) && !/target evidence/.test(item)),
       };
     case "native-v8-target-evidence":
       return {
@@ -313,7 +313,7 @@ function createDependencyScanSummary(scan) {
       commercialDependencyReady: v8.commercialDependencyReady === true,
       requiredTargets: {
         windowsX64: createDependencyTargetSummary(v8.requiredTargets?.windowsX64),
-        androidArm64: createDependencyTargetSummary(v8.requiredTargets?.androidArm64),
+        androidX64: createDependencyTargetSummary(v8.requiredTargets?.androidX64),
       },
     },
     javascriptcore: {
@@ -344,7 +344,7 @@ function createPuertsBackendSummary(bootstrap) {
   }
   const libraries = normalizeList(backend.libraries);
   const hasWindowsLib = libraries.some(item => /(^|\/)Lib\/Win64\/wee8\.lib$/i.test(normalizePath(item)));
-  const hasAndroidLib = libraries.some(item => /(^|\/)Lib\/Android\/arm64-v8a\/libwee8\.a$/i.test(normalizePath(item)));
+  const hasAndroidLib = libraries.some(item => /(^|\/)Lib\/Android\/x64\/libwee8\.a$/i.test(normalizePath(item)));
   return {
     ready: Boolean(backend.root && backend.includeDir && hasWindowsLib && hasAndroidLib),
     provider: backend.provider || "puerts-backend-v8",
@@ -355,7 +355,7 @@ function createPuertsBackendSummary(bootstrap) {
     backendRoot: backend.root || "",
     includeDir: backend.includeDir || "",
     windowsLibReady: hasWindowsLib,
-    androidArm64LibReady: hasAndroidLib,
+    androidX64LibReady: hasAndroidLib,
     noManualIncludeLibRequired: Boolean(backend.root && backend.includeDir && hasWindowsLib && hasAndroidLib),
   };
 }
@@ -446,10 +446,13 @@ function renderMarkdown(handoff) {
 }
 
 function renderNextActionPlanSteps(group) {
-  if (!Array.isArray(group.steps) || group.steps.length === 0) {
+  const requiredSignalLines = Array.isArray(group.requiredSignals) && group.requiredSignals.length > 0
+    ? [`${group.id} -> required-signals: ${group.requiredSignals.join(", ")}`]
+    : [];
+  if ((!Array.isArray(group.steps) || group.steps.length === 0) && requiredSignalLines.length === 0) {
     return "-";
   }
-  return group.steps
+  const stepLines = (group.steps || [])
     .map(step => {
       const label = `${group.id} -> ${step.kind}`;
       if (step.command) {
@@ -462,8 +465,8 @@ function renderNextActionPlanSteps(group) {
         return `${label}: \`${step.directory}\``;
       }
       return `${label}: ${step.description || "-"}`;
-    })
-    .join("<br>");
+    });
+  return [...requiredSignalLines, ...stepLines].join("<br>");
 }
 
 function renderPreflightSuggestion(preflight) {
@@ -547,7 +550,7 @@ function renderBootstrapSummary(boundary) {
       `SDK 搜索完整：${bootstrap.discoveryGuidance?.searchComplete ? "是" : "否"}`,
       `SDK 搜索建议：${bootstrap.discoveryGuidance?.recommendation || "-"}`,
       `V8 Windows x64：${v8.requiredTargets.windowsX64.dependencyStatus}`,
-      `V8 Android arm64-v8a：${v8.requiredTargets.androidArm64.dependencyStatus}`,
+      `V8 Android x86_64：${v8.requiredTargets.androidX64.dependencyStatus}`,
       `JavaScriptCore：${jsc.dependencyStatus}`,
       ...formatRejectedLibraries(v8.requiredTargets.windowsX64.rejectedLibraries),
     ].join("<br>");
@@ -596,7 +599,7 @@ function formatAndroidV8Staging(staging) {
   const entry = staging.apkRuntimeEntry || {};
   return [
     `Android V8 装配项目就绪=${staging.stagingProjectReady === true}`,
-    `APK 运行时入口：${entry.path || "lib/arm64-v8a/libjsbradge_runtime.so"}，exists=${entry.exists === true}，sha256=${entry.sha256 || "-"}，matchesRuntimeArtifact=${entry.matchesRuntimeArtifact === true}`,
+    `APK 运行时入口：${entry.path || "lib/x86_64/libjsbradge_runtime.so"}，exists=${entry.exists === true}，sha256=${entry.sha256 || "-"}，matchesRuntimeArtifact=${entry.matchesRuntimeArtifact === true}`,
     `Android V8 装配剩余证据=${formatList(staging.remainingEvidence)}`,
   ];
 }
@@ -631,8 +634,8 @@ function formatExists(fileInfo) {
 }
 
 function formatAndroidV8AdbRecommendation(recommendation, androidDeviceDiagnostics) {
-  if (androidDeviceDiagnostics?.reason === "android_v8_target_requires_arm64_runtime_abi") {
-    return "当前授权目标环境缺少 Android V8 所需的 arm64-v8a runtime ABI；请换 primaryAbi=arm64-v8a 或 abiList 包含 arm64-v8a 的设备/模拟器后重新采集";
+  if (androidDeviceDiagnostics?.reason === "android_v8_target_requires_x86_64_runtime_abi") {
+    return "当前授权目标环境缺少 Android V8 所需的 x86_64 runtime ABI；请换 primaryAbi=x86_64 的设备/模拟器后重新采集；native bridge 不能替代 x86_64 runtime 证据";
   }
   return recommendation || "-";
 }
@@ -646,8 +649,8 @@ function formatAndroidDeviceDiagnostics(diagnostics) {
     diagnostics.path || "",
     diagnostics.diagnosticKind ? `kind=${diagnostics.diagnosticKind}` : "",
     diagnostics.reason ? `reason=${diagnostics.reason}` : "",
-    diagnostics.reason === "android_v8_target_requires_arm64_runtime_abi"
-      ? "Android V8 采集状态=当前授权目标环境缺少 arm64-v8a runtime ABI"
+    diagnostics.reason === "android_v8_target_requires_x86_64_runtime_abi"
+      ? "Android V8 采集状态=当前授权目标环境缺少 x86_64 runtime ABI"
       : "",
     diagnostics.requiredPrimaryAbi ? `requiredPrimaryAbi=${diagnostics.requiredPrimaryAbi}` : "",
     deviceAbi.primaryAbi ? `primaryAbi=${deviceAbi.primaryAbi}` : "",

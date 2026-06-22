@@ -167,7 +167,7 @@ function createIosJscTargetCollectionDiagnostics(input) {
     runnerEnvName: "JSBRADGE_IOS_JSC_TARGET_RUNNER",
     runtimeBackend: "javascriptcore",
     runtimeKind: "embedded-js",
-    dispatcherBackend: "native-cpp",
+    dispatcherBackend: "native-typed-binding",
     targetArchitecture: "arm64",
     nextCommand: "npm run collect:native-jsc-ios-target-evidence",
   };

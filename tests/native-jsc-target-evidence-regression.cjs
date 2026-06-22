@@ -65,10 +65,10 @@ assert.deepEqual(template.platformsRequiredForJscClosure, ["ios", "macos"]);
 assert.ok(template.requiredFields.includes("startupDiagnostics.runtimeBackend.engine"));
 assert.ok(template.requiredFields.includes("tsDispatchSmoke.observedTsHandler"));
 assert.ok(template.requiredFields.includes("startupDiagnostics.dispatcherBackend"));
-assert.ok(template.requiredFields.includes("papiDispatchSmoke.dispatcherBackend"));
-assert.ok(template.requiredFields.includes("papiDispatchSmoke.op"));
-assert.ok(template.requiredFields.includes("papiDispatchSmoke.target"));
-assert.ok(template.requiredFields.includes("papiDispatchSmoke.result"));
+assert.ok(template.requiredFields.includes("typedBindingSmoke.dispatcherContract"));
+assert.ok(template.requiredFields.includes("typedBindingSmoke.objectStore"));
+assert.ok(template.requiredFields.includes("typedBindingSmoke.target"));
+assert.ok(template.requiredFields.includes("typedBindingSmoke.result"));
 assert.ok(template.requiredFields.includes("packagedExecutable.path"));
 assert.ok(template.requiredFields.includes("packagedExecutable.sha256"));
 assert.ok(template.requiredFields.includes("packagedExecutable.sizeBytes"));
@@ -111,13 +111,13 @@ const iosArtifact = path.join(tmpRoot, "JsBradge.ipa");
 const macosArtifact = path.join(tmpRoot, "JsBradge.zip");
 writeZipFixture(iosArtifact, [["Payload/JsBradge.app/JsBradge", machoThin(0x0100000c)]]);
 writeZipFixture(macosArtifact, [["JsBradge.app/Contents/MacOS/JsBradge", machoFat([0x01000007, 0x0100000c])]]);
-const startupSummaryLine = "[jsbradge-startup-summary] runtimeBackend=javascriptcore runtimeKind=embedded-js dispatcherBackend=native-cpp";
+const startupSummaryLine = "[jsbradge-startup-summary] runtimeBackend=javascriptcore runtimeKind=embedded-js dispatcherBackend=native-typed-binding";
 const tsSmokeLine = "[jsbradge-ts-dispatch-smoke] ok=true event=basketball-shoot handler=BasketballController.onPointerPressed";
-const papiDispatchSmokeLine = "[jsbradge-papi-dispatch-smoke] ok=true dispatcherBackend=native-cpp op=papi.node.get target=BasketballController result=ok";
+const typedBindingSmokeLine = "[jsbradge-typed-binding-smoke] ok=true dispatcherContract=native-typed-binding objectStore=ok target=BasketballController result=ok";
 const iosLog = path.join(logsDir, "ios-jsc-startup.log");
 const macosLog = path.join(logsDir, "macos-jsc-startup.log");
-fs.writeFileSync(iosLog, `${startupSummaryLine}\n${tsSmokeLine}\n${papiDispatchSmokeLine}\n`, "utf8");
-fs.writeFileSync(macosLog, `${startupSummaryLine}\n${tsSmokeLine}\n${papiDispatchSmokeLine}\n`, "utf8");
+fs.writeFileSync(iosLog, `${startupSummaryLine}\n${tsSmokeLine}\n${typedBindingSmokeLine}\n`, "utf8");
+fs.writeFileSync(macosLog, `${startupSummaryLine}\n${tsSmokeLine}\n${typedBindingSmokeLine}\n`, "utf8");
 
 for (const [platform, artifact, logPath, model, osVersion, runnerName] of [
   ["ios", iosArtifact, iosLog, "iPhone JSC fixture", "iOS 18.0", "macOS runner fixture"],
@@ -176,11 +176,11 @@ assert.deepEqual(iosEvidence.targetLaunch, {
 });
 assert.equal(iosEvidence.packagedExecutable.path, "Payload/JsBradge.app/JsBradge");
 assert.deepEqual(iosEvidence.packagedExecutable.architectures, ["arm64"]);
-assert.equal(iosEvidence.papiDispatchSmoke.ok, true);
-assert.equal(iosEvidence.papiDispatchSmoke.dispatcherBackend, "native-cpp");
-assert.equal(iosEvidence.papiDispatchSmoke.op, "papi.node.get");
-assert.equal(iosEvidence.papiDispatchSmoke.target, "BasketballController");
-assert.equal(iosEvidence.papiDispatchSmoke.result, "ok");
+assert.equal(iosEvidence.typedBindingSmoke.ok, true);
+assert.equal(iosEvidence.typedBindingSmoke.dispatcherContract, "native-typed-binding");
+assert.equal(iosEvidence.typedBindingSmoke.objectStore, "ok");
+assert.equal(iosEvidence.typedBindingSmoke.target, "BasketballController");
+assert.equal(iosEvidence.typedBindingSmoke.result, "ok");
 assert.equal(macosEvidence.sourceAudit.collectedBy, "tools/native-jsc-target-evidence/collect-evidence.cjs");
 assert.equal(macosEvidence.sourceAudit.artifactSha256, sha256File(macosArtifact));
 assert.equal(macosEvidence.sourceAudit.startupLogSha256, sha256File(macosLog));
@@ -193,7 +193,7 @@ assert.deepEqual(macosEvidence.targetLaunch, {
 });
 assert.equal(macosEvidence.packagedExecutable.path, "JsBradge.app/Contents/MacOS/JsBradge");
 assert.deepEqual(macosEvidence.packagedExecutable.architectures, ["x64", "arm64"]);
-assert.equal(macosEvidence.papiDispatchSmoke.dispatcherBackend, "native-cpp");
+assert.equal(macosEvidence.typedBindingSmoke.dispatcherContract, "native-typed-binding");
 
 const validationResult = childProcess.spawnSync(process.execPath, [validator, evidenceDir], {
   cwd: root,
@@ -208,25 +208,25 @@ const report = readJsonFrom(testReportJsonPath);
 assert.equal(report.finalJscTargetEvidenceClosed, true);
 assert.equal(report.platforms.ios.closed, true);
 assert.equal(report.platforms.ios.startupDiagnostics.runtimeBackend.engine, "javascriptcore");
-assert.equal(report.platforms.ios.startupDiagnostics.dispatcherBackend, "native-cpp");
+assert.equal(report.platforms.ios.startupDiagnostics.dispatcherBackend, "native-typed-binding");
 assert.equal(report.platforms.ios.targetArchitecture, "arm64");
 assert.equal(report.platforms.ios.sourceAudit.collectedBy, "tools/native-jsc-target-evidence/collect-evidence.cjs");
 assert.equal(report.platforms.ios.sourceAudit.sourceCommit, currentHead);
 assert.equal(report.platforms.ios.packagedExecutable.path, "Payload/JsBradge.app/JsBradge");
 assert.deepEqual(report.platforms.ios.packagedExecutable.architectures, ["arm64"]);
-assert.equal(report.platforms.ios.papiDispatchSmoke.dispatcherBackend, "native-cpp");
-assert.equal(report.platforms.ios.papiDispatchSmoke.op, "papi.node.get");
-assert.equal(report.platforms.ios.papiDispatchSmoke.target, "BasketballController");
-assert.equal(report.platforms.ios.papiDispatchSmoke.result, "ok");
+assert.equal(report.platforms.ios.typedBindingSmoke.dispatcherContract, "native-typed-binding");
+assert.equal(report.platforms.ios.typedBindingSmoke.objectStore, "ok");
+assert.equal(report.platforms.ios.typedBindingSmoke.target, "BasketballController");
+assert.equal(report.platforms.ios.typedBindingSmoke.result, "ok");
 assert.equal(report.platforms.macos.closed, true);
 assert.equal(report.platforms.macos.startupDiagnostics.runtimeBackend.engine, "javascriptcore");
-assert.equal(report.platforms.macos.startupDiagnostics.dispatcherBackend, "native-cpp");
+assert.equal(report.platforms.macos.startupDiagnostics.dispatcherBackend, "native-typed-binding");
 assert.equal(report.platforms.macos.targetArchitecture, "universal");
 assert.equal(report.platforms.macos.sourceAudit.startupLogSha256, sha256File(macosLog));
 assert.equal(report.platforms.macos.sourceAudit.sourceCommit, currentHead);
 assert.equal(report.platforms.macos.packagedExecutable.path, "JsBradge.app/Contents/MacOS/JsBradge");
 assert.deepEqual(report.platforms.macos.packagedExecutable.architectures, ["x64", "arm64"]);
-assert.equal(report.platforms.macos.papiDispatchSmoke.dispatcherBackend, "native-cpp");
+assert.equal(report.platforms.macos.typedBindingSmoke.dispatcherContract, "native-typed-binding");
 assert.deepEqual(report.evidenceInputs, [
   path.join(evidenceDir, "ios.json").replace(/\\/g, "/"),
   path.join(evidenceDir, "macos.json").replace(/\\/g, "/"),
@@ -373,13 +373,13 @@ const missingDispatcherResult = childProcess.spawnSync(process.execPath, [valida
     JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_REPORT_DIR: testReportDir,
   },
 });
-assert.notEqual(missingDispatcherResult.status, 0, "JSC validator must reject evidence without startupDiagnostics.dispatcherBackend=native-cpp.");
+assert.notEqual(missingDispatcherResult.status, 0, "JSC validator must reject evidence without startupDiagnostics.dispatcherBackend=native-typed-binding.");
 
-const missingPapiDispatchSmoke = { ...iosEvidence };
-delete missingPapiDispatchSmoke.papiDispatchSmoke;
-const missingPapiDispatchSmokePath = path.join(tmpRoot, "missing-jsc-papi-dispatch-smoke.json");
-fs.writeFileSync(missingPapiDispatchSmokePath, `${JSON.stringify(missingPapiDispatchSmoke, null, 2)}\n`, "utf8");
-const missingPapiDispatchSmokeResult = childProcess.spawnSync(process.execPath, [validator, missingPapiDispatchSmokePath], {
+const missingTypedBindingSmoke = { ...iosEvidence };
+delete missingTypedBindingSmoke.typedBindingSmoke;
+const missingTypedBindingSmokePath = path.join(tmpRoot, "missing-jsc-typed-binding-smoke.json");
+fs.writeFileSync(missingTypedBindingSmokePath, `${JSON.stringify(missingTypedBindingSmoke, null, 2)}\n`, "utf8");
+const missingTypedBindingSmokeEvidenceResult = childProcess.spawnSync(process.execPath, [validator, missingTypedBindingSmokePath], {
   cwd: root,
   encoding: "utf8",
   env: {
@@ -387,20 +387,20 @@ const missingPapiDispatchSmokeResult = childProcess.spawnSync(process.execPath, 
     JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_REPORT_DIR: testReportDir,
   },
 });
-assert.notEqual(missingPapiDispatchSmokeResult.status, 0, "JSC validator must reject evidence without papiDispatchSmoke.");
+assert.notEqual(missingTypedBindingSmokeEvidenceResult.status, 0, "JSC validator must reject evidence without typedBindingSmoke.");
 
-const wrongPapiDispatchSmokePath = path.join(tmpRoot, "wrong-jsc-papi-dispatch-smoke.json");
-fs.writeFileSync(wrongPapiDispatchSmokePath, `${JSON.stringify({
+const wrongTypedBindingSmokePath = path.join(tmpRoot, "wrong-jsc-typed-binding-smoke.json");
+fs.writeFileSync(wrongTypedBindingSmokePath, `${JSON.stringify({
   ...iosEvidence,
-  papiDispatchSmoke: {
+  typedBindingSmoke: {
     ok: true,
-    dispatcherBackend: "gd-reference",
-    op: "papi.node.get",
+    dispatcherContract: "gd-reference",
+    objectStore: "ok",
     target: "BasketballController",
     result: "ok",
   },
 }, null, 2)}\n`, "utf8");
-const wrongPapiDispatchSmokeResult = childProcess.spawnSync(process.execPath, [validator, wrongPapiDispatchSmokePath], {
+const wrongTypedBindingSmokeEvidenceResult = childProcess.spawnSync(process.execPath, [validator, wrongTypedBindingSmokePath], {
   cwd: root,
   encoding: "utf8",
   env: {
@@ -408,7 +408,7 @@ const wrongPapiDispatchSmokeResult = childProcess.spawnSync(process.execPath, [v
     JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_REPORT_DIR: testReportDir,
   },
 });
-assert.notEqual(wrongPapiDispatchSmokeResult.status, 0, "JSC validator must reject papiDispatchSmoke that is not native-cpp.");
+assert.notEqual(wrongTypedBindingSmokeEvidenceResult.status, 0, "JSC validator must reject typedBindingSmoke that is not native-typed-binding.");
 
 const looseDispatcherLog = path.join(logsDir, "jsc-startup-without-dispatcher.log");
 fs.writeFileSync(looseDispatcherLog, "[jsbradge-startup-summary] runtimeBackend=javascriptcore runtimeKind=embedded-js\n", "utf8");
@@ -426,8 +426,8 @@ const looseDispatcherResult = childProcess.spawnSync(process.execPath, [
   cwd: root,
   encoding: "utf8",
 });
-assert.notEqual(looseDispatcherResult.status, 0, "JSC collector must reject startup logs without dispatcherBackend=native-cpp.");
-assert.match(`${looseDispatcherResult.stdout}\n${looseDispatcherResult.stderr}`, /dispatcherBackend=native-cpp/);
+assert.notEqual(looseDispatcherResult.status, 0, "JSC collector must reject startup logs without dispatcherBackend=native-typed-binding.");
+assert.match(`${looseDispatcherResult.stdout}\n${looseDispatcherResult.stderr}`, /dispatcherBackend=native-typed-binding/);
 
 const badLog = path.join(logsDir, "quickjs-startup.log");
 fs.writeFileSync(badLog, "[jsbradge-startup-summary] runtimeBackend=quickjs-ng runtimeKind=embedded-js\n", "utf8");
@@ -467,43 +467,43 @@ const wrongSmokeResult = childProcess.spawnSync(process.execPath, [
 assert.notEqual(wrongSmokeResult.status, 0, "collector must reject non-basketball TS dispatch smoke.");
 assert.match(`${wrongSmokeResult.stdout}\n${wrongSmokeResult.stderr}`, /BasketballController\.onPointerPressed|basketball-shoot/i);
 
-const missingPapiSmokeLog = path.join(logsDir, "missing-papi-dispatch-smoke.log");
-fs.writeFileSync(missingPapiSmokeLog, `${startupSummaryLine}\n${tsSmokeLine}\n`, "utf8");
-const missingPapiSmokeResult = childProcess.spawnSync(process.execPath, [
+const missingTypedBindingSmokeLog = path.join(logsDir, "missing-typed-binding-smoke.log");
+fs.writeFileSync(missingTypedBindingSmokeLog, `${startupSummaryLine}\n${tsSmokeLine}\n`, "utf8");
+const missingTypedBindingSmokeLogResult = childProcess.spawnSync(process.execPath, [
   collector,
   "--platform", "ios",
   "--artifact", iosArtifact,
-  "--startup-log", missingPapiSmokeLog,
+  "--startup-log", missingTypedBindingSmokeLog,
   "--device-model", "iPhone JSC fixture",
   "--os-version", "iOS 18.0",
   "--runner", "macOS runner fixture",
   ...targetLaunchArgs("ios"),
-  "--output-dir", path.join(tmpRoot, "missing-papi-evidence"),
+  "--output-dir", path.join(tmpRoot, "missing-typed-binding-evidence"),
 ], {
   cwd: root,
   encoding: "utf8",
 });
-assert.notEqual(missingPapiSmokeResult.status, 0, "collector must reject startup logs without native PAPI dispatch smoke.");
-assert.match(`${missingPapiSmokeResult.stdout}\n${missingPapiSmokeResult.stderr}`, /PAPI dispatch smoke|papiDispatchSmoke/i);
+assert.notEqual(missingTypedBindingSmokeLogResult.status, 0, "collector must reject startup logs without native typed binding smoke.");
+assert.match(`${missingTypedBindingSmokeLogResult.stdout}\n${missingTypedBindingSmokeLogResult.stderr}`, /typed binding smoke|typedBindingSmoke/i);
 
-const wrongPapiSmokeLog = path.join(logsDir, "wrong-papi-dispatch-smoke.log");
-fs.writeFileSync(wrongPapiSmokeLog, `${startupSummaryLine}\n${tsSmokeLine}\n[jsbradge-papi-dispatch-smoke] ok=true dispatcherBackend=gd-reference op=papi.node.get target=BasketballController result=ok\n`, "utf8");
-const wrongPapiSmokeResult = childProcess.spawnSync(process.execPath, [
+const wrongTypedBindingSmokeLog = path.join(logsDir, "wrong-typed-binding-smoke.log");
+fs.writeFileSync(wrongTypedBindingSmokeLog, `${startupSummaryLine}\n${tsSmokeLine}\n[jsbradge-typed-binding-smoke] ok=true dispatcherContract=gd-reference objectStore=ok target=BasketballController result=ok\n`, "utf8");
+const wrongTypedBindingSmokeLogResult = childProcess.spawnSync(process.execPath, [
   collector,
   "--platform", "ios",
   "--artifact", iosArtifact,
-  "--startup-log", wrongPapiSmokeLog,
+  "--startup-log", wrongTypedBindingSmokeLog,
   "--device-model", "iPhone JSC fixture",
   "--os-version", "iOS 18.0",
   "--runner", "macOS runner fixture",
   ...targetLaunchArgs("ios"),
-  "--output-dir", path.join(tmpRoot, "wrong-papi-evidence"),
+  "--output-dir", path.join(tmpRoot, "wrong-typed-binding-evidence"),
 ], {
   cwd: root,
   encoding: "utf8",
 });
-assert.notEqual(wrongPapiSmokeResult.status, 0, "collector must reject PAPI dispatch smoke that is not native-cpp.");
-assert.match(`${wrongPapiSmokeResult.stdout}\n${wrongPapiSmokeResult.stderr}`, /native-cpp|papi\.node\.get/i);
+assert.notEqual(wrongTypedBindingSmokeLogResult.status, 0, "collector must reject typed binding smoke that is not native-typed-binding.");
+assert.match(`${wrongTypedBindingSmokeLogResult.stdout}\n${wrongTypedBindingSmokeLogResult.stderr}`, /native-typed-binding|objectStore=ok/i);
 
 console.log("原生 JSC 目标证据回归门禁通过。");
 

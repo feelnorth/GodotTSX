@@ -10,12 +10,12 @@ const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
 const {
-  EXPECTED_PAPI_DISPATCH_SMOKE_BACKEND,
-  EXPECTED_PAPI_DISPATCH_SMOKE_LOG_LINE,
-  EXPECTED_PAPI_DISPATCH_SMOKE_OP,
-  EXPECTED_PAPI_DISPATCH_SMOKE_RESULT,
-  EXPECTED_PAPI_DISPATCH_SMOKE_TARGET,
-} = require(path.join(root, "tools", "commercial-final-acceptance-report", "papi-dispatch-smoke-contract.cjs"));
+  EXPECTED_TYPED_BINDING_SMOKE_CONTRACT,
+  EXPECTED_TYPED_BINDING_SMOKE_LOG_LINE,
+  EXPECTED_TYPED_BINDING_SMOKE_OBJECT_STORE,
+  EXPECTED_TYPED_BINDING_SMOKE_RESULT,
+  EXPECTED_TYPED_BINDING_SMOKE_TARGET,
+} = require(path.join(root, "tools", "commercial-final-acceptance-report", "typed-binding-smoke-contract.cjs"));
 const packageJson = readJson("package.json");
 const gate = path.join(root, "tools", "commercial-final-acceptance-report", "assert-final-evidence-package.cjs");
 const currentHead = gitHead();
@@ -34,8 +34,9 @@ assert.match(defaultOutput, /最终商业证据包未闭合/);
 assert.match(defaultOutput, /current-baseline-manual-recheck/);
 assert.match(defaultOutput, /native-runtime-backend-dependencies/);
 assert.match(defaultOutput, /native-runtime-backend-implementation/);
-assert.match(defaultOutput, /web-wasm-papi-runtime-evidence/);
+assert.match(defaultOutput, /minigame-typed-abi-performance-report/);
 assert.match(defaultOutput, /native-v8-target-evidence/);
+assert.doesNotMatch(defaultOutput, /Error: ENOENT|Node\.js v\d+/);
 
 const fixture = createFixtureEvidence();
 const scopedWithoutAppleResult = runGate({
@@ -43,8 +44,6 @@ const scopedWithoutAppleResult = runGate({
   JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_REPORT_DIR: fixture.dependencyReportDir,
   JSBRADGE_NATIVE_RUNTIME_IMPLEMENTATION_ROOT: fixture.implementationRoot,
   JSBRADGE_NATIVE_RUNTIME_IMPLEMENTATION_REPORT_DIR: fixture.implementationReportDir,
-  JSBRADGE_WECHAT_RUNTIME_EVIDENCE_FILE: fixture.wechatRuntimeEvidenceFile,
-  DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE: fixture.douyinRuntimeEvidenceFile,
   JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR: fixture.v8EvidenceDir,
   JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_REPORT_DIR: fixture.v8ReportDir,
   JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_REPORT_DIR: fixture.jscReportDir,
@@ -55,31 +54,11 @@ assert.equal(scopedWithoutAppleResult.status, 0, scopedWithoutAppleResult.stderr
 assert.doesNotMatch(finalEvidenceClosedSection(scopedWithoutAppleResult.stdout), /native-jsc-target-evidence/);
 assert.doesNotMatch(finalEvidenceClosedSection(scopedWithoutAppleResult.stdout), /native-target-platform-evidence/);
 
-const missingWebWasmRuntimeResult = runGate({
-  JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_REPORT_DIR: path.join(fixture.bootstrapReportDir, "missing"),
-  JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS: fixture.dependencyRoot,
-  JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_REPORT_DIR: fixture.dependencyReportDir,
-  JSBRADGE_NATIVE_RUNTIME_IMPLEMENTATION_ROOT: fixture.implementationRoot,
-  JSBRADGE_NATIVE_RUNTIME_IMPLEMENTATION_REPORT_DIR: fixture.implementationReportDir,
-  JSBRADGE_WECHAT_RUNTIME_EVIDENCE_FILE: fixture.wechatRuntimeEvidenceFile,
-  JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR: fixture.v8EvidenceDir,
-  JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_REPORT_DIR: fixture.v8ReportDir,
-  JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR: fixture.jscEvidenceDir,
-  JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_REPORT_DIR: fixture.jscReportDir,
-  JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR: fixture.targetEvidenceDir,
-  JSBRADGE_NATIVE_TARGET_EVIDENCE_REPORT_DIR: fixture.targetReportDir,
-});
-assert.notEqual(missingWebWasmRuntimeResult.status, 0, "仅缺少抖音 Web/WASM runtime 证据时，最终商业证据包门禁必须失败。");
-const missingWebWasmRuntimeOutput = `${missingWebWasmRuntimeResult.stdout}\n${missingWebWasmRuntimeResult.stderr}`;
-assert.match(missingWebWasmRuntimeOutput, /web-wasm-papi-runtime-evidence=/);
-
 const missingImplementationResult = runGate({
   JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS: fixture.dependencyRoot,
   JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_REPORT_DIR: fixture.dependencyReportDir,
   JSBRADGE_NATIVE_RUNTIME_IMPLEMENTATION_ROOT: fixture.incompleteImplementationRoot,
   JSBRADGE_NATIVE_RUNTIME_IMPLEMENTATION_REPORT_DIR: fixture.incompleteImplementationReportDir,
-  JSBRADGE_WECHAT_RUNTIME_EVIDENCE_FILE: fixture.wechatRuntimeEvidenceFile,
-  DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE: fixture.douyinRuntimeEvidenceFile,
   JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR: fixture.v8EvidenceDir,
   JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_REPORT_DIR: fixture.v8ReportDir,
   JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR: fixture.jscEvidenceDir,
@@ -96,8 +75,6 @@ const closedResult = runGate({
   JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_REPORT_DIR: fixture.dependencyReportDir,
   JSBRADGE_NATIVE_RUNTIME_IMPLEMENTATION_ROOT: fixture.implementationRoot,
   JSBRADGE_NATIVE_RUNTIME_IMPLEMENTATION_REPORT_DIR: fixture.implementationReportDir,
-  JSBRADGE_WECHAT_RUNTIME_EVIDENCE_FILE: fixture.wechatRuntimeEvidenceFile,
-  DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE: fixture.douyinRuntimeEvidenceFile,
   JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR: fixture.v8EvidenceDir,
   JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_REPORT_DIR: fixture.v8ReportDir,
   JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR: fixture.jscEvidenceDir,
@@ -110,29 +87,8 @@ assert.match(closedResult.stdout, /最终商业证据包已闭合/);
 assert.match(closedResult.stdout, /current-baseline-manual-recheck/);
 assert.match(closedResult.stdout, /native-runtime-backend-dependencies/);
 assert.match(closedResult.stdout, /native-runtime-backend-implementation/);
-assert.match(closedResult.stdout, /web-wasm-papi-runtime-evidence/);
+assert.match(closedResult.stdout, /minigame-typed-abi-performance-report/);
 assert.match(closedResult.stdout, /native-v8-target-evidence/);
-
-const closedWithBootstrapSuggestedDouyinResult = runGate({
-  JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_REPORT_DIR: fixture.bootstrapReportDir,
-  JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS: fixture.dependencyRoot,
-  JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_REPORT_DIR: fixture.dependencyReportDir,
-  JSBRADGE_NATIVE_RUNTIME_IMPLEMENTATION_ROOT: fixture.implementationRoot,
-  JSBRADGE_NATIVE_RUNTIME_IMPLEMENTATION_REPORT_DIR: fixture.implementationReportDir,
-  JSBRADGE_WECHAT_RUNTIME_EVIDENCE_FILE: fixture.wechatRuntimeEvidenceFile,
-  JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR: fixture.v8EvidenceDir,
-  JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_REPORT_DIR: fixture.v8ReportDir,
-  JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR: fixture.jscEvidenceDir,
-  JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_REPORT_DIR: fixture.jscReportDir,
-  JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR: fixture.targetEvidenceDir,
-  JSBRADGE_NATIVE_TARGET_EVIDENCE_REPORT_DIR: fixture.targetReportDir,
-});
-assert.equal(
-  closedWithBootstrapSuggestedDouyinResult.status,
-  0,
-  closedWithBootstrapSuggestedDouyinResult.stderr || closedWithBootstrapSuggestedDouyinResult.stdout,
-);
-assert.match(closedWithBootstrapSuggestedDouyinResult.stdout, /web-wasm-papi-runtime-evidence/);
 
 console.log("最终商业证据包回归门禁通过。");
 
@@ -150,12 +106,9 @@ function createFixtureEvidence() {
   const v8ReportDir = path.join(tmpRoot, "v8-report");
   const jscReportDir = path.join(tmpRoot, "jsc-report");
   const targetReportDir = path.join(tmpRoot, "target-report");
-  const wechatRuntimeEvidenceFile = path.join(tmpRoot, "wechat-runtime-evidence.json");
-  const douyinRuntimeEvidenceFile = path.join(tmpRoot, "douyin-runtime-evidence.json");
-  const bootstrapReportDir = path.join(tmpRoot, "bootstrap-report");
   fs.mkdirSync(path.join(dependencyRoot, "v8", "include"), { recursive: true });
   fs.mkdirSync(path.join(dependencyRoot, "v8", "win64", "lib"), { recursive: true });
-  fs.mkdirSync(path.join(dependencyRoot, "v8", "android", "arm64-v8a"), { recursive: true });
+  fs.mkdirSync(path.join(dependencyRoot, "v8", "android", "x64"), { recursive: true });
   fs.mkdirSync(path.join(dependencyRoot, "JavaScriptCore.framework", "Headers"), { recursive: true });
   createImplementationFixture(implementationRoot);
   createImplementationFixture(incompleteImplementationRoot);
@@ -166,12 +119,12 @@ function createFixtureEvidence() {
 
   const v8IncludeDir = path.join(dependencyRoot, "v8", "include");
   const windowsV8LibDir = path.join(dependencyRoot, "v8", "win64", "lib");
-  const androidV8LibDir = path.join(dependencyRoot, "v8", "android", "arm64-v8a");
+  const androidV8LibDir = path.join(dependencyRoot, "v8", "android", "x64");
 fs.writeFileSync(path.join(v8IncludeDir, "v8.h"), "/* v8 */\n", "utf8");
 fs.writeFileSync(path.join(v8IncludeDir, "libplatform.h"), "/* libplatform */\n", "utf8");
 fs.writeFileSync(path.join(v8IncludeDir, "v8-inspector.h"), "/* v8 inspector */\n", "utf8");
 writeCoffArchiveFixture(path.join(windowsV8LibDir, "v8.dll.lib"), 0x8664);
-  writeArElfFixture(path.join(androidV8LibDir, "libv8_monolith.a"), 0xb7);
+writeArElfFixture(path.join(androidV8LibDir, "libv8_monolith.a"), 0x3e);
   fs.writeFileSync(path.join(dependencyRoot, "JavaScriptCore.framework", "Headers", "JavaScriptCore.h"), "/* jsc */\n", "utf8");
   fs.writeFileSync(path.join(dependencyRoot, "JavaScriptCore.framework", "Headers", "JSContextRef.h"), "/* jsc context */\n", "utf8");
   writeMachOFatFixture(path.join(dependencyRoot, "JavaScriptCore.framework", "JavaScriptCore"), [0x01000007, 0x0100000c]);
@@ -180,13 +133,13 @@ writeCoffArchiveFixture(path.join(windowsV8LibDir, "v8.dll.lib"), 0x8664);
   const androidV8ArtifactPath = path.join(tmpRoot, "libjsbradge_runtime.so");
   const androidV8ApkPath = path.join(tmpRoot, "JsBradgeV8.apk");
   const v8LogPath = path.join(tmpRoot, "v8-startup.log");
-  const v8Summary = "[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js dispatcherBackend=native-cpp v8=enabled";
+  const v8Summary = "[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js dispatcherBackend=native-typed-binding v8=enabled";
   writePeFixture(windowsV8ArtifactPath, 0x8664);
-  writeElfFixture(androidV8ArtifactPath, 0xb7);
+  writeElfFixture(androidV8ArtifactPath, 0x3e);
   writeZipWithStoredEntries(androidV8ApkPath, [
-    ["lib/arm64-v8a/libjsbradge_runtime.so", fs.readFileSync(androidV8ArtifactPath)],
+    ["lib/x86_64/libjsbradge_runtime.so", fs.readFileSync(androidV8ArtifactPath)],
   ]);
-  fs.writeFileSync(v8LogPath, `${v8Summary}\n${tsSmokeLine()}\n${EXPECTED_PAPI_DISPATCH_SMOKE_LOG_LINE}\n`, "utf8");
+  fs.writeFileSync(v8LogPath, `${v8Summary}\n${tsSmokeLine()}\n${EXPECTED_TYPED_BINDING_SMOKE_LOG_LINE}\n`, "utf8");
   writeJson(path.join(v8EvidenceDir, "windows.json"), v8Evidence({
     platform: "windows",
     artifactKind: "gdextension-dynamic-library",
@@ -203,13 +156,13 @@ writeCoffArchiveFixture(path.join(windowsV8LibDir, "v8.dll.lib"), 0x8664);
   writeJson(path.join(v8EvidenceDir, "android.json"), v8Evidence({
     platform: "android",
     artifactKind: "gdextension-shared-object",
-    buildCommand: "python -m SCons -C native/jsbradge_runtime platform=android arch=arm64 target=template_release runtime_variant=v8 v8_include_dir=/v8/include v8_lib_dir=/v8/android/arm64-v8a v8_libs=v8_monolith",
+    buildCommand: "python -m SCons -C native/jsbradge_runtime platform=android arch=x86_64 target=template_release runtime_variant=v8 v8_include_dir=/v8/include v8_lib_dir=/v8/android/x64 v8_libs=v8_monolith",
     artifactPath: androidV8ArtifactPath,
     artifactSha256: sha256File(androidV8ArtifactPath),
     includeDir: v8IncludeDir,
     libDir: androidV8LibDir,
     libs: ["v8_monolith"],
-    targetArchitecture: "arm64-v8a",
+    targetArchitecture: "x86_64",
     apkPath: androidV8ApkPath,
     startupLogPath: v8LogPath,
     startupSummaryLine: v8Summary,
@@ -218,14 +171,14 @@ writeCoffArchiveFixture(path.join(windowsV8LibDir, "v8.dll.lib"), 0x8664);
   const iosJscArtifactPath = path.join(tmpRoot, "JsBradgeJsc.ipa");
   const macosJscArtifactPath = path.join(tmpRoot, "JsBradgeJsc.zip");
   const jscLogPath = path.join(tmpRoot, "jsc-startup.log");
-  const jscSummary = "[jsbradge-startup-summary] runtimeBackend=javascriptcore runtimeKind=embedded-js dispatcherBackend=native-cpp";
+  const jscSummary = "[jsbradge-startup-summary] runtimeBackend=javascriptcore runtimeKind=embedded-js dispatcherBackend=native-typed-binding";
   writeZipFixture(iosJscArtifactPath, [
     ["Payload/JsBradge.app/JsBradge", machoThin(0x0100000c)],
   ]);
   writeZipFixture(macosJscArtifactPath, [
     ["JsBradge.app/Contents/MacOS/JsBradge", machoFat([0x01000007, 0x0100000c])],
   ]);
-  fs.writeFileSync(jscLogPath, `${jscSummary}\n${tsSmokeLine()}\n${EXPECTED_PAPI_DISPATCH_SMOKE_LOG_LINE}\n`, "utf8");
+  fs.writeFileSync(jscLogPath, `${jscSummary}\n${tsSmokeLine()}\n${EXPECTED_TYPED_BINDING_SMOKE_LOG_LINE}\n`, "utf8");
   writeJson(path.join(jscEvidenceDir, "ios.json"), jscEvidence({
     platform: "ios",
     artifactKind: "ipa",
@@ -256,14 +209,14 @@ writeCoffArchiveFixture(path.join(windowsV8LibDir, "v8.dll.lib"), 0x8664);
   const iosTargetArtifactPath = path.join(tmpRoot, "JsBradge.ipa");
   const macosTargetArtifactPath = path.join(tmpRoot, "JsBradge.zip");
   const targetLogPath = path.join(tmpRoot, "target-startup.log");
-  const targetSummary = "[jsbradge-startup-summary] runtimeBackend=quickjs-ng runtimeKind=embedded-js dispatcherBackend=native-cpp";
+  const targetSummary = "[jsbradge-startup-summary] runtimeBackend=quickjs-ng runtimeKind=embedded-js dispatcherBackend=native-typed-binding";
   writeZipFixture(iosTargetArtifactPath, [
     ["Payload/JsBradge.app/JsBradge", machoThin(0x0100000c)],
   ]);
   writeZipFixture(macosTargetArtifactPath, [
     ["JsBradge.app/Contents/MacOS/JsBradge", machoFat([0x01000007, 0x0100000c])],
   ]);
-  fs.writeFileSync(targetLogPath, `${targetSummary}\n${tsSmokeLine()}\n${EXPECTED_PAPI_DISPATCH_SMOKE_LOG_LINE}\n`, "utf8");
+  fs.writeFileSync(targetLogPath, `${targetSummary}\n${tsSmokeLine()}\n${EXPECTED_TYPED_BINDING_SMOKE_LOG_LINE}\n`, "utf8");
   writeJson(path.join(targetEvidenceDir, "ios.json"), targetEvidence({
     platform: "ios",
     artifactKind: "ipa",
@@ -292,16 +245,6 @@ writeCoffArchiveFixture(path.join(windowsV8LibDir, "v8.dll.lib"), 0x8664);
     osVersion: "macOS 15.0",
     runner: "macOS runner fixture",
   }));
-  writeJson(wechatRuntimeEvidenceFile, webWasmRuntimeEvidence("wechat"));
-  writeJson(douyinRuntimeEvidenceFile, webWasmRuntimeEvidence("douyin"));
-  fs.mkdirSync(bootstrapReportDir, { recursive: true });
-  writeJson(path.join(bootstrapReportDir, "final-evidence-bootstrap.json"), {
-    schemaVersion: 1,
-    suggestedEnvironment: {
-      DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE: douyinRuntimeEvidenceFile,
-    },
-  });
-
   return {
     dependencyRoot,
     dependencyReportDir,
@@ -315,9 +258,6 @@ writeCoffArchiveFixture(path.join(windowsV8LibDir, "v8.dll.lib"), 0x8664);
     jscReportDir,
     targetEvidenceDir,
     targetReportDir,
-    wechatRuntimeEvidenceFile,
-    douyinRuntimeEvidenceFile,
-    bootstrapReportDir,
   };
 }
 
@@ -325,7 +265,6 @@ function createMissingEvidenceEnv() {
   const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-final-evidence-missing-"));
   const emptyDir = path.join(tmpRoot, "empty");
   const reportDir = path.join(tmpRoot, "reports");
-  const missingFile = path.join(tmpRoot, "missing-runtime-evidence.json");
   fs.mkdirSync(emptyDir, { recursive: true });
   fs.mkdirSync(reportDir, { recursive: true });
   return {
@@ -334,8 +273,6 @@ function createMissingEvidenceEnv() {
     JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_REPORT_DIR: path.join(tmpRoot, "dependency-report"),
     JSBRADGE_NATIVE_RUNTIME_IMPLEMENTATION_ROOT: emptyDir,
     JSBRADGE_NATIVE_RUNTIME_IMPLEMENTATION_REPORT_DIR: path.join(tmpRoot, "implementation-report"),
-    JSBRADGE_WECHAT_RUNTIME_EVIDENCE_FILE: missingFile,
-    DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE: missingFile,
     JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR: emptyDir,
     JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_REPORT_DIR: path.join(tmpRoot, "v8-report"),
     JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR: emptyDir,
@@ -479,16 +416,16 @@ function v8Evidence(options) {
     },
     ...(options.platform === "android" ? {
       targetDevice: {
-        serial: "android-arm64-fixture",
-        primaryAbi: "arm64-v8a",
-        abiList: "arm64-v8a,armeabi-v7a,armeabi",
+        serial: "android-x86-64-fixture",
+        primaryAbi: "x86_64",
+        abiList: "x86_64,x86,arm64-v8a,armeabi-v7a,armeabi",
         nativeBridge: "",
       },
       apkRuntimeEntry: {
         apkPath: options.apkPath,
         apkSha256: sha256File(options.apkPath),
         apkBytes: fs.statSync(options.apkPath).size,
-        path: "lib/arm64-v8a/libjsbradge_runtime.so",
+        path: "lib/x86_64/libjsbradge_runtime.so",
         sizeBytes: fs.statSync(options.artifactPath).size,
         sha256: options.artifactSha256,
         artifactSha256: options.artifactSha256,
@@ -502,14 +439,14 @@ function v8Evidence(options) {
         engine: "v8",
         runtimeKind: "embedded-js",
       },
-      dispatcherBackend: "native-cpp",
+      dispatcherBackend: "native-typed-binding",
     },
     tsDispatchSmoke: {
       ok: true,
       event: "basketball-shoot",
       observedTsHandler: "BasketballController.onPointerPressed",
     },
-    papiDispatchSmoke: papiDispatchSmokeEvidence(),
+    typedBindingSmoke: typedBindingSmokeEvidence(),
     logEvidence: {
       startupLogPath: options.startupLogPath,
       summaryLine: options.startupSummaryLine,
@@ -537,14 +474,14 @@ function targetEvidence(options) {
         engine: "quickjs-ng",
         runtimeKind: "embedded-js",
       },
-      dispatcherBackend: "native-cpp",
+      dispatcherBackend: "native-typed-binding",
     },
     tsDispatchSmoke: {
       ok: true,
       event: "basketball-shoot",
       observedTsHandler: "BasketballController.onPointerPressed",
     },
-    papiDispatchSmoke: papiDispatchSmokeEvidence(),
+    typedBindingSmoke: typedBindingSmokeEvidence(),
     logEvidence: {
       startupLogPath: options.startupLogPath,
       summaryLine: options.startupSummaryLine,
@@ -564,13 +501,13 @@ function tsSmokeLine() {
   return "[jsbradge-ts-dispatch-smoke] ok=true event=basketball-shoot handler=BasketballController.onPointerPressed";
 }
 
-function papiDispatchSmokeEvidence() {
+function typedBindingSmokeEvidence() {
   return {
     ok: true,
-    dispatcherBackend: EXPECTED_PAPI_DISPATCH_SMOKE_BACKEND,
-    op: EXPECTED_PAPI_DISPATCH_SMOKE_OP,
-    target: EXPECTED_PAPI_DISPATCH_SMOKE_TARGET,
-    result: EXPECTED_PAPI_DISPATCH_SMOKE_RESULT,
+    dispatcherContract: EXPECTED_TYPED_BINDING_SMOKE_CONTRACT,
+    objectStore: EXPECTED_TYPED_BINDING_SMOKE_OBJECT_STORE,
+    target: EXPECTED_TYPED_BINDING_SMOKE_TARGET,
+    result: EXPECTED_TYPED_BINDING_SMOKE_RESULT,
   };
 }
 
@@ -592,14 +529,14 @@ function jscEvidence(options) {
         engine: "javascriptcore",
         runtimeKind: "embedded-js",
       },
-      dispatcherBackend: "native-cpp",
+      dispatcherBackend: "native-typed-binding",
     },
     tsDispatchSmoke: {
       ok: true,
       event: "basketball-shoot",
       observedTsHandler: "BasketballController.onPointerPressed",
     },
-    papiDispatchSmoke: papiDispatchSmokeEvidence(),
+    typedBindingSmoke: typedBindingSmokeEvidence(),
     logEvidence: {
       startupLogPath: options.startupLogPath,
       summaryLine: options.startupSummaryLine,
@@ -621,97 +558,6 @@ function targetLaunch(platform) {
     args: [`--jsbradge-${platform}-target-fixture`],
     cwd: root,
     timeoutMs: platform === "ios" ? 120000 : 60000,
-  };
-}
-
-function webWasmRuntimeEvidence(platform) {
-  const startSource = platform === "wechat" ? "wechat-papi-smoke-started" : "douyin-papi-smoke-started";
-  const logs = [
-    {
-      level: "info",
-      source: "godot-started",
-      detail: { reason: "fixture" },
-      timestamp: 1000,
-      transport: `${platform}-fixture`,
-    },
-    {
-      level: "info",
-      source: "godot-render-diagnostic",
-      detail: {
-        source: "webgl.create_context.result",
-        detail: {
-          canvasId: "godot-canvas",
-          width: 960,
-          height: 540,
-          contextType: "webgl1",
-          maxFragmentUniformVectors: 512,
-          maxVertexUniformVectors: 1024,
-          maxTextureImageUnits: 8,
-          maxCombinedTextureImageUnits: 16,
-        },
-      },
-      timestamp: 1010,
-      transport: `${platform}-fixture`,
-    },
-    {
-      level: "info",
-      source: "godot-render-diagnostic",
-      detail: { source: "webgl.commit_frame", detail: {} },
-      timestamp: 1020,
-      transport: `${platform}-fixture`,
-    },
-    {
-      level: "info",
-      source: startSource,
-      detail: { reason: "fixture", startedAt: 1100 },
-      timestamp: 1100,
-      transport: `${platform}-fixture`,
-    },
-    {
-      level: "info",
-      source: "papi-smoke-passed",
-      detail: {
-        status: "passed",
-        startedAt: 1100,
-        completedAt: 1142,
-        elapsedMs: 42,
-        operations: 3,
-        requiredSmoke: {
-          op: "papi.node.get",
-          target: "BasketballController",
-          dispatcherBackend: "web-wasm-cpp",
-          result: "ok",
-        },
-      },
-      timestamp: 1142,
-      transport: `${platform}-fixture`,
-    },
-  ];
-  return {
-    schemaVersion: 1,
-    evidenceSource: `${platform}-fixture-runtime-evidence`,
-    packageSnapshot: {
-      manifest: {
-        platform,
-        profile: { name: "basketball" },
-        godot: { renderStrategy: { mode: "godot-webgl-direct" } },
-        commercialBoundary: {
-          noGameBusinessLogic: true,
-          noCanvasBusinessRedraw: true,
-          noFallbackAsCommercialResult: true,
-        },
-      },
-    },
-    consoleScreenshot: {
-      status: "passed",
-      report: {
-        directVisualPresent: true,
-        godotBasketballScenePresent: true,
-        markerFallbackAccepted: false,
-        visualFrameChanged: true,
-      },
-    },
-    logs,
   };
 }
 

@@ -4,7 +4,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { FINAL_COMMERCIAL_BLOCKERS } = require("../../mini-game-host/shared-sdk/commercial-manifest.js");
-const { renderPapiDispatchSmokeRequirement } = require("../commercial-final-acceptance-report/papi-dispatch-smoke-contract.cjs");
+const { renderTypedBindingSmokeRequirement } = require("../commercial-final-acceptance-report/typed-binding-smoke-contract.cjs");
 const { withUtf8Bom } = require("../commercial-final-acceptance-report/utf8-bom.cjs");
 
 const root = path.resolve(__dirname, "..", "..");
@@ -12,25 +12,25 @@ const jsonPath = path.join(root, "docs", "project", "commercial-acceptance-bound
 const markdownPath = path.join(root, "docs", "project", "commercial-acceptance-boundary.md");
 const packageJson = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
 const NATIVE_V8_TARGET_EVIDENCE_REPORT = ".generated-checks/native-v8-target-evidence/native-v8-target-evidence-report.json";
-const NATIVE_PAPI_PERFORMANCE_REPORT = ".generated-checks/native-papi-performance/native-papi-performance-report.json";
-const NATIVE_PAPI_PERFORMANCE_MARKDOWN = ".generated-checks/native-papi-performance/native-papi-performance-report.md";
-const WEB_WASM_PAPI_PERFORMANCE_REPORT = ".generated-checks/web-wasm-papi-performance/web-wasm-papi-performance-report.json";
-const WEB_WASM_PAPI_PERFORMANCE_MARKDOWN = ".generated-checks/web-wasm-papi-performance/web-wasm-papi-performance-report.md";
+const NATIVE_TYPED_BINDING_PERFORMANCE_REPORT = ".generated-checks/native-typed-binding-performance/native-typed-binding-performance-report.json";
+const NATIVE_TYPED_BINDING_PERFORMANCE_MARKDOWN = ".generated-checks/native-typed-binding-performance/native-typed-binding-performance-report.md";
+const MINIGAME_TYPED_ABI_PERFORMANCE_REPORT = ".generated-checks/minigame-typed-abi-performance/minigame-typed-abi-performance-report.json";
+const MINIGAME_TYPED_ABI_PERFORMANCE_MARKDOWN = ".generated-checks/minigame-typed-abi-performance/minigame-typed-abi-performance-report.md";
 const NATIVE_SCRIPT_LANGUAGE_COMMERCIAL_REPORT = ".generated-checks/native-script-language-commercial/native-script-language-commercial-report.json";
 const NATIVE_SCRIPT_LANGUAGE_COMMERCIAL_MARKDOWN = ".generated-checks/native-script-language-commercial/native-script-language-commercial-report.md";
 const nativeV8TargetEvidenceReport = readJsonIfExists(NATIVE_V8_TARGET_EVIDENCE_REPORT);
 const nativeV8TargetEvidenceClosed = nativeV8TargetEvidenceReport?.finalV8TargetEvidenceClosed === true;
-const webWasmPapiPerformanceReport = readJsonIfExists(WEB_WASM_PAPI_PERFORMANCE_REPORT);
-const webWasmPapiRuntimeEvidenceClosed = isWebWasmPapiRuntimeEvidenceClosed(webWasmPapiPerformanceReport);
-const papiDispatchSmokeRequirement = renderPapiDispatchSmokeRequirement();
+const minigameTypedAbiPerformanceReport = readJsonIfExists(MINIGAME_TYPED_ABI_PERFORMANCE_REPORT);
+const minigameTypedAbiRuntimeEvidenceClosed = isMinigameTypedAbiRuntimeEvidenceClosed(minigameTypedAbiPerformanceReport);
+const typedBindingSmokeRequirement = renderTypedBindingSmokeRequirement();
 const nativeV8TargetEvidenceStatusText = nativeV8TargetEvidenceClosed
-  ? `V8 Windows/Android 目标证据已闭合；该门禁用于复验 artifact、runtimeBackend=v8、dispatcherBackend=native-cpp 启动日志、TS dispatch smoke 和 PAPI dispatch smoke；${papiDispatchSmokeRequirement}。`
-  : `Windows V8 目标证据已闭合；Android V8 目标证据尚未闭合时，允许使用真机，或使用 abiList 包含 arm64-v8a 的模拟器采集证据；该门禁用于采集并复验 artifact、runtimeBackend=v8、dispatcherBackend=native-cpp 启动日志、TS dispatch smoke 和 PAPI dispatch smoke；${papiDispatchSmokeRequirement}；未通过前不能声明 V8 可选商业后端聚合闭合。`;
+  ? `V8 Windows/Android 目标证据已闭合；该门禁用于复验 artifact、runtimeBackend=v8、dispatcherBackend=native-typed-binding 启动日志、TS dispatch smoke 和 typed binding smoke；${typedBindingSmokeRequirement}。`
+  : `Windows V8 目标证据已闭合；Android V8 目标证据尚未闭合时，必须使用 primaryAbi=x86_64 的目标设备或模拟器采集证据，native bridge 或 abiList 中的其他 ABI 不能替代 x86_64 runtime 证据；该门禁用于采集并复验 artifact、runtimeBackend=v8、dispatcherBackend=native-typed-binding 启动日志、TS dispatch smoke 和 typed binding smoke；${typedBindingSmokeRequirement}；未通过前不能声明 V8 可选商业后端聚合闭合。`;
 const nativeRuntimeBackendImplementationEvidenceText = nativeV8TargetEvidenceClosed
   ? "QuickJS-ng、V8 和 JavaScriptCore 均具备真实 NativeJsRuntimeBackend 适配类、selector 接入和 no-fallback 实现门禁；V8 Windows/Android 目标证据已闭合；JavaScriptCore 商业可选仍需 iOS/macOS 目标运行证据。"
-  : "QuickJS-ng、V8 和 JavaScriptCore 均具备真实 NativeJsRuntimeBackend 适配类、selector 接入和 no-fallback 实现门禁；V8 实现存在，Windows V8 目标证据已闭合；Android V8 目标证据允许真机或 abiList 包含 arm64-v8a 的模拟器闭合；JavaScriptCore 商业可选仍需 iOS/macOS 目标运行证据。";
+  : "QuickJS-ng、V8 和 JavaScriptCore 均具备真实 NativeJsRuntimeBackend 适配类、selector 接入和 no-fallback 实现门禁；V8 实现存在，Windows V8 目标证据已闭合；Android V8 目标证据只接受 primaryAbi=x86_64 的目标设备或模拟器闭合，native bridge 不能替代 x86_64 runtime 证据；JavaScriptCore 商业可选仍需 iOS/macOS 目标运行证据。";
 const FINAL_COMMERCIAL_EVIDENCE_BLOCKERS = Object.freeze([
-  ...(webWasmPapiRuntimeEvidenceClosed ? [] : ["web-wasm-papi-runtime-evidence"]),
+  ...(minigameTypedAbiRuntimeEvidenceClosed ? [] : ["minigame-typed-abi-performance-report"]),
   ...(nativeV8TargetEvidenceClosed ? [] : ["native-v8-target-evidence"]),
 ]);
 const finalCommercialClosed = FINAL_COMMERCIAL_EVIDENCE_BLOCKERS.length === 0 &&
@@ -97,15 +97,15 @@ const boundary = {
       markdown: NATIVE_SCRIPT_LANGUAGE_COMMERCIAL_MARKDOWN,
       gate: "test:native-script-language-commercial-report",
     },
-    nativePapiPerformance: {
-      report: NATIVE_PAPI_PERFORMANCE_REPORT,
-      markdown: NATIVE_PAPI_PERFORMANCE_MARKDOWN,
-      gate: "test:native-papi-performance-report",
+    nativeTypedBindingPerformance: {
+      report: NATIVE_TYPED_BINDING_PERFORMANCE_REPORT,
+      markdown: NATIVE_TYPED_BINDING_PERFORMANCE_MARKDOWN,
+      gate: "test:native-typed-binding-performance-report",
     },
-    webWasmPapiPerformance: {
-      report: WEB_WASM_PAPI_PERFORMANCE_REPORT,
-      markdown: WEB_WASM_PAPI_PERFORMANCE_MARKDOWN,
-      gate: "test:web-wasm-papi-performance-report",
+    minigameTypedAbiPerformance: {
+      report: MINIGAME_TYPED_ABI_PERFORMANCE_REPORT,
+      markdown: MINIGAME_TYPED_ABI_PERFORMANCE_MARKDOWN,
+      gate: "test:minigame-typed-abi-performance-report",
     },
     nativeV8TargetEvidence: {
       template: "docs/project/native-v8-target-evidence-template.json",
@@ -154,13 +154,13 @@ const boundary = {
       sessionFileImportRestores: "debugConfig-and-watchResults",
       scopeBoundary: "面板协议快照证据，不声明为 V8 inspector 或 runtime 原生 watch store。",
     },
-    ...(webWasmPapiRuntimeEvidenceClosed ? {
-      webWasmPapiRuntimeEvidence: {
-        id: "web-wasm-papi-runtime-evidence",
+    ...(minigameTypedAbiRuntimeEvidenceClosed ? {
+      minigameTypedAbiRuntimeEvidence: {
+        id: "minigame-typed-abi-performance-report",
         status: "closed-final-evidence",
-        gate: "test:web-wasm-papi-performance-report",
+        gate: "test:minigame-typed-abi-performance-report",
         evidence:
-          "微信/抖音 runtime-observed `papi-smoke-passed` 已闭合，证明 papi.node.get 经由 dispatcherBackend=web-wasm-cpp 访问 BasketballController 且 elapsedMs 为非负数。",
+          "微信/抖音 runtime-observed `typed-abi-smoke-passed` 已闭合，证明宿主 JSVM 经由 dispatcherBackend=web-wasm-typed-abi 访问 Godot Web/WASM typed ABI。",
       },
     } : {}),
   },
@@ -183,7 +183,7 @@ const boundary = {
     {
       script: "test:native-script-language-commercial-report",
       scope: "Godot ScriptLanguage 商业证据报告",
-      evidence: "ScriptLanguage 商业证据报告证明 JsBradgeScriptLanguage、原生脚本槽位和 ScriptInstance 生命周期走 TS -> C++ ScriptLanguage/ScriptInstance -> Native JS Runtime -> Native Godot PAPI Dispatcher -> Godot；componentFallbackAllowed=false；dispatcherBackend=native-cpp；GodotJS 对标剩余 REPL、runtime-observed 热重载、V8 inspector 和目标平台证据。",
+      evidence: "ScriptLanguage 商业证据报告证明 JsBradgeScriptLanguage、原生脚本槽位、typed lifecycle 和 ScriptInstance 生命周期走 TS -> C++ ScriptLanguage/ScriptInstance -> Native JS Runtime -> native-typed-binding -> Godot；componentFallbackAllowed=false；dispatcherBackend=native-typed-binding；GodotJS 对标剩余 REPL、runtime-observed 热重载、V8 inspector 和目标平台证据。",
     },
     {
       script: "test:node-toolchain-dependencies",
@@ -216,19 +216,19 @@ const boundary = {
       evidence: "Windows、Android、Web、iOS、macOS 导出脚本必须通过共享工程锁执行，避免 GDExtension 临时库和 project.godot 并发冲突。",
     },
     {
-      script: "test:native-godot-papi-dispatcher",
-      scope: "原生 C++ Godot PAPI dispatcher 主路径基线",
-      evidence: "TS -> Native JS Runtime -> C++ Godot PAPI Dispatcher -> Godot；BridgeRuntime.gd 只能作为 gd-reference 对照与诊断入口。",
+      script: "test:native-typed-binding-runtime",
+      scope: "原生 native-typed-binding 主路径门禁",
+      evidence: "TS -> Native JS Runtime -> native-typed-binding -> Godot MethodBind/ptrcall；PAPI 不属于商业热路径。",
     },
     {
-      script: "test:native-godot-papi-conformance",
-      scope: "原生 C++ dispatcher 与 GDScript 对照 dispatcher 一致性门禁",
-      evidence: "native-cpp 与 gd-reference 的 PAPI 语义一致性；防止 native-cpp 主路径与 gd-reference 对照语义分叉。",
+      script: "test:godot-typed-api",
+      scope: "TypeScript typed facade 与 Godot API 绑定门禁",
+      evidence: "TypeScript 侧通过 generated typed API 调用 Godot 对象、值类型和输入路径，不通过 papi.object.call/get/set。",
     },
     {
-      script: "test:web-wasm-cpp-dispatcher",
-      scope: "微信/抖音 Web/WASM C++ dispatcher 热路径基线",
-      evidence: "TS -> 宿主 JSVM -> Web/WASM C++ Dispatcher -> Godot WebGL direct；WebPapiDispatcher 只作薄胶水，不承载业务语义。",
+      script: "test:minigame-typed-abi",
+      scope: "微信/抖音 web-wasm-typed-abi 主路径门禁",
+      evidence: "TS -> 宿主 JSVM -> web-wasm-typed-abi -> Godot WebGL direct；小游戏侧不承载业务逻辑，不走 web-wasm-cpp PAPI。",
     },
     {
       script: "test:web-minigame-native-runtime-isolation",
@@ -236,24 +236,29 @@ const boundary = {
       evidence: "小游戏 Web 包不把业务 TS 切回内嵌原生 JS runtime；微信/抖音业务 TS 继续走宿主 JSVM。",
     },
     {
-      script: "test:native-papi-performance-report",
-      scope: "native-cpp PAPI 性能报告",
-      evidence: "native-cpp PAPI 性能报告：avgDispatchMs、peakMemory、dispatcherBackend=native-cpp；该报告只证明当前平台性能基线，不替代 Puerts 同机对比或 Apple 目标证据。",
+      script: "test:native-typed-binding-performance-report",
+      scope: "native-typed-binding 性能报告",
+      evidence: "native-typed-binding 性能报告：avgDispatchMs、peakMemory、dispatcherBackend=native-typed-binding；PAPI 只作为 baselinePapi 指标，不属于商业热路径。",
     },
     {
-      script: "test:web-wasm-papi-performance-report",
-      scope: "web-wasm-cpp PAPI 性能报告",
-      evidence: "web-wasm-cpp PAPI 性能报告：微信/抖音、wechat-jsvm、douyin-jsvm、elapsedMs；该报告证明小游戏包热路径与耗时 instrumentation，并要求最终闭合时微信/抖音都具备 runtime-observed papi-smoke-passed 样本；不替代真机 FPS、内存或 Puerts 同机对比。",
+      script: "test:minigame-typed-abi-performance-report",
+      scope: "web-wasm-typed-abi 性能报告",
+      evidence: "web-wasm-typed-abi 性能报告：微信/抖音、wechat-jsvm、douyin-jsvm、typed-abi-smoke-passed；PAPI 只作为 baselinePapi 指标，不属于商业热路径。",
+    },
+    {
+      script: "test:commercial-no-papi-hotpath",
+      scope: "商业热路径 PAPI 禁入门禁",
+      evidence: "PAPI 不属于商业热路径；商业 runtime、typed facade、小游戏 typed ABI 和原生 runtime 主路径不得依赖 papi.object.call/get/set 或 NativeGodotPapiDispatcher。",
     },
     {
       script: "test:native-v8-target-evidence",
-      scope: "V8 目标构建、启动日志、TS dispatch smoke 和 PAPI dispatch smoke 证据包门禁",
+      scope: "V8 目标构建、启动日志、TS dispatch smoke 和 typed binding smoke 证据包门禁",
       evidence: nativeV8TargetEvidenceStatusText,
     },
     {
       script: "test:native-jsc-target-evidence",
       scope: "JavaScriptCore 目标运行证据包门禁",
-      evidence: `JavaScriptCore 适配类和 Apple framework 构建接入存在不等于商业可选；必须提供 iOS/macOS artifact、runtimeBackend=javascriptcore、runtimeKind=embedded-js、dispatcherBackend=native-cpp 启动日志、TS dispatch smoke 和 PAPI dispatch smoke；${papiDispatchSmokeRequirement}。`,
+      evidence: `JavaScriptCore 适配类和 Apple framework 构建接入存在不等于商业可选；必须提供 iOS/macOS artifact、runtimeBackend=javascriptcore、runtimeKind=embedded-js、dispatcherBackend=native-typed-binding 启动日志、TS dispatch smoke 和 typed binding smoke；${typedBindingSmokeRequirement}。`,
     },
     {
       script: "test:native-runtime-backend-implementation",
@@ -273,7 +278,7 @@ const boundary = {
     {
       script: "test:native-target-platform-evidence",
       scope: "iOS/macOS 目标机证据包门禁",
-      evidence: `证据包 schema、模板检查、artifact SHA256、启动日志、QuickJS-ng embedded runtime、TS dispatch smoke、PAPI dispatch smoke 和设备/runner 信息；${papiDispatchSmokeRequirement}。`,
+      evidence: `证据包 schema、模板检查、artifact SHA256、启动日志、QuickJS-ng embedded runtime、TS dispatch smoke、typed binding smoke 和设备/runner 信息；${typedBindingSmokeRequirement}。`,
     },
     {
       script: "test:godot-native-runtime-stability",
@@ -332,17 +337,17 @@ const boundary = {
     ...(nativeV8TargetEvidenceClosed ? [] : [{
       id: "v8-target-validation",
       status: "implemented-awaiting-target-validation",
-      reason: "V8 原生 JS runtime 后端已有真实适配类、selector 接入和 Puerts backend-v8 依赖扫描；Windows V8 目标证据已闭合；最终聚合闭合仍需 Android V8 目标构建、启动日志、dispatcherBackend=native-cpp、TS dispatch smoke、PAPI dispatch smoke 和当前 APK/runtime artifact 匹配证据，Android 可由真机或 abiList 包含 arm64-v8a 的模拟器提供。",
+      reason: "V8 原生 JS runtime 后端已有真实适配类、selector 接入和 Puerts backend-v8 依赖扫描；Windows V8 目标证据已闭合；最终聚合闭合仍需 Android V8 x86_64 目标构建、启动日志、dispatcherBackend=native-typed-binding、TS dispatch smoke、typed binding smoke 和当前 APK/runtime artifact 匹配证据，Android 证据只接受 primaryAbi=x86_64 的目标设备或模拟器；native bridge 不能替代 x86_64 runtime 证据。",
     }]),
   ],
   claimPolicy: {
     canClaimCurrentCommercialBaseline: true,
     canClaimFinalFullPlatformCommercialClosure: finalCommercialClosed,
     requiredFinalClosureEvidence: [
-      ...(webWasmPapiRuntimeEvidenceClosed ? [] : [
-        "web-wasm-papi-runtime-evidence：微信/抖音都必须提供 runtime-observed `papi-smoke-passed` web-wasm-cpp PAPI smoke 样本，证明 papi.node.get 经由 dispatcherBackend=web-wasm-cpp 访问 BasketballController 且 elapsedMs 为非负数",
+      ...(minigameTypedAbiRuntimeEvidenceClosed ? [] : [
+        "minigame-typed-abi-performance-report：微信/抖音都必须提供 runtime-observed `typed-abi-smoke-passed` web-wasm-typed-abi 样本，证明宿主 JSVM 经由 dispatcherBackend=web-wasm-typed-abi 访问 Godot Web/WASM typed ABI",
       ]),
-      ...(nativeV8TargetEvidenceClosed ? [] : ["native-v8-target-evidence：Android V8 目标运行证据闭合，并复验 Windows/Android V8 聚合报告；Android 证据允许真机或 abiList 包含 arm64-v8a 的模拟器；必须证明 dispatcherBackend=native-cpp、TS dispatch smoke 和 PAPI dispatch smoke"]),
+      ...(nativeV8TargetEvidenceClosed ? [] : ["native-v8-target-evidence：Android V8 目标运行证据闭合，并复验 Windows/Android V8 聚合报告；Android 证据只接受 primaryAbi=x86_64 的目标设备或模拟器，native bridge 不能替代 x86_64 runtime 证据；必须证明 dispatcherBackend=native-typed-binding、TS dispatch smoke 和 typed binding smoke"]),
     ],
   },
 };
@@ -390,12 +395,12 @@ function renderMarkdown(model) {
     `| Godot ScriptLanguage 商业证据报告 | \`${model.sourceEvidence.nativeScriptLanguageCommercialReport.report}\` |`,
     `| Godot ScriptLanguage 商业证据报告 Markdown | \`${model.sourceEvidence.nativeScriptLanguageCommercialReport.markdown}\` |`,
     `| Godot ScriptLanguage 商业证据报告门禁 | \`npm run ${model.sourceEvidence.nativeScriptLanguageCommercialReport.gate}\` |`,
-    `| native-cpp PAPI 性能报告 | \`${model.sourceEvidence.nativePapiPerformance.report}\` |`,
-    `| native-cpp PAPI 性能报告 Markdown | \`${model.sourceEvidence.nativePapiPerformance.markdown}\` |`,
-    `| native-cpp PAPI 性能报告门禁 | \`npm run ${model.sourceEvidence.nativePapiPerformance.gate}\` |`,
-    `| web-wasm-cpp PAPI 性能报告 | \`${model.sourceEvidence.webWasmPapiPerformance.report}\` |`,
-    `| web-wasm-cpp PAPI 性能报告 Markdown | \`${model.sourceEvidence.webWasmPapiPerformance.markdown}\` |`,
-    `| web-wasm-cpp PAPI 性能报告门禁 | \`npm run ${model.sourceEvidence.webWasmPapiPerformance.gate}\` |`,
+    `| native-typed-binding 性能报告 | \`${model.sourceEvidence.nativeTypedBindingPerformance.report}\` |`,
+    `| native-typed-binding 性能报告 Markdown | \`${model.sourceEvidence.nativeTypedBindingPerformance.markdown}\` |`,
+    `| native-typed-binding 性能报告门禁 | \`npm run ${model.sourceEvidence.nativeTypedBindingPerformance.gate}\` |`,
+    `| web-wasm-typed-abi 性能报告 | \`${model.sourceEvidence.minigameTypedAbiPerformance.report}\` |`,
+    `| web-wasm-typed-abi 性能报告 Markdown | \`${model.sourceEvidence.minigameTypedAbiPerformance.markdown}\` |`,
+    `| web-wasm-typed-abi 性能报告门禁 | \`npm run ${model.sourceEvidence.minigameTypedAbiPerformance.gate}\` |`,
     `| V8 目标证据包模板 | \`${model.sourceEvidence.nativeV8TargetEvidence.template}\` |`,
     `| V8 目标证据包说明 | \`${model.sourceEvidence.nativeV8TargetEvidence.documentation}\` |`,
     `| V8 目标证据包报告 | \`${model.sourceEvidence.nativeV8TargetEvidence.report}\` |`,
@@ -416,8 +421,8 @@ function renderMarkdown(model) {
     `| \`manifestFullMatrix\` | ${model.closedEvidence.manifestFullMatrix.status} | \`npm run ${model.closedEvidence.manifestFullMatrix.gate}\` | 微信 \`${model.closedEvidence.manifestFullMatrix.wechat}\`；抖音 \`${model.closedEvidence.manifestFullMatrix.douyin}\` |`,
     `| \`quickjsVmStepDebugger\` | ${model.closedEvidence.quickjsVmStepDebugger.status} | \`npm run ${model.closedEvidence.quickjsVmStepDebugger.gate}\` | ${model.closedEvidence.quickjsVmStepDebugger.evidence} ${model.closedEvidence.quickjsVmStepDebugger.localVariablesProtocol} nativeLocalsAvailable=${model.closedEvidence.quickjsVmStepDebugger.nativeLocalsAvailable} nativeLocalsCompleteness=${model.closedEvidence.quickjsVmStepDebugger.nativeLocalsCompleteness} |`,
     `| \`editorPanelWatchSnapshot\` | ${model.closedEvidence.editorPanelWatchSnapshot.status} | \`npm run ${model.closedEvidence.editorPanelWatchSnapshot.gate}\` | ${model.closedEvidence.editorPanelWatchSnapshot.evidence} protocolFeature=${model.closedEvidence.editorPanelWatchSnapshot.protocolFeature} watchResultFeature=${model.closedEvidence.editorPanelWatchSnapshot.watchResultFeature} profileFileSchema=${model.closedEvidence.editorPanelWatchSnapshot.profileFileSchema} sessionFileSchema=${model.closedEvidence.editorPanelWatchSnapshot.sessionFileSchema} sessionFileImportRestores=${model.closedEvidence.editorPanelWatchSnapshot.sessionFileImportRestores}；${model.closedEvidence.editorPanelWatchSnapshot.scopeBoundary} |`,
-    ...(model.closedEvidence.webWasmPapiRuntimeEvidence ? [
-      `| \`${model.closedEvidence.webWasmPapiRuntimeEvidence.id}\` | ${model.closedEvidence.webWasmPapiRuntimeEvidence.status} | \`npm run ${model.closedEvidence.webWasmPapiRuntimeEvidence.gate}\` | ${model.closedEvidence.webWasmPapiRuntimeEvidence.evidence} |`,
+    ...(model.closedEvidence.minigameTypedAbiRuntimeEvidence ? [
+      `| \`${model.closedEvidence.minigameTypedAbiRuntimeEvidence.id}\` | ${model.closedEvidence.minigameTypedAbiRuntimeEvidence.status} | \`npm run ${model.closedEvidence.minigameTypedAbiRuntimeEvidence.gate}\` | ${model.closedEvidence.minigameTypedAbiRuntimeEvidence.evidence} |`,
     ] : []),
     "",
     "## 自动门禁",
@@ -445,6 +450,9 @@ function renderMarkdown(model) {
     "",
     `- 当前商业基线证据：${model.claimPolicy.canClaimCurrentCommercialBaseline ? "可复核" : "不可复核"}`,
     `- 当前范围最终商业级闭合：${model.claimPolicy.canClaimFinalFullPlatformCommercialClosure ? "可声明" : "不可声明"}`,
+    ...(model.claimPolicy.canClaimFinalFullPlatformCommercialClosure ? [] : [
+      "- 不得声明完整最终商业级全平台闭合，直到上述最终证据全部闭合。",
+    ]),
     "- 当前范围最终闭合仍需：",
     ...model.claimPolicy.requiredFinalClosureEvidence.map(item => `  - ${item}`),
     "",
@@ -484,32 +492,29 @@ function readJsonIfExists(relativePath) {
   return JSON.parse(fs.readFileSync(absolutePath, "utf8"));
 }
 
-function isWebWasmPapiRuntimeEvidenceClosed(report) {
+function isMinigameTypedAbiRuntimeEvidenceClosed(report) {
   if (!report) {
     return false;
   }
   if (
     report.schemaVersion !== 1 ||
-    report.kind !== "web-wasm-papi-performance-report" ||
+    report.kind !== "minigame-typed-abi-performance-report" ||
     report.runtimeKind !== "minigame-host" ||
-    report.dispatcherBackend !== "web-wasm-cpp" ||
-    report.finalCommercialClaimAllowed !== false
+    report.dispatcherBackend !== "web-wasm-typed-abi" ||
+    report.finalExternalPerformanceClaimAllowed !== false
   ) {
     return false;
   }
   return ["wechat", "douyin"].every(platformId => {
     const platform = report.platforms?.[platformId];
-    const metrics = platform?.metrics || {};
-    const requiredSmoke = platform?.requiredSmoke || {};
-    return platform?.runtimeKind === "minigame-host" &&
-      platform.dispatcherBackend === "web-wasm-cpp" &&
-      requiredSmoke.op === "papi.node.get" &&
-      requiredSmoke.target === "BasketballController" &&
-      requiredSmoke.dispatcherBackend === "web-wasm-cpp" &&
-      metrics.elapsedMsFieldInstrumented === true &&
-      metrics.elapsedMsObserved === true &&
-      Number.isFinite(metrics.elapsedMs) &&
-      metrics.elapsedMs >= 0;
+    return typeof platform?.runtimeBackend === "string" &&
+      platform.dispatcherBackend === "web-wasm-typed-abi" &&
+      platform.runtimeObserved === "typed-abi-smoke-passed" &&
+      Number.isFinite(platform.sampleCount) &&
+      platform.sampleCount >= 1000 &&
+      Number.isFinite(platform.typed?.avgDispatchMs) &&
+      Number.isFinite(platform.baselinePapi?.avgDispatchMs) &&
+      platform.typed.avgDispatchMs < platform.baselinePapi.avgDispatchMs;
   });
 }
 

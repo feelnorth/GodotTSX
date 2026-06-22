@@ -6,42 +6,39 @@ tags: ["project", "api", "overview"]
 
 # API 概览
 
-## Godot PAPI 商业 JS API
+## Godot Typed 商业 JS API
 
-- `createGodotPapiRuntime(createGodotApiClient(host))`：创建商业桥接运行时，业务层只走 `papi.*` ABI。
-- `GodotPapiRuntime.getNode(path)`：按 NodePath 获取对象代理。
-- `GodotPapiRuntime.createObject(className)`：通过 `papi.class.create` 创建 Godot 对象。
-- `GodotPapiRuntime.loadResource(path, typeHint)`：通过 `papi.resource.load` 加载资源。
-- `GodotPapiObjectProxy.setProperty/getProperty/callMethod/release/isValid()`：统一对象属性、方法、生命周期和有效性接口。
-- `GodotPapiObjectProxy.signal(name).connect(callback)`：连接 Godot 信号并返回 `GodotPapiSignalConnection`。
-- `GodotPapiRuntime.getSingleton()` / `instantiateScene()` / `changeSceneToFile()`：单例、场景实例化和切场景能力。
-- `GodotApiClient` 只作为 host transport 与 callback 表的底层封装；商业 API 不直接暴露旧 `node.* / object.* / signal.*` 链路。
+- `createJsBradgeRuntime(options)`：创建商业运行时，默认暴露 `typed` Godot API 与平台适配能力。
+- `GodotTypedApi`：typed binding 入口，通过 `NativeTypedBindingBridge` 包装 Godot 对象 handle。
+- `TypedGodotObject.callTypedMethod(methodId, args)`：生成类调用 Godot 方法的统一热路径，业务层不直接拼字符串操作。
+- `NativeTypedBindingBridge.wrapTypedObject(classId, objectHandle)`：把 Godot 对象 handle 包装为 JS typed object。
+- `NativeTypedBindingBridge.callTypedMethod(classId, objectHandle, methodId, args)`：用于测试、内存桥和宿主桥的 typed method 调用入口。
+- 原生/编辑器商业链路是 `TS -> Native JS Runtime -> native-typed-binding -> Godot MethodBind/ptrcall`。
+- 小游戏商业链路是 `TS -> 宿主 JSVM -> web-wasm-typed-abi -> Godot WebGL direct`。
+- 旧 PAPI facade、GDScript dispatcher 和字符串 op 只作为历史基线、诊断和迁移对照，不属于商业热路径。
 
 ## 生成 API
 
-- `tools/generate-godot-api/generate-godot-api.cjs`：从 Godot `extension_api.json` 风格数据生成 TypeScript API。
-- `GeneratedGodotApi`：生成类入口，提供 `createLabel()`、`createButton()`、`createColorRect()`、`loadTexture2D(path)` 等工厂方法。
-- `GODOT_GENERATED_CLASS_REGISTRY`：Godot 类名到生成 API 类的注册表。
-- `GODOT_GENERATED_PAPI_CLASS_DEFINITIONS`：生成器输出的 ClassRegister 数据，启动时注册到 `GodotPapiRuntime`。
-- `GODOT_GENERATED_SINGLETONS`：单例名到 Godot 类型的注册表。
-- `registerGeneratedGodotClasses(runtime)`：把生成类定义注册到 `GodotPapiRuntime`。
-- `wrapGeneratedPapiObject()`：把 PAPI 对象代理包装为对应生成 API 类。
-- 生成类会展开 Godot 继承链，例如 `ColorRectApi` 同时拥有 `ColorRect.color`、`Control.size`、`Control.gui_input` 和 `Node.ready`。
+- `tools/generate-godot-typed-bindings/generate-godot-typed-bindings.cjs`：从 Godot `extension_api.json` 风格数据生成 TypeScript typed API、method id、class id 和 C++ typed binding 注册表。
+- `js-core/generated/godot.typed.generated.ts`：生成类入口，业务代码通过强类型类调用 Godot。
+- `js-core/generated/godot.typed.ids.ts`：生成 Godot class/method/signal id，避免运行时字符串 op 分发。
+- `native/jsbradge_runtime/generated/godot_typed_bindings.cpp`：生成原生 typed binding 注册表，连接 Godot `MethodBind` 与 JS typed 参数。
+- 生成类会展开 Godot 继承链，例如 UI、节点、输入、资源等 API 可以通过 typed facade 逐步暴露。
 - 属性统一生成 `setXProperty(value)`；当不与手写便捷 API 冲突时，也生成 `setX(value)` 这种更适合业务代码的 setter。
-- 方法返回 Godot 对象时会自动包装成生成 API 类，例如 `PackedSceneApi.callInstantiate()` 返回 `NodeApi`。
-- 生成器已通过真实 Godot 4.6.2 `extension_api.json` 验证，覆盖 1023 个 class wrapper 和 39 个 singleton accessor 的 strict 编译。
+- 方法返回 Godot 对象时会按 typed object handle 包装成生成 API 类。
+- 生成器已通过 Godot API fixture 和真实 API dump 回归，覆盖 class wrapper、singleton accessor、method id 和 C++ 注册表生成。
 - 生成器会在 TypeScript 侧重命名 Godot 参数/成员撞名，例如 `class`、`default`、`arguments`、`args`、`_get_rid`/`get_rid` 和 `release` 属性；桥接调用仍保留原始 Godot 方法名与参数顺序。
 - `InputApi` 提供商业常用输入 facade：鼠标按钮 down/up/pressed、鼠标位置、触点数量、触点位置列表、键盘 down/up/pressed、物理按键 pressed、action pressed 和 vector。
 - 当前强类型生成重点覆盖 classes、继承成员、properties、methods、signals 和 singletons；utility functions、global enums、builtin class 全量强类型仍属于后续扩展边界。
 
-## JS 对象代理
+## JS typed 对象代理
 
-- `GodotPapiObjectProxy`：Godot Object 的商业代理基类。
-- `GodotPapiClassRegistry`：保存生成器输出的类、属性、方法、信号定义。
-- `GodotPapiObjectMapper`：保证同一个 Godot handle 在 JS 侧映射到稳定代理。
-- `GodotPapiScope` / `GodotPapiValueRef`：对齐 Puerts `Scope`/`ValueRef` 的生命周期模型。
-- `GodotPapiSignalConnection`：信号连接句柄，可 `disconnect()`。
-- `LabelApi`、`ButtonApi`、`ColorRectApi` 等生成类直接继承 `GodotPapiObjectProxy`。
+- `TypedGodotObject`：Godot Object 的 typed 代理基类。
+- `TypedObjectHandle`：Godot 对象在 JS 侧的 opaque handle。
+- `NativeTypedGodotObject`：原生宿主注入的对象包装，暴露 `call(methodId, ...args)`。
+- `Vector3` 等值类型进入 typed 参数 ABI 时按结构化 typed value 编码。
+- `GodotTypedApi.wrapObject()`：把对象 handle 包装成生成类实例。
+- `createMemoryTypedBindingBridge()`：用于自动门禁和纯 JS 回归的内存 typed bridge。
 
 ## Variant 类型
 
@@ -65,25 +62,26 @@ tags: ["project", "api", "overview"]
 - `SignalVariant(target, signalName)`
 - `ObjectRef.toVariant()`
 - `toGodotVariant(value)`
-- 数组和字典会递归规范化；GDScript dispatcher 会递归编解码数组、字典和上述 builtin variant。
-- `RID` 在跨 VM 场景中作为 opaque 描述/内部 handle 往返，不从裸 id 伪造真实引擎 RID；`Callable` / `Signal` 可序列化表达 Godot 对象引用和成员名，JS 函数回调仍走 `papi.signal.connect`。
+- 数组和字典会递归规范化；typed binding 热路径优先使用 `JsBradgeTypedValue`，返回值边界仍可复用 Godot `Variant` 包装层。
+- `RID` 在跨 VM 场景中作为 opaque 描述/内部 handle 往返，不从裸 id 伪造真实引擎 RID；`Callable` / `Signal` 后续通过 typed callback 与 signal binding 产品化。
 
-## Bridge 命令
+## Typed bridge 命令
 
-- `api_call`：通用 Godot API 调用。
-- `api_batch`：批量 Godot API 调用。
-- 商业协议只接受 `papi.*` 操作，不再把旧 demo 业务命令作为兼容目标。
+- `typed.method.call`：小游戏 typed ABI 与原生 typed binding 的统一语义事件。
+- `typed.object.wrap`：包装 Godot 对象 handle。
+- `typed.signal.connect`：后续 signal typed callback 能力边界。
+- 商业协议只接受 typed ABI / typed binding 主路径；旧 demo 业务命令和字符串 PAPI op 不作为商业验收目标。
 
-## GDScript Dispatcher
+## 旧 GDScript reference
 
-- `BridgeRuntime.dispatch(command: Dictionary)`：命令入口。
-- `BridgeRuntime.dispatch_json(json_text: String)`：JSON 命令入口。
-- `BridgeRuntime._handle_api_call(payload: Dictionary)`：通用 API dispatcher。
-- 支持操作：`papi.node.get`、`papi.node.get_child`、`papi.node.get_parent`、`papi.node.get_tree`、`papi.class.create`、`papi.object.set`、`papi.object.get`、`papi.object.call`、`papi.object.release`、`papi.object.is_valid`、`papi.resource.load`、`papi.scene.instantiate`、`papi.scene.change_to_file`、`papi.scene.reload_current`、`papi.singleton.get`、`papi.signal.connect`、`papi.signal.disconnect`。
+- `BridgeRuntime.dispatch(command: Dictionary)`：历史 reference 命令入口。
+- `BridgeRuntime.dispatch_json(json_text: String)`：历史 reference JSON 命令入口。
+- `BridgeRuntime._handle_api_call(payload: Dictionary)`：历史通用 API dispatcher。
+- 旧 `papi.*` 操作仅用于 baseline、诊断和兼容回归；商业入口、发布包主路径和最终验收报告不得依赖它。
 
 ## 商业运行时与平台
 
-- `createJsBradgeRuntime(options)`：创建商业运行时，包含 host、`apiClient`、`papi`、generated API 和 platform。
+- `createJsBradgeRuntime(options)`：创建商业运行时，包含 `typed` API 和 platform。
 - `createMiniGamePlatform(wx)`：创建微信或内存平台适配。
 - `MemoryMiniGamePlatform` / `WeChatMiniGamePlatform`：生命周期、存储、触摸、音频、资源路径和能力检测。
 - `WeChatGodotWasmBridgeTransport.send(command)`：向 Godot dispatcher/module 发送桥接命令；返回 `BridgeResult` 或 `Promise<BridgeResult>`。
@@ -95,8 +93,8 @@ tags: ["project", "api", "overview"]
 ## 商业示例
 
 - `sample-game/commercial-mini-game.mjs`：用生成 API 创建 Label、Button、ColorRect，设置文本、颜色、位置、尺寸，连接 `pressed` 与 `gui_input` 信号，并覆盖资源、单例和场景实例化。
-- `tests/commercial-validation.mjs`：验证商业示例产生的 Godot API 操作能通过微信风格 transport 到达 dispatcher。
+- `tests/commercial-validation.mjs`：验证商业示例产生的 Godot API 操作能通过 typed facade 到达桥接层。
 - `tests/wechat-wasm-transport-regression.mjs`：验证 ready/pending replay、direct module、`ccall`、异步返回、timeout 和 Godot event 回灌。
 - `tests/export-interface-regression.mjs` / `tests/export-interface-types.ts`：验证每一个运行时导出接口和类型/interface 导出。
 - `tests/real-godot-api-generation.cjs`：复用或导出真实 Godot 4.6.2 API dump，在 `.generated-checks/` 中生成 full wrapper 并执行 strict 编译。
-- `godot-js-bridge-demo/tests/headless_bridge_validation.gd`：在真实 Godot headless 工程中验证 `BridgeRuntime` 的节点、对象、资源、场景、单例、信号、批量和释放操作。
+- `godot-js-bridge-demo/tests/headless_native_runtime_*_validation.gd`：在真实 Godot headless 工程中验证原生 runtime、typed lifecycle、稳定性和 soak。

@@ -1,0 +1,187 @@
+﻿# 高性能 Typed Runtime 商业验收文档
+
+本文档用于验收高性能分支的 typed binding / typed ABI 商业链路。当前验收范围仍排除 iOS/macOS；Apple JavaScriptCore 目标运行证据后续另行闭合。
+
+原生高性能热路径定义为：TS 业务代码 -> 内嵌 JS runtime native callback -> `JsBradgeTypedValue` 连续参数数组 -> `JsBradgeTypedBindingRegistry` -> Godot `MethodBind::ptrcall`。该路径不得把参数重新装箱为 `const Variant **args`、`std::vector<Variant> typed_values` 或通过 `JsBradgeTypedValueCodec::from_variant` 二次解码。
+
+当前返回值边界仍复用 Godot `Variant` 进入现有 JS 包装层；这是返回封送边界，不是参数热路径 fallback。后续若继续压榨性能，应把返回值也迁移到 typed return ABI，并新增独立 RED/GREEN 门禁。
+
+## 1. 自动门禁
+
+在仓库根目录执行：
+
+```powershell
+npm.cmd run test:high-performance-runtime-commercial
+npm.cmd run test:high-performance-runtime-commercial-docs
+```
+
+通过标准：
+
+- 所有 typed binding、typed ABI、性能报告和 no-PAPI 热路径门禁通过。
+- `native-typed-binding` 和 `web-wasm-typed-abi` 报告均生成并绑定当前 `sourceCommit`。
+- 商业入口和默认构建路径不包含 PAPI 热路径。
+- 原生 typed binding 参数 ABI 必须保持 `JsBradgeTypedValue` 连续数组，生成器、生成产物和 QuickJS/V8/JSC adapter 不得退回 `Variant**` 参数数组。
+
+拒收条件：
+
+- 任一门禁失败。
+- 性能报告把 fixture 样本描述为已超过 Puerts/GodotJS 的真实同机 benchmark。
+- 商业入口出现 `papi.object.call/get/set`、`jsbradge-papi-dispatch-v1` 或默认编译 `native_godot_papi_dispatcher.cpp`。
+- 原生 typed binding 参数路径重新出现 `const Variant **args`、`std::vector<Variant> typed_values` 或 generated thunk 中的 `from_variant` 解码。
+
+## 2. Windows V8 typed binding 验收
+
+运行 Windows V8 包或 V8 target evidence 采集命令。
+
+启动日志必须包含：
+
+```text
+runtimeBackend=v8
+dispatcherBackend=native-typed-binding
+typedBindingSmoke=passed
+```
+
+通过标准：
+
+- Windows 包可启动。
+- 篮球场景可渲染、可点击发球。
+- TS 业务脚本通过 typed binding 进入 Godot，不走 PAPI 字符串热路径。
+- V8 callback 直接把 JS 参数写入 `JsBradgeTypedValue` 数组；Vector3、字符串/NodePath 和 typed object handle 不能先装箱为 Godot `Variant`。
+
+## 3. Android V8 typed binding 验收
+
+安装 Android V8 APK，必须使用 `primaryAbi=x86_64` 的目标设备或模拟器作为当前验收目标。
+
+启动日志必须包含：
+
+```text
+runtimeBackend=v8
+dispatcherBackend=native-typed-binding
+typedBindingSmoke=passed
+```
+
+通过标准：
+
+- APK 可安装并启动。
+- 篮球场景可渲染、可触摸发球。
+- 证据中能确认 V8 runtime artifact 与 APK 内 runtime 匹配。
+- typed binding smoke 必须覆盖 `dispatcherContract=native-typed-binding`，并证明目标包使用 typed 参数 ABI。
+
+### 3.1 MuMu ADB 调试检查
+
+如果采集命令输出 `ADB 状态=offline`，先查看诊断文件：
+
+```powershell
+Get-Content .generated-checks/native-v8-target-evidence/input/_diagnostics/android-device-diagnostics.json
+```
+
+如果看到：
+
+```json
+{
+  "mumuDiagnostics": {
+    "adbDebugDisabled": true,
+    "configs": [
+      {
+        "adbDebugMode": "0",
+        "adbDebugEnabled": false
+      }
+    ]
+  }
+}
+```
+
+说明 MuMu 当前没有开启 ADB 调试。处理顺序：
+
+1. 在 MuMu 设置中开启 ADB 调试。
+2. 完全重启 MuMu 模拟器实例。
+3. 确认 `adb devices` 中目标状态为 `device`，不是 `offline`。
+4. 重新执行 Android V8 target evidence 采集命令。
+
+拒收条件：
+
+- `adb devices` 只有 `offline` 设备。
+- `mumuDiagnostics.adbDebugDisabled=true` 时仍把该设备当成 Android V8 目标证据。
+- 没有生成 `input/android.json` 却手动修改最终报告为闭合。
+
+## 4. 微信小游戏 typed ABI 验收
+
+打开微信开发者工具，导入：
+
+```text
+godot-js-bridge-demo/build/wechatgame
+```
+
+通过标准：
+
+- 篮球场景可渲染。
+- 点击可发球。
+- 启动日志包含 `dispatcherBackend=web-wasm-typed-abi` 和 `typed-abi-smoke-passed`。
+- 微信宿主 JSVM 只做平台适配和 typed ABI 编码，不承载篮球业务逻辑。
+
+## 5. 抖音小游戏 typed ABI 验收
+
+打开抖音开发者工具，导入：
+
+```text
+godot-js-bridge-demo/build/douyingame
+```
+
+通过标准：
+
+- 篮球场景可渲染。
+- 点击或触摸可发球。
+- 启动日志包含 `dispatcherBackend=web-wasm-typed-abi` 和 `typed-abi-smoke-passed`。
+- 抖音宿主 JSVM 只做平台适配和 typed ABI 编码，不承载篮球业务逻辑。
+
+## 6. PAPI 边界
+
+PAPI 不属于商业热路径。
+
+允许保留：
+
+- 历史基线测试。
+- 审计报告中用于对比迁移前状态的 PAPI baseline。
+- 非默认构建、非商业入口、非热路径的归档参考。
+
+不允许出现在商业验收路径：
+
+- `papi.object.call/get/set`
+- `jsbradge-papi-dispatch-v1`
+- 默认编译入口 `native_godot_papi_dispatcher.cpp`
+- 任何把 PAPI fallback 当成商业结果的逻辑
+
+## 7. 性能报告验收
+
+执行：
+
+```powershell
+npm.cmd run test:native-typed-binding-performance-report
+npm.cmd run test:minigame-typed-abi-performance-report
+```
+
+通过标准：
+
+- `native-typed-binding` 报告中 `typed.avgDispatchMs < baselinePapi.avgDispatchMs`。
+- `web-wasm-typed-abi` 报告中微信、抖音 `typed.avgDispatchMs < baselinePapi.avgDispatchMs`。
+- 报告包含 `GodotJS 对标 ratio` 和 `Puerts StaticWrapper 对标` 边界说明。
+- fixture 样本必须明确不能用于外部性能优越声明。
+- 原生报告应说明当前参数 ABI 已减少 Variant 装箱；同机 benchmark 之前只能声明本项目样本指标，不能声明超过 Puerts/GodotJS。
+
+## 8. 最终验收口径
+
+当前可验收结论只覆盖：
+
+- Godot 编辑器
+- 微信小游戏
+- 抖音小游戏
+- Windows
+- Android
+- V8 Windows/Android 目标证据
+- typed binding / typed ABI 高性能商业热路径
+
+当前不可声明：
+
+- iOS/macOS 已闭合。
+- JavaScriptCore 已完成目标机商业验收。
+- JsBradge 已经通过真实同机 benchmark 超过 Puerts 或 GodotJS。

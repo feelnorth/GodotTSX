@@ -13,21 +13,7 @@ assert.match(
   "adapter Puerts parity gate must include source-level guards against host-side business input bypass.",
 );
 
-function mustInclude(text) {
-  assert.ok(
-    audit.includes(text),
-    `adapter Puerts parity audit must include current commercial wording: ${text}`,
-  );
-}
-
-function mustNotInclude(text) {
-  assert.ok(
-    !audit.includes(text),
-    `adapter Puerts parity audit must not keep stale wording: ${text}`,
-  );
-}
-
-[
+for (const text of [
   "微信、抖音、Windows、Android 范围内已经形成可验证的 Puerts-style 商业基线",
   "商业路径禁止 `context.input`",
   "Godot Input facade",
@@ -43,18 +29,19 @@ function mustNotInclude(text) {
   "callIsPhysicalKeyPressed",
   "微信、抖音、Windows、Android 当前商业基线",
   "iOS/macOS",
-  "V8/JSC",
   "QuickJS-ng",
-  "Windows/Android V8 目标证据已闭合",
-  "V8 可作为当前范围商业可选后端复核",
+  "Windows V8 与 Android V8 目标证据已闭合",
+  "可以声明 V8 为当前范围商业可选后端聚合闭合",
   "JavaScriptCore 仍需 iOS/macOS 目标证据",
   "NativeJsRuntimeBackend",
   "JsBradgeScriptLanguage",
-  "web-wasm-cpp",
-  "native-cpp",
-].forEach(mustInclude);
+  "native-typed-binding",
+  "web-wasm-typed-abi",
+]) {
+  assert.ok(audit.includes(text), `adapter Puerts parity audit must include current commercial wording: ${text}`);
+}
 
-[
+for (const text of [
   "当前 JsBradge 不是严格 Puerts 对齐的商业级闭环",
   "InputApi 只含",
   "未对齐，不可接受",
@@ -65,9 +52,11 @@ function mustNotInclude(text) {
   "未重新编译 Godot 编辑器源码实现完整 ScriptLanguage",
   "插件 + GDExtension/runtime scaffold + 资源挂载链路",
   "直接调用 `GodotJsBehaviourHost.dispatchEvent({ type: \"wechat.touch_start\" })`",
-  ["V8 Windows/Android 目标证据", "当前未闭合"].join(""),
-  ["Android V8 目标证据", "当前未闭合"].join(""),
-  ["Windows V8 目标证据", "已单独闭合"].join(""),
-].forEach(mustNotInclude);
+  "Android V8 当前缺少标准 `input/android.json`",
+  "补齐前不能声明 V8 为当前范围商业可选后端聚合闭合",
+  "web-wasm-cpp",
+]) {
+  assert.ok(!audit.includes(text), `adapter Puerts parity audit must not keep stale wording: ${text}`);
+}
 
 console.log("Adapter Puerts parity audit regression passed.");

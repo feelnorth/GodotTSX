@@ -77,13 +77,13 @@ assert.deepEqual(
   ],
 );
 for (const signal of [
-  "papi.node.get",
-  "papiDispatchSmoke.dispatcherBackend=native-cpp",
-  "papiDispatchSmoke.result=ok",
+  "typedBindingSmoke.dispatcherContract=native-typed-binding",
+  "typedBindingSmoke.objectStore=ok",
+  "typedBindingSmoke.result=ok",
 ]) {
-  assert.ok(model.requiredSmokeSignals.includes(signal), `Apple 目标证据执行器必须声明 PAPI smoke 信号：${signal}`);
-  assert.match(markdown, new RegExp(escapeRegExp(signal)), `Apple 目标证据说明必须包含 PAPI smoke 信号：${signal}`);
-  assert.match(shell, new RegExp(escapeRegExp(signal)), `Apple 目标证据脚本必须包含 PAPI smoke 信号：${signal}`);
+  assert.ok(model.requiredSmokeSignals.includes(signal), `Apple 目标证据执行器必须声明 typed binding smoke 信号：${signal}`);
+  assert.match(markdown, new RegExp(escapeRegExp(signal)), `Apple 目标证据说明必须包含 typed binding smoke 信号：${signal}`);
+  assert.match(shell, new RegExp(escapeRegExp(signal)), `Apple 目标证据脚本必须包含 typed binding smoke 信号：${signal}`);
 }
 assert.deepEqual(
   model.forbiddenFallbackSignals,
@@ -198,11 +198,11 @@ for (const token of [
   "export JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR",
   "runtimeBackend=javascriptcore",
   "runtimeBackend=quickjs-ng",
-  "dispatcherBackend=native-cpp",
+  "dispatcherBackend=native-typed-binding",
   "BasketballController.onPointerPressed",
-  "papi.node.get",
-  "papiDispatchSmoke.dispatcherBackend=native-cpp",
-  "papiDispatchSmoke.result=ok",
+  "typedBindingSmoke.dispatcherContract=native-typed-binding",
+  "typedBindingSmoke.objectStore=ok",
+  "typedBindingSmoke.result=ok",
   "dispatcherBackend=gd-reference",
   "fallbackApplied=true",
   "headless/static-only evidence",

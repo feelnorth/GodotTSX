@@ -59,7 +59,7 @@ assert.match(headlessSource, /runtime_soak_memory_peak_regressed/);
 assert.match(headlessSource, /runtime_soak_validation_passed/);
 assert.match(headlessSource, /dispatcherBackend/);
 assert.match(headlessSource, /dispatcherBackend=%s/);
-assert.match(headlessSource, /dispatcher_backend\s*!=\s*"native-cpp"/);
+assert.match(headlessSource, /dispatcher_backend\s*!=\s*"native-typed-binding"/);
 assert.match(headlessSource, /stressItems/);
 assert.match(headlessSource, /get_runtime_stability_report/);
 

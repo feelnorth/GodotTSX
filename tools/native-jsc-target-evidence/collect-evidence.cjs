@@ -12,11 +12,11 @@ const {
   validateTsDispatchSmoke,
 } = require("../commercial-final-acceptance-report/ts-dispatch-smoke-contract.cjs");
 const {
-  EXPECTED_PAPI_DISPATCH_SMOKE_LOG_PREFIX,
-  parsePapiDispatchSmokeLine,
-  renderPapiDispatchSmokeRequirement,
-  validatePapiDispatchSmoke,
-} = require("../commercial-final-acceptance-report/papi-dispatch-smoke-contract.cjs");
+  EXPECTED_TYPED_BINDING_SMOKE_LOG_PREFIX,
+  parseTypedBindingSmokeLine,
+  renderTypedBindingSmokeRequirement,
+  validateTypedBindingSmoke,
+} = require("../commercial-final-acceptance-report/typed-binding-smoke-contract.cjs");
 const { createEvidenceSourceAudit } = require("../evidence-source-audit/source-audit.cjs");
 const { createPackagedExecutableEvidence } = require("../packaged-executable-evidence.cjs");
 
@@ -45,7 +45,7 @@ function main() {
     const logText = fs.readFileSync(startupLogPath, "utf8");
     const summaryLine = findStartupSummaryLine(logText);
     const tsDispatchSmoke = findTsDispatchSmoke(logText);
-    const papiDispatchSmoke = findPapiDispatchSmoke(logText);
+    const typedBindingSmoke = findTypedBindingSmoke(logText);
 
     const evidence = {
       schemaVersion: 1,
@@ -64,10 +64,10 @@ function main() {
           engine: "javascriptcore",
           runtimeKind: "embedded-js",
         },
-        dispatcherBackend: "native-cpp",
+        dispatcherBackend: "native-typed-binding",
       },
       tsDispatchSmoke,
-      papiDispatchSmoke,
+      typedBindingSmoke,
       logEvidence: {
         startupLogPath,
         summaryLine,
@@ -239,10 +239,10 @@ function findStartupSummaryLine(logText) {
       candidate.includes("[jsbradge-startup-summary]") &&
       candidate.includes("runtimeBackend=javascriptcore") &&
       candidate.includes("runtimeKind=embedded-js") &&
-      candidate.includes("dispatcherBackend=native-cpp")
+      candidate.includes("dispatcherBackend=native-typed-binding")
     );
   if (!line) {
-    throw new Error("启动日志缺少 runtimeBackend=javascriptcore、runtimeKind=embedded-js 与 dispatcherBackend=native-cpp 的启动摘要。");
+    throw new Error("启动日志缺少 runtimeBackend=javascriptcore、runtimeKind=embedded-js 与 dispatcherBackend=native-typed-binding 的启动摘要。");
   }
   return line;
 }
@@ -261,17 +261,17 @@ function findTsDispatchSmoke(logText) {
   }
 }
 
-function findPapiDispatchSmoke(logText) {
+function findTypedBindingSmoke(logText) {
   const line = logText
     .split(/\r?\n/)
-    .find(candidate => candidate.includes(EXPECTED_PAPI_DISPATCH_SMOKE_LOG_PREFIX));
+    .find(candidate => candidate.includes(EXPECTED_TYPED_BINDING_SMOKE_LOG_PREFIX));
   if (!line) {
-    throw new Error("启动日志缺少 PAPI dispatch smoke。");
+    throw new Error("启动日志缺少 typed binding smoke。");
   }
   try {
-    return validatePapiDispatchSmoke(parsePapiDispatchSmokeLine(line), "evidence");
+    return validateTypedBindingSmoke(parseTypedBindingSmokeLine(line), "evidence");
   } catch {
-    throw new Error(renderPapiDispatchSmokeRequirement());
+    throw new Error(renderTypedBindingSmokeRequirement());
   }
 }
 

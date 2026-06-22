@@ -9,15 +9,11 @@ import {
   Color,
   GodotApiClient,
   GodotApiError,
-  GodotBridgeHost,
-  CompressedTexture2DApi,
-  Node3DApi,
   Plane,
   Projection,
   Quaternion,
   RID,
   Rect2i,
-  RigidBody3DApi,
   SignalVariant,
   Transform2D,
   Transform3D,
@@ -28,9 +24,15 @@ import {
   Vector4,
   Vector4i,
   createGodotApiClient,
-  createGodotPapiRuntime,
   toGodotVariant,
-} from "../dist/js-core/index.js";
+} from "../dist/js-core/godot-api.js";
+import { GodotBridgeHost } from "../dist/js-core/bridge-host.js";
+import { createGodotPapiRuntime } from "../dist/js-core/godot-papi-runtime.js";
+import {
+  CompressedTexture2DApi,
+  Node3DApi,
+  RigidBody3DApi,
+} from "../dist/js-core/generated/godot.generated.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);

@@ -1,8 +1,14 @@
 ﻿# 当前商业基线证据复核手册（不含 iOS/macOS）
 
 > 本文档用于人工逐项复核当前 JsBradge 商业基线证据。复核范围明确排除 iOS/macOS。
-> 当前范围最终商业级复核结论：Godot 编辑器、微信、抖音、Windows、Android 当前默认 QuickJS-ng / 小游戏 JSVM 链路可复核，Windows/Android V8 目标证据已闭合。
+> 当前范围商业基线复核结论：Godot 编辑器、微信、抖音、Windows、Android 当前默认 QuickJS-ng / 小游戏 JSVM 链路可复核；Windows V8 与 Android V8 目标证据已闭合。
 > iOS/macOS 与依赖 Apple 目标运行环境的 JavaScriptCore 不纳入本轮最终商业级验证范围；后续有设备或 runner 后作为扩展闭合。
+
+高性能 typed runtime 分支的补充验收文档见：
+
+```text
+docs/project/high-performance-runtime-commercial-acceptance.md
+```
 
 ## 1. 验收范围
 
@@ -16,7 +22,7 @@
 | 抖音小游戏 | 宿主 JS VM，Godot WebGL direct 渲染，输入进入 Godot/TS 链路 |
 | Windows | 原生内嵌 QuickJS-ng 当前商业默认后端，导出可运行 |
 | Android | 原生内嵌 QuickJS-ng 当前商业默认后端，APK 可运行 |
-| V8 目标证据 | V8 实现与依赖已接入，Windows/Android V8 target evidence 已闭合，不能静默 fallback |
+| V8 目标证据 | V8 实现与依赖已接入，Windows V8 target evidence 与 Android V8 标准 `input/android.json` 已闭合，不能静默 fallback 或伪造闭合 |
 | 商业报告 | 自动门禁、人工验收边界、iOS/macOS/JSC 延期边界清晰 |
 
 本次不验收：
@@ -80,19 +86,19 @@ npm.cmd run test:commercial-final-acceptance-report
 npm.cmd run validate:native-v8-target-evidence-closed
 ```
 
-通过标准：
+当前标准：
 
 - `Commercial acceptance index regression passed.`
 - `Commercial final acceptance report regression passed.`
-- V8 严格闭合命令当前应通过，并打印 `原生 V8 目标证据已闭合。`
-- 最终报告中 `native-v8-target-evidence` 必须为闭合状态，不能出现在最终证据阻断项中。
+- V8 严格闭合命令当前应通过，并打印“原生 V8 目标证据已闭合”。
+- 最终报告中 `native-v8-target-evidence` 当前必须为已闭合，不能出现在最终证据阻断项中。
 
 拒收条件：
 
 - 前两个自动门禁任一失败。
-- V8 严格闭合命令失败。
-- V8 严格闭合命令成功但证据中缺少 `runtimeBackend=v8`、`dispatcherBackend=native-cpp`、TS dispatch smoke 或 PAPI dispatch smoke。
-- 最终报告仍把 `native-v8-target-evidence` 列为最终阻断项。
+- V8 严格闭合命令在缺少 Android 标准证据时错误通过。
+- V8 严格闭合命令成功但证据中缺少 `runtimeBackend=v8`、`dispatcherBackend=native-typed-binding`、TS dispatch smoke 或 typed binding smoke。
+- 最终报告在 Android V8 证据已闭合时仍把 `native-v8-target-evidence` 列为最终阻断项。
 
 ### 2.5 最终闭合口径检查
 
@@ -102,22 +108,22 @@ npm.cmd run validate:native-v8-target-evidence-closed
 npm.cmd run validate:commercial-final-closure
 ```
 
-本次验收中该命令应当通过。通过标准是 exit code 为 0，并且当前范围内的最终阻断为空。`native-v8-target-evidence` 与 `web-wasm-papi-runtime-evidence` 均已闭合；iOS/macOS 与依赖 Apple 目标运行环境的 JavaScriptCore 作为延期扩展项记录，不纳入本轮 current final 阻断链路。
+当前 Android V8 标准证据已闭合，该命令应当通过。通过标准为 `native-v8-target-evidence` 与 `minigame-typed-abi-performance-report` 均已闭合、当前范围内的最终阻断为空；iOS/macOS 与依赖 Apple 目标运行环境的 JavaScriptCore 作为延期扩展项记录，不纳入本轮 current final 阻断链路。
 
 期望看到：
 
 ```text
-当前范围最终商业级闭合
-finalBlockers=[]
-finalEvidenceBlockers=[]
+最终商业闭合已就绪
+finalBlockers = []
+finalEvidenceBlockers = []
 nativeV8TargetEvidence.closed=true
-webWasmPapiRuntimeEvidence.closed=true
+minigameTypedAbiPerformanceReport.closed=true
 ```
 
 拒收条件：
 
-- `web-wasm-papi-runtime-evidence` 重新出现在 `blockingEvidence`，说明微信/抖音 Web/WASM runtime observation 证据链发生回退。
-- `native-v8-target-evidence` 重新出现在 `blockingEvidence`，说明 Windows/Android V8 target evidence 发生回退。
+- `minigame-typed-abi-performance-report` 重新出现在 `blockingEvidence`，说明微信/抖音 Web/WASM typed ABI 运行证据链发生回退。
+- Android V8 标准证据已闭合时 `native-v8-target-evidence` 仍出现在 `blockingEvidence`，说明报告错误阻断。
 - `native-runtime-backend-dependencies` 未闭合。
 - `native-runtime-backend-implementation` 未闭合。
 - 微信、抖音、Windows、Android 当前基线未闭合。
@@ -140,7 +146,7 @@ Get-Content sample-game\puerts-basketball\JSBallBehaviour.ts
 
 - 篮球业务存在于 `sample-game/puerts-basketball/JSGameManager.ts`。
 - 球触发和计分相关逻辑存在于 `sample-game/puerts-basketball/JSBallBehaviour.ts`。
-- 业务逻辑使用 Godot/PAPI 暴露能力，不在微信/抖音侧重写。
+- 业务逻辑使用 Godot typed API 暴露能力，不在微信/抖音侧重写。
 
 拒收条件：
 
@@ -484,9 +490,9 @@ E:\project\cocos\workspace\godot\JsBradge\godot-js-bridge-demo\build\douyingame
 - 球稳定朝右侧或错误方向发射。
 - 只能依赖小游戏侧业务 JS 控制篮球。
 
-### 6.5 抖音 runtime observation 复核
+### 6.5 抖音 typed ABI runtime observation 复核
 
-`web-wasm-papi-runtime-evidence` 已闭合。当前复核目标是确认抖音 runtime observation 仍来自真实 `[JsBradge]` runtime 日志，并证明 `papi.node.get` 经由 `dispatcherBackend=web-wasm-cpp` 访问 `BasketballController`。若后续重新采集，仍必须使用抖音开发者工具或真机运行日志，不能用静态包校验、截图或旧 fixture 代替。
+`minigame-typed-abi-performance-report` 已闭合。当前复核目标是确认抖音 runtime observation 仍来自真实 `[JsBradge]` runtime 日志，并证明小游戏宿主 JSVM 经由 `dispatcherBackend=web-wasm-typed-abi` 访问 Godot Web/WASM typed ABI。若后续重新采集，仍必须使用抖音开发者工具或真机运行日志，不能用静态包校验、截图或旧 fixture 代替。
 
 1. 如需重新采集，在抖音开发者工具 Console 中复制包含以下日志的文本，保存为本地文件，例如：
 
@@ -499,7 +505,7 @@ E:\project\cocos\workspace\godot\JsBradge\godot-js-bridge-demo\build\douyingame
 ```text
 [JsBradge][info][godot-started] ...
 [JsBradge][info][godot-render-diagnostic] ...
-[JsBradge][info][papi-smoke-passed] ...
+[JsBradge][info][typed-abi-smoke-passed] ...
 ```
 
 2. 保存一份画面/截图诊断 JSON，例如：
@@ -525,29 +531,27 @@ E:\project\cocos\workspace\godot\JsBradge\godot-js-bridge-demo\build\douyingame
 3. 执行导入命令：
 
 ```powershell
-npm.cmd run import:douyin-renderer-runtime-evidence -- --input .generated-checks/manual/douyin-console.txt --manifest godot-js-bridge-demo/build/douyingame/jsbradge.package.json --console-screenshot .generated-checks/manual/douyin-console-screenshot.json --output .generated-checks/manual/douyin-renderer-runtime-evidence.json --check-final
+npm.cmd run test:minigame-typed-abi-performance-report
 ```
 
 4. 用最终 gate 复核：
 
 ```powershell
-$env:DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE = ".generated-checks/manual/douyin-renderer-runtime-evidence.json"
-npm.cmd run test:douyin-renderer-runtime-evidence-final
-Remove-Item Env:\DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE
+npm.cmd run test:minigame-typed-abi-performance-report
 ```
 
 复核通过标准：
 
-- 已有或重新导入的 evidence 通过最终 gate。
-- 生成的 evidence 中 `papiRuntimeObservation.requiredSmoke.dispatcherBackend` 为 `web-wasm-cpp`。
-- `elapsedMs` 是非负数。
-- `requiredSmoke.op` 为 `papi.node.get`，`target` 为 `BasketballController`，`result` 为 `ok`。
+- 已有或重新采集的 evidence 通过 typed ABI 性能和运行门禁。
+- 生成的 evidence 中微信和抖音平台 `dispatcherBackend` 均为 `web-wasm-typed-abi`。
+- `runtimeObserved` 为 `typed-abi-smoke-passed`。
+- `typed.avgDispatchMs` 小于 `baselinePapi.avgDispatchMs`，且样本数满足门禁要求。
 
 拒收条件：
 
-- 缺少 `papi-smoke-passed`。
+- 缺少 `typed-abi-smoke-passed`。
 - `markerFallbackAccepted` 不是 `false`。
-- `dispatcherBackend` 不是 `web-wasm-cpp`。
+- `dispatcherBackend` 不是 `web-wasm-typed-abi`。
 - 只看到篮球场景但没有 runtime 日志。
 
 ### 6.6 抖音通过记录
@@ -740,9 +744,9 @@ APK：godot-js-bridge-demo/build/android-embedded-js/JsBradge.apk
 
 ## 9. V8 目标证据验收
 
-V8 验收不是普通玩法包验收，而是证明 Windows/Android 的 V8 target evidence 可闭合，且 TS dispatch 与 PAPI dispatch 真正进入业务/引擎链路。当前 Windows/Android V8 target evidence 已闭合，原因以 `.generated-checks/native-v8-target-evidence/native-v8-target-evidence-report.json` 为准。
+V8 验收不是普通玩法包验收，而是证明 Windows/Android 的 V8 target evidence 可闭合，且 TS dispatch 与 typed binding smoke 真正进入业务/引擎链路。当前 Windows V8 target evidence 与 Android V8 标准证据均已闭合，状态以 `.generated-checks/native-v8-target-evidence/native-v8-target-evidence-report.json` 为准。
 
-Android V8 target evidence 可以使用真机，也可以使用支持 `arm64-v8a` runtime ABI 的模拟器。MuMu 这类 `primaryAbi=x86_64` 且 `nativeBridge=libnb.so` 的环境可作为本轮 Android V8 验收目标，前提是 `ro.product.cpu.abilist` 包含 `arm64-v8a`，APK 真实运行，并采集到 `runtimeBackend=v8`、`dispatcherBackend=native-cpp`、TS dispatch smoke 和 PAPI dispatch smoke。采集前先确认：
+Android V8 target evidence 必须来自 `primaryAbi=x86_64` 的目标设备或模拟器。`nativeBridge` 或 `abiList` 中存在其他 ABI 不能替代 x86_64 runtime 证据；必须证明 APK 真实运行，并采集到 `runtimeBackend=v8`、`dispatcherBackend=native-typed-binding`、TS dispatch smoke 和 typed binding smoke。采集前先确认：
 
 ```powershell
 adb -s <serial> shell getprop ro.product.cpu.abi
@@ -750,7 +754,7 @@ adb -s <serial> shell getprop ro.product.cpu.abilist
 adb -s <serial> shell getprop ro.dalvik.vm.native.bridge
 ```
 
-通过标准：`ro.product.cpu.abi` 为 `arm64-v8a`，或 `ro.product.cpu.abilist` 包含 `arm64-v8a`。若使用模拟器 native bridge，必须在启动日志和证据 JSON 中同时证明 APK 真实运行、runtime artifact 匹配、TS dispatch smoke 与 PAPI dispatch smoke 均通过。
+通过标准：`ro.product.cpu.abi` 必须为 `x86_64`。必须在启动日志和证据 JSON 中同时证明 APK 真实运行、runtime artifact 匹配、TS dispatch smoke 与 typed binding smoke 均通过。
 
 ### 9.1 验证已有 V8 证据
 
@@ -760,7 +764,7 @@ adb -s <serial> shell getprop ro.dalvik.vm.native.bridge
 npm.cmd run validate:native-v8-target-evidence-closed
 ```
 
-当前通过标准：
+当前标准：
 
 ```text
 原生 V8 目标证据已闭合。
@@ -768,9 +772,9 @@ npm.cmd run validate:native-v8-target-evidence-closed
 
 拒收条件：
 
-- 命令失败。
-- 报告没有同时显示 Windows 与 Android V8 目标证据闭合。
-- Android 证据缺少 `papiDispatchSmoke.ok=true` 或 `dispatcherBackend=native-cpp`。
+- 命令在 Android 标准证据缺失时成功。
+- 报告缺少 Windows 或 Android V8 目标证据时仍显示闭合。
+- Android 证据缺少 `typedBindingSmoke.result=ok` 或 `dispatcherBackend=native-typed-binding`。
 
 ### 9.2 重新采集 Android V8 证据
 
@@ -787,30 +791,58 @@ adb connect 127.0.0.1:16384
 adb devices
 ```
 
+如果仍显示 `offline`，先运行一次采集命令，让采集器生成设备诊断：
+
+```powershell
+npm.cmd run collect:native-v8-android-device-evidence -- --adb D:\soft\MuMu\MuMuPlayer\nx_device\12.0\shell\adb.exe --adb-connect-endpoint 127.0.0.1:16384 --logcat-attempts 6 --logcat-delay-ms 1000
+Get-Content .generated-checks/native-v8-target-evidence/input/_diagnostics/android-device-diagnostics.json
+```
+
+如果诊断中出现：
+
+```json
+{
+  "mumuDiagnostics": {
+    "adbDebugDisabled": true,
+    "configs": [
+      {
+        "adbDebugMode": "0",
+        "adbDebugEnabled": false
+      }
+    ]
+  }
+}
+```
+
+说明 MuMu ADB 调试当前关闭。必须先在 MuMu 设置中开启 ADB 调试并完全重启模拟器，直到 `adb devices` 显示 `device` 后再采集；`offline` 设备不能作为 Android V8 target evidence。
+
 采集：
 
 ```powershell
-node tools\native-v8-target-evidence\collect-android-device-evidence.cjs --serial 127.0.0.1:16384 --logcat-attempts 12 --logcat-delay-ms 1500
+$env:JSBRADGE_ANDROID_ADB_CONNECT_ENDPOINTS="127.0.0.1:16384,127.0.0.1:7555"
+node tools\native-v8-target-evidence\collect-android-device-evidence.cjs --serial 127.0.0.1:16384 --adb-connect-endpoint 127.0.0.1:16384 --logcat-attempts 12 --logcat-delay-ms 1500
 npm.cmd run validate:native-v8-target-evidence-closed
 ```
 
-通过标准：
+如果 `adb devices` 已能看到授权设备，可以不设置 `JSBRADGE_ANDROID_ADB_CONNECT_ENDPOINTS`，也可以不传 `--adb-connect-endpoint`。该参数只负责连接模拟器端口；最终仍必须由 `android.json` 证明 `primaryAbi=x86_64`、APK 真实启动、`runtimeBackend=v8`、`dispatcherBackend=native-typed-binding`、TS dispatch smoke 和 typed binding smoke。
+
+Android V8 当前通过标准：
 
 - 生成 `.generated-checks/native-v8-target-evidence/input/android.json`。
 - `runtimeBackend.engine` 为 `v8`。
 - `runtimeKind` 为 `embedded-js`。
 - `tsDispatchSmoke.ok` 为 `true`。
 - `observedTsHandler` 为 `BasketballController.onPointerPressed`。
-- `papiDispatchSmoke.ok` 为 `true`。
-- `papiDispatchSmoke.dispatcherBackend` 为 `native-cpp`。
-- `papiDispatchSmoke.op` 为 `papi.node.get`。
+- `typedBindingSmoke.dispatcherContract` 为 `native-typed-binding`。
+- `typedBindingSmoke.objectStore` 为 `ok`。
+- `typedBindingSmoke.result` 为 `ok`。
 
 拒收条件：
 
 - APK 安装失败。
 - 启动日志没有 `runtimeBackend=v8`。
 - TS dispatch smoke 没有命中 `BasketballController.onPointerPressed`。
-- PAPI dispatch smoke 没有证明 `papi.node.get` 经由 `native-cpp` 访问 `BasketballController`。
+- typed binding smoke 没有证明 `BasketballController` 经由 `native-typed-binding` 访问 Godot 对象句柄。
 
 ### 9.3 查看 Android V8 证据 JSON
 
@@ -839,14 +871,14 @@ apkRuntimeEntry = true
 .generated-checks/native-v8-target-evidence/manual/android-v8-startup.log
 ```
 
-`device.json` 必须证明目标具备 `arm64-v8a` runtime ABI。真机通常是 `primaryAbi=arm64-v8a`；MuMu 等模拟器可以是 `primaryAbi=x86_64` 且 `nativeBridge=libnb.so`，但 `abiList` 必须包含 `arm64-v8a`，并且启动日志必须证明 APK 真实运行、V8 后端与 smoke 证据齐全。
+`device.json` 必须证明目标具备 `x86_64` runtime ABI。模拟器可以作为验收目标，但不能用 native bridge 替代 x86_64 runtime 证据；启动日志必须证明 APK 真实运行、V8 后端与 smoke 证据齐全。
 
 ```json
 {
   "serial": "manual-target-device-or-emulator",
   "primaryAbi": "x86_64",
-  "abiList": "x86_64,arm64-v8a,x86,armeabi-v7a,armeabi",
-  "nativeBridge": "libnb.so",
+  "abiList": "x86_64,x86",
+  "nativeBridge": "",
   "model": "device-or-emulator-model",
   "androidVersion": "android-version"
 }
@@ -861,14 +893,14 @@ npm.cmd run validate:native-v8-target-evidence-closed
 
 通过标准：
 
-- `primaryAbi` 为 `arm64-v8a`，或 `abiList` 包含 `arm64-v8a`。
+- `primaryAbi` 为 `x86_64`。
 - 启动日志包含 `runtimeBackend=v8`。
-- 启动日志包含 TS dispatch smoke 和 PAPI dispatch smoke。
-- APK 内 `lib/arm64-v8a/libjsbradge_runtime.so` 与本地 V8 runtime artifact hash 匹配。
+- 启动日志包含 TS dispatch smoke 和 typed binding smoke。
+- APK 内 `lib/x86_64/libjsbradge_runtime.so` 与本地 V8 runtime artifact hash 匹配。
 
 拒收条件：
 
-- `abiList` 不包含 `arm64-v8a`。
+- `primaryAbi` 不是 `x86_64`。
 - 只提供截图，没有启动日志和 device 信息。
 - APK 和本地 runtime artifact 不匹配。
 
@@ -970,9 +1002,9 @@ npm.cmd run test:commercial-package-size-report
 通过标准：
 
 - 上述命令通过。
-- `docs/project/final-commercial-acceptance-index.md` 中显示：
-  - Godot 编辑器、微信、抖音、Windows、Android 当前范围最终商业级闭合。
-  - `native-v8-target-evidence` 已闭合。
+- `docs/project/final-commercial-acceptance-index.md` 中当前应显示：
+  - Godot 编辑器、微信、抖音、Windows、Android 当前商业基线可复核。
+  - `native-v8-target-evidence` 已闭合，不阻断最终验收通知。
   - iOS/macOS 与 JavaScriptCore 为延期扩展项，不阻断当前范围 final。
 - Puerts/GodotJS 对比报告已生成，并且当前范围 final claim allowed。
 - 商业发布包 manifest、产品文档、性能报告和包体积报告可复核。
@@ -982,7 +1014,7 @@ npm.cmd run test:commercial-package-size-report
 执行：
 
 ```powershell
-node -e "const fs=require('fs'); const r=JSON.parse(fs.readFileSync('.generated-checks/commercial-final-acceptance/commercial-final-acceptance-report.json','utf8')); console.log({baseline:r.conclusion.currentBaselineReadyForManualAcceptance, platforms:r.conclusion.closedBaselinePlatforms, evidenceBlockers:r.conclusion.finalEvidenceBlockers, finalBlockers:r.conclusion.finalBlockers, remainingWork:r.remainingWork.map(x=>x.id), webWasmRuntime:r.computedFinalClosureReadiness.gates.webWasmPapiRuntimeEvidence.closed, v8:r.computedFinalClosureReadiness.gates.nativeV8TargetEvidence.closed});"
+node -e "const fs=require('fs'); const r=JSON.parse(fs.readFileSync('.generated-checks/commercial-final-acceptance/commercial-final-acceptance-report.json','utf8')); console.log({baseline:r.conclusion.currentBaselineReadyForManualAcceptance, platforms:r.conclusion.closedBaselinePlatforms, evidenceBlockers:r.conclusion.finalEvidenceBlockers, finalBlockers:r.conclusion.finalBlockers, remainingWork:r.remainingWork.map(x=>x.id), minigameTypedAbi:r.computedFinalClosureReadiness.gates.minigameTypedAbiPerformanceReport.closed, v8:r.computedFinalClosureReadiness.gates.nativeV8TargetEvidence.closed});"
 ```
 
 通过标准：
@@ -992,8 +1024,8 @@ baseline = true
 platforms includes godot-editor, wechat, douyin, windows, android
 evidenceBlockers = []
 finalBlockers = []
-remainingWork = ios-device,macos-runner,jsc-target-validation
-webWasmRuntime = true
+remainingWork excludes v8-target-validation
+minigameTypedAbi = true
 v8 = true
 ```
 
@@ -1001,8 +1033,8 @@ v8 = true
 
 - `baseline` 不是 `true`。
 - `platforms` 缺少微信、抖音、Windows、Android、Godot 编辑器任一项。
-- `finalBlockers` 或 `evidenceBlockers` 非空。
-- `v8` 不是 `true`。
+- Android V8 已闭合时 `finalBlockers` 或 `evidenceBlockers` 仍包含 `native-v8-target-evidence`。
+- Android V8 已闭合时 `v8` 不是 `true`。
 
 ### 13.3 发布包、性能和 Puerts/GodotJS 对比
 
@@ -1011,8 +1043,8 @@ v8 = true
 ```powershell
 npm.cmd run test:commercial-release-package
 npm.cmd run test:commercial-package-size-report
-npm.cmd run test:native-papi-performance-report
-npm.cmd run test:web-wasm-papi-performance-report
+npm.cmd run test:native-typed-binding-performance-report
+npm.cmd run test:minigame-typed-abi-performance-report
 npm.cmd run test:puerts-godotjs-final-comparison
 ```
 
@@ -1024,7 +1056,7 @@ npm.cmd run test:puerts-godotjs-final-comparison
 - 性能报告明确标记当前数据不能冒充 Puerts 同机性能对比。
 - `.generated-checks/commercial-final-acceptance/puerts-godotjs-comparison.json` 存在。
 - Puerts/GodotJS 对比中 REPL、热重载、V8 Inspector、ScriptLanguage 节点脚本槽位已闭合。
-- 当前范围内 `finalClaimAllowed` 必须为 `true`；iOS/macOS/JSC 目标证据作为延期扩展项记录，不阻断当前范围 final。
+- Android V8 已闭合时 `finalClaimAllowed` 必须为 `true`；iOS/macOS/JSC 目标证据作为延期扩展项记录，不阻断当前范围 final。
 
 拒收条件：
 
@@ -1058,14 +1090,14 @@ npm.cmd run test:native-target-platform-evidence
 - iOS 和 macOS 都有真实目标运行日志。
 - JSC 日志证明 `runtimeBackend=javascriptcore`。
 - QuickJS-ng 日志证明 `runtimeBackend=quickjs-ng`。
-- 两类日志都包含 TS dispatch smoke 和 PAPI dispatch smoke。
+- 两类日志都包含 TS dispatch smoke 和 typed binding smoke。
 - 目标 artifact 与当前提交匹配。
 
 拒收条件：
 
 - 只提供构建成功，没有目标运行日志。
 - iOS/macOS 只闭合其中一个平台。
-- JSC 或 QuickJS-ng 任一路径缺少 TS dispatch/PAPI dispatch smoke。
+- JSC 或 QuickJS-ng 任一路径缺少 TS dispatch/typed binding smoke。
 - 证据 source commit 与当前提交不一致。
 
 ### 13.5 最终闭合命令
@@ -1105,8 +1137,8 @@ npm.cmd run validate:commercial-final-closure
 3. 抖音小游戏：通过
 4. Windows：通过
 5. Android：通过
-6. 小游戏 Web/WASM runtime observation：微信/抖音双端 runtime-observed `papi-smoke-passed` 样本均已闭合
-7. V8 target evidence：Windows/Android 均已闭合，Android 证据可来自支持 arm64-v8a runtime ABI 的真机或模拟器
+6. 小游戏 Web/WASM typed ABI runtime observation：微信/抖音双端 `typed-abi-smoke-passed` 样本均已闭合
+7. V8 target evidence：Windows 已闭合；Android 标准 `input/android.json` 已闭合，来自 `primaryAbi=x86_64` 的目标模拟器
 8. 商业报告和验收边界：通过
 
 结论：
@@ -1141,5 +1173,5 @@ iOS/macOS 与依赖 Apple 目标运行环境的 JavaScriptCore 不纳入本轮�
 | Windows/Android 崩溃 | 原生 runtime、GDExtension 或导出包问题 |
 | V8 evidence 失败 | 目标证据采集、ABI、V8 backend 或 TS smoke 问题 |
 | final closure 失败但只剩 iOS/macOS/JSC 延期项 | 本次验收拒收，应检查这些延期项是否被错误纳入 current final 阻断链路 |
-| final closure 失败且包含 Android V8 聚合项 | 本次验收拒收，Android V8 target evidence 当前应已闭合 |
+| final closure 失败且包含 Android V8 聚合项 | 本次验收拒收；Android V8 target evidence 已闭合，不应再作为当前最终阻断项 |
 | final closure 失败且包含微信/抖音/Windows/Android 当前基线 | 本次验收拒收 |

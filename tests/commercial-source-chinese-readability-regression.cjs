@@ -8,6 +8,15 @@ const { createVisibleMojibakePattern } = require("./helpers/chinese-readability.
 
 const root = path.resolve(__dirname, "..");
 const packageJson = readJson("package.json");
+const finalAcceptanceReport = readJson(".generated-checks/commercial-final-acceptance/commercial-final-acceptance-report.json");
+const finalEvidenceHandoff = readJson(".generated-checks/commercial-final-acceptance/final-evidence-handoff.json");
+const expectedFinalClosureText = `当前范围最终商业级闭合：${finalAcceptanceReport.conclusion.finalFullPlatformCommercialClosed ? "是" : "否"}`;
+const expectedFinalAcceptanceNoticeText = finalAcceptanceReport.conclusion.finalFullPlatformCommercialClosed
+    ? "当前范围可通知最终验收"
+    : "当前范围不得通知最终验收";
+const expectedHandoffNoticeText = finalEvidenceHandoff.canNotifyFinalAcceptance
+    ? "当前可以通知最终验收"
+    : "当前不能通知最终验收";
 
 assert.equal(
     packageJson.scripts["test:commercial-source-chinese-readability"],
@@ -106,6 +115,8 @@ const windowsDefaultReadableFiles = [
     "docs/project/commercial-final-evidence-package-checklist.md",
     "docs/project/commercial-final-evidence-runbook.md",
     "docs/superpowers/plans/2026-06-12-final-commercial-grade-closure.md",
+    "docs/superpowers/specs/2026-06-18-high-performance-runtime-design.md",
+    "docs/superpowers/plans/2026-06-18-high-performance-runtime.md",
     ".generated-checks/commercial-final-acceptance/commercial-final-acceptance-report.md",
     ".generated-checks/commercial-final-acceptance/commercial-final-blocker-diagnostics.md",
     ".generated-checks/commercial-final-acceptance/final-evidence-bootstrap.md",
@@ -187,6 +198,20 @@ assertFileContains("docs/project/final-commercial-goal.md", [
     "最终商业目标",
     "完整最终商业级",
 ]);
+assertFileContains("docs/superpowers/specs/2026-06-18-high-performance-runtime-design.md", [
+    "高性能运行时商业化设计规格",
+    "方案 C",
+    "native-typed-binding",
+    "web-wasm-typed-abi",
+    "PAPI 不属于商业热路径",
+]);
+assertFileContains("docs/superpowers/plans/2026-06-18-high-performance-runtime.md", [
+    "高性能 Typed Runtime 实现计划",
+    "生成器与 API 白名单",
+    "Native object/value handle 模型",
+    "小游戏 typed ABI",
+    "删除 PAPI 商业入口",
+]);
 assertFileContains("docs/project/commercial-acceptance-boundary.md", [
     "商业验收边界清单",
     "当前商业基线证据范围",
@@ -195,11 +220,11 @@ assertFileContains("docs/project/commercial-acceptance-boundary.md", [
 ]);
 assertFileContains("docs/project/tech-stack.md", [
     "JsBradge 技术栈",
-    "TS -> Native JS Runtime -> NativeGodotPapiDispatcher -> Godot",
-    "dispatcherBackend=native-cpp",
-    "dispatcherBackend=web-wasm-cpp",
+    "TS -> Native JS Runtime -> generated typed binding -> Godot MethodBind/ptrcall",
+    "dispatcherBackend=native-typed-binding",
+    "dispatcherBackend=web-wasm-typed-abi",
     "`gd-reference` 只用于语义对照、诊断和一致性回归",
-    "Android 可用真机或 `abiList` 包含 `arm64-v8a` 的模拟器验收",
+    "Windows V8 与 Android V8 标准目标证据已闭合",
     "iOS/macOS JavaScriptCore 目标证据",
 ]);
 assertFileDoesNotContain("docs/project/tech-stack.md", [
@@ -207,28 +232,28 @@ assertFileDoesNotContain("docs/project/tech-stack.md", [
     "GDScript：Godot 侧 `api_call` dispatcher",
 ]);
 assertFileContains("docs/project/architecture.md", [
-    "NativeGodotPapiDispatcher",
-    "dispatcherBackend=native-cpp",
-    "dispatcherBackend=web-wasm-cpp",
+    "native-typed-binding",
+    "dispatcherBackend=web-wasm-typed-abi",
+    "Typed Binding / Web WASM Typed ABI 层",
     "`gd-reference`",
 ]);
 assertFileContains("docs/project/current-commercial-puerts-audit-report.md", [
     "当前商业化 Puerts 对比审计报告",
-    "web-wasm-papi-runtime-evidence",
-    "dispatcherBackend=web-wasm-cpp",
-    "dispatcherBackend=native-cpp",
-    "当前范围最终商业级闭合",
-    "Windows/Android V8 目标证据已闭合",
+    "minigame-typed-abi-performance-report",
+    "dispatcherBackend=web-wasm-typed-abi",
+    "dispatcherBackend=native-typed-binding",
+    "当前范围最终商业级证据已闭合",
+    "Android V8 目标证据已闭合",
 ]);
 assertFileContains(".generated-checks/commercial-final-acceptance/commercial-final-acceptance-report.md", [
     "最终商业验收报告",
     "微信、抖音、Godot 编辑器、Windows、Android",
-    "当前范围最终商业级闭合：是",
-    "当前范围可通知最终验收",
+    expectedFinalClosureText,
+    expectedFinalAcceptanceNoticeText,
 ]);
 assertFileContains(".generated-checks/commercial-final-acceptance/final-evidence-handoff.md", [
     "最终商业证据交接包",
-    "当前可以通知最终验收",
+    expectedHandoffNoticeText,
     "人工/外部证据边界",
 ]);
 assertFileContains(".generated-checks/commercial-final-acceptance/apple-target-evidence-runner.md", [
@@ -247,13 +272,13 @@ assertFileContains(".generated-checks/commercial-final-acceptance/apple-target-e
 ]);
 assertFileContains(".generated-checks/commercial-final-acceptance/android-v8-target-evidence-runner.md", [
     "Android V8 目标证据执行器",
-    "ro.product.cpu.abi=arm64-v8a",
+    "ro.product.cpu.abi=x86_64",
     "ro.product.cpu.abilist",
 ]);
 assertFileContains(".generated-checks/commercial-final-acceptance/android-v8-target-evidence-runner.ps1", [
     "缺少必填环境变量",
     "Android V8 目标环境预检通过",
-    "具备 arm64-v8a runtime ABI",
+    "具备 x86_64 runtime ABI",
 ]);
 assertFileContains(".generated-checks/commercial-final-acceptance/android-v8-target-evidence-runner.env.example.ps1", [
     "Android V8 目标证据执行器环境变量模板",

@@ -1,13 +1,7 @@
-import { GodotBridgeHost } from "./bridge-host.js";
-import { createGodotApiClient } from "./godot-api.js";
 import { createMiniGamePlatform } from "./platform.js";
 import { GodotTypedApi } from "./godot-typed-api.js";
 export class JsBradgeRuntime {
     constructor(options) {
-        if (options.transport) {
-            this.host = new GodotBridgeHost(options.transport, options.hostOptions);
-            this.apiClient = createGodotApiClient(this.host);
-        }
         this.typed = new GodotTypedApi(options.typedBridge);
         this.platform = options.platform ?? createMiniGamePlatform(options.wx);
     }

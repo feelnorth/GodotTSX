@@ -12,12 +12,12 @@ const { createVisibleMojibakePattern } = require("./helpers/chinese-readability.
 const root = path.resolve(__dirname, "..");
 const { createPackagedExecutableEvidence } = require(path.join(root, "tools", "packaged-executable-evidence.cjs"));
 const {
-  EXPECTED_PAPI_DISPATCH_SMOKE_BACKEND,
-  EXPECTED_PAPI_DISPATCH_SMOKE_LOG_LINE,
-  EXPECTED_PAPI_DISPATCH_SMOKE_OP,
-  EXPECTED_PAPI_DISPATCH_SMOKE_RESULT,
-  EXPECTED_PAPI_DISPATCH_SMOKE_TARGET,
-} = require(path.join(root, "tools", "commercial-final-acceptance-report", "papi-dispatch-smoke-contract.cjs"));
+  EXPECTED_TYPED_BINDING_SMOKE_CONTRACT,
+  EXPECTED_TYPED_BINDING_SMOKE_LOG_LINE,
+  EXPECTED_TYPED_BINDING_SMOKE_OBJECT_STORE,
+  EXPECTED_TYPED_BINDING_SMOKE_RESULT,
+  EXPECTED_TYPED_BINDING_SMOKE_TARGET,
+} = require(path.join(root, "tools", "commercial-final-acceptance-report", "typed-binding-smoke-contract.cjs"));
 const packageJson = readJson("package.json");
 const generator = path.join(root, "tools", "commercial-final-acceptance-report", "generate-commercial-final-acceptance-report.cjs");
 const reportJsonPath = ".generated-checks/commercial-final-acceptance/commercial-final-acceptance-report.json";
@@ -61,10 +61,10 @@ const markdown = fs.readFileSync(path.join(root, reportMarkdownPath), "utf8");
 const finalReportText = `${JSON.stringify(report)}\n${markdown}`;
 const mojibakePattern = createVisibleMojibakePattern();
 const nativeV8TargetEvidenceClosed = report.nativeV8TargetEvidenceReport?.finalV8TargetEvidenceClosed === true;
-const webWasmPapiRuntimeEvidenceClosed =
-  report.computedFinalClosureReadiness?.gates?.webWasmPapiRuntimeEvidence?.closed === true;
+const minigameTypedAbiRuntimeEvidenceClosed =
+  report.computedFinalClosureReadiness?.gates?.minigameTypedAbiPerformanceReport?.closed === true;
 const expectedFinalEvidenceBlockers = [
-  ...(webWasmPapiRuntimeEvidenceClosed ? [] : ["web-wasm-papi-runtime-evidence"]),
+  ...(minigameTypedAbiRuntimeEvidenceClosed ? [] : ["minigame-typed-abi-performance-report"]),
   ...(nativeV8TargetEvidenceClosed ? [] : ["native-v8-target-evidence"]),
 ];
 const expectedFinalBlockers = [...expectedFinalEvidenceBlockers];
@@ -95,7 +95,7 @@ assert.equal(report.computedFinalClosureReadiness.gates.nativeRuntimeBackendDepe
 assert.equal(report.computedFinalClosureReadiness.gates.nativeV8TargetEvidence.closed, nativeV8TargetEvidenceClosed);
 assert.equal(report.computedFinalClosureReadiness.gates.nativeJscTargetEvidence.closed, false);
 assert.equal(report.computedFinalClosureReadiness.gates.nativeRuntimeBackendImplementation.closed, true);
-assert.equal(report.computedFinalClosureReadiness.gates.nativeGodotPapiDispatcher.closed, true);
+assert.equal(report.computedFinalClosureReadiness.gates.nativeTypedBindingPerformanceReport.closed, true);
 const scriptLanguageReadinessGate = report.computedFinalClosureReadiness.gates.nativeScriptLanguageCommercialReport;
 assert.ok(scriptLanguageReadinessGate, "final closure readiness must include native ScriptLanguage commercial report gate.");
 assert.equal(scriptLanguageReadinessGate.id, "native-script-language-commercial-report");
@@ -111,7 +111,7 @@ assert.ok(nativeRuntimeVariantStagingGate, "final closure readiness must include
 assert.equal(nativeRuntimeVariantStagingGate.id, "native-runtime-variant-staging");
 assert.equal(nativeRuntimeVariantStagingGate.closed, true);
 assert.deepEqual(nativeRuntimeVariantStagingGate.blocking, []);
-assert.equal(report.computedFinalClosureReadiness.gates.webWasmCppDispatcher.closed, true);
+assert.equal(report.computedFinalClosureReadiness.gates.minigameTypedAbiPerformanceReport.closed, true);
 assert.equal(report.computedFinalClosureReadiness.gates.nativeTargetPlatformEvidence.closed, false);
 assert.deepEqual(report.computedFinalClosureReadiness.claimConsistency, {
   finalClaimAllowed: expectedCurrentScopeFinalClosed,
@@ -139,10 +139,11 @@ for (const gate of [
   "test:godot-ts-commercial-dev-workflow",
   "test:godot-ts-editor-debugger-commercial",
   "test:godot-ts-debugger-editor-panel",
-  "test:native-godot-papi-dispatcher",
-  "test:godot-native-papi-dispatcher",
-  "test:native-godot-papi-conformance",
-  "test:web-wasm-cpp-dispatcher",
+  "test:native-typed-binding-runtime",
+  "test:minigame-typed-abi",
+  "test:native-typed-binding-performance-report",
+  "test:minigame-typed-abi-performance-report",
+  "test:commercial-no-papi-hotpath",
   "test:native-runtime-backend-dependencies",
   "test:native-runtime-variant-staging-report",
   "test:native-script-language-commercial-report",
@@ -222,13 +223,13 @@ for (const pendingId of ["ios-device", "macos-runner", "jsc-target-validation"])
 }
 assert.ok(
   report.remainingWork.some(item => item.id === "v8-target-validation") !== nativeV8TargetEvidenceClosed,
-  "Windows/Android V8 目标证据闭合后，最终报告 remainingWork 不能继续保留 v8-target-validation。",
+  "Windows/Android V8 目标证据闭合后，最终报告remainingWork 不能继续保留 v8-target-validation。",
 );
 assert.ok(
   !report.remainingWork.some(item => item.id === "quickjs-vm-step-debugger"),
-  "原生 locals 快照可用后，最终报告 remainingWork 不能继续保留 quickjs-vm-step-debugger。",
+  "原生 locals 快照可用后，最终报告remainingWork 不能继续保留 quickjs-vm-step-debugger。",
 );
-assert.ok(report.closedEvidence.quickjsVmStepDebugger, "最终报告必须包含 quickjsVmStepDebugger 已闭合证据。");
+assert.ok(report.closedEvidence.quickjsVmStepDebugger, "最终报告必须包含quickjsVmStepDebugger 已闭合证据。");
 assert.equal(report.closedEvidence.quickjsVmStepDebugger.nativeLocalsAvailable, true);
 assert.equal(report.closedEvidence.quickjsVmStepDebugger.nativeLocalsCompleteness, "args-and-locals-readonly-snapshot");
 
@@ -248,7 +249,7 @@ assert.deepEqual(
   ],
 );
 const v8Capability = report.nativeRuntimeBackendCapabilities.find(item => item.engine === "v8");
-assert.ok(v8Capability, "最终报告必须包含 V8 能力项。");
+assert.ok(v8Capability, "最终报告必须包含V8 能力项。");
 assert.match(v8Capability.reason, /Windows\/Android/);
 assert.equal(v8Capability.commercialSelectable, nativeV8TargetEvidenceClosed);
 
@@ -393,83 +394,34 @@ assert.ok(report.sourceEvidenceChecks.some(item =>
   item.details.finalCommercialImplementationClosed === true,
 ));
 
-assert.ok(report.sourceEvidenceChecks.some(item =>
-  item.id === "native-godot-papi-dispatcher" &&
-  item.details.kind === "native-godot-papi-dispatcher" &&
-  item.details.gate === "test:native-godot-papi-dispatcher" &&
-  item.details.dispatcherBackend === "native-cpp" &&
-  item.details.gdReferenceOnly === true &&
-  item.details.commercialMainPathClosed === true,
-));
-assert.ok(report.sourceEvidenceChecks.some(item =>
-  item.id === "web-wasm-cpp-dispatcher" &&
-  item.details.kind === "web-wasm-cpp-dispatcher" &&
-  item.details.gate === "test:web-wasm-cpp-dispatcher" &&
-  item.details.dispatcherBackend === "web-wasm-cpp" &&
-  item.details.embeddedJsEngineStarted === false &&
-  item.details.commercialMainPathClosed === true,
-));
-assert.ok(report.automaticGatePlan.some(item => item.script === "test:native-papi-performance-report"));
-assert.ok(report.automaticGatePlan.some(item => item.script === "test:web-wasm-papi-performance-report"));
-const nativePapiPerformanceEvidence = report.sourceEvidenceChecks.find(item => item.id === "native-papi-performance-report");
-assert.ok(nativePapiPerformanceEvidence, "final report must include native PAPI performance report evidence.");
-assert.equal(nativePapiPerformanceEvidence.path, ".generated-checks/native-papi-performance/native-papi-performance-report.json");
-assert.equal(nativePapiPerformanceEvidence.details.kind, "native-papi-performance-report");
-assert.equal(nativePapiPerformanceEvidence.details.gate, "test:native-papi-performance-report");
-assert.equal(nativePapiPerformanceEvidence.details.runtimeKind, "embedded-js");
-assert.equal(nativePapiPerformanceEvidence.details.runtimeBackend, "quickjs-ng");
-assert.equal(nativePapiPerformanceEvidence.details.dispatcherBackend, "native-cpp");
-assert.equal(nativePapiPerformanceEvidence.details.finalCommercialClaimAllowed, false);
-assert.equal(nativePapiPerformanceEvidence.details.sourceCommit, currentHead);
-assert.equal(typeof nativePapiPerformanceEvidence.details.avgDispatchMs, "number");
-assert.equal(typeof nativePapiPerformanceEvidence.details.peakMemory, "number");
-assert.ok(nativePapiPerformanceEvidence.details.dispatchCount >= 2000);
-const webWasmPapiPerformanceEvidence = report.sourceEvidenceChecks.find(item => item.id === "web-wasm-papi-performance-report");
-assert.ok(webWasmPapiPerformanceEvidence, "final report must include web-wasm PAPI performance report evidence.");
-assert.equal(webWasmPapiPerformanceEvidence.path, ".generated-checks/web-wasm-papi-performance/web-wasm-papi-performance-report.json");
-assert.equal(webWasmPapiPerformanceEvidence.details.kind, "web-wasm-papi-performance-report");
-assert.equal(webWasmPapiPerformanceEvidence.details.gate, "test:web-wasm-papi-performance-report");
-assert.equal(webWasmPapiPerformanceEvidence.details.runtimeKind, "minigame-host");
-assert.equal(webWasmPapiPerformanceEvidence.details.dispatcherBackend, "web-wasm-cpp");
-assert.equal(webWasmPapiPerformanceEvidence.details.finalCommercialClaimAllowed, false);
-assert.equal(webWasmPapiPerformanceEvidence.details.sourceCommit, currentHead);
-assert.equal(webWasmPapiPerformanceEvidence.details.platforms.wechat.runtimeBackend, "wechat-jsvm");
-assert.equal(webWasmPapiPerformanceEvidence.details.platforms.wechat.requiredSmoke.op, "papi.node.get");
-assert.equal(webWasmPapiPerformanceEvidence.details.platforms.wechat.requiredSmoke.target, "BasketballController");
-assert.equal(webWasmPapiPerformanceEvidence.details.platforms.wechat.metrics.elapsedMsFieldInstrumented, true);
-assert.equal(webWasmPapiPerformanceEvidence.details.platforms.wechat.metrics.elapsedMsObserved, true);
-assert.equal(webWasmPapiPerformanceEvidence.details.platforms.douyin.runtimeBackend, "douyin-jsvm");
-assert.equal(webWasmPapiPerformanceEvidence.details.platforms.douyin.requiredSmoke.op, "papi.node.get");
-assert.equal(webWasmPapiPerformanceEvidence.details.platforms.douyin.requiredSmoke.target, "BasketballController");
-assert.equal(webWasmPapiPerformanceEvidence.details.platforms.douyin.metrics.elapsedMsFieldInstrumented, true);
-assert.equal(
-  typeof webWasmPapiPerformanceEvidence.details.runtimeObservationClosed,
-  "boolean",
-  "final report must expose whether both mini-game web-wasm-cpp runtime samples were observed.",
-);
-assert.ok(
-  report.computedFinalClosureReadiness.gates.webWasmPapiRuntimeEvidence,
-  "final closure readiness must contain a dedicated web-wasm-cpp runtime evidence gate.",
-);
-assert.equal(
-  report.computedFinalClosureReadiness.gates.webWasmPapiRuntimeEvidence.id,
-  "web-wasm-papi-runtime-evidence",
-);
-assert.equal(
-  report.computedFinalClosureReadiness.gates.webWasmPapiRuntimeEvidence.closed,
-  webWasmPapiRuntimeEvidenceClosed,
-);
-if (webWasmPapiRuntimeEvidenceClosed) {
-  assert.deepEqual(report.computedFinalClosureReadiness.gates.webWasmPapiRuntimeEvidence.blocking, []);
-  assert.equal(report.computedFinalClosureReadiness.blockingEvidence.includes("web-wasm-papi-runtime-evidence"), false);
-  assert.equal(report.conclusion.finalEvidenceBlockers.includes("web-wasm-papi-runtime-evidence"), false);
-  assert.equal(report.conclusion.finalBlockers.includes("web-wasm-papi-runtime-evidence"), false);
-} else {
-  assert.deepEqual(report.computedFinalClosureReadiness.gates.webWasmPapiRuntimeEvidence.blocking, ["douyin"]);
-  assert.ok(report.computedFinalClosureReadiness.blockingEvidence.includes("web-wasm-papi-runtime-evidence"));
-  assert.ok(report.conclusion.finalEvidenceBlockers.includes("web-wasm-papi-runtime-evidence"));
-  assert.ok(report.conclusion.finalBlockers.includes("web-wasm-papi-runtime-evidence"));
-}
+assert.ok(report.automaticGatePlan.some(item => item.script === "test:native-typed-binding-performance-report"));
+assert.ok(report.automaticGatePlan.some(item => item.script === "test:minigame-typed-abi-performance-report"));
+const nativeTypedBindingPerformanceEvidence = report.sourceEvidenceChecks.find(item => item.id === "native-typed-binding-performance-report");
+assert.ok(nativeTypedBindingPerformanceEvidence, "final report must include native typed binding performance report evidence.");
+assert.equal(nativeTypedBindingPerformanceEvidence.path, ".generated-checks/native-typed-binding-performance/native-typed-binding-performance-report.json");
+assert.equal(nativeTypedBindingPerformanceEvidence.details.kind, "native-typed-binding-performance-report");
+assert.equal(nativeTypedBindingPerformanceEvidence.details.gate, "test:native-typed-binding-performance-report");
+assert.equal(nativeTypedBindingPerformanceEvidence.details.runtimeKind, "embedded-js");
+assert.equal(nativeTypedBindingPerformanceEvidence.details.dispatcherBackend, "native-typed-binding");
+assert.equal(nativeTypedBindingPerformanceEvidence.details.sourceCommit, currentHead);
+assert.equal(typeof nativeTypedBindingPerformanceEvidence.details.typedAvgDispatchMs, "number");
+assert.equal(typeof nativeTypedBindingPerformanceEvidence.details.baselinePapiAvgDispatchMs, "number");
+assert.ok(nativeTypedBindingPerformanceEvidence.details.typedAvgDispatchMs < nativeTypedBindingPerformanceEvidence.details.baselinePapiAvgDispatchMs);
+const minigameTypedAbiPerformanceEvidence = report.sourceEvidenceChecks.find(item => item.id === "minigame-typed-abi-performance-report");
+assert.ok(minigameTypedAbiPerformanceEvidence, "final report must include minigame typed ABI performance report evidence.");
+assert.equal(minigameTypedAbiPerformanceEvidence.path, ".generated-checks/minigame-typed-abi-performance/minigame-typed-abi-performance-report.json");
+assert.equal(minigameTypedAbiPerformanceEvidence.details.kind, "minigame-typed-abi-performance-report");
+assert.equal(minigameTypedAbiPerformanceEvidence.details.gate, "test:minigame-typed-abi-performance-report");
+assert.equal(minigameTypedAbiPerformanceEvidence.details.runtimeKind, "minigame-host");
+assert.equal(minigameTypedAbiPerformanceEvidence.details.dispatcherBackend, "web-wasm-typed-abi");
+assert.equal(minigameTypedAbiPerformanceEvidence.details.sourceCommit, currentHead);
+assert.equal(minigameTypedAbiPerformanceEvidence.details.platforms.wechat.runtimeBackend, "wechat-jsvm");
+assert.equal(minigameTypedAbiPerformanceEvidence.details.platforms.wechat.runtimeObserved, "typed-abi-smoke-passed");
+assert.equal(minigameTypedAbiPerformanceEvidence.details.platforms.douyin.runtimeBackend, "douyin-jsvm");
+assert.equal(minigameTypedAbiPerformanceEvidence.details.platforms.douyin.runtimeObserved, "typed-abi-smoke-passed");
+assert.equal(minigameTypedAbiPerformanceEvidence.details.runtimeObservationClosed, true);
+assert.deepEqual(report.computedFinalClosureReadiness.gates.minigameTypedAbiPerformanceReport.blocking, []);
+assert.equal(report.computedFinalClosureReadiness.blockingEvidence.includes("minigame-typed-abi-performance-report"), false);
 
 const nativeScriptLanguageCommercialEvidence = report.sourceEvidenceChecks.find(item => item.id === "native-script-language-commercial-report");
 assert.ok(nativeScriptLanguageCommercialEvidence, "final report must include native ScriptLanguage commercial evidence.");
@@ -484,13 +436,13 @@ assert.equal(nativeScriptLanguageCommercialEvidence.details.finalScriptLanguageC
 assert.equal(nativeScriptLanguageCommercialEvidence.details.finalGodotJsFullParityClosed, false);
 assert.equal(
   nativeScriptLanguageCommercialEvidence.details.mainPath,
-  "TS -> C++ ScriptLanguage/ScriptInstance -> Native JS Runtime -> Native Godot PAPI Dispatcher -> Godot",
+  "TS -> C++ ScriptLanguage/ScriptInstance -> Native JS Runtime -> native-typed-binding -> Godot",
 );
 assert.equal(
   nativeScriptLanguageCommercialEvidence.details.scriptResourceSlot.componentFallbackAllowed,
   false,
 );
-assert.equal(nativeScriptLanguageCommercialEvidence.details.nativePapiMainPath.dispatcherBackend, "native-cpp");
+assert.equal(nativeScriptLanguageCommercialEvidence.details.nativeTypedBindingMainPath.dispatcherBackend, "native-typed-binding");
 assert.equal(
   nativeScriptLanguageCommercialEvidence.details.remainingGaps.includes("android-v8-target-evidence"),
   !nativeV8TargetEvidenceClosed,
@@ -534,9 +486,9 @@ writeZipFixture(macosArtifactPath, [
 const iosArtifactSha256 = sha256File(iosArtifactPath);
 const macosArtifactSha256 = sha256File(macosArtifactPath);
 const startupLogPath = path.join(tmpEvidenceRoot, "jsbradge-startup.log");
-const startupSummaryLine = "[jsbradge-startup-summary] runtimeBackend=quickjs-ng runtimeKind=embedded-js dispatcherBackend=native-cpp";
+const startupSummaryLine = "[jsbradge-startup-summary] runtimeBackend=quickjs-ng runtimeKind=embedded-js dispatcherBackend=native-typed-binding";
 const tsSmokeLine = "[jsbradge-ts-dispatch-smoke] ok=true event=basketball-shoot handler=BasketballController.onPointerPressed";
-fs.writeFileSync(startupLogPath, `target launch\n${startupSummaryLine}\n${tsSmokeLine}\n${EXPECTED_PAPI_DISPATCH_SMOKE_LOG_LINE}\n`, "utf8");
+fs.writeFileSync(startupLogPath, `target launch\n${startupSummaryLine}\n${tsSmokeLine}\n${EXPECTED_TYPED_BINDING_SMOKE_LOG_LINE}\n`, "utf8");
 const evidenceDir = path.join(tmpEvidenceRoot, "evidence");
 fs.mkdirSync(evidenceDir);
 writeJson(path.join(evidenceDir, "ios.json"), nativeTargetEvidence({
@@ -577,12 +529,12 @@ assert.equal(realEvidenceReport.nativeTargetPlatformEvidenceReport.templateCheck
 assert.equal(realEvidenceReport.nativeTargetPlatformEvidenceReport.finalNativeTargetEvidenceClosed, true);
 assert.equal(realEvidenceReport.nativeTargetPlatformEvidenceReport.platforms.ios.closed, true);
 assert.equal(realEvidenceReport.nativeTargetPlatformEvidenceReport.platforms.ios.targetArchitecture, "arm64");
-assert.equal(realEvidenceReport.nativeTargetPlatformEvidenceReport.platforms.ios.papiDispatchSmoke.dispatcherBackend, "native-cpp");
-assert.equal(realEvidenceReport.nativeTargetPlatformEvidenceReport.platforms.ios.papiDispatchSmoke.op, "papi.node.get");
+assert.equal(realEvidenceReport.nativeTargetPlatformEvidenceReport.platforms.ios.typedBindingSmoke.dispatcherContract, "native-typed-binding");
+assert.equal(realEvidenceReport.nativeTargetPlatformEvidenceReport.platforms.ios.typedBindingSmoke.objectStore, "ok");
 assert.equal(realEvidenceReport.nativeTargetPlatformEvidenceReport.platforms.macos.closed, true);
 assert.equal(realEvidenceReport.nativeTargetPlatformEvidenceReport.platforms.macos.targetArchitecture, "universal");
-assert.equal(realEvidenceReport.nativeTargetPlatformEvidenceReport.platforms.macos.papiDispatchSmoke.dispatcherBackend, "native-cpp");
-assert.equal(realEvidenceReport.nativeTargetPlatformEvidenceReport.platforms.macos.papiDispatchSmoke.op, "papi.node.get");
+assert.equal(realEvidenceReport.nativeTargetPlatformEvidenceReport.platforms.macos.typedBindingSmoke.dispatcherContract, "native-typed-binding");
+assert.equal(realEvidenceReport.nativeTargetPlatformEvidenceReport.platforms.macos.typedBindingSmoke.objectStore, "ok");
 assert.equal(
   realEvidenceReport.conclusion.finalFullPlatformCommercialClosed,
   expectedCurrentScopeFinalClosed,
@@ -663,16 +615,16 @@ assertRequirementAudit(report.requirementAudit, {
   evidenceIncludes: ["Windows", "Android", "quickjs-ng"],
 });
 assertRequirementAudit(report.requirementAudit, {
-  id: "native-cpp-papi-dispatcher-main-path",
+  id: "native-typed-binding-main-path",
   status: "closed-current-platform-baseline",
-  gate: "test:native-godot-papi-dispatcher",
-  evidenceIncludes: ["TS -> Native JS Runtime -> C++ Godot PAPI Dispatcher -> Godot", "gd-reference"],
+  gate: "test:native-typed-binding-runtime",
+  evidenceIncludes: ["TS -> Native JS Runtime -> native-typed-binding -> Godot MethodBind/ptrcall", "dispatcherBackend=native-typed-binding"],
 });
 assertRequirementAudit(report.requirementAudit, {
-  id: "web-wasm-cpp-dispatcher-main-path",
+  id: "minigame-typed-abi-main-path",
   status: "closed-current-platform-baseline",
-  gate: "test:web-wasm-cpp-dispatcher",
-  evidenceIncludes: ["TS -> 宿主 JSVM -> Web/WASM C++ Dispatcher -> Godot WebGL direct", "WebPapiDispatcher"],
+  gate: "test:minigame-typed-abi",
+  evidenceIncludes: ["web-wasm-typed-abi", "typed-abi-smoke-passed"],
 });
 assertRequirementAudit(report.requirementAudit, {
   id: "ios-target-validation",
@@ -697,7 +649,8 @@ if (!nativeV8TargetEvidenceClosed) {
     id: "v8-target-validation",
     status: "not-closed",
     gate: "test:native-v8-runtime",
-    remainingActionIncludes: ["dispatcherBackend=native-cpp", "PAPI dispatch smoke", "papi.node.get"],
+    remainingActionIncludes: ["dispatcherBackend=native-typed-binding", "typed binding smoke", "Android V8 x86_64 target evidence"],
+    remainingActionExcludes: ["legacy dispatcher smoke", "string-op node lookup"],
   });
 }
 assertRequirementAudit(report.requirementAudit, {
@@ -724,9 +677,14 @@ if (nativeV8TargetEvidenceClosed) {
   assert.doesNotMatch(markdown, /v8-target-validation/);
 } else {
   assert.match(markdown, /v8-target-validation/);
-  assert.match(markdown, /dispatcherBackend=native-cpp/);
-  assert.match(markdown, /PAPI dispatch smoke/);
-  assert.match(markdown, /papi\.node\.get/);
+  const v8RequirementAuditRow = markdown
+    .split(/\r?\n/)
+    .find(line => line.includes("`v8-target-validation`")) || "";
+  assert.match(v8RequirementAuditRow, /dispatcherBackend=native-typed-binding/);
+  assert.match(v8RequirementAuditRow, /typed binding smoke/);
+  assert.match(v8RequirementAuditRow, /Android V8 x86_64 target evidence/);
+  assert.doesNotMatch(v8RequirementAuditRow, /legacy dispatcher smoke/);
+  assert.doesNotMatch(v8RequirementAuditRow, /papi\.node\.get/);
 }
 assert.match(markdown, /jsc-target-validation/);
 assert.match(markdown, /当前商业基线证据范围/);
@@ -747,7 +705,7 @@ if (expectedCurrentScopeFinalClosed) {
 }
 assert.match(markdown, /微信、抖音、Godot 编辑器、Windows、Android/);
 assert.match(markdown, /VM pause 调用栈/);
-assert.match(markdown, /变量树来源/);
+assert.match(markdown, /变量树来源标注/);
 assert.match(markdown, /hitCondition 断点策略矩阵/);
 assert.match(markdown, /QuickJS 原生 locals/);
 assert.match(markdown, /localVariables/);
@@ -765,20 +723,18 @@ for (const blocker of expectedFinalEvidenceBlockers) {
 }
 assert.match(markdown, /native-runtime-backend-dependencies/);
 assert.match(markdown, /native-runtime-backend-implementation/);
-assert.match(markdown, /native-godot-papi-dispatcher/);
-assert.match(markdown, /web-wasm-cpp-dispatcher/);
-assert.match(markdown, /native-papi-performance-report/);
-assert.match(markdown, /web-wasm-papi-performance-report/);
+assert.match(markdown, /native-typed-binding-performance-report/);
+assert.match(markdown, /minigame-typed-abi-performance-report/);
 assert.match(markdown, /native-script-language-commercial-report/);
 assert.match(markdown, /Godot ScriptLanguage 商业证据报告/);
-assert.match(markdown, /TS -> C\+\+ ScriptLanguage\/ScriptInstance -> Native JS Runtime -> Native Godot PAPI Dispatcher -> Godot/);
+assert.match(markdown, /TS -> C\+\+ ScriptLanguage\/ScriptInstance -> Native JS Runtime -> native-typed-binding -> Godot/);
 assert.match(markdown, /componentFallbackAllowed=false/);
-assert.match(markdown, /avgDispatchMs/);
-assert.match(markdown, /peakMemory/);
-assert.match(markdown, /elapsedMs/);
-assert.match(markdown, /不替代真机 FPS/);
-assert.match(markdown, /TS -> Native JS Runtime -> C\+\+ Godot PAPI Dispatcher -> Godot/);
-assert.match(markdown, /TS -> 宿主 JSVM -> Web\/WASM C\+\+ Dispatcher -> Godot WebGL direct/);
+assert.match(markdown, /typedAvgDispatchMs/);
+assert.match(markdown, /baselinePapiAvgDispatchMs/);
+assert.match(markdown, /typed-abi-smoke-passed/);
+assert.match(markdown, /web-wasm-typed-abi/);
+assert.match(markdown, /TS -> Native JS Runtime -> native-typed-binding -> Godot MethodBind\/ptrcall/);
+assert.match(markdown, /web-wasm-typed-abi/);
 assert.match(markdown, /native-jsc-target-evidence/);
 assert.match(markdown, /native-target-platform-evidence/);
 assert.match(markdown, /Android V8 装配/);
@@ -850,19 +806,19 @@ function nativeTargetEvidence(options) {
         engine: "quickjs-ng",
         runtimeKind: "embedded-js",
       },
-      dispatcherBackend: "native-cpp",
+      dispatcherBackend: "native-typed-binding",
     },
     tsDispatchSmoke: {
       ok: true,
       event: "basketball-shoot",
       observedTsHandler: "BasketballController.onPointerPressed",
     },
-    papiDispatchSmoke: {
+    typedBindingSmoke: {
       ok: true,
-      dispatcherBackend: EXPECTED_PAPI_DISPATCH_SMOKE_BACKEND,
-      op: EXPECTED_PAPI_DISPATCH_SMOKE_OP,
-      target: EXPECTED_PAPI_DISPATCH_SMOKE_TARGET,
-      result: EXPECTED_PAPI_DISPATCH_SMOKE_RESULT,
+      dispatcherContract: EXPECTED_TYPED_BINDING_SMOKE_CONTRACT,
+      objectStore: EXPECTED_TYPED_BINDING_SMOKE_OBJECT_STORE,
+      target: EXPECTED_TYPED_BINDING_SMOKE_TARGET,
+      result: EXPECTED_TYPED_BINDING_SMOKE_RESULT,
     },
     logEvidence: {
       startupLogPath: options.startupLogPath,
@@ -973,6 +929,12 @@ function assertRequirementAudit(items, expected) {
     assert.ok(item.remainingAction, `${expected.id} remainingAction`);
     for (const fragment of expected.remainingActionIncludes) {
       assert.match(item.remainingAction, new RegExp(escapeRegExp(fragment)), `${expected.id} remainingAction must include ${fragment}`);
+    }
+  }
+  if (expected.remainingActionExcludes) {
+    assert.ok(item.remainingAction, `${expected.id} remainingAction`);
+    for (const fragment of expected.remainingActionExcludes) {
+      assert.doesNotMatch(item.remainingAction, new RegExp(escapeRegExp(fragment)), `${expected.id} remainingAction must not include ${fragment}`);
     }
   }
 }

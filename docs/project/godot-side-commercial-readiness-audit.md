@@ -15,7 +15,7 @@
 - `@jsbradge exports` 已映射到 Godot Inspector property list，并支持实例 get/set。
 - runtime snapshot 已包含 backend selector、diagnostics、console、debug protocol、health 和 dispatch 统计。
 - 微信/抖音小游戏包 manifest 已有统一 `commercialManifest` 机器证据。
-- V8 和 JavaScriptCore 已具备真实 NativeJsRuntimeBackend 适配类、selector 接入、no-fallback 选择契约和实现门禁；Windows/Android V8 目标证据已闭合，V8 可作为当前范围商业可选后端复核；JavaScriptCore 仍需 iOS/macOS 目标运行证据。
+- V8 和 JavaScriptCore 已具备真实 NativeJsRuntimeBackend 适配类、selector 接入、no-fallback 选择契约和实现门禁；Windows V8 与 Android V8 目标证据已闭合，可以声明 V8 为当前范围商业可选后端聚合闭合；JavaScriptCore 仍需 iOS/macOS 目标运行证据。
 
 当前不能声明：
 
@@ -130,7 +130,7 @@
 - selector 记录 `requestedEngine`、`availableEngines`、`selectionStatus`、`fallbackApplied`。
 - 请求缺少依赖或目标证据的后端不会静默 fallback 到 QuickJS-ng。
 
-状态：QuickJS-ng 是当前 Windows/Android/编辑器已验收的默认原生商业后端；V8 实现与依赖已接入，Windows/Android V8 目标证据已闭合，可作为当前范围商业可选后端复核；JavaScriptCore 的适配实现已接入，但商业可选闭合仍必须补齐 JavaScriptCore iOS/macOS 目标运行证据。
+状态：QuickJS-ng 是当前 Windows/Android/编辑器已验收的默认原生商业后端；V8 实现与依赖已接入，Windows V8 与 Android V8 目标证据已闭合，可以作为当前范围商业可选后端聚合闭合；JavaScriptCore 的适配实现已接入，但商业可选闭合仍必须补齐 JavaScriptCore iOS/macOS 目标运行证据。
 
 ## 3. 原生导出状态
 
@@ -192,8 +192,8 @@ npm run test:godot-macos-embedded-export
 
 1. iOS 目标设备验收。
 2. macOS 目标机导出和启动验收。
-3. Android V8 目标构建、启动日志、`dispatcherBackend=native-cpp`、TS dispatch smoke、PAPI dispatch smoke 与当前 APK/runtime artifact 匹配证据。
-4. JavaScriptCore iOS/macOS 目标构建、启动日志、`dispatcherBackend=native-cpp`、TS dispatch smoke 和 PAPI dispatch smoke 证据。
+3. Android V8 x86_64 目标构建、启动日志、`dispatcherBackend=native-typed-binding`、TS dispatch smoke、typed binding smoke 与当前 APK/runtime artifact 匹配证据。
+4. JavaScriptCore iOS/macOS 目标构建、启动日志、`dispatcherBackend=native-typed-binding`、TS dispatch smoke 和 typed binding smoke 证据。
 5. V8 inspector 级协议能力和全后端调试一致性。
 6. 更大规模真实商业项目的长时间 soak、设备侧内存曲线采样和线上性能阈值校准。
 
@@ -201,4 +201,6 @@ npm run test:godot-macos-embedded-export
 
 当前只能通知用户复核的范围是：微信、抖音、Godot 编辑器、Windows、Android 当前商业基线证据。
 
-当前不能通知用户“完整最终商业级全平台闭合”。最终闭合仍需要 Android V8 目标证据、iOS/macOS 真实平台证据，并按目标要求补齐 `dispatcherBackend=native-cpp`、TS dispatch smoke 和 PAPI dispatch smoke 目标运行证据。
+当前可以通知用户“当前范围最终商业级闭合”。Android V8 x86_64 目标证据已闭合，并已按目标要求补齐 `dispatcherBackend=native-typed-binding`、TS dispatch smoke 和 typed binding smoke；iOS/macOS 与 JavaScriptCore 仍作为后续扩展范围，不纳入本轮最终商业级验证范围。
+
+iOS/macOS 真实平台证据仍按对应证据合同补齐 TS dispatch smoke 和 typed binding smoke。

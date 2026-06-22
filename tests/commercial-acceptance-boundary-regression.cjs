@@ -34,10 +34,10 @@ const boundaryJsonText = fs.readFileSync(path.join(root, jsonPath), "utf8");
 const markdown = fs.readFileSync(path.join(root, markdownPath), "utf8");
 const v8TargetEvidenceReport = readJson(".generated-checks/native-v8-target-evidence/native-v8-target-evidence-report.json");
 const finalAcceptanceReport = readJson(".generated-checks/commercial-final-acceptance/commercial-final-acceptance-report.json");
-const webWasmPapiRuntimeEvidenceClosed =
-  finalAcceptanceReport.computedFinalClosureReadiness?.gates?.webWasmPapiRuntimeEvidence?.closed === true;
+const minigameTypedAbiRuntimeEvidenceClosed =
+  finalAcceptanceReport.computedFinalClosureReadiness?.gates?.minigameTypedAbiPerformanceReport?.closed === true;
 const expectedEvidenceBlockers = [
-  ...(webWasmPapiRuntimeEvidenceClosed ? [] : ["web-wasm-papi-runtime-evidence"]),
+  ...(minigameTypedAbiRuntimeEvidenceClosed ? [] : ["minigame-typed-abi-performance-report"]),
   ...(v8TargetEvidenceReport.finalV8TargetEvidenceClosed ? [] : ["native-v8-target-evidence"]),
 ];
 const expectedFinalCommercialClosed = expectedEvidenceBlockers.length === 0 && FINAL_COMMERCIAL_BLOCKERS.length === 0;
@@ -95,15 +95,15 @@ assert.deepEqual(boundary.sourceEvidence.nativeRuntimeBackendImplementation, {
   report: ".generated-checks/native-runtime-backend-implementation/native-runtime-backend-implementation.json",
   gate: "test:native-runtime-backend-implementation",
 });
-assert.deepEqual(boundary.sourceEvidence.nativePapiPerformance, {
-  report: ".generated-checks/native-papi-performance/native-papi-performance-report.json",
-  markdown: ".generated-checks/native-papi-performance/native-papi-performance-report.md",
-  gate: "test:native-papi-performance-report",
+assert.deepEqual(boundary.sourceEvidence.nativeTypedBindingPerformance, {
+  report: ".generated-checks/native-typed-binding-performance/native-typed-binding-performance-report.json",
+  markdown: ".generated-checks/native-typed-binding-performance/native-typed-binding-performance-report.md",
+  gate: "test:native-typed-binding-performance-report",
 });
-assert.deepEqual(boundary.sourceEvidence.webWasmPapiPerformance, {
-  report: ".generated-checks/web-wasm-papi-performance/web-wasm-papi-performance-report.json",
-  markdown: ".generated-checks/web-wasm-papi-performance/web-wasm-papi-performance-report.md",
-  gate: "test:web-wasm-papi-performance-report",
+assert.deepEqual(boundary.sourceEvidence.minigameTypedAbiPerformance, {
+  report: ".generated-checks/minigame-typed-abi-performance/minigame-typed-abi-performance-report.json",
+  markdown: ".generated-checks/minigame-typed-abi-performance/minigame-typed-abi-performance-report.md",
+  gate: "test:minigame-typed-abi-performance-report",
 });
 assert.deepEqual(boundary.sourceEvidence.nativeV8TargetEvidence, {
   template: "docs/project/native-v8-target-evidence-template.json",
@@ -169,12 +169,14 @@ for (const requiredGate of [
   "test:godot-ts-debugger-editor-panel",
   "test:native-runtime-backend-dependencies",
   "test:godot-export-lock",
+  "test:native-typed-binding-runtime",
+  "test:minigame-typed-abi",
   "test:native-v8-target-evidence",
   "test:native-jsc-target-evidence",
   "test:native-runtime-build-toolchain",
   "test:commercial-startup-diagnostics",
-  "test:native-papi-performance-report",
-  "test:web-wasm-papi-performance-report",
+  "test:native-typed-binding-performance-report",
+  "test:minigame-typed-abi-performance-report",
   "test:macos-embedded-runtime",
   "test:godot-native-runtime-stability",
   "test:godot-native-runtime-soak",
@@ -182,6 +184,18 @@ for (const requiredGate of [
 ]) {
   assert.ok(boundary.automaticGates.some(gate => gate.script === requiredGate), `automatic boundary should include ${requiredGate}`);
   assert.ok(packageJson.scripts[requiredGate], `${requiredGate} must exist in package.json`);
+}
+for (const legacyPapiGate of [
+  "test:native-godot-papi-dispatcher",
+  "test:native-godot-papi-conformance",
+  "test:web-wasm-cpp-dispatcher",
+  "test:native-papi-performance-report",
+  "test:web-wasm-papi-performance-report",
+]) {
+  assert.ok(
+    !boundary.automaticGates.some(gate => gate.script === legacyPapiGate),
+    `${legacyPapiGate} must not be part of the commercial final boundary hot path.`,
+  );
 }
 
 for (const manualId of ["wechat-basketball", "douyin-basketball", "windows-basketball", "android-device-apk"]) {
@@ -219,12 +233,12 @@ assert.equal(boundary.closedEvidence.editorPanelWatchSnapshot.watchResultFeature
 assert.equal(boundary.closedEvidence.editorPanelWatchSnapshot.profileFileSchema, "jsbradge-debug-profile-file-v1");
 assert.equal(boundary.closedEvidence.editorPanelWatchSnapshot.sessionFileSchema, "jsbradge-debug-session-file-v1");
 assert.equal(boundary.closedEvidence.editorPanelWatchSnapshot.sessionFileImportRestores, "debugConfig-and-watchResults");
-if (webWasmPapiRuntimeEvidenceClosed) {
-  assert.equal(boundary.closedEvidence.webWasmPapiRuntimeEvidence.id, "web-wasm-papi-runtime-evidence");
-  assert.equal(boundary.closedEvidence.webWasmPapiRuntimeEvidence.status, "closed-final-evidence");
-  assert.equal(boundary.closedEvidence.webWasmPapiRuntimeEvidence.gate, "test:web-wasm-papi-performance-report");
+if (minigameTypedAbiRuntimeEvidenceClosed) {
+  assert.equal(boundary.closedEvidence.minigameTypedAbiRuntimeEvidence.id, "minigame-typed-abi-performance-report");
+  assert.equal(boundary.closedEvidence.minigameTypedAbiRuntimeEvidence.status, "closed-final-evidence");
+  assert.equal(boundary.closedEvidence.minigameTypedAbiRuntimeEvidence.gate, "test:minigame-typed-abi-performance-report");
 } else {
-  assert.equal(boundary.closedEvidence.webWasmPapiRuntimeEvidence, undefined);
+  assert.equal(boundary.closedEvidence.minigameTypedAbiRuntimeEvidence, undefined);
 }
 
 assert.match(markdown, /# 商业验收边界清单/);
@@ -240,9 +254,12 @@ assert.deepEqual(
 );
 assert.doesNotMatch(markdown, /ios-device-validation-required/);
 assert.doesNotMatch(markdown, /macos-runner-validation-required/);
-assert.match(markdown, /web-wasm-papi-runtime-evidence/);
-assert.match(markdown, /papi-smoke-passed/);
-assert.match(markdown, /dispatcherBackend=web-wasm-cpp/);
+assert.match(markdown, /minigame-typed-abi-performance-report/);
+assert.match(markdown, /typed-abi-smoke-passed/);
+assert.match(markdown, /dispatcherBackend=web-wasm-typed-abi/);
+assert.doesNotMatch(markdown, /web-wasm-papi-runtime-evidence/);
+assert.doesNotMatch(markdown, /papi-smoke-passed/);
+assert.doesNotMatch(markdown, /dispatcherBackend=web-wasm-cpp/);
 assert.match(markdown, /native-jsc-target-evidence/);
 assert.match(markdown, /native-target-platform-evidence/);
 assert.doesNotMatch(markdown, /v8-backend-implementation-required/);
@@ -262,13 +279,22 @@ assert.match(markdown, /test:js-runtime-backend-contract/);
 assert.match(markdown, /test:native-runtime-build-toolchain/);
 assert.match(markdown, /test:native-v8-target-evidence/);
 assert.match(markdown, /test:native-jsc-target-evidence/);
-assert.match(markdown, /dispatcherBackend=native-cpp/);
+assert.match(markdown, /dispatcherBackend=native-typed-binding/);
 const nativeV8Gate = boundary.automaticGates.find(gate => gate.script === "test:native-v8-target-evidence");
 assert.ok(nativeV8Gate, "automatic boundary must include native V8 target evidence gate.");
-assert.match(nativeV8Gate.scope, /PAPI dispatch smoke/);
-assert.match(nativeV8Gate.evidence, /dispatcherBackend=native-cpp/);
-assert.match(nativeV8Gate.evidence, /PAPI dispatch smoke/);
-assert.match(nativeV8Gate.evidence, /papi\.node\.get/);
+assert.match(nativeV8Gate.scope, /typed binding smoke/);
+assert.match(nativeV8Gate.evidence, /dispatcherBackend=native-typed-binding/);
+assert.match(nativeV8Gate.evidence, /typed binding smoke/);
+assert.match(nativeV8Gate.evidence, /native-typed-binding/);
+if (!v8TargetEvidenceReport.finalV8TargetEvidenceClosed) {
+  assert.match(nativeV8Gate.evidence, /primaryAbi=x86_64/);
+  assert.match(nativeV8Gate.evidence, /native bridge .*x86_64 runtime/);
+  assert.doesNotMatch(nativeV8Gate.evidence, /abiList .*arm64-v8a|arm64-v8a .*模拟器/);
+  const nativeRuntimeImplementationGate = boundary.automaticGates.find(gate => gate.script === "test:native-runtime-backend-implementation");
+  assert.ok(nativeRuntimeImplementationGate, "automatic boundary must include native runtime implementation gate.");
+  assert.match(nativeRuntimeImplementationGate.evidence, /primaryAbi=x86_64/);
+  assert.doesNotMatch(nativeRuntimeImplementationGate.evidence, /abiList .*arm64-v8a|arm64-v8a .*模拟器/);
+}
 assert.match(markdown, /原生 runtime 构建工具链/);
 assert.match(markdown, /原生 JS 后端能力矩阵/);
 assert.match(markdown, /JavaScriptCore 目标运行证据/);
@@ -305,20 +331,20 @@ for (const blocker of expectedEvidenceBlockers) {
     `required final closure evidence must name ${blocker}.`,
   );
 }
-const webWasmPapiRuntimeEvidenceRequirement = boundary.claimPolicy.requiredFinalClosureEvidence.find(
-  item => item.includes("web-wasm-papi-runtime-evidence"),
+const minigameTypedAbiRuntimeEvidenceRequirement = boundary.claimPolicy.requiredFinalClosureEvidence.find(
+  item => item.includes("minigame-typed-abi-performance-report"),
 );
-if (webWasmPapiRuntimeEvidenceClosed) {
+if (minigameTypedAbiRuntimeEvidenceClosed) {
   assert.equal(
-    webWasmPapiRuntimeEvidenceRequirement,
+    minigameTypedAbiRuntimeEvidenceRequirement,
     undefined,
-    "web-wasm-cpp runtime evidence is closed and must not remain in requiredFinalClosureEvidence.",
+    "minigame typed ABI runtime evidence is closed and must not remain in requiredFinalClosureEvidence.",
   );
 } else {
-  assert.ok(webWasmPapiRuntimeEvidenceRequirement, "required final closure evidence must include web-wasm-cpp runtime observation.");
-  assert.match(webWasmPapiRuntimeEvidenceRequirement, /runtime-observed/);
-  assert.match(webWasmPapiRuntimeEvidenceRequirement, /papi-smoke-passed/);
-  assert.match(webWasmPapiRuntimeEvidenceRequirement, /dispatcherBackend=web-wasm-cpp/);
+  assert.ok(minigameTypedAbiRuntimeEvidenceRequirement, "required final closure evidence must include minigame typed ABI runtime observation.");
+  assert.match(minigameTypedAbiRuntimeEvidenceRequirement, /runtime-observed/);
+  assert.match(minigameTypedAbiRuntimeEvidenceRequirement, /typed-abi-smoke-passed/);
+  assert.match(minigameTypedAbiRuntimeEvidenceRequirement, /dispatcherBackend=web-wasm-typed-abi/);
 }
 const nativeV8TargetEvidenceRequirement = boundary.claimPolicy.requiredFinalClosureEvidence.find(
   item => item.includes("native-v8-target-evidence"),
@@ -327,8 +353,8 @@ if (v8TargetEvidenceReport.finalV8TargetEvidenceClosed) {
   assert.equal(nativeV8TargetEvidenceRequirement, undefined);
 } else {
   assert.ok(nativeV8TargetEvidenceRequirement, "required final closure evidence must include native V8 target evidence.");
-  assert.match(nativeV8TargetEvidenceRequirement, /dispatcherBackend=native-cpp/);
-  assert.match(nativeV8TargetEvidenceRequirement, /PAPI dispatch smoke/);
+  assert.match(nativeV8TargetEvidenceRequirement, /dispatcherBackend=native-typed-binding/);
+  assert.match(nativeV8TargetEvidenceRequirement, /typed binding smoke/);
 }
 if (v8TargetEvidenceReport.finalV8TargetEvidenceClosed) {
   assert.ok(

@@ -50,6 +50,20 @@ function main() {
       allowDiscovery: !hasExplicitSdk,
     });
     const v8Backend = v8BackendRoot ? resolvePuertsV8Backend(v8BackendRoot, "windows") : null;
+    const logPath = path.join(outputDir, "logs", "windows-v8-startup.log");
+    const godotLogPath = path.join(outputDir, "logs", "windows-v8-godot.log");
+    const effectiveLaunchArgs = withExplicitGodotLogFile(launchArgs, godotLogPath);
+    fs.mkdirSync(path.dirname(logPath), { recursive: true });
+
+    exportWindowsTargetIfDefaultLaunch({
+      project,
+      launchCommand,
+      defaultExe,
+      outputDir,
+      skipExport: options.skipExport || process.env.JSBRADGE_NATIVE_V8_WINDOWS_SKIP_EXPORT === "1",
+      timeoutMs: Number(options.exportTimeoutMs || process.env.JSBRADGE_NATIVE_V8_WINDOWS_EXPORT_TIMEOUT_MS || 180000),
+    });
+
     if (!fileExists(runtimeArtifactPath)) {
       throw new Error(createWindowsV8CollectionDiagnostics({
         runtimeArtifactPath,
@@ -66,10 +80,6 @@ function main() {
     const v8LibDir = requireExistingDirectory(options.v8LibDir || process.env.JSBRADGE_V8_WINDOWS_LIB_DIR || (v8Backend && v8Backend.libDir), "--v8-lib-dir");
     const v8Libs = requireString(options.v8Libs || process.env.JSBRADGE_V8_LIBS || (v8Backend && v8Backend.libs), "--v8-libs");
     const buildCommand = options.buildCommand || defaultBuildCommand(v8IncludeDir, v8LibDir, v8Libs, v8BackendRoot);
-    const logPath = path.join(outputDir, "logs", "windows-v8-startup.log");
-    const godotLogPath = path.join(outputDir, "logs", "windows-v8-godot.log");
-    const effectiveLaunchArgs = withExplicitGodotLogFile(launchArgs, godotLogPath);
-    fs.mkdirSync(path.dirname(logPath), { recursive: true });
 
     if (!isCommandName(launchCommand)) {
       requireExistingFile(launchCommand, "--launch-command");
@@ -139,7 +149,7 @@ function createWindowsV8CollectionDiagnostics(input) {
     `JSBRADGE_V8_INCLUDE_DIR=${input.v8IncludeValue || "(empty)"}`,
     `JSBRADGE_V8_WINDOWS_LIB_DIR=${input.v8LibValue || "(empty)"}`,
     `JSBRADGE_V8_LIBS=${input.v8LibsValue || "(empty)"}`,
-    "要求=Windows targetArchitecture=x64，runtimeBackend=v8，runtimeKind=embedded-js，dispatcherBackend=native-cpp，且启动日志包含 basketball-shoot TS dispatch smoke 和 PAPI dispatch smoke。",
+    "要求=Windows targetArchitecture=x64，runtimeBackend=v8，runtimeKind=embedded-js，dispatcherBackend=native-typed-binding，且启动日志包含 basketball-shoot TS dispatch smoke 和 typed binding smoke。",
     "下一步=先生成 Windows x64 V8 runtime artifact 和可启动 Windows target，再运行 npm run collect:native-v8-windows-target-evidence。",
   ].join("；");
 }
@@ -191,11 +201,65 @@ function parseArgs(args) {
         options.timeoutMs = next;
         index += 1;
         break;
+      case "--export-timeout-ms":
+        options.exportTimeoutMs = next;
+        index += 1;
+        break;
+      case "--skip-export":
+        options.skipExport = true;
+        break;
       default:
         throw new Error(`unknown_argument:${arg}`);
     }
   }
   return options;
+}
+
+function exportWindowsTargetIfDefaultLaunch({ project, launchCommand, defaultExe, outputDir, skipExport, timeoutMs }) {
+  if (skipExport) return;
+  if (isCommandName(launchCommand)) return;
+  if (path.resolve(launchCommand) !== path.resolve(defaultExe)) return;
+  if (!fileExists(path.join(project, "project.godot")) || !fileExists(path.join(project, "export_presets.cfg"))) return;
+
+  const godot = resolveGodotExecutable();
+  if (!godot) {
+    throw new Error("windows_v8_target_export_godot_missing:set GODOT_BIN or GODOT4_BIN");
+  }
+
+  const exportLogPath = path.join(outputDir, "logs", "windows-v8-export.log");
+  fs.mkdirSync(path.dirname(exportLogPath), { recursive: true });
+  const result = childProcess.spawnSync(godot, [
+    "--headless",
+    "--path",
+    project,
+    "--export-release",
+    "Windows Embedded JS",
+    defaultExe,
+  ], {
+    cwd: root,
+    encoding: "utf8",
+    timeout: timeoutMs,
+    windowsHide: true,
+  });
+  fs.writeFileSync(exportLogPath, `${result.stdout || ""}\n${result.stderr || ""}`, "utf8");
+  if (result.error) throw result.error;
+  if (result.status !== 0) {
+    throw new Error(`windows_v8_target_export_failed:${result.status}:${relative(exportLogPath)}`);
+  }
+}
+
+function resolveGodotExecutable() {
+  const candidates = [
+    process.env.GODOT_BIN,
+    process.env.GODOT4_BIN,
+    "D:\\soft\\Godot_v4.6.2\\Godot_v4.6.2-stable_win64_console.exe",
+    "D:\\soft\\Godot_v4.6.2\\Godot_v4.6.2-stable_win64.exe",
+    path.join(root, ".tools", "godot", "Godot_v4.6.2-stable_win64_console.exe"),
+    path.join(root, ".tools", "godot", "Godot_v4.6.2-stable_win64.exe"),
+    "godot",
+    "godot4",
+  ].filter(Boolean);
+  return candidates.find(candidate => isCommandName(candidate) || fileExists(candidate)) || "";
 }
 
 function defaultBuildCommand(v8IncludeDir, v8LibDir, v8Libs, v8BackendRoot) {

@@ -1,8 +1,6 @@
-import {
-  createBridgeEvent,
-  createJsBradgeRuntime,
-  createMiniGamePlatform,
-} from "../dist/js-core/index.js";
+import { createBridgeEvent } from "../dist/js-core/bridge-protocol.js";
+import { createMiniGamePlatform } from "../dist/js-core/platform.js";
+import { createJsBradgeRuntime } from "../dist/js-core/runtime.js";
 import { WeChatGodotWasmBridgeTransport } from "./godot-wasm-transport.js";
 import typedAbiAdapter from "./godot-typed-abi-adapter.js";
 
@@ -22,32 +20,45 @@ export function createCommercialMiniGameRuntime(options = {}) {
     dispatcher: options.typedDispatcher ?? options.bridge,
   });
   const runtime = createJsBradgeRuntime({
-    transport,
     platform,
     typedBridge,
     wx,
-    hostOptions: options.hostOptions,
   });
+  const eventHost = createMiniGameEventHost();
+  const runtimeWithEvents = Object.assign(runtime, { host: eventHost });
 
   const disposers = [
     typeof transport.installGlobalEventReceiver === "function"
       ? transport.installGlobalEventReceiver(globalThis)
       : () => {},
     typeof transport.addEventListener === "function"
-      ? transport.addEventListener(event => runtime.host.receiveEvent(event))
+      ? transport.addEventListener(event => eventHost.receiveEvent(event))
       : () => {},
-    platform.onShow(payload => runtime.host.receiveEvent(createBridgeEvent("wechat.show", payload))),
-    platform.onHide(payload => runtime.host.receiveEvent(createBridgeEvent("wechat.hide", payload))),
+    platform.onShow(payload => eventHost.receiveEvent(createBridgeEvent("wechat.show", payload))),
+    platform.onHide(payload => eventHost.receiveEvent(createBridgeEvent("wechat.hide", payload))),
   ];
 
   return {
-    runtime,
+    runtime: runtimeWithEvents,
     transport,
     platform,
     dispose() {
       for (const dispose of disposers) {
         dispose();
       }
+    },
+  };
+}
+
+function createMiniGameEventHost() {
+  const events = [];
+  return {
+    receiveEvent(event) {
+      events.push(event);
+      return event;
+    },
+    takeEvents() {
+      return events.splice(0, events.length);
     },
   };
 }

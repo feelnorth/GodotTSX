@@ -102,7 +102,7 @@ macOS 产物必须始终显式绑定对应启动 runner，避免采集到的 zip
 
 - 必须设置 `JSBRADGE_MACOS_JSC_TARGET_RUNNER`，并指向该 JSC zip 产物解包后的实际可执行程序或等价目标 runner。
 - 必须设置 `JSBRADGE_MACOS_TARGET_RUNNER`，并指向该默认原生 runtime zip 产物解包后的实际可执行程序或等价目标 runner。
-- 这只保证证据一致性，不替代真实 macOS 目标机启动、日志诊断、TS dispatch smoke 和 PAPI dispatch smoke。
+- 这只保证证据一致性，不替代真实 macOS 目标机启动、日志诊断、TS dispatch smoke 和 typed binding smoke。
 
 在 Apple 目标环境执行：
 
@@ -110,7 +110,7 @@ macOS 产物必须始终显式绑定对应启动 runner，避免采集到的 zip
 bash .generated-checks/commercial-final-acceptance/apple-target-evidence-runner.sh
 ```
 
-5. 生成 Android V8 目标证据执行器。该执行器会在 Windows 环境中串联 Windows V8 复验、Android V8 目标设备或模拟器采集、V8 聚合证据验证和最终证据包门禁；目标可以是真机，也可以是 abiList 包含 arm64-v8a 的模拟器。
+5. 生成 Android V8 目标证据执行器。该执行器会在 Windows 环境中串联 Windows V8 复验、Android V8 目标设备或模拟器采集、V8 聚合证据验证和最终证据包门禁；当前 Android V8 闭合目标必须走 x86_64 目标 ABI 同构，设备 primary ABI、APK runtime entry、runtime artifact、V8 SDK targetArchitecture 和 evidence targetArchitecture 必须一致。
 
 ```powershell
 npm run generate:commercial-final-android-v8-target-runner
@@ -150,9 +150,9 @@ npm run test:commercial-final-current-state
 
 只有上述复验通过，并且最终报告显示 `finalFullPlatformCommercialClosed=true` 与 `finalBlockers=[]`，才允许通知最终验收。
 
-`android-v8-target-evidence-runner.env.example.ps1` 是 Android V8 runner 环境变量模板。执行前必须设置 `JSBRADGE_ANDROID_V8_SERIAL` 指向真实 Android 目标设备；可选设置 `ADB_BIN`、`JSBRADGE_ANDROID_V8_PACKAGE`、`JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR`、`JSBRADGE_ANDROID_V8_LOGCAT_ATTEMPTS` 和 `JSBRADGE_ANDROID_V8_LOGCAT_DELAY_MS`。
+`android-v8-target-evidence-runner.env.example.ps1` 是 Android V8 runner 环境变量模板。执行前必须设置 `JSBRADGE_ANDROID_V8_SERIAL` 指向真实 Android 目标设备；可选设置 `ADB_BIN`、`JSBRADGE_ANDROID_V8_PACKAGE`、`JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR`、`JSBRADGE_ANDROID_V8_LOGCAT_ATTEMPTS`、`JSBRADGE_ANDROID_V8_LOGCAT_DELAY_MS` 和 `JSBRADGE_ANDROID_ADB_CONNECT_ENDPOINTS`。`JSBRADGE_ANDROID_ADB_CONNECT_ENDPOINTS` 使用逗号分隔多个模拟器 ADB endpoint，例如 `127.0.0.1:16384,127.0.0.1:7555`；runner 会把每个 endpoint 转成 `--adb-connect-endpoint` 传给采集器，只用于在 `adb devices` 暂时无授权设备时尝试连接模拟器，不替代 `primaryAbi=x86_64`、APK 真实启动、TS dispatch smoke 和 typed binding smoke 证据。
 
-在 Android V8 目标环境可以先执行预检模式。预检模式会检查 `git`、`npm`、`adb`、干净工作区、当前提交绑定，并确认 `ro.product.cpu.abi=arm64-v8a` 或 `ro.product.cpu.abilist` 包含 `arm64-v8a`；不执行证据采集命令：
+在 Android V8 目标环境可以先执行预检模式。预检模式会检查 `git`、`npm`、`adb`、干净工作区、当前提交绑定，并确认 `ro.product.cpu.abi=x86_64`；不执行证据采集命令。如果设置了 `JSBRADGE_ANDROID_ADB_CONNECT_ENDPOINTS`，预检会先尝试 `adb connect`，再读取 `getprop`。
 
 ```powershell
 . .generated-checks/commercial-final-acceptance/android-v8-target-evidence-runner.env.example.ps1
@@ -165,7 +165,7 @@ powershell -ExecutionPolicy Bypass -File .generated-checks/commercial-final-acce
 powershell -ExecutionPolicy Bypass -File .generated-checks/commercial-final-acceptance/android-v8-target-evidence-runner.ps1
 ```
 
-Android V8 目标证据必须来自具备 `arm64-v8a` runtime ABI 的设备或目标环境。真机可以是 `ro.product.cpu.abi=arm64-v8a`；MuMu 等模拟器可以是 `ro.product.cpu.abi=x86_64` 且 `ro.dalvik.vm.native.bridge=libnb.so`，但 `ro.product.cpu.abilist` 必须包含 `arm64-v8a`，并且必须采集到 APK 真实运行、`runtimeBackend=v8`、`dispatcherBackend=native-cpp`、TS dispatch smoke 和 PAPI dispatch smoke。
+Android V8 目标证据必须来自 `ro.product.cpu.abi=x86_64` 的目标环境，并且 APK 内必须包含 `lib/x86_64/libjsbradge_runtime.so`。证据中必须满足 `targetArchitecture=x86_64`、`runtimeBackend=v8`、`runtimeKind=embedded-js`、`dispatcherBackend=native-typed-binding`、TS dispatch smoke 和 typed binding smoke；typed binding smoke 必须包含 `typedBindingSmoke.dispatcherContract=native-typed-binding`、`typedBindingSmoke.objectStore=ok` 和 `typedBindingSmoke.result=ok`。本轮 Android V8 证据不允许通过 native bridge 或其他 ABI 代替 x86_64 runtime 证据。
 
 6. 按下文依次补齐证据组，再运行严格闭合命令。
 
@@ -210,7 +210,7 @@ V8 SDK 必须包含：
 - `v8.h`
 - `libplatform.h`
 - Windows x64 COFF/PE 可链接库，证据中应满足 `targetArchitecture=x64`。
-- Android `arm64-v8a` ar/ELF 可链接库，证据中应满足 `targetArchitecture=arm64-v8a`。
+- Android x86_64 ar/ELF 可链接库，证据中应满足 `targetArchitecture=x86_64`。
 
 JavaScriptCore SDK 必须包含：
 
@@ -252,11 +252,12 @@ npm run validate:native-v8-target-evidence-closed
 
 Android 输入：
 
-- `JSBRADGE_V8_ANDROID_LIB_DIR`：Android arm64-v8a V8 库目录。
+- `JSBRADGE_V8_ANDROID_LIB_DIR`：Android x86_64 V8 库目录。
 - `ADB_BIN`：可选，指定 adb 路径。
-- 可选参数：`--project`、`--output-dir`、`--adb`、`--adb-arg`、`--serial`、`--package`、`--logcat-attempts`、`--logcat-delay-ms`。
+- `JSBRADGE_ANDROID_ADB_CONNECT_ENDPOINTS`：可选，逗号分隔多个模拟器 ADB endpoint；也可以直接传 `--adb-connect-endpoint`，该参数可重复。
+- 可选参数：`--project`、`--output-dir`、`--adb`、`--adb-arg`、`--adb-connect-endpoint`、`--serial`、`--package`、`--logcat-attempts`、`--logcat-delay-ms`。
 
-Android V8 目标证据必须来自具备 `arm64-v8a` runtime ABI 的设备或目标环境。真机可以是 `ro.product.cpu.abi=arm64-v8a`；MuMu 等模拟器可以是 `ro.product.cpu.abi=x86_64` 且 `ro.dalvik.vm.native.bridge=libnb.so`，但 `ro.product.cpu.abilist` 必须包含 `arm64-v8a`。无论真机还是模拟器，都必须采集到 APK 真实运行、`runtimeBackend=v8`、`dispatcherBackend=native-cpp`、TS dispatch smoke 和 PAPI dispatch smoke；`abiList` 不包含 `arm64-v8a` 的设备或模拟器不能作为 Android V8 商业目标证据。
+Android V8 目标证据必须来自 `ro.product.cpu.abi=x86_64` 的目标环境。APK 内必须存在 `lib/x86_64/libjsbradge_runtime.so`，runtime artifact、V8 SDK 库目录和 evidence JSON 都必须声明 `targetArchitecture=x86_64`。无论真机还是模拟器，都必须采集到 APK 真实运行、`runtimeBackend=v8`、`runtimeKind=embedded-js`、`dispatcherBackend=native-typed-binding`、TS dispatch smoke 和 typed binding smoke；typed binding smoke 必须证明 `BasketballController` 通过 `native-typed-binding` 合同进入原生对象存储并返回 `result=ok`。native bridge、其他 ABI 或手写日志不能作为 Android V8 商业目标证据。
 
 Android 采集：
 
@@ -277,7 +278,7 @@ npm run validate:native-v8-target-evidence-closed
 
 证据组：`native-jsc-target-evidence`
 
-目的：证明 iOS/macOS 目标平台实际以 `runtimeBackend=javascriptcore` 启动，Godot API 主路径为 `dispatcherBackend=native-cpp`，TypeScript 业务链路真实进入 `basketball-shoot` 和 `BasketballController.onPointerPressed`，并且 PAPI dispatch smoke 真实执行 `papi.node.get -> BasketballController`。
+目的：证明 iOS/macOS 目标平台实际以 `runtimeBackend=javascriptcore` 启动，Godot API 主路径为 `dispatcherBackend=native-typed-binding`，TypeScript 业务链路真实进入 `basketball-shoot` 和 `BasketballController.onPointerPressed`，并且 typed binding smoke 真实执行 `native-typed-binding -> BasketballController`。
 
 通用输入：
 
@@ -325,14 +326,14 @@ npm run validate:native-jsc-target-evidence-closed
 
 - iOS 证据必须为 `targetArchitecture=arm64`。
 - macOS 证据必须为 `targetArchitecture=universal`。
-- 启动日志必须包含 `runtimeBackend=javascriptcore`、`runtimeKind=embedded-js`、`dispatcherBackend=native-cpp`、TS dispatch smoke 和 PAPI dispatch smoke，且不能出现静默回退到 `quickjs-ng`、`gd-reference` 或其他后端的证据。
-- PAPI dispatch smoke 必须为 `[jsbradge-papi-dispatch-smoke] ok=true dispatcherBackend=native-cpp op=papi.node.get target=BasketballController result=ok`。
+- 启动日志必须包含 `runtimeBackend=javascriptcore`、`runtimeKind=embedded-js`、`dispatcherBackend=native-typed-binding`、TS dispatch smoke 和 typed binding smoke，且不能出现静默回退到 `quickjs-ng`、`gd-reference` 或其他后端的证据。
+- typed binding smoke 必须包含 `typedBindingSmoke.dispatcherContract=native-typed-binding`、`typedBindingSmoke.objectStore=ok` 和 `typedBindingSmoke.result=ok`。
 
 ## iOS/macOS 目标平台证据
 
 证据组：`native-target-platform-evidence`
 
-目的：证明 iOS/macOS 目标设备或目标机可以运行当前默认原生 runtime，启动日志中为 `runtimeBackend=quickjs-ng`，Godot API 主路径为 `dispatcherBackend=native-cpp`，TypeScript 业务链路真实进入 `basketball-shoot` 和 `BasketballController.onPointerPressed`，并且 PAPI dispatch smoke 真实执行 `papi.node.get -> BasketballController`。
+目的：证明 iOS/macOS 目标设备或目标机可以运行当前默认原生 runtime，启动日志中为 `runtimeBackend=quickjs-ng`，Godot API 主路径为 `dispatcherBackend=native-typed-binding`，TypeScript 业务链路真实进入 `basketball-shoot` 和 `BasketballController.onPointerPressed`，并且 typed binding smoke 真实执行 `native-typed-binding -> BasketballController`。
 
 通用输入：
 
@@ -378,8 +379,8 @@ npm run validate:native-target-platform-evidence-closed
 
 - iOS 证据必须来自真实 iOS 目标设备，且 `targetArchitecture=arm64`。
 - macOS 证据必须来自 macOS 目标机，且 `targetArchitecture=universal`。
-- 启动日志必须包含 `runtimeBackend=quickjs-ng`、`runtimeKind=embedded-js`、`dispatcherBackend=native-cpp`、TS dispatch smoke 和 PAPI dispatch smoke。
-- PAPI dispatch smoke 必须为 `[jsbradge-papi-dispatch-smoke] ok=true dispatcherBackend=native-cpp op=papi.node.get target=BasketballController result=ok`。
+- 启动日志必须包含 `runtimeBackend=quickjs-ng`、`runtimeKind=embedded-js`、`dispatcherBackend=native-typed-binding`、TS dispatch smoke 和 typed binding smoke。
+- typed binding smoke 必须包含 `typedBindingSmoke.dispatcherContract=native-typed-binding`、`typedBindingSmoke.objectStore=ok` 和 `typedBindingSmoke.result=ok`。
 
 ## 最终闭合判断
 
@@ -396,6 +397,6 @@ npm run validate:commercial-final-closure
 
 - 如果 `preflight:commercial-final-evidence-package` 报缺少输入，先补环境变量或证据目录。
 - 如果 `validate:native-runtime-backend-dependencies-closed` 失败，先检查 SDK 目录是否包含正确架构的库和 framework。
-- 如果 V8/JSC target evidence 失败，先检查启动日志是否包含期望的 `runtimeBackend`、`runtimeKind=embedded-js`、目标要求的 `dispatcherBackend`、TS dispatch smoke 和 PAPI dispatch smoke。
+- 如果 V8/JSC target evidence 失败，先检查启动日志是否包含期望的 `runtimeBackend`、`runtimeKind=embedded-js`、目标要求的 `dispatcherBackend`、TS dispatch smoke 和 typed binding smoke。
 - 如果 iOS/macOS 目标平台证据失败，先确认目标产物架构、启动 runner、设备型号、系统版本和日志采集路径。
 - 自动门禁只能证明本地规则和报告一致，不能替代真实 SDK、真机或目标机器运行证据。

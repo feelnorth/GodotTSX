@@ -1,6 +1,7 @@
 #pragma once
 
 #include "jsbradge_typed_handles.h"
+#include "jsbradge_typed_value_codec.h"
 
 #include <godot_cpp/templates/hash_map.hpp>
 
@@ -11,7 +12,7 @@ namespace godot {
 typedef JsBradgeTypedCallResult (*JsBradgeTypedMethodThunk)(
     JsBradgeTypedHandleStore &store,
     uint64_t object_handle,
-    const Variant **args,
+    const JsBradgeTypedValue *args,
     int arg_count);
 
 class JsBradgeTypedBindingRegistry {
@@ -23,7 +24,7 @@ public:
       uint32_t class_id,
       uint32_t method_id,
       uint64_t object_handle,
-      const Variant **args,
+      const JsBradgeTypedValue *args,
       int arg_count);
 
 private:

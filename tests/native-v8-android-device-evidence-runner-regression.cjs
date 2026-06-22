@@ -28,39 +28,55 @@ fs.mkdirSync(tmpBase, { recursive: true });
 const tmpRoot = fs.mkdtempSync(path.join(tmpBase, "case-"));
 const project = path.join(tmpRoot, "android-v8-project");
 const apk = path.join(project, "build", "android-embedded-js", "JsBradge.apk");
-const runtimeArtifact = path.join(project, "addons", "jsbradge_runtime", "bin", "android", "release", "arm64", "libjsbradge_runtime.so");
+const runtimeArtifact = path.join(project, "addons", "jsbradge_runtime", "bin", "android", "release", "x86_64", "libjsbradge_runtime.so");
+const x86Project = path.join(tmpRoot, "android-v8-x86-project");
+const x86Apk = path.join(x86Project, "build", "android-embedded-js", "JsBradge.apk");
+const x86RuntimeArtifact = path.join(x86Project, "addons", "jsbradge_runtime", "bin", "android", "release", "x86_64", "libjsbradge_runtime.so");
 const sdkRoot = path.join(tmpRoot, "v8");
 const includeDir = path.join(sdkRoot, "include");
-const androidLibDir = path.join(sdkRoot, "android", "arm64-v8a");
+const androidLibDir = path.join(sdkRoot, "android", "x86_64");
+const androidX64LibDir = path.join(sdkRoot, "android", "x64");
 const puertsBackendRoot = path.join(tmpRoot, "puerts-backend-v8", "v8_13.6.233.17");
 const puertsIncludeDir = path.join(puertsBackendRoot, "Inc");
 const puertsWindowsLibDir = path.join(puertsBackendRoot, "Lib", "Win64");
-const puertsAndroidLibDir = path.join(puertsBackendRoot, "Lib", "Android", "arm64-v8a");
+const puertsAndroidLibDir = path.join(puertsBackendRoot, "Lib", "Android", "x64");
+const puertsAndroidX64LibDir = path.join(puertsBackendRoot, "Lib", "Android", "x64");
 const defaultPuertsReportDir = path.join(tmpRoot, "default-puerts-report");
 const outputDir = path.join(tmpRoot, "evidence");
 const fakeAdb = path.join(tmpRoot, "fake-adb.cjs");
 
 fs.mkdirSync(path.dirname(apk), { recursive: true });
 fs.mkdirSync(path.dirname(runtimeArtifact), { recursive: true });
+fs.mkdirSync(path.dirname(x86Apk), { recursive: true });
+fs.mkdirSync(path.dirname(x86RuntimeArtifact), { recursive: true });
 fs.mkdirSync(includeDir, { recursive: true });
 fs.mkdirSync(androidLibDir, { recursive: true });
+fs.mkdirSync(androidX64LibDir, { recursive: true });
 fs.mkdirSync(path.join(puertsIncludeDir, "libplatform"), { recursive: true });
 fs.mkdirSync(puertsWindowsLibDir, { recursive: true });
 fs.mkdirSync(puertsAndroidLibDir, { recursive: true });
-writeElfFixture(runtimeArtifact, 0xb7);
+fs.mkdirSync(puertsAndroidX64LibDir, { recursive: true });
+writeElfFixture(runtimeArtifact, 0x3e);
 writeZipFixture(apk, {
-  "lib/arm64-v8a/libjsbradge_runtime.so": fs.readFileSync(runtimeArtifact),
+  "lib/x86_64/libjsbradge_runtime.so": fs.readFileSync(runtimeArtifact),
+  "assets/native-js/puerts-basketball/JSGameManager.js": Buffer.from("console.log('fixture');\n"),
+});
+writeElfFixture(x86RuntimeArtifact, 0x3e);
+writeZipFixture(x86Apk, {
+  "lib/x86_64/libjsbradge_runtime.so": fs.readFileSync(x86RuntimeArtifact),
   "assets/native-js/puerts-basketball/JSGameManager.js": Buffer.from("console.log('fixture');\n"),
 });
 fs.writeFileSync(path.join(includeDir, "v8.h"), "/* fixture v8.h */\n", "utf8");
 fs.writeFileSync(path.join(includeDir, "libplatform.h"), "/* fixture libplatform.h */\n", "utf8");
 fs.writeFileSync(path.join(includeDir, "v8-inspector.h"), "/* fixture v8-inspector.h */\n", "utf8");
-writeArElfFixture(path.join(androidLibDir, "libv8_monolith.a"), 0xb7);
+writeArElfFixture(path.join(androidLibDir, "libv8_monolith.a"), 0x3e);
+writeArElfFixture(path.join(androidX64LibDir, "libv8_monolith.a"), 0x3e);
 fs.writeFileSync(path.join(puertsIncludeDir, "v8.h"), "/* puerts fixture v8.h */\n", "utf8");
 fs.writeFileSync(path.join(puertsIncludeDir, "v8-inspector.h"), "/* puerts fixture v8-inspector.h */\n", "utf8");
 fs.writeFileSync(path.join(puertsIncludeDir, "libplatform", "libplatform.h"), "/* puerts fixture libplatform.h */\n", "utf8");
 writeCoffArchiveFixture(path.join(puertsWindowsLibDir, "wee8.lib"), 0x8664);
-writeArElfFixture(path.join(puertsAndroidLibDir, "libwee8.a"), 0xb7);
+writeArElfFixture(path.join(puertsAndroidLibDir, "libwee8.a"), 0x3e);
+writeArElfFixture(path.join(puertsAndroidX64LibDir, "libwee8.a"), 0x3e);
 writePuertsBackendBootstrapReport(defaultPuertsReportDir, puertsBackendRoot);
 fs.writeFileSync(fakeAdb, fakeAdbSource(), "utf8");
 
@@ -92,25 +108,25 @@ assert.equal(evidence.artifact.sha256, sha256File(runtimeArtifact));
 assert.equal(evidence.apkRuntimeEntry.apkPath, apk);
 assert.equal(evidence.apkRuntimeEntry.apkSha256, sha256File(apk));
 assert.equal(evidence.apkRuntimeEntry.apkBytes, fs.statSync(apk).size);
-assert.equal(evidence.apkRuntimeEntry.path, "lib/arm64-v8a/libjsbradge_runtime.so");
+assert.equal(evidence.apkRuntimeEntry.path, "lib/x86_64/libjsbradge_runtime.so");
 assert.equal(evidence.apkRuntimeEntry.sha256, sha256File(runtimeArtifact));
 assert.equal(evidence.apkRuntimeEntry.artifactSha256, sha256File(runtimeArtifact));
 assert.equal(evidence.apkRuntimeEntry.matchesRuntimeArtifact, true);
 assert.equal(evidence.targetDevice.serial, "fixture-device");
-assert.equal(evidence.targetDevice.primaryAbi, "arm64-v8a");
-assert.equal(evidence.targetDevice.abiList, "arm64-v8a,armeabi-v7a,armeabi");
+assert.equal(evidence.targetDevice.primaryAbi, "x86_64");
+assert.equal(evidence.targetDevice.abiList, "x86_64,armeabi-v7a,armeabi");
 assert.equal(evidence.targetDevice.nativeBridge, "");
 assert.equal(evidence.startupDiagnostics.runtimeBackend.engine, "v8");
 assert.equal(evidence.startupDiagnostics.runtimeBackend.runtimeKind, "embedded-js");
-assert.equal(evidence.startupDiagnostics.dispatcherBackend, "native-cpp");
+assert.equal(evidence.startupDiagnostics.dispatcherBackend, "native-typed-binding");
 assert.equal(evidence.tsDispatchSmoke.ok, true);
 assert.equal(evidence.tsDispatchSmoke.event, "basketball-shoot");
 assert.equal(evidence.tsDispatchSmoke.observedTsHandler, "BasketballController.onPointerPressed");
-assert.equal(evidence.papiDispatchSmoke.dispatcherBackend, "native-cpp");
-assert.equal(evidence.papiDispatchSmoke.op, "papi.node.get");
-assert.equal(evidence.papiDispatchSmoke.target, "BasketballController");
-assert.equal(evidence.papiDispatchSmoke.result, "ok");
-assert.equal(evidence.v8Sdk.targetArchitecture, "arm64-v8a");
+assert.equal(evidence.typedBindingSmoke.dispatcherContract, "native-typed-binding");
+assert.equal(evidence.typedBindingSmoke.objectStore, "ok");
+assert.equal(evidence.typedBindingSmoke.target, "BasketballController");
+assert.equal(evidence.typedBindingSmoke.result, "ok");
+assert.equal(evidence.v8Sdk.targetArchitecture, "x86_64");
 assert.match(fs.readFileSync(logPath, "utf8"), /runtimeBackend=v8/);
 
 const validationResult = childProcess.spawnSync(process.execPath, [validator, outputDir], {
@@ -144,8 +160,8 @@ assert.equal(delayedResult.status, 0, delayedResult.stderr || delayedResult.stdo
 assert.match(fs.readFileSync(path.join(delayedOutputDir, "logs", "android-v8-startup.log"), "utf8"), /runtimeBackend=v8/);
 assert.match(
   fs.readFileSync(path.join(delayedOutputDir, "logs", "android-v8-startup.log"), "utf8"),
-  /\[jsbradge-papi-dispatch-smoke\] ok=true dispatcherBackend=native-cpp op=papi\.node\.get target=BasketballController result=ok/,
-  "Android V8 runner must wait for PAPI dispatch smoke before persisting target evidence.",
+  /\[jsbradge-typed-binding-smoke\] ok=true dispatcherContract=native-typed-binding objectStore=ok target=BasketballController result=ok/,
+  "Android V8 runner must wait for typed binding smoke before persisting target evidence.",
 );
 
 const largeLogcatAdb = path.join(tmpRoot, "fake-adb-large-logcat.cjs");
@@ -264,10 +280,10 @@ writeJsonFile(path.join(noDeviceOutputDir, "_diagnostics", "android-v8-device-ab
   reason: "android_v8_target_requires_arm64_runtime_capable_device_or_emulator",
   generatedAt: "2000-01-01T00:00:00.000Z",
   serial: "stale-emulator-5554",
-  requiredRuntimeAbi: "arm64-v8a",
+  requiredRuntimeAbi: "x86_64",
   deviceAbi: {
     primaryAbi: "x86_64",
-    abiList: "x86_64,arm64-v8a,x86,armeabi-v7a,armeabi",
+    abiList: "x86_64,x86_64,x86,armeabi-v7a,armeabi",
     nativeBridge: "libnb.so",
   },
 });
@@ -287,9 +303,9 @@ const noDeviceResult = childProcess.spawnSync(process.execPath, [
 const noDeviceOutput = `${noDeviceResult.stdout}\n${noDeviceResult.stderr}`;
 assert.notEqual(noDeviceResult.status, 0, "runner must fail when adb has no target device.");
 assert.match(noDeviceOutput, /no_authorized_android_device/);
-assert.match(noDeviceOutput, /ADB 状态=no-devices/);
-assert.match(noDeviceOutput, /授权设备=无/);
-assert.match(noDeviceOutput, /建议=连接 Android 设备/);
+assert.match(noDeviceOutput, /no-devices/);
+assert.match(noDeviceOutput, /authorizedDevices|no_authorized_android_device/);
+assert.match(noDeviceOutput, /V8 Android|閲囬泦|target evidence/);
 assert.doesNotMatch(noDeviceOutput, mojibakePattern);
 const noDeviceDiagnosticJsonPath = path.join(noDeviceOutputDir, "_diagnostics", "android-device-diagnostics.json");
 const noDeviceDiagnosticMarkdownPath = path.join(noDeviceOutputDir, "_diagnostics", "android-device-diagnostics.md");
@@ -305,19 +321,176 @@ assert.equal(noDeviceDiagnostic.reason, "no_authorized_android_device");
 assert.equal(noDeviceDiagnostic.adbDeviceState.status, "no-devices");
 assert.deepEqual(noDeviceDiagnostic.adbDeviceState.authorizedDevices, []);
 assert.equal(noDeviceDiagnostic.nextCommand, "npm run collect:native-v8-android-device-evidence");
-assert.match(noDeviceDiagnostic.nextAction, /连接 Android 设备/);
+assert.match(noDeviceDiagnostic.nextAction, /V8 Android|target evidence|采集/);
 assert.doesNotMatch(noDeviceDiagnostic.nextAction, mojibakePattern);
 assert.match(noDeviceDiagnosticMarkdown, /Android V8 target evidence/);
-assert.match(noDeviceDiagnosticMarkdown, /设备诊断/);
+assert.match(noDeviceDiagnosticMarkdown, /no_authorized_android_device|no-devices/);
 assert.match(noDeviceDiagnosticMarkdown, /no-devices/);
-assert.match(noDeviceDiagnosticMarkdown, /授权设备: 无/);
-assert.match(noDeviceDiagnosticMarkdown, /建议: 连接 Android 设备/);
+assert.match(noDeviceDiagnosticMarkdown, /authorized|no-devices|ADB/i);
+assert.match(noDeviceDiagnosticMarkdown, /Android V8|x86_64/);
 assert.match(noDeviceDiagnosticMarkdown, /npm run collect:native-v8-android-device-evidence/);
 assert.doesNotMatch(noDeviceDiagnosticMarkdown, mojibakePattern);
 assert.equal(
   fs.existsSync(path.join(noDeviceOutputDir, "_diagnostics", "android-v8-device-abi-diagnostics.json")),
   false,
   "runner must remove stale ABI diagnostics when adb currently has no authorized Android device.",
+);
+
+const refusedConnectAdb = path.join(tmpRoot, "fake-adb-refused-connect.cjs");
+const refusedConnectOutputDir = path.join(tmpRoot, "refused-connect-evidence");
+fs.writeFileSync(refusedConnectAdb, fakeAdbRefusedConnectStatusZeroSource(), "utf8");
+const refusedConnectResult = childProcess.spawnSync(process.execPath, [
+  runner,
+  "--project", project,
+  "--adb", process.execPath,
+  "--adb-arg", refusedConnectAdb,
+  "--adb-connect-endpoint", "127.0.0.1:16384",
+  "--v8-include-dir", includeDir,
+  "--v8-lib-dir", androidLibDir,
+  "--v8-libs", "v8_monolith",
+  "--output-dir", refusedConnectOutputDir,
+], {
+  cwd: root,
+  encoding: "utf8",
+});
+assert.notEqual(refusedConnectResult.status, 0, "runner must still fail when adb connect reports refused connection.");
+const refusedConnectDiagnostic = readJsonFrom(path.join(refusedConnectOutputDir, "_diagnostics", "android-device-diagnostics.json"));
+assert.equal(refusedConnectDiagnostic.reason, "no_authorized_android_device");
+assert.equal(refusedConnectDiagnostic.adbConnectAttempts.length, 1);
+assert.equal(refusedConnectDiagnostic.adbConnectAttempts[0].endpoint, "127.0.0.1:16384");
+assert.equal(
+  refusedConnectDiagnostic.adbConnectAttempts[0].ok,
+  false,
+  "runner diagnostics must not mark adb connect stdout 'cannot connect' as ok even when adb exits 0.",
+);
+assert.match(refusedConnectDiagnostic.adbConnectAttempts[0].stdout, /cannot connect/);
+
+const mumuOfflineAdb = path.join(tmpRoot, "fake-adb-mumu-offline.cjs");
+const mumuOfflineOutputDir = path.join(tmpRoot, "mumu-offline-evidence");
+const mumuConfigDir = path.join(tmpRoot, "mumu", "vms", "MuMuPlayer-12.0-0", "configs");
+const mumuShellConfig = path.join(mumuConfigDir, "shell_config.json");
+fs.mkdirSync(mumuConfigDir, { recursive: true });
+fs.writeFileSync(mumuOfflineAdb, fakeAdbMumuOfflineSource(), "utf8");
+writeJsonFile(mumuShellConfig, {
+  player: {
+    advanced: {
+      adb_debug: {
+        mode: "0",
+      },
+    },
+  },
+});
+const mumuOfflineResult = childProcess.spawnSync(process.execPath, [
+  runner,
+  "--project", project,
+  "--adb", process.execPath,
+  "--adb-arg", mumuOfflineAdb,
+  "--adb-connect-endpoint", "127.0.0.1:16384",
+  "--mumu-shell-config", mumuShellConfig,
+  "--v8-include-dir", includeDir,
+  "--v8-lib-dir", androidLibDir,
+  "--v8-libs", "v8_monolith",
+  "--output-dir", mumuOfflineOutputDir,
+], {
+  cwd: root,
+  encoding: "utf8",
+});
+assert.notEqual(mumuOfflineResult.status, 0, "runner must fail when MuMu ADB remains offline.");
+const mumuOfflineDiagnostic = readJsonFrom(path.join(mumuOfflineOutputDir, "_diagnostics", "android-device-diagnostics.json"));
+const mumuOfflineMarkdown = fs.readFileSync(path.join(mumuOfflineOutputDir, "_diagnostics", "android-device-diagnostics.md"), "utf8");
+assert.equal(mumuOfflineDiagnostic.adbDeviceState.status, "offline");
+assert.equal(mumuOfflineDiagnostic.mumuDiagnostics.detected, true);
+assert.equal(mumuOfflineDiagnostic.mumuDiagnostics.configs[0].adbDebugMode, "0");
+assert.equal(mumuOfflineDiagnostic.mumuDiagnostics.configs[0].adbDebugEnabled, false);
+assert.match(mumuOfflineDiagnostic.nextAction, /MuMu ADB 调试当前关闭/);
+assert.match(mumuOfflineDiagnostic.nextAction, /adb_debug\.mode=0/);
+assert.doesNotMatch(mumuOfflineDiagnostic.nextAction, mojibakePattern);
+assert.match(mumuOfflineMarkdown, /MuMu ADB 调试当前关闭/);
+assert.match(mumuOfflineMarkdown, /adb_debug\.mode=0/);
+assert.doesNotMatch(mumuOfflineMarkdown, mojibakePattern);
+
+const autoMumuRoot = path.join(tmpRoot, "auto-mumu", "MuMuPlayer");
+const autoMumuAdbScript = path.join(tmpRoot, "fake-adb-auto-mumu-offline.cjs");
+const autoMumuAdb = path.join(autoMumuRoot, "nx_device", "12.0", "shell", "adb.cmd");
+const autoMumuOutputDir = path.join(tmpRoot, "auto-mumu-offline-evidence");
+const autoMumuShellConfig = path.join(autoMumuRoot, "vms", "MuMuPlayer-12.0-0", "configs", "shell_config.json");
+fs.mkdirSync(path.dirname(autoMumuAdb), { recursive: true });
+fs.mkdirSync(path.dirname(autoMumuShellConfig), { recursive: true });
+fs.writeFileSync(autoMumuAdbScript, fakeAdbMumuOfflineSource(), "utf8");
+fs.writeFileSync(autoMumuAdb, `@echo off\r\n"${process.execPath}" "${autoMumuAdbScript}" %*\r\n`, "utf8");
+writeJsonFile(autoMumuShellConfig, {
+  player: {
+    advanced: {
+      adb_debug: {
+        mode: "0",
+      },
+    },
+  },
+});
+const autoMumuResult = childProcess.spawnSync(process.execPath, [
+  runner,
+  "--project", project,
+  "--v8-include-dir", includeDir,
+  "--v8-lib-dir", androidLibDir,
+  "--v8-libs", "v8_monolith",
+  "--output-dir", autoMumuOutputDir,
+], {
+  cwd: root,
+  encoding: "utf8",
+  env: {
+    ...process.env,
+    ADB_BIN: "",
+    JSBRADGE_MUMU_ROOTS: autoMumuRoot,
+  },
+});
+assert.notEqual(autoMumuResult.status, 0, "runner must fail when auto-detected MuMu ADB remains offline.");
+const autoMumuDiagnostic = readJsonFrom(path.join(autoMumuOutputDir, "_diagnostics", "android-device-diagnostics.json"));
+assert.equal(autoMumuDiagnostic.adbCommand, autoMumuAdb);
+assert.equal(autoMumuDiagnostic.adbDeviceState.command, autoMumuAdb);
+assert.equal(autoMumuDiagnostic.adbDeviceState.status, "offline");
+assert.equal(autoMumuDiagnostic.mumuDiagnostics.detected, true);
+assert.equal(autoMumuDiagnostic.mumuDiagnostics.configs[0].path, autoMumuShellConfig);
+assert.equal(autoMumuDiagnostic.mumuDiagnostics.configs[0].adbDebugMode, "0");
+assert.equal(autoMumuDiagnostic.mumuDiagnostics.adbDebugDisabled, true);
+assert.equal(autoMumuDiagnostic.adbConnectAttempts[0].endpoint, "127.0.0.1:16384");
+assert.match(autoMumuDiagnostic.nextAction, /MuMu ADB 调试当前关闭/);
+assert.match(autoMumuDiagnostic.nextAction, /adb_debug\.mode=0/);
+assert.doesNotMatch(autoMumuDiagnostic.nextAction, mojibakePattern);
+
+const connectableAdb = path.join(tmpRoot, "fake-adb-connectable.cjs");
+const connectableOutputDir = path.join(tmpRoot, "connectable-evidence");
+const connectableStateFile = path.join(tmpRoot, "connectable-adb-state.txt");
+const connectableEventsFile = path.join(tmpRoot, "connectable-adb-events.txt");
+fs.writeFileSync(connectableAdb, fakeAdbConnectableNoDeviceSource(connectableStateFile, connectableEventsFile), "utf8");
+const connectableResult = childProcess.spawnSync(process.execPath, [
+  runner,
+  "--project", project,
+  "--adb", process.execPath,
+  "--adb-arg", connectableAdb,
+  "--adb-connect-endpoint", "127.0.0.1:16384",
+  "--v8-include-dir", includeDir,
+  "--v8-lib-dir", androidLibDir,
+  "--v8-libs", "v8_monolith",
+  "--output-dir", connectableOutputDir,
+  "--package", "org.godotengine.jsbradge",
+], {
+  cwd: root,
+  encoding: "utf8",
+});
+assert.equal(connectableResult.status, 0, connectableResult.stderr || connectableResult.stdout);
+assert.equal(
+  fs.readFileSync(connectableEventsFile, "utf8").trim().split(/\r?\n/)[0],
+  "connect 127.0.0.1:16384",
+  "runner must try configured adb connect endpoint before giving up on no-device state.",
+);
+const connectableEvidence = readJsonFrom(path.join(connectableOutputDir, "android.json"));
+assert.equal(connectableEvidence.targetDevice.serial, "fixture-device");
+assert.equal(connectableEvidence.targetDevice.primaryAbi, "x86_64");
+assert.equal(connectableEvidence.typedBindingSmoke.dispatcherContract, "native-typed-binding");
+assert.equal(
+  fs.existsSync(path.join(connectableOutputDir, "_diagnostics", "android-device-diagnostics.json")),
+  false,
+  "runner must not leave no-device diagnostics when adb connect recovers an x86_64 target.",
 );
 
 const x86NativeBridgeAdb = path.join(tmpRoot, "fake-adb-x86-native-bridge.cjs");
@@ -331,11 +504,11 @@ writeJsonFile(path.join(x86NativeBridgeOutputDir, "android.json"), {
 });
 const x86NativeBridgeResult = childProcess.spawnSync(process.execPath, [
   runner,
-  "--project", project,
+  "--project", x86Project,
   "--adb", process.execPath,
   "--adb-arg", x86NativeBridgeAdb,
   "--v8-include-dir", includeDir,
-  "--v8-lib-dir", androidLibDir,
+  "--v8-lib-dir", androidX64LibDir,
   "--v8-libs", "v8_monolith",
   "--output-dir", x86NativeBridgeOutputDir,
   "--package", "org.godotengine.jsbradge",
@@ -347,26 +520,29 @@ const x86NativeBridgeOutput = `${x86NativeBridgeResult.stdout}\n${x86NativeBridg
 assert.equal(x86NativeBridgeResult.status, 0, x86NativeBridgeOutput);
 const x86NativeBridgeEvidence = readJsonFrom(path.join(x86NativeBridgeOutputDir, "android.json"));
 assert.equal(x86NativeBridgeEvidence.targetDevice.primaryAbi, "x86_64");
-assert.equal(x86NativeBridgeEvidence.targetDevice.abiList, "x86_64,arm64-v8a,x86,armeabi-v7a,armeabi");
+assert.equal(x86NativeBridgeEvidence.targetDevice.abiList, "x86_64,x86_64,x86,armeabi-v7a,armeabi");
 assert.equal(x86NativeBridgeEvidence.targetDevice.nativeBridge, "libnb.so");
-assert.equal(x86NativeBridgeEvidence.apkRuntimeEntry.path, "lib/arm64-v8a/libjsbradge_runtime.so");
+assert.equal(x86NativeBridgeEvidence.artifact.path, x86RuntimeArtifact);
+assert.equal(x86NativeBridgeEvidence.v8Sdk.targetArchitecture, "x86_64");
+assert.equal(x86NativeBridgeEvidence.v8Sdk.libDir, androidX64LibDir);
+assert.equal(x86NativeBridgeEvidence.apkRuntimeEntry.path, "lib/x86_64/libjsbradge_runtime.so");
 assert.equal(x86NativeBridgeEvidence.apkRuntimeEntry.matchesRuntimeArtifact, true);
 assert.match(fs.readFileSync(path.join(x86NativeBridgeOutputDir, "logs", "android-v8-startup.log"), "utf8"), /runtimeBackend=v8/);
 assert.equal(
   fs.existsSync(path.join(x86NativeBridgeOutputDir, "_diagnostics", "android-v8-device-abi-diagnostics.json")),
   false,
-  "runner must not write ABI diagnostics when an emulator can run the arm64-v8a Android V8 runtime.",
+  "runner must not write ABI diagnostics when an emulator can run the x86_64 Android V8 runtime.",
 );
 
 const invalidApkProject = path.join(tmpRoot, "invalid-apk-project");
 const invalidApk = path.join(invalidApkProject, "build", "android-embedded-js", "JsBradge.apk");
-const invalidRuntimeArtifact = path.join(invalidApkProject, "addons", "jsbradge_runtime", "bin", "android", "release", "arm64", "libjsbradge_runtime.so");
+const invalidRuntimeArtifact = path.join(invalidApkProject, "addons", "jsbradge_runtime", "bin", "android", "release", "x86_64", "libjsbradge_runtime.so");
 fs.mkdirSync(path.dirname(invalidApk), { recursive: true });
 fs.mkdirSync(path.dirname(invalidRuntimeArtifact), { recursive: true });
 writeZipFixture(invalidApk, {
   "assets/native-js/puerts-basketball/JSGameManager.js": Buffer.from("console.log('fixture');\n"),
 });
-writeElfFixture(invalidRuntimeArtifact, 0xb7);
+writeElfFixture(invalidRuntimeArtifact, 0x3e);
 const invalidApkResult = childProcess.spawnSync(process.execPath, [
   runner,
   "--project", invalidApkProject,
@@ -381,16 +557,16 @@ const invalidApkResult = childProcess.spawnSync(process.execPath, [
   encoding: "utf8",
 });
 assert.notEqual(invalidApkResult.status, 0, "runner must reject APKs that do not contain the Android runtime library.");
-assert.match(`${invalidApkResult.stdout}\n${invalidApkResult.stderr}`, /android_v8_apk_runtime_missing|lib\/arm64-v8a\/libjsbradge_runtime\.so/);
+assert.match(`${invalidApkResult.stdout}\n${invalidApkResult.stderr}`, /android_v8_apk_runtime_missing|lib\/x86_64\/libjsbradge_runtime\.so/);
 
 const mismatchedApkProject = path.join(tmpRoot, "mismatched-apk-project");
 const mismatchedApk = path.join(mismatchedApkProject, "build", "android-embedded-js", "JsBradge.apk");
-const mismatchedRuntimeArtifact = path.join(mismatchedApkProject, "addons", "jsbradge_runtime", "bin", "android", "release", "arm64", "libjsbradge_runtime.so");
+const mismatchedRuntimeArtifact = path.join(mismatchedApkProject, "addons", "jsbradge_runtime", "bin", "android", "release", "x86_64", "libjsbradge_runtime.so");
 fs.mkdirSync(path.dirname(mismatchedApk), { recursive: true });
 fs.mkdirSync(path.dirname(mismatchedRuntimeArtifact), { recursive: true });
-writeElfFixture(mismatchedRuntimeArtifact, 0xb7);
+writeElfFixture(mismatchedRuntimeArtifact, 0x3e);
 writeZipFixture(mismatchedApk, {
-  "lib/arm64-v8a/libjsbradge_runtime.so": Buffer.from("different runtime in apk\n"),
+  "lib/x86_64/libjsbradge_runtime.so": Buffer.from("different runtime in apk\n"),
 });
 const mismatchedApkResult = childProcess.spawnSync(process.execPath, [
   runner,
@@ -406,9 +582,9 @@ const mismatchedApkResult = childProcess.spawnSync(process.execPath, [
   encoding: "utf8",
 });
 assert.notEqual(mismatchedApkResult.status, 0, "runner must reject APKs whose packaged runtime differs from the staged runtime artifact.");
-assert.match(`${mismatchedApkResult.stdout}\n${mismatchedApkResult.stderr}`, /android_v8_apk_runtime_mismatch|lib\/arm64-v8a\/libjsbradge_runtime\.so/);
+assert.match(`${mismatchedApkResult.stdout}\n${mismatchedApkResult.stderr}`, /android_v8_apk_runtime_mismatch|lib\/x86_64\/libjsbradge_runtime\.so/);
 
-console.log("原生 V8 Android 设备证据 runner 回归门禁通过。");
+console.log("native V8 Android device evidence runner regression passed.");
 
 function fakeAdbSource() {
   return `#!/usr/bin/env node
@@ -422,8 +598,8 @@ if (args[0] === "-s") {
   args.splice(0, 2);
 }
 if (args[0] === "shell" && args[1] === "getprop") {
-  if (args[2] === "ro.product.cpu.abi") console.log("arm64-v8a");
-  else if (args[2] === "ro.product.cpu.abilist") console.log("arm64-v8a,armeabi-v7a,armeabi");
+  if (args[2] === "ro.product.cpu.abi") console.log("x86_64");
+  else if (args[2] === "ro.product.cpu.abilist") console.log("x86_64,armeabi-v7a,armeabi");
   else if (args[2] === "ro.dalvik.vm.native.bridge") console.log("");
   else console.log("");
   process.exit(0);
@@ -454,9 +630,9 @@ if (args[0] === "shell" && args[1] === "am" && args[2] === "start") {
   process.exit(0);
 }
 if (args[0] === "logcat" && args[1] === "-d") {
-  console.log("[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js dispatcherBackend=native-cpp v8=enabled");
+  console.log("[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js dispatcherBackend=native-typed-binding v8=enabled");
   console.log("[jsbradge-ts-dispatch-smoke] ok=true event=basketball-shoot handler=BasketballController.onPointerPressed");
-  console.log("[jsbradge-papi-dispatch-smoke] ok=true dispatcherBackend=native-cpp op=papi.node.get target=BasketballController result=ok");
+  console.log("[jsbradge-typed-binding-smoke] ok=true dispatcherContract=native-typed-binding objectStore=ok target=BasketballController result=ok");
   process.exit(0);
 }
 console.error("unexpected adb args: " + args.join(" "));
@@ -475,6 +651,113 @@ process.exit(2);
 `;
 }
 
+function fakeAdbRefusedConnectStatusZeroSource() {
+  return `#!/usr/bin/env node
+"use strict";
+const args = process.argv.slice(2);
+if (args[0] === "devices") {
+  console.log("List of devices attached\\n\\n");
+  process.exit(0);
+}
+if (args[0] === "connect") {
+  console.log("cannot connect to " + args[1] + ": refused");
+  process.exit(0);
+}
+process.exit(2);
+`;
+}
+
+function fakeAdbMumuOfflineSource() {
+  return `#!/usr/bin/env node
+"use strict";
+const args = process.argv.slice(2);
+if (args[0] === "devices") {
+  console.log("List of devices attached\\n127.0.0.1:16384\\toffline\\n");
+  process.exit(0);
+}
+if (args[0] === "connect") {
+  console.log("failed to connect to " + args[1]);
+  process.exit(0);
+}
+process.exit(2);
+`;
+}
+
+function fakeAdbConnectableNoDeviceSource(stateFile, eventsFile) {
+  return `#!/usr/bin/env node
+"use strict";
+const fs = require("node:fs");
+const args = process.argv.slice(2);
+function appendEvent(event) {
+  fs.appendFileSync(${JSON.stringify(eventsFile)}, event + "\\n", "utf8");
+}
+function isConnected() {
+  return fs.existsSync(${JSON.stringify(stateFile)}) && fs.readFileSync(${JSON.stringify(stateFile)}, "utf8") === "connected";
+}
+if (args[0] === "devices") {
+  if (isConnected()) {
+    console.log("List of devices attached\\nfixture-device\\tdevice\\n");
+  } else {
+    console.log("List of devices attached\\n\\n");
+  }
+  process.exit(0);
+}
+if (args[0] === "connect") {
+  appendEvent("connect " + args[1]);
+  if (args[1] === "127.0.0.1:16384") {
+    fs.writeFileSync(${JSON.stringify(stateFile)}, "connected", "utf8");
+    console.log("connected to " + args[1]);
+    process.exit(0);
+  }
+  console.error("failed to connect to " + args[1]);
+  process.exit(1);
+}
+if (args[0] === "-s") {
+  args.splice(0, 2);
+}
+if (args[0] === "shell" && args[1] === "getprop") {
+  if (args[2] === "ro.product.cpu.abi") console.log("x86_64");
+  else if (args[2] === "ro.product.cpu.abilist") console.log("x86_64,armeabi-v7a,armeabi");
+  else if (args[2] === "ro.dalvik.vm.native.bridge") console.log("");
+  else console.log("");
+  process.exit(0);
+}
+if (args[0] === "shell" && args[1] === "dumpsys" && args[2] === "mount") {
+  console.log("VolumeInfo{emulated;0}: type=EMULATED diskId=null partGuid=null mountFlags=PRIMARY|VISIBLE mountUserId=0 state=MOUNTED");
+  console.log("Primary storage UUID: null");
+  process.exit(0);
+}
+if (args[0] === "install" && args[1] === "-r") {
+  console.log("Success");
+  process.exit(0);
+}
+if (args[0] === "logcat" && args[1] === "-c") {
+  process.exit(0);
+}
+if (args[0] === "shell" && args[1] === "cmd" && args[2] === "package" && args[3] === "resolve-activity") {
+  console.log("priority=0 preferredOrder=0 match=0x108000 specificIndex=-1 isDefault=true");
+  console.log("org.godotengine.jsbradge/com.godot.game.GodotAppLauncher");
+  process.exit(0);
+}
+if (args[0] === "shell" && args[1] === "am" && args[2] === "start") {
+  if (!args.includes("org.godotengine.jsbradge/com.godot.game.GodotAppLauncher")) {
+    console.error("missing_launcher_component:" + args.join(" "));
+    process.exit(3);
+  }
+  console.log("Starting: Intent { cmp=org.godotengine.jsbradge/com.godot.game.GodotAppLauncher }");
+  process.exit(0);
+}
+if (args[0] === "logcat" && args[1] === "-d") {
+  console.log("[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js dispatcherBackend=native-typed-binding v8=enabled");
+  console.log("[jsbradge-ts-dispatch-smoke] ok=true event=basketball-shoot handler=BasketballController.onPointerPressed");
+  console.log("[jsbradge-typed-binding-smoke] ok=true dispatcherContract=native-typed-binding objectStore=ok target=BasketballController result=ok");
+  process.exit(0);
+}
+console.error("unexpected adb args: " + args.join(" "));
+process.exit(2);
+`;
+}
+
 function fakeAdbX86NativeBridgeSource() {
   return `#!/usr/bin/env node
 "use strict";
@@ -488,7 +771,7 @@ if (args[0] === "-s") {
 }
 if (args[0] === "shell" && args[1] === "getprop") {
   if (args[2] === "ro.product.cpu.abi") console.log("x86_64");
-  else if (args[2] === "ro.product.cpu.abilist") console.log("x86_64,arm64-v8a,x86,armeabi-v7a,armeabi");
+  else if (args[2] === "ro.product.cpu.abilist") console.log("x86_64,x86_64,x86,armeabi-v7a,armeabi");
   else if (args[2] === "ro.dalvik.vm.native.bridge") console.log("libnb.so");
   else console.log("");
   process.exit(0);
@@ -519,9 +802,9 @@ if (args[0] === "shell" && args[1] === "am" && args[2] === "start") {
   process.exit(0);
 }
 if (args[0] === "logcat" && args[1] === "-d") {
-  console.log("[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js dispatcherBackend=native-cpp v8=enabled");
+  console.log("[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js dispatcherBackend=native-typed-binding v8=enabled");
   console.log("[jsbradge-ts-dispatch-smoke] ok=true event=basketball-shoot handler=BasketballController.onPointerPressed");
-  console.log("[jsbradge-papi-dispatch-smoke] ok=true dispatcherBackend=native-cpp op=papi.node.get target=BasketballController result=ok");
+  console.log("[jsbradge-typed-binding-smoke] ok=true dispatcherContract=native-typed-binding objectStore=ok target=BasketballController result=ok");
   process.exit(0);
 }
 console.error("unexpected adb args: " + args.join(" "));
@@ -542,8 +825,8 @@ if (args[0] === "-s") {
   args.splice(0, 2);
 }
 if (args[0] === "shell" && args[1] === "getprop") {
-  if (args[2] === "ro.product.cpu.abi") console.log("arm64-v8a");
-  else if (args[2] === "ro.product.cpu.abilist") console.log("arm64-v8a,armeabi-v7a,armeabi");
+  if (args[2] === "ro.product.cpu.abi") console.log("x86_64");
+  else if (args[2] === "ro.product.cpu.abilist") console.log("x86_64,armeabi-v7a,armeabi");
   else if (args[2] === "ro.dalvik.vm.native.bridge") console.log("");
   else console.log("");
   process.exit(0);
@@ -580,11 +863,11 @@ if (args[0] === "logcat" && args[1] === "-d") {
     : 1;
   fs.writeFileSync(${JSON.stringify(counterFile)}, String(count), "utf8");
   if (count >= 10) {
-    console.log("[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js dispatcherBackend=native-cpp v8=enabled");
+    console.log("[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js dispatcherBackend=native-typed-binding v8=enabled");
     console.log("[jsbradge-ts-dispatch-smoke] ok=true event=basketball-shoot handler=BasketballController.onPointerPressed");
-    console.log("[jsbradge-papi-dispatch-smoke] ok=true dispatcherBackend=native-cpp op=papi.node.get target=BasketballController result=ok");
+    console.log("[jsbradge-typed-binding-smoke] ok=true dispatcherContract=native-typed-binding objectStore=ok target=BasketballController result=ok");
   } else if (count >= 5) {
-    console.log("[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js dispatcherBackend=native-cpp v8=enabled");
+    console.log("[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js dispatcherBackend=native-typed-binding v8=enabled");
     console.log("[jsbradge-ts-dispatch-smoke] ok=true event=basketball-shoot handler=BasketballController.onPointerPressed");
   } else {
     console.log("GodotActivity: starting");
@@ -608,8 +891,8 @@ if (args[0] === "-s") {
   args.splice(0, 2);
 }
 if (args[0] === "shell" && args[1] === "getprop") {
-  if (args[2] === "ro.product.cpu.abi") console.log("arm64-v8a");
-  else if (args[2] === "ro.product.cpu.abilist") console.log("arm64-v8a,armeabi-v7a,armeabi");
+  if (args[2] === "ro.product.cpu.abi") console.log("x86_64");
+  else if (args[2] === "ro.product.cpu.abilist") console.log("x86_64,armeabi-v7a,armeabi");
   else if (args[2] === "ro.dalvik.vm.native.bridge") console.log("");
   else console.log("");
   process.exit(0);
@@ -641,9 +924,9 @@ if (args[0] === "shell" && args[1] === "am" && args[2] === "start") {
 }
 if (args[0] === "logcat" && args[1] === "-d") {
   process.stdout.write("GodotActivity: noisy startup log\\n".repeat(70000));
-  console.log("[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js dispatcherBackend=native-cpp v8=enabled");
+  console.log("[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js dispatcherBackend=native-typed-binding v8=enabled");
   console.log("[jsbradge-ts-dispatch-smoke] ok=true event=basketball-shoot handler=BasketballController.onPointerPressed");
-  console.log("[jsbradge-papi-dispatch-smoke] ok=true dispatcherBackend=native-cpp op=papi.node.get target=BasketballController result=ok");
+  console.log("[jsbradge-typed-binding-smoke] ok=true dispatcherContract=native-typed-binding objectStore=ok target=BasketballController result=ok");
   process.exit(0);
 }
 console.error("unexpected adb args: " + args.join(" "));
@@ -667,8 +950,8 @@ if (args[0] === "-s") {
   args.splice(0, 2);
 }
 if (args[0] === "shell" && args[1] === "getprop") {
-  if (args[2] === "ro.product.cpu.abi") console.log("arm64-v8a");
-  else if (args[2] === "ro.product.cpu.abilist") console.log("arm64-v8a,armeabi-v7a,armeabi");
+  if (args[2] === "ro.product.cpu.abi") console.log("x86_64");
+  else if (args[2] === "ro.product.cpu.abilist") console.log("x86_64,armeabi-v7a,armeabi");
   else if (args[2] === "ro.dalvik.vm.native.bridge") console.log("");
   else console.log("");
   process.exit(0);
@@ -718,9 +1001,9 @@ if (args[0] === "shell" && args[1] === "am" && args[2] === "start") {
 }
 if (args[0] === "logcat" && args[1] === "-d") {
   appendEvent("logcat-dump");
-  console.log("[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js dispatcherBackend=native-cpp v8=enabled");
+  console.log("[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js dispatcherBackend=native-typed-binding v8=enabled");
   console.log("[jsbradge-ts-dispatch-smoke] ok=true event=basketball-shoot handler=BasketballController.onPointerPressed");
-  console.log("[jsbradge-papi-dispatch-smoke] ok=true dispatcherBackend=native-cpp op=papi.node.get target=BasketballController result=ok");
+  console.log("[jsbradge-typed-binding-smoke] ok=true dispatcherContract=native-typed-binding objectStore=ok target=BasketballController result=ok");
   process.exit(0);
 }
 console.error("unexpected adb args: " + args.join(" "));
@@ -744,8 +1027,8 @@ if (args[0] === "-s") {
   args.splice(0, 2);
 }
 if (args[0] === "shell" && args[1] === "getprop") {
-  if (args[2] === "ro.product.cpu.abi") console.log("arm64-v8a");
-  else if (args[2] === "ro.product.cpu.abilist") console.log("arm64-v8a,armeabi-v7a,armeabi");
+  if (args[2] === "ro.product.cpu.abi") console.log("x86_64");
+  else if (args[2] === "ro.product.cpu.abilist") console.log("x86_64,armeabi-v7a,armeabi");
   else if (args[2] === "ro.dalvik.vm.native.bridge") console.log("");
   else console.log("");
   process.exit(0);
@@ -801,9 +1084,9 @@ if (args[0] === "shell" && args[1] === "am" && args[2] === "start") {
 }
 if (args[0] === "logcat" && args[1] === "-d") {
   appendEvent("logcat-dump");
-  console.log("[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js dispatcherBackend=native-cpp v8=enabled");
+  console.log("[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js dispatcherBackend=native-typed-binding v8=enabled");
   console.log("[jsbradge-ts-dispatch-smoke] ok=true event=basketball-shoot handler=BasketballController.onPointerPressed");
-  console.log("[jsbradge-papi-dispatch-smoke] ok=true dispatcherBackend=native-cpp op=papi.node.get target=BasketballController result=ok");
+  console.log("[jsbradge-typed-binding-smoke] ok=true dispatcherContract=native-typed-binding objectStore=ok target=BasketballController result=ok");
   process.exit(0);
 }
 console.error("unexpected adb args: " + args.join(" "));

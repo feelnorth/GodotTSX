@@ -55,7 +55,7 @@ for (const expected of [
   "| 商业启动诊断 | 启动摘要、错误模型、平台验收闭环 | 商业启动诊断已通过自动门禁与目标平台人工采样 |",
   "| 微信 | 商业包结构 | 已通过人工验收 |",
   "| 抖音 | 商业包结构 | 已通过人工验收 |",
-  "| 抖音 | Renderer runtime 最终证据 | 未闭合：需要真实抖音运行日志包含 runtime-observed `papi-smoke-passed` |",
+  "| 抖音 | Renderer runtime 最终证据 | 已闭合：真实抖音运行证据包含 runtime-observed `typed-abi-smoke-passed` |",
   "最终商业闭合：未闭合",
   "iOS/macOS 待目标设备或 macOS runner 验收",
   "商业启动诊断已通过自动门禁与目标平台人工采样",
@@ -81,7 +81,7 @@ for (const token of [
 
 assert.match(matrix, /\| 微信 \| Renderer \| renderer-closed/);
 assert.match(matrix, /\| 抖音 \| Renderer \| renderer-closed/);
-assert.match(matrix, /抖音 Renderer 当前保留 Godot WebGL direct 基线证据，但 `test:douyin-renderer-runtime-evidence-final` 现在必须读取真实 evidence 文件并包含 `papi-smoke-passed`/);
+assert.match(matrix, /抖音 Renderer 当前保留 Godot WebGL direct 基线证据，`test:douyin-renderer-runtime-evidence-final` 必须读取真实 evidence 文件并包含 `typed-abi-smoke-passed`/);
 assert.match(matrix, /\| `godot-webgl-direct` \| renderer-closed \|/);
 assert.match(matrix, /\| `godot-webgl-shader-trimmed` \| renderer-investigating \|/);
 assert.match(matrix, /\| `minigame-renderer` \| renderer-investigating \|/);

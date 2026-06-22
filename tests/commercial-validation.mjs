@@ -4,7 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { runCommercialMiniGameSample } from "../sample-game/commercial-mini-game.mjs";
-import { Color, Vector2 } from "../dist/js-core/index.js";
+import { Color, Vector2 } from "../dist/js-core/godot-api.js";
 import { WeChatGodotWasmBridgeTransport } from "../wechat-host/godot-wasm-transport.js";
 
 const __filename = fileURLToPath(import.meta.url);

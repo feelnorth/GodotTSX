@@ -11,12 +11,18 @@ const root = path.resolve(__dirname, "..");
 const packageJson = readJson("package.json");
 const runner = path.join(root, "tools", "native-v8-target-evidence", "collect-windows-target-evidence.cjs");
 const validator = path.join(root, "tools", "native-v8-target-evidence", "validate-evidence.cjs");
+const runnerSource = fs.readFileSync(runner, "utf8");
 
 assert.equal(
   packageJson.scripts["collect:native-v8-windows-target-evidence"],
   "node tools/native-v8-target-evidence/collect-windows-target-evidence.cjs",
 );
 assert.ok(fs.existsSync(runner), "Windows V8 target evidence runner must exist.");
+assert.match(runnerSource, /exportWindowsTargetIfDefaultLaunch/);
+assert.match(runnerSource, /--export-release/);
+assert.match(runnerSource, /Windows Embedded JS/);
+assert.match(runnerSource, /windows-v8-export\.log/);
+assert.match(runnerSource, /JSBRADGE_NATIVE_V8_WINDOWS_SKIP_EXPORT/);
 
 const tmpBase = path.join(root, ".generated-checks", "native-v8-windows-target-runner-fixtures");
 fs.mkdirSync(tmpBase, { recursive: true });
@@ -41,7 +47,7 @@ const windowsLibDir = path.join(sdkRoot, "win64", "lib");
 const puertsBackendRoot = path.join(tmpRoot, "puerts-backend-v8", "v8_13.6.233.17");
 const puertsIncludeDir = path.join(puertsBackendRoot, "Inc");
 const puertsWindowsLibDir = path.join(puertsBackendRoot, "Lib", "Win64");
-const puertsAndroidLibDir = path.join(puertsBackendRoot, "Lib", "Android", "arm64-v8a");
+const puertsAndroidLibDir = path.join(puertsBackendRoot, "Lib", "Android", "x64");
 const defaultPuertsReportDir = path.join(tmpRoot, "default-puerts-report");
 const outputDir = path.join(tmpRoot, "evidence");
 const fakeApp = path.join(tmpRoot, "fake-windows-target.cjs");
@@ -62,7 +68,7 @@ fs.writeFileSync(path.join(puertsIncludeDir, "v8.h"), "/* puerts fixture v8.h */
 fs.writeFileSync(path.join(puertsIncludeDir, "v8-inspector.h"), "/* puerts fixture v8-inspector.h */\n", "utf8");
 fs.writeFileSync(path.join(puertsIncludeDir, "libplatform", "libplatform.h"), "/* puerts fixture libplatform.h */\n", "utf8");
 writeCoffArchiveFixture(path.join(puertsWindowsLibDir, "wee8.lib"), 0x8664);
-writeArElfFixture(path.join(puertsAndroidLibDir, "libwee8.a"), 0xb7);
+writeArElfFixture(path.join(puertsAndroidLibDir, "libwee8.a"), 0x3e);
 writePuertsBackendBootstrapReport(defaultPuertsReportDir, puertsBackendRoot);
 fs.writeFileSync(fakeApp, fakeWindowsTargetSource(), "utf8");
 
@@ -94,14 +100,14 @@ assert.equal(evidence.artifact.path, runtimeArtifact);
 assert.equal(evidence.artifact.sha256, sha256File(runtimeArtifact));
 assert.equal(evidence.startupDiagnostics.runtimeBackend.engine, "v8");
 assert.equal(evidence.startupDiagnostics.runtimeBackend.runtimeKind, "embedded-js");
-assert.equal(evidence.startupDiagnostics.dispatcherBackend, "native-cpp");
+assert.equal(evidence.startupDiagnostics.dispatcherBackend, "native-typed-binding");
 assert.equal(evidence.tsDispatchSmoke.ok, true);
 assert.equal(evidence.tsDispatchSmoke.event, "basketball-shoot");
 assert.equal(evidence.tsDispatchSmoke.observedTsHandler, "BasketballController.onPointerPressed");
-assert.equal(evidence.papiDispatchSmoke.dispatcherBackend, "native-cpp");
-assert.equal(evidence.papiDispatchSmoke.op, "papi.node.get");
-assert.equal(evidence.papiDispatchSmoke.target, "BasketballController");
-assert.equal(evidence.papiDispatchSmoke.result, "ok");
+assert.equal(evidence.typedBindingSmoke.dispatcherContract, "native-typed-binding");
+assert.equal(evidence.typedBindingSmoke.objectStore, "ok");
+assert.equal(evidence.typedBindingSmoke.target, "BasketballController");
+assert.equal(evidence.typedBindingSmoke.result, "ok");
 assert.equal(evidence.v8Sdk.targetArchitecture, "x64");
 assert.match(fs.readFileSync(logPath, "utf8"), /runtimeBackend=v8/);
 
@@ -186,9 +192,9 @@ if (logIndex === -1 || !/windows-v8-godot\\.log$/.test(args[logIndex + 1] || "")
   console.error("missing explicit Godot --log-file");
   process.exit(23);
 }
-console.log("[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js dispatcherBackend=native-cpp v8=enabled");
+console.log("[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js dispatcherBackend=native-typed-binding v8=enabled");
 console.log("[jsbradge-ts-dispatch-smoke] ok=true event=basketball-shoot handler=BasketballController.onPointerPressed");
-console.log("[jsbradge-papi-dispatch-smoke] ok=true dispatcherBackend=native-cpp op=papi.node.get target=BasketballController result=ok");
+console.log("[jsbradge-typed-binding-smoke] ok=true dispatcherContract=native-typed-binding objectStore=ok target=BasketballController result=ok");
 `;
 }
 
@@ -201,7 +207,7 @@ if (logIndex === -1 || !/windows-v8-godot\\.log$/.test(args[logIndex + 1] || "")
   console.error("missing explicit Godot --log-file");
   process.exit(23);
 }
-console.log("[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js dispatcherBackend=native-cpp v8=enabled");
+console.log("[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js dispatcherBackend=native-typed-binding v8=enabled");
 `;
 }
 

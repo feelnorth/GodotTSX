@@ -82,12 +82,13 @@ npm run test:godot-android-embedded-export
 | `npm run test:commercial-startup-diagnostics` | `docs/project/commercial-acceptance-boundary.json#/automaticGates` |
 | `npm run test:native-runtime-backend-dependencies` | `docs/project/commercial-acceptance-boundary.json#/automaticGates` |
 | `npm run test:godot-export-lock` | `docs/project/commercial-acceptance-boundary.json#/automaticGates` |
-| `npm run test:native-godot-papi-dispatcher` | `docs/project/commercial-acceptance-boundary.json#/automaticGates` |
-| `npm run test:native-godot-papi-conformance` | `docs/project/commercial-acceptance-boundary.json#/automaticGates` |
-| `npm run test:web-wasm-cpp-dispatcher` | `docs/project/commercial-acceptance-boundary.json#/automaticGates` |
+| `npm run test:native-typed-binding-runtime` | `docs/project/commercial-acceptance-boundary.json#/automaticGates` |
+| `npm run test:godot-typed-api` | `docs/project/commercial-acceptance-boundary.json#/automaticGates` |
+| `npm run test:minigame-typed-abi` | `docs/project/commercial-acceptance-boundary.json#/automaticGates` |
 | `npm run test:web-minigame-native-runtime-isolation` | `docs/project/commercial-acceptance-boundary.json#/automaticGates` |
-| `npm run test:native-papi-performance-report` | `docs/project/commercial-acceptance-boundary.json#/automaticGates` |
-| `npm run test:web-wasm-papi-performance-report` | `docs/project/commercial-acceptance-boundary.json#/automaticGates` |
+| `npm run test:native-typed-binding-performance-report` | `docs/project/commercial-acceptance-boundary.json#/automaticGates` |
+| `npm run test:minigame-typed-abi-performance-report` | `docs/project/commercial-acceptance-boundary.json#/automaticGates` |
+| `npm run test:commercial-no-papi-hotpath` | `docs/project/commercial-acceptance-boundary.json#/automaticGates` |
 | `npm run test:native-v8-target-evidence` | `docs/project/commercial-acceptance-boundary.json#/automaticGates` |
 | `npm run test:native-jsc-target-evidence` | `docs/project/commercial-acceptance-boundary.json#/automaticGates` |
 | `npm run test:native-runtime-backend-implementation` | `docs/project/commercial-acceptance-boundary.json#/automaticGates` |
@@ -129,6 +130,7 @@ npm run test:godot-android-embedded-export
 - `docs/project/commercial-final-evidence-package-checklist.md`
 - `docs/project/godot-side-commercial-readiness-audit.md`
 - `docs/project/puerts-commercial-parity-verification-report.md`
+- `docs/project/high-performance-runtime-commercial-acceptance.md`
 - `.generated-checks/commercial-final-acceptance/commercial-final-acceptance-report.json`
 - `.generated-checks/commercial-final-acceptance/commercial-final-acceptance-report.md`
 - `.generated-checks/commercial-final-acceptance/final-evidence-handoff.json`

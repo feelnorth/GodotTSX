@@ -11,10 +11,10 @@ const {
   validateTsDispatchSmoke,
 } = require("../commercial-final-acceptance-report/ts-dispatch-smoke-contract.cjs");
 const {
-  findExpectedPapiDispatchSmokeLine,
-  renderPapiDispatchSmokeRequirement,
-  validatePapiDispatchSmoke,
-} = require("../commercial-final-acceptance-report/papi-dispatch-smoke-contract.cjs");
+  findExpectedTypedBindingSmokeLine,
+  renderTypedBindingSmokeRequirement,
+  validateTypedBindingSmoke,
+} = require("../commercial-final-acceptance-report/typed-binding-smoke-contract.cjs");
 const { validateEvidenceSourceAudit } = require("../evidence-source-audit/source-audit.cjs");
 const { validatePackagedExecutableEvidence } = require("../packaged-executable-evidence.cjs");
 
@@ -137,10 +137,10 @@ function validateTemplate(template) {
   }
   for (const field of [
     "startupDiagnostics.dispatcherBackend",
-    "papiDispatchSmoke.dispatcherBackend",
-    "papiDispatchSmoke.op",
-    "papiDispatchSmoke.target",
-    "papiDispatchSmoke.result",
+    "typedBindingSmoke.dispatcherContract",
+    "typedBindingSmoke.objectStore",
+    "typedBindingSmoke.target",
+    "typedBindingSmoke.result",
     "packagedExecutable.path",
     "packagedExecutable.sha256",
     "packagedExecutable.sizeBytes",
@@ -205,12 +205,12 @@ function validateEvidence(evidence, evidencePath) {
   );
   assertEqual(
     evidence.startupDiagnostics && evidence.startupDiagnostics.dispatcherBackend,
-    "native-cpp",
+    "native-typed-binding",
     `${evidence.platform}.startupDiagnostics.dispatcherBackend`,
   );
 
   validateTsDispatchSmoke(evidence.tsDispatchSmoke, evidence.platform);
-  const papiDispatchSmoke = validatePapiDispatchSmoke(evidence.papiDispatchSmoke, evidence.platform);
+  const typedBindingSmoke = validateTypedBindingSmoke(evidence.typedBindingSmoke, evidence.platform);
   const targetLaunch = validateTargetLaunch(evidence.platform, evidence.targetLaunch);
 
   assertRequiredString(evidence.logEvidence && evidence.logEvidence.startupLogPath, `${evidence.platform}.logEvidence.startupLogPath`);
@@ -218,9 +218,9 @@ function validateEvidence(evidence, evidencePath) {
   if (
     !/runtimeBackend=quickjs-ng/.test(evidence.logEvidence.summaryLine) ||
     !/runtimeKind=embedded-js/.test(evidence.logEvidence.summaryLine) ||
-    !/dispatcherBackend=native-cpp/.test(evidence.logEvidence.summaryLine)
+    !/dispatcherBackend=native-typed-binding/.test(evidence.logEvidence.summaryLine)
   ) {
-    throw new Error(`${evidence.platform}.logEvidence.summaryLine 必须包含 runtimeBackend=quickjs-ng、runtimeKind=embedded-js 和 dispatcherBackend=native-cpp。`);
+    throw new Error(`${evidence.platform}.logEvidence.summaryLine 必须包含 runtimeBackend=quickjs-ng、runtimeKind=embedded-js 和 dispatcherBackend=native-typed-binding。`);
   }
   validateStartupLog(evidence.logEvidence, evidencePath, evidence.platform);
 
@@ -243,7 +243,7 @@ function validateEvidence(evidence, evidencePath) {
     targetArchitecture: evidence.targetArchitecture,
     startupDiagnostics: evidence.startupDiagnostics,
     tsDispatchSmoke: evidence.tsDispatchSmoke,
-    papiDispatchSmoke,
+    typedBindingSmoke,
     logEvidence: evidence.logEvidence,
     manualDevice: evidence.manualDevice,
     targetLaunch,
@@ -416,8 +416,8 @@ function validateStartupLog(logEvidence, evidencePath, platform) {
   if (!findExpectedTsDispatchSmokeLine(logText)) {
     throw new Error(`${platform}.logEvidence.startupLogPath 必须包含符合合同的 TS dispatch smoke：${renderTsDispatchSmokeRequirement()}`);
   }
-  if (!findExpectedPapiDispatchSmokeLine(logText)) {
-    throw new Error(`${platform}.logEvidence.startupLogPath 必须包含符合合同的 PAPI dispatch smoke：${renderPapiDispatchSmokeRequirement()}`);
+  if (!findExpectedTypedBindingSmokeLine(logText)) {
+    throw new Error(`${platform}.logEvidence.startupLogPath 必须包含符合合同的 typed binding smoke：${renderTypedBindingSmokeRequirement()}`);
   }
 }
 
@@ -494,7 +494,7 @@ function renderMarkdown(report) {
     `- 模板检查模式：${report.templateCheckOnly ? "是" : "否"}`,
     report.error ? `- 错误：${report.error}` : "",
     "",
-    "| 平台 | 闭合 | artifact | targetArchitecture | runtime | TS dispatch | PAPI dispatch | 设备/runner |",
+    "| 平台 | 闭合 | artifact | targetArchitecture | runtime | TS dispatch | typed binding | 设备/runner |",
     "| --- | --- | --- | --- | --- | --- | --- | --- |",
     renderPlatformRow("iOS", report.platforms.ios),
     renderPlatformRow("macOS", report.platforms.macos),
@@ -513,7 +513,7 @@ function renderPlatformRow(label, platform) {
     `targetArchitecture=${platform.targetArchitecture}`,
     `${platform.startupDiagnostics.runtimeBackend.engine}/${platform.startupDiagnostics.runtimeBackend.runtimeKind}/${platform.startupDiagnostics.dispatcherBackend}`,
     platform.tsDispatchSmoke.ok ? platform.tsDispatchSmoke.observedTsHandler : "失败",
-    platform.papiDispatchSmoke && platform.papiDispatchSmoke.ok ? `${platform.papiDispatchSmoke.op}/${platform.papiDispatchSmoke.dispatcherBackend}` : "失败",
+    platform.typedBindingSmoke && platform.typedBindingSmoke.ok ? `${platform.typedBindingSmoke.target}/${platform.typedBindingSmoke.dispatcherContract}` : "失败",
     `${platform.manualDevice.model} ${platform.manualDevice.osVersion}`,
     "|",
   ].join(" | ");

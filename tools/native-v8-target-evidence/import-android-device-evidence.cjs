@@ -10,7 +10,7 @@ const collector = path.join(root, "tools", "native-v8-target-evidence", "collect
 
 const defaults = {
   apk: ".generated-checks/native-runtime-variant/android-v8-manual-project/build/android-v8-manual/JsBradge-v8-manual.apk",
-  artifact: "godot-js-bridge-demo/addons/jsbradge_runtime/bin/android/release-v8/arm64/libjsbradge_runtime.so",
+  artifact: "godot-js-bridge-demo/addons/jsbradge_runtime/bin/android/release-v8/x86_64/libjsbradge_runtime.so",
   outputDir: ".generated-checks/native-v8-target-evidence/input",
 };
 
@@ -20,7 +20,7 @@ function main() {
   try {
     const options = parseArgs(process.argv.slice(2));
     const device = readJson(requireExistingFile(options.deviceInfo, "--device-info"));
-    assertAndroidArm64Device(device);
+    assertAndroidX64Device(device);
 
     const startupLog = requireExistingFile(options.startupLog, "--startup-log");
     const apk = requireExistingFile(options.apk || defaults.apk, "--apk");
@@ -34,7 +34,7 @@ function main() {
       "--artifact", artifact,
       "--apk", apk,
       "--startup-log", startupLog,
-      "--target-architecture", "arm64-v8a",
+      "--target-architecture", "x86_64",
       "--target-device-serial", requireString(device.serial, "device.serial"),
       "--target-device-primary-abi", requireString(device.primaryAbi, "device.primaryAbi"),
       "--target-device-abi-list", requireString(device.abiList, "device.abiList"),
@@ -106,14 +106,13 @@ function parseArgs(args) {
   return options;
 }
 
-function assertAndroidArm64Device(device) {
+function assertAndroidX64Device(device) {
   if (!device || typeof device !== "object") {
     throw new Error("--device-info 必须指向 JSON 对象。");
   }
-  const abiList = String(device.abiList || "").split(",").map(item => item.trim());
   const primaryAbi = String(device.primaryAbi || "");
-  if (primaryAbi !== "arm64-v8a" && !abiList.includes("arm64-v8a")) {
-    throw new Error("android_offline_evidence_abi_list_missing_arm64-v8a");
+  if (primaryAbi !== "x86_64") {
+    throw new Error("android_offline_evidence_requires_x86_64_primary_abi");
   }
 }
 
@@ -124,7 +123,7 @@ function defaultBuildCommand(v8BackendRoot) {
   return [
     "python -m SCons -C native/jsbradge_runtime",
     "platform=android",
-    "arch=arm64",
+    "arch=x86_64",
     "target=template_release",
     "runtime_variant=v8",
     backendArg,

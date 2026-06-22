@@ -53,7 +53,9 @@ for (const [name, content] of Object.entries(documents)) {
 
 assert.match(documents.basketballMigration, /微信、抖音、Windows、Android 篮球人工验收已通过/);
 assert.match(documents.basketballMigration, /V8 实现与依赖已接入/);
-assert.match(documents.basketballMigration, /Windows\/Android V8 目标证据已闭合/);
+assert.match(documents.basketballMigration, /Windows V8 目标证据与 Android V8 标准 `input\/android\.json` 均已闭合/);
+assert.match(documents.basketballMigration, /可以声明 Windows\/Android V8 聚合闭合/);
+assert.doesNotMatch(documents.basketballMigration, /Android V8 当前缺少标准 `input\/android\.json`/);
 assert.match(documents.basketballMigration, /当前仍不声明 iOS\/macOS 或 JavaScriptCore 后端闭合/);
 assert.match(documents.basketballMigration, /Puerts-like Godot 商业核心 API 基线/);
 assert.match(documents.basketballMigration, /Godot 编辑器 TS Host 商业基线/);
@@ -73,8 +75,10 @@ assert.doesNotMatch(documents.godotSideAudit, /quickjs-ng-debug-hook-does-not-ex
 assert.doesNotMatch(documents.godotSideAudit, /quickjs-native-locals-enumeration/);
 assert.doesNotMatch(documents.godotSideAudit, /完整 QuickJS inspector 级调试器、V8 inspector 级协议能力和全后端调试一致性已经(?:完成|闭合)/);
 assert.doesNotMatch(documents.godotSideAudit, /V8\/JSC 原生后端实装与真实运行门禁/);
-assert.match(documents.godotSideAudit, /Windows\/Android V8 目标证据已闭合/);
-assert.match(documents.godotSideAudit, /V8 可作为当前范围商业可选后端复核/);
+assert.match(documents.godotSideAudit, /Windows V8 与 Android V8 目标证据已闭合/);
+assert.match(documents.godotSideAudit, /可以声明 V8 为当前范围商业可选后端聚合闭合/);
+assert.doesNotMatch(documents.godotSideAudit, /Android V8 当前缺少标准 `input\/android\.json`/);
+assert.doesNotMatch(documents.godotSideAudit, /补齐前不能声明 V8 为当前范围商业可选后端聚合闭合/);
 assert.match(documents.godotSideAudit, /补齐 JavaScriptCore iOS\/macOS 目标运行证据/);
 assert.match(documents.godotSideAudit, /V8 和 JavaScriptCore 已具备真实 NativeJsRuntimeBackend 适配类、selector 接入、no-fallback 选择契约和实现门禁/);
 assert.doesNotMatch(documents.godotSideAudit, /当前只有 QuickJS-ng 是已实装原生后端/);
@@ -109,16 +113,16 @@ assert.doesNotMatch(documents.wechatBridgePlan, /V8\/JSC 后端实装/);
 assert.match(documents.wechatBridgePlan, /V8\/JSC 依赖与目标运行证据/);
 
 assert.match(documents.nativeRuntimeBackendContract, /# 原生 JS Runtime 后端扩展契约/);
-assert.match(documents.nativeGodotPapiDispatcher, /# 原生 Godot PAPI 分发器/);
-assert.match(documents.nativeGodotPapiDispatcher, /native-cpp/);
-assert.match(documents.nativeGodotPapiDispatcher, /web-wasm-cpp/);
+assert.match(documents.nativeGodotPapiDispatcher, /# 原生 Godot 分发器与 typed 主路径/);
+assert.match(documents.nativeGodotPapiDispatcher, /native-typed-binding/);
+assert.match(documents.nativeGodotPapiDispatcher, /web-wasm-typed-abi/);
 assert.match(documents.nativeGodotPapiDispatcher, /gd-reference/);
-assert.match(documents.nativeGodotPapiDispatcher, /WebPapiDispatcher/);
+assert.match(documents.nativeGodotPapiDispatcher, /旧 PAPI dispatcher 只用于 baseline/);
 assert.match(documents.nativeGodotPapiDispatcher, /gdscriptSemanticFallbackAllowed=false|禁止隐藏 GDScript 语义 fallback/);
-assert.match(documents.nativeGodotPapiDispatcher, /npm run test:native-godot-papi-dispatcher/);
-assert.match(documents.nativeGodotPapiDispatcher, /npm run test:godot-native-papi-dispatcher/);
+assert.match(documents.nativeGodotPapiDispatcher, /npm run test:native-typed-binding-runtime/);
+assert.match(documents.nativeGodotPapiDispatcher, /npm run test:godot-typed-api/);
 assert.match(documents.nativeGodotPapiDispatcher, /npm run test:native-godot-papi-conformance/);
-assert.match(documents.nativeGodotPapiDispatcher, /npm run test:web-wasm-cpp-dispatcher/);
+assert.match(documents.nativeGodotPapiDispatcher, /npm run test:minigame-typed-abi/);
 assert.match(documents.nativeGodotPapiDispatcher, /npm run test:minigame-commercial-manifest-contract/);
 assert.doesNotMatch(documents.nativeGodotPapiDispatcher, /仍属于阶段 B/);
 assert.match(documents.nativeRuntimeDependencyReport, /# 原生 JS Runtime 后端依赖探测报告/);
@@ -199,18 +203,23 @@ for (const [name, content] of Object.entries({
 }
 
 assert.match(documents.designReadme, /V8 已有真实适配、依赖接入和 no-fallback 选择契约/);
-assert.match(documents.designReadme, /Windows\/Android 目标证据已闭合/);
+assert.match(documents.designReadme, /Windows V8 与 Android V8 标准目标证据已闭合/);
+assert.doesNotMatch(documents.designReadme, /Android V8 标准证据当前缺失/);
+assert.doesNotMatch(documents.designReadme, /Android V8、iOS\/macOS 目标平台证据与 JavaScriptCore iOS\/macOS 目标运行证据未闭合前/);
 assert.match(documents.designReadme, /JavaScriptCore.*仍需要 iOS\/macOS 目标运行证据/);
 assert.doesNotMatch(documents.designReadme, /V8\/JSC 已有真实适配和 no-fallback 选择契约，但商业可选闭合仍需要外部 SDK 与目标运行证据/);
 
 assert.match(documents.currentCommercialAcceptanceManual, /当前商业基线证据复核结论/);
+assert.match(documents.currentCommercialAcceptanceManual, /当前范围商业基线复核结论/);
+assert.match(documents.currentCommercialAcceptanceManual, /Windows V8 与 Android V8 目标证据已闭合/);
+assert.match(documents.currentCommercialAcceptanceManual, /Android V8 标准 `input\/android\.json` 已闭合/);
+assert.doesNotMatch(documents.currentCommercialAcceptanceManual, /Android V8 标准证据当前缺失/);
 assert.match(documents.currentCommercialAcceptanceManual, /当前范围最终商业级证据已闭合/);
-assert.match(documents.currentCommercialAcceptanceManual, /Windows\/Android V8 目标证据已闭合/);
 assert.match(documents.currentCommercialAcceptanceManual, /native-v8-target-evidence/);
-assert.match(documents.currentCommercialAcceptanceManual, /`web-wasm-papi-runtime-evidence` 已闭合/);
-assert.match(documents.currentCommercialAcceptanceManual, /微信\/抖音双端 runtime-observed `papi-smoke-passed` 样本均已闭合/);
-assert.doesNotMatch(documents.currentCommercialAcceptanceManual, /web-wasm-papi-runtime-evidence[^。；\n]*(阻断|未闭合|缺少)/);
-assert.doesNotMatch(documents.currentCommercialAcceptanceManual, /抖音 runtime-observed `papi-smoke-passed` 样本当前未闭合/);
+assert.match(documents.currentCommercialAcceptanceManual, /`minigame-typed-abi-performance-report` 均已闭合/);
+assert.match(documents.currentCommercialAcceptanceManual, /微信\/抖音双端 `typed-abi-smoke-passed` 样本均已闭合/);
+assert.doesNotMatch(documents.currentCommercialAcceptanceManual, /web-wasm-papi-runtime-evidence|papi-smoke-passed|PAPI dispatch smoke|papi\.node\.get|dispatcherBackend=web-wasm-cpp/);
+assert.doesNotMatch(documents.currentCommercialAcceptanceManual, /抖音 runtime-observed `typed-abi-smoke-passed` 样本当前未闭合/);
 assert.doesNotMatch(documents.currentCommercialAcceptanceManual, /剩余项是抖音 Web\/WASM runtime observation/);
 assert.doesNotMatch(documents.currentCommercialAcceptanceManual, /当前允许验收结论/);
 assert.doesNotMatch(documents.currentCommercialAcceptanceManual, /已达到 Puerts-like 当前商业化全平台验收状态/);
@@ -218,13 +227,14 @@ assert.doesNotMatch(documents.currentCommercialAcceptanceManual, /已达到 Puer
 assert.match(documents.finalCommercialAcceptanceIndex, /当前基线证据复核范围/);
 assert.match(documents.finalCommercialAcceptanceIndex, /V8 Windows\/Android 目标运行证据已闭合/);
 assert.match(documents.finalCommercialAcceptanceIndex, /JavaScriptCore.*仍需 iOS\/macOS 目标运行证据/);
-assert.doesNotMatch(documents.finalCommercialAcceptanceIndex, /已可验收范围/);
+assert.match(documents.finalCommercialAcceptanceIndex, /当前范围最终商业级闭合，可以进入最终验收通知/);
+assert.match(documents.finalCommercialAcceptanceIndex, /V8 Windows\/Android 目标证据已闭合/);
 assert.doesNotMatch(documents.finalCommercialAcceptanceIndex, /当前商业基线可以人工验收/);
 assert.doesNotMatch(documents.finalCommercialAcceptanceIndex, /V8\/JSC 已经作为商业可选后端完成/);
 
-assert.match(documents.architecture, /web-wasm-cpp/);
-assert.match(documents.architecture, /native-cpp/);
-assert.match(documents.architecture, /NativeGodotPapiDispatcher/);
+assert.match(documents.architecture, /web-wasm-typed-abi/);
+assert.match(documents.architecture, /native-typed-binding/);
+assert.match(documents.architecture, /Typed Binding \/ Web WASM Typed ABI 层/);
 assert.doesNotMatch(documents.architecture, /Godot Web \/ GDScript Dispatcher/);
 
 console.log("Project doc status regression passed.");

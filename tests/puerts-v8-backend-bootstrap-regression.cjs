@@ -81,13 +81,15 @@ assert.equal(report.requiredFilesMissing.length, 0);
 assert.match(report.sourceUrl, /puerts\/backend-v8\/releases\/download\/V8_13\.6\.233\.17__260113/);
 assert.deepEqual(report.sconsCommands, {
   windows: `python -m SCons -C native/jsbradge_runtime platform=windows target=template_release runtime_variant=v8 v8_backend_root="${normalize(installedRoot)}"`,
-  android: `python -m SCons -C native/jsbradge_runtime platform=android arch=arm64 target=template_release runtime_variant=v8 v8_backend_root="${normalize(installedRoot)}"`,
+  androidArm64: `python -m SCons -C native/jsbradge_runtime platform=android arch=arm64 target=template_release runtime_variant=v8 v8_backend_root="${normalize(installedRoot)}"`,
+  androidX64: `python -m SCons -C native/jsbradge_runtime platform=android arch=x86_64 target=template_release runtime_variant=v8 v8_backend_root="${normalize(installedRoot)}"`,
 });
 assert.ok(report.evidence.headers.some(item => /Inc\/v8\.h$/.test(item.path)));
 assert.ok(report.evidence.headers.some(item => /Inc\/v8-inspector\.h$/.test(item.path)));
 assert.ok(report.evidence.headers.some(item => /Inc\/libplatform\/libplatform\.h$/.test(item.path)));
 assert.ok(report.evidence.libraries.some(item => /Lib\/Win64\/wee8\.lib$/.test(item.path)));
 assert.ok(report.evidence.libraries.some(item => /Lib\/Android\/arm64-v8a\/libwee8\.a$/.test(item.path)));
+assert.ok(report.evidence.libraries.some(item => /Lib\/Android\/x64\/libwee8\.a$/.test(item.path)));
 
 assert.match(markdown, /# Puerts backend-v8 引导报告/);
 assert.match(markdown, /不是要求业务项目手工传 `v8_include_dir`/);
@@ -112,6 +114,7 @@ assert.equal(dependencyReport.engines.v8.dependencyStatus, "present");
 assert.equal(dependencyReport.engines.v8.commercialDependencyReady, true);
 assert.equal(dependencyReport.engines.v8.requiredTargets.windowsX64.dependencyStatus, "present");
 assert.equal(dependencyReport.engines.v8.requiredTargets.androidArm64.dependencyStatus, "present");
+assert.equal(dependencyReport.engines.v8.requiredTargets.androidX64.dependencyStatus, "present");
 assert.equal(dependencyReport.engines.v8.backendPackages[0].provider, "puerts-backend-v8");
 assert.equal(dependencyReport.engines.v8.backendPackages[0].version, "13.6.233.17");
 
@@ -142,11 +145,13 @@ function createPuertsBackendFixture(targetRoot) {
   fs.mkdirSync(path.join(targetRoot, "Inc", "libplatform"), { recursive: true });
   fs.mkdirSync(path.join(targetRoot, "Lib", "Win64"), { recursive: true });
   fs.mkdirSync(path.join(targetRoot, "Lib", "Android", "arm64-v8a"), { recursive: true });
+  fs.mkdirSync(path.join(targetRoot, "Lib", "Android", "x64"), { recursive: true });
   fs.writeFileSync(path.join(targetRoot, "Inc", "v8.h"), "/* v8 */\n", "utf8");
   fs.writeFileSync(path.join(targetRoot, "Inc", "v8-inspector.h"), "/* inspector */\n", "utf8");
   fs.writeFileSync(path.join(targetRoot, "Inc", "libplatform", "libplatform.h"), "/* libplatform */\n", "utf8");
   writeCoffArchiveFixture(path.join(targetRoot, "Lib", "Win64", "wee8.lib"), 0x8664);
   writeArElfFixture(path.join(targetRoot, "Lib", "Android", "arm64-v8a", "libwee8.a"), 0xb7);
+  writeArElfFixture(path.join(targetRoot, "Lib", "Android", "x64", "libwee8.a"), 0x3e);
 }
 
 function writeArElfFixture(file, machine) {

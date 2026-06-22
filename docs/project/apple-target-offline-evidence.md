@@ -10,7 +10,7 @@
 - 对应平台启动日志。
 - 日志内必须包含 `[jsbradge-startup-summary]`。
 - 日志内必须包含 TS dispatch smoke。
-- 日志内必须包含 PAPI dispatch smoke。
+- 日志内必须包含 typed binding smoke。
 
 ## JavaScriptCore 证据
 
@@ -19,7 +19,7 @@ JSC 路线用于 Apple 平台系统运行时。启动日志必须包含：
 ```text
 runtimeBackend=javascriptcore
 runtimeKind=embedded-js
-dispatcherBackend=native-cpp
+dispatcherBackend=native-typed-binding
 ```
 
 iOS 导入命令：
@@ -43,7 +43,7 @@ QuickJS-ng 路线用于 Apple 平台内嵌 JS 运行时。启动日志必须包�
 ```text
 runtimeBackend=quickjs-ng
 runtimeKind=embedded-js
-dispatcherBackend=native-cpp
+dispatcherBackend=native-typed-binding
 ```
 
 iOS 导入命令：
@@ -68,7 +68,7 @@ npm.cmd run validate:native-target-platform-evidence-closed
 - JSC 导入日志缺少 `runtimeBackend=javascriptcore`。
 - QuickJS-ng 导入日志缺少 `runtimeBackend=quickjs-ng`。
 - 日志缺少 TS dispatch smoke。
-- 日志缺少 PAPI dispatch smoke。
+- 日志缺少 typed binding smoke。
 
 最终发布前仍必须运行：
 

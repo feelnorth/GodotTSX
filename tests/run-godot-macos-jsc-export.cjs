@@ -48,7 +48,7 @@ withGodotProjectLock(projectPath, () => {
   assert.equal(result.status, 0, result.stderr || result.stdout);
   assert.ok(fs.existsSync(output), `缺少 macOS JavaScriptCore 导出产物：${output}`);
   validateMacosExport(output, result.stdout + result.stderr);
-  console.log("Godot macOS JavaScriptCore 导出通过。runtimeBackend=javascriptcore runtimeKind=embedded-js dispatcherBackend=native-cpp");
+  console.log("Godot macOS JavaScriptCore 导出通过。runtimeBackend=javascriptcore runtimeKind=embedded-js dispatcherBackend=native-typed-binding");
 });
 
 function resolveGodotExecutable() {

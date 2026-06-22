@@ -13,6 +13,7 @@ const REPORT_JSON_PATH = path.join(REPORT_DIR, "native-papi-performance-report.j
 const REPORT_MARKDOWN_PATH = path.join(REPORT_DIR, "native-papi-performance-report.md");
 const REPORT_JSON_RELATIVE = ".generated-checks/native-papi-performance/native-papi-performance-report.json";
 const REPORT_MARKDOWN_RELATIVE = ".generated-checks/native-papi-performance/native-papi-performance-report.md";
+const EXPECTED_DISPATCHER_BACKEND = "native-typed-binding";
 
 function writeNativePapiPerformanceReport(options) {
   const report = createNativePapiPerformanceReport(options);
@@ -29,8 +30,9 @@ function createNativePapiPerformanceReport(options = {}) {
   const env = options.env || {};
   return {
     schemaVersion: 1,
-    kind: "native-papi-performance-report",
+    kind: "native-typed-binding-soak-performance-report",
     generatedBy: "tools/native-papi-performance/report-writer.cjs",
+    compatibilityPath: "native-papi-performance",
     generatedAt: new Date().toISOString(),
     sourceAudit: {
       sourceCommit: options.sourceCommit || gitHead(),
@@ -42,11 +44,12 @@ function createNativePapiPerformanceReport(options = {}) {
     dispatcherBackend: metrics.dispatcherBackend,
     finalCommercialClaimAllowed: false,
     commercialUse: {
-      claimScope: "baseline-performance-evidence",
+      claimScope: "typed-binding-soak-baseline",
       notComparableToPuertsUntilSameDeviceBenchmark: true,
+      legacyPathDoesNotMeanPapiHotPath: true,
     },
     commercialBoundary:
-      "该报告只证明当前平台 native-cpp PAPI 性能基线，不替代 iOS/macOS、JavaScriptCore 或完整最终商业闭合证据。",
+      "该兼容报告只证明当前平台 native-typed-binding soak 性能基线，不替代 iOS/macOS、JavaScriptCore 或完整最终商业闭合证据。",
     command: {
       executable: command.executable || "",
       args: Array.isArray(command.args) ? command.args : [],
@@ -73,7 +76,11 @@ function parseSoakOutput(output) {
   );
   assert.ok(match, "Godot soak 输出必须包含 runtime_soak_validation_passed 指标。");
   const dispatcherBackend = match[5];
-  assert.equal(dispatcherBackend, "native-cpp", "原生 PAPI 性能报告必须使用 dispatcherBackend=native-cpp。");
+  assert.equal(
+    dispatcherBackend,
+    EXPECTED_DISPATCHER_BACKEND,
+    `原生 soak 性能报告必须使用 dispatcherBackend=${EXPECTED_DISPATCHER_BACKEND}。`,
+  );
   return {
     sampleCount: Number(match[1]),
     dispatchCount: Number(match[2]),
@@ -85,42 +92,46 @@ function parseSoakOutput(output) {
 }
 
 function assertNativePapiPerformanceReportFresh() {
-  assert.ok(fs.existsSync(REPORT_JSON_PATH), `缺少原生 PAPI 性能报告：${REPORT_JSON_RELATIVE}`);
-  assert.ok(fs.existsSync(REPORT_MARKDOWN_PATH), `缺少原生 PAPI 性能报告：${REPORT_MARKDOWN_RELATIVE}`);
+  assert.ok(fs.existsSync(REPORT_JSON_PATH), `缺少原生 typed binding soak 性能报告：${REPORT_JSON_RELATIVE}`);
+  assert.ok(fs.existsSync(REPORT_MARKDOWN_PATH), `缺少原生 typed binding soak 性能报告：${REPORT_MARKDOWN_RELATIVE}`);
   const report = JSON.parse(fs.readFileSync(REPORT_JSON_PATH, "utf8"));
   assert.equal(report.schemaVersion, 1);
-  assert.equal(report.kind, "native-papi-performance-report");
+  assert.equal(report.kind, "native-typed-binding-soak-performance-report");
+  assert.equal(report.compatibilityPath, "native-papi-performance");
   assert.equal(report.runtimeKind, "embedded-js");
   assert.equal(report.runtimeBackend, "quickjs-ng");
-  assert.equal(report.dispatcherBackend, "native-cpp");
+  assert.equal(report.dispatcherBackend, EXPECTED_DISPATCHER_BACKEND);
   assert.equal(report.finalCommercialClaimAllowed, false);
-  assert.equal(report.commercialUse?.claimScope, "baseline-performance-evidence");
+  assert.equal(report.commercialUse?.claimScope, "typed-binding-soak-baseline");
   assert.equal(report.commercialUse?.notComparableToPuertsUntilSameDeviceBenchmark, true);
-  assert.equal(report.sourceAudit.sourceCommit, gitHead(), "原生 PAPI 性能报告必须绑定当前 HEAD。");
-  assert.ok(report.metrics.dispatchCount >= 2000, "原生 PAPI 性能报告 dispatchCount 不足。");
-  assert.ok(report.metrics.sampleCount >= 20, "原生 PAPI 性能报告 sampleCount 不足。");
-  assert.ok(Number.isFinite(report.metrics.avgDispatchMs), "原生 PAPI 性能报告缺少 avgDispatchMs。");
-  assert.ok(report.metrics.avgDispatchMs >= 0, "原生 PAPI 性能报告 avgDispatchMs 无效。");
-  assert.ok(report.metrics.peakMemory > 0, "原生 PAPI 性能报告缺少 peakMemory。");
+  assert.equal(report.commercialUse?.legacyPathDoesNotMeanPapiHotPath, true);
+  assert.equal(report.sourceAudit.sourceCommit, gitHead(), "原生 typed binding soak 性能报告必须绑定当前 HEAD。");
+  assert.ok(report.metrics.dispatchCount >= 2000, "原生 typed binding soak 性能报告 dispatchCount 不足。");
+  assert.ok(report.metrics.sampleCount >= 20, "原生 typed binding soak 性能报告 sampleCount 不足。");
+  assert.ok(Number.isFinite(report.metrics.avgDispatchMs), "原生 typed binding soak 性能报告缺少 avgDispatchMs。");
+  assert.ok(report.metrics.avgDispatchMs >= 0, "原生 typed binding soak 性能报告 avgDispatchMs 无效。");
+  assert.ok(report.metrics.peakMemory > 0, "原生 typed binding soak 性能报告缺少 peakMemory。");
   const markdown = fs.readFileSync(REPORT_MARKDOWN_PATH, "utf8");
-  assert.match(markdown, /# 原生 PAPI 性能报告/);
+  assert.match(markdown, /# 原生 typed binding soak 性能报告/);
   assert.match(markdown, /avgDispatchMs/);
   assert.match(markdown, /peakMemory/);
-  assert.match(markdown, /dispatcherBackend=native-cpp/);
-  console.log("原生 PAPI 性能报告已是最新。");
+  assert.match(markdown, /dispatcherBackend=native-typed-binding/);
+  assert.doesNotMatch(markdown, /dispatcherBackend=native-cpp|PAPI dispatch/);
+  console.log("原生 typed binding soak 性能报告已是最新。");
 }
 
 function renderMarkdown(report) {
   return [
-    "# 原生 PAPI 性能报告",
+    "# 原生 typed binding soak 性能报告",
     "",
     `生成时间：${report.generatedAt}`,
     `提交：${report.sourceAudit.sourceCommit}`,
     "",
     "## 结论",
     "",
-    "- 当前报告证明 Windows/Godot headless 环境下 `native-cpp` PAPI dispatch 的性能基线。",
-    "- 本报告不是完整最终商业闭合证据，也不替代 iOS/macOS、JavaScriptCore 或 Puerts 同机对比证据。",
+    "- 当前报告证明 Windows/Godot headless 环境中 `native-typed-binding` dispatch 的性能基线。",
+    "- 文件路径仍保留 `native-papi-performance` 只是历史兼容名，不代表商业热路径保留 PAPI。",
+    "- 本报告不能用于声明同机超过 Puerts/GodotJS，也不替代 iOS/macOS、JavaScriptCore 或最终商业闭合证据。",
     "",
     "## 指标",
     "",

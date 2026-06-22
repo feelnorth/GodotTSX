@@ -2,7 +2,7 @@
 
 ## QuickJS-ng
 
-QuickJS-ng 是原生平台默认小包运行时，适合常规商业项目的编辑器、Windows、Android 构建。该后端必须经过 no-fallback 选择、启动日志、TS dispatch smoke 和 Godot PAPI dispatch smoke 证据验证。
+QuickJS-ng 是原生平台默认小包运行时，适合常规商业项目的编辑器、Windows、Android 构建。该后端必须经过 no-fallback 选择、启动日志、TS dispatch smoke 和 typed binding smoke 证据验证。
 
 ## V8
 
@@ -15,4 +15,3 @@ JavaScriptCore 是 iOS、macOS 方向的系统运行时。它不应把第三方 
 ## 小游戏宿主 JSVM
 
 微信和抖音小游戏不携带 QuickJS-ng、V8、JavaScriptCore 原生库。小游戏侧使用平台宿主 JSVM，并通过 Web/WASM C++ dispatcher 进入 Godot WebGL direct。
-

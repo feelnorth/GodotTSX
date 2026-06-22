@@ -1,7 +1,7 @@
 extends Node
 
 const EXPECTED_SMOKE_LINE := "[jsbradge-ts-dispatch-smoke] ok=true event=basketball-shoot handler=BasketballController.onPointerPressed"
-const EXPECTED_PAPI_SMOKE_LINE := "[jsbradge-papi-dispatch-smoke] ok=true dispatcherBackend=native-cpp op=papi.node.get target=BasketballController result=ok"
+const EXPECTED_TYPED_BINDING_SMOKE_LINE := "[jsbradge-typed-binding-smoke] ok=true dispatcherContract=native-typed-binding objectStore=ok target=BasketballController result=ok"
 
 @export var runtime_path: NodePath = NodePath("../JsBradgeRuntime")
 @export var manager_path: NodePath = NodePath("..")
@@ -51,8 +51,8 @@ func _run_smoke() -> void:
 	if String(snapshot.get("bundleName", "")) == "":
 		_fail("native_target_smoke_bundle_not_loaded")
 		return
-	if dispatcher_backend != "native-cpp":
-		_fail("native_target_smoke_native_cpp_dispatcher_missing")
+	if dispatcher_backend != "native-typed-binding":
+		_fail("native_target_smoke_native_typed_binding_dispatcher_missing")
 		return
 
 	_emit_native_mouse_button(true)
@@ -65,11 +65,11 @@ func _run_smoke() -> void:
 
 	if _has_ts_shot_log(runtime) or _manager_has_shot_state(manager):
 		print(EXPECTED_SMOKE_LINE)
-		if _run_papi_smoke(runtime):
-			print(EXPECTED_PAPI_SMOKE_LINE)
+		if _run_typed_binding_smoke(runtime):
+			print(EXPECTED_TYPED_BINDING_SMOKE_LINE)
 			get_tree().quit(0)
 			return
-		_fail("native_target_smoke_papi_dispatch_missing")
+		_fail("native_target_smoke_typed_binding_missing")
 		return
 	_print_dispatch_diagnostics(runtime, manager, press_result, release_result)
 	_fail("native_target_smoke_ts_shot_missing")
@@ -99,14 +99,13 @@ func _emit_native_mouse_button(pressed: bool) -> void:
 	Input.parse_input_event(event)
 
 
-func _run_papi_smoke(runtime: Object) -> bool:
-	if runtime == null or not runtime.has_method("dispatch_api_call"):
+func _run_typed_binding_smoke(runtime: Object) -> bool:
+	if runtime == null or not runtime.has_method("get_runtime_snapshot"):
 		return false
-	var result = runtime.dispatch_api_call("papi.node.get", {
-		"path": "..",
-		"handle": "BasketballController"
-	})
-	return result is Dictionary and bool(result.get("ok", false)) and String(result.get("op", "")) == "papi.node.get"
+	var snapshot: Dictionary = runtime.get_runtime_snapshot()
+	var dispatcher_stats: Dictionary = snapshot.get("dispatcherStats", {})
+	var object_store: Dictionary = dispatcher_stats.get("objectStore", {})
+	return String(dispatcher_stats.get("dispatcherContract", "")) == "native-typed-binding" and int(object_store.get("validObjectCount", 0)) > 0
 
 
 func _has_ts_shot_log(runtime: Object) -> bool:

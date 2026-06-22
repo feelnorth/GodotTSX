@@ -26,9 +26,9 @@ fs.mkdirSync(tmp, { recursive: true });
 
 const startupLog = path.join(tmp, "startup.log");
 fs.writeFileSync(startupLog, [
-  "[jsbradge-startup-summary] runtimeBackend=javascriptcore runtimeKind=embedded-js dispatcherBackend=native-cpp",
+  "[jsbradge-startup-summary] runtimeBackend=javascriptcore runtimeKind=embedded-js dispatcherBackend=native-typed-binding",
   "[jsbradge-ts-dispatch-smoke] ok=true event=basketball-shoot handler=BasketballController.onPointerPressed",
-  "[jsbradge-papi-dispatch-smoke] ok=true op=papi.node.get target=BasketballController dispatcherBackend=native-cpp result=ok",
+  "[jsbradge-typed-binding-smoke] ok=true dispatcherContract=native-typed-binding objectStore=ok target=BasketballController result=ok",
   "",
 ].join("\n"), "utf8");
 

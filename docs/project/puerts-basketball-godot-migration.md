@@ -61,7 +61,9 @@ Godot 迁移时，微信/Puerts 宿主边界继续对齐 Puerts；Unity C# wrapp
 
 截至 2026-05-25 的 Task 10 记录，商业验收以 `JSBRADGE_WECHAT_PROFILE=basketball` 和 `WECHAT_MINIGAME_RENDER_STRATEGY=godot-webgl-direct` 为准；Task 1-9 已把对应 gate 切到微信商业篮球场景/玩法证据：包结构要求 `wechat-commercial-basketball` profile，篮球 profile 禁止 canvas fallback 与 DirectVisual overlay；Godot headless gate 要求商业场景 snapshot、真实球场/篮架资产、球体物理参数、触发器位置与 TS 记分链路；DevTools/runtime report gate 要求 `basketballCommercialSmokePassedCount`、`basketballTouchInputObservedCount`、`basketballShotStateChangedCount`、`basketballScoreChainObservedCount`，并要求 `basketballCanvasValidationReadyCount` 与 `papiVisualDemoTickCount` 为 0。
 
-截至 2026-06-05，微信、抖音、Windows、Android 篮球人工验收已通过。当前商业结论限定在这些当前基线平台：真实 Godot 3D 画面、TS-first 篮球玩法、Godot 输入事件链、小游戏侧无业务重绘、无 marker/direct visual fallback 均已作为验收边界保留。V8 实现与依赖已接入，Windows/Android V8 目标证据已闭合；当前仍不声明 iOS/macOS 或 JavaScriptCore 后端闭合，这些仍属于 Apple 目标设备、目标构建、启动日志、`dispatcherBackend=native-cpp`、TS dispatch smoke 和 PAPI dispatch smoke 证据项。
+截至 2026-06-21，微信、抖音、Windows、Android 篮球人工验收已通过。当前商业结论限定在这些当前基线平台：真实 Godot 3D 画面、TS-first 篮球玩法、Godot 输入事件链、小游戏侧无业务重绘、无 marker/direct visual fallback 均已作为验收边界保留。V8 实现与依赖已接入，Windows V8 目标证据与 Android V8 标准 `input/android.json` 均已闭合，可以声明 Windows/Android V8 聚合闭合。
+
+当前仍不声明 iOS/macOS 或 JavaScriptCore 后端闭合，这些仍属于 Apple 目标设备、目标构建、启动日志、`dispatcherBackend=native-typed-binding`、TS dispatch smoke 和 typed binding smoke 证据项。
 
 ## 表现一致性前置阶段
 

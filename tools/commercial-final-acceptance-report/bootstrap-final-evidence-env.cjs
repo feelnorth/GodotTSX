@@ -9,7 +9,7 @@ const {
   renderMacosJscTargetRunnerRequirement,
   renderMacosNativeTargetRunnerRequirement,
 } = require("./macos-target-runner-contract.cjs");
-const { renderPapiDispatchSmokeRequirement } = require("./papi-dispatch-smoke-contract.cjs");
+const { renderTypedBindingSmokeRequirement } = require("./typed-binding-smoke-contract.cjs");
 
 const root = path.resolve(__dirname, "..", "..");
 const outputDir = process.env.JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_REPORT_DIR
@@ -23,9 +23,12 @@ const outputNextActionsMarkdownPath = path.join(outputDir, "final-evidence-next-
 const outputNextActionsPowerShellPath = path.join(outputDir, "final-evidence-next-actions.ps1");
 const defaultDiscoveryMaxDepth = readPositiveInteger(process.env.JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_MAX_DEPTH, 6);
 const defaultDiscoveryMaxEntries = readPositiveInteger(process.env.JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_MAX_ENTRIES, 5000);
-const papiDispatchSmokeRequirement = renderPapiDispatchSmokeRequirement();
+const typedBindingSmokeRequirement = renderTypedBindingSmokeRequirement();
 const macosJscTargetRunnerRequirement = renderMacosJscTargetRunnerRequirement();
 const macosNativeTargetRunnerRequirement = renderMacosNativeTargetRunnerRequirement();
+const ANDROID_V8_TARGET_ABI = "x86_64";
+const ANDROID_V8_ABI_MISMATCH_REASON = "android_v8_target_requires_x86_64_runtime_abi";
+const ANDROID_V8_APK_RUNTIME_ENTRY = "lib/x86_64/libjsbradge_runtime.so";
 
 const skippedDiscoveryDirectories = new Set([
   ".git",
@@ -108,7 +111,7 @@ function createReport() {
     discoveryGuidance,
     suggestedEnvironment,
     dependencyScan,
-    webWasmPapiRuntimeEvidence: inspectWebWasmPapiRuntimeEvidence(),
+    minigameTypedAbiRuntimeEvidence: inspectMinigameTypedAbiRuntimeEvidence(),
     targetEvidence,
     missingExternalEvidence,
     evidenceIntakeScaffold,
@@ -367,8 +370,8 @@ function detectDependencyRootMarker(candidateRoot) {
   if (hasPuertsBackendV8Marker(candidateRoot)) {
     return "puerts-backend-v8";
   }
-  if (hasV8AndroidArm64Marker(candidateRoot)) {
-    return "v8-android-arm64";
+  if (hasV8AndroidX64Marker(candidateRoot)) {
+    return "v8-android-x64";
   }
   if (hasV8WindowsX64Marker(candidateRoot)) {
     return "v8-windows-x64";
@@ -388,13 +391,15 @@ function hasPuertsBackendV8Marker(candidateRoot) {
       hasFile(candidateRoot, "Inc", "libplatform", "libplatform.h")
     ) &&
     hasFile(candidateRoot, "Lib", "Win64", "wee8.lib") &&
-    hasFile(candidateRoot, "Lib", "Android", "arm64-v8a", "libwee8.a");
+    hasFile(candidateRoot, "Lib", "Android", "x64", "libwee8.a");
 }
 
-function hasV8AndroidArm64Marker(candidateRoot) {
-  return hasFile(candidateRoot, "android", "arm64-v8a", "include", "v8", "v8.h") &&
-    hasFile(candidateRoot, "android", "arm64-v8a", "include", "v8", "libplatform", "libplatform.h") &&
-    hasFile(candidateRoot, "android", "arm64-v8a", "v8", "libv8_monolith.a");
+function hasV8AndroidX64Marker(candidateRoot) {
+  return ["x64", "x86_64"].some(abi =>
+    hasFile(candidateRoot, "android", abi, "include", "v8", "v8.h") &&
+    hasFile(candidateRoot, "android", abi, "include", "v8", "libplatform", "libplatform.h") &&
+    hasFile(candidateRoot, "android", abi, "v8", "libv8_monolith.a")
+  );
 }
 
 function hasV8WindowsX64Marker(candidateRoot) {
@@ -480,7 +485,7 @@ function inspectTargetEvidence() {
   return {
     v8: {
       windowsRuntimeArtifact: inspectFile(".generated-checks/native-runtime-variant/windows-v8-project/build/windows-embedded-js/jsbradge_runtime.dll"),
-      androidRuntimeArtifact: inspectFile(".generated-checks/native-runtime-variant/android-v8-project/addons/jsbradge_runtime/bin/android/release/arm64/libjsbradge_runtime.so"),
+      androidRuntimeArtifact: inspectFile(".generated-checks/native-runtime-variant/android-v8-project/addons/jsbradge_runtime/bin/android/release/x86_64/libjsbradge_runtime.so"),
       androidApk: inspectFile(".generated-checks/native-runtime-variant/android-v8-project/build/android-embedded-js/JsBradge.apk"),
       evidenceReport: inspectEvidenceReport(
         ".generated-checks/native-v8-target-evidence/native-v8-target-evidence-report.json",
@@ -522,10 +527,11 @@ function inspectTargetEvidence() {
 
 function createSuggestedEnvironment(dependencyRoots, dependencyScan) {
   const v8 = dependencyScan.engines?.v8 || {};
-  const androidLib = first(v8.requiredTargets?.androidArm64?.libraries);
+  const androidLib = first(v8.requiredTargets?.androidX64?.libraries);
   const windowsLib = first(v8.requiredTargets?.windowsX64?.libraries);
   const puertsBackend = first(v8.backendPackages || []);
-  const androidInclude = findExistingSubdir(dependencyRoots, ["android", "arm64-v8a", "include", "v8"]);
+  const androidInclude = findExistingSubdir(dependencyRoots, ["android", "x64", "include", "v8"])
+    || findExistingSubdir(dependencyRoots, ["android", "x86_64", "include", "v8"]);
   const windowsInclude = findExistingSubdir(dependencyRoots, ["win64", "include", "v8"])
     || findExistingSubdir(dependencyRoots, ["windows", "x64", "include", "v8"])
     || findExistingSubdir(dependencyRoots, ["x64", "include", "v8"]);
@@ -536,7 +542,7 @@ function createSuggestedEnvironment(dependencyRoots, dependencyScan) {
     JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR: path.join(intakeRoot, "native-v8-target-evidence", "input"),
     JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR: path.join(intakeRoot, "native-jsc-target-evidence", "input"),
     JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR: path.join(intakeRoot, "native-target-platform-evidence", "input"),
-    DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE: path.join(intakeRoot, "manual", "douyin-renderer-runtime-evidence.json"),
+    MINIGAME_TYPED_ABI_PERFORMANCE_REPORT: path.join(root, ".generated-checks", "minigame-typed-abi-performance", "minigame-typed-abi-performance-report.json"),
     JSBRADGE_MACOS_JSC_TARGET_RUNNER: String(process.env.JSBRADGE_MACOS_JSC_TARGET_RUNNER || ""),
     JSBRADGE_MACOS_TARGET_RUNNER: String(process.env.JSBRADGE_MACOS_TARGET_RUNNER || ""),
   };
@@ -548,7 +554,7 @@ function createSuggestedEnvironment(dependencyRoots, dependencyScan) {
     const puertsBackendRoot = resolveEvidencePath(puertsBackend.root);
     env.JSBRADGE_V8_BACKEND_ROOT = puertsBackendRoot;
     env.JSBRADGE_V8_INCLUDE_DIR = path.join(puertsBackendRoot, "Inc");
-    env.JSBRADGE_V8_ANDROID_LIB_DIR = path.join(puertsBackendRoot, "Lib", "Android", "arm64-v8a");
+    env.JSBRADGE_V8_ANDROID_LIB_DIR = path.join(puertsBackendRoot, "Lib", "Android", "x64");
     env.JSBRADGE_V8_WINDOWS_LIB_DIR = path.join(puertsBackendRoot, "Lib", "Win64");
     env.JSBRADGE_V8_LIBS = "wee8";
   } else if (androidLib) {
@@ -588,7 +594,7 @@ function createEvidenceIntakeScaffold(suggestedEnvironment, sourceCommit) {
         "V8 dependency: Puerts backend-v8 or explicit SDK with v8.h, v8-inspector.h, libplatform.h or libplatform/libplatform.h",
         "V8 Windows x64 dependency: COFF/PE x64 link library",
         "Puerts backend-v8 temporary dependency: wee8 with provider/sourceUrl/temporaryThirdPartyBackend",
-        "V8 Android arm64-v8a dependency: libv8_monolith.a or Puerts libwee8.a ar/ELF arm64",
+        "V8 Android x86_64 dependency: libv8_monolith.a or Puerts libwee8.a ar/ELF x64",
         "JavaScriptCore 依赖：Apple 系统 framework 链接规则或显式 JavaScriptCore.framework/header 证据",
       ],
       notes: [
@@ -599,35 +605,30 @@ function createEvidenceIntakeScaffold(suggestedEnvironment, sourceCommit) {
       suggestedValue: suggestedEnvironment.JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS || "",
     },
     {
-      id: "web-wasm-papi-runtime-evidence",
-      title: "小游戏 Web/WASM PAPI 运行时证据",
-      inputEnv: "DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE",
-      directory: path.dirname(suggestedEnvironment.DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE),
+      id: "minigame-typed-abi-performance-report",
+      title: "小游戏 web-wasm-typed-abi 运行时证据",
+      inputEnv: "MINIGAME_TYPED_ABI_PERFORMANCE_REPORT",
+      directory: path.dirname(suggestedEnvironment.MINIGAME_TYPED_ABI_PERFORMANCE_REPORT),
       expectedEvidenceFiles: [
-        "douyin-console.txt",
-        "douyin-console-screenshot.json",
-        "douyin-renderer-runtime-evidence.json",
+        "minigame-typed-abi-performance-report.json",
+        "minigame-typed-abi-performance-report.md",
       ],
       commands: [
-        "npm run test:wechat-devtools-runtime-log",
-        `npm run collect:douyin-renderer-runtime-evidence -- --project godot-js-bridge-demo/build/douyingame --manifest godot-js-bridge-demo/build/douyingame/jsbradge.package.json --console-output ${quoteCommandArg(path.join(path.dirname(suggestedEnvironment.DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE), "douyin-console.txt"))} --console-screenshot ${quoteCommandArg(path.join(path.dirname(suggestedEnvironment.DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE), "douyin-console-screenshot.json"))} --output ${quoteCommandArg(suggestedEnvironment.DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE)} --check-final`,
-        `npm run import:douyin-renderer-runtime-evidence -- --input ${quoteCommandArg(path.join(path.dirname(suggestedEnvironment.DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE), "douyin-console.txt"))} --manifest godot-js-bridge-demo/build/douyingame/jsbradge.package.json --console-screenshot ${quoteCommandArg(path.join(path.dirname(suggestedEnvironment.DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE), "douyin-console-screenshot.json"))} --output ${quoteCommandArg(suggestedEnvironment.DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE)} --check-final`,
-        "npm run test:douyin-renderer-runtime-evidence-final",
-        "npm run test:web-wasm-papi-performance-report",
+        "npm run test:minigame-typed-abi-performance-report",
       ],
-      strictClosureCommand: "npm run test:douyin-renderer-runtime-evidence-final",
+      strictClosureCommand: "npm run test:minigame-typed-abi-performance-report",
       requiredSignals: [
-        "runtime-observed papi-smoke-passed",
-        "dispatcherBackend=web-wasm-cpp",
-        "papi.node.get",
-        "BasketballController",
-        "elapsedMs>=0",
+        "runtime-observed typed-abi-smoke-passed",
+        "dispatcherBackend=web-wasm-typed-abi",
+        "wechat-jsvm",
+        "douyin-jsvm",
+        "typed.avgDispatchMs < baselinePapi.avgDispatchMs",
       ],
       notes: [
         "抖音证据必须来自抖音开发者工具或真机真实运行日志，不能用静态包检查、截图、fixture 或旧日志替代。",
         "导入后的 douyin-renderer-runtime-evidence.json 仍必须通过 test:douyin-renderer-runtime-evidence-final 严格闭合。",
       ],
-      suggestedValue: suggestedEnvironment.DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE || "",
+      suggestedValue: suggestedEnvironment.MINIGAME_TYPED_ABI_PERFORMANCE_REPORT || "",
     },
     {
       id: "native-v8-target-evidence",
@@ -647,14 +648,15 @@ function createEvidenceIntakeScaffold(suggestedEnvironment, sourceCommit) {
       requiredSignals: [
         "runtimeBackend=v8",
         "runtimeKind=embedded-js",
-        "dispatcherBackend=native-cpp",
+        "dispatcherBackend=native-typed-binding",
         "basketball-shoot",
         "BasketballController.onPointerPressed",
-        "papiDispatchSmoke.dispatcherBackend=native-cpp",
-        "papi.node.get",
-        "papiDispatchSmoke.result=ok",
+        "typedBindingSmoke.dispatcherContract=native-typed-binding",
+        "typedBindingSmoke.objectStore=ok",
+        "typedBindingSmoke.target=BasketballController",
+        "typedBindingSmoke.result=ok",
         "Windows targetArchitecture=x64",
-        "Android targetArchitecture=arm64-v8a",
+        "Android targetArchitecture=x86_64",
         "sourceAudit.collectedBy",
         "sourceAudit.collectorCommand",
         "sourceAudit.collectorCommand starts with node tools/native-v8-target-evidence/collect-evidence.cjs",
@@ -687,13 +689,13 @@ function createEvidenceIntakeScaffold(suggestedEnvironment, sourceCommit) {
       requiredSignals: [
         "runtimeBackend=javascriptcore",
         "runtimeKind=embedded-js",
-        "dispatcherBackend=native-cpp",
+        "dispatcherBackend=native-typed-binding",
         "JSBRADGE_MACOS_JSC_TARGET_RUNNER",
         "basketball-shoot",
         "BasketballController.onPointerPressed",
-        "PAPI dispatch smoke",
-        "papi.node.get",
-        "papiDispatchSmoke.dispatcherBackend=native-cpp",
+        "typed binding smoke",
+        "native-typed-binding",
+        "typedBindingSmoke.dispatcherBackend=native-typed-binding",
         "iOS targetArchitecture=arm64",
         "macOS targetArchitecture=universal",
         "sourceAudit.collectedBy",
@@ -706,7 +708,7 @@ function createEvidenceIntakeScaffold(suggestedEnvironment, sourceCommit) {
       ],
       notes: [
         "必须来自真实 iOS 设备和 macOS 目标机启动记录。",
-        "不能用 quickjs-ng 或其它后端日志替代 JavaScriptCore 证据。",
+        "不能用 quickjs-ng 或其它后端日志替换 JavaScriptCore 证据。",
       ],
       suggestedValue: suggestedEnvironment.JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR || "",
     },
@@ -728,13 +730,13 @@ function createEvidenceIntakeScaffold(suggestedEnvironment, sourceCommit) {
       requiredSignals: [
         "runtimeBackend=quickjs-ng",
         "runtimeKind=embedded-js",
-        "dispatcherBackend=native-cpp",
+        "dispatcherBackend=native-typed-binding",
         "JSBRADGE_MACOS_TARGET_RUNNER",
         "basketball-shoot",
         "BasketballController.onPointerPressed",
-        "PAPI dispatch smoke",
-        "papi.node.get",
-        "papiDispatchSmoke.dispatcherBackend=native-cpp",
+        "typed binding smoke",
+        "native-typed-binding",
+        "typedBindingSmoke.dispatcherBackend=native-typed-binding",
         "iOS targetArchitecture=arm64",
         "macOS targetArchitecture=universal",
         "sourceAudit.collectedBy",
@@ -746,7 +748,7 @@ function createEvidenceIntakeScaffold(suggestedEnvironment, sourceCommit) {
         "sourceAudit.sourceCommit",
       ],
       notes: [
-        "必须来自真实 iOS 目标设备或 macOS 目标机启动记录。",
+        "必须来自真实 iOS 目标设备和 macOS 目标机启动记录。",
         "不得用 headless、模板导出或静态文件检查替代目标运行证据。",
       ],
       suggestedValue: suggestedEnvironment.JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR || "",
@@ -767,32 +769,32 @@ function createMissingEvidence(dependencyScan, targetEvidence) {
   const missing = [];
   const v8 = dependencyScan.engines?.v8;
   if (v8?.requiredTargets?.windowsX64?.dependencyStatus !== "present") {
-    missing.push("V8 Windows x64 SDK：需要 v8.h、libplatform.h 和 Windows x64 COFF/PE 可链接库。");
+    missing.push("V8 Windows x64 SDK：需要v8.h、libplatform.h 和 Windows x64 COFF/PE 可链接库。");
   }
-  if (v8?.requiredTargets?.androidArm64?.dependencyStatus !== "present") {
-    missing.push("V8 Android arm64-v8a SDK：需要 arm64-v8a 的 libv8_monolith.a。");
+  if (v8?.requiredTargets?.androidX64?.dependencyStatus !== "present") {
+    missing.push("V8 Android x86_64 SDK：需要 x86_64 的 libv8_monolith.a 或 Puerts libwee8.a。");
   }
   if (dependencyScan.engines?.javascriptcore?.commercialDependencyReady !== true) {
     missing.push("JavaScriptCore 依赖：需要 Apple 系统 framework 链接规则，或显式 JavaScriptCore.framework、JavaScriptCore.h、JSContextRef.h 和 x64+arm64 Mach-O framework binary。");
   }
   if (targetEvidence.v8.evidenceReport.finalClosed !== true && !targetEvidence.v8.windowsRuntimeArtifact.exists) {
-    missing.push(`V8 Windows target evidence：缺少 Windows V8 runtime artifact、runtimeBackend=v8、dispatcherBackend=native-cpp、TS dispatch smoke 和 PAPI dispatch smoke；${papiDispatchSmokeRequirement}。`);
+    missing.push(`V8 Windows target evidence：缺少 Windows V8 runtime artifact、runtimeBackend=v8、dispatcherBackend=native-typed-binding、TS dispatch smoke 和 typed binding smoke：${typedBindingSmokeRequirement}。`);
   }
   const androidV8DeviceBlocker = describeAndroidV8DeviceBlocker(targetEvidence.v8.androidDeviceDiagnostics);
   if (
     targetEvidence.v8.evidenceReport.finalClosed !== true
     && (!targetEvidence.v8.androidRuntimeArtifact.exists || !targetEvidence.v8.androidApk.exists || targetEvidence.v8.authorizedAndroidDevices.length === 0 || androidV8DeviceBlocker)
   ) {
-    missing.push(`Android V8 target evidence：需要 Android V8 APK、runtime artifact、授权设备、dispatcherBackend=native-cpp、TS dispatch smoke 和 PAPI dispatch smoke 日志；${papiDispatchSmokeRequirement}。`);
+    missing.push(`Android V8 target evidence：需要 Android V8 APK、runtime artifact、授权设备、dispatcherBackend=native-typed-binding、TS dispatch smoke 和 typed binding smoke 日志：${typedBindingSmokeRequirement}。`);
   }
   if (targetEvidence.v8.evidenceReport.finalClosed !== true && androidV8DeviceBlocker) {
     missing.push(`Android V8 target evidence：当前授权设备不合格：${androidV8DeviceBlocker}。`);
   }
   if (targetEvidence.javascriptcore.evidenceReport.finalClosed !== true && (!targetEvidence.javascriptcore.iosArtifact.exists || !targetEvidence.javascriptcore.macosArtifact.exists)) {
-    missing.push(`JavaScriptCore target evidence：需要 iOS/macOS JSC 构建产物、runtimeBackend=javascriptcore、dispatcherBackend=native-cpp、TS dispatch smoke 和 PAPI dispatch smoke；${papiDispatchSmokeRequirement}。`);
+    missing.push(`JavaScriptCore target evidence：需要 iOS/macOS JSC 构建产物、runtimeBackend=javascriptcore、dispatcherBackend=native-typed-binding、TS dispatch smoke 和 typed binding smoke：${typedBindingSmokeRequirement}。`);
   }
   if (targetEvidence.nativeTarget.evidenceReport.finalClosed !== true && (!targetEvidence.nativeTarget.iosArtifact.exists || !targetEvidence.nativeTarget.macosArtifact.exists)) {
-    missing.push(`iOS/macOS native target evidence：需要默认 quickjs-ng 的 iOS/macOS 产物、目标运行日志、TS dispatch smoke 和 PAPI dispatch smoke；${papiDispatchSmokeRequirement}。`);
+    missing.push(`iOS/macOS native target evidence：需要默认 quickjs-ng 的 iOS/macOS 产物、目标运行日志、TS dispatch smoke 和 typed binding smoke：${typedBindingSmokeRequirement}。`);
   }
   return unique(missing);
 }
@@ -804,7 +806,7 @@ function createNextActions(report) {
     generatedBy: "tools/commercial-final-acceptance-report/bootstrap-final-evidence-env.cjs",
     canNotifyFinalAcceptance: currentScopeClosed,
     claimBoundary: currentScopeClosed
-      ? "当前范围最终商业级证据已闭合，可以通知最终验收；iOS/macOS 与 JavaScriptCore 作为后续扩展证据，不纳入本轮最终商业级验证范围。"
+      ? "当前范围最终商业级证据已闭合，可以通知最终验收；iOS/macOS 和 JavaScriptCore 作为后续扩展证据，不纳入本轮最终商业级验证范围。"
       : "当前范围阻断项闭合前不能通知最终验收；该计划只给出下一步执行路径，不替代真实 SDK、设备、目标机或启动日志证据。",
     suggestedEnvironment: report.suggestedEnvironment,
     generatedFiles: {
@@ -814,7 +816,7 @@ function createNextActions(report) {
     },
     groups: [
       createDependencyNextActionGroup(report),
-      createWebWasmRuntimeEvidenceNextActionGroup(report),
+      createMinigameTypedAbiRuntimeEvidenceNextActionGroup(report),
       createV8NextActionGroup(report),
       createAndroidV8TargetEvidenceRunnerNextActionGroup(report),
       createAppleTargetEvidenceRunnerNextActionGroup(),
@@ -827,7 +829,7 @@ function createNextActions(report) {
 
 function isCurrentFinalScopeClosed(report) {
   return report.dependencyScan.finalCommercialDependencyClosed === true &&
-    report.webWasmPapiRuntimeEvidence.runtimeObservationClosed === true &&
+    report.minigameTypedAbiRuntimeEvidence.runtimeObservationClosed === true &&
     report.targetEvidence.v8.evidenceReport.finalClosed === true;
 }
 
@@ -837,14 +839,14 @@ function createDependencyNextActionGroup(report) {
     id: "native-runtime-backend-dependencies",
     title: "原生 JS Runtime 后端依赖",
     status: report.dependencyScan.finalCommercialDependencyClosed ? "closed" : "external-evidence-required",
-    missingEvidence: report.missingExternalEvidence.filter(item => /SDK|V8 Windows x64|V8 Android arm64-v8a|JavaScriptCore/.test(item) && !/target evidence/.test(item)),
+    missingEvidence: report.missingExternalEvidence.filter(item => /SDK|V8 Windows x64|V8 Android x86_64|JavaScriptCore/.test(item) && !/target evidence/.test(item)),
     requiredSignals: group?.requiredSignals || [],
     steps: [
       ...createDependencyManualEvidenceSteps(report),
       createRunCommandStep("npm run bootstrap:puerts-v8-backend", "按 Puerts backend-v8 固定包路线准备 V8 依赖；业务项目不需要手工传 v8_include_dir/v8_lib_dir。"),
       createSetEnvStep("JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS", report.suggestedEnvironment.JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS || "", "可选：指向额外 V8/JSC SDK 根目录；默认优先使用 Puerts backend-v8 引导和 Apple 系统 framework 链接规则。"),
       createRunCommandStep("npm run generate:native-runtime-backend-dependencies", "重新扫描 V8/JSC 依赖。"),
-      createRunCommandStep("npm run validate:native-runtime-backend-dependencies-closed", "严格验证 V8 Windows x64、V8 Android arm64-v8a 和 JavaScriptCore system framework 依赖均已闭合。"),
+      createRunCommandStep("npm run validate:native-runtime-backend-dependencies-closed", "严格验证 V8 Windows x64、V8 Android x86_64 和 JavaScriptCore system framework 依赖均已闭合。"),
     ],
   };
 }
@@ -860,8 +862,8 @@ function createDependencyManualEvidenceSteps(report) {
   if (!dependencyClosed && report.dependencyScan.engines?.v8?.requiredTargets?.windowsX64?.dependencyStatus !== "present") {
     steps.push(createManualEvidenceStep("提供 V8 Windows x64 SDK：必须包含 v8.h、libplatform.h 和 Windows x64 COFF/PE 可链接库，不能使用 win32/x86 V8 库替代。"));
   }
-  if (!dependencyClosed && report.dependencyScan.engines?.v8?.requiredTargets?.androidArm64?.dependencyStatus !== "present") {
-    steps.push(createManualEvidenceStep("提供 V8 Android arm64-v8a SDK：必须包含 arm64-v8a ar/ELF libv8_monolith.a。"));
+  if (!dependencyClosed && report.dependencyScan.engines?.v8?.requiredTargets?.androidX64?.dependencyStatus !== "present") {
+    steps.push(createManualEvidenceStep("提供 V8 Android x86_64 SDK：必须包含 x86_64 ar/ELF libv8_monolith.a 或 Puerts libwee8.a。"));
   }
   if (!dependencyClosed && report.dependencyScan.engines?.javascriptcore?.commercialDependencyReady !== true) {
     steps.push(createManualEvidenceStep("提供 JavaScriptCore 依赖证据：优先使用 Apple 系统 framework 链接规则；若使用显式 SDK，则必须包含 JavaScriptCore.framework、JavaScriptCore.h、JSContextRef.h 和 x64+arm64 Mach-O framework binary。"));
@@ -869,47 +871,38 @@ function createDependencyManualEvidenceSteps(report) {
   return steps;
 }
 
-function createWebWasmRuntimeEvidenceNextActionGroup(report) {
-  const group = findScaffoldGroup(report, "web-wasm-papi-runtime-evidence");
-  const evidence = inspectWebWasmPapiRuntimeEvidence();
+function createMinigameTypedAbiRuntimeEvidenceNextActionGroup(report) {
+  const group = findScaffoldGroup(report, "minigame-typed-abi-performance-report");
+  const evidence = inspectMinigameTypedAbiRuntimeEvidence();
   const closed = evidence.runtimeObservationClosed === true;
-  const evidenceFile = report.suggestedEnvironment.DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE || "";
-  const evidenceDir = evidenceFile ? path.dirname(evidenceFile) : path.join(evidenceIntakeRoot(), "manual");
-  const douyinConsolePath = path.join(evidenceDir, "douyin-console.txt");
-  const douyinScreenshotPath = path.join(evidenceDir, "douyin-console-screenshot.json");
-  const collectCommand = `npm run collect:douyin-renderer-runtime-evidence -- --project godot-js-bridge-demo/build/douyingame --manifest godot-js-bridge-demo/build/douyingame/jsbradge.package.json --console-output ${quoteCommandArg(douyinConsolePath)} --console-screenshot ${quoteCommandArg(douyinScreenshotPath)} --output ${quoteCommandArg(evidenceFile)} --check-final`;
-  const importCommand = `npm run import:douyin-renderer-runtime-evidence -- --input ${quoteCommandArg(douyinConsolePath)} --manifest godot-js-bridge-demo/build/douyingame/jsbradge.package.json --console-screenshot ${quoteCommandArg(douyinScreenshotPath)} --output ${quoteCommandArg(evidenceFile)} --check-final`;
+  const evidenceFile = report.suggestedEnvironment.MINIGAME_TYPED_ABI_PERFORMANCE_REPORT || "";
+  const evidenceDir = evidenceFile ? path.dirname(evidenceFile) : path.join(evidenceIntakeRoot(), "minigame-typed-abi-performance");
   return {
-    id: "web-wasm-papi-runtime-evidence",
-    title: "小游戏 Web/WASM PAPI 运行时证据",
+    id: "minigame-typed-abi-performance-report",
+    title: "小游戏 web-wasm-typed-abi 运行时证据",
     status: closed ? "closed" : "external-evidence-required",
-    missingEvidence: closed ? [] : createWebWasmRuntimeMissingEvidence(evidence),
+    missingEvidence: closed ? [] : createMinigameTypedAbiRuntimeMissingEvidence(evidence),
     requiredSignals: group?.requiredSignals || [],
     steps: closed ? [
-      createClosedStep("微信/抖音 Web/WASM PAPI runtime-observed 样本已闭合；后续只需在最终验收前复验严格闭合命令。"),
-      createRunCommandStep("npm run test:douyin-renderer-runtime-evidence-final", "复验抖音 renderer runtime evidence。"),
-      createRunCommandStep("npm run test:web-wasm-papi-performance-report", "复验微信/抖音 web-wasm-cpp PAPI runtime observation。"),
+      createClosedStep("微信/抖音 web-wasm-typed-abi runtime-observed 样本已闭合；后续只需在最终验收前复验严格闭合命令。"),
+      createRunCommandStep("npm run test:minigame-typed-abi-performance-report", "复验微信/抖音 web-wasm-typed-abi runtime observation。"),
     ] : [
-      createSetEnvStep("DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE", evidenceFile, "指向导入后的抖音 renderer runtime evidence JSON。"),
-      createPrepareDirectoryStep(evidenceDir, "准备抖音 runtime evidence 手工投递目录。"),
-      createRunCommandStep(collectCommand, "优先通过官方 tt-minigame-ide-cli 打开抖音小游戏包，并通过 DevTools Protocol 采集真实 [JsBradge] console 后导入 evidence。"),
-      createManualEvidenceStep("从抖音开发者工具或真机 console 导出 douyin-console.txt；必须包含 runtime-observed papi-smoke-passed、dispatcherBackend=web-wasm-cpp、papi.node.get、BasketballController 和 elapsedMs>=0。"),
-      createManualEvidenceStep("保存 douyin-console-screenshot.json；视觉截图只能作为辅助证据，不能替代包含 papi-smoke-passed 的真实 runtime 日志。"),
-      createRunCommandStep(importCommand, "导入抖音真实 runtime 日志并启用 --check-final，拒绝静态包检查、截图、fixture 或旧日志冒充。"),
-      createRunCommandStep("npm run test:douyin-renderer-runtime-evidence-final", "严格验证抖音 renderer runtime evidence。"),
-      createRunCommandStep("npm run test:web-wasm-papi-performance-report", "重新生成并验证微信/抖音 web-wasm-cpp PAPI 性能报告。"),
+      createSetEnvStep("MINIGAME_TYPED_ABI_PERFORMANCE_REPORT", evidenceFile, "指向小游戏 typed ABI 性能报告 JSON。"),
+      createPrepareDirectoryStep(evidenceDir, "准备小游戏 typed ABI 证据目录。"),
+      createRunCommandStep("npm run test:minigame-typed-abi-performance-report", "重新生成并验证微信/抖音 web-wasm-typed-abi 性能报告。"),
+      createManualEvidenceStep("若需要替换 fixture 样本，必须投递包含 wechat-jsvm、douyin-jsvm、typed-abi-smoke-passed、dispatcherBackend=web-wasm-typed-abi 和 typed.avgDispatchMs < baselinePapi.avgDispatchMs 的真实运行样本。"),
     ],
   };
 }
 
-function createWebWasmRuntimeMissingEvidence(evidence) {
+function createMinigameTypedAbiRuntimeMissingEvidence(evidence) {
   if (Array.isArray(evidence.missingRuntimeObservationPlatforms) && evidence.missingRuntimeObservationPlatforms.length > 0) {
     return evidence.missingRuntimeObservationPlatforms.map(platform =>
-      `${platform} runtime-observed papi-smoke-passed：必须证明 dispatcherBackend=web-wasm-cpp、papi.node.get、BasketballController、elapsedMs>=0。`
+      `${platform} runtime-observed typed-abi-smoke-passed：必须证明 dispatcherBackend=web-wasm-typed-abi、runtimeBackend 和 typed.avgDispatchMs < baselinePapi.avgDispatchMs。`
     );
   }
   return [
-    "抖音 runtime-observed papi-smoke-passed：必须证明 dispatcherBackend=web-wasm-cpp、papi.node.get、BasketballController、elapsedMs>=0。",
+    "微信/抖音 runtime-observed typed-abi-smoke-passed：必须证明 dispatcherBackend=web-wasm-typed-abi、runtimeBackend 和 typed.avgDispatchMs < baselinePapi.avgDispatchMs。",
   ];
 }
 
@@ -929,8 +922,8 @@ function createV8NextActionGroup(report) {
     ] : [
       createSetEnvStep("JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR", report.suggestedEnvironment.JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR || "", "指向 V8 target evidence 投递目录。"),
       createPrepareDirectoryStep(report.suggestedEnvironment.JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR || "", "准备 V8 target evidence 投递目录。"),
-      createManualEvidenceStep("投递 windows.json：必须来自 Windows x64 V8 target 启动，包含 runtimeBackend=v8、runtimeKind=embedded-js、dispatcherBackend=native-cpp、basketball-shoot、BasketballController.onPointerPressed、papiDispatchSmoke.dispatcherBackend=native-cpp、papi.node.get、Windows targetArchitecture=x64。"),
-      createManualEvidenceStep("投递 android.json：必须来自授权 Android 设备上的 V8 target 启动，包含 runtimeBackend=v8、runtimeKind=embedded-js、dispatcherBackend=native-cpp、basketball-shoot、BasketballController.onPointerPressed、papiDispatchSmoke.dispatcherBackend=native-cpp、papi.node.get、Android targetArchitecture=arm64-v8a。"),
+      createManualEvidenceStep("投递 windows.json：必须来自 Windows x64 V8 target 启动，包含 runtimeBackend=v8、runtimeKind=embedded-js、dispatcherBackend=native-typed-binding、basketball-shoot、BasketballController.onPointerPressed、typedBindingSmoke.dispatcherContract=native-typed-binding、typedBindingSmoke.objectStore=ok、typedBindingSmoke.result=ok、Windows targetArchitecture=x64。"),
+      createManualEvidenceStep("投递 android.json：必须来自授权 Android x86_64 设备或模拟器上的 V8 target 启动，包含 runtimeBackend=v8、runtimeKind=embedded-js、dispatcherBackend=native-typed-binding、basketball-shoot、BasketballController.onPointerPressed、typedBindingSmoke.dispatcherContract=native-typed-binding、typedBindingSmoke.objectStore=ok、typedBindingSmoke.result=ok、Android targetArchitecture=x86_64。"),
       createManualEvidenceStep(createAndroidV8AdbManualEvidence(report.targetEvidence.v8)),
       createRunCommandStep("npm run collect:native-v8-windows-target-evidence", "采集或整理 Windows V8 target evidence。"),
       createRunCommandStep("npm run collect:native-v8-android-device-evidence", "采集授权 Android 设备上的 V8 target evidence。"),
@@ -943,37 +936,37 @@ function createV8NextActionGroup(report) {
 function createAndroidV8AdbManualEvidence(v8Evidence) {
   const adbState = v8Evidence.adbDeviceState || {};
   const diagnostics = v8Evidence.androidDeviceDiagnostics || {};
-  if (diagnostics.reason === "android_v8_target_requires_arm64_runtime_abi") {
+  if (diagnostics.reason === ANDROID_V8_ABI_MISMATCH_REASON) {
     const deviceAbi = diagnostics.deviceAbi || {};
     return [
       `Android adb 状态：${adbState.status || "-"}`,
-      "当前授权目标环境缺少 Android V8 所需的 arm64-v8a runtime ABI",
+      "当前授权目标环境缺少 Android V8 所需要x86_64 runtime ABI",
       `serial=${diagnostics.serial || "-"}`,
-      `required runtime ABI=${diagnostics.requiredPrimaryAbi || "arm64-v8a"}`,
+      `required runtime ABI=${diagnostics.requiredPrimaryAbi || ANDROID_V8_TARGET_ABI}`,
       `primaryAbi=${deviceAbi.primaryAbi || "-"}`,
       `abiList=${deviceAbi.abiList || "-"}`,
       `nativeBridge=${deviceAbi.nativeBridge || ""}`,
-      "请换 primaryAbi=arm64-v8a 或 abiList 包含 arm64-v8a 的设备/模拟器后再运行 collect:native-v8-android-device-evidence",
-    ].join("；");
+      "请换 primaryAbi=x86_64 的设备或模拟器后再运行 collect:native-v8-android-device-evidence；native bridge 不能替代 x86_64 runtime 证据",
+    ].join("。");
   }
-  return `Android adb 状态：${adbState.status || "-"}；${adbState.recommendation || "请连接 Android V8 目标设备或 abiList 包含 arm64-v8a 的模拟器后重新采集。"}`;
+  return `Android adb 状态：${adbState.status || "-"}：${adbState.recommendation || "请连接 Android V8 x86_64 目标设备或模拟器后重新采集；native bridge 不能替代 x86_64 runtime 证据。"}`;
 }
 
 function createAndroidV8AdbDeviceState(adbDeviceState, diagnostics) {
-  if (diagnostics?.reason !== "android_v8_target_requires_arm64_runtime_abi") {
+  if (diagnostics?.reason !== ANDROID_V8_ABI_MISMATCH_REASON) {
     return adbDeviceState;
   }
   const deviceAbi = diagnostics.deviceAbi || {};
   return {
     ...adbDeviceState,
     recommendation: [
-      "当前授权目标环境缺少 Android V8 所需的 arm64-v8a runtime ABI",
-      `requiredPrimaryAbi=${diagnostics.requiredPrimaryAbi || "arm64-v8a"}`,
+      "当前授权目标环境缺少 Android V8 所需要x86_64 runtime ABI",
+      `requiredPrimaryAbi=${diagnostics.requiredPrimaryAbi || ANDROID_V8_TARGET_ABI}`,
       `primaryAbi=${deviceAbi.primaryAbi || "-"}`,
       `abiList=${deviceAbi.abiList || "-"}`,
       `nativeBridge=${deviceAbi.nativeBridge || ""}`,
-      "请换 primaryAbi=arm64-v8a 或 abiList 包含 arm64-v8a 的设备/模拟器后重新采集",
-    ].join("；"),
+      "请换 primaryAbi=x86_64 的设备或模拟器后重新采集；native bridge 不能替代 x86_64 runtime 证据",
+    ].join("。"),
   };
 }
 
@@ -985,20 +978,19 @@ function createAndroidV8TargetEvidenceRunnerNextActionGroup(report) {
     status: closed ? "closed" : "external-evidence-required",
     missingEvidence: closed ? [] : [
       "Android V8 目标设备或模拟器上的 V8 target 启动证据",
-      "Android V8 目标环境执行 android-v8-target-evidence-runner.ps1 后生成或更新的 android.json",
+      "Android V8 目标环境执行 android-v8-target-evidence-runner.ps1 后生成或更新 android.json",
     ],
     requiredSignals: [
       "JSBRADGE_ANDROID_V8_SERIAL",
-      "ro.product.cpu.abi=arm64-v8a",
-      "or ro.product.cpu.abilist contains arm64-v8a",
+      "ro.product.cpu.abi=x86_64",
       "runtimeBackend=v8",
       "runtimeKind=embedded-js",
-      "dispatcherBackend=native-cpp",
+      "dispatcherBackend=native-typed-binding",
       "basketball-shoot",
       "BasketballController.onPointerPressed",
-      "papiDispatchSmoke.dispatcherBackend=native-cpp",
-      "papi.node.get",
-      "papiDispatchSmoke.result=ok",
+      "typedBindingSmoke.dispatcherContract=native-typed-binding",
+      "typedBindingSmoke.objectStore=ok",
+      "typedBindingSmoke.result=ok",
       "apkRuntimeEntry.matchesRuntimeArtifact=true",
     ],
     androidDeviceDiagnostics: closed ? null : report.targetEvidence.v8.androidDeviceDiagnostics || {},
@@ -1006,13 +998,13 @@ function createAndroidV8TargetEvidenceRunnerNextActionGroup(report) {
       createClosedStep("Android V8 目标证据已由 native-v8-target-evidence-report.json 闭合；后续只需在最终验收前复验严格闭合命令。"),
       createRunCommandStep("npm run validate:native-v8-target-evidence-closed", "复验 Android V8 target evidence。"),
     ] : [
-      createRunCommandStep("npm run generate:commercial-final-android-v8-target-runner", "生成 Android V8 目标证据执行器，产物为 android-v8-target-evidence-runner.json、android-v8-target-evidence-runner.md、android-v8-target-evidence-runner.ps1 和 android-v8-target-evidence-runner.env.example.ps1。"),
+      createRunCommandStep("npm run generate:commercial-final-android-v8-target-runner", "生成 Android V8 目标证据执行器，产物包括 android-v8-target-evidence-runner.json、android-v8-target-evidence-runner.md、android-v8-target-evidence-runner.ps1 和 android-v8-target-evidence-runner.env.example.ps1。"),
       createRunCommandStep("npm run test:commercial-final-android-v8-target-runner", "校验 Android V8 目标证据执行器结构、中文说明、ABI 预检、禁止回退信号和命令顺序。"),
-      createRunCommandStep("npm run generate:commercial-final-android-v8-evidence-transfer", "生成 Android V8 目标证据交接包，产物为 android-v8-target-evidence-transfer 目录、manifest、README 和 hash 清单。"),
-      createRunCommandStep("npm run test:commercial-final-android-v8-evidence-transfer", "校验 Android V8 目标证据交接包结构、中文说明、真机/模拟器目标边界、证据回传目录和 Windows 复验命令。"),
-      createManualEvidenceStep("按 android-v8-target-evidence-runner.env.example.ps1 设置 JSBRADGE_ANDROID_V8_SERIAL；该目标环境必须满足 ro.product.cpu.abi=arm64-v8a，或 ro.product.cpu.abilist 包含 arm64-v8a。"),
-      createManualEvidenceStep("先执行 `powershell -ExecutionPolicy Bypass -File .generated-checks/commercial-final-acceptance/android-v8-target-evidence-runner.ps1 -PreflightOnly`；预检模式只检查命令、工作区、环境变量、ADB 设备 ABI 和 native bridge，不执行证据采集。"),
-      createManualEvidenceStep("在 Android V8 目标环境执行 `powershell -ExecutionPolicy Bypass -File .generated-checks/commercial-final-acceptance/android-v8-target-evidence-runner.ps1`；目标可以是真机，也可以是 abiList 包含 arm64-v8a 的模拟器。该步骤必须生成或更新 Android V8 evidence JSON，并证明 APK 真实运行、runtimeBackend=v8、dispatcherBackend=native-cpp、TS dispatch smoke 与 PAPI dispatch smoke。"),
+      createRunCommandStep("npm run generate:commercial-final-android-v8-evidence-transfer", "生成 Android V8 目标证据交接包，产物包括 android-v8-target-evidence-transfer 目录、manifest、README 和 hash 清单。"),
+      createRunCommandStep("npm run test:commercial-final-android-v8-evidence-transfer", "校验 Android V8 目标证据交接包结构、中文说明、真机或模拟器目标边界、证据回传目录和 Windows 复验命令。"),
+      createManualEvidenceStep("在 android-v8-target-evidence-runner.env.example.ps1 设置 JSBRADGE_ANDROID_V8_SERIAL；该目标环境必须满足 ro.product.cpu.abi=x86_64。"),
+      createManualEvidenceStep("先执行 `powershell -ExecutionPolicy Bypass -File .generated-checks/commercial-final-acceptance/android-v8-target-evidence-runner.ps1 -PreflightOnly`；预检模式只检查命令、工作区、环境变量、ADB 设备 ABI 和 native bridge 边界，不执行证据采集；native bridge 不能替代 x86_64 runtime 证据。"),
+      createManualEvidenceStep("在 Android V8 x86_64 目标环境执行 `powershell -ExecutionPolicy Bypass -File .generated-checks/commercial-final-acceptance/android-v8-target-evidence-runner.ps1`。该步骤必须生成或更新 Android V8 evidence JSON，并证明 APK 真实运行、runtimeBackend=v8、dispatcherBackend=native-typed-binding、TS dispatch smoke 和 typed binding smoke。"),
       createManualEvidenceStep("如通过 android-v8-target-evidence-transfer 目录在外部机器采集证据，执行完成后必须把 `.generated-checks/native-v8-target-evidence/input` 原样带回 Windows 工作区，并依次运行 `npm run validate:native-v8-target-evidence`、`npm run validate:commercial-final-evidence-package`、`npm run validate:commercial-final-closure` 和 `npm run test:commercial-final-current-state`。"),
     ],
   };
@@ -1024,7 +1016,7 @@ function createAppleTargetEvidenceRunnerNextActionGroup() {
     title: "Apple 目标证据执行器",
     status: "external-evidence-required",
     missingEvidence: [
-      "iOS/macOS JavaScriptCore 与默认 QuickJS-ng 真实目标启动证据",
+      "iOS/macOS JavaScriptCore 与默认QuickJS-ng 真实目标启动证据",
       "Apple 目标环境执行 apple-target-evidence-runner.sh 后生成的 evidence JSON",
     ],
     requiredSignals: [
@@ -1037,20 +1029,20 @@ function createAppleTargetEvidenceRunnerNextActionGroup() {
       "JSBRADGE_MACOS_JSC_TARGET_RUNNER",
       "JSBRADGE_IOS_TARGET_RUNNER",
       "JSBRADGE_MACOS_TARGET_RUNNER",
-      "干净工作区",
+      "干净工作树",
       "JSBRADGE_SOURCE_COMMIT",
-      "dispatcherBackend=native-cpp",
-      "papi.node.get",
-      "papiDispatchSmoke.result=ok",
+      "dispatcherBackend=native-typed-binding",
+      "native-typed-binding",
+      "typedBindingSmoke.result=ok",
     ],
     targetDiagnostics: [],
     steps: [
-      createRunCommandStep("npm run generate:commercial-final-apple-target-runner", "生成 Apple 目标证据执行器，产物为 apple-target-evidence-runner.json、apple-target-evidence-runner.md 和 apple-target-evidence-runner.sh。"),
+      createRunCommandStep("npm run generate:commercial-final-apple-target-runner", "生成 Apple 目标证据执行器，产物包括 apple-target-evidence-runner.json、apple-target-evidence-runner.md 和 apple-target-evidence-runner.sh。"),
       createRunCommandStep("npm run test:commercial-final-apple-target-runner", "校验 Apple 目标证据执行器结构、中文说明、禁止回退信号和命令顺序。"),
-      createRunCommandStep("npm run generate:commercial-final-apple-evidence-transfer", "生成 Apple 目标证据交接包，产物为 apple-target-evidence-transfer 目录、manifest、README 和 hash 清单。"),
+      createRunCommandStep("npm run generate:commercial-final-apple-evidence-transfer", "生成 Apple 目标证据交接包，产物包括 apple-target-evidence-transfer 目录、manifest、README 和 hash 清单。"),
       createRunCommandStep("npm run test:commercial-final-apple-evidence-transfer", "校验 Apple 目标证据交接包结构、中文说明、真实 Apple 目标环境边界、证据回传目录和 Windows 复验命令。"),
       createManualEvidenceStep("在真实 Apple 目标环境先执行 `bash .generated-checks/commercial-final-acceptance/apple-target-evidence-runner.sh --preflight-only`；预检模式只检查命令、工作区和环境变量，不要求构建产物已存在，不执行导出或证据采集。"),
-      createManualEvidenceStep("在真实 Apple 目标环境按 `apple-target-evidence-runner.env.example` 设置 JSBRADGE_APPLE_*、JSBRADGE_IOS_*_TARGET_RUNNER、JSBRADGE_MACOS_*_TARGET_RUNNER 后执行 `bash .generated-checks/commercial-final-acceptance/apple-target-evidence-runner.sh`；该步骤必须生成 iOS/macOS JSC 与默认 QuickJS-ng evidence JSON，不能由 Windows 静态扫描或默认 macos-inspect 路径替代。"),
+      createManualEvidenceStep("在真实 Apple 目标环境用 `apple-target-evidence-runner.env.example` 设置 JSBRADGE_APPLE_*、JSBRADGE_IOS_*_TARGET_RUNNER、JSBRADGE_MACOS_*_TARGET_RUNNER 后执行 `bash .generated-checks/commercial-final-acceptance/apple-target-evidence-runner.sh`；该步骤必须生成 iOS/macOS JSC 与默认 QuickJS-ng evidence JSON，不能由 Windows 静态扫描或默认 macos-inspect 路径替代。"),
       createManualEvidenceStep("如通过 apple-target-evidence-transfer 目录在外部 Apple 目标机器采集证据，执行完成后必须把 `.generated-checks/native-jsc-target-evidence/input` 和 `.generated-checks/native-target-platform-evidence/input` 原样带回 Windows 工作区，并依次运行 `npm run validate:native-jsc-target-evidence`、`npm run validate:native-target-platform-evidence`、`npm run validate:commercial-final-evidence-package`、`npm run validate:commercial-final-closure` 和 `npm run test:commercial-final-current-state`。"),
     ],
   };
@@ -1069,8 +1061,8 @@ function createJscNextActionGroup(report) {
       createSetEnvStep("JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR", report.suggestedEnvironment.JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR || "", "指向 JavaScriptCore target evidence 投递目录。"),
       createSetEnvStep("JSBRADGE_MACOS_JSC_TARGET_RUNNER", report.suggestedEnvironment.JSBRADGE_MACOS_JSC_TARGET_RUNNER || "", macosJscTargetRunnerRequirement),
       createPrepareDirectoryStep(report.suggestedEnvironment.JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR || "", "准备 JavaScriptCore target evidence 投递目录。"),
-      createManualEvidenceStep("投递 ios.json：必须来自 iOS 真机 JavaScriptCore target 启动，包含 runtimeBackend=javascriptcore、runtimeKind=embedded-js、dispatcherBackend=native-cpp、basketball-shoot、BasketballController.onPointerPressed、papiDispatchSmoke.dispatcherBackend=native-cpp、papi.node.get、iOS targetArchitecture=arm64。"),
-      createManualEvidenceStep(`投递 macos.json：必须来自 macOS 目标机器 JavaScriptCore target 启动，包含 runtimeBackend=javascriptcore、runtimeKind=embedded-js、dispatcherBackend=native-cpp、basketball-shoot、BasketballController.onPointerPressed、papiDispatchSmoke.dispatcherBackend=native-cpp、papi.node.get、macOS targetArchitecture=universal；${macosJscTargetRunnerRequirement}。`),
+      createManualEvidenceStep("投递 ios.json：必须来自 iOS 真机 JavaScriptCore target 启动，包含 runtimeBackend=javascriptcore、runtimeKind=embedded-js、dispatcherBackend=native-typed-binding、basketball-shoot、BasketballController.onPointerPressed、typedBindingSmoke.dispatcherBackend=native-typed-binding、objectStore=ok、iOS targetArchitecture=arm64。"),
+      createManualEvidenceStep(`投递 macos.json：必须来自 macOS 目标机器 JavaScriptCore target 启动，包含 runtimeBackend=javascriptcore、runtimeKind=embedded-js、dispatcherBackend=native-typed-binding、basketball-shoot、BasketballController.onPointerPressed、typedBindingSmoke.dispatcherBackend=native-typed-binding、objectStore=ok、macOS targetArchitecture=universal：${macosJscTargetRunnerRequirement}。`),
       createRunCommandStep("npm run collect:native-jsc-ios-target-evidence", "采集或整理 iOS JavaScriptCore target evidence。"),
       createRunCommandStep("npm run collect:native-jsc-macos-target-evidence", "采集或整理 macOS JavaScriptCore target evidence。"),
       createRunCommandStep("npm run collect:native-jsc-target-evidence", "合并 JavaScriptCore target evidence。"),
@@ -1092,8 +1084,8 @@ function createNativeTargetNextActionGroup(report) {
       createSetEnvStep("JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR", report.suggestedEnvironment.JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR || "", "指向 iOS/macOS 原生目标平台 evidence 投递目录。"),
       createSetEnvStep("JSBRADGE_MACOS_TARGET_RUNNER", report.suggestedEnvironment.JSBRADGE_MACOS_TARGET_RUNNER || "", macosNativeTargetRunnerRequirement),
       createPrepareDirectoryStep(report.suggestedEnvironment.JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR || "", "准备 iOS/macOS 原生目标平台 evidence 投递目录。"),
-      createManualEvidenceStep("投递 ios.json：必须来自 iOS 真机 quickjs-ng target 启动，包含 runtimeBackend=quickjs-ng、runtimeKind=embedded-js、dispatcherBackend=native-cpp、basketball-shoot、BasketballController.onPointerPressed、papiDispatchSmoke.dispatcherBackend=native-cpp、papi.node.get、iOS targetArchitecture=arm64。"),
-      createManualEvidenceStep(`投递 macos.json：必须来自 macOS 目标机器 quickjs-ng target 启动，包含 runtimeBackend=quickjs-ng、runtimeKind=embedded-js、dispatcherBackend=native-cpp、basketball-shoot、BasketballController.onPointerPressed、papiDispatchSmoke.dispatcherBackend=native-cpp、papi.node.get、macOS targetArchitecture=universal；${macosNativeTargetRunnerRequirement}。`),
+      createManualEvidenceStep("投递 ios.json：必须来自 iOS 真机 quickjs-ng target 启动，包含 runtimeBackend=quickjs-ng、runtimeKind=embedded-js、dispatcherBackend=native-typed-binding、basketball-shoot、BasketballController.onPointerPressed、typedBindingSmoke.dispatcherBackend=native-typed-binding、objectStore=ok、iOS targetArchitecture=arm64。"),
+      createManualEvidenceStep(`投递 macos.json：必须来自 macOS 目标机器 quickjs-ng target 启动，包含 runtimeBackend=quickjs-ng、runtimeKind=embedded-js、dispatcherBackend=native-typed-binding、basketball-shoot、BasketballController.onPointerPressed、typedBindingSmoke.dispatcherBackend=native-typed-binding、objectStore=ok、macOS targetArchitecture=universal：${macosNativeTargetRunnerRequirement}。`),
       createRunCommandStep("npm run collect:native-target-ios-evidence", "采集或整理 iOS 原生目标平台 evidence。"),
       createRunCommandStep("npm run collect:native-target-macos-evidence", "采集或整理 macOS 原生目标平台 evidence。"),
       createRunCommandStep("npm run collect:native-target-platform-evidence", "合并 iOS/macOS 原生目标平台 evidence。"),
@@ -1114,9 +1106,9 @@ function createFinalClosureNextActionGroup(currentScopeClosed = false) {
       "npm run test:commercial-final-current-state 绑定当前干净提交",
     ],
     steps: [
-      createRunCommandStep("npm run doctor:commercial-final-evidence", "刷新最终证据 doctor、投递脚手架和下一步执行计划。"),
+      createRunCommandStep("npm run doctor:commercial-final-evidence", "刷新最终证据doctor、投递脚手架和下一步执行计划。"),
       createRunCommandStep("npm run preflight:commercial-final-evidence-package", "预检最终证据输入路径和投递目录。"),
-      createRunCommandStep("npm run validate:commercial-final-evidence-package", "严格验证最终证据包。"),
+      createRunCommandStep("npm run validate:commercial-final-evidence-package", "严格验证最终证据包完整性。"),
       createRunCommandStep("npm run validate:commercial-final-closure", "严格验证最终商业闭合声明。"),
       createRunCommandStep("npm run test:commercial-final-current-state", "确认报告与当前干净提交一致。"),
     ],
@@ -1166,8 +1158,8 @@ function findScaffoldGroup(report, id) {
   return report.evidenceIntakeScaffold.groups.find(group => group.id === id);
 }
 
-function inspectWebWasmPapiRuntimeEvidence() {
-  const relativePath = ".generated-checks/web-wasm-papi-performance/web-wasm-papi-performance-report.json";
+function inspectMinigameTypedAbiRuntimeEvidence() {
+  const relativePath = ".generated-checks/minigame-typed-abi-performance/minigame-typed-abi-performance-report.json";
   const file = inspectFile(relativePath);
   if (!file.exists) {
     return {
@@ -1184,15 +1176,15 @@ function inspectWebWasmPapiRuntimeEvidence() {
       douyin: report.platforms?.douyin || {},
     };
     const missingRuntimeObservationPlatforms = Object.entries(platforms)
-      .filter(([, platform]) => platform.metrics?.elapsedMsObserved !== true)
+      .filter(([, platform]) => !isTypedAbiPlatformEvidenceClosed(platform))
       .map(([platform]) => platform);
     return {
       ...file,
       runtimeObservationClosed: missingRuntimeObservationPlatforms.length === 0,
       missingRuntimeObservationPlatforms,
       dispatcherBackend: String(report.dispatcherBackend || ""),
-      wechatElapsedMsObserved: platforms.wechat.metrics?.elapsedMsObserved === true,
-      douyinElapsedMsObserved: platforms.douyin.metrics?.elapsedMsObserved === true,
+      wechatTypedAbiObserved: isTypedAbiPlatformEvidenceClosed(platforms.wechat),
+      douyinTypedAbiObserved: isTypedAbiPlatformEvidenceClosed(platforms.douyin),
     };
   } catch (error) {
     return {
@@ -1202,6 +1194,15 @@ function inspectWebWasmPapiRuntimeEvidence() {
       reason: `invalid-report:${error && error.message ? error.message : String(error)}`,
     };
   }
+}
+
+function isTypedAbiPlatformEvidenceClosed(platform) {
+  return platform &&
+    platform.dispatcherBackend === "web-wasm-typed-abi" &&
+    platform.runtimeObserved === "typed-abi-smoke-passed" &&
+    Number.isFinite(platform.typed?.avgDispatchMs) &&
+    Number.isFinite(platform.baselinePapi?.avgDispatchMs) &&
+    platform.typed.avgDispatchMs < platform.baselinePapi.avgDispatchMs;
 }
 
 function inspectAdbDeviceState() {
@@ -1230,7 +1231,7 @@ function renderMarkdown(report) {
     "> 本报告只负责准备最终证据输入，不会把缺失的 SDK、设备、目标机或启动日志伪造成闭合证据。",
     "",
     `- 能否通知最终验收：${report.canNotifyFinalAcceptance ? "可以" : "不能通知最终验收"}`,
-    `- 依赖根目录：${report.dependencyRoots.length > 0 ? report.dependencyRoots.map(item => `\`${item}\``).join("；") : "未发现"}`,
+    `- 依赖根目录：${report.dependencyRoots.length > 0 ? report.dependencyRoots.map(item => `\`${item}\``).join("、") : "未发现"}`,
     `- SDK 自动发现边界：深度 ${report.discoveryLimits.maxDepth}，每个搜索根最多 ${report.discoveryLimits.maxEntries} 个目录，本次合计访问 ${report.discoveryLimits.entriesVisited} 个目录${report.discoveryLimits.truncated ? "，至少一个搜索根已达到上限" : ""}`,
     `- SDK 搜索是否完整：${report.discoveryGuidance.searchComplete ? "是" : "否"}`,
     `- SDK 搜索建议：${report.discoveryGuidance.recommendation}`,
@@ -1341,15 +1342,15 @@ function renderAndroidDeviceAbiDiagnosticsMarkdown(diagnostics) {
   const deviceAbi = diagnostics.deviceAbi || {};
   const lines = [];
   if (diagnostics.requiredPrimaryAbi || deviceAbi.primaryAbi || deviceAbi.abiList || deviceAbi.nativeBridge) {
-    if (diagnostics.reason === "android_v8_target_requires_arm64_runtime_abi") {
-      lines.push("- Android V8 采集状态：当前授权目标环境缺少 arm64-v8a runtime ABI");
+    if (diagnostics.reason === ANDROID_V8_ABI_MISMATCH_REASON) {
+      lines.push("- Android V8 采集状态：当前授权目标环境缺少 x86_64 runtime ABI");
     }
     if (diagnostics.serial) {
       lines.push(`- Android 当前设备：serial=${diagnostics.serial}`);
     }
-    lines.push(`- Android V8 ABI 要求：ro.product.cpu.abi=arm64-v8a 或 ro.product.cpu.abilist 包含 ${diagnostics.requiredPrimaryAbi || "arm64-v8a"}`);
+    lines.push(`- Android V8 ABI 要求：ro.product.cpu.abi=${diagnostics.requiredPrimaryAbi || ANDROID_V8_TARGET_ABI}`);
     lines.push(`- Android 当前 ABI：primaryAbi=${deviceAbi.primaryAbi || "-"}；abiList=${deviceAbi.abiList || "-"}；nativeBridge=${deviceAbi.nativeBridge || ""}`);
-    lines.push("- Android native bridge：允许模拟器通过 native bridge 运行 arm64-v8a runtime，但必须保留真实 device 信息并通过 V8 启动日志、TS dispatch smoke 与 PAPI dispatch smoke。");
+    lines.push("- Android native bridge：不能替换x86_64 runtime 证据；闭合证据必须来自primaryAbi=x86_64 的目标环境，并通过 V8 启动日志、TS dispatch smoke 和 typed binding smoke。");
   }
   return lines;
 }
@@ -1414,6 +1415,7 @@ function renderNextActionsPowerShell(nextActions, report) {
 
   for (const group of nextActions.groups) {
     lines.push(`Write-Host '${escapePowerShell(`[${group.id}] ${group.title}`)}'`);
+    lines.push(...renderNextActionRequiredSignalsPowerShell(group.requiredSignals || []));
     lines.push(...renderNextActionGroupDiagnosticsPowerShell(group));
     for (const step of group.steps) {
       lines.push(...renderNextActionStepPowerShell(step));
@@ -1422,6 +1424,13 @@ function renderNextActionsPowerShell(nextActions, report) {
   }
 
   return `${lines.join("\n")}\n`;
+}
+
+function renderNextActionRequiredSignalsPowerShell(signals) {
+  if (!Array.isArray(signals) || signals.length === 0) {
+    return [];
+  }
+  return signals.map(signal => `Write-Host '${escapePowerShell(`[required] ${signal}`)}'`);
 }
 
 function renderNextActionGroupDiagnosticsPowerShell(group) {
@@ -1444,16 +1453,16 @@ function renderAndroidDeviceAbiDiagnosticsPowerShell(diagnostics) {
     return [];
   }
   const lines = [];
-  if (diagnostics.reason === "android_v8_target_requires_arm64_runtime_abi") {
-    lines.push(`Write-Host '${escapePowerShell("[diagnostic] Android V8 collectability: authorized target is missing arm64-v8a runtime ABI.")}'`);
+  if (diagnostics.reason === ANDROID_V8_ABI_MISMATCH_REASON) {
+    lines.push(`Write-Host '${escapePowerShell("[diagnostic] Android V8 collectability: authorized target is missing x86_64 runtime ABI.")}'`);
   }
   if (diagnostics.serial) {
     lines.push(`Write-Host '${escapePowerShell(`[diagnostic] Android serial=${diagnostics.serial}`)}'`);
   }
   lines.push(
-    `Write-Host '${escapePowerShell(`[diagnostic] Android required runtime ABI=${diagnostics.requiredPrimaryAbi || "arm64-v8a"} via primaryAbi or abiList`)}'`,
+    `Write-Host '${escapePowerShell(`[diagnostic] Android required runtime ABI=${diagnostics.requiredPrimaryAbi || ANDROID_V8_TARGET_ABI} via primaryAbi`)}'`,
     `Write-Host '${escapePowerShell(`[diagnostic] Android device ABI: primaryAbi=${deviceAbi.primaryAbi || "-"}; abiList=${deviceAbi.abiList || "-"}; nativeBridge=${deviceAbi.nativeBridge || ""}`)}'`,
-    `Write-Host '${escapePowerShell("[diagnostic] Android native bridge is allowed for emulator evidence when abiList contains arm64-v8a and runtime smoke passes.")}'`,
+    `Write-Host '${escapePowerShell("[diagnostic] Android native bridge is not accepted as x86_64 runtime evidence.")}'`,
   );
   return lines;
 }
@@ -1665,26 +1674,22 @@ function inspectLiveAndroidV8DeviceDiagnostics(adbDeviceState) {
     nativeBridge: nativeBridge.value,
   };
   const probeOk = primaryAbi.ok && abiList.ok && nativeBridge.ok;
-  const runtimeAbiList = String(deviceAbi.abiList || "")
-    .split(",")
-    .map(item => item.trim())
-    .filter(Boolean);
-  const deviceReady = probeOk && (deviceAbi.primaryAbi === "arm64-v8a" || runtimeAbiList.includes("arm64-v8a"));
+  const deviceReady = probeOk && deviceAbi.primaryAbi === ANDROID_V8_TARGET_ABI;
 
   return {
     path: "live-adb",
     exists: true,
     diagnosticKind: "android-v8-device-abi-live",
     ok: deviceReady,
-    reason: deviceReady ? "android_v8_target_device_ready" : (probeOk ? "android_v8_target_requires_arm64_runtime_abi" : "android_v8_device_abi_probe_failed"),
+    reason: deviceReady ? "android_v8_target_device_ready" : (probeOk ? ANDROID_V8_ABI_MISMATCH_REASON : "android_v8_device_abi_probe_failed"),
     serial,
-    requiredPrimaryAbi: "arm64-v8a",
+    requiredPrimaryAbi: ANDROID_V8_TARGET_ABI,
     deviceAbi,
     adbDeviceState,
     nextCommand: "npm run collect:native-v8-android-device-evidence",
     nextAction: deviceReady
       ? "当前授权 Android 目标环境满足 Android V8 ABI 前置条件；仍需运行采集命令生成 android.json。"
-      : "请换 primaryAbi=arm64-v8a 或 abiList 包含 arm64-v8a 的设备/模拟器后再运行 collect:native-v8-android-device-evidence。",
+      : "请换 primaryAbi=x86_64 的设备或模拟器后再运行 collect:native-v8-android-device-evidence；native bridge 不能替代 x86_64 runtime 证据。",
     probeErrors: [primaryAbi, abiList, nativeBridge].filter(item => !item.ok).map(item => item.error || `${item.property}:failed`),
   };
 }
@@ -1707,16 +1712,16 @@ function runAdbGetpropForBootstrap(serial, property) {
 }
 
 function describeAndroidV8DeviceBlocker(diagnostics) {
-  if (!diagnostics || diagnostics.reason !== "android_v8_target_requires_arm64_runtime_abi") {
+  if (!diagnostics || diagnostics.reason !== ANDROID_V8_ABI_MISMATCH_REASON) {
     return "";
   }
   const deviceAbi = diagnostics.deviceAbi || {};
   return [
     `serial=${diagnostics.serial || "-"}`,
-    `requiredPrimaryAbi=${diagnostics.requiredPrimaryAbi || "arm64-v8a"}`,
+    `requiredPrimaryAbi=${diagnostics.requiredPrimaryAbi || ANDROID_V8_TARGET_ABI}`,
     `primaryAbi=${deviceAbi.primaryAbi || "-"}`,
     `nativeBridge=${deviceAbi.nativeBridge || ""}`,
-  ].join("；");
+  ].join("。");
 }
 
 function readAndroidDeviceDiagnosticsFile(relativePath, diagnosticKind, file) {
@@ -1754,7 +1759,7 @@ function inspectAndroidV8StagingReport() {
       stagingProjectReady: false,
       remainingEvidence: ["target-launch-log", "ts-dispatch-smoke"],
       apkRuntimeEntry: {
-        path: "lib/arm64-v8a/libjsbradge_runtime.so",
+        path: ANDROID_V8_APK_RUNTIME_ENTRY,
         exists: false,
         sizeBytes: 0,
         sha256: "",
@@ -1774,7 +1779,7 @@ function inspectAndroidV8StagingReport() {
       runtimeArtifact: android.runtimeArtifact || {},
       apk: android.apk || {},
       apkRuntimeEntry: {
-        path: String(apkRuntimeEntry.path || "lib/arm64-v8a/libjsbradge_runtime.so"),
+        path: String(apkRuntimeEntry.path || ANDROID_V8_APK_RUNTIME_ENTRY),
         exists: apkRuntimeEntry.exists === true,
         sizeBytes: Number(apkRuntimeEntry.sizeBytes || 0),
         sha256: String(apkRuntimeEntry.sha256 || ""),
@@ -1787,7 +1792,7 @@ function inspectAndroidV8StagingReport() {
       stagingProjectReady: false,
       remainingEvidence: ["target-launch-log", "ts-dispatch-smoke"],
       apkRuntimeEntry: {
-        path: "lib/arm64-v8a/libjsbradge_runtime.so",
+        path: ANDROID_V8_APK_RUNTIME_ENTRY,
         exists: false,
         sizeBytes: 0,
         sha256: "",

@@ -88,8 +88,6 @@ assert.ok(fs.existsSync(path.join(root, handoffJsonPath)), "handoff JSON must be
 assert.ok(fs.existsSync(path.join(root, handoffMarkdownPath)), "handoff Markdown must be generated.");
 const handoff = readJson(handoffJsonPath);
 const finalAcceptanceReport = readJson(finalAcceptanceReportPath);
-const webWasmPapiRuntimeEvidenceClosed =
-  finalAcceptanceReport.computedFinalClosureReadiness?.gates?.webWasmPapiRuntimeEvidence?.closed === true;
 const markdown = fs.readFileSync(path.join(root, handoffMarkdownPath), "utf8");
 const handoffText = `${JSON.stringify(handoff)}\n${markdown}`;
 assert.doesNotMatch(handoffText, mojibakePattern, "handoff must be readable Chinese without mojibake.");
@@ -105,15 +103,22 @@ assert.equal(
   handoff.sourceReports.evidenceNextActions,
   ".generated-checks/commercial-final-acceptance/final-evidence-next-actions.json",
 );
-assert.equal(handoff.canNotifyFinalAcceptance, true);
-assert.equal(handoff.finalFullPlatformCommercialClosed, true);
-assert.equal(handoff.claimBoundary.finalClaimAllowed, true);
-assert.match(handoff.claimBoundary.reason, /当前范围最终商业级证据已闭合/);
-assert.match(handoff.claimBoundary.reason, /iOS\/macOS/);
 assert.deepEqual(handoff.blockerIds, finalAcceptanceReport.conclusion.finalEvidenceBlockers);
+const expectedFinalClaimAllowed = handoff.blockerIds.length === 0;
+assert.equal(handoff.canNotifyFinalAcceptance, expectedFinalClaimAllowed);
+assert.equal(handoff.claimBoundary.finalClaimAllowed, expectedFinalClaimAllowed);
+if (expectedFinalClaimAllowed) {
+  assert.equal(handoff.finalFullPlatformCommercialClosed, true);
+  assert.match(handoff.claimBoundary.reason, /当前范围最终商业级证据已闭合/);
+  assert.match(handoff.claimBoundary.reason, /iOS\/macOS/);
+} else {
+  assert.equal(handoff.finalFullPlatformCommercialClosed, false);
+  assert.match(handoff.claimBoundary.reason, /阻断项/);
+  assert.match(handoff.claimBoundary.reason, /不能通知最终验收/);
+}
 assert.equal(
-  handoff.blockerIds.includes("web-wasm-papi-runtime-evidence"),
-  !webWasmPapiRuntimeEvidenceClosed,
+  handoff.blockerIds.includes("minigame-typed-abi-performance-report"),
+  finalAcceptanceReport.conclusion.finalEvidenceBlockers.includes("minigame-typed-abi-performance-report"),
 );
 assert.deepEqual(handoff.currentBaselineClosedPlatforms, [
   "godot-editor",
@@ -122,7 +127,7 @@ assert.deepEqual(handoff.currentBaselineClosedPlatforms, [
   "windows",
   "android",
 ]);
-assert.equal(handoff.nextActionPlan.canNotifyFinalAcceptance, true);
+assert.equal(handoff.nextActionPlan.canNotifyFinalAcceptance, expectedFinalClaimAllowed);
 assert.equal(
   handoff.nextActionPlan.files.powershell,
   ".generated-checks/commercial-final-acceptance/final-evidence-next-actions.ps1",
@@ -131,7 +136,7 @@ assert.deepEqual(
   handoff.nextActionPlan.groups.map(group => group.id),
   [
     "native-runtime-backend-dependencies",
-    "web-wasm-papi-runtime-evidence",
+    "minigame-typed-abi-performance-report",
     "native-v8-target-evidence",
     "android-v8-target-evidence-runner",
     "apple-target-evidence-runner",
@@ -140,47 +145,63 @@ assert.deepEqual(
     "final-commercial-closure",
   ],
 );
-const webWasmRuntimeNextActionGroup = handoff.nextActionPlan.groups.find(group => group.id === "web-wasm-papi-runtime-evidence");
-assert.ok(webWasmRuntimeNextActionGroup, "handoff next actions must keep the web-wasm PAPI runtime group for final recheck.");
-if (webWasmPapiRuntimeEvidenceClosed) {
-  assert.equal(webWasmRuntimeNextActionGroup.status, "closed");
-  assert.deepEqual(webWasmRuntimeNextActionGroup.missingEvidence, []);
+const minigameTypedAbiNextActionGroup = handoff.nextActionPlan.groups.find(group => group.id === "minigame-typed-abi-performance-report");
+assert.ok(minigameTypedAbiNextActionGroup, "handoff next actions must keep the minigame typed ABI runtime group for final recheck.");
+if (minigameTypedAbiNextActionGroup.status === "closed") {
+  assert.equal(minigameTypedAbiNextActionGroup.status, "closed");
+  assert.deepEqual(minigameTypedAbiNextActionGroup.missingEvidence, []);
   assert.ok(
-    webWasmRuntimeNextActionGroup.steps.some(step => step.kind === "closed"),
-    "closed web-wasm runtime group must disclose that runtime evidence is already closed.",
+    minigameTypedAbiNextActionGroup.steps.some(step => step.kind === "closed"),
+    "closed minigame typed ABI runtime group must disclose that runtime evidence is already closed.",
   );
   assert.ok(
-    webWasmRuntimeNextActionGroup.steps.some(step => step.kind === "run-command" && step.command === "npm run test:web-wasm-papi-performance-report"),
-    "closed web-wasm runtime group must keep the strict recheck command.",
+    minigameTypedAbiNextActionGroup.steps.some(step => step.kind === "run-command" && step.command === "npm run test:minigame-typed-abi-performance-report"),
+    "closed minigame typed ABI runtime group must keep the strict recheck command.",
   );
 } else {
-  assert.equal(webWasmRuntimeNextActionGroup.status, "external-evidence-required");
-  assert.ok(webWasmRuntimeNextActionGroup.missingEvidence.some(item => /papi-smoke-passed/.test(item)));
-  assert.ok(webWasmRuntimeNextActionGroup.missingEvidence.some(item => /dispatcherBackend=web-wasm-cpp/.test(item)));
+  assert.equal(minigameTypedAbiNextActionGroup.status, "external-evidence-required");
+  assert.ok(minigameTypedAbiNextActionGroup.missingEvidence.some(item => /typed-abi-smoke-passed/.test(item)));
+  assert.ok(minigameTypedAbiNextActionGroup.missingEvidence.some(item => /dispatcherBackend=web-wasm-typed-abi/.test(item)));
 }
 const v8NextActionGroup = handoff.nextActionPlan.groups.find(group => group.id === "native-v8-target-evidence");
-assert.equal(v8NextActionGroup.status, "closed");
-assert.deepEqual(v8NextActionGroup.missingEvidence, []);
-assert.ok(
-  v8NextActionGroup.steps.some(step => step.kind === "closed"),
-  "closed V8 target group must disclose that target evidence is already closed.",
-);
+assert.ok(["closed", "external-evidence-required"].includes(v8NextActionGroup.status));
+if (v8NextActionGroup.status === "closed") {
+  assert.deepEqual(v8NextActionGroup.missingEvidence, []);
+  assert.ok(
+    v8NextActionGroup.steps.some(step => step.kind === "closed"),
+    "closed V8 target group must disclose that target evidence is already closed.",
+  );
+} else {
+  assert.ok(v8NextActionGroup.missingEvidence.some(item => /typed binding smoke/.test(item)));
+  assert.ok(v8NextActionGroup.requiredSignals.includes("typedBindingSmoke.dispatcherContract=native-typed-binding"));
+  assert.ok(v8NextActionGroup.requiredSignals.includes("Android targetArchitecture=x86_64"));
+  assert.ok(v8NextActionGroup.steps.some(step => step.kind === "run-command" && step.command === "npm run collect:native-v8-android-device-evidence"));
+}
 assert.ok(
   v8NextActionGroup.steps.some(step => step.kind === "run-command" && step.command === "npm run validate:native-v8-target-evidence-closed"),
   "closed V8 target group must keep the strict recheck command.",
 );
 const androidV8RunnerNextActionGroup = handoff.nextActionPlan.groups.find(group => group.id === "android-v8-target-evidence-runner");
-assert.equal(androidV8RunnerNextActionGroup.status, "closed");
-assert.deepEqual(androidV8RunnerNextActionGroup.missingEvidence, []);
+assert.ok(["closed", "external-evidence-required"].includes(androidV8RunnerNextActionGroup.status));
+if (androidV8RunnerNextActionGroup.status === "closed") {
+  assert.deepEqual(androidV8RunnerNextActionGroup.missingEvidence, []);
+} else {
+  assert.ok(androidV8RunnerNextActionGroup.missingEvidence.some(item => /Android V8/.test(item)));
+}
 assert.ok(androidV8RunnerNextActionGroup.requiredSignals.includes("JSBRADGE_ANDROID_V8_SERIAL"));
-assert.ok(androidV8RunnerNextActionGroup.requiredSignals.includes("ro.product.cpu.abi=arm64-v8a"));
-assert.ok(androidV8RunnerNextActionGroup.requiredSignals.includes("or ro.product.cpu.abilist contains arm64-v8a"));
+assert.ok(androidV8RunnerNextActionGroup.requiredSignals.includes("ro.product.cpu.abi=x86_64"));
+assert.ok(androidV8RunnerNextActionGroup.requiredSignals.includes("typedBindingSmoke.dispatcherContract=native-typed-binding"));
+assert.ok(androidV8RunnerNextActionGroup.requiredSignals.includes("typedBindingSmoke.objectStore=ok"));
+assert.ok(androidV8RunnerNextActionGroup.requiredSignals.includes("typedBindingSmoke.result=ok"));
 assert.ok(
   androidV8RunnerNextActionGroup.steps.some(step =>
     step.kind === "run-command" &&
-    step.command === "npm run validate:native-v8-target-evidence-closed"
+    (
+      step.command === "npm run validate:native-v8-target-evidence-closed" ||
+      step.command === "npm run generate:commercial-final-android-v8-target-runner"
+    )
   ),
-  "closed Android V8 target group must keep the strict recheck command.",
+  "Android V8 target runner group must keep either strict recheck or runner generation command.",
 );
 const appleRunnerNextActionGroup = handoff.nextActionPlan.groups.find(group => group.id === "apple-target-evidence-runner");
 assert.equal(appleRunnerNextActionGroup.status, "external-evidence-required");
@@ -237,25 +258,31 @@ assert.ok(
   !handoff.manualEvidenceBoundaries.some(item => item.id === "native-runtime-backend-dependencies"),
   "handoff must not keep native runtime dependencies as manual evidence when Puerts backend-v8 and JSC dependency gates are closed.",
 );
-assert.ok(
-  !handoff.manualEvidenceBoundaries.some(item => item.id === "native-v8-target-evidence"),
-  "closed V8 target evidence must not remain a manual/external evidence boundary.",
-);
-const webWasmRuntimeBoundary = handoff.manualEvidenceBoundaries.find(item => item.id === "web-wasm-papi-runtime-evidence");
-if (webWasmPapiRuntimeEvidenceClosed) {
+const v8RuntimeBoundary = handoff.manualEvidenceBoundaries.find(item => item.id === "native-v8-target-evidence");
+if (handoff.blockerIds.includes("native-v8-target-evidence")) {
+  assert.ok(v8RuntimeBoundary, "open V8 target evidence must remain a manual/external evidence boundary.");
+  assert.equal(v8RuntimeBoundary.requiresExternalEvidence, true);
+  assert.ok(v8RuntimeBoundary.missingEvidence.some(item => /typed binding smoke/.test(item)));
+} else {
   assert.equal(
-    webWasmRuntimeBoundary,
+    v8RuntimeBoundary,
     undefined,
-    "closed web-wasm-cpp runtime evidence must not remain a manual/external evidence boundary.",
+    "closed V8 target evidence must not remain a manual/external evidence boundary.",
+  );
+}
+const minigameTypedAbiBoundary = handoff.manualEvidenceBoundaries.find(item => item.id === "minigame-typed-abi-performance-report");
+if (!handoff.blockerIds.includes("minigame-typed-abi-performance-report")) {
+  assert.equal(
+    minigameTypedAbiBoundary,
+    undefined,
+    "closed minigame typed ABI runtime evidence must not remain a manual/external evidence boundary.",
   );
 } else {
-  assert.ok(webWasmRuntimeBoundary, "handoff must include web-wasm-cpp runtime observation evidence boundary while it is open.");
-  assert.equal(webWasmRuntimeBoundary.requiresExternalEvidence, true);
-  assert.ok(webWasmRuntimeBoundary.missingEvidence.some(item => /papi-smoke-passed/.test(item)));
-  assert.ok(webWasmRuntimeBoundary.missingEvidence.some(item => /dispatcherBackend=web-wasm-cpp/.test(item)));
-  assert.ok(webWasmRuntimeBoundary.commands.includes("npm run test:wechat-devtools-runtime-log"));
-  assert.ok(webWasmRuntimeBoundary.commands.includes("npm run test:douyin-renderer-runtime-evidence-final"));
-  assert.ok(webWasmRuntimeBoundary.commands.includes("npm run test:web-wasm-papi-performance-report"));
+  assert.ok(minigameTypedAbiBoundary, "handoff must include minigame typed ABI runtime observation evidence boundary while it is open.");
+  assert.equal(minigameTypedAbiBoundary.requiresExternalEvidence, true);
+  assert.ok(minigameTypedAbiBoundary.missingEvidence.some(item => /typed-abi-smoke-passed/.test(item)));
+  assert.ok(minigameTypedAbiBoundary.missingEvidence.some(item => /dispatcherBackend=web-wasm-typed-abi/.test(item)));
+  assert.ok(minigameTypedAbiBoundary.commands.includes("npm run test:minigame-typed-abi-performance-report"));
 }
 const dependencyNextActionGroup = handoff.nextActionPlan.groups.find(group => group.id === "native-runtime-backend-dependencies");
 assert.equal(dependencyNextActionGroup.status, "closed");
@@ -295,16 +322,16 @@ for (const command of commercialLocalGate.coveredCommands) {
 }
 
 assert.match(markdown, /bootstrap:puerts-v8-backend/);
-assert.match(markdown, /web-wasm-papi-runtime-evidence/);
-if (webWasmPapiRuntimeEvidenceClosed) {
-  assert.match(JSON.stringify(webWasmRuntimeNextActionGroup), /papi-smoke-passed/);
-  assert.match(JSON.stringify(webWasmRuntimeNextActionGroup), /dispatcherBackend=web-wasm-cpp/);
+assert.match(markdown, /minigame-typed-abi-performance-report/);
+if (minigameTypedAbiNextActionGroup.status === "closed") {
+  assert.match(JSON.stringify(minigameTypedAbiNextActionGroup), /typed-abi-smoke-passed/);
+  assert.match(JSON.stringify(minigameTypedAbiNextActionGroup), /dispatcherBackend=web-wasm-typed-abi/);
 } else {
-  assert.match(markdown, /papi-smoke-passed/);
-  assert.match(markdown, /dispatcherBackend=web-wasm-cpp/);
+  assert.match(markdown, /typed-abi-smoke-passed/);
+  assert.match(markdown, /dispatcherBackend=web-wasm-typed-abi/);
 }
+assert.doesNotMatch(markdown, /web-wasm-papi-runtime-evidence|papi-smoke-passed|dispatcherBackend=web-wasm-cpp|test:web-wasm-papi-performance-report|papi\.node\.get/);
 assert.match(markdown, /validate:native-v8-target-evidence-closed/);
-assert.ok(!handoff.manualEvidenceBoundaries.some(item => item.id === "native-v8-target-evidence"));
 
 const jscNextActionGroup = handoff.nextActionPlan.groups.find(group => group.id === "native-jsc-target-evidence");
 assert.equal(jscNextActionGroup.status, "external-evidence-required");
@@ -340,7 +367,11 @@ assert.match(markdown, /ios-target-diagnostics\.json/);
 assert.match(markdown, /macos-target-diagnostics\.json/);
 
 assert.match(markdown, /# 最终商业证据交接包/);
-assert.match(markdown, /当前可以通知最终验收/);
+if (expectedFinalClaimAllowed) {
+  assert.match(markdown, /当前可以通知最终验收/);
+} else {
+  assert.match(markdown, /当前不能通知最终验收/);
+}
 assert.match(markdown, /自动门禁/);
 assert.match(markdown, /人工\/外部证据边界/);
 assert.match(markdown, /可选输入/);
@@ -358,9 +389,11 @@ assert.match(markdown, /只检查命令、工作区和环境变量，不要求�
 assert.match(markdown, /JSBRADGE_MACOS_JSC_TARGET_RUNNER/);
 assert.match(markdown, /JSBRADGE_MACOS_TARGET_RUNNER/);
 assert.match(markdown, /不能依赖默认 `macos-inspect` 路径冒充目标启动证据/);
-assert.match(markdown, /papiDispatchSmoke|PAPI dispatch smoke/);
-assert.match(markdown, /papi\.node\.get/);
-assert.match(markdown, /test:douyin-renderer-runtime-evidence-final/);
+assert.match(markdown, /typed-abi-smoke-passed/);
+assert.match(markdown, /dispatcherBackend=web-wasm-typed-abi/);
+assert.match(markdown, /typedBindingSmoke\.dispatcherContract=native-typed-binding/);
+assert.match(markdown, /ro\.product\.cpu\.abi=x86_64/);
+assert.match(markdown, /test:minigame-typed-abi-performance-report/);
 assert.match(markdown, /native-v8-target-evidence -> run-command/);
 assert.match(markdown, /android-v8-target-evidence-runner -> run-command/);
 assert.doesNotMatch(markdown, /\| \|$/m, "handoff markdown tables must not render trailing empty columns.");
@@ -436,8 +469,8 @@ function assertDependencyBootstrapSummary() {
     "dependency bootstrap summary must expose Windows x64 V8 status.",
   );
   assert.ok(
-    ["present", "missing"].includes(boundary.bootstrap.dependencyScan.v8.requiredTargets.androidArm64.dependencyStatus),
-    "dependency bootstrap summary must expose Android arm64 V8 status.",
+    ["present", "missing"].includes(boundary.bootstrap.dependencyScan.v8.requiredTargets.androidX64.dependencyStatus),
+    "dependency bootstrap summary must expose Android x86_64 V8 status.",
   );
   assert.ok(Array.isArray(boundary.bootstrap.missingExternalEvidence));
 }

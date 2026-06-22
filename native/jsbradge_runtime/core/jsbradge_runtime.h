@@ -2,7 +2,7 @@
 
 #include "javascriptcore_runtime.h"
 #include "jsbradge_typed_binding_registry.h"
-#include "native_godot_papi_dispatcher.h"
+#include "native_godot_object_store.h"
 #include "quickjs_runtime.h"
 #include "unsupported_native_runtime_backend.h"
 #include "v8_runtime.h"
@@ -105,8 +105,12 @@ private:
   V8Runtime v8_backend;
   JavaScriptCoreRuntime javascriptcore_backend;
   UnsupportedNativeRuntimeBackend nodejs_backend;
-  NativeGodotPapiDispatcher native_papi_dispatcher;
+  NativeGodotObjectStore object_store;
   JsBradgeTypedBindingRegistry typed_binding_registry;
+  Dictionary input_mouse_down_edges;
+  Dictionary input_mouse_up_edges;
+  Dictionary input_touches;
+  int64_t input_touch_start_edges = 0;
   NativeJsRuntimeBackend *active_runtime_backend = &quickjs;
   NativeJsRuntimeBackend *typed_bindings_backend = nullptr;
   bool typed_bindings_installed = false;
@@ -129,6 +133,14 @@ private:
 
   Dictionary make_dispatch_error(const String &code, const String &message, const Dictionary &payload) const;
   Dictionary make_dispatch_ok(const String &event_type, const Dictionary &payload, const Dictionary &js_result, uint64_t duration_usec) const;
+  Dictionary make_dispatcher_stats() const;
+  Dictionary dispatch_typed_object_call(const Dictionary &params);
+  Dictionary dispatch_typed_object_set(const Dictionary &params);
+  Dictionary dispatch_typed_object_get(const Dictionary &params);
+  Dictionary dispatch_typed_input_call(const Dictionary &params);
+  Dictionary attach_typed_object_metadata(Dictionary ref, Object *object);
+  Variant encode_typed_api_variant(const Variant &value);
+  void register_builtin_typed_objects();
   NativeJsRuntimeBackend &runtime_backend();
   const NativeJsRuntimeBackend &runtime_backend() const;
   String normalize_requested_runtime_engine(const Dictionary &options) const;

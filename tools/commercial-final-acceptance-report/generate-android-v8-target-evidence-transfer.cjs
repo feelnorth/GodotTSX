@@ -65,10 +65,10 @@ function createManifest(finalReport, currentHead, generatedAt) {
       reportCommit: finalReport.git && finalReport.git.commit,
       generatedAt,
     },
-    transferPurpose: "把当前提交绑定的 Android V8 目标证据 runner、环境变量模板、执行手册、最终报告和证据交接包搬到 Android V8 目标环境执行；目标可以是真机，也可以是 abiList 包含 arm64-v8a 的模拟器。",
+    transferPurpose: "把当前提交绑定的 Android V8 目标证据 runner、环境变量模板、执行手册、最终报告和证据交接包搬到 Android V8 目标环境执行；当前闭合目标必须走 x86_64 目标 ABI 同构。",
     claimBoundary: {
       canNotifyFinalAcceptance: false,
-      reason: "该交接包本身不负责通知最终验收；是否进入最终验收必须以当前提交下 validate:commercial-final-closure 和 test:commercial-final-current-state 的输出为准。",
+      reason: "该交接包本身不负责通知最终验收；是否进入最终验收必须以当前提交的 validate:commercial-final-closure 和 test:commercial-final-current-state 输出为准。",
     },
     finalFullPlatformCommercialClosed: conclusion.finalFullPlatformCommercialClosed === true,
     finalBlockers: normalizeList(conclusion.finalBlockers),
@@ -77,25 +77,29 @@ function createManifest(finalReport, currentHead, generatedAt) {
       "native-v8-target-evidence",
     ],
     deviceRequirements: {
-      runtimeAbiRequired: "arm64-v8a",
+      runtimeAbiRequired: "x86_64",
+      targetArchitectureRequired: "x86_64",
+      apkRuntimeEntryRequired: "lib/x86_64/libjsbradge_runtime.so",
       acceptedTargets: [
-        "primaryAbi=arm64-v8a",
-        "abiList contains arm64-v8a",
+        "primaryAbi=x86_64",
       ],
-      nativeBridgeAllowed: true,
+      nativeBridgeAllowed: false,
       rejects: [
-        "abiList missing arm64-v8a",
+        "primaryAbi!=x86_64",
+        "targetArchitecture=arm64-v8a",
+        "nativeBridge evidence",
       ],
     },
     requiredRuntimeSignals: [
       "runtimeBackend=v8",
       "runtimeKind=embedded-js",
-      "dispatcherBackend=native-cpp",
+      "dispatcherBackend=native-typed-binding",
       "basketball-shoot",
       "BasketballController.onPointerPressed",
-      "PAPI dispatch smoke",
-      "papi.node.get",
-      "papiDispatchSmoke.result=ok",
+      "typed binding smoke",
+      "typedBindingSmoke.dispatcherContract=native-typed-binding",
+      "typedBindingSmoke.objectStore=ok",
+      "typedBindingSmoke.result=ok",
       "apkRuntimeEntry.matchesRuntimeArtifact=true",
     ],
     targetExecutionCommands: [
@@ -213,8 +217,8 @@ function createOutputs(manifest) {
       content: `${JSON.stringify({
         serial: "manual-target-device-or-emulator",
         primaryAbi: "x86_64",
-        abiList: "x86_64,arm64-v8a,x86,armeabi-v7a,armeabi",
-        nativeBridge: "libnb.so",
+        abiList: "x86_64,x86",
+        nativeBridge: "",
         model: "device-or-emulator-model",
         androidVersion: "android-version",
       }, null, 2)}\n`,
@@ -270,8 +274,8 @@ function writeTransfer(outputs) {
 }
 
 function assertTransferFresh(outputs) {
-  assertFileContent(manifestPath, outputs.manifestJson, "Android V8 目标证据交接包 manifest 不是最新。");
-  assertFileContent(readmePath, outputs.readmeMarkdown, "Android V8 目标证据交接包 README 不是最新。");
+  assertFileContent(manifestPath, outputs.manifestJson, "Android V8 目标证据交接 manifest 不是最新。");
+  assertFileContent(readmePath, outputs.readmeMarkdown, "Android V8 目标证据交接 README 不是最新。");
   for (const file of outputs.files) {
     const target = path.join(outputDir, file.path);
     if (!fs.existsSync(target)) {
@@ -289,37 +293,37 @@ function assertTransferFresh(outputs) {
 
 function renderReadme(manifest) {
   return [
-    "# Android V8 目标证据交接包",
+    "# Android V8 目标证据交接",
     "",
-    "> 本目录由 `tools/commercial-final-acceptance-report/generate-android-v8-target-evidence-transfer.cjs` 生成，用于把当前提交绑定的 Android V8 目标证据采集材料交给 Android V8 目标环境执行；目标可以是真机，也可以是 abiList 包含 arm64-v8a 的模拟器。",
+    "> 本目录由 `tools/commercial-final-acceptance-report/generate-android-v8-target-evidence-transfer.cjs` 生成，用于把当前提交绑定的 Android V8 目标证据采集材料交给 Android V8 目标环境执行；当前闭合目标必须走 x86_64 目标 ABI 同构。",
     "",
     "## 声明边界",
     "",
     `- sourceCommit：\`${manifest.sourceAudit.sourceCommit}\``,
     `- reportCommit：\`${manifest.sourceAudit.reportCommit}\``,
     `- finalFullPlatformCommercialClosed：\`${manifest.finalFullPlatformCommercialClosed}\``,
-    `- 交接包通知边界：canNotifyFinalAcceptance=\`${manifest.claimBoundary.canNotifyFinalAcceptance}\`；${manifest.claimBoundary.reason}`,
+    `- 交接包通知边界：canNotifyFinalAcceptance=\`${manifest.claimBoundary.canNotifyFinalAcceptance}\`：${manifest.claimBoundary.reason}`,
     `- 最终阻断项：${manifest.finalBlockers.join("、") || "无"}`,
     `- 最终证据阻断项：${manifest.finalEvidenceBlockers.join("、") || "无"}`,
     "",
     "## 目标设备硬要求",
     "",
-    "- `ro.product.cpu.abi=arm64-v8a`，或 `ro.product.cpu.abilist` 包含 `arm64-v8a`。",
-    "- 允许 `primaryAbi=x86_64` 且 `nativeBridge=libnb.so` 的模拟器作为本轮 Android V8 目标证据，前提是 APK 真实运行并采集到完整启动日志、TS dispatch smoke 和 PAPI dispatch smoke。",
-    "- 离线导入时 `device.json` 中必须保留真实 `primaryAbi`、`abiList` 和 `nativeBridge`，不得手改成 arm64 真机字段。",
-    "- `abiList` 不包含 `arm64-v8a` 的设备或模拟器不能作为 Android V8 商业目标证据。",
+    "- `ro.product.cpu.abi=x86_64`。",
+    "- evidence JSON 必须声明 `targetArchitecture=x86_64`，APK 内必须包含`lib/x86_64/libjsbradge_runtime.so`。",
+    "- 离线导入的 `device.json` 中必须保留真实 `primaryAbi`、`abiList` 和 `nativeBridge`，但闭合条件只接受 `primaryAbi=x86_64`；native bridge 不能替代 x86_64 runtime 证据。",
+    "- `primaryAbi` 或 `targetArchitecture` 不等于 `x86_64`，或使用 native bridge 代跑，都不能作为 Android V8 商业目标证据。",
     "",
     "## 无 adb 离线导入路线",
     "",
     "- 适用场景：Android V8 目标设备或模拟器已经人工运行 V8 APK，但当前 Windows 工作区不能直接 adb 采集。",
-    "- 必须带回 `device.json` 和 `android-v8-startup.log`，并确认 `device.json` 中 `primaryAbi=arm64-v8a` 或 `abiList` 包含 `arm64-v8a`。",
+    "- 必须带回 `device.json` 和 `android-v8-startup.log`，并确认 `device.json` 中 `primaryAbi=x86_64`。",
     "- `device.example.json` 是字段模板，不能替代真实设备信息。",
-    "- 导入命令：",
+    "- 导入命令。",
     "  - `npm run import:native-v8-android-device-evidence -- --device-info .generated-checks/native-v8-target-evidence/manual/device.json --startup-log .generated-checks/native-v8-target-evidence/manual/android-v8-startup.log`",
     "  - `npm run validate:native-v8-target-evidence`",
     "  - `npm run validate:native-v8-target-evidence-closed`",
     "",
-    "## 仍需闭合的 Android 证据组",
+    "## 仍需闭合的 Android 证据",
     "",
     ...manifest.requiredAndroidEvidenceGroups.map(id => `- \`${id}\``),
     "",
@@ -342,7 +346,7 @@ function renderReadme(manifest) {
     ...manifest.returnInstructions.requiredReturnedDirectories.map(directory => `  - \`${directory}\``),
     "- 必须带回的闭合证据文件：",
     ...manifest.returnInstructions.requiredReturnedFiles.map(file => `  - \`${file}\``),
-    "- 可选诊断文件用于解释失败原因，不能替代闭合证据：",
+    "- 可选诊断文件用于解释失败原因，不能替代闭合证据。",
     ...manifest.returnInstructions.optionalDiagnosticFiles.map(file => `  - \`${file}\``),
     "- 回填后必须在 Windows 工作区按顺序执行：",
     ...manifest.returnInstructions.requiredWindowsRevalidationCommands.map(command => `  - \`${command}\``),
@@ -358,9 +362,9 @@ function renderReadme(manifest) {
     "",
     "- 必须在能访问 Android V8 目标设备或模拟器的 Windows/Android 构建环境执行 runner。",
     "- `android-v8-target-evidence-runner.env.example.ps1` 只提供环境变量模板，不能替代真实设备、真实 APK、真实 V8 runtime artifact 或真实启动日志。",
-    "- 无 adb 离线导入只能导入真实目标的 `device.json` 与 `android-v8-startup.log`，不能使用示例 JSON 或手写 smoke 日志替代。",
-    "- `native-v8-target-evidence` 必须证明 `runtimeBackend=v8`、`runtimeKind=embedded-js`、`dispatcherBackend=native-cpp`、TS dispatch smoke、PAPI dispatch smoke、`papi.node.get` 和 APK/runtime artifact 匹配。",
-    "- 只有 `npm run validate:commercial-final-closure` 在 Android V8 证据回填后通过，才允许通知最终验收。",
+    "- 无 adb 离线导入只能导入真实目标 `device.json` 和 `android-v8-startup.log`，不能使用示例 JSON 或手写 smoke 日志替代。",
+    "- `native-v8-target-evidence` 必须证明 `runtimeBackend=v8`、`runtimeKind=embedded-js`、`dispatcherBackend=native-typed-binding`、TS dispatch smoke、typed binding smoke 和 APK/runtime artifact 匹配。",
+    "- 只有 `npm run validate:commercial-final-closure` 和 Android V8 证据回填后通过，才允许通知最终验收。",
     "",
   ].join("\n");
 }
@@ -368,7 +372,7 @@ function renderReadme(manifest) {
 function assertReportMatchesHead(finalReport, currentHead) {
   const reportCommit = finalReport.git && finalReport.git.commit;
   if (reportCommit !== currentHead) {
-    throw new Error(`最终商业报告未绑定当前 HEAD：report=${reportCommit || "空"}，HEAD=${currentHead}。请先运行 npm run test:commercial-final-current-state。`);
+    throw new Error(`最终商业报告未绑定当前 HEAD：report=${reportCommit || "无"}，HEAD=${currentHead}。请先运行 npm run test:commercial-final-current-state。`);
   }
 }
 

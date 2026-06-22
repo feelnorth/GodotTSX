@@ -6,6 +6,10 @@ export class ObjectApi extends ObjectRef {
     constructor(client, handle, className) {
         super(client, handle, className);
     }
+    callGetInstanceId() {
+        const callArgs = [];
+        return this.call("get_instance_id", callArgs);
+    }
     callGetClass() {
         const callArgs = [];
         return this.call("get_class", callArgs);
@@ -30,6 +34,10 @@ export class NodeApi extends ObjectRef {
     }
     setName(value) {
         return this.set("name", toGeneratedPapiArg(value));
+    }
+    callGetInstanceId() {
+        const callArgs = [];
+        return this.call("get_instance_id", callArgs);
     }
     callGetClass() {
         const callArgs = [];
@@ -92,6 +100,10 @@ export class Node3DApi extends ObjectRef {
     }
     setPosition(value) {
         return this.set("position", toGeneratedPapiArg(value));
+    }
+    callGetInstanceId() {
+        const callArgs = [];
+        return this.call("get_instance_id", callArgs);
     }
     callGetClass() {
         const callArgs = [];
@@ -172,6 +184,10 @@ export class Camera3DApi extends ObjectRef {
     setCurrent(value) {
         return this.set("current", toGeneratedPapiArg(value));
     }
+    callGetInstanceId() {
+        const callArgs = [];
+        return this.call("get_instance_id", callArgs);
+    }
     callGetClass() {
         const callArgs = [];
         return this.call("get_class", callArgs);
@@ -251,6 +267,10 @@ export class MeshInstance3DApi extends ObjectRef {
     setMesh(value) {
         return this.set("mesh", toGeneratedPapiArg(value));
     }
+    callGetInstanceId() {
+        const callArgs = [];
+        return this.call("get_instance_id", callArgs);
+    }
     callGetClass() {
         const callArgs = [];
         return this.call("get_class", callArgs);
@@ -317,6 +337,10 @@ export class PhysicsBody3DApi extends ObjectRef {
     }
     setPosition(value) {
         return this.set("position", toGeneratedPapiArg(value));
+    }
+    callGetInstanceId() {
+        const callArgs = [];
+        return this.call("get_instance_id", callArgs);
     }
     callGetClass() {
         const callArgs = [];
@@ -397,6 +421,10 @@ export class RigidBody3DApi extends ObjectRef {
     setMass(value) {
         return this.set("mass", toGeneratedPapiArg(value));
     }
+    callGetInstanceId() {
+        const callArgs = [];
+        return this.call("get_instance_id", callArgs);
+    }
     callGetClass() {
         const callArgs = [];
         return this.call("get_class", callArgs);
@@ -428,6 +456,11 @@ export class RigidBody3DApi extends ObjectRef {
         const callArgs = [];
         callArgs.push(toGeneratedPapiArg(target));
         return this.call("look_at", callArgs).then(() => undefined);
+    }
+    callApplyCentralImpulse(impulse) {
+        const callArgs = [];
+        callArgs.push(toGeneratedPapiArg(impulse));
+        return this.call("apply_central_impulse", callArgs).then(() => undefined);
     }
     onReady(callback) {
         return this.connectRef("ready", callback);
@@ -478,6 +511,10 @@ export class CharacterBody3DApi extends ObjectRef {
     }
     setVelocity(value) {
         return this.set("velocity", toGeneratedPapiArg(value));
+    }
+    callGetInstanceId() {
+        const callArgs = [];
+        return this.call("get_instance_id", callArgs);
     }
     callGetClass() {
         const callArgs = [];
@@ -574,6 +611,10 @@ export class RayCast3DApi extends ObjectRef {
     setTargetPosition(value) {
         return this.set("target_position", toGeneratedPapiArg(value));
     }
+    callGetInstanceId() {
+        const callArgs = [];
+        return this.call("get_instance_id", callArgs);
+    }
     callGetClass() {
         const callArgs = [];
         return this.call("get_class", callArgs);
@@ -661,6 +702,10 @@ export class Area3DApi extends ObjectRef {
     setMonitoring(value) {
         return this.set("monitoring", toGeneratedPapiArg(value));
     }
+    callGetInstanceId() {
+        const callArgs = [];
+        return this.call("get_instance_id", callArgs);
+    }
     callGetClass() {
         const callArgs = [];
         return this.call("get_class", callArgs);
@@ -730,6 +775,10 @@ export class AnimationPlayerApi extends ObjectRef {
     }
     setCurrentAnimation(value) {
         return this.set("current_animation", toGeneratedPapiArg(value));
+    }
+    callGetInstanceId() {
+        const callArgs = [];
+        return this.call("get_instance_id", callArgs);
     }
     callGetClass() {
         const callArgs = [];
@@ -823,6 +872,10 @@ export class AudioStreamPlayerApi extends ObjectRef {
     setVolumeDb(value) {
         return this.set("volume_db", toGeneratedPapiArg(value));
     }
+    callGetInstanceId() {
+        const callArgs = [];
+        return this.call("get_instance_id", callArgs);
+    }
     callGetClass() {
         const callArgs = [];
         return this.call("get_class", callArgs);
@@ -910,6 +963,10 @@ export class TimerApi extends ObjectRef {
     }
     setOneShot(value) {
         return this.set("one_shot", toGeneratedPapiArg(value));
+    }
+    callGetInstanceId() {
+        const callArgs = [];
+        return this.call("get_instance_id", callArgs);
     }
     callGetClass() {
         const callArgs = [];
@@ -1022,6 +1079,10 @@ export class ControlApi extends ObjectRef {
     }
     setSize(value) {
         return this.set("size", toGeneratedPapiArg(value));
+    }
+    callGetInstanceId() {
+        const callArgs = [];
+        return this.call("get_instance_id", callArgs);
     }
     callGetClass() {
         const callArgs = [];
@@ -1147,6 +1208,10 @@ export class LabelApi extends ObjectRef {
     }
     setText(value) {
         return this.set("text", toGeneratedPapiArg(value));
+    }
+    callGetInstanceId() {
+        const callArgs = [];
+        return this.call("get_instance_id", callArgs);
     }
     callGetClass() {
         const callArgs = [];
@@ -1285,6 +1350,10 @@ export class ButtonApi extends ObjectRef {
     setDisabled(value) {
         return this.set("disabled", toGeneratedPapiArg(value));
     }
+    callGetInstanceId() {
+        const callArgs = [];
+        return this.call("get_instance_id", callArgs);
+    }
     callGetClass() {
         const callArgs = [];
         return this.call("get_class", callArgs);
@@ -1413,6 +1482,10 @@ export class ColorRectApi extends ObjectRef {
     setColor(value) {
         return this.set("color", toGeneratedPapiArg(value));
     }
+    callGetInstanceId() {
+        const callArgs = [];
+        return this.call("get_instance_id", callArgs);
+    }
     callGetClass() {
         const callArgs = [];
         return this.call("get_class", callArgs);
@@ -1478,6 +1551,10 @@ export class ResourceApi extends ObjectRef {
     setResourcePath(value) {
         return this.set("resource_path", toGeneratedPapiArg(value));
     }
+    callGetInstanceId() {
+        const callArgs = [];
+        return this.call("get_instance_id", callArgs);
+    }
     callGetClass() {
         const callArgs = [];
         return this.call("get_class", callArgs);
@@ -1502,6 +1579,10 @@ export class Texture2DApi extends ObjectRef {
     }
     setResourcePath(value) {
         return this.set("resource_path", toGeneratedPapiArg(value));
+    }
+    callGetInstanceId() {
+        const callArgs = [];
+        return this.call("get_instance_id", callArgs);
     }
     callGetClass() {
         const callArgs = [];
@@ -1536,6 +1617,10 @@ export class CompressedTexture2DApi extends ObjectRef {
     setResourcePath(value) {
         return this.set("resource_path", toGeneratedPapiArg(value));
     }
+    callGetInstanceId() {
+        const callArgs = [];
+        return this.call("get_instance_id", callArgs);
+    }
     callGetClass() {
         const callArgs = [];
         return this.call("get_class", callArgs);
@@ -1569,6 +1654,10 @@ export class PackedSceneApi extends ObjectRef {
     setResourcePath(value) {
         return this.set("resource_path", toGeneratedPapiArg(value));
     }
+    callGetInstanceId() {
+        const callArgs = [];
+        return this.call("get_instance_id", callArgs);
+    }
     callGetClass() {
         const callArgs = [];
         return this.call("get_class", callArgs);
@@ -1597,6 +1686,10 @@ export class MaterialApi extends ObjectRef {
     }
     setResourcePath(value) {
         return this.set("resource_path", toGeneratedPapiArg(value));
+    }
+    callGetInstanceId() {
+        const callArgs = [];
+        return this.call("get_instance_id", callArgs);
     }
     callGetClass() {
         const callArgs = [];
@@ -1635,6 +1728,10 @@ export class StandardMaterial3DApi extends ObjectRef {
     setAlbedoColor(value) {
         return this.set("albedo_color", toGeneratedPapiArg(value));
     }
+    callGetInstanceId() {
+        const callArgs = [];
+        return this.call("get_instance_id", callArgs);
+    }
     callGetClass() {
         const callArgs = [];
         return this.call("get_class", callArgs);
@@ -1647,6 +1744,10 @@ export class StandardMaterial3DApi extends ObjectRef {
 export class ResourceLoaderApi extends ObjectRef {
     constructor(client, handle, className) {
         super(client, handle, className);
+    }
+    callGetInstanceId() {
+        const callArgs = [];
+        return this.call("get_instance_id", callArgs);
     }
     callGetClass() {
         const callArgs = [];
@@ -1677,6 +1778,10 @@ export class EngineApi extends ObjectRef {
     constructor(client, handle, className) {
         super(client, handle, className);
     }
+    callGetInstanceId() {
+        const callArgs = [];
+        return this.call("get_instance_id", callArgs);
+    }
     callGetClass() {
         const callArgs = [];
         return this.call("get_class", callArgs);
@@ -1693,6 +1798,10 @@ export class EngineApi extends ObjectRef {
 export class ProjectSettingsApi extends ObjectRef {
     constructor(client, handle, className) {
         super(client, handle, className);
+    }
+    callGetInstanceId() {
+        const callArgs = [];
+        return this.call("get_instance_id", callArgs);
     }
     callGetClass() {
         const callArgs = [];
@@ -1711,6 +1820,10 @@ export class ProjectSettingsApi extends ObjectRef {
 export class InputApi extends ObjectRef {
     constructor(client, handle, className) {
         super(client, handle, className);
+    }
+    callGetInstanceId() {
+        const callArgs = [];
+        return this.call("get_instance_id", callArgs);
     }
     callGetClass() {
         const callArgs = [];
@@ -1790,6 +1903,10 @@ export class TimeApi extends ObjectRef {
     constructor(client, handle, className) {
         super(client, handle, className);
     }
+    callGetInstanceId() {
+        const callArgs = [];
+        return this.call("get_instance_id", callArgs);
+    }
     callGetClass() {
         const callArgs = [];
         return this.call("get_class", callArgs);
@@ -1809,6 +1926,12 @@ export const GODOT_GENERATED_PAPI_CLASS_DEFINITIONS = [
         "kind": "object",
         "properties": [],
         "methods": [
+            {
+                "name": "getInstanceId",
+                "godotName": "get_instance_id",
+                "returnType": "int",
+                "argumentTypes": []
+            },
             {
                 "name": "getClass",
                 "godotName": "get_class",
@@ -1837,6 +1960,12 @@ export const GODOT_GENERATED_PAPI_CLASS_DEFINITIONS = [
             }
         ],
         "methods": [
+            {
+                "name": "getInstanceId",
+                "godotName": "get_instance_id",
+                "returnType": "int",
+                "argumentTypes": []
+            },
             {
                 "name": "getClass",
                 "godotName": "get_class",
@@ -1912,6 +2041,12 @@ export const GODOT_GENERATED_PAPI_CLASS_DEFINITIONS = [
             }
         ],
         "methods": [
+            {
+                "name": "getInstanceId",
+                "godotName": "get_instance_id",
+                "returnType": "int",
+                "argumentTypes": []
+            },
             {
                 "name": "getClass",
                 "godotName": "get_class",
@@ -2002,6 +2137,12 @@ export const GODOT_GENERATED_PAPI_CLASS_DEFINITIONS = [
         ],
         "methods": [
             {
+                "name": "getInstanceId",
+                "godotName": "get_instance_id",
+                "returnType": "int",
+                "argumentTypes": []
+            },
+            {
                 "name": "getClass",
                 "godotName": "get_class",
                 "returnType": "String",
@@ -2091,6 +2232,12 @@ export const GODOT_GENERATED_PAPI_CLASS_DEFINITIONS = [
         ],
         "methods": [
             {
+                "name": "getInstanceId",
+                "godotName": "get_instance_id",
+                "returnType": "int",
+                "argumentTypes": []
+            },
+            {
                 "name": "getClass",
                 "godotName": "get_class",
                 "returnType": "String",
@@ -2173,6 +2320,12 @@ export const GODOT_GENERATED_PAPI_CLASS_DEFINITIONS = [
             }
         ],
         "methods": [
+            {
+                "name": "getInstanceId",
+                "godotName": "get_instance_id",
+                "returnType": "int",
+                "argumentTypes": []
+            },
             {
                 "name": "getClass",
                 "godotName": "get_class",
@@ -2263,6 +2416,12 @@ export const GODOT_GENERATED_PAPI_CLASS_DEFINITIONS = [
         ],
         "methods": [
             {
+                "name": "getInstanceId",
+                "godotName": "get_instance_id",
+                "returnType": "int",
+                "argumentTypes": []
+            },
+            {
                 "name": "getClass",
                 "godotName": "get_class",
                 "returnType": "String",
@@ -2307,6 +2466,14 @@ export const GODOT_GENERATED_PAPI_CLASS_DEFINITIONS = [
             {
                 "name": "lookAt",
                 "godotName": "look_at",
+                "returnType": "void",
+                "argumentTypes": [
+                    "Vector3"
+                ]
+            },
+            {
+                "name": "applyCentralImpulse",
+                "godotName": "apply_central_impulse",
                 "returnType": "void",
                 "argumentTypes": [
                     "Vector3"
@@ -2358,6 +2525,12 @@ export const GODOT_GENERATED_PAPI_CLASS_DEFINITIONS = [
             }
         ],
         "methods": [
+            {
+                "name": "getInstanceId",
+                "godotName": "get_instance_id",
+                "returnType": "int",
+                "argumentTypes": []
+            },
             {
                 "name": "getClass",
                 "godotName": "get_class",
@@ -2460,6 +2633,12 @@ export const GODOT_GENERATED_PAPI_CLASS_DEFINITIONS = [
         ],
         "methods": [
             {
+                "name": "getInstanceId",
+                "godotName": "get_instance_id",
+                "returnType": "int",
+                "argumentTypes": []
+            },
+            {
                 "name": "getClass",
                 "godotName": "get_class",
                 "returnType": "String",
@@ -2561,6 +2740,12 @@ export const GODOT_GENERATED_PAPI_CLASS_DEFINITIONS = [
         ],
         "methods": [
             {
+                "name": "getInstanceId",
+                "godotName": "get_instance_id",
+                "returnType": "int",
+                "argumentTypes": []
+            },
+            {
                 "name": "getClass",
                 "godotName": "get_class",
                 "returnType": "String",
@@ -2650,6 +2835,12 @@ export const GODOT_GENERATED_PAPI_CLASS_DEFINITIONS = [
             }
         ],
         "methods": [
+            {
+                "name": "getInstanceId",
+                "godotName": "get_instance_id",
+                "returnType": "int",
+                "argumentTypes": []
+            },
             {
                 "name": "getClass",
                 "godotName": "get_class",
@@ -2759,6 +2950,12 @@ export const GODOT_GENERATED_PAPI_CLASS_DEFINITIONS = [
         ],
         "methods": [
             {
+                "name": "getInstanceId",
+                "godotName": "get_instance_id",
+                "returnType": "int",
+                "argumentTypes": []
+            },
+            {
                 "name": "getClass",
                 "godotName": "get_class",
                 "returnType": "String",
@@ -2858,6 +3055,12 @@ export const GODOT_GENERATED_PAPI_CLASS_DEFINITIONS = [
             }
         ],
         "methods": [
+            {
+                "name": "getInstanceId",
+                "godotName": "get_instance_id",
+                "returnType": "int",
+                "argumentTypes": []
+            },
             {
                 "name": "getClass",
                 "godotName": "get_class",
@@ -2970,6 +3173,12 @@ export const GODOT_GENERATED_PAPI_CLASS_DEFINITIONS = [
             }
         ],
         "methods": [
+            {
+                "name": "getInstanceId",
+                "godotName": "get_instance_id",
+                "returnType": "int",
+                "argumentTypes": []
+            },
             {
                 "name": "getClass",
                 "godotName": "get_class",
@@ -3094,6 +3303,12 @@ export const GODOT_GENERATED_PAPI_CLASS_DEFINITIONS = [
             }
         ],
         "methods": [
+            {
+                "name": "getInstanceId",
+                "godotName": "get_instance_id",
+                "returnType": "int",
+                "argumentTypes": []
+            },
             {
                 "name": "getClass",
                 "godotName": "get_class",
@@ -3225,6 +3440,12 @@ export const GODOT_GENERATED_PAPI_CLASS_DEFINITIONS = [
         ],
         "methods": [
             {
+                "name": "getInstanceId",
+                "godotName": "get_instance_id",
+                "returnType": "int",
+                "argumentTypes": []
+            },
+            {
                 "name": "getClass",
                 "godotName": "get_class",
                 "returnType": "String",
@@ -3354,6 +3575,12 @@ export const GODOT_GENERATED_PAPI_CLASS_DEFINITIONS = [
         ],
         "methods": [
             {
+                "name": "getInstanceId",
+                "godotName": "get_instance_id",
+                "returnType": "int",
+                "argumentTypes": []
+            },
+            {
                 "name": "getClass",
                 "godotName": "get_class",
                 "returnType": "String",
@@ -3448,6 +3675,12 @@ export const GODOT_GENERATED_PAPI_CLASS_DEFINITIONS = [
         ],
         "methods": [
             {
+                "name": "getInstanceId",
+                "godotName": "get_instance_id",
+                "returnType": "int",
+                "argumentTypes": []
+            },
+            {
                 "name": "getClass",
                 "godotName": "get_class",
                 "returnType": "String",
@@ -3475,6 +3708,12 @@ export const GODOT_GENERATED_PAPI_CLASS_DEFINITIONS = [
             }
         ],
         "methods": [
+            {
+                "name": "getInstanceId",
+                "godotName": "get_instance_id",
+                "returnType": "int",
+                "argumentTypes": []
+            },
             {
                 "name": "getClass",
                 "godotName": "get_class",
@@ -3516,6 +3755,12 @@ export const GODOT_GENERATED_PAPI_CLASS_DEFINITIONS = [
         ],
         "methods": [
             {
+                "name": "getInstanceId",
+                "godotName": "get_instance_id",
+                "returnType": "int",
+                "argumentTypes": []
+            },
+            {
                 "name": "getClass",
                 "godotName": "get_class",
                 "returnType": "String",
@@ -3556,6 +3801,12 @@ export const GODOT_GENERATED_PAPI_CLASS_DEFINITIONS = [
         ],
         "methods": [
             {
+                "name": "getInstanceId",
+                "godotName": "get_instance_id",
+                "returnType": "int",
+                "argumentTypes": []
+            },
+            {
                 "name": "getClass",
                 "godotName": "get_class",
                 "returnType": "String",
@@ -3589,6 +3840,12 @@ export const GODOT_GENERATED_PAPI_CLASS_DEFINITIONS = [
             }
         ],
         "methods": [
+            {
+                "name": "getInstanceId",
+                "godotName": "get_instance_id",
+                "returnType": "int",
+                "argumentTypes": []
+            },
             {
                 "name": "getClass",
                 "godotName": "get_class",
@@ -3624,6 +3881,12 @@ export const GODOT_GENERATED_PAPI_CLASS_DEFINITIONS = [
         ],
         "methods": [
             {
+                "name": "getInstanceId",
+                "godotName": "get_instance_id",
+                "returnType": "int",
+                "argumentTypes": []
+            },
+            {
                 "name": "getClass",
                 "godotName": "get_class",
                 "returnType": "String",
@@ -3644,6 +3907,12 @@ export const GODOT_GENERATED_PAPI_CLASS_DEFINITIONS = [
         "kind": "object",
         "properties": [],
         "methods": [
+            {
+                "name": "getInstanceId",
+                "godotName": "get_instance_id",
+                "returnType": "int",
+                "argumentTypes": []
+            },
             {
                 "name": "getClass",
                 "godotName": "get_class",
@@ -3684,6 +3953,12 @@ export const GODOT_GENERATED_PAPI_CLASS_DEFINITIONS = [
         "properties": [],
         "methods": [
             {
+                "name": "getInstanceId",
+                "godotName": "get_instance_id",
+                "returnType": "int",
+                "argumentTypes": []
+            },
+            {
                 "name": "getClass",
                 "godotName": "get_class",
                 "returnType": "String",
@@ -3710,6 +3985,12 @@ export const GODOT_GENERATED_PAPI_CLASS_DEFINITIONS = [
         "kind": "object",
         "properties": [],
         "methods": [
+            {
+                "name": "getInstanceId",
+                "godotName": "get_instance_id",
+                "returnType": "int",
+                "argumentTypes": []
+            },
             {
                 "name": "getClass",
                 "godotName": "get_class",
@@ -3739,6 +4020,12 @@ export const GODOT_GENERATED_PAPI_CLASS_DEFINITIONS = [
         "kind": "object",
         "properties": [],
         "methods": [
+            {
+                "name": "getInstanceId",
+                "godotName": "get_instance_id",
+                "returnType": "int",
+                "argumentTypes": []
+            },
             {
                 "name": "getClass",
                 "godotName": "get_class",
@@ -3862,6 +4149,12 @@ export const GODOT_GENERATED_PAPI_CLASS_DEFINITIONS = [
         "properties": [],
         "methods": [
             {
+                "name": "getInstanceId",
+                "godotName": "get_instance_id",
+                "returnType": "int",
+                "argumentTypes": []
+            },
+            {
                 "name": "getClass",
                 "godotName": "get_class",
                 "returnType": "String",
@@ -3889,6 +4182,7 @@ export const GeneratedGodotClassRegistry = {
         "inherits": null,
         "kind": "object",
         "methods": [
+            "get_instance_id",
             "get_class",
             "to_string"
         ],
@@ -3901,6 +4195,7 @@ export const GeneratedGodotClassRegistry = {
         "inherits": "Object",
         "kind": "node",
         "methods": [
+            "get_instance_id",
             "get_class",
             "to_string",
             "add_child",
@@ -3922,6 +4217,7 @@ export const GeneratedGodotClassRegistry = {
         "inherits": "Node",
         "kind": "node",
         "methods": [
+            "get_instance_id",
             "get_class",
             "to_string",
             "add_child",
@@ -3945,6 +4241,7 @@ export const GeneratedGodotClassRegistry = {
         "inherits": "Node3D",
         "kind": "node",
         "methods": [
+            "get_instance_id",
             "get_class",
             "to_string",
             "add_child",
@@ -3969,6 +4266,7 @@ export const GeneratedGodotClassRegistry = {
         "inherits": "Node3D",
         "kind": "node",
         "methods": [
+            "get_instance_id",
             "get_class",
             "to_string",
             "add_child",
@@ -3993,6 +4291,7 @@ export const GeneratedGodotClassRegistry = {
         "inherits": "Node3D",
         "kind": "node",
         "methods": [
+            "get_instance_id",
             "get_class",
             "to_string",
             "add_child",
@@ -4016,13 +4315,15 @@ export const GeneratedGodotClassRegistry = {
         "inherits": "PhysicsBody3D",
         "kind": "node",
         "methods": [
+            "get_instance_id",
             "get_class",
             "to_string",
             "add_child",
             "remove_child",
             "get_node",
             "queue_free",
-            "look_at"
+            "look_at",
+            "apply_central_impulse"
         ],
         "properties": [
             "name",
@@ -4041,6 +4342,7 @@ export const GeneratedGodotClassRegistry = {
         "inherits": "PhysicsBody3D",
         "kind": "node",
         "methods": [
+            "get_instance_id",
             "get_class",
             "to_string",
             "add_child",
@@ -4066,6 +4368,7 @@ export const GeneratedGodotClassRegistry = {
         "inherits": "Node3D",
         "kind": "node",
         "methods": [
+            "get_instance_id",
             "get_class",
             "to_string",
             "add_child",
@@ -4093,6 +4396,7 @@ export const GeneratedGodotClassRegistry = {
         "inherits": "Node3D",
         "kind": "node",
         "methods": [
+            "get_instance_id",
             "get_class",
             "to_string",
             "add_child",
@@ -4118,6 +4422,7 @@ export const GeneratedGodotClassRegistry = {
         "inherits": "Node",
         "kind": "node",
         "methods": [
+            "get_instance_id",
             "get_class",
             "to_string",
             "add_child",
@@ -4144,6 +4449,7 @@ export const GeneratedGodotClassRegistry = {
         "inherits": "Node",
         "kind": "node",
         "methods": [
+            "get_instance_id",
             "get_class",
             "to_string",
             "add_child",
@@ -4170,6 +4476,7 @@ export const GeneratedGodotClassRegistry = {
         "inherits": "Node",
         "kind": "node",
         "methods": [
+            "get_instance_id",
             "get_class",
             "to_string",
             "add_child",
@@ -4196,6 +4503,7 @@ export const GeneratedGodotClassRegistry = {
         "inherits": "CanvasItem",
         "kind": "node",
         "methods": [
+            "get_instance_id",
             "get_class",
             "to_string",
             "add_child",
@@ -4225,6 +4533,7 @@ export const GeneratedGodotClassRegistry = {
         "inherits": "Control",
         "kind": "node",
         "methods": [
+            "get_instance_id",
             "get_class",
             "to_string",
             "add_child",
@@ -4255,6 +4564,7 @@ export const GeneratedGodotClassRegistry = {
         "inherits": "Control",
         "kind": "node",
         "methods": [
+            "get_instance_id",
             "get_class",
             "to_string",
             "add_child",
@@ -4301,6 +4611,7 @@ export const GeneratedGodotClassRegistry = {
         "inherits": "Control",
         "kind": "node",
         "methods": [
+            "get_instance_id",
             "get_class",
             "to_string",
             "add_child",
@@ -4331,6 +4642,7 @@ export const GeneratedGodotClassRegistry = {
         "inherits": "Object",
         "kind": "resource",
         "methods": [
+            "get_instance_id",
             "get_class",
             "to_string"
         ],
@@ -4345,6 +4657,7 @@ export const GeneratedGodotClassRegistry = {
         "inherits": "Resource",
         "kind": "resource",
         "methods": [
+            "get_instance_id",
             "get_class",
             "to_string",
             "get_width",
@@ -4361,6 +4674,7 @@ export const GeneratedGodotClassRegistry = {
         "inherits": "Texture2D",
         "kind": "resource",
         "methods": [
+            "get_instance_id",
             "get_class",
             "to_string",
             "get_width",
@@ -4377,6 +4691,7 @@ export const GeneratedGodotClassRegistry = {
         "inherits": "Resource",
         "kind": "resource",
         "methods": [
+            "get_instance_id",
             "get_class",
             "to_string",
             "instantiate"
@@ -4392,6 +4707,7 @@ export const GeneratedGodotClassRegistry = {
         "inherits": "Resource",
         "kind": "resource",
         "methods": [
+            "get_instance_id",
             "get_class",
             "to_string"
         ],
@@ -4406,6 +4722,7 @@ export const GeneratedGodotClassRegistry = {
         "inherits": "Material",
         "kind": "resource",
         "methods": [
+            "get_instance_id",
             "get_class",
             "to_string"
         ],
@@ -4421,6 +4738,7 @@ export const GeneratedGodotClassRegistry = {
         "inherits": "Object",
         "kind": "object",
         "methods": [
+            "get_instance_id",
             "get_class",
             "to_string",
             "load",
@@ -4435,6 +4753,7 @@ export const GeneratedGodotClassRegistry = {
         "inherits": "Object",
         "kind": "object",
         "methods": [
+            "get_instance_id",
             "get_class",
             "to_string",
             "get_frames_per_second"
@@ -4448,6 +4767,7 @@ export const GeneratedGodotClassRegistry = {
         "inherits": "Object",
         "kind": "object",
         "methods": [
+            "get_instance_id",
             "get_class",
             "to_string",
             "get_setting"
@@ -4461,6 +4781,7 @@ export const GeneratedGodotClassRegistry = {
         "inherits": "Object",
         "kind": "object",
         "methods": [
+            "get_instance_id",
             "get_class",
             "to_string",
             "get_mouse_button_down",
@@ -4486,6 +4807,7 @@ export const GeneratedGodotClassRegistry = {
         "inherits": "Object",
         "kind": "object",
         "methods": [
+            "get_instance_id",
             "get_class",
             "to_string",
             "get_ticks_msec"

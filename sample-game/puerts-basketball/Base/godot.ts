@@ -32,6 +32,25 @@ export interface GodotBridge {
   call<TValue = GodotVariant>(op: string, params: Record<string, GodotVariantInput>): TValue | Promise<TValue>;
 }
 
+const TYPED_METHOD_BASKETBALL_SPAWN_BALL = 5001;
+const TYPED_METHOD_BASKETBALL_GET_SHOT_VELOCITY = 5002;
+const TYPED_INPUT_GET_MOUSE_BUTTON_DOWN = 6001;
+const TYPED_INPUT_GET_MOUSE_BUTTON_UP = 6002;
+const TYPED_INPUT_GET_MOUSE_BUTTON = 6003;
+const TYPED_INPUT_GET_TOUCH_COUNT = 6004;
+const TYPED_PROPERTY_RIGIDBODY3D_FREEZE = 7001;
+const TYPED_PROPERTY_RIGIDBODY3D_LINEAR_VELOCITY = 7002;
+
+const typedObjectMethodIds: Record<string, number> = {
+  spawn_ball: TYPED_METHOD_BASKETBALL_SPAWN_BALL,
+  get_shot_velocity: TYPED_METHOD_BASKETBALL_GET_SHOT_VELOCITY,
+};
+
+const typedObjectPropertyIds: Record<string, number> = {
+  freeze: TYPED_PROPERTY_RIGIDBODY3D_FREEZE,
+  linear_velocity: TYPED_PROPERTY_RIGIDBODY3D_LINEAR_VELOCITY,
+};
+
 export interface GodotBehaviourEvent {
   readonly type: string;
   readonly payload?: {
@@ -43,33 +62,29 @@ export class GodotInputFacade {
   constructor(private readonly bridge: GodotBridge) {}
 
   async GetMouseButtonDown(button: number): Promise<boolean> {
-    return this.bridge.call<boolean>("papi.object.call", {
-      target: "Input",
-      method: "get_mouse_button_down",
+    return this.bridge.call<boolean>("typed.input.call", {
+      methodId: TYPED_INPUT_GET_MOUSE_BUTTON_DOWN,
       args: [toGodotVariant(button)],
     });
   }
 
   async GetMouseButtonUp(button: number): Promise<boolean> {
-    return this.bridge.call<boolean>("papi.object.call", {
-      target: "Input",
-      method: "get_mouse_button_up",
+    return this.bridge.call<boolean>("typed.input.call", {
+      methodId: TYPED_INPUT_GET_MOUSE_BUTTON_UP,
       args: [toGodotVariant(button)],
     });
   }
 
   async GetMouseButton(button: number): Promise<boolean> {
-    return this.bridge.call<boolean>("papi.object.call", {
-      target: "Input",
-      method: "get_mouse_button",
+    return this.bridge.call<boolean>("typed.input.call", {
+      methodId: TYPED_INPUT_GET_MOUSE_BUTTON,
       args: [toGodotVariant(button)],
     });
   }
 
   async getTouchCount(): Promise<number> {
-    return this.bridge.call<number>("papi.object.call", {
-      target: "Input",
-      method: "get_touch_count",
+    return this.bridge.call<number>("typed.input.call", {
+      methodId: TYPED_INPUT_GET_TOUCH_COUNT,
       args: [],
     });
   }
@@ -119,24 +134,36 @@ export class GodotObjectRef {
   ) {}
 
   async set(property: string, value: GodotVariantInput): Promise<void> {
-    await this.bridge.call("papi.object.set", {
+    const propertyId = typedObjectPropertyIds[property];
+    if (propertyId === undefined) {
+      throw new Error(`JSB_PROPERTY_NOT_BOUND: ${property}`);
+    }
+    await this.bridge.call("typed.object.set", {
       target: this.handle,
-      property,
+      propertyId,
       value: toGodotVariant(value),
     });
   }
 
   async get<TValue = GodotVariant>(property: string): Promise<TValue> {
-    return this.bridge.call<TValue>("papi.object.get", {
+    const propertyId = typedObjectPropertyIds[property];
+    if (propertyId === undefined) {
+      throw new Error(`JSB_PROPERTY_NOT_BOUND: ${property}`);
+    }
+    return this.bridge.call<TValue>("typed.object.get", {
       target: this.handle,
-      property,
+      propertyId,
     });
   }
 
   async call<TValue = GodotVariant>(method: string, args: readonly GodotVariantInput[] = []): Promise<TValue> {
-    return this.bridge.call<TValue>("papi.object.call", {
+    const methodId = typedObjectMethodIds[method];
+    if (methodId === undefined) {
+      throw new Error(`JSB_METHOD_NOT_BOUND: ${method}`);
+    }
+    return this.bridge.call<TValue>("typed.object.call", {
       target: this.handle,
-      method,
+      methodId,
       args: args.map(toGodotVariant),
     });
   }

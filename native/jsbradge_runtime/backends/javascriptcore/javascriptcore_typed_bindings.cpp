@@ -93,26 +93,32 @@ bool read_jsc_number(JSContextRef context, JSObjectRef object, const char *name,
   return true;
 }
 
-Variant jsc_value_to_variant(JSContextRef context, JSValueRef value) {
+JsBradgeTypedValue jsc_value_to_typed_value(JSContextRef context, JSValueRef value) {
   if (value == nullptr || JSValueIsUndefined(context, value) || JSValueIsNull(context, value)) {
-    return Variant();
+    return JsBradgeTypedValue();
   }
   if (JSValueIsBoolean(context, value)) {
-    return Variant(JSValueToBoolean(context, value));
+    return JsBradgeTypedValueCodec::encode_bool(JSValueToBoolean(context, value));
   }
   if (JSValueIsNumber(context, value)) {
     const double number = JSValueToNumber(context, value, nullptr);
     const int64_t integer = int64_t(number);
     if (double(integer) == number) {
-      return Variant(integer);
+      return JsBradgeTypedValueCodec::encode_int(integer);
     }
-    return Variant(number);
+    return JsBradgeTypedValueCodec::encode_float(number);
   }
   if (JSValueIsString(context, value)) {
-    return Variant(js_value_to_string(context, value));
+    return JsBradgeTypedValueCodec::encode_string(js_value_to_string(context, value));
   }
   if (JSValueIsObject(context, value)) {
     JSObjectRef object = JSValueToObject(context, value, nullptr);
+    JavaScriptCoreTypedGodotObjectPrivate *typed_object =
+        object == nullptr ? nullptr : static_cast<JavaScriptCoreTypedGodotObjectPrivate *>(JSObjectGetPrivate(object));
+    if (typed_object != nullptr && typed_object->object_handle != 0) {
+      return JsBradgeTypedValueCodec::encode_object(typed_object->class_id, typed_object->object_handle);
+    }
+
     double x = 0.0;
     double y = 0.0;
     double z = 0.0;
@@ -120,11 +126,11 @@ Variant jsc_value_to_variant(JSContextRef context, JSValueRef value) {
         read_jsc_number(context, object, "x", x) &&
         read_jsc_number(context, object, "y", y) &&
         read_jsc_number(context, object, "z", z)) {
-      return Variant(Vector3(real_t(x), real_t(y), real_t(z)));
+      return JsBradgeTypedValueCodec::encode_vector3(Vector3(real_t(x), real_t(y), real_t(z)));
     }
   }
 
-  return Variant();
+  return JsBradgeTypedValue();
 }
 
 uint32_t typed_class_id_for_object(Object *object) {
@@ -235,13 +241,10 @@ JSValueRef jsc_typed_method_call(
   }
 
   const uint32_t method_id = uint32_t(JSValueToNumber(context, arguments[0], nullptr));
-  std::vector<Variant> typed_values;
-  std::vector<const Variant *> typed_args;
-  typed_values.reserve(argument_count > 1 ? argument_count - 1 : 0);
+  std::vector<JsBradgeTypedValue> typed_args;
   typed_args.reserve(argument_count > 1 ? argument_count - 1 : 0);
   for (size_t index = 1; index < argument_count; index += 1) {
-    typed_values.push_back(jsc_value_to_variant(context, arguments[index]));
-    typed_args.push_back(&typed_values[typed_values.size() - 1]);
+    typed_args.push_back(jsc_value_to_typed_value(context, arguments[index]));
   }
 
   JsBradgeTypedCallResult result = private_data->registry->call_typed_method(

@@ -1,14 +1,16 @@
 import assert from "node:assert/strict";
 
 import {
-  createEditorTsHostMessage,
-  isEditorTsHostMessage,
-  validateEditorTsHostMessage,
   GodotJsBehaviourHost,
   GodotObjectRef,
   behaviourToGodotVariant,
   vector3,
 } from "../dist/js-core/index.js";
+import {
+  createEditorTsHostMessage,
+  isEditorTsHostMessage,
+  validateEditorTsHostMessage,
+} from "../dist/js-core/editor-ts-host-protocol.js";
 
 const eventMessage = createEditorTsHostMessage("behaviour_event", {
   event: {
@@ -112,7 +114,7 @@ assert.equal(host.snapshot.instanceCount, 1);
 assert.deepEqual(unknownEventResult, { status: "ignored" });
 assert.equal("input" in host.context, false);
 assert.deepEqual(events.map(event => event.type), ["probe-started", "probe-updated"]);
-assert.equal(calls[0].op, "papi.object.call");
+assert.equal(calls[0].op, "typed.object.call");
 assert.equal(calls[0].params.method, "touch");
 assert.equal(new GodotObjectRef(bridge, "node", "Node").toVariant().handle, "node");
 

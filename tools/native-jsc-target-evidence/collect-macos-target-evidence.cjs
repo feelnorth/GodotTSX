@@ -167,7 +167,7 @@ function createMacosJscTargetCollectionDiagnostics(input) {
     runnerEnvName: "JSBRADGE_MACOS_JSC_TARGET_RUNNER",
     runtimeBackend: "javascriptcore",
     runtimeKind: "embedded-js",
-    dispatcherBackend: "native-cpp",
+    dispatcherBackend: "native-typed-binding",
     targetArchitecture: "universal",
     nextCommand: "npm run collect:native-jsc-macos-target-evidence",
   };

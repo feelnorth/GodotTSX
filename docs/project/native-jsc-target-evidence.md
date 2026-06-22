@@ -7,11 +7,11 @@
 - iOS 必须提供 `.ipa`，包内应用可执行文件必须包含 `arm64` Mach-O，证据 JSON 必须包含 `packagedExecutable.path`、`packagedExecutable.sha256`、`packagedExecutable.sizeBytes` 和 `packagedExecutable.architectures`。
 - macOS 必须提供 `.zip`，包内应用可执行文件必须包含 `x64 + arm64` universal Mach-O，证据 JSON 必须包含 `packagedExecutable.path`、`packagedExecutable.sha256`、`packagedExecutable.sizeBytes` 和 `packagedExecutable.architectures`。
 - macOS 证据必须显式提供 `--launch-command` 或 `JSBRADGE_MACOS_JSC_TARGET_RUNNER`，并绑定到该 JSC `.zip` 解包后的实际可执行程序或等价目标 runner；不能依赖默认 `macos-inspect` 路径冒充目标机启动证据。
-- 启动日志必须包含 `[jsbradge-startup-summary] runtimeBackend=javascriptcore runtimeKind=embedded-js dispatcherBackend=native-cpp`。
+- 启动日志必须包含 `[jsbradge-startup-summary] runtimeBackend=javascriptcore runtimeKind=embedded-js dispatcherBackend=native-typed-binding`。
 - 启动日志必须包含 `[jsbradge-ts-dispatch-smoke] ok=true event=basketball-shoot handler=BasketballController.onPointerPressed`。
-- 启动日志必须包含 `[jsbradge-papi-dispatch-smoke] ok=true dispatcherBackend=native-cpp op=papi.node.get target=BasketballController result=ok`。
-- 证据 JSON 必须包含 `startupDiagnostics.dispatcherBackend=native-cpp`，证明 TS 进入原生 C++ Godot PAPI dispatcher，而不是回退到 `gd-reference`。
-- 证据 JSON 必须包含 `papiDispatchSmoke`，证明至少一次真实 PAPI 调用经由 `native-cpp` dispatcher 到达 Godot。
+- 启动日志必须包含 `[jsbradge-typed-binding-smoke] ok=true dispatcherContract=native-typed-binding objectStore=ok target=BasketballController result=ok`。
+- 证据 JSON 必须包含 `startupDiagnostics.dispatcherBackend=native-typed-binding`，证明 TS 进入原生 C++ Godot typed bindinger，而不是回退到 `gd-reference`。
+- 证据 JSON 必须包含 `typedBindingSmoke`，证明至少一次真实 PAPI 调用经由 `native-cpp` dispatcher 到达 Godot。
 - iOS 证据必须来自真机，macOS 证据必须来自目标机器。
 
 ## 采集命令

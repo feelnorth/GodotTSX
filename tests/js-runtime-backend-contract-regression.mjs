@@ -6,7 +6,7 @@ import {
   getNativeRuntimeBackendCapabilities,
   validateJsBundleManifest,
   validateRuntimeBackendDescriptor,
-} from "../dist/js-core/index.js";
+} from "../dist/js-core/js-runtime-backend.js";
 
 const manifest = createJsBundleManifest({
   name: "puerts-basketball",

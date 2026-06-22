@@ -9,6 +9,7 @@ const root = path.resolve(__dirname, "..");
 const runtimeDir = path.join(root, "native", "jsbradge_runtime");
 const header = read("backends/v8/v8_runtime.h");
 const source = read("backends/v8/v8_runtime.cpp");
+const typedBindingsSource = read("backends/v8/v8_typed_bindings.cpp");
 const runtimeHeader = read("core/jsbradge_runtime.h");
 const runtimeSource = read("core/jsbradge_runtime.cpp");
 const sconstruct = fs.readFileSync(path.join(runtimeDir, "SConstruct"), "utf8");
@@ -52,6 +53,17 @@ assert.match(source, /descriptor\["dependencyStatus"\] = "missing"/);
 assert.match(source, /test:native-v8-runtime/);
 assert.match(source, /v8_runtime_dependency_missing/);
 assert.doesNotMatch(source, /QuickJsRuntime|quickjs-ng|UnsupportedNativeRuntimeBackend/);
+
+assert.doesNotMatch(
+  typedBindingsSource,
+  /\.Holder\(\)/,
+  "Puerts V8 13.6 headers no longer expose FunctionCallbackInfo::Holder(); typed callbacks must use args.This().",
+);
+assert.match(
+  typedBindingsSource,
+  /args\.This\(\)/,
+  "V8 typed callbacks must read opaque internal fields from the receiver object through args.This().",
+);
 
 assert.match(runtimeHeader, /#include "v8_runtime.h"/);
 assert.match(runtimeHeader, /V8Runtime v8_backend/);

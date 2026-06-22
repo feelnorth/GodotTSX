@@ -21,11 +21,14 @@ const smoke = read("godot-js-bridge-demo/scripts/bridge/native_target_smoke.gd")
 assert.match(backendHeader, /class NativeJsBridgeDispatcher/);
 assert.match(backendHeader, /set_bridge_dispatcher\(NativeJsBridgeDispatcher \*dispatcher\)/);
 assert.match(runtimeHeader, /NativeJsBridgeDispatcher/);
-assert.match(runtimeHeader, /NativeGodotPapiDispatcher/);
+assert.match(runtimeHeader, /NativeGodotObjectStore/);
+assert.match(runtimeHeader, /JsBradgeTypedBindingRegistry/);
 assert.match(runtimeSource, /dispatch_api_call/);
 assert.match(runtimeSource, /get_node_or_null\(NodePath\("BridgeRuntime"\)\)/);
-assert.match(runtimeSource, /dispatcher_backend\s*=\s*"native-cpp"/);
-assert.match(runtimeSource, /native_papi_dispatcher\.dispatch_api_call\(op, params\)/);
+assert.match(runtimeSource, /dispatcher_backend\s*=\s*"native-typed-binding"/);
+assert.match(runtimeSource, /typed_binding_required/);
+assert.match(runtimeSource, /object_store\.register_object\(handle, object, type_hint\)/);
+assert.match(runtimeSource, /result\["dispatcherContract"\]\s*=\s*"native-typed-binding"/);
 assert.match(runtimeSource, /BridgeRuntime\.dispatch is unavailable for gd-reference dispatcher mode/);
 assert.match(runtimeSource, /__jsbradgeNativeInstallCommonJsBundle/);
 assert.match(runtimeSource, /createGodotJsBehaviourHost/);
@@ -70,8 +73,10 @@ assert.match(scene, /NativeTargetSmoke/);
 assert.match(smoke, /JSBRADGE_NATIVE_TARGET_SMOKE/);
 assert.match(smoke, /jsbradge-startup-summary/);
 assert.match(smoke, /jsbradge-ts-dispatch-smoke/);
-assert.match(smoke, /jsbradge-papi-dispatch-smoke/);
-assert.match(smoke, /dispatcherBackend=native-cpp/);
+assert.match(smoke, /jsbradge-typed-binding-smoke/);
+assert.match(smoke, /native-typed-binding/);
+assert.doesNotMatch(smoke, /papi\.node\.get/);
+assert.match(smoke, /dispatcher_backend\s*!=\s*"native-typed-binding"/);
 assert.doesNotMatch(
   smoke,
   /_record_mouse_button_state/,

@@ -38,7 +38,7 @@ const requirements = [
     inputs: [],
   }),
   withChecklistContract({
-    id: "web-wasm-papi-runtime-evidence",
+    id: "minigame-typed-abi-performance-report",
   }),
   withChecklistContract({
     id: "native-v8-target-evidence",
@@ -235,10 +235,10 @@ function isClosedSuggestedEvidenceInput(name, suggestedIntake, suggestedDoctor) 
   if (!isIntakeEvidenceComplete(suggestedIntake)) {
     return false;
   }
-  if (name === "DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE") {
-    return suggestedDoctor?.kind === "douyin-runtime-evidence"
+  if (name === "MINIGAME_TYPED_ABI_PERFORMANCE_REPORT") {
+    return suggestedDoctor?.kind === "minigame-typed-abi-evidence"
       && suggestedDoctor.status === "evidence-file-present"
-      && suggestedDoctor.webWasmPapiRuntimeEvidence?.runtimeObservationClosed === true;
+      && suggestedDoctor.minigameTypedAbiRuntimeEvidence?.runtimeObservationClosed === true;
   }
   const report = suggestedDoctor?.targetEvidence?.evidenceReport;
   if (!report || report.finalClosed !== true || report.templateCheckOnly === true) {
@@ -258,8 +258,8 @@ function isClosedSuggestedEvidenceInput(name, suggestedIntake, suggestedDoctor) 
 
 function inspectSuggestedDoctor(name) {
   switch (name) {
-    case "DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE":
-      return createDouyinRuntimeDoctorSummary();
+    case "MINIGAME_TYPED_ABI_PERFORMANCE_REPORT":
+      return createMinigameTypedAbiDoctorSummary();
     case "JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS":
       return createDependencyDoctorSummary();
     case "JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR":
@@ -273,50 +273,36 @@ function inspectSuggestedDoctor(name) {
   }
 }
 
-function createDouyinRuntimeDoctorSummary() {
-  const evidencePath = process.env.DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE || bootstrapSuggestedEnvironment.DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE || "";
+function createMinigameTypedAbiDoctorSummary() {
+  const evidencePath = process.env.MINIGAME_TYPED_ABI_PERFORMANCE_REPORT || bootstrapSuggestedEnvironment.MINIGAME_TYPED_ABI_PERFORMANCE_REPORT || "";
   if (!evidencePath) {
     return null;
   }
   const resolvedEvidencePath = resolveMaybeRelative(evidencePath);
-  const evidenceDirectory = path.dirname(resolvedEvidencePath);
-  const consoleLogPath = path.join(evidenceDirectory, "douyin-console.txt");
-  const consoleScreenshotPath = path.join(evidenceDirectory, "douyin-console-screenshot.json");
-  const packageManifestPath = path.join(root, "godot-js-bridge-demo", "build", "douyingame", "jsbradge.package.json");
-  const gameJsPath = path.join(root, "godot-js-bridge-demo", "build", "douyingame", "game.js");
-  const gameJsText = readTextFileIfSmall(gameJsPath, 10 * 1024 * 1024);
   return {
-    kind: "douyin-runtime-evidence",
-    status: fs.existsSync(resolvedEvidencePath) ? "evidence-file-present" : "missing-douyin-runtime-evidence",
-    webWasmPapiRuntimeEvidence: createWebWasmPapiRuntimeEvidenceSummary(),
-    requiredFinalLog: "papi-smoke-passed",
+    kind: "minigame-typed-abi-evidence",
+    status: fs.existsSync(resolvedEvidencePath) ? "evidence-file-present" : "missing-minigame-typed-abi-report",
+    minigameTypedAbiRuntimeEvidence: createMinigameTypedAbiRuntimeEvidenceSummary(),
+    requiredFinalLog: "typed-abi-smoke-passed",
     requiredRuntimeSignals: [
-      "dispatcherBackend=web-wasm-cpp",
-      "papi.node.get",
-      "BasketballController",
-      "elapsedMs>=0",
+      "dispatcherBackend=web-wasm-typed-abi",
+      "typed.avgDispatchMs < baselinePapi.avgDispatchMs",
+      "wechat-jsvm",
+      "douyin-jsvm",
     ],
     evidenceFile: createFileInfo(resolvedEvidencePath),
-    consoleLog: createFileInfo(consoleLogPath),
-    consoleScreenshot: createFileInfo(consoleScreenshotPath),
-    packageManifest: createFileInfo(packageManifestPath),
-    staticInstrumentation: {
-      gameJs: createFileInfo(gameJsPath),
-      containsPapiSmokeCode: typeof gameJsText === "string" && gameJsText.includes("papi-smoke-passed"),
-      note: "静态包 instrumentation 不能替代 runtime observation",
-    },
-    collectCommand: `npm run collect:douyin-renderer-runtime-evidence -- --project godot-js-bridge-demo/build/douyingame --manifest godot-js-bridge-demo/build/douyingame/jsbradge.package.json --console-output ${quoteCommandArg(consoleLogPath)} --console-screenshot ${quoteCommandArg(consoleScreenshotPath)} --output ${quoteCommandArg(resolvedEvidencePath)} --check-final`,
-    importCommand: `npm run import:douyin-renderer-runtime-evidence -- --input ${quoteCommandArg(consoleLogPath)} --manifest godot-js-bridge-demo/build/douyingame/jsbradge.package.json --console-screenshot ${quoteCommandArg(consoleScreenshotPath)} --output ${quoteCommandArg(resolvedEvidencePath)} --check-final`,
-    nextAction: "优先使用 collect:douyin-renderer-runtime-evidence 通过官方 tt-minigame-ide-cli + CDP 采集真实运行日志；若 IDE 环境无法自动采集，再从抖音开发者工具或真机 console 导出 douyin-console.txt 后导入。",
+    collectCommand: "npm run test:minigame-typed-abi-performance-report",
+    importCommand: "",
+    nextAction: "重新执行小游戏 typed ABI 性能报告门禁，确保微信与抖音都包含 typed-abi-smoke-passed 运行样本。",
   };
 }
 
-function createWebWasmPapiRuntimeEvidenceSummary() {
-  const evidence = bootstrapReport.webWasmPapiRuntimeEvidence;
+function createMinigameTypedAbiRuntimeEvidenceSummary() {
+  const evidence = bootstrapReport.minigameTypedAbiRuntimeEvidence;
   if (!evidence || typeof evidence !== "object") {
     return {
       runtimeObservationClosed: false,
-      reason: "missing-bootstrap-web-wasm-papi-runtime-evidence",
+      reason: "missing-bootstrap-minigame-typed-abi-runtime-evidence",
     };
   }
   return {
@@ -340,7 +326,7 @@ function createDependencyDoctorSummary() {
     kind: "dependency-scan",
     finalCommercialDependencyClosed: scan.finalCommercialDependencyClosed === true,
     v8WindowsX64: createDependencyTargetSummary(v8.requiredTargets?.windowsX64),
-    v8AndroidArm64: createDependencyTargetSummary(v8.requiredTargets?.androidArm64),
+    v8AndroidX64: createDependencyTargetSummary(v8.requiredTargets?.androidX64),
     javascriptcore: {
       dependencyStatus: javascriptcore.dependencyStatus || "",
       commercialDependencyReady: javascriptcore.commercialDependencyReady === true,
@@ -353,7 +339,7 @@ function createDependencyDoctorSummary() {
         reason: item.reason || "",
       }))
       : [],
-    missingExternalEvidence: filterMissingExternalEvidence(/SDK|V8 Windows x64|V8 Android arm64-v8a|JavaScriptCore/)
+    missingExternalEvidence: filterMissingExternalEvidence(/SDK|V8 Windows x64|V8 Android x86_64|JavaScriptCore/)
       .filter(item => !/target evidence/.test(item)),
   };
 }
@@ -486,7 +472,7 @@ function parseAdbDevices(stdout) {
 function createAdbRecommendation(status) {
   switch (status) {
     case "authorized":
-      return "已检测到授权 Android 设备；仍需满足 ro.product.cpu.abi=arm64-v8a，或 ro.product.cpu.abilist 包含 arm64-v8a。";
+      return "已检测到授权 Android 设备；仍需满足 ro.product.cpu.abi=x86_64；native bridge 不能替代 x86_64 runtime 证据。";
     case "unauthorized":
       return "Android 设备未授权；请在设备上允许 USB 调试后重新采集。";
     case "offline":
@@ -494,7 +480,7 @@ function createAdbRecommendation(status) {
     case "other-state":
       return "Android 设备处于非标准状态；请确认 ADB 状态后重新采集。";
     default:
-      return "连接 Android V8 目标设备或 abiList 包含 arm64-v8a 的模拟器，开启 USB 调试并授权后重新采集。";
+      return "连接 Android V8 x86_64 目标设备或模拟器，开启 USB 调试并授权后重新采集；native bridge 不能替代 x86_64 runtime 证据。";
   }
 }
 
@@ -710,7 +696,7 @@ function formatSuggestedDoctor(doctor) {
   if (doctor.kind === "dependency-scan") {
     const parts = [
       `V8 Windows x64=${doctor.v8WindowsX64.dependencyStatus || "unknown"}`,
-      `V8 Android arm64-v8a=${doctor.v8AndroidArm64.dependencyStatus || "unknown"}`,
+      `V8 Android x86_64=${doctor.v8AndroidX64.dependencyStatus || "unknown"}`,
       `JavaScriptCore=${doctor.javascriptcore.dependencyStatus || "unknown"}`,
     ];
     if (Array.isArray(doctor.rejectedWindowsLibraries) && doctor.rejectedWindowsLibraries.length > 0) {
@@ -718,16 +704,13 @@ function formatSuggestedDoctor(doctor) {
     }
     return parts.join("；");
   }
-  if (doctor.kind === "douyin-runtime-evidence") {
+  if (doctor.kind === "minigame-typed-abi-evidence") {
     return [
-      `抖音 runtime 证据=${doctor.status || "unknown"}`,
+      `小游戏 typed ABI 证据=${doctor.status || "unknown"}`,
       `证据文件=${formatExists(doctor.evidenceFile)}`,
-      `真实 console=douyin-console.txt ${doctor.consoleLog?.exists ? "存在" : "缺失"}`,
-      `requiredFinalLog=${doctor.requiredFinalLog || "papi-smoke-passed"}`,
-      `静态包 instrumentation=${doctor.staticInstrumentation?.containsPapiSmokeCode ? "存在" : "未确认"}`,
-      doctor.staticInstrumentation?.note || "静态包 instrumentation 不能替代 runtime observation",
+      `requiredFinalLog=${doctor.requiredFinalLog || "typed-abi-smoke-passed"}`,
+      `dispatcherBackend=${doctor.minigameTypedAbiRuntimeEvidence?.dispatcherBackend || "-"}`,
       `采集命令=${doctor.collectCommand || "-"}`,
-      `导入命令=${doctor.importCommand || "-"}`,
     ].join("；");
   }
   if (doctor.kind === "v8-target-evidence") {
@@ -754,10 +737,10 @@ function formatSuggestedDoctor(doctor) {
         parts.push(`Android V8 采集状态=${collectability}`);
       }
       parts.push(`Android V8 ABI=${androidDeviceDiagnostics.reason || (androidDeviceDiagnostics.ok === false ? "blocked" : "ok")}`);
-      parts.push(`requiredPrimaryAbi=${androidDeviceDiagnostics.requiredPrimaryAbi || "arm64-v8a"}`);
+      parts.push(`requiredPrimaryAbi=${androidDeviceDiagnostics.requiredPrimaryAbi || "x86_64"}`);
       parts.push(`primaryAbi=${androidDeviceAbi.primaryAbi || "-"}`);
       parts.push(`nativeBridge=${androidDeviceAbi.nativeBridge || "-"}`);
-      parts.push(`ABI 建议=${androidDeviceDiagnostics.nextAction || "请使用 primaryAbi=arm64-v8a 或 abiList 包含 arm64-v8a 的设备/模拟器重新采集。"}`);
+      parts.push(`ABI 建议=${androidDeviceDiagnostics.nextAction || "请使用 primaryAbi=x86_64 的设备/模拟器重新采集；native bridge 不能替代 x86_64 runtime 证据。"}`);
     }
     return parts.join("；");
   }
@@ -772,15 +755,15 @@ function formatSuggestedDoctor(doctor) {
 }
 
 function formatAndroidV8Collectability(androidDeviceDiagnostics) {
-  if (androidDeviceDiagnostics?.reason === "android_v8_target_requires_arm64_runtime_abi") {
-    return "当前授权目标环境缺少 arm64-v8a runtime ABI";
+  if (androidDeviceDiagnostics?.reason === "android_v8_target_requires_x86_64_runtime_abi") {
+    return "当前授权目标环境缺少 x86_64 runtime ABI";
   }
   return "";
 }
 
 function formatAndroidV8AdbRecommendation(recommendation, androidDeviceDiagnostics) {
-  if (androidDeviceDiagnostics?.reason === "android_v8_target_requires_arm64_runtime_abi") {
-    return "当前授权目标环境缺少 Android V8 所需的 arm64-v8a runtime ABI；请换 primaryAbi=arm64-v8a 或 abiList 包含 arm64-v8a 的设备/模拟器后重新采集";
+  if (androidDeviceDiagnostics?.reason === "android_v8_target_requires_x86_64_runtime_abi") {
+    return "当前授权目标环境缺少 Android V8 所需的 x86_64 runtime ABI；请换 primaryAbi=x86_64 的设备/模拟器后重新采集；native bridge 不能替代 x86_64 runtime 证据";
   }
   return recommendation || "-";
 }

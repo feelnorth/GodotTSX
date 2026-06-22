@@ -53,7 +53,15 @@ assert.match(index, /由 `tools\/commercial-acceptance-index\/generate-commercia
 assert.match(index, /权威数据源：`docs\/project\/commercial-acceptance-boundary\.json`/);
 assert.match(index, /如需更新，请执行 `npm run generate:commercial-acceptance-index`/);
 assert.match(index, /当前范围最终商业级闭合范围/);
-assert.match(index, /当前范围最终商业级闭合：微信、抖音、Godot 编辑器、Windows、Android/);
+if (nativeV8TargetEvidenceClosed) {
+  assert.match(index, /当前范围最终商业级闭合：微信、抖音、Godot 编辑器、Windows、Android/);
+  assert.match(index, /当前范围最终商业级闭合，可以进入最终验收通知/);
+} else {
+  assert.match(index, /当前范围最终商业级仍有阻断项/);
+  assert.match(index, /native-v8-target-evidence 未闭合前不能通知当前范围最终验收/);
+  assert.match(index, /不可以说：微信、抖音、Godot 编辑器、Windows、Android 当前范围最终商业级已经闭合或可以进入最终验收通知/);
+  assert.doesNotMatch(index, /当前范围最终商业级闭合，可以进入最终验收通知/);
+}
 assert.match(index, /小游戏侧不承载游戏业务逻辑/);
 assert.match(index, /Godot\/TS 业务逻辑/);
 assert.match(index, /微信、抖音小游戏使用宿主 JS VM/);
@@ -65,15 +73,15 @@ if (nativeV8TargetEvidenceClosed) {
   assert.doesNotMatch(index, /V8 Windows\/Android 目标运行证据当前未闭合/);
   assert.doesNotMatch(index, /V8 已经作为商业可选后端完成/);
 } else {
-  assert.match(index, /Windows V8 目标运行证据已单独闭合/);
-  assert.match(index, /Android V8 目标运行证据当前未闭合/);
-  assert.match(index, /聚合闭合前不能声明 V8 为商业可选后端/);
-  assert.match(index, /当前 Android V8、JSC 目标证据和 iOS\/macOS 目标平台证据未闭合/);
+  assert.match(index, /当前范围内的 V8 Windows\/Android 目标证据仍未全部闭合/);
+  assert.match(index, /Windows 目标证据已单独闭合/);
+  assert.match(index, /Android 目标证据当前未闭合/);
+  assert.match(index, /闭合前不能声明 V8 为当前商业可选后端/);
+  assert.match(index, /当前 Android V8 目标证据未闭合时/);
   assert.doesNotMatch(index, /V8 Windows\/Android 目标运行证据已闭合/);
   assert.doesNotMatch(index, /当前缺少 V8\/JSC 依赖和 iOS\/macOS 目标证据/);
 }
 assert.match(index, /当前基线证据复核范围/);
-assert.match(index, /当前范围最终商业级闭合，可以进入最终验收通知/);
 assert.match(index, /JavaScriptCore.*仍需 iOS\/macOS 目标运行证据/);
 assert.doesNotMatch(index, /已可验收范围/);
 assert.doesNotMatch(index, /当前商业基线可以人工验收/);

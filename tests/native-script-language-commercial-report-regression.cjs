@@ -70,7 +70,7 @@ assert.equal(report.finalGodotJsFullParityClosed, false);
 assert.equal(report.commercialBoundary, "scriptlanguage-baseline-not-final-godotjs-parity");
 assert.equal(
   report.mainPath,
-  "TS -> C++ ScriptLanguage/ScriptInstance -> Native JS Runtime -> Native Godot PAPI Dispatcher -> Godot",
+  "TS -> C++ ScriptLanguage/ScriptInstance -> Native JS Runtime -> native-typed-binding -> Godot",
 );
 assert.deepEqual(report.remainingGaps, expectedRemainingGaps);
 
@@ -96,19 +96,20 @@ assertCapability(report, "scriptInstanceLifecycle", {
   closed: true,
   requiredEvidence: [
     "JsBradgeScriptInstance",
-    "godot.behaviour.start",
-    "godot.behaviour.update",
-    "godot.behaviour.input",
-    "godot.behaviour.dispose",
+    "JsBradgeLifecycleMethodId",
+    "dispatch_typed_lifecycle",
+    "call_typed_lifecycle",
+    "dispatchTypedLifecycle",
   ],
 });
-assertCapability(report, "nativePapiMainPath", {
+assertCapability(report, "nativeTypedBindingMainPath", {
   closed: true,
-  dispatcherBackend: "native-cpp",
+  dispatcherBackend: "native-typed-binding",
   requiredEvidence: [
-    "NativeGodotPapiDispatcher",
-    "dispatcherBackend=native-cpp",
-    "test:native-godot-papi-dispatcher",
+    "typed.object.call",
+    "typed.object.set",
+    "typed.input.call",
+    "test:native-typed-binding-runtime",
   ],
 });
 assertCapability(report, "editorToolingBaseline", {
@@ -138,8 +139,9 @@ for (const gate of [
   "test:godot-jsbradge-script-template",
   "test:godot-native-ts-script-slot",
   "test:collect-godot-script-slot-resources",
-  "test:native-godot-papi-dispatcher",
-  "test:native-papi-performance-report",
+  "test:scriptlanguage-typed-lifecycle",
+  "test:native-typed-binding-runtime",
+  "test:native-typed-binding-performance-report",
 ]) {
   assert.ok(report.requiredGates.includes(gate), `report must require ${gate}`);
 }
@@ -148,9 +150,10 @@ const markdown = fs.readFileSync(path.join(root, markdownPath), "utf8");
 assert.match(markdown, /# Godot ScriptLanguage 商业证据报告/);
 assert.match(markdown, /JsBradgeScriptLanguage/);
 assert.match(markdown, /componentFallbackAllowed=false/);
-assert.match(markdown, /dispatcherBackend=native-cpp/);
+assert.match(markdown, /dispatcherBackend=native-typed-binding/);
 assert.match(markdown, /GodotJS 对标/);
 assert.match(markdown, /finalGodotJsFullParityClosed=false/);
+assert.doesNotMatch(markdown, /Native Godot PAPI Dispatcher/);
 assert.doesNotMatch(markdown, /MVP|demo|placeholder|stub/i);
 
 const boundary = readJson(boundaryPath);
@@ -162,7 +165,7 @@ assert.ok(
     item.script === "test:native-script-language-commercial-report" &&
     String(item.evidence || "").includes("ScriptLanguage 商业证据报告") &&
     String(item.evidence || "").includes("componentFallbackAllowed=false") &&
-    String(item.evidence || "").includes("dispatcherBackend=native-cpp")
+    String(item.evidence || "").includes("dispatcherBackend=native-typed-binding")
   ),
   "commercial boundary must disclose the ScriptLanguage commercial report gate.",
 );

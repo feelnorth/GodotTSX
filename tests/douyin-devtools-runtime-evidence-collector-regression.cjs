@@ -82,7 +82,7 @@ async function main() {
     assert.equal(result.status, 0, result.stderr || result.stdout);
 
     const consoleText = fs.readFileSync(consoleOutputPath, "utf8");
-    assert.match(consoleText, /\[JsBradge]\[info]\[papi-smoke-passed]/);
+    assert.match(consoleText, /\[JsBradge]\[info]\[typed-abi-smoke-passed]/);
     assert.ok(fs.existsSync(screenshotPath), "collector must write Douyin screenshot diagnostic JSON when --console-screenshot is requested.");
     const screenshotReport = JSON.parse(fs.readFileSync(screenshotPath, "utf8"));
     assert.equal(screenshotReport.status, "passed");
@@ -93,8 +93,8 @@ async function main() {
     const imported = JSON.parse(fs.readFileSync(outputPath, "utf8"));
     assert.equal(imported.evidenceSource, "douyin-devtools-console-import");
     assert.equal(imported.importGate.status, "passed");
-    assert.equal(imported.importGate.papiRuntimeObservation.requiredSmoke.dispatcherBackend, "web-wasm-cpp");
-    assert.equal(imported.importGate.papiRuntimeObservation.elapsedMs, 42);
+    assert.equal(imported.importGate.typedAbiRuntimeObservation.requiredSmoke.dispatcherBackend, "web-wasm-typed-abi");
+    assert.equal(imported.importGate.typedAbiRuntimeObservation.elapsedMs, 42);
     assert.ok(cdp.methods.includes("Page.addScriptToEvaluateOnNewDocument"), "collector must inject runtime evidence flags before reload.");
     assert.ok(cdp.methods.includes("Page.reload"), "collector must reload the MiniApp runtime target when --reload is requested.");
     assert.ok(cdp.methods.includes("Page.captureScreenshot"), "collector must capture a real Douyin runtime screenshot before final import.");
@@ -104,9 +104,9 @@ async function main() {
         source.includes("__jsbradgeRuntimeLogSession") &&
         source.includes("douyin-cdp-evidence") &&
         source.includes("__jsbradgeDebugRuntimeLogs") &&
-        source.includes("__jsbradgeForcePapiSmoke")
+        source.includes("__jsbradgeForceTypedAbiSmoke")
       ),
-      "collector must inject runtime log session, debug flags, and PAPI smoke force flag before the MiniApp runtime starts.",
+      "collector must inject runtime log session, debug flags, and typed ABI smoke force flag before the MiniApp runtime starts.",
     );
   } finally {
     await cdp.close();
@@ -258,8 +258,8 @@ function emitRuntimeLogs(socket) {
     `[JsBradge][info][godot-started] {"reason":"engine-start"}`,
     `[JsBradge][info][godot-render-diagnostic] {"source":"webgl.create_context.result","detail":{"canvasId":"godot-canvas","width":960,"height":540,"contextType":"webgl1","maxFragmentUniformVectors":512,"maxVertexUniformVectors":1024,"maxTextureImageUnits":8,"maxCombinedTextureImageUnits":16}}`,
     `[JsBradge][info][godot-render-diagnostic] {"source":"webgl.commit_frame","detail":{}}`,
-    `[JsBradge][info][douyin-papi-smoke-started] {"reason":"engine-start","startedAt":1000}`,
-    `[JsBradge][info][papi-smoke-passed] {"status":"passed","startedAt":1000,"completedAt":1042,"elapsedMs":42,"operations":3,"requiredSmoke":{"op":"papi.node.get","target":"BasketballController","dispatcherBackend":"web-wasm-cpp","result":"ok"}}`,
+    `[JsBradge][info][douyin-typed-abi-smoke-started] {"reason":"engine-start","startedAt":1000}`,
+    `[JsBradge][info][typed-abi-smoke-passed] {"status":"passed","startedAt":1000,"completedAt":1042,"elapsedMs":42,"operations":3,"requiredSmoke":{"op":"typed.method.call","target":"BasketballController","dispatcherBackend":"web-wasm-typed-abi","result":"typed-abi-smoke-passed"}}`,
   ]) {
     socket.send(JSON.stringify({
       method: "Runtime.consoleAPICalled",

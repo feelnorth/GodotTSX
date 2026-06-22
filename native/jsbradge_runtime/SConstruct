@@ -15,18 +15,47 @@ from output_paths import runtime_output_path
 from runtime_sources import get_include_dirs, get_runtime_sources
 from v8_backend import configure_v8
 
+
+def configure_android_archive_response_file(env, platform_name):
+    if str(platform_name) != "android":
+        return
+    env["ARCOM_POSIX"] = env["ARCOM"].replace("$TARGET", "$TARGET.posix").replace("$SOURCES", "$SOURCES.posix")
+    env["ARCOM"] = "${TEMPFILE(ARCOM_POSIX)}"
+
+
+JSBRADGE_ONLY_SCONS_ARGUMENTS = (
+    "runtime_variant",
+    "v8_backend_root",
+    "v8_include_dir",
+    "v8_lib_dir",
+    "v8_libs",
+    "v8_defines",
+)
+
+
+def filter_godot_cpp_scons_arguments():
+    filtered = {}
+    for key in JSBRADGE_ONLY_SCONS_ARGUMENTS:
+        if key in ARGUMENTS:
+            filtered[key] = ARGUMENTS.pop(key)
+    return filtered
+
+
 default_godot_cpp_dir = os.path.normpath(os.path.join("..", "..", ".tools", "godot-cpp"))
 godot_cpp_dir = ARGUMENTS.get("godot_cpp_dir", os.environ.get("GODOT_CPP_DIR", default_godot_cpp_dir))
 requested_platform = str(ARGUMENTS.get("platform", "windows"))
 if requested_platform == "web" and "threads" not in ARGUMENTS:
     ARGUMENTS["threads"] = "no"
+jsbradge_scons_arguments = filter_godot_cpp_scons_arguments()
 env = SConscript(os.path.join(godot_cpp_dir, "SConstruct"))
+ARGUMENTS.update(jsbradge_scons_arguments)
 env.Append(CPPPATH=get_include_dirs())
 
 platform_name = ARGUMENTS.get("platform", env.get("platform", "windows"))
 arch_name = ARGUMENTS.get("arch", env.get("arch", "arm64"))
 target_name = ARGUMENTS.get("target", env.get("target", "template_debug"))
 env["ios_simulator"] = ARGUMENTS.get("ios_simulator", env.get("ios_simulator", "no"))
+configure_android_archive_response_file(env, platform_name)
 
 
 def replace_flags(env, key, old_flags, new_flags):

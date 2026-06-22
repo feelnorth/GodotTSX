@@ -62,12 +62,14 @@ function createReport(project, v8TargetEvidenceReportPath) {
 
 function inspectAndroidV8Staging(project, v8TargetEvidenceReport, v8TargetEvidenceReportPath) {
   const manifestPath = path.join(project, "addons", "jsbradge_runtime", "native-runtime-selection.json");
-  const runtimeArtifactPath = path.join(project, "addons", "jsbradge_runtime", "bin", "android", "release", "arm64", "libjsbradge_runtime.so");
-  const apkPath = path.join(project, "build", "android-embedded-js", "JsBradge.apk");
   const selectionManifest = readJsonIfExists(manifestPath);
+  const runtimeArch = selectionManifest && selectionManifest.arch || "x86_64";
+  const apkRuntimeEntryPath = androidApkRuntimeEntryPath(runtimeArch);
+  const runtimeArtifactPath = path.join(project, "addons", "jsbradge_runtime", "bin", "android", "release", runtimeArch, "libjsbradge_runtime.so");
+  const apkPath = path.join(project, "build", "android-embedded-js", "JsBradge.apk");
   const runtimeArtifact = inspectFile(runtimeArtifactPath);
   const apk = inspectFile(apkPath);
-  const apkRuntimeEntry = inspectZipEntry(apkPath, "lib/arm64-v8a/libjsbradge_runtime.so", runtimeArtifact);
+  const apkRuntimeEntry = inspectZipEntry(apkPath, apkRuntimeEntryPath, runtimeArtifact);
   const manifestMatchesRuntime = selectionManifest &&
     selectionManifest.platform === "android" &&
     selectionManifest.engine === "v8" &&
@@ -104,6 +106,7 @@ function inspectAndroidV8Staging(project, v8TargetEvidenceReport, v8TargetEviden
       selectionPolicy: selectionManifest.selectionPolicy,
       fallbackAllowed: selectionManifest.fallbackAllowed,
       fallbackApplied: selectionManifest.fallbackApplied,
+      arch: selectionManifest.arch,
       sourceArtifact: selectionManifest.sourceArtifact,
       activeArtifact: selectionManifest.activeArtifact,
       sha256: selectionManifest.sha256,
@@ -143,6 +146,7 @@ function inspectAndroidV8TargetEvidence(input) {
     android.apkRuntimeEntry &&
     input.apk.exists &&
     android.apkRuntimeEntry.apkSha256 === input.apk.sha256 &&
+    android.apkRuntimeEntry.path === input.apkRuntimeEntry.path &&
     android.apkRuntimeEntry.matchesRuntimeArtifact === true &&
     android.apkRuntimeEntry.sha256 === input.runtimeArtifact.sha256
   );
@@ -168,6 +172,13 @@ function inspectAndroidV8TargetEvidence(input) {
     apkSha256: android.apkRuntimeEntry && android.apkRuntimeEntry.apkSha256 || "",
     tsDispatchSmoke: android.tsDispatchSmoke || null,
   };
+}
+
+function androidApkRuntimeEntryPath(runtimeArch) {
+  if (runtimeArch !== "x86_64") {
+    throw new Error(`Android V8 staging requires x86_64 runtime arch, got ${JSON.stringify(runtimeArch)}.`);
+  }
+  return "lib/x86_64/libjsbradge_runtime.so";
 }
 
 function inspectFile(filePath) {

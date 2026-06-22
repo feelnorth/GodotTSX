@@ -69,28 +69,28 @@ assert.equal(passingGate.report.godotStarted, true);
 assert.equal(passingGate.report.webglVersion, "webgl1");
 assert.equal(passingGate.failures.length, 0);
 
-const finalGateMissingPapiSmoke = buildDouyinRendererRuntimeGate({
+const finalGateMissingTypedAbiSmoke = buildDouyinRendererRuntimeGate({
   evidenceSource: "douyin-devtools",
   logs: baseLogs,
   packageSnapshot,
   consoleScreenshot,
-  requirePapiRuntimeObservation: true,
+  requireTypedAbiRuntimeObservation: true,
 });
-assert.equal(finalGateMissingPapiSmoke.status, "failed");
-assert.equal(finalGateMissingPapiSmoke.papiRuntimeObservation, null);
-assert.match(finalGateMissingPapiSmoke.failures.join("\n"), /papi-smoke-passed/);
+assert.equal(finalGateMissingTypedAbiSmoke.status, "failed");
+assert.equal(finalGateMissingTypedAbiSmoke.typedAbiRuntimeObservation, null);
+assert.match(finalGateMissingTypedAbiSmoke.failures.join("\n"), /typed-abi-smoke-passed/);
 
-const finalGateWithPapiSmoke = buildDouyinRendererRuntimeGate({
+const finalGateWithTypedAbiSmoke = buildDouyinRendererRuntimeGate({
   evidenceSource: "douyin-devtools",
   logs: [
     ...baseLogs,
     {
-      source: "douyin-papi-smoke-started",
+      source: "douyin-typed-abi-smoke-started",
       timestamp: 1000,
       detail: { reason: "engine-start" },
     },
     {
-      source: "papi-smoke-passed",
+      source: "typed-abi-smoke-passed",
       timestamp: 1026,
       transport: "douyin-devtools-console",
       detail: {
@@ -100,31 +100,31 @@ const finalGateWithPapiSmoke = buildDouyinRendererRuntimeGate({
         elapsedMs: 26,
         operations: 3,
         requiredSmoke: {
-          op: "papi.node.get",
+          op: "typed.method.call",
           target: "BasketballController",
-          dispatcherBackend: "web-wasm-cpp",
-          result: "ok",
+          dispatcherBackend: "web-wasm-typed-abi",
+          result: "typed-abi-smoke-passed",
         },
       },
     },
   ],
   packageSnapshot,
   consoleScreenshot,
-  requirePapiRuntimeObservation: true,
+  requireTypedAbiRuntimeObservation: true,
 });
-assert.equal(finalGateWithPapiSmoke.status, "passed");
-assert.deepEqual(finalGateWithPapiSmoke.papiRuntimeObservation, {
-  source: "papi-smoke-passed",
+assert.equal(finalGateWithTypedAbiSmoke.status, "passed");
+assert.deepEqual(finalGateWithTypedAbiSmoke.typedAbiRuntimeObservation, {
+  source: "typed-abi-smoke-passed",
   transport: "douyin-devtools-console",
   startedAt: 1000,
   completedAt: 1026,
   elapsedMs: 26,
   operationCount: 3,
   requiredSmoke: {
-    op: "papi.node.get",
+    op: "typed.method.call",
     target: "BasketballController",
-    dispatcherBackend: "web-wasm-cpp",
-    result: "ok",
+    dispatcherBackend: "web-wasm-typed-abi",
+    result: "typed-abi-smoke-passed",
   },
 });
 
@@ -172,7 +172,7 @@ assert.equal(wrongPlatformGate.status, "failed");
 assert.match(wrongPlatformGate.failures.join("\n"), /platform must be douyin/);
 
 const runnerSource = fs.readFileSync(path.join(root, "tests", "run-douyin-renderer-runtime-evidence.cjs"), "utf8");
-assert.match(runnerSource, /requirePapiRuntimeObservation:\s*!allowBlocked/);
+assert.match(runnerSource, /requireTypedAbiRuntimeObservation:\s*!allowBlocked/);
 assert.match(runnerSource, /logs:\s*evidence\.logs/);
 assert.doesNotMatch(runnerSource, /DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE\s*\|\|\s*defaultEvidencePath/);
 

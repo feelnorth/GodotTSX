@@ -5,13 +5,14 @@ import { fileURLToPath } from "node:url";
 
 import {
   CommercialDiagnostics,
-  GodotBridgeHost,
-  GodotApiError,
-  bridgeFail,
-  bridgeOk,
   createCommercialDiagnostics,
+} from "../dist/js-core/diagnostics.js";
+import {
+  GodotApiError,
   createGodotApiClient,
-} from "../dist/js-core/index.js";
+} from "../dist/js-core/godot-api.js";
+import { GodotBridgeHost } from "../dist/js-core/bridge-host.js";
+import { bridgeFail, bridgeOk } from "../dist/js-core/bridge-protocol.js";
 import reportWriter from "../tools/commercial-diagnostics/write-diagnostics-report.cjs";
 
 const { writeCommercialDiagnosticsReport } = reportWriter;

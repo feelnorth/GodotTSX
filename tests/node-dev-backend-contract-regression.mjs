@@ -9,7 +9,7 @@ const apiCalls = [];
 const bridge = {
   async call(op, params) {
     apiCalls.push({ op, params });
-    if (op === "papi.object.call" && params.method === "spawn_ball") {
+    if (op === "typed.object.call" && params.method === "spawn_ball") {
       return { __godotType: "ObjectRef", handle: "ball_1", className: "RigidBody3D" };
     }
     return null;
@@ -33,7 +33,7 @@ function createGodotJsBehaviourHost(bridgeForHost, context) {
     snapshot: { instanceCount: 0, handles: [] },
     async dispatchEvent(event) {
       if (event.type === "godot.behaviour.start") {
-        await bridgeForHost.call("papi.object.call", {
+        await bridgeForHost.call("typed.object.call", {
           target: "manager",
           method: "spawn_ball",
           args: [vector3(1, 2, 3)],
@@ -69,7 +69,7 @@ const result = await backend.dispatchBehaviourEvent({
 assert.equal(backend.descriptor.kind, "node-dev");
 assert.equal(backend.descriptor.engine, "nodejs");
 assert.equal(result.status, "started");
-assert.equal(apiCalls[0].op, "papi.object.call");
+assert.equal(apiCalls[0].op, "typed.object.call");
 assert.equal(logs[0].event, "contract-started");
 assert.equal(contextEvents[0].event, "contract-started");
 assert.deepEqual(contextEvents[0].detail, logs[0].detail);

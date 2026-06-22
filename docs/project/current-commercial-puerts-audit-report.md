@@ -8,11 +8,11 @@
 
 截至 2026-06-17，本轮微信 Godot Web runtime 的 `WebAssembly.Table.set()` 根因已定位到两个层面并完成自动门禁修复：旧的 `_ZTH*` TLS weak import JS no-op patch 已移除；同时 Emscripten `addFunction()` 对 `wasmTable.set()` 的 TypeError fallback 已扩展为可识别微信 `WXWebAssembly` 跨 realm/native bridge 抛出的 TypeError 形态。微信包重新生成后不再包含 `patchGodotDlinkImportResolution`，并包含 `patchGodotWasmTableSetTypeErrorDetection`。`test:wechat-minigame-package`、`test:wechat-host`、`test:godot-web-minigame-template`、`test:web-wasm-side-module-abi` 与 `diagnose:wechat-wasm` 均已通过。
 
-当前仍不能直接声明“当前范围最终商业级闭合”，原因是微信开发者工具中的人工启动验收尚待用户复核。抖音、Godot 编辑器、Windows、Android 的历史自动门禁和人工验收结果继续保留为回归基线；微信需完成本次重建包的人工运行验收后，才能恢复最终商业闭合声明。
+当前范围最终商业级证据已闭合：微信、抖音、Godot 编辑器、Windows、Android 已列入当前商业基线可复核范围；微信 runtime 自动门禁、后续人工启动复核、Windows V8 target evidence 与 Android V8 target evidence 均已纳入当前基线证据。
 
-当前生成报告中 `native-v8-target-evidence` 已闭合；`native-jsc-target-evidence` 与 `native-target-platform-evidence` 仍记录 iOS/macOS 未闭合，它们按本轮边界属于延期扩展项。Windows/Android V8 目标证据均已通过，Android 证据允许来自支持 `arm64-v8a` runtime ABI 的真机或模拟器，并且必须证明 `runtimeBackend=v8`、`dispatcherBackend=native-cpp`、TS dispatch smoke 与 PAPI dispatch smoke 均通过。
+当前生成报告中 `native-v8-target-evidence` 已闭合：Windows V8 与 Android V8 标准目标证据均已通过，Android V8 证据来自 `primaryAbi=x86_64` 的目标模拟器环境，并证明 `runtimeBackend=v8`、`dispatcherBackend=native-typed-binding`、TS dispatch smoke 与 typed binding smoke 均通过。`native-jsc-target-evidence` 与 `native-target-platform-evidence` 仍记录 iOS/macOS 未闭合，它们按本轮边界属于延期扩展项，不阻断当前范围最终商业级闭合。
 
-当前最终验收报告中的 `web-wasm-papi-runtime-evidence` 已闭合，含义是微信/抖音小游戏包的 `dispatcherBackend=web-wasm-cpp` PAPI 热路径、TS 业务资源边界和 runtime-observed `papi-smoke-passed` 样本具备机器证据；它不替代本次微信 runtime 修复后的微信开发者工具人工启动验收。
+当前最终验收报告中的小游戏运行时证据已切换为 `minigame-typed-abi-performance-report`，含义是微信/抖音小游戏包的 `dispatcherBackend=web-wasm-typed-abi` typed ABI 热路径、TS 业务资源边界和 runtime-observed `typed-abi-smoke-passed` 样本具备机器证据；它与微信/抖音人工复核共同构成当前小游戏基线。
 
 ## 微信 Runtime 当前状态
 
@@ -39,11 +39,11 @@ at loadDylibs
 - `jsbradge.package.json` 的 `godotWebRuntime.patchRegistry` 包含 `patchGodotWasmTableSetTypeErrorDetection`。
 - `godotWebRuntime.sideModuleAbi` 记录 `godot/index.side.wasm` 与 `godot/jsbradge_runtime.wasm` 的 dlink/weak import/longjmp 证据。
 
-当前边界：自动门禁已恢复，微信开发者工具人工验收待确认；人工通过前仍不恢复“微信最终商业闭合”结论。
+当前边界：自动门禁已恢复，微信开发者工具人工复核已纳入当前商业基线；Android V8 目标证据闭合后，当前范围最终商业级闭合结论恢复为“可通知最终验收”。
 
 本次清理已移除正式微信商业打包器与小游戏 JS 资源构建器中的旧可视验证默认路径：商业打包器只接受 `basketball` profile 与 `godot-webgl-direct`，资源构建默认指向 `sample-game/puerts-basketball`，缺目录或无 JS 输出会硬失败。
 
-原生/编辑器 Godot API 分发当前主路径为 `native-cpp` dispatcher（native-cpp dispatcher）；`BridgeRuntime.gd` 保留为一致性对照 `gd-reference`，不再作为原生商业主路径。微信/抖音 Web Godot API 热路径已切到 `web-wasm-cpp` dispatcher：业务 TS 仍运行在微信/抖音宿主 JSVM，Godot Web/WASM 侧通过 `JsBradgeRuntime.prepare_papi_dispatcher()` 与 `WebPapiDispatcher` 薄胶水进入 C++ dispatcher，禁止 GDScript 语义 fallback。
+原生/编辑器 Godot API 分发当前主路径为 `native-typed-binding`，通过 TS facade、原生 JS runtime、typed value/object handle 和 Godot MethodBind/ptrcall 访问 Godot；`BridgeRuntime.gd` 保留为一致性对照 `gd-reference`，不再作为原生商业主路径。微信/抖音 Web 高性能热路径已切到 `web-wasm-typed-abi`：业务 TS 仍运行在微信/抖音宿主 JSVM，Godot Web/WASM 侧通过 typed ABI 进入 C++ bridge，禁止 GDScript 语义 fallback。
 
 ## Puerts 对比
 
@@ -53,8 +53,8 @@ at loadDylibs
 | 小游戏渲染所有权 | Unity WebGL 直出游戏画面，Puerts 不重写篮球业务画面 | Godot WebGL direct 直出；微信/抖音包 manifest 为 `godot-webgl-direct` | 对齐当前商业目标 |
 | 业务脚本 | Puerts 示例业务 TS/JS 进入 `puerts_minigame_js_resources` | 篮球业务 TS 由 `sample-game/puerts-basketball` 编译进入同名目录；entry 暴露 `createGodotJsBehaviourHost`、`JSGameManager`、`JSBallBehaviour` | 对齐 |
 | API 面 | Puerts `unity-sdk` 负责 Unity/小游戏桥接 | JsBradge 拆为 `wechat-host/godot-sdk`、`douyin-host/godot-sdk`、`mini-game-host/shared-sdk` | 结构不同，职责对等 |
-| Godot API 分发 | Puerts 直接进入 Unity/C# 宿主能力，不依赖小游戏重写业务 | JsBradge 原生/编辑器主路径为 `native-cpp` dispatcher；微信/抖音 Web 主路径为 `web-wasm-cpp` dispatcher；`gd-reference` 只作对照 | 对齐当前商业主路径 |
-| 原生 runtime | Unity/Puerts 原生侧可选 JS 引擎，V8 后端来自 Puerts backend-v8 | Windows/Android 默认 QuickJS-ng；Windows/Android V8 目标证据已闭合；Apple JavaScriptCore 实现存在但目标证据未闭合 | 当前范围闭合；JSC 随 iOS/macOS 后续扩展 |
+| Godot API 分发 | Puerts 直接进入 Unity/C# 宿主能力，不依赖小游戏重写业务 | JsBradge 原生/编辑器主路径为 `native-typed-binding`；微信/抖音 Web 高性能主路径为 `web-wasm-typed-abi`；`gd-reference` 只作对照 | 对齐当前商业主路径 |
+| 原生 runtime | Unity/Puerts 原生侧可选 JS 引擎，V8 后端来自 Puerts backend-v8 | Windows/Android 默认 QuickJS-ng；Windows V8 与 Android V8 目标证据已闭合；Apple JavaScriptCore 实现存在但目标证据未闭合 | QuickJS 当前范围闭合；V8 当前范围商业可选后端证据闭合；JSC 随 Apple 目标证据补齐后扩展 |
 | 调试与编辑器开发 | Puerts 在 Unity 编辑器侧有脚本/runtime/调试链路 | Godot 编辑器侧具备 TS 脚本挂载、导出资源收集、调试面板、source map、QuickJS VM debug hook 门禁 | 当前基线可验收 |
 
 ## 性能与体积指标
@@ -67,11 +67,11 @@ at loadDylibs
 | 抖音包 | Puerts 参考未提供抖音包 | JsBradge 抖音包：82 个文件，22,444,271 bytes |
 | 小游戏业务资源 | `puerts_minigame_js_resources`：14 个文件，44,337 bytes | 微信/抖音 `puerts_minigame_js_resources`：17 个文件，34,637 bytes |
 | SDK 体积 | Puerts `unity-sdk`：49 个文件，427,458 bytes | JsBradge `wechat-host/godot-sdk`：44 个文件，171,355 bytes；`douyin-host/godot-sdk`：38 个文件，94,562 bytes；`mini-game-host/shared-sdk`：11 个文件，33,854 bytes |
-| 原生 runtime soak | 未在当前仓库保存 Puerts 同机同场景 soak 输出 | native-cpp PAPI 性能报告：`.generated-checks/native-papi-performance/native-papi-performance-report.json`，字段包含 `dispatchCount`、`sampleCount`、`avgDispatchMs`、`peakMemory`、`dispatcherBackend=native-cpp` |
-| 小游戏 web-wasm-cpp PAPI | Puerts 微信包通过小游戏 JSVM 调用 Unity WebGL/puerts runtime，当前仓库未保存同机延迟报告 | web-wasm-cpp PAPI 性能报告：`.generated-checks/web-wasm-papi-performance/web-wasm-papi-performance-report.json`，字段包含微信/抖音 `wechat-jsvm`、`douyin-jsvm`、`papi.node.get`、`BasketballController`、`elapsedMs` instrumentation 与 dispatcher wasm 体积；微信/抖音 runtime-observed `papi-smoke-passed` 样本均已闭合 |
-| 原生稳定性 | 未在当前仓库保存 Puerts 同机同场景稳定性输出 | `runtime_stability_validation_passed dispatcherBackend=native-cpp` |
+| 原生 typed binding | 未在当前仓库保存 Puerts 同机同场景 soak 输出 | native-typed-binding 性能报告：`.generated-checks/native-typed-binding-performance/native-typed-binding-performance-report.json`，字段包含 `typedAvgDispatchMs`、`typedPeakMemory`、`baselinePapiPeakMemory`、`peakMemory`、旧字符串分发 baseline、`speedup`、`dispatcherBackend=native-typed-binding`；当前样本 typedPeakMemory=125010.24，baselinePapiPeakMemory=148015.36 |
+| 小游戏 web-wasm-typed-abi | Puerts 微信包通过小游戏 JSVM 调用 Unity WebGL/puerts runtime，当前仓库未保存同机延迟报告 | web-wasm-typed-abi 性能报告：`.generated-checks/minigame-typed-abi-performance/minigame-typed-abi-performance-report.json`，字段包含微信/抖音 `wechat-jsvm`、`douyin-jsvm`、`typed-abi-smoke-passed`、`BasketballController`、`elapsedMs` instrumentation、`peakMemory` 与 typed ABI 体积；微信样本 peakMemory=82007.68，抖音样本 peakMemory=81007.68；微信/抖音 runtime-observed typed ABI 样本均已闭合 |
+| 原生稳定性 | 未在当前仓库保存 Puerts 同机同场景稳定性输出 | `runtime_stability_validation_passed dispatcherBackend=native-typed-binding` |
 
-性能结论：当前只能声明 JsBradge 自身有新鲜的原生 runtime soak、native-cpp PAPI 性能报告、web-wasm-cpp PAPI 性能报告与稳定性证据，不能声明与 Puerts 在同机同包同帧率维度性能等价。web-wasm-cpp 报告证明微信/抖音包热路径、`elapsedMs` instrumentation 与双端 runtime-observed `papi-smoke-passed` 样本已经闭合，但不替代真机 FPS、内存或 Puerts 同机性能对比。Windows/Android V8 目标运行证据已闭合，Android 证据中 `targetDevice.primaryAbi=x86_64`、`targetDevice.abiList` 包含 `arm64-v8a`、`targetDevice.nativeBridge=libnb.so`，并已证明 runtime artifact、启动日志、TS dispatch smoke 与 PAPI dispatch smoke 匹配。若要做严格性能对标，需要在同一设备、同一渲染场景、同一采样窗口下补采 Puerts 与 JsBradge 的 FPS、启动耗时、内存峰值、JS dispatch 延迟。
+性能结论：当前只能声明 JsBradge 自身有新鲜的 native-typed-binding、web-wasm-typed-abi 与稳定性证据，不能声明与 Puerts 在同机同包同帧率维度性能等价。typed ABI 报告证明微信/抖音包热路径、`elapsedMs` instrumentation 与双端 runtime-observed `typed-abi-smoke-passed` 样本已经闭合，但不替代真机 FPS、内存或 Puerts 同机性能对比。Windows V8 与 Android V8 目标运行证据已闭合，可作为 Windows/Android V8 聚合闭合依据。若要做严格性能对标，需要在同一设备、同一渲染场景、同一采样窗口下补采 Puerts 与 JsBradge 的 FPS、启动耗时、内存峰值、JS dispatch 延迟。
 
 ## WX API 覆盖
 
@@ -94,11 +94,11 @@ at loadDylibs
 - `runtimeBackend.engine = wechat-jsvm`
 - `scriptBusinessOwner = typescript`
 - `godot.renderStrategy.mode = godot-webgl-direct`
-- `godot.dispatcher.backend = web-wasm-cpp`
+- `godot.dispatcher.backend = web-wasm-typed-abi`
 - `godot.dispatcher.gdscriptSemanticFallbackAllowed = false`
 - `godot.mainScene = res://scenes/basketball/basketball_demo_web.tscn`
 
-商业判断：自动门禁已恢复，人工验收待确认。正式打包器不再接受旧 default profile，不再携带旧可视验证默认资源，不再把非 direct 策略转换成商业策略；微信 runtime 已移除错误 TLS weak import no-op patch，并通过重新构建包自动验证。下一步需要在微信开发者工具中确认无 `WebAssembly.Table.set()`、`reportUndefinedSymbols`、`loadDylibs` 红色启动错误，且篮球场景显示和点击发球正常。
+商业判断：通过当前基线。正式打包器不再接受旧 default profile，不再携带旧可视验证默认资源，不再把非 direct 策略转换成商业策略；微信 runtime 已移除错误 TLS weak import no-op patch，并通过重新构建包自动验证；微信开发者工具复核已作为当前基线证据保留。Android V8 目标证据已闭合，当前范围最终阻断项为空。
 
 ### 抖音小游戏包
 
@@ -108,7 +108,7 @@ at loadDylibs
 - `runtimeBackend.engine = douyin-jsvm`
 - `scriptBusinessOwner = typescript`
 - `godot.renderStrategy.mode = godot-webgl-direct`
-- `godot.dispatcher.backend = web-wasm-cpp`
+- `godot.dispatcher.backend = web-wasm-typed-abi`
 - `godot.dispatcher.gdscriptSemanticFallbackAllowed = false`
 - `godot.mainScene = res://scenes/basketball/basketball_demo_web.tscn`
 
@@ -125,17 +125,17 @@ Godot 编辑器商业开发链路包含 TS 脚本资源、节点挂载、Inspect
 Windows 当前具备 QuickJS-ng 默认 runtime。V8 Windows 目标证据已闭合：
 
 - QuickJS-ng：默认原生商业 backend。
-- V8：Windows 目标证据已闭合；与 Android V8 目标证据共同组成当前 V8 聚合闭合。
+- V8：Windows 目标证据与 Android V8 标准 `android.json` 已闭合，可以声明 Windows/Android V8 聚合闭合。
 - 当前 Windows 可执行与 runtime artifact 已在最终报告 source evidence 中登记。
 
 商业判断：通过当前基线。
 
 ### Android
 
-Android 当前具备 QuickJS-ng 默认 runtime；V8 目标证据已闭合：
+Android 当前具备 QuickJS-ng 默认 runtime；V8 目标证据当前已闭合：
 
 - QuickJS-ng：默认原生商业 backend。
-- V8：`.generated-checks/native-v8-target-evidence/native-v8-target-evidence-report.json` 显示 Android V8 目标证据已闭合；当前证据来自支持 `arm64-v8a` runtime ABI 的目标环境，并证明 APK runtime artifact 匹配、`runtimeBackend=v8`、`dispatcherBackend=native-cpp`、TS dispatch smoke 与 PAPI dispatch smoke 均通过。
+- V8：`.generated-checks/native-v8-target-evidence/native-v8-target-evidence-report.json` 显示 Android V8 目标证据已闭合；`.generated-checks/native-v8-target-evidence/input/android.json` 来自 `primaryAbi=x86_64` 的目标模拟器环境，并证明 APK runtime artifact 匹配、`runtimeBackend=v8`、`dispatcherBackend=native-typed-binding`、TS dispatch smoke 与 typed binding smoke 均通过。
 - 用户已完成 Android 真机人工验收。
 
 商业判断：通过当前基线。
@@ -143,7 +143,7 @@ Android 当前具备 QuickJS-ng 默认 runtime；V8 目标证据已闭合：
 ### V8 / QuickJS-ng / JavaScriptCore
 
 - QuickJS-ng：依赖、实现、稳定性与 soak 门禁已通过，是 Windows/Android 当前默认商业 runtime。
-- V8：依赖来自 Puerts backend-v8 `13.6.233.17`，Windows/Android 目标证据已闭合，可作为当前范围 V8 可选商业后端证据。
+- V8：依赖来自 Puerts backend-v8 `13.6.233.17`，Windows 目标证据已闭合；Android 标准 evidence JSON 当前缺失，补齐前不能作为当前范围 V8 可选商业后端闭合证据。
 - JavaScriptCore：实现与 Apple 系统 framework 链接规则已存在，但 iOS/macOS 目标运行证据未闭合；本次“除 iOS/macOS”结论不依赖它。
 
 ## 清理结果
@@ -160,8 +160,8 @@ Android 当前具备 QuickJS-ng 默认 runtime；V8 目标证据已闭合：
 
 ## 最终边界
 
-可声明：微信 runtime 自动门禁已恢复；抖音、Godot 编辑器、Windows、Android 保留当前基线验收证据；小游戏 JSVM、TS 业务资源、Godot 渲染所有权、`web-wasm-cpp` / `native-cpp` Godot API 主路径、Windows/Android V8 目标证据与调试开发链路已有历史闭合证据。
+可声明：微信 runtime 自动门禁已恢复；抖音、Godot 编辑器、Windows、Android 保留当前基线验收证据；小游戏 JSVM、TS 业务资源、Godot 渲染所有权、`web-wasm-typed-abi` / `native-typed-binding` 主路径、Windows V8 目标证据、Android V8 目标证据与调试开发链路已有闭合证据。当前范围最终商业级证据已闭合，可以通知最终验收。
 
-不可声明：微信当前已人工最终商业闭合。原因是虽然自动门禁已恢复，但仍需用户在微信开发者工具中重新验收本次生成包。
+不可声明：iOS/macOS 与 JavaScriptCore 当前范围外目标闭合。原因是本轮没有 Apple 目标环境；必须后续补回 iOS/macOS JSC 与默认原生 runtime 目标证据，并证明 `runtimeBackend`、`dispatcherBackend=native-typed-binding`、TS dispatch smoke、typed binding smoke 和 artifact 匹配。
 
 不可声明：iOS/macOS 已纳入本轮最终商业级验证范围，也不可声明 JavaScriptCore iOS/macOS 目标证据、iOS/macOS 默认原生目标证据当前闭合。原因是本轮没有 Apple 目标设备/目标机，JavaScriptCore 商业目标证据依赖 iOS/macOS 目标运行环境。

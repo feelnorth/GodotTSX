@@ -66,18 +66,22 @@ function determineStatus(state) {
 
 function createRecommendation(state) {
   if (state.authorizedDevices.length > 0) {
-    return "已发现授权 Android 设备；可运行 collect:native-v8-android-device-evidence 采集 V8 Android target evidence。";
+    return "已发现已授权 Android 设备；可运行 collect:native-v8-android-device-evidence 采集 V8 Android target evidence。";
   }
   if (state.unauthorizedDevices.length > 0) {
-    return "Android 设备已连接但未授权；请在设备上确认 USB 调试授权后重新运行 V8 Android target evidence 采集。";
+    return "Android 设备或模拟器已连接但未授权；请确认 USB/ADB 调试授权后重新运行 V8 Android target evidence 采集。";
   }
   if (state.offlineDevices.length > 0) {
+    const hasEmulator = state.offlineDevices.some(serial => /emulator-|127\.0\.0\.1|localhost/i.test(serial));
+    if (hasEmulator) {
+      return "Android 模拟器处于 offline；请重启 adb server，确认模拟器 ADB 调试已开启，并在必要时重启模拟器后重新采集。";
+    }
     return "Android 设备处于 offline；请重新插拔设备、重启 adb server 或确认设备调试状态后重新采集。";
   }
   if (state.otherDevices.length > 0) {
     return "Android 设备处于非授权运行状态；请切换到正常 device 状态后重新采集。";
   }
-  return "连接 Android 设备，开启 USB 调试并完成授权后重新运行 V8 Android target evidence 采集。";
+  return "连接 Android 设备或模拟器，开启 USB/ADB 调试并完成授权后，重新运行 V8 Android target evidence 采集。";
 }
 
 module.exports = {

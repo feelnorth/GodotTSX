@@ -23,11 +23,19 @@ console.log("商业发布包 manifest 路径校验通过。");
 
 function collectManifestPaths(model) {
   return [
+    model.artifacts?.jsSdk?.entry,
+    model.artifacts?.jsSdk?.types,
+    ...(model.artifacts?.jsSdk?.sourceEntrypoints || []),
     model.artifacts?.godotPlugin,
     model.artifacts?.nativeRuntime,
     ...(model.artifacts?.minigameAdapters || []),
+    ...(model.artifacts?.minigameAdapterEntrypoints || []),
     ...(model.artifacts?.samples || []),
+    ...((model.artifacts?.sampleProjects || []).flatMap(project => [
+      ...(project.includes || []),
+      ...(project.excludes || []),
+    ])),
+    ...Object.values(model.legacyExcluded || {}).flat(),
     ...Object.values(model.docs || {}),
   ].filter(Boolean);
 }
-

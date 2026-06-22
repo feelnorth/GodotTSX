@@ -15,26 +15,26 @@ const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-runtime-variant-
 const stagingProject = path.join(tmpRoot, "android-v8-project");
 const outputDir = path.join(tmpRoot, "report");
 const v8TargetEvidenceReportPath = path.join(tmpRoot, "native-v8-target-evidence-report.json");
-const runtimeArtifact = path.join(stagingProject, "addons", "jsbradge_runtime", "bin", "android", "release", "arm64", "libjsbradge_runtime.so");
+const runtimeArtifact = path.join(stagingProject, "addons", "jsbradge_runtime", "bin", "android", "release", "x86_64", "libjsbradge_runtime.so");
 const apk = path.join(stagingProject, "build", "android-embedded-js", "JsBradge.apk");
 const selectionManifest = path.join(stagingProject, "addons", "jsbradge_runtime", "native-runtime-selection.json");
 
 fs.mkdirSync(path.dirname(runtimeArtifact), { recursive: true });
 fs.mkdirSync(path.dirname(apk), { recursive: true });
 fs.writeFileSync(runtimeArtifact, "android v8 runtime\n");
-writeZipWithStoredEntry(apk, "lib/arm64-v8a/libjsbradge_runtime.so", fs.readFileSync(runtimeArtifact));
+writeZipWithStoredEntry(apk, "lib/x86_64/libjsbradge_runtime.so", fs.readFileSync(runtimeArtifact));
 fs.writeFileSync(selectionManifest, JSON.stringify({
   schemaVersion: 1,
   generatedBy: "tools/native-runtime-variant/stage-native-runtime-variant.cjs",
   platform: "android",
   engine: "v8",
   configuration: "release",
-  arch: "arm64",
+  arch: "x86_64",
   selectionPolicy: "no-fallback",
   fallbackAllowed: false,
   fallbackApplied: false,
-  sourceArtifact: "addons/jsbradge_runtime/bin/android/release-v8/arm64/libjsbradge_runtime.so",
-  activeArtifact: "addons/jsbradge_runtime/bin/android/release/arm64/libjsbradge_runtime.so",
+  sourceArtifact: "addons/jsbradge_runtime/bin/android/release-v8/x86_64/libjsbradge_runtime.so",
+  activeArtifact: "addons/jsbradge_runtime/bin/android/release/x86_64/libjsbradge_runtime.so",
   gdextension: "addons/jsbradge_runtime/jsbradge_runtime.gdextension",
   sha256: sha256File(runtimeArtifact),
 }, null, 2));
@@ -54,7 +54,7 @@ fs.writeFileSync(v8TargetEvidenceReportPath, JSON.stringify({
       apkRuntimeEntry: {
         apkPath: apk,
         apkSha256: sha256File(apk),
-        path: "lib/arm64-v8a/libjsbradge_runtime.so",
+        path: "lib/x86_64/libjsbradge_runtime.so",
         sha256: sha256File(runtimeArtifact),
         artifactSha256: sha256File(runtimeArtifact),
         matchesRuntimeArtifact: true,
@@ -96,7 +96,8 @@ assert.equal(report.platforms.android.engine, "v8");
 assert.equal(report.platforms.android.stagingProjectReady, true);
 assert.equal(report.platforms.android.apk.exists, true);
 assert.equal(report.platforms.android.apk.sha256, sha256File(apk));
-assert.equal(report.platforms.android.apkRuntimeEntry.path, "lib/arm64-v8a/libjsbradge_runtime.so");
+assert.equal(report.platforms.android.selectionManifest.arch, "x86_64");
+assert.equal(report.platforms.android.apkRuntimeEntry.path, "lib/x86_64/libjsbradge_runtime.so");
 assert.equal(report.platforms.android.apkRuntimeEntry.exists, true);
 assert.equal(report.platforms.android.apkRuntimeEntry.sizeBytes, fs.statSync(runtimeArtifact).size);
 assert.equal(report.platforms.android.apkRuntimeEntry.sha256, sha256File(runtimeArtifact));

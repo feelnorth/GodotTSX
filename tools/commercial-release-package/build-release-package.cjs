@@ -13,14 +13,61 @@ const manifest = {
   packageName: "JsBradge",
   releaseType: "commercial-sdk",
   artifacts: {
+    jsSdk: {
+      entry: "dist/js-core/index.js",
+      types: "dist/js-core/index.d.ts",
+      sourceEntrypoints: [
+        "js-core/index.ts",
+        "js-core/runtime.ts",
+        "js-core/godot-typed-api.ts",
+        "js-core/behaviour-runtime.ts",
+        "js-core/platform.ts",
+        "js-core/generated/godot.typed.ids.ts",
+        "js-core/generated/godot.typed.generated.ts",
+      ],
+    },
     godotPlugin: "godot-js-bridge-demo/addons/jsbradge_runtime",
     nativeRuntime: "godot-js-bridge-demo/addons/jsbradge_runtime/bin",
     minigameAdapters: [
       "tools/package-wechat-minigame",
       "tools/package-douyin-minigame",
     ],
-    samples: [
-      "godot-js-bridge-demo",
+    minigameAdapterEntrypoints: [
+      "tools/package-wechat-minigame/package-wechat-minigame.cjs",
+      "tools/package-douyin-minigame/package-douyin-minigame.cjs",
+    ],
+    samples: [],
+    sampleProjects: [
+      {
+        name: "godot-js-bridge-demo",
+        includes: [
+          "godot-js-bridge-demo/project.godot",
+          "godot-js-bridge-demo/export_presets.cfg",
+          "godot-js-bridge-demo/scenes/basketball",
+          "godot-js-bridge-demo/assets/basketball",
+          "godot-js-bridge-demo/native-js/puerts-basketball/JSGameManager.js",
+          "godot-js-bridge-demo/native-js/puerts-basketball/JSBallBehaviour.js",
+          "godot-js-bridge-demo/native-js/puerts-basketball/entry.js",
+          "godot-js-bridge-demo/native-js/puerts-basketball/Base/base.js",
+        ],
+        excludes: [
+          "godot-js-bridge-demo/scripts/bridge/bridge_runtime.gd",
+          "godot-js-bridge-demo/scripts/bridge/web_papi_dispatcher.gd",
+          "godot-js-bridge-demo/native-js/puerts-basketball/Base/godot.js",
+        ],
+      },
+    ],
+  },
+  legacyExcluded: {
+    papi: [
+      "native/jsbradge_runtime/core/native_godot_papi_dispatcher.cpp",
+      "native/jsbradge_runtime/core/native_godot_papi_dispatcher.h",
+      "js-core/godot-papi-runtime.ts",
+      "js-core/godot-api.ts",
+      "js-core/generated/godot.generated.ts",
+      "tools/web-wasm-papi-performance",
+      "tests/native-godot-papi-dispatcher-regression.cjs",
+      "tests/web-wasm-cpp-dispatcher-regression.cjs",
     ],
   },
   docs: {

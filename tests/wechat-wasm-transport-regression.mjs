@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-import { createBridgeCommand } from "../dist/js-core/index.js";
+import { createBridgeCommand } from "../dist/js-core/bridge-protocol.js";
 import { createCommercialMiniGameRuntime } from "../wechat-host/game.js";
 import { WeChatGodotWasmBridgeTransport } from "../wechat-host/godot-wasm-transport.js";
 

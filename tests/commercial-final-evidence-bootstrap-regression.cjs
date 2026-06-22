@@ -116,7 +116,7 @@ assert.ok(
     item.root === sdkRoot &&
     item.source === "auto-discovered" &&
     item.searchRoot === searchRoot &&
-    item.marker === "v8-android-arm64"
+    item.marker === "v8-android-x64"
   ),
   "bootstrap must mark the discovered Cocos-style V8 SDK root as auto-discovered.",
 );
@@ -133,21 +133,21 @@ assert.ok(report.suggestedEnvironment.JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS.i
 assert.ok(report.suggestedEnvironment.JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS.includes(puertsBackendRoot));
 assert.equal(path.resolve(report.suggestedEnvironment.JSBRADGE_V8_BACKEND_ROOT), puertsBackendRoot);
 assert.equal(path.resolve(report.suggestedEnvironment.JSBRADGE_V8_INCLUDE_DIR), path.join(puertsBackendRoot, "Inc"));
-assert.equal(path.resolve(report.suggestedEnvironment.JSBRADGE_V8_ANDROID_LIB_DIR), path.join(puertsBackendRoot, "Lib", "Android", "arm64-v8a"));
+assert.equal(path.resolve(report.suggestedEnvironment.JSBRADGE_V8_ANDROID_LIB_DIR), path.join(puertsBackendRoot, "Lib", "Android", "x64"));
 assert.equal(path.resolve(report.suggestedEnvironment.JSBRADGE_V8_WINDOWS_LIB_DIR), path.join(puertsBackendRoot, "Lib", "Win64"));
 assert.equal(report.suggestedEnvironment.JSBRADGE_V8_LIBS, "wee8");
 assert.match(report.suggestedEnvironment.JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR, /native-v8-target-evidence[\\/]input/);
 assert.match(report.suggestedEnvironment.JSBRADGE_NATIVE_JSC_TARGET_EVIDENCE_DIR, /native-jsc-target-evidence[\\/]input/);
 assert.match(report.suggestedEnvironment.JSBRADGE_NATIVE_TARGET_EVIDENCE_DIR, /native-target-platform-evidence[\\/]input/);
-assert.match(report.suggestedEnvironment.DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE, /manual[\\/]douyin-renderer-runtime-evidence\.json/);
+assert.match(report.suggestedEnvironment.MINIGAME_TYPED_ABI_PERFORMANCE_REPORT, /minigame-typed-abi-performance[\\/]minigame-typed-abi-performance-report\.json/);
 assert.equal(report.dependencyScan.finalCommercialDependencyClosed, true);
-assert.equal(report.dependencyScan.engines.v8.requiredTargets.androidArm64.dependencyStatus, "present");
+assert.equal(report.dependencyScan.engines.v8.requiredTargets.androidX64.dependencyStatus, "present");
 assert.equal(report.dependencyScan.engines.v8.requiredTargets.windowsX64.dependencyStatus, "present");
 assert.equal(report.dependencyScan.engines.v8.backendPackages[0].provider, "puerts-backend-v8");
 assert.equal(report.dependencyScan.engines.javascriptcore.commercialDependencyReady, true);
-assert.equal(typeof report.webWasmPapiRuntimeEvidence.runtimeObservationClosed, "boolean");
-assert.ok(Array.isArray(report.webWasmPapiRuntimeEvidence.missingRuntimeObservationPlatforms));
-assert.match(report.webWasmPapiRuntimeEvidence.dispatcherBackend || "", /^$|web-wasm-cpp$/);
+assert.equal(typeof report.minigameTypedAbiRuntimeEvidence.runtimeObservationClosed, "boolean");
+assert.ok(Array.isArray(report.minigameTypedAbiRuntimeEvidence.missingRuntimeObservationPlatforms));
+assert.match(report.minigameTypedAbiRuntimeEvidence.dispatcherBackend || "", /^$|web-wasm-typed-abi$/);
 assert.equal(typeof report.targetEvidence.v8.adbDeviceState.adbAvailable, "boolean");
 assert.match(report.targetEvidence.v8.adbDeviceState.status, /^(authorized|unauthorized|offline|other-state|no-devices|adb-unavailable)$/);
 assert.ok(Array.isArray(report.targetEvidence.v8.adbDeviceState.authorizedDevices));
@@ -156,14 +156,13 @@ assert.ok(
   ["android-device-state", "android-v8-device-abi", "android-v8-device-abi-live"].includes(report.targetEvidence.v8.androidDeviceDiagnostics.diagnosticKind),
   "bootstrap must identify the Android V8 diagnostic kind.",
 );
-if (report.targetEvidence.v8.androidDeviceDiagnostics.reason === "android_v8_target_requires_arm64_runtime_abi") {
-  assert.equal(report.targetEvidence.v8.androidDeviceDiagnostics.requiredPrimaryAbi, "arm64-v8a");
-  assert.equal(report.targetEvidence.v8.androidDeviceDiagnostics.deviceAbi.primaryAbi, "x86_64");
+if (report.targetEvidence.v8.androidDeviceDiagnostics.reason === "android_v8_target_requires_x86_64_runtime_abi") {
+  assert.equal(report.targetEvidence.v8.androidDeviceDiagnostics.requiredPrimaryAbi, "x86_64");
   assert.equal(report.targetEvidence.v8.androidDeviceDiagnostics.deviceAbi.nativeBridge, "libnb.so");
   assert.match(
     report.targetEvidence.v8.adbDeviceState.recommendation,
-    /当前授权目标环境缺少 Android V8 所需的 arm64-v8a runtime ABI/,
-    "bootstrap JSON must not recommend collection from an authorized target that lacks arm64-v8a runtime ABI.",
+    /当前授权目标环境缺少 Android V8 所需的 x86_64 runtime ABI/,
+    "bootstrap JSON must not recommend collection from an authorized target that lacks x86_64 runtime ABI.",
   );
   assert.doesNotMatch(
     report.targetEvidence.v8.adbDeviceState.recommendation,
@@ -200,16 +199,27 @@ assert.equal(report.generatedFiles.nextActionsMarkdown, path.relative(root, path
 assert.equal(report.generatedFiles.nextActionsPowerShell, path.relative(root, path.join(reportDir, "final-evidence-next-actions.ps1")).replace(/\\/g, "/"));
 assert.equal(nextActions.schemaVersion, 1);
 assert.equal(nextActions.generatedBy, "tools/commercial-final-acceptance-report/bootstrap-final-evidence-env.cjs");
-assert.equal(nextActions.canNotifyFinalAcceptance, true);
-assert.ok(
-  nextActions.claimBoundary.includes("当前范围最终商业级证据已闭合"),
-  "next actions must state the current final-scope closure boundary explicitly.",
-);
+const currentScopeClosed =
+  report.dependencyScan.finalCommercialDependencyClosed === true &&
+  report.minigameTypedAbiRuntimeEvidence.runtimeObservationClosed === true &&
+  report.targetEvidence.v8.evidenceReport.finalClosed === true;
+assert.equal(nextActions.canNotifyFinalAcceptance, currentScopeClosed);
+if (currentScopeClosed) {
+  assert.ok(
+    nextActions.claimBoundary.includes("当前范围最终商业级证据已闭合"),
+    "next actions must state the current final-scope closure boundary explicitly.",
+  );
+} else {
+  assert.ok(
+    nextActions.claimBoundary.includes("阻断项闭合前不能通知最终验收"),
+    "next actions must not claim final acceptance while target evidence is still missing.",
+  );
+}
 assert.deepEqual(
   nextActions.groups.map(group => group.id),
   [
     "native-runtime-backend-dependencies",
-    "web-wasm-papi-runtime-evidence",
+    "minigame-typed-abi-performance-report",
     "native-v8-target-evidence",
     "android-v8-target-evidence-runner",
     "apple-target-evidence-runner",
@@ -218,43 +228,22 @@ assert.deepEqual(
     "final-commercial-closure",
   ],
 );
-const webWasmRuntimeNextAction = nextActions.groups.find(group => group.id === "web-wasm-papi-runtime-evidence");
-assert.ok(["closed", "external-evidence-required"].includes(webWasmRuntimeNextAction.status));
-if (webWasmRuntimeNextAction.status === "closed") {
-  assert.deepEqual(webWasmRuntimeNextAction.missingEvidence, []);
-  assert.ok(webWasmRuntimeNextAction.steps.some(step => step.kind === "closed"));
+const minigameTypedAbiNextAction = nextActions.groups.find(group => group.id === "minigame-typed-abi-performance-report");
+assert.ok(["closed", "external-evidence-required"].includes(minigameTypedAbiNextAction.status));
+if (minigameTypedAbiNextAction.status === "closed") {
+  assert.deepEqual(minigameTypedAbiNextAction.missingEvidence, []);
+  assert.ok(minigameTypedAbiNextAction.steps.some(step => step.kind === "closed"));
 } else {
-  assert.ok(webWasmRuntimeNextAction.missingEvidence.some(item => /douyin|抖音/.test(item)));
+  assert.ok(minigameTypedAbiNextAction.missingEvidence.some(item => /typed ABI|typed-abi|微信|抖音/.test(item)));
 }
-assert.ok(webWasmRuntimeNextAction.requiredSignals.includes("runtime-observed papi-smoke-passed"));
-assert.ok(webWasmRuntimeNextAction.requiredSignals.includes("dispatcherBackend=web-wasm-cpp"));
-assert.ok(webWasmRuntimeNextAction.requiredSignals.includes("papi.node.get"));
-assert.ok(webWasmRuntimeNextAction.requiredSignals.includes("BasketballController"));
-assert.ok(webWasmRuntimeNextAction.requiredSignals.includes("elapsedMs>=0"));
-if (webWasmRuntimeNextAction.status !== "closed") {
-  assert.ok(webWasmRuntimeNextAction.steps.some(step =>
-    step.kind === "set-env" &&
-    step.name === "DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE" &&
-    /douyin-renderer-runtime-evidence\.json/.test(step.value)
-  ));
-  assert.ok(webWasmRuntimeNextAction.steps.some(step =>
-    step.kind === "manual-evidence" &&
-    /douyin-console\.txt/.test(step.description) &&
-    /papi-smoke-passed/.test(step.description)
-  ));
-  assert.ok(webWasmRuntimeNextAction.steps.some(step =>
-    step.kind === "run-command" &&
-    /import:douyin-renderer-runtime-evidence/.test(step.command) &&
-    /--check-final/.test(step.command)
-  ));
-}
-assert.ok(webWasmRuntimeNextAction.steps.some(step =>
+assert.ok(minigameTypedAbiNextAction.requiredSignals.includes("runtime-observed typed-abi-smoke-passed"));
+assert.ok(minigameTypedAbiNextAction.requiredSignals.includes("dispatcherBackend=web-wasm-typed-abi"));
+assert.ok(minigameTypedAbiNextAction.requiredSignals.includes("wechat-jsvm"));
+assert.ok(minigameTypedAbiNextAction.requiredSignals.includes("douyin-jsvm"));
+assert.ok(minigameTypedAbiNextAction.requiredSignals.includes("typed.avgDispatchMs < baselinePapi.avgDispatchMs"));
+assert.ok(minigameTypedAbiNextAction.steps.some(step =>
   step.kind === "run-command" &&
-  step.command === "npm run test:douyin-renderer-runtime-evidence-final"
-));
-assert.ok(webWasmRuntimeNextAction.steps.some(step =>
-  step.kind === "run-command" &&
-  step.command === "npm run test:web-wasm-papi-performance-report"
+  step.command === "npm run test:minigame-typed-abi-performance-report"
 ));
 const v8NextAction = nextActions.groups.find(group => group.id === "native-v8-target-evidence");
 assert.ok(["closed", "external-evidence-required"].includes(v8NextAction.status));
@@ -266,14 +255,16 @@ if (v8NextAction.status === "closed") {
   assert.ok(v8NextAction.steps.some(step => step.kind === "closed"));
 } else {
   assert.notEqual(v8NextAction.androidDeviceDiagnostics, null);
-  assert.ok(v8NextAction.steps.some(step => step.kind === "manual-evidence" && /arm64-v8a/.test(step.description)));
+assert.ok(v8NextAction.steps.some(step => step.kind === "manual-evidence" && /targetArchitecture=x86_64/.test(step.description)));
   assert.ok(v8NextAction.steps.some(step => step.kind === "run-command" && step.command === "npm run collect:native-v8-android-device-evidence"));
 }
 const androidV8TargetRunnerNextAction = nextActions.groups.find(group => group.id === "android-v8-target-evidence-runner");
 assert.ok(["closed", "external-evidence-required"].includes(androidV8TargetRunnerNextAction.status));
 assert.ok(androidV8TargetRunnerNextAction.requiredSignals.includes("JSBRADGE_ANDROID_V8_SERIAL"));
-assert.ok(androidV8TargetRunnerNextAction.requiredSignals.includes("ro.product.cpu.abi=arm64-v8a"));
-assert.ok(androidV8TargetRunnerNextAction.requiredSignals.includes("or ro.product.cpu.abilist contains arm64-v8a"));
+assert.ok(androidV8TargetRunnerNextAction.requiredSignals.includes("ro.product.cpu.abi=x86_64"));
+assert.ok(androidV8TargetRunnerNextAction.requiredSignals.includes("typedBindingSmoke.dispatcherContract=native-typed-binding"));
+assert.ok(androidV8TargetRunnerNextAction.requiredSignals.includes("typedBindingSmoke.objectStore=ok"));
+assert.ok(androidV8TargetRunnerNextAction.requiredSignals.includes("typedBindingSmoke.result=ok"));
 if (androidV8TargetRunnerNextAction.status === "closed") {
   assert.deepEqual(androidV8TargetRunnerNextAction.missingEvidence, []);
   assert.equal(androidV8TargetRunnerNextAction.androidDeviceDiagnostics, null);
@@ -315,9 +306,10 @@ if (androidV8TargetRunnerNextAction.status === "closed") {
     androidV8TargetRunnerNextAction.steps.some(step =>
       step.kind === "manual-evidence" &&
       /PreflightOnly/.test(step.description) &&
-      /native bridge/.test(step.description)
+      /native bridge/.test(step.description) &&
+      /不能替代 x86_64 runtime 证据/.test(step.description)
     ),
-    "next actions must expose Android V8 target runner preflight and native bridge boundary.",
+    "next actions must expose Android V8 target runner preflight and reject native bridge as closing evidence.",
   );
   assert.ok(
     androidV8TargetRunnerNextAction.steps.some(step =>
@@ -398,9 +390,9 @@ assert.ok(!dependencyNextAction.steps.some(step => step.kind === "manual-evidenc
 assert.ok(!dependencyNextAction.steps.some(step => /V8 Windows x64 SDK/.test(step.description)));
 assert.ok(!dependencyNextAction.steps.some(step => step.kind === "manual-evidence" && /JavaScriptCore SDK/.test(step.description)));
 const jscNextAction = nextActions.groups.find(group => group.id === "native-jsc-target-evidence");
-assert.ok(jscNextAction.requiredSignals.includes("PAPI dispatch smoke"));
-assert.ok(jscNextAction.requiredSignals.includes("papi.node.get"));
-assert.ok(jscNextAction.requiredSignals.includes("papiDispatchSmoke.dispatcherBackend=native-cpp"));
+assert.ok(jscNextAction.requiredSignals.includes("typed binding smoke"));
+assert.ok(jscNextAction.requiredSignals.includes("native-typed-binding"));
+assert.ok(jscNextAction.requiredSignals.includes("typedBindingSmoke.dispatcherBackend=native-typed-binding"));
 assert.ok(
   jscNextAction.steps.some(step =>
     step.kind === "set-env" &&
@@ -421,9 +413,9 @@ assert.ok(jscNextAction.targetDiagnostics.some(item =>
   item.nextCommand === "npm run collect:native-jsc-macos-target-evidence"
 ));
 const nativeTargetNextAction = nextActions.groups.find(group => group.id === "native-target-platform-evidence");
-assert.ok(nativeTargetNextAction.requiredSignals.includes("PAPI dispatch smoke"));
-assert.ok(nativeTargetNextAction.requiredSignals.includes("papi.node.get"));
-assert.ok(nativeTargetNextAction.requiredSignals.includes("papiDispatchSmoke.dispatcherBackend=native-cpp"));
+assert.ok(nativeTargetNextAction.requiredSignals.includes("typed binding smoke"));
+assert.ok(nativeTargetNextAction.requiredSignals.includes("native-typed-binding"));
+assert.ok(nativeTargetNextAction.requiredSignals.includes("typedBindingSmoke.dispatcherBackend=native-typed-binding"));
 assert.ok(
   nativeTargetNextAction.steps.some(step =>
     step.kind === "set-env" &&
@@ -454,21 +446,15 @@ assert.match(nextActionsMarkdown, /ios-jsc-target-diagnostics\.json/);
 assert.match(nextActionsMarkdown, /macos-jsc-target-diagnostics\.json/);
 assert.match(nextActionsMarkdown, /ios-target-diagnostics\.json/);
 assert.match(nextActionsMarkdown, /macos-target-diagnostics\.json/);
-assert.match(nextActionsMarkdown, /PAPI dispatch smoke/);
-assert.match(nextActionsMarkdown, /papi\.node\.get/);
-assert.match(nextActionsMarkdown, /web-wasm-papi-runtime-evidence/);
-assert.match(nextActionsMarkdown, /papi-smoke-passed/);
-if (webWasmRuntimeNextAction.status === "closed") {
-  assert.doesNotMatch(nextActionsMarkdown, /DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE/);
-  assert.doesNotMatch(nextActionsMarkdown, /douyin-console\.txt/);
-} else {
-  assert.match(nextActionsMarkdown, /DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE/);
-  assert.match(nextActionsMarkdown, /douyin-console\.txt/);
-}
+assert.match(nextActionsMarkdown, /typed binding smoke/);
+assert.match(nextActionsMarkdown, /native-typed-binding/);
+assert.match(nextActionsMarkdown, /minigame-typed-abi-performance-report/);
+assert.match(nextActionsMarkdown, /typed-abi-smoke-passed/);
+assert.doesNotMatch(nextActionsMarkdown, /DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE|douyin-console\.txt|web-wasm-papi-runtime-evidence|papi-smoke-passed|PAPI dispatch smoke|papi\.node\.get/);
 assert.match(nextActionsMarkdown, /Android V8 目标证据执行器/);
 assert.match(nextActionsMarkdown, /JSBRADGE_ANDROID_V8_SERIAL/);
-assert.match(nextActionsMarkdown, /ro\.product\.cpu\.abi=arm64-v8a/);
-assert.match(nextActionsMarkdown, /ro\.product\.cpu\.abilist/);
+assert.match(nextActionsMarkdown, /ro\.product\.cpu\.abi=x86_64/);
+assert.match(nextActionsMarkdown, /typedBindingSmoke\.dispatcherContract=native-typed-binding/);
 if (androidV8TargetRunnerNextAction.status === "closed") {
   assert.match(nextActionsMarkdown, /Android V8 目标证据已由 native-v8-target-evidence-report\.json 闭合/);
   assert.doesNotMatch(nextActionsMarkdown, /npm run generate:commercial-final-android-v8-target-runner/);
@@ -480,15 +466,14 @@ if (androidV8TargetRunnerNextAction.status === "closed") {
   assert.match(nextActionsMarkdown, /android-v8-target-evidence-transfer/);
   assert.match(nextActionsMarkdown, /\.generated-checks\/native-v8-target-evidence\/input/);
 }
-if (report.targetEvidence.v8.androidDeviceDiagnostics.reason === "android_v8_target_requires_arm64_runtime_abi") {
-  assert.match(nextActionsMarkdown, /primaryAbi=x86_64/);
+if (report.targetEvidence.v8.androidDeviceDiagnostics.reason === "android_v8_target_requires_x86_64_runtime_abi") {
   assert.match(nextActionsMarkdown, /nativeBridge=libnb\.so/);
   assert.ok(
     v8NextAction.steps.some(step =>
       step.kind === "manual-evidence" &&
-      /当前授权目标环境缺少 Android V8 所需的 arm64-v8a runtime ABI/.test(step.description)
+      /当前授权目标环境缺少 Android V8 所需的 x86_64 runtime ABI/.test(step.description)
     ),
-    "V8 next actions must explicitly reject the current authorized target that lacks arm64-v8a runtime ABI.",
+    "V8 next actions must explicitly reject the current authorized target that lacks x86_64 runtime ABI.",
   );
   assert.doesNotMatch(
     nextActionsMarkdown,
@@ -496,7 +481,7 @@ if (report.targetEvidence.v8.androidDeviceDiagnostics.reason === "android_v8_tar
     "V8 next actions must not imply an authorized target without arm64-v8a runtime ABI can collect closing evidence.",
   );
   assert.match(nextActionsMarkdown, /Android V8 采集状态/);
-  assert.match(nextActionsMarkdown, /当前授权目标环境缺少 arm64-v8a runtime ABI/);
+  assert.match(nextActionsMarkdown, /当前授权目标环境缺少 x86_64 runtime ABI/);
 }
 assert.match(nextActionsMarkdown, /Apple 目标证据执行器/);
 assert.match(nextActionsMarkdown, /apple-target-evidence-runner\.env\.example/);
@@ -523,18 +508,9 @@ assert.match(nextActionsPowerShell, /if \(\$RunChecks\)/);
 assert.match(nextActionsPowerShell, /\[command\]/);
 assert.match(nextActionsPowerShell, /\[manual\]/);
 assert.match(nextActionsPowerShell, /\$env:JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS/);
-assert.match(nextActionsPowerShell, /\$env:DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE/);
-if (webWasmRuntimeNextAction.status === "closed") {
-  assert.doesNotMatch(nextActionsPowerShell, /douyin-console\.txt/);
-  assert.doesNotMatch(nextActionsPowerShell, /import:douyin-renderer-runtime-evidence/);
-} else {
-  assert.match(nextActionsPowerShell, /douyin-console\.txt/);
-  assert.match(nextActionsPowerShell, /import:douyin-renderer-runtime-evidence/);
-}
-assert.match(nextActionsPowerShell, /test:douyin-renderer-runtime-evidence-final/);
-if (webWasmRuntimeNextAction.status !== "closed") {
-  assert.match(nextActionsPowerShell, /papi-smoke-passed/);
-}
+assert.match(nextActionsPowerShell, /\$env:MINIGAME_TYPED_ABI_PERFORMANCE_REPORT/);
+assert.match(nextActionsPowerShell, /test:minigame-typed-abi-performance-report/);
+assert.doesNotMatch(nextActionsPowerShell, /DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE|douyin-console\.txt|import:douyin-renderer-runtime-evidence|test:douyin-renderer-runtime-evidence-final|papi-smoke-passed/);
 assert.match(nextActionsPowerShell, /ios-jsc-target-diagnostics\.json/);
 assert.match(nextActionsPowerShell, /macos-jsc-target-diagnostics\.json/);
 assert.match(nextActionsPowerShell, /ios-target-diagnostics\.json/);
@@ -549,8 +525,9 @@ if (androidV8TargetRunnerNextAction.status === "closed") {
   assert.doesNotMatch(nextActionsPowerShell, /android-v8-target-evidence-transfer/);
 } else {
   assert.match(nextActionsPowerShell, /JSBRADGE_ANDROID_V8_SERIAL/);
-  assert.match(nextActionsPowerShell, /ro\.product\.cpu\.abi=arm64-v8a/);
-  assert.match(nextActionsPowerShell, /ro\.dalvik\.vm\.native\.bridge/);
+  assert.match(nextActionsPowerShell, /ro\.product\.cpu\.abi=x86_64/);
+  assert.match(nextActionsPowerShell, /native bridge .*x86_64 runtime 证据/);
+  assert.match(nextActionsPowerShell, /typedBindingSmoke\.dispatcherContract=native-typed-binding/);
   assert.match(nextActionsPowerShell, /npm run generate:commercial-final-android-v8-target-runner/);
   assert.match(nextActionsPowerShell, /npm run test:commercial-final-android-v8-target-runner/);
   assert.match(nextActionsPowerShell, /npm run generate:commercial-final-android-v8-evidence-transfer/);
@@ -559,11 +536,10 @@ if (androidV8TargetRunnerNextAction.status === "closed") {
   assert.match(nextActionsPowerShell, /\.generated-checks\/native-v8-target-evidence\/input/);
   assert.match(nextActionsPowerShell, /android-v8-target-evidence-runner\.ps1/);
 }
-if (report.targetEvidence.v8.androidDeviceDiagnostics.reason === "android_v8_target_requires_arm64_runtime_abi") {
-  assert.match(nextActionsPowerShell, /primaryAbi=x86_64/);
+if (report.targetEvidence.v8.androidDeviceDiagnostics.reason === "android_v8_target_requires_x86_64_runtime_abi") {
   assert.match(nextActionsPowerShell, /nativeBridge=libnb\.so/);
   assert.match(nextActionsPowerShell, /Android V8 collectability/);
-  assert.match(nextActionsPowerShell, /authorized target is missing arm64-v8a runtime ABI/);
+  assert.match(nextActionsPowerShell, /authorized target is missing x86_64 runtime ABI/);
 }
 assert.match(nextActionsPowerShell, /apple-target-evidence-runner\.sh/);
 assert.match(nextActionsPowerShell, /apple-target-evidence-runner\.env\.example/);
@@ -575,7 +551,7 @@ assert.match(nextActionsPowerShell, /\.generated-checks\/native-target-platform-
 assert.match(nextActionsPowerShell, /--preflight-only/);
 assert.match(nextActionsPowerShell, /只检查命令、工作区和环境变量，不要求构建产物已存在/);
 assert.match(nextActionsPowerShell, /不能依赖默认 `macos-inspect` 路径冒充目标启动证据/);
-assert.match(nextActionsPowerShell, /no_authorized_android_device|arm64-v8a/);
+assert.match(nextActionsPowerShell, /no_authorized_android_device|x86_64/);
 assert.match(nextActionsPowerShell, /npm run doctor:commercial-final-evidence/);
 assert.match(nextActionsPowerShell, /npm run preflight:commercial-final-evidence-package/);
 const nextActionsPowerShellRun = childProcess.spawnSync("powershell", [
@@ -601,29 +577,31 @@ assert.deepEqual(
   report.evidenceIntakeScaffold.groups.map(group => group.id),
   [
     "native-runtime-backend-dependencies",
-    "web-wasm-papi-runtime-evidence",
+    "minigame-typed-abi-performance-report",
     "native-v8-target-evidence",
     "native-jsc-target-evidence",
     "native-target-platform-evidence",
   ],
 );
-const webWasmScaffold = report.evidenceIntakeScaffold.groups.find(group => group.id === "web-wasm-papi-runtime-evidence");
-assert.equal(webWasmScaffold.inputEnv, "DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE");
-assert.deepEqual(webWasmScaffold.expectedEvidenceFiles, [
-  "douyin-console.txt",
-  "douyin-console-screenshot.json",
-  "douyin-renderer-runtime-evidence.json",
+const minigameTypedAbiScaffold = report.evidenceIntakeScaffold.groups.find(group => group.id === "minigame-typed-abi-performance-report");
+assert.equal(minigameTypedAbiScaffold.inputEnv, "MINIGAME_TYPED_ABI_PERFORMANCE_REPORT");
+assert.deepEqual(minigameTypedAbiScaffold.expectedEvidenceFiles, [
+  "minigame-typed-abi-performance-report.json",
+  "minigame-typed-abi-performance-report.md",
 ]);
-assert.ok(webWasmScaffold.requiredSignals.includes("runtime-observed papi-smoke-passed"));
-assert.ok(webWasmScaffold.requiredSignals.includes("dispatcherBackend=web-wasm-cpp"));
-assert.ok(webWasmScaffold.requiredSignals.includes("papi.node.get"));
-assert.ok(webWasmScaffold.requiredSignals.includes("BasketballController"));
-assert.ok(webWasmScaffold.requiredSignals.includes("elapsedMs>=0"));
+assert.ok(minigameTypedAbiScaffold.requiredSignals.includes("runtime-observed typed-abi-smoke-passed"));
+assert.ok(minigameTypedAbiScaffold.requiredSignals.includes("dispatcherBackend=web-wasm-typed-abi"));
+assert.ok(minigameTypedAbiScaffold.requiredSignals.includes("wechat-jsvm"));
+assert.ok(minigameTypedAbiScaffold.requiredSignals.includes("douyin-jsvm"));
+assert.ok(minigameTypedAbiScaffold.requiredSignals.includes("typed.avgDispatchMs < baselinePapi.avgDispatchMs"));
 const v8Scaffold = report.evidenceIntakeScaffold.groups.find(group => group.id === "native-v8-target-evidence");
 assert.equal(v8Scaffold.inputEnv, "JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_DIR");
 assert.deepEqual(v8Scaffold.expectedEvidenceFiles, ["windows.json", "android.json"]);
 assert.ok(v8Scaffold.requiredSignals.includes("runtimeBackend=v8"));
 assert.ok(v8Scaffold.requiredSignals.includes("BasketballController.onPointerPressed"));
+assert.ok(v8Scaffold.requiredSignals.includes("typedBindingSmoke.dispatcherContract=native-typed-binding"));
+assert.ok(v8Scaffold.requiredSignals.includes("typedBindingSmoke.objectStore=ok"));
+assert.ok(v8Scaffold.requiredSignals.includes("typedBindingSmoke.result=ok"));
 assert.ok(v8Scaffold.requiredSignals.includes("sourceAudit.collectedBy"));
 assert.ok(v8Scaffold.requiredSignals.includes("sourceAudit.collectorCommand"));
 assert.ok(
@@ -649,9 +627,9 @@ for (const id of [
   "native-target-platform-evidence",
 ]) {
   const scaffold = report.evidenceIntakeScaffold.groups.find(group => group.id === id);
-  assert.ok(scaffold.requiredSignals.includes("PAPI dispatch smoke"), `${id} must require PAPI dispatch smoke.`);
-  assert.ok(scaffold.requiredSignals.includes("papi.node.get"), `${id} must require native PAPI node lookup smoke.`);
-  assert.ok(scaffold.requiredSignals.includes("papiDispatchSmoke.dispatcherBackend=native-cpp"), `${id} must require native-cpp PAPI smoke evidence.`);
+  assert.ok(scaffold.requiredSignals.includes("typed binding smoke"), `${id} must require typed binding smoke.`);
+  assert.ok(scaffold.requiredSignals.includes("native-typed-binding"), `${id} must require native typed binding evidence.`);
+  assert.ok(scaffold.requiredSignals.includes("typedBindingSmoke.dispatcherBackend=native-typed-binding"), `${id} must require native typed binding dispatcher evidence.`);
 }
 const v8InputDir = path.join(intakeRoot, "native-v8-target-evidence", "input");
 const v8ReadmePath = path.join(v8InputDir, "README.md");
@@ -706,8 +684,10 @@ assert.doesNotMatch(markdown, /V8 Android target evidence/);
 assert.match(markdown, /JavaScriptCore target evidence/);
 assert.match(markdown, /iOS\/macOS native target evidence/);
 assert.match(markdown, /JavaScriptCore/);
-assert.match(markdown, /PAPI dispatch smoke/);
-assert.match(markdown, /papi\.node\.get/);
+assert.match(markdown, /typed binding smoke/);
+assert.match(markdown, /native-typed-binding/);
+assert.match(markdown, /minigame-typed-abi-performance-report/);
+assert.doesNotMatch(markdown, /web-wasm-papi-runtime-evidence|papi-smoke-passed|PAPI dispatch smoke|papi\.node\.get|dispatcherBackend=web-wasm-cpp/);
 assert.match(doc, /最终商业证据准备/);
 assert.match(doc, /doctor:commercial-final-evidence/);
 assert.match(doc, /final-evidence-env\.ps1/);
@@ -754,7 +734,7 @@ assert.ok(
     item.root === crowdedSdkRoot &&
     item.source === "auto-discovered" &&
     item.searchRoot === crowdedSearchRoot &&
-    item.marker === "v8-android-arm64"
+    item.marker === "v8-android-x64"
   ),
   "bootstrap must prioritize common Cocos SDK layouts before generic traversal exhausts the directory budget.",
 );
@@ -857,7 +837,7 @@ const staleAndroidDiagnostics = staleAndroidReport.targetEvidence.v8.androidDevi
 assert.equal(staleAndroidDiagnostics.diagnosticKind, "android-v8-device-abi-live");
 assert.equal(staleAndroidDiagnostics.reason, "android_v8_target_device_ready");
 assert.equal(staleAndroidDiagnostics.serial, "fixture-x86");
-assert.equal(staleAndroidDiagnostics.requiredPrimaryAbi, "arm64-v8a");
+assert.equal(staleAndroidDiagnostics.requiredPrimaryAbi, "x86_64");
 assert.equal(staleAndroidDiagnostics.deviceAbi.primaryAbi, "x86_64");
 assert.match(staleAndroidDiagnostics.deviceAbi.abiList, /arm64-v8a/);
 assert.equal(staleAndroidDiagnostics.deviceAbi.nativeBridge, "libnb.so");
@@ -866,7 +846,7 @@ assert.ok(
     /当前授权设备不合格/.test(item) ||
     /primaryAbi=x86_64/.test(item) && /nativeBridge=libnb\.so/.test(item)
   ),
-  "bootstrap must not reject an x86_64/nativeBridge emulator when abiList contains arm64-v8a.",
+  "bootstrap must accept a primaryAbi=x86_64 target while keeping nativeBridge as diagnostic-only information.",
 );
 const staleAndroidV8NextAction = staleAndroidNextActions.groups.find(group => group.id === "native-v8-target-evidence");
 if (staleAndroidV8NextAction.status === "closed") {
@@ -883,15 +863,15 @@ if (staleAndroidV8NextAction.status === "closed") {
 }
 assert.doesNotMatch(
   staleAndroidNextActionsMarkdown,
-  /当前授权目标环境缺少 Android V8 所需的 arm64-v8a runtime ABI/,
-  "bootstrap must not let a stale no-device diagnostic hide a live x86_64/nativeBridge emulator that has arm64-v8a in abiList.",
+  /当前授权目标环境缺少 Android V8 所需的 x86_64 runtime ABI/,
+  "bootstrap must not let a stale no-device diagnostic hide a live primaryAbi=x86_64 target.",
 );
 
 console.log("最终商业证据初始化回归门禁通过。");
 
 function createPartialV8Sdk(base) {
-  const androidInclude = path.join(base, "android", "arm64-v8a", "include", "v8");
-  const androidLib = path.join(base, "android", "arm64-v8a", "v8");
+  const androidInclude = path.join(base, "android", "x64", "include", "v8");
+  const androidLib = path.join(base, "android", "x64", "v8");
   const win32Include = path.join(base, "win32", "include", "v8");
   const win32Lib = path.join(base, "win32", "libs");
   fs.mkdirSync(path.join(androidInclude, "libplatform"), { recursive: true });
@@ -902,19 +882,19 @@ function createPartialV8Sdk(base) {
   fs.writeFileSync(path.join(androidInclude, "libplatform", "libplatform.h"), "/* fixture */\n", "utf8");
   fs.writeFileSync(path.join(win32Include, "v8.h"), "/* fixture */\n", "utf8");
   fs.writeFileSync(path.join(win32Include, "libplatform", "libplatform.h"), "/* fixture */\n", "utf8");
-  writeArElfFixture(path.join(androidLib, "libv8_monolith.a"), 0xb7);
+  writeArElfFixture(path.join(androidLib, "libv8_monolith.a"), 0x3e);
   writeCoffArchiveFixture(path.join(win32Lib, "v8.dll.lib"), 0x14c);
 }
 
 function createPuertsBackendV8Fixture(backendRoot, reportPath) {
   fs.mkdirSync(path.join(backendRoot, "Inc", "libplatform"), { recursive: true });
   fs.mkdirSync(path.join(backendRoot, "Lib", "Win64"), { recursive: true });
-  fs.mkdirSync(path.join(backendRoot, "Lib", "Android", "arm64-v8a"), { recursive: true });
+  fs.mkdirSync(path.join(backendRoot, "Lib", "Android", "x64"), { recursive: true });
   fs.writeFileSync(path.join(backendRoot, "Inc", "v8.h"), "/* fixture */\n", "utf8");
   fs.writeFileSync(path.join(backendRoot, "Inc", "v8-inspector.h"), "/* fixture */\n", "utf8");
   fs.writeFileSync(path.join(backendRoot, "Inc", "libplatform", "libplatform.h"), "/* fixture */\n", "utf8");
   writeCoffArchiveFixture(path.join(backendRoot, "Lib", "Win64", "wee8.lib"), 0x8664);
-  writeArElfFixture(path.join(backendRoot, "Lib", "Android", "arm64-v8a", "libwee8.a"), 0xb7);
+  writeArElfFixture(path.join(backendRoot, "Lib", "Android", "x64", "libwee8.a"), 0x3e);
   fs.mkdirSync(path.dirname(reportPath), { recursive: true });
   fs.writeFileSync(reportPath, `${JSON.stringify({
     schemaVersion: 1,
@@ -930,15 +910,17 @@ function createPuertsBackendV8Fixture(backendRoot, reportPath) {
 }
 
 function createFakeAdbCommand(tmpRoot, source) {
-  const scriptPath = path.join(tmpRoot, "fake-adb.cjs");
+  const commandRoot = fs.mkdtempSync(path.join(root, ".generated-checks", "test-fake-adb-"));
+  const scriptPath = path.join(commandRoot, "fake-adb.cjs");
   fs.writeFileSync(scriptPath, source, "utf8");
+  const launchScriptPath = fs.realpathSync.native(scriptPath);
   if (process.platform === "win32") {
-    const commandPath = path.join(tmpRoot, "fake-adb.cmd");
-    fs.writeFileSync(commandPath, `@echo off\r\n"${process.execPath}" "${scriptPath}" %*\r\n`, "utf8");
+    const commandPath = path.join(commandRoot, "fake-adb.cmd");
+    fs.writeFileSync(commandPath, `@echo off\r\n"${process.execPath}" "${launchScriptPath}" %*\r\n`, "utf8");
     return commandPath;
   }
-  const commandPath = path.join(tmpRoot, "fake-adb.sh");
-  fs.writeFileSync(commandPath, `#!/usr/bin/env sh\nexec "${process.execPath}" "${scriptPath}" "$@"\n`, "utf8");
+  const commandPath = path.join(commandRoot, "fake-adb.sh");
+  fs.writeFileSync(commandPath, `#!/usr/bin/env sh\nexec "${process.execPath}" "${launchScriptPath}" "$@"\n`, "utf8");
   fs.chmodSync(commandPath, 0o755);
   return commandPath;
 }

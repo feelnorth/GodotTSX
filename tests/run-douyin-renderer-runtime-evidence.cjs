@@ -40,7 +40,7 @@ function main() {
       packageDir,
       outputPath,
       requiredEnv: "DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE",
-      requiredFinalLog: "papi-smoke-passed",
+      requiredFinalLog: "typed-abi-smoke-passed",
       devtools,
       openResult,
       boundary:
@@ -62,7 +62,7 @@ function main() {
     logs: evidence.logs,
     packageSnapshot: evidence.packageSnapshot || { manifest },
     consoleScreenshot: evidence.consoleScreenshot,
-    requirePapiRuntimeObservation: !allowBlocked,
+    requireTypedAbiRuntimeObservation: !allowBlocked,
   });
   writeJson(outputPath, {
     status: gate.status,
@@ -71,7 +71,7 @@ function main() {
     devtools,
     openResult,
     logs: evidence.logs,
-    papiRuntimeObservation: gate.papiRuntimeObservation,
+    typedAbiRuntimeObservation: gate.typedAbiRuntimeObservation,
     gate,
   });
   if (gate.status !== "passed") {

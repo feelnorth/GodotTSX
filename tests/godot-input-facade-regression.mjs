@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 
 import {
-  GeneratedGodotApi as GodotGeneratedApi,
   GodotApiClient,
-  GodotBridgeHost,
-  bridgeOk,
-  createGodotPapiRuntime,
-} from "../dist/js-core/index.js";
+} from "../dist/js-core/godot-api.js";
+import { GeneratedGodotApi as GodotGeneratedApi } from "../dist/js-core/generated/godot.generated.js";
+import { GodotBridgeHost } from "../dist/js-core/bridge-host.js";
+import { bridgeOk } from "../dist/js-core/bridge-protocol.js";
+import { createGodotPapiRuntime } from "../dist/js-core/godot-papi-runtime.js";
 
 function createMemoryBridgeHost() {
   const calls = [];

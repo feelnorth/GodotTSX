@@ -23,7 +23,7 @@ def resolve_puerts_v8_backend(backend_root, platform_name, arch_name):
     root = normalize_path(backend_root)
     include_dir = os.path.join(root, "Inc")
     if str(platform_name) == "android":
-        abi = "arm64-v8a" if str(arch_name) in ("arm64", "arm64-v8a", "aarch64") else str(arch_name)
+        abi = "arm64-v8a" if str(arch_name) in ("arm64", "arm64-v8a", "aarch64") else "x64" if str(arch_name) in ("x86_64", "x64") else str(arch_name)
         return {
             "include_dir": include_dir,
             "lib_dir": os.path.join(root, "Lib", "Android", abi),
@@ -73,7 +73,7 @@ def configure_v8(env, arguments, platform_name, arch_name):
                 env.Append(LIBS=["winmm", "dbghelp", "shlwapi"])
                 env.Append(CXXFLAGS=["/std:c++20", "/Zc:__cplusplus"])
             elif str(platform_name) == "android":
-                defines += ["PLATFORM_ANDROID_ARM64"]
+                defines += ["PLATFORM_ANDROID_X64" if str(arch_name) in ("x86_64", "x64") else "PLATFORM_ANDROID_ARM64"]
                 env.Append(LIBS=["log"])
                 env.Append(CXXFLAGS=["-std=c++20"])
         env.Append(CPPDEFINES=defines)

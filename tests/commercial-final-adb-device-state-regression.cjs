@@ -60,7 +60,7 @@ assert.deepEqual(summarizeAdbDeviceState({
   otherDevices: [],
   rawOutput: "List of devices attached\n\n",
   error: "",
-  recommendation: "连接 Android 设备，开启 USB 调试并完成授权后重新运行 V8 Android target evidence 采集。",
+  recommendation: "连接 Android 设备或模拟器，开启 USB/ADB 调试并完成授权后，重新运行 V8 Android target evidence 采集。",
 });
 
 assert.deepEqual(
@@ -102,7 +102,18 @@ const mixed = summarizeAdbDeviceState({
 assert.equal(mixed.status, "authorized");
 assert.deepEqual(mixed.authorizedDevices, ["emulator-5554"]);
 assert.deepEqual(mixed.unauthorizedDevices, ["R58M1234567"]);
-assert.match(mixed.recommendation, /已发现授权 Android 设备/);
+assert.match(mixed.recommendation, /已发现已授权 Android 设备/);
+
+const mumuOffline = summarizeAdbDeviceState({
+  ok: true,
+  stdout: "List of devices attached\nemulator-5554\toffline\n",
+  stderr: "",
+  command: "D:/soft/MuMu/MuMuPlayer/nx_device/12.0/shell/adb.exe",
+});
+assert.equal(mumuOffline.status, "offline");
+assert.match(mumuOffline.recommendation, /offline/);
+assert.match(mumuOffline.recommendation, /模拟器 ADB 调试/);
+assert.match(mumuOffline.recommendation, /重启模拟器/);
 
 const unavailable = summarizeAdbDeviceState({
   ok: false,

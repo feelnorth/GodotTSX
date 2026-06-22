@@ -40,6 +40,15 @@ assert.match(
 );
 assert.ok(fs.existsSync(generator), "必须提供 Android V8 目标证据交接包生成器。");
 
+const defaultResult = childProcess.spawnSync(process.execPath, [generator], {
+  cwd: root,
+  encoding: "utf8",
+  env: envWithout("JSBRADGE_COMMERCIAL_FINAL_ANDROID_V8_TRANSFER_DIR"),
+});
+if (defaultResult.stdout) process.stdout.write(defaultResult.stdout);
+if (defaultResult.stderr) process.stderr.write(defaultResult.stderr);
+assert.equal(defaultResult.status, 0, defaultResult.stderr || defaultResult.stdout);
+
 const result = childProcess.spawnSync(process.execPath, [generator], {
   cwd: root,
   encoding: "utf8",
@@ -87,25 +96,29 @@ assert.deepEqual(manifest.requiredAndroidEvidenceGroups, [
   "native-v8-target-evidence",
 ]);
 assert.deepEqual(manifest.deviceRequirements, {
-  runtimeAbiRequired: "arm64-v8a",
+  runtimeAbiRequired: "x86_64",
+  targetArchitectureRequired: "x86_64",
+  apkRuntimeEntryRequired: "lib/x86_64/libjsbradge_runtime.so",
   acceptedTargets: [
-    "primaryAbi=arm64-v8a",
-    "abiList contains arm64-v8a",
+    "primaryAbi=x86_64",
   ],
-  nativeBridgeAllowed: true,
+  nativeBridgeAllowed: false,
   rejects: [
-    "abiList missing arm64-v8a",
+    "primaryAbi!=x86_64",
+    "targetArchitecture=arm64-v8a",
+    "nativeBridge evidence",
   ],
 });
 assert.deepEqual(manifest.requiredRuntimeSignals, [
   "runtimeBackend=v8",
   "runtimeKind=embedded-js",
-  "dispatcherBackend=native-cpp",
+  "dispatcherBackend=native-typed-binding",
   "basketball-shoot",
   "BasketballController.onPointerPressed",
-  "PAPI dispatch smoke",
-  "papi.node.get",
-  "papiDispatchSmoke.result=ok",
+  "typed binding smoke",
+  "typedBindingSmoke.dispatcherContract=native-typed-binding",
+  "typedBindingSmoke.objectStore=ok",
+  "typedBindingSmoke.result=ok",
   "apkRuntimeEntry.matchesRuntimeArtifact=true",
 ]);
 assert.deepEqual(
@@ -189,22 +202,24 @@ for (const file of manifest.files) {
   assert.equal(file.sizeBytes, fs.statSync(filePath).size, `交接包 size 不匹配：${file.path}`);
 }
 
-assert.match(readme, /# Android V8 目标证据交接包/);
+assert.match(readme, /# Android V8 目标证据交接/);
 assert.match(readme, /交接包通知边界：canNotifyFinalAcceptance=`false`/);
-assert.match(readme, /是否进入最终验收必须以当前提交下 validate:commercial-final-closure 和 test:commercial-final-current-state 的输出为准/);
+assert.match(readme, /是否进入最终验收必须以当前提交的 validate:commercial-final-closure 和 test:commercial-final-current-state 输出为准/);
 assert.match(readme, /sourceCommit/);
-assert.match(readme, /ro\.product\.cpu\.abi=arm64-v8a/);
-assert.match(readme, /ro\.product\.cpu\.abilist/);
-assert.match(readme, /dispatcherBackend=native-cpp/);
-assert.match(readme, /PAPI dispatch smoke/);
-assert.match(readme, /papi\.node\.get/);
+assert.match(readme, /ro\.product\.cpu\.abi=x86_64/);
+assert.match(readme, /targetArchitecture=x86_64/);
+assert.match(readme, /lib\/x86_64\/libjsbradge_runtime\.so/);
+assert.match(readme, /dispatcherBackend=native-typed-binding/);
+assert.match(readme, /typed binding smoke/);
+assert.match(readme, /typedBindingSmoke\.dispatcherContract=native-typed-binding/);
+assert.match(readme, /typedBindingSmoke\.objectStore=ok/);
+assert.match(readme, /typedBindingSmoke\.result=ok/);
 assert.match(readme, /npm run import:native-v8-android-device-evidence/);
 assert.match(readme, /device\.json/);
 assert.match(readme, /android-v8-startup\.log/);
-assert.match(readme, /abiList/);
-assert.match(readme, /arm64-v8a/);
 assert.match(readme, /x86_64/);
-assert.match(readme, /libnb\.so/);
+assert.doesNotMatch(readme, /PAPI dispatch smoke|papiDispatchSmoke|papi\.node\.get|nativeBridge=libnb\.so|abiList contains arm64-v8a/);
+assert.doesNotMatch(readme, /targetArchitecture=arm64-v8a|lib\/arm64-v8a\/libjsbradge_runtime\.so/);
 assert.match(readme, /android-v8-target-evidence-runner\.ps1 -PreflightOnly/);
 assert.match(readme, /android-v8-target-evidence-runner\.ps1/);
 assert.match(readme, /\.generated-checks\/native-v8-target-evidence\/input/);
@@ -250,4 +265,12 @@ function gitHead() {
 
 function sha256(filePath) {
   return crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
+}
+
+function envWithout(...names) {
+  const env = { ...process.env };
+  for (const name of names) {
+    delete env[name];
+  }
+  return env;
 }
