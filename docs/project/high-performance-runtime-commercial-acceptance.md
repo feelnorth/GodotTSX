@@ -13,6 +13,7 @@
 ```powershell
 npm.cmd run test:high-performance-runtime-commercial
 npm.cmd run test:high-performance-runtime-commercial-docs
+npm.cmd run test:high-performance-benchmark
 ```
 
 通过标准：
@@ -21,6 +22,7 @@ npm.cmd run test:high-performance-runtime-commercial-docs
 - `native-typed-binding` 和 `web-wasm-typed-abi` 报告均生成并绑定当前 `sourceCommit`。
 - 商业入口和默认构建路径不包含 PAPI 热路径。
 - 原生 typed binding 参数 ABI 必须保持 `JsBradgeTypedValue` 连续数组，生成器、生成产物和 QuickJS/V8/JSC adapter 不得退回 `Variant**` 参数数组。
+- benchmark 报告必须绑定当前 Git 提交；没有 GodotJS/Puerts 同机输入时，报告必须保持 `externalPerformanceClaimAllowed=false`。
 
 拒收条件：
 
@@ -158,6 +160,7 @@ PAPI 不属于商业热路径。
 ```powershell
 npm.cmd run test:native-typed-binding-performance-report
 npm.cmd run test:minigame-typed-abi-performance-report
+npm.cmd run test:high-performance-benchmark
 ```
 
 通过标准：
@@ -167,6 +170,7 @@ npm.cmd run test:minigame-typed-abi-performance-report
 - 报告包含 `GodotJS 对标 ratio` 和 `Puerts StaticWrapper 对标` 边界说明。
 - fixture 样本必须明确不能用于外部性能优越声明。
 - 原生报告应说明当前参数 ABI 已减少 Variant 装箱；同机 benchmark 之前只能声明本项目样本指标，不能声明超过 Puerts/GodotJS。
+- 高性能 benchmark 框架只允许在同一设备、同一运行类别、同一场景输入齐备时开放外部性能声明；缺少 GodotJS 或 Puerts 输入时只能作为本项目内部性能门禁。
 
 ## 8. 最终验收口径
 
