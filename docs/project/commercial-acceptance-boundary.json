@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "generatedBy": "tools/commercial-acceptance-boundary/generate-commercial-acceptance-boundary.cjs",
-  "finalCommercialClosed": false,
+  "finalCommercialClosed": true,
   "finalCommercialScope": "current-supported-platforms-with-ios-macos-excluded-until-runner-available",
   "excludedFromCurrentFinalValidation": [
     {
@@ -17,14 +17,10 @@
       "reason": "JavaScriptCore 商业目标证据依赖 iOS/macOS 目标运行环境，随 Apple 平台后续扩展验证。"
     }
   ],
-  "finalCommercialBlocker": "final-evidence-validation-required",
-  "finalCommercialEvidenceBlockers": [
-    "native-v8-target-evidence"
-  ],
+  "finalCommercialBlocker": "none",
+  "finalCommercialEvidenceBlockers": [],
   "finalCommercialPlatformBlockers": [],
-  "finalCommercialBlockers": [
-    "native-v8-target-evidence"
-  ],
+  "finalCommercialBlockers": [],
   "currentCommercialBaselineClosedPlatforms": [
     "godot-editor",
     "wechat",
@@ -210,7 +206,7 @@
     {
       "script": "test:native-v8-target-evidence",
       "scope": "V8 目标构建、启动日志、TS dispatch smoke 和 typed binding smoke 证据包门禁",
-      "evidence": "Windows V8 目标证据已闭合；Android V8 目标证据尚未闭合时，必须使用 primaryAbi=x86_64 的目标设备或模拟器采集证据，native bridge 或 abiList 中的其他 ABI 不能替代 x86_64 runtime 证据；该门禁用于采集并复验 artifact、runtimeBackend=v8、dispatcherBackend=native-typed-binding 启动日志、TS dispatch smoke 和 typed binding smoke；typed binding smoke 必须证明 BasketballController 经由 native-typed-binding 访问 Godot 对象句柄，objectStore=ok 且 result=ok；未通过前不能声明 V8 可选商业后端聚合闭合。"
+      "evidence": "V8 Windows/Android 目标证据已闭合；该门禁用于复验 artifact、runtimeBackend=v8、dispatcherBackend=native-typed-binding 启动日志、TS dispatch smoke 和 typed binding smoke；typed binding smoke 必须证明 BasketballController 经由 native-typed-binding 访问 Godot 对象句柄，objectStore=ok 且 result=ok。"
     },
     {
       "script": "test:native-jsc-target-evidence",
@@ -220,7 +216,7 @@
     {
       "script": "test:native-runtime-backend-implementation",
       "scope": "原生 JS Runtime 后端真实实现证据",
-      "evidence": "QuickJS-ng、V8 和 JavaScriptCore 均具备真实 NativeJsRuntimeBackend 适配类、selector 接入和 no-fallback 实现门禁；V8 实现存在，Windows V8 目标证据已闭合；Android V8 目标证据只接受 primaryAbi=x86_64 的目标设备或模拟器闭合，native bridge 不能替代 x86_64 runtime 证据；JavaScriptCore 商业可选仍需 iOS/macOS 目标运行证据。"
+      "evidence": "QuickJS-ng、V8 和 JavaScriptCore 均具备真实 NativeJsRuntimeBackend 适配类、selector 接入和 no-fallback 实现门禁；V8 Windows/Android 目标证据已闭合；JavaScriptCore 商业可选仍需 iOS/macOS 目标运行证据。"
     },
     {
       "script": "test:native-runtime-build-toolchain",
@@ -290,18 +286,11 @@
       "id": "jsc-target-validation",
       "status": "deferred-out-of-current-final-scope",
       "reason": "JavaScriptCore 后端实现与依赖可审计，但商业目标证据依赖 iOS/macOS 目标运行环境；随 Apple 平台后续扩展验证。"
-    },
-    {
-      "id": "v8-target-validation",
-      "status": "implemented-awaiting-target-validation",
-      "reason": "V8 原生 JS runtime 后端已有真实适配类、selector 接入和 Puerts backend-v8 依赖扫描；Windows V8 目标证据已闭合；最终聚合闭合仍需 Android V8 x86_64 目标构建、启动日志、dispatcherBackend=native-typed-binding、TS dispatch smoke、typed binding smoke 和当前 APK/runtime artifact 匹配证据，Android 证据只接受 primaryAbi=x86_64 的目标设备或模拟器；native bridge 不能替代 x86_64 runtime 证据。"
     }
   ],
   "claimPolicy": {
     "canClaimCurrentCommercialBaseline": true,
-    "canClaimFinalFullPlatformCommercialClosure": false,
-    "requiredFinalClosureEvidence": [
-      "native-v8-target-evidence：Android V8 目标运行证据闭合，并复验 Windows/Android V8 聚合报告；Android 证据只接受 primaryAbi=x86_64 的目标设备或模拟器，native bridge 不能替代 x86_64 runtime 证据；必须证明 dispatcherBackend=native-typed-binding、TS dispatch smoke 和 typed binding smoke"
-    ]
+    "canClaimFinalFullPlatformCommercialClosure": true,
+    "requiredFinalClosureEvidence": []
   }
 }
