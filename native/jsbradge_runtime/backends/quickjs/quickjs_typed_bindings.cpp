@@ -1,5 +1,6 @@
 #include "quickjs_typed_bindings.h"
 
+#include "../../core/jsbradge_typed_call_frame.h"
 #include "../../generated/godot_typed_bindings.h"
 
 #include <godot_cpp/classes/node.hpp>
@@ -212,18 +213,19 @@ JSValue quickjs_typed_method_call(JSContext *ctx, JSValueConst this_value, int a
     return throw_typed_error(ctx, "JSB_METHOD_NOT_BOUND", "Typed Godot method id must be numeric.");
   }
 
-  std::vector<JsBradgeTypedValue> typed_args;
-  typed_args.reserve(argc > 1 ? argc - 1 : 0);
+  JsBradgeTypedCallFrame typed_args;
   for (int index = 1; index < argc; index += 1) {
-    typed_args.push_back(quickjs_value_to_typed_value(ctx, argv[index]));
+    if (!typed_args.push(quickjs_value_to_typed_value(ctx, argv[index]))) {
+      return throw_typed_error(ctx, "JSB_TYPE_MISMATCH", "Typed method argument count exceeds JSBRADGE_TYPED_MAX_ARGS.");
+    }
   }
 
   JsBradgeTypedCallResult result = opaque->registry->call_typed_method(
       opaque->class_id,
       method_id,
       opaque->object_handle,
-      typed_args.empty() ? nullptr : typed_args.data(),
-      int(typed_args.size()));
+      typed_args.data(),
+      typed_args.size());
   if (result.error != JsBradgeTypedError::OK) {
     return throw_typed_call_error(ctx, result);
   }

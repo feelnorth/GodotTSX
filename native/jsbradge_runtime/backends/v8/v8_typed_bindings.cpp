@@ -1,5 +1,6 @@
 #include "v8_typed_bindings.h"
 
+#include "../../core/jsbradge_typed_call_frame.h"
 #include "../../generated/godot_typed_bindings.h"
 
 #include <godot_cpp/classes/node.hpp>
@@ -249,18 +250,20 @@ void v8_typed_method_call(const v8::FunctionCallbackInfo<v8::Value> &args) {
   }
 
   const uint32_t method_id = args[0]->Uint32Value(context).FromMaybe(0);
-  std::vector<JsBradgeTypedValue> typed_args;
-  typed_args.reserve(args.Length() > 1 ? args.Length() - 1 : 0);
+  JsBradgeTypedCallFrame typed_args;
   for (int index = 1; index < args.Length(); index += 1) {
-    typed_args.push_back(v8_value_to_typed_value(isolate, context, opaque->registry, args[index]));
+    if (!typed_args.push(v8_value_to_typed_value(isolate, context, opaque->registry, args[index]))) {
+      throw_typed_error(isolate, "JSB_TYPE_MISMATCH", "Typed method argument count exceeds JSBRADGE_TYPED_MAX_ARGS.");
+      return;
+    }
   }
 
   JsBradgeTypedCallResult result = opaque->registry->call_typed_method(
       opaque->class_id,
       method_id,
       opaque->object_handle,
-      typed_args.empty() ? nullptr : typed_args.data(),
-      int(typed_args.size()));
+      typed_args.data(),
+      typed_args.size());
   if (result.error != JsBradgeTypedError::OK) {
     const String code = JsBradgeTypedHandleStore::error_message(result.error);
     throw_typed_error(isolate, code, result.message.is_empty() ? code : result.message);

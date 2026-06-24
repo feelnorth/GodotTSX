@@ -2,6 +2,7 @@ QUICKJS_DIR = "third_party/quickjs-ng"
 
 CORE_SOURCES = [
     "core/jsbradge_runtime.cpp",
+    "core/jsbradge_typed_call_frame.cpp",
     "core/jsbradge_typed_binding_registry.cpp",
     "core/jsbradge_typed_handles.cpp",
     "core/jsbradge_typed_value_codec.cpp",
