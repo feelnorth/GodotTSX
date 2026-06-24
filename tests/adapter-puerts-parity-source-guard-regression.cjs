@@ -37,9 +37,13 @@ assert.match(wechatAdapter, /registerWxEvent\("onTouchMove", "touchmove", create
 assert.match(wechatAdapter, /registerWxEvent\("onTouchEnd", "touchend", createTouchEvent\)/);
 assert.match(wechatAdapter, /registerWxEvent\("onTouchCancel", "touchcancel", createTouchEvent\)/);
 assert.match(wechatAdapter, /function dispatchWechatHostEvent\(event\)/);
-assert.match(wechatAdapter, /dispatch\(canvas, event\)/);
-assert.match(wechatAdapter, /dispatch\(document, event\)/);
-assert.match(wechatAdapter, /dispatch\(root, event\)/);
+assert.match(wechatAdapter, /function dispatchWechatHostEventToTarget\(target, event, targetName\)/);
+assert.match(wechatAdapter, /__jsbradgeDispatchEventWrapper/);
+assert.match(wechatAdapter, /dispatchEvent\.call\(target, event\)/);
+assert.match(wechatAdapter, /dispatch\(target, event\)/);
+assert.match(wechatAdapter, /dispatchWechatHostEventToTarget\(canvas, event, "canvas"\)/);
+assert.match(wechatAdapter, /dispatchWechatHostEventToTarget\(document, event, "document"\)/);
+assert.match(wechatAdapter, /dispatchWechatHostEventToTarget\(root, event, "window"\)/);
 
 const douyinAdapter = read("douyin-host/douyin-godot-adapter.js");
 assert.match(douyinAdapter, /bindTouchLifecycle\('onTouchStart', 'touchstart'\)/);

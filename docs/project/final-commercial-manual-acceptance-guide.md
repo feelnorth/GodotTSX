@@ -281,14 +281,27 @@ node -e "const m=require('./godot-js-bridge-demo/build/wechatgame/jsbradge.packa
 3. 点击画面。
 4. 多次点击，观察篮球发射。
 5. 查看控制台日志。
+6. 如需人工确认 runtime 内部 typed ABI 状态，在 Console 执行：
+
+```javascript
+(() => {
+  const roots = [globalThis, typeof window !== "undefined" ? window : null, typeof GameGlobal !== "undefined" ? GameGlobal : null].filter(Boolean);
+  return roots.map((root, index) => ({
+    index,
+    hasTypedDispatcher: Boolean(root.__jsbradgeGodotTypedDispatcher),
+    typedAbiSmoke: root.__jsbradgeTypedAbiSmoke,
+    typedAbiLogs: (root.__jsbradgeRuntimeLogs || []).filter(entry => String(entry.source || "").includes("typed-abi"))
+  }));
+})()
+```
 
 通过标准：
 
 - 篮球场景可见，不是黑屏。
 - 点击可发球。
 - 发球方向朝篮框。
-- 控制台包含 `dispatcherBackend=web-wasm-typed-abi`。
-- 控制台包含 `typed-abi-smoke-passed`。
+- 普通人工运行时 Console 可见 Godot 侧 typed ABI dispatcher 注册日志，例如 `web_wasm_typed_abi_dispatcher_registered`。
+- `typed-abi-smoke-passed` 属于第 4 节高性能热路径门禁或运行时证据采集信号；普通人工运行为了避免自动修改篮球玩法状态，允许 `__jsbradgeTypedAbiSmoke.status` 为 `skipped` 且 `reason` 为 `manual-commercial-runtime`。
 - manifest 中 runtime 后端是微信宿主 JSVM。
 - 小游戏侧没有承载篮球业务重写。
 
@@ -297,6 +310,7 @@ node -e "const m=require('./godot-js-bridge-demo/build/wechatgame/jsbradge.packa
 - 点击无响应。
 - 黑屏或白屏。
 - 控制台出现 wasm 初始化失败、remote asset 缺失、typed ABI smoke 失败。
+- 第 4 节高性能热路径门禁未通过，或运行时证据采集缺少 `typed-abi-smoke-passed`。
 - 只有小游戏 JS 侧业务重绘，没有 Godot WebGL direct。
 
 ## 8. 抖音小游戏验收
@@ -335,6 +349,7 @@ node -e "const m=require('./godot-js-bridge-demo/build/douyingame/jsbradge.packa
 - 发球方向朝篮框。
 - 控制台包含 `dispatcherBackend=web-wasm-typed-abi`。
 - 控制台包含 `typed-abi-smoke-passed`。
+- 普通验收时 Console 不应持续刷 `godot-render-diagnostic` / `webgl.commit_frame` 逐帧诊断日志；逐帧诊断只允许在显式 debug 或证据采集链路中使用。
 - manifest 中 runtime 后端是抖音宿主 JSVM。
 
 拒收条件：
@@ -344,8 +359,15 @@ node -e "const m=require('./godot-js-bridge-demo/build/douyingame/jsbradge.packa
 - 发球方向稳定错误。
 - 抖音包误用微信 AppID 或微信目录资源。
 - 控制台没有 typed ABI smoke。
+- Console 持续刷 `godot-render-diagnostic` / `webgl.commit_frame` 逐帧日志。
 
 ## 9. Windows QuickJS-ng 默认包验收
+
+说明：
+
+- Windows/Android/V8 构建或证据采集命令会先执行 native artifact 新鲜度门禁。
+- 如果出现 `native_runtime_artifact_stale:*`，说明 DLL/SO 旧于 `native/jsbradge_runtime` 源码，不能继续验收，也不应通过清缓存解决。
+- 处理方式是重编对应 `native/jsbradge_runtime` artifact 后重新执行本节命令。
 
 构建或复验：
 

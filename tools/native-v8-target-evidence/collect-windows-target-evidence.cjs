@@ -9,6 +9,7 @@ const {
   resolveConfiguredPuertsV8BackendRoot,
   resolvePuertsV8Backend,
 } = require("./puerts-v8-backend.cjs");
+const { assertNativeRuntimeArtifactFresh } = require("../native-runtime-build-toolchain/native-runtime-artifact-freshness.cjs");
 
 const root = path.resolve(__dirname, "..", "..");
 const defaultProject = path.join(root, ".generated-checks", "native-runtime-variant", "windows-v8-project");
@@ -74,6 +75,11 @@ function main() {
         v8LibsValue: options.v8Libs || process.env.JSBRADGE_V8_LIBS || "",
       }));
     }
+    assertNativeRuntimeArtifactFresh({
+      root,
+      artifactPath: resolveFreshnessSourceArtifact(project, runtimeArtifactPath),
+      artifactLabel: "windows-v8-x64",
+    });
     materializeWindowsGDExtensionRuntime(runtimeArtifactPath, gdextensionRuntimeArtifactPath);
     const runtimeArtifact = path.resolve(runtimeArtifactPath);
     const v8IncludeDir = requireExistingDirectory(options.v8IncludeDir || process.env.JSBRADGE_V8_INCLUDE_DIR || (v8Backend && v8Backend.includeDir), "--v8-include-dir");
@@ -130,6 +136,30 @@ function main() {
     console.error(error && error.message ? error.message : String(error));
     process.exit(1);
   }
+}
+
+function resolveFreshnessSourceArtifact(project, fallbackArtifactPath) {
+  const manifestPath = path.join(project, "addons", "jsbradge_runtime", "native-runtime-selection.json");
+  if (!fileExists(manifestPath)) {
+    return fallbackArtifactPath;
+  }
+  try {
+    const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+    const sourceArtifact = String(manifest.sourceArtifact || "");
+    if (sourceArtifact) {
+      const candidate = path.join(root, "godot-js-bridge-demo", sourceArtifact);
+      if (fileExists(candidate)) {
+        return candidate;
+      }
+      const projectCandidate = path.join(project, sourceArtifact);
+      if (fileExists(projectCandidate)) {
+        return projectCandidate;
+      }
+    }
+  } catch {
+    return fallbackArtifactPath;
+  }
+  return fallbackArtifactPath;
 }
 
 function materializeWindowsGDExtensionRuntime(sourceArtifact, targetArtifact) {

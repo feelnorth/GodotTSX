@@ -34,7 +34,8 @@
   root.__jsbradgeInstantiateWasm = instantiateWasmResponse;
   root.__jsbradgeResolveWasmBufferUrl = getWasmBufferUrl;
   root.__jsbradgeRecordHostActivity = recordHostActivity;
-  root.__jsbradgeWechatGodotAdapter = {
+  root.__jsbradgeInputProbeState = createWechatInputProbeState;
+  const wechatGodotAdapter = {
     version: "0.1.0",
     createCanvas,
     getCanvases: function getCanvases() {
@@ -47,7 +48,10 @@
       return root.__jsbradgeWechatInputLifecycle || null;
     },
     instantiateWasm: instantiateWasmResponse,
+    getInputProbeState: createWechatInputProbeState,
   };
+  root.__jsbradgeWechatGodotAdapter = wechatGodotAdapter;
+  exposeWechatDebugGlobals(wechatGodotAdapter);
   emitAdapterLog("info", "wechat-adapter-started", {
     version: "0.1.0",
     strategy: root.__jsbradgeRenderStrategy,
@@ -86,6 +90,48 @@
       }
     } catch (error) {
       // Activity diagnostics must not affect runtime behavior.
+    }
+  }
+
+  function exposeWechatDebugGlobals(adapter) {
+    const targets = [];
+    addUniqueDebugTarget(targets, root);
+    addUniqueDebugTarget(targets, safeGetValue(root, "globalThis"));
+    addUniqueDebugTarget(targets, safeGetValue(root, "window"));
+    addUniqueDebugTarget(targets, safeGetValue(root, "self"));
+    addUniqueDebugTarget(targets, safeGetValue(root, "GameGlobal"));
+    addUniqueDebugTarget(targets, safeGetValue(root, "wx"));
+    addUniqueDebugTarget(targets, safeGetValue(root, "console"));
+    if (typeof globalThis !== "undefined") {
+      addUniqueDebugTarget(targets, globalThis);
+    }
+    if (typeof window !== "undefined") {
+      addUniqueDebugTarget(targets, window);
+    }
+    if (typeof self !== "undefined") {
+      addUniqueDebugTarget(targets, self);
+    }
+    if (typeof GameGlobal !== "undefined") {
+      addUniqueDebugTarget(targets, GameGlobal);
+    }
+    if (typeof wx !== "undefined") {
+      addUniqueDebugTarget(targets, wx);
+    }
+    if (typeof console !== "undefined") {
+      addUniqueDebugTarget(targets, console);
+    }
+    for (const target of targets) {
+      safeSetValue(target, "__jsbradgeInputProbeState", createWechatInputProbeState, { silent: true });
+      safeSetValue(target, "__jsbradgeWechatGodotAdapter", adapter, { silent: true });
+    }
+  }
+
+  function addUniqueDebugTarget(targets, target) {
+    if (!target || (typeof target !== "object" && typeof target !== "function")) {
+      return;
+    }
+    if (targets.indexOf(target) < 0) {
+      targets.push(target);
     }
   }
 
@@ -1160,7 +1206,8 @@
     }
   }
 
-  function safeSetValue(target, name, value) {
+  function safeSetValue(target, name, value, options) {
+    const silent = Boolean(options && options.silent);
     try {
       target[name] = value;
       if (target[name] === value) {
@@ -1178,7 +1225,9 @@
       });
       return true;
     } catch (error) {
-      warn("Unable to patch read-only host property: " + String(name), error);
+      if (!silent) {
+        warn("Unable to patch read-only host property: " + String(name), error);
+      }
       return false;
     }
   }
@@ -1210,7 +1259,7 @@
         }
       }
     });
-    safeSetValue(target, "dispatchEvent", function dispatchEvent(event) {
+    const dispatchEventWrapper = function dispatchEvent(event) {
       dispatch(target, event);
       if (nativeDispatchEvent) {
         try {
@@ -1223,15 +1272,18 @@
         }
       }
       return true;
-    });
+    };
+    try {
+      Object.defineProperty(dispatchEventWrapper, "__jsbradgeDispatchEventWrapper", { value: true });
+    } catch (error) {
+      dispatchEventWrapper.__jsbradgeDispatchEventWrapper = true;
+    }
+    safeSetValue(target, "dispatchEvent", dispatchEventWrapper, { silent: true });
     safeSetValue(target, "__jsbradgeEventTargetWrapped", true);
   }
 
   function installTouchEnvironment() {
-    safeSetDefault(root, "ontouchstart", null);
-    safeSetDefault(root, "ontouchmove", null);
-    safeSetDefault(root, "ontouchend", null);
-    safeSetDefault(root, "ontouchcancel", null);
+    installTouchTargetProperties(root);
 
     const navigator = ensureObjectProperty("navigator", {});
     safeSetDefault(navigator, "maxTouchPoints", 1);
@@ -1242,6 +1294,22 @@
         return createHostEvent(type, init || {});
       });
     }
+    const document = safeGetValue(root, "document");
+    if (document && typeof document === "object") {
+      installTouchTargetProperties(document);
+      installTouchTargetProperties(safeGetValue(document, "documentElement"));
+      installTouchTargetProperties(safeGetValue(document, "body"));
+    }
+  }
+
+  function installTouchTargetProperties(target) {
+    if (!target || (typeof target !== "object" && typeof target !== "function")) {
+      return;
+    }
+    safeSetDefault(target, "ontouchstart", null);
+    safeSetDefault(target, "ontouchmove", null);
+    safeSetDefault(target, "ontouchend", null);
+    safeSetDefault(target, "ontouchcancel", null);
   }
 
   function installWechatLifecycleAndInput() {
@@ -1267,6 +1335,10 @@
       try {
         wx[apiName](function handleWechatHostEvent(payload) {
           const event = createEvent(eventType, payload || {});
+          recordWechatInputProbeEvent("wx-callback", event, {
+            api: apiName,
+            target: "wx",
+          });
           dispatchWechatHostEvent(event);
         });
         installed.push({ api: apiName, event: eventType });
@@ -1381,16 +1453,37 @@
     const canvas = getHostScreenCanvas();
     if (canvas) {
       safeSetValue(event, "currentTarget", canvas);
-      dispatch(canvas, event);
+      dispatchWechatHostEventToTarget(canvas, event, "canvas");
     }
     const document = safeGetValue(root, "document");
     if (document && typeof document === "object") {
       safeSetValue(event, "currentTarget", document);
-      dispatch(document, event);
+      dispatchWechatHostEventToTarget(document, event, "document");
     }
     safeSetValue(event, "currentTarget", root);
-    dispatch(root, event);
+    dispatchWechatHostEventToTarget(root, event, "window");
     recordWechatInputLifecycleEvent(event);
+  }
+
+  function dispatchWechatHostEventToTarget(target, event, targetName) {
+    const dispatchEvent = target && typeof target.dispatchEvent === "function" ? target.dispatchEvent : null;
+    if (dispatchEvent && dispatchEvent.__jsbradgeDispatchEventWrapper === true) {
+      dispatchEvent.call(target, event);
+    } else {
+      dispatch(target, event);
+      if (dispatchEvent) {
+        try {
+          dispatchEvent.call(target, event);
+        } catch (error) {
+          emitAdapterLog("warn", "event-target-native-dispatch-failed", {
+            type: event && event.type,
+            target: targetName,
+            error,
+          });
+        }
+      }
+    }
+    recordWechatInputProbeEvent("dispatch", event, { target: targetName });
   }
 
   function recordWechatInputLifecycleEvent(event) {
@@ -1405,11 +1498,126 @@
     emitAdapterLog("info", "wechat-input-lifecycle-event", {
       type,
       count,
+      listenerCounts: getWechatInputListenerCounts(),
       touches: Array.isArray(event.touches) ? event.touches.length : 0,
       changedTouches: Array.isArray(event.changedTouches) ? event.changedTouches.length : 0,
       width: numberOr(event.windowWidth, numberOr(root.innerWidth, 0)),
       height: numberOr(event.windowHeight, numberOr(root.innerHeight, 0)),
     });
+  }
+
+  function recordWechatInputProbeEvent(kind, event, extra) {
+    const type = String(event && event.type ? event.type : "unknown");
+    const target = String(extra && extra.target ? extra.target : "");
+    const probe = root.__jsbradgeWechatInputProbe || {
+      schemaVersion: "jsbradge-wechat-input-probe-v1",
+      wxCallbackCounts: {},
+      dispatchCounts: {},
+      lastEvents: [],
+    };
+    if (kind === "wx-callback") {
+      probe.wxCallbackCounts[type] = Number(probe.wxCallbackCounts[type] || 0) + 1;
+    } else if (kind === "dispatch" && target) {
+      probe.dispatchCounts[target] = probe.dispatchCounts[target] || {};
+      probe.dispatchCounts[target][type] = Number(probe.dispatchCounts[target][type] || 0) + 1;
+    }
+    probe.lastEvents.push({
+      kind,
+      type,
+      target,
+      api: String(extra && extra.api ? extra.api : ""),
+      touches: Array.isArray(event && event.touches) ? event.touches.length : 0,
+      changedTouches: Array.isArray(event && event.changedTouches) ? event.changedTouches.length : 0,
+      timestamp: Date.now(),
+    });
+    if (probe.lastEvents.length > 30) {
+      probe.lastEvents.splice(0, probe.lastEvents.length - 30);
+    }
+    safeSetValue(root, "__jsbradgeWechatInputProbe", probe);
+    if (kind === "wx-callback" && probe.wxCallbackCounts[type] === 1) {
+      emitAdapterLog("info", "wechat-input-wx-callback", {
+        type,
+        api: String(extra && extra.api ? extra.api : ""),
+        listenerCounts: getWechatInputListenerCounts(),
+        touches: Array.isArray(event && event.touches) ? event.touches.length : 0,
+        changedTouches: Array.isArray(event && event.changedTouches) ? event.changedTouches.length : 0,
+      });
+    }
+  }
+
+  function createWechatInputProbeState() {
+    const probe = root.__jsbradgeWechatInputProbe || {};
+    return {
+      schemaVersion: "jsbradge-wechat-input-probe-v1",
+      lifecycle: root.__jsbradgeWechatInputLifecycle || null,
+      touchEnvironment: getWechatTouchEnvironmentState(),
+      listenerCounts: getWechatInputListenerCounts(),
+      wxCallbackCounts: Object.assign({}, probe.wxCallbackCounts || {}),
+      dispatchCounts: clonePlainObject(probe.dispatchCounts || {}),
+      lastEvents: Array.isArray(probe.lastEvents) ? probe.lastEvents.slice() : [],
+    };
+  }
+
+  function getWechatTouchEnvironmentState() {
+    const document = safeGetValue(root, "document");
+    const documentElement = document && typeof document === "object" ? safeGetValue(document, "documentElement") : null;
+    const body = document && typeof document === "object" ? safeGetValue(document, "body") : null;
+    const canvas = getHostScreenCanvas();
+    return {
+      window: getTouchTargetState(root),
+      document: getTouchTargetState(document),
+      documentElement: getTouchTargetState(documentElement),
+      body: getTouchTargetState(body),
+      canvas: getTouchTargetState(canvas),
+    };
+  }
+
+  function getTouchTargetState(target) {
+    return {
+      present: Boolean(target),
+      ontouchstart: Boolean(target && "ontouchstart" in target),
+      ontouchmove: Boolean(target && "ontouchmove" in target),
+      ontouchend: Boolean(target && "ontouchend" in target),
+      ontouchcancel: Boolean(target && "ontouchcancel" in target),
+      hasAddEventListener: Boolean(target && typeof target.addEventListener === "function"),
+      hasDispatchEvent: Boolean(target && typeof target.dispatchEvent === "function"),
+    };
+  }
+
+  function getWechatInputListenerCounts() {
+    const document = safeGetValue(root, "document");
+    const canvas = getHostScreenCanvas();
+    return {
+      window: getListenerCounts(root),
+      document: getListenerCounts(document),
+      canvas: getListenerCounts(canvas),
+    };
+  }
+
+  function getListenerCounts(target) {
+    const result = {};
+    for (const type of ["touchstart", "touchmove", "touchend", "touchcancel"]) {
+      result[type] = getListenerCount(target, type);
+    }
+    return result;
+  }
+
+  function getListenerCount(target, type) {
+    if (!target) {
+      return 0;
+    }
+    const byType = eventTargets.get(target);
+    const listeners = byType && byType[String(type)];
+    return Array.isArray(listeners) ? listeners.length : 0;
+  }
+
+  function clonePlainObject(value) {
+    const cloned = {};
+    for (const key of Object.keys(value || {})) {
+      const entry = value[key];
+      cloned[key] = entry && typeof entry === "object" ? Object.assign({}, entry) : entry;
+    }
+    return cloned;
   }
 
   function numberOr(value, fallback) {
@@ -1470,6 +1678,9 @@
     safeSetValue(document, "head", createElement("head"));
     safeSetValue(document, "body", createElement("body"));
     safeSetValue(document, "documentElement", createElement("html"));
+    installTouchTargetProperties(document);
+    installTouchTargetProperties(document.body);
+    installTouchTargetProperties(document.documentElement);
     safeSetValue(document, "createElement", createElement);
     safeSetValue(document, "getElementById", function getElementById(id) {
       if (isScreenCanvasId(id)) {
@@ -1602,6 +1813,7 @@
     safeSetValue(canvas, "parentNode", canvasParent);
     safeSetDefault(canvas, "tabIndex", 0);
     safeSetValue(canvas, "__jsbradgeCanvasElement", true);
+    installTouchTargetProperties(canvas);
     wrapCanvasGetContext(canvas);
     safeSetDefault(canvas, "getBoundingClientRect", function getBoundingClientRect() {
       const clientWidth = getNumberProperty(canvas, "clientWidth", getNumberProperty(canvas, "width", width));

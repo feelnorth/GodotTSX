@@ -51,6 +51,31 @@ assert.match(
   "微信商业包生成必须在写入输出前拒绝旧 visual/default profile。",
 );
 const wechatBasketballPackageScript = read("tests/run-wechat-basketball-package.cjs");
+assert.match(
+  wechatBasketballPackageScript,
+  /"E:\\\\work\\\\hotupdate\\\\jsbradge\\\\godot-js-bridge-demo"/,
+  "微信篮球商业包脚本默认必须发布到本机 8999 nginx 实际服务目录，避免开发工具继续加载旧 PCK。",
+);
+assert.match(
+  wechatBasketballPackageScript,
+  /"http:\/\/127\.0\.0\.1:8999\/hotupdate\/jsbradge\/godot-js-bridge-demo"/,
+  "微信篮球商业包脚本默认必须使用本机 8999 nginx hotupdate 地址。",
+);
+assert.match(
+  wechatBasketballPackageScript,
+  /assertDownloadedRemoteAssetsMatchPackage\(\)/,
+  "微信篮球商业包脚本必须下载 manifest 中的 remoteUrl 并校验实际返回的 size/hash。",
+);
+assert.match(
+  wechatBasketballPackageScript,
+  /downloadAsset\(asset\.remoteUrl\)/,
+  "微信篮球商业包脚本必须校验微信开发工具实际会下载到的远程资源。",
+);
+assert.match(
+  wechatBasketballPackageScript,
+  /assertRemoteAssetOutputDirWritable\(\);[\s\S]*runNode\("tests\/run-godot-web-export\.cjs"/,
+  "微信篮球商业包脚本必须在 Godot 导出前检查远程资源发布目录可写。",
+);
 assert.doesNotMatch(
   wechatBasketballPackageScript,
   /Puerts Basketball WeChat package profile validation passed|Basketball WeChat package must contain|Published remote asset|Missing published remote asset|Refusing to access path outside expected directory/i,

@@ -534,7 +534,8 @@ func _api_input_call(method_name: String, args: Array) -> Dictionary:
 				return { "handled": true, "ok": false, "error": "missing_input_button" }
 			return { "handled": true, "ok": true, "value": Input.is_mouse_button_pressed(int(args[0])) }
 		"get_touch_count":
-			return { "handled": true, "ok": true, "value": _consume_touch_count() }
+			var touch_count := _consume_touch_count()
+			return { "handled": true, "ok": true, "value": touch_count }
 		"get_touch_position":
 			if args.size() < 1:
 				return { "handled": true, "ok": false, "error": "missing_input_touch_index" }
@@ -704,14 +705,23 @@ func _emit_web_event(event_type: String, payload: Dictionary) -> void:
 		"timestamp": Time.get_ticks_msec()
 	}
 	var event_json := JSON.stringify(event)
-	var window = JavaScriptBridge.get_interface("window")
-	if window == null:
-		window = JavaScriptBridge.get_interface("globalThis")
-	if window == null:
+	var receiver_root = _get_web_event_receiver()
+	if receiver_root == null:
 		return
-	var receiver = window["__jsbradgeReceiveGodotEvent"]
-	if receiver != null:
-		window.__jsbradgeReceiveGodotEvent(event_json)
+	receiver_root.__jsbradgeReceiveGodotEvent(event_json)
+
+
+func _get_web_event_receiver():
+	var window = JavaScriptBridge.get_interface("window")
+	var global_this = JavaScriptBridge.get_interface("globalThis")
+	var game_global = JavaScriptBridge.get_interface("GameGlobal")
+	for root in [window, global_this, game_global]:
+		if root == null:
+			continue
+		var receiver = root["__jsbradgeReceiveGodotEvent"]
+		if receiver != null:
+			return root
+	return null
 
 
 func _resolve_object(handle: String) -> Object:

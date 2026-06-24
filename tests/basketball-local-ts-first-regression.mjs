@@ -33,30 +33,63 @@ const inputFrames = [];
 let now = 1000;
 let ballIndex = 0;
 
+const TYPED_METHOD = {
+  spawnBall: 5001,
+  getShotVelocity: 5002,
+  recordPrescore: 5003,
+  recordScore: 5004,
+};
+const TYPED_INPUT = {
+  getMouseButtonDown: 6001,
+  getMouseButtonUp: 6002,
+  getMouseButton: 6003,
+  getTouchCount: 6004,
+};
+const TYPED_PROPERTY = {
+  freeze: 7001,
+  linearVelocity: 7002,
+};
+const typedMethodNames = new Map([
+  [TYPED_METHOD.spawnBall, "spawn_ball"],
+  [TYPED_METHOD.getShotVelocity, "get_shot_velocity"],
+  [TYPED_METHOD.recordPrescore, "record_prescore"],
+  [TYPED_METHOD.recordScore, "record_score"],
+  [TYPED_INPUT.getMouseButtonDown, "get_mouse_button_down"],
+  [TYPED_INPUT.getMouseButtonUp, "get_mouse_button_up"],
+  [TYPED_INPUT.getMouseButton, "get_mouse_button"],
+  [TYPED_INPUT.getTouchCount, "get_touch_count"],
+]);
+
 const bridge = {
   call(op, params) {
     calls.push({ op, params });
-    if (op === "papi.object.call" && params.target === "Input") {
+    if (op === "typed.input.call") {
       const frame = inputFrames[0] ?? {};
-      if (params.method === "get_mouse_button_down") {
+      if (params.methodId === TYPED_INPUT.getMouseButtonDown) {
         return frame.down === true;
       }
-      if (params.method === "get_mouse_button_up") {
+      if (params.methodId === TYPED_INPUT.getMouseButtonUp) {
         return frame.up === true;
       }
-      if (params.method === "get_mouse_button") {
+      if (params.methodId === TYPED_INPUT.getMouseButton) {
         return frame.held === true;
       }
-      if (params.method === "get_touch_count") {
+      if (params.methodId === TYPED_INPUT.getTouchCount) {
         return frame.contacts ?? 0;
       }
     }
-    if (op === "papi.object.call" && params.method === "spawn_ball") {
+    if (op === "typed.object.call" && params.methodId === TYPED_METHOD.spawnBall) {
       ballIndex += 1;
       return { __godotType: "ObjectRef", handle: `basketball_ball_${ballIndex}`, className: "RigidBody3D" };
     }
-    if (op === "papi.object.call" && params.method === "get_shot_velocity") {
+    if (op === "typed.object.call" && params.methodId === TYPED_METHOD.getShotVelocity) {
       return { __godotType: "Vector3", x: 2.5, y: 7.5, z: 0 };
+    }
+    if (op === "typed.object.call" && params.methodId === TYPED_METHOD.recordPrescore) {
+      return null;
+    }
+    if (op === "typed.object.call" && params.methodId === TYPED_METHOD.recordScore) {
+      return null;
     }
     return null;
   },
@@ -179,7 +212,9 @@ await host.dispatchEvent({
 assert.ok(events.some(event => event.type === "basketball-ts-prescore"), "local TS-first harness must emit basketball-ts-prescore.");
 assert.ok(events.some(event => event.type === "basketball-ts-score"), "local TS-first harness must emit basketball-ts-score.");
 assert.deepEqual(
-  calls.filter(call => call.op === "papi.object.call").map(call => call.params.method),
+  calls
+    .filter(call => call.op === "typed.object.call" || call.op === "typed.input.call")
+    .map(call => typedMethodNames.get(call.params.methodId)),
   [
     "spawn_ball",
     "get_touch_count",
@@ -196,13 +231,13 @@ assert.deepEqual(
 );
 for (const method of ["get_mouse_button_down", "get_mouse_button_up", "get_touch_count"]) {
   assert.ok(
-    calls.some(call => call.op === "papi.object.call" && call.params.target === "Input" && call.params.method === method),
-    `Expected basketball TS to call Input.${method} through PAPI.`,
+    calls.some(call => call.op === "typed.input.call" && typedMethodNames.get(call.params.methodId) === method),
+    `Expected basketball TS to call Input.${method} through typed ABI.`,
   );
 }
 for (const method of ["get_mouse_button_down", "get_mouse_button_up"]) {
   const inputMouseCalls = calls.filter(
-    call => call.op === "papi.object.call" && call.params.target === "Input" && call.params.method === method,
+    call => call.op === "typed.input.call" && typedMethodNames.get(call.params.methodId) === method,
   );
   assert.ok(inputMouseCalls.length > 0, `Expected basketball TS to call Input.${method}.`);
   for (const call of inputMouseCalls) {
@@ -210,8 +245,8 @@ for (const method of ["get_mouse_button_down", "get_mouse_button_up"]) {
   }
 }
 assert.ok(
-  calls.some(call => call.op === "papi.object.set" && call.params.property === "linear_velocity"),
-  "TS must drive Godot ball velocity through PAPI.",
+  calls.some(call => call.op === "typed.object.set" && call.params.propertyId === TYPED_PROPERTY.linearVelocity),
+  "TS must drive Godot ball velocity through typed ABI.",
 );
 
 console.log("Basketball local TS-first regression passed.");

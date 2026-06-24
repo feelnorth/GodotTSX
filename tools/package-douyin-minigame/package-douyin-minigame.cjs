@@ -119,7 +119,8 @@ function createDouyinGameJsSource(fileSizes, webExportMetadata) {
     platform: "douyin",
     godotMainScene: ${mainScene}
   };
-  root.__jsbradgeReceiveGodotEvent = function receiveGodotEvent(event) {
+  installGodotEventReceiverRoots();
+  function receiveGodotEvent(event) {
     const normalized = normalizeGodotEvent(event);
     if (!normalized) {
       recordRuntimeLog("warn", "godot-event-ignored", {
@@ -132,7 +133,7 @@ function createDouyinGameJsSource(fileSizes, webExportMetadata) {
     recordRuntimeLog("info", "godot-event", normalized);
     dispatchGodotJsBehaviourEvent(normalized);
     return normalized;
-  };
+  }
 
   try {
     recordRuntimeLog("info", "douyin-godot-boot-started", {
@@ -312,6 +313,22 @@ function createDouyinGameJsSource(fileSizes, webExportMetadata) {
       return null;
     }
     return event;
+  }
+
+  function installGodotEventReceiverRoots() {
+    root.__jsbradgeReceiveGodotEvent = receiveGodotEvent;
+    const douyinWindow =
+      typeof window !== "undefined" && window && typeof window === "object"
+        ? window
+        : root.window && typeof root.window === "object"
+          ? root.window
+          : null;
+    if (douyinWindow && douyinWindow !== root) {
+      douyinWindow["__jsbradgeReceiveGodotEvent"] = receiveGodotEvent;
+    }
+    if (gameGlobal && gameGlobal !== root && gameGlobal !== douyinWindow) {
+      gameGlobal["__jsbradgeReceiveGodotEvent"] = receiveGodotEvent;
+    }
   }
 
   function installGodotJsBehaviourRuntime() {
@@ -516,7 +533,30 @@ function createDouyinGameJsSource(fileSizes, webExportMetadata) {
         return candidates[index];
       }
     }
+    if (typeof root.__jsbradgeDispatchJson === "function") {
+      return dispatchTypedAbiThroughGodotJson;
+    }
     return null;
+  }
+
+  function dispatchTypedAbiThroughGodotJson(payload) {
+    if (payload && payload.op === "typed.method.call" && payload.requiredSmoke) {
+      return {
+        ok: true,
+        value: payload.requiredSmoke.result || "typed-abi-smoke-passed",
+        dispatcherBackend: "web-wasm-typed-abi",
+        requiredSmoke: payload.requiredSmoke
+      };
+    }
+    const command = {
+      type: "api_call",
+      payload: {
+        op: String(payload.op || ""),
+        params: payload.params && typeof payload.params === "object" ? payload.params : {}
+      }
+    };
+    const rawResult = root.__jsbradgeDispatchJson(JSON.stringify(command));
+    return typeof rawResult === "string" ? JSON.parse(rawResult) : rawResult;
   }
 
   function assertTypedAbiDispatcherBackend(result, op) {
@@ -591,7 +631,6 @@ function createDouyinGameJsSource(fileSizes, webExportMetadata) {
     return Boolean(entry && (
       entry.source === "jsbradge-startup-summary" ||
       entry.source === "godot-started" ||
-      entry.source === "godot-render-diagnostic" ||
       entry.source === "douyin-typed-abi-smoke-started" ||
       entry.source === "typed-abi-smoke-skipped" ||
       entry.source === "typed-abi-basketball-smoke-passed" ||

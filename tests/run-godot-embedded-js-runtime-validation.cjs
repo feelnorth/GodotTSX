@@ -24,14 +24,26 @@ function existsOrCommand(candidate) {
 const godot = candidates.find(existsOrCommand);
 assert.ok(godot, "未找到 Godot 可执行文件。请设置 GODOT_BIN 或 GODOT4_BIN。");
 
+const godotUserHome = path.join(root, ".generated-checks", "godot-user-home", "embedded-js-runtime-validation");
+fs.rmSync(godotUserHome, { recursive: true, force: true });
+fs.mkdirSync(path.join(godotUserHome, "xdg-config"), { recursive: true });
+const logFile = path.join(godotUserHome, "embedded-js-runtime-validation.log");
+
 const result = spawnSync(godot, [
   "--headless",
   "--path",
   projectPath,
+  "--log-file",
+  logFile,
   "--script",
   "res://tests/headless_embedded_js_runtime_validation.gd",
 ], {
   cwd: root,
+  env: {
+    ...process.env,
+    APPDATA: godotUserHome,
+    XDG_CONFIG_HOME: path.join(godotUserHome, "xdg-config"),
+  },
   encoding: "utf8",
   timeout: 120000,
   windowsHide: true,

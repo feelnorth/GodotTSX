@@ -17,5 +17,20 @@ assert.match(runnerSource, /waitForAndroidDeviceReady\(adb\)/);
 assert.match(runnerSource, /android_device_not_ready/);
 assert.match(runnerSource, /\\boffline\\b/);
 assert.match(runnerSource, /adb devices -l/);
+assert.match(
+  runnerSource,
+  /const androidMainScene = "res:\/\/scenes\/basketball\/basketball_demo\.tscn"/,
+  "Android embedded export must use the native basketball scene, not the Web mini-game scene.",
+);
+assert.match(
+  runnerSource,
+  /patchProjectMainScene\(originalProjectConfig, androidMainScene\)/,
+  "Android embedded export must temporarily override project.godot main_scene.",
+);
+assert.match(
+  runnerSource,
+  /scenes\/basketball\/basketball_demo\.tscn\.remap/,
+  "Android APK must be checked for the native basketball acceptance scene.",
+);
 
 console.log("Godot Android embedded export gate regression passed.");

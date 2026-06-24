@@ -94,5 +94,64 @@ func _init() -> void:
 		quit(1)
 		return
 
+	for frame in range(120):
+		await process_frame
+		if _snapshot_has_console_message(runtime.get_runtime_snapshot(), "basketball-ts-ball-spawned"):
+			break
+	if not _snapshot_has_console_message(runtime.get_runtime_snapshot(), "basketball-ts-ball-spawned"):
+		printerr("embedded_runtime_ts_ball_spawn_missing")
+		quit(1)
+		return
+
+	var manager := scene
+	var state_before_touch: Dictionary = manager.get_game_state() if manager.has_method("get_game_state") else {}
+	if not bool(state_before_touch.get("hasBall", false)):
+		printerr("embedded_runtime_touch_test_ball_missing")
+		quit(1)
+		return
+
+	var touch_down := InputEventScreenTouch.new()
+	touch_down.index = 0
+	touch_down.position = Vector2(240, 360)
+	touch_down.pressed = true
+	Input.parse_input_event(touch_down)
+	await process_frame
+
+	var touch_up := InputEventScreenTouch.new()
+	touch_up.index = 0
+	touch_up.position = Vector2(240, 360)
+	touch_up.pressed = false
+	Input.parse_input_event(touch_up)
+	for frame in range(30):
+		await process_frame
+		if _snapshot_has_console_message(runtime.get_runtime_snapshot(), "basketball-ts-shot"):
+			break
+
+	var state_after_touch: Dictionary = manager.get_game_state() if manager.has_method("get_game_state") else {}
+	var velocity = state_after_touch.get("ballVelocity", Vector3.ZERO)
+	if not _snapshot_has_console_message(runtime.get_runtime_snapshot(), "basketball-ts-shot"):
+		printerr("embedded_runtime_touch_ts_shot_missing")
+		quit(1)
+		return
+	if not (velocity is Vector3 and (velocity as Vector3).length() > 0.0):
+		printerr("embedded_runtime_touch_ball_velocity_missing")
+		quit(1)
+		return
+
 	print("embedded_js_runtime_validation_passed")
 	quit(0)
+
+
+func _snapshot_has_console_message(snapshot: Dictionary, message: String) -> bool:
+	var entries: Array = snapshot.get("recentConsoleEntries", [])
+	for entry in entries:
+		if entry is Dictionary:
+			if String(entry.get("message", "")).contains(message):
+				return true
+			var args: Array = entry.get("args", [])
+			for arg in args:
+				if String(arg).contains(message):
+					return true
+		elif String(entry).contains(message):
+			return true
+	return false

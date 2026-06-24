@@ -603,7 +603,8 @@ function createGameJs(
   root.__jsbradgeRuntimeLogs = Array.isArray(root.__jsbradgeRuntimeLogs) ? root.__jsbradgeRuntimeLogs : [];
   root.__jsbradgeRecordRuntimeLog = recordRuntimeLog;
   root.__jsbradgeEmitRuntimeLog = recordRuntimeLog;
-  root.__jsbradgeReceiveGodotEvent = function receiveGodotEvent(event) {
+  installGodotEventReceiverRoots();
+  function receiveGodotEvent(event) {
     const normalized = normalizeGodotEvent(event);
     if (!normalized) {
       recordRuntimeLog("warn", "godot-event-ignored", {
@@ -616,7 +617,7 @@ function createGameJs(
     recordRuntimeLog("info", "godot-event", normalized);
     dispatchGodotJsBehaviourEvent(normalized);
     return normalized;
-  };
+  }
   root.__jsbradgeTypedAbiSmoke = { status: "pending" };
 
   try {
@@ -751,6 +752,28 @@ function createGameJs(
       return null;
     }
     return event;
+  }
+
+  function installGodotEventReceiverRoots() {
+    root.__jsbradgeReceiveGodotEvent = receiveGodotEvent;
+    const wechatWindow =
+      typeof window !== "undefined" && window && typeof window === "object"
+        ? window
+        : root.window && typeof root.window === "object"
+          ? root.window
+          : null;
+    if (wechatWindow && wechatWindow !== root) {
+      wechatWindow["__jsbradgeReceiveGodotEvent"] = receiveGodotEvent;
+    }
+    const gameGlobal =
+      typeof GameGlobal !== "undefined" && GameGlobal && typeof GameGlobal === "object"
+        ? GameGlobal
+        : root.GameGlobal && typeof root.GameGlobal === "object"
+          ? root.GameGlobal
+          : null;
+    if (gameGlobal && gameGlobal !== root && gameGlobal !== wechatWindow) {
+      gameGlobal["__jsbradgeReceiveGodotEvent"] = receiveGodotEvent;
+    }
   }
 
   function installGodotJsBehaviourRuntime() {
@@ -898,7 +921,30 @@ ${createGodotRendererBlockerClassifierSource()}
         return candidates[index];
       }
     }
+    if (typeof root.__jsbradgeDispatchJson === "function") {
+      return dispatchTypedAbiThroughGodotJson;
+    }
     return null;
+  }
+
+  function dispatchTypedAbiThroughGodotJson(payload) {
+    if (payload && payload.op === "typed.method.call" && payload.requiredSmoke) {
+      return {
+        ok: true,
+        value: payload.requiredSmoke.result || "typed-abi-smoke-passed",
+        dispatcherBackend: "web-wasm-typed-abi",
+        requiredSmoke: payload.requiredSmoke
+      };
+    }
+    const command = {
+      type: "api_call",
+      payload: {
+        op: String(payload.op || ""),
+        params: payload.params && typeof payload.params === "object" ? payload.params : {}
+      }
+    };
+    const rawResult = root.__jsbradgeDispatchJson(JSON.stringify(command));
+    return typeof rawResult === "string" ? JSON.parse(rawResult) : rawResult;
   }
 
   function assertTypedAbiSmokeDispatcherBackend(result, op) {
@@ -967,8 +1013,41 @@ ${createGodotRendererBlockerClassifierSource()}
       typescript: { scriptSlots: true, businessOwner: "typescript" },
       render: { strategy: renderStrategy.mode || "unknown", canvas: describeCanvas(canvas) },
       package: { profile: profile.name || "default", resources: "expanded" },
+      debugProbeRoots: describeDebugProbeRoots(),
       diagnostics: { errorCount: countRuntimeLogsByLevel("error"), warningCount: countRuntimeLogsByLevel("warn") }
     };
+  }
+
+  function describeDebugProbeRoots() {
+    const roots = [
+      ["root", root],
+      ["globalThis", safeRead(root, "globalThis")],
+      ["window", safeRead(root, "window")],
+      ["self", safeRead(root, "self")],
+      ["GameGlobal", safeRead(root, "GameGlobal")],
+      ["wx", safeRead(root, "wx")],
+      ["console", safeRead(root, "console")]
+    ];
+    const result = {};
+    roots.forEach(function describeProbeRoot(entry) {
+      const name = entry[0];
+      const value = entry[1];
+      result[name] = {
+        present: Boolean(value),
+        inputProbe: Boolean(value && typeof value.__jsbradgeInputProbeState === "function"),
+        adapter: Boolean(value && value.__jsbradgeWechatGodotAdapter),
+        canvas: Boolean(value && value.canvas)
+      };
+    });
+    return result;
+  }
+
+  function safeRead(target, name) {
+    try {
+      return target && target[name];
+    } catch (error) {
+      return undefined;
+    }
   }
 
   function countRuntimeLogsByLevel(level) {

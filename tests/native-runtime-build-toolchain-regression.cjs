@@ -17,7 +17,7 @@ assert.equal(
 );
 assert.equal(
   packageJson.scripts["test:native-runtime-build-toolchain"],
-  "node tools/native-runtime-build-toolchain/scan-native-runtime-build-toolchain.cjs && node tools/native-runtime-build-toolchain/scan-native-runtime-build-toolchain.cjs --check && node tests/native-runtime-build-toolchain-regression.cjs",
+  "node tools/native-runtime-build-toolchain/scan-native-runtime-build-toolchain.cjs && node tools/native-runtime-build-toolchain/scan-native-runtime-build-toolchain.cjs --check && node tests/native-runtime-build-toolchain-regression.cjs && node tests/native-runtime-artifact-freshness-gate-regression.cjs",
 );
 assert.ok(fs.existsSync(scannerPath), "native runtime build toolchain scanner must exist.");
 const scannerSource = fs.readFileSync(scannerPath, "utf8");

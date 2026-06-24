@@ -12,6 +12,9 @@ const douyin = fs.readFileSync(path.join(root, "douyin-host/godot-typed-abi-adap
 const manifestSource = fs.readFileSync(path.join(root, "mini-game-host/shared-sdk/commercial-manifest.js"), "utf8");
 const wechatGame = fs.readFileSync(path.join(root, "wechat-host/game.js"), "utf8");
 const douyinGame = fs.readFileSync(path.join(root, "douyin-host/game.js"), "utf8");
+const webDispatcher = fs.readFileSync(path.join(root, "godot-js-bridge-demo/scripts/bridge/web_papi_dispatcher.gd"), "utf8");
+const webBasketballScene = fs.readFileSync(path.join(root, "godot-js-bridge-demo/scenes/basketball/basketball_demo_web.tscn"), "utf8");
+const nativeRuntimeSource = fs.readFileSync(path.join(root, "native/jsbradge_runtime/core/jsbradge_runtime.cpp"), "utf8");
 
 assert.match(shared, /class TypedAbiBufferPool/);
 assert.match(shared, /encodeTypedMethodCall/);
@@ -26,6 +29,17 @@ assert.match(douyinGame, /__jsbradgeDouyinTypedAbiBridge/);
 assert.match(manifestSource, /jsbradge-typed-abi-v1/);
 assert.match(manifestSource, /typed-abi-smoke-passed/);
 assert.doesNotMatch(manifestSource, /jsbradge-papi-dispatch-v1/);
+assert.match(webDispatcher, /dispatcher_backend\s*:=\s*"web-wasm-typed-abi"/);
+assert.match(
+  nativeRuntimeSource,
+  /dispatcher_backend\s*!=\s*"web-wasm-typed-abi"[\s\S]*dispatcher_backend\s*=\s*"web-wasm-typed-abi"/,
+  "Web dispatcher-only initialization must accept web-wasm-typed-abi without falling back to web-wasm-cpp.",
+);
+assert.doesNotMatch(
+  webBasketballScene,
+  /dispatcher_backend\s*=\s*"web-wasm-cpp"/,
+  "Basketball Web scene must not override the commercial typed ABI dispatcher back to the legacy web-wasm-cpp label.",
+);
 
 const {
   TypedAbiBufferPool,

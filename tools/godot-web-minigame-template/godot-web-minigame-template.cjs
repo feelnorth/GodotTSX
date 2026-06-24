@@ -7,6 +7,7 @@ const EXPECTED_GODOT_VERSION = "4.6.2";
 const GODOT_WEB_MINIGAME_PATCH_REGISTRY = Object.freeze([
   { id: "wasm-instantiate-path", fn: "patchGodotInstantiateWasm", category: "platform-required" },
   { id: "dylib-load-diagnostics", fn: "patchGodotDylibLoadDiagnostics", category: "diagnostic-only" },
+  { id: "run-dependency-diagnostics", fn: "patchGodotRunDependencyDiagnostics", category: "diagnostic-only" },
   { id: "wasm-table-set-typeerror", fn: "patchGodotWasmTableSetTypeErrorDetection", category: "platform-required" },
   { id: "wasm-function-wrapper-path", fn: "patchGodotConvertJsFunctionToWasmPathFallback", category: "platform-required" },
   { id: "dlink-undefined-symbol-diagnostics", fn: "patchGodotDlinkUndefinedSymbolDiagnostics", category: "diagnostic-only" },
@@ -40,6 +41,7 @@ function listGodotWebMiniGamePatchRegistry() {
 function patchGodotRuntimeJs(source) {
   let runtimeSource = patchGodotInstantiateWasm(source);
   runtimeSource = patchGodotDylibLoadDiagnostics(runtimeSource);
+  runtimeSource = patchGodotRunDependencyDiagnostics(runtimeSource);
   runtimeSource = patchGodotWasmTableSetTypeErrorDetection(runtimeSource);
   runtimeSource = patchGodotConvertJsFunctionToWasmPathFallback(runtimeSource);
   runtimeSource = patchGodotDlinkUndefinedSymbolDiagnostics(runtimeSource);
@@ -300,6 +302,34 @@ function __jsbradgeResolveGodotDylibName(library, dynamicLibraries, ldso) {
     return String(library || "");
   }
 }`;
+}
+
+function patchGodotRunDependencyDiagnostics(source) {
+  if (source.includes("__jsbradgeEmitGodotRunDependencyEvent")) {
+    return source;
+  }
+  const pattern =
+    'if(ABORT){clearInterval(runDependencyWatcher);runDependencyWatcher=null;return}var shown=false;for(var dep in runDependencyTracking){if(!shown){shown=true;err("still waiting on run dependencies:")}err(`dependency: ${dep}`)}if(shown){err("(end of list)")}';
+  const replacement =
+    'if(ABORT){clearInterval(runDependencyWatcher);runDependencyWatcher=null;return}var jsbradgeRunDependencies=Object.keys(runDependencyTracking);if(jsbradgeRunDependencies.length){__jsbradgeEmitGodotRunDependencyEvent("info","godot-run-dependency-waiting",{dependencies:jsbradgeRunDependencies})}';
+  const patched = source.replace(pattern, replacement);
+  if (patched === source) {
+    throw new Error("Unable to patch Godot run dependency diagnostics in index.js.");
+  }
+  return `${createGodotRunDependencyDiagnosticsPatch()}\n${patched}`;
+}
+
+function createGodotRunDependencyDiagnosticsPatch() {
+  return `function __jsbradgeEmitGodotRunDependencyEvent(level, source, detail) {
+  try {
+    if (typeof globalThis !== "undefined" && typeof globalThis.__jsbradgeEmitRuntimeLog === "function") {
+      globalThis.__jsbradgeEmitRuntimeLog(level, source, detail || {});
+    }
+  } catch (error) {
+    // Startup diagnostics must stay best-effort.
+  }
+}
+`;
 }
 
 function patchGodotWasmTableSetTypeErrorDetection(source) {

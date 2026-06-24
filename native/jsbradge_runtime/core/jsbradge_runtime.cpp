@@ -25,6 +25,8 @@ namespace godot {
 namespace {
 constexpr int64_t JSB_TYPED_METHOD_BASKETBALL_SPAWN_BALL = 5001;
 constexpr int64_t JSB_TYPED_METHOD_BASKETBALL_GET_SHOT_VELOCITY = 5002;
+constexpr int64_t JSB_TYPED_METHOD_BASKETBALL_RECORD_PRESCORE = 5003;
+constexpr int64_t JSB_TYPED_METHOD_BASKETBALL_RECORD_SCORE = 5004;
 constexpr int64_t JSB_TYPED_PROPERTY_RIGIDBODY3D_FREEZE = 7001;
 constexpr int64_t JSB_TYPED_PROPERTY_RIGIDBODY3D_LINEAR_VELOCITY = 7002;
 constexpr int64_t JSB_TYPED_INPUT_GET_MOUSE_BUTTON_DOWN = 6001;
@@ -423,7 +425,7 @@ void JsBradgeRuntime::initialize_runtime(const Dictionary &options) {
   requested_runtime_engine = normalize_requested_runtime_engine(options);
   native_runtime_platform = normalize_native_runtime_platform(options);
   dispatcher_backend = String(options.get("dispatcherBackend", "native-typed-binding"));
-  if (dispatcher_backend != "native-typed-binding" && dispatcher_backend != "native-cpp" && dispatcher_backend != "gd-reference" && dispatcher_backend != "web-wasm-cpp") {
+  if (dispatcher_backend != "native-typed-binding" && dispatcher_backend != "native-cpp" && dispatcher_backend != "gd-reference" && dispatcher_backend != "web-wasm-cpp" && dispatcher_backend != "web-wasm-typed-abi") {
     dispatcher_backend = "native-typed-binding";
   }
   register_builtin_typed_objects();
@@ -453,9 +455,9 @@ void JsBradgeRuntime::prepare_papi_dispatcher(const Dictionary &options) {
   jsbradge_native_trace("prepare_papi_dispatcher:begin");
   runtime_selection_options = options.duplicate(true);
   native_runtime_platform = normalize_native_runtime_platform(options);
-  dispatcher_backend = String(options.get("dispatcherBackend", "web-wasm-cpp"));
-  if (dispatcher_backend != "native-cpp" && dispatcher_backend != "web-wasm-cpp") {
-    dispatcher_backend = "web-wasm-cpp";
+  dispatcher_backend = String(options.get("dispatcherBackend", "web-wasm-typed-abi"));
+  if (dispatcher_backend != "native-cpp" && dispatcher_backend != "web-wasm-cpp" && dispatcher_backend != "web-wasm-typed-abi") {
+    dispatcher_backend = "web-wasm-typed-abi";
   }
   requested_runtime_engine = String(options.get("requestedEngine", "minigame-host-jsvm"));
   bundle_name = String(options.get("bundleName", "minigame-host"));
@@ -599,7 +601,7 @@ Dictionary JsBradgeRuntime::load_bundle_manifest(const Dictionary &manifest) {
   requested_runtime_engine = normalize_requested_runtime_engine(manifest);
   native_runtime_platform = normalize_native_runtime_platform(manifest);
   dispatcher_backend = String(manifest.get("dispatcherBackend", "native-typed-binding"));
-  if (dispatcher_backend != "native-typed-binding" && dispatcher_backend != "native-cpp" && dispatcher_backend != "gd-reference" && dispatcher_backend != "web-wasm-cpp") {
+  if (dispatcher_backend != "native-typed-binding" && dispatcher_backend != "native-cpp" && dispatcher_backend != "gd-reference" && dispatcher_backend != "web-wasm-cpp" && dispatcher_backend != "web-wasm-typed-abi") {
     dispatcher_backend = "native-typed-binding";
   }
   register_builtin_typed_objects();
@@ -1764,7 +1766,7 @@ Dictionary JsBradgeRuntime::make_dispatch_ok(const String &event_type, const Dic
 }
 
 Dictionary JsBradgeRuntime::select_runtime_backend() const {
-  if (dispatcher_backend == "web-wasm-cpp") {
+  if (dispatcher_backend == "web-wasm-cpp" || dispatcher_backend == "web-wasm-typed-abi") {
     Dictionary backend;
     backend["id"] = "web-minigame-host-jsvm";
     backend["kind"] = "minigame-host";
@@ -1781,7 +1783,7 @@ Dictionary JsBradgeRuntime::select_runtime_backend() const {
     backend["selectionPolicy"] = "host-jsvm-no-embedded-engine";
     backend["commercialSelectable"] = true;
     backend["artifactKind"] = "web-gdextension-side-module";
-    backend["buildGate"] = "test:web-wasm-cpp-dispatcher";
+    backend["buildGate"] = dispatcher_backend == "web-wasm-typed-abi" ? "test:minigame-typed-abi" : "test:web-wasm-cpp-dispatcher";
     backend["targetEvidenceRequired"] = false;
     backend["targetEvidenceClosed"] = true;
     backend["targetEvidenceGate"] = "";
@@ -1789,7 +1791,7 @@ Dictionary JsBradgeRuntime::select_runtime_backend() const {
     backend["fallbackAllowed"] = false;
     backend["fallbackApplied"] = false;
     backend["embeddedJsEngineIncluded"] = false;
-    backend["runtimeContract"] = "jsbradge-papi-dispatch-v1";
+    backend["runtimeContract"] = dispatcher_backend == "web-wasm-typed-abi" ? "jsbradge-typed-abi-v1" : "jsbradge-papi-dispatch-v1";
     backend["dispatcherBackend"] = dispatcher_backend;
     return backend;
   }
@@ -1963,6 +1965,28 @@ Dictionary JsBradgeRuntime::dispatch_typed_object_call(const Dictionary &params)
       Variant value = target->call("get_shot_velocity", power);
       return make_typed_api_ok("typed.object.call", encode_typed_api_variant(value));
     }
+    case JSB_TYPED_METHOD_BASKETBALL_RECORD_PRESCORE: {
+      if (!target->has_method("record_prescore")) {
+        return make_typed_api_error("typed.object.call", "typed_method_not_bound", "record_prescore is not bound on target.");
+      }
+      if (raw_args.size() != 1) {
+        return make_typed_api_error("typed.object.call", "typed_arg_count_mismatch", "record_prescore expects one argument.");
+      }
+      const Variant ball = codec.decode_variant(raw_args[0]);
+      target->call("record_prescore", ball);
+      return make_typed_api_ok("typed.object.call");
+    }
+    case JSB_TYPED_METHOD_BASKETBALL_RECORD_SCORE: {
+      if (!target->has_method("record_score")) {
+        return make_typed_api_error("typed.object.call", "typed_method_not_bound", "record_score is not bound on target.");
+      }
+      if (raw_args.size() != 1) {
+        return make_typed_api_error("typed.object.call", "typed_arg_count_mismatch", "record_score expects one argument.");
+      }
+      const Variant ball = codec.decode_variant(raw_args[0]);
+      target->call("record_score", ball);
+      return make_typed_api_ok("typed.object.call");
+    }
     default:
       return make_typed_api_error("typed.object.call", "typed_method_not_bound", "Typed method id is not in the commercial exposure whitelist.");
   }
@@ -2016,31 +2040,47 @@ Dictionary JsBradgeRuntime::dispatch_typed_input_call(const Dictionary &params) 
     raw_args = params.get("args", Array());
   }
   const int64_t button = raw_args.size() > 0 ? int64_t(raw_args[0]) : 0;
+  Variant value;
+  Dictionary result;
 
   switch (method_id) {
     case JSB_TYPED_INPUT_GET_MOUSE_BUTTON_DOWN:
-      return make_typed_api_ok("typed.input.call", consume_input_edge(input_mouse_down_edges, button));
+      value = consume_input_edge(input_mouse_down_edges, button);
+      result = make_typed_api_ok("typed.input.call", value);
+      break;
     case JSB_TYPED_INPUT_GET_MOUSE_BUTTON_UP:
-      return make_typed_api_ok("typed.input.call", consume_input_edge(input_mouse_up_edges, button));
+      value = consume_input_edge(input_mouse_up_edges, button);
+      result = make_typed_api_ok("typed.input.call", value);
+      break;
     case JSB_TYPED_INPUT_GET_MOUSE_BUTTON: {
       Input *input = Input::get_singleton();
       const bool pressed = input != nullptr && input->is_mouse_button_pressed(MouseButton(button));
-      return make_typed_api_ok("typed.input.call", pressed);
+      value = pressed;
+      result = make_typed_api_ok("typed.input.call", value);
+      break;
     }
     case JSB_TYPED_INPUT_GET_TOUCH_COUNT: {
       if (input_touches.size() > 0) {
         input_touch_start_edges = 0;
-        return make_typed_api_ok("typed.input.call", static_cast<int64_t>(input_touches.size()));
+        value = static_cast<int64_t>(input_touches.size());
+        result = make_typed_api_ok("typed.input.call", value);
+        break;
       }
       if (input_touch_start_edges > 0) {
         input_touch_start_edges -= 1;
-        return make_typed_api_ok("typed.input.call", static_cast<int64_t>(1));
+        value = static_cast<int64_t>(1);
+        result = make_typed_api_ok("typed.input.call", value);
+        break;
       }
-      return make_typed_api_ok("typed.input.call", static_cast<int64_t>(0));
+      value = static_cast<int64_t>(0);
+      result = make_typed_api_ok("typed.input.call", value);
+      break;
     }
     default:
       return make_typed_api_error("typed.input.call", "typed_input_method_not_bound", "Typed input method id is not in the commercial exposure whitelist.");
   }
+
+  return result;
 }
 
 Dictionary JsBradgeRuntime::make_debug_probe_state(const String &event_type, const Dictionary &payload) const {

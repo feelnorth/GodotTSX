@@ -14,6 +14,7 @@ const {
   resolveConfiguredPuertsV8BackendRoot,
   resolvePuertsV8Backend,
 } = require("./puerts-v8-backend.cjs");
+const { assertNativeRuntimeArtifactFresh } = require("../native-runtime-build-toolchain/native-runtime-artifact-freshness.cjs");
 
 const root = path.resolve(__dirname, "..", "..");
 const defaultProject = path.join(root, ".generated-checks", "native-runtime-variant", "android-v8-project");
@@ -90,6 +91,11 @@ function main() {
       path.join(project, "addons", "jsbradge_runtime", "bin", "android", "release", targetContract.runtimeArch, "libjsbradge_runtime.so"),
       "Android V8 runtime artifact",
     );
+    assertNativeRuntimeArtifactFresh({
+      root,
+      artifactPath: resolveFreshnessSourceArtifact(project, runtimeArtifact),
+      artifactLabel: `android-v8-${targetContract.runtimeArch}`,
+    });
     const apkRuntimeEntry = `lib/${targetContract.apkAbi}/libjsbradge_runtime.so`;
     requireApkRuntimeEntryMatchesArtifact(apk, apkRuntimeEntry, runtimeArtifact);
     const v8IncludeDir = requireExistingDirectory(options.v8IncludeDir || process.env.JSBRADGE_V8_INCLUDE_DIR || (v8Backend && v8Backend.includeDir), "--v8-include-dir");
@@ -163,6 +169,30 @@ function main() {
     console.error(error && error.message ? error.message : String(error));
     process.exit(1);
   }
+}
+
+function resolveFreshnessSourceArtifact(project, fallbackArtifactPath) {
+  const manifestPath = path.join(project, "addons", "jsbradge_runtime", "native-runtime-selection.json");
+  if (!isFile(manifestPath)) {
+    return fallbackArtifactPath;
+  }
+  try {
+    const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+    const sourceArtifact = String(manifest.sourceArtifact || "");
+    if (sourceArtifact) {
+      const candidate = path.join(root, "godot-js-bridge-demo", sourceArtifact);
+      if (isFile(candidate)) {
+        return candidate;
+      }
+      const projectCandidate = path.join(project, sourceArtifact);
+      if (isFile(projectCandidate)) {
+        return projectCandidate;
+      }
+    }
+  } catch {
+    return fallbackArtifactPath;
+  }
+  return fallbackArtifactPath;
 }
 
 function resolveDeviceWithDiagnostics({ adbCommand, adbPrefixArgs, serial, outputDir, adbConnectEndpoints, mumuDiagnostics }) {

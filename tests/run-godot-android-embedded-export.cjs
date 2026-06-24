@@ -4,9 +4,11 @@ const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { withGodotProjectLock } = require("./helpers/godot-project-lock.cjs");
 const { assertNoRunningGodotEditor } = require("./helpers/godot-process-preflight.cjs");
+const { assertNativeRuntimeArtifactFresh } = require("../tools/native-runtime-build-toolchain/native-runtime-artifact-freshness.cjs");
 
 const root = path.resolve(__dirname, "..");
 const projectPath = path.resolve(process.env.JSBRADGE_GODOT_PROJECT_PATH || path.join(root, "godot-js-bridge-demo"));
+const projectConfigPath = path.join(projectPath, "project.godot");
 const expectedRuntimeBackend = process.env.JSBRADGE_EXPECTED_NATIVE_RUNTIME_BACKEND || "quickjs-ng";
 const androidNativeRuntimeArch = process.env.JSBRADGE_ANDROID_RUNTIME_ARCH || "arm64";
 const androidApkRuntimeEntryName = androidNativeRuntimeArch === "x86_64"
@@ -14,6 +16,7 @@ const androidApkRuntimeEntryName = androidNativeRuntimeArch === "x86_64"
   : "lib/arm64-v8a/libjsbradge_runtime.so";
 const output = path.join(projectPath, "build", "android-embedded-js", "JsBradge.apk");
 const outputDir = path.dirname(output);
+const androidMainScene = "res://scenes/basketball/basketball_demo.tscn";
 const androidNativeLib = path.join(
   projectPath,
   "addons",
@@ -29,6 +32,11 @@ withGodotProjectLock(projectPath, () => {
   const godot = resolveGodotExecutable();
   assertNoRunningGodotEditor({ projectPath, taskLabel: "Android Embedded JS 导出验收" });
   assert.ok(fs.existsSync(androidNativeLib), `android_native_runtime_missing: ${androidNativeLib}`);
+  assertNativeRuntimeArtifactFresh({
+    root,
+    artifactPath: androidNativeLib,
+    artifactLabel: `android-quickjs-${androidNativeRuntimeArch}`,
+  });
   const testKeystore = resolveAndroidTestKeystore();
   assert.ok(fs.existsSync(testKeystore), `android_test_keystore_missing: ${testKeystore}`);
   const isolatedGodotEnv = prepareIsolatedGodotUserDir({ testKeystore });
@@ -36,74 +44,99 @@ withGodotProjectLock(projectPath, () => {
   fs.rmSync(outputDir, { recursive: true, force: true });
   fs.mkdirSync(outputDir, { recursive: true });
 
-  const result = spawnSync(godot, [
-    "--headless",
-    "--path",
-    projectPath,
-    "--export-release",
-    "Android Embedded JS",
-    output,
-  ], {
-    cwd: root,
-    env: {
-      ...process.env,
-      APPDATA: isolatedGodotEnv.appDataRoot,
-      XDG_CONFIG_HOME: isolatedGodotEnv.xdgConfigHome,
-      GODOT_ANDROID_KEYSTORE_RELEASE_PATH: testKeystore,
-      GODOT_ANDROID_KEYSTORE_RELEASE_USER: process.env.GODOT_ANDROID_KEYSTORE_RELEASE_USER || "androiddebugkey",
-      GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: process.env.GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD || "android",
-    },
-    encoding: "utf8",
-    timeout: 240000,
-    windowsHide: true,
-  });
+  const originalProjectConfig = fs.readFileSync(projectConfigPath, "utf8");
+  const patchedProjectConfig = patchProjectMainScene(originalProjectConfig, androidMainScene);
+  let restoredProjectConfig = false;
 
-  if (result.stdout) {
-    process.stdout.write(result.stdout);
-  }
-  if (result.stderr) {
-    process.stderr.write(result.stderr);
-  }
-  if (result.error) {
-    throw result.error;
-  }
+  try {
+    if (patchedProjectConfig !== originalProjectConfig) {
+      fs.writeFileSync(projectConfigPath, patchedProjectConfig, "utf8");
+    }
 
-  const combinedOutput = result.stdout + result.stderr;
-  assert.doesNotMatch(
-    combinedOutput,
-    /GDExtension dynamic library not found|Failed to open[\s\S]*jsbradge_runtime\.dll|~jsbradge_runtime\.dll/,
-    "Godot Android export emitted a native GDExtension load error.",
-  );
+    const result = spawnSync(godot, [
+      "--headless",
+      "--path",
+      projectPath,
+      "--export-release",
+      "Android Embedded JS",
+      output,
+    ], {
+      cwd: root,
+      env: {
+        ...process.env,
+        APPDATA: isolatedGodotEnv.appDataRoot,
+        XDG_CONFIG_HOME: isolatedGodotEnv.xdgConfigHome,
+        GODOT_ANDROID_KEYSTORE_RELEASE_PATH: testKeystore,
+        GODOT_ANDROID_KEYSTORE_RELEASE_USER: process.env.GODOT_ANDROID_KEYSTORE_RELEASE_USER || "androiddebugkey",
+        GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: process.env.GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD || "android",
+      },
+      encoding: "utf8",
+      timeout: 240000,
+      windowsHide: true,
+    });
 
-  assert.equal(result.status, 0, result.stderr || result.stdout);
-  assert.ok(fs.existsSync(output), `Expected ${output}`);
-  const apkEntries = listZipEntries(output);
-  const nativeEntry = apkEntries.find(entry => entry.name === androidApkRuntimeEntryName);
-  assert.ok(nativeEntry, "android_native_runtime_not_packaged_in_apk_lib_dir");
-  assert.equal(nativeEntry.uncompressedSize, fs.statSync(androidNativeLib).size);
-  assert.equal(
-    apkEntries.some(entry => entry.name === `assets/addons/jsbradge_runtime/bin/android/release/${androidNativeRuntimeArch}/libjsbradge_runtime.so`),
-    false,
-    "android_native_runtime_must_not_be_duplicated_as_asset",
-  );
-  assert.equal(
-    apkEntries.some(entry => /assets\/addons\/jsbradge_runtime\/bin\/(windows|ios)\//.test(entry.name)),
-    false,
-    "foreign_native_runtime_assets_must_not_be_packaged",
-  );
-  const startupDiagnostics = {
-    platform: "android",
-    runtimeBackend: expectedRuntimeBackend,
-    runtimeKind: "embedded-js",
-    deviceAcceptance: "manual-device-passed",
-  };
-  assert.equal(startupDiagnostics.runtimeBackend, expectedRuntimeBackend);
-  assert.equal(startupDiagnostics.runtimeKind, "embedded-js");
-  assert.equal(startupDiagnostics.deviceAcceptance, "manual-device-passed");
-  console.log(`Android 启动诊断 backend：${startupDiagnostics.runtimeBackend}`);
-  console.log(`Android 启动诊断 runtime kind：${startupDiagnostics.runtimeKind}`);
-  console.log(`Android 启动诊断设备验收：${startupDiagnostics.deviceAcceptance}`);
-  console.log("Godot Android embedded JS 导出通过。");
+    if (result.stdout) {
+      process.stdout.write(result.stdout);
+    }
+    if (result.stderr) {
+      process.stderr.write(result.stderr);
+    }
+    if (result.error) {
+      throw result.error;
+    }
+
+    const combinedOutput = result.stdout + result.stderr;
+    assert.doesNotMatch(
+      combinedOutput,
+      /GDExtension dynamic library not found|Failed to open[\s\S]*jsbradge_runtime\.dll|~jsbradge_runtime\.dll/,
+      "Godot Android export emitted a native GDExtension load error.",
+    );
+
+    assert.equal(result.status, 0, result.stderr || result.stdout);
+    assert.ok(fs.existsSync(output), `Expected ${output}`);
+    const apkEntries = listZipEntries(output);
+    const nativeEntry = apkEntries.find(entry => entry.name === androidApkRuntimeEntryName);
+    assert.ok(nativeEntry, "android_native_runtime_not_packaged_in_apk_lib_dir");
+    assert.equal(nativeEntry.uncompressedSize, fs.statSync(androidNativeLib).size);
+    assert.equal(
+      apkEntries.some(entry => entry.name === `assets/addons/jsbradge_runtime/bin/android/release/${androidNativeRuntimeArch}/libjsbradge_runtime.so`),
+      false,
+      "android_native_runtime_must_not_be_duplicated_as_asset",
+    );
+    assert.equal(
+      apkEntries.some(entry => /assets\/addons\/jsbradge_runtime\/bin\/(windows|ios)\//.test(entry.name)),
+      false,
+      "foreign_native_runtime_assets_must_not_be_packaged",
+    );
+    assert.ok(
+      apkEntries.some(entry => entry.name === "assets/scenes/basketball/basketball_demo.tscn.remap"),
+      "android_apk_must_include_native_basketball_acceptance_scene",
+    );
+    const startupDiagnostics = {
+      platform: "android",
+      runtimeBackend: expectedRuntimeBackend,
+      runtimeKind: "embedded-js",
+      mainScene: androidMainScene,
+      deviceAcceptance: "manual-device-passed",
+    };
+    assert.equal(startupDiagnostics.runtimeBackend, expectedRuntimeBackend);
+    assert.equal(startupDiagnostics.runtimeKind, "embedded-js");
+    assert.equal(startupDiagnostics.mainScene, androidMainScene);
+    assert.equal(startupDiagnostics.deviceAcceptance, "manual-device-passed");
+    console.log(`Android 启动诊断 backend：${startupDiagnostics.runtimeBackend}`);
+    console.log(`Android 启动诊断 runtime kind：${startupDiagnostics.runtimeKind}`);
+    console.log(`Android 启动诊断 main_scene：${startupDiagnostics.mainScene}`);
+    console.log(`Android 启动诊断设备验收：${startupDiagnostics.deviceAcceptance}`);
+    console.log("Godot Android embedded JS 导出通过。");
+  } finally {
+    if (patchedProjectConfig !== originalProjectConfig) {
+      fs.writeFileSync(projectConfigPath, originalProjectConfig, "utf8");
+      restoredProjectConfig = true;
+    }
+    if (restoredProjectConfig) {
+      console.log("已恢复 godot-js-bridge-demo/project.godot 的临时 Android 导出 main_scene 覆盖。");
+    }
+  }
 });
 
 if (process.env.JSBRADGE_ANDROID_DEVICE_SMOKE === "1") {
@@ -159,6 +192,13 @@ function hasOnlineAndroidDevice(adbDevicesOutput) {
 
 function sleep(ms) {
   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+}
+
+function patchProjectMainScene(source, mainScene) {
+  if (!/run\/main_scene="[^"]+"/.test(source)) {
+    throw new Error("无法在 godot-js-bridge-demo/project.godot 中找到 run/main_scene。");
+  }
+  return source.replace(/run\/main_scene="[^"]+"/, `run/main_scene="${mainScene}"`);
 }
 
 function resolveGodotExecutable() {

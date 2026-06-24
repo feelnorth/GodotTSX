@@ -41,25 +41,45 @@ function withGodotProjectLock(projectPath, action) {
 function removeStaleGodotProjectLock(lockPath) {
   const ownerPath = path.join(lockPath, "owner.json");
   if (!fs.existsSync(ownerPath)) {
-    return false;
+    return removeInvalidGodotProjectLockIfStale(lockPath);
   }
 
   let owner;
   try {
     owner = JSON.parse(fs.readFileSync(ownerPath, "utf8"));
   } catch {
-    return false;
+    return removeInvalidGodotProjectLockIfStale(lockPath);
   }
 
   const pid = Number(owner && owner.pid);
   if (!Number.isInteger(pid) || pid <= 0) {
-    return false;
+    return removeInvalidGodotProjectLockIfStale(lockPath);
   }
   if (processExists(pid)) {
     return false;
   }
 
   return removeLockDir(lockPath, { throwOnFailure: false });
+}
+
+function removeInvalidGodotProjectLockIfStale(lockPath) {
+  if (!isInvalidGodotProjectLockStaleEnough(lockPath)) {
+    return false;
+  }
+  return removeLockDir(lockPath, { throwOnFailure: false });
+}
+
+function isInvalidGodotProjectLockStaleEnough(lockPath) {
+  const staleMs = Number(process.env.JSBRADGE_GODOT_PROJECT_INVALID_LOCK_STALE_MS || 5000);
+  if (!Number.isFinite(staleMs) || staleMs < 0) {
+    return false;
+  }
+  try {
+    const stat = fs.statSync(lockPath);
+    return Date.now() - stat.mtimeMs >= staleMs;
+  } catch {
+    return false;
+  }
 }
 
 function removeLockDir(lockPath, { throwOnFailure }) {

@@ -2,7 +2,7 @@ extends Node
 class_name WebPapiDispatcher
 
 @export var runtime_path: NodePath = NodePath("../JsBradgeRuntime")
-@export var dispatcher_backend := "web-wasm-cpp"
+@export var dispatcher_backend := "web-wasm-typed-abi"
 @export var runtime_platform := "web"
 
 var _runtime: Node
@@ -15,7 +15,7 @@ func _ready() -> void:
 		push_error("WebPapiDispatcher requires a JsBradgeRuntime node.")
 		return
 	if not _runtime.has_method("prepare_papi_dispatcher"):
-		push_error("JsBradgeRuntime.prepare_papi_dispatcher is required for Web/WASM PAPI dispatch.")
+		push_error("JsBradgeRuntime.prepare_papi_dispatcher is required for Web/WASM typed ABI dispatch.")
 		return
 	_runtime.prepare_papi_dispatcher({
 		"dispatcherBackend": dispatcher_backend,
@@ -80,12 +80,10 @@ func emit_web_event(event_type: String, payload: Dictionary) -> void:
 		"timestamp": Time.get_ticks_msec()
 	}
 	var event_json := JSON.stringify(event)
-	var window = _get_web_global()
-	if window == null:
+	var receiver_root = _get_web_event_receiver()
+	if receiver_root == null:
 		return
-	var receiver = window["__jsbradgeReceiveGodotEvent"]
-	if receiver != null:
-		window.__jsbradgeReceiveGodotEvent(event_json)
+	receiver_root.__jsbradgeReceiveGodotEvent(event_json)
 
 
 func get_state_snapshot() -> Dictionary:
@@ -123,7 +121,7 @@ func _register_web_dispatcher() -> void:
 		game_global["__jsbradgeGodotPapiDispatchReady"] = true
 		game_global["__jsbradgeGodotPapiDispatcherBackend"] = dispatcher_backend
 		registered_roots.append("GameGlobal")
-	print("[JsBradge] WebPapiDispatcher.web_wasm_cpp_dispatcher_registered roots=%s" % ",".join(registered_roots))
+	print("[JsBradge] WebPapiDispatcher.web_wasm_typed_abi_dispatcher_registered roots=%s" % ",".join(registered_roots))
 
 
 func _on_web_dispatch_json(args: Array) -> String:
@@ -182,8 +180,14 @@ func _fail(command_name: String, message: String, context: Dictionary = {}) -> D
 	}
 
 
-func _get_web_global():
+func _get_web_event_receiver():
 	var window = JavaScriptBridge.get_interface("window")
-	if window == null:
-		window = JavaScriptBridge.get_interface("globalThis")
-	return window
+	var global_this = JavaScriptBridge.get_interface("globalThis")
+	var game_global = JavaScriptBridge.get_interface("GameGlobal")
+	for root in [window, global_this, game_global]:
+		if root == null:
+			continue
+		var receiver = root["__jsbradgeReceiveGodotEvent"]
+		if receiver != null:
+			return root
+	return null

@@ -558,6 +558,16 @@ async function main() {
   assert.match(gameJs, /__jsbradgeRuntimeLogs/);
   assert.match(gameJs, /__jsbradgeRecordRuntimeLog/);
   assert.match(gameJs, /jsbradge-startup-summary/);
+  assert.match(
+    gameJs,
+    /debugProbeRoots:\s*describeDebugProbeRoots\(\)/,
+    "WeChat startup summary must include debugProbeRoots so DevTools screenshots prove whether adapter diagnostics are installed in the mini-game runtime.",
+  );
+  assert.match(
+    gameJs,
+    /function describeDebugProbeRoots\(\)/,
+    "WeChat package must define startup debug probe root diagnostics.",
+  );
   assert.match(gameJs, /schemaVersion:\s*1|schemaVersion":\s*1/);
   assert.match(gameJs, /wechat-jsvm/);
   assert.match(gameJs, /minigame-host/);
@@ -569,6 +579,10 @@ async function main() {
   assert.match(gameJs, /typed-abi-smoke-skipped/);
   assert.match(gameJs, /normalizeGodotEvent/);
   assert.match(gameJs, /godot-event-ignored/);
+  assert.match(gameJs, /function installGodotEventReceiverRoots\(\)/);
+  assert.match(gameJs, /root\.__jsbradgeReceiveGodotEvent\s*=\s*receiveGodotEvent/);
+  assert.match(gameJs, /wechatWindow\["__jsbradgeReceiveGodotEvent"\]\s*=\s*receiveGodotEvent/);
+  assert.match(gameJs, /gameGlobal\["__jsbradgeReceiveGodotEvent"\]\s*=\s*receiveGodotEvent/);
   assert.match(gameJs, /__jsbradgeLoadPuertsMiniGameModule/);
   assert.match(gameJs, /__jsbradgeGodotWasmFunctionWrappers/);
   assert.match(gameJs, /"ppp": "godot\/jsbradge-wasm-function-wrappers\/jsfunc-ppp\.wasm"/);
@@ -576,6 +590,10 @@ async function main() {
   assert.match(gameJs, /puerts-minigame-entry-loaded/);
   assert.match(gameJs, /runTypedAbiRuntimeSmoke/);
   assert.match(gameJs, /__jsbradgeGodotTypedDispatcher/);
+  assert.match(gameJs, /dispatchTypedAbiThroughGodotJson/);
+  assert.match(gameJs, /root\.__jsbradgeDispatchJson/);
+  assert.match(gameJs, /type:\s*"api_call"/);
+  assert.match(gameJs, /payload:\s*\{\s*op:\s*String\(payload\.op \|\| ""\)/);
   assert.match(gameJs, /typed-abi-dispatcher-ready/);
   assert.match(gameJs, /godot-start-typed-abi-smoke-skipped/);
   assert.match(gameJs, /typed-abi-smoke-passed/);
@@ -918,6 +936,16 @@ async function main() {
     godotRuntimeJs,
     /return jsbradgeLoadDylibsPromise\.then\(\(\)=>wasmExports\)/,
     "微信包 Godot runtime 必须等待 side module 加载完成后再完成启动。",
+  );
+  assert.match(
+    godotRuntimeJs,
+    /__jsbradgeEmitGodotRunDependencyEvent/,
+    "微信包 Godot runtime 必须把 run dependency 等待诊断降级为 JsBradge 运行时诊断，避免正常 side module 等待显示为 DevTools error。",
+  );
+  assert.doesNotMatch(
+    godotRuntimeJs,
+    /err\("still waiting on run dependencies:"\)/,
+    "微信包 Godot runtime 不能把正常 run dependency 等待诊断输出为 console.error。",
   );
   assert.match(godotRuntimeJs, /Chrome\/120\.0\.0\.0/);
 
@@ -1652,6 +1680,8 @@ async function validateAdapterSandbox() {
   assert.strictEqual(typeof sandbox.__jsbradgeWechatInputLifecycle, "object");
   assert.strictEqual("ontouchstart" in sandbox, true);
   assert.strictEqual("ontouchend" in sandbox, true);
+  assert.strictEqual("ontouchstart" in sandbox.document.documentElement, true);
+  assert.strictEqual("ontouchend" in sandbox.document.documentElement, true);
   assert.strictEqual(typeof sandbox.TouchEvent, "function");
   assert.ok(sandbox.navigator.maxTouchPoints >= 1);
   assert.ok(sandbox.__jsbradgeWechatInputLifecycle.installed.some(entry => entry.api === "onTouchStart"));

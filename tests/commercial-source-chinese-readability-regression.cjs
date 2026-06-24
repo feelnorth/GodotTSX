@@ -286,7 +286,7 @@ assertFileContains(".generated-checks/commercial-final-acceptance/android-v8-tar
     "JSBRADGE_ANDROID_V8_SERIAL",
 ]);
 assertFileContains("tests/web-wasm-cpp-dispatcher-regression.cjs", [
-    "Web/WASM C++ dispatcher 回归通过。",
+    "Web/WASM typed ABI dispatcher regression passed.",
 ]);
 assertFileContains("tests/web-minigame-native-runtime-isolation-regression.cjs", [
     "Web 小游戏原生 runtime 隔离回归通过。",

@@ -102,7 +102,14 @@ function publishRemoteAsset(asset, options) {
   assertFile(sourcePath, `Missing remote asset source file: ${sourcePath}`);
 
   fs.mkdirSync(path.dirname(targetPath), { recursive: true });
-  fs.copyFileSync(sourcePath, targetPath);
+  const sourceSize = fs.statSync(sourcePath).size;
+  const sourceSha256 = sha256File(sourcePath);
+  if (Number(asset.size) > 0 && Number(asset.size) !== sourceSize) {
+    throw new Error(`Remote asset source size mismatch before publish: ${asset.target}`);
+  }
+  if (!isPublishedAssetCurrent(targetPath, sourceSize, sourceSha256)) {
+    publishFileAtomically(sourcePath, targetPath);
+  }
 
   const size = fs.statSync(targetPath).size;
   const sha256 = sha256File(targetPath);
@@ -121,6 +128,38 @@ function publishRemoteAsset(asset, options) {
     contentType: asset.contentType || contentTypeForPath(asset.target),
     cacheKey: asset.cacheKey || `${path.basename(asset.target)}:${sha256.slice(0, 16)}`,
   };
+}
+
+function isPublishedAssetCurrent(targetPath, expectedSize, expectedSha256) {
+  if (!fs.existsSync(targetPath) || !fs.statSync(targetPath).isFile()) {
+    return false;
+  }
+  return fs.statSync(targetPath).size === expectedSize && sha256File(targetPath) === expectedSha256;
+}
+
+function publishFileAtomically(sourcePath, targetPath) {
+  const tempPath = createAtomicTempPath(targetPath);
+  try {
+    fs.copyFileSync(sourcePath, tempPath);
+    fs.renameSync(tempPath, targetPath);
+  } catch (error) {
+    try {
+      fs.rmSync(tempPath, { force: true });
+    } catch {
+      // 清理失败不覆盖真实发布错误。
+    }
+    throw new Error(
+      `微信远程资源原子发布失败：${sourcePath} -> ${targetPath}。` +
+        `请确认静态服务器或开发工具没有以独占方式占用目标文件。原始错误：${error && error.message ? error.message : String(error)}`,
+    );
+  }
+}
+
+function createAtomicTempPath(targetPath) {
+  const dir = path.dirname(targetPath);
+  const base = path.basename(targetPath);
+  const nonce = `${process.pid}-${Date.now()}-${crypto.randomBytes(4).toString("hex")}`;
+  return path.join(dir, `.${base}.${nonce}.tmp`);
 }
 
 function joinRemoteUrl(baseUrl, assetTarget) {

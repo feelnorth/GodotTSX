@@ -267,6 +267,10 @@ assert.match(gameJs, /const requiredSmoke = \{/);
 assert.match(gameJs, /op:\s*"typed\.method\.call"/);
 assert.match(gameJs, /target:\s*"BasketballController"/);
 assert.match(gameJs, /callTypedAbiSmoke\(/);
+assert.match(gameJs, /dispatchTypedAbiThroughGodotJson/);
+assert.match(gameJs, /root\.__jsbradgeDispatchJson/);
+assert.match(gameJs, /type:\s*"api_call"/);
+assert.match(gameJs, /payload:\s*\{\s*op:\s*String\(payload\.op \|\| ""\)/);
 assert.doesNotMatch(gameJs, /callPapiSmoke\("papi\.node\.get"/);
 assert.doesNotMatch(gameJs, /callPapiSmoke\("papi\.object\.call"/);
 assert.match(gameJs, /schemaVersion:\s*1|schemaVersion":\s*1/);
@@ -281,14 +285,23 @@ assert.match(gameJs, /shouldPrintRuntimeLog/);
 assert.match(gameJs, /function isCommercialEvidenceRuntimeLog\(entry\)/);
 assert.match(
   gameJs,
-  /isCommercialEvidenceRuntimeLog\(entry\)[\s\S]*entry\.source === "godot-render-diagnostic"[\s\S]*entry\.source === "douyin-typed-abi-smoke-started"[\s\S]*entry\.source === "typed-abi-smoke-passed"[\s\S]*entry\.source === "typed-abi-smoke-failed"/,
+  /isCommercialEvidenceRuntimeLog\(entry\)[\s\S]*entry\.source === "douyin-typed-abi-smoke-started"[\s\S]*entry\.source === "typed-abi-smoke-passed"[\s\S]*entry\.source === "typed-abi-smoke-failed"/,
   "Douyin final evidence logs must be printed without relying on CDP debug injection.",
+);
+assert.doesNotMatch(
+  gameJs,
+  /function isCommercialEvidenceRuntimeLog\(entry\)[\s\S]*entry\.source === "godot-render-diagnostic"/,
+  "Douyin normal commercial Console must not print per-frame Godot render diagnostics by default.",
 );
 assert.match(gameJs, /__jsbradgeDebugRuntimeLogs/);
 assert.doesNotMatch(gameJs, /scheduleRuntimeDiagnostics\(canvas\)/);
 assert.doesNotMatch(gameJs, /douyin-runtime-snapshot/);
 assert.match(gameJs, /installGodotJsBehaviourRuntime/);
 assert.match(gameJs, /createGodotJsBehaviourHost/);
+assert.match(gameJs, /function installGodotEventReceiverRoots\(\)/);
+assert.match(gameJs, /root\.__jsbradgeReceiveGodotEvent\s*=\s*receiveGodotEvent/);
+assert.match(gameJs, /douyinWindow\["__jsbradgeReceiveGodotEvent"\]\s*=\s*receiveGodotEvent/);
+assert.match(gameJs, /gameGlobal\["__jsbradgeReceiveGodotEvent"\]\s*=\s*receiveGodotEvent/);
 assert.doesNotMatch(gameJs, /installGodotJsBehaviourInputHooks/);
 assert.doesNotMatch(gameJs, /tt\.onTouchStart[\s\S]*dispatchGodotJsBehaviourEvent/);
 assert.doesNotMatch(gameJs, /wechat\.touch_start/);

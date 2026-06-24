@@ -12,9 +12,20 @@ const source = fs.readFileSync(adapterPath, "utf8");
 
 const wxCallbacks = {};
 const canvasEvents = [];
+const nativeDispatchEvents = [];
 const windowEvents = [];
+const emscriptenStyleTouchEvents = [];
+const visibleConsoleInfos = [];
+const testConsole = {
+  log() {},
+  info(...args) {
+    visibleConsoleInfos.push(args);
+  },
+  warn() {},
+  error() {},
+};
 const sandbox = {
-  console,
+  console: testConsole,
   setTimeout,
   clearTimeout,
   ArrayBuffer,
@@ -51,6 +62,10 @@ const sandbox = {
         width: 375,
         height: 667,
         style: {},
+        dispatchEvent(event) {
+          nativeDispatchEvents.push({ target: "canvas", type: event && event.type });
+          return true;
+        },
         getContext(type) {
           return { type, canvas: this };
         },
@@ -96,8 +111,120 @@ sandbox.globalThis = sandbox;
 vm.runInNewContext(source, sandbox, { filename: adapterPath });
 
 assert.equal("ontouchstart" in sandbox, true);
+assert.equal("ontouchstart" in sandbox.document.documentElement, true);
 assert.equal(typeof sandbox.TouchEvent, "function");
 assert.equal(sandbox.navigator.maxTouchPoints >= 1, true);
+assert.equal(typeof sandbox.__jsbradgeInputProbeState, "function");
+
+const initialProbe = sandbox.__jsbradgeInputProbeState();
+assert.equal(initialProbe.schemaVersion, "jsbradge-wechat-input-probe-v1");
+assert.equal(initialProbe.touchEnvironment.window.ontouchstart, true);
+assert.equal(initialProbe.touchEnvironment.documentElement.ontouchstart, true);
+
+{
+  const scopedWxCallbacks = {};
+  const scopedConsole = {
+    log() {},
+    info() {},
+    warn() {},
+    error() {},
+  };
+  const scopedGlobalsSandbox = {
+    console: scopedConsole,
+    setTimeout,
+    clearTimeout,
+    ArrayBuffer,
+    Uint8Array,
+    WeakMap,
+    Date,
+    Math,
+    Object,
+    String,
+    Number,
+    Boolean,
+    RegExp,
+    Error,
+    TypeError,
+    JSON,
+    Promise,
+    window: {},
+    self: {},
+    GameGlobal: {},
+    wx: {
+      env: {
+        USER_DATA_PATH: "wxfile://usr",
+      },
+      getSystemInfoSync() {
+        return {
+          windowWidth: 375,
+          windowHeight: 667,
+          screenWidth: 375,
+          screenHeight: 667,
+          pixelRatio: 2,
+          platform: "devtools",
+          language: "zh_CN",
+        };
+      },
+      createCanvas() {
+        return {
+          width: 375,
+          height: 667,
+          style: {},
+          dispatchEvent() {
+            return true;
+          },
+          getContext(type) {
+            return { type, canvas: this };
+          },
+        };
+      },
+      getFileSystemManager() {
+        return {
+          accessSync() {},
+          mkdirSync() {},
+          readFileSync() {
+            return new ArrayBuffer(0);
+          },
+          writeFileSync() {},
+        };
+      },
+      request(options) {
+        if (options && typeof options.success === "function") {
+          options.success({ statusCode: 200, data: new ArrayBuffer(0) });
+        }
+        return {};
+      },
+      onTouchStart(handler) {
+        scopedWxCallbacks.touchstart = handler;
+      },
+      onTouchMove(handler) {
+        scopedWxCallbacks.touchmove = handler;
+      },
+      onTouchEnd(handler) {
+        scopedWxCallbacks.touchend = handler;
+      },
+      onTouchCancel(handler) {
+        scopedWxCallbacks.touchcancel = handler;
+      },
+      onShow() {},
+      onHide() {},
+      onWindowResize() {},
+      onUnhandledRejection() {},
+      onError() {},
+    },
+  };
+  scopedGlobalsSandbox.globalThis = scopedGlobalsSandbox;
+  vm.runInNewContext(source, scopedGlobalsSandbox, { filename: adapterPath });
+  assert.equal(typeof scopedGlobalsSandbox.__jsbradgeInputProbeState, "function");
+  assert.equal(typeof scopedGlobalsSandbox.window.__jsbradgeInputProbeState, "function");
+  assert.equal(typeof scopedGlobalsSandbox.self.__jsbradgeInputProbeState, "function");
+  assert.equal(typeof scopedGlobalsSandbox.GameGlobal.__jsbradgeInputProbeState, "function");
+  assert.equal(typeof scopedGlobalsSandbox.wx.__jsbradgeInputProbeState, "function");
+  assert.equal(typeof scopedGlobalsSandbox.console.__jsbradgeInputProbeState, "function");
+  assert.equal(scopedGlobalsSandbox.window.__jsbradgeInputProbeState, scopedGlobalsSandbox.__jsbradgeInputProbeState);
+  assert.equal(scopedGlobalsSandbox.GameGlobal.__jsbradgeWechatGodotAdapter, scopedGlobalsSandbox.__jsbradgeWechatGodotAdapter);
+  assert.equal(scopedGlobalsSandbox.wx.__jsbradgeWechatGodotAdapter, scopedGlobalsSandbox.__jsbradgeWechatGodotAdapter);
+}
 
 sandbox.canvas.addEventListener("touchstart", event => canvasEvents.push({
   type: event.type,
@@ -115,6 +242,16 @@ sandbox.addEventListener("touchstart", event => windowEvents.push({
   type: event.type,
   x: event.changedTouches[0].x,
 }));
+if ("ontouchstart" in sandbox.document.documentElement) {
+  sandbox.addEventListener("touchstart", event => emscriptenStyleTouchEvents.push(event.type));
+  sandbox.addEventListener("touchend", event => emscriptenStyleTouchEvents.push(event.type));
+}
+
+const registeredProbe = sandbox.__jsbradgeInputProbeState();
+assert.equal(registeredProbe.listenerCounts.canvas.touchstart, 1);
+assert.equal(registeredProbe.listenerCounts.canvas.touchend, 1);
+assert.equal(registeredProbe.listenerCounts.window.touchstart, 2);
+assert.equal(registeredProbe.listenerCounts.window.touchend, 1);
 
 wxCallbacks.touchstart({
   touches: [{ identifier: 7, x: 123, y: 234 }],
@@ -131,12 +268,151 @@ assert.deepEqual(canvasEvents, [
   { type: "touchstart", x: 123, y: 234, targetTouches: 1 },
   { type: "touchend", x: 123, y: 234, touches: 0 },
 ]);
+assert.deepEqual(nativeDispatchEvents, [
+  { target: "canvas", type: "touchstart" },
+  { target: "canvas", type: "touchend" },
+]);
 assert.deepEqual(windowEvents, [{ type: "touchstart", x: 123 }]);
+assert.deepEqual(emscriptenStyleTouchEvents, ["touchstart", "touchend"]);
+const dispatchedProbe = sandbox.__jsbradgeInputProbeState();
+assert.equal(dispatchedProbe.wxCallbackCounts.touchstart, 1);
+assert.equal(dispatchedProbe.wxCallbackCounts.touchend, 1);
+assert.equal(dispatchedProbe.dispatchCounts.canvas.touchstart, 1);
+assert.equal(dispatchedProbe.dispatchCounts.document.touchstart, 1);
+assert.equal(dispatchedProbe.dispatchCounts.window.touchstart, 1);
+assert.equal(dispatchedProbe.lastEvents.some(event => event.kind === "wx-callback" && event.type === "touchstart"), true);
+assert.equal(dispatchedProbe.lastEvents.some(event => event.kind === "dispatch" && event.target === "canvas" && event.type === "touchstart"), true);
 assert.ok(
   sandbox.__jsbradgeRuntimeLogs.some(
     entry => entry && entry.source === "wechat-input-lifecycle-event" && entry.detail && entry.detail.type === "touchstart",
   ),
 );
+assert.ok(
+  sandbox.__jsbradgeRuntimeLogs.some(
+    entry => entry && entry.source === "wechat-input-wx-callback" && entry.detail && entry.detail.type === "touchstart",
+  ),
+);
+assert.equal(
+  visibleConsoleInfos.some(args => args[0] === "[JsBradge]" && args[1] === "wechat-input-probe-state"),
+  false,
+  "WeChat input diagnostics must stay queryable but must not print visible console.info probe state by default.",
+);
+
+{
+  const readonlyWxCallbacks = {};
+  const readonlyCanvasEvents = [];
+  const readonlyNativeDispatchEvents = [];
+  const readonlyCanvas = {
+    width: 375,
+    height: 667,
+    style: {},
+    getContext(type) {
+      return { type, canvas: this };
+    },
+  };
+  Object.defineProperty(readonlyCanvas, "dispatchEvent", {
+    value(event) {
+      readonlyNativeDispatchEvents.push({ type: event && event.type });
+      return true;
+    },
+    writable: false,
+    configurable: false,
+    enumerable: true,
+  });
+  const readonlySandbox = {
+    console: {
+      log() {},
+      info() {},
+      warn() {},
+      error() {},
+    },
+    setTimeout,
+    clearTimeout,
+    ArrayBuffer,
+    Uint8Array,
+    WeakMap,
+    Date,
+    Math,
+    Object,
+    String,
+    Number,
+    Boolean,
+    RegExp,
+    Error,
+    TypeError,
+    JSON,
+    Promise,
+    wx: {
+      env: {
+        USER_DATA_PATH: "wxfile://usr",
+      },
+      getSystemInfoSync() {
+        return {
+          windowWidth: 375,
+          windowHeight: 667,
+          screenWidth: 375,
+          screenHeight: 667,
+          pixelRatio: 2,
+          platform: "devtools",
+          language: "zh_CN",
+        };
+      },
+      createCanvas() {
+        return readonlyCanvas;
+      },
+      getFileSystemManager() {
+        return {
+          accessSync() {},
+          mkdirSync() {},
+          readFileSync() {
+            return new ArrayBuffer(0);
+          },
+          writeFileSync() {},
+        };
+      },
+      request(options) {
+        if (options && typeof options.success === "function") {
+          options.success({ statusCode: 200, data: new ArrayBuffer(0) });
+        }
+        return {};
+      },
+      onTouchStart(handler) {
+        readonlyWxCallbacks.touchstart = handler;
+      },
+      onTouchMove(handler) {
+        readonlyWxCallbacks.touchmove = handler;
+      },
+      onTouchEnd(handler) {
+        readonlyWxCallbacks.touchend = handler;
+      },
+      onTouchCancel(handler) {
+        readonlyWxCallbacks.touchcancel = handler;
+      },
+      onShow() {},
+      onHide() {},
+      onWindowResize() {},
+      onUnhandledRejection() {},
+      onError() {},
+    },
+  };
+  readonlySandbox.globalThis = readonlySandbox;
+  vm.runInNewContext(source, readonlySandbox, { filename: adapterPath });
+  readonlySandbox.canvas.addEventListener("touchstart", event => readonlyCanvasEvents.push({
+    type: event.type,
+    x: event.changedTouches[0].x,
+  }));
+  readonlyWxCallbacks.touchstart({
+    touches: [{ identifier: 9, x: 45, y: 67 }],
+    changedTouches: [{ identifier: 9, x: 45, y: 67 }],
+    timeStamp: 1200,
+  });
+  assert.deepEqual(
+    readonlyCanvasEvents,
+    [{ type: "touchstart", x: 45 }],
+    "只读原生 canvas.dispatchEvent 不能阻断 adapter 内部 EventTarget 监听。",
+  );
+  assert.deepEqual(readonlyNativeDispatchEvents, [{ type: "touchstart" }]);
+}
 
 assert.doesNotMatch(source, /createMouseCompatEvent|mousedown|mouseup/);
 assert.doesNotMatch(source, /dispatchGodotJsBehaviourTouchEvent|shootBall|spawnBall|basketball-ts-shot/);

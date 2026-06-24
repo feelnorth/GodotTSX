@@ -10,6 +10,7 @@ const root = path.resolve(__dirname, "..");
 const helperPath = path.join(root, "tests", "helpers", "godot-project-lock.cjs");
 assert.ok(fs.existsSync(helperPath), "shared Godot project lock helper must exist.");
 const { withGodotProjectLock } = require(helperPath);
+process.env.JSBRADGE_GODOT_PROJECT_LOCK_TIMEOUT_MS = "1000";
 
 for (const relativePath of [
   "tests/run-godot-windows-embedded-export.cjs",
@@ -53,6 +54,7 @@ assert.match(helper, /fs\.rmSync\(lockPath/);
 assert.match(helper, /Date\.now\(\) - startedAt/);
 assert.match(helper, /JSBRADGE_GODOT_PROJECT_LOCK_TIMEOUT_MS/);
 assert.match(helper, /removeStaleGodotProjectLock/);
+assert.match(helper, /isInvalidGodotProjectLockStaleEnough/);
 assert.match(helper, /processExists/);
 
 const staleProjectPath = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-stale-godot-lock-"));
@@ -76,4 +78,53 @@ try {
   fs.rmSync(staleProjectPath, { recursive: true, force: true });
 }
 
+for (const scenario of [
+  {
+    name: "empty-lock-dir",
+    setup(lockPath) {
+      fs.mkdirSync(lockPath);
+    },
+  },
+  {
+    name: "malformed-owner-json",
+    setup(lockPath) {
+      fs.mkdirSync(lockPath);
+      fs.writeFileSync(path.join(lockPath, "owner.json"), "{not-json", "utf8");
+    },
+  },
+  {
+    name: "invalid-owner-pid",
+    setup(lockPath) {
+      fs.mkdirSync(lockPath);
+      fs.writeFileSync(path.join(lockPath, "owner.json"), JSON.stringify({
+        pid: "not-a-pid",
+        startedAt: new Date(Date.now() - 3600000).toISOString(),
+        projectPath: lockPath,
+      }, null, 2), "utf8");
+    },
+  },
+]) {
+  const projectPath = fs.mkdtempSync(path.join(os.tmpdir(), `jsbradge-${scenario.name}-`));
+  try {
+    const lockPath = path.join(projectPath, ".jsbradge-godot-export.lock");
+    scenario.setup(lockPath);
+    markLockDirAsOld(lockPath);
+    let called = false;
+    const result = withGodotProjectLock(projectPath, () => {
+      called = true;
+      return `${scenario.name}-cleared`;
+    });
+    assert.equal(result, `${scenario.name}-cleared`);
+    assert.equal(called, true);
+    assert.equal(fs.existsSync(lockPath), false);
+  } finally {
+    fs.rmSync(projectPath, { recursive: true, force: true });
+  }
+}
+
 console.log("Godot export lock regression passed.");
+
+function markLockDirAsOld(lockPath) {
+  const oldTime = new Date(Date.now() - 3600000);
+  fs.utimesSync(lockPath, oldTime, oldTime);
+}

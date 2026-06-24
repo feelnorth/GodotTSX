@@ -3,6 +3,7 @@ const childProcess = require("child_process");
 const crypto = require("crypto");
 const fs = require("fs");
 const http = require("http");
+const https = require("https");
 const path = require("path");
 const Connection = require("miniprogram-automator/out/Connection").default;
 const MiniProgram = require("miniprogram-automator/out/MiniProgram").default;
@@ -91,6 +92,7 @@ async function main() {
       result.remoteAssetPublish = readRemoteAssetPublishSnapshot(env.WECHAT_MINIGAME_REMOTE_ASSET_OUTPUT_DIR);
       writeResult(result);
     }
+    await assertRemoteAssetsReachCurrentPackage(env, result);
 
     if (!preserveOpenProject) {
       stopDevToolsProcesses(cliPath);
@@ -1318,6 +1320,7 @@ async function readRuntimeState(miniProgram) {
     return await withTimeout(
       miniProgram.evaluate(function readJsBradgeRuntimeState() {
         const root = typeof globalThis !== "undefined" ? globalThis : this;
+        const inputProbeState = findJsBradgeInputProbeState(root);
         return {
           logs: Array.isArray(root.__jsbradgeRuntimeLogs) ? root.__jsbradgeRuntimeLogs.slice(-200) : [],
           hasAdapter: Boolean(root.__jsbradgeWechatGodotAdapter),
@@ -1326,9 +1329,68 @@ async function readRuntimeState(miniProgram) {
           hasGodotEngine: Boolean(root.__jsbradgeGodotEngine),
           hasStartPromise: Boolean(root.__jsbradgeGodotStartPromise),
           hasPapiDispatcher: typeof root.__jsbradgeDispatchJson === "function",
+          inputProbe: typeof inputProbeState === "function" ? inputProbeState() : null,
           papiSmoke: root.__jsbradgePapiSmoke || null,
           visualBridgeDemo: root.__jsbradgeVisualBridgeDemo || null,
         };
+
+        function findJsBradgeInputProbeState(root) {
+          const candidates = [];
+          addCandidate(root);
+          addCandidate(readValue(root, "globalThis"));
+          addCandidate(readValue(root, "window"));
+          addCandidate(readValue(root, "self"));
+          addCandidate(readValue(root, "GameGlobal"));
+          addCandidate(readValue(root, "wx"));
+          addCandidate(readValue(root, "console"));
+          if (typeof globalThis !== "undefined") {
+            addCandidate(globalThis);
+          }
+          if (typeof window !== "undefined") {
+            addCandidate(window);
+          }
+          if (typeof self !== "undefined") {
+            addCandidate(self);
+          }
+          if (typeof GameGlobal !== "undefined") {
+            addCandidate(GameGlobal);
+          }
+          if (typeof wx !== "undefined") {
+            addCandidate(wx);
+          }
+          if (typeof console !== "undefined") {
+            addCandidate(console);
+          }
+          for (const candidate of candidates) {
+            const probe = readValue(candidate, "__jsbradgeInputProbeState");
+            if (typeof probe === "function") {
+              return probe;
+            }
+            const adapter = readValue(candidate, "__jsbradgeWechatGodotAdapter");
+            const adapterProbe = readValue(adapter, "getInputProbeState");
+            if (typeof adapterProbe === "function") {
+              return adapterProbe;
+            }
+          }
+          return null;
+
+          function addCandidate(value) {
+            if (!value || (typeof value !== "object" && typeof value !== "function")) {
+              return;
+            }
+            if (candidates.indexOf(value) < 0) {
+              candidates.push(value);
+            }
+          }
+
+          function readValue(target, name) {
+            try {
+              return target && target[name];
+            } catch (error) {
+              return undefined;
+            }
+          }
+        }
       }),
       Number(process.env.WECHAT_AUTOMATOR_RPC_TIMEOUT_MS || 15000),
       "Timed out evaluating JsBradge runtime state through WeChat automator.",
@@ -2578,6 +2640,108 @@ function runNodeScript(relativePath, env) {
   if (result.status !== 0) {
     throw new Error(`Node script failed (${result.status}): ${relativePath}`);
   }
+}
+
+async function assertRemoteAssetsReachCurrentPackage(env, result) {
+  const manifestPath = path.join(packageDir, "jsbradge.package.json");
+  const manifest = readJson(manifestPath);
+  const remoteAssets = Array.isArray(manifest.assets)
+    ? manifest.assets.filter(asset => asset && asset.packaging === "remote")
+    : [];
+  if (remoteAssets.length === 0) {
+    result.remoteAssetFreshness = {
+      status: "skipped",
+      reason: "no-remote-assets",
+    };
+    writeResult(result);
+    return;
+  }
+
+  const checked = [];
+  const failures = [];
+  for (const asset of remoteAssets) {
+    const remoteUrl = String(asset.remoteUrl || "").trim();
+    if (!remoteUrl) {
+      failures.push({
+        target: asset.target,
+        reason: "missing-remote-url",
+      });
+      continue;
+    }
+    const download = await downloadRemoteAssetBuffer(remoteUrl);
+    const actualSha256 = sha256Buffer(download.body);
+    const actualSize = download.body.length;
+    const expectedSha256 = String(asset.sha256 || "");
+    const expectedSize = Number(asset.size || 0);
+    const record = {
+      target: asset.target,
+      remoteUrl,
+      statusCode: download.statusCode,
+      expectedSize,
+      actualSize,
+      expectedSha256,
+      actualSha256,
+    };
+    checked.push(record);
+    if (download.statusCode !== 200 || expectedSize !== actualSize || expectedSha256 !== actualSha256) {
+      failures.push({
+        ...record,
+        reason: "remote-asset-stale",
+      });
+    }
+  }
+
+  result.remoteAssetFreshness = {
+    status: failures.length > 0 ? "failed" : "passed",
+    remoteAssetBaseUrl: env.WECHAT_MINIGAME_REMOTE_ASSET_BASE_URL || null,
+    checked,
+    failures,
+  };
+  writeResult(result);
+  if (failures.length > 0) {
+    const first = failures[0];
+    throw new Error(
+      `remote-asset-stale: ${first.target || "unknown"} 的远程资源与当前微信包 manifest 不一致。` +
+        ` expected=${first.expectedSha256 || "unknown"} actual=${first.actualSha256 || "unknown"}。` +
+        `请先发布当前 Godot Web 资源到远程目录，再打开微信开发工具。`,
+    );
+  }
+}
+
+function downloadRemoteAssetBuffer(url) {
+  const client = String(url).startsWith("https:") ? https : http;
+  return new Promise((resolve, reject) => {
+    const request = client.get(url, response => {
+      if (response.statusCode >= 300 && response.statusCode < 400 && response.headers.location) {
+        response.resume();
+        downloadRemoteAssetBuffer(new URL(response.headers.location, url).toString()).then(resolve, reject);
+        return;
+      }
+      const chunks = [];
+      response.on("data", chunk => chunks.push(chunk));
+      response.on("end", () =>
+        resolve({
+          statusCode: response.statusCode,
+          headers: response.headers,
+          body: Buffer.concat(chunks),
+        }),
+      );
+    });
+    request.setTimeout(Number(process.env.WECHAT_REMOTE_ASSET_DOWNLOAD_TIMEOUT_MS || 30000), () => {
+      request.destroy(new Error(`下载远程资源超时：${url}`));
+    });
+    request.on("error", reject);
+  });
+}
+
+function sha256Buffer(buffer) {
+  const hash = crypto.createHash("sha256");
+  hash.update(buffer);
+  return hash.digest("hex");
+}
+
+function readJson(filePath) {
+  return JSON.parse(fs.readFileSync(filePath, "utf8").replace(/^\uFEFF/, ""));
 }
 
 function runCli(cliPath, args, options = {}) {

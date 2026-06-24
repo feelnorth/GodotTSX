@@ -6,6 +6,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { buildMiniGameJsResources } = require("../build-minigame-js-resources/build-minigame-js-resources.cjs");
 const { createNativeRuntimeBackendManifest } = require("../../mini-game-host/shared-sdk/runtime-backend.js");
+const { assertNativeRuntimeArtifactFresh } = require("../native-runtime-build-toolchain/native-runtime-artifact-freshness.cjs");
 
 main();
 
@@ -26,6 +27,11 @@ function main() {
     if (!fs.existsSync(contract.sourceArtifact)) {
       throw new Error(`native_runtime_variant_artifact_missing:${relative(project, contract.sourceArtifact)}`);
     }
+    assertNativeRuntimeArtifactFresh({
+      root: path.resolve(__dirname, "..", ".."),
+      artifactPath: contract.sourceArtifact,
+      artifactLabel: `${platform}-${engine}-${configuration}-${arch}`,
+    });
 
     fs.rmSync(resolvedOutputDir, { recursive: true, force: true });
     fs.cpSync(project, resolvedOutputDir, { recursive: true });

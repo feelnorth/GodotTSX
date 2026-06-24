@@ -128,6 +128,9 @@ assertContains(runtimeCpp, "typed.object.call", "native runtime typed object dis
 assertContains(runtimeCpp, "typed.object.set", "native runtime typed object dispatch");
 assertContains(runtimeCpp, "typed.input.call", "native runtime typed input dispatch");
 assertContains(runtimeCpp, "consume_input_edge", "native runtime typed input dispatch");
+assertNotContains(runtimeCpp, "emit_input_probe_state", "native runtime typed input diagnostics must not print by default");
+assertNotContains(runtimeCpp, "JsBradgeRuntime.input_event", "native runtime typed input diagnostics must not print by default");
+assertNotContains(runtimeCpp, "JsBradgeRuntime.input_api", "native runtime typed input diagnostics must not print by default");
 assertNotContains(runtimeCpp, "papi.object.call", "native runtime typed object dispatch");
 
 for (const [label, source] of [

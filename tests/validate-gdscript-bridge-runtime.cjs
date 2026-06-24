@@ -74,6 +74,10 @@ assert.match(bridgeRuntime, /_record_key_state\(int\(key_event\.keycode\), int\(
 assert.match(bridgeRuntime, /var _input_touch_start_edges := 0/);
 assert.match(bridgeRuntime, /_input_touch_start_edges \+= 1/);
 assert.match(bridgeRuntime, /_input_touch_positions\[touch_index\]\s*=\s*position/);
+assert.doesNotMatch(bridgeRuntime, /BridgeRuntime\.input_event/);
+assert.doesNotMatch(bridgeRuntime, /BridgeRuntime\.input_api/);
+assert.doesNotMatch(bridgeRuntime, /func _emit_input_probe_state/);
+assert.doesNotMatch(bridgeRuntime, /func _describe_input_event/);
 assert.match(bridgeRuntime, /"get_touch_count":[\s\S]*?_consume_touch_count\(\)/);
 assert.match(bridgeRuntime, /"get_touch_position":[\s\S]*?_get_touch_position\(int\(args\[0\]\)\)/);
 assert.match(bridgeRuntime, /"get_touch_positions":[\s\S]*?_get_touch_positions\(\)/);
