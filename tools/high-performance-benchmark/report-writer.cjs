@@ -28,9 +28,13 @@ function createFixtureReport() {
       {
         name: "rigidbody-apply-central-impulse",
         iterations: 10000,
-        jsbradge: { avgDispatchMs: 0.004159 },
-        godotjs: { avgDispatchMs: 0.0045 },
-        puerts: { avgDispatchMs: 0.0042 },
+        device: {
+          sameMachine: false,
+          sameRuntimeClass: false,
+        },
+        jsbradge: { avgDispatchMs: 0.004159, source: "fixture:jsbradge" },
+        godotjs: { avgDispatchMs: 0.0045, source: "missing-external-input:godotjs" },
+        puerts: { avgDispatchMs: 0.0042, source: "missing-external-input:puerts" },
         comparableWithGodotJS: false,
         comparableWithPuerts: false,
         externalPerformanceClaimAllowed: false,
