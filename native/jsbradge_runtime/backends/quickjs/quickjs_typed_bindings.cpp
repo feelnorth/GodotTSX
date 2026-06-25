@@ -134,7 +134,8 @@ JSValue make_quickjs_typed_godot_object(
     JSContext *ctx,
     JsBradgeTypedBindingRegistry *registry,
     uint32_t class_id,
-    uint64_t object_handle) {
+    uint64_t object_handle,
+    bool owns_handle = false) {
   if (ctx == nullptr || registry == nullptr || object_handle == 0) {
     return JS_NULL;
   }
@@ -148,6 +149,7 @@ JSValue make_quickjs_typed_godot_object(
   object_opaque->registry = registry;
   object_opaque->class_id = class_id;
   object_opaque->object_handle = object_handle;
+  object_opaque->owns_handle = owns_handle;
   JS_SetOpaque(object, object_opaque);
   return object;
 }
@@ -181,7 +183,7 @@ JSValue variant_to_quickjs_value(JSContext *ctx, JsBradgeTypedBindingRegistry *r
       }
       const uint32_t class_id = typed_class_id_for_object(object);
       const uint64_t object_handle = registry->bind_object(object, class_id, false);
-      return make_quickjs_typed_godot_object(ctx, registry, class_id, object_handle);
+      return make_quickjs_typed_godot_object(ctx, registry, class_id, object_handle, true);
     }
     default:
       return JS_NULL;
@@ -214,7 +216,7 @@ JSValue typed_return_to_quickjs_value(
       return object;
     }
     case JsBradgeTypedReturnKind::OBJECT_HANDLE:
-      return make_quickjs_typed_godot_object(ctx, registry, typed.object_class_id, typed.object_handle);
+      return make_quickjs_typed_godot_object(ctx, registry, typed.object_class_id, typed.object_handle, true);
     case JsBradgeTypedReturnKind::VARIANT_SLOW_PATH:
       return variant_to_quickjs_value(ctx, registry, value.variant_slow_path);
     default:
@@ -226,6 +228,11 @@ void quickjs_typed_godot_object_finalizer(JSRuntime *runtime, JSValueConst value
   (void)runtime;
   QuickJsTypedGodotObjectOpaque *opaque =
       static_cast<QuickJsTypedGodotObjectOpaque *>(JS_GetOpaque(value, g_quickjs_typed_godot_object_class_id));
+  if (opaque != nullptr && opaque->owns_handle && opaque->registry != nullptr && opaque->object_handle != 0) {
+    opaque->registry->release_object(opaque->object_handle);
+    opaque->object_handle = 0;
+    opaque->owns_handle = false;
+  }
   delete opaque;
 }
 

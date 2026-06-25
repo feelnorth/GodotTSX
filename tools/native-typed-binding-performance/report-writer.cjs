@@ -40,6 +40,14 @@ function createNativeTypedBindingPerformanceReport(raw, options = {}) {
   const speedup = round(baselinePapi.avgDispatchMs / typed.avgDispatchMs);
   const godotjsBaseline = Number(raw.godotjsComparison?.methodBindBaselineAvgDispatchMs || typed.avgDispatchMs);
   const godotjsRatio = round(typed.avgDispatchMs / godotjsBaseline);
+  const objectLifetime = {
+    staleHandleRejected: raw.objectLifetime?.staleHandleRejected === true,
+    finalizerObserved: raw.objectLifetime?.finalizerObserved === true,
+    gcStressIterations: Number(raw.objectLifetime?.gcStressIterations || 0),
+  };
+  assert.equal(objectLifetime.staleHandleRejected, true, "native typed object lifetime 必须拒绝 stale handle。");
+  assert.equal(objectLifetime.finalizerObserved, true, "native typed object lifetime 必须观察到 finalizer 或 dispose 清理。");
+  assert.ok(objectLifetime.gcStressIterations >= 10000, "native typed object lifetime GC 压测次数必须不少于 10000。");
   return {
     schemaVersion: 1,
     kind: "native-typed-binding-performance-report",
@@ -64,6 +72,7 @@ function createNativeTypedBindingPerformanceReport(raw, options = {}) {
     baselinePapi,
     speedup,
     peakMemory: typed.peakMemory,
+    objectLifetime,
     godotjsComparison: {
       baseline: raw.godotjsComparison?.baseline || "Godot MethodBind ptrcall baseline",
       ratio: godotjsRatio,
@@ -97,6 +106,11 @@ function createFixtureSamples() {
     baselinePapi: {
       dispatchSamplesMs: buildSamples(1200, 0.012, 0.004),
       peakMemorySamples: buildSamples(1200, 148000, 96),
+    },
+    objectLifetime: {
+      staleHandleRejected: true,
+      finalizerObserved: true,
+      gcStressIterations: 10000,
     },
     godotjsComparison: {
       baseline: "GodotJS MethodBind ptrcall 同量级目标",
@@ -148,6 +162,9 @@ function renderMarkdown(report) {
     `- typed avgDispatchMs=${report.typed.avgDispatchMs}`,
     `- baseline PAPI avgDispatchMs=${report.baselinePapi.avgDispatchMs}`,
     `- speedup=${report.speedup}`,
+    `- objectLifetime.staleHandleRejected=${report.objectLifetime.staleHandleRejected}`,
+    `- objectLifetime.finalizerObserved=${report.objectLifetime.finalizerObserved}`,
+    `- objectLifetime.gcStressIterations=${report.objectLifetime.gcStressIterations}`,
     `- GodotJS 对标 ratio=${report.godotjsComparison.ratio}`,
     "- Puerts StaticWrapper 对标需要同设备同场景 benchmark 才能做外部性能优越声明。",
     "",

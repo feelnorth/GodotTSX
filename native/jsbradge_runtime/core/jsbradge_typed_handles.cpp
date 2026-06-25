@@ -18,16 +18,22 @@ uint64_t JsBradgeTypedHandleStore::bind_object(Object *object, uint32_t class_id
   handle.ref_counted = Object::cast_to<RefCounted>(object) != nullptr;
   handle.js_owned = js_owned;
 
-  const uint64_t handle_id = next_handle_id;
-  next_handle_id += 1;
+  const uint64_t handle_slot = next_handle_slot;
+  next_handle_slot += 1;
   next_generation += 1;
-  handles.insert(handle_id, handle);
-  return handle_id;
+  handles.insert(handle_slot, handle);
+  return encode_handle(handle_slot, handle.generation);
 }
 
 JsBradgeTypedObjectHandle *JsBradgeTypedHandleStore::resolve(uint64_t handle_id, uint32_t expected_class_id) {
-  JsBradgeTypedObjectHandle *handle = handles.getptr(handle_id);
+  const uint64_t slot = handle_slot(handle_id);
+  const uint32_t expected_generation = handle_generation(handle_id);
+  JsBradgeTypedObjectHandle *handle = handles.getptr(slot);
   if (handle == nullptr) {
+    return nullptr;
+  }
+
+  if (expected_generation != 0 && handle->generation != expected_generation) {
     return nullptr;
   }
 
@@ -46,14 +52,31 @@ JsBradgeTypedObjectHandle *JsBradgeTypedHandleStore::resolve(uint64_t handle_id,
 }
 
 bool JsBradgeTypedHandleStore::release(uint64_t handle_id) {
-  JsBradgeTypedObjectHandle *handle = handles.getptr(handle_id);
+  const uint64_t slot = handle_slot(handle_id);
+  const uint32_t expected_generation = handle_generation(handle_id);
+  JsBradgeTypedObjectHandle *handle = handles.getptr(slot);
   if (handle == nullptr) {
+    return false;
+  }
+  if (expected_generation != 0 && handle->generation != expected_generation) {
     return false;
   }
 
   handle->generation += 1;
-  handles.erase(handle_id);
+  handles.erase(slot);
   return true;
+}
+
+uint64_t JsBradgeTypedHandleStore::encode_handle(uint64_t slot_id, uint32_t generation) {
+  return (uint64_t(generation) << 32) | (slot_id & 0xffffffffULL);
+}
+
+uint64_t JsBradgeTypedHandleStore::handle_slot(uint64_t handle_id) {
+  return handle_id & 0xffffffffULL;
+}
+
+uint32_t JsBradgeTypedHandleStore::handle_generation(uint64_t handle_id) {
+  return uint32_t(handle_id >> 32);
 }
 
 String JsBradgeTypedHandleStore::error_message(JsBradgeTypedError error) {

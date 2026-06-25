@@ -16,6 +16,7 @@ struct JavaScriptCoreTypedGodotObjectPrivate {
   JsBradgeTypedBindingRegistry *registry = nullptr;
   uint32_t class_id = 0;
   uint64_t object_handle = 0;
+  bool owns_handle = false;
 };
 
 void register_typed_godot_bindings(JSContextRef ctx, JsBradgeTypedBindingRegistry *registry);

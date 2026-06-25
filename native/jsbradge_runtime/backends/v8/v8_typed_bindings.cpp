@@ -52,7 +52,11 @@ void v8_typed_method_call(const v8::FunctionCallbackInfo<v8::Value> &args);
 void v8_typed_property_get(const v8::FunctionCallbackInfo<v8::Value> &args);
 void v8_typed_property_set(const v8::FunctionCallbackInfo<v8::Value> &args);
 void v8_typed_signal_connect(const v8::FunctionCallbackInfo<v8::Value> &args);
-V8TypedGodotObjectOpaque *own_v8_typed_opaque(JsBradgeTypedBindingRegistry *registry, uint32_t class_id, uint64_t object_handle);
+V8TypedGodotObjectOpaque *own_v8_typed_opaque(
+    JsBradgeTypedBindingRegistry *registry,
+    uint32_t class_id,
+    uint64_t object_handle,
+    bool owns_handle = false);
 v8::Local<v8::ObjectTemplate> make_v8_typed_object_template(v8::Isolate *isolate);
 
 v8::Local<v8::String> make_v8_string(v8::Isolate *isolate, const String &value) {
@@ -149,7 +153,8 @@ v8::Local<v8::Value> make_v8_typed_godot_object(
     v8::Local<v8::Context> context,
     JsBradgeTypedBindingRegistry *registry,
     uint32_t class_id,
-    uint64_t object_handle) {
+    uint64_t object_handle,
+    bool owns_handle = false) {
   if (registry == nullptr || object_handle == 0) {
     return v8::Null(isolate);
   }
@@ -158,7 +163,7 @@ v8::Local<v8::Value> make_v8_typed_godot_object(
   if (!make_v8_typed_object_template(isolate)->NewInstance(context).ToLocal(&typed_object)) {
     return v8::Null(isolate);
   }
-  V8TypedGodotObjectOpaque *opaque = own_v8_typed_opaque(registry, class_id, object_handle);
+  V8TypedGodotObjectOpaque *opaque = own_v8_typed_opaque(registry, class_id, object_handle, owns_handle);
   typed_object->SetAlignedPointerInInternalField(0, opaque);
   typed_object->SetAlignedPointerInInternalField(1, registry);
   return typed_object;
@@ -195,7 +200,7 @@ v8::Local<v8::Value> variant_to_v8_value(
       }
       const uint32_t class_id = typed_class_id_for_object(object);
       const uint64_t object_handle = registry->bind_object(object, class_id, false);
-      return make_v8_typed_godot_object(isolate, context, registry, class_id, object_handle);
+      return make_v8_typed_godot_object(isolate, context, registry, class_id, object_handle, true);
     }
     default:
       return v8::Null(isolate);
@@ -227,7 +232,7 @@ v8::Local<v8::Value> typed_return_to_v8_value(
       return object;
     }
     case JsBradgeTypedReturnKind::OBJECT_HANDLE:
-      return make_v8_typed_godot_object(isolate, context, registry, typed.object_class_id, typed.object_handle);
+      return make_v8_typed_godot_object(isolate, context, registry, typed.object_class_id, typed.object_handle, true);
     case JsBradgeTypedReturnKind::VARIANT_SLOW_PATH:
       return variant_to_v8_value(isolate, context, registry, value.variant_slow_path);
     default:
@@ -241,11 +246,16 @@ void throw_typed_error(v8::Isolate *isolate, const String &code, const String &m
       String("JSB_TYPED_BINDING_CALLBACK_FAILED:") + code + String(":") + message)));
 }
 
-V8TypedGodotObjectOpaque *own_v8_typed_opaque(JsBradgeTypedBindingRegistry *registry, uint32_t class_id, uint64_t object_handle) {
+V8TypedGodotObjectOpaque *own_v8_typed_opaque(
+    JsBradgeTypedBindingRegistry *registry,
+    uint32_t class_id,
+    uint64_t object_handle,
+    bool owns_handle) {
   std::unique_ptr<V8TypedGodotObjectOpaque> opaque(new V8TypedGodotObjectOpaque);
   opaque->registry = registry;
   opaque->class_id = class_id;
   opaque->object_handle = object_handle;
+  opaque->owns_handle = owns_handle;
   V8TypedGodotObjectOpaque *raw = opaque.get();
   std::lock_guard<std::mutex> lock(g_v8_owned_opaques_mutex);
   g_v8_owned_opaques.push_back(std::move(opaque));
@@ -504,7 +514,7 @@ void register_typed_godot_bindings(void *isolate, void *context, JsBradgeTypedBi
   if (!namespace_template->NewInstance(local_context).ToLocal(&typed_namespace)) {
     return;
   }
-  V8TypedGodotObjectOpaque *opaque = own_v8_typed_opaque(registry, 0, 0);
+  V8TypedGodotObjectOpaque *opaque = own_v8_typed_opaque(registry, 0, 0, false);
   typed_namespace->SetAlignedPointerInInternalField(0, opaque);
   typed_namespace->SetAlignedPointerInInternalField(1, registry);
   local_context->Global()
@@ -533,9 +543,13 @@ void dispose_v8_typed_godot_bindings(JsBradgeTypedBindingRegistry *registry) {
     std::lock_guard<std::mutex> lock(g_v8_owned_opaques_mutex);
     for (const std::unique_ptr<V8TypedGodotObjectOpaque> &opaque : g_v8_owned_opaques) {
       if (opaque != nullptr && opaque->registry == registry) {
+        if (opaque->owns_handle && opaque->object_handle != 0) {
+          registry->release_object(opaque->object_handle);
+        }
         opaque->registry = nullptr;
         opaque->class_id = 0;
         opaque->object_handle = 0;
+        opaque->owns_handle = false;
       }
     }
   }

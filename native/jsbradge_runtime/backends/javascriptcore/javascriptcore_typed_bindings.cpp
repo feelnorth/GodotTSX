@@ -75,7 +75,8 @@ JSValueRef make_jsc_typed_godot_object(
     JSContextRef ctx,
     JsBradgeTypedBindingRegistry *registry,
     uint32_t class_id,
-    uint64_t object_handle);
+    uint64_t object_handle,
+    bool owns_handle = false);
 
 JSStringRef make_js_string(const String &value) {
   CharString utf8 = value.utf8();
@@ -205,7 +206,7 @@ JSValueRef variant_to_jsc_value(JSContextRef context, JsBradgeTypedBindingRegist
       }
       const uint32_t class_id = typed_class_id_for_object(object);
       const uint64_t object_handle = registry->bind_object(object, class_id, false);
-      return make_jsc_typed_godot_object(context, registry, class_id, object_handle);
+      return make_jsc_typed_godot_object(context, registry, class_id, object_handle, true);
     }
     default:
       return JSValueMakeNull(context);
@@ -246,7 +247,7 @@ JSValueRef typed_return_to_jsc_value(
       return object;
     }
     case JsBradgeTypedReturnKind::OBJECT_HANDLE:
-      return make_jsc_typed_godot_object(context, registry, typed.object_class_id, typed.object_handle);
+      return make_jsc_typed_godot_object(context, registry, typed.object_class_id, typed.object_handle, true);
     case JsBradgeTypedReturnKind::VARIANT_SLOW_PATH:
       return variant_to_jsc_value(context, registry, value.variant_slow_path);
     default:
@@ -266,6 +267,14 @@ void throw_typed_error(JSContextRef context, JSValueRef *exception, const String
 void jsc_typed_godot_object_finalize(JSObjectRef object) {
   JavaScriptCoreTypedGodotObjectPrivate *private_data =
       static_cast<JavaScriptCoreTypedGodotObjectPrivate *>(JSObjectGetPrivate(object));
+  if (private_data != nullptr &&
+      private_data->owns_handle &&
+      private_data->registry != nullptr &&
+      private_data->object_handle != 0) {
+    private_data->registry->release_object(private_data->object_handle);
+    private_data->object_handle = 0;
+    private_data->owns_handle = false;
+  }
   delete private_data;
 }
 
@@ -459,7 +468,8 @@ JSValueRef make_jsc_typed_godot_object(
     JSContextRef ctx,
     JsBradgeTypedBindingRegistry *registry,
     uint32_t class_id,
-    uint64_t object_handle) {
+    uint64_t object_handle,
+    bool owns_handle) {
   if (registry == nullptr || object_handle == 0) {
     return JSValueMakeNull(ctx);
   }
@@ -468,6 +478,7 @@ JSValueRef make_jsc_typed_godot_object(
   object_private->registry = registry;
   object_private->class_id = class_id;
   object_private->object_handle = object_handle;
+  object_private->owns_handle = owns_handle;
 
   JSObjectRef object = JSObjectMake(ctx, get_jsc_typed_godot_class(), object_private);
   JSObjectSetPrivate(object, object_private);

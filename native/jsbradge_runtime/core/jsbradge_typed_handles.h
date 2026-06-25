@@ -43,11 +43,14 @@ public:
   uint64_t bind_object(Object *object, uint32_t class_id, bool js_owned);
   JsBradgeTypedObjectHandle *resolve(uint64_t handle_id, uint32_t expected_class_id);
   bool release(uint64_t handle_id);
+  static uint64_t encode_handle(uint64_t slot_id, uint32_t generation);
+  static uint64_t handle_slot(uint64_t handle_id);
+  static uint32_t handle_generation(uint64_t handle_id);
   static String error_message(JsBradgeTypedError error);
 
 private:
   HashMap<uint64_t, JsBradgeTypedObjectHandle> handles;
-  uint64_t next_handle_id = 1;
+  uint64_t next_handle_slot = 1;
   uint32_t next_generation = 1;
 };
 
