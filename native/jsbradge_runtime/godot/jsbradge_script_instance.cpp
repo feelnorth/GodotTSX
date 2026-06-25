@@ -4,6 +4,7 @@
 #include "jsbradge_script_language.h"
 
 #include <godot_cpp/classes/engine.hpp>
+#include <godot_cpp/classes/file_access.hpp>
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/core/gdextension_interface_loader.hpp>
 #include <godot_cpp/core/method_bind.hpp>
@@ -11,6 +12,7 @@
 #include <godot_cpp/classes/wrapped.hpp>
 #include <godot_cpp/core/property_info.hpp>
 #include <godot_cpp/templates/list.hpp>
+#include <godot_cpp/classes/json.hpp>
 #include <godot_cpp/variant/node_path.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
 #include <godot_cpp/variant/variant.hpp>
@@ -18,6 +20,17 @@
 namespace godot {
 
 namespace {
+
+const char *NATIVE_RUNTIME_SELECTION_PATH = "res://addons/jsbradge_runtime/native-runtime-selection.json";
+const char *NATIVE_RUNTIME_SELECTION_FORWARD_KEYS[] = {
+    "commercialSelectable",
+    "dependencyStatus",
+    "targetEvidenceRequired",
+    "targetEvidenceClosed",
+    "targetEvidenceGate",
+    "targetEvidenceStatus",
+    "runtimeBackend",
+};
 
 Variant::Type variant_type_for_jsbradge_export(const String &type) {
   if (type == "number" || type == "float") {
@@ -131,6 +144,39 @@ bool should_dispatch_runtime(const JsBradgeScriptInstance *instance) {
     return false;
   }
   return true;
+}
+
+Dictionary load_json_dictionary(const String &path) {
+  Ref<FileAccess> file = FileAccess::open(path, FileAccess::READ);
+  if (!file.is_valid()) {
+    return Dictionary();
+  }
+  Variant parsed = JSON::parse_string(file->get_as_text());
+  if (parsed.get_type() != Variant::DICTIONARY) {
+    return Dictionary();
+  }
+  return Dictionary(parsed);
+}
+
+void copy_native_runtime_selection_field(const Dictionary &source, Dictionary &target, const String &key) {
+  if (source.has(key)) {
+    target[key] = source[key];
+  }
+}
+
+Dictionary load_native_runtime_selection_options() {
+  Dictionary selection = load_json_dictionary(NATIVE_RUNTIME_SELECTION_PATH);
+  Dictionary options;
+  if (selection.has("engine")) {
+    options["requestedEngine"] = String(selection.get("engine", ""));
+  }
+  if (selection.has("platform")) {
+    options["runtimePlatform"] = String(selection.get("platform", ""));
+  }
+  for (const char *key : NATIVE_RUNTIME_SELECTION_FORWARD_KEYS) {
+    copy_native_runtime_selection_field(selection, options, String(key));
+  }
+  return options;
 }
 
 Dictionary make_manifest_dictionary(const JsBradgeScriptInstance *instance) {
@@ -253,10 +299,20 @@ void notification_func(JsBradgeScriptInstance *instance, int32_t what, GDExtensi
 
   if (what == Node::NOTIFICATION_READY) {
     if (Node *runtime = instance->resolve_runtime_node()) {
-      Dictionary options;
-      options["bundleName"] = instance->metadata.class_name;
-      runtime->call("initialize_runtime", options);
-      runtime->call("load_bundle_manifest", make_manifest_dictionary(instance));
+      Dictionary manifest = make_manifest_dictionary(instance);
+      Dictionary runtime_options = load_native_runtime_selection_options();
+      runtime_options["bundleName"] = instance->metadata.class_name;
+      if (runtime_options.has("requestedEngine")) {
+        manifest["requestedEngine"] = runtime_options["requestedEngine"];
+      }
+      if (runtime_options.has("runtimePlatform")) {
+        manifest["runtimePlatform"] = runtime_options["runtimePlatform"];
+      }
+      for (const char *key : NATIVE_RUNTIME_SELECTION_FORWARD_KEYS) {
+        copy_native_runtime_selection_field(runtime_options, manifest, String(key));
+      }
+      runtime->call("initialize_runtime", runtime_options);
+      runtime->call("load_bundle_manifest", manifest);
       Dictionary payload = make_payload(instance);
       if (JsBradgeRuntime *js_runtime = Object::cast_to<JsBradgeRuntime>(runtime)) {
         Dictionary object_ref_result = js_runtime->register_external_object(instance->handle, instance->owner, instance->metadata.class_name);

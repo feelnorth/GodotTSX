@@ -14,6 +14,7 @@ const quickjsSource = read("native/jsbradge_runtime/backends/quickjs/quickjs_run
 const quickjsHeader = read("native/jsbradge_runtime/backends/quickjs/quickjs_runtime.h");
 const v8Source = read("native/jsbradge_runtime/backends/v8/v8_runtime.cpp");
 const v8Header = read("native/jsbradge_runtime/backends/v8/v8_runtime.h");
+const scriptInstance = read("native/jsbradge_runtime/godot/jsbradge_script_instance.cpp");
 const component = read("godot-js-bridge-demo/addons/jsbradge_runtime/js_script_component.gd");
 const scene = read("godot-js-bridge-demo/scenes/basketball/basketball_demo.tscn");
 const smoke = read("godot-js-bridge-demo/scripts/bridge/native_target_smoke.gd");
@@ -55,6 +56,17 @@ assert.match(component, /targetEvidenceGate/);
 assert.match(component, /targetEvidenceStatus/);
 assert.match(component, /commercialSelectable/);
 assert.match(component, /runtimeBackend/);
+assert.match(scriptInstance, /native-runtime-selection\.json/);
+assert.match(scriptInstance, /load_native_runtime_selection_options/);
+assert.match(scriptInstance, /requestedEngine/);
+assert.match(scriptInstance, /runtimePlatform/);
+assert.match(scriptInstance, /targetEvidenceRequired/);
+assert.match(scriptInstance, /targetEvidenceClosed/);
+assert.match(scriptInstance, /targetEvidenceGate/);
+assert.match(scriptInstance, /targetEvidenceStatus/);
+assert.match(scriptInstance, /runtimeBackend/);
+assert.match(scriptInstance, /runtime->call\("initialize_runtime", runtime_options\)/);
+assert.match(scriptInstance, /copy_native_runtime_selection_field\(runtime_options,\s*manifest/);
 assert.match(
   component,
   /register_external_object\(object_handle,\s*_target,\s*_target\.get_class\(\)\)/,
@@ -68,8 +80,8 @@ assert.match(
 assert.match(component, /"object": object_ref/);
 assert.match(component, /manifest\["manifestPath"\]/);
 
-assert.match(scene, /native_target_smoke\.gd/);
-assert.match(scene, /NativeTargetSmoke/);
+assert.doesNotMatch(scene, /native_target_smoke\.gd/);
+assert.doesNotMatch(scene, /NativeTargetSmoke/);
 assert.match(smoke, /JSBRADGE_NATIVE_TARGET_SMOKE/);
 assert.match(smoke, /jsbradge-startup-summary/);
 assert.match(smoke, /jsbradge-ts-dispatch-smoke/);

@@ -260,6 +260,55 @@ function enableNativeTargetSmoke(outputDir) {
     source = source.replace(/^native_target_smoke=.*$/m, "native_target_smoke=true");
   }
   fs.writeFileSync(projectFile, source, "utf8");
+  injectNativeTargetSmokeNode(outputDir);
+}
+
+function injectNativeTargetSmokeNode(outputDir) {
+  const scenePath = path.join(outputDir, "scenes", "basketball", "basketball_demo.tscn");
+  const smokeScriptPath = path.join(outputDir, "scripts", "bridge", "native_target_smoke.gd");
+  if (!fs.existsSync(scenePath) || !fs.statSync(scenePath).isFile()) {
+    throw new Error("native_target_smoke_scene_missing:scenes/basketball/basketball_demo.tscn");
+  }
+  if (!fs.existsSync(smokeScriptPath) || !fs.statSync(smokeScriptPath).isFile()) {
+    throw new Error("native_target_smoke_script_missing:scripts/bridge/native_target_smoke.gd");
+  }
+  let scene = fs.readFileSync(scenePath, "utf8");
+  if (scene.includes('name="NativeTargetSmoke"')) {
+    return;
+  }
+  if (!scene.includes('name="BasketballRuntimeService"')) {
+    throw new Error("native_target_smoke_manager_missing:BasketballRuntimeService");
+  }
+  const resourceLine = '[ext_resource type="Script" path="res://scripts/bridge/native_target_smoke.gd" id="jsbradge_native_target_smoke"]';
+  scene = incrementGodotSceneLoadSteps(scene);
+  scene = insertGodotSceneExtResource(scene, resourceLine);
+  scene = `${scene.replace(/\s*$/, "")}
+
+[node name="NativeTargetSmoke" type="Node" parent="BasketballRuntimeService"]
+script = ExtResource("jsbradge_native_target_smoke")
+runtime_path = NodePath("../../JsBradgeRuntime")
+manager_path = NodePath("..")
+`;
+  fs.writeFileSync(scenePath, scene, "utf8");
+}
+
+function incrementGodotSceneLoadSteps(scene) {
+  return scene.replace(/\[gd_scene([^\]]*?)load_steps=(\d+)([^\]]*?)\]/, (_match, before, count, after) => {
+    return `[gd_scene${before}load_steps=${Number(count) + 1}${after}]`;
+  });
+}
+
+function insertGodotSceneExtResource(scene, resourceLine) {
+  const lines = scene.split(/\r?\n/);
+  let insertAt = lines.findIndex(line => line.startsWith("[sub_resource ") || line.startsWith("[node "));
+  if (insertAt < 0) {
+    insertAt = lines.length;
+  }
+  while (insertAt > 0 && lines[insertAt - 1] === "") {
+    insertAt -= 1;
+  }
+  lines.splice(insertAt, 0, resourceLine, "");
+  return lines.join("\n");
 }
 
 function updateAndroidExportArchitectures(outputDir, arch) {

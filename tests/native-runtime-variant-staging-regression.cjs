@@ -60,12 +60,15 @@ const gdextension = path.join(project, "addons", "jsbradge_runtime", "jsbradge_r
 const projectConfig = path.join(project, "project.godot");
 const exportPresets = path.join(project, "export_presets.cfg");
 const sceneFile = path.join(project, "scenes", "basketball", "basketball_demo_web.tscn");
+const nativeSceneFile = path.join(project, "scenes", "basketball", "basketball_demo.tscn");
+const nativeSmokeScript = path.join(project, "scripts", "bridge", "native_target_smoke.gd");
 
 fs.mkdirSync(path.dirname(quickjsArtifact), { recursive: true });
 fs.mkdirSync(path.dirname(v8Artifact), { recursive: true });
 fs.mkdirSync(path.dirname(x86QuickjsArtifact), { recursive: true });
 fs.mkdirSync(path.dirname(x86V8Artifact), { recursive: true });
 fs.mkdirSync(path.dirname(sceneFile), { recursive: true });
+fs.mkdirSync(path.dirname(nativeSmokeScript), { recursive: true });
 fs.writeFileSync(quickjsArtifact, "quickjs artifact must remain untouched\n");
 fs.writeFileSync(v8Artifact, "v8 android artifact\n");
 fs.writeFileSync(x86QuickjsArtifact, "quickjs x86 artifact must remain untouched\n");
@@ -84,6 +87,19 @@ fs.writeFileSync(exportPresets, [
   "",
 ].join("\n"));
 fs.writeFileSync(sceneFile, "[gd_scene format=3]\n");
+fs.writeFileSync(nativeSceneFile, [
+  "[gd_scene load_steps=2 format=3]",
+  "",
+  "[sub_resource type=\"BoxShape3D\" id=\"BoxShape3D_fixture\"]",
+  "",
+  "[node name=\"BasketballDemo\" type=\"Node3D\"]",
+  "",
+  "[node name=\"JsBradgeRuntime\" type=\"Node\" parent=\".\"]",
+  "",
+  "[node name=\"BasketballRuntimeService\" type=\"Node\" parent=\".\"]",
+  "",
+].join("\n"));
+fs.writeFileSync(nativeSmokeScript, "extends Node\n");
 fs.writeFileSync(
   gdextension,
   [
@@ -176,6 +192,34 @@ assert.equal(
 );
 
 console.log("原生运行时变体装配回归门禁通过。");
+
+const windowsV8Artifact = path.join(project, "addons", "jsbradge_runtime", "bin", "windows", "release-v8", "jsbradge_runtime.dll");
+fs.mkdirSync(path.dirname(windowsV8Artifact), { recursive: true });
+fs.writeFileSync(windowsV8Artifact, "windows v8 artifact\n");
+const smokeOutputDir = path.join(tmpRoot, "staged-windows-v8-smoke");
+const smokeResult = childProcess.spawnSync(process.execPath, [
+  tool,
+  "--project", project,
+  "--output-dir", smokeOutputDir,
+  "--platform", "windows",
+  "--engine", "v8",
+  "--configuration", "release",
+  "--arch", "x64",
+  "--native-target-smoke",
+], { cwd: root, encoding: "utf8" });
+assert.equal(smokeResult.status, 0, smokeResult.stderr || smokeResult.stdout);
+const stagedNativeScene = fs.readFileSync(path.join(smokeOutputDir, "scenes", "basketball", "basketball_demo.tscn"), "utf8");
+assert.match(stagedNativeScene, /path="res:\/\/scripts\/bridge\/native_target_smoke\.gd"/);
+assert.ok(
+  stagedNativeScene.indexOf('path="res://scripts/bridge/native_target_smoke.gd"') < stagedNativeScene.indexOf("[sub_resource"),
+  "native target smoke ext_resource must be inserted before sub_resource blocks.",
+);
+assert.match(stagedNativeScene, /\[node name="NativeTargetSmoke" type="Node" parent="BasketballRuntimeService"\]/);
+assert.match(stagedNativeScene, /script = ExtResource\("jsbradge_native_target_smoke"\)/);
+assert.match(stagedNativeScene, /runtime_path = NodePath\("\.\.\/\.\.\/JsBradgeRuntime"\)/);
+assert.match(stagedNativeScene, /manager_path = NodePath\("\.\."\)/);
+assert.doesNotMatch(fs.readFileSync(nativeSceneFile, "utf8"), /NativeTargetSmoke/);
+assert.match(fs.readFileSync(path.join(smokeOutputDir, "project.godot"), "utf8"), /native_target_smoke=true/);
 
 const x86Result = childProcess.spawnSync(process.execPath, [
   tool,
