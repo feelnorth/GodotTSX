@@ -72,6 +72,10 @@ assert.equal(report.godotCpp.exists, true);
 assert.equal(report.nativeRuntime.sconstruct, "native/jsbradge_runtime/SConstruct");
 assert.ok(report.nativeRuntime.sources.includes("native/jsbradge_runtime/core/jsbradge_runtime.cpp"));
 assert.ok(
+  report.nativeRuntime.sources.includes("native/jsbradge_runtime/gameplay/jsbradge_basketball_runtime_service.cpp"),
+  "native runtime artifact freshness must include gameplay service sources.",
+);
+assert.ok(
   report.nativeRuntime.sources.includes("native/jsbradge_runtime/SConstruct"),
   "native runtime artifact freshness must include SConstruct changes.",
 );

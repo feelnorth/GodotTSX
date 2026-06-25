@@ -1,6 +1,7 @@
 #include "register_types.h"
 
 #include "jsbradge_runtime.h"
+#include "jsbradge_basketball_runtime_service.h"
 #include "jsbradge_script.h"
 #include "jsbradge_script_language.h"
 #include "jsbradge_script_resource_loader.h"
@@ -101,6 +102,7 @@ void initialize_jsbradge_runtime_module(ModuleInitializationLevel level) {
 
   jsbradge_register_trace("initialize_module:register-classes-before");
   ClassDB::register_class<JsBradgeRuntime>();
+  ClassDB::register_class<JsBradgeBasketballRuntimeService>();
   if (jsbradge_runtime_supports_editor_script_services()) {
     ClassDB::register_class<JsBradgeScript>();
     ClassDB::register_class<JsBradgeScriptLanguage>();

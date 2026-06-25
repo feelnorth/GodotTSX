@@ -64,6 +64,7 @@
     "test:commercial-gdscript-boundary": "node tests/commercial-gdscript-boundary-regression.cjs",
     "test:basketball-business-ts-owned": "node tests/basketball-business-ts-owned-regression.cjs",
     "test:no-papi-hotpath-commercial-scenes": "node tests/no-papi-hotpath-commercial-scenes-regression.cjs",
+    "test:native-basketball-runtime-service": "node tests/native-basketball-runtime-service-regression.cjs",
     "test:high-performance-runtime-commercial": "npm run test:godot-typed-binding-generator && npm run test:godot-typed-binding-source && npm run test:native-typed-object-model && npm run test:native-typed-binding-runtime && npm run test:native-js-engine-typed-callbacks && npm run test:godot-typed-api && npm run test:scriptlanguage-typed-lifecycle && npm run test:minigame-typed-abi && npm run test:native-typed-binding-performance-report && npm run test:minigame-typed-abi-performance-report && npm run test:commercial-no-papi-hotpath",
     "test:high-performance-runtime-commercial-docs": "node tests/high-performance-runtime-commercial-docs-regression.cjs",
     "test:native-runtime-scaffold": "node tests/native-runtime-scaffold-regression.cjs",

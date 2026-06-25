@@ -407,6 +407,7 @@ function inspectNativeRuntimeSources() {
     "build/scons",
     "include",
     "core",
+    "gameplay",
     "godot",
     "backends",
     "third_party/quickjs-ng",
