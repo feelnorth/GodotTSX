@@ -46,9 +46,77 @@ npm.cmd run test:high-performance-benchmark
 - callback 热路径重新出现 `std::vector<JsBradgeTypedValue>` 参数收集。
 - typed return ABI、generated property/signal、native object lifetime 或小游戏 batch ABI 任一门禁缺失。
 
-## 2. Windows V8 typed binding 验收
+## 2. 重新导出当前验收包
 
-运行 Windows V8 包或 V8 target evidence 采集命令。
+自动门禁不会重新导出人工验收包。执行第 1 节命令后，如果直接打开 `godot-js-bridge-demo/build/*`，看到的可能仍是旧包时间戳。
+
+人工验收前必须先在仓库根目录重新导出当前包：
+
+```powershell
+npm.cmd run test:wechat-minigame-package
+npm.cmd run test:douyin-minigame-package
+npm.cmd run test:godot-windows-embedded-export
+npm.cmd run test:godot-android-embedded-export
+```
+
+导出后确认目录时间已经刷新：
+
+```powershell
+Get-ChildItem godot-js-bridge-demo/build | Select-Object Name,LastWriteTime
+```
+
+如果 Windows 或 Android 导出命令报 `native_runtime_artifact_stale`，说明默认原生 runtime 产物早于当前 native 源码，必须先重建 runtime，再重跑对应导出命令。Windows 默认 QuickJS-ng runtime 重建命令：
+
+```powershell
+.\.tools\py-scons\Scripts\python.exe -m SCons -C native/jsbradge_runtime platform=windows target=template_release
+```
+
+Android 默认 QuickJS-ng arm64 runtime 重建命令：
+
+```powershell
+.\.tools\py-scons\Scripts\python.exe -m SCons -C native/jsbradge_runtime platform=android arch=arm64 target=template_release ANDROID_HOME=C:\Users\Administrator\AppData\Local\Android\Sdk ndk_version=28.1.13356709
+```
+
+重建后必须重新执行：
+
+```powershell
+npm.cmd run test:godot-windows-embedded-export
+npm.cmd run test:godot-android-embedded-export
+```
+
+默认原生导出包路径：
+
+- Windows 默认包：`godot-js-bridge-demo/build/windows-embedded-js/JsBradge.exe`，默认 runtime 为 QuickJS-ng。
+- Android 默认包：`godot-js-bridge-demo/build/android-embedded-js/JsBradge.apk`，默认 runtime 为 QuickJS-ng。
+- 微信包：`godot-js-bridge-demo/build/wechatgame`，runtime 为微信宿主 JSVM。
+- 抖音包：`godot-js-bridge-demo/build/douyingame`，runtime 为抖音宿主 JSVM。
+
+V8 是可选原生 runtime 目标证据包，不使用 `godot-js-bridge-demo/build/windows-embedded-js` 和 `godot-js-bridge-demo/build/android-embedded-js` 这两个默认 QuickJS-ng 目录。V8 验收路径如下：
+
+- Windows V8 包：`.generated-checks/native-runtime-variant/windows-v8-project/build/windows-embedded-js`
+- Android V8 APK：`.generated-checks/native-runtime-variant/android-v8-project/build/android-embedded-js/JsBradge.apk`
+
+如果需要刷新 V8 目标证据，执行：
+
+```powershell
+npm.cmd run collect:native-v8-windows-target-evidence
+npm.cmd run collect:native-v8-android-device-evidence -- --target-architecture x86_64
+npm.cmd run validate:native-v8-target-evidence-closed
+```
+
+拒收条件：
+
+- 人工验收前没有重新导出对应平台包。
+- 用旧时间戳的 `godot-js-bridge-demo/build/*` 目录当作当前提交验收结果。
+- 把默认 QuickJS-ng 包误认为 V8 包，或把 V8 target evidence 包误认为默认导出包。
+
+## 3. Windows V8 typed binding 验收
+
+运行 Windows V8 包或 V8 target evidence 采集命令。Windows V8 包路径为：
+
+```text
+.generated-checks/native-runtime-variant/windows-v8-project/build/windows-embedded-js
+```
 
 启动日志必须包含：
 
@@ -65,9 +133,15 @@ typedBindingSmoke=passed
 - TS 业务脚本通过 typed binding 进入 Godot，不走 PAPI 字符串热路径。
 - V8 callback 直接把 JS 参数写入 `JsBradgeTypedValue` 数组；Vector3、字符串/NodePath 和 typed object handle 不能先装箱为 Godot `Variant`。
 
-## 3. Android V8 typed binding 验收
+## 4. Android V8 typed binding 验收
 
 安装 Android V8 APK，必须使用 `primaryAbi=x86_64` 的目标设备或模拟器作为当前验收目标。
+
+Android V8 APK 路径为：
+
+```text
+.generated-checks/native-runtime-variant/android-v8-project/build/android-embedded-js/JsBradge.apk
+```
 
 启动日志必须包含：
 
@@ -84,7 +158,7 @@ typedBindingSmoke=passed
 - 证据中能确认 V8 runtime artifact 与 APK 内 runtime 匹配。
 - typed binding smoke 必须覆盖 `dispatcherContract=native-typed-binding`，并证明目标包使用 typed 参数 ABI。
 
-### 3.1 MuMu ADB 调试检查
+### 4.1 MuMu ADB 调试检查
 
 如果采集命令输出 `ADB 状态=offline`，先查看诊断文件：
 
@@ -121,7 +195,7 @@ Get-Content .generated-checks/native-v8-target-evidence/input/_diagnostics/andro
 - `mumuDiagnostics.adbDebugDisabled=true` 时仍把该设备当成 Android V8 目标证据。
 - 没有生成 `input/android.json` 却手动修改最终报告为闭合。
 
-## 4. 微信小游戏 typed ABI 验收
+## 5. 微信小游戏 typed ABI 验收
 
 打开微信开发者工具，导入：
 
@@ -136,7 +210,7 @@ godot-js-bridge-demo/build/wechatgame
 - 启动日志包含 `dispatcherBackend=web-wasm-typed-abi` 和 `typed-abi-smoke-passed`。
 - 微信宿主 JSVM 只做平台适配和 typed ABI 编码，不承载篮球业务逻辑。
 
-## 5. 抖音小游戏 typed ABI 验收
+## 6. 抖音小游戏 typed ABI 验收
 
 打开抖音开发者工具，导入：
 
@@ -151,7 +225,7 @@ godot-js-bridge-demo/build/douyingame
 - 启动日志包含 `dispatcherBackend=web-wasm-typed-abi` 和 `typed-abi-smoke-passed`。
 - 抖音宿主 JSVM 只做平台适配和 typed ABI 编码，不承载篮球业务逻辑。
 
-## 6. PAPI 边界
+## 7. PAPI 边界
 
 PAPI 不属于商业热路径。
 
@@ -168,7 +242,7 @@ PAPI 不属于商业热路径。
 - 默认编译入口 `native_godot_papi_dispatcher.cpp`
 - 任何把 PAPI fallback 当成商业结果的逻辑
 
-## 7. 性能报告验收
+## 8. 性能报告验收
 
 执行：
 
@@ -187,7 +261,7 @@ npm.cmd run test:high-performance-benchmark
 - 原生报告应说明当前参数 ABI 已减少 Variant 装箱；同机 benchmark 之前只能声明本项目样本指标，不能声明超过 Puerts/GodotJS。
 - 高性能 benchmark 框架只允许在同一设备、同一运行类别、同一场景输入齐备时开放外部性能声明；缺少 GodotJS 或 Puerts 输入时只能作为本项目内部性能门禁。
 
-## 8. 最终验收口径
+## 9. 最终验收口径
 
 当前可验收结论只覆盖：
 

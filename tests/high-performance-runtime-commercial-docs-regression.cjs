@@ -33,6 +33,17 @@ for (const phrase of [
   "下一阶段高性能验收必须同时满足",
   "小游戏 typed ABI 支持 WASM memory 和批处理",
   "没有同机 GodotJS/Puerts benchmark 时，不允许声明外部性能领先",
+  "自动门禁不会重新导出人工验收包",
+  "重新导出当前验收包",
+  "npm.cmd run test:wechat-minigame-package",
+  "npm.cmd run test:douyin-minigame-package",
+  "npm.cmd run test:godot-windows-embedded-export",
+  "npm.cmd run test:godot-android-embedded-export",
+  "native_runtime_artifact_stale",
+  "SCons -C native/jsbradge_runtime platform=windows target=template_release",
+  "SCons -C native/jsbradge_runtime platform=android arch=arm64 target=template_release",
+  ".generated-checks/native-runtime-variant/windows-v8-project/build/windows-embedded-js",
+  ".generated-checks/native-runtime-variant/android-v8-project/build/android-embedded-js/JsBradge.apk",
 ]) {
   assert.match(doc, new RegExp(phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
 }
