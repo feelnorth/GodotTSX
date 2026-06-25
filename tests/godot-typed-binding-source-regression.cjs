@@ -48,7 +48,7 @@ if (manifest.failClosed !== true) {
 }
 
 const gitignore = fs.readFileSync(path.join(repoRoot, ".gitignore"), "utf8");
-if (!/(^|\n)\.generated\/(\n|$)/.test(gitignore)) {
+if (!gitignore.split(/\r?\n/).includes(".generated/")) {
   throw new Error("Expected .generated/ to be ignored.");
 }
 
