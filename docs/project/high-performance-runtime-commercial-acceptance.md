@@ -14,6 +14,14 @@
 4. property/signal 进入 generated typed binding。
 5. 小游戏 typed ABI 支持 WASM memory 和批处理。
 6. 没有同机 GodotJS/Puerts benchmark 时，不允许声明外部性能领先。
+7. 发布场景业务逻辑不写 GDScript；GDScript 仅允许作为测试、工具、编辑器插件或非发布辅助脚本。
+
+GDScript 运行时代码收敛要求：
+
+1. 商业发布场景业务逻辑不写 GDScript。
+2. GDScript 仅允许作为测试、工具、编辑器插件或非发布辅助脚本。
+3. 篮球输入、蓄力、发球、重生、计分必须由 TypeScript behaviour 链路驱动。
+4. 高频商业路径不得依赖 GDScript PAPI 字符串分发。
 
 ## 1. 自动门禁
 
