@@ -13,7 +13,7 @@ const manual = fs.readFileSync(path.join(root, "docs/project/current-commercial-
 const self = fs.readFileSync(__filename, "utf8");
 const visibleMojibakePattern = createVisibleMojibakePattern();
 
-assert.doesNotMatch(self, visibleMojibakePattern, "高性能商业文档门禁自身不能把乱码短语写成期望值。");
+assert.doesNotMatch(self, visibleMojibakePattern, "高性能商业文档门禁自身不能包含可见乱码。");
 assert.doesNotMatch(doc, visibleMojibakePattern, "高性能商业验收文档必须保持中文可读，不能包含可见乱码。");
 
 for (const phrase of [
@@ -24,11 +24,15 @@ for (const phrase of [
   "Windows V8 typed binding 验收",
   "Android V8 typed binding 验收",
   "PAPI 不属于商业热路径",
-  "`JsBradgeTypedValue` 连续参数数组",
+  "`JsBradgeTypedValue` 连续数组",
   "const Variant **args",
   "std::vector<Variant> typed_values",
+  "std::vector<JsBradgeTypedValue>",
   "JsBradgeTypedValueCodec::from_variant",
-  "当前返回值边界仍复用 Godot `Variant`",
+  "常用返回值已经迁移到 typed return ABI",
+  "下一阶段高性能验收必须同时满足",
+  "小游戏 typed ABI 支持 WASM memory 和批处理",
+  "没有同机 GodotJS/Puerts benchmark 时，不允许声明外部性能领先",
 ]) {
   assert.match(doc, new RegExp(phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
 }

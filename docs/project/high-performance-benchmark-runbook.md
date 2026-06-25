@@ -1,4 +1,4 @@
-# 高性能 Runtime 同机 Benchmark 手册
+﻿# 高性能 Runtime 同机 Benchmark 手册
 
 本文档用于导入 JsBradge、GodotJS、Puerts 的同机性能样本。没有真实同机输入时，只能验收本项目内部性能门禁，不能声明 JsBradge 性能超过 GodotJS 或 Puerts。
 
