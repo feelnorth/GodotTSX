@@ -199,6 +199,39 @@ v8::Local<v8::Value> variant_to_v8_value(
   }
 }
 
+v8::Local<v8::Value> typed_return_to_v8_value(
+    v8::Isolate *isolate,
+    v8::Local<v8::Context> context,
+    JsBradgeTypedBindingRegistry *registry,
+    const JsBradgeTypedReturnValue &value) {
+  const JsBradgeTypedValue &typed = value.typed;
+  switch (value.kind) {
+    case JsBradgeTypedReturnKind::NIL:
+      return v8::Undefined(isolate);
+    case JsBradgeTypedReturnKind::BOOL:
+      return v8::Boolean::New(isolate, typed.bool_value);
+    case JsBradgeTypedReturnKind::INT:
+      return v8::Number::New(isolate, double(typed.int_value));
+    case JsBradgeTypedReturnKind::FLOAT:
+      return v8::Number::New(isolate, typed.float_value);
+    case JsBradgeTypedReturnKind::STRING:
+      return make_v8_string(isolate, typed.string_value);
+    case JsBradgeTypedReturnKind::VECTOR3: {
+      v8::Local<v8::Object> object = v8::Object::New(isolate);
+      object->Set(context, make_v8_string(isolate, "x"), v8::Number::New(isolate, typed.vector3.x)).Check();
+      object->Set(context, make_v8_string(isolate, "y"), v8::Number::New(isolate, typed.vector3.y)).Check();
+      object->Set(context, make_v8_string(isolate, "z"), v8::Number::New(isolate, typed.vector3.z)).Check();
+      return object;
+    }
+    case JsBradgeTypedReturnKind::OBJECT_HANDLE:
+      return make_v8_typed_godot_object(isolate, context, registry, typed.object_class_id, typed.object_handle);
+    case JsBradgeTypedReturnKind::VARIANT_SLOW_PATH:
+      return variant_to_v8_value(isolate, context, registry, value.variant_slow_path);
+    default:
+      return v8::Null(isolate);
+  }
+}
+
 void throw_typed_error(v8::Isolate *isolate, const String &code, const String &message) {
   isolate->ThrowException(v8::Exception::TypeError(make_v8_string(
       isolate,
@@ -270,7 +303,7 @@ void v8_typed_method_call(const v8::FunctionCallbackInfo<v8::Value> &args) {
     return;
   }
 
-  args.GetReturnValue().Set(variant_to_v8_value(isolate, context, opaque->registry, result.value));
+  args.GetReturnValue().Set(typed_return_to_v8_value(isolate, context, opaque->registry, result.value));
 }
 
 void v8_wrap_typed_godot_object(const v8::FunctionCallbackInfo<v8::Value> &args) {

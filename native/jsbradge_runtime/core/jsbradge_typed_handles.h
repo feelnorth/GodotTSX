@@ -1,10 +1,11 @@
 #pragma once
 
+#include "jsbradge_typed_return.h"
+
 #include <godot_cpp/classes/object.hpp>
 #include <godot_cpp/core/object_id.hpp>
 #include <godot_cpp/templates/hash_map.hpp>
 #include <godot_cpp/variant/string.hpp>
-#include <godot_cpp/variant/variant.hpp>
 
 #include <cstdint>
 
@@ -31,8 +32,8 @@ struct JsBradgeTypedObjectHandle {
 
 struct JsBradgeTypedCallResult {
   JsBradgeTypedError error = JsBradgeTypedError::OK;
-  Variant value;
   String message;
+  JsBradgeTypedReturnValue value;
 };
 
 class JsBradgeTypedHandleStore {

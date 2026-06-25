@@ -188,6 +188,40 @@ JSValue variant_to_quickjs_value(JSContext *ctx, JsBradgeTypedBindingRegistry *r
   }
 }
 
+JSValue typed_return_to_quickjs_value(
+    JSContext *ctx,
+    JsBradgeTypedBindingRegistry *registry,
+    const JsBradgeTypedReturnValue &value) {
+  const JsBradgeTypedValue &typed = value.typed;
+  switch (value.kind) {
+    case JsBradgeTypedReturnKind::NIL:
+      return JS_UNDEFINED;
+    case JsBradgeTypedReturnKind::BOOL:
+      return JS_NewBool(ctx, typed.bool_value);
+    case JsBradgeTypedReturnKind::INT:
+      return JS_NewInt64(ctx, typed.int_value);
+    case JsBradgeTypedReturnKind::FLOAT:
+      return JS_NewFloat64(ctx, typed.float_value);
+    case JsBradgeTypedReturnKind::STRING: {
+      CharString text = typed.string_value.utf8();
+      return JS_NewString(ctx, text.get_data());
+    }
+    case JsBradgeTypedReturnKind::VECTOR3: {
+      JSValue object = JS_NewObject(ctx);
+      JS_SetPropertyStr(ctx, object, "x", JS_NewFloat64(ctx, typed.vector3.x));
+      JS_SetPropertyStr(ctx, object, "y", JS_NewFloat64(ctx, typed.vector3.y));
+      JS_SetPropertyStr(ctx, object, "z", JS_NewFloat64(ctx, typed.vector3.z));
+      return object;
+    }
+    case JsBradgeTypedReturnKind::OBJECT_HANDLE:
+      return make_quickjs_typed_godot_object(ctx, registry, typed.object_class_id, typed.object_handle);
+    case JsBradgeTypedReturnKind::VARIANT_SLOW_PATH:
+      return variant_to_quickjs_value(ctx, registry, value.variant_slow_path);
+    default:
+      return JS_NULL;
+  }
+}
+
 void quickjs_typed_godot_object_finalizer(JSRuntime *runtime, JSValueConst value) {
   (void)runtime;
   QuickJsTypedGodotObjectOpaque *opaque =
@@ -230,7 +264,7 @@ JSValue quickjs_typed_method_call(JSContext *ctx, JSValueConst this_value, int a
     return throw_typed_call_error(ctx, result);
   }
 
-  return variant_to_quickjs_value(ctx, opaque->registry, result.value);
+  return typed_return_to_quickjs_value(ctx, opaque->registry, result.value);
 }
 
 JSValue quickjs_wrap_typed_godot_object(JSContext *ctx, JSValueConst this_value, int argc, JSValueConst *argv) {

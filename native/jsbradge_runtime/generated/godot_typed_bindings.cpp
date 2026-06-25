@@ -1,5 +1,6 @@
 #include "godot_typed_bindings.h"
 
+#include "../core/jsbradge_typed_return.h"
 #include "../core/jsbradge_typed_value_codec.h"
 
 #include <godot_cpp/classes/node.hpp>
@@ -96,8 +97,11 @@ JsBradgeTypedCallResult jsb_typed_call_Object_get_instance_id(
   }
   int64_t ret{};
   method->ptrcall(target, nullptr, &ret);
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::INT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_int(ret);
   JsBradgeTypedCallResult result;
-  result.value = Variant(ret);
+  result.value = typed_return;
   return result;
 }
 
@@ -129,8 +133,13 @@ JsBradgeTypedCallResult jsb_typed_call_Node_get_node(
   Node *ret{};
   const void *ptr_args[1] = { &path };
   method->ptrcall(target, ptr_args, &ret);
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::OBJECT_HANDLE;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_object(
+      JSB_CLASS_NODE,
+      ret == nullptr ? 0 : store.bind_object(ret, JSB_CLASS_NODE, false));
   JsBradgeTypedCallResult result;
-  result.value = Variant(ret);
+  result.value = typed_return;
   return result;
 }
 

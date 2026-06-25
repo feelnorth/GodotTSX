@@ -191,6 +191,48 @@ JSValueRef variant_to_jsc_value(JSContextRef context, JsBradgeTypedBindingRegist
   }
 }
 
+JSValueRef typed_return_to_jsc_value(
+    JSContextRef context,
+    JsBradgeTypedBindingRegistry *registry,
+    const JsBradgeTypedReturnValue &value) {
+  const JsBradgeTypedValue &typed = value.typed;
+  switch (value.kind) {
+    case JsBradgeTypedReturnKind::NIL:
+      return JSValueMakeUndefined(context);
+    case JsBradgeTypedReturnKind::BOOL:
+      return JSValueMakeBoolean(context, typed.bool_value);
+    case JsBradgeTypedReturnKind::INT:
+      return JSValueMakeNumber(context, double(typed.int_value));
+    case JsBradgeTypedReturnKind::FLOAT:
+      return JSValueMakeNumber(context, typed.float_value);
+    case JsBradgeTypedReturnKind::STRING: {
+      JSStringRef text = make_js_string(typed.string_value);
+      JSValueRef result = JSValueMakeString(context, text);
+      JSStringRelease(text);
+      return result;
+    }
+    case JsBradgeTypedReturnKind::VECTOR3: {
+      JSObjectRef object = JSObjectMake(context, nullptr, nullptr);
+      JSStringRef x_name = JSStringCreateWithUTF8CString("x");
+      JSStringRef y_name = JSStringCreateWithUTF8CString("y");
+      JSStringRef z_name = JSStringCreateWithUTF8CString("z");
+      JSObjectSetProperty(context, object, x_name, JSValueMakeNumber(context, typed.vector3.x), kJSPropertyAttributeNone, nullptr);
+      JSObjectSetProperty(context, object, y_name, JSValueMakeNumber(context, typed.vector3.y), kJSPropertyAttributeNone, nullptr);
+      JSObjectSetProperty(context, object, z_name, JSValueMakeNumber(context, typed.vector3.z), kJSPropertyAttributeNone, nullptr);
+      JSStringRelease(x_name);
+      JSStringRelease(y_name);
+      JSStringRelease(z_name);
+      return object;
+    }
+    case JsBradgeTypedReturnKind::OBJECT_HANDLE:
+      return make_jsc_typed_godot_object(context, registry, typed.object_class_id, typed.object_handle);
+    case JsBradgeTypedReturnKind::VARIANT_SLOW_PATH:
+      return variant_to_jsc_value(context, registry, value.variant_slow_path);
+    default:
+      return JSValueMakeNull(context);
+  }
+}
+
 void throw_typed_error(JSContextRef context, JSValueRef *exception, const String &code, const String &message) {
   if (exception == nullptr) {
     return;
@@ -262,7 +304,7 @@ JSValueRef jsc_typed_method_call(
     return JSValueMakeUndefined(context);
   }
 
-  return variant_to_jsc_value(context, private_data->registry, result.value);
+  return typed_return_to_jsc_value(context, private_data->registry, result.value);
 }
 
 JSValueRef make_jsc_typed_godot_object(
