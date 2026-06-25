@@ -79,10 +79,11 @@ assert.doesNotMatch(exportPresets, /exclude_filter="[^"]*addons\/jsbradge_runtim
 
 const webScene = read("godot-js-bridge-demo/scenes/basketball/basketball_demo_web.tscn");
 assert.match(webScene, /type="JsBradgeRuntime"/);
-assert.match(webScene, /web_papi_dispatcher\.gd/);
-assert.match(webScene, /bridge_runtime_path = NodePath\("\.\.\/WebPapiDispatcher"\)/);
+assert.match(webScene, /type="JsBradgeBasketballRuntimeService"/);
+assert.match(webScene, /ball_spawn_point_path = NodePath\("\.\.\/BallSpawnPoint"\)/);
 assert.doesNotMatch(webScene, /name="BridgeRuntime"/);
 assert.doesNotMatch(webScene, /bridge_runtime\.gd/);
+assert.doesNotMatch(webScene, /web_papi_dispatcher\.gd|js_behaviour_host\.gd|basketball_game_manager\.gd|editor_ts_host_client\.gd/);
 assert.doesNotMatch(webScene, /dispatcher_backend\s*=\s*"web-wasm-cpp"/);
 
 const webGlue = read("godot-js-bridge-demo/scripts/bridge/web_papi_dispatcher.gd");

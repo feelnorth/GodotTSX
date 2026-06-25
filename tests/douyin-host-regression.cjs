@@ -35,6 +35,17 @@ const sandbox = {
   require(request) {
     if (request === "./godot-sdk/index.js") return {};
     if (request === "./adapter/douyin-godot-adapter.js") return {};
+    if (request === "./godot-typed-abi-adapter.js") {
+      return {
+        createDouyinTypedAbiBridge(options = {}) {
+          options.registry.basketball_manager = {
+            className: "JsBradgeBasketballRuntimeService",
+            nodePath: "/root/BasketballDemo/BasketballRuntimeService",
+          };
+          return { registry: options.registry };
+        },
+      };
+    }
     throw new Error("Unexpected require: " + request);
   },
   tt: ttMock.createTtMock(),
@@ -116,6 +127,11 @@ assert.equal(typeof fallbackSandbox.fetch, "function");
 
 vm.runInNewContext(fs.readFileSync(path.join(hostDir, "game.js"), "utf8"), sandbox);
 assert.equal(sandbox.__jsbradgeDouyinBooted, true);
+assert.equal(sandbox.__jsbradgeDouyinRuntimeRegistry.basketball_manager.className, "JsBradgeBasketballRuntimeService");
+assert.equal(
+  sandbox.__jsbradgeDouyinRuntimeRegistry.basketball_manager.nodePath,
+  "/root/BasketballDemo/BasketballRuntimeService",
+);
 
 const source = fs.readFileSync(path.join(hostDir, "game.js"), "utf8");
 assert.doesNotMatch(source, /shoot_ball|record_prescore|drawBasketball|wechat-canvas-visual-ready|marker fallback|direct visual overlay/);

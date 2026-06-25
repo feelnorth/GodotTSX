@@ -14,10 +14,12 @@ export function createCommercialMiniGameRuntime(options = {}) {
     dispatcher: options.bridge,
   });
   const platform = options.platform ?? createMiniGamePlatform(wx);
+  const runtimeRegistry = options.runtimeRegistry ?? {};
   const typedBridge = options.typedBridge ?? createWechatTypedAbiBridge({
     wx,
     module: options.module,
     dispatcher: options.typedDispatcher ?? options.bridge,
+    registry: runtimeRegistry,
   });
   const runtime = createJsBradgeRuntime({
     platform,
@@ -25,7 +27,7 @@ export function createCommercialMiniGameRuntime(options = {}) {
     wx,
   });
   const eventHost = createMiniGameEventHost();
-  const runtimeWithEvents = Object.assign(runtime, { host: eventHost });
+  const runtimeWithEvents = Object.assign(runtime, { host: eventHost, runtimeRegistry });
 
   const disposers = [
     typeof transport.installGlobalEventReceiver === "function"
@@ -42,6 +44,7 @@ export function createCommercialMiniGameRuntime(options = {}) {
     runtime: runtimeWithEvents,
     transport,
     platform,
+    runtimeRegistry,
     dispose() {
       for (const dispose of disposers) {
         dispose();

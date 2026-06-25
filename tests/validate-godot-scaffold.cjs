@@ -56,17 +56,15 @@ assert.match(mainScene, /res:\/\/scripts\/bridge\/bridge_runtime\.gd/);
 assert.match(mainScene, /name="BridgeRuntime"/);
 
 const basketballScene = read("godot-js-bridge-demo/scenes/basketball/basketball_demo.tscn");
-assert.match(basketballScene, /res:\/\/scripts\/basketball\/basketball_game_manager\.gd/);
-assert.match(basketballScene, /res:\/\/scripts\/bridge\/js_behaviour_host\.gd/);
-assert.match(basketballScene, /res:\/\/addons\/jsbradge_runtime\/js_script_component\.gd/);
-assert.match(basketballScene, /bundle_manifest_path = "res:\/\/native-js\/puerts-basketball\/jsbradge\.bundle\.json"/);
-assert.match(basketballScene, /js_class_name = "JSGameManager"/);
+assert.match(basketballScene, /res:\/\/scripts\/ts\/BasketballGameManager\.ts/);
+assert.match(basketballScene, /type="JsBradgeBasketballRuntimeService"/);
+assert.match(basketballScene, /script = ExtResource\("1_ts_game"\)/);
+assert.doesNotMatch(basketballScene, /basketball_game_manager\.gd|js_behaviour_host\.gd|js_script_component\.gd/);
 
 const basketballWebScene = read("godot-js-bridge-demo/scenes/basketball/basketball_demo_web.tscn");
-assert.match(basketballWebScene, /res:\/\/scripts\/basketball\/basketball_game_manager\.gd/);
-assert.match(basketballWebScene, /res:\/\/scripts\/bridge\/js_behaviour_host\.gd/);
-assert.match(basketballWebScene, /name="JSGameManagerHost"/);
-assert.match(basketballWebScene, /js_class_name = "JSGameManager"/);
+assert.match(basketballWebScene, /type="JsBradgeBasketballRuntimeService"/);
+assert.match(basketballWebScene, /ball_spawn_point_path = NodePath\("\.\.\/BallSpawnPoint"\)/);
+assert.doesNotMatch(basketballWebScene, /\.gd"|JSGameManagerHost|WebPapiDispatcher/);
 
 const bridgeRuntime = read("godot-js-bridge-demo/scripts/bridge/bridge_runtime.gd");
 assert.match(bridgeRuntime, /class_name BridgeRuntime/);

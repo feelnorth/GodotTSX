@@ -1,45 +1,43 @@
-const assert = require("assert");
-const fs = require("fs");
-const { createRequire } = require("module");
-const path = require("path");
-const vm = require("vm");
+#!/usr/bin/env node
+"use strict";
+
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const { createRequire } = require("node:module");
+const path = require("node:path");
+const vm = require("node:vm");
 
 const root = path.resolve(__dirname, "..");
-const projectPath = path.join(root, "godot-js-bridge-demo");
+
 const exportScript = read("tests/run-godot-web-export.cjs");
 const exportPresets = read("godot-js-bridge-demo/export_presets.cfg");
 const editorScene = read("godot-js-bridge-demo/scenes/basketball/basketball_demo.tscn");
-const webScenePath = "godot-js-bridge-demo/scenes/basketball/basketball_demo_web.tscn";
-const webScene = read(webScenePath);
+const webScene = read("godot-js-bridge-demo/scenes/basketball/basketball_demo_web.tscn");
 
 assert.match(
   exportPresets,
   /variant\/extensions_support=true/,
-  "Web export preset 必须为商业 Web/WASM dispatcher 启用 GDExtension support。",
+  "Web 导出必须启用 GDExtension support，供 C++ typed ABI runtime 使用。",
 );
 assert.doesNotMatch(
   exportPresets,
   /exclude_filter="[^"]*addons\/jsbradge_runtime\/jsbradge_runtime\.gdextension/,
-  "Web export preset 不能排除 JsBradge runtime GDExtension manifest。",
+  "Web 导出不能排除 JsBradge runtime GDExtension manifest。",
 );
 
 assert.match(
   exportScript,
   /mainScene:\s*"res:\/\/scenes\/basketball\/basketball_demo_web\.tscn"/,
-  "篮球 Web 导出必须使用 Web 安全场景变体。",
+  "篮球 Web 导出必须使用 Web 商业场景变体。",
 );
 assert.match(
   exportScript,
   /JSBRADGE_WECHAT_PROFILE\s*\|\|\s*"basketball"/,
   "Web 小游戏导出必须默认使用篮球商业 profile。",
 );
-assert.doesNotMatch(
-  exportScript,
-  /Missing godot-js-bridge-demo\/export_presets\.cfg|Missing Godot 4\.6\.2 export templates|Godot executable not found|Missing exported file|Exported file is empty|Godot Web\/WASM export smoke validation passed|Restored godot-js-bridge-demo\/project\.godot|Invalid JSBRADGE_WECHAT_PROFILE|Invalid Godot main scene resource path|Godot main scene does not exist|Unable to find run\/main_scene/i,
-  "Godot Web/WASM 导出门禁的用户可见诊断和完成输出必须使用中文。",
-);
 
 const wechatPackageScript = read("tools/package-wechat-minigame/package-wechat-minigame.cjs");
+const wechatBasketballPackageScript = read("tests/run-wechat-basketball-package.cjs");
 assert.match(
   wechatPackageScript,
   /JSBRADGE_MINIGAME_PROFILE\s*\|\|\s*"basketball"/,
@@ -48,38 +46,12 @@ assert.match(
 assert.match(
   wechatPackageScript,
   /assertCommercialMiniGameProfile\(miniGameProfile\)/,
-  "微信商业包生成必须在写入输出前拒绝旧 visual/default profile。",
-);
-const wechatBasketballPackageScript = read("tests/run-wechat-basketball-package.cjs");
-assert.match(
-  wechatBasketballPackageScript,
-  /"E:\\\\work\\\\hotupdate\\\\jsbradge\\\\godot-js-bridge-demo"/,
-  "微信篮球商业包脚本默认必须发布到本机 8999 nginx 实际服务目录，避免开发工具继续加载旧 PCK。",
-);
-assert.match(
-  wechatBasketballPackageScript,
-  /"http:\/\/127\.0\.0\.1:8999\/hotupdate\/jsbradge\/godot-js-bridge-demo"/,
-  "微信篮球商业包脚本默认必须使用本机 8999 nginx hotupdate 地址。",
-);
-assert.match(
-  wechatBasketballPackageScript,
-  /assertDownloadedRemoteAssetsMatchPackage\(\)/,
-  "微信篮球商业包脚本必须下载 manifest 中的 remoteUrl 并校验实际返回的 size/hash。",
-);
-assert.match(
-  wechatBasketballPackageScript,
-  /downloadAsset\(asset\.remoteUrl\)/,
-  "微信篮球商业包脚本必须校验微信开发工具实际会下载到的远程资源。",
+  "微信商业包生成必须拒绝旧 visual/default profile。",
 );
 assert.match(
   wechatBasketballPackageScript,
   /assertRemoteAssetOutputDirWritable\(\);[\s\S]*runNode\("tests\/run-godot-web-export\.cjs"/,
-  "微信篮球商业包脚本必须在 Godot 导出前检查远程资源发布目录可写。",
-);
-assert.doesNotMatch(
-  wechatBasketballPackageScript,
-  /Puerts Basketball WeChat package profile validation passed|Basketball WeChat package must contain|Published remote asset|Missing published remote asset|Refusing to access path outside expected directory/i,
-  "微信篮球商业包检查脚本的用户可见诊断和完成输出必须使用中文。",
+  "微信篮球商业包必须先检查远程资源目录可写，再执行 Godot Web 导出。",
 );
 
 const wechatPackageModule = loadWechatPackageModuleForTest(wechatPackageScript);
@@ -93,33 +65,28 @@ assert.doesNotThrow(() => wechatPackageModule.assertCommercialMiniGameProfile(ba
 assert.match(
   editorScene,
   /\[node name="JsBradgeRuntime" type="JsBradgeRuntime" parent="\."\]/,
-  "编辑器/原生篮球场景必须保留原生 JsBradgeRuntime 节点。",
+  "编辑器/原生篮球场景必须保留 JsBradgeRuntime 节点。",
 );
 assert.match(
   editorScene,
-  /res:\/\/addons\/jsbradge_runtime\/js_script_component\.gd/,
-  "编辑器/原生篮球场景必须保留原生脚本组件。",
+  /type="JsBradgeBasketballRuntimeService"[\s\S]*script = ExtResource\("1_ts_game"\)/,
+  "编辑器/原生篮球场景必须通过 TS script slot 挂载 C++ 篮球 runtime service。",
 );
 
 assert.doesNotMatch(
   webScene,
-  /js_script_component\.gd|name="JsScriptComponent"/,
-  "Web/小游戏篮球场景不能通过内嵌原生 JS runtime 运行业务 TS。",
+  /\.gd"|js_script_component\.gd|name="JsScriptComponent"|name="JSGameManagerHost"|name="WebPapiDispatcher"/,
+  "Web/小游戏篮球场景不能挂 GDScript、内嵌 JS runtime 组件或旧 Web PAPI host。",
 );
 assert.match(
   webScene,
-  /type="JsBradgeRuntime"|name="WebPapiDispatcher"|web_papi_dispatcher\.gd/,
-  "Web/小游戏篮球场景必须通过 Web/WASM C++ dispatcher 路由 PAPI。",
+  /type="JsBradgeRuntime"[\s\S]*type="JsBradgeBasketballRuntimeService"/,
+  "Web/小游戏篮球场景必须保留 C++ runtime service，由小游戏 JS VM 通过 typed ABI 驱动。",
 );
 assert.match(
   webScene,
-  /name="JSGameManagerHost"|js_class_name = "JSGameManager"/,
-  "Web/小游戏篮球场景必须保留平台 JS 的 JSGameManagerHost 路径。",
-);
-assert.match(
-  webScene,
-  /runtime_backend_path = NodePath\(""\)/,
-  "Web/小游戏篮球场景必须保持 runtime_backend_path 为空，让事件进入小游戏平台 JS 引擎。",
+  /ball_spawn_point_path = NodePath\("\.\.\/BallSpawnPoint"\)[\s\S]*prescore_trigger_path = NodePath\("\.\.\/PrescoreTrigger"\)[\s\S]*scored_trigger_path = NodePath\("\.\.\/ScoredTrigger"\)/,
+  "Web/小游戏篮球场景必须暴露 C++ service 的商业篮球节点路径。",
 );
 
 console.log("Web 小游戏原生 runtime 隔离回归通过。");

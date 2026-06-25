@@ -35,7 +35,7 @@
 - Create: `tests/commercial-gdscript-boundary-regression.cjs`
 - Modify: `package.json`
 
-- [ ] **Step 1: 写 RED 测试**
+- [x] **Step 1: 写 RED 测试**
 
 Create `tests/commercial-gdscript-boundary-regression.cjs`:
 
@@ -270,7 +270,7 @@ assert.doesNotMatch(gdManager, /_respawn_remaining_sec/, "commercial basketball 
 console.log("Basketball business TS ownership regression passed.");
 ```
 
-- [ ] **Step 2: 运行 RED，确认当前失败**
+- [x] **Step 2: 运行 RED，确认当前失败**
 
 Run:
 
@@ -945,7 +945,7 @@ node tests/web-commercial-gdscript-free-runtime-regression.cjs
 
 Expected: FAIL，因为 `basketball_demo_web.tscn` 仍挂载 `.gd`。
 
-- [ ] **Step 3: 为 Web typed ABI 增加对象注册协议**
+- [x] **Step 3: 为 Web typed ABI 增加对象注册协议**
 
 In `mini-game-host/shared-sdk/godot-typed-abi.js`, add:
 
@@ -994,7 +994,7 @@ module.exports = {
 
 `mini-game-host/shared-sdk/godot-typed-abi.js` is CommonJS. Replace the existing file-end `module.exports` object with the full object above; do not add a second `module.exports`.
 
-- [ ] **Step 4: 修改 Web 场景**
+- [x] **Step 4: 修改 Web 场景**
 
 Modify `godot-js-bridge-demo/scenes/basketball/basketball_demo_web.tscn`:
 
@@ -1013,7 +1013,7 @@ script = ExtResource("3_js_host")
 
 Keep only Godot scene resources, models, camera, light, triggers and data nodes.
 
-- [ ] **Step 5: 接入小游戏 host typed command**
+- [x] **Step 5: 接入小游戏 host typed command**
 
 Update WeChat/Douyin host startup code to register:
 
@@ -1032,7 +1032,7 @@ registerCommercialSceneObject(runtimeRegistry, "basketball_manager", {
 
 The host must only forward typed commands into Godot/Web runtime. It must not implement scoring, velocity or respawn logic.
 
-- [ ] **Step 6: 验证 Web 门禁**
+- [x] **Step 6: 验证 Web 门禁**
 
 Run:
 
@@ -1046,7 +1046,7 @@ npm.cmd run test:douyin-host
 
 Expected: PASS。
 
-- [ ] **Step 7: 提交**
+- [x] **Step 7: 提交**
 
 Run:
 

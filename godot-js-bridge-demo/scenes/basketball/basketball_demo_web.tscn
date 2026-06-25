@@ -1,12 +1,8 @@
-[gd_scene load_steps=25 format=3 uid="uid://jsbradge_basketball_demo_web"]
+[gd_scene load_steps=21 format=3 uid="uid://jsbradge_basketball_demo_web"]
 
-[ext_resource type="Script" path="res://scripts/basketball/basketball_game_manager.gd" id="1_game"]
-[ext_resource type="Script" path="res://scripts/bridge/web_papi_dispatcher.gd" id="2_web_dispatcher"]
-[ext_resource type="Script" path="res://scripts/bridge/js_behaviour_host.gd" id="3_js_host"]
 [ext_resource type="PackedScene" path="res://assets/basketball/models/Basketball_Court.fbx" id="4_court"]
 [ext_resource type="PackedScene" path="res://assets/basketball/models/basketball_stand.fbx" id="5_stand"]
 [ext_resource type="Texture2D" path="res://assets/basketball/models/12_unity_runtime.png" id="6_court_texture"]
-[ext_resource type="Script" path="res://scripts/bridge/editor_ts_host_client.gd" id="7_editor_ts_host"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_court"]
 albedo_color = Color(1.045, 1.205, 1.43, 1)
@@ -87,27 +83,13 @@ size = Vector3(0.7, 0.1, 0.7)
 size = Vector3(0.5, 0.1, 0.5)
 
 [node name="BasketballDemo" type="Node3D"]
-script = ExtResource("1_game")
-bridge_runtime_path = NodePath("WebPapiDispatcher")
 
 [node name="JsBradgeRuntime" type="JsBradgeRuntime" parent="."]
 
-[node name="WebPapiDispatcher" type="Node" parent="."]
-script = ExtResource("2_web_dispatcher")
-runtime_path = NodePath("../JsBradgeRuntime")
-
-[node name="EditorTsHostClient" type="Node" parent="."]
-script = ExtResource("7_editor_ts_host")
-auto_connect = false
-bridge_runtime_path = NodePath("../WebPapiDispatcher")
-
-[node name="JSGameManagerHost" type="Node" parent="."]
-script = ExtResource("3_js_host")
-bridge_runtime_path = NodePath("../WebPapiDispatcher")
-runtime_backend_path = NodePath("")
-target_node_path = NodePath("..")
-js_class_name = "JSGameManager"
-object_handle = "basketball_manager"
+[node name="BasketballRuntimeService" type="JsBradgeBasketballRuntimeService" parent="."]
+ball_spawn_point_path = NodePath("../BallSpawnPoint")
+prescore_trigger_path = NodePath("../PrescoreTrigger")
+scored_trigger_path = NodePath("../ScoredTrigger")
 
 [node name="BasketballCourtAsset" parent="." instance=ExtResource("4_court")]
 transform = Transform3D(3, 0, 0, 0, 3, 0, 0, 0, 3, 0, 0, 0)

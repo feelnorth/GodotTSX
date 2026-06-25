@@ -5,10 +5,13 @@
     require('./godot-sdk/index.js');
     require('./adapter/douyin-godot-adapter.js');
     const { createDouyinTypedAbiBridge } = require('./godot-typed-abi-adapter.js');
+    const runtimeRegistry = root.__jsbradgeDouyinRuntimeRegistry || {};
+    root.__jsbradgeDouyinRuntimeRegistry = runtimeRegistry;
     root.__jsbradgeDouyinTypedAbiBridge = createDouyinTypedAbiBridge({
       tt: root.tt,
       module: root.__jsbradgeGodotWasmModule,
       dispatcher: root.__jsbradgeGodotTypedDispatcher,
+      registry: runtimeRegistry,
     });
   }
 

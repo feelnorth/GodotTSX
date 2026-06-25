@@ -153,9 +153,11 @@ function createTypedAbiBridge(options = {}) {
     options.wasmMemory || null,
     options.typedAbiOffset || 0,
   );
+  const registry = options.registry || {};
   const dispatch = () => resolveTypedDispatch(options);
   const bridge = {
     pool,
+    registry,
     wrapTypedObject(classId, objectHandle) {
       return {
         classId,
@@ -183,8 +185,48 @@ function createTypedAbiBridge(options = {}) {
       }
       return decodeTypedMethodResult(commitTypedBatch(pool, dispatch()));
     },
+    registerCommercialSceneObject(handle, descriptor) {
+      return registerCommercialSceneObject(registry, handle, descriptor);
+    },
+    dispatchTypedBasketballCommand(command) {
+      return dispatchTypedBasketballCommand(registry, command);
+    },
   };
   return bridge;
+}
+
+function registerCommercialSceneObject(registry, handle, descriptor) {
+  if (!registry || typeof registry !== "object") {
+    throw new Error("JSB_TYPED_ABI_REGISTRY_REQUIRED");
+  }
+  if (!handle || typeof handle !== "string") {
+    throw new Error("JSB_TYPED_ABI_HANDLE_REQUIRED");
+  }
+  const source = descriptor && typeof descriptor === "object" ? descriptor : {};
+  registry[handle] = {
+    handle,
+    className: source.className || "Object",
+    nodePath: source.nodePath || "",
+    methods: source.methods || {},
+    properties: source.properties || {},
+  };
+  return registry[handle];
+}
+
+function dispatchTypedBasketballCommand(registry, command) {
+  if (!command || typeof command !== "object") {
+    return { ok: false, errorCode: "typed_command_invalid" };
+  }
+  const target = registry && registry[command.target];
+  if (!target) {
+    return { ok: false, errorCode: "typed_target_missing" };
+  }
+  return {
+    ok: true,
+    dispatcherContract: "web-wasm-typed-abi",
+    target: target.handle,
+    methodId: command.methodId || 0,
+  };
 }
 
 function resolveTypedDispatch(options) {
@@ -213,6 +255,8 @@ module.exports = {
   createTypedAbiBridge,
   decodeTypedMethodResult,
   encodeTypedMethodCall,
+  registerCommercialSceneObject,
+  dispatchTypedBasketballCommand,
 };
 
 function align8(value) {

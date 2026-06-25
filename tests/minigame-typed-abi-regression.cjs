@@ -18,6 +18,8 @@ const nativeRuntimeSource = fs.readFileSync(path.join(root, "native/jsbradge_run
 
 assert.match(shared, /class TypedAbiBufferPool/);
 assert.match(shared, /encodeTypedMethodCall/);
+assert.match(shared, /registerCommercialSceneObject/);
+assert.match(shared, /dispatchTypedBasketballCommand/);
 assert.match(shared, /Uint32Array/);
 assert.match(shared, /Float64Array/);
 assert.match(shared, /jsbradge_typed_dispatch/);
@@ -44,7 +46,9 @@ assert.doesNotMatch(
 const {
   TypedAbiBufferPool,
   createTypedAbiBridge,
+  dispatchTypedBasketballCommand,
   encodeTypedMethodCall,
+  registerCommercialSceneObject,
 } = require("../mini-game-host/shared-sdk/godot-typed-abi.js");
 const {
   REQUIRED_WEB_TYPED_ABI_SMOKE,
@@ -73,6 +77,26 @@ const bridge = createTypedAbiBridge({
 assert.equal(bridge.callTypedMethod(1003, 42, 3001, [{ x: 1, y: 2, z: 3 }]), "typed-ok");
 assert.equal(dispatchCalls.length, 1);
 assert.equal(dispatchCalls[0].header[1], 3001);
+assert.deepEqual(
+  registerCommercialSceneObject(bridge.registry, "basketball_manager", {
+    className: "JsBradgeBasketballRuntimeService",
+    nodePath: "/root/BasketballDemo/BasketballRuntimeService",
+    methods: { spawn_ball: 5001 },
+  }),
+  {
+    handle: "basketball_manager",
+    className: "JsBradgeBasketballRuntimeService",
+    nodePath: "/root/BasketballDemo/BasketballRuntimeService",
+    methods: { spawn_ball: 5001 },
+    properties: {},
+  },
+);
+assert.deepEqual(dispatchTypedBasketballCommand(bridge.registry, { target: "basketball_manager", methodId: 5001 }), {
+  ok: true,
+  dispatcherContract: "web-wasm-typed-abi",
+  target: "basketball_manager",
+  methodId: 5001,
+});
 
 assert.deepEqual(REQUIRED_WEB_TYPED_ABI_SMOKE, {
   op: "typed.method.call",
@@ -126,8 +150,12 @@ assert.doesNotThrow(() => validateCommercialManifest(manifest));
 (async () => {
   const { createWechatTypedAbiBridge } = await import("../wechat-host/godot-typed-abi-adapter.js");
   const { createDouyinTypedAbiBridge } = await import("../douyin-host/godot-typed-abi-adapter.js");
-  assert.equal(typeof createWechatTypedAbiBridge({ dispatcher: { jsbradge_typed_dispatch() {} } }).callTypedMethod, "function");
-  assert.equal(typeof createDouyinTypedAbiBridge({ dispatcher: { jsbradge_typed_dispatch() {} } }).callTypedMethod, "function");
+  const wechatBridge = createWechatTypedAbiBridge({ dispatcher: { jsbradge_typed_dispatch() {} } });
+  const douyinBridge = createDouyinTypedAbiBridge({ dispatcher: { jsbradge_typed_dispatch() {} } });
+  assert.equal(typeof wechatBridge.callTypedMethod, "function");
+  assert.equal(typeof douyinBridge.callTypedMethod, "function");
+  assert.equal(wechatBridge.registry.basketball_manager.className, "JsBradgeBasketballRuntimeService");
+  assert.equal(douyinBridge.registry.basketball_manager.nodePath, "/root/BasketballDemo/BasketballRuntimeService");
   console.log("Mini-game typed ABI regression passed.");
 })().catch((error) => {
   console.error(error);

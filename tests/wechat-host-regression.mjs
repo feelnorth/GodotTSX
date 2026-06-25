@@ -36,7 +36,16 @@ function createPapiBridge() {
 
 const wx = createWxMock();
 const bridge = createPapiBridge();
-const commercial = createCommercialMiniGameRuntime({ wx, bridge });
+const typedDispatchCalls = [];
+const typedDispatcher = {
+  jsbradge_typed_dispatch(payload) {
+    typedDispatchCalls.push(payload);
+    return { ok: true, value: "typed-ok" };
+  },
+};
+const commercial = createCommercialMiniGameRuntime({ wx, bridge, typedDispatcher });
+assert.equal(commercial.runtimeRegistry.basketball_manager.className, "JsBradgeBasketballRuntimeService");
+assert.equal(commercial.runtime.runtimeRegistry.basketball_manager.nodePath, "/root/BasketballDemo/BasketballRuntimeService");
 
 assert.deepEqual(wx.handlerCounts, { show: 1, hide: 1, touchStart: 0, touchMove: 0, touchEnd: 0 });
 wx.triggerShow();
@@ -49,12 +58,9 @@ assert.deepEqual(
   ["wechat.show", "wechat.hide"],
 );
 
-const label = await commercial.runtime.generated.createLabel();
-await label.setText("Puerts-style host");
-assert.deepEqual(
-  bridge.bridgeJson.map(json => JSON.parse(json).payload.op),
-  ["papi.class.create", "papi.object.set"],
-);
+assert.equal(commercial.runtime.typed.bridge.callTypedMethod(1003, 42, 3001, [{ x: 1, y: 2, z: 3 }]), "typed-ok");
+assert.equal(typedDispatchCalls.length, 1);
+assert.equal(typedDispatchCalls[0].header[1], 3001);
 
 commercial.platform.setStorage("profile", { level: 3 });
 assert.deepEqual(commercial.platform.getStorage("profile"), { level: 3 });
