@@ -75,6 +75,7 @@ function createPlatformReport(platform, rawPlatform, sourceCommit) {
   assert.ok(rawPlatform, `缺少 ${platform} typed ABI 样本。`);
   const typed = summarize(`${platform}.typed`, rawPlatform.typed);
   const baselinePapi = summarize(`${platform}.baselinePapi`, rawPlatform.baselinePapi);
+  const batch = rawPlatform.batch ? summarizeBatch(`${platform}.batch`, rawPlatform.batch) : null;
   assert.ok(typed.avgDispatchMs < baselinePapi.avgDispatchMs, `${platform} typed ABI 必须快于 PAPI 基线。`);
   return {
     platform,
@@ -87,6 +88,7 @@ function createPlatformReport(platform, rawPlatform, sourceCommit) {
     typed,
     baselinePapi,
     speedup: round(baselinePapi.avgDispatchMs / typed.avgDispatchMs),
+    batch,
     peakMemory: typed.peakMemory,
   };
 }
@@ -103,6 +105,11 @@ function createFixtureSamples() {
           dispatchSamplesMs: buildSamples(1200, 0.018, 0.006),
           peakMemorySamples: buildSamples(1200, 82000, 48),
         },
+        batch: {
+          batchSize: 8,
+          dispatchSamplesMs: buildSamples(1200, 0.081, 0.01),
+          peakMemorySamples: buildSamples(1200, 82400, 48),
+        },
         baselinePapi: {
           dispatchSamplesMs: buildSamples(1200, 0.046, 0.008),
           peakMemorySamples: buildSamples(1200, 94000, 64),
@@ -115,12 +122,28 @@ function createFixtureSamples() {
           dispatchSamplesMs: buildSamples(1200, 0.017, 0.006),
           peakMemorySamples: buildSamples(1200, 81000, 48),
         },
+        batch: {
+          batchSize: 8,
+          dispatchSamplesMs: buildSamples(1200, 0.078, 0.01),
+          peakMemorySamples: buildSamples(1200, 81400, 48),
+        },
         baselinePapi: {
           dispatchSamplesMs: buildSamples(1200, 0.044, 0.008),
           peakMemorySamples: buildSamples(1200, 93000, 64),
         },
       },
     },
+  };
+}
+
+function summarizeBatch(label, sampleGroup) {
+  const summary = summarize(label, sampleGroup);
+  const batchSize = Number(sampleGroup.batchSize || 1);
+  assert.ok(Number.isInteger(batchSize) && batchSize > 1, `${label}.batchSize 必须是大于 1 的整数。`);
+  return {
+    ...summary,
+    batchSize,
+    avgPerCallDispatchMs: round(summary.avgDispatchMs / batchSize),
   };
 }
 
@@ -165,11 +188,11 @@ function renderMarkdown(report) {
     "",
     "## 指标",
     "",
-    "| 平台 | runtime | dispatcher | sampleCount | typed avgDispatchMs | PAPI avgDispatchMs | speedup |",
-    "| --- | --- | --- | --- | --- | --- | --- |",
+    "| 平台 | runtime | dispatcher | sampleCount | typed avgDispatchMs | batch avgPerCallDispatchMs | PAPI avgDispatchMs | speedup |",
+    "| --- | --- | --- | --- | --- | --- | --- | --- |",
     ...Object.values(report.platforms).map(
       item =>
-        `| ${item.displayName} | ${item.runtimeBackend} | ${item.dispatcherBackend} | ${item.sampleCount} | ${item.typed.avgDispatchMs} | ${item.baselinePapi.avgDispatchMs} | ${item.speedup} |`,
+        `| ${item.displayName} | ${item.runtimeBackend} | ${item.dispatcherBackend} | ${item.sampleCount} | ${item.typed.avgDispatchMs} | ${item.batch ? item.batch.avgPerCallDispatchMs : ""} | ${item.baselinePapi.avgDispatchMs} | ${item.speedup} |`,
     ),
     "",
   ].join("\n");

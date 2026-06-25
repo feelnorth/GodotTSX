@@ -71,6 +71,11 @@ assert.equal(abiReport.hasDylinkFirst, true);
 assert.deepEqual(abiReport.imports["GOT.func"], ["_ZTHN4Node28testE", "__wasm_longjmp"]);
 assert.deepEqual(abiReport.imports.env, ["memory"]);
 assert.deepEqual(abiReport.exports, ["emscripten_longjmp"]);
+assert.deepEqual(abiReport.typedAbiMemory, {
+  wasmMemoryImport: true,
+  typedAbiExports: [],
+  supportsWasmMemoryTypedAbi: false,
+});
 assert.equal(abiReport.requiresSyntheticTlsInit, true);
 assert.equal(abiReport.requiresLongjmpAlias, true);
 

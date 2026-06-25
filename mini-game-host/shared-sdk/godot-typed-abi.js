@@ -1,9 +1,30 @@
 "use strict";
 
 class TypedAbiBufferPool {
-  constructor(capacity = 256) {
-    this.header = new Uint32Array(capacity);
-    this.numbers = new Float64Array(capacity * 3);
+  constructor(capacity = 256, wasmMemory = null, typedAbiOffset = 0) {
+    this.capacity = capacity;
+    this.wasmMemory = wasmMemory;
+    this.typedAbiOffset = typedAbiOffset >>> 0;
+    this.callHeaderStride = 32;
+    this.callNumberStride = 48;
+    this.batchCount = 0;
+    this.batchMode = false;
+    if (wasmMemory) {
+      const wasmBuffer = wasmMemory.buffer || wasmMemory;
+      if (!wasmBuffer || typeof wasmBuffer.byteLength !== "number") {
+        throw new TypeError("TypedAbiBufferPool wasmMemory must expose an ArrayBuffer-compatible buffer.");
+      }
+      const numberOffset = align8(this.typedAbiOffset + capacity * 4);
+      const requiredBytes = numberOffset + capacity * 3 * 8;
+      if (wasmBuffer.byteLength < requiredBytes) {
+        throw new RangeError("TypedAbiBufferPool wasmMemory is too small for the requested typed ABI capacity.");
+      }
+      this.header = new Uint32Array(wasmBuffer, this.typedAbiOffset, capacity);
+      this.numbers = new Float64Array(wasmBuffer, numberOffset, capacity * 3);
+    } else {
+      this.header = new Uint32Array(capacity);
+      this.numbers = new Float64Array(capacity * 3);
+    }
     this.strings = [];
     this.objects = [];
   }
@@ -13,60 +34,106 @@ class TypedAbiBufferPool {
     this.numbers.fill(0);
     this.strings.length = 0;
     this.objects.length = 0;
+    this.batchCount = 0;
+    this.batchMode = false;
   }
 }
 
-function encodeTypedMethodCall(pool, classId, methodId, objectHandle, args) {
+function encodeTypedMethodCall(pool, classId, methodId, objectHandle, args, options = {}) {
   if (!(pool instanceof TypedAbiBufferPool)) {
     throw new TypeError("encodeTypedMethodCall requires a TypedAbiBufferPool.");
   }
-  pool.reset();
-  pool.header[0] = classId >>> 0;
-  pool.header[1] = methodId >>> 0;
-  pool.header[2] = objectHandle >>> 0;
-  pool.header[3] = args.length >>> 0;
+  const append = options.append === true;
+  if (!append) {
+    pool.reset();
+  }
+  const callIndex = append ? pool.batchCount : 0;
+  const headerOffset = append ? callIndex * pool.callHeaderStride : 0;
+  const numberOffset = append ? callIndex * pool.callNumberStride : 0;
+  if (headerOffset + pool.callHeaderStride > pool.header.length) {
+    throw new RangeError("Typed ABI batch exceeds header capacity.");
+  }
+  if (numberOffset + pool.callNumberStride > pool.numbers.length) {
+    throw new RangeError("Typed ABI batch exceeds number capacity.");
+  }
+  pool.header[headerOffset] = classId >>> 0;
+  pool.header[headerOffset + 1] = methodId >>> 0;
+  pool.header[headerOffset + 2] = objectHandle >>> 0;
+  pool.header[headerOffset + 3] = args.length >>> 0;
 
   args.forEach((arg, index) => {
-    const headerIndex = 4 + index;
+    const headerIndex = headerOffset + 4 + index;
+    const numberIndex = numberOffset + index;
+    const vectorIndex = numberOffset + index * 3;
     if (typeof arg === "number") {
       pool.header[headerIndex] = 3;
-      pool.numbers[index] = arg;
+      pool.numbers[numberIndex] = arg;
       return;
     }
     if (typeof arg === "boolean") {
       pool.header[headerIndex] = 1;
-      pool.numbers[index] = arg ? 1 : 0;
+      pool.numbers[numberIndex] = arg ? 1 : 0;
       return;
     }
     if (typeof arg === "string") {
       pool.header[headerIndex] = 4;
-      pool.header[64 + index] = pool.strings.length;
+      pool.numbers[numberIndex] = pool.strings.length;
       pool.strings.push(arg);
       return;
     }
     if (arg && typeof arg === "object" && typeof arg.x === "number" && typeof arg.y === "number" && typeof arg.z === "number") {
       pool.header[headerIndex] = 20;
-      pool.numbers[index * 3] = arg.x;
-      pool.numbers[index * 3 + 1] = arg.y;
-      pool.numbers[index * 3 + 2] = arg.z;
+      pool.numbers[vectorIndex] = arg.x;
+      pool.numbers[vectorIndex + 1] = arg.y;
+      pool.numbers[vectorIndex + 2] = arg.z;
       return;
     }
     if (arg && typeof arg === "object" && Number.isFinite(arg.objectHandle ?? arg.handle)) {
       pool.header[headerIndex] = 30;
-      pool.numbers[index] = Number(arg.objectHandle ?? arg.handle);
+      pool.numbers[numberIndex] = Number(arg.objectHandle ?? arg.handle);
       return;
     }
     pool.header[headerIndex] = 99;
-    pool.header[64 + index] = pool.objects.length;
+    pool.numbers[numberIndex] = pool.objects.length;
     pool.objects.push(arg);
   });
+  if (append) {
+    pool.batchCount += 1;
+  }
 
   return {
     header: pool.header,
     numbers: pool.numbers,
     strings: pool.strings,
     objects: pool.objects,
+    batchCount: append ? pool.batchCount : 1,
   };
+}
+
+function beginTypedBatch(pool) {
+  if (!(pool instanceof TypedAbiBufferPool)) {
+    throw new TypeError("beginTypedBatch requires a TypedAbiBufferPool.");
+  }
+  pool.reset();
+  pool.batchMode = true;
+  return pool;
+}
+
+function commitTypedBatch(pool, dispatch) {
+  if (!(pool instanceof TypedAbiBufferPool)) {
+    throw new TypeError("commitTypedBatch requires a TypedAbiBufferPool.");
+  }
+  if (typeof dispatch !== "function") {
+    throw new TypeError("commitTypedBatch requires a dispatch function.");
+  }
+  const payload = {
+    header: pool.header,
+    numbers: pool.numbers,
+    strings: pool.strings,
+    objects: pool.objects,
+    batchCount: pool.batchCount,
+  };
+  return dispatch(payload);
 }
 
 function decodeTypedMethodResult(result) {
@@ -81,7 +148,11 @@ function decodeTypedMethodResult(result) {
 }
 
 function createTypedAbiBridge(options = {}) {
-  const pool = options.pool || new TypedAbiBufferPool(options.capacity || 256);
+  const pool = options.pool || new TypedAbiBufferPool(
+    options.capacity || 256,
+    options.wasmMemory || null,
+    options.typedAbiOffset || 0,
+  );
   const dispatch = () => resolveTypedDispatch(options);
   const bridge = {
     pool,
@@ -98,6 +169,19 @@ function createTypedAbiBridge(options = {}) {
     callTypedMethod(classId, objectHandle, methodId, args) {
       const encoded = encodeTypedMethodCall(pool, classId, methodId, objectHandle, args);
       return decodeTypedMethodResult(dispatch()(encoded));
+    },
+    beginTypedBatch() {
+      return beginTypedBatch(pool);
+    },
+    commitTypedBatch() {
+      return decodeTypedMethodResult(commitTypedBatch(pool, dispatch()));
+    },
+    callTypedBatch(calls) {
+      beginTypedBatch(pool);
+      for (const call of calls) {
+        encodeTypedMethodCall(pool, call.classId, call.methodId, call.objectHandle, call.args || [], { append: true });
+      }
+      return decodeTypedMethodResult(commitTypedBatch(pool, dispatch()));
     },
   };
   return bridge;
@@ -124,7 +208,13 @@ function resolveTypedDispatch(options) {
 
 module.exports = {
   TypedAbiBufferPool,
+  beginTypedBatch,
+  commitTypedBatch,
   createTypedAbiBridge,
   decodeTypedMethodResult,
   encodeTypedMethodCall,
 };
+
+function align8(value) {
+  return (value + 7) & ~7;
+}

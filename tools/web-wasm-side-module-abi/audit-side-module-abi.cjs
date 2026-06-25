@@ -35,6 +35,7 @@ function auditSideModuleAbi(input, sourcePath = "side-module.wasm") {
   const importGroups = groupImports(imports);
   const gotFunc = importGroups["GOT.func"] || [];
   const gotMem = importGroups["GOT.mem"] || [];
+  const typedAbiExports = exports.filter(name => /jsbradge_typed|typed_abi/i.test(name));
   return {
     path: normalizeManifestPath(sourcePath),
     hasDylinkFirst: isDylinkFirstSection(sections[0], bytes),
@@ -46,6 +47,11 @@ function auditSideModuleAbi(input, sourcePath = "side-module.wasm") {
     },
     importCount: imports.length,
     exports,
+    typedAbiMemory: {
+      wasmMemoryImport: imports.some(item => item.kind === "memory"),
+      typedAbiExports,
+      supportsWasmMemoryTypedAbi: typedAbiExports.length > 0,
+    },
     requiresSyntheticTlsInit: gotFunc.some(name => /^_ZTH/.test(name)),
     requiresLongjmpAlias: gotFunc.includes("__wasm_longjmp") || gotFunc.includes("emscripten_longjmp"),
   };

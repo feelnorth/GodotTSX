@@ -9,6 +9,8 @@ export function createDouyinTypedAbiBridge(options = {}) {
     dispatcher: options.dispatcher || options.bridge || (tt && tt.__jsbradgeGodotTypedDispatcher),
     module: options.module || globalThis.__jsbradgeGodotWasmModule,
     pool: options.pool,
+    wasmMemory: options.wasmMemory || options.module?.wasmMemory || options.module?.HEAPU8?.buffer || null,
+    typedAbiOffset: options.typedAbiOffset || 0,
     platform: "douyin",
   });
 }

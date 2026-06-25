@@ -20,6 +20,8 @@ for (const platform of ["wechat", "douyin"]) {
   assert.equal(report.platforms[platform].dispatcherBackend, "web-wasm-typed-abi");
   assert.ok(report.platforms[platform].sampleCount >= 1000);
   assert.ok(report.platforms[platform].typed.avgDispatchMs < report.platforms[platform].baselinePapi.avgDispatchMs);
+  assert.ok(report.platforms[platform].batch.batchSize > 1);
+  assert.ok(report.platforms[platform].batch.avgPerCallDispatchMs < report.platforms[platform].typed.avgDispatchMs);
   assert.equal(report.platforms[platform].runtimeObserved, "typed-abi-smoke-passed");
 }
 

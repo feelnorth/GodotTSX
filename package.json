@@ -50,6 +50,7 @@
     "test:native-js-engine-typed-callbacks": "node tests/native-js-engine-typed-callbacks-regression.cjs",
     "test:scriptlanguage-typed-lifecycle": "npm run build && node tests/scriptlanguage-typed-lifecycle-regression.cjs",
     "test:minigame-typed-abi": "node tests/minigame-typed-abi-regression.cjs",
+    "test:minigame-typed-abi-batch": "node tests/minigame-typed-abi-batch-regression.cjs",
     "generate:native-typed-binding-performance-report": "node tools/native-typed-binding-performance/report-writer.cjs",
     "test:native-typed-binding-performance-report": "node tools/native-typed-binding-performance/report-writer.cjs --fixture && node tests/native-typed-binding-performance-report-regression.cjs",
     "generate:minigame-typed-abi-performance-report": "node tools/minigame-typed-abi-performance/report-writer.cjs",
