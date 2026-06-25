@@ -6,6 +6,7 @@ const EXPECTED_RUNTIME_EXPORTS = [
   "GODOT_TYPED_CLASS_IDS",
   "GODOT_TYPED_METHOD_IDS",
   "GODOT_TYPED_PROPERTY_IDS",
+  "GODOT_TYPED_SIGNAL_IDS",
   "GodotBehaviour",
   "GodotBehaviourRegistry",
   "GodotJsBehaviourHost",
@@ -84,6 +85,26 @@ nativeBall.call(sdk.GODOT_TYPED_METHOD_IDS["RigidBody3D.apply_central_impulse"],
 assert.equal(bridge.calls.length, 2);
 assert.equal(bridge.calls[1].classId, sdk.GODOT_TYPED_CLASS_IDS.RigidBody3D);
 assert.equal(bridge.calls[1].objectHandle, 42);
+
+ball.setPosition(impulse);
+ball.connectTypedSignal(sdk.GODOT_TYPED_SIGNAL_IDS["Node.ready"], "callback_native_ready");
+
+assert.deepEqual(bridge.propertySets, [
+  {
+    classId: sdk.GODOT_TYPED_CLASS_IDS.RigidBody3D,
+    propertyId: sdk.GODOT_TYPED_PROPERTY_IDS["Node3D.position"],
+    objectHandle: 42,
+    value: impulse,
+  },
+]);
+assert.deepEqual(bridge.signalConnections, [
+  {
+    classId: sdk.GODOT_TYPED_CLASS_IDS.RigidBody3D,
+    signalId: sdk.GODOT_TYPED_SIGNAL_IDS["Node.ready"],
+    objectHandle: 42,
+    callbackId: "callback_native_ready",
+  },
+]);
 
 const behaviourBridge = {
   calls: [],

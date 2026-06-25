@@ -14,6 +14,10 @@ enum JsbTypedMethodId {
 };
 
 enum JsbTypedPropertyId {
-  JSB_PROPERTY_NODE_NAME = 4000,
   JSB_PROPERTY_NODE3D_POSITION = 4001,
+};
+
+enum JsbTypedSignalId {
+  JSB_SIGNAL_NODE_READY = 5000,
+  JSB_SIGNAL_NODE_TREE_EXITED = 5001,
 };

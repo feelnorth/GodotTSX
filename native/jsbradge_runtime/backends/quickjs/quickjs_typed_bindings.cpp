@@ -267,6 +267,107 @@ JSValue quickjs_typed_method_call(JSContext *ctx, JSValueConst this_value, int a
   return typed_return_to_quickjs_value(ctx, opaque->registry, result.value);
 }
 
+JSValue quickjs_typed_property_get(JSContext *ctx, JSValueConst this_value, int argc, JSValueConst *argv) {
+  QuickJsTypedGodotObjectOpaque *opaque =
+      static_cast<QuickJsTypedGodotObjectOpaque *>(JS_GetOpaque(this_value, g_quickjs_typed_godot_object_class_id));
+  if (opaque == nullptr || opaque->registry == nullptr) {
+    return throw_typed_error(ctx, "JSB_METHOD_NOT_BOUND", "Typed Godot callback registry is missing.");
+  }
+  if (opaque->object_handle == 0) {
+    return throw_typed_error(ctx, "JSB_OBJECT_DISPOSED", "Typed Godot object handle is missing.");
+  }
+  if (argc < 1) {
+    return throw_typed_error(ctx, "JSB_METHOD_NOT_BOUND", "Typed Godot property id is missing.");
+  }
+
+  uint32_t property_id = 0;
+  if (JS_ToUint32(ctx, &property_id, argv[0]) != 0) {
+    return throw_typed_error(ctx, "JSB_METHOD_NOT_BOUND", "Typed Godot property id must be numeric.");
+  }
+
+  JsBradgeTypedCallResult result = opaque->registry->call_typed_property_get(
+      opaque->class_id,
+      property_id,
+      opaque->object_handle);
+  if (result.error != JsBradgeTypedError::OK) {
+    return throw_typed_call_error(ctx, result);
+  }
+
+  return typed_return_to_quickjs_value(ctx, opaque->registry, result.value);
+}
+
+JSValue quickjs_typed_property_set(JSContext *ctx, JSValueConst this_value, int argc, JSValueConst *argv) {
+  QuickJsTypedGodotObjectOpaque *opaque =
+      static_cast<QuickJsTypedGodotObjectOpaque *>(JS_GetOpaque(this_value, g_quickjs_typed_godot_object_class_id));
+  if (opaque == nullptr || opaque->registry == nullptr) {
+    return throw_typed_error(ctx, "JSB_METHOD_NOT_BOUND", "Typed Godot callback registry is missing.");
+  }
+  if (opaque->object_handle == 0) {
+    return throw_typed_error(ctx, "JSB_OBJECT_DISPOSED", "Typed Godot object handle is missing.");
+  }
+  if (argc < 2) {
+    return throw_typed_error(ctx, "JSB_METHOD_NOT_BOUND", "Typed Godot property id and value are required.");
+  }
+
+  uint32_t property_id = 0;
+  if (JS_ToUint32(ctx, &property_id, argv[0]) != 0) {
+    return throw_typed_error(ctx, "JSB_METHOD_NOT_BOUND", "Typed Godot property id must be numeric.");
+  }
+
+  JsBradgeTypedCallFrame typed_args;
+  if (!typed_args.push(quickjs_value_to_typed_value(ctx, argv[1]))) {
+    return throw_typed_error(ctx, "JSB_TYPE_MISMATCH", "Typed property argument count exceeds JSBRADGE_TYPED_MAX_ARGS.");
+  }
+
+  JsBradgeTypedCallResult result = opaque->registry->call_typed_property_set(
+      opaque->class_id,
+      property_id,
+      opaque->object_handle,
+      typed_args.data(),
+      typed_args.size());
+  if (result.error != JsBradgeTypedError::OK) {
+    return throw_typed_call_error(ctx, result);
+  }
+
+  return typed_return_to_quickjs_value(ctx, opaque->registry, result.value);
+}
+
+JSValue quickjs_typed_signal_connect(JSContext *ctx, JSValueConst this_value, int argc, JSValueConst *argv) {
+  QuickJsTypedGodotObjectOpaque *opaque =
+      static_cast<QuickJsTypedGodotObjectOpaque *>(JS_GetOpaque(this_value, g_quickjs_typed_godot_object_class_id));
+  if (opaque == nullptr || opaque->registry == nullptr) {
+    return throw_typed_error(ctx, "JSB_METHOD_NOT_BOUND", "Typed Godot callback registry is missing.");
+  }
+  if (opaque->object_handle == 0) {
+    return throw_typed_error(ctx, "JSB_OBJECT_DISPOSED", "Typed Godot object handle is missing.");
+  }
+  if (argc < 2) {
+    return throw_typed_error(ctx, "JSB_METHOD_NOT_BOUND", "Typed Godot signal id and callback id are required.");
+  }
+
+  uint32_t signal_id = 0;
+  if (JS_ToUint32(ctx, &signal_id, argv[0]) != 0) {
+    return throw_typed_error(ctx, "JSB_METHOD_NOT_BOUND", "Typed Godot signal id must be numeric.");
+  }
+
+  JsBradgeTypedCallFrame typed_args;
+  if (!typed_args.push(quickjs_value_to_typed_value(ctx, argv[1]))) {
+    return throw_typed_error(ctx, "JSB_TYPE_MISMATCH", "Typed signal argument count exceeds JSBRADGE_TYPED_MAX_ARGS.");
+  }
+
+  JsBradgeTypedCallResult result = opaque->registry->call_typed_signal_connect(
+      opaque->class_id,
+      signal_id,
+      opaque->object_handle,
+      typed_args.data(),
+      typed_args.size());
+  if (result.error != JsBradgeTypedError::OK) {
+    return throw_typed_call_error(ctx, result);
+  }
+
+  return typed_return_to_quickjs_value(ctx, opaque->registry, result.value);
+}
+
 JSValue quickjs_wrap_typed_godot_object(JSContext *ctx, JSValueConst this_value, int argc, JSValueConst *argv) {
   QuickJsTypedGodotObjectOpaque *registry_opaque =
       static_cast<QuickJsTypedGodotObjectOpaque *>(JS_GetOpaque(this_value, g_quickjs_typed_godot_object_class_id));
@@ -326,6 +427,21 @@ void ensure_quickjs_typed_class(JSContext *ctx) {
       prototype,
       "call",
       JS_NewCFunction(ctx, quickjs_typed_method_call, "call", 1));
+  JS_SetPropertyStr(
+      ctx,
+      prototype,
+      "getProperty",
+      JS_NewCFunction(ctx, quickjs_typed_property_get, "getProperty", 1));
+  JS_SetPropertyStr(
+      ctx,
+      prototype,
+      "setProperty",
+      JS_NewCFunction(ctx, quickjs_typed_property_set, "setProperty", 2));
+  JS_SetPropertyStr(
+      ctx,
+      prototype,
+      "connectSignal",
+      JS_NewCFunction(ctx, quickjs_typed_signal_connect, "connectSignal", 2));
   JS_SetClassProto(ctx, g_quickjs_typed_godot_object_class_id, prototype);
   mark_quickjs_runtime_has_typed_class(runtime);
 }

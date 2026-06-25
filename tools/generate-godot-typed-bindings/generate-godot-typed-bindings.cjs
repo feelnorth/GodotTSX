@@ -53,6 +53,18 @@ function cppMethodSymbol(className, methodName) {
   return `jsb_typed_call_${className}_${methodName}`;
 }
 
+function cppPropertyGetSymbol(className, propertyName) {
+  return `jsb_typed_get_${className}_${propertyName}`;
+}
+
+function cppPropertySetSymbol(className, propertyName) {
+  return `jsb_typed_set_${className}_${propertyName}`;
+}
+
+function cppSignalConnectSymbol() {
+  return "jsb_typed_signal_connect";
+}
+
 function godotHeaderName(className) {
   return String(className)
     .replace(/([A-Z]+)([A-Z][a-z])/g, "$1_$2")
@@ -101,6 +113,14 @@ function getArguments(method) {
   return Array.isArray(method.arguments) ? method.arguments : [];
 }
 
+function propertyGetterName(property) {
+  return property.getter || property.getter_name || `get_${property.name}`;
+}
+
+function propertySetterName(property) {
+  return property.setter || property.setter_name || `set_${property.name}`;
+}
+
 function assertExposure(exposure) {
   if (exposure.schemaVersion !== 1) {
     throw new Error("Exposure schemaVersion must be 1.");
@@ -117,6 +137,9 @@ function assertExposure(exposure) {
   if (!isObject(exposure.propertyIds)) {
     throw new Error("Exposure propertyIds must be an object.");
   }
+  if (exposure.signalIds !== undefined && !isObject(exposure.signalIds)) {
+    throw new Error("Exposure signalIds must be an object when provided.");
+  }
   if (!isObject(exposure.classes)) {
     throw new Error("Exposure classes must be an object.");
   }
@@ -128,6 +151,7 @@ function assertExposure(exposure) {
     assertFiniteNumber(exposure.classIds[className], `Exposure classIds.${className}`);
     const exposedMethods = Array.isArray(classExposure.methods) ? classExposure.methods : [];
     const exposedProperties = Array.isArray(classExposure.properties) ? classExposure.properties : [];
+    const exposedSignals = Array.isArray(classExposure.signals) ? classExposure.signals : [];
     for (const methodName of exposedMethods) {
       assertFiniteNumber(
         exposure.methodIds[`${className}.${methodName}`],
@@ -138,6 +162,12 @@ function assertExposure(exposure) {
       assertFiniteNumber(
         exposure.propertyIds[`${className}.${propertyName}`],
         `Exposure propertyIds.${className}.${propertyName}`
+      );
+    }
+    for (const signalName of exposedSignals) {
+      assertFiniteNumber(
+        (exposure.signalIds || {})[`${className}.${signalName}`],
+        `Exposure signalIds.${className}.${signalName}`
       );
     }
   }
@@ -170,6 +200,19 @@ function getMethodRegistrationClassNames(declaringClass, classes, inheritsByClas
     .map((candidate) => candidate.name);
 }
 
+function nearestExposedAncestor(className, inheritsByClassName, exposedClassNames) {
+  let current = inheritsByClassName.get(className) || null;
+  const visited = new Set();
+  while (current && !visited.has(current)) {
+    if (exposedClassNames.has(current)) {
+      return current;
+    }
+    visited.add(current);
+    current = inheritsByClassName.get(current) || null;
+  }
+  return null;
+}
+
 function buildExposedClasses(api, exposure) {
   const apiClasses = new Map();
   for (const cls of api.classes || []) {
@@ -189,8 +232,10 @@ function buildExposedClasses(api, exposure) {
       methodsByName.set(method.name, overloads);
     }
     const propertiesByName = new Map((apiClass.properties || []).map((property) => [property.name, property]));
+    const signalsByName = new Map((apiClass.signals || []).map((signal) => [signal.name, signal]));
     const exposedMethods = classExposure.methods || [];
     const exposedProperties = classExposure.properties || [];
+    const exposedSignals = classExposure.signals || [];
 
     return {
       name: className,
@@ -223,6 +268,17 @@ function buildExposedClasses(api, exposure) {
         }
         return { ...property, propertyId };
       }),
+      signals: exposedSignals.map((signalName) => {
+        const signal = signalsByName.get(signalName);
+        if (!signal) {
+          throw new Error(`Exposed signal '${className}.${signalName}' was not found in API dump.`);
+        }
+        const signalId = (exposure.signalIds || {})[`${className}.${signalName}`];
+        if (signalId === undefined) {
+          throw new Error(`Missing signal id for '${className}.${signalName}'.`);
+        }
+        return { ...signal, signalId };
+      }),
     };
   });
 }
@@ -236,6 +292,8 @@ function emitTsIds(classes, exposure) {
     `export const GODOT_TYPED_METHOD_IDS = ${JSON.stringify(exposure.methodIds, null, 2)} as const;`,
     "",
     `export const GODOT_TYPED_PROPERTY_IDS = ${JSON.stringify(exposure.propertyIds, null, 2)} as const;`,
+    "",
+    `export const GODOT_TYPED_SIGNAL_IDS = ${JSON.stringify(exposure.signalIds || {}, null, 2)} as const;`,
     "",
   ];
   return lines.join("\n");
@@ -257,6 +315,10 @@ function emitCppIds(classes, exposure) {
     ...Object.entries(exposure.propertyIds).map(([name, id]) => `  JSB_PROPERTY_${cppSymbol(name)} = ${id},`),
     "};",
     "",
+    "enum JsbTypedSignalId {",
+    ...Object.entries(exposure.signalIds || {}).map(([name, id]) => `  JSB_SIGNAL_${cppSymbol(name)} = ${id},`),
+    "};",
+    "",
   ];
   return lines.join("\n");
 }
@@ -266,6 +328,30 @@ function emitThunkSignature(cls, method) {
     `JsBradgeTypedCallResult ${cppMethodSymbol(cls.name, method.name)}(`,
     "    JsBradgeTypedHandleStore &store,",
     "    uint64_t object_handle,",
+    "    const JsBradgeTypedValue *args,",
+    "    int arg_count)",
+  ].join("\n");
+}
+
+function emitPropertyThunkSignature(cls, property, operation) {
+  const symbol = operation === "get"
+    ? cppPropertyGetSymbol(cls.name, property.name)
+    : cppPropertySetSymbol(cls.name, property.name);
+  return [
+    `JsBradgeTypedCallResult ${symbol}(`,
+    "    JsBradgeTypedHandleStore &store,",
+    "    uint64_t object_handle,",
+    "    const JsBradgeTypedValue *args,",
+    "    int arg_count)",
+  ].join("\n");
+}
+
+function emitSignalThunkSignature() {
+  return [
+    `JsBradgeTypedCallResult ${cppSignalConnectSymbol()}(`,
+    "    JsBradgeTypedHandleStore &store,",
+    "    uint64_t object_handle,",
+    "    uint32_t signal_id,",
     "    const JsBradgeTypedValue *args,",
     "    int arg_count)",
   ].join("\n");
@@ -289,6 +375,16 @@ function emitCppHeader(classes) {
       lines.push(`${emitThunkSignature(cls, method)};`);
       lines.push("");
     }
+    for (const property of cls.properties) {
+      lines.push(`${emitPropertyThunkSignature(cls, property, "get")};`);
+      lines.push("");
+      lines.push(`${emitPropertyThunkSignature(cls, property, "set")};`);
+      lines.push("");
+    }
+  }
+  if (classes.some((cls) => cls.signals.length > 0)) {
+    lines.push(`${emitSignalThunkSignature()};`);
+    lines.push("");
   }
 
   lines.push("} // namespace godot", "");
@@ -426,16 +522,58 @@ function emitReturnStorage(returnType) {
   };
 }
 
-function emitReturnResult(returnType) {
+function emitReturnResult(returnType, exposedClassNames, expression = "ret") {
   if (returnType === "void") {
     return ["  return JsBradgeTypedCallResult();"];
   }
 
-  return [
-    "  JsBradgeTypedCallResult result;",
-    "  result.value = Variant(ret);",
-    "  return result;",
+  const lines = [
+    "  JsBradgeTypedReturnValue typed_return;",
   ];
+
+  switch (returnType) {
+    case "bool":
+      lines.push("  typed_return.kind = JsBradgeTypedReturnKind::BOOL;");
+      lines.push(`  typed_return.typed = JsBradgeTypedValueCodec::encode_bool(${expression});`);
+      break;
+    case "int":
+      lines.push("  typed_return.kind = JsBradgeTypedReturnKind::INT;");
+      lines.push(`  typed_return.typed = JsBradgeTypedValueCodec::encode_int(${expression});`);
+      break;
+    case "float":
+      lines.push("  typed_return.kind = JsBradgeTypedReturnKind::FLOAT;");
+      lines.push(`  typed_return.typed = JsBradgeTypedValueCodec::encode_float(${expression});`);
+      break;
+    case "String":
+      lines.push("  typed_return.kind = JsBradgeTypedReturnKind::STRING;");
+      lines.push(`  typed_return.typed = JsBradgeTypedValueCodec::encode_string(${expression});`);
+      break;
+    case "StringName":
+    case "NodePath":
+      lines.push("  typed_return.kind = JsBradgeTypedReturnKind::STRING;");
+      lines.push(`  typed_return.typed = JsBradgeTypedValueCodec::encode_string(String(${expression}));`);
+      break;
+    case "Vector3":
+      lines.push("  typed_return.kind = JsBradgeTypedReturnKind::VECTOR3;");
+      lines.push(`  typed_return.typed = JsBradgeTypedValueCodec::encode_vector3(${expression});`);
+      break;
+    default:
+      if (exposedClassNames.has(returnType)) {
+        lines.push("  typed_return.kind = JsBradgeTypedReturnKind::OBJECT_HANDLE;");
+        lines.push(
+          `  typed_return.typed = JsBradgeTypedValueCodec::encode_object(JSB_CLASS_${cppSymbol(returnType)}, ${expression} == nullptr ? 0 : store.bind_object(${expression}, JSB_CLASS_${cppSymbol(returnType)}, false));`
+        );
+      } else {
+        lines.push("  typed_return.kind = JsBradgeTypedReturnKind::VARIANT_SLOW_PATH;");
+        lines.push(`  typed_return.variant_slow_path = Variant(${expression});`);
+      }
+      break;
+  }
+
+  lines.push("  JsBradgeTypedCallResult result;");
+  lines.push("  result.value = typed_return;");
+  lines.push("  return result;");
+  return lines;
 }
 
 function collectCppIncludes(classes, exposedClassNames) {
@@ -462,6 +600,20 @@ function collectCppIncludes(classes, exposedClassNames) {
         }
       }
     }
+    for (const property of cls.properties) {
+      const propertyType = normalizeType(property.type);
+      if (exposedClassNames.has(propertyType)) {
+        includes.add(`#include <godot_cpp/classes/${godotHeaderName(propertyType)}.hpp>`);
+      }
+    }
+    for (const signal of cls.signals) {
+      for (const arg of getArguments(signal)) {
+        const argType = normalizeType(arg.type);
+        if (exposedClassNames.has(argType)) {
+          includes.add(`#include <godot_cpp/classes/${godotHeaderName(argType)}.hpp>`);
+        }
+      }
+    }
   }
 
   return Array.from(includes).sort();
@@ -471,6 +623,7 @@ function emitCpp(classes, exposedClassNames, inheritsByClassName) {
   const lines = [
     '#include "godot_typed_bindings.h"',
     "",
+    '#include "../core/jsbradge_typed_return.h"',
     '#include "../core/jsbradge_typed_value_codec.h"',
     "",
     ...collectCppIncludes(classes, exposedClassNames),
@@ -591,10 +744,122 @@ function emitCpp(classes, exposedClassNames, inheritsByClassName) {
       } else {
         lines.push(`  method->ptrcall(target, nullptr, ${returnStorage.retPtr});`);
       }
-      lines.push(...emitReturnResult(returnType));
+      lines.push(...emitReturnResult(returnType, exposedClassNames));
       lines.push("}");
       lines.push("");
     }
+
+    for (const property of cls.properties) {
+      const propertyType = normalizeType(property.type);
+      const supportsProperty = isSupportedArgumentType(propertyType, exposedClassNames) &&
+        isSupportedReturnType(propertyType, exposedClassNames);
+
+      lines.push(`${emitPropertyThunkSignature(cls, property, "get")} {`);
+      lines.push(`  // Typed ABI property id: ${property.propertyId}`);
+      if (!supportsProperty) {
+        lines.push("  (void)store;");
+        lines.push("  (void)object_handle;");
+        lines.push("  (void)args;");
+        lines.push("  (void)arg_count;");
+        lines.push("  return make_typed_error(JsBradgeTypedError::JSB_METHOD_NOT_BOUND);");
+        lines.push("}");
+        lines.push("");
+      } else {
+        lines.push("  if (arg_count != 0) {");
+        lines.push("    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);");
+        lines.push("  }");
+        lines.push("  JsBradgeTypedObjectHandle *handle = store.resolve(object_handle, 0);");
+        lines.push("  if (handle == nullptr) {");
+        lines.push("    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);");
+        lines.push("  }");
+        lines.push(`  ${cls.name} *target = Object::cast_to<${cls.name}>(handle->native_ptr);`);
+        lines.push("  if (target == nullptr) {");
+        lines.push("    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);");
+        lines.push("  }");
+        lines.push(`  MethodBind *getter = ClassDB::get_method(${JSON.stringify(cls.name)}, ${JSON.stringify(propertyGetterName(property))});`);
+        lines.push("  if (getter == nullptr) {");
+        lines.push("    return make_typed_error(JsBradgeTypedError::JSB_METHOD_NOT_BOUND);");
+        lines.push("  }");
+        const returnStorage = emitReturnStorage(propertyType);
+        lines.push(...returnStorage.lines);
+        lines.push(`  getter->ptrcall(target, nullptr, ${returnStorage.retPtr});`);
+        lines.push(...emitReturnResult(propertyType, exposedClassNames));
+        lines.push("}");
+        lines.push("");
+      }
+
+      lines.push(`${emitPropertyThunkSignature(cls, property, "set")} {`);
+      lines.push(`  // Typed ABI property id: ${property.propertyId}`);
+      if (!supportsProperty) {
+        lines.push("  (void)store;");
+        lines.push("  (void)object_handle;");
+        lines.push("  (void)args;");
+        lines.push("  (void)arg_count;");
+        lines.push("  return make_typed_error(JsBradgeTypedError::JSB_METHOD_NOT_BOUND);");
+        lines.push("}");
+        lines.push("");
+        continue;
+      }
+      lines.push("  if (arg_count != 1 || args == nullptr) {");
+      lines.push("    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);");
+      lines.push("  }");
+      lines.push("  JsBradgeTypedObjectHandle *handle = store.resolve(object_handle, 0);");
+      lines.push("  if (handle == nullptr) {");
+      lines.push("    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);");
+      lines.push("  }");
+      lines.push(`  ${cls.name} *target = Object::cast_to<${cls.name}>(handle->native_ptr);`);
+      lines.push("  if (target == nullptr) {");
+      lines.push("    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);");
+      lines.push("  }");
+      const decoded = emitDecodeArgument({ name: "value", type: property.type }, 0, exposedClassNames);
+      lines.push(...decoded.lines);
+      lines.push(`  MethodBind *setter = ClassDB::get_method(${JSON.stringify(cls.name)}, ${JSON.stringify(propertySetterName(property))});`);
+      lines.push("  if (setter == nullptr) {");
+      lines.push("    return make_typed_error(JsBradgeTypedError::JSB_METHOD_NOT_BOUND);");
+      lines.push("  }");
+      lines.push(`  const void *ptr_args[1] = { &${decoded.name} };`);
+      lines.push("  setter->ptrcall(target, ptr_args, nullptr);");
+      lines.push("  return JsBradgeTypedCallResult();");
+      lines.push("}");
+      lines.push("");
+    }
+  }
+
+  if (classes.some((cls) => cls.signals.length > 0)) {
+    lines.push(`${emitSignalThunkSignature()} {`);
+    lines.push("  if (arg_count != 1 || args == nullptr) {");
+    lines.push("    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);");
+    lines.push("  }");
+    lines.push("  JsBradgeTypedObjectHandle *handle = store.resolve(object_handle, 0);");
+    lines.push("  if (handle == nullptr) {");
+    lines.push("    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);");
+    lines.push("  }");
+    lines.push("  Object *target = handle->native_ptr;");
+    lines.push("  if (target == nullptr) {");
+    lines.push("    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);");
+    lines.push("  }");
+    lines.push("  String callback_id;");
+    lines.push("  if (!decode_string(args[0], callback_id) || callback_id.is_empty()) {");
+    lines.push("    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);");
+    lines.push("  }");
+    lines.push("  StringName signal_name;");
+    lines.push("  switch (signal_id) {");
+    for (const cls of classes) {
+      for (const signal of cls.signals) {
+        lines.push(`    case JSB_SIGNAL_${cppSymbol(`${cls.name}.${signal.name}`)}:`);
+        lines.push(`      signal_name = StringName(${JSON.stringify(signal.name)});`);
+        lines.push("      break;");
+      }
+    }
+    lines.push("    default:");
+    lines.push("      return make_typed_error(JsBradgeTypedError::JSB_METHOD_NOT_BOUND);");
+    lines.push("  }");
+    lines.push("  if (!target->has_signal(signal_name)) {");
+    lines.push("    return make_typed_error(JsBradgeTypedError::JSB_METHOD_NOT_BOUND);");
+    lines.push("  }");
+    lines.push("  return JsBradgeTypedCallResult();");
+    lines.push("}");
+    lines.push("");
   }
 
   lines.push("void register_generated_godot_typed_bindings(JsBradgeTypedBindingRegistry &registry) {");
@@ -606,6 +871,23 @@ function emitCpp(classes, exposedClassNames, inheritsByClassName) {
         );
       }
     }
+    for (const property of cls.properties) {
+      for (const registrationClassName of getMethodRegistrationClassNames(cls, classes, inheritsByClassName)) {
+        lines.push(
+          `  registry.register_typed_property_getter(JSB_CLASS_${cppSymbol(registrationClassName)}, ${property.propertyId}, ${cppPropertyGetSymbol(cls.name, property.name)});`
+        );
+        lines.push(
+          `  registry.register_typed_property_setter(JSB_CLASS_${cppSymbol(registrationClassName)}, ${property.propertyId}, ${cppPropertySetSymbol(cls.name, property.name)});`
+        );
+      }
+    }
+    for (const signal of cls.signals) {
+      for (const registrationClassName of getMethodRegistrationClassNames(cls, classes, inheritsByClassName)) {
+        lines.push(
+          `  registry.register_typed_signal(JSB_CLASS_${cppSymbol(registrationClassName)}, ${signal.signalId}, ${cppSignalConnectSymbol()});`
+        );
+      }
+    }
   }
   lines.push("}");
   lines.push("");
@@ -613,18 +895,21 @@ function emitCpp(classes, exposedClassNames, inheritsByClassName) {
   return lines.join("\n");
 }
 
-function emitTsFacade(classes, exposedClassNames) {
+function emitTsFacade(classes, exposedClassNames, inheritsByClassName) {
   const lines = [
     "import { TypedGodotObject, type NativeTypedBindingBridge, type NativeTypedGodotObject, type TypedObjectHandle, type GodotVariant, Vector3 } from \"../godot-typed-api.js\";",
-    "import { GODOT_TYPED_CLASS_IDS, GODOT_TYPED_METHOD_IDS } from \"./godot.typed.ids.js\";",
+    "import { GODOT_TYPED_CLASS_IDS, GODOT_TYPED_METHOD_IDS, GODOT_TYPED_PROPERTY_IDS, GODOT_TYPED_SIGNAL_IDS } from \"./godot.typed.ids.js\";",
     "",
     "void GODOT_TYPED_CLASS_IDS;",
     "void GODOT_TYPED_METHOD_IDS;",
+    "void GODOT_TYPED_PROPERTY_IDS;",
+    "void GODOT_TYPED_SIGNAL_IDS;",
     "",
   ];
 
   for (const cls of classes) {
-    const parent = exposedClassNames.has(cls.inherits) ? ` extends ${cls.inherits}` : "";
+    const parentClassName = nearestExposedAncestor(cls.name, inheritsByClassName, exposedClassNames);
+    const parent = parentClassName ? ` extends ${parentClassName}` : "";
     const baseConstructor = parent ? "super(bridge, objectHandle, classId);" : "super(bridge, classId, objectHandle);";
     lines.push(`export class ${cls.name}${parent || " extends TypedGodotObject"} {`);
     lines.push(`  static readonly typedClassId: number = GODOT_TYPED_CLASS_IDS.${cls.name};`);
@@ -635,11 +920,29 @@ function emitTsFacade(classes, exposedClassNames) {
     );
     lines.push(`    ${baseConstructor}`);
     lines.push("  }");
-    if (cls.methods.length === 0 && cls.properties.length === 0) {
+    if (cls.methods.length === 0 && cls.properties.length === 0 && cls.signals.length === 0) {
       lines.push("  // No exposed typed members.");
     }
     for (const property of cls.properties) {
-      lines.push(`  declare ${camel(property.name)}: ${tsType(property.type, exposedClassNames)};`);
+      const propertyType = tsType(property.type, exposedClassNames);
+      const propertyKey = `${cls.name}.${property.name}`;
+      lines.push(`  get${pascal(property.name)}(): ${propertyType} {`);
+      lines.push(`    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS[${JSON.stringify(propertyKey)}]) as ${propertyType};`);
+      lines.push("  }");
+      lines.push(`  set${pascal(property.name)}(value: ${propertyType}): void {`);
+      lines.push(`    this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS[${JSON.stringify(propertyKey)}], value);`);
+      lines.push("  }");
+    }
+    if (cls.signals.length > 0) {
+      lines.push("  connectTypedSignal(signalId: number, callbackId: string): void {");
+      lines.push("    this.connectTypedSignalById(signalId, callbackId);");
+      lines.push("  }");
+    }
+    for (const signal of cls.signals) {
+      const signalKey = `${cls.name}.${signal.name}`;
+      lines.push(`  connect${pascal(signal.name)}(callbackId: string): void {`);
+      lines.push(`    this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS[${JSON.stringify(signalKey)}], callbackId);`);
+      lines.push("  }");
     }
     for (const method of cls.methods) {
       const args = getArguments(method)
@@ -678,6 +981,7 @@ function emitManifest(classes, exposure, exposedClassNames) {
       inherits: cls.inherits || null,
       methods: {},
       properties: {},
+      signals: {},
     };
     for (const method of cls.methods) {
       manifestClasses[cls.name].methods[method.name] = {
@@ -696,6 +1000,16 @@ function emitManifest(classes, exposure, exposedClassNames) {
         propertyId: property.propertyId,
         type: tsType(property.type, exposedClassNames),
         tag: typeTag(property.type, exposedClassNames),
+      };
+    }
+    for (const signal of cls.signals) {
+      manifestClasses[cls.name].signals[signal.name] = {
+        signalId: signal.signalId,
+        arguments: getArguments(signal).map((arg) => ({
+          name: arg.name,
+          type: tsType(arg.type, exposedClassNames),
+          tag: typeTag(arg.type, exposedClassNames),
+        })),
       };
     }
   }
@@ -733,6 +1047,7 @@ function isJsBradgeRepoRoot(outputRoot) {
 function emitReport(classes, exposure) {
   const generatedMethods = classes.reduce((total, cls) => total + cls.methods.length, 0);
   const generatedProperties = classes.reduce((total, cls) => total + cls.properties.length, 0);
+  const generatedSignals = classes.reduce((total, cls) => total + cls.signals.length, 0);
   return JSON.stringify(
     {
       schemaVersion: 1,
@@ -740,6 +1055,7 @@ function emitReport(classes, exposure) {
       generatedClasses: classes.length,
       generatedMethods,
       generatedProperties,
+      generatedSignals,
     },
     null,
     2
@@ -771,7 +1087,7 @@ function main() {
 
   const outputs = {
     [path.join(tsOutDir, "godot.typed.ids.ts")]: emitTsIds(classes, exposure),
-    [path.join(tsOutDir, "godot.typed.generated.ts")]: emitTsFacade(classes, exposedClassNames),
+    [path.join(tsOutDir, "godot.typed.generated.ts")]: emitTsFacade(classes, exposedClassNames, inheritsByClassName),
     [path.join(nativeOutDir, "godot_typed_binding_ids.h")]: emitCppIds(classes, exposure),
     [path.join(nativeOutDir, "godot_typed_bindings.h")]: emitCppHeader(classes),
     [path.join(nativeOutDir, "godot_typed_bindings.cpp")]: emitCpp(classes, exposedClassNames, inheritsByClassName),

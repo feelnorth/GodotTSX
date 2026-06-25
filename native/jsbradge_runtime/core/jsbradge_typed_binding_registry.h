@@ -15,9 +15,19 @@ typedef JsBradgeTypedCallResult (*JsBradgeTypedMethodThunk)(
     const JsBradgeTypedValue *args,
     int arg_count);
 
+typedef JsBradgeTypedCallResult (*JsBradgeTypedSignalThunk)(
+    JsBradgeTypedHandleStore &store,
+    uint64_t object_handle,
+    uint32_t signal_id,
+    const JsBradgeTypedValue *args,
+    int arg_count);
+
 class JsBradgeTypedBindingRegistry {
 public:
   void register_typed_method(uint32_t class_id, uint32_t method_id, JsBradgeTypedMethodThunk thunk);
+  void register_typed_property_getter(uint32_t class_id, uint32_t property_id, JsBradgeTypedMethodThunk thunk);
+  void register_typed_property_setter(uint32_t class_id, uint32_t property_id, JsBradgeTypedMethodThunk thunk);
+  void register_typed_signal(uint32_t class_id, uint32_t signal_id, JsBradgeTypedSignalThunk thunk);
   uint64_t bind_object(Object *object, uint32_t class_id, bool js_owned = false);
   bool release_object(uint64_t object_handle);
   JsBradgeTypedCallResult call_typed_method(
@@ -26,11 +36,31 @@ public:
       uint64_t object_handle,
       const JsBradgeTypedValue *args,
       int arg_count);
+  JsBradgeTypedCallResult call_typed_property_get(
+      uint32_t class_id,
+      uint32_t property_id,
+      uint64_t object_handle);
+  JsBradgeTypedCallResult call_typed_property_set(
+      uint32_t class_id,
+      uint32_t property_id,
+      uint64_t object_handle,
+      const JsBradgeTypedValue *args,
+      int arg_count);
+  JsBradgeTypedCallResult call_typed_signal_connect(
+      uint32_t class_id,
+      uint32_t signal_id,
+      uint64_t object_handle,
+      const JsBradgeTypedValue *args,
+      int arg_count);
 
 private:
   JsBradgeTypedHandleStore handle_store;
   HashMap<uint64_t, JsBradgeTypedMethodThunk> methods;
+  HashMap<uint64_t, JsBradgeTypedMethodThunk> property_getters;
+  HashMap<uint64_t, JsBradgeTypedMethodThunk> property_setters;
+  HashMap<uint64_t, JsBradgeTypedSignalThunk> signals;
   uint64_t key(uint32_t class_id, uint32_t method_id) const;
+  JsBradgeTypedCallResult make_not_bound_error() const;
 };
 
 } // namespace godot

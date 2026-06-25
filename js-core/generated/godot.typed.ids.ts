@@ -12,6 +12,10 @@ export const GODOT_TYPED_METHOD_IDS = {
 } as const;
 
 export const GODOT_TYPED_PROPERTY_IDS = {
-  "Node.name": 4000,
   "Node3D.position": 4001
+} as const;
+
+export const GODOT_TYPED_SIGNAL_IDS = {
+  "Node.ready": 5000,
+  "Node.tree_exited": 5001
 } as const;

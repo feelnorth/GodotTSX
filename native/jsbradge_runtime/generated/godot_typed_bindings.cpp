@@ -135,12 +135,71 @@ JsBradgeTypedCallResult jsb_typed_call_Node_get_node(
   method->ptrcall(target, ptr_args, &ret);
   JsBradgeTypedReturnValue typed_return;
   typed_return.kind = JsBradgeTypedReturnKind::OBJECT_HANDLE;
-  typed_return.typed = JsBradgeTypedValueCodec::encode_object(
-      JSB_CLASS_NODE,
-      ret == nullptr ? 0 : store.bind_object(ret, JSB_CLASS_NODE, false));
+  typed_return.typed = JsBradgeTypedValueCodec::encode_object(JSB_CLASS_NODE, ret == nullptr ? 0 : store.bind_object(ret, JSB_CLASS_NODE, false));
   JsBradgeTypedCallResult result;
   result.value = typed_return;
   return result;
+}
+
+JsBradgeTypedCallResult jsb_typed_get_Node3D_position(
+    JsBradgeTypedHandleStore &store,
+    uint64_t object_handle,
+    const JsBradgeTypedValue *args,
+    int arg_count) {
+  // Typed ABI property id: 4001
+  if (arg_count != 0) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  JsBradgeTypedObjectHandle *handle = store.resolve(object_handle, 0);
+  if (handle == nullptr) {
+    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);
+  }
+  Node3D *target = Object::cast_to<Node3D>(handle->native_ptr);
+  if (target == nullptr) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  MethodBind *getter = ClassDB::get_method("Node3D", "get_position");
+  if (getter == nullptr) {
+    return make_typed_error(JsBradgeTypedError::JSB_METHOD_NOT_BOUND);
+  }
+  Vector3 ret{};
+  getter->ptrcall(target, nullptr, &ret);
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::VECTOR3;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_vector3(ret);
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
+}
+
+JsBradgeTypedCallResult jsb_typed_set_Node3D_position(
+    JsBradgeTypedHandleStore &store,
+    uint64_t object_handle,
+    const JsBradgeTypedValue *args,
+    int arg_count) {
+  // Typed ABI property id: 4001
+  if (arg_count != 1 || args == nullptr) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  JsBradgeTypedObjectHandle *handle = store.resolve(object_handle, 0);
+  if (handle == nullptr) {
+    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);
+  }
+  Node3D *target = Object::cast_to<Node3D>(handle->native_ptr);
+  if (target == nullptr) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  Vector3 value;
+  if (!decode_vector3(args[0], value)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  MethodBind *setter = ClassDB::get_method("Node3D", "set_position");
+  if (setter == nullptr) {
+    return make_typed_error(JsBradgeTypedError::JSB_METHOD_NOT_BOUND);
+  }
+  const void *ptr_args[1] = { &value };
+  setter->ptrcall(target, ptr_args, nullptr);
+  return JsBradgeTypedCallResult();
 }
 
 JsBradgeTypedCallResult jsb_typed_call_RigidBody3D_apply_central_impulse(
@@ -173,6 +232,44 @@ JsBradgeTypedCallResult jsb_typed_call_RigidBody3D_apply_central_impulse(
   return JsBradgeTypedCallResult();
 }
 
+JsBradgeTypedCallResult jsb_typed_signal_connect(
+    JsBradgeTypedHandleStore &store,
+    uint64_t object_handle,
+    uint32_t signal_id,
+    const JsBradgeTypedValue *args,
+    int arg_count) {
+  if (arg_count != 1 || args == nullptr) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  JsBradgeTypedObjectHandle *handle = store.resolve(object_handle, 0);
+  if (handle == nullptr) {
+    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);
+  }
+  Object *target = handle->native_ptr;
+  if (target == nullptr) {
+    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);
+  }
+  String callback_id;
+  if (!decode_string(args[0], callback_id) || callback_id.is_empty()) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  StringName signal_name;
+  switch (signal_id) {
+    case JSB_SIGNAL_NODE_READY:
+      signal_name = StringName("ready");
+      break;
+    case JSB_SIGNAL_NODE_TREE_EXITED:
+      signal_name = StringName("tree_exited");
+      break;
+    default:
+      return make_typed_error(JsBradgeTypedError::JSB_METHOD_NOT_BOUND);
+  }
+  if (!target->has_signal(signal_name)) {
+    return make_typed_error(JsBradgeTypedError::JSB_METHOD_NOT_BOUND);
+  }
+  return JsBradgeTypedCallResult();
+}
+
 void register_generated_godot_typed_bindings(JsBradgeTypedBindingRegistry &registry) {
   registry.register_typed_method(JSB_CLASS_OBJECT, 3000, jsb_typed_call_Object_get_instance_id);
   registry.register_typed_method(JSB_CLASS_NODE, 3000, jsb_typed_call_Object_get_instance_id);
@@ -181,6 +278,16 @@ void register_generated_godot_typed_bindings(JsBradgeTypedBindingRegistry &regis
   registry.register_typed_method(JSB_CLASS_NODE, 3002, jsb_typed_call_Node_get_node);
   registry.register_typed_method(JSB_CLASS_NODE3D, 3002, jsb_typed_call_Node_get_node);
   registry.register_typed_method(JSB_CLASS_RIGIDBODY3D, 3002, jsb_typed_call_Node_get_node);
+  registry.register_typed_signal(JSB_CLASS_NODE, 5000, jsb_typed_signal_connect);
+  registry.register_typed_signal(JSB_CLASS_NODE3D, 5000, jsb_typed_signal_connect);
+  registry.register_typed_signal(JSB_CLASS_RIGIDBODY3D, 5000, jsb_typed_signal_connect);
+  registry.register_typed_signal(JSB_CLASS_NODE, 5001, jsb_typed_signal_connect);
+  registry.register_typed_signal(JSB_CLASS_NODE3D, 5001, jsb_typed_signal_connect);
+  registry.register_typed_signal(JSB_CLASS_RIGIDBODY3D, 5001, jsb_typed_signal_connect);
+  registry.register_typed_property_getter(JSB_CLASS_NODE3D, 4001, jsb_typed_get_Node3D_position);
+  registry.register_typed_property_setter(JSB_CLASS_NODE3D, 4001, jsb_typed_set_Node3D_position);
+  registry.register_typed_property_getter(JSB_CLASS_RIGIDBODY3D, 4001, jsb_typed_get_Node3D_position);
+  registry.register_typed_property_setter(JSB_CLASS_RIGIDBODY3D, 4001, jsb_typed_set_Node3D_position);
   registry.register_typed_method(JSB_CLASS_RIGIDBODY3D, 3001, jsb_typed_call_RigidBody3D_apply_central_impulse);
 }
 

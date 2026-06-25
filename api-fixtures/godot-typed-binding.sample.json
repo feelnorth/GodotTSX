@@ -14,6 +14,10 @@
       ],
       "properties": [
         { "name": "name", "type": "String" }
+      ],
+      "signals": [
+        { "name": "ready", "arguments": [] },
+        { "name": "tree_exited", "arguments": [] }
       ]
     },
     {

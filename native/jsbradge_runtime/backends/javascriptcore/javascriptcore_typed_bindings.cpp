@@ -50,6 +50,27 @@ JSValueRef jsc_typed_method_call(
     size_t argument_count,
     const JSValueRef arguments[],
     JSValueRef *exception);
+JSValueRef jsc_typed_property_get(
+    JSContextRef context,
+    JSObjectRef function,
+    JSObjectRef this_object,
+    size_t argument_count,
+    const JSValueRef arguments[],
+    JSValueRef *exception);
+JSValueRef jsc_typed_property_set(
+    JSContextRef context,
+    JSObjectRef function,
+    JSObjectRef this_object,
+    size_t argument_count,
+    const JSValueRef arguments[],
+    JSValueRef *exception);
+JSValueRef jsc_typed_signal_connect(
+    JSContextRef context,
+    JSObjectRef function,
+    JSObjectRef this_object,
+    size_t argument_count,
+    const JSValueRef arguments[],
+    JSValueRef *exception);
 JSValueRef make_jsc_typed_godot_object(
     JSContextRef ctx,
     JsBradgeTypedBindingRegistry *registry,
@@ -307,6 +328,133 @@ JSValueRef jsc_typed_method_call(
   return typed_return_to_jsc_value(context, private_data->registry, result.value);
 }
 
+JSValueRef jsc_typed_property_get(
+    JSContextRef context,
+    JSObjectRef function,
+    JSObjectRef this_object,
+    size_t argument_count,
+    const JSValueRef arguments[],
+    JSValueRef *exception) {
+  (void)function;
+  JavaScriptCoreTypedGodotObjectPrivate *private_data =
+      static_cast<JavaScriptCoreTypedGodotObjectPrivate *>(JSObjectGetPrivate(this_object));
+  if (private_data == nullptr || private_data->registry == nullptr) {
+    throw_typed_error(context, exception, "JSB_METHOD_NOT_BOUND", "Typed Godot Private registry is missing.");
+    return JSValueMakeUndefined(context);
+  }
+  if (private_data->object_handle == 0) {
+    throw_typed_error(context, exception, "JSB_OBJECT_DISPOSED", "Typed Godot object handle is missing.");
+    return JSValueMakeUndefined(context);
+  }
+  if (argument_count < 1 || !JSValueIsNumber(context, arguments[0])) {
+    throw_typed_error(context, exception, "JSB_METHOD_NOT_BOUND", "Typed Godot property id must be numeric.");
+    return JSValueMakeUndefined(context);
+  }
+
+  const uint32_t property_id = uint32_t(JSValueToNumber(context, arguments[0], nullptr));
+  JsBradgeTypedCallResult result = private_data->registry->call_typed_property_get(
+      private_data->class_id,
+      property_id,
+      private_data->object_handle);
+  if (result.error != JsBradgeTypedError::OK) {
+    const String code = JsBradgeTypedHandleStore::error_message(result.error);
+    throw_typed_error(context, exception, code, result.message.is_empty() ? code : result.message);
+    return JSValueMakeUndefined(context);
+  }
+
+  return typed_return_to_jsc_value(context, private_data->registry, result.value);
+}
+
+JSValueRef jsc_typed_property_set(
+    JSContextRef context,
+    JSObjectRef function,
+    JSObjectRef this_object,
+    size_t argument_count,
+    const JSValueRef arguments[],
+    JSValueRef *exception) {
+  (void)function;
+  JavaScriptCoreTypedGodotObjectPrivate *private_data =
+      static_cast<JavaScriptCoreTypedGodotObjectPrivate *>(JSObjectGetPrivate(this_object));
+  if (private_data == nullptr || private_data->registry == nullptr) {
+    throw_typed_error(context, exception, "JSB_METHOD_NOT_BOUND", "Typed Godot Private registry is missing.");
+    return JSValueMakeUndefined(context);
+  }
+  if (private_data->object_handle == 0) {
+    throw_typed_error(context, exception, "JSB_OBJECT_DISPOSED", "Typed Godot object handle is missing.");
+    return JSValueMakeUndefined(context);
+  }
+  if (argument_count < 2 || !JSValueIsNumber(context, arguments[0])) {
+    throw_typed_error(context, exception, "JSB_METHOD_NOT_BOUND", "Typed Godot property id and value are required.");
+    return JSValueMakeUndefined(context);
+  }
+
+  const uint32_t property_id = uint32_t(JSValueToNumber(context, arguments[0], nullptr));
+  JsBradgeTypedCallFrame typed_args;
+  if (!typed_args.push(jsc_value_to_typed_value(context, arguments[1]))) {
+    throw_typed_error(context, exception, "JSB_TYPE_MISMATCH", "Typed property argument count exceeds JSBRADGE_TYPED_MAX_ARGS.");
+    return JSValueMakeUndefined(context);
+  }
+
+  JsBradgeTypedCallResult result = private_data->registry->call_typed_property_set(
+      private_data->class_id,
+      property_id,
+      private_data->object_handle,
+      typed_args.data(),
+      typed_args.size());
+  if (result.error != JsBradgeTypedError::OK) {
+    const String code = JsBradgeTypedHandleStore::error_message(result.error);
+    throw_typed_error(context, exception, code, result.message.is_empty() ? code : result.message);
+    return JSValueMakeUndefined(context);
+  }
+
+  return typed_return_to_jsc_value(context, private_data->registry, result.value);
+}
+
+JSValueRef jsc_typed_signal_connect(
+    JSContextRef context,
+    JSObjectRef function,
+    JSObjectRef this_object,
+    size_t argument_count,
+    const JSValueRef arguments[],
+    JSValueRef *exception) {
+  (void)function;
+  JavaScriptCoreTypedGodotObjectPrivate *private_data =
+      static_cast<JavaScriptCoreTypedGodotObjectPrivate *>(JSObjectGetPrivate(this_object));
+  if (private_data == nullptr || private_data->registry == nullptr) {
+    throw_typed_error(context, exception, "JSB_METHOD_NOT_BOUND", "Typed Godot Private registry is missing.");
+    return JSValueMakeUndefined(context);
+  }
+  if (private_data->object_handle == 0) {
+    throw_typed_error(context, exception, "JSB_OBJECT_DISPOSED", "Typed Godot object handle is missing.");
+    return JSValueMakeUndefined(context);
+  }
+  if (argument_count < 2 || !JSValueIsNumber(context, arguments[0])) {
+    throw_typed_error(context, exception, "JSB_METHOD_NOT_BOUND", "Typed Godot signal id and callback id are required.");
+    return JSValueMakeUndefined(context);
+  }
+
+  const uint32_t signal_id = uint32_t(JSValueToNumber(context, arguments[0], nullptr));
+  JsBradgeTypedCallFrame typed_args;
+  if (!typed_args.push(jsc_value_to_typed_value(context, arguments[1]))) {
+    throw_typed_error(context, exception, "JSB_TYPE_MISMATCH", "Typed signal argument count exceeds JSBRADGE_TYPED_MAX_ARGS.");
+    return JSValueMakeUndefined(context);
+  }
+
+  JsBradgeTypedCallResult result = private_data->registry->call_typed_signal_connect(
+      private_data->class_id,
+      signal_id,
+      private_data->object_handle,
+      typed_args.data(),
+      typed_args.size());
+  if (result.error != JsBradgeTypedError::OK) {
+    const String code = JsBradgeTypedHandleStore::error_message(result.error);
+    throw_typed_error(context, exception, code, result.message.is_empty() ? code : result.message);
+    return JSValueMakeUndefined(context);
+  }
+
+  return typed_return_to_jsc_value(context, private_data->registry, result.value);
+}
+
 JSValueRef make_jsc_typed_godot_object(
     JSContextRef ctx,
     JsBradgeTypedBindingRegistry *registry,
@@ -328,6 +476,21 @@ JSValueRef make_jsc_typed_godot_object(
   JSObjectRef call_function = JSObjectMakeFunctionWithCallback(ctx, call_name, jsc_typed_method_call);
   JSObjectSetProperty(ctx, object, call_name, call_function, kJSPropertyAttributeNone, nullptr);
   JSStringRelease(call_name);
+
+  JSStringRef get_property_name = JSStringCreateWithUTF8CString("getProperty");
+  JSObjectRef get_property_function = JSObjectMakeFunctionWithCallback(ctx, get_property_name, jsc_typed_property_get);
+  JSObjectSetProperty(ctx, object, get_property_name, get_property_function, kJSPropertyAttributeNone, nullptr);
+  JSStringRelease(get_property_name);
+
+  JSStringRef set_property_name = JSStringCreateWithUTF8CString("setProperty");
+  JSObjectRef set_property_function = JSObjectMakeFunctionWithCallback(ctx, set_property_name, jsc_typed_property_set);
+  JSObjectSetProperty(ctx, object, set_property_name, set_property_function, kJSPropertyAttributeNone, nullptr);
+  JSStringRelease(set_property_name);
+
+  JSStringRef connect_signal_name = JSStringCreateWithUTF8CString("connectSignal");
+  JSObjectRef connect_signal_function = JSObjectMakeFunctionWithCallback(ctx, connect_signal_name, jsc_typed_signal_connect);
+  JSObjectSetProperty(ctx, object, connect_signal_name, connect_signal_function, kJSPropertyAttributeNone, nullptr);
+  JSStringRelease(connect_signal_name);
   return object;
 }
 

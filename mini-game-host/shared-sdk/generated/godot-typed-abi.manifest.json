@@ -13,7 +13,8 @@
           "arguments": []
         }
       },
-      "properties": {}
+      "properties": {},
+      "signals": {}
     },
     "Node": {
       "classId": 1001,
@@ -32,11 +33,15 @@
           ]
         }
       },
-      "properties": {
-        "name": {
-          "propertyId": 4000,
-          "type": "string",
-          "tag": "string"
+      "properties": {},
+      "signals": {
+        "ready": {
+          "signalId": 5000,
+          "arguments": []
+        },
+        "tree_exited": {
+          "signalId": 5001,
+          "arguments": []
         }
       }
     },
@@ -50,7 +55,8 @@
           "type": "Vector3",
           "tag": "vector3"
         }
-      }
+      },
+      "signals": {}
     },
     "RigidBody3D": {
       "classId": 1003,
@@ -69,7 +75,8 @@
           ]
         }
       },
-      "properties": {}
+      "properties": {},
+      "signals": {}
     }
   },
   "singletons": [

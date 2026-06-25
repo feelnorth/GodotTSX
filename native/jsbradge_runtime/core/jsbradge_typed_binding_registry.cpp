@@ -13,6 +13,39 @@ void JsBradgeTypedBindingRegistry::register_typed_method(
   methods.insert(key(class_id, method_id), thunk);
 }
 
+void JsBradgeTypedBindingRegistry::register_typed_property_getter(
+    uint32_t class_id,
+    uint32_t property_id,
+    JsBradgeTypedMethodThunk thunk) {
+  if (thunk == nullptr) {
+    return;
+  }
+
+  property_getters.insert(key(class_id, property_id), thunk);
+}
+
+void JsBradgeTypedBindingRegistry::register_typed_property_setter(
+    uint32_t class_id,
+    uint32_t property_id,
+    JsBradgeTypedMethodThunk thunk) {
+  if (thunk == nullptr) {
+    return;
+  }
+
+  property_setters.insert(key(class_id, property_id), thunk);
+}
+
+void JsBradgeTypedBindingRegistry::register_typed_signal(
+    uint32_t class_id,
+    uint32_t signal_id,
+    JsBradgeTypedSignalThunk thunk) {
+  if (thunk == nullptr) {
+    return;
+  }
+
+  signals.insert(key(class_id, signal_id), thunk);
+}
+
 uint64_t JsBradgeTypedBindingRegistry::bind_object(Object *object, uint32_t class_id, bool js_owned) {
   return handle_store.bind_object(object, class_id, js_owned);
 }
@@ -25,21 +58,65 @@ JsBradgeTypedCallResult JsBradgeTypedBindingRegistry::call_typed_method(
     uint32_t class_id,
     uint32_t method_id,
     uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count) {
+      const JsBradgeTypedValue *args,
+      int arg_count) {
   JsBradgeTypedMethodThunk *thunk = methods.getptr(key(class_id, method_id));
   if (thunk == nullptr || *thunk == nullptr) {
-    JsBradgeTypedCallResult result;
-    result.error = JsBradgeTypedError::JSB_METHOD_NOT_BOUND;
-    result.message = JsBradgeTypedHandleStore::error_message(result.error);
-    return result;
+    return make_not_bound_error();
   }
 
   return (*thunk)(handle_store, object_handle, args, arg_count);
 }
 
+JsBradgeTypedCallResult JsBradgeTypedBindingRegistry::call_typed_property_get(
+    uint32_t class_id,
+    uint32_t property_id,
+    uint64_t object_handle) {
+  JsBradgeTypedMethodThunk *thunk = property_getters.getptr(key(class_id, property_id));
+  if (thunk == nullptr || *thunk == nullptr) {
+    return make_not_bound_error();
+  }
+
+  return (*thunk)(handle_store, object_handle, nullptr, 0);
+}
+
+JsBradgeTypedCallResult JsBradgeTypedBindingRegistry::call_typed_property_set(
+    uint32_t class_id,
+    uint32_t property_id,
+    uint64_t object_handle,
+    const JsBradgeTypedValue *args,
+    int arg_count) {
+  JsBradgeTypedMethodThunk *thunk = property_setters.getptr(key(class_id, property_id));
+  if (thunk == nullptr || *thunk == nullptr) {
+    return make_not_bound_error();
+  }
+
+  return (*thunk)(handle_store, object_handle, args, arg_count);
+}
+
+JsBradgeTypedCallResult JsBradgeTypedBindingRegistry::call_typed_signal_connect(
+    uint32_t class_id,
+    uint32_t signal_id,
+    uint64_t object_handle,
+    const JsBradgeTypedValue *args,
+    int arg_count) {
+  JsBradgeTypedSignalThunk *thunk = signals.getptr(key(class_id, signal_id));
+  if (thunk == nullptr || *thunk == nullptr) {
+    return make_not_bound_error();
+  }
+
+  return (*thunk)(handle_store, object_handle, signal_id, args, arg_count);
+}
+
 uint64_t JsBradgeTypedBindingRegistry::key(uint32_t class_id, uint32_t method_id) const {
   return (uint64_t(class_id) << 32) | uint64_t(method_id);
+}
+
+JsBradgeTypedCallResult JsBradgeTypedBindingRegistry::make_not_bound_error() const {
+  JsBradgeTypedCallResult result;
+  result.error = JsBradgeTypedError::JSB_METHOD_NOT_BOUND;
+  result.message = JsBradgeTypedHandleStore::error_message(result.error);
+  return result;
 }
 
 } // namespace godot

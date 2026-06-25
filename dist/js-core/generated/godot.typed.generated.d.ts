@@ -7,15 +7,18 @@ export declare class Object extends TypedGodotObject {
 export declare class Node extends Object {
     static readonly typedClassId: number;
     constructor(bridge: NativeTypedBindingBridge, objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-    name: string;
+    connectTypedSignal(signalId: number, callbackId: string): void;
+    connectReady(callbackId: string): void;
+    connectTreeExited(callbackId: string): void;
     getNode(path: string): Node;
 }
 export declare class Node3D extends Node {
     static readonly typedClassId: number;
     constructor(bridge: NativeTypedBindingBridge, objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-    position: Vector3;
+    getPosition(): Vector3;
+    setPosition(value: Vector3): void;
 }
-export declare class RigidBody3D extends TypedGodotObject {
+export declare class RigidBody3D extends Node3D {
     static readonly typedClassId: number;
     constructor(bridge: NativeTypedBindingBridge, objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
     applyCentralImpulse(impulse: Vector3): void;

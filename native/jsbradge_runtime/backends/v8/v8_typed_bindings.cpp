@@ -49,6 +49,9 @@ std::vector<std::unique_ptr<V8TypedGodotObjectOpaque>> g_v8_owned_opaques;
 std::mutex g_v8_owned_opaques_mutex;
 
 void v8_typed_method_call(const v8::FunctionCallbackInfo<v8::Value> &args);
+void v8_typed_property_get(const v8::FunctionCallbackInfo<v8::Value> &args);
+void v8_typed_property_set(const v8::FunctionCallbackInfo<v8::Value> &args);
+void v8_typed_signal_connect(const v8::FunctionCallbackInfo<v8::Value> &args);
 V8TypedGodotObjectOpaque *own_v8_typed_opaque(JsBradgeTypedBindingRegistry *registry, uint32_t class_id, uint64_t object_handle);
 v8::Local<v8::ObjectTemplate> make_v8_typed_object_template(v8::Isolate *isolate);
 
@@ -254,6 +257,12 @@ v8::Local<v8::ObjectTemplate> make_v8_typed_object_template(v8::Isolate *isolate
   object_template->SetInternalFieldCount(2);
   v8::Local<v8::FunctionTemplate> call_template = v8::FunctionTemplate::New(isolate, v8_typed_method_call);
   object_template->Set(make_v8_string(isolate, "call"), call_template);
+  v8::Local<v8::FunctionTemplate> get_property_template = v8::FunctionTemplate::New(isolate, v8_typed_property_get);
+  object_template->Set(make_v8_string(isolate, "getProperty"), get_property_template);
+  v8::Local<v8::FunctionTemplate> set_property_template = v8::FunctionTemplate::New(isolate, v8_typed_property_set);
+  object_template->Set(make_v8_string(isolate, "setProperty"), set_property_template);
+  v8::Local<v8::FunctionTemplate> connect_signal_template = v8::FunctionTemplate::New(isolate, v8_typed_signal_connect);
+  object_template->Set(make_v8_string(isolate, "connectSignal"), connect_signal_template);
   return object_template;
 }
 
@@ -294,6 +303,139 @@ void v8_typed_method_call(const v8::FunctionCallbackInfo<v8::Value> &args) {
   JsBradgeTypedCallResult result = opaque->registry->call_typed_method(
       opaque->class_id,
       method_id,
+      opaque->object_handle,
+      typed_args.data(),
+      typed_args.size());
+  if (result.error != JsBradgeTypedError::OK) {
+    const String code = JsBradgeTypedHandleStore::error_message(result.error);
+    throw_typed_error(isolate, code, result.message.is_empty() ? code : result.message);
+    return;
+  }
+
+  args.GetReturnValue().Set(typed_return_to_v8_value(isolate, context, opaque->registry, result.value));
+}
+
+void v8_typed_property_get(const v8::FunctionCallbackInfo<v8::Value> &args) {
+  v8::Isolate *isolate = args.GetIsolate();
+  v8::HandleScope handle_scope(isolate);
+  v8::Local<v8::Context> context = isolate->GetCurrentContext();
+  v8::Local<v8::Object> receiver = args.This();
+  if (receiver->InternalFieldCount() < 1) {
+    throw_typed_error(isolate, "JSB_METHOD_NOT_BOUND", "Typed Godot InternalField storage is missing.");
+    return;
+  }
+
+  V8TypedGodotObjectOpaque *opaque =
+      static_cast<V8TypedGodotObjectOpaque *>(receiver->GetAlignedPointerFromInternalField(0));
+  if (opaque == nullptr || opaque->registry == nullptr) {
+    throw_typed_error(isolate, "JSB_METHOD_NOT_BOUND", "Typed Godot registry is missing.");
+    return;
+  }
+  if (opaque->object_handle == 0) {
+    throw_typed_error(isolate, "JSB_OBJECT_DISPOSED", "Typed Godot object handle is missing.");
+    return;
+  }
+  if (args.Length() < 1 || !args[0]->IsUint32()) {
+    throw_typed_error(isolate, "JSB_METHOD_NOT_BOUND", "Typed Godot property id must be numeric.");
+    return;
+  }
+
+  const uint32_t property_id = args[0]->Uint32Value(context).FromMaybe(0);
+  JsBradgeTypedCallResult result = opaque->registry->call_typed_property_get(
+      opaque->class_id,
+      property_id,
+      opaque->object_handle);
+  if (result.error != JsBradgeTypedError::OK) {
+    const String code = JsBradgeTypedHandleStore::error_message(result.error);
+    throw_typed_error(isolate, code, result.message.is_empty() ? code : result.message);
+    return;
+  }
+
+  args.GetReturnValue().Set(typed_return_to_v8_value(isolate, context, opaque->registry, result.value));
+}
+
+void v8_typed_property_set(const v8::FunctionCallbackInfo<v8::Value> &args) {
+  v8::Isolate *isolate = args.GetIsolate();
+  v8::HandleScope handle_scope(isolate);
+  v8::Local<v8::Context> context = isolate->GetCurrentContext();
+  v8::Local<v8::Object> receiver = args.This();
+  if (receiver->InternalFieldCount() < 1) {
+    throw_typed_error(isolate, "JSB_METHOD_NOT_BOUND", "Typed Godot InternalField storage is missing.");
+    return;
+  }
+
+  V8TypedGodotObjectOpaque *opaque =
+      static_cast<V8TypedGodotObjectOpaque *>(receiver->GetAlignedPointerFromInternalField(0));
+  if (opaque == nullptr || opaque->registry == nullptr) {
+    throw_typed_error(isolate, "JSB_METHOD_NOT_BOUND", "Typed Godot registry is missing.");
+    return;
+  }
+  if (opaque->object_handle == 0) {
+    throw_typed_error(isolate, "JSB_OBJECT_DISPOSED", "Typed Godot object handle is missing.");
+    return;
+  }
+  if (args.Length() < 2 || !args[0]->IsUint32()) {
+    throw_typed_error(isolate, "JSB_METHOD_NOT_BOUND", "Typed Godot property id and value are required.");
+    return;
+  }
+
+  const uint32_t property_id = args[0]->Uint32Value(context).FromMaybe(0);
+  JsBradgeTypedCallFrame typed_args;
+  if (!typed_args.push(v8_value_to_typed_value(isolate, context, opaque->registry, args[1]))) {
+    throw_typed_error(isolate, "JSB_TYPE_MISMATCH", "Typed property argument count exceeds JSBRADGE_TYPED_MAX_ARGS.");
+    return;
+  }
+
+  JsBradgeTypedCallResult result = opaque->registry->call_typed_property_set(
+      opaque->class_id,
+      property_id,
+      opaque->object_handle,
+      typed_args.data(),
+      typed_args.size());
+  if (result.error != JsBradgeTypedError::OK) {
+    const String code = JsBradgeTypedHandleStore::error_message(result.error);
+    throw_typed_error(isolate, code, result.message.is_empty() ? code : result.message);
+    return;
+  }
+
+  args.GetReturnValue().Set(typed_return_to_v8_value(isolate, context, opaque->registry, result.value));
+}
+
+void v8_typed_signal_connect(const v8::FunctionCallbackInfo<v8::Value> &args) {
+  v8::Isolate *isolate = args.GetIsolate();
+  v8::HandleScope handle_scope(isolate);
+  v8::Local<v8::Context> context = isolate->GetCurrentContext();
+  v8::Local<v8::Object> receiver = args.This();
+  if (receiver->InternalFieldCount() < 1) {
+    throw_typed_error(isolate, "JSB_METHOD_NOT_BOUND", "Typed Godot InternalField storage is missing.");
+    return;
+  }
+
+  V8TypedGodotObjectOpaque *opaque =
+      static_cast<V8TypedGodotObjectOpaque *>(receiver->GetAlignedPointerFromInternalField(0));
+  if (opaque == nullptr || opaque->registry == nullptr) {
+    throw_typed_error(isolate, "JSB_METHOD_NOT_BOUND", "Typed Godot registry is missing.");
+    return;
+  }
+  if (opaque->object_handle == 0) {
+    throw_typed_error(isolate, "JSB_OBJECT_DISPOSED", "Typed Godot object handle is missing.");
+    return;
+  }
+  if (args.Length() < 2 || !args[0]->IsUint32()) {
+    throw_typed_error(isolate, "JSB_METHOD_NOT_BOUND", "Typed Godot signal id and callback id are required.");
+    return;
+  }
+
+  const uint32_t signal_id = args[0]->Uint32Value(context).FromMaybe(0);
+  JsBradgeTypedCallFrame typed_args;
+  if (!typed_args.push(v8_value_to_typed_value(isolate, context, opaque->registry, args[1]))) {
+    throw_typed_error(isolate, "JSB_TYPE_MISMATCH", "Typed signal argument count exceeds JSBRADGE_TYPED_MAX_ARGS.");
+    return;
+  }
+
+  JsBradgeTypedCallResult result = opaque->registry->call_typed_signal_connect(
+      opaque->class_id,
+      signal_id,
       opaque->object_handle,
       typed_args.data(),
       typed_args.size());

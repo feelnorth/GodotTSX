@@ -13,12 +13,15 @@
     "Node.get_node": 3002
   },
   "propertyIds": {
-    "Node.name": 4000,
     "Node3D.position": 4001
+  },
+  "signalIds": {
+    "Node.ready": 5000,
+    "Node.tree_exited": 5001
   },
   "classes": {
     "Object": { "methods": ["get_instance_id"], "properties": [] },
-    "Node": { "methods": ["get_node"], "properties": ["name"] },
+    "Node": { "methods": ["get_node"], "properties": [], "signals": ["ready", "tree_exited"] },
     "Node3D": { "methods": [], "properties": ["position"] },
     "RigidBody3D": { "methods": ["apply_central_impulse"], "properties": [] }
   },

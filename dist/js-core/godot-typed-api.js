@@ -55,6 +55,25 @@ export class TypedGodotObject {
         }
         return this.bridge.callTypedMethod(this.typedClassId, this.typedObjectHandle, methodId, typedArgs);
     }
+    getTypedProperty(propertyId) {
+        if (this.nativeObject?.getProperty) {
+            return this.nativeObject.getProperty(propertyId);
+        }
+        return this.bridge.getTypedProperty(this.typedClassId, this.typedObjectHandle, propertyId);
+    }
+    setTypedProperty(propertyId, value) {
+        const typedValue = normalizeTypedArgument(value);
+        if (this.nativeObject?.setProperty) {
+            return this.nativeObject.setProperty(propertyId, typedValue);
+        }
+        return this.bridge.setTypedProperty(this.typedClassId, this.typedObjectHandle, propertyId, typedValue);
+    }
+    connectTypedSignalById(signalId, callbackId) {
+        if (this.nativeObject?.connectSignal) {
+            return this.nativeObject.connectSignal(signalId, callbackId);
+        }
+        return this.bridge.connectTypedSignal(this.typedClassId, this.typedObjectHandle, signalId, callbackId);
+    }
     wrapTypedObject(ctor, value) {
         if (value instanceof ctor) {
             return value;
@@ -92,20 +111,59 @@ export function createGlobalTypedBindingBridge(globalScope = globalThis) {
         callTypedMethod(classId, objectHandle, methodId, args) {
             return this.wrapTypedObject(classId, objectHandle).call(methodId, ...args);
         },
+        getTypedProperty(classId, objectHandle, propertyId) {
+            const object = this.wrapTypedObject(classId, objectHandle);
+            if (typeof object.getProperty !== "function") {
+                throw new Error("JSB_METHOD_NOT_BOUND: native typed property getter is not installed.");
+            }
+            return object.getProperty(propertyId);
+        },
+        setTypedProperty(classId, objectHandle, propertyId, value) {
+            const object = this.wrapTypedObject(classId, objectHandle);
+            if (typeof object.setProperty !== "function") {
+                throw new Error("JSB_METHOD_NOT_BOUND: native typed property setter is not installed.");
+            }
+            return object.setProperty(propertyId, normalizeTypedArgument(value));
+        },
+        connectTypedSignal(classId, objectHandle, signalId, callbackId) {
+            const object = this.wrapTypedObject(classId, objectHandle);
+            if (typeof object.connectSignal !== "function") {
+                throw new Error("JSB_METHOD_NOT_BOUND: native typed signal bridge is not installed.");
+            }
+            return object.connectSignal(signalId, callbackId);
+        },
     };
 }
 export class MemoryTypedBindingBridge {
     constructor() {
         this.calls = [];
+        this.propertyGets = [];
+        this.propertySets = [];
+        this.signalConnections = [];
     }
     wrapTypedObject(classId, objectHandle) {
         return {
             objectHandle,
             call: (methodId, ...args) => this.callTypedMethod(classId, objectHandle, methodId, args),
+            getProperty: (propertyId) => this.getTypedProperty(classId, objectHandle, propertyId),
+            setProperty: (propertyId, value) => this.setTypedProperty(classId, objectHandle, propertyId, value),
+            connectSignal: (signalId, callbackId) => this.connectTypedSignal(classId, objectHandle, signalId, callbackId),
         };
     }
     callTypedMethod(classId, objectHandle, methodId, args) {
         this.calls.push({ classId, methodId, objectHandle, args });
+        return undefined;
+    }
+    getTypedProperty(classId, objectHandle, propertyId) {
+        this.propertyGets.push({ classId, propertyId, objectHandle });
+        return undefined;
+    }
+    setTypedProperty(classId, objectHandle, propertyId, value) {
+        this.propertySets.push({ classId, propertyId, objectHandle, value });
+        return undefined;
+    }
+    connectTypedSignal(classId, objectHandle, signalId, callbackId) {
+        this.signalConnections.push({ classId, signalId, objectHandle, callbackId });
         return undefined;
     }
 }
