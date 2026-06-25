@@ -7,8 +7,11 @@ exports.createGodotCSNamespace = createGodotCSNamespace;
 exports.wrapGodotObject = wrapGodotObject;
 exports.vector3 = vector3;
 exports.toGodotVariant = toGodotVariant;
+exports.dispatchTypedLifecycle = dispatchTypedLifecycle;
 const TYPED_METHOD_BASKETBALL_SPAWN_BALL = 5001;
 const TYPED_METHOD_BASKETBALL_GET_SHOT_VELOCITY = 5002;
+const TYPED_METHOD_BASKETBALL_RECORD_PRESCORE = 5003;
+const TYPED_METHOD_BASKETBALL_RECORD_SCORE = 5004;
 const TYPED_INPUT_GET_MOUSE_BUTTON_DOWN = 6001;
 const TYPED_INPUT_GET_MOUSE_BUTTON_UP = 6002;
 const TYPED_INPUT_GET_MOUSE_BUTTON = 6003;
@@ -18,6 +21,8 @@ const TYPED_PROPERTY_RIGIDBODY3D_LINEAR_VELOCITY = 7002;
 const typedObjectMethodIds = {
     spawn_ball: TYPED_METHOD_BASKETBALL_SPAWN_BALL,
     get_shot_velocity: TYPED_METHOD_BASKETBALL_GET_SHOT_VELOCITY,
+    record_prescore: TYPED_METHOD_BASKETBALL_RECORD_PRESCORE,
+    record_score: TYPED_METHOD_BASKETBALL_RECORD_SCORE,
 };
 const typedObjectPropertyIds = {
     freeze: TYPED_PROPERTY_RIGIDBODY3D_FREEZE,
@@ -143,6 +148,48 @@ class GodotJsBehaviourHost {
         }
         return { status: "ignored" };
     }
+    async dispatchTypedLifecycle(handle, methodId, args = [], metadata = {}) {
+        if (methodId === 1) {
+            return this.startBehaviour({
+                type: "godot.behaviour.start",
+                payload: normalizeTypedLifecyclePayload(handle, metadata, args[0]),
+            });
+        }
+        if (methodId === 2) {
+            const instance = this.instances.get(handle);
+            if (instance && typeof instance._process === "function") {
+                await instance._process(Number(args[0] ?? 0));
+                return { status: "updated", handle };
+            }
+            return this.updateBehaviour({
+                type: "godot.behaviour.update",
+                payload: { handle, delta: Number(args[0] ?? 0) },
+            });
+        }
+        if (methodId === 3) {
+            const instance = this.instances.get(handle);
+            if (!instance || typeof instance._physics_process !== "function") {
+                return { status: "missing_instance", handle };
+            }
+            await instance._physics_process(Number(args[0] ?? 0));
+            return { status: "physics_updated", handle };
+        }
+        if (methodId === 4) {
+            const instance = this.instances.get(handle);
+            if (!instance || typeof instance._input !== "function") {
+                return { status: "missing_instance", handle };
+            }
+            await instance._input(args[0]);
+            return { status: "input_dispatched", handle };
+        }
+        if (methodId === 5) {
+            return this.destroyBehaviour({
+                type: "godot.behaviour.destroy",
+                payload: { handle },
+            });
+        }
+        throw new Error(`JSB_METHOD_NOT_BOUND: lifecycle method ${methodId}`);
+    }
     getInstance(handle) {
         return this.instances.get(handle);
     }
@@ -266,6 +313,22 @@ function toGodotVariant(value) {
     }
     return value;
 }
+function dispatchTypedLifecycle(instance, methodId, args = []) {
+    if (!instance) {
+        throw new Error("JSB_OBJECT_DISPOSED: script instance is not registered");
+    }
+    if (methodId === 1)
+        return instance._ready?.() ?? instance.Start?.();
+    if (methodId === 2)
+        return instance._process?.(Number(args[0] ?? 0)) ?? instance.Update?.(Number(args[0] ?? 0));
+    if (methodId === 3)
+        return instance._physics_process?.(Number(args[0] ?? 0));
+    if (methodId === 4)
+        return instance._input?.(args[0]);
+    if (methodId === 5)
+        return instance.OnDestroy?.();
+    throw new Error(`JSB_METHOD_NOT_BOUND: lifecycle method ${methodId}`);
+}
 function normalizeObjectHandle(value, fallbackHandle, fallbackClassName) {
     if (value &&
         typeof value === "object" &&
@@ -282,5 +345,17 @@ function normalizeObjectHandle(value, fallbackHandle, fallbackClassName) {
         __godotType: "ObjectRef",
         handle: fallbackHandle,
         className: fallbackClassName,
+    };
+}
+function normalizeTypedLifecyclePayload(handle, metadata, firstArg) {
+    const source = firstArg && typeof firstArg === "object" && !Array.isArray(firstArg)
+        ? { ...metadata, ...firstArg }
+        : metadata;
+    const className = String(source.className ?? source.name ?? "");
+    return {
+        ...source,
+        className,
+        handle,
+        object: normalizeObjectHandle(source.object, handle, className || "Object"),
     };
 }

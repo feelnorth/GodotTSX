@@ -1191,6 +1191,7 @@ Dictionary JsBradgeRuntime::register_ts_instance(const Dictionary &payload) {
   record["sourcePath"] = String(payload.get("sourcePath", ""));
   record["owner"] = String(payload.get("owner", ""));
   record["nodePath"] = String(payload.get("nodePath", ""));
+  record["object"] = payload.get("object", Dictionary());
   if (payload.has("sourceMemberLines") && Variant(payload["sourceMemberLines"]).get_type() == Variant::DICTIONARY) {
     Dictionary source_member_lines = payload["sourceMemberLines"];
     record["sourceMemberLines"] = source_member_lines.duplicate(true);

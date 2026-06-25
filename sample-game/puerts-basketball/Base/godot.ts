@@ -104,6 +104,10 @@ export interface GodotJsBehaviourInstance {
   Update?(delta?: number): void | Promise<void>;
   OnTriggerEnter?(other: GodotObjectRef): void | Promise<void>;
   OnDestroy?(): void | Promise<void>;
+  _ready?(): void | Promise<void>;
+  _process?(delta?: number): void | Promise<void>;
+  _physics_process?(delta?: number): void | Promise<void>;
+  _input?(event: unknown): void | Promise<void>;
 }
 
 export type GodotJsBehaviourFactory = (
@@ -198,6 +202,10 @@ export class GodotBehaviour<TNode extends GodotObjectRef = GodotObjectRef> imple
   Update?(delta?: number): void | Promise<void>;
   OnTriggerEnter?(other: GodotObjectRef): void | Promise<void>;
   OnDestroy?(): void | Promise<void>;
+  _ready?(): void | Promise<void>;
+  _process?(delta?: number): void | Promise<void>;
+  _physics_process?(delta?: number): void | Promise<void>;
+  _input?(event: unknown): void | Promise<void>;
 }
 
 export type GodotBehaviourClass<TNode extends GodotObjectRef = GodotObjectRef> = new (
@@ -247,6 +255,54 @@ export class GodotJsBehaviourHost {
       return this.destroyBehaviour(event);
     }
     return { status: "ignored" };
+  }
+
+  async dispatchTypedLifecycle(
+    handle: string,
+    methodId: number,
+    args: readonly unknown[] = [],
+    metadata: { readonly [key: string]: unknown } = {},
+  ): Promise<{ readonly status: string; readonly handle?: string }> {
+    if (methodId === 1) {
+      return this.startBehaviour({
+        type: "godot.behaviour.start",
+        payload: normalizeTypedLifecyclePayload(handle, metadata, args[0]),
+      });
+    }
+    if (methodId === 2) {
+      const instance = this.instances.get(handle);
+      if (instance && typeof instance._process === "function") {
+        await instance._process(Number(args[0] ?? 0));
+        return { status: "updated", handle };
+      }
+      return this.updateBehaviour({
+        type: "godot.behaviour.update",
+        payload: { handle, delta: Number(args[0] ?? 0) },
+      });
+    }
+    if (methodId === 3) {
+      const instance = this.instances.get(handle);
+      if (!instance || typeof instance._physics_process !== "function") {
+        return { status: "missing_instance", handle };
+      }
+      await instance._physics_process(Number(args[0] ?? 0));
+      return { status: "physics_updated", handle };
+    }
+    if (methodId === 4) {
+      const instance = this.instances.get(handle);
+      if (!instance || typeof instance._input !== "function") {
+        return { status: "missing_instance", handle };
+      }
+      await instance._input(args[0]);
+      return { status: "input_dispatched", handle };
+    }
+    if (methodId === 5) {
+      return this.destroyBehaviour({
+        type: "godot.behaviour.destroy",
+        payload: { handle },
+      });
+    }
+    throw new Error(`JSB_METHOD_NOT_BOUND: lifecycle method ${methodId}`);
   }
 
   getInstance(handle: string): GodotJsBehaviourInstance | undefined {
@@ -386,6 +442,22 @@ export function toGodotVariant(value: GodotVariantInput): GodotVariant {
   return value;
 }
 
+export function dispatchTypedLifecycle(
+  instance: GodotJsBehaviourInstance,
+  methodId: number,
+  args: readonly unknown[] = [],
+): unknown {
+  if (!instance) {
+    throw new Error("JSB_OBJECT_DISPOSED: script instance is not registered");
+  }
+  if (methodId === 1) return instance._ready?.() ?? instance.Start?.();
+  if (methodId === 2) return instance._process?.(Number(args[0] ?? 0)) ?? instance.Update?.(Number(args[0] ?? 0));
+  if (methodId === 3) return instance._physics_process?.(Number(args[0] ?? 0));
+  if (methodId === 4) return instance._input?.(args[0]);
+  if (methodId === 5) return instance.OnDestroy?.();
+  throw new Error(`JSB_METHOD_NOT_BOUND: lifecycle method ${methodId}`);
+}
+
 function normalizeObjectHandle(value: unknown, fallbackHandle: string, fallbackClassName: string): GodotObjectHandle {
   if (
     value &&
@@ -404,5 +476,23 @@ function normalizeObjectHandle(value: unknown, fallbackHandle: string, fallbackC
     __godotType: "ObjectRef",
     handle: fallbackHandle,
     className: fallbackClassName,
+  };
+}
+
+function normalizeTypedLifecyclePayload(
+  handle: string,
+  metadata: { readonly [key: string]: unknown },
+  firstArg: unknown,
+): { readonly [key: string]: GodotVariantInput | unknown } {
+  const source =
+    firstArg && typeof firstArg === "object" && !Array.isArray(firstArg)
+      ? { ...metadata, ...(firstArg as { readonly [key: string]: unknown }) }
+      : metadata;
+  const className = String(source.className ?? source.name ?? "");
+  return {
+    ...source,
+    className,
+    handle,
+    object: normalizeObjectHandle(source.object, handle, className || "Object"),
   };
 }

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <godot_cpp/classes/area3d.hpp>
 #include <godot_cpp/classes/node3d.hpp>
 #include <godot_cpp/classes/rigid_body3d.hpp>
 #include <godot_cpp/variant/dictionary.hpp>
@@ -20,6 +21,7 @@ public:
   Vector3 get_shot_velocity(double power) const;
   Dictionary get_game_state() const;
   Dictionary get_commercial_scene_snapshot() const;
+  Dictionary get_render_profile_snapshot();
   void record_prescore(Object *ball);
   void record_score(Object *ball);
   void reset_game();
@@ -45,7 +47,16 @@ private:
   Node3D *resolve_node3d(const NodePath &path) const;
   bool is_current_scoring_ball(Object *ball) const;
   void attach_ball_visuals(RigidBody3D *ball) const;
+  void ensure_unity_mesh_colliders();
+  void ensure_unity_camera_metadata() const;
+  void ensure_unity_light_metadata() const;
+  void ensure_unity_scene_metadata() const;
+  int64_t count_mesh_instances(Node *node) const;
+  int64_t count_unity_mesh_colliders() const;
+  RigidBody3D *get_valid_current_ball() const;
+  Dictionary snapshot_node3d(Node3D *node) const;
   Dictionary snapshot_node3d(const NodePath &path) const;
+  Dictionary snapshot_area3d(const NodePath &path) const;
   Dictionary snapshot_current_ball() const;
 };
 

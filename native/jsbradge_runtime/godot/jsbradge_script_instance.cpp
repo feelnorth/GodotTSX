@@ -4,7 +4,9 @@
 #include "jsbradge_script_language.h"
 
 #include <godot_cpp/classes/engine.hpp>
+#include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/core/gdextension_interface_loader.hpp>
+#include <godot_cpp/core/method_bind.hpp>
 #include <godot_cpp/core/memory.hpp>
 #include <godot_cpp/classes/wrapped.hpp>
 #include <godot_cpp/core/property_info.hpp>
@@ -193,14 +195,51 @@ Dictionary make_payload(JsBradgeScriptInstance *instance) {
 
 void call_func(JsBradgeScriptInstance *instance, const StringName *name, const Variant **args, GDExtensionInt argument_count, Variant *ret,
     GDExtensionCallError *error) {
-  if (should_dispatch_runtime(instance) && name != nullptr && *name == StringName("_input") && has_lifecycle_event(instance, "input")) {
-    instance->dispatch_typed_lifecycle(JsBradgeLifecycleMethodId::INPUT, args, static_cast<int>(argument_count));
+  if (instance == nullptr || name == nullptr) {
+    if (ret != nullptr) {
+      *ret = Variant();
+    }
+    if (error != nullptr) {
+      error->error = GDEXTENSION_CALL_ERROR_INVALID_METHOD;
+    }
+    return;
   }
+
+  if (should_dispatch_runtime(instance) && *name == StringName("_input") && has_lifecycle_event(instance, "input")) {
+    instance->dispatch_typed_lifecycle(JsBradgeLifecycleMethodId::INPUT, args, static_cast<int>(argument_count));
+    if (ret != nullptr) {
+      *ret = Variant();
+    }
+    if (error != nullptr) {
+      error->error = GDEXTENSION_CALL_OK;
+    }
+    return;
+  }
+
+  if (!has_method_func(instance, name) && instance->owner != nullptr) {
+    MethodBind *method = ClassDB::get_method(StringName(instance->owner->get_class()), *name);
+    if (method != nullptr) {
+      GDExtensionCallError native_error;
+      Variant native_return = method->call(
+          instance->owner,
+          reinterpret_cast<const GDExtensionConstVariantPtr *>(args),
+          argument_count,
+          native_error);
+      if (ret != nullptr) {
+        *ret = native_return;
+      }
+      if (error != nullptr) {
+        *error = native_error;
+      }
+      return;
+    }
+  }
+
   if (ret != nullptr) {
     *ret = Variant();
   }
   if (error != nullptr) {
-    error->error = GDEXTENSION_CALL_OK;
+    error->error = has_method_func(instance, name) ? GDEXTENSION_CALL_OK : GDEXTENSION_CALL_ERROR_INVALID_METHOD;
   }
 }
 
@@ -218,7 +257,12 @@ void notification_func(JsBradgeScriptInstance *instance, int32_t what, GDExtensi
       options["bundleName"] = instance->metadata.class_name;
       runtime->call("initialize_runtime", options);
       runtime->call("load_bundle_manifest", make_manifest_dictionary(instance));
-      runtime->call("register_ts_instance", make_payload(instance));
+      Dictionary payload = make_payload(instance);
+      if (JsBradgeRuntime *js_runtime = Object::cast_to<JsBradgeRuntime>(runtime)) {
+        Dictionary object_ref_result = js_runtime->register_external_object(instance->handle, instance->owner, instance->metadata.class_name);
+        payload["object"] = object_ref_result.get("value", Dictionary());
+      }
+      runtime->call("register_ts_instance", payload);
       if (!instance->registered) {
           runtime->call("register_script_instance");
         instance->registered = true;

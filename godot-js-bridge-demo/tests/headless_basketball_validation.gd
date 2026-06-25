@@ -49,50 +49,23 @@ func _run() -> void:
 			_check(static_environment.ambient_light_source == Environment.AMBIENT_SOURCE_COLOR, "basketball_editor_static_ambient_uses_unity_probe_color")
 			_check(_color_close(static_environment.ambient_light_color, Color(0.118220739, 0.190076739, 0.340963334, 1.0)), "basketball_editor_static_ambient_probe_floor_color")
 	root.add_child(scene)
-	if OS.get_environment("JSBRADGE_BASKETBALL_EDITOR_TS_HOST_VALIDATION") == "1":
-		_check(bool(scene.get("editor_ts_first_enabled")), "basketball_editor_ts_first_enabled_from_env")
-		var pre_ts_start_state = scene.get_game_state() if scene.has_method("get_game_state") else {}
-		_check(pre_ts_start_state.get("hasBall") == false, "basketball_editor_ts_host_no_gdscript_ball_before_ts_start")
+	var manager := scene.get_node_or_null("BasketballRuntimeService")
+	_check(manager != null, "basketball_native_runtime_service_exists")
+	_check(manager != null and manager.has_method("get_game_state"), "basketball_manager_script_exists")
+	_check(manager != null and manager.has_method("get_render_profile_snapshot"), "basketball_native_render_profile_snapshot_exists")
+	_check(manager != null and manager.has_method("get_commercial_scene_snapshot"), "basketball_commercial_snapshot_method_exists")
+	if manager == null or not manager.has_method("get_game_state"):
+		_finish()
+		return
 	await process_frame
+	await _wait_for_manager_ball(manager, 180)
 	_reference_manifest_required = OS.get_environment("JSBRADGE_BASKETBALL_REFERENCE_MANIFEST").strip_edges() != ""
 	_reference_manifest = _load_reference_manifest()
 	if _reference_manifest_required:
 		_check(not _reference_manifest.is_empty(), "basketball_reference_manifest_loaded")
 
-	var bridge := scene.get_node_or_null("BridgeRuntime")
-	var behaviour_host := scene.get_node_or_null("JSGameManagerHost")
-	var editor_host_client := scene.get_node_or_null("EditorTsHostClient")
 	var court_asset := scene.get_node_or_null("BasketballCourtAsset")
 	var stand_asset := scene.get_node_or_null("BasketballStandAsset")
-	var manager := scene
-	var editor_ts_host_validation := OS.get_environment("JSBRADGE_BASKETBALL_EDITOR_TS_HOST_VALIDATION") == "1"
-	_check(bridge != null, "basketball_bridge_runtime_exists")
-	_check(behaviour_host != null, "basketball_js_behaviour_host_exists")
-	_check(editor_host_client != null, "basketball_editor_ts_host_client_exists")
-	if editor_host_client != null and editor_host_client.has_method("get_snapshot"):
-		var editor_host_snapshot: Dictionary = editor_host_client.get_snapshot()
-		_check(editor_host_snapshot.has("connected"), "basketball_editor_ts_host_snapshot_has_connected")
-		if not editor_ts_host_validation and editor_host_snapshot.has("connected") and not bool(editor_host_snapshot.get("connected", false)):
-			_check(behaviour_host != null and not bool(behaviour_host.get("editor_ts_host_required")), "basketball_editor_ts_host_disconnected_not_required")
-	if editor_ts_host_validation:
-		_check(behaviour_host != null and bool(behaviour_host.get("editor_ts_host_required")), "basketball_editor_ts_host_required")
-		for frame in range(120):
-			await process_frame
-			if editor_host_client != null and editor_host_client.has_method("get_snapshot"):
-				var connected_snapshot: Dictionary = editor_host_client.get_snapshot()
-				if bool(connected_snapshot.get("connected", false)):
-					break
-		var final_editor_host_snapshot: Dictionary = editor_host_client.get_snapshot() if editor_host_client != null and editor_host_client.has_method("get_snapshot") else {}
-		_check(bool(final_editor_host_snapshot.get("connected", false)), "basketball_editor_ts_host_connected")
-		for frame in range(180):
-			await process_frame
-			var pending_ts_snapshot: Dictionary = editor_host_client.get_snapshot() if editor_host_client != null and editor_host_client.has_method("get_snapshot") else {}
-			if _snapshot_has_runtime_log(pending_ts_snapshot, "basketball-ts-ball-spawned"):
-				break
-		var editor_ts_snapshot: Dictionary = editor_host_client.get_snapshot() if editor_host_client != null and editor_host_client.has_method("get_snapshot") else {}
-		_check(_snapshot_has_runtime_log(editor_ts_snapshot, "basketball-ts-ball-spawned"), "basketball_editor_ts_host_ts_ball_spawned_event")
-		var editor_ts_state = manager.get_game_state() if manager != null and manager.has_method("get_game_state") else {}
-		_check(editor_ts_state.get("hasBall") == true, "basketball_editor_ts_host_ts_spawned_ball")
 	_check(court_asset != null, "basketball_puerts_court_asset_instanced")
 	_check(scene.get_node_or_null("UnityCourtTextureOverlay") == null, "basketball_visual_has_no_non_unity_court_texture_overlay")
 	_check(stand_asset != null, "basketball_puerts_stand_asset_instanced")
@@ -224,190 +197,61 @@ func _run() -> void:
 	_check(int(ProjectSettings.get_setting("rendering/limits/opengl/max_lights_per_object", 8)) <= 1, "basketball_render_profile_limits_lights_per_object")
 	_check(int(ProjectSettings.get_setting("rendering/limits/opengl/max_renderable_lights", 32)) <= 1, "basketball_render_profile_limits_renderable_lights")
 	_check(int(ProjectSettings.get_setting("rendering/limits/opengl/max_renderable_elements", 65536)) <= 256, "basketball_render_profile_limits_renderable_elements")
-	_check(manager != null and manager.has_method("get_game_state"), "basketball_manager_script_exists")
-	if bridge == null or manager == null or not manager.has_method("get_game_state"):
-		_finish()
-		return
 
 	var initial_state = manager.get_game_state()
 	_check(initial_state.get("hasBall") == true, "basketball_initial_ball_spawned")
 	_check(initial_state.get("ballFrozen") == true, "basketball_initial_ball_frozen")
-	if behaviour_host != null and behaviour_host.has_method("get_debug_events"):
-		await process_frame
-		await process_frame
-		var behaviour_events: Array = behaviour_host.get_debug_events()
-		_check(_has_event_type(behaviour_events, "godot.behaviour.start"), "basketball_js_behaviour_start_event")
-		_check(_has_event_type(behaviour_events, "godot.behaviour.update"), "basketball_js_behaviour_update_event")
-		behaviour_host.emit_trigger_enter(manager.get("current_ball"))
-		var trigger_events: Array = behaviour_host.get_debug_events()
-		_check(_has_event_type(trigger_events, "godot.behaviour.trigger_enter"), "basketball_js_behaviour_trigger_event")
 
-	var get_manager = _api(bridge, "papi.node.get", {
-		"path": "/root/BasketballDemo",
-		"handle": "basketball_manager",
-		"typeHint": "BasketballGameManager"
-	})
-	_check(get_manager.get("ok") == true, "basketball_papi_get_manager")
-
-	var get_input = _api(bridge, "papi.singleton.get", {
-		"name": "Input",
-		"handle": "Input"
-	})
-	_check(get_input.get("ok") == true, "basketball_papi_input_singleton_get")
-	var initial_touch_count = _api(bridge, "papi.object.call", {
-		"target": "Input",
-		"method": "get_touch_count",
-		"args": []
-	})
-	_check(initial_touch_count.get("ok") == true and int(initial_touch_count.get("value", -1)) == 0, "basketball_papi_input_touch_count_initial_zero")
-	var papi_mouse_down := InputEventMouseButton.new()
-	papi_mouse_down.button_index = MOUSE_BUTTON_LEFT
-	papi_mouse_down.pressed = true
-	Input.parse_input_event(papi_mouse_down)
-	await process_frame
-	var mouse_button_down_result = _api(bridge, "papi.object.call", {
-		"target": "Input",
-		"method": "get_mouse_button_down",
-		"args": [MOUSE_BUTTON_LEFT]
-	})
-	_check(mouse_button_down_result.get("ok") == true and bool(mouse_button_down_result.get("value", false)), "basketball_papi_input_mouse_button_down")
-	var mouse_button_pressed_result = _api(bridge, "papi.object.call", {
-		"target": "Input",
-		"method": "get_mouse_button",
-		"args": [MOUSE_BUTTON_LEFT]
-	})
-	_check(mouse_button_pressed_result.get("ok") == true and bool(mouse_button_pressed_result.get("value", false)), "basketball_papi_input_mouse_button_pressed")
-	var papi_mouse_up := InputEventMouseButton.new()
-	papi_mouse_up.button_index = MOUSE_BUTTON_LEFT
-	papi_mouse_up.pressed = false
-	Input.parse_input_event(papi_mouse_up)
-	await process_frame
-	var mouse_button_up_result = _api(bridge, "papi.object.call", {
-		"target": "Input",
-		"method": "get_mouse_button_up",
-		"args": [MOUSE_BUTTON_LEFT]
-	})
-	_check(mouse_button_up_result.get("ok") == true and bool(mouse_button_up_result.get("value", false)), "basketball_papi_input_mouse_button_up")
-
-	var spawn_result = _api(bridge, "papi.object.call", {
-		"target": "basketball_manager",
-		"method": "spawn_ball",
-		"args": []
-	})
-	_check(spawn_result.get("ok") == true, "basketball_papi_spawn_ball")
-	_check(spawn_result.get("value", {}).get("__godotType") == "ObjectRef", "basketball_spawn_returns_object_ref")
-	_check(String(spawn_result.get("value", {}).get("handle", "")) != "", "basketball_spawn_return_has_handle")
-	var spawned_ball := manager.get("current_ball") as RigidBody3D
+	var spawned_ball := manager.spawn_ball() as RigidBody3D
 	_check(spawned_ball != null, "basketball_spawned_ball_exists")
-	_check(spawned_ball != null and spawned_ball.get_node_or_null("JSBallBehaviourHost") != null, "basketball_spawned_ball_js_behaviour_host_exists")
-	var ball_behaviour_host := spawned_ball.get_node_or_null("JSBallBehaviourHost") if spawned_ball != null else null
 	var prescore := scene.get_node_or_null("PrescoreTrigger") as Area3D
 	var scored := scene.get_node_or_null("ScoredTrigger") as Area3D
 	_check(manager.has_method("record_prescore"), "basketball_manager_record_prescore_exists")
 	_check(manager.has_method("record_score"), "basketball_manager_record_score_exists")
-	var record_prescore_result = _api(bridge, "papi.object.call", {
-		"target": "basketball_manager",
-		"method": "record_prescore",
-		"args": [spawn_result.get("value")]
-	})
-	_check(record_prescore_result.get("ok") == true, "basketball_papi_service_record_prescore_callable_for_local_validation")
-	var record_score_result = _api(bridge, "papi.object.call", {
-		"target": "basketball_manager",
-		"method": "record_score",
-		"args": [spawn_result.get("value")]
-	})
-	_check(record_score_result.get("ok") == true, "basketball_papi_service_record_score_callable_for_local_validation")
-	_check(int(manager.get_game_state().get("score", 0)) >= 1, "basketball_papi_service_score_entry_increments_score_for_local_validation")
+	manager.record_prescore(spawned_ball)
+	manager.record_score(spawned_ball)
+	_check(int(manager.get_game_state().get("score", 0)) >= 1, "basketball_native_service_score_entry_increments_score")
 	var score_after_current_ball_score := int(manager.get_game_state().get("score", 0))
 	manager.spawn_ball()
-	var stale_prescore_result = _api(bridge, "papi.object.call", {
-		"target": "basketball_manager",
-		"method": "record_prescore",
-		"args": [spawn_result.get("value")]
-	})
-	_check(stale_prescore_result.get("ok") == true, "basketball_papi_service_stale_record_prescore_callable_for_local_validation")
-	var stale_score_result = _api(bridge, "papi.object.call", {
-		"target": "basketball_manager",
-		"method": "record_score",
-		"args": [spawn_result.get("value")]
-	})
-	_check(stale_score_result.get("ok") == true, "basketball_papi_service_stale_record_score_callable_for_local_validation")
-	_check(int(manager.get_game_state().get("score", -1)) == score_after_current_ball_score, "basketball_papi_stale_ball_does_not_score")
-	spawned_ball = manager.get("current_ball") as RigidBody3D
-	ball_behaviour_host = spawned_ball.get_node_or_null("JSBallBehaviourHost") if spawned_ball != null else null
-	_check(ball_behaviour_host != null, "basketball_current_ball_js_behaviour_host_exists")
-	if ball_behaviour_host != null and ball_behaviour_host.has_method("get_debug_events"):
-		await process_frame
-		await process_frame
-		prescore = scene.get_node_or_null("PrescoreTrigger") as Area3D
-		scored = scene.get_node_or_null("ScoredTrigger") as Area3D
-		if prescore != null:
-			prescore.body_entered.emit(spawned_ball)
-		if scored != null:
-			scored.body_entered.emit(spawned_ball)
-		var ball_trigger_events: Array = ball_behaviour_host.get_debug_events()
-		_check(_has_trigger_other_handle(ball_trigger_events, "prescore_trigger"), "basketball_ball_host_prescore_trigger_source_ref")
-		_check(_has_trigger_other_handle(ball_trigger_events, "scored_trigger"), "basketball_ball_host_scored_trigger_source_ref")
-
-	var shoot_result = _api(bridge, "papi.object.call", {
-		"target": "basketball_manager",
-		"method": "shoot_ball",
-		"args": [0.75]
-	})
-	_check(shoot_result.get("ok") == true, "basketball_papi_service_shoot_ball_callable_for_local_validation")
-
-	var state_result = _api(bridge, "papi.object.call", {
-		"target": "basketball_manager",
-		"method": "get_game_state",
-		"args": []
-	})
-	_check(state_result.get("ok") == true, "basketball_papi_get_game_state")
-	var state = state_result.get("value", {})
-	_check(state.get("ballFrozen") == false, "basketball_papi_service_shoot_ball_unfreezes_ball_for_local_validation")
-	_check(state.get("ballVelocity", {}).get("__godotType") == "Vector3", "basketball_papi_service_velocity_encoded")
-	_check(float(state.get("ballVelocity", {}).get("y", 0.0)) > 3.0, "basketball_papi_service_velocity_power_applied")
+	manager.record_prescore(spawned_ball)
+	manager.record_score(spawned_ball)
+	_check(int(manager.get_game_state().get("score", -1)) == score_after_current_ball_score, "basketball_stale_ball_does_not_score")
+	spawned_ball = _current_basketball_ball(scene)
+	var direct_velocity := manager.get_shot_velocity(0.75) as Vector3
+	_check(direct_velocity.y > 3.0, "basketball_native_service_velocity_power_applied")
 	if not _reference_manifest.is_empty():
 		var reference_velocity: Dictionary = _reference_manifest.get("gameplay", {}).get("velocityFormula", {})
 		var expected_power0 := _dict_vector3(reference_velocity.get("power0", {}))
 		var expected_power1 := _dict_vector3(reference_velocity.get("power1", {}))
 		var expected_velocity := expected_power0.lerp(expected_power1, 0.75)
-		var actual_velocity := Vector3(
-			float(state.get("ballVelocity", {}).get("x", 0.0)),
-			float(state.get("ballVelocity", {}).get("y", 0.0)),
-			float(state.get("ballVelocity", {}).get("z", 0.0))
-		)
-		_check(_vector3_close(actual_velocity, expected_velocity, 0.001), "basketball_papi_service_shot_velocity_matches_puerts_formula")
-	manager.set("editor_ts_first_enabled", true)
-	manager.reset_game()
-	var ts_first_snapshot = manager.get_commercial_scene_snapshot()
-	_check(ts_first_snapshot.get("editorTsFirstEnabled") == true, "basketball_editor_ts_first_flag_enabled")
-	_check(ts_first_snapshot.get("localGdscriptGameplayEnabled") == false, "basketball_editor_ts_first_disables_local_gdscript_gameplay")
-	var ts_first_state = manager.get_game_state()
-	_check(ts_first_state.get("hasBall") == false, "basketball_editor_ts_first_does_not_pre_spawn_gdscript_ball")
-	var before_ts_first_input = manager.get_game_state()
-	var mouse_down_ts_first := InputEventMouseButton.new()
-	mouse_down_ts_first.button_index = MOUSE_BUTTON_LEFT
-	mouse_down_ts_first.pressed = true
-	Input.parse_input_event(mouse_down_ts_first)
+		_check(_vector3_close(direct_velocity, expected_velocity, 0.001), "basketball_native_service_shot_velocity_matches_puerts_formula")
+
+	scene.queue_free()
 	await process_frame
-	var after_ts_first_input = manager.get_game_state()
-	_check(after_ts_first_input.get("pressed") == before_ts_first_input.get("pressed"), "basketball_editor_ts_first_input_not_handled_by_gdscript")
-	manager.set("editor_ts_first_enabled", false)
-	manager.reset_game()
+	scene = packed_scene.instantiate()
+	root.add_child(scene)
+	manager = scene.get_node_or_null("BasketballRuntimeService")
+	prescore = scene.get_node_or_null("PrescoreTrigger") as Area3D
+	scored = scene.get_node_or_null("ScoredTrigger") as Area3D
+	_check(manager != null and manager.has_method("get_game_state"), "basketball_ts_input_scene_reloaded")
+	if manager == null or not manager.has_method("get_game_state"):
+		_finish()
+		return
+	await process_frame
+	await _wait_for_manager_ball(manager, 180)
 	var mouse_down := InputEventMouseButton.new()
 	mouse_down.button_index = MOUSE_BUTTON_LEFT
 	mouse_down.pressed = true
 	Input.parse_input_event(mouse_down)
 	await process_frame
-	var input_pressed_state = manager.get_game_state()
-	_check(input_pressed_state.get("pressed") == true, "basketball_engine_mouse_press_starts_charge")
 	var mouse_up := InputEventMouseButton.new()
 	mouse_up.button_index = MOUSE_BUTTON_LEFT
 	mouse_up.pressed = false
 	Input.parse_input_event(mouse_up)
 	await process_frame
+	await _wait_for_manager_shot(manager, 120)
 	var input_shot_state = manager.get_game_state()
-	_check(input_shot_state.get("ballFrozen") == false, "basketball_engine_mouse_release_shoots_ball")
+	_check(input_shot_state.get("ballFrozen") == false, "basketball_ts_mouse_release_shoots_ball")
 	_check(input_shot_state.get("ballVelocity") is Vector3 and (input_shot_state.get("ballVelocity") as Vector3).length() > 0.0, "basketball_engine_mouse_release_applies_velocity")
 	if input_shot_state.get("ballVelocity") is Vector3:
 		var shot_velocity := (input_shot_state.get("ballVelocity") as Vector3).normalized()
@@ -419,7 +263,7 @@ func _run() -> void:
 		_check(horizontal_velocity.length() > 0.0, "basketball_shot_velocity_has_horizontal_component")
 		if horizontal_velocity.length() > 0.0:
 			_check(horizontal_velocity.normalized().dot(horizontal_hoop_direction) > 0.999, "basketball_shot_horizontal_velocity_matches_hoop_direction")
-	var input_ball := manager.get("current_ball") as RigidBody3D
+	var input_ball := _current_basketball_ball(scene)
 	var input_ball_id := input_ball.get_instance_id() if input_ball != null else 0
 	var input_ball_position := input_ball.global_position if input_ball != null else Vector3.ZERO
 	for physics_step in range(5):
@@ -448,8 +292,8 @@ func _run() -> void:
 			max_side_drift = maxf(max_side_drift, absf(horizontal_delta.dot(side_axis)))
 		_check(max_forward_progress > 0.2, "basketball_shot_initial_trajectory_progresses_toward_hoop")
 		_check(max_side_drift < 0.05, "basketball_shot_initial_trajectory_has_no_side_drift")
-	manager._process(0.6)
-	var respawned_input_ball := manager.get("current_ball") as RigidBody3D
+	await _wait_for_new_manager_ball(scene, input_ball_id, 180)
+	var respawned_input_ball := _current_basketball_ball(scene)
 	_check(respawned_input_ball != null and respawned_input_ball.get_instance_id() != input_ball_id, "basketball_shot_respawns_next_ball")
 	var respawned_state = manager.get_game_state()
 	_check(respawned_state.get("ballFrozen") == true, "basketball_respawned_ball_is_ready")
@@ -459,62 +303,57 @@ func _run() -> void:
 	var old_ball_height := input_ball.global_position.y if input_ball != null and is_instance_valid(input_ball) else -INF
 	_check(old_ball_height > -0.5, "basketball_previous_shot_ball_collides_with_unity_court")
 
-	var get_prescore = _api(bridge, "papi.node.get", {
-		"path": "/root/BasketballDemo/PrescoreTrigger",
-		"handle": "prescore_trigger",
-		"typeHint": "Area3D"
-	})
-	_check(get_prescore.get("ok") == true, "basketball_papi_get_prescore")
-
-	var connect_result = _api(bridge, "papi.signal.connect", {
-		"target": "prescore_trigger",
-		"signalName": "body_entered",
-		"callbackId": "callback_prescore_body"
-	})
-	_check(connect_result.get("ok") == true, "basketball_signal_connect_with_arg")
-
 	_check(prescore != null, "basketball_prescore_trigger_exists")
-	var events = []
-	if prescore != null:
-		prescore.body_entered.emit(manager.get("current_ball"))
-		await process_frame
-		events = bridge.get_state_snapshot().get("apiEvents", [])
-	_check(events.size() > 0, "basketball_signal_event_recorded")
-	if events.size() > 0:
-		var event = events[events.size() - 1]
-		_check(event.get("callbackId") == "callback_prescore_body", "basketball_signal_callback_id")
-		var signal_args: Array = event.get("args", [])
-		_check(signal_args.size() == 1, "basketball_signal_arg_count")
-		_check(signal_args.size() > 0 and signal_args[0].get("__godotType") == "ObjectRef", "basketball_signal_arg_object_ref")
-
 	_check(scored != null, "basketball_scored_trigger_exists")
 	if prescore != null and scored != null:
-		var replaced_ball := manager.get("current_ball") as RigidBody3D
+		var replaced_ball := _current_basketball_ball(scene)
 		var score_before_replacement := int(manager.get_game_state().get("score", -1))
-		prescore.body_entered.emit(replaced_ball)
+		manager.record_prescore(replaced_ball)
 		manager.spawn_ball()
-		scored.body_entered.emit(replaced_ball)
+		manager.record_score(replaced_ball)
 		_check(int(manager.get_game_state().get("score", -1)) == score_before_replacement, "basketball_spawn_clears_replaced_ball_prescore_state")
-
-	_api(bridge, "papi.signal.disconnect", {
-		"target": "prescore_trigger",
-		"signalName": "body_entered",
-		"callbackId": "callback_prescore_body"
-	})
 
 	scene.queue_free()
 	await process_frame
 	_finish()
 
 
-func _api(bridge: Object, op: String, params: Dictionary) -> Dictionary:
-	return bridge.dispatch({
-		"type": "api_call",
-		"payload": {
-			"op": op,
-			"params": params
-		}
-	})
+func _wait_for_manager_ball(manager: Object, max_frames: int) -> void:
+	for frame in range(max_frames):
+		if manager != null and manager.has_method("get_game_state"):
+			var state: Dictionary = manager.get_game_state()
+			if bool(state.get("hasBall", false)) and bool(state.get("ballFrozen", false)):
+				return
+		await process_frame
+
+
+func _wait_for_manager_shot(manager: Object, max_frames: int) -> void:
+	for frame in range(max_frames):
+		if manager != null and manager.has_method("get_game_state"):
+			var state: Dictionary = manager.get_game_state()
+			var velocity: Variant = state.get("ballVelocity", Vector3.ZERO)
+			if state.get("ballFrozen", true) == false and velocity is Vector3 and (velocity as Vector3).length() > 0.0:
+				return
+		await process_frame
+
+
+func _wait_for_new_manager_ball(scene: Node, previous_ball_id: int, max_frames: int) -> void:
+	for frame in range(max_frames):
+		var ball := _current_basketball_ball(scene)
+		if ball != null and ball.get_instance_id() != previous_ball_id and ball.freeze:
+			return
+		await process_frame
+
+
+func _current_basketball_ball(scene: Node) -> RigidBody3D:
+	var service := scene.get_node_or_null("BasketballRuntimeService")
+	if service == null:
+		return null
+	var result: RigidBody3D = null
+	for child in service.get_children():
+		if child is RigidBody3D and child.is_in_group("basketball_ball") and is_instance_valid(child):
+			result = child as RigidBody3D
+	return result
 
 
 func _check(condition: bool, name: String) -> void:

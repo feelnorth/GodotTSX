@@ -728,7 +728,7 @@ git commit -m "feat: add native basketball runtime service"
 - Modify: `tests/run-godot-basketball-parity.cjs`
 - Modify: `package.json`
 
-- [ ] **Step 1: 写场景 RED 测试**
+- [x] **Step 1: 写场景 RED 测试**
 
 Create `tests/commercial-release-scenes-regression.cjs`:
 
@@ -750,7 +750,7 @@ assert.doesNotMatch(nativeScene, /basketball_game_manager\.gd|bridge_runtime\.gd
 console.log("Commercial release scenes regression passed.");
 ```
 
-- [ ] **Step 2: 运行 RED，确认当前失败**
+- [x] **Step 2: 运行 RED，确认当前失败**
 
 Run:
 
@@ -760,7 +760,7 @@ node tests/commercial-release-scenes-regression.cjs
 
 Expected: FAIL，因为 `basketball_demo.tscn` 仍挂载 GDScript。
 
-- [ ] **Step 3: 新增 TS script slot wrapper**
+- [x] **Step 3: 新增 TS script slot wrapper**
 
 Create `godot-js-bridge-demo/scripts/ts/BasketballGameManager.ts`:
 
@@ -774,7 +774,7 @@ Create `godot-js-bridge-demo/scripts/ts/BasketballGameManager.ts`:
 export { JSGameManager } from "../../../sample-game/puerts-basketball/JSGameManager";
 ```
 
-- [ ] **Step 4: 修改原生篮球场景**
+- [x] **Step 4: 修改原生篮球场景**
 
 Modify `godot-js-bridge-demo/scenes/basketball/basketball_demo.tscn`:
 
@@ -808,7 +808,7 @@ scored_trigger_path = NodePath("../ScoredTrigger")
 script = ExtResource("1_ts_game")
 ```
 
-- [ ] **Step 5: 验证原生场景门禁**
+- [x] **Step 5: 验证原生场景门禁**
 
 Run:
 
@@ -819,7 +819,7 @@ npm.cmd run test:commercial-gdscript-boundary
 
 Expected: `node tests/commercial-release-scenes-regression.cjs` PASS；`npm.cmd run test:commercial-gdscript-boundary` FAIL，且失败列表只剩 `basketball_demo_web.tscn` 中的 `.gd` 违规，留给 Task 6。
 
-- [ ] **Step 6: 运行 Godot 本地篮球验收**
+- [x] **Step 6: 运行 Godot 本地篮球验收**
 
 Run:
 
@@ -830,7 +830,7 @@ npm.cmd run test:godot-basketball-parity
 
 Expected: PASS，日志中包含 TS behaviour 启动和篮球发射证据。
 
-- [ ] **Step 7: 提交**
+- [x] **Step 7: 提交**
 
 Run:
 
