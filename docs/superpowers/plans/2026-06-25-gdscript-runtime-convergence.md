@@ -846,7 +846,7 @@ git commit -m "feat: move native basketball scene to ts script slot"
 - Modify: `tests/basketball-business-ts-owned-regression.cjs`
 - Modify: `tests/godot-basketball-review-regression.cjs`
 
-- [ ] **Step 1: 收紧 RED 测试**
+- [x] **Step 1: 收紧 RED 测试**
 
 Update `tests/basketball-business-ts-owned-regression.cjs` to also require:
 
@@ -864,7 +864,7 @@ npm.cmd run test:basketball-business-ts-owned
 
 Expected: FAIL。
 
-- [ ] **Step 2: 将旧 GDScript 标记为开发辅助并从发布路径断开**
+- [x] **Step 2: 将旧 GDScript 标记为开发辅助并从发布路径断开**
 
 Replace `godot-js-bridge-demo/scripts/basketball/basketball_game_manager.gd` with this dev-only guard:
 
@@ -878,7 +878,7 @@ func _ready() -> void:
 
 Do not delete this file in this task. The boundary gate proves commercial release scenes no longer mount it; keeping the guard makes accidental reuse visible in editor/dev scenes.
 
-- [ ] **Step 3: 验证业务归属**
+- [x] **Step 3: 验证业务归属**
 
 Run:
 
@@ -889,7 +889,7 @@ npm.cmd run test:commercial-gdscript-boundary
 
 Expected: PASS for native scene; Web scene result remains owned by Task 6.
 
-- [ ] **Step 4: 提交**
+- [x] **Step 4: 提交**
 
 Run:
 

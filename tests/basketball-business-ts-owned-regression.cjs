@@ -21,5 +21,8 @@ assert.doesNotMatch(gdManager, /func _input\(/, "commercial basketball manager m
 assert.doesNotMatch(gdManager, /func release_press\(/, "commercial basketball manager must not own release power");
 assert.doesNotMatch(gdManager, /func shoot_ball\(/, "commercial basketball manager must not own shooting");
 assert.doesNotMatch(gdManager, /_respawn_remaining_sec/, "commercial basketball manager must not own respawn timing");
+assert.doesNotMatch(gdManager, /func spawn_ball\(/, "GDScript must not own ball spawning in commercial runtime");
+assert.doesNotMatch(gdManager, /func get_shot_velocity\(/, "GDScript must not own shot velocity in commercial runtime");
+assert.doesNotMatch(gdManager, /func record_score\(/, "GDScript must not own score mutation in commercial runtime");
 
 console.log("Basketball business TS ownership regression passed.");
