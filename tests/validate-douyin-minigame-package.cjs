@@ -57,6 +57,7 @@ for (const fileName of [
   "puerts_minigame_js_resources/godot-script-slots/_external/sample-game/puerts-basketball/jsbradge.bundle.json",
   "puerts_minigame_js_resources/godot-script-slots/scripts/ts/CommercialAuthoringDemo.ts",
   "puerts_minigame_js_resources/godot-script-slots/_external/sample-game/commercial-ts-authoring/jsbradge.bundle.json",
+  "puerts_minigame_js_resources/godot-script-slots/_external/sample-game/commercial-ts-authoring/entry.js",
 ]) {
   assert.ok(fs.existsSync(path.join(packageDir, fileName)), `${fileName} should exist in Douyin package.`);
 }
@@ -103,7 +104,7 @@ assert.equal(manifest.commercialManifest.runtimeBackend.embeddedJsEngineIncluded
 assert.equal(manifest.commercialManifest.typescript.businessOwner, "typescript");
 assert.equal(manifest.commercialManifest.typescript.tsBundleDigest, manifest.tsBundle.digest);
 assert.equal(manifest.commercialManifest.typescript.scriptSlotsIncluded, true);
-assert.equal(manifest.commercialManifest.godot.mainScene, "res://scenes/basketball/basketball_demo_web.tscn");
+assert.equal(manifest.commercialManifest.godot.mainScene, "res://scenes/basketball/basketball_demo.tscn");
 assert.equal(manifest.commercialManifest.godot.mainPack, "godot/index.pck");
 assert.equal(manifest.commercialManifest.godot.dispatcher.backend, "web-wasm-typed-abi");
 assert.equal(manifest.commercialManifest.godot.dispatcher.contract, "jsbradge-typed-abi-v1");
@@ -171,11 +172,25 @@ assert.ok(
   ),
 );
 assert.ok(
+  manifest.profile.scriptSlotResources.resources.some(
+    resource => resource.resource === "../sample-game/commercial-ts-authoring/entry.js",
+  ),
+);
+assert.ok(
   manifest.profile.scriptSlotResources.packageResources.some(resource =>
     resource.resource === "scripts/ts/CommercialAuthoringDemo.ts" &&
     resource.businessOwner === "typescript"
   ),
 );
+const staleWebScenePattern = /basketball_demo_web|basketball_ball_web/;
+const scriptSlotManifest = JSON.parse(fs.readFileSync(
+  path.join(packageDir, "puerts_minigame_js_resources/godot-script-slots.json"),
+  "utf8",
+));
+const packagedGameJs = fs.readFileSync(path.join(packageDir, "game.js"), "utf8");
+assert.doesNotMatch(JSON.stringify(scriptSlotManifest), staleWebScenePattern);
+assert.doesNotMatch(packagedGameJs, staleWebScenePattern);
+assert.doesNotMatch(JSON.stringify(manifest), staleWebScenePattern);
 const commercialScript = fs.readFileSync(
   path.join(packageDir, "puerts_minigame_js_resources/godot-script-slots/scripts/ts/CommercialAuthoringDemo.ts"),
   "utf8",
@@ -187,7 +202,13 @@ const commercialBundle = JSON.parse(fs.readFileSync(
   path.join(packageDir, "puerts_minigame_js_resources/godot-script-slots/_external/sample-game/commercial-ts-authoring/jsbradge.bundle.json"),
   "utf8",
 ));
+const commercialEntry = fs.readFileSync(
+  path.join(packageDir, "puerts_minigame_js_resources/godot-script-slots/_external/sample-game/commercial-ts-authoring/entry.js"),
+  "utf8",
+);
 assert.equal(commercialBundle.owner, "typescript");
+assert.match(commercialEntry, /CommercialAuthoringDemo/);
+assert.match(commercialEntry, /event:\s*"input"/);
 assert.ok(
   commercialBundle.scripts.some(script =>
     script.className === "CommercialAuthoringDemo" &&
@@ -205,10 +226,10 @@ assert.equal(manifest.commercialBoundary.noGameBusinessLogic, true);
 assert.equal(manifest.commercialBoundary.noCanvasBusinessRedraw, true);
 assert.equal(manifest.commercialBoundary.noFallbackAsCommercialResult, true);
 assert.equal(manifest.profile.name, "basketball");
-assert.equal(manifest.profile.godotMainScene, "res://scenes/basketball/basketball_demo_web.tscn");
+assert.equal(manifest.profile.godotMainScene, "res://scenes/basketball/basketball_demo.tscn");
 assert.equal(manifest.godot.mainPack, "godot/index.pck");
 assert.equal(manifest.godot.packagedMainPack, "godot/index.bin");
-assert.equal(manifest.godot.mainScene, "res://scenes/basketball/basketball_demo_web.tscn");
+assert.equal(manifest.godot.mainScene, "res://scenes/basketball/basketball_demo.tscn");
 assert.equal(manifest.godot.renderStrategy.mode, "godot-webgl-direct");
 
 for (const relative of collectJs(packageDir)) {
@@ -233,7 +254,7 @@ assert.match(gameJs, /__jsbradgeLatestRuntimeLog/);
 assert.match(gameJs, /__jsbradgeReceiveGodotEvent/);
 assert.match(gameJs, /douyin-godot-boot-started/);
 assert.match(gameJs, /name: "basketball"/);
-assert.match(gameJs, /godotMainScene: "res:\/\/scenes\/basketball\/basketball_demo_web\.tscn"/);
+assert.match(gameJs, /godotMainScene: "res:\/\/scenes\/basketball\/basketball_demo\.tscn"/);
 assert.match(gameJs, /require\("\.\/godot-sdk\/index\.js"\)/);
 assert.match(gameJs, /require\("\.\/adapter\/puerts-minigame-compat\.js"\)/);
 assert.match(gameJs, /require\("\.\/adapter\/douyin-godot-adapter\.js"\)/);

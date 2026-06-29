@@ -13,13 +13,14 @@ const manifestSource = fs.readFileSync(path.join(root, "mini-game-host/shared-sd
 const wechatGame = fs.readFileSync(path.join(root, "wechat-host/game.js"), "utf8");
 const douyinGame = fs.readFileSync(path.join(root, "douyin-host/game.js"), "utf8");
 const webDispatcher = fs.readFileSync(path.join(root, "godot-js-bridge-demo/scripts/bridge/web_papi_dispatcher.gd"), "utf8");
-const webBasketballScene = fs.readFileSync(path.join(root, "godot-js-bridge-demo/scenes/basketball/basketball_demo_web.tscn"), "utf8");
+const webBasketballScene = fs.readFileSync(path.join(root, "godot-js-bridge-demo/scenes/basketball/basketball_demo.tscn"), "utf8");
 const nativeRuntimeSource = fs.readFileSync(path.join(root, "native/jsbradge_runtime/core/jsbradge_runtime.cpp"), "utf8");
 
 assert.match(shared, /class TypedAbiBufferPool/);
 assert.match(shared, /encodeTypedMethodCall/);
 assert.match(shared, /registerCommercialSceneObject/);
-assert.match(shared, /dispatchTypedBasketballCommand/);
+assert.match(shared, /dispatchTypedSceneCommand/);
+assert.doesNotMatch(shared, /dispatchTypedBasketballCommand/);
 assert.match(shared, /Uint32Array/);
 assert.match(shared, /Float64Array/);
 assert.match(shared, /jsbradge_typed_dispatch/);
@@ -46,7 +47,7 @@ assert.doesNotMatch(
 const {
   TypedAbiBufferPool,
   createTypedAbiBridge,
-  dispatchTypedBasketballCommand,
+  dispatchTypedSceneCommand,
   encodeTypedMethodCall,
   registerCommercialSceneObject,
 } = require("../mini-game-host/shared-sdk/godot-typed-abi.js");
@@ -78,24 +79,24 @@ assert.equal(bridge.callTypedMethod(1003, 42, 3001, [{ x: 1, y: 2, z: 3 }]), "ty
 assert.equal(dispatchCalls.length, 1);
 assert.equal(dispatchCalls[0].header[1], 3001);
 assert.deepEqual(
-  registerCommercialSceneObject(bridge.registry, "basketball_manager", {
-    className: "JsBradgeBasketballRuntimeService",
-    nodePath: "/root/BasketballDemo/BasketballRuntimeService",
-    methods: { spawn_ball: 5001 },
+  registerCommercialSceneObject(bridge.registry, "scene_root", {
+    className: "Node3D",
+    nodePath: "/root/Main/SceneRoot",
+    methods: { get_node: 3002 },
   }),
   {
-    handle: "basketball_manager",
-    className: "JsBradgeBasketballRuntimeService",
-    nodePath: "/root/BasketballDemo/BasketballRuntimeService",
-    methods: { spawn_ball: 5001 },
+    handle: "scene_root",
+    className: "Node3D",
+    nodePath: "/root/Main/SceneRoot",
+    methods: { get_node: 3002 },
     properties: {},
   },
 );
-assert.deepEqual(dispatchTypedBasketballCommand(bridge.registry, { target: "basketball_manager", methodId: 5001 }), {
+assert.deepEqual(dispatchTypedSceneCommand(bridge.registry, { target: "scene_root", methodId: 3002 }), {
   ok: true,
   dispatcherContract: "web-wasm-typed-abi",
-  target: "basketball_manager",
-  methodId: 5001,
+  target: "scene_root",
+  methodId: 3002,
 });
 
 assert.deepEqual(REQUIRED_WEB_TYPED_ABI_SMOKE, {
@@ -154,8 +155,12 @@ assert.doesNotThrow(() => validateCommercialManifest(manifest));
   const douyinBridge = createDouyinTypedAbiBridge({ dispatcher: { jsbradge_typed_dispatch() {} } });
   assert.equal(typeof wechatBridge.callTypedMethod, "function");
   assert.equal(typeof douyinBridge.callTypedMethod, "function");
-  assert.equal(wechatBridge.registry.basketball_manager.className, "JsBradgeBasketballRuntimeService");
-  assert.equal(douyinBridge.registry.basketball_manager.nodePath, "/root/BasketballDemo/BasketballRuntimeService");
+  assert.deepEqual(wechatBridge.registry, {});
+  assert.deepEqual(douyinBridge.registry, {});
+  const wechatRegistry = {};
+  const douyinRegistry = {};
+  assert.deepEqual(createWechatTypedAbiBridge({ dispatcher: { jsbradge_typed_dispatch() {} }, registry: wechatRegistry }).registry, wechatRegistry);
+  assert.deepEqual(createDouyinTypedAbiBridge({ dispatcher: { jsbradge_typed_dispatch() {} }, registry: douyinRegistry }).registry, douyinRegistry);
   console.log("Mini-game typed ABI regression passed.");
 })().catch((error) => {
   console.error(error);

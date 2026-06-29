@@ -47,7 +47,7 @@ const miniGameProfiles = {
     name: "basketball",
     displayName: "Puerts 2_Basketball Godot commercial WeChat",
     resourceSourceDir: "sample-game/puerts-basketball",
-    godotMainScene: "res://scenes/basketball/basketball_demo_web.tscn",
+    godotMainScene: "res://scenes/basketball/basketball_demo.tscn",
     acceptanceRole: "wechat-commercial-basketball",
     commercialPolicy: Object.freeze({
       platformOwnsGameplay: false,
@@ -582,6 +582,8 @@ function createGameJs(
   const wasmFunctionWrapperMapJson = JSON.stringify(wasmFunctionWrapperMap, null, 2).replace(/\n/g, "\n    ");
   const runtimeLogEndpointJson = JSON.stringify(runtimeLogEndpoint);
   const runtimeLogSessionJson = JSON.stringify(runtimeLogSession);
+  const typedAbiSmokeEnabledJson = JSON.stringify(resolveTypedAbiSmokeEnabled(process.env));
+  const inputTraceEnabledJson = JSON.stringify(resolveWechatInputTraceEnabled(process.env));
   const wasmInstantiateModeJson = JSON.stringify((process.env.WECHAT_MINIGAME_WASM_INSTANTIATE_MODE || "path").trim().toLowerCase());
   const runtimeProfileJson = JSON.stringify(createGameJsRuntimeProfile(runtimeProfile), null, 2).replace(/\n/g, "\n    ");
   const renderStrategyJson = JSON.stringify(renderStrategy, null, 2).replace(/\n/g, "\n    ");
@@ -597,6 +599,8 @@ function createGameJs(
   root.__jsbradgeGodotWasmFunctionWrappers = ${wasmFunctionWrapperMapJson};
   root.__jsbradgeRuntimeLogEndpoint = ${runtimeLogEndpointJson};
   root.__jsbradgeRuntimeLogSession = ${runtimeLogSessionJson};
+  root.__jsbradgeTypedAbiSmokeEnabled = ${typedAbiSmokeEnabledJson};
+  root.__jsbradgeInputTraceEnabled = ${inputTraceEnabledJson};
   root.__jsbradgeWasmInstantiateMode = ${wasmInstantiateModeJson};
   root.__jsbradgeRenderStrategy = ${renderStrategyJson};
   root.__jsbradgeMiniGameProfile = ${runtimeProfileJson};
@@ -685,7 +689,7 @@ function createGameJs(
     let startupDiagnosticsRecorded = false;
     let typedAbiSmokeStarted = false;
     function shouldRunTypedAbiSmoke() {
-      return Boolean(root.__jsbradgeRuntimeLogEndpoint || root.__jsbradgeRuntimeLogSession);
+      return Boolean(root.__jsbradgeRuntimeLogEndpoint || root.__jsbradgeTypedAbiSmokeEnabled);
     }
     function recordStartupDiagnosticsOnce(reason) {
       if (startupDiagnosticsRecorded) {
@@ -788,8 +792,10 @@ function createGameJs(
       }
       const bridge = createGodotJsBehaviourBridge();
       const context = createGodotJsBehaviourContext(bridge);
+      const behaviourHost = factory(bridge, context);
+      context.behaviourHost = behaviourHost;
       root.__jsbradgeGodotJsBehaviourContext = context;
-      root.__jsbradgeGodotJsBehaviourHost = factory(bridge, context);
+      root.__jsbradgeGodotJsBehaviourHost = behaviourHost;
       recordRuntimeLog("info", "godot-js-behaviour-host-installed", {
         hasDispatchEvent: Boolean(
           root.__jsbradgeGodotJsBehaviourHost &&
@@ -823,7 +829,7 @@ function createGameJs(
   function createGodotJsBehaviourBridge() {
     return {
       call: function callGodotTypedAbiFromBehaviour(op, params) {
-        return callTypedAbiSmoke({
+        return callGodotTypedAbi({
           op: op,
           params: params || {}
         });
@@ -834,6 +840,8 @@ function createGameJs(
   function createGodotJsBehaviourContext(bridge) {
     return {
       bridge: bridge,
+      runtimeKind: "minigame",
+      platform: "wechat",
       now: function now() {
         return Date.now();
       },
@@ -895,16 +903,57 @@ ${createGodotRendererBlockerClassifierSource()}
   }
 
   function callTypedAbiSmoke(payload) {
+    const result = dispatchGodotTypedAbiResult(payload, "Typed ABI smoke op failed");
+    assertTypedAbiSmokeDispatcherBackend(result, payload && payload.op);
+    return result.value;
+  }
+
+  function callGodotTypedAbi(payload) {
+    return dispatchGodotTypedAbiResult(payload, "Godot typed ABI op failed").value;
+  }
+
+  function dispatchGodotTypedAbiResult(payload, failurePrefix) {
     const dispatch = resolveGodotTypedAbiDispatch();
     if (typeof dispatch !== "function") {
       throw new Error("Godot typed ABI dispatcher is not available.");
     }
     const result = dispatch(payload || {});
     if (!result || result.ok !== true) {
-      throw new Error("Typed ABI smoke op failed: " + JSON.stringify(payload || null) + " " + JSON.stringify(result || null));
+      throw new Error(String(failurePrefix || "Godot typed ABI op failed") + ": " + JSON.stringify(payload || null) + " " + JSON.stringify(result || null));
     }
-    assertTypedAbiSmokeDispatcherBackend(result, payload && payload.op);
-    return result.value;
+    traceTypedInputCall(payload, result);
+    return result;
+  }
+
+  function shouldTraceTypedInput(payload, result, count) {
+    if (!root.__jsbradgeInputTraceEnabled || !payload || payload.op !== "typed.input.call") {
+      return false;
+    }
+    const value = result && result.value;
+    if (value === true || (typeof value === "number" && value !== 0)) {
+      return true;
+    }
+    return count <= 5 || count % 30 === 0;
+  }
+
+  function traceTypedInputCall(payload, result) {
+    const params = payload && payload.params && typeof payload.params === "object" ? payload.params : {};
+    const methodId = Number(params.methodId || 0);
+    const key = String(methodId || "unknown");
+    const counts = root.__jsbradgeInputTraceCounts && typeof root.__jsbradgeInputTraceCounts === "object" ? root.__jsbradgeInputTraceCounts : {};
+    const count = (Number(counts[key]) || 0) + 1;
+    counts[key] = count;
+    root.__jsbradgeInputTraceCounts = counts;
+    if (!shouldTraceTypedInput(payload, result, count)) {
+      return;
+    }
+    recordRuntimeLog("info", "wechat-typed-input-call", {
+      op: String(payload && payload.op || ""),
+      methodId: methodId,
+      args: Array.isArray(params.args) ? params.args : [],
+      value: result && result.value,
+      count: count
+    });
   }
 
   function resolveGodotTypedAbiDispatch() {
@@ -1119,7 +1168,9 @@ ${createGodotRendererBlockerClassifierSource()}
       }
       visited.add(value);
       const result = {};
-      for (const key of Object.keys(value).slice(0, 20)) {
+      const keys = Object.keys(value).slice(0, 20);
+      for (let index = 0; index < keys.length; index += 1) {
+        const key = keys[index];
         try {
           result[key] = normalizeRuntimeLogValue(value[key], nextDepth + 1, visited);
         } catch (error) {
@@ -1184,7 +1235,7 @@ ${createBasketballTypedAbiSmokeSource()}`;
 function createBasketballTypedAbiSmokeSource() {
   return `  function runBasketballTypedAbiRuntimeSmoke() {
     const handles = {
-      manager: "basketball_manager"
+      manager: getCommercialRuntimeManagerHandle()
     };
     const smokeStartedAt = Date.now();
     root.__jsbradgeTypedAbiSmoke = {
@@ -1324,7 +1375,8 @@ function createBasketballTypedAbiSmokeSource() {
   function findBasketballBallBehaviourHandle(baselineBallHandles) {
     const baseline = Array.isArray(baselineBallHandles) ? baselineBallHandles : [];
     const baselineSet = {};
-    for (const handle of baseline) {
+    for (let index = 0; index < baseline.length; index += 1) {
+      const handle = baseline[index];
       baselineSet[String(handle || "")] = true;
     }
     const handles = getBasketballBallBehaviourHandles();
@@ -1342,7 +1394,8 @@ function createBasketballTypedAbiSmokeSource() {
     const snapshot = behaviourHost && behaviourHost.snapshot;
     const handles = snapshot && Array.isArray(snapshot.handles) ? snapshot.handles : [];
     const ballHandles = [];
-    for (const handle of handles) {
+    for (let index = 0; index < handles.length; index += 1) {
+      const handle = handles[index];
       const text = String(handle || "");
       const match = /^basketball_ball_(\\d+)$/.exec(text);
       if (match) {
@@ -1354,13 +1407,20 @@ function createBasketballTypedAbiSmokeSource() {
       const rightId = Number(/^basketball_ball_(\\d+)$/.exec(right)[1]);
       return leftId - rightId;
     });
-    for (const handle of handles) {
+    for (let index = 0; index < handles.length; index += 1) {
+      const handle = handles[index];
       const text = String(handle || "");
-      if (text !== "basketball_manager" && text.toLowerCase().indexOf("ball") >= 0 && ballHandles.indexOf(text) < 0) {
+      if (text !== getCommercialRuntimeManagerHandle() && text.toLowerCase().indexOf("ball") >= 0 && ballHandles.indexOf(text) < 0) {
         ballHandles.push(text);
       }
     }
     return ballHandles;
+  }
+
+  function getCommercialRuntimeManagerHandle() {
+    const profile = root.__jsbradgeMiniGameProfile || {};
+    const runtime = profile.runtime || {};
+    return String(runtime.managerHandle || profile.managerHandle || "scene_runtime");
   }
 
   function assertBehaviourUpdateResult(result, label) {
@@ -2038,6 +2098,16 @@ function resolveRuntimeLogSession(env = process.env) {
     return "";
   }
   return value.replace(/[^a-zA-Z0-9_.-]/g, "_").slice(0, 80);
+}
+
+function resolveTypedAbiSmokeEnabled(env = process.env) {
+  const value = (env.WECHAT_MINIGAME_TYPED_ABI_SMOKE || "").trim().toLowerCase();
+  return value === "1" || value === "true" || value === "yes";
+}
+
+function resolveWechatInputTraceEnabled(env = process.env) {
+  const value = (env.WECHAT_MINIGAME_INPUT_TRACE || "").trim().toLowerCase();
+  return value === "1" || value === "true" || value === "yes";
 }
 
 function resolveMiniGameResourceSourceDir(profile, env = process.env) {

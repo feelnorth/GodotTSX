@@ -31,9 +31,45 @@
               "tag": "string"
             }
           ]
+        },
+        "add_child": {
+          "methodId": 3003,
+          "returnType": "void",
+          "returnTag": "void",
+          "arguments": [
+            {
+              "name": "node",
+              "type": "Node",
+              "tag": "class:Node"
+            }
+          ]
+        },
+        "remove_child": {
+          "methodId": 3004,
+          "returnType": "void",
+          "returnTag": "void",
+          "arguments": [
+            {
+              "name": "node",
+              "type": "Node",
+              "tag": "class:Node"
+            }
+          ]
+        },
+        "queue_free": {
+          "methodId": 3005,
+          "returnType": "void",
+          "returnTag": "void",
+          "arguments": []
         }
       },
-      "properties": {},
+      "properties": {
+        "name": {
+          "propertyId": 4005,
+          "type": "string",
+          "tag": "string"
+        }
+      },
       "signals": {
         "ready": {
           "signalId": 5000,
@@ -75,11 +111,108 @@
           ]
         }
       },
+      "properties": {
+        "mass": {
+          "propertyId": 4002,
+          "type": "number",
+          "tag": "float"
+        },
+        "freeze": {
+          "propertyId": 4003,
+          "type": "boolean",
+          "tag": "bool"
+        },
+        "linear_velocity": {
+          "propertyId": 4004,
+          "type": "Vector3",
+          "tag": "vector3"
+        }
+      },
+      "signals": {
+        "body_entered": {
+          "signalId": 5002,
+          "arguments": [
+            {
+              "name": "body",
+              "type": "Node",
+              "tag": "class:Node"
+            }
+          ]
+        }
+      }
+    },
+    "Resource": {
+      "classId": 1004,
+      "inherits": "Object",
+      "methods": {},
+      "properties": {
+        "resource_path": {
+          "propertyId": 4006,
+          "type": "string",
+          "tag": "string"
+        }
+      },
+      "signals": {}
+    },
+    "PackedScene": {
+      "classId": 1005,
+      "inherits": "Resource",
+      "methods": {
+        "instantiate": {
+          "methodId": 3006,
+          "returnType": "Node",
+          "returnTag": "class:Node",
+          "arguments": []
+        }
+      },
+      "properties": {},
+      "signals": {}
+    },
+    "ResourceLoader": {
+      "classId": 1006,
+      "inherits": "Object",
+      "methods": {
+        "load": {
+          "methodId": 3007,
+          "returnType": "Resource",
+          "returnTag": "class:Resource",
+          "arguments": [
+            {
+              "name": "path",
+              "type": "string",
+              "tag": "string"
+            },
+            {
+              "name": "type_hint",
+              "type": "string",
+              "tag": "string"
+            }
+          ]
+        },
+        "exists": {
+          "methodId": 3008,
+          "returnType": "boolean",
+          "returnTag": "bool",
+          "arguments": [
+            {
+              "name": "path",
+              "type": "string",
+              "tag": "string"
+            },
+            {
+              "name": "type_hint",
+              "type": "string",
+              "tag": "string"
+            }
+          ]
+        }
+      },
       "properties": {},
       "signals": {}
     }
   },
   "singletons": [
-    "Input"
+    "Input",
+    "ResourceLoader"
   ]
 }

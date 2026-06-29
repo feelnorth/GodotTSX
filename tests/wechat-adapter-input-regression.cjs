@@ -299,6 +299,35 @@ assert.equal(
 );
 
 {
+  const releaseEvents = [];
+  sandbox.canvas.addEventListener("touchend", event => releaseEvents.push({
+    touches: event.touches.length,
+    changedTouches: event.changedTouches.map(touch => ({
+      identifier: touch.identifier,
+      x: touch.x,
+      y: touch.y,
+    })),
+  }));
+  wxCallbacks.touchstart({
+    touches: [{ identifier: 9, x: 320, y: 180 }],
+    changedTouches: [{ identifier: 9, x: 320, y: 180 }],
+    timeStamp: 1200,
+  });
+  wxCallbacks.touchend({
+    touches: [],
+    timeStamp: 1216,
+  });
+  assert.deepEqual(
+    JSON.parse(JSON.stringify(releaseEvents.at(-1))),
+    {
+      touches: 0,
+      changedTouches: [{ identifier: 9, x: 320, y: 180 }],
+    },
+    "WeChat touchend without changedTouches must still release the active Godot touch id.",
+  );
+}
+
+{
   const readonlyWxCallbacks = {};
   const readonlyCanvasEvents = [];
   const readonlyNativeDispatchEvents = [];

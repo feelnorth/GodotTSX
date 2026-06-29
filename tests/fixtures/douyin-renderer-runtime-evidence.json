@@ -29,7 +29,7 @@
       "detail": {
         "platform": "douyin",
         "profile": "basketball",
-        "mainScene": "res://scenes/basketball/basketball_demo_web.tscn"
+        "mainScene": "res://scenes/basketball/basketball_demo.tscn"
       }
     },
     {

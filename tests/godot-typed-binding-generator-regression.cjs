@@ -9,6 +9,15 @@ const apiFixturePath = "api-fixtures/godot-typed-binding.sample.json";
 const outputDir = path.join(repoRoot, ".generated-checks/godot-typed-bindings");
 const negativeDir = path.join(repoRoot, ".generated-checks/godot-typed-bindings-negative");
 const exposurePath = "tools/generate-godot-typed-bindings/commercial-typed-api.exposure.json";
+const generatedFileNames = [
+  "godot.typed.ids.ts",
+  "godot.typed.generated.ts",
+  "godot_typed_binding_ids.h",
+  "godot_typed_bindings.h",
+  "godot_typed_bindings.cpp",
+  "godot-typed-abi.manifest.json",
+  "godot-typed-binding-report.json",
+];
 
 fs.rmSync(outputDir, { recursive: true, force: true });
 fs.rmSync(negativeDir, { recursive: true, force: true });
@@ -46,7 +55,12 @@ assert.match(typedIds, /export const GODOT_TYPED_CLASS_IDS/);
 assert.match(typedIds, /RigidBody3D:\s*1003/);
 assert.match(headerIds, /JSB_CLASS_RIGIDBODY3D\s*=\s*1003/);
 assert.match(cppBindings, /jsb_typed_call_RigidBody3D_apply_central_impulse/);
-assert.match(cppBindings, /ptrcall/);
+assert.match(cppBindings, /target->apply_central_impulse\(impulse\)/);
+assert.match(cppBindings, /target->set_position\(value\)/);
+assert.match(cppBindings, /target->load\(path,\s*typeHint\)/);
+assert.match(cppBindings, /target->instantiate\(\)/);
+assert.doesNotMatch(cppBindings, /ClassDB::get_method/);
+assert.doesNotMatch(cppBindings, /MethodBind/);
 assert.doesNotMatch(cppBindings, /callv/);
 assert.match(facade, /applyCentralImpulse\(impulse:\s*Vector3\):\s*void/);
 assert.equal(manifest.schemaVersion, 1);
@@ -54,8 +68,40 @@ assert.equal(
   manifest.classes.RigidBody3D.methods.apply_central_impulse.methodId,
   3001
 );
-assert.equal(report.generatedClasses, 4);
+assert.equal(report.generatedClasses, 7);
 assert.equal(report.failClosed, true);
+
+const stableTimestamp = new Date("2026-01-01T00:00:00.000Z");
+for (const fileName of generatedFileNames) {
+  fs.utimesSync(path.join(outputDir, fileName), stableTimestamp, stableTimestamp);
+}
+const secondResult = spawnSync(
+  process.execPath,
+  [generatorPath, apiFixturePath, outputDir, exposurePath],
+  {
+    cwd: repoRoot,
+    encoding: "utf8",
+  }
+);
+
+assert.equal(
+  secondResult.status,
+  0,
+  `Second generator run exited with ${secondResult.status}.
+stdout:
+${secondResult.stdout}
+stderr:
+${secondResult.stderr}`
+);
+
+for (const fileName of generatedFileNames) {
+  const stat = fs.statSync(path.join(outputDir, fileName));
+  assert.equal(
+    Math.trunc(stat.mtimeMs),
+    stableTimestamp.getTime(),
+    `Generator must preserve mtime for unchanged generated output: ${fileName}`
+  );
+}
 
 const sampleApi = JSON.parse(fs.readFileSync(path.join(repoRoot, apiFixturePath), "utf8"));
 const sampleExposure = JSON.parse(fs.readFileSync(path.join(repoRoot, exposurePath), "utf8"));

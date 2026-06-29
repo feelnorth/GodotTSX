@@ -343,8 +343,10 @@ function createDouyinGameJsSource(fileSizes, webExportMetadata) {
       }
       const bridge = createGodotJsBehaviourBridge();
       const context = createGodotJsBehaviourContext(bridge);
+      const behaviourHost = factory(bridge, context);
+      context.behaviourHost = behaviourHost;
       root.__jsbradgeGodotJsBehaviourContext = context;
-      root.__jsbradgeGodotJsBehaviourHost = factory(bridge, context);
+      root.__jsbradgeGodotJsBehaviourHost = behaviourHost;
       recordRuntimeLog("info", "godot-js-behaviour-host-installed", {
         hasDispatchEvent: Boolean(
           root.__jsbradgeGodotJsBehaviourHost &&
@@ -389,6 +391,8 @@ function createDouyinGameJsSource(fileSizes, webExportMetadata) {
   function createGodotJsBehaviourContext(bridge) {
     return {
       bridge: bridge,
+      runtimeKind: "minigame",
+      platform: "douyin",
       now: function now() {
         return Date.now();
       },
@@ -433,7 +437,7 @@ function createDouyinGameJsSource(fileSizes, webExportMetadata) {
 
   function runBasketballTypedAbiRuntimeSmoke() {
     const handles = {
-      manager: "basketball_manager"
+      manager: getCommercialRuntimeManagerHandle()
     };
     const smokeStartedAt = Date.now();
     root.__jsbradgeTypedAbiSmoke = {
@@ -485,6 +489,12 @@ function createDouyinGameJsSource(fileSizes, webExportMetadata) {
       recordRuntimeLog("error", "typed-abi-smoke-failed", root.__jsbradgeTypedAbiSmoke);
       throw error;
     });
+  }
+
+  function getCommercialRuntimeManagerHandle() {
+    const profile = root.__jsbradgeMiniGameProfile || {};
+    const runtime = profile.runtime || {};
+    return String(runtime.managerHandle || profile.managerHandle || "scene_runtime");
   }
 
   function waitForGodotTypedAbiDispatcher() {

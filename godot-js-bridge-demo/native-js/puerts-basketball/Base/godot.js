@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.GodotJsBehaviourHost = exports.GodotBehaviourRegistry = exports.GodotBehaviour = exports.GodotObjectRef = exports.GodotInputFacade = void 0;
+exports.GodotJsBehaviourHost = exports.GodotBehaviourRegistry = exports.GodotBehaviour = exports.GodotObjectRef = exports.GodotInputFacade = exports.TYPED_CLASS = void 0;
 exports.createDefaultBasketballContext = createDefaultBasketballContext;
 exports.createGodotBehaviourContext = createGodotBehaviourContext;
 exports.createGodotCSNamespace = createGodotCSNamespace;
@@ -8,25 +8,46 @@ exports.wrapGodotObject = wrapGodotObject;
 exports.vector3 = vector3;
 exports.toGodotVariant = toGodotVariant;
 exports.dispatchTypedLifecycle = dispatchTypedLifecycle;
-const TYPED_METHOD_BASKETBALL_SPAWN_BALL = 5001;
-const TYPED_METHOD_BASKETBALL_GET_SHOT_VELOCITY = 5002;
-const TYPED_METHOD_BASKETBALL_RECORD_PRESCORE = 5003;
-const TYPED_METHOD_BASKETBALL_RECORD_SCORE = 5004;
 const TYPED_INPUT_GET_MOUSE_BUTTON_DOWN = 6001;
 const TYPED_INPUT_GET_MOUSE_BUTTON_UP = 6002;
 const TYPED_INPUT_GET_MOUSE_BUTTON = 6003;
 const TYPED_INPUT_GET_TOUCH_COUNT = 6004;
-const TYPED_PROPERTY_RIGIDBODY3D_FREEZE = 7001;
-const TYPED_PROPERTY_RIGIDBODY3D_LINEAR_VELOCITY = 7002;
+exports.TYPED_CLASS = {
+    Object: 1000,
+    Node: 1001,
+    Node3D: 1002,
+    RigidBody3D: 1003,
+    Resource: 1004,
+    PackedScene: 1005,
+    ResourceLoader: 1006,
+};
+const typedClassIds = {
+    Object: exports.TYPED_CLASS.Object,
+    Node: exports.TYPED_CLASS.Node,
+    Node3D: exports.TYPED_CLASS.Node3D,
+    RigidBody3D: exports.TYPED_CLASS.RigidBody3D,
+    Resource: exports.TYPED_CLASS.Resource,
+    PackedScene: exports.TYPED_CLASS.PackedScene,
+    ResourceLoader: exports.TYPED_CLASS.ResourceLoader,
+};
 const typedObjectMethodIds = {
-    spawn_ball: TYPED_METHOD_BASKETBALL_SPAWN_BALL,
-    get_shot_velocity: TYPED_METHOD_BASKETBALL_GET_SHOT_VELOCITY,
-    record_prescore: TYPED_METHOD_BASKETBALL_RECORD_PRESCORE,
-    record_score: TYPED_METHOD_BASKETBALL_RECORD_SCORE,
+    get_instance_id: 3000,
+    apply_central_impulse: 3001,
+    get_node: 3002,
+    add_child: 3003,
+    remove_child: 3004,
+    queue_free: 3005,
+    instantiate: 3006,
+    load: 3007,
+    exists: 3008,
 };
 const typedObjectPropertyIds = {
-    freeze: TYPED_PROPERTY_RIGIDBODY3D_FREEZE,
-    linear_velocity: TYPED_PROPERTY_RIGIDBODY3D_LINEAR_VELOCITY,
+    position: 4001,
+    mass: 4002,
+    freeze: 4003,
+    linear_velocity: 4004,
+    name: 4005,
+    resource_path: 4006,
 };
 class GodotInputFacade {
     constructor(bridge) {
@@ -59,10 +80,12 @@ class GodotInputFacade {
 }
 exports.GodotInputFacade = GodotInputFacade;
 class GodotObjectRef {
-    constructor(bridge, handle, className = "Object") {
+    constructor(bridge, handle, className = "Object", typedClassId) {
         this.bridge = bridge;
         this.handle = handle;
         this.className = className;
+        this.typedClassId = typedClassId ?? typedClassIds[className] ?? exports.TYPED_CLASS.Object;
+        this.typedObjectHandle = typeof handle === "number" && Number.isFinite(handle) ? handle : undefined;
     }
     async set(property, value) {
         const propertyId = typedObjectPropertyIds[property];
@@ -71,6 +94,8 @@ class GodotObjectRef {
         }
         await this.bridge.call("typed.object.set", {
             target: this.handle,
+            typedClassId: this.typedClassId,
+            typedObjectHandle: this.typedObjectHandle,
             propertyId,
             value: toGodotVariant(value),
         });
@@ -82,6 +107,8 @@ class GodotObjectRef {
         }
         return this.bridge.call("typed.object.get", {
             target: this.handle,
+            typedClassId: this.typedClassId,
+            typedObjectHandle: this.typedObjectHandle,
             propertyId,
         });
     }
@@ -92,15 +119,31 @@ class GodotObjectRef {
         }
         return this.bridge.call("typed.object.call", {
             target: this.handle,
+            typedClassId: this.typedClassId,
+            typedObjectHandle: this.typedObjectHandle,
             methodId,
             args: args.map(toGodotVariant),
         });
     }
+    asClass(className) {
+        return new GodotObjectRef(this.bridge, this.typedObjectHandle ?? this.handle, className, typedClassIds[className] ?? this.typedClassId);
+    }
     toVariant() {
+        if (this.typedObjectHandle !== undefined) {
+            return {
+                __godotType: "TypedObjectRef",
+                handle: this.typedObjectHandle,
+                className: this.className,
+                typedClassId: this.typedClassId,
+                typedObjectHandle: this.typedObjectHandle,
+                objectHandle: this.typedObjectHandle,
+            };
+        }
         return {
             __godotType: "ObjectRef",
             handle: this.handle,
             className: this.className,
+            typedClassId: this.typedClassId,
         };
     }
 }
@@ -132,6 +175,7 @@ class GodotJsBehaviourHost {
         this.bridge = bridge;
         this.instances = new Map();
         this.context = createGodotBehaviourContext(bridge, context);
+        this.context.behaviourHost = this;
     }
     async dispatchEvent(event) {
         if (event.type === "godot.behaviour.start") {
@@ -270,6 +314,7 @@ function createDefaultBasketballContext(bridge) {
 function createGodotBehaviourContext(bridge, options = {}) {
     const defaults = createDefaultBasketballContext(bridge);
     return {
+        ...options,
         bridge,
         CS: options.CS ?? defaults.CS,
         now: options.now ?? defaults.now,
@@ -280,13 +325,14 @@ function createGodotBehaviourContext(bridge, options = {}) {
 function createGodotCSNamespace(bridge) {
     return {
         Input: new GodotInputFacade(bridge),
+        ResourceLoader: new GodotObjectRef(bridge, "ResourceLoader", "ResourceLoader", exports.TYPED_CLASS.ResourceLoader),
     };
 }
 function wrapGodotObject(bridge, value) {
     if (value instanceof GodotObjectRef) {
         return value;
     }
-    return new GodotObjectRef(bridge, value.handle, value.className ?? "Object");
+    return new GodotObjectRef(bridge, value.typedObjectHandle ?? value.objectHandle ?? value.handle, value.className ?? "Object", value.typedClassId ?? value.classId);
 }
 function vector3(x, y, z) {
     return { __godotType: "Vector3", x, y, z };
@@ -332,13 +378,18 @@ function dispatchTypedLifecycle(instance, methodId, args = []) {
 function normalizeObjectHandle(value, fallbackHandle, fallbackClassName) {
     if (value &&
         typeof value === "object" &&
-        value.__godotType === "ObjectRef" &&
-        typeof value.handle === "string") {
+        (value.__godotType === "ObjectRef" ||
+            value.__godotType === "TypedObjectRef") &&
+        (typeof value.handle === "string" ||
+            typeof value.handle === "number")) {
         const handle = value;
         return {
-            __godotType: "ObjectRef",
-            handle: handle.handle,
+            __godotType: handle.__godotType,
+            handle: handle.typedObjectHandle ?? handle.objectHandle ?? handle.handle,
             className: handle.className ?? fallbackClassName,
+            typedClassId: handle.typedClassId ?? handle.classId,
+            typedObjectHandle: handle.typedObjectHandle ?? handle.objectHandle,
+            objectHandle: handle.objectHandle,
         };
     }
     return {

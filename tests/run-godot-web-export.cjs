@@ -11,6 +11,7 @@ const outputPath = path.join(buildDir, "index.html");
 const templatesDir = path.join(process.env.APPDATA ?? "", "Godot", "export_templates", "4.6.2.stable");
 const projectConfigPath = path.join(projectPath, "project.godot");
 const webExportMetadataPath = path.join(buildDir, "jsbradge.web-export.json");
+const exportedBasketballMaterialValidationScript = "res://tests/headless_exported_basketball_material_validation.gd";
 const exportProfiles = {
   default: {
     name: "default",
@@ -18,7 +19,7 @@ const exportProfiles = {
   },
   basketball: {
     name: "basketball",
-    mainScene: "res://scenes/basketball/basketball_demo_web.tscn",
+    mainScene: "res://scenes/basketball/basketball_demo.tscn",
   },
 };
 
@@ -100,6 +101,10 @@ withGodotProjectLock(projectPath, () => {
       process.exitCode = result.status ?? 1;
       return;
     }
+    const combinedOutput = result.stdout + result.stderr;
+    if (/Missing \.uid file/.test(combinedOutput)) {
+      throw new Error("Godot Web export emitted missing resource UID warnings.");
+    }
 
     for (const filename of ["index.html", "index.js", "index.wasm", "index.side.wasm", "index.pck"]) {
       const filePath = path.join(buildDir, filename);
@@ -115,6 +120,7 @@ withGodotProjectLock(projectPath, () => {
       }
     }
 
+    runExportedBasketballMaterialValidation(godot, exportProfile);
     writeWebExportMetadata(exportProfile, godot);
     console.log(`Godot Web/WASM 导出 smoke 验证通过，profile=${exportProfile.name}。`);
   } finally {
@@ -192,6 +198,46 @@ function writeWebExportMetadata(exportProfile, godotExecutable) {
     },
   };
   fs.writeFileSync(webExportMetadataPath, `${JSON.stringify(metadata, null, 2)}\n`, "utf8");
+}
+
+function runExportedBasketballMaterialValidation(godot, exportProfile) {
+  if (!/basketball_demo\.tscn$/.test(exportProfile.mainScene)) {
+    return;
+  }
+  const result = spawnSync(godot, [
+    "--headless",
+    "--path",
+    projectPath,
+    "--script",
+    exportedBasketballMaterialValidationScript,
+    "--quit-after",
+    "1000",
+  ], {
+    cwd: root,
+    env: {
+      ...process.env,
+      JSBRADGE_EXPORTED_BASKETBALL_SCENE_BASENAME: "basketball_demo",
+    },
+    encoding: "utf8",
+    timeout: 60000,
+    windowsHide: true,
+  });
+  if (result.stdout) {
+    process.stdout.write(result.stdout);
+  }
+  if (result.stderr) {
+    process.stderr.write(result.stderr);
+  }
+  if (result.error) {
+    throw result.error;
+  }
+  const combinedOutput = result.stdout + result.stderr;
+  if (result.status !== 0) {
+    throw new Error(combinedOutput);
+  }
+  if (!/Godot exported basketball material validation passed\./.test(combinedOutput)) {
+    throw new Error("Web export must preserve or restore the Unity court texture in the exported basketball scene.");
+  }
 }
 
 function ensureGodotIgnoresGeneratedBuilds() {

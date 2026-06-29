@@ -52,20 +52,39 @@ const runtimeSource = read("native/jsbradge_runtime/core/jsbradge_runtime.cpp");
 const registerTypesSource = read("native/jsbradge_runtime/godot/register_types.cpp");
 assert.match(runtimeHeader, /prepare_papi_dispatcher/);
 assert.match(runtimeSource, /JsBradgeRuntime::prepare_papi_dispatcher/);
+assert.match(runtimeHeader, /ensure_web_papi_dispatcher/);
+assert.match(runtimeHeader, /emit_web_ts_lifecycle_event/);
+assert.match(runtimeSource, /JsBradgeRuntime::emit_web_ts_lifecycle_event/);
+assert.match(
+  runtimeSource,
+  /void\s+JsBradgeRuntime::_ready\(\)\s*\{[\s\S]*register_builtin_typed_objects\(\);[\s\S]*ensure_web_papi_dispatcher\(\);[\s\S]*\}/,
+  "Web self-hosted dispatcher must register built-in typed singletons without metadata lifecycle scanning.",
+);
+assert.doesNotMatch(runtimeHeader, /web_ts_lifecycle_records/);
+assert.doesNotMatch(runtimeHeader, /scan_web_ts_lifecycle_anchors/);
+assert.doesNotMatch(runtimeSource, /JsBradgeRuntime::scan_web_ts_lifecycle_anchors/);
+assert.doesNotMatch(runtimeSource, /jsbradge_script_path/);
+assert.match(runtimeSource, /godot\.behaviour\.start/);
+assert.match(runtimeSource, /godot\.behaviour\.update/);
+assert.match(runtimeSource, /godot\.behaviour\.dispose/);
+assert.match(runtimeSource, /JsBradgeRuntime::register_ts_instance/);
+assert.match(runtimeSource, /JsBradgeRuntime::call_typed_lifecycle/);
+assert.match(runtimeSource, /__jsbradgeReceiveGodotEvent/);
+assert.match(runtimeSource, /__jsbradgeDispatchJson/);
 assert.match(runtimeHeader, /register_external_object/);
 assert.match(runtimeSource, /JsBradgeRuntime::register_external_object/);
 assert.match(runtimeSource, /web-wasm-typed-abi/);
 assert.match(runtimeSource, /jsbradge-typed-abi-v1/);
-assert.match(
+assert.doesNotMatch(
   registerTypesSource,
-  /bool\s+jsbradge_runtime_supports_editor_script_services\(\)[\s\S]*#if\s+defined\(WEB_ENABLED\)[\s\S]*return\s+false;[\s\S]*#else[\s\S]*return\s+true;[\s\S]*#endif/,
-  "Web side module must disable editor script services.",
+  /#if\s+defined\(WEB_ENABLED\)[\s\S]*return\s+false;[\s\S]*#else[\s\S]*return\s+true;[\s\S]*#endif/,
+  "Web must not disable JsBradge TS ScriptLanguage/ResourceLoader services.",
 );
-assert.match(
-  registerTypesSource,
-  /ClassDB::register_class<JsBradgeRuntime>\(\);[\s\S]*if\s*\(jsbradge_runtime_supports_editor_script_services\(\)\)\s*\{/,
-  "Web side module must gate script-language class registration.",
-);
+assert.match(registerTypesSource, /ClassDB::register_class<JsBradgeScript>\(\);/);
+assert.match(registerTypesSource, /ClassDB::register_class<JsBradgeScriptLanguage>\(\);/);
+assert.match(registerTypesSource, /ClassDB::register_class<JsBradgeScriptResourceLoader>\(\);/);
+assert.match(registerTypesSource, /ResourceLoader::get_singleton\(\)->add_resource_format_loader\(jsbradge_script_resource_loader\);/);
+assert.match(registerTypesSource, /JsBradgeScriptLanguage::get_or_create_singleton\(\);/);
 
 const exportPresets = read("godot-js-bridge-demo/export_presets.cfg");
 assert.match(exportPresets, /variant\/extensions_support=true/);
@@ -77,14 +96,21 @@ assertZipEntryExists(
 );
 assert.doesNotMatch(exportPresets, /exclude_filter="[^"]*addons\/jsbradge_runtime\/jsbradge_runtime\.gdextension/);
 
-const webScene = read("godot-js-bridge-demo/scenes/basketball/basketball_demo_web.tscn");
-assert.match(webScene, /type="JsBradgeRuntime"/);
-assert.match(webScene, /type="JsBradgeBasketballRuntimeService"/);
-assert.match(webScene, /ball_spawn_point_path = NodePath\("\.\.\/BallSpawnPoint"\)/);
-assert.doesNotMatch(webScene, /name="BridgeRuntime"/);
-assert.doesNotMatch(webScene, /bridge_runtime\.gd/);
-assert.doesNotMatch(webScene, /web_papi_dispatcher\.gd|js_behaviour_host\.gd|basketball_game_manager\.gd|editor_ts_host_client\.gd/);
-assert.doesNotMatch(webScene, /dispatcher_backend\s*=\s*"web-wasm-cpp"/);
+assert.equal(
+  fs.existsSync(path.join(root, "godot-js-bridge-demo/scenes/basketball/basketball_demo_web.tscn")),
+  false,
+  "Commercial Web/mini-game export must not keep a separate basketball_demo_web scene.",
+);
+const singleBasketballScene = read("godot-js-bridge-demo/scenes/basketball/basketball_demo.tscn");
+assert.match(singleBasketballScene, /type="JsBradgeRuntime"/);
+assert.match(singleBasketballScene, /type="Script" path="res:\/\/scripts\/ts\/BasketballGameManager\.ts"/);
+assert.match(singleBasketballScene, /\[node name="BasketballRuntimeService" type="Node3D" parent="\."\][\s\S]*script = ExtResource\("1_ts_game"\)/);
+assert.doesNotMatch(singleBasketballScene, /metadata\/jsbradge_/);
+assert.doesNotMatch(singleBasketballScene, /JsBradgeBasketballRuntimeService|ball_spawn_point_path|prescore_trigger_path|scored_trigger_path/);
+assert.doesNotMatch(singleBasketballScene, /name="BridgeRuntime"/);
+assert.doesNotMatch(singleBasketballScene, /bridge_runtime\.gd/);
+assert.doesNotMatch(singleBasketballScene, /web_papi_dispatcher\.gd|js_behaviour_host\.gd|basketball_game_manager\.gd|editor_ts_host_client\.gd/);
+assert.doesNotMatch(singleBasketballScene, /dispatcher_backend\s*=\s*"web-wasm-cpp"/);
 
 const webGlue = read("godot-js-bridge-demo/scripts/bridge/web_papi_dispatcher.gd");
 assert.match(webGlue, /dispatcher_backend\s*:=\s*"web-wasm-typed-abi"/);

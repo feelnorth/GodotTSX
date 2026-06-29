@@ -19,6 +19,36 @@ JsBradgeTypedCallResult jsb_typed_call_Node_get_node(
     const JsBradgeTypedValue *args,
     int arg_count);
 
+JsBradgeTypedCallResult jsb_typed_call_Node_add_child(
+    JsBradgeTypedHandleStore &store,
+    uint64_t object_handle,
+    const JsBradgeTypedValue *args,
+    int arg_count);
+
+JsBradgeTypedCallResult jsb_typed_call_Node_remove_child(
+    JsBradgeTypedHandleStore &store,
+    uint64_t object_handle,
+    const JsBradgeTypedValue *args,
+    int arg_count);
+
+JsBradgeTypedCallResult jsb_typed_call_Node_queue_free(
+    JsBradgeTypedHandleStore &store,
+    uint64_t object_handle,
+    const JsBradgeTypedValue *args,
+    int arg_count);
+
+JsBradgeTypedCallResult jsb_typed_get_Node_name(
+    JsBradgeTypedHandleStore &store,
+    uint64_t object_handle,
+    const JsBradgeTypedValue *args,
+    int arg_count);
+
+JsBradgeTypedCallResult jsb_typed_set_Node_name(
+    JsBradgeTypedHandleStore &store,
+    uint64_t object_handle,
+    const JsBradgeTypedValue *args,
+    int arg_count);
+
 JsBradgeTypedCallResult jsb_typed_get_Node3D_position(
     JsBradgeTypedHandleStore &store,
     uint64_t object_handle,
@@ -32,6 +62,72 @@ JsBradgeTypedCallResult jsb_typed_set_Node3D_position(
     int arg_count);
 
 JsBradgeTypedCallResult jsb_typed_call_RigidBody3D_apply_central_impulse(
+    JsBradgeTypedHandleStore &store,
+    uint64_t object_handle,
+    const JsBradgeTypedValue *args,
+    int arg_count);
+
+JsBradgeTypedCallResult jsb_typed_get_RigidBody3D_mass(
+    JsBradgeTypedHandleStore &store,
+    uint64_t object_handle,
+    const JsBradgeTypedValue *args,
+    int arg_count);
+
+JsBradgeTypedCallResult jsb_typed_set_RigidBody3D_mass(
+    JsBradgeTypedHandleStore &store,
+    uint64_t object_handle,
+    const JsBradgeTypedValue *args,
+    int arg_count);
+
+JsBradgeTypedCallResult jsb_typed_get_RigidBody3D_freeze(
+    JsBradgeTypedHandleStore &store,
+    uint64_t object_handle,
+    const JsBradgeTypedValue *args,
+    int arg_count);
+
+JsBradgeTypedCallResult jsb_typed_set_RigidBody3D_freeze(
+    JsBradgeTypedHandleStore &store,
+    uint64_t object_handle,
+    const JsBradgeTypedValue *args,
+    int arg_count);
+
+JsBradgeTypedCallResult jsb_typed_get_RigidBody3D_linear_velocity(
+    JsBradgeTypedHandleStore &store,
+    uint64_t object_handle,
+    const JsBradgeTypedValue *args,
+    int arg_count);
+
+JsBradgeTypedCallResult jsb_typed_set_RigidBody3D_linear_velocity(
+    JsBradgeTypedHandleStore &store,
+    uint64_t object_handle,
+    const JsBradgeTypedValue *args,
+    int arg_count);
+
+JsBradgeTypedCallResult jsb_typed_get_Resource_resource_path(
+    JsBradgeTypedHandleStore &store,
+    uint64_t object_handle,
+    const JsBradgeTypedValue *args,
+    int arg_count);
+
+JsBradgeTypedCallResult jsb_typed_set_Resource_resource_path(
+    JsBradgeTypedHandleStore &store,
+    uint64_t object_handle,
+    const JsBradgeTypedValue *args,
+    int arg_count);
+
+JsBradgeTypedCallResult jsb_typed_call_PackedScene_instantiate(
+    JsBradgeTypedHandleStore &store,
+    uint64_t object_handle,
+    const JsBradgeTypedValue *args,
+    int arg_count);
+
+JsBradgeTypedCallResult jsb_typed_call_ResourceLoader_load(
+    JsBradgeTypedHandleStore &store,
+    uint64_t object_handle,
+    const JsBradgeTypedValue *args,
+    int arg_count);
+
+JsBradgeTypedCallResult jsb_typed_call_ResourceLoader_exists(
     JsBradgeTypedHandleStore &store,
     uint64_t object_handle,
     const JsBradgeTypedValue *args,

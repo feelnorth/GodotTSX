@@ -407,6 +407,7 @@ function inspectNativeRuntimeSources() {
     "build/scons",
     "include",
     "core",
+    "generated",
     "gameplay",
     "godot",
     "backends",

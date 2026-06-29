@@ -87,11 +87,8 @@ size = Vector3(0.5, 0.1, 0.5)
 
 [node name="JsBradgeRuntime" type="JsBradgeRuntime" parent="."]
 
-[node name="BasketballRuntimeService" type="JsBradgeBasketballRuntimeService" parent="."]
+[node name="BasketballRuntimeService" type="Node3D" parent="."]
 script = ExtResource("1_ts_game")
-ball_spawn_point_path = NodePath("../BallSpawnPoint")
-prescore_trigger_path = NodePath("../PrescoreTrigger")
-scored_trigger_path = NodePath("../ScoredTrigger")
 
 [node name="BasketballCourtAsset" parent="." instance=ExtResource("4_court")]
 transform = Transform3D(3, 0, 0, 0, 3, 0, 0, 0, 3, 0, 0, 0)
@@ -132,7 +129,7 @@ surface_material_override/3 = SubResource("StandardMaterial3D_bench_bottom")
 surface_material_override/0 = SubResource("StandardMaterial3D_white")
 
 [node name="Camera3D" type="Camera3D" parent="."]
-transform = Transform3D(0.664435, 0, -0.747346, 0.52978, 0.705327, 0.471006, -0.527124, 0.708882, -0.468644, -1.26, 10.76, -7.29)
+transform = Transform3D(0.664435, 0.52978, -0.527124, 0, 0.705327, 0.708882, -0.747346, 0.471006, -0.468644, -1.26, 10.76, -7.29)
 current = true
 fov = 60.0
 near = 0.3

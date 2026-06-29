@@ -7,9 +7,14 @@ const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
 const header = fs.readFileSync(path.join(root, "native/jsbradge_runtime/core/jsbradge_typed_return.h"), "utf8");
+const runtime = fs.readFileSync(path.join(root, "native/jsbradge_runtime/core/jsbradge_runtime.cpp"), "utf8");
 assert.match(header, /JsBradgeTypedReturnValue/);
 assert.match(header, /OBJECT_HANDLE/);
 assert.match(header, /VECTOR3/);
+assert.match(runtime, /"__godotType"\]\s*=\s*"Vector3"/);
+assert.match(runtime, /"x"\]\s*=\s*value\.typed\.vector3\.x/);
+assert.match(runtime, /"y"\]\s*=\s*value\.typed\.vector3\.y/);
+assert.match(runtime, /"z"\]\s*=\s*value\.typed\.vector3\.z/);
 
 const generated = fs.readFileSync(path.join(root, "native/jsbradge_runtime/generated/godot_typed_bindings.cpp"), "utf8");
 assert.match(generated, /JsBradgeTypedReturnValue/);

@@ -942,7 +942,7 @@ function inspectNativeGodotPapiDispatcher() {
 
 function inspectWebWasmCppDispatcher() {
   const webGluePath = "godot-js-bridge-demo/scripts/bridge/web_papi_dispatcher.gd";
-  const webScenePath = "godot-js-bridge-demo/scenes/basketball/basketball_demo_web.tscn";
+  const webScenePath = "godot-js-bridge-demo/scenes/basketball/basketball_demo.tscn";
   const webGlue = fs.readFileSync(path.join(root, webGluePath), "utf8");
   const webScene = fs.readFileSync(path.join(root, webScenePath), "utf8");
   const dispatcherBackend = /dispatcher_backend\s*:=\s*"web-wasm-cpp"/.test(webGlue);

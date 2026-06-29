@@ -84,39 +84,19 @@ assert.strictEqual(profile.directionalLight.lightAngularDistance, 0.8);
 assert.strictEqual(profile.directionalLight.directionalShadowMaxDistance, 65);
 assert.strictEqual(profile.directionalLight.compensationRule, "unity-soft-shadow-probe-v1");
 
-const managerSource = fs.readFileSync(
-  path.join(root, "godot-js-bridge-demo", "scripts", "basketball", "basketball_game_manager.gd"),
-  "utf8",
-);
-assert.match(
-  managerSource,
-  /UNITY_RENDER_PROFILE_PATH := "res:\/\/assets\/basketball\/render_profiles\/unity_basketball_render_profile\.json"/,
-  "Basketball manager must load the generated Unity-to-Godot render profile.",
-);
-assert.match(
-  managerSource,
-  /_profile_color\("court\.material\.godotAlbedoColor"/,
-  "Basketball manager must read the court material compensation from the render profile.",
-);
-assert.match(
-  managerSource,
-  /_profile_int\("court\.material\.diffuseMode"/,
-  "Basketball manager must read the court diffuse shader compatibility mode from the render profile.",
-);
-assert.match(
-  managerSource,
-  /_profile_float\("court\.material\.metallicSpecular"/,
-  "Basketball manager must read the court specular compatibility from the render profile.",
-);
-assert.match(
-  managerSource,
-  /_profile_float\("directionalLight\.directionalShadowMaxDistance"/,
-  "Basketball manager must read directional shadow calibration from the render profile.",
-);
-assert.match(
-  managerSource,
-  /_profile_color\("importedMaterials\.untexturedGodotAlbedoScale"/,
-  "Basketball manager must read untextured imported material compensation from the render profile.",
+const managerPath = path.join(root, "godot-js-bridge-demo", "scripts", "basketball", "basketball_game_manager.gd");
+assert.equal(fs.existsSync(managerPath), false, "Unity render profile calibration must not depend on a basketball GDScript manager.");
+
+const scene = fs.readFileSync(path.join(root, "godot-js-bridge-demo", "scenes", "basketball", "basketball_demo.tscn"), "utf8");
+assert.match(scene, /albedo_color = Color\(1\.045, 1\.205, 1\.43, 1\)/);
+assert.match(scene, /diffuse_mode = 1/);
+assert.match(scene, /metallic_specular = 0\.7/);
+assert.match(scene, /directional_shadow_max_distance = 65\.0/);
+assert.match(scene, /ambient_light_color = Color\(0\.118221, 0\.190077, 0\.340963, 1\)/);
+assert.equal(
+  fs.existsSync(path.join(root, "godot-js-bridge-demo", "scenes", "basketball", "basketball_demo_web.tscn")),
+  false,
+  "Unity render profile calibration must use the single commercial basketball scene.",
 );
 
 console.log("Unity-to-Godot render profile regression passed.");

@@ -6,9 +6,10 @@
 #include <godot_cpp/classes/node.hpp>
 #include <godot_cpp/classes/node3d.hpp>
 #include <godot_cpp/classes/object.hpp>
+#include <godot_cpp/classes/packed_scene.hpp>
+#include <godot_cpp/classes/resource.hpp>
+#include <godot_cpp/classes/resource_loader.hpp>
 #include <godot_cpp/classes/rigid_body3d.hpp>
-#include <godot_cpp/core/class_db.hpp>
-#include <godot_cpp/core/method_bind.hpp>
 #include <godot_cpp/variant/node_path.hpp>
 #include <godot_cpp/variant/string.hpp>
 #include <godot_cpp/variant/string_name.hpp>
@@ -91,12 +92,7 @@ JsBradgeTypedCallResult jsb_typed_call_Object_get_instance_id(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  MethodBind *method = ClassDB::get_method("Object", "get_instance_id");
-  if (method == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_METHOD_NOT_BOUND);
-  }
-  int64_t ret{};
-  method->ptrcall(target, nullptr, &ret);
+  const int64_t ret = static_cast<int64_t>(target->get_instance_id());
   JsBradgeTypedReturnValue typed_return;
   typed_return.kind = JsBradgeTypedReturnKind::INT;
   typed_return.typed = JsBradgeTypedValueCodec::encode_int(ret);
@@ -126,19 +122,135 @@ JsBradgeTypedCallResult jsb_typed_call_Node_get_node(
   if (!decode_node_path(args[0], path)) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  MethodBind *method = ClassDB::get_method("Node", "get_node");
-  if (method == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_METHOD_NOT_BOUND);
-  }
-  Node *ret{};
-  const void *ptr_args[1] = { &path };
-  method->ptrcall(target, ptr_args, &ret);
+  Node *ret = target->get_node_or_null(path);
   JsBradgeTypedReturnValue typed_return;
   typed_return.kind = JsBradgeTypedReturnKind::OBJECT_HANDLE;
   typed_return.typed = JsBradgeTypedValueCodec::encode_object(JSB_CLASS_NODE, ret == nullptr ? 0 : store.bind_object(ret, JSB_CLASS_NODE, false));
   JsBradgeTypedCallResult result;
   result.value = typed_return;
   return result;
+}
+
+JsBradgeTypedCallResult jsb_typed_call_Node_add_child(
+    JsBradgeTypedHandleStore &store,
+    uint64_t object_handle,
+    const JsBradgeTypedValue *args,
+    int arg_count) {
+  // Typed ABI method id: 3003
+  if (arg_count != 1 || args == nullptr) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  JsBradgeTypedObjectHandle *handle = store.resolve(object_handle, 0);
+  if (handle == nullptr) {
+    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);
+  }
+  Node *target = Object::cast_to<Node>(handle->native_ptr);
+  if (target == nullptr) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  Node *node;
+  if (!decode_object_pointer<Node>(store, args[0], node)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  target->add_child(node);
+  return JsBradgeTypedCallResult();
+}
+
+JsBradgeTypedCallResult jsb_typed_call_Node_remove_child(
+    JsBradgeTypedHandleStore &store,
+    uint64_t object_handle,
+    const JsBradgeTypedValue *args,
+    int arg_count) {
+  // Typed ABI method id: 3004
+  if (arg_count != 1 || args == nullptr) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  JsBradgeTypedObjectHandle *handle = store.resolve(object_handle, 0);
+  if (handle == nullptr) {
+    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);
+  }
+  Node *target = Object::cast_to<Node>(handle->native_ptr);
+  if (target == nullptr) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  Node *node;
+  if (!decode_object_pointer<Node>(store, args[0], node)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  target->remove_child(node);
+  return JsBradgeTypedCallResult();
+}
+
+JsBradgeTypedCallResult jsb_typed_call_Node_queue_free(
+    JsBradgeTypedHandleStore &store,
+    uint64_t object_handle,
+    const JsBradgeTypedValue *args,
+    int arg_count) {
+  // Typed ABI method id: 3005
+  if (arg_count != 0) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  JsBradgeTypedObjectHandle *handle = store.resolve(object_handle, 0);
+  if (handle == nullptr) {
+    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);
+  }
+  Node *target = Object::cast_to<Node>(handle->native_ptr);
+  if (target == nullptr) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  target->queue_free();
+  return JsBradgeTypedCallResult();
+}
+
+JsBradgeTypedCallResult jsb_typed_get_Node_name(
+    JsBradgeTypedHandleStore &store,
+    uint64_t object_handle,
+    const JsBradgeTypedValue *args,
+    int arg_count) {
+  // Typed ABI property id: 4005
+  if (arg_count != 0) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  JsBradgeTypedObjectHandle *handle = store.resolve(object_handle, 0);
+  if (handle == nullptr) {
+    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);
+  }
+  Node *target = Object::cast_to<Node>(handle->native_ptr);
+  if (target == nullptr) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  String ret = String(target->get_name());
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::STRING;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_string(ret);
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
+}
+
+JsBradgeTypedCallResult jsb_typed_set_Node_name(
+    JsBradgeTypedHandleStore &store,
+    uint64_t object_handle,
+    const JsBradgeTypedValue *args,
+    int arg_count) {
+  // Typed ABI property id: 4005
+  if (arg_count != 1 || args == nullptr) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  JsBradgeTypedObjectHandle *handle = store.resolve(object_handle, 0);
+  if (handle == nullptr) {
+    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);
+  }
+  Node *target = Object::cast_to<Node>(handle->native_ptr);
+  if (target == nullptr) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  String value;
+  if (!decode_string(args[0], value)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  target->set_name(StringName(value));
+  return JsBradgeTypedCallResult();
 }
 
 JsBradgeTypedCallResult jsb_typed_get_Node3D_position(
@@ -158,12 +270,7 @@ JsBradgeTypedCallResult jsb_typed_get_Node3D_position(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  MethodBind *getter = ClassDB::get_method("Node3D", "get_position");
-  if (getter == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_METHOD_NOT_BOUND);
-  }
-  Vector3 ret{};
-  getter->ptrcall(target, nullptr, &ret);
+  Vector3 ret = target->get_position();
   JsBradgeTypedReturnValue typed_return;
   typed_return.kind = JsBradgeTypedReturnKind::VECTOR3;
   typed_return.typed = JsBradgeTypedValueCodec::encode_vector3(ret);
@@ -193,12 +300,7 @@ JsBradgeTypedCallResult jsb_typed_set_Node3D_position(
   if (!decode_vector3(args[0], value)) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  MethodBind *setter = ClassDB::get_method("Node3D", "set_position");
-  if (setter == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_METHOD_NOT_BOUND);
-  }
-  const void *ptr_args[1] = { &value };
-  setter->ptrcall(target, ptr_args, nullptr);
+  target->set_position(value);
   return JsBradgeTypedCallResult();
 }
 
@@ -223,13 +325,306 @@ JsBradgeTypedCallResult jsb_typed_call_RigidBody3D_apply_central_impulse(
   if (!decode_vector3(args[0], impulse)) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  MethodBind *method = ClassDB::get_method("RigidBody3D", "apply_central_impulse");
-  if (method == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_METHOD_NOT_BOUND);
-  }
-  const void *ptr_args[1] = { &impulse };
-  method->ptrcall(target, ptr_args, nullptr);
+  target->apply_central_impulse(impulse);
   return JsBradgeTypedCallResult();
+}
+
+JsBradgeTypedCallResult jsb_typed_get_RigidBody3D_mass(
+    JsBradgeTypedHandleStore &store,
+    uint64_t object_handle,
+    const JsBradgeTypedValue *args,
+    int arg_count) {
+  // Typed ABI property id: 4002
+  if (arg_count != 0) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  JsBradgeTypedObjectHandle *handle = store.resolve(object_handle, 0);
+  if (handle == nullptr) {
+    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);
+  }
+  RigidBody3D *target = Object::cast_to<RigidBody3D>(handle->native_ptr);
+  if (target == nullptr) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  const double ret = static_cast<double>(target->get_mass());
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::FLOAT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_float(ret);
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
+}
+
+JsBradgeTypedCallResult jsb_typed_set_RigidBody3D_mass(
+    JsBradgeTypedHandleStore &store,
+    uint64_t object_handle,
+    const JsBradgeTypedValue *args,
+    int arg_count) {
+  // Typed ABI property id: 4002
+  if (arg_count != 1 || args == nullptr) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  JsBradgeTypedObjectHandle *handle = store.resolve(object_handle, 0);
+  if (handle == nullptr) {
+    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);
+  }
+  RigidBody3D *target = Object::cast_to<RigidBody3D>(handle->native_ptr);
+  if (target == nullptr) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  double value;
+  if (!decode_float(args[0], value)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  target->set_mass(static_cast<float>(value));
+  return JsBradgeTypedCallResult();
+}
+
+JsBradgeTypedCallResult jsb_typed_get_RigidBody3D_freeze(
+    JsBradgeTypedHandleStore &store,
+    uint64_t object_handle,
+    const JsBradgeTypedValue *args,
+    int arg_count) {
+  // Typed ABI property id: 4003
+  if (arg_count != 0) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  JsBradgeTypedObjectHandle *handle = store.resolve(object_handle, 0);
+  if (handle == nullptr) {
+    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);
+  }
+  RigidBody3D *target = Object::cast_to<RigidBody3D>(handle->native_ptr);
+  if (target == nullptr) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  const bool ret = target->is_freeze_enabled();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::BOOL;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_bool(ret);
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
+}
+
+JsBradgeTypedCallResult jsb_typed_set_RigidBody3D_freeze(
+    JsBradgeTypedHandleStore &store,
+    uint64_t object_handle,
+    const JsBradgeTypedValue *args,
+    int arg_count) {
+  // Typed ABI property id: 4003
+  if (arg_count != 1 || args == nullptr) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  JsBradgeTypedObjectHandle *handle = store.resolve(object_handle, 0);
+  if (handle == nullptr) {
+    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);
+  }
+  RigidBody3D *target = Object::cast_to<RigidBody3D>(handle->native_ptr);
+  if (target == nullptr) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  bool value;
+  if (!decode_bool(args[0], value)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  target->set_freeze_enabled(value);
+  return JsBradgeTypedCallResult();
+}
+
+JsBradgeTypedCallResult jsb_typed_get_RigidBody3D_linear_velocity(
+    JsBradgeTypedHandleStore &store,
+    uint64_t object_handle,
+    const JsBradgeTypedValue *args,
+    int arg_count) {
+  // Typed ABI property id: 4004
+  if (arg_count != 0) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  JsBradgeTypedObjectHandle *handle = store.resolve(object_handle, 0);
+  if (handle == nullptr) {
+    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);
+  }
+  RigidBody3D *target = Object::cast_to<RigidBody3D>(handle->native_ptr);
+  if (target == nullptr) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  Vector3 ret = target->get_linear_velocity();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::VECTOR3;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_vector3(ret);
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
+}
+
+JsBradgeTypedCallResult jsb_typed_set_RigidBody3D_linear_velocity(
+    JsBradgeTypedHandleStore &store,
+    uint64_t object_handle,
+    const JsBradgeTypedValue *args,
+    int arg_count) {
+  // Typed ABI property id: 4004
+  if (arg_count != 1 || args == nullptr) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  JsBradgeTypedObjectHandle *handle = store.resolve(object_handle, 0);
+  if (handle == nullptr) {
+    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);
+  }
+  RigidBody3D *target = Object::cast_to<RigidBody3D>(handle->native_ptr);
+  if (target == nullptr) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  Vector3 value;
+  if (!decode_vector3(args[0], value)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  target->set_linear_velocity(value);
+  return JsBradgeTypedCallResult();
+}
+
+JsBradgeTypedCallResult jsb_typed_get_Resource_resource_path(
+    JsBradgeTypedHandleStore &store,
+    uint64_t object_handle,
+    const JsBradgeTypedValue *args,
+    int arg_count) {
+  // Typed ABI property id: 4006
+  if (arg_count != 0) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  JsBradgeTypedObjectHandle *handle = store.resolve(object_handle, 0);
+  if (handle == nullptr) {
+    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);
+  }
+  Resource *target = Object::cast_to<Resource>(handle->native_ptr);
+  if (target == nullptr) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  String ret = target->get_path();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::STRING;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_string(ret);
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
+}
+
+JsBradgeTypedCallResult jsb_typed_set_Resource_resource_path(
+    JsBradgeTypedHandleStore &store,
+    uint64_t object_handle,
+    const JsBradgeTypedValue *args,
+    int arg_count) {
+  // Typed ABI property id: 4006
+  if (arg_count != 1 || args == nullptr) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  JsBradgeTypedObjectHandle *handle = store.resolve(object_handle, 0);
+  if (handle == nullptr) {
+    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);
+  }
+  Resource *target = Object::cast_to<Resource>(handle->native_ptr);
+  if (target == nullptr) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  String value;
+  if (!decode_string(args[0], value)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  target->set_path(value);
+  return JsBradgeTypedCallResult();
+}
+
+JsBradgeTypedCallResult jsb_typed_call_PackedScene_instantiate(
+    JsBradgeTypedHandleStore &store,
+    uint64_t object_handle,
+    const JsBradgeTypedValue *args,
+    int arg_count) {
+  // Typed ABI method id: 3006
+  if (arg_count != 0) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  JsBradgeTypedObjectHandle *handle = store.resolve(object_handle, 0);
+  if (handle == nullptr) {
+    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);
+  }
+  PackedScene *target = Object::cast_to<PackedScene>(handle->native_ptr);
+  if (target == nullptr) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  Node *ret = target->instantiate();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::OBJECT_HANDLE;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_object(JSB_CLASS_NODE, ret == nullptr ? 0 : store.bind_object(ret, JSB_CLASS_NODE, false));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
+}
+
+JsBradgeTypedCallResult jsb_typed_call_ResourceLoader_load(
+    JsBradgeTypedHandleStore &store,
+    uint64_t object_handle,
+    const JsBradgeTypedValue *args,
+    int arg_count) {
+  // Typed ABI method id: 3007
+  if (arg_count != 2 || args == nullptr) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  JsBradgeTypedObjectHandle *handle = store.resolve(object_handle, 0);
+  if (handle == nullptr) {
+    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);
+  }
+  ResourceLoader *target = Object::cast_to<ResourceLoader>(handle->native_ptr);
+  if (target == nullptr) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  String path;
+  if (!decode_string(args[0], path)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  String typeHint;
+  if (!decode_string(args[1], typeHint)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  Ref<Resource> ret_ref = target->load(path, typeHint);
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::OBJECT_HANDLE;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_object(JSB_CLASS_RESOURCE, ret_ref.is_valid() ? store.bind_ref_counted_object(ret_ref, JSB_CLASS_RESOURCE) : 0);
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
+}
+
+JsBradgeTypedCallResult jsb_typed_call_ResourceLoader_exists(
+    JsBradgeTypedHandleStore &store,
+    uint64_t object_handle,
+    const JsBradgeTypedValue *args,
+    int arg_count) {
+  // Typed ABI method id: 3008
+  if (arg_count != 2 || args == nullptr) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  JsBradgeTypedObjectHandle *handle = store.resolve(object_handle, 0);
+  if (handle == nullptr) {
+    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);
+  }
+  ResourceLoader *target = Object::cast_to<ResourceLoader>(handle->native_ptr);
+  if (target == nullptr) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  String path;
+  if (!decode_string(args[0], path)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  String typeHint;
+  if (!decode_string(args[1], typeHint)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  const bool ret = target->exists(path, typeHint);
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::BOOL;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_bool(ret);
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_signal_connect(
@@ -261,6 +656,9 @@ JsBradgeTypedCallResult jsb_typed_signal_connect(
     case JSB_SIGNAL_NODE_TREE_EXITED:
       signal_name = StringName("tree_exited");
       break;
+    case JSB_SIGNAL_RIGIDBODY3D_BODY_ENTERED:
+      signal_name = StringName("body_entered");
+      break;
     default:
       return make_typed_error(JsBradgeTypedError::JSB_METHOD_NOT_BOUND);
   }
@@ -275,9 +673,27 @@ void register_generated_godot_typed_bindings(JsBradgeTypedBindingRegistry &regis
   registry.register_typed_method(JSB_CLASS_NODE, 3000, jsb_typed_call_Object_get_instance_id);
   registry.register_typed_method(JSB_CLASS_NODE3D, 3000, jsb_typed_call_Object_get_instance_id);
   registry.register_typed_method(JSB_CLASS_RIGIDBODY3D, 3000, jsb_typed_call_Object_get_instance_id);
+  registry.register_typed_method(JSB_CLASS_RESOURCE, 3000, jsb_typed_call_Object_get_instance_id);
+  registry.register_typed_method(JSB_CLASS_PACKEDSCENE, 3000, jsb_typed_call_Object_get_instance_id);
+  registry.register_typed_method(JSB_CLASS_RESOURCELOADER, 3000, jsb_typed_call_Object_get_instance_id);
   registry.register_typed_method(JSB_CLASS_NODE, 3002, jsb_typed_call_Node_get_node);
   registry.register_typed_method(JSB_CLASS_NODE3D, 3002, jsb_typed_call_Node_get_node);
   registry.register_typed_method(JSB_CLASS_RIGIDBODY3D, 3002, jsb_typed_call_Node_get_node);
+  registry.register_typed_method(JSB_CLASS_NODE, 3003, jsb_typed_call_Node_add_child);
+  registry.register_typed_method(JSB_CLASS_NODE3D, 3003, jsb_typed_call_Node_add_child);
+  registry.register_typed_method(JSB_CLASS_RIGIDBODY3D, 3003, jsb_typed_call_Node_add_child);
+  registry.register_typed_method(JSB_CLASS_NODE, 3004, jsb_typed_call_Node_remove_child);
+  registry.register_typed_method(JSB_CLASS_NODE3D, 3004, jsb_typed_call_Node_remove_child);
+  registry.register_typed_method(JSB_CLASS_RIGIDBODY3D, 3004, jsb_typed_call_Node_remove_child);
+  registry.register_typed_method(JSB_CLASS_NODE, 3005, jsb_typed_call_Node_queue_free);
+  registry.register_typed_method(JSB_CLASS_NODE3D, 3005, jsb_typed_call_Node_queue_free);
+  registry.register_typed_method(JSB_CLASS_RIGIDBODY3D, 3005, jsb_typed_call_Node_queue_free);
+  registry.register_typed_property_getter(JSB_CLASS_NODE, 4005, jsb_typed_get_Node_name);
+  registry.register_typed_property_setter(JSB_CLASS_NODE, 4005, jsb_typed_set_Node_name);
+  registry.register_typed_property_getter(JSB_CLASS_NODE3D, 4005, jsb_typed_get_Node_name);
+  registry.register_typed_property_setter(JSB_CLASS_NODE3D, 4005, jsb_typed_set_Node_name);
+  registry.register_typed_property_getter(JSB_CLASS_RIGIDBODY3D, 4005, jsb_typed_get_Node_name);
+  registry.register_typed_property_setter(JSB_CLASS_RIGIDBODY3D, 4005, jsb_typed_set_Node_name);
   registry.register_typed_signal(JSB_CLASS_NODE, 5000, jsb_typed_signal_connect);
   registry.register_typed_signal(JSB_CLASS_NODE3D, 5000, jsb_typed_signal_connect);
   registry.register_typed_signal(JSB_CLASS_RIGIDBODY3D, 5000, jsb_typed_signal_connect);
@@ -289,6 +705,20 @@ void register_generated_godot_typed_bindings(JsBradgeTypedBindingRegistry &regis
   registry.register_typed_property_getter(JSB_CLASS_RIGIDBODY3D, 4001, jsb_typed_get_Node3D_position);
   registry.register_typed_property_setter(JSB_CLASS_RIGIDBODY3D, 4001, jsb_typed_set_Node3D_position);
   registry.register_typed_method(JSB_CLASS_RIGIDBODY3D, 3001, jsb_typed_call_RigidBody3D_apply_central_impulse);
+  registry.register_typed_property_getter(JSB_CLASS_RIGIDBODY3D, 4002, jsb_typed_get_RigidBody3D_mass);
+  registry.register_typed_property_setter(JSB_CLASS_RIGIDBODY3D, 4002, jsb_typed_set_RigidBody3D_mass);
+  registry.register_typed_property_getter(JSB_CLASS_RIGIDBODY3D, 4003, jsb_typed_get_RigidBody3D_freeze);
+  registry.register_typed_property_setter(JSB_CLASS_RIGIDBODY3D, 4003, jsb_typed_set_RigidBody3D_freeze);
+  registry.register_typed_property_getter(JSB_CLASS_RIGIDBODY3D, 4004, jsb_typed_get_RigidBody3D_linear_velocity);
+  registry.register_typed_property_setter(JSB_CLASS_RIGIDBODY3D, 4004, jsb_typed_set_RigidBody3D_linear_velocity);
+  registry.register_typed_signal(JSB_CLASS_RIGIDBODY3D, 5002, jsb_typed_signal_connect);
+  registry.register_typed_property_getter(JSB_CLASS_RESOURCE, 4006, jsb_typed_get_Resource_resource_path);
+  registry.register_typed_property_setter(JSB_CLASS_RESOURCE, 4006, jsb_typed_set_Resource_resource_path);
+  registry.register_typed_property_getter(JSB_CLASS_PACKEDSCENE, 4006, jsb_typed_get_Resource_resource_path);
+  registry.register_typed_property_setter(JSB_CLASS_PACKEDSCENE, 4006, jsb_typed_set_Resource_resource_path);
+  registry.register_typed_method(JSB_CLASS_PACKEDSCENE, 3006, jsb_typed_call_PackedScene_instantiate);
+  registry.register_typed_method(JSB_CLASS_RESOURCELOADER, 3007, jsb_typed_call_ResourceLoader_load);
+  registry.register_typed_method(JSB_CLASS_RESOURCELOADER, 3008, jsb_typed_call_ResourceLoader_exists);
 }
 
 } // namespace godot

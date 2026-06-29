@@ -10,7 +10,10 @@
       "name": "Node",
       "inherits": "Object",
       "methods": [
-        { "name": "get_node", "return_value": { "type": "Node" }, "arguments": [{ "name": "path", "type": "NodePath" }] }
+        { "name": "get_node", "return_value": { "type": "Node" }, "arguments": [{ "name": "path", "type": "NodePath" }] },
+        { "name": "add_child", "return_value": { "type": "void" }, "arguments": [{ "name": "node", "type": "Node" }] },
+        { "name": "remove_child", "return_value": { "type": "void" }, "arguments": [{ "name": "node", "type": "Node" }] },
+        { "name": "queue_free", "return_value": { "type": "void" }, "arguments": [] }
       ],
       "properties": [
         { "name": "name", "type": "String" }
@@ -32,10 +35,41 @@
       "inherits": "Node3D",
       "methods": [
         { "name": "apply_central_impulse", "return_value": { "type": "void" }, "arguments": [{ "name": "impulse", "type": "Vector3" }] }
+      ],
+      "properties": [
+        { "name": "mass", "type": "float" },
+        { "name": "freeze", "type": "bool" },
+        { "name": "linear_velocity", "type": "Vector3" }
+      ],
+      "signals": [
+        { "name": "body_entered", "arguments": [{ "name": "body", "type": "Node" }] }
+      ]
+    },
+    {
+      "name": "Resource",
+      "inherits": "Object",
+      "properties": [
+        { "name": "resource_path", "type": "String" }
+      ]
+    },
+    {
+      "name": "PackedScene",
+      "inherits": "Resource",
+      "methods": [
+        { "name": "instantiate", "return_value": { "type": "Node" }, "arguments": [] }
+      ]
+    },
+    {
+      "name": "ResourceLoader",
+      "inherits": "Object",
+      "methods": [
+        { "name": "load", "return_value": { "type": "Resource" }, "arguments": [{ "name": "path", "type": "String" }, { "name": "type_hint", "type": "String" }] },
+        { "name": "exists", "return_value": { "type": "bool" }, "arguments": [{ "name": "path", "type": "String" }, { "name": "type_hint", "type": "String" }] }
       ]
     }
   ],
   "singletons": [
-    { "name": "Input", "type": "Input" }
+    { "name": "Input", "type": "Input" },
+    { "name": "ResourceLoader", "type": "ResourceLoader" }
   ]
 }

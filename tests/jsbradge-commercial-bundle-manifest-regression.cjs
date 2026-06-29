@@ -31,8 +31,10 @@ const sampleManifest = validateJsBradgeBundleManifest({
   projectPath: projectRoot,
   manifestPath: sampleManifestPath,
 });
+const sampleEntryPath = path.join(path.dirname(sampleManifestPath), sampleManifest.entry);
 assert.equal(sampleManifest.name, "commercial-ts-authoring");
 assert.equal(sampleManifest.entry, "entry.js");
+assert.ok(fs.existsSync(sampleEntryPath), "Commercial TS bundle entry must exist on disk.");
 assert.equal(sampleManifest.owner, "typescript");
 assert.equal(sampleManifest.scripts[0].className, "CommercialAuthoringDemo");
 assert.equal(sampleManifest.scripts[0].source, "res://scripts/ts/CommercialAuthoringDemo.ts");
@@ -74,6 +76,21 @@ assert.throws(
     },
   }),
   /jsbradge_bundle_entry_missing/,
+);
+
+assert.throws(
+  () => validateJsBradgeBundleManifest({
+    root,
+    manifestPath: sampleManifestPath,
+    manifest: {
+      name: "missing-entry-file",
+      entry: "missing-entry.js",
+      owner: "typescript",
+      scripts: [{ className: "CommercialAuthoringDemo", source: "res://scripts/ts/CommercialAuthoringDemo.ts" }],
+      platforms: ["wechat", "douyin"],
+    },
+  }),
+  /jsbradge_bundle_entry_not_found/,
 );
 
 assert.throws(
@@ -183,6 +200,7 @@ assert.throws(
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-bundle-manifest-"));
 const relativeScriptPath = path.join(tmp, "RelativeScript.ts");
 fs.writeFileSync(relativeScriptPath, "export class RelativeScript {}\n", "utf8");
+fs.writeFileSync(path.join(tmp, "entry.js"), "globalThis.RelativeScript = class RelativeScript {};\n", "utf8");
 const relativeManifestPath = path.join(tmp, "jsbradge.bundle.json");
 assert.equal(
   resolveManifestPath({

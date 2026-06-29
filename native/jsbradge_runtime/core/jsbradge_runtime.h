@@ -9,6 +9,7 @@
 
 #include <godot_cpp/classes/node.hpp>
 #include <godot_cpp/classes/input_event.hpp>
+#include <godot_cpp/classes/java_script_object.hpp>
 #include <godot_cpp/variant/array.hpp>
 #include <godot_cpp/variant/dictionary.hpp>
 #include <godot_cpp/variant/string.hpp>
@@ -34,6 +35,7 @@ public:
 
   void initialize_runtime(const Dictionary &options);
   Dictionary load_bundle_manifest(const Dictionary &manifest);
+  bool is_bundle_manifest_loaded(const String &manifest_path) const;
   Dictionary dispatch_behaviour_event(const Dictionary &event);
   Dictionary register_ts_instance(const Dictionary &payload);
   Dictionary call_ts_instance(const String &event_type, const Dictionary &payload);
@@ -75,7 +77,9 @@ public:
   void _on_api_signal_2(const Variant &arg0, const Variant &arg1, const String &callback_id, const String &signal_name);
   void _on_api_signal_3(const Variant &arg0, const Variant &arg1, const Variant &arg2, const String &callback_id, const String &signal_name);
   void _on_api_signal_4(const Variant &arg0, const Variant &arg1, const Variant &arg2, const Variant &arg3, const String &callback_id, const String &signal_name);
+  void _ready() override;
   void _input(const Ref<InputEvent> &event) override;
+  String _on_web_dispatch_json(const Array &args);
   Dictionary dispatch_api_call(const String &op, const Dictionary &params) override;
 
 protected:
@@ -111,6 +115,8 @@ private:
   Dictionary input_mouse_up_edges;
   Dictionary input_touches;
   int64_t input_touch_start_edges = 0;
+  Ref<JavaScriptObject> web_dispatch_callback;
+  bool web_papi_dispatcher_registered = false;
   NativeJsRuntimeBackend *active_runtime_backend = &quickjs;
   NativeJsRuntimeBackend *typed_bindings_backend = nullptr;
   bool typed_bindings_installed = false;
@@ -159,6 +165,8 @@ private:
   Dictionary select_runtime_backend() const;
   void install_typed_bindings_if_initialized();
   void dispose_typed_bindings_if_installed();
+  void ensure_web_papi_dispatcher();
+  void emit_web_ts_lifecycle_event(const String &event_type, const Dictionary &payload);
   Node *resolve_bridge_runtime() const;
   Dictionary make_debug_probe_state(const String &event_type, const Dictionary &payload) const;
   String make_debug_breakpoint_key(const Dictionary &breakpoint) const;
@@ -174,6 +182,8 @@ private:
   void publish_debug_snapshot(const Dictionary &snapshot) const;
   Dictionary make_debug_snapshot_from_pause(const String &event_type, const Dictionary &payload, const Dictionary &hit, const Dictionary &variables) const;
   Dictionary make_debug_snapshot_from_diagnostic(const Dictionary &diagnostic) const;
+  String default_dispatcher_backend() const;
+  bool is_host_js_dispatcher() const;
 };
 
 } // namespace godot

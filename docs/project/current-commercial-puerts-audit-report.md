@@ -96,7 +96,7 @@ at loadDylibs
 - `godot.renderStrategy.mode = godot-webgl-direct`
 - `godot.dispatcher.backend = web-wasm-typed-abi`
 - `godot.dispatcher.gdscriptSemanticFallbackAllowed = false`
-- `godot.mainScene = res://scenes/basketball/basketball_demo_web.tscn`
+- `godot.mainScene = res://scenes/basketball/basketball_demo.tscn`
 
 商业判断：通过当前基线。正式打包器不再接受旧 default profile，不再携带旧可视验证默认资源，不再把非 direct 策略转换成商业策略；微信 runtime 已移除错误 TLS weak import no-op patch，并通过重新构建包自动验证；微信开发者工具复核已作为当前基线证据保留。Android V8 目标证据已闭合，当前范围最终阻断项为空。
 
@@ -110,7 +110,7 @@ at loadDylibs
 - `godot.renderStrategy.mode = godot-webgl-direct`
 - `godot.dispatcher.backend = web-wasm-typed-abi`
 - `godot.dispatcher.gdscriptSemanticFallbackAllowed = false`
-- `godot.mainScene = res://scenes/basketball/basketball_demo_web.tscn`
+- `godot.mainScene = res://scenes/basketball/basketball_demo.tscn`
 
 商业判断：通过。抖音使用同一套 TS 业务资源和共享 SDK 边界，不引入平台侧业务重写。
 

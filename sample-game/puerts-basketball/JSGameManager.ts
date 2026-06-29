@@ -4,12 +4,14 @@ import {
   GodotVariantInput,
   GodotObjectHandle,
   GodotObjectRef,
+  GodotVector3,
   createGodotBehaviourContext,
   vector3,
   wrapGodotObject,
 } from "./Base/godot";
 
 const godotMouseButtonLeft = 1;
+const basketballBallScenePath = "res://scenes/basketball/basketball_ball.tscn";
 
 class JSGameManager extends GodotBehaviour<GodotObjectRef> {
   public static instance: JSGameManager;
@@ -17,7 +19,12 @@ class JSGameManager extends GodotBehaviour<GodotObjectRef> {
   protected pressed = 0;
   protected useTouch = false;
   protected currentBall: GodotObjectRef | null = null;
+  protected currentScoringBall: GodotObjectRef | null = null;
+  protected spawningBall: Promise<void> | null = null;
   protected shotSequence = 0;
+  protected spawnedBallSequence = 0;
+  protected score = 0;
+  protected prescoreBallHandles = new Set<string>();
 
   constructor(mb: GodotObjectRef, context?: GodotBasketballContext) {
     super(mb, createGodotBehaviourContext(mb.bridge, context));
@@ -51,14 +58,19 @@ class JSGameManager extends GodotBehaviour<GodotObjectRef> {
       this.recordEvent("basketball-ts-shot-skipped", {
         reason: "no-ready-ball",
       });
+      if (!this.currentScoringBall) {
+        await this.spawnBall();
+      }
       return;
     }
     const shotBall = this.currentBall;
     const shotId = ++this.shotSequence;
     this.currentBall = null;
-    const velocity = await this._mb.call<ReturnType<typeof vector3>>("get_shot_velocity", [power]);
+    this.currentScoringBall = shotBall;
+    const velocity = await this.getShotVelocity(power);
     await shotBall.set("freeze", false);
-    await shotBall.set("linear_velocity", velocity);
+    await shotBall.set("linear_velocity", vector3(0, 0, 0));
+    await shotBall.call("apply_central_impulse", [velocity]);
     this.recordEvent("basketball-ts-shot", {
       power,
       velocity,
@@ -83,11 +95,79 @@ class JSGameManager extends GodotBehaviour<GodotObjectRef> {
   }
 
   async spawnBall(): Promise<void> {
-    const ball = await this._mb.call<GodotObjectHandle>("spawn_ball", []);
-    this.currentBall = wrapGodotObject(this.context.bridge, ball);
+    if (this.currentBall) {
+      return;
+    }
+    if (this.spawningBall) {
+      await this.spawningBall;
+      return;
+    }
+    this.spawningBall = this.createBall();
+    try {
+      await this.spawningBall;
+    } finally {
+      this.spawningBall = null;
+    }
+  }
+
+  protected async createBall(): Promise<void> {
+    const loadedScene = await this.context.CS.ResourceLoader.call<GodotObjectHandle>("load", [
+      basketballBallScenePath,
+      "PackedScene",
+    ]);
+    const packedScene = wrapGodotObject(this.context.bridge, loadedScene).asClass("PackedScene");
+    const ballNode = await packedScene.call<GodotObjectHandle>("instantiate", []);
+    const ball = wrapGodotObject(this.context.bridge, ballNode).asClass("RigidBody3D");
+    const ballHandle = `basketball_ball_${++this.spawnedBallSequence}`;
+    await ball.set("name", ballHandle);
+    await this._mb.call("add_child", [ball]);
+    const spawnPoint = await this._mb.call<GodotObjectHandle>("get_node", ["../BallSpawnPoint"]);
+    const spawnPosition = await wrapGodotObject(this.context.bridge, spawnPoint).asClass("Node3D").get<GodotVector3>("position");
+    await ball.set("position", spawnPosition);
+    this.currentBall = ball;
     await this.currentBall.set("freeze", true);
+    await this.currentBall.set("mass", 1.0);
     this.recordEvent("basketball-ts-ball-spawned", {
       ball: this.currentBall.toVariant(),
+    });
+  }
+
+  async getShotVelocity(power: number): Promise<GodotVector3> {
+    const clampedPower = Math.max(0, Math.min(1, power));
+    const horizontalSpeed = 1.0 + 2.0 * clampedPower;
+    const verticalSpeed = 3.0 + 6.0 * clampedPower;
+    const spawnPoint = await this._mb.call<GodotObjectHandle>("get_node", ["../BallSpawnPoint"]);
+    const scoredTrigger = await this._mb.call<GodotObjectHandle>("get_node", ["../ScoredTrigger"]);
+    const spawnPosition = await wrapGodotObject(this.context.bridge, spawnPoint).asClass("Node3D").get<GodotVector3>("position");
+    const targetPosition = await wrapGodotObject(this.context.bridge, scoredTrigger).asClass("Node3D").get<GodotVector3>("position");
+    const deltaX = targetPosition.x - spawnPosition.x;
+    const deltaZ = targetPosition.z - spawnPosition.z;
+    const horizontalLength = Math.sqrt(deltaX * deltaX + deltaZ * deltaZ);
+    const directionX = horizontalLength > 0.0001 ? deltaX / horizontalLength : 1.0;
+    const directionZ = horizontalLength > 0.0001 ? deltaZ / horizontalLength : 0.0;
+    return vector3(directionX * horizontalSpeed, verticalSpeed, directionZ * horizontalSpeed);
+  }
+
+  recordPrescore(ball: GodotObjectRef): void {
+    this.prescoreBallHandles.add(String(ball.handle));
+    this.recordEvent("basketball-ts-prescore-recorded", {
+      ball: ball.toVariant(),
+    });
+  }
+
+  recordScore(ball: GodotObjectRef): void {
+    const handle = String(ball.handle);
+    if (!this.prescoreBallHandles.has(handle)) {
+      return;
+    }
+    this.prescoreBallHandles.delete(handle);
+    this.score += 1;
+    if (this.currentScoringBall && String(this.currentScoringBall.handle) === handle) {
+      this.currentScoringBall = null;
+    }
+    this.recordEvent("basketball-ts-score-recorded", {
+      score: this.score,
+      ball: ball.toVariant(),
     });
   }
 

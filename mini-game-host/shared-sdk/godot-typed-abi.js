@@ -188,8 +188,8 @@ function createTypedAbiBridge(options = {}) {
     registerCommercialSceneObject(handle, descriptor) {
       return registerCommercialSceneObject(registry, handle, descriptor);
     },
-    dispatchTypedBasketballCommand(command) {
-      return dispatchTypedBasketballCommand(registry, command);
+    dispatchTypedSceneCommand(command) {
+      return dispatchTypedSceneCommand(registry, command);
     },
   };
   return bridge;
@@ -213,7 +213,7 @@ function registerCommercialSceneObject(registry, handle, descriptor) {
   return registry[handle];
 }
 
-function dispatchTypedBasketballCommand(registry, command) {
+function dispatchTypedSceneCommand(registry, command) {
   if (!command || typeof command !== "object") {
     return { ok: false, errorCode: "typed_command_invalid" };
   }
@@ -256,7 +256,7 @@ module.exports = {
   decodeTypedMethodResult,
   encodeTypedMethodCall,
   registerCommercialSceneObject,
-  dispatchTypedBasketballCommand,
+  dispatchTypedSceneCommand,
 };
 
 function align8(value) {

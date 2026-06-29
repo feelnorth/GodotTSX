@@ -63,7 +63,7 @@ func _run_smoke() -> void:
 	var release_result := _dispatch_update(runtime)
 	await get_tree().process_frame
 
-	if _has_ts_shot_log(runtime) or _manager_has_shot_state(manager):
+	if _has_ts_shot_log(runtime):
 		print(EXPECTED_SMOKE_LINE)
 		if _run_typed_binding_smoke(runtime):
 			print(EXPECTED_TYPED_BINDING_SMOKE_LINE)
@@ -120,26 +120,14 @@ func _has_ts_shot_log(runtime: Object) -> bool:
 	return false
 
 
-func _manager_has_shot_state(manager: Object) -> bool:
-	if manager == null or not manager.has_method("get_game_state"):
-		return false
-	var state: Dictionary = manager.get_game_state()
-	if not bool(state.get("hasBall", false)):
-		return false
-	var velocity = state.get("ballVelocity", Vector3.ZERO)
-	return velocity is Vector3 and (velocity as Vector3).length() > 0.01
-
-
 func _print_dispatch_diagnostics(runtime: Object, manager: Object, press_result: Dictionary, release_result: Dictionary) -> void:
 	var snapshot: Dictionary = runtime.get_runtime_snapshot() if runtime != null and runtime.has_method("get_runtime_snapshot") else {}
 	var recent_dispatch = snapshot.get("recentDispatchResults", [])
 	var recent_console = runtime.get_recent_console_entries() if runtime != null and runtime.has_method("get_recent_console_entries") else []
-	var state: Dictionary = manager.get_game_state() if manager != null and manager.has_method("get_game_state") else {}
 	print("[jsbradge-native-target-smoke-diagnostic] phase=press result=%s" % JSON.stringify(press_result))
 	print("[jsbradge-native-target-smoke-diagnostic] phase=release result=%s" % JSON.stringify(release_result))
 	print("[jsbradge-native-target-smoke-diagnostic] recentDispatchResults=%s" % JSON.stringify(recent_dispatch))
 	print("[jsbradge-native-target-smoke-diagnostic] recentConsoleEntries=%s" % JSON.stringify(recent_console))
-	print("[jsbradge-native-target-smoke-diagnostic] managerState=%s" % JSON.stringify(state))
 
 
 func _fail(code: String) -> void:

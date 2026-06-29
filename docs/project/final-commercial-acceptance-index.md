@@ -30,19 +30,6 @@
 npm run test:commercial
 npm run test:cross-platform-commercial-acceptance
 npm run test:godot-ts-commercial-dev-workflow
-npm run test:high-performance-commercial-next
-npm run test:gdscript-runtime-convergence
-```
-
-GDScript 运行时收敛门禁要求发布场景业务逻辑不写 GDScript。商业篮球场景的输入、蓄力、发球、重生、计分必须由 TypeScript behaviour 链路驱动，并通过 native/typed binding 操作真实 Godot 对象；GDScript 仅允许作为测试、工具、编辑器插件或非发布辅助脚本，高频商业路径不得依赖 GDScript PAPI 字符串分发。
-
-该聚合门禁包含以下子项：
-
-```powershell
-npm run test:commercial-gdscript-boundary
-npm run test:basketball-business-ts-owned
-npm run test:no-papi-hotpath-commercial-scenes
-npm run test:web-commercial-gdscript-free-runtime
 ```
 
 提交并推送后，通知最终验收前必须额外执行当前状态门禁。该命令会要求工作区干净，重新生成 `.generated-checks/commercial-final-acceptance` 下的最终报告、阻断诊断和证据交接包，并确认这些报告中的 `git.commit` 等于当前 `HEAD`：
@@ -101,8 +88,6 @@ npm run test:godot-android-embedded-export
 | `npm run test:web-minigame-native-runtime-isolation` | `docs/project/commercial-acceptance-boundary.json#/automaticGates` |
 | `npm run test:native-typed-binding-performance-report` | `docs/project/commercial-acceptance-boundary.json#/automaticGates` |
 | `npm run test:minigame-typed-abi-performance-report` | `docs/project/commercial-acceptance-boundary.json#/automaticGates` |
-| `npm run test:high-performance-commercial-next` | 下一阶段高性能 Runtime 聚合门禁 |
-| `npm run test:high-performance-benchmark-external-comparison` | GodotJS/Puerts 同机 benchmark 导入边界 |
 | `npm run test:commercial-no-papi-hotpath` | `docs/project/commercial-acceptance-boundary.json#/automaticGates` |
 | `npm run test:native-v8-target-evidence` | `docs/project/commercial-acceptance-boundary.json#/automaticGates` |
 | `npm run test:native-jsc-target-evidence` | `docs/project/commercial-acceptance-boundary.json#/automaticGates` |
@@ -148,7 +133,6 @@ npm run test:godot-android-embedded-export
 - `docs/project/final-puerts-godotjs-commercial-audit-report.md`
 - `docs/project/final-commercial-manual-acceptance-guide.md`
 - `docs/project/high-performance-runtime-commercial-acceptance.md`
-- `docs/project/high-performance-benchmark-runbook.md`
 - `.generated-checks/commercial-final-acceptance/commercial-final-acceptance-report.json`
 - `.generated-checks/commercial-final-acceptance/commercial-final-acceptance-report.md`
 - `.generated-checks/commercial-final-acceptance/final-evidence-handoff.json`
@@ -162,4 +146,3 @@ npm run test:godot-android-embedded-export
 - 不可以说：iOS/macOS 已经纳入本轮最终商业级验证范围。
 - 不可以说：JavaScriptCore 已经作为商业可选后端完成。
 - 不可以说：iOS/macOS 已经完成目标机验收。
-- 不可以说：没有同机 GodotJS/Puerts benchmark 输入时，JsBradge 性能已经超过 GodotJS 或 Puerts。

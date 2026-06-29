@@ -8,7 +8,6 @@ const path = require("node:path");
 const root = path.resolve(__dirname, "..");
 const commercialScenes = [
   "godot-js-bridge-demo/scenes/basketball/basketball_demo.tscn",
-  "godot-js-bridge-demo/scenes/basketball/basketball_demo_web.tscn",
 ];
 
 for (const scene of commercialScenes) {

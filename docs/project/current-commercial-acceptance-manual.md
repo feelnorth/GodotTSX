@@ -330,7 +330,7 @@ kind: 'minigame-host'
 embedded: false
 renderStrategy: 'godot-webgl-direct'
 scriptBusinessOwner: 'typescript'
-mainScene: 'res://scenes/basketball/basketball_demo_web.tscn'
+mainScene: 'res://scenes/basketball/basketball_demo.tscn'
 ```
 
 拒收条件：
@@ -436,7 +436,7 @@ kind: 'minigame-host'
 embedded: false
 renderStrategy: 'godot-webgl-direct'
 scriptBusinessOwner: 'typescript'
-mainScene: 'res://scenes/basketball/basketball_demo_web.tscn'
+mainScene: 'res://scenes/basketball/basketball_demo.tscn'
 ```
 
 拒收条件：

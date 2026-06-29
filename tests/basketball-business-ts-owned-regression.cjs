@@ -8,21 +8,50 @@ const path = require("node:path");
 const root = path.resolve(__dirname, "..");
 const jsGameManager = fs.readFileSync(path.join(root, "sample-game/puerts-basketball/JSGameManager.ts"), "utf8");
 const jsBallBehaviour = fs.readFileSync(path.join(root, "sample-game/puerts-basketball/JSBallBehaviour.ts"), "utf8");
-const gdManager = fs.readFileSync(path.join(root, "godot-js-bridge-demo/scripts/basketball/basketball_game_manager.gd"), "utf8");
+const godotFacade = fs.readFileSync(path.join(root, "sample-game/puerts-basketball/Base/godot.ts"), "utf8");
+const gdManagerPath = path.join(root, "godot-js-bridge-demo/scripts/basketball/basketball_game_manager.gd");
+const nativeScene = fs.readFileSync(path.join(root, "godot-js-bridge-demo/scenes/basketball/basketball_demo.tscn"), "utf8");
 
 for (const required of ["async Update", "async shootBall", "async spawnBall", "setTimeout", "power"]) {
   assert.ok(jsGameManager.includes(required), `JSGameManager.ts must own ${required}`);
 }
-for (const required of ["OnTriggerEnter", "record_prescore", "record_score"]) {
+for (const required of ["OnTriggerEnter", "recordPrescore", "recordScore"]) {
   assert.ok(jsBallBehaviour.includes(required), `JSBallBehaviour.ts must own ${required}`);
 }
+for (const required of ["ResourceLoader", "PackedScene", "instantiate", "add_child", "apply_central_impulse"]) {
+  assert.ok(
+    jsGameManager.includes(required) || godotFacade.includes(required),
+    `Basketball TS sample must use generic Godot typed API for ${required}`,
+  );
+}
 
-assert.doesNotMatch(gdManager, /func _input\(/, "commercial basketball manager must not own input");
-assert.doesNotMatch(gdManager, /func release_press\(/, "commercial basketball manager must not own release power");
-assert.doesNotMatch(gdManager, /func shoot_ball\(/, "commercial basketball manager must not own shooting");
-assert.doesNotMatch(gdManager, /_respawn_remaining_sec/, "commercial basketball manager must not own respawn timing");
-assert.doesNotMatch(gdManager, /func spawn_ball\(/, "GDScript must not own ball spawning in commercial runtime");
-assert.doesNotMatch(gdManager, /func get_shot_velocity\(/, "GDScript must not own shot velocity in commercial runtime");
-assert.doesNotMatch(gdManager, /func record_score\(/, "GDScript must not own score mutation in commercial runtime");
+for (const [label, source] of [
+  ["JSGameManager.ts", jsGameManager],
+  ["JSBallBehaviour.ts", jsBallBehaviour],
+  ["Base/godot.ts", godotFacade],
+]) {
+  assert.doesNotMatch(source, /spawn_ball|get_shot_velocity|record_prescore|record_score/, `${label} must not call basketball C++ helper methods`);
+  assert.doesNotMatch(source, /TYPED_METHOD_BASKETBALL/, `${label} must not define basketball typed method ids`);
+}
+
+assert.doesNotMatch(nativeScene, /JsBradgeBasketballRuntimeService/, "basketball_demo.tscn must not depend on a game-specific C++ runtime service");
+assert.match(
+  nativeScene,
+  /type="Node3D"[\s\S]*script = ExtResource\("1_ts_game"\)/,
+  "basketball_demo.tscn must mount the TS script on a regular Godot node",
+);
+assert.match(
+  nativeScene,
+  /type="Script" path="res:\/\/scripts\/ts\/BasketballGameManager\.ts"/,
+  "basketball_demo.tscn must expose a direct TS Script resource for all platforms",
+);
+assert.doesNotMatch(
+  nativeScene,
+  /metadata\/jsbradge_/,
+  "basketball_demo.tscn must not use metadata as a gameplay script substitute",
+);
+assert.equal(fs.existsSync(path.join(root, "godot-js-bridge-demo/scenes/basketball/basketball_demo_web.tscn")), false);
+
+assert.equal(fs.existsSync(gdManagerPath), false, "commercial basketball must not keep a dev-only GDScript manager file");
 
 console.log("Basketball business TS ownership regression passed.");

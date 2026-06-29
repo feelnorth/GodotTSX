@@ -113,6 +113,7 @@ async function main() {
     "puerts_minigame_js_resources/godot-script-slots/_external/sample-game/puerts-basketball/jsbradge.bundle.json",
     "puerts_minigame_js_resources/godot-script-slots/scripts/ts/CommercialAuthoringDemo.ts",
     "puerts_minigame_js_resources/godot-script-slots/_external/sample-game/commercial-ts-authoring/jsbradge.bundle.json",
+    "puerts_minigame_js_resources/godot-script-slots/_external/sample-game/commercial-ts-authoring/entry.js",
   ];
   if (!remoteMode) {
     requiredFiles.push("godot/index.wasm", "godot/index.wasm.br", "godot/index.side.wasm", "godot/index.side.wasm.br", "godot/index.pck.bin.txt");
@@ -573,9 +574,23 @@ async function main() {
   assert.match(gameJs, /minigame-host/);
   assert.match(gameJs, /typescript/);
   assert.match(gameJs, /godot-webgl-direct/);
+  assert.doesNotMatch(
+    gameJs,
+    /for \((?:const|let|var) [^)]* of /,
+    "WeChat game.js must not emit for...of because WeChat DevTools may inject @babel/runtime helpers that are not available in the commercial game package.",
+  );
   assert.match(gameJs, /__jsbradgeTypedAbiSmoke/);
   assert.match(gameJs, /function shouldRunTypedAbiSmoke\(\)/);
-  assert.match(gameJs, /__jsbradgeRuntimeLogEndpoint\s*\|\|\s*root\.__jsbradgeRuntimeLogSession/);
+  assert.doesNotMatch(
+    gameJs,
+    /__jsbradgeRuntimeLogEndpoint\s*\|\|\s*root\.__jsbradgeRuntimeLogSession/,
+    "WeChat persistent runtime log session must not enable typed ABI smoke because manual diagnostics must not mutate basketball gameplay state.",
+  );
+  assert.match(gameJs, /root\.__jsbradgeTypedAbiSmokeEnabled\s*=/);
+  assert.match(gameJs, /__jsbradgeRuntimeLogEndpoint\s*\|\|\s*root\.__jsbradgeTypedAbiSmokeEnabled/);
+  assert.match(gameJs, /root\.__jsbradgeInputTraceEnabled\s*=/);
+  assert.match(gameJs, /function shouldTraceTypedInput\(/);
+  assert.match(gameJs, /wechat-typed-input-call/);
   assert.match(gameJs, /typed-abi-smoke-skipped/);
   assert.match(gameJs, /normalizeGodotEvent/);
   assert.match(gameJs, /godot-event-ignored/);
@@ -604,6 +619,21 @@ async function main() {
   assert.match(gameJs, /assertTypedAbiSmokeDispatcherBackend/);
   assert.match(gameJs, /dispatcherBackend:\s*"web-wasm-typed-abi"/);
   assert.match(gameJs, /Typed ABI smoke dispatcher backend mismatch/);
+  const behaviourBridgeIndex = gameJs.indexOf("function createGodotJsBehaviourBridge()");
+  assert.notStrictEqual(behaviourBridgeIndex, -1, "WeChat package must include the TS BehaviourHost bridge.");
+  const behaviourContextIndex = gameJs.indexOf("function createGodotJsBehaviourContext", behaviourBridgeIndex);
+  assert.notStrictEqual(behaviourContextIndex, -1, "WeChat package must include the TS BehaviourHost context after the bridge.");
+  const behaviourBridgeSource = gameJs.slice(behaviourBridgeIndex, behaviourContextIndex);
+  assert.doesNotMatch(
+    behaviourBridgeSource,
+    /callTypedAbiSmoke/,
+    "WeChat TS BehaviourHost production calls must not use the typed ABI smoke helper; smoke backend assertions must stay limited to explicit smoke tests.",
+  );
+  assert.match(
+    behaviourBridgeSource,
+    /callGodotTypedAbiFromBehaviour[\s\S]*?callGodotTypedAbi\(/,
+    "WeChat TS BehaviourHost production calls must dispatch through the production typed ABI helper.",
+  );
   assert.match(gameJs, /classifyGodotRendererBlocker/);
   assert.match(gameJs, /godot-render-blocked/);
   assert.match(gameJs, /webgl_fragment_uniform_vectors_exceeded/);
@@ -765,6 +795,10 @@ async function main() {
   const entryJs = read("puerts_minigame_js_resources/entry.mjs.js");
   const resourcesManifest = readJson("puerts_minigame_js_resources/jsbradge.minigame-resources.json");
   const scriptSlotManifest = readJson("puerts_minigame_js_resources/godot-script-slots.json");
+  const staleWebScenePattern = /basketball_demo_web|basketball_ball_web/;
+  assert.doesNotMatch(JSON.stringify(scriptSlotManifest), staleWebScenePattern);
+  assert.doesNotMatch(gameJs, staleWebScenePattern);
+  assert.doesNotMatch(JSON.stringify(manifest), staleWebScenePattern);
   assert.strictEqual(resourcesManifest.commercial, true);
   assert.strictEqual(resourcesManifest.defaultResourceGenerated, false);
   assert.strictEqual(resourcesManifest.mode, "tsc");
@@ -781,6 +815,7 @@ async function main() {
   assert.ok(scriptSlotManifest.resources.some(resource => resource.resource === "../sample-game/puerts-basketball/jsbradge.bundle.json"));
   assert.ok(scriptSlotManifest.resources.some(resource => resource.resource === "scripts/ts/CommercialAuthoringDemo.ts"));
   assert.ok(scriptSlotManifest.resources.some(resource => resource.resource === "../sample-game/commercial-ts-authoring/jsbradge.bundle.json"));
+  assert.ok(scriptSlotManifest.resources.some(resource => resource.resource === "../sample-game/commercial-ts-authoring/entry.js"));
   assert.ok(
     scriptSlotManifest.packageResources.some(resource =>
       resource.resource === "scripts/ts/CommercialAuthoringDemo.ts" &&
@@ -792,7 +827,10 @@ async function main() {
   assert.match(commercialScript, /@jsbradge manifest res:\/\/\.\.\/sample-game\/commercial-ts-authoring\/jsbradge\.bundle\.json/);
   assert.match(commercialScript, /@jsbradge owner typescript/);
   const commercialBundle = readJson("puerts_minigame_js_resources/godot-script-slots/_external/sample-game/commercial-ts-authoring/jsbradge.bundle.json");
+  const commercialEntry = read("puerts_minigame_js_resources/godot-script-slots/_external/sample-game/commercial-ts-authoring/entry.js");
   assert.strictEqual(commercialBundle.owner, "typescript");
+  assert.match(commercialEntry, /CommercialAuthoringDemo/);
+  assert.match(commercialEntry, /event:\s*"input"/);
   assert.ok(
     commercialBundle.scripts.some(script =>
       script.className === "CommercialAuthoringDemo" &&
@@ -1023,7 +1061,7 @@ function expectedMiniGameProfile(manifest) {
     basketball: {
       name: "basketball",
       resourceSourceDir: "sample-game/puerts-basketball",
-      godotMainScene: "res://scenes/basketball/basketball_demo_web.tscn",
+      godotMainScene: "res://scenes/basketball/basketball_demo.tscn",
     },
   };
   const requested = (process.env.JSBRADGE_WECHAT_PROFILE || (manifest.profile && manifest.profile.name) || "basketball")

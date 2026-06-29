@@ -14,21 +14,17 @@ export function createDouyinTypedAbiBridge(options = {}) {
     typedAbiOffset: options.typedAbiOffset || 0,
     platform: "douyin",
   });
-  registerDouyinCommercialSceneObjects(bridge.registry);
   return bridge;
 }
 
-export function registerDouyinCommercialSceneObjects(registry) {
-  return sharedTypedAbi.registerCommercialSceneObject(registry, "basketball_manager", {
-    className: "JsBradgeBasketballRuntimeService",
-    nodePath: "/root/BasketballDemo/BasketballRuntimeService",
-    methods: {
-      spawn_ball: 5001,
-      get_shot_velocity: 5002,
-      record_prescore: 5003,
-      record_score: 5004,
-    },
-  });
+export function registerDouyinCommercialSceneObjects(registry, descriptors = {}) {
+  if (!registry || typeof registry !== "object") {
+    throw new Error("JSB_TYPED_ABI_REGISTRY_REQUIRED");
+  }
+  for (const [handle, descriptor] of Object.entries(descriptors || {})) {
+    sharedTypedAbi.registerCommercialSceneObject(registry, handle, descriptor);
+  }
+  return registry;
 }
 
 export default {

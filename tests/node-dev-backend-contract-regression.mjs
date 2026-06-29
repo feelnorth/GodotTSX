@@ -9,8 +9,8 @@ const apiCalls = [];
 const bridge = {
   async call(op, params) {
     apiCalls.push({ op, params });
-    if (op === "typed.object.call" && params.method === "spawn_ball") {
-      return { __godotType: "ObjectRef", handle: "ball_1", className: "RigidBody3D" };
+    if (op === "typed.object.call" && params.method === "create_child_node") {
+      return { __godotType: "ObjectRef", handle: "node_1", className: "Node3D" };
     }
     return null;
   },
@@ -35,7 +35,7 @@ function createGodotJsBehaviourHost(bridgeForHost, context) {
       if (event.type === "godot.behaviour.start") {
         await bridgeForHost.call("typed.object.call", {
           target: "manager",
-          method: "spawn_ball",
+          method: "create_child_node",
           args: [vector3(1, 2, 3)],
         });
         context.recordEvent?.("contract-started", { handle: event.payload.handle });

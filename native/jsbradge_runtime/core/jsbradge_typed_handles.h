@@ -2,10 +2,13 @@
 
 #include "jsbradge_typed_return.h"
 
+#include <godot_cpp/classes/ref_counted.hpp>
 #include <godot_cpp/classes/object.hpp>
 #include <godot_cpp/core/object_id.hpp>
+#include <godot_cpp/classes/ref.hpp>
 #include <godot_cpp/templates/hash_map.hpp>
 #include <godot_cpp/variant/string.hpp>
+#include <godot_cpp/variant/variant.hpp>
 
 #include <cstdint>
 
@@ -24,8 +27,7 @@ struct JsBradgeTypedObjectHandle {
   Object *native_ptr = nullptr;
   uint32_t class_id = 0;
   uint32_t generation = 0;
-  // Task 4 keeps ownership flags as metadata only. Actual release policy is
-  // wired by the later typed runtime owner, not by this handle store.
+  Variant retained_value;
   bool ref_counted = false;
   bool js_owned = false;
 };
@@ -39,16 +41,26 @@ struct JsBradgeTypedCallResult {
 class JsBradgeTypedHandleStore {
 public:
   JsBradgeTypedHandleStore() = default;
+  ~JsBradgeTypedHandleStore();
 
   uint64_t bind_object(Object *object, uint32_t class_id, bool js_owned);
+  template <typename T>
+  uint64_t bind_ref_counted_object(const Ref<T> &ref, uint32_t class_id, bool js_owned = false) {
+    return bind_ref_counted_object_ptr(ref.ptr(), class_id, js_owned);
+  }
   JsBradgeTypedObjectHandle *resolve(uint64_t handle_id, uint32_t expected_class_id);
   bool release(uint64_t handle_id);
+  void clear();
   static uint64_t encode_handle(uint64_t slot_id, uint32_t generation);
   static uint64_t handle_slot(uint64_t handle_id);
   static uint32_t handle_generation(uint64_t handle_id);
   static String error_message(JsBradgeTypedError error);
 
 private:
+  uint64_t bind_ref_counted_object_ptr(RefCounted *object, uint32_t class_id, bool js_owned);
+  void retain_ref_counted_object(Object *object, JsBradgeTypedObjectHandle &handle) const;
+  void release_ref_counted_object(const JsBradgeTypedObjectHandle &handle) const;
+
   HashMap<uint64_t, JsBradgeTypedObjectHandle> handles;
   uint64_t next_handle_slot = 1;
   uint32_t next_generation = 1;

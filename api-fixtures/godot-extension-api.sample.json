@@ -113,7 +113,9 @@
         { "name": "apply_central_impulse", "return_value": { "type": "void" }, "arguments": [{ "name": "impulse", "type": "Vector3" }] }
       ],
       "properties": [
-        { "name": "mass", "type": "float" }
+        { "name": "mass", "type": "float" },
+        { "name": "freeze", "type": "bool" },
+        { "name": "linear_velocity", "type": "Vector3" }
       ],
       "signals": [
         { "name": "body_entered", "arguments": [{ "name": "body", "type": "Node" }] }

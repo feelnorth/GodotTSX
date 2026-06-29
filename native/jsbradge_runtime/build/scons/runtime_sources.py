@@ -2,7 +2,6 @@ QUICKJS_DIR = "third_party/quickjs-ng"
 
 CORE_SOURCES = [
     "core/jsbradge_runtime.cpp",
-    "gameplay/jsbradge_basketball_runtime_service.cpp",
     "core/jsbradge_typed_call_frame.cpp",
     "core/jsbradge_typed_return.cpp",
     "core/jsbradge_typed_binding_registry.cpp",
@@ -51,7 +50,6 @@ def get_include_dirs():
         "include/jsbradge",
         "core",
         "godot",
-        "gameplay",
         "backends/quickjs",
         "backends/v8",
         "backends/javascriptcore",

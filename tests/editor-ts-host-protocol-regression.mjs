@@ -39,11 +39,11 @@ const failedApiResult = createEditorTsHostMessage("api_result", {
   ok: false,
   error: "call failed",
   errorCode: "bad_call",
-  details: { method: "spawn_ball" },
+  details: { method: "create_child_node" },
 });
 assert.deepEqual(validateEditorTsHostMessage(failedApiResult), []);
 assert.equal(failedApiResult.payload.errorCode, "bad_call");
-assert.deepEqual(failedApiResult.payload.details, { method: "spawn_ball" });
+assert.deepEqual(failedApiResult.payload.details, { method: "create_child_node" });
 assert.ok(
   validateEditorTsHostMessage(createEditorTsHostMessage("api_result", { requestId: "api_1", ok: false, error: "call failed" }))
     .includes("payload.errorCode is required when ok is false"),

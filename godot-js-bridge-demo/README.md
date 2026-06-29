@@ -8,7 +8,7 @@
 
 - `project.godot`：默认运行 `res://scenes/basketball/basketball_demo.tscn`，用于编辑器和原生平台篮球验收。
 - `scenes/basketball/basketball_demo.tscn`：编辑器/原生篮球商业验收场景，挂载 `JsScriptComponent` 与 `JSGameManager`。
-- `scenes/basketball/basketball_demo_web.tscn`：微信、抖音小游戏导出场景，保持 Godot WebGL direct 与同源 TS 业务链路。
+- `scenes/basketball/basketball_demo.tscn`：编辑器、Windows、Android、微信、抖音共用的篮球商业场景，直接在 Godot 节点上挂载 TS 脚本。
 - `scenes/native_script_slot/`：TypeScript 脚本挂载 Godot 节点的编辑器验收场景。
 - `scripts/bridge/`：Godot 侧桥接运行时、TS host 客户端和行为宿主。
 - `scripts/ts/`：可挂载到 Godot 节点的 TypeScript 脚本资源。

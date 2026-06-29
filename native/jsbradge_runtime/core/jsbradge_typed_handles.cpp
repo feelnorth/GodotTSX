@@ -1,9 +1,15 @@
 #include "jsbradge_typed_handles.h"
 
 #include <godot_cpp/classes/ref_counted.hpp>
+#include <godot_cpp/core/memory.hpp>
 #include <godot_cpp/core/object.hpp>
+#include <godot_cpp/templates/vector.hpp>
 
 namespace godot {
+
+JsBradgeTypedHandleStore::~JsBradgeTypedHandleStore() {
+  clear();
+}
 
 uint64_t JsBradgeTypedHandleStore::bind_object(Object *object, uint32_t class_id, bool js_owned) {
   if (object == nullptr) {
@@ -17,12 +23,17 @@ uint64_t JsBradgeTypedHandleStore::bind_object(Object *object, uint32_t class_id
   handle.generation = next_generation;
   handle.ref_counted = Object::cast_to<RefCounted>(object) != nullptr;
   handle.js_owned = js_owned;
+  retain_ref_counted_object(object, handle);
 
   const uint64_t handle_slot = next_handle_slot;
   next_handle_slot += 1;
   next_generation += 1;
   handles.insert(handle_slot, handle);
   return encode_handle(handle_slot, handle.generation);
+}
+
+uint64_t JsBradgeTypedHandleStore::bind_ref_counted_object_ptr(RefCounted *object, uint32_t class_id, bool js_owned) {
+  return bind_object(object, class_id, js_owned);
 }
 
 JsBradgeTypedObjectHandle *JsBradgeTypedHandleStore::resolve(uint64_t handle_id, uint32_t expected_class_id) {
@@ -62,9 +73,24 @@ bool JsBradgeTypedHandleStore::release(uint64_t handle_id) {
     return false;
   }
 
+  release_ref_counted_object(*handle);
   handle->generation += 1;
   handles.erase(slot);
   return true;
+}
+
+void JsBradgeTypedHandleStore::clear() {
+  Vector<uint64_t> handle_slots;
+  for (const KeyValue<uint64_t, JsBradgeTypedObjectHandle> &item : handles) {
+    handle_slots.push_back(item.key);
+  }
+  for (int64_t index = 0; index < static_cast<int64_t>(handle_slots.size()); index += 1) {
+    JsBradgeTypedObjectHandle *handle = handles.getptr(handle_slots[index]);
+    if (handle != nullptr) {
+      release_ref_counted_object(*handle);
+    }
+    handles.erase(handle_slots[index]);
+  }
 }
 
 uint64_t JsBradgeTypedHandleStore::encode_handle(uint64_t slot_id, uint32_t generation) {
@@ -93,6 +119,26 @@ String JsBradgeTypedHandleStore::error_message(JsBradgeTypedError error) {
       return "JSB_PROPERTY_NOT_BOUND";
     default:
       return "JSB_UNKNOWN_TYPED_ERROR";
+  }
+}
+
+void JsBradgeTypedHandleStore::retain_ref_counted_object(Object *object, JsBradgeTypedObjectHandle &handle) const {
+  RefCounted *ref_counted = Object::cast_to<RefCounted>(object);
+  if (ref_counted == nullptr) {
+    return;
+  }
+  ref_counted->reference();
+  handle.retained_value = object;
+}
+
+void JsBradgeTypedHandleStore::release_ref_counted_object(const JsBradgeTypedObjectHandle &handle) const {
+  if (!handle.ref_counted || !handle.object_id.is_valid()) {
+    return;
+  }
+  Object *object = ObjectDB::get_instance(static_cast<uint64_t>(handle.object_id));
+  RefCounted *ref_counted = Object::cast_to<RefCounted>(object);
+  if (ref_counted != nullptr && ref_counted->unreference()) {
+    memdelete(ref_counted);
   }
 }
 

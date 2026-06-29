@@ -38,11 +38,7 @@ const sandbox = {
     if (request === "./godot-typed-abi-adapter.js") {
       return {
         createDouyinTypedAbiBridge(options = {}) {
-          options.registry.basketball_manager = {
-            className: "JsBradgeBasketballRuntimeService",
-            nodePath: "/root/BasketballDemo/BasketballRuntimeService",
-          };
-          return { registry: options.registry };
+          return { registry: options.registry, platform: "douyin" };
         },
       };
     }
@@ -127,14 +123,11 @@ assert.equal(typeof fallbackSandbox.fetch, "function");
 
 vm.runInNewContext(fs.readFileSync(path.join(hostDir, "game.js"), "utf8"), sandbox);
 assert.equal(sandbox.__jsbradgeDouyinBooted, true);
-assert.equal(sandbox.__jsbradgeDouyinRuntimeRegistry.basketball_manager.className, "JsBradgeBasketballRuntimeService");
-assert.equal(
-  sandbox.__jsbradgeDouyinRuntimeRegistry.basketball_manager.nodePath,
-  "/root/BasketballDemo/BasketballRuntimeService",
-);
+assert.deepEqual(Object.keys(sandbox.__jsbradgeDouyinRuntimeRegistry), []);
+assert.equal("basketball_manager" in sandbox.__jsbradgeDouyinRuntimeRegistry, false);
 
 const source = fs.readFileSync(path.join(hostDir, "game.js"), "utf8");
-assert.doesNotMatch(source, /shoot_ball|record_prescore|drawBasketball|wechat-canvas-visual-ready|marker fallback|direct visual overlay/);
+assert.doesNotMatch(source, /JsBradgeBasketballRuntimeService|basketball_manager|shoot_ball|record_prescore|drawBasketball|wechat-canvas-visual-ready|marker fallback|direct visual overlay/);
 const adapterSource = fs.readFileSync(path.join(hostDir, "douyin-godot-adapter.js"), "utf8");
 assert.doesNotMatch(adapterSource, /minigame_input|__jsbradgeMiniGameInputDispatch/);
 assert.doesNotMatch(adapterSource, /dispatchGodotJsBehaviourTouchEvent|shootBall|spawnBall|basketball-ts-shot/);

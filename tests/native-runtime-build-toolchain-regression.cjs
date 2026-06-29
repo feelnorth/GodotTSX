@@ -72,8 +72,8 @@ assert.equal(report.godotCpp.exists, true);
 assert.equal(report.nativeRuntime.sconstruct, "native/jsbradge_runtime/SConstruct");
 assert.ok(report.nativeRuntime.sources.includes("native/jsbradge_runtime/core/jsbradge_runtime.cpp"));
 assert.ok(
-  report.nativeRuntime.sources.includes("native/jsbradge_runtime/gameplay/jsbradge_basketball_runtime_service.cpp"),
-  "native runtime artifact freshness must include gameplay service sources.",
+  !report.nativeRuntime.sources.some(source => /gameplay\/jsbradge_basketball_runtime_service\.(?:cpp|h)$/i.test(source)),
+  "native runtime artifact freshness must not include sample gameplay service sources.",
 );
 assert.ok(
   report.nativeRuntime.sources.includes("native/jsbradge_runtime/SConstruct"),
@@ -82,6 +82,14 @@ assert.ok(
 assert.ok(
   report.nativeRuntime.sources.includes("native/jsbradge_runtime/build/scons/runtime_sources.py"),
   "native runtime artifact freshness must include build helper changes.",
+);
+assert.ok(
+  report.nativeRuntime.sources.includes("native/jsbradge_runtime/generated/godot_typed_bindings.cpp"),
+  "native runtime artifact freshness must include generated typed binding sources compiled by SCons.",
+);
+assert.ok(
+  report.nativeRuntime.sources.includes("native/jsbradge_runtime/generated/godot_typed_bindings.h"),
+  "native runtime artifact freshness must include generated typed binding headers compiled by SCons.",
 );
 assert.ok(
   report.nativeRuntime.sources.includes("native/jsbradge_runtime/third_party/quickjs-ng/quickjs.c"),

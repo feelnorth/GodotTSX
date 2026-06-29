@@ -32,6 +32,11 @@ npm.cmd run test:high-performance-runtime-commercial
 npm.cmd run test:high-performance-runtime-commercial-docs
 npm.cmd run test:high-performance-commercial-next
 npm.cmd run test:high-performance-benchmark
+npm.cmd run test:commercial-gdscript-boundary
+npm.cmd run test:basketball-business-ts-owned
+npm.cmd run test:no-papi-hotpath-commercial-scenes
+npm.cmd run test:web-commercial-gdscript-free-runtime
+npm.cmd run test:gdscript-runtime-convergence
 ```
 
 通过标准：

@@ -1,7 +1,6 @@
 #include "register_types.h"
 
 #include "jsbradge_runtime.h"
-#include "jsbradge_basketball_runtime_service.h"
 #include "jsbradge_script.h"
 #include "jsbradge_script_language.h"
 #include "jsbradge_script_resource_loader.h"
@@ -44,14 +43,6 @@ void jsbradge_register_trace_level(const char *message, ModuleInitializationLeve
   }
   std::fprintf(stderr, "[jsbradge-register-trace] %s level=%d scene=%d\n", message, int(level), int(MODULE_INITIALIZATION_LEVEL_SCENE));
   std::fflush(stderr);
-}
-
-bool jsbradge_runtime_supports_editor_script_services() {
-#if defined(WEB_ENABLED)
-  return false;
-#else
-  return true;
-#endif
 }
 
 Dictionary get_script_language_debug_snapshot_bridge() {
@@ -102,19 +93,11 @@ void initialize_jsbradge_runtime_module(ModuleInitializationLevel level) {
 
   jsbradge_register_trace("initialize_module:register-classes-before");
   ClassDB::register_class<JsBradgeRuntime>();
-  ClassDB::register_class<JsBradgeBasketballRuntimeService>();
-  if (jsbradge_runtime_supports_editor_script_services()) {
-    ClassDB::register_class<JsBradgeScript>();
-    ClassDB::register_class<JsBradgeScriptLanguage>();
-    ClassDB::register_class<JsBradgeScriptResourceLoader>();
-    ClassDB::register_class<JsBradgeScriptResourceSaver>();
-  }
+  ClassDB::register_class<JsBradgeScript>();
+  ClassDB::register_class<JsBradgeScriptLanguage>();
+  ClassDB::register_class<JsBradgeScriptResourceLoader>();
+  ClassDB::register_class<JsBradgeScriptResourceSaver>();
   jsbradge_register_trace("initialize_module:register-classes-after");
-
-  if (!jsbradge_runtime_supports_editor_script_services()) {
-    jsbradge_register_trace("initialize_module:web-runtime-only");
-    return;
-  }
 
   jsbradge_register_trace("initialize_module:script-language-before");
   JsBradgeScriptLanguage::get_or_create_singleton();
@@ -135,11 +118,6 @@ void uninitialize_jsbradge_runtime_module(ModuleInitializationLevel level) {
   jsbradge_register_trace_level("uninitialize_module:enter", level);
   if (level != MODULE_INITIALIZATION_LEVEL_SCENE) {
     jsbradge_register_trace_level("uninitialize_module:skip-level", level);
-    return;
-  }
-
-  if (!jsbradge_runtime_supports_editor_script_services()) {
-    jsbradge_register_trace("uninitialize_module:web-runtime-only");
     return;
   }
 

@@ -59,7 +59,6 @@ const x86V8Artifact = path.join(
 const gdextension = path.join(project, "addons", "jsbradge_runtime", "jsbradge_runtime.gdextension");
 const projectConfig = path.join(project, "project.godot");
 const exportPresets = path.join(project, "export_presets.cfg");
-const sceneFile = path.join(project, "scenes", "basketball", "basketball_demo_web.tscn");
 const nativeSceneFile = path.join(project, "scenes", "basketball", "basketball_demo.tscn");
 const nativeSmokeScript = path.join(project, "scripts", "bridge", "native_target_smoke.gd");
 
@@ -67,7 +66,7 @@ fs.mkdirSync(path.dirname(quickjsArtifact), { recursive: true });
 fs.mkdirSync(path.dirname(v8Artifact), { recursive: true });
 fs.mkdirSync(path.dirname(x86QuickjsArtifact), { recursive: true });
 fs.mkdirSync(path.dirname(x86V8Artifact), { recursive: true });
-fs.mkdirSync(path.dirname(sceneFile), { recursive: true });
+fs.mkdirSync(path.dirname(nativeSceneFile), { recursive: true });
 fs.mkdirSync(path.dirname(nativeSmokeScript), { recursive: true });
 fs.writeFileSync(quickjsArtifact, "quickjs artifact must remain untouched\n");
 fs.writeFileSync(v8Artifact, "v8 android artifact\n");
@@ -86,7 +85,6 @@ fs.writeFileSync(exportPresets, [
   "architectures/x86_64=false",
   "",
 ].join("\n"));
-fs.writeFileSync(sceneFile, "[gd_scene format=3]\n");
 fs.writeFileSync(nativeSceneFile, [
   "[gd_scene load_steps=2 format=3]",
   "",
@@ -139,7 +137,8 @@ const manifestPath = path.join(outputDir, "addons", "jsbradge_runtime", "native-
 assert.equal(fs.readFileSync(quickjsArtifact, "utf8"), "quickjs artifact must remain untouched\n");
 assert.equal(fs.readFileSync(stagedArtifact, "utf8"), "v8 android artifact\n");
 assert.equal(fs.readFileSync(path.join(outputDir, "project.godot"), "utf8"), "[application]\nconfig/name=\"Fixture\"\n");
-assert.equal(fs.readFileSync(path.join(outputDir, "scenes", "basketball", "basketball_demo_web.tscn"), "utf8"), "[gd_scene format=3]\n");
+assert.equal(fs.existsSync(path.join(outputDir, "scenes", "basketball", "basketball_demo_web.tscn")), false);
+assert.match(fs.readFileSync(path.join(outputDir, "scenes", "basketball", "basketball_demo.tscn"), "utf8"), /\[node name="BasketballDemo" type="Node3D"\]/);
 assert.equal(fs.readFileSync(path.join(outputDir, "addons", "jsbradge_runtime", "jsbradge_runtime.gdextension"), "utf8"), fs.readFileSync(gdextension, "utf8"));
 
 const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));

@@ -17,6 +17,7 @@ const androidApkRuntimeEntryName = androidNativeRuntimeArch === "x86_64"
 const output = path.join(projectPath, "build", "android-embedded-js", "JsBradge.apk");
 const outputDir = path.dirname(output);
 const androidMainScene = "res://scenes/basketball/basketball_demo.tscn";
+const exportedBasketballMaterialValidationScript = "res://tests/headless_exported_basketball_material_validation.gd";
 const androidNativeLib = path.join(
   projectPath,
   "addons",
@@ -91,6 +92,11 @@ withGodotProjectLock(projectPath, () => {
       /GDExtension dynamic library not found|Failed to open[\s\S]*jsbradge_runtime\.dll|~jsbradge_runtime\.dll/,
       "Godot Android export emitted a native GDExtension load error.",
     );
+    assert.doesNotMatch(
+      combinedOutput,
+      /Missing \.uid file/,
+      "Godot Android export emitted missing resource UID warnings.",
+    );
 
     assert.equal(result.status, 0, result.stderr || result.stdout);
     assert.ok(fs.existsSync(output), `Expected ${output}`);
@@ -112,6 +118,7 @@ withGodotProjectLock(projectPath, () => {
       apkEntries.some(entry => entry.name === "assets/scenes/basketball/basketball_demo.tscn.remap"),
       "android_apk_must_include_native_basketball_acceptance_scene",
     );
+    runExportedBasketballMaterialValidation(godot);
     const startupDiagnostics = {
       platform: "android",
       runtimeBackend: expectedRuntimeBackend,
@@ -138,6 +145,39 @@ withGodotProjectLock(projectPath, () => {
     }
   }
 });
+
+function runExportedBasketballMaterialValidation(godot) {
+  const result = spawnSync(godot, [
+    "--headless",
+    "--path",
+    projectPath,
+    "--script",
+    exportedBasketballMaterialValidationScript,
+    "--quit-after",
+    "1000",
+  ], {
+    cwd: root,
+    encoding: "utf8",
+    timeout: 60000,
+    windowsHide: true,
+  });
+  if (result.stdout) {
+    process.stdout.write(result.stdout);
+  }
+  if (result.stderr) {
+    process.stderr.write(result.stderr);
+  }
+  if (result.error) {
+    throw result.error;
+  }
+  const combinedOutput = result.stdout + result.stderr;
+  assert.equal(result.status, 0, combinedOutput);
+  assert.match(
+    combinedOutput,
+    /Godot exported basketball material validation passed\./,
+    "Android export must preserve or restore the Unity court texture in the exported basketball scene.",
+  );
+}
 
 if (process.env.JSBRADGE_ANDROID_DEVICE_SMOKE === "1") {
   const adb = process.env.ADB_BIN || "adb";

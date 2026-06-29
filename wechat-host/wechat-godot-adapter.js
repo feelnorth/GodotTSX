@@ -7,6 +7,7 @@
   const wasmBufferUrls = typeof WeakMap === "function" ? new WeakMap() : null;
   const canvases = [];
   const recentHostActivity = [];
+  const activeWechatTouches = new Map();
   const systemInfo = readSystemInfo();
   let screenCanvas = null;
   let canvasSeed = 0;
@@ -1350,13 +1351,52 @@
 
   function createTouchEvent(type, payload) {
     const touches = normalizeWechatTouches(payload && payload.touches);
-    const changedTouches = normalizeWechatTouches(payload && (payload.changedTouches || payload.touches));
+    let changedTouches = normalizeWechatTouches(payload && payload.changedTouches);
+    if (changedTouches.length === 0 && payload && Array.isArray(payload.touches) && type !== "touchend" && type !== "touchcancel") {
+      changedTouches = normalizeWechatTouches(payload.touches);
+    }
+    if ((type === "touchend" || type === "touchcancel") && changedTouches.length === 0) {
+      changedTouches = inferReleasedWechatTouches(touches);
+    }
+    updateActiveWechatTouches(type, touches, changedTouches);
     return createHostEvent(type, {
       touches,
       changedTouches,
       targetTouches: touches,
       wxEvent: normalizeRuntimeLogArg(payload),
     });
+  }
+
+  function inferReleasedWechatTouches(currentTouches) {
+    if (activeWechatTouches.size === 0) {
+      return [];
+    }
+    const currentIds = new Set(currentTouches.map(touch => String(touch.identifier)));
+    const released = [];
+    for (const [identifier, touch] of activeWechatTouches.entries()) {
+      if (!currentIds.has(identifier)) {
+        released.push(Object.assign({}, touch));
+      }
+    }
+    return released;
+  }
+
+  function updateActiveWechatTouches(type, touches, changedTouches) {
+    if (type === "touchend" || type === "touchcancel") {
+      for (const touch of changedTouches) {
+        activeWechatTouches.delete(String(touch.identifier));
+      }
+      for (const touch of touches) {
+        activeWechatTouches.set(String(touch.identifier), Object.assign({}, touch));
+      }
+      return;
+    }
+    for (const touch of touches) {
+      activeWechatTouches.set(String(touch.identifier), Object.assign({}, touch));
+    }
+    for (const touch of changedTouches) {
+      activeWechatTouches.set(String(touch.identifier), Object.assign({}, touch));
+    }
   }
 
   function normalizeWechatTouches(touches) {

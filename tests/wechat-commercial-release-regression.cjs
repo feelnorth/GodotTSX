@@ -22,7 +22,7 @@ const hadManualPackage = fs.existsSync(packageDir);
 const commercialEnv = {
   ...createControlledProcessEnv(process.env),
   JSBRADGE_WECHAT_PROFILE: "basketball",
-  JSBRADGE_GODOT_MAIN_SCENE: "res://scenes/basketball/basketball_demo_web.tscn",
+  JSBRADGE_GODOT_MAIN_SCENE: "res://scenes/basketball/basketball_demo.tscn",
   WECHAT_MINIGAME_RELEASE_PROFILE: "commercial",
   WECHAT_MINIGAME_RENDER_STRATEGY: "godot-webgl-direct",
   WECHAT_MINIGAME_REMOTE_ASSET_BASE_URL: controlledRemoteAssetBaseUrl,

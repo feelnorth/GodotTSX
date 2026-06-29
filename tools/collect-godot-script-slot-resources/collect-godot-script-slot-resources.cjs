@@ -235,12 +235,22 @@ function walkFiles(dir) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const fullPath = path.join(dir, entry.name);
     if (entry.isDirectory()) {
+      if (shouldSkipSceneDiscoveryDirectory(entry.name)) {
+        continue;
+      }
       result.push(...walkFiles(fullPath));
     } else if (entry.isFile()) {
       result.push(fullPath);
     }
   }
   return result;
+}
+
+function shouldSkipSceneDiscoveryDirectory(name) {
+  return name === ".godot" ||
+    name === ".import" ||
+    name === ".generated-checks" ||
+    name === "build";
 }
 
 function sha256(filePath) {

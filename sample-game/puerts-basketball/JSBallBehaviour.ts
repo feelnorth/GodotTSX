@@ -10,7 +10,7 @@ class JSBallBehaviour extends GodotBehaviour<GodotObjectRef> {
       if (this.prescore) {
         return;
       }
-      await JSGameManager.instance._mb.call("record_prescore", [this._mb]);
+      JSGameManager.instance.recordPrescore(this._mb);
       this.recordEvent("basketball-ts-prescore", {
         ball: this._mb.toVariant(),
         trigger: trigger.toVariant(),
@@ -18,13 +18,12 @@ class JSBallBehaviour extends GodotBehaviour<GodotObjectRef> {
       this.prescore = true;
     }
     if (this.prescore && this.isScoredTrigger(trigger)) {
-      await JSGameManager.instance._mb.call("record_score", [this._mb]);
+      JSGameManager.instance.recordScore(this._mb);
       this.recordEvent("basketball-ts-score", {
         ball: this._mb.toVariant(),
         trigger: trigger.toVariant(),
       });
       this.prescore = false;
-      console.log("score");
     }
   }
 
@@ -40,7 +39,7 @@ class JSBallBehaviour extends GodotBehaviour<GodotObjectRef> {
     if (trigger.className !== "Area3D") {
       return false;
     }
-    const handle = trigger.handle;
+    const handle = String(trigger.handle);
     return handle === exactHandle || handle === nodeName || handle.endsWith(`/${nodeName}`) || handle.includes(`/${nodeName}/`);
   }
 

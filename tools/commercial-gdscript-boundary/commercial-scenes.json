@@ -1,8 +1,7 @@
 {
   "schemaVersion": 1,
   "releaseScenes": [
-    "godot-js-bridge-demo/scenes/basketball/basketball_demo.tscn",
-    "godot-js-bridge-demo/scenes/basketball/basketball_demo_web.tscn"
+    "godot-js-bridge-demo/scenes/basketball/basketball_demo.tscn"
   ],
   "allowedGdscriptPrefixes": [
     "res://addons/jsbradge_editor/",

@@ -48,8 +48,12 @@ assertNotContains(registryCpp, "const Variant **args", "typed binding registry i
 assertContains(generatedHeader, "register_generated_godot_typed_bindings", "generated typed binding header");
 assertContains(generatedCpp, "register_generated_godot_typed_bindings", "generated typed binding implementation");
 assertContains(generatedCpp, "jsb_typed_call_RigidBody3D_apply_central_impulse", "generated typed binding implementation");
-assertContains(generatedCpp, "MethodBind", "generated typed binding implementation");
-assertContains(generatedCpp, "ptrcall", "generated typed binding implementation");
+assertContains(generatedCpp, "target->apply_central_impulse", "generated typed binding implementation");
+assertContains(generatedCpp, "target->set_position", "generated typed binding implementation");
+assertContains(generatedCpp, "target->load", "generated typed binding implementation");
+assertNotContains(generatedCpp, "MethodBind", "generated typed binding implementation");
+assertNotContains(generatedCpp, "ClassDB::get_method", "generated typed binding implementation");
+assertNotContains(generatedCpp, "ptrcall", "generated typed binding implementation");
 assertNotContains(generatedCpp, "callv", "generated typed binding implementation");
 assertNotContains(generatedCpp, "papi.object", "generated typed binding implementation");
 

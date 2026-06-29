@@ -4,6 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { createCommercialMiniGameRuntime } from "../wechat-host/game.js";
+import { registerWechatCommercialSceneObjects } from "../wechat-host/godot-typed-abi-adapter.js";
 import { createWxMock } from "../wechat-host/wx-mock.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -44,8 +45,26 @@ const typedDispatcher = {
   },
 };
 const commercial = createCommercialMiniGameRuntime({ wx, bridge, typedDispatcher });
-assert.equal(commercial.runtimeRegistry.basketball_manager.className, "JsBradgeBasketballRuntimeService");
-assert.equal(commercial.runtime.runtimeRegistry.basketball_manager.nodePath, "/root/BasketballDemo/BasketballRuntimeService");
+assert.deepEqual(commercial.runtimeRegistry, {});
+assert.equal("basketball_manager" in commercial.runtime.runtimeRegistry, false);
+
+const explicitRegistry = {};
+registerWechatCommercialSceneObjects(explicitRegistry, {
+  scene_root: {
+    className: "Node3D",
+    nodePath: "/root/BasketballDemo",
+  },
+});
+assert.deepEqual(explicitRegistry, {
+  scene_root: {
+    handle: "scene_root",
+    className: "Node3D",
+    nodePath: "/root/BasketballDemo",
+    methods: {},
+    properties: {},
+  },
+});
+assert.throws(() => registerWechatCommercialSceneObjects(null), /JSB_TYPED_ABI_REGISTRY_REQUIRED/);
 
 assert.deepEqual(wx.handlerCounts, { show: 1, hide: 1, touchStart: 0, touchMove: 0, touchEnd: 0 });
 wx.triggerShow();

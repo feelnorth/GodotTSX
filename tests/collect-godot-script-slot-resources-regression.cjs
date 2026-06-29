@@ -55,8 +55,10 @@ assert.equal(
 );
 assert.ok(commercial.resources.includes("scripts/ts/CommercialAuthoringDemo.ts"));
 assert.ok(commercial.resources.includes("../sample-game/commercial-ts-authoring/jsbradge.bundle.json"));
+assert.ok(commercial.resources.includes("../sample-game/commercial-ts-authoring/entry.js"));
 assert.ok(commercial.packageResources.some(resource => resource.businessOwner === "typescript"));
 assert.ok(commercial.packageResources.some(resource => resource.packagePath === "godot-script-slots/scripts/ts/CommercialAuthoringDemo.ts"));
+assert.ok(commercial.packageResources.some(resource => resource.packagePath === "godot-script-slots/_external/sample-game/commercial-ts-authoring/entry.js"));
 
 const editorCommercial = collectGodotScriptSlotResources({
   projectPath: path.join(root, "godot-js-bridge-demo"),
@@ -119,6 +121,69 @@ try {
   assert.ok(manifest.resources.some(resource => resource.resource === "../sample-game/editor-commercial-flow/entry.js.map"));
 } finally {
   fs.rmSync(editorOutputDir, { recursive: true, force: true });
+}
+
+const staleExportCacheProject = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-stale-export-cache-"));
+try {
+  fs.mkdirSync(path.join(staleExportCacheProject, "scenes", "basketball"), { recursive: true });
+  fs.mkdirSync(path.join(staleExportCacheProject, "scripts", "ts"), { recursive: true });
+  fs.mkdirSync(path.join(staleExportCacheProject, ".godot", "exported", "123456789"), { recursive: true });
+
+  fs.writeFileSync(
+    path.join(staleExportCacheProject, "scenes", "basketball", "basketball_demo.tscn"),
+    [
+      '[gd_scene format=3 uid="uid://basketball-main"]',
+      "",
+      '[ext_resource type="Script" path="res://scripts/ts/BasketballGame.ts" id="1_game"]',
+      "",
+      '[node name="BasketballDemo" type="Node3D"]',
+      'script = ExtResource("1_game")',
+      "",
+    ].join("\n"),
+    "utf8",
+  );
+  fs.writeFileSync(
+    path.join(staleExportCacheProject, "scripts", "ts", "BasketballGame.ts"),
+    [
+      "// @jsbradge class BasketballGame",
+      "// @jsbradge autoProcess true",
+      "",
+      "export class BasketballGame {}",
+      "",
+    ].join("\n"),
+    "utf8",
+  );
+  fs.writeFileSync(
+    path.join(staleExportCacheProject, ".godot", "exported", "123456789", "export-deadbeef-basketball_demo_web.scn"),
+    [
+      '[gd_scene format=3 uid="uid://stale-web-cache"]',
+      "",
+      '[ext_resource type="Script" path="res://scripts/ts/BasketballGame.ts" id="1_game"]',
+      "",
+      '[node name="BasketballDemoWeb" type="Node3D"]',
+      'script = ExtResource("1_game")',
+      "",
+    ].join("\n"),
+    "utf8",
+  );
+
+  const collected = collectGodotScriptSlotResources({ projectPath: staleExportCacheProject });
+  assert.deepEqual(collected.scenePaths, ["res://scenes/basketball/basketball_demo.tscn"]);
+
+  const staleOutputDir = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-stale-export-cache-output-"));
+  try {
+    const installed = installGodotScriptSlotResources({
+      projectPath: staleExportCacheProject,
+      outputDir: staleOutputDir,
+    });
+    const installedManifest = JSON.parse(fs.readFileSync(path.join(staleOutputDir, "godot-script-slots.json"), "utf8"));
+    assert.doesNotMatch(JSON.stringify(installed.manifest), /basketball_demo_web|basketball_ball_web/);
+    assert.doesNotMatch(JSON.stringify(installedManifest), /basketball_demo_web|basketball_ball_web/);
+  } finally {
+    fs.rmSync(staleOutputDir, { recursive: true, force: true });
+  }
+} finally {
+  fs.rmSync(staleExportCacheProject, { recursive: true, force: true });
 }
 
 console.log("Godot script slot resource collection regression passed.");

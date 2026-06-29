@@ -576,10 +576,143 @@ function emitReturnResult(returnType, exposedClassNames, expression = "ret") {
   return lines;
 }
 
+function directMethodCallLines(cls, method, returnType, decodedArgs, exposedClassNames) {
+  const key = `${cls.name}.${method.name}`;
+  switch (key) {
+    case "Object.get_instance_id":
+      return [
+        "  const int64_t ret = static_cast<int64_t>(target->get_instance_id());",
+        ...emitReturnResult(returnType, exposedClassNames),
+      ];
+    case "Node.get_node":
+      return [
+        `  Node *ret = target->get_node_or_null(${decodedArgs[0]});`,
+        ...emitReturnResult(returnType, exposedClassNames),
+      ];
+    case "Node.add_child":
+      return [
+        `  target->add_child(${decodedArgs[0]});`,
+        ...emitReturnResult(returnType, exposedClassNames),
+      ];
+    case "Node.remove_child":
+      return [
+        `  target->remove_child(${decodedArgs[0]});`,
+        ...emitReturnResult(returnType, exposedClassNames),
+      ];
+    case "Node.queue_free":
+      return [
+        "  target->queue_free();",
+        ...emitReturnResult(returnType, exposedClassNames),
+      ];
+    case "RigidBody3D.apply_central_impulse":
+      return [
+        `  target->apply_central_impulse(${decodedArgs[0]});`,
+        ...emitReturnResult(returnType, exposedClassNames),
+      ];
+    case "PackedScene.instantiate":
+      return [
+        "  Node *ret = target->instantiate();",
+        ...emitReturnResult(returnType, exposedClassNames),
+      ];
+    case "ResourceLoader.load":
+      return [
+        `  Ref<Resource> ret_ref = target->load(${decodedArgs[0]}, ${decodedArgs[1]});`,
+        "  JsBradgeTypedReturnValue typed_return;",
+        "  typed_return.kind = JsBradgeTypedReturnKind::OBJECT_HANDLE;",
+        "  typed_return.typed = JsBradgeTypedValueCodec::encode_object(JSB_CLASS_RESOURCE, ret_ref.is_valid() ? store.bind_ref_counted_object(ret_ref, JSB_CLASS_RESOURCE) : 0);",
+        "  JsBradgeTypedCallResult result;",
+        "  result.value = typed_return;",
+        "  return result;",
+      ];
+    case "ResourceLoader.exists":
+      return [
+        `  const bool ret = target->exists(${decodedArgs[0]}, ${decodedArgs[1]});`,
+        ...emitReturnResult(returnType, exposedClassNames),
+      ];
+    default:
+      throw new Error(`No direct C++ typed binding emitter for method '${key}'. Add an explicit wrapper before exposing it.`);
+  }
+}
+
+function directPropertyGetLines(cls, property, propertyType, exposedClassNames) {
+  const key = `${cls.name}.${property.name}`;
+  switch (key) {
+    case "Node.name":
+      return [
+        "  String ret = String(target->get_name());",
+        ...emitReturnResult(propertyType, exposedClassNames),
+      ];
+    case "Node3D.position":
+      return [
+        "  Vector3 ret = target->get_position();",
+        ...emitReturnResult(propertyType, exposedClassNames),
+      ];
+    case "RigidBody3D.mass":
+      return [
+        "  const double ret = static_cast<double>(target->get_mass());",
+        ...emitReturnResult(propertyType, exposedClassNames),
+      ];
+    case "RigidBody3D.freeze":
+      return [
+        "  const bool ret = target->is_freeze_enabled();",
+        ...emitReturnResult(propertyType, exposedClassNames),
+      ];
+    case "RigidBody3D.linear_velocity":
+      return [
+        "  Vector3 ret = target->get_linear_velocity();",
+        ...emitReturnResult(propertyType, exposedClassNames),
+      ];
+    case "Resource.resource_path":
+      return [
+        "  String ret = target->get_path();",
+        ...emitReturnResult(propertyType, exposedClassNames),
+      ];
+    default:
+      throw new Error(`No direct C++ typed binding emitter for property getter '${key}'. Add an explicit wrapper before exposing it.`);
+  }
+}
+
+function directPropertySetLines(cls, property, decodedValueName, exposedClassNames) {
+  const key = `${cls.name}.${property.name}`;
+  void exposedClassNames;
+  switch (key) {
+    case "Node.name":
+      return [
+        `  target->set_name(StringName(${decodedValueName}));`,
+        "  return JsBradgeTypedCallResult();",
+      ];
+    case "Node3D.position":
+      return [
+        `  target->set_position(${decodedValueName});`,
+        "  return JsBradgeTypedCallResult();",
+      ];
+    case "RigidBody3D.mass":
+      return [
+        `  target->set_mass(static_cast<float>(${decodedValueName}));`,
+        "  return JsBradgeTypedCallResult();",
+      ];
+    case "RigidBody3D.freeze":
+      return [
+        `  target->set_freeze_enabled(${decodedValueName});`,
+        "  return JsBradgeTypedCallResult();",
+      ];
+    case "RigidBody3D.linear_velocity":
+      return [
+        `  target->set_linear_velocity(${decodedValueName});`,
+        "  return JsBradgeTypedCallResult();",
+      ];
+    case "Resource.resource_path":
+      return [
+        `  target->set_path(${decodedValueName});`,
+        "  return JsBradgeTypedCallResult();",
+      ];
+    default:
+      throw new Error(`No direct C++ typed binding emitter for property setter '${key}'. Add an explicit wrapper before exposing it.`);
+  }
+}
+
 function collectCppIncludes(classes, exposedClassNames) {
   const includes = new Set([
-    "#include <godot_cpp/core/class_db.hpp>",
-    "#include <godot_cpp/core/method_bind.hpp>",
     "#include <godot_cpp/variant/node_path.hpp>",
     "#include <godot_cpp/variant/string.hpp>",
     "#include <godot_cpp/variant/string_name.hpp>",
@@ -694,13 +827,13 @@ function emitCpp(classes, exposedClassNames, inheritsByClassName) {
     for (const method of cls.methods) {
       const args = getArguments(method);
       const returnType = getReturnType(method);
-      const supportsPtrcall =
+      const supportsDirectCall =
         args.every((arg) => isSupportedArgumentType(normalizeType(arg.type), exposedClassNames)) &&
         isSupportedReturnType(returnType, exposedClassNames);
 
       lines.push(`${emitThunkSignature(cls, method)} {`);
       lines.push(`  // Typed ABI method id: ${method.methodId}`);
-      if (!supportsPtrcall) {
+      if (!supportsDirectCall) {
         lines.push("  (void)store;");
         lines.push("  (void)object_handle;");
         lines.push("  (void)args;");
@@ -731,20 +864,7 @@ function emitCpp(classes, exposedClassNames, inheritsByClassName) {
         lines.push(...decoded.lines);
       }
 
-      lines.push(`  MethodBind *method = ClassDB::get_method(${JSON.stringify(cls.name)}, ${JSON.stringify(method.name)});`);
-      lines.push("  if (method == nullptr) {");
-      lines.push("    return make_typed_error(JsBradgeTypedError::JSB_METHOD_NOT_BOUND);");
-      lines.push("  }");
-
-      const returnStorage = emitReturnStorage(returnType);
-      lines.push(...returnStorage.lines);
-      if (decodedArgs.length > 0) {
-        lines.push(`  const void *ptr_args[${decodedArgs.length}] = { ${decodedArgs.map((name) => `&${name}`).join(", ")} };`);
-        lines.push(`  method->ptrcall(target, ptr_args, ${returnStorage.retPtr});`);
-      } else {
-        lines.push(`  method->ptrcall(target, nullptr, ${returnStorage.retPtr});`);
-      }
-      lines.push(...emitReturnResult(returnType, exposedClassNames));
+      lines.push(...directMethodCallLines(cls, method, returnType, decodedArgs, exposedClassNames));
       lines.push("}");
       lines.push("");
     }
@@ -776,14 +896,7 @@ function emitCpp(classes, exposedClassNames, inheritsByClassName) {
         lines.push("  if (target == nullptr) {");
         lines.push("    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);");
         lines.push("  }");
-        lines.push(`  MethodBind *getter = ClassDB::get_method(${JSON.stringify(cls.name)}, ${JSON.stringify(propertyGetterName(property))});`);
-        lines.push("  if (getter == nullptr) {");
-        lines.push("    return make_typed_error(JsBradgeTypedError::JSB_METHOD_NOT_BOUND);");
-        lines.push("  }");
-        const returnStorage = emitReturnStorage(propertyType);
-        lines.push(...returnStorage.lines);
-        lines.push(`  getter->ptrcall(target, nullptr, ${returnStorage.retPtr});`);
-        lines.push(...emitReturnResult(propertyType, exposedClassNames));
+        lines.push(...directPropertyGetLines(cls, property, propertyType, exposedClassNames));
         lines.push("}");
         lines.push("");
       }
@@ -813,13 +926,7 @@ function emitCpp(classes, exposedClassNames, inheritsByClassName) {
       lines.push("  }");
       const decoded = emitDecodeArgument({ name: "value", type: property.type }, 0, exposedClassNames);
       lines.push(...decoded.lines);
-      lines.push(`  MethodBind *setter = ClassDB::get_method(${JSON.stringify(cls.name)}, ${JSON.stringify(propertySetterName(property))});`);
-      lines.push("  if (setter == nullptr) {");
-      lines.push("    return make_typed_error(JsBradgeTypedError::JSB_METHOD_NOT_BOUND);");
-      lines.push("  }");
-      lines.push(`  const void *ptr_args[1] = { &${decoded.name} };`);
-      lines.push("  setter->ptrcall(target, ptr_args, nullptr);");
-      lines.push("  return JsBradgeTypedCallResult();");
+      lines.push(...directPropertySetLines(cls, property, decoded.name, exposedClassNames));
       lines.push("}");
       lines.push("");
     }
@@ -1062,6 +1169,14 @@ function emitReport(classes, exposure) {
   ) + "\n";
 }
 
+function writeFileIfChanged(filePath, content) {
+  if (fs.existsSync(filePath) && fs.readFileSync(filePath, "utf8") === content) {
+    return false;
+  }
+  fs.writeFileSync(filePath, content, "utf8");
+  return true;
+}
+
 function main() {
   const [, , apiPath, outDir, exposurePath] = process.argv;
   if (!apiPath || !outDir || !exposurePath) {
@@ -1100,7 +1215,7 @@ function main() {
   };
 
   for (const [filePath, content] of Object.entries(outputs)) {
-    fs.writeFileSync(filePath, content, "utf8");
+    writeFileIfChanged(filePath, content);
   }
 }
 

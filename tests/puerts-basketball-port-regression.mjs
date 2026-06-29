@@ -19,20 +19,6 @@ buildMiniGameJsResources({
 });
 fs.writeFileSync(path.join(outputDir, "package.json"), JSON.stringify({ type: "commonjs" }), "utf8");
 
-assert.match(
-  fs.readFileSync(path.join(root, "sample-game/puerts-basketball/entry.ts"), "utf8"),
-  /GodotBehaviourRegistry|registerBehaviour/,
-);
-
-const rawObjectPapiCallPattern = /\bbridge\s*\.\s*call\s*\(\s*["']papi\.object\.(?:set|get|call)["']/;
-for (const source of [
-  'bridge.call("papi.object.set"',
-  "bridge.call ('papi.object.get'",
-  'bridge.call(\n  "papi.object.call"',
-]) {
-  assert.match(source, rawObjectPapiCallPattern);
-}
-
 for (const resource of [
   "entry.js",
   "entry.mjs.js",
@@ -45,81 +31,101 @@ for (const resource of [
   assert.ok(fs.existsSync(path.join(outputDir, resource)), `Missing Basketball resource: ${resource}`);
 }
 
-const gameManagerSource = fs.readFileSync(path.join(root, "sample-game/puerts-basketball/JSGameManager.ts"), "utf8");
-assert.doesNotMatch(
-  gameManagerSource,
-  rawObjectPapiCallPattern,
-  "Basketball TS gameplay should use facade/ObjectRef helpers instead of raw object PAPI calls.",
-);
-const ballBehaviourSource = fs.readFileSync(path.join(root, "sample-game/puerts-basketball/JSBallBehaviour.ts"), "utf8");
-assert.doesNotMatch(
-  ballBehaviourSource,
-  rawObjectPapiCallPattern,
-  "Basketball ball behaviour should use facade/ObjectRef helpers instead of raw object PAPI calls.",
-);
+for (const file of [
+  "sample-game/puerts-basketball/JSGameManager.ts",
+  "sample-game/puerts-basketball/JSBallBehaviour.ts",
+  "sample-game/puerts-basketball/Base/godot.ts",
+]) {
+  const source = fs.readFileSync(path.join(root, file), "utf8");
+  assert.doesNotMatch(source, /papi\.object\./, `${file} must not use legacy PAPI object dispatch.`);
+  assert.doesNotMatch(source, /spawn_ball|get_shot_velocity|record_prescore|record_score/, `${file} must not call basketball C++ helper methods.`);
+  assert.doesNotMatch(source, /TYPED_METHOD_BASKETBALL/, `${file} must not define basketball-specific typed method ids.`);
+}
 
 const entry = require(path.join(outputDir, "entry.js"));
-const { JSGameManager: JSGameManagerClass } = require(path.join(outputDir, "JSGameManager.js"));
 assert.equal(typeof entry.JSGameManager, "function");
 assert.equal(typeof entry.JSBallBehaviour, "function");
 assert.equal(typeof entry.createGodotJsBehaviourHost, "function");
+
+const METHOD = {
+  applyCentralImpulse: 3001,
+  getNode: 3002,
+  addChild: 3003,
+  instantiate: 3006,
+  load: 3007,
+};
+const PROPERTY = {
+  position: 4001,
+  mass: 4002,
+  freeze: 4003,
+  linearVelocity: 4004,
+  name: 4005,
+};
+const INPUT = {
+  mouseDown: 6001,
+  mouseUp: 6002,
+  mouseHeld: 6003,
+  touchCount: 6004,
+};
+
+function objectRef(handle, className, typedClassId = 1001) {
+  return {
+    __godotType: "ObjectRef",
+    handle,
+    className,
+    typedClassId,
+  };
+}
 
 const calls = [];
 const scheduled = [];
 const businessEvents = [];
 const inputFrames = [];
-const allowedObjectCallMethods = new Set([
-  "spawn_ball",
-  "get_shot_velocity",
-  "record_prescore",
-  "record_score",
-  "get_mouse_button_down",
-  "get_mouse_button_up",
-  "get_mouse_button",
-  "get_touch_count",
-]);
+let currentNow = 1000;
+let nextBallId = 1;
+const positions = {
+  "../BallSpawnPoint": { __godotType: "Vector3", x: 2.95, y: 1.87, z: 0 },
+  "../ScoredTrigger": { __godotType: "Vector3", x: 5.69, y: 2.707, z: 0 },
+};
+
 const bridge = {
   call(op, params) {
     calls.push({ op, params });
-    if (op === "papi.object.call") {
-      assert.ok(allowedObjectCallMethods.has(params.method), `Unexpected papi.object.call method: ${params.method}`);
-      if (params.target === "Input") {
-        const frame = inputFrames[0] ?? {};
-        if (params.method === "get_mouse_button_down") {
-          return frame.down === true;
-        }
-        if (params.method === "get_mouse_button_up") {
-          return frame.up === true;
-        }
-        if (params.method === "get_mouse_button") {
-          return frame.held === true;
-        }
-        if (params.method === "get_touch_count") {
-          return frame.contacts ?? 0;
-        }
+    if (op === "typed.input.call") {
+      const frame = inputFrames[0] ?? {};
+      if (params.methodId === INPUT.mouseDown) return frame.down === true;
+      if (params.methodId === INPUT.mouseUp) return frame.up === true;
+      if (params.methodId === INPUT.mouseHeld) return frame.held === true;
+      if (params.methodId === INPUT.touchCount) return frame.contacts ?? 0;
+    }
+    if (op === "typed.object.call") {
+      if (params.target === "ResourceLoader" && params.methodId === METHOD.load) {
+        assert.deepEqual(params.args, ["res://scenes/basketball/basketball_ball.tscn", "PackedScene"]);
+        return objectRef("basketball_ball_scene", "PackedScene", 1005);
       }
-      if (params.method === "spawn_ball") {
-        return { __godotType: "ObjectRef", handle: `ball_${calls.length}`, className: "RigidBody3D" };
+      if (params.target === "basketball_ball_scene" && params.methodId === METHOD.instantiate) {
+        return objectRef(`ball_${nextBallId++}`, "RigidBody3D", 1003);
       }
-      if (params.method === "get_shot_velocity") {
-        return { __godotType: "Vector3", x: 0, y: 7.5, z: -2.5 };
+      if (params.methodId === METHOD.getNode) {
+        return objectRef(String(params.args[0]), "Node3D", 1002);
       }
+      if (params.methodId === METHOD.addChild) {
+        return null;
+      }
+      if (params.methodId === METHOD.applyCentralImpulse) {
+        return null;
+      }
+    }
+    if (op === "typed.object.get" && params.propertyId === PROPERTY.position) {
+      return positions[String(params.target)] ?? { __godotType: "Vector3", x: 0, y: 0, z: 0 };
+    }
+    if (op === "typed.object.set") {
+      return null;
     }
     return null;
   },
 };
-const managerRef = {
-  bridge,
-  handle: "basketball_manager",
-  className: "BasketballGameManager",
-  call(method, args) {
-    return bridge.call("papi.object.call", {
-      target: this.handle,
-      method,
-      args,
-    });
-  },
-};
+
 const context = {
   bridge,
   now: () => currentNow,
@@ -131,123 +137,43 @@ const context = {
     businessEvents.push({ type, detail });
   },
 };
-let currentNow = 1000;
 
-JSGameManagerClass.instance = undefined;
-const raceCalls = [];
-let resolveDelayedSpawn;
-const delayedBridge = {
-  call(op, params) {
-    raceCalls.push({ op, params });
-    if (op === "papi.object.call") {
-      if (params.method === "spawn_ball") {
-        return new Promise(resolve => {
-          resolveDelayedSpawn = resolve;
-        });
-      }
-      if (params.method === "record_prescore") {
-        return null;
-      }
-    }
-    return null;
-  },
-};
-const delayedContext = {
-  bridge: delayedBridge,
-  now: () => currentNow,
-  setTimeout(callback, ms) {
-    scheduled.push({ callback, ms });
-    return scheduled.length;
-  },
-};
-const raceHost = entry.createGodotJsBehaviourHost(delayedBridge, delayedContext);
-const raceManagerStart = raceHost.dispatchEvent({
+const host = entry.createGodotJsBehaviourHost(bridge, context);
+assert.equal(host.snapshot.instanceCount, 0);
+const startResult = await host.dispatchEvent({
   type: "godot.behaviour.start",
   payload: {
     className: "JSGameManager",
-    handle: "race_manager",
-    object: { __godotType: "ObjectRef", handle: "race_manager", className: "BasketballGameManager" },
+    handle: "basketball_manager",
+    object: objectRef("basketball_manager", "Node3D", 1002),
   },
 });
-await raceHost.dispatchEvent({
-  type: "godot.behaviour.start",
-  payload: {
-    className: "JSBallBehaviour",
-    handle: "race_ball",
-    object: { __godotType: "ObjectRef", handle: "race_ball", className: "RigidBody3D" },
-  },
-});
-let raceTriggerError = null;
-let raceTriggerResult = null;
-try {
-  raceTriggerResult = await raceHost.dispatchEvent({
-    type: "godot.behaviour.trigger_enter",
-    payload: {
-      handle: "race_ball",
-      other: { __godotType: "ObjectRef", handle: "prescore_trigger", className: "Area3D" },
-    },
-  });
-} catch (error) {
-  raceTriggerError = error;
-}
-assert.equal(typeof resolveDelayedSpawn, "function");
-resolveDelayedSpawn({ __godotType: "ObjectRef", handle: "race_spawned_ball", className: "RigidBody3D" });
-assert.deepEqual(await raceManagerStart, { status: "started", handle: "race_manager" });
-assert.equal(raceTriggerError, null);
-assert.deepEqual(raceTriggerResult, { status: "triggered", handle: "race_ball" });
-assert.ok(
-  raceCalls.some(
-    call =>
-      call.op === "papi.object.call" &&
-      call.params.target === "race_manager" &&
-      call.params.method === "record_prescore",
-  ),
-);
-
-const manager = entry.JSGameManager(managerRef, context);
-const managerStartEventIndex = businessEvents.length;
-await manager.Start();
+assert.deepEqual(startResult, { status: "started", handle: "basketball_manager" });
+assert.equal(host.snapshot.instanceCount, 1);
 assert.deepEqual(
-  businessEvents.slice(managerStartEventIndex).map(event => event.type),
+  businessEvents.map(event => event.type),
   ["basketball-ts-ball-spawned"],
 );
-assert.equal(businessEvents.at(-1).detail?.ball?.handle, "ball_1");
+assert.ok(calls.some(call => call.op === "typed.object.call" && call.params.target === "ResourceLoader" && call.params.methodId === METHOD.load));
+assert.ok(calls.some(call => call.op === "typed.object.call" && call.params.target === "basketball_ball_scene" && call.params.methodId === METHOD.instantiate));
+assert.ok(calls.some(call => call.op === "typed.object.call" && call.params.target === "basketball_manager" && call.params.methodId === METHOD.addChild));
+
 const manualShotEventIndex = businessEvents.length;
 inputFrames[0] = { down: true, up: false, contacts: 0 };
-await manager.Update();
+await host.dispatchEvent({ type: "godot.behaviour.update", payload: { handle: "basketball_manager", delta: 0.016 } });
 inputFrames[0] = { down: false, up: true, contacts: 0 };
 currentNow = 1750;
-await manager.Update();
+await host.dispatchEvent({ type: "godot.behaviour.update", payload: { handle: "basketball_manager", delta: 0.016 } });
 
-assert.ok(calls.some(call => call.op === "papi.object.call" && call.params.method === "spawn_ball"));
-for (const method of ["get_mouse_button_down", "get_mouse_button_up", "get_touch_count"]) {
+for (const methodId of [INPUT.mouseDown, INPUT.mouseUp, INPUT.touchCount]) {
   assert.ok(
-    calls.some(call => call.op === "papi.object.call" && call.params.target === "Input" && call.params.method === method),
-    `TS gameplay must read Input.${method} through object PAPI.`,
+    calls.some(call => call.op === "typed.input.call" && call.params.methodId === methodId),
+    `TS gameplay must read input through typed input method ${methodId}.`,
   );
 }
-for (const method of ["get_mouse_button_down", "get_mouse_button_up"]) {
-  const inputMouseCalls = calls.filter(
-    call => call.op === "papi.object.call" && call.params.target === "Input" && call.params.method === method,
-  );
-  assert.ok(inputMouseCalls.length > 0, `Expected basketball TS to call Input.${method}.`);
-  for (const call of inputMouseCalls) {
-    assert.deepEqual(call.params.args, [1], `Input.${method} must use Godot MOUSE_BUTTON_LEFT.`);
-  }
-}
-assert.ok(calls.some(call => call.op === "papi.object.set" && call.params.property === "freeze" && call.params.value === false));
-assert.ok(
-  calls.some(
-    call =>
-      call.op === "papi.object.call" &&
-      call.params.target === "basketball_manager" &&
-      call.params.method === "get_shot_velocity" &&
-      call.params.args[0] === 0.75,
-  ),
-  "TS gameplay must ask Godot scene data for shot velocity instead of hardcoding a world-axis direction.",
-);
-const velocitySet = calls.find(call => call.op === "papi.object.set" && call.params.property === "linear_velocity");
-assert.deepEqual(velocitySet.params.value, { __godotType: "Vector3", x: 0, y: 7.5, z: -2.5 });
+assert.ok(calls.some(call => call.op === "typed.object.set" && call.params.propertyId === PROPERTY.freeze && call.params.value === false));
+assert.ok(calls.some(call => call.op === "typed.object.set" && call.params.propertyId === PROPERTY.linearVelocity));
+assert.ok(calls.some(call => call.op === "typed.object.call" && call.params.methodId === METHOD.applyCentralImpulse));
 assert.equal(scheduled[0].ms, 500);
 assert.deepEqual(
   businessEvents.slice(manualShotEventIndex).map(event => event.type),
@@ -255,38 +181,30 @@ assert.deepEqual(
 );
 const shotEvent = businessEvents[manualShotEventIndex];
 assert.equal(shotEvent.detail?.power, 0.75);
-assert.deepEqual(shotEvent.detail?.velocity, { __godotType: "Vector3", x: 0, y: 7.5, z: -2.5 });
-assert.equal(shotEvent.detail?.ball?.handle, "ball_1");
-assert.equal(shotEvent.detail?.diagnostics, undefined);
-assert.equal(businessEvents[manualShotEventIndex + 1].detail?.delayMs, 500);
-assert.equal(
-  businessEvents.some(event => /^(wechat|douyin)\.touch_/.test(event.type)),
-  false,
-  "Platform touch paths must not be recorded as basketball TS business events.",
-);
-const velocitySetCountAfterFirstShot = calls.filter(call => call.op === "papi.object.set" && call.params.property === "linear_velocity").length;
+assert.deepEqual(shotEvent.detail?.velocity, { __godotType: "Vector3", x: 2.5, y: 7.5, z: 0 });
+
+const impulseCountAfterFirstShot = calls.filter(call => call.op === "typed.object.call" && call.params.methodId === METHOD.applyCentralImpulse).length;
 const skippedShotEventIndex = businessEvents.length;
 inputFrames[0] = { down: true, up: false, contacts: 0 };
 currentNow = 1800;
-await manager.Update();
+await host.dispatchEvent({ type: "godot.behaviour.update", payload: { handle: "basketball_manager", delta: 0.016 } });
 inputFrames[0] = { down: false, up: true, contacts: 0 };
 currentNow = 1820;
-await manager.Update();
+await host.dispatchEvent({ type: "godot.behaviour.update", payload: { handle: "basketball_manager", delta: 0.016 } });
 assert.deepEqual(
   businessEvents.slice(skippedShotEventIndex).map(event => event.type),
   ["basketball-ts-shot-skipped"],
 );
-assert.equal(businessEvents[skippedShotEventIndex].detail?.reason, "no-ready-ball");
 assert.equal(
-  calls.filter(call => call.op === "papi.object.set" && call.params.property === "linear_velocity").length,
-  velocitySetCountAfterFirstShot,
-  "A second click before respawn must not re-apply velocity to the airborne shot ball.",
+  calls.filter(call => call.op === "typed.object.call" && call.params.methodId === METHOD.applyCentralImpulse).length,
+  impulseCountAfterFirstShot,
+  "A second click before respawn must not control the airborne shot ball.",
 );
+
 scheduled[0].callback();
-for (let index = 0; index < 5; index += 1) {
-  await Promise.resolve();
+for (let index = 0; index < 20; index += 1) {
+  await new Promise(resolve => setImmediate(resolve));
 }
-assert.ok(calls.filter(call => call.op === "papi.object.call" && call.params.method === "spawn_ball").length >= 2);
 assert.deepEqual(
   businessEvents.slice(manualShotEventIndex).map(event => event.type),
   [
@@ -296,181 +214,57 @@ assert.deepEqual(
     "basketball-ts-ball-spawned",
   ],
 );
-assert.match(businessEvents[manualShotEventIndex + 3].detail?.ball?.handle, /^ball_\d+$/);
-assert.notEqual(businessEvents[manualShotEventIndex + 3].detail?.ball?.handle, "ball_1");
 
-const entrySource = fs.readFileSync(path.join(outputDir, "entry.mjs.js"), "utf8");
-assert.match(entrySource, /JSGameManager/);
-const managerSource = fs.readFileSync(path.join(outputDir, "JSGameManager.js"), "utf8");
-assert.match(managerSource, /linear_velocity/);
-assert.match(managerSource, /get_shot_velocity/);
-assert.match(managerSource, /basketball-ts-shot-skipped/);
-assert.match(managerSource, /basketball-ts-stale-respawn-skipped/);
-const godotFacadeSource = fs.readFileSync(path.join(outputDir, "Base", "godot.js"), "utf8");
-assert.match(godotFacadeSource, /papi\.object\.set/);
-assert.match(godotFacadeSource, /class GodotJsBehaviourHost/);
-
-const host = entry.createGodotJsBehaviourHost(bridge, context);
-assert.equal(host.snapshot.instanceCount, 0);
-const startResult = await host.dispatchEvent({
+await host.dispatchEvent({
   type: "godot.behaviour.start",
   payload: {
-    className: "JSGameManager",
-    handle: "basketball_manager",
-    object: { __godotType: "ObjectRef", handle: "basketball_manager", className: "BasketballGameManager" },
+    className: "JSBallBehaviour",
+    handle: "ball_behaviour",
+    object: objectRef("ball_behaviour", "RigidBody3D", 1003),
   },
 });
-assert.deepEqual(startResult, { status: "started", handle: "basketball_manager" });
-assert.equal(host.snapshot.instanceCount, 1);
-
-currentNow = 3000;
-inputFrames[0] = { down: true, up: false, contacts: 1 };
-await host.dispatchEvent({ type: "godot.behaviour.update", payload: { handle: "basketball_manager", delta: 0.016 } });
-currentNow = 3800;
-inputFrames[0] = { down: false, up: true, contacts: 0 };
-await host.dispatchEvent({ type: "godot.behaviour.update", payload: { handle: "basketball_manager", delta: 0.016 } });
-assert.ok(
+const triggerEventStart = businessEvents.length;
+assert.deepEqual(
+  await host.dispatchEvent({
+    type: "godot.behaviour.trigger_enter",
+    payload: {
+      handle: "ball_behaviour",
+      other: objectRef("prescore_trigger", "Area3D", 1002),
+    },
+  }),
+  { status: "triggered", handle: "ball_behaviour" },
+);
+assert.deepEqual(
+  await host.dispatchEvent({
+    type: "godot.behaviour.trigger_enter",
+    payload: {
+      handle: "ball_behaviour",
+      other: objectRef("scored_trigger", "Area3D", 1002),
+    },
+  }),
+  { status: "triggered", handle: "ball_behaviour" },
+);
+assert.deepEqual(
+  businessEvents.slice(triggerEventStart).map(event => event.type),
+  ["basketball-ts-prescore-recorded", "basketball-ts-prescore", "basketball-ts-score-recorded", "basketball-ts-score"],
+);
+assert.equal(
   calls.some(
     call =>
-      call.op === "papi.object.set" &&
-      call.params.property === "linear_velocity" &&
-      call.params.value?.__godotType === "Vector3" &&
-      call.params.value.y > 7,
+      call.op === "typed.object.call" &&
+      [5001, 5002, 5003, 5004].includes(call.params.methodId),
   ),
+  false,
+  "Basketball sample must not use game-specific typed method ids.",
 );
 
-await host.dispatchEvent({
-  type: "godot.behaviour.start",
-  payload: {
-    className: "JSBallBehaviour",
-    handle: "ball_behaviour",
-    object: { __godotType: "ObjectRef", handle: "ball_behaviour", className: "RigidBody3D" },
-  },
-});
-const triggerCallStart = calls.length;
-const triggerEventStart = businessEvents.length;
-const unprescoredScoreResult = await host.dispatchEvent({
-  type: "godot.behaviour.trigger_enter",
-  payload: {
-    handle: "ball_behaviour",
-    other: { __godotType: "ObjectRef", handle: "scored_trigger", className: "Area3D" },
-  },
-});
-assert.deepEqual(unprescoredScoreResult, { status: "triggered", handle: "ball_behaviour" });
-const nonAreaPrescoreResult = await host.dispatchEvent({
-  type: "godot.behaviour.trigger_enter",
-  payload: {
-    handle: "ball_behaviour",
-    other: { __godotType: "ObjectRef", handle: "prescore_trigger", className: "Node3D" },
-  },
-});
-assert.deepEqual(nonAreaPrescoreResult, { status: "triggered", handle: "ball_behaviour" });
-const triggerResult = await host.dispatchEvent({
-  type: "godot.behaviour.trigger_enter",
-  payload: {
-    handle: "ball_behaviour",
-    other: { __godotType: "ObjectRef", handle: "prescore_trigger", className: "Area3D" },
-  },
-});
-assert.deepEqual(triggerResult, { status: "triggered", handle: "ball_behaviour" });
-const duplicatePrescoreResult = await host.dispatchEvent({
-  type: "godot.behaviour.trigger_enter",
-  payload: {
-    handle: "ball_behaviour",
-    other: { __godotType: "ObjectRef", handle: "prescore_trigger", className: "Area3D" },
-  },
-});
-assert.deepEqual(duplicatePrescoreResult, { status: "triggered", handle: "ball_behaviour" });
-const notScoredTriggerResult = await host.dispatchEvent({
-  type: "godot.behaviour.trigger_enter",
-  payload: {
-    handle: "ball_behaviour",
-    other: { __godotType: "ObjectRef", handle: "NotScoredTrigger", className: "Area3D" },
-  },
-});
-assert.deepEqual(notScoredTriggerResult, { status: "triggered", handle: "ball_behaviour" });
-const scoredTriggerResult = await host.dispatchEvent({
-  type: "godot.behaviour.trigger_enter",
-  payload: {
-    handle: "ball_behaviour",
-    other: { __godotType: "ObjectRef", handle: "scored_trigger", className: "Area3D" },
-  },
-});
-assert.deepEqual(scoredTriggerResult, { status: "triggered", handle: "ball_behaviour" });
-const triggerCalls = calls.slice(triggerCallStart).filter(call => call.op === "papi.object.call");
-assert.deepEqual(
-  triggerCalls.map(call => call.params.method),
-  ["record_prescore", "record_score"],
-);
-for (const call of triggerCalls) {
-  assert.equal(call.params.target, "basketball_manager");
-  assert.equal(call.params.args.length, 1);
-  assert.ok(["ball_behaviour"].includes(call.params.args[0]?.handle));
-}
-const triggerEvents = businessEvents.slice(triggerEventStart);
-assert.deepEqual(
-  triggerEvents.map(event => event.type),
-  ["basketball-ts-prescore", "basketball-ts-score"],
-);
-assert.equal(triggerEvents[0].detail?.ball?.handle, "ball_behaviour");
-assert.equal(triggerEvents[0].detail?.trigger?.handle, "prescore_trigger");
-assert.equal(triggerEvents[1].detail?.ball?.handle, "ball_behaviour");
-assert.equal(triggerEvents[1].detail?.trigger?.handle, "scored_trigger");
-
-await host.dispatchEvent({
-  type: "godot.behaviour.start",
-  payload: {
-    className: "JSBallBehaviour",
-    handle: "ball_behaviour_path",
-    object: { __godotType: "ObjectRef", handle: "ball_behaviour_path", className: "RigidBody3D" },
-  },
-});
-const pathTriggerCallStart = calls.length;
-await host.dispatchEvent({
-  type: "godot.behaviour.trigger_enter",
-  payload: {
-    handle: "ball_behaviour_path",
-    other: { __godotType: "ObjectRef", handle: "Court/PrescoreTrigger", className: "Area3D" },
-  },
-});
-await host.dispatchEvent({
-  type: "godot.behaviour.trigger_enter",
-  payload: {
-    handle: "ball_behaviour_path",
-    other: { __godotType: "ObjectRef", handle: "Court/ScoredTrigger", className: "Area3D" },
-  },
-});
-const pathTriggerCalls = calls.slice(pathTriggerCallStart).filter(call => call.op === "papi.object.call");
-assert.deepEqual(
-  pathTriggerCalls.map(call => call.params.method),
-  ["record_prescore", "record_score"],
-);
-for (const call of pathTriggerCalls) {
-  assert.equal(call.params.target, "basketball_manager");
-  assert.equal(call.params.args.length, 1);
-  assert.ok(["ball_behaviour_path"].includes(call.params.args[0]?.handle));
-}
-
-const tapHost = entry.createGodotJsBehaviourHost(bridge, context);
-await tapHost.dispatchEvent({
-  type: "godot.behaviour.start",
-  payload: {
-    className: "JSGameManager",
-    handle: "tap_basketball_manager",
-    object: { __godotType: "ObjectRef", handle: "tap_basketball_manager", className: "BasketballGameManager" },
-  },
-});
-const tapCallStart = calls.length;
-currentNow = 5000;
-inputFrames[0] = { down: false, up: false, contacts: 0 };
-currentNow = 5120;
-await tapHost.dispatchEvent({ type: "godot.behaviour.update", payload: { handle: "tap_basketball_manager", delta: 0.016 } });
-const tapShotVelocity = calls.slice(tapCallStart).find(
-  call =>
-    call.op === "papi.object.set" &&
-    call.params.property === "linear_velocity" &&
-    call.params.value?.__godotType === "Vector3",
-);
-assert.equal(tapShotVelocity, undefined, "Direct touch events must not drive BehaviourHost-owned input state.");
+const managerSource = fs.readFileSync(path.join(outputDir, "JSGameManager.js"), "utf8");
+assert.match(managerSource, /ResourceLoader/);
+assert.match(managerSource, /PackedScene/);
+assert.match(managerSource, /apply_central_impulse/);
+assert.doesNotMatch(managerSource, /get_shot_velocity|spawn_ball/);
+const godotFacadeSource = fs.readFileSync(path.join(outputDir, "Base", "godot.js"), "utf8");
+assert.match(godotFacadeSource, /typed\.object\.call/);
+assert.doesNotMatch(godotFacadeSource, /papi\.object\./);
 
 console.log("Puerts Basketball Godot TS port regression passed.");

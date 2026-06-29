@@ -28,11 +28,14 @@ const nativeBindingsPath = path.join(
   "native/jsbradge_runtime/generated/godot_typed_bindings.cpp"
 );
 const nativeBindings = fs.readFileSync(nativeBindingsPath, "utf8");
-if (!nativeBindings.includes("ptrcall")) {
-  throw new Error("Expected native typed bindings to contain ptrcall.");
+if (!nativeBindings.includes("target->apply_central_impulse")) {
+  throw new Error("Expected native typed bindings to call Godot C++ wrappers directly.");
 }
 if (nativeBindings.includes("callv")) {
   throw new Error("Expected native typed bindings not to contain callv.");
+}
+if (nativeBindings.includes("ClassDB::get_method") || nativeBindings.includes("MethodBind")) {
+  throw new Error("Expected native typed bindings not to use dynamic MethodBind lookup in the commercial hot path.");
 }
 
 const manifestPath = path.join(

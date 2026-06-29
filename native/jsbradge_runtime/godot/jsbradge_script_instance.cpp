@@ -5,9 +5,7 @@
 
 #include <godot_cpp/classes/engine.hpp>
 #include <godot_cpp/classes/file_access.hpp>
-#include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/core/gdextension_interface_loader.hpp>
-#include <godot_cpp/core/method_bind.hpp>
 #include <godot_cpp/core/memory.hpp>
 #include <godot_cpp/classes/wrapped.hpp>
 #include <godot_cpp/core/property_info.hpp>
@@ -262,25 +260,6 @@ void call_func(JsBradgeScriptInstance *instance, const StringName *name, const V
     return;
   }
 
-  if (!has_method_func(instance, name) && instance->owner != nullptr) {
-    MethodBind *method = ClassDB::get_method(StringName(instance->owner->get_class()), *name);
-    if (method != nullptr) {
-      GDExtensionCallError native_error;
-      Variant native_return = method->call(
-          instance->owner,
-          reinterpret_cast<const GDExtensionConstVariantPtr *>(args),
-          argument_count,
-          native_error);
-      if (ret != nullptr) {
-        *ret = native_return;
-      }
-      if (error != nullptr) {
-        *error = native_error;
-      }
-      return;
-    }
-  }
-
   if (ret != nullptr) {
     *ret = Variant();
   }
@@ -311,10 +290,14 @@ void notification_func(JsBradgeScriptInstance *instance, int32_t what, GDExtensi
       for (const char *key : NATIVE_RUNTIME_SELECTION_FORWARD_KEYS) {
         copy_native_runtime_selection_field(runtime_options, manifest, String(key));
       }
-      runtime->call("initialize_runtime", runtime_options);
-      runtime->call("load_bundle_manifest", manifest);
+      JsBradgeRuntime *js_runtime = Object::cast_to<JsBradgeRuntime>(runtime);
+      const bool should_load_bundle = js_runtime == nullptr || !js_runtime->is_bundle_manifest_loaded(instance->metadata.bundle_manifest_path);
+      if (should_load_bundle) {
+        runtime->call("initialize_runtime", runtime_options);
+        runtime->call("load_bundle_manifest", manifest);
+      }
       Dictionary payload = make_payload(instance);
-      if (JsBradgeRuntime *js_runtime = Object::cast_to<JsBradgeRuntime>(runtime)) {
+      if (js_runtime != nullptr) {
         Dictionary object_ref_result = js_runtime->register_external_object(instance->handle, instance->owner, instance->metadata.class_name);
         payload["object"] = object_ref_result.get("value", Dictionary());
       }
@@ -473,6 +456,16 @@ Node *JsBradgeScriptInstance::resolve_runtime_node() const {
       continue;
     }
     Node *runtime = owner_node->get_node_or_null(NodePath(path));
+    if (runtime != nullptr) {
+      return runtime;
+    }
+  }
+
+  for (Node *current = owner_node; current != nullptr; current = current->get_parent()) {
+    if (current->get_name() == StringName("JsBradgeRuntime")) {
+      return current;
+    }
+    Node *runtime = current->get_node_or_null(NodePath("JsBradgeRuntime"));
     if (runtime != nullptr) {
       return runtime;
     }
