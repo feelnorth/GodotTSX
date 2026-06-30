@@ -95,6 +95,7 @@ function createGodotJsDirectComparison(options = {}) {
     allowedClaim: finalClaimAllowed
       ? "JsBradge 在 GodotJS 同机核心桥接热路径对比中不慢于 GodotJS。"
       : "当前不得声明 JsBradge 性能不慢于或超过 GodotJS；请查看 blockers 和 scenarios。",
+    warnings: Array.from(new Set(environment.warnings || [])),
     blockers: Array.from(new Set(blockers)),
   };
 
@@ -120,6 +121,7 @@ function validateGodotJsDirectComparison(report) {
   assert.deepEqual(report.coreScenarios, [...CORE_SCENARIOS]);
   assert.equal(typeof report.finalGodotJsDirectComparisonClosed, "boolean");
   assert.equal(typeof report.finalGodotJsPerformanceClaimAllowed, "boolean");
+  assert.ok(Array.isArray(report.warnings));
   assert.ok(Array.isArray(report.blockers));
   assert.ok(Array.isArray(report.scenarios));
   assert.equal(report.scenarios.length, CORE_SCENARIOS.length);
@@ -201,33 +203,47 @@ function sampleInputSummary(resolvedSample) {
 
 function compareEnvironment(jsbradge, godotjs) {
   const blockers = [];
+  const warnings = [];
   if (!jsbradge || !godotjs) {
     return {
       comparable: false,
       sameDevice: false,
       samePlatform: false,
       sameGodotVersion: false,
+      sameGodotMajorMinor: false,
+      godotVersionCompatibility: "missing",
       sameJsEngine: false,
       sameBuildType: false,
       blockers,
+      warnings,
     };
   }
   const sameDevice = ["os", "cpu", "gpu", "runtimeClass"]
     .every(key => String(jsbradge.device?.[key] || "") === String(godotjs.device?.[key] || ""));
   const samePlatform = jsbradge.platform === godotjs.platform;
   const sameGodotVersion = jsbradge.godotVersion === godotjs.godotVersion;
+  const sameGodotMajorMinor = godotMajorMinor(jsbradge.godotVersion) === godotMajorMinor(godotjs.godotVersion);
+  const godotVersionCompatibility = sameGodotVersion
+    ? "exact"
+    : (sameGodotMajorMinor ? "same-major-minor" : "mismatch");
   const sameJsEngine = jsbradge.jsEngine === godotjs.jsEngine;
   const sameBuildType = jsbradge.buildType === godotjs.buildType && jsbradge.buildType === "release";
   if (!sameDevice) blockers.push("device-mismatch");
   if (!samePlatform) blockers.push("platform-mismatch");
-  if (!sameGodotVersion) blockers.push("godot-version-mismatch");
+  if (godotVersionCompatibility === "mismatch") {
+    blockers.push("godot-version-mismatch");
+  } else if (godotVersionCompatibility === "same-major-minor") {
+    warnings.push("godot-patch-version-mismatch");
+  }
   if (!sameJsEngine) blockers.push("js-engine-mismatch");
   if (!sameBuildType) blockers.push("build-type-mismatch");
   return {
-    comparable: sameDevice && samePlatform && sameGodotVersion && sameJsEngine && sameBuildType,
+    comparable: sameDevice && samePlatform && godotVersionCompatibility !== "mismatch" && sameJsEngine && sameBuildType,
     sameDevice,
     samePlatform,
     sameGodotVersion,
+    sameGodotMajorMinor,
+    godotVersionCompatibility,
     sameJsEngine,
     sameBuildType,
     jsbradge: {
@@ -245,7 +261,13 @@ function compareEnvironment(jsbradge, godotjs) {
       device: godotjs.device,
     },
     blockers,
+    warnings,
   };
+}
+
+function godotMajorMinor(version) {
+  const match = String(version || "").match(/(\d+)\.(\d+)/);
+  return match ? `${match[1]}.${match[2]}` : "";
 }
 
 function collectMissingCoreScenarios(jsbradge, godotjs) {
@@ -346,12 +368,15 @@ function renderMarkdown(report) {
     `- 当前闭合：${report.finalGodotJsDirectComparisonClosed ? "是" : "否"}`,
     `- 性能声明允许：${report.finalGodotJsPerformanceClaimAllowed ? "是" : "否"}`,
     `- 阻断项：${report.blockers.length > 0 ? report.blockers.join("；") : "无"}`,
+    `- 警告项：${report.warnings.length > 0 ? report.warnings.join("；") : "无"}`,
     "",
     "## 环境",
     "",
     `- sameDevice=${report.environment.sameDevice}`,
     `- samePlatform=${report.environment.samePlatform}`,
     `- sameGodotVersion=${report.environment.sameGodotVersion}`,
+    `- sameGodotMajorMinor=${report.environment.sameGodotMajorMinor}`,
+    `- godotVersionCompatibility=${report.environment.godotVersionCompatibility}`,
     `- sameJsEngine=${report.environment.sameJsEngine}`,
     `- sameBuildType=${report.environment.sameBuildType}`,
     "",

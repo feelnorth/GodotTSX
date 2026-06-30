@@ -86,6 +86,25 @@ assert.equal(closed.summary.jsbradgeNotSlowerScenarios, CORE_SCENARIOS.length);
 assert.equal(closed.scenarios.every(item => item.jsbradgeNotSlower === true), true);
 validateGodotJsDirectComparison(closed);
 
+const patchVersionDifference = createGodotJsDirectComparison({
+  jsbradgeSample: {
+    ...jsbradgeFast,
+    godotVersion: "4.6.2-stable (official)",
+  },
+  godotjsSample: {
+    ...godotjsSlow,
+    godotVersion: "4.6.1",
+  },
+});
+assert.equal(patchVersionDifference.finalGodotJsDirectComparisonClosed, true);
+assert.equal(patchVersionDifference.finalGodotJsPerformanceClaimAllowed, true);
+assert.equal(patchVersionDifference.environment.sameGodotVersion, false);
+assert.equal(patchVersionDifference.environment.sameGodotMajorMinor, true);
+assert.equal(patchVersionDifference.environment.godotVersionCompatibility, "same-major-minor");
+assert.ok(patchVersionDifference.warnings.includes("godot-patch-version-mismatch"));
+assert.equal(patchVersionDifference.blockers.includes("godot-version-mismatch"), false);
+validateGodotJsDirectComparison(patchVersionDifference);
+
 const jsbradgeNotEquivalent = {
   ...common,
   engine: "jsbradge",
