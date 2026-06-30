@@ -380,7 +380,7 @@ function createDouyinGameJsSource(fileSizes, webExportMetadata) {
   function createGodotJsBehaviourBridge() {
     return {
       call: function callGodotTypedAbiFromBehaviour(op, params) {
-        return callTypedAbiSmoke({
+        return callGodotTypedAbi({
           op: op,
           params: params || {}
         });
@@ -517,16 +517,25 @@ function createDouyinGameJsSource(fileSizes, webExportMetadata) {
   }
 
   function callTypedAbiSmoke(payload) {
+    const result = dispatchGodotTypedAbiResult(payload, "Typed ABI smoke op failed");
+    assertTypedAbiSmokeDispatcherBackend(result, payload && payload.op);
+    return result.value;
+  }
+
+  function callGodotTypedAbi(payload) {
+    return dispatchGodotTypedAbiResult(payload, "Godot typed ABI op failed").value;
+  }
+
+  function dispatchGodotTypedAbiResult(payload, failurePrefix) {
     const dispatch = resolveGodotTypedAbiDispatch();
     if (typeof dispatch !== "function") {
       throw new Error("Godot typed ABI dispatcher is not available.");
     }
     const result = dispatch(payload || {});
     if (!result || result.ok !== true) {
-      throw new Error("Typed ABI smoke op failed: " + JSON.stringify(payload || null) + " " + JSON.stringify(result || null));
+      throw new Error(String(failurePrefix || "Godot typed ABI op failed") + ": " + JSON.stringify(payload || null) + " " + JSON.stringify(result || null));
     }
-    assertTypedAbiDispatcherBackend(result, payload && payload.op);
-    return result.value;
+    return result;
   }
 
   function resolveGodotTypedAbiDispatch() {
@@ -569,10 +578,10 @@ function createDouyinGameJsSource(fileSizes, webExportMetadata) {
     return typeof rawResult === "string" ? JSON.parse(rawResult) : rawResult;
   }
 
-  function assertTypedAbiDispatcherBackend(result, op) {
+  function assertTypedAbiSmokeDispatcherBackend(result, op) {
     if (!result || result.dispatcherBackend !== "web-wasm-typed-abi") {
-      throw new Error("Typed ABI dispatcher backend mismatch: " + op + " " + JSON.stringify({
-        dispatcherBackend: "web-wasm-typed-abi",
+      throw new Error("Typed ABI smoke dispatcher backend mismatch: " + op + " " + JSON.stringify({
+        expected: "web-wasm-typed-abi",
         actual: result && result.dispatcherBackend
       }));
     }

@@ -288,6 +288,18 @@ assert.match(gameJs, /const requiredSmoke = \{/);
 assert.match(gameJs, /op:\s*"typed\.method\.call"/);
 assert.match(gameJs, /target:\s*"BasketballController"/);
 assert.match(gameJs, /callTypedAbiSmoke\(/);
+assert.match(
+  gameJs,
+  /call:\s*function callGodotTypedAbiFromBehaviour\(op,\s*params\)\s*\{[\s\S]*?return callGodotTypedAbi\(/,
+  "Douyin BehaviourHost ordinary TS calls must use the generic Godot typed ABI helper, not the smoke-only helper.",
+);
+assert.doesNotMatch(
+  gameJs,
+  /call:\s*function callGodotTypedAbiFromBehaviour\(op,\s*params\)\s*\{[\s\S]*?return callTypedAbiSmoke\(/,
+  "Douyin BehaviourHost typed.input.call must not be forced through smoke dispatcher backend assertions.",
+);
+assert.match(gameJs, /function callGodotTypedAbi\(payload\)/);
+assert.match(gameJs, /function dispatchGodotTypedAbiResult\(payload,\s*failurePrefix\)/);
 assert.match(gameJs, /dispatchTypedAbiThroughGodotJson/);
 assert.match(gameJs, /root\.__jsbradgeDispatchJson/);
 assert.match(gameJs, /type:\s*"api_call"/);
@@ -299,9 +311,9 @@ assert.match(gameJs, /douyin-jsvm/);
 assert.match(gameJs, /minigame-host/);
 assert.match(gameJs, /typescript/);
 assert.match(gameJs, /godot-webgl-direct/);
-assert.match(gameJs, /assertTypedAbiDispatcherBackend/);
+assert.match(gameJs, /assertTypedAbiSmokeDispatcherBackend/);
 assert.match(gameJs, /dispatcherBackend:\s*"web-wasm-typed-abi"/);
-assert.match(gameJs, /Typed ABI dispatcher backend mismatch/);
+assert.match(gameJs, /Typed ABI smoke dispatcher backend mismatch/);
 assert.match(gameJs, /shouldPrintRuntimeLog/);
 assert.match(gameJs, /function isCommercialEvidenceRuntimeLog\(entry\)/);
 assert.match(
