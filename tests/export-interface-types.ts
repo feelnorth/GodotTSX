@@ -84,16 +84,15 @@ const node = api.wrapObject(Node, 2);
 const node3d = api.wrapObject(Node3D, 3);
 const resource = api.wrapObject(Resource, 4);
 const packedScene = api.wrapObject(PackedScene, 5);
-const resourceLoader = api.wrapObject(ResourceLoader, 6);
 
 expectType<GodotObject>(baseObject);
 expectType<Node>(node);
 expectType<Node3D>(node3d);
 expectType<Resource>(resource);
 expectType<PackedScene>(packedScene);
-expectType<ResourceLoader>(resourceLoader);
 expectType<number>(baseObject.getInstanceId());
 expectType<Node>(node.getNode("Ball"));
+expectType<Resource>(ResourceLoader.load("res://actor.tscn"));
 
 const behaviourBridge: GodotBridge = { call: <TValue>() => null as TValue };
 const behaviourContextOptions: GodotBehaviourContextOptions = {

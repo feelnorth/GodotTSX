@@ -156,6 +156,12 @@ export function createGlobalTypedBindingBridge(globalScope = globalThis) {
             }
             return object.connectSignal(signalId, callbackId);
         },
+        callSingletonTypedMethod(classId, methodId, args) {
+            if (typeof namespace.callSingletonTypedMethod !== "function") {
+                throw new Error("JSB_METHOD_NOT_BOUND: native typed singleton method bridge is not installed.");
+            }
+            return namespace.callSingletonTypedMethod(classId, methodId, args.map(normalizeTypedArgument));
+        },
     };
 }
 export class MemoryTypedBindingBridge {
@@ -165,6 +171,7 @@ export class MemoryTypedBindingBridge {
         this.propertyGets = [];
         this.propertySets = [];
         this.signalConnections = [];
+        this.singletonCalls = [];
         this.constructedObjects = [];
         this.freedObjects = [];
         this.queuedFreeObjects = [];
@@ -203,6 +210,10 @@ export class MemoryTypedBindingBridge {
     }
     connectTypedSignal(classId, objectHandle, signalId, callbackId) {
         this.signalConnections.push({ classId, signalId, objectHandle, callbackId });
+        return undefined;
+    }
+    callSingletonTypedMethod(classId, methodId, args) {
+        this.singletonCalls.push({ classId, methodId, args: args.map(normalizeTypedArgument) });
         return undefined;
     }
 }

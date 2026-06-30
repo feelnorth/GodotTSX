@@ -11,8 +11,7 @@ export declare class Node extends Object {
   static readonly typedClassId: number;
   constructor();
   constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-  getName(): string;
-  setName(value: string): void;
+  name: string;
   connectTypedSignal(signalId: number, callbackId: string): void;
   connectReady(callbackId: string): void;
   connectTreeExited(callbackId: string): void;
@@ -26,20 +25,16 @@ export declare class Node3D extends Node {
   static readonly typedClassId: number;
   constructor();
   constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-  getPosition(): Vector3;
-  setPosition(value: Vector3): void;
+  position: Vector3;
 }
 
 export declare class RigidBody3D extends Node3D {
   static readonly typedClassId: number;
   constructor();
   constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-  getMass(): number;
-  setMass(value: number): void;
-  getFreeze(): boolean;
-  setFreeze(value: boolean): void;
-  getLinearVelocity(): Vector3;
-  setLinearVelocity(value: Vector3): void;
+  mass: number;
+  freeze: boolean;
+  linearVelocity: Vector3;
   connectTypedSignal(signalId: number, callbackId: string): void;
   connectBodyEntered(callbackId: string): void;
   applyCentralImpulse(impulse: Vector3): void;
@@ -49,8 +44,7 @@ export declare class Resource extends Object {
   static readonly typedClassId: number;
   constructor();
   constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-  getResourcePath(): string;
-  setResourcePath(value: string): void;
+  resourcePath: string;
 }
 
 export declare class PackedScene extends Resource {
@@ -62,8 +56,7 @@ export declare class PackedScene extends Resource {
 
 export declare class ResourceLoader extends Object {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-  load(path: string, typeHint: string): Resource;
-  exists(path: string, typeHint: string): boolean;
+  private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  static load(path: string, typeHint?: string): Resource;
+  static exists(path: string, typeHint?: string): boolean;
 }

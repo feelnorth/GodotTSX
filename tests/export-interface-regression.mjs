@@ -99,7 +99,7 @@ assert.equal(bridge.calls.length, 2);
 assert.equal(bridge.calls[1].classId, sdk.GODOT_TYPED_CLASS_IDS.RigidBody3D);
 assert.equal(bridge.calls[1].objectHandle, 42);
 
-ball.setPosition(impulse);
+ball.position = impulse;
 ball.connectTypedSignal(sdk.GODOT_TYPED_SIGNAL_IDS["Node.ready"], "callback_native_ready");
 
 assert.deepEqual(bridge.propertySets, [

@@ -22,10 +22,10 @@ export class Node extends Object {
         const nativeObject = objectHandle ?? bridge.constructObject(classId, "Node");
         super(nativeObject, classId);
     }
-    getName() {
+    get name() {
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Node.name"]);
     }
-    setName(value) {
+    set name(value) {
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["Node.name"], value);
     }
     connectTypedSignal(signalId, callbackId) {
@@ -57,10 +57,10 @@ export class Node3D extends Node {
         const nativeObject = objectHandle ?? bridge.constructObject(classId, "Node3D");
         super(nativeObject, classId);
     }
-    getPosition() {
+    get position() {
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Node3D.position"]);
     }
-    setPosition(value) {
+    set position(value) {
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["Node3D.position"], value);
     }
 }
@@ -71,22 +71,22 @@ export class RigidBody3D extends Node3D {
         const nativeObject = objectHandle ?? bridge.constructObject(classId, "RigidBody3D");
         super(nativeObject, classId);
     }
-    getMass() {
+    get mass() {
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["RigidBody3D.mass"]);
     }
-    setMass(value) {
+    set mass(value) {
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["RigidBody3D.mass"], value);
     }
-    getFreeze() {
+    get freeze() {
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["RigidBody3D.freeze"]);
     }
-    setFreeze(value) {
+    set freeze(value) {
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["RigidBody3D.freeze"], value);
     }
-    getLinearVelocity() {
+    get linearVelocity() {
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["RigidBody3D.linear_velocity"]);
     }
-    setLinearVelocity(value) {
+    set linearVelocity(value) {
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["RigidBody3D.linear_velocity"], value);
     }
     connectTypedSignal(signalId, callbackId) {
@@ -106,10 +106,10 @@ export class Resource extends Object {
         const nativeObject = objectHandle ?? bridge.constructObject(classId, "Resource");
         super(nativeObject, classId);
     }
-    getResourcePath() {
+    get resourcePath() {
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Resource.resource_path"]);
     }
-    setResourcePath(value) {
+    set resourcePath(value) {
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["Resource.resource_path"], value);
     }
 }
@@ -131,11 +131,11 @@ export class ResourceLoader extends Object {
         const nativeObject = objectHandle ?? bridge.constructObject(classId, "ResourceLoader");
         super(nativeObject, classId);
     }
-    load(path, typeHint) {
-        return this.wrapTypedObject(Resource, this.callTypedMethod(GODOT_TYPED_METHOD_IDS["ResourceLoader.load"], [path, typeHint]));
+    static load(path, typeHint = "") {
+        return new Resource(getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.ResourceLoader, GODOT_TYPED_METHOD_IDS["ResourceLoader.load"], [path, typeHint]));
     }
-    exists(path, typeHint) {
-        return this.callTypedMethod(GODOT_TYPED_METHOD_IDS["ResourceLoader.exists"], [path, typeHint]);
+    static exists(path, typeHint = "") {
+        return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.ResourceLoader, GODOT_TYPED_METHOD_IDS["ResourceLoader.exists"], [path, typeHint]);
     }
 }
 ResourceLoader.typedClassId = GODOT_TYPED_CLASS_IDS.ResourceLoader;

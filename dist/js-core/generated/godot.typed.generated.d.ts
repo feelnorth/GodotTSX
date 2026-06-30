@@ -7,8 +7,8 @@ export declare class Object extends TypedGodotObject {
 export declare class Node extends Object {
     static readonly typedClassId: number;
     constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-    getName(): string;
-    setName(value: string): void;
+    get name(): string;
+    set name(value: string);
     connectTypedSignal(signalId: number, callbackId: string): void;
     connectReady(callbackId: string): void;
     connectTreeExited(callbackId: string): void;
@@ -20,18 +20,18 @@ export declare class Node extends Object {
 export declare class Node3D extends Node {
     static readonly typedClassId: number;
     constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-    getPosition(): Vector3;
-    setPosition(value: Vector3): void;
+    get position(): Vector3;
+    set position(value: Vector3);
 }
 export declare class RigidBody3D extends Node3D {
     static readonly typedClassId: number;
     constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-    getMass(): number;
-    setMass(value: number): void;
-    getFreeze(): boolean;
-    setFreeze(value: boolean): void;
-    getLinearVelocity(): Vector3;
-    setLinearVelocity(value: Vector3): void;
+    get mass(): number;
+    set mass(value: number);
+    get freeze(): boolean;
+    set freeze(value: boolean);
+    get linearVelocity(): Vector3;
+    set linearVelocity(value: Vector3);
     connectTypedSignal(signalId: number, callbackId: string): void;
     connectBodyEntered(callbackId: string): void;
     applyCentralImpulse(impulse: Vector3): void;
@@ -39,8 +39,8 @@ export declare class RigidBody3D extends Node3D {
 export declare class Resource extends Object {
     static readonly typedClassId: number;
     constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-    getResourcePath(): string;
-    setResourcePath(value: string): void;
+    get resourcePath(): string;
+    set resourcePath(value: string);
 }
 export declare class PackedScene extends Resource {
     static readonly typedClassId: number;
@@ -49,7 +49,7 @@ export declare class PackedScene extends Resource {
 }
 export declare class ResourceLoader extends Object {
     static readonly typedClassId: number;
-    constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-    load(path: string, typeHint: string): Resource;
-    exists(path: string, typeHint: string): boolean;
+    private constructor();
+    static load(path: string, typeHint?: string): Resource;
+    static exists(path: string, typeHint?: string): boolean;
 }

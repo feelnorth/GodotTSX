@@ -65,6 +65,10 @@ function cppSignalConnectSymbol() {
   return "jsb_typed_signal_connect";
 }
 
+function cppConstructSymbol(className) {
+  return `jsb_typed_construct_${className}`;
+}
+
 function godotHeaderName(className) {
   return String(className)
     .replace(/([A-Z]+)([A-Z][a-z])/g, "$1_$2")
@@ -119,6 +123,53 @@ function propertyGetterName(property) {
 
 function propertySetterName(property) {
   return property.setter || property.setter_name || `set_${property.name}`;
+}
+
+function tsPublicPropertyName(propertyName) {
+  return camel(propertyName);
+}
+
+function tsDefaultValue(arg) {
+  if (arg.default_value === undefined) {
+    return undefined;
+  }
+  const value = String(arg.default_value);
+  if (value === "\"\"" || value === "String()" || value === "StringName()") {
+    return "\"\"";
+  }
+  if (/^-?\d+(\.\d+)?$/.test(value)) {
+    return value;
+  }
+  if (value === "true" || value === "false") {
+    return value;
+  }
+  return undefined;
+}
+
+function tsArgumentList(method, exposedClassNames, declaration = false) {
+  return getArguments(method)
+    .map((arg, index) => {
+      const name = arg.name ? camel(arg.name) : `arg${index}`;
+      const type = tsType(arg.type, exposedClassNames);
+      const defaultValue = tsDefaultValue(arg);
+      if (declaration) {
+        return defaultValue === undefined ? `${name}: ${type}` : `${name}?: ${type}`;
+      }
+      return defaultValue === undefined ? `${name}: ${type}` : `${name}: ${type} = ${defaultValue}`;
+    })
+    .join(", ");
+}
+
+function singletonNameSet(exposure) {
+  return new Set(Array.isArray(exposure.singletons) ? exposure.singletons : []);
+}
+
+function isSingletonClass(cls, singletonNames) {
+  return singletonNames.has(cls.name);
+}
+
+function isConstructibleClass(cls, singletonNames) {
+  return !isSingletonClass(cls, singletonNames);
 }
 
 function assertExposure(exposure) {
@@ -357,7 +408,11 @@ function emitSignalThunkSignature() {
   ].join("\n");
 }
 
-function emitCppHeader(classes) {
+function emitConstructThunkSignature(cls) {
+  return `JsBradgeTypedCallResult ${cppConstructSymbol(cls.name)}(JsBradgeTypedHandleStore &store)`;
+}
+
+function emitCppHeader(classes, singletonNames) {
   const lines = [
     "#pragma once",
     "",
@@ -371,6 +426,10 @@ function emitCppHeader(classes) {
   ];
 
   for (const cls of classes) {
+    if (isConstructibleClass(cls, singletonNames)) {
+      lines.push(`${emitConstructThunkSignature(cls)};`);
+      lines.push("");
+    }
     for (const method of cls.methods) {
       lines.push(`${emitThunkSignature(cls, method)};`);
       lines.push("");
@@ -713,6 +772,7 @@ function directPropertySetLines(cls, property, decodedValueName, exposedClassNam
 
 function collectCppIncludes(classes, exposedClassNames) {
   const includes = new Set([
+    "#include <godot_cpp/core/memory.hpp>",
     "#include <godot_cpp/variant/node_path.hpp>",
     "#include <godot_cpp/variant/string.hpp>",
     "#include <godot_cpp/variant/string_name.hpp>",
@@ -752,7 +812,7 @@ function collectCppIncludes(classes, exposedClassNames) {
   return Array.from(includes).sort();
 }
 
-function emitCpp(classes, exposedClassNames, inheritsByClassName) {
+function emitCpp(classes, exposedClassNames, inheritsByClassName, singletonNames) {
   const lines = [
     '#include "godot_typed_bindings.h"',
     "",
@@ -824,6 +884,19 @@ function emitCpp(classes, exposedClassNames, inheritsByClassName) {
   ];
 
   for (const cls of classes) {
+    if (isConstructibleClass(cls, singletonNames)) {
+      lines.push(`${emitConstructThunkSignature(cls)} {`);
+      lines.push(`  ${cls.name} *object = memnew(${cls.name});`);
+      lines.push(`  const uint64_t handle = store.bind_object(object, JSB_CLASS_${cppSymbol(cls.name)}, true);`);
+      lines.push("  JsBradgeTypedReturnValue typed_return;");
+      lines.push("  typed_return.kind = JsBradgeTypedReturnKind::OBJECT_HANDLE;");
+      lines.push(`  typed_return.typed = JsBradgeTypedValueCodec::encode_object(JSB_CLASS_${cppSymbol(cls.name)}, handle);`);
+      lines.push("  JsBradgeTypedCallResult result;");
+      lines.push("  result.value = typed_return;");
+      lines.push("  return result;");
+      lines.push("}");
+      lines.push("");
+    }
     for (const method of cls.methods) {
       const args = getArguments(method);
       const returnType = getReturnType(method);
@@ -1002,7 +1075,8 @@ function emitCpp(classes, exposedClassNames, inheritsByClassName) {
   return lines.join("\n");
 }
 
-function emitTsFacade(classes, exposedClassNames, inheritsByClassName) {
+function emitTsFacade(classes, exposedClassNames, inheritsByClassName, exposure) {
+  const singletonNames = singletonNameSet(exposure);
   const lines = [
     "import { TypedGodotObject, type NativeTypedGodotObject, type TypedObjectHandle, type GodotVariant, Vector3 } from \"../godot-typed-api.js\";",
     "import { getGodotRuntimeBridge } from \"../godot-runtime-context.js\";",
@@ -1018,10 +1092,12 @@ function emitTsFacade(classes, exposedClassNames, inheritsByClassName) {
   for (const cls of classes) {
     const parentClassName = nearestExposedAncestor(cls.name, inheritsByClassName, exposedClassNames);
     const parent = parentClassName ? ` extends ${parentClassName}` : "";
+    const singleton = isSingletonClass(cls, singletonNames);
     lines.push(`export class ${cls.name}${parent || " extends TypedGodotObject"} {`);
     lines.push(`  static readonly typedClassId: number = GODOT_TYPED_CLASS_IDS.${cls.name};`);
+    const constructorPrefix = singleton ? "private " : "";
     lines.push(
-      "  constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_TYPED_CLASS_IDS." +
+      `  ${constructorPrefix}constructor(objectHandle${singleton ? "" : "?"}: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_TYPED_CLASS_IDS.` +
         cls.name +
         ") {"
     );
@@ -1039,10 +1115,11 @@ function emitTsFacade(classes, exposedClassNames, inheritsByClassName) {
     for (const property of cls.properties) {
       const propertyType = tsType(property.type, exposedClassNames);
       const propertyKey = `${cls.name}.${property.name}`;
-      lines.push(`  get${pascal(property.name)}(): ${propertyType} {`);
+      const publicName = tsPublicPropertyName(property.name);
+      lines.push(`  get ${publicName}(): ${propertyType} {`);
       lines.push(`    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS[${JSON.stringify(propertyKey)}]) as ${propertyType};`);
       lines.push("  }");
-      lines.push(`  set${pascal(property.name)}(value: ${propertyType}): void {`);
+      lines.push(`  set ${publicName}(value: ${propertyType}) {`);
       lines.push(`    this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS[${JSON.stringify(propertyKey)}], value);`);
       lines.push("  }");
     }
@@ -1058,22 +1135,25 @@ function emitTsFacade(classes, exposedClassNames, inheritsByClassName) {
       lines.push("  }");
     }
     for (const method of cls.methods) {
-      const args = getArguments(method)
-        .map((arg, index) => {
-          const name = arg.name ? camel(arg.name) : `arg${index}`;
-          return `${name}: ${tsType(arg.type, exposedClassNames)}`;
-        })
-        .join(", ");
-      lines.push(`  ${camel(method.name)}(${args}): ${tsType(getReturnType(method), exposedClassNames)} {`);
+      const args = tsArgumentList(method, exposedClassNames);
+      const methodPrefix = singleton ? "static " : "";
+      lines.push(`  ${methodPrefix}${camel(method.name)}(${args}): ${tsType(getReturnType(method), exposedClassNames)} {`);
       const callArgs = getArguments(method).map((arg, index) => (arg.name ? camel(arg.name) : `arg${index}`));
-      const callExpression = `this.callTypedMethod(GODOT_TYPED_METHOD_IDS[${JSON.stringify(
-        `${cls.name}.${method.name}`
-      )}], [${callArgs.join(", ")}])`;
+      const methodKey = `${cls.name}.${method.name}`;
+      const callExpression = singleton
+        ? `getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.${cls.name}, GODOT_TYPED_METHOD_IDS[${JSON.stringify(
+            methodKey
+          )}], [${callArgs.join(", ")}])`
+        : `this.callTypedMethod(GODOT_TYPED_METHOD_IDS[${JSON.stringify(methodKey)}], [${callArgs.join(", ")}])`;
       const returnType = getReturnType(method);
       if (returnType === "void") {
         lines.push(`    ${callExpression};`);
       } else if (exposedClassNames.has(returnType)) {
-        lines.push(`    return this.wrapTypedObject(${returnType}, ${callExpression});`);
+        if (singleton) {
+          lines.push(`    return new ${returnType}(${callExpression} as TypedObjectHandle | NativeTypedGodotObject);`);
+        } else {
+          lines.push(`    return this.wrapTypedObject(${returnType}, ${callExpression});`);
+        }
       } else {
         lines.push(`    return ${callExpression} as ${tsType(returnType, exposedClassNames)};`);
       }
@@ -1086,7 +1166,8 @@ function emitTsFacade(classes, exposedClassNames, inheritsByClassName) {
   return lines.join("\n");
 }
 
-function emitTsDeclarations(classes, exposedClassNames, inheritsByClassName) {
+function emitTsDeclarations(classes, exposedClassNames, inheritsByClassName, exposure) {
+  const singletonNames = singletonNameSet(exposure);
   const lines = [
     "import { TypedGodotObject, type NativeTypedGodotObject, type TypedObjectHandle, type GodotVariant, Vector3 } from \"../godot-typed-api.js\";",
     "",
@@ -1095,14 +1176,18 @@ function emitTsDeclarations(classes, exposedClassNames, inheritsByClassName) {
   for (const cls of classes) {
     const parentClassName = nearestExposedAncestor(cls.name, inheritsByClassName, exposedClassNames);
     const parent = parentClassName ? ` extends ${parentClassName}` : " extends TypedGodotObject";
+    const singleton = isSingletonClass(cls, singletonNames);
     lines.push(`export declare class ${cls.name}${parent} {`);
     lines.push("  static readonly typedClassId: number;");
-    lines.push("  constructor();");
-    lines.push("  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);");
+    if (singleton) {
+      lines.push("  private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);");
+    } else {
+      lines.push("  constructor();");
+      lines.push("  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);");
+    }
     for (const property of cls.properties) {
       const propertyType = tsType(property.type, exposedClassNames);
-      lines.push(`  get${pascal(property.name)}(): ${propertyType};`);
-      lines.push(`  set${pascal(property.name)}(value: ${propertyType}): void;`);
+      lines.push(`  ${tsPublicPropertyName(property.name)}: ${propertyType};`);
     }
     if (cls.signals.length > 0) {
       lines.push("  connectTypedSignal(signalId: number, callbackId: string): void;");
@@ -1111,13 +1196,9 @@ function emitTsDeclarations(classes, exposedClassNames, inheritsByClassName) {
       lines.push(`  connect${pascal(signal.name)}(callbackId: string): void;`);
     }
     for (const method of cls.methods) {
-      const args = getArguments(method)
-        .map((arg, index) => {
-          const name = arg.name ? camel(arg.name) : `arg${index}`;
-          return `${name}: ${tsType(arg.type, exposedClassNames)}`;
-        })
-        .join(", ");
-      lines.push(`  ${camel(method.name)}(${args}): ${tsType(getReturnType(method), exposedClassNames)};`);
+      const args = tsArgumentList(method, exposedClassNames, true);
+      const methodPrefix = singleton ? "static " : "";
+      lines.push(`  ${methodPrefix}${camel(method.name)}(${args}): ${tsType(getReturnType(method), exposedClassNames)};`);
     }
     lines.push("}");
     lines.push("");
@@ -1248,15 +1329,26 @@ function main() {
 
   const outputs = {
     [path.join(tsOutDir, "godot.typed.ids.ts")]: emitTsIds(classes, exposure),
-    [path.join(tsOutDir, "godot.typed.generated.ts")]: emitTsFacade(classes, exposedClassNames, inheritsByClassName),
+    [path.join(tsOutDir, "godot.typed.generated.ts")]: emitTsFacade(
+      classes,
+      exposedClassNames,
+      inheritsByClassName,
+      exposure
+    ),
     [path.join(tsOutDir, "godot.typed.generated.d.ts")]: emitTsDeclarations(
       classes,
       exposedClassNames,
-      inheritsByClassName
+      inheritsByClassName,
+      exposure
     ),
     [path.join(nativeOutDir, "godot_typed_binding_ids.h")]: emitCppIds(classes, exposure),
-    [path.join(nativeOutDir, "godot_typed_bindings.h")]: emitCppHeader(classes),
-    [path.join(nativeOutDir, "godot_typed_bindings.cpp")]: emitCpp(classes, exposedClassNames, inheritsByClassName),
+    [path.join(nativeOutDir, "godot_typed_bindings.h")]: emitCppHeader(classes, singletonNameSet(exposure)),
+    [path.join(nativeOutDir, "godot_typed_bindings.cpp")]: emitCpp(
+      classes,
+      exposedClassNames,
+      inheritsByClassName,
+      singletonNameSet(exposure)
+    ),
     [path.join(minigameOutDir, "godot-typed-abi.manifest.json")]: emitManifest(
       classes,
       exposure,

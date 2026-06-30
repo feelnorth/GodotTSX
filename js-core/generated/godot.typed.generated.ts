@@ -26,10 +26,10 @@ export class Node extends Object {
     const nativeObject = objectHandle ?? bridge.constructObject(classId, "Node");
     super(nativeObject, classId);
   }
-  getName(): string {
+  get name(): string {
     return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Node.name"]) as string;
   }
-  setName(value: string): void {
+  set name(value: string) {
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["Node.name"], value);
   }
   connectTypedSignal(signalId: number, callbackId: string): void {
@@ -62,10 +62,10 @@ export class Node3D extends Node {
     const nativeObject = objectHandle ?? bridge.constructObject(classId, "Node3D");
     super(nativeObject, classId);
   }
-  getPosition(): Vector3 {
+  get position(): Vector3 {
     return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Node3D.position"]) as Vector3;
   }
-  setPosition(value: Vector3): void {
+  set position(value: Vector3) {
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["Node3D.position"], value);
   }
 }
@@ -77,22 +77,22 @@ export class RigidBody3D extends Node3D {
     const nativeObject = objectHandle ?? bridge.constructObject(classId, "RigidBody3D");
     super(nativeObject, classId);
   }
-  getMass(): number {
+  get mass(): number {
     return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["RigidBody3D.mass"]) as number;
   }
-  setMass(value: number): void {
+  set mass(value: number) {
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["RigidBody3D.mass"], value);
   }
-  getFreeze(): boolean {
+  get freeze(): boolean {
     return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["RigidBody3D.freeze"]) as boolean;
   }
-  setFreeze(value: boolean): void {
+  set freeze(value: boolean) {
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["RigidBody3D.freeze"], value);
   }
-  getLinearVelocity(): Vector3 {
+  get linearVelocity(): Vector3 {
     return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["RigidBody3D.linear_velocity"]) as Vector3;
   }
-  setLinearVelocity(value: Vector3): void {
+  set linearVelocity(value: Vector3) {
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["RigidBody3D.linear_velocity"], value);
   }
   connectTypedSignal(signalId: number, callbackId: string): void {
@@ -113,10 +113,10 @@ export class Resource extends Object {
     const nativeObject = objectHandle ?? bridge.constructObject(classId, "Resource");
     super(nativeObject, classId);
   }
-  getResourcePath(): string {
+  get resourcePath(): string {
     return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Resource.resource_path"]) as string;
   }
-  setResourcePath(value: string): void {
+  set resourcePath(value: string) {
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["Resource.resource_path"], value);
   }
 }
@@ -135,15 +135,15 @@ export class PackedScene extends Resource {
 
 export class ResourceLoader extends Object {
   static readonly typedClassId: number = GODOT_TYPED_CLASS_IDS.ResourceLoader;
-  constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_TYPED_CLASS_IDS.ResourceLoader) {
+  private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_TYPED_CLASS_IDS.ResourceLoader) {
     const bridge = getGodotRuntimeBridge();
     const nativeObject = objectHandle ?? bridge.constructObject(classId, "ResourceLoader");
     super(nativeObject, classId);
   }
-  load(path: string, typeHint: string): Resource {
-    return this.wrapTypedObject(Resource, this.callTypedMethod(GODOT_TYPED_METHOD_IDS["ResourceLoader.load"], [path, typeHint]));
+  static load(path: string, typeHint: string = ""): Resource {
+    return new Resource(getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.ResourceLoader, GODOT_TYPED_METHOD_IDS["ResourceLoader.load"], [path, typeHint]) as TypedObjectHandle | NativeTypedGodotObject);
   }
-  exists(path: string, typeHint: string): boolean {
-    return this.callTypedMethod(GODOT_TYPED_METHOD_IDS["ResourceLoader.exists"], [path, typeHint]) as boolean;
+  static exists(path: string, typeHint: string = ""): boolean {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.ResourceLoader, GODOT_TYPED_METHOD_IDS["ResourceLoader.exists"], [path, typeHint]) as boolean;
   }
 }

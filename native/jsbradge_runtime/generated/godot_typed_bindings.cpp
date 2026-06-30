@@ -10,6 +10,7 @@
 #include <godot_cpp/classes/resource.hpp>
 #include <godot_cpp/classes/resource_loader.hpp>
 #include <godot_cpp/classes/rigid_body3d.hpp>
+#include <godot_cpp/core/memory.hpp>
 #include <godot_cpp/variant/node_path.hpp>
 #include <godot_cpp/variant/string.hpp>
 #include <godot_cpp/variant/string_name.hpp>
@@ -75,6 +76,17 @@ static bool decode_object_pointer(JsBradgeTypedHandleStore &store, const JsBradg
   return out_value != nullptr;
 }
 
+JsBradgeTypedCallResult jsb_typed_construct_Object(JsBradgeTypedHandleStore &store) {
+  Object *object = memnew(Object);
+  const uint64_t handle = store.bind_object(object, JSB_CLASS_OBJECT, true);
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::OBJECT_HANDLE;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_object(JSB_CLASS_OBJECT, handle);
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
+}
+
 JsBradgeTypedCallResult jsb_typed_call_Object_get_instance_id(
     JsBradgeTypedHandleStore &store,
     uint64_t object_handle,
@@ -96,6 +108,17 @@ JsBradgeTypedCallResult jsb_typed_call_Object_get_instance_id(
   JsBradgeTypedReturnValue typed_return;
   typed_return.kind = JsBradgeTypedReturnKind::INT;
   typed_return.typed = JsBradgeTypedValueCodec::encode_int(ret);
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
+}
+
+JsBradgeTypedCallResult jsb_typed_construct_Node(JsBradgeTypedHandleStore &store) {
+  Node *object = memnew(Node);
+  const uint64_t handle = store.bind_object(object, JSB_CLASS_NODE, true);
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::OBJECT_HANDLE;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_object(JSB_CLASS_NODE, handle);
   JsBradgeTypedCallResult result;
   result.value = typed_return;
   return result;
@@ -253,6 +276,17 @@ JsBradgeTypedCallResult jsb_typed_set_Node_name(
   return JsBradgeTypedCallResult();
 }
 
+JsBradgeTypedCallResult jsb_typed_construct_Node3D(JsBradgeTypedHandleStore &store) {
+  Node3D *object = memnew(Node3D);
+  const uint64_t handle = store.bind_object(object, JSB_CLASS_NODE3D, true);
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::OBJECT_HANDLE;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_object(JSB_CLASS_NODE3D, handle);
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
+}
+
 JsBradgeTypedCallResult jsb_typed_get_Node3D_position(
     JsBradgeTypedHandleStore &store,
     uint64_t object_handle,
@@ -302,6 +336,17 @@ JsBradgeTypedCallResult jsb_typed_set_Node3D_position(
   }
   target->set_position(value);
   return JsBradgeTypedCallResult();
+}
+
+JsBradgeTypedCallResult jsb_typed_construct_RigidBody3D(JsBradgeTypedHandleStore &store) {
+  RigidBody3D *object = memnew(RigidBody3D);
+  const uint64_t handle = store.bind_object(object, JSB_CLASS_RIGIDBODY3D, true);
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::OBJECT_HANDLE;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_object(JSB_CLASS_RIGIDBODY3D, handle);
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_call_RigidBody3D_apply_central_impulse(
@@ -482,6 +527,17 @@ JsBradgeTypedCallResult jsb_typed_set_RigidBody3D_linear_velocity(
   return JsBradgeTypedCallResult();
 }
 
+JsBradgeTypedCallResult jsb_typed_construct_Resource(JsBradgeTypedHandleStore &store) {
+  Resource *object = memnew(Resource);
+  const uint64_t handle = store.bind_object(object, JSB_CLASS_RESOURCE, true);
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::OBJECT_HANDLE;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_object(JSB_CLASS_RESOURCE, handle);
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
+}
+
 JsBradgeTypedCallResult jsb_typed_get_Resource_resource_path(
     JsBradgeTypedHandleStore &store,
     uint64_t object_handle,
@@ -531,6 +587,17 @@ JsBradgeTypedCallResult jsb_typed_set_Resource_resource_path(
   }
   target->set_path(value);
   return JsBradgeTypedCallResult();
+}
+
+JsBradgeTypedCallResult jsb_typed_construct_PackedScene(JsBradgeTypedHandleStore &store) {
+  PackedScene *object = memnew(PackedScene);
+  const uint64_t handle = store.bind_object(object, JSB_CLASS_PACKEDSCENE, true);
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::OBJECT_HANDLE;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_object(JSB_CLASS_PACKEDSCENE, handle);
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_call_PackedScene_instantiate(

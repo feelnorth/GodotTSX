@@ -19,6 +19,7 @@ export interface NativeTypedBindingBridge {
     getTypedProperty(classId: number, objectHandle: TypedObjectHandle, propertyId: number): GodotVariant;
     setTypedProperty(classId: number, objectHandle: TypedObjectHandle, propertyId: number, value: GodotTypedValue): GodotVariant;
     connectTypedSignal(classId: number, objectHandle: TypedObjectHandle, signalId: number, callbackId: string): GodotVariant;
+    callSingletonTypedMethod(classId: number, methodId: number, args: readonly GodotTypedValue[]): GodotVariant;
 }
 export interface TypedGodotObjectConstructor<T extends TypedGodotObject> {
     new (objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number): T;
@@ -51,6 +52,7 @@ export interface GlobalTypedGodotNamespace {
     constructObject?(classId: number, className: string): NativeTypedGodotObject;
     freeObject?(objectHandle: TypedObjectHandle): void;
     queueFreeObject?(objectHandle: TypedObjectHandle): void;
+    callSingletonTypedMethod?(classId: number, methodId: number, args: readonly GodotTypedValue[]): GodotVariant;
 }
 export declare function createGlobalTypedBindingBridge(globalScope?: {
     __jsbradgeTypedGodot?: GlobalTypedGodotNamespace;
@@ -80,6 +82,11 @@ export declare class MemoryTypedBindingBridge implements NativeTypedBindingBridg
         objectHandle: TypedObjectHandle;
         callbackId: string;
     }>;
+    readonly singletonCalls: Array<{
+        classId: number;
+        methodId: number;
+        args: readonly GodotTypedValue[];
+    }>;
     readonly constructedObjects: Array<{
         classId: number;
         className: string;
@@ -95,6 +102,7 @@ export declare class MemoryTypedBindingBridge implements NativeTypedBindingBridg
     getTypedProperty(classId: number, objectHandle: TypedObjectHandle, propertyId: number): GodotVariant;
     setTypedProperty(classId: number, objectHandle: TypedObjectHandle, propertyId: number, value: GodotTypedValue): GodotVariant;
     connectTypedSignal(classId: number, objectHandle: TypedObjectHandle, signalId: number, callbackId: string): GodotVariant;
+    callSingletonTypedMethod(classId: number, methodId: number, args: readonly GodotTypedValue[]): GodotVariant;
 }
 export declare function createMemoryTypedBindingBridge(): MemoryTypedBindingBridge;
 export declare class GodotTypedApi {

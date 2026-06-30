@@ -47,6 +47,7 @@ export interface NativeTypedBindingBridge {
     signalId: number,
     callbackId: string,
   ): GodotVariant;
+  callSingletonTypedMethod(classId: number, methodId: number, args: readonly GodotTypedValue[]): GodotVariant;
 }
 
 export interface TypedGodotObjectConstructor<T extends TypedGodotObject> {
@@ -185,6 +186,11 @@ export interface GlobalTypedGodotNamespace {
   constructObject?(classId: number, className: string): NativeTypedGodotObject;
   freeObject?(objectHandle: TypedObjectHandle): void;
   queueFreeObject?(objectHandle: TypedObjectHandle): void;
+  callSingletonTypedMethod?(
+    classId: number,
+    methodId: number,
+    args: readonly GodotTypedValue[],
+  ): GodotVariant;
 }
 
 export function createGlobalTypedBindingBridge(
@@ -250,6 +256,12 @@ export function createGlobalTypedBindingBridge(
       }
       return object.connectSignal(signalId, callbackId);
     },
+    callSingletonTypedMethod(classId, methodId, args) {
+      if (typeof namespace.callSingletonTypedMethod !== "function") {
+        throw new Error("JSB_METHOD_NOT_BOUND: native typed singleton method bridge is not installed.");
+      }
+      return namespace.callSingletonTypedMethod(classId, methodId, args.map(normalizeTypedArgument));
+    },
   };
 }
 
@@ -277,6 +289,11 @@ export class MemoryTypedBindingBridge implements NativeTypedBindingBridge {
     signalId: number;
     objectHandle: TypedObjectHandle;
     callbackId: string;
+  }> = [];
+  readonly singletonCalls: Array<{
+    classId: number;
+    methodId: number;
+    args: readonly GodotTypedValue[];
   }> = [];
   readonly constructedObjects: Array<{
     classId: number;
@@ -345,6 +362,15 @@ export class MemoryTypedBindingBridge implements NativeTypedBindingBridge {
     callbackId: string,
   ): GodotVariant {
     this.signalConnections.push({ classId, signalId, objectHandle, callbackId });
+    return undefined;
+  }
+
+  callSingletonTypedMethod(
+    classId: number,
+    methodId: number,
+    args: readonly GodotTypedValue[],
+  ): GodotVariant {
+    this.singletonCalls.push({ classId, methodId, args: args.map(normalizeTypedArgument) });
     return undefined;
   }
 }

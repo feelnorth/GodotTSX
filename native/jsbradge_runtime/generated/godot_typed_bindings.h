@@ -7,11 +7,15 @@ namespace godot {
 
 void register_generated_godot_typed_bindings(JsBradgeTypedBindingRegistry &registry);
 
+JsBradgeTypedCallResult jsb_typed_construct_Object(JsBradgeTypedHandleStore &store);
+
 JsBradgeTypedCallResult jsb_typed_call_Object_get_instance_id(
     JsBradgeTypedHandleStore &store,
     uint64_t object_handle,
     const JsBradgeTypedValue *args,
     int arg_count);
+
+JsBradgeTypedCallResult jsb_typed_construct_Node(JsBradgeTypedHandleStore &store);
 
 JsBradgeTypedCallResult jsb_typed_call_Node_get_node(
     JsBradgeTypedHandleStore &store,
@@ -49,6 +53,8 @@ JsBradgeTypedCallResult jsb_typed_set_Node_name(
     const JsBradgeTypedValue *args,
     int arg_count);
 
+JsBradgeTypedCallResult jsb_typed_construct_Node3D(JsBradgeTypedHandleStore &store);
+
 JsBradgeTypedCallResult jsb_typed_get_Node3D_position(
     JsBradgeTypedHandleStore &store,
     uint64_t object_handle,
@@ -60,6 +66,8 @@ JsBradgeTypedCallResult jsb_typed_set_Node3D_position(
     uint64_t object_handle,
     const JsBradgeTypedValue *args,
     int arg_count);
+
+JsBradgeTypedCallResult jsb_typed_construct_RigidBody3D(JsBradgeTypedHandleStore &store);
 
 JsBradgeTypedCallResult jsb_typed_call_RigidBody3D_apply_central_impulse(
     JsBradgeTypedHandleStore &store,
@@ -103,6 +111,8 @@ JsBradgeTypedCallResult jsb_typed_set_RigidBody3D_linear_velocity(
     const JsBradgeTypedValue *args,
     int arg_count);
 
+JsBradgeTypedCallResult jsb_typed_construct_Resource(JsBradgeTypedHandleStore &store);
+
 JsBradgeTypedCallResult jsb_typed_get_Resource_resource_path(
     JsBradgeTypedHandleStore &store,
     uint64_t object_handle,
@@ -114,6 +124,8 @@ JsBradgeTypedCallResult jsb_typed_set_Resource_resource_path(
     uint64_t object_handle,
     const JsBradgeTypedValue *args,
     int arg_count);
+
+JsBradgeTypedCallResult jsb_typed_construct_PackedScene(JsBradgeTypedHandleStore &store);
 
 JsBradgeTypedCallResult jsb_typed_call_PackedScene_instantiate(
     JsBradgeTypedHandleStore &store,
