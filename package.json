@@ -320,6 +320,8 @@
     "test:godot-ts-debugger-boundary-controls": "npm run test:native-debug-boundary-controls && npm run test:godot-editor-debug-boundary-controls && npm run test:debug-instrumenter && npm run test:quickjs-vm-debug-hook && npm run test:native-quickjs-vm-debug-hook-bridge && npm run test:native-quickjs-vm-debugger-strategy && npm run test:godot-quickjs-vm-debugger && npm run test:native-source-line-debugger && npm run test:godot-source-line-debugger",
     "test:godot-editor-debugger-panel": "node tests/godot-editor-debugger-panel-regression.cjs && node tests/run-godot-editor-debugger-panel-validation.cjs",
     "test:godot-ts-debugger-editor-panel": "npm run test:godot-editor-debugger-panel && npm run test:godot-ts-debugger-boundary-controls",
+    "generate:godot-ts-commercial-core-status": "node tools/godot-ts-commercial-core/scan-status.cjs",
+    "test:godot-ts-commercial-core-status": "npm run generate:godot-ts-commercial-core-status && node tests/godot-ts-commercial-core-status-regression.cjs",
     "generate:godotjs-direct-runner": "node tools/godotjs-direct-benchmark/godotjs-runner.cjs --write-project",
     "run:godotjs-direct-sample": "node tools/godotjs-direct-benchmark/godotjs-runner.cjs --run",
     "test:godotjs-direct-runner": "node tests/godotjs-direct-benchmark-runner-regression.cjs",

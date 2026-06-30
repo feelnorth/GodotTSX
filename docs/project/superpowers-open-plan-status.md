@@ -1,58 +1,41 @@
-﻿# Superpowers 剩余开放计划状态台账
+# Superpowers 开放计划状态台账
 
-更新时间：2026-06-12
+更新时间：2026-06-30
 
-## 口径
+## 当前主线
 
-本台账只记录 `docs/superpowers/plans/2026-06-*.md` 中仍不能闭合的计划文件。记录目的不是机械勾选，而是把“仓库内可继续收敛”和“必须等待外部证据”的边界写清楚。
+当前唯一主线是 Godot TS Commercial Core：
 
-- 外部证据阻断：需要真实 SDK、设备、IDE runtime log、macOS runner 或 iOS runner，当前仓库内不能伪造闭合。
-- 可继续收敛：已有自动门禁或实现线索，可以继续在仓库内推进并用门禁闭合。
+- 规格：`docs/superpowers/specs/2026-06-30-godot-ts-commercial-core-design.md`
+- 执行计划：`docs/superpowers/plans/2026-06-30-godot-ts-commercial-core.md`
 
-当前无可继续收敛计划。剩余开放计划全部属于外部证据阻断。
+该主线的目标是让新 Godot 项目可以用 TypeScript 直接使用 Godot API、构造 Godot class、挂载 `.ts` 脚本，并在编辑器、Windows、Android、微信、抖音复用同一套 TS 业务链路。
 
-最终商业级闭合仍以 `npm run validate:commercial-final-closure` 为准。当前 V8 实现与依赖已接入，Windows V8 与 Android V8 标准目标证据已闭合；当前范围可以声明 current final 闭合。iOS/macOS 与依赖 Apple 目标运行环境的 JavaScriptCore 作为延期扩展项，不纳入本轮 current final 阻断链路。
+## 状态口径
 
-## 剩余开放计划
+历史四端篮球样例、V8 目标证据、小游戏 typed ABI、编辑器脚本挂载和调试链路都是可复用证据，但不能替代 Godot TS Commercial Core 的最终审计。
 
-| 计划文件 | 当前分类 | 处理口径 |
+后续只使用以下状态：
+
+| 状态 | 含义 |
+| --- | --- |
+| `in-progress` | 仓库内仍有实现或证据任务 |
+| `external-evidence-required` | 需要设备、IDE、runner 或真实性能样本 |
+| `accepted-for-final-review` | 新审计报告、自动门禁和人工验收边界全部满足 |
+
+当前状态：`in-progress`。
+
+## 当前开放计划
+
+| 计划文件 | 状态 | 处理口径 |
 | --- | --- | --- |
-| `2026-06-01-godot-embedded-js-runtime.md` | Apple 扩展证据阻断 | 涉及编辑器/Windows/Android/iOS、V8、JavaScriptCore、小游戏宿主 VM 的总方案。QuickJS-ng、Windows/Android V8 目标证据与小游戏宿主 VM 已有门禁，但 JavaScriptCore iOS/macOS 目标证据和 iOS/macOS 默认原生目标证据未闭合前不能声明 Apple 扩展范围完成。 |
-| `2026-06-01-godot-ts-script-language.md` | 外部证据阻断 | Level 2 原生脚本挂载链路已有门禁，但计划包含 iOS/macOS runner 和更广平台验收。先保持开放，避免把平台证据缺口写成完成。 |
-| `2026-06-02-douyin-renderer-runtime-evidence.md` | 外部证据阻断 | 该计划明确要求真实抖音 IDE/真机 runtime 证据。没有 `DOUYIN_RENDERER_RUNTIME_EVIDENCE_FILE` 时只能生成 blocked 报告，不能用静态包校验冒充 runtime 通过。 |
-| `2026-06-12-final-commercial-grade-closure.md` | 外部证据阻断 | 中文最终商业目标和 Apple 证据采集器门禁已补齐；最终闭合仍等待 JavaScriptCore iOS/macOS 目标证据、iOS 默认原生目标证据和 macOS 默认原生目标证据。 |
+| `2026-06-30-godot-ts-commercial-core.md` | `in-progress` | 按 Task 1 到 Task 10 顺序执行，完成后生成最终审计和人工验收文档。 |
+| `2026-06-30-godotjs-direct-benchmark.md` | `external-evidence-required` | 已有工具链基础；只有导入真实 GodotJS 与 JsBradge 同机样本后才允许性能结论。 |
 
-## 当前已闭合计划状态
+## 历史计划处理
 
-以下 Godot 编辑器、调试、小游戏商业边界和商业开发流计划已经完成，并由 `npm run test:project-doc-status` 防回退：
+2026-06-01 到 2026-06-25 的编辑器、调试、小游戏、V8、篮球和高性能计划只作为历史证据来源。若历史计划与 Godot TS Commercial Core 规格冲突，以 2026-06-30 规格和计划为准。
 
-- `2026-06-04-godot-editor-commercial-authoring-flow.md`
-- `2026-06-04-godot-ts-commercial-dev-workflow.md`
-- `2026-06-05-godot-ts-editor-debugger-commercialization.md`
-- `2026-06-05-godot-ts-debugger-boundary-controls.md`
-- `2026-06-05-godot-ts-debugger-editor-panel.md`
-- `2026-06-05-godot-ts-debugger-workbench.md`
-- `2026-06-06-commercial-minigame-resource-no-default.md`
-- `2026-06-06-quickjs-vm-debugger-commercial-closure.md`
-- `2026-06-01-commercial-ts-authoring-experience.md`
-- `2026-06-02-commercial-renderer-acceptance-calibration.md`
-- `2026-06-03-commercial-startup-diagnostics.md`
-- `2026-06-03-puerts-strict-commercial-implementation.md`
+## 下一步
 
-## 当前可验收边界
-
-仓库内自动门禁和用户已执行的人工验收可以支撑以下边界：
-
-- 微信小游戏篮球包：Godot WebGL direct、宿主 JS VM、TS 业务逻辑、Godot 输入链路、无业务重绘。
-- 抖音小游戏篮球包：Godot WebGL direct、宿主 JS VM、TS 业务逻辑、Godot 输入链路、无业务重绘。
-- Windows 导出：同源 TS 业务逻辑与内嵌 JS runtime 链路。
-- Android APK：同源 TS 业务逻辑与内嵌 JS runtime 链路。
-- Godot 编辑器 TS 挂载与调试开发流：按编辑器开发验收文档验收。
-
-当前不能声明最终全平台商业闭合的边界：
-
-- JavaScriptCore iOS/macOS 目标运行证据。
-- iOS 目标运行证据。
-- macOS 目标运行证据。
-
-这些缺口只能通过对应 SDK、设备、runner、IDE 或运行日志补齐，不能通过文档声明、静态包扫描或示例场景验收替代。
+从 Godot TS Commercial Core Task 1 开始执行：重置旧状态口径，增加反向门禁，避免后续再把阶段样例证据写成最终结论。

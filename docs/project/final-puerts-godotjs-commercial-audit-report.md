@@ -1,135 +1,64 @@
-﻿# JsBradge 对标 Puerts/GodotJS 最终商业审计报告
+# Puerts / GodotJS 对比审计报告
 
-审计日期：2026-06-25
+审计日期：2026-06-30
 
-审计对象：`codex/high-performance-runtime` 分支。
+## 结论
 
-审计范围：Godot 编辑器、微信小游戏、抖音小游戏、Windows、Android、QuickJS-ng 默认后端、Windows/Android V8 可选后端、小游戏宿主 JSVM、native typed binding、web-wasm-typed-abi。iOS/macOS 与依赖 Apple 目标机的 JavaScriptCore 目标运行证据不纳入本轮最终商业级验证范围。
+当前 JsBradge 已经具备若干可复用基础，但还不能按 Puerts 或 GodotJS 的成熟度给出最终发布结论。后续必须以 Godot TS Commercial Core 的对象模型、生成式绑定、小游戏平台同构 ABI 和真实性能样本为准。
 
-## 1. 当前结论
+## Puerts 参考点
 
-当前范围可以声明：
+Puerts 的关键价值不是某个示例能运行，而是：
 
-- Godot 编辑器、微信、抖音、Windows、Android 当前范围最终商业级闭合。
-- Windows/Android V8 目标证据已闭合，可作为当前范围商业可选后端验收。
-- 微信/抖音小游戏使用宿主 JSVM，渲染、物理、场景仍由 Godot WebGL direct 持有，小游戏侧不重写篮球业务逻辑。
-- 原生平台默认小包路径为 QuickJS-ng；V8 是可选高性能/Inspector 后端。
-- 原生热路径已经进入 `native-typed-binding`，参数走固定容量 typed call frame，常用返回值走 typed return ABI，generated property/signal 已接入 typed binding。
-- 小游戏热路径已经进入 `web-wasm-typed-abi`，支持 WASM memory 视图和 batch payload；PAPI 只允许作为历史 baseline。
+- 业务代码用 TypeScript 编写。
+- 发布期通过生成 wrapper 降低反射和动态分发成本。
+- 绑定列表由项目配置控制。
+- d.ts 与 runtime binding 同源生成。
+- WebGL/小游戏平台使用宿主 JSVM，但引擎仍负责渲染、资源、物理和场景。
 
-当前范围不能声明：
+JsBradge 后续需要对齐的是这些职责边界，而不是复制 Unity API 名称。
 
-- iOS/macOS 已经纳入本轮最终商业级验证范围。
-- JavaScriptCore 已经完成 Apple 目标机商业验收。
-- JsBradge 已经通过真实同机 benchmark 超过 Puerts 或 GodotJS。
+## GodotJS 参考点
 
-性能声明边界：没有导入同一设备、同一运行类别、同一场景的 GodotJS/Puerts 样本时，`externalPerformanceClaimAllowed` 必须保持 `false`。
+GodotJS 的关键价值是：
 
-## 2. 高性能实现审计
+- 接入 Godot `ScriptLanguage`。
+- 遍历 Godot ClassDB 或 API 元数据暴露 Godot class。
+- JS object 持有 native handle。
+- ObjectDB、RefCounted、GC finalizer 和 `free()` 语义形成统一对象模型。
+- JS 可以创建 Godot class，并调用 method、property、signal。
 
-### 2.1 原生 typed binding
+JsBradge 后续必须补齐同类对象模型，否则不能称为新项目可用的 Godot TS 框架。
 
-当前原生主链路：
+## 当前 JsBradge 基础
 
-```text
-TS 业务代码
--> 内嵌 JS runtime native callback
--> 固定容量 typed call frame
--> JsBradgeTypedBindingRegistry
--> Godot MethodBind::ptrcall
-```
+- 编辑器、Windows、Android、微信、抖音已有历史运行链路。
+- QuickJS-ng、V8、JSC 后端接口有基础。
+- `ScriptLanguage`、`.ts` 资源挂载、Inspector exports、调试面板和 source map 相关能力有基础。
+- typed binding、typed return、typed call frame、小游戏 typed ABI 有基础。
+- 微信、抖音 Godot WebGL direct 路线已经证明不需要小游戏侧重绘游戏。
 
-已闭合能力：
+## 当前关键缺口
 
-- callback 参数不再使用热路径 `std::vector<JsBradgeTypedValue>` 动态分配。
-- generated thunk 禁止退回 `Variant **args`、`callv`、`papi.object` 或参数热路径 `from_variant`。
-- typed return ABI 覆盖 bool、int、float、Vector3、object handle 等常用返回。
-- JS wrapper 持有 native typed object handle，handle 带 generation gate，旧 wrapper 释放后会被拒绝。
-- QuickJS、V8、JavaScriptCore 适配层均接入 typed object 生命周期释放路径；JSC 仍等待 Apple 目标机证据。
+| 对比维度 | 当前差距 |
+| --- | --- |
+| JS/TS 构造 Godot class | 需要完成 `new Node3D()`、`new RigidBody3D()` 等普通业务写法 |
+| native object store | 需要 generation、ownership、RefCounted、ObjectDB 失效保护和 finalizer 证据 |
+| 生成式 API | 需要统一输出 TS facade、d.ts、C++ ids、typed wrapper、小游戏 manifest 和 coverage |
+| 小游戏平台 | 需要证明微信/抖音共享同一 typed object model，不写平台业务特判 |
+| 样例业务 | 篮球只能是 sample，不能定义 runtime 或 adapter |
+| 性能声明 | 性能声明必须来自真实同机样本；fixture 只能做内部回归 |
 
-### 2.2 小游戏 typed ABI
+## 性能口径
 
-当前小游戏主链路：
+当前不得声明 JsBradge 快于 GodotJS 或 Puerts。允许记录的内容只有：
 
-```text
-TS 业务代码
--> 微信/抖音宿主 JSVM
--> web-wasm-typed-abi
--> Godot WebGL direct / WASM typed bridge
--> Godot 场景、物理、渲染
-```
+- typed binding 相对旧 PAPI 或字符串分发的内部趋势。
+- GodotJS direct benchmark 工具是否能采集同机样本。
+- 每个 case 的语义是否一致：object create/free、method call、property get/set、Vector3 write、signal callback。
 
-已闭合能力：
+只有真实同机样本齐全，且报告允许外部声明后，才能评价性能关系。
 
-- `TypedAbiBufferPool` 支持 `WebAssembly.Memory` 或 ArrayBuffer 视图，header/numbers 直接映射 WASM memory。
-- `beginTypedBatch` / `commitTypedBatch` 支持批处理 payload。
-- 微信/抖音 adapter 只透传平台 dispatcher、module、wasmMemory 和 typedAbiOffset，不承载游戏业务逻辑。
-- 性能报告记录 typed、batch、baselinePapi 三类指标，PAPI 不属于商业热路径。
+## 后续执行依据
 
-## 3. Puerts 对标
-
-| Puerts 商业能力 | JsBradge 当前状态 | 结论 |
-| --- | --- | --- |
-| TS/JS 作为业务脚本主链路 | `.ts/.js` 可挂载 Godot 节点，编辑器/原生/小游戏统一走 TS 业务资源 | 当前范围闭合 |
-| StaticWrapper / 高性能 wrapper | generated typed binding + `MethodBind::ptrcall` + typed return ABI | 当前范围闭合 |
-| 原生多 JS 后端 | QuickJS-ng 默认，V8 可选，JSC 实现存在但 Apple 证据延期 | 当前范围闭合到 Windows/Android |
-| 小游戏平台使用宿主 JSVM | 微信 `wechat-jsvm`、抖音 `douyin-jsvm` | 当前范围闭合 |
-| 不重绘游戏画面 | Godot WebGL direct 持有渲染、物理、场景 | 当前范围闭合 |
-| 性能公开声明 | 必须依赖同机 benchmark | 未导入外部样本前不能声明超过 Puerts |
-
-## 4. GodotJS 对标
-
-| GodotJS 能力 | JsBradge 当前状态 | 结论 |
-| --- | --- | --- |
-| ScriptLanguage 集成 | `.ts/.js` 可作为 Godot Script 资源挂载节点 | 当前范围闭合 |
-| 编辑器开发链路 | Inspector exports、模板、REPL、热重载、调试面板、源码诊断 | 当前范围闭合 |
-| 多后端 | QuickJS-ng、V8、JSC 设计、小游戏宿主 JSVM | Apple 目标证据延期 |
-| 引擎 API 绑定 | generated typed API、typed property/signal、typed return | 当前范围闭合 |
-| 性能比较 | 已建立外部 benchmark 导入器 | 未导入同机样本前不能声明超过 GodotJS |
-
-JsBradge 与 GodotJS 的定位差异：GodotJS 更像完整 JS/TS ScriptLanguage 生态；JsBradge 当前目标是 Puerts-like 商业发布链路，微信/抖音小游戏作为一等目标，同时在商业热路径上约束 typed binding / typed ABI。
-
-## 5. 性能预算
-
-当前性能报告是 deterministic fixture，只能证明本项目内部 typed 路径相对旧 PAPI baseline 的收益。
-
-| 场景 | 新路径 | baseline | 预算 |
-| --- | --- | --- | --- |
-| 原生 typed binding | `native-typed-binding` | 旧 PAPI baseline | `speedup >= 2.5` |
-| 微信小游戏 | `web-wasm-typed-abi` | 旧 PAPI baseline | `speedup >= 2.2` |
-| 抖音小游戏 | `web-wasm-typed-abi` | 旧 PAPI baseline | `speedup >= 2.2` |
-
-新增门禁：
-
-```powershell
-npm.cmd run test:high-performance-commercial-next
-```
-
-该门禁会同时覆盖 native 构建工具链、无分配 callback、typed return、property/signal、object lifetime、小游戏 batch ABI、benchmark 边界和性能预算。
-
-## 6. 验收边界
-
-可以验收：
-
-- 微信、抖音、Windows、Android、Godot 编辑器当前范围商业级。
-- QuickJS-ng 默认后端。
-- Windows/Android V8 可选后端。
-- `native-typed-binding` 与 `web-wasm-typed-abi` 内部性能预算。
-- 同机 benchmark 导入器的 schema、来源记录和声明开关。
-
-不能验收：
-
-- iOS/macOS 或 Apple/JSC 目标机商业闭合。
-- 没有同机 GodotJS/Puerts 样本时的外部性能领先结论。
-- 任何 PAPI fallback、字符串 op 分发或小游戏侧业务重写重新进入商业热路径。
-
-## 7. 复验命令
-
-```powershell
-npm.cmd run test:high-performance-commercial-next
-npm.cmd run test:high-performance-runtime-commercial-docs
-npm.cmd run test:commercial-source-chinese-readability
-npm.cmd run validate:native-v8-target-evidence-closed
-```
-
-最终通知验收前，还必须按最终商业验收索引执行当前状态门禁，确保 `.generated-checks` 绑定当前 `HEAD`。
+后续执行以 `docs/superpowers/plans/2026-06-30-godot-ts-commercial-core.md` 为准。最终对比报告应由 `docs/project/godot-ts-commercial-core-final-audit.md` 承接，本文件只作为 Puerts/GodotJS 参考边界。
