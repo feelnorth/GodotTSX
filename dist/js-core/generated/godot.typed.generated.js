@@ -1,12 +1,15 @@
 import { TypedGodotObject } from "../godot-typed-api.js";
+import { getGodotRuntimeBridge } from "../godot-runtime-context.js";
 import { GODOT_TYPED_CLASS_IDS, GODOT_TYPED_METHOD_IDS, GODOT_TYPED_PROPERTY_IDS, GODOT_TYPED_SIGNAL_IDS } from "./godot.typed.ids.js";
 void GODOT_TYPED_CLASS_IDS;
 void GODOT_TYPED_METHOD_IDS;
 void GODOT_TYPED_PROPERTY_IDS;
 void GODOT_TYPED_SIGNAL_IDS;
 export class Object extends TypedGodotObject {
-    constructor(bridge, objectHandle, classId = GODOT_TYPED_CLASS_IDS.Object) {
-        super(bridge, classId, objectHandle);
+    constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.Object) {
+        const bridge = getGodotRuntimeBridge();
+        const nativeObject = objectHandle ?? bridge.constructObject(classId, "Object");
+        super(bridge, classId, nativeObject);
     }
     getInstanceId() {
         return this.callTypedMethod(GODOT_TYPED_METHOD_IDS["Object.get_instance_id"], []);
@@ -14,8 +17,10 @@ export class Object extends TypedGodotObject {
 }
 Object.typedClassId = GODOT_TYPED_CLASS_IDS.Object;
 export class Node extends Object {
-    constructor(bridge, objectHandle, classId = GODOT_TYPED_CLASS_IDS.Node) {
-        super(bridge, objectHandle, classId);
+    constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.Node) {
+        const bridge = getGodotRuntimeBridge();
+        const nativeObject = objectHandle ?? bridge.constructObject(classId, "Node");
+        super(nativeObject, classId);
     }
     getName() {
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Node.name"]);
@@ -47,8 +52,10 @@ export class Node extends Object {
 }
 Node.typedClassId = GODOT_TYPED_CLASS_IDS.Node;
 export class Node3D extends Node {
-    constructor(bridge, objectHandle, classId = GODOT_TYPED_CLASS_IDS.Node3D) {
-        super(bridge, objectHandle, classId);
+    constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.Node3D) {
+        const bridge = getGodotRuntimeBridge();
+        const nativeObject = objectHandle ?? bridge.constructObject(classId, "Node3D");
+        super(nativeObject, classId);
     }
     getPosition() {
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Node3D.position"]);
@@ -59,8 +66,10 @@ export class Node3D extends Node {
 }
 Node3D.typedClassId = GODOT_TYPED_CLASS_IDS.Node3D;
 export class RigidBody3D extends Node3D {
-    constructor(bridge, objectHandle, classId = GODOT_TYPED_CLASS_IDS.RigidBody3D) {
-        super(bridge, objectHandle, classId);
+    constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.RigidBody3D) {
+        const bridge = getGodotRuntimeBridge();
+        const nativeObject = objectHandle ?? bridge.constructObject(classId, "RigidBody3D");
+        super(nativeObject, classId);
     }
     getMass() {
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["RigidBody3D.mass"]);
@@ -92,8 +101,10 @@ export class RigidBody3D extends Node3D {
 }
 RigidBody3D.typedClassId = GODOT_TYPED_CLASS_IDS.RigidBody3D;
 export class Resource extends Object {
-    constructor(bridge, objectHandle, classId = GODOT_TYPED_CLASS_IDS.Resource) {
-        super(bridge, objectHandle, classId);
+    constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.Resource) {
+        const bridge = getGodotRuntimeBridge();
+        const nativeObject = objectHandle ?? bridge.constructObject(classId, "Resource");
+        super(nativeObject, classId);
     }
     getResourcePath() {
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Resource.resource_path"]);
@@ -104,8 +115,10 @@ export class Resource extends Object {
 }
 Resource.typedClassId = GODOT_TYPED_CLASS_IDS.Resource;
 export class PackedScene extends Resource {
-    constructor(bridge, objectHandle, classId = GODOT_TYPED_CLASS_IDS.PackedScene) {
-        super(bridge, objectHandle, classId);
+    constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.PackedScene) {
+        const bridge = getGodotRuntimeBridge();
+        const nativeObject = objectHandle ?? bridge.constructObject(classId, "PackedScene");
+        super(nativeObject, classId);
     }
     instantiate() {
         return this.wrapTypedObject(Node, this.callTypedMethod(GODOT_TYPED_METHOD_IDS["PackedScene.instantiate"], []));
@@ -113,8 +126,10 @@ export class PackedScene extends Resource {
 }
 PackedScene.typedClassId = GODOT_TYPED_CLASS_IDS.PackedScene;
 export class ResourceLoader extends Object {
-    constructor(bridge, objectHandle, classId = GODOT_TYPED_CLASS_IDS.ResourceLoader) {
-        super(bridge, objectHandle, classId);
+    constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.ResourceLoader) {
+        const bridge = getGodotRuntimeBridge();
+        const nativeObject = objectHandle ?? bridge.constructObject(classId, "ResourceLoader");
+        super(nativeObject, classId);
     }
     load(path, typeHint) {
         return this.wrapTypedObject(Resource, this.callTypedMethod(GODOT_TYPED_METHOD_IDS["ResourceLoader.load"], [path, typeHint]));

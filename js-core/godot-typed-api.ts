@@ -1,3 +1,5 @@
+import { setGodotRuntimeBridge } from "./godot-runtime-context.js";
+
 export type TypedObjectHandle = number;
 export type GodotVariant = unknown;
 export type GodotTypedValue =
@@ -12,6 +14,9 @@ export type GodotTypedValue =
   | GodotVariant;
 
 export interface NativeTypedGodotObject {
+  objectHandle?: TypedObjectHandle;
+  handle?: TypedObjectHandle;
+  typedObjectHandle?: TypedObjectHandle;
   call(methodId: number, ...args: readonly GodotTypedValue[]): GodotVariant;
   getProperty?(propertyId: number): GodotVariant;
   setProperty?(propertyId: number, value: GodotTypedValue): GodotVariant;
@@ -20,6 +25,9 @@ export interface NativeTypedGodotObject {
 
 export interface NativeTypedBindingBridge {
   wrapTypedObject(classId: number, objectHandle: TypedObjectHandle): NativeTypedGodotObject;
+  constructObject(classId: number, className: string): NativeTypedGodotObject;
+  freeObject(objectHandle: TypedObjectHandle): void;
+  queueFreeObject(objectHandle: TypedObjectHandle): void;
   callTypedMethod(
     classId: number,
     objectHandle: TypedObjectHandle,
@@ -43,8 +51,7 @@ export interface NativeTypedBindingBridge {
 
 export interface TypedGodotObjectConstructor<T extends TypedGodotObject> {
   new (
-    bridge: NativeTypedBindingBridge,
-    objectHandle: TypedObjectHandle | NativeTypedGodotObject,
+    objectHandle?: TypedObjectHandle | NativeTypedGodotObject,
     classId?: number,
   ): T;
   readonly typedClassId: number;
@@ -151,18 +158,19 @@ export class TypedGodotObject {
     ctor: TypedGodotObjectConstructor<T>,
     value: GodotVariant,
   ): T {
+    setGodotRuntimeBridge(this.bridge);
     if (value instanceof ctor) {
       return value;
     }
     if (typeof value === "number") {
-      return new ctor(this.bridge, value);
+      return new ctor(value);
     }
     if (isNativeTypedGodotObject(value)) {
-      return new ctor(this.bridge, value);
+      return new ctor(value);
     }
     const handle = readTypedObjectHandle(value);
     if (handle !== undefined) {
-      return new ctor(this.bridge, handle);
+      return new ctor(handle);
     }
     throw new Error(`JSB_TYPE_MISMATCH: typed result cannot be wrapped as class ${ctor.typedClassId}.`);
   }
@@ -174,6 +182,9 @@ export class TypedGodotObject {
 
 export interface GlobalTypedGodotNamespace {
   wrap(classId: number, objectHandle: TypedObjectHandle): NativeTypedGodotObject;
+  constructObject?(classId: number, className: string): NativeTypedGodotObject;
+  freeObject?(objectHandle: TypedObjectHandle): void;
+  queueFreeObject?(objectHandle: TypedObjectHandle): void;
 }
 
 export function createGlobalTypedBindingBridge(
@@ -192,6 +203,28 @@ export function createGlobalTypedBindingBridge(
         throw new Error("JSB_TYPE_MISMATCH: native typed bridge returned an invalid object wrapper.");
       }
       return object;
+    },
+    constructObject(classId, className) {
+      if (typeof namespace.constructObject !== "function") {
+        throw new Error("JSB_METHOD_NOT_BOUND: native typed object constructor is not installed.");
+      }
+      const object = namespace.constructObject(classId, className);
+      if (!isNativeTypedGodotObject(object)) {
+        throw new Error("JSB_TYPE_MISMATCH: native typed constructor returned an invalid object wrapper.");
+      }
+      return object;
+    },
+    freeObject(objectHandle) {
+      if (typeof namespace.freeObject !== "function") {
+        throw new Error("JSB_METHOD_NOT_BOUND: native typed object free is not installed.");
+      }
+      namespace.freeObject(objectHandle);
+    },
+    queueFreeObject(objectHandle) {
+      if (typeof namespace.queueFreeObject !== "function") {
+        throw new Error("JSB_METHOD_NOT_BOUND: native typed object queueFree is not installed.");
+      }
+      namespace.queueFreeObject(objectHandle);
     },
     callTypedMethod(classId, objectHandle, methodId, args) {
       return this.wrapTypedObject(classId, objectHandle).call(methodId, ...args);
@@ -221,6 +254,7 @@ export function createGlobalTypedBindingBridge(
 }
 
 export class MemoryTypedBindingBridge implements NativeTypedBindingBridge {
+  private nextObjectHandle = 1;
   readonly calls: Array<{
     classId: number;
     methodId: number;
@@ -244,6 +278,13 @@ export class MemoryTypedBindingBridge implements NativeTypedBindingBridge {
     objectHandle: TypedObjectHandle;
     callbackId: string;
   }> = [];
+  readonly constructedObjects: Array<{
+    classId: number;
+    className: string;
+    objectHandle: TypedObjectHandle;
+  }> = [];
+  readonly freedObjects: TypedObjectHandle[] = [];
+  readonly queuedFreeObjects: TypedObjectHandle[] = [];
 
   wrapTypedObject(classId: number, objectHandle: TypedObjectHandle): NativeTypedGodotObject {
     return {
@@ -256,6 +297,20 @@ export class MemoryTypedBindingBridge implements NativeTypedBindingBridge {
       connectSignal: (signalId: number, callbackId: string) =>
         this.connectTypedSignal(classId, objectHandle, signalId, callbackId),
     } as NativeTypedGodotObject;
+  }
+
+  constructObject(classId: number, className: string): NativeTypedGodotObject {
+    const objectHandle = this.nextObjectHandle++;
+    this.constructedObjects.push({ classId, className, objectHandle });
+    return this.wrapTypedObject(classId, objectHandle);
+  }
+
+  freeObject(objectHandle: TypedObjectHandle): void {
+    this.freedObjects.push(objectHandle);
+  }
+
+  queueFreeObject(objectHandle: TypedObjectHandle): void {
+    this.queuedFreeObjects.push(objectHandle);
   }
 
   callTypedMethod(
@@ -299,12 +354,15 @@ export function createMemoryTypedBindingBridge(): MemoryTypedBindingBridge {
 }
 
 export class GodotTypedApi {
-  constructor(readonly bridge: NativeTypedBindingBridge = createGlobalTypedBindingBridge()) {}
+  constructor(readonly bridge: NativeTypedBindingBridge = createGlobalTypedBindingBridge()) {
+    setGodotRuntimeBridge(bridge);
+  }
 
   wrapObject<T extends TypedGodotObject>(
     ctor: TypedGodotObjectConstructor<T>,
     objectHandle: TypedObjectHandle | NativeTypedGodotObject,
   ): T {
-    return new ctor(this.bridge, objectHandle);
+    setGodotRuntimeBridge(this.bridge);
+    return new ctor(objectHandle);
   }
 }

@@ -1,4 +1,5 @@
 export * from "./godot-typed-api.js";
+export * from "./godot-runtime-context.js";
 export * from "./generated/godot.typed.ids.js";
 export * from "./generated/godot.typed.generated.js";
 export { GodotBehaviour, GodotBehaviourRegistry, GodotJsBehaviourHost, GodotObjectRef, createDefaultGodotBehaviourContext, createGodotBehaviourContext, toGodotVariant as behaviourToGodotVariant, vector3, wrapGodotObject, } from "./behaviour-runtime.js";

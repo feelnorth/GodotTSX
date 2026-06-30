@@ -16,14 +16,20 @@ const EXPECTED_RUNTIME_EXPORTS = [
   "Node",
   "Node3D",
   "Object",
+  "PackedScene",
+  "Resource",
+  "ResourceLoader",
   "RigidBody3D",
   "TypedGodotObject",
   "Vector3",
   "behaviourToGodotVariant",
+  "clearGodotRuntimeBridge",
   "createDefaultGodotBehaviourContext",
   "createGlobalTypedBindingBridge",
   "createGodotBehaviourContext",
   "createMemoryTypedBindingBridge",
+  "getGodotRuntimeBridge",
+  "setGodotRuntimeBridge",
   "vector3",
   "wrapGodotObject",
 ].sort();
@@ -63,6 +69,7 @@ for (const exportName of LEGACY_PAPI_EXPORTS) {
 const bridge = sdk.createMemoryTypedBindingBridge();
 const api = new sdk.GodotTypedApi(bridge);
 const ball = api.wrapObject(sdk.RigidBody3D, 42);
+const constructedBall = new sdk.RigidBody3D();
 const impulse = new sdk.Vector3(0, 7.5, -12);
 
 ball.applyCentralImpulse(impulse);
@@ -70,6 +77,12 @@ ball.applyCentralImpulse(impulse);
 assert.equal(ball instanceof sdk.TypedGodotObject, true);
 assert.equal(ball.typedClassId, sdk.GODOT_TYPED_CLASS_IDS.RigidBody3D);
 assert.equal(ball.typedObjectHandle, 42);
+assert.equal(constructedBall.typedClassId, sdk.GODOT_TYPED_CLASS_IDS.RigidBody3D);
+assert.deepEqual(bridge.constructedObjects.at(-1), {
+  classId: sdk.GODOT_TYPED_CLASS_IDS.RigidBody3D,
+  className: "RigidBody3D",
+  objectHandle: constructedBall.typedObjectHandle,
+});
 assert.deepEqual(impulse.toArray(), [0, 7.5, -12]);
 assert.deepEqual(bridge.calls, [
   {

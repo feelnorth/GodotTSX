@@ -10,13 +10,19 @@ import {
   Node,
   Node3D,
   Object as GodotObject,
+  PackedScene,
+  Resource,
+  ResourceLoader,
   RigidBody3D,
   TypedGodotObject,
   Vector3,
   behaviourToGodotVariant,
+  clearGodotRuntimeBridge,
   createDefaultGodotBehaviourContext,
   createGodotBehaviourContext,
   createMemoryTypedBindingBridge,
+  getGodotRuntimeBridge,
+  setGodotRuntimeBridge,
   vector3,
   wrapGodotObject,
   type GlobalTypedGodotNamespace,
@@ -45,6 +51,8 @@ const objectHandle: TypedObjectHandle = 7;
 const nativeObject: NativeTypedGodotObject = bridge.wrapTypedObject(GODOT_TYPED_CLASS_IDS.RigidBody3D, objectHandle);
 const ball = api.wrapObject(RigidBody3D, objectHandle);
 const nativeBall = api.wrapObject(RigidBody3D, nativeObject);
+const constructedNode = new Node3D();
+const constructedBall = new RigidBody3D();
 const vector = new Vector3(1, 2, 3);
 const typedValue: GodotTypedValue = vector;
 const typedResult: GodotVariant = ball.applyCentralImpulse(vector);
@@ -62,6 +70,11 @@ expectType<TypedGodotObjectConstructor<RigidBody3D>>(ctor);
 expectType<GlobalTypedGodotNamespace>(namespace);
 expectType<TypedGodotObject>(ball);
 expectType<RigidBody3D>(nativeBall);
+expectType<Node3D>(constructedNode);
+expectType<RigidBody3D>(constructedBall);
+expectType<NativeTypedBindingBridge>(getGodotRuntimeBridge());
+expectType<void>(setGodotRuntimeBridge(nativeBridge));
+expectType<void>(clearGodotRuntimeBridge());
 expectType<readonly number[]>(vector.toArray());
 expectType<number>(GODOT_TYPED_CLASS_IDS.RigidBody3D);
 expectType<number>(GODOT_TYPED_METHOD_IDS["RigidBody3D.apply_central_impulse"]);
@@ -69,10 +82,16 @@ expectType<number>(GODOT_TYPED_METHOD_IDS["RigidBody3D.apply_central_impulse"]);
 const baseObject = api.wrapObject(GodotObject, 1);
 const node = api.wrapObject(Node, 2);
 const node3d = api.wrapObject(Node3D, 3);
+const resource = api.wrapObject(Resource, 4);
+const packedScene = api.wrapObject(PackedScene, 5);
+const resourceLoader = api.wrapObject(ResourceLoader, 6);
 
 expectType<GodotObject>(baseObject);
 expectType<Node>(node);
 expectType<Node3D>(node3d);
+expectType<Resource>(resource);
+expectType<PackedScene>(packedScene);
+expectType<ResourceLoader>(resourceLoader);
 expectType<number>(baseObject.getInstanceId());
 expectType<Node>(node.getNode("Ball"));
 
