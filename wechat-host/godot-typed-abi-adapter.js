@@ -4,12 +4,14 @@ const { createTypedAbiBridge } = sharedTypedAbi;
 
 export function createWechatTypedAbiBridge(options = {}) {
   const wx = options.wx || globalThis.wx || null;
+  const typedObjectModel = options.typedObjectModel || sharedTypedAbi.typedObjectModel;
   const bridge = createTypedAbiBridge({
     capacity: options.capacity,
     dispatcher: options.dispatcher || options.bridge || (wx && wx.__jsbradgeGodotTypedDispatcher),
     module: options.module || globalThis.__jsbradgeGodotWasmModule,
     pool: options.pool,
     registry: options.registry,
+    typedObjectModel,
     wasmMemory: options.wasmMemory || options.module?.wasmMemory || options.module?.HEAPU8?.buffer || null,
     typedAbiOffset: options.typedAbiOffset || 0,
     platform: "wechat",

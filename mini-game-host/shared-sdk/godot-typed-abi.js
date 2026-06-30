@@ -1,5 +1,7 @@
 "use strict";
 
+const typedObjectModel = require("./generated/godot-typed-object-model.manifest.json");
+
 class TypedAbiBufferPool {
   constructor(capacity = 256, wasmMemory = null, typedAbiOffset = 0) {
     this.capacity = capacity;
@@ -147,6 +149,101 @@ function decodeTypedMethodResult(result) {
   return result;
 }
 
+function findObjectModelClass(objectModel, classId, className) {
+  const classes = objectModel && objectModel.classes && typeof objectModel.classes === "object"
+    ? objectModel.classes
+    : {};
+  if (className && classes[className]) {
+    return classes[className];
+  }
+  return Object.values(classes).find((entry) => entry && entry.classId === classId) || null;
+}
+
+function assertConstructibleObject(objectModel, classId, className) {
+  const entry = findObjectModelClass(objectModel, classId, className);
+  if (!entry) {
+    throw new Error(`JSB_METHOD_NOT_BOUND: typed Godot class is not in object model (${className || classId}).`);
+  }
+  if (entry.constructible !== true) {
+    throw new Error(`JSB_METHOD_NOT_BOUND: typed Godot class is not constructible (${className || classId}).`);
+  }
+}
+
+function readTypedObjectHandle(result) {
+  const value = decodeTypedMethodResult(result);
+  if (typeof value === "number" && Number.isFinite(value)) {
+    return value;
+  }
+  if (value && typeof value === "object") {
+    for (const candidate of [value.objectHandle, value.typedObjectHandle, value.handle]) {
+      if (typeof candidate === "number" && Number.isFinite(candidate)) {
+        return candidate;
+      }
+    }
+  }
+  throw new Error("JSB_TYPE_MISMATCH: typed ABI did not return an object handle.");
+}
+
+function getTypedAbiExportNames(operation) {
+  return {
+    constructObject: ["jsbradge_typed_construct_object", "_jsbradge_typed_construct_object", "constructObject", "typedConstructObject"],
+    freeObject: ["jsbradge_typed_free_object", "_jsbradge_typed_free_object", "freeObject", "typedFreeObject"],
+    queueFreeObject: ["jsbradge_typed_queue_free_object", "_jsbradge_typed_queue_free_object", "queueFreeObject", "typedQueueFreeObject"],
+    getTypedProperty: ["jsbradge_typed_get_property", "_jsbradge_typed_get_property", "getTypedProperty", "typedGetProperty"],
+    setTypedProperty: ["jsbradge_typed_set_property", "_jsbradge_typed_set_property", "setTypedProperty", "typedSetProperty"],
+    connectTypedSignal: ["jsbradge_typed_connect_signal", "_jsbradge_typed_connect_signal", "connectTypedSignal", "typedConnectSignal"],
+    callSingletonTypedMethod: ["jsbradge_typed_call_singleton_method", "_jsbradge_typed_call_singleton_method", "callSingletonTypedMethod", "typedCallSingletonMethod"],
+  }[operation] || [];
+}
+
+function callTypedAbiExport(fn, operation, payload) {
+  switch (operation) {
+    case "constructObject":
+      return fn(payload.classId, payload.className, payload);
+    case "freeObject":
+    case "queueFreeObject":
+      return fn(payload.objectHandle, payload);
+    case "getTypedProperty":
+      return fn(payload.classId, payload.objectHandle, payload.propertyId, payload);
+    case "setTypedProperty":
+      return fn(payload.classId, payload.objectHandle, payload.propertyId, payload.value, payload);
+    case "connectTypedSignal":
+      return fn(payload.classId, payload.objectHandle, payload.signalId, payload.callbackId, payload);
+    case "callSingletonTypedMethod":
+      return fn(payload.classId, payload.methodId, payload.args, payload);
+    default:
+      return fn(payload);
+  }
+}
+
+function resolveTypedAbiDispatch(options, operation) {
+  const roots = [
+    options.dispatcher,
+    options.module,
+    options.module && options.module.asm,
+    globalThis.__jsbradgeGodotTypedDispatcher,
+    globalThis.__jsbradgeGodotWasmModule,
+    globalThis.__jsbradgeGodotWasmModule && globalThis.__jsbradgeGodotWasmModule.asm,
+  ].filter(Boolean);
+  for (const root of roots) {
+    for (const name of getTypedAbiExportNames(operation)) {
+      if (typeof root[name] === "function") {
+        return (payload) => callTypedAbiExport(root[name], operation, payload);
+      }
+    }
+    for (const name of ["jsbradge_typed_object_dispatch", "_jsbradge_typed_object_dispatch", "typedObjectDispatch", "dispatchTypedAbi"]) {
+      if (typeof root[name] === "function") {
+        return (payload) => root[name](operation, payload);
+      }
+    }
+  }
+  throw new Error(`JSB_METHOD_NOT_BOUND: typed ABI operation is not installed (${operation}).`);
+}
+
+function dispatchTypedAbi(options, operation, payload) {
+  return decodeTypedMethodResult(resolveTypedAbiDispatch(options, operation)(payload));
+}
+
 function createTypedAbiBridge(options = {}) {
   const pool = options.pool || new TypedAbiBufferPool(
     options.capacity || 256,
@@ -154,10 +251,12 @@ function createTypedAbiBridge(options = {}) {
     options.typedAbiOffset || 0,
   );
   const registry = options.registry || {};
+  const objectModel = options.typedObjectModel || typedObjectModel;
   const dispatch = () => resolveTypedDispatch(options);
   const bridge = {
     pool,
     registry,
+    typedObjectModel: objectModel,
     wrapTypedObject(classId, objectHandle) {
       return {
         classId,
@@ -166,11 +265,46 @@ function createTypedAbiBridge(options = {}) {
         call(methodId, ...args) {
           return bridge.callTypedMethod(classId, objectHandle, methodId, args);
         },
+        getProperty(propertyId) {
+          return bridge.getTypedProperty(classId, objectHandle, propertyId);
+        },
+        setProperty(propertyId, value) {
+          return bridge.setTypedProperty(classId, objectHandle, propertyId, value);
+        },
+        connectSignal(signalId, callbackId) {
+          return bridge.connectTypedSignal(classId, objectHandle, signalId, callbackId);
+        },
       };
+    },
+    constructObject(classId, className) {
+      assertConstructibleObject(objectModel, classId, className);
+      const result = dispatchTypedAbi(options, "constructObject", { classId, className });
+      if (result && typeof result === "object" && typeof result.call === "function") {
+        return result;
+      }
+      return bridge.wrapTypedObject(classId, readTypedObjectHandle(result));
+    },
+    freeObject(objectHandle) {
+      return dispatchTypedAbi(options, "freeObject", { objectHandle });
+    },
+    queueFreeObject(objectHandle) {
+      return dispatchTypedAbi(options, "queueFreeObject", { objectHandle });
     },
     callTypedMethod(classId, objectHandle, methodId, args) {
       const encoded = encodeTypedMethodCall(pool, classId, methodId, objectHandle, args);
       return decodeTypedMethodResult(dispatch()(encoded));
+    },
+    getTypedProperty(classId, objectHandle, propertyId) {
+      return dispatchTypedAbi(options, "getTypedProperty", { classId, objectHandle, propertyId });
+    },
+    setTypedProperty(classId, objectHandle, propertyId, value) {
+      return dispatchTypedAbi(options, "setTypedProperty", { classId, objectHandle, propertyId, value });
+    },
+    connectTypedSignal(classId, objectHandle, signalId, callbackId) {
+      return dispatchTypedAbi(options, "connectTypedSignal", { classId, objectHandle, signalId, callbackId });
+    },
+    callSingletonTypedMethod(classId, methodId, args) {
+      return dispatchTypedAbi(options, "callSingletonTypedMethod", { classId, methodId, args });
     },
     beginTypedBatch() {
       return beginTypedBatch(pool);
@@ -254,9 +388,11 @@ module.exports = {
   commitTypedBatch,
   createTypedAbiBridge,
   decodeTypedMethodResult,
+  dispatchTypedAbi,
   encodeTypedMethodCall,
   registerCommercialSceneObject,
   dispatchTypedSceneCommand,
+  typedObjectModel,
 };
 
 function align8(value) {

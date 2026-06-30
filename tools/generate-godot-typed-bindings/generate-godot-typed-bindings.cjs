@@ -1294,6 +1294,77 @@ function emitManifest(classes, exposure, exposedClassNames) {
   ) + "\n";
 }
 
+function emitObjectModelManifest(classes, exposure, exposedClassNames) {
+  const singletonNames = singletonNameSet(exposure);
+  const manifestClasses = {};
+  const singletons = {};
+
+  for (const cls of classes) {
+    const singleton = singletonNames.has(cls.name);
+    manifestClasses[cls.name] = {
+      classId: cls.classId,
+      inherits: cls.inherits || null,
+      constructible: !singleton,
+      ownership: singleton ? "engine-owned-singleton" : "js-owned-until-scene-tree",
+      methods: {},
+      properties: {},
+      signals: {},
+    };
+    for (const method of cls.methods) {
+      manifestClasses[cls.name].methods[method.name] = {
+        methodId: method.methodId,
+        returnType: tsType(getReturnType(method), exposedClassNames),
+        returnTag: typeTag(getReturnType(method), exposedClassNames),
+        arguments: getArguments(method).map((arg) => ({
+          name: arg.name,
+          type: tsType(arg.type, exposedClassNames),
+          tag: typeTag(arg.type, exposedClassNames),
+        })),
+      };
+    }
+    for (const property of cls.properties) {
+      manifestClasses[cls.name].properties[property.name] = {
+        propertyId: property.propertyId,
+        type: tsType(property.type, exposedClassNames),
+        tag: typeTag(property.type, exposedClassNames),
+      };
+    }
+    for (const signal of cls.signals) {
+      manifestClasses[cls.name].signals[signal.name] = {
+        signalId: signal.signalId,
+        arguments: getArguments(signal).map((arg) => ({
+          name: arg.name,
+          type: tsType(arg.type, exposedClassNames),
+          tag: typeTag(arg.type, exposedClassNames),
+        })),
+      };
+    }
+  }
+
+  for (const singletonName of singletonNames) {
+    const cls = classes.find((candidate) => candidate.name === singletonName);
+    singletons[singletonName] = {
+      classId: cls?.classId ?? exposure.classIds?.[singletonName] ?? 0,
+      constructible: false,
+      ownership: "engine-owned-singleton",
+      methods: cls ? manifestClasses[cls.name].methods : {},
+      properties: cls ? manifestClasses[cls.name].properties : {},
+      signals: cls ? manifestClasses[cls.name].signals : {},
+    };
+  }
+
+  return JSON.stringify(
+    {
+      schemaVersion: 1,
+      failClosed: true,
+      classes: manifestClasses,
+      singletons,
+    },
+    null,
+    2
+  ) + "\n";
+}
+
 function isJsBradgeRepoRoot(outputRoot) {
   const packagePath = path.join(outputRoot, "package.json");
   if (!fs.existsSync(packagePath)) {
@@ -1384,6 +1455,11 @@ function main() {
       singletonNameSet(exposure)
     ),
     [path.join(minigameOutDir, "godot-typed-abi.manifest.json")]: emitManifest(
+      classes,
+      exposure,
+      exposedClassNames
+    ),
+    [path.join(minigameOutDir, "godot-typed-object-model.manifest.json")]: emitObjectModelManifest(
       classes,
       exposure,
       exposedClassNames

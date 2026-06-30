@@ -983,7 +983,7 @@ git commit -m "feat: bind godot classes in native js backends"
 
 ## Task 6: 小游戏平台同构 typed object model
 
-> 状态：in_progress（下一步执行；具体步骤未完成前不打勾）
+> 状态：completed（2026-06-30，object model manifest、shared SDK、微信/抖音 adapter、微信/抖音包门禁均已重新验证）
 
 **Files:**
 - Create: `tests/godot-ts-minigame-typed-object-model-regression.cjs`
@@ -995,7 +995,7 @@ git commit -m "feat: bind godot classes in native js backends"
 - Modify: `tools/package-douyin-minigame/package-douyin-minigame.cjs`
 - Modify: `package.json`
 
-- [ ] **Step 1: 写小游戏同构测试**
+- [x] **Step 1: 写小游戏同构测试**
 
 Create `tests/godot-ts-minigame-typed-object-model-regression.cjs`:
 
@@ -1032,7 +1032,7 @@ for (const file of ["wechat-host/godot-typed-abi-adapter.js", "douyin-host/godot
 console.log("Godot TS minigame typed object model regression passed.");
 ```
 
-- [ ] **Step 2: 运行测试确认失败**
+- [x] **Step 2: 运行测试确认失败**
 
 Run:
 
@@ -1042,7 +1042,7 @@ node tests/godot-ts-minigame-typed-object-model-regression.cjs
 
 Expected: FAIL，当前缺少 object model manifest 或 adapter 仍有业务硬编码。
 
-- [ ] **Step 3: 生成小游戏 object model manifest**
+- [x] **Step 3: 生成小游戏 object model manifest**
 
 Extend generator to output:
 
@@ -1068,7 +1068,7 @@ Extend generator to output:
 }
 ```
 
-- [ ] **Step 4: 实现 shared typed ABI 对象入口**
+- [x] **Step 4: 实现 shared typed ABI 对象入口**
 
 In `mini-game-host/shared-sdk/godot-typed-abi.js`, export:
 
@@ -1098,7 +1098,7 @@ module.exports = {
 
 The `dispatchTypedAbi` implementation must use generated ids and wasm exported functions. It must not special-case game names.
 
-- [ ] **Step 5: 微信和抖音 adapter 接入同一 object model**
+- [x] **Step 5: 微信和抖音 adapter 接入同一 object model**
 
 Both adapters load the generated manifest and expose the same bridge surface to TS:
 
@@ -1118,7 +1118,7 @@ function createTypedBindingBridge(runtime) {
 }
 ```
 
-- [ ] **Step 6: 打包器复制 generated manifest**
+- [x] **Step 6: 打包器复制 generated manifest**
 
 Both package tools must copy:
 
@@ -1129,7 +1129,7 @@ mini-game-host/shared-sdk/generated/godot-typed-object-model.manifest.json
 
 into generated WeChat/Douyin package.
 
-- [ ] **Step 7: 运行门禁**
+- [x] **Step 7: 运行门禁**
 
 Add script:
 
@@ -1147,7 +1147,7 @@ npm.cmd run test:godot-ts-minigame-typed-object-model
 
 Expected: PASS.
 
-- [ ] **Step 8: 提交**
+- [x] **Step 8: 提交**
 
 ```powershell
 git add mini-game-host wechat-host douyin-host tools/package-wechat-minigame tools/package-douyin-minigame tests/godot-ts-minigame-typed-object-model-regression.cjs package.json
@@ -1155,6 +1155,8 @@ git commit -m "feat: unify minigame typed object model"
 ```
 
 ## Task 7: 篮球样例迁移到通用 Godot API
+
+> 状态：in_progress（下一步执行；具体步骤未完成前不打勾）
 
 **Files:**
 - Create: `tests/godot-ts-basketball-generic-api-regression.cjs`
