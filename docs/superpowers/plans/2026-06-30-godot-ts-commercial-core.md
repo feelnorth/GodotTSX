@@ -1310,7 +1310,7 @@ git commit -m "refactor: move basketball sample to generic godot ts api"
 - Modify: `docs/project/commercial-ts-authoring-guide.md`
 - Modify: `package.json`
 
-- [ ] **Step 1: 写 starter 测试**
+- [x] **Step 1: 写 starter 测试**
 
 Create `tests/godot-ts-commercial-core-starter-regression.cjs`:
 
@@ -1346,7 +1346,7 @@ assert.doesNotMatch(guide, /默认使用 PAPI 主路径/);
 console.log("Godot TS commercial core starter regression passed.");
 ```
 
-- [ ] **Step 2: 创建 starter manifest**
+- [x] **Step 2: 创建 starter manifest**
 
 Create `sample-game/commercial-core-starter/jsbradge.project.json`:
 
@@ -1366,7 +1366,7 @@ Create `sample-game/commercial-core-starter/jsbradge.project.json`:
 }
 ```
 
-- [ ] **Step 3: 创建 starter TS**
+- [x] **Step 3: 创建 starter TS**
 
 Create `sample-game/commercial-core-starter/src/main.ts`:
 
@@ -1392,7 +1392,7 @@ export function start(root: Node3D): void {
 }
 ```
 
-- [ ] **Step 4: 编辑器创建脚本工具输出 generated API 模板**
+- [x] **Step 4: 编辑器创建脚本工具输出 generated API 模板**
 
 `tools/create-jsbradge-script/create-jsbradge-script.cjs` template must import:
 
@@ -1402,7 +1402,7 @@ import { Node3D } from "jsbradge/godot";
 
 It must not generate PAPI sample calls.
 
-- [ ] **Step 5: 更新文档**
+- [x] **Step 5: 更新文档**
 
 `docs/project/commercial-ts-authoring-guide.md` must include:
 
@@ -1416,7 +1416,7 @@ It must not generate PAPI sample calls.
 5. 用同一份 TS bundle 构建 Windows、Android、微信、抖音。
 ```
 
-- [ ] **Step 6: 运行门禁**
+- [x] **Step 6: 运行门禁**
 
 Add script:
 
@@ -1434,7 +1434,7 @@ npm.cmd run test:godot-ts-commercial-core-starter
 
 Expected: PASS.
 
-- [ ] **Step 7: 提交**
+- [x] **Step 7: 提交**
 
 ```powershell
 git add sample-game/commercial-core-starter tools/create-jsbradge-script tools/godot-native-js-resources godot-js-bridge-demo/addons/jsbradge_editor docs/project/commercial-ts-authoring-guide.md tests/godot-ts-commercial-core-starter-regression.cjs package.json

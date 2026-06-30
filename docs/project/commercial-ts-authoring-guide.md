@@ -1,4 +1,4 @@
-﻿# 商业 TS Authoring 指南
+# 商业 TS Authoring 指南
 
 本文说明如何在 Godot 工程中用 `.ts/.js` 作为原生 `Script` 资源开发商业游戏逻辑。小游戏平台侧只承载宿主能力、资源加载、输入转发和平台适配；游戏业务逻辑必须保留在 TypeScript 侧，避免把商业规则散落到微信、抖音或 GDScript 宿主代码里。
 
@@ -21,6 +21,57 @@ npm run create:jsbradge-script -- --class PlayerController --script godot-js-bri
 ```
 
 `class` 对应导出的 TypeScript 类名；`manifest` 指向 bundle manifest 的 Godot 资源路径；`resource-script` 是必填的脚本 Godot 资源路径，并写入 manifest 的 `scripts[].source`；`runtime` 指向场景中的 `JsBradgeRuntime` 节点；`lifecycle` 声明需要接收的 Godot 生命周期事件；`owner` 必须为 `typescript`。
+
+生成的脚本默认从 `jsbradge/godot` 导入 Godot class，并保留 `start(context)`、`update(context)`、`physicsUpdate(context)`、`input(context)`、`dispose(context)` 生命周期入口。业务代码应通过 generated API 创建和操作 Godot 对象，例如：
+
+```ts
+import { Node3D } from "jsbradge/godot";
+
+export class PlayerController {
+  runtimeRoot;
+
+  start(context) {
+    const owner = context && (context.owner || context.node || context.root);
+    if (!owner || typeof owner.addChild !== "function") return;
+    const runtimeRoot = new Node3D();
+    runtimeRoot.name = "PlayerControllerRuntimeRoot";
+    owner.addChild(runtimeRoot);
+    this.runtimeRoot = runtimeRoot;
+  }
+}
+```
+
+## 新项目最小流程
+
+1. 创建 Godot 场景，并在需要承载 TS 逻辑的节点上挂载 `.ts` 脚本。
+2. 使用 `npm run create:jsbradge-script` 生成脚本和 bundle manifest，或按 `sample-game/commercial-core-starter/jsbradge.project.json` 建立项目配置。
+3. 在 TypeScript 中从 `jsbradge/godot` 导入 Godot class。
+4. 使用 `new Node3D()`、`new RigidBody3D()`、`ResourceLoader.load()`、signal 和 property API 编写业务。
+5. 使用同一份 TS bundle 构建 Windows、Android、微信、抖音；Windows/Android 使用内嵌 V8，编辑器使用 QuickJS，微信/抖音使用小游戏宿主 JSVM。
+
+最小 starter 入口示例：
+
+```ts
+import { Node3D, PackedScene, ResourceLoader, RigidBody3D, Vector3 } from "jsbradge/godot";
+
+export function start(root: Node3D): void {
+  const runtimeRoot = new Node3D();
+  runtimeRoot.name = "RuntimeRoot";
+  root.addChild(runtimeRoot);
+
+  const body = new RigidBody3D();
+  body.name = "SpawnedBody";
+  body.position = new Vector3(0, 1, 0);
+  body.mass = 1;
+  runtimeRoot.addChild(body);
+  body.applyCentralImpulse(new Vector3(0, 4, -8));
+
+  const packed = ResourceLoader.load("res://actors/enemy.tscn") as PackedScene;
+  if (packed) {
+    runtimeRoot.addChild(packed.instantiate() as Node3D);
+  }
+}
+```
 
 ## Metadata 错误码
 
