@@ -1,0 +1,473 @@
+#!/usr/bin/env node
+"use strict";
+
+const assert = require("node:assert/strict");
+const childProcess = require("node:child_process");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+
+const root = path.resolve(__dirname, "..", "..");
+const DEFAULT_PROJECT_DIR = path.join(root, ".generated", "godotjs-direct-benchmark", "godotjs-project");
+const DEFAULT_OUTPUT_PATH = path.join(root, ".generated-checks", "godotjs-direct-benchmark", "godotjs-sample.json");
+const DEFAULT_GODOTJS_BIN = "D:\\godot-v8\\godot.windows.editor.x86_64.exe";
+
+const GODOTJS_RUNNER_SCENARIOS = Object.freeze([
+  "method_call_empty",
+  "property_get_set",
+  "vector3_set_position",
+  "object_create_free",
+  "signal_or_callback",
+  "batch_transform_1k",
+  "batch_transform_10k",
+]);
+
+function createGodotJsBenchmarkProject(options = {}) {
+  const projectDir = path.resolve(root, options.projectDir || DEFAULT_PROJECT_DIR);
+  fs.mkdirSync(projectDir, { recursive: true });
+  fs.writeFileSync(path.join(projectDir, "project.godot"), projectGodotSource(), "utf8");
+  fs.writeFileSync(path.join(projectDir, "main.tscn"), mainSceneSource(), "utf8");
+  fs.writeFileSync(path.join(projectDir, "benchmark_runner.js"), benchmarkRunnerSource(), "utf8");
+  return {
+    projectDir,
+    mainScene: path.join(projectDir, "main.tscn"),
+    runnerScript: path.join(projectDir, "benchmark_runner.js"),
+  };
+}
+
+function createGodotJsSampleFromRaw(raw) {
+  assert.equal(raw.engine, "godotjs");
+  assert.ok(Array.isArray(raw.scenarios), "godotjs raw scenarios missing");
+  const scenarios = raw.scenarios.map(scenario => {
+    if (Number.isFinite(Number(scenario.avgNs))) {
+      return {
+        name: scenario.name,
+        iterations: Number(scenario.iterations),
+        avgNs: round(Number(scenario.avgNs)),
+        p50Ns: round(Number(scenario.p50Ns)),
+        p95Ns: round(Number(scenario.p95Ns)),
+        p99Ns: round(Number(scenario.p99Ns)),
+        maxNs: round(Number(scenario.maxNs)),
+        allocBytesPerOp: Number(scenario.allocBytesPerOp || 0),
+        peakMemoryBytes: Number(scenario.peakMemoryBytes || 0),
+      };
+    }
+    const samples = normalizeSamples(scenario.samplesNs, scenario.name);
+    return {
+      name: scenario.name,
+      iterations: Number(scenario.iterations),
+      avgNs: round(avg(samples)),
+      p50Ns: round(percentile(samples, 0.5)),
+      p95Ns: round(percentile(samples, 0.95)),
+      p99Ns: round(percentile(samples, 0.99)),
+      maxNs: round(Math.max(...samples)),
+      allocBytesPerOp: Number(scenario.allocBytesPerOp || 0),
+      peakMemoryBytes: Number(scenario.peakMemoryBytes || 0),
+    };
+  });
+  for (const name of GODOTJS_RUNNER_SCENARIOS) {
+    assert.ok(scenarios.some(item => item.name === name), `godotjs scenario missing: ${name}`);
+  }
+  return {
+    schemaVersion: 1,
+    engine: "godotjs",
+    sampleSource: "measured-same-device-benchmark",
+    platform: raw.platform || "windows-x64",
+    godotVersion: raw.godotVersion,
+    jsEngine: raw.jsEngine || "v8",
+    buildType: raw.buildType || "release",
+    device: {
+      os: raw.device?.os || os.type(),
+      cpu: raw.device?.cpu || os.cpus()[0]?.model || "unknown-cpu",
+      gpu: raw.device?.gpu || "headless-or-unreported-gpu",
+      runtimeClass: raw.device?.runtimeClass || "godot-v8-native",
+    },
+    scenarios,
+  };
+}
+
+function resolveGodotJsExecutable(options = {}) {
+  const env = options.env || process.env;
+  const fileExists = options.fileExists || fs.existsSync;
+  const candidates = [
+    env.GODOTJS_BIN,
+    env.GODOT_V8_BIN,
+    env.GODOT_BIN,
+    env.GODOT4_BIN,
+    DEFAULT_GODOTJS_BIN,
+  ].filter(Boolean);
+  const found = candidates.find(candidate => fileExists(candidate));
+  if (!found) {
+    throw new Error(
+      `未找到 GodotJS/Godot V8 可执行文件。请设置 GODOTJS_BIN，或确认默认路径存在：${DEFAULT_GODOTJS_BIN}`,
+    );
+  }
+  return found;
+}
+
+function buildGodotJsRunnerCommand(options = {}) {
+  const godotBin = path.resolve(options.godotBin || resolveGodotJsExecutable(options));
+  const projectDir = path.resolve(root, options.projectDir || DEFAULT_PROJECT_DIR);
+  const outputPath = path.resolve(root, options.outputPath || DEFAULT_OUTPUT_PATH);
+  return {
+    command: godotBin,
+    args: [
+      "--headless",
+      "--path",
+      projectDir,
+      "--quit-after",
+      "120",
+      "--",
+      "--jsbradge-godotjs-direct-benchmark",
+    ],
+    env: {
+      ...process.env,
+      ...(options.env || {}),
+      JSBRADGE_GODOTJS_BENCHMARK_OUTPUT: outputPath,
+      JSBRADGE_GODOTJS_BENCHMARK_BUILD_TYPE: options.buildType || "release",
+    },
+  };
+}
+
+function runGodotJsBenchmark(options = {}) {
+  const project = createGodotJsBenchmarkProject(options);
+  const command = buildGodotJsRunnerCommand({
+    ...options,
+    projectDir: project.projectDir,
+  });
+  fs.mkdirSync(path.dirname(command.env.JSBRADGE_GODOTJS_BENCHMARK_OUTPUT), { recursive: true });
+  if (fs.existsSync(command.env.JSBRADGE_GODOTJS_BENCHMARK_OUTPUT)) {
+    fs.rmSync(command.env.JSBRADGE_GODOTJS_BENCHMARK_OUTPUT, { force: true });
+  }
+  const result = childProcess.spawnSync(command.command, command.args, {
+    cwd: root,
+    env: command.env,
+    encoding: "utf8",
+    timeout: Number(options.timeoutMs || 120000),
+  });
+  if (result.status !== 0) {
+    throw new Error(
+      [
+        `GodotJS benchmark runner failed with code ${result.status}.`,
+        result.stdout || "",
+        result.stderr || "",
+      ].join("\n"),
+    );
+  }
+  const outputPath = command.env.JSBRADGE_GODOTJS_BENCHMARK_OUTPUT;
+  assert.ok(fs.existsSync(outputPath), `GodotJS benchmark sample missing: ${outputPath}`);
+  const sample = JSON.parse(fs.readFileSync(outputPath, "utf8").replace(/^\uFEFF/, ""));
+  const normalized = createGodotJsSampleFromRaw(sample);
+  fs.writeFileSync(outputPath, `${JSON.stringify(normalized, null, 2)}\n`, "utf8");
+  return {
+    project,
+    outputPath,
+    sample: normalized,
+    stdout: result.stdout,
+    stderr: result.stderr,
+  };
+}
+
+function projectGodotSource() {
+  return [
+    "config_version=5",
+    "",
+    "[application]",
+    "",
+    'config/name="JsBradge GodotJS Direct Benchmark"',
+    'run/main_scene="res://main.tscn"',
+    'config/features=PackedStringArray("4.6")',
+    "",
+    "[display]",
+    "",
+    "window/size/viewport_width=320",
+    "window/size/viewport_height=180",
+    "",
+    "[rendering]",
+    "",
+    'renderer/rendering_method="gl_compatibility"',
+    "",
+  ].join("\n");
+}
+
+function mainSceneSource() {
+  return [
+    '[gd_scene load_steps=2 format=3]',
+    "",
+    '[ext_resource type="Script" path="res://benchmark_runner.js" id="1_bench"]',
+    "",
+    '[node name="GodotJsBenchmarkRunner" type="Node"]',
+    'script = ExtResource("1_bench")',
+    "",
+  ].join("\n");
+}
+
+function benchmarkRunnerSource() {
+  return String.raw`"use strict";
+
+const {
+  Callable,
+  Engine,
+  FileAccess,
+  GArray,
+  Node,
+  Node3D,
+  Object: GodotObject,
+  OS,
+  Time,
+  Vector3,
+} = require("godot");
+
+const SCENARIOS = [
+  { name: "method_call_empty", iterations: 50000, run: runMethodCallEmpty },
+  { name: "property_get_set", iterations: 50000, run: runPropertyGetSet },
+  { name: "vector3_set_position", iterations: 30000, run: runVector3SetPosition },
+  { name: "object_create_free", iterations: 20000, run: runObjectCreateFree },
+  { name: "signal_or_callback", iterations: 30000, run: runSignalOrCallback },
+  { name: "batch_transform_1k", iterations: 10000, run: () => runBatchTransform(1000) },
+  { name: "batch_transform_10k", iterations: 10000, run: () => runBatchTransform(10000) },
+];
+
+class GodotJsBenchmarkRunner extends Node {
+  _ready() {
+    try {
+      const output = OS.get_environment("JSBRADGE_GODOTJS_BENCHMARK_OUTPUT") || "user://godotjs-sample.json";
+      const sample = createSample();
+      writeJson(output, sample);
+      console.log("[JsBradge][GodotJSBenchmark] sample written: " + output);
+      this.get_tree().quit(0);
+    } catch (error) {
+      console.error("[JsBradge][GodotJSBenchmark] failed: " + (error && error.stack ? error.stack : String(error)));
+      this.get_tree().quit(1);
+    }
+  }
+}
+
+function createSample() {
+  const scenarios = [];
+  for (const scenario of SCENARIOS) {
+    scenarios.push(measureScenario(scenario));
+  }
+  return {
+    schemaVersion: 1,
+    engine: "godotjs",
+    sampleSource: "measured-same-device-benchmark",
+    platform: platformName(),
+    godotVersion: godotVersion(),
+    jsEngine: "v8",
+    buildType: OS.get_environment("JSBRADGE_GODOTJS_BENCHMARK_BUILD_TYPE") || "release",
+    device: {
+      os: OS.get_name(),
+      cpu: OS.get_processor_name() || "unknown-cpu",
+      gpu: videoAdapter(),
+      runtimeClass: "godot-v8-native",
+    },
+    scenarios,
+  };
+}
+
+function measureScenario(scenario) {
+  scenario.run(Math.min(1000, scenario.iterations));
+  const samplesNs = [];
+  for (let round = 0; round < 9; round += 1) {
+    const start = Time.get_ticks_usec();
+    scenario.run(scenario.iterations);
+    const elapsedUsec = Math.max(1, Time.get_ticks_usec() - start);
+    samplesNs.push((elapsedUsec * 1000) / scenario.iterations);
+  }
+  const sorted = samplesNs.slice().sort((a, b) => a - b);
+  return {
+    name: scenario.name,
+    iterations: scenario.iterations,
+    avgNs: round(avg(samplesNs)),
+    p50Ns: round(percentileSorted(sorted, 0.5)),
+    p95Ns: round(percentileSorted(sorted, 0.95)),
+    p99Ns: round(percentileSorted(sorted, 0.99)),
+    maxNs: round(sorted[sorted.length - 1]),
+    allocBytesPerOp: 0,
+    peakMemoryBytes: 0,
+    samplesNs: samplesNs.map(round),
+  };
+}
+
+function runMethodCallEmpty(iterations) {
+  const object = new GodotObject();
+  let sink = 0;
+  for (let i = 0; i < iterations; i += 1) {
+    sink += Number(object.get_instance_id() & 1);
+  }
+  object.free();
+  return sink;
+}
+
+function runPropertyGetSet(iterations) {
+  const node = new Node();
+  let sink = 0;
+  for (let i = 0; i < iterations; i += 1) {
+    node.process_mode = i & 3;
+    sink += node.process_mode;
+  }
+  node.free();
+  return sink;
+}
+
+function runVector3SetPosition(iterations) {
+  const node = new Node3D();
+  for (let i = 0; i < iterations; i += 1) {
+    node.position = new Vector3(i & 255, (i + 1) & 255, (i + 2) & 255);
+  }
+  node.free();
+}
+
+function runObjectCreateFree(iterations) {
+  for (let i = 0; i < iterations; i += 1) {
+    const object = new GodotObject();
+    object.free();
+  }
+}
+
+function runSignalOrCallback(iterations) {
+  const args = new GArray();
+  let sink = 0;
+  const callable = Callable.create(function () {
+    sink += 1;
+  });
+  for (let i = 0; i < iterations; i += 1) {
+    callable.callv(args);
+  }
+  return sink;
+}
+
+function runBatchTransform(count) {
+  const nodes = [];
+  for (let i = 0; i < count; i += 1) {
+    nodes.push(new Node3D());
+  }
+  for (let i = 0; i < count; i += 1) {
+    nodes[i].position = new Vector3(i & 255, (i * 2) & 255, (i * 3) & 255);
+  }
+  for (let i = 0; i < count; i += 1) {
+    nodes[i].free();
+  }
+}
+
+function writeJson(filePath, value) {
+  const file = FileAccess.open(filePath, FileAccess.ModeFlags.WRITE);
+  if (!file) {
+    throw new Error("无法打开输出文件: " + filePath);
+  }
+  file.store_string(JSON.stringify(value, null, 2));
+  file.close();
+}
+
+function platformName() {
+  const name = String(OS.get_name() || "unknown").toLowerCase();
+  if (name.includes("windows")) return "windows-x64";
+  if (name.includes("android")) return "android";
+  if (name.includes("mac")) return "macos";
+  if (name.includes("linux")) return "linux";
+  return name;
+}
+
+function godotVersion() {
+  const info = Engine.get_version_info();
+  return String(info.string || info.hex || "4.6.1");
+}
+
+function videoAdapter() {
+  try {
+    const info = OS.get_video_adapter_driver_info();
+    if (info && typeof info.size === "function" && info.size() > 0) {
+      return Array.from(info).join(" ");
+    }
+  } catch (_error) {
+  }
+  return "headless-or-unreported-gpu";
+}
+
+function avg(values) {
+  return values.reduce((total, value) => total + value, 0) / values.length;
+}
+
+function percentileSorted(sorted, ratio) {
+  return sorted[Math.min(sorted.length - 1, Math.floor((sorted.length - 1) * ratio))];
+}
+
+function round(value) {
+  return Number(Number(value).toFixed(3));
+}
+
+exports.default = GodotJsBenchmarkRunner;
+`;
+}
+
+function normalizeSamples(values, scenarioName) {
+  assert.ok(Array.isArray(values), `${scenarioName}.samplesNs missing`);
+  const samples = values.map(Number).filter(Number.isFinite);
+  assert.ok(samples.length > 0, `${scenarioName}.samplesNs empty`);
+  return samples;
+}
+
+function avg(values) {
+  return values.reduce((total, value) => total + value, 0) / values.length;
+}
+
+function percentile(values, ratio) {
+  const sorted = [...values].sort((a, b) => a - b);
+  return sorted[Math.min(sorted.length - 1, Math.floor((sorted.length - 1) * ratio))];
+}
+
+function round(value) {
+  return Number(Number(value).toFixed(3));
+}
+
+function parseArgs(argv) {
+  const options = {};
+  for (let index = 0; index < argv.length; index += 1) {
+    const arg = argv[index];
+    const next = argv[index + 1];
+    switch (arg) {
+      case "--write-project":
+        options.writeProject = true;
+        break;
+      case "--run":
+        options.run = true;
+        break;
+      case "--godot-bin":
+        options.godotBin = next;
+        index += 1;
+        break;
+      case "--project-dir":
+        options.projectDir = next;
+        index += 1;
+        break;
+      case "--output":
+        options.outputPath = next;
+        index += 1;
+        break;
+      default:
+        throw new Error(`unknown_argument:${arg}`);
+    }
+  }
+  return options;
+}
+
+if (require.main === module) {
+  const options = parseArgs(process.argv.slice(2));
+  if (options.run) {
+    const result = runGodotJsBenchmark(options);
+    console.log(`GodotJS 实测样本已生成：${path.relative(root, result.outputPath)}`);
+  } else {
+    const project = createGodotJsBenchmarkProject(options);
+    console.log(`GodotJS benchmark 工程已生成：${path.relative(root, project.projectDir)}`);
+  }
+}
+
+module.exports = {
+  GODOTJS_RUNNER_SCENARIOS,
+  createGodotJsBenchmarkProject,
+  createGodotJsSampleFromRaw,
+  resolveGodotJsExecutable,
+  buildGodotJsRunnerCommand,
+  runGodotJsBenchmark,
+};

@@ -60,7 +60,7 @@
     "test:high-performance-benchmark-external-comparison": "npm run generate:high-performance-benchmark && node tests/high-performance-benchmark-external-comparison-regression.cjs",
     "generate:godotjs-direct-benchmark": "node tools/godotjs-direct-benchmark/report-writer.cjs",
     "validate:godotjs-direct-benchmark": "node tools/godotjs-direct-benchmark/report-writer.cjs --validate",
-    "test:godotjs-direct-benchmark": "node tests/godotjs-direct-benchmark-regression.cjs && npm run generate:godotjs-direct-benchmark && npm run validate:godotjs-direct-benchmark",
+    "test:godotjs-direct-benchmark": "npm run test:godotjs-direct-runner && npm run test:jsbradge-direct-runner && node tests/godotjs-direct-benchmark-regression.cjs && npm run generate:godotjs-direct-benchmark && npm run validate:godotjs-direct-benchmark",
     "test:high-performance-budget": "npm run test:native-typed-binding-performance-report && npm run test:minigame-typed-abi-performance-report && npm run test:high-performance-benchmark && node tests/high-performance-budget-regression.cjs",
     "test:high-performance-commercial-next": "npm run test:native-runtime-build-toolchain && npm run test:native-typed-call-frame && npm run test:native-typed-return-abi && npm run test:godot-typed-property-signal && npm run test:native-typed-object-lifetime && npm run test:minigame-typed-abi-batch && npm run test:high-performance-benchmark && npm run test:high-performance-benchmark-external-comparison && npm run test:godotjs-direct-benchmark && npm run test:high-performance-budget",
     "test:commercial-no-papi-hotpath": "node tests/commercial-no-papi-hotpath-regression.cjs",
@@ -319,7 +319,13 @@
     "test:godot-quickjs-vm-debugger": "node tests/run-godot-quickjs-vm-debugger-validation.cjs",
     "test:godot-ts-debugger-boundary-controls": "npm run test:native-debug-boundary-controls && npm run test:godot-editor-debug-boundary-controls && npm run test:debug-instrumenter && npm run test:quickjs-vm-debug-hook && npm run test:native-quickjs-vm-debug-hook-bridge && npm run test:native-quickjs-vm-debugger-strategy && npm run test:godot-quickjs-vm-debugger && npm run test:native-source-line-debugger && npm run test:godot-source-line-debugger",
     "test:godot-editor-debugger-panel": "node tests/godot-editor-debugger-panel-regression.cjs && node tests/run-godot-editor-debugger-panel-validation.cjs",
-    "test:godot-ts-debugger-editor-panel": "npm run test:godot-editor-debugger-panel && npm run test:godot-ts-debugger-boundary-controls"
+    "test:godot-ts-debugger-editor-panel": "npm run test:godot-editor-debugger-panel && npm run test:godot-ts-debugger-boundary-controls",
+    "generate:godotjs-direct-runner": "node tools/godotjs-direct-benchmark/godotjs-runner.cjs --write-project",
+    "run:godotjs-direct-sample": "node tools/godotjs-direct-benchmark/godotjs-runner.cjs --run",
+    "test:godotjs-direct-runner": "node tests/godotjs-direct-benchmark-runner-regression.cjs",
+    "generate:jsbradge-direct-runner": "node tools/godotjs-direct-benchmark/jsbradge-runner.cjs --write-project",
+    "run:jsbradge-direct-sample": "node tools/godotjs-direct-benchmark/jsbradge-runner.cjs --run",
+    "test:jsbradge-direct-runner": "node tests/jsbradge-direct-benchmark-runner-regression.cjs"
   },
   "devDependencies": {
     "miniprogram-automator": "0.12.1",

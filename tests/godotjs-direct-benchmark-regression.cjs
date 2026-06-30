@@ -86,6 +86,25 @@ assert.equal(closed.summary.jsbradgeNotSlowerScenarios, CORE_SCENARIOS.length);
 assert.equal(closed.scenarios.every(item => item.jsbradgeNotSlower === true), true);
 validateGodotJsDirectComparison(closed);
 
+const jsbradgeNotEquivalent = {
+  ...common,
+  engine: "jsbradge",
+  scenarios: CORE_SCENARIOS.map((name, index) => ({
+    ...scenario(name, 3000 + index * 10),
+    comparableWithGodotJS: name !== "object_create_free",
+    comparabilityNote: name === "object_create_free" ? "not equivalent with GodotJS new/free" : "",
+  })),
+};
+const notEquivalent = createGodotJsDirectComparison({
+  jsbradgeSample: jsbradgeNotEquivalent,
+  godotjsSample: godotjsSlow,
+});
+assert.equal(notEquivalent.finalGodotJsDirectComparisonClosed, false);
+assert.equal(notEquivalent.finalGodotJsPerformanceClaimAllowed, false);
+assert.ok(notEquivalent.blockers.includes("non-equivalent-core-scenario:object_create_free"));
+assert.equal(notEquivalent.scenarios.find(item => item.name === "object_create_free").comparable, false);
+validateGodotJsDirectComparison(notEquivalent);
+
 const jsbradgeSlow = {
   ...common,
   engine: "jsbradge",

@@ -1,0 +1,166 @@
+#!/usr/bin/env node
+"use strict";
+
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+
+const root = path.resolve(__dirname, "..");
+const packageJson = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
+
+assert.equal(
+  packageJson.scripts["generate:jsbradge-direct-runner"],
+  "node tools/godotjs-direct-benchmark/jsbradge-runner.cjs --write-project",
+);
+assert.equal(
+  packageJson.scripts["run:jsbradge-direct-sample"],
+  "node tools/godotjs-direct-benchmark/jsbradge-runner.cjs --run",
+);
+assert.equal(
+  packageJson.scripts["test:jsbradge-direct-runner"],
+  "node tests/jsbradge-direct-benchmark-runner-regression.cjs",
+);
+assert.match(
+  packageJson.scripts["test:godotjs-direct-benchmark"] || "",
+  /test:jsbradge-direct-runner/,
+);
+
+const {
+  JSBRADGE_RUNNER_SCENARIOS,
+  createJsBradgeBenchmarkProject,
+  createJsBradgeSampleFromRaw,
+  resolveJsBradgeGodotExecutable,
+  buildJsBradgeRunnerCommand,
+} = require("../tools/godotjs-direct-benchmark/jsbradge-runner.cjs");
+
+assert.deepEqual(JSBRADGE_RUNNER_SCENARIOS, [
+  "method_call_empty",
+  "property_get_set",
+  "vector3_set_position",
+  "object_create_free",
+  "signal_or_callback",
+  "batch_transform_1k",
+  "batch_transform_10k",
+]);
+
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-direct-runner-"));
+const project = createJsBradgeBenchmarkProject({
+  projectDir: path.join(tmp, "godot-js-bridge-demo"),
+});
+
+for (const filePath of [
+  "project.godot",
+  ".godot/extension_list.cfg",
+  "scenes/jsbradge_direct_benchmark/jsbradge_direct_benchmark.tscn",
+  "scripts/ts/JsBradgeDirectBenchmark.ts",
+  "tests/headless_jsbradge_direct_benchmark_validation.gd",
+  "../sample-game/jsbradge-direct-benchmark/jsbradge.bundle.json",
+  "../sample-game/jsbradge-direct-benchmark/entry.js",
+]) {
+  assert.ok(fs.existsSync(path.join(project.projectDir, filePath)), `${filePath} missing`);
+}
+
+const scene = fs.readFileSync(path.join(project.projectDir, "scenes/jsbradge_direct_benchmark/jsbradge_direct_benchmark.tscn"), "utf8");
+assert.match(scene, /type="JsBradgeRuntime"/);
+assert.match(scene, /path="res:\/\/scripts\/ts\/JsBradgeDirectBenchmark\.ts"/);
+assert.match(scene, /script = ExtResource\("1_bench"\)/);
+const extensionList = fs.readFileSync(path.join(project.projectDir, ".godot/extension_list.cfg"), "utf8");
+assert.match(extensionList, /res:\/\/addons\/jsbradge_runtime\/jsbradge_runtime\.gdextension/);
+const releaseV8Dll = fs.statSync(path.join(project.projectDir, "addons/jsbradge_runtime/bin/windows/release-v8/jsbradge_runtime.dll"));
+const releaseDll = fs.statSync(path.join(project.projectDir, "addons/jsbradge_runtime/bin/windows/release/jsbradge_runtime.dll"));
+const debugDll = fs.statSync(path.join(project.projectDir, "addons/jsbradge_runtime/bin/windows/debug/jsbradge_runtime.dll"));
+assert.equal(releaseDll.size, releaseV8Dll.size);
+assert.equal(debugDll.size, releaseV8Dll.size);
+
+const tsSource = fs.readFileSync(path.join(project.projectDir, "scripts/ts/JsBradgeDirectBenchmark.ts"), "utf8");
+assert.match(tsSource, /@jsbradge class JsBradgeDirectBenchmark/);
+assert.match(tsSource, /@jsbradge manifest res:\/\/\.\.\/sample-game\/jsbradge-direct-benchmark\/jsbradge\.bundle\.json/);
+assert.match(tsSource, /@jsbradge runtime \.\.\/JsBradgeRuntime/);
+assert.match(tsSource, /@jsbradge owner typescript/);
+
+const entry = fs.readFileSync(path.join(project.rootDir, "sample-game/jsbradge-direct-benchmark/entry.js"), "utf8");
+for (const scenario of JSBRADGE_RUNNER_SCENARIOS) {
+  assert.match(entry, new RegExp(`name:\\s*["']${scenario}["']`));
+}
+assert.match(entry, /JSBRADGE_DIRECT_BENCHMARK_SAMPLE:/);
+assert.match(entry, /__jsbradgeTypedGodot/);
+assert.match(entry, /typedObjectHandle/);
+assert.match(entry, /wrap\(/);
+assert.match(entry, /METHOD_GET_INSTANCE_ID\s*=\s*3000/);
+assert.match(entry, /PROPERTY_NODE3D_POSITION\s*=\s*4001/);
+assert.match(entry, /rootNode\.call\(METHOD_GET_INSTANCE_ID\)/);
+assert.match(entry, /rootNode3D\.setProperty\(PROPERTY_NODE3D_POSITION/);
+assert.doesNotMatch(entry, /MemoryTypedBindingBridge/);
+assert.doesNotMatch(entry, /papi\.class\.create/);
+assert.doesNotMatch(entry, /dispatch_api_call/);
+
+const validation = fs.readFileSync(path.join(project.projectDir, "tests/headless_jsbradge_direct_benchmark_validation.gd"), "utf8");
+assert.match(validation, /JSBRADGE_JS_SAMPLE_OUTPUT/);
+assert.match(validation, /JsBradgeRuntime/);
+assert.match(validation, /jsbradge_direct_benchmark_validation_passed/);
+
+const sample = createJsBradgeSampleFromRaw({
+  engine: "jsbradge",
+  platform: "windows-x64",
+  godotVersion: "4.6.2",
+  jsEngine: "v8",
+  buildType: "release",
+  device: {
+    os: "Windows",
+    cpu: "CPU",
+    gpu: "GPU",
+    runtimeClass: "godot-v8-native",
+  },
+  scenarios: JSBRADGE_RUNNER_SCENARIOS.map((name, index) => ({
+    name,
+    iterations: 20000,
+    samplesNs: [
+      1000 + index,
+      1100 + index,
+      1200 + index,
+      1300 + index,
+      1400 + index,
+      1500 + index,
+      1600 + index,
+      1700 + index,
+      1800 + index,
+    ],
+    allocBytesPerOp: 0,
+    peakMemoryBytes: 1024,
+  })),
+});
+
+assert.equal(sample.schemaVersion, 1);
+assert.equal(sample.engine, "jsbradge");
+assert.equal(sample.sampleSource, "measured-same-device-benchmark");
+assert.equal(sample.scenarios.length, JSBRADGE_RUNNER_SCENARIOS.length);
+assert.equal(sample.scenarios[0].avgNs, 1400);
+assert.equal(sample.scenarios[0].p95Ns, 1700);
+
+assert.equal(
+  resolveJsBradgeGodotExecutable({
+    env: { JSBRADGE_GODOT_BIN: "D:\\godot-v8\\godot.windows.editor.x86_64.exe" },
+    fileExists: filePath => filePath.endsWith("godot.windows.editor.x86_64.exe"),
+  }),
+  "D:\\godot-v8\\godot.windows.editor.x86_64.exe",
+);
+assert.notEqual(
+  resolveJsBradgeGodotExecutable({
+    env: { GODOTJS_BIN: "D:\\godot-v8\\godot.windows.editor.x86_64.exe" },
+    fileExists: filePath => filePath.endsWith("godot.windows.editor.x86_64.exe"),
+  }),
+  "D:\\godot-v8\\godot.windows.editor.x86_64.exe",
+);
+
+const command = buildJsBradgeRunnerCommand({
+  godotBin: "D:\\godot-v8\\godot.windows.editor.x86_64.exe",
+  projectDir: project.projectDir,
+  outputPath: path.join(tmp, "jsbradge-sample.json"),
+});
+assert.deepEqual(command.args.slice(0, 4), ["--headless", "--path", project.projectDir, "--script"]);
+assert.ok(command.args.includes("res://tests/headless_jsbradge_direct_benchmark_validation.gd"));
+assert.ok(command.env.JSBRADGE_JS_SAMPLE_OUTPUT.endsWith("jsbradge-sample.json"));
+assert.equal(command.env.JSBRADGE_BENCHMARK_BUILD_TYPE, "release");
+
+console.log("JsBradge direct benchmark runner regression passed.");

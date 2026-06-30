@@ -43,6 +43,8 @@ function createGodotJsDirectComparison(options = {}) {
 
   const missingCoreScenarios = collectMissingCoreScenarios(jsbradgeSample.sample, godotjsSample.sample);
   blockers.push(...missingCoreScenarios.map(item => `missing-core-scenario:${item}`));
+  const nonEquivalentCoreScenarios = collectNonEquivalentCoreScenarios(jsbradgeSample.sample, godotjsSample.sample);
+  blockers.push(...nonEquivalentCoreScenarios.map(item => `non-equivalent-core-scenario:${item}`));
 
   const scenarios = CORE_SCENARIOS.map(name =>
     compareScenario(name, jsbradgeSample.sample, godotjsSample.sample),
@@ -57,7 +59,8 @@ function createGodotJsDirectComparison(options = {}) {
     Boolean(jsbradgeSample.sample) &&
     Boolean(godotjsSample.sample) &&
     environment.comparable === true &&
-    missingCoreScenarios.length === 0;
+    missingCoreScenarios.length === 0 &&
+    nonEquivalentCoreScenarios.length === 0;
   const finalClaimAllowed =
     comparableEvidenceReady &&
     scenarios.every(item => item.comparable === true && item.jsbradgeNotSlower === true);
@@ -258,10 +261,34 @@ function collectMissingCoreScenarios(jsbradge, godotjs) {
   return missing;
 }
 
+function collectNonEquivalentCoreScenarios(jsbradge, godotjs) {
+  const nonEquivalent = [];
+  if (!jsbradge || !godotjs) {
+    return nonEquivalent;
+  }
+  for (const name of CORE_SCENARIOS) {
+    const jsbradgeScenario = findScenario(jsbradge, name);
+    const godotjsScenario = findScenario(godotjs, name);
+    if (!jsbradgeScenario || !godotjsScenario) {
+      continue;
+    }
+    if (jsbradgeScenario.comparableWithGodotJS === false || godotjsScenario.comparableWithJsBradge === false) {
+      nonEquivalent.push(name);
+    }
+  }
+  return nonEquivalent;
+}
+
 function compareScenario(name, jsbradge, godotjs) {
   const jsbradgeScenario = jsbradge ? findScenario(jsbradge, name) : null;
   const godotjsScenario = godotjs ? findScenario(godotjs, name) : null;
-  const comparable = Boolean(jsbradgeScenario && godotjsScenario);
+  const equivalent = Boolean(
+    jsbradgeScenario &&
+    godotjsScenario &&
+    jsbradgeScenario.comparableWithGodotJS !== false &&
+    godotjsScenario.comparableWithJsBradge !== false,
+  );
+  const comparable = Boolean(jsbradgeScenario && godotjsScenario && equivalent);
   const jsbradgeMetric = metric(jsbradgeScenario);
   const godotjsMetric = metric(godotjsScenario);
   const ratio = comparable
@@ -278,6 +305,11 @@ function compareScenario(name, jsbradge, godotjs) {
     ratio: {
       jsbradgeToGodotJsAvg: ratio,
     },
+    comparabilityNote: comparable ? "" : String(
+      jsbradgeScenario?.comparabilityNote ||
+      godotjsScenario?.comparabilityNote ||
+      (jsbradgeScenario && godotjsScenario ? "scenario-marked-non-equivalent" : ""),
+    ),
     jsbradgeNotSlower: comparable ? ratio <= 1 : false,
   };
 }
