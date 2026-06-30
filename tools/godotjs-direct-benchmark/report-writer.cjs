@@ -13,13 +13,11 @@ const OUTPUT_MARKDOWN = path.join(OUTPUT_DIR, "godotjs-direct-comparison.md");
 const utf8Bom = "\ufeff";
 
 const CORE_SCENARIOS = Object.freeze([
-  "method_call_empty",
-  "property_get_set",
-  "vector3_set_position",
   "object_create_free",
-  "signal_or_callback",
-  "batch_transform_1k",
-  "batch_transform_10k",
+  "method_call",
+  "property_get_set",
+  "vector3_write",
+  "signal_callback",
 ]);
 
 function createGodotJsDirectComparison(options = {}) {
@@ -55,6 +53,7 @@ function createGodotJsDirectComparison(options = {}) {
     }
   }
 
+  const missingRealSamples = !jsbradgeSample.sample || !godotjsSample.sample;
   const comparableEvidenceReady =
     Boolean(jsbradgeSample.sample) &&
     Boolean(godotjsSample.sample) &&
@@ -97,6 +96,8 @@ function createGodotJsDirectComparison(options = {}) {
       : "当前不得声明 JsBradge 性能不慢于或超过 GodotJS；请查看 blockers 和 scenarios。",
     warnings: Array.from(new Set(environment.warnings || [])),
     blockers: Array.from(new Set(blockers)),
+    requiresRealSamples: true,
+    reason: missingRealSamples ? "missing-real-samples" : (finalClaimAllowed ? "" : (blockers[0] || "comparison-not-closed")),
   };
 
   validateGodotJsDirectComparison(report);

@@ -62,3 +62,6 @@ JsBradge 后续必须补齐同类对象模型，否则不能称为新项目可�
 ## 后续执行依据
 
 后续执行以 `docs/superpowers/plans/2026-06-30-godot-ts-commercial-core.md` 为准。最终对比报告应由 `docs/project/godot-ts-commercial-core-final-audit.md` 承接，本文件只作为 Puerts/GodotJS 参考边界。
+## 性能声明口径
+
+性能声明必须来自真实同机样本。GodotJS 对比只承认 `object_create_free`、`method_call`、`property_get_set`、`vector3_write`、`signal_callback` 五个核心 case 的真实测量结果；缺少 JsBradge 或 GodotJS 任一真实样本时，只能说明 benchmark 工具链已接入，不能作外部性能结论。

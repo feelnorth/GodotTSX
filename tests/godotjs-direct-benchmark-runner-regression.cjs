@@ -27,13 +27,11 @@ const {
 } = require("../tools/godotjs-direct-benchmark/godotjs-runner.cjs");
 
 assert.deepEqual(GODOTJS_RUNNER_SCENARIOS, [
-  "method_call_empty",
-  "property_get_set",
-  "vector3_set_position",
   "object_create_free",
-  "signal_or_callback",
-  "batch_transform_1k",
-  "batch_transform_10k",
+  "method_call",
+  "property_get_set",
+  "vector3_write",
+  "signal_callback",
 ]);
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "godotjs-direct-runner-"));

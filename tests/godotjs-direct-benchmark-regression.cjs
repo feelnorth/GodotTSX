@@ -34,18 +34,18 @@ const {
 } = require("../tools/godotjs-direct-benchmark/report-writer.cjs");
 
 assert.deepEqual(CORE_SCENARIOS, [
-  "method_call_empty",
-  "property_get_set",
-  "vector3_set_position",
   "object_create_free",
-  "signal_or_callback",
-  "batch_transform_1k",
-  "batch_transform_10k",
+  "method_call",
+  "property_get_set",
+  "vector3_write",
+  "signal_callback",
 ]);
 
 const pending = createGodotJsDirectComparison();
 assert.equal(pending.finalGodotJsDirectComparisonClosed, false);
 assert.equal(pending.finalGodotJsPerformanceClaimAllowed, false);
+assert.equal(pending.requiresRealSamples, true);
+assert.equal(pending.reason, "missing-real-samples");
 assert.ok(pending.blockers.includes("godotjs-measured-sample-missing"));
 validateGodotJsDirectComparison(pending);
 
@@ -128,7 +128,7 @@ const jsbradgeSlow = {
   ...common,
   engine: "jsbradge",
   scenarios: CORE_SCENARIOS.map((name, index) =>
-    scenario(name, name === "vector3_set_position" ? 9000 : 4000 + index * 10),
+    scenario(name, name === "vector3_write" ? 9000 : 4000 + index * 10),
   ),
 };
 const blocked = createGodotJsDirectComparison({
@@ -137,7 +137,7 @@ const blocked = createGodotJsDirectComparison({
 });
 assert.equal(blocked.finalGodotJsDirectComparisonClosed, true);
 assert.equal(blocked.finalGodotJsPerformanceClaimAllowed, false);
-assert.ok(blocked.blockers.includes("slower-than-godotjs:vector3_set_position"));
+assert.ok(blocked.blockers.includes("slower-than-godotjs:vector3_write"));
 validateGodotJsDirectComparison(blocked);
 
 const mismatch = createGodotJsDirectComparison({

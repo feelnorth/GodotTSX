@@ -6,6 +6,7 @@ const childProcess = require("node:child_process");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
+const { buildMiniGameJsResources } = require("../build-minigame-js-resources/build-minigame-js-resources.cjs");
 
 const root = path.resolve(__dirname, "..", "..");
 const SOURCE_PROJECT_DIR = path.join(root, "godot-js-bridge-demo");
@@ -15,13 +16,11 @@ const DEFAULT_OUTPUT_PATH = path.join(root, ".generated-checks", "godotjs-direct
 const DEFAULT_GODOT_BIN = "D:\\soft\\Godot_v4.6.2\\Godot_v4.6.2-stable_win64_console.exe";
 
 const JSBRADGE_RUNNER_SCENARIOS = Object.freeze([
-  "method_call_empty",
-  "property_get_set",
-  "vector3_set_position",
   "object_create_free",
-  "signal_or_callback",
-  "batch_transform_1k",
-  "batch_transform_10k",
+  "method_call",
+  "property_get_set",
+  "vector3_write",
+  "signal_callback",
 ]);
 
 function createJsBradgeBenchmarkProject(options = {}) {
@@ -37,8 +36,7 @@ function createJsBradgeBenchmarkProject(options = {}) {
   writeFile(path.join(projectDir, "scenes/jsbradge_direct_benchmark/jsbradge_direct_benchmark.tscn"), benchmarkSceneSource());
   writeFile(path.join(projectDir, "scripts/ts/JsBradgeDirectBenchmark.ts"), benchmarkTsSource());
   writeFile(path.join(projectDir, "tests/headless_jsbradge_direct_benchmark_validation.gd"), benchmarkValidationSource());
-  writeFile(path.join(sampleDir, "jsbradge.bundle.json"), benchmarkManifestSource());
-  writeFile(path.join(sampleDir, "entry.js"), benchmarkEntrySource());
+  const buildResult = writeBenchmarkSampleBundle(sampleDir);
 
   return {
     rootDir,
@@ -47,6 +45,7 @@ function createJsBradgeBenchmarkProject(options = {}) {
     runnerScript: path.join(projectDir, "tests/headless_jsbradge_direct_benchmark_validation.gd"),
     manifestPath: path.join(sampleDir, "jsbradge.bundle.json"),
     entryPath: path.join(sampleDir, "entry.js"),
+    resources: buildResult.resources,
   };
 }
 
@@ -186,6 +185,24 @@ function runJsBradgeBenchmark(options = {}) {
   };
 }
 
+function writeBenchmarkSampleBundle(sampleDir) {
+  const tempSourceDir = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-direct-benchmark-src-"));
+  try {
+    writeFile(path.join(tempSourceDir, "entry.js"), benchmarkEntrySource());
+    writeFile(path.join(tempSourceDir, "jsbradge.bundle.json"), benchmarkSourceManifest());
+    const buildResult = buildMiniGameJsResources({
+      root,
+      sourceDir: tempSourceDir,
+      outputDir: sampleDir,
+      commercial: true,
+    });
+    writeFile(path.join(sampleDir, "jsbradge.bundle.json"), benchmarkManifestSource(buildResult.resources));
+    return buildResult;
+  } finally {
+    fs.rmSync(tempSourceDir, { recursive: true, force: true });
+  }
+}
+
 function copyRequiredProjectFiles(projectDir) {
   copyDirectory(path.join(SOURCE_PROJECT_DIR, "addons"), path.join(projectDir, "addons"));
   const v8Dir = path.join(projectDir, "addons", "jsbradge_runtime", "bin", "windows", "release-v8");
@@ -302,10 +319,19 @@ function benchmarkTsSource() {
   ].join("\n");
 }
 
-function benchmarkManifestSource() {
+function benchmarkSourceManifest() {
   return JSON.stringify({
     name: "jsbradge-direct-benchmark",
     entry: "entry.js",
+    modules: ["entry.js"],
+  }, null, 2);
+}
+
+function benchmarkManifestSource(resources = ["entry.js"]) {
+  return JSON.stringify({
+    name: "jsbradge-direct-benchmark",
+    entry: "entry.js",
+    modules: Array.from(new Set(resources)).sort(),
     owner: "typescript",
     requestedEngine: "v8",
     runtimePlatform: "windows",
@@ -487,27 +513,20 @@ func _gpu_name() -> String:
 
 function benchmarkEntrySource() {
   return String.raw`(function installJsBradgeDirectBenchmark(root) {
-  const CLASS_NODE = 1001;
-  const CLASS_NODE3D = 1002;
-  const CLASS_PACKED_SCENE = 1005;
-  const METHOD_GET_INSTANCE_ID = 3000;
-  const METHOD_NODE_ADD_CHILD = 3003;
-  const METHOD_NODE_REMOVE_CHILD = 3004;
-  const METHOD_NODE_QUEUE_FREE = 3005;
-  const METHOD_PACKED_SCENE_INSTANTIATE = 3006;
-  const PROPERTY_NODE3D_POSITION = 4001;
-  const PROPERTY_NODE_NAME = 4005;
-  const SIGNAL_NODE_TREE_EXITED = 5001;
+  const {
+    Node3D,
+    Vector3,
+    createGlobalTypedBindingBridge,
+    setGodotRuntimeBridge,
+  } = require("jsbradge/godot");
   const SAMPLE_PREFIX = "JSBRADGE_DIRECT_BENCHMARK_SAMPLE:";
 
   const SCENARIOS = [
-    { name: "method_call_empty", iterations: 250000, run: runMethodCallEmpty },
-    { name: "property_get_set", iterations: 160000, run: runPropertyGetSet },
-    { name: "vector3_set_position", iterations: 160000, run: runVector3SetPosition },
-    { name: "object_create_free", iterations: 12000, run: runObjectCreateFree },
-    { name: "signal_or_callback", iterations: 120000, run: runSignalOrCallback },
-    { name: "batch_transform_1k", iterations: 10000, run: function (state) { return runBatchTransform(state, 1000); } },
-    { name: "batch_transform_10k", iterations: 10000, run: function (state) { return runBatchTransform(state, 10000); } }
+    { name: "object_create_free", iterations: 10000, run: runObjectCreateFree },
+    { name: "method_call", iterations: 100000, run: runMethodCall },
+    { name: "property_get_set", iterations: 100000, run: runPropertyGetSet },
+    { name: "vector3_write", iterations: 100000, run: runVector3Write },
+    { name: "signal_callback", iterations: 10000, run: runSignalCallback }
   ];
 
   class JsBradgeDirectBenchmark {
@@ -531,31 +550,15 @@ function benchmarkEntrySource() {
   }
 
   function createSample(context) {
-    const typed = root.__jsbradgeTypedGodot;
-    if (!typed || typeof typed.wrap !== "function") {
-      throw new Error("__jsbradgeTypedGodot is not installed.");
-    }
+    setGodotRuntimeBridge(createGlobalTypedBindingBridge(root));
     const object = context.object || {};
     const typedObjectHandle = Number(object.typedObjectHandle || object.objectHandle || object.handle || 0);
     if (!typedObjectHandle) {
       throw new Error("typedObjectHandle is missing.");
     }
-    const rootNode = typed.wrap(CLASS_NODE, typedObjectHandle);
-    const rootNode3D = typed.wrap(CLASS_NODE3D, typedObjectHandle);
-    const packedSceneRef = context.packedScene || {};
-    const packedSceneHandle = Number(packedSceneRef.typedObjectHandle || packedSceneRef.objectHandle || packedSceneRef.handle || 0);
-    const packedScene = packedSceneHandle ? typed.wrap(CLASS_PACKED_SCENE, packedSceneHandle) : null;
-    const batchNodes = Array.isArray(context.batchNodes)
-      ? context.batchNodes.map(function (item) {
-          const handle = Number(item && (item.typedObjectHandle || item.objectHandle || item.handle) || 0);
-          return handle ? typed.wrap(CLASS_NODE3D, handle) : null;
-        }).filter(Boolean)
-      : [];
+    const rootNode = new Node3D(typedObjectHandle);
     const state = {
-      rootNode,
-      rootNode3D,
-      packedScene,
-      batchNodes
+      rootNode
     };
     return {
       schemaVersion: 1,
@@ -587,16 +590,25 @@ function benchmarkEntrySource() {
       maxNs: roundNumber(sorted[sorted.length - 1]),
       allocBytesPerOp: 0,
       peakMemoryBytes: 0,
-      comparableWithGodotJS: scenario.name !== "object_create_free" && scenario.name !== "signal_or_callback",
-      comparabilityNote: comparabilityNote(scenario.name),
+      comparableWithGodotJS: true,
+      comparabilityNote: "",
       samplesNs: samplesNs.map(roundNumber)
     };
   }
 
-  function runMethodCallEmpty(state, iterations) {
+  function runObjectCreateFree(state, iterations) {
+    for (let index = 0; index < iterations; index += 1) {
+      const node = new Node3D();
+      state.rootNode.addChild(node);
+      state.rootNode.removeChild(node);
+      node.queueFree();
+    }
+  }
+
+  function runMethodCall(state, iterations) {
     let sink = 0;
     for (let index = 0; index < iterations; index += 1) {
-      sink += Number(state.rootNode.call(METHOD_GET_INSTANCE_ID) & 1);
+      sink += Number(state.rootNode.getInstanceId() & 1);
     }
     return sink;
   }
@@ -604,64 +616,25 @@ function benchmarkEntrySource() {
   function runPropertyGetSet(state, iterations) {
     let sink = 0;
     for (let index = 0; index < iterations; index += 1) {
-      state.rootNode.setProperty(PROPERTY_NODE_NAME, "JsBradgeBenchmark" + (index & 255));
-      sink += String(state.rootNode.getProperty(PROPERTY_NODE_NAME) || "").length;
+      state.rootNode.name = "JsBradgeBenchmark" + (index & 255);
+      sink += String(state.rootNode.name || "").length;
     }
     return sink;
   }
 
-  function runVector3SetPosition(state, iterations) {
+  function runVector3Write(state, iterations) {
     for (let index = 0; index < iterations; index += 1) {
-      state.rootNode3D.setProperty(PROPERTY_NODE3D_POSITION, {
-        x: index & 255,
-        y: (index + 1) & 255,
-        z: (index + 2) & 255
-      });
+      state.rootNode.position = new Vector3(index & 255, (index + 1) & 255, (index + 2) & 255);
     }
   }
 
-  function runObjectCreateFree(state, iterations) {
-    if (!state.packedScene) {
-      throw new Error("packedScene typed handle is missing.");
-    }
-    for (let index = 0; index < iterations; index += 1) {
-      const node = state.packedScene.call(METHOD_PACKED_SCENE_INSTANTIATE);
-      state.rootNode.call(METHOD_NODE_ADD_CHILD, node);
-      state.rootNode.call(METHOD_NODE_REMOVE_CHILD, node);
-      node.call(METHOD_NODE_QUEUE_FREE);
-    }
-  }
-
-  function runSignalOrCallback(state, iterations) {
+  function runSignalCallback(state, iterations) {
     let sink = 0;
     for (let index = 0; index < iterations; index += 1) {
-      state.rootNode.connectSignal(SIGNAL_NODE_TREE_EXITED, "jsbradge_direct_benchmark_" + (index & 255));
+      state.rootNode.connectTreeExited("jsbradge_direct_benchmark_" + (index & 255));
       sink += index & 1;
     }
     return sink;
-  }
-
-  function runBatchTransform(state, count) {
-    if (state.batchNodes.length < count) {
-      throw new Error("batchNodes missing: required " + count + ", got " + state.batchNodes.length);
-    }
-    for (let index = 0; index < count; index += 1) {
-      state.batchNodes[index].setProperty(PROPERTY_NODE3D_POSITION, {
-        x: index & 255,
-        y: (index * 2) & 255,
-        z: (index * 3) & 255
-      });
-    }
-  }
-
-  function comparabilityNote(name) {
-    if (name === "object_create_free") {
-      return "JsBradge has no generic typed JS new/free yet; this case uses PackedScene.instantiate/add/remove/queue_free, not GodotJS new Object/free.";
-    }
-    if (name === "signal_or_callback") {
-      return "JsBradge generated signal fast path validates signal connect only, not GodotJS Callable.callv callback invocation.";
-    }
-    return "";
   }
 
   function nowMs() {

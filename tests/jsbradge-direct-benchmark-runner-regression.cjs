@@ -35,13 +35,11 @@ const {
 } = require("../tools/godotjs-direct-benchmark/jsbradge-runner.cjs");
 
 assert.deepEqual(JSBRADGE_RUNNER_SCENARIOS, [
-  "method_call_empty",
-  "property_get_set",
-  "vector3_set_position",
   "object_create_free",
-  "signal_or_callback",
-  "batch_transform_1k",
-  "batch_transform_10k",
+  "method_call",
+  "property_get_set",
+  "vector3_write",
+  "signal_callback",
 ]);
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-direct-runner-"));
@@ -84,16 +82,19 @@ for (const scenario of JSBRADGE_RUNNER_SCENARIOS) {
   assert.match(entry, new RegExp(`name:\\s*["']${scenario}["']`));
 }
 assert.match(entry, /JSBRADGE_DIRECT_BENCHMARK_SAMPLE:/);
-assert.match(entry, /__jsbradgeTypedGodot/);
+assert.match(entry, /require\(["']\.\/jsbradge\/godot["']\)/);
+assert.match(entry, /setGodotRuntimeBridge/);
+assert.match(entry, /createGlobalTypedBindingBridge/);
+assert.match(entry, /new Node3D\(\)/);
 assert.match(entry, /typedObjectHandle/);
-assert.match(entry, /wrap\(/);
-assert.match(entry, /METHOD_GET_INSTANCE_ID\s*=\s*3000/);
-assert.match(entry, /PROPERTY_NODE3D_POSITION\s*=\s*4001/);
-assert.match(entry, /rootNode\.call\(METHOD_GET_INSTANCE_ID\)/);
-assert.match(entry, /rootNode3D\.setProperty\(PROPERTY_NODE3D_POSITION/);
+assert.match(entry, /\.getInstanceId\(\)/);
+assert.match(entry, /\.position\s*=/);
+assert.match(entry, /\.connectTreeExited\(/);
+assert.match(entry, /\.queueFree\(\)/);
 assert.doesNotMatch(entry, /MemoryTypedBindingBridge/);
 assert.doesNotMatch(entry, /papi\.class\.create/);
 assert.doesNotMatch(entry, /dispatch_api_call/);
+assert.doesNotMatch(entry, /typed\.wrap|__jsbradgeTypedGodot\.wrap/);
 
 const validation = fs.readFileSync(path.join(project.projectDir, "tests/headless_jsbradge_direct_benchmark_validation.gd"), "utf8");
 assert.match(validation, /JSBRADGE_JS_SAMPLE_OUTPUT/);

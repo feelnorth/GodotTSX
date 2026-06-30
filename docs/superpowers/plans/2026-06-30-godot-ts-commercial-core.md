@@ -1452,7 +1452,7 @@ git commit -m "feat: add commercial core starter authoring flow"
 - Modify: `docs/project/final-puerts-godotjs-commercial-audit-report.md`
 - Modify: `package.json`
 
-- [ ] **Step 1: 写性能口径测试**
+- [x] **Step 1: 写性能口径测试**
 
 Create `tests/godot-ts-commercial-core-performance-regression.cjs`:
 
@@ -1489,7 +1489,7 @@ assert.doesNotMatch(audit, /已经超过 GodotJS/);
 console.log("Godot TS commercial core performance regression passed.");
 ```
 
-- [ ] **Step 2: 对齐 benchmark case 语义**
+- [x] **Step 2: 对齐 benchmark case 语义**
 
 Both runners must produce cases:
 
@@ -1507,7 +1507,7 @@ Both runners must produce cases:
 
 The JsBradge runner must use generated `new Node3D()` and generated property/method calls, not direct fixture shortcuts.
 
-- [ ] **Step 3: report writer 禁止无真实样本声明**
+- [x] **Step 3: report writer 禁止无真实样本声明**
 
 `tools/godotjs-direct-benchmark/report-writer.cjs` must output:
 
@@ -1521,7 +1521,7 @@ The JsBradge runner must use generated `new Node3D()` and generated property/met
 
 when either JsBradge or GodotJS real sample is absent.
 
-- [ ] **Step 4: 运行性能门禁**
+- [x] **Step 4: 运行性能门禁**
 
 Run:
 
@@ -1532,7 +1532,7 @@ node tests/godot-ts-commercial-core-performance-regression.cjs
 
 Expected: PASS. If real GodotJS sample is not imported, report must reject external performance claim.
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```powershell
 git add tools/godotjs-direct-benchmark docs/project/high-performance-benchmark-runbook.md docs/project/final-puerts-godotjs-commercial-audit-report.md tests/godot-ts-commercial-core-performance-regression.cjs package.json

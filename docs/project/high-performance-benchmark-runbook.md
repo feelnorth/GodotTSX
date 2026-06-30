@@ -1,4 +1,4 @@
-﻿# 高性能 Runtime 同机 Benchmark 手册
+# 高性能 Runtime 同机 Benchmark 手册
 
 本文档用于导入 JsBradge、GodotJS、Puerts 的同机性能样本。没有真实同机输入时，只能验收本项目内部性能门禁，不能声明 JsBradge 性能超过 GodotJS 或 Puerts。
 
@@ -21,15 +21,13 @@ npm.cmd run validate:godotjs-direct-benchmark
 
 ### 0.1 核心 case
 
-GodotJS 直连对比固定要求七个核心 case：
+GodotJS 直连对比固定要求五个核心 case：
 
-- `method_call_empty`
-- `property_get_set`
-- `vector3_set_position`
 - `object_create_free`
-- `signal_or_callback`
-- `batch_transform_1k`
-- `batch_transform_10k`
+- `method_call`
+- `property_get_set`
+- `vector3_write`
+- `signal_callback`
 
 缺少任一 case，报告不能闭合。
 
@@ -54,7 +52,7 @@ JsBradge 和 GodotJS 各输出一份 JSON。两份 JSON 必须来自同一台机
   },
   "scenarios": [
     {
-      "name": "vector3_set_position",
+      "name": "vector3_write",
       "iterations": 100000,
       "avgNs": 5000,
       "p50Ns": 4900,
@@ -84,11 +82,11 @@ npm.cmd run validate:godotjs-direct-benchmark
 - `.generated-checks/godotjs-direct-benchmark/godotjs-direct-comparison.json`
 - `.generated-checks/godotjs-direct-benchmark/godotjs-direct-comparison.md`
 
-只有满足下列条件时，才允许声明“JsBradge 在 GodotJS 同机核心桥接热路径对比中不慢于 GodotJS”：
+性能声明必须来自真实同机样本。只有满足下列条件时，才允许声明“JsBradge 在 GodotJS 同机核心桥接热路径对比中不慢于 GodotJS”：
 
 - `finalGodotJsDirectComparisonClosed=true`
 - `finalGodotJsPerformanceClaimAllowed=true`
-- 七个核心 case 全部 `jsbradge.avgNs <= godotjs.avgNs`
+- 五个核心 case 全部 `jsbradge.avgNs <= godotjs.avgNs`
 
 如果只有部分 case 更快，只能声明具体 case，不能声明整体不慢于 GodotJS。
 
@@ -99,7 +97,7 @@ npm.cmd run validate:godotjs-direct-benchmark
 - 缺少任一核心 case。
 - 只提供 JsBradge 样本，没有 GodotJS 样本。
 - 手工修改报告中的 `finalGodotJsPerformanceClaimAllowed`。
-- 用 fixture 或本项目 PAPI baseline 声明超过 GodotJS。
+- 用 fixture 或本项目 PAPI baseline 作外部性能声明。
 
 ## 1. 生成当前 fixture 报告
 
@@ -157,7 +155,7 @@ npm.cmd run test:high-performance-benchmark-external-comparison
 
 ## 4. 拒收条件
 
-- 用 fixture 样本声明超过 GodotJS 或 Puerts。
+- fixture 样本不得作为外部性能声明依据。
 - 三个样本不是同一设备、同一运行类别或同一场景。
 - 只导入 JsBradge 样本，没有 GodotJS/Puerts 对照。
 - 手工修改报告中的 `externalPerformanceClaimAllowed`。

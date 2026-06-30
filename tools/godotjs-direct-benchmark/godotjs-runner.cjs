@@ -13,13 +13,11 @@ const DEFAULT_OUTPUT_PATH = path.join(root, ".generated-checks", "godotjs-direct
 const DEFAULT_GODOTJS_BIN = "D:\\godot-v8\\godot.windows.editor.x86_64.exe";
 
 const GODOTJS_RUNNER_SCENARIOS = Object.freeze([
-  "method_call_empty",
-  "property_get_set",
-  "vector3_set_position",
   "object_create_free",
-  "signal_or_callback",
-  "batch_transform_1k",
-  "batch_transform_10k",
+  "method_call",
+  "property_get_set",
+  "vector3_write",
+  "signal_callback",
 ]);
 
 function createGodotJsBenchmarkProject(options = {}) {
@@ -219,13 +217,11 @@ const {
 } = require("godot");
 
 const SCENARIOS = [
-  { name: "method_call_empty", iterations: 50000, run: runMethodCallEmpty },
-  { name: "property_get_set", iterations: 50000, run: runPropertyGetSet },
-  { name: "vector3_set_position", iterations: 30000, run: runVector3SetPosition },
-  { name: "object_create_free", iterations: 20000, run: runObjectCreateFree },
-  { name: "signal_or_callback", iterations: 30000, run: runSignalOrCallback },
-  { name: "batch_transform_1k", iterations: 10000, run: () => runBatchTransform(1000) },
-  { name: "batch_transform_10k", iterations: 10000, run: () => runBatchTransform(10000) },
+  { name: "object_create_free", iterations: 10000, run: runObjectCreateFree },
+  { name: "method_call", iterations: 100000, run: runMethodCall },
+  { name: "property_get_set", iterations: 100000, run: runPropertyGetSet },
+  { name: "vector3_write", iterations: 100000, run: runVector3Write },
+  { name: "signal_callback", iterations: 10000, run: runSignalCallback },
 ];
 
 class GodotJsBenchmarkRunner extends Node {
@@ -290,7 +286,7 @@ function measureScenario(scenario) {
   };
 }
 
-function runMethodCallEmpty(iterations) {
+function runMethodCall(iterations) {
   const object = new GodotObject();
   let sink = 0;
   for (let i = 0; i < iterations; i += 1) {
@@ -311,7 +307,7 @@ function runPropertyGetSet(iterations) {
   return sink;
 }
 
-function runVector3SetPosition(iterations) {
+function runVector3Write(iterations) {
   const node = new Node3D();
   for (let i = 0; i < iterations; i += 1) {
     node.position = new Vector3(i & 255, (i + 1) & 255, (i + 2) & 255);
@@ -326,7 +322,7 @@ function runObjectCreateFree(iterations) {
   }
 }
 
-function runSignalOrCallback(iterations) {
+function runSignalCallback(iterations) {
   const args = new GArray();
   let sink = 0;
   const callable = Callable.create(function () {
@@ -336,19 +332,6 @@ function runSignalOrCallback(iterations) {
     callable.callv(args);
   }
   return sink;
-}
-
-function runBatchTransform(count) {
-  const nodes = [];
-  for (let i = 0; i < count; i += 1) {
-    nodes.push(new Node3D());
-  }
-  for (let i = 0; i < count; i += 1) {
-    nodes[i].position = new Vector3(i & 255, (i * 2) & 255, (i * 3) & 255);
-  }
-  for (let i = 0; i < count; i += 1) {
-    nodes[i].free();
-  }
 }
 
 function writeJson(filePath, value) {
