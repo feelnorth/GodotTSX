@@ -1,5 +1,5 @@
-import { GodotBehaviour } from "./Base/godot";
-import type { GodotObjectRef, GodotVariantInput } from "./Base/godot";
+import { GodotBehaviour } from "jsbradge/godot";
+import type { GodotObjectRef, GodotVariantInput } from "jsbradge/godot";
 import { JSGameManager } from "./JSGameManager";
 
 class JSBallBehaviour extends GodotBehaviour<GodotObjectRef> {
@@ -10,17 +10,17 @@ class JSBallBehaviour extends GodotBehaviour<GodotObjectRef> {
       if (this.prescore) {
         return;
       }
-      JSGameManager.instance.recordPrescore(this._mb);
+      JSGameManager.instance.recordPrescore(this.node);
       this.recordEvent("basketball-ts-prescore", {
-        ball: this._mb.toVariant(),
+        ball: this.node.toVariant(),
         trigger: trigger.toVariant(),
       });
       this.prescore = true;
     }
     if (this.prescore && this.isScoredTrigger(trigger)) {
-      JSGameManager.instance.recordScore(this._mb);
+      JSGameManager.instance.recordScore(this.node);
       this.recordEvent("basketball-ts-score", {
-        ball: this._mb.toVariant(),
+        ball: this.node.toVariant(),
         trigger: trigger.toVariant(),
       });
       this.prescore = false;

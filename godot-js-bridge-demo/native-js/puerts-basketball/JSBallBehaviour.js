@@ -1,7 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.JSBallBehaviour = void 0;
-const godot_1 = require("./Base/godot");
+const godot_1 = require("./jsbradge/godot");
 const JSGameManager_1 = require("./JSGameManager");
 class JSBallBehaviour extends godot_1.GodotBehaviour {
     constructor() {
@@ -13,17 +13,17 @@ class JSBallBehaviour extends godot_1.GodotBehaviour {
             if (this.prescore) {
                 return;
             }
-            JSGameManager_1.JSGameManager.instance.recordPrescore(this._mb);
+            JSGameManager_1.JSGameManager.instance.recordPrescore(this.node);
             this.recordEvent("basketball-ts-prescore", {
-                ball: this._mb.toVariant(),
+                ball: this.node.toVariant(),
                 trigger: trigger.toVariant(),
             });
             this.prescore = true;
         }
         if (this.prescore && this.isScoredTrigger(trigger)) {
-            JSGameManager_1.JSGameManager.instance.recordScore(this._mb);
+            JSGameManager_1.JSGameManager.instance.recordScore(this.node);
             this.recordEvent("basketball-ts-score", {
-                ball: this._mb.toVariant(),
+                ball: this.node.toVariant(),
                 trigger: trigger.toVariant(),
             });
             this.prescore = false;

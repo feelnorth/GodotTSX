@@ -1,21 +1,22 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.JSGameManager = void 0;
-const godot_1 = require("./Base/godot");
+const godot_1 = require("./jsbradge/godot");
 const godotMouseButtonLeft = 1;
 const basketballBallScenePath = "res://scenes/basketball/basketball_ball.tscn";
 class JSGameManager extends godot_1.GodotBehaviour {
-    constructor(mb, context) {
-        super(mb, (0, godot_1.createGodotBehaviourContext)(mb.bridge, context));
-        this.pressed = 0;
-        this.useTouch = false;
+    constructor(node, context) {
+        super(node, (0, godot_1.createGodotBehaviourContext)(node.bridge, context));
         this.currentBall = null;
         this.currentScoringBall = null;
+        this.pressed = 0;
+        this.useTouch = false;
         this.spawningBall = null;
         this.shotSequence = 0;
         this.spawnedBallSequence = 0;
         this.score = 0;
         this.prescoreBallHandles = new Set();
+        this.root = new godot_1.Node3D(node.handle);
     }
     async Start() {
         JSGameManager.instance = this;
@@ -53,12 +54,12 @@ class JSGameManager extends godot_1.GodotBehaviour {
         this.currentBall = null;
         this.currentScoringBall = shotBall;
         const velocity = await this.getShotVelocity(power);
-        await shotBall.set("freeze", false);
-        await shotBall.set("linear_velocity", (0, godot_1.vector3)(0, 0, 0));
-        await shotBall.call("apply_central_impulse", [velocity]);
+        shotBall.freeze = false;
+        shotBall.linearVelocity = new godot_1.Vector3(0, 0, 0);
+        shotBall.applyCentralImpulse(velocity);
         this.recordEvent("basketball-ts-shot", {
             power,
-            velocity,
+            velocity: velocity.toGodotVariant(),
             ball: shotBall.toVariant(),
         });
         this.context.setTimeout(() => {
@@ -96,22 +97,18 @@ class JSGameManager extends godot_1.GodotBehaviour {
         }
     }
     async createBall() {
-        const loadedScene = await this.context.CS.ResourceLoader.call("load", [
-            basketballBallScenePath,
-            "PackedScene",
-        ]);
-        const packedScene = (0, godot_1.wrapGodotObject)(this.context.bridge, loadedScene).asClass("PackedScene");
-        const ballNode = await packedScene.call("instantiate", []);
-        const ball = (0, godot_1.wrapGodotObject)(this.context.bridge, ballNode).asClass("RigidBody3D");
+        const loadedScene = godot_1.ResourceLoader.load(basketballBallScenePath, "PackedScene");
+        const packedScene = new godot_1.PackedScene(loadedScene.typedObjectHandle);
+        const ballNode = packedScene.instantiate();
+        const ball = new godot_1.RigidBody3D(ballNode.typedObjectHandle);
         const ballHandle = `basketball_ball_${++this.spawnedBallSequence}`;
-        await ball.set("name", ballHandle);
-        await this._mb.call("add_child", [ball]);
-        const spawnPoint = await this._mb.call("get_node", ["../BallSpawnPoint"]);
-        const spawnPosition = await (0, godot_1.wrapGodotObject)(this.context.bridge, spawnPoint).asClass("Node3D").get("position");
-        await ball.set("position", spawnPosition);
+        ball.name = ballHandle;
+        this.root.addChild(ball);
+        const spawnPoint = this.asNode3D(this.root.getNode("../BallSpawnPoint"));
+        ball.position = this.toVector3(spawnPoint.position);
         this.currentBall = ball;
-        await this.currentBall.set("freeze", true);
-        await this.currentBall.set("mass", 1.0);
+        this.currentBall.freeze = true;
+        this.currentBall.mass = 1.0;
         this.recordEvent("basketball-ts-ball-spawned", {
             ball: this.currentBall.toVariant(),
         });
@@ -120,16 +117,14 @@ class JSGameManager extends godot_1.GodotBehaviour {
         const clampedPower = Math.max(0, Math.min(1, power));
         const horizontalSpeed = 1.0 + 2.0 * clampedPower;
         const verticalSpeed = 3.0 + 6.0 * clampedPower;
-        const spawnPoint = await this._mb.call("get_node", ["../BallSpawnPoint"]);
-        const scoredTrigger = await this._mb.call("get_node", ["../ScoredTrigger"]);
-        const spawnPosition = await (0, godot_1.wrapGodotObject)(this.context.bridge, spawnPoint).asClass("Node3D").get("position");
-        const targetPosition = await (0, godot_1.wrapGodotObject)(this.context.bridge, scoredTrigger).asClass("Node3D").get("position");
+        const spawnPosition = this.toVector3(this.asNode3D(this.root.getNode("../BallSpawnPoint")).position);
+        const targetPosition = this.toVector3(this.asNode3D(this.root.getNode("../ScoredTrigger")).position);
         const deltaX = targetPosition.x - spawnPosition.x;
         const deltaZ = targetPosition.z - spawnPosition.z;
         const horizontalLength = Math.sqrt(deltaX * deltaX + deltaZ * deltaZ);
         const directionX = horizontalLength > 0.0001 ? deltaX / horizontalLength : 1.0;
         const directionZ = horizontalLength > 0.0001 ? deltaZ / horizontalLength : 0.0;
-        return (0, godot_1.vector3)(directionX * horizontalSpeed, verticalSpeed, directionZ * horizontalSpeed);
+        return new godot_1.Vector3(directionX * horizontalSpeed, verticalSpeed, directionZ * horizontalSpeed);
     }
     recordPrescore(ball) {
         this.prescoreBallHandles.add(String(ball.handle));
@@ -144,7 +139,7 @@ class JSGameManager extends godot_1.GodotBehaviour {
         }
         this.prescoreBallHandles.delete(handle);
         this.score += 1;
-        if (this.currentScoringBall && String(this.currentScoringBall.handle) === handle) {
+        if (this.currentScoringBall && String(this.currentScoringBall.typedObjectHandle) === handle) {
             this.currentScoringBall = null;
         }
         this.recordEvent("basketball-ts-score-recorded", {
@@ -159,6 +154,12 @@ class JSGameManager extends godot_1.GodotBehaviour {
         if (typeof this.context.recordEvent === "function") {
             this.context.recordEvent(type, detail);
         }
+    }
+    asNode3D(node) {
+        return new godot_1.Node3D(node.typedObjectHandle);
+    }
+    toVector3(value) {
+        return value instanceof godot_1.Vector3 ? value : new godot_1.Vector3(value.x, value.y, value.z);
     }
 }
 exports.JSGameManager = JSGameManager;

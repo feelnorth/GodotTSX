@@ -1,3 +1,4 @@
+import { type NativeTypedBindingBridge } from "./godot-typed-api.js";
 export type GodotVariant = null | boolean | number | string | GodotVector3 | GodotObjectHandle | readonly GodotVariant[] | {
     readonly [key: string]: GodotVariant;
 };
@@ -11,12 +12,27 @@ export interface GodotVector3 {
     readonly z: number;
 }
 export interface GodotObjectHandle {
-    readonly __godotType: "ObjectRef";
-    readonly handle: string;
+    readonly __godotType: "ObjectRef" | "TypedObjectRef";
+    readonly handle: string | number;
     readonly className?: string;
+    readonly typedClassId?: number;
+    readonly classId?: number;
+    readonly typedObjectHandle?: string | number;
+    readonly objectHandle?: string | number;
 }
 export interface GodotBridge {
     call<TValue = GodotVariant>(op: string, params: Record<string, GodotVariantInput>): TValue | Promise<TValue>;
+}
+export declare class GodotInputFacade {
+    private readonly bridge;
+    constructor(bridge: GodotBridge);
+    GetMouseButtonDown(button: number): Promise<boolean>;
+    GetMouseButtonUp(button: number): Promise<boolean>;
+    GetMouseButton(button: number): Promise<boolean>;
+    getTouchCount(): Promise<number>;
+}
+export interface GodotCSNamespace {
+    readonly Input: GodotInputFacade;
 }
 export interface GodotBehaviourEvent {
     readonly type: string;
@@ -39,20 +55,25 @@ export type GodotJsBehaviourFactory = (mb: GodotObjectRef, context: GodotBehavio
 export type GodotJsBehaviourFactoryMap = Record<string, GodotJsBehaviourFactory>;
 export interface GodotBehaviourContext {
     readonly bridge: GodotBridge;
+    readonly typedBridge: NativeTypedBindingBridge;
+    readonly CS: GodotCSNamespace;
     readonly now: () => number;
     readonly setTimeout: (callback: () => void, ms: number) => unknown;
     readonly recordEvent?: (type: string, detail?: GodotVariantInput) => void;
 }
 export interface GodotBehaviourContextOptions {
+    readonly typedBridge?: NativeTypedBindingBridge;
+    readonly CS?: GodotCSNamespace;
     readonly now?: () => number;
     readonly setTimeout?: (callback: () => void, ms: number) => unknown;
     readonly recordEvent?: (type: string, detail?: GodotVariantInput) => void;
 }
 export declare class GodotObjectRef {
     readonly bridge: GodotBridge;
-    readonly handle: string;
+    readonly handle: string | number;
     readonly className: string;
-    constructor(bridge: GodotBridge, handle: string, className?: string);
+    readonly typedClassId?: number | undefined;
+    constructor(bridge: GodotBridge, handle: string | number, className?: string, typedClassId?: number | undefined);
     set(property: string, value: GodotVariantInput): Promise<void>;
     get<TValue = GodotVariant>(property: string): Promise<TValue>;
     call<TValue = GodotVariant>(method: string, args?: readonly GodotVariantInput[]): Promise<TValue>;
@@ -108,6 +129,7 @@ export declare class GodotJsBehaviourHost {
 export declare function dispatchTypedLifecycle(instance: GodotJsBehaviourInstance, methodId: number, args?: readonly unknown[]): unknown;
 export declare function createDefaultGodotBehaviourContext(bridge: GodotBridge): GodotBehaviourContext;
 export declare function createGodotBehaviourContext(bridge: GodotBridge, options?: GodotBehaviourContextOptions): GodotBehaviourContext;
+export declare function createGodotCSNamespace(bridge: GodotBridge): GodotCSNamespace;
 export declare function wrapGodotObject(bridge: GodotBridge, value: GodotObjectHandle | GodotObjectRef): GodotObjectRef;
 export declare function vector3(x: number, y: number, z: number): GodotVector3;
 export declare function toGodotVariant(value: GodotVariantInput): GodotVariant;

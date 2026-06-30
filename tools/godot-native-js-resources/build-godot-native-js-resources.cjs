@@ -94,8 +94,10 @@ function createExpectedNativeBundle({ sourceDir, outputDir }) {
       })
       .sort((left, right) => left.relativePath.localeCompare(right.relativePath));
     const sourceManifest = JSON.parse(fs.readFileSync(sourceManifestPath, "utf8"));
+    const generatedModules = Array.from(new Set([...(sourceManifest.modules || []), ...buildResult.resources])).sort();
     const manifest = {
       ...sourceManifest,
+      modules: generatedModules,
       runtimeContract: sourceManifest.runtimeContract || "jsbradge-jsenv-v1",
       supportedBackends: Array.from(new Set([...(sourceManifest.supportedBackends || []), "quickjs-ng", "v8"])),
       businessLogicOwner: "typescript",

@@ -304,7 +304,7 @@ for (const methodId of [INPUT.mouseDown, INPUT.mouseUp]) {
 const managerSource = fs.readFileSync(path.join(outputDir, "JSGameManager.js"), "utf8");
 assert.match(managerSource, /ResourceLoader/);
 assert.match(managerSource, /PackedScene/);
-assert.match(managerSource, /apply_central_impulse/);
+assert.match(managerSource, /applyCentralImpulse/);
 assert.doesNotMatch(managerSource, /get_shot_velocity|spawn_ball/);
 assert.doesNotMatch(managerSource, /basketball_ball_web|usesHostManagedBallBehaviour|startBallBehaviour|behaviourHost|runtimeKind/);
 

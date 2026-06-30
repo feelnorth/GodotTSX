@@ -1,6 +1,6 @@
 import { setGodotRuntimeBridge } from "./godot-runtime-context.js";
 
-export type TypedObjectHandle = number;
+export type TypedObjectHandle = number | string;
 export type GodotVariant = unknown;
 export type GodotTypedValue =
   | null
@@ -50,6 +50,14 @@ export interface NativeTypedBindingBridge {
   callSingletonTypedMethod(classId: number, methodId: number, args: readonly GodotTypedValue[]): GodotVariant;
 }
 
+export interface GodotBridgeLike {
+  call<TValue = GodotVariant>(op: string, params: Record<string, GodotVariant>): TValue | Promise<TValue>;
+}
+
+export interface GodotBridgeTypedBindingOptions {
+  readonly singletonTargets?: Readonly<Record<number, string>>;
+}
+
 export interface TypedGodotObjectConstructor<T extends TypedGodotObject> {
   new (
     objectHandle?: TypedObjectHandle | NativeTypedGodotObject,
@@ -59,6 +67,8 @@ export interface TypedGodotObjectConstructor<T extends TypedGodotObject> {
 }
 
 export class Vector3 {
+  readonly __godotType = "Vector3";
+
   constructor(
     public readonly x: number,
     public readonly y: number,
@@ -73,6 +83,10 @@ export class Vector3 {
 
   toArray(): [number, number, number] {
     return [this.x, this.y, this.z];
+  }
+
+  toGodotVariant(): { readonly __godotType: "Vector3"; readonly x: number; readonly y: number; readonly z: number } {
+    return { __godotType: "Vector3", x: this.x, y: this.y, z: this.z };
   }
 }
 
@@ -89,6 +103,9 @@ function readTypedObjectHandle(value: unknown): TypedObjectHandle | undefined {
     if (typeof candidate === "number" && Number.isFinite(candidate)) {
       return candidate;
     }
+    if (typeof candidate === "string" && candidate.length > 0) {
+      return candidate;
+    }
   }
   return undefined;
 }
@@ -98,6 +115,55 @@ function normalizeTypedArgument(value: GodotTypedValue): GodotTypedValue {
     return value.toNativeTypedObject();
   }
   return value;
+}
+
+function normalizeBridgeArgument(value: GodotTypedValue): GodotVariant {
+  if (value instanceof TypedGodotObject) {
+    return value.toVariant();
+  }
+  if (value instanceof Vector3) {
+    return value.toGodotVariant();
+  }
+  if (isNativeTypedGodotObject(value)) {
+    const handle = readTypedObjectHandle(value);
+    return {
+      __godotType: "TypedObjectRef",
+      handle: handle ?? 0,
+      typedObjectHandle: handle,
+      objectHandle: handle,
+    };
+  }
+  if (Array.isArray(value)) {
+    return value.map((item) => normalizeBridgeArgument(item as GodotTypedValue));
+  }
+  if (value && typeof value === "object") {
+    const record: Record<string, GodotVariant> = {};
+    for (const [key, item] of Object.entries(value)) {
+      record[key] = normalizeBridgeArgument(item as GodotTypedValue);
+    }
+    return record;
+  }
+  return value;
+}
+
+function decodeBridgeResult(value: GodotVariant): GodotVariant {
+  if (value && typeof value === "object") {
+    const record = value as { ok?: unknown; value?: unknown; errorCode?: unknown; message?: unknown };
+    if (record.ok === false) {
+      throw new Error(String(record.message || record.errorCode || "JSB_TYPED_BRIDGE_CALL_FAILED"));
+    }
+    if (Object.prototype.hasOwnProperty.call(record, "value")) {
+      return record.value;
+    }
+  }
+  return value;
+}
+
+function requireSynchronousBridgeResult(value: GodotVariant | Promise<GodotVariant>, op: string): GodotVariant {
+  if (value && typeof (value as { then?: unknown }).then === "function") {
+    throw new Error(`JSB_ASYNC_BRIDGE_NOT_SUPPORTED: ${op} returned a Promise in a synchronous typed API call.`);
+  }
+  return decodeBridgeResult(value as GodotVariant);
 }
 
 export class TypedGodotObject {
@@ -114,12 +180,17 @@ export class TypedGodotObject {
   ) {
     this.bridge = bridge;
     this.typedClassId = classId;
-    if (typeof objectHandle === "number") {
+    if (typeof objectHandle === "number" || typeof objectHandle === "string") {
       this.typedObjectHandle = objectHandle;
       return;
     }
+    const bridgedHandle = readTypedObjectHandle(objectHandle);
+    if (bridgedHandle !== undefined && !isNativeTypedGodotObject(objectHandle)) {
+      this.typedObjectHandle = bridgedHandle;
+      return;
+    }
     if (!isNativeTypedGodotObject(objectHandle)) {
-      throw new Error("JSB_TYPE_MISMATCH: typed Godot object requires a numeric handle or native typed object.");
+      throw new Error("JSB_TYPE_MISMATCH: typed Godot object requires a handle or native typed object.");
     }
     this.nativeObject = objectHandle;
     this.typedObjectHandle = readTypedObjectHandle(objectHandle) ?? 0;
@@ -179,6 +250,24 @@ export class TypedGodotObject {
   toNativeTypedObject(): NativeTypedGodotObject {
     return this.nativeObject ?? this.bridge.wrapTypedObject(this.typedClassId, this.typedObjectHandle);
   }
+
+  toVariant(): {
+    readonly __godotType: "TypedObjectRef";
+    readonly handle: TypedObjectHandle;
+    readonly typedObjectHandle: TypedObjectHandle;
+    readonly objectHandle: TypedObjectHandle;
+    readonly typedClassId: number;
+    readonly classId: number;
+  } {
+    return {
+      __godotType: "TypedObjectRef",
+      handle: this.typedObjectHandle,
+      typedObjectHandle: this.typedObjectHandle,
+      objectHandle: this.typedObjectHandle,
+      typedClassId: this.typedClassId,
+      classId: this.typedClassId,
+    };
+  }
 }
 
 export interface GlobalTypedGodotNamespace {
@@ -191,6 +280,111 @@ export interface GlobalTypedGodotNamespace {
     methodId: number,
     args: readonly GodotTypedValue[],
   ): GodotVariant;
+}
+
+export function createGodotBridgeTypedBindingBridge(
+  bridge: GodotBridgeLike,
+  options: GodotBridgeTypedBindingOptions = {},
+): NativeTypedBindingBridge {
+  const singletonTargets: Record<number, string> = {
+    1006: "ResourceLoader",
+    ...(options.singletonTargets ?? {}),
+  };
+
+  const callBridge = (op: string, params: Record<string, GodotVariant>): GodotVariant =>
+    requireSynchronousBridgeResult(bridge.call(op, params), op);
+
+  const wrapTypedObject = (classId: number, objectHandle: TypedObjectHandle): NativeTypedGodotObject => ({
+    objectHandle,
+    typedObjectHandle: objectHandle,
+    handle: objectHandle,
+    call(methodId: number, ...args: readonly GodotTypedValue[]): GodotVariant {
+      return callBridge("typed.object.call", {
+        target: objectHandle,
+        typedClassId: classId,
+        classId,
+        typedObjectHandle: objectHandle,
+        objectHandle,
+        methodId,
+        args: args.map(normalizeBridgeArgument),
+      });
+    },
+    getProperty(propertyId: number): GodotVariant {
+      return callBridge("typed.object.get", {
+        target: objectHandle,
+        typedClassId: classId,
+        classId,
+        typedObjectHandle: objectHandle,
+        objectHandle,
+        propertyId,
+      });
+    },
+    setProperty(propertyId: number, value: GodotTypedValue): GodotVariant {
+      return callBridge("typed.object.set", {
+        target: objectHandle,
+        typedClassId: classId,
+        classId,
+        typedObjectHandle: objectHandle,
+        objectHandle,
+        propertyId,
+        value: normalizeBridgeArgument(value),
+      });
+    },
+    connectSignal(signalId: number, callbackId: string): GodotVariant {
+      return callBridge("typed.object.connect_signal", {
+        target: objectHandle,
+        typedClassId: classId,
+        classId,
+        typedObjectHandle: objectHandle,
+        objectHandle,
+        signalId,
+        callbackId,
+      });
+    },
+  });
+
+  return {
+    wrapTypedObject,
+    constructObject(classId, className) {
+      const constructed = callBridge("typed.object.construct", { classId, className });
+      if (isNativeTypedGodotObject(constructed)) {
+        return constructed;
+      }
+      const handle = readTypedObjectHandle(constructed);
+      if (handle === undefined) {
+        throw new Error(`JSB_TYPE_MISMATCH: typed constructor did not return a handle for ${className}.`);
+      }
+      return wrapTypedObject(classId, handle);
+    },
+    freeObject(objectHandle) {
+      callBridge("typed.object.free", { objectHandle, typedObjectHandle: objectHandle, target: objectHandle });
+    },
+    queueFreeObject(objectHandle) {
+      callBridge("typed.object.queue_free", { objectHandle, typedObjectHandle: objectHandle, target: objectHandle });
+    },
+    callTypedMethod(classId, objectHandle, methodId, args) {
+      return wrapTypedObject(classId, objectHandle).call(methodId, ...args);
+    },
+    getTypedProperty(classId, objectHandle, propertyId) {
+      return wrapTypedObject(classId, objectHandle).getProperty?.(propertyId);
+    },
+    setTypedProperty(classId, objectHandle, propertyId, value) {
+      return wrapTypedObject(classId, objectHandle).setProperty?.(propertyId, value);
+    },
+    connectTypedSignal(classId, objectHandle, signalId, callbackId) {
+      return wrapTypedObject(classId, objectHandle).connectSignal?.(signalId, callbackId);
+    },
+    callSingletonTypedMethod(classId, methodId, args) {
+      const target = singletonTargets[classId] ?? String(classId);
+      return callBridge("typed.object.call", {
+        target,
+        typedClassId: classId,
+        classId,
+        methodId,
+        args: args.map(normalizeBridgeArgument),
+      });
+    },
+  };
 }
 
 export function createGlobalTypedBindingBridge(

@@ -1,8 +1,44 @@
+import { createGodotBridgeTypedBindingBridge } from "./godot-typed-api.js";
+import { setGodotRuntimeBridge } from "./godot-runtime-context.js";
+const TYPED_INPUT_GET_MOUSE_BUTTON_DOWN = 6001;
+const TYPED_INPUT_GET_MOUSE_BUTTON_UP = 6002;
+const TYPED_INPUT_GET_MOUSE_BUTTON = 6003;
+const TYPED_INPUT_GET_TOUCH_COUNT = 6004;
+export class GodotInputFacade {
+    constructor(bridge) {
+        this.bridge = bridge;
+    }
+    async GetMouseButtonDown(button) {
+        return this.bridge.call("typed.input.call", {
+            methodId: TYPED_INPUT_GET_MOUSE_BUTTON_DOWN,
+            args: [button],
+        });
+    }
+    async GetMouseButtonUp(button) {
+        return this.bridge.call("typed.input.call", {
+            methodId: TYPED_INPUT_GET_MOUSE_BUTTON_UP,
+            args: [button],
+        });
+    }
+    async GetMouseButton(button) {
+        return this.bridge.call("typed.input.call", {
+            methodId: TYPED_INPUT_GET_MOUSE_BUTTON,
+            args: [button],
+        });
+    }
+    async getTouchCount() {
+        return this.bridge.call("typed.input.call", {
+            methodId: TYPED_INPUT_GET_TOUCH_COUNT,
+            args: [],
+        });
+    }
+}
 export class GodotObjectRef {
-    constructor(bridge, handle, className = "Object") {
+    constructor(bridge, handle, className = "Object", typedClassId) {
         this.bridge = bridge;
         this.handle = handle;
         this.className = className;
+        this.typedClassId = typedClassId;
     }
     async set(property, value) {
         await this.bridge.call("typed.object.set", {
@@ -25,11 +61,22 @@ export class GodotObjectRef {
         });
     }
     toVariant() {
-        return {
+        const result = {
             __godotType: "ObjectRef",
             handle: this.handle,
             className: this.className,
         };
+        if (this.typedClassId !== undefined) {
+            return {
+                ...result,
+                __godotType: "TypedObjectRef",
+                typedClassId: this.typedClassId,
+                classId: this.typedClassId,
+                typedObjectHandle: this.handle,
+                objectHandle: this.handle,
+            };
+        }
+        return result;
     }
 }
 export class GodotBehaviour {
@@ -55,7 +102,8 @@ export class GodotJsBehaviourHost {
         this.factories = factories;
         this.bridge = bridge;
         this.instances = new Map();
-        this.runtimeContext = context ?? createDefaultGodotBehaviourContext(bridge);
+        this.runtimeContext = createGodotBehaviourContext(bridge, context);
+        setGodotRuntimeBridge(this.runtimeContext.typedBridge);
     }
     get context() {
         return this.runtimeContext;
@@ -202,8 +250,11 @@ export function dispatchTypedLifecycle(instance, methodId, args = []) {
     throw new Error(`JSB_METHOD_NOT_BOUND: lifecycle method ${methodId}`);
 }
 export function createDefaultGodotBehaviourContext(bridge) {
+    const typedBridge = createGodotBridgeTypedBindingBridge(bridge);
     return {
         bridge,
+        typedBridge,
+        CS: createGodotCSNamespace(bridge),
         now: () => Date.now(),
         setTimeout: (callback, ms) => {
             const timer = globalThis.setTimeout;
@@ -217,18 +268,28 @@ export function createDefaultGodotBehaviourContext(bridge) {
 }
 export function createGodotBehaviourContext(bridge, options = {}) {
     const defaults = createDefaultGodotBehaviourContext(bridge);
-    return {
+    const typedBridge = options.typedBridge ?? defaults.typedBridge;
+    const context = {
         bridge,
+        typedBridge,
+        CS: options.CS ?? defaults.CS,
         now: options.now ?? defaults.now,
         setTimeout: options.setTimeout ?? defaults.setTimeout,
         recordEvent: options.recordEvent,
+    };
+    setGodotRuntimeBridge(typedBridge);
+    return context;
+}
+export function createGodotCSNamespace(bridge) {
+    return {
+        Input: new GodotInputFacade(bridge),
     };
 }
 export function wrapGodotObject(bridge, value) {
     if (value instanceof GodotObjectRef) {
         return value;
     }
-    return new GodotObjectRef(bridge, value.handle, value.className ?? "Object");
+    return new GodotObjectRef(bridge, value.typedObjectHandle ?? value.objectHandle ?? value.handle, value.className ?? "Object", value.typedClassId ?? value.classId);
 }
 export function vector3(x, y, z) {
     return { __godotType: "Vector3", x, y, z };
@@ -258,13 +319,18 @@ export function toGodotVariant(value) {
 function normalizeObjectHandle(value, fallbackHandle, fallbackClassName) {
     if (value &&
         typeof value === "object" &&
-        value.__godotType === "ObjectRef" &&
-        typeof value.handle === "string") {
+        (value.__godotType === "ObjectRef" ||
+            value.__godotType === "TypedObjectRef") &&
+        (typeof value.handle === "string" ||
+            typeof value.handle === "number")) {
         const handle = value;
         return {
             __godotType: "ObjectRef",
-            handle: handle.handle,
+            handle: handle.typedObjectHandle ?? handle.objectHandle ?? handle.handle,
             className: handle.className ?? fallbackClassName,
+            typedClassId: handle.typedClassId ?? handle.classId,
+            typedObjectHandle: handle.typedObjectHandle ?? handle.objectHandle,
+            objectHandle: handle.objectHandle,
         };
     }
     return {

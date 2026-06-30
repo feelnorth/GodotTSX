@@ -8,6 +8,10 @@
     "skipLibCheck": true,
     "rootDir": ".",
     "outDir": "../../.generated-checks/puerts-basketball-resources",
+    "baseUrl": ".",
+    "paths": {
+      "jsbradge/godot": ["jsbradge/godot"]
+    },
     "declaration": false,
     "sourceMap": false
   },

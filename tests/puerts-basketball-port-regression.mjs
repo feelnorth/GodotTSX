@@ -261,7 +261,7 @@ assert.equal(
 const managerSource = fs.readFileSync(path.join(outputDir, "JSGameManager.js"), "utf8");
 assert.match(managerSource, /ResourceLoader/);
 assert.match(managerSource, /PackedScene/);
-assert.match(managerSource, /apply_central_impulse/);
+assert.match(managerSource, /applyCentralImpulse/);
 assert.doesNotMatch(managerSource, /get_shot_velocity|spawn_ball/);
 const godotFacadeSource = fs.readFileSync(path.join(outputDir, "Base", "godot.js"), "utf8");
 assert.match(godotFacadeSource, /typed\.object\.call/);

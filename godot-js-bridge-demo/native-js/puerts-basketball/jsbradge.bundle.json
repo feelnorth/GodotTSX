@@ -2,11 +2,19 @@
   "name": "puerts-basketball",
   "entry": "entry.js",
   "modules": [
-    "entry.js",
-    "JSGameManager.js",
-    "JSBallBehaviour.js",
+    "Base/base.js",
     "Base/godot.js",
-    "Base/base.js"
+    "JSBallBehaviour.js",
+    "JSGameManager.js",
+    "entry.js",
+    "entry.mjs.js",
+    "jsbradge/behaviour-runtime.js",
+    "jsbradge/generated/godot.typed.generated.js",
+    "jsbradge/generated/godot.typed.ids.js",
+    "jsbradge/godot-runtime-context.js",
+    "jsbradge/godot-typed-api.js",
+    "jsbradge/godot.js",
+    "jsbradge/index.js"
   ],
   "runtimeContract": "jsbradge-jsenv-v1",
   "supportedBackends": [

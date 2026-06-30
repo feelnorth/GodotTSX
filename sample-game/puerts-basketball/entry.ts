@@ -1,11 +1,11 @@
 import { JSBallBehaviour as JSBallBehaviourClass } from "./JSBallBehaviour";
 import { JSGameManager as JSGameManagerClass } from "./JSGameManager";
 import {
-  GodotBasketballContext,
+  GodotBehaviourContext,
   GodotBridge,
   GodotBehaviourRegistry,
   GodotJsBehaviourHost,
-} from "./Base/godot";
+} from "jsbradge/godot";
 
 const registry = new GodotBehaviourRegistry()
   .register("JSBallBehaviour", JSBallBehaviourClass)
@@ -15,7 +15,7 @@ const factories = registry.factories;
 const JSBallBehaviour = factories.JSBallBehaviour;
 const JSGameManager = factories.JSGameManager;
 
-function createGodotJsBehaviourHost(bridge: GodotBridge, context?: GodotBasketballContext): GodotJsBehaviourHost {
+function createGodotJsBehaviourHost(bridge: GodotBridge, context?: GodotBehaviourContext): GodotJsBehaviourHost {
   return new GodotJsBehaviourHost(factories, bridge, context);
 }
 

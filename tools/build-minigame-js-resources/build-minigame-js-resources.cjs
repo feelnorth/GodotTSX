@@ -28,6 +28,8 @@ function buildMiniGameJsResources(options = {}) {
     }
 
     const resources = copyJavaScriptResources(compiledDir, outputDir);
+    installJsBradgeGodotSdkModules(root, outputDir, resources);
+    rewriteJsBradgeGodotRequires(outputDir, resources);
     if (resources.length === 0) {
       const prefix = commercial ? "Commercial mini-game" : "Mini-game";
       throw new Error(`${prefix} JS resources build produced no JavaScript files: ${sourceDir}`);
@@ -131,6 +133,86 @@ function copyJavaScriptResources(sourceDir, outputDir) {
   return resources;
 }
 
+function installJsBradgeGodotSdkModules(root, outputDir, resources) {
+  const ts = require(path.join(root, "node_modules", "typescript"));
+  for (const relativePath of [
+    "index",
+    "godot-typed-api",
+    "godot-runtime-context",
+    "behaviour-runtime",
+    "generated/godot.typed.generated",
+    "generated/godot.typed.ids",
+  ]) {
+    transpileSdkResource(root, outputDir, resources, ts, `js-core/${relativePath}.ts`, `${relativePath}.js`);
+  }
+
+  const godotEntry = path.join(outputDir, "jsbradge", "godot.js");
+  fs.mkdirSync(path.dirname(godotEntry), { recursive: true });
+  fs.writeFileSync(godotEntry, `"use strict";\nmodule.exports = require("./index.js");\n`, "utf8");
+  pushUniqueResource(resources, "jsbradge/godot.js");
+}
+
+function transpileSdkResource(root, outputDir, resources, ts, sourceRelative, outputRelative) {
+  const source = path.join(root, sourceRelative);
+  if (!fs.existsSync(source) || !fs.statSync(source).isFile()) {
+    throw new Error(`JsBradge Godot SDK source module missing: ${sourceRelative}`);
+  }
+  const output = ts.transpileModule(fs.readFileSync(source, "utf8"), {
+    compilerOptions: {
+      target: ts.ScriptTarget.ES2020,
+      module: ts.ModuleKind.CommonJS,
+      sourceMap: false,
+      inlineSourceMap: false,
+      esModuleInterop: false,
+    },
+    fileName: source,
+    reportDiagnostics: true,
+  });
+  const blockingDiagnostic = (output.diagnostics || []).find((diagnostic) => diagnostic.category === ts.DiagnosticCategory.Error);
+  if (blockingDiagnostic) {
+    const message = ts.flattenDiagnosticMessageText(blockingDiagnostic.messageText, "\n");
+    throw new Error(`JsBradge Godot SDK transpile failed for ${sourceRelative}: ${message}`);
+  }
+  const targetRelative = normalizePath(path.posix.join("jsbradge", outputRelative));
+  const target = path.join(outputDir, targetRelative);
+  assertInside(target, outputDir);
+  fs.mkdirSync(path.dirname(target), { recursive: true });
+  const outputText = output.outputText.replace(/\bObject\.defineProperty\(exports,/g, "globalThis.Object.defineProperty(exports,");
+  fs.writeFileSync(target, outputText, "utf8");
+  pushUniqueResource(resources, targetRelative);
+}
+
+function rewriteJsBradgeGodotRequires(outputDir, resources) {
+  for (const resource of resources) {
+    if (!resource.endsWith(".js") || resource.startsWith("jsbradge/")) {
+      continue;
+    }
+    const filePath = path.join(outputDir, resource);
+    const source = fs.readFileSync(filePath, "utf8");
+    const rewritten = source
+      .replace(/require\("jsbradge\/godot"\)/g, `require("${relativeRequirePath(resource, "jsbradge/godot")}")`)
+      .replace(/require\('jsbradge\/godot'\)/g, `require('${relativeRequirePath(resource, "jsbradge/godot")}')`);
+    if (rewritten !== source) {
+      fs.writeFileSync(filePath, rewritten, "utf8");
+    }
+  }
+}
+
+function relativeRequirePath(fromResource, targetWithoutExtension) {
+  const fromDir = path.posix.dirname(normalizePath(fromResource));
+  let relativePath = path.posix.relative(fromDir, targetWithoutExtension);
+  if (!relativePath.startsWith(".")) {
+    relativePath = `./${relativePath}`;
+  }
+  return relativePath;
+}
+
+function pushUniqueResource(resources, resource) {
+  if (!resources.includes(resource)) {
+    resources.push(resource);
+  }
+}
+
 function ensurePuertsMjsEntryAlias(outputDir, resources) {
   if (resources.includes("entry.mjs.js")) {
     return;
@@ -176,6 +258,10 @@ function assertInside(target, container) {
   if (relative.startsWith("..") || path.isAbsolute(relative)) {
     throw new Error(`Refusing to write outside ${container}: ${target}`);
   }
+}
+
+function normalizePath(value) {
+  return String(value).replace(/\\/g, "/");
 }
 
 function main() {

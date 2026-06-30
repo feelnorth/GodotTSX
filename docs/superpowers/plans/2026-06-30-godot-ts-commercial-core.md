@@ -93,7 +93,7 @@ ball.queueFree();
 - Modify: `docs/project/current-architecture-commercial-audit-report.md`
 - Modify: `docs/project/superpowers-open-plan-status.md`
 
-- [ ] **Step 1: 写反向门禁测试**
+- [x] **Step 1: 写反向门禁测试**
 
 Create `tests/godot-ts-commercial-core-status-regression.cjs`:
 
@@ -148,7 +148,7 @@ for (const file of platformFiles) {
 console.log("Godot TS Commercial Core status reset regression passed.");
 ```
 
-- [ ] **Step 2: 运行测试确认当前状态暴露缺口**
+- [x] **Step 2: 运行测试确认当前状态暴露缺口**
 
 Run:
 
@@ -158,7 +158,7 @@ npm.cmd run test:godot-ts-commercial-core-status
 
 Expected: FAIL，失败原因至少包含旧完成口径、runtime 篮球服务或平台 adapter 篮球硬编码中的一种。若当前已经被别的提交修掉，命令可以 PASS，但必须检查 `git diff` 确认不是测试没有覆盖。
 
-- [ ] **Step 3: 新增状态扫描工具**
+- [x] **Step 3: 新增状态扫描工具**
 
 Create `tools/godot-ts-commercial-core/scan-status.cjs`:
 
@@ -248,7 +248,7 @@ fs.writeFileSync(path.join(root, "docs/project/godot-ts-commercial-core-current-
 console.log(`Godot TS Commercial Core status closed=${report.closed}`);
 ```
 
-- [ ] **Step 4: 修改 `package.json` 脚本**
+- [x] **Step 4: 修改 `package.json` 脚本**
 
 Add scripts:
 
@@ -259,7 +259,7 @@ Add scripts:
 }
 ```
 
-- [ ] **Step 5: 重写旧目标文档为真实状态**
+- [x] **Step 5: 重写旧目标文档为真实状态**
 
 Update `docs/project/final-commercial-goal.md` with this structure:
 
@@ -283,7 +283,7 @@ Update `docs/project/final-commercial-goal.md` with this structure:
 - GodotJS 同机性能对比只能在真实样本导入后声明结果。
 ```
 
-- [ ] **Step 6: 运行门禁**
+- [x] **Step 6: 运行门禁**
 
 Run:
 
@@ -297,7 +297,7 @@ Expected: PASS，输出包含：
 Godot TS Commercial Core status reset regression passed.
 ```
 
-- [ ] **Step 7: 提交**
+- [x] **Step 7: 提交**
 
 ```powershell
 git add package.json tests/godot-ts-commercial-core-status-regression.cjs tools/godot-ts-commercial-core/scan-status.cjs docs/project/final-commercial-goal.md docs/project/current-architecture-commercial-audit-report.md docs/project/superpowers-open-plan-status.md docs/project/godot-ts-commercial-core-current-status.md
@@ -313,7 +313,7 @@ git commit -m "test: reset godot ts commercial core status"
 - Modify: `js-core/index.ts`
 - Modify: `package.json`
 
-- [ ] **Step 1: 写 constructor API 静态测试**
+- [x] **Step 1: 写 constructor API 静态测试**
 
 Create `tests/godot-ts-native-object-constructor-regression.cjs`:
 
@@ -353,7 +353,7 @@ assert.match(declaration, /new\s*\(\s*\):\s*RigidBody3D/);
 console.log("Godot TS native object constructor regression passed.");
 ```
 
-- [ ] **Step 2: 运行测试确认失败**
+- [x] **Step 2: 运行测试确认失败**
 
 Run:
 
@@ -363,7 +363,7 @@ node tests/godot-ts-native-object-constructor-regression.cjs
 
 Expected: FAIL，失败点是 `js-core/godot-runtime-context.ts` 不存在或 generated constructor 仍要求显式 bridge。
 
-- [ ] **Step 3: 新增 runtime context**
+- [x] **Step 3: 新增 runtime context**
 
 Create `js-core/godot-runtime-context.ts`:
 
@@ -388,7 +388,7 @@ export function clearGodotRuntimeBridge(): void {
 }
 ```
 
-- [ ] **Step 4: 扩展 typed bridge 接口**
+- [x] **Step 4: 扩展 typed bridge 接口**
 
 Modify `js-core/godot-typed-api.ts`:
 
@@ -406,7 +406,7 @@ export interface NativeTypedBindingBridge {
 
 Keep existing methods and adapt names if the file already has equivalent signatures; the final interface must include the three object lifecycle methods above.
 
-- [ ] **Step 5: 导出 runtime context**
+- [x] **Step 5: 导出 runtime context**
 
 Modify `js-core/index.ts`:
 
@@ -418,7 +418,7 @@ export {
 } from "./godot-runtime-context.js";
 ```
 
-- [ ] **Step 6: 修改 generator 输出的 TS constructor 形态**
+- [x] **Step 6: 修改 generator 输出的 TS constructor 形态**
 
 In `tools/generate-godot-typed-bindings/generate-godot-typed-bindings.cjs`, update `emitTsFacade` so generated files import runtime context:
 
@@ -438,7 +438,7 @@ constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId: 
 
 For subclasses, keep parent initialization but do not require a bridge parameter from business code.
 
-- [ ] **Step 7: 生成产物和声明文件**
+- [x] **Step 7: 生成产物和声明文件**
 
 Modify generator outputs to include `js-core/generated/godot.typed.generated.d.ts`. The declaration for each class must include:
 
@@ -448,7 +448,7 @@ export declare class Node3D extends Node {
 }
 ```
 
-- [ ] **Step 8: 增加脚本并运行**
+- [x] **Step 8: 增加脚本并运行**
 
 Add script:
 
@@ -470,7 +470,7 @@ Expected: PASS，输出包含：
 Godot TS native object constructor regression passed.
 ```
 
-- [ ] **Step 9: 提交**
+- [x] **Step 9: 提交**
 
 ```powershell
 git add js-core package.json tools/generate-godot-typed-bindings tests/godot-ts-native-object-constructor-regression.cjs
@@ -487,7 +487,7 @@ git commit -m "feat: add godot ts constructor runtime context"
 - Modify: `native/jsbradge_runtime/core/jsbradge_typed_handles.cpp`
 - Modify: `package.json`
 
-- [ ] **Step 1: 写生命周期门禁**
+- [x] **Step 1: 写生命周期门禁**
 
 Create `tests/godot-ts-native-object-lifetime-regression.cjs`:
 
@@ -527,7 +527,7 @@ assert.match(handles, /resolve_object/);
 console.log("Godot TS native object lifetime regression passed.");
 ```
 
-- [ ] **Step 2: 运行测试确认失败**
+- [x] **Step 2: 运行测试确认失败**
 
 Run:
 
@@ -537,7 +537,7 @@ node tests/godot-ts-native-object-lifetime-regression.cjs
 
 Expected: FAIL，当前 store 缺少 generation、ownership 枚举或 constructor 专用 API。
 
-- [ ] **Step 3: 扩展 store 数据结构**
+- [x] **Step 3: 扩展 store 数据结构**
 
 Modify `native/jsbradge_runtime/core/native_godot_object_store.h`:
 
@@ -570,7 +570,7 @@ bool release_object(uint64_t handle, bool queue_free);
 Dictionary get_lifetime_report() const;
 ```
 
-- [ ] **Step 4: 实现失效保护**
+- [x] **Step 4: 实现失效保护**
 
 Modify `native/jsbradge_runtime/core/native_godot_object_store.cpp` so `resolve_object` checks all conditions:
 
@@ -597,7 +597,7 @@ Object *NativeGodotObjectStore::resolve_object(uint64_t handle, uint32_t expecte
 - unreference RefCounted through Godot refcount path;
 - never delete Godot-owned existing scene objects.
 
-- [ ] **Step 5: 统一 typed handle store**
+- [x] **Step 5: 统一 typed handle store**
 
 Modify `native/jsbradge_runtime/core/jsbradge_typed_handles.h` so object handles carry generation:
 
@@ -612,7 +612,7 @@ struct JsBradgeTypedObjectHandle {
 
 `resolve()` must return disposed error when the generation does not match.
 
-- [ ] **Step 6: 运行门禁**
+- [x] **Step 6: 运行门禁**
 
 Run:
 
@@ -623,7 +623,7 @@ node tests/godot-ts-native-object-lifetime-regression.cjs
 
 Expected: both PASS.
 
-- [ ] **Step 7: 提交**
+- [x] **Step 7: 提交**
 
 ```powershell
 git add native/jsbradge_runtime/core tests/godot-ts-native-object-lifetime-regression.cjs package.json
@@ -644,7 +644,7 @@ git commit -m "feat: harden godot native object lifetime"
 - Modify: `mini-game-host/shared-sdk/generated/godot-typed-abi.manifest.json`
 - Modify: `package.json`
 
-- [ ] **Step 1: 写生成器 conformance 测试**
+- [x] **Step 1: 写生成器 conformance 测试**
 
 Create `tests/godot-ts-generated-api-conformance-regression.cjs`:
 
@@ -699,7 +699,7 @@ assert.equal(report.failClosed, true);
 console.log("Godot TS generated API conformance regression passed.");
 ```
 
-- [ ] **Step 2: 运行测试确认失败**
+- [x] **Step 2: 运行测试确认失败**
 
 Run:
 
@@ -710,7 +710,7 @@ node tests/godot-ts-generated-api-conformance-regression.cjs
 
 Expected: FAIL，当前 generator 未输出完整 constructor/d.ts/object model manifest。
 
-- [ ] **Step 3: 扩展 exposure**
+- [x] **Step 3: 扩展 exposure**
 
 Modify `tools/generate-godot-typed-bindings/commercial-typed-api.exposure.json` to include:
 
@@ -733,7 +733,7 @@ Modify `tools/generate-godot-typed-bindings/commercial-typed-api.exposure.json` 
 
 Keep existing numeric ids stable. Add missing ids explicitly under `classIds`, `methodIds`, `propertyIds`, and `signalIds`.
 
-- [ ] **Step 4: 生成 constructor thunks**
+- [x] **Step 4: 生成 constructor thunks**
 
 Modify generator to emit native constructor functions:
 
@@ -752,7 +752,7 @@ JsBradgeTypedCallResult jsb_typed_construct_Node3D(JsBradgeTypedHandleStore &sto
 
 Generate equivalent constructors for exposed constructible Godot classes. Do not generate constructors for singleton-only classes such as `ResourceLoader`.
 
-- [ ] **Step 5: 生成 TS singleton facade**
+- [x] **Step 5: 生成 TS singleton facade**
 
 Before singleton generation, update property generation to emit native TypeScript property accessors. For `Node3D.position`, generated TS must be:
 
@@ -788,7 +788,7 @@ export class ResourceLoader extends TypedGodotObject {
 
 If the current bridge uses a different singleton method name, adapt implementation and keep the public TS API above.
 
-- [ ] **Step 6: coverage 工具**
+- [x] **Step 6: coverage 工具**
 
 Create `tools/godot-ts-commercial-core/validate-api-coverage.cjs`:
 
@@ -825,7 +825,7 @@ if (!result.ok) {
 console.log("Godot TS generated API coverage passed.");
 ```
 
-- [ ] **Step 7: 运行门禁**
+- [x] **Step 7: 运行门禁**
 
 Add scripts:
 
@@ -844,7 +844,7 @@ npm.cmd run test:godot-ts-generated-api-conformance
 
 Expected: PASS.
 
-- [ ] **Step 8: 提交**
+- [x] **Step 8: 提交**
 
 ```powershell
 git add tools/generate-godot-typed-bindings tools/godot-ts-commercial-core js-core/generated native/jsbradge_runtime/generated mini-game-host/shared-sdk/generated tests/godot-ts-generated-api-conformance-regression.cjs package.json
@@ -1169,7 +1169,7 @@ git commit -m "feat: unify minigame typed object model"
 - Modify: `native/jsbradge_runtime/build/scons/runtime_sources.py`
 - Modify: `package.json`
 
-- [ ] **Step 1: 写样例业务边界测试**
+- [x] **Step 1: 写样例业务边界测试**
 
 Create `tests/godot-ts-basketball-generic-api-regression.cjs`:
 
@@ -1211,7 +1211,7 @@ for (const scene of [
 console.log("Godot TS basketball generic API regression passed.");
 ```
 
-- [ ] **Step 2: 运行测试确认失败**
+- [x] **Step 2: 运行测试确认失败**
 
 Run:
 
@@ -1221,7 +1221,7 @@ node tests/godot-ts-basketball-generic-api-regression.cjs
 
 Expected: FAIL，当前篮球样例仍会命中 PAPI、runtime service 或平台对象名。
 
-- [ ] **Step 3: 改 TS 业务为 generated API**
+- [x] **Step 3: 改 TS 业务为 generated API**
 
 Modify `sample-game/puerts-basketball/JSGameManager.ts` to use only generated API:
 
@@ -1261,11 +1261,11 @@ export class JSGameManager {
 
 Preserve the existing Puerts basketball gameplay math if the file already has verified constants; move those constants into TS, not C++ or adapter.
 
-- [ ] **Step 4: 改球行为为 signal/area 通用 API**
+- [x] **Step 4: 改球行为为 signal/area 通用 API**
 
 `JSBallBehaviour.ts` must consume generated signal/callback or Godot object API. It must not call `record_score` through runtime shortcuts.
 
-- [ ] **Step 5: 移除 native 篮球服务注册**
+- [x] **Step 5: 移除 native 篮球服务注册**
 
 Remove references to:
 
@@ -1277,7 +1277,7 @@ gameplay/jsbradge_basketball_runtime_service.h
 
 from `register_types.cpp`, `runtime_sources.py`, and any scene file.
 
-- [ ] **Step 6: 运行本地和四端包门禁**
+- [x] **Step 6: 运行本地和四端包门禁**
 
 Run:
 
@@ -1291,7 +1291,7 @@ npm.cmd run test:douyin-minigame-package
 
 Expected: PASS. If Godot visual parity changes, stop and compare scene/camera data from source files before editing values.
 
-- [ ] **Step 7: 提交**
+- [x] **Step 7: 提交**
 
 ```powershell
 git add sample-game/puerts-basketball godot-js-bridge-demo/scenes/basketball native/jsbradge_runtime tests/godot-ts-basketball-generic-api-regression.cjs package.json

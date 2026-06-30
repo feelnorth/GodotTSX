@@ -1,3 +1,6 @@
+import { createGodotBridgeTypedBindingBridge, type NativeTypedBindingBridge } from "./godot-typed-api.js";
+import { setGodotRuntimeBridge } from "./godot-runtime-context.js";
+
 export type GodotVariant =
   | null
   | boolean
@@ -23,13 +26,58 @@ export interface GodotVector3 {
 }
 
 export interface GodotObjectHandle {
-  readonly __godotType: "ObjectRef";
-  readonly handle: string;
+  readonly __godotType: "ObjectRef" | "TypedObjectRef";
+  readonly handle: string | number;
   readonly className?: string;
+  readonly typedClassId?: number;
+  readonly classId?: number;
+  readonly typedObjectHandle?: string | number;
+  readonly objectHandle?: string | number;
 }
 
 export interface GodotBridge {
   call<TValue = GodotVariant>(op: string, params: Record<string, GodotVariantInput>): TValue | Promise<TValue>;
+}
+
+const TYPED_INPUT_GET_MOUSE_BUTTON_DOWN = 6001;
+const TYPED_INPUT_GET_MOUSE_BUTTON_UP = 6002;
+const TYPED_INPUT_GET_MOUSE_BUTTON = 6003;
+const TYPED_INPUT_GET_TOUCH_COUNT = 6004;
+
+export class GodotInputFacade {
+  constructor(private readonly bridge: GodotBridge) {}
+
+  async GetMouseButtonDown(button: number): Promise<boolean> {
+    return this.bridge.call<boolean>("typed.input.call", {
+      methodId: TYPED_INPUT_GET_MOUSE_BUTTON_DOWN,
+      args: [button],
+    });
+  }
+
+  async GetMouseButtonUp(button: number): Promise<boolean> {
+    return this.bridge.call<boolean>("typed.input.call", {
+      methodId: TYPED_INPUT_GET_MOUSE_BUTTON_UP,
+      args: [button],
+    });
+  }
+
+  async GetMouseButton(button: number): Promise<boolean> {
+    return this.bridge.call<boolean>("typed.input.call", {
+      methodId: TYPED_INPUT_GET_MOUSE_BUTTON,
+      args: [button],
+    });
+  }
+
+  async getTouchCount(): Promise<number> {
+    return this.bridge.call<number>("typed.input.call", {
+      methodId: TYPED_INPUT_GET_TOUCH_COUNT,
+      args: [],
+    });
+  }
+}
+
+export interface GodotCSNamespace {
+  readonly Input: GodotInputFacade;
 }
 
 export interface GodotBehaviourEvent {
@@ -60,12 +108,16 @@ export type GodotJsBehaviourFactoryMap = Record<string, GodotJsBehaviourFactory>
 
 export interface GodotBehaviourContext {
   readonly bridge: GodotBridge;
+  readonly typedBridge: NativeTypedBindingBridge;
+  readonly CS: GodotCSNamespace;
   readonly now: () => number;
   readonly setTimeout: (callback: () => void, ms: number) => unknown;
   readonly recordEvent?: (type: string, detail?: GodotVariantInput) => void;
 }
 
 export interface GodotBehaviourContextOptions {
+  readonly typedBridge?: NativeTypedBindingBridge;
+  readonly CS?: GodotCSNamespace;
   readonly now?: () => number;
   readonly setTimeout?: (callback: () => void, ms: number) => unknown;
   readonly recordEvent?: (type: string, detail?: GodotVariantInput) => void;
@@ -74,8 +126,9 @@ export interface GodotBehaviourContextOptions {
 export class GodotObjectRef {
   constructor(
     readonly bridge: GodotBridge,
-    readonly handle: string,
+    readonly handle: string | number,
     readonly className = "Object",
+    readonly typedClassId?: number,
   ) {}
 
   async set(property: string, value: GodotVariantInput): Promise<void> {
@@ -102,11 +155,22 @@ export class GodotObjectRef {
   }
 
   toVariant(): GodotObjectHandle {
-    return {
+    const result: GodotObjectHandle = {
       __godotType: "ObjectRef",
       handle: this.handle,
       className: this.className,
     };
+    if (this.typedClassId !== undefined) {
+      return {
+        ...result,
+        __godotType: "TypedObjectRef",
+        typedClassId: this.typedClassId,
+        classId: this.typedClassId,
+        typedObjectHandle: this.handle,
+        objectHandle: this.handle,
+      };
+    }
+    return result;
   }
 }
 
@@ -157,7 +221,8 @@ export class GodotJsBehaviourHost {
     private readonly bridge: GodotBridge,
     context?: GodotBehaviourContext,
   ) {
-    this.runtimeContext = context ?? createDefaultGodotBehaviourContext(bridge);
+    this.runtimeContext = createGodotBehaviourContext(bridge, context);
+    setGodotRuntimeBridge(this.runtimeContext.typedBridge);
   }
 
   get context(): GodotBehaviourContext {
@@ -319,8 +384,11 @@ export function dispatchTypedLifecycle(
 }
 
 export function createDefaultGodotBehaviourContext(bridge: GodotBridge): GodotBehaviourContext {
+  const typedBridge = createGodotBridgeTypedBindingBridge(bridge);
   return {
     bridge,
+    typedBridge,
+    CS: createGodotCSNamespace(bridge),
     now: () => Date.now(),
     setTimeout: (callback, ms) => {
       const timer = (globalThis as { setTimeout?: (handler: () => void, timeout?: number) => unknown }).setTimeout;
@@ -338,11 +406,22 @@ export function createGodotBehaviourContext(
   options: GodotBehaviourContextOptions = {},
 ): GodotBehaviourContext {
   const defaults = createDefaultGodotBehaviourContext(bridge);
-  return {
+  const typedBridge = options.typedBridge ?? defaults.typedBridge;
+  const context = {
     bridge,
+    typedBridge,
+    CS: options.CS ?? defaults.CS,
     now: options.now ?? defaults.now,
     setTimeout: options.setTimeout ?? defaults.setTimeout,
     recordEvent: options.recordEvent,
+  };
+  setGodotRuntimeBridge(typedBridge);
+  return context;
+}
+
+export function createGodotCSNamespace(bridge: GodotBridge): GodotCSNamespace {
+  return {
+    Input: new GodotInputFacade(bridge),
   };
 }
 
@@ -350,7 +429,12 @@ export function wrapGodotObject(bridge: GodotBridge, value: GodotObjectHandle | 
   if (value instanceof GodotObjectRef) {
     return value;
   }
-  return new GodotObjectRef(bridge, value.handle, value.className ?? "Object");
+  return new GodotObjectRef(
+    bridge,
+    value.typedObjectHandle ?? value.objectHandle ?? value.handle,
+    value.className ?? "Object",
+    value.typedClassId ?? value.classId,
+  );
 }
 
 export function vector3(x: number, y: number, z: number): GodotVector3 {
@@ -384,14 +468,19 @@ function normalizeObjectHandle(value: unknown, fallbackHandle: string, fallbackC
   if (
     value &&
     typeof value === "object" &&
-    (value as { readonly __godotType?: unknown }).__godotType === "ObjectRef" &&
-    typeof (value as { readonly handle?: unknown }).handle === "string"
+    ((value as { readonly __godotType?: unknown }).__godotType === "ObjectRef" ||
+      (value as { readonly __godotType?: unknown }).__godotType === "TypedObjectRef") &&
+    (typeof (value as { readonly handle?: unknown }).handle === "string" ||
+      typeof (value as { readonly handle?: unknown }).handle === "number")
   ) {
     const handle = value as GodotObjectHandle;
     return {
       __godotType: "ObjectRef",
-      handle: handle.handle,
+      handle: handle.typedObjectHandle ?? handle.objectHandle ?? handle.handle,
       className: handle.className ?? fallbackClassName,
+      typedClassId: handle.typedClassId ?? handle.classId,
+      typedObjectHandle: handle.typedObjectHandle ?? handle.objectHandle,
+      objectHandle: handle.objectHandle,
     };
   }
   return {
