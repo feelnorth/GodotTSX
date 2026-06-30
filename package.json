@@ -326,6 +326,7 @@
     "test:godot-ts-native-object-lifetime": "npm run test:native-typed-object-lifetime && node tests/godot-ts-native-object-lifetime-regression.cjs",
     "validate:godot-ts-generated-api-coverage": "node tools/godot-ts-commercial-core/validate-api-coverage.cjs",
     "test:godot-ts-generated-api-conformance": "npm run generate:godot-typed-bindings && npm run validate:godot-ts-generated-api-coverage && npm run build && node tests/godot-ts-generated-api-conformance-regression.cjs",
+    "test:godot-ts-native-js-class-binding": "node tests/godot-ts-native-js-class-binding-regression.cjs",
     "generate:godotjs-direct-runner": "node tools/godotjs-direct-benchmark/godotjs-runner.cjs --write-project",
     "run:godotjs-direct-sample": "node tools/godotjs-direct-benchmark/godotjs-runner.cjs --run",
     "test:godotjs-direct-runner": "node tests/godotjs-direct-benchmark-runner-regression.cjs",

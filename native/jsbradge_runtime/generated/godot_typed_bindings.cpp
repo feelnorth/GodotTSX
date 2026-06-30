@@ -635,13 +635,10 @@ JsBradgeTypedCallResult jsb_typed_call_ResourceLoader_load(
   if (arg_count != 2 || args == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  JsBradgeTypedObjectHandle *handle = store.resolve(object_handle, 0);
-  if (handle == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);
-  }
-  ResourceLoader *target = Object::cast_to<ResourceLoader>(handle->native_ptr);
+  (void)object_handle;
+  ResourceLoader *target = ResourceLoader::get_singleton();
   if (target == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);
   }
   String path;
   if (!decode_string(args[0], path)) {
@@ -669,13 +666,10 @@ JsBradgeTypedCallResult jsb_typed_call_ResourceLoader_exists(
   if (arg_count != 2 || args == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  JsBradgeTypedObjectHandle *handle = store.resolve(object_handle, 0);
-  if (handle == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);
-  }
-  ResourceLoader *target = Object::cast_to<ResourceLoader>(handle->native_ptr);
+  (void)object_handle;
+  ResourceLoader *target = ResourceLoader::get_singleton();
   if (target == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);
   }
   String path;
   if (!decode_string(args[0], path)) {
@@ -735,7 +729,21 @@ JsBradgeTypedCallResult jsb_typed_signal_connect(
   return JsBradgeTypedCallResult();
 }
 
+void visit_generated_godot_typed_classes(JsBradgeGeneratedTypedClassVisitor visitor, void *user_data) {
+  if (visitor == nullptr) {
+    return;
+  }
+  visitor(JsBradgeGeneratedTypedClassInfo{"Object", JSB_CLASS_OBJECT, true}, user_data);
+  visitor(JsBradgeGeneratedTypedClassInfo{"Node", JSB_CLASS_NODE, true}, user_data);
+  visitor(JsBradgeGeneratedTypedClassInfo{"Node3D", JSB_CLASS_NODE3D, true}, user_data);
+  visitor(JsBradgeGeneratedTypedClassInfo{"RigidBody3D", JSB_CLASS_RIGIDBODY3D, true}, user_data);
+  visitor(JsBradgeGeneratedTypedClassInfo{"Resource", JSB_CLASS_RESOURCE, true}, user_data);
+  visitor(JsBradgeGeneratedTypedClassInfo{"PackedScene", JSB_CLASS_PACKEDSCENE, true}, user_data);
+  visitor(JsBradgeGeneratedTypedClassInfo{"ResourceLoader", JSB_CLASS_RESOURCELOADER, false}, user_data);
+}
+
 void register_generated_godot_typed_bindings(JsBradgeTypedBindingRegistry &registry) {
+  registry.register_constructor(JSB_CLASS_OBJECT, jsb_typed_construct_Object);
   registry.register_typed_method(JSB_CLASS_OBJECT, 3000, jsb_typed_call_Object_get_instance_id);
   registry.register_typed_method(JSB_CLASS_NODE, 3000, jsb_typed_call_Object_get_instance_id);
   registry.register_typed_method(JSB_CLASS_NODE3D, 3000, jsb_typed_call_Object_get_instance_id);
@@ -743,6 +751,7 @@ void register_generated_godot_typed_bindings(JsBradgeTypedBindingRegistry &regis
   registry.register_typed_method(JSB_CLASS_RESOURCE, 3000, jsb_typed_call_Object_get_instance_id);
   registry.register_typed_method(JSB_CLASS_PACKEDSCENE, 3000, jsb_typed_call_Object_get_instance_id);
   registry.register_typed_method(JSB_CLASS_RESOURCELOADER, 3000, jsb_typed_call_Object_get_instance_id);
+  registry.register_constructor(JSB_CLASS_NODE, jsb_typed_construct_Node);
   registry.register_typed_method(JSB_CLASS_NODE, 3002, jsb_typed_call_Node_get_node);
   registry.register_typed_method(JSB_CLASS_NODE3D, 3002, jsb_typed_call_Node_get_node);
   registry.register_typed_method(JSB_CLASS_RIGIDBODY3D, 3002, jsb_typed_call_Node_get_node);
@@ -767,10 +776,12 @@ void register_generated_godot_typed_bindings(JsBradgeTypedBindingRegistry &regis
   registry.register_typed_signal(JSB_CLASS_NODE, 5001, jsb_typed_signal_connect);
   registry.register_typed_signal(JSB_CLASS_NODE3D, 5001, jsb_typed_signal_connect);
   registry.register_typed_signal(JSB_CLASS_RIGIDBODY3D, 5001, jsb_typed_signal_connect);
+  registry.register_constructor(JSB_CLASS_NODE3D, jsb_typed_construct_Node3D);
   registry.register_typed_property_getter(JSB_CLASS_NODE3D, 4001, jsb_typed_get_Node3D_position);
   registry.register_typed_property_setter(JSB_CLASS_NODE3D, 4001, jsb_typed_set_Node3D_position);
   registry.register_typed_property_getter(JSB_CLASS_RIGIDBODY3D, 4001, jsb_typed_get_Node3D_position);
   registry.register_typed_property_setter(JSB_CLASS_RIGIDBODY3D, 4001, jsb_typed_set_Node3D_position);
+  registry.register_constructor(JSB_CLASS_RIGIDBODY3D, jsb_typed_construct_RigidBody3D);
   registry.register_typed_method(JSB_CLASS_RIGIDBODY3D, 3001, jsb_typed_call_RigidBody3D_apply_central_impulse);
   registry.register_typed_property_getter(JSB_CLASS_RIGIDBODY3D, 4002, jsb_typed_get_RigidBody3D_mass);
   registry.register_typed_property_setter(JSB_CLASS_RIGIDBODY3D, 4002, jsb_typed_set_RigidBody3D_mass);
@@ -779,10 +790,12 @@ void register_generated_godot_typed_bindings(JsBradgeTypedBindingRegistry &regis
   registry.register_typed_property_getter(JSB_CLASS_RIGIDBODY3D, 4004, jsb_typed_get_RigidBody3D_linear_velocity);
   registry.register_typed_property_setter(JSB_CLASS_RIGIDBODY3D, 4004, jsb_typed_set_RigidBody3D_linear_velocity);
   registry.register_typed_signal(JSB_CLASS_RIGIDBODY3D, 5002, jsb_typed_signal_connect);
+  registry.register_constructor(JSB_CLASS_RESOURCE, jsb_typed_construct_Resource);
   registry.register_typed_property_getter(JSB_CLASS_RESOURCE, 4006, jsb_typed_get_Resource_resource_path);
   registry.register_typed_property_setter(JSB_CLASS_RESOURCE, 4006, jsb_typed_set_Resource_resource_path);
   registry.register_typed_property_getter(JSB_CLASS_PACKEDSCENE, 4006, jsb_typed_get_Resource_resource_path);
   registry.register_typed_property_setter(JSB_CLASS_PACKEDSCENE, 4006, jsb_typed_set_Resource_resource_path);
+  registry.register_constructor(JSB_CLASS_PACKEDSCENE, jsb_typed_construct_PackedScene);
   registry.register_typed_method(JSB_CLASS_PACKEDSCENE, 3006, jsb_typed_call_PackedScene_instantiate);
   registry.register_typed_method(JSB_CLASS_RESOURCELOADER, 3007, jsb_typed_call_ResourceLoader_load);
   registry.register_typed_method(JSB_CLASS_RESOURCELOADER, 3008, jsb_typed_call_ResourceLoader_exists);

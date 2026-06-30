@@ -2,6 +2,14 @@
 
 namespace godot {
 
+void JsBradgeTypedBindingRegistry::register_constructor(uint32_t class_id, JsBradgeTypedConstructorThunk thunk) {
+  if (thunk == nullptr) {
+    return;
+  }
+
+  constructors.insert(class_id, thunk);
+}
+
 void JsBradgeTypedBindingRegistry::register_typed_method(
     uint32_t class_id,
     uint32_t method_id,
@@ -52,6 +60,15 @@ uint64_t JsBradgeTypedBindingRegistry::bind_object(Object *object, uint32_t clas
 
 bool JsBradgeTypedBindingRegistry::release_object(uint64_t object_handle) {
   return handle_store.release(object_handle);
+}
+
+JsBradgeTypedCallResult JsBradgeTypedBindingRegistry::call_constructor(uint32_t class_id) {
+  JsBradgeTypedConstructorThunk *thunk = constructors.getptr(class_id);
+  if (thunk == nullptr || *thunk == nullptr) {
+    return make_not_bound_error();
+  }
+
+  return (*thunk)(handle_store);
 }
 
 JsBradgeTypedCallResult JsBradgeTypedBindingRegistry::call_typed_method(

@@ -22,14 +22,18 @@ typedef JsBradgeTypedCallResult (*JsBradgeTypedSignalThunk)(
     const JsBradgeTypedValue *args,
     int arg_count);
 
+typedef JsBradgeTypedCallResult (*JsBradgeTypedConstructorThunk)(JsBradgeTypedHandleStore &store);
+
 class JsBradgeTypedBindingRegistry {
 public:
+  void register_constructor(uint32_t class_id, JsBradgeTypedConstructorThunk thunk);
   void register_typed_method(uint32_t class_id, uint32_t method_id, JsBradgeTypedMethodThunk thunk);
   void register_typed_property_getter(uint32_t class_id, uint32_t property_id, JsBradgeTypedMethodThunk thunk);
   void register_typed_property_setter(uint32_t class_id, uint32_t property_id, JsBradgeTypedMethodThunk thunk);
   void register_typed_signal(uint32_t class_id, uint32_t signal_id, JsBradgeTypedSignalThunk thunk);
   uint64_t bind_object(Object *object, uint32_t class_id, bool js_owned = false);
   bool release_object(uint64_t object_handle);
+  JsBradgeTypedCallResult call_constructor(uint32_t class_id);
   JsBradgeTypedCallResult call_typed_method(
       uint32_t class_id,
       uint32_t method_id,
@@ -59,6 +63,7 @@ private:
   HashMap<uint64_t, JsBradgeTypedMethodThunk> property_getters;
   HashMap<uint64_t, JsBradgeTypedMethodThunk> property_setters;
   HashMap<uint64_t, JsBradgeTypedSignalThunk> signals;
+  HashMap<uint32_t, JsBradgeTypedConstructorThunk> constructors;
   uint64_t key(uint32_t class_id, uint32_t method_id) const;
   JsBradgeTypedCallResult make_not_bound_error() const;
 };

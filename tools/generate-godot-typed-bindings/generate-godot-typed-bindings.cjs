@@ -421,7 +421,16 @@ function emitCppHeader(classes, singletonNames) {
     "",
     "namespace godot {",
     "",
+    "struct JsBradgeGeneratedTypedClassInfo {",
+    "  const char *name = nullptr;",
+    "  uint32_t class_id = 0;",
+    "  bool constructible = false;",
+    "};",
+    "",
+    "typedef void (*JsBradgeGeneratedTypedClassVisitor)(const JsBradgeGeneratedTypedClassInfo &info, void *user_data);",
+    "",
     "void register_generated_godot_typed_bindings(JsBradgeTypedBindingRegistry &registry);",
+    "void visit_generated_godot_typed_classes(JsBradgeGeneratedTypedClassVisitor visitor, void *user_data);",
     "",
   ];
 
@@ -898,6 +907,7 @@ function emitCpp(classes, exposedClassNames, inheritsByClassName, singletonNames
       lines.push("");
     }
     for (const method of cls.methods) {
+      const singleton = isSingletonClass(cls, singletonNames);
       const args = getArguments(method);
       const returnType = getReturnType(method);
       const supportsDirectCall =
@@ -921,14 +931,22 @@ function emitCpp(classes, exposedClassNames, inheritsByClassName, singletonNames
       lines.push("    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);");
       lines.push("  }");
 
-      lines.push("  JsBradgeTypedObjectHandle *handle = store.resolve(object_handle, 0);");
-      lines.push("  if (handle == nullptr) {");
-      lines.push("    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);");
-      lines.push("  }");
-      lines.push(`  ${cls.name} *target = Object::cast_to<${cls.name}>(handle->native_ptr);`);
-      lines.push("  if (target == nullptr) {");
-      lines.push("    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);");
-      lines.push("  }");
+      if (singleton) {
+        lines.push("  (void)object_handle;");
+        lines.push(`  ${cls.name} *target = ${cls.name}::get_singleton();`);
+        lines.push("  if (target == nullptr) {");
+        lines.push("    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);");
+        lines.push("  }");
+      } else {
+        lines.push("  JsBradgeTypedObjectHandle *handle = store.resolve(object_handle, 0);");
+        lines.push("  if (handle == nullptr) {");
+        lines.push("    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);");
+        lines.push("  }");
+        lines.push(`  ${cls.name} *target = Object::cast_to<${cls.name}>(handle->native_ptr);`);
+        lines.push("  if (target == nullptr) {");
+        lines.push("    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);");
+        lines.push("  }");
+      }
 
       const decodedArgs = [];
       for (let index = 0; index < args.length; index += 1) {
@@ -1042,8 +1060,24 @@ function emitCpp(classes, exposedClassNames, inheritsByClassName, singletonNames
     lines.push("");
   }
 
+  lines.push("void visit_generated_godot_typed_classes(JsBradgeGeneratedTypedClassVisitor visitor, void *user_data) {");
+  lines.push("  if (visitor == nullptr) {");
+  lines.push("    return;");
+  lines.push("  }");
+  for (const cls of classes) {
+    lines.push(
+      `  visitor(JsBradgeGeneratedTypedClassInfo{${JSON.stringify(cls.name)}, JSB_CLASS_${cppSymbol(cls.name)}, ${isConstructibleClass(cls, singletonNames) ? "true" : "false"}}, user_data);`
+    );
+  }
+  lines.push("}");
+  lines.push("");
   lines.push("void register_generated_godot_typed_bindings(JsBradgeTypedBindingRegistry &registry) {");
   for (const cls of classes) {
+    if (isConstructibleClass(cls, singletonNames)) {
+      lines.push(
+        `  registry.register_constructor(JSB_CLASS_${cppSymbol(cls.name)}, ${cppConstructSymbol(cls.name)});`
+      );
+    }
     for (const method of cls.methods) {
       for (const registrationClassName of getMethodRegistrationClassNames(cls, classes, inheritsByClassName)) {
         lines.push(

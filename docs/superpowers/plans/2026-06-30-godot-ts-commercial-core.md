@@ -853,6 +853,8 @@ git commit -m "feat: generate godot ts commercial api bindings"
 
 ## Task 5: 原生 JS 后端注册 JS Class 和 Finalizer
 
+> 状态：completed（2026-06-30，源码门禁、后端门禁、生成绑定门禁、原生产物 freshness 门禁均已重新验证）
+
 **Files:**
 - Create: `tests/godot-ts-native-js-class-binding-regression.cjs`
 - Modify: `native/jsbradge_runtime/backends/quickjs/quickjs_typed_bindings.cpp`
@@ -862,7 +864,7 @@ git commit -m "feat: generate godot ts commercial api bindings"
 - Modify: `native/jsbradge_runtime/core/jsbradge_typed_binding_registry.cpp`
 - Modify: `package.json`
 
-- [ ] **Step 1: 写后端注册测试**
+- [x] **Step 1: 写后端注册测试**
 
 Create `tests/godot-ts-native-js-class-binding-regression.cjs`:
 
@@ -903,7 +905,7 @@ assert.match(registry, /call_constructor/);
 console.log("Godot TS native JS class binding regression passed.");
 ```
 
-- [ ] **Step 2: 运行测试确认失败**
+- [x] **Step 2: 运行测试确认失败**
 
 Run:
 
@@ -913,7 +915,7 @@ node tests/godot-ts-native-js-class-binding-regression.cjs
 
 Expected: FAIL，当前后端主要注册 typed call，不完整注册 Godot class constructor。
 
-- [ ] **Step 3: 扩展 binding registry**
+- [x] **Step 3: 扩展 binding registry**
 
 Add constructor registration:
 
@@ -926,7 +928,7 @@ JsBradgeTypedCallResult call_constructor(uint32_t class_id, JsBradgeTypedHandleS
 
 `call_constructor` missing class id must return `JSB_METHOD_NOT_BOUND` with structured message.
 
-- [ ] **Step 4: QuickJS 注册 class**
+- [x] **Step 4: QuickJS 注册 class**
 
 In `quickjs_typed_bindings.cpp`, create one JS class per generated Godot class:
 
@@ -944,7 +946,7 @@ static JSValue jsb_quickjs_construct_godot_object(JSContext *ctx, JSValueConst n
 
 The wrapper must store handle and generation in opaque data. Finalizer must call `release_object` only for JS-owned objects.
 
-- [ ] **Step 5: V8 注册 class**
+- [x] **Step 5: V8 注册 class**
 
 In `v8_typed_bindings.cpp`, create `FunctionTemplate` per class:
 
@@ -955,11 +957,11 @@ tpl->InstanceTemplate()->SetInternalFieldCount(2);
 
 Internal field 0 stores native handle, field 1 stores generation/class id packed record. Weak callback must release only JS-owned objects.
 
-- [ ] **Step 6: JSC 接口保持一致**
+- [x] **Step 6: JSC 接口保持一致**
 
 In `javascriptcore_typed_bindings.cpp`, implement the same public registration shape with `JSClassDefinition`. If Apple target is not built in current environment, static tests still verify source contract and final report must mark Apple evidence as out of current scope.
 
-- [ ] **Step 7: 运行原生后端测试**
+- [x] **Step 7: 运行原生后端测试**
 
 Run:
 
@@ -972,7 +974,7 @@ npm.cmd run test:native-javascriptcore-runtime
 
 Expected: source tests PASS. Runtime tests must PASS for installed dependencies; JSC target evidence remains scoped out for Windows-only environment.
 
-- [ ] **Step 8: 提交**
+- [x] **Step 8: 提交**
 
 ```powershell
 git add native/jsbradge_runtime/backends native/jsbradge_runtime/core tests/godot-ts-native-js-class-binding-regression.cjs package.json
@@ -980,6 +982,8 @@ git commit -m "feat: bind godot classes in native js backends"
 ```
 
 ## Task 6: 小游戏平台同构 typed object model
+
+> 状态：in_progress（下一步执行；具体步骤未完成前不打勾）
 
 **Files:**
 - Create: `tests/godot-ts-minigame-typed-object-model-regression.cjs`

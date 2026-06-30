@@ -71,6 +71,33 @@ JSValueRef jsc_typed_signal_connect(
     size_t argument_count,
     const JSValueRef arguments[],
     JSValueRef *exception);
+JSObjectRef jsc_construct_typed_godot_object(
+    JSContextRef context,
+    JSObjectRef constructor,
+    size_t argument_count,
+    const JSValueRef arguments[],
+    JSValueRef *exception);
+JSValueRef jsc_construct_typed_godot_object_from_namespace(
+    JSContextRef context,
+    JSObjectRef function,
+    JSObjectRef this_object,
+    size_t argument_count,
+    const JSValueRef arguments[],
+    JSValueRef *exception);
+JSValueRef jsc_free_typed_godot_object(
+    JSContextRef context,
+    JSObjectRef function,
+    JSObjectRef this_object,
+    size_t argument_count,
+    const JSValueRef arguments[],
+    JSValueRef *exception);
+JSValueRef jsc_call_singleton_typed_method(
+    JSContextRef context,
+    JSObjectRef function,
+    JSObjectRef this_object,
+    size_t argument_count,
+    const JSValueRef arguments[],
+    JSValueRef *exception);
 JSValueRef make_jsc_typed_godot_object(
     JSContextRef ctx,
     JsBradgeTypedBindingRegistry *registry,
@@ -505,6 +532,147 @@ JSValueRef make_jsc_typed_godot_object(
   return object;
 }
 
+bool jsc_array_to_typed_call_frame(JSContextRef context, JSValueRef value, JsBradgeTypedCallFrame &out_frame) {
+  if (value == nullptr || JSValueIsUndefined(context, value) || JSValueIsNull(context, value)) {
+    return true;
+  }
+  if (!JSValueIsObject(context, value)) {
+    return false;
+  }
+  JSObjectRef object = JSValueToObject(context, value, nullptr);
+  if (object == nullptr) {
+    return false;
+  }
+
+  JSStringRef length_name = JSStringCreateWithUTF8CString("length");
+  JSValueRef length_value = JSObjectGetProperty(context, object, length_name, nullptr);
+  JSStringRelease(length_name);
+  if (length_value == nullptr || !JSValueIsNumber(context, length_value)) {
+    return false;
+  }
+
+  const uint32_t length = uint32_t(JSValueToNumber(context, length_value, nullptr));
+  for (uint32_t index = 0; index < length; index += 1) {
+    JSValueRef item = JSObjectGetPropertyAtIndex(context, object, index, nullptr);
+    if (!out_frame.push(jsc_value_to_typed_value(context, item))) {
+      return false;
+    }
+  }
+  return true;
+}
+
+JSValueRef jsc_construct_typed_godot_object_for_class(
+    JSContextRef context,
+    JsBradgeTypedBindingRegistry *registry,
+    uint32_t class_id,
+    JSValueRef *exception) {
+  if (registry == nullptr || class_id == 0) {
+    throw_typed_error(context, exception, "JSB_METHOD_NOT_BOUND", "Typed Godot constructor registry is missing.");
+    return JSValueMakeUndefined(context);
+  }
+
+  JsBradgeTypedCallResult result = registry->call_constructor(class_id);
+  if (result.error != JsBradgeTypedError::OK) {
+    const String code = JsBradgeTypedHandleStore::error_message(result.error);
+    throw_typed_error(context, exception, code, result.message.is_empty() ? code : result.message);
+    return JSValueMakeUndefined(context);
+  }
+  return typed_return_to_jsc_value(context, registry, result.value);
+}
+
+JSObjectRef jsc_construct_typed_godot_object(
+    JSContextRef context,
+    JSObjectRef constructor,
+    size_t argument_count,
+    const JSValueRef arguments[],
+    JSValueRef *exception) {
+  (void)argument_count;
+  (void)arguments;
+  JavaScriptCoreTypedGodotObjectPrivate *constructor_private =
+      static_cast<JavaScriptCoreTypedGodotObjectPrivate *>(JSObjectGetPrivate(constructor));
+  JSValueRef value = jsc_construct_typed_godot_object_for_class(
+      context,
+      constructor_private == nullptr ? nullptr : constructor_private->registry,
+      constructor_private == nullptr ? 0 : constructor_private->class_id,
+      exception);
+  return JSValueToObject(context, value, exception);
+}
+
+JSValueRef jsc_construct_typed_godot_object_from_namespace(
+    JSContextRef context,
+    JSObjectRef function,
+    JSObjectRef this_object,
+    size_t argument_count,
+    const JSValueRef arguments[],
+    JSValueRef *exception) {
+  (void)function;
+  JavaScriptCoreTypedGodotObjectPrivate *namespace_private =
+      static_cast<JavaScriptCoreTypedGodotObjectPrivate *>(JSObjectGetPrivate(this_object));
+  if (namespace_private == nullptr || namespace_private->registry == nullptr || argument_count < 1 || !JSValueIsNumber(context, arguments[0])) {
+    throw_typed_error(context, exception, "JSB_METHOD_NOT_BOUND", "Typed Godot constructor requires a class id.");
+    return JSValueMakeUndefined(context);
+  }
+  return jsc_construct_typed_godot_object_for_class(
+      context,
+      namespace_private->registry,
+      uint32_t(JSValueToNumber(context, arguments[0], nullptr)),
+      exception);
+}
+
+JSValueRef jsc_free_typed_godot_object(
+    JSContextRef context,
+    JSObjectRef function,
+    JSObjectRef this_object,
+    size_t argument_count,
+    const JSValueRef arguments[],
+    JSValueRef *exception) {
+  (void)function;
+  JavaScriptCoreTypedGodotObjectPrivate *namespace_private =
+      static_cast<JavaScriptCoreTypedGodotObjectPrivate *>(JSObjectGetPrivate(this_object));
+  if (namespace_private == nullptr || namespace_private->registry == nullptr || argument_count < 1 || !JSValueIsNumber(context, arguments[0])) {
+    throw_typed_error(context, exception, "JSB_OBJECT_DISPOSED", "Typed Godot free requires an object handle.");
+    return JSValueMakeUndefined(context);
+  }
+  namespace_private->registry->release_object(uint64_t(JSValueToNumber(context, arguments[0], nullptr)));
+  return JSValueMakeUndefined(context);
+}
+
+JSValueRef jsc_call_singleton_typed_method(
+    JSContextRef context,
+    JSObjectRef function,
+    JSObjectRef this_object,
+    size_t argument_count,
+    const JSValueRef arguments[],
+    JSValueRef *exception) {
+  (void)function;
+  JavaScriptCoreTypedGodotObjectPrivate *namespace_private =
+      static_cast<JavaScriptCoreTypedGodotObjectPrivate *>(JSObjectGetPrivate(this_object));
+  if (namespace_private == nullptr || namespace_private->registry == nullptr || argument_count < 2 ||
+      !JSValueIsNumber(context, arguments[0]) || !JSValueIsNumber(context, arguments[1])) {
+    throw_typed_error(context, exception, "JSB_METHOD_NOT_BOUND", "Typed Godot singleton call requires class and method ids.");
+    return JSValueMakeUndefined(context);
+  }
+
+  JsBradgeTypedCallFrame typed_args;
+  if (argument_count >= 3 && !jsc_array_to_typed_call_frame(context, arguments[2], typed_args)) {
+    throw_typed_error(context, exception, "JSB_TYPE_MISMATCH", "Typed singleton arguments must be an array.");
+    return JSValueMakeUndefined(context);
+  }
+
+  JsBradgeTypedCallResult result = namespace_private->registry->call_typed_method(
+      uint32_t(JSValueToNumber(context, arguments[0], nullptr)),
+      uint32_t(JSValueToNumber(context, arguments[1], nullptr)),
+      0,
+      typed_args.data(),
+      typed_args.size());
+  if (result.error != JsBradgeTypedError::OK) {
+    const String code = JsBradgeTypedHandleStore::error_message(result.error);
+    throw_typed_error(context, exception, code, result.message.is_empty() ? code : result.message);
+    return JSValueMakeUndefined(context);
+  }
+  return typed_return_to_jsc_value(context, namespace_private->registry, result.value);
+}
+
 JSValueRef jsc_wrap_typed_godot_object(
     JSContextRef context,
     JSObjectRef function,
@@ -534,6 +702,35 @@ JSValueRef jsc_wrap_typed_godot_object(
   return make_jsc_typed_godot_object(context, namespace_private->registry, class_id, object_handle);
 }
 
+struct JavaScriptCoreGeneratedClassRegistrationContext {
+  JSContextRef context = nullptr;
+  JSObjectRef namespace_object = nullptr;
+  JsBradgeTypedBindingRegistry *registry = nullptr;
+};
+
+void register_jsc_generated_class_constructor(
+    const JsBradgeGeneratedTypedClassInfo &info,
+    void *user_data) {
+  JavaScriptCoreGeneratedClassRegistrationContext *context =
+      static_cast<JavaScriptCoreGeneratedClassRegistrationContext *>(user_data);
+  if (context == nullptr || context->context == nullptr || context->namespace_object == nullptr ||
+      context->registry == nullptr || !info.constructible) {
+    return;
+  }
+
+  JavaScriptCoreTypedGodotObjectPrivate *constructor_private = new JavaScriptCoreTypedGodotObjectPrivate;
+  constructor_private->registry = context->registry;
+  constructor_private->class_id = info.class_id;
+  JSObjectRef constructor = JSObjectMakeConstructor(
+      context->context,
+      get_jsc_typed_godot_class(),
+      jsc_construct_typed_godot_object);
+  JSObjectSetPrivate(constructor, constructor_private);
+  JSStringRef name = JSStringCreateWithUTF8CString(info.name);
+  JSObjectSetProperty(context->context, context->namespace_object, name, constructor, kJSPropertyAttributeNone, nullptr);
+  JSStringRelease(name);
+}
+
 #endif
 
 } // namespace
@@ -561,6 +758,31 @@ void register_typed_godot_bindings(JSContextRef ctx, JsBradgeTypedBindingRegistr
   JSObjectRef wrap_function = JSObjectMakeFunctionWithCallback(ctx, wrap_name, jsc_wrap_typed_godot_object);
   JSObjectSetProperty(ctx, typed_namespace, wrap_name, wrap_function, kJSPropertyAttributeNone, nullptr);
   JSStringRelease(wrap_name);
+
+  JSStringRef construct_name = JSStringCreateWithUTF8CString("constructObject");
+  JSObjectRef construct_function = JSObjectMakeFunctionWithCallback(ctx, construct_name, jsc_construct_typed_godot_object_from_namespace);
+  JSObjectSetProperty(ctx, typed_namespace, construct_name, construct_function, kJSPropertyAttributeNone, nullptr);
+  JSStringRelease(construct_name);
+
+  JSStringRef free_name = JSStringCreateWithUTF8CString("freeObject");
+  JSObjectRef free_function = JSObjectMakeFunctionWithCallback(ctx, free_name, jsc_free_typed_godot_object);
+  JSObjectSetProperty(ctx, typed_namespace, free_name, free_function, kJSPropertyAttributeNone, nullptr);
+  JSStringRelease(free_name);
+
+  JSStringRef queue_free_name = JSStringCreateWithUTF8CString("queueFreeObject");
+  JSObjectSetProperty(ctx, typed_namespace, queue_free_name, free_function, kJSPropertyAttributeNone, nullptr);
+  JSStringRelease(queue_free_name);
+
+  JSStringRef singleton_name = JSStringCreateWithUTF8CString("callSingletonTypedMethod");
+  JSObjectRef singleton_function = JSObjectMakeFunctionWithCallback(ctx, singleton_name, jsc_call_singleton_typed_method);
+  JSObjectSetProperty(ctx, typed_namespace, singleton_name, singleton_function, kJSPropertyAttributeNone, nullptr);
+  JSStringRelease(singleton_name);
+
+  JavaScriptCoreGeneratedClassRegistrationContext class_registration;
+  class_registration.context = ctx;
+  class_registration.namespace_object = typed_namespace;
+  class_registration.registry = registry;
+  visit_generated_godot_typed_classes(register_jsc_generated_class_constructor, &class_registration);
 
   JSStringRef namespace_name = JSStringCreateWithUTF8CString("__jsbradgeTypedGodot");
   JSObjectSetProperty(ctx, global, namespace_name, typed_namespace, kJSPropertyAttributeNone, nullptr);

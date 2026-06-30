@@ -5,7 +5,16 @@
 
 namespace godot {
 
+struct JsBradgeGeneratedTypedClassInfo {
+  const char *name = nullptr;
+  uint32_t class_id = 0;
+  bool constructible = false;
+};
+
+typedef void (*JsBradgeGeneratedTypedClassVisitor)(const JsBradgeGeneratedTypedClassInfo &info, void *user_data);
+
 void register_generated_godot_typed_bindings(JsBradgeTypedBindingRegistry &registry);
+void visit_generated_godot_typed_classes(JsBradgeGeneratedTypedClassVisitor visitor, void *user_data);
 
 JsBradgeTypedCallResult jsb_typed_construct_Object(JsBradgeTypedHandleStore &store);
 
