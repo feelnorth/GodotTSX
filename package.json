@@ -323,6 +323,7 @@
     "generate:godot-ts-commercial-core-status": "node tools/godot-ts-commercial-core/scan-status.cjs",
     "test:godot-ts-commercial-core-status": "npm run generate:godot-ts-commercial-core-status && node tests/godot-ts-commercial-core-status-regression.cjs",
     "test:godot-ts-native-object-constructor": "npm run generate:godot-typed-bindings && npm run build && node tests/godot-ts-native-object-constructor-regression.cjs",
+    "test:godot-ts-native-object-lifetime": "npm run test:native-typed-object-lifetime && node tests/godot-ts-native-object-lifetime-regression.cjs",
     "generate:godotjs-direct-runner": "node tools/godotjs-direct-benchmark/godotjs-runner.cjs --write-project",
     "run:godotjs-direct-sample": "node tools/godotjs-direct-benchmark/godotjs-runner.cjs --run",
     "test:godotjs-direct-runner": "node tests/godotjs-direct-benchmark-runner-regression.cjs",

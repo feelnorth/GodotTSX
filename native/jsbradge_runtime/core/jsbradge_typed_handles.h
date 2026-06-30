@@ -23,6 +23,7 @@ enum class JsBradgeTypedError {
 };
 
 struct JsBradgeTypedObjectHandle {
+  uint64_t handle = 0;
   ObjectID object_id;
   Object *native_ptr = nullptr;
   uint32_t class_id = 0;
@@ -49,6 +50,7 @@ public:
     return bind_ref_counted_object_ptr(ref.ptr(), class_id, js_owned);
   }
   JsBradgeTypedObjectHandle *resolve(uint64_t handle_id, uint32_t expected_class_id);
+  JsBradgeTypedObjectHandle *resolve_object(uint64_t handle_id, uint32_t expected_class_id);
   bool release(uint64_t handle_id);
   void clear();
   static uint64_t encode_handle(uint64_t slot_id, uint32_t generation);

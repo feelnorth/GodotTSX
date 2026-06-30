@@ -28,6 +28,7 @@ uint64_t JsBradgeTypedHandleStore::bind_object(Object *object, uint32_t class_id
   const uint64_t handle_slot = next_handle_slot;
   next_handle_slot += 1;
   next_generation += 1;
+  handle.handle = encode_handle(handle_slot, handle.generation);
   handles.insert(handle_slot, handle);
   return encode_handle(handle_slot, handle.generation);
 }
@@ -60,6 +61,12 @@ JsBradgeTypedObjectHandle *JsBradgeTypedHandleStore::resolve(uint64_t handle_id,
 
   handle->native_ptr = object;
   return handle;
+}
+
+JsBradgeTypedObjectHandle *JsBradgeTypedHandleStore::resolve_object(
+    uint64_t handle_id,
+    uint32_t expected_class_id) {
+  return resolve(handle_id, expected_class_id);
 }
 
 bool JsBradgeTypedHandleStore::release(uint64_t handle_id) {
