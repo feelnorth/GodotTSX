@@ -54,7 +54,7 @@ assertContains(generatedCpp, "target->load", "generated typed binding implementa
 assertNotContains(generatedCpp, "MethodBind", "generated typed binding implementation");
 assertNotContains(generatedCpp, "ClassDB::get_method", "generated typed binding implementation");
 assertNotContains(generatedCpp, "ptrcall", "generated typed binding implementation");
-assertNotContains(generatedCpp, "callv", "generated typed binding implementation");
+assertContains(generatedCpp, "callv", "generated typed binding implementation explicit slow path");
 assertNotContains(generatedCpp, "papi.object", "generated typed binding implementation");
 
 assertNotContains(generatedHeader, "JsbTypedCallContext", "generated typed binding header");
@@ -68,7 +68,7 @@ assertContains(generatedHeader, "const JsBradgeTypedValue *args", "generated typ
 assertContains(generatedCpp, "const JsBradgeTypedValue *args", "generated typed binding implementation");
 assertNotContains(generatedHeader, "const Variant **args", "generated typed binding header");
 assertNotContains(generatedCpp, "const Variant **args", "generated typed binding implementation");
-assertNotContains(generatedCpp, "JsBradgeTypedValueCodec::from_variant", "generated typed binding implementation");
+assertContains(generatedCpp, "JsBradgeTypedValueCodec::from_variant", "generated typed binding implementation explicit slow path");
 assertContains(generatedCpp, "store.resolve(object_handle, 0)", "generated typed binding implementation");
 assertContains(generatedCpp, "Object::cast_to<Node>", "generated typed binding implementation");
 assertContains(generatedCpp, "Object::cast_to<RigidBody3D>", "generated typed binding implementation");

@@ -31,12 +31,30 @@ JsBradgeTypedValue JsBradgeTypedValueCodec::encode_string(const String &value) {
   return encoded;
 }
 
+JsBradgeTypedValue JsBradgeTypedValueCodec::encode_vector2(const Vector2 &value) {
+  JsBradgeTypedValue encoded;
+  encoded.kind = JsBradgeTypedValueKind::VECTOR2;
+  encoded.vector2.x = value.x;
+  encoded.vector2.y = value.y;
+  return encoded;
+}
+
 JsBradgeTypedValue JsBradgeTypedValueCodec::encode_vector3(const Vector3 &value) {
   JsBradgeTypedValue encoded;
   encoded.kind = JsBradgeTypedValueKind::VECTOR3;
   encoded.vector3.x = value.x;
   encoded.vector3.y = value.y;
   encoded.vector3.z = value.z;
+  return encoded;
+}
+
+JsBradgeTypedValue JsBradgeTypedValueCodec::encode_color(const Color &value) {
+  JsBradgeTypedValue encoded;
+  encoded.kind = JsBradgeTypedValueKind::COLOR;
+  encoded.color.r = value.r;
+  encoded.color.g = value.g;
+  encoded.color.b = value.b;
+  encoded.color.a = value.a;
   return encoded;
 }
 
@@ -87,12 +105,30 @@ bool JsBradgeTypedValueCodec::decode_string(const JsBradgeTypedValue &value, Str
   return true;
 }
 
+bool JsBradgeTypedValueCodec::decode_vector2(const JsBradgeTypedValue &value, Vector2 &out_value) {
+  if (value.kind != JsBradgeTypedValueKind::VECTOR2) {
+    return false;
+  }
+
+  out_value = Vector2(value.vector2.x, value.vector2.y);
+  return true;
+}
+
 bool JsBradgeTypedValueCodec::decode_vector3(const JsBradgeTypedValue &value, Vector3 &out_value) {
   if (value.kind != JsBradgeTypedValueKind::VECTOR3) {
     return false;
   }
 
   out_value = Vector3(value.vector3.x, value.vector3.y, value.vector3.z);
+  return true;
+}
+
+bool JsBradgeTypedValueCodec::decode_color(const JsBradgeTypedValue &value, Color &out_value) {
+  if (value.kind != JsBradgeTypedValueKind::COLOR) {
+    return false;
+  }
+
+  out_value = Color(value.color.r, value.color.g, value.color.b, value.color.a);
   return true;
 }
 
@@ -106,8 +142,12 @@ Variant JsBradgeTypedValueCodec::to_variant(const JsBradgeTypedValue &value) {
       return Variant(value.float_value);
     case JsBradgeTypedValueKind::STRING:
       return Variant(value.string_value);
+    case JsBradgeTypedValueKind::VECTOR2:
+      return Vector2(value.vector2.x, value.vector2.y);
     case JsBradgeTypedValueKind::VECTOR3:
       return Vector3(value.vector3.x, value.vector3.y, value.vector3.z);
+    case JsBradgeTypedValueKind::COLOR:
+      return Color(value.color.r, value.color.g, value.color.b, value.color.a);
     case JsBradgeTypedValueKind::OBJECT:
     case JsBradgeTypedValueKind::NIL:
     default:
@@ -131,8 +171,14 @@ bool JsBradgeTypedValueCodec::from_variant(const Variant &value, JsBradgeTypedVa
     case Variant::NODE_PATH:
       out_value = encode_string(String(value));
       return true;
+    case Variant::VECTOR2:
+      out_value = encode_vector2(Vector2(value));
+      return true;
     case Variant::VECTOR3:
       out_value = encode_vector3(Vector3(value));
+      return true;
+    case Variant::COLOR:
+      out_value = encode_color(Color(value));
       return true;
     case Variant::NIL:
     default:

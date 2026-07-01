@@ -18,6 +18,44 @@ export class Vector3 {
         return { __godotType: "Vector3", x: this.x, y: this.y, z: this.z };
     }
 }
+export class Vector2 {
+    constructor(x, y) {
+        this.x = x;
+        this.y = y;
+        this.__godotType = "Vector2";
+    }
+    toTypedBuffer(target, offset) {
+        target[offset] = this.x;
+        target[offset + 1] = this.y;
+    }
+    toArray() {
+        return [this.x, this.y];
+    }
+    toGodotVariant() {
+        return { __godotType: "Vector2", x: this.x, y: this.y };
+    }
+}
+export class Color {
+    constructor(r, g, b, a = 1) {
+        this.r = r;
+        this.g = g;
+        this.b = b;
+        this.a = a;
+        this.__godotType = "Color";
+    }
+    toTypedBuffer(target, offset) {
+        target[offset] = this.r;
+        target[offset + 1] = this.g;
+        target[offset + 2] = this.b;
+        target[offset + 3] = this.a;
+    }
+    toArray() {
+        return [this.r, this.g, this.b, this.a];
+    }
+    toGodotVariant() {
+        return { __godotType: "Color", r: this.r, g: this.g, b: this.b, a: this.a };
+    }
+}
 function isNativeTypedGodotObject(value) {
     return value !== null && typeof value === "object" && typeof value.call === "function";
 }
@@ -49,7 +87,7 @@ function normalizeBridgeArgument(value) {
     if (value instanceof TypedGodotObject) {
         return value.toVariant();
     }
-    if (value instanceof Vector3) {
+    if (value instanceof Vector2 || value instanceof Vector3 || value instanceof Color) {
         return value.toGodotVariant();
     }
     if (isNativeTypedGodotObject(value)) {
@@ -203,6 +241,10 @@ TypedGodotObject.typedClassId = 0;
 export function createGodotBridgeTypedBindingBridge(bridge, options = {}) {
     const singletonTargets = {
         1006: "ResourceLoader",
+        1024: "Engine",
+        1025: "ProjectSettings",
+        1026: "Input",
+        1027: "Time",
         ...(options.singletonTargets ?? {}),
     };
     const callBridge = (op, params) => requireSynchronousBridgeResult(bridge.call(op, params), op);

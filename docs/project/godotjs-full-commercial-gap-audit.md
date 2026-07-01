@@ -1,0 +1,49 @@
+﻿# JsBradge 与 GodotJS 完整商业能力对比审计
+
+本报告用于说明当前 JsBradge 在不包含 macOS、iOS、JavaScriptCore、Node.js 运行目标的范围内，与 GodotJS 的能力差异。结论只基于当前仓库门禁和生成报告。
+
+## 已对齐或已形成商业基线
+
+| 能力 | 当前状态 | 证据 |
+| --- | --- | --- |
+| TypeScript 脚本挂载 Godot 节点 | 已形成商业基线 | `test:native-ts-script-slot-commercial-acceptance`、`test:godot-ts-commercial-dev-workflow` |
+| ScriptLanguage/编辑器开发链路 | 已形成商业基线 | 脚本模板、metadata、REPL、热重载、调试面板、源代码定位门禁 |
+| Native embedded JS runtime | Windows/Android 已纳入当前范围 | QuickJS/V8 后端、Windows/Android 导出和 V8 目标证据 |
+| 小游戏宿主 JSVM | 微信/抖音已纳入当前范围 | Godot WebGL direct、typed ABI、平台 package 门禁 |
+| Godot 对象模型 | 已形成商业基线 | native object store、object handle、lifetime、generated object model |
+| 商业常用 Godot API | 已从旧 7 类扩展到 31 类 | `generatedClasses=31`、`generatedMethods=45`、`generatedProperties=30`、`generatedSignals=9` |
+| 值类型 | 已覆盖 `Vector2`、`Vector3`、`Color` | TS、native codec、QuickJS/V8、小游戏 typed ABI |
+| Worker 与 async module | 已形成协议基线 | `test:worker-async-module-commercial` |
+| 性能路径 | 高频成员走 typed fast path | `typedFastPathMembers=67`、`variantSlowPathMembers=17`、`unsupportedMembers=0` |
+
+## 仍弱于 GodotJS 的地方
+
+| 项目 | 当前差距 | 影响 |
+| --- | --- | --- |
+| Godot 全 API 覆盖 | 当前是商业常用集合，不是完整 ClassDB 全量绑定 | 大型项目接入新 API 时需要继续扩 exposure 并生成 |
+| 自动从真实 Godot ClassDB 全量生成 | 当前 fixture/exposure 驱动，尚未接入完整 Godot API dump 自动分层策略 | API 扩展效率弱于 GodotJS |
+| 类型系统细粒度 | 枚举、TypedArray、Dictionary、Callable、Signal 参数强类型仍未完整展开 | 复杂编辑器工具或大型系统 API 会进入 slow path 或 GodotVariant |
+| Worker 真实平台能力 | 本轮提供协议基线；微信/抖音 Worker 明确 unsupported | 需要 Worker 的小游戏业务必须使用主线程任务或平台能力 |
+| 性能外宣 | 已有 direct benchmark 工具，但本轮不声明整体超过 GodotJS | 对外发布时只能陈述已测场景，不能泛化 |
+
+## 与 GodotJS 的架构差异
+
+GodotJS 的优势是更完整的 Godot API 绑定、成熟 ScriptLanguage 体验、多 JS 引擎和 Worker/async module 生态。JsBradge 当前路线是：
+
+```text
+TS generated facade -> native object handle -> generated typed binding -> Godot C++ API
+```
+
+小游戏平台使用：
+
+```text
+TS generated facade -> typed ABI manifest -> host JSVM -> Godot WebGL direct
+```
+
+这个路线的商业价值是：Windows/Android/编辑器走内嵌 JS 引擎，微信/抖音走宿主 JSVM，同一份 TS 业务不需要平台重写。性能优势只在 typed fast path 覆盖的成员上成立；进入 `variant-slow-path` 的成员不能按 fast path 口径外宣。
+
+## 当前结论
+
+在当前排除 macOS、iOS、JSC、Node.js 运行目标的范围内，JsBradge 已具备启动大型商业项目的框架基线：TS 脚本挂载、对象模型、商业常用 API、Windows/Android/微信/抖音链路、Worker/async module 协议和验收门禁已闭合。
+
+它还不是 GodotJS 那种全量 Godot API 覆盖框架。大型商业项目落地时，应把新增 API 通过 exposure 纳入 generated binding，并持续把 slow path 压缩为 typed fast path。

@@ -10,9 +10,11 @@
 #include <godot_cpp/classes/resource.hpp>
 #include <godot_cpp/classes/rigid_body3d.hpp>
 #include <godot_cpp/core/memory.hpp>
+#include <godot_cpp/variant/color.hpp>
 #include <godot_cpp/variant/node_path.hpp>
 #include <godot_cpp/variant/string.hpp>
 #include <godot_cpp/variant/variant.hpp>
+#include <godot_cpp/variant/vector2.hpp>
 #include <godot_cpp/variant/vector3.hpp>
 
 #if defined(JSBRADGE_WITH_V8)
@@ -105,6 +107,10 @@ v8::Isolate *g_v8_cached_name_isolate = nullptr;
 v8::Global<v8::String> g_v8_cached_name_x;
 v8::Global<v8::String> g_v8_cached_name_y;
 v8::Global<v8::String> g_v8_cached_name_z;
+v8::Global<v8::String> g_v8_cached_name_r;
+v8::Global<v8::String> g_v8_cached_name_g;
+v8::Global<v8::String> g_v8_cached_name_b;
+v8::Global<v8::String> g_v8_cached_name_a;
 v8::Global<v8::String> g_v8_cached_signal_ready;
 v8::Global<v8::String> g_v8_cached_signal_tree_exited;
 v8::Global<v8::String> g_v8_cached_signal_body_entered;
@@ -191,6 +197,10 @@ void reset_v8_cached_names() {
   g_v8_cached_name_x.Reset();
   g_v8_cached_name_y.Reset();
   g_v8_cached_name_z.Reset();
+  g_v8_cached_name_r.Reset();
+  g_v8_cached_name_g.Reset();
+  g_v8_cached_name_b.Reset();
+  g_v8_cached_name_a.Reset();
   g_v8_cached_signal_ready.Reset();
   g_v8_cached_signal_tree_exited.Reset();
   g_v8_cached_signal_body_entered.Reset();
@@ -221,6 +231,22 @@ v8::Local<v8::String> cached_v8_name_y(v8::Isolate *isolate) {
 
 v8::Local<v8::String> cached_v8_name_z(v8::Isolate *isolate) {
   return cached_v8_name(isolate, g_v8_cached_name_z, "z");
+}
+
+v8::Local<v8::String> cached_v8_name_r(v8::Isolate *isolate) {
+  return cached_v8_name(isolate, g_v8_cached_name_r, "r");
+}
+
+v8::Local<v8::String> cached_v8_name_g(v8::Isolate *isolate) {
+  return cached_v8_name(isolate, g_v8_cached_name_g, "g");
+}
+
+v8::Local<v8::String> cached_v8_name_b(v8::Isolate *isolate) {
+  return cached_v8_name(isolate, g_v8_cached_name_b, "b");
+}
+
+v8::Local<v8::String> cached_v8_name_a(v8::Isolate *isolate) {
+  return cached_v8_name(isolate, g_v8_cached_name_a, "a");
 }
 
 v8::Local<v8::String> cached_v8_signal_ready(v8::Isolate *isolate) {
@@ -370,6 +396,34 @@ JsBradgeTypedValue v8_value_to_typed_value(
       double z = 0.0;
       if (read_v8_number(context, x_value, x) && read_v8_number(context, y_value, y) && read_v8_number(context, z_value, z)) {
         return JsBradgeTypedValueCodec::encode_vector3(Vector3(real_t(x), real_t(y), real_t(z)));
+      }
+    }
+
+    v8::Local<v8::Value> r_value;
+    v8::Local<v8::Value> g_value;
+    v8::Local<v8::Value> b_value;
+    v8::Local<v8::Value> a_value;
+    if (object->Get(context, cached_v8_name_r(isolate)).ToLocal(&r_value) &&
+        object->Get(context, cached_v8_name_g(isolate)).ToLocal(&g_value) &&
+        object->Get(context, cached_v8_name_b(isolate)).ToLocal(&b_value)) {
+      double r = 0.0;
+      double g = 0.0;
+      double b = 0.0;
+      double a = 1.0;
+      if (object->Get(context, cached_v8_name_a(isolate)).ToLocal(&a_value)) {
+        read_v8_number(context, a_value, a);
+      }
+      if (read_v8_number(context, r_value, r) && read_v8_number(context, g_value, g) && read_v8_number(context, b_value, b)) {
+        return JsBradgeTypedValueCodec::encode_color(Color(real_t(r), real_t(g), real_t(b), real_t(a)));
+      }
+    }
+
+    if (object->Get(context, cached_v8_name_x(isolate)).ToLocal(&x_value) &&
+        object->Get(context, cached_v8_name_y(isolate)).ToLocal(&y_value)) {
+      double x = 0.0;
+      double y = 0.0;
+      if (read_v8_number(context, x_value, x) && read_v8_number(context, y_value, y)) {
+        return JsBradgeTypedValueCodec::encode_vector2(Vector2(real_t(x), real_t(y)));
       }
     }
   }
@@ -706,12 +760,28 @@ v8::Local<v8::Value> variant_to_v8_value(
       return v8::Number::New(isolate, double(value));
     case Variant::STRING:
       return make_v8_string(isolate, String(value));
+    case Variant::VECTOR2: {
+      Vector2 vector = value;
+      v8::Local<v8::Object> object = v8::Object::New(isolate);
+      object->Set(context, cached_v8_name_x(isolate), v8::Number::New(isolate, vector.x)).Check();
+      object->Set(context, cached_v8_name_y(isolate), v8::Number::New(isolate, vector.y)).Check();
+      return object;
+    }
     case Variant::VECTOR3: {
       Vector3 vector = value;
       v8::Local<v8::Object> object = v8::Object::New(isolate);
       object->Set(context, cached_v8_name_x(isolate), v8::Number::New(isolate, vector.x)).Check();
       object->Set(context, cached_v8_name_y(isolate), v8::Number::New(isolate, vector.y)).Check();
       object->Set(context, cached_v8_name_z(isolate), v8::Number::New(isolate, vector.z)).Check();
+      return object;
+    }
+    case Variant::COLOR: {
+      Color color = value;
+      v8::Local<v8::Object> object = v8::Object::New(isolate);
+      object->Set(context, cached_v8_name_r(isolate), v8::Number::New(isolate, color.r)).Check();
+      object->Set(context, cached_v8_name_g(isolate), v8::Number::New(isolate, color.g)).Check();
+      object->Set(context, cached_v8_name_b(isolate), v8::Number::New(isolate, color.b)).Check();
+      object->Set(context, cached_v8_name_a(isolate), v8::Number::New(isolate, color.a)).Check();
       return object;
     }
     case Variant::OBJECT: {
@@ -745,11 +815,25 @@ v8::Local<v8::Value> typed_return_to_v8_value(
       return v8::Number::New(isolate, typed.float_value);
     case JsBradgeTypedReturnKind::STRING:
       return make_v8_string(isolate, typed.string_value);
+    case JsBradgeTypedReturnKind::VECTOR2: {
+      v8::Local<v8::Object> object = v8::Object::New(isolate);
+      object->Set(context, cached_v8_name_x(isolate), v8::Number::New(isolate, typed.vector2.x)).Check();
+      object->Set(context, cached_v8_name_y(isolate), v8::Number::New(isolate, typed.vector2.y)).Check();
+      return object;
+    }
     case JsBradgeTypedReturnKind::VECTOR3: {
       v8::Local<v8::Object> object = v8::Object::New(isolate);
       object->Set(context, cached_v8_name_x(isolate), v8::Number::New(isolate, typed.vector3.x)).Check();
       object->Set(context, cached_v8_name_y(isolate), v8::Number::New(isolate, typed.vector3.y)).Check();
       object->Set(context, cached_v8_name_z(isolate), v8::Number::New(isolate, typed.vector3.z)).Check();
+      return object;
+    }
+    case JsBradgeTypedReturnKind::COLOR: {
+      v8::Local<v8::Object> object = v8::Object::New(isolate);
+      object->Set(context, cached_v8_name_r(isolate), v8::Number::New(isolate, typed.color.r)).Check();
+      object->Set(context, cached_v8_name_g(isolate), v8::Number::New(isolate, typed.color.g)).Check();
+      object->Set(context, cached_v8_name_b(isolate), v8::Number::New(isolate, typed.color.b)).Check();
+      object->Set(context, cached_v8_name_a(isolate), v8::Number::New(isolate, typed.color.a)).Check();
       return object;
     }
     case JsBradgeTypedReturnKind::OBJECT_HANDLE:

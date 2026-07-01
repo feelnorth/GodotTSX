@@ -23,6 +23,25 @@ const commercialNativeRuntimeFiles = [
   "native/jsbradge_runtime/core/jsbradge_runtime.cpp",
 ];
 
+const removedLegacyPapiPublicSurfaceFiles = [
+  "js-core/godot-api.ts",
+  "js-core/godot-papi-runtime.ts",
+  "js-core/generated/godot.generated.ts",
+  "js-core/generated/godot.generated.coverage.json",
+  "dist/js-core/godot-api.js",
+  "dist/js-core/godot-api.d.ts",
+  "dist/js-core/godot-papi-runtime.js",
+  "dist/js-core/godot-papi-runtime.d.ts",
+  "dist/js-core/generated/godot.generated.js",
+  "dist/js-core/generated/godot.generated.d.ts",
+];
+
+const commercialPublicSurfaceFiles = [
+  "native/jsbradge_runtime/core/jsbradge_runtime.h",
+  "native/jsbradge_runtime/core/jsbradge_runtime.cpp",
+  "js-core/diagnostics.ts",
+];
+
 const commercialFinalEvidenceFiles = [
   "tools/commercial-final-acceptance-report/generate-final-evidence-package-checklist.cjs",
   "tools/commercial-final-acceptance-report/preflight-final-evidence-package.cjs",
@@ -84,6 +103,18 @@ for (const file of commercialNativeRuntimeFiles) {
   assert.doesNotMatch(text, /native_papi_dispatcher/);
 }
 
+for (const file of removedLegacyPapiPublicSurfaceFiles) {
+  assert.equal(fs.existsSync(path.join(root, file)), false, `${file} must not remain in the commercial public source or dist surface.`);
+}
+
+for (const file of commercialPublicSurfaceFiles) {
+  const text = fs.readFileSync(path.join(root, file), "utf8");
+  assert.doesNotMatch(text, /papi\./i, `${file} must not expose legacy papi.* operations.`);
+  assert.doesNotMatch(text, /prepare_papi_dispatcher|ensure_web_papi_dispatcher|web_papi_dispatcher/i);
+  assert.doesNotMatch(text, /jsbradge-papi-dispatch-v1/i);
+  assert.doesNotMatch(text, /GodotPapi|PAPI/i, `${file} must not expose legacy PAPI naming.`);
+}
+
 for (const file of commercialFinalEvidenceFiles) {
   const text = fs.readFileSync(path.join(root, file), "utf8");
   assert.doesNotMatch(text, /web-wasm-papi-runtime-evidence/);
@@ -134,6 +165,27 @@ const scripts = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf
 assert.ok(scripts["test:commercial-no-papi-hotpath"]);
 assert.match(scripts["test:high-performance-runtime-commercial"], /test:commercial-no-papi-hotpath/);
 
+const exportPresets = fs.readFileSync(path.join(root, "godot-js-bridge-demo", "export_presets.cfg"), "utf8");
+const commercialExportPresetNames = [
+  "Web",
+  "Windows Embedded JS",
+  "Android Embedded JS",
+];
+const legacyPapiExportExcludePatterns = [
+  "scripts/bridge/web_papi_dispatcher.*",
+  "tests/headless_native_godot_papi_dispatcher_validation.*",
+];
+
+for (const presetName of commercialExportPresetNames) {
+  const preset = parseExportPreset(exportPresets, presetName);
+  for (const pattern of legacyPapiExportExcludePatterns) {
+    assert.ok(
+      preset.exclude_filter.includes(pattern),
+      `${presetName} export must exclude legacy PAPI resource pattern: ${pattern}`,
+    );
+  }
+}
+
 const commercialEntryScripts = [
   "pretest",
   "test",
@@ -160,3 +212,18 @@ assert.match(scripts["test:generator"] || "", /test:godot-typed-binding-generato
 assert.match(scripts["test:commercial"] || "", /generate:godot-typed-bindings/);
 
 console.log("Commercial no PAPI hotpath regression passed.");
+
+function parseExportPreset(source, presetName) {
+  const sections = source.split(/\n(?=\[preset\.\d+\]\n)/);
+  const section = sections.find(item => new RegExp(`name="${escapeRegExp(presetName)}"`).test(item));
+  assert.ok(section, `Missing export preset: ${presetName}`);
+  const excludeFilter = section.match(/^exclude_filter="([^"]*)"/m);
+  assert.ok(excludeFilter, `Missing exclude_filter for export preset: ${presetName}`);
+  return {
+    exclude_filter: excludeFilter[1].split(",").map(item => item.trim()).filter(Boolean),
+  };
+}
+
+function escapeRegExp(value) {
+  return String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}

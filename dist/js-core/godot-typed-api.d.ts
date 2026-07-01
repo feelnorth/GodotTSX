@@ -1,18 +1,19 @@
 export type TypedObjectHandle = number | string;
 export type GodotVariant = unknown;
-export type GodotTypedValue = null | undefined | boolean | number | string | Vector3 | TypedGodotObject | NativeTypedGodotObject | GodotVariant;
+export type GodotTypedValue = null | undefined | boolean | number | string | Vector2 | Vector3 | Color | TypedGodotObject | NativeTypedGodotObject | GodotVariant;
 export interface NativeTypedGodotObject {
+    [member: string]: any;
     objectHandle?: TypedObjectHandle;
     handle?: TypedObjectHandle;
     typedObjectHandle?: TypedObjectHandle;
     getInstanceId?(): number;
     hasSignal?(signal: string): boolean;
     getNode?(path: string): GodotVariant;
-    addChild?(node: GodotTypedValue): GodotVariant;
+    addChild?(node: GodotTypedValue, forceReadableName?: boolean, internal?: GodotTypedValue): GodotVariant;
     removeChild?(node: GodotTypedValue): GodotVariant;
     queueFree?(): GodotVariant;
     applyCentralImpulse?(impulse: GodotTypedValue): GodotVariant;
-    instantiate?(): GodotVariant;
+    instantiate?(editState?: GodotTypedValue): GodotVariant;
     getName?(): string;
     setName?(name: string): GodotVariant;
     getPosition?(): Vector3 | GodotVariant;
@@ -71,6 +72,36 @@ export declare class Vector3 {
         readonly x: number;
         readonly y: number;
         readonly z: number;
+    };
+}
+export declare class Vector2 {
+    readonly x: number;
+    readonly y: number;
+    readonly __godotType = "Vector2";
+    constructor(x: number, y: number);
+    toTypedBuffer(target: Float64Array, offset: number): void;
+    toArray(): [number, number];
+    toGodotVariant(): {
+        readonly __godotType: "Vector2";
+        readonly x: number;
+        readonly y: number;
+    };
+}
+export declare class Color {
+    readonly r: number;
+    readonly g: number;
+    readonly b: number;
+    readonly a: number;
+    readonly __godotType = "Color";
+    constructor(r: number, g: number, b: number, a?: number);
+    toTypedBuffer(target: Float64Array, offset: number): void;
+    toArray(): [number, number, number, number];
+    toGodotVariant(): {
+        readonly __godotType: "Color";
+        readonly r: number;
+        readonly g: number;
+        readonly b: number;
+        readonly a: number;
     };
 }
 export declare function isDirectNativeTypedGodotObject(value: unknown): value is NativeTypedGodotObject;

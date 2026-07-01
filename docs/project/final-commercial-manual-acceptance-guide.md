@@ -2,13 +2,13 @@
 
 验收日期：2026-06-22
 
-适用分支：`codex/high-performance-runtime`
+适用分支：`codex/full-commercial-framework`
 
 适用提交：以当前 `HEAD` 为准。验收前先执行第 1 节确认。
 
 验收范围：Godot 编辑器、微信小游戏、抖音小游戏、Windows、Android、Windows/Android V8 可选后端、QuickJS-ng 默认后端、小游戏宿主 JSVM、`native-typed-binding`、`web-wasm-typed-abi`。
 
-不纳入本轮验收：iOS、macOS、Apple JavaScriptCore 目标机运行、与 Puerts/GodotJS 的同机性能胜负 benchmark。
+不纳入本轮验收：iOS、macOS、Apple JavaScriptCore、Node.js 目标运行，以及 Puerts/Unity 跨引擎性能胜负。GodotJS 直连同机 benchmark 纳入本轮，但只覆盖五个核心桥接 case，不外推为全 API 或全项目性能胜负。
 
 ## 0. 验收记录格式
 
@@ -42,7 +42,7 @@ git log -1 --oneline --decorate
 
 通过标准：
 
-- 当前分支是 `codex/high-performance-runtime`。
+- 当前分支是 `codex/full-commercial-framework`。
 - 工作区无未提交修改。
 - 最新提交包含高性能 typed binding 商业闭合和最新审计报告。
 
@@ -134,7 +134,7 @@ npm.cmd run test:commercial
 - `validate:commercial-final-closure` 失败。
 - `native-v8-target-evidence` 出现在当前最终阻断项。
 - `minigame-typed-abi-performance-report` 出现在当前最终阻断项。
-- 输出提示当前样本可用于声明超过 Puerts/GodotJS。
+- 输出把 fixture 样本宣称为超过 Puerts/GodotJS。
 
 ## 4. 高性能热路径验收
 
@@ -170,7 +170,7 @@ Mini-game typed ABI regression passed.
 - 商业入口出现 `papi.object.call/get/set`。
 - 默认构建入口出现 `native_godot_papi_dispatcher.cpp`。
 - 原生 typed binding 参数路径回退到 `const Variant **args`。
-- 报告宣称已经超过 Puerts/GodotJS，但没有同机 benchmark。
+- 报告宣称已经超过 Puerts/GodotJS，但没有同机 benchmark；或把 GodotJS 五个直连 case 外推成全 API/全项目性能胜负。
 
 ## 5. 性能报告验收
 
@@ -205,7 +205,7 @@ Get-Content .generated-checks\minigame-typed-abi-performance\minigame-typed-abi-
 
 拒收条件：
 
-- 性能报告把 fixture 样本当成 Puerts/GodotJS 同机胜负。
+- 性能报告把 fixture 样本当成 Puerts/GodotJS 同机胜负，或把 GodotJS 直连五个核心 case 泛化成全 API/全项目性能胜负。
 - typed 耗时不小于 baseline。
 - 报告绑定旧提交。
 
@@ -646,6 +646,6 @@ typed binding / typed ABI 高性能门禁：通过
 no-PAPI 商业热路径：通过
 最终商业闭合门禁：通过
 
-本轮不验收：iOS/macOS/JSC 目标运行、Puerts/GodotJS 同机性能胜负。
+本轮不验收：iOS/macOS/JSC/Node.js 目标运行、Puerts/Unity 跨引擎性能胜负；GodotJS 只验收直连五个核心桥接 case。
 结论：除上述延期项外，当前 JsBradge 可进入最终商业验收通过状态。
 ```

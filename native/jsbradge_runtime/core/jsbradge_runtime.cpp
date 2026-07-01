@@ -650,14 +650,14 @@ void JsBradgeRuntime::_bind_methods() {
   ClassDB::bind_method(D_METHOD("get_recent_diagnostics"), &JsBradgeRuntime::get_recent_diagnostics);
   ClassDB::bind_method(D_METHOD("get_recent_console_entries"), &JsBradgeRuntime::get_recent_console_entries);
   ClassDB::bind_method(D_METHOD("dispatch_api_call", "op", "params"), &JsBradgeRuntime::dispatch_api_call);
-  ClassDB::bind_method(D_METHOD("prepare_papi_dispatcher", "options"), &JsBradgeRuntime::prepare_papi_dispatcher);
+  ClassDB::bind_method(D_METHOD("prepare_typed_abi_dispatcher", "options"), &JsBradgeRuntime::prepare_typed_abi_dispatcher);
   ClassDB::bind_method(D_METHOD("register_external_object", "handle", "object", "type_hint"), &JsBradgeRuntime::register_external_object, DEFVAL(String()));
   ClassDB::bind_method(D_METHOD("_on_api_signal_0", "callback_id", "signal_name"), &JsBradgeRuntime::_on_api_signal_0);
   ClassDB::bind_method(D_METHOD("_on_api_signal_1", "arg0", "callback_id", "signal_name"), &JsBradgeRuntime::_on_api_signal_1);
   ClassDB::bind_method(D_METHOD("_on_api_signal_2", "arg0", "arg1", "callback_id", "signal_name"), &JsBradgeRuntime::_on_api_signal_2);
   ClassDB::bind_method(D_METHOD("_on_api_signal_3", "arg0", "arg1", "arg2", "callback_id", "signal_name"), &JsBradgeRuntime::_on_api_signal_3);
   ClassDB::bind_method(D_METHOD("_on_api_signal_4", "arg0", "arg1", "arg2", "arg3", "callback_id", "signal_name"), &JsBradgeRuntime::_on_api_signal_4);
-  ClassDB::bind_method(D_METHOD("_on_web_dispatch_json", "args"), &JsBradgeRuntime::_on_web_dispatch_json);
+  ClassDB::bind_method(D_METHOD("_on_web_typed_abi_dispatch_json", "args"), &JsBradgeRuntime::_on_web_typed_abi_dispatch_json);
   ClassDB::bind_method(
       D_METHOD("record_commercial_script_diagnostic", "diagnostic"),
       &JsBradgeRuntime::record_commercial_script_diagnostic);
@@ -672,7 +672,7 @@ void JsBradgeRuntime::initialize_runtime(const Dictionary &options) {
   requested_runtime_engine = normalize_requested_runtime_engine(options);
   native_runtime_platform = normalize_native_runtime_platform(options);
   dispatcher_backend = String(options.get("dispatcherBackend", default_dispatcher_backend()));
-  if (dispatcher_backend != "native-typed-binding" && dispatcher_backend != "native-cpp" && dispatcher_backend != "gd-reference" && dispatcher_backend != "web-wasm-cpp" && dispatcher_backend != "web-wasm-typed-abi") {
+  if (dispatcher_backend != "native-typed-binding" && dispatcher_backend != "native-cpp" && dispatcher_backend != "gd-reference" && dispatcher_backend != "web-wasm-typed-abi") {
     dispatcher_backend = default_dispatcher_backend();
   }
   register_builtin_typed_objects();
@@ -682,7 +682,7 @@ void JsBradgeRuntime::initialize_runtime(const Dictionary &options) {
     bundle_name = String(options.get("bundleName", "minigame-host"));
     backend_selection_error = "";
     initialized = true;
-    ensure_web_papi_dispatcher();
+    ensure_web_typed_abi_dispatcher();
     jsbradge_native_trace("initialize_runtime:host-js-dispatcher");
     return;
   }
@@ -717,12 +717,12 @@ bool JsBradgeRuntime::is_bundle_manifest_loaded(const String &manifest_path) con
   return String(loaded_bundle_manifest.get("manifestPath", "")) == manifest_path;
 }
 
-void JsBradgeRuntime::prepare_papi_dispatcher(const Dictionary &options) {
-  jsbradge_native_trace("prepare_papi_dispatcher:begin");
+void JsBradgeRuntime::prepare_typed_abi_dispatcher(const Dictionary &options) {
+  jsbradge_native_trace("prepare_typed_abi_dispatcher:begin");
   runtime_selection_options = options.duplicate(true);
   native_runtime_platform = normalize_native_runtime_platform(options);
   dispatcher_backend = String(options.get("dispatcherBackend", "web-wasm-typed-abi"));
-  if (dispatcher_backend != "native-cpp" && dispatcher_backend != "web-wasm-cpp" && dispatcher_backend != "web-wasm-typed-abi") {
+  if (dispatcher_backend != "native-cpp" && dispatcher_backend != "web-wasm-typed-abi") {
     dispatcher_backend = "web-wasm-typed-abi";
   }
   requested_runtime_engine = String(options.get("requestedEngine", "minigame-host-jsvm"));
@@ -732,16 +732,16 @@ void JsBradgeRuntime::prepare_papi_dispatcher(const Dictionary &options) {
   set_process_input(true);
   initialized = true;
   bundle_loaded = false;
-  ensure_web_papi_dispatcher();
-  jsbradge_native_trace("prepare_papi_dispatcher:end");
+  ensure_web_typed_abi_dispatcher();
+  jsbradge_native_trace("prepare_typed_abi_dispatcher:end");
 }
 
 void JsBradgeRuntime::_ready() {
   register_builtin_typed_objects();
-  ensure_web_papi_dispatcher();
+  ensure_web_typed_abi_dispatcher();
 }
 
-String JsBradgeRuntime::_on_web_dispatch_json(const Array &args) {
+String JsBradgeRuntime::_on_web_typed_abi_dispatch_json(const Array &args) {
   if (args.is_empty()) {
     Dictionary error = make_typed_api_error("json", "missing_web_dispatch_json", "Web dispatch JSON payload is missing.");
     return JSON::stringify(error);
@@ -771,15 +771,15 @@ String JsBradgeRuntime::_on_web_dispatch_json(const Array &args) {
   return JSON::stringify(result);
 }
 
-void JsBradgeRuntime::ensure_web_papi_dispatcher() {
-  if (web_papi_dispatcher_registered) {
+void JsBradgeRuntime::ensure_web_typed_abi_dispatcher() {
+  if (web_typed_abi_dispatcher_registered) {
     return;
   }
   JavaScriptBridge *bridge = JavaScriptBridge::get_singleton();
   if (bridge == nullptr) {
     return;
   }
-  web_dispatch_callback = bridge->create_callback(Callable(this, "_on_web_dispatch_json"));
+  web_dispatch_callback = bridge->create_callback(Callable(this, "_on_web_typed_abi_dispatch_json"));
   const String roots[] = { "window", "globalThis", "GameGlobal" };
   bool registered = false;
   for (const String &root_name : roots) {
@@ -788,15 +788,15 @@ void JsBradgeRuntime::ensure_web_papi_dispatcher() {
       continue;
     }
     root->set("__jsbradgeDispatchJson", web_dispatch_callback);
-    root->set("__jsbradgeGodotPapiDispatchReady", true);
-    root->set("__jsbradgeGodotPapiDispatcherBackend", dispatcher_backend);
+    root->set("__jsbradgeGodotTypedAbiReady", true);
+    root->set("__jsbradgeGodotTypedAbiDispatcherBackend", dispatcher_backend);
     registered = true;
   }
-  web_papi_dispatcher_registered = registered;
+  web_typed_abi_dispatcher_registered = registered;
 }
 
 void JsBradgeRuntime::emit_web_ts_lifecycle_event(const String &event_type, const Dictionary &payload) {
-  ensure_web_papi_dispatcher();
+  ensure_web_typed_abi_dispatcher();
   Ref<JavaScriptObject> receiver_root = find_web_js_root_with_property("__jsbradgeReceiveGodotEvent");
   if (!receiver_root.is_valid()) {
     return;
@@ -940,7 +940,7 @@ Dictionary JsBradgeRuntime::load_bundle_manifest(const Dictionary &manifest) {
   requested_runtime_engine = normalize_requested_runtime_engine(manifest);
   native_runtime_platform = normalize_native_runtime_platform(manifest);
   dispatcher_backend = String(manifest.get("dispatcherBackend", default_dispatcher_backend()));
-  if (dispatcher_backend != "native-typed-binding" && dispatcher_backend != "native-cpp" && dispatcher_backend != "gd-reference" && dispatcher_backend != "web-wasm-cpp" && dispatcher_backend != "web-wasm-typed-abi") {
+  if (dispatcher_backend != "native-typed-binding" && dispatcher_backend != "native-cpp" && dispatcher_backend != "gd-reference" && dispatcher_backend != "web-wasm-typed-abi") {
     dispatcher_backend = default_dispatcher_backend();
   }
   register_builtin_typed_objects();
@@ -954,7 +954,7 @@ Dictionary JsBradgeRuntime::load_bundle_manifest(const Dictionary &manifest) {
     if (manifest.has("name")) {
       bundle_name = String(manifest["name"]);
     }
-    ensure_web_papi_dispatcher();
+    ensure_web_typed_abi_dispatcher();
     Dictionary result;
     result["ok"] = true;
     result["manifestPath"] = String(manifest.get("manifestPath", ""));
@@ -2174,11 +2174,11 @@ String JsBradgeRuntime::default_dispatcher_backend() const {
 }
 
 bool JsBradgeRuntime::is_host_js_dispatcher() const {
-  return dispatcher_backend == "web-wasm-cpp" || dispatcher_backend == "web-wasm-typed-abi";
+  return dispatcher_backend == "web-wasm-typed-abi";
 }
 
 Dictionary JsBradgeRuntime::select_runtime_backend() const {
-  if (dispatcher_backend == "web-wasm-cpp" || dispatcher_backend == "web-wasm-typed-abi") {
+  if (dispatcher_backend == "web-wasm-typed-abi") {
     Dictionary backend;
     backend["id"] = "web-minigame-host-jsvm";
     backend["kind"] = "minigame-host";
@@ -2195,7 +2195,7 @@ Dictionary JsBradgeRuntime::select_runtime_backend() const {
     backend["selectionPolicy"] = "host-jsvm-no-embedded-engine";
     backend["commercialSelectable"] = true;
     backend["artifactKind"] = "web-gdextension-side-module";
-    backend["buildGate"] = dispatcher_backend == "web-wasm-typed-abi" ? "test:minigame-typed-abi" : "test:web-wasm-cpp-dispatcher";
+    backend["buildGate"] = "test:minigame-typed-abi";
     backend["targetEvidenceRequired"] = false;
     backend["targetEvidenceClosed"] = true;
     backend["targetEvidenceGate"] = "";
@@ -2203,7 +2203,7 @@ Dictionary JsBradgeRuntime::select_runtime_backend() const {
     backend["fallbackAllowed"] = false;
     backend["fallbackApplied"] = false;
     backend["embeddedJsEngineIncluded"] = false;
-    backend["runtimeContract"] = dispatcher_backend == "web-wasm-typed-abi" ? "jsbradge-typed-abi-v1" : "jsbradge-papi-dispatch-v1";
+    backend["runtimeContract"] = "jsbradge-typed-abi-v1";
     backend["dispatcherBackend"] = dispatcher_backend;
     return backend;
   }
@@ -2333,7 +2333,7 @@ Dictionary JsBradgeRuntime::dispatch_api_call(const String &op, const Dictionary
   error["op"] = op;
   error["error"] = "typed_binding_required";
   error["errorCode"] = "typed_binding_required";
-  error["message"] = "Commercial runtime no longer exposes the legacy JSON/PAPI dispatcher; use native typed bindings or web-wasm typed ABI.";
+  error["message"] = "Commercial runtime no longer exposes the legacy JSON dispatcher; use native typed bindings or web-wasm typed ABI.";
   error["dispatcherBackend"] = dispatcher_backend;
   error["params"] = params.duplicate(true);
 

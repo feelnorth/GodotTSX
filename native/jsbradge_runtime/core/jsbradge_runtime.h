@@ -69,7 +69,7 @@ public:
   void register_script_instance();
   void unregister_script_instance();
   void dispose_runtime();
-  void prepare_papi_dispatcher(const Dictionary &options);
+  void prepare_typed_abi_dispatcher(const Dictionary &options);
   Dictionary register_external_object(const String &handle, Object *object, const String &type_hint = String());
   void record_api_signal(const String &callback_id, const String &signal_name, const Array &args);
   void _on_api_signal_0(const String &callback_id, const String &signal_name);
@@ -79,7 +79,7 @@ public:
   void _on_api_signal_4(const Variant &arg0, const Variant &arg1, const Variant &arg2, const Variant &arg3, const String &callback_id, const String &signal_name);
   void _ready() override;
   void _input(const Ref<InputEvent> &event) override;
-  String _on_web_dispatch_json(const Array &args);
+  String _on_web_typed_abi_dispatch_json(const Array &args);
   Dictionary dispatch_api_call(const String &op, const Dictionary &params) override;
 
 protected:
@@ -116,7 +116,7 @@ private:
   Dictionary input_touches;
   int64_t input_touch_start_edges = 0;
   Ref<JavaScriptObject> web_dispatch_callback;
-  bool web_papi_dispatcher_registered = false;
+  bool web_typed_abi_dispatcher_registered = false;
   NativeJsRuntimeBackend *active_runtime_backend = &quickjs;
   NativeJsRuntimeBackend *typed_bindings_backend = nullptr;
   bool typed_bindings_installed = false;
@@ -165,7 +165,7 @@ private:
   Dictionary select_runtime_backend() const;
   void install_typed_bindings_if_initialized();
   void dispose_typed_bindings_if_installed();
-  void ensure_web_papi_dispatcher();
+  void ensure_web_typed_abi_dispatcher();
   void emit_web_ts_lifecycle_event(const String &event_type, const Dictionary &payload);
   Node *resolve_bridge_runtime() const;
   Dictionary make_debug_probe_state(const String &event_type, const Dictionary &payload) const;

@@ -327,6 +327,8 @@
     "test:godot-ts-direct-object-model": "npm run generate:godot-typed-bindings && npm run build && node tests/godot-ts-direct-object-model-regression.cjs",
     "validate:godot-ts-generated-api-coverage": "node tools/godot-ts-commercial-core/validate-api-coverage.cjs",
     "test:godot-ts-generated-api-conformance": "npm run generate:godot-typed-bindings && npm run validate:godot-ts-generated-api-coverage && npm run build && node tests/godot-ts-generated-api-conformance-regression.cjs",
+    "test:worker-async-module-commercial": "node tests/worker-async-module-commercial-regression.cjs",
+    "test:full-commercial-framework": "npm run test:godot-ts-generated-api-conformance && npm run test:godot-typed-binding-generator && npm run test:native-typed-object-model && npm run test:native-typed-binding-runtime && npm run test:minigame-typed-abi && npm run test:worker-async-module-commercial && npm run test:godot-ts-commercial-core-final",
     "test:godot-ts-native-js-class-binding": "node tests/godot-ts-native-js-class-binding-regression.cjs",
     "test:godot-ts-minigame-typed-object-model": "npm run generate:godot-typed-bindings && node tests/godot-ts-minigame-typed-object-model-regression.cjs && npm run test:wechat-minigame-package && npm run test:douyin-minigame-package",
     "test:godot-ts-basketball-generic-api": "npm run build && node tests/godot-ts-basketball-generic-api-regression.cjs",

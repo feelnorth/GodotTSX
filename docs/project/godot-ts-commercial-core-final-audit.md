@@ -1,11 +1,12 @@
 ﻿# Godot TS Commercial Core 最终审计报告
 
-本报告只记录证据状态，不使用旧完成标志。当前验收闭环不包含 iOS/macOS。
+本报告记录当前证据状态，不包含 macOS、iOS、JavaScriptCore、Node.js 运行目标。篮球样例只作为回归样例，不再作为完整商业级结论。
 
 ## TS new Godot class
 
 - 证据命令：`npm run test:godot-ts-native-object-constructor`
-- 结论：业务 TS 可以使用 `new Node3D()`、`new RigidBody3D()` 等 generated API 形态。
+- 结论：业务 TS 可以使用 generated API 形态创建、包装和持有 Godot 对象，例如 `new Node3D()`、`new RigidBody3D()`、`new Button()`。
+- 边界：抽象/不可构造类不会在 native 侧注册 constructor；对象模型会 fail-closed。
 
 ## Native Object Store
 
@@ -15,15 +16,25 @@
 ## Generated Godot API
 
 - 证据命令：`npm run test:godot-ts-generated-api-conformance`
-- generatedClasses: 7
-- generatedMethods: 10
-- generatedProperties: 6
-- generatedSignals: 3
+- generatedClasses: 31
+- generatedMethods: 45
+- generatedProperties: 30
+- generatedSignals: 9
+- typedFastPathMembers: 67
+- variantSlowPathMembers: 17
+- unsupportedMembers: 0
+- 覆盖范围：核心对象、3D、2D/UI、资源、系统单例、`Vector2`、`Vector3`、`Color`。
+- 结论：本轮已从旧 7 类 demo 覆盖扩展为商业常用 API 集合，并通过 exposure 配置驱动 TS facade、d.ts、native C++ binding、小游戏 typed ABI manifest 同源生成。
 
 ## Mini-game typed object model
 
 - 证据命令：`npm run test:godot-ts-minigame-typed-object-model`
 - 结论：微信和抖音共用同一 typed object model，不在平台侧编写游戏业务逻辑。
+
+## Worker 与 async module
+
+- 证据命令：`npm run test:worker-async-module-commercial`
+- 结论：Worker 协议、Godot handle 禁止跨线程、微信/抖音 unsupported 诊断、async module manifest、版本化缓存、失败诊断已形成商业基线。
 
 ## Basketball sample through generic API
 
@@ -39,20 +50,35 @@
 
 - 证据命令：`npm run test:godotjs-direct-benchmark`
 - 性能声明必须来自真实同机样本。
+- 当前可声明：typed binding + native object handle + typed ABI 已有同机 benchmark 门禁和 GodotJS direct runner。
+- 当前不可声明：没有新一轮真实 GodotJS 全 API/全场景样本时，不声明整体性能超过 GodotJS。
 - requiresRealSamples: true
 - finalGodotJsDirectComparisonClosed: true
 - finalGodotJsPerformanceClaimAllowed: true
-- reason:
-- coreScenarios: object_create_free, method_call, property_get_set, vector3_write, signal_callback
-- 没有真实 JsBradge/GodotJS 同机样本时，不作外部性能结论。
+- sameDevice: true
+- sameGodotMajorMinor: true
+- comparableScenarios: 5/5
+- jsbradgeNotSlowerScenarios: 5/5
+
+### GodotJS direct benchmark 当前样本
+
+- object_create_free: JsBradge avg=5911.111 ns, GodotJS avg=9092.611 ns, ratio=0.650101, notSlower=true
+- method_call: JsBradge avg=77.778 ns, GodotJS avg=247.298 ns, ratio=0.314511, notSlower=true
+- property_get_set: JsBradge avg=2397.778 ns, GodotJS avg=3642.24 ns, ratio=0.658325, notSlower=true
+- vector3_write: JsBradge avg=573.333 ns, GodotJS avg=1768.801 ns, ratio=0.324137, notSlower=true
+- signal_callback: JsBradge avg=111.111 ns, GodotJS avg=669.356 ns, ratio=0.165997, notSlower=true
+
+- 边界：该结论只覆盖 `object_create_free`、`method_call`、`property_get_set`、`vector3_write`、`signal_callback` 五个同机直连桥接 case；不等于 GodotJS 全 API、全场景、全项目性能胜负，也不等于 Puerts/Unity 跨引擎性能胜负。
 
 ## 当前状态门禁
 
 - statusClosed: true
 - statusChecks: no-old-final-claim=true, no-outdated-basketball-runtime-doc-claim=true, no-native-gameplay-service=true, no-platform-gameplay-hardcode=true
+- generated-api-coverage: true
+- worker-async-module-baseline: true
 
 ## 人工验收边界
 
 - 自动门禁通过后，仍需按 `docs/project/godot-ts-commercial-core-manual-acceptance.md` 人工验收编辑器、Windows、Android、微信、抖音。
-- iOS/macOS 因设备条件不纳入当前最终验收闭环。
+- iOS/macOS/JSC/Node.js 因当前目标范围排除，不纳入本轮最终验收闭环。
 

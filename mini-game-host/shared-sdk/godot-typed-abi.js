@@ -90,6 +90,26 @@ function encodeTypedMethodCall(pool, classId, methodId, objectHandle, args, opti
       pool.numbers[vectorIndex + 2] = arg.z;
       return;
     }
+    if (arg && typeof arg === "object" && typeof arg.x === "number" && typeof arg.y === "number") {
+      pool.header[headerIndex] = 19;
+      pool.numbers[vectorIndex] = arg.x;
+      pool.numbers[vectorIndex + 1] = arg.y;
+      return;
+    }
+    if (
+      arg &&
+      typeof arg === "object" &&
+      typeof arg.r === "number" &&
+      typeof arg.g === "number" &&
+      typeof arg.b === "number"
+    ) {
+      pool.header[headerIndex] = 21;
+      pool.numbers[vectorIndex] = arg.r;
+      pool.numbers[vectorIndex + 1] = arg.g;
+      pool.numbers[vectorIndex + 2] = arg.b;
+      pool.numbers[vectorIndex + 3] = typeof arg.a === "number" ? arg.a : 1;
+      return;
+    }
     if (arg && typeof arg === "object" && Number.isFinite(arg.objectHandle ?? arg.handle)) {
       pool.header[headerIndex] = 30;
       pool.numbers[numberIndex] = Number(arg.objectHandle ?? arg.handle);

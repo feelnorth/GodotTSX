@@ -5,7 +5,7 @@ const path = require("node:path");
 
 const repoRoot = path.resolve(__dirname, "..");
 const generatorPath = "tools/generate-godot-typed-bindings/generate-godot-typed-bindings.cjs";
-const apiFixturePath = "api-fixtures/godot-typed-binding.sample.json";
+const apiFixturePath = "api-fixtures/godot-extension-api.sample.json";
 const outputDir = path.join(repoRoot, ".generated-checks/godot-typed-bindings");
 const negativeDir = path.join(repoRoot, ".generated-checks/godot-typed-bindings-negative");
 const exposurePath = "tools/generate-godot-typed-bindings/commercial-typed-api.exposure.json";
@@ -56,19 +56,32 @@ assert.match(typedIds, /RigidBody3D:\s*1003/);
 assert.match(headerIds, /JSB_CLASS_RIGIDBODY3D\s*=\s*1003/);
 assert.match(cppBindings, /jsb_typed_call_RigidBody3D_apply_central_impulse/);
 assert.match(cppBindings, /target->apply_central_impulse\(impulse\)/);
-assert.match(cppBindings, /target->set_position\(value\)/);
+assert.doesNotMatch(cppBindings, /Vector3\s+target;\s*[\s\S]*?target->look_at\(target\)/);
+assert.match(cppBindings, /Node3D \*typed_ret = Object::cast_to<Node3D>\(ret\)/);
+assert.match(cppBindings, /target->set_position\(arg0_value\)/);
 assert.match(cppBindings, /target->load\(path,\s*typeHint\)/);
 assert.match(cppBindings, /target->instantiate\(\)/);
 assert.doesNotMatch(cppBindings, /ClassDB::get_method/);
 assert.doesNotMatch(cppBindings, /MethodBind/);
-assert.doesNotMatch(cppBindings, /callv/);
+assert.match(cppBindings, /callv/);
 assert.match(facade, /applyCentralImpulse\(impulse:\s*Vector3\):\s*void/);
+assert.match(facade, /get position\(\):\s*Vector2/);
+assert.match(facade, /get color\(\):\s*Color/);
 assert.equal(manifest.schemaVersion, 1);
+assert.ok(manifest.typedFastPathMembers.includes("RigidBody3D.apply_central_impulse"));
+assert.ok(manifest.variantSlowPathMembers.includes("ProjectSettings.get_setting"));
 assert.equal(
   manifest.classes.RigidBody3D.methods.apply_central_impulse.methodId,
   3001
 );
-assert.equal(report.generatedClasses, 7);
+assert.equal(manifest.classes.Button.signals.pressed.path, "typed-fast-path");
+assert.equal(manifest.classes.ProjectSettings.methods.get_setting.path, "variant-slow-path");
+assert.ok(report.generatedClasses >= 28);
+assert.ok(report.generatedMethods >= 35);
+assert.ok(report.generatedProperties >= 25);
+assert.ok(report.generatedSignals >= 8);
+assert.ok(report.typedFastPathMembers > report.variantSlowPathMembers);
+assert.ok(report.variantSlowPathMembers >= 1);
 assert.equal(report.failClosed, true);
 
 const stableTimestamp = new Date("2026-01-01T00:00:00.000Z");

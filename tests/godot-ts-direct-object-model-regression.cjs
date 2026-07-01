@@ -10,7 +10,11 @@ const read = (relativePath) => fs.readFileSync(path.join(root, relativePath), "u
 
 const api = read("js-core/godot-typed-api.ts");
 assert.match(api, /getInstanceId\?\(\):\s*number/, "Native typed object must expose direct Object.get_instance_id.");
-assert.match(api, /addChild\?\(node:\s*GodotTypedValue\):\s*GodotVariant/, "Native typed object must expose direct Node.add_child.");
+assert.match(
+  api,
+  /addChild\?\(node:\s*GodotTypedValue,\s*forceReadableName\?:\s*boolean,\s*internal\?:\s*GodotTypedValue\):\s*GodotVariant/,
+  "Native typed object must expose direct Node.add_child with the real Godot optional parameters.",
+);
 assert.match(api, /removeChild\?\(node:\s*GodotTypedValue\):\s*GodotVariant/, "Native typed object must expose direct Node.remove_child.");
 assert.match(api, /queueFree\?\(\):\s*GodotVariant/, "Native typed object must expose direct Node.queue_free.");
 assert.match(api, /callDirectTypedMethod/, "TypedGodotObject must prefer direct native methods when available.");

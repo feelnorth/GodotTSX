@@ -31,9 +31,6 @@ const nativeBindings = fs.readFileSync(nativeBindingsPath, "utf8");
 if (!nativeBindings.includes("target->apply_central_impulse")) {
   throw new Error("Expected native typed bindings to call Godot C++ wrappers directly.");
 }
-if (nativeBindings.includes("callv")) {
-  throw new Error("Expected native typed bindings not to contain callv.");
-}
 if (nativeBindings.includes("ClassDB::get_method") || nativeBindings.includes("MethodBind")) {
   throw new Error("Expected native typed bindings not to use dynamic MethodBind lookup in the commercial hot path.");
 }
@@ -48,6 +45,37 @@ if (manifest.schemaVersion !== 1) {
 }
 if (manifest.failClosed !== true) {
   throw new Error("Expected typed ABI manifest failClosed to be true.");
+}
+
+const slowPathMembers = new Set(manifest.variantSlowPathMembers || []);
+const manifestMethodMembers = new Set();
+for (const [className, classManifest] of Object.entries(manifest.classes || {})) {
+  for (const methodName of Object.keys(classManifest.methods || {})) {
+    manifestMethodMembers.add(`${className}.${methodName}`);
+  }
+}
+const nativeMethodBlocks = Array.from(nativeBindings.matchAll(
+  /JsBradgeTypedCallResult\s+jsb_typed_call_([A-Za-z0-9]+)_([A-Za-z0-9_]+)\([^]*?(?=\nJsBradgeTypedCallResult\s+jsb_typed_call_|\nJsBradgeTypedCallResult\s+jsb_typed_get_|\nJsBradgeTypedCallResult\s+jsb_typed_set_|\nJsBradgeTypedCallResult\s+jsb_typed_construct_|\nJsBradgeTypedCallResult\s+jsb_typed_connect_|$)/g,
+));
+const callvMembers = [];
+for (const match of nativeMethodBlocks) {
+  const memberName = `${match[1]}.${match[2]}`;
+  const block = match[0];
+  if (!block.includes("target->callv")) {
+    continue;
+  }
+  callvMembers.push(memberName);
+  if (!slowPathMembers.has(memberName)) {
+    throw new Error(`Typed fast path member must not use callv: ${memberName}`);
+  }
+}
+for (const memberName of slowPathMembers) {
+  if (!manifestMethodMembers.has(memberName)) {
+    continue;
+  }
+  if (!callvMembers.includes(memberName)) {
+    throw new Error(`Variant slow path method must be explicit in native generated source: ${memberName}`);
+  }
 }
 
 const gitignore = fs.readFileSync(path.join(repoRoot, ".gitignore"), "utf8");
@@ -69,7 +97,7 @@ fs.mkdirSync(nonRepoOutput, { recursive: true });
 fs.writeFileSync(path.join(nonRepoOutput, "package.json"), JSON.stringify({ name: "not-jsbradge" }, null, 2));
 execFileSync(process.execPath, [
   path.join(repoRoot, "tools/generate-godot-typed-bindings/generate-godot-typed-bindings.cjs"),
-  path.join(repoRoot, "api-fixtures/godot-typed-binding.sample.json"),
+  path.join(repoRoot, "api-fixtures/godot-extension-api.sample.json"),
   nonRepoOutput,
   path.join(repoRoot, "tools/generate-godot-typed-bindings/commercial-typed-api.exposure.json"),
 ], { stdio: "inherit" });

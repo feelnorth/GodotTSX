@@ -1,6 +1,94 @@
 {
   "schemaVersion": 1,
   "failClosed": true,
+  "typedFastPathMembers": [
+    "AnimationPlayer.animation_finished",
+    "AnimationPlayer.current_animation",
+    "AnimationPlayer.is_playing",
+    "AnimationPlayer.play",
+    "AnimationPlayer.stop",
+    "Area3D.body_entered",
+    "Area3D.monitoring",
+    "AudioStreamPlayer.finished",
+    "AudioStreamPlayer.play",
+    "AudioStreamPlayer.stop",
+    "AudioStreamPlayer.volume_db",
+    "Button.disabled",
+    "Button.pressed",
+    "Button.text",
+    "Camera3D.current",
+    "CanvasItem.hide",
+    "CanvasItem.modulate",
+    "CanvasItem.show",
+    "CanvasItem.visible",
+    "CharacterBody3D.move_and_slide",
+    "CharacterBody3D.velocity",
+    "ColorRect.color",
+    "Control.grab_focus",
+    "Control.gui_input",
+    "Control.position",
+    "Control.size",
+    "Engine.get_frames_per_second",
+    "Label.text",
+    "Node.add_child",
+    "Node.get_node",
+    "Node.name",
+    "Node.queue_free",
+    "Node.ready",
+    "Node.remove_child",
+    "Node.tree_exited",
+    "Node2D.look_at",
+    "Node2D.position",
+    "Node2D.rotation",
+    "Node2D.scale",
+    "Node3D.look_at",
+    "Node3D.position",
+    "Object.get_class",
+    "Object.get_instance_id",
+    "Object.has_signal",
+    "Object.to_string",
+    "PackedScene.instantiate",
+    "RayCast3D.enabled",
+    "RayCast3D.get_collider",
+    "RayCast3D.is_colliding",
+    "RayCast3D.target_position",
+    "Resource.resource_path",
+    "ResourceLoader.exists",
+    "ResourceLoader.load",
+    "RigidBody3D.apply_central_impulse",
+    "RigidBody3D.body_entered",
+    "RigidBody3D.freeze",
+    "RigidBody3D.linear_velocity",
+    "RigidBody3D.mass",
+    "StandardMaterial3D.albedo_color",
+    "Texture2D.get_height",
+    "Texture2D.get_width",
+    "Time.get_ticks_msec",
+    "Timer.one_shot",
+    "Timer.start",
+    "Timer.stop",
+    "Timer.timeout",
+    "Timer.wait_time"
+  ],
+  "variantSlowPathMembers": [
+    "AudioStreamPlayer.stream",
+    "Input.get_key_down",
+    "Input.get_key_up",
+    "Input.get_mouse_button",
+    "Input.get_mouse_button_down",
+    "Input.get_mouse_button_up",
+    "Input.get_mouse_position",
+    "Input.get_touch_count",
+    "Input.get_touch_position",
+    "Input.get_touch_positions",
+    "Input.get_vector",
+    "Input.is_action_pressed",
+    "Input.is_key_pressed",
+    "Input.is_physical_key_pressed",
+    "MeshInstance3D.mesh",
+    "ProjectSettings.get_setting",
+    "Sprite2D.texture"
+  ],
   "classes": {
     "Object": {
       "classId": 1000,
@@ -10,12 +98,14 @@
       "methods": {
         "get_instance_id": {
           "methodId": 3000,
+          "path": "typed-fast-path",
           "returnType": "number",
           "returnTag": "int",
           "arguments": []
         },
         "has_signal": {
           "methodId": 3009,
+          "path": "typed-fast-path",
           "returnType": "boolean",
           "returnTag": "bool",
           "arguments": [
@@ -25,6 +115,20 @@
               "tag": "string"
             }
           ]
+        },
+        "get_class": {
+          "methodId": 3010,
+          "path": "typed-fast-path",
+          "returnType": "string",
+          "returnTag": "string",
+          "arguments": []
+        },
+        "to_string": {
+          "methodId": 3011,
+          "path": "typed-fast-path",
+          "returnType": "string",
+          "returnTag": "string",
+          "arguments": []
         }
       },
       "properties": {},
@@ -38,6 +142,7 @@
       "methods": {
         "get_node": {
           "methodId": 3002,
+          "path": "typed-fast-path",
           "returnType": "Node",
           "returnTag": "class:Node",
           "arguments": [
@@ -50,6 +155,7 @@
         },
         "add_child": {
           "methodId": 3003,
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
@@ -62,6 +168,7 @@
         },
         "remove_child": {
           "methodId": 3004,
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
@@ -74,6 +181,7 @@
         },
         "queue_free": {
           "methodId": 3005,
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": []
@@ -82,6 +190,7 @@
       "properties": {
         "name": {
           "propertyId": 4005,
+          "path": "typed-fast-path",
           "type": "string",
           "tag": "string"
         }
@@ -89,10 +198,12 @@
       "signals": {
         "ready": {
           "signalId": 5000,
+          "path": "typed-fast-path",
           "arguments": []
         },
         "tree_exited": {
           "signalId": 5001,
+          "path": "typed-fast-path",
           "arguments": []
         }
       }
@@ -102,14 +213,70 @@
       "inherits": "Node",
       "constructible": true,
       "ownership": "js-owned-until-scene-tree",
-      "methods": {},
+      "methods": {
+        "look_at": {
+          "methodId": 3012,
+          "path": "typed-fast-path",
+          "returnType": "void",
+          "returnTag": "void",
+          "arguments": [
+            {
+              "name": "target",
+              "type": "Vector3",
+              "tag": "vector3"
+            }
+          ]
+        }
+      },
       "properties": {
         "position": {
           "propertyId": 4001,
+          "path": "typed-fast-path",
           "type": "Vector3",
           "tag": "vector3"
         }
       },
+      "signals": {}
+    },
+    "Camera3D": {
+      "classId": 1007,
+      "inherits": "Node3D",
+      "constructible": true,
+      "ownership": "js-owned-until-scene-tree",
+      "methods": {},
+      "properties": {
+        "current": {
+          "propertyId": 4007,
+          "path": "typed-fast-path",
+          "type": "boolean",
+          "tag": "bool"
+        }
+      },
+      "signals": {}
+    },
+    "MeshInstance3D": {
+      "classId": 1008,
+      "inherits": "Node3D",
+      "constructible": true,
+      "ownership": "js-owned-until-scene-tree",
+      "methods": {},
+      "properties": {
+        "mesh": {
+          "propertyId": 4008,
+          "path": "variant-slow-path",
+          "type": "Resource",
+          "tag": "class:Resource"
+        }
+      },
+      "signals": {}
+    },
+    "PhysicsBody3D": {
+      "classId": 1009,
+      "inherits": "Node3D",
+      "constructible": false,
+      "ownership": "js-owned-until-scene-tree",
+      "methods": {},
+      "properties": {},
       "signals": {}
     },
     "RigidBody3D": {
@@ -120,6 +287,7 @@
       "methods": {
         "apply_central_impulse": {
           "methodId": 3001,
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
@@ -134,16 +302,19 @@
       "properties": {
         "mass": {
           "propertyId": 4002,
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "freeze": {
           "propertyId": 4003,
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
         "linear_velocity": {
           "propertyId": 4004,
+          "path": "typed-fast-path",
           "type": "Vector3",
           "tag": "vector3"
         }
@@ -151,6 +322,7 @@
       "signals": {
         "body_entered": {
           "signalId": 5002,
+          "path": "typed-fast-path",
           "arguments": [
             {
               "name": "body",
@@ -161,6 +333,292 @@
         }
       }
     },
+    "CharacterBody3D": {
+      "classId": 1010,
+      "inherits": "PhysicsBody3D",
+      "constructible": true,
+      "ownership": "js-owned-until-scene-tree",
+      "methods": {
+        "move_and_slide": {
+          "methodId": 3013,
+          "path": "typed-fast-path",
+          "returnType": "boolean",
+          "returnTag": "bool",
+          "arguments": []
+        }
+      },
+      "properties": {
+        "velocity": {
+          "propertyId": 4009,
+          "path": "typed-fast-path",
+          "type": "Vector3",
+          "tag": "vector3"
+        }
+      },
+      "signals": {}
+    },
+    "RayCast3D": {
+      "classId": 1011,
+      "inherits": "Node3D",
+      "constructible": true,
+      "ownership": "js-owned-until-scene-tree",
+      "methods": {
+        "is_colliding": {
+          "methodId": 3014,
+          "path": "typed-fast-path",
+          "returnType": "boolean",
+          "returnTag": "bool",
+          "arguments": []
+        },
+        "get_collider": {
+          "methodId": 3015,
+          "path": "typed-fast-path",
+          "returnType": "Node3D",
+          "returnTag": "class:Node3D",
+          "arguments": []
+        }
+      },
+      "properties": {
+        "enabled": {
+          "propertyId": 4010,
+          "path": "typed-fast-path",
+          "type": "boolean",
+          "tag": "bool"
+        },
+        "target_position": {
+          "propertyId": 4011,
+          "path": "typed-fast-path",
+          "type": "Vector3",
+          "tag": "vector3"
+        }
+      },
+      "signals": {}
+    },
+    "Area3D": {
+      "classId": 1012,
+      "inherits": "Node3D",
+      "constructible": true,
+      "ownership": "js-owned-until-scene-tree",
+      "methods": {},
+      "properties": {
+        "monitoring": {
+          "propertyId": 4012,
+          "path": "typed-fast-path",
+          "type": "boolean",
+          "tag": "bool"
+        }
+      },
+      "signals": {
+        "body_entered": {
+          "signalId": 5003,
+          "path": "typed-fast-path",
+          "arguments": [
+            {
+              "name": "body",
+              "type": "Node",
+              "tag": "class:Node"
+            }
+          ]
+        }
+      }
+    },
+    "CanvasItem": {
+      "classId": 1013,
+      "inherits": "Node",
+      "constructible": false,
+      "ownership": "js-owned-until-scene-tree",
+      "methods": {
+        "show": {
+          "methodId": 3016,
+          "path": "typed-fast-path",
+          "returnType": "void",
+          "returnTag": "void",
+          "arguments": []
+        },
+        "hide": {
+          "methodId": 3017,
+          "path": "typed-fast-path",
+          "returnType": "void",
+          "returnTag": "void",
+          "arguments": []
+        }
+      },
+      "properties": {
+        "visible": {
+          "propertyId": 4013,
+          "path": "typed-fast-path",
+          "type": "boolean",
+          "tag": "bool"
+        },
+        "modulate": {
+          "propertyId": 4014,
+          "path": "typed-fast-path",
+          "type": "Color",
+          "tag": "color"
+        }
+      },
+      "signals": {}
+    },
+    "Control": {
+      "classId": 1014,
+      "inherits": "CanvasItem",
+      "constructible": true,
+      "ownership": "js-owned-until-scene-tree",
+      "methods": {
+        "grab_focus": {
+          "methodId": 3018,
+          "path": "typed-fast-path",
+          "returnType": "void",
+          "returnTag": "void",
+          "arguments": []
+        }
+      },
+      "properties": {
+        "position": {
+          "propertyId": 4015,
+          "path": "typed-fast-path",
+          "type": "Vector2",
+          "tag": "vector2"
+        },
+        "size": {
+          "propertyId": 4016,
+          "path": "typed-fast-path",
+          "type": "Vector2",
+          "tag": "vector2"
+        }
+      },
+      "signals": {
+        "gui_input": {
+          "signalId": 5004,
+          "path": "typed-fast-path",
+          "arguments": [
+            {
+              "name": "event",
+              "type": "GodotVariant",
+              "tag": "variant"
+            }
+          ]
+        }
+      }
+    },
+    "Label": {
+      "classId": 1015,
+      "inherits": "Control",
+      "constructible": true,
+      "ownership": "js-owned-until-scene-tree",
+      "methods": {},
+      "properties": {
+        "text": {
+          "propertyId": 4017,
+          "path": "typed-fast-path",
+          "type": "string",
+          "tag": "string"
+        }
+      },
+      "signals": {}
+    },
+    "Button": {
+      "classId": 1016,
+      "inherits": "Control",
+      "constructible": true,
+      "ownership": "js-owned-until-scene-tree",
+      "methods": {},
+      "properties": {
+        "text": {
+          "propertyId": 4018,
+          "path": "typed-fast-path",
+          "type": "string",
+          "tag": "string"
+        },
+        "disabled": {
+          "propertyId": 4019,
+          "path": "typed-fast-path",
+          "type": "boolean",
+          "tag": "bool"
+        }
+      },
+      "signals": {
+        "pressed": {
+          "signalId": 5005,
+          "path": "typed-fast-path",
+          "arguments": []
+        }
+      }
+    },
+    "Node2D": {
+      "classId": 1017,
+      "inherits": "CanvasItem",
+      "constructible": true,
+      "ownership": "js-owned-until-scene-tree",
+      "methods": {
+        "look_at": {
+          "methodId": 3019,
+          "path": "typed-fast-path",
+          "returnType": "void",
+          "returnTag": "void",
+          "arguments": [
+            {
+              "name": "point",
+              "type": "Vector2",
+              "tag": "vector2"
+            }
+          ]
+        }
+      },
+      "properties": {
+        "position": {
+          "propertyId": 4020,
+          "path": "typed-fast-path",
+          "type": "Vector2",
+          "tag": "vector2"
+        },
+        "rotation": {
+          "propertyId": 4021,
+          "path": "typed-fast-path",
+          "type": "number",
+          "tag": "float"
+        },
+        "scale": {
+          "propertyId": 4022,
+          "path": "typed-fast-path",
+          "type": "Vector2",
+          "tag": "vector2"
+        }
+      },
+      "signals": {}
+    },
+    "Sprite2D": {
+      "classId": 1018,
+      "inherits": "Node2D",
+      "constructible": true,
+      "ownership": "js-owned-until-scene-tree",
+      "methods": {},
+      "properties": {
+        "texture": {
+          "propertyId": 4023,
+          "path": "variant-slow-path",
+          "type": "Texture2D",
+          "tag": "class:Texture2D"
+        }
+      },
+      "signals": {}
+    },
+    "ColorRect": {
+      "classId": 1019,
+      "inherits": "Control",
+      "constructible": true,
+      "ownership": "js-owned-until-scene-tree",
+      "methods": {},
+      "properties": {
+        "color": {
+          "propertyId": 4024,
+          "path": "typed-fast-path",
+          "type": "Color",
+          "tag": "color"
+        }
+      },
+      "signals": {}
+    },
     "Resource": {
       "classId": 1004,
       "inherits": "Object",
@@ -170,10 +628,44 @@
       "properties": {
         "resource_path": {
           "propertyId": 4006,
+          "path": "typed-fast-path",
           "type": "string",
           "tag": "string"
         }
       },
+      "signals": {}
+    },
+    "Texture2D": {
+      "classId": 1020,
+      "inherits": "Resource",
+      "constructible": false,
+      "ownership": "js-owned-until-scene-tree",
+      "methods": {
+        "get_width": {
+          "methodId": 3020,
+          "path": "typed-fast-path",
+          "returnType": "number",
+          "returnTag": "int",
+          "arguments": []
+        },
+        "get_height": {
+          "methodId": 3021,
+          "path": "typed-fast-path",
+          "returnType": "number",
+          "returnTag": "int",
+          "arguments": []
+        }
+      },
+      "properties": {},
+      "signals": {}
+    },
+    "CompressedTexture2D": {
+      "classId": 1021,
+      "inherits": "Texture2D",
+      "constructible": true,
+      "ownership": "js-owned-until-scene-tree",
+      "methods": {},
+      "properties": {},
       "signals": {}
     },
     "PackedScene": {
@@ -184,12 +676,38 @@
       "methods": {
         "instantiate": {
           "methodId": 3006,
+          "path": "typed-fast-path",
           "returnType": "Node",
           "returnTag": "class:Node",
           "arguments": []
         }
       },
       "properties": {},
+      "signals": {}
+    },
+    "Material": {
+      "classId": 1022,
+      "inherits": "Resource",
+      "constructible": false,
+      "ownership": "js-owned-until-scene-tree",
+      "methods": {},
+      "properties": {},
+      "signals": {}
+    },
+    "StandardMaterial3D": {
+      "classId": 1023,
+      "inherits": "Material",
+      "constructible": true,
+      "ownership": "js-owned-until-scene-tree",
+      "methods": {},
+      "properties": {
+        "albedo_color": {
+          "propertyId": 4025,
+          "path": "typed-fast-path",
+          "type": "Color",
+          "tag": "color"
+        }
+      },
       "signals": {}
     },
     "ResourceLoader": {
@@ -200,6 +718,7 @@
       "methods": {
         "load": {
           "methodId": 3007,
+          "path": "typed-fast-path",
           "returnType": "Resource",
           "returnTag": "class:Resource",
           "arguments": [
@@ -217,6 +736,7 @@
         },
         "exists": {
           "methodId": 3008,
+          "path": "typed-fast-path",
           "returnType": "boolean",
           "returnTag": "bool",
           "arguments": [
@@ -235,17 +755,396 @@
       },
       "properties": {},
       "signals": {}
-    }
-  },
-  "singletons": {
-    "Input": {
-      "classId": 0,
+    },
+    "Engine": {
+      "classId": 1024,
+      "inherits": "Object",
       "constructible": false,
       "ownership": "engine-owned-singleton",
-      "methods": {},
+      "methods": {
+        "get_frames_per_second": {
+          "methodId": 3022,
+          "path": "typed-fast-path",
+          "returnType": "number",
+          "returnTag": "float",
+          "arguments": []
+        }
+      },
       "properties": {},
       "signals": {}
     },
+    "ProjectSettings": {
+      "classId": 1025,
+      "inherits": "Object",
+      "constructible": false,
+      "ownership": "engine-owned-singleton",
+      "methods": {
+        "get_setting": {
+          "methodId": 3023,
+          "path": "variant-slow-path",
+          "returnType": "GodotVariant",
+          "returnTag": "variant",
+          "arguments": [
+            {
+              "name": "name",
+              "type": "string",
+              "tag": "string"
+            }
+          ]
+        }
+      },
+      "properties": {},
+      "signals": {}
+    },
+    "Input": {
+      "classId": 1026,
+      "inherits": "Object",
+      "constructible": false,
+      "ownership": "engine-owned-singleton",
+      "methods": {
+        "get_mouse_button_down": {
+          "methodId": 3024,
+          "path": "variant-slow-path",
+          "returnType": "boolean",
+          "returnTag": "bool",
+          "arguments": [
+            {
+              "name": "button",
+              "type": "number",
+              "tag": "int"
+            }
+          ]
+        },
+        "get_mouse_button_up": {
+          "methodId": 3025,
+          "path": "variant-slow-path",
+          "returnType": "boolean",
+          "returnTag": "bool",
+          "arguments": [
+            {
+              "name": "button",
+              "type": "number",
+              "tag": "int"
+            }
+          ]
+        },
+        "get_mouse_button": {
+          "methodId": 3026,
+          "path": "variant-slow-path",
+          "returnType": "boolean",
+          "returnTag": "bool",
+          "arguments": [
+            {
+              "name": "button",
+              "type": "number",
+              "tag": "int"
+            }
+          ]
+        },
+        "get_touch_count": {
+          "methodId": 3027,
+          "path": "variant-slow-path",
+          "returnType": "number",
+          "returnTag": "int",
+          "arguments": []
+        },
+        "get_touch_position": {
+          "methodId": 3028,
+          "path": "variant-slow-path",
+          "returnType": "Vector2",
+          "returnTag": "vector2",
+          "arguments": [
+            {
+              "name": "index",
+              "type": "number",
+              "tag": "int"
+            }
+          ]
+        },
+        "get_touch_positions": {
+          "methodId": 3029,
+          "path": "variant-slow-path",
+          "returnType": "GodotVariant",
+          "returnTag": "variant",
+          "arguments": []
+        },
+        "get_mouse_position": {
+          "methodId": 3030,
+          "path": "variant-slow-path",
+          "returnType": "Vector2",
+          "returnTag": "vector2",
+          "arguments": []
+        },
+        "get_key_down": {
+          "methodId": 3031,
+          "path": "variant-slow-path",
+          "returnType": "boolean",
+          "returnTag": "bool",
+          "arguments": [
+            {
+              "name": "keycode",
+              "type": "number",
+              "tag": "int"
+            }
+          ]
+        },
+        "get_key_up": {
+          "methodId": 3032,
+          "path": "variant-slow-path",
+          "returnType": "boolean",
+          "returnTag": "bool",
+          "arguments": [
+            {
+              "name": "keycode",
+              "type": "number",
+              "tag": "int"
+            }
+          ]
+        },
+        "is_key_pressed": {
+          "methodId": 3033,
+          "path": "variant-slow-path",
+          "returnType": "boolean",
+          "returnTag": "bool",
+          "arguments": [
+            {
+              "name": "keycode",
+              "type": "number",
+              "tag": "int"
+            }
+          ]
+        },
+        "is_physical_key_pressed": {
+          "methodId": 3034,
+          "path": "variant-slow-path",
+          "returnType": "boolean",
+          "returnTag": "bool",
+          "arguments": [
+            {
+              "name": "keycode",
+              "type": "number",
+              "tag": "int"
+            }
+          ]
+        },
+        "is_action_pressed": {
+          "methodId": 3035,
+          "path": "variant-slow-path",
+          "returnType": "boolean",
+          "returnTag": "bool",
+          "arguments": [
+            {
+              "name": "action",
+              "type": "string",
+              "tag": "string"
+            }
+          ]
+        },
+        "get_vector": {
+          "methodId": 3036,
+          "path": "variant-slow-path",
+          "returnType": "Vector2",
+          "returnTag": "vector2",
+          "arguments": [
+            {
+              "name": "negative_x",
+              "type": "string",
+              "tag": "string"
+            },
+            {
+              "name": "positive_x",
+              "type": "string",
+              "tag": "string"
+            },
+            {
+              "name": "negative_y",
+              "type": "string",
+              "tag": "string"
+            },
+            {
+              "name": "positive_y",
+              "type": "string",
+              "tag": "string"
+            }
+          ]
+        }
+      },
+      "properties": {},
+      "signals": {}
+    },
+    "Time": {
+      "classId": 1027,
+      "inherits": "Object",
+      "constructible": false,
+      "ownership": "engine-owned-singleton",
+      "methods": {
+        "get_ticks_msec": {
+          "methodId": 3037,
+          "path": "typed-fast-path",
+          "returnType": "number",
+          "returnTag": "int",
+          "arguments": []
+        }
+      },
+      "properties": {},
+      "signals": {}
+    },
+    "AnimationPlayer": {
+      "classId": 1028,
+      "inherits": "Node",
+      "constructible": true,
+      "ownership": "js-owned-until-scene-tree",
+      "methods": {
+        "play": {
+          "methodId": 3038,
+          "path": "typed-fast-path",
+          "returnType": "void",
+          "returnTag": "void",
+          "arguments": [
+            {
+              "name": "name",
+              "type": "string",
+              "tag": "string"
+            }
+          ]
+        },
+        "stop": {
+          "methodId": 3039,
+          "path": "typed-fast-path",
+          "returnType": "void",
+          "returnTag": "void",
+          "arguments": []
+        },
+        "is_playing": {
+          "methodId": 3040,
+          "path": "typed-fast-path",
+          "returnType": "boolean",
+          "returnTag": "bool",
+          "arguments": []
+        }
+      },
+      "properties": {
+        "current_animation": {
+          "propertyId": 4026,
+          "path": "typed-fast-path",
+          "type": "string",
+          "tag": "string"
+        }
+      },
+      "signals": {
+        "animation_finished": {
+          "signalId": 5006,
+          "path": "typed-fast-path",
+          "arguments": [
+            {
+              "name": "anim_name",
+              "type": "string",
+              "tag": "string"
+            }
+          ]
+        }
+      }
+    },
+    "AudioStreamPlayer": {
+      "classId": 1029,
+      "inherits": "Node",
+      "constructible": true,
+      "ownership": "js-owned-until-scene-tree",
+      "methods": {
+        "play": {
+          "methodId": 3041,
+          "path": "typed-fast-path",
+          "returnType": "void",
+          "returnTag": "void",
+          "arguments": [
+            {
+              "name": "from_position",
+              "type": "number",
+              "tag": "float"
+            }
+          ]
+        },
+        "stop": {
+          "methodId": 3042,
+          "path": "typed-fast-path",
+          "returnType": "void",
+          "returnTag": "void",
+          "arguments": []
+        }
+      },
+      "properties": {
+        "stream": {
+          "propertyId": 4027,
+          "path": "variant-slow-path",
+          "type": "Resource",
+          "tag": "class:Resource"
+        },
+        "volume_db": {
+          "propertyId": 4028,
+          "path": "typed-fast-path",
+          "type": "number",
+          "tag": "float"
+        }
+      },
+      "signals": {
+        "finished": {
+          "signalId": 5007,
+          "path": "typed-fast-path",
+          "arguments": []
+        }
+      }
+    },
+    "Timer": {
+      "classId": 1030,
+      "inherits": "Node",
+      "constructible": true,
+      "ownership": "js-owned-until-scene-tree",
+      "methods": {
+        "start": {
+          "methodId": 3043,
+          "path": "typed-fast-path",
+          "returnType": "void",
+          "returnTag": "void",
+          "arguments": [
+            {
+              "name": "time_sec",
+              "type": "number",
+              "tag": "float"
+            }
+          ]
+        },
+        "stop": {
+          "methodId": 3044,
+          "path": "typed-fast-path",
+          "returnType": "void",
+          "returnTag": "void",
+          "arguments": []
+        }
+      },
+      "properties": {
+        "wait_time": {
+          "propertyId": 4029,
+          "path": "typed-fast-path",
+          "type": "number",
+          "tag": "float"
+        },
+        "one_shot": {
+          "propertyId": 4030,
+          "path": "typed-fast-path",
+          "type": "boolean",
+          "tag": "bool"
+        }
+      },
+      "signals": {
+        "timeout": {
+          "signalId": 5008,
+          "path": "typed-fast-path",
+          "arguments": []
+        }
+      }
+    }
+  },
+  "singletons": {
     "ResourceLoader": {
       "classId": 1006,
       "constructible": false,
@@ -253,6 +1152,7 @@
       "methods": {
         "load": {
           "methodId": 3007,
+          "path": "typed-fast-path",
           "returnType": "Resource",
           "returnTag": "class:Resource",
           "arguments": [
@@ -270,6 +1170,7 @@
         },
         "exists": {
           "methodId": 3008,
+          "path": "typed-fast-path",
           "returnType": "boolean",
           "returnTag": "bool",
           "arguments": [
@@ -284,6 +1185,235 @@
               "tag": "string"
             }
           ]
+        }
+      },
+      "properties": {},
+      "signals": {}
+    },
+    "Engine": {
+      "classId": 1024,
+      "constructible": false,
+      "ownership": "engine-owned-singleton",
+      "methods": {
+        "get_frames_per_second": {
+          "methodId": 3022,
+          "path": "typed-fast-path",
+          "returnType": "number",
+          "returnTag": "float",
+          "arguments": []
+        }
+      },
+      "properties": {},
+      "signals": {}
+    },
+    "ProjectSettings": {
+      "classId": 1025,
+      "constructible": false,
+      "ownership": "engine-owned-singleton",
+      "methods": {
+        "get_setting": {
+          "methodId": 3023,
+          "path": "variant-slow-path",
+          "returnType": "GodotVariant",
+          "returnTag": "variant",
+          "arguments": [
+            {
+              "name": "name",
+              "type": "string",
+              "tag": "string"
+            }
+          ]
+        }
+      },
+      "properties": {},
+      "signals": {}
+    },
+    "Input": {
+      "classId": 1026,
+      "constructible": false,
+      "ownership": "engine-owned-singleton",
+      "methods": {
+        "get_mouse_button_down": {
+          "methodId": 3024,
+          "path": "variant-slow-path",
+          "returnType": "boolean",
+          "returnTag": "bool",
+          "arguments": [
+            {
+              "name": "button",
+              "type": "number",
+              "tag": "int"
+            }
+          ]
+        },
+        "get_mouse_button_up": {
+          "methodId": 3025,
+          "path": "variant-slow-path",
+          "returnType": "boolean",
+          "returnTag": "bool",
+          "arguments": [
+            {
+              "name": "button",
+              "type": "number",
+              "tag": "int"
+            }
+          ]
+        },
+        "get_mouse_button": {
+          "methodId": 3026,
+          "path": "variant-slow-path",
+          "returnType": "boolean",
+          "returnTag": "bool",
+          "arguments": [
+            {
+              "name": "button",
+              "type": "number",
+              "tag": "int"
+            }
+          ]
+        },
+        "get_touch_count": {
+          "methodId": 3027,
+          "path": "variant-slow-path",
+          "returnType": "number",
+          "returnTag": "int",
+          "arguments": []
+        },
+        "get_touch_position": {
+          "methodId": 3028,
+          "path": "variant-slow-path",
+          "returnType": "Vector2",
+          "returnTag": "vector2",
+          "arguments": [
+            {
+              "name": "index",
+              "type": "number",
+              "tag": "int"
+            }
+          ]
+        },
+        "get_touch_positions": {
+          "methodId": 3029,
+          "path": "variant-slow-path",
+          "returnType": "GodotVariant",
+          "returnTag": "variant",
+          "arguments": []
+        },
+        "get_mouse_position": {
+          "methodId": 3030,
+          "path": "variant-slow-path",
+          "returnType": "Vector2",
+          "returnTag": "vector2",
+          "arguments": []
+        },
+        "get_key_down": {
+          "methodId": 3031,
+          "path": "variant-slow-path",
+          "returnType": "boolean",
+          "returnTag": "bool",
+          "arguments": [
+            {
+              "name": "keycode",
+              "type": "number",
+              "tag": "int"
+            }
+          ]
+        },
+        "get_key_up": {
+          "methodId": 3032,
+          "path": "variant-slow-path",
+          "returnType": "boolean",
+          "returnTag": "bool",
+          "arguments": [
+            {
+              "name": "keycode",
+              "type": "number",
+              "tag": "int"
+            }
+          ]
+        },
+        "is_key_pressed": {
+          "methodId": 3033,
+          "path": "variant-slow-path",
+          "returnType": "boolean",
+          "returnTag": "bool",
+          "arguments": [
+            {
+              "name": "keycode",
+              "type": "number",
+              "tag": "int"
+            }
+          ]
+        },
+        "is_physical_key_pressed": {
+          "methodId": 3034,
+          "path": "variant-slow-path",
+          "returnType": "boolean",
+          "returnTag": "bool",
+          "arguments": [
+            {
+              "name": "keycode",
+              "type": "number",
+              "tag": "int"
+            }
+          ]
+        },
+        "is_action_pressed": {
+          "methodId": 3035,
+          "path": "variant-slow-path",
+          "returnType": "boolean",
+          "returnTag": "bool",
+          "arguments": [
+            {
+              "name": "action",
+              "type": "string",
+              "tag": "string"
+            }
+          ]
+        },
+        "get_vector": {
+          "methodId": 3036,
+          "path": "variant-slow-path",
+          "returnType": "Vector2",
+          "returnTag": "vector2",
+          "arguments": [
+            {
+              "name": "negative_x",
+              "type": "string",
+              "tag": "string"
+            },
+            {
+              "name": "positive_x",
+              "type": "string",
+              "tag": "string"
+            },
+            {
+              "name": "negative_y",
+              "type": "string",
+              "tag": "string"
+            },
+            {
+              "name": "positive_y",
+              "type": "string",
+              "tag": "string"
+            }
+          ]
+        }
+      },
+      "properties": {},
+      "signals": {}
+    },
+    "Time": {
+      "classId": 1027,
+      "constructible": false,
+      "ownership": "engine-owned-singleton",
+      "methods": {
+        "get_ticks_msec": {
+          "methodId": 3037,
+          "path": "typed-fast-path",
+          "returnType": "number",
+          "returnTag": "int",
+          "arguments": []
         }
       },
       "properties": {},

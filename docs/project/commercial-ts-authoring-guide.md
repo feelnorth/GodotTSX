@@ -93,6 +93,14 @@ export function start(root: Node3D): void {
 
 bundle manifest 是商业边界的索引文件，`owner` 必须为 `typescript`，`scripts[].className` 必须和脚本 metadata 的 `class` 一致，`scripts[].source` 必须指向同一个脚本资源。后续打包、验证和矩阵文档都会以该 manifest 作为可追踪证据。
 
+## Worker 与异步模块
+
+商业项目可以使用 `createJsBradgeWorkerRuntime` 建立 Worker 协议层。Worker 消息合同固定为 `jsbradge-worker-message-v1`，只能传递结构化数据、值类型和业务 ID；不得把 `TypedObjectRef`、`typedObjectHandle`、`objectHandle` 或可直接调用 Godot 对象的 native wrapper 传入 Worker。运行时会用 `JSB_WORKER_GODOT_HANDLE_FORBIDDEN` fail-closed，避免把 Godot 主线程对象泄漏到 Worker 线程。
+
+微信、抖音小游戏当前不把 Worker 作为本轮商业运行目标。对应平台会返回 `JSB_WORKER_UNSUPPORTED` 诊断，业务必须按平台能力显式选择主线程结构化任务或平台原生能力，不能静默切换到另一套业务逻辑。
+
+异步模块使用 `createAsyncModuleManifest` 和 `createAsyncModuleLoader`。manifest 合同为 `jsbradge-async-module-v1`，每个模块必须声明 `id`、`url`、`version` 和导出名。loader 按 `id@version` 缓存，`reload(id, version)` 会形成新的缓存键；加载失败会给出 `JSB_ASYNC_MODULE_LOAD_FAILED`，未声明模块会给出 `JSB_ASYNC_MODULE_NOT_FOUND`。
+
 ## 验收建议
 
 每次新增商业 TS 脚本后，先运行脚手架回归：
@@ -102,3 +110,9 @@ npm run test:commercial-ts-script-scaffold
 ```
 
 接着在对应任务中运行 bundle manifest、Godot headless、小游戏平台包体和商业矩阵验收，确保 metadata、manifest、运行时事件和平台包资源保持一致。
+
+Worker 和异步模块基线门禁：
+
+```powershell
+npm run test:worker-async-module-commercial
+```

@@ -8,23 +8,26 @@ export type GodotTypedValue =
   | boolean
   | number
   | string
+  | Vector2
   | Vector3
+  | Color
   | TypedGodotObject
   | NativeTypedGodotObject
   | GodotVariant;
 
 export interface NativeTypedGodotObject {
+  [member: string]: any;
   objectHandle?: TypedObjectHandle;
   handle?: TypedObjectHandle;
   typedObjectHandle?: TypedObjectHandle;
   getInstanceId?(): number;
   hasSignal?(signal: string): boolean;
   getNode?(path: string): GodotVariant;
-  addChild?(node: GodotTypedValue): GodotVariant;
+  addChild?(node: GodotTypedValue, forceReadableName?: boolean, internal?: GodotTypedValue): GodotVariant;
   removeChild?(node: GodotTypedValue): GodotVariant;
   queueFree?(): GodotVariant;
   applyCentralImpulse?(impulse: GodotTypedValue): GodotVariant;
-  instantiate?(): GodotVariant;
+  instantiate?(editState?: GodotTypedValue): GodotVariant;
   getName?(): string;
   setName?(name: string): GodotVariant;
   getPosition?(): Vector3 | GodotVariant;
@@ -117,6 +120,60 @@ export class Vector3 {
   }
 }
 
+export class Vector2 {
+  readonly __godotType = "Vector2";
+
+  constructor(
+    public readonly x: number,
+    public readonly y: number,
+  ) {}
+
+  toTypedBuffer(target: Float64Array, offset: number): void {
+    target[offset] = this.x;
+    target[offset + 1] = this.y;
+  }
+
+  toArray(): [number, number] {
+    return [this.x, this.y];
+  }
+
+  toGodotVariant(): { readonly __godotType: "Vector2"; readonly x: number; readonly y: number } {
+    return { __godotType: "Vector2", x: this.x, y: this.y };
+  }
+}
+
+export class Color {
+  readonly __godotType = "Color";
+
+  constructor(
+    public readonly r: number,
+    public readonly g: number,
+    public readonly b: number,
+    public readonly a: number = 1,
+  ) {}
+
+  toTypedBuffer(target: Float64Array, offset: number): void {
+    target[offset] = this.r;
+    target[offset + 1] = this.g;
+    target[offset + 2] = this.b;
+    target[offset + 3] = this.a;
+  }
+
+  toArray(): [number, number, number, number] {
+    return [this.r, this.g, this.b, this.a];
+  }
+
+  toGodotVariant(): {
+    readonly __godotType: "Color";
+    readonly r: number;
+    readonly g: number;
+    readonly b: number;
+    readonly a: number;
+  } {
+    return { __godotType: "Color", r: this.r, g: this.g, b: this.b, a: this.a };
+  }
+}
+
 function isNativeTypedGodotObject(value: unknown): value is NativeTypedGodotObject {
   return value !== null && typeof value === "object" && typeof (value as { call?: unknown }).call === "function";
 }
@@ -152,7 +209,7 @@ function normalizeBridgeArgument(value: GodotTypedValue): GodotVariant {
   if (value instanceof TypedGodotObject) {
     return value.toVariant();
   }
-  if (value instanceof Vector3) {
+  if (value instanceof Vector2 || value instanceof Vector3 || value instanceof Color) {
     return value.toGodotVariant();
   }
   if (isNativeTypedGodotObject(value)) {
@@ -367,6 +424,10 @@ export function createGodotBridgeTypedBindingBridge(
 ): NativeTypedBindingBridge {
   const singletonTargets: Record<number, string> = {
     1006: "ResourceLoader",
+    1024: "Engine",
+    1025: "ProjectSettings",
+    1026: "Input",
+    1027: "Time",
     ...(options.singletonTargets ?? {}),
   };
 

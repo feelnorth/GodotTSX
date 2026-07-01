@@ -66,6 +66,19 @@ assert.equal(encoded.header[3], 1);
 assert.equal(encoded.header[4], 20);
 assert.equal(encoded.numbers[1], 7.5);
 
+const encodedValueTypes = encodeTypedMethodCall(pool, 1002, 3011, 42, [
+  { x: 12, y: 34 },
+  { r: 0.1, g: 0.2, b: 0.3, a: 0.4 },
+]);
+assert.equal(encodedValueTypes.header[4], 19);
+assert.equal(encodedValueTypes.numbers[0], 12);
+assert.equal(encodedValueTypes.numbers[1], 34);
+assert.equal(encodedValueTypes.header[5], 21);
+assert.equal(encodedValueTypes.numbers[3], 0.1);
+assert.equal(encodedValueTypes.numbers[4], 0.2);
+assert.equal(encodedValueTypes.numbers[5], 0.3);
+assert.equal(encodedValueTypes.numbers[6], 0.4);
+
 const dispatchCalls = [];
 const bridge = createTypedAbiBridge({
   dispatcher: {

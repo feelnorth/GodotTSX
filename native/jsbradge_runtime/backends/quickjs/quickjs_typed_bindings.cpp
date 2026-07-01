@@ -7,8 +7,10 @@
 #include <godot_cpp/classes/node3d.hpp>
 #include <godot_cpp/classes/object.hpp>
 #include <godot_cpp/classes/rigid_body3d.hpp>
+#include <godot_cpp/variant/color.hpp>
 #include <godot_cpp/variant/string.hpp>
 #include <godot_cpp/variant/variant.hpp>
+#include <godot_cpp/variant/vector2.hpp>
 #include <godot_cpp/variant/vector3.hpp>
 
 #include <algorithm>
@@ -183,6 +185,40 @@ JsBradgeTypedValue quickjs_value_to_typed_value(JSContext *ctx, JSValueConst val
     if (is_vector3) {
       return JsBradgeTypedValueCodec::encode_vector3(Vector3(real_t(x), real_t(y), real_t(z)));
     }
+
+    JSValue r_value = JS_GetPropertyStr(ctx, value, "r");
+    JSValue g_value = JS_GetPropertyStr(ctx, value, "g");
+    JSValue b_value = JS_GetPropertyStr(ctx, value, "b");
+    JSValue a_value = JS_GetPropertyStr(ctx, value, "a");
+    double r = 0.0;
+    double g = 0.0;
+    double b = 0.0;
+    double a = 1.0;
+    const bool has_alpha = read_quickjs_number(ctx, a_value, a);
+    const bool is_color =
+        read_quickjs_number(ctx, r_value, r) &&
+        read_quickjs_number(ctx, g_value, g) &&
+        read_quickjs_number(ctx, b_value, b);
+    JS_FreeValue(ctx, r_value);
+    JS_FreeValue(ctx, g_value);
+    JS_FreeValue(ctx, b_value);
+    JS_FreeValue(ctx, a_value);
+    if (is_color) {
+      return JsBradgeTypedValueCodec::encode_color(Color(real_t(r), real_t(g), real_t(b), real_t(has_alpha ? a : 1.0)));
+    }
+
+    x_value = JS_GetPropertyStr(ctx, value, "x");
+    y_value = JS_GetPropertyStr(ctx, value, "y");
+    x = 0.0;
+    y = 0.0;
+    const bool is_vector2 =
+        read_quickjs_number(ctx, x_value, x) &&
+        read_quickjs_number(ctx, y_value, y);
+    JS_FreeValue(ctx, x_value);
+    JS_FreeValue(ctx, y_value);
+    if (is_vector2) {
+      return JsBradgeTypedValueCodec::encode_vector2(Vector2(real_t(x), real_t(y)));
+    }
   }
 
   return JsBradgeTypedValue();
@@ -239,12 +275,28 @@ JSValue variant_to_quickjs_value(JSContext *ctx, JsBradgeTypedBindingRegistry *r
       CharString text = String(value).utf8();
       return JS_NewString(ctx, text.get_data());
     }
+    case Variant::VECTOR2: {
+      Vector2 vector = value;
+      JSValue object = JS_NewObject(ctx);
+      JS_SetPropertyStr(ctx, object, "x", JS_NewFloat64(ctx, vector.x));
+      JS_SetPropertyStr(ctx, object, "y", JS_NewFloat64(ctx, vector.y));
+      return object;
+    }
     case Variant::VECTOR3: {
       Vector3 vector = value;
       JSValue object = JS_NewObject(ctx);
       JS_SetPropertyStr(ctx, object, "x", JS_NewFloat64(ctx, vector.x));
       JS_SetPropertyStr(ctx, object, "y", JS_NewFloat64(ctx, vector.y));
       JS_SetPropertyStr(ctx, object, "z", JS_NewFloat64(ctx, vector.z));
+      return object;
+    }
+    case Variant::COLOR: {
+      Color color = value;
+      JSValue object = JS_NewObject(ctx);
+      JS_SetPropertyStr(ctx, object, "r", JS_NewFloat64(ctx, color.r));
+      JS_SetPropertyStr(ctx, object, "g", JS_NewFloat64(ctx, color.g));
+      JS_SetPropertyStr(ctx, object, "b", JS_NewFloat64(ctx, color.b));
+      JS_SetPropertyStr(ctx, object, "a", JS_NewFloat64(ctx, color.a));
       return object;
     }
     case Variant::OBJECT: {
@@ -279,11 +331,25 @@ JSValue typed_return_to_quickjs_value(
       CharString text = typed.string_value.utf8();
       return JS_NewString(ctx, text.get_data());
     }
+    case JsBradgeTypedReturnKind::VECTOR2: {
+      JSValue object = JS_NewObject(ctx);
+      JS_SetPropertyStr(ctx, object, "x", JS_NewFloat64(ctx, typed.vector2.x));
+      JS_SetPropertyStr(ctx, object, "y", JS_NewFloat64(ctx, typed.vector2.y));
+      return object;
+    }
     case JsBradgeTypedReturnKind::VECTOR3: {
       JSValue object = JS_NewObject(ctx);
       JS_SetPropertyStr(ctx, object, "x", JS_NewFloat64(ctx, typed.vector3.x));
       JS_SetPropertyStr(ctx, object, "y", JS_NewFloat64(ctx, typed.vector3.y));
       JS_SetPropertyStr(ctx, object, "z", JS_NewFloat64(ctx, typed.vector3.z));
+      return object;
+    }
+    case JsBradgeTypedReturnKind::COLOR: {
+      JSValue object = JS_NewObject(ctx);
+      JS_SetPropertyStr(ctx, object, "r", JS_NewFloat64(ctx, typed.color.r));
+      JS_SetPropertyStr(ctx, object, "g", JS_NewFloat64(ctx, typed.color.g));
+      JS_SetPropertyStr(ctx, object, "b", JS_NewFloat64(ctx, typed.color.b));
+      JS_SetPropertyStr(ctx, object, "a", JS_NewFloat64(ctx, typed.color.a));
       return object;
     }
     case JsBradgeTypedReturnKind::OBJECT_HANDLE:

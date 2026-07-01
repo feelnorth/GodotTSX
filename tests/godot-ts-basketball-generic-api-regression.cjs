@@ -42,6 +42,8 @@ for (const resource of [
   "jsbradge/godot.js",
   "jsbradge/godot-typed-api.js",
   "jsbradge/behaviour-runtime.js",
+  "jsbradge/worker-runtime.js",
+  "jsbradge/async-module-loader.js",
   "jsbradge/generated/godot.typed.generated.js",
 ]) {
   assert.ok(fs.existsSync(path.join(outputDir, resource)), `Missing generic Godot API resource: ${resource}`);
@@ -53,7 +55,12 @@ for (const resource of ["entry.js", "JSGameManager.js", "JSBallBehaviour.js"]) {
 }
 
 const manifest = JSON.parse(fs.readFileSync(path.join(outputDir, "jsbradge.minigame-resources.json"), "utf8"));
-for (const resource of ["jsbradge/godot.js", "jsbradge/generated/godot.typed.generated.js"]) {
+for (const resource of [
+  "jsbradge/godot.js",
+  "jsbradge/worker-runtime.js",
+  "jsbradge/async-module-loader.js",
+  "jsbradge/generated/godot.typed.generated.js",
+]) {
   assert.ok(manifest.resources.includes(resource), `Mini-game resource manifest must include ${resource}.`);
 }
 

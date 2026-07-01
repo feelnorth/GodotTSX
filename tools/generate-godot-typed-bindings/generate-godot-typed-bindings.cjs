@@ -92,7 +92,9 @@ function tsType(value, exposedClassNames = new Set()) {
   if (type === "bool") return "boolean";
   if (type === "int" || type === "float") return "number";
   if (type === "String" || type === "StringName" || type === "NodePath") return "string";
+  if (type === "Vector2") return "Vector2";
   if (type === "Vector3") return "Vector3";
+  if (type === "Color") return "Color";
   if (exposedClassNames.has(type)) return type;
   return "GodotVariant";
 }
@@ -104,7 +106,9 @@ function typeTag(value, exposedClassNames = new Set()) {
   if (type === "int") return "int";
   if (type === "float") return "float";
   if (type === "String" || type === "StringName" || type === "NodePath") return "string";
+  if (type === "Vector2") return "vector2";
   if (type === "Vector3") return "vector3";
+  if (type === "Color") return "color";
   if (exposedClassNames.has(type)) return `class:${type}`;
   return "variant";
 }
@@ -164,12 +168,20 @@ function singletonNameSet(exposure) {
   return new Set(Array.isArray(exposure.singletons) ? exposure.singletons : []);
 }
 
+function variantSlowPathMemberSet(exposure) {
+  return new Set(Array.isArray(exposure.variantSlowPathMembers) ? exposure.variantSlowPathMembers : []);
+}
+
+function nonConstructibleClassNameSet(exposure) {
+  return new Set(Array.isArray(exposure.nonConstructibleClasses) ? exposure.nonConstructibleClasses : []);
+}
+
 function isSingletonClass(cls, singletonNames) {
   return singletonNames.has(cls.name);
 }
 
-function isConstructibleClass(cls, singletonNames) {
-  return !isSingletonClass(cls, singletonNames);
+function isConstructibleClass(cls, singletonNames, nonConstructibleNames = new Set()) {
+  return !isSingletonClass(cls, singletonNames) && !nonConstructibleNames.has(cls.name);
 }
 
 function assertExposure(exposure) {
@@ -264,11 +276,58 @@ function nearestExposedAncestor(className, inheritsByClassName, exposedClassName
   return null;
 }
 
+function collectClassChain(apiClasses, inheritsByClassName, className) {
+  const chain = [];
+  const visited = new Set();
+  let current = className;
+  while (current && !visited.has(current)) {
+    const apiClass = apiClasses.get(current);
+    if (!apiClass) {
+      break;
+    }
+    chain.push(apiClass);
+    visited.add(current);
+    current = inheritsByClassName.get(current) || null;
+  }
+  return chain;
+}
+
+function findMethodOverloadsInClassChain(apiClasses, inheritsByClassName, className, methodName) {
+  for (const apiClass of collectClassChain(apiClasses, inheritsByClassName, className)) {
+    const overloads = (apiClass.methods || []).filter((method) => method.name === methodName);
+    if (overloads.length > 0) {
+      return overloads;
+    }
+  }
+  return [];
+}
+
+function findPropertyInClassChain(apiClasses, inheritsByClassName, className, propertyName) {
+  for (const apiClass of collectClassChain(apiClasses, inheritsByClassName, className)) {
+    const property = (apiClass.properties || []).find((candidate) => candidate.name === propertyName);
+    if (property) {
+      return property;
+    }
+  }
+  return undefined;
+}
+
+function findSignalInClassChain(apiClasses, inheritsByClassName, className, signalName) {
+  for (const apiClass of collectClassChain(apiClasses, inheritsByClassName, className)) {
+    const signal = (apiClass.signals || []).find((candidate) => candidate.name === signalName);
+    if (signal) {
+      return signal;
+    }
+  }
+  return undefined;
+}
+
 function buildExposedClasses(api, exposure) {
   const apiClasses = new Map();
   for (const cls of api.classes || []) {
     apiClasses.set(cls.name, cls);
   }
+  const inheritsByClassName = buildInheritanceIndex(api);
 
   return Object.entries(exposure.classes).map(([className, classExposure]) => {
     const apiClass = apiClasses.get(className);
@@ -276,14 +335,6 @@ function buildExposedClasses(api, exposure) {
       throw new Error(`Exposed class '${className}' was not found in API dump.`);
     }
 
-    const methodsByName = new Map();
-    for (const method of apiClass.methods || []) {
-      const overloads = methodsByName.get(method.name) || [];
-      overloads.push(method);
-      methodsByName.set(method.name, overloads);
-    }
-    const propertiesByName = new Map((apiClass.properties || []).map((property) => [property.name, property]));
-    const signalsByName = new Map((apiClass.signals || []).map((signal) => [signal.name, signal]));
     const exposedMethods = classExposure.methods || [];
     const exposedProperties = classExposure.properties || [];
     const exposedSignals = classExposure.signals || [];
@@ -293,7 +344,7 @@ function buildExposedClasses(api, exposure) {
       inherits: apiClass.inherits,
       classId: exposure.classIds[className],
       methods: exposedMethods.map((methodName) => {
-        const overloads = methodsByName.get(methodName) || [];
+        const overloads = findMethodOverloadsInClassChain(apiClasses, inheritsByClassName, className, methodName);
         const methodKey = `${className}.${methodName}`;
         if (overloads.length === 0) {
           throw new Error(`Exposed method '${methodKey}' was not found in API dump.`);
@@ -309,7 +360,7 @@ function buildExposedClasses(api, exposure) {
         return { ...method, methodId };
       }),
       properties: exposedProperties.map((propertyName) => {
-        const property = propertiesByName.get(propertyName);
+        const property = findPropertyInClassChain(apiClasses, inheritsByClassName, className, propertyName);
         if (!property) {
           throw new Error(`Exposed property '${className}.${propertyName}' was not found in API dump.`);
         }
@@ -320,7 +371,7 @@ function buildExposedClasses(api, exposure) {
         return { ...property, propertyId };
       }),
       signals: exposedSignals.map((signalName) => {
-        const signal = signalsByName.get(signalName);
+        const signal = findSignalInClassChain(apiClasses, inheritsByClassName, className, signalName);
         if (!signal) {
           throw new Error(`Exposed signal '${className}.${signalName}' was not found in API dump.`);
         }
@@ -412,7 +463,7 @@ function emitConstructThunkSignature(cls) {
   return `JsBradgeTypedCallResult ${cppConstructSymbol(cls.name)}(JsBradgeTypedHandleStore &store)`;
 }
 
-function emitCppHeader(classes, singletonNames) {
+function emitCppHeader(classes, singletonNames, nonConstructibleNames) {
   const lines = [
     "#pragma once",
     "",
@@ -464,7 +515,7 @@ function emitCppHeader(classes, singletonNames) {
   ];
 
   for (const cls of classes) {
-    if (isConstructibleClass(cls, singletonNames)) {
+    if (isConstructibleClass(cls, singletonNames, nonConstructibleNames)) {
       lines.push(`${emitConstructThunkSignature(cls)};`);
       lines.push("");
     }
@@ -496,7 +547,9 @@ function isSupportedArgumentType(type, exposedClassNames) {
     type === "String" ||
     type === "StringName" ||
     type === "NodePath" ||
+    type === "Vector2" ||
     type === "Vector3" ||
+    type === "Color" ||
     exposedClassNames.has(type)
   );
 }
@@ -510,9 +563,101 @@ function isSupportedReturnType(type, exposedClassNames) {
     type === "String" ||
     type === "StringName" ||
     type === "NodePath" ||
+    type === "Vector2" ||
     type === "Vector3" ||
+    type === "Color" ||
     exposedClassNames.has(type)
   );
+}
+
+function memberKey(cls, member) {
+  return `${cls.name}.${member.name}`;
+}
+
+function signalPath(cls, signal, slowPathMembers) {
+  return slowPathMembers.has(memberKey(cls, signal)) ? "variant-slow-path" : "typed-fast-path";
+}
+
+function methodPath(cls, method, exposedClassNames, slowPathMembers) {
+  if (slowPathMembers.has(memberKey(cls, method))) {
+    return "variant-slow-path";
+  }
+  const returnType = getReturnType(method);
+  const supportsDirectCall =
+    getArguments(method).every((arg) => isSupportedArgumentType(normalizeType(arg.type), exposedClassNames)) &&
+    isSupportedReturnType(returnType, exposedClassNames);
+  return supportsDirectCall ? "typed-fast-path" : "variant-slow-path";
+}
+
+function propertyPath(cls, property, exposedClassNames, slowPathMembers) {
+  if (slowPathMembers.has(memberKey(cls, property))) {
+    return "variant-slow-path";
+  }
+  const propertyType = normalizeType(property.type);
+  return isSupportedArgumentType(propertyType, exposedClassNames) && isSupportedReturnType(propertyType, exposedClassNames)
+    ? "typed-fast-path"
+    : "variant-slow-path";
+}
+
+function countMemberPaths(classes, exposure, exposedClassNames) {
+  const slowPathMembers = variantSlowPathMemberSet(exposure);
+  let typedFastPathMembers = 0;
+  let variantSlowPathMembers = 0;
+  let unsupportedMembers = 0;
+  for (const cls of classes) {
+    for (const method of cls.methods) {
+      if (methodPath(cls, method, exposedClassNames, slowPathMembers) === "variant-slow-path") {
+        variantSlowPathMembers += 1;
+      } else {
+        typedFastPathMembers += 1;
+      }
+    }
+    for (const property of cls.properties) {
+      if (propertyPath(cls, property, exposedClassNames, slowPathMembers) === "variant-slow-path") {
+        variantSlowPathMembers += 1;
+      } else {
+        typedFastPathMembers += 1;
+      }
+    }
+    for (const signal of cls.signals) {
+      if (signalPath(cls, signal, slowPathMembers) === "variant-slow-path") {
+        variantSlowPathMembers += 1;
+      } else {
+        typedFastPathMembers += 1;
+      }
+    }
+  }
+  return { typedFastPathMembers, variantSlowPathMembers, unsupportedMembers };
+}
+
+function collectMemberPathLists(classes, exposure, exposedClassNames) {
+  const slowPathMembers = variantSlowPathMemberSet(exposure);
+  const typedFastPathMembers = [];
+  const variantSlowPathMembers = [];
+  const push = (path, member) => {
+    if (path === "variant-slow-path") {
+      variantSlowPathMembers.push(member);
+    } else {
+      typedFastPathMembers.push(member);
+    }
+  };
+
+  for (const cls of classes) {
+    for (const method of cls.methods) {
+      push(methodPath(cls, method, exposedClassNames, slowPathMembers), memberKey(cls, method));
+    }
+    for (const property of cls.properties) {
+      push(propertyPath(cls, property, exposedClassNames, slowPathMembers), memberKey(cls, property));
+    }
+    for (const signal of cls.signals) {
+      push(signalPath(cls, signal, slowPathMembers), memberKey(cls, signal));
+    }
+  }
+
+  return {
+    typedFastPathMembers: typedFastPathMembers.sort(),
+    variantSlowPathMembers: variantSlowPathMembers.sort(),
+  };
 }
 
 function cppArgType(type) {
@@ -529,8 +674,12 @@ function cppArgType(type) {
       return "StringName";
     case "NodePath":
       return "NodePath";
+    case "Vector2":
+      return "Vector2";
     case "Vector3":
       return "Vector3";
+    case "Color":
+      return "Color";
     default:
       return `${type} *`;
   }
@@ -552,8 +701,12 @@ function cppReturnType(type) {
       return "StringName";
     case "NodePath":
       return "NodePath";
+    case "Vector2":
+      return "Vector2";
     case "Vector3":
       return "Vector3";
+    case "Color":
+      return "Color";
     default:
       return `${type} *`;
   }
@@ -566,9 +719,38 @@ function cppVariableDeclaration(cppType, name) {
   return `${cppType} ${name};`;
 }
 
+function cppInitializedDeclaration(cppType, name, expression) {
+  if (cppType.endsWith(" *")) {
+    return `${cppType}${name} = ${expression};`;
+  }
+  return `${cppType} ${name} = ${expression};`;
+}
+
+function cppLocalName(baseName, index) {
+  const normalized = String(baseName || `arg${index}`).replace(/[^A-Za-z0-9_]/g, "_");
+  const name = /^[A-Za-z_]/.test(normalized) ? normalized : `arg_${normalized}`;
+  const reservedNames = new Set([
+    "args",
+    "arg_count",
+    "callback_id",
+    "handle",
+    "object",
+    "object_handle",
+    "result",
+    "ret",
+    "store",
+    "target",
+    "typed_ret",
+    "typed_return",
+    "value",
+    "variant_args",
+  ]);
+  return reservedNames.has(name) ? `arg${index}_${name}` : name;
+}
+
 function emitDecodeArgument(arg, index, exposedClassNames) {
   const type = normalizeType(arg.type);
-  const name = arg.name ? camel(arg.name) : `arg${index}`;
+  const name = cppLocalName(arg.name ? camel(arg.name) : `arg${index}`, index);
   const cppType = cppArgType(type);
   const lines = [`  ${cppVariableDeclaration(cppType, name)}`];
 
@@ -591,8 +773,14 @@ function emitDecodeArgument(arg, index, exposedClassNames) {
     case "NodePath":
       lines.push(`  if (!decode_node_path(args[${index}], ${name})) {`);
       break;
+    case "Vector2":
+      lines.push(`  if (!decode_vector2(args[${index}], ${name})) {`);
+      break;
     case "Vector3":
       lines.push(`  if (!decode_vector3(args[${index}], ${name})) {`);
+      break;
+    case "Color":
+      lines.push(`  if (!decode_color(args[${index}], ${name})) {`);
       break;
     default:
       if (!exposedClassNames.has(type)) {
@@ -650,15 +838,24 @@ function emitReturnResult(returnType, exposedClassNames, expression = "ret") {
       lines.push("  typed_return.kind = JsBradgeTypedReturnKind::STRING;");
       lines.push(`  typed_return.typed = JsBradgeTypedValueCodec::encode_string(String(${expression}));`);
       break;
+    case "Vector2":
+      lines.push("  typed_return.kind = JsBradgeTypedReturnKind::VECTOR2;");
+      lines.push(`  typed_return.typed = JsBradgeTypedValueCodec::encode_vector2(${expression});`);
+      break;
     case "Vector3":
       lines.push("  typed_return.kind = JsBradgeTypedReturnKind::VECTOR3;");
       lines.push(`  typed_return.typed = JsBradgeTypedValueCodec::encode_vector3(${expression});`);
       break;
+    case "Color":
+      lines.push("  typed_return.kind = JsBradgeTypedReturnKind::COLOR;");
+      lines.push(`  typed_return.typed = JsBradgeTypedValueCodec::encode_color(${expression});`);
+      break;
     default:
       if (exposedClassNames.has(returnType)) {
         lines.push("  typed_return.kind = JsBradgeTypedReturnKind::OBJECT_HANDLE;");
+        lines.push(`  ${returnType} *typed_ret = Object::cast_to<${returnType}>(${expression});`);
         lines.push(
-          `  typed_return.typed = JsBradgeTypedValueCodec::encode_object(JSB_CLASS_${cppSymbol(returnType)}, ${expression} == nullptr ? 0 : store.bind_object(${expression}, JSB_CLASS_${cppSymbol(returnType)}, false));`
+          `  typed_return.typed = JsBradgeTypedValueCodec::encode_object(JSB_CLASS_${cppSymbol(returnType)}, typed_ret == nullptr ? 0 : store.bind_object(typed_ret, JSB_CLASS_${cppSymbol(returnType)}, false));`
         );
       } else {
         lines.push("  typed_return.kind = JsBradgeTypedReturnKind::VARIANT_SLOW_PATH;");
@@ -713,7 +910,7 @@ function directMethodCallLines(cls, method, returnType, decodedArgs, exposedClas
       ];
     case "PackedScene.instantiate":
       return [
-        "  Node *ret = target->instantiate();",
+        "  auto *ret = target->instantiate();",
         ...emitReturnResult(returnType, exposedClassNames),
       ];
     case "ResourceLoader.load":
@@ -732,7 +929,22 @@ function directMethodCallLines(cls, method, returnType, decodedArgs, exposedClas
         ...emitReturnResult(returnType, exposedClassNames),
       ];
     default:
-      throw new Error(`No direct C++ typed binding emitter for method '${key}'. Add an explicit wrapper before exposing it.`);
+      if (returnType === "void") {
+        return [
+          `  target->${method.name}(${decodedArgs.join(", ")});`,
+          ...emitReturnResult(returnType, exposedClassNames),
+        ];
+      }
+      if (exposedClassNames.has(returnType)) {
+        return [
+          `  auto *ret = target->${method.name}(${decodedArgs.join(", ")});`,
+          ...emitReturnResult(returnType, exposedClassNames),
+        ];
+      }
+      return [
+        `  ${cppInitializedDeclaration(cppReturnType(returnType), "ret", `target->${method.name}(${decodedArgs.join(", ")})`)}`,
+        ...emitReturnResult(returnType, exposedClassNames),
+      ];
   }
 }
 
@@ -770,7 +982,10 @@ function directPropertyGetLines(cls, property, propertyType, exposedClassNames) 
         ...emitReturnResult(propertyType, exposedClassNames),
       ];
     default:
-      throw new Error(`No direct C++ typed binding emitter for property getter '${key}'. Add an explicit wrapper before exposing it.`);
+      return [
+        `  ${cppInitializedDeclaration(cppReturnType(propertyType), "ret", `target->${propertyGetterName(property)}()`)}`,
+        ...emitReturnResult(propertyType, exposedClassNames),
+      ];
   }
 }
 
@@ -809,16 +1024,23 @@ function directPropertySetLines(cls, property, decodedValueName, exposedClassNam
         "  return JsBradgeTypedCallResult();",
       ];
     default:
-      throw new Error(`No direct C++ typed binding emitter for property setter '${key}'. Add an explicit wrapper before exposing it.`);
+      return [
+        `  target->${propertySetterName(property)}(${decodedValueName});`,
+        "  return JsBradgeTypedCallResult();",
+      ];
   }
 }
 
 function collectCppIncludes(classes, exposedClassNames) {
   const includes = new Set([
     "#include <godot_cpp/core/memory.hpp>",
+    "#include <godot_cpp/variant/array.hpp>",
+    "#include <godot_cpp/variant/color.hpp>",
     "#include <godot_cpp/variant/node_path.hpp>",
     "#include <godot_cpp/variant/string.hpp>",
     "#include <godot_cpp/variant/string_name.hpp>",
+    "#include <godot_cpp/variant/variant.hpp>",
+    "#include <godot_cpp/variant/vector2.hpp>",
     "#include <godot_cpp/variant/vector3.hpp>",
   ]);
 
@@ -855,7 +1077,7 @@ function collectCppIncludes(classes, exposedClassNames) {
   return Array.from(includes).sort();
 }
 
-function emitCpp(classes, exposedClassNames, inheritsByClassName, singletonNames) {
+function emitCpp(classes, exposedClassNames, inheritsByClassName, singletonNames, slowPathMembers, nonConstructibleNames) {
   const lines = [
     '#include "godot_typed_bindings.h"',
     "",
@@ -907,8 +1129,61 @@ function emitCpp(classes, exposedClassNames, inheritsByClassName, singletonNames
     "  return true;",
     "}",
     "",
+    "static bool decode_vector2(const JsBradgeTypedValue &value, Vector2 &out_value) {",
+    "  return JsBradgeTypedValueCodec::decode_vector2(value, out_value);",
+    "}",
+    "",
     "static bool decode_vector3(const JsBradgeTypedValue &value, Vector3 &out_value) {",
     "  return JsBradgeTypedValueCodec::decode_vector3(value, out_value);",
+    "}",
+    "",
+    "static bool decode_color(const JsBradgeTypedValue &value, Color &out_value) {",
+    "  return JsBradgeTypedValueCodec::decode_color(value, out_value);",
+    "}",
+    "",
+    "static JsBradgeTypedReturnKind typed_return_kind_from_value(const JsBradgeTypedValue &value) {",
+    "  switch (value.kind) {",
+    "    case JsBradgeTypedValueKind::BOOL:",
+    "      return JsBradgeTypedReturnKind::BOOL;",
+    "    case JsBradgeTypedValueKind::INT:",
+    "      return JsBradgeTypedReturnKind::INT;",
+    "    case JsBradgeTypedValueKind::FLOAT:",
+    "      return JsBradgeTypedReturnKind::FLOAT;",
+    "    case JsBradgeTypedValueKind::STRING:",
+    "      return JsBradgeTypedReturnKind::STRING;",
+    "    case JsBradgeTypedValueKind::VECTOR2:",
+    "      return JsBradgeTypedReturnKind::VECTOR2;",
+    "    case JsBradgeTypedValueKind::VECTOR3:",
+    "      return JsBradgeTypedReturnKind::VECTOR3;",
+    "    case JsBradgeTypedValueKind::COLOR:",
+    "      return JsBradgeTypedReturnKind::COLOR;",
+    "    case JsBradgeTypedValueKind::OBJECT:",
+    "      return JsBradgeTypedReturnKind::OBJECT_HANDLE;",
+    "    case JsBradgeTypedValueKind::NIL:",
+    "    default:",
+    "      return JsBradgeTypedReturnKind::NIL;",
+    "  }",
+    "}",
+    "",
+    "static JsBradgeTypedCallResult make_variant_slow_path_result(const Variant &value) {",
+    "  JsBradgeTypedReturnValue typed_return;",
+    "  if (JsBradgeTypedValueCodec::from_variant(value, typed_return.typed)) {",
+    "    typed_return.kind = typed_return_kind_from_value(typed_return.typed);",
+    "  } else {",
+    "    typed_return.kind = JsBradgeTypedReturnKind::VARIANT_SLOW_PATH;",
+    "    typed_return.variant_slow_path = value;",
+    "  }",
+    "  JsBradgeTypedCallResult result;",
+    "  result.value = typed_return;",
+    "  return result;",
+    "}",
+    "",
+    "static Array make_variant_argument_array(const JsBradgeTypedValue *args, int arg_count) {",
+    "  Array variant_args;",
+    "  for (int index = 0; index < arg_count; index += 1) {",
+    "    variant_args.push_back(JsBradgeTypedValueCodec::to_variant(args[index]));",
+    "  }",
+    "  return variant_args;",
     "}",
     "",
     "template <typename T>",
@@ -927,7 +1202,7 @@ function emitCpp(classes, exposedClassNames, inheritsByClassName, singletonNames
   ];
 
   for (const cls of classes) {
-    if (isConstructibleClass(cls, singletonNames)) {
+    if (isConstructibleClass(cls, singletonNames, nonConstructibleNames)) {
       lines.push(`${emitConstructThunkSignature(cls)} {`);
       lines.push(`  ${cls.name} *object = memnew(${cls.name});`);
       lines.push(`  const uint64_t handle = store.bind_object(object, JSB_CLASS_${cppSymbol(cls.name)}, true);`);
@@ -944,22 +1219,10 @@ function emitCpp(classes, exposedClassNames, inheritsByClassName, singletonNames
       const singleton = isSingletonClass(cls, singletonNames);
       const args = getArguments(method);
       const returnType = getReturnType(method);
-      const supportsDirectCall =
-        args.every((arg) => isSupportedArgumentType(normalizeType(arg.type), exposedClassNames)) &&
-        isSupportedReturnType(returnType, exposedClassNames);
+      const path = methodPath(cls, method, exposedClassNames, slowPathMembers);
 
       lines.push(`${emitThunkSignature(cls, method)} {`);
       lines.push(`  // Typed ABI method id: ${method.methodId}`);
-      if (!supportsDirectCall) {
-        lines.push("  (void)store;");
-        lines.push("  (void)object_handle;");
-        lines.push("  (void)args;");
-        lines.push("  (void)arg_count;");
-        lines.push("  return make_typed_error(JsBradgeTypedError::JSB_METHOD_NOT_BOUND);");
-        lines.push("}");
-        lines.push("");
-        continue;
-      }
 
       lines.push(`  if (arg_count != ${args.length}${args.length > 0 ? " || args == nullptr" : ""}) {`);
       lines.push("    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);");
@@ -979,7 +1242,25 @@ function emitCpp(classes, exposedClassNames, inheritsByClassName, singletonNames
         lines.push(`  ${cls.name} *target = Object::cast_to<${cls.name}>(handle->native_ptr);`);
         lines.push("  if (target == nullptr) {");
         lines.push("    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);");
-        lines.push("  }");
+          lines.push("  }");
+      }
+
+      if (path === "variant-slow-path") {
+        if (args.length === 0) {
+          lines.push("  Array variant_args;");
+        } else {
+          lines.push("  Array variant_args = make_variant_argument_array(args, arg_count);");
+        }
+        if (returnType === "void") {
+          lines.push(`  target->callv(StringName(${JSON.stringify(method.name)}), variant_args);`);
+          lines.push("  return JsBradgeTypedCallResult();");
+        } else {
+          lines.push(`  Variant ret = target->callv(StringName(${JSON.stringify(method.name)}), variant_args);`);
+          lines.push("  return make_variant_slow_path_result(ret);");
+        }
+        lines.push("}");
+        lines.push("");
+        continue;
       }
 
       const decodedArgs = [];
@@ -996,31 +1277,27 @@ function emitCpp(classes, exposedClassNames, inheritsByClassName, singletonNames
 
     for (const property of cls.properties) {
       const propertyType = normalizeType(property.type);
-      const supportsProperty = isSupportedArgumentType(propertyType, exposedClassNames) &&
-        isSupportedReturnType(propertyType, exposedClassNames);
+      const path = propertyPath(cls, property, exposedClassNames, slowPathMembers);
 
       lines.push(`${emitPropertyThunkSignature(cls, property, "get")} {`);
       lines.push(`  // Typed ABI property id: ${property.propertyId}`);
-      if (!supportsProperty) {
-        lines.push("  (void)store;");
-        lines.push("  (void)object_handle;");
-        lines.push("  (void)args;");
-        lines.push("  (void)arg_count;");
-        lines.push("  return make_typed_error(JsBradgeTypedError::JSB_METHOD_NOT_BOUND);");
+      lines.push("  if (arg_count != 0) {");
+      lines.push("    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);");
+      lines.push("  }");
+      lines.push("  JsBradgeTypedObjectHandle *handle = store.resolve(object_handle, 0);");
+      lines.push("  if (handle == nullptr) {");
+      lines.push("    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);");
+      lines.push("  }");
+      lines.push(`  ${cls.name} *target = Object::cast_to<${cls.name}>(handle->native_ptr);`);
+      lines.push("  if (target == nullptr) {");
+      lines.push("    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);");
+      lines.push("  }");
+      if (path === "variant-slow-path") {
+        lines.push(`  Variant ret = target->get(StringName(${JSON.stringify(property.name)}));`);
+        lines.push("  return make_variant_slow_path_result(ret);");
         lines.push("}");
         lines.push("");
       } else {
-        lines.push("  if (arg_count != 0) {");
-        lines.push("    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);");
-        lines.push("  }");
-        lines.push("  JsBradgeTypedObjectHandle *handle = store.resolve(object_handle, 0);");
-        lines.push("  if (handle == nullptr) {");
-        lines.push("    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);");
-        lines.push("  }");
-        lines.push(`  ${cls.name} *target = Object::cast_to<${cls.name}>(handle->native_ptr);`);
-        lines.push("  if (target == nullptr) {");
-        lines.push("    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);");
-        lines.push("  }");
         lines.push(...directPropertyGetLines(cls, property, propertyType, exposedClassNames));
         lines.push("}");
         lines.push("");
@@ -1028,16 +1305,6 @@ function emitCpp(classes, exposedClassNames, inheritsByClassName, singletonNames
 
       lines.push(`${emitPropertyThunkSignature(cls, property, "set")} {`);
       lines.push(`  // Typed ABI property id: ${property.propertyId}`);
-      if (!supportsProperty) {
-        lines.push("  (void)store;");
-        lines.push("  (void)object_handle;");
-        lines.push("  (void)args;");
-        lines.push("  (void)arg_count;");
-        lines.push("  return make_typed_error(JsBradgeTypedError::JSB_METHOD_NOT_BOUND);");
-        lines.push("}");
-        lines.push("");
-        continue;
-      }
       lines.push("  if (arg_count != 1 || args == nullptr) {");
       lines.push("    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);");
       lines.push("  }");
@@ -1049,6 +1316,13 @@ function emitCpp(classes, exposedClassNames, inheritsByClassName, singletonNames
       lines.push("  if (target == nullptr) {");
       lines.push("    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);");
       lines.push("  }");
+      if (path === "variant-slow-path") {
+        lines.push(`  target->set(StringName(${JSON.stringify(property.name)}), JsBradgeTypedValueCodec::to_variant(args[0]));`);
+        lines.push("  return JsBradgeTypedCallResult();");
+        lines.push("}");
+        lines.push("");
+        continue;
+      }
       const decoded = emitDecodeArgument({ name: "value", type: property.type }, 0, exposedClassNames);
       lines.push(...decoded.lines);
       lines.push(...directPropertySetLines(cls, property, decoded.name, exposedClassNames));
@@ -1102,7 +1376,7 @@ function emitCpp(classes, exposedClassNames, inheritsByClassName, singletonNames
   lines.push("  }");
   for (const cls of classes) {
     lines.push(
-      `  visitor(JsBradgeGeneratedTypedClassInfo{${JSON.stringify(cls.name)}, JSB_CLASS_${cppSymbol(cls.name)}, ${isConstructibleClass(cls, singletonNames) ? "true" : "false"}}, user_data);`
+      `  visitor(JsBradgeGeneratedTypedClassInfo{${JSON.stringify(cls.name)}, JSB_CLASS_${cppSymbol(cls.name)}, ${isConstructibleClass(cls, singletonNames, nonConstructibleNames) ? "true" : "false"}}, user_data);`
     );
   }
   lines.push("}");
@@ -1148,7 +1422,7 @@ function emitCpp(classes, exposedClassNames, inheritsByClassName, singletonNames
   lines.push("");
   lines.push("void register_generated_godot_typed_bindings(JsBradgeTypedBindingRegistry &registry) {");
   for (const cls of classes) {
-    if (isConstructibleClass(cls, singletonNames)) {
+    if (isConstructibleClass(cls, singletonNames, nonConstructibleNames)) {
       lines.push(
         `  registry.register_constructor(JSB_CLASS_${cppSymbol(cls.name)}, ${cppConstructSymbol(cls.name)});`
       );
@@ -1187,7 +1461,7 @@ function emitCpp(classes, exposedClassNames, inheritsByClassName, singletonNames
 function emitTsFacade(classes, exposedClassNames, inheritsByClassName, exposure) {
   const singletonNames = singletonNameSet(exposure);
   const lines = [
-    "import { TypedGodotObject, type NativeTypedGodotObject, type TypedObjectHandle, type GodotVariant, Vector3 } from \"../godot-typed-api.js\";",
+    "import { TypedGodotObject, type NativeTypedGodotObject, type TypedObjectHandle, type GodotVariant, Vector2, Vector3, Color } from \"../godot-typed-api.js\";",
     "import { getGodotRuntimeBridge } from \"../godot-runtime-context.js\";",
     "import { GODOT_TYPED_CLASS_IDS, GODOT_TYPED_METHOD_IDS, GODOT_TYPED_PROPERTY_IDS, GODOT_TYPED_SIGNAL_IDS } from \"./godot.typed.ids.js\";",
     "",
@@ -1329,7 +1603,7 @@ function emitTsFacade(classes, exposedClassNames, inheritsByClassName, exposure)
 function emitTsDeclarations(classes, exposedClassNames, inheritsByClassName, exposure) {
   const singletonNames = singletonNameSet(exposure);
   const lines = [
-    "import { TypedGodotObject, type NativeTypedGodotObject, type TypedObjectHandle, type GodotVariant, Vector3 } from \"../godot-typed-api.js\";",
+    "import { TypedGodotObject, type NativeTypedGodotObject, type TypedObjectHandle, type GodotVariant, Vector2, Vector3, Color } from \"../godot-typed-api.js\";",
     "",
   ];
 
@@ -1371,6 +1645,8 @@ function emitTsDeclarations(classes, exposedClassNames, inheritsByClassName, exp
 
 function emitManifest(classes, exposure, exposedClassNames) {
   const manifestClasses = {};
+  const slowPathMembers = variantSlowPathMemberSet(exposure);
+  const memberPathLists = collectMemberPathLists(classes, exposure, exposedClassNames);
   for (const cls of classes) {
     manifestClasses[cls.name] = {
       classId: cls.classId,
@@ -1382,6 +1658,7 @@ function emitManifest(classes, exposure, exposedClassNames) {
     for (const method of cls.methods) {
       manifestClasses[cls.name].methods[method.name] = {
         methodId: method.methodId,
+        path: methodPath(cls, method, exposedClassNames, slowPathMembers),
         returnType: tsType(getReturnType(method), exposedClassNames),
         returnTag: typeTag(getReturnType(method), exposedClassNames),
         arguments: getArguments(method).map((arg) => ({
@@ -1394,6 +1671,7 @@ function emitManifest(classes, exposure, exposedClassNames) {
     for (const property of cls.properties) {
       manifestClasses[cls.name].properties[property.name] = {
         propertyId: property.propertyId,
+        path: propertyPath(cls, property, exposedClassNames, slowPathMembers),
         type: tsType(property.type, exposedClassNames),
         tag: typeTag(property.type, exposedClassNames),
       };
@@ -1401,6 +1679,7 @@ function emitManifest(classes, exposure, exposedClassNames) {
     for (const signal of cls.signals) {
       manifestClasses[cls.name].signals[signal.name] = {
         signalId: signal.signalId,
+        path: signalPath(cls, signal, slowPathMembers),
         arguments: getArguments(signal).map((arg) => ({
           name: arg.name,
           type: tsType(arg.type, exposedClassNames),
@@ -1414,6 +1693,8 @@ function emitManifest(classes, exposure, exposedClassNames) {
     {
       schemaVersion: 1,
       failClosed: true,
+      typedFastPathMembers: memberPathLists.typedFastPathMembers,
+      variantSlowPathMembers: memberPathLists.variantSlowPathMembers,
       classes: manifestClasses,
       singletons: exposure.singletons || [],
     },
@@ -1424,6 +1705,9 @@ function emitManifest(classes, exposure, exposedClassNames) {
 
 function emitObjectModelManifest(classes, exposure, exposedClassNames) {
   const singletonNames = singletonNameSet(exposure);
+  const slowPathMembers = variantSlowPathMemberSet(exposure);
+  const nonConstructibleNames = nonConstructibleClassNameSet(exposure);
+  const memberPathLists = collectMemberPathLists(classes, exposure, exposedClassNames);
   const manifestClasses = {};
   const singletons = {};
 
@@ -1432,7 +1716,7 @@ function emitObjectModelManifest(classes, exposure, exposedClassNames) {
     manifestClasses[cls.name] = {
       classId: cls.classId,
       inherits: cls.inherits || null,
-      constructible: !singleton,
+      constructible: isConstructibleClass(cls, singletonNames, nonConstructibleNames),
       ownership: singleton ? "engine-owned-singleton" : "js-owned-until-scene-tree",
       methods: {},
       properties: {},
@@ -1441,6 +1725,7 @@ function emitObjectModelManifest(classes, exposure, exposedClassNames) {
     for (const method of cls.methods) {
       manifestClasses[cls.name].methods[method.name] = {
         methodId: method.methodId,
+        path: methodPath(cls, method, exposedClassNames, slowPathMembers),
         returnType: tsType(getReturnType(method), exposedClassNames),
         returnTag: typeTag(getReturnType(method), exposedClassNames),
         arguments: getArguments(method).map((arg) => ({
@@ -1453,6 +1738,7 @@ function emitObjectModelManifest(classes, exposure, exposedClassNames) {
     for (const property of cls.properties) {
       manifestClasses[cls.name].properties[property.name] = {
         propertyId: property.propertyId,
+        path: propertyPath(cls, property, exposedClassNames, slowPathMembers),
         type: tsType(property.type, exposedClassNames),
         tag: typeTag(property.type, exposedClassNames),
       };
@@ -1460,6 +1746,7 @@ function emitObjectModelManifest(classes, exposure, exposedClassNames) {
     for (const signal of cls.signals) {
       manifestClasses[cls.name].signals[signal.name] = {
         signalId: signal.signalId,
+        path: signalPath(cls, signal, slowPathMembers),
         arguments: getArguments(signal).map((arg) => ({
           name: arg.name,
           type: tsType(arg.type, exposedClassNames),
@@ -1485,6 +1772,8 @@ function emitObjectModelManifest(classes, exposure, exposedClassNames) {
     {
       schemaVersion: 1,
       failClosed: true,
+      typedFastPathMembers: memberPathLists.typedFastPathMembers,
+      variantSlowPathMembers: memberPathLists.variantSlowPathMembers,
       classes: manifestClasses,
       singletons,
     },
@@ -1515,6 +1804,12 @@ function emitReport(classes, exposure) {
   const generatedMethods = classes.reduce((total, cls) => total + cls.methods.length, 0);
   const generatedProperties = classes.reduce((total, cls) => total + cls.properties.length, 0);
   const generatedSignals = classes.reduce((total, cls) => total + cls.signals.length, 0);
+  const exposedClassNames = new Set(classes.map((cls) => cls.name));
+  const { typedFastPathMembers, variantSlowPathMembers, unsupportedMembers } = countMemberPaths(
+    classes,
+    exposure,
+    exposedClassNames
+  );
   return JSON.stringify(
     {
       schemaVersion: 1,
@@ -1523,6 +1818,9 @@ function emitReport(classes, exposure) {
       generatedMethods,
       generatedProperties,
       generatedSignals,
+      typedFastPathMembers,
+      variantSlowPathMembers,
+      unsupportedMembers,
     },
     null,
     2
@@ -1551,6 +1849,9 @@ function main() {
   const classes = buildExposedClasses(api, exposure);
   const exposedClassNames = new Set(classes.map((cls) => cls.name));
   const inheritsByClassName = buildInheritanceIndex(api);
+  const singletonNames = singletonNameSet(exposure);
+  const slowPathMembers = variantSlowPathMemberSet(exposure);
+  const nonConstructibleNames = nonConstructibleClassNameSet(exposure);
 
   const outputRoot = path.resolve(outDir);
   const isRepoRoot = isJsBradgeRepoRoot(outputRoot);
@@ -1575,12 +1876,14 @@ function main() {
       exposure
     ),
     [path.join(nativeOutDir, "godot_typed_binding_ids.h")]: emitCppIds(classes, exposure),
-    [path.join(nativeOutDir, "godot_typed_bindings.h")]: emitCppHeader(classes, singletonNameSet(exposure)),
+    [path.join(nativeOutDir, "godot_typed_bindings.h")]: emitCppHeader(classes, singletonNames, nonConstructibleNames),
     [path.join(nativeOutDir, "godot_typed_bindings.cpp")]: emitCpp(
       classes,
       exposedClassNames,
       inheritsByClassName,
-      singletonNameSet(exposure)
+      singletonNames,
+      slowPathMembers,
+      nonConstructibleNames
     ),
     [path.join(minigameOutDir, "godot-typed-abi.manifest.json")]: emitManifest(
       classes,

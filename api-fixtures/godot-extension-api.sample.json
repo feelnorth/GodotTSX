@@ -54,7 +54,7 @@
       "name": "Node",
       "inherits": "Object",
       "properties": [
-        { "name": "name", "type": "String" }
+        { "name": "name", "type": "String", "getter": "get_name", "setter": "set_name" }
       ],
       "methods": [
         { "name": "add_child", "return_value": { "type": "void" }, "arguments": [{ "name": "node", "type": "Node" }] },
@@ -74,7 +74,7 @@
         { "name": "look_at", "return_value": { "type": "void" }, "arguments": [{ "name": "target", "type": "Vector3" }] }
       ],
       "properties": [
-        { "name": "position", "type": "Vector3" }
+        { "name": "position", "type": "Vector3", "getter": "get_position", "setter": "set_position" }
       ],
       "signals": [],
       "enums": []
@@ -84,7 +84,7 @@
       "inherits": "Node3D",
       "methods": [],
       "properties": [
-        { "name": "current", "type": "bool" }
+        { "name": "current", "type": "bool", "getter": "is_current", "setter": "set_current" }
       ],
       "signals": [],
       "enums": []
@@ -94,7 +94,7 @@
       "inherits": "Node3D",
       "methods": [],
       "properties": [
-        { "name": "mesh", "type": "Resource" }
+        { "name": "mesh", "type": "Resource", "getter": "get_mesh", "setter": "set_mesh" }
       ],
       "signals": [],
       "enums": []
@@ -114,9 +114,9 @@
         { "name": "apply_central_impulse", "return_value": { "type": "void" }, "arguments": [{ "name": "impulse", "type": "Vector3" }] }
       ],
       "properties": [
-        { "name": "mass", "type": "float" },
-        { "name": "freeze", "type": "bool" },
-        { "name": "linear_velocity", "type": "Vector3" }
+        { "name": "mass", "type": "float", "getter": "get_mass", "setter": "set_mass" },
+        { "name": "freeze", "type": "bool", "getter": "is_freeze_enabled", "setter": "set_freeze_enabled" },
+        { "name": "linear_velocity", "type": "Vector3", "getter": "get_linear_velocity", "setter": "set_linear_velocity" }
       ],
       "signals": [
         { "name": "body_entered", "arguments": [{ "name": "body", "type": "Node" }] }
@@ -130,7 +130,7 @@
         { "name": "move_and_slide", "return_value": { "type": "bool" }, "arguments": [] }
       ],
       "properties": [
-        { "name": "velocity", "type": "Vector3" }
+        { "name": "velocity", "type": "Vector3", "getter": "get_velocity", "setter": "set_velocity" }
       ],
       "signals": [],
       "enums": []
@@ -143,8 +143,8 @@
         { "name": "get_collider", "return_value": { "type": "Node3D" }, "arguments": [] }
       ],
       "properties": [
-        { "name": "enabled", "type": "bool" },
-        { "name": "target_position", "type": "Vector3" }
+        { "name": "enabled", "type": "bool", "getter": "is_enabled", "setter": "set_enabled" },
+        { "name": "target_position", "type": "Vector3", "getter": "get_target_position", "setter": "set_target_position" }
       ],
       "signals": [],
       "enums": []
@@ -154,7 +154,7 @@
       "inherits": "Node3D",
       "methods": [],
       "properties": [
-        { "name": "monitoring", "type": "bool" }
+        { "name": "monitoring", "type": "bool", "getter": "is_monitoring", "setter": "set_monitoring" }
       ],
       "signals": [
         { "name": "body_entered", "arguments": [{ "name": "body", "type": "Node" }] }
@@ -170,7 +170,7 @@
         { "name": "is_playing", "return_value": { "type": "bool" }, "arguments": [] }
       ],
       "properties": [
-        { "name": "current_animation", "type": "String" }
+        { "name": "current_animation", "type": "String", "getter": "get_current_animation", "setter": "set_current_animation" }
       ],
       "signals": [
         { "name": "animation_finished", "arguments": [{ "name": "anim_name", "type": "StringName" }] }
@@ -185,8 +185,8 @@
         { "name": "stop", "return_value": { "type": "void" }, "arguments": [] }
       ],
       "properties": [
-        { "name": "stream", "type": "Resource" },
-        { "name": "volume_db", "type": "float" }
+        { "name": "stream", "type": "Resource", "getter": "get_stream", "setter": "set_stream" },
+        { "name": "volume_db", "type": "float", "getter": "get_volume_db", "setter": "set_volume_db" }
       ],
       "signals": [
         { "name": "finished", "arguments": [] }
@@ -201,8 +201,8 @@
         { "name": "stop", "return_value": { "type": "void" }, "arguments": [] }
       ],
       "properties": [
-        { "name": "wait_time", "type": "float" },
-        { "name": "one_shot", "type": "bool" }
+        { "name": "wait_time", "type": "float", "getter": "get_wait_time", "setter": "set_wait_time" },
+        { "name": "one_shot", "type": "bool", "getter": "is_one_shot", "setter": "set_one_shot" }
       ],
       "signals": [
         { "name": "timeout", "arguments": [] }
@@ -213,8 +213,8 @@
       "name": "CanvasItem",
       "inherits": "Node",
       "properties": [
-        { "name": "visible", "type": "bool" },
-        { "name": "modulate", "type": "Color" }
+        { "name": "visible", "type": "bool", "getter": "is_visible", "setter": "set_visible" },
+        { "name": "modulate", "type": "Color", "getter": "get_modulate", "setter": "set_modulate" }
       ],
       "methods": [
         { "name": "show", "return_value": { "type": "void" }, "arguments": [] },
@@ -226,8 +226,8 @@
       "name": "Control",
       "inherits": "CanvasItem",
       "properties": [
-        { "name": "position", "type": "Vector2" },
-        { "name": "size", "type": "Vector2" }
+        { "name": "position", "type": "Vector2", "getter": "get_position", "setter": "set_position" },
+        { "name": "size", "type": "Vector2", "getter": "get_size", "setter": "set_size" }
       ],
       "methods": [
         { "name": "grab_focus", "return_value": { "type": "void" }, "arguments": [] }
@@ -240,7 +240,7 @@
       "name": "Label",
       "inherits": "Control",
       "properties": [
-        { "name": "text", "type": "String" }
+        { "name": "text", "type": "String", "getter": "get_text", "setter": "set_text" }
       ],
       "methods": [],
       "signals": []
@@ -249,8 +249,8 @@
       "name": "Button",
       "inherits": "Control",
       "properties": [
-        { "name": "text", "type": "String" },
-        { "name": "disabled", "type": "bool" }
+        { "name": "text", "type": "String", "getter": "get_text", "setter": "set_text" },
+        { "name": "disabled", "type": "bool", "getter": "is_disabled", "setter": "set_disabled" }
       ],
       "methods": [],
       "signals": [
@@ -270,9 +270,9 @@
       "name": "Node2D",
       "inherits": "CanvasItem",
       "properties": [
-        { "name": "position", "type": "Vector2" },
-        { "name": "rotation", "type": "float" },
-        { "name": "scale", "type": "Vector2" }
+        { "name": "position", "type": "Vector2", "getter": "get_position", "setter": "set_position" },
+        { "name": "rotation", "type": "float", "getter": "get_rotation", "setter": "set_rotation" },
+        { "name": "scale", "type": "Vector2", "getter": "get_scale", "setter": "set_scale" }
       ],
       "methods": [
         { "name": "look_at", "return_value": { "type": "void" }, "arguments": [{ "name": "point", "type": "Vector2" }] }
@@ -283,7 +283,7 @@
       "name": "Sprite2D",
       "inherits": "Node2D",
       "properties": [
-        { "name": "texture", "type": "Texture2D" }
+        { "name": "texture", "type": "Texture2D", "getter": "get_texture", "setter": "set_texture" }
       ],
       "methods": [],
       "signals": []
@@ -292,7 +292,7 @@
       "name": "ColorRect",
       "inherits": "Control",
       "properties": [
-        { "name": "color", "type": "Color" }
+        { "name": "color", "type": "Color", "getter": "get_color", "setter": "set_color" }
       ],
       "methods": [],
       "signals": []
@@ -301,7 +301,7 @@
       "name": "Resource",
       "inherits": "Object",
       "properties": [
-        { "name": "resource_path", "type": "String" }
+        { "name": "resource_path", "type": "String", "getter": "get_path", "setter": "set_path" }
       ],
       "methods": [],
       "signals": []
@@ -346,7 +346,7 @@
       "inherits": "Material",
       "methods": [],
       "properties": [
-        { "name": "albedo_color", "type": "Color" }
+        { "name": "albedo_color", "type": "Color", "getter": "get_albedo", "setter": "set_albedo" }
       ],
       "signals": [],
       "enums": []

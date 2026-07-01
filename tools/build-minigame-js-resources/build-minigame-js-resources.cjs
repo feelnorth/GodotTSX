@@ -135,14 +135,7 @@ function copyJavaScriptResources(sourceDir, outputDir) {
 
 function installJsBradgeGodotSdkModules(root, outputDir, resources) {
   const ts = require(path.join(root, "node_modules", "typescript"));
-  for (const relativePath of [
-    "index",
-    "godot-typed-api",
-    "godot-runtime-context",
-    "behaviour-runtime",
-    "generated/godot.typed.generated",
-    "generated/godot.typed.ids",
-  ]) {
+  for (const relativePath of discoverSdkRuntimeModules(root, ts, "index")) {
     transpileSdkResource(root, outputDir, resources, ts, `js-core/${relativePath}.ts`, `${relativePath}.js`);
   }
 
@@ -150,6 +143,78 @@ function installJsBradgeGodotSdkModules(root, outputDir, resources) {
   fs.mkdirSync(path.dirname(godotEntry), { recursive: true });
   fs.writeFileSync(godotEntry, `"use strict";\nmodule.exports = require("./index.js");\n`, "utf8");
   pushUniqueResource(resources, "jsbradge/godot.js");
+}
+
+function discoverSdkRuntimeModules(root, ts, entryModule) {
+  const discovered = [];
+  const visited = new Set();
+
+  const visit = (relativeModule) => {
+    const normalizedModule = normalizeModulePath(relativeModule);
+    if (visited.has(normalizedModule)) {
+      return;
+    }
+    visited.add(normalizedModule);
+
+    const sourceRelative = `js-core/${normalizedModule}.ts`;
+    const sourcePath = path.join(root, sourceRelative);
+    if (!fs.existsSync(sourcePath) || !fs.statSync(sourcePath).isFile()) {
+      throw new Error(`JsBradge Godot SDK source module missing: ${sourceRelative}`);
+    }
+
+    discovered.push(normalizedModule);
+    const sourceText = fs.readFileSync(sourcePath, "utf8");
+    const sourceFile = ts.createSourceFile(sourcePath, sourceText, ts.ScriptTarget.Latest, true);
+    const sourceDir = path.posix.dirname(normalizedModule);
+
+    for (const specifier of collectRelativeRuntimeSpecifiers(ts, sourceFile)) {
+      const dependency = resolveSdkModuleSpecifier(sourceDir, specifier);
+      if (dependency) {
+        visit(dependency);
+      }
+    }
+  };
+
+  visit(entryModule);
+  return discovered;
+}
+
+function collectRelativeRuntimeSpecifiers(ts, sourceFile) {
+  const specifiers = [];
+  const visit = (node) => {
+    if (
+      (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) &&
+      node.moduleSpecifier &&
+      ts.isStringLiteralLike(node.moduleSpecifier) &&
+      !isTypeOnlyModuleDeclaration(ts, node)
+    ) {
+      const value = node.moduleSpecifier.text;
+      if (value.startsWith(".")) {
+        specifiers.push(value);
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sourceFile);
+  return specifiers;
+}
+
+function isTypeOnlyModuleDeclaration(ts, node) {
+  if (node.isTypeOnly) {
+    return true;
+  }
+  if (ts.isImportDeclaration(node)) {
+    return node.importClause && node.importClause.isTypeOnly === true;
+  }
+  if (ts.isExportDeclaration(node)) {
+    return node.isTypeOnly === true;
+  }
+  return false;
+}
+
+function resolveSdkModuleSpecifier(sourceDir, specifier) {
+  const withoutExtension = specifier.replace(/\.(?:mjs|cjs|js|ts)$/, "");
+  return normalizeModulePath(path.posix.normalize(path.posix.join(sourceDir, withoutExtension)));
 }
 
 function transpileSdkResource(root, outputDir, resources, ts, sourceRelative, outputRelative) {
@@ -262,6 +327,10 @@ function assertInside(target, container) {
 
 function normalizePath(value) {
   return String(value).replace(/\\/g, "/");
+}
+
+function normalizeModulePath(value) {
+  return normalizePath(value).replace(/^\.\//, "");
 }
 
 function main() {
