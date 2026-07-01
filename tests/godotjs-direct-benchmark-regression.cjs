@@ -177,7 +177,7 @@ const markdown = fs.readFileSync(written.markdownPath, "utf8");
 assert.match(markdown, /GodotJS 直连性能对比报告/);
 assert.match(markdown, /性能声明允许：是/);
 assert.doesNotMatch(markdown, /\{report\./);
-assert.doesNotMatch(markdown, /鐩|澹|褰|锟/);
+assert.doesNotMatch(markdown, new RegExp(["\\u9429", "\\u6fb9", "\\u8930", "\\u951f"].join("|"), "u"));
 
 console.log("GodotJS direct benchmark regression passed.");
 

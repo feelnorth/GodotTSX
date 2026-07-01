@@ -11,6 +11,11 @@ JsBradgeTypedHandleStore::~JsBradgeTypedHandleStore() {
   clear();
 }
 
+void JsBradgeTypedHandleStore::set_signal_connector(JsBradgeTypedSignalConnector connector, void *user_data) {
+  signal_connector = connector;
+  signal_connector_user_data = user_data;
+}
+
 uint64_t JsBradgeTypedHandleStore::bind_object(Object *object, uint32_t class_id, bool js_owned) {
   if (object == nullptr) {
     return 0;
@@ -84,6 +89,23 @@ bool JsBradgeTypedHandleStore::release(uint64_t handle_id) {
   handle->generation += 1;
   handles.erase(slot);
   return true;
+}
+
+JsBradgeTypedCallResult JsBradgeTypedHandleStore::connect_signal(
+    Object *target,
+    const StringName &signal_name,
+    const String &callback_id) const {
+  JsBradgeTypedCallResult result;
+  if (signal_connector == nullptr) {
+    result.error = JsBradgeTypedError::JSB_METHOD_NOT_BOUND;
+    result.message = "Typed signal connector is not installed.";
+    return result;
+  }
+
+  String message;
+  result.error = signal_connector(signal_connector_user_data, target, signal_name, callback_id, message);
+  result.message = message.is_empty() ? error_message(result.error) : message;
+  return result;
 }
 
 void JsBradgeTypedHandleStore::clear() {

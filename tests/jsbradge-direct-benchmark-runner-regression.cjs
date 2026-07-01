@@ -28,6 +28,7 @@ assert.match(
 
 const {
   JSBRADGE_RUNNER_SCENARIOS,
+  JSBRADGE_DIAGNOSTIC_SCENARIOS,
   createJsBradgeBenchmarkProject,
   createJsBradgeSampleFromRaw,
   resolveJsBradgeGodotExecutable,
@@ -40,6 +41,13 @@ assert.deepEqual(JSBRADGE_RUNNER_SCENARIOS, [
   "property_get_set",
   "vector3_write",
   "signal_callback",
+]);
+assert.deepEqual(JSBRADGE_DIAGNOSTIC_SCENARIOS, [
+  "diagnostic_property_name_alias",
+  "diagnostic_property_name_direct",
+  "diagnostic_object_construct_only",
+  "diagnostic_object_construct_add_remove",
+  "diagnostic_object_construct_add_remove_queue_free",
 ]);
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-direct-runner-"));
@@ -81,6 +89,9 @@ const entry = fs.readFileSync(path.join(project.rootDir, "sample-game/jsbradge-d
 for (const scenario of JSBRADGE_RUNNER_SCENARIOS) {
   assert.match(entry, new RegExp(`name:\\s*["']${scenario}["']`));
 }
+for (const scenario of JSBRADGE_DIAGNOSTIC_SCENARIOS) {
+  assert.match(entry, new RegExp(`name:\\s*["']${scenario}["']`));
+}
 assert.match(entry, /JSBRADGE_DIRECT_BENCHMARK_SAMPLE:/);
 assert.match(entry, /require\(["']\.\/jsbradge\/godot["']\)/);
 assert.match(entry, /setGodotRuntimeBridge/);
@@ -88,9 +99,22 @@ assert.match(entry, /createGlobalTypedBindingBridge/);
 assert.match(entry, /new Node3D\(\)/);
 assert.match(entry, /typedObjectHandle/);
 assert.match(entry, /\.getInstanceId\(\)/);
+assert.match(entry, /\.setName\(/, "JsBradge property_get_set must write native Node name through the typed setName method like GodotJS.");
+assert.match(entry, /\.getName\(\)/, "JsBradge property_get_set must read native Node name through the typed getName method like GodotJS.");
+const propertyGetSetFunction = entry.match(/function runPropertyGetSet[\s\S]*?function runDiagnosticPropertyNameAlias/);
+assert.ok(propertyGetSetFunction, "runPropertyGetSet block missing");
+assert.doesNotMatch(propertyGetSetFunction[0], /rootNode\.name\s*=/, "JsBradge property_get_set must not compare generated JS property accessor overhead against GodotJS direct methods.");
 assert.match(entry, /\.position\s*=/);
 assert.match(entry, /\.connectTreeExited\(/);
+const signalCallbackFunction = entry.match(/function runSignalCallback[\s\S]*?function nowMs/);
+assert.ok(signalCallbackFunction, "runSignalCallback block missing");
+assert.doesNotMatch(signalCallbackFunction[0], /\.hasSignal\(/, "JsBradge signal_callback must measure the typed signal connect path, not a hasSignal query.");
 assert.match(entry, /\.queueFree\(\)/);
+assert.match(entry, /runDiagnosticPropertyNameAlias/);
+assert.match(entry, /runDiagnosticPropertyNameDirect/);
+assert.match(entry, /runDiagnosticObjectConstructOnly/);
+assert.match(entry, /runDiagnosticObjectConstructAddRemove/);
+assert.match(entry, /runDiagnosticObjectConstructAddRemoveQueueFree/);
 assert.doesNotMatch(entry, /MemoryTypedBindingBridge/);
 assert.doesNotMatch(entry, /papi\.class\.create/);
 assert.doesNotMatch(entry, /dispatch_api_call/);

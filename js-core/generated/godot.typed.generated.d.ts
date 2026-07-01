@@ -5,6 +5,7 @@ export declare class Object extends TypedGodotObject {
   constructor();
   constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   getInstanceId(): number;
+  hasSignal(signal: string): boolean;
 }
 
 export declare class Node extends Object {
@@ -12,6 +13,8 @@ export declare class Node extends Object {
   constructor();
   constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   name: string;
+  getName(): string;
+  setName(value: string): void;
   connectTypedSignal(signalId: number, callbackId: string): void;
   connectReady(callbackId: string): void;
   connectTreeExited(callbackId: string): void;
@@ -26,6 +29,8 @@ export declare class Node3D extends Node {
   constructor();
   constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   position: Vector3;
+  getPosition(): Vector3;
+  setPosition(value: Vector3): void;
 }
 
 export declare class RigidBody3D extends Node3D {
@@ -33,8 +38,14 @@ export declare class RigidBody3D extends Node3D {
   constructor();
   constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   mass: number;
+  getMass(): number;
+  setMass(value: number): void;
   freeze: boolean;
+  getFreeze(): boolean;
+  setFreeze(value: boolean): void;
   linearVelocity: Vector3;
+  getLinearVelocity(): Vector3;
+  setLinearVelocity(value: Vector3): void;
   connectTypedSignal(signalId: number, callbackId: string): void;
   connectBodyEntered(callbackId: string): void;
   applyCentralImpulse(impulse: Vector3): void;
@@ -45,6 +56,8 @@ export declare class Resource extends Object {
   constructor();
   constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   resourcePath: string;
+  getResourcePath(): string;
+  setResourcePath(value: string): void;
 }
 
 export declare class PackedScene extends Resource {

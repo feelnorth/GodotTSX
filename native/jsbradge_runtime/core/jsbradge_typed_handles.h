@@ -7,6 +7,7 @@
 #include <godot_cpp/core/object_id.hpp>
 #include <godot_cpp/classes/ref.hpp>
 #include <godot_cpp/templates/hash_map.hpp>
+#include <godot_cpp/variant/string_name.hpp>
 #include <godot_cpp/variant/string.hpp>
 #include <godot_cpp/variant/variant.hpp>
 
@@ -39,11 +40,19 @@ struct JsBradgeTypedCallResult {
   JsBradgeTypedReturnValue value;
 };
 
+typedef JsBradgeTypedError (*JsBradgeTypedSignalConnector)(
+    void *user_data,
+    Object *target,
+    const StringName &signal_name,
+    const String &callback_id,
+    String &out_message);
+
 class JsBradgeTypedHandleStore {
 public:
   JsBradgeTypedHandleStore() = default;
   ~JsBradgeTypedHandleStore();
 
+  void set_signal_connector(JsBradgeTypedSignalConnector connector, void *user_data);
   uint64_t bind_object(Object *object, uint32_t class_id, bool js_owned);
   template <typename T>
   uint64_t bind_ref_counted_object(const Ref<T> &ref, uint32_t class_id, bool js_owned = false) {
@@ -52,6 +61,7 @@ public:
   JsBradgeTypedObjectHandle *resolve(uint64_t handle_id, uint32_t expected_class_id);
   JsBradgeTypedObjectHandle *resolve_object(uint64_t handle_id, uint32_t expected_class_id);
   bool release(uint64_t handle_id);
+  JsBradgeTypedCallResult connect_signal(Object *target, const StringName &signal_name, const String &callback_id) const;
   void clear();
   static uint64_t encode_handle(uint64_t slot_id, uint32_t generation);
   static uint64_t handle_slot(uint64_t handle_id);
@@ -66,6 +76,8 @@ private:
   HashMap<uint64_t, JsBradgeTypedObjectHandle> handles;
   uint64_t next_handle_slot = 1;
   uint32_t next_generation = 1;
+  JsBradgeTypedSignalConnector signal_connector = nullptr;
+  void *signal_connector_user_data = nullptr;
 };
 
 } // namespace godot

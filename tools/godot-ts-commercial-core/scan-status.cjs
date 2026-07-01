@@ -3,6 +3,7 @@
 
 const fs = require("node:fs");
 const path = require("node:path");
+const { withUtf8Bom } = require("../commercial-final-acceptance-report/utf8-bom.cjs");
 
 const root = path.resolve(__dirname, "../..");
 const outDir = path.join(root, ".generated/godot-ts-commercial-core");
@@ -92,5 +93,5 @@ const markdown = [
   ]),
 ].join("\n");
 
-fs.writeFileSync(path.join(root, "docs/project/godot-ts-commercial-core-current-status.md"), markdown, "utf8");
+fs.writeFileSync(path.join(root, "docs/project/godot-ts-commercial-core-current-status.md"), withUtf8Bom(markdown), "utf8");
 console.log(`Godot TS Commercial Core status closed=${report.closed}`);

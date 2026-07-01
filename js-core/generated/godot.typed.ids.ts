@@ -10,6 +10,7 @@ export const GODOT_TYPED_CLASS_IDS = {
 
 export const GODOT_TYPED_METHOD_IDS = {
   "Object.get_instance_id": 3000,
+  "Object.has_signal": 3009,
   "RigidBody3D.apply_central_impulse": 3001,
   "Node.get_node": 3002,
   "Node.add_child": 3003,

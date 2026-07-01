@@ -1,0 +1,123 @@
+#!/usr/bin/env node
+"use strict";
+
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const root = path.resolve(__dirname, "..");
+const read = (relativePath) => fs.readFileSync(path.join(root, relativePath), "utf8");
+
+const api = read("js-core/godot-typed-api.ts");
+assert.match(api, /getInstanceId\?\(\):\s*number/, "Native typed object must expose direct Object.get_instance_id.");
+assert.match(api, /addChild\?\(node:\s*GodotTypedValue\):\s*GodotVariant/, "Native typed object must expose direct Node.add_child.");
+assert.match(api, /removeChild\?\(node:\s*GodotTypedValue\):\s*GodotVariant/, "Native typed object must expose direct Node.remove_child.");
+assert.match(api, /queueFree\?\(\):\s*GodotVariant/, "Native typed object must expose direct Node.queue_free.");
+assert.match(api, /callDirectTypedMethod/, "TypedGodotObject must prefer direct native methods when available.");
+assert.match(api, /getDirectNativeObject/, "Generated facades need direct native object access without per-call argument array dispatch.");
+assert.match(api, /isDirectNativeTypedGodotObject/, "Generated facades must be able to detect direct native V8 objects.");
+assert.match(api, /directNativeObjectInstances\?:\s*boolean/, "Native typed bridge must expose a cheap direct-object capability flag.");
+assert.match(api, /getDirectTypedProperty/, "TypedGodotObject must prefer direct native property accessors when available.");
+assert.match(api, /setDirectTypedProperty/, "TypedGodotObject must prefer direct native property accessors when available.");
+assert.match(
+  api,
+  /this\.nativeObject\s*=\s*bridge\.wrapTypedObject\(classId,\s*objectHandle\)/,
+  "TypedGodotObject must wrap numeric handles into native typed objects so external scene nodes use direct callbacks.",
+);
+assert.match(
+  api,
+  /new directConstructor\(\)/,
+  "Global native typed bridge must prefer generated native class constructors.",
+);
+assert.match(
+  api,
+  /typeof value\.getInstanceId === "function"/,
+  "Direct native typed object detection must distinguish GodotJS-style native objects from JS fallback wrappers.",
+);
+assert.match(
+  api,
+  /directNativeObjectInstances:\s*true/,
+  "Global native typed bridge must mark direct native instances without probing every constructed object.",
+);
+
+const generatedTs = read("js-core/generated/godot.typed.generated.ts");
+assert.match(generatedTs, /bridge\.directNativeObjectInstances === true/);
+assert.match(
+  generatedTs,
+  /return nativeObject as unknown as this/,
+  "Generated constructors must return direct native objects to avoid a second JS wrapper in new Godot class hot paths.",
+);
+assert.match(
+  generatedTs,
+  /bridge\.wrapTypedObject\(classId,\s*objectHandle\)/,
+  "Generated constructors must also unwrap numeric handles into direct native objects when the native backend supports it.",
+);
+assert.match(generatedTs, /const nativeObject = this\.getDirectNativeObject\(\);/);
+assert.match(generatedTs, /nativeObject\.getInstanceId\(\)/);
+assert.match(generatedTs, /nativeObject\.getName\(\)/);
+assert.match(generatedTs, /nativeObject\.setName\(value\)/);
+assert.match(generatedTs, /nativeObject\.addChild\(node\.toNativeTypedObject\(\)\)/);
+assert.match(generatedTs, /nativeObject\.removeChild\(node\.toNativeTypedObject\(\)\)/);
+assert.match(generatedTs, /nativeObject\.queueFree\(\)/);
+assert.match(generatedTs, /nativeObject\.hasSignal\(signal\)/);
+assert.match(generatedTs, /return nativeObject\.name as string/);
+assert.match(generatedTs, /nativeObject\.name = value/);
+assert.match(generatedTs, /return nativeObject\.position as Vector3/);
+assert.match(generatedTs, /nativeObject\.position = value/);
+
+const generator = read("tools/generate-godot-typed-bindings/generate-godot-typed-bindings.cjs");
+assert.match(generator, /bridge\.directNativeObjectInstances === true/, "Generated TS facade template must emit bridge-level direct native constructor returns.");
+assert.match(generator, /return nativeObject as unknown as this/, "Generated TS constructors must avoid TS wrapper allocation on native direct objects.");
+assert.match(generator, /callDirectTypedMethod/, "Generated TS facade template must emit direct method calls.");
+assert.match(generator, /getDirectNativeObject/, "Generated TS facade template must emit inline direct native object reads.");
+assert.match(generator, /visit_generated_godot_typed_methods/, "Generator must expose generated method metadata to native backends.");
+assert.match(generator, /visit_generated_godot_typed_properties/, "Generator must expose generated property metadata to native backends.");
+
+const generatedHeader = read("native/jsbradge_runtime/generated/godot_typed_bindings.h");
+assert.match(generatedHeader, /JsBradgeGeneratedTypedMethodInfo/);
+assert.match(generatedHeader, /JsBradgeGeneratedTypedPropertyInfo/);
+assert.match(generatedHeader, /visit_generated_godot_typed_methods/);
+assert.match(generatedHeader, /visit_generated_godot_typed_properties/);
+
+const v8 = read("native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp");
+const v8Header = read("native/jsbradge_runtime/backends/v8/v8_typed_bindings.h");
+assert.match(v8Header, /Object \*native_ptr/, "V8 typed objects must keep the native Godot pointer for direct callbacks.");
+assert.match(v8, /direct_v8_typed_method_to_native/);
+assert.match(v8, /direct_v8_typed_property_get_to_native/);
+assert.match(v8, /direct_v8_typed_property_set_to_native/);
+assert.match(v8, /direct_v8_construct_typed_godot_object/);
+assert.match(v8, /memnew\(Node3D\)/);
+assert.match(v8, /ensure_v8_typed_object_handle/, "V8 direct objects must lazily allocate typed handles only when fallback paths need them.");
+assert.match(
+  v8,
+  /class_id,\s*0,\s*true,\s*object,\s*true\)/,
+  "Direct constructors must pass the freshly allocated Godot object pointer into the V8 wrapper without eagerly binding a handle.",
+);
+assert.doesNotMatch(
+  v8,
+  /const uint64_t handle = registry->bind_object\(object,\s*class_id,\s*true\);/,
+  "Direct constructors must not pay handle-store insertion cost on every new Godot class object.",
+);
+assert.match(v8, /target->get_instance_id\(\)/);
+assert.match(v8, /target->get_name\(\)/);
+assert.match(v8, /target->set_name\(godot_name\)/);
+assert.match(v8, /target->set_position\(vector\)/);
+assert.match(v8Header, /void \*owner_record/, "V8 typed opaque must point back to its owned wrapper record.");
+assert.match(v8, /opaque\.owner_record = record/, "V8 typed object creation must not scan wrapper records to find itself.");
+assert.match(v8, /cached_v8_name_x/, "V8 Vector3 conversion must reuse cached field names.");
+assert.match(v8, /v8_known_signal_to_string_name/, "Generated signal hot paths must avoid repeated string conversion for known signals.");
+assert.match(v8, /class_has_known_generated_signal/, "Known generated signals must avoid Object::has_signal on hot paths.");
+assert.match(v8, /cached_node_name/, "Node.name hot path must cache JS strings while checking native name consistency.");
+assert.match(v8, /opaque->registry->release_object\(opaque->object_handle\)/, "queueFree must release the typed handle immediately.");
+assert.match(v8, /SetAlignedPointerInInternalField\(0,\s*nullptr\)/, "queueFree must clear JS object native pointer after disposal.");
+assert.match(v8, /dispose_v8_owned_typed_object_record/, "queueFree and weak GC must share owned wrapper cleanup.");
+assert.match(v8, /v8_direct_typed_method_call/);
+assert.match(v8, /v8_direct_typed_property_get/);
+assert.match(v8, /v8_direct_typed_property_set/);
+assert.match(v8, /SetNativeDataProperty/);
+assert.match(v8, /visit_generated_godot_typed_methods/);
+assert.match(v8, /visit_generated_godot_typed_properties/);
+assert.match(v8, /g_v8_typed_object_template_cache/);
+assert.match(v8, /object_template\.Reset\(\)/);
+
+console.log("Godot TS direct object model regression passed.");

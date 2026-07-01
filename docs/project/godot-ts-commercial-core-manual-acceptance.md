@@ -1,4 +1,4 @@
-# Godot TS Commercial Core 人工验收指南
+﻿# Godot TS Commercial Core 人工验收指南
 
 当前验收范围：编辑器、Windows、Android、微信、抖音。iOS/macOS 不纳入本轮验收闭环。
 

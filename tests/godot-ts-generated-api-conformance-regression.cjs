@@ -25,7 +25,8 @@ assert.match(ts, /instantiate/);
 assert.match(ts, /static load/);
 assert.match(ts, /get position\(\): Vector3/);
 assert.match(ts, /set position\(value: Vector3\)/);
-assert.doesNotMatch(ts, /getPosition\(\): Vector3/);
+assert.match(ts, /getPosition\(\): Vector3/);
+assert.match(ts, /setPosition\(value: Vector3\): void/);
 
 const dts = read("js-core/generated/godot.typed.generated.d.ts");
 assert.match(dts, /declare class Node3D/);

@@ -113,6 +113,36 @@ JsBradgeTypedCallResult jsb_typed_call_Object_get_instance_id(
   return result;
 }
 
+JsBradgeTypedCallResult jsb_typed_call_Object_has_signal(
+    JsBradgeTypedHandleStore &store,
+    uint64_t object_handle,
+    const JsBradgeTypedValue *args,
+    int arg_count) {
+  // Typed ABI method id: 3009
+  if (arg_count != 1 || args == nullptr) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  JsBradgeTypedObjectHandle *handle = store.resolve(object_handle, 0);
+  if (handle == nullptr) {
+    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);
+  }
+  Object *target = Object::cast_to<Object>(handle->native_ptr);
+  if (target == nullptr) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  StringName signal;
+  if (!decode_string_name(args[0], signal)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  const bool ret = target->has_signal(signal);
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::BOOL;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_bool(ret);
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
+}
+
 JsBradgeTypedCallResult jsb_typed_construct_Node(JsBradgeTypedHandleStore &store) {
   Node *object = memnew(Node);
   const uint64_t handle = store.bind_object(object, JSB_CLASS_NODE, true);
@@ -726,7 +756,7 @@ JsBradgeTypedCallResult jsb_typed_signal_connect(
   if (!target->has_signal(signal_name)) {
     return make_typed_error(JsBradgeTypedError::JSB_METHOD_NOT_BOUND);
   }
-  return JsBradgeTypedCallResult();
+  return store.connect_signal(target, signal_name, callback_id);
 }
 
 void visit_generated_godot_typed_classes(JsBradgeGeneratedTypedClassVisitor visitor, void *user_data) {
@@ -742,6 +772,34 @@ void visit_generated_godot_typed_classes(JsBradgeGeneratedTypedClassVisitor visi
   visitor(JsBradgeGeneratedTypedClassInfo{"ResourceLoader", JSB_CLASS_RESOURCELOADER, false}, user_data);
 }
 
+void visit_generated_godot_typed_methods(JsBradgeGeneratedTypedMethodVisitor visitor, void *user_data) {
+  if (visitor == nullptr) {
+    return;
+  }
+  visitor(JsBradgeGeneratedTypedMethodInfo{"getInstanceId", "get_instance_id", JSB_CLASS_OBJECT, 3000, 0}, user_data);
+  visitor(JsBradgeGeneratedTypedMethodInfo{"hasSignal", "has_signal", JSB_CLASS_OBJECT, 3009, 1}, user_data);
+  visitor(JsBradgeGeneratedTypedMethodInfo{"getNode", "get_node", JSB_CLASS_NODE, 3002, 1}, user_data);
+  visitor(JsBradgeGeneratedTypedMethodInfo{"addChild", "add_child", JSB_CLASS_NODE, 3003, 1}, user_data);
+  visitor(JsBradgeGeneratedTypedMethodInfo{"removeChild", "remove_child", JSB_CLASS_NODE, 3004, 1}, user_data);
+  visitor(JsBradgeGeneratedTypedMethodInfo{"queueFree", "queue_free", JSB_CLASS_NODE, 3005, 0}, user_data);
+  visitor(JsBradgeGeneratedTypedMethodInfo{"applyCentralImpulse", "apply_central_impulse", JSB_CLASS_RIGIDBODY3D, 3001, 1}, user_data);
+  visitor(JsBradgeGeneratedTypedMethodInfo{"instantiate", "instantiate", JSB_CLASS_PACKEDSCENE, 3006, 0}, user_data);
+  visitor(JsBradgeGeneratedTypedMethodInfo{"load", "load", JSB_CLASS_RESOURCELOADER, 3007, 2}, user_data);
+  visitor(JsBradgeGeneratedTypedMethodInfo{"exists", "exists", JSB_CLASS_RESOURCELOADER, 3008, 2}, user_data);
+}
+
+void visit_generated_godot_typed_properties(JsBradgeGeneratedTypedPropertyVisitor visitor, void *user_data) {
+  if (visitor == nullptr) {
+    return;
+  }
+  visitor(JsBradgeGeneratedTypedPropertyInfo{"name", "name", JSB_CLASS_NODE, 4005}, user_data);
+  visitor(JsBradgeGeneratedTypedPropertyInfo{"position", "position", JSB_CLASS_NODE3D, 4001}, user_data);
+  visitor(JsBradgeGeneratedTypedPropertyInfo{"mass", "mass", JSB_CLASS_RIGIDBODY3D, 4002}, user_data);
+  visitor(JsBradgeGeneratedTypedPropertyInfo{"freeze", "freeze", JSB_CLASS_RIGIDBODY3D, 4003}, user_data);
+  visitor(JsBradgeGeneratedTypedPropertyInfo{"linearVelocity", "linear_velocity", JSB_CLASS_RIGIDBODY3D, 4004}, user_data);
+  visitor(JsBradgeGeneratedTypedPropertyInfo{"resourcePath", "resource_path", JSB_CLASS_RESOURCE, 4006}, user_data);
+}
+
 void register_generated_godot_typed_bindings(JsBradgeTypedBindingRegistry &registry) {
   registry.register_constructor(JSB_CLASS_OBJECT, jsb_typed_construct_Object);
   registry.register_typed_method(JSB_CLASS_OBJECT, 3000, jsb_typed_call_Object_get_instance_id);
@@ -751,6 +809,13 @@ void register_generated_godot_typed_bindings(JsBradgeTypedBindingRegistry &regis
   registry.register_typed_method(JSB_CLASS_RESOURCE, 3000, jsb_typed_call_Object_get_instance_id);
   registry.register_typed_method(JSB_CLASS_PACKEDSCENE, 3000, jsb_typed_call_Object_get_instance_id);
   registry.register_typed_method(JSB_CLASS_RESOURCELOADER, 3000, jsb_typed_call_Object_get_instance_id);
+  registry.register_typed_method(JSB_CLASS_OBJECT, 3009, jsb_typed_call_Object_has_signal);
+  registry.register_typed_method(JSB_CLASS_NODE, 3009, jsb_typed_call_Object_has_signal);
+  registry.register_typed_method(JSB_CLASS_NODE3D, 3009, jsb_typed_call_Object_has_signal);
+  registry.register_typed_method(JSB_CLASS_RIGIDBODY3D, 3009, jsb_typed_call_Object_has_signal);
+  registry.register_typed_method(JSB_CLASS_RESOURCE, 3009, jsb_typed_call_Object_has_signal);
+  registry.register_typed_method(JSB_CLASS_PACKEDSCENE, 3009, jsb_typed_call_Object_has_signal);
+  registry.register_typed_method(JSB_CLASS_RESOURCELOADER, 3009, jsb_typed_call_Object_has_signal);
   registry.register_constructor(JSB_CLASS_NODE, jsb_typed_construct_Node);
   registry.register_typed_method(JSB_CLASS_NODE, 3002, jsb_typed_call_Node_get_node);
   registry.register_typed_method(JSB_CLASS_NODE3D, 3002, jsb_typed_call_Node_get_node);

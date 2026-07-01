@@ -12,6 +12,7 @@
   },
   "methodIds": {
     "Object.get_instance_id": 3000,
+    "Object.has_signal": 3009,
     "RigidBody3D.apply_central_impulse": 3001,
     "Node.get_node": 3002,
     "Node.add_child": 3003,
@@ -35,7 +36,7 @@
     "RigidBody3D.body_entered": 5002
   },
   "classes": {
-    "Object": { "methods": ["get_instance_id"], "properties": [] },
+    "Object": { "methods": ["get_instance_id", "has_signal"], "properties": [] },
     "Node": { "methods": ["get_node", "add_child", "remove_child", "queue_free"], "properties": ["name"], "signals": ["ready", "tree_exited"] },
     "Node3D": { "methods": [], "properties": ["position"] },
     "RigidBody3D": { "methods": ["apply_central_impulse"], "properties": ["mass", "freeze", "linear_velocity"], "signals": ["body_entered"] },

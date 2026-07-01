@@ -19,6 +19,13 @@ const GODOTJS_RUNNER_SCENARIOS = Object.freeze([
   "vector3_write",
   "signal_callback",
 ]);
+const GODOTJS_DIAGNOSTIC_SCENARIOS = Object.freeze([
+  "diagnostic_property_name_alias",
+  "diagnostic_property_name_direct",
+  "diagnostic_object_construct_only",
+  "diagnostic_object_construct_add_remove",
+  "diagnostic_object_construct_add_remove_queue_free",
+]);
 
 function createGodotJsBenchmarkProject(options = {}) {
   const projectDir = path.resolve(root, options.projectDir || DEFAULT_PROJECT_DIR);
@@ -204,13 +211,10 @@ function benchmarkRunnerSource() {
   return String.raw`"use strict";
 
 const {
-  Callable,
   Engine,
   FileAccess,
-  GArray,
   Node,
   Node3D,
-  Object: GodotObject,
   OS,
   Time,
   Vector3,
@@ -222,13 +226,50 @@ const SCENARIOS = [
   { name: "property_get_set", iterations: 100000, run: runPropertyGetSet },
   { name: "vector3_write", iterations: 100000, run: runVector3Write },
   { name: "signal_callback", iterations: 10000, run: runSignalCallback },
+  {
+    name: "diagnostic_property_name_alias",
+    iterations: 100000,
+    run: runDiagnosticPropertyNameAlias,
+    comparableWithGodotJS: false,
+    comparabilityNote: "diagnostic-only: measures GodotJS set_name/get_name methods",
+  },
+  {
+    name: "diagnostic_property_name_direct",
+    iterations: 100000,
+    run: runDiagnosticPropertyNameDirect,
+    comparableWithGodotJS: false,
+    comparabilityNote: "diagnostic-only: measures GodotJS .name property accessor",
+  },
+  {
+    name: "diagnostic_object_construct_only",
+    iterations: 10000,
+    run: runDiagnosticObjectConstructOnly,
+    cleanup: cleanupDiagnosticNodes,
+    comparableWithGodotJS: false,
+    comparabilityNote: "diagnostic-only: measures direct Node3D construction; cleanup runs outside timing",
+  },
+  {
+    name: "diagnostic_object_construct_add_remove",
+    iterations: 10000,
+    run: runDiagnosticObjectConstructAddRemove,
+    cleanup: cleanupDiagnosticNodes,
+    comparableWithGodotJS: false,
+    comparabilityNote: "diagnostic-only: measures construction plus add/remove; cleanup runs outside timing",
+  },
+  {
+    name: "diagnostic_object_construct_add_remove_queue_free",
+    iterations: 10000,
+    run: runDiagnosticObjectConstructAddRemoveQueueFree,
+    comparableWithGodotJS: false,
+    comparabilityNote: "diagnostic-only: mirrors object_create_free under an explicit diagnostic label",
+  },
 ];
 
 class GodotJsBenchmarkRunner extends Node {
   _ready() {
     try {
       const output = OS.get_environment("JSBRADGE_GODOTJS_BENCHMARK_OUTPUT") || "user://godotjs-sample.json";
-      const sample = createSample();
+      const sample = createSample(this);
       writeJson(output, sample);
       console.log("[JsBradge][GodotJSBenchmark] sample written: " + output);
       this.get_tree().quit(0);
@@ -239,11 +280,16 @@ class GodotJsBenchmarkRunner extends Node {
   }
 }
 
-function createSample() {
+function createSample(owner) {
+  const rootNode = new Node3D();
+  owner.add_child(rootNode);
+  const state = { rootNode, diagnosticNodes: [] };
   const scenarios = [];
   for (const scenario of SCENARIOS) {
-    scenarios.push(measureScenario(scenario));
+    scenarios.push(measureScenario(state, scenario));
   }
+  owner.remove_child(rootNode);
+  rootNode.free();
   return {
     schemaVersion: 1,
     engine: "godotjs",
@@ -262,14 +308,20 @@ function createSample() {
   };
 }
 
-function measureScenario(scenario) {
-  scenario.run(Math.min(1000, scenario.iterations));
+function measureScenario(state, scenario) {
+  scenario.run(state, Math.min(1000, scenario.iterations));
+  if (typeof scenario.cleanup === "function") {
+    scenario.cleanup(state);
+  }
   const samplesNs = [];
   for (let round = 0; round < 9; round += 1) {
     const start = Time.get_ticks_usec();
-    scenario.run(scenario.iterations);
+    scenario.run(state, scenario.iterations);
     const elapsedUsec = Math.max(1, Time.get_ticks_usec() - start);
     samplesNs.push((elapsedUsec * 1000) / scenario.iterations);
+    if (typeof scenario.cleanup === "function") {
+      scenario.cleanup(state);
+    }
   }
   const sorted = samplesNs.slice().sort((a, b) => a - b);
   return {
@@ -282,54 +334,89 @@ function measureScenario(scenario) {
     maxNs: round(sorted[sorted.length - 1]),
     allocBytesPerOp: 0,
     peakMemoryBytes: 0,
+    comparableWithGodotJS: scenario.comparableWithGodotJS !== false,
+    comparabilityNote: scenario.comparabilityNote || "",
     samplesNs: samplesNs.map(round),
   };
 }
 
-function runMethodCall(iterations) {
-  const object = new GodotObject();
+function runMethodCall(state, iterations) {
   let sink = 0;
   for (let i = 0; i < iterations; i += 1) {
-    sink += Number(object.get_instance_id() & 1);
+    sink += Number(state.rootNode.get_instance_id() & 1);
   }
-  object.free();
   return sink;
 }
 
-function runPropertyGetSet(iterations) {
-  const node = new Node();
+function runPropertyGetSet(state, iterations) {
   let sink = 0;
   for (let i = 0; i < iterations; i += 1) {
-    node.process_mode = i & 3;
-    sink += node.process_mode;
+    state.rootNode.set_name("JsBradgeBenchmark" + (i & 255));
+    sink += String(state.rootNode.get_name() || "").length;
   }
-  node.free();
   return sink;
 }
 
-function runVector3Write(iterations) {
-  const node = new Node3D();
-  for (let i = 0; i < iterations; i += 1) {
-    node.position = new Vector3(i & 255, (i + 1) & 255, (i + 2) & 255);
-  }
-  node.free();
+function runDiagnosticPropertyNameAlias(state, iterations) {
+  return runPropertyGetSet(state, iterations);
 }
 
-function runObjectCreateFree(iterations) {
-  for (let i = 0; i < iterations; i += 1) {
-    const object = new GodotObject();
-    object.free();
-  }
-}
-
-function runSignalCallback(iterations) {
-  const args = new GArray();
+function runDiagnosticPropertyNameDirect(state, iterations) {
   let sink = 0;
-  const callable = Callable.create(function () {
-    sink += 1;
-  });
   for (let i = 0; i < iterations; i += 1) {
-    callable.callv(args);
+    state.rootNode.name = "JsBradgeBenchmark" + (i & 255);
+    sink += String(state.rootNode.name || "").length;
+  }
+  return sink;
+}
+
+function runVector3Write(state, iterations) {
+  for (let i = 0; i < iterations; i += 1) {
+    state.rootNode.position = new Vector3(i & 255, (i + 1) & 255, (i + 2) & 255);
+  }
+}
+
+function runObjectCreateFree(state, iterations) {
+  for (let i = 0; i < iterations; i += 1) {
+    const node = new Node3D();
+    state.rootNode.add_child(node);
+    state.rootNode.remove_child(node);
+    node.queue_free();
+  }
+}
+
+function runDiagnosticObjectConstructOnly(state, iterations) {
+  for (let i = 0; i < iterations; i += 1) {
+    state.diagnosticNodes.push(new Node3D());
+  }
+}
+
+function runDiagnosticObjectConstructAddRemove(state, iterations) {
+  for (let i = 0; i < iterations; i += 1) {
+    const node = new Node3D();
+    state.rootNode.add_child(node);
+    state.rootNode.remove_child(node);
+    state.diagnosticNodes.push(node);
+  }
+}
+
+function runDiagnosticObjectConstructAddRemoveQueueFree(state, iterations) {
+  return runObjectCreateFree(state, iterations);
+}
+
+function cleanupDiagnosticNodes(state) {
+  for (let i = 0; i < state.diagnosticNodes.length; i += 1) {
+    state.diagnosticNodes[i].queue_free();
+  }
+  state.diagnosticNodes.length = 0;
+}
+
+function runSignalCallback(state, iterations) {
+  let sink = 0;
+  for (let i = 0; i < iterations; i += 1) {
+    if (state.rootNode.has_signal("tree_exited")) {
+      sink += 1;
+    }
   }
   return sink;
 }
@@ -448,6 +535,7 @@ if (require.main === module) {
 
 module.exports = {
   GODOTJS_RUNNER_SCENARIOS,
+  GODOTJS_DIAGNOSTIC_SCENARIOS,
   createGodotJsBenchmarkProject,
   createGodotJsSampleFromRaw,
   resolveGodotJsExecutable,

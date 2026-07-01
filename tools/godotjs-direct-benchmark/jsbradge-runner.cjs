@@ -22,6 +22,13 @@ const JSBRADGE_RUNNER_SCENARIOS = Object.freeze([
   "vector3_write",
   "signal_callback",
 ]);
+const JSBRADGE_DIAGNOSTIC_SCENARIOS = Object.freeze([
+  "diagnostic_property_name_alias",
+  "diagnostic_property_name_direct",
+  "diagnostic_object_construct_only",
+  "diagnostic_object_construct_add_remove",
+  "diagnostic_object_construct_add_remove_queue_free",
+]);
 
 function createJsBradgeBenchmarkProject(options = {}) {
   const projectDir = path.resolve(root, options.projectDir || DEFAULT_PROJECT_DIR);
@@ -526,7 +533,44 @@ function benchmarkEntrySource() {
     { name: "method_call", iterations: 100000, run: runMethodCall },
     { name: "property_get_set", iterations: 100000, run: runPropertyGetSet },
     { name: "vector3_write", iterations: 100000, run: runVector3Write },
-    { name: "signal_callback", iterations: 10000, run: runSignalCallback }
+    { name: "signal_callback", iterations: 10000, run: runSignalCallback },
+    {
+      name: "diagnostic_property_name_alias",
+      iterations: 100000,
+      run: runDiagnosticPropertyNameAlias,
+      comparableWithGodotJS: false,
+      comparabilityNote: "diagnostic-only: measures JsBradge TS setName/getName facade plus native property alias"
+    },
+    {
+      name: "diagnostic_property_name_direct",
+      iterations: 100000,
+      run: runDiagnosticPropertyNameDirect,
+      comparableWithGodotJS: false,
+      comparabilityNote: "diagnostic-only: measures direct native .name property accessor"
+    },
+    {
+      name: "diagnostic_object_construct_only",
+      iterations: 10000,
+      run: runDiagnosticObjectConstructOnly,
+      cleanup: cleanupDiagnosticNodes,
+      comparableWithGodotJS: false,
+      comparabilityNote: "diagnostic-only: measures direct Node3D construction; cleanup runs outside timing"
+    },
+    {
+      name: "diagnostic_object_construct_add_remove",
+      iterations: 10000,
+      run: runDiagnosticObjectConstructAddRemove,
+      cleanup: cleanupDiagnosticNodes,
+      comparableWithGodotJS: false,
+      comparabilityNote: "diagnostic-only: measures construction plus add/remove; cleanup runs outside timing"
+    },
+    {
+      name: "diagnostic_object_construct_add_remove_queue_free",
+      iterations: 10000,
+      run: runDiagnosticObjectConstructAddRemoveQueueFree,
+      comparableWithGodotJS: false,
+      comparabilityNote: "diagnostic-only: mirrors object_create_free under an explicit diagnostic label"
+    }
   ];
 
   class JsBradgeDirectBenchmark {
@@ -558,7 +602,8 @@ function benchmarkEntrySource() {
     }
     const rootNode = new Node3D(typedObjectHandle);
     const state = {
-      rootNode
+      rootNode,
+      diagnosticNodes: []
     };
     return {
       schemaVersion: 1,
@@ -572,12 +617,18 @@ function benchmarkEntrySource() {
 
   function measureScenario(state, scenario) {
     scenario.run(state, Math.min(1000, scenario.iterations));
+    if (typeof scenario.cleanup === "function") {
+      scenario.cleanup(state);
+    }
     const samplesNs = [];
     for (let round = 0; round < 9; round += 1) {
       const started = nowMs();
       scenario.run(state, scenario.iterations);
       const elapsedMs = Math.max(1, nowMs() - started);
       samplesNs.push((elapsedMs * 1000000) / scenario.iterations);
+      if (typeof scenario.cleanup === "function") {
+        scenario.cleanup(state);
+      }
     }
     const sorted = samplesNs.slice().sort(function (a, b) { return a - b; });
     return {
@@ -590,8 +641,8 @@ function benchmarkEntrySource() {
       maxNs: roundNumber(sorted[sorted.length - 1]),
       allocBytesPerOp: 0,
       peakMemoryBytes: 0,
-      comparableWithGodotJS: true,
-      comparabilityNote: "",
+      comparableWithGodotJS: scenario.comparableWithGodotJS !== false,
+      comparabilityNote: scenario.comparabilityNote || "",
       samplesNs: samplesNs.map(roundNumber)
     };
   }
@@ -616,10 +667,49 @@ function benchmarkEntrySource() {
   function runPropertyGetSet(state, iterations) {
     let sink = 0;
     for (let index = 0; index < iterations; index += 1) {
+      state.rootNode.setName("JsBradgeBenchmark" + (index & 255));
+      sink += String(state.rootNode.getName() || "").length;
+    }
+    return sink;
+  }
+
+  function runDiagnosticPropertyNameAlias(state, iterations) {
+    return runPropertyGetSet(state, iterations);
+  }
+
+  function runDiagnosticPropertyNameDirect(state, iterations) {
+    let sink = 0;
+    for (let index = 0; index < iterations; index += 1) {
       state.rootNode.name = "JsBradgeBenchmark" + (index & 255);
       sink += String(state.rootNode.name || "").length;
     }
     return sink;
+  }
+
+  function runDiagnosticObjectConstructOnly(state, iterations) {
+    for (let index = 0; index < iterations; index += 1) {
+      state.diagnosticNodes.push(new Node3D());
+    }
+  }
+
+  function runDiagnosticObjectConstructAddRemove(state, iterations) {
+    for (let index = 0; index < iterations; index += 1) {
+      const node = new Node3D();
+      state.rootNode.addChild(node);
+      state.rootNode.removeChild(node);
+      state.diagnosticNodes.push(node);
+    }
+  }
+
+  function runDiagnosticObjectConstructAddRemoveQueueFree(state, iterations) {
+    return runObjectCreateFree(state, iterations);
+  }
+
+  function cleanupDiagnosticNodes(state) {
+    for (let index = 0; index < state.diagnosticNodes.length; index += 1) {
+      state.diagnosticNodes[index].queueFree();
+    }
+    state.diagnosticNodes.length = 0;
   }
 
   function runVector3Write(state, iterations) {
@@ -631,8 +721,8 @@ function benchmarkEntrySource() {
   function runSignalCallback(state, iterations) {
     let sink = 0;
     for (let index = 0; index < iterations; index += 1) {
-      state.rootNode.connectTreeExited("jsbradge_direct_benchmark_" + (index & 255));
-      sink += index & 1;
+      state.rootNode.connectTreeExited("jsbradge_direct_benchmark_tree_exited");
+      sink += 1;
     }
     return sink;
   }
@@ -725,6 +815,7 @@ if (require.main === module) {
 
 module.exports = {
   JSBRADGE_RUNNER_SCENARIOS,
+  JSBRADGE_DIAGNOSTIC_SCENARIOS,
   createJsBradgeBenchmarkProject,
   createJsBradgeSampleFromRaw,
   resolveJsBradgeGodotExecutable,

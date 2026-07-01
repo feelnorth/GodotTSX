@@ -3,6 +3,7 @@
 
 const fs = require("node:fs");
 const path = require("node:path");
+const { withUtf8Bom } = require("../commercial-final-acceptance-report/utf8-bom.cjs");
 
 const root = path.resolve(__dirname, "../..");
 
@@ -82,5 +83,5 @@ function readJson(relativePath) {
 function writeText(relativePath, text) {
   const filePath = path.join(root, relativePath);
   fs.mkdirSync(path.dirname(filePath), { recursive: true });
-  fs.writeFileSync(filePath, text, "utf8");
+  fs.writeFileSync(filePath, relativePath.endsWith(".md") ? withUtf8Bom(text) : text, "utf8");
 }

@@ -230,10 +230,82 @@ Dictionary make_typed_registry_result(const String &op, const JsBradgeTypedCallR
   }
   return make_typed_api_ok(op, encode_typed_return_value(call_result.value));
 }
+
+int64_t get_typed_signal_argument_count(Object *target, const StringName &signal_name) {
+  if (target == nullptr || String(signal_name).is_empty()) {
+    return 0;
+  }
+
+  const TypedArray<Dictionary> signal_list = target->get_signal_list();
+  for (int64_t index = 0; index < signal_list.size(); index += 1) {
+    const Dictionary signal_info = signal_list[index];
+    if (String(signal_info.get("name", "")) != String(signal_name)) {
+      continue;
+    }
+    const Variant args = signal_info.get("args", Array());
+    return args.get_type() == Variant::ARRAY ? int64_t(Array(args).size()) : 0;
+  }
+  return 0;
+}
+
+Callable make_typed_signal_callable(
+    JsBradgeRuntime *runtime,
+    Object *target,
+    const StringName &signal_name,
+    const String &callback_id) {
+  if (runtime == nullptr || target == nullptr || callback_id.is_empty()) {
+    return Callable();
+  }
+
+  const int64_t arg_count = get_typed_signal_argument_count(target, signal_name);
+  const int64_t clamped_arg_count = arg_count < 0 ? 0 : (arg_count > 4 ? 4 : arg_count);
+  const StringName method_name = StringName(String("_on_api_signal_") + String::num_int64(clamped_arg_count));
+  return Callable(runtime, method_name).bind(callback_id, String(signal_name));
+}
+
+JsBradgeTypedError connect_runtime_typed_signal(
+    void *user_data,
+    Object *target,
+    const StringName &signal_name,
+    const String &callback_id,
+    String &out_message) {
+  JsBradgeRuntime *runtime = static_cast<JsBradgeRuntime *>(user_data);
+  if (runtime == nullptr) {
+    out_message = "Typed signal connector runtime is not available.";
+    return JsBradgeTypedError::JSB_METHOD_NOT_BOUND;
+  }
+  if (target == nullptr) {
+    out_message = "Typed signal target object is not valid.";
+    return JsBradgeTypedError::JSB_OBJECT_DISPOSED;
+  }
+  if (callback_id.is_empty()) {
+    out_message = "Typed signal callbackId is required.";
+    return JsBradgeTypedError::JSB_TYPE_MISMATCH;
+  }
+  if (!target->has_signal(signal_name)) {
+    out_message = "Typed signal was not found on the target object.";
+    return JsBradgeTypedError::JSB_METHOD_NOT_BOUND;
+  }
+
+  const Callable callable = make_typed_signal_callable(runtime, target, signal_name, callback_id);
+  if (callable.is_null()) {
+    out_message = "Typed signal callable is not available.";
+    return JsBradgeTypedError::JSB_METHOD_NOT_BOUND;
+  }
+  if (!target->is_connected(signal_name, callable)) {
+    const Error error = target->connect(signal_name, callable);
+    if (error != OK) {
+      out_message = String("Object.connect failed for typed signal: ") + String::num_int64(static_cast<int64_t>(error));
+      return JsBradgeTypedError::JSB_METHOD_NOT_BOUND;
+    }
+  }
+  return JsBradgeTypedError::OK;
+}
 } // namespace
 
 JsBradgeRuntime::JsBradgeRuntime() :
     nodejs_backend("nodejs", "node_dev_backend_not_embedded") {
+  typed_binding_registry.set_signal_connector(connect_runtime_typed_signal, this);
   register_generated_godot_typed_bindings(typed_binding_registry);
 }
 JsBradgeRuntime::~JsBradgeRuntime() {

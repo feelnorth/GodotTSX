@@ -21,6 +21,9 @@ export class Vector3 {
 function isNativeTypedGodotObject(value) {
     return value !== null && typeof value === "object" && typeof value.call === "function";
 }
+export function isDirectNativeTypedGodotObject(value) {
+    return isNativeTypedGodotObject(value) && typeof value.getInstanceId === "function";
+}
 function readTypedObjectHandle(value) {
     if (value === null || typeof value !== "object") {
         return undefined;
@@ -93,11 +96,13 @@ export class TypedGodotObject {
         this.bridge = bridge;
         this.typedClassId = classId;
         if (typeof objectHandle === "number" || typeof objectHandle === "string") {
+            this.nativeObject = bridge.wrapTypedObject(classId, objectHandle);
             this.typedObjectHandle = objectHandle;
             return;
         }
         const bridgedHandle = readTypedObjectHandle(objectHandle);
         if (bridgedHandle !== undefined && !isNativeTypedGodotObject(objectHandle)) {
+            this.nativeObject = bridge.wrapTypedObject(classId, bridgedHandle);
             this.typedObjectHandle = bridgedHandle;
             return;
         }
@@ -114,11 +119,33 @@ export class TypedGodotObject {
         }
         return this.bridge.callTypedMethod(this.typedClassId, this.typedObjectHandle, methodId, typedArgs);
     }
+    getDirectNativeObject() {
+        return this.nativeObject;
+    }
+    callDirectTypedMethod(methodName, methodId, args = []) {
+        const typedArgs = args.map(normalizeTypedArgument);
+        const direct = this.nativeObject
+            ? this.nativeObject[methodName]
+            : undefined;
+        if (typeof direct === "function") {
+            return direct.apply(this.nativeObject, typedArgs);
+        }
+        if (this.nativeObject) {
+            return this.nativeObject.call(methodId, ...typedArgs);
+        }
+        return this.bridge.callTypedMethod(this.typedClassId, this.typedObjectHandle, methodId, typedArgs);
+    }
     getTypedProperty(propertyId) {
         if (this.nativeObject?.getProperty) {
             return this.nativeObject.getProperty(propertyId);
         }
         return this.bridge.getTypedProperty(this.typedClassId, this.typedObjectHandle, propertyId);
+    }
+    getDirectTypedProperty(propertyName, propertyId) {
+        if (this.nativeObject && propertyName in this.nativeObject) {
+            return this.nativeObject[propertyName];
+        }
+        return this.getTypedProperty(propertyId);
     }
     setTypedProperty(propertyId, value) {
         const typedValue = normalizeTypedArgument(value);
@@ -126,6 +153,14 @@ export class TypedGodotObject {
             return this.nativeObject.setProperty(propertyId, typedValue);
         }
         return this.bridge.setTypedProperty(this.typedClassId, this.typedObjectHandle, propertyId, typedValue);
+    }
+    setDirectTypedProperty(propertyName, propertyId, value) {
+        const typedValue = normalizeTypedArgument(value);
+        if (this.nativeObject && propertyName in this.nativeObject) {
+            this.nativeObject[propertyName] = typedValue;
+            return undefined;
+        }
+        return this.setTypedProperty(propertyId, typedValue);
     }
     connectTypedSignalById(signalId, callbackId) {
         if (this.nativeObject?.connectSignal) {
@@ -220,6 +255,7 @@ export function createGodotBridgeTypedBindingBridge(bridge, options = {}) {
         },
     });
     return {
+        directNativeObjectInstances: false,
         wrapTypedObject,
         constructObject(classId, className) {
             const constructed = callBridge("typed.object.construct", { classId, className });
@@ -268,6 +304,7 @@ export function createGlobalTypedBindingBridge(globalScope = globalThis) {
         throw new Error("JSB_METHOD_NOT_BOUND: global __jsbradgeTypedGodot typed bridge is not installed.");
     }
     return {
+        directNativeObjectInstances: true,
         wrapTypedObject(classId, objectHandle) {
             const object = namespace.wrap(classId, objectHandle);
             if (!isNativeTypedGodotObject(object)) {
@@ -276,6 +313,14 @@ export function createGlobalTypedBindingBridge(globalScope = globalThis) {
             return object;
         },
         constructObject(classId, className) {
+            const directConstructor = namespace[className];
+            if (typeof directConstructor === "function") {
+                const object = new directConstructor();
+                if (!isNativeTypedGodotObject(object)) {
+                    throw new Error("JSB_TYPE_MISMATCH: native typed constructor returned an invalid object wrapper.");
+                }
+                return object;
+            }
             if (typeof namespace.constructObject !== "function") {
                 throw new Error("JSB_METHOD_NOT_BOUND: native typed object constructor is not installed.");
             }
@@ -331,6 +376,7 @@ export function createGlobalTypedBindingBridge(globalScope = globalThis) {
 }
 export class MemoryTypedBindingBridge {
     constructor() {
+        this.directNativeObjectInstances = false;
         this.nextObjectHandle = 1;
         this.calls = [];
         this.propertyGets = [];

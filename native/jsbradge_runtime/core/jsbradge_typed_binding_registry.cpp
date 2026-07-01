@@ -54,12 +54,21 @@ void JsBradgeTypedBindingRegistry::register_typed_signal(
   signals.insert(key(class_id, signal_id), thunk);
 }
 
+void JsBradgeTypedBindingRegistry::set_signal_connector(JsBradgeTypedSignalConnector connector, void *user_data) {
+  handle_store.set_signal_connector(connector, user_data);
+}
+
 uint64_t JsBradgeTypedBindingRegistry::bind_object(Object *object, uint32_t class_id, bool js_owned) {
   return handle_store.bind_object(object, class_id, js_owned);
 }
 
 bool JsBradgeTypedBindingRegistry::release_object(uint64_t object_handle) {
   return handle_store.release(object_handle);
+}
+
+Object *JsBradgeTypedBindingRegistry::resolve_object_ptr(uint64_t object_handle, uint32_t expected_class_id) {
+  JsBradgeTypedObjectHandle *handle = handle_store.resolve(object_handle, expected_class_id);
+  return handle == nullptr ? nullptr : handle->native_ptr;
 }
 
 JsBradgeTypedCallResult JsBradgeTypedBindingRegistry::call_constructor(uint32_t class_id) {

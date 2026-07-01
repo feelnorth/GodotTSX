@@ -9,6 +9,7 @@ export declare const GODOT_TYPED_CLASS_IDS: {
 };
 export declare const GODOT_TYPED_METHOD_IDS: {
     readonly "Object.get_instance_id": 3000;
+    readonly "Object.has_signal": 3009;
     readonly "RigidBody3D.apply_central_impulse": 3001;
     readonly "Node.get_node": 3002;
     readonly "Node.add_child": 3003;

@@ -11,14 +11,39 @@ struct JsBradgeGeneratedTypedClassInfo {
   bool constructible = false;
 };
 
+struct JsBradgeGeneratedTypedMethodInfo {
+  const char *js_name = nullptr;
+  const char *godot_name = nullptr;
+  uint32_t declaring_class_id = 0;
+  uint32_t method_id = 0;
+  int argument_count = 0;
+};
+
+struct JsBradgeGeneratedTypedPropertyInfo {
+  const char *js_name = nullptr;
+  const char *godot_name = nullptr;
+  uint32_t declaring_class_id = 0;
+  uint32_t property_id = 0;
+};
+
 typedef void (*JsBradgeGeneratedTypedClassVisitor)(const JsBradgeGeneratedTypedClassInfo &info, void *user_data);
+typedef void (*JsBradgeGeneratedTypedMethodVisitor)(const JsBradgeGeneratedTypedMethodInfo &info, void *user_data);
+typedef void (*JsBradgeGeneratedTypedPropertyVisitor)(const JsBradgeGeneratedTypedPropertyInfo &info, void *user_data);
 
 void register_generated_godot_typed_bindings(JsBradgeTypedBindingRegistry &registry);
 void visit_generated_godot_typed_classes(JsBradgeGeneratedTypedClassVisitor visitor, void *user_data);
+void visit_generated_godot_typed_methods(JsBradgeGeneratedTypedMethodVisitor visitor, void *user_data);
+void visit_generated_godot_typed_properties(JsBradgeGeneratedTypedPropertyVisitor visitor, void *user_data);
 
 JsBradgeTypedCallResult jsb_typed_construct_Object(JsBradgeTypedHandleStore &store);
 
 JsBradgeTypedCallResult jsb_typed_call_Object_get_instance_id(
+    JsBradgeTypedHandleStore &store,
+    uint64_t object_handle,
+    const JsBradgeTypedValue *args,
+    int arg_count);
+
+JsBradgeTypedCallResult jsb_typed_call_Object_has_signal(
     JsBradgeTypedHandleStore &store,
     uint64_t object_handle,
     const JsBradgeTypedValue *args,

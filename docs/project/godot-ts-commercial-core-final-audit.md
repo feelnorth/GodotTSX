@@ -1,4 +1,4 @@
-# Godot TS Commercial Core 最终审计报告
+﻿# Godot TS Commercial Core 最终审计报告
 
 本报告只记录证据状态，不使用旧完成标志。当前验收闭环不包含 iOS/macOS。
 
@@ -16,7 +16,7 @@
 
 - 证据命令：`npm run test:godot-ts-generated-api-conformance`
 - generatedClasses: 7
-- generatedMethods: 9
+- generatedMethods: 10
 - generatedProperties: 6
 - generatedSignals: 3
 

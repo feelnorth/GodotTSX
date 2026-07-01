@@ -44,6 +44,7 @@
       "properties": [],
       "methods": [
         { "name": "get_instance_id", "return_value": { "type": "int" }, "arguments": [] },
+        { "name": "has_signal", "return_value": { "type": "bool" }, "arguments": [{ "name": "signal", "type": "StringName" }] },
         { "name": "get_class", "return_value": { "type": "String" }, "arguments": [] },
         { "name": "to_string", "return_value": { "type": "String" }, "arguments": [] }
       ],

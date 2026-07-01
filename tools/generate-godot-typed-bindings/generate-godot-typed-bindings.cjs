@@ -427,10 +427,29 @@ function emitCppHeader(classes, singletonNames) {
     "  bool constructible = false;",
     "};",
     "",
+    "struct JsBradgeGeneratedTypedMethodInfo {",
+    "  const char *js_name = nullptr;",
+    "  const char *godot_name = nullptr;",
+    "  uint32_t declaring_class_id = 0;",
+    "  uint32_t method_id = 0;",
+    "  int argument_count = 0;",
+    "};",
+    "",
+    "struct JsBradgeGeneratedTypedPropertyInfo {",
+    "  const char *js_name = nullptr;",
+    "  const char *godot_name = nullptr;",
+    "  uint32_t declaring_class_id = 0;",
+    "  uint32_t property_id = 0;",
+    "};",
+    "",
     "typedef void (*JsBradgeGeneratedTypedClassVisitor)(const JsBradgeGeneratedTypedClassInfo &info, void *user_data);",
+    "typedef void (*JsBradgeGeneratedTypedMethodVisitor)(const JsBradgeGeneratedTypedMethodInfo &info, void *user_data);",
+    "typedef void (*JsBradgeGeneratedTypedPropertyVisitor)(const JsBradgeGeneratedTypedPropertyInfo &info, void *user_data);",
     "",
     "void register_generated_godot_typed_bindings(JsBradgeTypedBindingRegistry &registry);",
     "void visit_generated_godot_typed_classes(JsBradgeGeneratedTypedClassVisitor visitor, void *user_data);",
+    "void visit_generated_godot_typed_methods(JsBradgeGeneratedTypedMethodVisitor visitor, void *user_data);",
+    "void visit_generated_godot_typed_properties(JsBradgeGeneratedTypedPropertyVisitor visitor, void *user_data);",
     "",
   ];
 
@@ -650,6 +669,11 @@ function directMethodCallLines(cls, method, returnType, decodedArgs, exposedClas
     case "Object.get_instance_id":
       return [
         "  const int64_t ret = static_cast<int64_t>(target->get_instance_id());",
+        ...emitReturnResult(returnType, exposedClassNames),
+      ];
+    case "Object.has_signal":
+      return [
+        `  const bool ret = target->has_signal(${decodedArgs[0]});`,
         ...emitReturnResult(returnType, exposedClassNames),
       ];
     case "Node.get_node":
@@ -1055,7 +1079,7 @@ function emitCpp(classes, exposedClassNames, inheritsByClassName, singletonNames
     lines.push("  if (!target->has_signal(signal_name)) {");
     lines.push("    return make_typed_error(JsBradgeTypedError::JSB_METHOD_NOT_BOUND);");
     lines.push("  }");
-    lines.push("  return JsBradgeTypedCallResult();");
+    lines.push("  return store.connect_signal(target, signal_name, callback_id);");
     lines.push("}");
     lines.push("");
   }
@@ -1068,6 +1092,32 @@ function emitCpp(classes, exposedClassNames, inheritsByClassName, singletonNames
     lines.push(
       `  visitor(JsBradgeGeneratedTypedClassInfo{${JSON.stringify(cls.name)}, JSB_CLASS_${cppSymbol(cls.name)}, ${isConstructibleClass(cls, singletonNames) ? "true" : "false"}}, user_data);`
     );
+  }
+  lines.push("}");
+  lines.push("");
+  lines.push("void visit_generated_godot_typed_methods(JsBradgeGeneratedTypedMethodVisitor visitor, void *user_data) {");
+  lines.push("  if (visitor == nullptr) {");
+  lines.push("    return;");
+  lines.push("  }");
+  for (const cls of classes) {
+    for (const method of cls.methods) {
+      lines.push(
+        `  visitor(JsBradgeGeneratedTypedMethodInfo{${JSON.stringify(camel(method.name))}, ${JSON.stringify(method.name)}, JSB_CLASS_${cppSymbol(cls.name)}, ${method.methodId}, ${getArguments(method).length}}, user_data);`
+      );
+    }
+  }
+  lines.push("}");
+  lines.push("");
+  lines.push("void visit_generated_godot_typed_properties(JsBradgeGeneratedTypedPropertyVisitor visitor, void *user_data) {");
+  lines.push("  if (visitor == nullptr) {");
+  lines.push("    return;");
+  lines.push("  }");
+  for (const cls of classes) {
+    for (const property of cls.properties) {
+      lines.push(
+        `  visitor(JsBradgeGeneratedTypedPropertyInfo{${JSON.stringify(tsPublicPropertyName(property.name))}, ${JSON.stringify(property.name)}, JSB_CLASS_${cppSymbol(cls.name)}, ${property.propertyId}}, user_data);`
+      );
+    }
   }
   lines.push("}");
   lines.push("");
@@ -1136,7 +1186,13 @@ function emitTsFacade(classes, exposedClassNames, inheritsByClassName, exposure)
         ") {"
     );
     lines.push("    const bridge = getGodotRuntimeBridge();");
-    lines.push(`    const nativeObject = objectHandle ?? bridge.constructObject(classId, ${JSON.stringify(cls.name)});`);
+    lines.push(`    let nativeObject: TypedObjectHandle | NativeTypedGodotObject = objectHandle ?? bridge.constructObject(classId, ${JSON.stringify(cls.name)});`);
+    lines.push("    if (bridge.directNativeObjectInstances === true) {");
+    lines.push("      if (typeof objectHandle === \"number\" || typeof objectHandle === \"string\") {");
+    lines.push("        nativeObject = bridge.wrapTypedObject(classId, objectHandle);");
+    lines.push("      }");
+    lines.push("      return nativeObject as unknown as this;");
+    lines.push("    }");
     if (parent) {
       lines.push("    super(nativeObject, classId);");
     } else {
@@ -1151,9 +1207,35 @@ function emitTsFacade(classes, exposedClassNames, inheritsByClassName, exposure)
       const propertyKey = `${cls.name}.${property.name}`;
       const publicName = tsPublicPropertyName(property.name);
       lines.push(`  get ${publicName}(): ${propertyType} {`);
+      lines.push("    const nativeObject = this.getDirectNativeObject();");
+      lines.push(`    if (nativeObject && ${JSON.stringify(publicName)} in nativeObject) {`);
+      lines.push(`      return nativeObject.${publicName} as ${propertyType};`);
+      lines.push("    }");
       lines.push(`    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS[${JSON.stringify(propertyKey)}]) as ${propertyType};`);
       lines.push("  }");
       lines.push(`  set ${publicName}(value: ${propertyType}) {`);
+      lines.push("    const nativeObject = this.getDirectNativeObject();");
+      lines.push(`    if (nativeObject && ${JSON.stringify(publicName)} in nativeObject) {`);
+      lines.push(`      nativeObject.${publicName} = value;`);
+      lines.push("      return;");
+      lines.push("    }");
+      lines.push(`    this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS[${JSON.stringify(propertyKey)}], value);`);
+      lines.push("  }");
+      const getterMethodName = `get${pascal(property.name)}`;
+      const setterMethodName = `set${pascal(property.name)}`;
+      lines.push(`  ${getterMethodName}(): ${propertyType} {`);
+      lines.push("    const nativeObject = this.getDirectNativeObject();");
+      lines.push(`    if (typeof nativeObject?.${getterMethodName} === "function") {`);
+      lines.push(`      return nativeObject.${getterMethodName}() as ${propertyType};`);
+      lines.push("    }");
+      lines.push(`    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS[${JSON.stringify(propertyKey)}]) as ${propertyType};`);
+      lines.push("  }");
+      lines.push(`  ${setterMethodName}(value: ${propertyType}): void {`);
+      lines.push("    const nativeObject = this.getDirectNativeObject();");
+      lines.push(`    if (typeof nativeObject?.${setterMethodName} === "function") {`);
+      lines.push(`      nativeObject.${setterMethodName}(value);`);
+      lines.push("      return;");
+      lines.push("    }");
       lines.push(`    this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS[${JSON.stringify(propertyKey)}], value);`);
       lines.push("  }");
     }
@@ -1172,14 +1254,33 @@ function emitTsFacade(classes, exposedClassNames, inheritsByClassName, exposure)
       const args = tsArgumentList(method, exposedClassNames);
       const methodPrefix = singleton ? "static " : "";
       lines.push(`  ${methodPrefix}${camel(method.name)}(${args}): ${tsType(getReturnType(method), exposedClassNames)} {`);
-      const callArgs = getArguments(method).map((arg, index) => (arg.name ? camel(arg.name) : `arg${index}`));
+      const methodArgs = getArguments(method);
+      const callArgs = methodArgs.map((arg, index) => (arg.name ? camel(arg.name) : `arg${index}`));
+      const directArgs = methodArgs.map((arg, index) => {
+        const argName = arg.name ? camel(arg.name) : `arg${index}`;
+        return exposedClassNames.has(normalizeType(arg.type)) ? `${argName}.toNativeTypedObject()` : argName;
+      });
       const methodKey = `${cls.name}.${method.name}`;
       const callExpression = singleton
         ? `getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.${cls.name}, GODOT_TYPED_METHOD_IDS[${JSON.stringify(
             methodKey
           )}], [${callArgs.join(", ")}])`
-        : `this.callTypedMethod(GODOT_TYPED_METHOD_IDS[${JSON.stringify(methodKey)}], [${callArgs.join(", ")}])`;
+        : `this.callDirectTypedMethod(${JSON.stringify(camel(method.name))}, GODOT_TYPED_METHOD_IDS[${JSON.stringify(methodKey)}], [${callArgs.join(", ")}])`;
       const returnType = getReturnType(method);
+      if (!singleton) {
+        const directCallExpression = `nativeObject.${camel(method.name)}(${directArgs.join(", ")})`;
+        lines.push("    const nativeObject = this.getDirectNativeObject();");
+        lines.push(`    if (typeof nativeObject?.${camel(method.name)} === "function") {`);
+        if (returnType === "void") {
+          lines.push(`      ${directCallExpression};`);
+          lines.push("      return;");
+        } else if (exposedClassNames.has(returnType)) {
+          lines.push(`      return this.wrapTypedObject(${returnType}, ${directCallExpression});`);
+        } else {
+          lines.push(`      return ${directCallExpression} as ${tsType(returnType, exposedClassNames)};`);
+        }
+        lines.push("    }");
+      }
       if (returnType === "void") {
         lines.push(`    ${callExpression};`);
       } else if (exposedClassNames.has(returnType)) {
@@ -1222,6 +1323,8 @@ function emitTsDeclarations(classes, exposedClassNames, inheritsByClassName, exp
     for (const property of cls.properties) {
       const propertyType = tsType(property.type, exposedClassNames);
       lines.push(`  ${tsPublicPropertyName(property.name)}: ${propertyType};`);
+      lines.push(`  get${pascal(property.name)}(): ${propertyType};`);
+      lines.push(`  set${pascal(property.name)}(value: ${propertyType}): void;`);
     }
     if (cls.signals.length > 0) {
       lines.push("  connectTypedSignal(signalId: number, callbackId: string): void;");

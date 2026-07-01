@@ -1,6 +1,6 @@
-# Godot TS Commercial Core 最终目标
+﻿# Godot TS Commercial Core 最终目标
 
-本文档重置 JsBradge 的最终目标。后续说明、自动门禁、人工验收和提交说明都以 `docs/superpowers/specs/2026-06-30-godot-ts-commercial-core-design.md` 与 `docs/superpowers/plans/2026-06-30-godot-ts-commercial-core.md` 为准。
+本文档重置 JsBradge 的最终商业目标。后续说明、自动门禁、人工验收和提交说明都以 `docs/superpowers/specs/2026-06-30-godot-ts-commercial-core-design.md` 与 `docs/superpowers/plans/2026-06-30-godot-ts-commercial-core.md` 为准。
 
 ## 目标定义
 
@@ -39,6 +39,8 @@ JsBradge 的最终目标是成为可用于新 Godot 项目的 TypeScript 商业�
 ## 完成口径
 
 只有 `docs/project/godot-ts-commercial-core-final-audit.md` 生成后，且其中列出的自动门禁、四端构建证据和人工验收边界都满足，才允许通知最终验收。
+
+在上述证据闭合前，不能把当前状态表述为完整最终商业级。
 
 在此之前，只能报告阶段进展、已通过命令、剩余阻断项和下一步任务。
 

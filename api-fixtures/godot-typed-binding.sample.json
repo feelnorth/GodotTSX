@@ -3,7 +3,8 @@
     {
       "name": "Object",
       "methods": [
-        { "name": "get_instance_id", "return_value": { "type": "int" }, "arguments": [] }
+        { "name": "get_instance_id", "return_value": { "type": "int" }, "arguments": [] },
+        { "name": "has_signal", "return_value": { "type": "bool" }, "arguments": [{ "name": "signal", "type": "StringName" }] }
       ]
     },
     {

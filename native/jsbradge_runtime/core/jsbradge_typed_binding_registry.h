@@ -31,8 +31,10 @@ public:
   void register_typed_property_getter(uint32_t class_id, uint32_t property_id, JsBradgeTypedMethodThunk thunk);
   void register_typed_property_setter(uint32_t class_id, uint32_t property_id, JsBradgeTypedMethodThunk thunk);
   void register_typed_signal(uint32_t class_id, uint32_t signal_id, JsBradgeTypedSignalThunk thunk);
+  void set_signal_connector(JsBradgeTypedSignalConnector connector, void *user_data);
   uint64_t bind_object(Object *object, uint32_t class_id, bool js_owned = false);
   bool release_object(uint64_t object_handle);
+  Object *resolve_object_ptr(uint64_t object_handle, uint32_t expected_class_id = 0);
   JsBradgeTypedCallResult call_constructor(uint32_t class_id);
   JsBradgeTypedCallResult call_typed_method(
       uint32_t class_id,

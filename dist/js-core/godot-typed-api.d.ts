@@ -5,12 +5,39 @@ export interface NativeTypedGodotObject {
     objectHandle?: TypedObjectHandle;
     handle?: TypedObjectHandle;
     typedObjectHandle?: TypedObjectHandle;
+    getInstanceId?(): number;
+    hasSignal?(signal: string): boolean;
+    getNode?(path: string): GodotVariant;
+    addChild?(node: GodotTypedValue): GodotVariant;
+    removeChild?(node: GodotTypedValue): GodotVariant;
+    queueFree?(): GodotVariant;
+    applyCentralImpulse?(impulse: GodotTypedValue): GodotVariant;
+    instantiate?(): GodotVariant;
+    getName?(): string;
+    setName?(name: string): GodotVariant;
+    getPosition?(): Vector3 | GodotVariant;
+    setPosition?(position: GodotTypedValue): GodotVariant;
+    getMass?(): number;
+    setMass?(mass: number): GodotVariant;
+    getFreeze?(): boolean;
+    setFreeze?(freeze: boolean): GodotVariant;
+    getLinearVelocity?(): Vector3 | GodotVariant;
+    setLinearVelocity?(linearVelocity: GodotTypedValue): GodotVariant;
+    getResourcePath?(): string;
+    setResourcePath?(resourcePath: string): GodotVariant;
+    name?: string;
+    position?: Vector3 | GodotVariant;
+    mass?: number;
+    freeze?: boolean;
+    linearVelocity?: Vector3 | GodotVariant;
+    resourcePath?: string;
     call(methodId: number, ...args: readonly GodotTypedValue[]): GodotVariant;
     getProperty?(propertyId: number): GodotVariant;
     setProperty?(propertyId: number, value: GodotTypedValue): GodotVariant;
     connectSignal?(signalId: number, callbackId: string): GodotVariant;
 }
 export interface NativeTypedBindingBridge {
+    readonly directNativeObjectInstances?: boolean;
     wrapTypedObject(classId: number, objectHandle: TypedObjectHandle): NativeTypedGodotObject;
     constructObject(classId: number, className: string): NativeTypedGodotObject;
     freeObject(objectHandle: TypedObjectHandle): void;
@@ -46,6 +73,7 @@ export declare class Vector3 {
         readonly z: number;
     };
 }
+export declare function isDirectNativeTypedGodotObject(value: unknown): value is NativeTypedGodotObject;
 export declare class TypedGodotObject {
     static readonly typedClassId: number;
     readonly typedClassId: number;
@@ -54,8 +82,12 @@ export declare class TypedGodotObject {
     private readonly nativeObject?;
     constructor(bridge: NativeTypedBindingBridge, classId: number, objectHandle: TypedObjectHandle | NativeTypedGodotObject);
     protected callTypedMethod(methodId: number, args?: readonly GodotTypedValue[]): GodotVariant;
+    protected getDirectNativeObject(): NativeTypedGodotObject | undefined;
+    protected callDirectTypedMethod(methodName: keyof NativeTypedGodotObject & string, methodId: number, args?: readonly GodotTypedValue[]): GodotVariant;
     protected getTypedProperty(propertyId: number): GodotVariant;
+    protected getDirectTypedProperty(propertyName: keyof NativeTypedGodotObject & string, propertyId: number): GodotVariant;
     protected setTypedProperty(propertyId: number, value: GodotTypedValue): GodotVariant;
+    protected setDirectTypedProperty(propertyName: keyof NativeTypedGodotObject & string, propertyId: number, value: GodotTypedValue): GodotVariant;
     protected connectTypedSignalById(signalId: number, callbackId: string): GodotVariant;
     protected wrapTypedObject<T extends TypedGodotObject>(ctor: TypedGodotObjectConstructor<T>, value: GodotVariant): T;
     toNativeTypedObject(): NativeTypedGodotObject;
@@ -69,6 +101,7 @@ export declare class TypedGodotObject {
     };
 }
 export interface GlobalTypedGodotNamespace {
+    [className: string]: unknown;
     wrap(classId: number, objectHandle: TypedObjectHandle): NativeTypedGodotObject;
     constructObject?(classId: number, className: string): NativeTypedGodotObject;
     freeObject?(objectHandle: TypedObjectHandle): void;
@@ -80,6 +113,7 @@ export declare function createGlobalTypedBindingBridge(globalScope?: {
     __jsbradgeTypedGodot?: GlobalTypedGodotNamespace;
 }): NativeTypedBindingBridge;
 export declare class MemoryTypedBindingBridge implements NativeTypedBindingBridge {
+    readonly directNativeObjectInstances = false;
     private nextObjectHandle;
     readonly calls: Array<{
         classId: number;

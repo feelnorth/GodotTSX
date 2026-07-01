@@ -11,6 +11,18 @@
           "returnType": "number",
           "returnTag": "int",
           "arguments": []
+        },
+        "has_signal": {
+          "methodId": 3009,
+          "returnType": "boolean",
+          "returnTag": "bool",
+          "arguments": [
+            {
+              "name": "signal",
+              "type": "string",
+              "tag": "string"
+            }
+          ]
         }
       },
       "properties": {},

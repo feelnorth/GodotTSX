@@ -6,7 +6,11 @@
 #include <godot_cpp/classes/node.hpp>
 #include <godot_cpp/classes/node3d.hpp>
 #include <godot_cpp/classes/object.hpp>
+#include <godot_cpp/classes/packed_scene.hpp>
+#include <godot_cpp/classes/resource.hpp>
 #include <godot_cpp/classes/rigid_body3d.hpp>
+#include <godot_cpp/core/memory.hpp>
+#include <godot_cpp/variant/node_path.hpp>
 #include <godot_cpp/variant/string.hpp>
 #include <godot_cpp/variant/variant.hpp>
 #include <godot_cpp/variant/vector3.hpp>
@@ -16,8 +20,10 @@
 #endif
 
 #include <algorithm>
+#include <cctype>
 #include <memory>
 #include <mutex>
+#include <string>
 #include <vector>
 
 namespace godot {
@@ -48,6 +54,9 @@ void ensure_generated_bindings_registered(JsBradgeTypedBindingRegistry *registry
 struct V8OwnedTypedGodotObject {
   V8TypedGodotObjectOpaque opaque;
   v8::Global<v8::Object> js_object;
+  v8::Global<v8::String> cached_node_name;
+  size_t slot_index = 0;
+  bool active = false;
 };
 
 struct V8TypedConstructorData {
@@ -55,14 +64,47 @@ struct V8TypedConstructorData {
   uint32_t class_id = 0;
 };
 
+struct V8DirectTypedMethodData {
+  uint32_t method_id = 0;
+  int argument_count = 0;
+};
+
+struct V8DirectTypedPropertyData {
+  uint32_t property_id = 0;
+};
+
+struct V8TypedObjectTemplateCache {
+  v8::Isolate *isolate = nullptr;
+  v8::Global<v8::ObjectTemplate> object_template;
+};
+
 std::vector<std::unique_ptr<V8OwnedTypedGodotObject>> g_v8_owned_opaques;
+std::vector<size_t> g_v8_reusable_owned_opaque_slots;
 std::vector<std::unique_ptr<V8TypedConstructorData>> g_v8_constructor_data;
+std::vector<std::unique_ptr<V8DirectTypedMethodData>> g_v8_direct_method_data;
+std::vector<std::unique_ptr<V8DirectTypedPropertyData>> g_v8_direct_property_data;
+std::vector<std::unique_ptr<V8TypedObjectTemplateCache>> g_v8_typed_object_template_cache;
 std::mutex g_v8_owned_opaques_mutex;
+v8::Isolate *g_v8_cached_name_isolate = nullptr;
+v8::Global<v8::String> g_v8_cached_name_x;
+v8::Global<v8::String> g_v8_cached_name_y;
+v8::Global<v8::String> g_v8_cached_name_z;
+v8::Global<v8::String> g_v8_cached_signal_ready;
+v8::Global<v8::String> g_v8_cached_signal_tree_exited;
+v8::Global<v8::String> g_v8_cached_signal_body_entered;
 
 void v8_typed_method_call(const v8::FunctionCallbackInfo<v8::Value> &args);
 void v8_typed_property_get(const v8::FunctionCallbackInfo<v8::Value> &args);
 void v8_typed_property_set(const v8::FunctionCallbackInfo<v8::Value> &args);
 void v8_typed_signal_connect(const v8::FunctionCallbackInfo<v8::Value> &args);
+void v8_direct_typed_method_call(const v8::FunctionCallbackInfo<v8::Value> &args);
+void v8_direct_typed_property_get(v8::Local<v8::Name> property, const v8::PropertyCallbackInfo<v8::Value> &info);
+void v8_direct_typed_property_set(
+    v8::Local<v8::Name> property,
+    v8::Local<v8::Value> value,
+    const v8::PropertyCallbackInfo<void> &info);
+void v8_direct_typed_property_get_method(const v8::FunctionCallbackInfo<v8::Value> &args);
+void v8_direct_typed_property_set_method(const v8::FunctionCallbackInfo<v8::Value> &args);
 void v8_construct_typed_godot_object(const v8::FunctionCallbackInfo<v8::Value> &args);
 void v8_construct_typed_godot_object_from_namespace(const v8::FunctionCallbackInfo<v8::Value> &args);
 void v8_free_typed_godot_object(const v8::FunctionCallbackInfo<v8::Value> &args);
@@ -72,22 +114,169 @@ void watch_v8_typed_object(
     v8::Isolate *isolate,
     V8TypedGodotObjectOpaque *opaque,
     v8::Local<v8::Object> object);
+void dispose_v8_owned_typed_object_record(V8TypedGodotObjectOpaque *opaque, bool release_handle);
 V8TypedGodotObjectOpaque *own_v8_typed_opaque(
     JsBradgeTypedBindingRegistry *registry,
     uint32_t class_id,
     uint64_t object_handle,
-    bool owns_handle = false);
+    bool owns_handle,
+    Object *native_ptr = nullptr,
+    bool owns_native_object = false);
 V8TypedConstructorData *own_v8_constructor_data(JsBradgeTypedBindingRegistry *registry, uint32_t class_id);
+V8DirectTypedMethodData *get_v8_direct_method_data(uint32_t method_id, int argument_count);
+V8DirectTypedPropertyData *get_v8_direct_property_data(uint32_t property_id);
+v8::Local<v8::ObjectTemplate> create_v8_typed_object_template(v8::Isolate *isolate);
 v8::Local<v8::ObjectTemplate> make_v8_typed_object_template(v8::Isolate *isolate);
+v8::Local<v8::Value> make_v8_typed_godot_object(
+    v8::Isolate *isolate,
+    v8::Local<v8::Context> context,
+    JsBradgeTypedBindingRegistry *registry,
+    uint32_t class_id,
+    uint64_t object_handle,
+    bool owns_handle = false,
+    Object *native_ptr = nullptr,
+    bool owns_native_object = false);
+bool ensure_v8_typed_object_handle(V8TypedGodotObjectOpaque *opaque);
 
 v8::Local<v8::String> make_v8_string(v8::Isolate *isolate, const String &value) {
   CharString utf8 = value.utf8();
   return v8::String::NewFromUtf8(isolate, utf8.get_data(), v8::NewStringType::kNormal).ToLocalChecked();
 }
 
+v8::Local<v8::String> make_v8_ascii_string(v8::Isolate *isolate, const char *value) {
+  return v8::String::NewFromUtf8(isolate, value, v8::NewStringType::kInternalized).ToLocalChecked();
+}
+
+std::string property_method_alias_name(const char *prefix, const char *property_name) {
+  std::string result(prefix == nullptr ? "" : prefix);
+  if (property_name == nullptr || property_name[0] == '\0') {
+    return result;
+  }
+  unsigned char first = static_cast<unsigned char>(property_name[0]);
+  result.push_back(static_cast<char>(std::toupper(first)));
+  result.append(property_name + 1);
+  return result;
+}
+
+void reset_v8_cached_names() {
+  g_v8_cached_name_x.Reset();
+  g_v8_cached_name_y.Reset();
+  g_v8_cached_name_z.Reset();
+  g_v8_cached_signal_ready.Reset();
+  g_v8_cached_signal_tree_exited.Reset();
+  g_v8_cached_signal_body_entered.Reset();
+  g_v8_cached_name_isolate = nullptr;
+}
+
+v8::Local<v8::String> cached_v8_name(
+    v8::Isolate *isolate,
+    v8::Global<v8::String> &slot,
+    const char *value) {
+  if (g_v8_cached_name_isolate != isolate) {
+    reset_v8_cached_names();
+    g_v8_cached_name_isolate = isolate;
+  }
+  if (slot.IsEmpty()) {
+    slot.Reset(isolate, make_v8_ascii_string(isolate, value));
+  }
+  return slot.Get(isolate);
+}
+
+v8::Local<v8::String> cached_v8_name_x(v8::Isolate *isolate) {
+  return cached_v8_name(isolate, g_v8_cached_name_x, "x");
+}
+
+v8::Local<v8::String> cached_v8_name_y(v8::Isolate *isolate) {
+  return cached_v8_name(isolate, g_v8_cached_name_y, "y");
+}
+
+v8::Local<v8::String> cached_v8_name_z(v8::Isolate *isolate) {
+  return cached_v8_name(isolate, g_v8_cached_name_z, "z");
+}
+
+v8::Local<v8::String> cached_v8_signal_ready(v8::Isolate *isolate) {
+  return cached_v8_name(isolate, g_v8_cached_signal_ready, "ready");
+}
+
+v8::Local<v8::String> cached_v8_signal_tree_exited(v8::Isolate *isolate) {
+  return cached_v8_name(isolate, g_v8_cached_signal_tree_exited, "tree_exited");
+}
+
+v8::Local<v8::String> cached_v8_signal_body_entered(v8::Isolate *isolate) {
+  return cached_v8_name(isolate, g_v8_cached_signal_body_entered, "body_entered");
+}
+
+enum class KnownGeneratedSignalId {
+  NONE = 0,
+  READY,
+  TREE_EXITED,
+  BODY_ENTERED,
+};
+
+const StringName &cached_signal_name_ready() {
+  static const StringName signal("ready");
+  return signal;
+}
+
+const StringName &cached_signal_name_tree_exited() {
+  static const StringName signal("tree_exited");
+  return signal;
+}
+
+const StringName &cached_signal_name_body_entered() {
+  static const StringName signal("body_entered");
+  return signal;
+}
+
 String v8_value_to_godot(v8::Isolate *isolate, v8::Local<v8::Value> value) {
   v8::String::Utf8Value text(isolate, value);
   return *text == nullptr ? String() : String(*text);
+}
+
+bool v8_known_signal_to_string_name(
+    v8::Isolate *isolate,
+    v8::Local<v8::Value> value,
+    StringName &out_signal,
+    KnownGeneratedSignalId *out_known_signal_id = nullptr) {
+  if (!value->IsString()) {
+    return false;
+  }
+  if (value->StrictEquals(cached_v8_signal_tree_exited(isolate))) {
+    out_signal = cached_signal_name_tree_exited();
+    if (out_known_signal_id != nullptr) {
+      *out_known_signal_id = KnownGeneratedSignalId::TREE_EXITED;
+    }
+    return true;
+  }
+  if (value->StrictEquals(cached_v8_signal_ready(isolate))) {
+    out_signal = cached_signal_name_ready();
+    if (out_known_signal_id != nullptr) {
+      *out_known_signal_id = KnownGeneratedSignalId::READY;
+    }
+    return true;
+  }
+  if (value->StrictEquals(cached_v8_signal_body_entered(isolate))) {
+    out_signal = cached_signal_name_body_entered();
+    if (out_known_signal_id != nullptr) {
+      *out_known_signal_id = KnownGeneratedSignalId::BODY_ENTERED;
+    }
+    return true;
+  }
+  return false;
+}
+
+bool class_has_known_generated_signal(uint32_t class_id, KnownGeneratedSignalId signal_id) {
+  switch (signal_id) {
+    case KnownGeneratedSignalId::READY:
+    case KnownGeneratedSignalId::TREE_EXITED:
+      return class_id == JSB_CLASS_NODE ||
+          class_id == JSB_CLASS_NODE3D ||
+          class_id == JSB_CLASS_RIGIDBODY3D;
+    case KnownGeneratedSignalId::BODY_ENTERED:
+      return class_id == JSB_CLASS_RIGIDBODY3D;
+    default:
+      return false;
+  }
 }
 
 bool read_v8_number(v8::Local<v8::Context> context, v8::Local<v8::Value> value, double &out_value) {
@@ -133,6 +322,9 @@ JsBradgeTypedValue v8_value_to_typed_value(
         object->GetAlignedPointerFromInternalField(1) == registry) {
       V8TypedGodotObjectOpaque *typed_object =
           static_cast<V8TypedGodotObjectOpaque *>(object->GetAlignedPointerFromInternalField(0));
+      if (typed_object != nullptr && typed_object->object_handle == 0) {
+        ensure_v8_typed_object_handle(typed_object);
+      }
       if (typed_object != nullptr && typed_object->object_handle != 0) {
         return JsBradgeTypedValueCodec::encode_object(typed_object->class_id, typed_object->object_handle);
       }
@@ -141,9 +333,9 @@ JsBradgeTypedValue v8_value_to_typed_value(
     v8::Local<v8::Value> x_value;
     v8::Local<v8::Value> y_value;
     v8::Local<v8::Value> z_value;
-    if (object->Get(context, make_v8_string(isolate, "x")).ToLocal(&x_value) &&
-        object->Get(context, make_v8_string(isolate, "y")).ToLocal(&y_value) &&
-        object->Get(context, make_v8_string(isolate, "z")).ToLocal(&z_value)) {
+    if (object->Get(context, cached_v8_name_x(isolate)).ToLocal(&x_value) &&
+        object->Get(context, cached_v8_name_y(isolate)).ToLocal(&y_value) &&
+        object->Get(context, cached_v8_name_z(isolate)).ToLocal(&z_value)) {
       double x = 0.0;
       double y = 0.0;
       double z = 0.0;
@@ -154,6 +346,281 @@ JsBradgeTypedValue v8_value_to_typed_value(
   }
 
   return JsBradgeTypedValue();
+}
+
+bool v8_value_to_vector3(
+    v8::Isolate *isolate,
+    v8::Local<v8::Context> context,
+    v8::Local<v8::Value> value,
+    Vector3 &out_value) {
+  if (!value->IsObject()) {
+    return false;
+  }
+  v8::Local<v8::Object> object = value.As<v8::Object>();
+  v8::Local<v8::Value> x_value;
+  v8::Local<v8::Value> y_value;
+  v8::Local<v8::Value> z_value;
+  if (!object->Get(context, cached_v8_name_x(isolate)).ToLocal(&x_value) ||
+      !object->Get(context, cached_v8_name_y(isolate)).ToLocal(&y_value) ||
+      !object->Get(context, cached_v8_name_z(isolate)).ToLocal(&z_value)) {
+    return false;
+  }
+
+  double x = 0.0;
+  double y = 0.0;
+  double z = 0.0;
+  if (!read_v8_number(context, x_value, x) ||
+      !read_v8_number(context, y_value, y) ||
+      !read_v8_number(context, z_value, z)) {
+    return false;
+  }
+
+  out_value = Vector3(real_t(x), real_t(y), real_t(z));
+  return true;
+}
+
+template <typename T>
+T *v8_direct_object_cast(V8TypedGodotObjectOpaque *opaque) {
+  if (opaque == nullptr || opaque->native_ptr == nullptr) {
+    return nullptr;
+  }
+  return Object::cast_to<T>(opaque->native_ptr);
+}
+
+V8OwnedTypedGodotObject *v8_owned_record_for_opaque(V8TypedGodotObjectOpaque *opaque) {
+  return opaque == nullptr ? nullptr : static_cast<V8OwnedTypedGodotObject *>(opaque->owner_record);
+}
+
+bool ensure_v8_typed_object_handle(V8TypedGodotObjectOpaque *opaque) {
+  if (opaque == nullptr) {
+    return false;
+  }
+  if (opaque->object_handle != 0) {
+    return true;
+  }
+  if (opaque->registry == nullptr || opaque->native_ptr == nullptr || opaque->class_id == 0) {
+    return false;
+  }
+  opaque->object_handle = opaque->registry->bind_object(
+      opaque->native_ptr,
+      opaque->class_id,
+      opaque->owns_handle || opaque->owns_native_object);
+  opaque->owns_handle = opaque->object_handle != 0;
+  return opaque->object_handle != 0;
+}
+
+template <typename T>
+T *v8_value_to_direct_object(
+    JsBradgeTypedBindingRegistry *registry,
+    v8::Local<v8::Value> value) {
+  if (registry == nullptr || !value->IsObject()) {
+    return nullptr;
+  }
+
+  v8::Local<v8::Object> object = value.As<v8::Object>();
+  if (object->InternalFieldCount() < 2 ||
+      object->GetAlignedPointerFromInternalField(1) != registry) {
+    return nullptr;
+  }
+
+  V8TypedGodotObjectOpaque *typed_object =
+      static_cast<V8TypedGodotObjectOpaque *>(object->GetAlignedPointerFromInternalField(0));
+  if (typed_object == nullptr || typed_object->native_ptr == nullptr) {
+    return nullptr;
+  }
+  return Object::cast_to<T>(typed_object->native_ptr);
+}
+
+bool direct_v8_typed_method_to_native(
+    v8::Isolate *isolate,
+    v8::Local<v8::Context> context,
+    V8TypedGodotObjectOpaque *opaque,
+    uint32_t method_id,
+    const v8::FunctionCallbackInfo<v8::Value> &args) {
+  if (opaque == nullptr || opaque->registry == nullptr || opaque->native_ptr == nullptr) {
+    return false;
+  }
+
+  switch (method_id) {
+    case JSB_METHOD_OBJECT_GET_INSTANCE_ID: {
+      Object *target = v8_direct_object_cast<Object>(opaque);
+      if (target == nullptr || args.Length() != 0) {
+        return false;
+      }
+      args.GetReturnValue().Set(v8::Number::New(isolate, double(int64_t(target->get_instance_id()))));
+      return true;
+    }
+    case JSB_METHOD_OBJECT_HAS_SIGNAL: {
+      Object *target = v8_direct_object_cast<Object>(opaque);
+      if (target == nullptr || args.Length() != 1 || !args[0]->IsString()) {
+        return false;
+      }
+      StringName signal;
+      KnownGeneratedSignalId known_signal_id = KnownGeneratedSignalId::NONE;
+      if (v8_known_signal_to_string_name(isolate, args[0], signal, &known_signal_id)) {
+        args.GetReturnValue().Set(v8::Boolean::New(
+            isolate,
+            class_has_known_generated_signal(opaque->class_id, known_signal_id)));
+        return true;
+      } else {
+        signal = StringName(v8_value_to_godot(isolate, args[0]));
+      }
+      const bool ret = target->has_signal(signal);
+      args.GetReturnValue().Set(v8::Boolean::New(isolate, ret));
+      return true;
+    }
+    case JSB_METHOD_NODE_ADD_CHILD: {
+      Node *target = v8_direct_object_cast<Node>(opaque);
+      Node *node = args.Length() == 1 ? v8_value_to_direct_object<Node>(opaque->registry, args[0]) : nullptr;
+      if (target == nullptr || node == nullptr) {
+        return false;
+      }
+      target->add_child(node);
+      args.GetReturnValue().Set(v8::Undefined(isolate));
+      return true;
+    }
+    case JSB_METHOD_NODE_REMOVE_CHILD: {
+      Node *target = v8_direct_object_cast<Node>(opaque);
+      Node *node = args.Length() == 1 ? v8_value_to_direct_object<Node>(opaque->registry, args[0]) : nullptr;
+      if (target == nullptr || node == nullptr) {
+        return false;
+      }
+      target->remove_child(node);
+      args.GetReturnValue().Set(v8::Undefined(isolate));
+      return true;
+    }
+    case JSB_METHOD_NODE_QUEUE_FREE: {
+      Node *target = v8_direct_object_cast<Node>(opaque);
+      if (target == nullptr || args.Length() != 0) {
+        return false;
+      }
+      target->queue_free();
+      v8::Local<v8::Object> receiver = args.This();
+      if (receiver->InternalFieldCount() >= 2) {
+        receiver->SetAlignedPointerInInternalField(0, nullptr);
+        receiver->SetAlignedPointerInInternalField(1, nullptr);
+      }
+      dispose_v8_owned_typed_object_record(opaque, true);
+      args.GetReturnValue().Set(v8::Undefined(isolate));
+      return true;
+    }
+    case JSB_METHOD_NODE_GET_NODE: {
+      Node *target = v8_direct_object_cast<Node>(opaque);
+      if (target == nullptr || args.Length() != 1 || !args[0]->IsString()) {
+        return false;
+      }
+      Node *ret = target->get_node_or_null(NodePath(v8_value_to_godot(isolate, args[0])));
+      const uint64_t handle = ret == nullptr ? 0 : opaque->registry->bind_object(ret, JSB_CLASS_NODE, false);
+      args.GetReturnValue().Set(make_v8_typed_godot_object(isolate, context, opaque->registry, JSB_CLASS_NODE, handle, true));
+      return true;
+    }
+    case JSB_METHOD_RIGIDBODY3D_APPLY_CENTRAL_IMPULSE: {
+      RigidBody3D *target = v8_direct_object_cast<RigidBody3D>(opaque);
+      Vector3 impulse;
+      if (target == nullptr || args.Length() != 1 || !v8_value_to_vector3(isolate, context, args[0], impulse)) {
+        return false;
+      }
+      target->apply_central_impulse(impulse);
+      args.GetReturnValue().Set(v8::Undefined(isolate));
+      return true;
+    }
+    default:
+      return false;
+  }
+}
+
+bool direct_v8_typed_property_get_to_native(
+    v8::Isolate *isolate,
+    v8::Local<v8::Context> context,
+    V8TypedGodotObjectOpaque *opaque,
+    uint32_t property_id,
+    v8::ReturnValue<v8::Value> return_value) {
+  (void)context;
+  if (opaque == nullptr || opaque->native_ptr == nullptr) {
+    return false;
+  }
+
+  switch (property_id) {
+    case JSB_PROPERTY_NODE_NAME: {
+      Node *target = v8_direct_object_cast<Node>(opaque);
+      if (target == nullptr) {
+        return false;
+      }
+      const StringName current_name = target->get_name();
+      V8OwnedTypedGodotObject *record = v8_owned_record_for_opaque(opaque);
+      if (record != nullptr &&
+          opaque->cached_node_name_valid &&
+          opaque->cached_node_name == current_name &&
+          !record->cached_node_name.IsEmpty()) {
+        return_value.Set(record->cached_node_name.Get(isolate));
+        return true;
+      }
+      v8::Local<v8::String> js_name = make_v8_string(isolate, String(current_name));
+      if (record != nullptr) {
+        record->cached_node_name.Reset(isolate, js_name);
+        opaque->cached_node_name = current_name;
+        opaque->cached_node_name_valid = true;
+      }
+      return_value.Set(js_name);
+      return true;
+    }
+    case JSB_PROPERTY_NODE3D_POSITION: {
+      Node3D *target = v8_direct_object_cast<Node3D>(opaque);
+      if (target == nullptr) {
+        return false;
+      }
+      Vector3 vector = target->get_position();
+      v8::Local<v8::Object> object = v8::Object::New(isolate);
+      object->Set(isolate->GetCurrentContext(), cached_v8_name_x(isolate), v8::Number::New(isolate, vector.x)).Check();
+      object->Set(isolate->GetCurrentContext(), cached_v8_name_y(isolate), v8::Number::New(isolate, vector.y)).Check();
+      object->Set(isolate->GetCurrentContext(), cached_v8_name_z(isolate), v8::Number::New(isolate, vector.z)).Check();
+      return_value.Set(object);
+      return true;
+    }
+    default:
+      return false;
+  }
+}
+
+bool direct_v8_typed_property_set_to_native(
+    v8::Isolate *isolate,
+    v8::Local<v8::Context> context,
+    V8TypedGodotObjectOpaque *opaque,
+    uint32_t property_id,
+    v8::Local<v8::Value> value) {
+  if (opaque == nullptr || opaque->native_ptr == nullptr) {
+    return false;
+  }
+
+  switch (property_id) {
+    case JSB_PROPERTY_NODE_NAME: {
+      Node *target = v8_direct_object_cast<Node>(opaque);
+      if (target == nullptr || !value->IsString()) {
+        return false;
+      }
+      v8::Local<v8::String> js_name = value.As<v8::String>();
+      const StringName godot_name = StringName(v8_value_to_godot(isolate, js_name));
+      target->set_name(godot_name);
+      V8OwnedTypedGodotObject *record = v8_owned_record_for_opaque(opaque);
+      if (record != nullptr) {
+        record->cached_node_name.Reset(isolate, js_name);
+        opaque->cached_node_name = godot_name;
+        opaque->cached_node_name_valid = true;
+      }
+      return true;
+    }
+    case JSB_PROPERTY_NODE3D_POSITION: {
+      Node3D *target = v8_direct_object_cast<Node3D>(opaque);
+      Vector3 vector;
+      if (target == nullptr || !v8_value_to_vector3(isolate, context, value, vector)) {
+        return false;
+      }
+      target->set_position(vector);
+      return true;
+    }
+    default:
+      return false;
+  }
 }
 
 uint32_t typed_class_id_for_object(Object *object) {
@@ -175,8 +642,10 @@ v8::Local<v8::Value> make_v8_typed_godot_object(
     JsBradgeTypedBindingRegistry *registry,
     uint32_t class_id,
     uint64_t object_handle,
-    bool owns_handle = false) {
-  if (registry == nullptr || object_handle == 0) {
+    bool owns_handle,
+    Object *native_ptr,
+    bool owns_native_object) {
+  if (registry == nullptr || (object_handle == 0 && native_ptr == nullptr)) {
     return v8::Null(isolate);
   }
 
@@ -184,7 +653,8 @@ v8::Local<v8::Value> make_v8_typed_godot_object(
   if (!make_v8_typed_object_template(isolate)->NewInstance(context).ToLocal(&typed_object)) {
     return v8::Null(isolate);
   }
-  V8TypedGodotObjectOpaque *opaque = own_v8_typed_opaque(registry, class_id, object_handle, owns_handle);
+  V8TypedGodotObjectOpaque *opaque =
+      own_v8_typed_opaque(registry, class_id, object_handle, owns_handle, native_ptr, owns_native_object);
   typed_object->SetAlignedPointerInInternalField(0, opaque);
   typed_object->SetAlignedPointerInInternalField(1, registry);
   watch_v8_typed_object(isolate, opaque, typed_object);
@@ -210,9 +680,9 @@ v8::Local<v8::Value> variant_to_v8_value(
     case Variant::VECTOR3: {
       Vector3 vector = value;
       v8::Local<v8::Object> object = v8::Object::New(isolate);
-      object->Set(context, make_v8_string(isolate, "x"), v8::Number::New(isolate, vector.x)).Check();
-      object->Set(context, make_v8_string(isolate, "y"), v8::Number::New(isolate, vector.y)).Check();
-      object->Set(context, make_v8_string(isolate, "z"), v8::Number::New(isolate, vector.z)).Check();
+      object->Set(context, cached_v8_name_x(isolate), v8::Number::New(isolate, vector.x)).Check();
+      object->Set(context, cached_v8_name_y(isolate), v8::Number::New(isolate, vector.y)).Check();
+      object->Set(context, cached_v8_name_z(isolate), v8::Number::New(isolate, vector.z)).Check();
       return object;
     }
     case Variant::OBJECT: {
@@ -248,9 +718,9 @@ v8::Local<v8::Value> typed_return_to_v8_value(
       return make_v8_string(isolate, typed.string_value);
     case JsBradgeTypedReturnKind::VECTOR3: {
       v8::Local<v8::Object> object = v8::Object::New(isolate);
-      object->Set(context, make_v8_string(isolate, "x"), v8::Number::New(isolate, typed.vector3.x)).Check();
-      object->Set(context, make_v8_string(isolate, "y"), v8::Number::New(isolate, typed.vector3.y)).Check();
-      object->Set(context, make_v8_string(isolate, "z"), v8::Number::New(isolate, typed.vector3.z)).Check();
+      object->Set(context, cached_v8_name_x(isolate), v8::Number::New(isolate, typed.vector3.x)).Check();
+      object->Set(context, cached_v8_name_y(isolate), v8::Number::New(isolate, typed.vector3.y)).Check();
+      object->Set(context, cached_v8_name_z(isolate), v8::Number::New(isolate, typed.vector3.z)).Check();
       return object;
     }
     case JsBradgeTypedReturnKind::OBJECT_HANDLE:
@@ -272,15 +742,42 @@ V8TypedGodotObjectOpaque *own_v8_typed_opaque(
     JsBradgeTypedBindingRegistry *registry,
     uint32_t class_id,
     uint64_t object_handle,
-    bool owns_handle) {
-  std::unique_ptr<V8OwnedTypedGodotObject> record(new V8OwnedTypedGodotObject);
+    bool owns_handle,
+    Object *native_ptr,
+    bool owns_native_object) {
+  std::lock_guard<std::mutex> lock(g_v8_owned_opaques_mutex);
+  V8OwnedTypedGodotObject *record = nullptr;
+  while (!g_v8_reusable_owned_opaque_slots.empty() && record == nullptr) {
+    const size_t slot = g_v8_reusable_owned_opaque_slots.back();
+    g_v8_reusable_owned_opaque_slots.pop_back();
+    if (slot < g_v8_owned_opaques.size() && g_v8_owned_opaques[slot] != nullptr) {
+      record = g_v8_owned_opaques[slot].get();
+    }
+  }
+  if (record == nullptr) {
+    std::unique_ptr<V8OwnedTypedGodotObject> owned_record(new V8OwnedTypedGodotObject);
+    owned_record->slot_index = g_v8_owned_opaques.size();
+    record = owned_record.get();
+    g_v8_owned_opaques.push_back(std::move(owned_record));
+  }
+
+  record->js_object.Reset();
+  record->cached_node_name.Reset();
   record->opaque.registry = registry;
   record->opaque.class_id = class_id;
   record->opaque.object_handle = object_handle;
+  record->opaque.native_ptr = native_ptr != nullptr
+      ? native_ptr
+      : registry == nullptr || object_handle == 0
+      ? nullptr
+      : registry->resolve_object_ptr(object_handle, class_id);
+  record->opaque.owner_record = record;
   record->opaque.owns_handle = owns_handle;
+  record->opaque.cached_node_name = StringName();
+  record->opaque.cached_node_name_valid = false;
+  record->opaque.owns_native_object = owns_native_object;
+  record->active = true;
   V8TypedGodotObjectOpaque *raw = &record->opaque;
-  std::lock_guard<std::mutex> lock(g_v8_owned_opaques_mutex);
-  g_v8_owned_opaques.push_back(std::move(record));
   return raw;
 }
 
@@ -294,11 +791,47 @@ V8TypedConstructorData *own_v8_constructor_data(JsBradgeTypedBindingRegistry *re
   return raw;
 }
 
+V8DirectTypedMethodData *get_v8_direct_method_data(uint32_t method_id, int argument_count) {
+  std::lock_guard<std::mutex> lock(g_v8_owned_opaques_mutex);
+  for (const std::unique_ptr<V8DirectTypedMethodData> &record : g_v8_direct_method_data) {
+    if (record != nullptr && record->method_id == method_id && record->argument_count == argument_count) {
+      return record.get();
+    }
+  }
+  std::unique_ptr<V8DirectTypedMethodData> data(new V8DirectTypedMethodData);
+  data->method_id = method_id;
+  data->argument_count = argument_count;
+  V8DirectTypedMethodData *raw = data.get();
+  g_v8_direct_method_data.push_back(std::move(data));
+  return raw;
+}
+
+V8DirectTypedPropertyData *get_v8_direct_property_data(uint32_t property_id) {
+  std::lock_guard<std::mutex> lock(g_v8_owned_opaques_mutex);
+  for (const std::unique_ptr<V8DirectTypedPropertyData> &record : g_v8_direct_property_data) {
+    if (record != nullptr && record->property_id == property_id) {
+      return record.get();
+    }
+  }
+  std::unique_ptr<V8DirectTypedPropertyData> data(new V8DirectTypedPropertyData);
+  data->property_id = property_id;
+  V8DirectTypedPropertyData *raw = data.get();
+  g_v8_direct_property_data.push_back(std::move(data));
+  return raw;
+}
+
 void watch_v8_typed_object(
     v8::Isolate *isolate,
     V8TypedGodotObjectOpaque *opaque,
     v8::Local<v8::Object> object) {
   if (opaque == nullptr) {
+    return;
+  }
+
+  V8OwnedTypedGodotObject *direct_record = static_cast<V8OwnedTypedGodotObject *>(opaque->owner_record);
+  if (direct_record != nullptr) {
+    direct_record->js_object.Reset(isolate, object);
+    direct_record->js_object.SetWeak(opaque, v8_typed_object_weak_callback, v8::WeakCallbackType::kParameter);
     return;
   }
 
@@ -312,27 +845,40 @@ void watch_v8_typed_object(
   }
 }
 
-void v8_typed_object_weak_callback(const v8::WeakCallbackInfo<V8TypedGodotObjectOpaque> &data) {
-  V8TypedGodotObjectOpaque *opaque = data.GetParameter();
+void dispose_v8_owned_typed_object_record(V8TypedGodotObjectOpaque *opaque, bool release_handle) {
   if (opaque == nullptr) {
     return;
   }
 
   std::lock_guard<std::mutex> lock(g_v8_owned_opaques_mutex);
-  for (auto it = g_v8_owned_opaques.begin(); it != g_v8_owned_opaques.end(); ++it) {
-    V8OwnedTypedGodotObject *record = it->get();
-    if (record != nullptr && &record->opaque == opaque) {
-      if (opaque->owns_handle && opaque->registry != nullptr && opaque->object_handle != 0) {
-        opaque->registry->release_object(opaque->object_handle);
-      }
-      record->js_object.Reset();
-      g_v8_owned_opaques.erase(it);
-      return;
-    }
+  V8OwnedTypedGodotObject *record = static_cast<V8OwnedTypedGodotObject *>(opaque->owner_record);
+  if (record == nullptr || &record->opaque != opaque || !record->active) {
+    return;
   }
+  if (release_handle && opaque->registry != nullptr && opaque->object_handle != 0) {
+    opaque->registry->release_object(opaque->object_handle);
+  }
+  record->js_object.Reset();
+  record->cached_node_name.Reset();
+  opaque->registry = nullptr;
+  opaque->class_id = 0;
+  opaque->object_handle = 0;
+  opaque->native_ptr = nullptr;
+  opaque->owner_record = nullptr;
+  opaque->cached_node_name = StringName();
+  opaque->cached_node_name_valid = false;
+  opaque->owns_handle = false;
+  opaque->owns_native_object = false;
+  record->active = false;
+  g_v8_reusable_owned_opaque_slots.push_back(record->slot_index);
 }
 
-v8::Local<v8::ObjectTemplate> make_v8_typed_object_template(v8::Isolate *isolate) {
+void v8_typed_object_weak_callback(const v8::WeakCallbackInfo<V8TypedGodotObjectOpaque> &data) {
+  V8TypedGodotObjectOpaque *opaque = data.GetParameter();
+  dispose_v8_owned_typed_object_record(opaque, opaque != nullptr && opaque->owns_handle);
+}
+
+v8::Local<v8::ObjectTemplate> create_v8_typed_object_template(v8::Isolate *isolate) {
   v8::Local<v8::ObjectTemplate> object_template = v8::ObjectTemplate::New(isolate);
   object_template->SetInternalFieldCount(2);
   v8::Local<v8::FunctionTemplate> call_template = v8::FunctionTemplate::New(isolate, v8_typed_method_call);
@@ -343,7 +889,88 @@ v8::Local<v8::ObjectTemplate> make_v8_typed_object_template(v8::Isolate *isolate
   object_template->Set(make_v8_string(isolate, "setProperty"), set_property_template);
   v8::Local<v8::FunctionTemplate> connect_signal_template = v8::FunctionTemplate::New(isolate, v8_typed_signal_connect);
   object_template->Set(make_v8_string(isolate, "connectSignal"), connect_signal_template);
+
+  struct DirectTemplateContext {
+    v8::Isolate *isolate = nullptr;
+    v8::Local<v8::ObjectTemplate> object_template;
+  };
+  DirectTemplateContext registration_context{isolate, object_template};
+  visit_generated_godot_typed_methods(
+      [](const JsBradgeGeneratedTypedMethodInfo &info, void *user_data) {
+        DirectTemplateContext *context = static_cast<DirectTemplateContext *>(user_data);
+        if (context == nullptr || context->isolate == nullptr || info.js_name == nullptr) {
+          return;
+        }
+        if (info.declaring_class_id == JSB_CLASS_RESOURCELOADER) {
+          return;
+        }
+        V8DirectTypedMethodData *data = get_v8_direct_method_data(info.method_id, info.argument_count);
+        context->object_template->Set(
+            make_v8_string(context->isolate, String(info.js_name)),
+            v8::FunctionTemplate::New(
+                context->isolate,
+                v8_direct_typed_method_call,
+                v8::External::New(context->isolate, data)));
+      },
+      &registration_context);
+  visit_generated_godot_typed_properties(
+      [](const JsBradgeGeneratedTypedPropertyInfo &info, void *user_data) {
+        DirectTemplateContext *context = static_cast<DirectTemplateContext *>(user_data);
+        if (context == nullptr || context->isolate == nullptr || info.js_name == nullptr) {
+          return;
+        }
+        if (info.declaring_class_id == JSB_CLASS_RESOURCELOADER) {
+          return;
+        }
+        V8DirectTypedPropertyData *data = get_v8_direct_property_data(info.property_id);
+        context->object_template->SetNativeDataProperty(
+            make_v8_string(context->isolate, String(info.js_name)),
+            v8_direct_typed_property_get,
+            v8_direct_typed_property_set,
+            v8::External::New(context->isolate, data));
+        const std::string getter_name = property_method_alias_name("get", info.js_name);
+        const std::string setter_name = property_method_alias_name("set", info.js_name);
+        context->object_template->Set(
+            make_v8_ascii_string(context->isolate, getter_name.c_str()),
+            v8::FunctionTemplate::New(
+                context->isolate,
+                v8_direct_typed_property_get_method,
+                v8::External::New(context->isolate, data)));
+        context->object_template->Set(
+            make_v8_ascii_string(context->isolate, setter_name.c_str()),
+            v8::FunctionTemplate::New(
+                context->isolate,
+                v8_direct_typed_property_set_method,
+                v8::External::New(context->isolate, data)));
+      },
+      &registration_context);
   return object_template;
+}
+
+v8::Local<v8::ObjectTemplate> make_v8_typed_object_template(v8::Isolate *isolate) {
+  {
+    std::lock_guard<std::mutex> lock(g_v8_owned_opaques_mutex);
+    for (const std::unique_ptr<V8TypedObjectTemplateCache> &record : g_v8_typed_object_template_cache) {
+      if (record != nullptr && record->isolate == isolate && !record->object_template.IsEmpty()) {
+        return record->object_template.Get(isolate);
+      }
+    }
+  }
+
+  v8::Local<v8::ObjectTemplate> created = create_v8_typed_object_template(isolate);
+  {
+    std::lock_guard<std::mutex> lock(g_v8_owned_opaques_mutex);
+    for (const std::unique_ptr<V8TypedObjectTemplateCache> &record : g_v8_typed_object_template_cache) {
+      if (record != nullptr && record->isolate == isolate && !record->object_template.IsEmpty()) {
+        return record->object_template.Get(isolate);
+      }
+    }
+    std::unique_ptr<V8TypedObjectTemplateCache> record(new V8TypedObjectTemplateCache);
+    record->isolate = isolate;
+    record->object_template.Reset(isolate, created);
+    g_v8_typed_object_template_cache.push_back(std::move(record));
+  }
+  return created;
 }
 
 void v8_typed_method_call(const v8::FunctionCallbackInfo<v8::Value> &args) {
@@ -362,7 +989,7 @@ void v8_typed_method_call(const v8::FunctionCallbackInfo<v8::Value> &args) {
     throw_typed_error(isolate, "JSB_METHOD_NOT_BOUND", "Typed Godot registry is missing.");
     return;
   }
-  if (opaque->object_handle == 0) {
+  if (!ensure_v8_typed_object_handle(opaque)) {
     throw_typed_error(isolate, "JSB_OBJECT_DISPOSED", "Typed Godot object handle is missing.");
     return;
   }
@@ -411,7 +1038,7 @@ void v8_typed_property_get(const v8::FunctionCallbackInfo<v8::Value> &args) {
     throw_typed_error(isolate, "JSB_METHOD_NOT_BOUND", "Typed Godot registry is missing.");
     return;
   }
-  if (opaque->object_handle == 0) {
+  if (!ensure_v8_typed_object_handle(opaque)) {
     throw_typed_error(isolate, "JSB_OBJECT_DISPOSED", "Typed Godot object handle is missing.");
     return;
   }
@@ -450,7 +1077,7 @@ void v8_typed_property_set(const v8::FunctionCallbackInfo<v8::Value> &args) {
     throw_typed_error(isolate, "JSB_METHOD_NOT_BOUND", "Typed Godot registry is missing.");
     return;
   }
-  if (opaque->object_handle == 0) {
+  if (!ensure_v8_typed_object_handle(opaque)) {
     throw_typed_error(isolate, "JSB_OBJECT_DISPOSED", "Typed Godot object handle is missing.");
     return;
   }
@@ -497,7 +1124,7 @@ void v8_typed_signal_connect(const v8::FunctionCallbackInfo<v8::Value> &args) {
     throw_typed_error(isolate, "JSB_METHOD_NOT_BOUND", "Typed Godot registry is missing.");
     return;
   }
-  if (opaque->object_handle == 0) {
+  if (!ensure_v8_typed_object_handle(opaque)) {
     throw_typed_error(isolate, "JSB_OBJECT_DISPOSED", "Typed Godot object handle is missing.");
     return;
   }
@@ -528,6 +1155,253 @@ void v8_typed_signal_connect(const v8::FunctionCallbackInfo<v8::Value> &args) {
   args.GetReturnValue().Set(typed_return_to_v8_value(isolate, context, opaque->registry, result.value));
 }
 
+void v8_direct_typed_method_call(const v8::FunctionCallbackInfo<v8::Value> &args) {
+  v8::Isolate *isolate = args.GetIsolate();
+  v8::HandleScope handle_scope(isolate);
+  v8::Local<v8::Context> context = isolate->GetCurrentContext();
+  v8::Local<v8::Object> receiver = args.This();
+  if (receiver->InternalFieldCount() < 1) {
+    throw_typed_error(isolate, "JSB_METHOD_NOT_BOUND", "Typed Godot InternalField storage is missing.");
+    return;
+  }
+
+  V8TypedGodotObjectOpaque *opaque =
+      static_cast<V8TypedGodotObjectOpaque *>(receiver->GetAlignedPointerFromInternalField(0));
+  V8DirectTypedMethodData *method_data = args.Data()->IsExternal()
+      ? static_cast<V8DirectTypedMethodData *>(args.Data().As<v8::External>()->Value())
+      : nullptr;
+  if (opaque == nullptr || opaque->registry == nullptr || method_data == nullptr) {
+    throw_typed_error(isolate, "JSB_METHOD_NOT_BOUND", "Typed Godot direct method data is missing.");
+    return;
+  }
+  if (direct_v8_typed_method_to_native(isolate, context, opaque, method_data->method_id, args)) {
+    return;
+  }
+  if (!ensure_v8_typed_object_handle(opaque)) {
+    throw_typed_error(isolate, "JSB_OBJECT_DISPOSED", "Typed Godot object handle is missing.");
+    return;
+  }
+
+  JsBradgeTypedCallFrame typed_args;
+  for (int index = 0; index < args.Length(); index += 1) {
+    if (!typed_args.push(v8_value_to_typed_value(isolate, context, opaque->registry, args[index]))) {
+      throw_typed_error(isolate, "JSB_TYPE_MISMATCH", "Typed method argument count exceeds JSBRADGE_TYPED_MAX_ARGS.");
+      return;
+    }
+  }
+
+  JsBradgeTypedCallResult result = opaque->registry->call_typed_method(
+      opaque->class_id,
+      method_data->method_id,
+      opaque->object_handle,
+      typed_args.data(),
+      typed_args.size());
+  if (result.error != JsBradgeTypedError::OK) {
+    const String code = JsBradgeTypedHandleStore::error_message(result.error);
+    throw_typed_error(isolate, code, result.message.is_empty() ? code : result.message);
+    return;
+  }
+
+  args.GetReturnValue().Set(typed_return_to_v8_value(isolate, context, opaque->registry, result.value));
+}
+
+void v8_direct_typed_property_get(
+    v8::Local<v8::Name> property,
+    const v8::PropertyCallbackInfo<v8::Value> &info) {
+  (void)property;
+  v8::Isolate *isolate = info.GetIsolate();
+  v8::HandleScope handle_scope(isolate);
+  v8::Local<v8::Context> context = isolate->GetCurrentContext();
+  v8::Local<v8::Object> receiver = info.This();
+  if (receiver->InternalFieldCount() < 1) {
+    throw_typed_error(isolate, "JSB_METHOD_NOT_BOUND", "Typed Godot InternalField storage is missing.");
+    return;
+  }
+
+  V8TypedGodotObjectOpaque *opaque =
+      static_cast<V8TypedGodotObjectOpaque *>(receiver->GetAlignedPointerFromInternalField(0));
+  V8DirectTypedPropertyData *property_data = info.Data()->IsExternal()
+      ? static_cast<V8DirectTypedPropertyData *>(info.Data().As<v8::External>()->Value())
+      : nullptr;
+  if (opaque == nullptr || opaque->registry == nullptr || property_data == nullptr) {
+    throw_typed_error(isolate, "JSB_METHOD_NOT_BOUND", "Typed Godot direct property data is missing.");
+    return;
+  }
+  if (direct_v8_typed_property_get_to_native(
+          isolate,
+          context,
+          opaque,
+          property_data->property_id,
+          info.GetReturnValue())) {
+    return;
+  }
+  if (!ensure_v8_typed_object_handle(opaque)) {
+    throw_typed_error(isolate, "JSB_OBJECT_DISPOSED", "Typed Godot object handle is missing.");
+    return;
+  }
+
+  JsBradgeTypedCallResult result = opaque->registry->call_typed_property_get(
+      opaque->class_id,
+      property_data->property_id,
+      opaque->object_handle);
+  if (result.error != JsBradgeTypedError::OK) {
+    const String code = JsBradgeTypedHandleStore::error_message(result.error);
+    throw_typed_error(isolate, code, result.message.is_empty() ? code : result.message);
+    return;
+  }
+
+  info.GetReturnValue().Set(typed_return_to_v8_value(isolate, context, opaque->registry, result.value));
+}
+
+void v8_direct_typed_property_set(
+    v8::Local<v8::Name> property,
+    v8::Local<v8::Value> value,
+    const v8::PropertyCallbackInfo<void> &info) {
+  (void)property;
+  v8::Isolate *isolate = info.GetIsolate();
+  v8::HandleScope handle_scope(isolate);
+  v8::Local<v8::Context> context = isolate->GetCurrentContext();
+  v8::Local<v8::Object> receiver = info.This();
+  if (receiver->InternalFieldCount() < 1) {
+    throw_typed_error(isolate, "JSB_METHOD_NOT_BOUND", "Typed Godot InternalField storage is missing.");
+    return;
+  }
+
+  V8TypedGodotObjectOpaque *opaque =
+      static_cast<V8TypedGodotObjectOpaque *>(receiver->GetAlignedPointerFromInternalField(0));
+  V8DirectTypedPropertyData *property_data = info.Data()->IsExternal()
+      ? static_cast<V8DirectTypedPropertyData *>(info.Data().As<v8::External>()->Value())
+      : nullptr;
+  if (opaque == nullptr || opaque->registry == nullptr || property_data == nullptr) {
+    throw_typed_error(isolate, "JSB_METHOD_NOT_BOUND", "Typed Godot direct property data is missing.");
+    return;
+  }
+  if (direct_v8_typed_property_set_to_native(isolate, context, opaque, property_data->property_id, value)) {
+    return;
+  }
+  if (!ensure_v8_typed_object_handle(opaque)) {
+    throw_typed_error(isolate, "JSB_OBJECT_DISPOSED", "Typed Godot object handle is missing.");
+    return;
+  }
+
+  JsBradgeTypedCallFrame typed_args;
+  if (!typed_args.push(v8_value_to_typed_value(isolate, context, opaque->registry, value))) {
+    throw_typed_error(isolate, "JSB_TYPE_MISMATCH", "Typed property argument count exceeds JSBRADGE_TYPED_MAX_ARGS.");
+    return;
+  }
+  JsBradgeTypedCallResult result = opaque->registry->call_typed_property_set(
+      opaque->class_id,
+      property_data->property_id,
+      opaque->object_handle,
+      typed_args.data(),
+      typed_args.size());
+  if (result.error != JsBradgeTypedError::OK) {
+    const String code = JsBradgeTypedHandleStore::error_message(result.error);
+    throw_typed_error(isolate, code, result.message.is_empty() ? code : result.message);
+    return;
+  }
+}
+
+void v8_direct_typed_property_get_method(const v8::FunctionCallbackInfo<v8::Value> &args) {
+  v8::Isolate *isolate = args.GetIsolate();
+  v8::HandleScope handle_scope(isolate);
+  v8::Local<v8::Context> context = isolate->GetCurrentContext();
+  v8::Local<v8::Object> receiver = args.This();
+  if (receiver->InternalFieldCount() < 1) {
+    throw_typed_error(isolate, "JSB_METHOD_NOT_BOUND", "Typed Godot InternalField storage is missing.");
+    return;
+  }
+
+  V8TypedGodotObjectOpaque *opaque =
+      static_cast<V8TypedGodotObjectOpaque *>(receiver->GetAlignedPointerFromInternalField(0));
+  V8DirectTypedPropertyData *property_data = args.Data()->IsExternal()
+      ? static_cast<V8DirectTypedPropertyData *>(args.Data().As<v8::External>()->Value())
+      : nullptr;
+  if (opaque == nullptr || opaque->registry == nullptr || property_data == nullptr) {
+    throw_typed_error(isolate, "JSB_METHOD_NOT_BOUND", "Typed Godot direct property method data is missing.");
+    return;
+  }
+  if (args.Length() != 0) {
+    throw_typed_error(isolate, "JSB_TYPE_MISMATCH", "Typed Godot property getter method requires no arguments.");
+    return;
+  }
+  if (direct_v8_typed_property_get_to_native(
+          isolate,
+          context,
+          opaque,
+          property_data->property_id,
+          args.GetReturnValue())) {
+    return;
+  }
+  if (!ensure_v8_typed_object_handle(opaque)) {
+    throw_typed_error(isolate, "JSB_OBJECT_DISPOSED", "Typed Godot object handle is missing.");
+    return;
+  }
+
+  JsBradgeTypedCallResult result = opaque->registry->call_typed_property_get(
+      opaque->class_id,
+      property_data->property_id,
+      opaque->object_handle);
+  if (result.error != JsBradgeTypedError::OK) {
+    const String code = JsBradgeTypedHandleStore::error_message(result.error);
+    throw_typed_error(isolate, code, result.message.is_empty() ? code : result.message);
+    return;
+  }
+
+  args.GetReturnValue().Set(typed_return_to_v8_value(isolate, context, opaque->registry, result.value));
+}
+
+void v8_direct_typed_property_set_method(const v8::FunctionCallbackInfo<v8::Value> &args) {
+  v8::Isolate *isolate = args.GetIsolate();
+  v8::HandleScope handle_scope(isolate);
+  v8::Local<v8::Context> context = isolate->GetCurrentContext();
+  v8::Local<v8::Object> receiver = args.This();
+  if (receiver->InternalFieldCount() < 1) {
+    throw_typed_error(isolate, "JSB_METHOD_NOT_BOUND", "Typed Godot InternalField storage is missing.");
+    return;
+  }
+
+  V8TypedGodotObjectOpaque *opaque =
+      static_cast<V8TypedGodotObjectOpaque *>(receiver->GetAlignedPointerFromInternalField(0));
+  V8DirectTypedPropertyData *property_data = args.Data()->IsExternal()
+      ? static_cast<V8DirectTypedPropertyData *>(args.Data().As<v8::External>()->Value())
+      : nullptr;
+  if (opaque == nullptr || opaque->registry == nullptr || property_data == nullptr) {
+    throw_typed_error(isolate, "JSB_METHOD_NOT_BOUND", "Typed Godot direct property method data is missing.");
+    return;
+  }
+  if (args.Length() != 1) {
+    throw_typed_error(isolate, "JSB_TYPE_MISMATCH", "Typed Godot property setter method requires one argument.");
+    return;
+  }
+  if (direct_v8_typed_property_set_to_native(isolate, context, opaque, property_data->property_id, args[0])) {
+    args.GetReturnValue().Set(v8::Undefined(isolate));
+    return;
+  }
+  if (!ensure_v8_typed_object_handle(opaque)) {
+    throw_typed_error(isolate, "JSB_OBJECT_DISPOSED", "Typed Godot object handle is missing.");
+    return;
+  }
+
+  JsBradgeTypedCallFrame typed_args;
+  if (!typed_args.push(v8_value_to_typed_value(isolate, context, opaque->registry, args[0]))) {
+    throw_typed_error(isolate, "JSB_TYPE_MISMATCH", "Typed property argument count exceeds JSBRADGE_TYPED_MAX_ARGS.");
+    return;
+  }
+  JsBradgeTypedCallResult result = opaque->registry->call_typed_property_set(
+      opaque->class_id,
+      property_data->property_id,
+      opaque->object_handle,
+      typed_args.data(),
+      typed_args.size());
+  if (result.error != JsBradgeTypedError::OK) {
+    const String code = JsBradgeTypedHandleStore::error_message(result.error);
+    throw_typed_error(isolate, code, result.message.is_empty() ? code : result.message);
+    return;
+  }
+  args.GetReturnValue().Set(v8::Undefined(isolate));
+}
+
 bool v8_array_to_typed_call_frame(
     v8::Isolate *isolate,
     v8::Local<v8::Context> context,
@@ -553,6 +1427,42 @@ bool v8_array_to_typed_call_frame(
   return true;
 }
 
+v8::Local<v8::Value> direct_v8_construct_typed_godot_object(
+    v8::Isolate *isolate,
+    v8::Local<v8::Context> context,
+    JsBradgeTypedBindingRegistry *registry,
+    uint32_t class_id) {
+  if (registry == nullptr) {
+    return v8::Undefined(isolate);
+  }
+
+  Object *object = nullptr;
+  switch (class_id) {
+    case JSB_CLASS_OBJECT:
+      object = memnew(Object);
+      break;
+    case JSB_CLASS_NODE:
+      object = memnew(Node);
+      break;
+    case JSB_CLASS_NODE3D:
+      object = memnew(Node3D);
+      break;
+    case JSB_CLASS_RIGIDBODY3D:
+      object = memnew(RigidBody3D);
+      break;
+    case JSB_CLASS_RESOURCE:
+      object = memnew(Resource);
+      break;
+    case JSB_CLASS_PACKEDSCENE:
+      object = memnew(PackedScene);
+      break;
+    default:
+      return v8::Undefined(isolate);
+  }
+
+  return make_v8_typed_godot_object(isolate, context, registry, class_id, 0, true, object, true);
+}
+
 v8::Local<v8::Value> v8_construct_typed_godot_object_for_class(
     v8::Isolate *isolate,
     v8::Local<v8::Context> context,
@@ -561,6 +1471,11 @@ v8::Local<v8::Value> v8_construct_typed_godot_object_for_class(
   if (registry == nullptr || class_id == 0) {
     throw_typed_error(isolate, "JSB_METHOD_NOT_BOUND", "Typed Godot constructor registry is missing.");
     return v8::Undefined(isolate);
+  }
+
+  v8::Local<v8::Value> direct = direct_v8_construct_typed_godot_object(isolate, context, registry, class_id);
+  if (!direct->IsUndefined()) {
+    return direct;
   }
 
   JsBradgeTypedCallResult result = registry->call_constructor(class_id);
@@ -795,15 +1710,25 @@ void dispose_v8_typed_godot_bindings(JsBradgeTypedBindingRegistry *registry) {
   {
     std::lock_guard<std::mutex> lock(g_v8_owned_opaques_mutex);
     for (const std::unique_ptr<V8OwnedTypedGodotObject> &record : g_v8_owned_opaques) {
-      if (record != nullptr && record->opaque.registry == registry) {
-        if (record->opaque.owns_handle && record->opaque.object_handle != 0) {
-          registry->release_object(record->opaque.object_handle);
-        }
-        record->opaque.registry = nullptr;
-        record->opaque.class_id = 0;
-        record->opaque.object_handle = 0;
-        record->opaque.owns_handle = false;
+      if (record == nullptr || !record->active || record->opaque.registry != registry) {
+        continue;
       }
+      if (record->opaque.owns_handle && record->opaque.object_handle != 0) {
+        registry->release_object(record->opaque.object_handle);
+      }
+      record->js_object.Reset();
+      record->cached_node_name.Reset();
+      record->opaque.registry = nullptr;
+      record->opaque.class_id = 0;
+      record->opaque.object_handle = 0;
+      record->opaque.native_ptr = nullptr;
+      record->opaque.owner_record = nullptr;
+      record->opaque.cached_node_name = StringName();
+      record->opaque.cached_node_name_valid = false;
+      record->opaque.owns_handle = false;
+      record->opaque.owns_native_object = false;
+      record->active = false;
+      g_v8_reusable_owned_opaque_slots.push_back(record->slot_index);
     }
     g_v8_constructor_data.erase(
         std::remove_if(
@@ -813,6 +1738,13 @@ void dispose_v8_typed_godot_bindings(JsBradgeTypedBindingRegistry *registry) {
               return data != nullptr && data->registry == registry;
             }),
         g_v8_constructor_data.end());
+    for (const std::unique_ptr<V8TypedObjectTemplateCache> &record : g_v8_typed_object_template_cache) {
+      if (record != nullptr) {
+        record->object_template.Reset();
+      }
+    }
+    g_v8_typed_object_template_cache.clear();
+    reset_v8_cached_names();
   }
 #endif
 }

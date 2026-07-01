@@ -20,6 +20,7 @@ assert.match(
 
 const {
   GODOTJS_RUNNER_SCENARIOS,
+  GODOTJS_DIAGNOSTIC_SCENARIOS,
   createGodotJsBenchmarkProject,
   createGodotJsSampleFromRaw,
   resolveGodotJsExecutable,
@@ -32,6 +33,13 @@ assert.deepEqual(GODOTJS_RUNNER_SCENARIOS, [
   "property_get_set",
   "vector3_write",
   "signal_callback",
+]);
+assert.deepEqual(GODOTJS_DIAGNOSTIC_SCENARIOS, [
+  "diagnostic_property_name_alias",
+  "diagnostic_property_name_direct",
+  "diagnostic_object_construct_only",
+  "diagnostic_object_construct_add_remove",
+  "diagnostic_object_construct_add_remove_queue_free",
 ]);
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "godotjs-direct-runner-"));
@@ -49,9 +57,30 @@ const source = fs.readFileSync(path.join(project.projectDir, "benchmark_runner.j
 for (const scenario of GODOTJS_RUNNER_SCENARIOS) {
   assert.match(source, new RegExp(`name:\\s*["']${scenario}["']`));
 }
+for (const scenario of GODOTJS_DIAGNOSTIC_SCENARIOS) {
+  assert.match(source, new RegExp(`name:\\s*["']${scenario}["']`));
+}
 assert.match(source, /sampleSource:\s*"measured-same-device-benchmark"/);
 assert.match(source, /FileAccess\.open/);
 assert.match(source, /Time\.get_ticks_usec/);
+assert.match(source, /createSample\(this\)/, "GodotJS benchmark must build its measured root under the live scene owner like JsBradge.");
+assert.match(source, /owner\.add_child\(rootNode\)/, "GodotJS benchmark rootNode must be attached to SceneTree before measuring.");
+assert.match(source, /owner\.remove_child\(rootNode\)/, "GodotJS benchmark rootNode must be detached during cleanup.");
+assert.match(source, /rootNode\.add_child\(node\)/, "GodotJS object_create_free must match JsBradge Node3D add/remove/queueFree semantics.");
+assert.match(source, /rootNode\.remove_child\(node\)/, "GodotJS object_create_free must remove the same Node3D child.");
+assert.match(source, /node\.queue_free\(\)/, "GodotJS object_create_free must use queue_free like JsBradge.");
+assert.match(source, /state\.rootNode\.get_instance_id\(\)/, "GodotJS method_call must benchmark the same Node3D instance id call.");
+assert.match(source, /state\.rootNode\.set_name\(/, "GodotJS property_get_set must write the native Node name, not a JS-only property.");
+assert.match(source, /state\.rootNode\.get_name\(\)/, "GodotJS property_get_set must read the native Node name, not a JS-only property.");
+assert.match(source, /state\.rootNode\.position\s*=/, "GodotJS vector3_write must use Node3D.position like JsBradge.");
+assert.match(source, /runDiagnosticPropertyNameAlias/);
+assert.match(source, /runDiagnosticPropertyNameDirect/);
+assert.match(source, /runDiagnosticObjectConstructOnly/);
+assert.match(source, /runDiagnosticObjectConstructAddRemove/);
+assert.match(source, /runDiagnosticObjectConstructAddRemoveQueueFree/);
+assert.doesNotMatch(source, /new GodotObject\(\)/, "GodotJS benchmark must not compare Object.free against JsBradge Node3D queueFree.");
+assert.doesNotMatch(source, /process_mode/, "GodotJS benchmark must not compare integer process_mode against JsBradge string name.");
+assert.doesNotMatch(source, /callable\.callv/, "GodotJS signal case must not compare Callable.callv against JsBradge signal validation.");
 
 const sample = createGodotJsSampleFromRaw({
   engine: "godotjs",

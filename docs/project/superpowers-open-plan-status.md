@@ -1,4 +1,4 @@
-# Superpowers 开放计划状态台账
+﻿# Superpowers 开放计划状态台账
 
 更新时间：2026-06-30
 
