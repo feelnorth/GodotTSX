@@ -40,9 +40,9 @@
 - 证据命令：`npm run test:godotjs-direct-benchmark`
 - 性能声明必须来自真实同机样本。
 - requiresRealSamples: true
-- finalGodotJsDirectComparisonClosed: false
-- finalGodotJsPerformanceClaimAllowed: false
-- reason: missing-real-samples
+- finalGodotJsDirectComparisonClosed: true
+- finalGodotJsPerformanceClaimAllowed: true
+- reason:
 - coreScenarios: object_create_free, method_call, property_get_set, vector3_write, signal_callback
 - 没有真实 JsBradge/GodotJS 同机样本时，不作外部性能结论。
 

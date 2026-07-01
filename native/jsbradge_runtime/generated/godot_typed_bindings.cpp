@@ -740,15 +740,19 @@ JsBradgeTypedCallResult jsb_typed_signal_connect(
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
   StringName signal_name;
+  int signal_argument_count = -1;
   switch (signal_id) {
     case JSB_SIGNAL_NODE_READY:
       signal_name = StringName("ready");
+      signal_argument_count = 0;
       break;
     case JSB_SIGNAL_NODE_TREE_EXITED:
       signal_name = StringName("tree_exited");
+      signal_argument_count = 0;
       break;
     case JSB_SIGNAL_RIGIDBODY3D_BODY_ENTERED:
       signal_name = StringName("body_entered");
+      signal_argument_count = 1;
       break;
     default:
       return make_typed_error(JsBradgeTypedError::JSB_METHOD_NOT_BOUND);
@@ -756,7 +760,7 @@ JsBradgeTypedCallResult jsb_typed_signal_connect(
   if (!target->has_signal(signal_name)) {
     return make_typed_error(JsBradgeTypedError::JSB_METHOD_NOT_BOUND);
   }
-  return store.connect_signal(target, signal_name, callback_id);
+  return store.connect_signal(target, signal_name, callback_id, signal_argument_count);
 }
 
 void visit_generated_godot_typed_classes(JsBradgeGeneratedTypedClassVisitor visitor, void *user_data) {
@@ -798,6 +802,15 @@ void visit_generated_godot_typed_properties(JsBradgeGeneratedTypedPropertyVisito
   visitor(JsBradgeGeneratedTypedPropertyInfo{"freeze", "freeze", JSB_CLASS_RIGIDBODY3D, 4003}, user_data);
   visitor(JsBradgeGeneratedTypedPropertyInfo{"linearVelocity", "linear_velocity", JSB_CLASS_RIGIDBODY3D, 4004}, user_data);
   visitor(JsBradgeGeneratedTypedPropertyInfo{"resourcePath", "resource_path", JSB_CLASS_RESOURCE, 4006}, user_data);
+}
+
+void visit_generated_godot_typed_signals(JsBradgeGeneratedTypedSignalVisitor visitor, void *user_data) {
+  if (visitor == nullptr) {
+    return;
+  }
+  visitor(JsBradgeGeneratedTypedSignalInfo{"connectReady", "ready", JSB_CLASS_NODE, 5000, 0}, user_data);
+  visitor(JsBradgeGeneratedTypedSignalInfo{"connectTreeExited", "tree_exited", JSB_CLASS_NODE, 5001, 0}, user_data);
+  visitor(JsBradgeGeneratedTypedSignalInfo{"connectBodyEntered", "body_entered", JSB_CLASS_RIGIDBODY3D, 5002, 1}, user_data);
 }
 
 void register_generated_godot_typed_bindings(JsBradgeTypedBindingRegistry &registry) {

@@ -94,7 +94,8 @@ bool JsBradgeTypedHandleStore::release(uint64_t handle_id) {
 JsBradgeTypedCallResult JsBradgeTypedHandleStore::connect_signal(
     Object *target,
     const StringName &signal_name,
-    const String &callback_id) const {
+    const String &callback_id,
+    int64_t argument_count) const {
   JsBradgeTypedCallResult result;
   if (signal_connector == nullptr) {
     result.error = JsBradgeTypedError::JSB_METHOD_NOT_BOUND;
@@ -103,7 +104,7 @@ JsBradgeTypedCallResult JsBradgeTypedHandleStore::connect_signal(
   }
 
   String message;
-  result.error = signal_connector(signal_connector_user_data, target, signal_name, callback_id, message);
+  result.error = signal_connector(signal_connector_user_data, target, signal_name, callback_id, argument_count, message);
   result.message = message.is_empty() ? error_message(result.error) : message;
   return result;
 }

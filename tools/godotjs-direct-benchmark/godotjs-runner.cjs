@@ -211,6 +211,7 @@ function benchmarkRunnerSource() {
   return String.raw`"use strict";
 
 const {
+  Callable,
   Engine,
   FileAccess,
   Node,
@@ -266,6 +267,8 @@ const SCENARIOS = [
 ];
 
 class GodotJsBenchmarkRunner extends Node {
+  onTreeExited() {}
+
   _ready() {
     try {
       const output = OS.get_environment("JSBRADGE_GODOTJS_BENCHMARK_OUTPUT") || "user://godotjs-sample.json";
@@ -283,7 +286,7 @@ class GodotJsBenchmarkRunner extends Node {
 function createSample(owner) {
   const rootNode = new Node3D();
   owner.add_child(rootNode);
-  const state = { rootNode, diagnosticNodes: [] };
+  const state = { rootNode, signalCallable: new Callable(owner, "onTreeExited"), diagnosticNodes: [] };
   const scenarios = [];
   for (const scenario of SCENARIOS) {
     scenarios.push(measureScenario(state, scenario));
@@ -414,9 +417,10 @@ function cleanupDiagnosticNodes(state) {
 function runSignalCallback(state, iterations) {
   let sink = 0;
   for (let i = 0; i < iterations; i += 1) {
-    if (state.rootNode.has_signal("tree_exited")) {
-      sink += 1;
+    if (!state.rootNode.is_connected("tree_exited", state.signalCallable)) {
+      state.rootNode.connect("tree_exited", state.signalCallable);
     }
+    sink += 1;
   }
   return sink;
 }

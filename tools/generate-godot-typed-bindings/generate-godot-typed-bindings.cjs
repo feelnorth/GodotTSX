@@ -442,14 +442,24 @@ function emitCppHeader(classes, singletonNames) {
     "  uint32_t property_id = 0;",
     "};",
     "",
+    "struct JsBradgeGeneratedTypedSignalInfo {",
+    "  const char *js_name = nullptr;",
+    "  const char *godot_name = nullptr;",
+    "  uint32_t declaring_class_id = 0;",
+    "  uint32_t signal_id = 0;",
+    "  int argument_count = 0;",
+    "};",
+    "",
     "typedef void (*JsBradgeGeneratedTypedClassVisitor)(const JsBradgeGeneratedTypedClassInfo &info, void *user_data);",
     "typedef void (*JsBradgeGeneratedTypedMethodVisitor)(const JsBradgeGeneratedTypedMethodInfo &info, void *user_data);",
     "typedef void (*JsBradgeGeneratedTypedPropertyVisitor)(const JsBradgeGeneratedTypedPropertyInfo &info, void *user_data);",
+    "typedef void (*JsBradgeGeneratedTypedSignalVisitor)(const JsBradgeGeneratedTypedSignalInfo &info, void *user_data);",
     "",
     "void register_generated_godot_typed_bindings(JsBradgeTypedBindingRegistry &registry);",
     "void visit_generated_godot_typed_classes(JsBradgeGeneratedTypedClassVisitor visitor, void *user_data);",
     "void visit_generated_godot_typed_methods(JsBradgeGeneratedTypedMethodVisitor visitor, void *user_data);",
     "void visit_generated_godot_typed_properties(JsBradgeGeneratedTypedPropertyVisitor visitor, void *user_data);",
+    "void visit_generated_godot_typed_signals(JsBradgeGeneratedTypedSignalVisitor visitor, void *user_data);",
     "",
   ];
 
@@ -1065,11 +1075,13 @@ function emitCpp(classes, exposedClassNames, inheritsByClassName, singletonNames
     lines.push("    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);");
     lines.push("  }");
     lines.push("  StringName signal_name;");
+    lines.push("  int signal_argument_count = -1;");
     lines.push("  switch (signal_id) {");
     for (const cls of classes) {
       for (const signal of cls.signals) {
         lines.push(`    case JSB_SIGNAL_${cppSymbol(`${cls.name}.${signal.name}`)}:`);
         lines.push(`      signal_name = StringName(${JSON.stringify(signal.name)});`);
+        lines.push(`      signal_argument_count = ${getArguments(signal).length};`);
         lines.push("      break;");
       }
     }
@@ -1079,7 +1091,7 @@ function emitCpp(classes, exposedClassNames, inheritsByClassName, singletonNames
     lines.push("  if (!target->has_signal(signal_name)) {");
     lines.push("    return make_typed_error(JsBradgeTypedError::JSB_METHOD_NOT_BOUND);");
     lines.push("  }");
-    lines.push("  return store.connect_signal(target, signal_name, callback_id);");
+    lines.push("  return store.connect_signal(target, signal_name, callback_id, signal_argument_count);");
     lines.push("}");
     lines.push("");
   }
@@ -1116,6 +1128,19 @@ function emitCpp(classes, exposedClassNames, inheritsByClassName, singletonNames
     for (const property of cls.properties) {
       lines.push(
         `  visitor(JsBradgeGeneratedTypedPropertyInfo{${JSON.stringify(tsPublicPropertyName(property.name))}, ${JSON.stringify(property.name)}, JSB_CLASS_${cppSymbol(cls.name)}, ${property.propertyId}}, user_data);`
+      );
+    }
+  }
+  lines.push("}");
+  lines.push("");
+  lines.push("void visit_generated_godot_typed_signals(JsBradgeGeneratedTypedSignalVisitor visitor, void *user_data) {");
+  lines.push("  if (visitor == nullptr) {");
+  lines.push("    return;");
+  lines.push("  }");
+  for (const cls of classes) {
+    for (const signal of cls.signals) {
+      lines.push(
+        `  visitor(JsBradgeGeneratedTypedSignalInfo{${JSON.stringify(`connect${pascal(signal.name)}`)}, ${JSON.stringify(signal.name)}, JSB_CLASS_${cppSymbol(cls.name)}, ${signal.signalId}, ${getArguments(signal).length}}, user_data);`
       );
     }
   }

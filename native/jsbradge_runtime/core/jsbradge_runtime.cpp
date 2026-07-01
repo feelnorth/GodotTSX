@@ -19,6 +19,7 @@
 #include <godot_cpp/classes/rigid_body3d.hpp>
 #include <godot_cpp/classes/time.hpp>
 #include <godot_cpp/core/class_db.hpp>
+#include <godot_cpp/templates/hash_map.hpp>
 #include <godot_cpp/variant/callable.hpp>
 #include <godot_cpp/variant/typed_array.hpp>
 #include <godot_cpp/variant/vector3.hpp>
@@ -34,6 +35,8 @@ constexpr int64_t JSB_TYPED_INPUT_GET_MOUSE_BUTTON_DOWN = 6001;
 constexpr int64_t JSB_TYPED_INPUT_GET_MOUSE_BUTTON_UP = 6002;
 constexpr int64_t JSB_TYPED_INPUT_GET_MOUSE_BUTTON = 6003;
 constexpr int64_t JSB_TYPED_INPUT_GET_TOUCH_COUNT = 6004;
+
+HashMap<String, Callable> typed_signal_callable_cache;
 
 void jsbradge_native_trace(const char *message) {
   const char *enabled = std::getenv("JSBRADGE_NATIVE_TRACE");
@@ -248,19 +251,67 @@ int64_t get_typed_signal_argument_count(Object *target, const StringName &signal
   return 0;
 }
 
+String typed_signal_callable_cache_key(
+    JsBradgeRuntime *runtime,
+    Object *target,
+    const StringName &signal_name,
+    const String &callback_id,
+    int64_t argument_count) {
+  return String::num_uint64(reinterpret_cast<uint64_t>(runtime)) +
+      "|" +
+      String::num_uint64(static_cast<uint64_t>(target->get_instance_id())) +
+      "|" +
+      String(signal_name) +
+      "|" +
+      callback_id +
+      "|" +
+      String::num_int64(argument_count);
+}
+
+Callable get_or_create_typed_signal_callable(
+    JsBradgeRuntime *runtime,
+    Object *target,
+    const StringName &signal_name,
+    const String &callback_id,
+    int64_t argument_count) {
+  const String key = typed_signal_callable_cache_key(runtime, target, signal_name, callback_id, argument_count);
+  Callable *cached = typed_signal_callable_cache.getptr(key);
+  if (cached != nullptr && !cached->is_null()) {
+    return *cached;
+  }
+
+  const int64_t clamped_arg_count = argument_count < 0 ? 0 : (argument_count > 4 ? 4 : argument_count);
+  const StringName method_name = StringName(String("_on_api_signal_") + String::num_int64(clamped_arg_count));
+  const Callable callable = Callable(runtime, method_name).bind(callback_id, String(signal_name));
+  typed_signal_callable_cache.insert(key, callable);
+  return callable;
+}
+
+void clear_typed_signal_callable_cache_for_runtime(JsBradgeRuntime *runtime) {
+  const String prefix = String::num_uint64(reinterpret_cast<uint64_t>(runtime)) + "|";
+  std::vector<String> keys_to_remove;
+  for (const KeyValue<String, Callable> &item : typed_signal_callable_cache) {
+    if (item.key.begins_with(prefix)) {
+      keys_to_remove.push_back(item.key);
+    }
+  }
+  for (const String &key : keys_to_remove) {
+    typed_signal_callable_cache.erase(key);
+  }
+}
+
 Callable make_typed_signal_callable(
     JsBradgeRuntime *runtime,
     Object *target,
     const StringName &signal_name,
-    const String &callback_id) {
+    const String &callback_id,
+    int64_t argument_count) {
   if (runtime == nullptr || target == nullptr || callback_id.is_empty()) {
     return Callable();
   }
 
-  const int64_t arg_count = get_typed_signal_argument_count(target, signal_name);
-  const int64_t clamped_arg_count = arg_count < 0 ? 0 : (arg_count > 4 ? 4 : arg_count);
-  const StringName method_name = StringName(String("_on_api_signal_") + String::num_int64(clamped_arg_count));
-  return Callable(runtime, method_name).bind(callback_id, String(signal_name));
+  const int64_t arg_count = argument_count >= 0 ? argument_count : get_typed_signal_argument_count(target, signal_name);
+  return get_or_create_typed_signal_callable(runtime, target, signal_name, callback_id, arg_count);
 }
 
 JsBradgeTypedError connect_runtime_typed_signal(
@@ -268,6 +319,7 @@ JsBradgeTypedError connect_runtime_typed_signal(
     Object *target,
     const StringName &signal_name,
     const String &callback_id,
+    int64_t argument_count,
     String &out_message) {
   JsBradgeRuntime *runtime = static_cast<JsBradgeRuntime *>(user_data);
   if (runtime == nullptr) {
@@ -282,12 +334,12 @@ JsBradgeTypedError connect_runtime_typed_signal(
     out_message = "Typed signal callbackId is required.";
     return JsBradgeTypedError::JSB_TYPE_MISMATCH;
   }
-  if (!target->has_signal(signal_name)) {
+  if (argument_count < 0 && !target->has_signal(signal_name)) {
     out_message = "Typed signal was not found on the target object.";
     return JsBradgeTypedError::JSB_METHOD_NOT_BOUND;
   }
 
-  const Callable callable = make_typed_signal_callable(runtime, target, signal_name, callback_id);
+  const Callable callable = make_typed_signal_callable(runtime, target, signal_name, callback_id, argument_count);
   if (callable.is_null()) {
     out_message = "Typed signal callable is not available.";
     return JsBradgeTypedError::JSB_METHOD_NOT_BOUND;
@@ -2048,6 +2100,7 @@ void JsBradgeRuntime::unregister_script_instance() {
 
 void JsBradgeRuntime::dispose_runtime() {
   dispose_typed_bindings_if_installed();
+  clear_typed_signal_callable_cache_for_runtime(this);
   runtime_backend().dispose();
   initialized = false;
   bundle_name = "";

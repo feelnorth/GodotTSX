@@ -74,10 +74,25 @@ assert.match(generator, /visit_generated_godot_typed_methods/, "Generator must e
 assert.match(generator, /visit_generated_godot_typed_properties/, "Generator must expose generated property metadata to native backends.");
 
 const generatedHeader = read("native/jsbradge_runtime/generated/godot_typed_bindings.h");
+const generatedCpp = read("native/jsbradge_runtime/generated/godot_typed_bindings.cpp");
 assert.match(generatedHeader, /JsBradgeGeneratedTypedMethodInfo/);
 assert.match(generatedHeader, /JsBradgeGeneratedTypedPropertyInfo/);
+assert.match(generatedHeader, /JsBradgeGeneratedTypedSignalInfo/);
+assert.match(generatedHeader, /int argument_count = 0/);
 assert.match(generatedHeader, /visit_generated_godot_typed_methods/);
 assert.match(generatedHeader, /visit_generated_godot_typed_properties/);
+assert.match(generatedHeader, /visit_generated_godot_typed_signals/);
+assert.match(generatedCpp, /connectTreeExited/);
+assert.match(generatedCpp, /connectBodyEntered/);
+assert.match(generatedCpp, /int signal_argument_count = -1/);
+assert.match(generatedCpp, /store\.connect_signal\(target,\s*signal_name,\s*callback_id,\s*signal_argument_count\)/);
+
+const typedHandlesHeader = read("native/jsbradge_runtime/core/jsbradge_typed_handles.h");
+const runtimeCpp = read("native/jsbradge_runtime/core/jsbradge_runtime.cpp");
+assert.match(typedHandlesHeader, /int64_t argument_count/);
+assert.match(runtimeCpp, /argument_count\s*>=\s*0\s*\?\s*argument_count\s*:\s*get_typed_signal_argument_count/);
+assert.match(runtimeCpp, /typed_signal_callable_cache/);
+assert.match(runtimeCpp, /clear_typed_signal_callable_cache_for_runtime\(this\)/);
 
 const v8 = read("native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp");
 const v8Header = read("native/jsbradge_runtime/backends/v8/v8_typed_bindings.h");
@@ -117,6 +132,10 @@ assert.match(v8, /v8_direct_typed_property_set/);
 assert.match(v8, /SetNativeDataProperty/);
 assert.match(v8, /visit_generated_godot_typed_methods/);
 assert.match(v8, /visit_generated_godot_typed_properties/);
+assert.match(v8, /visit_generated_godot_typed_signals/);
+assert.match(v8, /v8_direct_typed_signal_connect/);
+assert.match(v8, /v8_direct_signal_connection_cache/);
+assert.match(v8, /StrictEquals/);
 assert.match(v8, /g_v8_typed_object_template_cache/);
 assert.match(v8, /object_template\.Reset\(\)/);
 

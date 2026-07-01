@@ -45,6 +45,7 @@ typedef JsBradgeTypedError (*JsBradgeTypedSignalConnector)(
     Object *target,
     const StringName &signal_name,
     const String &callback_id,
+    int64_t argument_count,
     String &out_message);
 
 class JsBradgeTypedHandleStore {
@@ -61,7 +62,11 @@ public:
   JsBradgeTypedObjectHandle *resolve(uint64_t handle_id, uint32_t expected_class_id);
   JsBradgeTypedObjectHandle *resolve_object(uint64_t handle_id, uint32_t expected_class_id);
   bool release(uint64_t handle_id);
-  JsBradgeTypedCallResult connect_signal(Object *target, const StringName &signal_name, const String &callback_id) const;
+  JsBradgeTypedCallResult connect_signal(
+      Object *target,
+      const StringName &signal_name,
+      const String &callback_id,
+      int64_t argument_count = -1) const;
   void clear();
   static uint64_t encode_handle(uint64_t slot_id, uint32_t generation);
   static uint64_t handle_slot(uint64_t handle_id);

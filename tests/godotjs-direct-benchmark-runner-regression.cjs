@@ -73,6 +73,12 @@ assert.match(source, /state\.rootNode\.get_instance_id\(\)/, "GodotJS method_cal
 assert.match(source, /state\.rootNode\.set_name\(/, "GodotJS property_get_set must write the native Node name, not a JS-only property.");
 assert.match(source, /state\.rootNode\.get_name\(\)/, "GodotJS property_get_set must read the native Node name, not a JS-only property.");
 assert.match(source, /state\.rootNode\.position\s*=/, "GodotJS vector3_write must use Node3D.position like JsBradge.");
+assert.match(source, /Callable/, "GodotJS signal_callback must use a real Godot Callable.");
+assert.match(source, /new Callable\(owner,\s*['"]onTreeExited['"]\)/, "GodotJS signal_callback must create a callable bound to the live owner.");
+assert.match(source, /rootNode\.connect\(['"]tree_exited['"],\s*state\.signalCallable\)/, "GodotJS signal_callback must measure the signal connect path.");
+const signalCallbackFunction = source.match(/function runSignalCallback[\s\S]*?function writeJson/);
+assert.ok(signalCallbackFunction, "runSignalCallback block missing");
+assert.doesNotMatch(signalCallbackFunction[0], /\.has_signal\(/, "GodotJS signal_callback must not compare has_signal against JsBradge connectTreeExited.");
 assert.match(source, /runDiagnosticPropertyNameAlias/);
 assert.match(source, /runDiagnosticPropertyNameDirect/);
 assert.match(source, /runDiagnosticObjectConstructOnly/);

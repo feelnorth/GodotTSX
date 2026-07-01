@@ -10,6 +10,8 @@ const root = path.resolve(__dirname, "..", "..");
 const OUTPUT_DIR = path.join(root, ".generated-checks", "godotjs-direct-benchmark");
 const OUTPUT_JSON = path.join(OUTPUT_DIR, "godotjs-direct-comparison.json");
 const OUTPUT_MARKDOWN = path.join(OUTPUT_DIR, "godotjs-direct-comparison.md");
+const DEFAULT_JSBRADGE_SAMPLE = path.join(OUTPUT_DIR, "jsbradge-sample.json");
+const DEFAULT_GODOTJS_SAMPLE = path.join(OUTPUT_DIR, "godotjs-sample.json");
 const utf8Bom = "\ufeff";
 
 const CORE_SCENARIOS = Object.freeze([
@@ -451,6 +453,14 @@ function parseArgs(argv) {
 if (require.main === module) {
   try {
     const options = parseArgs(process.argv.slice(2));
+    if (!options.validate) {
+      if (!options.jsbradgeSamplePath && fs.existsSync(DEFAULT_JSBRADGE_SAMPLE)) {
+        options.jsbradgeSamplePath = path.relative(root, DEFAULT_JSBRADGE_SAMPLE);
+      }
+      if (!options.godotjsSamplePath && fs.existsSync(DEFAULT_GODOTJS_SAMPLE)) {
+        options.godotjsSamplePath = path.relative(root, DEFAULT_GODOTJS_SAMPLE);
+      }
+    }
     const output = path.resolve(root, options.output || OUTPUT_JSON);
     if (options.validate) {
       validateGodotJsDirectComparison(readJson(output));

@@ -56,7 +56,7 @@ const lines = [
   `- requiresRealSamples: ${benchmark.requiresRealSamples}`,
   `- finalGodotJsDirectComparisonClosed: ${benchmark.finalGodotJsDirectComparisonClosed}`,
   `- finalGodotJsPerformanceClaimAllowed: ${benchmark.finalGodotJsPerformanceClaimAllowed}`,
-  `- reason: ${benchmark.reason || ""}`,
+  benchmark.reason ? `- reason: ${benchmark.reason}` : "- reason:",
   `- coreScenarios: ${(benchmark.coreScenarios || []).join(", ")}`,
   "- 没有真实 JsBradge/GodotJS 同机样本时，不作外部性能结论。",
   "",
