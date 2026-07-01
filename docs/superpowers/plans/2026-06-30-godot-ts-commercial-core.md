@@ -1548,7 +1548,7 @@ git commit -m "test: align godotjs commercial core benchmarks"
 - Modify: `docs/project/godot-ts-commercial-core-final-audit.md`
 - Modify: `package.json`
 
-- [ ] **Step 1: 写最终聚合测试**
+- [x] **Step 1: 写最终聚合测试**
 
 Create `tests/godot-ts-commercial-core-final-regression.cjs`:
 
@@ -1589,7 +1589,7 @@ for (const target of ["编辑器", "Windows", "Android", "微信", "抖音"]) {
 console.log("Godot TS commercial core final regression passed.");
 ```
 
-- [ ] **Step 2: 写最终审计生成器**
+- [x] **Step 2: 写最终审计生成器**
 
 Create `tools/godot-ts-commercial-core/write-final-audit.cjs`:
 
@@ -1646,7 +1646,7 @@ fs.writeFileSync(path.join(root, "docs/project/godot-ts-commercial-core-final-au
 console.log("Godot TS Commercial Core final audit written.");
 ```
 
-- [ ] **Step 3: 写人工验收文档**
+- [x] **Step 3: 写人工验收文档**
 
 Create `docs/project/godot-ts-commercial-core-manual-acceptance.md`:
 
@@ -1707,7 +1707,7 @@ npm.cmd run test:godotjs-direct-benchmark
 只有报告显示真实同机样本齐全，才可以评价 JsBradge 与 GodotJS 的性能关系。
 ```
 
-- [ ] **Step 4: 增加聚合脚本**
+- [x] **Step 4: 增加聚合脚本**
 
 Add scripts:
 
@@ -1718,7 +1718,7 @@ Add scripts:
 }
 ```
 
-- [ ] **Step 5: 运行聚合门禁**
+- [x] **Step 5: 运行聚合门禁**
 
 Run:
 
@@ -1728,7 +1728,7 @@ npm.cmd run test:godot-ts-commercial-core-final
 
 Expected: PASS. This only proves automatic gates. 人工四端验收仍按 `docs/project/godot-ts-commercial-core-manual-acceptance.md` 执行。
 
-- [ ] **Step 6: 提交**
+- [x] **Step 6: 提交**
 
 ```powershell
 git add tools/godot-ts-commercial-core docs/project/godot-ts-commercial-core-final-audit.md docs/project/godot-ts-commercial-core-manual-acceptance.md tests/godot-ts-commercial-core-final-regression.cjs package.json
