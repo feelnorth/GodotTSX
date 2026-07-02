@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "failClosed": true,
+  "fastPathProfile": {
+    "enabled": true,
+    "preferTypedForBuiltinTypes": true,
+    "preferPtrcallForHotMembers": true,
+    "hotMembers": [
+      "Object.get_instance_id",
+      "Node.add_child",
+      "Node.get_node",
+      "Node3D.position",
+      "Node3D.look_at",
+      "RigidBody3D.apply_central_impulse"
+    ]
+  },
+  "packageTrimProfile": {
+    "enabled": false,
+    "trimmedClasses": []
+  },
+  "diagnosticProfile": {
+    "emitCoverageReport": true,
+    "emitUnsupportedReasons": true,
+    "emitSourcePaths": true
+  },
+  "platformProfile": {
+    "native": ["editor", "windows", "android"],
+    "miniGame": ["wechat", "douyin"],
+    "excluded": ["macos", "ios", "javascriptcore", "nodejs"]
+  }
+}
