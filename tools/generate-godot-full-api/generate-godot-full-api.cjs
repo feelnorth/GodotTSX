@@ -1,0 +1,319 @@
+#!/usr/bin/env node
+"use strict";
+
+const fs = require("node:fs");
+const path = require("node:path");
+
+const root = path.resolve(__dirname, "..", "..");
+const registryPath = path.join(root, ".generated/godot-full-api-registry/godot-full-api-registry.json");
+const outDir = path.join(root, "js-core/generated");
+
+const reservedWords = new Set([
+  "arguments",
+  "await",
+  "break",
+  "case",
+  "catch",
+  "class",
+  "const",
+  "constructor",
+  "continue",
+  "debugger",
+  "default",
+  "delete",
+  "do",
+  "else",
+  "enum",
+  "eval",
+  "export",
+  "extends",
+  "false",
+  "finally",
+  "for",
+  "function",
+  "if",
+  "implements",
+  "import",
+  "in",
+  "instanceof",
+  "interface",
+  "let",
+  "new",
+  "null",
+  "package",
+  "private",
+  "protected",
+  "public",
+  "return",
+  "static",
+  "super",
+  "switch",
+  "this",
+  "throw",
+  "true",
+  "try",
+  "typeof",
+  "var",
+  "void",
+  "while",
+  "with",
+  "yield",
+]);
+
+function pascal(value) {
+  const result = String(value)
+    .split(/[^A-Za-z0-9]+/)
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join("");
+  return result || "Value";
+}
+
+function camel(value) {
+  const pascalValue = pascal(value);
+  return pascalValue.charAt(0).toLowerCase() + pascalValue.slice(1);
+}
+
+function safeIdentifier(value, fallback = "value") {
+  let identifier = String(value || fallback).replace(/[^A-Za-z0-9_$]/g, "_");
+  if (!identifier || !/^[$A-Z_a-z]/.test(identifier)) {
+    identifier = `_${identifier || fallback}`;
+  }
+  if (reservedWords.has(identifier)) {
+    identifier = `${identifier}_`;
+  }
+  return identifier;
+}
+
+function safePublicName(value, usedNames, suffix = "") {
+  const base = safeIdentifier(camel(value), "member");
+  let candidate = suffix ? `${base}${suffix}` : base;
+  let index = 2;
+  while (usedNames.has(candidate)) {
+    candidate = `${base}${suffix}${index++}`;
+  }
+  usedNames.add(candidate);
+  return candidate;
+}
+
+function uniqueArgumentNames(args) {
+  const used = new Set();
+  return args.map((arg, index) => {
+    const base = safeIdentifier(camel(arg.name || `arg${index}`), `arg${index}`);
+    let candidate = base;
+    let suffix = 2;
+    while (used.has(candidate)) {
+      candidate = `${base}${suffix++}`;
+    }
+    used.add(candidate);
+    return candidate;
+  });
+}
+
+function tsType(type) {
+  if (type === "void") return "void";
+  if (type === "bool") return "boolean";
+  if (type === "int" || type === "float") return "number";
+  if (type === "String" || type === "StringName" || type === "NodePath") return "string";
+  if (type === "Vector2") return "Vector2";
+  if (type === "Vector3") return "Vector3";
+  if (type === "Color") return "Color";
+  return "GodotVariant";
+}
+
+function write(fileName, content) {
+  fs.mkdirSync(outDir, { recursive: true });
+  fs.writeFileSync(path.join(outDir, fileName), `${content}\n`, "utf8");
+}
+
+function methodKey(cls, method) {
+  return `${cls.name}.${method.name}`;
+}
+
+function propertyKey(cls, property) {
+  return `${cls.name}.${property.name}`;
+}
+
+function signalKey(cls, signal) {
+  return `${cls.name}.${signal.name}`;
+}
+
+function isSingleton(cls, singletonTypes) {
+  return singletonTypes.has(cls.name);
+}
+
+function isConstructible(cls, singletonTypes) {
+  return cls.isInstantiable !== false && !cls.isAbstract && !isSingleton(cls, singletonTypes);
+}
+
+function emitIds(registry) {
+  const classIds = Object.fromEntries(registry.classes.map((cls, index) => [cls.name, 100000 + index]));
+  const methodIds = {};
+  const propertyIds = {};
+  const signalIds = {};
+  let nextMethodId = 200000;
+  let nextPropertyId = 300000;
+  let nextSignalId = 400000;
+
+  for (const cls of registry.classes) {
+    for (const method of cls.methods) methodIds[methodKey(cls, method)] = nextMethodId++;
+    for (const property of cls.properties) propertyIds[propertyKey(cls, property)] = nextPropertyId++;
+    for (const signal of cls.signals) signalIds[signalKey(cls, signal)] = nextSignalId++;
+  }
+
+  write(
+    "godot.full.ids.ts",
+    [
+      `export const GODOT_FULL_CLASS_IDS = ${JSON.stringify(classIds, null, 2)} as const;`,
+      `export const GODOT_FULL_METHOD_IDS = ${JSON.stringify(methodIds, null, 2)} as const;`,
+      `export const GODOT_FULL_PROPERTY_IDS = ${JSON.stringify(propertyIds, null, 2)} as const;`,
+      `export const GODOT_FULL_SIGNAL_IDS = ${JSON.stringify(signalIds, null, 2)} as const;`,
+    ].join("\n\n"),
+  );
+}
+
+function emitMethod(cls, method, publicName, singleton) {
+  const argNames = uniqueArgumentNames(method.arguments);
+  const args = method.arguments.map((arg, index) => `${argNames[index]}: ${tsType(arg.type)}`).join(", ");
+  const argList = `[${argNames.join(", ")}]`;
+  const returnType = tsType(method.returnType);
+  const key = JSON.stringify(methodKey(cls, method));
+  if (singleton) {
+    return [
+      `  static ${publicName}(${args}): ${returnType} {`,
+      `    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.${cls.name}, GODOT_FULL_METHOD_IDS[${key}], ${argList}) as ${returnType};`,
+      "  }",
+    ].join("\n");
+  }
+  return [
+    `  ${publicName}(${args}): ${returnType} {`,
+    `    return this.callTypedMethod(GODOT_FULL_METHOD_IDS[${key}], ${argList}) as ${returnType};`,
+    "  }",
+  ].join("\n");
+}
+
+function emitProperty(cls, property, publicName) {
+  const type = tsType(property.type);
+  const key = JSON.stringify(propertyKey(cls, property));
+  return [
+    `  get ${publicName}(): ${type} {`,
+    `    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS[${key}]) as ${type};`,
+    "  }",
+    `  set ${publicName}(value: ${type}) {`,
+    `    this.setTypedProperty(GODOT_FULL_PROPERTY_IDS[${key}], value);`,
+    "  }",
+  ].join("\n");
+}
+
+function emitSignal(cls, signal, publicName) {
+  const key = JSON.stringify(signalKey(cls, signal));
+  return [
+    `  ${publicName}(callbackId: string): void {`,
+    `    this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS[${key}], callbackId);`,
+    "  }",
+  ].join("\n");
+}
+
+function emitClass(cls, singletonTypes) {
+  const singleton = isSingleton(cls, singletonTypes);
+  const constructible = isConstructible(cls, singletonTypes);
+  const usedNames = new Set(["typedClassId", "fullClassId", "typedObjectHandle", "toVariant", "toNativeTypedObject"]);
+  const lines = [`export class ${cls.name} extends TypedGodotObject {`];
+  lines.push(`  static readonly fullClassId: number = GODOT_FULL_CLASS_IDS.${cls.name};`);
+  lines.push(`  static readonly typedClassId: number = GODOT_FULL_CLASS_IDS.${cls.name};`);
+  if (constructible) {
+    lines.push(`  constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_FULL_CLASS_IDS.${cls.name}) {`);
+    lines.push("    const bridge = getGodotRuntimeBridge();");
+    lines.push(`    super(bridge, classId, objectHandle ?? bridge.constructObject(classId, ${JSON.stringify(cls.name)}));`);
+    lines.push("  }");
+  } else {
+    lines.push(`  private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_FULL_CLASS_IDS.${cls.name}) {`);
+    lines.push("    super(getGodotRuntimeBridge(), classId, objectHandle);");
+    lines.push("  }");
+  }
+
+  if (!singleton) {
+    for (const property of cls.properties) {
+      lines.push(emitProperty(cls, property, safePublicName(property.name, usedNames)));
+    }
+    for (const signal of cls.signals) {
+      lines.push(emitSignal(cls, signal, safePublicName(`connect_${signal.name}`, usedNames)));
+    }
+  }
+  for (const method of cls.methods) {
+    lines.push(emitMethod(cls, method, safePublicName(method.name, usedNames), singleton));
+  }
+  lines.push("}");
+  return lines.join("\n");
+}
+
+function emitDeclarationClass(cls, singletonTypes) {
+  const singleton = isSingleton(cls, singletonTypes);
+  const constructible = isConstructible(cls, singletonTypes);
+  const usedNames = new Set(["typedClassId", "fullClassId", "typedObjectHandle", "toVariant", "toNativeTypedObject"]);
+  const lines = [`export declare class ${cls.name} extends TypedGodotObject {`];
+  lines.push("  static readonly fullClassId: number;");
+  lines.push("  static readonly typedClassId: number;");
+  if (constructible) {
+    lines.push("  constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);");
+  } else {
+    lines.push("  private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);");
+  }
+  if (!singleton) {
+    for (const property of cls.properties) {
+      const publicName = safePublicName(property.name, usedNames);
+      lines.push(`  ${publicName}: ${tsType(property.type)};`);
+    }
+    for (const signal of cls.signals) {
+      lines.push(`  ${safePublicName(`connect_${signal.name}`, usedNames)}(callbackId: string): void;`);
+    }
+  }
+  for (const method of cls.methods) {
+    const publicName = safePublicName(method.name, usedNames);
+    const argNames = uniqueArgumentNames(method.arguments);
+    const args = method.arguments.map((arg, index) => `${argNames[index]}: ${tsType(arg.type)}`).join(", ");
+    const prefix = singleton ? "static " : "";
+    lines.push(`  ${prefix}${publicName}(${args}): ${tsType(method.returnType)};`);
+  }
+  lines.push("}");
+  return lines.join("\n");
+}
+
+function main() {
+  if (!fs.existsSync(registryPath)) {
+    throw new Error(`Full API registry does not exist: ${registryPath}. Run generate:godot-full-api-registry first.`);
+  }
+  const registry = JSON.parse(fs.readFileSync(registryPath, "utf8"));
+  const singletonTypes = new Set((registry.singletons || []).map((singleton) => singleton.type || singleton.name));
+  emitIds(registry);
+
+  const header = [
+    'import { TypedGodotObject, type NativeTypedGodotObject, type TypedObjectHandle, type GodotVariant, Vector2, Vector3, Color } from "../godot-typed-api.js";',
+    'import { getGodotRuntimeBridge } from "../godot-runtime-context.js";',
+    'import { GODOT_FULL_CLASS_IDS, GODOT_FULL_METHOD_IDS, GODOT_FULL_PROPERTY_IDS, GODOT_FULL_SIGNAL_IDS } from "./godot.full.ids.js";',
+    "",
+    "void GODOT_FULL_CLASS_IDS;",
+    "void GODOT_FULL_METHOD_IDS;",
+    "void GODOT_FULL_PROPERTY_IDS;",
+    "void GODOT_FULL_SIGNAL_IDS;",
+    "",
+  ].join("\n");
+  write("godot.full.generated.ts", header + registry.classes.map((cls) => emitClass(cls, singletonTypes)).join("\n\n"));
+
+  const declarationHeader = [
+    'import { TypedGodotObject, type NativeTypedGodotObject, type TypedObjectHandle, type GodotVariant, Vector2, Vector3, Color } from "../godot-typed-api.js";',
+    "",
+  ].join("\n");
+  write(
+    "godot.full.generated.d.ts",
+    declarationHeader + registry.classes.map((cls) => emitDeclarationClass(cls, singletonTypes)).join("\n\n"),
+  );
+  console.log("Godot full TypeScript API generated.");
+}
+
+try {
+  main();
+} catch (error) {
+  console.error(error instanceof Error ? error.message : String(error));
+  process.exit(1);
+}
