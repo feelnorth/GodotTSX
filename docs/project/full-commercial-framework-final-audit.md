@@ -23,6 +23,7 @@ autoEvidenceClosed=true
 ## 阶段 3：复杂类型补齐
 - 证据文件：存在 `js-core/godot-variant-types.ts`
 - 覆盖边界：复杂 Variant 类型进入 generic path；可静态证明的基础类型、Vector、NodePath、StringName 等进入 typed path。
+- Full API facade 强类型：complexFacadeEvidence=true，覆盖 TypedArray、Dictionary、Callable、Signal、PackedArray 和 Godot 对象引用的 TS 类型入口。
 
 ## 阶段 4：ptrcall/direct call 高性能路径
 - 证据文件：存在 `native/jsbradge_runtime/generated/godot_ptrcall_bindings.cpp`

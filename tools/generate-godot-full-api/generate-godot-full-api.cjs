@@ -60,6 +60,9 @@ const reservedWords = new Set([
   "yield",
 ]);
 
+let registryClassNames = new Set();
+let registryEnumTypeNames = new Map();
+
 function pascal(value) {
   const result = String(value)
     .split(/[^A-Za-z0-9]+/)
@@ -123,14 +126,49 @@ function uniqueArgumentNames(args) {
 }
 
 function tsType(type) {
-  if (type === "void") return "void";
-  if (type === "bool") return "boolean";
-  if (type === "int" || type === "float") return "number";
-  if (type === "String" || type === "StringName" || type === "NodePath") return "string";
-  if (type === "Vector2") return "Vector2";
-  if (type === "Vector3") return "Vector3";
-  if (type === "Color") return "Color";
+  const normalized = String(type || "Variant");
+  if (normalized === "void") return "void";
+  if (normalized === "bool") return "boolean";
+  if (normalized === "int" || normalized === "float") return "number";
+  if (normalized === "String" || normalized === "StringName" || normalized === "NodePath") return "string";
+  if (normalized === "Variant") return "GodotVariant";
+  if (normalized === "Array") return "GodotArray";
+  if (normalized === "Dictionary") return "GodotDictionary";
+  if (normalized === "Callable") return "CallableVariant";
+  if (normalized === "Signal") return "SignalVariant";
+  if (normalized === "RID") return "RidVariant";
+  if (registryEnumTypeNames.has(normalized)) return registryEnumTypeNames.get(normalized);
+  if (normalized.startsWith("typedarray::")) return typedArrayType(normalized.slice("typedarray::".length));
+  if (normalized.startsWith("typeddictionary::")) return typedDictionaryType(normalized.slice("typeddictionary::".length));
+  if (normalized === "PackedByteArray") return "PackedByteArray";
+  if (normalized === "PackedStringArray") return "PackedStringArray";
+  if (normalized === "PackedInt32Array") return "PackedInt32Array";
+  if (normalized === "PackedInt64Array") return "PackedInt64Array";
+  if (normalized === "PackedFloat32Array") return "PackedFloat32Array";
+  if (normalized === "PackedFloat64Array") return "PackedFloat64Array";
+  if (normalized === "PackedVector2Array") return "PackedVector2Array";
+  if (normalized === "PackedVector3Array") return "PackedVector3Array";
+  if (normalized === "PackedVector4Array") return "PackedVector4Array";
+  if (normalized === "PackedColorArray") return "PackedColorArray";
+  if (normalized === "Vector2") return "Vector2";
+  if (normalized === "Vector3") return "Vector3";
+  if (normalized === "Color") return "Color";
+  if (registryClassNames.has(normalized)) return normalized;
   return "GodotVariant";
+}
+
+function typedArrayType(innerType) {
+  return `GodotArray<${tsType(innerType)}>`;
+}
+
+function typedDictionaryType(innerType) {
+  const [keyType, valueType] = innerType.split(";");
+  return `GodotDictionary<${dictionaryKeyType(keyType)}, ${tsType(valueType)}>`;
+}
+
+function dictionaryKeyType(type) {
+  const mapped = tsType(type);
+  return mapped === "number" || mapped === "string" ? mapped : "string";
 }
 
 function write(fileName, content) {
@@ -164,6 +202,17 @@ function exportedEnumName(cls, enumDef) {
 
 function exportedConstantName(cls, constant) {
   return safeIdentifier(`${cls.name}${pascalExportName(constant.name)}`, "GodotConstant");
+}
+
+function createRegistryEnumTypeNames(registry) {
+  const enumTypes = new Map();
+  for (const cls of registry.classes) {
+    for (const enumDef of cls.enums || []) {
+      enumTypes.set(`enum::${cls.name}.${enumDef.name}`, exportedEnumName(cls, enumDef));
+      enumTypes.set(`bitfield::${cls.name}.${enumDef.name}`, exportedEnumName(cls, enumDef));
+    }
+  }
+  return enumTypes;
 }
 
 function isSingleton(cls, singletonTypes) {
@@ -385,11 +434,14 @@ function main() {
     throw new Error(`Full API registry does not exist: ${registryPath}. Run generate:godot-full-api-registry first.`);
   }
   const registry = JSON.parse(fs.readFileSync(registryPath, "utf8"));
+  registryClassNames = new Set(registry.classes.map((cls) => cls.name));
+  registryEnumTypeNames = createRegistryEnumTypeNames(registry);
   const singletonTypes = new Set((registry.singletons || []).map((singleton) => singleton.type || singleton.name));
   emitIds(registry);
 
   const header = [
     'import { TypedGodotObject, type NativeTypedGodotObject, type TypedObjectHandle, type GodotVariant, Vector2, Vector3, Color } from "../godot-typed-api.js";',
+    'import type { CallableVariant, GodotArray, GodotDictionary, PackedByteArray, PackedFloat32Array, PackedFloat64Array, PackedInt32Array, PackedInt64Array, PackedStringArray, PackedVector2Array, PackedVector3Array, PackedVector4Array, PackedColorArray, RidVariant, SignalVariant } from "../godot-variant-types.js";',
     'import { getGodotRuntimeBridge } from "../godot-runtime-context.js";',
     'import { GODOT_FULL_CLASS_IDS, GODOT_FULL_METHOD_IDS, GODOT_FULL_PROPERTY_IDS, GODOT_FULL_SIGNAL_IDS, GODOT_FULL_ENUM_IDS, GODOT_FULL_CONSTANT_IDS, GODOT_FULL_ENUM_BITFIELD_FLAGS } from "./godot.full.ids.js";',
     "",
@@ -410,6 +462,7 @@ function main() {
 
   const declarationHeader = [
     'import { TypedGodotObject, type NativeTypedGodotObject, type TypedObjectHandle, type GodotVariant, Vector2, Vector3, Color } from "../godot-typed-api.js";',
+    'import type { CallableVariant, GodotArray, GodotDictionary, PackedByteArray, PackedFloat32Array, PackedFloat64Array, PackedInt32Array, PackedInt64Array, PackedStringArray, PackedVector2Array, PackedVector3Array, PackedVector4Array, PackedColorArray, RidVariant, SignalVariant } from "../godot-variant-types.js";',
     "",
   ].join("\n");
   const declarationEnumConstantExports = registry.classes

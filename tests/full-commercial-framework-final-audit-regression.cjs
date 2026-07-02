@@ -36,6 +36,8 @@ assert.match(audit, /constantCount=\d+/);
 assert.match(audit, /GODOT_FULL_ENUM_IDS/);
 assert.match(audit, /GODOT_FULL_CONSTANT_IDS/);
 assert.match(audit, /GODOT_FULL_ENUM_BITFIELD_FLAGS/);
+assert.match(audit, /complexFacadeEvidence=true/);
+assert.match(audit, /TypedArray、Dictionary、Callable、Signal、PackedArray/);
 assert.match(audit, /最终人工验收结论必须由人工验收文档和用户确认给出/);
 
 console.log("Full commercial framework final audit regression passed.");

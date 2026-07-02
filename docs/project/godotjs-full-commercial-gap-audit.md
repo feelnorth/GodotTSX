@@ -22,7 +22,7 @@
 | --- | --- | --- |
 | GodotJS 生态成熟度 | JsBradge 已有全量 API 生成与 TS 脚本链路，但编辑器生态、社区插件和长期生产案例仍弱于 GodotJS | 大型项目可以进入验证，但仍需要项目级压测和真实业务覆盖 |
 | ptrcall 覆盖深度 | typed fast path 已大范围生成，ptrcall/direct call 仍按热点候选推进 | 极限性能需要继续扩大 ptrcall 候选与真实 benchmark 场景 |
-| 类型系统细粒度 | 类枚举、bitfield 枚举、类常量已由 Full API Registry 生成 TS const/type 与稳定 ID；TypedArray、Dictionary、Callable、Signal 参数强类型仍需继续深化 | 枚举/常量不再是 API 可用性缺口，复杂容器和回调类型仍会影响大型编辑器工具体验 |
+| 类型系统细粒度 | 类枚举、bitfield 枚举、类常量、TypedArray、Dictionary、Callable、Signal、PackedArray 和对象引用已由 Full API Registry 生成 TS 类型入口；更深层容器泛型、Callable 签名和 Signal payload 仍需继续深化 | 大多数 Godot API 已有可补全类型入口，复杂嵌套容器和回调签名仍是下一轮精细化方向 |
 | Worker 真实平台能力 | 本轮提供协议基线；微信/抖音 Worker 明确 unsupported | 需要 Worker 的小游戏业务必须使用主线程任务或平台能力 |
 | 性能外宣 | 已有 direct benchmark 工具，但本轮不声明整体超过 GodotJS | 对外发布时只能陈述已测场景，不能泛化 |
 
@@ -46,4 +46,4 @@ TS generated facade -> typed ABI manifest -> host JSVM -> Godot WebGL direct
 
 在当前排除 macOS、iOS、JSC、Node.js 运行目标的范围内，JsBradge 已具备启动大型商业项目的框架基线：TS 脚本挂载、对象模型、Full API Registry 生成的 Godot 全 API、Windows/Android/微信/抖音链路、Worker/async module 协议和验收门禁已闭合。
 
-它与 GodotJS 的主要差距不再是“是否有全量 API 入口”，也不再包含类枚举、bitfield 枚举、类常量是否可用的问题；这些内容已从 Full API Registry 生成到 TS facade 与稳定 ID。剩余差距集中在 TypedArray、Dictionary、Callable、Signal 参数强类型、ptrcall/direct call 覆盖深度、编辑器生态成熟度和长期商业项目验证。Full API Registry 是 API 可用性来源。旧 `commercial-typed-api.exposure.json` 仅作为 fast path profile 的迁移输入。大型商业项目落地时，默认面向全量 Godot API；只有需要性能裁剪、包体裁剪或强制 typed/ptrcall 时才调整 profile，并持续把 slow path 压缩为 typed fast path。
+它与 GodotJS 的主要差距不再是“是否有全量 API 入口”，也不再包含类枚举、bitfield 枚举、类常量、TypedArray、Dictionary、Callable、Signal、PackedArray 和对象引用是否具备 TS 类型入口的问题；这些内容已从 Full API Registry 生成到 TS facade 与稳定 ID。剩余差距集中在更深层容器泛型、Callable 函数签名、Signal payload、ptrcall/direct call 覆盖深度、编辑器生态成熟度和长期商业项目验证。Full API Registry 是 API 可用性来源。旧 `commercial-typed-api.exposure.json` 仅作为 fast path profile 的迁移输入。大型商业项目落地时，默认面向全量 Godot API；只有需要性能裁剪、包体裁剪或强制 typed/ptrcall 时才调整 profile，并持续把 slow path 压缩为 typed fast path。
