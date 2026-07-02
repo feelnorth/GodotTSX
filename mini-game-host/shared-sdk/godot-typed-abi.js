@@ -1,6 +1,7 @@
 "use strict";
 
 const typedObjectModel = require("./generated/godot-typed-object-model.manifest.json");
+const fullApiAbiManifest = require("./generated/godot-full-api-abi.manifest.json");
 
 const COMPLEX_VARIANT_KIND = Object.freeze({
   ARRAY: 100,
@@ -333,11 +334,13 @@ function createTypedAbiBridge(options = {}) {
   );
   const registry = options.registry || {};
   const objectModel = options.typedObjectModel || typedObjectModel;
+  const fullApiAbi = options.fullApiAbiManifest || fullApiAbiManifest;
   const dispatch = () => resolveTypedDispatch(options);
   const bridge = {
     pool,
     registry,
     typedObjectModel: objectModel,
+    fullApiAbiManifest: fullApiAbi,
     wrapTypedObject(classId, objectHandle) {
       return {
         classId,
@@ -475,6 +478,7 @@ module.exports = {
   encodeTypedMethodCall,
   registerCommercialSceneObject,
   dispatchTypedSceneCommand,
+  fullApiAbiManifest,
   typedObjectModel,
 };
 

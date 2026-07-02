@@ -1,6 +1,7 @@
 import sharedTypedAbi from "../mini-game-host/shared-sdk/godot-typed-abi.js";
 
 const { createTypedAbiBridge } = sharedTypedAbi;
+const fullApiAbiManifestId = "godot-full-api-abi";
 
 export function createWechatTypedAbiBridge(options = {}) {
   const wx = options.wx || globalThis.wx || null;
@@ -11,11 +12,13 @@ export function createWechatTypedAbiBridge(options = {}) {
     module: options.module || globalThis.__jsbradgeGodotWasmModule,
     pool: options.pool,
     registry: options.registry,
+    fullApiAbiManifest: options.fullApiAbiManifest || sharedTypedAbi.fullApiAbiManifest,
     typedObjectModel,
     wasmMemory: options.wasmMemory || options.module?.wasmMemory || options.module?.HEAPU8?.buffer || null,
     typedAbiOffset: options.typedAbiOffset || 0,
     platform: "wechat",
   });
+  bridge.fullApiAbiManifestId = fullApiAbiManifestId;
   return bridge;
 }
 
