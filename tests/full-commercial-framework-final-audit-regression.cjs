@@ -28,6 +28,8 @@ assert.match(audit, /autoEvidenceClosed=(true|false)/);
 assert.match(audit, /真实 runner 接入：/);
 assert.match(audit, /JsBradge runner=.*真实 direct runner/);
 assert.match(audit, /GodotJS runner=.*真实 direct runner/);
+assert.match(audit, /godotVersionCompatibility=/);
+assert.match(audit, /warnings=/);
 assert.match(audit, /最终人工验收结论必须由人工验收文档和用户确认给出/);
 
 console.log("Full commercial framework final audit regression passed.");

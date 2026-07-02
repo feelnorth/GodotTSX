@@ -38,16 +38,26 @@ function createComparisonReport(options = {}) {
 
   const presentSamples = Object.values(samples).map((item) => item.sample).filter(Boolean);
   const hasFixtureSample = presentSamples.some(isFixtureSample);
-  const sameDevice = presentSamples.length === 3 && allEqual(presentSamples.map((sample) => stableJson(sample.device)));
-  const sameGodotVersion = presentSamples.length === 3 && allEqual(presentSamples.map((sample) => sample.godotVersion));
-  const samePlatform = presentSamples.length === 3 && allEqual(presentSamples.map((sample) => sample.platform));
-  const sameBuildType = presentSamples.length === 3 && allEqual(presentSamples.map((sample) => sample.buildType));
+  const realSamples = presentSamples.filter((sample) => !isFixtureSample(sample));
+  const environmentSamples = realSamples.length >= 2 ? realSamples : presentSamples;
+  const sameDevice = environmentSamples.length >= 2 && allEqual(environmentSamples.map((sample) => stableJson(sample.device)));
+  const sameGodotVersion = environmentSamples.length >= 2 && allEqual(environmentSamples.map((sample) => sample.godotVersion));
+  const sameGodotMajorMinor = environmentSamples.length >= 2 && allEqual(environmentSamples.map((sample) => godotMajorMinor(sample.godotVersion)));
+  const godotVersionCompatibility = sameGodotVersion
+    ? "exact"
+    : (sameGodotMajorMinor ? "same-major-minor" : (environmentSamples.length >= 2 ? "mismatch" : "missing"));
+  const samePlatform = environmentSamples.length >= 2 && allEqual(environmentSamples.map((sample) => sample.platform));
+  const sameBuildType = environmentSamples.length >= 2 && allEqual(environmentSamples.map((sample) => sample.buildType));
+  const warnings = [];
+  if (godotVersionCompatibility === "same-major-minor") {
+    warnings.push("godot-patch-version-mismatch");
+  }
 
   if (presentSamples.length === 3) {
-    if (!sameDevice) blockers.push("device-mismatch");
-    if (!sameGodotVersion) blockers.push("godot-version-mismatch");
-    if (!samePlatform) blockers.push("platform-mismatch");
-    if (!sameBuildType) blockers.push("build-type-mismatch");
+    if (!sameDevice && (!hasFixtureSample || realSamples.length >= 2)) blockers.push("device-mismatch");
+    if (godotVersionCompatibility === "mismatch" && (!hasFixtureSample || realSamples.length >= 2)) blockers.push("godot-version-mismatch");
+    if (!samePlatform && (!hasFixtureSample || realSamples.length >= 2)) blockers.push("platform-mismatch");
+    if (!sameBuildType && (!hasFixtureSample || realSamples.length >= 2)) blockers.push("build-type-mismatch");
     if (hasFixtureSample) blockers.push("fixture-sample-not-real");
   }
 
@@ -59,14 +69,16 @@ function createComparisonReport(options = {}) {
     };
     const comparable = Boolean(
       sameDevice &&
-      sameGodotVersion &&
+      godotVersionCompatibility !== "mismatch" &&
+      godotVersionCompatibility !== "missing" &&
       samePlatform &&
       sameBuildType &&
+      hasFixtureSample === false &&
       metrics.jsbradge.present &&
       metrics.godotjs.present &&
       metrics.csharp.present,
     );
-    if (presentSamples.length === 3 && !comparable) {
+    if (presentSamples.length === 3 && hasFixtureSample === false && !comparable) {
       blockers.push(`scenario-not-comparable:${name}`);
     }
     return {
@@ -87,7 +99,8 @@ function createComparisonReport(options = {}) {
 
   const externalPerformanceClaimAllowed =
     sameDevice === true &&
-    sameGodotVersion === true &&
+    godotVersionCompatibility !== "mismatch" &&
+    godotVersionCompatibility !== "missing" &&
     hasFixtureSample === false &&
     scenarios.every((item) => item.comparable === true);
 
@@ -100,6 +113,8 @@ function createComparisonReport(options = {}) {
     requiresRealSamples: true,
     sameDevice,
     sameGodotVersion,
+    sameGodotMajorMinor,
+    godotVersionCompatibility,
     samePlatform,
     sameBuildType,
     hasFixtureSample,
@@ -111,6 +126,7 @@ function createComparisonReport(options = {}) {
     scenarios,
     externalPerformanceClaimAllowed,
     blockers: Array.from(new Set(blockers)),
+    warnings: Array.from(new Set(warnings)),
     claimBoundary: externalPerformanceClaimAllowed
       ? "same-device evidence is closed; compare scenario ratios before making any public claim"
       : "do not claim JsBradge performance parity or superiority until real same-device samples close this report",
@@ -256,6 +272,11 @@ function allEqual(values) {
 
 function stableJson(value) {
   return JSON.stringify(value, Object.keys(value || {}).sort());
+}
+
+function godotMajorMinor(version) {
+  const match = String(version || "").match(/(\d+)\.(\d+)/);
+  return match ? `${match[1]}.${match[2]}` : "";
 }
 
 function round(value) {

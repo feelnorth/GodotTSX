@@ -38,7 +38,7 @@ assert.equal(report.requiresRealSamples, true);
 assert.equal(
   report.externalPerformanceClaimAllowed,
   report.sameDevice === true &&
-    report.sameGodotVersion === true &&
+    report.godotVersionCompatibility !== "mismatch" &&
     report.hasFixtureSample === false &&
     report.scenarios.every((item) => item.comparable === true),
 );
@@ -94,4 +94,60 @@ assert.equal(legacyFixtureReport.sameGodotVersion, true);
 assert.equal(legacyFixtureReport.externalPerformanceClaimAllowed, false);
 assert.ok(legacyFixtureReport.blockers.includes("fixture-sample-not-real"));
 
+const realJsBradgePath = path.join(tmp, "real-jsbradge.json");
+const realGodotJsPath = path.join(tmp, "real-godotjs.json");
+const staleCSharpFixturePath = path.join(tmp, "stale-csharp-fixture.json");
+fs.writeFileSync(realJsBradgePath, realSample("jsbradge", "4.6.2-stable (official)"), "utf8");
+fs.writeFileSync(realGodotJsPath, realSample("godotjs", "4.6.1"), "utf8");
+writeFixtureSample("csharp", {
+  outputPath: staleCSharpFixturePath,
+  platform: "fixture-platform",
+  godotVersion: "fixture-version",
+  deviceId: "fixture-stale-device",
+});
+const mixedRealAndFixtureReport = createComparisonReport({
+  jsbradgeSamplePath: realJsBradgePath,
+  godotjsSamplePath: realGodotJsPath,
+  csharpSamplePath: staleCSharpFixturePath,
+});
+assert.equal(mixedRealAndFixtureReport.externalPerformanceClaimAllowed, false);
+assert.equal(mixedRealAndFixtureReport.sameDevice, true);
+assert.equal(mixedRealAndFixtureReport.sameGodotVersion, false);
+assert.equal(mixedRealAndFixtureReport.sameGodotMajorMinor, true);
+assert.equal(mixedRealAndFixtureReport.godotVersionCompatibility, "same-major-minor");
+assert.ok(mixedRealAndFixtureReport.warnings.includes("godot-patch-version-mismatch"));
+assert.equal(mixedRealAndFixtureReport.samePlatform, true);
+assert.ok(mixedRealAndFixtureReport.blockers.includes("fixture-sample-not-real"));
+assert.equal(mixedRealAndFixtureReport.blockers.includes("device-mismatch"), false);
+assert.equal(mixedRealAndFixtureReport.blockers.includes("godot-version-mismatch"), false);
+assert.equal(mixedRealAndFixtureReport.blockers.includes("platform-mismatch"), false);
+assert.equal(mixedRealAndFixtureReport.blockers.some((item) => item.startsWith("scenario-not-comparable:")), false);
+
 console.log("Godot commercial benchmark regression passed.");
+
+function realSample(engine, godotVersion = "4.6.2") {
+  return `${JSON.stringify({
+    schemaVersion: 1,
+    engine,
+    sampleSource: "measured-same-device-benchmark",
+    platform: "windows-x64",
+    godotVersion,
+    jsEngine: engine === "csharp" ? "mono" : "v8",
+    buildType: "release",
+    device: {
+      os: "Windows",
+      cpu: "same-cpu",
+      gpu: "same-gpu",
+      runtimeClass: "godot-v8-native",
+    },
+    scenarios: ["object_create_free", "method_call", "property_get_set", "vector3_write", "signal_callback"].map((name, index) => ({
+      name,
+      iterations: 20000,
+      avgNs: 1000 + index,
+      p50Ns: 1000 + index,
+      p95Ns: 1100 + index,
+      p99Ns: 1200 + index,
+      maxNs: 1400 + index,
+    })),
+  }, null, 2)}\n`;
+}

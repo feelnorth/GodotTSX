@@ -44,9 +44,12 @@ autoEvidenceClosed=true
 - benchmark 证据：存在 `.generated/godot-commercial-benchmark/comparison.json`
 - sampleSource=same-device-benchmark
 - sameDevice=true
-- sameGodotVersion=true
+- sameGodotVersion=false
+- sameGodotMajorMinor=true
+- godotVersionCompatibility=same-major-minor
 - externalPerformanceClaimAllowed=false
 - blockers=fixture-sample-not-real
+- warnings=godot-patch-version-mismatch
 - 真实 runner 接入：JsBradge=true，GodotJS=true，C#=false
 - JsBradge runner=真实 direct runner
 - GodotJS runner=真实 direct runner
