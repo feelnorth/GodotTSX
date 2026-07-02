@@ -15,9 +15,13 @@ assert.equal(
   packageJson.scripts["generate:godot-commercial-benchmark"],
   "node tools/godot-commercial-benchmark/write-comparison-report.cjs",
 );
-assert.equal(
+assert.match(
   packageJson.scripts["test:godot-commercial-benchmark"],
-  "npm run generate:godot-commercial-benchmark && node tests/godot-commercial-benchmark-regression.cjs",
+  /node tests\/godot-commercial-benchmark-regression\.cjs/,
+);
+assert.match(
+  packageJson.scripts["test:godot-commercial-benchmark"],
+  /test:godot-commercial-benchmark-runners/,
 );
 
 assert.ok(fs.existsSync(path.join(root, "tools/godot-commercial-benchmark/run-jsbradge-benchmark.cjs")));

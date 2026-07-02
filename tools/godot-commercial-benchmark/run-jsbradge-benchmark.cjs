@@ -2,17 +2,23 @@
 "use strict";
 
 const path = require("node:path");
+const { runJsBradgeBenchmark } = require("../godotjs-direct-benchmark/jsbradge-runner.cjs");
 const { writeFixtureSample } = require("./write-comparison-report.cjs");
 
 const root = path.resolve(__dirname, "..", "..");
-const options = parseArgs(process.argv.slice(2));
-if (!options.fixture) {
-  console.error("JsBradge benchmark runner requires a real runner integration or --fixture for deterministic gate data.");
-  process.exit(2);
-}
+const DEFAULT_OUTPUT_PATH = path.join(root, ".generated/godot-commercial-benchmark/jsbradge-sample.json");
 
-const outputPath = writeFixtureSample("jsbradge", options);
-console.log(`JsBradge benchmark sample written: ${path.relative(root, outputPath)}`);
+function runCommercialJsBradgeBenchmark(options = {}) {
+  const outputPath = path.resolve(root, options.outputPath || DEFAULT_OUTPUT_PATH);
+  if (options.fixture) {
+    return { outputPath: writeFixtureSample("jsbradge", { ...options, outputPath }), fixture: true };
+  }
+  const directRunner = options.directRunner || runJsBradgeBenchmark;
+  return directRunner({
+    ...options,
+    outputPath,
+  });
+}
 
 function parseArgs(argv) {
   const options = {};
@@ -24,9 +30,25 @@ function parseArgs(argv) {
     } else if (arg === "--output") {
       options.outputPath = next;
       index += 1;
+    } else if (arg === "--godot-bin") {
+      options.godotBin = next;
+      index += 1;
+    } else if (arg === "--project-dir") {
+      options.projectDir = next;
+      index += 1;
     } else {
       throw new Error(`unknown_argument:${arg}`);
     }
   }
   return options;
 }
+
+if (require.main === module) {
+  const result = runCommercialJsBradgeBenchmark(parseArgs(process.argv.slice(2)));
+  console.log(`JsBradge benchmark sample written: ${path.relative(root, result.outputPath)}`);
+}
+
+module.exports = {
+  parseArgs,
+  runCommercialJsBradgeBenchmark,
+};
