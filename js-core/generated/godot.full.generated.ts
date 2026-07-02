@@ -1,11 +1,8106 @@
 import { TypedGodotObject, type NativeTypedGodotObject, type TypedObjectHandle, type GodotVariant, Vector2, Vector3, Color } from "../godot-typed-api.js";
 import { getGodotRuntimeBridge } from "../godot-runtime-context.js";
-import { GODOT_FULL_CLASS_IDS, GODOT_FULL_METHOD_IDS, GODOT_FULL_PROPERTY_IDS, GODOT_FULL_SIGNAL_IDS } from "./godot.full.ids.js";
+import { GODOT_FULL_CLASS_IDS, GODOT_FULL_METHOD_IDS, GODOT_FULL_PROPERTY_IDS, GODOT_FULL_SIGNAL_IDS, GODOT_FULL_ENUM_IDS, GODOT_FULL_CONSTANT_IDS, GODOT_FULL_ENUM_BITFIELD_FLAGS } from "./godot.full.ids.js";
 
 void GODOT_FULL_CLASS_IDS;
 void GODOT_FULL_METHOD_IDS;
 void GODOT_FULL_PROPERTY_IDS;
 void GODOT_FULL_SIGNAL_IDS;
+void GODOT_FULL_ENUM_IDS;
+void GODOT_FULL_CONSTANT_IDS;
+void GODOT_FULL_ENUM_BITFIELD_FLAGS;
+export const AnimationTreeAnimationProcessCallback = {
+  ANIMATION_PROCESS_PHYSICS: 0,
+  ANIMATION_PROCESS_IDLE: 1,
+  ANIMATION_PROCESS_MANUAL: 2,
+} as const;
+export type AnimationTreeAnimationProcessCallback = (typeof AnimationTreeAnimationProcessCallback)[keyof typeof AnimationTreeAnimationProcessCallback];
+
+export const AnimationMixerAnimationCallbackModeProcess = {
+  ANIMATION_CALLBACK_MODE_PROCESS_PHYSICS: 0,
+  ANIMATION_CALLBACK_MODE_PROCESS_IDLE: 1,
+  ANIMATION_CALLBACK_MODE_PROCESS_MANUAL: 2,
+} as const;
+export type AnimationMixerAnimationCallbackModeProcess = (typeof AnimationMixerAnimationCallbackModeProcess)[keyof typeof AnimationMixerAnimationCallbackModeProcess];
+
+export const AnimationMixerAnimationCallbackModeMethod = {
+  ANIMATION_CALLBACK_MODE_METHOD_DEFERRED: 0,
+  ANIMATION_CALLBACK_MODE_METHOD_IMMEDIATE: 1,
+} as const;
+export type AnimationMixerAnimationCallbackModeMethod = (typeof AnimationMixerAnimationCallbackModeMethod)[keyof typeof AnimationMixerAnimationCallbackModeMethod];
+
+export const AnimationMixerAnimationCallbackModeDiscrete = {
+  ANIMATION_CALLBACK_MODE_DISCRETE_DOMINANT: 0,
+  ANIMATION_CALLBACK_MODE_DISCRETE_RECESSIVE: 1,
+  ANIMATION_CALLBACK_MODE_DISCRETE_FORCE_CONTINUOUS: 2,
+} as const;
+export type AnimationMixerAnimationCallbackModeDiscrete = (typeof AnimationMixerAnimationCallbackModeDiscrete)[keyof typeof AnimationMixerAnimationCallbackModeDiscrete];
+
+export const TweenTweenProcessMode = {
+  TWEEN_PROCESS_PHYSICS: 0,
+  TWEEN_PROCESS_IDLE: 1,
+} as const;
+export type TweenTweenProcessMode = (typeof TweenTweenProcessMode)[keyof typeof TweenTweenProcessMode];
+
+export const TweenTweenPauseMode = {
+  TWEEN_PAUSE_BOUND: 0,
+  TWEEN_PAUSE_STOP: 1,
+  TWEEN_PAUSE_PROCESS: 2,
+} as const;
+export type TweenTweenPauseMode = (typeof TweenTweenPauseMode)[keyof typeof TweenTweenPauseMode];
+
+export const TweenTransitionType = {
+  TRANS_LINEAR: 0,
+  TRANS_SINE: 1,
+  TRANS_QUINT: 2,
+  TRANS_QUART: 3,
+  TRANS_QUAD: 4,
+  TRANS_EXPO: 5,
+  TRANS_ELASTIC: 6,
+  TRANS_CUBIC: 7,
+  TRANS_CIRC: 8,
+  TRANS_BOUNCE: 9,
+  TRANS_BACK: 10,
+  TRANS_SPRING: 11,
+} as const;
+export type TweenTransitionType = (typeof TweenTransitionType)[keyof typeof TweenTransitionType];
+
+export const TweenEaseType = {
+  EASE_IN: 0,
+  EASE_OUT: 1,
+  EASE_IN_OUT: 2,
+  EASE_OUT_IN: 3,
+} as const;
+export type TweenEaseType = (typeof TweenEaseType)[keyof typeof TweenEaseType];
+
+export const FoldableContainerTitlePosition = {
+  POSITION_TOP: 0,
+  POSITION_BOTTOM: 1,
+} as const;
+export type FoldableContainerTitlePosition = (typeof FoldableContainerTitlePosition)[keyof typeof FoldableContainerTitlePosition];
+
+export const GraphEditPanningScheme = {
+  SCROLL_ZOOMS: 0,
+  SCROLL_PANS: 1,
+} as const;
+export type GraphEditPanningScheme = (typeof GraphEditPanningScheme)[keyof typeof GraphEditPanningScheme];
+
+export const GraphEditGridPattern = {
+  GRID_PATTERN_LINES: 0,
+  GRID_PATTERN_DOTS: 1,
+} as const;
+export type GraphEditGridPattern = (typeof GraphEditGridPattern)[keyof typeof GraphEditGridPattern];
+
+export const SplitContainerDraggerVisibility = {
+  DRAGGER_VISIBLE: 0,
+  DRAGGER_HIDDEN: 1,
+  DRAGGER_HIDDEN_COLLAPSED: 2,
+} as const;
+export type SplitContainerDraggerVisibility = (typeof SplitContainerDraggerVisibility)[keyof typeof SplitContainerDraggerVisibility];
+
+export const ColorPickerColorModeType = {
+  MODE_RGB: 0,
+  MODE_HSV: 1,
+  MODE_RAW: 2,
+  MODE_LINEAR: 2,
+  MODE_OKHSL: 3,
+} as const;
+export type ColorPickerColorModeType = (typeof ColorPickerColorModeType)[keyof typeof ColorPickerColorModeType];
+
+export const ColorPickerPickerShapeType = {
+  SHAPE_HSV_RECTANGLE: 0,
+  SHAPE_HSV_WHEEL: 1,
+  SHAPE_VHS_CIRCLE: 2,
+  SHAPE_OKHSL_CIRCLE: 3,
+  SHAPE_NONE: 4,
+  SHAPE_OK_HS_RECTANGLE: 5,
+  SHAPE_OK_HL_RECTANGLE: 6,
+} as const;
+export type ColorPickerPickerShapeType = (typeof ColorPickerPickerShapeType)[keyof typeof ColorPickerPickerShapeType];
+
+export const LineEditMenuItems = {
+  MENU_CUT: 0,
+  MENU_COPY: 1,
+  MENU_PASTE: 2,
+  MENU_CLEAR: 3,
+  MENU_SELECT_ALL: 4,
+  MENU_UNDO: 5,
+  MENU_REDO: 6,
+  MENU_SUBMENU_TEXT_DIR: 7,
+  MENU_DIR_INHERITED: 8,
+  MENU_DIR_AUTO: 9,
+  MENU_DIR_LTR: 10,
+  MENU_DIR_RTL: 11,
+  MENU_DISPLAY_UCC: 12,
+  MENU_SUBMENU_INSERT_UCC: 13,
+  MENU_INSERT_LRM: 14,
+  MENU_INSERT_RLM: 15,
+  MENU_INSERT_LRE: 16,
+  MENU_INSERT_RLE: 17,
+  MENU_INSERT_LRO: 18,
+  MENU_INSERT_RLO: 19,
+  MENU_INSERT_PDF: 20,
+  MENU_INSERT_ALM: 21,
+  MENU_INSERT_LRI: 22,
+  MENU_INSERT_RLI: 23,
+  MENU_INSERT_FSI: 24,
+  MENU_INSERT_PDI: 25,
+  MENU_INSERT_ZWJ: 26,
+  MENU_INSERT_ZWNJ: 27,
+  MENU_INSERT_WJ: 28,
+  MENU_INSERT_SHY: 29,
+  MENU_EMOJI_AND_SYMBOL: 30,
+  MENU_MAX: 31,
+} as const;
+export type LineEditMenuItems = (typeof LineEditMenuItems)[keyof typeof LineEditMenuItems];
+
+export const LineEditVirtualKeyboardType = {
+  KEYBOARD_TYPE_DEFAULT: 0,
+  KEYBOARD_TYPE_MULTILINE: 1,
+  KEYBOARD_TYPE_NUMBER: 2,
+  KEYBOARD_TYPE_NUMBER_DECIMAL: 3,
+  KEYBOARD_TYPE_PHONE: 4,
+  KEYBOARD_TYPE_EMAIL_ADDRESS: 5,
+  KEYBOARD_TYPE_PASSWORD: 6,
+  KEYBOARD_TYPE_URL: 7,
+} as const;
+export type LineEditVirtualKeyboardType = (typeof LineEditVirtualKeyboardType)[keyof typeof LineEditVirtualKeyboardType];
+
+export const LineEditExpandMode = {
+  EXPAND_MODE_ORIGINAL_SIZE: 0,
+  EXPAND_MODE_FIT_TO_TEXT: 1,
+  EXPAND_MODE_FIT_TO_LINE_EDIT: 2,
+} as const;
+export type LineEditExpandMode = (typeof LineEditExpandMode)[keyof typeof LineEditExpandMode];
+
+export const TextureProgressBarFillMode = {
+  FILL_LEFT_TO_RIGHT: 0,
+  FILL_RIGHT_TO_LEFT: 1,
+  FILL_TOP_TO_BOTTOM: 2,
+  FILL_BOTTOM_TO_TOP: 3,
+  FILL_CLOCKWISE: 4,
+  FILL_COUNTER_CLOCKWISE: 5,
+  FILL_BILINEAR_LEFT_AND_RIGHT: 6,
+  FILL_BILINEAR_TOP_AND_BOTTOM: 7,
+  FILL_CLOCKWISE_AND_COUNTER_CLOCKWISE: 8,
+} as const;
+export type TextureProgressBarFillMode = (typeof TextureProgressBarFillMode)[keyof typeof TextureProgressBarFillMode];
+
+export const FlowContainerAlignmentMode = {
+  ALIGNMENT_BEGIN: 0,
+  ALIGNMENT_CENTER: 1,
+  ALIGNMENT_END: 2,
+} as const;
+export type FlowContainerAlignmentMode = (typeof FlowContainerAlignmentMode)[keyof typeof FlowContainerAlignmentMode];
+
+export const FlowContainerLastWrapAlignmentMode = {
+  LAST_WRAP_ALIGNMENT_INHERIT: 0,
+  LAST_WRAP_ALIGNMENT_BEGIN: 1,
+  LAST_WRAP_ALIGNMENT_CENTER: 2,
+  LAST_WRAP_ALIGNMENT_END: 3,
+} as const;
+export type FlowContainerLastWrapAlignmentMode = (typeof FlowContainerLastWrapAlignmentMode)[keyof typeof FlowContainerLastWrapAlignmentMode];
+
+export const ScrollContainerScrollMode = {
+  SCROLL_MODE_DISABLED: 0,
+  SCROLL_MODE_AUTO: 1,
+  SCROLL_MODE_SHOW_ALWAYS: 2,
+  SCROLL_MODE_SHOW_NEVER: 3,
+  SCROLL_MODE_RESERVE: 4,
+} as const;
+export type ScrollContainerScrollMode = (typeof ScrollContainerScrollMode)[keyof typeof ScrollContainerScrollMode];
+
+export const ScrollContainerScrollHintMode = {
+  SCROLL_HINT_MODE_DISABLED: 0,
+  SCROLL_HINT_MODE_ALL: 1,
+  SCROLL_HINT_MODE_TOP_AND_LEFT: 2,
+  SCROLL_HINT_MODE_BOTTOM_AND_RIGHT: 3,
+} as const;
+export type ScrollContainerScrollHintMode = (typeof ScrollContainerScrollHintMode)[keyof typeof ScrollContainerScrollHintMode];
+
+export const BoxContainerAlignmentMode = {
+  ALIGNMENT_BEGIN: 0,
+  ALIGNMENT_CENTER: 1,
+  ALIGNMENT_END: 2,
+} as const;
+export type BoxContainerAlignmentMode = (typeof BoxContainerAlignmentMode)[keyof typeof BoxContainerAlignmentMode];
+
+export const TextureButtonStretchMode = {
+  STRETCH_SCALE: 0,
+  STRETCH_TILE: 1,
+  STRETCH_KEEP: 2,
+  STRETCH_KEEP_CENTERED: 3,
+  STRETCH_KEEP_ASPECT: 4,
+  STRETCH_KEEP_ASPECT_CENTERED: 5,
+  STRETCH_KEEP_ASPECT_COVERED: 6,
+} as const;
+export type TextureButtonStretchMode = (typeof TextureButtonStretchMode)[keyof typeof TextureButtonStretchMode];
+
+export const TabBarAlignmentMode = {
+  ALIGNMENT_LEFT: 0,
+  ALIGNMENT_CENTER: 1,
+  ALIGNMENT_RIGHT: 2,
+  ALIGNMENT_MAX: 3,
+} as const;
+export type TabBarAlignmentMode = (typeof TabBarAlignmentMode)[keyof typeof TabBarAlignmentMode];
+
+export const TabBarCloseButtonDisplayPolicy = {
+  CLOSE_BUTTON_SHOW_NEVER: 0,
+  CLOSE_BUTTON_SHOW_ACTIVE_ONLY: 1,
+  CLOSE_BUTTON_SHOW_ALWAYS: 2,
+  CLOSE_BUTTON_MAX: 3,
+} as const;
+export type TabBarCloseButtonDisplayPolicy = (typeof TabBarCloseButtonDisplayPolicy)[keyof typeof TabBarCloseButtonDisplayPolicy];
+
+export const TabContainerTabPosition = {
+  POSITION_TOP: 0,
+  POSITION_BOTTOM: 1,
+  POSITION_MAX: 2,
+} as const;
+export type TabContainerTabPosition = (typeof TabContainerTabPosition)[keyof typeof TabContainerTabPosition];
+
+export const AspectRatioContainerStretchMode = {
+  STRETCH_WIDTH_CONTROLS_HEIGHT: 0,
+  STRETCH_HEIGHT_CONTROLS_WIDTH: 1,
+  STRETCH_FIT: 2,
+  STRETCH_COVER: 3,
+} as const;
+export type AspectRatioContainerStretchMode = (typeof AspectRatioContainerStretchMode)[keyof typeof AspectRatioContainerStretchMode];
+
+export const AspectRatioContainerAlignmentMode = {
+  ALIGNMENT_BEGIN: 0,
+  ALIGNMENT_CENTER: 1,
+  ALIGNMENT_END: 2,
+} as const;
+export type AspectRatioContainerAlignmentMode = (typeof AspectRatioContainerAlignmentMode)[keyof typeof AspectRatioContainerAlignmentMode];
+
+export const NinePatchRectAxisStretchMode = {
+  AXIS_STRETCH_MODE_STRETCH: 0,
+  AXIS_STRETCH_MODE_TILE: 1,
+  AXIS_STRETCH_MODE_TILE_FIT: 2,
+} as const;
+export type NinePatchRectAxisStretchMode = (typeof NinePatchRectAxisStretchMode)[keyof typeof NinePatchRectAxisStretchMode];
+
+export const TextureRectExpandMode = {
+  EXPAND_KEEP_SIZE: 0,
+  EXPAND_IGNORE_SIZE: 1,
+  EXPAND_FIT_WIDTH: 2,
+  EXPAND_FIT_WIDTH_PROPORTIONAL: 3,
+  EXPAND_FIT_HEIGHT: 4,
+  EXPAND_FIT_HEIGHT_PROPORTIONAL: 5,
+} as const;
+export type TextureRectExpandMode = (typeof TextureRectExpandMode)[keyof typeof TextureRectExpandMode];
+
+export const TextureRectStretchMode = {
+  STRETCH_SCALE: 0,
+  STRETCH_TILE: 1,
+  STRETCH_KEEP: 2,
+  STRETCH_KEEP_CENTERED: 3,
+  STRETCH_KEEP_ASPECT: 4,
+  STRETCH_KEEP_ASPECT_CENTERED: 5,
+  STRETCH_KEEP_ASPECT_COVERED: 6,
+} as const;
+export type TextureRectStretchMode = (typeof TextureRectStretchMode)[keyof typeof TextureRectStretchMode];
+
+export const ContainerNotificationPreSortChildren = 50 as const;
+export type ContainerNotificationPreSortChildren = typeof ContainerNotificationPreSortChildren;
+
+export const ContainerNotificationSortChildren = 51 as const;
+export type ContainerNotificationSortChildren = typeof ContainerNotificationSortChildren;
+
+export const LinkButtonUnderlineMode = {
+  UNDERLINE_MODE_ALWAYS: 0,
+  UNDERLINE_MODE_ON_HOVER: 1,
+  UNDERLINE_MODE_NEVER: 2,
+} as const;
+export type LinkButtonUnderlineMode = (typeof LinkButtonUnderlineMode)[keyof typeof LinkButtonUnderlineMode];
+
+export const SliderTickPosition = {
+  TICK_POSITION_BOTTOM_RIGHT: 0,
+  TICK_POSITION_TOP_LEFT: 1,
+  TICK_POSITION_BOTH: 2,
+  TICK_POSITION_CENTER: 3,
+} as const;
+export type SliderTickPosition = (typeof SliderTickPosition)[keyof typeof SliderTickPosition];
+
+export const ProgressBarFillMode = {
+  FILL_BEGIN_TO_END: 0,
+  FILL_END_TO_BEGIN: 1,
+  FILL_TOP_TO_BOTTOM: 2,
+  FILL_BOTTOM_TO_TOP: 3,
+} as const;
+export type ProgressBarFillMode = (typeof ProgressBarFillMode)[keyof typeof ProgressBarFillMode];
+
+export const BaseButtonDrawMode = {
+  DRAW_NORMAL: 0,
+  DRAW_PRESSED: 1,
+  DRAW_HOVER: 2,
+  DRAW_DISABLED: 3,
+  DRAW_HOVER_PRESSED: 4,
+} as const;
+export type BaseButtonDrawMode = (typeof BaseButtonDrawMode)[keyof typeof BaseButtonDrawMode];
+
+export const BaseButtonActionMode = {
+  ACTION_MODE_BUTTON_PRESS: 0,
+  ACTION_MODE_BUTTON_RELEASE: 1,
+} as const;
+export type BaseButtonActionMode = (typeof BaseButtonActionMode)[keyof typeof BaseButtonActionMode];
+
+export const ThemeDataType = {
+  DATA_TYPE_COLOR: 0,
+  DATA_TYPE_CONSTANT: 1,
+  DATA_TYPE_FONT: 2,
+  DATA_TYPE_FONT_SIZE: 3,
+  DATA_TYPE_ICON: 4,
+  DATA_TYPE_STYLEBOX: 5,
+  DATA_TYPE_MAX: 6,
+} as const;
+export type ThemeDataType = (typeof ThemeDataType)[keyof typeof ThemeDataType];
+
+export const TimerTimerProcessCallback = {
+  TIMER_PROCESS_PHYSICS: 0,
+  TIMER_PROCESS_IDLE: 1,
+} as const;
+export type TimerTimerProcessCallback = (typeof TimerTimerProcessCallback)[keyof typeof TimerTimerProcessCallback];
+
+export const CompositorEffectEffectCallbackType = {
+  EFFECT_CALLBACK_TYPE_PRE_OPAQUE: 0,
+  EFFECT_CALLBACK_TYPE_POST_OPAQUE: 1,
+  EFFECT_CALLBACK_TYPE_POST_SKY: 2,
+  EFFECT_CALLBACK_TYPE_PRE_TRANSPARENT: 3,
+  EFFECT_CALLBACK_TYPE_POST_TRANSPARENT: 4,
+  EFFECT_CALLBACK_TYPE_MAX: 5,
+} as const;
+export type CompositorEffectEffectCallbackType = (typeof CompositorEffectEffectCallbackType)[keyof typeof CompositorEffectEffectCallbackType];
+
+export const SubViewportClearMode = {
+  CLEAR_MODE_ALWAYS: 0,
+  CLEAR_MODE_NEVER: 1,
+  CLEAR_MODE_ONCE: 2,
+} as const;
+export type SubViewportClearMode = (typeof SubViewportClearMode)[keyof typeof SubViewportClearMode];
+
+export const SubViewportUpdateMode = {
+  UPDATE_DISABLED: 0,
+  UPDATE_ONCE: 1,
+  UPDATE_WHEN_VISIBLE: 2,
+  UPDATE_WHEN_PARENT_VISIBLE: 3,
+  UPDATE_ALWAYS: 4,
+} as const;
+export type SubViewportUpdateMode = (typeof SubViewportUpdateMode)[keyof typeof SubViewportUpdateMode];
+
+export const TouchScreenButtonVisibilityMode = {
+  VISIBILITY_ALWAYS: 0,
+  VISIBILITY_TOUCHSCREEN_ONLY: 1,
+} as const;
+export type TouchScreenButtonVisibilityMode = (typeof TouchScreenButtonVisibilityMode)[keyof typeof TouchScreenButtonVisibilityMode];
+
+export const Camera2DAnchorMode = {
+  ANCHOR_MODE_FIXED_TOP_LEFT: 0,
+  ANCHOR_MODE_DRAG_CENTER: 1,
+} as const;
+export type Camera2DAnchorMode = (typeof Camera2DAnchorMode)[keyof typeof Camera2DAnchorMode];
+
+export const Camera2DCamera2DProcessCallback = {
+  CAMERA2D_PROCESS_PHYSICS: 0,
+  CAMERA2D_PROCESS_IDLE: 1,
+} as const;
+export type Camera2DCamera2DProcessCallback = (typeof Camera2DCamera2DProcessCallback)[keyof typeof Camera2DCamera2DProcessCallback];
+
+export const BackBufferCopyCopyMode = {
+  COPY_MODE_DISABLED: 0,
+  COPY_MODE_RECT: 1,
+  COPY_MODE_VIEWPORT: 2,
+} as const;
+export type BackBufferCopyCopyMode = (typeof BackBufferCopyCopyMode)[keyof typeof BackBufferCopyCopyMode];
+
+export const OccluderPolygon2DCullMode = {
+  CULL_DISABLED: 0,
+  CULL_CLOCKWISE: 1,
+  CULL_COUNTER_CLOCKWISE: 2,
+} as const;
+export type OccluderPolygon2DCullMode = (typeof OccluderPolygon2DCullMode)[keyof typeof OccluderPolygon2DCullMode];
+
+export const Light2DShadowFilter = {
+  SHADOW_FILTER_NONE: 0,
+  SHADOW_FILTER_PCF5: 1,
+  SHADOW_FILTER_PCF13: 2,
+} as const;
+export type Light2DShadowFilter = (typeof Light2DShadowFilter)[keyof typeof Light2DShadowFilter];
+
+export const Light2DBlendMode = {
+  BLEND_MODE_ADD: 0,
+  BLEND_MODE_SUB: 1,
+  BLEND_MODE_MIX: 2,
+} as const;
+export type Light2DBlendMode = (typeof Light2DBlendMode)[keyof typeof Light2DBlendMode];
+
+export const VisibleOnScreenEnabler2DEnableMode = {
+  ENABLE_MODE_INHERIT: 0,
+  ENABLE_MODE_ALWAYS: 1,
+  ENABLE_MODE_WHEN_PAUSED: 2,
+} as const;
+export type VisibleOnScreenEnabler2DEnableMode = (typeof VisibleOnScreenEnabler2DEnableMode)[keyof typeof VisibleOnScreenEnabler2DEnableMode];
+
+export const CollisionPolygon2DBuildMode = {
+  BUILD_SOLIDS: 0,
+  BUILD_SEGMENTS: 1,
+} as const;
+export type CollisionPolygon2DBuildMode = (typeof CollisionPolygon2DBuildMode)[keyof typeof CollisionPolygon2DBuildMode];
+
+export const Area2DSpaceOverride = {
+  SPACE_OVERRIDE_DISABLED: 0,
+  SPACE_OVERRIDE_COMBINE: 1,
+  SPACE_OVERRIDE_COMBINE_REPLACE: 2,
+  SPACE_OVERRIDE_REPLACE: 3,
+  SPACE_OVERRIDE_REPLACE_COMBINE: 4,
+} as const;
+export type Area2DSpaceOverride = (typeof Area2DSpaceOverride)[keyof typeof Area2DSpaceOverride];
+
+export const CharacterBody2DMotionMode = {
+  MOTION_MODE_GROUNDED: 0,
+  MOTION_MODE_FLOATING: 1,
+} as const;
+export type CharacterBody2DMotionMode = (typeof CharacterBody2DMotionMode)[keyof typeof CharacterBody2DMotionMode];
+
+export const CharacterBody2DPlatformOnLeave = {
+  PLATFORM_ON_LEAVE_ADD_VELOCITY: 0,
+  PLATFORM_ON_LEAVE_ADD_UPWARD_VELOCITY: 1,
+  PLATFORM_ON_LEAVE_DO_NOTHING: 2,
+} as const;
+export type CharacterBody2DPlatformOnLeave = (typeof CharacterBody2DPlatformOnLeave)[keyof typeof CharacterBody2DPlatformOnLeave];
+
+export const CollisionObject2DDisableMode = {
+  DISABLE_MODE_REMOVE: 0,
+  DISABLE_MODE_MAKE_STATIC: 1,
+  DISABLE_MODE_KEEP_ACTIVE: 2,
+} as const;
+export type CollisionObject2DDisableMode = (typeof CollisionObject2DDisableMode)[keyof typeof CollisionObject2DDisableMode];
+
+export const GPUParticles2DDrawOrder = {
+  DRAW_ORDER_INDEX: 0,
+  DRAW_ORDER_LIFETIME: 1,
+  DRAW_ORDER_REVERSE_LIFETIME: 2,
+} as const;
+export type GPUParticles2DDrawOrder = (typeof GPUParticles2DDrawOrder)[keyof typeof GPUParticles2DDrawOrder];
+
+export const GPUParticles2DEmitFlags = {
+  EMIT_FLAG_POSITION: 1,
+  EMIT_FLAG_ROTATION_SCALE: 2,
+  EMIT_FLAG_VELOCITY: 4,
+  EMIT_FLAG_COLOR: 8,
+  EMIT_FLAG_CUSTOM: 16,
+} as const;
+export type GPUParticles2DEmitFlags = (typeof GPUParticles2DEmitFlags)[keyof typeof GPUParticles2DEmitFlags];
+
+export const CPUParticles2DDrawOrder = {
+  DRAW_ORDER_INDEX: 0,
+  DRAW_ORDER_LIFETIME: 1,
+} as const;
+export type CPUParticles2DDrawOrder = (typeof CPUParticles2DDrawOrder)[keyof typeof CPUParticles2DDrawOrder];
+
+export const CPUParticles2DParameter = {
+  PARAM_INITIAL_LINEAR_VELOCITY: 0,
+  PARAM_ANGULAR_VELOCITY: 1,
+  PARAM_ORBIT_VELOCITY: 2,
+  PARAM_LINEAR_ACCEL: 3,
+  PARAM_RADIAL_ACCEL: 4,
+  PARAM_TANGENTIAL_ACCEL: 5,
+  PARAM_DAMPING: 6,
+  PARAM_ANGLE: 7,
+  PARAM_SCALE: 8,
+  PARAM_HUE_VARIATION: 9,
+  PARAM_ANIM_SPEED: 10,
+  PARAM_ANIM_OFFSET: 11,
+  PARAM_MAX: 12,
+} as const;
+export type CPUParticles2DParameter = (typeof CPUParticles2DParameter)[keyof typeof CPUParticles2DParameter];
+
+export const CPUParticles2DParticleFlags = {
+  PARTICLE_FLAG_ALIGN_Y_TO_VELOCITY: 0,
+  PARTICLE_FLAG_ROTATE_Y: 1,
+  PARTICLE_FLAG_DISABLE_Z: 2,
+  PARTICLE_FLAG_MAX: 3,
+} as const;
+export type CPUParticles2DParticleFlags = (typeof CPUParticles2DParticleFlags)[keyof typeof CPUParticles2DParticleFlags];
+
+export const CPUParticles2DEmissionShape = {
+  EMISSION_SHAPE_POINT: 0,
+  EMISSION_SHAPE_SPHERE: 1,
+  EMISSION_SHAPE_SPHERE_SURFACE: 2,
+  EMISSION_SHAPE_RECTANGLE: 3,
+  EMISSION_SHAPE_POINTS: 4,
+  EMISSION_SHAPE_DIRECTED_POINTS: 5,
+  EMISSION_SHAPE_RING: 6,
+  EMISSION_SHAPE_MAX: 7,
+} as const;
+export type CPUParticles2DEmissionShape = (typeof CPUParticles2DEmissionShape)[keyof typeof CPUParticles2DEmissionShape];
+
+export const CanvasItemMaterialBlendMode = {
+  BLEND_MODE_MIX: 0,
+  BLEND_MODE_ADD: 1,
+  BLEND_MODE_SUB: 2,
+  BLEND_MODE_MUL: 3,
+  BLEND_MODE_PREMULT_ALPHA: 4,
+} as const;
+export type CanvasItemMaterialBlendMode = (typeof CanvasItemMaterialBlendMode)[keyof typeof CanvasItemMaterialBlendMode];
+
+export const CanvasItemMaterialLightMode = {
+  LIGHT_MODE_NORMAL: 0,
+  LIGHT_MODE_UNSHADED: 1,
+  LIGHT_MODE_LIGHT_ONLY: 2,
+} as const;
+export type CanvasItemMaterialLightMode = (typeof CanvasItemMaterialLightMode)[keyof typeof CanvasItemMaterialLightMode];
+
+export const VisualShaderNodeParticleEmitEmitFlags = {
+  EMIT_FLAG_POSITION: 1,
+  EMIT_FLAG_ROT_SCALE: 2,
+  EMIT_FLAG_VELOCITY: 4,
+  EMIT_FLAG_COLOR: 8,
+  EMIT_FLAG_CUSTOM: 16,
+} as const;
+export type VisualShaderNodeParticleEmitEmitFlags = (typeof VisualShaderNodeParticleEmitEmitFlags)[keyof typeof VisualShaderNodeParticleEmitEmitFlags];
+
+export const VisualShaderNodeParticleAcceleratorMode = {
+  MODE_LINEAR: 0,
+  MODE_RADIAL: 1,
+  MODE_TANGENTIAL: 2,
+  MODE_MAX: 3,
+} as const;
+export type VisualShaderNodeParticleAcceleratorMode = (typeof VisualShaderNodeParticleAcceleratorMode)[keyof typeof VisualShaderNodeParticleAcceleratorMode];
+
+export const VisualShaderNodeParticleRandomnessOpType = {
+  OP_TYPE_SCALAR: 0,
+  OP_TYPE_VECTOR_2D: 1,
+  OP_TYPE_VECTOR_3D: 2,
+  OP_TYPE_VECTOR_4D: 3,
+  OP_TYPE_MAX: 4,
+} as const;
+export type VisualShaderNodeParticleRandomnessOpType = (typeof VisualShaderNodeParticleRandomnessOpType)[keyof typeof VisualShaderNodeParticleRandomnessOpType];
+
+export const VisualShaderNodeRemapOpType = {
+  OP_TYPE_SCALAR: 0,
+  OP_TYPE_VECTOR_2D: 1,
+  OP_TYPE_VECTOR_2D_SCALAR: 2,
+  OP_TYPE_VECTOR_3D: 3,
+  OP_TYPE_VECTOR_3D_SCALAR: 4,
+  OP_TYPE_VECTOR_4D: 5,
+  OP_TYPE_VECTOR_4D_SCALAR: 6,
+  OP_TYPE_MAX: 7,
+} as const;
+export type VisualShaderNodeRemapOpType = (typeof VisualShaderNodeRemapOpType)[keyof typeof VisualShaderNodeRemapOpType];
+
+export const VisualShaderNodeBillboardBillboardType = {
+  BILLBOARD_TYPE_DISABLED: 0,
+  BILLBOARD_TYPE_ENABLED: 1,
+  BILLBOARD_TYPE_FIXED_Y: 2,
+  BILLBOARD_TYPE_PARTICLES: 3,
+  BILLBOARD_TYPE_MAX: 4,
+} as const;
+export type VisualShaderNodeBillboardBillboardType = (typeof VisualShaderNodeBillboardBillboardType)[keyof typeof VisualShaderNodeBillboardBillboardType];
+
+export const VisualShaderNodeMultiplyAddOpType = {
+  OP_TYPE_SCALAR: 0,
+  OP_TYPE_VECTOR_2D: 1,
+  OP_TYPE_VECTOR_3D: 2,
+  OP_TYPE_VECTOR_4D: 3,
+  OP_TYPE_MAX: 4,
+} as const;
+export type VisualShaderNodeMultiplyAddOpType = (typeof VisualShaderNodeMultiplyAddOpType)[keyof typeof VisualShaderNodeMultiplyAddOpType];
+
+export const VisualShaderNodeCompareComparisonType = {
+  CTYPE_SCALAR: 0,
+  CTYPE_SCALAR_INT: 1,
+  CTYPE_SCALAR_UINT: 2,
+  CTYPE_VECTOR_2D: 3,
+  CTYPE_VECTOR_3D: 4,
+  CTYPE_VECTOR_4D: 5,
+  CTYPE_BOOLEAN: 6,
+  CTYPE_TRANSFORM: 7,
+  CTYPE_MAX: 8,
+} as const;
+export type VisualShaderNodeCompareComparisonType = (typeof VisualShaderNodeCompareComparisonType)[keyof typeof VisualShaderNodeCompareComparisonType];
+
+export const VisualShaderNodeCompareFunction = {
+  FUNC_EQUAL: 0,
+  FUNC_NOT_EQUAL: 1,
+  FUNC_GREATER_THAN: 2,
+  FUNC_GREATER_THAN_EQUAL: 3,
+  FUNC_LESS_THAN: 4,
+  FUNC_LESS_THAN_EQUAL: 5,
+  FUNC_MAX: 6,
+} as const;
+export type VisualShaderNodeCompareFunction = (typeof VisualShaderNodeCompareFunction)[keyof typeof VisualShaderNodeCompareFunction];
+
+export const VisualShaderNodeCompareCondition = {
+  COND_ALL: 0,
+  COND_ANY: 1,
+  COND_MAX: 2,
+} as const;
+export type VisualShaderNodeCompareCondition = (typeof VisualShaderNodeCompareCondition)[keyof typeof VisualShaderNodeCompareCondition];
+
+export const VisualShaderNodeIsFunction = {
+  FUNC_IS_INF: 0,
+  FUNC_IS_NAN: 1,
+  FUNC_MAX: 2,
+} as const;
+export type VisualShaderNodeIsFunction = (typeof VisualShaderNodeIsFunction)[keyof typeof VisualShaderNodeIsFunction];
+
+export const VisualShaderNodeSwitchOpType = {
+  OP_TYPE_FLOAT: 0,
+  OP_TYPE_INT: 1,
+  OP_TYPE_UINT: 2,
+  OP_TYPE_VECTOR_2D: 3,
+  OP_TYPE_VECTOR_3D: 4,
+  OP_TYPE_VECTOR_4D: 5,
+  OP_TYPE_BOOLEAN: 6,
+  OP_TYPE_TRANSFORM: 7,
+  OP_TYPE_MAX: 8,
+} as const;
+export type VisualShaderNodeSwitchOpType = (typeof VisualShaderNodeSwitchOpType)[keyof typeof VisualShaderNodeSwitchOpType];
+
+export const VisualShaderNodeTextureParameterTextureType = {
+  TYPE_DATA: 0,
+  TYPE_COLOR: 1,
+  TYPE_NORMAL_MAP: 2,
+  TYPE_ANISOTROPY: 3,
+  TYPE_MAX: 4,
+} as const;
+export type VisualShaderNodeTextureParameterTextureType = (typeof VisualShaderNodeTextureParameterTextureType)[keyof typeof VisualShaderNodeTextureParameterTextureType];
+
+export const VisualShaderNodeTextureParameterColorDefault = {
+  COLOR_DEFAULT_WHITE: 0,
+  COLOR_DEFAULT_BLACK: 1,
+  COLOR_DEFAULT_TRANSPARENT: 2,
+  COLOR_DEFAULT_MAX: 3,
+} as const;
+export type VisualShaderNodeTextureParameterColorDefault = (typeof VisualShaderNodeTextureParameterColorDefault)[keyof typeof VisualShaderNodeTextureParameterColorDefault];
+
+export const VisualShaderNodeTextureParameterTextureFilter = {
+  FILTER_DEFAULT: 0,
+  FILTER_NEAREST: 1,
+  FILTER_LINEAR: 2,
+  FILTER_NEAREST_MIPMAP: 3,
+  FILTER_LINEAR_MIPMAP: 4,
+  FILTER_NEAREST_MIPMAP_ANISOTROPIC: 5,
+  FILTER_LINEAR_MIPMAP_ANISOTROPIC: 6,
+  FILTER_MAX: 7,
+} as const;
+export type VisualShaderNodeTextureParameterTextureFilter = (typeof VisualShaderNodeTextureParameterTextureFilter)[keyof typeof VisualShaderNodeTextureParameterTextureFilter];
+
+export const VisualShaderNodeTextureParameterTextureRepeat = {
+  REPEAT_DEFAULT: 0,
+  REPEAT_ENABLED: 1,
+  REPEAT_DISABLED: 2,
+  REPEAT_MAX: 3,
+} as const;
+export type VisualShaderNodeTextureParameterTextureRepeat = (typeof VisualShaderNodeTextureParameterTextureRepeat)[keyof typeof VisualShaderNodeTextureParameterTextureRepeat];
+
+export const VisualShaderNodeTextureParameterTextureSource = {
+  SOURCE_NONE: 0,
+  SOURCE_SCREEN: 1,
+  SOURCE_DEPTH: 2,
+  SOURCE_NORMAL_ROUGHNESS: 3,
+  SOURCE_MAX: 4,
+} as const;
+export type VisualShaderNodeTextureParameterTextureSource = (typeof VisualShaderNodeTextureParameterTextureSource)[keyof typeof VisualShaderNodeTextureParameterTextureSource];
+
+export const VisualShaderNodeIntParameterHint = {
+  HINT_NONE: 0,
+  HINT_RANGE: 1,
+  HINT_RANGE_STEP: 2,
+  HINT_ENUM: 3,
+  HINT_MAX: 4,
+} as const;
+export type VisualShaderNodeIntParameterHint = (typeof VisualShaderNodeIntParameterHint)[keyof typeof VisualShaderNodeIntParameterHint];
+
+export const VisualShaderNodeFloatParameterHint = {
+  HINT_NONE: 0,
+  HINT_RANGE: 1,
+  HINT_RANGE_STEP: 2,
+  HINT_MAX: 3,
+} as const;
+export type VisualShaderNodeFloatParameterHint = (typeof VisualShaderNodeFloatParameterHint)[keyof typeof VisualShaderNodeFloatParameterHint];
+
+export const VisualShaderNodeParameterQualifier = {
+  QUAL_NONE: 0,
+  QUAL_GLOBAL: 1,
+  QUAL_INSTANCE: 2,
+  QUAL_INSTANCE_INDEX: 3,
+  QUAL_MAX: 4,
+} as const;
+export type VisualShaderNodeParameterQualifier = (typeof VisualShaderNodeParameterQualifier)[keyof typeof VisualShaderNodeParameterQualifier];
+
+export const VisualShaderNodeCubemapSource = {
+  SOURCE_TEXTURE: 0,
+  SOURCE_PORT: 1,
+  SOURCE_MAX: 2,
+} as const;
+export type VisualShaderNodeCubemapSource = (typeof VisualShaderNodeCubemapSource)[keyof typeof VisualShaderNodeCubemapSource];
+
+export const VisualShaderNodeCubemapTextureType = {
+  TYPE_DATA: 0,
+  TYPE_COLOR: 1,
+  TYPE_NORMAL_MAP: 2,
+  TYPE_MAX: 3,
+} as const;
+export type VisualShaderNodeCubemapTextureType = (typeof VisualShaderNodeCubemapTextureType)[keyof typeof VisualShaderNodeCubemapTextureType];
+
+export const VisualShaderNodeSample3DSource = {
+  SOURCE_TEXTURE: 0,
+  SOURCE_PORT: 1,
+  SOURCE_MAX: 2,
+} as const;
+export type VisualShaderNodeSample3DSource = (typeof VisualShaderNodeSample3DSource)[keyof typeof VisualShaderNodeSample3DSource];
+
+export const CurveTextureTextureMode = {
+  TEXTURE_MODE_RGB: 0,
+  TEXTURE_MODE_RED: 1,
+} as const;
+export type CurveTextureTextureMode = (typeof CurveTextureTextureMode)[keyof typeof CurveTextureTextureMode];
+
+export const VisualShaderNodeTextureSource = {
+  SOURCE_TEXTURE: 0,
+  SOURCE_SCREEN: 1,
+  SOURCE_2D_TEXTURE: 2,
+  SOURCE_2D_NORMAL: 3,
+  SOURCE_DEPTH: 4,
+  SOURCE_PORT: 5,
+  SOURCE_3D_NORMAL: 6,
+  SOURCE_ROUGHNESS: 7,
+  SOURCE_MAX: 8,
+} as const;
+export type VisualShaderNodeTextureSource = (typeof VisualShaderNodeTextureSource)[keyof typeof VisualShaderNodeTextureSource];
+
+export const VisualShaderNodeTextureTextureType = {
+  TYPE_DATA: 0,
+  TYPE_COLOR: 1,
+  TYPE_NORMAL_MAP: 2,
+  TYPE_MAX: 3,
+} as const;
+export type VisualShaderNodeTextureTextureType = (typeof VisualShaderNodeTextureTextureType)[keyof typeof VisualShaderNodeTextureTextureType];
+
+export const VisualShaderNodeMixOpType = {
+  OP_TYPE_SCALAR: 0,
+  OP_TYPE_VECTOR_2D: 1,
+  OP_TYPE_VECTOR_2D_SCALAR: 2,
+  OP_TYPE_VECTOR_3D: 3,
+  OP_TYPE_VECTOR_3D_SCALAR: 4,
+  OP_TYPE_VECTOR_4D: 5,
+  OP_TYPE_VECTOR_4D_SCALAR: 6,
+  OP_TYPE_MAX: 7,
+} as const;
+export type VisualShaderNodeMixOpType = (typeof VisualShaderNodeMixOpType)[keyof typeof VisualShaderNodeMixOpType];
+
+export const VisualShaderNodeStepOpType = {
+  OP_TYPE_SCALAR: 0,
+  OP_TYPE_VECTOR_2D: 1,
+  OP_TYPE_VECTOR_2D_SCALAR: 2,
+  OP_TYPE_VECTOR_3D: 3,
+  OP_TYPE_VECTOR_3D_SCALAR: 4,
+  OP_TYPE_VECTOR_4D: 5,
+  OP_TYPE_VECTOR_4D_SCALAR: 6,
+  OP_TYPE_MAX: 7,
+} as const;
+export type VisualShaderNodeStepOpType = (typeof VisualShaderNodeStepOpType)[keyof typeof VisualShaderNodeStepOpType];
+
+export const VisualShaderNodeSmoothStepOpType = {
+  OP_TYPE_SCALAR: 0,
+  OP_TYPE_VECTOR_2D: 1,
+  OP_TYPE_VECTOR_2D_SCALAR: 2,
+  OP_TYPE_VECTOR_3D: 3,
+  OP_TYPE_VECTOR_3D_SCALAR: 4,
+  OP_TYPE_VECTOR_4D: 5,
+  OP_TYPE_VECTOR_4D_SCALAR: 6,
+  OP_TYPE_MAX: 7,
+} as const;
+export type VisualShaderNodeSmoothStepOpType = (typeof VisualShaderNodeSmoothStepOpType)[keyof typeof VisualShaderNodeSmoothStepOpType];
+
+export const VisualShaderNodeClampOpType = {
+  OP_TYPE_FLOAT: 0,
+  OP_TYPE_INT: 1,
+  OP_TYPE_UINT: 2,
+  OP_TYPE_VECTOR_2D: 3,
+  OP_TYPE_VECTOR_3D: 4,
+  OP_TYPE_VECTOR_4D: 5,
+  OP_TYPE_MAX: 6,
+} as const;
+export type VisualShaderNodeClampOpType = (typeof VisualShaderNodeClampOpType)[keyof typeof VisualShaderNodeClampOpType];
+
+export const VisualShaderNodeDerivativeFuncOpType = {
+  OP_TYPE_SCALAR: 0,
+  OP_TYPE_VECTOR_2D: 1,
+  OP_TYPE_VECTOR_3D: 2,
+  OP_TYPE_VECTOR_4D: 3,
+  OP_TYPE_MAX: 4,
+} as const;
+export type VisualShaderNodeDerivativeFuncOpType = (typeof VisualShaderNodeDerivativeFuncOpType)[keyof typeof VisualShaderNodeDerivativeFuncOpType];
+
+export const VisualShaderNodeDerivativeFuncFunction = {
+  FUNC_SUM: 0,
+  FUNC_X: 1,
+  FUNC_Y: 2,
+  FUNC_MAX: 3,
+} as const;
+export type VisualShaderNodeDerivativeFuncFunction = (typeof VisualShaderNodeDerivativeFuncFunction)[keyof typeof VisualShaderNodeDerivativeFuncFunction];
+
+export const VisualShaderNodeDerivativeFuncPrecision = {
+  PRECISION_NONE: 0,
+  PRECISION_COARSE: 1,
+  PRECISION_FINE: 2,
+  PRECISION_MAX: 3,
+} as const;
+export type VisualShaderNodeDerivativeFuncPrecision = (typeof VisualShaderNodeDerivativeFuncPrecision)[keyof typeof VisualShaderNodeDerivativeFuncPrecision];
+
+export const VisualShaderNodeUVFuncFunction = {
+  FUNC_PANNING: 0,
+  FUNC_SCALING: 1,
+  FUNC_MAX: 2,
+} as const;
+export type VisualShaderNodeUVFuncFunction = (typeof VisualShaderNodeUVFuncFunction)[keyof typeof VisualShaderNodeUVFuncFunction];
+
+export const VisualShaderNodeTransformFuncFunction = {
+  FUNC_INVERSE: 0,
+  FUNC_TRANSPOSE: 1,
+  FUNC_MAX: 2,
+} as const;
+export type VisualShaderNodeTransformFuncFunction = (typeof VisualShaderNodeTransformFuncFunction)[keyof typeof VisualShaderNodeTransformFuncFunction];
+
+export const VisualShaderNodeColorFuncFunction = {
+  FUNC_GRAYSCALE: 0,
+  FUNC_HSV2RGB: 1,
+  FUNC_RGB2HSV: 2,
+  FUNC_SEPIA: 3,
+  FUNC_LINEAR_TO_SRGB: 4,
+  FUNC_SRGB_TO_LINEAR: 5,
+  FUNC_MAX: 6,
+} as const;
+export type VisualShaderNodeColorFuncFunction = (typeof VisualShaderNodeColorFuncFunction)[keyof typeof VisualShaderNodeColorFuncFunction];
+
+export const VisualShaderNodeVectorFuncFunction = {
+  FUNC_NORMALIZE: 0,
+  FUNC_SATURATE: 1,
+  FUNC_NEGATE: 2,
+  FUNC_RECIPROCAL: 3,
+  FUNC_ABS: 4,
+  FUNC_ACOS: 5,
+  FUNC_ACOSH: 6,
+  FUNC_ASIN: 7,
+  FUNC_ASINH: 8,
+  FUNC_ATAN: 9,
+  FUNC_ATANH: 10,
+  FUNC_CEIL: 11,
+  FUNC_COS: 12,
+  FUNC_COSH: 13,
+  FUNC_DEGREES: 14,
+  FUNC_EXP: 15,
+  FUNC_EXP2: 16,
+  FUNC_FLOOR: 17,
+  FUNC_FRACT: 18,
+  FUNC_INVERSE_SQRT: 19,
+  FUNC_LOG: 20,
+  FUNC_LOG2: 21,
+  FUNC_RADIANS: 22,
+  FUNC_ROUND: 23,
+  FUNC_ROUNDEVEN: 24,
+  FUNC_SIGN: 25,
+  FUNC_SIN: 26,
+  FUNC_SINH: 27,
+  FUNC_SQRT: 28,
+  FUNC_TAN: 29,
+  FUNC_TANH: 30,
+  FUNC_TRUNC: 31,
+  FUNC_ONEMINUS: 32,
+  FUNC_MAX: 33,
+} as const;
+export type VisualShaderNodeVectorFuncFunction = (typeof VisualShaderNodeVectorFuncFunction)[keyof typeof VisualShaderNodeVectorFuncFunction];
+
+export const VisualShaderNodeUIntFuncFunction = {
+  FUNC_NEGATE: 0,
+  FUNC_BITWISE_NOT: 1,
+  FUNC_MAX: 2,
+} as const;
+export type VisualShaderNodeUIntFuncFunction = (typeof VisualShaderNodeUIntFuncFunction)[keyof typeof VisualShaderNodeUIntFuncFunction];
+
+export const VisualShaderNodeIntFuncFunction = {
+  FUNC_ABS: 0,
+  FUNC_NEGATE: 1,
+  FUNC_SIGN: 2,
+  FUNC_BITWISE_NOT: 3,
+  FUNC_MAX: 4,
+} as const;
+export type VisualShaderNodeIntFuncFunction = (typeof VisualShaderNodeIntFuncFunction)[keyof typeof VisualShaderNodeIntFuncFunction];
+
+export const VisualShaderNodeFloatFuncFunction = {
+  FUNC_SIN: 0,
+  FUNC_COS: 1,
+  FUNC_TAN: 2,
+  FUNC_ASIN: 3,
+  FUNC_ACOS: 4,
+  FUNC_ATAN: 5,
+  FUNC_SINH: 6,
+  FUNC_COSH: 7,
+  FUNC_TANH: 8,
+  FUNC_LOG: 9,
+  FUNC_EXP: 10,
+  FUNC_SQRT: 11,
+  FUNC_ABS: 12,
+  FUNC_SIGN: 13,
+  FUNC_FLOOR: 14,
+  FUNC_ROUND: 15,
+  FUNC_CEIL: 16,
+  FUNC_FRACT: 17,
+  FUNC_SATURATE: 18,
+  FUNC_NEGATE: 19,
+  FUNC_ACOSH: 20,
+  FUNC_ASINH: 21,
+  FUNC_ATANH: 22,
+  FUNC_DEGREES: 23,
+  FUNC_EXP2: 24,
+  FUNC_INVERSE_SQRT: 25,
+  FUNC_LOG2: 26,
+  FUNC_RADIANS: 27,
+  FUNC_RECIPROCAL: 28,
+  FUNC_ROUNDEVEN: 29,
+  FUNC_TRUNC: 30,
+  FUNC_ONEMINUS: 31,
+  FUNC_MAX: 32,
+} as const;
+export type VisualShaderNodeFloatFuncFunction = (typeof VisualShaderNodeFloatFuncFunction)[keyof typeof VisualShaderNodeFloatFuncFunction];
+
+export const VisualShaderNodeTransformVecMultOperator = {
+  OP_AxB: 0,
+  OP_BxA: 1,
+  OP_3x3_AxB: 2,
+  OP_3x3_BxA: 3,
+  OP_MAX: 4,
+} as const;
+export type VisualShaderNodeTransformVecMultOperator = (typeof VisualShaderNodeTransformVecMultOperator)[keyof typeof VisualShaderNodeTransformVecMultOperator];
+
+export const VisualShaderNodeTransformOpOperator = {
+  OP_AxB: 0,
+  OP_BxA: 1,
+  OP_AxB_COMP: 2,
+  OP_BxA_COMP: 3,
+  OP_ADD: 4,
+  OP_A_MINUS_B: 5,
+  OP_B_MINUS_A: 6,
+  OP_A_DIV_B: 7,
+  OP_B_DIV_A: 8,
+  OP_MAX: 9,
+} as const;
+export type VisualShaderNodeTransformOpOperator = (typeof VisualShaderNodeTransformOpOperator)[keyof typeof VisualShaderNodeTransformOpOperator];
+
+export const VisualShaderNodeColorOpOperator = {
+  OP_SCREEN: 0,
+  OP_DIFFERENCE: 1,
+  OP_DARKEN: 2,
+  OP_LIGHTEN: 3,
+  OP_OVERLAY: 4,
+  OP_DODGE: 5,
+  OP_BURN: 6,
+  OP_SOFT_LIGHT: 7,
+  OP_HARD_LIGHT: 8,
+  OP_MAX: 9,
+} as const;
+export type VisualShaderNodeColorOpOperator = (typeof VisualShaderNodeColorOpOperator)[keyof typeof VisualShaderNodeColorOpOperator];
+
+export const VisualShaderNodeVectorOpOperator = {
+  OP_ADD: 0,
+  OP_SUB: 1,
+  OP_MUL: 2,
+  OP_DIV: 3,
+  OP_MOD: 4,
+  OP_POW: 5,
+  OP_MAX: 6,
+  OP_MIN: 7,
+  OP_CROSS: 8,
+  OP_ATAN2: 9,
+  OP_REFLECT: 10,
+  OP_STEP: 11,
+  OP_ENUM_SIZE: 12,
+} as const;
+export type VisualShaderNodeVectorOpOperator = (typeof VisualShaderNodeVectorOpOperator)[keyof typeof VisualShaderNodeVectorOpOperator];
+
+export const VisualShaderNodeUIntOpOperator = {
+  OP_ADD: 0,
+  OP_SUB: 1,
+  OP_MUL: 2,
+  OP_DIV: 3,
+  OP_MOD: 4,
+  OP_MAX: 5,
+  OP_MIN: 6,
+  OP_BITWISE_AND: 7,
+  OP_BITWISE_OR: 8,
+  OP_BITWISE_XOR: 9,
+  OP_BITWISE_LEFT_SHIFT: 10,
+  OP_BITWISE_RIGHT_SHIFT: 11,
+  OP_ENUM_SIZE: 12,
+} as const;
+export type VisualShaderNodeUIntOpOperator = (typeof VisualShaderNodeUIntOpOperator)[keyof typeof VisualShaderNodeUIntOpOperator];
+
+export const VisualShaderNodeIntOpOperator = {
+  OP_ADD: 0,
+  OP_SUB: 1,
+  OP_MUL: 2,
+  OP_DIV: 3,
+  OP_MOD: 4,
+  OP_MAX: 5,
+  OP_MIN: 6,
+  OP_BITWISE_AND: 7,
+  OP_BITWISE_OR: 8,
+  OP_BITWISE_XOR: 9,
+  OP_BITWISE_LEFT_SHIFT: 10,
+  OP_BITWISE_RIGHT_SHIFT: 11,
+  OP_ENUM_SIZE: 12,
+} as const;
+export type VisualShaderNodeIntOpOperator = (typeof VisualShaderNodeIntOpOperator)[keyof typeof VisualShaderNodeIntOpOperator];
+
+export const VisualShaderNodeFloatOpOperator = {
+  OP_ADD: 0,
+  OP_SUB: 1,
+  OP_MUL: 2,
+  OP_DIV: 3,
+  OP_MOD: 4,
+  OP_POW: 5,
+  OP_MAX: 6,
+  OP_MIN: 7,
+  OP_ATAN2: 8,
+  OP_STEP: 9,
+  OP_ENUM_SIZE: 10,
+} as const;
+export type VisualShaderNodeFloatOpOperator = (typeof VisualShaderNodeFloatOpOperator)[keyof typeof VisualShaderNodeFloatOpOperator];
+
+export const VisualShaderNodeVectorBaseOpType = {
+  OP_TYPE_VECTOR_2D: 0,
+  OP_TYPE_VECTOR_3D: 1,
+  OP_TYPE_VECTOR_4D: 2,
+  OP_TYPE_MAX: 3,
+} as const;
+export type VisualShaderNodeVectorBaseOpType = (typeof VisualShaderNodeVectorBaseOpType)[keyof typeof VisualShaderNodeVectorBaseOpType];
+
+export const VisualShaderNodePortType = {
+  PORT_TYPE_SCALAR: 0,
+  PORT_TYPE_SCALAR_INT: 1,
+  PORT_TYPE_SCALAR_UINT: 2,
+  PORT_TYPE_VECTOR_2D: 3,
+  PORT_TYPE_VECTOR_3D: 4,
+  PORT_TYPE_VECTOR_4D: 5,
+  PORT_TYPE_BOOLEAN: 6,
+  PORT_TYPE_TRANSFORM: 7,
+  PORT_TYPE_SAMPLER: 8,
+  PORT_TYPE_MAX: 9,
+} as const;
+export type VisualShaderNodePortType = (typeof VisualShaderNodePortType)[keyof typeof VisualShaderNodePortType];
+
+export const VisualShaderType = {
+  TYPE_VERTEX: 0,
+  TYPE_FRAGMENT: 1,
+  TYPE_LIGHT: 2,
+  TYPE_START: 3,
+  TYPE_PROCESS: 4,
+  TYPE_COLLIDE: 5,
+  TYPE_START_CUSTOM: 6,
+  TYPE_PROCESS_CUSTOM: 7,
+  TYPE_SKY: 8,
+  TYPE_FOG: 9,
+  TYPE_MAX: 10,
+} as const;
+export type VisualShaderType = (typeof VisualShaderType)[keyof typeof VisualShaderType];
+
+export const VisualShaderVaryingMode = {
+  VARYING_MODE_VERTEX_TO_FRAG_LIGHT: 0,
+  VARYING_MODE_FRAG_TO_LIGHT: 1,
+  VARYING_MODE_MAX: 2,
+} as const;
+export type VisualShaderVaryingMode = (typeof VisualShaderVaryingMode)[keyof typeof VisualShaderVaryingMode];
+
+export const VisualShaderVaryingType = {
+  VARYING_TYPE_FLOAT: 0,
+  VARYING_TYPE_INT: 1,
+  VARYING_TYPE_UINT: 2,
+  VARYING_TYPE_VECTOR_2D: 3,
+  VARYING_TYPE_VECTOR_3D: 4,
+  VARYING_TYPE_VECTOR_4D: 5,
+  VARYING_TYPE_BOOLEAN: 6,
+  VARYING_TYPE_TRANSFORM: 7,
+  VARYING_TYPE_MAX: 8,
+} as const;
+export type VisualShaderVaryingType = (typeof VisualShaderVaryingType)[keyof typeof VisualShaderVaryingType];
+
+export const VisualShaderNodeIdInvalid = -1 as const;
+export type VisualShaderNodeIdInvalid = typeof VisualShaderNodeIdInvalid;
+
+export const VisualShaderNodeIdOutput = 0 as const;
+export type VisualShaderNodeIdOutput = typeof VisualShaderNodeIdOutput;
+
+export const NavigationMeshSamplePartitionType = {
+  SAMPLE_PARTITION_WATERSHED: 0,
+  SAMPLE_PARTITION_MONOTONE: 1,
+  SAMPLE_PARTITION_LAYERS: 2,
+  SAMPLE_PARTITION_MAX: 3,
+} as const;
+export type NavigationMeshSamplePartitionType = (typeof NavigationMeshSamplePartitionType)[keyof typeof NavigationMeshSamplePartitionType];
+
+export const NavigationMeshParsedGeometryType = {
+  PARSED_GEOMETRY_MESH_INSTANCES: 0,
+  PARSED_GEOMETRY_STATIC_COLLIDERS: 1,
+  PARSED_GEOMETRY_BOTH: 2,
+  PARSED_GEOMETRY_MAX: 3,
+} as const;
+export type NavigationMeshParsedGeometryType = (typeof NavigationMeshParsedGeometryType)[keyof typeof NavigationMeshParsedGeometryType];
+
+export const NavigationMeshSourceGeometryMode = {
+  SOURCE_GEOMETRY_ROOT_NODE_CHILDREN: 0,
+  SOURCE_GEOMETRY_GROUPS_WITH_CHILDREN: 1,
+  SOURCE_GEOMETRY_GROUPS_EXPLICIT: 2,
+  SOURCE_GEOMETRY_MAX: 3,
+} as const;
+export type NavigationMeshSourceGeometryMode = (typeof NavigationMeshSourceGeometryMode)[keyof typeof NavigationMeshSourceGeometryMode];
+
+export const Generic6DOFJoint3DParam = {
+  PARAM_LINEAR_LOWER_LIMIT: 0,
+  PARAM_LINEAR_UPPER_LIMIT: 1,
+  PARAM_LINEAR_LIMIT_SOFTNESS: 2,
+  PARAM_LINEAR_RESTITUTION: 3,
+  PARAM_LINEAR_DAMPING: 4,
+  PARAM_LINEAR_MOTOR_TARGET_VELOCITY: 5,
+  PARAM_LINEAR_MOTOR_FORCE_LIMIT: 6,
+  PARAM_LINEAR_SPRING_STIFFNESS: 7,
+  PARAM_LINEAR_SPRING_DAMPING: 8,
+  PARAM_LINEAR_SPRING_EQUILIBRIUM_POINT: 9,
+  PARAM_ANGULAR_LOWER_LIMIT: 10,
+  PARAM_ANGULAR_UPPER_LIMIT: 11,
+  PARAM_ANGULAR_LIMIT_SOFTNESS: 12,
+  PARAM_ANGULAR_DAMPING: 13,
+  PARAM_ANGULAR_RESTITUTION: 14,
+  PARAM_ANGULAR_FORCE_LIMIT: 15,
+  PARAM_ANGULAR_ERP: 16,
+  PARAM_ANGULAR_MOTOR_TARGET_VELOCITY: 17,
+  PARAM_ANGULAR_MOTOR_FORCE_LIMIT: 18,
+  PARAM_ANGULAR_SPRING_STIFFNESS: 19,
+  PARAM_ANGULAR_SPRING_DAMPING: 20,
+  PARAM_ANGULAR_SPRING_EQUILIBRIUM_POINT: 21,
+  PARAM_MAX: 22,
+} as const;
+export type Generic6DOFJoint3DParam = (typeof Generic6DOFJoint3DParam)[keyof typeof Generic6DOFJoint3DParam];
+
+export const Generic6DOFJoint3DFlag = {
+  FLAG_ENABLE_LINEAR_LIMIT: 0,
+  FLAG_ENABLE_ANGULAR_LIMIT: 1,
+  FLAG_ENABLE_LINEAR_SPRING: 3,
+  FLAG_ENABLE_ANGULAR_SPRING: 2,
+  FLAG_ENABLE_MOTOR: 4,
+  FLAG_ENABLE_LINEAR_MOTOR: 5,
+  FLAG_MAX: 6,
+} as const;
+export type Generic6DOFJoint3DFlag = (typeof Generic6DOFJoint3DFlag)[keyof typeof Generic6DOFJoint3DFlag];
+
+export const ConeTwistJoint3DParam = {
+  PARAM_SWING_SPAN: 0,
+  PARAM_TWIST_SPAN: 1,
+  PARAM_BIAS: 2,
+  PARAM_SOFTNESS: 3,
+  PARAM_RELAXATION: 4,
+  PARAM_MAX: 5,
+} as const;
+export type ConeTwistJoint3DParam = (typeof ConeTwistJoint3DParam)[keyof typeof ConeTwistJoint3DParam];
+
+export const SliderJoint3DParam = {
+  PARAM_LINEAR_LIMIT_UPPER: 0,
+  PARAM_LINEAR_LIMIT_LOWER: 1,
+  PARAM_LINEAR_LIMIT_SOFTNESS: 2,
+  PARAM_LINEAR_LIMIT_RESTITUTION: 3,
+  PARAM_LINEAR_LIMIT_DAMPING: 4,
+  PARAM_LINEAR_MOTION_SOFTNESS: 5,
+  PARAM_LINEAR_MOTION_RESTITUTION: 6,
+  PARAM_LINEAR_MOTION_DAMPING: 7,
+  PARAM_LINEAR_ORTHOGONAL_SOFTNESS: 8,
+  PARAM_LINEAR_ORTHOGONAL_RESTITUTION: 9,
+  PARAM_LINEAR_ORTHOGONAL_DAMPING: 10,
+  PARAM_ANGULAR_LIMIT_UPPER: 11,
+  PARAM_ANGULAR_LIMIT_LOWER: 12,
+  PARAM_ANGULAR_LIMIT_SOFTNESS: 13,
+  PARAM_ANGULAR_LIMIT_RESTITUTION: 14,
+  PARAM_ANGULAR_LIMIT_DAMPING: 15,
+  PARAM_ANGULAR_MOTION_SOFTNESS: 16,
+  PARAM_ANGULAR_MOTION_RESTITUTION: 17,
+  PARAM_ANGULAR_MOTION_DAMPING: 18,
+  PARAM_ANGULAR_ORTHOGONAL_SOFTNESS: 19,
+  PARAM_ANGULAR_ORTHOGONAL_RESTITUTION: 20,
+  PARAM_ANGULAR_ORTHOGONAL_DAMPING: 21,
+  PARAM_MAX: 22,
+} as const;
+export type SliderJoint3DParam = (typeof SliderJoint3DParam)[keyof typeof SliderJoint3DParam];
+
+export const HingeJoint3DParam = {
+  PARAM_BIAS: 0,
+  PARAM_LIMIT_UPPER: 1,
+  PARAM_LIMIT_LOWER: 2,
+  PARAM_LIMIT_BIAS: 3,
+  PARAM_LIMIT_SOFTNESS: 4,
+  PARAM_LIMIT_RELAXATION: 5,
+  PARAM_MOTOR_TARGET_VELOCITY: 6,
+  PARAM_MOTOR_MAX_IMPULSE: 7,
+  PARAM_MAX: 8,
+} as const;
+export type HingeJoint3DParam = (typeof HingeJoint3DParam)[keyof typeof HingeJoint3DParam];
+
+export const HingeJoint3DFlag = {
+  FLAG_USE_LIMIT: 0,
+  FLAG_ENABLE_MOTOR: 1,
+  FLAG_MAX: 2,
+} as const;
+export type HingeJoint3DFlag = (typeof HingeJoint3DFlag)[keyof typeof HingeJoint3DFlag];
+
+export const PinJoint3DParam = {
+  PARAM_BIAS: 0,
+  PARAM_DAMPING: 1,
+  PARAM_IMPULSE_CLAMP: 2,
+} as const;
+export type PinJoint3DParam = (typeof PinJoint3DParam)[keyof typeof PinJoint3DParam];
+
+export const VisibleOnScreenEnabler3DEnableMode = {
+  ENABLE_MODE_INHERIT: 0,
+  ENABLE_MODE_ALWAYS: 1,
+  ENABLE_MODE_WHEN_PAUSED: 2,
+} as const;
+export type VisibleOnScreenEnabler3DEnableMode = (typeof VisibleOnScreenEnabler3DEnableMode)[keyof typeof VisibleOnScreenEnabler3DEnableMode];
+
+export const PathFollow3DRotationMode = {
+  ROTATION_NONE: 0,
+  ROTATION_Y: 1,
+  ROTATION_XY: 2,
+  ROTATION_XYZ: 3,
+  ROTATION_ORIENTED: 4,
+} as const;
+export type PathFollow3DRotationMode = (typeof PathFollow3DRotationMode)[keyof typeof PathFollow3DRotationMode];
+
+export const MultiMeshTransformFormat = {
+  TRANSFORM_2D: 0,
+  TRANSFORM_3D: 1,
+} as const;
+export type MultiMeshTransformFormat = (typeof MultiMeshTransformFormat)[keyof typeof MultiMeshTransformFormat];
+
+export const MultiMeshPhysicsInterpolationQuality = {
+  INTERP_QUALITY_FAST: 0,
+  INTERP_QUALITY_HIGH: 1,
+} as const;
+export type MultiMeshPhysicsInterpolationQuality = (typeof MultiMeshPhysicsInterpolationQuality)[keyof typeof MultiMeshPhysicsInterpolationQuality];
+
+export const Area3DSpaceOverride = {
+  SPACE_OVERRIDE_DISABLED: 0,
+  SPACE_OVERRIDE_COMBINE: 1,
+  SPACE_OVERRIDE_COMBINE_REPLACE: 2,
+  SPACE_OVERRIDE_REPLACE: 3,
+  SPACE_OVERRIDE_REPLACE_COMBINE: 4,
+} as const;
+export type Area3DSpaceOverride = (typeof Area3DSpaceOverride)[keyof typeof Area3DSpaceOverride];
+
+export const LookAtModifier3DOriginFrom = {
+  ORIGIN_FROM_SELF: 0,
+  ORIGIN_FROM_SPECIFIC_BONE: 1,
+  ORIGIN_FROM_EXTERNAL_NODE: 2,
+} as const;
+export type LookAtModifier3DOriginFrom = (typeof LookAtModifier3DOriginFrom)[keyof typeof LookAtModifier3DOriginFrom];
+
+export const SoftBody3DDisableMode = {
+  DISABLE_MODE_REMOVE: 0,
+  DISABLE_MODE_KEEP_ACTIVE: 1,
+} as const;
+export type SoftBody3DDisableMode = (typeof SoftBody3DDisableMode)[keyof typeof SoftBody3DDisableMode];
+
+export const CharacterBody3DMotionMode = {
+  MOTION_MODE_GROUNDED: 0,
+  MOTION_MODE_FLOATING: 1,
+} as const;
+export type CharacterBody3DMotionMode = (typeof CharacterBody3DMotionMode)[keyof typeof CharacterBody3DMotionMode];
+
+export const CharacterBody3DPlatformOnLeave = {
+  PLATFORM_ON_LEAVE_ADD_VELOCITY: 0,
+  PLATFORM_ON_LEAVE_ADD_UPWARD_VELOCITY: 1,
+  PLATFORM_ON_LEAVE_DO_NOTHING: 2,
+} as const;
+export type CharacterBody3DPlatformOnLeave = (typeof CharacterBody3DPlatformOnLeave)[keyof typeof CharacterBody3DPlatformOnLeave];
+
+export const CollisionObject3DDisableMode = {
+  DISABLE_MODE_REMOVE: 0,
+  DISABLE_MODE_MAKE_STATIC: 1,
+  DISABLE_MODE_KEEP_ACTIVE: 2,
+} as const;
+export type CollisionObject3DDisableMode = (typeof CollisionObject3DDisableMode)[keyof typeof CollisionObject3DDisableMode];
+
+export const XRHandModifier3DBoneUpdate = {
+  BONE_UPDATE_FULL: 0,
+  BONE_UPDATE_ROTATION_ONLY: 1,
+  BONE_UPDATE_MAX: 2,
+} as const;
+export type XRHandModifier3DBoneUpdate = (typeof XRHandModifier3DBoneUpdate)[keyof typeof XRHandModifier3DBoneUpdate];
+
+export const XRBodyModifier3DBodyUpdate = {
+  BODY_UPDATE_UPPER_BODY: 1,
+  BODY_UPDATE_LOWER_BODY: 2,
+  BODY_UPDATE_HANDS: 4,
+} as const;
+export type XRBodyModifier3DBodyUpdate = (typeof XRBodyModifier3DBodyUpdate)[keyof typeof XRBodyModifier3DBodyUpdate];
+
+export const XRBodyModifier3DBoneUpdate = {
+  BONE_UPDATE_FULL: 0,
+  BONE_UPDATE_ROTATION_ONLY: 1,
+  BONE_UPDATE_MAX: 2,
+} as const;
+export type XRBodyModifier3DBoneUpdate = (typeof XRBodyModifier3DBoneUpdate)[keyof typeof XRBodyModifier3DBoneUpdate];
+
+export const BoneTwistDisperser3DDisperseMode = {
+  DISPERSE_MODE_EVEN: 0,
+  DISPERSE_MODE_WEIGHTED: 1,
+  DISPERSE_MODE_CUSTOM: 2,
+} as const;
+export type BoneTwistDisperser3DDisperseMode = (typeof BoneTwistDisperser3DDisperseMode)[keyof typeof BoneTwistDisperser3DDisperseMode];
+
+export const ConvertTransformModifier3DTransformMode = {
+  TRANSFORM_MODE_POSITION: 0,
+  TRANSFORM_MODE_ROTATION: 1,
+  TRANSFORM_MODE_SCALE: 2,
+} as const;
+export type ConvertTransformModifier3DTransformMode = (typeof ConvertTransformModifier3DTransformMode)[keyof typeof ConvertTransformModifier3DTransformMode];
+
+export const CopyTransformModifier3DTransformFlag = {
+  TRANSFORM_FLAG_POSITION: 1,
+  TRANSFORM_FLAG_ROTATION: 2,
+  TRANSFORM_FLAG_SCALE: 4,
+  TRANSFORM_FLAG_ALL: 7,
+} as const;
+export type CopyTransformModifier3DTransformFlag = (typeof CopyTransformModifier3DTransformFlag)[keyof typeof CopyTransformModifier3DTransformFlag];
+
+export const CopyTransformModifier3DAxisFlag = {
+  AXIS_FLAG_X: 1,
+  AXIS_FLAG_Y: 2,
+  AXIS_FLAG_Z: 4,
+  AXIS_FLAG_ALL: 7,
+} as const;
+export type CopyTransformModifier3DAxisFlag = (typeof CopyTransformModifier3DAxisFlag)[keyof typeof CopyTransformModifier3DAxisFlag];
+
+export const BoneConstraint3DReferenceType = {
+  REFERENCE_TYPE_BONE: 0,
+  REFERENCE_TYPE_NODE: 1,
+} as const;
+export type BoneConstraint3DReferenceType = (typeof BoneConstraint3DReferenceType)[keyof typeof BoneConstraint3DReferenceType];
+
+export const SpringBoneSimulator3DCenterFrom = {
+  CENTER_FROM_WORLD_ORIGIN: 0,
+  CENTER_FROM_NODE: 1,
+  CENTER_FROM_BONE: 2,
+} as const;
+export type SpringBoneSimulator3DCenterFrom = (typeof SpringBoneSimulator3DCenterFrom)[keyof typeof SpringBoneSimulator3DCenterFrom];
+
+export const SkeletonProfileTailDirection = {
+  TAIL_DIRECTION_AVERAGE_CHILDREN: 0,
+  TAIL_DIRECTION_SPECIFIC_CHILD: 1,
+  TAIL_DIRECTION_END: 2,
+} as const;
+export type SkeletonProfileTailDirection = (typeof SkeletonProfileTailDirection)[keyof typeof SkeletonProfileTailDirection];
+
+export const RetargetModifier3DTransformFlag = {
+  TRANSFORM_FLAG_POSITION: 1,
+  TRANSFORM_FLAG_ROTATION: 2,
+  TRANSFORM_FLAG_SCALE: 4,
+  TRANSFORM_FLAG_ALL: 7,
+} as const;
+export type RetargetModifier3DTransformFlag = (typeof RetargetModifier3DTransformFlag)[keyof typeof RetargetModifier3DTransformFlag];
+
+export const SkeletonModifier3DBoneAxis = {
+  BONE_AXIS_PLUS_X: 0,
+  BONE_AXIS_MINUS_X: 1,
+  BONE_AXIS_PLUS_Y: 2,
+  BONE_AXIS_MINUS_Y: 3,
+  BONE_AXIS_PLUS_Z: 4,
+  BONE_AXIS_MINUS_Z: 5,
+} as const;
+export type SkeletonModifier3DBoneAxis = (typeof SkeletonModifier3DBoneAxis)[keyof typeof SkeletonModifier3DBoneAxis];
+
+export const SkeletonModifier3DBoneDirection = {
+  BONE_DIRECTION_PLUS_X: 0,
+  BONE_DIRECTION_MINUS_X: 1,
+  BONE_DIRECTION_PLUS_Y: 2,
+  BONE_DIRECTION_MINUS_Y: 3,
+  BONE_DIRECTION_PLUS_Z: 4,
+  BONE_DIRECTION_MINUS_Z: 5,
+  BONE_DIRECTION_FROM_PARENT: 6,
+} as const;
+export type SkeletonModifier3DBoneDirection = (typeof SkeletonModifier3DBoneDirection)[keyof typeof SkeletonModifier3DBoneDirection];
+
+export const SkeletonModifier3DSecondaryDirection = {
+  SECONDARY_DIRECTION_NONE: 0,
+  SECONDARY_DIRECTION_PLUS_X: 1,
+  SECONDARY_DIRECTION_MINUS_X: 2,
+  SECONDARY_DIRECTION_PLUS_Y: 3,
+  SECONDARY_DIRECTION_MINUS_Y: 4,
+  SECONDARY_DIRECTION_PLUS_Z: 5,
+  SECONDARY_DIRECTION_MINUS_Z: 6,
+  SECONDARY_DIRECTION_CUSTOM: 7,
+} as const;
+export type SkeletonModifier3DSecondaryDirection = (typeof SkeletonModifier3DSecondaryDirection)[keyof typeof SkeletonModifier3DSecondaryDirection];
+
+export const SkeletonModifier3DRotationAxis = {
+  ROTATION_AXIS_X: 0,
+  ROTATION_AXIS_Y: 1,
+  ROTATION_AXIS_Z: 2,
+  ROTATION_AXIS_ALL: 3,
+  ROTATION_AXIS_CUSTOM: 4,
+} as const;
+export type SkeletonModifier3DRotationAxis = (typeof SkeletonModifier3DRotationAxis)[keyof typeof SkeletonModifier3DRotationAxis];
+
+export const GradientInterpolationMode = {
+  GRADIENT_INTERPOLATE_LINEAR: 0,
+  GRADIENT_INTERPOLATE_CONSTANT: 1,
+  GRADIENT_INTERPOLATE_CUBIC: 2,
+} as const;
+export type GradientInterpolationMode = (typeof GradientInterpolationMode)[keyof typeof GradientInterpolationMode];
+
+export const GradientColorSpace = {
+  GRADIENT_COLOR_SPACE_SRGB: 0,
+  GRADIENT_COLOR_SPACE_LINEAR_SRGB: 1,
+  GRADIENT_COLOR_SPACE_OKLAB: 2,
+} as const;
+export type GradientColorSpace = (typeof GradientColorSpace)[keyof typeof GradientColorSpace];
+
+export const CPUParticles3DDrawOrder = {
+  DRAW_ORDER_INDEX: 0,
+  DRAW_ORDER_LIFETIME: 1,
+  DRAW_ORDER_VIEW_DEPTH: 2,
+} as const;
+export type CPUParticles3DDrawOrder = (typeof CPUParticles3DDrawOrder)[keyof typeof CPUParticles3DDrawOrder];
+
+export const CPUParticles3DParameter = {
+  PARAM_INITIAL_LINEAR_VELOCITY: 0,
+  PARAM_ANGULAR_VELOCITY: 1,
+  PARAM_ORBIT_VELOCITY: 2,
+  PARAM_LINEAR_ACCEL: 3,
+  PARAM_RADIAL_ACCEL: 4,
+  PARAM_TANGENTIAL_ACCEL: 5,
+  PARAM_DAMPING: 6,
+  PARAM_ANGLE: 7,
+  PARAM_SCALE: 8,
+  PARAM_HUE_VARIATION: 9,
+  PARAM_ANIM_SPEED: 10,
+  PARAM_ANIM_OFFSET: 11,
+  PARAM_MAX: 12,
+} as const;
+export type CPUParticles3DParameter = (typeof CPUParticles3DParameter)[keyof typeof CPUParticles3DParameter];
+
+export const CPUParticles3DParticleFlags = {
+  PARTICLE_FLAG_ALIGN_Y_TO_VELOCITY: 0,
+  PARTICLE_FLAG_ROTATE_Y: 1,
+  PARTICLE_FLAG_DISABLE_Z: 2,
+  PARTICLE_FLAG_MAX: 3,
+} as const;
+export type CPUParticles3DParticleFlags = (typeof CPUParticles3DParticleFlags)[keyof typeof CPUParticles3DParticleFlags];
+
+export const CPUParticles3DEmissionShape = {
+  EMISSION_SHAPE_POINT: 0,
+  EMISSION_SHAPE_SPHERE: 1,
+  EMISSION_SHAPE_SPHERE_SURFACE: 2,
+  EMISSION_SHAPE_BOX: 3,
+  EMISSION_SHAPE_POINTS: 4,
+  EMISSION_SHAPE_DIRECTED_POINTS: 5,
+  EMISSION_SHAPE_RING: 6,
+  EMISSION_SHAPE_MAX: 7,
+} as const;
+export type CPUParticles3DEmissionShape = (typeof CPUParticles3DEmissionShape)[keyof typeof CPUParticles3DEmissionShape];
+
+export const GPUParticlesCollisionHeightField3DResolution = {
+  RESOLUTION_256: 0,
+  RESOLUTION_512: 1,
+  RESOLUTION_1024: 2,
+  RESOLUTION_2048: 3,
+  RESOLUTION_4096: 4,
+  RESOLUTION_8192: 5,
+  RESOLUTION_MAX: 6,
+} as const;
+export type GPUParticlesCollisionHeightField3DResolution = (typeof GPUParticlesCollisionHeightField3DResolution)[keyof typeof GPUParticlesCollisionHeightField3DResolution];
+
+export const GPUParticlesCollisionHeightField3DUpdateMode = {
+  UPDATE_MODE_WHEN_MOVED: 0,
+  UPDATE_MODE_ALWAYS: 1,
+} as const;
+export type GPUParticlesCollisionHeightField3DUpdateMode = (typeof GPUParticlesCollisionHeightField3DUpdateMode)[keyof typeof GPUParticlesCollisionHeightField3DUpdateMode];
+
+export const GPUParticlesCollisionSDF3DResolution = {
+  RESOLUTION_16: 0,
+  RESOLUTION_32: 1,
+  RESOLUTION_64: 2,
+  RESOLUTION_128: 3,
+  RESOLUTION_256: 4,
+  RESOLUTION_512: 5,
+  RESOLUTION_MAX: 6,
+} as const;
+export type GPUParticlesCollisionSDF3DResolution = (typeof GPUParticlesCollisionSDF3DResolution)[keyof typeof GPUParticlesCollisionSDF3DResolution];
+
+export const GPUParticles3DDrawOrder = {
+  DRAW_ORDER_INDEX: 0,
+  DRAW_ORDER_LIFETIME: 1,
+  DRAW_ORDER_REVERSE_LIFETIME: 2,
+  DRAW_ORDER_VIEW_DEPTH: 3,
+} as const;
+export type GPUParticles3DDrawOrder = (typeof GPUParticles3DDrawOrder)[keyof typeof GPUParticles3DDrawOrder];
+
+export const GPUParticles3DEmitFlags = {
+  EMIT_FLAG_POSITION: 1,
+  EMIT_FLAG_ROTATION_SCALE: 2,
+  EMIT_FLAG_VELOCITY: 4,
+  EMIT_FLAG_COLOR: 8,
+  EMIT_FLAG_CUSTOM: 16,
+} as const;
+export type GPUParticles3DEmitFlags = (typeof GPUParticles3DEmitFlags)[keyof typeof GPUParticles3DEmitFlags];
+
+export const GPUParticles3DTransformAlign = {
+  TRANSFORM_ALIGN_DISABLED: 0,
+  TRANSFORM_ALIGN_Z_BILLBOARD: 1,
+  TRANSFORM_ALIGN_Y_TO_VELOCITY: 2,
+  TRANSFORM_ALIGN_Z_BILLBOARD_Y_TO_VELOCITY: 3,
+} as const;
+export type GPUParticles3DTransformAlign = (typeof GPUParticles3DTransformAlign)[keyof typeof GPUParticles3DTransformAlign];
+
+export const GPUParticles3DMaxDrawPasses = 4 as const;
+export type GPUParticles3DMaxDrawPasses = typeof GPUParticles3DMaxDrawPasses;
+
+export const TextureLayeredLayeredType = {
+  LAYERED_TYPE_2D_ARRAY: 0,
+  LAYERED_TYPE_CUBEMAP: 1,
+  LAYERED_TYPE_CUBEMAP_ARRAY: 2,
+} as const;
+export type TextureLayeredLayeredType = (typeof TextureLayeredLayeredType)[keyof typeof TextureLayeredLayeredType];
+
+export const LightmapGIDataShadowmaskMode = {
+  SHADOWMASK_MODE_NONE: 0,
+  SHADOWMASK_MODE_REPLACE: 1,
+  SHADOWMASK_MODE_OVERLAY: 2,
+} as const;
+export type LightmapGIDataShadowmaskMode = (typeof LightmapGIDataShadowmaskMode)[keyof typeof LightmapGIDataShadowmaskMode];
+
+export const SkyRadianceSize = {
+  RADIANCE_SIZE_32: 0,
+  RADIANCE_SIZE_64: 1,
+  RADIANCE_SIZE_128: 2,
+  RADIANCE_SIZE_256: 3,
+  RADIANCE_SIZE_512: 4,
+  RADIANCE_SIZE_1024: 5,
+  RADIANCE_SIZE_2048: 6,
+  RADIANCE_SIZE_MAX: 7,
+} as const;
+export type SkyRadianceSize = (typeof SkyRadianceSize)[keyof typeof SkyRadianceSize];
+
+export const SkyProcessMode = {
+  PROCESS_MODE_AUTOMATIC: 0,
+  PROCESS_MODE_QUALITY: 1,
+  PROCESS_MODE_INCREMENTAL: 2,
+  PROCESS_MODE_REALTIME: 3,
+} as const;
+export type SkyProcessMode = (typeof SkyProcessMode)[keyof typeof SkyProcessMode];
+
+export const LightmapGIBakeQuality = {
+  BAKE_QUALITY_LOW: 0,
+  BAKE_QUALITY_MEDIUM: 1,
+  BAKE_QUALITY_HIGH: 2,
+  BAKE_QUALITY_ULTRA: 3,
+} as const;
+export type LightmapGIBakeQuality = (typeof LightmapGIBakeQuality)[keyof typeof LightmapGIBakeQuality];
+
+export const LightmapGIGenerateProbes = {
+  GENERATE_PROBES_DISABLED: 0,
+  GENERATE_PROBES_SUBDIV_4: 1,
+  GENERATE_PROBES_SUBDIV_8: 2,
+  GENERATE_PROBES_SUBDIV_16: 3,
+  GENERATE_PROBES_SUBDIV_32: 4,
+} as const;
+export type LightmapGIGenerateProbes = (typeof LightmapGIGenerateProbes)[keyof typeof LightmapGIGenerateProbes];
+
+export const LightmapGIBakeError = {
+  BAKE_ERROR_OK: 0,
+  BAKE_ERROR_NO_SCENE_ROOT: 1,
+  BAKE_ERROR_FOREIGN_DATA: 2,
+  BAKE_ERROR_NO_LIGHTMAPPER: 3,
+  BAKE_ERROR_NO_SAVE_PATH: 4,
+  BAKE_ERROR_NO_MESHES: 5,
+  BAKE_ERROR_MESHES_INVALID: 6,
+  BAKE_ERROR_CANT_CREATE_IMAGE: 7,
+  BAKE_ERROR_USER_ABORTED: 8,
+  BAKE_ERROR_TEXTURE_SIZE_TOO_SMALL: 9,
+  BAKE_ERROR_LIGHTMAP_TOO_SMALL: 10,
+  BAKE_ERROR_ATLAS_TOO_SMALL: 11,
+} as const;
+export type LightmapGIBakeError = (typeof LightmapGIBakeError)[keyof typeof LightmapGIBakeError];
+
+export const LightmapGIEnvironmentMode = {
+  ENVIRONMENT_MODE_DISABLED: 0,
+  ENVIRONMENT_MODE_SCENE: 1,
+  ENVIRONMENT_MODE_CUSTOM_SKY: 2,
+  ENVIRONMENT_MODE_CUSTOM_COLOR: 3,
+} as const;
+export type LightmapGIEnvironmentMode = (typeof LightmapGIEnvironmentMode)[keyof typeof LightmapGIEnvironmentMode];
+
+export const VoxelGISubdiv = {
+  SUBDIV_64: 0,
+  SUBDIV_128: 1,
+  SUBDIV_256: 2,
+  SUBDIV_512: 3,
+  SUBDIV_MAX: 4,
+} as const;
+export type VoxelGISubdiv = (typeof VoxelGISubdiv)[keyof typeof VoxelGISubdiv];
+
+export const DecalDecalTexture = {
+  TEXTURE_ALBEDO: 0,
+  TEXTURE_NORMAL: 1,
+  TEXTURE_ORM: 2,
+  TEXTURE_EMISSION: 3,
+  TEXTURE_MAX: 4,
+} as const;
+export type DecalDecalTexture = (typeof DecalDecalTexture)[keyof typeof DecalDecalTexture];
+
+export const ReflectionProbeUpdateMode = {
+  UPDATE_ONCE: 0,
+  UPDATE_ALWAYS: 1,
+} as const;
+export type ReflectionProbeUpdateMode = (typeof ReflectionProbeUpdateMode)[keyof typeof ReflectionProbeUpdateMode];
+
+export const ReflectionProbeAmbientMode = {
+  AMBIENT_DISABLED: 0,
+  AMBIENT_ENVIRONMENT: 1,
+  AMBIENT_COLOR: 2,
+} as const;
+export type ReflectionProbeAmbientMode = (typeof ReflectionProbeAmbientMode)[keyof typeof ReflectionProbeAmbientMode];
+
+export const OmniLight3DShadowMode = {
+  SHADOW_DUAL_PARABOLOID: 0,
+  SHADOW_CUBE: 1,
+} as const;
+export type OmniLight3DShadowMode = (typeof OmniLight3DShadowMode)[keyof typeof OmniLight3DShadowMode];
+
+export const DirectionalLight3DShadowMode = {
+  SHADOW_ORTHOGONAL: 0,
+  SHADOW_PARALLEL_2_SPLITS: 1,
+  SHADOW_PARALLEL_4_SPLITS: 2,
+} as const;
+export type DirectionalLight3DShadowMode = (typeof DirectionalLight3DShadowMode)[keyof typeof DirectionalLight3DShadowMode];
+
+export const DirectionalLight3DSkyMode = {
+  SKY_MODE_LIGHT_AND_SKY: 0,
+  SKY_MODE_LIGHT_ONLY: 1,
+  SKY_MODE_SKY_ONLY: 2,
+} as const;
+export type DirectionalLight3DSkyMode = (typeof DirectionalLight3DSkyMode)[keyof typeof DirectionalLight3DSkyMode];
+
+export const Light3DParam = {
+  PARAM_ENERGY: 0,
+  PARAM_INDIRECT_ENERGY: 1,
+  PARAM_VOLUMETRIC_FOG_ENERGY: 2,
+  PARAM_SPECULAR: 3,
+  PARAM_RANGE: 4,
+  PARAM_SIZE: 5,
+  PARAM_ATTENUATION: 6,
+  PARAM_SPOT_ANGLE: 7,
+  PARAM_SPOT_ATTENUATION: 8,
+  PARAM_SHADOW_MAX_DISTANCE: 9,
+  PARAM_SHADOW_SPLIT_1_OFFSET: 10,
+  PARAM_SHADOW_SPLIT_2_OFFSET: 11,
+  PARAM_SHADOW_SPLIT_3_OFFSET: 12,
+  PARAM_SHADOW_FADE_START: 13,
+  PARAM_SHADOW_NORMAL_BIAS: 14,
+  PARAM_SHADOW_BIAS: 15,
+  PARAM_SHADOW_PANCAKE_SIZE: 16,
+  PARAM_SHADOW_OPACITY: 17,
+  PARAM_SHADOW_BLUR: 18,
+  PARAM_TRANSMITTANCE_BIAS: 19,
+  PARAM_INTENSITY: 20,
+  PARAM_MAX: 21,
+} as const;
+export type Light3DParam = (typeof Light3DParam)[keyof typeof Light3DParam];
+
+export const Light3DBakeMode = {
+  BAKE_DISABLED: 0,
+  BAKE_STATIC: 1,
+  BAKE_DYNAMIC: 2,
+} as const;
+export type Light3DBakeMode = (typeof Light3DBakeMode)[keyof typeof Light3DBakeMode];
+
+export const Label3DDrawFlags = {
+  FLAG_SHADED: 0,
+  FLAG_DOUBLE_SIDED: 1,
+  FLAG_DISABLE_DEPTH_TEST: 2,
+  FLAG_FIXED_SIZE: 3,
+  FLAG_MAX: 4,
+} as const;
+export type Label3DDrawFlags = (typeof Label3DDrawFlags)[keyof typeof Label3DDrawFlags];
+
+export const Label3DAlphaCutMode = {
+  ALPHA_CUT_DISABLED: 0,
+  ALPHA_CUT_DISCARD: 1,
+  ALPHA_CUT_OPAQUE_PREPASS: 2,
+  ALPHA_CUT_HASH: 3,
+} as const;
+export type Label3DAlphaCutMode = (typeof Label3DAlphaCutMode)[keyof typeof Label3DAlphaCutMode];
+
+export const SpriteBase3DDrawFlags = {
+  FLAG_TRANSPARENT: 0,
+  FLAG_SHADED: 1,
+  FLAG_DOUBLE_SIDED: 2,
+  FLAG_DISABLE_DEPTH_TEST: 3,
+  FLAG_FIXED_SIZE: 4,
+  FLAG_MAX: 5,
+} as const;
+export type SpriteBase3DDrawFlags = (typeof SpriteBase3DDrawFlags)[keyof typeof SpriteBase3DDrawFlags];
+
+export const SpriteBase3DAlphaCutMode = {
+  ALPHA_CUT_DISABLED: 0,
+  ALPHA_CUT_DISCARD: 1,
+  ALPHA_CUT_OPAQUE_PREPASS: 2,
+  ALPHA_CUT_HASH: 3,
+} as const;
+export type SpriteBase3DAlphaCutMode = (typeof SpriteBase3DAlphaCutMode)[keyof typeof SpriteBase3DAlphaCutMode];
+
+export const MeshPrimitiveType = {
+  PRIMITIVE_POINTS: 0,
+  PRIMITIVE_LINES: 1,
+  PRIMITIVE_LINE_STRIP: 2,
+  PRIMITIVE_TRIANGLES: 3,
+  PRIMITIVE_TRIANGLE_STRIP: 4,
+} as const;
+export type MeshPrimitiveType = (typeof MeshPrimitiveType)[keyof typeof MeshPrimitiveType];
+
+export const MeshArrayType = {
+  ARRAY_VERTEX: 0,
+  ARRAY_NORMAL: 1,
+  ARRAY_TANGENT: 2,
+  ARRAY_COLOR: 3,
+  ARRAY_TEX_UV: 4,
+  ARRAY_TEX_UV2: 5,
+  ARRAY_CUSTOM0: 6,
+  ARRAY_CUSTOM1: 7,
+  ARRAY_CUSTOM2: 8,
+  ARRAY_CUSTOM3: 9,
+  ARRAY_BONES: 10,
+  ARRAY_WEIGHTS: 11,
+  ARRAY_INDEX: 12,
+  ARRAY_MAX: 13,
+} as const;
+export type MeshArrayType = (typeof MeshArrayType)[keyof typeof MeshArrayType];
+
+export const MeshArrayCustomFormat = {
+  ARRAY_CUSTOM_RGBA8_UNORM: 0,
+  ARRAY_CUSTOM_RGBA8_SNORM: 1,
+  ARRAY_CUSTOM_RG_HALF: 2,
+  ARRAY_CUSTOM_RGBA_HALF: 3,
+  ARRAY_CUSTOM_R_FLOAT: 4,
+  ARRAY_CUSTOM_RG_FLOAT: 5,
+  ARRAY_CUSTOM_RGB_FLOAT: 6,
+  ARRAY_CUSTOM_RGBA_FLOAT: 7,
+  ARRAY_CUSTOM_MAX: 8,
+} as const;
+export type MeshArrayCustomFormat = (typeof MeshArrayCustomFormat)[keyof typeof MeshArrayCustomFormat];
+
+export const MeshArrayFormat = {
+  ARRAY_FORMAT_VERTEX: 1,
+  ARRAY_FORMAT_NORMAL: 2,
+  ARRAY_FORMAT_TANGENT: 4,
+  ARRAY_FORMAT_COLOR: 8,
+  ARRAY_FORMAT_TEX_UV: 16,
+  ARRAY_FORMAT_TEX_UV2: 32,
+  ARRAY_FORMAT_CUSTOM0: 64,
+  ARRAY_FORMAT_CUSTOM1: 128,
+  ARRAY_FORMAT_CUSTOM2: 256,
+  ARRAY_FORMAT_CUSTOM3: 512,
+  ARRAY_FORMAT_BONES: 1024,
+  ARRAY_FORMAT_WEIGHTS: 2048,
+  ARRAY_FORMAT_INDEX: 4096,
+  ARRAY_FORMAT_BLEND_SHAPE_MASK: 7,
+  ARRAY_FORMAT_CUSTOM_BASE: 13,
+  ARRAY_FORMAT_CUSTOM_BITS: 3,
+  ARRAY_FORMAT_CUSTOM0_SHIFT: 13,
+  ARRAY_FORMAT_CUSTOM1_SHIFT: 16,
+  ARRAY_FORMAT_CUSTOM2_SHIFT: 19,
+  ARRAY_FORMAT_CUSTOM3_SHIFT: 22,
+  ARRAY_FORMAT_CUSTOM_MASK: 7,
+  ARRAY_COMPRESS_FLAGS_BASE: 25,
+  ARRAY_FLAG_USE_2D_VERTICES: 33554432,
+  ARRAY_FLAG_USE_DYNAMIC_UPDATE: 67108864,
+  ARRAY_FLAG_USE_8_BONE_WEIGHTS: 134217728,
+  ARRAY_FLAG_USES_EMPTY_VERTEX_ARRAY: 268435456,
+  ARRAY_FLAG_COMPRESS_ATTRIBUTES: 536870912,
+} as const;
+export type MeshArrayFormat = (typeof MeshArrayFormat)[keyof typeof MeshArrayFormat];
+
+export const MeshBlendShapeMode = {
+  BLEND_SHAPE_MODE_NORMALIZED: 0,
+  BLEND_SHAPE_MODE_RELATIVE: 1,
+} as const;
+export type MeshBlendShapeMode = (typeof MeshBlendShapeMode)[keyof typeof MeshBlendShapeMode];
+
+export const AudioListener3DDopplerTracking = {
+  DOPPLER_TRACKING_DISABLED: 0,
+  DOPPLER_TRACKING_IDLE_STEP: 1,
+  DOPPLER_TRACKING_PHYSICS_STEP: 2,
+} as const;
+export type AudioListener3DDopplerTracking = (typeof AudioListener3DDopplerTracking)[keyof typeof AudioListener3DDopplerTracking];
+
+export const EnvironmentBGMode = {
+  BG_CLEAR_COLOR: 0,
+  BG_COLOR: 1,
+  BG_SKY: 2,
+  BG_CANVAS: 3,
+  BG_KEEP: 4,
+  BG_CAMERA_FEED: 5,
+  BG_MAX: 6,
+} as const;
+export type EnvironmentBGMode = (typeof EnvironmentBGMode)[keyof typeof EnvironmentBGMode];
+
+export const EnvironmentAmbientSource = {
+  AMBIENT_SOURCE_BG: 0,
+  AMBIENT_SOURCE_DISABLED: 1,
+  AMBIENT_SOURCE_COLOR: 2,
+  AMBIENT_SOURCE_SKY: 3,
+} as const;
+export type EnvironmentAmbientSource = (typeof EnvironmentAmbientSource)[keyof typeof EnvironmentAmbientSource];
+
+export const EnvironmentReflectionSource = {
+  REFLECTION_SOURCE_BG: 0,
+  REFLECTION_SOURCE_DISABLED: 1,
+  REFLECTION_SOURCE_SKY: 2,
+} as const;
+export type EnvironmentReflectionSource = (typeof EnvironmentReflectionSource)[keyof typeof EnvironmentReflectionSource];
+
+export const EnvironmentToneMapper = {
+  TONE_MAPPER_LINEAR: 0,
+  TONE_MAPPER_REINHARDT: 1,
+  TONE_MAPPER_FILMIC: 2,
+  TONE_MAPPER_ACES: 3,
+  TONE_MAPPER_AGX: 4,
+} as const;
+export type EnvironmentToneMapper = (typeof EnvironmentToneMapper)[keyof typeof EnvironmentToneMapper];
+
+export const EnvironmentGlowBlendMode = {
+  GLOW_BLEND_MODE_ADDITIVE: 0,
+  GLOW_BLEND_MODE_SCREEN: 1,
+  GLOW_BLEND_MODE_SOFTLIGHT: 2,
+  GLOW_BLEND_MODE_REPLACE: 3,
+  GLOW_BLEND_MODE_MIX: 4,
+} as const;
+export type EnvironmentGlowBlendMode = (typeof EnvironmentGlowBlendMode)[keyof typeof EnvironmentGlowBlendMode];
+
+export const EnvironmentFogMode = {
+  FOG_MODE_EXPONENTIAL: 0,
+  FOG_MODE_DEPTH: 1,
+} as const;
+export type EnvironmentFogMode = (typeof EnvironmentFogMode)[keyof typeof EnvironmentFogMode];
+
+export const EnvironmentSDFGIYScale = {
+  SDFGI_Y_SCALE_50_PERCENT: 0,
+  SDFGI_Y_SCALE_75_PERCENT: 1,
+  SDFGI_Y_SCALE_100_PERCENT: 2,
+} as const;
+export type EnvironmentSDFGIYScale = (typeof EnvironmentSDFGIYScale)[keyof typeof EnvironmentSDFGIYScale];
+
+export const Camera3DProjectionType = {
+  PROJECTION_PERSPECTIVE: 0,
+  PROJECTION_ORTHOGONAL: 1,
+  PROJECTION_FRUSTUM: 2,
+} as const;
+export type Camera3DProjectionType = (typeof Camera3DProjectionType)[keyof typeof Camera3DProjectionType];
+
+export const Camera3DKeepAspect = {
+  KEEP_WIDTH: 0,
+  KEEP_HEIGHT: 1,
+} as const;
+export type Camera3DKeepAspect = (typeof Camera3DKeepAspect)[keyof typeof Camera3DKeepAspect];
+
+export const Camera3DDopplerTracking = {
+  DOPPLER_TRACKING_DISABLED: 0,
+  DOPPLER_TRACKING_IDLE_STEP: 1,
+  DOPPLER_TRACKING_PHYSICS_STEP: 2,
+} as const;
+export type Camera3DDopplerTracking = (typeof Camera3DDopplerTracking)[keyof typeof Camera3DDopplerTracking];
+
+export const GeometryInstance3DShadowCastingSetting = {
+  SHADOW_CASTING_SETTING_OFF: 0,
+  SHADOW_CASTING_SETTING_ON: 1,
+  SHADOW_CASTING_SETTING_DOUBLE_SIDED: 2,
+  SHADOW_CASTING_SETTING_SHADOWS_ONLY: 3,
+} as const;
+export type GeometryInstance3DShadowCastingSetting = (typeof GeometryInstance3DShadowCastingSetting)[keyof typeof GeometryInstance3DShadowCastingSetting];
+
+export const GeometryInstance3DGIMode = {
+  GI_MODE_DISABLED: 0,
+  GI_MODE_STATIC: 1,
+  GI_MODE_DYNAMIC: 2,
+} as const;
+export type GeometryInstance3DGIMode = (typeof GeometryInstance3DGIMode)[keyof typeof GeometryInstance3DGIMode];
+
+export const GeometryInstance3DLightmapScale = {
+  LIGHTMAP_SCALE_1X: 0,
+  LIGHTMAP_SCALE_2X: 1,
+  LIGHTMAP_SCALE_4X: 2,
+  LIGHTMAP_SCALE_8X: 3,
+  LIGHTMAP_SCALE_MAX: 4,
+} as const;
+export type GeometryInstance3DLightmapScale = (typeof GeometryInstance3DLightmapScale)[keyof typeof GeometryInstance3DLightmapScale];
+
+export const GeometryInstance3DVisibilityRangeFadeMode = {
+  VISIBILITY_RANGE_FADE_DISABLED: 0,
+  VISIBILITY_RANGE_FADE_SELF: 1,
+  VISIBILITY_RANGE_FADE_DEPENDENCIES: 2,
+} as const;
+export type GeometryInstance3DVisibilityRangeFadeMode = (typeof GeometryInstance3DVisibilityRangeFadeMode)[keyof typeof GeometryInstance3DVisibilityRangeFadeMode];
+
+export const AnimationNodeAnimationPlayMode = {
+  PLAY_MODE_FORWARD: 0,
+  PLAY_MODE_BACKWARD: 1,
+} as const;
+export type AnimationNodeAnimationPlayMode = (typeof AnimationNodeAnimationPlayMode)[keyof typeof AnimationNodeAnimationPlayMode];
+
+export const AnimationNodeOneShotOneShotRequest = {
+  ONE_SHOT_REQUEST_NONE: 0,
+  ONE_SHOT_REQUEST_FIRE: 1,
+  ONE_SHOT_REQUEST_ABORT: 2,
+  ONE_SHOT_REQUEST_FADE_OUT: 3,
+} as const;
+export type AnimationNodeOneShotOneShotRequest = (typeof AnimationNodeOneShotOneShotRequest)[keyof typeof AnimationNodeOneShotOneShotRequest];
+
+export const AnimationNodeOneShotMixMode = {
+  MIX_MODE_BLEND: 0,
+  MIX_MODE_ADD: 1,
+} as const;
+export type AnimationNodeOneShotMixMode = (typeof AnimationNodeOneShotMixMode)[keyof typeof AnimationNodeOneShotMixMode];
+
+export const AnimationNodeStateMachineTransitionSwitchMode = {
+  SWITCH_MODE_IMMEDIATE: 0,
+  SWITCH_MODE_SYNC: 1,
+  SWITCH_MODE_AT_END: 2,
+} as const;
+export type AnimationNodeStateMachineTransitionSwitchMode = (typeof AnimationNodeStateMachineTransitionSwitchMode)[keyof typeof AnimationNodeStateMachineTransitionSwitchMode];
+
+export const AnimationNodeStateMachineTransitionAdvanceMode = {
+  ADVANCE_MODE_DISABLED: 0,
+  ADVANCE_MODE_ENABLED: 1,
+  ADVANCE_MODE_AUTO: 2,
+} as const;
+export type AnimationNodeStateMachineTransitionAdvanceMode = (typeof AnimationNodeStateMachineTransitionAdvanceMode)[keyof typeof AnimationNodeStateMachineTransitionAdvanceMode];
+
+export const GLTFAccessorGLTFAccessorType = {
+  TYPE_SCALAR: 0,
+  TYPE_VEC2: 1,
+  TYPE_VEC3: 2,
+  TYPE_VEC4: 3,
+  TYPE_MAT2: 4,
+  TYPE_MAT3: 5,
+  TYPE_MAT4: 6,
+} as const;
+export type GLTFAccessorGLTFAccessorType = (typeof GLTFAccessorGLTFAccessorType)[keyof typeof GLTFAccessorGLTFAccessorType];
+
+export const GLTFAccessorGLTFComponentType = {
+  COMPONENT_TYPE_NONE: 0,
+  COMPONENT_TYPE_SIGNED_BYTE: 5120,
+  COMPONENT_TYPE_UNSIGNED_BYTE: 5121,
+  COMPONENT_TYPE_SIGNED_SHORT: 5122,
+  COMPONENT_TYPE_UNSIGNED_SHORT: 5123,
+  COMPONENT_TYPE_SIGNED_INT: 5124,
+  COMPONENT_TYPE_UNSIGNED_INT: 5125,
+  COMPONENT_TYPE_SINGLE_FLOAT: 5126,
+  COMPONENT_TYPE_DOUBLE_FLOAT: 5130,
+  COMPONENT_TYPE_HALF_FLOAT: 5131,
+  COMPONENT_TYPE_SIGNED_LONG: 5134,
+  COMPONENT_TYPE_UNSIGNED_LONG: 5135,
+} as const;
+export type GLTFAccessorGLTFComponentType = (typeof GLTFAccessorGLTFComponentType)[keyof typeof GLTFAccessorGLTFComponentType];
+
+export const GLTFObjectModelPropertyGLTFObjectModelType = {
+  GLTF_OBJECT_MODEL_TYPE_UNKNOWN: 0,
+  GLTF_OBJECT_MODEL_TYPE_BOOL: 1,
+  GLTF_OBJECT_MODEL_TYPE_FLOAT: 2,
+  GLTF_OBJECT_MODEL_TYPE_FLOAT_ARRAY: 3,
+  GLTF_OBJECT_MODEL_TYPE_FLOAT2: 4,
+  GLTF_OBJECT_MODEL_TYPE_FLOAT3: 5,
+  GLTF_OBJECT_MODEL_TYPE_FLOAT4: 6,
+  GLTF_OBJECT_MODEL_TYPE_FLOAT2X2: 7,
+  GLTF_OBJECT_MODEL_TYPE_FLOAT3X3: 8,
+  GLTF_OBJECT_MODEL_TYPE_FLOAT4X4: 9,
+  GLTF_OBJECT_MODEL_TYPE_INT: 10,
+} as const;
+export type GLTFObjectModelPropertyGLTFObjectModelType = (typeof GLTFObjectModelPropertyGLTFObjectModelType)[keyof typeof GLTFObjectModelPropertyGLTFObjectModelType];
+
+export const GLTFStateHandleBinaryImageMode = {
+  HANDLE_BINARY_IMAGE_MODE_DISCARD_TEXTURES: 0,
+  HANDLE_BINARY_IMAGE_MODE_EXTRACT_TEXTURES: 1,
+  HANDLE_BINARY_IMAGE_MODE_EMBED_AS_BASISU: 2,
+  HANDLE_BINARY_IMAGE_MODE_EMBED_AS_UNCOMPRESSED: 3,
+} as const;
+export type GLTFStateHandleBinaryImageMode = (typeof GLTFStateHandleBinaryImageMode)[keyof typeof GLTFStateHandleBinaryImageMode];
+
+export const GLTFStateHandleBinaryDiscardTextures = 0 as const;
+export type GLTFStateHandleBinaryDiscardTextures = typeof GLTFStateHandleBinaryDiscardTextures;
+
+export const GLTFStateHandleBinaryExtractTextures = 1 as const;
+export type GLTFStateHandleBinaryExtractTextures = typeof GLTFStateHandleBinaryExtractTextures;
+
+export const GLTFStateHandleBinaryEmbedAsBasisu = 2 as const;
+export type GLTFStateHandleBinaryEmbedAsBasisu = typeof GLTFStateHandleBinaryEmbedAsBasisu;
+
+export const GLTFStateHandleBinaryEmbedAsUncompressed = 3 as const;
+export type GLTFStateHandleBinaryEmbedAsUncompressed = typeof GLTFStateHandleBinaryEmbedAsUncompressed;
+
+export const ENetPacketPeerPeerState = {
+  STATE_DISCONNECTED: 0,
+  STATE_CONNECTING: 1,
+  STATE_ACKNOWLEDGING_CONNECT: 2,
+  STATE_CONNECTION_PENDING: 3,
+  STATE_CONNECTION_SUCCEEDED: 4,
+  STATE_CONNECTED: 5,
+  STATE_DISCONNECT_LATER: 6,
+  STATE_DISCONNECTING: 7,
+  STATE_ACKNOWLEDGING_DISCONNECT: 8,
+  STATE_ZOMBIE: 9,
+} as const;
+export type ENetPacketPeerPeerState = (typeof ENetPacketPeerPeerState)[keyof typeof ENetPacketPeerPeerState];
+
+export const ENetPacketPeerPeerStatistic = {
+  PEER_PACKET_LOSS: 0,
+  PEER_PACKET_LOSS_VARIANCE: 1,
+  PEER_PACKET_LOSS_EPOCH: 2,
+  PEER_ROUND_TRIP_TIME: 3,
+  PEER_ROUND_TRIP_TIME_VARIANCE: 4,
+  PEER_LAST_ROUND_TRIP_TIME: 5,
+  PEER_LAST_ROUND_TRIP_TIME_VARIANCE: 6,
+  PEER_PACKET_THROTTLE: 7,
+  PEER_PACKET_THROTTLE_LIMIT: 8,
+  PEER_PACKET_THROTTLE_COUNTER: 9,
+  PEER_PACKET_THROTTLE_EPOCH: 10,
+  PEER_PACKET_THROTTLE_ACCELERATION: 11,
+  PEER_PACKET_THROTTLE_DECELERATION: 12,
+  PEER_PACKET_THROTTLE_INTERVAL: 13,
+} as const;
+export type ENetPacketPeerPeerStatistic = (typeof ENetPacketPeerPeerStatistic)[keyof typeof ENetPacketPeerPeerStatistic];
+
+export const ENetPacketPeerPacketLossScale = 65536 as const;
+export type ENetPacketPeerPacketLossScale = typeof ENetPacketPeerPacketLossScale;
+
+export const ENetPacketPeerPacketThrottleScale = 32 as const;
+export type ENetPacketPeerPacketThrottleScale = typeof ENetPacketPeerPacketThrottleScale;
+
+export const ENetPacketPeerFlagReliable = 1 as const;
+export type ENetPacketPeerFlagReliable = typeof ENetPacketPeerFlagReliable;
+
+export const ENetPacketPeerFlagUnsequenced = 2 as const;
+export type ENetPacketPeerFlagUnsequenced = typeof ENetPacketPeerFlagUnsequenced;
+
+export const ENetPacketPeerFlagUnreliableFragment = 8 as const;
+export type ENetPacketPeerFlagUnreliableFragment = typeof ENetPacketPeerFlagUnreliableFragment;
+
+export const CSGShape3DOperation = {
+  OPERATION_UNION: 0,
+  OPERATION_INTERSECTION: 1,
+  OPERATION_SUBTRACTION: 2,
+} as const;
+export type CSGShape3DOperation = (typeof CSGShape3DOperation)[keyof typeof CSGShape3DOperation];
+
+export const CSGPolygon3DMode = {
+  MODE_DEPTH: 0,
+  MODE_SPIN: 1,
+  MODE_PATH: 2,
+} as const;
+export type CSGPolygon3DMode = (typeof CSGPolygon3DMode)[keyof typeof CSGPolygon3DMode];
+
+export const CSGPolygon3DPathRotation = {
+  PATH_ROTATION_POLYGON: 0,
+  PATH_ROTATION_PATH: 1,
+  PATH_ROTATION_PATH_FOLLOW: 2,
+} as const;
+export type CSGPolygon3DPathRotation = (typeof CSGPolygon3DPathRotation)[keyof typeof CSGPolygon3DPathRotation];
+
+export const CSGPolygon3DPathIntervalType = {
+  PATH_INTERVAL_DISTANCE: 0,
+  PATH_INTERVAL_SUBDIVIDE: 1,
+} as const;
+export type CSGPolygon3DPathIntervalType = (typeof CSGPolygon3DPathIntervalType)[keyof typeof CSGPolygon3DPathIntervalType];
+
+export const FastNoiseLiteNoiseType = {
+  TYPE_VALUE: 5,
+  TYPE_VALUE_CUBIC: 4,
+  TYPE_PERLIN: 3,
+  TYPE_CELLULAR: 2,
+  TYPE_SIMPLEX: 0,
+  TYPE_SIMPLEX_SMOOTH: 1,
+} as const;
+export type FastNoiseLiteNoiseType = (typeof FastNoiseLiteNoiseType)[keyof typeof FastNoiseLiteNoiseType];
+
+export const FastNoiseLiteFractalType = {
+  FRACTAL_NONE: 0,
+  FRACTAL_FBM: 1,
+  FRACTAL_RIDGED: 2,
+  FRACTAL_PING_PONG: 3,
+} as const;
+export type FastNoiseLiteFractalType = (typeof FastNoiseLiteFractalType)[keyof typeof FastNoiseLiteFractalType];
+
+export const FastNoiseLiteCellularDistanceFunction = {
+  DISTANCE_EUCLIDEAN: 0,
+  DISTANCE_EUCLIDEAN_SQUARED: 1,
+  DISTANCE_MANHATTAN: 2,
+  DISTANCE_HYBRID: 3,
+} as const;
+export type FastNoiseLiteCellularDistanceFunction = (typeof FastNoiseLiteCellularDistanceFunction)[keyof typeof FastNoiseLiteCellularDistanceFunction];
+
+export const FastNoiseLiteCellularReturnType = {
+  RETURN_CELL_VALUE: 0,
+  RETURN_DISTANCE: 1,
+  RETURN_DISTANCE2: 2,
+  RETURN_DISTANCE2_ADD: 3,
+  RETURN_DISTANCE2_SUB: 4,
+  RETURN_DISTANCE2_MUL: 5,
+  RETURN_DISTANCE2_DIV: 6,
+} as const;
+export type FastNoiseLiteCellularReturnType = (typeof FastNoiseLiteCellularReturnType)[keyof typeof FastNoiseLiteCellularReturnType];
+
+export const FastNoiseLiteDomainWarpType = {
+  DOMAIN_WARP_SIMPLEX: 0,
+  DOMAIN_WARP_SIMPLEX_REDUCED: 1,
+  DOMAIN_WARP_BASIC_GRID: 2,
+} as const;
+export type FastNoiseLiteDomainWarpType = (typeof FastNoiseLiteDomainWarpType)[keyof typeof FastNoiseLiteDomainWarpType];
+
+export const FastNoiseLiteDomainWarpFractalType = {
+  DOMAIN_WARP_FRACTAL_NONE: 0,
+  DOMAIN_WARP_FRACTAL_PROGRESSIVE: 1,
+  DOMAIN_WARP_FRACTAL_INDEPENDENT: 2,
+} as const;
+export type FastNoiseLiteDomainWarpFractalType = (typeof FastNoiseLiteDomainWarpFractalType)[keyof typeof FastNoiseLiteDomainWarpFractalType];
+
+export const PackedSceneGenEditState = {
+  GEN_EDIT_STATE_DISABLED: 0,
+  GEN_EDIT_STATE_INSTANCE: 1,
+  GEN_EDIT_STATE_MAIN: 2,
+  GEN_EDIT_STATE_MAIN_INHERITED: 3,
+} as const;
+export type PackedSceneGenEditState = (typeof PackedSceneGenEditState)[keyof typeof PackedSceneGenEditState];
+
+export const SceneStateGenEditState = {
+  GEN_EDIT_STATE_DISABLED: 0,
+  GEN_EDIT_STATE_INSTANCE: 1,
+  GEN_EDIT_STATE_MAIN: 2,
+  GEN_EDIT_STATE_MAIN_INHERITED: 3,
+} as const;
+export type SceneStateGenEditState = (typeof SceneStateGenEditState)[keyof typeof SceneStateGenEditState];
+
+export const NavigationPolygonSamplePartitionType = {
+  SAMPLE_PARTITION_CONVEX_PARTITION: 0,
+  SAMPLE_PARTITION_TRIANGULATE: 1,
+  SAMPLE_PARTITION_MAX: 2,
+} as const;
+export type NavigationPolygonSamplePartitionType = (typeof NavigationPolygonSamplePartitionType)[keyof typeof NavigationPolygonSamplePartitionType];
+
+export const NavigationPolygonParsedGeometryType = {
+  PARSED_GEOMETRY_MESH_INSTANCES: 0,
+  PARSED_GEOMETRY_STATIC_COLLIDERS: 1,
+  PARSED_GEOMETRY_BOTH: 2,
+  PARSED_GEOMETRY_MAX: 3,
+} as const;
+export type NavigationPolygonParsedGeometryType = (typeof NavigationPolygonParsedGeometryType)[keyof typeof NavigationPolygonParsedGeometryType];
+
+export const NavigationPolygonSourceGeometryMode = {
+  SOURCE_GEOMETRY_ROOT_NODE_CHILDREN: 0,
+  SOURCE_GEOMETRY_GROUPS_WITH_CHILDREN: 1,
+  SOURCE_GEOMETRY_GROUPS_EXPLICIT: 2,
+  SOURCE_GEOMETRY_MAX: 3,
+} as const;
+export type NavigationPolygonSourceGeometryMode = (typeof NavigationPolygonSourceGeometryMode)[keyof typeof NavigationPolygonSourceGeometryMode];
+
+export const AudioStreamWAVFormat = {
+  FORMAT_8_BITS: 0,
+  FORMAT_16_BITS: 1,
+  FORMAT_IMA_ADPCM: 2,
+  FORMAT_QOA: 3,
+} as const;
+export type AudioStreamWAVFormat = (typeof AudioStreamWAVFormat)[keyof typeof AudioStreamWAVFormat];
+
+export const AudioStreamWAVLoopMode = {
+  LOOP_DISABLED: 0,
+  LOOP_FORWARD: 1,
+  LOOP_PINGPONG: 2,
+  LOOP_BACKWARD: 3,
+} as const;
+export type AudioStreamWAVLoopMode = (typeof AudioStreamWAVLoopMode)[keyof typeof AudioStreamWAVLoopMode];
+
+export const AudioStreamPlayerMixTarget = {
+  MIX_TARGET_STEREO: 0,
+  MIX_TARGET_SURROUND: 1,
+  MIX_TARGET_CENTER: 2,
+} as const;
+export type AudioStreamPlayerMixTarget = (typeof AudioStreamPlayerMixTarget)[keyof typeof AudioStreamPlayerMixTarget];
+
+export const StyleBoxTextureAxisStretchMode = {
+  AXIS_STRETCH_MODE_STRETCH: 0,
+  AXIS_STRETCH_MODE_TILE: 1,
+  AXIS_STRETCH_MODE_TILE_FIT: 2,
+} as const;
+export type StyleBoxTextureAxisStretchMode = (typeof StyleBoxTextureAxisStretchMode)[keyof typeof StyleBoxTextureAxisStretchMode];
+
+export const AnimatedTextureMaxFrames = 256 as const;
+export type AnimatedTextureMaxFrames = typeof AnimatedTextureMaxFrames;
+
+export const GradientTexture2DFill = {
+  FILL_LINEAR: 0,
+  FILL_RADIAL: 1,
+  FILL_SQUARE: 2,
+} as const;
+export type GradientTexture2DFill = (typeof GradientTexture2DFill)[keyof typeof GradientTexture2DFill];
+
+export const GradientTexture2DRepeat = {
+  REPEAT_NONE: 0,
+  REPEAT: 1,
+  REPEAT_MIRROR: 2,
+} as const;
+export type GradientTexture2DRepeat = (typeof GradientTexture2DRepeat)[keyof typeof GradientTexture2DRepeat];
+
+export const BaseMaterial3DTextureParam = {
+  TEXTURE_ALBEDO: 0,
+  TEXTURE_METALLIC: 1,
+  TEXTURE_ROUGHNESS: 2,
+  TEXTURE_EMISSION: 3,
+  TEXTURE_NORMAL: 4,
+  TEXTURE_BENT_NORMAL: 18,
+  TEXTURE_RIM: 5,
+  TEXTURE_CLEARCOAT: 6,
+  TEXTURE_FLOWMAP: 7,
+  TEXTURE_AMBIENT_OCCLUSION: 8,
+  TEXTURE_HEIGHTMAP: 9,
+  TEXTURE_SUBSURFACE_SCATTERING: 10,
+  TEXTURE_SUBSURFACE_TRANSMITTANCE: 11,
+  TEXTURE_BACKLIGHT: 12,
+  TEXTURE_REFRACTION: 13,
+  TEXTURE_DETAIL_MASK: 14,
+  TEXTURE_DETAIL_ALBEDO: 15,
+  TEXTURE_DETAIL_NORMAL: 16,
+  TEXTURE_ORM: 17,
+  TEXTURE_MAX: 19,
+} as const;
+export type BaseMaterial3DTextureParam = (typeof BaseMaterial3DTextureParam)[keyof typeof BaseMaterial3DTextureParam];
+
+export const BaseMaterial3DTextureFilter = {
+  TEXTURE_FILTER_NEAREST: 0,
+  TEXTURE_FILTER_LINEAR: 1,
+  TEXTURE_FILTER_NEAREST_WITH_MIPMAPS: 2,
+  TEXTURE_FILTER_LINEAR_WITH_MIPMAPS: 3,
+  TEXTURE_FILTER_NEAREST_WITH_MIPMAPS_ANISOTROPIC: 4,
+  TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC: 5,
+  TEXTURE_FILTER_MAX: 6,
+} as const;
+export type BaseMaterial3DTextureFilter = (typeof BaseMaterial3DTextureFilter)[keyof typeof BaseMaterial3DTextureFilter];
+
+export const BaseMaterial3DDetailUV = {
+  DETAIL_UV_1: 0,
+  DETAIL_UV_2: 1,
+} as const;
+export type BaseMaterial3DDetailUV = (typeof BaseMaterial3DDetailUV)[keyof typeof BaseMaterial3DDetailUV];
+
+export const BaseMaterial3DTransparency = {
+  TRANSPARENCY_DISABLED: 0,
+  TRANSPARENCY_ALPHA: 1,
+  TRANSPARENCY_ALPHA_SCISSOR: 2,
+  TRANSPARENCY_ALPHA_HASH: 3,
+  TRANSPARENCY_ALPHA_DEPTH_PRE_PASS: 4,
+  TRANSPARENCY_MAX: 5,
+} as const;
+export type BaseMaterial3DTransparency = (typeof BaseMaterial3DTransparency)[keyof typeof BaseMaterial3DTransparency];
+
+export const BaseMaterial3DShadingMode = {
+  SHADING_MODE_UNSHADED: 0,
+  SHADING_MODE_PER_PIXEL: 1,
+  SHADING_MODE_PER_VERTEX: 2,
+  SHADING_MODE_MAX: 3,
+} as const;
+export type BaseMaterial3DShadingMode = (typeof BaseMaterial3DShadingMode)[keyof typeof BaseMaterial3DShadingMode];
+
+export const BaseMaterial3DFeature = {
+  FEATURE_EMISSION: 0,
+  FEATURE_NORMAL_MAPPING: 1,
+  FEATURE_RIM: 2,
+  FEATURE_CLEARCOAT: 3,
+  FEATURE_ANISOTROPY: 4,
+  FEATURE_AMBIENT_OCCLUSION: 5,
+  FEATURE_HEIGHT_MAPPING: 6,
+  FEATURE_SUBSURFACE_SCATTERING: 7,
+  FEATURE_SUBSURFACE_TRANSMITTANCE: 8,
+  FEATURE_BACKLIGHT: 9,
+  FEATURE_REFRACTION: 10,
+  FEATURE_DETAIL: 11,
+  FEATURE_BENT_NORMAL_MAPPING: 12,
+  FEATURE_MAX: 13,
+} as const;
+export type BaseMaterial3DFeature = (typeof BaseMaterial3DFeature)[keyof typeof BaseMaterial3DFeature];
+
+export const BaseMaterial3DBlendMode = {
+  BLEND_MODE_MIX: 0,
+  BLEND_MODE_ADD: 1,
+  BLEND_MODE_SUB: 2,
+  BLEND_MODE_MUL: 3,
+  BLEND_MODE_PREMULT_ALPHA: 4,
+} as const;
+export type BaseMaterial3DBlendMode = (typeof BaseMaterial3DBlendMode)[keyof typeof BaseMaterial3DBlendMode];
+
+export const BaseMaterial3DAlphaAntiAliasing = {
+  ALPHA_ANTIALIASING_OFF: 0,
+  ALPHA_ANTIALIASING_ALPHA_TO_COVERAGE: 1,
+  ALPHA_ANTIALIASING_ALPHA_TO_COVERAGE_AND_TO_ONE: 2,
+} as const;
+export type BaseMaterial3DAlphaAntiAliasing = (typeof BaseMaterial3DAlphaAntiAliasing)[keyof typeof BaseMaterial3DAlphaAntiAliasing];
+
+export const BaseMaterial3DDepthDrawMode = {
+  DEPTH_DRAW_OPAQUE_ONLY: 0,
+  DEPTH_DRAW_ALWAYS: 1,
+  DEPTH_DRAW_DISABLED: 2,
+} as const;
+export type BaseMaterial3DDepthDrawMode = (typeof BaseMaterial3DDepthDrawMode)[keyof typeof BaseMaterial3DDepthDrawMode];
+
+export const BaseMaterial3DDepthTest = {
+  DEPTH_TEST_DEFAULT: 0,
+  DEPTH_TEST_INVERTED: 1,
+} as const;
+export type BaseMaterial3DDepthTest = (typeof BaseMaterial3DDepthTest)[keyof typeof BaseMaterial3DDepthTest];
+
+export const BaseMaterial3DCullMode = {
+  CULL_BACK: 0,
+  CULL_FRONT: 1,
+  CULL_DISABLED: 2,
+} as const;
+export type BaseMaterial3DCullMode = (typeof BaseMaterial3DCullMode)[keyof typeof BaseMaterial3DCullMode];
+
+export const BaseMaterial3DFlags = {
+  FLAG_DISABLE_DEPTH_TEST: 0,
+  FLAG_ALBEDO_FROM_VERTEX_COLOR: 1,
+  FLAG_SRGB_VERTEX_COLOR: 2,
+  FLAG_USE_POINT_SIZE: 3,
+  FLAG_FIXED_SIZE: 4,
+  FLAG_BILLBOARD_KEEP_SCALE: 5,
+  FLAG_UV1_USE_TRIPLANAR: 6,
+  FLAG_UV2_USE_TRIPLANAR: 7,
+  FLAG_UV1_USE_WORLD_TRIPLANAR: 8,
+  FLAG_UV2_USE_WORLD_TRIPLANAR: 9,
+  FLAG_AO_ON_UV2: 10,
+  FLAG_EMISSION_ON_UV2: 11,
+  FLAG_ALBEDO_TEXTURE_FORCE_SRGB: 12,
+  FLAG_DONT_RECEIVE_SHADOWS: 13,
+  FLAG_DISABLE_AMBIENT_LIGHT: 14,
+  FLAG_USE_SHADOW_TO_OPACITY: 15,
+  FLAG_USE_TEXTURE_REPEAT: 16,
+  FLAG_INVERT_HEIGHTMAP: 17,
+  FLAG_SUBSURFACE_MODE_SKIN: 18,
+  FLAG_PARTICLE_TRAILS_MODE: 19,
+  FLAG_ALBEDO_TEXTURE_MSDF: 20,
+  FLAG_DISABLE_FOG: 21,
+  FLAG_DISABLE_SPECULAR_OCCLUSION: 22,
+  FLAG_USE_Z_CLIP_SCALE: 23,
+  FLAG_USE_FOV_OVERRIDE: 24,
+  FLAG_MAX: 25,
+} as const;
+export type BaseMaterial3DFlags = (typeof BaseMaterial3DFlags)[keyof typeof BaseMaterial3DFlags];
+
+export const BaseMaterial3DDiffuseMode = {
+  DIFFUSE_BURLEY: 0,
+  DIFFUSE_LAMBERT: 1,
+  DIFFUSE_LAMBERT_WRAP: 2,
+  DIFFUSE_TOON: 3,
+} as const;
+export type BaseMaterial3DDiffuseMode = (typeof BaseMaterial3DDiffuseMode)[keyof typeof BaseMaterial3DDiffuseMode];
+
+export const BaseMaterial3DSpecularMode = {
+  SPECULAR_SCHLICK_GGX: 0,
+  SPECULAR_TOON: 1,
+  SPECULAR_DISABLED: 2,
+} as const;
+export type BaseMaterial3DSpecularMode = (typeof BaseMaterial3DSpecularMode)[keyof typeof BaseMaterial3DSpecularMode];
+
+export const BaseMaterial3DBillboardMode = {
+  BILLBOARD_DISABLED: 0,
+  BILLBOARD_ENABLED: 1,
+  BILLBOARD_FIXED_Y: 2,
+  BILLBOARD_PARTICLES: 3,
+} as const;
+export type BaseMaterial3DBillboardMode = (typeof BaseMaterial3DBillboardMode)[keyof typeof BaseMaterial3DBillboardMode];
+
+export const BaseMaterial3DTextureChannel = {
+  TEXTURE_CHANNEL_RED: 0,
+  TEXTURE_CHANNEL_GREEN: 1,
+  TEXTURE_CHANNEL_BLUE: 2,
+  TEXTURE_CHANNEL_ALPHA: 3,
+  TEXTURE_CHANNEL_GRAYSCALE: 4,
+} as const;
+export type BaseMaterial3DTextureChannel = (typeof BaseMaterial3DTextureChannel)[keyof typeof BaseMaterial3DTextureChannel];
+
+export const BaseMaterial3DEmissionOperator = {
+  EMISSION_OP_ADD: 0,
+  EMISSION_OP_MULTIPLY: 1,
+} as const;
+export type BaseMaterial3DEmissionOperator = (typeof BaseMaterial3DEmissionOperator)[keyof typeof BaseMaterial3DEmissionOperator];
+
+export const BaseMaterial3DDistanceFadeMode = {
+  DISTANCE_FADE_DISABLED: 0,
+  DISTANCE_FADE_PIXEL_ALPHA: 1,
+  DISTANCE_FADE_PIXEL_DITHER: 2,
+  DISTANCE_FADE_OBJECT_DITHER: 3,
+} as const;
+export type BaseMaterial3DDistanceFadeMode = (typeof BaseMaterial3DDistanceFadeMode)[keyof typeof BaseMaterial3DDistanceFadeMode];
+
+export const BaseMaterial3DStencilMode = {
+  STENCIL_MODE_DISABLED: 0,
+  STENCIL_MODE_OUTLINE: 1,
+  STENCIL_MODE_XRAY: 2,
+  STENCIL_MODE_CUSTOM: 3,
+} as const;
+export type BaseMaterial3DStencilMode = (typeof BaseMaterial3DStencilMode)[keyof typeof BaseMaterial3DStencilMode];
+
+export const BaseMaterial3DStencilFlags = {
+  STENCIL_FLAG_READ: 1,
+  STENCIL_FLAG_WRITE: 2,
+  STENCIL_FLAG_WRITE_DEPTH_FAIL: 4,
+} as const;
+export type BaseMaterial3DStencilFlags = (typeof BaseMaterial3DStencilFlags)[keyof typeof BaseMaterial3DStencilFlags];
+
+export const BaseMaterial3DStencilCompare = {
+  STENCIL_COMPARE_ALWAYS: 0,
+  STENCIL_COMPARE_LESS: 1,
+  STENCIL_COMPARE_EQUAL: 2,
+  STENCIL_COMPARE_LESS_OR_EQUAL: 3,
+  STENCIL_COMPARE_GREATER: 4,
+  STENCIL_COMPARE_NOT_EQUAL: 5,
+  STENCIL_COMPARE_GREATER_OR_EQUAL: 6,
+} as const;
+export type BaseMaterial3DStencilCompare = (typeof BaseMaterial3DStencilCompare)[keyof typeof BaseMaterial3DStencilCompare];
+
+export const RibbonTrailMeshShape = {
+  SHAPE_FLAT: 0,
+  SHAPE_CROSS: 1,
+} as const;
+export type RibbonTrailMeshShape = (typeof RibbonTrailMeshShape)[keyof typeof RibbonTrailMeshShape];
+
+export const PlaneMeshOrientation = {
+  FACE_X: 0,
+  FACE_Y: 1,
+  FACE_Z: 2,
+} as const;
+export type PlaneMeshOrientation = (typeof PlaneMeshOrientation)[keyof typeof PlaneMeshOrientation];
+
+export const AudioStreamPlayer3DAttenuationModel = {
+  ATTENUATION_INVERSE_DISTANCE: 0,
+  ATTENUATION_INVERSE_SQUARE_DISTANCE: 1,
+  ATTENUATION_LOGARITHMIC: 2,
+  ATTENUATION_DISABLED: 3,
+} as const;
+export type AudioStreamPlayer3DAttenuationModel = (typeof AudioStreamPlayer3DAttenuationModel)[keyof typeof AudioStreamPlayer3DAttenuationModel];
+
+export const AudioStreamPlayer3DDopplerTracking = {
+  DOPPLER_TRACKING_DISABLED: 0,
+  DOPPLER_TRACKING_IDLE_STEP: 1,
+  DOPPLER_TRACKING_PHYSICS_STEP: 2,
+} as const;
+export type AudioStreamPlayer3DDopplerTracking = (typeof AudioStreamPlayer3DDopplerTracking)[keyof typeof AudioStreamPlayer3DDopplerTracking];
+
+export const MeshConvexDecompositionSettingsMode = {
+  CONVEX_DECOMPOSITION_MODE_VOXEL: 0,
+  CONVEX_DECOMPOSITION_MODE_TETRAHEDRON: 1,
+} as const;
+export type MeshConvexDecompositionSettingsMode = (typeof MeshConvexDecompositionSettingsMode)[keyof typeof MeshConvexDecompositionSettingsMode];
+
+export const ParticleProcessMaterialParameter = {
+  PARAM_INITIAL_LINEAR_VELOCITY: 0,
+  PARAM_ANGULAR_VELOCITY: 1,
+  PARAM_ORBIT_VELOCITY: 2,
+  PARAM_LINEAR_ACCEL: 3,
+  PARAM_RADIAL_ACCEL: 4,
+  PARAM_TANGENTIAL_ACCEL: 5,
+  PARAM_DAMPING: 6,
+  PARAM_ANGLE: 7,
+  PARAM_SCALE: 8,
+  PARAM_HUE_VARIATION: 9,
+  PARAM_ANIM_SPEED: 10,
+  PARAM_ANIM_OFFSET: 11,
+  PARAM_RADIAL_VELOCITY: 15,
+  PARAM_DIRECTIONAL_VELOCITY: 16,
+  PARAM_SCALE_OVER_VELOCITY: 17,
+  PARAM_MAX: 18,
+  PARAM_TURB_VEL_INFLUENCE: 13,
+  PARAM_TURB_INIT_DISPLACEMENT: 14,
+  PARAM_TURB_INFLUENCE_OVER_LIFE: 12,
+} as const;
+export type ParticleProcessMaterialParameter = (typeof ParticleProcessMaterialParameter)[keyof typeof ParticleProcessMaterialParameter];
+
+export const ParticleProcessMaterialParticleFlags = {
+  PARTICLE_FLAG_ALIGN_Y_TO_VELOCITY: 0,
+  PARTICLE_FLAG_ROTATE_Y: 1,
+  PARTICLE_FLAG_DISABLE_Z: 2,
+  PARTICLE_FLAG_DAMPING_AS_FRICTION: 3,
+  PARTICLE_FLAG_MAX: 4,
+} as const;
+export type ParticleProcessMaterialParticleFlags = (typeof ParticleProcessMaterialParticleFlags)[keyof typeof ParticleProcessMaterialParticleFlags];
+
+export const ParticleProcessMaterialEmissionShape = {
+  EMISSION_SHAPE_POINT: 0,
+  EMISSION_SHAPE_SPHERE: 1,
+  EMISSION_SHAPE_SPHERE_SURFACE: 2,
+  EMISSION_SHAPE_BOX: 3,
+  EMISSION_SHAPE_POINTS: 4,
+  EMISSION_SHAPE_DIRECTED_POINTS: 5,
+  EMISSION_SHAPE_RING: 6,
+  EMISSION_SHAPE_MAX: 7,
+} as const;
+export type ParticleProcessMaterialEmissionShape = (typeof ParticleProcessMaterialEmissionShape)[keyof typeof ParticleProcessMaterialEmissionShape];
+
+export const ParticleProcessMaterialSubEmitterMode = {
+  SUB_EMITTER_DISABLED: 0,
+  SUB_EMITTER_CONSTANT: 1,
+  SUB_EMITTER_AT_END: 2,
+  SUB_EMITTER_AT_COLLISION: 3,
+  SUB_EMITTER_AT_START: 4,
+  SUB_EMITTER_MAX: 5,
+} as const;
+export type ParticleProcessMaterialSubEmitterMode = (typeof ParticleProcessMaterialSubEmitterMode)[keyof typeof ParticleProcessMaterialSubEmitterMode];
+
+export const ParticleProcessMaterialCollisionMode = {
+  COLLISION_DISABLED: 0,
+  COLLISION_RIGID: 1,
+  COLLISION_HIDE_ON_CONTACT: 2,
+  COLLISION_MAX: 3,
+} as const;
+export type ParticleProcessMaterialCollisionMode = (typeof ParticleProcessMaterialCollisionMode)[keyof typeof ParticleProcessMaterialCollisionMode];
+
+export const WebXRInterfaceTargetRayMode = {
+  TARGET_RAY_MODE_UNKNOWN: 0,
+  TARGET_RAY_MODE_GAZE: 1,
+  TARGET_RAY_MODE_TRACKED_POINTER: 2,
+  TARGET_RAY_MODE_SCREEN: 3,
+} as const;
+export type WebXRInterfaceTargetRayMode = (typeof WebXRInterfaceTargetRayMode)[keyof typeof WebXRInterfaceTargetRayMode];
+
+export const WebRTCDataChannelWriteMode = {
+  WRITE_MODE_TEXT: 0,
+  WRITE_MODE_BINARY: 1,
+} as const;
+export type WebRTCDataChannelWriteMode = (typeof WebRTCDataChannelWriteMode)[keyof typeof WebRTCDataChannelWriteMode];
+
+export const WebRTCDataChannelChannelState = {
+  STATE_CONNECTING: 0,
+  STATE_OPEN: 1,
+  STATE_CLOSING: 2,
+  STATE_CLOSED: 3,
+} as const;
+export type WebRTCDataChannelChannelState = (typeof WebRTCDataChannelChannelState)[keyof typeof WebRTCDataChannelChannelState];
+
+export const OpenXRSpatialAnchorCapabilityPersistenceScope = {
+  PERSISTENCE_SCOPE_SYSTEM_MANAGED: 1,
+  PERSISTENCE_SCOPE_LOCAL_ANCHORS: 1000781000,
+} as const;
+export type OpenXRSpatialAnchorCapabilityPersistenceScope = (typeof OpenXRSpatialAnchorCapabilityPersistenceScope)[keyof typeof OpenXRSpatialAnchorCapabilityPersistenceScope];
+
+export const OpenXRSpatialComponentMarkerListMarkerType = {
+  MARKER_TYPE_UNKNOWN: 0,
+  MARKER_TYPE_QRCODE: 1,
+  MARKER_TYPE_MICRO_QRCODE: 2,
+  MARKER_TYPE_ARUCO: 3,
+  MARKER_TYPE_APRIL_TAG: 4,
+  MARKER_TYPE_MAX: 5,
+} as const;
+export type OpenXRSpatialComponentMarkerListMarkerType = (typeof OpenXRSpatialComponentMarkerListMarkerType)[keyof typeof OpenXRSpatialComponentMarkerListMarkerType];
+
+export const OpenXRSpatialComponentPlaneSemanticLabelListPlaneSemanticLabel = {
+  PLANE_SEMANTIC_LABEL_UNCATEGORIZED: 1,
+  PLANE_SEMANTIC_LABEL_FLOOR: 2,
+  PLANE_SEMANTIC_LABEL_WALL: 3,
+  PLANE_SEMANTIC_LABEL_CEILING: 4,
+  PLANE_SEMANTIC_LABEL_TABLE: 5,
+} as const;
+export type OpenXRSpatialComponentPlaneSemanticLabelListPlaneSemanticLabel = (typeof OpenXRSpatialComponentPlaneSemanticLabelListPlaneSemanticLabel)[keyof typeof OpenXRSpatialComponentPlaneSemanticLabelListPlaneSemanticLabel];
+
+export const OpenXRSpatialComponentPlaneAlignmentListPlaneAlignment = {
+  PLANE_ALIGNMENT_HORIZONTAL_UPWARD: 0,
+  PLANE_ALIGNMENT_HORIZONTAL_DOWNWARD: 1,
+  PLANE_ALIGNMENT_VERTICAL: 2,
+  PLANE_ALIGNMENT_ARBITRARY: 3,
+} as const;
+export type OpenXRSpatialComponentPlaneAlignmentListPlaneAlignment = (typeof OpenXRSpatialComponentPlaneAlignmentListPlaneAlignment)[keyof typeof OpenXRSpatialComponentPlaneAlignmentListPlaneAlignment];
+
+export const OpenXRSpatialCapabilityConfigurationAprilTagAprilTagDict = {
+  APRIL_TAG_DICT_16H5: 1,
+  APRIL_TAG_DICT_25H9: 2,
+  APRIL_TAG_DICT_36H10: 3,
+  APRIL_TAG_DICT_36H11: 4,
+} as const;
+export type OpenXRSpatialCapabilityConfigurationAprilTagAprilTagDict = (typeof OpenXRSpatialCapabilityConfigurationAprilTagAprilTagDict)[keyof typeof OpenXRSpatialCapabilityConfigurationAprilTagAprilTagDict];
+
+export const OpenXRSpatialCapabilityConfigurationArucoArucoDict = {
+  ARUCO_DICT_4X4_50: 1,
+  ARUCO_DICT_4X4_100: 2,
+  ARUCO_DICT_4X4_250: 3,
+  ARUCO_DICT_4X4_1000: 4,
+  ARUCO_DICT_5X5_50: 5,
+  ARUCO_DICT_5X5_100: 6,
+  ARUCO_DICT_5X5_250: 7,
+  ARUCO_DICT_5X5_1000: 8,
+  ARUCO_DICT_6X6_50: 9,
+  ARUCO_DICT_6X6_100: 10,
+  ARUCO_DICT_6X6_250: 11,
+  ARUCO_DICT_6X6_1000: 12,
+  ARUCO_DICT_7X7_50: 13,
+  ARUCO_DICT_7X7_100: 14,
+  ARUCO_DICT_7X7_250: 15,
+  ARUCO_DICT_7X7_1000: 16,
+} as const;
+export type OpenXRSpatialCapabilityConfigurationArucoArucoDict = (typeof OpenXRSpatialCapabilityConfigurationArucoArucoDict)[keyof typeof OpenXRSpatialCapabilityConfigurationArucoArucoDict];
+
+export const OpenXRSpatialEntityTrackerEntityTrackingState = {
+  ENTITY_TRACKING_STATE_STOPPED: 1,
+  ENTITY_TRACKING_STATE_PAUSED: 2,
+  ENTITY_TRACKING_STATE_TRACKING: 3,
+} as const;
+export type OpenXRSpatialEntityTrackerEntityTrackingState = (typeof OpenXRSpatialEntityTrackerEntityTrackingState)[keyof typeof OpenXRSpatialEntityTrackerEntityTrackingState];
+
+export const OpenXRSpatialEntityExtensionCapability = {
+  CAPABILITY_PLANE_TRACKING: 1000741000,
+  CAPABILITY_MARKER_TRACKING_QR_CODE: 1000743000,
+  CAPABILITY_MARKER_TRACKING_MICRO_QR_CODE: 1000743001,
+  CAPABILITY_MARKER_TRACKING_ARUCO_MARKER: 1000743002,
+  CAPABILITY_MARKER_TRACKING_APRIL_TAG: 1000743003,
+  CAPABILITY_ANCHOR: 1000762000,
+} as const;
+export type OpenXRSpatialEntityExtensionCapability = (typeof OpenXRSpatialEntityExtensionCapability)[keyof typeof OpenXRSpatialEntityExtensionCapability];
+
+export const OpenXRSpatialEntityExtensionComponentType = {
+  COMPONENT_TYPE_BOUNDED_2D: 1,
+  COMPONENT_TYPE_BOUNDED_3D: 2,
+  COMPONENT_TYPE_PARENT: 3,
+  COMPONENT_TYPE_MESH_3D: 4,
+  COMPONENT_TYPE_PLANE_ALIGNMENT: 1000741000,
+  COMPONENT_TYPE_MESH_2D: 1000741001,
+  COMPONENT_TYPE_POLYGON_2D: 1000741002,
+  COMPONENT_TYPE_PLANE_SEMANTIC_LABEL: 1000741003,
+  COMPONENT_TYPE_MARKER: 1000743000,
+  COMPONENT_TYPE_ANCHOR: 1000762000,
+  COMPONENT_TYPE_PERSISTENCE: 1000763000,
+} as const;
+export type OpenXRSpatialEntityExtensionComponentType = (typeof OpenXRSpatialEntityExtensionComponentType)[keyof typeof OpenXRSpatialEntityExtensionComponentType];
+
+export const OpenXRRenderModelManagerRenderModelTracker = {
+  RENDER_MODEL_TRACKER_ANY: 0,
+  RENDER_MODEL_TRACKER_NONE_SET: 1,
+  RENDER_MODEL_TRACKER_LEFT_HAND: 2,
+  RENDER_MODEL_TRACKER_RIGHT_HAND: 3,
+} as const;
+export type OpenXRRenderModelManagerRenderModelTracker = (typeof OpenXRRenderModelManagerRenderModelTracker)[keyof typeof OpenXRRenderModelManagerRenderModelTracker];
+
+export const OpenXRHandHands = {
+  HAND_LEFT: 0,
+  HAND_RIGHT: 1,
+  HAND_MAX: 2,
+} as const;
+export type OpenXRHandHands = (typeof OpenXRHandHands)[keyof typeof OpenXRHandHands];
+
+export const OpenXRHandMotionRange = {
+  MOTION_RANGE_UNOBSTRUCTED: 0,
+  MOTION_RANGE_CONFORM_TO_CONTROLLER: 1,
+  MOTION_RANGE_MAX: 2,
+} as const;
+export type OpenXRHandMotionRange = (typeof OpenXRHandMotionRange)[keyof typeof OpenXRHandMotionRange];
+
+export const OpenXRHandSkeletonRig = {
+  SKELETON_RIG_OPENXR: 0,
+  SKELETON_RIG_HUMANOID: 1,
+  SKELETON_RIG_MAX: 2,
+} as const;
+export type OpenXRHandSkeletonRig = (typeof OpenXRHandSkeletonRig)[keyof typeof OpenXRHandSkeletonRig];
+
+export const OpenXRHandBoneUpdate = {
+  BONE_UPDATE_FULL: 0,
+  BONE_UPDATE_ROTATION_ONLY: 1,
+  BONE_UPDATE_MAX: 2,
+} as const;
+export type OpenXRHandBoneUpdate = (typeof OpenXRHandBoneUpdate)[keyof typeof OpenXRHandBoneUpdate];
+
+export const OpenXRCompositionLayerFilter = {
+  FILTER_NEAREST: 0,
+  FILTER_LINEAR: 1,
+  FILTER_CUBIC: 2,
+} as const;
+export type OpenXRCompositionLayerFilter = (typeof OpenXRCompositionLayerFilter)[keyof typeof OpenXRCompositionLayerFilter];
+
+export const OpenXRCompositionLayerMipmapMode = {
+  MIPMAP_MODE_DISABLED: 0,
+  MIPMAP_MODE_NEAREST: 1,
+  MIPMAP_MODE_LINEAR: 2,
+} as const;
+export type OpenXRCompositionLayerMipmapMode = (typeof OpenXRCompositionLayerMipmapMode)[keyof typeof OpenXRCompositionLayerMipmapMode];
+
+export const OpenXRCompositionLayerWrap = {
+  WRAP_CLAMP_TO_BORDER: 0,
+  WRAP_CLAMP_TO_EDGE: 1,
+  WRAP_REPEAT: 2,
+  WRAP_MIRRORED_REPEAT: 3,
+  WRAP_MIRROR_CLAMP_TO_EDGE: 4,
+} as const;
+export type OpenXRCompositionLayerWrap = (typeof OpenXRCompositionLayerWrap)[keyof typeof OpenXRCompositionLayerWrap];
+
+export const OpenXRCompositionLayerSwizzle = {
+  SWIZZLE_RED: 0,
+  SWIZZLE_GREEN: 1,
+  SWIZZLE_BLUE: 2,
+  SWIZZLE_ALPHA: 3,
+  SWIZZLE_ZERO: 4,
+  SWIZZLE_ONE: 5,
+} as const;
+export type OpenXRCompositionLayerSwizzle = (typeof OpenXRCompositionLayerSwizzle)[keyof typeof OpenXRCompositionLayerSwizzle];
+
+export const OpenXRActionActionType = {
+  OPENXR_ACTION_BOOL: 0,
+  OPENXR_ACTION_FLOAT: 1,
+  OPENXR_ACTION_VECTOR2: 2,
+  OPENXR_ACTION_POSE: 3,
+} as const;
+export type OpenXRActionActionType = (typeof OpenXRActionActionType)[keyof typeof OpenXRActionActionType];
+
+export const OpenXRInterfaceSessionState = {
+  SESSION_STATE_UNKNOWN: 0,
+  SESSION_STATE_IDLE: 1,
+  SESSION_STATE_READY: 2,
+  SESSION_STATE_SYNCHRONIZED: 3,
+  SESSION_STATE_VISIBLE: 4,
+  SESSION_STATE_FOCUSED: 5,
+  SESSION_STATE_STOPPING: 6,
+  SESSION_STATE_LOSS_PENDING: 7,
+  SESSION_STATE_EXITING: 8,
+} as const;
+export type OpenXRInterfaceSessionState = (typeof OpenXRInterfaceSessionState)[keyof typeof OpenXRInterfaceSessionState];
+
+export const OpenXRInterfaceHand = {
+  HAND_LEFT: 0,
+  HAND_RIGHT: 1,
+  HAND_MAX: 2,
+} as const;
+export type OpenXRInterfaceHand = (typeof OpenXRInterfaceHand)[keyof typeof OpenXRInterfaceHand];
+
+export const OpenXRInterfaceHandMotionRange = {
+  HAND_MOTION_RANGE_UNOBSTRUCTED: 0,
+  HAND_MOTION_RANGE_CONFORM_TO_CONTROLLER: 1,
+  HAND_MOTION_RANGE_MAX: 2,
+} as const;
+export type OpenXRInterfaceHandMotionRange = (typeof OpenXRInterfaceHandMotionRange)[keyof typeof OpenXRInterfaceHandMotionRange];
+
+export const OpenXRInterfaceHandTrackedSource = {
+  HAND_TRACKED_SOURCE_UNKNOWN: 0,
+  HAND_TRACKED_SOURCE_UNOBSTRUCTED: 1,
+  HAND_TRACKED_SOURCE_CONTROLLER: 2,
+  HAND_TRACKED_SOURCE_MAX: 3,
+} as const;
+export type OpenXRInterfaceHandTrackedSource = (typeof OpenXRInterfaceHandTrackedSource)[keyof typeof OpenXRInterfaceHandTrackedSource];
+
+export const OpenXRInterfaceHandJoints = {
+  HAND_JOINT_PALM: 0,
+  HAND_JOINT_WRIST: 1,
+  HAND_JOINT_THUMB_METACARPAL: 2,
+  HAND_JOINT_THUMB_PROXIMAL: 3,
+  HAND_JOINT_THUMB_DISTAL: 4,
+  HAND_JOINT_THUMB_TIP: 5,
+  HAND_JOINT_INDEX_METACARPAL: 6,
+  HAND_JOINT_INDEX_PROXIMAL: 7,
+  HAND_JOINT_INDEX_INTERMEDIATE: 8,
+  HAND_JOINT_INDEX_DISTAL: 9,
+  HAND_JOINT_INDEX_TIP: 10,
+  HAND_JOINT_MIDDLE_METACARPAL: 11,
+  HAND_JOINT_MIDDLE_PROXIMAL: 12,
+  HAND_JOINT_MIDDLE_INTERMEDIATE: 13,
+  HAND_JOINT_MIDDLE_DISTAL: 14,
+  HAND_JOINT_MIDDLE_TIP: 15,
+  HAND_JOINT_RING_METACARPAL: 16,
+  HAND_JOINT_RING_PROXIMAL: 17,
+  HAND_JOINT_RING_INTERMEDIATE: 18,
+  HAND_JOINT_RING_DISTAL: 19,
+  HAND_JOINT_RING_TIP: 20,
+  HAND_JOINT_LITTLE_METACARPAL: 21,
+  HAND_JOINT_LITTLE_PROXIMAL: 22,
+  HAND_JOINT_LITTLE_INTERMEDIATE: 23,
+  HAND_JOINT_LITTLE_DISTAL: 24,
+  HAND_JOINT_LITTLE_TIP: 25,
+  HAND_JOINT_MAX: 26,
+} as const;
+export type OpenXRInterfaceHandJoints = (typeof OpenXRInterfaceHandJoints)[keyof typeof OpenXRInterfaceHandJoints];
+
+export const OpenXRInterfacePerfSettingsLevel = {
+  PERF_SETTINGS_LEVEL_POWER_SAVINGS: 0,
+  PERF_SETTINGS_LEVEL_SUSTAINED_LOW: 1,
+  PERF_SETTINGS_LEVEL_SUSTAINED_HIGH: 2,
+  PERF_SETTINGS_LEVEL_BOOST: 3,
+} as const;
+export type OpenXRInterfacePerfSettingsLevel = (typeof OpenXRInterfacePerfSettingsLevel)[keyof typeof OpenXRInterfacePerfSettingsLevel];
+
+export const OpenXRInterfacePerfSettingsSubDomain = {
+  PERF_SETTINGS_SUB_DOMAIN_COMPOSITING: 0,
+  PERF_SETTINGS_SUB_DOMAIN_RENDERING: 1,
+  PERF_SETTINGS_SUB_DOMAIN_THERMAL: 2,
+} as const;
+export type OpenXRInterfacePerfSettingsSubDomain = (typeof OpenXRInterfacePerfSettingsSubDomain)[keyof typeof OpenXRInterfacePerfSettingsSubDomain];
+
+export const OpenXRInterfacePerfSettingsNotificationLevel = {
+  PERF_SETTINGS_NOTIF_LEVEL_NORMAL: 0,
+  PERF_SETTINGS_NOTIF_LEVEL_WARNING: 1,
+  PERF_SETTINGS_NOTIF_LEVEL_IMPAIRED: 2,
+} as const;
+export type OpenXRInterfacePerfSettingsNotificationLevel = (typeof OpenXRInterfacePerfSettingsNotificationLevel)[keyof typeof OpenXRInterfacePerfSettingsNotificationLevel];
+
+export const OpenXRInterfaceHandJointFlags = {
+  HAND_JOINT_NONE: 0,
+  HAND_JOINT_ORIENTATION_VALID: 1,
+  HAND_JOINT_ORIENTATION_TRACKED: 2,
+  HAND_JOINT_POSITION_VALID: 4,
+  HAND_JOINT_POSITION_TRACKED: 8,
+  HAND_JOINT_LINEAR_VELOCITY_VALID: 16,
+  HAND_JOINT_ANGULAR_VELOCITY_VALID: 32,
+} as const;
+export type OpenXRInterfaceHandJointFlags = (typeof OpenXRInterfaceHandJointFlags)[keyof typeof OpenXRInterfaceHandJointFlags];
+
+export const MultiplayerSynchronizerVisibilityUpdateMode = {
+  VISIBILITY_PROCESS_IDLE: 0,
+  VISIBILITY_PROCESS_PHYSICS: 1,
+  VISIBILITY_PROCESS_NONE: 2,
+} as const;
+export type MultiplayerSynchronizerVisibilityUpdateMode = (typeof MultiplayerSynchronizerVisibilityUpdateMode)[keyof typeof MultiplayerSynchronizerVisibilityUpdateMode];
+
+export const JSONRPCErrorCode = {
+  PARSE_ERROR: -32700,
+  INVALID_REQUEST: -32600,
+  METHOD_NOT_FOUND: -32601,
+  INVALID_PARAMS: -32602,
+  INTERNAL_ERROR: -32603,
+} as const;
+export type JSONRPCErrorCode = (typeof JSONRPCErrorCode)[keyof typeof JSONRPCErrorCode];
+
+export const AudioStreamSynchronizedMaxStreams = 32 as const;
+export type AudioStreamSynchronizedMaxStreams = typeof AudioStreamSynchronizedMaxStreams;
+
+export const AudioStreamInteractiveTransitionFromTime = {
+  TRANSITION_FROM_TIME_IMMEDIATE: 0,
+  TRANSITION_FROM_TIME_NEXT_BEAT: 1,
+  TRANSITION_FROM_TIME_NEXT_BAR: 2,
+  TRANSITION_FROM_TIME_END: 3,
+} as const;
+export type AudioStreamInteractiveTransitionFromTime = (typeof AudioStreamInteractiveTransitionFromTime)[keyof typeof AudioStreamInteractiveTransitionFromTime];
+
+export const AudioStreamInteractiveTransitionToTime = {
+  TRANSITION_TO_TIME_SAME_POSITION: 0,
+  TRANSITION_TO_TIME_START: 1,
+} as const;
+export type AudioStreamInteractiveTransitionToTime = (typeof AudioStreamInteractiveTransitionToTime)[keyof typeof AudioStreamInteractiveTransitionToTime];
+
+export const AudioStreamInteractiveFadeMode = {
+  FADE_DISABLED: 0,
+  FADE_IN: 1,
+  FADE_OUT: 2,
+  FADE_CROSS: 3,
+  FADE_AUTOMATIC: 4,
+} as const;
+export type AudioStreamInteractiveFadeMode = (typeof AudioStreamInteractiveFadeMode)[keyof typeof AudioStreamInteractiveFadeMode];
+
+export const AudioStreamInteractiveAutoAdvanceMode = {
+  AUTO_ADVANCE_DISABLED: 0,
+  AUTO_ADVANCE_ENABLED: 1,
+  AUTO_ADVANCE_RETURN_TO_HOLD: 2,
+} as const;
+export type AudioStreamInteractiveAutoAdvanceMode = (typeof AudioStreamInteractiveAutoAdvanceMode)[keyof typeof AudioStreamInteractiveAutoAdvanceMode];
+
+export const AudioStreamInteractiveClipAny = -1 as const;
+export type AudioStreamInteractiveClipAny = typeof AudioStreamInteractiveClipAny;
+
+export const AudioStreamPlaylistMaxStreams = 64 as const;
+export type AudioStreamPlaylistMaxStreams = typeof AudioStreamPlaylistMaxStreams;
+
+export const ViewportPositionalShadowAtlasQuadrantSubdiv = {
+  SHADOW_ATLAS_QUADRANT_SUBDIV_DISABLED: 0,
+  SHADOW_ATLAS_QUADRANT_SUBDIV_1: 1,
+  SHADOW_ATLAS_QUADRANT_SUBDIV_4: 2,
+  SHADOW_ATLAS_QUADRANT_SUBDIV_16: 3,
+  SHADOW_ATLAS_QUADRANT_SUBDIV_64: 4,
+  SHADOW_ATLAS_QUADRANT_SUBDIV_256: 5,
+  SHADOW_ATLAS_QUADRANT_SUBDIV_1024: 6,
+  SHADOW_ATLAS_QUADRANT_SUBDIV_MAX: 7,
+} as const;
+export type ViewportPositionalShadowAtlasQuadrantSubdiv = (typeof ViewportPositionalShadowAtlasQuadrantSubdiv)[keyof typeof ViewportPositionalShadowAtlasQuadrantSubdiv];
+
+export const ViewportScaling3DMode = {
+  SCALING_3D_MODE_BILINEAR: 0,
+  SCALING_3D_MODE_FSR: 1,
+  SCALING_3D_MODE_FSR2: 2,
+  SCALING_3D_MODE_METALFX_SPATIAL: 3,
+  SCALING_3D_MODE_METALFX_TEMPORAL: 4,
+  SCALING_3D_MODE_MAX: 5,
+} as const;
+export type ViewportScaling3DMode = (typeof ViewportScaling3DMode)[keyof typeof ViewportScaling3DMode];
+
+export const ViewportMsaa = {
+  MSAA_DISABLED: 0,
+  MSAA_2X: 1,
+  MSAA_4X: 2,
+  MSAA_8X: 3,
+  MSAA_MAX: 4,
+} as const;
+export type ViewportMsaa = (typeof ViewportMsaa)[keyof typeof ViewportMsaa];
+
+export const ViewportAnisotropicFiltering = {
+  ANISOTROPY_DISABLED: 0,
+  ANISOTROPY_2X: 1,
+  ANISOTROPY_4X: 2,
+  ANISOTROPY_8X: 3,
+  ANISOTROPY_16X: 4,
+  ANISOTROPY_MAX: 5,
+} as const;
+export type ViewportAnisotropicFiltering = (typeof ViewportAnisotropicFiltering)[keyof typeof ViewportAnisotropicFiltering];
+
+export const ViewportScreenSpaceAA = {
+  SCREEN_SPACE_AA_DISABLED: 0,
+  SCREEN_SPACE_AA_FXAA: 1,
+  SCREEN_SPACE_AA_SMAA: 2,
+  SCREEN_SPACE_AA_MAX: 3,
+} as const;
+export type ViewportScreenSpaceAA = (typeof ViewportScreenSpaceAA)[keyof typeof ViewportScreenSpaceAA];
+
+export const ViewportRenderInfo = {
+  RENDER_INFO_OBJECTS_IN_FRAME: 0,
+  RENDER_INFO_PRIMITIVES_IN_FRAME: 1,
+  RENDER_INFO_DRAW_CALLS_IN_FRAME: 2,
+  RENDER_INFO_MAX: 3,
+} as const;
+export type ViewportRenderInfo = (typeof ViewportRenderInfo)[keyof typeof ViewportRenderInfo];
+
+export const ViewportRenderInfoType = {
+  RENDER_INFO_TYPE_VISIBLE: 0,
+  RENDER_INFO_TYPE_SHADOW: 1,
+  RENDER_INFO_TYPE_CANVAS: 2,
+  RENDER_INFO_TYPE_MAX: 3,
+} as const;
+export type ViewportRenderInfoType = (typeof ViewportRenderInfoType)[keyof typeof ViewportRenderInfoType];
+
+export const ViewportDebugDraw = {
+  DEBUG_DRAW_DISABLED: 0,
+  DEBUG_DRAW_UNSHADED: 1,
+  DEBUG_DRAW_LIGHTING: 2,
+  DEBUG_DRAW_OVERDRAW: 3,
+  DEBUG_DRAW_WIREFRAME: 4,
+  DEBUG_DRAW_NORMAL_BUFFER: 5,
+  DEBUG_DRAW_VOXEL_GI_ALBEDO: 6,
+  DEBUG_DRAW_VOXEL_GI_LIGHTING: 7,
+  DEBUG_DRAW_VOXEL_GI_EMISSION: 8,
+  DEBUG_DRAW_SHADOW_ATLAS: 9,
+  DEBUG_DRAW_DIRECTIONAL_SHADOW_ATLAS: 10,
+  DEBUG_DRAW_SCENE_LUMINANCE: 11,
+  DEBUG_DRAW_SSAO: 12,
+  DEBUG_DRAW_SSIL: 13,
+  DEBUG_DRAW_PSSM_SPLITS: 14,
+  DEBUG_DRAW_DECAL_ATLAS: 15,
+  DEBUG_DRAW_SDFGI: 16,
+  DEBUG_DRAW_SDFGI_PROBES: 17,
+  DEBUG_DRAW_GI_BUFFER: 18,
+  DEBUG_DRAW_DISABLE_LOD: 19,
+  DEBUG_DRAW_CLUSTER_OMNI_LIGHTS: 20,
+  DEBUG_DRAW_CLUSTER_SPOT_LIGHTS: 21,
+  DEBUG_DRAW_CLUSTER_DECALS: 22,
+  DEBUG_DRAW_CLUSTER_REFLECTION_PROBES: 23,
+  DEBUG_DRAW_OCCLUDERS: 24,
+  DEBUG_DRAW_MOTION_VECTORS: 25,
+  DEBUG_DRAW_INTERNAL_BUFFER: 26,
+} as const;
+export type ViewportDebugDraw = (typeof ViewportDebugDraw)[keyof typeof ViewportDebugDraw];
+
+export const ViewportDefaultCanvasItemTextureFilter = {
+  DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST: 0,
+  DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_LINEAR: 1,
+  DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_LINEAR_WITH_MIPMAPS: 2,
+  DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST_WITH_MIPMAPS: 3,
+  DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_MAX: 4,
+} as const;
+export type ViewportDefaultCanvasItemTextureFilter = (typeof ViewportDefaultCanvasItemTextureFilter)[keyof typeof ViewportDefaultCanvasItemTextureFilter];
+
+export const ViewportDefaultCanvasItemTextureRepeat = {
+  DEFAULT_CANVAS_ITEM_TEXTURE_REPEAT_DISABLED: 0,
+  DEFAULT_CANVAS_ITEM_TEXTURE_REPEAT_ENABLED: 1,
+  DEFAULT_CANVAS_ITEM_TEXTURE_REPEAT_MIRROR: 2,
+  DEFAULT_CANVAS_ITEM_TEXTURE_REPEAT_MAX: 3,
+} as const;
+export type ViewportDefaultCanvasItemTextureRepeat = (typeof ViewportDefaultCanvasItemTextureRepeat)[keyof typeof ViewportDefaultCanvasItemTextureRepeat];
+
+export const ViewportSDFOversize = {
+  SDF_OVERSIZE_100_PERCENT: 0,
+  SDF_OVERSIZE_120_PERCENT: 1,
+  SDF_OVERSIZE_150_PERCENT: 2,
+  SDF_OVERSIZE_200_PERCENT: 3,
+  SDF_OVERSIZE_MAX: 4,
+} as const;
+export type ViewportSDFOversize = (typeof ViewportSDFOversize)[keyof typeof ViewportSDFOversize];
+
+export const ViewportSDFScale = {
+  SDF_SCALE_100_PERCENT: 0,
+  SDF_SCALE_50_PERCENT: 1,
+  SDF_SCALE_25_PERCENT: 2,
+  SDF_SCALE_MAX: 3,
+} as const;
+export type ViewportSDFScale = (typeof ViewportSDFScale)[keyof typeof ViewportSDFScale];
+
+export const ViewportVRSMode = {
+  VRS_DISABLED: 0,
+  VRS_TEXTURE: 1,
+  VRS_XR: 2,
+  VRS_MAX: 3,
+} as const;
+export type ViewportVRSMode = (typeof ViewportVRSMode)[keyof typeof ViewportVRSMode];
+
+export const ViewportVRSUpdateMode = {
+  VRS_UPDATE_DISABLED: 0,
+  VRS_UPDATE_ONCE: 1,
+  VRS_UPDATE_ALWAYS: 2,
+  VRS_UPDATE_MAX: 3,
+} as const;
+export type ViewportVRSUpdateMode = (typeof ViewportVRSUpdateMode)[keyof typeof ViewportVRSUpdateMode];
+
+export const MaterialRenderPriorityMax = 127 as const;
+export type MaterialRenderPriorityMax = typeof MaterialRenderPriorityMax;
+
+export const MaterialRenderPriorityMin = -128 as const;
+export type MaterialRenderPriorityMin = typeof MaterialRenderPriorityMin;
+
+export const XRServerTrackerType = {
+  TRACKER_HEAD: 1,
+  TRACKER_CONTROLLER: 2,
+  TRACKER_BASESTATION: 4,
+  TRACKER_ANCHOR: 8,
+  TRACKER_HAND: 16,
+  TRACKER_BODY: 32,
+  TRACKER_FACE: 64,
+  TRACKER_ANY_KNOWN: 127,
+  TRACKER_UNKNOWN: 128,
+  TRACKER_ANY: 255,
+} as const;
+export type XRServerTrackerType = (typeof XRServerTrackerType)[keyof typeof XRServerTrackerType];
+
+export const XRServerRotationMode = {
+  RESET_FULL_ROTATION: 0,
+  RESET_BUT_KEEP_TILT: 1,
+  DONT_RESET_ROTATION: 2,
+} as const;
+export type XRServerRotationMode = (typeof XRServerRotationMode)[keyof typeof XRServerRotationMode];
+
+export const XRHandTrackerHandTrackingSource = {
+  HAND_TRACKING_SOURCE_UNKNOWN: 0,
+  HAND_TRACKING_SOURCE_UNOBSTRUCTED: 1,
+  HAND_TRACKING_SOURCE_CONTROLLER: 2,
+  HAND_TRACKING_SOURCE_NOT_TRACKED: 3,
+  HAND_TRACKING_SOURCE_MAX: 4,
+} as const;
+export type XRHandTrackerHandTrackingSource = (typeof XRHandTrackerHandTrackingSource)[keyof typeof XRHandTrackerHandTrackingSource];
+
+export const XRHandTrackerHandJoint = {
+  HAND_JOINT_PALM: 0,
+  HAND_JOINT_WRIST: 1,
+  HAND_JOINT_THUMB_METACARPAL: 2,
+  HAND_JOINT_THUMB_PHALANX_PROXIMAL: 3,
+  HAND_JOINT_THUMB_PHALANX_DISTAL: 4,
+  HAND_JOINT_THUMB_TIP: 5,
+  HAND_JOINT_INDEX_FINGER_METACARPAL: 6,
+  HAND_JOINT_INDEX_FINGER_PHALANX_PROXIMAL: 7,
+  HAND_JOINT_INDEX_FINGER_PHALANX_INTERMEDIATE: 8,
+  HAND_JOINT_INDEX_FINGER_PHALANX_DISTAL: 9,
+  HAND_JOINT_INDEX_FINGER_TIP: 10,
+  HAND_JOINT_MIDDLE_FINGER_METACARPAL: 11,
+  HAND_JOINT_MIDDLE_FINGER_PHALANX_PROXIMAL: 12,
+  HAND_JOINT_MIDDLE_FINGER_PHALANX_INTERMEDIATE: 13,
+  HAND_JOINT_MIDDLE_FINGER_PHALANX_DISTAL: 14,
+  HAND_JOINT_MIDDLE_FINGER_TIP: 15,
+  HAND_JOINT_RING_FINGER_METACARPAL: 16,
+  HAND_JOINT_RING_FINGER_PHALANX_PROXIMAL: 17,
+  HAND_JOINT_RING_FINGER_PHALANX_INTERMEDIATE: 18,
+  HAND_JOINT_RING_FINGER_PHALANX_DISTAL: 19,
+  HAND_JOINT_RING_FINGER_TIP: 20,
+  HAND_JOINT_PINKY_FINGER_METACARPAL: 21,
+  HAND_JOINT_PINKY_FINGER_PHALANX_PROXIMAL: 22,
+  HAND_JOINT_PINKY_FINGER_PHALANX_INTERMEDIATE: 23,
+  HAND_JOINT_PINKY_FINGER_PHALANX_DISTAL: 24,
+  HAND_JOINT_PINKY_FINGER_TIP: 25,
+  HAND_JOINT_MAX: 26,
+} as const;
+export type XRHandTrackerHandJoint = (typeof XRHandTrackerHandJoint)[keyof typeof XRHandTrackerHandJoint];
+
+export const XRHandTrackerHandJointFlags = {
+  HAND_JOINT_FLAG_ORIENTATION_VALID: 1,
+  HAND_JOINT_FLAG_ORIENTATION_TRACKED: 2,
+  HAND_JOINT_FLAG_POSITION_VALID: 4,
+  HAND_JOINT_FLAG_POSITION_TRACKED: 8,
+  HAND_JOINT_FLAG_LINEAR_VELOCITY_VALID: 16,
+  HAND_JOINT_FLAG_ANGULAR_VELOCITY_VALID: 32,
+} as const;
+export type XRHandTrackerHandJointFlags = (typeof XRHandTrackerHandJointFlags)[keyof typeof XRHandTrackerHandJointFlags];
+
+export const XRFaceTrackerBlendShapeEntry = {
+  FT_EYE_LOOK_OUT_RIGHT: 0,
+  FT_EYE_LOOK_IN_RIGHT: 1,
+  FT_EYE_LOOK_UP_RIGHT: 2,
+  FT_EYE_LOOK_DOWN_RIGHT: 3,
+  FT_EYE_LOOK_OUT_LEFT: 4,
+  FT_EYE_LOOK_IN_LEFT: 5,
+  FT_EYE_LOOK_UP_LEFT: 6,
+  FT_EYE_LOOK_DOWN_LEFT: 7,
+  FT_EYE_CLOSED_RIGHT: 8,
+  FT_EYE_CLOSED_LEFT: 9,
+  FT_EYE_SQUINT_RIGHT: 10,
+  FT_EYE_SQUINT_LEFT: 11,
+  FT_EYE_WIDE_RIGHT: 12,
+  FT_EYE_WIDE_LEFT: 13,
+  FT_EYE_DILATION_RIGHT: 14,
+  FT_EYE_DILATION_LEFT: 15,
+  FT_EYE_CONSTRICT_RIGHT: 16,
+  FT_EYE_CONSTRICT_LEFT: 17,
+  FT_BROW_PINCH_RIGHT: 18,
+  FT_BROW_PINCH_LEFT: 19,
+  FT_BROW_LOWERER_RIGHT: 20,
+  FT_BROW_LOWERER_LEFT: 21,
+  FT_BROW_INNER_UP_RIGHT: 22,
+  FT_BROW_INNER_UP_LEFT: 23,
+  FT_BROW_OUTER_UP_RIGHT: 24,
+  FT_BROW_OUTER_UP_LEFT: 25,
+  FT_NOSE_SNEER_RIGHT: 26,
+  FT_NOSE_SNEER_LEFT: 27,
+  FT_NASAL_DILATION_RIGHT: 28,
+  FT_NASAL_DILATION_LEFT: 29,
+  FT_NASAL_CONSTRICT_RIGHT: 30,
+  FT_NASAL_CONSTRICT_LEFT: 31,
+  FT_CHEEK_SQUINT_RIGHT: 32,
+  FT_CHEEK_SQUINT_LEFT: 33,
+  FT_CHEEK_PUFF_RIGHT: 34,
+  FT_CHEEK_PUFF_LEFT: 35,
+  FT_CHEEK_SUCK_RIGHT: 36,
+  FT_CHEEK_SUCK_LEFT: 37,
+  FT_JAW_OPEN: 38,
+  FT_MOUTH_CLOSED: 39,
+  FT_JAW_RIGHT: 40,
+  FT_JAW_LEFT: 41,
+  FT_JAW_FORWARD: 42,
+  FT_JAW_BACKWARD: 43,
+  FT_JAW_CLENCH: 44,
+  FT_JAW_MANDIBLE_RAISE: 45,
+  FT_LIP_SUCK_UPPER_RIGHT: 46,
+  FT_LIP_SUCK_UPPER_LEFT: 47,
+  FT_LIP_SUCK_LOWER_RIGHT: 48,
+  FT_LIP_SUCK_LOWER_LEFT: 49,
+  FT_LIP_SUCK_CORNER_RIGHT: 50,
+  FT_LIP_SUCK_CORNER_LEFT: 51,
+  FT_LIP_FUNNEL_UPPER_RIGHT: 52,
+  FT_LIP_FUNNEL_UPPER_LEFT: 53,
+  FT_LIP_FUNNEL_LOWER_RIGHT: 54,
+  FT_LIP_FUNNEL_LOWER_LEFT: 55,
+  FT_LIP_PUCKER_UPPER_RIGHT: 56,
+  FT_LIP_PUCKER_UPPER_LEFT: 57,
+  FT_LIP_PUCKER_LOWER_RIGHT: 58,
+  FT_LIP_PUCKER_LOWER_LEFT: 59,
+  FT_MOUTH_UPPER_UP_RIGHT: 60,
+  FT_MOUTH_UPPER_UP_LEFT: 61,
+  FT_MOUTH_LOWER_DOWN_RIGHT: 62,
+  FT_MOUTH_LOWER_DOWN_LEFT: 63,
+  FT_MOUTH_UPPER_DEEPEN_RIGHT: 64,
+  FT_MOUTH_UPPER_DEEPEN_LEFT: 65,
+  FT_MOUTH_UPPER_RIGHT: 66,
+  FT_MOUTH_UPPER_LEFT: 67,
+  FT_MOUTH_LOWER_RIGHT: 68,
+  FT_MOUTH_LOWER_LEFT: 69,
+  FT_MOUTH_CORNER_PULL_RIGHT: 70,
+  FT_MOUTH_CORNER_PULL_LEFT: 71,
+  FT_MOUTH_CORNER_SLANT_RIGHT: 72,
+  FT_MOUTH_CORNER_SLANT_LEFT: 73,
+  FT_MOUTH_FROWN_RIGHT: 74,
+  FT_MOUTH_FROWN_LEFT: 75,
+  FT_MOUTH_STRETCH_RIGHT: 76,
+  FT_MOUTH_STRETCH_LEFT: 77,
+  FT_MOUTH_DIMPLE_RIGHT: 78,
+  FT_MOUTH_DIMPLE_LEFT: 79,
+  FT_MOUTH_RAISER_UPPER: 80,
+  FT_MOUTH_RAISER_LOWER: 81,
+  FT_MOUTH_PRESS_RIGHT: 82,
+  FT_MOUTH_PRESS_LEFT: 83,
+  FT_MOUTH_TIGHTENER_RIGHT: 84,
+  FT_MOUTH_TIGHTENER_LEFT: 85,
+  FT_TONGUE_OUT: 86,
+  FT_TONGUE_UP: 87,
+  FT_TONGUE_DOWN: 88,
+  FT_TONGUE_RIGHT: 89,
+  FT_TONGUE_LEFT: 90,
+  FT_TONGUE_ROLL: 91,
+  FT_TONGUE_BLEND_DOWN: 92,
+  FT_TONGUE_CURL_UP: 93,
+  FT_TONGUE_SQUISH: 94,
+  FT_TONGUE_FLAT: 95,
+  FT_TONGUE_TWIST_RIGHT: 96,
+  FT_TONGUE_TWIST_LEFT: 97,
+  FT_SOFT_PALATE_CLOSE: 98,
+  FT_THROAT_SWALLOW: 99,
+  FT_NECK_FLEX_RIGHT: 100,
+  FT_NECK_FLEX_LEFT: 101,
+  FT_EYE_CLOSED: 102,
+  FT_EYE_WIDE: 103,
+  FT_EYE_SQUINT: 104,
+  FT_EYE_DILATION: 105,
+  FT_EYE_CONSTRICT: 106,
+  FT_BROW_DOWN_RIGHT: 107,
+  FT_BROW_DOWN_LEFT: 108,
+  FT_BROW_DOWN: 109,
+  FT_BROW_UP_RIGHT: 110,
+  FT_BROW_UP_LEFT: 111,
+  FT_BROW_UP: 112,
+  FT_NOSE_SNEER: 113,
+  FT_NASAL_DILATION: 114,
+  FT_NASAL_CONSTRICT: 115,
+  FT_CHEEK_PUFF: 116,
+  FT_CHEEK_SUCK: 117,
+  FT_CHEEK_SQUINT: 118,
+  FT_LIP_SUCK_UPPER: 119,
+  FT_LIP_SUCK_LOWER: 120,
+  FT_LIP_SUCK: 121,
+  FT_LIP_FUNNEL_UPPER: 122,
+  FT_LIP_FUNNEL_LOWER: 123,
+  FT_LIP_FUNNEL: 124,
+  FT_LIP_PUCKER_UPPER: 125,
+  FT_LIP_PUCKER_LOWER: 126,
+  FT_LIP_PUCKER: 127,
+  FT_MOUTH_UPPER_UP: 128,
+  FT_MOUTH_LOWER_DOWN: 129,
+  FT_MOUTH_OPEN: 130,
+  FT_MOUTH_RIGHT: 131,
+  FT_MOUTH_LEFT: 132,
+  FT_MOUTH_SMILE_RIGHT: 133,
+  FT_MOUTH_SMILE_LEFT: 134,
+  FT_MOUTH_SMILE: 135,
+  FT_MOUTH_SAD_RIGHT: 136,
+  FT_MOUTH_SAD_LEFT: 137,
+  FT_MOUTH_SAD: 138,
+  FT_MOUTH_STRETCH: 139,
+  FT_MOUTH_DIMPLE: 140,
+  FT_MOUTH_TIGHTENER: 141,
+  FT_MOUTH_PRESS: 142,
+  FT_MAX: 143,
+} as const;
+export type XRFaceTrackerBlendShapeEntry = (typeof XRFaceTrackerBlendShapeEntry)[keyof typeof XRFaceTrackerBlendShapeEntry];
+
+export const XRBodyTrackerBodyFlags = {
+  BODY_FLAG_UPPER_BODY_SUPPORTED: 1,
+  BODY_FLAG_LOWER_BODY_SUPPORTED: 2,
+  BODY_FLAG_HANDS_SUPPORTED: 4,
+} as const;
+export type XRBodyTrackerBodyFlags = (typeof XRBodyTrackerBodyFlags)[keyof typeof XRBodyTrackerBodyFlags];
+
+export const XRBodyTrackerJoint = {
+  JOINT_ROOT: 0,
+  JOINT_HIPS: 1,
+  JOINT_SPINE: 2,
+  JOINT_CHEST: 3,
+  JOINT_UPPER_CHEST: 4,
+  JOINT_NECK: 5,
+  JOINT_HEAD: 6,
+  JOINT_HEAD_TIP: 7,
+  JOINT_LEFT_SHOULDER: 8,
+  JOINT_LEFT_UPPER_ARM: 9,
+  JOINT_LEFT_LOWER_ARM: 10,
+  JOINT_RIGHT_SHOULDER: 11,
+  JOINT_RIGHT_UPPER_ARM: 12,
+  JOINT_RIGHT_LOWER_ARM: 13,
+  JOINT_LEFT_UPPER_LEG: 14,
+  JOINT_LEFT_LOWER_LEG: 15,
+  JOINT_LEFT_FOOT: 16,
+  JOINT_LEFT_TOES: 17,
+  JOINT_RIGHT_UPPER_LEG: 18,
+  JOINT_RIGHT_LOWER_LEG: 19,
+  JOINT_RIGHT_FOOT: 20,
+  JOINT_RIGHT_TOES: 21,
+  JOINT_LEFT_HAND: 22,
+  JOINT_LEFT_PALM: 23,
+  JOINT_LEFT_WRIST: 24,
+  JOINT_LEFT_THUMB_METACARPAL: 25,
+  JOINT_LEFT_THUMB_PHALANX_PROXIMAL: 26,
+  JOINT_LEFT_THUMB_PHALANX_DISTAL: 27,
+  JOINT_LEFT_THUMB_TIP: 28,
+  JOINT_LEFT_INDEX_FINGER_METACARPAL: 29,
+  JOINT_LEFT_INDEX_FINGER_PHALANX_PROXIMAL: 30,
+  JOINT_LEFT_INDEX_FINGER_PHALANX_INTERMEDIATE: 31,
+  JOINT_LEFT_INDEX_FINGER_PHALANX_DISTAL: 32,
+  JOINT_LEFT_INDEX_FINGER_TIP: 33,
+  JOINT_LEFT_MIDDLE_FINGER_METACARPAL: 34,
+  JOINT_LEFT_MIDDLE_FINGER_PHALANX_PROXIMAL: 35,
+  JOINT_LEFT_MIDDLE_FINGER_PHALANX_INTERMEDIATE: 36,
+  JOINT_LEFT_MIDDLE_FINGER_PHALANX_DISTAL: 37,
+  JOINT_LEFT_MIDDLE_FINGER_TIP: 38,
+  JOINT_LEFT_RING_FINGER_METACARPAL: 39,
+  JOINT_LEFT_RING_FINGER_PHALANX_PROXIMAL: 40,
+  JOINT_LEFT_RING_FINGER_PHALANX_INTERMEDIATE: 41,
+  JOINT_LEFT_RING_FINGER_PHALANX_DISTAL: 42,
+  JOINT_LEFT_RING_FINGER_TIP: 43,
+  JOINT_LEFT_PINKY_FINGER_METACARPAL: 44,
+  JOINT_LEFT_PINKY_FINGER_PHALANX_PROXIMAL: 45,
+  JOINT_LEFT_PINKY_FINGER_PHALANX_INTERMEDIATE: 46,
+  JOINT_LEFT_PINKY_FINGER_PHALANX_DISTAL: 47,
+  JOINT_LEFT_PINKY_FINGER_TIP: 48,
+  JOINT_RIGHT_HAND: 49,
+  JOINT_RIGHT_PALM: 50,
+  JOINT_RIGHT_WRIST: 51,
+  JOINT_RIGHT_THUMB_METACARPAL: 52,
+  JOINT_RIGHT_THUMB_PHALANX_PROXIMAL: 53,
+  JOINT_RIGHT_THUMB_PHALANX_DISTAL: 54,
+  JOINT_RIGHT_THUMB_TIP: 55,
+  JOINT_RIGHT_INDEX_FINGER_METACARPAL: 56,
+  JOINT_RIGHT_INDEX_FINGER_PHALANX_PROXIMAL: 57,
+  JOINT_RIGHT_INDEX_FINGER_PHALANX_INTERMEDIATE: 58,
+  JOINT_RIGHT_INDEX_FINGER_PHALANX_DISTAL: 59,
+  JOINT_RIGHT_INDEX_FINGER_TIP: 60,
+  JOINT_RIGHT_MIDDLE_FINGER_METACARPAL: 61,
+  JOINT_RIGHT_MIDDLE_FINGER_PHALANX_PROXIMAL: 62,
+  JOINT_RIGHT_MIDDLE_FINGER_PHALANX_INTERMEDIATE: 63,
+  JOINT_RIGHT_MIDDLE_FINGER_PHALANX_DISTAL: 64,
+  JOINT_RIGHT_MIDDLE_FINGER_TIP: 65,
+  JOINT_RIGHT_RING_FINGER_METACARPAL: 66,
+  JOINT_RIGHT_RING_FINGER_PHALANX_PROXIMAL: 67,
+  JOINT_RIGHT_RING_FINGER_PHALANX_INTERMEDIATE: 68,
+  JOINT_RIGHT_RING_FINGER_PHALANX_DISTAL: 69,
+  JOINT_RIGHT_RING_FINGER_TIP: 70,
+  JOINT_RIGHT_PINKY_FINGER_METACARPAL: 71,
+  JOINT_RIGHT_PINKY_FINGER_PHALANX_PROXIMAL: 72,
+  JOINT_RIGHT_PINKY_FINGER_PHALANX_INTERMEDIATE: 73,
+  JOINT_RIGHT_PINKY_FINGER_PHALANX_DISTAL: 74,
+  JOINT_RIGHT_PINKY_FINGER_TIP: 75,
+  JOINT_LOWER_CHEST: 76,
+  JOINT_LEFT_SCAPULA: 77,
+  JOINT_LEFT_WRIST_TWIST: 78,
+  JOINT_RIGHT_SCAPULA: 79,
+  JOINT_RIGHT_WRIST_TWIST: 80,
+  JOINT_LEFT_FOOT_TWIST: 81,
+  JOINT_LEFT_HEEL: 82,
+  JOINT_LEFT_MIDDLE_FOOT: 83,
+  JOINT_RIGHT_FOOT_TWIST: 84,
+  JOINT_RIGHT_HEEL: 85,
+  JOINT_RIGHT_MIDDLE_FOOT: 86,
+  JOINT_MAX: 87,
+} as const;
+export type XRBodyTrackerJoint = (typeof XRBodyTrackerJoint)[keyof typeof XRBodyTrackerJoint];
+
+export const XRBodyTrackerJointFlags = {
+  JOINT_FLAG_ORIENTATION_VALID: 1,
+  JOINT_FLAG_ORIENTATION_TRACKED: 2,
+  JOINT_FLAG_POSITION_VALID: 4,
+  JOINT_FLAG_POSITION_TRACKED: 8,
+} as const;
+export type XRBodyTrackerJointFlags = (typeof XRBodyTrackerJointFlags)[keyof typeof XRBodyTrackerJointFlags];
+
+export const XRPoseTrackingConfidence = {
+  XR_TRACKING_CONFIDENCE_NONE: 0,
+  XR_TRACKING_CONFIDENCE_LOW: 1,
+  XR_TRACKING_CONFIDENCE_HIGH: 2,
+} as const;
+export type XRPoseTrackingConfidence = (typeof XRPoseTrackingConfidence)[keyof typeof XRPoseTrackingConfidence];
+
+export const XRPositionalTrackerTrackerHand = {
+  TRACKER_HAND_UNKNOWN: 0,
+  TRACKER_HAND_LEFT: 1,
+  TRACKER_HAND_RIGHT: 2,
+  TRACKER_HAND_MAX: 3,
+} as const;
+export type XRPositionalTrackerTrackerHand = (typeof XRPositionalTrackerTrackerHand)[keyof typeof XRPositionalTrackerTrackerHand];
+
+export const XRInterfaceCapabilities = {
+  XR_NONE: 0,
+  XR_MONO: 1,
+  XR_STEREO: 2,
+  XR_QUAD: 4,
+  XR_VR: 8,
+  XR_AR: 16,
+  XR_EXTERNAL: 32,
+} as const;
+export type XRInterfaceCapabilities = (typeof XRInterfaceCapabilities)[keyof typeof XRInterfaceCapabilities];
+
+export const XRInterfaceTrackingStatus = {
+  XR_NORMAL_TRACKING: 0,
+  XR_EXCESSIVE_MOTION: 1,
+  XR_INSUFFICIENT_FEATURES: 2,
+  XR_UNKNOWN_TRACKING: 3,
+  XR_NOT_TRACKING: 4,
+} as const;
+export type XRInterfaceTrackingStatus = (typeof XRInterfaceTrackingStatus)[keyof typeof XRInterfaceTrackingStatus];
+
+export const XRInterfacePlayAreaMode = {
+  XR_PLAY_AREA_UNKNOWN: 0,
+  XR_PLAY_AREA_3DOF: 1,
+  XR_PLAY_AREA_SITTING: 2,
+  XR_PLAY_AREA_ROOMSCALE: 3,
+  XR_PLAY_AREA_STAGE: 4,
+  XR_PLAY_AREA_CUSTOM: 2147483647,
+} as const;
+export type XRInterfacePlayAreaMode = (typeof XRInterfacePlayAreaMode)[keyof typeof XRInterfacePlayAreaMode];
+
+export const XRInterfaceEnvironmentBlendMode = {
+  XR_ENV_BLEND_MODE_OPAQUE: 0,
+  XR_ENV_BLEND_MODE_ADDITIVE: 1,
+  XR_ENV_BLEND_MODE_ALPHA_BLEND: 2,
+} as const;
+export type XRInterfaceEnvironmentBlendMode = (typeof XRInterfaceEnvironmentBlendMode)[keyof typeof XRInterfaceEnvironmentBlendMode];
+
+export const XRInterfaceVRSTextureFormat = {
+  XR_VRS_TEXTURE_FORMAT_UNIFIED: 0,
+  XR_VRS_TEXTURE_FORMAT_FRAGMENT_SHADING_RATE: 1,
+  XR_VRS_TEXTURE_FORMAT_FRAGMENT_DENSITY_MAP: 2,
+} as const;
+export type XRInterfaceVRSTextureFormat = (typeof XRInterfaceVRSTextureFormat)[keyof typeof XRInterfaceVRSTextureFormat];
+
+export const NavigationPathQueryResult3DPathSegmentType = {
+  PATH_SEGMENT_TYPE_REGION: 0,
+  PATH_SEGMENT_TYPE_LINK: 1,
+} as const;
+export type NavigationPathQueryResult3DPathSegmentType = (typeof NavigationPathQueryResult3DPathSegmentType)[keyof typeof NavigationPathQueryResult3DPathSegmentType];
+
+export const NavigationPathQueryParameters3DPathfindingAlgorithm = {
+  PATHFINDING_ALGORITHM_ASTAR: 0,
+} as const;
+export type NavigationPathQueryParameters3DPathfindingAlgorithm = (typeof NavigationPathQueryParameters3DPathfindingAlgorithm)[keyof typeof NavigationPathQueryParameters3DPathfindingAlgorithm];
+
+export const NavigationPathQueryParameters3DPathPostProcessing = {
+  PATH_POSTPROCESSING_CORRIDORFUNNEL: 0,
+  PATH_POSTPROCESSING_EDGECENTERED: 1,
+  PATH_POSTPROCESSING_NONE: 2,
+} as const;
+export type NavigationPathQueryParameters3DPathPostProcessing = (typeof NavigationPathQueryParameters3DPathPostProcessing)[keyof typeof NavigationPathQueryParameters3DPathPostProcessing];
+
+export const NavigationPathQueryParameters3DPathMetadataFlags = {
+  PATH_METADATA_INCLUDE_NONE: 0,
+  PATH_METADATA_INCLUDE_TYPES: 1,
+  PATH_METADATA_INCLUDE_RIDS: 2,
+  PATH_METADATA_INCLUDE_OWNERS: 4,
+  PATH_METADATA_INCLUDE_ALL: 7,
+} as const;
+export type NavigationPathQueryParameters3DPathMetadataFlags = (typeof NavigationPathQueryParameters3DPathMetadataFlags)[keyof typeof NavigationPathQueryParameters3DPathMetadataFlags];
+
+export const NavigationPathQueryResult2DPathSegmentType = {
+  PATH_SEGMENT_TYPE_REGION: 0,
+  PATH_SEGMENT_TYPE_LINK: 1,
+} as const;
+export type NavigationPathQueryResult2DPathSegmentType = (typeof NavigationPathQueryResult2DPathSegmentType)[keyof typeof NavigationPathQueryResult2DPathSegmentType];
+
+export const NavigationPathQueryParameters2DPathfindingAlgorithm = {
+  PATHFINDING_ALGORITHM_ASTAR: 0,
+} as const;
+export type NavigationPathQueryParameters2DPathfindingAlgorithm = (typeof NavigationPathQueryParameters2DPathfindingAlgorithm)[keyof typeof NavigationPathQueryParameters2DPathfindingAlgorithm];
+
+export const NavigationPathQueryParameters2DPathPostProcessing = {
+  PATH_POSTPROCESSING_CORRIDORFUNNEL: 0,
+  PATH_POSTPROCESSING_EDGECENTERED: 1,
+  PATH_POSTPROCESSING_NONE: 2,
+} as const;
+export type NavigationPathQueryParameters2DPathPostProcessing = (typeof NavigationPathQueryParameters2DPathPostProcessing)[keyof typeof NavigationPathQueryParameters2DPathPostProcessing];
+
+export const NavigationPathQueryParameters2DPathMetadataFlags = {
+  PATH_METADATA_INCLUDE_NONE: 0,
+  PATH_METADATA_INCLUDE_TYPES: 1,
+  PATH_METADATA_INCLUDE_RIDS: 2,
+  PATH_METADATA_INCLUDE_OWNERS: 4,
+  PATH_METADATA_INCLUDE_ALL: 7,
+} as const;
+export type NavigationPathQueryParameters2DPathMetadataFlags = (typeof NavigationPathQueryParameters2DPathMetadataFlags)[keyof typeof NavigationPathQueryParameters2DPathMetadataFlags];
+
+export const CameraFeedFeedDataType = {
+  FEED_NOIMAGE: 0,
+  FEED_RGB: 1,
+  FEED_YCBCR: 2,
+  FEED_YCBCR_SEP: 3,
+  FEED_EXTERNAL: 4,
+} as const;
+export type CameraFeedFeedDataType = (typeof CameraFeedFeedDataType)[keyof typeof CameraFeedFeedDataType];
+
+export const CameraFeedFeedPosition = {
+  FEED_UNSPECIFIED: 0,
+  FEED_FRONT: 1,
+  FEED_BACK: 2,
+} as const;
+export type CameraFeedFeedPosition = (typeof CameraFeedFeedPosition)[keyof typeof CameraFeedFeedPosition];
+
+export const RDFramebufferPassAttachmentUnused = -1 as const;
+export type RDFramebufferPassAttachmentUnused = typeof RDFramebufferPassAttachmentUnused;
+
+export const AudioEffectSpectrumAnalyzerFFTSize = {
+  FFT_SIZE_256: 0,
+  FFT_SIZE_512: 1,
+  FFT_SIZE_1024: 2,
+  FFT_SIZE_2048: 3,
+  FFT_SIZE_4096: 4,
+  FFT_SIZE_MAX: 5,
+} as const;
+export type AudioEffectSpectrumAnalyzerFFTSize = (typeof AudioEffectSpectrumAnalyzerFFTSize)[keyof typeof AudioEffectSpectrumAnalyzerFFTSize];
+
+export const AudioEffectPitchShiftFFTSize = {
+  FFT_SIZE_256: 0,
+  FFT_SIZE_512: 1,
+  FFT_SIZE_1024: 2,
+  FFT_SIZE_2048: 3,
+  FFT_SIZE_4096: 4,
+  FFT_SIZE_MAX: 5,
+} as const;
+export type AudioEffectPitchShiftFFTSize = (typeof AudioEffectPitchShiftFFTSize)[keyof typeof AudioEffectPitchShiftFFTSize];
+
+export const AudioEffectDistortionMode = {
+  MODE_CLIP: 0,
+  MODE_ATAN: 1,
+  MODE_LOFI: 2,
+  MODE_OVERDRIVE: 3,
+  MODE_WAVESHAPE: 4,
+} as const;
+export type AudioEffectDistortionMode = (typeof AudioEffectDistortionMode)[keyof typeof AudioEffectDistortionMode];
+
+export const AudioStreamGeneratorAudioStreamGeneratorMixRate = {
+  MIX_RATE_OUTPUT: 0,
+  MIX_RATE_INPUT: 1,
+  MIX_RATE_CUSTOM: 2,
+  MIX_RATE_MAX: 3,
+} as const;
+export type AudioStreamGeneratorAudioStreamGeneratorMixRate = (typeof AudioStreamGeneratorAudioStreamGeneratorMixRate)[keyof typeof AudioStreamGeneratorAudioStreamGeneratorMixRate];
+
+export const AudioEffectFilterFilterDB = {
+  FILTER_6DB: 0,
+  FILTER_12DB: 1,
+  FILTER_18DB: 2,
+  FILTER_24DB: 3,
+} as const;
+export type AudioEffectFilterFilterDB = (typeof AudioEffectFilterFilterDB)[keyof typeof AudioEffectFilterFilterDB];
+
+export const CameraServerFeedImage = {
+  FEED_RGBA_IMAGE: 0,
+  FEED_YCBCR_IMAGE: 0,
+  FEED_Y_IMAGE: 0,
+  FEED_CBCR_IMAGE: 1,
+} as const;
+export type CameraServerFeedImage = (typeof CameraServerFeedImage)[keyof typeof CameraServerFeedImage];
+
+export const MultiplayerPeerConnectionStatus = {
+  CONNECTION_DISCONNECTED: 0,
+  CONNECTION_CONNECTING: 1,
+  CONNECTION_CONNECTED: 2,
+} as const;
+export type MultiplayerPeerConnectionStatus = (typeof MultiplayerPeerConnectionStatus)[keyof typeof MultiplayerPeerConnectionStatus];
+
+export const MultiplayerPeerTransferMode = {
+  TRANSFER_MODE_UNRELIABLE: 0,
+  TRANSFER_MODE_UNRELIABLE_ORDERED: 1,
+  TRANSFER_MODE_RELIABLE: 2,
+} as const;
+export type MultiplayerPeerTransferMode = (typeof MultiplayerPeerTransferMode)[keyof typeof MultiplayerPeerTransferMode];
+
+export const MultiplayerPeerTargetPeerBroadcast = 0 as const;
+export type MultiplayerPeerTargetPeerBroadcast = typeof MultiplayerPeerTargetPeerBroadcast;
+
+export const MultiplayerPeerTargetPeerServer = 1 as const;
+export type MultiplayerPeerTargetPeerServer = typeof MultiplayerPeerTargetPeerServer;
+
+export const OpenXRAndroidThreadSettingsExtensionThreadType = {
+  THREAD_TYPE_APPLICATION_MAIN: 0,
+  THREAD_TYPE_APPLICATION_WORKER: 1,
+  THREAD_TYPE_RENDERER_MAIN: 2,
+  THREAD_TYPE_RENDERER_WORKER: 3,
+} as const;
+export type OpenXRAndroidThreadSettingsExtensionThreadType = (typeof OpenXRAndroidThreadSettingsExtensionThreadType)[keyof typeof OpenXRAndroidThreadSettingsExtensionThreadType];
+
+export const OpenXRFutureResultResultStatus = {
+  RESULT_RUNNING: 0,
+  RESULT_FINISHED: 1,
+  RESULT_CANCELLED: 2,
+} as const;
+export type OpenXRFutureResultResultStatus = (typeof OpenXRFutureResultResultStatus)[keyof typeof OpenXRFutureResultResultStatus];
+
+export const ClassDBAPIType = {
+  API_CORE: 0,
+  API_EDITOR: 1,
+  API_EXTENSION: 2,
+  API_EDITOR_EXTENSION: 3,
+  API_NONE: 4,
+} as const;
+export type ClassDBAPIType = (typeof ClassDBAPIType)[keyof typeof ClassDBAPIType];
+
+export const ZIPPackerZipAppend = {
+  APPEND_CREATE: 0,
+  APPEND_CREATEAFTER: 1,
+  APPEND_ADDINZIP: 2,
+} as const;
+export type ZIPPackerZipAppend = (typeof ZIPPackerZipAppend)[keyof typeof ZIPPackerZipAppend];
+
+export const ZIPPackerCompressionLevel = {
+  COMPRESSION_DEFAULT: -1,
+  COMPRESSION_NONE: 0,
+  COMPRESSION_FAST: 1,
+  COMPRESSION_BEST: 9,
+} as const;
+export type ZIPPackerCompressionLevel = (typeof ZIPPackerCompressionLevel)[keyof typeof ZIPPackerCompressionLevel];
+
+export const WindowMode = {
+  MODE_WINDOWED: 0,
+  MODE_MINIMIZED: 1,
+  MODE_MAXIMIZED: 2,
+  MODE_FULLSCREEN: 3,
+  MODE_EXCLUSIVE_FULLSCREEN: 4,
+} as const;
+export type WindowMode = (typeof WindowMode)[keyof typeof WindowMode];
+
+export const WindowFlags = {
+  FLAG_RESIZE_DISABLED: 0,
+  FLAG_BORDERLESS: 1,
+  FLAG_ALWAYS_ON_TOP: 2,
+  FLAG_TRANSPARENT: 3,
+  FLAG_NO_FOCUS: 4,
+  FLAG_POPUP: 5,
+  FLAG_EXTEND_TO_TITLE: 6,
+  FLAG_MOUSE_PASSTHROUGH: 7,
+  FLAG_SHARP_CORNERS: 8,
+  FLAG_EXCLUDE_FROM_CAPTURE: 9,
+  FLAG_POPUP_WM_HINT: 10,
+  FLAG_MINIMIZE_DISABLED: 11,
+  FLAG_MAXIMIZE_DISABLED: 12,
+  FLAG_MAX: 13,
+} as const;
+export type WindowFlags = (typeof WindowFlags)[keyof typeof WindowFlags];
+
+export const WindowContentScaleMode = {
+  CONTENT_SCALE_MODE_DISABLED: 0,
+  CONTENT_SCALE_MODE_CANVAS_ITEMS: 1,
+  CONTENT_SCALE_MODE_VIEWPORT: 2,
+} as const;
+export type WindowContentScaleMode = (typeof WindowContentScaleMode)[keyof typeof WindowContentScaleMode];
+
+export const WindowContentScaleAspect = {
+  CONTENT_SCALE_ASPECT_IGNORE: 0,
+  CONTENT_SCALE_ASPECT_KEEP: 1,
+  CONTENT_SCALE_ASPECT_KEEP_WIDTH: 2,
+  CONTENT_SCALE_ASPECT_KEEP_HEIGHT: 3,
+  CONTENT_SCALE_ASPECT_EXPAND: 4,
+} as const;
+export type WindowContentScaleAspect = (typeof WindowContentScaleAspect)[keyof typeof WindowContentScaleAspect];
+
+export const WindowContentScaleStretch = {
+  CONTENT_SCALE_STRETCH_FRACTIONAL: 0,
+  CONTENT_SCALE_STRETCH_INTEGER: 1,
+} as const;
+export type WindowContentScaleStretch = (typeof WindowContentScaleStretch)[keyof typeof WindowContentScaleStretch];
+
+export const WindowLayoutDirection = {
+  LAYOUT_DIRECTION_INHERITED: 0,
+  LAYOUT_DIRECTION_APPLICATION_LOCALE: 1,
+  LAYOUT_DIRECTION_LTR: 2,
+  LAYOUT_DIRECTION_RTL: 3,
+  LAYOUT_DIRECTION_SYSTEM_LOCALE: 4,
+  LAYOUT_DIRECTION_MAX: 5,
+  LAYOUT_DIRECTION_LOCALE: 1,
+} as const;
+export type WindowLayoutDirection = (typeof WindowLayoutDirection)[keyof typeof WindowLayoutDirection];
+
+export const WindowWindowInitialPosition = {
+  WINDOW_INITIAL_POSITION_ABSOLUTE: 0,
+  WINDOW_INITIAL_POSITION_CENTER_PRIMARY_SCREEN: 1,
+  WINDOW_INITIAL_POSITION_CENTER_MAIN_WINDOW_SCREEN: 2,
+  WINDOW_INITIAL_POSITION_CENTER_OTHER_SCREEN: 3,
+  WINDOW_INITIAL_POSITION_CENTER_SCREEN_WITH_MOUSE_FOCUS: 4,
+  WINDOW_INITIAL_POSITION_CENTER_SCREEN_WITH_KEYBOARD_FOCUS: 5,
+} as const;
+export type WindowWindowInitialPosition = (typeof WindowWindowInitialPosition)[keyof typeof WindowWindowInitialPosition];
+
+export const WindowNotificationVisibilityChanged = 30 as const;
+export type WindowNotificationVisibilityChanged = typeof WindowNotificationVisibilityChanged;
+
+export const WindowNotificationThemeChanged = 32 as const;
+export type WindowNotificationThemeChanged = typeof WindowNotificationThemeChanged;
+
+export const WebSocketPeerWriteMode = {
+  WRITE_MODE_TEXT: 0,
+  WRITE_MODE_BINARY: 1,
+} as const;
+export type WebSocketPeerWriteMode = (typeof WebSocketPeerWriteMode)[keyof typeof WebSocketPeerWriteMode];
+
+export const WebSocketPeerState = {
+  STATE_CONNECTING: 0,
+  STATE_OPEN: 1,
+  STATE_CLOSING: 2,
+  STATE_CLOSED: 3,
+} as const;
+export type WebSocketPeerState = (typeof WebSocketPeerState)[keyof typeof WebSocketPeerState];
+
+export const WebRTCPeerConnectionConnectionState = {
+  STATE_NEW: 0,
+  STATE_CONNECTING: 1,
+  STATE_CONNECTED: 2,
+  STATE_DISCONNECTED: 3,
+  STATE_FAILED: 4,
+  STATE_CLOSED: 5,
+} as const;
+export type WebRTCPeerConnectionConnectionState = (typeof WebRTCPeerConnectionConnectionState)[keyof typeof WebRTCPeerConnectionConnectionState];
+
+export const WebRTCPeerConnectionGatheringState = {
+  GATHERING_STATE_NEW: 0,
+  GATHERING_STATE_GATHERING: 1,
+  GATHERING_STATE_COMPLETE: 2,
+} as const;
+export type WebRTCPeerConnectionGatheringState = (typeof WebRTCPeerConnectionGatheringState)[keyof typeof WebRTCPeerConnectionGatheringState];
+
+export const WebRTCPeerConnectionSignalingState = {
+  SIGNALING_STATE_STABLE: 0,
+  SIGNALING_STATE_HAVE_LOCAL_OFFER: 1,
+  SIGNALING_STATE_HAVE_REMOTE_OFFER: 2,
+  SIGNALING_STATE_HAVE_LOCAL_PRANSWER: 3,
+  SIGNALING_STATE_HAVE_REMOTE_PRANSWER: 4,
+  SIGNALING_STATE_CLOSED: 5,
+} as const;
+export type WebRTCPeerConnectionSignalingState = (typeof WebRTCPeerConnectionSignalingState)[keyof typeof WebRTCPeerConnectionSignalingState];
+
+export const UPNPDeviceIGDStatus = {
+  IGD_STATUS_OK: 0,
+  IGD_STATUS_HTTP_ERROR: 1,
+  IGD_STATUS_HTTP_EMPTY: 2,
+  IGD_STATUS_NO_URLS: 3,
+  IGD_STATUS_NO_IGD: 4,
+  IGD_STATUS_DISCONNECTED: 5,
+  IGD_STATUS_UNKNOWN_DEVICE: 6,
+  IGD_STATUS_INVALID_CONTROL: 7,
+  IGD_STATUS_MALLOC_ERROR: 8,
+  IGD_STATUS_UNKNOWN_ERROR: 9,
+} as const;
+export type UPNPDeviceIGDStatus = (typeof UPNPDeviceIGDStatus)[keyof typeof UPNPDeviceIGDStatus];
+
+export const UPNPUPNPResult = {
+  UPNP_RESULT_SUCCESS: 0,
+  UPNP_RESULT_NOT_AUTHORIZED: 1,
+  UPNP_RESULT_PORT_MAPPING_NOT_FOUND: 2,
+  UPNP_RESULT_INCONSISTENT_PARAMETERS: 3,
+  UPNP_RESULT_NO_SUCH_ENTRY_IN_ARRAY: 4,
+  UPNP_RESULT_ACTION_FAILED: 5,
+  UPNP_RESULT_SRC_IP_WILDCARD_NOT_PERMITTED: 6,
+  UPNP_RESULT_EXT_PORT_WILDCARD_NOT_PERMITTED: 7,
+  UPNP_RESULT_INT_PORT_WILDCARD_NOT_PERMITTED: 8,
+  UPNP_RESULT_REMOTE_HOST_MUST_BE_WILDCARD: 9,
+  UPNP_RESULT_EXT_PORT_MUST_BE_WILDCARD: 10,
+  UPNP_RESULT_NO_PORT_MAPS_AVAILABLE: 11,
+  UPNP_RESULT_CONFLICT_WITH_OTHER_MECHANISM: 12,
+  UPNP_RESULT_CONFLICT_WITH_OTHER_MAPPING: 13,
+  UPNP_RESULT_SAME_PORT_VALUES_REQUIRED: 14,
+  UPNP_RESULT_ONLY_PERMANENT_LEASE_SUPPORTED: 15,
+  UPNP_RESULT_INVALID_GATEWAY: 16,
+  UPNP_RESULT_INVALID_PORT: 17,
+  UPNP_RESULT_INVALID_PROTOCOL: 18,
+  UPNP_RESULT_INVALID_DURATION: 19,
+  UPNP_RESULT_INVALID_ARGS: 20,
+  UPNP_RESULT_INVALID_RESPONSE: 21,
+  UPNP_RESULT_INVALID_PARAM: 22,
+  UPNP_RESULT_HTTP_ERROR: 23,
+  UPNP_RESULT_SOCKET_ERROR: 24,
+  UPNP_RESULT_MEM_ALLOC_ERROR: 25,
+  UPNP_RESULT_NO_GATEWAY: 26,
+  UPNP_RESULT_NO_DEVICES: 27,
+  UPNP_RESULT_UNKNOWN_ERROR: 28,
+} as const;
+export type UPNPUPNPResult = (typeof UPNPUPNPResult)[keyof typeof UPNPUPNPResult];
+
+export const TreeItemTreeCellMode = {
+  CELL_MODE_STRING: 0,
+  CELL_MODE_CHECK: 1,
+  CELL_MODE_RANGE: 2,
+  CELL_MODE_ICON: 3,
+  CELL_MODE_CUSTOM: 4,
+} as const;
+export type TreeItemTreeCellMode = (typeof TreeItemTreeCellMode)[keyof typeof TreeItemTreeCellMode];
+
+export const TreeSelectMode = {
+  SELECT_SINGLE: 0,
+  SELECT_ROW: 1,
+  SELECT_MULTI: 2,
+} as const;
+export type TreeSelectMode = (typeof TreeSelectMode)[keyof typeof TreeSelectMode];
+
+export const TreeDropModeFlags = {
+  DROP_MODE_DISABLED: 0,
+  DROP_MODE_ON_ITEM: 1,
+  DROP_MODE_INBETWEEN: 2,
+} as const;
+export type TreeDropModeFlags = (typeof TreeDropModeFlags)[keyof typeof TreeDropModeFlags];
+
+export const TreeScrollHintMode = {
+  SCROLL_HINT_MODE_DISABLED: 0,
+  SCROLL_HINT_MODE_BOTH: 1,
+  SCROLL_HINT_MODE_TOP: 2,
+  SCROLL_HINT_MODE_BOTTOM: 3,
+} as const;
+export type TreeScrollHintMode = (typeof TreeScrollHintMode)[keyof typeof TreeScrollHintMode];
+
+export const TileSetAtlasSourceTileAnimationMode = {
+  TILE_ANIMATION_MODE_DEFAULT: 0,
+  TILE_ANIMATION_MODE_RANDOM_START_TIMES: 1,
+  TILE_ANIMATION_MODE_MAX: 2,
+} as const;
+export type TileSetAtlasSourceTileAnimationMode = (typeof TileSetAtlasSourceTileAnimationMode)[keyof typeof TileSetAtlasSourceTileAnimationMode];
+
+export const TileSetAtlasSourceTransformFlipH = 4096 as const;
+export type TileSetAtlasSourceTransformFlipH = typeof TileSetAtlasSourceTransformFlipH;
+
+export const TileSetAtlasSourceTransformFlipV = 8192 as const;
+export type TileSetAtlasSourceTransformFlipV = typeof TileSetAtlasSourceTransformFlipV;
+
+export const TileSetAtlasSourceTransformTranspose = 16384 as const;
+export type TileSetAtlasSourceTransformTranspose = typeof TileSetAtlasSourceTransformTranspose;
+
+export const TileSetTileShape = {
+  TILE_SHAPE_SQUARE: 0,
+  TILE_SHAPE_ISOMETRIC: 1,
+  TILE_SHAPE_HALF_OFFSET_SQUARE: 2,
+  TILE_SHAPE_HEXAGON: 3,
+} as const;
+export type TileSetTileShape = (typeof TileSetTileShape)[keyof typeof TileSetTileShape];
+
+export const TileSetTileLayout = {
+  TILE_LAYOUT_STACKED: 0,
+  TILE_LAYOUT_STACKED_OFFSET: 1,
+  TILE_LAYOUT_STAIRS_RIGHT: 2,
+  TILE_LAYOUT_STAIRS_DOWN: 3,
+  TILE_LAYOUT_DIAMOND_RIGHT: 4,
+  TILE_LAYOUT_DIAMOND_DOWN: 5,
+} as const;
+export type TileSetTileLayout = (typeof TileSetTileLayout)[keyof typeof TileSetTileLayout];
+
+export const TileSetTileOffsetAxis = {
+  TILE_OFFSET_AXIS_HORIZONTAL: 0,
+  TILE_OFFSET_AXIS_VERTICAL: 1,
+} as const;
+export type TileSetTileOffsetAxis = (typeof TileSetTileOffsetAxis)[keyof typeof TileSetTileOffsetAxis];
+
+export const TileSetCellNeighbor = {
+  CELL_NEIGHBOR_RIGHT_SIDE: 0,
+  CELL_NEIGHBOR_RIGHT_CORNER: 1,
+  CELL_NEIGHBOR_BOTTOM_RIGHT_SIDE: 2,
+  CELL_NEIGHBOR_BOTTOM_RIGHT_CORNER: 3,
+  CELL_NEIGHBOR_BOTTOM_SIDE: 4,
+  CELL_NEIGHBOR_BOTTOM_CORNER: 5,
+  CELL_NEIGHBOR_BOTTOM_LEFT_SIDE: 6,
+  CELL_NEIGHBOR_BOTTOM_LEFT_CORNER: 7,
+  CELL_NEIGHBOR_LEFT_SIDE: 8,
+  CELL_NEIGHBOR_LEFT_CORNER: 9,
+  CELL_NEIGHBOR_TOP_LEFT_SIDE: 10,
+  CELL_NEIGHBOR_TOP_LEFT_CORNER: 11,
+  CELL_NEIGHBOR_TOP_SIDE: 12,
+  CELL_NEIGHBOR_TOP_CORNER: 13,
+  CELL_NEIGHBOR_TOP_RIGHT_SIDE: 14,
+  CELL_NEIGHBOR_TOP_RIGHT_CORNER: 15,
+} as const;
+export type TileSetCellNeighbor = (typeof TileSetCellNeighbor)[keyof typeof TileSetCellNeighbor];
+
+export const TileSetTerrainMode = {
+  TERRAIN_MODE_MATCH_CORNERS_AND_SIDES: 0,
+  TERRAIN_MODE_MATCH_CORNERS: 1,
+  TERRAIN_MODE_MATCH_SIDES: 2,
+} as const;
+export type TileSetTerrainMode = (typeof TileSetTerrainMode)[keyof typeof TileSetTerrainMode];
+
+export const TileMapLayerDebugVisibilityMode = {
+  DEBUG_VISIBILITY_MODE_DEFAULT: 0,
+  DEBUG_VISIBILITY_MODE_FORCE_HIDE: 2,
+  DEBUG_VISIBILITY_MODE_FORCE_SHOW: 1,
+} as const;
+export type TileMapLayerDebugVisibilityMode = (typeof TileMapLayerDebugVisibilityMode)[keyof typeof TileMapLayerDebugVisibilityMode];
+
+export const TileMapVisibilityMode = {
+  VISIBILITY_MODE_DEFAULT: 0,
+  VISIBILITY_MODE_FORCE_HIDE: 2,
+  VISIBILITY_MODE_FORCE_SHOW: 1,
+} as const;
+export type TileMapVisibilityMode = (typeof TileMapVisibilityMode)[keyof typeof TileMapVisibilityMode];
+
+export const TextServerFontAntialiasing = {
+  FONT_ANTIALIASING_NONE: 0,
+  FONT_ANTIALIASING_GRAY: 1,
+  FONT_ANTIALIASING_LCD: 2,
+} as const;
+export type TextServerFontAntialiasing = (typeof TextServerFontAntialiasing)[keyof typeof TextServerFontAntialiasing];
+
+export const TextServerFontLCDSubpixelLayout = {
+  FONT_LCD_SUBPIXEL_LAYOUT_NONE: 0,
+  FONT_LCD_SUBPIXEL_LAYOUT_HRGB: 1,
+  FONT_LCD_SUBPIXEL_LAYOUT_HBGR: 2,
+  FONT_LCD_SUBPIXEL_LAYOUT_VRGB: 3,
+  FONT_LCD_SUBPIXEL_LAYOUT_VBGR: 4,
+  FONT_LCD_SUBPIXEL_LAYOUT_MAX: 5,
+} as const;
+export type TextServerFontLCDSubpixelLayout = (typeof TextServerFontLCDSubpixelLayout)[keyof typeof TextServerFontLCDSubpixelLayout];
+
+export const TextServerDirection = {
+  DIRECTION_AUTO: 0,
+  DIRECTION_LTR: 1,
+  DIRECTION_RTL: 2,
+  DIRECTION_INHERITED: 3,
+} as const;
+export type TextServerDirection = (typeof TextServerDirection)[keyof typeof TextServerDirection];
+
+export const TextServerOrientation = {
+  ORIENTATION_HORIZONTAL: 0,
+  ORIENTATION_VERTICAL: 1,
+} as const;
+export type TextServerOrientation = (typeof TextServerOrientation)[keyof typeof TextServerOrientation];
+
+export const TextServerJustificationFlag = {
+  JUSTIFICATION_NONE: 0,
+  JUSTIFICATION_KASHIDA: 1,
+  JUSTIFICATION_WORD_BOUND: 2,
+  JUSTIFICATION_TRIM_EDGE_SPACES: 4,
+  JUSTIFICATION_AFTER_LAST_TAB: 8,
+  JUSTIFICATION_CONSTRAIN_ELLIPSIS: 16,
+  JUSTIFICATION_SKIP_LAST_LINE: 32,
+  JUSTIFICATION_SKIP_LAST_LINE_WITH_VISIBLE_CHARS: 64,
+  JUSTIFICATION_DO_NOT_SKIP_SINGLE_LINE: 128,
+} as const;
+export type TextServerJustificationFlag = (typeof TextServerJustificationFlag)[keyof typeof TextServerJustificationFlag];
+
+export const TextServerAutowrapMode = {
+  AUTOWRAP_OFF: 0,
+  AUTOWRAP_ARBITRARY: 1,
+  AUTOWRAP_WORD: 2,
+  AUTOWRAP_WORD_SMART: 3,
+} as const;
+export type TextServerAutowrapMode = (typeof TextServerAutowrapMode)[keyof typeof TextServerAutowrapMode];
+
+export const TextServerLineBreakFlag = {
+  BREAK_NONE: 0,
+  BREAK_MANDATORY: 1,
+  BREAK_WORD_BOUND: 2,
+  BREAK_GRAPHEME_BOUND: 4,
+  BREAK_ADAPTIVE: 8,
+  BREAK_TRIM_EDGE_SPACES: 16,
+  BREAK_TRIM_INDENT: 32,
+  BREAK_TRIM_START_EDGE_SPACES: 64,
+  BREAK_TRIM_END_EDGE_SPACES: 128,
+} as const;
+export type TextServerLineBreakFlag = (typeof TextServerLineBreakFlag)[keyof typeof TextServerLineBreakFlag];
+
+export const TextServerVisibleCharactersBehavior = {
+  VC_CHARS_BEFORE_SHAPING: 0,
+  VC_CHARS_AFTER_SHAPING: 1,
+  VC_GLYPHS_AUTO: 2,
+  VC_GLYPHS_LTR: 3,
+  VC_GLYPHS_RTL: 4,
+} as const;
+export type TextServerVisibleCharactersBehavior = (typeof TextServerVisibleCharactersBehavior)[keyof typeof TextServerVisibleCharactersBehavior];
+
+export const TextServerOverrunBehavior = {
+  OVERRUN_NO_TRIMMING: 0,
+  OVERRUN_TRIM_CHAR: 1,
+  OVERRUN_TRIM_WORD: 2,
+  OVERRUN_TRIM_ELLIPSIS: 3,
+  OVERRUN_TRIM_WORD_ELLIPSIS: 4,
+  OVERRUN_TRIM_ELLIPSIS_FORCE: 5,
+  OVERRUN_TRIM_WORD_ELLIPSIS_FORCE: 6,
+} as const;
+export type TextServerOverrunBehavior = (typeof TextServerOverrunBehavior)[keyof typeof TextServerOverrunBehavior];
+
+export const TextServerTextOverrunFlag = {
+  OVERRUN_NO_TRIM: 0,
+  OVERRUN_TRIM: 1,
+  OVERRUN_TRIM_WORD_ONLY: 2,
+  OVERRUN_ADD_ELLIPSIS: 4,
+  OVERRUN_ENFORCE_ELLIPSIS: 8,
+  OVERRUN_JUSTIFICATION_AWARE: 16,
+  OVERRUN_SHORT_STRING_ELLIPSIS: 32,
+} as const;
+export type TextServerTextOverrunFlag = (typeof TextServerTextOverrunFlag)[keyof typeof TextServerTextOverrunFlag];
+
+export const TextServerGraphemeFlag = {
+  GRAPHEME_IS_VALID: 1,
+  GRAPHEME_IS_RTL: 2,
+  GRAPHEME_IS_VIRTUAL: 4,
+  GRAPHEME_IS_SPACE: 8,
+  GRAPHEME_IS_BREAK_HARD: 16,
+  GRAPHEME_IS_BREAK_SOFT: 32,
+  GRAPHEME_IS_TAB: 64,
+  GRAPHEME_IS_ELONGATION: 128,
+  GRAPHEME_IS_PUNCTUATION: 256,
+  GRAPHEME_IS_UNDERSCORE: 512,
+  GRAPHEME_IS_CONNECTED: 1024,
+  GRAPHEME_IS_SAFE_TO_INSERT_TATWEEL: 2048,
+  GRAPHEME_IS_EMBEDDED_OBJECT: 4096,
+  GRAPHEME_IS_SOFT_HYPHEN: 8192,
+} as const;
+export type TextServerGraphemeFlag = (typeof TextServerGraphemeFlag)[keyof typeof TextServerGraphemeFlag];
+
+export const TextServerHinting = {
+  HINTING_NONE: 0,
+  HINTING_LIGHT: 1,
+  HINTING_NORMAL: 2,
+} as const;
+export type TextServerHinting = (typeof TextServerHinting)[keyof typeof TextServerHinting];
+
+export const TextServerSubpixelPositioning = {
+  SUBPIXEL_POSITIONING_DISABLED: 0,
+  SUBPIXEL_POSITIONING_AUTO: 1,
+  SUBPIXEL_POSITIONING_ONE_HALF: 2,
+  SUBPIXEL_POSITIONING_ONE_QUARTER: 3,
+  SUBPIXEL_POSITIONING_ONE_HALF_MAX_SIZE: 20,
+  SUBPIXEL_POSITIONING_ONE_QUARTER_MAX_SIZE: 16,
+} as const;
+export type TextServerSubpixelPositioning = (typeof TextServerSubpixelPositioning)[keyof typeof TextServerSubpixelPositioning];
+
+export const TextServerFeature = {
+  FEATURE_SIMPLE_LAYOUT: 1,
+  FEATURE_BIDI_LAYOUT: 2,
+  FEATURE_VERTICAL_LAYOUT: 4,
+  FEATURE_SHAPING: 8,
+  FEATURE_KASHIDA_JUSTIFICATION: 16,
+  FEATURE_BREAK_ITERATORS: 32,
+  FEATURE_FONT_BITMAP: 64,
+  FEATURE_FONT_DYNAMIC: 128,
+  FEATURE_FONT_MSDF: 256,
+  FEATURE_FONT_SYSTEM: 512,
+  FEATURE_FONT_VARIABLE: 1024,
+  FEATURE_CONTEXT_SENSITIVE_CASE_CONVERSION: 2048,
+  FEATURE_USE_SUPPORT_DATA: 4096,
+  FEATURE_UNICODE_IDENTIFIERS: 8192,
+  FEATURE_UNICODE_SECURITY: 16384,
+} as const;
+export type TextServerFeature = (typeof TextServerFeature)[keyof typeof TextServerFeature];
+
+export const TextServerContourPointTag = {
+  CONTOUR_CURVE_TAG_ON: 1,
+  CONTOUR_CURVE_TAG_OFF_CONIC: 0,
+  CONTOUR_CURVE_TAG_OFF_CUBIC: 2,
+} as const;
+export type TextServerContourPointTag = (typeof TextServerContourPointTag)[keyof typeof TextServerContourPointTag];
+
+export const TextServerSpacingType = {
+  SPACING_GLYPH: 0,
+  SPACING_SPACE: 1,
+  SPACING_TOP: 2,
+  SPACING_BOTTOM: 3,
+  SPACING_MAX: 4,
+} as const;
+export type TextServerSpacingType = (typeof TextServerSpacingType)[keyof typeof TextServerSpacingType];
+
+export const TextServerFontStyle = {
+  FONT_BOLD: 1,
+  FONT_ITALIC: 2,
+  FONT_FIXED_WIDTH: 4,
+} as const;
+export type TextServerFontStyle = (typeof TextServerFontStyle)[keyof typeof TextServerFontStyle];
+
+export const TextServerStructuredTextParser = {
+  STRUCTURED_TEXT_DEFAULT: 0,
+  STRUCTURED_TEXT_URI: 1,
+  STRUCTURED_TEXT_FILE: 2,
+  STRUCTURED_TEXT_EMAIL: 3,
+  STRUCTURED_TEXT_LIST: 4,
+  STRUCTURED_TEXT_GDSCRIPT: 5,
+  STRUCTURED_TEXT_CUSTOM: 6,
+} as const;
+export type TextServerStructuredTextParser = (typeof TextServerStructuredTextParser)[keyof typeof TextServerStructuredTextParser];
+
+export const TextServerFixedSizeScaleMode = {
+  FIXED_SIZE_SCALE_DISABLE: 0,
+  FIXED_SIZE_SCALE_INTEGER_ONLY: 1,
+  FIXED_SIZE_SCALE_ENABLED: 2,
+} as const;
+export type TextServerFixedSizeScaleMode = (typeof TextServerFixedSizeScaleMode)[keyof typeof TextServerFixedSizeScaleMode];
+
+export const TextEditMenuItems = {
+  MENU_CUT: 0,
+  MENU_COPY: 1,
+  MENU_PASTE: 2,
+  MENU_CLEAR: 3,
+  MENU_SELECT_ALL: 4,
+  MENU_UNDO: 5,
+  MENU_REDO: 6,
+  MENU_SUBMENU_TEXT_DIR: 7,
+  MENU_DIR_INHERITED: 8,
+  MENU_DIR_AUTO: 9,
+  MENU_DIR_LTR: 10,
+  MENU_DIR_RTL: 11,
+  MENU_DISPLAY_UCC: 12,
+  MENU_SUBMENU_INSERT_UCC: 13,
+  MENU_INSERT_LRM: 14,
+  MENU_INSERT_RLM: 15,
+  MENU_INSERT_LRE: 16,
+  MENU_INSERT_RLE: 17,
+  MENU_INSERT_LRO: 18,
+  MENU_INSERT_RLO: 19,
+  MENU_INSERT_PDF: 20,
+  MENU_INSERT_ALM: 21,
+  MENU_INSERT_LRI: 22,
+  MENU_INSERT_RLI: 23,
+  MENU_INSERT_FSI: 24,
+  MENU_INSERT_PDI: 25,
+  MENU_INSERT_ZWJ: 26,
+  MENU_INSERT_ZWNJ: 27,
+  MENU_INSERT_WJ: 28,
+  MENU_INSERT_SHY: 29,
+  MENU_EMOJI_AND_SYMBOL: 30,
+  MENU_MAX: 31,
+} as const;
+export type TextEditMenuItems = (typeof TextEditMenuItems)[keyof typeof TextEditMenuItems];
+
+export const TextEditEditAction = {
+  ACTION_NONE: 0,
+  ACTION_TYPING: 1,
+  ACTION_BACKSPACE: 2,
+  ACTION_DELETE: 3,
+} as const;
+export type TextEditEditAction = (typeof TextEditEditAction)[keyof typeof TextEditEditAction];
+
+export const TextEditSearchFlags = {
+  SEARCH_MATCH_CASE: 1,
+  SEARCH_WHOLE_WORDS: 2,
+  SEARCH_BACKWARDS: 4,
+} as const;
+export type TextEditSearchFlags = (typeof TextEditSearchFlags)[keyof typeof TextEditSearchFlags];
+
+export const TextEditCaretType = {
+  CARET_TYPE_LINE: 0,
+  CARET_TYPE_BLOCK: 1,
+} as const;
+export type TextEditCaretType = (typeof TextEditCaretType)[keyof typeof TextEditCaretType];
+
+export const TextEditSelectionMode = {
+  SELECTION_MODE_NONE: 0,
+  SELECTION_MODE_SHIFT: 1,
+  SELECTION_MODE_POINTER: 2,
+  SELECTION_MODE_WORD: 3,
+  SELECTION_MODE_LINE: 4,
+} as const;
+export type TextEditSelectionMode = (typeof TextEditSelectionMode)[keyof typeof TextEditSelectionMode];
+
+export const TextEditLineWrappingMode = {
+  LINE_WRAPPING_NONE: 0,
+  LINE_WRAPPING_BOUNDARY: 1,
+} as const;
+export type TextEditLineWrappingMode = (typeof TextEditLineWrappingMode)[keyof typeof TextEditLineWrappingMode];
+
+export const TextEditGutterType = {
+  GUTTER_TYPE_STRING: 0,
+  GUTTER_TYPE_ICON: 1,
+  GUTTER_TYPE_CUSTOM: 2,
+} as const;
+export type TextEditGutterType = (typeof TextEditGutterType)[keyof typeof TextEditGutterType];
+
+export const SurfaceToolCustomFormat = {
+  CUSTOM_RGBA8_UNORM: 0,
+  CUSTOM_RGBA8_SNORM: 1,
+  CUSTOM_RG_HALF: 2,
+  CUSTOM_RGBA_HALF: 3,
+  CUSTOM_R_FLOAT: 4,
+  CUSTOM_RG_FLOAT: 5,
+  CUSTOM_RGB_FLOAT: 6,
+  CUSTOM_RGBA_FLOAT: 7,
+  CUSTOM_MAX: 8,
+} as const;
+export type SurfaceToolCustomFormat = (typeof SurfaceToolCustomFormat)[keyof typeof SurfaceToolCustomFormat];
+
+export const SurfaceToolSkinWeightCount = {
+  SKIN_4_WEIGHTS: 0,
+  SKIN_8_WEIGHTS: 1,
+} as const;
+export type SurfaceToolSkinWeightCount = (typeof SurfaceToolSkinWeightCount)[keyof typeof SurfaceToolSkinWeightCount];
+
+export const Skeleton3DModifierCallbackModeProcess = {
+  MODIFIER_CALLBACK_MODE_PROCESS_PHYSICS: 0,
+  MODIFIER_CALLBACK_MODE_PROCESS_IDLE: 1,
+  MODIFIER_CALLBACK_MODE_PROCESS_MANUAL: 2,
+} as const;
+export type Skeleton3DModifierCallbackModeProcess = (typeof Skeleton3DModifierCallbackModeProcess)[keyof typeof Skeleton3DModifierCallbackModeProcess];
+
+export const Skeleton3DNotificationUpdateSkeleton = 50 as const;
+export type Skeleton3DNotificationUpdateSkeleton = typeof Skeleton3DNotificationUpdateSkeleton;
+
+export const ShaderMode = {
+  MODE_SPATIAL: 0,
+  MODE_CANVAS_ITEM: 1,
+  MODE_PARTICLES: 2,
+  MODE_SKY: 3,
+  MODE_FOG: 4,
+} as const;
+export type ShaderMode = (typeof ShaderMode)[keyof typeof ShaderMode];
+
+export const SceneTreeGroupCallFlags = {
+  GROUP_CALL_DEFAULT: 0,
+  GROUP_CALL_REVERSE: 1,
+  GROUP_CALL_DEFERRED: 2,
+  GROUP_CALL_UNIQUE: 4,
+} as const;
+export type SceneTreeGroupCallFlags = (typeof SceneTreeGroupCallFlags)[keyof typeof SceneTreeGroupCallFlags];
+
+export const SceneReplicationConfigReplicationMode = {
+  REPLICATION_MODE_NEVER: 0,
+  REPLICATION_MODE_ALWAYS: 1,
+  REPLICATION_MODE_ON_CHANGE: 2,
+} as const;
+export type SceneReplicationConfigReplicationMode = (typeof SceneReplicationConfigReplicationMode)[keyof typeof SceneReplicationConfigReplicationMode];
+
+export const RigidBody3DFreezeMode = {
+  FREEZE_MODE_STATIC: 0,
+  FREEZE_MODE_KINEMATIC: 1,
+} as const;
+export type RigidBody3DFreezeMode = (typeof RigidBody3DFreezeMode)[keyof typeof RigidBody3DFreezeMode];
+
+export const RigidBody3DCenterOfMassMode = {
+  CENTER_OF_MASS_MODE_AUTO: 0,
+  CENTER_OF_MASS_MODE_CUSTOM: 1,
+} as const;
+export type RigidBody3DCenterOfMassMode = (typeof RigidBody3DCenterOfMassMode)[keyof typeof RigidBody3DCenterOfMassMode];
+
+export const RigidBody3DDampMode = {
+  DAMP_MODE_COMBINE: 0,
+  DAMP_MODE_REPLACE: 1,
+} as const;
+export type RigidBody3DDampMode = (typeof RigidBody3DDampMode)[keyof typeof RigidBody3DDampMode];
+
+export const RigidBody2DFreezeMode = {
+  FREEZE_MODE_STATIC: 0,
+  FREEZE_MODE_KINEMATIC: 1,
+} as const;
+export type RigidBody2DFreezeMode = (typeof RigidBody2DFreezeMode)[keyof typeof RigidBody2DFreezeMode];
+
+export const RigidBody2DCenterOfMassMode = {
+  CENTER_OF_MASS_MODE_AUTO: 0,
+  CENTER_OF_MASS_MODE_CUSTOM: 1,
+} as const;
+export type RigidBody2DCenterOfMassMode = (typeof RigidBody2DCenterOfMassMode)[keyof typeof RigidBody2DCenterOfMassMode];
+
+export const RigidBody2DDampMode = {
+  DAMP_MODE_COMBINE: 0,
+  DAMP_MODE_REPLACE: 1,
+} as const;
+export type RigidBody2DDampMode = (typeof RigidBody2DDampMode)[keyof typeof RigidBody2DDampMode];
+
+export const RigidBody2DCCDMode = {
+  CCD_MODE_DISABLED: 0,
+  CCD_MODE_CAST_RAY: 1,
+  CCD_MODE_CAST_SHAPE: 2,
+} as const;
+export type RigidBody2DCCDMode = (typeof RigidBody2DCCDMode)[keyof typeof RigidBody2DCCDMode];
+
+export const RichTextLabelListType = {
+  LIST_NUMBERS: 0,
+  LIST_LETTERS: 1,
+  LIST_ROMAN: 2,
+  LIST_DOTS: 3,
+} as const;
+export type RichTextLabelListType = (typeof RichTextLabelListType)[keyof typeof RichTextLabelListType];
+
+export const RichTextLabelMenuItems = {
+  MENU_COPY: 0,
+  MENU_SELECT_ALL: 1,
+  MENU_MAX: 2,
+} as const;
+export type RichTextLabelMenuItems = (typeof RichTextLabelMenuItems)[keyof typeof RichTextLabelMenuItems];
+
+export const RichTextLabelMetaUnderline = {
+  META_UNDERLINE_NEVER: 0,
+  META_UNDERLINE_ALWAYS: 1,
+  META_UNDERLINE_ON_HOVER: 2,
+} as const;
+export type RichTextLabelMetaUnderline = (typeof RichTextLabelMetaUnderline)[keyof typeof RichTextLabelMetaUnderline];
+
+export const RichTextLabelImageUpdateMask = {
+  UPDATE_TEXTURE: 1,
+  UPDATE_SIZE: 2,
+  UPDATE_COLOR: 4,
+  UPDATE_ALIGNMENT: 8,
+  UPDATE_REGION: 16,
+  UPDATE_PAD: 32,
+  UPDATE_TOOLTIP: 64,
+  UPDATE_WIDTH_IN_PERCENT: 128,
+} as const;
+export type RichTextLabelImageUpdateMask = (typeof RichTextLabelImageUpdateMask)[keyof typeof RichTextLabelImageUpdateMask];
+
+export const ResourceSaverSaverFlags = {
+  FLAG_NONE: 0,
+  FLAG_RELATIVE_PATHS: 1,
+  FLAG_BUNDLE_RESOURCES: 2,
+  FLAG_CHANGE_PATH: 4,
+  FLAG_OMIT_EDITOR_PROPERTIES: 8,
+  FLAG_SAVE_BIG_ENDIAN: 16,
+  FLAG_COMPRESS: 32,
+  FLAG_REPLACE_SUBRESOURCE_PATHS: 64,
+} as const;
+export type ResourceSaverSaverFlags = (typeof ResourceSaverSaverFlags)[keyof typeof ResourceSaverSaverFlags];
+
+export const ResourceLoaderThreadLoadStatus = {
+  THREAD_LOAD_INVALID_RESOURCE: 0,
+  THREAD_LOAD_IN_PROGRESS: 1,
+  THREAD_LOAD_FAILED: 2,
+  THREAD_LOAD_LOADED: 3,
+} as const;
+export type ResourceLoaderThreadLoadStatus = (typeof ResourceLoaderThreadLoadStatus)[keyof typeof ResourceLoaderThreadLoadStatus];
+
+export const ResourceLoaderCacheMode = {
+  CACHE_MODE_IGNORE: 0,
+  CACHE_MODE_REUSE: 1,
+  CACHE_MODE_REPLACE: 2,
+  CACHE_MODE_IGNORE_DEEP: 3,
+  CACHE_MODE_REPLACE_DEEP: 4,
+} as const;
+export type ResourceLoaderCacheMode = (typeof ResourceLoaderCacheMode)[keyof typeof ResourceLoaderCacheMode];
+
+export const RenderingServerTextureType = {
+  TEXTURE_TYPE_2D: 0,
+  TEXTURE_TYPE_LAYERED: 1,
+  TEXTURE_TYPE_3D: 2,
+} as const;
+export type RenderingServerTextureType = (typeof RenderingServerTextureType)[keyof typeof RenderingServerTextureType];
+
+export const RenderingServerTextureLayeredType = {
+  TEXTURE_LAYERED_2D_ARRAY: 0,
+  TEXTURE_LAYERED_CUBEMAP: 1,
+  TEXTURE_LAYERED_CUBEMAP_ARRAY: 2,
+} as const;
+export type RenderingServerTextureLayeredType = (typeof RenderingServerTextureLayeredType)[keyof typeof RenderingServerTextureLayeredType];
+
+export const RenderingServerCubeMapLayer = {
+  CUBEMAP_LAYER_LEFT: 0,
+  CUBEMAP_LAYER_RIGHT: 1,
+  CUBEMAP_LAYER_BOTTOM: 2,
+  CUBEMAP_LAYER_TOP: 3,
+  CUBEMAP_LAYER_FRONT: 4,
+  CUBEMAP_LAYER_BACK: 5,
+} as const;
+export type RenderingServerCubeMapLayer = (typeof RenderingServerCubeMapLayer)[keyof typeof RenderingServerCubeMapLayer];
+
+export const RenderingServerShaderMode = {
+  SHADER_SPATIAL: 0,
+  SHADER_CANVAS_ITEM: 1,
+  SHADER_PARTICLES: 2,
+  SHADER_SKY: 3,
+  SHADER_FOG: 4,
+  SHADER_MAX: 5,
+} as const;
+export type RenderingServerShaderMode = (typeof RenderingServerShaderMode)[keyof typeof RenderingServerShaderMode];
+
+export const RenderingServerArrayType = {
+  ARRAY_VERTEX: 0,
+  ARRAY_NORMAL: 1,
+  ARRAY_TANGENT: 2,
+  ARRAY_COLOR: 3,
+  ARRAY_TEX_UV: 4,
+  ARRAY_TEX_UV2: 5,
+  ARRAY_CUSTOM0: 6,
+  ARRAY_CUSTOM1: 7,
+  ARRAY_CUSTOM2: 8,
+  ARRAY_CUSTOM3: 9,
+  ARRAY_BONES: 10,
+  ARRAY_WEIGHTS: 11,
+  ARRAY_INDEX: 12,
+  ARRAY_MAX: 13,
+} as const;
+export type RenderingServerArrayType = (typeof RenderingServerArrayType)[keyof typeof RenderingServerArrayType];
+
+export const RenderingServerArrayCustomFormat = {
+  ARRAY_CUSTOM_RGBA8_UNORM: 0,
+  ARRAY_CUSTOM_RGBA8_SNORM: 1,
+  ARRAY_CUSTOM_RG_HALF: 2,
+  ARRAY_CUSTOM_RGBA_HALF: 3,
+  ARRAY_CUSTOM_R_FLOAT: 4,
+  ARRAY_CUSTOM_RG_FLOAT: 5,
+  ARRAY_CUSTOM_RGB_FLOAT: 6,
+  ARRAY_CUSTOM_RGBA_FLOAT: 7,
+  ARRAY_CUSTOM_MAX: 8,
+} as const;
+export type RenderingServerArrayCustomFormat = (typeof RenderingServerArrayCustomFormat)[keyof typeof RenderingServerArrayCustomFormat];
+
+export const RenderingServerArrayFormat = {
+  ARRAY_FORMAT_VERTEX: 1,
+  ARRAY_FORMAT_NORMAL: 2,
+  ARRAY_FORMAT_TANGENT: 4,
+  ARRAY_FORMAT_COLOR: 8,
+  ARRAY_FORMAT_TEX_UV: 16,
+  ARRAY_FORMAT_TEX_UV2: 32,
+  ARRAY_FORMAT_CUSTOM0: 64,
+  ARRAY_FORMAT_CUSTOM1: 128,
+  ARRAY_FORMAT_CUSTOM2: 256,
+  ARRAY_FORMAT_CUSTOM3: 512,
+  ARRAY_FORMAT_BONES: 1024,
+  ARRAY_FORMAT_WEIGHTS: 2048,
+  ARRAY_FORMAT_INDEX: 4096,
+  ARRAY_FORMAT_BLEND_SHAPE_MASK: 7,
+  ARRAY_FORMAT_CUSTOM_BASE: 13,
+  ARRAY_FORMAT_CUSTOM_BITS: 3,
+  ARRAY_FORMAT_CUSTOM0_SHIFT: 13,
+  ARRAY_FORMAT_CUSTOM1_SHIFT: 16,
+  ARRAY_FORMAT_CUSTOM2_SHIFT: 19,
+  ARRAY_FORMAT_CUSTOM3_SHIFT: 22,
+  ARRAY_FORMAT_CUSTOM_MASK: 7,
+  ARRAY_COMPRESS_FLAGS_BASE: 25,
+  ARRAY_FLAG_USE_2D_VERTICES: 33554432,
+  ARRAY_FLAG_USE_DYNAMIC_UPDATE: 67108864,
+  ARRAY_FLAG_USE_8_BONE_WEIGHTS: 134217728,
+  ARRAY_FLAG_USES_EMPTY_VERTEX_ARRAY: 268435456,
+  ARRAY_FLAG_COMPRESS_ATTRIBUTES: 536870912,
+  ARRAY_FLAG_FORMAT_VERSION_BASE: 35,
+  ARRAY_FLAG_FORMAT_VERSION_SHIFT: 35,
+  ARRAY_FLAG_FORMAT_VERSION_1: 0,
+  ARRAY_FLAG_FORMAT_VERSION_2: 34359738368,
+  ARRAY_FLAG_FORMAT_CURRENT_VERSION: 34359738368,
+  ARRAY_FLAG_FORMAT_VERSION_MASK: 255,
+} as const;
+export type RenderingServerArrayFormat = (typeof RenderingServerArrayFormat)[keyof typeof RenderingServerArrayFormat];
+
+export const RenderingServerPrimitiveType = {
+  PRIMITIVE_POINTS: 0,
+  PRIMITIVE_LINES: 1,
+  PRIMITIVE_LINE_STRIP: 2,
+  PRIMITIVE_TRIANGLES: 3,
+  PRIMITIVE_TRIANGLE_STRIP: 4,
+  PRIMITIVE_MAX: 5,
+} as const;
+export type RenderingServerPrimitiveType = (typeof RenderingServerPrimitiveType)[keyof typeof RenderingServerPrimitiveType];
+
+export const RenderingServerBlendShapeMode = {
+  BLEND_SHAPE_MODE_NORMALIZED: 0,
+  BLEND_SHAPE_MODE_RELATIVE: 1,
+} as const;
+export type RenderingServerBlendShapeMode = (typeof RenderingServerBlendShapeMode)[keyof typeof RenderingServerBlendShapeMode];
+
+export const RenderingServerMultimeshTransformFormat = {
+  MULTIMESH_TRANSFORM_2D: 0,
+  MULTIMESH_TRANSFORM_3D: 1,
+} as const;
+export type RenderingServerMultimeshTransformFormat = (typeof RenderingServerMultimeshTransformFormat)[keyof typeof RenderingServerMultimeshTransformFormat];
+
+export const RenderingServerMultimeshPhysicsInterpolationQuality = {
+  MULTIMESH_INTERP_QUALITY_FAST: 0,
+  MULTIMESH_INTERP_QUALITY_HIGH: 1,
+} as const;
+export type RenderingServerMultimeshPhysicsInterpolationQuality = (typeof RenderingServerMultimeshPhysicsInterpolationQuality)[keyof typeof RenderingServerMultimeshPhysicsInterpolationQuality];
+
+export const RenderingServerLightProjectorFilter = {
+  LIGHT_PROJECTOR_FILTER_NEAREST: 0,
+  LIGHT_PROJECTOR_FILTER_LINEAR: 1,
+  LIGHT_PROJECTOR_FILTER_NEAREST_MIPMAPS: 2,
+  LIGHT_PROJECTOR_FILTER_LINEAR_MIPMAPS: 3,
+  LIGHT_PROJECTOR_FILTER_NEAREST_MIPMAPS_ANISOTROPIC: 4,
+  LIGHT_PROJECTOR_FILTER_LINEAR_MIPMAPS_ANISOTROPIC: 5,
+} as const;
+export type RenderingServerLightProjectorFilter = (typeof RenderingServerLightProjectorFilter)[keyof typeof RenderingServerLightProjectorFilter];
+
+export const RenderingServerLightType = {
+  LIGHT_DIRECTIONAL: 0,
+  LIGHT_OMNI: 1,
+  LIGHT_SPOT: 2,
+} as const;
+export type RenderingServerLightType = (typeof RenderingServerLightType)[keyof typeof RenderingServerLightType];
+
+export const RenderingServerLightParam = {
+  LIGHT_PARAM_ENERGY: 0,
+  LIGHT_PARAM_INDIRECT_ENERGY: 1,
+  LIGHT_PARAM_VOLUMETRIC_FOG_ENERGY: 2,
+  LIGHT_PARAM_SPECULAR: 3,
+  LIGHT_PARAM_RANGE: 4,
+  LIGHT_PARAM_SIZE: 5,
+  LIGHT_PARAM_ATTENUATION: 6,
+  LIGHT_PARAM_SPOT_ANGLE: 7,
+  LIGHT_PARAM_SPOT_ATTENUATION: 8,
+  LIGHT_PARAM_SHADOW_MAX_DISTANCE: 9,
+  LIGHT_PARAM_SHADOW_SPLIT_1_OFFSET: 10,
+  LIGHT_PARAM_SHADOW_SPLIT_2_OFFSET: 11,
+  LIGHT_PARAM_SHADOW_SPLIT_3_OFFSET: 12,
+  LIGHT_PARAM_SHADOW_FADE_START: 13,
+  LIGHT_PARAM_SHADOW_NORMAL_BIAS: 14,
+  LIGHT_PARAM_SHADOW_BIAS: 15,
+  LIGHT_PARAM_SHADOW_PANCAKE_SIZE: 16,
+  LIGHT_PARAM_SHADOW_OPACITY: 17,
+  LIGHT_PARAM_SHADOW_BLUR: 18,
+  LIGHT_PARAM_TRANSMITTANCE_BIAS: 19,
+  LIGHT_PARAM_INTENSITY: 20,
+  LIGHT_PARAM_MAX: 21,
+} as const;
+export type RenderingServerLightParam = (typeof RenderingServerLightParam)[keyof typeof RenderingServerLightParam];
+
+export const RenderingServerLightBakeMode = {
+  LIGHT_BAKE_DISABLED: 0,
+  LIGHT_BAKE_STATIC: 1,
+  LIGHT_BAKE_DYNAMIC: 2,
+} as const;
+export type RenderingServerLightBakeMode = (typeof RenderingServerLightBakeMode)[keyof typeof RenderingServerLightBakeMode];
+
+export const RenderingServerLightOmniShadowMode = {
+  LIGHT_OMNI_SHADOW_DUAL_PARABOLOID: 0,
+  LIGHT_OMNI_SHADOW_CUBE: 1,
+} as const;
+export type RenderingServerLightOmniShadowMode = (typeof RenderingServerLightOmniShadowMode)[keyof typeof RenderingServerLightOmniShadowMode];
+
+export const RenderingServerLightDirectionalShadowMode = {
+  LIGHT_DIRECTIONAL_SHADOW_ORTHOGONAL: 0,
+  LIGHT_DIRECTIONAL_SHADOW_PARALLEL_2_SPLITS: 1,
+  LIGHT_DIRECTIONAL_SHADOW_PARALLEL_4_SPLITS: 2,
+} as const;
+export type RenderingServerLightDirectionalShadowMode = (typeof RenderingServerLightDirectionalShadowMode)[keyof typeof RenderingServerLightDirectionalShadowMode];
+
+export const RenderingServerLightDirectionalSkyMode = {
+  LIGHT_DIRECTIONAL_SKY_MODE_LIGHT_AND_SKY: 0,
+  LIGHT_DIRECTIONAL_SKY_MODE_LIGHT_ONLY: 1,
+  LIGHT_DIRECTIONAL_SKY_MODE_SKY_ONLY: 2,
+} as const;
+export type RenderingServerLightDirectionalSkyMode = (typeof RenderingServerLightDirectionalSkyMode)[keyof typeof RenderingServerLightDirectionalSkyMode];
+
+export const RenderingServerShadowQuality = {
+  SHADOW_QUALITY_HARD: 0,
+  SHADOW_QUALITY_SOFT_VERY_LOW: 1,
+  SHADOW_QUALITY_SOFT_LOW: 2,
+  SHADOW_QUALITY_SOFT_MEDIUM: 3,
+  SHADOW_QUALITY_SOFT_HIGH: 4,
+  SHADOW_QUALITY_SOFT_ULTRA: 5,
+  SHADOW_QUALITY_MAX: 6,
+} as const;
+export type RenderingServerShadowQuality = (typeof RenderingServerShadowQuality)[keyof typeof RenderingServerShadowQuality];
+
+export const RenderingServerReflectionProbeUpdateMode = {
+  REFLECTION_PROBE_UPDATE_ONCE: 0,
+  REFLECTION_PROBE_UPDATE_ALWAYS: 1,
+} as const;
+export type RenderingServerReflectionProbeUpdateMode = (typeof RenderingServerReflectionProbeUpdateMode)[keyof typeof RenderingServerReflectionProbeUpdateMode];
+
+export const RenderingServerReflectionProbeAmbientMode = {
+  REFLECTION_PROBE_AMBIENT_DISABLED: 0,
+  REFLECTION_PROBE_AMBIENT_ENVIRONMENT: 1,
+  REFLECTION_PROBE_AMBIENT_COLOR: 2,
+} as const;
+export type RenderingServerReflectionProbeAmbientMode = (typeof RenderingServerReflectionProbeAmbientMode)[keyof typeof RenderingServerReflectionProbeAmbientMode];
+
+export const RenderingServerDecalTexture = {
+  DECAL_TEXTURE_ALBEDO: 0,
+  DECAL_TEXTURE_NORMAL: 1,
+  DECAL_TEXTURE_ORM: 2,
+  DECAL_TEXTURE_EMISSION: 3,
+  DECAL_TEXTURE_MAX: 4,
+} as const;
+export type RenderingServerDecalTexture = (typeof RenderingServerDecalTexture)[keyof typeof RenderingServerDecalTexture];
+
+export const RenderingServerDecalFilter = {
+  DECAL_FILTER_NEAREST: 0,
+  DECAL_FILTER_LINEAR: 1,
+  DECAL_FILTER_NEAREST_MIPMAPS: 2,
+  DECAL_FILTER_LINEAR_MIPMAPS: 3,
+  DECAL_FILTER_NEAREST_MIPMAPS_ANISOTROPIC: 4,
+  DECAL_FILTER_LINEAR_MIPMAPS_ANISOTROPIC: 5,
+} as const;
+export type RenderingServerDecalFilter = (typeof RenderingServerDecalFilter)[keyof typeof RenderingServerDecalFilter];
+
+export const RenderingServerVoxelGIQuality = {
+  VOXEL_GI_QUALITY_LOW: 0,
+  VOXEL_GI_QUALITY_HIGH: 1,
+} as const;
+export type RenderingServerVoxelGIQuality = (typeof RenderingServerVoxelGIQuality)[keyof typeof RenderingServerVoxelGIQuality];
+
+export const RenderingServerParticlesMode = {
+  PARTICLES_MODE_2D: 0,
+  PARTICLES_MODE_3D: 1,
+} as const;
+export type RenderingServerParticlesMode = (typeof RenderingServerParticlesMode)[keyof typeof RenderingServerParticlesMode];
+
+export const RenderingServerParticlesTransformAlign = {
+  PARTICLES_TRANSFORM_ALIGN_DISABLED: 0,
+  PARTICLES_TRANSFORM_ALIGN_Z_BILLBOARD: 1,
+  PARTICLES_TRANSFORM_ALIGN_Y_TO_VELOCITY: 2,
+  PARTICLES_TRANSFORM_ALIGN_Z_BILLBOARD_Y_TO_VELOCITY: 3,
+} as const;
+export type RenderingServerParticlesTransformAlign = (typeof RenderingServerParticlesTransformAlign)[keyof typeof RenderingServerParticlesTransformAlign];
+
+export const RenderingServerParticlesDrawOrder = {
+  PARTICLES_DRAW_ORDER_INDEX: 0,
+  PARTICLES_DRAW_ORDER_LIFETIME: 1,
+  PARTICLES_DRAW_ORDER_REVERSE_LIFETIME: 2,
+  PARTICLES_DRAW_ORDER_VIEW_DEPTH: 3,
+} as const;
+export type RenderingServerParticlesDrawOrder = (typeof RenderingServerParticlesDrawOrder)[keyof typeof RenderingServerParticlesDrawOrder];
+
+export const RenderingServerParticlesCollisionType = {
+  PARTICLES_COLLISION_TYPE_SPHERE_ATTRACT: 0,
+  PARTICLES_COLLISION_TYPE_BOX_ATTRACT: 1,
+  PARTICLES_COLLISION_TYPE_VECTOR_FIELD_ATTRACT: 2,
+  PARTICLES_COLLISION_TYPE_SPHERE_COLLIDE: 3,
+  PARTICLES_COLLISION_TYPE_BOX_COLLIDE: 4,
+  PARTICLES_COLLISION_TYPE_SDF_COLLIDE: 5,
+  PARTICLES_COLLISION_TYPE_HEIGHTFIELD_COLLIDE: 6,
+} as const;
+export type RenderingServerParticlesCollisionType = (typeof RenderingServerParticlesCollisionType)[keyof typeof RenderingServerParticlesCollisionType];
+
+export const RenderingServerParticlesCollisionHeightfieldResolution = {
+  PARTICLES_COLLISION_HEIGHTFIELD_RESOLUTION_256: 0,
+  PARTICLES_COLLISION_HEIGHTFIELD_RESOLUTION_512: 1,
+  PARTICLES_COLLISION_HEIGHTFIELD_RESOLUTION_1024: 2,
+  PARTICLES_COLLISION_HEIGHTFIELD_RESOLUTION_2048: 3,
+  PARTICLES_COLLISION_HEIGHTFIELD_RESOLUTION_4096: 4,
+  PARTICLES_COLLISION_HEIGHTFIELD_RESOLUTION_8192: 5,
+  PARTICLES_COLLISION_HEIGHTFIELD_RESOLUTION_MAX: 6,
+} as const;
+export type RenderingServerParticlesCollisionHeightfieldResolution = (typeof RenderingServerParticlesCollisionHeightfieldResolution)[keyof typeof RenderingServerParticlesCollisionHeightfieldResolution];
+
+export const RenderingServerFogVolumeShape = {
+  FOG_VOLUME_SHAPE_ELLIPSOID: 0,
+  FOG_VOLUME_SHAPE_CONE: 1,
+  FOG_VOLUME_SHAPE_CYLINDER: 2,
+  FOG_VOLUME_SHAPE_BOX: 3,
+  FOG_VOLUME_SHAPE_WORLD: 4,
+  FOG_VOLUME_SHAPE_MAX: 5,
+} as const;
+export type RenderingServerFogVolumeShape = (typeof RenderingServerFogVolumeShape)[keyof typeof RenderingServerFogVolumeShape];
+
+export const RenderingServerViewportScaling3DMode = {
+  VIEWPORT_SCALING_3D_MODE_BILINEAR: 0,
+  VIEWPORT_SCALING_3D_MODE_FSR: 1,
+  VIEWPORT_SCALING_3D_MODE_FSR2: 2,
+  VIEWPORT_SCALING_3D_MODE_METALFX_SPATIAL: 3,
+  VIEWPORT_SCALING_3D_MODE_METALFX_TEMPORAL: 4,
+  VIEWPORT_SCALING_3D_MODE_MAX: 5,
+} as const;
+export type RenderingServerViewportScaling3DMode = (typeof RenderingServerViewportScaling3DMode)[keyof typeof RenderingServerViewportScaling3DMode];
+
+export const RenderingServerViewportUpdateMode = {
+  VIEWPORT_UPDATE_DISABLED: 0,
+  VIEWPORT_UPDATE_ONCE: 1,
+  VIEWPORT_UPDATE_WHEN_VISIBLE: 2,
+  VIEWPORT_UPDATE_WHEN_PARENT_VISIBLE: 3,
+  VIEWPORT_UPDATE_ALWAYS: 4,
+} as const;
+export type RenderingServerViewportUpdateMode = (typeof RenderingServerViewportUpdateMode)[keyof typeof RenderingServerViewportUpdateMode];
+
+export const RenderingServerViewportClearMode = {
+  VIEWPORT_CLEAR_ALWAYS: 0,
+  VIEWPORT_CLEAR_NEVER: 1,
+  VIEWPORT_CLEAR_ONLY_NEXT_FRAME: 2,
+} as const;
+export type RenderingServerViewportClearMode = (typeof RenderingServerViewportClearMode)[keyof typeof RenderingServerViewportClearMode];
+
+export const RenderingServerViewportEnvironmentMode = {
+  VIEWPORT_ENVIRONMENT_DISABLED: 0,
+  VIEWPORT_ENVIRONMENT_ENABLED: 1,
+  VIEWPORT_ENVIRONMENT_INHERIT: 2,
+  VIEWPORT_ENVIRONMENT_MAX: 3,
+} as const;
+export type RenderingServerViewportEnvironmentMode = (typeof RenderingServerViewportEnvironmentMode)[keyof typeof RenderingServerViewportEnvironmentMode];
+
+export const RenderingServerViewportSDFOversize = {
+  VIEWPORT_SDF_OVERSIZE_100_PERCENT: 0,
+  VIEWPORT_SDF_OVERSIZE_120_PERCENT: 1,
+  VIEWPORT_SDF_OVERSIZE_150_PERCENT: 2,
+  VIEWPORT_SDF_OVERSIZE_200_PERCENT: 3,
+  VIEWPORT_SDF_OVERSIZE_MAX: 4,
+} as const;
+export type RenderingServerViewportSDFOversize = (typeof RenderingServerViewportSDFOversize)[keyof typeof RenderingServerViewportSDFOversize];
+
+export const RenderingServerViewportSDFScale = {
+  VIEWPORT_SDF_SCALE_100_PERCENT: 0,
+  VIEWPORT_SDF_SCALE_50_PERCENT: 1,
+  VIEWPORT_SDF_SCALE_25_PERCENT: 2,
+  VIEWPORT_SDF_SCALE_MAX: 3,
+} as const;
+export type RenderingServerViewportSDFScale = (typeof RenderingServerViewportSDFScale)[keyof typeof RenderingServerViewportSDFScale];
+
+export const RenderingServerViewportMSAA = {
+  VIEWPORT_MSAA_DISABLED: 0,
+  VIEWPORT_MSAA_2X: 1,
+  VIEWPORT_MSAA_4X: 2,
+  VIEWPORT_MSAA_8X: 3,
+  VIEWPORT_MSAA_MAX: 4,
+} as const;
+export type RenderingServerViewportMSAA = (typeof RenderingServerViewportMSAA)[keyof typeof RenderingServerViewportMSAA];
+
+export const RenderingServerViewportAnisotropicFiltering = {
+  VIEWPORT_ANISOTROPY_DISABLED: 0,
+  VIEWPORT_ANISOTROPY_2X: 1,
+  VIEWPORT_ANISOTROPY_4X: 2,
+  VIEWPORT_ANISOTROPY_8X: 3,
+  VIEWPORT_ANISOTROPY_16X: 4,
+  VIEWPORT_ANISOTROPY_MAX: 5,
+} as const;
+export type RenderingServerViewportAnisotropicFiltering = (typeof RenderingServerViewportAnisotropicFiltering)[keyof typeof RenderingServerViewportAnisotropicFiltering];
+
+export const RenderingServerViewportScreenSpaceAA = {
+  VIEWPORT_SCREEN_SPACE_AA_DISABLED: 0,
+  VIEWPORT_SCREEN_SPACE_AA_FXAA: 1,
+  VIEWPORT_SCREEN_SPACE_AA_SMAA: 2,
+  VIEWPORT_SCREEN_SPACE_AA_MAX: 3,
+} as const;
+export type RenderingServerViewportScreenSpaceAA = (typeof RenderingServerViewportScreenSpaceAA)[keyof typeof RenderingServerViewportScreenSpaceAA];
+
+export const RenderingServerViewportOcclusionCullingBuildQuality = {
+  VIEWPORT_OCCLUSION_BUILD_QUALITY_LOW: 0,
+  VIEWPORT_OCCLUSION_BUILD_QUALITY_MEDIUM: 1,
+  VIEWPORT_OCCLUSION_BUILD_QUALITY_HIGH: 2,
+} as const;
+export type RenderingServerViewportOcclusionCullingBuildQuality = (typeof RenderingServerViewportOcclusionCullingBuildQuality)[keyof typeof RenderingServerViewportOcclusionCullingBuildQuality];
+
+export const RenderingServerViewportRenderInfo = {
+  VIEWPORT_RENDER_INFO_OBJECTS_IN_FRAME: 0,
+  VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME: 1,
+  VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME: 2,
+  VIEWPORT_RENDER_INFO_MAX: 3,
+} as const;
+export type RenderingServerViewportRenderInfo = (typeof RenderingServerViewportRenderInfo)[keyof typeof RenderingServerViewportRenderInfo];
+
+export const RenderingServerViewportRenderInfoType = {
+  VIEWPORT_RENDER_INFO_TYPE_VISIBLE: 0,
+  VIEWPORT_RENDER_INFO_TYPE_SHADOW: 1,
+  VIEWPORT_RENDER_INFO_TYPE_CANVAS: 2,
+  VIEWPORT_RENDER_INFO_TYPE_MAX: 3,
+} as const;
+export type RenderingServerViewportRenderInfoType = (typeof RenderingServerViewportRenderInfoType)[keyof typeof RenderingServerViewportRenderInfoType];
+
+export const RenderingServerViewportDebugDraw = {
+  VIEWPORT_DEBUG_DRAW_DISABLED: 0,
+  VIEWPORT_DEBUG_DRAW_UNSHADED: 1,
+  VIEWPORT_DEBUG_DRAW_LIGHTING: 2,
+  VIEWPORT_DEBUG_DRAW_OVERDRAW: 3,
+  VIEWPORT_DEBUG_DRAW_WIREFRAME: 4,
+  VIEWPORT_DEBUG_DRAW_NORMAL_BUFFER: 5,
+  VIEWPORT_DEBUG_DRAW_VOXEL_GI_ALBEDO: 6,
+  VIEWPORT_DEBUG_DRAW_VOXEL_GI_LIGHTING: 7,
+  VIEWPORT_DEBUG_DRAW_VOXEL_GI_EMISSION: 8,
+  VIEWPORT_DEBUG_DRAW_SHADOW_ATLAS: 9,
+  VIEWPORT_DEBUG_DRAW_DIRECTIONAL_SHADOW_ATLAS: 10,
+  VIEWPORT_DEBUG_DRAW_SCENE_LUMINANCE: 11,
+  VIEWPORT_DEBUG_DRAW_SSAO: 12,
+  VIEWPORT_DEBUG_DRAW_SSIL: 13,
+  VIEWPORT_DEBUG_DRAW_PSSM_SPLITS: 14,
+  VIEWPORT_DEBUG_DRAW_DECAL_ATLAS: 15,
+  VIEWPORT_DEBUG_DRAW_SDFGI: 16,
+  VIEWPORT_DEBUG_DRAW_SDFGI_PROBES: 17,
+  VIEWPORT_DEBUG_DRAW_GI_BUFFER: 18,
+  VIEWPORT_DEBUG_DRAW_DISABLE_LOD: 19,
+  VIEWPORT_DEBUG_DRAW_CLUSTER_OMNI_LIGHTS: 20,
+  VIEWPORT_DEBUG_DRAW_CLUSTER_SPOT_LIGHTS: 21,
+  VIEWPORT_DEBUG_DRAW_CLUSTER_DECALS: 22,
+  VIEWPORT_DEBUG_DRAW_CLUSTER_REFLECTION_PROBES: 23,
+  VIEWPORT_DEBUG_DRAW_OCCLUDERS: 24,
+  VIEWPORT_DEBUG_DRAW_MOTION_VECTORS: 25,
+  VIEWPORT_DEBUG_DRAW_INTERNAL_BUFFER: 26,
+} as const;
+export type RenderingServerViewportDebugDraw = (typeof RenderingServerViewportDebugDraw)[keyof typeof RenderingServerViewportDebugDraw];
+
+export const RenderingServerViewportVRSMode = {
+  VIEWPORT_VRS_DISABLED: 0,
+  VIEWPORT_VRS_TEXTURE: 1,
+  VIEWPORT_VRS_XR: 2,
+  VIEWPORT_VRS_MAX: 3,
+} as const;
+export type RenderingServerViewportVRSMode = (typeof RenderingServerViewportVRSMode)[keyof typeof RenderingServerViewportVRSMode];
+
+export const RenderingServerViewportVRSUpdateMode = {
+  VIEWPORT_VRS_UPDATE_DISABLED: 0,
+  VIEWPORT_VRS_UPDATE_ONCE: 1,
+  VIEWPORT_VRS_UPDATE_ALWAYS: 2,
+  VIEWPORT_VRS_UPDATE_MAX: 3,
+} as const;
+export type RenderingServerViewportVRSUpdateMode = (typeof RenderingServerViewportVRSUpdateMode)[keyof typeof RenderingServerViewportVRSUpdateMode];
+
+export const RenderingServerSkyMode = {
+  SKY_MODE_AUTOMATIC: 0,
+  SKY_MODE_QUALITY: 1,
+  SKY_MODE_INCREMENTAL: 2,
+  SKY_MODE_REALTIME: 3,
+} as const;
+export type RenderingServerSkyMode = (typeof RenderingServerSkyMode)[keyof typeof RenderingServerSkyMode];
+
+export const RenderingServerCompositorEffectFlags = {
+  COMPOSITOR_EFFECT_FLAG_ACCESS_RESOLVED_COLOR: 1,
+  COMPOSITOR_EFFECT_FLAG_ACCESS_RESOLVED_DEPTH: 2,
+  COMPOSITOR_EFFECT_FLAG_NEEDS_MOTION_VECTORS: 4,
+  COMPOSITOR_EFFECT_FLAG_NEEDS_ROUGHNESS: 8,
+  COMPOSITOR_EFFECT_FLAG_NEEDS_SEPARATE_SPECULAR: 16,
+} as const;
+export type RenderingServerCompositorEffectFlags = (typeof RenderingServerCompositorEffectFlags)[keyof typeof RenderingServerCompositorEffectFlags];
+
+export const RenderingServerCompositorEffectCallbackType = {
+  COMPOSITOR_EFFECT_CALLBACK_TYPE_PRE_OPAQUE: 0,
+  COMPOSITOR_EFFECT_CALLBACK_TYPE_POST_OPAQUE: 1,
+  COMPOSITOR_EFFECT_CALLBACK_TYPE_POST_SKY: 2,
+  COMPOSITOR_EFFECT_CALLBACK_TYPE_PRE_TRANSPARENT: 3,
+  COMPOSITOR_EFFECT_CALLBACK_TYPE_POST_TRANSPARENT: 4,
+  COMPOSITOR_EFFECT_CALLBACK_TYPE_ANY: -1,
+} as const;
+export type RenderingServerCompositorEffectCallbackType = (typeof RenderingServerCompositorEffectCallbackType)[keyof typeof RenderingServerCompositorEffectCallbackType];
+
+export const RenderingServerEnvironmentBG = {
+  ENV_BG_CLEAR_COLOR: 0,
+  ENV_BG_COLOR: 1,
+  ENV_BG_SKY: 2,
+  ENV_BG_CANVAS: 3,
+  ENV_BG_KEEP: 4,
+  ENV_BG_CAMERA_FEED: 5,
+  ENV_BG_MAX: 6,
+} as const;
+export type RenderingServerEnvironmentBG = (typeof RenderingServerEnvironmentBG)[keyof typeof RenderingServerEnvironmentBG];
+
+export const RenderingServerEnvironmentAmbientSource = {
+  ENV_AMBIENT_SOURCE_BG: 0,
+  ENV_AMBIENT_SOURCE_DISABLED: 1,
+  ENV_AMBIENT_SOURCE_COLOR: 2,
+  ENV_AMBIENT_SOURCE_SKY: 3,
+} as const;
+export type RenderingServerEnvironmentAmbientSource = (typeof RenderingServerEnvironmentAmbientSource)[keyof typeof RenderingServerEnvironmentAmbientSource];
+
+export const RenderingServerEnvironmentReflectionSource = {
+  ENV_REFLECTION_SOURCE_BG: 0,
+  ENV_REFLECTION_SOURCE_DISABLED: 1,
+  ENV_REFLECTION_SOURCE_SKY: 2,
+} as const;
+export type RenderingServerEnvironmentReflectionSource = (typeof RenderingServerEnvironmentReflectionSource)[keyof typeof RenderingServerEnvironmentReflectionSource];
+
+export const RenderingServerEnvironmentGlowBlendMode = {
+  ENV_GLOW_BLEND_MODE_ADDITIVE: 0,
+  ENV_GLOW_BLEND_MODE_SCREEN: 1,
+  ENV_GLOW_BLEND_MODE_SOFTLIGHT: 2,
+  ENV_GLOW_BLEND_MODE_REPLACE: 3,
+  ENV_GLOW_BLEND_MODE_MIX: 4,
+} as const;
+export type RenderingServerEnvironmentGlowBlendMode = (typeof RenderingServerEnvironmentGlowBlendMode)[keyof typeof RenderingServerEnvironmentGlowBlendMode];
+
+export const RenderingServerEnvironmentFogMode = {
+  ENV_FOG_MODE_EXPONENTIAL: 0,
+  ENV_FOG_MODE_DEPTH: 1,
+} as const;
+export type RenderingServerEnvironmentFogMode = (typeof RenderingServerEnvironmentFogMode)[keyof typeof RenderingServerEnvironmentFogMode];
+
+export const RenderingServerEnvironmentToneMapper = {
+  ENV_TONE_MAPPER_LINEAR: 0,
+  ENV_TONE_MAPPER_REINHARD: 1,
+  ENV_TONE_MAPPER_FILMIC: 2,
+  ENV_TONE_MAPPER_ACES: 3,
+  ENV_TONE_MAPPER_AGX: 4,
+} as const;
+export type RenderingServerEnvironmentToneMapper = (typeof RenderingServerEnvironmentToneMapper)[keyof typeof RenderingServerEnvironmentToneMapper];
+
+export const RenderingServerEnvironmentSSRRoughnessQuality = {
+  ENV_SSR_ROUGHNESS_QUALITY_DISABLED: 0,
+  ENV_SSR_ROUGHNESS_QUALITY_LOW: 1,
+  ENV_SSR_ROUGHNESS_QUALITY_MEDIUM: 2,
+  ENV_SSR_ROUGHNESS_QUALITY_HIGH: 3,
+} as const;
+export type RenderingServerEnvironmentSSRRoughnessQuality = (typeof RenderingServerEnvironmentSSRRoughnessQuality)[keyof typeof RenderingServerEnvironmentSSRRoughnessQuality];
+
+export const RenderingServerEnvironmentSSAOQuality = {
+  ENV_SSAO_QUALITY_VERY_LOW: 0,
+  ENV_SSAO_QUALITY_LOW: 1,
+  ENV_SSAO_QUALITY_MEDIUM: 2,
+  ENV_SSAO_QUALITY_HIGH: 3,
+  ENV_SSAO_QUALITY_ULTRA: 4,
+} as const;
+export type RenderingServerEnvironmentSSAOQuality = (typeof RenderingServerEnvironmentSSAOQuality)[keyof typeof RenderingServerEnvironmentSSAOQuality];
+
+export const RenderingServerEnvironmentSSILQuality = {
+  ENV_SSIL_QUALITY_VERY_LOW: 0,
+  ENV_SSIL_QUALITY_LOW: 1,
+  ENV_SSIL_QUALITY_MEDIUM: 2,
+  ENV_SSIL_QUALITY_HIGH: 3,
+  ENV_SSIL_QUALITY_ULTRA: 4,
+} as const;
+export type RenderingServerEnvironmentSSILQuality = (typeof RenderingServerEnvironmentSSILQuality)[keyof typeof RenderingServerEnvironmentSSILQuality];
+
+export const RenderingServerEnvironmentSDFGIYScale = {
+  ENV_SDFGI_Y_SCALE_50_PERCENT: 0,
+  ENV_SDFGI_Y_SCALE_75_PERCENT: 1,
+  ENV_SDFGI_Y_SCALE_100_PERCENT: 2,
+} as const;
+export type RenderingServerEnvironmentSDFGIYScale = (typeof RenderingServerEnvironmentSDFGIYScale)[keyof typeof RenderingServerEnvironmentSDFGIYScale];
+
+export const RenderingServerEnvironmentSDFGIRayCount = {
+  ENV_SDFGI_RAY_COUNT_4: 0,
+  ENV_SDFGI_RAY_COUNT_8: 1,
+  ENV_SDFGI_RAY_COUNT_16: 2,
+  ENV_SDFGI_RAY_COUNT_32: 3,
+  ENV_SDFGI_RAY_COUNT_64: 4,
+  ENV_SDFGI_RAY_COUNT_96: 5,
+  ENV_SDFGI_RAY_COUNT_128: 6,
+  ENV_SDFGI_RAY_COUNT_MAX: 7,
+} as const;
+export type RenderingServerEnvironmentSDFGIRayCount = (typeof RenderingServerEnvironmentSDFGIRayCount)[keyof typeof RenderingServerEnvironmentSDFGIRayCount];
+
+export const RenderingServerEnvironmentSDFGIFramesToConverge = {
+  ENV_SDFGI_CONVERGE_IN_5_FRAMES: 0,
+  ENV_SDFGI_CONVERGE_IN_10_FRAMES: 1,
+  ENV_SDFGI_CONVERGE_IN_15_FRAMES: 2,
+  ENV_SDFGI_CONVERGE_IN_20_FRAMES: 3,
+  ENV_SDFGI_CONVERGE_IN_25_FRAMES: 4,
+  ENV_SDFGI_CONVERGE_IN_30_FRAMES: 5,
+  ENV_SDFGI_CONVERGE_MAX: 6,
+} as const;
+export type RenderingServerEnvironmentSDFGIFramesToConverge = (typeof RenderingServerEnvironmentSDFGIFramesToConverge)[keyof typeof RenderingServerEnvironmentSDFGIFramesToConverge];
+
+export const RenderingServerEnvironmentSDFGIFramesToUpdateLight = {
+  ENV_SDFGI_UPDATE_LIGHT_IN_1_FRAME: 0,
+  ENV_SDFGI_UPDATE_LIGHT_IN_2_FRAMES: 1,
+  ENV_SDFGI_UPDATE_LIGHT_IN_4_FRAMES: 2,
+  ENV_SDFGI_UPDATE_LIGHT_IN_8_FRAMES: 3,
+  ENV_SDFGI_UPDATE_LIGHT_IN_16_FRAMES: 4,
+  ENV_SDFGI_UPDATE_LIGHT_MAX: 5,
+} as const;
+export type RenderingServerEnvironmentSDFGIFramesToUpdateLight = (typeof RenderingServerEnvironmentSDFGIFramesToUpdateLight)[keyof typeof RenderingServerEnvironmentSDFGIFramesToUpdateLight];
+
+export const RenderingServerSubSurfaceScatteringQuality = {
+  SUB_SURFACE_SCATTERING_QUALITY_DISABLED: 0,
+  SUB_SURFACE_SCATTERING_QUALITY_LOW: 1,
+  SUB_SURFACE_SCATTERING_QUALITY_MEDIUM: 2,
+  SUB_SURFACE_SCATTERING_QUALITY_HIGH: 3,
+} as const;
+export type RenderingServerSubSurfaceScatteringQuality = (typeof RenderingServerSubSurfaceScatteringQuality)[keyof typeof RenderingServerSubSurfaceScatteringQuality];
+
+export const RenderingServerDOFBokehShape = {
+  DOF_BOKEH_BOX: 0,
+  DOF_BOKEH_HEXAGON: 1,
+  DOF_BOKEH_CIRCLE: 2,
+} as const;
+export type RenderingServerDOFBokehShape = (typeof RenderingServerDOFBokehShape)[keyof typeof RenderingServerDOFBokehShape];
+
+export const RenderingServerDOFBlurQuality = {
+  DOF_BLUR_QUALITY_VERY_LOW: 0,
+  DOF_BLUR_QUALITY_LOW: 1,
+  DOF_BLUR_QUALITY_MEDIUM: 2,
+  DOF_BLUR_QUALITY_HIGH: 3,
+} as const;
+export type RenderingServerDOFBlurQuality = (typeof RenderingServerDOFBlurQuality)[keyof typeof RenderingServerDOFBlurQuality];
+
+export const RenderingServerInstanceType = {
+  INSTANCE_NONE: 0,
+  INSTANCE_MESH: 1,
+  INSTANCE_MULTIMESH: 2,
+  INSTANCE_PARTICLES: 3,
+  INSTANCE_PARTICLES_COLLISION: 4,
+  INSTANCE_LIGHT: 5,
+  INSTANCE_REFLECTION_PROBE: 6,
+  INSTANCE_DECAL: 7,
+  INSTANCE_VOXEL_GI: 8,
+  INSTANCE_LIGHTMAP: 9,
+  INSTANCE_OCCLUDER: 10,
+  INSTANCE_VISIBLITY_NOTIFIER: 11,
+  INSTANCE_FOG_VOLUME: 12,
+  INSTANCE_MAX: 13,
+  INSTANCE_GEOMETRY_MASK: 14,
+} as const;
+export type RenderingServerInstanceType = (typeof RenderingServerInstanceType)[keyof typeof RenderingServerInstanceType];
+
+export const RenderingServerInstanceFlags = {
+  INSTANCE_FLAG_USE_BAKED_LIGHT: 0,
+  INSTANCE_FLAG_USE_DYNAMIC_GI: 1,
+  INSTANCE_FLAG_DRAW_NEXT_FRAME_IF_VISIBLE: 2,
+  INSTANCE_FLAG_IGNORE_OCCLUSION_CULLING: 3,
+  INSTANCE_FLAG_MAX: 4,
+} as const;
+export type RenderingServerInstanceFlags = (typeof RenderingServerInstanceFlags)[keyof typeof RenderingServerInstanceFlags];
+
+export const RenderingServerShadowCastingSetting = {
+  SHADOW_CASTING_SETTING_OFF: 0,
+  SHADOW_CASTING_SETTING_ON: 1,
+  SHADOW_CASTING_SETTING_DOUBLE_SIDED: 2,
+  SHADOW_CASTING_SETTING_SHADOWS_ONLY: 3,
+} as const;
+export type RenderingServerShadowCastingSetting = (typeof RenderingServerShadowCastingSetting)[keyof typeof RenderingServerShadowCastingSetting];
+
+export const RenderingServerVisibilityRangeFadeMode = {
+  VISIBILITY_RANGE_FADE_DISABLED: 0,
+  VISIBILITY_RANGE_FADE_SELF: 1,
+  VISIBILITY_RANGE_FADE_DEPENDENCIES: 2,
+} as const;
+export type RenderingServerVisibilityRangeFadeMode = (typeof RenderingServerVisibilityRangeFadeMode)[keyof typeof RenderingServerVisibilityRangeFadeMode];
+
+export const RenderingServerBakeChannels = {
+  BAKE_CHANNEL_ALBEDO_ALPHA: 0,
+  BAKE_CHANNEL_NORMAL: 1,
+  BAKE_CHANNEL_ORM: 2,
+  BAKE_CHANNEL_EMISSION: 3,
+} as const;
+export type RenderingServerBakeChannels = (typeof RenderingServerBakeChannels)[keyof typeof RenderingServerBakeChannels];
+
+export const RenderingServerCanvasTextureChannel = {
+  CANVAS_TEXTURE_CHANNEL_DIFFUSE: 0,
+  CANVAS_TEXTURE_CHANNEL_NORMAL: 1,
+  CANVAS_TEXTURE_CHANNEL_SPECULAR: 2,
+} as const;
+export type RenderingServerCanvasTextureChannel = (typeof RenderingServerCanvasTextureChannel)[keyof typeof RenderingServerCanvasTextureChannel];
+
+export const RenderingServerNinePatchAxisMode = {
+  NINE_PATCH_STRETCH: 0,
+  NINE_PATCH_TILE: 1,
+  NINE_PATCH_TILE_FIT: 2,
+} as const;
+export type RenderingServerNinePatchAxisMode = (typeof RenderingServerNinePatchAxisMode)[keyof typeof RenderingServerNinePatchAxisMode];
+
+export const RenderingServerCanvasItemTextureFilter = {
+  CANVAS_ITEM_TEXTURE_FILTER_DEFAULT: 0,
+  CANVAS_ITEM_TEXTURE_FILTER_NEAREST: 1,
+  CANVAS_ITEM_TEXTURE_FILTER_LINEAR: 2,
+  CANVAS_ITEM_TEXTURE_FILTER_NEAREST_WITH_MIPMAPS: 3,
+  CANVAS_ITEM_TEXTURE_FILTER_LINEAR_WITH_MIPMAPS: 4,
+  CANVAS_ITEM_TEXTURE_FILTER_NEAREST_WITH_MIPMAPS_ANISOTROPIC: 5,
+  CANVAS_ITEM_TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC: 6,
+  CANVAS_ITEM_TEXTURE_FILTER_MAX: 7,
+} as const;
+export type RenderingServerCanvasItemTextureFilter = (typeof RenderingServerCanvasItemTextureFilter)[keyof typeof RenderingServerCanvasItemTextureFilter];
+
+export const RenderingServerCanvasItemTextureRepeat = {
+  CANVAS_ITEM_TEXTURE_REPEAT_DEFAULT: 0,
+  CANVAS_ITEM_TEXTURE_REPEAT_DISABLED: 1,
+  CANVAS_ITEM_TEXTURE_REPEAT_ENABLED: 2,
+  CANVAS_ITEM_TEXTURE_REPEAT_MIRROR: 3,
+  CANVAS_ITEM_TEXTURE_REPEAT_MAX: 4,
+} as const;
+export type RenderingServerCanvasItemTextureRepeat = (typeof RenderingServerCanvasItemTextureRepeat)[keyof typeof RenderingServerCanvasItemTextureRepeat];
+
+export const RenderingServerCanvasGroupMode = {
+  CANVAS_GROUP_MODE_DISABLED: 0,
+  CANVAS_GROUP_MODE_CLIP_ONLY: 1,
+  CANVAS_GROUP_MODE_CLIP_AND_DRAW: 2,
+  CANVAS_GROUP_MODE_TRANSPARENT: 3,
+} as const;
+export type RenderingServerCanvasGroupMode = (typeof RenderingServerCanvasGroupMode)[keyof typeof RenderingServerCanvasGroupMode];
+
+export const RenderingServerCanvasLightMode = {
+  CANVAS_LIGHT_MODE_POINT: 0,
+  CANVAS_LIGHT_MODE_DIRECTIONAL: 1,
+} as const;
+export type RenderingServerCanvasLightMode = (typeof RenderingServerCanvasLightMode)[keyof typeof RenderingServerCanvasLightMode];
+
+export const RenderingServerCanvasLightBlendMode = {
+  CANVAS_LIGHT_BLEND_MODE_ADD: 0,
+  CANVAS_LIGHT_BLEND_MODE_SUB: 1,
+  CANVAS_LIGHT_BLEND_MODE_MIX: 2,
+} as const;
+export type RenderingServerCanvasLightBlendMode = (typeof RenderingServerCanvasLightBlendMode)[keyof typeof RenderingServerCanvasLightBlendMode];
+
+export const RenderingServerCanvasLightShadowFilter = {
+  CANVAS_LIGHT_FILTER_NONE: 0,
+  CANVAS_LIGHT_FILTER_PCF5: 1,
+  CANVAS_LIGHT_FILTER_PCF13: 2,
+  CANVAS_LIGHT_FILTER_MAX: 3,
+} as const;
+export type RenderingServerCanvasLightShadowFilter = (typeof RenderingServerCanvasLightShadowFilter)[keyof typeof RenderingServerCanvasLightShadowFilter];
+
+export const RenderingServerCanvasOccluderPolygonCullMode = {
+  CANVAS_OCCLUDER_POLYGON_CULL_DISABLED: 0,
+  CANVAS_OCCLUDER_POLYGON_CULL_CLOCKWISE: 1,
+  CANVAS_OCCLUDER_POLYGON_CULL_COUNTER_CLOCKWISE: 2,
+} as const;
+export type RenderingServerCanvasOccluderPolygonCullMode = (typeof RenderingServerCanvasOccluderPolygonCullMode)[keyof typeof RenderingServerCanvasOccluderPolygonCullMode];
+
+export const RenderingServerGlobalShaderParameterType = {
+  GLOBAL_VAR_TYPE_BOOL: 0,
+  GLOBAL_VAR_TYPE_BVEC2: 1,
+  GLOBAL_VAR_TYPE_BVEC3: 2,
+  GLOBAL_VAR_TYPE_BVEC4: 3,
+  GLOBAL_VAR_TYPE_INT: 4,
+  GLOBAL_VAR_TYPE_IVEC2: 5,
+  GLOBAL_VAR_TYPE_IVEC3: 6,
+  GLOBAL_VAR_TYPE_IVEC4: 7,
+  GLOBAL_VAR_TYPE_RECT2I: 8,
+  GLOBAL_VAR_TYPE_UINT: 9,
+  GLOBAL_VAR_TYPE_UVEC2: 10,
+  GLOBAL_VAR_TYPE_UVEC3: 11,
+  GLOBAL_VAR_TYPE_UVEC4: 12,
+  GLOBAL_VAR_TYPE_FLOAT: 13,
+  GLOBAL_VAR_TYPE_VEC2: 14,
+  GLOBAL_VAR_TYPE_VEC3: 15,
+  GLOBAL_VAR_TYPE_VEC4: 16,
+  GLOBAL_VAR_TYPE_COLOR: 17,
+  GLOBAL_VAR_TYPE_RECT2: 18,
+  GLOBAL_VAR_TYPE_MAT2: 19,
+  GLOBAL_VAR_TYPE_MAT3: 20,
+  GLOBAL_VAR_TYPE_MAT4: 21,
+  GLOBAL_VAR_TYPE_TRANSFORM_2D: 22,
+  GLOBAL_VAR_TYPE_TRANSFORM: 23,
+  GLOBAL_VAR_TYPE_SAMPLER2D: 24,
+  GLOBAL_VAR_TYPE_SAMPLER2DARRAY: 25,
+  GLOBAL_VAR_TYPE_SAMPLER3D: 26,
+  GLOBAL_VAR_TYPE_SAMPLERCUBE: 27,
+  GLOBAL_VAR_TYPE_SAMPLEREXT: 28,
+  GLOBAL_VAR_TYPE_MAX: 29,
+} as const;
+export type RenderingServerGlobalShaderParameterType = (typeof RenderingServerGlobalShaderParameterType)[keyof typeof RenderingServerGlobalShaderParameterType];
+
+export const RenderingServerRenderingInfo = {
+  RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME: 0,
+  RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME: 1,
+  RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME: 2,
+  RENDERING_INFO_TEXTURE_MEM_USED: 3,
+  RENDERING_INFO_BUFFER_MEM_USED: 4,
+  RENDERING_INFO_VIDEO_MEM_USED: 5,
+  RENDERING_INFO_PIPELINE_COMPILATIONS_CANVAS: 6,
+  RENDERING_INFO_PIPELINE_COMPILATIONS_MESH: 7,
+  RENDERING_INFO_PIPELINE_COMPILATIONS_SURFACE: 8,
+  RENDERING_INFO_PIPELINE_COMPILATIONS_DRAW: 9,
+  RENDERING_INFO_PIPELINE_COMPILATIONS_SPECIALIZATION: 10,
+} as const;
+export type RenderingServerRenderingInfo = (typeof RenderingServerRenderingInfo)[keyof typeof RenderingServerRenderingInfo];
+
+export const RenderingServerPipelineSource = {
+  PIPELINE_SOURCE_CANVAS: 0,
+  PIPELINE_SOURCE_MESH: 1,
+  PIPELINE_SOURCE_SURFACE: 2,
+  PIPELINE_SOURCE_DRAW: 3,
+  PIPELINE_SOURCE_SPECIALIZATION: 4,
+  PIPELINE_SOURCE_MAX: 5,
+} as const;
+export type RenderingServerPipelineSource = (typeof RenderingServerPipelineSource)[keyof typeof RenderingServerPipelineSource];
+
+export const RenderingServerSplashStretchMode = {
+  SPLASH_STRETCH_MODE_DISABLED: 0,
+  SPLASH_STRETCH_MODE_KEEP: 1,
+  SPLASH_STRETCH_MODE_KEEP_WIDTH: 2,
+  SPLASH_STRETCH_MODE_KEEP_HEIGHT: 3,
+  SPLASH_STRETCH_MODE_COVER: 4,
+  SPLASH_STRETCH_MODE_IGNORE: 5,
+} as const;
+export type RenderingServerSplashStretchMode = (typeof RenderingServerSplashStretchMode)[keyof typeof RenderingServerSplashStretchMode];
+
+export const RenderingServerFeatures = {
+  FEATURE_SHADERS: 0,
+  FEATURE_MULTITHREADED: 1,
+} as const;
+export type RenderingServerFeatures = (typeof RenderingServerFeatures)[keyof typeof RenderingServerFeatures];
+
+export const RenderingServerNoIndexArray = -1 as const;
+export type RenderingServerNoIndexArray = typeof RenderingServerNoIndexArray;
+
+export const RenderingServerArrayWeightsSize = 4 as const;
+export type RenderingServerArrayWeightsSize = typeof RenderingServerArrayWeightsSize;
+
+export const RenderingServerCanvasItemZMin = -4096 as const;
+export type RenderingServerCanvasItemZMin = typeof RenderingServerCanvasItemZMin;
+
+export const RenderingServerCanvasItemZMax = 4096 as const;
+export type RenderingServerCanvasItemZMax = typeof RenderingServerCanvasItemZMax;
+
+export const RenderingServerCanvasLayerMin = -2147483648 as const;
+export type RenderingServerCanvasLayerMin = typeof RenderingServerCanvasLayerMin;
+
+export const RenderingServerCanvasLayerMax = 2147483647 as const;
+export type RenderingServerCanvasLayerMax = typeof RenderingServerCanvasLayerMax;
+
+export const RenderingServerMaxGlowLevels = 7 as const;
+export type RenderingServerMaxGlowLevels = typeof RenderingServerMaxGlowLevels;
+
+export const RenderingServerMaxCursors = 8 as const;
+export type RenderingServerMaxCursors = typeof RenderingServerMaxCursors;
+
+export const RenderingServerMax2dDirectionalLights = 8 as const;
+export type RenderingServerMax2dDirectionalLights = typeof RenderingServerMax2dDirectionalLights;
+
+export const RenderingServerMaxMeshSurfaces = 256 as const;
+export type RenderingServerMaxMeshSurfaces = typeof RenderingServerMaxMeshSurfaces;
+
+export const RenderingServerMaterialRenderPriorityMin = -128 as const;
+export type RenderingServerMaterialRenderPriorityMin = typeof RenderingServerMaterialRenderPriorityMin;
+
+export const RenderingServerMaterialRenderPriorityMax = 127 as const;
+export type RenderingServerMaterialRenderPriorityMax = typeof RenderingServerMaterialRenderPriorityMax;
+
+export const RenderingServerArrayCustomCount = 4 as const;
+export type RenderingServerArrayCustomCount = typeof RenderingServerArrayCustomCount;
+
+export const RenderingServerParticlesEmitFlagPosition = 1 as const;
+export type RenderingServerParticlesEmitFlagPosition = typeof RenderingServerParticlesEmitFlagPosition;
+
+export const RenderingServerParticlesEmitFlagRotationScale = 2 as const;
+export type RenderingServerParticlesEmitFlagRotationScale = typeof RenderingServerParticlesEmitFlagRotationScale;
+
+export const RenderingServerParticlesEmitFlagVelocity = 4 as const;
+export type RenderingServerParticlesEmitFlagVelocity = typeof RenderingServerParticlesEmitFlagVelocity;
+
+export const RenderingServerParticlesEmitFlagColor = 8 as const;
+export type RenderingServerParticlesEmitFlagColor = typeof RenderingServerParticlesEmitFlagColor;
+
+export const RenderingServerParticlesEmitFlagCustom = 16 as const;
+export type RenderingServerParticlesEmitFlagCustom = typeof RenderingServerParticlesEmitFlagCustom;
+
+export const RenderingDeviceDeviceType = {
+  DEVICE_TYPE_OTHER: 0,
+  DEVICE_TYPE_INTEGRATED_GPU: 1,
+  DEVICE_TYPE_DISCRETE_GPU: 2,
+  DEVICE_TYPE_VIRTUAL_GPU: 3,
+  DEVICE_TYPE_CPU: 4,
+  DEVICE_TYPE_MAX: 5,
+} as const;
+export type RenderingDeviceDeviceType = (typeof RenderingDeviceDeviceType)[keyof typeof RenderingDeviceDeviceType];
+
+export const RenderingDeviceDriverResource = {
+  DRIVER_RESOURCE_LOGICAL_DEVICE: 0,
+  DRIVER_RESOURCE_PHYSICAL_DEVICE: 1,
+  DRIVER_RESOURCE_TOPMOST_OBJECT: 2,
+  DRIVER_RESOURCE_COMMAND_QUEUE: 3,
+  DRIVER_RESOURCE_QUEUE_FAMILY: 4,
+  DRIVER_RESOURCE_TEXTURE: 5,
+  DRIVER_RESOURCE_TEXTURE_VIEW: 6,
+  DRIVER_RESOURCE_TEXTURE_DATA_FORMAT: 7,
+  DRIVER_RESOURCE_SAMPLER: 8,
+  DRIVER_RESOURCE_UNIFORM_SET: 9,
+  DRIVER_RESOURCE_BUFFER: 10,
+  DRIVER_RESOURCE_COMPUTE_PIPELINE: 11,
+  DRIVER_RESOURCE_RENDER_PIPELINE: 12,
+  DRIVER_RESOURCE_VULKAN_DEVICE: 0,
+  DRIVER_RESOURCE_VULKAN_PHYSICAL_DEVICE: 1,
+  DRIVER_RESOURCE_VULKAN_INSTANCE: 2,
+  DRIVER_RESOURCE_VULKAN_QUEUE: 3,
+  DRIVER_RESOURCE_VULKAN_QUEUE_FAMILY_INDEX: 4,
+  DRIVER_RESOURCE_VULKAN_IMAGE: 5,
+  DRIVER_RESOURCE_VULKAN_IMAGE_VIEW: 6,
+  DRIVER_RESOURCE_VULKAN_IMAGE_NATIVE_TEXTURE_FORMAT: 7,
+  DRIVER_RESOURCE_VULKAN_SAMPLER: 8,
+  DRIVER_RESOURCE_VULKAN_DESCRIPTOR_SET: 9,
+  DRIVER_RESOURCE_VULKAN_BUFFER: 10,
+  DRIVER_RESOURCE_VULKAN_COMPUTE_PIPELINE: 11,
+  DRIVER_RESOURCE_VULKAN_RENDER_PIPELINE: 12,
+} as const;
+export type RenderingDeviceDriverResource = (typeof RenderingDeviceDriverResource)[keyof typeof RenderingDeviceDriverResource];
+
+export const RenderingDeviceDataFormat = {
+  DATA_FORMAT_R4G4_UNORM_PACK8: 0,
+  DATA_FORMAT_R4G4B4A4_UNORM_PACK16: 1,
+  DATA_FORMAT_B4G4R4A4_UNORM_PACK16: 2,
+  DATA_FORMAT_R5G6B5_UNORM_PACK16: 3,
+  DATA_FORMAT_B5G6R5_UNORM_PACK16: 4,
+  DATA_FORMAT_R5G5B5A1_UNORM_PACK16: 5,
+  DATA_FORMAT_B5G5R5A1_UNORM_PACK16: 6,
+  DATA_FORMAT_A1R5G5B5_UNORM_PACK16: 7,
+  DATA_FORMAT_R8_UNORM: 8,
+  DATA_FORMAT_R8_SNORM: 9,
+  DATA_FORMAT_R8_USCALED: 10,
+  DATA_FORMAT_R8_SSCALED: 11,
+  DATA_FORMAT_R8_UINT: 12,
+  DATA_FORMAT_R8_SINT: 13,
+  DATA_FORMAT_R8_SRGB: 14,
+  DATA_FORMAT_R8G8_UNORM: 15,
+  DATA_FORMAT_R8G8_SNORM: 16,
+  DATA_FORMAT_R8G8_USCALED: 17,
+  DATA_FORMAT_R8G8_SSCALED: 18,
+  DATA_FORMAT_R8G8_UINT: 19,
+  DATA_FORMAT_R8G8_SINT: 20,
+  DATA_FORMAT_R8G8_SRGB: 21,
+  DATA_FORMAT_R8G8B8_UNORM: 22,
+  DATA_FORMAT_R8G8B8_SNORM: 23,
+  DATA_FORMAT_R8G8B8_USCALED: 24,
+  DATA_FORMAT_R8G8B8_SSCALED: 25,
+  DATA_FORMAT_R8G8B8_UINT: 26,
+  DATA_FORMAT_R8G8B8_SINT: 27,
+  DATA_FORMAT_R8G8B8_SRGB: 28,
+  DATA_FORMAT_B8G8R8_UNORM: 29,
+  DATA_FORMAT_B8G8R8_SNORM: 30,
+  DATA_FORMAT_B8G8R8_USCALED: 31,
+  DATA_FORMAT_B8G8R8_SSCALED: 32,
+  DATA_FORMAT_B8G8R8_UINT: 33,
+  DATA_FORMAT_B8G8R8_SINT: 34,
+  DATA_FORMAT_B8G8R8_SRGB: 35,
+  DATA_FORMAT_R8G8B8A8_UNORM: 36,
+  DATA_FORMAT_R8G8B8A8_SNORM: 37,
+  DATA_FORMAT_R8G8B8A8_USCALED: 38,
+  DATA_FORMAT_R8G8B8A8_SSCALED: 39,
+  DATA_FORMAT_R8G8B8A8_UINT: 40,
+  DATA_FORMAT_R8G8B8A8_SINT: 41,
+  DATA_FORMAT_R8G8B8A8_SRGB: 42,
+  DATA_FORMAT_B8G8R8A8_UNORM: 43,
+  DATA_FORMAT_B8G8R8A8_SNORM: 44,
+  DATA_FORMAT_B8G8R8A8_USCALED: 45,
+  DATA_FORMAT_B8G8R8A8_SSCALED: 46,
+  DATA_FORMAT_B8G8R8A8_UINT: 47,
+  DATA_FORMAT_B8G8R8A8_SINT: 48,
+  DATA_FORMAT_B8G8R8A8_SRGB: 49,
+  DATA_FORMAT_A8B8G8R8_UNORM_PACK32: 50,
+  DATA_FORMAT_A8B8G8R8_SNORM_PACK32: 51,
+  DATA_FORMAT_A8B8G8R8_USCALED_PACK32: 52,
+  DATA_FORMAT_A8B8G8R8_SSCALED_PACK32: 53,
+  DATA_FORMAT_A8B8G8R8_UINT_PACK32: 54,
+  DATA_FORMAT_A8B8G8R8_SINT_PACK32: 55,
+  DATA_FORMAT_A8B8G8R8_SRGB_PACK32: 56,
+  DATA_FORMAT_A2R10G10B10_UNORM_PACK32: 57,
+  DATA_FORMAT_A2R10G10B10_SNORM_PACK32: 58,
+  DATA_FORMAT_A2R10G10B10_USCALED_PACK32: 59,
+  DATA_FORMAT_A2R10G10B10_SSCALED_PACK32: 60,
+  DATA_FORMAT_A2R10G10B10_UINT_PACK32: 61,
+  DATA_FORMAT_A2R10G10B10_SINT_PACK32: 62,
+  DATA_FORMAT_A2B10G10R10_UNORM_PACK32: 63,
+  DATA_FORMAT_A2B10G10R10_SNORM_PACK32: 64,
+  DATA_FORMAT_A2B10G10R10_USCALED_PACK32: 65,
+  DATA_FORMAT_A2B10G10R10_SSCALED_PACK32: 66,
+  DATA_FORMAT_A2B10G10R10_UINT_PACK32: 67,
+  DATA_FORMAT_A2B10G10R10_SINT_PACK32: 68,
+  DATA_FORMAT_R16_UNORM: 69,
+  DATA_FORMAT_R16_SNORM: 70,
+  DATA_FORMAT_R16_USCALED: 71,
+  DATA_FORMAT_R16_SSCALED: 72,
+  DATA_FORMAT_R16_UINT: 73,
+  DATA_FORMAT_R16_SINT: 74,
+  DATA_FORMAT_R16_SFLOAT: 75,
+  DATA_FORMAT_R16G16_UNORM: 76,
+  DATA_FORMAT_R16G16_SNORM: 77,
+  DATA_FORMAT_R16G16_USCALED: 78,
+  DATA_FORMAT_R16G16_SSCALED: 79,
+  DATA_FORMAT_R16G16_UINT: 80,
+  DATA_FORMAT_R16G16_SINT: 81,
+  DATA_FORMAT_R16G16_SFLOAT: 82,
+  DATA_FORMAT_R16G16B16_UNORM: 83,
+  DATA_FORMAT_R16G16B16_SNORM: 84,
+  DATA_FORMAT_R16G16B16_USCALED: 85,
+  DATA_FORMAT_R16G16B16_SSCALED: 86,
+  DATA_FORMAT_R16G16B16_UINT: 87,
+  DATA_FORMAT_R16G16B16_SINT: 88,
+  DATA_FORMAT_R16G16B16_SFLOAT: 89,
+  DATA_FORMAT_R16G16B16A16_UNORM: 90,
+  DATA_FORMAT_R16G16B16A16_SNORM: 91,
+  DATA_FORMAT_R16G16B16A16_USCALED: 92,
+  DATA_FORMAT_R16G16B16A16_SSCALED: 93,
+  DATA_FORMAT_R16G16B16A16_UINT: 94,
+  DATA_FORMAT_R16G16B16A16_SINT: 95,
+  DATA_FORMAT_R16G16B16A16_SFLOAT: 96,
+  DATA_FORMAT_R32_UINT: 97,
+  DATA_FORMAT_R32_SINT: 98,
+  DATA_FORMAT_R32_SFLOAT: 99,
+  DATA_FORMAT_R32G32_UINT: 100,
+  DATA_FORMAT_R32G32_SINT: 101,
+  DATA_FORMAT_R32G32_SFLOAT: 102,
+  DATA_FORMAT_R32G32B32_UINT: 103,
+  DATA_FORMAT_R32G32B32_SINT: 104,
+  DATA_FORMAT_R32G32B32_SFLOAT: 105,
+  DATA_FORMAT_R32G32B32A32_UINT: 106,
+  DATA_FORMAT_R32G32B32A32_SINT: 107,
+  DATA_FORMAT_R32G32B32A32_SFLOAT: 108,
+  DATA_FORMAT_R64_UINT: 109,
+  DATA_FORMAT_R64_SINT: 110,
+  DATA_FORMAT_R64_SFLOAT: 111,
+  DATA_FORMAT_R64G64_UINT: 112,
+  DATA_FORMAT_R64G64_SINT: 113,
+  DATA_FORMAT_R64G64_SFLOAT: 114,
+  DATA_FORMAT_R64G64B64_UINT: 115,
+  DATA_FORMAT_R64G64B64_SINT: 116,
+  DATA_FORMAT_R64G64B64_SFLOAT: 117,
+  DATA_FORMAT_R64G64B64A64_UINT: 118,
+  DATA_FORMAT_R64G64B64A64_SINT: 119,
+  DATA_FORMAT_R64G64B64A64_SFLOAT: 120,
+  DATA_FORMAT_B10G11R11_UFLOAT_PACK32: 121,
+  DATA_FORMAT_E5B9G9R9_UFLOAT_PACK32: 122,
+  DATA_FORMAT_D16_UNORM: 123,
+  DATA_FORMAT_X8_D24_UNORM_PACK32: 124,
+  DATA_FORMAT_D32_SFLOAT: 125,
+  DATA_FORMAT_S8_UINT: 126,
+  DATA_FORMAT_D16_UNORM_S8_UINT: 127,
+  DATA_FORMAT_D24_UNORM_S8_UINT: 128,
+  DATA_FORMAT_D32_SFLOAT_S8_UINT: 129,
+  DATA_FORMAT_BC1_RGB_UNORM_BLOCK: 130,
+  DATA_FORMAT_BC1_RGB_SRGB_BLOCK: 131,
+  DATA_FORMAT_BC1_RGBA_UNORM_BLOCK: 132,
+  DATA_FORMAT_BC1_RGBA_SRGB_BLOCK: 133,
+  DATA_FORMAT_BC2_UNORM_BLOCK: 134,
+  DATA_FORMAT_BC2_SRGB_BLOCK: 135,
+  DATA_FORMAT_BC3_UNORM_BLOCK: 136,
+  DATA_FORMAT_BC3_SRGB_BLOCK: 137,
+  DATA_FORMAT_BC4_UNORM_BLOCK: 138,
+  DATA_FORMAT_BC4_SNORM_BLOCK: 139,
+  DATA_FORMAT_BC5_UNORM_BLOCK: 140,
+  DATA_FORMAT_BC5_SNORM_BLOCK: 141,
+  DATA_FORMAT_BC6H_UFLOAT_BLOCK: 142,
+  DATA_FORMAT_BC6H_SFLOAT_BLOCK: 143,
+  DATA_FORMAT_BC7_UNORM_BLOCK: 144,
+  DATA_FORMAT_BC7_SRGB_BLOCK: 145,
+  DATA_FORMAT_ETC2_R8G8B8_UNORM_BLOCK: 146,
+  DATA_FORMAT_ETC2_R8G8B8_SRGB_BLOCK: 147,
+  DATA_FORMAT_ETC2_R8G8B8A1_UNORM_BLOCK: 148,
+  DATA_FORMAT_ETC2_R8G8B8A1_SRGB_BLOCK: 149,
+  DATA_FORMAT_ETC2_R8G8B8A8_UNORM_BLOCK: 150,
+  DATA_FORMAT_ETC2_R8G8B8A8_SRGB_BLOCK: 151,
+  DATA_FORMAT_EAC_R11_UNORM_BLOCK: 152,
+  DATA_FORMAT_EAC_R11_SNORM_BLOCK: 153,
+  DATA_FORMAT_EAC_R11G11_UNORM_BLOCK: 154,
+  DATA_FORMAT_EAC_R11G11_SNORM_BLOCK: 155,
+  DATA_FORMAT_ASTC_4x4_UNORM_BLOCK: 156,
+  DATA_FORMAT_ASTC_4x4_SRGB_BLOCK: 157,
+  DATA_FORMAT_ASTC_5x4_UNORM_BLOCK: 158,
+  DATA_FORMAT_ASTC_5x4_SRGB_BLOCK: 159,
+  DATA_FORMAT_ASTC_5x5_UNORM_BLOCK: 160,
+  DATA_FORMAT_ASTC_5x5_SRGB_BLOCK: 161,
+  DATA_FORMAT_ASTC_6x5_UNORM_BLOCK: 162,
+  DATA_FORMAT_ASTC_6x5_SRGB_BLOCK: 163,
+  DATA_FORMAT_ASTC_6x6_UNORM_BLOCK: 164,
+  DATA_FORMAT_ASTC_6x6_SRGB_BLOCK: 165,
+  DATA_FORMAT_ASTC_8x5_UNORM_BLOCK: 166,
+  DATA_FORMAT_ASTC_8x5_SRGB_BLOCK: 167,
+  DATA_FORMAT_ASTC_8x6_UNORM_BLOCK: 168,
+  DATA_FORMAT_ASTC_8x6_SRGB_BLOCK: 169,
+  DATA_FORMAT_ASTC_8x8_UNORM_BLOCK: 170,
+  DATA_FORMAT_ASTC_8x8_SRGB_BLOCK: 171,
+  DATA_FORMAT_ASTC_10x5_UNORM_BLOCK: 172,
+  DATA_FORMAT_ASTC_10x5_SRGB_BLOCK: 173,
+  DATA_FORMAT_ASTC_10x6_UNORM_BLOCK: 174,
+  DATA_FORMAT_ASTC_10x6_SRGB_BLOCK: 175,
+  DATA_FORMAT_ASTC_10x8_UNORM_BLOCK: 176,
+  DATA_FORMAT_ASTC_10x8_SRGB_BLOCK: 177,
+  DATA_FORMAT_ASTC_10x10_UNORM_BLOCK: 178,
+  DATA_FORMAT_ASTC_10x10_SRGB_BLOCK: 179,
+  DATA_FORMAT_ASTC_12x10_UNORM_BLOCK: 180,
+  DATA_FORMAT_ASTC_12x10_SRGB_BLOCK: 181,
+  DATA_FORMAT_ASTC_12x12_UNORM_BLOCK: 182,
+  DATA_FORMAT_ASTC_12x12_SRGB_BLOCK: 183,
+  DATA_FORMAT_G8B8G8R8_422_UNORM: 184,
+  DATA_FORMAT_B8G8R8G8_422_UNORM: 185,
+  DATA_FORMAT_G8_B8_R8_3PLANE_420_UNORM: 186,
+  DATA_FORMAT_G8_B8R8_2PLANE_420_UNORM: 187,
+  DATA_FORMAT_G8_B8_R8_3PLANE_422_UNORM: 188,
+  DATA_FORMAT_G8_B8R8_2PLANE_422_UNORM: 189,
+  DATA_FORMAT_G8_B8_R8_3PLANE_444_UNORM: 190,
+  DATA_FORMAT_R10X6_UNORM_PACK16: 191,
+  DATA_FORMAT_R10X6G10X6_UNORM_2PACK16: 192,
+  DATA_FORMAT_R10X6G10X6B10X6A10X6_UNORM_4PACK16: 193,
+  DATA_FORMAT_G10X6B10X6G10X6R10X6_422_UNORM_4PACK16: 194,
+  DATA_FORMAT_B10X6G10X6R10X6G10X6_422_UNORM_4PACK16: 195,
+  DATA_FORMAT_G10X6_B10X6_R10X6_3PLANE_420_UNORM_3PACK16: 196,
+  DATA_FORMAT_G10X6_B10X6R10X6_2PLANE_420_UNORM_3PACK16: 197,
+  DATA_FORMAT_G10X6_B10X6_R10X6_3PLANE_422_UNORM_3PACK16: 198,
+  DATA_FORMAT_G10X6_B10X6R10X6_2PLANE_422_UNORM_3PACK16: 199,
+  DATA_FORMAT_G10X6_B10X6_R10X6_3PLANE_444_UNORM_3PACK16: 200,
+  DATA_FORMAT_R12X4_UNORM_PACK16: 201,
+  DATA_FORMAT_R12X4G12X4_UNORM_2PACK16: 202,
+  DATA_FORMAT_R12X4G12X4B12X4A12X4_UNORM_4PACK16: 203,
+  DATA_FORMAT_G12X4B12X4G12X4R12X4_422_UNORM_4PACK16: 204,
+  DATA_FORMAT_B12X4G12X4R12X4G12X4_422_UNORM_4PACK16: 205,
+  DATA_FORMAT_G12X4_B12X4_R12X4_3PLANE_420_UNORM_3PACK16: 206,
+  DATA_FORMAT_G12X4_B12X4R12X4_2PLANE_420_UNORM_3PACK16: 207,
+  DATA_FORMAT_G12X4_B12X4_R12X4_3PLANE_422_UNORM_3PACK16: 208,
+  DATA_FORMAT_G12X4_B12X4R12X4_2PLANE_422_UNORM_3PACK16: 209,
+  DATA_FORMAT_G12X4_B12X4_R12X4_3PLANE_444_UNORM_3PACK16: 210,
+  DATA_FORMAT_G16B16G16R16_422_UNORM: 211,
+  DATA_FORMAT_B16G16R16G16_422_UNORM: 212,
+  DATA_FORMAT_G16_B16_R16_3PLANE_420_UNORM: 213,
+  DATA_FORMAT_G16_B16R16_2PLANE_420_UNORM: 214,
+  DATA_FORMAT_G16_B16_R16_3PLANE_422_UNORM: 215,
+  DATA_FORMAT_G16_B16R16_2PLANE_422_UNORM: 216,
+  DATA_FORMAT_G16_B16_R16_3PLANE_444_UNORM: 217,
+  DATA_FORMAT_ASTC_4x4_SFLOAT_BLOCK: 218,
+  DATA_FORMAT_ASTC_5x4_SFLOAT_BLOCK: 219,
+  DATA_FORMAT_ASTC_5x5_SFLOAT_BLOCK: 220,
+  DATA_FORMAT_ASTC_6x5_SFLOAT_BLOCK: 221,
+  DATA_FORMAT_ASTC_6x6_SFLOAT_BLOCK: 222,
+  DATA_FORMAT_ASTC_8x5_SFLOAT_BLOCK: 223,
+  DATA_FORMAT_ASTC_8x6_SFLOAT_BLOCK: 224,
+  DATA_FORMAT_ASTC_8x8_SFLOAT_BLOCK: 225,
+  DATA_FORMAT_ASTC_10x5_SFLOAT_BLOCK: 226,
+  DATA_FORMAT_ASTC_10x6_SFLOAT_BLOCK: 227,
+  DATA_FORMAT_ASTC_10x8_SFLOAT_BLOCK: 228,
+  DATA_FORMAT_ASTC_10x10_SFLOAT_BLOCK: 229,
+  DATA_FORMAT_ASTC_12x10_SFLOAT_BLOCK: 230,
+  DATA_FORMAT_ASTC_12x12_SFLOAT_BLOCK: 231,
+  DATA_FORMAT_MAX: 232,
+} as const;
+export type RenderingDeviceDataFormat = (typeof RenderingDeviceDataFormat)[keyof typeof RenderingDeviceDataFormat];
+
+export const RenderingDeviceBarrierMask = {
+  BARRIER_MASK_VERTEX: 1,
+  BARRIER_MASK_FRAGMENT: 8,
+  BARRIER_MASK_COMPUTE: 2,
+  BARRIER_MASK_TRANSFER: 4,
+  BARRIER_MASK_RASTER: 9,
+  BARRIER_MASK_ALL_BARRIERS: 32767,
+  BARRIER_MASK_NO_BARRIER: 32768,
+} as const;
+export type RenderingDeviceBarrierMask = (typeof RenderingDeviceBarrierMask)[keyof typeof RenderingDeviceBarrierMask];
+
+export const RenderingDeviceTextureType = {
+  TEXTURE_TYPE_1D: 0,
+  TEXTURE_TYPE_2D: 1,
+  TEXTURE_TYPE_3D: 2,
+  TEXTURE_TYPE_CUBE: 3,
+  TEXTURE_TYPE_1D_ARRAY: 4,
+  TEXTURE_TYPE_2D_ARRAY: 5,
+  TEXTURE_TYPE_CUBE_ARRAY: 6,
+  TEXTURE_TYPE_MAX: 7,
+} as const;
+export type RenderingDeviceTextureType = (typeof RenderingDeviceTextureType)[keyof typeof RenderingDeviceTextureType];
+
+export const RenderingDeviceTextureSamples = {
+  TEXTURE_SAMPLES_1: 0,
+  TEXTURE_SAMPLES_2: 1,
+  TEXTURE_SAMPLES_4: 2,
+  TEXTURE_SAMPLES_8: 3,
+  TEXTURE_SAMPLES_16: 4,
+  TEXTURE_SAMPLES_32: 5,
+  TEXTURE_SAMPLES_64: 6,
+  TEXTURE_SAMPLES_MAX: 7,
+} as const;
+export type RenderingDeviceTextureSamples = (typeof RenderingDeviceTextureSamples)[keyof typeof RenderingDeviceTextureSamples];
+
+export const RenderingDeviceTextureUsageBits = {
+  TEXTURE_USAGE_SAMPLING_BIT: 1,
+  TEXTURE_USAGE_COLOR_ATTACHMENT_BIT: 2,
+  TEXTURE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT: 4,
+  TEXTURE_USAGE_DEPTH_RESOLVE_ATTACHMENT_BIT: 4096,
+  TEXTURE_USAGE_STORAGE_BIT: 8,
+  TEXTURE_USAGE_STORAGE_ATOMIC_BIT: 16,
+  TEXTURE_USAGE_CPU_READ_BIT: 32,
+  TEXTURE_USAGE_CAN_UPDATE_BIT: 64,
+  TEXTURE_USAGE_CAN_COPY_FROM_BIT: 128,
+  TEXTURE_USAGE_CAN_COPY_TO_BIT: 256,
+  TEXTURE_USAGE_INPUT_ATTACHMENT_BIT: 512,
+} as const;
+export type RenderingDeviceTextureUsageBits = (typeof RenderingDeviceTextureUsageBits)[keyof typeof RenderingDeviceTextureUsageBits];
+
+export const RenderingDeviceTextureSwizzle = {
+  TEXTURE_SWIZZLE_IDENTITY: 0,
+  TEXTURE_SWIZZLE_ZERO: 1,
+  TEXTURE_SWIZZLE_ONE: 2,
+  TEXTURE_SWIZZLE_R: 3,
+  TEXTURE_SWIZZLE_G: 4,
+  TEXTURE_SWIZZLE_B: 5,
+  TEXTURE_SWIZZLE_A: 6,
+  TEXTURE_SWIZZLE_MAX: 7,
+} as const;
+export type RenderingDeviceTextureSwizzle = (typeof RenderingDeviceTextureSwizzle)[keyof typeof RenderingDeviceTextureSwizzle];
+
+export const RenderingDeviceTextureSliceType = {
+  TEXTURE_SLICE_2D: 0,
+  TEXTURE_SLICE_CUBEMAP: 1,
+  TEXTURE_SLICE_3D: 2,
+} as const;
+export type RenderingDeviceTextureSliceType = (typeof RenderingDeviceTextureSliceType)[keyof typeof RenderingDeviceTextureSliceType];
+
+export const RenderingDeviceSamplerFilter = {
+  SAMPLER_FILTER_NEAREST: 0,
+  SAMPLER_FILTER_LINEAR: 1,
+} as const;
+export type RenderingDeviceSamplerFilter = (typeof RenderingDeviceSamplerFilter)[keyof typeof RenderingDeviceSamplerFilter];
+
+export const RenderingDeviceSamplerRepeatMode = {
+  SAMPLER_REPEAT_MODE_REPEAT: 0,
+  SAMPLER_REPEAT_MODE_MIRRORED_REPEAT: 1,
+  SAMPLER_REPEAT_MODE_CLAMP_TO_EDGE: 2,
+  SAMPLER_REPEAT_MODE_CLAMP_TO_BORDER: 3,
+  SAMPLER_REPEAT_MODE_MIRROR_CLAMP_TO_EDGE: 4,
+  SAMPLER_REPEAT_MODE_MAX: 5,
+} as const;
+export type RenderingDeviceSamplerRepeatMode = (typeof RenderingDeviceSamplerRepeatMode)[keyof typeof RenderingDeviceSamplerRepeatMode];
+
+export const RenderingDeviceSamplerBorderColor = {
+  SAMPLER_BORDER_COLOR_FLOAT_TRANSPARENT_BLACK: 0,
+  SAMPLER_BORDER_COLOR_INT_TRANSPARENT_BLACK: 1,
+  SAMPLER_BORDER_COLOR_FLOAT_OPAQUE_BLACK: 2,
+  SAMPLER_BORDER_COLOR_INT_OPAQUE_BLACK: 3,
+  SAMPLER_BORDER_COLOR_FLOAT_OPAQUE_WHITE: 4,
+  SAMPLER_BORDER_COLOR_INT_OPAQUE_WHITE: 5,
+  SAMPLER_BORDER_COLOR_MAX: 6,
+} as const;
+export type RenderingDeviceSamplerBorderColor = (typeof RenderingDeviceSamplerBorderColor)[keyof typeof RenderingDeviceSamplerBorderColor];
+
+export const RenderingDeviceVertexFrequency = {
+  VERTEX_FREQUENCY_VERTEX: 0,
+  VERTEX_FREQUENCY_INSTANCE: 1,
+} as const;
+export type RenderingDeviceVertexFrequency = (typeof RenderingDeviceVertexFrequency)[keyof typeof RenderingDeviceVertexFrequency];
+
+export const RenderingDeviceIndexBufferFormat = {
+  INDEX_BUFFER_FORMAT_UINT16: 0,
+  INDEX_BUFFER_FORMAT_UINT32: 1,
+} as const;
+export type RenderingDeviceIndexBufferFormat = (typeof RenderingDeviceIndexBufferFormat)[keyof typeof RenderingDeviceIndexBufferFormat];
+
+export const RenderingDeviceStorageBufferUsage = {
+  STORAGE_BUFFER_USAGE_DISPATCH_INDIRECT: 1,
+} as const;
+export type RenderingDeviceStorageBufferUsage = (typeof RenderingDeviceStorageBufferUsage)[keyof typeof RenderingDeviceStorageBufferUsage];
+
+export const RenderingDeviceBufferCreationBits = {
+  BUFFER_CREATION_DEVICE_ADDRESS_BIT: 1,
+  BUFFER_CREATION_AS_STORAGE_BIT: 2,
+} as const;
+export type RenderingDeviceBufferCreationBits = (typeof RenderingDeviceBufferCreationBits)[keyof typeof RenderingDeviceBufferCreationBits];
+
+export const RenderingDeviceUniformType = {
+  UNIFORM_TYPE_SAMPLER: 0,
+  UNIFORM_TYPE_SAMPLER_WITH_TEXTURE: 1,
+  UNIFORM_TYPE_TEXTURE: 2,
+  UNIFORM_TYPE_IMAGE: 3,
+  UNIFORM_TYPE_TEXTURE_BUFFER: 4,
+  UNIFORM_TYPE_SAMPLER_WITH_TEXTURE_BUFFER: 5,
+  UNIFORM_TYPE_IMAGE_BUFFER: 6,
+  UNIFORM_TYPE_UNIFORM_BUFFER: 7,
+  UNIFORM_TYPE_STORAGE_BUFFER: 8,
+  UNIFORM_TYPE_INPUT_ATTACHMENT: 9,
+  UNIFORM_TYPE_UNIFORM_BUFFER_DYNAMIC: 10,
+  UNIFORM_TYPE_STORAGE_BUFFER_DYNAMIC: 11,
+  UNIFORM_TYPE_MAX: 12,
+} as const;
+export type RenderingDeviceUniformType = (typeof RenderingDeviceUniformType)[keyof typeof RenderingDeviceUniformType];
+
+export const RenderingDeviceRenderPrimitive = {
+  RENDER_PRIMITIVE_POINTS: 0,
+  RENDER_PRIMITIVE_LINES: 1,
+  RENDER_PRIMITIVE_LINES_WITH_ADJACENCY: 2,
+  RENDER_PRIMITIVE_LINESTRIPS: 3,
+  RENDER_PRIMITIVE_LINESTRIPS_WITH_ADJACENCY: 4,
+  RENDER_PRIMITIVE_TRIANGLES: 5,
+  RENDER_PRIMITIVE_TRIANGLES_WITH_ADJACENCY: 6,
+  RENDER_PRIMITIVE_TRIANGLE_STRIPS: 7,
+  RENDER_PRIMITIVE_TRIANGLE_STRIPS_WITH_AJACENCY: 8,
+  RENDER_PRIMITIVE_TRIANGLE_STRIPS_WITH_RESTART_INDEX: 9,
+  RENDER_PRIMITIVE_TESSELATION_PATCH: 10,
+  RENDER_PRIMITIVE_MAX: 11,
+} as const;
+export type RenderingDeviceRenderPrimitive = (typeof RenderingDeviceRenderPrimitive)[keyof typeof RenderingDeviceRenderPrimitive];
+
+export const RenderingDevicePolygonCullMode = {
+  POLYGON_CULL_DISABLED: 0,
+  POLYGON_CULL_FRONT: 1,
+  POLYGON_CULL_BACK: 2,
+} as const;
+export type RenderingDevicePolygonCullMode = (typeof RenderingDevicePolygonCullMode)[keyof typeof RenderingDevicePolygonCullMode];
+
+export const RenderingDevicePolygonFrontFace = {
+  POLYGON_FRONT_FACE_CLOCKWISE: 0,
+  POLYGON_FRONT_FACE_COUNTER_CLOCKWISE: 1,
+} as const;
+export type RenderingDevicePolygonFrontFace = (typeof RenderingDevicePolygonFrontFace)[keyof typeof RenderingDevicePolygonFrontFace];
+
+export const RenderingDeviceStencilOperation = {
+  STENCIL_OP_KEEP: 0,
+  STENCIL_OP_ZERO: 1,
+  STENCIL_OP_REPLACE: 2,
+  STENCIL_OP_INCREMENT_AND_CLAMP: 3,
+  STENCIL_OP_DECREMENT_AND_CLAMP: 4,
+  STENCIL_OP_INVERT: 5,
+  STENCIL_OP_INCREMENT_AND_WRAP: 6,
+  STENCIL_OP_DECREMENT_AND_WRAP: 7,
+  STENCIL_OP_MAX: 8,
+} as const;
+export type RenderingDeviceStencilOperation = (typeof RenderingDeviceStencilOperation)[keyof typeof RenderingDeviceStencilOperation];
+
+export const RenderingDeviceCompareOperator = {
+  COMPARE_OP_NEVER: 0,
+  COMPARE_OP_LESS: 1,
+  COMPARE_OP_EQUAL: 2,
+  COMPARE_OP_LESS_OR_EQUAL: 3,
+  COMPARE_OP_GREATER: 4,
+  COMPARE_OP_NOT_EQUAL: 5,
+  COMPARE_OP_GREATER_OR_EQUAL: 6,
+  COMPARE_OP_ALWAYS: 7,
+  COMPARE_OP_MAX: 8,
+} as const;
+export type RenderingDeviceCompareOperator = (typeof RenderingDeviceCompareOperator)[keyof typeof RenderingDeviceCompareOperator];
+
+export const RenderingDeviceLogicOperation = {
+  LOGIC_OP_CLEAR: 0,
+  LOGIC_OP_AND: 1,
+  LOGIC_OP_AND_REVERSE: 2,
+  LOGIC_OP_COPY: 3,
+  LOGIC_OP_AND_INVERTED: 4,
+  LOGIC_OP_NO_OP: 5,
+  LOGIC_OP_XOR: 6,
+  LOGIC_OP_OR: 7,
+  LOGIC_OP_NOR: 8,
+  LOGIC_OP_EQUIVALENT: 9,
+  LOGIC_OP_INVERT: 10,
+  LOGIC_OP_OR_REVERSE: 11,
+  LOGIC_OP_COPY_INVERTED: 12,
+  LOGIC_OP_OR_INVERTED: 13,
+  LOGIC_OP_NAND: 14,
+  LOGIC_OP_SET: 15,
+  LOGIC_OP_MAX: 16,
+} as const;
+export type RenderingDeviceLogicOperation = (typeof RenderingDeviceLogicOperation)[keyof typeof RenderingDeviceLogicOperation];
+
+export const RenderingDeviceBlendFactor = {
+  BLEND_FACTOR_ZERO: 0,
+  BLEND_FACTOR_ONE: 1,
+  BLEND_FACTOR_SRC_COLOR: 2,
+  BLEND_FACTOR_ONE_MINUS_SRC_COLOR: 3,
+  BLEND_FACTOR_DST_COLOR: 4,
+  BLEND_FACTOR_ONE_MINUS_DST_COLOR: 5,
+  BLEND_FACTOR_SRC_ALPHA: 6,
+  BLEND_FACTOR_ONE_MINUS_SRC_ALPHA: 7,
+  BLEND_FACTOR_DST_ALPHA: 8,
+  BLEND_FACTOR_ONE_MINUS_DST_ALPHA: 9,
+  BLEND_FACTOR_CONSTANT_COLOR: 10,
+  BLEND_FACTOR_ONE_MINUS_CONSTANT_COLOR: 11,
+  BLEND_FACTOR_CONSTANT_ALPHA: 12,
+  BLEND_FACTOR_ONE_MINUS_CONSTANT_ALPHA: 13,
+  BLEND_FACTOR_SRC_ALPHA_SATURATE: 14,
+  BLEND_FACTOR_SRC1_COLOR: 15,
+  BLEND_FACTOR_ONE_MINUS_SRC1_COLOR: 16,
+  BLEND_FACTOR_SRC1_ALPHA: 17,
+  BLEND_FACTOR_ONE_MINUS_SRC1_ALPHA: 18,
+  BLEND_FACTOR_MAX: 19,
+} as const;
+export type RenderingDeviceBlendFactor = (typeof RenderingDeviceBlendFactor)[keyof typeof RenderingDeviceBlendFactor];
+
+export const RenderingDeviceBlendOperation = {
+  BLEND_OP_ADD: 0,
+  BLEND_OP_SUBTRACT: 1,
+  BLEND_OP_REVERSE_SUBTRACT: 2,
+  BLEND_OP_MINIMUM: 3,
+  BLEND_OP_MAXIMUM: 4,
+  BLEND_OP_MAX: 5,
+} as const;
+export type RenderingDeviceBlendOperation = (typeof RenderingDeviceBlendOperation)[keyof typeof RenderingDeviceBlendOperation];
+
+export const RenderingDevicePipelineDynamicStateFlags = {
+  DYNAMIC_STATE_LINE_WIDTH: 1,
+  DYNAMIC_STATE_DEPTH_BIAS: 2,
+  DYNAMIC_STATE_BLEND_CONSTANTS: 4,
+  DYNAMIC_STATE_DEPTH_BOUNDS: 8,
+  DYNAMIC_STATE_STENCIL_COMPARE_MASK: 16,
+  DYNAMIC_STATE_STENCIL_WRITE_MASK: 32,
+  DYNAMIC_STATE_STENCIL_REFERENCE: 64,
+} as const;
+export type RenderingDevicePipelineDynamicStateFlags = (typeof RenderingDevicePipelineDynamicStateFlags)[keyof typeof RenderingDevicePipelineDynamicStateFlags];
+
+export const RenderingDeviceInitialAction = {
+  INITIAL_ACTION_LOAD: 0,
+  INITIAL_ACTION_CLEAR: 1,
+  INITIAL_ACTION_DISCARD: 2,
+  INITIAL_ACTION_MAX: 3,
+  INITIAL_ACTION_CLEAR_REGION: 1,
+  INITIAL_ACTION_CLEAR_REGION_CONTINUE: 1,
+  INITIAL_ACTION_KEEP: 0,
+  INITIAL_ACTION_DROP: 2,
+  INITIAL_ACTION_CONTINUE: 0,
+} as const;
+export type RenderingDeviceInitialAction = (typeof RenderingDeviceInitialAction)[keyof typeof RenderingDeviceInitialAction];
+
+export const RenderingDeviceFinalAction = {
+  FINAL_ACTION_STORE: 0,
+  FINAL_ACTION_DISCARD: 1,
+  FINAL_ACTION_MAX: 2,
+  FINAL_ACTION_READ: 0,
+  FINAL_ACTION_CONTINUE: 0,
+} as const;
+export type RenderingDeviceFinalAction = (typeof RenderingDeviceFinalAction)[keyof typeof RenderingDeviceFinalAction];
+
+export const RenderingDeviceShaderStage = {
+  SHADER_STAGE_VERTEX: 0,
+  SHADER_STAGE_FRAGMENT: 1,
+  SHADER_STAGE_TESSELATION_CONTROL: 2,
+  SHADER_STAGE_TESSELATION_EVALUATION: 3,
+  SHADER_STAGE_COMPUTE: 4,
+  SHADER_STAGE_MAX: 5,
+  SHADER_STAGE_VERTEX_BIT: 1,
+  SHADER_STAGE_FRAGMENT_BIT: 2,
+  SHADER_STAGE_TESSELATION_CONTROL_BIT: 4,
+  SHADER_STAGE_TESSELATION_EVALUATION_BIT: 8,
+  SHADER_STAGE_COMPUTE_BIT: 16,
+} as const;
+export type RenderingDeviceShaderStage = (typeof RenderingDeviceShaderStage)[keyof typeof RenderingDeviceShaderStage];
+
+export const RenderingDeviceShaderLanguage = {
+  SHADER_LANGUAGE_GLSL: 0,
+  SHADER_LANGUAGE_HLSL: 1,
+} as const;
+export type RenderingDeviceShaderLanguage = (typeof RenderingDeviceShaderLanguage)[keyof typeof RenderingDeviceShaderLanguage];
+
+export const RenderingDevicePipelineSpecializationConstantType = {
+  PIPELINE_SPECIALIZATION_CONSTANT_TYPE_BOOL: 0,
+  PIPELINE_SPECIALIZATION_CONSTANT_TYPE_INT: 1,
+  PIPELINE_SPECIALIZATION_CONSTANT_TYPE_FLOAT: 2,
+} as const;
+export type RenderingDevicePipelineSpecializationConstantType = (typeof RenderingDevicePipelineSpecializationConstantType)[keyof typeof RenderingDevicePipelineSpecializationConstantType];
+
+export const RenderingDeviceFeatures = {
+  SUPPORTS_METALFX_SPATIAL: 3,
+  SUPPORTS_METALFX_TEMPORAL: 4,
+  SUPPORTS_BUFFER_DEVICE_ADDRESS: 6,
+  SUPPORTS_IMAGE_ATOMIC_32_BIT: 7,
+} as const;
+export type RenderingDeviceFeatures = (typeof RenderingDeviceFeatures)[keyof typeof RenderingDeviceFeatures];
+
+export const RenderingDeviceLimit = {
+  LIMIT_MAX_BOUND_UNIFORM_SETS: 0,
+  LIMIT_MAX_FRAMEBUFFER_COLOR_ATTACHMENTS: 1,
+  LIMIT_MAX_TEXTURES_PER_UNIFORM_SET: 2,
+  LIMIT_MAX_SAMPLERS_PER_UNIFORM_SET: 3,
+  LIMIT_MAX_STORAGE_BUFFERS_PER_UNIFORM_SET: 4,
+  LIMIT_MAX_STORAGE_IMAGES_PER_UNIFORM_SET: 5,
+  LIMIT_MAX_UNIFORM_BUFFERS_PER_UNIFORM_SET: 6,
+  LIMIT_MAX_DRAW_INDEXED_INDEX: 7,
+  LIMIT_MAX_FRAMEBUFFER_HEIGHT: 8,
+  LIMIT_MAX_FRAMEBUFFER_WIDTH: 9,
+  LIMIT_MAX_TEXTURE_ARRAY_LAYERS: 10,
+  LIMIT_MAX_TEXTURE_SIZE_1D: 11,
+  LIMIT_MAX_TEXTURE_SIZE_2D: 12,
+  LIMIT_MAX_TEXTURE_SIZE_3D: 13,
+  LIMIT_MAX_TEXTURE_SIZE_CUBE: 14,
+  LIMIT_MAX_TEXTURES_PER_SHADER_STAGE: 15,
+  LIMIT_MAX_SAMPLERS_PER_SHADER_STAGE: 16,
+  LIMIT_MAX_STORAGE_BUFFERS_PER_SHADER_STAGE: 17,
+  LIMIT_MAX_STORAGE_IMAGES_PER_SHADER_STAGE: 18,
+  LIMIT_MAX_UNIFORM_BUFFERS_PER_SHADER_STAGE: 19,
+  LIMIT_MAX_PUSH_CONSTANT_SIZE: 20,
+  LIMIT_MAX_UNIFORM_BUFFER_SIZE: 21,
+  LIMIT_MAX_VERTEX_INPUT_ATTRIBUTE_OFFSET: 22,
+  LIMIT_MAX_VERTEX_INPUT_ATTRIBUTES: 23,
+  LIMIT_MAX_VERTEX_INPUT_BINDINGS: 24,
+  LIMIT_MAX_VERTEX_INPUT_BINDING_STRIDE: 25,
+  LIMIT_MIN_UNIFORM_BUFFER_OFFSET_ALIGNMENT: 26,
+  LIMIT_MAX_COMPUTE_SHARED_MEMORY_SIZE: 27,
+  LIMIT_MAX_COMPUTE_WORKGROUP_COUNT_X: 28,
+  LIMIT_MAX_COMPUTE_WORKGROUP_COUNT_Y: 29,
+  LIMIT_MAX_COMPUTE_WORKGROUP_COUNT_Z: 30,
+  LIMIT_MAX_COMPUTE_WORKGROUP_INVOCATIONS: 31,
+  LIMIT_MAX_COMPUTE_WORKGROUP_SIZE_X: 32,
+  LIMIT_MAX_COMPUTE_WORKGROUP_SIZE_Y: 33,
+  LIMIT_MAX_COMPUTE_WORKGROUP_SIZE_Z: 34,
+  LIMIT_MAX_VIEWPORT_DIMENSIONS_X: 35,
+  LIMIT_MAX_VIEWPORT_DIMENSIONS_Y: 36,
+  LIMIT_METALFX_TEMPORAL_SCALER_MIN_SCALE: 46,
+  LIMIT_METALFX_TEMPORAL_SCALER_MAX_SCALE: 47,
+} as const;
+export type RenderingDeviceLimit = (typeof RenderingDeviceLimit)[keyof typeof RenderingDeviceLimit];
+
+export const RenderingDeviceMemoryType = {
+  MEMORY_TEXTURES: 0,
+  MEMORY_BUFFERS: 1,
+  MEMORY_TOTAL: 2,
+} as const;
+export type RenderingDeviceMemoryType = (typeof RenderingDeviceMemoryType)[keyof typeof RenderingDeviceMemoryType];
+
+export const RenderingDeviceBreadcrumbMarker = {
+  NONE: 0,
+  REFLECTION_PROBES: 65536,
+  SKY_PASS: 131072,
+  LIGHTMAPPER_PASS: 196608,
+  SHADOW_PASS_DIRECTIONAL: 262144,
+  SHADOW_PASS_CUBE: 327680,
+  OPAQUE_PASS: 393216,
+  ALPHA_PASS: 458752,
+  TRANSPARENT_PASS: 524288,
+  POST_PROCESSING_PASS: 589824,
+  BLIT_PASS: 655360,
+  UI_PASS: 720896,
+  DEBUG_PASS: 786432,
+} as const;
+export type RenderingDeviceBreadcrumbMarker = (typeof RenderingDeviceBreadcrumbMarker)[keyof typeof RenderingDeviceBreadcrumbMarker];
+
+export const RenderingDeviceDrawFlags = {
+  DRAW_DEFAULT_ALL: 0,
+  DRAW_CLEAR_COLOR_0: 1,
+  DRAW_CLEAR_COLOR_1: 2,
+  DRAW_CLEAR_COLOR_2: 4,
+  DRAW_CLEAR_COLOR_3: 8,
+  DRAW_CLEAR_COLOR_4: 16,
+  DRAW_CLEAR_COLOR_5: 32,
+  DRAW_CLEAR_COLOR_6: 64,
+  DRAW_CLEAR_COLOR_7: 128,
+  DRAW_CLEAR_COLOR_MASK: 255,
+  DRAW_CLEAR_COLOR_ALL: 255,
+  DRAW_IGNORE_COLOR_0: 256,
+  DRAW_IGNORE_COLOR_1: 512,
+  DRAW_IGNORE_COLOR_2: 1024,
+  DRAW_IGNORE_COLOR_3: 2048,
+  DRAW_IGNORE_COLOR_4: 4096,
+  DRAW_IGNORE_COLOR_5: 8192,
+  DRAW_IGNORE_COLOR_6: 16384,
+  DRAW_IGNORE_COLOR_7: 32768,
+  DRAW_IGNORE_COLOR_MASK: 65280,
+  DRAW_IGNORE_COLOR_ALL: 65280,
+  DRAW_CLEAR_DEPTH: 65536,
+  DRAW_IGNORE_DEPTH: 131072,
+  DRAW_CLEAR_STENCIL: 262144,
+  DRAW_IGNORE_STENCIL: 524288,
+  DRAW_CLEAR_ALL: 327935,
+  DRAW_IGNORE_ALL: 720640,
+} as const;
+export type RenderingDeviceDrawFlags = (typeof RenderingDeviceDrawFlags)[keyof typeof RenderingDeviceDrawFlags];
+
+export const RenderingDeviceInvalidId = -1 as const;
+export type RenderingDeviceInvalidId = typeof RenderingDeviceInvalidId;
+
+export const RenderingDeviceInvalidFormatId = -1 as const;
+export type RenderingDeviceInvalidFormatId = typeof RenderingDeviceInvalidFormatId;
+
+export const PortableCompressedTexture2DCompressionMode = {
+  COMPRESSION_MODE_LOSSLESS: 0,
+  COMPRESSION_MODE_LOSSY: 1,
+  COMPRESSION_MODE_BASIS_UNIVERSAL: 2,
+  COMPRESSION_MODE_S3TC: 3,
+  COMPRESSION_MODE_ETC2: 4,
+  COMPRESSION_MODE_BPTC: 5,
+  COMPRESSION_MODE_ASTC: 6,
+} as const;
+export type PortableCompressedTexture2DCompressionMode = (typeof PortableCompressedTexture2DCompressionMode)[keyof typeof PortableCompressedTexture2DCompressionMode];
+
+export const PhysicsServer3DJointType = {
+  JOINT_TYPE_PIN: 0,
+  JOINT_TYPE_HINGE: 1,
+  JOINT_TYPE_SLIDER: 2,
+  JOINT_TYPE_CONE_TWIST: 3,
+  JOINT_TYPE_6DOF: 4,
+  JOINT_TYPE_MAX: 5,
+} as const;
+export type PhysicsServer3DJointType = (typeof PhysicsServer3DJointType)[keyof typeof PhysicsServer3DJointType];
+
+export const PhysicsServer3DPinJointParam = {
+  PIN_JOINT_BIAS: 0,
+  PIN_JOINT_DAMPING: 1,
+  PIN_JOINT_IMPULSE_CLAMP: 2,
+} as const;
+export type PhysicsServer3DPinJointParam = (typeof PhysicsServer3DPinJointParam)[keyof typeof PhysicsServer3DPinJointParam];
+
+export const PhysicsServer3DHingeJointParam = {
+  HINGE_JOINT_BIAS: 0,
+  HINGE_JOINT_LIMIT_UPPER: 1,
+  HINGE_JOINT_LIMIT_LOWER: 2,
+  HINGE_JOINT_LIMIT_BIAS: 3,
+  HINGE_JOINT_LIMIT_SOFTNESS: 4,
+  HINGE_JOINT_LIMIT_RELAXATION: 5,
+  HINGE_JOINT_MOTOR_TARGET_VELOCITY: 6,
+  HINGE_JOINT_MOTOR_MAX_IMPULSE: 7,
+} as const;
+export type PhysicsServer3DHingeJointParam = (typeof PhysicsServer3DHingeJointParam)[keyof typeof PhysicsServer3DHingeJointParam];
+
+export const PhysicsServer3DHingeJointFlag = {
+  HINGE_JOINT_FLAG_USE_LIMIT: 0,
+  HINGE_JOINT_FLAG_ENABLE_MOTOR: 1,
+} as const;
+export type PhysicsServer3DHingeJointFlag = (typeof PhysicsServer3DHingeJointFlag)[keyof typeof PhysicsServer3DHingeJointFlag];
+
+export const PhysicsServer3DSliderJointParam = {
+  SLIDER_JOINT_LINEAR_LIMIT_UPPER: 0,
+  SLIDER_JOINT_LINEAR_LIMIT_LOWER: 1,
+  SLIDER_JOINT_LINEAR_LIMIT_SOFTNESS: 2,
+  SLIDER_JOINT_LINEAR_LIMIT_RESTITUTION: 3,
+  SLIDER_JOINT_LINEAR_LIMIT_DAMPING: 4,
+  SLIDER_JOINT_LINEAR_MOTION_SOFTNESS: 5,
+  SLIDER_JOINT_LINEAR_MOTION_RESTITUTION: 6,
+  SLIDER_JOINT_LINEAR_MOTION_DAMPING: 7,
+  SLIDER_JOINT_LINEAR_ORTHOGONAL_SOFTNESS: 8,
+  SLIDER_JOINT_LINEAR_ORTHOGONAL_RESTITUTION: 9,
+  SLIDER_JOINT_LINEAR_ORTHOGONAL_DAMPING: 10,
+  SLIDER_JOINT_ANGULAR_LIMIT_UPPER: 11,
+  SLIDER_JOINT_ANGULAR_LIMIT_LOWER: 12,
+  SLIDER_JOINT_ANGULAR_LIMIT_SOFTNESS: 13,
+  SLIDER_JOINT_ANGULAR_LIMIT_RESTITUTION: 14,
+  SLIDER_JOINT_ANGULAR_LIMIT_DAMPING: 15,
+  SLIDER_JOINT_ANGULAR_MOTION_SOFTNESS: 16,
+  SLIDER_JOINT_ANGULAR_MOTION_RESTITUTION: 17,
+  SLIDER_JOINT_ANGULAR_MOTION_DAMPING: 18,
+  SLIDER_JOINT_ANGULAR_ORTHOGONAL_SOFTNESS: 19,
+  SLIDER_JOINT_ANGULAR_ORTHOGONAL_RESTITUTION: 20,
+  SLIDER_JOINT_ANGULAR_ORTHOGONAL_DAMPING: 21,
+  SLIDER_JOINT_MAX: 22,
+} as const;
+export type PhysicsServer3DSliderJointParam = (typeof PhysicsServer3DSliderJointParam)[keyof typeof PhysicsServer3DSliderJointParam];
+
+export const PhysicsServer3DConeTwistJointParam = {
+  CONE_TWIST_JOINT_SWING_SPAN: 0,
+  CONE_TWIST_JOINT_TWIST_SPAN: 1,
+  CONE_TWIST_JOINT_BIAS: 2,
+  CONE_TWIST_JOINT_SOFTNESS: 3,
+  CONE_TWIST_JOINT_RELAXATION: 4,
+} as const;
+export type PhysicsServer3DConeTwistJointParam = (typeof PhysicsServer3DConeTwistJointParam)[keyof typeof PhysicsServer3DConeTwistJointParam];
+
+export const PhysicsServer3DG6DOFJointAxisParam = {
+  G6DOF_JOINT_LINEAR_LOWER_LIMIT: 0,
+  G6DOF_JOINT_LINEAR_UPPER_LIMIT: 1,
+  G6DOF_JOINT_LINEAR_LIMIT_SOFTNESS: 2,
+  G6DOF_JOINT_LINEAR_RESTITUTION: 3,
+  G6DOF_JOINT_LINEAR_DAMPING: 4,
+  G6DOF_JOINT_LINEAR_MOTOR_TARGET_VELOCITY: 5,
+  G6DOF_JOINT_LINEAR_MOTOR_FORCE_LIMIT: 6,
+  G6DOF_JOINT_LINEAR_SPRING_STIFFNESS: 7,
+  G6DOF_JOINT_LINEAR_SPRING_DAMPING: 8,
+  G6DOF_JOINT_LINEAR_SPRING_EQUILIBRIUM_POINT: 9,
+  G6DOF_JOINT_ANGULAR_LOWER_LIMIT: 10,
+  G6DOF_JOINT_ANGULAR_UPPER_LIMIT: 11,
+  G6DOF_JOINT_ANGULAR_LIMIT_SOFTNESS: 12,
+  G6DOF_JOINT_ANGULAR_DAMPING: 13,
+  G6DOF_JOINT_ANGULAR_RESTITUTION: 14,
+  G6DOF_JOINT_ANGULAR_FORCE_LIMIT: 15,
+  G6DOF_JOINT_ANGULAR_ERP: 16,
+  G6DOF_JOINT_ANGULAR_MOTOR_TARGET_VELOCITY: 17,
+  G6DOF_JOINT_ANGULAR_MOTOR_FORCE_LIMIT: 18,
+  G6DOF_JOINT_ANGULAR_SPRING_STIFFNESS: 19,
+  G6DOF_JOINT_ANGULAR_SPRING_DAMPING: 20,
+  G6DOF_JOINT_ANGULAR_SPRING_EQUILIBRIUM_POINT: 21,
+  G6DOF_JOINT_MAX: 22,
+} as const;
+export type PhysicsServer3DG6DOFJointAxisParam = (typeof PhysicsServer3DG6DOFJointAxisParam)[keyof typeof PhysicsServer3DG6DOFJointAxisParam];
+
+export const PhysicsServer3DG6DOFJointAxisFlag = {
+  G6DOF_JOINT_FLAG_ENABLE_LINEAR_LIMIT: 0,
+  G6DOF_JOINT_FLAG_ENABLE_ANGULAR_LIMIT: 1,
+  G6DOF_JOINT_FLAG_ENABLE_ANGULAR_SPRING: 2,
+  G6DOF_JOINT_FLAG_ENABLE_LINEAR_SPRING: 3,
+  G6DOF_JOINT_FLAG_ENABLE_MOTOR: 4,
+  G6DOF_JOINT_FLAG_ENABLE_LINEAR_MOTOR: 5,
+  G6DOF_JOINT_FLAG_MAX: 6,
+} as const;
+export type PhysicsServer3DG6DOFJointAxisFlag = (typeof PhysicsServer3DG6DOFJointAxisFlag)[keyof typeof PhysicsServer3DG6DOFJointAxisFlag];
+
+export const PhysicsServer3DShapeType = {
+  SHAPE_WORLD_BOUNDARY: 0,
+  SHAPE_SEPARATION_RAY: 1,
+  SHAPE_SPHERE: 2,
+  SHAPE_BOX: 3,
+  SHAPE_CAPSULE: 4,
+  SHAPE_CYLINDER: 5,
+  SHAPE_CONVEX_POLYGON: 6,
+  SHAPE_CONCAVE_POLYGON: 7,
+  SHAPE_HEIGHTMAP: 8,
+  SHAPE_SOFT_BODY: 9,
+  SHAPE_CUSTOM: 10,
+} as const;
+export type PhysicsServer3DShapeType = (typeof PhysicsServer3DShapeType)[keyof typeof PhysicsServer3DShapeType];
+
+export const PhysicsServer3DAreaParameter = {
+  AREA_PARAM_GRAVITY_OVERRIDE_MODE: 0,
+  AREA_PARAM_GRAVITY: 1,
+  AREA_PARAM_GRAVITY_VECTOR: 2,
+  AREA_PARAM_GRAVITY_IS_POINT: 3,
+  AREA_PARAM_GRAVITY_POINT_UNIT_DISTANCE: 4,
+  AREA_PARAM_LINEAR_DAMP_OVERRIDE_MODE: 5,
+  AREA_PARAM_LINEAR_DAMP: 6,
+  AREA_PARAM_ANGULAR_DAMP_OVERRIDE_MODE: 7,
+  AREA_PARAM_ANGULAR_DAMP: 8,
+  AREA_PARAM_PRIORITY: 9,
+  AREA_PARAM_WIND_FORCE_MAGNITUDE: 10,
+  AREA_PARAM_WIND_SOURCE: 11,
+  AREA_PARAM_WIND_DIRECTION: 12,
+  AREA_PARAM_WIND_ATTENUATION_FACTOR: 13,
+} as const;
+export type PhysicsServer3DAreaParameter = (typeof PhysicsServer3DAreaParameter)[keyof typeof PhysicsServer3DAreaParameter];
+
+export const PhysicsServer3DAreaSpaceOverrideMode = {
+  AREA_SPACE_OVERRIDE_DISABLED: 0,
+  AREA_SPACE_OVERRIDE_COMBINE: 1,
+  AREA_SPACE_OVERRIDE_COMBINE_REPLACE: 2,
+  AREA_SPACE_OVERRIDE_REPLACE: 3,
+  AREA_SPACE_OVERRIDE_REPLACE_COMBINE: 4,
+} as const;
+export type PhysicsServer3DAreaSpaceOverrideMode = (typeof PhysicsServer3DAreaSpaceOverrideMode)[keyof typeof PhysicsServer3DAreaSpaceOverrideMode];
+
+export const PhysicsServer3DBodyMode = {
+  BODY_MODE_STATIC: 0,
+  BODY_MODE_KINEMATIC: 1,
+  BODY_MODE_RIGID: 2,
+  BODY_MODE_RIGID_LINEAR: 3,
+} as const;
+export type PhysicsServer3DBodyMode = (typeof PhysicsServer3DBodyMode)[keyof typeof PhysicsServer3DBodyMode];
+
+export const PhysicsServer3DBodyParameter = {
+  BODY_PARAM_BOUNCE: 0,
+  BODY_PARAM_FRICTION: 1,
+  BODY_PARAM_MASS: 2,
+  BODY_PARAM_INERTIA: 3,
+  BODY_PARAM_CENTER_OF_MASS: 4,
+  BODY_PARAM_GRAVITY_SCALE: 5,
+  BODY_PARAM_LINEAR_DAMP_MODE: 6,
+  BODY_PARAM_ANGULAR_DAMP_MODE: 7,
+  BODY_PARAM_LINEAR_DAMP: 8,
+  BODY_PARAM_ANGULAR_DAMP: 9,
+  BODY_PARAM_MAX: 10,
+} as const;
+export type PhysicsServer3DBodyParameter = (typeof PhysicsServer3DBodyParameter)[keyof typeof PhysicsServer3DBodyParameter];
+
+export const PhysicsServer3DBodyDampMode = {
+  BODY_DAMP_MODE_COMBINE: 0,
+  BODY_DAMP_MODE_REPLACE: 1,
+} as const;
+export type PhysicsServer3DBodyDampMode = (typeof PhysicsServer3DBodyDampMode)[keyof typeof PhysicsServer3DBodyDampMode];
+
+export const PhysicsServer3DBodyState = {
+  BODY_STATE_TRANSFORM: 0,
+  BODY_STATE_LINEAR_VELOCITY: 1,
+  BODY_STATE_ANGULAR_VELOCITY: 2,
+  BODY_STATE_SLEEPING: 3,
+  BODY_STATE_CAN_SLEEP: 4,
+} as const;
+export type PhysicsServer3DBodyState = (typeof PhysicsServer3DBodyState)[keyof typeof PhysicsServer3DBodyState];
+
+export const PhysicsServer3DAreaBodyStatus = {
+  AREA_BODY_ADDED: 0,
+  AREA_BODY_REMOVED: 1,
+} as const;
+export type PhysicsServer3DAreaBodyStatus = (typeof PhysicsServer3DAreaBodyStatus)[keyof typeof PhysicsServer3DAreaBodyStatus];
+
+export const PhysicsServer3DProcessInfo = {
+  INFO_ACTIVE_OBJECTS: 0,
+  INFO_COLLISION_PAIRS: 1,
+  INFO_ISLAND_COUNT: 2,
+} as const;
+export type PhysicsServer3DProcessInfo = (typeof PhysicsServer3DProcessInfo)[keyof typeof PhysicsServer3DProcessInfo];
+
+export const PhysicsServer3DSpaceParameter = {
+  SPACE_PARAM_CONTACT_RECYCLE_RADIUS: 0,
+  SPACE_PARAM_CONTACT_MAX_SEPARATION: 1,
+  SPACE_PARAM_CONTACT_MAX_ALLOWED_PENETRATION: 2,
+  SPACE_PARAM_CONTACT_DEFAULT_BIAS: 3,
+  SPACE_PARAM_BODY_LINEAR_VELOCITY_SLEEP_THRESHOLD: 4,
+  SPACE_PARAM_BODY_ANGULAR_VELOCITY_SLEEP_THRESHOLD: 5,
+  SPACE_PARAM_BODY_TIME_TO_SLEEP: 6,
+  SPACE_PARAM_SOLVER_ITERATIONS: 7,
+} as const;
+export type PhysicsServer3DSpaceParameter = (typeof PhysicsServer3DSpaceParameter)[keyof typeof PhysicsServer3DSpaceParameter];
+
+export const PhysicsServer3DBodyAxis = {
+  BODY_AXIS_LINEAR_X: 1,
+  BODY_AXIS_LINEAR_Y: 2,
+  BODY_AXIS_LINEAR_Z: 4,
+  BODY_AXIS_ANGULAR_X: 8,
+  BODY_AXIS_ANGULAR_Y: 16,
+  BODY_AXIS_ANGULAR_Z: 32,
+} as const;
+export type PhysicsServer3DBodyAxis = (typeof PhysicsServer3DBodyAxis)[keyof typeof PhysicsServer3DBodyAxis];
+
+export const PhysicsServer2DSpaceParameter = {
+  SPACE_PARAM_CONTACT_RECYCLE_RADIUS: 0,
+  SPACE_PARAM_CONTACT_MAX_SEPARATION: 1,
+  SPACE_PARAM_CONTACT_MAX_ALLOWED_PENETRATION: 2,
+  SPACE_PARAM_CONTACT_DEFAULT_BIAS: 3,
+  SPACE_PARAM_BODY_LINEAR_VELOCITY_SLEEP_THRESHOLD: 4,
+  SPACE_PARAM_BODY_ANGULAR_VELOCITY_SLEEP_THRESHOLD: 5,
+  SPACE_PARAM_BODY_TIME_TO_SLEEP: 6,
+  SPACE_PARAM_CONSTRAINT_DEFAULT_BIAS: 7,
+  SPACE_PARAM_SOLVER_ITERATIONS: 8,
+} as const;
+export type PhysicsServer2DSpaceParameter = (typeof PhysicsServer2DSpaceParameter)[keyof typeof PhysicsServer2DSpaceParameter];
+
+export const PhysicsServer2DShapeType = {
+  SHAPE_WORLD_BOUNDARY: 0,
+  SHAPE_SEPARATION_RAY: 1,
+  SHAPE_SEGMENT: 2,
+  SHAPE_CIRCLE: 3,
+  SHAPE_RECTANGLE: 4,
+  SHAPE_CAPSULE: 5,
+  SHAPE_CONVEX_POLYGON: 6,
+  SHAPE_CONCAVE_POLYGON: 7,
+  SHAPE_CUSTOM: 8,
+} as const;
+export type PhysicsServer2DShapeType = (typeof PhysicsServer2DShapeType)[keyof typeof PhysicsServer2DShapeType];
+
+export const PhysicsServer2DAreaParameter = {
+  AREA_PARAM_GRAVITY_OVERRIDE_MODE: 0,
+  AREA_PARAM_GRAVITY: 1,
+  AREA_PARAM_GRAVITY_VECTOR: 2,
+  AREA_PARAM_GRAVITY_IS_POINT: 3,
+  AREA_PARAM_GRAVITY_POINT_UNIT_DISTANCE: 4,
+  AREA_PARAM_LINEAR_DAMP_OVERRIDE_MODE: 5,
+  AREA_PARAM_LINEAR_DAMP: 6,
+  AREA_PARAM_ANGULAR_DAMP_OVERRIDE_MODE: 7,
+  AREA_PARAM_ANGULAR_DAMP: 8,
+  AREA_PARAM_PRIORITY: 9,
+} as const;
+export type PhysicsServer2DAreaParameter = (typeof PhysicsServer2DAreaParameter)[keyof typeof PhysicsServer2DAreaParameter];
+
+export const PhysicsServer2DAreaSpaceOverrideMode = {
+  AREA_SPACE_OVERRIDE_DISABLED: 0,
+  AREA_SPACE_OVERRIDE_COMBINE: 1,
+  AREA_SPACE_OVERRIDE_COMBINE_REPLACE: 2,
+  AREA_SPACE_OVERRIDE_REPLACE: 3,
+  AREA_SPACE_OVERRIDE_REPLACE_COMBINE: 4,
+} as const;
+export type PhysicsServer2DAreaSpaceOverrideMode = (typeof PhysicsServer2DAreaSpaceOverrideMode)[keyof typeof PhysicsServer2DAreaSpaceOverrideMode];
+
+export const PhysicsServer2DBodyMode = {
+  BODY_MODE_STATIC: 0,
+  BODY_MODE_KINEMATIC: 1,
+  BODY_MODE_RIGID: 2,
+  BODY_MODE_RIGID_LINEAR: 3,
+} as const;
+export type PhysicsServer2DBodyMode = (typeof PhysicsServer2DBodyMode)[keyof typeof PhysicsServer2DBodyMode];
+
+export const PhysicsServer2DBodyParameter = {
+  BODY_PARAM_BOUNCE: 0,
+  BODY_PARAM_FRICTION: 1,
+  BODY_PARAM_MASS: 2,
+  BODY_PARAM_INERTIA: 3,
+  BODY_PARAM_CENTER_OF_MASS: 4,
+  BODY_PARAM_GRAVITY_SCALE: 5,
+  BODY_PARAM_LINEAR_DAMP_MODE: 6,
+  BODY_PARAM_ANGULAR_DAMP_MODE: 7,
+  BODY_PARAM_LINEAR_DAMP: 8,
+  BODY_PARAM_ANGULAR_DAMP: 9,
+  BODY_PARAM_MAX: 10,
+} as const;
+export type PhysicsServer2DBodyParameter = (typeof PhysicsServer2DBodyParameter)[keyof typeof PhysicsServer2DBodyParameter];
+
+export const PhysicsServer2DBodyDampMode = {
+  BODY_DAMP_MODE_COMBINE: 0,
+  BODY_DAMP_MODE_REPLACE: 1,
+} as const;
+export type PhysicsServer2DBodyDampMode = (typeof PhysicsServer2DBodyDampMode)[keyof typeof PhysicsServer2DBodyDampMode];
+
+export const PhysicsServer2DBodyState = {
+  BODY_STATE_TRANSFORM: 0,
+  BODY_STATE_LINEAR_VELOCITY: 1,
+  BODY_STATE_ANGULAR_VELOCITY: 2,
+  BODY_STATE_SLEEPING: 3,
+  BODY_STATE_CAN_SLEEP: 4,
+} as const;
+export type PhysicsServer2DBodyState = (typeof PhysicsServer2DBodyState)[keyof typeof PhysicsServer2DBodyState];
+
+export const PhysicsServer2DJointType = {
+  JOINT_TYPE_PIN: 0,
+  JOINT_TYPE_GROOVE: 1,
+  JOINT_TYPE_DAMPED_SPRING: 2,
+  JOINT_TYPE_MAX: 3,
+} as const;
+export type PhysicsServer2DJointType = (typeof PhysicsServer2DJointType)[keyof typeof PhysicsServer2DJointType];
+
+export const PhysicsServer2DJointParam = {
+  JOINT_PARAM_BIAS: 0,
+  JOINT_PARAM_MAX_BIAS: 1,
+  JOINT_PARAM_MAX_FORCE: 2,
+} as const;
+export type PhysicsServer2DJointParam = (typeof PhysicsServer2DJointParam)[keyof typeof PhysicsServer2DJointParam];
+
+export const PhysicsServer2DPinJointParam = {
+  PIN_JOINT_SOFTNESS: 0,
+  PIN_JOINT_LIMIT_UPPER: 1,
+  PIN_JOINT_LIMIT_LOWER: 2,
+  PIN_JOINT_MOTOR_TARGET_VELOCITY: 3,
+} as const;
+export type PhysicsServer2DPinJointParam = (typeof PhysicsServer2DPinJointParam)[keyof typeof PhysicsServer2DPinJointParam];
+
+export const PhysicsServer2DPinJointFlag = {
+  PIN_JOINT_FLAG_ANGULAR_LIMIT_ENABLED: 0,
+  PIN_JOINT_FLAG_MOTOR_ENABLED: 1,
+} as const;
+export type PhysicsServer2DPinJointFlag = (typeof PhysicsServer2DPinJointFlag)[keyof typeof PhysicsServer2DPinJointFlag];
+
+export const PhysicsServer2DDampedSpringParam = {
+  DAMPED_SPRING_REST_LENGTH: 0,
+  DAMPED_SPRING_STIFFNESS: 1,
+  DAMPED_SPRING_DAMPING: 2,
+} as const;
+export type PhysicsServer2DDampedSpringParam = (typeof PhysicsServer2DDampedSpringParam)[keyof typeof PhysicsServer2DDampedSpringParam];
+
+export const PhysicsServer2DCCDMode = {
+  CCD_MODE_DISABLED: 0,
+  CCD_MODE_CAST_RAY: 1,
+  CCD_MODE_CAST_SHAPE: 2,
+} as const;
+export type PhysicsServer2DCCDMode = (typeof PhysicsServer2DCCDMode)[keyof typeof PhysicsServer2DCCDMode];
+
+export const PhysicsServer2DAreaBodyStatus = {
+  AREA_BODY_ADDED: 0,
+  AREA_BODY_REMOVED: 1,
+} as const;
+export type PhysicsServer2DAreaBodyStatus = (typeof PhysicsServer2DAreaBodyStatus)[keyof typeof PhysicsServer2DAreaBodyStatus];
+
+export const PhysicsServer2DProcessInfo = {
+  INFO_ACTIVE_OBJECTS: 0,
+  INFO_COLLISION_PAIRS: 1,
+  INFO_ISLAND_COUNT: 2,
+} as const;
+export type PhysicsServer2DProcessInfo = (typeof PhysicsServer2DProcessInfo)[keyof typeof PhysicsServer2DProcessInfo];
+
+export const PhysicalBone3DDampMode = {
+  DAMP_MODE_COMBINE: 0,
+  DAMP_MODE_REPLACE: 1,
+} as const;
+export type PhysicalBone3DDampMode = (typeof PhysicalBone3DDampMode)[keyof typeof PhysicalBone3DDampMode];
+
+export const PhysicalBone3DJointType = {
+  JOINT_TYPE_NONE: 0,
+  JOINT_TYPE_PIN: 1,
+  JOINT_TYPE_CONE: 2,
+  JOINT_TYPE_HINGE: 3,
+  JOINT_TYPE_SLIDER: 4,
+  JOINT_TYPE_6DOF: 5,
+} as const;
+export type PhysicalBone3DJointType = (typeof PhysicalBone3DJointType)[keyof typeof PhysicalBone3DJointType];
+
+export const PerformanceMonitor = {
+  TIME_FPS: 0,
+  TIME_PROCESS: 1,
+  TIME_PHYSICS_PROCESS: 2,
+  TIME_NAVIGATION_PROCESS: 3,
+  MEMORY_STATIC: 4,
+  MEMORY_STATIC_MAX: 5,
+  MEMORY_MESSAGE_BUFFER_MAX: 6,
+  OBJECT_COUNT: 7,
+  OBJECT_RESOURCE_COUNT: 8,
+  OBJECT_NODE_COUNT: 9,
+  OBJECT_ORPHAN_NODE_COUNT: 10,
+  RENDER_TOTAL_OBJECTS_IN_FRAME: 11,
+  RENDER_TOTAL_PRIMITIVES_IN_FRAME: 12,
+  RENDER_TOTAL_DRAW_CALLS_IN_FRAME: 13,
+  RENDER_VIDEO_MEM_USED: 14,
+  RENDER_TEXTURE_MEM_USED: 15,
+  RENDER_BUFFER_MEM_USED: 16,
+  PHYSICS_2D_ACTIVE_OBJECTS: 17,
+  PHYSICS_2D_COLLISION_PAIRS: 18,
+  PHYSICS_2D_ISLAND_COUNT: 19,
+  PHYSICS_3D_ACTIVE_OBJECTS: 20,
+  PHYSICS_3D_COLLISION_PAIRS: 21,
+  PHYSICS_3D_ISLAND_COUNT: 22,
+  AUDIO_OUTPUT_LATENCY: 23,
+  NAVIGATION_ACTIVE_MAPS: 24,
+  NAVIGATION_REGION_COUNT: 25,
+  NAVIGATION_AGENT_COUNT: 26,
+  NAVIGATION_LINK_COUNT: 27,
+  NAVIGATION_POLYGON_COUNT: 28,
+  NAVIGATION_EDGE_COUNT: 29,
+  NAVIGATION_EDGE_MERGE_COUNT: 30,
+  NAVIGATION_EDGE_CONNECTION_COUNT: 31,
+  NAVIGATION_EDGE_FREE_COUNT: 32,
+  NAVIGATION_OBSTACLE_COUNT: 33,
+  PIPELINE_COMPILATIONS_CANVAS: 34,
+  PIPELINE_COMPILATIONS_MESH: 35,
+  PIPELINE_COMPILATIONS_SURFACE: 36,
+  PIPELINE_COMPILATIONS_DRAW: 37,
+  PIPELINE_COMPILATIONS_SPECIALIZATION: 38,
+  NAVIGATION_2D_ACTIVE_MAPS: 39,
+  NAVIGATION_2D_REGION_COUNT: 40,
+  NAVIGATION_2D_AGENT_COUNT: 41,
+  NAVIGATION_2D_LINK_COUNT: 42,
+  NAVIGATION_2D_POLYGON_COUNT: 43,
+  NAVIGATION_2D_EDGE_COUNT: 44,
+  NAVIGATION_2D_EDGE_MERGE_COUNT: 45,
+  NAVIGATION_2D_EDGE_CONNECTION_COUNT: 46,
+  NAVIGATION_2D_EDGE_FREE_COUNT: 47,
+  NAVIGATION_2D_OBSTACLE_COUNT: 48,
+  NAVIGATION_3D_ACTIVE_MAPS: 49,
+  NAVIGATION_3D_REGION_COUNT: 50,
+  NAVIGATION_3D_AGENT_COUNT: 51,
+  NAVIGATION_3D_LINK_COUNT: 52,
+  NAVIGATION_3D_POLYGON_COUNT: 53,
+  NAVIGATION_3D_EDGE_COUNT: 54,
+  NAVIGATION_3D_EDGE_MERGE_COUNT: 55,
+  NAVIGATION_3D_EDGE_CONNECTION_COUNT: 56,
+  NAVIGATION_3D_EDGE_FREE_COUNT: 57,
+  NAVIGATION_3D_OBSTACLE_COUNT: 58,
+  MONITOR_MAX: 59,
+} as const;
+export type PerformanceMonitor = (typeof PerformanceMonitor)[keyof typeof PerformanceMonitor];
+
+export const PerformanceMonitorType = {
+  MONITOR_TYPE_QUANTITY: 0,
+  MONITOR_TYPE_MEMORY: 1,
+  MONITOR_TYPE_TIME: 2,
+  MONITOR_TYPE_PERCENTAGE: 3,
+} as const;
+export type PerformanceMonitorType = (typeof PerformanceMonitorType)[keyof typeof PerformanceMonitorType];
+
+export const OpenXRAPIExtensionOpenXRAlphaBlendModeSupport = {
+  OPENXR_ALPHA_BLEND_MODE_SUPPORT_NONE: 0,
+  OPENXR_ALPHA_BLEND_MODE_SUPPORT_REAL: 1,
+  OPENXR_ALPHA_BLEND_MODE_SUPPORT_EMULATING: 2,
+} as const;
+export type OpenXRAPIExtensionOpenXRAlphaBlendModeSupport = (typeof OpenXRAPIExtensionOpenXRAlphaBlendModeSupport)[keyof typeof OpenXRAPIExtensionOpenXRAlphaBlendModeSupport];
+
+export const OSRenderingDriver = {
+  RENDERING_DRIVER_VULKAN: 0,
+  RENDERING_DRIVER_OPENGL3: 1,
+  RENDERING_DRIVER_D3D12: 2,
+  RENDERING_DRIVER_METAL: 3,
+} as const;
+export type OSRenderingDriver = (typeof OSRenderingDriver)[keyof typeof OSRenderingDriver];
+
+export const OSSystemDir = {
+  SYSTEM_DIR_DESKTOP: 0,
+  SYSTEM_DIR_DCIM: 1,
+  SYSTEM_DIR_DOCUMENTS: 2,
+  SYSTEM_DIR_DOWNLOADS: 3,
+  SYSTEM_DIR_MOVIES: 4,
+  SYSTEM_DIR_MUSIC: 5,
+  SYSTEM_DIR_PICTURES: 6,
+  SYSTEM_DIR_RINGTONES: 7,
+} as const;
+export type OSSystemDir = (typeof OSSystemDir)[keyof typeof OSSystemDir];
+
+export const OSStdHandleType = {
+  STD_HANDLE_INVALID: 0,
+  STD_HANDLE_CONSOLE: 1,
+  STD_HANDLE_FILE: 2,
+  STD_HANDLE_PIPE: 3,
+  STD_HANDLE_UNKNOWN: 4,
+} as const;
+export type OSStdHandleType = (typeof OSStdHandleType)[keyof typeof OSStdHandleType];
+
+export const Node3DRotationEditMode = {
+  ROTATION_EDIT_MODE_EULER: 0,
+  ROTATION_EDIT_MODE_QUATERNION: 1,
+  ROTATION_EDIT_MODE_BASIS: 2,
+} as const;
+export type Node3DRotationEditMode = (typeof Node3DRotationEditMode)[keyof typeof Node3DRotationEditMode];
+
+export const Node3DNotificationTransformChanged = 2000 as const;
+export type Node3DNotificationTransformChanged = typeof Node3DNotificationTransformChanged;
+
+export const Node3DNotificationEnterWorld = 41 as const;
+export type Node3DNotificationEnterWorld = typeof Node3DNotificationEnterWorld;
+
+export const Node3DNotificationExitWorld = 42 as const;
+export type Node3DNotificationExitWorld = typeof Node3DNotificationExitWorld;
+
+export const Node3DNotificationVisibilityChanged = 43 as const;
+export type Node3DNotificationVisibilityChanged = typeof Node3DNotificationVisibilityChanged;
+
+export const Node3DNotificationLocalTransformChanged = 44 as const;
+export type Node3DNotificationLocalTransformChanged = typeof Node3DNotificationLocalTransformChanged;
+
+export const NodeProcessMode = {
+  PROCESS_MODE_INHERIT: 0,
+  PROCESS_MODE_PAUSABLE: 1,
+  PROCESS_MODE_WHEN_PAUSED: 2,
+  PROCESS_MODE_ALWAYS: 3,
+  PROCESS_MODE_DISABLED: 4,
+} as const;
+export type NodeProcessMode = (typeof NodeProcessMode)[keyof typeof NodeProcessMode];
+
+export const NodeProcessThreadGroup = {
+  PROCESS_THREAD_GROUP_INHERIT: 0,
+  PROCESS_THREAD_GROUP_MAIN_THREAD: 1,
+  PROCESS_THREAD_GROUP_SUB_THREAD: 2,
+} as const;
+export type NodeProcessThreadGroup = (typeof NodeProcessThreadGroup)[keyof typeof NodeProcessThreadGroup];
+
+export const NodeProcessThreadMessages = {
+  FLAG_PROCESS_THREAD_MESSAGES: 1,
+  FLAG_PROCESS_THREAD_MESSAGES_PHYSICS: 2,
+  FLAG_PROCESS_THREAD_MESSAGES_ALL: 3,
+} as const;
+export type NodeProcessThreadMessages = (typeof NodeProcessThreadMessages)[keyof typeof NodeProcessThreadMessages];
+
+export const NodePhysicsInterpolationMode = {
+  PHYSICS_INTERPOLATION_MODE_INHERIT: 0,
+  PHYSICS_INTERPOLATION_MODE_ON: 1,
+  PHYSICS_INTERPOLATION_MODE_OFF: 2,
+} as const;
+export type NodePhysicsInterpolationMode = (typeof NodePhysicsInterpolationMode)[keyof typeof NodePhysicsInterpolationMode];
+
+export const NodeDuplicateFlags = {
+  DUPLICATE_SIGNALS: 1,
+  DUPLICATE_GROUPS: 2,
+  DUPLICATE_SCRIPTS: 4,
+  DUPLICATE_USE_INSTANTIATION: 8,
+  DUPLICATE_INTERNAL_STATE: 16,
+  DUPLICATE_DEFAULT: 15,
+} as const;
+export type NodeDuplicateFlags = (typeof NodeDuplicateFlags)[keyof typeof NodeDuplicateFlags];
+
+export const NodeInternalMode = {
+  INTERNAL_MODE_DISABLED: 0,
+  INTERNAL_MODE_FRONT: 1,
+  INTERNAL_MODE_BACK: 2,
+} as const;
+export type NodeInternalMode = (typeof NodeInternalMode)[keyof typeof NodeInternalMode];
+
+export const NodeAutoTranslateMode = {
+  AUTO_TRANSLATE_MODE_INHERIT: 0,
+  AUTO_TRANSLATE_MODE_ALWAYS: 1,
+  AUTO_TRANSLATE_MODE_DISABLED: 2,
+} as const;
+export type NodeAutoTranslateMode = (typeof NodeAutoTranslateMode)[keyof typeof NodeAutoTranslateMode];
+
+export const NodeNotificationEnterTree = 10 as const;
+export type NodeNotificationEnterTree = typeof NodeNotificationEnterTree;
+
+export const NodeNotificationExitTree = 11 as const;
+export type NodeNotificationExitTree = typeof NodeNotificationExitTree;
+
+export const NodeNotificationMovedInParent = 12 as const;
+export type NodeNotificationMovedInParent = typeof NodeNotificationMovedInParent;
+
+export const NodeNotificationReady = 13 as const;
+export type NodeNotificationReady = typeof NodeNotificationReady;
+
+export const NodeNotificationPaused = 14 as const;
+export type NodeNotificationPaused = typeof NodeNotificationPaused;
+
+export const NodeNotificationUnpaused = 15 as const;
+export type NodeNotificationUnpaused = typeof NodeNotificationUnpaused;
+
+export const NodeNotificationPhysicsProcess = 16 as const;
+export type NodeNotificationPhysicsProcess = typeof NodeNotificationPhysicsProcess;
+
+export const NodeNotificationProcess = 17 as const;
+export type NodeNotificationProcess = typeof NodeNotificationProcess;
+
+export const NodeNotificationParented = 18 as const;
+export type NodeNotificationParented = typeof NodeNotificationParented;
+
+export const NodeNotificationUnparented = 19 as const;
+export type NodeNotificationUnparented = typeof NodeNotificationUnparented;
+
+export const NodeNotificationSceneInstantiated = 20 as const;
+export type NodeNotificationSceneInstantiated = typeof NodeNotificationSceneInstantiated;
+
+export const NodeNotificationDragBegin = 21 as const;
+export type NodeNotificationDragBegin = typeof NodeNotificationDragBegin;
+
+export const NodeNotificationDragEnd = 22 as const;
+export type NodeNotificationDragEnd = typeof NodeNotificationDragEnd;
+
+export const NodeNotificationPathRenamed = 23 as const;
+export type NodeNotificationPathRenamed = typeof NodeNotificationPathRenamed;
+
+export const NodeNotificationChildOrderChanged = 24 as const;
+export type NodeNotificationChildOrderChanged = typeof NodeNotificationChildOrderChanged;
+
+export const NodeNotificationInternalProcess = 25 as const;
+export type NodeNotificationInternalProcess = typeof NodeNotificationInternalProcess;
+
+export const NodeNotificationInternalPhysicsProcess = 26 as const;
+export type NodeNotificationInternalPhysicsProcess = typeof NodeNotificationInternalPhysicsProcess;
+
+export const NodeNotificationPostEnterTree = 27 as const;
+export type NodeNotificationPostEnterTree = typeof NodeNotificationPostEnterTree;
+
+export const NodeNotificationDisabled = 28 as const;
+export type NodeNotificationDisabled = typeof NodeNotificationDisabled;
+
+export const NodeNotificationEnabled = 29 as const;
+export type NodeNotificationEnabled = typeof NodeNotificationEnabled;
+
+export const NodeNotificationResetPhysicsInterpolation = 2001 as const;
+export type NodeNotificationResetPhysicsInterpolation = typeof NodeNotificationResetPhysicsInterpolation;
+
+export const NodeNotificationEditorPreSave = 9001 as const;
+export type NodeNotificationEditorPreSave = typeof NodeNotificationEditorPreSave;
+
+export const NodeNotificationEditorPostSave = 9002 as const;
+export type NodeNotificationEditorPostSave = typeof NodeNotificationEditorPostSave;
+
+export const NodeNotificationWmMouseEnter = 1002 as const;
+export type NodeNotificationWmMouseEnter = typeof NodeNotificationWmMouseEnter;
+
+export const NodeNotificationWmMouseExit = 1003 as const;
+export type NodeNotificationWmMouseExit = typeof NodeNotificationWmMouseExit;
+
+export const NodeNotificationWmWindowFocusIn = 1004 as const;
+export type NodeNotificationWmWindowFocusIn = typeof NodeNotificationWmWindowFocusIn;
+
+export const NodeNotificationWmWindowFocusOut = 1005 as const;
+export type NodeNotificationWmWindowFocusOut = typeof NodeNotificationWmWindowFocusOut;
+
+export const NodeNotificationWmCloseRequest = 1006 as const;
+export type NodeNotificationWmCloseRequest = typeof NodeNotificationWmCloseRequest;
+
+export const NodeNotificationWmGoBackRequest = 1007 as const;
+export type NodeNotificationWmGoBackRequest = typeof NodeNotificationWmGoBackRequest;
+
+export const NodeNotificationWmSizeChanged = 1008 as const;
+export type NodeNotificationWmSizeChanged = typeof NodeNotificationWmSizeChanged;
+
+export const NodeNotificationWmDpiChange = 1009 as const;
+export type NodeNotificationWmDpiChange = typeof NodeNotificationWmDpiChange;
+
+export const NodeNotificationVpMouseEnter = 1010 as const;
+export type NodeNotificationVpMouseEnter = typeof NodeNotificationVpMouseEnter;
+
+export const NodeNotificationVpMouseExit = 1011 as const;
+export type NodeNotificationVpMouseExit = typeof NodeNotificationVpMouseExit;
+
+export const NodeNotificationWmPositionChanged = 1012 as const;
+export type NodeNotificationWmPositionChanged = typeof NodeNotificationWmPositionChanged;
+
+export const NodeNotificationOsMemoryWarning = 2009 as const;
+export type NodeNotificationOsMemoryWarning = typeof NodeNotificationOsMemoryWarning;
+
+export const NodeNotificationTranslationChanged = 2010 as const;
+export type NodeNotificationTranslationChanged = typeof NodeNotificationTranslationChanged;
+
+export const NodeNotificationWmAbout = 2011 as const;
+export type NodeNotificationWmAbout = typeof NodeNotificationWmAbout;
+
+export const NodeNotificationCrash = 2012 as const;
+export type NodeNotificationCrash = typeof NodeNotificationCrash;
+
+export const NodeNotificationOsImeUpdate = 2013 as const;
+export type NodeNotificationOsImeUpdate = typeof NodeNotificationOsImeUpdate;
+
+export const NodeNotificationApplicationResumed = 2014 as const;
+export type NodeNotificationApplicationResumed = typeof NodeNotificationApplicationResumed;
+
+export const NodeNotificationApplicationPaused = 2015 as const;
+export type NodeNotificationApplicationPaused = typeof NodeNotificationApplicationPaused;
+
+export const NodeNotificationApplicationFocusIn = 2016 as const;
+export type NodeNotificationApplicationFocusIn = typeof NodeNotificationApplicationFocusIn;
+
+export const NodeNotificationApplicationFocusOut = 2017 as const;
+export type NodeNotificationApplicationFocusOut = typeof NodeNotificationApplicationFocusOut;
+
+export const NodeNotificationTextServerChanged = 2018 as const;
+export type NodeNotificationTextServerChanged = typeof NodeNotificationTextServerChanged;
+
+export const NodeNotificationAccessibilityUpdate = 3000 as const;
+export type NodeNotificationAccessibilityUpdate = typeof NodeNotificationAccessibilityUpdate;
+
+export const NodeNotificationAccessibilityInvalidate = 3001 as const;
+export type NodeNotificationAccessibilityInvalidate = typeof NodeNotificationAccessibilityInvalidate;
+
+export const NavigationServer3DProcessInfo = {
+  INFO_ACTIVE_MAPS: 0,
+  INFO_REGION_COUNT: 1,
+  INFO_AGENT_COUNT: 2,
+  INFO_LINK_COUNT: 3,
+  INFO_POLYGON_COUNT: 4,
+  INFO_EDGE_COUNT: 5,
+  INFO_EDGE_MERGE_COUNT: 6,
+  INFO_EDGE_CONNECTION_COUNT: 7,
+  INFO_EDGE_FREE_COUNT: 8,
+  INFO_OBSTACLE_COUNT: 9,
+} as const;
+export type NavigationServer3DProcessInfo = (typeof NavigationServer3DProcessInfo)[keyof typeof NavigationServer3DProcessInfo];
+
+export const NavigationServer2DProcessInfo = {
+  INFO_ACTIVE_MAPS: 0,
+  INFO_REGION_COUNT: 1,
+  INFO_AGENT_COUNT: 2,
+  INFO_LINK_COUNT: 3,
+  INFO_POLYGON_COUNT: 4,
+  INFO_EDGE_COUNT: 5,
+  INFO_EDGE_MERGE_COUNT: 6,
+  INFO_EDGE_CONNECTION_COUNT: 7,
+  INFO_EDGE_FREE_COUNT: 8,
+  INFO_OBSTACLE_COUNT: 9,
+} as const;
+export type NavigationServer2DProcessInfo = (typeof NavigationServer2DProcessInfo)[keyof typeof NavigationServer2DProcessInfo];
+
+export const NativeMenuFeature = {
+  FEATURE_GLOBAL_MENU: 0,
+  FEATURE_POPUP_MENU: 1,
+  FEATURE_OPEN_CLOSE_CALLBACK: 2,
+  FEATURE_HOVER_CALLBACK: 3,
+  FEATURE_KEY_CALLBACK: 4,
+} as const;
+export type NativeMenuFeature = (typeof NativeMenuFeature)[keyof typeof NativeMenuFeature];
+
+export const NativeMenuSystemMenus = {
+  INVALID_MENU_ID: 0,
+  MAIN_MENU_ID: 1,
+  APPLICATION_MENU_ID: 2,
+  WINDOW_MENU_ID: 3,
+  HELP_MENU_ID: 4,
+  DOCK_MENU_ID: 5,
+} as const;
+export type NativeMenuSystemMenus = (typeof NativeMenuSystemMenus)[keyof typeof NativeMenuSystemMenus];
+
+export const MultiplayerAPIRPCMode = {
+  RPC_MODE_DISABLED: 0,
+  RPC_MODE_ANY_PEER: 1,
+  RPC_MODE_AUTHORITY: 2,
+} as const;
+export type MultiplayerAPIRPCMode = (typeof MultiplayerAPIRPCMode)[keyof typeof MultiplayerAPIRPCMode];
+
+export const Line2DLineJointMode = {
+  LINE_JOINT_SHARP: 0,
+  LINE_JOINT_BEVEL: 1,
+  LINE_JOINT_ROUND: 2,
+} as const;
+export type Line2DLineJointMode = (typeof Line2DLineJointMode)[keyof typeof Line2DLineJointMode];
+
+export const Line2DLineCapMode = {
+  LINE_CAP_NONE: 0,
+  LINE_CAP_BOX: 1,
+  LINE_CAP_ROUND: 2,
+} as const;
+export type Line2DLineCapMode = (typeof Line2DLineCapMode)[keyof typeof Line2DLineCapMode];
+
+export const Line2DLineTextureMode = {
+  LINE_TEXTURE_NONE: 0,
+  LINE_TEXTURE_TILE: 1,
+  LINE_TEXTURE_STRETCH: 2,
+} as const;
+export type Line2DLineTextureMode = (typeof Line2DLineTextureMode)[keyof typeof Line2DLineTextureMode];
+
+export const ItemListIconMode = {
+  ICON_MODE_TOP: 0,
+  ICON_MODE_LEFT: 1,
+} as const;
+export type ItemListIconMode = (typeof ItemListIconMode)[keyof typeof ItemListIconMode];
+
+export const ItemListSelectMode = {
+  SELECT_SINGLE: 0,
+  SELECT_MULTI: 1,
+  SELECT_TOGGLE: 2,
+} as const;
+export type ItemListSelectMode = (typeof ItemListSelectMode)[keyof typeof ItemListSelectMode];
+
+export const ItemListScrollHintMode = {
+  SCROLL_HINT_MODE_DISABLED: 0,
+  SCROLL_HINT_MODE_BOTH: 1,
+  SCROLL_HINT_MODE_TOP: 2,
+  SCROLL_HINT_MODE_BOTTOM: 3,
+} as const;
+export type ItemListScrollHintMode = (typeof ItemListScrollHintMode)[keyof typeof ItemListScrollHintMode];
+
+export const InputMouseMode = {
+  MOUSE_MODE_VISIBLE: 0,
+  MOUSE_MODE_HIDDEN: 1,
+  MOUSE_MODE_CAPTURED: 2,
+  MOUSE_MODE_CONFINED: 3,
+  MOUSE_MODE_CONFINED_HIDDEN: 4,
+  MOUSE_MODE_MAX: 5,
+} as const;
+export type InputMouseMode = (typeof InputMouseMode)[keyof typeof InputMouseMode];
+
+export const InputCursorShape = {
+  CURSOR_ARROW: 0,
+  CURSOR_IBEAM: 1,
+  CURSOR_POINTING_HAND: 2,
+  CURSOR_CROSS: 3,
+  CURSOR_WAIT: 4,
+  CURSOR_BUSY: 5,
+  CURSOR_DRAG: 6,
+  CURSOR_CAN_DROP: 7,
+  CURSOR_FORBIDDEN: 8,
+  CURSOR_VSIZE: 9,
+  CURSOR_HSIZE: 10,
+  CURSOR_BDIAGSIZE: 11,
+  CURSOR_FDIAGSIZE: 12,
+  CURSOR_MOVE: 13,
+  CURSOR_VSPLIT: 14,
+  CURSOR_HSPLIT: 15,
+  CURSOR_HELP: 16,
+} as const;
+export type InputCursorShape = (typeof InputCursorShape)[keyof typeof InputCursorShape];
+
+export const IPResolverStatus = {
+  RESOLVER_STATUS_NONE: 0,
+  RESOLVER_STATUS_WAITING: 1,
+  RESOLVER_STATUS_DONE: 2,
+  RESOLVER_STATUS_ERROR: 3,
+} as const;
+export type IPResolverStatus = (typeof IPResolverStatus)[keyof typeof IPResolverStatus];
+
+export const IPType = {
+  TYPE_NONE: 0,
+  TYPE_IPV4: 1,
+  TYPE_IPV6: 2,
+  TYPE_ANY: 3,
+} as const;
+export type IPType = (typeof IPType)[keyof typeof IPType];
+
+export const IPResolverMaxQueries = 256 as const;
+export type IPResolverMaxQueries = typeof IPResolverMaxQueries;
+
+export const IPResolverInvalidId = -1 as const;
+export type IPResolverInvalidId = typeof IPResolverInvalidId;
+
+export const HTTPRequestResult = {
+  RESULT_SUCCESS: 0,
+  RESULT_CHUNKED_BODY_SIZE_MISMATCH: 1,
+  RESULT_CANT_CONNECT: 2,
+  RESULT_CANT_RESOLVE: 3,
+  RESULT_CONNECTION_ERROR: 4,
+  RESULT_TLS_HANDSHAKE_ERROR: 5,
+  RESULT_NO_RESPONSE: 6,
+  RESULT_BODY_SIZE_LIMIT_EXCEEDED: 7,
+  RESULT_BODY_DECOMPRESS_FAILED: 8,
+  RESULT_REQUEST_FAILED: 9,
+  RESULT_DOWNLOAD_FILE_CANT_OPEN: 10,
+  RESULT_DOWNLOAD_FILE_WRITE_ERROR: 11,
+  RESULT_REDIRECT_LIMIT_REACHED: 12,
+  RESULT_TIMEOUT: 13,
+} as const;
+export type HTTPRequestResult = (typeof HTTPRequestResult)[keyof typeof HTTPRequestResult];
+
+export const GridMapInvalidCellItem = -1 as const;
+export type GridMapInvalidCellItem = typeof GridMapInvalidCellItem;
+
+export const Geometry2DPolyBooleanOperation = {
+  OPERATION_UNION: 0,
+  OPERATION_DIFFERENCE: 1,
+  OPERATION_INTERSECTION: 2,
+  OPERATION_XOR: 3,
+} as const;
+export type Geometry2DPolyBooleanOperation = (typeof Geometry2DPolyBooleanOperation)[keyof typeof Geometry2DPolyBooleanOperation];
+
+export const Geometry2DPolyJoinType = {
+  JOIN_SQUARE: 0,
+  JOIN_ROUND: 1,
+  JOIN_MITER: 2,
+} as const;
+export type Geometry2DPolyJoinType = (typeof Geometry2DPolyJoinType)[keyof typeof Geometry2DPolyJoinType];
+
+export const Geometry2DPolyEndType = {
+  END_POLYGON: 0,
+  END_JOINED: 1,
+  END_BUTT: 2,
+  END_SQUARE: 3,
+  END_ROUND: 4,
+} as const;
+export type Geometry2DPolyEndType = (typeof Geometry2DPolyEndType)[keyof typeof Geometry2DPolyEndType];
+
+export const GLTFDocumentRootNodeMode = {
+  ROOT_NODE_MODE_SINGLE_ROOT: 0,
+  ROOT_NODE_MODE_KEEP_ROOT: 1,
+  ROOT_NODE_MODE_MULTI_ROOT: 2,
+} as const;
+export type GLTFDocumentRootNodeMode = (typeof GLTFDocumentRootNodeMode)[keyof typeof GLTFDocumentRootNodeMode];
+
+export const GLTFDocumentVisibilityMode = {
+  VISIBILITY_MODE_INCLUDE_REQUIRED: 0,
+  VISIBILITY_MODE_INCLUDE_OPTIONAL: 1,
+  VISIBILITY_MODE_EXCLUDE: 2,
+} as const;
+export type GLTFDocumentVisibilityMode = (typeof GLTFDocumentVisibilityMode)[keyof typeof GLTFDocumentVisibilityMode];
+
+export const FileDialogFileMode = {
+  FILE_MODE_OPEN_FILE: 0,
+  FILE_MODE_OPEN_FILES: 1,
+  FILE_MODE_OPEN_DIR: 2,
+  FILE_MODE_OPEN_ANY: 3,
+  FILE_MODE_SAVE_FILE: 4,
+} as const;
+export type FileDialogFileMode = (typeof FileDialogFileMode)[keyof typeof FileDialogFileMode];
+
+export const FileDialogAccess = {
+  ACCESS_RESOURCES: 0,
+  ACCESS_USERDATA: 1,
+  ACCESS_FILESYSTEM: 2,
+} as const;
+export type FileDialogAccess = (typeof FileDialogAccess)[keyof typeof FileDialogAccess];
+
+export const FileDialogDisplayMode = {
+  DISPLAY_THUMBNAILS: 0,
+  DISPLAY_LIST: 1,
+} as const;
+export type FileDialogDisplayMode = (typeof FileDialogDisplayMode)[keyof typeof FileDialogDisplayMode];
+
+export const FileDialogCustomization = {
+  CUSTOMIZATION_HIDDEN_FILES: 0,
+  CUSTOMIZATION_CREATE_FOLDER: 1,
+  CUSTOMIZATION_FILE_FILTER: 2,
+  CUSTOMIZATION_FILE_SORT: 3,
+  CUSTOMIZATION_FAVORITES: 4,
+  CUSTOMIZATION_RECENT: 5,
+  CUSTOMIZATION_LAYOUT: 6,
+  CUSTOMIZATION_OVERWRITE_WARNING: 7,
+  CUSTOMIZATION_DELETE: 8,
+} as const;
+export type FileDialogCustomization = (typeof FileDialogCustomization)[keyof typeof FileDialogCustomization];
+
+export const ENetConnectionCompressionMode = {
+  COMPRESS_NONE: 0,
+  COMPRESS_RANGE_CODER: 1,
+  COMPRESS_FASTLZ: 2,
+  COMPRESS_ZLIB: 3,
+  COMPRESS_ZSTD: 4,
+} as const;
+export type ENetConnectionCompressionMode = (typeof ENetConnectionCompressionMode)[keyof typeof ENetConnectionCompressionMode];
+
+export const ENetConnectionEventType = {
+  EVENT_ERROR: -1,
+  EVENT_NONE: 0,
+  EVENT_CONNECT: 1,
+  EVENT_DISCONNECT: 2,
+  EVENT_RECEIVE: 3,
+} as const;
+export type ENetConnectionEventType = (typeof ENetConnectionEventType)[keyof typeof ENetConnectionEventType];
+
+export const ENetConnectionHostStatistic = {
+  HOST_TOTAL_SENT_DATA: 0,
+  HOST_TOTAL_SENT_PACKETS: 1,
+  HOST_TOTAL_RECEIVED_DATA: 2,
+  HOST_TOTAL_RECEIVED_PACKETS: 3,
+} as const;
+export type ENetConnectionHostStatistic = (typeof ENetConnectionHostStatistic)[keyof typeof ENetConnectionHostStatistic];
+
+export const DisplayServerFeature = {
+  FEATURE_GLOBAL_MENU: 0,
+  FEATURE_SUBWINDOWS: 1,
+  FEATURE_TOUCHSCREEN: 2,
+  FEATURE_MOUSE: 3,
+  FEATURE_MOUSE_WARP: 4,
+  FEATURE_CLIPBOARD: 5,
+  FEATURE_VIRTUAL_KEYBOARD: 6,
+  FEATURE_CURSOR_SHAPE: 7,
+  FEATURE_CUSTOM_CURSOR_SHAPE: 8,
+  FEATURE_NATIVE_DIALOG: 9,
+  FEATURE_IME: 10,
+  FEATURE_WINDOW_TRANSPARENCY: 11,
+  FEATURE_HIDPI: 12,
+  FEATURE_ICON: 13,
+  FEATURE_NATIVE_ICON: 14,
+  FEATURE_ORIENTATION: 15,
+  FEATURE_SWAP_BUFFERS: 16,
+  FEATURE_CLIPBOARD_PRIMARY: 18,
+  FEATURE_TEXT_TO_SPEECH: 19,
+  FEATURE_EXTEND_TO_TITLE: 20,
+  FEATURE_SCREEN_CAPTURE: 21,
+  FEATURE_STATUS_INDICATOR: 22,
+  FEATURE_NATIVE_HELP: 23,
+  FEATURE_NATIVE_DIALOG_INPUT: 24,
+  FEATURE_NATIVE_DIALOG_FILE: 25,
+  FEATURE_NATIVE_DIALOG_FILE_EXTRA: 26,
+  FEATURE_WINDOW_DRAG: 27,
+  FEATURE_SCREEN_EXCLUDE_FROM_CAPTURE: 28,
+  FEATURE_WINDOW_EMBEDDING: 29,
+  FEATURE_NATIVE_DIALOG_FILE_MIME: 30,
+  FEATURE_EMOJI_AND_SYMBOL_PICKER: 31,
+  FEATURE_NATIVE_COLOR_PICKER: 32,
+  FEATURE_SELF_FITTING_WINDOWS: 33,
+  FEATURE_ACCESSIBILITY_SCREEN_READER: 34,
+} as const;
+export type DisplayServerFeature = (typeof DisplayServerFeature)[keyof typeof DisplayServerFeature];
+
+export const DisplayServerAccessibilityRole = {
+  ROLE_UNKNOWN: 0,
+  ROLE_DEFAULT_BUTTON: 1,
+  ROLE_AUDIO: 2,
+  ROLE_VIDEO: 3,
+  ROLE_STATIC_TEXT: 4,
+  ROLE_CONTAINER: 5,
+  ROLE_PANEL: 6,
+  ROLE_BUTTON: 7,
+  ROLE_LINK: 8,
+  ROLE_CHECK_BOX: 9,
+  ROLE_RADIO_BUTTON: 10,
+  ROLE_CHECK_BUTTON: 11,
+  ROLE_SCROLL_BAR: 12,
+  ROLE_SCROLL_VIEW: 13,
+  ROLE_SPLITTER: 14,
+  ROLE_SLIDER: 15,
+  ROLE_SPIN_BUTTON: 16,
+  ROLE_PROGRESS_INDICATOR: 17,
+  ROLE_TEXT_FIELD: 18,
+  ROLE_MULTILINE_TEXT_FIELD: 19,
+  ROLE_COLOR_PICKER: 20,
+  ROLE_TABLE: 21,
+  ROLE_CELL: 22,
+  ROLE_ROW: 23,
+  ROLE_ROW_GROUP: 24,
+  ROLE_ROW_HEADER: 25,
+  ROLE_COLUMN_HEADER: 26,
+  ROLE_TREE: 27,
+  ROLE_TREE_ITEM: 28,
+  ROLE_LIST: 29,
+  ROLE_LIST_ITEM: 30,
+  ROLE_LIST_BOX: 31,
+  ROLE_LIST_BOX_OPTION: 32,
+  ROLE_TAB_BAR: 33,
+  ROLE_TAB: 34,
+  ROLE_TAB_PANEL: 35,
+  ROLE_MENU_BAR: 36,
+  ROLE_MENU: 37,
+  ROLE_MENU_ITEM: 38,
+  ROLE_MENU_ITEM_CHECK_BOX: 39,
+  ROLE_MENU_ITEM_RADIO: 40,
+  ROLE_IMAGE: 41,
+  ROLE_WINDOW: 42,
+  ROLE_TITLE_BAR: 43,
+  ROLE_DIALOG: 44,
+  ROLE_TOOLTIP: 45,
+} as const;
+export type DisplayServerAccessibilityRole = (typeof DisplayServerAccessibilityRole)[keyof typeof DisplayServerAccessibilityRole];
+
+export const DisplayServerAccessibilityPopupType = {
+  POPUP_MENU: 0,
+  POPUP_LIST: 1,
+  POPUP_TREE: 2,
+  POPUP_DIALOG: 3,
+} as const;
+export type DisplayServerAccessibilityPopupType = (typeof DisplayServerAccessibilityPopupType)[keyof typeof DisplayServerAccessibilityPopupType];
+
+export const DisplayServerAccessibilityFlags = {
+  FLAG_HIDDEN: 0,
+  FLAG_MULTISELECTABLE: 1,
+  FLAG_REQUIRED: 2,
+  FLAG_VISITED: 3,
+  FLAG_BUSY: 4,
+  FLAG_MODAL: 5,
+  FLAG_TOUCH_PASSTHROUGH: 6,
+  FLAG_READONLY: 7,
+  FLAG_DISABLED: 8,
+  FLAG_CLIPS_CHILDREN: 9,
+} as const;
+export type DisplayServerAccessibilityFlags = (typeof DisplayServerAccessibilityFlags)[keyof typeof DisplayServerAccessibilityFlags];
+
+export const DisplayServerAccessibilityAction = {
+  ACTION_CLICK: 0,
+  ACTION_FOCUS: 1,
+  ACTION_BLUR: 2,
+  ACTION_COLLAPSE: 3,
+  ACTION_EXPAND: 4,
+  ACTION_DECREMENT: 5,
+  ACTION_INCREMENT: 6,
+  ACTION_HIDE_TOOLTIP: 7,
+  ACTION_SHOW_TOOLTIP: 8,
+  ACTION_SET_TEXT_SELECTION: 9,
+  ACTION_REPLACE_SELECTED_TEXT: 10,
+  ACTION_SCROLL_BACKWARD: 11,
+  ACTION_SCROLL_DOWN: 12,
+  ACTION_SCROLL_FORWARD: 13,
+  ACTION_SCROLL_LEFT: 14,
+  ACTION_SCROLL_RIGHT: 15,
+  ACTION_SCROLL_UP: 16,
+  ACTION_SCROLL_INTO_VIEW: 17,
+  ACTION_SCROLL_TO_POINT: 18,
+  ACTION_SET_SCROLL_OFFSET: 19,
+  ACTION_SET_VALUE: 20,
+  ACTION_SHOW_CONTEXT_MENU: 21,
+  ACTION_CUSTOM: 22,
+} as const;
+export type DisplayServerAccessibilityAction = (typeof DisplayServerAccessibilityAction)[keyof typeof DisplayServerAccessibilityAction];
+
+export const DisplayServerAccessibilityLiveMode = {
+  LIVE_OFF: 0,
+  LIVE_POLITE: 1,
+  LIVE_ASSERTIVE: 2,
+} as const;
+export type DisplayServerAccessibilityLiveMode = (typeof DisplayServerAccessibilityLiveMode)[keyof typeof DisplayServerAccessibilityLiveMode];
+
+export const DisplayServerAccessibilityScrollUnit = {
+  SCROLL_UNIT_ITEM: 0,
+  SCROLL_UNIT_PAGE: 1,
+} as const;
+export type DisplayServerAccessibilityScrollUnit = (typeof DisplayServerAccessibilityScrollUnit)[keyof typeof DisplayServerAccessibilityScrollUnit];
+
+export const DisplayServerAccessibilityScrollHint = {
+  SCROLL_HINT_TOP_LEFT: 0,
+  SCROLL_HINT_BOTTOM_RIGHT: 1,
+  SCROLL_HINT_TOP_EDGE: 2,
+  SCROLL_HINT_BOTTOM_EDGE: 3,
+  SCROLL_HINT_LEFT_EDGE: 4,
+  SCROLL_HINT_RIGHT_EDGE: 5,
+} as const;
+export type DisplayServerAccessibilityScrollHint = (typeof DisplayServerAccessibilityScrollHint)[keyof typeof DisplayServerAccessibilityScrollHint];
+
+export const DisplayServerMouseMode = {
+  MOUSE_MODE_VISIBLE: 0,
+  MOUSE_MODE_HIDDEN: 1,
+  MOUSE_MODE_CAPTURED: 2,
+  MOUSE_MODE_CONFINED: 3,
+  MOUSE_MODE_CONFINED_HIDDEN: 4,
+  MOUSE_MODE_MAX: 5,
+} as const;
+export type DisplayServerMouseMode = (typeof DisplayServerMouseMode)[keyof typeof DisplayServerMouseMode];
+
+export const DisplayServerScreenOrientation = {
+  SCREEN_LANDSCAPE: 0,
+  SCREEN_PORTRAIT: 1,
+  SCREEN_REVERSE_LANDSCAPE: 2,
+  SCREEN_REVERSE_PORTRAIT: 3,
+  SCREEN_SENSOR_LANDSCAPE: 4,
+  SCREEN_SENSOR_PORTRAIT: 5,
+  SCREEN_SENSOR: 6,
+} as const;
+export type DisplayServerScreenOrientation = (typeof DisplayServerScreenOrientation)[keyof typeof DisplayServerScreenOrientation];
+
+export const DisplayServerVirtualKeyboardType = {
+  KEYBOARD_TYPE_DEFAULT: 0,
+  KEYBOARD_TYPE_MULTILINE: 1,
+  KEYBOARD_TYPE_NUMBER: 2,
+  KEYBOARD_TYPE_NUMBER_DECIMAL: 3,
+  KEYBOARD_TYPE_PHONE: 4,
+  KEYBOARD_TYPE_EMAIL_ADDRESS: 5,
+  KEYBOARD_TYPE_PASSWORD: 6,
+  KEYBOARD_TYPE_URL: 7,
+} as const;
+export type DisplayServerVirtualKeyboardType = (typeof DisplayServerVirtualKeyboardType)[keyof typeof DisplayServerVirtualKeyboardType];
+
+export const DisplayServerCursorShape = {
+  CURSOR_ARROW: 0,
+  CURSOR_IBEAM: 1,
+  CURSOR_POINTING_HAND: 2,
+  CURSOR_CROSS: 3,
+  CURSOR_WAIT: 4,
+  CURSOR_BUSY: 5,
+  CURSOR_DRAG: 6,
+  CURSOR_CAN_DROP: 7,
+  CURSOR_FORBIDDEN: 8,
+  CURSOR_VSIZE: 9,
+  CURSOR_HSIZE: 10,
+  CURSOR_BDIAGSIZE: 11,
+  CURSOR_FDIAGSIZE: 12,
+  CURSOR_MOVE: 13,
+  CURSOR_VSPLIT: 14,
+  CURSOR_HSPLIT: 15,
+  CURSOR_HELP: 16,
+  CURSOR_MAX: 17,
+} as const;
+export type DisplayServerCursorShape = (typeof DisplayServerCursorShape)[keyof typeof DisplayServerCursorShape];
+
+export const DisplayServerFileDialogMode = {
+  FILE_DIALOG_MODE_OPEN_FILE: 0,
+  FILE_DIALOG_MODE_OPEN_FILES: 1,
+  FILE_DIALOG_MODE_OPEN_DIR: 2,
+  FILE_DIALOG_MODE_OPEN_ANY: 3,
+  FILE_DIALOG_MODE_SAVE_FILE: 4,
+} as const;
+export type DisplayServerFileDialogMode = (typeof DisplayServerFileDialogMode)[keyof typeof DisplayServerFileDialogMode];
+
+export const DisplayServerWindowMode = {
+  WINDOW_MODE_WINDOWED: 0,
+  WINDOW_MODE_MINIMIZED: 1,
+  WINDOW_MODE_MAXIMIZED: 2,
+  WINDOW_MODE_FULLSCREEN: 3,
+  WINDOW_MODE_EXCLUSIVE_FULLSCREEN: 4,
+} as const;
+export type DisplayServerWindowMode = (typeof DisplayServerWindowMode)[keyof typeof DisplayServerWindowMode];
+
+export const DisplayServerWindowFlags = {
+  WINDOW_FLAG_RESIZE_DISABLED: 0,
+  WINDOW_FLAG_BORDERLESS: 1,
+  WINDOW_FLAG_ALWAYS_ON_TOP: 2,
+  WINDOW_FLAG_TRANSPARENT: 3,
+  WINDOW_FLAG_NO_FOCUS: 4,
+  WINDOW_FLAG_POPUP: 5,
+  WINDOW_FLAG_EXTEND_TO_TITLE: 6,
+  WINDOW_FLAG_MOUSE_PASSTHROUGH: 7,
+  WINDOW_FLAG_SHARP_CORNERS: 8,
+  WINDOW_FLAG_EXCLUDE_FROM_CAPTURE: 9,
+  WINDOW_FLAG_POPUP_WM_HINT: 10,
+  WINDOW_FLAG_MINIMIZE_DISABLED: 11,
+  WINDOW_FLAG_MAXIMIZE_DISABLED: 12,
+  WINDOW_FLAG_MAX: 13,
+} as const;
+export type DisplayServerWindowFlags = (typeof DisplayServerWindowFlags)[keyof typeof DisplayServerWindowFlags];
+
+export const DisplayServerWindowEvent = {
+  WINDOW_EVENT_MOUSE_ENTER: 0,
+  WINDOW_EVENT_MOUSE_EXIT: 1,
+  WINDOW_EVENT_FOCUS_IN: 2,
+  WINDOW_EVENT_FOCUS_OUT: 3,
+  WINDOW_EVENT_CLOSE_REQUEST: 4,
+  WINDOW_EVENT_GO_BACK_REQUEST: 5,
+  WINDOW_EVENT_DPI_CHANGE: 6,
+  WINDOW_EVENT_TITLEBAR_CHANGE: 7,
+  WINDOW_EVENT_FORCE_CLOSE: 8,
+} as const;
+export type DisplayServerWindowEvent = (typeof DisplayServerWindowEvent)[keyof typeof DisplayServerWindowEvent];
+
+export const DisplayServerWindowResizeEdge = {
+  WINDOW_EDGE_TOP_LEFT: 0,
+  WINDOW_EDGE_TOP: 1,
+  WINDOW_EDGE_TOP_RIGHT: 2,
+  WINDOW_EDGE_LEFT: 3,
+  WINDOW_EDGE_RIGHT: 4,
+  WINDOW_EDGE_BOTTOM_LEFT: 5,
+  WINDOW_EDGE_BOTTOM: 6,
+  WINDOW_EDGE_BOTTOM_RIGHT: 7,
+  WINDOW_EDGE_MAX: 8,
+} as const;
+export type DisplayServerWindowResizeEdge = (typeof DisplayServerWindowResizeEdge)[keyof typeof DisplayServerWindowResizeEdge];
+
+export const DisplayServerVSyncMode = {
+  VSYNC_DISABLED: 0,
+  VSYNC_ENABLED: 1,
+  VSYNC_ADAPTIVE: 2,
+  VSYNC_MAILBOX: 3,
+} as const;
+export type DisplayServerVSyncMode = (typeof DisplayServerVSyncMode)[keyof typeof DisplayServerVSyncMode];
+
+export const DisplayServerHandleType = {
+  DISPLAY_HANDLE: 0,
+  WINDOW_HANDLE: 1,
+  WINDOW_VIEW: 2,
+  OPENGL_CONTEXT: 3,
+  EGL_DISPLAY: 4,
+  EGL_CONFIG: 5,
+} as const;
+export type DisplayServerHandleType = (typeof DisplayServerHandleType)[keyof typeof DisplayServerHandleType];
+
+export const DisplayServerTTSUtteranceEvent = {
+  TTS_UTTERANCE_STARTED: 0,
+  TTS_UTTERANCE_ENDED: 1,
+  TTS_UTTERANCE_CANCELED: 2,
+  TTS_UTTERANCE_BOUNDARY: 3,
+} as const;
+export type DisplayServerTTSUtteranceEvent = (typeof DisplayServerTTSUtteranceEvent)[keyof typeof DisplayServerTTSUtteranceEvent];
+
+export const DisplayServerInvalidScreen = -1 as const;
+export type DisplayServerInvalidScreen = typeof DisplayServerInvalidScreen;
+
+export const DisplayServerScreenWithMouseFocus = -4 as const;
+export type DisplayServerScreenWithMouseFocus = typeof DisplayServerScreenWithMouseFocus;
+
+export const DisplayServerScreenWithKeyboardFocus = -3 as const;
+export type DisplayServerScreenWithKeyboardFocus = typeof DisplayServerScreenWithKeyboardFocus;
+
+export const DisplayServerScreenPrimary = -2 as const;
+export type DisplayServerScreenPrimary = typeof DisplayServerScreenPrimary;
+
+export const DisplayServerScreenOfMainWindow = -1 as const;
+export type DisplayServerScreenOfMainWindow = typeof DisplayServerScreenOfMainWindow;
+
+export const DisplayServerMainWindowId = 0 as const;
+export type DisplayServerMainWindowId = typeof DisplayServerMainWindowId;
+
+export const DisplayServerInvalidWindowId = -1 as const;
+export type DisplayServerInvalidWindowId = typeof DisplayServerInvalidWindowId;
+
+export const DisplayServerInvalidIndicatorId = -1 as const;
+export type DisplayServerInvalidIndicatorId = typeof DisplayServerInvalidIndicatorId;
+
+export const CurveTangentMode = {
+  TANGENT_FREE: 0,
+  TANGENT_LINEAR: 1,
+  TANGENT_MODE_COUNT: 2,
+} as const;
+export type CurveTangentMode = (typeof CurveTangentMode)[keyof typeof CurveTangentMode];
+
+export const ControlFocusMode = {
+  FOCUS_NONE: 0,
+  FOCUS_CLICK: 1,
+  FOCUS_ALL: 2,
+  FOCUS_ACCESSIBILITY: 3,
+} as const;
+export type ControlFocusMode = (typeof ControlFocusMode)[keyof typeof ControlFocusMode];
+
+export const ControlFocusBehaviorRecursive = {
+  FOCUS_BEHAVIOR_INHERITED: 0,
+  FOCUS_BEHAVIOR_DISABLED: 1,
+  FOCUS_BEHAVIOR_ENABLED: 2,
+} as const;
+export type ControlFocusBehaviorRecursive = (typeof ControlFocusBehaviorRecursive)[keyof typeof ControlFocusBehaviorRecursive];
+
+export const ControlMouseBehaviorRecursive = {
+  MOUSE_BEHAVIOR_INHERITED: 0,
+  MOUSE_BEHAVIOR_DISABLED: 1,
+  MOUSE_BEHAVIOR_ENABLED: 2,
+} as const;
+export type ControlMouseBehaviorRecursive = (typeof ControlMouseBehaviorRecursive)[keyof typeof ControlMouseBehaviorRecursive];
+
+export const ControlCursorShape = {
+  CURSOR_ARROW: 0,
+  CURSOR_IBEAM: 1,
+  CURSOR_POINTING_HAND: 2,
+  CURSOR_CROSS: 3,
+  CURSOR_WAIT: 4,
+  CURSOR_BUSY: 5,
+  CURSOR_DRAG: 6,
+  CURSOR_CAN_DROP: 7,
+  CURSOR_FORBIDDEN: 8,
+  CURSOR_VSIZE: 9,
+  CURSOR_HSIZE: 10,
+  CURSOR_BDIAGSIZE: 11,
+  CURSOR_FDIAGSIZE: 12,
+  CURSOR_MOVE: 13,
+  CURSOR_VSPLIT: 14,
+  CURSOR_HSPLIT: 15,
+  CURSOR_HELP: 16,
+} as const;
+export type ControlCursorShape = (typeof ControlCursorShape)[keyof typeof ControlCursorShape];
+
+export const ControlLayoutPreset = {
+  PRESET_TOP_LEFT: 0,
+  PRESET_TOP_RIGHT: 1,
+  PRESET_BOTTOM_LEFT: 2,
+  PRESET_BOTTOM_RIGHT: 3,
+  PRESET_CENTER_LEFT: 4,
+  PRESET_CENTER_TOP: 5,
+  PRESET_CENTER_RIGHT: 6,
+  PRESET_CENTER_BOTTOM: 7,
+  PRESET_CENTER: 8,
+  PRESET_LEFT_WIDE: 9,
+  PRESET_TOP_WIDE: 10,
+  PRESET_RIGHT_WIDE: 11,
+  PRESET_BOTTOM_WIDE: 12,
+  PRESET_VCENTER_WIDE: 13,
+  PRESET_HCENTER_WIDE: 14,
+  PRESET_FULL_RECT: 15,
+} as const;
+export type ControlLayoutPreset = (typeof ControlLayoutPreset)[keyof typeof ControlLayoutPreset];
+
+export const ControlLayoutPresetMode = {
+  PRESET_MODE_MINSIZE: 0,
+  PRESET_MODE_KEEP_WIDTH: 1,
+  PRESET_MODE_KEEP_HEIGHT: 2,
+  PRESET_MODE_KEEP_SIZE: 3,
+} as const;
+export type ControlLayoutPresetMode = (typeof ControlLayoutPresetMode)[keyof typeof ControlLayoutPresetMode];
+
+export const ControlSizeFlags = {
+  SIZE_SHRINK_BEGIN: 0,
+  SIZE_FILL: 1,
+  SIZE_EXPAND: 2,
+  SIZE_EXPAND_FILL: 3,
+  SIZE_SHRINK_CENTER: 4,
+  SIZE_SHRINK_END: 8,
+} as const;
+export type ControlSizeFlags = (typeof ControlSizeFlags)[keyof typeof ControlSizeFlags];
+
+export const ControlMouseFilter = {
+  MOUSE_FILTER_STOP: 0,
+  MOUSE_FILTER_PASS: 1,
+  MOUSE_FILTER_IGNORE: 2,
+} as const;
+export type ControlMouseFilter = (typeof ControlMouseFilter)[keyof typeof ControlMouseFilter];
+
+export const ControlGrowDirection = {
+  GROW_DIRECTION_BEGIN: 0,
+  GROW_DIRECTION_END: 1,
+  GROW_DIRECTION_BOTH: 2,
+} as const;
+export type ControlGrowDirection = (typeof ControlGrowDirection)[keyof typeof ControlGrowDirection];
+
+export const ControlAnchor = {
+  ANCHOR_BEGIN: 0,
+  ANCHOR_END: 1,
+} as const;
+export type ControlAnchor = (typeof ControlAnchor)[keyof typeof ControlAnchor];
+
+export const ControlLayoutDirection = {
+  LAYOUT_DIRECTION_INHERITED: 0,
+  LAYOUT_DIRECTION_APPLICATION_LOCALE: 1,
+  LAYOUT_DIRECTION_LTR: 2,
+  LAYOUT_DIRECTION_RTL: 3,
+  LAYOUT_DIRECTION_SYSTEM_LOCALE: 4,
+  LAYOUT_DIRECTION_MAX: 5,
+  LAYOUT_DIRECTION_LOCALE: 1,
+} as const;
+export type ControlLayoutDirection = (typeof ControlLayoutDirection)[keyof typeof ControlLayoutDirection];
+
+export const ControlTextDirection = {
+  TEXT_DIRECTION_INHERITED: 3,
+  TEXT_DIRECTION_AUTO: 0,
+  TEXT_DIRECTION_LTR: 1,
+  TEXT_DIRECTION_RTL: 2,
+} as const;
+export type ControlTextDirection = (typeof ControlTextDirection)[keyof typeof ControlTextDirection];
+
+export const ControlNotificationResized = 40 as const;
+export type ControlNotificationResized = typeof ControlNotificationResized;
+
+export const ControlNotificationMouseEnter = 41 as const;
+export type ControlNotificationMouseEnter = typeof ControlNotificationMouseEnter;
+
+export const ControlNotificationMouseExit = 42 as const;
+export type ControlNotificationMouseExit = typeof ControlNotificationMouseExit;
+
+export const ControlNotificationMouseEnterSelf = 60 as const;
+export type ControlNotificationMouseEnterSelf = typeof ControlNotificationMouseEnterSelf;
+
+export const ControlNotificationMouseExitSelf = 61 as const;
+export type ControlNotificationMouseExitSelf = typeof ControlNotificationMouseExitSelf;
+
+export const ControlNotificationFocusEnter = 43 as const;
+export type ControlNotificationFocusEnter = typeof ControlNotificationFocusEnter;
+
+export const ControlNotificationFocusExit = 44 as const;
+export type ControlNotificationFocusExit = typeof ControlNotificationFocusExit;
+
+export const ControlNotificationThemeChanged = 45 as const;
+export type ControlNotificationThemeChanged = typeof ControlNotificationThemeChanged;
+
+export const ControlNotificationScrollBegin = 47 as const;
+export type ControlNotificationScrollBegin = typeof ControlNotificationScrollBegin;
+
+export const ControlNotificationScrollEnd = 48 as const;
+export type ControlNotificationScrollEnd = typeof ControlNotificationScrollEnd;
+
+export const ControlNotificationLayoutDirectionChanged = 49 as const;
+export type ControlNotificationLayoutDirectionChanged = typeof ControlNotificationLayoutDirectionChanged;
+
+export const CodeEditCodeCompletionKind = {
+  KIND_CLASS: 0,
+  KIND_FUNCTION: 1,
+  KIND_SIGNAL: 2,
+  KIND_VARIABLE: 3,
+  KIND_MEMBER: 4,
+  KIND_ENUM: 5,
+  KIND_CONSTANT: 6,
+  KIND_NODE_PATH: 7,
+  KIND_FILE_PATH: 8,
+  KIND_PLAIN_TEXT: 9,
+} as const;
+export type CodeEditCodeCompletionKind = (typeof CodeEditCodeCompletionKind)[keyof typeof CodeEditCodeCompletionKind];
+
+export const CodeEditCodeCompletionLocation = {
+  LOCATION_LOCAL: 0,
+  LOCATION_PARENT_MASK: 256,
+  LOCATION_OTHER_USER_CODE: 512,
+  LOCATION_OTHER: 1024,
+} as const;
+export type CodeEditCodeCompletionLocation = (typeof CodeEditCodeCompletionLocation)[keyof typeof CodeEditCodeCompletionLocation];
+
+export const CanvasItemTextureFilter = {
+  TEXTURE_FILTER_PARENT_NODE: 0,
+  TEXTURE_FILTER_NEAREST: 1,
+  TEXTURE_FILTER_LINEAR: 2,
+  TEXTURE_FILTER_NEAREST_WITH_MIPMAPS: 3,
+  TEXTURE_FILTER_LINEAR_WITH_MIPMAPS: 4,
+  TEXTURE_FILTER_NEAREST_WITH_MIPMAPS_ANISOTROPIC: 5,
+  TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC: 6,
+  TEXTURE_FILTER_MAX: 7,
+} as const;
+export type CanvasItemTextureFilter = (typeof CanvasItemTextureFilter)[keyof typeof CanvasItemTextureFilter];
+
+export const CanvasItemTextureRepeat = {
+  TEXTURE_REPEAT_PARENT_NODE: 0,
+  TEXTURE_REPEAT_DISABLED: 1,
+  TEXTURE_REPEAT_ENABLED: 2,
+  TEXTURE_REPEAT_MIRROR: 3,
+  TEXTURE_REPEAT_MAX: 4,
+} as const;
+export type CanvasItemTextureRepeat = (typeof CanvasItemTextureRepeat)[keyof typeof CanvasItemTextureRepeat];
+
+export const CanvasItemClipChildrenMode = {
+  CLIP_CHILDREN_DISABLED: 0,
+  CLIP_CHILDREN_ONLY: 1,
+  CLIP_CHILDREN_AND_DRAW: 2,
+  CLIP_CHILDREN_MAX: 3,
+} as const;
+export type CanvasItemClipChildrenMode = (typeof CanvasItemClipChildrenMode)[keyof typeof CanvasItemClipChildrenMode];
+
+export const CanvasItemNotificationTransformChanged = 2000 as const;
+export type CanvasItemNotificationTransformChanged = typeof CanvasItemNotificationTransformChanged;
+
+export const CanvasItemNotificationLocalTransformChanged = 35 as const;
+export type CanvasItemNotificationLocalTransformChanged = typeof CanvasItemNotificationLocalTransformChanged;
+
+export const CanvasItemNotificationDraw = 30 as const;
+export type CanvasItemNotificationDraw = typeof CanvasItemNotificationDraw;
+
+export const CanvasItemNotificationVisibilityChanged = 31 as const;
+export type CanvasItemNotificationVisibilityChanged = typeof CanvasItemNotificationVisibilityChanged;
+
+export const CanvasItemNotificationEnterCanvas = 32 as const;
+export type CanvasItemNotificationEnterCanvas = typeof CanvasItemNotificationEnterCanvas;
+
+export const CanvasItemNotificationExitCanvas = 33 as const;
+export type CanvasItemNotificationExitCanvas = typeof CanvasItemNotificationExitCanvas;
+
+export const CanvasItemNotificationWorld2dChanged = 36 as const;
+export type CanvasItemNotificationWorld2dChanged = typeof CanvasItemNotificationWorld2dChanged;
+
+export const AudioStreamRandomizerPlaybackMode = {
+  PLAYBACK_RANDOM_NO_REPEATS: 0,
+  PLAYBACK_RANDOM: 1,
+  PLAYBACK_SEQUENTIAL: 2,
+} as const;
+export type AudioStreamRandomizerPlaybackMode = (typeof AudioStreamRandomizerPlaybackMode)[keyof typeof AudioStreamRandomizerPlaybackMode];
+
+export const AudioStreamPlaybackPolyphonicInvalidId = -1 as const;
+export type AudioStreamPlaybackPolyphonicInvalidId = typeof AudioStreamPlaybackPolyphonicInvalidId;
+
+export const AudioServerSpeakerMode = {
+  SPEAKER_MODE_STEREO: 0,
+  SPEAKER_SURROUND_31: 1,
+  SPEAKER_SURROUND_51: 2,
+  SPEAKER_SURROUND_71: 3,
+} as const;
+export type AudioServerSpeakerMode = (typeof AudioServerSpeakerMode)[keyof typeof AudioServerSpeakerMode];
+
+export const AudioServerPlaybackType = {
+  PLAYBACK_TYPE_DEFAULT: 0,
+  PLAYBACK_TYPE_STREAM: 1,
+  PLAYBACK_TYPE_SAMPLE: 2,
+  PLAYBACK_TYPE_MAX: 3,
+} as const;
+export type AudioServerPlaybackType = (typeof AudioServerPlaybackType)[keyof typeof AudioServerPlaybackType];
+
+export const AudioEffectSpectrumAnalyzerInstanceMagnitudeMode = {
+  MAGNITUDE_AVERAGE: 0,
+  MAGNITUDE_MAX: 1,
+} as const;
+export type AudioEffectSpectrumAnalyzerInstanceMagnitudeMode = (typeof AudioEffectSpectrumAnalyzerInstanceMagnitudeMode)[keyof typeof AudioEffectSpectrumAnalyzerInstanceMagnitudeMode];
+
+export const AnimationPlayerAnimationProcessCallback = {
+  ANIMATION_PROCESS_PHYSICS: 0,
+  ANIMATION_PROCESS_IDLE: 1,
+  ANIMATION_PROCESS_MANUAL: 2,
+} as const;
+export type AnimationPlayerAnimationProcessCallback = (typeof AnimationPlayerAnimationProcessCallback)[keyof typeof AnimationPlayerAnimationProcessCallback];
+
+export const AnimationPlayerAnimationMethodCallMode = {
+  ANIMATION_METHOD_CALL_DEFERRED: 0,
+  ANIMATION_METHOD_CALL_IMMEDIATE: 1,
+} as const;
+export type AnimationPlayerAnimationMethodCallMode = (typeof AnimationPlayerAnimationMethodCallMode)[keyof typeof AnimationPlayerAnimationMethodCallMode];
+
+export const AnimationNodeStateMachineStateMachineType = {
+  STATE_MACHINE_TYPE_ROOT: 0,
+  STATE_MACHINE_TYPE_NESTED: 1,
+  STATE_MACHINE_TYPE_GROUPED: 2,
+} as const;
+export type AnimationNodeStateMachineStateMachineType = (typeof AnimationNodeStateMachineStateMachineType)[keyof typeof AnimationNodeStateMachineStateMachineType];
+
+export const AnimationNodeBlendTreeConnectionOk = 0 as const;
+export type AnimationNodeBlendTreeConnectionOk = typeof AnimationNodeBlendTreeConnectionOk;
+
+export const AnimationNodeBlendTreeConnectionErrorNoInput = 1 as const;
+export type AnimationNodeBlendTreeConnectionErrorNoInput = typeof AnimationNodeBlendTreeConnectionErrorNoInput;
+
+export const AnimationNodeBlendTreeConnectionErrorNoInputIndex = 2 as const;
+export type AnimationNodeBlendTreeConnectionErrorNoInputIndex = typeof AnimationNodeBlendTreeConnectionErrorNoInputIndex;
+
+export const AnimationNodeBlendTreeConnectionErrorNoOutput = 3 as const;
+export type AnimationNodeBlendTreeConnectionErrorNoOutput = typeof AnimationNodeBlendTreeConnectionErrorNoOutput;
+
+export const AnimationNodeBlendTreeConnectionErrorSameNode = 4 as const;
+export type AnimationNodeBlendTreeConnectionErrorSameNode = typeof AnimationNodeBlendTreeConnectionErrorSameNode;
+
+export const AnimationNodeBlendTreeConnectionErrorConnectionExists = 5 as const;
+export type AnimationNodeBlendTreeConnectionErrorConnectionExists = typeof AnimationNodeBlendTreeConnectionErrorConnectionExists;
+
+export const AnimationNodeBlendSpace2DBlendMode = {
+  BLEND_MODE_INTERPOLATED: 0,
+  BLEND_MODE_DISCRETE: 1,
+  BLEND_MODE_DISCRETE_CARRY: 2,
+} as const;
+export type AnimationNodeBlendSpace2DBlendMode = (typeof AnimationNodeBlendSpace2DBlendMode)[keyof typeof AnimationNodeBlendSpace2DBlendMode];
+
+export const AnimationNodeBlendSpace1DBlendMode = {
+  BLEND_MODE_INTERPOLATED: 0,
+  BLEND_MODE_DISCRETE: 1,
+  BLEND_MODE_DISCRETE_CARRY: 2,
+} as const;
+export type AnimationNodeBlendSpace1DBlendMode = (typeof AnimationNodeBlendSpace1DBlendMode)[keyof typeof AnimationNodeBlendSpace1DBlendMode];
+
+export const AnimationNodeFilterAction = {
+  FILTER_IGNORE: 0,
+  FILTER_PASS: 1,
+  FILTER_STOP: 2,
+  FILTER_BLEND: 3,
+} as const;
+export type AnimationNodeFilterAction = (typeof AnimationNodeFilterAction)[keyof typeof AnimationNodeFilterAction];
+
+export const AnimationTrackType = {
+  TYPE_VALUE: 0,
+  TYPE_POSITION_3D: 1,
+  TYPE_ROTATION_3D: 2,
+  TYPE_SCALE_3D: 3,
+  TYPE_BLEND_SHAPE: 4,
+  TYPE_METHOD: 5,
+  TYPE_BEZIER: 6,
+  TYPE_AUDIO: 7,
+  TYPE_ANIMATION: 8,
+} as const;
+export type AnimationTrackType = (typeof AnimationTrackType)[keyof typeof AnimationTrackType];
+
+export const AnimationInterpolationType = {
+  INTERPOLATION_NEAREST: 0,
+  INTERPOLATION_LINEAR: 1,
+  INTERPOLATION_CUBIC: 2,
+  INTERPOLATION_LINEAR_ANGLE: 3,
+  INTERPOLATION_CUBIC_ANGLE: 4,
+} as const;
+export type AnimationInterpolationType = (typeof AnimationInterpolationType)[keyof typeof AnimationInterpolationType];
+
+export const AnimationUpdateMode = {
+  UPDATE_CONTINUOUS: 0,
+  UPDATE_DISCRETE: 1,
+  UPDATE_CAPTURE: 2,
+} as const;
+export type AnimationUpdateMode = (typeof AnimationUpdateMode)[keyof typeof AnimationUpdateMode];
+
+export const AnimationLoopMode = {
+  LOOP_NONE: 0,
+  LOOP_LINEAR: 1,
+  LOOP_PINGPONG: 2,
+} as const;
+export type AnimationLoopMode = (typeof AnimationLoopMode)[keyof typeof AnimationLoopMode];
+
+export const AnimationLoopedFlag = {
+  LOOPED_FLAG_NONE: 0,
+  LOOPED_FLAG_END: 1,
+  LOOPED_FLAG_START: 2,
+} as const;
+export type AnimationLoopedFlag = (typeof AnimationLoopedFlag)[keyof typeof AnimationLoopedFlag];
+
+export const AnimationFindMode = {
+  FIND_MODE_NEAREST: 0,
+  FIND_MODE_APPROX: 1,
+  FIND_MODE_EXACT: 2,
+} as const;
+export type AnimationFindMode = (typeof AnimationFindMode)[keyof typeof AnimationFindMode];
+
+export const ResourceUIDInvalidId = -1 as const;
+export type ResourceUIDInvalidId = typeof ResourceUIDInvalidId;
+
+export const GDExtensionManagerLoadStatus = {
+  LOAD_STATUS_OK: 0,
+  LOAD_STATUS_FAILED: 1,
+  LOAD_STATUS_ALREADY_LOADED: 2,
+  LOAD_STATUS_NOT_LOADED: 3,
+  LOAD_STATUS_NEEDS_RESTART: 4,
+} as const;
+export type GDExtensionManagerLoadStatus = (typeof GDExtensionManagerLoadStatus)[keyof typeof GDExtensionManagerLoadStatus];
+
+export const GDExtensionInitializationLevel = {
+  INITIALIZATION_LEVEL_CORE: 0,
+  INITIALIZATION_LEVEL_SERVERS: 1,
+  INITIALIZATION_LEVEL_SCENE: 2,
+  INITIALIZATION_LEVEL_EDITOR: 3,
+} as const;
+export type GDExtensionInitializationLevel = (typeof GDExtensionInitializationLevel)[keyof typeof GDExtensionInitializationLevel];
+
+export const ResourceImporterImportOrder = {
+  IMPORT_ORDER_DEFAULT: 0,
+  IMPORT_ORDER_SCENE: 100,
+} as const;
+export type ResourceImporterImportOrder = (typeof ResourceImporterImportOrder)[keyof typeof ResourceImporterImportOrder];
+
+export const ImageFormatLoaderLoaderFlags = {
+  FLAG_NONE: 0,
+  FLAG_FORCE_LINEAR: 1,
+  FLAG_CONVERT_COLORS: 2,
+} as const;
+export type ImageFormatLoaderLoaderFlags = (typeof ImageFormatLoaderLoaderFlags)[keyof typeof ImageFormatLoaderLoaderFlags];
+
+export const AStarGrid2DHeuristic = {
+  HEURISTIC_EUCLIDEAN: 0,
+  HEURISTIC_MANHATTAN: 1,
+  HEURISTIC_OCTILE: 2,
+  HEURISTIC_CHEBYSHEV: 3,
+  HEURISTIC_MAX: 4,
+} as const;
+export type AStarGrid2DHeuristic = (typeof AStarGrid2DHeuristic)[keyof typeof AStarGrid2DHeuristic];
+
+export const AStarGrid2DDiagonalMode = {
+  DIAGONAL_MODE_ALWAYS: 0,
+  DIAGONAL_MODE_NEVER: 1,
+  DIAGONAL_MODE_AT_LEAST_ONE_WALKABLE: 2,
+  DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES: 3,
+  DIAGONAL_MODE_MAX: 4,
+} as const;
+export type AStarGrid2DDiagonalMode = (typeof AStarGrid2DDiagonalMode)[keyof typeof AStarGrid2DDiagonalMode];
+
+export const AStarGrid2DCellShape = {
+  CELL_SHAPE_SQUARE: 0,
+  CELL_SHAPE_ISOMETRIC_RIGHT: 1,
+  CELL_SHAPE_ISOMETRIC_DOWN: 2,
+  CELL_SHAPE_MAX: 3,
+} as const;
+export type AStarGrid2DCellShape = (typeof AStarGrid2DCellShape)[keyof typeof AStarGrid2DCellShape];
+
+export const XMLParserNodeType = {
+  NODE_NONE: 0,
+  NODE_ELEMENT: 1,
+  NODE_ELEMENT_END: 2,
+  NODE_TEXT: 3,
+  NODE_COMMENT: 4,
+  NODE_CDATA: 5,
+  NODE_UNKNOWN: 6,
+} as const;
+export type XMLParserNodeType = (typeof XMLParserNodeType)[keyof typeof XMLParserNodeType];
+
+export const LoggerErrorType = {
+  ERROR_TYPE_ERROR: 0,
+  ERROR_TYPE_WARNING: 1,
+  ERROR_TYPE_SCRIPT: 2,
+  ERROR_TYPE_SHADER: 3,
+} as const;
+export type LoggerErrorType = (typeof LoggerErrorType)[keyof typeof LoggerErrorType];
+
+export const ThreadPriority = {
+  PRIORITY_LOW: 0,
+  PRIORITY_NORMAL: 1,
+  PRIORITY_HIGH: 2,
+} as const;
+export type ThreadPriority = (typeof ThreadPriority)[keyof typeof ThreadPriority];
+
+export const FileAccessModeFlags = {
+  READ: 1,
+  WRITE: 2,
+  READ_WRITE: 3,
+  WRITE_READ: 7,
+} as const;
+export type FileAccessModeFlags = (typeof FileAccessModeFlags)[keyof typeof FileAccessModeFlags];
+
+export const FileAccessCompressionMode = {
+  COMPRESSION_FASTLZ: 0,
+  COMPRESSION_DEFLATE: 1,
+  COMPRESSION_ZSTD: 2,
+  COMPRESSION_GZIP: 3,
+  COMPRESSION_BROTLI: 4,
+} as const;
+export type FileAccessCompressionMode = (typeof FileAccessCompressionMode)[keyof typeof FileAccessCompressionMode];
+
+export const FileAccessUnixPermissionFlags = {
+  UNIX_READ_OWNER: 256,
+  UNIX_WRITE_OWNER: 128,
+  UNIX_EXECUTE_OWNER: 64,
+  UNIX_READ_GROUP: 32,
+  UNIX_WRITE_GROUP: 16,
+  UNIX_EXECUTE_GROUP: 8,
+  UNIX_READ_OTHER: 4,
+  UNIX_WRITE_OTHER: 2,
+  UNIX_EXECUTE_OTHER: 1,
+  UNIX_SET_USER_ID: 2048,
+  UNIX_SET_GROUP_ID: 1024,
+  UNIX_RESTRICTED_DELETE: 512,
+} as const;
+export type FileAccessUnixPermissionFlags = (typeof FileAccessUnixPermissionFlags)[keyof typeof FileAccessUnixPermissionFlags];
+
+export const UndoRedoMergeMode = {
+  MERGE_DISABLE: 0,
+  MERGE_ENDS: 1,
+  MERGE_ALL: 2,
+} as const;
+export type UndoRedoMergeMode = (typeof UndoRedoMergeMode)[keyof typeof UndoRedoMergeMode];
+
+export const MainLoopNotificationOsMemoryWarning = 2009 as const;
+export type MainLoopNotificationOsMemoryWarning = typeof MainLoopNotificationOsMemoryWarning;
+
+export const MainLoopNotificationTranslationChanged = 2010 as const;
+export type MainLoopNotificationTranslationChanged = typeof MainLoopNotificationTranslationChanged;
+
+export const MainLoopNotificationWmAbout = 2011 as const;
+export type MainLoopNotificationWmAbout = typeof MainLoopNotificationWmAbout;
+
+export const MainLoopNotificationCrash = 2012 as const;
+export type MainLoopNotificationCrash = typeof MainLoopNotificationCrash;
+
+export const MainLoopNotificationOsImeUpdate = 2013 as const;
+export type MainLoopNotificationOsImeUpdate = typeof MainLoopNotificationOsImeUpdate;
+
+export const MainLoopNotificationApplicationResumed = 2014 as const;
+export type MainLoopNotificationApplicationResumed = typeof MainLoopNotificationApplicationResumed;
+
+export const MainLoopNotificationApplicationPaused = 2015 as const;
+export type MainLoopNotificationApplicationPaused = typeof MainLoopNotificationApplicationPaused;
+
+export const MainLoopNotificationApplicationFocusIn = 2016 as const;
+export type MainLoopNotificationApplicationFocusIn = typeof MainLoopNotificationApplicationFocusIn;
+
+export const MainLoopNotificationApplicationFocusOut = 2017 as const;
+export type MainLoopNotificationApplicationFocusOut = typeof MainLoopNotificationApplicationFocusOut;
+
+export const MainLoopNotificationTextServerChanged = 2018 as const;
+export type MainLoopNotificationTextServerChanged = typeof MainLoopNotificationTextServerChanged;
+
+export const PacketPeerDTLSStatus = {
+  STATUS_DISCONNECTED: 0,
+  STATUS_HANDSHAKING: 1,
+  STATUS_CONNECTED: 2,
+  STATUS_ERROR: 3,
+  STATUS_ERROR_HOSTNAME_MISMATCH: 4,
+} as const;
+export type PacketPeerDTLSStatus = (typeof PacketPeerDTLSStatus)[keyof typeof PacketPeerDTLSStatus];
+
+export const StreamPeerTLSStatus = {
+  STATUS_DISCONNECTED: 0,
+  STATUS_HANDSHAKING: 1,
+  STATUS_CONNECTED: 2,
+  STATUS_ERROR: 3,
+  STATUS_ERROR_HOSTNAME_MISMATCH: 4,
+} as const;
+export type StreamPeerTLSStatus = (typeof StreamPeerTLSStatus)[keyof typeof StreamPeerTLSStatus];
+
+export const AESContextMode = {
+  MODE_ECB_ENCRYPT: 0,
+  MODE_ECB_DECRYPT: 1,
+  MODE_CBC_ENCRYPT: 2,
+  MODE_CBC_DECRYPT: 3,
+  MODE_MAX: 4,
+} as const;
+export type AESContextMode = (typeof AESContextMode)[keyof typeof AESContextMode];
+
+export const HashingContextHashType = {
+  HASH_MD5: 0,
+  HASH_SHA1: 1,
+  HASH_SHA256: 2,
+} as const;
+export type HashingContextHashType = (typeof HashingContextHashType)[keyof typeof HashingContextHashType];
+
+export const HTTPClientMethod = {
+  METHOD_GET: 0,
+  METHOD_HEAD: 1,
+  METHOD_POST: 2,
+  METHOD_PUT: 3,
+  METHOD_DELETE: 4,
+  METHOD_OPTIONS: 5,
+  METHOD_TRACE: 6,
+  METHOD_CONNECT: 7,
+  METHOD_PATCH: 8,
+  METHOD_MAX: 9,
+} as const;
+export type HTTPClientMethod = (typeof HTTPClientMethod)[keyof typeof HTTPClientMethod];
+
+export const HTTPClientStatus = {
+  STATUS_DISCONNECTED: 0,
+  STATUS_RESOLVING: 1,
+  STATUS_CANT_RESOLVE: 2,
+  STATUS_CONNECTING: 3,
+  STATUS_CANT_CONNECT: 4,
+  STATUS_CONNECTED: 5,
+  STATUS_REQUESTING: 6,
+  STATUS_BODY: 7,
+  STATUS_CONNECTION_ERROR: 8,
+  STATUS_TLS_HANDSHAKE_ERROR: 9,
+} as const;
+export type HTTPClientStatus = (typeof HTTPClientStatus)[keyof typeof HTTPClientStatus];
+
+export const HTTPClientResponseCode = {
+  RESPONSE_CONTINUE: 100,
+  RESPONSE_SWITCHING_PROTOCOLS: 101,
+  RESPONSE_PROCESSING: 102,
+  RESPONSE_OK: 200,
+  RESPONSE_CREATED: 201,
+  RESPONSE_ACCEPTED: 202,
+  RESPONSE_NON_AUTHORITATIVE_INFORMATION: 203,
+  RESPONSE_NO_CONTENT: 204,
+  RESPONSE_RESET_CONTENT: 205,
+  RESPONSE_PARTIAL_CONTENT: 206,
+  RESPONSE_MULTI_STATUS: 207,
+  RESPONSE_ALREADY_REPORTED: 208,
+  RESPONSE_IM_USED: 226,
+  RESPONSE_MULTIPLE_CHOICES: 300,
+  RESPONSE_MOVED_PERMANENTLY: 301,
+  RESPONSE_FOUND: 302,
+  RESPONSE_SEE_OTHER: 303,
+  RESPONSE_NOT_MODIFIED: 304,
+  RESPONSE_USE_PROXY: 305,
+  RESPONSE_SWITCH_PROXY: 306,
+  RESPONSE_TEMPORARY_REDIRECT: 307,
+  RESPONSE_PERMANENT_REDIRECT: 308,
+  RESPONSE_BAD_REQUEST: 400,
+  RESPONSE_UNAUTHORIZED: 401,
+  RESPONSE_PAYMENT_REQUIRED: 402,
+  RESPONSE_FORBIDDEN: 403,
+  RESPONSE_NOT_FOUND: 404,
+  RESPONSE_METHOD_NOT_ALLOWED: 405,
+  RESPONSE_NOT_ACCEPTABLE: 406,
+  RESPONSE_PROXY_AUTHENTICATION_REQUIRED: 407,
+  RESPONSE_REQUEST_TIMEOUT: 408,
+  RESPONSE_CONFLICT: 409,
+  RESPONSE_GONE: 410,
+  RESPONSE_LENGTH_REQUIRED: 411,
+  RESPONSE_PRECONDITION_FAILED: 412,
+  RESPONSE_REQUEST_ENTITY_TOO_LARGE: 413,
+  RESPONSE_REQUEST_URI_TOO_LONG: 414,
+  RESPONSE_UNSUPPORTED_MEDIA_TYPE: 415,
+  RESPONSE_REQUESTED_RANGE_NOT_SATISFIABLE: 416,
+  RESPONSE_EXPECTATION_FAILED: 417,
+  RESPONSE_IM_A_TEAPOT: 418,
+  RESPONSE_MISDIRECTED_REQUEST: 421,
+  RESPONSE_UNPROCESSABLE_ENTITY: 422,
+  RESPONSE_LOCKED: 423,
+  RESPONSE_FAILED_DEPENDENCY: 424,
+  RESPONSE_UPGRADE_REQUIRED: 426,
+  RESPONSE_PRECONDITION_REQUIRED: 428,
+  RESPONSE_TOO_MANY_REQUESTS: 429,
+  RESPONSE_REQUEST_HEADER_FIELDS_TOO_LARGE: 431,
+  RESPONSE_UNAVAILABLE_FOR_LEGAL_REASONS: 451,
+  RESPONSE_INTERNAL_SERVER_ERROR: 500,
+  RESPONSE_NOT_IMPLEMENTED: 501,
+  RESPONSE_BAD_GATEWAY: 502,
+  RESPONSE_SERVICE_UNAVAILABLE: 503,
+  RESPONSE_GATEWAY_TIMEOUT: 504,
+  RESPONSE_HTTP_VERSION_NOT_SUPPORTED: 505,
+  RESPONSE_VARIANT_ALSO_NEGOTIATES: 506,
+  RESPONSE_INSUFFICIENT_STORAGE: 507,
+  RESPONSE_LOOP_DETECTED: 508,
+  RESPONSE_NOT_EXTENDED: 510,
+  RESPONSE_NETWORK_AUTH_REQUIRED: 511,
+} as const;
+export type HTTPClientResponseCode = (typeof HTTPClientResponseCode)[keyof typeof HTTPClientResponseCode];
+
+export const StreamPeerSocketStatus = {
+  STATUS_NONE: 0,
+  STATUS_CONNECTING: 1,
+  STATUS_CONNECTED: 2,
+  STATUS_ERROR: 3,
+} as const;
+export type StreamPeerSocketStatus = (typeof StreamPeerSocketStatus)[keyof typeof StreamPeerSocketStatus];
+
+export const InputEventDeviceIdEmulation = -1 as const;
+export type InputEventDeviceIdEmulation = typeof InputEventDeviceIdEmulation;
+
+export const ImageFormat = {
+  FORMAT_L8: 0,
+  FORMAT_LA8: 1,
+  FORMAT_R8: 2,
+  FORMAT_RG8: 3,
+  FORMAT_RGB8: 4,
+  FORMAT_RGBA8: 5,
+  FORMAT_RGBA4444: 6,
+  FORMAT_RGB565: 7,
+  FORMAT_RF: 8,
+  FORMAT_RGF: 9,
+  FORMAT_RGBF: 10,
+  FORMAT_RGBAF: 11,
+  FORMAT_RH: 12,
+  FORMAT_RGH: 13,
+  FORMAT_RGBH: 14,
+  FORMAT_RGBAH: 15,
+  FORMAT_RGBE9995: 16,
+  FORMAT_DXT1: 17,
+  FORMAT_DXT3: 18,
+  FORMAT_DXT5: 19,
+  FORMAT_RGTC_R: 20,
+  FORMAT_RGTC_RG: 21,
+  FORMAT_BPTC_RGBA: 22,
+  FORMAT_BPTC_RGBF: 23,
+  FORMAT_BPTC_RGBFU: 24,
+  FORMAT_ETC: 25,
+  FORMAT_ETC2_R11: 26,
+  FORMAT_ETC2_R11S: 27,
+  FORMAT_ETC2_RG11: 28,
+  FORMAT_ETC2_RG11S: 29,
+  FORMAT_ETC2_RGB8: 30,
+  FORMAT_ETC2_RGBA8: 31,
+  FORMAT_ETC2_RGB8A1: 32,
+  FORMAT_ETC2_RA_AS_RG: 33,
+  FORMAT_DXT5_RA_AS_RG: 34,
+  FORMAT_ASTC_4x4: 35,
+  FORMAT_ASTC_4x4_HDR: 36,
+  FORMAT_ASTC_8x8: 37,
+  FORMAT_ASTC_8x8_HDR: 38,
+  FORMAT_R16: 39,
+  FORMAT_RG16: 40,
+  FORMAT_RGB16: 41,
+  FORMAT_RGBA16: 42,
+  FORMAT_R16I: 43,
+  FORMAT_RG16I: 44,
+  FORMAT_RGB16I: 45,
+  FORMAT_RGBA16I: 46,
+  FORMAT_MAX: 47,
+} as const;
+export type ImageFormat = (typeof ImageFormat)[keyof typeof ImageFormat];
+
+export const ImageInterpolation = {
+  INTERPOLATE_NEAREST: 0,
+  INTERPOLATE_BILINEAR: 1,
+  INTERPOLATE_CUBIC: 2,
+  INTERPOLATE_TRILINEAR: 3,
+  INTERPOLATE_LANCZOS: 4,
+} as const;
+export type ImageInterpolation = (typeof ImageInterpolation)[keyof typeof ImageInterpolation];
+
+export const ImageAlphaMode = {
+  ALPHA_NONE: 0,
+  ALPHA_BIT: 1,
+  ALPHA_BLEND: 2,
+} as const;
+export type ImageAlphaMode = (typeof ImageAlphaMode)[keyof typeof ImageAlphaMode];
+
+export const ImageCompressMode = {
+  COMPRESS_S3TC: 0,
+  COMPRESS_ETC: 1,
+  COMPRESS_ETC2: 2,
+  COMPRESS_BPTC: 3,
+  COMPRESS_ASTC: 4,
+  COMPRESS_MAX: 5,
+} as const;
+export type ImageCompressMode = (typeof ImageCompressMode)[keyof typeof ImageCompressMode];
+
+export const ImageUsedChannels = {
+  USED_CHANNELS_L: 0,
+  USED_CHANNELS_LA: 1,
+  USED_CHANNELS_R: 2,
+  USED_CHANNELS_RG: 3,
+  USED_CHANNELS_RGB: 4,
+  USED_CHANNELS_RGBA: 5,
+} as const;
+export type ImageUsedChannels = (typeof ImageUsedChannels)[keyof typeof ImageUsedChannels];
+
+export const ImageCompressSource = {
+  COMPRESS_SOURCE_GENERIC: 0,
+  COMPRESS_SOURCE_SRGB: 1,
+  COMPRESS_SOURCE_NORMAL: 2,
+} as const;
+export type ImageCompressSource = (typeof ImageCompressSource)[keyof typeof ImageCompressSource];
+
+export const ImageASTCFormat = {
+  ASTC_FORMAT_4x4: 0,
+  ASTC_FORMAT_8x8: 1,
+} as const;
+export type ImageASTCFormat = (typeof ImageASTCFormat)[keyof typeof ImageASTCFormat];
+
+export const ImageMaxWidth = 16777216 as const;
+export type ImageMaxWidth = typeof ImageMaxWidth;
+
+export const ImageMaxHeight = 16777216 as const;
+export type ImageMaxHeight = typeof ImageMaxHeight;
+
+export const ScriptLanguageExtensionLookupResultType = {
+  LOOKUP_RESULT_SCRIPT_LOCATION: 0,
+  LOOKUP_RESULT_CLASS: 1,
+  LOOKUP_RESULT_CLASS_CONSTANT: 2,
+  LOOKUP_RESULT_CLASS_PROPERTY: 3,
+  LOOKUP_RESULT_CLASS_METHOD: 4,
+  LOOKUP_RESULT_CLASS_SIGNAL: 5,
+  LOOKUP_RESULT_CLASS_ENUM: 6,
+  LOOKUP_RESULT_CLASS_TBD_GLOBALSCOPE: 7,
+  LOOKUP_RESULT_CLASS_ANNOTATION: 8,
+  LOOKUP_RESULT_LOCAL_CONSTANT: 9,
+  LOOKUP_RESULT_LOCAL_VARIABLE: 10,
+  LOOKUP_RESULT_MAX: 11,
+} as const;
+export type ScriptLanguageExtensionLookupResultType = (typeof ScriptLanguageExtensionLookupResultType)[keyof typeof ScriptLanguageExtensionLookupResultType];
+
+export const ScriptLanguageExtensionCodeCompletionLocation = {
+  LOCATION_LOCAL: 0,
+  LOCATION_PARENT_MASK: 256,
+  LOCATION_OTHER_USER_CODE: 512,
+  LOCATION_OTHER: 1024,
+} as const;
+export type ScriptLanguageExtensionCodeCompletionLocation = (typeof ScriptLanguageExtensionCodeCompletionLocation)[keyof typeof ScriptLanguageExtensionCodeCompletionLocation];
+
+export const ScriptLanguageExtensionCodeCompletionKind = {
+  CODE_COMPLETION_KIND_CLASS: 0,
+  CODE_COMPLETION_KIND_FUNCTION: 1,
+  CODE_COMPLETION_KIND_SIGNAL: 2,
+  CODE_COMPLETION_KIND_VARIABLE: 3,
+  CODE_COMPLETION_KIND_MEMBER: 4,
+  CODE_COMPLETION_KIND_ENUM: 5,
+  CODE_COMPLETION_KIND_CONSTANT: 6,
+  CODE_COMPLETION_KIND_NODE_PATH: 7,
+  CODE_COMPLETION_KIND_FILE_PATH: 8,
+  CODE_COMPLETION_KIND_PLAIN_TEXT: 9,
+  CODE_COMPLETION_KIND_MAX: 10,
+} as const;
+export type ScriptLanguageExtensionCodeCompletionKind = (typeof ScriptLanguageExtensionCodeCompletionKind)[keyof typeof ScriptLanguageExtensionCodeCompletionKind];
+
+export const ScriptLanguageScriptNameCasing = {
+  SCRIPT_NAME_CASING_AUTO: 0,
+  SCRIPT_NAME_CASING_PASCAL_CASE: 1,
+  SCRIPT_NAME_CASING_SNAKE_CASE: 2,
+  SCRIPT_NAME_CASING_KEBAB_CASE: 3,
+  SCRIPT_NAME_CASING_CAMEL_CASE: 4,
+} as const;
+export type ScriptLanguageScriptNameCasing = (typeof ScriptLanguageScriptNameCasing)[keyof typeof ScriptLanguageScriptNameCasing];
+
+export const ResourceFormatLoaderCacheMode = {
+  CACHE_MODE_IGNORE: 0,
+  CACHE_MODE_REUSE: 1,
+  CACHE_MODE_REPLACE: 2,
+  CACHE_MODE_IGNORE_DEEP: 3,
+  CACHE_MODE_REPLACE_DEEP: 4,
+} as const;
+export type ResourceFormatLoaderCacheMode = (typeof ResourceFormatLoaderCacheMode)[keyof typeof ResourceFormatLoaderCacheMode];
+
+export const TimeMonth = {
+  MONTH_JANUARY: 1,
+  MONTH_FEBRUARY: 2,
+  MONTH_MARCH: 3,
+  MONTH_APRIL: 4,
+  MONTH_MAY: 5,
+  MONTH_JUNE: 6,
+  MONTH_JULY: 7,
+  MONTH_AUGUST: 8,
+  MONTH_SEPTEMBER: 9,
+  MONTH_OCTOBER: 10,
+  MONTH_NOVEMBER: 11,
+  MONTH_DECEMBER: 12,
+} as const;
+export type TimeMonth = (typeof TimeMonth)[keyof typeof TimeMonth];
+
+export const TimeWeekday = {
+  WEEKDAY_SUNDAY: 0,
+  WEEKDAY_MONDAY: 1,
+  WEEKDAY_TUESDAY: 2,
+  WEEKDAY_WEDNESDAY: 3,
+  WEEKDAY_THURSDAY: 4,
+  WEEKDAY_FRIDAY: 5,
+  WEEKDAY_SATURDAY: 6,
+} as const;
+export type TimeWeekday = (typeof TimeWeekday)[keyof typeof TimeWeekday];
+
+export const ResourceDeepDuplicateMode = {
+  DEEP_DUPLICATE_NONE: 0,
+  DEEP_DUPLICATE_INTERNAL: 1,
+  DEEP_DUPLICATE_ALL: 2,
+} as const;
+export type ResourceDeepDuplicateMode = (typeof ResourceDeepDuplicateMode)[keyof typeof ResourceDeepDuplicateMode];
+
+export const ObjectConnectFlags = {
+  CONNECT_DEFERRED: 1,
+  CONNECT_PERSIST: 2,
+  CONNECT_ONE_SHOT: 4,
+  CONNECT_REFERENCE_COUNTED: 8,
+  CONNECT_APPEND_SOURCE_OBJECT: 16,
+} as const;
+export type ObjectConnectFlags = (typeof ObjectConnectFlags)[keyof typeof ObjectConnectFlags];
+
+export const ObjectNotificationPostinitialize = 0 as const;
+export type ObjectNotificationPostinitialize = typeof ObjectNotificationPostinitialize;
+
+export const ObjectNotificationPredelete = 1 as const;
+export type ObjectNotificationPredelete = typeof ObjectNotificationPredelete;
+
+export const ObjectNotificationExtensionReloaded = 2 as const;
+export type ObjectNotificationExtensionReloaded = typeof ObjectNotificationExtensionReloaded;
+
 export class AnimationRootNode extends TypedGodotObject {
   static readonly fullClassId: number = GODOT_FULL_CLASS_IDS.AnimationRootNode;
   static readonly typedClassId: number = GODOT_FULL_CLASS_IDS.AnimationRootNode;
@@ -22,6 +8117,7 @@ export class AnimationTree extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "AnimationTree"));
   }
+  static readonly AnimationTreeAnimationProcessCallback = AnimationTreeAnimationProcessCallback;
   get treeRoot(): GodotVariant {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["AnimationTree.tree_root"]) as GodotVariant;
   }
@@ -75,6 +8171,9 @@ export class AnimationMixer extends TypedGodotObject {
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_FULL_CLASS_IDS.AnimationMixer) {
     super(getGodotRuntimeBridge(), classId, objectHandle);
   }
+  static readonly AnimationMixerAnimationCallbackModeProcess = AnimationMixerAnimationCallbackModeProcess;
+  static readonly AnimationMixerAnimationCallbackModeMethod = AnimationMixerAnimationCallbackModeMethod;
+  static readonly AnimationMixerAnimationCallbackModeDiscrete = AnimationMixerAnimationCallbackModeDiscrete;
   get active(): boolean {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["AnimationMixer.active"]) as boolean;
   }
@@ -380,6 +8479,10 @@ export class Tween extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "Tween"));
   }
+  static readonly TweenTweenProcessMode = TweenTweenProcessMode;
+  static readonly TweenTweenPauseMode = TweenTweenPauseMode;
+  static readonly TweenTransitionType = TweenTransitionType;
+  static readonly TweenEaseType = TweenEaseType;
   connectStepFinished(callbackId: string): void {
     this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["Tween.step_finished"], callbackId);
   }
@@ -476,6 +8579,7 @@ export class FoldableContainer extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "FoldableContainer"));
   }
+  static readonly FoldableContainerTitlePosition = FoldableContainerTitlePosition;
   get folded(): boolean {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["FoldableContainer.folded"]) as boolean;
   }
@@ -626,6 +8730,8 @@ export class GraphEdit extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "GraphEdit"));
   }
+  static readonly GraphEditPanningScheme = GraphEditPanningScheme;
+  static readonly GraphEditGridPattern = GraphEditGridPattern;
   get scrollOffset(): Vector2 {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["GraphEdit.scroll_offset"]) as Vector2;
   }
@@ -1289,6 +9395,7 @@ export class SplitContainer extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "SplitContainer"));
   }
+  static readonly SplitContainerDraggerVisibility = SplitContainerDraggerVisibility;
   get splitOffsets(): GodotVariant {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["SplitContainer.split_offsets"]) as GodotVariant;
   }
@@ -1733,6 +9840,8 @@ export class ColorPicker extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "ColorPicker"));
   }
+  static readonly ColorPickerColorModeType = ColorPickerColorModeType;
+  static readonly ColorPickerPickerShapeType = ColorPickerPickerShapeType;
   get color(): Color {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["ColorPicker.color"]) as Color;
   }
@@ -2573,6 +10682,9 @@ export class LineEdit extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "LineEdit"));
   }
+  static readonly LineEditMenuItems = LineEditMenuItems;
+  static readonly LineEditVirtualKeyboardType = LineEditVirtualKeyboardType;
+  static readonly LineEditExpandMode = LineEditExpandMode;
   get text(): string {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["LineEdit.text"]) as string;
   }
@@ -3101,6 +11213,7 @@ export class TextureProgressBar extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "TextureProgressBar"));
   }
+  static readonly TextureProgressBarFillMode = TextureProgressBarFillMode;
   get fillMode(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["TextureProgressBar.fill_mode"]) as number;
   }
@@ -3311,6 +11424,8 @@ export class FlowContainer extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "FlowContainer"));
   }
+  static readonly FlowContainerAlignmentMode = FlowContainerAlignmentMode;
+  static readonly FlowContainerLastWrapAlignmentMode = FlowContainerLastWrapAlignmentMode;
   get alignment(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["FlowContainer.alignment"]) as number;
   }
@@ -3380,6 +11495,8 @@ export class ScrollContainer extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "ScrollContainer"));
   }
+  static readonly ScrollContainerScrollMode = ScrollContainerScrollMode;
+  static readonly ScrollContainerScrollHintMode = ScrollContainerScrollHintMode;
   get followFocus(): boolean {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["ScrollContainer.follow_focus"]) as boolean;
   }
@@ -3596,6 +11713,7 @@ export class BoxContainer extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "BoxContainer"));
   }
+  static readonly BoxContainerAlignmentMode = BoxContainerAlignmentMode;
   get alignment(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["BoxContainer.alignment"]) as number;
   }
@@ -3632,6 +11750,7 @@ export class TextureButton extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "TextureButton"));
   }
+  static readonly TextureButtonStretchMode = TextureButtonStretchMode;
   get textureNormal(): GodotVariant {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["TextureButton.texture_normal"]) as GodotVariant;
   }
@@ -3787,6 +11906,8 @@ export class TabBar extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "TabBar"));
   }
+  static readonly TabBarAlignmentMode = TabBarAlignmentMode;
+  static readonly TabBarCloseButtonDisplayPolicy = TabBarCloseButtonDisplayPolicy;
   get currentTab(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["TabBar.current_tab"]) as number;
   }
@@ -4084,6 +12205,7 @@ export class TabContainer extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "TabContainer"));
   }
+  static readonly TabContainerTabPosition = TabContainerTabPosition;
   get tabAlignment(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["TabContainer.tab_alignment"]) as number;
   }
@@ -4339,6 +12461,8 @@ export class AspectRatioContainer extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "AspectRatioContainer"));
   }
+  static readonly AspectRatioContainerStretchMode = AspectRatioContainerStretchMode;
+  static readonly AspectRatioContainerAlignmentMode = AspectRatioContainerAlignmentMode;
   get ratio(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["AspectRatioContainer.ratio"]) as number;
   }
@@ -4441,6 +12565,7 @@ export class NinePatchRect extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "NinePatchRect"));
   }
+  static readonly NinePatchRectAxisStretchMode = NinePatchRectAxisStretchMode;
   get texture(): GodotVariant {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["NinePatchRect.texture"]) as GodotVariant;
   }
@@ -4564,6 +12689,8 @@ export class TextureRect extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "TextureRect"));
   }
+  static readonly TextureRectExpandMode = TextureRectExpandMode;
+  static readonly TextureRectStretchMode = TextureRectStretchMode;
   get texture(): GodotVariant {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["TextureRect.texture"]) as GodotVariant;
   }
@@ -4633,6 +12760,8 @@ export class Container extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "Container"));
   }
+  static readonly ContainerNotificationPreSortChildren = ContainerNotificationPreSortChildren;
+  static readonly ContainerNotificationSortChildren = ContainerNotificationSortChildren;
   connectPreSortChildren(callbackId: string): void {
     this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["Container.pre_sort_children"], callbackId);
   }
@@ -4669,6 +12798,7 @@ export class LinkButton extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "LinkButton"));
   }
+  static readonly LinkButtonUnderlineMode = LinkButtonUnderlineMode;
   get text(): string {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["LinkButton.text"]) as string;
   }
@@ -4842,6 +12972,7 @@ export class Slider extends TypedGodotObject {
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_FULL_CLASS_IDS.Slider) {
     super(getGodotRuntimeBridge(), classId, objectHandle);
   }
+  static readonly SliderTickPosition = SliderTickPosition;
   get editable(): boolean {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["Slider.editable"]) as boolean;
   }
@@ -4917,6 +13048,7 @@ export class ProgressBar extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "ProgressBar"));
   }
+  static readonly ProgressBarFillMode = ProgressBarFillMode;
   get fillMode(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["ProgressBar.fill_mode"]) as number;
   }
@@ -5846,6 +13978,8 @@ export class BaseButton extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "BaseButton"));
   }
+  static readonly BaseButtonDrawMode = BaseButtonDrawMode;
+  static readonly BaseButtonActionMode = BaseButtonActionMode;
   get disabled(): boolean {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["BaseButton.disabled"]) as boolean;
   }
@@ -6065,6 +14199,7 @@ export class Theme extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "Theme"));
   }
+  static readonly ThemeDataType = ThemeDataType;
   get defaultBaseScale(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["Theme.default_base_scale"]) as number;
   }
@@ -6464,6 +14599,7 @@ export class Timer extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "Timer"));
   }
+  static readonly TimerTimerProcessCallback = TimerTimerProcessCallback;
   get processCallback(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["Timer.process_callback"]) as number;
   }
@@ -6680,6 +14816,7 @@ export class CompositorEffect extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "CompositorEffect"));
   }
+  static readonly CompositorEffectEffectCallbackType = CompositorEffectEffectCallbackType;
   get enabled(): boolean {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["CompositorEffect.enabled"]) as boolean;
   }
@@ -6797,6 +14934,8 @@ export class SubViewport extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "SubViewport"));
   }
+  static readonly SubViewportClearMode = SubViewportClearMode;
+  static readonly SubViewportUpdateMode = SubViewportUpdateMode;
   get size(): GodotVariant {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["SubViewport.size"]) as GodotVariant;
   }
@@ -7936,6 +16075,7 @@ export class TouchScreenButton extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "TouchScreenButton"));
   }
+  static readonly TouchScreenButtonVisibilityMode = TouchScreenButtonVisibilityMode;
   get textureNormal(): GodotVariant {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["TouchScreenButton.texture_normal"]) as GodotVariant;
   }
@@ -8310,6 +16450,8 @@ export class Camera2D extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "Camera2D"));
   }
+  static readonly Camera2DAnchorMode = Camera2DAnchorMode;
+  static readonly Camera2DCamera2DProcessCallback = Camera2DCamera2DProcessCallback;
   get offset(): Vector2 {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["Camera2D.offset"]) as Vector2;
   }
@@ -8664,6 +16806,7 @@ export class BackBufferCopy extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "BackBufferCopy"));
   }
+  static readonly BackBufferCopyCopyMode = BackBufferCopyCopyMode;
   get copyMode(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["BackBufferCopy.copy_mode"]) as number;
   }
@@ -8697,6 +16840,7 @@ export class OccluderPolygon2D extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "OccluderPolygon2D"));
   }
+  static readonly OccluderPolygon2DCullMode = OccluderPolygon2DCullMode;
   get closed(): boolean {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["OccluderPolygon2D.closed"]) as boolean;
   }
@@ -8864,6 +17008,8 @@ export class Light2D extends TypedGodotObject {
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_FULL_CLASS_IDS.Light2D) {
     super(getGodotRuntimeBridge(), classId, objectHandle);
   }
+  static readonly Light2DShadowFilter = Light2DShadowFilter;
+  static readonly Light2DBlendMode = Light2DBlendMode;
   get enabled(): boolean {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["Light2D.enabled"]) as boolean;
   }
@@ -9362,6 +17508,7 @@ export class VisibleOnScreenEnabler2D extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "VisibleOnScreenEnabler2D"));
   }
+  static readonly VisibleOnScreenEnabler2DEnableMode = VisibleOnScreenEnabler2DEnableMode;
   get enableMode(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["VisibleOnScreenEnabler2D.enable_mode"]) as number;
   }
@@ -9749,6 +17896,7 @@ export class CollisionPolygon2D extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "CollisionPolygon2D"));
   }
+  static readonly CollisionPolygon2DBuildMode = CollisionPolygon2DBuildMode;
   get buildMode(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["CollisionPolygon2D.build_mode"]) as number;
   }
@@ -9887,6 +18035,7 @@ export class Area2D extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "Area2D"));
   }
+  static readonly Area2DSpaceOverride = Area2DSpaceOverride;
   get monitoring(): boolean {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["Area2D.monitoring"]) as boolean;
   }
@@ -10166,6 +18315,8 @@ export class CharacterBody2D extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "CharacterBody2D"));
   }
+  static readonly CharacterBody2DMotionMode = CharacterBody2DMotionMode;
+  static readonly CharacterBody2DPlatformOnLeave = CharacterBody2DPlatformOnLeave;
   get motionMode(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["CharacterBody2D.motion_mode"]) as number;
   }
@@ -10474,6 +18625,7 @@ export class CollisionObject2D extends TypedGodotObject {
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_FULL_CLASS_IDS.CollisionObject2D) {
     super(getGodotRuntimeBridge(), classId, objectHandle);
   }
+  static readonly CollisionObject2DDisableMode = CollisionObject2DDisableMode;
   get disableMode(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["CollisionObject2D.disable_mode"]) as number;
   }
@@ -10903,6 +19055,8 @@ export class GPUParticles2D extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "GPUParticles2D"));
   }
+  static readonly GPUParticles2DDrawOrder = GPUParticles2DDrawOrder;
+  static readonly GPUParticles2DEmitFlags = GPUParticles2DEmitFlags;
   get emitting(): boolean {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["GPUParticles2D.emitting"]) as boolean;
   }
@@ -11242,6 +19396,10 @@ export class CPUParticles2D extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "CPUParticles2D"));
   }
+  static readonly CPUParticles2DDrawOrder = CPUParticles2DDrawOrder;
+  static readonly CPUParticles2DParameter = CPUParticles2DParameter;
+  static readonly CPUParticles2DParticleFlags = CPUParticles2DParticleFlags;
+  static readonly CPUParticles2DEmissionShape = CPUParticles2DEmissionShape;
   get emitting(): boolean {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["CPUParticles2D.emitting"]) as boolean;
   }
@@ -12124,6 +20282,8 @@ export class CanvasItemMaterial extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "CanvasItemMaterial"));
   }
+  static readonly CanvasItemMaterialBlendMode = CanvasItemMaterialBlendMode;
+  static readonly CanvasItemMaterialLightMode = CanvasItemMaterialLightMode;
   get blendMode(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["CanvasItemMaterial.blend_mode"]) as number;
   }
@@ -12325,6 +20485,7 @@ export class VisualShaderNodeParticleEmit extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "VisualShaderNodeParticleEmit"));
   }
+  static readonly VisualShaderNodeParticleEmitEmitFlags = VisualShaderNodeParticleEmitEmitFlags;
   get flags(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["VisualShaderNodeParticleEmit.flags"]) as number;
   }
@@ -12346,6 +20507,7 @@ export class VisualShaderNodeParticleAccelerator extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "VisualShaderNodeParticleAccelerator"));
   }
+  static readonly VisualShaderNodeParticleAcceleratorMode = VisualShaderNodeParticleAcceleratorMode;
   get mode(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["VisualShaderNodeParticleAccelerator.mode"]) as number;
   }
@@ -12367,6 +20529,7 @@ export class VisualShaderNodeParticleRandomness extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "VisualShaderNodeParticleRandomness"));
   }
+  static readonly VisualShaderNodeParticleRandomnessOpType = VisualShaderNodeParticleRandomnessOpType;
   get opType(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["VisualShaderNodeParticleRandomness.op_type"]) as number;
   }
@@ -12641,6 +20804,7 @@ export class VisualShaderNodeRemap extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "VisualShaderNodeRemap"));
   }
+  static readonly VisualShaderNodeRemapOpType = VisualShaderNodeRemapOpType;
   get opType(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["VisualShaderNodeRemap.op_type"]) as number;
   }
@@ -12689,6 +20853,7 @@ export class VisualShaderNodeBillboard extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "VisualShaderNodeBillboard"));
   }
+  static readonly VisualShaderNodeBillboardBillboardType = VisualShaderNodeBillboardBillboardType;
   get billboardType(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["VisualShaderNodeBillboard.billboard_type"]) as number;
   }
@@ -12722,6 +20887,7 @@ export class VisualShaderNodeMultiplyAdd extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "VisualShaderNodeMultiplyAdd"));
   }
+  static readonly VisualShaderNodeMultiplyAddOpType = VisualShaderNodeMultiplyAddOpType;
   get opType(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["VisualShaderNodeMultiplyAdd.op_type"]) as number;
   }
@@ -12743,6 +20909,9 @@ export class VisualShaderNodeCompare extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "VisualShaderNodeCompare"));
   }
+  static readonly VisualShaderNodeCompareComparisonType = VisualShaderNodeCompareComparisonType;
+  static readonly VisualShaderNodeCompareFunction = VisualShaderNodeCompareFunction;
+  static readonly VisualShaderNodeCompareCondition = VisualShaderNodeCompareCondition;
   get type(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["VisualShaderNodeCompare.type"]) as number;
   }
@@ -12788,6 +20957,7 @@ export class VisualShaderNodeIs extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "VisualShaderNodeIs"));
   }
+  static readonly VisualShaderNodeIsFunction = VisualShaderNodeIsFunction;
   get function_(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["VisualShaderNodeIs.function"]) as number;
   }
@@ -12848,6 +21018,7 @@ export class VisualShaderNodeSwitch extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "VisualShaderNodeSwitch"));
   }
+  static readonly VisualShaderNodeSwitchOpType = VisualShaderNodeSwitchOpType;
   get opType(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["VisualShaderNodeSwitch.op_type"]) as number;
   }
@@ -12949,6 +21120,11 @@ export class VisualShaderNodeTextureParameter extends TypedGodotObject {
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_FULL_CLASS_IDS.VisualShaderNodeTextureParameter) {
     super(getGodotRuntimeBridge(), classId, objectHandle);
   }
+  static readonly VisualShaderNodeTextureParameterTextureType = VisualShaderNodeTextureParameterTextureType;
+  static readonly VisualShaderNodeTextureParameterColorDefault = VisualShaderNodeTextureParameterColorDefault;
+  static readonly VisualShaderNodeTextureParameterTextureFilter = VisualShaderNodeTextureParameterTextureFilter;
+  static readonly VisualShaderNodeTextureParameterTextureRepeat = VisualShaderNodeTextureParameterTextureRepeat;
+  static readonly VisualShaderNodeTextureParameterTextureSource = VisualShaderNodeTextureParameterTextureSource;
   get textureType(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["VisualShaderNodeTextureParameter.texture_type"]) as number;
   }
@@ -13249,6 +21425,7 @@ export class VisualShaderNodeIntParameter extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "VisualShaderNodeIntParameter"));
   }
+  static readonly VisualShaderNodeIntParameterHint = VisualShaderNodeIntParameterHint;
   get hint(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["VisualShaderNodeIntParameter.hint"]) as number;
   }
@@ -13342,6 +21519,7 @@ export class VisualShaderNodeFloatParameter extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "VisualShaderNodeFloatParameter"));
   }
+  static readonly VisualShaderNodeFloatParameterHint = VisualShaderNodeFloatParameterHint;
   get hint(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["VisualShaderNodeFloatParameter.hint"]) as number;
   }
@@ -13449,6 +21627,7 @@ export class VisualShaderNodeParameter extends TypedGodotObject {
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_FULL_CLASS_IDS.VisualShaderNodeParameter) {
     super(getGodotRuntimeBridge(), classId, objectHandle);
   }
+  static readonly VisualShaderNodeParameterQualifier = VisualShaderNodeParameterQualifier;
   get parameterName(): string {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["VisualShaderNodeParameter.parameter_name"]) as string;
   }
@@ -13494,6 +21673,8 @@ export class VisualShaderNodeCubemap extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "VisualShaderNodeCubemap"));
   }
+  static readonly VisualShaderNodeCubemapSource = VisualShaderNodeCubemapSource;
+  static readonly VisualShaderNodeCubemapTextureType = VisualShaderNodeCubemapTextureType;
   get source(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["VisualShaderNodeCubemap.source"]) as number;
   }
@@ -13580,6 +21761,7 @@ export class VisualShaderNodeSample3D extends TypedGodotObject {
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_FULL_CLASS_IDS.VisualShaderNodeSample3D) {
     super(getGodotRuntimeBridge(), classId, objectHandle);
   }
+  static readonly VisualShaderNodeSample3DSource = VisualShaderNodeSample3DSource;
   get source(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["VisualShaderNodeSample3D.source"]) as number;
   }
@@ -13676,6 +21858,7 @@ export class CurveTexture extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "CurveTexture"));
   }
+  static readonly CurveTextureTextureMode = CurveTextureTextureMode;
   get width(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["CurveTexture.width"]) as number;
   }
@@ -13739,6 +21922,8 @@ export class VisualShaderNodeTexture extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "VisualShaderNodeTexture"));
   }
+  static readonly VisualShaderNodeTextureSource = VisualShaderNodeTextureSource;
+  static readonly VisualShaderNodeTextureTextureType = VisualShaderNodeTextureTextureType;
   get source(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["VisualShaderNodeTexture.source"]) as number;
   }
@@ -13820,6 +22005,7 @@ export class VisualShaderNodeMix extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "VisualShaderNodeMix"));
   }
+  static readonly VisualShaderNodeMixOpType = VisualShaderNodeMixOpType;
   get opType(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["VisualShaderNodeMix.op_type"]) as number;
   }
@@ -13859,6 +22045,7 @@ export class VisualShaderNodeStep extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "VisualShaderNodeStep"));
   }
+  static readonly VisualShaderNodeStepOpType = VisualShaderNodeStepOpType;
   get opType(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["VisualShaderNodeStep.op_type"]) as number;
   }
@@ -13880,6 +22067,7 @@ export class VisualShaderNodeSmoothStep extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "VisualShaderNodeSmoothStep"));
   }
+  static readonly VisualShaderNodeSmoothStepOpType = VisualShaderNodeSmoothStepOpType;
   get opType(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["VisualShaderNodeSmoothStep.op_type"]) as number;
   }
@@ -13919,6 +22107,7 @@ export class VisualShaderNodeClamp extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "VisualShaderNodeClamp"));
   }
+  static readonly VisualShaderNodeClampOpType = VisualShaderNodeClampOpType;
   get opType(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["VisualShaderNodeClamp.op_type"]) as number;
   }
@@ -13940,6 +22129,9 @@ export class VisualShaderNodeDerivativeFunc extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "VisualShaderNodeDerivativeFunc"));
   }
+  static readonly VisualShaderNodeDerivativeFuncOpType = VisualShaderNodeDerivativeFuncOpType;
+  static readonly VisualShaderNodeDerivativeFuncFunction = VisualShaderNodeDerivativeFuncFunction;
+  static readonly VisualShaderNodeDerivativeFuncPrecision = VisualShaderNodeDerivativeFuncPrecision;
   get opType(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["VisualShaderNodeDerivativeFunc.op_type"]) as number;
   }
@@ -14021,6 +22213,7 @@ export class VisualShaderNodeUVFunc extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "VisualShaderNodeUVFunc"));
   }
+  static readonly VisualShaderNodeUVFuncFunction = VisualShaderNodeUVFuncFunction;
   get function_(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["VisualShaderNodeUVFunc.function"]) as number;
   }
@@ -14042,6 +22235,7 @@ export class VisualShaderNodeTransformFunc extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "VisualShaderNodeTransformFunc"));
   }
+  static readonly VisualShaderNodeTransformFuncFunction = VisualShaderNodeTransformFuncFunction;
   get function_(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["VisualShaderNodeTransformFunc.function"]) as number;
   }
@@ -14063,6 +22257,7 @@ export class VisualShaderNodeColorFunc extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "VisualShaderNodeColorFunc"));
   }
+  static readonly VisualShaderNodeColorFuncFunction = VisualShaderNodeColorFuncFunction;
   get function_(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["VisualShaderNodeColorFunc.function"]) as number;
   }
@@ -14084,6 +22279,7 @@ export class VisualShaderNodeVectorFunc extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "VisualShaderNodeVectorFunc"));
   }
+  static readonly VisualShaderNodeVectorFuncFunction = VisualShaderNodeVectorFuncFunction;
   get function_(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["VisualShaderNodeVectorFunc.function"]) as number;
   }
@@ -14105,6 +22301,7 @@ export class VisualShaderNodeUIntFunc extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "VisualShaderNodeUIntFunc"));
   }
+  static readonly VisualShaderNodeUIntFuncFunction = VisualShaderNodeUIntFuncFunction;
   get function_(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["VisualShaderNodeUIntFunc.function"]) as number;
   }
@@ -14126,6 +22323,7 @@ export class VisualShaderNodeIntFunc extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "VisualShaderNodeIntFunc"));
   }
+  static readonly VisualShaderNodeIntFuncFunction = VisualShaderNodeIntFuncFunction;
   get function_(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["VisualShaderNodeIntFunc.function"]) as number;
   }
@@ -14147,6 +22345,7 @@ export class VisualShaderNodeFloatFunc extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "VisualShaderNodeFloatFunc"));
   }
+  static readonly VisualShaderNodeFloatFuncFunction = VisualShaderNodeFloatFuncFunction;
   get function_(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["VisualShaderNodeFloatFunc.function"]) as number;
   }
@@ -14168,6 +22367,7 @@ export class VisualShaderNodeTransformVecMult extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "VisualShaderNodeTransformVecMult"));
   }
+  static readonly VisualShaderNodeTransformVecMultOperator = VisualShaderNodeTransformVecMultOperator;
   get operator(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["VisualShaderNodeTransformVecMult.operator"]) as number;
   }
@@ -14189,6 +22389,7 @@ export class VisualShaderNodeTransformOp extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "VisualShaderNodeTransformOp"));
   }
+  static readonly VisualShaderNodeTransformOpOperator = VisualShaderNodeTransformOpOperator;
   get operator(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["VisualShaderNodeTransformOp.operator"]) as number;
   }
@@ -14210,6 +22411,7 @@ export class VisualShaderNodeColorOp extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "VisualShaderNodeColorOp"));
   }
+  static readonly VisualShaderNodeColorOpOperator = VisualShaderNodeColorOpOperator;
   get operator(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["VisualShaderNodeColorOp.operator"]) as number;
   }
@@ -14231,6 +22433,7 @@ export class VisualShaderNodeVectorOp extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "VisualShaderNodeVectorOp"));
   }
+  static readonly VisualShaderNodeVectorOpOperator = VisualShaderNodeVectorOpOperator;
   get operator(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["VisualShaderNodeVectorOp.operator"]) as number;
   }
@@ -14252,6 +22455,7 @@ export class VisualShaderNodeUIntOp extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "VisualShaderNodeUIntOp"));
   }
+  static readonly VisualShaderNodeUIntOpOperator = VisualShaderNodeUIntOpOperator;
   get operator(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["VisualShaderNodeUIntOp.operator"]) as number;
   }
@@ -14273,6 +22477,7 @@ export class VisualShaderNodeIntOp extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "VisualShaderNodeIntOp"));
   }
+  static readonly VisualShaderNodeIntOpOperator = VisualShaderNodeIntOpOperator;
   get operator(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["VisualShaderNodeIntOp.operator"]) as number;
   }
@@ -14294,6 +22499,7 @@ export class VisualShaderNodeFloatOp extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "VisualShaderNodeFloatOp"));
   }
+  static readonly VisualShaderNodeFloatOpOperator = VisualShaderNodeFloatOpOperator;
   get operator(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["VisualShaderNodeFloatOp.operator"]) as number;
   }
@@ -14605,6 +22811,7 @@ export class VisualShaderNodeVectorBase extends TypedGodotObject {
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_FULL_CLASS_IDS.VisualShaderNodeVectorBase) {
     super(getGodotRuntimeBridge(), classId, objectHandle);
   }
+  static readonly VisualShaderNodeVectorBaseOpType = VisualShaderNodeVectorBaseOpType;
   get opType(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["VisualShaderNodeVectorBase.op_type"]) as number;
   }
@@ -14846,6 +23053,7 @@ export class VisualShaderNode extends TypedGodotObject {
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_FULL_CLASS_IDS.VisualShaderNode) {
     super(getGodotRuntimeBridge(), classId, objectHandle);
   }
+  static readonly VisualShaderNodePortType = VisualShaderNodePortType;
   get outputPortForPreview(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["VisualShaderNode.output_port_for_preview"]) as number;
   }
@@ -14933,6 +23141,11 @@ export class VisualShader extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "VisualShader"));
   }
+  static readonly VisualShaderType = VisualShaderType;
+  static readonly VisualShaderVaryingMode = VisualShaderVaryingMode;
+  static readonly VisualShaderVaryingType = VisualShaderVaryingType;
+  static readonly VisualShaderNodeIdInvalid = VisualShaderNodeIdInvalid;
+  static readonly VisualShaderNodeIdOutput = VisualShaderNodeIdOutput;
   get graphOffset(): Vector2 {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["VisualShader.graph_offset"]) as Vector2;
   }
@@ -15749,6 +23962,9 @@ export class NavigationMesh extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "NavigationMesh"));
   }
+  static readonly NavigationMeshSamplePartitionType = NavigationMeshSamplePartitionType;
+  static readonly NavigationMeshParsedGeometryType = NavigationMeshParsedGeometryType;
+  static readonly NavigationMeshSourceGeometryMode = NavigationMeshSourceGeometryMode;
   get vertices(): GodotVariant {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["NavigationMesh.vertices"]) as GodotVariant;
   }
@@ -16277,6 +24493,8 @@ export class Generic6DOFJoint3D extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "Generic6DOFJoint3D"));
   }
+  static readonly Generic6DOFJoint3DParam = Generic6DOFJoint3DParam;
+  static readonly Generic6DOFJoint3DFlag = Generic6DOFJoint3DFlag;
   setParamX(param: GodotVariant, value: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Generic6DOFJoint3D.set_param_x"], [param, value]) as void;
   }
@@ -16322,6 +24540,7 @@ export class ConeTwistJoint3D extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "ConeTwistJoint3D"));
   }
+  static readonly ConeTwistJoint3DParam = ConeTwistJoint3DParam;
   get swingSpan(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["ConeTwistJoint3D.swing_span"]) as number;
   }
@@ -16367,6 +24586,7 @@ export class SliderJoint3D extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "SliderJoint3D"));
   }
+  static readonly SliderJoint3DParam = SliderJoint3DParam;
   setParam(param: GodotVariant, value: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["SliderJoint3D.set_param"], [param, value]) as void;
   }
@@ -16382,6 +24602,8 @@ export class HingeJoint3D extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "HingeJoint3D"));
   }
+  static readonly HingeJoint3DParam = HingeJoint3DParam;
+  static readonly HingeJoint3DFlag = HingeJoint3DFlag;
   setParam(param: GodotVariant, value: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["HingeJoint3D.set_param"], [param, value]) as void;
   }
@@ -16403,6 +24625,7 @@ export class PinJoint3D extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "PinJoint3D"));
   }
+  static readonly PinJoint3DParam = PinJoint3DParam;
   setParam(param: GodotVariant, value: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PinJoint3D.set_param"], [param, value]) as void;
   }
@@ -16720,6 +24943,7 @@ export class VisibleOnScreenEnabler3D extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "VisibleOnScreenEnabler3D"));
   }
+  static readonly VisibleOnScreenEnabler3DEnableMode = VisibleOnScreenEnabler3DEnableMode;
   get enableMode(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["VisibleOnScreenEnabler3D.enable_mode"]) as number;
   }
@@ -16780,6 +25004,7 @@ export class PathFollow3D extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "PathFollow3D"));
   }
+  static readonly PathFollow3DRotationMode = PathFollow3DRotationMode;
   get progress(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["PathFollow3D.progress"]) as number;
   }
@@ -16939,6 +25164,8 @@ export class MultiMesh extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "MultiMesh"));
   }
+  static readonly MultiMeshTransformFormat = MultiMeshTransformFormat;
+  static readonly MultiMeshPhysicsInterpolationQuality = MultiMeshPhysicsInterpolationQuality;
   get transformFormat(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["MultiMesh.transform_format"]) as number;
   }
@@ -17647,6 +25874,7 @@ export class Area3D extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "Area3D"));
   }
+  static readonly Area3DSpaceOverride = Area3DSpaceOverride;
   get monitoring(): boolean {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["Area3D.monitoring"]) as boolean;
   }
@@ -18343,6 +26571,7 @@ export class LookAtModifier3D extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "LookAtModifier3D"));
   }
+  static readonly LookAtModifier3DOriginFrom = LookAtModifier3DOriginFrom;
   get targetNode(): string {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["LookAtModifier3D.target_node"]) as string;
   }
@@ -18796,6 +27025,7 @@ export class SoftBody3D extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "SoftBody3D"));
   }
+  static readonly SoftBody3DDisableMode = SoftBody3DDisableMode;
   get collisionLayer(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["SoftBody3D.collision_layer"]) as number;
   }
@@ -19087,6 +27317,8 @@ export class CharacterBody3D extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "CharacterBody3D"));
   }
+  static readonly CharacterBody3DMotionMode = CharacterBody3DMotionMode;
+  static readonly CharacterBody3DPlatformOnLeave = CharacterBody3DPlatformOnLeave;
   get motionMode(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["CharacterBody3D.motion_mode"]) as number;
   }
@@ -19506,6 +27738,7 @@ export class CollisionObject3D extends TypedGodotObject {
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_FULL_CLASS_IDS.CollisionObject3D) {
     super(getGodotRuntimeBridge(), classId, objectHandle);
   }
+  static readonly CollisionObject3DDisableMode = CollisionObject3DDisableMode;
   get disableMode(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["CollisionObject3D.disable_mode"]) as number;
   }
@@ -19698,6 +27931,7 @@ export class XRHandModifier3D extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "XRHandModifier3D"));
   }
+  static readonly XRHandModifier3DBoneUpdate = XRHandModifier3DBoneUpdate;
   get handTracker(): string {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["XRHandModifier3D.hand_tracker"]) as string;
   }
@@ -19731,6 +27965,8 @@ export class XRBodyModifier3D extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "XRBodyModifier3D"));
   }
+  static readonly XRBodyModifier3DBodyUpdate = XRBodyModifier3DBodyUpdate;
+  static readonly XRBodyModifier3DBoneUpdate = XRBodyModifier3DBoneUpdate;
   get bodyTracker(): string {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["XRBodyModifier3D.body_tracker"]) as string;
   }
@@ -19932,6 +28168,7 @@ export class BoneTwistDisperser3D extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "BoneTwistDisperser3D"));
   }
+  static readonly BoneTwistDisperser3DDisperseMode = BoneTwistDisperser3DDisperseMode;
   get mutableBoneAxes(): boolean {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["BoneTwistDisperser3D.mutable_bone_axes"]) as boolean;
   }
@@ -20541,6 +28778,7 @@ export class ConvertTransformModifier3D extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "ConvertTransformModifier3D"));
   }
+  static readonly ConvertTransformModifier3DTransformMode = ConvertTransformModifier3DTransformMode;
   get settingCount(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["ConvertTransformModifier3D.setting_count"]) as number;
   }
@@ -20616,6 +28854,8 @@ export class CopyTransformModifier3D extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "CopyTransformModifier3D"));
   }
+  static readonly CopyTransformModifier3DTransformFlag = CopyTransformModifier3DTransformFlag;
+  static readonly CopyTransformModifier3DAxisFlag = CopyTransformModifier3DAxisFlag;
   get settingCount(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["CopyTransformModifier3D.setting_count"]) as number;
   }
@@ -20715,6 +28955,7 @@ export class BoneConstraint3D extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "BoneConstraint3D"));
   }
+  static readonly BoneConstraint3DReferenceType = BoneConstraint3DReferenceType;
   setAmount(index: number, amount: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["BoneConstraint3D.set_amount"], [index, amount]) as void;
   }
@@ -20934,6 +29175,7 @@ export class SpringBoneSimulator3D extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "SpringBoneSimulator3D"));
   }
+  static readonly SpringBoneSimulator3DCenterFrom = SpringBoneSimulator3DCenterFrom;
   get externalForce(): Vector3 {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["SpringBoneSimulator3D.external_force"]) as Vector3;
   }
@@ -21240,6 +29482,7 @@ export class SkeletonProfile extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "SkeletonProfile"));
   }
+  static readonly SkeletonProfileTailDirection = SkeletonProfileTailDirection;
   get rootBone(): string {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["SkeletonProfile.root_bone"]) as string;
   }
@@ -21363,6 +29606,7 @@ export class RetargetModifier3D extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "RetargetModifier3D"));
   }
+  static readonly RetargetModifier3DTransformFlag = RetargetModifier3DTransformFlag;
   get profile(): GodotVariant {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["RetargetModifier3D.profile"]) as GodotVariant;
   }
@@ -21459,6 +29703,10 @@ export class SkeletonModifier3D extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "SkeletonModifier3D"));
   }
+  static readonly SkeletonModifier3DBoneAxis = SkeletonModifier3DBoneAxis;
+  static readonly SkeletonModifier3DBoneDirection = SkeletonModifier3DBoneDirection;
+  static readonly SkeletonModifier3DSecondaryDirection = SkeletonModifier3DSecondaryDirection;
+  static readonly SkeletonModifier3DRotationAxis = SkeletonModifier3DRotationAxis;
   get active(): boolean {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["SkeletonModifier3D.active"]) as boolean;
   }
@@ -21600,6 +29848,8 @@ export class Gradient extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "Gradient"));
   }
+  static readonly GradientInterpolationMode = GradientInterpolationMode;
+  static readonly GradientColorSpace = GradientColorSpace;
   get interpolationMode(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["Gradient.interpolation_mode"]) as number;
   }
@@ -21684,6 +29934,10 @@ export class CPUParticles3D extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "CPUParticles3D"));
   }
+  static readonly CPUParticles3DDrawOrder = CPUParticles3DDrawOrder;
+  static readonly CPUParticles3DParameter = CPUParticles3DParameter;
+  static readonly CPUParticles3DParticleFlags = CPUParticles3DParticleFlags;
+  static readonly CPUParticles3DEmissionShape = CPUParticles3DEmissionShape;
   get emitting(): boolean {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["CPUParticles3D.emitting"]) as boolean;
   }
@@ -22559,6 +30813,8 @@ export class GPUParticlesCollisionHeightField3D extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "GPUParticlesCollisionHeightField3D"));
   }
+  static readonly GPUParticlesCollisionHeightField3DResolution = GPUParticlesCollisionHeightField3DResolution;
+  static readonly GPUParticlesCollisionHeightField3DUpdateMode = GPUParticlesCollisionHeightField3DUpdateMode;
   get size(): Vector3 {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["GPUParticlesCollisionHeightField3D.size"]) as Vector3;
   }
@@ -22682,6 +30938,7 @@ export class GPUParticlesCollisionSDF3D extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "GPUParticlesCollisionSDF3D"));
   }
+  static readonly GPUParticlesCollisionSDF3DResolution = GPUParticlesCollisionSDF3DResolution;
   get size(): Vector3 {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["GPUParticlesCollisionSDF3D.size"]) as Vector3;
   }
@@ -22819,6 +31076,10 @@ export class GPUParticles3D extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "GPUParticles3D"));
   }
+  static readonly GPUParticles3DDrawOrder = GPUParticles3DDrawOrder;
+  static readonly GPUParticles3DEmitFlags = GPUParticles3DEmitFlags;
+  static readonly GPUParticles3DTransformAlign = GPUParticles3DTransformAlign;
+  static readonly GPUParticles3DMaxDrawPasses = GPUParticles3DMaxDrawPasses;
   get emitting(): boolean {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["GPUParticles3D.emitting"]) as boolean;
   }
@@ -23205,6 +31466,7 @@ export class TextureLayered extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "TextureLayered"));
   }
+  static readonly TextureLayeredLayeredType = TextureLayeredLayeredType;
   getFormat(): GodotVariant {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextureLayered._get_format"], []) as GodotVariant;
   }
@@ -23256,6 +31518,7 @@ export class LightmapGIData extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "LightmapGIData"));
   }
+  static readonly LightmapGIDataShadowmaskMode = LightmapGIDataShadowmaskMode;
   get lightmapTextures(): GodotVariant {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["LightmapGIData.lightmap_textures"]) as GodotVariant;
   }
@@ -23343,6 +31606,8 @@ export class Sky extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "Sky"));
   }
+  static readonly SkyRadianceSize = SkyRadianceSize;
+  static readonly SkyProcessMode = SkyProcessMode;
   get skyMaterial(): GodotVariant {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["Sky.sky_material"]) as GodotVariant;
   }
@@ -23388,6 +31653,10 @@ export class LightmapGI extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "LightmapGI"));
   }
+  static readonly LightmapGIBakeQuality = LightmapGIBakeQuality;
+  static readonly LightmapGIGenerateProbes = LightmapGIGenerateProbes;
+  static readonly LightmapGIBakeError = LightmapGIBakeError;
+  static readonly LightmapGIEnvironmentMode = LightmapGIEnvironmentMode;
   get quality(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["LightmapGI.quality"]) as number;
   }
@@ -23775,6 +32044,7 @@ export class VoxelGI extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "VoxelGI"));
   }
+  static readonly VoxelGISubdiv = VoxelGISubdiv;
   get subdiv(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["VoxelGI.subdiv"]) as number;
   }
@@ -23838,6 +32108,7 @@ export class Decal extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "Decal"));
   }
+  static readonly DecalDecalTexture = DecalDecalTexture;
   get size(): Vector3 {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["Decal.size"]) as Vector3;
   }
@@ -24009,6 +32280,8 @@ export class ReflectionProbe extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "ReflectionProbe"));
   }
+  static readonly ReflectionProbeUpdateMode = ReflectionProbeUpdateMode;
+  static readonly ReflectionProbeAmbientMode = ReflectionProbeAmbientMode;
   get updateMode(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["ReflectionProbe.update_mode"]) as number;
   }
@@ -24231,6 +32504,7 @@ export class OmniLight3D extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "OmniLight3D"));
   }
+  static readonly OmniLight3DShadowMode = OmniLight3DShadowMode;
   get omniRange(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["OmniLight3D.omni_range"]) as number;
   }
@@ -24264,6 +32538,8 @@ export class DirectionalLight3D extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "DirectionalLight3D"));
   }
+  static readonly DirectionalLight3DShadowMode = DirectionalLight3DShadowMode;
+  static readonly DirectionalLight3DSkyMode = DirectionalLight3DSkyMode;
   get directionalShadowMode(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["DirectionalLight3D.directional_shadow_mode"]) as number;
   }
@@ -24344,6 +32620,8 @@ export class Light3D extends TypedGodotObject {
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_FULL_CLASS_IDS.Light3D) {
     super(getGodotRuntimeBridge(), classId, objectHandle);
   }
+  static readonly Light3DParam = Light3DParam;
+  static readonly Light3DBakeMode = Light3DBakeMode;
   get lightIntensityLumens(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["Light3D.light_intensity_lumens"]) as number;
   }
@@ -24608,6 +32886,8 @@ export class Label3D extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "Label3D"));
   }
+  static readonly Label3DDrawFlags = Label3DDrawFlags;
+  static readonly Label3DAlphaCutMode = Label3DAlphaCutMode;
   get pixelSize(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["Label3D.pixel_size"]) as number;
   }
@@ -25096,6 +33376,8 @@ export class SpriteBase3D extends TypedGodotObject {
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_FULL_CLASS_IDS.SpriteBase3D) {
     super(getGodotRuntimeBridge(), classId, objectHandle);
   }
+  static readonly SpriteBase3DDrawFlags = SpriteBase3DDrawFlags;
+  static readonly SpriteBase3DAlphaCutMode = SpriteBase3DAlphaCutMode;
   get centered(): boolean {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["SpriteBase3D.centered"]) as boolean;
   }
@@ -25506,6 +33788,11 @@ export class Mesh extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "Mesh"));
   }
+  static readonly MeshPrimitiveType = MeshPrimitiveType;
+  static readonly MeshArrayType = MeshArrayType;
+  static readonly MeshArrayCustomFormat = MeshArrayCustomFormat;
+  static readonly MeshArrayFormat = MeshArrayFormat;
+  static readonly MeshBlendShapeMode = MeshBlendShapeMode;
   get lightmapSizeHint(): GodotVariant {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["Mesh.lightmap_size_hint"]) as GodotVariant;
   }
@@ -25695,6 +33982,7 @@ export class AudioListener3D extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "AudioListener3D"));
   }
+  static readonly AudioListener3DDopplerTracking = AudioListener3DDopplerTracking;
   get dopplerTracking(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["AudioListener3D.doppler_tracking"]) as number;
   }
@@ -25749,6 +34037,13 @@ export class Environment extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "Environment"));
   }
+  static readonly EnvironmentBGMode = EnvironmentBGMode;
+  static readonly EnvironmentAmbientSource = EnvironmentAmbientSource;
+  static readonly EnvironmentReflectionSource = EnvironmentReflectionSource;
+  static readonly EnvironmentToneMapper = EnvironmentToneMapper;
+  static readonly EnvironmentGlowBlendMode = EnvironmentGlowBlendMode;
+  static readonly EnvironmentFogMode = EnvironmentFogMode;
+  static readonly EnvironmentSDFGIYScale = EnvironmentSDFGIYScale;
   get backgroundMode(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["Environment.background_mode"]) as number;
   }
@@ -26880,6 +35175,9 @@ export class Camera3D extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "Camera3D"));
   }
+  static readonly Camera3DProjectionType = Camera3DProjectionType;
+  static readonly Camera3DKeepAspect = Camera3DKeepAspect;
+  static readonly Camera3DDopplerTracking = Camera3DDopplerTracking;
   get keepAspect(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["Camera3D.keep_aspect"]) as number;
   }
@@ -27126,6 +35424,10 @@ export class GeometryInstance3D extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "GeometryInstance3D"));
   }
+  static readonly GeometryInstance3DShadowCastingSetting = GeometryInstance3DShadowCastingSetting;
+  static readonly GeometryInstance3DGIMode = GeometryInstance3DGIMode;
+  static readonly GeometryInstance3DLightmapScale = GeometryInstance3DLightmapScale;
+  static readonly GeometryInstance3DVisibilityRangeFadeMode = GeometryInstance3DVisibilityRangeFadeMode;
   get materialOverride(): GodotVariant {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["GeometryInstance3D.material_override"]) as GodotVariant;
   }
@@ -27748,6 +36050,7 @@ export class AnimationNodeAnimation extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "AnimationNodeAnimation"));
   }
+  static readonly AnimationNodeAnimationPlayMode = AnimationNodeAnimationPlayMode;
   get animation(): string {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["AnimationNodeAnimation.animation"]) as string;
   }
@@ -27853,6 +36156,8 @@ export class AnimationNodeOneShot extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "AnimationNodeOneShot"));
   }
+  static readonly AnimationNodeOneShotOneShotRequest = AnimationNodeOneShotOneShotRequest;
+  static readonly AnimationNodeOneShotMixMode = AnimationNodeOneShotMixMode;
   get mixMode(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["AnimationNodeOneShot.mix_mode"]) as number;
   }
@@ -27991,6 +36296,8 @@ export class AnimationNodeStateMachineTransition extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "AnimationNodeStateMachineTransition"));
   }
+  static readonly AnimationNodeStateMachineTransitionSwitchMode = AnimationNodeStateMachineTransitionSwitchMode;
+  static readonly AnimationNodeStateMachineTransitionAdvanceMode = AnimationNodeStateMachineTransitionAdvanceMode;
   get xfadeTime(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["AnimationNodeStateMachineTransition.xfade_time"]) as number;
   }
@@ -28750,6 +37057,8 @@ export class GLTFAccessor extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "GLTFAccessor"));
   }
+  static readonly GLTFAccessorGLTFAccessorType = GLTFAccessorGLTFAccessorType;
+  static readonly GLTFAccessorGLTFComponentType = GLTFAccessorGLTFComponentType;
   get bufferView(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["GLTFAccessor.buffer_view"]) as number;
   }
@@ -28945,6 +37254,7 @@ export class GLTFObjectModelProperty extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "GLTFObjectModelProperty"));
   }
+  static readonly GLTFObjectModelPropertyGLTFObjectModelType = GLTFObjectModelPropertyGLTFObjectModelType;
   get gltfToGodotExpression(): GodotVariant {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["GLTFObjectModelProperty.gltf_to_godot_expression"]) as GodotVariant;
   }
@@ -29374,6 +37684,11 @@ export class GLTFState extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "GLTFState"));
   }
+  static readonly GLTFStateHandleBinaryImageMode = GLTFStateHandleBinaryImageMode;
+  static readonly GLTFStateHandleBinaryDiscardTextures = GLTFStateHandleBinaryDiscardTextures;
+  static readonly GLTFStateHandleBinaryExtractTextures = GLTFStateHandleBinaryExtractTextures;
+  static readonly GLTFStateHandleBinaryEmbedAsBasisu = GLTFStateHandleBinaryEmbedAsBasisu;
+  static readonly GLTFStateHandleBinaryEmbedAsUncompressed = GLTFStateHandleBinaryEmbedAsUncompressed;
   get json(): GodotVariant {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["GLTFState.json"]) as GodotVariant;
   }
@@ -29790,6 +38105,13 @@ export class ENetPacketPeer extends TypedGodotObject {
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_FULL_CLASS_IDS.ENetPacketPeer) {
     super(getGodotRuntimeBridge(), classId, objectHandle);
   }
+  static readonly ENetPacketPeerPeerState = ENetPacketPeerPeerState;
+  static readonly ENetPacketPeerPeerStatistic = ENetPacketPeerPeerStatistic;
+  static readonly ENetPacketPeerPacketLossScale = ENetPacketPeerPacketLossScale;
+  static readonly ENetPacketPeerPacketThrottleScale = ENetPacketPeerPacketThrottleScale;
+  static readonly ENetPacketPeerFlagReliable = ENetPacketPeerFlagReliable;
+  static readonly ENetPacketPeerFlagUnsequenced = ENetPacketPeerFlagUnsequenced;
+  static readonly ENetPacketPeerFlagUnreliableFragment = ENetPacketPeerFlagUnreliableFragment;
   peerDisconnect(data: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ENetPacketPeer.peer_disconnect"], [data]) as void;
   }
@@ -30143,6 +38465,7 @@ export class CSGShape3D extends TypedGodotObject {
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_FULL_CLASS_IDS.CSGShape3D) {
     super(getGodotRuntimeBridge(), classId, objectHandle);
   }
+  static readonly CSGShape3DOperation = CSGShape3DOperation;
   get operation(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["CSGShape3D.operation"]) as number;
   }
@@ -30280,6 +38603,9 @@ export class CSGPolygon3D extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "CSGPolygon3D"));
   }
+  static readonly CSGPolygon3DMode = CSGPolygon3DMode;
+  static readonly CSGPolygon3DPathRotation = CSGPolygon3DPathRotation;
+  static readonly CSGPolygon3DPathIntervalType = CSGPolygon3DPathIntervalType;
   get polygon(): GodotVariant {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["CSGPolygon3D.polygon"]) as GodotVariant;
   }
@@ -30649,6 +38975,12 @@ export class FastNoiseLite extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "FastNoiseLite"));
   }
+  static readonly FastNoiseLiteNoiseType = FastNoiseLiteNoiseType;
+  static readonly FastNoiseLiteFractalType = FastNoiseLiteFractalType;
+  static readonly FastNoiseLiteCellularDistanceFunction = FastNoiseLiteCellularDistanceFunction;
+  static readonly FastNoiseLiteCellularReturnType = FastNoiseLiteCellularReturnType;
+  static readonly FastNoiseLiteDomainWarpType = FastNoiseLiteDomainWarpType;
+  static readonly FastNoiseLiteDomainWarpFractalType = FastNoiseLiteDomainWarpFractalType;
   get noiseType(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["FastNoiseLite.noise_type"]) as number;
   }
@@ -30933,6 +39265,7 @@ export class PackedScene extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "PackedScene"));
   }
+  static readonly PackedSceneGenEditState = PackedSceneGenEditState;
   pack(path: GodotVariant): GodotVariant {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PackedScene.pack"], [path]) as GodotVariant;
   }
@@ -30953,6 +39286,7 @@ export class SceneState extends TypedGodotObject {
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_FULL_CLASS_IDS.SceneState) {
     super(getGodotRuntimeBridge(), classId, objectHandle);
   }
+  static readonly SceneStateGenEditState = SceneStateGenEditState;
   getPath(): string {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["SceneState.get_path"], []) as string;
   }
@@ -31859,6 +40193,9 @@ export class NavigationPolygon extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "NavigationPolygon"));
   }
+  static readonly NavigationPolygonSamplePartitionType = NavigationPolygonSamplePartitionType;
+  static readonly NavigationPolygonParsedGeometryType = NavigationPolygonParsedGeometryType;
+  static readonly NavigationPolygonSourceGeometryMode = NavigationPolygonSourceGeometryMode;
   get vertices(): GodotVariant {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["NavigationPolygon.vertices"]) as GodotVariant;
   }
@@ -32699,6 +41036,8 @@ export class AudioStreamWAV extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "AudioStreamWAV"));
   }
+  static readonly AudioStreamWAVFormat = AudioStreamWAVFormat;
+  static readonly AudioStreamWAVLoopMode = AudioStreamWAVLoopMode;
   get data(): GodotVariant {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["AudioStreamWAV.data"]) as GodotVariant;
   }
@@ -32813,6 +41152,7 @@ export class AudioStreamPlayer extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "AudioStreamPlayer"));
   }
+  static readonly AudioStreamPlayerMixTarget = AudioStreamPlayerMixTarget;
   get stream(): GodotVariant {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["AudioStreamPlayer.stream"]) as GodotVariant;
   }
@@ -33332,6 +41672,7 @@ export class StyleBoxTexture extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "StyleBoxTexture"));
   }
+  static readonly StyleBoxTextureAxisStretchMode = StyleBoxTextureAxisStretchMode;
   get texture(): GodotVariant {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["StyleBoxTexture.texture"]) as GodotVariant;
   }
@@ -34423,6 +42764,7 @@ export class AnimatedTexture extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "AnimatedTexture"));
   }
+  static readonly AnimatedTextureMaxFrames = AnimatedTextureMaxFrames;
   get frames(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["AnimatedTexture.frames"]) as number;
   }
@@ -34861,6 +43203,8 @@ export class GradientTexture2D extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "GradientTexture2D"));
   }
+  static readonly GradientTexture2DFill = GradientTexture2DFill;
+  static readonly GradientTexture2DRepeat = GradientTexture2DRepeat;
   get gradient(): GodotVariant {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["GradientTexture2D.gradient"]) as GodotVariant;
   }
@@ -36150,6 +44494,27 @@ export class BaseMaterial3D extends TypedGodotObject {
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_FULL_CLASS_IDS.BaseMaterial3D) {
     super(getGodotRuntimeBridge(), classId, objectHandle);
   }
+  static readonly BaseMaterial3DTextureParam = BaseMaterial3DTextureParam;
+  static readonly BaseMaterial3DTextureFilter = BaseMaterial3DTextureFilter;
+  static readonly BaseMaterial3DDetailUV = BaseMaterial3DDetailUV;
+  static readonly BaseMaterial3DTransparency = BaseMaterial3DTransparency;
+  static readonly BaseMaterial3DShadingMode = BaseMaterial3DShadingMode;
+  static readonly BaseMaterial3DFeature = BaseMaterial3DFeature;
+  static readonly BaseMaterial3DBlendMode = BaseMaterial3DBlendMode;
+  static readonly BaseMaterial3DAlphaAntiAliasing = BaseMaterial3DAlphaAntiAliasing;
+  static readonly BaseMaterial3DDepthDrawMode = BaseMaterial3DDepthDrawMode;
+  static readonly BaseMaterial3DDepthTest = BaseMaterial3DDepthTest;
+  static readonly BaseMaterial3DCullMode = BaseMaterial3DCullMode;
+  static readonly BaseMaterial3DFlags = BaseMaterial3DFlags;
+  static readonly BaseMaterial3DDiffuseMode = BaseMaterial3DDiffuseMode;
+  static readonly BaseMaterial3DSpecularMode = BaseMaterial3DSpecularMode;
+  static readonly BaseMaterial3DBillboardMode = BaseMaterial3DBillboardMode;
+  static readonly BaseMaterial3DTextureChannel = BaseMaterial3DTextureChannel;
+  static readonly BaseMaterial3DEmissionOperator = BaseMaterial3DEmissionOperator;
+  static readonly BaseMaterial3DDistanceFadeMode = BaseMaterial3DDistanceFadeMode;
+  static readonly BaseMaterial3DStencilMode = BaseMaterial3DStencilMode;
+  static readonly BaseMaterial3DStencilFlags = BaseMaterial3DStencilFlags;
+  static readonly BaseMaterial3DStencilCompare = BaseMaterial3DStencilCompare;
   get transparency(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["BaseMaterial3D.transparency"]) as number;
   }
@@ -37416,6 +45781,7 @@ export class RibbonTrailMesh extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "RibbonTrailMesh"));
   }
+  static readonly RibbonTrailMeshShape = RibbonTrailMeshShape;
   get shape(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["RibbonTrailMesh.shape"]) as number;
   }
@@ -38031,6 +46397,7 @@ export class PlaneMesh extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "PlaneMesh"));
   }
+  static readonly PlaneMeshOrientation = PlaneMeshOrientation;
   get size(): Vector2 {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["PlaneMesh.size"]) as Vector2;
   }
@@ -38385,6 +46752,8 @@ export class AudioStreamPlayer3D extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "AudioStreamPlayer3D"));
   }
+  static readonly AudioStreamPlayer3DAttenuationModel = AudioStreamPlayer3DAttenuationModel;
+  static readonly AudioStreamPlayer3DDopplerTracking = AudioStreamPlayer3DDopplerTracking;
   get stream(): GodotVariant {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["AudioStreamPlayer3D.stream"]) as GodotVariant;
   }
@@ -38820,6 +47189,7 @@ export class MeshConvexDecompositionSettings extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "MeshConvexDecompositionSettings"));
   }
+  static readonly MeshConvexDecompositionSettingsMode = MeshConvexDecompositionSettingsMode;
   get maxConcavity(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["MeshConvexDecompositionSettings.max_concavity"]) as number;
   }
@@ -39027,6 +47397,11 @@ export class ParticleProcessMaterial extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "ParticleProcessMaterial"));
   }
+  static readonly ParticleProcessMaterialParameter = ParticleProcessMaterialParameter;
+  static readonly ParticleProcessMaterialParticleFlags = ParticleProcessMaterialParticleFlags;
+  static readonly ParticleProcessMaterialEmissionShape = ParticleProcessMaterialEmissionShape;
+  static readonly ParticleProcessMaterialSubEmitterMode = ParticleProcessMaterialSubEmitterMode;
+  static readonly ParticleProcessMaterialCollisionMode = ParticleProcessMaterialCollisionMode;
   get lifetimeRandomness(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["ParticleProcessMaterial.lifetime_randomness"]) as number;
   }
@@ -40434,6 +48809,7 @@ export class WebXRInterface extends TypedGodotObject {
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_FULL_CLASS_IDS.WebXRInterface) {
     super(getGodotRuntimeBridge(), classId, objectHandle);
   }
+  static readonly WebXRInterfaceTargetRayMode = WebXRInterfaceTargetRayMode;
   get sessionMode(): string {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["WebXRInterface.session_mode"]) as string;
   }
@@ -40682,6 +49058,8 @@ export class WebRTCDataChannel extends TypedGodotObject {
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_FULL_CLASS_IDS.WebRTCDataChannel) {
     super(getGodotRuntimeBridge(), classId, objectHandle);
   }
+  static readonly WebRTCDataChannelWriteMode = WebRTCDataChannelWriteMode;
+  static readonly WebRTCDataChannelChannelState = WebRTCDataChannelChannelState;
   get writeMode(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["WebRTCDataChannel.write_mode"]) as number;
   }
@@ -40838,6 +49216,7 @@ export class OpenXRSpatialAnchorCapability extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "OpenXRSpatialAnchorCapability"));
   }
+  static readonly OpenXRSpatialAnchorCapabilityPersistenceScope = OpenXRSpatialAnchorCapabilityPersistenceScope;
   isSpatialAnchorSupported(): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["OpenXRSpatialAnchorCapability.is_spatial_anchor_supported"], []) as boolean;
   }
@@ -40922,6 +49301,7 @@ export class OpenXRSpatialComponentMarkerList extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "OpenXRSpatialComponentMarkerList"));
   }
+  static readonly OpenXRSpatialComponentMarkerListMarkerType = OpenXRSpatialComponentMarkerListMarkerType;
   getMarkerType(index: number): GodotVariant {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["OpenXRSpatialComponentMarkerList.get_marker_type"], [index]) as GodotVariant;
   }
@@ -40940,6 +49320,7 @@ export class OpenXRSpatialComponentPlaneSemanticLabelList extends TypedGodotObje
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "OpenXRSpatialComponentPlaneSemanticLabelList"));
   }
+  static readonly OpenXRSpatialComponentPlaneSemanticLabelListPlaneSemanticLabel = OpenXRSpatialComponentPlaneSemanticLabelListPlaneSemanticLabel;
   getPlaneSemanticLabel(index: number): GodotVariant {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["OpenXRSpatialComponentPlaneSemanticLabelList.get_plane_semantic_label"], [index]) as GodotVariant;
   }
@@ -40967,6 +49348,7 @@ export class OpenXRSpatialComponentPlaneAlignmentList extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "OpenXRSpatialComponentPlaneAlignmentList"));
   }
+  static readonly OpenXRSpatialComponentPlaneAlignmentListPlaneAlignment = OpenXRSpatialComponentPlaneAlignmentListPlaneAlignment;
   getPlaneAlignment(index: number): GodotVariant {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["OpenXRSpatialComponentPlaneAlignmentList.get_plane_alignment"], [index]) as GodotVariant;
   }
@@ -41111,6 +49493,7 @@ export class OpenXRSpatialCapabilityConfigurationAprilTag extends TypedGodotObje
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "OpenXRSpatialCapabilityConfigurationAprilTag"));
   }
+  static readonly OpenXRSpatialCapabilityConfigurationAprilTagAprilTagDict = OpenXRSpatialCapabilityConfigurationAprilTagAprilTagDict;
   get aprilDict(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["OpenXRSpatialCapabilityConfigurationAprilTag.april_dict"]) as number;
   }
@@ -41135,6 +49518,7 @@ export class OpenXRSpatialCapabilityConfigurationAruco extends TypedGodotObject 
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "OpenXRSpatialCapabilityConfigurationAruco"));
   }
+  static readonly OpenXRSpatialCapabilityConfigurationArucoArucoDict = OpenXRSpatialCapabilityConfigurationArucoArucoDict;
   get arucoDict(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["OpenXRSpatialCapabilityConfigurationAruco.aruco_dict"]) as number;
   }
@@ -41381,6 +49765,7 @@ export class OpenXRSpatialEntityTracker extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "OpenXRSpatialEntityTracker"));
   }
+  static readonly OpenXRSpatialEntityTrackerEntityTrackingState = OpenXRSpatialEntityTrackerEntityTrackingState;
   get entity(): GodotVariant {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["OpenXRSpatialEntityTracker.entity"]) as GodotVariant;
   }
@@ -41417,6 +49802,8 @@ export class OpenXRSpatialEntityExtension extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "OpenXRSpatialEntityExtension"));
   }
+  static readonly OpenXRSpatialEntityExtensionCapability = OpenXRSpatialEntityExtensionCapability;
+  static readonly OpenXRSpatialEntityExtensionComponentType = OpenXRSpatialEntityExtensionComponentType;
   connectSpatialDiscoveryRecommended(callbackId: string): void {
     this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["OpenXRSpatialEntityExtension.spatial_discovery_recommended"], callbackId);
   }
@@ -41504,6 +49891,7 @@ export class OpenXRRenderModelManager extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "OpenXRRenderModelManager"));
   }
+  static readonly OpenXRRenderModelManagerRenderModelTracker = OpenXRRenderModelManagerRenderModelTracker;
   get tracker(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["OpenXRRenderModelManager.tracker"]) as number;
   }
@@ -41579,6 +49967,10 @@ export class OpenXRHand extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "OpenXRHand"));
   }
+  static readonly OpenXRHandHands = OpenXRHandHands;
+  static readonly OpenXRHandMotionRange = OpenXRHandMotionRange;
+  static readonly OpenXRHandSkeletonRig = OpenXRHandSkeletonRig;
+  static readonly OpenXRHandBoneUpdate = OpenXRHandBoneUpdate;
   get hand(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["OpenXRHand.hand"]) as number;
   }
@@ -41794,6 +50186,10 @@ export class OpenXRCompositionLayer extends TypedGodotObject {
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_FULL_CLASS_IDS.OpenXRCompositionLayer) {
     super(getGodotRuntimeBridge(), classId, objectHandle);
   }
+  static readonly OpenXRCompositionLayerFilter = OpenXRCompositionLayerFilter;
+  static readonly OpenXRCompositionLayerMipmapMode = OpenXRCompositionLayerMipmapMode;
+  static readonly OpenXRCompositionLayerWrap = OpenXRCompositionLayerWrap;
+  static readonly OpenXRCompositionLayerSwizzle = OpenXRCompositionLayerSwizzle;
   get layerViewport(): GodotVariant {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["OpenXRCompositionLayer.layer_viewport"]) as GodotVariant;
   }
@@ -42563,6 +50959,7 @@ export class OpenXRAction extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "OpenXRAction"));
   }
+  static readonly OpenXRActionActionType = OpenXRActionActionType;
   get localizedName(): string {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["OpenXRAction.localized_name"]) as string;
   }
@@ -42608,6 +51005,15 @@ export class OpenXRInterface extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "OpenXRInterface"));
   }
+  static readonly OpenXRInterfaceSessionState = OpenXRInterfaceSessionState;
+  static readonly OpenXRInterfaceHand = OpenXRInterfaceHand;
+  static readonly OpenXRInterfaceHandMotionRange = OpenXRInterfaceHandMotionRange;
+  static readonly OpenXRInterfaceHandTrackedSource = OpenXRInterfaceHandTrackedSource;
+  static readonly OpenXRInterfaceHandJoints = OpenXRInterfaceHandJoints;
+  static readonly OpenXRInterfacePerfSettingsLevel = OpenXRInterfacePerfSettingsLevel;
+  static readonly OpenXRInterfacePerfSettingsSubDomain = OpenXRInterfacePerfSettingsSubDomain;
+  static readonly OpenXRInterfacePerfSettingsNotificationLevel = OpenXRInterfacePerfSettingsNotificationLevel;
+  static readonly OpenXRInterfaceHandJointFlags = OpenXRInterfaceHandJointFlags;
   get displayRefreshRate(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["OpenXRInterface.display_refresh_rate"]) as number;
   }
@@ -43055,6 +51461,7 @@ export class MultiplayerSynchronizer extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "MultiplayerSynchronizer"));
   }
+  static readonly MultiplayerSynchronizerVisibilityUpdateMode = MultiplayerSynchronizerVisibilityUpdateMode;
   get rootPath(): string {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["MultiplayerSynchronizer.root_path"]) as string;
   }
@@ -43451,6 +51858,7 @@ export class JSONRPC extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "JSONRPC"));
   }
+  static readonly JSONRPCErrorCode = JSONRPCErrorCode;
   setMethod(name: string, callback: GodotVariant): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["JSONRPC.set_method"], [name, callback]) as void;
   }
@@ -43489,6 +51897,7 @@ export class AudioStreamSynchronized extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "AudioStreamSynchronized"));
   }
+  static readonly AudioStreamSynchronizedMaxStreams = AudioStreamSynchronizedMaxStreams;
   get streamCount(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["AudioStreamSynchronized.stream_count"]) as number;
   }
@@ -43539,6 +51948,11 @@ export class AudioStreamInteractive extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "AudioStreamInteractive"));
   }
+  static readonly AudioStreamInteractiveTransitionFromTime = AudioStreamInteractiveTransitionFromTime;
+  static readonly AudioStreamInteractiveTransitionToTime = AudioStreamInteractiveTransitionToTime;
+  static readonly AudioStreamInteractiveFadeMode = AudioStreamInteractiveFadeMode;
+  static readonly AudioStreamInteractiveAutoAdvanceMode = AudioStreamInteractiveAutoAdvanceMode;
+  static readonly AudioStreamInteractiveClipAny = AudioStreamInteractiveClipAny;
   get clipCount(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["AudioStreamInteractive.clip_count"]) as number;
   }
@@ -43637,6 +52051,7 @@ export class AudioStreamPlaylist extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "AudioStreamPlaylist"));
   }
+  static readonly AudioStreamPlaylistMaxStreams = AudioStreamPlaylistMaxStreams;
   get shuffle(): boolean {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["AudioStreamPlaylist.shuffle"]) as boolean;
   }
@@ -44407,6 +52822,20 @@ export class Viewport extends TypedGodotObject {
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_FULL_CLASS_IDS.Viewport) {
     super(getGodotRuntimeBridge(), classId, objectHandle);
   }
+  static readonly ViewportPositionalShadowAtlasQuadrantSubdiv = ViewportPositionalShadowAtlasQuadrantSubdiv;
+  static readonly ViewportScaling3DMode = ViewportScaling3DMode;
+  static readonly ViewportMsaa = ViewportMsaa;
+  static readonly ViewportAnisotropicFiltering = ViewportAnisotropicFiltering;
+  static readonly ViewportScreenSpaceAA = ViewportScreenSpaceAA;
+  static readonly ViewportRenderInfo = ViewportRenderInfo;
+  static readonly ViewportRenderInfoType = ViewportRenderInfoType;
+  static readonly ViewportDebugDraw = ViewportDebugDraw;
+  static readonly ViewportDefaultCanvasItemTextureFilter = ViewportDefaultCanvasItemTextureFilter;
+  static readonly ViewportDefaultCanvasItemTextureRepeat = ViewportDefaultCanvasItemTextureRepeat;
+  static readonly ViewportSDFOversize = ViewportSDFOversize;
+  static readonly ViewportSDFScale = ViewportSDFScale;
+  static readonly ViewportVRSMode = ViewportVRSMode;
+  static readonly ViewportVRSUpdateMode = ViewportVRSUpdateMode;
   get disable3d(): boolean {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["Viewport.disable_3d"]) as boolean;
   }
@@ -45121,6 +53550,8 @@ export class Material extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "Material"));
   }
+  static readonly MaterialRenderPriorityMax = MaterialRenderPriorityMax;
+  static readonly MaterialRenderPriorityMin = MaterialRenderPriorityMin;
   get renderPriority(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["Material.render_priority"]) as number;
   }
@@ -45391,6 +53822,8 @@ export class XRServer extends TypedGodotObject {
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_FULL_CLASS_IDS.XRServer) {
     super(getGodotRuntimeBridge(), classId, objectHandle);
   }
+  static readonly XRServerTrackerType = XRServerTrackerType;
+  static readonly XRServerRotationMode = XRServerRotationMode;
   static getWorldScale(): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.XRServer, GODOT_FULL_METHOD_IDS["XRServer.get_world_scale"], []) as number;
   }
@@ -45586,6 +54019,9 @@ export class XRHandTracker extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "XRHandTracker"));
   }
+  static readonly XRHandTrackerHandTrackingSource = XRHandTrackerHandTrackingSource;
+  static readonly XRHandTrackerHandJoint = XRHandTrackerHandJoint;
+  static readonly XRHandTrackerHandJointFlags = XRHandTrackerHandJointFlags;
   get hasTrackingData(): boolean {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["XRHandTracker.has_tracking_data"]) as boolean;
   }
@@ -45649,6 +54085,7 @@ export class XRFaceTracker extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "XRFaceTracker"));
   }
+  static readonly XRFaceTrackerBlendShapeEntry = XRFaceTrackerBlendShapeEntry;
   get blendShapes(): GodotVariant {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["XRFaceTracker.blend_shapes"]) as GodotVariant;
   }
@@ -45685,6 +54122,9 @@ export class XRBodyTracker extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "XRBodyTracker"));
   }
+  static readonly XRBodyTrackerBodyFlags = XRBodyTrackerBodyFlags;
+  static readonly XRBodyTrackerJoint = XRBodyTrackerJoint;
+  static readonly XRBodyTrackerJointFlags = XRBodyTrackerJointFlags;
   get hasTrackingData(): boolean {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["XRBodyTracker.has_tracking_data"]) as boolean;
   }
@@ -45730,6 +54170,7 @@ export class XRPose extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "XRPose"));
   }
+  static readonly XRPoseTrackingConfidence = XRPoseTrackingConfidence;
   get hasTrackingData(): boolean {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["XRPose.has_tracking_data"]) as boolean;
   }
@@ -45814,6 +54255,7 @@ export class XRPositionalTracker extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "XRPositionalTracker"));
   }
+  static readonly XRPositionalTrackerTrackerHand = XRPositionalTrackerTrackerHand;
   get profile(): string {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["XRPositionalTracker.profile"]) as string;
   }
@@ -45977,6 +54419,11 @@ export class XRInterface extends TypedGodotObject {
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_FULL_CLASS_IDS.XRInterface) {
     super(getGodotRuntimeBridge(), classId, objectHandle);
   }
+  static readonly XRInterfaceCapabilities = XRInterfaceCapabilities;
+  static readonly XRInterfaceTrackingStatus = XRInterfaceTrackingStatus;
+  static readonly XRInterfacePlayAreaMode = XRInterfacePlayAreaMode;
+  static readonly XRInterfaceEnvironmentBlendMode = XRInterfaceEnvironmentBlendMode;
+  static readonly XRInterfaceVRSTextureFormat = XRInterfaceVRSTextureFormat;
   get interfaceIsPrimary(): boolean {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["XRInterface.interface_is_primary"]) as boolean;
   }
@@ -47290,6 +55737,7 @@ export class NavigationPathQueryResult3D extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "NavigationPathQueryResult3D"));
   }
+  static readonly NavigationPathQueryResult3DPathSegmentType = NavigationPathQueryResult3DPathSegmentType;
   get path(): GodotVariant {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["NavigationPathQueryResult3D.path"]) as GodotVariant;
   }
@@ -47362,6 +55810,9 @@ export class NavigationPathQueryParameters3D extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "NavigationPathQueryParameters3D"));
   }
+  static readonly NavigationPathQueryParameters3DPathfindingAlgorithm = NavigationPathQueryParameters3DPathfindingAlgorithm;
+  static readonly NavigationPathQueryParameters3DPathPostProcessing = NavigationPathQueryParameters3DPathPostProcessing;
+  static readonly NavigationPathQueryParameters3DPathMetadataFlags = NavigationPathQueryParameters3DPathMetadataFlags;
   get map(): GodotVariant {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["NavigationPathQueryParameters3D.map"]) as GodotVariant;
   }
@@ -48540,6 +56991,7 @@ export class NavigationPathQueryResult2D extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "NavigationPathQueryResult2D"));
   }
+  static readonly NavigationPathQueryResult2DPathSegmentType = NavigationPathQueryResult2DPathSegmentType;
   get path(): GodotVariant {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["NavigationPathQueryResult2D.path"]) as GodotVariant;
   }
@@ -48612,6 +57064,9 @@ export class NavigationPathQueryParameters2D extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "NavigationPathQueryParameters2D"));
   }
+  static readonly NavigationPathQueryParameters2DPathfindingAlgorithm = NavigationPathQueryParameters2DPathfindingAlgorithm;
+  static readonly NavigationPathQueryParameters2DPathPostProcessing = NavigationPathQueryParameters2DPathPostProcessing;
+  static readonly NavigationPathQueryParameters2DPathMetadataFlags = NavigationPathQueryParameters2DPathMetadataFlags;
   get map(): GodotVariant {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["NavigationPathQueryParameters2D.map"]) as GodotVariant;
   }
@@ -48831,6 +57286,8 @@ export class CameraFeed extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "CameraFeed"));
   }
+  static readonly CameraFeedFeedDataType = CameraFeedFeedDataType;
+  static readonly CameraFeedFeedPosition = CameraFeedFeedPosition;
   get feedIsActive(): boolean {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["CameraFeed.feed_is_active"]) as boolean;
   }
@@ -50445,6 +58902,7 @@ export class RDFramebufferPass extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "RDFramebufferPass"));
   }
+  static readonly RDFramebufferPassAttachmentUnused = RDFramebufferPassAttachmentUnused;
   get colorAttachments(): GodotVariant {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["RDFramebufferPass.color_attachments"]) as GodotVariant;
   }
@@ -50892,6 +59350,7 @@ export class AudioEffectSpectrumAnalyzer extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "AudioEffectSpectrumAnalyzer"));
   }
+  static readonly AudioEffectSpectrumAnalyzerFFTSize = AudioEffectSpectrumAnalyzerFFTSize;
   get bufferLength(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["AudioEffectSpectrumAnalyzer.buffer_length"]) as number;
   }
@@ -51036,6 +59495,7 @@ export class AudioEffectPitchShift extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "AudioEffectPitchShift"));
   }
+  static readonly AudioEffectPitchShiftFFTSize = AudioEffectPitchShiftFFTSize;
   get pitchScale(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["AudioEffectPitchShift.pitch_scale"]) as number;
   }
@@ -51531,6 +59991,7 @@ export class AudioEffectDistortion extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "AudioEffectDistortion"));
   }
+  static readonly AudioEffectDistortionMode = AudioEffectDistortionMode;
   get mode(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["AudioEffectDistortion.mode"]) as number;
   }
@@ -51854,6 +60315,7 @@ export class AudioStreamGenerator extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "AudioStreamGenerator"));
   }
+  static readonly AudioStreamGeneratorAudioStreamGeneratorMixRate = AudioStreamGeneratorAudioStreamGeneratorMixRate;
   get mixRateMode(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["AudioStreamGenerator.mix_rate_mode"]) as number;
   }
@@ -51908,6 +60370,7 @@ export class AudioEffectFilter extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "AudioEffectFilter"));
   }
+  static readonly AudioEffectFilterFilterDB = AudioEffectFilterFilterDB;
   get cutoffHz(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["AudioEffectFilter.cutoff_hz"]) as number;
   }
@@ -52213,6 +60676,7 @@ export class CameraServer extends TypedGodotObject {
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_FULL_CLASS_IDS.CameraServer) {
     super(getGodotRuntimeBridge(), classId, objectHandle);
   }
+  static readonly CameraServerFeedImage = CameraServerFeedImage;
   static setMonitoringFeeds(isMonitoringFeeds: boolean): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.CameraServer, GODOT_FULL_METHOD_IDS["CameraServer.set_monitoring_feeds"], [isMonitoringFeeds]) as void;
   }
@@ -53071,6 +61535,10 @@ export class MultiplayerPeer extends TypedGodotObject {
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_FULL_CLASS_IDS.MultiplayerPeer) {
     super(getGodotRuntimeBridge(), classId, objectHandle);
   }
+  static readonly MultiplayerPeerConnectionStatus = MultiplayerPeerConnectionStatus;
+  static readonly MultiplayerPeerTransferMode = MultiplayerPeerTransferMode;
+  static readonly MultiplayerPeerTargetPeerBroadcast = MultiplayerPeerTargetPeerBroadcast;
+  static readonly MultiplayerPeerTargetPeerServer = MultiplayerPeerTargetPeerServer;
   get refuseNewConnections(): boolean {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["MultiplayerPeer.refuse_new_connections"]) as boolean;
   }
@@ -53155,6 +61623,7 @@ export class OpenXRAndroidThreadSettingsExtension extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "OpenXRAndroidThreadSettingsExtension"));
   }
+  static readonly OpenXRAndroidThreadSettingsExtensionThreadType = OpenXRAndroidThreadSettingsExtensionThreadType;
   setApplicationThreadType(threadType: GodotVariant, threadId: number): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["OpenXRAndroidThreadSettingsExtension.set_application_thread_type"], [threadType, threadId]) as boolean;
   }
@@ -53280,6 +61749,7 @@ export class OpenXRFutureResult extends TypedGodotObject {
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_FULL_CLASS_IDS.OpenXRFutureResult) {
     super(getGodotRuntimeBridge(), classId, objectHandle);
   }
+  static readonly OpenXRFutureResultResultStatus = OpenXRFutureResultResultStatus;
   connectCompleted(callbackId: string): void {
     this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["OpenXRFutureResult.completed"], callbackId);
   }
@@ -53488,6 +61958,7 @@ export class ClassDB extends TypedGodotObject {
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_FULL_CLASS_IDS.ClassDB) {
     super(getGodotRuntimeBridge(), classId, objectHandle);
   }
+  static readonly ClassDBAPIType = ClassDBAPIType;
   static getClassList(): GodotVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.ClassDB, GODOT_FULL_METHOD_IDS["ClassDB.get_class_list"], []) as GodotVariant;
   }
@@ -53745,6 +62216,8 @@ export class ZIPPacker extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "ZIPPacker"));
   }
+  static readonly ZIPPackerZipAppend = ZIPPackerZipAppend;
+  static readonly ZIPPackerCompressionLevel = ZIPPackerCompressionLevel;
   get compressionLevel(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["ZIPPacker.compression_level"]) as number;
   }
@@ -53781,6 +62254,15 @@ export class Window extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "Window"));
   }
+  static readonly WindowMode = WindowMode;
+  static readonly WindowFlags = WindowFlags;
+  static readonly WindowContentScaleMode = WindowContentScaleMode;
+  static readonly WindowContentScaleAspect = WindowContentScaleAspect;
+  static readonly WindowContentScaleStretch = WindowContentScaleStretch;
+  static readonly WindowLayoutDirection = WindowLayoutDirection;
+  static readonly WindowWindowInitialPosition = WindowWindowInitialPosition;
+  static readonly WindowNotificationVisibilityChanged = WindowNotificationVisibilityChanged;
+  static readonly WindowNotificationThemeChanged = WindowNotificationThemeChanged;
   get mode(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["Window.mode"]) as number;
   }
@@ -54462,6 +62944,8 @@ export class WebSocketPeer extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "WebSocketPeer"));
   }
+  static readonly WebSocketPeerWriteMode = WebSocketPeerWriteMode;
+  static readonly WebSocketPeerState = WebSocketPeerState;
   get supportedProtocols(): GodotVariant {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["WebSocketPeer.supported_protocols"]) as GodotVariant;
   }
@@ -54687,6 +63171,9 @@ export class WebRTCPeerConnection extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "WebRTCPeerConnection"));
   }
+  static readonly WebRTCPeerConnectionConnectionState = WebRTCPeerConnectionConnectionState;
+  static readonly WebRTCPeerConnectionGatheringState = WebRTCPeerConnectionGatheringState;
+  static readonly WebRTCPeerConnectionSignalingState = WebRTCPeerConnectionSignalingState;
   connectSessionDescriptionCreated(callbackId: string): void {
     this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["WebRTCPeerConnection.session_description_created"], callbackId);
   }
@@ -54825,6 +63312,7 @@ export class UPNPDevice extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "UPNPDevice"));
   }
+  static readonly UPNPDeviceIGDStatus = UPNPDeviceIGDStatus;
   get descriptionUrl(): string {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["UPNPDevice.description_url"]) as string;
   }
@@ -54918,6 +63406,7 @@ export class UPNP extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "UPNP"));
   }
+  static readonly UPNPUPNPResult = UPNPUPNPResult;
   get discoverMulticastIf(): string {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["UPNP.discover_multicast_if"]) as string;
   }
@@ -54995,6 +63484,7 @@ export class TreeItem extends TypedGodotObject {
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_FULL_CLASS_IDS.TreeItem) {
     super(getGodotRuntimeBridge(), classId, objectHandle);
   }
+  static readonly TreeItemTreeCellMode = TreeItemTreeCellMode;
   get collapsed(): boolean {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["TreeItem.collapsed"]) as boolean;
   }
@@ -55391,6 +63881,9 @@ export class Tree extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "Tree"));
   }
+  static readonly TreeSelectMode = TreeSelectMode;
+  static readonly TreeDropModeFlags = TreeDropModeFlags;
+  static readonly TreeScrollHintMode = TreeScrollHintMode;
   get columns(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["Tree.columns"]) as number;
   }
@@ -55906,6 +64399,10 @@ export class TileSetAtlasSource extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "TileSetAtlasSource"));
   }
+  static readonly TileSetAtlasSourceTileAnimationMode = TileSetAtlasSourceTileAnimationMode;
+  static readonly TileSetAtlasSourceTransformFlipH = TileSetAtlasSourceTransformFlipH;
+  static readonly TileSetAtlasSourceTransformFlipV = TileSetAtlasSourceTransformFlipV;
+  static readonly TileSetAtlasSourceTransformTranspose = TileSetAtlasSourceTransformTranspose;
   get texture(): GodotVariant {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["TileSetAtlasSource.texture"]) as GodotVariant;
   }
@@ -56068,6 +64565,11 @@ export class TileSet extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "TileSet"));
   }
+  static readonly TileSetTileShape = TileSetTileShape;
+  static readonly TileSetTileLayout = TileSetTileLayout;
+  static readonly TileSetTileOffsetAxis = TileSetTileOffsetAxis;
+  static readonly TileSetCellNeighbor = TileSetCellNeighbor;
+  static readonly TileSetTerrainMode = TileSetTerrainMode;
   get tileShape(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["TileSet.tile_shape"]) as number;
   }
@@ -56413,6 +64915,7 @@ export class TileMapLayer extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "TileMapLayer"));
   }
+  static readonly TileMapLayerDebugVisibilityMode = TileMapLayerDebugVisibilityMode;
   get tileMapData(): GodotVariant {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["TileMapLayer.tile_map_data"]) as GodotVariant;
   }
@@ -56677,6 +65180,7 @@ export class TileMap extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "TileMap"));
   }
+  static readonly TileMapVisibilityMode = TileMapVisibilityMode;
   get tileSet(): GodotVariant {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["TileMap.tile_set"]) as GodotVariant;
   }
@@ -56964,6 +65468,25 @@ export class TextServer extends TypedGodotObject {
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_FULL_CLASS_IDS.TextServer) {
     super(getGodotRuntimeBridge(), classId, objectHandle);
   }
+  static readonly TextServerFontAntialiasing = TextServerFontAntialiasing;
+  static readonly TextServerFontLCDSubpixelLayout = TextServerFontLCDSubpixelLayout;
+  static readonly TextServerDirection = TextServerDirection;
+  static readonly TextServerOrientation = TextServerOrientation;
+  static readonly TextServerJustificationFlag = TextServerJustificationFlag;
+  static readonly TextServerAutowrapMode = TextServerAutowrapMode;
+  static readonly TextServerLineBreakFlag = TextServerLineBreakFlag;
+  static readonly TextServerVisibleCharactersBehavior = TextServerVisibleCharactersBehavior;
+  static readonly TextServerOverrunBehavior = TextServerOverrunBehavior;
+  static readonly TextServerTextOverrunFlag = TextServerTextOverrunFlag;
+  static readonly TextServerGraphemeFlag = TextServerGraphemeFlag;
+  static readonly TextServerHinting = TextServerHinting;
+  static readonly TextServerSubpixelPositioning = TextServerSubpixelPositioning;
+  static readonly TextServerFeature = TextServerFeature;
+  static readonly TextServerContourPointTag = TextServerContourPointTag;
+  static readonly TextServerSpacingType = TextServerSpacingType;
+  static readonly TextServerFontStyle = TextServerFontStyle;
+  static readonly TextServerStructuredTextParser = TextServerStructuredTextParser;
+  static readonly TextServerFixedSizeScaleMode = TextServerFixedSizeScaleMode;
   hasFeature(feature: GodotVariant): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServer.has_feature"], [feature]) as boolean;
   }
@@ -58134,6 +66657,13 @@ export class TextEdit extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "TextEdit"));
   }
+  static readonly TextEditMenuItems = TextEditMenuItems;
+  static readonly TextEditEditAction = TextEditEditAction;
+  static readonly TextEditSearchFlags = TextEditSearchFlags;
+  static readonly TextEditCaretType = TextEditCaretType;
+  static readonly TextEditSelectionMode = TextEditSelectionMode;
+  static readonly TextEditLineWrappingMode = TextEditLineWrappingMode;
+  static readonly TextEditGutterType = TextEditGutterType;
   get text(): string {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["TextEdit.text"]) as string;
   }
@@ -59208,6 +67738,8 @@ export class SurfaceTool extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "SurfaceTool"));
   }
+  static readonly SurfaceToolCustomFormat = SurfaceToolCustomFormat;
+  static readonly SurfaceToolSkinWeightCount = SurfaceToolSkinWeightCount;
   setSkinWeightCount(count: GodotVariant): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["SurfaceTool.set_skin_weight_count"], [count]) as void;
   }
@@ -59385,6 +67917,8 @@ export class Skeleton3D extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "Skeleton3D"));
   }
+  static readonly Skeleton3DModifierCallbackModeProcess = Skeleton3DModifierCallbackModeProcess;
+  static readonly Skeleton3DNotificationUpdateSkeleton = Skeleton3DNotificationUpdateSkeleton;
   get motionScale(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["Skeleton3D.motion_scale"]) as number;
   }
@@ -59604,6 +68138,7 @@ export class Shader extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "Shader"));
   }
+  static readonly ShaderMode = ShaderMode;
   get code(): string {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["Shader.code"]) as string;
   }
@@ -59640,6 +68175,7 @@ export class SceneTree extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "SceneTree"));
   }
+  static readonly SceneTreeGroupCallFlags = SceneTreeGroupCallFlags;
   get autoAcceptQuit(): boolean {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["SceneTree.auto_accept_quit"]) as boolean;
   }
@@ -59883,6 +68419,7 @@ export class SceneReplicationConfig extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "SceneReplicationConfig"));
   }
+  static readonly SceneReplicationConfigReplicationMode = SceneReplicationConfigReplicationMode;
   getProperties(): GodotVariant {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["SceneReplicationConfig.get_properties"], []) as GodotVariant;
   }
@@ -60063,6 +68600,9 @@ export class RigidBody3D extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "RigidBody3D"));
   }
+  static readonly RigidBody3DFreezeMode = RigidBody3DFreezeMode;
+  static readonly RigidBody3DCenterOfMassMode = RigidBody3DCenterOfMassMode;
+  static readonly RigidBody3DDampMode = RigidBody3DDampMode;
   get mass(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["RigidBody3D.mass"]) as number;
   }
@@ -60405,6 +68945,10 @@ export class RigidBody2D extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "RigidBody2D"));
   }
+  static readonly RigidBody2DFreezeMode = RigidBody2DFreezeMode;
+  static readonly RigidBody2DCenterOfMassMode = RigidBody2DCenterOfMassMode;
+  static readonly RigidBody2DDampMode = RigidBody2DDampMode;
+  static readonly RigidBody2DCCDMode = RigidBody2DCCDMode;
   get mass(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["RigidBody2D.mass"]) as number;
   }
@@ -60744,6 +69288,10 @@ export class RichTextLabel extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "RichTextLabel"));
   }
+  static readonly RichTextLabelListType = RichTextLabelListType;
+  static readonly RichTextLabelMenuItems = RichTextLabelMenuItems;
+  static readonly RichTextLabelMetaUnderline = RichTextLabelMetaUnderline;
+  static readonly RichTextLabelImageUpdateMask = RichTextLabelImageUpdateMask;
   get bbcodeEnabled(): boolean {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["RichTextLabel.bbcode_enabled"]) as boolean;
   }
@@ -61358,6 +69906,7 @@ export class ResourceSaver extends TypedGodotObject {
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_FULL_CLASS_IDS.ResourceSaver) {
     super(getGodotRuntimeBridge(), classId, objectHandle);
   }
+  static readonly ResourceSaverSaverFlags = ResourceSaverSaverFlags;
   static save(resource: GodotVariant, path: string, flags: GodotVariant): GodotVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.ResourceSaver, GODOT_FULL_METHOD_IDS["ResourceSaver.save"], [resource, path, flags]) as GodotVariant;
   }
@@ -61384,6 +69933,8 @@ export class ResourceLoader extends TypedGodotObject {
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_FULL_CLASS_IDS.ResourceLoader) {
     super(getGodotRuntimeBridge(), classId, objectHandle);
   }
+  static readonly ResourceLoaderThreadLoadStatus = ResourceLoaderThreadLoadStatus;
+  static readonly ResourceLoaderCacheMode = ResourceLoaderCacheMode;
   static loadThreadedRequest(path: string, typeHint: string, useSubThreads: boolean, cacheMode: GodotVariant): GodotVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.ResourceLoader, GODOT_FULL_METHOD_IDS["ResourceLoader.load_threaded_request"], [path, typeHint, useSubThreads, cacheMode]) as GodotVariant;
   }
@@ -61434,6 +69985,107 @@ export class RenderingServer extends TypedGodotObject {
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_FULL_CLASS_IDS.RenderingServer) {
     super(getGodotRuntimeBridge(), classId, objectHandle);
   }
+  static readonly RenderingServerTextureType = RenderingServerTextureType;
+  static readonly RenderingServerTextureLayeredType = RenderingServerTextureLayeredType;
+  static readonly RenderingServerCubeMapLayer = RenderingServerCubeMapLayer;
+  static readonly RenderingServerShaderMode = RenderingServerShaderMode;
+  static readonly RenderingServerArrayType = RenderingServerArrayType;
+  static readonly RenderingServerArrayCustomFormat = RenderingServerArrayCustomFormat;
+  static readonly RenderingServerArrayFormat = RenderingServerArrayFormat;
+  static readonly RenderingServerPrimitiveType = RenderingServerPrimitiveType;
+  static readonly RenderingServerBlendShapeMode = RenderingServerBlendShapeMode;
+  static readonly RenderingServerMultimeshTransformFormat = RenderingServerMultimeshTransformFormat;
+  static readonly RenderingServerMultimeshPhysicsInterpolationQuality = RenderingServerMultimeshPhysicsInterpolationQuality;
+  static readonly RenderingServerLightProjectorFilter = RenderingServerLightProjectorFilter;
+  static readonly RenderingServerLightType = RenderingServerLightType;
+  static readonly RenderingServerLightParam = RenderingServerLightParam;
+  static readonly RenderingServerLightBakeMode = RenderingServerLightBakeMode;
+  static readonly RenderingServerLightOmniShadowMode = RenderingServerLightOmniShadowMode;
+  static readonly RenderingServerLightDirectionalShadowMode = RenderingServerLightDirectionalShadowMode;
+  static readonly RenderingServerLightDirectionalSkyMode = RenderingServerLightDirectionalSkyMode;
+  static readonly RenderingServerShadowQuality = RenderingServerShadowQuality;
+  static readonly RenderingServerReflectionProbeUpdateMode = RenderingServerReflectionProbeUpdateMode;
+  static readonly RenderingServerReflectionProbeAmbientMode = RenderingServerReflectionProbeAmbientMode;
+  static readonly RenderingServerDecalTexture = RenderingServerDecalTexture;
+  static readonly RenderingServerDecalFilter = RenderingServerDecalFilter;
+  static readonly RenderingServerVoxelGIQuality = RenderingServerVoxelGIQuality;
+  static readonly RenderingServerParticlesMode = RenderingServerParticlesMode;
+  static readonly RenderingServerParticlesTransformAlign = RenderingServerParticlesTransformAlign;
+  static readonly RenderingServerParticlesDrawOrder = RenderingServerParticlesDrawOrder;
+  static readonly RenderingServerParticlesCollisionType = RenderingServerParticlesCollisionType;
+  static readonly RenderingServerParticlesCollisionHeightfieldResolution = RenderingServerParticlesCollisionHeightfieldResolution;
+  static readonly RenderingServerFogVolumeShape = RenderingServerFogVolumeShape;
+  static readonly RenderingServerViewportScaling3DMode = RenderingServerViewportScaling3DMode;
+  static readonly RenderingServerViewportUpdateMode = RenderingServerViewportUpdateMode;
+  static readonly RenderingServerViewportClearMode = RenderingServerViewportClearMode;
+  static readonly RenderingServerViewportEnvironmentMode = RenderingServerViewportEnvironmentMode;
+  static readonly RenderingServerViewportSDFOversize = RenderingServerViewportSDFOversize;
+  static readonly RenderingServerViewportSDFScale = RenderingServerViewportSDFScale;
+  static readonly RenderingServerViewportMSAA = RenderingServerViewportMSAA;
+  static readonly RenderingServerViewportAnisotropicFiltering = RenderingServerViewportAnisotropicFiltering;
+  static readonly RenderingServerViewportScreenSpaceAA = RenderingServerViewportScreenSpaceAA;
+  static readonly RenderingServerViewportOcclusionCullingBuildQuality = RenderingServerViewportOcclusionCullingBuildQuality;
+  static readonly RenderingServerViewportRenderInfo = RenderingServerViewportRenderInfo;
+  static readonly RenderingServerViewportRenderInfoType = RenderingServerViewportRenderInfoType;
+  static readonly RenderingServerViewportDebugDraw = RenderingServerViewportDebugDraw;
+  static readonly RenderingServerViewportVRSMode = RenderingServerViewportVRSMode;
+  static readonly RenderingServerViewportVRSUpdateMode = RenderingServerViewportVRSUpdateMode;
+  static readonly RenderingServerSkyMode = RenderingServerSkyMode;
+  static readonly RenderingServerCompositorEffectFlags = RenderingServerCompositorEffectFlags;
+  static readonly RenderingServerCompositorEffectCallbackType = RenderingServerCompositorEffectCallbackType;
+  static readonly RenderingServerEnvironmentBG = RenderingServerEnvironmentBG;
+  static readonly RenderingServerEnvironmentAmbientSource = RenderingServerEnvironmentAmbientSource;
+  static readonly RenderingServerEnvironmentReflectionSource = RenderingServerEnvironmentReflectionSource;
+  static readonly RenderingServerEnvironmentGlowBlendMode = RenderingServerEnvironmentGlowBlendMode;
+  static readonly RenderingServerEnvironmentFogMode = RenderingServerEnvironmentFogMode;
+  static readonly RenderingServerEnvironmentToneMapper = RenderingServerEnvironmentToneMapper;
+  static readonly RenderingServerEnvironmentSSRRoughnessQuality = RenderingServerEnvironmentSSRRoughnessQuality;
+  static readonly RenderingServerEnvironmentSSAOQuality = RenderingServerEnvironmentSSAOQuality;
+  static readonly RenderingServerEnvironmentSSILQuality = RenderingServerEnvironmentSSILQuality;
+  static readonly RenderingServerEnvironmentSDFGIYScale = RenderingServerEnvironmentSDFGIYScale;
+  static readonly RenderingServerEnvironmentSDFGIRayCount = RenderingServerEnvironmentSDFGIRayCount;
+  static readonly RenderingServerEnvironmentSDFGIFramesToConverge = RenderingServerEnvironmentSDFGIFramesToConverge;
+  static readonly RenderingServerEnvironmentSDFGIFramesToUpdateLight = RenderingServerEnvironmentSDFGIFramesToUpdateLight;
+  static readonly RenderingServerSubSurfaceScatteringQuality = RenderingServerSubSurfaceScatteringQuality;
+  static readonly RenderingServerDOFBokehShape = RenderingServerDOFBokehShape;
+  static readonly RenderingServerDOFBlurQuality = RenderingServerDOFBlurQuality;
+  static readonly RenderingServerInstanceType = RenderingServerInstanceType;
+  static readonly RenderingServerInstanceFlags = RenderingServerInstanceFlags;
+  static readonly RenderingServerShadowCastingSetting = RenderingServerShadowCastingSetting;
+  static readonly RenderingServerVisibilityRangeFadeMode = RenderingServerVisibilityRangeFadeMode;
+  static readonly RenderingServerBakeChannels = RenderingServerBakeChannels;
+  static readonly RenderingServerCanvasTextureChannel = RenderingServerCanvasTextureChannel;
+  static readonly RenderingServerNinePatchAxisMode = RenderingServerNinePatchAxisMode;
+  static readonly RenderingServerCanvasItemTextureFilter = RenderingServerCanvasItemTextureFilter;
+  static readonly RenderingServerCanvasItemTextureRepeat = RenderingServerCanvasItemTextureRepeat;
+  static readonly RenderingServerCanvasGroupMode = RenderingServerCanvasGroupMode;
+  static readonly RenderingServerCanvasLightMode = RenderingServerCanvasLightMode;
+  static readonly RenderingServerCanvasLightBlendMode = RenderingServerCanvasLightBlendMode;
+  static readonly RenderingServerCanvasLightShadowFilter = RenderingServerCanvasLightShadowFilter;
+  static readonly RenderingServerCanvasOccluderPolygonCullMode = RenderingServerCanvasOccluderPolygonCullMode;
+  static readonly RenderingServerGlobalShaderParameterType = RenderingServerGlobalShaderParameterType;
+  static readonly RenderingServerRenderingInfo = RenderingServerRenderingInfo;
+  static readonly RenderingServerPipelineSource = RenderingServerPipelineSource;
+  static readonly RenderingServerSplashStretchMode = RenderingServerSplashStretchMode;
+  static readonly RenderingServerFeatures = RenderingServerFeatures;
+  static readonly RenderingServerNoIndexArray = RenderingServerNoIndexArray;
+  static readonly RenderingServerArrayWeightsSize = RenderingServerArrayWeightsSize;
+  static readonly RenderingServerCanvasItemZMin = RenderingServerCanvasItemZMin;
+  static readonly RenderingServerCanvasItemZMax = RenderingServerCanvasItemZMax;
+  static readonly RenderingServerCanvasLayerMin = RenderingServerCanvasLayerMin;
+  static readonly RenderingServerCanvasLayerMax = RenderingServerCanvasLayerMax;
+  static readonly RenderingServerMaxGlowLevels = RenderingServerMaxGlowLevels;
+  static readonly RenderingServerMaxCursors = RenderingServerMaxCursors;
+  static readonly RenderingServerMax2dDirectionalLights = RenderingServerMax2dDirectionalLights;
+  static readonly RenderingServerMaxMeshSurfaces = RenderingServerMaxMeshSurfaces;
+  static readonly RenderingServerMaterialRenderPriorityMin = RenderingServerMaterialRenderPriorityMin;
+  static readonly RenderingServerMaterialRenderPriorityMax = RenderingServerMaterialRenderPriorityMax;
+  static readonly RenderingServerArrayCustomCount = RenderingServerArrayCustomCount;
+  static readonly RenderingServerParticlesEmitFlagPosition = RenderingServerParticlesEmitFlagPosition;
+  static readonly RenderingServerParticlesEmitFlagRotationScale = RenderingServerParticlesEmitFlagRotationScale;
+  static readonly RenderingServerParticlesEmitFlagVelocity = RenderingServerParticlesEmitFlagVelocity;
+  static readonly RenderingServerParticlesEmitFlagColor = RenderingServerParticlesEmitFlagColor;
+  static readonly RenderingServerParticlesEmitFlagCustom = RenderingServerParticlesEmitFlagCustom;
   static texture2dCreate(image: GodotVariant): GodotVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.texture_2d_create"], [image]) as GodotVariant;
   }
@@ -63020,6 +71672,44 @@ export class RenderingDevice extends TypedGodotObject {
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_FULL_CLASS_IDS.RenderingDevice) {
     super(getGodotRuntimeBridge(), classId, objectHandle);
   }
+  static readonly RenderingDeviceDeviceType = RenderingDeviceDeviceType;
+  static readonly RenderingDeviceDriverResource = RenderingDeviceDriverResource;
+  static readonly RenderingDeviceDataFormat = RenderingDeviceDataFormat;
+  static readonly RenderingDeviceBarrierMask = RenderingDeviceBarrierMask;
+  static readonly RenderingDeviceTextureType = RenderingDeviceTextureType;
+  static readonly RenderingDeviceTextureSamples = RenderingDeviceTextureSamples;
+  static readonly RenderingDeviceTextureUsageBits = RenderingDeviceTextureUsageBits;
+  static readonly RenderingDeviceTextureSwizzle = RenderingDeviceTextureSwizzle;
+  static readonly RenderingDeviceTextureSliceType = RenderingDeviceTextureSliceType;
+  static readonly RenderingDeviceSamplerFilter = RenderingDeviceSamplerFilter;
+  static readonly RenderingDeviceSamplerRepeatMode = RenderingDeviceSamplerRepeatMode;
+  static readonly RenderingDeviceSamplerBorderColor = RenderingDeviceSamplerBorderColor;
+  static readonly RenderingDeviceVertexFrequency = RenderingDeviceVertexFrequency;
+  static readonly RenderingDeviceIndexBufferFormat = RenderingDeviceIndexBufferFormat;
+  static readonly RenderingDeviceStorageBufferUsage = RenderingDeviceStorageBufferUsage;
+  static readonly RenderingDeviceBufferCreationBits = RenderingDeviceBufferCreationBits;
+  static readonly RenderingDeviceUniformType = RenderingDeviceUniformType;
+  static readonly RenderingDeviceRenderPrimitive = RenderingDeviceRenderPrimitive;
+  static readonly RenderingDevicePolygonCullMode = RenderingDevicePolygonCullMode;
+  static readonly RenderingDevicePolygonFrontFace = RenderingDevicePolygonFrontFace;
+  static readonly RenderingDeviceStencilOperation = RenderingDeviceStencilOperation;
+  static readonly RenderingDeviceCompareOperator = RenderingDeviceCompareOperator;
+  static readonly RenderingDeviceLogicOperation = RenderingDeviceLogicOperation;
+  static readonly RenderingDeviceBlendFactor = RenderingDeviceBlendFactor;
+  static readonly RenderingDeviceBlendOperation = RenderingDeviceBlendOperation;
+  static readonly RenderingDevicePipelineDynamicStateFlags = RenderingDevicePipelineDynamicStateFlags;
+  static readonly RenderingDeviceInitialAction = RenderingDeviceInitialAction;
+  static readonly RenderingDeviceFinalAction = RenderingDeviceFinalAction;
+  static readonly RenderingDeviceShaderStage = RenderingDeviceShaderStage;
+  static readonly RenderingDeviceShaderLanguage = RenderingDeviceShaderLanguage;
+  static readonly RenderingDevicePipelineSpecializationConstantType = RenderingDevicePipelineSpecializationConstantType;
+  static readonly RenderingDeviceFeatures = RenderingDeviceFeatures;
+  static readonly RenderingDeviceLimit = RenderingDeviceLimit;
+  static readonly RenderingDeviceMemoryType = RenderingDeviceMemoryType;
+  static readonly RenderingDeviceBreadcrumbMarker = RenderingDeviceBreadcrumbMarker;
+  static readonly RenderingDeviceDrawFlags = RenderingDeviceDrawFlags;
+  static readonly RenderingDeviceInvalidId = RenderingDeviceInvalidId;
+  static readonly RenderingDeviceInvalidFormatId = RenderingDeviceInvalidFormatId;
   textureCreate(format: GodotVariant, view: GodotVariant, data: GodotVariant): GodotVariant {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RenderingDevice.texture_create"], [format, view, data]) as GodotVariant;
   }
@@ -63523,6 +72213,7 @@ export class PortableCompressedTexture2D extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "PortableCompressedTexture2D"));
   }
+  static readonly PortableCompressedTexture2DCompressionMode = PortableCompressedTexture2DCompressionMode;
   get sizeOverride(): Vector2 {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["PortableCompressedTexture2D.size_override"]) as Vector2;
   }
@@ -63933,6 +72624,25 @@ export class PhysicsServer3D extends TypedGodotObject {
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_FULL_CLASS_IDS.PhysicsServer3D) {
     super(getGodotRuntimeBridge(), classId, objectHandle);
   }
+  static readonly PhysicsServer3DJointType = PhysicsServer3DJointType;
+  static readonly PhysicsServer3DPinJointParam = PhysicsServer3DPinJointParam;
+  static readonly PhysicsServer3DHingeJointParam = PhysicsServer3DHingeJointParam;
+  static readonly PhysicsServer3DHingeJointFlag = PhysicsServer3DHingeJointFlag;
+  static readonly PhysicsServer3DSliderJointParam = PhysicsServer3DSliderJointParam;
+  static readonly PhysicsServer3DConeTwistJointParam = PhysicsServer3DConeTwistJointParam;
+  static readonly PhysicsServer3DG6DOFJointAxisParam = PhysicsServer3DG6DOFJointAxisParam;
+  static readonly PhysicsServer3DG6DOFJointAxisFlag = PhysicsServer3DG6DOFJointAxisFlag;
+  static readonly PhysicsServer3DShapeType = PhysicsServer3DShapeType;
+  static readonly PhysicsServer3DAreaParameter = PhysicsServer3DAreaParameter;
+  static readonly PhysicsServer3DAreaSpaceOverrideMode = PhysicsServer3DAreaSpaceOverrideMode;
+  static readonly PhysicsServer3DBodyMode = PhysicsServer3DBodyMode;
+  static readonly PhysicsServer3DBodyParameter = PhysicsServer3DBodyParameter;
+  static readonly PhysicsServer3DBodyDampMode = PhysicsServer3DBodyDampMode;
+  static readonly PhysicsServer3DBodyState = PhysicsServer3DBodyState;
+  static readonly PhysicsServer3DAreaBodyStatus = PhysicsServer3DAreaBodyStatus;
+  static readonly PhysicsServer3DProcessInfo = PhysicsServer3DProcessInfo;
+  static readonly PhysicsServer3DSpaceParameter = PhysicsServer3DSpaceParameter;
+  static readonly PhysicsServer3DBodyAxis = PhysicsServer3DBodyAxis;
   static worldBoundaryShapeCreate(): GodotVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.PhysicsServer3D, GODOT_FULL_METHOD_IDS["PhysicsServer3D.world_boundary_shape_create"], []) as GodotVariant;
   }
@@ -64466,6 +73176,22 @@ export class PhysicsServer2D extends TypedGodotObject {
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_FULL_CLASS_IDS.PhysicsServer2D) {
     super(getGodotRuntimeBridge(), classId, objectHandle);
   }
+  static readonly PhysicsServer2DSpaceParameter = PhysicsServer2DSpaceParameter;
+  static readonly PhysicsServer2DShapeType = PhysicsServer2DShapeType;
+  static readonly PhysicsServer2DAreaParameter = PhysicsServer2DAreaParameter;
+  static readonly PhysicsServer2DAreaSpaceOverrideMode = PhysicsServer2DAreaSpaceOverrideMode;
+  static readonly PhysicsServer2DBodyMode = PhysicsServer2DBodyMode;
+  static readonly PhysicsServer2DBodyParameter = PhysicsServer2DBodyParameter;
+  static readonly PhysicsServer2DBodyDampMode = PhysicsServer2DBodyDampMode;
+  static readonly PhysicsServer2DBodyState = PhysicsServer2DBodyState;
+  static readonly PhysicsServer2DJointType = PhysicsServer2DJointType;
+  static readonly PhysicsServer2DJointParam = PhysicsServer2DJointParam;
+  static readonly PhysicsServer2DPinJointParam = PhysicsServer2DPinJointParam;
+  static readonly PhysicsServer2DPinJointFlag = PhysicsServer2DPinJointFlag;
+  static readonly PhysicsServer2DDampedSpringParam = PhysicsServer2DDampedSpringParam;
+  static readonly PhysicsServer2DCCDMode = PhysicsServer2DCCDMode;
+  static readonly PhysicsServer2DAreaBodyStatus = PhysicsServer2DAreaBodyStatus;
+  static readonly PhysicsServer2DProcessInfo = PhysicsServer2DProcessInfo;
   static worldBoundaryShapeCreate(): GodotVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.PhysicsServer2D, GODOT_FULL_METHOD_IDS["PhysicsServer2D.world_boundary_shape_create"], []) as GodotVariant;
   }
@@ -65672,6 +74398,8 @@ export class PhysicalBone3D extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "PhysicalBone3D"));
   }
+  static readonly PhysicalBone3DDampMode = PhysicalBone3DDampMode;
+  static readonly PhysicalBone3DJointType = PhysicalBone3DJointType;
   get jointType(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["PhysicalBone3D.joint_type"]) as number;
   }
@@ -65890,6 +74618,8 @@ export class Performance extends TypedGodotObject {
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_FULL_CLASS_IDS.Performance) {
     super(getGodotRuntimeBridge(), classId, objectHandle);
   }
+  static readonly PerformanceMonitor = PerformanceMonitor;
+  static readonly PerformanceMonitorType = PerformanceMonitorType;
   static getMonitor(monitor: GodotVariant): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.Performance, GODOT_FULL_METHOD_IDS["Performance.get_monitor"], [monitor]) as number;
   }
@@ -66070,6 +74800,7 @@ export class OpenXRAPIExtension extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "OpenXRAPIExtension"));
   }
+  static readonly OpenXRAPIExtensionOpenXRAlphaBlendModeSupport = OpenXRAPIExtensionOpenXRAlphaBlendModeSupport;
   getOpenxrVersion(): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["OpenXRAPIExtension.get_openxr_version"], []) as number;
   }
@@ -66219,6 +74950,9 @@ export class OS extends TypedGodotObject {
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_FULL_CLASS_IDS.OS) {
     super(getGodotRuntimeBridge(), classId, objectHandle);
   }
+  static readonly OSRenderingDriver = OSRenderingDriver;
+  static readonly OSSystemDir = OSSystemDir;
+  static readonly OSStdHandleType = OSStdHandleType;
   static getEntropy(size: number): GodotVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.OS, GODOT_FULL_METHOD_IDS["OS.get_entropy"], [size]) as GodotVariant;
   }
@@ -66512,6 +75246,12 @@ export class Node3D extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "Node3D"));
   }
+  static readonly Node3DRotationEditMode = Node3DRotationEditMode;
+  static readonly Node3DNotificationTransformChanged = Node3DNotificationTransformChanged;
+  static readonly Node3DNotificationEnterWorld = Node3DNotificationEnterWorld;
+  static readonly Node3DNotificationExitWorld = Node3DNotificationExitWorld;
+  static readonly Node3DNotificationVisibilityChanged = Node3DNotificationVisibilityChanged;
+  static readonly Node3DNotificationLocalTransformChanged = Node3DNotificationLocalTransformChanged;
   get transform(): GodotVariant {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["Node3D.transform"]) as GodotVariant;
   }
@@ -66839,6 +75579,59 @@ export class Node extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "Node"));
   }
+  static readonly NodeProcessMode = NodeProcessMode;
+  static readonly NodeProcessThreadGroup = NodeProcessThreadGroup;
+  static readonly NodeProcessThreadMessages = NodeProcessThreadMessages;
+  static readonly NodePhysicsInterpolationMode = NodePhysicsInterpolationMode;
+  static readonly NodeDuplicateFlags = NodeDuplicateFlags;
+  static readonly NodeInternalMode = NodeInternalMode;
+  static readonly NodeAutoTranslateMode = NodeAutoTranslateMode;
+  static readonly NodeNotificationEnterTree = NodeNotificationEnterTree;
+  static readonly NodeNotificationExitTree = NodeNotificationExitTree;
+  static readonly NodeNotificationMovedInParent = NodeNotificationMovedInParent;
+  static readonly NodeNotificationReady = NodeNotificationReady;
+  static readonly NodeNotificationPaused = NodeNotificationPaused;
+  static readonly NodeNotificationUnpaused = NodeNotificationUnpaused;
+  static readonly NodeNotificationPhysicsProcess = NodeNotificationPhysicsProcess;
+  static readonly NodeNotificationProcess = NodeNotificationProcess;
+  static readonly NodeNotificationParented = NodeNotificationParented;
+  static readonly NodeNotificationUnparented = NodeNotificationUnparented;
+  static readonly NodeNotificationSceneInstantiated = NodeNotificationSceneInstantiated;
+  static readonly NodeNotificationDragBegin = NodeNotificationDragBegin;
+  static readonly NodeNotificationDragEnd = NodeNotificationDragEnd;
+  static readonly NodeNotificationPathRenamed = NodeNotificationPathRenamed;
+  static readonly NodeNotificationChildOrderChanged = NodeNotificationChildOrderChanged;
+  static readonly NodeNotificationInternalProcess = NodeNotificationInternalProcess;
+  static readonly NodeNotificationInternalPhysicsProcess = NodeNotificationInternalPhysicsProcess;
+  static readonly NodeNotificationPostEnterTree = NodeNotificationPostEnterTree;
+  static readonly NodeNotificationDisabled = NodeNotificationDisabled;
+  static readonly NodeNotificationEnabled = NodeNotificationEnabled;
+  static readonly NodeNotificationResetPhysicsInterpolation = NodeNotificationResetPhysicsInterpolation;
+  static readonly NodeNotificationEditorPreSave = NodeNotificationEditorPreSave;
+  static readonly NodeNotificationEditorPostSave = NodeNotificationEditorPostSave;
+  static readonly NodeNotificationWmMouseEnter = NodeNotificationWmMouseEnter;
+  static readonly NodeNotificationWmMouseExit = NodeNotificationWmMouseExit;
+  static readonly NodeNotificationWmWindowFocusIn = NodeNotificationWmWindowFocusIn;
+  static readonly NodeNotificationWmWindowFocusOut = NodeNotificationWmWindowFocusOut;
+  static readonly NodeNotificationWmCloseRequest = NodeNotificationWmCloseRequest;
+  static readonly NodeNotificationWmGoBackRequest = NodeNotificationWmGoBackRequest;
+  static readonly NodeNotificationWmSizeChanged = NodeNotificationWmSizeChanged;
+  static readonly NodeNotificationWmDpiChange = NodeNotificationWmDpiChange;
+  static readonly NodeNotificationVpMouseEnter = NodeNotificationVpMouseEnter;
+  static readonly NodeNotificationVpMouseExit = NodeNotificationVpMouseExit;
+  static readonly NodeNotificationWmPositionChanged = NodeNotificationWmPositionChanged;
+  static readonly NodeNotificationOsMemoryWarning = NodeNotificationOsMemoryWarning;
+  static readonly NodeNotificationTranslationChanged = NodeNotificationTranslationChanged;
+  static readonly NodeNotificationWmAbout = NodeNotificationWmAbout;
+  static readonly NodeNotificationCrash = NodeNotificationCrash;
+  static readonly NodeNotificationOsImeUpdate = NodeNotificationOsImeUpdate;
+  static readonly NodeNotificationApplicationResumed = NodeNotificationApplicationResumed;
+  static readonly NodeNotificationApplicationPaused = NodeNotificationApplicationPaused;
+  static readonly NodeNotificationApplicationFocusIn = NodeNotificationApplicationFocusIn;
+  static readonly NodeNotificationApplicationFocusOut = NodeNotificationApplicationFocusOut;
+  static readonly NodeNotificationTextServerChanged = NodeNotificationTextServerChanged;
+  static readonly NodeNotificationAccessibilityUpdate = NodeNotificationAccessibilityUpdate;
+  static readonly NodeNotificationAccessibilityInvalidate = NodeNotificationAccessibilityInvalidate;
   get name(): string {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["Node.name"]) as string;
   }
@@ -67363,6 +76156,7 @@ export class NavigationServer3D extends TypedGodotObject {
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_FULL_CLASS_IDS.NavigationServer3D) {
     super(getGodotRuntimeBridge(), classId, objectHandle);
   }
+  static readonly NavigationServer3DProcessInfo = NavigationServer3DProcessInfo;
   static getMaps(): GodotVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.NavigationServer3D, GODOT_FULL_METHOD_IDS["NavigationServer3D.get_maps"], []) as GodotVariant;
   }
@@ -67833,6 +76627,7 @@ export class NavigationServer2D extends TypedGodotObject {
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_FULL_CLASS_IDS.NavigationServer2D) {
     super(getGodotRuntimeBridge(), classId, objectHandle);
   }
+  static readonly NavigationServer2DProcessInfo = NavigationServer2DProcessInfo;
   static getMaps(): GodotVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.NavigationServer2D, GODOT_FULL_METHOD_IDS["NavigationServer2D.get_maps"], []) as GodotVariant;
   }
@@ -68272,6 +77067,8 @@ export class NativeMenu extends TypedGodotObject {
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_FULL_CLASS_IDS.NativeMenu) {
     super(getGodotRuntimeBridge(), classId, objectHandle);
   }
+  static readonly NativeMenuFeature = NativeMenuFeature;
+  static readonly NativeMenuSystemMenus = NativeMenuSystemMenus;
   static hasFeature(feature: GodotVariant): boolean {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.NativeMenu, GODOT_FULL_METHOD_IDS["NativeMenu.has_feature"], [feature]) as boolean;
   }
@@ -68484,6 +77281,7 @@ export class MultiplayerAPI extends TypedGodotObject {
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_FULL_CLASS_IDS.MultiplayerAPI) {
     super(getGodotRuntimeBridge(), classId, objectHandle);
   }
+  static readonly MultiplayerAPIRPCMode = MultiplayerAPIRPCMode;
   get multiplayerPeer(): GodotVariant {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["MultiplayerAPI.multiplayer_peer"]) as GodotVariant;
   }
@@ -68556,6 +77354,9 @@ export class Line2D extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "Line2D"));
   }
+  static readonly Line2DLineJointMode = Line2DLineJointMode;
+  static readonly Line2DLineCapMode = Line2DLineCapMode;
+  static readonly Line2DLineTextureMode = Line2DLineTextureMode;
   get points(): GodotVariant {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["Line2D.points"]) as GodotVariant;
   }
@@ -68789,6 +77590,9 @@ export class ItemList extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "ItemList"));
   }
+  static readonly ItemListIconMode = ItemListIconMode;
+  static readonly ItemListSelectMode = ItemListSelectMode;
+  static readonly ItemListScrollHintMode = ItemListScrollHintMode;
   get selectMode(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["ItemList.select_mode"]) as number;
   }
@@ -69222,6 +78026,8 @@ export class Input extends TypedGodotObject {
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_FULL_CLASS_IDS.Input) {
     super(getGodotRuntimeBridge(), classId, objectHandle);
   }
+  static readonly InputMouseMode = InputMouseMode;
+  static readonly InputCursorShape = InputCursorShape;
   static isAnythingPressed(): boolean {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.Input, GODOT_FULL_METHOD_IDS["Input.is_anything_pressed"], []) as boolean;
   }
@@ -69524,6 +78330,10 @@ export class IP extends TypedGodotObject {
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_FULL_CLASS_IDS.IP) {
     super(getGodotRuntimeBridge(), classId, objectHandle);
   }
+  static readonly IPResolverStatus = IPResolverStatus;
+  static readonly IPType = IPType;
+  static readonly IPResolverMaxQueries = IPResolverMaxQueries;
+  static readonly IPResolverInvalidId = IPResolverInvalidId;
   static resolveHostname(host: string, ipType: GodotVariant): string {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.IP, GODOT_FULL_METHOD_IDS["IP.resolve_hostname"], [host, ipType]) as string;
   }
@@ -69563,6 +78373,7 @@ export class HTTPRequest extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "HTTPRequest"));
   }
+  static readonly HTTPRequestResult = HTTPRequestResult;
   get downloadFile(): string {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["HTTPRequest.download_file"]) as string;
   }
@@ -69686,6 +78497,7 @@ export class GridMap extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "GridMap"));
   }
+  static readonly GridMapInvalidCellItem = GridMapInvalidCellItem;
   get meshLibrary(): GodotVariant {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["GridMap.mesh_library"]) as GodotVariant;
   }
@@ -70128,6 +78940,9 @@ export class Geometry2D extends TypedGodotObject {
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_FULL_CLASS_IDS.Geometry2D) {
     super(getGodotRuntimeBridge(), classId, objectHandle);
   }
+  static readonly Geometry2DPolyBooleanOperation = Geometry2DPolyBooleanOperation;
+  static readonly Geometry2DPolyJoinType = Geometry2DPolyJoinType;
+  static readonly Geometry2DPolyEndType = Geometry2DPolyEndType;
   static isPointInCircle(point: Vector2, circlePosition: Vector2, circleRadius: number): boolean {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.Geometry2D, GODOT_FULL_METHOD_IDS["Geometry2D.is_point_in_circle"], [point, circlePosition, circleRadius]) as boolean;
   }
@@ -70209,6 +79024,8 @@ export class GLTFDocument extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "GLTFDocument"));
   }
+  static readonly GLTFDocumentRootNodeMode = GLTFDocumentRootNodeMode;
+  static readonly GLTFDocumentVisibilityMode = GLTFDocumentVisibilityMode;
   get imageFormat(): string {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["GLTFDocument.image_format"]) as string;
   }
@@ -70439,6 +79256,10 @@ export class FileDialog extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "FileDialog"));
   }
+  static readonly FileDialogFileMode = FileDialogFileMode;
+  static readonly FileDialogAccess = FileDialogAccess;
+  static readonly FileDialogDisplayMode = FileDialogDisplayMode;
+  static readonly FileDialogCustomization = FileDialogCustomization;
   get modeOverridesTitle(): boolean {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["FileDialog.mode_overrides_title"]) as boolean;
   }
@@ -70876,6 +79697,9 @@ export class ENetConnection extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "ENetConnection"));
   }
+  static readonly ENetConnectionCompressionMode = ENetConnectionCompressionMode;
+  static readonly ENetConnectionEventType = ENetConnectionEventType;
+  static readonly ENetConnectionHostStatistic = ENetConnectionHostStatistic;
   createHostBound(bindAddress: string, bindPort: number, maxPeers: number, maxChannels: number, inBandwidth: number, outBandwidth: number): GodotVariant {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ENetConnection.create_host_bound"], [bindAddress, bindPort, maxPeers, maxChannels, inBandwidth, outBandwidth]) as GodotVariant;
   }
@@ -70938,6 +79762,34 @@ export class DisplayServer extends TypedGodotObject {
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_FULL_CLASS_IDS.DisplayServer) {
     super(getGodotRuntimeBridge(), classId, objectHandle);
   }
+  static readonly DisplayServerFeature = DisplayServerFeature;
+  static readonly DisplayServerAccessibilityRole = DisplayServerAccessibilityRole;
+  static readonly DisplayServerAccessibilityPopupType = DisplayServerAccessibilityPopupType;
+  static readonly DisplayServerAccessibilityFlags = DisplayServerAccessibilityFlags;
+  static readonly DisplayServerAccessibilityAction = DisplayServerAccessibilityAction;
+  static readonly DisplayServerAccessibilityLiveMode = DisplayServerAccessibilityLiveMode;
+  static readonly DisplayServerAccessibilityScrollUnit = DisplayServerAccessibilityScrollUnit;
+  static readonly DisplayServerAccessibilityScrollHint = DisplayServerAccessibilityScrollHint;
+  static readonly DisplayServerMouseMode = DisplayServerMouseMode;
+  static readonly DisplayServerScreenOrientation = DisplayServerScreenOrientation;
+  static readonly DisplayServerVirtualKeyboardType = DisplayServerVirtualKeyboardType;
+  static readonly DisplayServerCursorShape = DisplayServerCursorShape;
+  static readonly DisplayServerFileDialogMode = DisplayServerFileDialogMode;
+  static readonly DisplayServerWindowMode = DisplayServerWindowMode;
+  static readonly DisplayServerWindowFlags = DisplayServerWindowFlags;
+  static readonly DisplayServerWindowEvent = DisplayServerWindowEvent;
+  static readonly DisplayServerWindowResizeEdge = DisplayServerWindowResizeEdge;
+  static readonly DisplayServerVSyncMode = DisplayServerVSyncMode;
+  static readonly DisplayServerHandleType = DisplayServerHandleType;
+  static readonly DisplayServerTTSUtteranceEvent = DisplayServerTTSUtteranceEvent;
+  static readonly DisplayServerInvalidScreen = DisplayServerInvalidScreen;
+  static readonly DisplayServerScreenWithMouseFocus = DisplayServerScreenWithMouseFocus;
+  static readonly DisplayServerScreenWithKeyboardFocus = DisplayServerScreenWithKeyboardFocus;
+  static readonly DisplayServerScreenPrimary = DisplayServerScreenPrimary;
+  static readonly DisplayServerScreenOfMainWindow = DisplayServerScreenOfMainWindow;
+  static readonly DisplayServerMainWindowId = DisplayServerMainWindowId;
+  static readonly DisplayServerInvalidWindowId = DisplayServerInvalidWindowId;
+  static readonly DisplayServerInvalidIndicatorId = DisplayServerInvalidIndicatorId;
   static hasFeature(feature: GodotVariant): boolean {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.has_feature"], [feature]) as boolean;
   }
@@ -71973,6 +80825,7 @@ export class Curve extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "Curve"));
   }
+  static readonly CurveTangentMode = CurveTangentMode;
   get minDomain(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["Curve.min_domain"]) as number;
   }
@@ -72120,6 +80973,29 @@ export class Control extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "Control"));
   }
+  static readonly ControlFocusMode = ControlFocusMode;
+  static readonly ControlFocusBehaviorRecursive = ControlFocusBehaviorRecursive;
+  static readonly ControlMouseBehaviorRecursive = ControlMouseBehaviorRecursive;
+  static readonly ControlCursorShape = ControlCursorShape;
+  static readonly ControlLayoutPreset = ControlLayoutPreset;
+  static readonly ControlLayoutPresetMode = ControlLayoutPresetMode;
+  static readonly ControlSizeFlags = ControlSizeFlags;
+  static readonly ControlMouseFilter = ControlMouseFilter;
+  static readonly ControlGrowDirection = ControlGrowDirection;
+  static readonly ControlAnchor = ControlAnchor;
+  static readonly ControlLayoutDirection = ControlLayoutDirection;
+  static readonly ControlTextDirection = ControlTextDirection;
+  static readonly ControlNotificationResized = ControlNotificationResized;
+  static readonly ControlNotificationMouseEnter = ControlNotificationMouseEnter;
+  static readonly ControlNotificationMouseExit = ControlNotificationMouseExit;
+  static readonly ControlNotificationMouseEnterSelf = ControlNotificationMouseEnterSelf;
+  static readonly ControlNotificationMouseExitSelf = ControlNotificationMouseExitSelf;
+  static readonly ControlNotificationFocusEnter = ControlNotificationFocusEnter;
+  static readonly ControlNotificationFocusExit = ControlNotificationFocusExit;
+  static readonly ControlNotificationThemeChanged = ControlNotificationThemeChanged;
+  static readonly ControlNotificationScrollBegin = ControlNotificationScrollBegin;
+  static readonly ControlNotificationScrollEnd = ControlNotificationScrollEnd;
+  static readonly ControlNotificationLayoutDirectionChanged = ControlNotificationLayoutDirectionChanged;
   get clipContents(): boolean {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["Control.clip_contents"]) as boolean;
   }
@@ -72966,6 +81842,8 @@ export class CodeEdit extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "CodeEdit"));
   }
+  static readonly CodeEditCodeCompletionKind = CodeEditCodeCompletionKind;
+  static readonly CodeEditCodeCompletionLocation = CodeEditCodeCompletionLocation;
   get symbolLookupOnClick(): boolean {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["CodeEdit.symbol_lookup_on_click"]) as boolean;
   }
@@ -73469,6 +82347,16 @@ export class CanvasItem extends TypedGodotObject {
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_FULL_CLASS_IDS.CanvasItem) {
     super(getGodotRuntimeBridge(), classId, objectHandle);
   }
+  static readonly CanvasItemTextureFilter = CanvasItemTextureFilter;
+  static readonly CanvasItemTextureRepeat = CanvasItemTextureRepeat;
+  static readonly CanvasItemClipChildrenMode = CanvasItemClipChildrenMode;
+  static readonly CanvasItemNotificationTransformChanged = CanvasItemNotificationTransformChanged;
+  static readonly CanvasItemNotificationLocalTransformChanged = CanvasItemNotificationLocalTransformChanged;
+  static readonly CanvasItemNotificationDraw = CanvasItemNotificationDraw;
+  static readonly CanvasItemNotificationVisibilityChanged = CanvasItemNotificationVisibilityChanged;
+  static readonly CanvasItemNotificationEnterCanvas = CanvasItemNotificationEnterCanvas;
+  static readonly CanvasItemNotificationExitCanvas = CanvasItemNotificationExitCanvas;
+  static readonly CanvasItemNotificationWorld2dChanged = CanvasItemNotificationWorld2dChanged;
   get visible(): boolean {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["CanvasItem.visible"]) as boolean;
   }
@@ -73910,6 +82798,7 @@ export class AudioStreamRandomizer extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "AudioStreamRandomizer"));
   }
+  static readonly AudioStreamRandomizerPlaybackMode = AudioStreamRandomizerPlaybackMode;
   get playbackMode(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["AudioStreamRandomizer.playback_mode"]) as number;
   }
@@ -73999,6 +82888,7 @@ export class AudioStreamPlaybackPolyphonic extends TypedGodotObject {
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_FULL_CLASS_IDS.AudioStreamPlaybackPolyphonic) {
     super(getGodotRuntimeBridge(), classId, objectHandle);
   }
+  static readonly AudioStreamPlaybackPolyphonicInvalidId = AudioStreamPlaybackPolyphonicInvalidId;
   playStream(stream: GodotVariant, fromOffset: number, volumeDb: number, pitchScale: number, playbackType: GodotVariant, bus: string): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AudioStreamPlaybackPolyphonic.play_stream"], [stream, fromOffset, volumeDb, pitchScale, playbackType, bus]) as number;
   }
@@ -74022,6 +82912,8 @@ export class AudioServer extends TypedGodotObject {
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_FULL_CLASS_IDS.AudioServer) {
     super(getGodotRuntimeBridge(), classId, objectHandle);
   }
+  static readonly AudioServerSpeakerMode = AudioServerSpeakerMode;
+  static readonly AudioServerPlaybackType = AudioServerPlaybackType;
   static setBusCount(amount: number): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.AudioServer, GODOT_FULL_METHOD_IDS["AudioServer.set_bus_count"], [amount]) as void;
   }
@@ -74201,6 +83093,7 @@ export class AudioEffectSpectrumAnalyzerInstance extends TypedGodotObject {
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_FULL_CLASS_IDS.AudioEffectSpectrumAnalyzerInstance) {
     super(getGodotRuntimeBridge(), classId, objectHandle);
   }
+  static readonly AudioEffectSpectrumAnalyzerInstanceMagnitudeMode = AudioEffectSpectrumAnalyzerInstanceMagnitudeMode;
   getMagnitudeForFrequencyRange(fromHz: number, toHz: number, mode: GodotVariant): Vector2 {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AudioEffectSpectrumAnalyzerInstance.get_magnitude_for_frequency_range"], [fromHz, toHz, mode]) as Vector2;
   }
@@ -74318,6 +83211,8 @@ export class AnimationPlayer extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "AnimationPlayer"));
   }
+  static readonly AnimationPlayerAnimationProcessCallback = AnimationPlayerAnimationProcessCallback;
+  static readonly AnimationPlayerAnimationMethodCallMode = AnimationPlayerAnimationMethodCallMode;
   get currentAnimation(): string {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["AnimationPlayer.current_animation"]) as string;
   }
@@ -74624,6 +83519,7 @@ export class AnimationNodeStateMachine extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "AnimationNodeStateMachine"));
   }
+  static readonly AnimationNodeStateMachineStateMachineType = AnimationNodeStateMachineStateMachineType;
   get stateMachineType(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["AnimationNodeStateMachine.state_machine_type"]) as number;
   }
@@ -74729,6 +83625,12 @@ export class AnimationNodeBlendTree extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "AnimationNodeBlendTree"));
   }
+  static readonly AnimationNodeBlendTreeConnectionOk = AnimationNodeBlendTreeConnectionOk;
+  static readonly AnimationNodeBlendTreeConnectionErrorNoInput = AnimationNodeBlendTreeConnectionErrorNoInput;
+  static readonly AnimationNodeBlendTreeConnectionErrorNoInputIndex = AnimationNodeBlendTreeConnectionErrorNoInputIndex;
+  static readonly AnimationNodeBlendTreeConnectionErrorNoOutput = AnimationNodeBlendTreeConnectionErrorNoOutput;
+  static readonly AnimationNodeBlendTreeConnectionErrorSameNode = AnimationNodeBlendTreeConnectionErrorSameNode;
+  static readonly AnimationNodeBlendTreeConnectionErrorConnectionExists = AnimationNodeBlendTreeConnectionErrorConnectionExists;
   get graphOffset(): Vector2 {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["AnimationNodeBlendTree.graph_offset"]) as Vector2;
   }
@@ -74783,6 +83685,7 @@ export class AnimationNodeBlendSpace2D extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "AnimationNodeBlendSpace2D"));
   }
+  static readonly AnimationNodeBlendSpace2DBlendMode = AnimationNodeBlendSpace2DBlendMode;
   get autoTriangles(): boolean {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["AnimationNodeBlendSpace2D.auto_triangles"]) as boolean;
   }
@@ -74930,6 +83833,7 @@ export class AnimationNodeBlendSpace1D extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "AnimationNodeBlendSpace1D"));
   }
+  static readonly AnimationNodeBlendSpace1DBlendMode = AnimationNodeBlendSpace1DBlendMode;
   get minSpace(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["AnimationNodeBlendSpace1D.min_space"]) as number;
   }
@@ -75032,6 +83936,7 @@ export class AnimationNode extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "AnimationNode"));
   }
+  static readonly AnimationNodeFilterAction = AnimationNodeFilterAction;
   get filterEnabled(): boolean {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["AnimationNode.filter_enabled"]) as boolean;
   }
@@ -75137,6 +84042,12 @@ export class Animation extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "Animation"));
   }
+  static readonly AnimationTrackType = AnimationTrackType;
+  static readonly AnimationInterpolationType = AnimationInterpolationType;
+  static readonly AnimationUpdateMode = AnimationUpdateMode;
+  static readonly AnimationLoopMode = AnimationLoopMode;
+  static readonly AnimationLoopedFlag = AnimationLoopedFlag;
+  static readonly AnimationFindMode = AnimationFindMode;
   get length(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["Animation.length"]) as number;
   }
@@ -75820,6 +84731,7 @@ export class ResourceUID extends TypedGodotObject {
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_FULL_CLASS_IDS.ResourceUID) {
     super(getGodotRuntimeBridge(), classId, objectHandle);
   }
+  static readonly ResourceUIDInvalidId = ResourceUIDInvalidId;
   static idToText(id: number): string {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.ResourceUID, GODOT_FULL_METHOD_IDS["ResourceUID.id_to_text"], [id]) as string;
   }
@@ -75864,6 +84776,7 @@ export class GDExtensionManager extends TypedGodotObject {
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_FULL_CLASS_IDS.GDExtensionManager) {
     super(getGodotRuntimeBridge(), classId, objectHandle);
   }
+  static readonly GDExtensionManagerLoadStatus = GDExtensionManagerLoadStatus;
   static loadExtension(path: string): GodotVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.GDExtensionManager, GODOT_FULL_METHOD_IDS["GDExtensionManager.load_extension"], [path]) as GodotVariant;
   }
@@ -75923,6 +84836,7 @@ export class GDExtension extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "GDExtension"));
   }
+  static readonly GDExtensionInitializationLevel = GDExtensionInitializationLevel;
   isLibraryOpen(): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GDExtension.is_library_open"], []) as boolean;
   }
@@ -75937,6 +84851,7 @@ export class ResourceImporter extends TypedGodotObject {
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_FULL_CLASS_IDS.ResourceImporter) {
     super(getGodotRuntimeBridge(), classId, objectHandle);
   }
+  static readonly ResourceImporterImportOrder = ResourceImporterImportOrder;
   getBuildDependencies(path: string): GodotVariant {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ResourceImporter._get_build_dependencies"], [path]) as GodotVariant;
   }
@@ -75969,6 +84884,7 @@ export class ImageFormatLoader extends TypedGodotObject {
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_FULL_CLASS_IDS.ImageFormatLoader) {
     super(getGodotRuntimeBridge(), classId, objectHandle);
   }
+  static readonly ImageFormatLoaderLoaderFlags = ImageFormatLoaderLoaderFlags;
 }
 
 export class PackedDataContainerRef extends TypedGodotObject {
@@ -76079,6 +84995,9 @@ export class AStarGrid2D extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "AStarGrid2D"));
   }
+  static readonly AStarGrid2DHeuristic = AStarGrid2DHeuristic;
+  static readonly AStarGrid2DDiagonalMode = AStarGrid2DDiagonalMode;
+  static readonly AStarGrid2DCellShape = AStarGrid2DCellShape;
   get region(): GodotVariant {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["AStarGrid2D.region"]) as GodotVariant;
   }
@@ -76571,6 +85490,7 @@ export class XMLParser extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "XMLParser"));
   }
+  static readonly XMLParserNodeType = XMLParserNodeType;
   read(): GodotVariant {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["XMLParser.read"], []) as GodotVariant;
   }
@@ -76631,6 +85551,7 @@ export class Logger extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "Logger"));
   }
+  static readonly LoggerErrorType = LoggerErrorType;
   logError(function_: string, file: string, line: number, code: string, rationale: string, editorNotify: boolean, errorType: number, scriptBacktraces: GodotVariant): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Logger._log_error"], [function_, file, line, code, rationale, editorNotify, errorType, scriptBacktraces]) as void;
   }
@@ -76682,6 +85603,7 @@ export class Thread extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "Thread"));
   }
+  static readonly ThreadPriority = ThreadPriority;
   start(callable: GodotVariant, priority: GodotVariant): GodotVariant {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Thread.start"], [callable, priority]) as GodotVariant;
   }
@@ -76854,6 +85776,9 @@ export class FileAccess extends TypedGodotObject {
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_FULL_CLASS_IDS.FileAccess) {
     super(getGodotRuntimeBridge(), classId, objectHandle);
   }
+  static readonly FileAccessModeFlags = FileAccessModeFlags;
+  static readonly FileAccessCompressionMode = FileAccessCompressionMode;
+  static readonly FileAccessUnixPermissionFlags = FileAccessUnixPermissionFlags;
   get bigEndian(): boolean {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["FileAccess.big_endian"]) as boolean;
   }
@@ -77094,6 +86019,7 @@ export class UndoRedo extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "UndoRedo"));
   }
+  static readonly UndoRedoMergeMode = UndoRedoMergeMode;
   get maxSteps(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["UndoRedo.max_steps"]) as number;
   }
@@ -77430,6 +86356,16 @@ export class MainLoop extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "MainLoop"));
   }
+  static readonly MainLoopNotificationOsMemoryWarning = MainLoopNotificationOsMemoryWarning;
+  static readonly MainLoopNotificationTranslationChanged = MainLoopNotificationTranslationChanged;
+  static readonly MainLoopNotificationWmAbout = MainLoopNotificationWmAbout;
+  static readonly MainLoopNotificationCrash = MainLoopNotificationCrash;
+  static readonly MainLoopNotificationOsImeUpdate = MainLoopNotificationOsImeUpdate;
+  static readonly MainLoopNotificationApplicationResumed = MainLoopNotificationApplicationResumed;
+  static readonly MainLoopNotificationApplicationPaused = MainLoopNotificationApplicationPaused;
+  static readonly MainLoopNotificationApplicationFocusIn = MainLoopNotificationApplicationFocusIn;
+  static readonly MainLoopNotificationApplicationFocusOut = MainLoopNotificationApplicationFocusOut;
+  static readonly MainLoopNotificationTextServerChanged = MainLoopNotificationTextServerChanged;
   connectOnRequestPermissionsResult(callbackId: string): void {
     this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["MainLoop.on_request_permissions_result"], callbackId);
   }
@@ -77469,6 +86405,7 @@ export class PacketPeerDTLS extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "PacketPeerDTLS"));
   }
+  static readonly PacketPeerDTLSStatus = PacketPeerDTLSStatus;
   poll(): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PacketPeerDTLS.poll"], []) as void;
   }
@@ -77490,6 +86427,7 @@ export class StreamPeerTLS extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "StreamPeerTLS"));
   }
+  static readonly StreamPeerTLSStatus = StreamPeerTLSStatus;
   poll(): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["StreamPeerTLS.poll"], []) as void;
   }
@@ -77651,6 +86589,7 @@ export class AESContext extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "AESContext"));
   }
+  static readonly AESContextMode = AESContextMode;
   start(mode: GodotVariant, key: GodotVariant, iv: GodotVariant): GodotVariant {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AESContext.start"], [mode, key, iv]) as GodotVariant;
   }
@@ -77672,6 +86611,7 @@ export class HashingContext extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "HashingContext"));
   }
+  static readonly HashingContextHashType = HashingContextHashType;
   start(type: GodotVariant): GodotVariant {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["HashingContext.start"], [type]) as GodotVariant;
   }
@@ -77690,6 +86630,9 @@ export class HTTPClient extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "HTTPClient"));
   }
+  static readonly HTTPClientMethod = HTTPClientMethod;
+  static readonly HTTPClientStatus = HTTPClientStatus;
+  static readonly HTTPClientResponseCode = HTTPClientResponseCode;
   get blockingModeEnabled(): boolean {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["HTTPClient.blocking_mode_enabled"]) as boolean;
   }
@@ -78193,6 +87136,7 @@ export class StreamPeerSocket extends TypedGodotObject {
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_FULL_CLASS_IDS.StreamPeerSocket) {
     super(getGodotRuntimeBridge(), classId, objectHandle);
   }
+  static readonly StreamPeerSocketStatus = StreamPeerSocketStatus;
   poll(): GodotVariant {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["StreamPeerSocket.poll"], []) as GodotVariant;
   }
@@ -79228,6 +88172,7 @@ export class InputEvent extends TypedGodotObject {
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_FULL_CLASS_IDS.InputEvent) {
     super(getGodotRuntimeBridge(), classId, objectHandle);
   }
+  static readonly InputEventDeviceIdEmulation = InputEventDeviceIdEmulation;
   get device(): number {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["InputEvent.device"]) as number;
   }
@@ -79318,6 +88263,15 @@ export class Image extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "Image"));
   }
+  static readonly ImageFormat = ImageFormat;
+  static readonly ImageInterpolation = ImageInterpolation;
+  static readonly ImageAlphaMode = ImageAlphaMode;
+  static readonly ImageCompressMode = ImageCompressMode;
+  static readonly ImageUsedChannels = ImageUsedChannels;
+  static readonly ImageCompressSource = ImageCompressSource;
+  static readonly ImageASTCFormat = ImageASTCFormat;
+  static readonly ImageMaxWidth = ImageMaxWidth;
+  static readonly ImageMaxHeight = ImageMaxHeight;
   get data(): GodotVariant {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["Image.data"]) as GodotVariant;
   }
@@ -79594,6 +88548,9 @@ export class ScriptLanguageExtension extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "ScriptLanguageExtension"));
   }
+  static readonly ScriptLanguageExtensionLookupResultType = ScriptLanguageExtensionLookupResultType;
+  static readonly ScriptLanguageExtensionCodeCompletionLocation = ScriptLanguageExtensionCodeCompletionLocation;
+  static readonly ScriptLanguageExtensionCodeCompletionKind = ScriptLanguageExtensionCodeCompletionKind;
   getName(): string {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ScriptLanguageExtension._get_name"], []) as string;
   }
@@ -79959,6 +88916,7 @@ export class ScriptLanguage extends TypedGodotObject {
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_FULL_CLASS_IDS.ScriptLanguage) {
     super(getGodotRuntimeBridge(), classId, objectHandle);
   }
+  static readonly ScriptLanguageScriptNameCasing = ScriptLanguageScriptNameCasing;
 }
 
 export class Script extends TypedGodotObject {
@@ -80060,6 +89018,7 @@ export class ResourceFormatLoader extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "ResourceFormatLoader"));
   }
+  static readonly ResourceFormatLoaderCacheMode = ResourceFormatLoaderCacheMode;
   getRecognizedExtensions(): GodotVariant {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ResourceFormatLoader._get_recognized_extensions"], []) as GodotVariant;
   }
@@ -80101,6 +89060,8 @@ export class Time extends TypedGodotObject {
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_FULL_CLASS_IDS.Time) {
     super(getGodotRuntimeBridge(), classId, objectHandle);
   }
+  static readonly TimeMonth = TimeMonth;
+  static readonly TimeWeekday = TimeWeekday;
   static getDatetimeDictFromUnixTime(unixTimeVal: number): GodotVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.Time, GODOT_FULL_METHOD_IDS["Time.get_datetime_dict_from_unix_time"], [unixTimeVal]) as GodotVariant;
   }
@@ -80173,6 +89134,7 @@ export class Resource extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "Resource"));
   }
+  static readonly ResourceDeepDuplicateMode = ResourceDeepDuplicateMode;
   get resourceLocalToScene(): boolean {
     return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["Resource.resource_local_to_scene"]) as boolean;
   }
@@ -80320,6 +89282,10 @@ export class Object extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "Object"));
   }
+  static readonly ObjectConnectFlags = ObjectConnectFlags;
+  static readonly ObjectNotificationPostinitialize = ObjectNotificationPostinitialize;
+  static readonly ObjectNotificationPredelete = ObjectNotificationPredelete;
+  static readonly ObjectNotificationExtensionReloaded = ObjectNotificationExtensionReloaded;
   connectScriptChanged(callbackId: string): void {
     this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["Object.script_changed"], callbackId);
   }

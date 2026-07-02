@@ -39,6 +39,13 @@ const typedCount = Array.isArray(fastPath.typedFastPathMembers) ? fastPath.typed
 const genericCount = minigameAbi.genericVariantAbi?.memberCount ?? 0;
 const minigameTypedCount = minigameAbi.typedAbi?.memberCount ?? 0;
 const ptrcallCount = Array.isArray(fastPath.ptrcallCandidates) ? fastPath.ptrcallCandidates.length : 0;
+const registryClasses = Array.isArray(registry.classes) ? registry.classes : [];
+const enumCount = registryClasses.reduce((total, cls) => total + (Array.isArray(cls.enums) ? cls.enums.length : 0), 0);
+const bitfieldEnumCount = registryClasses.reduce(
+  (total, cls) => total + (Array.isArray(cls.enums) ? cls.enums.filter((enumDef) => enumDef.is_bitfield === true).length : 0),
+  0,
+);
+const constantCount = registryClasses.reduce((total, cls) => total + (Array.isArray(cls.constants) ? cls.constants.length : 0), 0);
 
 const lines = [
   "# JsBradge 全量 Godot API 与高性能 typed binding 最终审计",
@@ -54,6 +61,7 @@ const lines = [
   `- 信号数量：${coverage.totalSignals ?? "unknown"}`,
   `- 空成员类：${Array.isArray(coverage.emptyMemberClasses) ? coverage.emptyMemberClasses.length : "unknown"}，原因来自 Godot API dump，不作为手写占位符处理。`,
   `- TS facade：${status(checks.fullTsApi)} ${rel("js-core/generated/godot.full.generated.ts")}`,
+  `- 枚举/常量：enumCount=${enumCount}，bitfieldEnumCount=${bitfieldEnumCount}，constantCount=${constantCount}，TS facade 已生成类枚举、bitfield 枚举、类常量与稳定 ID，证据来自 \`GODOT_FULL_ENUM_IDS\`、\`GODOT_FULL_CONSTANT_IDS\`、\`GODOT_FULL_ENUM_BITFIELD_FLAGS\`。`,
   "",
   "## 阶段 2：自动 typed fast path",
   `- 证据文件：${status(checks.typedFastPath)} ${rel(".generated/godot-typed-fast-path/godot-typed-fast-path-report.json")}`,

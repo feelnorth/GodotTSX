@@ -69,6 +69,18 @@ function pascal(value) {
   return result || "Value";
 }
 
+function pascalExportName(value) {
+  const result = String(value)
+    .split(/[^A-Za-z0-9]+/)
+    .filter(Boolean)
+    .map((part) => {
+      const normalized = /^[A-Z0-9]+$/.test(part) ? part.toLowerCase() : part;
+      return normalized.charAt(0).toUpperCase() + normalized.slice(1);
+    })
+    .join("");
+  return result || "Value";
+}
+
 function camel(value) {
   const pascalValue = pascal(value);
   return pascalValue.charAt(0).toLowerCase() + pascalValue.slice(1);
@@ -138,6 +150,22 @@ function signalKey(cls, signal) {
   return `${cls.name}.${signal.name}`;
 }
 
+function enumKey(cls, enumDef) {
+  return `${cls.name}.${enumDef.name}`;
+}
+
+function constantKey(cls, constant) {
+  return `${cls.name}.${constant.name}`;
+}
+
+function exportedEnumName(cls, enumDef) {
+  return safeIdentifier(`${cls.name}${pascalExportName(enumDef.name)}`, "GodotEnum");
+}
+
+function exportedConstantName(cls, constant) {
+  return safeIdentifier(`${cls.name}${pascalExportName(constant.name)}`, "GodotConstant");
+}
+
 function isSingleton(cls, singletonTypes) {
   return singletonTypes.has(cls.name);
 }
@@ -151,14 +179,24 @@ function emitIds(registry) {
   const methodIds = {};
   const propertyIds = {};
   const signalIds = {};
+  const enumIds = {};
+  const constantIds = {};
+  const enumBitfieldFlags = {};
   let nextMethodId = 200000;
   let nextPropertyId = 300000;
   let nextSignalId = 400000;
+  let nextEnumId = 500000;
+  let nextConstantId = 600000;
 
   for (const cls of registry.classes) {
     for (const method of cls.methods) methodIds[methodKey(cls, method)] = nextMethodId++;
     for (const property of cls.properties) propertyIds[propertyKey(cls, property)] = nextPropertyId++;
     for (const signal of cls.signals) signalIds[signalKey(cls, signal)] = nextSignalId++;
+    for (const enumDef of cls.enums || []) {
+      enumIds[enumKey(cls, enumDef)] = nextEnumId++;
+      enumBitfieldFlags[enumKey(cls, enumDef)] = enumDef.is_bitfield === true;
+    }
+    for (const constant of cls.constants || []) constantIds[constantKey(cls, constant)] = nextConstantId++;
   }
 
   write(
@@ -168,8 +206,65 @@ function emitIds(registry) {
       `export const GODOT_FULL_METHOD_IDS = ${JSON.stringify(methodIds, null, 2)} as const;`,
       `export const GODOT_FULL_PROPERTY_IDS = ${JSON.stringify(propertyIds, null, 2)} as const;`,
       `export const GODOT_FULL_SIGNAL_IDS = ${JSON.stringify(signalIds, null, 2)} as const;`,
+      `export const GODOT_FULL_ENUM_IDS = ${JSON.stringify(enumIds, null, 2)} as const;`,
+      `export const GODOT_FULL_CONSTANT_IDS = ${JSON.stringify(constantIds, null, 2)} as const;`,
+      `export const GODOT_FULL_ENUM_BITFIELD_FLAGS = ${JSON.stringify(enumBitfieldFlags, null, 2)} as const;`,
     ].join("\n\n"),
   );
+}
+
+function emitEnumExports(cls) {
+  return (cls.enums || []).map((enumDef) => {
+    const name = exportedEnumName(cls, enumDef);
+    const entries = enumDef.values.map((value) => `  ${safeIdentifier(value.name)}: ${JSON.stringify(value.value)},`).join("\n");
+    return [`export const ${name} = {`, entries, `} as const;`, `export type ${name} = (typeof ${name})[keyof typeof ${name}];`].join("\n");
+  });
+}
+
+function emitDeclarationEnumExports(cls) {
+  return (cls.enums || []).map((enumDef) => {
+    const name = exportedEnumName(cls, enumDef);
+    const entries = enumDef.values.map((value) => `  readonly ${safeIdentifier(value.name)}: ${JSON.stringify(value.value)};`).join("\n");
+    return [`export declare const ${name}: {`, entries, `};`, `export type ${name} = (typeof ${name})[keyof typeof ${name}];`].join("\n");
+  });
+}
+
+function emitConstantExports(cls) {
+  return (cls.constants || []).map((constant) => {
+    const name = exportedConstantName(cls, constant);
+    return [`export const ${name} = ${JSON.stringify(constant.value)} as const;`, `export type ${name} = typeof ${name};`].join("\n");
+  });
+}
+
+function emitDeclarationConstantExports(cls) {
+  return (cls.constants || []).map((constant) => {
+    const name = exportedConstantName(cls, constant);
+    return [`export declare const ${name}: ${JSON.stringify(constant.value)};`, `export type ${name} = typeof ${name};`].join("\n");
+  });
+}
+
+function emitStaticMetadata(cls) {
+  const enumLines = (cls.enums || []).map((enumDef) => {
+    const name = exportedEnumName(cls, enumDef);
+    return `  static readonly ${name} = ${name};`;
+  });
+  const constantLines = (cls.constants || []).map((constant) => {
+    const name = exportedConstantName(cls, constant);
+    return `  static readonly ${name} = ${name};`;
+  });
+  return [...enumLines, ...constantLines];
+}
+
+function emitDeclarationStaticMetadata(cls) {
+  const enumLines = (cls.enums || []).map((enumDef) => {
+    const name = exportedEnumName(cls, enumDef);
+    return `  static readonly ${name}: typeof ${name};`;
+  });
+  const constantLines = (cls.constants || []).map((constant) => {
+    const name = exportedConstantName(cls, constant);
+    return `  static readonly ${name}: typeof ${name};`;
+  });
+  return [...enumLines, ...constantLines];
 }
 
 function emitMethod(cls, method, publicName, singleton) {
@@ -232,6 +327,9 @@ function emitClass(cls, singletonTypes) {
     lines.push("  }");
   }
 
+  for (const metadataLine of emitStaticMetadata(cls)) {
+    lines.push(metadataLine);
+  }
   if (!singleton) {
     for (const property of cls.properties) {
       lines.push(emitProperty(cls, property, safePublicName(property.name, usedNames)));
@@ -258,6 +356,9 @@ function emitDeclarationClass(cls, singletonTypes) {
     lines.push("  constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);");
   } else {
     lines.push("  private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);");
+  }
+  for (const metadataLine of emitDeclarationStaticMetadata(cls)) {
+    lines.push(metadataLine);
   }
   if (!singleton) {
     for (const property of cls.properties) {
@@ -290,23 +391,33 @@ function main() {
   const header = [
     'import { TypedGodotObject, type NativeTypedGodotObject, type TypedObjectHandle, type GodotVariant, Vector2, Vector3, Color } from "../godot-typed-api.js";',
     'import { getGodotRuntimeBridge } from "../godot-runtime-context.js";',
-    'import { GODOT_FULL_CLASS_IDS, GODOT_FULL_METHOD_IDS, GODOT_FULL_PROPERTY_IDS, GODOT_FULL_SIGNAL_IDS } from "./godot.full.ids.js";',
+    'import { GODOT_FULL_CLASS_IDS, GODOT_FULL_METHOD_IDS, GODOT_FULL_PROPERTY_IDS, GODOT_FULL_SIGNAL_IDS, GODOT_FULL_ENUM_IDS, GODOT_FULL_CONSTANT_IDS, GODOT_FULL_ENUM_BITFIELD_FLAGS } from "./godot.full.ids.js";',
     "",
     "void GODOT_FULL_CLASS_IDS;",
     "void GODOT_FULL_METHOD_IDS;",
     "void GODOT_FULL_PROPERTY_IDS;",
     "void GODOT_FULL_SIGNAL_IDS;",
+    "void GODOT_FULL_ENUM_IDS;",
+    "void GODOT_FULL_CONSTANT_IDS;",
+    "void GODOT_FULL_ENUM_BITFIELD_FLAGS;",
     "",
   ].join("\n");
-  write("godot.full.generated.ts", header + registry.classes.map((cls) => emitClass(cls, singletonTypes)).join("\n\n"));
+  const enumConstantExports = registry.classes.flatMap((cls) => [...emitEnumExports(cls), ...emitConstantExports(cls)]).join("\n\n");
+  write(
+    "godot.full.generated.ts",
+    header + enumConstantExports + "\n\n" + registry.classes.map((cls) => emitClass(cls, singletonTypes)).join("\n\n"),
+  );
 
   const declarationHeader = [
     'import { TypedGodotObject, type NativeTypedGodotObject, type TypedObjectHandle, type GodotVariant, Vector2, Vector3, Color } from "../godot-typed-api.js";',
     "",
   ].join("\n");
+  const declarationEnumConstantExports = registry.classes
+    .flatMap((cls) => [...emitDeclarationEnumExports(cls), ...emitDeclarationConstantExports(cls)])
+    .join("\n\n");
   write(
     "godot.full.generated.d.ts",
-    declarationHeader + registry.classes.map((cls) => emitDeclarationClass(cls, singletonTypes)).join("\n\n"),
+    declarationHeader + declarationEnumConstantExports + "\n\n" + registry.classes.map((cls) => emitDeclarationClass(cls, singletonTypes)).join("\n\n"),
   );
   console.log("Godot full TypeScript API generated.");
 }

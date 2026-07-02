@@ -11,6 +11,7 @@ autoEvidenceClosed=true
 - 信号数量：414
 - 空成员类：133，原因来自 Godot API dump，不作为手写占位符处理。
 - TS facade：存在 `js-core/generated/godot.full.generated.ts`
+- 枚举/常量：enumCount=718，bitfieldEnumCount=29，constantCount=153，TS facade 已生成类枚举、bitfield 枚举、类常量与稳定 ID，证据来自 `GODOT_FULL_ENUM_IDS`、`GODOT_FULL_CONSTANT_IDS`、`GODOT_FULL_ENUM_BITFIELD_FLAGS`。
 
 ## 阶段 2：自动 typed fast path
 - 证据文件：存在 `.generated/godot-typed-fast-path/godot-typed-fast-path-report.json`

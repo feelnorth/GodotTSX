@@ -25,5 +25,10 @@ assert.match(ids, /GODOT_FULL_CLASS_IDS/);
 assert.match(ids, /GODOT_FULL_METHOD_IDS/);
 assert.match(ids, /GODOT_FULL_PROPERTY_IDS/);
 assert.match(ids, /GODOT_FULL_SIGNAL_IDS/);
+assert.match(ids, /GODOT_FULL_ENUM_IDS/);
+assert.match(ids, /GODOT_FULL_CONSTANT_IDS/);
+assert.match(ids, /GODOT_FULL_ENUM_BITFIELD_FLAGS/);
+assert.match(ts, /export const NodeProcessMode/);
+assert.match(dts, /export declare const NodeProcessMode/);
 
 console.log("Godot full API TypeScript facade regression passed.");
