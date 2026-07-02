@@ -21,7 +21,7 @@ autoEvidenceClosed=true
 ## 阶段 2：自动 typed fast path
 - 证据文件：存在 `.generated/godot-typed-fast-path/godot-typed-fast-path-report.json`
 - totalMembers=20108
-- typedFastPathMembers=8907
+- typedFastPathMembers=9676
 - unsupportedMembers=0
 - 结论边界：typed fast path 由 registry 和类型分析自动生成，不再以篮球样例或平台适配代码作为 API 可用性来源。
 
@@ -38,16 +38,17 @@ autoEvidenceClosed=true
 
 ## 阶段 4：ptrcall/direct call 高性能路径
 - 证据文件：存在 `native/jsbradge_runtime/generated/godot_ptrcall_bindings.cpp`
-- ptrcallCandidates=5
-- candidates=RigidBody3D.apply_central_impulse, Node3D.look_at, Node3D.position, Node.get_node, Object.get_instance_id
+- nativeDirectCallMembers=9287，nativeDirectPropertyMembers=6，这些成员由 typed fast-path analyzer 从真实 Godot API registry 自动筛选，代表当前可用 native direct call 覆盖，不是篮球样例特调。
+- profilePtrcallCandidates=6（热点 hot/profile 子集），ptrcallCandidates=6，用于标识需要优先做 MethodBind::ptrcall 或更细 native thunk 压测的热点，不代表完整 direct call 覆盖。
+- profileCandidates=RigidBody3D.apply_central_impulse, Node3D.look_at, Node3D.position, Node.add_child, Node.get_node, Object.get_instance_id
 - utilityPtrcallCandidates=67
 - utilityCandidates=sin, cos, tan, asin, acos, atan, atan2, sqrt, fmod, fposmod 等 67 项
 
 ## 阶段 5：小游戏 typed ABI 全量同步
 - 证据文件：存在 `mini-game-host/shared-sdk/generated/godot-full-api-abi.manifest.json`
 - sourceRegistry.classCount=944
-- typedAbi.memberCount=8907
-- genericVariantAbi.memberCount=11201
+- typedAbi.memberCount=9676
+- genericVariantAbi.memberCount=10432
 - 微信/抖音适配层使用同一 shared SDK full ABI manifest，平台侧不得写游戏业务逻辑。
 
 ## 多样例商业回归

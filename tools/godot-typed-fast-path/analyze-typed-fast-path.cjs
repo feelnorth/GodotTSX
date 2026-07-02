@@ -161,7 +161,14 @@ function isUnsafeNativeDirectType(type) {
   );
 }
 
+function isEnumType(type) {
+  return /^enum::/.test(String(type || ""));
+}
+
 function isNativeDirectArgumentType(type) {
+  if (isEnumType(type)) {
+    return true;
+  }
   return nativeDirectValueTypes.has(type) && !isUnsafeNativeDirectType(type);
 }
 
@@ -215,6 +222,8 @@ function nativeDirectRejectionReason(method) {
 
 const typedFastPathMembers = [];
 const genericVariantMembers = [];
+const nativeDirectCallMembers = [];
+const nativeDirectPropertyMembers = [];
 const ptrcallCandidates = [];
 const utilityFastPathFunctions = [];
 const utilityGenericVariantFunctions = [];
@@ -228,6 +237,7 @@ for (const cls of registry.classes) {
     const directSafe = isNativeDirectMethod(method, member);
     if (directSafe) {
       typedFastPathMembers.push({ member, kind: "method", reason: "all-argument-and-return-types-are-static" });
+      nativeDirectCallMembers.push({ member, kind: "method", reason: "native-direct-method-call" });
       if (hotMembers.has(member)) ptrcallCandidates.push({ member, kind: "method", reason: "profile-hot-member" });
     } else {
       const reason = types.every(isTypedType)
@@ -241,6 +251,7 @@ for (const cls of registry.classes) {
     const member = `${cls.name}.${property.name}`;
     if (nativeDirectPropertyAllowlist.has(member)) {
       typedFastPathMembers.push({ member, kind: "property", reason: "property-type-is-static" });
+      nativeDirectPropertyMembers.push({ member, kind: "property", reason: "native-direct-property-accessor" });
       if (hotMembers.has(member)) ptrcallCandidates.push({ member, kind: "property", reason: "profile-hot-member" });
     } else {
       const reason = isTypedType(property.type)
@@ -287,7 +298,10 @@ const report = {
   totalMembers: typedFastPathMembers.length + genericVariantMembers.length + unsupportedMembers.length,
   typedFastPathMembers,
   genericVariantMembers,
+  nativeDirectCallMembers,
+  nativeDirectPropertyMembers,
   ptrcallCandidates,
+  profilePtrcallCandidates: ptrcallCandidates,
   utilityFastPathFunctions,
   utilityGenericVariantFunctions,
   utilityPtrcallCandidates,

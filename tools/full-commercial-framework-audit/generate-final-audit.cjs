@@ -43,6 +43,15 @@ const typedCount = Array.isArray(fastPath.typedFastPathMembers) ? fastPath.typed
 const genericCount = minigameAbi.genericVariantAbi?.memberCount ?? 0;
 const minigameTypedCount = minigameAbi.typedAbi?.memberCount ?? 0;
 const ptrcallCount = Array.isArray(fastPath.ptrcallCandidates) ? fastPath.ptrcallCandidates.length : 0;
+const nativeDirectCallMembers = Array.isArray(fastPath.nativeDirectCallMembers)
+  ? fastPath.nativeDirectCallMembers.length
+  : 0;
+const nativeDirectPropertyMembers = Array.isArray(fastPath.nativeDirectPropertyMembers)
+  ? fastPath.nativeDirectPropertyMembers.length
+  : 0;
+const profilePtrcallCandidates = Array.isArray(fastPath.profilePtrcallCandidates)
+  ? fastPath.profilePtrcallCandidates.length
+  : ptrcallCount;
 const utilityNativeFastPathFunctions = Array.isArray(fastPath.utilityFastPathFunctions) ? fastPath.utilityFastPathFunctions.length : 0;
 const utilityGenericVariantFunctions = Array.isArray(fastPath.utilityGenericVariantFunctions)
   ? fastPath.utilityGenericVariantFunctions.length
@@ -147,8 +156,9 @@ const lines = [
   "",
   "## 阶段 4：ptrcall/direct call 高性能路径",
   `- 证据文件：${status(checks.ptrcall)} ${rel("native/jsbradge_runtime/generated/godot_ptrcall_bindings.cpp")}`,
-  `- ptrcallCandidates=${ptrcallCount}`,
-  `- candidates=${formatList((fastPath.ptrcallCandidates || []).map((item) => item.member))}`,
+  `- nativeDirectCallMembers=${nativeDirectCallMembers}，nativeDirectPropertyMembers=${nativeDirectPropertyMembers}，这些成员由 typed fast-path analyzer 从真实 Godot API registry 自动筛选，代表当前可用 native direct call 覆盖，不是篮球样例特调。`,
+  `- profilePtrcallCandidates=${profilePtrcallCandidates}（热点 hot/profile 子集），ptrcallCandidates=${ptrcallCount}，用于标识需要优先做 MethodBind::ptrcall 或更细 native thunk 压测的热点，不代表完整 direct call 覆盖。`,
+  `- profileCandidates=${formatList((fastPath.profilePtrcallCandidates || fastPath.ptrcallCandidates || []).map((item) => item.member))}`,
   `- utilityPtrcallCandidates=${utilityPtrcallCandidates}`,
   `- utilityCandidates=${formatList((fastPath.utilityPtrcallCandidates || []).map((item) => item.function))}`,
   "",

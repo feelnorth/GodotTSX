@@ -26,9 +26,12 @@ assert.ok(report.utilityPtrcallCandidates.some((item) => item.function === "sin"
 assert.ok(report.utilityGenericVariantFunctions.some((item) => item.function === "lerp"));
 assert.equal(report.unsupportedMembers.every((item) => item.reason), true);
 
+const directMembers = new Set(report.nativeDirectCallMembers.map((item) => item.member));
+assert.ok(directMembers.has("Node.set_process_mode"), "enum argument methods must be eligible for native direct call coverage");
+assert.ok(directMembers.has("Node.add_child"), "Node.add_child must be eligible once enum arguments are decoded as typed integers");
+
 const genericMembers = new Set(report.genericVariantMembers.map((item) => item.member));
 for (const member of [
-  "Node.set_process_mode",
   "SceneTree.set_multiplayer",
   "Texture2D._get_width",
   "AnimationTree.get_tree_root",
