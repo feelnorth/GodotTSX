@@ -335,6 +335,7 @@
     "test:godot-commercial-benchmark": "npm run generate:godot-commercial-benchmark && node tests/godot-commercial-benchmark-regression.cjs",
     "generate:minigame-full-api-abi": "npm run generate:godot-typed-fast-path && node tools/minigame-full-api-abi/generate-minigame-full-api-abi.cjs",
     "test:minigame-full-api-abi-sync": "npm run generate:minigame-full-api-abi && node tests/minigame-full-api-abi-sync-regression.cjs",
+    "test:commercial-fixture-full-api": "node tests/commercial-fixture-full-api-regression.cjs",
     "test:godot-complex-variant-types": "node tests/godot-complex-variant-types-regression.cjs",
     "test:native-generic-methodbind": "node tests/native-generic-methodbind-regression.cjs",
     "generate:godot-ts-commercial-core-status": "node tools/godot-ts-commercial-core/scan-status.cjs",
