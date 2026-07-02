@@ -6,10 +6,18 @@ const path = require("node:path");
 
 const root = path.resolve(__dirname, "..", "..");
 const reportPath = path.join(root, ".generated/godot-typed-fast-path/godot-typed-fast-path-report.json");
+const registryPath = path.join(root, ".generated/godot-full-api-registry/godot-full-api-registry.json");
 const outDir = path.join(root, "native/jsbradge_runtime/generated");
 
 const report = JSON.parse(fs.readFileSync(reportPath, "utf8"));
+const registry = JSON.parse(fs.readFileSync(registryPath, "utf8"));
 const candidates = Array.isArray(report.ptrcallCandidates) ? report.ptrcallCandidates : [];
+const utilityCandidates = Array.isArray(report.utilityPtrcallCandidates) ? report.utilityPtrcallCandidates : [];
+const utilityFunctionIds = Object.fromEntries((registry.utilityFunctions || []).map((fn, index) => [fn.name, 720000 + index]));
+const utilityFunctionsByName = new Map((registry.utilityFunctions || []).map((fn) => [fn.name, fn]));
+const utilityCandidateFunctions = utilityCandidates
+  .map((item) => utilityFunctionsByName.get(item.function))
+  .filter((fn) => fn && Number.isFinite(utilityFunctionIds[fn.name]));
 
 function writeIfChanged(filePath, content) {
   if (fs.existsSync(filePath) && fs.readFileSync(filePath, "utf8") === content) {
@@ -17,6 +25,164 @@ function writeIfChanged(filePath, content) {
   }
   fs.writeFileSync(filePath, content, "utf8");
   return true;
+}
+
+function cppIdentifier(value, fallback = "value") {
+  let identifier = String(value || fallback).replace(/[^A-Za-z0-9_]/g, "_");
+  if (!identifier || !/^[A-Za-z_]/.test(identifier)) {
+    identifier = `_${identifier || fallback}`;
+  }
+  const reserved = new Set(["class", "default", "delete", "operator", "template", "typename", "typeof"]);
+  if (reserved.has(identifier)) {
+    identifier = `${identifier}_`;
+  }
+  return identifier;
+}
+
+function utilityThunkName(fn) {
+  return `jsb_utility_call_${cppIdentifier(fn.name)}`;
+}
+
+function utilityReturnKind(type) {
+  const normalized = String(type || "void");
+  if (normalized === "void" || normalized === "Nil") return "JsBradgeTypedReturnKind::NIL";
+  if (normalized === "bool") return "JsBradgeTypedReturnKind::BOOL";
+  if (normalized === "int") return "JsBradgeTypedReturnKind::INT";
+  if (normalized === "float") return "JsBradgeTypedReturnKind::FLOAT";
+  if (normalized === "String" || normalized === "StringName" || normalized === "NodePath") return "JsBradgeTypedReturnKind::STRING";
+  return "";
+}
+
+function utilityCppType(type) {
+  const normalized = String(type || "Variant");
+  if (normalized === "bool") return "bool";
+  if (normalized === "int") return "int64_t";
+  if (normalized === "float") return "double";
+  if (normalized === "String") return "String";
+  if (normalized === "StringName") return "StringName";
+  if (normalized === "NodePath") return "NodePath";
+  return "";
+}
+
+function utilityDecodeFunction(type) {
+  const normalized = String(type || "Variant");
+  if (normalized === "bool") return "decode_bool";
+  if (normalized === "int") return "decode_int";
+  if (normalized === "float") return "decode_float";
+  if (normalized === "String") return "decode_string";
+  if (normalized === "StringName") return "decode_string_name";
+  if (normalized === "NodePath") return "decode_node_path";
+  return "";
+}
+
+function utilityDefaultValue(type) {
+  const normalized = String(type || "Variant");
+  if (normalized === "bool") return "false";
+  if (normalized === "int") return "0";
+  if (normalized === "float") return "0.0";
+  return "";
+}
+
+function utilityEncodeReturn(type, expression) {
+  const normalized = String(type || "void");
+  if (normalized === "void" || normalized === "Nil") {
+    return [];
+  }
+  if (normalized === "bool") return [`  result.value.typed = JsBradgeTypedValueCodec::encode_bool(${expression});`];
+  if (normalized === "int") return [`  result.value.typed = JsBradgeTypedValueCodec::encode_int(${expression});`];
+  if (normalized === "float") return [`  result.value.typed = JsBradgeTypedValueCodec::encode_float(${expression});`];
+  if (normalized === "String") return [`  result.value.typed = JsBradgeTypedValueCodec::encode_string(${expression});`];
+  if (normalized === "StringName" || normalized === "NodePath") {
+    return [`  result.value.typed = JsBradgeTypedValueCodec::encode_string(String(${expression}));`];
+  }
+  return [];
+}
+
+function emitUtilityDecodeHelpers() {
+  return [
+    "static bool decode_bool(const JsBradgeTypedValue &value, bool &out_value) {",
+    "  return JsBradgeTypedValueCodec::decode_bool(value, out_value);",
+    "}",
+    "",
+    "static bool decode_int(const JsBradgeTypedValue &value, int64_t &out_value) {",
+    "  return JsBradgeTypedValueCodec::decode_int(value, out_value);",
+    "}",
+    "",
+    "static bool decode_float(const JsBradgeTypedValue &value, double &out_value) {",
+    "  return JsBradgeTypedValueCodec::decode_float(value, out_value);",
+    "}",
+    "",
+    "static bool decode_string(const JsBradgeTypedValue &value, String &out_value) {",
+    "  return JsBradgeTypedValueCodec::decode_string(value, out_value);",
+    "}",
+    "",
+    "static bool decode_string_name(const JsBradgeTypedValue &value, StringName &out_value) {",
+    "  String text;",
+    "  if (!decode_string(value, text)) {",
+    "    return false;",
+    "  }",
+    "  out_value = StringName(text);",
+    "  return true;",
+    "}",
+    "",
+    "static bool decode_node_path(const JsBradgeTypedValue &value, NodePath &out_value) {",
+    "  String text;",
+    "  if (!decode_string(value, text)) {",
+    "    return false;",
+    "  }",
+    "  out_value = NodePath(text);",
+    "  return true;",
+    "}",
+    "",
+    "static JsBradgeTypedCallResult make_utility_type_mismatch() {",
+    "  JsBradgeTypedCallResult result;",
+    "  result.error = JsBradgeTypedError::JSB_TYPE_MISMATCH;",
+    "  result.message = \"Utility function argument type mismatch.\";",
+    "  return result;",
+    "}",
+    "",
+  ].join("\n");
+}
+
+function emitUtilityThunk(fn) {
+  const lines = [];
+  const args = fn.arguments || [];
+  const returnKind = utilityReturnKind(fn.returnType);
+  if (!returnKind) {
+    return "";
+  }
+  lines.push(`static JsBradgeTypedCallResult ${utilityThunkName(fn)}(const JsBradgeTypedValue *args, int arg_count) {`);
+  lines.push("  JsBradgeTypedCallResult result;");
+  lines.push(`  if (arg_count != ${args.length}) {`);
+  lines.push("    return make_utility_type_mismatch();");
+  lines.push("  }");
+  const argNames = [];
+  for (let index = 0; index < args.length; index += 1) {
+    const arg = args[index];
+    const name = cppIdentifier(arg.name || `arg${index}`);
+    const type = utilityCppType(arg.type);
+    const decoder = utilityDecodeFunction(arg.type);
+    if (!type || !decoder) {
+      return "";
+    }
+    argNames.push(name);
+    const defaultValue = utilityDefaultValue(arg.type);
+    lines.push(defaultValue ? `  ${type} ${name} = ${defaultValue};` : `  ${type} ${name};`);
+    lines.push(`  if (!${decoder}(args[${index}], ${name})) {`);
+    lines.push("    return make_utility_type_mismatch();");
+    lines.push("  }");
+  }
+  const call = `UtilityFunctions::${fn.name}(${argNames.join(", ")})`;
+  if (fn.returnType === "void" || fn.returnType === "Nil") {
+    lines.push(`  ${call};`);
+  } else {
+    lines.push(`  const ${utilityCppType(fn.returnType)} ret = ${call};`);
+  }
+  lines.push(`  result.value.kind = ${returnKind};`);
+  lines.push(...utilityEncodeReturn(fn.returnType, "ret"));
+  lines.push("  return result;");
+  lines.push("}");
+  return lines.join("\n");
 }
 
 const header = [
@@ -35,11 +201,24 @@ const header = [
 const body = [
   "#include \"godot_ptrcall_bindings.h\"",
   "",
+  "#include <godot_cpp/variant/node_path.hpp>",
+  "#include <godot_cpp/variant/string_name.hpp>",
+  "#include <godot_cpp/variant/utility_functions.hpp>",
+  "",
   "namespace godot {",
+  "",
+  "namespace {",
+  "",
+  emitUtilityDecodeHelpers(),
+  ...utilityCandidateFunctions.map(emitUtilityThunk).filter(Boolean),
+  "",
+  "} // namespace",
   "",
   "void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &registry) {",
   "  // generated direct_call / ptrcall candidate registrations",
   ...candidates.map((item) => `  registry.mark_ptrcall_candidate(${JSON.stringify(item.member)});`),
+  "  // generated utility function native fast path registrations",
+  ...utilityCandidateFunctions.map((fn) => `  registry.register_utility_function(${utilityFunctionIds[fn.name]}, ${utilityThunkName(fn)});`),
   "}",
   "",
   "} // namespace godot",

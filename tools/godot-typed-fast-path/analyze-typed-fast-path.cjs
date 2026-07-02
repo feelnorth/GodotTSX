@@ -63,6 +63,76 @@ const nativeDirectPropertyAllowlist = new Set([
   "Resource.resource_path",
 ]);
 const nativeDirectValueTypes = new Set(["bool", "int", "float", "String", "StringName", "NodePath", "Vector2", "Vector3", "Color"]);
+const nativeUtilityValueTypes = new Set(["void", "Nil", "bool", "int", "float", "String", "StringName", "NodePath"]);
+const nativeUtilityPtrcallAllowlist = new Set([
+  "sin",
+  "cos",
+  "tan",
+  "asin",
+  "acos",
+  "atan",
+  "atan2",
+  "sqrt",
+  "fmod",
+  "fposmod",
+  "posmod",
+  "floorf",
+  "floori",
+  "ceilf",
+  "ceili",
+  "roundf",
+  "roundi",
+  "absf",
+  "absi",
+  "signf",
+  "signi",
+  "snappedf",
+  "snappedi",
+  "pow",
+  "log",
+  "exp",
+  "is_nan",
+  "is_inf",
+  "is_equal_approx",
+  "is_zero_approx",
+  "is_finite",
+  "ease",
+  "step_decimals",
+  "lerpf",
+  "cubic_interpolate",
+  "cubic_interpolate_angle",
+  "cubic_interpolate_in_time",
+  "cubic_interpolate_angle_in_time",
+  "bezier_interpolate",
+  "bezier_derivative",
+  "angle_difference",
+  "lerp_angle",
+  "inverse_lerp",
+  "remap",
+  "smoothstep",
+  "move_toward",
+  "rotate_toward",
+  "deg_to_rad",
+  "rad_to_deg",
+  "linear_to_db",
+  "db_to_linear",
+  "wrapi",
+  "wrapf",
+  "maxi",
+  "maxf",
+  "mini",
+  "minf",
+  "clampi",
+  "clampf",
+  "nearest_po2",
+  "pingpong",
+  "randi",
+  "randf",
+  "randi_range",
+  "randf_range",
+  "randfn",
+  "seed",
+]);
 
 function isTypedType(type) {
   if (!type) return true;
@@ -99,6 +169,20 @@ function isNativeDirectReturnType(type) {
   return type === "void" || (nativeDirectValueTypes.has(type) && !isUnsafeNativeDirectType(type));
 }
 
+function isNativeUtilityType(type) {
+  const normalized = String(type || "void");
+  return nativeUtilityValueTypes.has(normalized) && !isUnsafeNativeDirectType(normalized);
+}
+
+function utilitySignatureTypes(fn) {
+  return [fn.returnType, ...fn.arguments.map((arg) => arg.type)];
+}
+
+function utilityRejectionReason(fn) {
+  if (fn.isVararg || fn.is_vararg) return "requires-generic-variant-types-or-vararg:vararg";
+  return genericReason("requires-generic-variant-types-or-vararg", utilitySignatureTypes(fn));
+}
+
 function isManualNativeDirectArgumentType(type) {
   return isNativeDirectArgumentType(type) || (godotClasses.has(type) && !isUnsafeNativeDirectType(type));
 }
@@ -132,6 +216,9 @@ function nativeDirectRejectionReason(method) {
 const typedFastPathMembers = [];
 const genericVariantMembers = [];
 const ptrcallCandidates = [];
+const utilityFastPathFunctions = [];
+const utilityGenericVariantFunctions = [];
+const utilityPtrcallCandidates = [];
 const unsupportedMembers = [];
 
 for (const cls of registry.classes) {
@@ -174,6 +261,26 @@ for (const cls of registry.classes) {
   }
 }
 
+for (const fn of registry.utilityFunctions || []) {
+  const isStaticUtility =
+    !fn.isVararg &&
+    !fn.is_vararg &&
+    isNativeUtilityType(fn.returnType) &&
+    (fn.arguments || []).every((arg) => isNativeUtilityType(arg.type));
+  if (isStaticUtility) {
+    utilityFastPathFunctions.push({ function: fn.name, kind: "utility", reason: "utility-signature-is-static" });
+    if (nativeUtilityPtrcallAllowlist.has(fn.name)) {
+      utilityPtrcallCandidates.push({ function: fn.name, kind: "utility", reason: "utility-signature-is-static" });
+    }
+  } else {
+    utilityGenericVariantFunctions.push({
+      function: fn.name,
+      kind: "utility",
+      reason: utilityRejectionReason(fn),
+    });
+  }
+}
+
 const report = {
   schemaVersion: 1,
   generatedFromFullApiRegistry: true,
@@ -181,6 +288,9 @@ const report = {
   typedFastPathMembers,
   genericVariantMembers,
   ptrcallCandidates,
+  utilityFastPathFunctions,
+  utilityGenericVariantFunctions,
+  utilityPtrcallCandidates,
   unsupportedMembers,
 };
 

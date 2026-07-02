@@ -17,6 +17,13 @@ assert.ok(report.typedFastPathMembers.length > 100);
 assert.ok(report.genericVariantMembers.length > 0);
 assert.ok(Array.isArray(report.ptrcallCandidates));
 assert.ok(report.ptrcallCandidates.some((item) => item.member === "RigidBody3D.apply_central_impulse"));
+assert.ok(Array.isArray(report.utilityFastPathFunctions));
+assert.ok(Array.isArray(report.utilityGenericVariantFunctions));
+assert.ok(Array.isArray(report.utilityPtrcallCandidates));
+assert.ok(report.utilityFastPathFunctions.some((item) => item.function === "sin" && item.reason === "utility-signature-is-static"));
+assert.ok(report.utilityFastPathFunctions.some((item) => item.function === "sqrt"));
+assert.ok(report.utilityPtrcallCandidates.some((item) => item.function === "sin"));
+assert.ok(report.utilityGenericVariantFunctions.some((item) => item.function === "lerp"));
 assert.equal(report.unsupportedMembers.every((item) => item.reason), true);
 
 const genericMembers = new Set(report.genericVariantMembers.map((item) => item.member));

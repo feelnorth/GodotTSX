@@ -15,7 +15,8 @@ autoEvidenceClosed=true
 - Non-class API：globalEnums=22，globalConstants=0，utilityFunctions=114，builtinClasses=38，totalBuiltinMethods=998，totalBuiltinMembers=62，nonClassFacadeEvidence=true。
 - Non-class 稳定 ID：证据来自 `GODOT_FULL_GLOBAL_ENUM_IDS`、`GODOT_FULL_GLOBAL_CONSTANT_IDS`、`GODOT_FULL_UTILITY_FUNCTION_IDS`、`GODOT_FULL_BUILTIN_CLASS_IDS`。
 - utility function 运行时入口已进入 typed bridge 协议：TypeScript facade 通过 `NativeTypedBindingBridge.callUtilityFunction()` 发出 `typed.utility.call`，不再停留在 `.d.ts` 声明。
-- utility function 热点 ptrcall 仍是后续性能化边界：本阶段闭合可发现、可补全、可调度入口；尚未把全部 utility function 生成为 native ptrcall fast path。
+- utility function native fast path：utilityNativeFastPathFunctions=78，utilityPtrcallCandidates=67，typed.utility.call native fast path 已生成，首批静态签名 utility function 通过生成式 native thunk 调用 Godot UtilityFunctions。
+- Variant/Array/Dictionary/Callable utility 仍走 generic 或后续扩展边界：utilityGenericVariantFunctions=36，复杂签名不伪装成 fast path。
 
 ## 阶段 2：自动 typed fast path
 - 证据文件：存在 `.generated/godot-typed-fast-path/godot-typed-fast-path-report.json`
@@ -39,6 +40,8 @@ autoEvidenceClosed=true
 - 证据文件：存在 `native/jsbradge_runtime/generated/godot_ptrcall_bindings.cpp`
 - ptrcallCandidates=5
 - candidates=RigidBody3D.apply_central_impulse, Node3D.look_at, Node3D.position, Node.get_node, Object.get_instance_id
+- utilityPtrcallCandidates=67
+- utilityCandidates=sin, cos, tan, asin, acos, atan, atan2, sqrt, fmod, fposmod 等 67 项
 
 ## 阶段 5：小游戏 typed ABI 全量同步
 - 证据文件：存在 `mini-game-host/shared-sdk/generated/godot-full-api-abi.manifest.json`

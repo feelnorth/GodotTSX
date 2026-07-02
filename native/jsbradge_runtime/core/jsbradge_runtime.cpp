@@ -2433,6 +2433,9 @@ Dictionary JsBradgeRuntime::dispatch_api_call(const String &op, const Dictionary
   if (op == "typed.object.get") {
     return dispatch_typed_object_get(params);
   }
+  if (op == "typed.utility.call") {
+    return dispatch_typed_utility_call(params);
+  }
   if (op == "typed.input.call") {
     return dispatch_typed_input_call(params);
   }
@@ -2631,6 +2634,37 @@ Dictionary JsBradgeRuntime::dispatch_typed_object_get(const Dictionary &params) 
       property_id,
       typed_target_handle);
   return make_typed_registry_result("typed.object.get", call_result, "typed_property_not_bound");
+}
+
+Dictionary JsBradgeRuntime::dispatch_typed_utility_call(const Dictionary &params) {
+  const uint32_t function_id = static_cast<uint32_t>(int64_t(params.get("functionId", 0)));
+  if (function_id == 0) {
+    return make_typed_api_error("typed.utility.call", "typed_utility_function_id_required", "typed.utility.call requires a numeric functionId.");
+  }
+
+  Array raw_args;
+  if (Variant(params.get("args", Array())).get_type() == Variant::ARRAY) {
+    raw_args = params.get("args", Array());
+  }
+
+  NativeGodotVariantCodec codec(&object_store);
+  JsBradgeTypedCallFrame typed_args;
+  for (int64_t index = 0; index < raw_args.size(); index += 1) {
+    JsBradgeTypedValue typed_arg;
+    const Variant decoded_arg = decode_typed_api_argument(this, codec, raw_args[index]);
+    if (!encode_runtime_typed_value(object_store, typed_binding_registry, decoded_arg, typed_arg) && decoded_arg.get_type() != Variant::NIL) {
+      return make_typed_api_error("typed.utility.call", "typed_utility_arg_type_mismatch", "Typed utility argument is not supported by the commercial typed ABI.");
+    }
+    if (!typed_args.push(typed_arg)) {
+      return make_typed_api_error("typed.utility.call", "typed_utility_arg_type_mismatch", "Typed utility argument count exceeds JSBRADGE_TYPED_MAX_ARGS.");
+    }
+  }
+
+  const JsBradgeTypedCallResult call_result = typed_binding_registry.call_utility_function(
+      function_id,
+      typed_args.data(),
+      typed_args.size());
+  return make_typed_registry_result("typed.utility.call", call_result, "typed_utility_not_bound");
 }
 
 Dictionary JsBradgeRuntime::dispatch_typed_input_call(const Dictionary &params) {

@@ -19,6 +19,13 @@ const report = JSON.parse(fs.readFileSync(path.join(root, ".generated/godot-type
 assert.match(header, /register_generated_godot_ptrcall_bindings/);
 assert.match(cpp, /ptrcall|direct_call/);
 assert.match(cpp, /apply_central_impulse|set_position|get_position/);
+assert.match(cpp, /#include <godot_cpp\/variant\/utility_functions.hpp>/);
+assert.match(cpp, /jsb_utility_call_sin/);
+assert.match(cpp, /UtilityFunctions::sin/);
+assert.match(cpp, /registry\.register_utility_function\(\d+, jsb_utility_call_sin\)/);
+assert.match(cpp, /decode_float\(args\[0\], angle_rad\)/);
+assert.match(cpp, /JsBradgeTypedValueCodec::encode_float\(ret\)/);
+assert.doesNotMatch(cpp, /UtilityFunctions::lerp\(/);
 assert.match(runtimeSources, /generated\/godot_ptrcall_bindings\.cpp/);
 assert.match(registryHeader, /mark_ptrcall_candidate/);
 assert.match(runtimeCpp, /register_generated_godot_ptrcall_bindings\(typed_binding_registry\)/);

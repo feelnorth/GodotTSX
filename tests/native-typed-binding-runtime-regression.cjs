@@ -39,6 +39,11 @@ assertContains(registryHeader, "register_typed_method", "typed binding registry 
 assertContains(registryCpp, "register_typed_method", "typed binding registry implementation");
 assertContains(registryHeader, "call_typed_method", "typed binding registry header");
 assertContains(registryCpp, "call_typed_method", "typed binding registry implementation");
+assertContains(registryHeader, "JsBradgeTypedUtilityThunk", "typed binding registry header");
+assertContains(registryHeader, "register_utility_function", "typed binding registry header");
+assertContains(registryHeader, "call_utility_function", "typed binding registry header");
+assertContains(registryCpp, "register_utility_function", "typed binding registry implementation");
+assertContains(registryCpp, "call_utility_function", "typed binding registry implementation");
 assertContains(registryCpp, "JSB_METHOD_NOT_BOUND", "typed binding registry implementation");
 assertContains(registryHeader, "const JsBradgeTypedValue *args", "typed binding registry header");
 assertContains(registryCpp, "const JsBradgeTypedValue *args", "typed binding registry implementation");
@@ -129,6 +134,9 @@ assertContains(runtimeSources, "core/jsbradge_typed_binding_registry.cpp", "runt
 assertContains(runtimeSources, "generated/godot_typed_bindings.cpp", "runtime source list");
 
 assertContains(runtimeCpp, "typed.object.call", "native runtime typed object dispatch");
+assertContains(runtimeCpp, "typed.utility.call", "native runtime typed utility dispatch");
+assertContains(runtimeCpp, "dispatch_typed_utility_call", "native runtime typed utility dispatch");
+assertContains(runtimeCpp, "call_utility_function", "native runtime typed utility dispatch");
 assertContains(runtimeCpp, "typed.object.set", "native runtime typed object dispatch");
 assertContains(runtimeCpp, "typed.input.call", "native runtime typed input dispatch");
 assertContains(runtimeCpp, "consume_input_edge", "native runtime typed input dispatch");
@@ -136,6 +144,7 @@ assertNotContains(runtimeCpp, "emit_input_probe_state", "native runtime typed in
 assertNotContains(runtimeCpp, "JsBradgeRuntime.input_event", "native runtime typed input diagnostics must not print by default");
 assertNotContains(runtimeCpp, "JsBradgeRuntime.input_api", "native runtime typed input diagnostics must not print by default");
 assertNotContains(runtimeCpp, "papi.object.call", "native runtime typed object dispatch");
+assertNotContains(runtimeCpp, "papi.utility", "native runtime typed utility dispatch");
 
 for (const [label, source] of [
   ["QuickJS typed binding backend", quickjsTypedBindings],

@@ -54,6 +54,14 @@ void JsBradgeTypedBindingRegistry::register_typed_signal(
   signals.insert(key(class_id, signal_id), thunk);
 }
 
+void JsBradgeTypedBindingRegistry::register_utility_function(uint32_t function_id, JsBradgeTypedUtilityThunk thunk) {
+  if (function_id == 0 || thunk == nullptr) {
+    return;
+  }
+
+  utility_functions.insert(function_id, thunk);
+}
+
 void JsBradgeTypedBindingRegistry::mark_ptrcall_candidate(const char *member) {
   if (member == nullptr || member[0] == '\0') {
     return;
@@ -140,6 +148,18 @@ JsBradgeTypedCallResult JsBradgeTypedBindingRegistry::call_typed_signal_connect(
   }
 
   return (*thunk)(handle_store, object_handle, signal_id, args, arg_count);
+}
+
+JsBradgeTypedCallResult JsBradgeTypedBindingRegistry::call_utility_function(
+    uint32_t function_id,
+    const JsBradgeTypedValue *args,
+    int arg_count) {
+  JsBradgeTypedUtilityThunk *thunk = utility_functions.getptr(function_id);
+  if (thunk == nullptr || *thunk == nullptr) {
+    return make_not_bound_error();
+  }
+
+  return (*thunk)(args, arg_count);
 }
 
 uint64_t JsBradgeTypedBindingRegistry::key(uint32_t class_id, uint32_t method_id) const {

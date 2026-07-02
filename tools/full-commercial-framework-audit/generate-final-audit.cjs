@@ -43,6 +43,11 @@ const typedCount = Array.isArray(fastPath.typedFastPathMembers) ? fastPath.typed
 const genericCount = minigameAbi.genericVariantAbi?.memberCount ?? 0;
 const minigameTypedCount = minigameAbi.typedAbi?.memberCount ?? 0;
 const ptrcallCount = Array.isArray(fastPath.ptrcallCandidates) ? fastPath.ptrcallCandidates.length : 0;
+const utilityNativeFastPathFunctions = Array.isArray(fastPath.utilityFastPathFunctions) ? fastPath.utilityFastPathFunctions.length : 0;
+const utilityGenericVariantFunctions = Array.isArray(fastPath.utilityGenericVariantFunctions)
+  ? fastPath.utilityGenericVariantFunctions.length
+  : 0;
+const utilityPtrcallCandidates = Array.isArray(fastPath.utilityPtrcallCandidates) ? fastPath.utilityPtrcallCandidates.length : 0;
 const registryClasses = Array.isArray(registry.classes) ? registry.classes : [];
 const enumCount = registryClasses.reduce((total, cls) => total + (Array.isArray(cls.enums) ? cls.enums.length : 0), 0);
 const bitfieldEnumCount = registryClasses.reduce(
@@ -119,7 +124,8 @@ const lines = [
   `- Non-class API：globalEnums=${globalEnums.length}，globalConstants=${globalConstants.length}，utilityFunctions=${utilityFunctions.length}，builtinClasses=${builtinClasses.length}，totalBuiltinMethods=${totalBuiltinMethods}，totalBuiltinMembers=${totalBuiltinMembers}，nonClassFacadeEvidence=${nonClassFacadeEvidence}。`,
   "- Non-class 稳定 ID：证据来自 `GODOT_FULL_GLOBAL_ENUM_IDS`、`GODOT_FULL_GLOBAL_CONSTANT_IDS`、`GODOT_FULL_UTILITY_FUNCTION_IDS`、`GODOT_FULL_BUILTIN_CLASS_IDS`。",
   "- utility function 运行时入口已进入 typed bridge 协议：TypeScript facade 通过 `NativeTypedBindingBridge.callUtilityFunction()` 发出 `typed.utility.call`，不再停留在 `.d.ts` 声明。",
-  "- utility function 热点 ptrcall 仍是后续性能化边界：本阶段闭合可发现、可补全、可调度入口；尚未把全部 utility function 生成为 native ptrcall fast path。",
+  `- utility function native fast path：utilityNativeFastPathFunctions=${utilityNativeFastPathFunctions}，utilityPtrcallCandidates=${utilityPtrcallCandidates}，typed.utility.call native fast path 已生成，首批静态签名 utility function 通过生成式 native thunk 调用 Godot UtilityFunctions。`,
+  `- Variant/Array/Dictionary/Callable utility 仍走 generic 或后续扩展边界：utilityGenericVariantFunctions=${utilityGenericVariantFunctions}，复杂签名不伪装成 fast path。`,
   "",
   "## 阶段 2：自动 typed fast path",
   `- 证据文件：${status(checks.typedFastPath)} ${rel(".generated/godot-typed-fast-path/godot-typed-fast-path-report.json")}`,
@@ -143,6 +149,8 @@ const lines = [
   `- 证据文件：${status(checks.ptrcall)} ${rel("native/jsbradge_runtime/generated/godot_ptrcall_bindings.cpp")}`,
   `- ptrcallCandidates=${ptrcallCount}`,
   `- candidates=${formatList((fastPath.ptrcallCandidates || []).map((item) => item.member))}`,
+  `- utilityPtrcallCandidates=${utilityPtrcallCandidates}`,
+  `- utilityCandidates=${formatList((fastPath.utilityPtrcallCandidates || []).map((item) => item.function))}`,
   "",
   "## 阶段 5：小游戏 typed ABI 全量同步",
   `- 证据文件：${status(checks.minigameFullAbi)} ${rel("mini-game-host/shared-sdk/generated/godot-full-api-abi.manifest.json")}`,
