@@ -16,15 +16,17 @@
 ## Generated Godot API
 
 - 证据命令：`npm run test:godot-ts-generated-api-conformance`
-- generatedClasses: 31
-- generatedMethods: 45
-- generatedProperties: 30
-- generatedSignals: 9
-- typedFastPathMembers: 67
-- variantSlowPathMembers: 17
+- generatedClasses: 944
+- generatedMethods: 15678
+- generatedProperties: 4018
+- generatedSignals: 416
+- typedFastPathMembers: 8910
+- variantSlowPathMembers: 11202
 - unsupportedMembers: 0
-- 覆盖范围：核心对象、3D、2D/UI、资源、系统单例、`Vector2`、`Vector3`、`Color`。
-- 结论：本轮已从旧 7 类 demo 覆盖扩展为商业常用 API 集合，并通过 exposure 配置驱动 TS facade、d.ts、native C++ binding、小游戏 typed ABI manifest 同源生成。
+- API 可用性来源：Full API Registry。
+- 性能分层来源：fast path profile 与 typed fast path analyzer。
+- 覆盖范围：Godot 全量运行时 API、核心对象、3D、2D/UI、资源、系统单例、`Vector2`、`Vector3`、`Color`。
+- 结论：当前 TS facade、d.ts、native C++ binding、小游戏 typed ABI manifest 均由 Full API Registry 同源生成；旧 exposure 不再作为 API 可用性来源。
 
 ## Mini-game typed object model
 

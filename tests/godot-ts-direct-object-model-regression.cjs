@@ -57,13 +57,13 @@ assert.match(
   "Generated constructors must also unwrap numeric handles into direct native objects when the native backend supports it.",
 );
 assert.match(generatedTs, /const nativeObject = this\.getDirectNativeObject\(\);/);
-assert.match(generatedTs, /nativeObject\.getInstanceId\(\)/);
-assert.match(generatedTs, /nativeObject\.getName\(\)/);
-assert.match(generatedTs, /nativeObject\.setName\(value\)/);
-assert.match(generatedTs, /nativeObject\.addChild\(node\.toNativeTypedObject\(\)\)/);
-assert.match(generatedTs, /nativeObject\.removeChild\(node\.toNativeTypedObject\(\)\)/);
-assert.match(generatedTs, /nativeObject\.queueFree\(\)/);
-assert.match(generatedTs, /nativeObject\.hasSignal\(signal\)/);
+assert.match(generatedTs, /\["getInstanceId"\][\s\S]*nativeMethod\.call\(nativeObject\) as number/);
+assert.match(generatedTs, /\["getName"\][\s\S]*nativeMethod\.call\(nativeObject\) as string/);
+assert.match(generatedTs, /\["setName"\][\s\S]*nativeMethod\.call\(nativeObject,\s*name\)/);
+assert.match(generatedTs, /\["addChild"\][\s\S]*nativeMethod\.call\(nativeObject,\s*node\.toNativeTypedObject\(\),\s*forceReadableName,\s*internal\)/);
+assert.match(generatedTs, /\["removeChild"\][\s\S]*nativeMethod\.call\(nativeObject,\s*node\.toNativeTypedObject\(\)\)/);
+assert.match(generatedTs, /\["queueFree"\][\s\S]*nativeMethod\.call\(nativeObject\)/);
+assert.match(generatedTs, /\["hasSignal"\][\s\S]*nativeMethod\.call\(nativeObject,\s*signal\) as boolean/);
 assert.match(generatedTs, /return nativeObject\.name as string/);
 assert.match(generatedTs, /nativeObject\.name = value/);
 assert.match(generatedTs, /return nativeObject\.position as Vector3/);

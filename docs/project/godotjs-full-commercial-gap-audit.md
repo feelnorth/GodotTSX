@@ -11,24 +11,24 @@
 | Native embedded JS runtime | Windows/Android 已纳入当前范围 | QuickJS/V8 后端、Windows/Android 导出和 V8 目标证据 |
 | 小游戏宿主 JSVM | 微信/抖音已纳入当前范围 | Godot WebGL direct、typed ABI、平台 package 门禁 |
 | Godot 对象模型 | 已形成商业基线 | native object store、object handle、lifetime、generated object model |
-| 商业常用 Godot API | 已从旧 7 类扩展到 31 类 | `generatedClasses=31`、`generatedMethods=45`、`generatedProperties=30`、`generatedSignals=9` |
+| Godot 全 API 覆盖 | 已由 Full API Registry 生成当前运行时 API | `generatedClasses=944`、`generatedMethods=15678`、`generatedProperties=4018`、`generatedSignals=416` |
 | 值类型 | 已覆盖 `Vector2`、`Vector3`、`Color` | TS、native codec、QuickJS/V8、小游戏 typed ABI |
 | Worker 与 async module | 已形成协议基线 | `test:worker-async-module-commercial` |
-| 性能路径 | 高频成员走 typed fast path | `typedFastPathMembers=67`、`variantSlowPathMembers=17`、`unsupportedMembers=0` |
+| 性能路径 | 高频成员走 typed fast path，其余成员进入 generic variant path | `typedFastPathMembers=8910`、`variantSlowPathMembers=11202`、`unsupportedMembers=0` |
 
 ## 仍弱于 GodotJS 的地方
 
 | 项目 | 当前差距 | 影响 |
 | --- | --- | --- |
-| Godot 全 API 覆盖 | 已建立 Full API Registry 作为 API 可用性来源，仍需后续阶段把 typed/ptrcall 覆盖推向全量 | 大型项目默认可面向全量 API；热点性能通过 fast path profile 逐步收敛 |
-| 自动从真实 Godot ClassDB 全量生成 | 已接入真实 `extension_api.json` registry，typed fast path 与 ptrcall 自动分层仍在后续阶段 | API 扩展不再依赖旧白名单配置，后续重点是生成质量与性能分层 |
+| GodotJS 生态成熟度 | JsBradge 已有全量 API 生成与 TS 脚本链路，但编辑器生态、社区插件和长期生产案例仍弱于 GodotJS | 大型项目可以进入验证，但仍需要项目级压测和真实业务覆盖 |
+| ptrcall 覆盖深度 | typed fast path 已大范围生成，ptrcall/direct call 仍按热点候选推进 | 极限性能需要继续扩大 ptrcall 候选与真实 benchmark 场景 |
 | 类型系统细粒度 | 枚举、TypedArray、Dictionary、Callable、Signal 参数强类型仍未完整展开 | 复杂编辑器工具或大型系统 API 会进入 slow path 或 GodotVariant |
 | Worker 真实平台能力 | 本轮提供协议基线；微信/抖音 Worker 明确 unsupported | 需要 Worker 的小游戏业务必须使用主线程任务或平台能力 |
 | 性能外宣 | 已有 direct benchmark 工具，但本轮不声明整体超过 GodotJS | 对外发布时只能陈述已测场景，不能泛化 |
 
 ## 与 GodotJS 的架构差异
 
-GodotJS 的优势是更完整的 Godot API 绑定、成熟 ScriptLanguage 体验、多 JS 引擎和 Worker/async module 生态。JsBradge 当前路线是：
+GodotJS 的优势是成熟 ScriptLanguage 体验、多 JS 引擎、Worker/async module 生态和更长时间的生产验证。JsBradge 当前路线是：
 
 ```text
 TS generated facade -> native object handle -> generated typed binding -> Godot C++ API
@@ -44,6 +44,6 @@ TS generated facade -> typed ABI manifest -> host JSVM -> Godot WebGL direct
 
 ## 当前结论
 
-在当前排除 macOS、iOS、JSC、Node.js 运行目标的范围内，JsBradge 已具备启动大型商业项目的框架基线：TS 脚本挂载、对象模型、商业常用 API、Windows/Android/微信/抖音链路、Worker/async module 协议和验收门禁已闭合。
+在当前排除 macOS、iOS、JSC、Node.js 运行目标的范围内，JsBradge 已具备启动大型商业项目的框架基线：TS 脚本挂载、对象模型、Full API Registry 生成的 Godot 全 API、Windows/Android/微信/抖音链路、Worker/async module 协议和验收门禁已闭合。
 
-它还不是 GodotJS 那种全量 Godot API 覆盖框架。Full API Registry 是 API 可用性来源。旧 `commercial-typed-api.exposure.json` 仅作为 fast path profile 的迁移输入。大型商业项目落地时，默认面向全量 Godot API；只有需要性能裁剪、包体裁剪或强制 typed/ptrcall 时才调整 profile，并持续把 slow path 压缩为 typed fast path。
+它与 GodotJS 的主要差距不再是“是否有全量 API 入口”，而是复杂类型强类型细节、ptrcall/direct call 覆盖深度、编辑器生态成熟度和长期商业项目验证。Full API Registry 是 API 可用性来源。旧 `commercial-typed-api.exposure.json` 仅作为 fast path profile 的迁移输入。大型商业项目落地时，默认面向全量 Godot API；只有需要性能裁剪、包体裁剪或强制 typed/ptrcall 时才调整 profile，并持续把 slow path 压缩为 typed fast path。
