@@ -17,6 +17,9 @@ const checks = {
   ptrcall: readText("native/jsbradge_runtime/generated/godot_ptrcall_bindings.cpp"),
   minigameFullAbi: readJson("mini-game-host/shared-sdk/generated/godot-full-api-abi.manifest.json"),
   benchmark: readJson(".generated/godot-commercial-benchmark/comparison.json"),
+  commercialJsBradgeRunner: readText("tools/godot-commercial-benchmark/run-jsbradge-benchmark.cjs"),
+  commercialGodotJsRunner: readText("tools/godot-commercial-benchmark/run-godotjs-benchmark.cjs"),
+  commercialCSharpRunner: readText("tools/godot-commercial-benchmark/run-csharp-benchmark.cjs"),
   commercialFixture: readText("sample-game/commercial-fixtures/ui-resource-signal-audio.ts"),
 };
 
@@ -26,6 +29,11 @@ const registry = checks.fullApiRegistry.value || {};
 const fastPath = checks.typedFastPath.value || {};
 const minigameAbi = checks.minigameFullAbi.value || {};
 const benchmark = checks.benchmark.value || {};
+const runnerStatus = {
+  jsbradge: checks.commercialJsBradgeRunner.value.includes("runJsBradgeBenchmark"),
+  godotjs: checks.commercialGodotJsRunner.value.includes("runGodotJsBenchmark"),
+  csharp: checks.commercialCSharpRunner.value.includes("runCSharpBenchmark"),
+};
 
 const typedCount = Array.isArray(fastPath.typedFastPathMembers) ? fastPath.typedFastPathMembers.length : 0;
 const genericCount = minigameAbi.genericVariantAbi?.memberCount ?? 0;
@@ -82,6 +90,10 @@ const lines = [
   `- sameGodotVersion=${Boolean(benchmark.sameGodotVersion)}`,
   `- externalPerformanceClaimAllowed=${Boolean(benchmark.externalPerformanceClaimAllowed)}`,
   `- blockers=${formatList(benchmark.blockers || [])}`,
+  `- 真实 runner 接入：JsBradge=${runnerStatus.jsbradge}，GodotJS=${runnerStatus.godotjs}，C#=${runnerStatus.csharp}`,
+  `- JsBradge runner=${runnerStatus.jsbradge ? "真实 direct runner" : "未接入真实 runner"}`,
+  `- GodotJS runner=${runnerStatus.godotjs ? "真实 direct runner" : "未接入真实 runner"}`,
+  `- C# runner=${runnerStatus.csharp ? "真实 .NET runner" : "未接入真实 .NET runner，继续阻断性能声明"}`,
   "- 性能结论边界：当 `externalPerformanceClaimAllowed=false` 时，不得对外声明 JsBradge 已领先或持平 GodotJS/C#；只能说明性能门禁、采样结构和阻断条件已建立。",
   "",
   "## 最终完成判定",
