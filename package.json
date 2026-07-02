@@ -324,6 +324,7 @@
     "test:godot-full-api-registry": "npm run generate:godot-full-api-registry && node tests/godot-full-api-registry-regression.cjs",
     "generate:godot-full-api": "npm run generate:godot-full-api-registry && node tools/generate-godot-full-api/generate-godot-full-api.cjs",
     "test:godot-full-api-typescript-facade": "npm run generate:godot-full-api && node tests/godot-full-api-typescript-facade-regression.cjs && npm run build",
+    "test:native-generic-methodbind": "node tests/native-generic-methodbind-regression.cjs",
     "generate:godot-ts-commercial-core-status": "node tools/godot-ts-commercial-core/scan-status.cjs",
     "test:godot-ts-commercial-core-status": "npm run generate:godot-ts-commercial-core-status && node tests/godot-ts-commercial-core-status-regression.cjs",
     "test:godot-ts-native-object-constructor": "npm run generate:godot-typed-bindings && npm run build && node tests/godot-ts-native-object-constructor-regression.cjs",
