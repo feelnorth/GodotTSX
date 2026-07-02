@@ -1,0 +1,57 @@
+﻿# JsBradge 全量 Godot API 与高性能 typed binding 最终审计
+
+autoEvidenceClosed=true
+
+## 阶段 1：全量 Godot API 通用层
+- 证据文件：存在 `.generated/godot-full-api-registry/godot-full-api-registry.json`
+- API 来源：real-godot-extension-api，.tools/godot-cpp/gdextension/extension_api.json
+- 类数量：944
+- 方法数量：15678
+- 属性数量：4016
+- 信号数量：414
+- 空成员类：133，原因来自 Godot API dump，不作为手写占位符处理。
+- TS facade：存在 `js-core/generated/godot.full.generated.ts`
+
+## 阶段 2：自动 typed fast path
+- 证据文件：存在 `.generated/godot-typed-fast-path/godot-typed-fast-path-report.json`
+- totalMembers=20108
+- typedFastPathMembers=8907
+- unsupportedMembers=0
+- 结论边界：typed fast path 由 registry 和类型分析自动生成，不再以篮球样例或平台适配代码作为 API 可用性来源。
+
+## 阶段 3：复杂类型补齐
+- 证据文件：存在 `js-core/godot-variant-types.ts`
+- 覆盖边界：复杂 Variant 类型进入 generic path；可静态证明的基础类型、Vector、NodePath、StringName 等进入 typed path。
+
+## 阶段 4：ptrcall/direct call 高性能路径
+- 证据文件：存在 `native/jsbradge_runtime/generated/godot_ptrcall_bindings.cpp`
+- ptrcallCandidates=5
+- candidates=RigidBody3D.apply_central_impulse, Node3D.look_at, Node3D.position, Node.get_node, Object.get_instance_id
+
+## 阶段 5：小游戏 typed ABI 全量同步
+- 证据文件：存在 `mini-game-host/shared-sdk/generated/godot-full-api-abi.manifest.json`
+- sourceRegistry.classCount=944
+- typedAbi.memberCount=8907
+- genericVariantAbi.memberCount=11201
+- 微信/抖音适配层使用同一 shared SDK full ABI manifest，平台侧不得写游戏业务逻辑。
+
+## 多样例商业回归
+- 证据文件：存在 `sample-game/commercial-fixtures/ui-resource-signal-audio.ts`
+- 覆盖内容：Button、Label、ResourceLoader、PackedScene、AnimationPlayer、AudioStreamPlayer、Timer。
+- 目的：证明 full API 不是篮球单样例特化。
+
+## 与 GodotJS/C# 的同机性能差异
+- benchmark 证据：存在 `.generated/godot-commercial-benchmark/comparison.json`
+- sampleSource=same-device-benchmark
+- sameDevice=true
+- sameGodotVersion=true
+- externalPerformanceClaimAllowed=false
+- blockers=fixture-sample-not-real
+- 性能结论边界：当 `externalPerformanceClaimAllowed=false` 时，不得对外声明 JsBradge 已领先或持平 GodotJS/C#；只能说明性能门禁、采样结构和阻断条件已建立。
+
+## 最终完成判定
+- 自动证据闭合：true
+- 最终完整商业级：否（自动门禁报告不能替代人工验收结论）。
+- 最终人工验收结论必须由人工验收文档和用户确认给出。
+- 当前排除范围：macOS、iOS、JavaScriptCore、Node.js。
+

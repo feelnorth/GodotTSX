@@ -1,0 +1,127 @@
+#!/usr/bin/env node
+"use strict";
+
+const fs = require("node:fs");
+const path = require("node:path");
+const { withUtf8Bom } = require("../commercial-final-acceptance-report/utf8-bom.cjs");
+
+const root = path.resolve(__dirname, "..", "..");
+const outPath = path.join(root, "docs/project/full-commercial-framework-final-audit.md");
+
+const checks = {
+  fullApiRegistry: readJson(".generated/godot-full-api-registry/godot-full-api-registry.json"),
+  fullApiCoverage: readJson(".generated/godot-full-api-registry/godot-full-api-coverage.json"),
+  fullTsApi: readText("js-core/generated/godot.full.generated.ts"),
+  typedFastPath: readJson(".generated/godot-typed-fast-path/godot-typed-fast-path-report.json"),
+  complexTypes: readText("js-core/godot-variant-types.ts"),
+  ptrcall: readText("native/jsbradge_runtime/generated/godot_ptrcall_bindings.cpp"),
+  minigameFullAbi: readJson("mini-game-host/shared-sdk/generated/godot-full-api-abi.manifest.json"),
+  benchmark: readJson(".generated/godot-commercial-benchmark/comparison.json"),
+  commercialFixture: readText("sample-game/commercial-fixtures/ui-resource-signal-audio.ts"),
+};
+
+const autoEvidenceClosed = Object.values(checks).every((item) => item.exists);
+const coverage = checks.fullApiCoverage.value || {};
+const registry = checks.fullApiRegistry.value || {};
+const fastPath = checks.typedFastPath.value || {};
+const minigameAbi = checks.minigameFullAbi.value || {};
+const benchmark = checks.benchmark.value || {};
+
+const typedCount = Array.isArray(fastPath.typedFastPathMembers) ? fastPath.typedFastPathMembers.length : 0;
+const genericCount = minigameAbi.genericVariantAbi?.memberCount ?? 0;
+const minigameTypedCount = minigameAbi.typedAbi?.memberCount ?? 0;
+const ptrcallCount = Array.isArray(fastPath.ptrcallCandidates) ? fastPath.ptrcallCandidates.length : 0;
+
+const lines = [
+  "# JsBradge 全量 Godot API 与高性能 typed binding 最终审计",
+  "",
+  `autoEvidenceClosed=${autoEvidenceClosed}`,
+  "",
+  "## 阶段 1：全量 Godot API 通用层",
+  `- 证据文件：${status(checks.fullApiRegistry)} ${rel(".generated/godot-full-api-registry/godot-full-api-registry.json")}`,
+  `- API 来源：${registry.apiSource?.kind || "unknown"}，${registry.apiSource?.path || "unknown"}`,
+  `- 类数量：${coverage.totalClasses ?? registry.apiSource?.classCount ?? "unknown"}`,
+  `- 方法数量：${coverage.totalMethods ?? "unknown"}`,
+  `- 属性数量：${coverage.totalProperties ?? "unknown"}`,
+  `- 信号数量：${coverage.totalSignals ?? "unknown"}`,
+  `- 空成员类：${Array.isArray(coverage.emptyMemberClasses) ? coverage.emptyMemberClasses.length : "unknown"}，原因来自 Godot API dump，不作为手写占位符处理。`,
+  `- TS facade：${status(checks.fullTsApi)} ${rel("js-core/generated/godot.full.generated.ts")}`,
+  "",
+  "## 阶段 2：自动 typed fast path",
+  `- 证据文件：${status(checks.typedFastPath)} ${rel(".generated/godot-typed-fast-path/godot-typed-fast-path-report.json")}`,
+  `- totalMembers=${fastPath.totalMembers ?? "unknown"}`,
+  `- typedFastPathMembers=${typedCount}`,
+  `- unsupportedMembers=${Array.isArray(fastPath.unsupportedMembers) ? fastPath.unsupportedMembers.length : "unknown"}`,
+  "- 结论边界：typed fast path 由 registry 和类型分析自动生成，不再以篮球样例或平台适配代码作为 API 可用性来源。",
+  "",
+  "## 阶段 3：复杂类型补齐",
+  `- 证据文件：${status(checks.complexTypes)} ${rel("js-core/godot-variant-types.ts")}`,
+  "- 覆盖边界：复杂 Variant 类型进入 generic path；可静态证明的基础类型、Vector、NodePath、StringName 等进入 typed path。",
+  "",
+  "## 阶段 4：ptrcall/direct call 高性能路径",
+  `- 证据文件：${status(checks.ptrcall)} ${rel("native/jsbradge_runtime/generated/godot_ptrcall_bindings.cpp")}`,
+  `- ptrcallCandidates=${ptrcallCount}`,
+  `- candidates=${formatList((fastPath.ptrcallCandidates || []).map((item) => item.member))}`,
+  "",
+  "## 阶段 5：小游戏 typed ABI 全量同步",
+  `- 证据文件：${status(checks.minigameFullAbi)} ${rel("mini-game-host/shared-sdk/generated/godot-full-api-abi.manifest.json")}`,
+  `- sourceRegistry.classCount=${minigameAbi.sourceRegistry?.classCount ?? "unknown"}`,
+  `- typedAbi.memberCount=${minigameTypedCount}`,
+  `- genericVariantAbi.memberCount=${genericCount}`,
+  "- 微信/抖音适配层使用同一 shared SDK full ABI manifest，平台侧不得写游戏业务逻辑。",
+  "",
+  "## 多样例商业回归",
+  `- 证据文件：${status(checks.commercialFixture)} ${rel("sample-game/commercial-fixtures/ui-resource-signal-audio.ts")}`,
+  "- 覆盖内容：Button、Label、ResourceLoader、PackedScene、AnimationPlayer、AudioStreamPlayer、Timer。",
+  "- 目的：证明 full API 不是篮球单样例特化。",
+  "",
+  "## 与 GodotJS/C# 的同机性能差异",
+  `- benchmark 证据：${status(checks.benchmark)} ${rel(".generated/godot-commercial-benchmark/comparison.json")}`,
+  `- sampleSource=${benchmark.sampleSource || "unknown"}`,
+  `- sameDevice=${Boolean(benchmark.sameDevice)}`,
+  `- sameGodotVersion=${Boolean(benchmark.sameGodotVersion)}`,
+  `- externalPerformanceClaimAllowed=${Boolean(benchmark.externalPerformanceClaimAllowed)}`,
+  `- blockers=${formatList(benchmark.blockers || [])}`,
+  "- 性能结论边界：当 `externalPerformanceClaimAllowed=false` 时，不得对外声明 JsBradge 已领先或持平 GodotJS/C#；只能说明性能门禁、采样结构和阻断条件已建立。",
+  "",
+  "## 最终完成判定",
+  `- 自动证据闭合：${autoEvidenceClosed}`,
+  "- 最终完整商业级：否（自动门禁报告不能替代人工验收结论）。",
+  "- 最终人工验收结论必须由人工验收文档和用户确认给出。",
+  "- 当前排除范围：macOS、iOS、JavaScriptCore、Node.js。",
+  "",
+];
+
+fs.mkdirSync(path.dirname(outPath), { recursive: true });
+writeIfChanged(outPath, withUtf8Bom(`${lines.join("\n")}\n`));
+console.log(`Final commercial framework audit written: ${path.relative(root, outPath)}`);
+
+function rel(file) {
+  return `\`${file.replace(/\\/g, "/")}\``;
+}
+
+function status(item) {
+  return item.exists ? "存在" : "缺失";
+}
+
+function formatList(items) {
+  if (!Array.isArray(items) || items.length === 0) return "无";
+  return items.slice(0, 10).join(", ") + (items.length > 10 ? ` 等 ${items.length} 项` : "");
+}
+
+function readJson(file) {
+  const absolute = path.join(root, file);
+  if (!fs.existsSync(absolute)) return { exists: false, value: null };
+  return { exists: true, value: JSON.parse(fs.readFileSync(absolute, "utf8")) };
+}
+
+function readText(file) {
+  const absolute = path.join(root, file);
+  if (!fs.existsSync(absolute)) return { exists: false, value: "" };
+  return { exists: true, value: fs.readFileSync(absolute, "utf8") };
+}
+
+function writeIfChanged(file, content) {
+  if (fs.existsSync(file) && fs.readFileSync(file, "utf8") === content) return;
+  fs.writeFileSync(file, content, "utf8");
+}

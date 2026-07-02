@@ -1,0 +1,34 @@
+#!/usr/bin/env node
+"use strict";
+
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const root = path.resolve(__dirname, "..");
+const auditPath = path.join(root, "docs/project/full-commercial-framework-final-audit.md");
+assert.ok(fs.existsSync(auditPath), "final audit report must exist");
+
+const audit = fs.readFileSync(auditPath, "utf8");
+
+for (const heading of [
+  "阶段 1：全量 Godot API 通用层",
+  "阶段 2：自动 typed fast path",
+  "阶段 3：复杂类型补齐",
+  "阶段 4：ptrcall/direct call 高性能路径",
+  "阶段 5：小游戏 typed ABI 全量同步",
+  "与 GodotJS/C# 的同机性能差异",
+  "最终完成判定",
+]) {
+  assert.match(audit, new RegExp(escapeRegExp(heading)), `missing heading: ${heading}`);
+}
+
+assert.doesNotMatch(audit, /最终完整商业级：是/);
+assert.match(audit, /autoEvidenceClosed=(true|false)/);
+assert.match(audit, /最终人工验收结论必须由人工验收文档和用户确认给出/);
+
+console.log("Full commercial framework final audit regression passed.");
+
+function escapeRegExp(value) {
+  return String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
