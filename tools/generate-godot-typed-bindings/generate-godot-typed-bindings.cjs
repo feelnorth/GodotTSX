@@ -4,9 +4,67 @@
 const fs = require("node:fs");
 const path = require("node:path");
 
+const repoRoot = path.resolve(__dirname, "..", "..");
+const JS_RESERVED_WORDS = new Set([
+  "arguments",
+  "await",
+  "break",
+  "case",
+  "catch",
+  "class",
+  "const",
+  "continue",
+  "debugger",
+  "default",
+  "delete",
+  "do",
+  "else",
+  "enum",
+  "eval",
+  "export",
+  "extends",
+  "finally",
+  "for",
+  "function",
+  "if",
+  "implements",
+  "import",
+  "in",
+  "instanceof",
+  "interface",
+  "let",
+  "new",
+  "package",
+  "private",
+  "protected",
+  "public",
+  "return",
+  "static",
+  "super",
+  "switch",
+  "this",
+  "throw",
+  "try",
+  "typeof",
+  "var",
+  "void",
+  "while",
+  "with",
+  "yield",
+]);
+const NATIVE_TYPED_OBJECT_BRIDGE_MEMBER_NAMES = new Set([
+  "call",
+  "connectSignal",
+  "getProperty",
+  "handle",
+  "objectHandle",
+  "setProperty",
+  "typedObjectHandle",
+]);
+
 function usage() {
   console.error(
-    "Usage: node tools/generate-godot-typed-bindings/generate-godot-typed-bindings.cjs <api.json> <out-dir> <exposure.json>"
+    "Usage: node tools/generate-godot-typed-bindings/generate-godot-typed-bindings.cjs <api.json> <out-dir> <exposure-or-profile.json>"
   );
 }
 
@@ -37,9 +95,20 @@ function pascal(value) {
     .join("");
 }
 
+function safeIdentifier(value, fallback = "value") {
+  let identifier = String(value || fallback).replace(/[^A-Za-z0-9_$]/g, "_");
+  if (!/^[A-Za-z_$]/.test(identifier)) {
+    identifier = `_${identifier}`;
+  }
+  if (JS_RESERVED_WORDS.has(identifier)) {
+    identifier = `${identifier}_`;
+  }
+  return identifier || fallback;
+}
+
 function camel(value) {
   const pascalValue = pascal(value);
-  return pascalValue.charAt(0).toLowerCase() + pascalValue.slice(1);
+  return safeIdentifier(pascalValue.charAt(0).toLowerCase() + pascalValue.slice(1));
 }
 
 function cppSymbol(value) {
@@ -133,6 +202,21 @@ function tsPublicPropertyName(propertyName) {
   return camel(propertyName);
 }
 
+function makeUniqueMemberName(baseName, usedNames, reservedNames = new Set()) {
+  let candidate = safeIdentifier(baseName);
+  if (!usedNames.has(candidate) && !reservedNames.has(candidate)) {
+    usedNames.add(candidate);
+    return candidate;
+  }
+  let suffix = 2;
+  while (usedNames.has(`${candidate}${suffix}`) || reservedNames.has(`${candidate}${suffix}`)) {
+    suffix += 1;
+  }
+  candidate = `${candidate}${suffix}`;
+  usedNames.add(candidate);
+  return candidate;
+}
+
 function tsDefaultValue(arg) {
   if (arg.default_value === undefined) {
     return undefined;
@@ -165,7 +249,7 @@ function tsArgumentList(method, exposedClassNames, declaration = false) {
 }
 
 function singletonNameSet(exposure) {
-  return new Set(Array.isArray(exposure.singletons) ? exposure.singletons : []);
+  return new Set(normalizeSingletonNames(exposure.singletons));
 }
 
 function variantSlowPathMemberSet(exposure) {
@@ -236,6 +320,200 @@ function assertExposure(exposure) {
   }
 }
 
+function isFullApiProfilePath(filePath) {
+  return path.basename(filePath).toLowerCase() === "full-api.profile.json";
+}
+
+function resolveRepoPath(filePath) {
+  return path.isAbsolute(filePath) ? filePath : path.resolve(repoRoot, filePath);
+}
+
+function normalizeSingletonNames(singletons) {
+  return (Array.isArray(singletons) ? singletons : [])
+    .map((singleton) => (typeof singleton === "string" ? singleton : singleton && (singleton.name || singleton.type)))
+    .filter(Boolean);
+}
+
+function makeIdAllocator(seedIds, startAt) {
+  const used = new Set(Object.values(seedIds || {}));
+  let nextId = startAt;
+  return () => {
+    while (used.has(nextId)) {
+      nextId += 1;
+    }
+    const id = nextId;
+    used.add(id);
+    nextId += 1;
+    return id;
+  };
+}
+
+function buildFullRegistryExposure(registry, profile, fastPathReport) {
+  if (registry.schemaVersion !== 1 || registry.failClosed !== true) {
+    throw new Error("Full API registry must use schemaVersion=1 and failClosed=true.");
+  }
+  if (profile.schemaVersion !== 1 || profile.failClosed !== true) {
+    throw new Error("Full API profile must use schemaVersion=1 and failClosed=true.");
+  }
+
+  const legacyIds = (profile.fastPathProfile && profile.fastPathProfile.legacyTypedMemberIds) || {};
+  const classIds = { ...(legacyIds.classIds || {}) };
+  const methodIds = { ...(legacyIds.methodIds || {}) };
+  const propertyIds = { ...(legacyIds.propertyIds || {}) };
+  const signalIds = { ...(legacyIds.signalIds || {}) };
+  const nextClassId = makeIdAllocator(classIds, 100000);
+  const nextMethodId = makeIdAllocator(methodIds, 200000);
+  const nextPropertyId = makeIdAllocator(propertyIds, 300000);
+  const nextSignalId = makeIdAllocator(signalIds, 400000);
+  const classes = {};
+  const registryClassesByName = new Map((registry.classes || []).map((cls) => [cls.name, cls]));
+  const registryInheritsByName = new Map((registry.classes || []).map((cls) => [cls.name, cls.inherits || null]));
+  const nonConstructibleClasses = new Set(
+    Array.isArray(profile.nonConstructibleClasses) ? profile.nonConstructibleClasses : []
+  );
+
+  for (const cls of registry.classes || []) {
+    if (!classIds[cls.name]) {
+      classIds[cls.name] = nextClassId();
+    }
+    if (cls.isAbstract || cls.isInstantiable === false) {
+      nonConstructibleClasses.add(cls.name);
+    }
+    const methods = [];
+    const properties = [];
+    const signals = [];
+
+    for (const method of cls.methods || []) {
+      const key = `${cls.name}.${method.name}`;
+      methods.push(method.name);
+      if (!methodIds[key]) {
+        methodIds[key] = nextMethodId();
+      }
+    }
+    for (const property of cls.properties || []) {
+      const key = `${cls.name}.${property.name}`;
+      properties.push(property.name);
+      if (!propertyIds[key]) {
+        propertyIds[key] = nextPropertyId();
+      }
+    }
+    for (const signal of cls.signals || []) {
+      const key = `${cls.name}.${signal.name}`;
+      signals.push(signal.name);
+      if (!signalIds[key]) {
+        signalIds[key] = nextSignalId();
+      }
+    }
+    classes[cls.name] = { methods, properties, signals };
+  }
+
+  function hasRegistryMemberInClassChain(className, bucketName, memberName) {
+    const registryBucketName = bucketName === "methods" ? "methods" : bucketName === "properties" ? "properties" : "signals";
+    const visited = new Set();
+    let current = className;
+    while (current && !visited.has(current)) {
+      visited.add(current);
+      const cls = registryClassesByName.get(current);
+      if (cls && (cls[registryBucketName] || []).some((member) => member.name === memberName)) {
+        return true;
+      }
+      current = registryInheritsByName.get(current) || null;
+    }
+    return false;
+  }
+
+  function addLegacyMember(key, bucketName) {
+    const separator = key.indexOf(".");
+    if (separator <= 0) {
+      return;
+    }
+    const className = key.slice(0, separator);
+    const memberName = key.slice(separator + 1);
+    if (!hasRegistryMemberInClassChain(className, bucketName, memberName)) {
+      return;
+    }
+    if (!classes[className]) {
+      classes[className] = { methods: [], properties: [], signals: [] };
+      if (!classIds[className]) {
+        classIds[className] = nextClassId();
+      }
+    }
+    if (!classes[className][bucketName].includes(memberName)) {
+      classes[className][bucketName].push(memberName);
+    }
+  }
+
+  for (const key of Object.keys(legacyIds.methodIds || {})) {
+    addLegacyMember(key, "methods");
+  }
+  for (const key of Object.keys(legacyIds.propertyIds || {})) {
+    addLegacyMember(key, "properties");
+  }
+  for (const key of Object.keys(legacyIds.signalIds || {})) {
+    addLegacyMember(key, "signals");
+  }
+
+  const profileSlowMembers =
+    (profile.fastPathProfile && Array.isArray(profile.fastPathProfile.variantSlowPathMembers))
+      ? profile.fastPathProfile.variantSlowPathMembers
+      : [];
+  const analyzerSlowMembers = Array.isArray(fastPathReport.genericVariantMembers)
+    ? fastPathReport.genericVariantMembers.map((item) => item.member)
+    : [];
+
+  return {
+    schemaVersion: 1,
+    failClosed: true,
+    generatedFromFullApiRegistry: true,
+    classIds,
+    methodIds,
+    propertyIds,
+    signalIds,
+    classes,
+    singletons: normalizeSingletonNames(registry.singletons),
+    nonConstructibleClasses: Array.from(nonConstructibleClasses).sort(),
+    variantSlowPathMembers: Array.from(new Set([...profileSlowMembers, ...analyzerSlowMembers])).sort(),
+    unsupportedMembers: Array.isArray(fastPathReport.unsupportedMembers) ? fastPathReport.unsupportedMembers : [],
+  };
+}
+
+function loadGenerationInput(apiPath, profileOrExposurePath) {
+  const configPath = resolveRepoPath(profileOrExposurePath);
+  const fullRegistryPath = path.join(repoRoot, ".generated", "godot-full-api-registry", "godot-full-api-registry.json");
+  const fastPathReportPath = path.join(repoRoot, ".generated", "godot-typed-fast-path", "godot-typed-fast-path-report.json");
+
+  if (isFullApiProfilePath(configPath)) {
+    if (!fs.existsSync(fullRegistryPath)) {
+      throw new Error(`Full API registry must be generated before typed bindings: ${fullRegistryPath}`);
+    }
+    if (!fs.existsSync(fastPathReportPath)) {
+      throw new Error(`Typed fast path report must be generated before typed bindings: ${fastPathReportPath}`);
+    }
+    const registry = readJsonFile(fullRegistryPath, "full api registry");
+    const profile = readJsonFile(configPath, "full api profile");
+    const fastPathReport = readJsonFile(fastPathReportPath, "typed fast path report");
+    return {
+      api: { classes: registry.classes || [] },
+      exposure: buildFullRegistryExposure(registry, profile, fastPathReport),
+      metadata: {
+        generatedFromFullApiRegistry: true,
+        apiAvailabilitySource: "Full API Registry",
+        fastPathSource: path.basename(configPath),
+      },
+    };
+  }
+
+  return {
+    api: readJsonFile(resolveRepoPath(apiPath), "api"),
+    exposure: readJsonFile(configPath, "exposure"),
+    metadata: {
+      generatedFromFullApiRegistry: false,
+      apiAvailabilitySource: "Legacy Exposure",
+      fastPathSource: path.basename(configPath),
+    },
+  };
+}
+
 function buildInheritanceIndex(api) {
   const inheritsByClassName = new Map();
   for (const cls of api.classes || []) {
@@ -257,6 +535,40 @@ function isClassOrDescendant(className, ancestorName, inheritsByClassName) {
   return false;
 }
 
+function sortClassesByInheritance(classes, inheritsByClassName) {
+  const byName = new Map(classes.map((cls) => [cls.name, cls]));
+  const sorted = [];
+  const visiting = new Set();
+  const visited = new Set();
+
+  function visit(cls) {
+    if (visited.has(cls.name)) {
+      return;
+    }
+    if (visiting.has(cls.name)) {
+      sorted.push(cls);
+      visited.add(cls.name);
+      return;
+    }
+    visiting.add(cls.name);
+    const parentName = inheritsByClassName.get(cls.name);
+    const parent = parentName ? byName.get(parentName) : undefined;
+    if (parent) {
+      visit(parent);
+    }
+    visiting.delete(cls.name);
+    if (!visited.has(cls.name)) {
+      sorted.push(cls);
+      visited.add(cls.name);
+    }
+  }
+
+  for (const cls of classes) {
+    visit(cls);
+  }
+  return sorted;
+}
+
 function getMethodRegistrationClassNames(declaringClass, classes, inheritsByClassName) {
   return classes
     .filter((candidate) => isClassOrDescendant(candidate.name, declaringClass.name, inheritsByClassName))
@@ -274,6 +586,34 @@ function nearestExposedAncestor(className, inheritsByClassName, exposedClassName
     current = inheritsByClassName.get(current) || null;
   }
   return null;
+}
+
+function collectInheritedTsMemberNames(className, classesByName, inheritsByClassName) {
+  const inherited = new Set();
+  const visited = new Set();
+  let current = inheritsByClassName.get(className) || null;
+  while (current && !visited.has(current)) {
+    visited.add(current);
+    const cls = classesByName.get(current);
+    if (cls) {
+      for (const method of cls.methods || []) {
+        inherited.add(camel(method.name));
+      }
+      for (const property of cls.properties || []) {
+        inherited.add(tsPublicPropertyName(property.name));
+        inherited.add(`get${pascal(property.name)}`);
+        inherited.add(`set${pascal(property.name)}`);
+      }
+      if ((cls.signals || []).length > 0) {
+        inherited.add("connectTypedSignal");
+      }
+      for (const signal of cls.signals || []) {
+        inherited.add(`connect${pascal(signal.name)}`);
+      }
+    }
+    current = inheritsByClassName.get(current) || null;
+  }
+  return inherited;
 }
 
 function collectClassChain(apiClasses, inheritsByClassName, className) {
@@ -603,7 +943,7 @@ function countMemberPaths(classes, exposure, exposedClassNames) {
   const slowPathMembers = variantSlowPathMemberSet(exposure);
   let typedFastPathMembers = 0;
   let variantSlowPathMembers = 0;
-  let unsupportedMembers = 0;
+  const unsupportedMembers = Array.isArray(exposure.unsupportedMembers) ? exposure.unsupportedMembers : [];
   for (const cls of classes) {
     for (const method of cls.methods) {
       if (methodPath(cls, method, exposedClassNames, slowPathMembers) === "variant-slow-path") {
@@ -1460,6 +1800,7 @@ function emitCpp(classes, exposedClassNames, inheritsByClassName, singletonNames
 
 function emitTsFacade(classes, exposedClassNames, inheritsByClassName, exposure) {
   const singletonNames = singletonNameSet(exposure);
+  const classesByName = new Map(classes.map((cls) => [cls.name, cls]));
   const lines = [
     "import { TypedGodotObject, type NativeTypedGodotObject, type TypedObjectHandle, type GodotVariant, Vector2, Vector3, Color } from \"../godot-typed-api.js\";",
     "import { getGodotRuntimeBridge } from \"../godot-runtime-context.js\";",
@@ -1476,9 +1817,14 @@ function emitTsFacade(classes, exposedClassNames, inheritsByClassName, exposure)
     const parentClassName = nearestExposedAncestor(cls.name, inheritsByClassName, exposedClassNames);
     const parent = parentClassName ? ` extends ${parentClassName}` : "";
     const singleton = isSingletonClass(cls, singletonNames);
+    const declaredMethodNames = new Set(cls.methods.map((method) => camel(method.name)));
+    const inheritedMemberNames = collectInheritedTsMemberNames(cls.name, classesByName, inheritsByClassName);
+    const reservedNonMethodNames = new Set(inheritedMemberNames);
+    const emittedNonMethodNames = new Set();
+    const emittedMethodNames = new Set();
     lines.push(`export class ${cls.name}${parent || " extends TypedGodotObject"} {`);
     lines.push(`  static readonly typedClassId: number = GODOT_TYPED_CLASS_IDS.${cls.name};`);
-    const constructorPrefix = singleton ? "private " : "";
+    const constructorPrefix = singleton ? "protected " : "";
     lines.push(
       `  ${constructorPrefix}constructor(objectHandle${singleton ? "" : "?"}: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_TYPED_CLASS_IDS.` +
         cls.name +
@@ -1504,7 +1850,7 @@ function emitTsFacade(classes, exposedClassNames, inheritsByClassName, exposure)
     for (const property of cls.properties) {
       const propertyType = tsType(property.type, exposedClassNames);
       const propertyKey = `${cls.name}.${property.name}`;
-      const publicName = tsPublicPropertyName(property.name);
+      const publicName = makeUniqueMemberName(tsPublicPropertyName(property.name), emittedNonMethodNames, reservedNonMethodNames);
       lines.push(`  get ${publicName}(): ${propertyType} {`);
       lines.push("    const nativeObject = this.getDirectNativeObject();");
       lines.push(`    if (nativeObject && ${JSON.stringify(publicName)} in nativeObject) {`);
@@ -1522,21 +1868,27 @@ function emitTsFacade(classes, exposedClassNames, inheritsByClassName, exposure)
       lines.push("  }");
       const getterMethodName = `get${pascal(property.name)}`;
       const setterMethodName = `set${pascal(property.name)}`;
-      lines.push(`  ${getterMethodName}(): ${propertyType} {`);
-      lines.push("    const nativeObject = this.getDirectNativeObject();");
-      lines.push(`    if (typeof nativeObject?.${getterMethodName} === "function") {`);
-      lines.push(`      return nativeObject.${getterMethodName}() as ${propertyType};`);
-      lines.push("    }");
-      lines.push(`    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS[${JSON.stringify(propertyKey)}]) as ${propertyType};`);
-      lines.push("  }");
-      lines.push(`  ${setterMethodName}(value: ${propertyType}): void {`);
-      lines.push("    const nativeObject = this.getDirectNativeObject();");
-      lines.push(`    if (typeof nativeObject?.${setterMethodName} === "function") {`);
-      lines.push(`      nativeObject.${setterMethodName}(value);`);
-      lines.push("      return;");
-      lines.push("    }");
-      lines.push(`    this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS[${JSON.stringify(propertyKey)}], value);`);
-      lines.push("  }");
+      if (!reservedNonMethodNames.has(getterMethodName) && !emittedNonMethodNames.has(getterMethodName)) {
+        emittedNonMethodNames.add(getterMethodName);
+        lines.push(`  ${getterMethodName}(): ${propertyType} {`);
+        lines.push("    const nativeObject = this.getDirectNativeObject();");
+        lines.push(`    if (typeof nativeObject?.${getterMethodName} === "function") {`);
+        lines.push(`      return nativeObject.${getterMethodName}() as ${propertyType};`);
+        lines.push("    }");
+        lines.push(`    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS[${JSON.stringify(propertyKey)}]) as ${propertyType};`);
+        lines.push("  }");
+      }
+      if (!reservedNonMethodNames.has(setterMethodName) && !emittedNonMethodNames.has(setterMethodName)) {
+        emittedNonMethodNames.add(setterMethodName);
+        lines.push(`  ${setterMethodName}(value: ${propertyType}): void {`);
+        lines.push("    const nativeObject = this.getDirectNativeObject();");
+        lines.push(`    if (typeof nativeObject?.${setterMethodName} === "function") {`);
+        lines.push(`      nativeObject.${setterMethodName}(value);`);
+        lines.push("      return;");
+        lines.push("    }");
+        lines.push(`    this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS[${JSON.stringify(propertyKey)}], value);`);
+        lines.push("  }");
+      }
     }
     if (cls.signals.length > 0) {
       lines.push("  connectTypedSignal(signalId: number, callbackId: string): void {");
@@ -1545,14 +1897,18 @@ function emitTsFacade(classes, exposedClassNames, inheritsByClassName, exposure)
     }
     for (const signal of cls.signals) {
       const signalKey = `${cls.name}.${signal.name}`;
-      lines.push(`  connect${pascal(signal.name)}(callbackId: string): void {`);
+      const signalMethodName = makeUniqueMemberName(`connect${pascal(signal.name)}`, emittedNonMethodNames, reservedNonMethodNames);
+      lines.push(`  ${signalMethodName}(callbackId: string): void {`);
       lines.push(`    this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS[${JSON.stringify(signalKey)}], callbackId);`);
       lines.push("  }");
     }
     for (const method of cls.methods) {
       const args = tsArgumentList(method, exposedClassNames);
       const methodPrefix = singleton ? "static " : "";
-      lines.push(`  ${methodPrefix}${camel(method.name)}(${args}): ${tsType(getReturnType(method), exposedClassNames)} {`);
+      const reservedMethodNames = new Set([...inheritedMemberNames, ...emittedNonMethodNames]);
+      const publicMethodName = makeUniqueMemberName(camel(method.name), emittedMethodNames, reservedMethodNames);
+      const useDirectNativeMethod = !NATIVE_TYPED_OBJECT_BRIDGE_MEMBER_NAMES.has(publicMethodName);
+      lines.push(`  ${methodPrefix}${publicMethodName}(${args}): ${tsType(getReturnType(method), exposedClassNames)} {`);
       const methodArgs = getArguments(method);
       const callArgs = methodArgs.map((arg, index) => (arg.name ? camel(arg.name) : `arg${index}`));
       const directArgs = methodArgs.map((arg, index) => {
@@ -1564,12 +1920,15 @@ function emitTsFacade(classes, exposedClassNames, inheritsByClassName, exposure)
         ? `getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.${cls.name}, GODOT_TYPED_METHOD_IDS[${JSON.stringify(
             methodKey
           )}], [${callArgs.join(", ")}])`
-        : `this.callDirectTypedMethod(${JSON.stringify(camel(method.name))}, GODOT_TYPED_METHOD_IDS[${JSON.stringify(methodKey)}], [${callArgs.join(", ")}])`;
+        : useDirectNativeMethod
+          ? `this.callDirectTypedMethod(${JSON.stringify(publicMethodName)}, GODOT_TYPED_METHOD_IDS[${JSON.stringify(methodKey)}], [${callArgs.join(", ")}])`
+          : `this.callTypedMethod(GODOT_TYPED_METHOD_IDS[${JSON.stringify(methodKey)}], [${callArgs.join(", ")}])`;
       const returnType = getReturnType(method);
-      if (!singleton) {
-        const directCallExpression = `nativeObject.${camel(method.name)}(${directArgs.join(", ")})`;
+      if (!singleton && useDirectNativeMethod) {
+        const directCallExpression = `nativeMethod.call(nativeObject${directArgs.length > 0 ? `, ${directArgs.join(", ")}` : ""})`;
         lines.push("    const nativeObject = this.getDirectNativeObject();");
-        lines.push(`    if (typeof nativeObject?.${camel(method.name)} === "function") {`);
+        lines.push(`    const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)[${JSON.stringify(publicMethodName)}] : undefined;`);
+        lines.push("    if (typeof nativeMethod === \"function\") {");
         if (returnType === "void") {
           lines.push(`      ${directCallExpression};`);
           lines.push("      return;");
@@ -1602,6 +1961,7 @@ function emitTsFacade(classes, exposedClassNames, inheritsByClassName, exposure)
 
 function emitTsDeclarations(classes, exposedClassNames, inheritsByClassName, exposure) {
   const singletonNames = singletonNameSet(exposure);
+  const classesByName = new Map(classes.map((cls) => [cls.name, cls]));
   const lines = [
     "import { TypedGodotObject, type NativeTypedGodotObject, type TypedObjectHandle, type GodotVariant, Vector2, Vector3, Color } from \"../godot-typed-api.js\";",
     "",
@@ -1611,30 +1971,47 @@ function emitTsDeclarations(classes, exposedClassNames, inheritsByClassName, exp
     const parentClassName = nearestExposedAncestor(cls.name, inheritsByClassName, exposedClassNames);
     const parent = parentClassName ? ` extends ${parentClassName}` : " extends TypedGodotObject";
     const singleton = isSingletonClass(cls, singletonNames);
+    const declaredMethodNames = new Set(cls.methods.map((method) => camel(method.name)));
+    const inheritedMemberNames = collectInheritedTsMemberNames(cls.name, classesByName, inheritsByClassName);
+    const reservedNonMethodNames = new Set(inheritedMemberNames);
+    const emittedNonMethodNames = new Set();
+    const emittedMethodNames = new Set();
     lines.push(`export declare class ${cls.name}${parent} {`);
     lines.push("  static readonly typedClassId: number;");
     if (singleton) {
-      lines.push("  private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);");
+      lines.push("  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);");
     } else {
       lines.push("  constructor();");
       lines.push("  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);");
     }
     for (const property of cls.properties) {
       const propertyType = tsType(property.type, exposedClassNames);
-      lines.push(`  ${tsPublicPropertyName(property.name)}: ${propertyType};`);
-      lines.push(`  get${pascal(property.name)}(): ${propertyType};`);
-      lines.push(`  set${pascal(property.name)}(value: ${propertyType}): void;`);
+      const publicName = makeUniqueMemberName(tsPublicPropertyName(property.name), emittedNonMethodNames, reservedNonMethodNames);
+      lines.push(`  ${publicName}: ${propertyType};`);
+      const getterMethodName = `get${pascal(property.name)}`;
+      const setterMethodName = `set${pascal(property.name)}`;
+      if (!reservedNonMethodNames.has(getterMethodName) && !emittedNonMethodNames.has(getterMethodName)) {
+        emittedNonMethodNames.add(getterMethodName);
+        lines.push(`  ${getterMethodName}(): ${propertyType};`);
+      }
+      if (!reservedNonMethodNames.has(setterMethodName) && !emittedNonMethodNames.has(setterMethodName)) {
+        emittedNonMethodNames.add(setterMethodName);
+        lines.push(`  ${setterMethodName}(value: ${propertyType}): void;`);
+      }
     }
     if (cls.signals.length > 0) {
       lines.push("  connectTypedSignal(signalId: number, callbackId: string): void;");
     }
     for (const signal of cls.signals) {
-      lines.push(`  connect${pascal(signal.name)}(callbackId: string): void;`);
+      const signalMethodName = makeUniqueMemberName(`connect${pascal(signal.name)}`, emittedNonMethodNames, reservedNonMethodNames);
+      lines.push(`  ${signalMethodName}(callbackId: string): void;`);
     }
     for (const method of cls.methods) {
       const args = tsArgumentList(method, exposedClassNames, true);
       const methodPrefix = singleton ? "static " : "";
-      lines.push(`  ${methodPrefix}${camel(method.name)}(${args}): ${tsType(getReturnType(method), exposedClassNames)};`);
+      const reservedMethodNames = new Set([...inheritedMemberNames, ...emittedNonMethodNames]);
+      const publicMethodName = makeUniqueMemberName(camel(method.name), emittedMethodNames, reservedMethodNames);
+      lines.push(`  ${methodPrefix}${publicMethodName}(${args}): ${tsType(getReturnType(method), exposedClassNames)};`);
     }
     lines.push("}");
     lines.push("");
@@ -1693,10 +2070,11 @@ function emitManifest(classes, exposure, exposedClassNames) {
     {
       schemaVersion: 1,
       failClosed: true,
+      generatedFromFullApiRegistry: exposure.generatedFromFullApiRegistry === true,
       typedFastPathMembers: memberPathLists.typedFastPathMembers,
       variantSlowPathMembers: memberPathLists.variantSlowPathMembers,
       classes: manifestClasses,
-      singletons: exposure.singletons || [],
+      singletons: normalizeSingletonNames(exposure.singletons),
     },
     null,
     2
@@ -1772,6 +2150,7 @@ function emitObjectModelManifest(classes, exposure, exposedClassNames) {
     {
       schemaVersion: 1,
       failClosed: true,
+      generatedFromFullApiRegistry: exposure.generatedFromFullApiRegistry === true,
       typedFastPathMembers: memberPathLists.typedFastPathMembers,
       variantSlowPathMembers: memberPathLists.variantSlowPathMembers,
       classes: manifestClasses,
@@ -1800,7 +2179,7 @@ function isJsBradgeRepoRoot(outputRoot) {
   }
 }
 
-function emitReport(classes, exposure) {
+function emitReport(classes, exposure, metadata) {
   const generatedMethods = classes.reduce((total, cls) => total + cls.methods.length, 0);
   const generatedProperties = classes.reduce((total, cls) => total + cls.properties.length, 0);
   const generatedSignals = classes.reduce((total, cls) => total + cls.signals.length, 0);
@@ -1814,6 +2193,9 @@ function emitReport(classes, exposure) {
     {
       schemaVersion: 1,
       failClosed: exposure.failClosed,
+      generatedFromFullApiRegistry: metadata.generatedFromFullApiRegistry === true,
+      apiAvailabilitySource: metadata.apiAvailabilitySource,
+      fastPathSource: metadata.fastPathSource,
       generatedClasses: classes.length,
       generatedMethods,
       generatedProperties,
@@ -1842,13 +2224,13 @@ function main() {
     process.exit(1);
   }
 
-  const api = readJsonFile(apiPath, "api");
-  const exposure = readJsonFile(exposurePath, "exposure");
+  const { api, exposure, metadata } = loadGenerationInput(apiPath, exposurePath);
   assertExposure(exposure);
 
-  const classes = buildExposedClasses(api, exposure);
-  const exposedClassNames = new Set(classes.map((cls) => cls.name));
   const inheritsByClassName = buildInheritanceIndex(api);
+  const unsortedClasses = buildExposedClasses(api, exposure);
+  const classes = sortClassesByInheritance(unsortedClasses, inheritsByClassName);
+  const exposedClassNames = new Set(classes.map((cls) => cls.name));
   const singletonNames = singletonNameSet(exposure);
   const slowPathMembers = variantSlowPathMemberSet(exposure);
   const nonConstructibleNames = nonConstructibleClassNameSet(exposure);
@@ -1895,7 +2277,7 @@ function main() {
       exposure,
       exposedClassNames
     ),
-    [path.join(reportOutDir, "godot-typed-binding-report.json")]: emitReport(classes, exposure),
+    [path.join(reportOutDir, "godot-typed-binding-report.json")]: emitReport(classes, exposure, metadata),
   };
 
   for (const [filePath, content] of Object.entries(outputs)) {
