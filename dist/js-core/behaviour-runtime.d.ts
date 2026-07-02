@@ -110,6 +110,10 @@ export declare class GodotJsBehaviourHost {
         readonly status: string;
         readonly handle?: string;
     }>;
+    receiveEvent(event: GodotBehaviourEvent): {
+        readonly status: string;
+        readonly callbackId?: string;
+    };
     dispatchTypedLifecycle(handle: string, methodId: number, args?: readonly unknown[], metadata?: {
         readonly [key: string]: unknown;
     }): Promise<{

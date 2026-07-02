@@ -1,4 +1,4 @@
-import { createGodotBridgeTypedBindingBridge } from "./godot-typed-api.js";
+import { createGodotBridgeTypedBindingBridge, dispatchTypedSignalCallback, } from "./godot-typed-api.js";
 import { setGodotRuntimeBridge } from "./godot-runtime-context.js";
 const TYPED_INPUT_GET_MOUSE_BUTTON_DOWN = 6001;
 const TYPED_INPUT_GET_MOUSE_BUTTON_UP = 6002;
@@ -122,6 +122,18 @@ export class GodotJsBehaviourHost {
             return this.triggerEnter(event);
         }
         return { status: "ignored" };
+    }
+    receiveEvent(event) {
+        if (event.type !== "godot.signal") {
+            return { status: "ignored" };
+        }
+        const callbackId = typeof event.payload?.callbackId === "string" ? event.payload.callbackId : "";
+        const dispatched = dispatchTypedSignalCallback({
+            callbackId,
+            signalName: event.payload?.signalName,
+            args: Array.isArray(event.payload?.args) ? event.payload.args : [],
+        });
+        return dispatched ? { status: "signal_dispatched", callbackId } : { status: "signal_callback_missing", callbackId };
     }
     async dispatchTypedLifecycle(handle, methodId, args = [], metadata = {}) {
         if (methodId === 1) {

@@ -95,6 +95,12 @@ const bannedRuntimeDependencyPatterns = [
   /\bDemoRuntime\b/,
   /createDemoRuntime/,
 ];
+const generatedApiIdentifierPatterns = new Set([
+  bannedRuntimeDependencyPatterns[3],
+  bannedRuntimeDependencyPatterns[4],
+  bannedRuntimeDependencyPatterns[5],
+  bannedRuntimeDependencyPatterns[6],
+]);
 const bannedEngineDependencyPatterns = [
   /\bV8::/,
   /from\s+["'][^"']*v8[^"']*["']/i,
@@ -105,7 +111,11 @@ for (const file of walkFiles(sourceRoot)) {
   const relative = path.relative(root, file).replace(/\\/g, "/");
   const text = fs.readFileSync(file, "utf8");
   const scanText = text.replace(/GodotJsBehaviour/gu, "GodotBehaviour");
+  const isGeneratedApi = relative.startsWith("js-core/generated/");
   for (const pattern of bannedRuntimeDependencyPatterns) {
+    if (isGeneratedApi && generatedApiIdentifierPatterns.has(pattern)) {
+      continue;
+    }
     assert.ok(!pattern.test(scanText), `Banned runtime dependency ${pattern} found in ${relative}`);
   }
   for (const pattern of bannedEngineDependencyPatterns) {

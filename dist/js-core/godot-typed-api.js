@@ -77,6 +77,35 @@ function readTypedObjectHandle(value) {
     }
     return undefined;
 }
+const typedSignalCallbacks = new Map();
+let nextTypedSignalCallbackId = 1;
+export function registerTypedSignalCallback(callback) {
+    const callbackId = `jsb_signal_cb_${nextTypedSignalCallbackId++}`;
+    typedSignalCallbacks.set(callbackId, callback);
+    return callbackId;
+}
+export function unregisterTypedSignalCallback(callbackId) {
+    return typedSignalCallbacks.delete(callbackId);
+}
+export function dispatchTypedSignalCallback(payload) {
+    const callbackId = typeof payload.callbackId === "string" ? payload.callbackId : "";
+    const callback = typedSignalCallbacks.get(callbackId);
+    if (typeof callback !== "function") {
+        return false;
+    }
+    const args = Array.isArray(payload.args) ? payload.args : [];
+    callback(...args);
+    return true;
+}
+function toTypedSignalCallbackId(callback) {
+    if (typeof callback === "string") {
+        return callback;
+    }
+    if (typeof callback !== "function") {
+        throw new Error("JSB_TYPE_MISMATCH: typed signal callback requires a callbackId string or function.");
+    }
+    return registerTypedSignalCallback(callback);
+}
 function normalizeTypedArgument(value) {
     if (value instanceof TypedGodotObject) {
         return value.toNativeTypedObject();
@@ -200,7 +229,8 @@ export class TypedGodotObject {
         }
         return this.setTypedProperty(propertyId, typedValue);
     }
-    connectTypedSignalById(signalId, callbackId) {
+    connectTypedSignalById(signalId, callback) {
+        const callbackId = toTypedSignalCallbackId(callback);
         if (this.nativeObject?.connectSignal) {
             return this.nativeObject.connectSignal(signalId, callbackId);
         }

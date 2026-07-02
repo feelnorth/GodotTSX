@@ -17,14 +17,14 @@ export class Object extends TypedGodotObject {
         }
         super(bridge, classId, nativeObject);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectScriptChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Object.script_changed"], callbackId);
+    connectScriptChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Object.script_changed"], callback);
     }
-    connectPropertyListChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Object.property_list_changed"], callbackId);
+    connectPropertyListChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Object.property_list_changed"], callback);
     }
     getClass() {
         const nativeObject = this.getDirectNativeObject();
@@ -608,14 +608,14 @@ export class Resource extends RefCounted {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["Resource.resource_scene_unique_id"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Resource.changed"], callbackId);
+    connectChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Resource.changed"], callback);
     }
-    connectSetupLocalToSceneRequested(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Resource.setup_local_to_scene_requested"], callbackId);
+    connectSetupLocalToSceneRequested(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Resource.setup_local_to_scene_requested"], callback);
     }
     setupLocalToScene() {
         const nativeObject = this.getDirectNativeObject();
@@ -904,17 +904,17 @@ export class AnimationNode extends Resource {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["AnimationNode.filters"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectTreeChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AnimationNode.tree_changed"], callbackId);
+    connectTreeChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AnimationNode.tree_changed"], callback);
     }
-    connectAnimationNodeRenamed(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AnimationNode.animation_node_renamed"], callbackId);
+    connectAnimationNodeRenamed(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AnimationNode.animation_node_renamed"], callback);
     }
-    connectAnimationNodeRemoved(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AnimationNode.animation_node_removed"], callbackId);
+    connectAnimationNodeRemoved(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AnimationNode.animation_node_removed"], callback);
     }
     getChildNodes() {
         const nativeObject = this.getDirectNativeObject();
@@ -1569,41 +1569,41 @@ export class Node extends Object {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["Node.editor_description"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectReady(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Node.ready"], callbackId);
+    connectReady(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Node.ready"], callback);
     }
-    connectRenamed(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Node.renamed"], callbackId);
+    connectRenamed(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Node.renamed"], callback);
     }
-    connectTreeEntered(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Node.tree_entered"], callbackId);
+    connectTreeEntered(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Node.tree_entered"], callback);
     }
-    connectTreeExiting(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Node.tree_exiting"], callbackId);
+    connectTreeExiting(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Node.tree_exiting"], callback);
     }
-    connectTreeExited(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Node.tree_exited"], callbackId);
+    connectTreeExited(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Node.tree_exited"], callback);
     }
-    connectChildEnteredTree(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Node.child_entered_tree"], callbackId);
+    connectChildEnteredTree(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Node.child_entered_tree"], callback);
     }
-    connectChildExitingTree(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Node.child_exiting_tree"], callbackId);
+    connectChildExitingTree(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Node.child_exiting_tree"], callback);
     }
-    connectChildOrderChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Node.child_order_changed"], callbackId);
+    connectChildOrderChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Node.child_order_changed"], callback);
     }
-    connectReplacingBy(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Node.replacing_by"], callbackId);
+    connectReplacingBy(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Node.replacing_by"], callback);
     }
-    connectEditorDescriptionChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Node.editor_description_changed"], callbackId);
+    connectEditorDescriptionChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Node.editor_description_changed"], callback);
     }
-    connectEditorStateChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Node.editor_state_changed"], callbackId);
+    connectEditorStateChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Node.editor_state_changed"], callback);
     }
     process(delta) {
         const nativeObject = this.getDirectNativeObject();
@@ -3041,29 +3041,29 @@ export class AnimationMixer extends Node {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["AnimationMixer.callback_mode_discrete"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectAnimationListChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AnimationMixer.animation_list_changed"], callbackId);
+    connectAnimationListChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AnimationMixer.animation_list_changed"], callback);
     }
-    connectAnimationLibrariesUpdated(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AnimationMixer.animation_libraries_updated"], callbackId);
+    connectAnimationLibrariesUpdated(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AnimationMixer.animation_libraries_updated"], callback);
     }
-    connectAnimationFinished(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AnimationMixer.animation_finished"], callbackId);
+    connectAnimationFinished(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AnimationMixer.animation_finished"], callback);
     }
-    connectAnimationStarted(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AnimationMixer.animation_started"], callbackId);
+    connectAnimationStarted(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AnimationMixer.animation_started"], callback);
     }
-    connectCachesCleared(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AnimationMixer.caches_cleared"], callbackId);
+    connectCachesCleared(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AnimationMixer.caches_cleared"], callback);
     }
-    connectMixerApplied(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AnimationMixer.mixer_applied"], callbackId);
+    connectMixerApplied(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AnimationMixer.mixer_applied"], callback);
     }
-    connectMixerUpdated(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AnimationMixer.mixer_updated"], callbackId);
+    connectMixerUpdated(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AnimationMixer.mixer_updated"], callback);
     }
     postProcessKeyValue(animation, track, value, objectId, objectSubIdx) {
         const nativeObject = this.getDirectNativeObject();
@@ -3512,11 +3512,11 @@ export class AnimationTree extends AnimationMixer {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["AnimationTree.anim_player"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectAnimationPlayerChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AnimationTree.animation_player_changed"], callbackId);
+    connectAnimationPlayerChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AnimationTree.animation_player_changed"], callback);
     }
     setTreeRoot2(animationNode) {
         const nativeObject = this.getDirectNativeObject();
@@ -3600,11 +3600,11 @@ export class Tweener extends RefCounted {
         }
         super(nativeObject, classId);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectFinished(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Tweener.finished"], callbackId);
+    connectFinished(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Tweener.finished"], callback);
     }
 }
 Tweener.typedClassId = GODOT_TYPED_CLASS_IDS.Tweener;
@@ -3786,17 +3786,17 @@ export class Tween extends RefCounted {
         }
         super(nativeObject, classId);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectStepFinished(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Tween.step_finished"], callbackId);
+    connectStepFinished(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Tween.step_finished"], callback);
     }
-    connectLoopFinished(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Tween.loop_finished"], callbackId);
+    connectLoopFinished(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Tween.loop_finished"], callback);
     }
-    connectFinished(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Tween.finished"], callbackId);
+    connectFinished(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Tween.finished"], callback);
     }
     tweenProperty(object, property, finalVal, duration) {
         const nativeObject = this.getDirectNativeObject();
@@ -4474,20 +4474,20 @@ export class CanvasItem extends Node {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["CanvasItem.use_parent_material"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectDraw(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["CanvasItem.draw"], callbackId);
+    connectDraw(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["CanvasItem.draw"], callback);
     }
-    connectVisibilityChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["CanvasItem.visibility_changed"], callbackId);
+    connectVisibilityChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["CanvasItem.visibility_changed"], callback);
     }
-    connectHidden(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["CanvasItem.hidden"], callbackId);
+    connectHidden(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["CanvasItem.hidden"], callback);
     }
-    connectItemRectChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["CanvasItem.item_rect_changed"], callbackId);
+    connectItemRectChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["CanvasItem.item_rect_changed"], callback);
     }
     draw() {
         const nativeObject = this.getDirectNativeObject();
@@ -6856,35 +6856,35 @@ export class Control extends CanvasItem {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["Control.theme_type_variation"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectResized(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Control.resized"], callbackId);
+    connectResized(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Control.resized"], callback);
     }
-    connectGuiInput(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Control.gui_input"], callbackId);
+    connectGuiInput(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Control.gui_input"], callback);
     }
-    connectMouseEntered(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Control.mouse_entered"], callbackId);
+    connectMouseEntered(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Control.mouse_entered"], callback);
     }
-    connectMouseExited(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Control.mouse_exited"], callbackId);
+    connectMouseExited(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Control.mouse_exited"], callback);
     }
-    connectFocusEntered(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Control.focus_entered"], callbackId);
+    connectFocusEntered(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Control.focus_entered"], callback);
     }
-    connectFocusExited(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Control.focus_exited"], callbackId);
+    connectFocusExited(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Control.focus_exited"], callback);
     }
-    connectSizeFlagsChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Control.size_flags_changed"], callbackId);
+    connectSizeFlagsChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Control.size_flags_changed"], callback);
     }
-    connectMinimumSizeChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Control.minimum_size_changed"], callbackId);
+    connectMinimumSizeChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Control.minimum_size_changed"], callback);
     }
-    connectThemeChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Control.theme_changed"], callbackId);
+    connectThemeChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Control.theme_changed"], callback);
     }
     hasPoint(point) {
         const nativeObject = this.getDirectNativeObject();
@@ -8303,14 +8303,14 @@ export class Container extends Control {
         }
         super(nativeObject, classId);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectPreSortChildren(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Container.pre_sort_children"], callbackId);
+    connectPreSortChildren(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Container.pre_sort_children"], callback);
     }
-    connectSortChildren(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Container.sort_children"], callbackId);
+    connectSortChildren(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Container.sort_children"], callback);
     }
     getAllowedSizeFlagsHorizontal() {
         const nativeObject = this.getDirectNativeObject();
@@ -8600,11 +8600,11 @@ export class FoldableContainer extends Container {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["FoldableContainer.language"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectFoldingChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["FoldableContainer.folding_changed"], callbackId);
+    connectFoldingChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["FoldableContainer.folding_changed"], callback);
     }
     fold() {
         const nativeObject = this.getDirectNativeObject();
@@ -8822,11 +8822,11 @@ export class FoldableGroup extends Resource {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["FoldableGroup.allow_folding_all"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectExpanded(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["FoldableGroup.expanded"], callbackId);
+    connectExpanded(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["FoldableGroup.expanded"], callback);
     }
     getExpandedContainer() {
         const nativeObject = this.getDirectNativeObject();
@@ -9625,65 +9625,65 @@ export class GraphEdit extends Control {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["GraphEdit.show_arrange_button"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectConnectionRequest(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["GraphEdit.connection_request"], callbackId);
+    connectConnectionRequest(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["GraphEdit.connection_request"], callback);
     }
-    connectDisconnectionRequest(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["GraphEdit.disconnection_request"], callbackId);
+    connectDisconnectionRequest(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["GraphEdit.disconnection_request"], callback);
     }
-    connectConnectionToEmpty(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["GraphEdit.connection_to_empty"], callbackId);
+    connectConnectionToEmpty(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["GraphEdit.connection_to_empty"], callback);
     }
-    connectConnectionFromEmpty(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["GraphEdit.connection_from_empty"], callbackId);
+    connectConnectionFromEmpty(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["GraphEdit.connection_from_empty"], callback);
     }
-    connectConnectionDragStarted(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["GraphEdit.connection_drag_started"], callbackId);
+    connectConnectionDragStarted(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["GraphEdit.connection_drag_started"], callback);
     }
-    connectConnectionDragEnded(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["GraphEdit.connection_drag_ended"], callbackId);
+    connectConnectionDragEnded(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["GraphEdit.connection_drag_ended"], callback);
     }
-    connectCopyNodesRequest(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["GraphEdit.copy_nodes_request"], callbackId);
+    connectCopyNodesRequest(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["GraphEdit.copy_nodes_request"], callback);
     }
-    connectCutNodesRequest(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["GraphEdit.cut_nodes_request"], callbackId);
+    connectCutNodesRequest(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["GraphEdit.cut_nodes_request"], callback);
     }
-    connectPasteNodesRequest(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["GraphEdit.paste_nodes_request"], callbackId);
+    connectPasteNodesRequest(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["GraphEdit.paste_nodes_request"], callback);
     }
-    connectDuplicateNodesRequest(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["GraphEdit.duplicate_nodes_request"], callbackId);
+    connectDuplicateNodesRequest(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["GraphEdit.duplicate_nodes_request"], callback);
     }
-    connectDeleteNodesRequest(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["GraphEdit.delete_nodes_request"], callbackId);
+    connectDeleteNodesRequest(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["GraphEdit.delete_nodes_request"], callback);
     }
-    connectNodeSelected(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["GraphEdit.node_selected"], callbackId);
+    connectNodeSelected(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["GraphEdit.node_selected"], callback);
     }
-    connectNodeDeselected(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["GraphEdit.node_deselected"], callbackId);
+    connectNodeDeselected(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["GraphEdit.node_deselected"], callback);
     }
-    connectFrameRectChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["GraphEdit.frame_rect_changed"], callbackId);
+    connectFrameRectChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["GraphEdit.frame_rect_changed"], callback);
     }
-    connectPopupRequest(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["GraphEdit.popup_request"], callbackId);
+    connectPopupRequest(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["GraphEdit.popup_request"], callback);
     }
-    connectBeginNodeMove(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["GraphEdit.begin_node_move"], callbackId);
+    connectBeginNodeMove(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["GraphEdit.begin_node_move"], callback);
     }
-    connectEndNodeMove(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["GraphEdit.end_node_move"], callbackId);
+    connectEndNodeMove(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["GraphEdit.end_node_move"], callback);
     }
-    connectGraphElementsLinkedToFrameRequest(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["GraphEdit.graph_elements_linked_to_frame_request"], callbackId);
+    connectGraphElementsLinkedToFrameRequest(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["GraphEdit.graph_elements_linked_to_frame_request"], callback);
     }
-    connectScrollOffsetChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["GraphEdit.scroll_offset_changed"], callbackId);
+    connectScrollOffsetChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["GraphEdit.scroll_offset_changed"], callback);
     }
     isInInputHotzone(inNode, inPort, mousePosition) {
         const nativeObject = this.getDirectNativeObject();
@@ -10550,32 +10550,32 @@ export class GraphElement extends Container {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["GraphElement.scaling_menus"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectNodeSelected(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["GraphElement.node_selected"], callbackId);
+    connectNodeSelected(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["GraphElement.node_selected"], callback);
     }
-    connectNodeDeselected(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["GraphElement.node_deselected"], callbackId);
+    connectNodeDeselected(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["GraphElement.node_deselected"], callback);
     }
-    connectRaiseRequest(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["GraphElement.raise_request"], callbackId);
+    connectRaiseRequest(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["GraphElement.raise_request"], callback);
     }
-    connectDeleteRequest(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["GraphElement.delete_request"], callbackId);
+    connectDeleteRequest(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["GraphElement.delete_request"], callback);
     }
-    connectResizeRequest(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["GraphElement.resize_request"], callbackId);
+    connectResizeRequest(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["GraphElement.resize_request"], callback);
     }
-    connectResizeEnd(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["GraphElement.resize_end"], callbackId);
+    connectResizeEnd(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["GraphElement.resize_end"], callback);
     }
-    connectDragged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["GraphElement.dragged"], callbackId);
+    connectDragged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["GraphElement.dragged"], callback);
     }
-    connectPositionOffsetChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["GraphElement.position_offset_changed"], callbackId);
+    connectPositionOffsetChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["GraphElement.position_offset_changed"], callback);
     }
     setResizable2(resizable) {
         const nativeObject = this.getDirectNativeObject();
@@ -10873,11 +10873,11 @@ export class GraphFrame extends GraphElement {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["GraphFrame.tint_color"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectAutoshrinkChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["GraphFrame.autoshrink_changed"], callbackId);
+    connectAutoshrinkChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["GraphFrame.autoshrink_changed"], callback);
     }
     setTitle2(title) {
         const nativeObject = this.getDirectNativeObject();
@@ -11333,17 +11333,17 @@ export class SplitContainer extends Container {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["SplitContainer.split_offset"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectDragged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["SplitContainer.dragged"], callbackId);
+    connectDragged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["SplitContainer.dragged"], callback);
     }
-    connectDragStarted(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["SplitContainer.drag_started"], callbackId);
+    connectDragStarted(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["SplitContainer.drag_started"], callback);
     }
-    connectDragEnded(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["SplitContainer.drag_ended"], callbackId);
+    connectDragEnded(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["SplitContainer.drag_ended"], callback);
     }
     setSplitOffsets2(offsets) {
         const nativeObject = this.getDirectNativeObject();
@@ -12709,20 +12709,20 @@ export class BaseButton extends Control {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["BaseButton.shortcut_in_tooltip"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectPressed(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["BaseButton.pressed"], callbackId);
+    connectPressed(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["BaseButton.pressed"], callback);
     }
-    connectButtonUp(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["BaseButton.button_up"], callbackId);
+    connectButtonUp(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["BaseButton.button_up"], callback);
     }
-    connectButtonDown(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["BaseButton.button_down"], callbackId);
+    connectButtonDown(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["BaseButton.button_down"], callback);
     }
-    connectToggled(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["BaseButton.toggled"], callbackId);
+    connectToggled(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["BaseButton.toggled"], callback);
     }
     pressed() {
         const nativeObject = this.getDirectNativeObject();
@@ -13356,11 +13356,11 @@ export class Button extends BaseButton {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["Button.disabled"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectPressed2(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Button.pressed"], callbackId);
+    connectPressed2(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Button.pressed"], callback);
     }
     setText2(text) {
         const nativeObject = this.getDirectNativeObject();
@@ -13687,17 +13687,17 @@ export class ColorPickerButton extends Button {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["ColorPickerButton.edit_intensity"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectColorChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["ColorPickerButton.color_changed"], callbackId);
+    connectColorChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["ColorPickerButton.color_changed"], callback);
     }
-    connectPopupClosed(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["ColorPickerButton.popup_closed"], callbackId);
+    connectPopupClosed(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["ColorPickerButton.popup_closed"], callback);
     }
-    connectPickerCreated(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["ColorPickerButton.picker_created"], callbackId);
+    connectPickerCreated(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["ColorPickerButton.picker_created"], callback);
     }
     setPickColor(color) {
         const nativeObject = this.getDirectNativeObject();
@@ -14270,17 +14270,17 @@ export class ColorPicker extends VBoxContainer {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["ColorPicker.presets_visible"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectColorChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["ColorPicker.color_changed"], callbackId);
+    connectColorChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["ColorPicker.color_changed"], callback);
     }
-    connectPresetAdded(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["ColorPicker.preset_added"], callbackId);
+    connectPresetAdded(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["ColorPicker.preset_added"], callback);
     }
-    connectPresetRemoved(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["ColorPicker.preset_removed"], callbackId);
+    connectPresetRemoved(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["ColorPicker.preset_removed"], callback);
     }
     setPickColor(color) {
         const nativeObject = this.getDirectNativeObject();
@@ -14852,14 +14852,14 @@ export class Range extends Control {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["Range.allow_lesser"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectValueChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Range.value_changed"], callbackId);
+    connectValueChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Range.value_changed"], callback);
     }
-    connectChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Range.changed"], callbackId);
+    connectChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Range.changed"], callback);
     }
     valueChanged(newValue) {
         const nativeObject = this.getDirectNativeObject();
@@ -15548,11 +15548,11 @@ export class MenuButton extends Button {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["MenuButton.item_count"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectAboutToPopup(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["MenuButton.about_to_popup"], callbackId);
+    connectAboutToPopup(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["MenuButton.about_to_popup"], callback);
     }
     getPopup() {
         const nativeObject = this.getDirectNativeObject();
@@ -18063,14 +18063,14 @@ export class Viewport extends Node {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["Viewport.oversampling_override"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectSizeChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Viewport.size_changed"], callbackId);
+    connectSizeChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Viewport.size_changed"], callback);
     }
-    connectGuiFocusChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Viewport.gui_focus_changed"], callbackId);
+    connectGuiFocusChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Viewport.gui_focus_changed"], callback);
     }
     setWorld2d2(world2d) {
         const nativeObject = this.getDirectNativeObject();
@@ -20385,53 +20385,53 @@ export class Window extends Viewport {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["Window.theme_type_variation"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectWindowInput(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Window.window_input"], callbackId);
+    connectWindowInput(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Window.window_input"], callback);
     }
-    connectNonclientWindowInput(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Window.nonclient_window_input"], callbackId);
+    connectNonclientWindowInput(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Window.nonclient_window_input"], callback);
     }
-    connectFilesDropped(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Window.files_dropped"], callbackId);
+    connectFilesDropped(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Window.files_dropped"], callback);
     }
-    connectMouseEntered(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Window.mouse_entered"], callbackId);
+    connectMouseEntered(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Window.mouse_entered"], callback);
     }
-    connectMouseExited(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Window.mouse_exited"], callbackId);
+    connectMouseExited(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Window.mouse_exited"], callback);
     }
-    connectFocusEntered(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Window.focus_entered"], callbackId);
+    connectFocusEntered(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Window.focus_entered"], callback);
     }
-    connectFocusExited(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Window.focus_exited"], callbackId);
+    connectFocusExited(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Window.focus_exited"], callback);
     }
-    connectCloseRequested(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Window.close_requested"], callbackId);
+    connectCloseRequested(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Window.close_requested"], callback);
     }
-    connectGoBackRequested(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Window.go_back_requested"], callbackId);
+    connectGoBackRequested(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Window.go_back_requested"], callback);
     }
-    connectVisibilityChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Window.visibility_changed"], callbackId);
+    connectVisibilityChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Window.visibility_changed"], callback);
     }
-    connectAboutToPopup(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Window.about_to_popup"], callbackId);
+    connectAboutToPopup(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Window.about_to_popup"], callback);
     }
-    connectThemeChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Window.theme_changed"], callbackId);
+    connectThemeChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Window.theme_changed"], callback);
     }
-    connectDpiChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Window.dpi_changed"], callbackId);
+    connectDpiChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Window.dpi_changed"], callback);
     }
-    connectTitlebarChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Window.titlebar_changed"], callbackId);
+    connectTitlebarChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Window.titlebar_changed"], callback);
     }
-    connectTitleChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Window.title_changed"], callbackId);
+    connectTitleChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Window.title_changed"], callback);
     }
     getContentsMinimumSize() {
         const nativeObject = this.getDirectNativeObject();
@@ -21696,17 +21696,17 @@ export class AcceptDialog extends Window {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["AcceptDialog.dialog_autowrap"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectConfirmed(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AcceptDialog.confirmed"], callbackId);
+    connectConfirmed(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AcceptDialog.confirmed"], callback);
     }
-    connectCanceled(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AcceptDialog.canceled"], callbackId);
+    connectCanceled(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AcceptDialog.canceled"], callback);
     }
-    connectCustomAction(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AcceptDialog.custom_action"], callbackId);
+    connectCustomAction(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AcceptDialog.custom_action"], callback);
     }
     getOkButton() {
         const nativeObject = this.getDirectNativeObject();
@@ -22355,11 +22355,11 @@ export class VideoStreamPlayer extends Control {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["VideoStreamPlayer.bus"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectFinished(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["VideoStreamPlayer.finished"], callbackId);
+    connectFinished(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["VideoStreamPlayer.finished"], callback);
     }
     setStream2(stream) {
         const nativeObject = this.getDirectNativeObject();
@@ -23709,20 +23709,20 @@ export class LineEdit extends Control {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["LineEdit.right_icon_scale"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectTextChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["LineEdit.text_changed"], callbackId);
+    connectTextChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["LineEdit.text_changed"], callback);
     }
-    connectTextChangeRejected(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["LineEdit.text_change_rejected"], callbackId);
+    connectTextChangeRejected(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["LineEdit.text_change_rejected"], callback);
     }
-    connectTextSubmitted(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["LineEdit.text_submitted"], callbackId);
+    connectTextSubmitted(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["LineEdit.text_submitted"], callback);
     }
-    connectEditingToggled(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["LineEdit.editing_toggled"], callbackId);
+    connectEditingToggled(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["LineEdit.editing_toggled"], callback);
     }
     hasImeText() {
         const nativeObject = this.getDirectNativeObject();
@@ -25873,14 +25873,14 @@ export class ScrollContainer extends Container {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["ScrollContainer.tile_scroll_hint"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectScrollStarted(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["ScrollContainer.scroll_started"], callbackId);
+    connectScrollStarted(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["ScrollContainer.scroll_started"], callback);
     }
-    connectScrollEnded(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["ScrollContainer.scroll_ended"], callbackId);
+    connectScrollEnded(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["ScrollContainer.scroll_ended"], callback);
     }
     setHScroll(value) {
         const nativeObject = this.getDirectNativeObject();
@@ -27190,32 +27190,32 @@ export class TabBar extends Control {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["TabBar.tab_count"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectTabSelected(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["TabBar.tab_selected"], callbackId);
+    connectTabSelected(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["TabBar.tab_selected"], callback);
     }
-    connectTabChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["TabBar.tab_changed"], callbackId);
+    connectTabChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["TabBar.tab_changed"], callback);
     }
-    connectTabClicked(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["TabBar.tab_clicked"], callbackId);
+    connectTabClicked(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["TabBar.tab_clicked"], callback);
     }
-    connectTabRmbClicked(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["TabBar.tab_rmb_clicked"], callbackId);
+    connectTabRmbClicked(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["TabBar.tab_rmb_clicked"], callback);
     }
-    connectTabClosePressed(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["TabBar.tab_close_pressed"], callbackId);
+    connectTabClosePressed(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["TabBar.tab_close_pressed"], callback);
     }
-    connectTabButtonPressed(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["TabBar.tab_button_pressed"], callbackId);
+    connectTabButtonPressed(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["TabBar.tab_button_pressed"], callback);
     }
-    connectTabHovered(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["TabBar.tab_hovered"], callbackId);
+    connectTabHovered(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["TabBar.tab_hovered"], callback);
     }
-    connectActiveTabRearranged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["TabBar.active_tab_rearranged"], callbackId);
+    connectActiveTabRearranged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["TabBar.active_tab_rearranged"], callback);
     }
     setTabCount2(count) {
         const nativeObject = this.getDirectNativeObject();
@@ -28100,29 +28100,29 @@ export class TabContainer extends Container {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["TabContainer.deselect_enabled"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectActiveTabRearranged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["TabContainer.active_tab_rearranged"], callbackId);
+    connectActiveTabRearranged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["TabContainer.active_tab_rearranged"], callback);
     }
-    connectTabChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["TabContainer.tab_changed"], callbackId);
+    connectTabChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["TabContainer.tab_changed"], callback);
     }
-    connectTabClicked(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["TabContainer.tab_clicked"], callbackId);
+    connectTabClicked(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["TabContainer.tab_clicked"], callback);
     }
-    connectTabHovered(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["TabContainer.tab_hovered"], callbackId);
+    connectTabHovered(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["TabContainer.tab_hovered"], callback);
     }
-    connectTabSelected(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["TabContainer.tab_selected"], callbackId);
+    connectTabSelected(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["TabContainer.tab_selected"], callback);
     }
-    connectTabButtonPressed(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["TabContainer.tab_button_pressed"], callbackId);
+    connectTabButtonPressed(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["TabContainer.tab_button_pressed"], callback);
     }
-    connectPrePopupPressed(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["TabContainer.pre_popup_pressed"], callbackId);
+    connectPrePopupPressed(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["TabContainer.pre_popup_pressed"], callback);
     }
     getTabCount() {
         const nativeObject = this.getDirectNativeObject();
@@ -29194,11 +29194,11 @@ export class NinePatchRect extends Control {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["NinePatchRect.axis_stretch_vertical"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectTextureChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["NinePatchRect.texture_changed"], callbackId);
+    connectTextureChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["NinePatchRect.texture_changed"], callback);
     }
     setTexture2(texture) {
         const nativeObject = this.getDirectNativeObject();
@@ -30105,11 +30105,11 @@ export class Popup extends Window {
         }
         super(nativeObject, classId);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectPopupHide(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Popup.popup_hide"], callbackId);
+    connectPopupHide(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Popup.popup_hide"], callback);
     }
 }
 Popup.typedClassId = GODOT_TYPED_CLASS_IDS.Popup;
@@ -30289,14 +30289,14 @@ export class Slider extends Range {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["Slider.ticks_position"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectDragStarted(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Slider.drag_started"], callbackId);
+    connectDragStarted(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Slider.drag_started"], callback);
     }
-    connectDragEnded(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Slider.drag_ended"], callbackId);
+    connectDragEnded(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Slider.drag_ended"], callback);
     }
     setTicks(count) {
         const nativeObject = this.getDirectNativeObject();
@@ -30657,11 +30657,11 @@ export class ScrollBar extends Range {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["ScrollBar.custom_step"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectScrolling(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["ScrollBar.scrolling"], callbackId);
+    connectScrolling(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["ScrollBar.scrolling"], callback);
     }
     setCustomStep2(step) {
         const nativeObject = this.getDirectNativeObject();
@@ -32557,11 +32557,11 @@ export class ButtonGroup extends Resource {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["ButtonGroup.allow_unpress"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectPressed(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["ButtonGroup.pressed"], callbackId);
+    connectPressed(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["ButtonGroup.pressed"], callback);
     }
     getPressedButton() {
         const nativeObject = this.getDirectNativeObject();
@@ -32730,11 +32730,11 @@ export class StatusIndicator extends Node {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["StatusIndicator.visible"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectPressed(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["StatusIndicator.pressed"], callbackId);
+    connectPressed(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["StatusIndicator.pressed"], callback);
     }
     setTooltip2(tooltip) {
         const nativeObject = this.getDirectNativeObject();
@@ -33878,11 +33878,11 @@ export class CanvasLayer extends Node {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["CanvasLayer.follow_viewport_scale"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectVisibilityChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["CanvasLayer.visibility_changed"], callbackId);
+    connectVisibilityChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["CanvasLayer.visibility_changed"], callback);
     }
     setLayer2(layer) {
         const nativeObject = this.getDirectNativeObject();
@@ -34295,11 +34295,11 @@ export class Timer extends Node {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["Timer.time_left"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectTimeout(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Timer.timeout"], callbackId);
+    connectTimeout(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Timer.timeout"], callback);
     }
     setWaitTime2(timeSec) {
         const nativeObject = this.getDirectNativeObject();
@@ -34481,23 +34481,23 @@ export class MultiplayerAPI extends RefCounted {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["MultiplayerAPI.multiplayer_peer"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectPeerConnected(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["MultiplayerAPI.peer_connected"], callbackId);
+    connectPeerConnected(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["MultiplayerAPI.peer_connected"], callback);
     }
-    connectPeerDisconnected(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["MultiplayerAPI.peer_disconnected"], callbackId);
+    connectPeerDisconnected(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["MultiplayerAPI.peer_disconnected"], callback);
     }
-    connectConnectedToServer(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["MultiplayerAPI.connected_to_server"], callbackId);
+    connectConnectedToServer(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["MultiplayerAPI.connected_to_server"], callback);
     }
-    connectConnectionFailed(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["MultiplayerAPI.connection_failed"], callbackId);
+    connectConnectionFailed(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["MultiplayerAPI.connection_failed"], callback);
     }
-    connectServerDisconnected(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["MultiplayerAPI.server_disconnected"], callbackId);
+    connectServerDisconnected(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["MultiplayerAPI.server_disconnected"], callback);
     }
     hasMultiplayerPeer() {
         const nativeObject = this.getDirectNativeObject();
@@ -34913,14 +34913,14 @@ export class MultiplayerPeer extends PacketPeer {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["MultiplayerPeer.transfer_channel"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectPeerConnected(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["MultiplayerPeer.peer_connected"], callbackId);
+    connectPeerConnected(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["MultiplayerPeer.peer_connected"], callback);
     }
-    connectPeerDisconnected(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["MultiplayerPeer.peer_disconnected"], callbackId);
+    connectPeerDisconnected(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["MultiplayerPeer.peer_disconnected"], callback);
     }
     setTransferChannel2(channel) {
         const nativeObject = this.getDirectNativeObject();
@@ -39855,11 +39855,11 @@ export class TileData extends Object {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["TileData.probability"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["TileData.changed"], callbackId);
+    connectChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["TileData.changed"], callback);
     }
     setFlipH2(flipH) {
         const nativeObject = this.getDirectNativeObject();
@@ -40667,14 +40667,14 @@ export class TouchScreenButton extends Node2D {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["TouchScreenButton.visibility_mode"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectPressed(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["TouchScreenButton.pressed"], callbackId);
+    connectPressed(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["TouchScreenButton.pressed"], callback);
     }
-    connectReleased(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["TouchScreenButton.released"], callbackId);
+    connectReleased(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["TouchScreenButton.released"], callback);
     }
     setTextureNormal2(texture) {
         const nativeObject = this.getDirectNativeObject();
@@ -44601,11 +44601,11 @@ export class Skeleton2D extends Node2D {
         }
         super(nativeObject, classId);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectBoneSetupChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Skeleton2D.bone_setup_changed"], callbackId);
+    connectBoneSetupChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Skeleton2D.bone_setup_changed"], callback);
     }
     getBoneCount() {
         const nativeObject = this.getDirectNativeObject();
@@ -45566,14 +45566,14 @@ export class VisibleOnScreenNotifier2D extends Node2D {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["VisibleOnScreenNotifier2D.show_rect"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectScreenEntered(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["VisibleOnScreenNotifier2D.screen_entered"], callbackId);
+    connectScreenEntered(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["VisibleOnScreenNotifier2D.screen_entered"], callback);
     }
-    connectScreenExited(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["VisibleOnScreenNotifier2D.screen_exited"], callbackId);
+    connectScreenExited(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["VisibleOnScreenNotifier2D.screen_exited"], callback);
     }
     setRect2(rect) {
         const nativeObject = this.getDirectNativeObject();
@@ -47467,23 +47467,23 @@ export class CollisionObject2D extends Node2D {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["CollisionObject2D.input_pickable"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectInputEvent(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["CollisionObject2D.input_event"], callbackId);
+    connectInputEvent(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["CollisionObject2D.input_event"], callback);
     }
-    connectMouseEntered(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["CollisionObject2D.mouse_entered"], callbackId);
+    connectMouseEntered(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["CollisionObject2D.mouse_entered"], callback);
     }
-    connectMouseExited(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["CollisionObject2D.mouse_exited"], callbackId);
+    connectMouseExited(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["CollisionObject2D.mouse_exited"], callback);
     }
-    connectMouseShapeEntered(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["CollisionObject2D.mouse_shape_entered"], callbackId);
+    connectMouseShapeEntered(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["CollisionObject2D.mouse_shape_entered"], callback);
     }
-    connectMouseShapeExited(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["CollisionObject2D.mouse_shape_exited"], callbackId);
+    connectMouseShapeExited(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["CollisionObject2D.mouse_shape_exited"], callback);
     }
     inputEvent(viewport, event, shapeIdx) {
         const nativeObject = this.getDirectNativeObject();
@@ -48281,32 +48281,32 @@ export class Area2D extends CollisionObject2D {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["Area2D.audio_bus_name"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectBodyShapeEntered(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Area2D.body_shape_entered"], callbackId);
+    connectBodyShapeEntered(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Area2D.body_shape_entered"], callback);
     }
-    connectBodyShapeExited(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Area2D.body_shape_exited"], callbackId);
+    connectBodyShapeExited(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Area2D.body_shape_exited"], callback);
     }
-    connectBodyEntered(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Area2D.body_entered"], callbackId);
+    connectBodyEntered(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Area2D.body_entered"], callback);
     }
-    connectBodyExited(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Area2D.body_exited"], callbackId);
+    connectBodyExited(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Area2D.body_exited"], callback);
     }
-    connectAreaShapeEntered(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Area2D.area_shape_entered"], callbackId);
+    connectAreaShapeEntered(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Area2D.area_shape_entered"], callback);
     }
-    connectAreaShapeExited(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Area2D.area_shape_exited"], callbackId);
+    connectAreaShapeExited(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Area2D.area_shape_exited"], callback);
     }
-    connectAreaEntered(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Area2D.area_entered"], callbackId);
+    connectAreaEntered(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Area2D.area_entered"], callback);
     }
-    connectAreaExited(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Area2D.area_exited"], callbackId);
+    connectAreaExited(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Area2D.area_exited"], callback);
     }
     setGravitySpaceOverrideMode(spaceOverrideMode) {
         const nativeObject = this.getDirectNativeObject();
@@ -49947,11 +49947,11 @@ export class MultiMeshInstance2D extends Node2D {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["MultiMeshInstance2D.texture"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectTextureChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["MultiMeshInstance2D.texture_changed"], callbackId);
+    connectTextureChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["MultiMeshInstance2D.texture_changed"], callback);
     }
     setMultimesh2(multimesh) {
         const nativeObject = this.getDirectNativeObject();
@@ -50061,11 +50061,11 @@ export class MeshInstance2D extends Node2D {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["MeshInstance2D.texture"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectTextureChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["MeshInstance2D.texture_changed"], callbackId);
+    connectTextureChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["MeshInstance2D.texture_changed"], callback);
     }
     setMesh2(mesh) {
         const nativeObject = this.getDirectNativeObject();
@@ -50536,14 +50536,14 @@ export class Sprite2D extends Node2D {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["Sprite2D.region_filter_clip_enabled"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectFrameChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Sprite2D.frame_changed"], callbackId);
+    connectFrameChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Sprite2D.frame_changed"], callback);
     }
-    connectTextureChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Sprite2D.texture_changed"], callbackId);
+    connectTextureChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Sprite2D.texture_changed"], callback);
     }
     setTexture2(texture) {
         const nativeObject = this.getDirectNativeObject();
@@ -51559,11 +51559,11 @@ export class GPUParticles2D extends Node2D {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["GPUParticles2D.process_material"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectFinished(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["GPUParticles2D.finished"], callbackId);
+    connectFinished(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["GPUParticles2D.finished"], callback);
     }
     setEmitting2(emitting) {
         const nativeObject = this.getDirectNativeObject();
@@ -54135,11 +54135,11 @@ export class CPUParticles2D extends Node2D {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["CPUParticles2D.anim_offset_curve"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectFinished(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["CPUParticles2D.finished"], callbackId);
+    connectFinished(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["CPUParticles2D.finished"], callback);
     }
     setEmitting2(emitting) {
         const nativeObject = this.getDirectNativeObject();
@@ -63168,11 +63168,11 @@ export class VisualShaderNodeInput extends VisualShaderNode {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["VisualShaderNodeInput.input_name"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectInputTypeChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["VisualShaderNodeInput.input_type_changed"], callbackId);
+    connectInputTypeChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["VisualShaderNodeInput.input_type_changed"], callback);
     }
     setInputName2(name) {
         const nativeObject = this.getDirectNativeObject();
@@ -64369,11 +64369,11 @@ export class Node3D extends Node {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["Node3D.visibility_parent"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectVisibilityChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Node3D.visibility_changed"], callbackId);
+    connectVisibilityChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Node3D.visibility_changed"], callback);
     }
     setTransform2(local) {
         const nativeObject = this.getDirectNativeObject();
@@ -66889,26 +66889,26 @@ export class NavigationAgent3D extends Node {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["NavigationAgent3D.debug_path_custom_point_size"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectPathChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["NavigationAgent3D.path_changed"], callbackId);
+    connectPathChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["NavigationAgent3D.path_changed"], callback);
     }
-    connectTargetReached(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["NavigationAgent3D.target_reached"], callbackId);
+    connectTargetReached(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["NavigationAgent3D.target_reached"], callback);
     }
-    connectWaypointReached(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["NavigationAgent3D.waypoint_reached"], callbackId);
+    connectWaypointReached(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["NavigationAgent3D.waypoint_reached"], callback);
     }
-    connectLinkReached(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["NavigationAgent3D.link_reached"], callbackId);
+    connectLinkReached(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["NavigationAgent3D.link_reached"], callback);
     }
-    connectNavigationFinished(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["NavigationAgent3D.navigation_finished"], callbackId);
+    connectNavigationFinished(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["NavigationAgent3D.navigation_finished"], callback);
     }
-    connectVelocityComputed(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["NavigationAgent3D.velocity_computed"], callbackId);
+    connectVelocityComputed(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["NavigationAgent3D.velocity_computed"], callback);
     }
     getRid() {
         const nativeObject = this.getDirectNativeObject();
@@ -69118,14 +69118,14 @@ export class NavigationRegion3D extends Node3D {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["NavigationRegion3D.travel_cost"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectNavigationMeshChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["NavigationRegion3D.navigation_mesh_changed"], callbackId);
+    connectNavigationMeshChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["NavigationRegion3D.navigation_mesh_changed"], callback);
     }
-    connectBakeFinished(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["NavigationRegion3D.bake_finished"], callbackId);
+    connectBakeFinished(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["NavigationRegion3D.bake_finished"], callback);
     }
     getRid() {
         const nativeObject = this.getDirectNativeObject();
@@ -71278,14 +71278,14 @@ export class VisibleOnScreenNotifier3D extends VisualInstance3D {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["VisibleOnScreenNotifier3D.aabb"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectScreenEntered(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["VisibleOnScreenNotifier3D.screen_entered"], callbackId);
+    connectScreenEntered(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["VisibleOnScreenNotifier3D.screen_entered"], callback);
     }
-    connectScreenExited(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["VisibleOnScreenNotifier3D.screen_exited"], callbackId);
+    connectScreenExited(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["VisibleOnScreenNotifier3D.screen_exited"], callback);
     }
     setAabb2(rect) {
         const nativeObject = this.getDirectNativeObject();
@@ -71931,14 +71931,14 @@ export class Path3D extends Node3D {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["Path3D.debug_custom_color"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectCurveChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Path3D.curve_changed"], callbackId);
+    connectCurveChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Path3D.curve_changed"], callback);
     }
-    connectDebugColorChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Path3D.debug_color_changed"], callbackId);
+    connectDebugColorChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Path3D.debug_color_changed"], callback);
     }
     setCurve2(curve) {
         const nativeObject = this.getDirectNativeObject();
@@ -75473,17 +75473,17 @@ export class CollisionObject3D extends Node3D {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["CollisionObject3D.input_capture_on_drag"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectInputEvent(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["CollisionObject3D.input_event"], callbackId);
+    connectInputEvent(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["CollisionObject3D.input_event"], callback);
     }
-    connectMouseEntered(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["CollisionObject3D.mouse_entered"], callbackId);
+    connectMouseEntered(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["CollisionObject3D.mouse_entered"], callback);
     }
-    connectMouseExited(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["CollisionObject3D.mouse_exited"], callbackId);
+    connectMouseExited(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["CollisionObject3D.mouse_exited"], callback);
     }
     inputEvent(camera, event, eventPosition, normal, shapeIdx) {
         const nativeObject = this.getDirectNativeObject();
@@ -76456,32 +76456,32 @@ export class Area3D extends CollisionObject3D {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["Area3D.reverb_bus_uniformity"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectBodyShapeEntered(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Area3D.body_shape_entered"], callbackId);
+    connectBodyShapeEntered(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Area3D.body_shape_entered"], callback);
     }
-    connectBodyShapeExited(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Area3D.body_shape_exited"], callbackId);
+    connectBodyShapeExited(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Area3D.body_shape_exited"], callback);
     }
-    connectBodyEntered(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Area3D.body_entered"], callbackId);
+    connectBodyEntered(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Area3D.body_entered"], callback);
     }
-    connectBodyExited(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Area3D.body_exited"], callbackId);
+    connectBodyExited(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Area3D.body_exited"], callback);
     }
-    connectAreaShapeEntered(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Area3D.area_shape_entered"], callbackId);
+    connectAreaShapeEntered(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Area3D.area_shape_entered"], callback);
     }
-    connectAreaShapeExited(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Area3D.area_shape_exited"], callbackId);
+    connectAreaShapeExited(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Area3D.area_shape_exited"], callback);
     }
-    connectAreaEntered(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Area3D.area_entered"], callbackId);
+    connectAreaEntered(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Area3D.area_entered"], callback);
     }
-    connectAreaExited(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Area3D.area_exited"], callbackId);
+    connectAreaExited(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Area3D.area_exited"], callback);
     }
     setGravitySpaceOverrideMode(spaceOverrideMode) {
         const nativeObject = this.getDirectNativeObject();
@@ -78590,23 +78590,23 @@ export class RigidBody3D extends PhysicsBody3D {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["RigidBody3D.constant_torque"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectBodyShapeEntered(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["RigidBody3D.body_shape_entered"], callbackId);
+    connectBodyShapeEntered(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["RigidBody3D.body_shape_entered"], callback);
     }
-    connectBodyShapeExited(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["RigidBody3D.body_shape_exited"], callbackId);
+    connectBodyShapeExited(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["RigidBody3D.body_shape_exited"], callback);
     }
-    connectBodyEntered(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["RigidBody3D.body_entered"], callbackId);
+    connectBodyEntered(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["RigidBody3D.body_entered"], callback);
     }
-    connectBodyExited(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["RigidBody3D.body_exited"], callbackId);
+    connectBodyExited(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["RigidBody3D.body_exited"], callback);
     }
-    connectSleepingStateChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["RigidBody3D.sleeping_state_changed"], callbackId);
+    connectSleepingStateChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["RigidBody3D.sleeping_state_changed"], callback);
     }
     integrateForces(state) {
         const nativeObject = this.getDirectNativeObject();
@@ -79351,11 +79351,11 @@ export class SkeletonModifier3D extends Node3D {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["SkeletonModifier3D.influence"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectModificationProcessed(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["SkeletonModifier3D.modification_processed"], callbackId);
+    connectModificationProcessed(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["SkeletonModifier3D.modification_processed"], callback);
     }
     processModificationWithDelta(delta) {
         const nativeObject = this.getDirectNativeObject();
@@ -84948,11 +84948,11 @@ export class XRNode3D extends Node3D {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["XRNode3D.show_when_tracked"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectTrackingChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["XRNode3D.tracking_changed"], callbackId);
+    connectTrackingChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["XRNode3D.tracking_changed"], callback);
     }
     setTracker2(trackerName) {
         const nativeObject = this.getDirectNativeObject();
@@ -85082,23 +85082,23 @@ export class XRController3D extends XRNode3D {
         }
         super(nativeObject, classId);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectButtonPressed(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["XRController3D.button_pressed"], callbackId);
+    connectButtonPressed(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["XRController3D.button_pressed"], callback);
     }
-    connectButtonReleased(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["XRController3D.button_released"], callbackId);
+    connectButtonReleased(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["XRController3D.button_released"], callback);
     }
-    connectInputFloatChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["XRController3D.input_float_changed"], callbackId);
+    connectInputFloatChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["XRController3D.input_float_changed"], callback);
     }
-    connectInputVector2Changed(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["XRController3D.input_vector2_changed"], callbackId);
+    connectInputVector2Changed(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["XRController3D.input_vector2_changed"], callback);
     }
-    connectProfileChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["XRController3D.profile_changed"], callbackId);
+    connectProfileChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["XRController3D.profile_changed"], callback);
     }
     isButtonPressed(name) {
         const nativeObject = this.getDirectNativeObject();
@@ -89950,11 +89950,11 @@ export class SkeletonProfile extends Resource {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["SkeletonProfile.bone_size"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectProfileUpdated(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["SkeletonProfile.profile_updated"], callbackId);
+    connectProfileUpdated(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["SkeletonProfile.profile_updated"], callback);
     }
     setRootBone2(boneName) {
         const nativeObject = this.getDirectNativeObject();
@@ -93429,11 +93429,11 @@ export class CPUParticles3D extends GeometryInstance3D {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["CPUParticles3D.anim_offset_curve"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectFinished(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["CPUParticles3D.finished"], callbackId);
+    connectFinished(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["CPUParticles3D.finished"], callback);
     }
     setEmitting2(emitting) {
         const nativeObject = this.getDirectNativeObject();
@@ -96380,11 +96380,11 @@ export class GPUParticles3D extends GeometryInstance3D {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["GPUParticles3D.draw_skin"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectFinished(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["GPUParticles3D.finished"], callbackId);
+    connectFinished(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["GPUParticles3D.finished"], callback);
     }
     setEmitting2(emitting) {
         const nativeObject = this.getDirectNativeObject();
@@ -104904,14 +104904,14 @@ export class Sprite3D extends SpriteBase3D {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["Sprite3D.region_rect"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectFrameChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Sprite3D.frame_changed"], callbackId);
+    connectFrameChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Sprite3D.frame_changed"], callback);
     }
-    connectTextureChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Sprite3D.texture_changed"], callbackId);
+    connectTextureChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Sprite3D.texture_changed"], callback);
     }
     setTexture2(texture) {
         const nativeObject = this.getDirectNativeObject();
@@ -112662,11 +112662,11 @@ export class AnimationNodeStateMachineTransition extends Resource {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["AnimationNodeStateMachineTransition.advance_expression"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectAdvanceConditionChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AnimationNodeStateMachineTransition.advance_condition_changed"], callbackId);
+    connectAdvanceConditionChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AnimationNodeStateMachineTransition.advance_condition_changed"], callback);
     }
     setSwitchMode2(mode) {
         const nativeObject = this.getDirectNativeObject();
@@ -119404,11 +119404,11 @@ export class AudioStream extends Resource {
         }
         super(nativeObject, classId);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectParameterListChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AudioStream.parameter_list_changed"], callbackId);
+    connectParameterListChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AudioStream.parameter_list_changed"], callback);
     }
     instantiatePlayback() {
         const nativeObject = this.getDirectNativeObject();
@@ -123354,11 +123354,11 @@ export class SceneTreeTimer extends RefCounted {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["SceneTreeTimer.time_left"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectTimeout(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["SceneTreeTimer.timeout"], callbackId);
+    connectTimeout(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["SceneTreeTimer.timeout"], callback);
     }
     setTimeLeft2(time) {
         const nativeObject = this.getDirectNativeObject();
@@ -125449,26 +125449,26 @@ export class NavigationAgent2D extends Node {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["NavigationAgent2D.debug_path_custom_line_width"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectPathChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["NavigationAgent2D.path_changed"], callbackId);
+    connectPathChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["NavigationAgent2D.path_changed"], callback);
     }
-    connectTargetReached(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["NavigationAgent2D.target_reached"], callbackId);
+    connectTargetReached(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["NavigationAgent2D.target_reached"], callback);
     }
-    connectWaypointReached(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["NavigationAgent2D.waypoint_reached"], callbackId);
+    connectWaypointReached(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["NavigationAgent2D.waypoint_reached"], callback);
     }
-    connectLinkReached(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["NavigationAgent2D.link_reached"], callbackId);
+    connectLinkReached(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["NavigationAgent2D.link_reached"], callback);
     }
-    connectNavigationFinished(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["NavigationAgent2D.navigation_finished"], callbackId);
+    connectNavigationFinished(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["NavigationAgent2D.navigation_finished"], callback);
     }
-    connectVelocityComputed(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["NavigationAgent2D.velocity_computed"], callbackId);
+    connectVelocityComputed(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["NavigationAgent2D.velocity_computed"], callback);
     }
     getRid() {
         const nativeObject = this.getDirectNativeObject();
@@ -126339,14 +126339,14 @@ export class NavigationRegion2D extends Node2D {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["NavigationRegion2D.travel_cost"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectNavigationPolygonChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["NavigationRegion2D.navigation_polygon_changed"], callbackId);
+    connectNavigationPolygonChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["NavigationRegion2D.navigation_polygon_changed"], callback);
     }
-    connectBakeFinished(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["NavigationRegion2D.bake_finished"], callbackId);
+    connectBakeFinished(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["NavigationRegion2D.bake_finished"], callback);
     }
     getRid() {
         const nativeObject = this.getDirectNativeObject();
@@ -129177,11 +129177,11 @@ export class AudioStreamPlayer2D extends Node2D {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["AudioStreamPlayer2D.playback_type"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectFinished(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AudioStreamPlayer2D.finished"], callbackId);
+    connectFinished(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AudioStreamPlayer2D.finished"], callback);
     }
     setStream2(stream) {
         const nativeObject = this.getDirectNativeObject();
@@ -130284,11 +130284,11 @@ export class AudioStreamPlayer extends Node {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["AudioStreamPlayer.playback_type"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectFinished(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AudioStreamPlayer.finished"], callbackId);
+    connectFinished(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AudioStreamPlayer.finished"], callback);
     }
     setStream2(stream) {
         const nativeObject = this.getDirectNativeObject();
@@ -130572,14 +130572,14 @@ export class BoneMap extends Resource {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["BoneMap.profile"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectBoneMapUpdated(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["BoneMap.bone_map_updated"], callbackId);
+    connectBoneMapUpdated(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["BoneMap.bone_map_updated"], callback);
     }
-    connectProfileUpdated(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["BoneMap.profile_updated"], callbackId);
+    connectProfileUpdated(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["BoneMap.profile_updated"], callback);
     }
     getProfile2() {
         const nativeObject = this.getDirectNativeObject();
@@ -135895,20 +135895,20 @@ export class AnimationLibrary extends Resource {
         }
         super(nativeObject, classId);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectAnimationAdded(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AnimationLibrary.animation_added"], callbackId);
+    connectAnimationAdded(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AnimationLibrary.animation_added"], callback);
     }
-    connectAnimationRemoved(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AnimationLibrary.animation_removed"], callbackId);
+    connectAnimationRemoved(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AnimationLibrary.animation_removed"], callback);
     }
-    connectAnimationRenamed(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AnimationLibrary.animation_renamed"], callbackId);
+    connectAnimationRenamed(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AnimationLibrary.animation_renamed"], callback);
     }
-    connectAnimationChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AnimationLibrary.animation_changed"], callbackId);
+    connectAnimationChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AnimationLibrary.animation_changed"], callback);
     }
     addAnimation(name, animation) {
         const nativeObject = this.getDirectNativeObject();
@@ -151473,11 +151473,11 @@ export class AudioStreamPlayer3D extends Node3D {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["AudioStreamPlayer3D.doppler_tracking"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectFinished(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AudioStreamPlayer3D.finished"], callbackId);
+    connectFinished(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AudioStreamPlayer3D.finished"], callback);
     }
     setStream2(stream) {
         const nativeObject = this.getDirectNativeObject();
@@ -156450,11 +156450,11 @@ export class ParticleProcessMaterial extends Material {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["ParticleProcessMaterial.sub_emitter_keep_velocity"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectEmissionShapeChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["ParticleProcessMaterial.emission_shape_changed"], callbackId);
+    connectEmissionShapeChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["ParticleProcessMaterial.emission_shape_changed"], callback);
     }
     setDirection2(degrees) {
         const nativeObject = this.getDirectNativeObject();
@@ -158594,23 +158594,23 @@ export class RigidBody2D extends PhysicsBody2D {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["RigidBody2D.constant_torque"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectBodyShapeEntered(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["RigidBody2D.body_shape_entered"], callbackId);
+    connectBodyShapeEntered(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["RigidBody2D.body_shape_entered"], callback);
     }
-    connectBodyShapeExited(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["RigidBody2D.body_shape_exited"], callbackId);
+    connectBodyShapeExited(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["RigidBody2D.body_shape_exited"], callback);
     }
-    connectBodyEntered(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["RigidBody2D.body_entered"], callbackId);
+    connectBodyEntered(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["RigidBody2D.body_entered"], callback);
     }
-    connectBodyExited(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["RigidBody2D.body_exited"], callbackId);
+    connectBodyExited(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["RigidBody2D.body_exited"], callback);
     }
-    connectSleepingStateChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["RigidBody2D.sleeping_state_changed"], callbackId);
+    connectSleepingStateChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["RigidBody2D.sleeping_state_changed"], callback);
     }
     integrateForces(state) {
         const nativeObject = this.getDirectNativeObject();
@@ -159950,11 +159950,11 @@ export class XRInterface extends RefCounted {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["XRInterface.ar_is_anchor_detection_enabled"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectPlayAreaChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["XRInterface.play_area_changed"], callbackId);
+    connectPlayAreaChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["XRInterface.play_area_changed"], callback);
     }
     getName() {
         const nativeObject = this.getDirectNativeObject();
@@ -160409,47 +160409,47 @@ export class WebXRInterface extends XRInterface {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["WebXRInterface.visibility_state"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectSessionSupported(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["WebXRInterface.session_supported"], callbackId);
+    connectSessionSupported(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["WebXRInterface.session_supported"], callback);
     }
-    connectSessionStarted(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["WebXRInterface.session_started"], callbackId);
+    connectSessionStarted(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["WebXRInterface.session_started"], callback);
     }
-    connectSessionEnded(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["WebXRInterface.session_ended"], callbackId);
+    connectSessionEnded(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["WebXRInterface.session_ended"], callback);
     }
-    connectSessionFailed(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["WebXRInterface.session_failed"], callbackId);
+    connectSessionFailed(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["WebXRInterface.session_failed"], callback);
     }
-    connectSelectstart(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["WebXRInterface.selectstart"], callbackId);
+    connectSelectstart(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["WebXRInterface.selectstart"], callback);
     }
-    connectSelect(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["WebXRInterface.select"], callbackId);
+    connectSelect(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["WebXRInterface.select"], callback);
     }
-    connectSelectend(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["WebXRInterface.selectend"], callbackId);
+    connectSelectend(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["WebXRInterface.selectend"], callback);
     }
-    connectSqueezestart(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["WebXRInterface.squeezestart"], callbackId);
+    connectSqueezestart(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["WebXRInterface.squeezestart"], callback);
     }
-    connectSqueeze(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["WebXRInterface.squeeze"], callbackId);
+    connectSqueeze(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["WebXRInterface.squeeze"], callback);
     }
-    connectSqueezeend(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["WebXRInterface.squeezeend"], callbackId);
+    connectSqueezeend(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["WebXRInterface.squeezeend"], callback);
     }
-    connectVisibilityStateChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["WebXRInterface.visibility_state_changed"], callbackId);
+    connectVisibilityStateChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["WebXRInterface.visibility_state_changed"], callback);
     }
-    connectReferenceSpaceReset(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["WebXRInterface.reference_space_reset"], callbackId);
+    connectReferenceSpaceReset(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["WebXRInterface.reference_space_reset"], callback);
     }
-    connectDisplayRefreshRateChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["WebXRInterface.display_refresh_rate_changed"], callbackId);
+    connectDisplayRefreshRateChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["WebXRInterface.display_refresh_rate_changed"], callback);
     }
     isSessionSupported(sessionMode) {
         const nativeObject = this.getDirectNativeObject();
@@ -160933,17 +160933,17 @@ export class WebRTCPeerConnection extends RefCounted {
         }
         super(nativeObject, classId);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectSessionDescriptionCreated(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["WebRTCPeerConnection.session_description_created"], callbackId);
+    connectSessionDescriptionCreated(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["WebRTCPeerConnection.session_description_created"], callback);
     }
-    connectIceCandidateCreated(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["WebRTCPeerConnection.ice_candidate_created"], callbackId);
+    connectIceCandidateCreated(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["WebRTCPeerConnection.ice_candidate_created"], callback);
     }
-    connectDataChannelReceived(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["WebRTCPeerConnection.data_channel_received"], callbackId);
+    connectDataChannelReceived(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["WebRTCPeerConnection.data_channel_received"], callback);
     }
     setDefaultExtension(extensionClass) {
         const nativeObject = this.getDirectNativeObject();
@@ -163144,29 +163144,29 @@ export class XRPositionalTracker extends XRTracker {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["XRPositionalTracker.hand"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectPoseChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["XRPositionalTracker.pose_changed"], callbackId);
+    connectPoseChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["XRPositionalTracker.pose_changed"], callback);
     }
-    connectPoseLostTracking(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["XRPositionalTracker.pose_lost_tracking"], callbackId);
+    connectPoseLostTracking(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["XRPositionalTracker.pose_lost_tracking"], callback);
     }
-    connectButtonPressed(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["XRPositionalTracker.button_pressed"], callbackId);
+    connectButtonPressed(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["XRPositionalTracker.button_pressed"], callback);
     }
-    connectButtonReleased(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["XRPositionalTracker.button_released"], callbackId);
+    connectButtonReleased(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["XRPositionalTracker.button_released"], callback);
     }
-    connectInputFloatChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["XRPositionalTracker.input_float_changed"], callbackId);
+    connectInputFloatChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["XRPositionalTracker.input_float_changed"], callback);
     }
-    connectInputVector2Changed(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["XRPositionalTracker.input_vector2_changed"], callbackId);
+    connectInputVector2Changed(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["XRPositionalTracker.input_vector2_changed"], callback);
     }
-    connectProfileChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["XRPositionalTracker.profile_changed"], callbackId);
+    connectProfileChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["XRPositionalTracker.profile_changed"], callback);
     }
     getTrackerProfile() {
         const nativeObject = this.getDirectNativeObject();
@@ -163327,11 +163327,11 @@ export class OpenXRSpatialEntityTracker extends XRPositionalTracker {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["OpenXRSpatialEntityTracker.spatial_tracking_state"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectSpatialTrackingStateChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["OpenXRSpatialEntityTracker.spatial_tracking_state_changed"], callbackId);
+    connectSpatialTrackingStateChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["OpenXRSpatialEntityTracker.spatial_tracking_state_changed"], callback);
     }
     setEntity2(entity) {
         const nativeObject = this.getDirectNativeObject();
@@ -163643,11 +163643,11 @@ export class OpenXRPlaneTracker extends OpenXRSpatialEntityTracker {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["OpenXRPlaneTracker.plane_label"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectMeshChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["OpenXRPlaneTracker.mesh_changed"], callbackId);
+    connectMeshChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["OpenXRPlaneTracker.mesh_changed"], callback);
     }
     setBoundsSize2(boundsSize) {
         const nativeObject = this.getDirectNativeObject();
@@ -163786,11 +163786,11 @@ export class OpenXRAnchorTracker extends OpenXRSpatialEntityTracker {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["OpenXRAnchorTracker.uuid"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectUuidChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["OpenXRAnchorTracker.uuid_changed"], callbackId);
+    connectUuidChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["OpenXRAnchorTracker.uuid_changed"], callback);
     }
     hasUuid() {
         const nativeObject = this.getDirectNativeObject();
@@ -163831,11 +163831,11 @@ export class OpenXRSpatialEntityExtension extends OpenXRExtensionWrapper {
         }
         super(nativeObject, classId);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectSpatialDiscoveryRecommended(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["OpenXRSpatialEntityExtension.spatial_discovery_recommended"], callbackId);
+    connectSpatialDiscoveryRecommended(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["OpenXRSpatialEntityExtension.spatial_discovery_recommended"], callback);
     }
     supportsCapability(capability) {
         const nativeObject = this.getDirectNativeObject();
@@ -164114,14 +164114,14 @@ export class OpenXRRenderModelManager extends Node3D {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["OpenXRRenderModelManager.make_local_to_pose"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectRenderModelAdded(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["OpenXRRenderModelManager.render_model_added"], callbackId);
+    connectRenderModelAdded(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["OpenXRRenderModelManager.render_model_added"], callback);
     }
-    connectRenderModelRemoved(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["OpenXRRenderModelManager.render_model_removed"], callbackId);
+    connectRenderModelRemoved(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["OpenXRRenderModelManager.render_model_removed"], callback);
     }
     getTracker2() {
         const nativeObject = this.getDirectNativeObject();
@@ -164201,11 +164201,11 @@ export class OpenXRRenderModel extends Node3D {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["OpenXRRenderModel.render_model"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectRenderModelTopLevelPathChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["OpenXRRenderModel.render_model_top_level_path_changed"], callbackId);
+    connectRenderModelTopLevelPathChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["OpenXRRenderModel.render_model_top_level_path_changed"], callback);
     }
     getTopLevelPath() {
         const nativeObject = this.getDirectNativeObject();
@@ -167986,41 +167986,41 @@ export class OpenXRInterface extends XRInterface {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["OpenXRInterface.vrs_strength"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectSessionBegun(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["OpenXRInterface.session_begun"], callbackId);
+    connectSessionBegun(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["OpenXRInterface.session_begun"], callback);
     }
-    connectSessionStopping(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["OpenXRInterface.session_stopping"], callbackId);
+    connectSessionStopping(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["OpenXRInterface.session_stopping"], callback);
     }
-    connectSessionSynchronized(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["OpenXRInterface.session_synchronized"], callbackId);
+    connectSessionSynchronized(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["OpenXRInterface.session_synchronized"], callback);
     }
-    connectSessionFocussed(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["OpenXRInterface.session_focussed"], callbackId);
+    connectSessionFocussed(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["OpenXRInterface.session_focussed"], callback);
     }
-    connectSessionVisible(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["OpenXRInterface.session_visible"], callbackId);
+    connectSessionVisible(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["OpenXRInterface.session_visible"], callback);
     }
-    connectSessionLossPending(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["OpenXRInterface.session_loss_pending"], callbackId);
+    connectSessionLossPending(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["OpenXRInterface.session_loss_pending"], callback);
     }
-    connectInstanceExiting(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["OpenXRInterface.instance_exiting"], callbackId);
+    connectInstanceExiting(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["OpenXRInterface.instance_exiting"], callback);
     }
-    connectPoseRecentered(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["OpenXRInterface.pose_recentered"], callbackId);
+    connectPoseRecentered(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["OpenXRInterface.pose_recentered"], callback);
     }
-    connectRefreshRateChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["OpenXRInterface.refresh_rate_changed"], callbackId);
+    connectRefreshRateChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["OpenXRInterface.refresh_rate_changed"], callback);
     }
-    connectCpuLevelChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["OpenXRInterface.cpu_level_changed"], callbackId);
+    connectCpuLevelChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["OpenXRInterface.cpu_level_changed"], callback);
     }
-    connectGpuLevelChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["OpenXRInterface.gpu_level_changed"], callbackId);
+    connectGpuLevelChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["OpenXRInterface.gpu_level_changed"], callback);
     }
     getSessionState() {
         const nativeObject = this.getDirectNativeObject();
@@ -169450,17 +169450,17 @@ export class MultiplayerSynchronizer extends Node {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["MultiplayerSynchronizer.public_visibility"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectSynchronized(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["MultiplayerSynchronizer.synchronized"], callbackId);
+    connectSynchronized(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["MultiplayerSynchronizer.synchronized"], callback);
     }
-    connectDeltaSynchronized(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["MultiplayerSynchronizer.delta_synchronized"], callbackId);
+    connectDeltaSynchronized(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["MultiplayerSynchronizer.delta_synchronized"], callback);
     }
-    connectVisibilityChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["MultiplayerSynchronizer.visibility_changed"], callbackId);
+    connectVisibilityChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["MultiplayerSynchronizer.visibility_changed"], callback);
     }
     setRootPath2(path) {
         const nativeObject = this.getDirectNativeObject();
@@ -169712,14 +169712,14 @@ export class MultiplayerSpawner extends Node {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["MultiplayerSpawner.spawn_function"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectDespawned(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["MultiplayerSpawner.despawned"], callbackId);
+    connectDespawned(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["MultiplayerSpawner.despawned"], callback);
     }
-    connectSpawned(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["MultiplayerSpawner.spawned"], callbackId);
+    connectSpawned(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["MultiplayerSpawner.spawned"], callback);
     }
     addSpawnableScene(path) {
         const nativeObject = this.getDirectNativeObject();
@@ -174829,11 +174829,11 @@ export class ThemeDB extends Object {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["ThemeDB.fallback_stylebox"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectFallbackChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["ThemeDB.fallback_changed"], callbackId);
+    connectFallbackChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["ThemeDB.fallback_changed"], callback);
     }
     static getDefaultTheme() {
         return new Theme(getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.ThemeDB, GODOT_TYPED_METHOD_IDS["ThemeDB.get_default_theme"], []));
@@ -179227,26 +179227,26 @@ export class XRServer extends Object {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["XRServer.primary_interface"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectReferenceFrameChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["XRServer.reference_frame_changed"], callbackId);
+    connectReferenceFrameChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["XRServer.reference_frame_changed"], callback);
     }
-    connectInterfaceAdded(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["XRServer.interface_added"], callbackId);
+    connectInterfaceAdded(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["XRServer.interface_added"], callback);
     }
-    connectInterfaceRemoved(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["XRServer.interface_removed"], callbackId);
+    connectInterfaceRemoved(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["XRServer.interface_removed"], callback);
     }
-    connectTrackerAdded(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["XRServer.tracker_added"], callbackId);
+    connectTrackerAdded(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["XRServer.tracker_added"], callback);
     }
-    connectTrackerUpdated(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["XRServer.tracker_updated"], callbackId);
+    connectTrackerUpdated(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["XRServer.tracker_updated"], callback);
     }
-    connectTrackerRemoved(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["XRServer.tracker_removed"], callbackId);
+    connectTrackerRemoved(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["XRServer.tracker_removed"], callback);
     }
     static getWorldScale2() {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.XRServer, GODOT_TYPED_METHOD_IDS["XRServer.get_world_scale"], []);
@@ -191801,14 +191801,14 @@ export class CameraFeed extends RefCounted {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["CameraFeed.formats"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectFrameChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["CameraFeed.frame_changed"], callbackId);
+    connectFrameChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["CameraFeed.frame_changed"], callback);
     }
-    connectFormatChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["CameraFeed.format_changed"], callbackId);
+    connectFormatChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["CameraFeed.format_changed"], callback);
     }
     activateFeed() {
         const nativeObject = this.getDirectNativeObject();
@@ -202759,17 +202759,17 @@ export class CameraServer extends Object {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["CameraServer.monitoring_feeds"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectCameraFeedAdded(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["CameraServer.camera_feed_added"], callbackId);
+    connectCameraFeedAdded(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["CameraServer.camera_feed_added"], callback);
     }
-    connectCameraFeedRemoved(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["CameraServer.camera_feed_removed"], callbackId);
+    connectCameraFeedRemoved(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["CameraServer.camera_feed_removed"], callback);
     }
-    connectCameraFeedsUpdated(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["CameraServer.camera_feeds_updated"], callbackId);
+    connectCameraFeedsUpdated(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["CameraServer.camera_feeds_updated"], callback);
     }
     static setMonitoringFeeds2(isMonitoringFeeds) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.CameraServer, GODOT_TYPED_METHOD_IDS["CameraServer.set_monitoring_feeds"], [isMonitoringFeeds]);
@@ -202900,14 +202900,14 @@ export class TextServerManager extends Object {
         }
         super(nativeObject, classId);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectInterfaceAdded(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["TextServerManager.interface_added"], callbackId);
+    connectInterfaceAdded(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["TextServerManager.interface_added"], callback);
     }
-    connectInterfaceRemoved(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["TextServerManager.interface_removed"], callbackId);
+    connectInterfaceRemoved(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["TextServerManager.interface_removed"], callback);
     }
     static addInterface(interface_) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.TextServerManager, GODOT_TYPED_METHOD_IDS["TextServerManager.add_interface"], [interface_]);
@@ -202969,17 +202969,17 @@ export class OpenXRRenderModelExtension extends OpenXRExtensionWrapper {
         }
         super(nativeObject, classId);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectRenderModelAdded(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["OpenXRRenderModelExtension.render_model_added"], callbackId);
+    connectRenderModelAdded(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["OpenXRRenderModelExtension.render_model_added"], callback);
     }
-    connectRenderModelRemoved(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["OpenXRRenderModelExtension.render_model_removed"], callbackId);
+    connectRenderModelRemoved(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["OpenXRRenderModelExtension.render_model_removed"], callback);
     }
-    connectRenderModelTopLevelPathChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["OpenXRRenderModelExtension.render_model_top_level_path_changed"], callbackId);
+    connectRenderModelTopLevelPathChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["OpenXRRenderModelExtension.render_model_top_level_path_changed"], callback);
     }
     isActive() {
         const nativeObject = this.getDirectNativeObject();
@@ -203264,11 +203264,11 @@ export class OpenXRFutureResult extends RefCounted {
         }
         super(nativeObject, classId);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectCompleted(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["OpenXRFutureResult.completed"], callbackId);
+    connectCompleted(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["OpenXRFutureResult.completed"], callback);
     }
     getStatus() {
         const nativeObject = this.getDirectNativeObject();
@@ -207176,53 +207176,53 @@ export class Tree extends Control {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["Tree.tile_scroll_hint"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectItemSelected(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Tree.item_selected"], callbackId);
+    connectItemSelected(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Tree.item_selected"], callback);
     }
-    connectCellSelected(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Tree.cell_selected"], callbackId);
+    connectCellSelected(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Tree.cell_selected"], callback);
     }
-    connectMultiSelected(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Tree.multi_selected"], callbackId);
+    connectMultiSelected(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Tree.multi_selected"], callback);
     }
-    connectItemMouseSelected(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Tree.item_mouse_selected"], callbackId);
+    connectItemMouseSelected(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Tree.item_mouse_selected"], callback);
     }
-    connectEmptyClicked(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Tree.empty_clicked"], callbackId);
+    connectEmptyClicked(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Tree.empty_clicked"], callback);
     }
-    connectItemEdited(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Tree.item_edited"], callbackId);
+    connectItemEdited(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Tree.item_edited"], callback);
     }
-    connectCustomItemClicked(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Tree.custom_item_clicked"], callbackId);
+    connectCustomItemClicked(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Tree.custom_item_clicked"], callback);
     }
-    connectItemIconDoubleClicked(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Tree.item_icon_double_clicked"], callbackId);
+    connectItemIconDoubleClicked(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Tree.item_icon_double_clicked"], callback);
     }
-    connectItemCollapsed(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Tree.item_collapsed"], callbackId);
+    connectItemCollapsed(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Tree.item_collapsed"], callback);
     }
-    connectCheckPropagatedToItem(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Tree.check_propagated_to_item"], callbackId);
+    connectCheckPropagatedToItem(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Tree.check_propagated_to_item"], callback);
     }
-    connectButtonClicked(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Tree.button_clicked"], callbackId);
+    connectButtonClicked(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Tree.button_clicked"], callback);
     }
-    connectCustomPopupEdited(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Tree.custom_popup_edited"], callbackId);
+    connectCustomPopupEdited(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Tree.custom_popup_edited"], callback);
     }
-    connectItemActivated(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Tree.item_activated"], callbackId);
+    connectItemActivated(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Tree.item_activated"], callback);
     }
-    connectColumnTitleClicked(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Tree.column_title_clicked"], callbackId);
+    connectColumnTitleClicked(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Tree.column_title_clicked"], callback);
     }
-    connectNothingSelected(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Tree.nothing_selected"], callbackId);
+    connectNothingSelected(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Tree.nothing_selected"], callback);
     }
     clear() {
         const nativeObject = this.getDirectNativeObject();
@@ -210007,11 +210007,11 @@ export class TileMapLayer extends Node2D {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["TileMapLayer.navigation_visibility_mode"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["TileMapLayer.changed"], callbackId);
+    connectChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["TileMapLayer.changed"], callback);
     }
     useTileDataRuntimeUpdate(coords) {
         const nativeObject = this.getDirectNativeObject();
@@ -210666,11 +210666,11 @@ export class TileMap extends Node2D {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["TileMap.navigation_visibility_mode"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["TileMap.changed"], callbackId);
+    connectChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["TileMap.changed"], callback);
     }
     useTileDataRuntimeUpdate(layer, coords) {
         const nativeObject = this.getDirectNativeObject();
@@ -214162,29 +214162,29 @@ export class TextEdit extends Control {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["TextEdit.structured_text_bidi_override_options"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectTextSet(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["TextEdit.text_set"], callbackId);
+    connectTextSet(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["TextEdit.text_set"], callback);
     }
-    connectTextChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["TextEdit.text_changed"], callbackId);
+    connectTextChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["TextEdit.text_changed"], callback);
     }
-    connectLinesEditedFrom(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["TextEdit.lines_edited_from"], callbackId);
+    connectLinesEditedFrom(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["TextEdit.lines_edited_from"], callback);
     }
-    connectCaretChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["TextEdit.caret_changed"], callbackId);
+    connectCaretChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["TextEdit.caret_changed"], callback);
     }
-    connectGutterClicked(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["TextEdit.gutter_clicked"], callbackId);
+    connectGutterClicked(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["TextEdit.gutter_clicked"], callback);
     }
-    connectGutterAdded(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["TextEdit.gutter_added"], callbackId);
+    connectGutterAdded(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["TextEdit.gutter_added"], callback);
     }
-    connectGutterRemoved(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["TextEdit.gutter_removed"], callbackId);
+    connectGutterRemoved(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["TextEdit.gutter_removed"], callback);
     }
     handleUnicodeInput(unicodeChar, caretIndex) {
         const nativeObject = this.getDirectNativeObject();
@@ -216978,26 +216978,26 @@ export class Skeleton3D extends Node3D {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["Skeleton3D.animate_physical_bones"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectRestUpdated(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Skeleton3D.rest_updated"], callbackId);
+    connectRestUpdated(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Skeleton3D.rest_updated"], callback);
     }
-    connectPoseUpdated(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Skeleton3D.pose_updated"], callbackId);
+    connectPoseUpdated(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Skeleton3D.pose_updated"], callback);
     }
-    connectSkeletonUpdated(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Skeleton3D.skeleton_updated"], callbackId);
+    connectSkeletonUpdated(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Skeleton3D.skeleton_updated"], callback);
     }
-    connectBoneEnabledChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Skeleton3D.bone_enabled_changed"], callbackId);
+    connectBoneEnabledChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Skeleton3D.bone_enabled_changed"], callback);
     }
-    connectBoneListChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Skeleton3D.bone_list_changed"], callbackId);
+    connectBoneListChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Skeleton3D.bone_list_changed"], callback);
     }
-    connectShowRestOnlyChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Skeleton3D.show_rest_only_changed"], callbackId);
+    connectShowRestOnlyChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Skeleton3D.show_rest_only_changed"], callback);
     }
     addBone(name) {
         const nativeObject = this.getDirectNativeObject();
@@ -217489,11 +217489,11 @@ export class MainLoop extends Object {
         }
         super(nativeObject, classId);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectOnRequestPermissionsResult(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["MainLoop.on_request_permissions_result"], callbackId);
+    connectOnRequestPermissionsResult(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["MainLoop.on_request_permissions_result"], callback);
     }
     initialize() {
         const nativeObject = this.getDirectNativeObject();
@@ -217873,35 +217873,35 @@ export class SceneTree extends MainLoop {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["SceneTree.physics_interpolation"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectTreeChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["SceneTree.tree_changed"], callbackId);
+    connectTreeChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["SceneTree.tree_changed"], callback);
     }
-    connectSceneChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["SceneTree.scene_changed"], callbackId);
+    connectSceneChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["SceneTree.scene_changed"], callback);
     }
-    connectTreeProcessModeChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["SceneTree.tree_process_mode_changed"], callbackId);
+    connectTreeProcessModeChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["SceneTree.tree_process_mode_changed"], callback);
     }
-    connectNodeAdded(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["SceneTree.node_added"], callbackId);
+    connectNodeAdded(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["SceneTree.node_added"], callback);
     }
-    connectNodeRemoved(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["SceneTree.node_removed"], callbackId);
+    connectNodeRemoved(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["SceneTree.node_removed"], callback);
     }
-    connectNodeRenamed(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["SceneTree.node_renamed"], callbackId);
+    connectNodeRenamed(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["SceneTree.node_renamed"], callback);
     }
-    connectNodeConfigurationWarningChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["SceneTree.node_configuration_warning_changed"], callbackId);
+    connectNodeConfigurationWarningChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["SceneTree.node_configuration_warning_changed"], callback);
     }
-    connectProcessFrame(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["SceneTree.process_frame"], callbackId);
+    connectProcessFrame(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["SceneTree.process_frame"], callback);
     }
-    connectPhysicsFrame(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["SceneTree.physics_frame"], callbackId);
+    connectPhysicsFrame(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["SceneTree.physics_frame"], callback);
     }
     getRoot2() {
         const nativeObject = this.getDirectNativeObject();
@@ -218677,17 +218677,17 @@ export class SceneMultiplayer extends MultiplayerAPI {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["SceneMultiplayer.max_delta_packet_size"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectPeerAuthenticating(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["SceneMultiplayer.peer_authenticating"], callbackId);
+    connectPeerAuthenticating(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["SceneMultiplayer.peer_authenticating"], callback);
     }
-    connectPeerAuthenticationFailed(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["SceneMultiplayer.peer_authentication_failed"], callbackId);
+    connectPeerAuthenticationFailed(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["SceneMultiplayer.peer_authentication_failed"], callback);
     }
-    connectPeerPacket(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["SceneMultiplayer.peer_packet"], callbackId);
+    connectPeerPacket(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["SceneMultiplayer.peer_packet"], callback);
     }
     setRootPath2(path) {
         const nativeObject = this.getDirectNativeObject();
@@ -219789,20 +219789,20 @@ export class RichTextLabel extends Control {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["RichTextLabel.structured_text_bidi_override_options"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectMetaClicked(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["RichTextLabel.meta_clicked"], callbackId);
+    connectMetaClicked(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["RichTextLabel.meta_clicked"], callback);
     }
-    connectMetaHoverStarted(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["RichTextLabel.meta_hover_started"], callbackId);
+    connectMetaHoverStarted(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["RichTextLabel.meta_hover_started"], callback);
     }
-    connectMetaHoverEnded(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["RichTextLabel.meta_hover_ended"], callbackId);
+    connectMetaHoverEnded(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["RichTextLabel.meta_hover_ended"], callback);
     }
-    connectFinished(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["RichTextLabel.finished"], callbackId);
+    connectFinished(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["RichTextLabel.finished"], callback);
     }
     getParsedText() {
         const nativeObject = this.getDirectNativeObject();
@@ -221120,14 +221120,14 @@ export class RenderingServer extends Object {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["RenderingServer.render_loop_enabled"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectFramePreDraw(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["RenderingServer.frame_pre_draw"], callbackId);
+    connectFramePreDraw(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["RenderingServer.frame_pre_draw"], callback);
     }
-    connectFramePostDraw(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["RenderingServer.frame_post_draw"], callbackId);
+    connectFramePostDraw(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["RenderingServer.frame_post_draw"], callback);
     }
     static texture2dCreate(image) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.texture_2d_create"], [image]);
@@ -223890,11 +223890,11 @@ export class ProjectSettings extends Object {
         }
         super(nativeObject, classId);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectSettingsChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["ProjectSettings.settings_changed"], callbackId);
+    connectSettingsChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["ProjectSettings.settings_changed"], callback);
     }
     static hasSetting(name) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.ProjectSettings, GODOT_TYPED_METHOD_IDS["ProjectSettings.has_setting"], [name]);
@@ -224432,20 +224432,20 @@ export class PopupMenu extends Popup {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["PopupMenu.item_count"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectIdPressed(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["PopupMenu.id_pressed"], callbackId);
+    connectIdPressed(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["PopupMenu.id_pressed"], callback);
     }
-    connectIdFocused(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["PopupMenu.id_focused"], callbackId);
+    connectIdFocused(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["PopupMenu.id_focused"], callback);
     }
-    connectIndexPressed(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["PopupMenu.index_pressed"], callbackId);
+    connectIndexPressed(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["PopupMenu.index_pressed"], callback);
     }
-    connectMenuChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["PopupMenu.menu_changed"], callbackId);
+    connectMenuChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["PopupMenu.menu_changed"], callback);
     }
     activateItemByEvent(event, forGlobalOnly) {
         const nativeObject = this.getDirectNativeObject();
@@ -226984,14 +226984,14 @@ export class OptionButton extends Button {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["OptionButton.item_count"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectItemSelected(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["OptionButton.item_selected"], callbackId);
+    connectItemSelected(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["OptionButton.item_selected"], callback);
     }
-    connectItemFocused(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["OptionButton.item_focused"], callbackId);
+    connectItemFocused(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["OptionButton.item_focused"], callback);
     }
     addItem(label, id) {
         const nativeObject = this.getDirectNativeObject();
@@ -228076,17 +228076,17 @@ export class NavigationServer3D extends Object {
         }
         super(nativeObject, classId);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectMapChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["NavigationServer3D.map_changed"], callbackId);
+    connectMapChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["NavigationServer3D.map_changed"], callback);
     }
-    connectNavigationDebugChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["NavigationServer3D.navigation_debug_changed"], callbackId);
+    connectNavigationDebugChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["NavigationServer3D.navigation_debug_changed"], callback);
     }
-    connectAvoidanceDebugChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["NavigationServer3D.avoidance_debug_changed"], callbackId);
+    connectAvoidanceDebugChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["NavigationServer3D.avoidance_debug_changed"], callback);
     }
     static getMaps() {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.NavigationServer3D, GODOT_TYPED_METHOD_IDS["NavigationServer3D.get_maps"], []);
@@ -228564,17 +228564,17 @@ export class NavigationServer2D extends Object {
         }
         super(nativeObject, classId);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectMapChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["NavigationServer2D.map_changed"], callbackId);
+    connectMapChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["NavigationServer2D.map_changed"], callback);
     }
-    connectNavigationDebugChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["NavigationServer2D.navigation_debug_changed"], callbackId);
+    connectNavigationDebugChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["NavigationServer2D.navigation_debug_changed"], callback);
     }
-    connectAvoidanceDebugChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["NavigationServer2D.avoidance_debug_changed"], callbackId);
+    connectAvoidanceDebugChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["NavigationServer2D.avoidance_debug_changed"], callback);
     }
     static getMaps() {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.NavigationServer2D, GODOT_TYPED_METHOD_IDS["NavigationServer2D.get_maps"], []);
@@ -229969,11 +229969,11 @@ export class JavaScriptBridge extends Object {
         }
         super(nativeObject, classId);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectPwaUpdateAvailable(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["JavaScriptBridge.pwa_update_available"], callbackId);
+    connectPwaUpdateAvailable(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["JavaScriptBridge.pwa_update_available"], callback);
     }
     static eval_(code, useGlobalExecutionContext) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.JavaScriptBridge, GODOT_TYPED_METHOD_IDS["JavaScriptBridge.eval"], [code, useGlobalExecutionContext]);
@@ -230559,23 +230559,23 @@ export class ItemList extends Control {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["ItemList.fixed_icon_size"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectItemSelected(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["ItemList.item_selected"], callbackId);
+    connectItemSelected(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["ItemList.item_selected"], callback);
     }
-    connectEmptyClicked(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["ItemList.empty_clicked"], callbackId);
+    connectEmptyClicked(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["ItemList.empty_clicked"], callback);
     }
-    connectItemClicked(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["ItemList.item_clicked"], callbackId);
+    connectItemClicked(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["ItemList.item_clicked"], callback);
     }
-    connectMultiSelected(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["ItemList.multi_selected"], callbackId);
+    connectMultiSelected(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["ItemList.multi_selected"], callback);
     }
-    connectItemActivated(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["ItemList.item_activated"], callbackId);
+    connectItemActivated(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["ItemList.item_activated"], callback);
     }
     addItem(text, icon, selectable) {
         const nativeObject = this.getDirectNativeObject();
@@ -231481,11 +231481,11 @@ export class Input extends Object {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["Input.emulate_touch_from_mouse"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectJoyConnectionChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Input.joy_connection_changed"], callbackId);
+    connectJoyConnectionChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Input.joy_connection_changed"], callback);
     }
     static isAnythingPressed() {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Input, GODOT_TYPED_METHOD_IDS["Input.is_anything_pressed"], []);
@@ -232247,11 +232247,11 @@ export class HTTPRequest extends Node {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["HTTPRequest.timeout"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectRequestCompleted(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["HTTPRequest.request_completed"], callbackId);
+    connectRequestCompleted(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["HTTPRequest.request_completed"], callback);
     }
     request(url, customHeaders, method, requestData) {
         const nativeObject = this.getDirectNativeObject();
@@ -232822,14 +232822,14 @@ export class GridMap extends Node3D {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["GridMap.bake_navigation"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectCellSizeChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["GridMap.cell_size_changed"], callbackId);
+    connectCellSizeChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["GridMap.cell_size_changed"], callback);
     }
-    connectChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["GridMap.changed"], callbackId);
+    connectChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["GridMap.changed"], callback);
     }
     setCollisionLayer2(layer) {
         const nativeObject = this.getDirectNativeObject();
@@ -233331,14 +233331,14 @@ export class GraphNode extends GraphElement {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["GraphNode.slots_focus_mode"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectSlotUpdated(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["GraphNode.slot_updated"], callbackId);
+    connectSlotUpdated(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["GraphNode.slot_updated"], callback);
     }
-    connectSlotSizesChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["GraphNode.slot_sizes_changed"], callbackId);
+    connectSlotSizesChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["GraphNode.slot_sizes_changed"], callback);
     }
     drawPort(slotIndex, position, left, color) {
         const nativeObject = this.getDirectNativeObject();
@@ -234521,20 +234521,20 @@ export class FileDialog extends ConfirmationDialog {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["FileDialog.current_path"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectFileSelected(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["FileDialog.file_selected"], callbackId);
+    connectFileSelected(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["FileDialog.file_selected"], callback);
     }
-    connectFilesSelected(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["FileDialog.files_selected"], callbackId);
+    connectFilesSelected(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["FileDialog.files_selected"], callback);
     }
-    connectDirSelected(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["FileDialog.dir_selected"], callbackId);
+    connectDirSelected(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["FileDialog.dir_selected"], callback);
     }
-    connectFilenameFilterChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["FileDialog.filename_filter_changed"], callbackId);
+    connectFilenameFilterChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["FileDialog.filename_filter_changed"], callback);
     }
     clearFilters() {
         const nativeObject = this.getDirectNativeObject();
@@ -237042,14 +237042,14 @@ export class Curve extends Resource {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["Curve.point_count"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectRangeChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Curve.range_changed"], callbackId);
+    connectRangeChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Curve.range_changed"], callback);
     }
-    connectDomainChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Curve.domain_changed"], callbackId);
+    connectDomainChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Curve.domain_changed"], callback);
     }
     getPointCount2() {
         const nativeObject = this.getDirectNativeObject();
@@ -237996,23 +237996,23 @@ export class CodeEdit extends TextEdit {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["CodeEdit.auto_brace_completion_pairs"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectBreakpointToggled(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["CodeEdit.breakpoint_toggled"], callbackId);
+    connectBreakpointToggled(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["CodeEdit.breakpoint_toggled"], callback);
     }
-    connectCodeCompletionRequested(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["CodeEdit.code_completion_requested"], callbackId);
+    connectCodeCompletionRequested(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["CodeEdit.code_completion_requested"], callback);
     }
-    connectSymbolLookup(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["CodeEdit.symbol_lookup"], callbackId);
+    connectSymbolLookup(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["CodeEdit.symbol_lookup"], callback);
     }
-    connectSymbolValidate(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["CodeEdit.symbol_validate"], callbackId);
+    connectSymbolValidate(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["CodeEdit.symbol_validate"], callback);
     }
-    connectSymbolHovered(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["CodeEdit.symbol_hovered"], callbackId);
+    connectSymbolHovered(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["CodeEdit.symbol_hovered"], callback);
     }
     confirmCodeCompletion(replace) {
         const nativeObject = this.getDirectNativeObject();
@@ -239661,14 +239661,14 @@ export class AudioServer extends Object {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["AudioServer.playback_speed_scale"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectBusLayoutChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AudioServer.bus_layout_changed"], callbackId);
+    connectBusLayoutChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AudioServer.bus_layout_changed"], callback);
     }
-    connectBusRenamed(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AudioServer.bus_renamed"], callbackId);
+    connectBusRenamed(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AudioServer.bus_renamed"], callback);
     }
     static setBusCount2(amount) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.AudioServer, GODOT_TYPED_METHOD_IDS["AudioServer.set_bus_count"], [amount]);
@@ -240563,17 +240563,17 @@ export class AnimationPlayer extends AnimationMixer {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["AnimationPlayer.movie_quit_on_finish"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectCurrentAnimationChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AnimationPlayer.current_animation_changed"], callbackId);
+    connectCurrentAnimationChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AnimationPlayer.current_animation_changed"], callback);
     }
-    connectAnimationChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AnimationPlayer.animation_changed"], callbackId);
+    connectAnimationChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AnimationPlayer.animation_changed"], callback);
     }
-    connectAnimationFinished2(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AnimationPlayer.animation_finished"], callbackId);
+    connectAnimationFinished2(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AnimationPlayer.animation_finished"], callback);
     }
     animationSetNext(animationFrom, animationTo) {
         const nativeObject = this.getDirectNativeObject();
@@ -241051,14 +241051,14 @@ export class AnimationNodeStateMachinePlayback extends Resource {
         }
         super(nativeObject, classId);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectStateStarted(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AnimationNodeStateMachinePlayback.state_started"], callbackId);
+    connectStateStarted(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AnimationNodeStateMachinePlayback.state_started"], callback);
     }
-    connectStateFinished(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AnimationNodeStateMachinePlayback.state_finished"], callbackId);
+    connectStateFinished(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AnimationNodeStateMachinePlayback.state_finished"], callback);
     }
     travel(toNode, resetOnTeleport) {
         const nativeObject = this.getDirectNativeObject();
@@ -241544,11 +241544,11 @@ export class AnimationNodeBlendTree extends AnimationRootNode {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["AnimationNodeBlendTree.graph_offset"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectNodeChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AnimationNodeBlendTree.node_changed"], callbackId);
+    connectNodeChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AnimationNodeBlendTree.node_changed"], callback);
     }
     addNode(name, node, position) {
         const nativeObject = this.getDirectNativeObject();
@@ -241937,11 +241937,11 @@ export class AnimationNodeBlendSpace2D extends AnimationRootNode {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["AnimationNodeBlendSpace2D.sync"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectTrianglesUpdated(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AnimationNodeBlendSpace2D.triangles_updated"], callbackId);
+    connectTrianglesUpdated(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AnimationNodeBlendSpace2D.triangles_updated"], callback);
     }
     addBlendPoint(node, pos, atIndex) {
         const nativeObject = this.getDirectNativeObject();
@@ -243571,23 +243571,23 @@ export class AnimatedSprite3D extends SpriteBase3D {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["AnimatedSprite3D.speed_scale"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectSpriteFramesChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AnimatedSprite3D.sprite_frames_changed"], callbackId);
+    connectSpriteFramesChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AnimatedSprite3D.sprite_frames_changed"], callback);
     }
-    connectAnimationChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AnimatedSprite3D.animation_changed"], callbackId);
+    connectAnimationChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AnimatedSprite3D.animation_changed"], callback);
     }
-    connectFrameChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AnimatedSprite3D.frame_changed"], callbackId);
+    connectFrameChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AnimatedSprite3D.frame_changed"], callback);
     }
-    connectAnimationLooped(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AnimatedSprite3D.animation_looped"], callbackId);
+    connectAnimationLooped(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AnimatedSprite3D.animation_looped"], callback);
     }
-    connectAnimationFinished(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AnimatedSprite3D.animation_finished"], callbackId);
+    connectAnimationFinished(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AnimatedSprite3D.animation_finished"], callback);
     }
     setSpriteFrames2(spriteFrames) {
         const nativeObject = this.getDirectNativeObject();
@@ -244066,23 +244066,23 @@ export class AnimatedSprite2D extends Node2D {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["AnimatedSprite2D.flip_v"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectSpriteFramesChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AnimatedSprite2D.sprite_frames_changed"], callbackId);
+    connectSpriteFramesChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AnimatedSprite2D.sprite_frames_changed"], callback);
     }
-    connectAnimationChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AnimatedSprite2D.animation_changed"], callbackId);
+    connectAnimationChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AnimatedSprite2D.animation_changed"], callback);
     }
-    connectFrameChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AnimatedSprite2D.frame_changed"], callbackId);
+    connectFrameChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AnimatedSprite2D.frame_changed"], callback);
     }
-    connectAnimationLooped(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AnimatedSprite2D.animation_looped"], callbackId);
+    connectAnimationLooped(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AnimatedSprite2D.animation_looped"], callback);
     }
-    connectAnimationFinished(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AnimatedSprite2D.animation_finished"], callbackId);
+    connectAnimationFinished(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AnimatedSprite2D.animation_finished"], callback);
     }
     setSpriteFrames2(spriteFrames) {
         const nativeObject = this.getDirectNativeObject();
@@ -244420,17 +244420,17 @@ export class GDExtensionManager extends Object {
         }
         super(nativeObject, classId);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectExtensionsReloaded(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["GDExtensionManager.extensions_reloaded"], callbackId);
+    connectExtensionsReloaded(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["GDExtensionManager.extensions_reloaded"], callback);
     }
-    connectExtensionLoaded(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["GDExtensionManager.extension_loaded"], callbackId);
+    connectExtensionLoaded(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["GDExtensionManager.extension_loaded"], callback);
     }
-    connectExtensionUnloading(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["GDExtensionManager.extension_unloading"], callbackId);
+    connectExtensionUnloading(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["GDExtensionManager.extension_unloading"], callback);
     }
     static loadExtension(path) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.GDExtensionManager, GODOT_TYPED_METHOD_IDS["GDExtensionManager.load_extension"], [path]);
@@ -247801,11 +247801,11 @@ export class UndoRedo extends Object {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["UndoRedo.max_steps"], value);
     }
-    connectTypedSignal(signalId, callbackId) {
-        this.connectTypedSignalById(signalId, callbackId);
+    connectTypedSignal(signalId, callback) {
+        this.connectTypedSignalById(signalId, callback);
     }
-    connectVersionChanged(callbackId) {
-        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["UndoRedo.version_changed"], callbackId);
+    connectVersionChanged(callback) {
+        this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["UndoRedo.version_changed"], callback);
     }
     createAction(name, mergeMode, backwardUndoOps) {
         const nativeObject = this.getDirectNativeObject();

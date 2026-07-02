@@ -2,6 +2,12 @@ import { setGodotRuntimeBridge } from "./godot-runtime-context.js";
 
 export type TypedObjectHandle = number | string;
 export type GodotVariant = unknown;
+export type TypedSignalCallback = (...args: any[]) => unknown;
+export interface TypedSignalEventPayload {
+  readonly callbackId?: unknown;
+  readonly signalName?: unknown;
+  readonly args?: readonly GodotVariant[] | unknown;
+}
 export type GodotTypedValue =
   | null
   | undefined
@@ -198,6 +204,40 @@ function readTypedObjectHandle(value: unknown): TypedObjectHandle | undefined {
   return undefined;
 }
 
+const typedSignalCallbacks = new Map<string, TypedSignalCallback>();
+let nextTypedSignalCallbackId = 1;
+
+export function registerTypedSignalCallback(callback: TypedSignalCallback): string {
+  const callbackId = `jsb_signal_cb_${nextTypedSignalCallbackId++}`;
+  typedSignalCallbacks.set(callbackId, callback);
+  return callbackId;
+}
+
+export function unregisterTypedSignalCallback(callbackId: string): boolean {
+  return typedSignalCallbacks.delete(callbackId);
+}
+
+export function dispatchTypedSignalCallback(payload: TypedSignalEventPayload): boolean {
+  const callbackId = typeof payload.callbackId === "string" ? payload.callbackId : "";
+  const callback = typedSignalCallbacks.get(callbackId);
+  if (typeof callback !== "function") {
+    return false;
+  }
+  const args = Array.isArray(payload.args) ? payload.args : [];
+  callback(...args);
+  return true;
+}
+
+function toTypedSignalCallbackId(callback: string | TypedSignalCallback): string {
+  if (typeof callback === "string") {
+    return callback;
+  }
+  if (typeof callback !== "function") {
+    throw new Error("JSB_TYPE_MISMATCH: typed signal callback requires a callbackId string or function.");
+  }
+  return registerTypedSignalCallback(callback);
+}
+
 function normalizeTypedArgument(value: GodotTypedValue): GodotTypedValue {
   if (value instanceof TypedGodotObject) {
     return value.toNativeTypedObject();
@@ -354,7 +394,8 @@ export class TypedGodotObject {
     return this.setTypedProperty(propertyId, typedValue);
   }
 
-  protected connectTypedSignalById(signalId: number, callbackId: string): GodotVariant {
+  protected connectTypedSignalById(signalId: number, callback: string | TypedSignalCallback): GodotVariant {
+    const callbackId = toTypedSignalCallbackId(callback);
     if (this.nativeObject?.connectSignal) {
       return this.nativeObject.connectSignal(signalId, callbackId);
     }

@@ -2003,7 +2003,7 @@ function emitTsFacade(classes, exposedClassNames, inheritsByClassName, exposure)
   const singletonNames = singletonNameSet(exposure);
   const classesByName = new Map(classes.map((cls) => [cls.name, cls]));
   const lines = [
-    "import { TypedGodotObject, type NativeTypedGodotObject, type TypedObjectHandle, type GodotVariant, Vector2, Vector3, Color } from \"../godot-typed-api.js\";",
+    "import { TypedGodotObject, type NativeTypedGodotObject, type TypedObjectHandle, type GodotVariant, type TypedSignalCallback, Vector2, Vector3, Color } from \"../godot-typed-api.js\";",
     "import { getGodotRuntimeBridge } from \"../godot-runtime-context.js\";",
     "import { GODOT_TYPED_CLASS_IDS, GODOT_TYPED_METHOD_IDS, GODOT_TYPED_PROPERTY_IDS, GODOT_TYPED_SIGNAL_IDS } from \"./godot.typed.ids.js\";",
     "",
@@ -2092,15 +2092,15 @@ function emitTsFacade(classes, exposedClassNames, inheritsByClassName, exposure)
       }
     }
     if (cls.signals.length > 0) {
-      lines.push("  connectTypedSignal(signalId: number, callbackId: string): void {");
-      lines.push("    this.connectTypedSignalById(signalId, callbackId);");
+      lines.push("  connectTypedSignal(signalId: number, callback: TypedSignalCallback | string): void {");
+      lines.push("    this.connectTypedSignalById(signalId, callback);");
       lines.push("  }");
     }
     for (const signal of cls.signals) {
       const signalKey = `${cls.name}.${signal.name}`;
       const signalMethodName = makeUniqueMemberName(`connect${pascal(signal.name)}`, emittedNonMethodNames, reservedNonMethodNames);
-      lines.push(`  ${signalMethodName}(callbackId: string): void {`);
-      lines.push(`    this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS[${JSON.stringify(signalKey)}], callbackId);`);
+      lines.push(`  ${signalMethodName}(callback: TypedSignalCallback | string): void {`);
+      lines.push(`    this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS[${JSON.stringify(signalKey)}], callback);`);
       lines.push("  }");
     }
     for (const method of cls.methods) {
@@ -2164,7 +2164,7 @@ function emitTsDeclarations(classes, exposedClassNames, inheritsByClassName, exp
   const singletonNames = singletonNameSet(exposure);
   const classesByName = new Map(classes.map((cls) => [cls.name, cls]));
   const lines = [
-    "import { TypedGodotObject, type NativeTypedGodotObject, type TypedObjectHandle, type GodotVariant, Vector2, Vector3, Color } from \"../godot-typed-api.js\";",
+    "import { TypedGodotObject, type NativeTypedGodotObject, type TypedObjectHandle, type GodotVariant, type TypedSignalCallback, Vector2, Vector3, Color } from \"../godot-typed-api.js\";",
     "",
   ];
 
@@ -2201,11 +2201,11 @@ function emitTsDeclarations(classes, exposedClassNames, inheritsByClassName, exp
       }
     }
     if (cls.signals.length > 0) {
-      lines.push("  connectTypedSignal(signalId: number, callbackId: string): void;");
+      lines.push("  connectTypedSignal(signalId: number, callback: TypedSignalCallback | string): void;");
     }
     for (const signal of cls.signals) {
       const signalMethodName = makeUniqueMemberName(`connect${pascal(signal.name)}`, emittedNonMethodNames, reservedNonMethodNames);
-      lines.push(`  ${signalMethodName}(callbackId: string): void;`);
+      lines.push(`  ${signalMethodName}(callback: TypedSignalCallback | string): void;`);
     }
     for (const method of cls.methods) {
       const args = tsArgumentList(method, exposedClassNames, true);

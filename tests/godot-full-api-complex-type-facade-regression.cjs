@@ -27,7 +27,7 @@ for (const source of [ts, dts]) {
   assert.match(source, /setConnections\(connections: GodotArray<GodotDictionary>\): void/);
   assert.match(source, /tweenCallback\(callback: CallableVariant\): CallbackTweener/);
   assert.match(source, /getCurrentNavigationPath\(\): PackedVector3Array/);
-  assert.match(source, /connectWaypointReached\(callbackId: string\): void/);
+  assert.match(source, /connectWaypointReached\(callback: NavigationAgent3DWaypointReachedHandler \| string\): void/);
 }
 
 assert.doesNotMatch(ts, /tweenCallback\(callback: GodotVariant\): GodotVariant/);

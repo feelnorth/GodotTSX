@@ -362,9 +362,10 @@ function emitProperty(cls, property, publicName) {
 
 function emitSignal(cls, signal, publicName) {
   const key = JSON.stringify(signalKey(cls, signal));
+  const handlerName = exportedSignalHandlerName(cls, signal);
   return [
-    `  ${publicName}(callbackId: string): void {`,
-    `    this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS[${key}], callbackId);`,
+    `  ${publicName}(callback: ${handlerName} | string): void {`,
+    `    this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS[${key}], callback);`,
     "  }",
   ].join("\n");
 }
@@ -427,7 +428,7 @@ function emitDeclarationClass(cls, singletonTypes) {
     }
     for (const signal of cls.signals) {
       const publicName = safePublicName(`connect_${signal.name}`, usedNames);
-      lines.push(`  ${publicName}(callbackId: string): void;`);
+      lines.push(`  ${publicName}(callback: ${exportedSignalHandlerName(cls, signal)} | string): void;`);
     }
   }
   for (const method of cls.methods) {
