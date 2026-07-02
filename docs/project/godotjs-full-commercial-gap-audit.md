@@ -20,8 +20,8 @@
 
 | 项目 | 当前差距 | 影响 |
 | --- | --- | --- |
-| Godot 全 API 覆盖 | 当前是商业常用集合，不是完整 ClassDB 全量绑定 | 大型项目接入新 API 时需要继续扩 exposure 并生成 |
-| 自动从真实 Godot ClassDB 全量生成 | 当前 fixture/exposure 驱动，尚未接入完整 Godot API dump 自动分层策略 | API 扩展效率弱于 GodotJS |
+| Godot 全 API 覆盖 | 已建立 Full API Registry 作为 API 可用性来源，仍需后续阶段把 typed/ptrcall 覆盖推向全量 | 大型项目默认可面向全量 API；热点性能通过 fast path profile 逐步收敛 |
+| 自动从真实 Godot ClassDB 全量生成 | 已接入真实 `extension_api.json` registry，typed fast path 与 ptrcall 自动分层仍在后续阶段 | API 扩展不再依赖旧白名单配置，后续重点是生成质量与性能分层 |
 | 类型系统细粒度 | 枚举、TypedArray、Dictionary、Callable、Signal 参数强类型仍未完整展开 | 复杂编辑器工具或大型系统 API 会进入 slow path 或 GodotVariant |
 | Worker 真实平台能力 | 本轮提供协议基线；微信/抖音 Worker 明确 unsupported | 需要 Worker 的小游戏业务必须使用主线程任务或平台能力 |
 | 性能外宣 | 已有 direct benchmark 工具，但本轮不声明整体超过 GodotJS | 对外发布时只能陈述已测场景，不能泛化 |
@@ -46,4 +46,4 @@ TS generated facade -> typed ABI manifest -> host JSVM -> Godot WebGL direct
 
 在当前排除 macOS、iOS、JSC、Node.js 运行目标的范围内，JsBradge 已具备启动大型商业项目的框架基线：TS 脚本挂载、对象模型、商业常用 API、Windows/Android/微信/抖音链路、Worker/async module 协议和验收门禁已闭合。
 
-它还不是 GodotJS 那种全量 Godot API 覆盖框架。大型商业项目落地时，应把新增 API 通过 exposure 纳入 generated binding，并持续把 slow path 压缩为 typed fast path。
+它还不是 GodotJS 那种全量 Godot API 覆盖框架。Full API Registry 是 API 可用性来源。旧 `commercial-typed-api.exposure.json` 仅作为 fast path profile 的迁移输入。大型商业项目落地时，默认面向全量 Godot API；只有需要性能裁剪、包体裁剪或强制 typed/ptrcall 时才调整 profile，并持续把 slow path 压缩为 typed fast path。

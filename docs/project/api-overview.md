@@ -19,6 +19,8 @@ tags: ["project", "api", "overview"]
 
 ## 生成 API
 
+- Full API Registry 是 API 可用性来源。旧 `commercial-typed-api.exposure.json` 仅作为 fast path profile 的迁移输入。
+- 项目组新增 Godot API 使用需求时默认面向全量 Godot API；只有需要性能裁剪、包体裁剪或强制 typed/ptrcall 时才调整 profile。
 - `tools/generate-godot-typed-bindings/generate-godot-typed-bindings.cjs`：从 Godot `extension_api.json` 风格数据生成 TypeScript typed API、method id、class id 和 C++ typed binding 注册表。
 - `js-core/generated/godot.typed.generated.ts`：生成类入口，业务代码通过强类型类调用 Godot。
 - `js-core/generated/godot.typed.ids.ts`：生成 Godot class/method/signal id，避免运行时字符串 op 分发。
