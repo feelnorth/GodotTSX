@@ -2,7 +2,7 @@
 
 本文档用于验收高性能分支的 typed binding / typed ABI 商业链路。当前验收范围仍排除 iOS/macOS；Apple JavaScriptCore 目标运行证据后续另行闭合。
 
-原生高性能热路径定义为：TS 业务代码 -> 内嵌 JS runtime native callback -> 固定容量 typed call frame -> `JsBradgeTypedBindingRegistry` -> Godot `MethodBind::ptrcall`。该路径不得把参数重新装箱为 `const Variant **args`、`std::vector<Variant> typed_values` 或通过 `JsBradgeTypedValueCodec::from_variant` 二次解码。
+原生高性能热路径定义为：TS 业务代码 -> 内嵌 JS runtime native callback / `JsBradgeRuntime::dispatch_typed_object_call` -> 固定容量 typed call frame -> `JsBradgeTypedBindingRegistry` -> Godot `MethodBind::ptrcall`。该路径不得把参数重新装箱为 `const Variant **args`、`std::vector<Variant> typed_values`、`std::vector<JsBradgeTypedValue>`，或通过 `JsBradgeTypedValueCodec::from_variant` 二次解码。
 
 当前常用返回值已经迁移到 typed return ABI；对象返回值使用 typed object handle，Vector3、int、float、bool 等常用类型不再默认经由 `Variant` 慢路径。复杂返回值仍可显式标记为慢路径，但不得成为商业热路径默认行为。
 
@@ -45,7 +45,7 @@ npm.cmd run test:gdscript-runtime-convergence
 - `native-typed-binding` 和 `web-wasm-typed-abi` 报告均生成并绑定当前 `sourceCommit`。
 - 商业入口和默认构建路径不包含 PAPI 热路径。
 - 原生 typed binding 参数 ABI 必须保持 `JsBradgeTypedValue` 连续数组，生成器、生成产物和 QuickJS/V8/JSC adapter 不得退回 `Variant**` 参数数组。
-- 原生 callback 参数必须使用固定容量 typed call frame，不允许回到 `std::vector<JsBradgeTypedValue>` 热路径分配。
+- 原生 callback 参数和 `typed.object.call` runtime dispatcher 参数必须使用固定容量 typed call frame，不允许回到 `std::vector<JsBradgeTypedValue>` 热路径分配。
 - 常用返回值必须走 typed return ABI，property get/set 和 signal connect 必须进入 generated typed binding。
 - 微信/抖音小游戏 typed ABI 必须支持 WASM memory 视图和 batch payload；PAPI 只能作为 baselinePapi 对照。
 - benchmark 报告必须绑定当前 Git 提交；没有 GodotJS/Puerts 同机输入时，报告必须保持 `externalPerformanceClaimAllowed=false`。
@@ -56,7 +56,7 @@ npm.cmd run test:gdscript-runtime-convergence
 - 性能报告把 fixture 样本描述为已超过 Puerts/GodotJS 的真实同机 benchmark。
 - 商业入口出现 `papi.object.call/get/set`、`jsbradge-papi-dispatch-v1` 或默认编译 `native_godot_papi_dispatcher.cpp`。
 - 原生 typed binding 参数路径重新出现 `const Variant **args`、`std::vector<Variant> typed_values` 或 generated thunk 中的 `from_variant` 解码。
-- callback 热路径重新出现 `std::vector<JsBradgeTypedValue>` 参数收集。
+- callback 或 `typed.object.call` runtime dispatcher 热路径重新出现 `std::vector<JsBradgeTypedValue>` 参数收集。
 - typed return ABI、generated property/signal、native object lifetime 或小游戏 batch ABI 任一门禁缺失。
 
 ## 2. 重新导出当前验收包

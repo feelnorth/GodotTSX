@@ -11,6 +11,7 @@ assert.match(frameHeader, /JSBRADGE_TYPED_MAX_ARGS/);
 assert.match(frameHeader, /JsBradgeTypedCallFrame/);
 
 for (const file of [
+  "native/jsbradge_runtime/core/jsbradge_runtime.cpp",
   "native/jsbradge_runtime/backends/quickjs/quickjs_typed_bindings.cpp",
   "native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp",
   "native/jsbradge_runtime/backends/javascriptcore/javascriptcore_typed_bindings.cpp"

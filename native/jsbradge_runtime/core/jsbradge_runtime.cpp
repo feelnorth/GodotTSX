@@ -1,6 +1,7 @@
 #include "jsbradge_runtime.h"
 
 #include "native_godot_variant_codec.h"
+#include "jsbradge_typed_call_frame.h"
 #include "../generated/godot_typed_binding_ids.h"
 #include "../generated/godot_ptrcall_bindings.h"
 #include "../generated/godot_typed_bindings.h"
@@ -2372,24 +2373,24 @@ Dictionary JsBradgeRuntime::dispatch_typed_object_call(const Dictionary &params)
     raw_args = params.get("args", Array());
   }
   NativeGodotVariantCodec codec(&object_store);
-  std::vector<JsBradgeTypedValue> typed_args;
-  typed_args.reserve(static_cast<size_t>(raw_args.size()));
+  JsBradgeTypedCallFrame typed_args;
   for (int64_t index = 0; index < raw_args.size(); index += 1) {
     JsBradgeTypedValue typed_arg;
     const Variant decoded_arg = codec.decode_variant(raw_args[index]);
     if (!encode_runtime_typed_value(object_store, typed_binding_registry, decoded_arg, typed_arg) && decoded_arg.get_type() != Variant::NIL) {
       return make_typed_api_error("typed.object.call", "typed_arg_type_mismatch", "Typed argument is not supported by the commercial typed ABI.");
     }
-    typed_args.push_back(typed_arg);
+    if (!typed_args.push(typed_arg)) {
+      return make_typed_api_error("typed.object.call", "typed_arg_type_mismatch", "Typed method argument count exceeds JSBRADGE_TYPED_MAX_ARGS.");
+    }
   }
 
-  const JsBradgeTypedValue *args_ptr = typed_args.empty() ? nullptr : typed_args.data();
   const JsBradgeTypedCallResult call_result = typed_binding_registry.call_typed_method(
       class_id,
       method_id,
       typed_target_handle,
-      args_ptr,
-      static_cast<int>(typed_args.size()));
+      typed_args.data(),
+      typed_args.size());
   return make_typed_registry_result("typed.object.call", call_result, "typed_method_not_bound");
 }
 

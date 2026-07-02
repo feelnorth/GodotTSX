@@ -8,6 +8,18 @@
 
 **Tech Stack:** TypeScript 5.6、Node.js CJS 工具链、Godot 4 GDExtension C++、QuickJS-ng、V8、JavaScriptCore 兼容层、微信/抖音宿主 JSVM、Godot Web/WASM、Puerts backend-v8 临时依赖、GodotJS/Puerts 外部对照样本。
 
+## 当前执行状态（2026-07-02）
+
+- 已完成 Task 1-9 的当前自动门禁闭合，macOS/iOS/JSC 目标证据仍按验收边界排除。
+- 已补齐 `JsBradgeRuntime::dispatch_typed_object_call` 的固定容量 typed call frame，`typed.object.call` runtime dispatcher 不再使用 `std::vector<JsBradgeTypedValue>` 收集参数。
+- 已重建 native artifact：Windows release/debug DLL、Android arm64 QuickJS SO、Android arm64 V8 SO。
+- 已验证：
+  - `npm.cmd run test:native-typed-call-frame`
+  - `npm.cmd run test:native-typed-binding-runtime`
+  - `npm.cmd run test:native-runtime-build-toolchain`
+  - `npm.cmd run test:high-performance-commercial-next`
+- 仍不得声明“真实同机性能超过 GodotJS/Puerts”，除非后续导入同设备、同场景、同运行类别的外部 benchmark 输入并通过对应门禁。
+
 ---
 
 ## 文件结构
@@ -18,7 +30,7 @@
 | --- | --- | --- |
 | 证据复位 | `.generated-checks/native-v8-target-evidence/input/android.json`、`.generated-checks/native-v8-target-evidence/native-v8-target-evidence-report.json` | 重新绑定当前提交的 Android V8 目标运行证据，不提交 `.generated-checks`，但作为审计输入 |
 | Benchmark 框架 | `tools/high-performance-benchmark/run-benchmark.cjs`、`tools/high-performance-benchmark/report-writer.cjs`、`tests/high-performance-benchmark-regression.cjs` | 统一 JsBradge/GodotJS/Puerts 可比 benchmark schema、采样和报告 |
-| 原生 typed callback | `native/jsbradge_runtime/core/jsbradge_typed_call_frame.*`、`native/jsbradge_runtime/backends/quickjs/quickjs_typed_bindings.cpp`、`native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp`、`native/jsbradge_runtime/backends/javascriptcore/javascriptcore_typed_bindings.cpp` | 去掉高频 callback 中的 `std::vector<JsBradgeTypedValue>` 动态分配，改为固定容量 typed call frame |
+| 原生 typed callback / runtime dispatcher | `native/jsbradge_runtime/core/jsbradge_typed_call_frame.*`、`native/jsbradge_runtime/core/jsbradge_runtime.cpp`、`native/jsbradge_runtime/backends/quickjs/quickjs_typed_bindings.cpp`、`native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp`、`native/jsbradge_runtime/backends/javascriptcore/javascriptcore_typed_bindings.cpp` | 去掉高频 callback 和 `typed.object.call` runtime dispatcher 中的 `std::vector<JsBradgeTypedValue>` 动态分配，改为固定容量 typed call frame |
 | typed return | `native/jsbradge_runtime/core/jsbradge_typed_return.*`、`native/jsbradge_runtime/core/jsbradge_typed_binding_registry.*`、`native/jsbradge_runtime/generated/godot_typed_bindings.*`、`js-core/godot-typed-api.ts` | 常用返回值不再经 `Variant` 回传 |
 | property/signal 绑定 | `tools/generate-godot-typed-bindings/generate-godot-typed-bindings.cjs`、`tools/generate-godot-typed-bindings/commercial-typed-api.exposure.json`、`native/jsbradge_runtime/generated/godot_typed_bindings.cpp`、`js-core/generated/godot.typed.generated.ts` | 生成 property get/set、signal connect/emit 的 typed 快路径 |
 | native external object | `native/jsbradge_runtime/core/jsbradge_typed_handles.*`、`native/jsbradge_runtime/backends/*/*typed_bindings.cpp`、`tests/native-typed-object-lifetime-regression.cjs` | JS 对象持有 native handle/private pointer，并用 GC/finalizer 压测生命周期 |
@@ -244,6 +256,7 @@ git commit -m "test: add same device performance benchmark gate"
 
 - Create: `native/jsbradge_runtime/core/jsbradge_typed_call_frame.h`
 - Create: `native/jsbradge_runtime/core/jsbradge_typed_call_frame.cpp`
+- Modify: `native/jsbradge_runtime/core/jsbradge_runtime.cpp`
 - Modify: `native/jsbradge_runtime/backends/quickjs/quickjs_typed_bindings.cpp`
 - Modify: `native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp`
 - Modify: `native/jsbradge_runtime/backends/javascriptcore/javascriptcore_typed_bindings.cpp`
@@ -269,6 +282,7 @@ assert.match(frameHeader, /JSBRADGE_TYPED_MAX_ARGS/);
 assert.match(frameHeader, /JsBradgeTypedCallFrame/);
 
 for (const file of [
+  "native/jsbradge_runtime/core/jsbradge_runtime.cpp",
   "native/jsbradge_runtime/backends/quickjs/quickjs_typed_bindings.cpp",
   "native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp",
   "native/jsbradge_runtime/backends/javascriptcore/javascriptcore_typed_bindings.cpp"
@@ -359,7 +373,7 @@ void JsBradgeTypedCallFrame::reset() {
 } // namespace godot
 ```
 
-- [ ] **Step 4: 改 QuickJS/V8/JSC callback**
+- [ ] **Step 4: 改 QuickJS/V8/JSC callback 和 runtime dispatcher**
 
 Replace the typed arg vector pattern:
 
@@ -388,6 +402,8 @@ Pass to registry:
 typed_args.data(),
 typed_args.size()
 ```
+
+`JsBradgeRuntime::dispatch_typed_object_call()` 也必须使用同一套 `JsBradgeTypedCallFrame`，不能因为它接收 `Dictionary` 参数就退回 `std::vector<JsBradgeTypedValue>`。
 
 - [ ] **Step 5: 更新构建源列表**
 
