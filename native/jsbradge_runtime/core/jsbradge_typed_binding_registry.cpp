@@ -62,6 +62,17 @@ void JsBradgeTypedBindingRegistry::register_utility_function(uint32_t function_i
   utility_functions.insert(function_id, thunk);
 }
 
+void JsBradgeTypedBindingRegistry::register_methodbind_ptrcall_hotspot(
+    const JsBradgeMethodBindPtrcallHotspot &hotspot) {
+  if (hotspot.class_name == nullptr || hotspot.member_name == nullptr || hotspot.member_name[0] == '\0') {
+    return;
+  }
+
+  const String hotspot_key = String(hotspot.class_name) + "." + String(hotspot.member_name);
+  methodbind_ptrcall_hotspots.insert(hotspot_key, hotspot);
+  ptrcall_candidates.insert(hotspot_key, true);
+}
+
 void JsBradgeTypedBindingRegistry::mark_ptrcall_candidate(const char *member) {
   if (member == nullptr || member[0] == '\0') {
     return;

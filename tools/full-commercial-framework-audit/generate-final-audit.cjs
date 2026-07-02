@@ -57,6 +57,8 @@ const utilityGenericVariantFunctions = Array.isArray(fastPath.utilityGenericVari
   ? fastPath.utilityGenericVariantFunctions.length
   : 0;
 const utilityPtrcallCandidates = Array.isArray(fastPath.utilityPtrcallCandidates) ? fastPath.utilityPtrcallCandidates.length : 0;
+const methodBindPtrcallHotspots = (checks.ptrcall.value.match(/register_methodbind_ptrcall_hotspot/g) || []).length;
+const methodBindResolvedHotspots = (checks.ptrcall.value.match(/methodbind_resolved\s*=\s*true/g) || []).length;
 const registryClasses = Array.isArray(registry.classes) ? registry.classes : [];
 const enumCount = registryClasses.reduce((total, cls) => total + (Array.isArray(cls.enums) ? cls.enums.length : 0), 0);
 const bitfieldEnumCount = registryClasses.reduce(
@@ -158,6 +160,8 @@ const lines = [
   `- 证据文件：${status(checks.ptrcall)} ${rel("native/jsbradge_runtime/generated/godot_ptrcall_bindings.cpp")}`,
   `- nativeDirectCallMembers=${nativeDirectCallMembers}，nativeDirectPropertyMembers=${nativeDirectPropertyMembers}，这些成员由 typed fast-path analyzer 从真实 Godot API registry 自动筛选，代表当前可用 native direct call 覆盖，不是篮球样例特调。`,
   `- profilePtrcallCandidates=${profilePtrcallCandidates}（热点 hot/profile 子集），ptrcallCandidates=${ptrcallCount}，用于标识需要优先做 MethodBind::ptrcall 或更细 native thunk 压测的热点，不代表完整 direct call 覆盖。`,
+  `- methodBindPtrcallHotspots=${methodBindPtrcallHotspots}，methodBindResolvedHotspots=${methodBindResolvedHotspots}。`,
+  "- 本阶段不声明这些热点已经全部切到真实 MethodBind::ptrcall runtime dispatch；resolved=false 代表已具备稳定元数据注册，下一阶段才进入真实 resolver/dispatch 替换。",
   `- profileCandidates=${formatList((fastPath.profilePtrcallCandidates || fastPath.ptrcallCandidates || []).map((item) => item.member))}`,
   `- utilityPtrcallCandidates=${utilityPtrcallCandidates}`,
   `- utilityCandidates=${formatList((fastPath.utilityPtrcallCandidates || []).map((item) => item.function))}`,

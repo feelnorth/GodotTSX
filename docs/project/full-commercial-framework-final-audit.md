@@ -40,6 +40,8 @@ autoEvidenceClosed=true
 - 证据文件：存在 `native/jsbradge_runtime/generated/godot_ptrcall_bindings.cpp`
 - nativeDirectCallMembers=9287，nativeDirectPropertyMembers=6，这些成员由 typed fast-path analyzer 从真实 Godot API registry 自动筛选，代表当前可用 native direct call 覆盖，不是篮球样例特调。
 - profilePtrcallCandidates=6（热点 hot/profile 子集），ptrcallCandidates=6，用于标识需要优先做 MethodBind::ptrcall 或更细 native thunk 压测的热点，不代表完整 direct call 覆盖。
+- methodBindPtrcallHotspots=6，methodBindResolvedHotspots=0。
+- 本阶段不声明这些热点已经全部切到真实 MethodBind::ptrcall runtime dispatch；resolved=false 代表已具备稳定元数据注册，下一阶段才进入真实 resolver/dispatch 替换。
 - profileCandidates=RigidBody3D.apply_central_impulse, Node3D.look_at, Node3D.position, Node.add_child, Node.get_node, Object.get_instance_id
 - utilityPtrcallCandidates=67
 - utilityCandidates=sin, cos, tan, asin, acos, atan, atan2, sqrt, fmod, fposmod 等 67 项

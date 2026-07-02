@@ -1270,7 +1270,74 @@ static JsBradgeTypedCallResult jsb_utility_call_seed(const JsBradgeTypedValue *a
 } // namespace
 
 void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &registry) {
-  // generated direct_call / ptrcall candidate registrations
+  // generated MethodBind::ptrcall hotspot metadata registrations
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_RigidBody3D_apply_central_impulse = {
+      "RigidBody3D",
+      "apply_central_impulse",
+      "method",
+      1775,
+      3460891852,
+      1,
+      "void",
+      false,
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_RigidBody3D_apply_central_impulse);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Node3D_look_at = {
+      "Node3D",
+      "look_at",
+      "method",
+      1803,
+      2882425029,
+      3,
+      "void",
+      false,
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Node3D_look_at);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Node3D_position = {
+      "Node3D",
+      "position",
+      "property",
+      1803,
+      900002,
+      0,
+      "Vector3",
+      false,
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Node3D_position);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Node_add_child = {
+      "Node",
+      "add_child",
+      "method",
+      1804,
+      3863233950,
+      3,
+      "void",
+      false,
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Node_add_child);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Node_get_node = {
+      "Node",
+      "get_node",
+      "method",
+      1804,
+      2734337346,
+      1,
+      "Node",
+      false,
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Node_get_node);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Object_get_instance_id = {
+      "Object",
+      "get_instance_id",
+      "method",
+      1943,
+      3905245786,
+      0,
+      "int",
+      false,
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Object_get_instance_id);
+  // generated direct_call / ptrcall candidate compatibility registrations
   registry.mark_ptrcall_candidate("RigidBody3D.apply_central_impulse");
   registry.mark_ptrcall_candidate("Node3D.look_at");
   registry.mark_ptrcall_candidate("Node3D.position");

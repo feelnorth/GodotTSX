@@ -29,6 +29,17 @@ typedef JsBradgeTypedCallResult (*JsBradgeTypedUtilityThunk)(
     const JsBradgeTypedValue *args,
     int arg_count);
 
+struct JsBradgeMethodBindPtrcallHotspot {
+  const char *class_name = nullptr;
+  const char *member_name = nullptr;
+  const char *kind = nullptr;
+  uint32_t class_id = 0;
+  uint32_t member_id = 0;
+  uint32_t argument_count = 0;
+  const char *return_kind = nullptr;
+  bool methodbind_resolved = false;
+};
+
 class JsBradgeTypedBindingRegistry {
 public:
   void register_constructor(uint32_t class_id, JsBradgeTypedConstructorThunk thunk);
@@ -37,6 +48,7 @@ public:
   void register_typed_property_setter(uint32_t class_id, uint32_t property_id, JsBradgeTypedMethodThunk thunk);
   void register_typed_signal(uint32_t class_id, uint32_t signal_id, JsBradgeTypedSignalThunk thunk);
   void register_utility_function(uint32_t function_id, JsBradgeTypedUtilityThunk thunk);
+  void register_methodbind_ptrcall_hotspot(const JsBradgeMethodBindPtrcallHotspot &hotspot);
   void mark_ptrcall_candidate(const char *member);
   void set_signal_connector(JsBradgeTypedSignalConnector connector, void *user_data);
   uint64_t bind_object(Object *object, uint32_t class_id, bool js_owned = false);
@@ -78,6 +90,7 @@ private:
   HashMap<uint64_t, JsBradgeTypedSignalThunk> signals;
   HashMap<uint32_t, JsBradgeTypedConstructorThunk> constructors;
   HashMap<uint32_t, JsBradgeTypedUtilityThunk> utility_functions;
+  HashMap<String, JsBradgeMethodBindPtrcallHotspot> methodbind_ptrcall_hotspots;
   HashMap<String, bool> ptrcall_candidates;
   uint64_t key(uint32_t class_id, uint32_t method_id) const;
   JsBradgeTypedCallResult make_not_bound_error() const;

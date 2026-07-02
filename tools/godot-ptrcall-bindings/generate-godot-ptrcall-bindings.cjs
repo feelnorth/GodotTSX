@@ -13,11 +13,14 @@ const report = JSON.parse(fs.readFileSync(reportPath, "utf8"));
 const registry = JSON.parse(fs.readFileSync(registryPath, "utf8"));
 const candidates = Array.isArray(report.ptrcallCandidates) ? report.ptrcallCandidates : [];
 const utilityCandidates = Array.isArray(report.utilityPtrcallCandidates) ? report.utilityPtrcallCandidates : [];
+const classIds = Object.fromEntries((registry.classes || []).map((cls, index) => [cls.name, 1000 + index]));
+const classByName = new Map((registry.classes || []).map((cls) => [cls.name, cls]));
 const utilityFunctionIds = Object.fromEntries((registry.utilityFunctions || []).map((fn, index) => [fn.name, 720000 + index]));
 const utilityFunctionsByName = new Map((registry.utilityFunctions || []).map((fn) => [fn.name, fn]));
 const utilityCandidateFunctions = utilityCandidates
   .map((item) => utilityFunctionsByName.get(item.function))
   .filter((fn) => fn && Number.isFinite(utilityFunctionIds[fn.name]));
+const methodBindHotspots = candidates.map(methodBindHotspotMetadata).filter(Boolean);
 
 function writeIfChanged(filePath, content) {
   if (fs.existsSync(filePath) && fs.readFileSync(filePath, "utf8") === content) {
@@ -41,6 +44,44 @@ function cppIdentifier(value, fallback = "value") {
 
 function utilityThunkName(fn) {
   return `jsb_utility_call_${cppIdentifier(fn.name)}`;
+}
+
+function cppStringLiteral(value) {
+  return JSON.stringify(String(value || ""));
+}
+
+function methodBindHotspotMetadata(candidate) {
+  const memberPath = String(candidate.member || "");
+  const separator = memberPath.indexOf(".");
+  if (separator <= 0 || separator >= memberPath.length - 1) {
+    return null;
+  }
+
+  const className = memberPath.slice(0, separator);
+  const memberName = memberPath.slice(separator + 1);
+  const cls = classByName.get(className);
+  if (!cls) {
+    return null;
+  }
+
+  const method = (cls.methods || []).find((item) => item.name === memberName);
+  const propertyIndex = (cls.properties || []).findIndex((item) => item.name === memberName);
+  const property = propertyIndex >= 0 ? cls.properties[propertyIndex] : null;
+  const kind = method ? "method" : property ? "property" : String(candidate.kind || "member");
+  const memberId = method ? Number(method.hash || 0) : property ? 900000 + propertyIndex : 0;
+  const argumentCount = method ? (method.arguments || []).length : 0;
+  const returnKind = method ? method.returnType || "void" : property ? property.type || "Variant" : "Variant";
+
+  return {
+    className,
+    memberName,
+    kind,
+    classId: classIds[className] || 0,
+    memberId,
+    argumentCount,
+    returnKind,
+    methodbindResolved: false,
+  };
 }
 
 function utilityReturnKind(type) {
@@ -185,6 +226,23 @@ function emitUtilityThunk(fn) {
   return lines.join("\n");
 }
 
+function emitMethodBindHotspotRegistration(hotspot) {
+  const variableName = `jsb_methodbind_hotspot_${cppIdentifier(hotspot.className)}_${cppIdentifier(hotspot.memberName)}`;
+  return [
+    `  const JsBradgeMethodBindPtrcallHotspot ${variableName} = {`,
+    `      ${cppStringLiteral(hotspot.className)},`,
+    `      ${cppStringLiteral(hotspot.memberName)},`,
+    `      ${cppStringLiteral(hotspot.kind)},`,
+    `      ${hotspot.classId},`,
+    `      ${hotspot.memberId},`,
+    `      ${hotspot.argumentCount},`,
+    `      ${cppStringLiteral(hotspot.returnKind)},`,
+    `      ${hotspot.methodbindResolved ? "true" : "false"},`,
+    "  };",
+    `  registry.register_methodbind_ptrcall_hotspot(${variableName});`,
+  ].join("\n");
+}
+
 const header = [
   "#pragma once",
   "",
@@ -215,7 +273,9 @@ const body = [
   "} // namespace",
   "",
   "void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &registry) {",
-  "  // generated direct_call / ptrcall candidate registrations",
+  "  // generated MethodBind::ptrcall hotspot metadata registrations",
+  ...methodBindHotspots.map(emitMethodBindHotspotRegistration),
+  "  // generated direct_call / ptrcall candidate compatibility registrations",
   ...candidates.map((item) => `  registry.mark_ptrcall_candidate(${JSON.stringify(item.member)});`),
   "  // generated utility function native fast path registrations",
   ...utilityCandidateFunctions.map((fn) => `  registry.register_utility_function(${utilityFunctionIds[fn.name]}, ${utilityThunkName(fn)});`),
