@@ -2,6 +2,23 @@
 
 const typedObjectModel = require("./generated/godot-typed-object-model.manifest.json");
 
+const COMPLEX_VARIANT_KIND = Object.freeze({
+  ARRAY: 100,
+  DICTIONARY: 101,
+  CALLABLE: 102,
+  SIGNAL: 103,
+  RID: 104,
+  PACKED_FLOAT32_ARRAY: 110,
+  PACKED_FLOAT64_ARRAY: 111,
+  PACKED_INT32_ARRAY: 112,
+  PACKED_VECTOR2_ARRAY: 113,
+  PACKED_VECTOR3_ARRAY: 114,
+  PACKED_COLOR_ARRAY: 115,
+  QUATERNION: 120,
+  BASIS: 121,
+  TRANSFORM3D: 122,
+});
+
 class TypedAbiBufferPool {
   constructor(capacity = 256, wasmMemory = null, typedAbiOffset = 0) {
     this.capacity = capacity;
@@ -39,6 +56,43 @@ class TypedAbiBufferPool {
     this.batchCount = 0;
     this.batchMode = false;
   }
+}
+
+function detectComplexVariantKind(value) {
+  if (Array.isArray(value)) {
+    return COMPLEX_VARIANT_KIND.ARRAY;
+  }
+  if (value instanceof Float32Array) {
+    return COMPLEX_VARIANT_KIND.PACKED_FLOAT32_ARRAY;
+  }
+  if (value instanceof Float64Array) {
+    return COMPLEX_VARIANT_KIND.PACKED_FLOAT64_ARRAY;
+  }
+  if (value instanceof Int32Array) {
+    return COMPLEX_VARIANT_KIND.PACKED_INT32_ARRAY;
+  }
+  if (!value || typeof value !== "object") {
+    return 0;
+  }
+  if (value.__godotType === "Dictionary") {
+    return COMPLEX_VARIANT_KIND.DICTIONARY;
+  }
+  if (value.__godotType === "Callable") {
+    return COMPLEX_VARIANT_KIND.CALLABLE;
+  }
+  if (value.__godotType === "Signal") {
+    return COMPLEX_VARIANT_KIND.SIGNAL;
+  }
+  if (value.__godotType === "RID") {
+    return COMPLEX_VARIANT_KIND.RID;
+  }
+  if (value.__godotType === "PackedVector3Array") {
+    return COMPLEX_VARIANT_KIND.PACKED_VECTOR3_ARRAY;
+  }
+  if (value.__godotType === "Transform3D") {
+    return COMPLEX_VARIANT_KIND.TRANSFORM3D;
+  }
+  return 0;
 }
 
 function encodeTypedMethodCall(pool, classId, methodId, objectHandle, args, options = {}) {
@@ -113,6 +167,13 @@ function encodeTypedMethodCall(pool, classId, methodId, objectHandle, args, opti
     if (arg && typeof arg === "object" && Number.isFinite(arg.objectHandle ?? arg.handle)) {
       pool.header[headerIndex] = 30;
       pool.numbers[numberIndex] = Number(arg.objectHandle ?? arg.handle);
+      return;
+    }
+    const complexVariantKind = detectComplexVariantKind(arg);
+    if (complexVariantKind !== 0) {
+      pool.header[headerIndex] = complexVariantKind;
+      pool.numbers[numberIndex] = pool.objects.length;
+      pool.objects.push(arg);
       return;
     }
     pool.header[headerIndex] = 99;
@@ -403,11 +464,13 @@ function resolveTypedDispatch(options) {
 }
 
 module.exports = {
+  COMPLEX_VARIANT_KIND,
   TypedAbiBufferPool,
   beginTypedBatch,
   commitTypedBatch,
   createTypedAbiBridge,
   decodeTypedMethodResult,
+  detectComplexVariantKind,
   dispatchTypedAbi,
   encodeTypedMethodCall,
   registerCommercialSceneObject,

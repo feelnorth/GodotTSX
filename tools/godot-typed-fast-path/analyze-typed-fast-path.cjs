@@ -42,6 +42,27 @@ const typedTypes = new Set([
 ]);
 const godotClasses = new Set(registry.classes.map((cls) => cls.name));
 const hotMembers = new Set((profile.fastPathProfile && profile.fastPathProfile.hotMembers) || []);
+const nativeDirectMethodAllowlist = new Set([
+  "Object.get_instance_id",
+  "Object.has_signal",
+  "Node.get_node",
+  "Node.add_child",
+  "Node.remove_child",
+  "Node.queue_free",
+  "RigidBody3D.apply_central_impulse",
+  "PackedScene.instantiate",
+  "ResourceLoader.load",
+  "ResourceLoader.exists",
+]);
+const nativeDirectPropertyAllowlist = new Set([
+  "Node.name",
+  "Node3D.position",
+  "RigidBody3D.mass",
+  "RigidBody3D.freeze",
+  "RigidBody3D.linear_velocity",
+  "Resource.resource_path",
+]);
+const nativeDirectValueTypes = new Set(["bool", "int", "float", "String", "StringName", "NodePath", "Vector2", "Vector3", "Color"]);
 
 function isTypedType(type) {
   if (!type) return true;
@@ -61,6 +82,53 @@ function genericReason(prefix, types) {
   return `${prefix}:${missing.join(",") || "unknown"}`;
 }
 
+function isUnsafeNativeDirectType(type) {
+  return (
+    /^enum::/.test(type) ||
+    /^bitfield::/.test(type) ||
+    /^typedarray::/i.test(type) ||
+    /^(Array|Dictionary|Variant|Callable|Signal|RID|Packed)/.test(type)
+  );
+}
+
+function isNativeDirectArgumentType(type) {
+  return nativeDirectValueTypes.has(type) && !isUnsafeNativeDirectType(type);
+}
+
+function isNativeDirectReturnType(type) {
+  return type === "void" || (nativeDirectValueTypes.has(type) && !isUnsafeNativeDirectType(type));
+}
+
+function isManualNativeDirectArgumentType(type) {
+  return isNativeDirectArgumentType(type) || (godotClasses.has(type) && !isUnsafeNativeDirectType(type));
+}
+
+function isManualNativeDirectReturnType(type) {
+  return isNativeDirectReturnType(type) || (godotClasses.has(type) && !isUnsafeNativeDirectType(type));
+}
+
+function isNativeDirectMethod(method, member) {
+  if (nativeDirectMethodAllowlist.has(member)) {
+    return (
+      !method.isVararg &&
+      !method.is_vararg &&
+      method.arguments.every((arg) => isManualNativeDirectArgumentType(arg.type)) &&
+      isManualNativeDirectReturnType(method.returnType)
+    );
+  }
+  if (method.name.startsWith("_") || method.isVararg || method.is_vararg || method.isVirtual || method.is_virtual) {
+    return false;
+  }
+  return method.arguments.every((arg) => isNativeDirectArgumentType(arg.type)) && isNativeDirectReturnType(method.returnType);
+}
+
+function nativeDirectRejectionReason(method) {
+  if (method.name.startsWith("_")) return "requires-generic-variant-types:virtual-or-underscore-method";
+  if (method.isVararg || method.is_vararg) return "requires-generic-variant-types:vararg";
+  if (method.isVirtual || method.is_virtual) return "requires-generic-variant-types:virtual-method";
+  return genericReason("requires-native-direct-safety-proof", memberSignatureTypes(method));
+}
+
 const typedFastPathMembers = [];
 const genericVariantMembers = [];
 const ptrcallCandidates = [];
@@ -70,23 +138,28 @@ for (const cls of registry.classes) {
   for (const method of cls.methods) {
     const member = `${cls.name}.${method.name}`;
     const types = memberSignatureTypes(method);
-    const allTyped = types.every(isTypedType);
-    if (allTyped && !method.isVararg) {
+    const directSafe = isNativeDirectMethod(method, member);
+    if (directSafe) {
       typedFastPathMembers.push({ member, kind: "method", reason: "all-argument-and-return-types-are-static" });
       if (hotMembers.has(member)) ptrcallCandidates.push({ member, kind: "method", reason: "profile-hot-member" });
     } else {
-      const reason = method.isVararg ? "requires-generic-variant-types:vararg" : genericReason("requires-generic-variant-types", types);
+      const reason = types.every(isTypedType)
+        ? nativeDirectRejectionReason(method)
+        : genericReason("requires-generic-variant-types", types);
       genericVariantMembers.push({ member, kind: "method", reason });
     }
   }
 
   for (const property of cls.properties) {
     const member = `${cls.name}.${property.name}`;
-    if (isTypedType(property.type)) {
+    if (nativeDirectPropertyAllowlist.has(member)) {
       typedFastPathMembers.push({ member, kind: "property", reason: "property-type-is-static" });
       if (hotMembers.has(member)) ptrcallCandidates.push({ member, kind: "property", reason: "profile-hot-member" });
     } else {
-      genericVariantMembers.push({ member, kind: "property", reason: `requires-generic-variant-type:${property.type}` });
+      const reason = isTypedType(property.type)
+        ? "requires-native-direct-safety-proof:property-accessor"
+        : `requires-generic-variant-type:${property.type}`;
+      genericVariantMembers.push({ member, kind: "property", reason });
     }
   }
 

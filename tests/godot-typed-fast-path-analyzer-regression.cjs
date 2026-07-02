@@ -19,4 +19,17 @@ assert.ok(Array.isArray(report.ptrcallCandidates));
 assert.ok(report.ptrcallCandidates.some((item) => item.member === "RigidBody3D.apply_central_impulse"));
 assert.equal(report.unsupportedMembers.every((item) => item.reason), true);
 
+const genericMembers = new Set(report.genericVariantMembers.map((item) => item.member));
+for (const member of [
+  "Node.set_process_mode",
+  "SceneTree.set_multiplayer",
+  "Texture2D._get_width",
+  "AnimationTree.get_tree_root",
+  "Viewport.get_world_3d",
+  "Node3D.get_world_3d",
+  "Node.get_multiplayer",
+]) {
+  assert.ok(genericMembers.has(member), `${member} must stay on generic variant path until native direct-call safety is proven`);
+}
+
 console.log("Godot typed fast path analyzer regression passed.");

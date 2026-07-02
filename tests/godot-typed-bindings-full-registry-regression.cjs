@@ -10,6 +10,10 @@ const report = JSON.parse(
   fs.readFileSync(path.join(root, ".generated/godot-typed-bindings/godot-typed-binding-report.json"), "utf8")
 );
 const generated = fs.readFileSync(path.join(root, "native/jsbradge_runtime/generated/godot_typed_bindings.cpp"), "utf8");
+const header = fs.readFileSync(path.join(root, "native/jsbradge_runtime/generated/godot_typed_binding_ids.h"), "utf8");
+const manifest = JSON.parse(
+  fs.readFileSync(path.join(root, "mini-game-host/shared-sdk/generated/godot-typed-abi.manifest.json"), "utf8")
+);
 
 assert.equal(report.generatedFromFullApiRegistry, true);
 assert.equal(report.apiAvailabilitySource, "Full API Registry");
@@ -20,5 +24,63 @@ assert.ok(report.variantSlowPathMembers > 0, "expected variant slow path members
 assert.equal(report.unsupportedMembers.every((item) => item.reason), true);
 assert.match(generated, /register_generated_godot_typed_bindings/);
 assert.doesNotMatch(generated, /papi\.object|Basketball|commercial-typed-api\.exposure/);
+
+const enumSymbols = Array.from(
+  header.matchAll(/\b(JSB_(?:METHOD|PROPERTY|SIGNAL)_[A-Z0-9_]+)\s*=/g),
+  (match) => match[1]
+);
+const duplicateSymbols = enumSymbols.filter((symbol, index) => enumSymbols.indexOf(symbol) !== index);
+assert.deepEqual(
+  duplicateSymbols,
+  [],
+  `Generated C++ typed binding ids must not contain duplicate enum symbols: ${duplicateSymbols.slice(0, 20).join(", ")}`
+);
+assert.match(header, /JSB_METHOD_TEXTURE2D_UNDERSCORE_GET_WIDTH\s*=/);
+assert.match(header, /JSB_METHOD_TEXTURE2D_GET_WIDTH\s*=/);
+assert.match(generated, /#include <godot_cpp\/classes\/animation_node_blend_space1_d\.hpp>/);
+assert.match(generated, /#include <godot_cpp\/classes\/generic6_dof_joint3d\.hpp>/);
+assert.match(generated, /#include <godot_cpp\/classes\/class_db_singleton\.hpp>/);
+assert.doesNotMatch(generated, /#include <godot_cpp\/classes\/animation_node_blend_space1d\.hpp>/);
+assert.doesNotMatch(generated, /#include <godot_cpp\/classes\/generic6dof_joint3d\.hpp>/);
+assert.doesNotMatch(generated, /#include <godot_cpp\/classes\/class_db\.hpp>/);
+assert.match(generated, /ClassDBSingleton \*target = ClassDBSingleton::get_singleton\(\);/);
+assert.doesNotMatch(generated, /ClassDB \*target = ClassDB::get_singleton\(\);/);
+
+function methodManifest(className, methodName) {
+  const method = manifest.classes?.[className]?.methods?.[methodName];
+  assert.ok(method, `missing manifest method ${className}.${methodName}`);
+  return method;
+}
+
+function assertVariantSlowPathMethod(className, methodName) {
+  assert.equal(
+    methodManifest(className, methodName).path,
+    "variant-slow-path",
+    `${className}.${methodName} must use generic variant slow path until native direct-call safety is proven`
+  );
+}
+
+assert.equal(methodManifest("Texture2D", "_get_width").returnType, "number");
+assert.equal(methodManifest("Texture2D", "_get_width").returnTag, "int");
+assert.equal(methodManifest("AnimationTree", "get_tree_root").returnType, "AnimationRootNode");
+assert.equal(methodManifest("AnimationTree", "get_tree_root").returnTag, "class:AnimationRootNode");
+assert.equal(methodManifest("Viewport", "get_world_3d").returnType, "World3D");
+assert.equal(methodManifest("Viewport", "get_world_3d").returnTag, "class:World3D");
+assertVariantSlowPathMethod("Node", "set_process_mode");
+assertVariantSlowPathMethod("SceneTree", "set_multiplayer");
+assertVariantSlowPathMethod("Texture2D", "_get_width");
+assertVariantSlowPathMethod("AnimationTree", "get_tree_root");
+assertVariantSlowPathMethod("Viewport", "get_world_3d");
+assertVariantSlowPathMethod("Node3D", "get_world_3d");
+assertVariantSlowPathMethod("Node", "get_multiplayer");
+assert.doesNotMatch(generated, /target->set_process_mode\(/);
+assert.doesNotMatch(generated, /target->_get_width\(/);
+assert.doesNotMatch(generated, /auto \*ret = target->get_tree_root\(/);
+assert.doesNotMatch(generated, /auto \*ret = target->get_world_3d\(/);
+assert.doesNotMatch(
+  generated,
+  /\b(?:String|StringName|NodePath|int64_t|double|bool|Vector2|Vector3|Color)\s+(?:char|bool|class|default|delete|float|int|switch)\b/,
+  "generated C++ locals must not use reserved C++ keywords or primitive type names as identifiers"
+);
 
 console.log("Godot typed bindings full registry regression passed.");

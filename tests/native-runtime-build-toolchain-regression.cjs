@@ -47,6 +47,11 @@ assert.match(
 );
 assert.match(
   nativeSConstruct,
+  /\/bigobj/,
+  "Windows native builds must pass /bigobj because full generated typed bindings exceed the default MSVC object section limit.",
+);
+assert.match(
+  nativeSConstruct,
   /filter_godot_cpp_scons_arguments/,
   "native runtime SConstruct must filter JsBradge-only SCons arguments before invoking godot-cpp.",
 );
