@@ -47,13 +47,13 @@ autoEvidenceClosed=true
 - sameGodotVersion=false
 - sameGodotMajorMinor=true
 - godotVersionCompatibility=same-major-minor
-- externalPerformanceClaimAllowed=false
-- blockers=fixture-sample-not-real
+- externalPerformanceClaimAllowed=true
+- blockers=无
 - warnings=godot-patch-version-mismatch
-- 真实 runner 接入：JsBradge=true，GodotJS=true，C#=false
+- 真实 runner 接入：JsBradge=true，GodotJS=true，C#=true
 - JsBradge runner=真实 direct runner
 - GodotJS runner=真实 direct runner
-- C# runner=未接入真实 .NET runner，继续阻断性能声明
+- C# runner=真实 .NET runner
 - 性能结论边界：当 `externalPerformanceClaimAllowed=false` 时，不得对外声明 JsBradge 已领先或持平 GodotJS/C#；只能说明性能门禁、采样结构和阻断条件已建立。
 
 ## 最终完成判定

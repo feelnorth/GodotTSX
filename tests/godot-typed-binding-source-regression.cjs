@@ -31,6 +31,15 @@ const nativeBindings = fs.readFileSync(nativeBindingsPath, "utf8");
 if (!nativeBindings.includes("target->apply_central_impulse")) {
   throw new Error("Expected native typed bindings to call Godot C++ wrappers directly.");
 }
+if (!nativeBindings.includes("target->add_child(node, forceReadableName, internal)")) {
+  throw new Error("Expected Node.add_child typed fast path to preserve forceReadableName/internal arguments.");
+}
+if (!nativeBindings.includes("target->instantiate(editState)")) {
+  throw new Error("Expected PackedScene.instantiate typed fast path to preserve editState argument.");
+}
+if (!nativeBindings.includes("target->load(path, typeHint, cacheMode)")) {
+  throw new Error("Expected ResourceLoader.load typed fast path to preserve cacheMode argument.");
+}
 if (nativeBindings.includes("ClassDB::get_method") || nativeBindings.includes("MethodBind")) {
   throw new Error("Expected native typed bindings not to use dynamic MethodBind lookup in the commercial hot path.");
 }

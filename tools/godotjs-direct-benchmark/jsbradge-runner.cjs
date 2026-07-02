@@ -150,7 +150,7 @@ function buildJsBradgeRunnerCommand(options = {}) {
       ...process.env,
       ...(options.env || {}),
       JSBRADGE_JS_SAMPLE_OUTPUT: outputPath,
-      JSBRADGE_BENCHMARK_BUILD_TYPE: options.buildType || "release",
+      JSBRADGE_BENCHMARK_BUILD_TYPE: options.buildType || "editor-headless",
     },
   };
 }

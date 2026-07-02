@@ -4347,8 +4347,21 @@ JsBradgeTypedCallResult jsb_typed_call_Node_add_child(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args = make_variant_argument_array(args, arg_count);
-  target->callv(StringName("add_child"), variant_args);
+  Node *node;
+  if (!decode_object_pointer<Node>(store, args[0], node)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  bool forceReadableName;
+  if (!decode_bool(args[1], forceReadableName)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  Node::InternalMode internal;
+  int64_t internal_raw;
+  if (!decode_int(args[2], internal_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  internal = static_cast<Node::InternalMode>(internal_raw);
+  target->add_child(node, forceReadableName, internal);
   return JsBradgeTypedCallResult();
 }
 
@@ -246824,9 +246837,20 @@ JsBradgeTypedCallResult jsb_typed_call_PackedScene_instantiate(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args = make_variant_argument_array(args, arg_count);
-  Variant ret = target->callv(StringName("instantiate"), variant_args);
-  return make_variant_slow_path_result(ret);
+  PackedScene::GenEditState editState;
+  int64_t editState_raw;
+  if (!decode_int(args[0], editState_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  editState = static_cast<PackedScene::GenEditState>(editState_raw);
+  auto *ret = target->instantiate(editState);
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::OBJECT_HANDLE;
+  Node *typed_ret = Object::cast_to<Node>(ret);
+  typed_return.typed = JsBradgeTypedValueCodec::encode_object(JSB_CLASS_NODE, typed_ret == nullptr ? 0 : store.bind_object(typed_ret, JSB_CLASS_NODE, false));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_call_PackedScene_can_instantiate(
@@ -453637,9 +453661,27 @@ JsBradgeTypedCallResult jsb_typed_call_ResourceLoader_load(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);
   }
-  Array variant_args = make_variant_argument_array(args, arg_count);
-  Variant ret = target->callv(StringName("load"), variant_args);
-  return make_variant_slow_path_result(ret);
+  String path;
+  if (!decode_string(args[0], path)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  String typeHint;
+  if (!decode_string(args[1], typeHint)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  ResourceLoader::CacheMode cacheMode;
+  int64_t cacheMode_raw;
+  if (!decode_int(args[2], cacheMode_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  cacheMode = static_cast<ResourceLoader::CacheMode>(cacheMode_raw);
+  Ref<Resource> ret_ref = target->load(path, typeHint, cacheMode);
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::OBJECT_HANDLE;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_object(JSB_CLASS_RESOURCE, ret_ref.is_valid() ? store.bind_ref_counted_object(ret_ref, JSB_CLASS_RESOURCE) : 0);
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_call_ResourceLoader_get_recognized_extensions_for_type(

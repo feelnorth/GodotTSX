@@ -580,7 +580,9 @@ function buildFullRegistryExposure(registry, profile, fastPathReport) {
       ? profile.fastPathProfile.variantSlowPathMembers
       : [];
   const analyzerSlowMembers = Array.isArray(fastPathReport.genericVariantMembers)
-    ? fastPathReport.genericVariantMembers.map((item) => item.member)
+    ? fastPathReport.genericVariantMembers
+      .map((item) => item.member)
+      .filter((member) => !NATIVE_DIRECT_METHOD_ALLOWLIST.has(member) && !NATIVE_DIRECT_PROPERTY_ALLOWLIST.has(member))
     : [];
 
   return {
@@ -1044,6 +1046,10 @@ function isUnsafeNativeDirectType(type) {
   );
 }
 
+function isEnumType(type) {
+  return /^enum::/.test(type);
+}
+
 function isSupportedNativeDirectArgumentType(type) {
   return NATIVE_DIRECT_VALUE_TYPES.has(type) && !isUnsafeNativeDirectType(type);
 }
@@ -1053,7 +1059,7 @@ function isSupportedNativeDirectReturnType(type) {
 }
 
 function isSupportedManualNativeDirectArgumentType(type, exposedClassNames) {
-  return isSupportedNativeDirectArgumentType(type) || (exposedClassNames.has(type) && !isUnsafeNativeDirectType(type));
+  return isSupportedNativeDirectArgumentType(type) || isEnumType(type) || (exposedClassNames.has(type) && !isUnsafeNativeDirectType(type));
 }
 
 function isSupportedManualNativeDirectReturnType(type, exposedClassNames) {
@@ -1172,6 +1178,9 @@ function collectMemberPathLists(classes, exposure, exposedClassNames) {
 }
 
 function cppArgType(type) {
+  if (isEnumType(type)) {
+    return cppEnumType(type);
+  }
   switch (type) {
     case "bool":
       return "bool";
@@ -1197,6 +1206,9 @@ function cppArgType(type) {
 }
 
 function cppReturnType(type) {
+  if (isEnumType(type)) {
+    return cppEnumType(type);
+  }
   switch (type) {
     case "void":
       return "void";
@@ -1221,6 +1233,10 @@ function cppReturnType(type) {
     default:
       return `${godotCppClassName(type)} *`;
   }
+}
+
+function cppEnumType(type) {
+  return type.replace(/^enum::/, "").replace(/\./g, "::");
 }
 
 function cppVariableDeclaration(cppType, name) {
@@ -1265,6 +1281,16 @@ function emitDecodeArgument(arg, index, exposedClassNames) {
   const name = cppLocalName(arg.name ? camel(arg.name) : `arg${index}`, index);
   const cppType = cppArgType(type);
   const lines = [`  ${cppVariableDeclaration(cppType, name)}`];
+
+  if (isEnumType(type)) {
+    const rawName = `${name}_raw`;
+    lines.push(`  int64_t ${rawName};`);
+    lines.push(`  if (!decode_int(args[${index}], ${rawName})) {`);
+    lines.push("    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);");
+    lines.push("  }");
+    lines.push(`  ${name} = static_cast<${cppType}>(${rawName});`);
+    return { name, lines };
+  }
 
   switch (type) {
     case "bool":
@@ -1403,7 +1429,7 @@ function directMethodCallLines(cls, method, returnType, decodedArgs, exposedClas
       ];
     case "Node.add_child":
       return [
-        `  target->add_child(${decodedArgs[0]});`,
+        `  target->add_child(${decodedArgs.join(", ")});`,
         ...emitReturnResult(returnType, exposedClassNames),
       ];
     case "Node.remove_child":
@@ -1423,12 +1449,12 @@ function directMethodCallLines(cls, method, returnType, decodedArgs, exposedClas
       ];
     case "PackedScene.instantiate":
       return [
-        "  auto *ret = target->instantiate();",
+        `  auto *ret = target->instantiate(${decodedArgs.join(", ")});`,
         ...emitReturnResult(returnType, exposedClassNames),
       ];
     case "ResourceLoader.load":
       return [
-        `  Ref<Resource> ret_ref = target->load(${decodedArgs[0]}, ${decodedArgs[1]});`,
+        `  Ref<Resource> ret_ref = target->load(${decodedArgs.join(", ")});`,
         "  JsBradgeTypedReturnValue typed_return;",
         "  typed_return.kind = JsBradgeTypedReturnKind::OBJECT_HANDLE;",
         "  typed_return.typed = JsBradgeTypedValueCodec::encode_object(JSB_CLASS_RESOURCE, ret_ref.is_valid() ? store.bind_ref_counted_object(ret_ref, JSB_CLASS_RESOURCE) : 0);",

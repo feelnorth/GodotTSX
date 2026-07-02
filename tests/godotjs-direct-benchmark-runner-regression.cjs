@@ -142,5 +142,6 @@ const command = buildGodotJsRunnerCommand({
 assert.deepEqual(command.args.slice(0, 5), ["--headless", "--path", projectDir, "--quit-after", "120"]);
 assert.ok(command.args.includes("--"));
 assert.ok(command.env.JSBRADGE_GODOTJS_BENCHMARK_OUTPUT.endsWith("godotjs-sample.json"));
+assert.equal(command.env.JSBRADGE_GODOTJS_BENCHMARK_BUILD_TYPE, "editor-headless");
 
 console.log("GodotJS direct benchmark runner regression passed.");

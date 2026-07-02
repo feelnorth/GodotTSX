@@ -4700,6 +4700,7 @@
     "NinePatchRect.is_draw_center_enabled",
     "NinePatchRect.set_draw_center",
     "NinePatchRect.texture_changed",
+    "Node.add_child",
     "Node.add_to_group",
     "Node.atr",
     "Node.atr_n",
@@ -5221,6 +5222,7 @@
     "PackedDataContainer.size",
     "PackedDataContainerRef.size",
     "PackedScene.can_instantiate",
+    "PackedScene.instantiate",
     "PacketPeer.get_available_packet_count",
     "PacketPeer.get_encode_buffer_max_size",
     "PacketPeer.set_encode_buffer_max_size",
@@ -6219,6 +6221,7 @@
     "ResourceLoader.exists",
     "ResourceLoader.get_resource_uid",
     "ResourceLoader.has_cached",
+    "ResourceLoader.load",
     "ResourceLoader.set_abort_on_missing_resources",
     "ResourcePreloader.has_resource",
     "ResourcePreloader.remove_resource",
@@ -14038,7 +14041,6 @@
     "Node._shortcut_input",
     "Node._unhandled_input",
     "Node._unhandled_key_input",
-    "Node.add_child",
     "Node.add_sibling",
     "Node.auto_translate_mode",
     "Node.call_deferred_thread_group",
@@ -14636,7 +14638,6 @@
     "PCKPacker.pck_start",
     "PackedDataContainer.pack",
     "PackedScene.get_state",
-    "PackedScene.instantiate",
     "PackedScene.pack",
     "PacketPeer.encode_buffer_max_size",
     "PacketPeer.get_packet",
@@ -16995,7 +16996,6 @@
     "ResourceLoader.get_dependencies",
     "ResourceLoader.get_recognized_extensions_for_type",
     "ResourceLoader.list_directory",
-    "ResourceLoader.load",
     "ResourceLoader.load_threaded_get",
     "ResourceLoader.load_threaded_get_status",
     "ResourceLoader.load_threaded_request",
@@ -21752,7 +21752,7 @@
         },
         "add_child": {
           "methodId": 3003,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
@@ -107029,7 +107029,7 @@
         },
         "instantiate": {
           "methodId": 3006,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "Node",
           "returnTag": "class:Node",
           "arguments": [
@@ -195710,7 +195710,7 @@
         },
         "load": {
           "methodId": 3007,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "Resource",
           "returnTag": "class:Resource",
           "arguments": [

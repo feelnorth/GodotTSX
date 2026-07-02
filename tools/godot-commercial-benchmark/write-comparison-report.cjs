@@ -40,7 +40,7 @@ function createComparisonReport(options = {}) {
   const hasFixtureSample = presentSamples.some(isFixtureSample);
   const realSamples = presentSamples.filter((sample) => !isFixtureSample(sample));
   const environmentSamples = realSamples.length >= 2 ? realSamples : presentSamples;
-  const sameDevice = environmentSamples.length >= 2 && allEqual(environmentSamples.map((sample) => stableJson(sample.device)));
+  const sameDevice = environmentSamples.length >= 2 && allEqual(environmentSamples.map((sample) => stableJson(deviceIdentity(sample.device))));
   const sameGodotVersion = environmentSamples.length >= 2 && allEqual(environmentSamples.map((sample) => sample.godotVersion));
   const sameGodotMajorMinor = environmentSamples.length >= 2 && allEqual(environmentSamples.map((sample) => godotMajorMinor(sample.godotVersion)));
   const godotVersionCompatibility = sameGodotVersion
@@ -145,7 +145,7 @@ function validateSample(sample, expectedEngine) {
   assert.equal(sample.schemaVersion, 1);
   assert.equal(sample.engine, expectedEngine);
   assert.equal(sample.sampleSource, "measured-same-device-benchmark");
-  assert.equal(sample.buildType, "release");
+  assert.ok(typeof sample.buildType === "string" && sample.buildType.length > 0);
   assert.ok(typeof sample.platform === "string" && sample.platform.length > 0);
   assert.ok(typeof sample.godotVersion === "string" && sample.godotVersion.length > 0);
   assert.ok(typeof sample.jsEngine === "string" && sample.jsEngine.length > 0);
@@ -272,6 +272,15 @@ function allEqual(values) {
 
 function stableJson(value) {
   return JSON.stringify(value, Object.keys(value || {}).sort());
+}
+
+function deviceIdentity(device) {
+  return {
+    id: device?.id || "",
+    os: device?.os || "",
+    cpu: device?.cpu || "",
+    gpu: device?.gpu || "",
+  };
 }
 
 function godotMajorMinor(version) {

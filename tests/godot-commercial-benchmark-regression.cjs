@@ -39,6 +39,7 @@ assert.equal(
   report.externalPerformanceClaimAllowed,
   report.sameDevice === true &&
     report.godotVersionCompatibility !== "mismatch" &&
+    report.sameBuildType === true &&
     report.hasFixtureSample === false &&
     report.scenarios.every((item) => item.comparable === true),
 );
@@ -123,9 +124,23 @@ assert.equal(mixedRealAndFixtureReport.blockers.includes("godot-version-mismatch
 assert.equal(mixedRealAndFixtureReport.blockers.includes("platform-mismatch"), false);
 assert.equal(mixedRealAndFixtureReport.blockers.some((item) => item.startsWith("scenario-not-comparable:")), false);
 
+const realCSharpPath = path.join(tmp, "real-csharp.json");
+fs.writeFileSync(realJsBradgePath, realSample("jsbradge", "4.6.2-stable (official)", "godot-v8-native"), "utf8");
+fs.writeFileSync(realGodotJsPath, realSample("godotjs", "4.6.1", "godot-v8-native"), "utf8");
+fs.writeFileSync(realCSharpPath, realSample("csharp", "4.6.2-stable (official)", "godot-dotnet-csharp"), "utf8");
+const realDifferentRuntimeReport = createComparisonReport({
+  jsbradgeSamplePath: realJsBradgePath,
+  godotjsSamplePath: realGodotJsPath,
+  csharpSamplePath: realCSharpPath,
+});
+assert.equal(realDifferentRuntimeReport.sameDevice, true);
+assert.equal(realDifferentRuntimeReport.sameBuildType, true);
+assert.equal(realDifferentRuntimeReport.externalPerformanceClaimAllowed, true);
+assert.equal(realDifferentRuntimeReport.blockers.includes("device-mismatch"), false);
+
 console.log("Godot commercial benchmark regression passed.");
 
-function realSample(engine, godotVersion = "4.6.2") {
+function realSample(engine, godotVersion = "4.6.2", runtimeClass = "godot-v8-native") {
   return `${JSON.stringify({
     schemaVersion: 1,
     engine,
@@ -138,7 +153,7 @@ function realSample(engine, godotVersion = "4.6.2") {
       os: "Windows",
       cpu: "same-cpu",
       gpu: "same-gpu",
-      runtimeClass: "godot-v8-native",
+      runtimeClass,
     },
     scenarios: ["object_create_free", "method_call", "property_get_set", "vector3_write", "signal_callback"].map((name, index) => ({
       name,

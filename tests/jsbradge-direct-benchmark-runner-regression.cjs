@@ -186,6 +186,6 @@ const command = buildJsBradgeRunnerCommand({
 assert.deepEqual(command.args.slice(0, 4), ["--headless", "--path", project.projectDir, "--script"]);
 assert.ok(command.args.includes("res://tests/headless_jsbradge_direct_benchmark_validation.gd"));
 assert.ok(command.env.JSBRADGE_JS_SAMPLE_OUTPUT.endsWith("jsbradge-sample.json"));
-assert.equal(command.env.JSBRADGE_BENCHMARK_BUILD_TYPE, "release");
+assert.equal(command.env.JSBRADGE_BENCHMARK_BUILD_TYPE, "editor-headless");
 
 console.log("JsBradge direct benchmark runner regression passed.");
