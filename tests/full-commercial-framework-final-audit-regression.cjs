@@ -37,6 +37,10 @@ assert.match(audit, /GODOT_FULL_ENUM_IDS/);
 assert.match(audit, /GODOT_FULL_CONSTANT_IDS/);
 assert.match(audit, /GODOT_FULL_ENUM_BITFIELD_FLAGS/);
 assert.match(audit, /complexFacadeEvidence=true/);
+assert.match(audit, /signalCallbackFacadeEvidence=true/);
+assert.match(audit, /Signal payload handler/);
+assert.match(audit, /connect 方法仍只暴露当前运行时真实支持的 callbackId 字符串入口/);
+assert.match(audit, /函数对象自动注册到 callbackId 的运行时闭环仍是下一阶段/);
 assert.match(audit, /TypedArray、Dictionary、Callable、Signal、PackedArray/);
 assert.match(audit, /最终人工验收结论必须由人工验收文档和用户确认给出/);
 

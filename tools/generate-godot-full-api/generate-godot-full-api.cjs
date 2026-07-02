@@ -204,6 +204,10 @@ function exportedConstantName(cls, constant) {
   return safeIdentifier(`${cls.name}${pascalExportName(constant.name)}`, "GodotConstant");
 }
 
+function exportedSignalHandlerName(cls, signal) {
+  return safeIdentifier(`${cls.name}${pascalExportName(signal.name)}Handler`, "GodotSignalHandler");
+}
+
 function createRegistryEnumTypeNames(registry) {
   const enumTypes = new Map();
   for (const cls of registry.classes) {
@@ -290,6 +294,13 @@ function emitDeclarationConstantExports(cls) {
     const name = exportedConstantName(cls, constant);
     return [`export declare const ${name}: ${JSON.stringify(constant.value)};`, `export type ${name} = typeof ${name};`].join("\n");
   });
+}
+
+function emitSignalHandlerType(cls, signal) {
+  const signalArgs = signal.arguments || [];
+  const argNames = uniqueArgumentNames(signalArgs);
+  const args = signalArgs.map((arg, index) => `${argNames[index]}: ${tsType(arg.type)}`).join(", ");
+  return `export type ${exportedSignalHandlerName(cls, signal)} = (${args}) => void;`;
 }
 
 function emitStaticMetadata(cls) {
@@ -415,7 +426,8 @@ function emitDeclarationClass(cls, singletonTypes) {
       lines.push(`  ${publicName}: ${tsType(property.type)};`);
     }
     for (const signal of cls.signals) {
-      lines.push(`  ${safePublicName(`connect_${signal.name}`, usedNames)}(callbackId: string): void;`);
+      const publicName = safePublicName(`connect_${signal.name}`, usedNames);
+      lines.push(`  ${publicName}(callbackId: string): void;`);
     }
   }
   for (const method of cls.methods) {
@@ -455,9 +467,10 @@ function main() {
     "",
   ].join("\n");
   const enumConstantExports = registry.classes.flatMap((cls) => [...emitEnumExports(cls), ...emitConstantExports(cls)]).join("\n\n");
+  const signalHandlerTypes = registry.classes.flatMap((cls) => (cls.signals || []).map((signal) => emitSignalHandlerType(cls, signal))).join("\n");
   write(
     "godot.full.generated.ts",
-    header + enumConstantExports + "\n\n" + registry.classes.map((cls) => emitClass(cls, singletonTypes)).join("\n\n"),
+    header + enumConstantExports + "\n\n" + signalHandlerTypes + "\n\n" + registry.classes.map((cls) => emitClass(cls, singletonTypes)).join("\n\n"),
   );
 
   const declarationHeader = [
@@ -468,9 +481,17 @@ function main() {
   const declarationEnumConstantExports = registry.classes
     .flatMap((cls) => [...emitDeclarationEnumExports(cls), ...emitDeclarationConstantExports(cls)])
     .join("\n\n");
+  const declarationSignalHandlerTypes = registry.classes
+    .flatMap((cls) => (cls.signals || []).map((signal) => emitSignalHandlerType(cls, signal)))
+    .join("\n");
   write(
     "godot.full.generated.d.ts",
-    declarationHeader + declarationEnumConstantExports + "\n\n" + registry.classes.map((cls) => emitDeclarationClass(cls, singletonTypes)).join("\n\n"),
+    declarationHeader +
+      declarationEnumConstantExports +
+      "\n\n" +
+      declarationSignalHandlerTypes +
+      "\n\n" +
+      registry.classes.map((cls) => emitDeclarationClass(cls, singletonTypes)).join("\n\n"),
   );
   console.log("Godot full TypeScript API generated.");
 }

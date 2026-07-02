@@ -49,6 +49,12 @@ const constantCount = registryClasses.reduce((total, cls) => total + (Array.isAr
 const complexFacadeEvidence = ["GodotArray<", "GodotDictionary", "CallableVariant", "SignalVariant", "PackedVector3Array"].every((token) =>
   checks.fullTsApi.value.includes(token),
 );
+const signalCallbackFacadeEvidence = [
+  "export type TimerTimeoutHandler = () => void;",
+  "export type NavigationAgent3DWaypointReachedHandler = (details: GodotDictionary) => void;",
+  "export type Area3DBodyShapeEnteredHandler = (bodyRid: RidVariant, body: Node3D, bodyShapeIndex: number, localShapeIndex: number) => void;",
+  "connectWaypointReached(callbackId: string)",
+].every((token) => checks.fullTsApi.value.includes(token));
 
 const lines = [
   "# JsBradge 全量 Godot API 与高性能 typed binding 最终审计",
@@ -77,6 +83,8 @@ const lines = [
   `- 证据文件：${status(checks.complexTypes)} ${rel("js-core/godot-variant-types.ts")}`,
   "- 覆盖边界：复杂 Variant 类型进入 generic path；可静态证明的基础类型、Vector、NodePath、StringName 等进入 typed path。",
   `- Full API facade 强类型：complexFacadeEvidence=${complexFacadeEvidence}，覆盖 TypedArray、Dictionary、Callable、Signal、PackedArray 和 Godot 对象引用的 TS 类型入口。`,
+  `- Signal payload handler：signalCallbackFacadeEvidence=${signalCallbackFacadeEvidence}，Full API facade 已生成信号 payload handler 类型，例如 Timer、NavigationAgent3D、Area3D；connect 方法仍只暴露当前运行时真实支持的 callbackId 字符串入口。`,
+  "- 运行时边界：函数对象自动注册到 callbackId 的运行时闭环仍是下一阶段；当前 signal 连接不把函数对象参数暴露为可用 API，避免把类型入口等同于完整 runtime callback 闭环。",
   "",
   "## 阶段 4：ptrcall/direct call 高性能路径",
   `- 证据文件：${status(checks.ptrcall)} ${rel("native/jsbradge_runtime/generated/godot_ptrcall_bindings.cpp")}`,
