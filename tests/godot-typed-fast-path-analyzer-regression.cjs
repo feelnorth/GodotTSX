@@ -1,0 +1,22 @@
+#!/usr/bin/env node
+"use strict";
+
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const root = path.resolve(__dirname, "..");
+const reportPath = path.join(root, ".generated/godot-typed-fast-path/godot-typed-fast-path-report.json");
+assert.ok(fs.existsSync(reportPath), "typed fast path report must exist");
+const report = JSON.parse(fs.readFileSync(reportPath, "utf8"));
+
+assert.equal(report.schemaVersion, 1);
+assert.equal(report.generatedFromFullApiRegistry, true);
+assert.ok(report.totalMembers > 1000);
+assert.ok(report.typedFastPathMembers.length > 100);
+assert.ok(report.genericVariantMembers.length > 0);
+assert.ok(Array.isArray(report.ptrcallCandidates));
+assert.ok(report.ptrcallCandidates.some((item) => item.member === "RigidBody3D.apply_central_impulse"));
+assert.equal(report.unsupportedMembers.every((item) => item.reason), true);
+
+console.log("Godot typed fast path analyzer regression passed.");

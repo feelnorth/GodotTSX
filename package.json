@@ -326,6 +326,8 @@
     "generate:godot-full-api": "npm run generate:godot-full-api-registry && node tools/generate-godot-full-api/generate-godot-full-api.cjs",
     "test:godot-full-api-typescript-facade": "npm run generate:godot-full-api && node tests/godot-full-api-typescript-facade-regression.cjs && npm run build",
     "test:exposure-profile-migration": "npm run migrate:exposure-to-profile && node tests/exposure-profile-migration-regression.cjs",
+    "generate:godot-typed-fast-path": "npm run generate:godot-full-api-registry && node tools/godot-typed-fast-path/analyze-typed-fast-path.cjs",
+    "test:godot-typed-fast-path-analyzer": "npm run generate:godot-typed-fast-path && node tests/godot-typed-fast-path-analyzer-regression.cjs",
     "test:native-generic-methodbind": "node tests/native-generic-methodbind-regression.cjs",
     "generate:godot-ts-commercial-core-status": "node tools/godot-ts-commercial-core/scan-status.cjs",
     "test:godot-ts-commercial-core-status": "npm run generate:godot-ts-commercial-core-status && node tests/godot-ts-commercial-core-status-regression.cjs",
