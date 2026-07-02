@@ -47,6 +47,7 @@ public:
   Dictionary get_runtime_snapshot() const;
   Dictionary get_runtime_health() const;
   Dictionary get_runtime_stability_report() const;
+  Dictionary get_methodbind_ptrcall_report() const;
   void run_runtime_gc();
   Dictionary debug_snapshot() const;
   Dictionary set_debug_breakpoint(const Dictionary &breakpoint);

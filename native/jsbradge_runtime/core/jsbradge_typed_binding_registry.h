@@ -3,7 +3,9 @@
 #include "jsbradge_typed_handles.h"
 #include "jsbradge_typed_value_codec.h"
 
+#include <gdextension_interface.h>
 #include <godot_cpp/templates/hash_map.hpp>
+#include <godot_cpp/variant/dictionary.hpp>
 #include <godot_cpp/variant/string.hpp>
 
 #include <cstdint>
@@ -38,6 +40,16 @@ struct JsBradgeMethodBindPtrcallHotspot {
   uint32_t argument_count = 0;
   const char *return_kind = nullptr;
   bool methodbind_resolved = false;
+  GDExtensionMethodBindPtr method_bind = nullptr;
+  const char *method_bind_name = nullptr;
+  uint32_t method_bind_hash = 0;
+  const char *getter_name = nullptr;
+  uint32_t getter_hash = 0;
+  GDExtensionMethodBindPtr getter_method_bind = nullptr;
+  const char *setter_name = nullptr;
+  uint32_t setter_hash = 0;
+  GDExtensionMethodBindPtr setter_method_bind = nullptr;
+  const char *resolution_error = nullptr;
 };
 
 class JsBradgeTypedBindingRegistry {
@@ -49,6 +61,7 @@ public:
   void register_typed_signal(uint32_t class_id, uint32_t signal_id, JsBradgeTypedSignalThunk thunk);
   void register_utility_function(uint32_t function_id, JsBradgeTypedUtilityThunk thunk);
   void register_methodbind_ptrcall_hotspot(const JsBradgeMethodBindPtrcallHotspot &hotspot);
+  Dictionary get_methodbind_ptrcall_report() const;
   void mark_ptrcall_candidate(const char *member);
   void set_signal_connector(JsBradgeTypedSignalConnector connector, void *user_data);
   uint64_t bind_object(Object *object, uint32_t class_id, bool js_owned = false);
@@ -92,6 +105,7 @@ private:
   HashMap<uint32_t, JsBradgeTypedUtilityThunk> utility_functions;
   HashMap<String, JsBradgeMethodBindPtrcallHotspot> methodbind_ptrcall_hotspots;
   HashMap<String, bool> ptrcall_candidates;
+  bool resolve_methodbind_ptrcall_hotspot(JsBradgeMethodBindPtrcallHotspot &hotspot) const;
   uint64_t key(uint32_t class_id, uint32_t method_id) const;
   JsBradgeTypedCallResult make_not_bound_error() const;
 };

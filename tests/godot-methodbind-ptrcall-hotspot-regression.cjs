@@ -29,7 +29,8 @@ for (const member of [
 }
 
 assert.match(audit, /methodBindPtrcallHotspots=/);
-assert.match(audit, /methodBindResolvedHotspots=/);
+assert.match(audit, /methodBindStaticResolvedMarkers=/);
+assert.match(audit, /真实 resolved 证据来自 Godot headless 运行时验证/);
 assert.match(audit, /本阶段不声明这些热点已经全部切到真实 MethodBind::ptrcall runtime dispatch/);
 
 console.log("Godot MethodBind ptrcall hotspot regression passed.");

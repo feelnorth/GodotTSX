@@ -711,6 +711,7 @@ void JsBradgeRuntime::_bind_methods() {
   ClassDB::bind_method(D_METHOD("get_runtime_snapshot"), &JsBradgeRuntime::get_runtime_snapshot);
   ClassDB::bind_method(D_METHOD("get_runtime_health"), &JsBradgeRuntime::get_runtime_health);
   ClassDB::bind_method(D_METHOD("get_runtime_stability_report"), &JsBradgeRuntime::get_runtime_stability_report);
+  ClassDB::bind_method(D_METHOD("get_methodbind_ptrcall_report"), &JsBradgeRuntime::get_methodbind_ptrcall_report);
   ClassDB::bind_method(D_METHOD("run_runtime_gc"), &JsBradgeRuntime::run_runtime_gc);
   ClassDB::bind_method(D_METHOD("debug_snapshot"), &JsBradgeRuntime::debug_snapshot);
   ClassDB::bind_method(D_METHOD("set_debug_breakpoint", "breakpoint"), &JsBradgeRuntime::set_debug_breakpoint);
@@ -2175,6 +2176,10 @@ Dictionary JsBradgeRuntime::get_runtime_stability_report() const {
   report["bundleLoaded"] = bundle_loaded;
   report["lastError"] = runtime_backend().get_last_error();
   return report;
+}
+
+Dictionary JsBradgeRuntime::get_methodbind_ptrcall_report() const {
+  return typed_binding_registry.get_methodbind_ptrcall_report();
 }
 
 void JsBradgeRuntime::run_runtime_gc() {

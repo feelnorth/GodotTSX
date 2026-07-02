@@ -1280,6 +1280,16 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       1,
       "void",
       false,
+      nullptr,
+      "apply_central_impulse",
+      3460891852,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_RigidBody3D_apply_central_impulse);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Node3D_look_at = {
@@ -1291,6 +1301,16 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       3,
       "void",
       false,
+      nullptr,
+      "look_at",
+      2882425029,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Node3D_look_at);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Node3D_position = {
@@ -1302,6 +1322,16 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       0,
       "Vector3",
       false,
+      nullptr,
+      "",
+      0,
+      "get_position",
+      3360562783,
+      nullptr,
+      "set_position",
+      3460891852,
+      nullptr,
+      nullptr,
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Node3D_position);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Node_add_child = {
@@ -1313,6 +1343,16 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       3,
       "void",
       false,
+      nullptr,
+      "add_child",
+      3863233950,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Node_add_child);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Node_get_node = {
@@ -1324,6 +1364,16 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       1,
       "Node",
       false,
+      nullptr,
+      "get_node",
+      2734337346,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Node_get_node);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Object_get_instance_id = {
@@ -1335,6 +1385,16 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       0,
       "int",
       false,
+      nullptr,
+      "get_instance_id",
+      3905245786,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Object_get_instance_id);
   // generated direct_call / ptrcall candidate compatibility registrations

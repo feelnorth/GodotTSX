@@ -67,6 +67,8 @@ function methodBindHotspotMetadata(candidate) {
   const method = (cls.methods || []).find((item) => item.name === memberName);
   const propertyIndex = (cls.properties || []).findIndex((item) => item.name === memberName);
   const property = propertyIndex >= 0 ? cls.properties[propertyIndex] : null;
+  const getter = property?.getter ? (cls.methods || []).find((item) => item.name === property.getter) : null;
+  const setter = property?.setter ? (cls.methods || []).find((item) => item.name === property.setter) : null;
   const kind = method ? "method" : property ? "property" : String(candidate.kind || "member");
   const memberId = method ? Number(method.hash || 0) : property ? 900000 + propertyIndex : 0;
   const argumentCount = method ? (method.arguments || []).length : 0;
@@ -81,6 +83,12 @@ function methodBindHotspotMetadata(candidate) {
     argumentCount,
     returnKind,
     methodbindResolved: false,
+    methodBindName: method?.name || "",
+    methodBindHash: Number(method?.hash || 0),
+    getterName: getter?.name || "",
+    getterHash: Number(getter?.hash || 0),
+    setterName: setter?.name || "",
+    setterHash: Number(setter?.hash || 0),
   };
 }
 
@@ -238,6 +246,16 @@ function emitMethodBindHotspotRegistration(hotspot) {
     `      ${hotspot.argumentCount},`,
     `      ${cppStringLiteral(hotspot.returnKind)},`,
     `      ${hotspot.methodbindResolved ? "true" : "false"},`,
+    "      nullptr,",
+    `      ${cppStringLiteral(hotspot.methodBindName)},`,
+    `      ${hotspot.methodBindHash},`,
+    `      ${cppStringLiteral(hotspot.getterName)},`,
+    `      ${hotspot.getterHash},`,
+    "      nullptr,",
+    `      ${cppStringLiteral(hotspot.setterName)},`,
+    `      ${hotspot.setterHash},`,
+    "      nullptr,",
+    "      nullptr,",
     "  };",
     `  registry.register_methodbind_ptrcall_hotspot(${variableName});`,
   ].join("\n");
