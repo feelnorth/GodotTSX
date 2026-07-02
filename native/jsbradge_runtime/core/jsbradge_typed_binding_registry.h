@@ -4,6 +4,7 @@
 #include "jsbradge_typed_value_codec.h"
 
 #include <godot_cpp/templates/hash_map.hpp>
+#include <godot_cpp/variant/string.hpp>
 
 #include <cstdint>
 
@@ -31,6 +32,7 @@ public:
   void register_typed_property_getter(uint32_t class_id, uint32_t property_id, JsBradgeTypedMethodThunk thunk);
   void register_typed_property_setter(uint32_t class_id, uint32_t property_id, JsBradgeTypedMethodThunk thunk);
   void register_typed_signal(uint32_t class_id, uint32_t signal_id, JsBradgeTypedSignalThunk thunk);
+  void mark_ptrcall_candidate(const char *member);
   void set_signal_connector(JsBradgeTypedSignalConnector connector, void *user_data);
   uint64_t bind_object(Object *object, uint32_t class_id, bool js_owned = false);
   bool release_object(uint64_t object_handle);
@@ -66,6 +68,7 @@ private:
   HashMap<uint64_t, JsBradgeTypedMethodThunk> property_setters;
   HashMap<uint64_t, JsBradgeTypedSignalThunk> signals;
   HashMap<uint32_t, JsBradgeTypedConstructorThunk> constructors;
+  HashMap<String, bool> ptrcall_candidates;
   uint64_t key(uint32_t class_id, uint32_t method_id) const;
   JsBradgeTypedCallResult make_not_bound_error() const;
 };

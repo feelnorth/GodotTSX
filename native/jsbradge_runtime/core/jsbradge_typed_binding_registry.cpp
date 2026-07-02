@@ -54,6 +54,14 @@ void JsBradgeTypedBindingRegistry::register_typed_signal(
   signals.insert(key(class_id, signal_id), thunk);
 }
 
+void JsBradgeTypedBindingRegistry::mark_ptrcall_candidate(const char *member) {
+  if (member == nullptr || member[0] == '\0') {
+    return;
+  }
+
+  ptrcall_candidates.insert(String(member), true);
+}
+
 void JsBradgeTypedBindingRegistry::set_signal_connector(JsBradgeTypedSignalConnector connector, void *user_data) {
   handle_store.set_signal_connector(connector, user_data);
 }

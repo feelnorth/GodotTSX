@@ -329,6 +329,8 @@
     "test:exposure-profile-migration": "npm run migrate:exposure-to-profile && node tests/exposure-profile-migration-regression.cjs",
     "generate:godot-typed-fast-path": "npm run generate:godot-full-api-registry && node tools/godot-typed-fast-path/analyze-typed-fast-path.cjs",
     "test:godot-typed-fast-path-analyzer": "npm run generate:godot-typed-fast-path && node tests/godot-typed-fast-path-analyzer-regression.cjs",
+    "generate:godot-ptrcall-bindings": "npm run generate:godot-typed-fast-path && node tools/godot-ptrcall-bindings/generate-godot-ptrcall-bindings.cjs",
+    "test:godot-ptrcall-bindings": "npm run generate:godot-ptrcall-bindings && node tests/godot-ptrcall-bindings-regression.cjs",
     "test:godot-complex-variant-types": "node tests/godot-complex-variant-types-regression.cjs",
     "test:native-generic-methodbind": "node tests/native-generic-methodbind-regression.cjs",
     "generate:godot-ts-commercial-core-status": "node tools/godot-ts-commercial-core/scan-status.cjs",

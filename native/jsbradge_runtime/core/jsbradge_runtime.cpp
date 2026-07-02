@@ -2,6 +2,7 @@
 
 #include "native_godot_variant_codec.h"
 #include "../generated/godot_typed_binding_ids.h"
+#include "../generated/godot_ptrcall_bindings.h"
 #include "../generated/godot_typed_bindings.h"
 
 #include <godot_cpp/classes/engine.hpp>
@@ -359,6 +360,7 @@ JsBradgeRuntime::JsBradgeRuntime() :
     nodejs_backend("nodejs", "node_dev_backend_not_embedded") {
   typed_binding_registry.set_signal_connector(connect_runtime_typed_signal, this);
   register_generated_godot_typed_bindings(typed_binding_registry);
+  register_generated_godot_ptrcall_bindings(typed_binding_registry);
 }
 JsBradgeRuntime::~JsBradgeRuntime() {
   dispose_runtime();

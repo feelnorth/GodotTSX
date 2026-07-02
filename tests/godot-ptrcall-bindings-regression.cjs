@@ -1,0 +1,40 @@
+#!/usr/bin/env node
+"use strict";
+
+const assert = require("node:assert/strict");
+const childProcess = require("node:child_process");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const root = path.resolve(__dirname, "..");
+const headerPath = path.join(root, "native/jsbradge_runtime/generated/godot_ptrcall_bindings.h");
+const cppPath = path.join(root, "native/jsbradge_runtime/generated/godot_ptrcall_bindings.cpp");
+const header = fs.readFileSync(headerPath, "utf8");
+const cpp = fs.readFileSync(cppPath, "utf8");
+const runtimeSources = fs.readFileSync(path.join(root, "native/jsbradge_runtime/build/scons/runtime_sources.py"), "utf8");
+const registryHeader = fs.readFileSync(path.join(root, "native/jsbradge_runtime/core/jsbradge_typed_binding_registry.h"), "utf8");
+const runtimeCpp = fs.readFileSync(path.join(root, "native/jsbradge_runtime/core/jsbradge_runtime.cpp"), "utf8");
+const report = JSON.parse(fs.readFileSync(path.join(root, ".generated/godot-typed-fast-path/godot-typed-fast-path-report.json"), "utf8"));
+
+assert.match(header, /register_generated_godot_ptrcall_bindings/);
+assert.match(cpp, /ptrcall|direct_call/);
+assert.match(cpp, /apply_central_impulse|set_position|get_position/);
+assert.match(runtimeSources, /generated\/godot_ptrcall_bindings\.cpp/);
+assert.match(registryHeader, /mark_ptrcall_candidate/);
+assert.match(runtimeCpp, /register_generated_godot_ptrcall_bindings\(typed_binding_registry\)/);
+assert.ok(report.ptrcallCandidates.length > 0);
+assert.doesNotMatch(cpp, /papi\.object|Basketball/);
+
+const stableMtime = new Date("2026-01-01T00:00:00.000Z");
+fs.utimesSync(headerPath, stableMtime, stableMtime);
+fs.utimesSync(cppPath, stableMtime, stableMtime);
+
+childProcess.execFileSync(process.execPath, ["tools/godot-ptrcall-bindings/generate-godot-ptrcall-bindings.cjs"], {
+  cwd: root,
+  stdio: "pipe",
+});
+
+assert.equal(fs.statSync(headerPath).mtimeMs, stableMtime.getTime(), "ptrcall header generator must not rewrite unchanged content.");
+assert.equal(fs.statSync(cppPath).mtimeMs, stableMtime.getTime(), "ptrcall cpp generator must not rewrite unchanged content.");
+
+console.log("Godot ptrcall bindings regression passed.");
